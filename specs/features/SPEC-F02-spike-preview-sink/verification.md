@@ -1,0 +1,94 @@
+---
+id: VER-F02
+spec: SPEC-F02
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-F02 (Spike preview sink)
+
+> Skeleton — điền trong T-F02-07 từ JSON `spikes/preview-sink/results/`. Ô `…` = chưa đo; không điền ước lượng.
+
+## 0. Câu trả lời spike & quyết định
+| Câu hỏi | Trả lời | Bằng chứng |
+|---|---|---|
+| SQ1 SharedBuffer qua Tauri 2, ring tái dùng | … | … |
+| SQ2 Mode B đạt G1/G2/G3 | … | … |
+| SQ3 Biến thể C tốt nhất; C đạt NFR-004? | … | … |
+| SQ4 Mode A khả thi / overlay | … | … |
+| SQ5 RAM/CPU từng mode | … | … |
+| SQ6 Bit-exact RGBA8 | … | … |
+| SQ7 Mode C trên WSLg | … | … |
+| **Quyết định MVP** | mode chính: … · fallback: … · luật áp dụng (§2.7): … | ADR-012 (đề xuất) |
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-F02-01 | REQ-F02-01, 12 | TC-INT-SPKPRV-001 | … | … |
+| AC-F02-02 | REQ-F02-02, 03, 11 | TC-PERF-SPKPRV-001, TC-UNIT-SPKPRV-001 | … | … |
+| AC-F02-03 | REQ-F02-04 | TC-INT-SPKPRV-002 | … | … |
+| AC-F02-04 | REQ-F02-05, 06 | TC-INT-SPKPRV-003 | … | … |
+| AC-F02-05 | REQ-F02-07 | TC-PERF-SPKPRV-002 | … | … |
+| AC-F02-06 | REQ-F02-08 | TC-INT-SPKPRV-004 | … | … |
+| AC-F02-07 | REQ-F02-09 | TC-PERF-SPKPRV-003 | … | … |
+| AC-F02-08 | REQ-F02-10 | TC-INT-SPKPRV-005 | … | … |
+| AC-F02-09 | REQ-F02-07 | TC-INT-SPKPRV-006 | … | … |
+| AC-F02-10 | REQ-F02-13 | TC-INT-SPKPRV-007 | … | … |
+| (unit) | — | TC-UNIT-SPKPRV-002, TC-UNIT-SPKPRV-003 | … | … |
+
+## 2. Ngân sách & số đo
+### 2.1 Máy đo
+| Máy | CPU | RAM | GPU | Driver | Windows build | WebView2 | Refresh | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| M-A | … | … | … | … | … | … | … | |
+| M-B | … | … | … | … | … | … | … | |
+| M-C | … | … | … | … | … | … | … | |
+| M-W | … | … | … (WSLg) | … | … | WebKitGTK … | … | |
+
+### 2.2 S1 slider drag, R2 2560×1440 (gpu_load … ms)
+| Máy | Mode | E2E p50 / p95 / p99 (ms) | FPS median | Readback p95 (ms) | Encode/copy p95 | Upload p95 | Bytes/khung | CPU% tổng | Run hợp lệ |
+|---|---|---|---|---|---|---|---|---|---|
+| M-B | B | … | … | … | … | … | … | … | …/3 |
+| M-B | C1 | … | … | … | … | … | … | … | …/3 |
+| M-B | C2 | … | … | … | … | … | … | … | …/3 |
+| M-B | C3 | … | … | … | … | … | … | … | …/3 |
+| M-C | B | … | … | … | … | … | … | … | …/3 |
+| M-C | C1 | … | … | … | … | … | … | … | …/3 |
+| M-C | C3 | … | … | … | … | … | … | … | …/3 |
+| M-A | B / C3 / A | … | … | … | … | … | … | … | …/3 |
+
+### 2.3 Kịch bản khác
+| Kịch bản | Máy | Mode | Kết quả chính | Ghi chú |
+|---|---|---|---|---|
+| S2 ½ res | M-B / M-C | … | E2E p95 … | |
+| S3 pan/zoom | … | … | FPS … | NFR-005 tham khảo |
+| S4 dirty-rect | … | … | E2E p95 … | tùy chọn |
+| S5 idle (RAM) | M-B / M-C | … | baseline … MB, delta … MB | G5 |
+| S6 soak 5' | M-B | … | growth …%, crash … | G6 |
+| R3 4K | M-A | … | … | stress |
+
+### 2.4 Cổng
+| Cổng | Mục tiêu | B | C1 | C2 | C3 | A | Đạt (mode nào) |
+|---|---|---|---|---|---|---|---|
+| G1 E2E p95 (M-B, R2) | ≤ 33 ms | … | … | … | … | … | … |
+| G2 FPS (M-C, R2) | ≥ 30 | … | … | … | … | … | … |
+| G3 readback p95 (M-C, R2) | ≤ 8 ms | … | … | … | … | n/a | … |
+| G4 toàn vẹn pixel | 0 lỗi | … | … | (chỉ gen) … | … | … | … |
+| G5 RAM delta (S5) | ≤ 80 MB | … | … | … | … | … | … |
+| G6 soak | < 5%, 0 crash | … | … | … | … | … | … |
+
+## 3. Golden/Ảnh
+- Ảnh chụp: harness vi pattern (mỗi mode), Mode A overlay (có/không), DPI 150%: …
+
+## 4. i18n / Tooltip / Guide / A11y
+- n/a (harness). Khuyến nghị UX (½ res khi kéo): …
+
+## 5. Hiến chương
+- [ ] 3.1/3.2 số đo so với NFR-004/005  - [ ] 4.3 không chuyển màu ngầm (bit-exact)  - [ ] 12.1 không crash khi mất thiết bị  - [ ] 13.1 nhánh spike không merge  - [ ] NFR-044 CSP chặt
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Câu hỏi mở Q1–Q7 → kết luận: …
+- Dependency mới đề xuất vào BOM (webview2-com/windows/qoi): …
+- Việc chuyển giao: SPEC-F04 (event/command), IMP-UI-003 (FrameSource, WebGL), SPEC-P11 (độ phân giải tương tác), IMP-FND-009 (baseline bench): …
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___  Frontend: ___

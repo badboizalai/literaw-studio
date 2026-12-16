@@ -29,7 +29,7 @@
 | NFR-001 | Mở RAW 24MP đến preview đầu tiên | < 1,5 s (p95), GPU tầm trung (Tier B), SSD NVMe | Benchmark criterion + log thời gian từ chọn file đến frame đầu | M | TC-PERF |
 | NFR-002 | Mở RAW 61MP đến preview đầu tiên | < 2,5 s (p95), Tier B | Benchmark trên bộ 20 file 61MP | M | TC-PERF |
 | NFR-003 | Hiển thị JPEG nhúng | < 300 ms (p95) | Benchmark | M | TC-PERF |
-| NFR-004 | Độ trễ slider đến cập nhật preview | ≤ 33 ms (p95) ở độ phân giải preview fit-screen 24MP; ≤ 16 ms trên Tier A | Đo từ sự kiện input đến frame present (timestamp) | M | TC-PERF |
+| NFR-004 | Độ trễ slider đến cập nhật preview | ≤ 33 ms (p95) Tier B, ≤ 60 ms Tier C (iGPU), ≤ 16 ms Tier A — preview fit-screen 24MP (DEC-023) | Đo từ sự kiện input đến frame present (timestamp) | M | TC-PERF |
 | NFR-005 | Zoom 1:1 và pan | Tile đầu tiên ≤ 200 ms; pan ≥ 55 FPS | Benchmark UI | M | TC-PERF |
 | NFR-006 | Xuất 100 ảnh 24MP JPEG q90 2048px | ≤ 6 phút trên Tier B; ≤ 3 phút trên Tier A | Benchmark e2e, mô tả cấu hình | M | TC-PERF |
 | NFR-007 | Xuất 1 ảnh 61MP full-size TIFF 16-bit | ≤ 8 s trên Tier B | Benchmark | S | TC-PERF |

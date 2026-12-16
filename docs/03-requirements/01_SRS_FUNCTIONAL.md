@@ -55,7 +55,7 @@ Tổng **196 FR** trong 31 module. Theo release: MVP 116, v1 72, v2 8. Theo ưu 
 
 | ID | Tên | Mô tả | Ưu tiên | Release | US | Tiêu chí chấp nhận |
 |---|---|---|---|---|---|---|
-| FR-001 | Mở RAW đa hãng | Giải mã RAF (Bayer+X-Trans), ARW, CR2/CR3, NEF/NRW, RW2, ORF, DNG qua LibRaw (rawler dự phòng). | M | MVP | US-001 | Mở được ≥ 95% file trong bộ test 200 RAW của 5 hãng; file lỗi không làm crash app. |
+| FR-001 | Mở RAW đa hãng | Giải mã RAF (Bayer+X-Trans), ARW, CR2/CR3, NEF/NRW, RW2, ORF, DNG qua LibRaw (rawler dự phòng). | M | MVP | US-001 | Mở được ≥ 95% file trong bộ test 200 RAW phủ 6 hãng + DNG (DEC-022); file lỗi không làm crash app (decoder chạy tiến trình con, DEC-018). |
 | FR-002 | Mở ảnh chuẩn | Mở JPEG, TIFF 8/16-bit, PNG; HEIF/HEIC, WebP ở v1. | M | MVP | US-005 | JPEG/TIFF/PNG mở đúng màu (ICC sRGB/AdobeRGB/ProPhoto); HEIC/WebP mở được ở v1. |
 | FR-003 | Duyệt theo thư mục (không catalog) | Mở thư mục bất kỳ, hiển thị ảnh ngay, không cần import vào catalog. | M | MVP | US-002 | Thư mục 1.000 ảnh hiển thị thumbnail đầu tiên < 1 giây sau khi chọn. |
 | FR-004 | Kéo-thả & liên kết file | Kéo file/thư mục vào cửa sổ; đăng ký "Open with" cho đuôi RAW (tùy chọn khi cài). | S | MVP | US-003 | Kéo 1 file RAW vào cửa sổ mở Develop trong < 2 s; double-click file từ Explorer mở đúng ảnh. |
@@ -399,6 +399,6 @@ Tổng **196 FR** trong 31 module. Theo release: MVP 116, v1 72, v2 8. Theo ưu 
 |---|---|---|---|---|---|---|
 | FR-193 | Báo cáo crash (opt-in) | Sentry minidump, chỉ gửi khi người dùng đồng ý. | S | MVP | US-113 | Mặc định tắt; gửi được bản crash ≤ 5 MB. |
 | FR-194 | Telemetry opt-in | Thu thập ẩn danh sử dụng tính năng, có màn hình đồng ý rõ ràng. | S | MVP | US-113 | Không gửi gì trước khi đồng ý; tắt bất cứ lúc nào. |
-| FR-195 | Gói chẩn đoán | Xuất file zip log + cấu hình cho hỗ trợ (không ảnh). | S | MVP | US-114 | Không chứa đường dẫn cá nhân nếu người dùng chọn che. |
+| FR-195 | Gói chẩn đoán | Xuất file zip log + cấu hình cho hỗ trợ (không ảnh). | M | MVP | US-114 | Luôn che đường dẫn cá nhân, không có tuỳ chọn tắt (DEC-025). |
 | FR-196 | Minh bạch dữ liệu | Trang xem chính xác dữ liệu sẽ gửi. | S | MVP | US-113 | Hiển thị payload mẫu trước khi gửi. |
 

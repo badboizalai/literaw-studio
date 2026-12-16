@@ -39,7 +39,7 @@
     "effects": {"grain": {"amount": 15, "size": 35, "roughness": 50}, "vignette": {"amount": -10, "midpoint": 50, "feather": 60, "roundness": 0}}
   },
   "masks": [
-    {"id": "m1", "name": "Da mặt", "type": "ai", "ai": {"task": "face_parsing", "classes": ["skin"], "model": "face-parsing-bisenet-r18@1.0.0", "face_index": 0},
+    {"id": "m1", "name": "Da mặt", "type": "ai", "ai": {"task": "face_parsing", "classes": ["skin"], "model": "mediapipe-selfie-multiclass@1.0.0", "face_index": 0},
      "refine": {"feather": 6, "expand": 0, "delta_rle": null}, "invert": false, "opacity": 100,
      "adjust": {"exposure": 0.1, "texture": -12}},
     {"id": "m2", "type": "linear", "geom": {"x0":0.5,"y0":0.0,"x1":0.5,"y1":0.4,"feather":0.5}, "adjust": {"exposure": -0.4}},

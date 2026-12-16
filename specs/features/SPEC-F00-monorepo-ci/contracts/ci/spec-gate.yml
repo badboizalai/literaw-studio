@@ -1,0 +1,64 @@
+# DRAFT — SPEC-F00 contract (REQ-F00-05..11, 15, 16, 18, 20). Copy to .github/workflows/spec-gate.yml in T-F00-14.
+name: Spec gate
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  branch-policy:                    # REQ-F00-18 — spike branches never merge into main (Constitution 13.1)
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          case "${{ github.head_ref }}" in
+            spike/*) echo "::error::spike/* branches must not be merged into main (Constitution 13.1)"; exit 1;;
+          esac
+
+  pr-title:                         # REQ-F00-20
+    runs-on: ubuntu-latest
+    steps:
+      - env: { TITLE: "${{ github.event.pull_request.title }}" }
+        run: |
+          echo "$TITLE" | grep -Eq '^(T-[A-Z][0-9]{2}-[0-9]{2}|CHG-[0-9]{4}|DOCS): .+' \
+            || { echo "::error::PR title must match 'T-<SPEC>-nn: <mô tả>' (or CHG-nnnn:/DOCS:)"; exit 1; }
+
+  speclint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }    # needed for `locked --base`
+      - run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: ". -> target", key: speclint }
+      - run: cargo build -p speclint --locked --release
+      - name: check (front-matter, template, IDs, links, EARS, REQ<->AC<->TC, open questions)
+        run: ./target/release/speclint check specs docs --format github
+      - name: locked (Approved+ specs need a CHG)
+        run: ./target/release/speclint locked --base origin/${{ github.base_ref }}
+      - name: "rtm (mode read from speclint.rules.yaml — warn in S0-S2, enforce from S3)"
+        run: ./target/release/speclint rtm --emit docs/03-requirements/04_RTM.generated.md
+      - name: models license gate (Constitution 8.3)
+        run: ./target/release/speclint models --lock models/models.lock.json --profile dev
+      - name: ci-lint (toolchain pinned, no @stable)
+        run: ./target/release/speclint ci-lint .github/workflows
+
+  i18n:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile --filter i18n-check...
+      - run: pnpm i18n:check
+
+  spec-gate-ok:
+    if: always()
+    needs: [branch-policy, pr-title, speclint, i18n]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '${{ toJSON(needs) }}' > needs.json
+          if grep -q '"result": "failure"\|"result": "cancelled"' needs.json; then exit 1; fi

@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.local/contracts/models.lock.schema.json",
+  "title": "LiteRAW models.lock.json — license & integrity gate (SPEC-F00 REQ-F00-15/16)",
+  "description": "Every AI model usable by LiteRAW (dev or ship) MUST have an entry. Implements the 6-point checklist of docs/11-legal/01_THIRD_PARTY_LICENSES.md and PROJECT_BRIEF v0.2 (3 licenses: code, weights, dataset). Not legal advice.",
+  "type": "object",
+  "required": ["schema_version", "generated_by", "models"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "generated_by": { "type": "string", "description": "Human or tool that last edited (e.g. 'AI Eng (manual)')" },
+    "models": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/model" }
+    }
+  },
+  "$defs": {
+    "licenseRef": {
+      "type": "object",
+      "required": ["id", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "SPDX identifier (e.g. Apache-2.0, MIT) or LicenseRef-* (e.g. LicenseRef-Undisclosed, LicenseRef-Proprietary-Owned)",
+          "pattern": "^([A-Za-z0-9.+-]+|LicenseRef-[A-Za-z0-9.-]+)$"
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "description": "URLs / issue links / file paths proving the license (✔ primary or ✔² secondary)",
+          "items": {
+            "type": "object",
+            "required": ["ref", "grade"],
+            "additionalProperties": false,
+            "properties": {
+              "ref": { "type": "string", "minLength": 5 },
+              "grade": { "enum": ["primary", "secondary", "unverified"] },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "commercial_ok": { "enum": ["yes", "no", "conditional", "unknown"] }
+      }
+    },
+    "file": {
+      "type": "object",
+      "required": ["name", "sha256", "size", "format"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "size": { "type": "integer", "minimum": 1 },
+        "format": { "enum": ["onnx", "tflite", "task", "other"] },
+        "precision": { "enum": ["fp32", "fp16", "int8", "mixed"] },
+        "derived_from": { "type": "string", "description": "name of the upstream file this was converted from (e.g. TFLite → ONNX)" },
+        "conversion": { "type": "string", "description": "tool + version + command, e.g. 'tf2onnx 1.x --opset 17'" }
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": ["id", "version", "task", "source", "licenses", "verdict", "commercial", "files", "notice_files", "ship", "dev_only"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,63}$" },
+        "version": { "type": "string" },
+        "task": { "enum": ["face_detection", "face_landmarks", "selfie_multiclass", "face_parsing", "subject_seg", "sky_seg", "matting", "inpaint", "denoise", "super_resolution", "depth", "blemish", "embedding", "other"] },
+        "source": {
+          "type": "object",
+          "required": ["url", "retrieved_on"],
+          "additionalProperties": false,
+          "properties": {
+            "url": { "type": "string", "format": "uri" },
+            "upstream_version": { "type": "string" },
+            "retrieved_on": { "type": "string", "format": "date" }
+          }
+        },
+        "licenses": {
+          "type": "object",
+          "required": ["code", "weights", "dataset"],
+          "additionalProperties": false,
+          "properties": {
+            "code": { "$ref": "#/$defs/licenseRef" },
+            "weights": { "$ref": "#/$defs/licenseRef" },
+            "dataset": { "$ref": "#/$defs/licenseRef" }
+          }
+        },
+        "verdict": { "enum": ["GREEN", "YELLOW", "RED"], "description": "Per 13-open-source/02_AI_MODEL_LICENSE_MATRIX.md §1" },
+        "commercial": { "enum": ["yes", "conditional", "no"] },
+        "approval": {
+          "type": "object",
+          "required": ["by", "on", "ref"],
+          "additionalProperties": false,
+          "properties": {
+            "by": { "type": "string", "description": "Role + name (Legal / PO)" },
+            "on": { "type": "string", "format": "date" },
+            "ref": { "type": "string", "description": "Link to written confirmation (email archive, issue, ADR)" },
+            "expires": { "type": "string", "format": "date" }
+          }
+        },
+        "files": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/file" } },
+        "notice_files": { "type": "array", "items": { "type": "string" }, "description": "Paths relative to models/LICENSES/<id>/" },
+        "attribution": { "type": "string" },
+        "ship": { "type": "boolean", "description": "true = may be bundled/downloaded by release builds" },
+        "dev_only": { "type": "boolean", "description": "true = spikes/tests only, never in release resources" },
+        "spec_refs": { "type": "array", "items": { "type": "string", "pattern": "^SPEC-[A-Z]\\d{2}$" } },
+        "notes": { "type": "string" }
+      },
+      "allOf": [
+        { "if": { "properties": { "verdict": { "const": "RED" } } }, "then": { "properties": { "ship": { "const": false } } } },
+        { "if": { "properties": { "verdict": { "const": "YELLOW" }, "ship": { "const": true } } }, "then": { "required": ["approval"] } },
+        { "if": { "properties": { "dev_only": { "const": true } } }, "then": { "properties": { "ship": { "const": false } } } }
+      ]
+    }
+  }
+}

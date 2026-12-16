@@ -1,4 +1,7 @@
 # 02 — Chính sách quyền riêng tư (BẢN NHÁP)
+
+> ⚠️ **Cần cập nhật (BLK-011):** căn cứ pháp lý chính nay là Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực 01/01/2026) và Nghị định 356/2025; bản nháp dưới đây viết theo NĐ 13/2023 — luật sư phải rà soát trước khi dùng.
+
 - **Mục đích**: Bản nháp tiếng Việt để luật sư hoàn thiện.
 - **Chủ sở hữu**: PM + Legal. **Trạng thái**: Draft.
 - **Liên kết**: `../09-devops/05_OBSERVABILITY.md`, `03_EULA_DRAFT.md`

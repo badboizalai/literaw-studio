@@ -1,5 +1,8 @@
 # 04 — AI Subsystem
 
+> **DEC-004 (2026-12-16):** BiSeNet/CelebAMask-HQ không được phân phối (dataset phi thương mại). Bản 1.0 dùng MediaPipe Selfie Multiclass (da/tóc) + polygon từ Face Landmarker (mắt/mày/môi/miệng) + guided filter. Mọi nhắc tới class BiSeNet bên dưới hiểu là class tương ứng của Track A. Xem `14-spec-driven/06_CONSISTENCY_DECISIONS.md`.
+
+
 - **Mục đích:** Thiết kế chạy mô hình AI cục bộ (ONNX Runtime + DirectML), registry, tải model, VRAM budget, quantization, danh sách model & cổng giấy phép.
 - **Phạm vi:** `literaw-ai`.
 - **Chủ sở hữu:** AI/Retouch Engineer
@@ -25,7 +28,7 @@ flowchart TD
 - Thứ tự EP: DirectML (device 0 hoặc GPU rời được chọn theo `DXGI` adapter có VRAM lớn nhất) → CPU. Không dùng CUDA/TensorRT (tránh ràng buộc & kích thước).
 
 ## 2. Model Registry
-`models/models.json` (bundle trong app, ký ed25519; có thể cập nhật qua CDN):
+`models/models.lock.json` (bundle trong app, ký ed25519; có thể cập nhật qua CDN):
 ```json
 {
   "schema": 1,

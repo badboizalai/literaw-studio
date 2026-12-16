@@ -1,5 +1,8 @@
 # 03 — Color Science
 
+> **DEC-004 (2026-12-16):** BiSeNet/CelebAMask-HQ không được phân phối (dataset phi thương mại). Bản 1.0 dùng MediaPipe Selfie Multiclass (da/tóc) + polygon từ Face Landmarker (mắt/mày/môi/miệng) + guided filter. Mọi nhắc tới class BiSeNet bên dưới hiểu là class tương ứng của Track A. Xem `14-spec-driven/06_CONSISTENCY_DECISIONS.md`.
+
+
 - **Mục đích:** Quy định quản lý màu, camera profile, film simulation, skin-aware LUT, tone mapping và phương pháp kiểm thử ΔE2000.
 - **Phạm vi:** `literaw-color`, node N05–N13, N18 của pipeline.
 - **Chủ sở hữu:** Imaging/Color Scientist

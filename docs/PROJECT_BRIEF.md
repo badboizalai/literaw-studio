@@ -12,7 +12,7 @@ Mọi tài liệu PHẢI thống nhất với file này. Nếu cần đổi quy�
 ## Tech stack (đã chốt cho POC)
 - Core: **Rust** (workspace crates). RAW decode: **LibRaw** (FFI, C++) chính, `rawler` dự phòng. Lens: lensfun. Metadata: exiv2/kamadak-exif.
 - GPU: **wgpu** (DX12/Vulkan) + WGSL compute shaders, pipeline float linear scene-referred, preview pyramid, tile export, node cache.
-- AI: **ONNX Runtime + DirectML** (crate `ort`), CPU fallback. Models: BiSeNet face parsing, MediaPipe face landmarker, LaMa inpaint, subject/sky segmentation, AI denoise. Chỉ dùng model có license cho phép thương mại.
+- AI: **ONNX Runtime + DirectML** (crate `ort`), CPU fallback. Models: MediaPipe Face Landmarker + Selfie Multiclass (face/skin parsing, DEC-004),  LaMa inpaint, subject/sky segmentation, AI denoise. Chỉ dùng model có license cho phép thương mại.
 - UI: **Tauri v2** + **Svelte 5 + TypeScript** + Vite; i18n bằng **Paraglide JS / i18next** với file `locales/vi.json`, `locales/en.json`; hiển thị preview qua trait `PreviewSink`: MVP dùng WebView2 SharedBuffer + custom protocol fallback; wgpu native surface chỉ thử ở Phase 5 nếu benchmark cần (xem ADR-005, spike IMP-UI-002).
 - Lưu trữ: sidecar `.literaw.json` cạnh ảnh (non-destructive), SQLite cho thumbnail cache/index. Đọc/ghi preset `.xmp` Lightroom/ACR, LUT `.cube`.
 - Dev trên **WSL Ubuntu 24.04**; build release `.exe` (NSIS installer) bằng **GitHub Actions windows-latest** (chính) và `cargo-xwin` cross-compile (phụ, cho dev).
@@ -36,3 +36,14 @@ PM, BA/Product, Tech Lead/Core (Rust, GPU), Imaging/Color Scientist, AI/Retouch 
 ## Quy ước tài liệu
 - Viết bằng **tiếng Việt**, thuật ngữ kỹ thuật giữ tiếng Anh trong ngoặc khi cần. Markdown, có bảng, có ID truy vết (FR-xxx, NFR-xxx, US-xxx, RISK-xxx, BLK-xxx, ADR-xxx, TC-xxx).
 - Mỗi tài liệu có header: Mục đích, Phạm vi, Chủ sở hữu (vai trò), Trạng thái (Draft), Liên kết liên quan.
+
+## Cập nhật 2026-12-16 (v0.2) — chốt theo `13-open-source/01_OSS_CATALOG.md` §16 (BOM) và `14-spec-driven/*`
+- **BOM v1.0 là nguồn sự thật về dependency.** Thêm dependency ngoài BOM phải qua license gate + cập nhật BOM.
+- **Tauri ghim 2.x** (crates.io đã có 3.0 alpha — không dùng).
+- Màu: **moxcms** (lcms2 để đối chiếu test). Lens: tự cài mô hình biến dạng, đọc DB lensfun (CC-BY-SA) tách file.
+- AI: ort + ONNX Runtime + **DirectML (đang chế độ bảo trì)** → bắt buộc CPU fallback; đánh giá WinML trong spike F03 (cập nhật ADR-006).
+- Face/skin (giải BLK-008, Track A cho 1.0): **MediaPipe Face Landmarker + Selfie Multiclass** (Apache-2.0, cần xác nhận văn bản cho Multiclass) + polygon landmark cho mắt/mày/môi + guided filter; fallback skin mask cổ điển. Track B (v1.1): dataset người Á tự gán nhãn có model release.
+- Model chỉ được dùng khi `models.lock.json` ghi đủ 3 license: code, weights, dataset.
+- GPL/AGPL (darktable, RapidRAW, exiv2, G'MIC…) chỉ **LEARN**, không link/copy.
+- Quy trình: **Spec-Driven hybrid** (Spec Kit artefacts + OpenSpec change proposals + EARS + MADR), xem `specs/constitution.md` và `14-spec-driven/`.
+- Pháp lý dữ liệu cá nhân: Luật 91/2025/QH15 + NĐ 356/2025 (BLK-011).

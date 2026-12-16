@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.app/schemas/raw-meta/1.json",
+  "title": "ImageMeta (SPEC-P01)",
+  "description": "Metadata chuẩn hóa của ảnh RAW. Payload của lib_get_metadata và dev_open_image.meta. Tên trường camelCase (serde/specta). Status: Draft.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "make", "model", "exposure", "dims", "orientation"],
+  "properties": {
+    "format": { "enum": ["tiff_based_raw", "raf", "cr3", "orf", "rw2", "dng", "jpeg", "png", "heif", "webp", "tiff", "unknown"] },
+    "make": { "type": "string", "maxLength": 64 },
+    "model": { "type": "string", "maxLength": 64 },
+    "lens": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "make": { "type": ["string", "null"], "maxLength": 64 },
+        "model": { "type": ["string", "null"], "maxLength": 128 },
+        "minFocalMm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "maxFocalMm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "maxApertureAtMinFocal": { "type": ["number", "null"], "exclusiveMinimum": 0 }
+      }
+    },
+    "exposure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "iso": { "type": ["integer", "null"], "minimum": 1, "maximum": 10000000 },
+        "shutter": { "oneOf": [ { "type": "null" }, { "$ref": "#/$defs/rational" } ] },
+        "fNumber": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 256 },
+        "focalMm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "focal35mm": { "type": ["integer", "null"], "minimum": 1 },
+        "biasEv": { "type": ["number", "null"], "minimum": -15, "maximum": 15 },
+        "metering": { "type": ["string", "null"], "enum": [null, "average", "center", "spot", "multi_spot", "matrix", "partial", "other"] },
+        "flashFired": { "type": ["boolean", "null"] },
+        "wbMode": { "type": ["string", "null"], "enum": [null, "auto", "manual"] }
+      }
+    },
+    "capturedAt": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["local", "tzAssumed"],
+      "properties": {
+        "local": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?$" },
+        "offset": { "type": ["string", "null"], "pattern": "^[+-][0-9]{2}:[0-9]{2}$" },
+        "tzAssumed": { "type": "boolean" }
+      }
+    },
+    "gps": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["lat", "lon"],
+      "properties": {
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+        "altM": { "type": ["number", "null"] }
+      }
+    },
+    "dims": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rawWidth", "rawHeight", "width", "height"],
+      "properties": {
+        "rawWidth": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "rawHeight": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "width": { "type": "integer", "minimum": 1, "maximum": 32768 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 32768 }
+      }
+    },
+    "orientation": { "type": "integer", "minimum": 1, "maximum": 8 },
+    "artist": { "type": ["string", "null"], "maxLength": 256 },
+    "copyright": { "type": ["string", "null"], "maxLength": 512 },
+    "iptc": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "caption": { "type": ["string", "null"], "maxLength": 2000 },
+        "keywords": { "type": "array", "maxItems": 256, "items": { "type": "string", "maxLength": 64 } },
+        "city": { "type": ["string", "null"], "maxLength": 32 },
+        "country": { "type": ["string", "null"], "maxLength": 64 },
+        "creator": { "type": ["string", "null"], "maxLength": 32 }
+      }
+    },
+    "rating": { "type": ["integer", "null"], "minimum": -1, "maximum": 5 },
+    "label": { "type": ["string", "null"], "maxLength": 32 },
+    "fuji": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "dynamicRange": { "type": ["integer", "null"], "enum": [null, 100, 200, 400, 800] },
+        "filmSimulation": { "type": ["string", "null"], "maxLength": 48 }
+      }
+    },
+    "serials": {
+      "description": "Chỉ trả khi settings.privacy.show_serials=true (Q-P01-08). Không bao giờ log.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "body": { "type": ["string", "null"], "maxLength": 64 },
+        "lens": { "type": ["string", "null"], "maxLength": 64 }
+      }
+    }
+  },
+  "$defs": {
+    "rational": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["num", "den"],
+      "properties": {
+        "num": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "den": { "type": "integer", "minimum": 1, "maximum": 4294967295 }
+      }
+    }
+  },
+  "x-literaw-field-ids": {
+    "description": "27 id trường hiển thị Info panel (REQ-P01-06 ≥ 22, FR-007 ≥ 20). id ổn định → key i18n library.info.<id>.label (spec UI).",
+    "fields": ["make", "model", "lens_model", "lens_make", "focal_range", "iso", "shutter", "aperture", "focal", "focal_35mm", "bias", "metering", "flash", "wb_mode", "captured_at", "gps", "dimensions", "orientation", "artist", "copyright", "iptc_caption", "iptc_keywords", "iptc_location", "rating", "label", "fuji_dr", "fuji_film_sim"]
+  }
+}

@@ -32,7 +32,8 @@ Thang điểm: Xác suất (P) 1–5 × Tác động (I) 1–5 = Mức (≥15 Ca
 | BLK-004 | Chưa có chứng chỉ ký code | Release beta | Đăng ký Azure Trusted Signing (cần xác minh danh tính doanh nghiệp/cá nhân) | QA | Mở |
 | BLK-005 | Chưa có ý kiến luật sư về reverse engineering & BVDLCN | Hạn chế dùng REA trên phần mềm bên thứ ba | Thuê tư vấn 1 buổi | PM | Mở |
 | BLK-006 | Chưa tuyển đủ vai trò (Color Scientist, AI Eng) | Trễ P1/P3 | Tuyển/hợp đồng | PM | Mở |
-| BLK-008 | Trọng số BiSeNet face parsing phổ biến train trên CelebAMask-HQ (dataset chỉ cho nghiên cứu phi thương mại) → không dùng thương mại được | Mask da/mắt/môi (retouch cốt lõi) | Tìm model/dataset license thương mại (vd. MediaPipe segmentation Apache-2.0, hoặc tự gán nhãn dataset ảnh người Á có model release + train BiSeNet); Legal xác nhận | AI | Mở |
+| BLK-008 | [Hướng giải: Track A MediaPipe Selfie Multiclass + Face Landmarker, xem 13-open-source/02 §8.4] Trọng số BiSeNet face parsing phổ biến train trên CelebAMask-HQ (dataset chỉ cho nghiên cứu phi thương mại) → không dùng thương mại được | Mask da/mắt/môi (retouch cốt lõi) | Tìm model/dataset license thương mại (vd. MediaPipe segmentation Apache-2.0, hoặc tự gán nhãn dataset ảnh người Á có model release + train BiSeNet); Legal xác nhận | AI | Mở |
 | BLK-009 | Ước lượng implement ≈ 790 ngày-người vs năng lực ≈ 715 (thiếu ~10%) | Trễ GA | Dời hạng mục v1.1/v2 (~32 ngày), thuê ngoài nội dung (tooltip GIF, guide, video), hoặc +1 FE | PM | Mở |
 | BLK-010 | Phương án đưa preview lên UI chưa chốt (BLK-ARCH-01) | Hiệu năng slider | Spike 3 ngày IMP-UI-002 trong S0 | TL | Mở |
+| BLK-011 | Privacy policy draft dựa NĐ 13/2023, trong khi Luật BVDLCN 91/2025/QH15 hiệu lực 01/01/2026 + NĐ 356/2025 (theo `12-concepts-standards/02_STANDARDS_CATALOG.md`) | Pháp lý phát hành | Cập nhật `11-legal/02_PRIVACY_POLICY_DRAFT.md`, luật sư xác nhận | PM | Mở |
 | BLK-007 | Chưa có máy test GPU đa cấu hình | Test perf/compat | Mua/thuê 4 máy | PM | Mở |

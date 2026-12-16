@@ -96,7 +96,7 @@ Layout dùng flex/grid co giãn; không phụ thuộc chiều dài chuỗi. Ki�
 | I18N-T01 | Chặn chuỗi hardcode trong `.svelte/.ts` (rule ESLint tùy chỉnh `no-literal-ui-string`) | ESLint |
 | I18N-T02 | So khớp key: mọi key trong `vi.json` phải có trong `en.json` và ngược lại | Script CI `i18n-check` |
 | I18N-T03 | Kiểm tra placeholder/ICU hợp lệ, cùng biến giữa các locale | Script CI |
-| I18N-T04 | Quy ước key (regex `^[a-z]+(\.[a-zA-Z0-9]+)+$`) và đuôi bắt buộc `.label/.tooltip.short/.tooltip.long/.guide` cho control | Script CI |
+| I18N-T04 | Quy ước key (regex `^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$`) và đuôi bắt buộc `.label/.tooltip_short/.tooltip_long/.guide_anchor` cho control (DEC-007) | Script CI |
 | I18N-T05 | Giới hạn độ dài `.label` (≤ 28 vi) và `.tooltip.short` (≤ 90) | Script CI |
 | I18N-T06 | Thuật ngữ bắt buộc từ glossary (kiểm tra danh sách từ cấm: "exposure" trong vi.json, v.v.) | Script CI |
 | I18N-T07 | Chụp ảnh màn hình mọi màn hình chính ở vi/en/pseudo, so sánh visual regression (Playwright) | Playwright |

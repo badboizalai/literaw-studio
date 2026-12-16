@@ -1,5 +1,5 @@
 # ADR-005 — GPU compute: wgpu (WGSL) vs OpenCL vs CUDA
-- **Chủ sở hữu:** Tech Lead | **Ngày:** 2026-12-16 | **Status:** Accepted
+- **Chủ sở hữu:** Tech Lead | **Ngày:** 2026-12-16 | **Status:** Proposed — chờ spike SPEC-F02/F03 (DEC-003)
 - **Liên kết:** [PROJECT_BRIEF](../../PROJECT_BRIEF.md), [01_ARCHITECTURE_OVERVIEW](../01_ARCHITECTURE_OVERVIEW.md)
 
 ## Context

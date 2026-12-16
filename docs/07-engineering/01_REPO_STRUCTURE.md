@@ -146,3 +146,6 @@ Scripts gốc (`package.json`): `dev` (tauri dev), `build`, `lint`, `test`, `i18
 - **Feature flags Cargo:** `native-surface` (thử nghiệm), `rawler`, `cpu-fallback`, `profiling` (tracy), `devtools`.
 - **CODEOWNERS:** `crates/literaw-gpu/**` @gpu-lead, `crates/literaw-ai/**` @ai-lead, `ui/**` @fe-lead, `locales/**` @pm-content, …
 - **Biến môi trường:** `.env.example` (không bí mật), secrets chỉ ở GitHub Actions.
+
+
+> **DEC-005:** Phiên bản crate trong tài liệu này chỉ minh hoạ; BOM (`13-open-source/01_OSS_CATALOG.md` §16) và lockfile là nguồn sự thật.

@@ -205,7 +205,7 @@ export ORT_DYLIB_PATH=~/.cache/literaw-dev/ort/libonnxruntime.so
 ```
 (Linux dev chỉ chạy CPU EP; DirectML chỉ test trên Windows CI/máy thật.)
 ```bash
-./models/scripts/fetch.sh face-parsing-bisenet-r18
+./models/scripts/fetch.sh mediapipe-selfie-multiclass
 ```
 
 ## 11. Troubleshooting

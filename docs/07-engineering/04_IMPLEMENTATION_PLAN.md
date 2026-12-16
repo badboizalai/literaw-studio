@@ -124,7 +124,7 @@
 | IMP-AI-003 | Downloader (resume, sha256, retry), UI event, offline pack | 002 | 4 | AIR | P3/S6 | I mock CDN; tamper test; hủy/resume |
 | IMP-AI-004 | VramBudgeter (DXGI) + lập lịch + unload idle | 001 | 4 | AIR | P3/S6 | I mô phỏng VRAM thấp; B |
 | IMP-AI-005 | Face detection + landmarks (MediaPipe→ONNX) + post-process | 001 | 5 | AIR | P3/S6 | G landmark error ≤ 3% IOD vs ref; license gate |
-| IMP-AI-006 | Face parsing BiSeNet + upsample mask guided | 001 | 5 | AIR | P3/S6 | mIoU ≥ 0.80 skin trên tập VN; **BLK-AI-01 license** |
+| IMP-AI-006 | Face/skin parsing Track A: MediaPipe Selfie Multiclass + polygon Face Landmarker + guided filter (DEC-004) | 001 | 5 | AIR | P3/S6 | mIoU ≥ 0.80 skin trên tập VN; **BLK-AI-01 license** |
 | IMP-AI-007 | Subject/sky segmentation (MODNet/BiRefNet-lite/SAM2 tiny) | 001 | 6 | AIR | P3/S7 | mIoU; B ≤ 400 ms dGPU |
 | IMP-AI-008 | LaMa inpaint ROI + blend | 001 | 5 | AIR | P3/S7 | G; ROI 512² ≤ 600 ms dGPU |
 | IMP-AI-009 | AI denoise (NAFNet/SCUNet) tile + hủy | 001 | 6 | AIR | P5/S9 | G PSNR; ISO 6400 ảnh mẫu |

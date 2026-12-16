@@ -1,0 +1,56 @@
+# DRAFT — SPEC-F03 contract (REQ-F03-12, AC-F03-11). Lives ONLY on branch spike/f03-ai-runtime.
+# GitHub-hosted windows runners have no GPU: DirectML on WARP (if accepted) + CPU = smoke only, label "ci-smoke".
+name: spike-ai
+on:
+  workflow_dispatch:
+  push:
+    branches: ["spike/f03-ai-runtime"]
+env:
+  ORT_VERSION: "TODO"         # version compatible with ort =2.0.0-rc.15 (spec Q3) — record in results
+  CARGO_TERM_COLOR: always
+jobs:
+  smoke-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }
+      - uses: Swatinem/rust-cache@v2
+      - name: Restore models (cache key = sha256 list in models.lock.json; models never committed)
+        uses: actions/cache@v4
+        with:
+          path: .cache/models
+          key: models-${{ hashFiles('models/models.lock.json') }}
+      - name: Fetch ONNX Runtime DirectML + DirectML DLLs (NuGet), verify sha256
+        shell: pwsh
+        run: ./spikes/ai-bench/scripts/fetch-ort.ps1 -Version $env:ORT_VERSION -Out .cache/ort
+      - name: Verify model hashes against models.lock.json (NFR-045)
+        shell: pwsh
+        run: |
+          cargo run -p speclint --release -- models --lock models/models.lock.json --profile dev
+          cargo run -p spike-ai-bench --release -- verify-lock --lock models/models.lock.json --dir .cache/models
+      - name: Bench O1 on WARP + O3 CPU, parity vs stored TFLite reference outputs
+        shell: pwsh
+        env:
+          ORT_DYLIB_PATH: ${{ github.workspace }}\.cache\ort\onnxruntime.dll
+        run: |
+          cargo run -p spike-ai-bench --release -- --backends O1-warp,O3 --models all --precision fp32 `
+            --parity-ref testdata/spike-f03/reference --label ci-smoke --out out/ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: spike-ai-ci, path: out/ci }
+
+  smoke-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/cache@v4
+        with: { path: .cache/models, key: "models-${{ hashFiles('models/models.lock.json') }}" }
+      - run: ./spikes/ai-bench/scripts/fetch-ort.sh linux-x64 .cache/ort
+      - run: |
+          ORT_DYLIB_PATH=$PWD/.cache/ort/libonnxruntime.so cargo run -p spike-ai-bench --release -- \
+            --backends O3,O4 --models all --precision fp32 --parity-ref testdata/spike-f03/reference --label ci-smoke --out out/ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: spike-ai-ci-linux, path: out/ci }

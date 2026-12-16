@@ -1,0 +1,50 @@
+---
+id: VER-F06
+spec: SPEC-F06
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-F06
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-F06-01 | REQ-F06-01, -17 | TC-UNIT-LOG-003, TC-UNIT-LOG-007 | Chưa chạy | |
+| AC-F06-02 | REQ-F06-02 | TC-UNIT-LOG-008 | Chưa chạy | |
+| AC-F06-03 | REQ-F06-03, -04 | TC-UNIT-LOG-001, TC-UNIT-LOG-002 | Chưa chạy | |
+| AC-F06-04 | REQ-F06-05, -06 | TC-UNIT-LOG-004 | Chưa chạy | |
+| AC-F06-05 | REQ-F06-07 | TC-UNIT-LOG-005 | Chưa chạy | |
+| AC-F06-06 | REQ-F06-08, -09 | TC-INT-LOG-001, TC-INT-LOG-002 | Chưa chạy | |
+| AC-F06-07 | REQ-F06-10, -12 | TC-INT-LOG-003, TC-INT-LOG-006 | Chưa chạy | |
+| AC-F06-08 | REQ-F06-11 | TC-INT-LOG-003 | Chưa chạy | |
+| AC-F06-09 | REQ-F06-13, -14 | TC-INT-LOG-004, TC-INT-LOG-005 | Chưa chạy | |
+| AC-F06-10 | REQ-F06-15 | TC-UNIT-LOG-006 | Chưa chạy | |
+| AC-F06-11 | REQ-F06-16 | TC-UNIT-LOG-009 | Chưa chạy | |
+| AC-F06-12 | REQ-F06-18 | TC-UNIT-LOG-010 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-LOG-001…010, TC-INT-LOG-001…006, TC-PERF-LOG-001…002.
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Ghi log info p50 / p99 | ≤ 2 µs / ≤ 5 µs | | CI | |
+| Bản ghi bị lọc | ≤ 20 ns | | CI | |
+| RSS monitor | ≤ 15 MB | | Tier B | |
+| Đóng góp RAM idle | ≤ 25 MB | | Tier B | |
+| Minidump | ≤ 5 MB | | Win CI | |
+| Gói chẩn đoán | ≤ 20 MB, ≤ 5 s | | Tier B | |
+
+## 3. Golden/Ảnh
+- Không áp dụng. Thủ công: mở 1 minidump mỗi loại bằng WinDbg với PDB từ CI — người kiểm: QA.
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] vi/en `common.crash.*`, `common.safe_mode.*`, `common.diagnostics.*`  - [ ] tooltip 3 tool-leaf  - [ ] guide `12-cau-hoi-thuong-gap#gui-goi-chan-doan`, `#che-do-an-toan`  - [ ] dialog bàn phím/focus trap
+
+## 5. Hiến chương
+- [ ] Điều 1.2–1.4, 3.4, 8, 10, 12.1 đạt
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-F06-01…07 (trạng thái); xác nhận Legal về minidump (Q-F06-03).
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___

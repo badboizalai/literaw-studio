@@ -1,5 +1,8 @@
 # 05 — Retouch Engine
 
+> **DEC-004 (2026-12-16):** BiSeNet/CelebAMask-HQ không được phân phối (dataset phi thương mại). Bản 1.0 dùng MediaPipe Selfie Multiclass (da/tóc) + polygon từ Face Landmarker (mắt/mày/môi/miệng) + guided filter. Mọi nhắc tới class BiSeNet bên dưới hiểu là class tương ứng của Track A. Xem `14-spec-driven/06_CONSISTENCY_DECISIONS.md`.
+
+
 - **Mục đích:** Đặc tả thuật toán retouch chân dung (da, mắt, răng, liquify, thân) và guardrail chống "nhựa hóa" / biến dạng quá đà.
 - **Phạm vi:** `literaw-retouch` (+ `literaw-ai`, `literaw-gpu`), node N15.
 - **Chủ sở hữu:** AI/Retouch Engineer

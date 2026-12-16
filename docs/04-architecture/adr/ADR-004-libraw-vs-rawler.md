@@ -22,3 +22,6 @@ Cần hỗ trợ RAF (Bayer & X-Trans), ARW, CR2/CR3, NEF/NRW, RW2, ORF, DNG; ca
 - (−) LGPL: phải kèm thông báo, cho phép thay DLL; kiểm qua pháp lý (11-legal).
 - Trait `RawDecoder` cô lập → có thể chuyển dần sang rawler khi đủ camera; chạy song song A/B trong CI với bộ RAW mẫu (so mosaic từng byte & metadata).
 - Hạn chế: không dùng thuật toán demosaic của LibRaw cho đường chính (GPU của ta), chỉ dùng cho **tham chiếu test** (golden).
+
+
+> **DEC-002 (2026-12-16):** Trên Windows LibRaw **link động (DLL)**; Linux dev được phép tĩnh/hệ thống. Thay thế mọi câu nói khác trong ADR này.

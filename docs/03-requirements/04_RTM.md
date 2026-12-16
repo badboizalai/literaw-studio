@@ -406,3 +406,6 @@
 - FR: 196; có ≥1 US: 196 (100%).
 - NFR: 67; mỗi NFR có ≥1 loại test.
 - US: 114; mỗi US có ≥1 FR.
+
+
+> **DEC-009:** RTM sẽ do `rtm-gen` (SPEC-F00) sinh tự động, bổ sung cột SPEC và TC; CI fail nếu FR Must thiếu SPEC.

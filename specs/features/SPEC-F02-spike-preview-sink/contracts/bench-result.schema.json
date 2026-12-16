@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.local/contracts/bench-result.schema.json",
+  "title": "Preview sink benchmark run result (SPEC-F02 REQ-F02-11)",
+  "type": "object",
+  "required": ["run_id", "spec", "mode", "scenario", "resolution", "machine", "env", "valid", "e2e_ms", "display_fps", "stages", "mem"],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": { "type": "string" },
+    "spec": { "const": "SPEC-F02" },
+    "mode": { "enum": ["B", "B-repost", "C1", "C2", "C3", "A"] },
+    "scenario": { "enum": ["S1", "S2", "S3", "S4", "S5", "S6"] },
+    "resolution": { "type": "object", "required": ["w", "h", "dpr"], "properties": { "w": { "type": "integer" }, "h": { "type": "integer" }, "dpr": { "type": "number" } } },
+    "gpu_load_ms": { "type": "number" },
+    "machine": { "type": "string", "pattern": "^M-[A-Z]$" },
+    "env": {
+      "type": "object",
+      "required": ["os", "os_build", "gpu", "gpu_driver", "refresh_hz"],
+      "properties": {
+        "os": { "enum": ["windows", "linux-wslg"] },
+        "os_build": { "type": "string" },
+        "cpu": { "type": "string" },
+        "ram_gb": { "type": "number" },
+        "gpu": { "type": "string" },
+        "gpu_driver": { "type": "string" },
+        "wgpu_backend": { "enum": ["dx12", "vulkan", "gl"] },
+        "webview": { "type": "string", "description": "WebView2 runtime version or WebKitGTK version" },
+        "tauri": { "type": "string" },
+        "refresh_hz": { "type": "number" },
+        "power": { "type": "string" }
+      }
+    },
+    "valid": { "type": "boolean", "description": "false if >1% frames dropped due to errors (REQ-F02-10)" },
+    "fallback_reason": { "type": ["string", "null"] },
+    "inputs": { "type": "integer" },
+    "frames_presented": { "type": "integer" },
+    "frames_coalesced": { "type": "integer" },
+    "frames_dropped_error": { "type": "integer" },
+    "e2e_ms": { "$ref": "#/$defs/dist" },
+    "display_fps": { "type": "object", "properties": { "median": { "type": "number" }, "p5": { "type": "number" } } },
+    "stages": {
+      "type": "object",
+      "description": "Rust-side and JS-side stage timings (separate clocks)",
+      "properties": {
+        "render_ms": { "$ref": "#/$defs/dist" },
+        "readback_ms": { "$ref": "#/$defs/dist" },
+        "encode_or_copy_ms": { "$ref": "#/$defs/dist" },
+        "send_ms": { "$ref": "#/$defs/dist" },
+        "receive_to_upload_ms": { "$ref": "#/$defs/dist" },
+        "decode_ms": { "$ref": "#/$defs/dist" },
+        "upload_ms": { "$ref": "#/$defs/dist" },
+        "draw_ms": { "$ref": "#/$defs/dist" }
+      }
+    },
+    "bytes_per_frame": { "type": "number" },
+    "cpu_pct": { "type": "object", "properties": { "app": { "type": "number" }, "webview": { "type": "number" }, "total": { "type": "number" } } },
+    "mem": {
+      "type": "object",
+      "properties": {
+        "baseline_mb": { "type": "number" },
+        "peak_mb": { "type": "number" },
+        "delta_vs_baseline_mb": { "type": "number" },
+        "growth_pct": { "type": "number" }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "properties": { "frames": { "type": "integer" }, "bad_frames": { "type": "integer" }, "torn": { "type": "integer" }, "time_travel": { "type": "integer" }, "pixel_exact_checked": { "type": "boolean" } }
+    },
+    "mode_a_probe": {
+      "type": "object",
+      "properties": { "surface_visible": { "type": "boolean" }, "dom_overlay_visible": { "type": "boolean" }, "resize_dpi_ok": { "type": "boolean" }, "notes": { "type": "string" } }
+    }
+  },
+  "$defs": {
+    "dist": { "type": "object", "required": ["n", "p50", "p95", "p99"], "properties": { "n": { "type": "integer" }, "p50": { "type": "number" }, "p95": { "type": "number" }, "p99": { "type": "number" }, "max": { "type": "number" } } }
+  }
+}

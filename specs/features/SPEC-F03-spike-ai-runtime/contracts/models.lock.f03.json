@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "generated_by": "SPEC-F03 spike — proposed entries; sha256/size filled in T-F03-01 (placeholders below are NOT valid hashes)",
+  "models": [
+    {
+      "id": "mediapipe-face-landmarker",
+      "version": "0.1.0-spike",
+      "task": "face_landmarks",
+      "source": { "url": "https://github.com/google-ai-edge/mediapipe", "upstream_version": "face_landmarker.task (float16/float32 — ghi theo bản tải)", "retrieved_on": "2026-12-17" },
+      "licenses": {
+        "code":    { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE", "grade": "primary" } ] },
+        "weights": { "id": "Apache-2.0", "commercial_ok": "conditional", "evidence": [ { "ref": "google-ai-edge/mediapipe issue #6425 — maintainer 2026-12-11: MediaPipe materials incl. weights usable/redistributable commercially (02_AI_MODEL_LICENSE_MATRIX §2)", "grade": "primary" }, { "ref": "Model card (chưa đọc trực tiếp)", "grade": "unverified" } ] },
+        "dataset": { "id": "LicenseRef-Undisclosed", "commercial_ok": "unknown", "evidence": [ { "ref": "Dữ liệu nội bộ Google, không công bố (02_AI_MODEL_LICENSE_MATRIX §2)", "grade": "secondary" } ] }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "files": [
+        { "name": "face_landmarker.task", "sha256": "TODO-fill-in-T-F03-01", "size": 1, "format": "task" },
+        { "name": "face_detector.fp32.onnx", "sha256": "TODO-fill-in-T-F03-02", "size": 1, "format": "onnx", "precision": "fp32", "derived_from": "face_landmarker.task", "conversion": "TODO" },
+        { "name": "face_landmarks.fp32.onnx", "sha256": "TODO-fill-in-T-F03-02", "size": 1, "format": "onnx", "precision": "fp32", "derived_from": "face_landmarker.task", "conversion": "TODO" },
+        { "name": "face_detector.fp16.onnx", "sha256": "TODO-fill-in-T-F03-02", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "face_detector.fp32.onnx", "conversion": "TODO" },
+        { "name": "face_landmarks.fp16.onnx", "sha256": "TODO-fill-in-T-F03-02", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "face_landmarks.fp32.onnx", "conversion": "TODO" }
+      ],
+      "notice_files": ["LICENSE", "NOTICE"],
+      "attribution": "MediaPipe Face Landmarker © Google LLC, Apache License 2.0",
+      "ship": false,
+      "dev_only": true,
+      "spec_refs": ["SPEC-F03"],
+      "notes": "Spike SPEC-F03. Ship chỉ sau Legal approval (BLK-008 §8.4)."
+    },
+    {
+      "id": "mediapipe-selfie-multiclass-256",
+      "version": "0.1.0-spike",
+      "task": "selfie_multiclass",
+      "source": { "url": "https://github.com/google-ai-edge/mediapipe", "upstream_version": "selfie_multiclass_256x256 (float32)", "retrieved_on": "2026-12-17" },
+      "licenses": {
+        "code":    { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE", "grade": "primary" } ] },
+        "weights": { "id": "Apache-2.0", "commercial_ok": "conditional", "evidence": [ { "ref": "google-ai-edge/mediapipe issue #6404 (Selfie Segmenter confirmed, LICENSE+NOTICE)", "grade": "primary" }, { "ref": "issue #6425 — chưa trả lời riêng cho Multiclass", "grade": "unverified" } ] },
+        "dataset": { "id": "LicenseRef-Undisclosed", "commercial_ok": "unknown", "evidence": [ { "ref": "Không công bố (02_AI_MODEL_LICENSE_MATRIX §2/§8)", "grade": "secondary" } ] }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "files": [
+        { "name": "selfie_multiclass_256x256.tflite", "sha256": "TODO-fill-in-T-F03-01", "size": 1, "format": "tflite", "precision": "fp32" },
+        { "name": "selfie_multiclass_256x256.fp32.onnx", "sha256": "TODO-fill-in-T-F03-02", "size": 1, "format": "onnx", "precision": "fp32", "derived_from": "selfie_multiclass_256x256.tflite", "conversion": "TODO" },
+        { "name": "selfie_multiclass_256x256.fp16.onnx", "sha256": "TODO-fill-in-T-F03-02", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "selfie_multiclass_256x256.fp32.onnx", "conversion": "TODO" }
+      ],
+      "notice_files": ["LICENSE", "NOTICE"],
+      "attribution": "MediaPipe Selfie Multiclass © Google LLC, Apache License 2.0",
+      "ship": false,
+      "dev_only": true,
+      "spec_refs": ["SPEC-F03"],
+      "notes": "Chờ xác nhận văn bản cho Multiclass (spec Q6); fallback Selfie Segmenter 2 lớp."
+    }
+  ]
+}

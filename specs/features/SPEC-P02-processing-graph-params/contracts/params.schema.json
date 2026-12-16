@@ -1,0 +1,1671 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.app/schema/params/1.json",
+  "title": "DevelopParams v1 (SPEC-P02)",
+  "description": "Mô hình tham số Develop. Bản đề xuất (Draft) — bản thật sinh từ Rust (schemars) và CI so diff. Biểu diễn lưu trữ là sparse: trường bằng default có thể vắng. Mọi lá có x-literaw: node, neutral, step, unit, i18n (tool-leaf SPEC-F05 hoặc null = key chờ bổ sung), tier, amount (lerp|lerp_points|scale|none). default = default cho RAW; x-literaw.default_rgb nếu khác cho ảnh RGB.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-literaw-schema-version": 1,
+  "properties": {
+    "wb": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "as_shot",
+            "auto",
+            "custom",
+            "picker"
+          ],
+          "default": "as_shot",
+          "description": "as_shot: dùng WB máy; custom/picker: dùng temp_k/tint",
+          "x-literaw": {
+            "node": "N05",
+            "neutral": "as_shot",
+            "i18n": null,
+            "tier": "basic",
+            "amount": "none",
+            "default_rgb": "as_shot"
+          }
+        },
+        "temp_k": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 50000,
+          "default": 5500,
+          "description": "Chỉ có hiệu lực khi mode ∈ {custom, picker}; default là giá trị hiển thị, as-shot tính từ metadata",
+          "x-literaw": {
+            "node": "N05",
+            "neutral": 5500,
+            "step": 50,
+            "unit": "K",
+            "i18n": "edit.basic.temperature",
+            "tier": "oneclick",
+            "amount": "lerp"
+          }
+        },
+        "tint": {
+          "type": "integer",
+          "minimum": -150,
+          "maximum": 150,
+          "default": 0,
+          "x-literaw": {
+            "node": "N05",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.basic.tint",
+            "tier": "basic",
+            "amount": "lerp"
+          }
+        }
+      },
+      "default": {},
+      "description": "Cân bằng trắng (P05)",
+      "x-literaw": {
+        "node": "N05"
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(adobe_standard|vn_neutral|camera_[a-z0-9_]+|dcp:[0-9a-f]{16,64})$",
+          "default": "vn_neutral",
+          "x-literaw": {
+            "node": "N06",
+            "neutral": "vn_neutral",
+            "i18n": "edit.profile.camera",
+            "tier": "basic",
+            "amount": "none"
+          }
+        },
+        "intensity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200,
+          "default": 100,
+          "x-literaw": {
+            "node": "N06",
+            "neutral": 100,
+            "step": 1,
+            "unit": "%",
+            "i18n": null,
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        }
+      },
+      "default": {},
+      "description": "Camera profile → working space (P04)",
+      "x-literaw": {
+        "node": "N06"
+      }
+    },
+    "exposure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ev": {
+          "type": "number",
+          "minimum": -5,
+          "maximum": 5,
+          "default": 0,
+          "x-literaw": {
+            "node": "N07",
+            "neutral": 0,
+            "step": 0.01,
+            "unit": "EV",
+            "i18n": "edit.basic.exposure",
+            "tier": "oneclick",
+            "amount": "lerp"
+          }
+        },
+        "hl_reconstruct": {
+          "enum": [
+            "off",
+            "clip",
+            "opposed"
+          ],
+          "default": "opposed",
+          "x-literaw": {
+            "node": "N07",
+            "neutral": "opposed",
+            "i18n": null,
+            "tier": "advanced",
+            "amount": "none",
+            "default_rgb": "clip"
+          }
+        }
+      },
+      "default": {},
+      "description": "Phơi sáng + phục hồi vùng cháy (P05)",
+      "x-literaw": {
+        "node": "N07"
+      }
+    },
+    "tone": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "highlights": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N08",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.basic.highlights",
+            "tier": "basic",
+            "amount": "lerp"
+          }
+        },
+        "shadows": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N08",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.basic.shadows",
+            "tier": "basic",
+            "amount": "lerp"
+          }
+        },
+        "whites": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N08",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.basic.whites",
+            "tier": "basic",
+            "amount": "lerp"
+          }
+        },
+        "blacks": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N08",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.basic.blacks",
+            "tier": "basic",
+            "amount": "lerp"
+          }
+        },
+        "contrast": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N08",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.basic.contrast",
+            "tier": "oneclick",
+            "amount": "lerp"
+          }
+        },
+        "method": {
+          "enum": [
+            "auto",
+            "llf",
+            "guided"
+          ],
+          "default": "auto",
+          "x-literaw": {
+            "node": "N08",
+            "neutral": "auto",
+            "i18n": null,
+            "tier": "advanced",
+            "amount": "none"
+          }
+        }
+      },
+      "default": {},
+      "description": "Tone vùng (P05)",
+      "x-literaw": {
+        "node": "N08"
+      }
+    },
+    "curve": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rgb": {
+          "$ref": "#/$defs/curve_points",
+          "x-literaw": {
+            "node": "N09",
+            "i18n": "edit.curve.point",
+            "tier": "advanced",
+            "amount": "lerp_points"
+          }
+        },
+        "r": {
+          "$ref": "#/$defs/curve_points",
+          "x-literaw": {
+            "node": "N09",
+            "i18n": "edit.curve.channel",
+            "tier": "advanced",
+            "amount": "lerp_points"
+          }
+        },
+        "g": {
+          "$ref": "#/$defs/curve_points",
+          "x-literaw": {
+            "node": "N09",
+            "i18n": "edit.curve.channel",
+            "tier": "advanced",
+            "amount": "lerp_points"
+          }
+        },
+        "b": {
+          "$ref": "#/$defs/curve_points",
+          "x-literaw": {
+            "node": "N09",
+            "i18n": "edit.curve.channel",
+            "tier": "advanced",
+            "amount": "lerp_points"
+          }
+        },
+        "parametric": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "highlights": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "default": 0,
+              "x-literaw": {
+                "node": "N09",
+                "neutral": 0,
+                "step": 1,
+                "unit": "",
+                "i18n": "edit.curve.parametric",
+                "tier": "advanced",
+                "amount": "lerp"
+              }
+            },
+            "lights": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "default": 0,
+              "x-literaw": {
+                "node": "N09",
+                "neutral": 0,
+                "step": 1,
+                "unit": "",
+                "i18n": "edit.curve.parametric",
+                "tier": "advanced",
+                "amount": "lerp"
+              }
+            },
+            "darks": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "default": 0,
+              "x-literaw": {
+                "node": "N09",
+                "neutral": 0,
+                "step": 1,
+                "unit": "",
+                "i18n": "edit.curve.parametric",
+                "tier": "advanced",
+                "amount": "lerp"
+              }
+            },
+            "shadows": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "default": 0,
+              "x-literaw": {
+                "node": "N09",
+                "neutral": 0,
+                "step": 1,
+                "unit": "",
+                "i18n": "edit.curve.parametric",
+                "tier": "advanced",
+                "amount": "lerp"
+              }
+            },
+            "splits": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": 0.05,
+                  "maximum": 0.45
+                },
+                {
+                  "type": "number",
+                  "minimum": 0.3,
+                  "maximum": 0.7
+                },
+                {
+                  "type": "number",
+                  "minimum": 0.55,
+                  "maximum": 0.95
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "default": [
+                0.25,
+                0.5,
+                0.75
+              ],
+              "x-literaw": {
+                "node": "N09",
+                "neutral": [
+                  0.25,
+                  0.5,
+                  0.75
+                ],
+                "i18n": "edit.curve.parametric",
+                "tier": "advanced",
+                "amount": "none",
+                "constraint": "strictly_increasing"
+              }
+            }
+          },
+          "default": {},
+          "x-literaw": {
+            "node": "N09"
+          }
+        },
+        "lift_blacks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N09",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.curve.lift_blacks",
+            "tier": "basic",
+            "amount": "lerp"
+          }
+        }
+      },
+      "default": {},
+      "description": "Tone curve (P06). Mảng rỗng = identity.",
+      "x-literaw": {
+        "node": "N09"
+      }
+    },
+    "presence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "texture": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N10",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.basic.texture",
+            "tier": "basic",
+            "amount": "lerp"
+          }
+        },
+        "clarity": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N10",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.basic.clarity",
+            "tier": "basic",
+            "amount": "lerp"
+          }
+        },
+        "dehaze": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N10",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.basic.dehaze",
+            "tier": "basic",
+            "amount": "lerp"
+          }
+        },
+        "skin_protect": {
+          "type": "boolean",
+          "default": true,
+          "description": "Giảm 50% texture/clarity trên mask da",
+          "x-literaw": {
+            "node": "N10",
+            "neutral": true,
+            "i18n": null,
+            "tier": "advanced",
+            "amount": "none"
+          }
+        }
+      },
+      "default": {},
+      "description": "Presence (P05)",
+      "x-literaw": {
+        "node": "N10"
+      }
+    },
+    "hsl": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "red": {
+          "$ref": "#/$defs/hsl_band",
+          "x-literaw": {
+            "node": "N11",
+            "i18n": "edit.hsl.red"
+          }
+        },
+        "orange": {
+          "$ref": "#/$defs/hsl_band",
+          "x-literaw": {
+            "node": "N11",
+            "i18n": "edit.hsl.orange"
+          }
+        },
+        "yellow": {
+          "$ref": "#/$defs/hsl_band",
+          "x-literaw": {
+            "node": "N11",
+            "i18n": "edit.hsl.yellow"
+          }
+        },
+        "green": {
+          "$ref": "#/$defs/hsl_band",
+          "x-literaw": {
+            "node": "N11",
+            "i18n": "edit.hsl.green"
+          }
+        },
+        "aqua": {
+          "$ref": "#/$defs/hsl_band",
+          "x-literaw": {
+            "node": "N11",
+            "i18n": "edit.hsl.aqua"
+          }
+        },
+        "blue": {
+          "$ref": "#/$defs/hsl_band",
+          "x-literaw": {
+            "node": "N11",
+            "i18n": "edit.hsl.blue"
+          }
+        },
+        "purple": {
+          "$ref": "#/$defs/hsl_band",
+          "x-literaw": {
+            "node": "N11",
+            "i18n": "edit.hsl.purple"
+          }
+        },
+        "magenta": {
+          "$ref": "#/$defs/hsl_band",
+          "x-literaw": {
+            "node": "N11",
+            "i18n": "edit.hsl.magenta"
+          }
+        }
+      },
+      "default": {},
+      "description": "HSL 8 dải (P07)",
+      "x-literaw": {
+        "node": "N11"
+      }
+    },
+    "vibrance": {
+      "type": "integer",
+      "minimum": -100,
+      "maximum": 100,
+      "default": 0,
+      "x-literaw": {
+        "node": "N11",
+        "neutral": 0,
+        "step": 1,
+        "unit": "",
+        "i18n": "edit.basic.vibrance",
+        "tier": "oneclick",
+        "amount": "lerp"
+      }
+    },
+    "saturation": {
+      "type": "integer",
+      "minimum": -100,
+      "maximum": 100,
+      "default": 0,
+      "x-literaw": {
+        "node": "N11",
+        "neutral": 0,
+        "step": 1,
+        "unit": "",
+        "i18n": "edit.basic.saturation",
+        "tier": "basic",
+        "amount": "lerp"
+      }
+    },
+    "grading": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shadows": {
+          "$ref": "#/$defs/grading_wheel",
+          "x-literaw": {
+            "node": "N12",
+            "i18n": "edit.grading.shadows"
+          }
+        },
+        "mids": {
+          "$ref": "#/$defs/grading_wheel",
+          "x-literaw": {
+            "node": "N12",
+            "i18n": "edit.grading.midtones"
+          }
+        },
+        "highlights": {
+          "$ref": "#/$defs/grading_wheel",
+          "x-literaw": {
+            "node": "N12",
+            "i18n": "edit.grading.highlights"
+          }
+        },
+        "global": {
+          "$ref": "#/$defs/grading_wheel",
+          "x-literaw": {
+            "node": "N12",
+            "i18n": "edit.grading.global"
+          }
+        },
+        "blending": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 50,
+          "x-literaw": {
+            "node": "N12",
+            "neutral": 50,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.grading.blending",
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        },
+        "balance": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N12",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.grading.balance",
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        }
+      },
+      "default": {},
+      "description": "Color grading 3-way (P07)",
+      "x-literaw": {
+        "node": "N12"
+      }
+    },
+    "look": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "lut_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z0-9_]{1,64}(@[0-9]+\\.[0-9]+\\.[0-9]+)?$",
+          "default": null,
+          "x-literaw": {
+            "node": "N13",
+            "neutral": null,
+            "i18n": "edit.profile.lut",
+            "tier": "basic",
+            "amount": "none"
+          }
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200,
+          "default": 100,
+          "x-literaw": {
+            "node": "N13",
+            "neutral": 0,
+            "step": 1,
+            "unit": "%",
+            "i18n": "edit.profile.lut_amount",
+            "tier": "basic",
+            "amount": "scale"
+          }
+        },
+        "skin_protect": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N13",
+            "neutral": 0,
+            "step": 1,
+            "unit": "%",
+            "i18n": "edit.hsl.skin_protect",
+            "tier": "basic",
+            "amount": "lerp"
+          }
+        },
+        "film_sim": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-z0-9_]{1,64}$",
+          "default": null,
+          "x-literaw": {
+            "node": "N13",
+            "neutral": null,
+            "i18n": null,
+            "tier": "basic",
+            "amount": "none"
+          }
+        }
+      },
+      "default": {},
+      "description": "Look/LUT/film sim (P08). Grain/halation thuộc effects (Q-P02-11).",
+      "x-literaw": {
+        "node": "N13"
+      }
+    },
+    "denoise": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "luma": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N03",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.detail.denoise_luma",
+            "tier": "basic",
+            "amount": "lerp"
+          }
+        },
+        "luma_detail": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 50,
+          "x-literaw": {
+            "node": "N03",
+            "neutral": 50,
+            "step": 1,
+            "unit": "",
+            "i18n": null,
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        },
+        "chroma": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 25,
+          "x-literaw": {
+            "node": "N03",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.detail.denoise_color",
+            "tier": "basic",
+            "amount": "lerp",
+            "default_rgb": 0
+          }
+        },
+        "mode": {
+          "enum": [
+            "classic",
+            "ai"
+          ],
+          "default": "classic",
+          "x-literaw": {
+            "node": "N03",
+            "neutral": "classic",
+            "i18n": "edit.detail.ai_denoise",
+            "tier": "basic",
+            "amount": "none"
+          }
+        },
+        "ai_strength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 50,
+          "x-literaw": {
+            "node": "N03",
+            "neutral": 50,
+            "step": 1,
+            "unit": "",
+            "i18n": null,
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        }
+      },
+      "default": {},
+      "description": "Khử nhiễu (P09; AI: M0x)",
+      "x-literaw": {
+        "node": "N03"
+      }
+    },
+    "sharpen": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 150,
+          "default": 40,
+          "x-literaw": {
+            "node": "N10D",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.detail.sharp_amount",
+            "tier": "basic",
+            "amount": "lerp",
+            "default_rgb": 0
+          }
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 3.0,
+          "default": 1.0,
+          "x-literaw": {
+            "node": "N10D",
+            "neutral": 1.0,
+            "step": 0.1,
+            "unit": "px",
+            "i18n": "edit.detail.sharp_radius",
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        },
+        "detail": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 25,
+          "x-literaw": {
+            "node": "N10D",
+            "neutral": 25,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.detail.sharp_detail",
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        },
+        "mask": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N10D",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.detail.sharp_masking",
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        }
+      },
+      "default": {},
+      "description": "Creative sharpening (P09; node tạm — Q-P02-04)",
+      "x-literaw": {
+        "node": "N10D"
+      }
+    },
+    "lens": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enable": {
+          "type": "boolean",
+          "default": true,
+          "x-literaw": {
+            "node": "N02",
+            "neutral": true,
+            "i18n": "edit.optics.lens_profile",
+            "tier": "basic",
+            "amount": "none"
+          }
+        },
+        "profile_id": {
+          "type": "string",
+          "pattern": "^(auto|none|lf:[A-Za-z0-9 ._()+/-]{1,128})$",
+          "default": "auto",
+          "x-literaw": {
+            "node": "N02",
+            "neutral": "auto",
+            "i18n": "edit.optics.lens_profile",
+            "tier": "advanced",
+            "amount": "none"
+          }
+        },
+        "distortion": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200,
+          "default": 100,
+          "x-literaw": {
+            "node": "N02",
+            "neutral": 100,
+            "step": 1,
+            "unit": "%",
+            "i18n": "edit.optics.distortion",
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        },
+        "vignette": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200,
+          "default": 100,
+          "x-literaw": {
+            "node": "N02",
+            "neutral": 100,
+            "step": 1,
+            "unit": "%",
+            "i18n": "edit.optics.vignette_fix",
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        },
+        "ca": {
+          "type": "boolean",
+          "default": true,
+          "x-literaw": {
+            "node": "N02",
+            "neutral": true,
+            "i18n": "edit.optics.chromatic",
+            "tier": "basic",
+            "amount": "none"
+          }
+        }
+      },
+      "default": {},
+      "description": "Hiệu chỉnh ống kính lensfun (P10)",
+      "x-literaw": {
+        "node": "N02"
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "crop": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0,
+              "x-literaw": {
+                "node": "N17",
+                "neutral": 0,
+                "step": 0.0001,
+                "unit": "",
+                "i18n": null,
+                "tier": "basic",
+                "amount": "none"
+              }
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0,
+              "x-literaw": {
+                "node": "N17",
+                "neutral": 0,
+                "step": 0.0001,
+                "unit": "",
+                "i18n": null,
+                "tier": "basic",
+                "amount": "none"
+              }
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 1,
+              "default": 1,
+              "x-literaw": {
+                "node": "N17",
+                "neutral": 1,
+                "step": 0.0001,
+                "unit": "",
+                "i18n": null,
+                "tier": "basic",
+                "amount": "none"
+              }
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 1,
+              "default": 1,
+              "x-literaw": {
+                "node": "N17",
+                "neutral": 1,
+                "step": 0.0001,
+                "unit": "",
+                "i18n": null,
+                "tier": "basic",
+                "amount": "none"
+              }
+            },
+            "angle": {
+              "type": "number",
+              "minimum": -45,
+              "maximum": 45,
+              "default": 0,
+              "x-literaw": {
+                "node": "N17",
+                "neutral": 0,
+                "step": 0.01,
+                "unit": "°",
+                "i18n": "edit.crop.straighten",
+                "tier": "basic",
+                "amount": "none"
+              }
+            },
+            "aspect": {
+              "enum": [
+                "free",
+                "original",
+                "1:1",
+                "4:5",
+                "5:4",
+                "3:2",
+                "2:3",
+                "4:3",
+                "3:4",
+                "16:9",
+                "9:16",
+                "custom"
+              ],
+              "default": "original",
+              "x-literaw": {
+                "node": "N17",
+                "neutral": "original",
+                "i18n": "edit.crop.aspect",
+                "tier": "basic",
+                "amount": "none"
+              }
+            }
+          },
+          "default": {},
+          "description": "Tọa độ chuẩn hóa 0..1 theo ảnh sau lens, trước crop (06 §1.2). Ràng buộc x+w ≤ 1, y+h ≤ 1 kiểm ở validate().",
+          "x-literaw": {
+            "node": "N17"
+          }
+        },
+        "rotate": {
+          "enum": [
+            0,
+            90,
+            180,
+            270
+          ],
+          "default": 0,
+          "x-literaw": {
+            "node": "N17",
+            "neutral": 0,
+            "i18n": "edit.crop.rotate_flip",
+            "tier": "basic",
+            "amount": "none"
+          }
+        },
+        "flip_h": {
+          "type": "boolean",
+          "default": false,
+          "x-literaw": {
+            "node": "N17",
+            "neutral": false,
+            "i18n": "edit.crop.rotate_flip",
+            "tier": "basic",
+            "amount": "none"
+          }
+        },
+        "perspective": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "v": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "default": 0,
+              "x-literaw": {
+                "node": "N17",
+                "neutral": 0,
+                "step": 1,
+                "unit": "",
+                "i18n": null,
+                "tier": "advanced",
+                "amount": "none"
+              }
+            },
+            "h": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "default": 0,
+              "x-literaw": {
+                "node": "N17",
+                "neutral": 0,
+                "step": 1,
+                "unit": "",
+                "i18n": null,
+                "tier": "advanced",
+                "amount": "none"
+              }
+            },
+            "rotate": {
+              "type": "number",
+              "minimum": -10,
+              "maximum": 10,
+              "default": 0,
+              "x-literaw": {
+                "node": "N17",
+                "neutral": 0,
+                "step": 0.1,
+                "unit": "°",
+                "i18n": null,
+                "tier": "advanced",
+                "amount": "none"
+              }
+            },
+            "scale": {
+              "type": "integer",
+              "minimum": 50,
+              "maximum": 150,
+              "default": 100,
+              "x-literaw": {
+                "node": "N17",
+                "neutral": 100,
+                "step": 1,
+                "unit": "%",
+                "i18n": null,
+                "tier": "advanced",
+                "amount": "none"
+              }
+            }
+          },
+          "default": {},
+          "x-literaw": {
+            "node": "N17"
+          }
+        }
+      },
+      "default": {},
+      "description": "Hình học (P10). Không scale theo Amount của preset.",
+      "x-literaw": {
+        "node": "N17"
+      }
+    },
+    "effects": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "grain": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 0,
+              "x-literaw": {
+                "node": "N16",
+                "neutral": 0,
+                "step": 1,
+                "unit": "",
+                "i18n": "effects.grain.amount",
+                "tier": "basic",
+                "amount": "lerp"
+              }
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 25,
+              "x-literaw": {
+                "node": "N16",
+                "neutral": 25,
+                "step": 1,
+                "unit": "",
+                "i18n": "effects.grain.size",
+                "tier": "advanced",
+                "amount": "lerp"
+              }
+            },
+            "roughness": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 50,
+              "x-literaw": {
+                "node": "N16",
+                "neutral": 50,
+                "step": 1,
+                "unit": "",
+                "i18n": "effects.grain.roughness",
+                "tier": "advanced",
+                "amount": "lerp"
+              }
+            }
+          },
+          "default": {},
+          "x-literaw": {
+            "node": "N16"
+          }
+        },
+        "vignette": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "default": 0,
+              "x-literaw": {
+                "node": "N16",
+                "neutral": 0,
+                "step": 1,
+                "unit": "",
+                "i18n": "effects.vignette.amount",
+                "tier": "basic",
+                "amount": "lerp"
+              }
+            },
+            "midpoint": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 50,
+              "x-literaw": {
+                "node": "N16",
+                "neutral": 50,
+                "step": 1,
+                "unit": "",
+                "i18n": "effects.vignette.midpoint",
+                "tier": "advanced",
+                "amount": "lerp"
+              }
+            },
+            "feather": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 50,
+              "x-literaw": {
+                "node": "N16",
+                "neutral": 50,
+                "step": 1,
+                "unit": "",
+                "i18n": null,
+                "tier": "advanced",
+                "amount": "lerp"
+              }
+            },
+            "roundness": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "default": 0,
+              "x-literaw": {
+                "node": "N16",
+                "neutral": 0,
+                "step": 1,
+                "unit": "",
+                "i18n": null,
+                "tier": "advanced",
+                "amount": "lerp"
+              }
+            }
+          },
+          "default": {},
+          "x-literaw": {
+            "node": "N16"
+          }
+        },
+        "glow": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 0,
+              "x-literaw": {
+                "node": "N16",
+                "neutral": 0,
+                "step": 1,
+                "unit": "",
+                "i18n": "effects.glow.main",
+                "tier": "basic",
+                "amount": "lerp"
+              }
+            },
+            "radius": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 30,
+              "x-literaw": {
+                "node": "N16",
+                "neutral": 30,
+                "step": 1,
+                "unit": "",
+                "i18n": null,
+                "tier": "advanced",
+                "amount": "lerp"
+              }
+            },
+            "threshold": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 70,
+              "x-literaw": {
+                "node": "N16",
+                "neutral": 70,
+                "step": 1,
+                "unit": "",
+                "i18n": null,
+                "tier": "advanced",
+                "amount": "lerp"
+              }
+            }
+          },
+          "default": {},
+          "x-literaw": {
+            "node": "N16"
+          }
+        },
+        "halation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "amount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 0,
+              "x-literaw": {
+                "node": "N16",
+                "neutral": 0,
+                "step": 1,
+                "unit": "",
+                "i18n": "effects.halation.main",
+                "tier": "basic",
+                "amount": "lerp"
+              }
+            },
+            "radius": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "default": 40,
+              "x-literaw": {
+                "node": "N16",
+                "neutral": 40,
+                "step": 1,
+                "unit": "",
+                "i18n": null,
+                "tier": "advanced",
+                "amount": "lerp"
+              }
+            }
+          },
+          "default": {},
+          "x-literaw": {
+            "node": "N16"
+          }
+        }
+      },
+      "default": {},
+      "description": "Hiệu ứng (L0x)",
+      "x-literaw": {
+        "node": "N16"
+      }
+    },
+    "demosaic": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "enum": [
+            "auto",
+            "rcd",
+            "amaze",
+            "markesteijn1",
+            "markesteijn3"
+          ],
+          "default": "auto",
+          "description": "auto: RCD/Markesteijn-1 khi interactive, AMaZE/Markesteijn-3 khi settled zoom ≥100% & export (P03)",
+          "x-literaw": {
+            "node": "N04",
+            "neutral": "auto",
+            "i18n": null,
+            "tier": "advanced",
+            "amount": "none"
+          }
+        }
+      },
+      "default": {},
+      "description": "Chỉ áp cho RAW (REQ-P02-22)",
+      "x-literaw": {
+        "node": "N04"
+      }
+    },
+    "masks": {
+      "type": "array",
+      "maxItems": 32,
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/mask_envelope"
+      },
+      "x-literaw": {
+        "node": "N14",
+        "per_item_cache": true,
+        "note": "Chi tiết schema mask thuộc SPEC-M01; patch qua mask_* commands (không qua dev_set_params)"
+      }
+    },
+    "retouch": {
+      "type": "object",
+      "additionalProperties": false,
+      "default": {},
+      "properties": {
+        "layers": {
+          "type": "array",
+          "maxItems": 64,
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/retouch_layer_envelope"
+          }
+        }
+      },
+      "x-literaw": {
+        "node": "N15",
+        "note": "Chi tiết thuộc SPEC-R01..R06; patch qua ret_* commands"
+      }
+    }
+  },
+  "$defs": {
+    "curve_points": {
+      "type": "array",
+      "maxItems": 16,
+      "default": [],
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        ],
+        "items": false,
+        "minItems": 2
+      },
+      "description": "Điểm điều khiển [x,y]; rỗng = identity; nếu khác rỗng: ≥ 2 điểm, x tăng nghiêm ngặt (kiểm trong validate(), P06 PCHIP)."
+    },
+    "hsl_band": {
+      "type": "object",
+      "additionalProperties": false,
+      "default": {},
+      "properties": {
+        "h": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N11",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.hsl.hue",
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        },
+        "s": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N11",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.hsl.saturation",
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        },
+        "l": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N11",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": "edit.hsl.luminance",
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        }
+      }
+    },
+    "grading_wheel": {
+      "type": "object",
+      "additionalProperties": false,
+      "default": {},
+      "properties": {
+        "h": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 360,
+          "default": 0,
+          "x-literaw": {
+            "node": "N12",
+            "neutral": 0,
+            "step": 1,
+            "unit": "°",
+            "i18n": null,
+            "tier": "advanced",
+            "amount": "none"
+          }
+        },
+        "s": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N12",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": null,
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        },
+        "l": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "default": 0,
+          "x-literaw": {
+            "node": "N12",
+            "neutral": 0,
+            "step": 1,
+            "unit": "",
+            "i18n": null,
+            "tier": "advanced",
+            "amount": "lerp"
+          }
+        }
+      }
+    },
+    "mask_envelope": {
+      "type": "object",
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^m[0-9a-z]{1,15}$"
+        },
+        "type": {
+          "enum": [
+            "brush",
+            "linear",
+            "radial",
+            "luminance",
+            "color",
+            "ai"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "invert": {
+          "type": "boolean",
+          "default": false
+        },
+        "opacity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 100
+        },
+        "adjust": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": true,
+      "description": "Phong bì tối thiểu; SPEC-M01 thay bằng oneOf theo type."
+    },
+    "retouch_layer_envelope": {
+      "type": "object",
+      "required": [
+        "id",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^r[0-9a-z]{1,15}$"
+        },
+        "type": {
+          "type": "string",
+          "pattern": "^[a-z_]{2,32}$"
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "opacity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 100
+        }
+      },
+      "additionalProperties": true,
+      "description": "Phong bì tối thiểu; SPEC-R0x thay bằng oneOf theo type."
+    }
+  }
+}
