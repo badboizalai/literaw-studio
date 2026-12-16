@@ -986,7 +986,7 @@
       "pattern": {
         "label": "Đặt tên hàng loạt",
         "tooltip_short": "Đặt tên theo mẫu, vd Ten_Khach_001.",
-        "tooltip_long": "Đổi tên dựa trên mẫu và số thứ tự. Khi nào dùng: Giao ảnh cho khách. Giá trị thường dùng: {ten}_{so:3}. Lưu ý: Xem trước tên để tránh đè tên cũ.",
+        "tooltip_long": "Đổi tên dựa trên mẫu và số thứ tự. Khi nào dùng: Giao ảnh cho khách. Giá trị thường dùng: {name}_{seq:3}. Lưu ý: Xem trước tên để tránh đè tên cũ.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
     }
@@ -1008,7 +1008,7 @@
       "naming": {
         "label": "Đặt tên file",
         "tooltip_short": "Đặt tên khi xuất theo mẫu.",
-        "tooltip_long": "Mẫu tên file đầu ra. Khi nào dùng: Giao ảnh cho khách. Giá trị thường dùng: {ten}_{so:3}. Lưu ý: Tránh ký tự đặc biệt.",
+        "tooltip_long": "Mẫu tên file đầu ra. Khi nào dùng: Giao ảnh cho khách. Giá trị thường dùng: {name}_{seq:3}. Lưu ý: Tránh ký tự đặc biệt.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },

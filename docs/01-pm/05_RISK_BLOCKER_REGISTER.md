@@ -37,4 +37,6 @@ Thang điểm: Xác suất (P) 1–5 × Tác động (I) 1–5 = Mức (≥15 Ca
 | BLK-009 | Ước lượng implement ≈ 790 ngày-người vs năng lực ≈ 715 (thiếu ~10%) | Trễ GA | Dời hạng mục v1.1/v2 (~32 ngày), thuê ngoài nội dung (tooltip GIF, guide, video), hoặc +1 FE | PM | Mở |
 | BLK-010 | Phương án đưa preview lên UI chưa chốt (BLK-ARCH-01) | Hiệu năng slider | Spike 3 ngày IMP-UI-002 trong S0 | TL | Mở |
 | BLK-011 | Privacy policy draft dựa NĐ 13/2023, trong khi Luật BVDLCN 91/2025/QH15 hiệu lực 01/01/2026 + NĐ 356/2025 (theo `12-concepts-standards/02_STANDARDS_CATALOG.md`) | Pháp lý phát hành | Cập nhật `11-legal/02_PRIVACY_POLICY_DRAFT.md`, luật sư xác nhận | PM | Mở |
+| BLK-ARCH-01 | Bí danh của BLK-010 (preview qua WebView2 SharedBuffer chưa chứng minh) | xem BLK-010 | SPEC-F02 | TL | Mở |
+| BLK-ARCH-02 | Build LibRaw cho MSVC + bindgen chưa chứng minh (RISK-001) | Đường găng P01 | SPEC-F01 | TL | Mở |
 | BLK-007 | Chưa có máy test GPU đa cấu hình | Test perf/compat | Mua/thuê 4 máy | PM | Mở |
