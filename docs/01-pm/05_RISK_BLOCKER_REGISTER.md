@@ -5,7 +5,7 @@ Thang điểm: Xác suất (P) 1–5 × Tác động (I) 1–5 = Mức (≥15 Ca
 ## 1. Rủi ro (RISK)
 | ID | Rủi ro | P | I | Mức | Giảm thiểu | Owner | Trigger |
 |---|---|---|---|---|---|---|---|
-| RISK-001 | Build LibRaw (C++) cho MSVC khi cross-compile từ WSL thất bại / không ổn định | 4 | 4 | 🔴16 | Release build trên GitHub Actions windows-latest + vcpkg; WSL chỉ dev; dự phòng `rawler` thuần Rust | TL | Spike S0 fail |
+| RISK-001 | Build LibRaw (C++) cho MSVC khi cross-compile từ WSL thất bại / không ổn định — **2026-12-16: spike F01 Go** (route B build 145 s trên windows-latest, 10/10 file, 0 khác biệt Win↔Linux; còn: Legal SQ5, đóng gói 3 DLL) | 2 | 4 | 🟡8 | Release build trên GitHub Actions windows-latest + vcpkg; WSL chỉ dev; dự phòng `rawler` thuần Rust | TL | Spike S0 fail |
 | RISK-002 | wgpu trong Tauri webview: đưa frame preview lên UI chậm (copy CPU) | 4 | 4 | 🔴16 | Spike S0 so sánh 3 phương án (surface overlay, shared texture, JPEG/WebP stream); chấp nhận overlay native window | TL/FE | Latency > 33ms |
 | RISK-003 | Fuji X-Trans demosaic chậm/chất lượng kém (worm artifact) | 3 | 4 | 🟠12 | Markesteijn GPU; thử X-veon (ONNX); test bộ RAF riêng | IMG | |
 | RISK-004 | Model AI không có license thương mại phù hợp | 3 | 5 | 🔴15 | Model license gate; ưu tiên MIT/Apache; tự train model nhỏ trên dataset có quyền | AI | |
@@ -38,5 +38,5 @@ Thang điểm: Xác suất (P) 1–5 × Tác động (I) 1–5 = Mức (≥15 Ca
 | BLK-010 | Phương án đưa preview lên UI chưa chốt (BLK-ARCH-01) | Hiệu năng slider | Spike 3 ngày IMP-UI-002 trong S0 | TL | Mở |
 | BLK-011 | Privacy policy draft dựa NĐ 13/2023, trong khi Luật BVDLCN 91/2025/QH15 hiệu lực 01/01/2026 + NĐ 356/2025 (theo `12-concepts-standards/02_STANDARDS_CATALOG.md`) | Pháp lý phát hành | Cập nhật `11-legal/02_PRIVACY_POLICY_DRAFT.md`, luật sư xác nhận | PM | Mở |
 | BLK-ARCH-01 | Bí danh của BLK-010 (preview qua WebView2 SharedBuffer chưa chứng minh) | xem BLK-010 | SPEC-F02 | TL | Mở |
-| BLK-ARCH-02 | Build LibRaw cho MSVC + bindgen chưa chứng minh (RISK-001) | Đường găng P01 | SPEC-F01 | TL | Mở |
+| BLK-ARCH-02 | Build LibRaw cho MSVC + bindgen chưa chứng minh (RISK-001) | Đường găng P01 | SPEC-F01 | TL | **Đóng 2026-12-16** (ADR-011, chờ duyệt) |
 | BLK-007 | Chưa có máy test GPU đa cấu hình | Test perf/compat | Mua/thuê 4 máy | PM | Mở |
