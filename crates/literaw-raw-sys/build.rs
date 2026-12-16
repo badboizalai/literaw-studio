@@ -205,7 +205,7 @@ fn detect_link_name(lib_dir: &Path, target_os: &str) -> String {
         return n;
     }
     if target_os == "windows" {
-        for cand in ["libraw", "raw"] {
+        for cand in ["libraw", "raw", "raw_r", "libraw_r"] {
             if lib_dir.join(format!("{cand}.lib")).exists() {
                 return cand.into();
             }

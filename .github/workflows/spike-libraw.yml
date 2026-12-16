@@ -51,6 +51,7 @@ jobs:
           $t0 = Get-Date
           vcpkg install --classic libraw[core]:x64-windows --clean-after-build   # manifest mode w/ builtin-baseline preferred (plan §2.1)
           $root = "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows"
+          Get-ChildItem "$root\lib\*raw*", "$root\bin\*raw*" | Select-Object -ExpandProperty Name   # record actual vcpkg lib/dll names
           "LIBRAW_DIR=$root" >> $env:GITHUB_ENV
           ./tools/ci/libraw-build-info.ps1 -Root $root -Route A -Seconds ((Get-Date)-$t0).TotalSeconds -Out out/build-info.json
       - name: Route B — CMake from submodule (DLL)
