@@ -1,0 +1,103 @@
+# DRAFT — SPEC-F00 contract: speclint configuration (copy to tools/speclint/speclint.rules.yaml in T-F00-07).
+# Error codes are STABLE identifiers used by tests (TC-UNIT-FND-*) — renaming requires a CHG.
+version: 1
+
+statuses:
+  spec: [Draft, Review, Approved, Implementing, Verified, Done, Superseded]
+  plan: [Draft, Review, Approved]
+  tasks: [Draft, Active, Done]
+  verification: [Draft, Signed]
+  change: [Draft, Review, Approved, Merged, Rejected]
+  locked_from: Approved            # Approved, Implementing, Verified, Done are locked (REQ-F00-09)
+
+files:
+  - glob: "specs/features/*/spec.md"
+    kind: spec
+    frontmatter_required: [id, title, status, version, owner, refs]
+    id_pattern: '^SPEC-[A-Z]\d{2}$'
+    sections_required:               # heading prefixes from specs/_templates/spec.md
+      - "## 1. Bối cảnh & mục tiêu"
+      - "## 2. Phạm vi"
+      - "## 3. Yêu cầu (EARS)"
+      - "## 4. Tiêu chí chấp nhận"
+      - "## 5. Ngân sách phi chức năng"
+      - "## 6. UX, i18n, tooltip, hướng dẫn"
+      - "## 7. Dữ liệu & hợp đồng"
+      - "## 8. Rủi ro & phụ thuộc"
+      - "## 9. Câu hỏi mở"
+    must_contain: ["Ngoài phạm vi"]
+  - glob: "specs/features/*/plan.md"
+    kind: plan
+    frontmatter_required: [id, spec, status, version]
+    sections_required: ["## 1. Kiểm tra hiến chương", "## 2. Thiết kế", "## 3. Contracts", "## 4. Chiến lược kiểm thử", "## 5. Rollout", "## 6. Rủi ro"]
+  - glob: "specs/features/*/tasks.md"
+    kind: tasks
+    frontmatter_required: [id, spec, status]
+    task_heading: '^## (T-[A-Z]\d{2}-\d{2}) — .+'
+    task_fields_required: ["**Refs:**", "**Depends:**", "**Files", "**Mô tả:**", "**Routing:**", "**DoD:**", "**Trạng thái:**"]
+  - glob: "specs/features/*/verification.md"
+    kind: verification
+    frontmatter_required: [id, spec, status]
+  - glob: "specs/changes/CHG-*/proposal.md"
+    kind: change
+    frontmatter_required: [id, title, spec, status, owner]
+
+id_sources:                        # REQ-F00-06: where each ID family is defined
+  FR:   { file: docs/03-requirements/01_SRS_FUNCTIONAL.md, pattern: '^\| (FR-\d{3}) \|' }
+  NFR:  { file: docs/03-requirements/02_NFR.md,           pattern: '^\| (NFR-\d{3}) \|' }
+  US:   { file: docs/02-ba/03_USER_STORIES.md,            pattern: '^\| (US-\d{3}) \|' }
+  ADR:  { glob: "docs/04-architecture/adr/ADR-*.md",      pattern_from_filename: '^(ADR-\d{3})' }
+  RISK: { file: docs/01-pm/05_RISK_BLOCKER_REGISTER.md,   pattern: '^\| (RISK-\d{3}) \|' }
+  BLK:  { file: docs/01-pm/05_RISK_BLOCKER_REGISTER.md,   pattern: '^\| (BLK-(?:\d{3}|ARCH-\d{2})) \|' }
+  IMP:  { file: docs/07-engineering/04_IMPLEMENTATION_PLAN.md, pattern: '^\| (IMP-[A-Z]+-\d{3}) \|' }
+  REQ:  { glob: "specs/features/*/spec.md", pattern: '^\| (REQ-[A-Z]\d{2}-\d{2}) \|' }
+  AC:   { glob: "specs/features/*/spec.md", pattern: '\*\*(AC-[A-Z]\d{2}-\d{2})\*\*' }
+  T:    { glob: "specs/features/*/tasks.md", pattern: '^## (T-[A-Z]\d{2}-\d{2}) ' }
+  TC:                                 # TC may be "planned" (declared in specs/08-qa) or "implemented" (tag in code)
+    planned:  { globs: ["specs/**/*.md", "docs/08-qa/*.md"], pattern: '(TC-(?:UNIT|INT|E2E|PERF|GOLD)-[A-Z0-9]+-\d{3})' }
+    implemented: { globs: ["crates/**/*.rs", "tools/**/*.rs", "ui/**/*.ts", "ui/**/*.svelte", "tools/**/*.ts"], pattern: '(TC-(?:UNIT|INT|E2E|PERF|GOLD)-[A-Z0-9]+-\d{3})' }
+  # Wildcards like TC-UNIT-IMP-* (RTM placeholder) are accepted, not resolved.
+  wildcard_ok: '^(TC-[A-Z]+-[A-Z0-9]+-\*)$'
+  # Proposed-but-not-yet-existing ADR numbers may be referenced only inside "Câu hỏi mở" or plan "Rollout/Output" with marker "(đề xuất)".
+  proposed_marker: "(đề xuất)"
+
+rules:
+  FRONTMATTER_MISSING:      { level: error, desc: "Front-matter YAML missing or unparsable" }
+  FRONTMATTER_FIELD:        { level: error, desc: "Required front-matter field missing" }
+  FRONTMATTER_STATUS:       { level: error, desc: "status not in allowed set for this file kind" }
+  ID_PATTERN:               { level: error, desc: "id does not match pattern for kind / folder name" }
+  TEMPLATE_SECTION_MISSING: { level: error, desc: "Required heading missing (template conformance)" }
+  ID_UNKNOWN:               { level: error, desc: "Referenced ID not defined in any id_source" }
+  ID_DUPLICATE:             { level: error, desc: "REQ/AC/T ID defined twice" }
+  LINK_BROKEN:              { level: error, desc: "Relative Markdown link target does not exist" }
+  EARS_KEYWORD:             { level: error, desc: "REQ text lacks SHALL or EARS trigger matching its Loại (Event→WHEN, State→WHILE, Unwanted→IF..THEN, Optional→WHERE)" }
+  REQ_NO_AC:                { level: error, desc: "REQ not referenced by any AC" }
+  AC_NO_TC:                 { level: error, desc: "AC lacks a 'Kiểm chứng:' line with at least one TC id" }
+  AC_IMAGE_NEEDS_GOLD_PERF: { level: warn,  desc: "AC touching image output should reference TC-GOLD or TC-PERF (SDD §6)", applies_when_refs_match: '^SPEC-[PMRL]' }
+  OPEN_QUESTIONS_NOT_EMPTY: { level: error, desc: "Approved+ spec has unchecked '- [ ]' under Câu hỏi mở" }
+  OPEN_QUESTION_NO_OWNER:   { level: error, desc: "Open question lacks '— owner — deadline' (status Review)" }
+  SPEC_LOCKED:              { level: error, desc: "Approved+ spec modified without a CHG referencing it" }
+  TASK_FIELD_MISSING:       { level: error, desc: "Task missing required field" }
+  TASK_DEP_UNKNOWN:         { level: error, desc: "Depends refers to unknown task" }
+  TASK_DEP_CYCLE:           { level: error, desc: "Cycle in task dependency graph" }
+  TASK_ROUTING_INVALID:     { level: error, desc: "Routing model not in {opus,sonnet,haiku,human} or effort not in {low,medium,high,xhigh}" }
+  RTM_FR_UNMAPPED:          { level: rtm,   desc: "FR with priority M and release MVP not referenced by any spec refs.fr" }
+  RTM_TC_MISSING:           { level: rtm,   desc: "TC listed in verification.md of a Verified+ spec has no tag in code" }
+  CI_TOOLCHAIN_UNPINNED:    { level: error, desc: "Workflow uses dtolnay/rust-toolchain@stable or explicit toolchain differing from rust-toolchain.toml" }
+  MODEL_SCHEMA:             { level: error, desc: "models.lock.json violates JSON Schema" }
+  MODEL_LICENSE_MISSING:    { level: error, desc: "Model lacks one of licenses.code / weights / dataset" }
+  MODEL_RED:                { level: error, desc: "Model verdict RED present in lock" }
+  MODEL_UNAPPROVED:         { level: error, desc: "YELLOW model with ship=true but without approval{by,on,ref} (dev_only YELLOW → warn only)" }
+  MODEL_NOTICE_MISSING:     { level: error, desc: "notice_files not found under models/LICENSES/<id>/" }
+  MODEL_SHIP_NOT_ALLOWED:   { level: error, desc: "profile=release and model ship=true but dev_only=true or verdict not GREEN/YELLOW+approval" }
+
+rtm:
+  mode: warn                         # REQ-F00-11: switch to 'enforce' at Sprint 3 (Tech Lead)
+  must_map: { priority: [M], release: [MVP] }
+  srs_columns: { id: 1, priority: 4, release: 5 }   # 1-based column index in 01_SRS_FUNCTIONAL.md main table
+  emit_columns: [FR, Tên, SPEC, TC]
+
+ac_ref_shorthand: true             # AC header '(REQ-F00-01, 02, 03)' expands to REQ-F00-01..03 (avoid REQ_NO_AC false positives)
+
+suppression:
+  inline: '<!-- speclint-disable (?P<rule>[A-Z_]+) (?P<reason>.{10,}) -->'   # reason ≥ 10 chars, counted in report

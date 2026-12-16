@@ -1,0 +1,60 @@
+# DRAFT — SPEC-F00 contract (REQ-F00-14). Copy to /deny.toml in T-F00-04.
+# Schema per cargo-deny 0.22.x (BOM §12) — verify key names against `cargo deny init` output of the pinned version.
+[graph]
+targets = [
+  "x86_64-pc-windows-msvc",       # ship target
+  "x86_64-unknown-linux-gnu",     # WSL dev / CI
+]
+all-features = true
+
+[advisories]
+# high/critical advisories fail; exceptions must be listed with reason + expiry date (Constitution 13.3 "ngoại lệ có hạn")
+yanked = "deny"
+ignore = [
+  # { id = "RUSTSEC-0000-0000", reason = "…", expires = "2027-03-01" }  # format to verify for pinned cargo-deny
+]
+
+[licenses]
+confidence-threshold = 0.93
+# Permissive licenses allowed for commercial closed-source distribution (Constitution 8.1).
+allow = [
+  "MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause",
+  "ISC", "Zlib", "Unicode-3.0", "Unicode-DFS-2016", "CC0-1.0", "Unlicense", "BSL-1.0",
+  "MPL-2.0",            # file-level copyleft: allowed only unmodified; review if a crate is patched
+  "OFL-1.1",            # fonts (bundled as files)
+  "IJG", "CDLA-Permissive-2.0",
+  "MIT-0",              # permissive, no attribution required (jsonschema dependency tree)
+]
+# LGPL/GPL/AGPL/CeCILL are NOT in allow → cargo-deny rejects them. LGPL crates (rawler, lensfun) need an ADR
+# + dynamic-linking plan + explicit `exceptions` entry below (Constitution 8.2). None in Sprint 0.
+exceptions = [
+  # { name = "rawler", allow = ["LGPL-2.1"] }   # ONLY with ADR + feature "rawler" built as separate DLL
+]
+private = { ignore = true }       # our own crates are LicenseRef-Proprietary, publish = false
+
+# [[licenses.clarify]] entries are added only when a crate has missing/odd license metadata, e.g.:
+# [[licenses.clarify]]
+# name = "ring"
+# expression = "MIT AND ISC AND OpenSSL"
+# license-files = [{ path = "LICENSE", hash = 0x00000000 }]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+  { name = "tauri", version = ">=3.0.0-0", reason = "PROJECT_BRIEF v0.2: pin Tauri 2.x" },
+  { name = "tauri-build", version = ">=3.0.0-0" },
+  { name = "rexiv2", reason = "GPL (exiv2) — OSS catalog §1 AVOID" },
+  { name = "dng", reason = "AGPL-3.0 — OSS catalog §1 AVOID" },
+  { name = "dssim", reason = "AGPL-3.0 — CLI only, never linked" },
+  { name = "dssim-core", reason = "AGPL-3.0" },
+  { name = "rawloader", reason = "LGPL static link — OSS catalog §1 AVOID" },
+  { name = "flip", reason = "unrelated 2017 crate — use NVIDIA FLIP CLI" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

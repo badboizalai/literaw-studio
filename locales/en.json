@@ -1252,5 +1252,12 @@
       "gpu": "GPU: {name}",
       "memory": "Memory: {mb} MB"
     }
+  },
+  "app": {
+    "shell": {
+      "placeholder": {
+        "label": "LiteRAW Studio application shell"
+      }
+    }
   }
 }

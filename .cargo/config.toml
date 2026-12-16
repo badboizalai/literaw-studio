@@ -1,0 +1,5 @@
+[build]
+# Intentionally minimal. Add linker/sccache settings via env in CI.
+
+[term]
+color = "auto"

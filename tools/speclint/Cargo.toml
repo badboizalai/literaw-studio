@@ -1,0 +1,21 @@
+[package]
+name = "speclint"
+description = "Spec-driven development gate: front-matter, IDs, links, EARS, RTM, models license gate."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+jsonschema = "0.66.1"
+regex = "1.13.2"
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+serde_norway = "0.9.42"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile = "3.27.0"

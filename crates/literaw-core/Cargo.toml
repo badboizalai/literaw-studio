@@ -1,0 +1,18 @@
+[package]
+name = "literaw-core"
+description = "ParamStore, History, PipelineGraph, NodeCache, RenderScheduler, errors; backend traits."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+literaw-color = { workspace = true }
+literaw-gpu = { workspace = true }
+literaw-raw = { workspace = true }
+literaw-ai = { workspace = true }
+literaw-retouch = { workspace = true }
+
+[lints]
+workspace = true

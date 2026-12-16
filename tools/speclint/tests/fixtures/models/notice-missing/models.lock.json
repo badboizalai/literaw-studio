@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "generated_by": "test",
+  "models": [
+    {
+      "id": "good-model",
+      "version": "1.0.0",
+      "task": "face_detection",
+      "source": {
+        "url": "https://example.com/m",
+        "retrieved_on": "2026-01-01"
+      },
+      "licenses": {
+        "code": {
+          "id": "Apache-2.0",
+          "commercial_ok": "yes",
+          "evidence": [
+            {
+              "ref": "https://example.com/LICENSE",
+              "grade": "primary"
+            }
+          ]
+        },
+        "weights": {
+          "id": "Apache-2.0",
+          "commercial_ok": "yes",
+          "evidence": [
+            {
+              "ref": "https://example.com/LICENSE",
+              "grade": "primary"
+            }
+          ]
+        },
+        "dataset": {
+          "id": "Apache-2.0",
+          "commercial_ok": "yes",
+          "evidence": [
+            {
+              "ref": "https://example.com/LICENSE",
+              "grade": "primary"
+            }
+          ]
+        }
+      },
+      "verdict": "GREEN",
+      "commercial": "yes",
+      "files": [
+        {
+          "name": "m.onnx",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "size": 10,
+          "format": "onnx",
+          "precision": "fp32"
+        }
+      ],
+      "notice_files": [
+        "NOTICE"
+      ],
+      "ship": true,
+      "dev_only": false
+    }
+  ]
+}

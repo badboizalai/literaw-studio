@@ -1,0 +1,4 @@
+packages:
+  - "ui"
+  - "tools/i18n-check"
+  - "crates/literaw-app"

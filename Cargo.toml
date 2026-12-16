@@ -1,0 +1,55 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "tools/speclint"]
+exclude = ["tools/ci/deny-fixture"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.97"
+license = "LicenseRef-Proprietary"
+version = "0.1.0"
+publish = false
+repository = "https://example.invalid/literaw"
+
+# Only dependencies actually used in Sprint 0 (DEC-005: BOM + Cargo.lock are the source of truth).
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+# Tauri pinned to 2.x (REQ-F00-03). deny.toml bans >=3.0.0-0.
+tauri = { version = "2", features = [] }
+tauri-build = { version = "2", features = [] }
+
+# Internal crates (dependency graph per docs/07-engineering/01_REPO_STRUCTURE.md §2).
+literaw-core = { path = "crates/literaw-core", version = "0.1.0" }
+literaw-raw-sys = { path = "crates/literaw-raw-sys", version = "0.1.0" }
+literaw-raw = { path = "crates/literaw-raw", version = "0.1.0" }
+literaw-gpu = { path = "crates/literaw-gpu", version = "0.1.0" }
+literaw-color = { path = "crates/literaw-color", version = "0.1.0" }
+literaw-ai = { path = "crates/literaw-ai", version = "0.1.0" }
+literaw-retouch = { path = "crates/literaw-retouch", version = "0.1.0" }
+literaw-preset = { path = "crates/literaw-preset", version = "0.1.0" }
+literaw-io = { path = "crates/literaw-io", version = "0.1.0" }
+literaw-license = { path = "crates/literaw-license", version = "0.1.0" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "warn"
+dbg_macro = "deny"
+todo = "warn"
+module_name_repetitions = "allow"
+doc_markdown = "allow"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+strip = "symbols"
+
+[profile.dev.package."*"]
+opt-level = 2

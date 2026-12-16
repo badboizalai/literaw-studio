@@ -1,7 +1,7 @@
 ---
 id: TASKS-F00
 spec: SPEC-F00
-status: Draft
+status: Active
 ---
 # Tasks — SPEC-F00
 
@@ -36,7 +36,7 @@ flowchart LR
 - **DoD:**
   - [ ] Repo tồn tại, 2+ thành viên có quyền phù hợp; ghi URL vào `verification.md` §6
   - [ ] Squash-only + tag protection bật
-- **Trạng thái:** Todo
+- **Trạng thái:** Skipped (needs GitHub, human)
 - **Chi phí agent (ghi sau):** —
 
 ## T-F00-02 — Cargo workspace + toolchain ghim + crate skeleton
@@ -47,10 +47,10 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-FND-001 (script `check-crate-graph.sh` fail khi thêm cạnh cấm `literaw-color → literaw-core`)
 - **DoD:**
-  - [ ] `cargo check --workspace --locked` xanh trên WSL
-  - [ ] `check-crate-graph.sh` xanh; fixture cạnh cấm làm fail
-  - [ ] README mỗi crate 3–5 dòng (NFR-063)
-- **Trạng thái:** Todo
+  - [x] `cargo check --workspace --locked` xanh trên WSL
+  - [x] `check-crate-graph.sh` xanh; fixture cạnh cấm làm fail
+  - [x] README mỗi crate 3–5 dòng (NFR-063)
+- **Trạng thái:** Done
 
 ## T-F00-03 — pnpm workspace + `ui/` Svelte 5 + `literaw-app` Tauri 2 cửa sổ trống
 - **Refs:** REQ-F00-01, REQ-F00-03, AC-F00-01, IMP-UI-001 (phần scaffold)
@@ -61,9 +61,9 @@ flowchart LR
 - **Test trước:** TC-INT-FND-002 (`cargo tree -i tauri --depth 0` khớp `^2\.`; Vitest smoke render App)
 - **DoD:**
   - [ ] `pnpm tauri dev` mở cửa sổ trên WSLg; `pnpm check` + `pnpm test` xanh
-  - [ ] Không chuỗi hardcode trong `ui/src` (kiểm thủ công trước khi có T-F00-12)
-  - [ ] vi+en có key mới
-- **Trạng thái:** Todo
+  - [x] Không chuỗi hardcode trong `ui/src` (kiểm thủ công trước khi có T-F00-12)
+  - [x] vi+en có key mới
+- **Trạng thái:** Done (local; `pnpm tauri dev` GUI not launched)
 
 ## T-F00-04 — `deny.toml` + cargo-deny/cargo-audit cục bộ
 - **Refs:** REQ-F00-14, AC-F00-11, NFR-043
@@ -73,9 +73,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-FND-005
 - **DoD:**
-  - [ ] `cargo deny check` xanh trên workspace thật
-  - [ ] Fixture GPL làm fail đúng mã lỗi
-- **Trạng thái:** Todo
+  - [x] `cargo deny check` xanh trên workspace thật
+  - [x] Fixture GPL làm fail đúng mã lỗi
+- **Trạng thái:** Done
 
 ## T-F00-05 — Workflow `pr.yml` (fmt, clippy, test, web, deny, win-smoke, pr-ok)
 - **Refs:** REQ-F00-02, REQ-F00-04, AC-F00-02, AC-F00-03, IMP-FND-002
@@ -87,7 +87,7 @@ flowchart LR
 - **DoD:**
   - [ ] PR sạch: mọi job xanh; thời gian ghi vào verification
   - [ ] Không có `@stable` (sẽ được `ci-lint` kiểm ở T-F00-14)
-- **Trạng thái:** Todo
+- **Trạng thái:** Written + YAML-validated; not run (needs GitHub Actions)
 
 ## T-F00-06 — Job tùy chọn `win-nsis-smoke` (build NSIS chưa ký, artifact)
 - **Refs:** REQ-F00-04, IMP-FND-003, ADR-009
@@ -98,7 +98,7 @@ flowchart LR
 - **Test trước:** TC-PERF-FND-002 (ghi thời gian build)
 - **DoD:**
   - [ ] Artifact `.exe` cài được trên Windows 11 sạch, mở cửa sổ trống (QA xác nhận ảnh chụp)
-- **Trạng thái:** Todo
+- **Trạng thái:** Written + YAML-validated; not run (needs windows-latest)
 
 ## T-F00-07 — speclint: khung CLI + front-matter + template sections + ID pattern
 - **Refs:** REQ-F00-05, AC-F00-04
@@ -108,9 +108,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-FND-002, TC-UNIT-FND-003 (fixtures từ T-F00-17)
 - **DoD:**
-  - [ ] Fixtures good → 0 lỗi; bad → đúng mã lỗi + dòng
-  - [ ] Chạy trên `specs/` thật (F00–F03) không false-positive
-- **Trạng thái:** Todo
+  - [x] Fixtures good → 0 lỗi; bad → đúng mã lỗi + dòng
+  - [x] Chạy trên `specs/` thật (F00–F03) không false-positive
+- **Trạng thái:** Done
 
 ## T-F00-08 — speclint: ID tồn tại + link tương đối
 - **Refs:** REQ-F00-06, AC-F00-05
@@ -120,9 +120,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-FND-004, TC-UNIT-FND-005
 - **DoD:**
-  - [ ] `FR-999` → `ID_UNKNOWN`; link gãy → `LINK_BROKEN`
-  - [ ] Thời gian `check` toàn repo ≤ 10 s (TC-PERF-FND-003)
-- **Trạng thái:** Todo
+  - [x] `FR-999` → `ID_UNKNOWN`; link gãy → `LINK_BROKEN`
+  - [x] Thời gian `check` toàn repo ≤ 10 s (TC-PERF-FND-003)
+- **Trạng thái:** Done
 
 ## T-F00-09 — speclint: EARS, REQ↔AC↔TC, câu hỏi mở, tasks, `locked`
 - **Refs:** REQ-F00-07, REQ-F00-08, REQ-F00-09, AC-F00-06, AC-F00-07
@@ -132,9 +132,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-FND-006, TC-UNIT-FND-007, TC-INT-FND-004 (repo git tạm trong `tempdir`)
 - **DoD:**
-  - [ ] Mỗi mã lỗi có ≥ 1 test âm + 1 test dương
-  - [ ] 4 spec F00–F03 qua sạch (hoặc lỗi thật được báo lại cho spec-writer)
-- **Trạng thái:** Todo
+  - [x] Mỗi mã lỗi có ≥ 1 test âm + 1 test dương
+  - [x] 4 spec F00–F03 qua sạch (hoặc lỗi thật được báo lại cho spec-writer)
+- **Trạng thái:** Done
 
 ## T-F00-10 — speclint `rtm` (warn/enforce) + sinh `04_RTM.generated.md`
 - **Refs:** REQ-F00-10, REQ-F00-11, AC-F00-08
@@ -144,9 +144,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-FND-008, TC-UNIT-FND-009
 - **DoD:**
-  - [ ] Ở repo hiện tại: liệt kê FR(M, MVP) chưa có spec dưới dạng cảnh báo, thoát 0
-  - [ ] `--mode enforce` trên fixture → thoát ≠ 0
-- **Trạng thái:** Todo
+  - [x] Ở repo hiện tại: liệt kê FR(M, MVP) chưa có spec dưới dạng cảnh báo, thoát 0
+  - [x] `--mode enforce` trên fixture → thoát ≠ 0
+- **Trạng thái:** Done
 
 ## T-F00-11 — `tools/i18n-check` (parity, placeholder, key format, tooltip fields, NFC)
 - **Refs:** REQ-F00-12, AC-F00-09, FR-158, FR-162, NFR-056, NFR-057, NFR-059
@@ -156,9 +156,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-FND-010, TC-UNIT-FND-011 (Vitest, fixtures JSON nhỏ do T-F00-17 tạo)
 - **DoD:**
-  - [ ] Locales hiện tại (766 key) → thoát 0
-  - [ ] ≤ 5 s cho fixture 5.000 key (TC-PERF-FND-003)
-- **Trạng thái:** Todo
+  - [x] Locales hiện tại (766 key) → thoát 0
+  - [x] ≤ 5 s cho fixture 5.000 key (TC-PERF-FND-003)
+- **Trạng thái:** Done
 
 ## T-F00-12 — ESLint rule `no-literal-ui-strings`
 - **Refs:** REQ-F00-13, AC-F00-10, FR-160
@@ -168,8 +168,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-FND-012 (ESLint `RuleTester`, ≥ 10 case dương/âm — Haiku có thể sinh bảng case)
 - **DoD:**
-  - [ ] `pnpm lint` xanh trên `ui/` hiện tại; case `<button>Lưu</button>` đỏ
-- **Trạng thái:** Todo
+  - [x] `pnpm lint` xanh trên `ui/` hiện tại; case `<button>Lưu</button>` đỏ
+- **Trạng thái:** Done
 
 ## T-F00-13 — speclint `models` + `models/models.lock.json` rỗng + `models/LICENSES/`
 - **Refs:** REQ-F00-15, REQ-F00-16, AC-F00-12, NFR-045, RISK-004
@@ -179,9 +179,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-FND-013, TC-UNIT-FND-014 (fixtures: thiếu dataset, RED, YELLOW+ship không duyệt, YELLOW dev_only, GREEN hợp lệ)
 - **DoD:**
-  - [ ] `contracts/models.lock.example.json` (đổi sha giả) validate đúng
-  - [ ] Release profile không bao giờ xuất model `dev_only`
-- **Trạng thái:** Todo
+  - [x] `contracts/models.lock.example.json` (đổi sha giả) validate đúng
+  - [x] Release profile không bao giờ xuất model `dev_only`
+- **Trạng thái:** Done
 
 ## T-F00-14 — Workflow `spec-gate.yml` + `ci-lint` + CODEOWNERS + PR/Issue template
 - **Refs:** REQ-F00-04, REQ-F00-18, REQ-F00-20, AC-F00-02, AC-F00-14
@@ -192,7 +192,7 @@ flowchart LR
 - **Test trước:** TC-UNIT-FND-001, TC-INT-FND-007
 - **DoD:**
   - [ ] PR từ nhánh `spike/x` bị chặn; title sai bị chặn
-- **Trạng thái:** Todo
+- **Trạng thái:** Written + YAML-validated; `ci-lint` tested locally; branch-policy/pr-title need GitHub
 
 ## T-F00-15 — `.claude/` agents, commands, hooks (guard spec Approved)
 - **Refs:** REQ-F00-17, AC-F00-13, SDD §7.3
@@ -202,8 +202,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust; **review bắt buộc Opus** (quyền agent)
 - **Test trước:** TC-INT-FND-006 (chạy hook với JSON mẫu: spec Approved → chặn; Draft → cho phép; `git push --force` → chặn)
 - **DoD:**
-  - [ ] Test hook xanh; settings không cấp quyền rộng hơn cần thiết
-- **Trạng thái:** Todo
+  - [x] Test hook xanh; settings không cấp quyền rộng hơn cần thiết
+- **Trạng thái:** Done
 
 ## T-F00-16 — `tools/dev-setup.sh --check` + thử trên WSL sạch
 - **Refs:** REQ-F00-19, AC-F00-15, IMP-FND-004
@@ -214,7 +214,7 @@ flowchart LR
 - **Test trước:** `shellcheck` sạch; TC-E2E-FND-001 (biên bản 2 dev, thời gian)
 - **DoD:**
   - [ ] 2 dev dựng được ≤ 60 phút, ghi vào verification
-- **Trạng thái:** Todo
+- **Trạng thái:** Script + shellcheck done; 2-dev WSL timing (TC-E2E-FND-001) pending (human)
 
 ## T-F00-17 — Fixtures test cho speclint & i18n-check
 - **Refs:** AC-F00-04…AC-F00-09, AC-F00-12
@@ -224,8 +224,8 @@ flowchart LR
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** (chính là test data)
 - **DoD:**
-  - [ ] Bảng "mã lỗi → fixture" trong `tools/speclint/tests/fixtures/README.md` phủ 100% mã lỗi
-- **Trạng thái:** Todo
+  - [x] Bảng "mã lỗi → fixture" trong `tools/speclint/tests/fixtures/README.md` phủ 100% mã lỗi
+- **Trạng thái:** Done
 
 ## T-F00-18 — PR canary, bật required checks, đo thời gian CI, điền verification
 - **Refs:** AC-F00-03, AC-F00-16, TC-PERF-FND-001
@@ -236,4 +236,4 @@ flowchart LR
 - **Test trước:** —
 - **DoD:**
   - [ ] verification.md đủ số đo thật; required checks bật; trình S3 gate
-- **Trạng thái:** Todo
+- **Trạng thái:** Skipped (needs GitHub/Windows runners)

@@ -1,0 +1,16 @@
+[package]
+name = "literaw-retouch"
+description = "Smoothing, dodge and burn, frequency separation, heal, liquify, guardrail metrics."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+literaw-ai = { workspace = true }
+literaw-gpu = { workspace = true }
+literaw-color = { workspace = true }
+
+[lints]
+workspace = true
