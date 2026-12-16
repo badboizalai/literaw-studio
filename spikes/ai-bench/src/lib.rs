@@ -36,5 +36,7 @@ pub enum AiError {
 /// researched call paths and the test plan. Returns an explicit error so the harness reports "not concluded".
 #[cfg(feature = "winml")]
 pub fn winml_probe() -> Result<(), AiError> {
-    Err(AiError::ProviderUnavailable("WinML probe not implemented in this spike session (see WINML_NOTES.md)".into()))
+    Err(AiError::ProviderUnavailable(
+        "WinML probe not implemented in this spike session (see WINML_NOTES.md)".into(),
+    ))
 }
