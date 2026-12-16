@@ -28,11 +28,11 @@
 
 | ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
 |---|---|---|---|---|---|---|---|
-| SPEC-P01 | RAW decode + metadata + embedded preview (7 hãng) | F01 | S1 | S | Integration test mỗi hãng; fuzz parser | Chưa viết | — |
-| SPEC-P02 | Processing graph, parameter model, node cache, invalidation | F04 | S1–S2 | O/S | Property test (cache đúng), bench | Chưa viết | — |
-| SPEC-P03 | Demosaic GPU (RCD/AMaZE Bayer, Markesteijn X-Trans) | P01,P02 | S2 | S | Golden (ΔE vs reference), bench | Chưa viết | — |
-| SPEC-P04 | Color pipeline: camera matrix/DCP, working space Rec.2020 linear, output ICC (lcms2) | P03 | S2 | O/S | ColorChecker ΔE00, CPU≈GPU | Chưa viết | — |
-| SPEC-P05 | WB + Exposure + Tone (HL/Sh/W/B local tone) + Presence (Texture/Clarity/Dehaze/Vib/Sat) | P04 | S2 | S | Golden + property (monotonic) | Chưa viết | — |
+| SPEC-P01 | RAW decode + metadata + embedded preview (7 hãng) | F01 | S1 | S | Integration test mỗi hãng; fuzz parser | Draft | [SPEC-P01-raw-decode-metadata](features/SPEC-P01-raw-decode-metadata/spec.md) |
+| SPEC-P02 | Processing graph, parameter model, node cache, invalidation | F04 | S1–S2 | O/S | Property test (cache đúng), bench | Draft | [SPEC-P02-processing-graph-params](features/SPEC-P02-processing-graph-params/spec.md) |
+| SPEC-P03 | Demosaic GPU (RCD/AMaZE Bayer, Markesteijn X-Trans) | P01,P02 | S2 | S | Golden (ΔE vs reference), bench | Draft | [SPEC-P03-demosaic-gpu](features/SPEC-P03-demosaic-gpu/spec.md) |
+| SPEC-P04 | Color pipeline: camera matrix/DCP, working space Rec.2020 linear, output ICC (lcms2) | P03 | S2 | O/S | ColorChecker ΔE00, CPU≈GPU | Draft | [SPEC-P04-color-pipeline](features/SPEC-P04-color-pipeline/spec.md) |
+| SPEC-P05 | WB + Exposure + Tone (HL/Sh/W/B local tone) + Presence (Texture/Clarity/Dehaze/Vib/Sat) | P04 | S2 | S | Golden + property (monotonic) | Draft | [SPEC-P05-wb-exposure-tone-presence](features/SPEC-P05-wb-exposure-tone-presence/spec.md) |
 | SPEC-P06 | Tone curve (parametric + point, RGB/R/G/B) | P05 | S3 | S/H | Property (monotonic, endpoints) | Chưa viết | — |
 | SPEC-P07 | HSL/Color mixer 8 band + Color grading 3-way | P05 | S3 | S | Golden + property (band weights sum) | Chưa viết | — |
 | SPEC-P08 | Profile & LUT (.cube 3D/1D, Hald) | P04 | S3 | S | Round-trip test, golden | Chưa viết | — |
@@ -40,16 +40,16 @@
 | SPEC-P10 | Optics: lensfun distortion/vignette/CA + Geometry crop/rotate | P04 | S3 | S | Golden grid chart | Chưa viết | — |
 | SPEC-P11 | Preview pyramid, tile export, memory budget | P02,F02 | S3 | O/S | Bench RAM/latency (NFR) | Chưa viết | — |
 | SPEC-P12 | Export encoders (JPEG/TIFF/PNG, HEIF/AVIF Should) + metadata + ICC embed | P11 | S3 | S | Integration, ΔE preview≈export | Chưa viết | — |
-| SPEC-P13 | Sidecar `.literaw.json` (schema, version, migration, autosave) + History/Snapshot | F04 | S2–S3 | S/H | JSON Schema validate, migration tests | Chưa viết | — |
+| SPEC-P13 | Sidecar `.literaw.json` (schema, version, migration, autosave) + History/Snapshot | F04 | S2–S3 | S/H | JSON Schema validate, migration tests | Draft | [SPEC-P13-sidecar-history](features/SPEC-P13-sidecar-history/spec.md) |
 
 ## Nhóm M — Mask, AI & Heal (Sprint 4–5)
 
 | ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
 |---|---|---|---|---|---|---|---|
 | SPEC-M01 | Mask engine: brush, linear, radial, range (luma/color), combine ops, feather | P02 | S4 | S | Property + golden | Chưa viết | — |
-| SPEC-M02 | AI runtime: model registry, download CDN + sha256, VRAM budget, license gate | F03 | S4 | O/S | Contract + license-gate CI | Chưa viết | — |
-| SPEC-M03 | Face detection + landmarks (MediaPipe) | M02 | S4 | S | Accuracy on test set (IoU/NME) | Chưa viết | — |
-| SPEC-M04 | Face/skin parsing (model thương mại hợp lệ — giải BLK-008) | M02,M03 | S4 | O/S | mIoU per class, tông da bias test | Chưa viết | — |
+| SPEC-M02 | AI runtime: model registry, download CDN + sha256, VRAM budget, license gate | F03 | S4 | O/S | Contract + license-gate CI | Draft | [SPEC-M02-ai-runtime-model-registry](features/SPEC-M02-ai-runtime-model-registry/spec.md) |
+| SPEC-M03 | Face detection + landmarks (MediaPipe) | M02 | S4 | S | Accuracy on test set (IoU/NME) | Draft | [SPEC-M03-face-detection-landmarks](features/SPEC-M03-face-detection-landmarks/spec.md) |
+| SPEC-M04 | Face/skin parsing (model thương mại hợp lệ — giải BLK-008) | M02,M03 | S4 | O/S | mIoU per class, tông da bias test | Draft | [SPEC-M04-face-skin-parsing](features/SPEC-M04-face-skin-parsing/spec.md) |
 | SPEC-M05 | Subject / sky / person segmentation masks | M02 | S4 | S | mIoU, latency | Chưa viết | — |
 | SPEC-M06 | Heal / Clone (PatchMatch/Poisson) + Remove AI (LaMa) | M01,M02 | S5 | S | Golden + user review | Chưa viết | — |
 
@@ -102,9 +102,18 @@
 | SPEC-D07 | Third-party notices + SBOM (CycloneDX) | all | S10 | H | SBOM job | Chưa viết | — |
 
 ## Tổng hợp
-- Tổng: **54 spec**. Draft: 7 · Chưa viết: 47.
+- Tổng: **54 spec**. Draft: 16 (F00–F06, P01–P05, P13, M02–M04) · Chưa viết: 38.
 - Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft khi được viết (spec map).
 - Spike F01–F03: time-box 3 ngày, nhánh `spike/*` không merge `main`; đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (đề xuất) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
+
+## Change proposals
+Thư mục `changes/`. Trạng thái theo template `_templates/change-proposal.md` (SDD §5; Constitution Điều 13).
+
+| ID | Spec đích | Nội dung | Quyết định | Trạng thái |
+|---|---|---|---|---|
+| [CHG-001](changes/CHG-001-p02-ai-mask-nodes.md) | SPEC-P02 | Thêm node A01–A04 (AI/mask AI), cache mask theo (hash ảnh, model@version) | DEC-033, DEC-034, DEC-035 | Review |
+| [CHG-002](changes/CHG-002-p13-face-index.md) | SPEC-P13 | `face_index` → `face_ref`, tham chiếu mask AI, sidecar schema v1 → v2 + migration | DEC-033, DEC-034 | Review |
+| [CHG-003](changes/CHG-003-p02-highlight-reconstruction-n04.md) | SPEC-P02 | Highlight reconstruction chuyển từ N07 sang cuối N04 | DEC-036 | Review |
 
 ## Thứ tự viết đề xuất tiếp theo (theo master plan §3)
 1. Sprint 0: duyệt F00–F06 (Gate S1/S2); chạy spike F01–F03 (D3–D5).
