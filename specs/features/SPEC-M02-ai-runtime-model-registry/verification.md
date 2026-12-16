@@ -12,7 +12,7 @@ date:
 | Thành phần | Giá trị |
 |---|---|
 | `ort` / ONNX Runtime / DirectML (DEC-008) | … / … / … |
-| Backend mặc định & thứ tự fallback (ADR-013) | … |
+| Backend mặc định & thứ tự fallback (ADR-013 (đề xuất)) | … |
 | Lock `schema_version` / `lock_seq` | … / … |
 | `{MODELS_HOST}` (Q3) | … |
 
@@ -64,7 +64,7 @@ date:
 - [ ] vi/en đủ key (`common.settings.ai.*`, `common.dialog.model_download.*`, `common.status.ai.*`, `app.about.models.*`)  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `12-ai-va-quyen-rieng-tu`  - [ ] dialog bàn phím/aria/tương phản
 
 ## 5. Hiến chương
-- [ ] 1 offline/không gửi dữ liệu khuôn mặt  - [ ] 2 thu hồi không phá dữ liệu  - [ ] 3 RAM idle/VRAM  - [ ] 8 gate CI + runtime, notices  - [ ] 12 ký lock, sha256, không panic  - [ ] 13 ADR-013 tham chiếu, CHG schema v2 duyệt
+- [ ] 1 offline/không gửi dữ liệu khuôn mặt  - [ ] 2 thu hồi không phá dữ liệu  - [ ] 3 RAM idle/VRAM  - [ ] 8 gate CI + runtime, notices  - [ ] 12 ký lock, sha256, không panic  - [ ] 13 ADR-013 (đề xuất) tham chiếu, CHG schema v2 duyệt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q1–Q14 → kết luận: …

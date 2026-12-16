@@ -162,7 +162,7 @@ error: E_AI_FAILED{reason:'provider'} (không xảy ra với CPU EP trừ lỗi 
 ## 6. Rủi ro & spike
 | Rủi ro | Giảm thiểu |
 |---|---|
-| F03 chọn WinML hoặc kết luận khác mặc định tạm | Trait `InferenceBackend` cho phép thêm `WinMlBackend` không đổi M03/M04; T-M02-08 làm sau ADR-013 |
+| F03 chọn WinML hoặc kết luận khác mặc định tạm | Trait `InferenceBackend` cho phép thêm `WinMlBackend` không đổi M03/M04; T-M02-08 làm sau ADR-013 (đề xuất) |
 | DXGI budget sai trên iGPU (shared memory) | Dùng `NON_LOCAL` + giới hạn cứng 512 MB cho iGPU; đo ở M-I |
 | `ort` RC đổi API | Ghim `=`; một module adapter `ort_backend.rs` cô lập |
 | Driver crash native | Blocklist + health file + Q9 |

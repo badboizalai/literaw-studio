@@ -69,22 +69,38 @@ Nhóm "Basic" là nơi người dùng phổ thông chỉnh 80% thời gian (tool
 | REQ-P05-23 | Unwanted | IF ảnh không có `wb_as_shot` hợp lệ (0, NaN, âm) THEN as_shot SHALL dùng neutral của D65 qua mô hình camera và log `warn` `wb_as_shot_invalid`; không lỗi. | Hiến chương 4.3 |
 
 ## 4. Tiêu chí chấp nhận (Given/When/Then)
-- **AC-P05-01** (REQ-P05-02, -03) — Given camera ảo (CM tổng hợp, D55 neutral), When temp 5500 K tint 0, Then m = (1,1,1) ± 1e-4; When temp 2000→50000 K (bước 50), Then m_B/m_R giảm đơn điệu; multipliers ↔ (temp, tint) round-trip ≤ 20 K (2000–20000 K), ≤ 1 tint. — TC-UNIT-COLOR-001, -002, -003
-- **AC-P05-02** (REQ-P05-04, -23) — Given RAW có `wb_as_shot`, When `mode = as_shot`, Then `wb_mul` = as-shot chuẩn hóa G = 1 (bit), `dev_wb_info` trả (temp, tint) mà khi set custom tái tạo m sai ≤ 0,5%; as-shot hỏng → D65 + warn. — TC-UNIT-WB-001 (mới)
-- **AC-P05-03** (REQ-P05-05) — Given SYN-WB (cảnh tổng hợp 12 illuminant 2500–10000 K, Duv ±0,01, có da + vùng màu bão hòa + vùng clip), When auto, Then sai số góc neutral median ≤ 3°, max ≤ 8°; 2 lần chạy bit-identical; da chiếm 40% khung không kéo lệch > 2°. Given AWB-REAL (≥ 50 ảnh, M), Then báo cáo median angular error. — TC-GOLD-TONE-001
-- **AC-P05-04** (REQ-P05-06, -07) — Given ảnh có thẻ xám (SYN-WB + 5 RAW thật), When chấm thẻ, Then ΔE00 thẻ vs xám trung tính < 2 (MT-1); chấm vùng clip → `E_INVALID_ARG`; ngoài biên → kẹp + `clamped = true`. — TC-INT-TONE-001
-- **AC-P05-05** (REQ-P05-08) — Given ảnh tuyến tính bất kỳ, When ev = +1 / −1 / +5, Then đầu ra N07 (f32) = 2× / 0,5× / 32× đầu vào, sai số tương đối < 0,5% (sau lưu RGBA16F); base_ev cộng đúng từ 4 nguồn. — TC-UNIT-COLOR-013
-- **AC-P05-06** (REQ-P05-09) — Given SYN-HL (cảnh có vùng clip 1/2/3 kênh trên nền màu, ground truth chưa clip), When `opposed`, Then trong vùng clip 1–2 kênh: hue Oklab lệch so GT median ≤ 10°, không pixel nào có kênh < giá trị trước; ngoài vùng clip + 8 px: bit-identical; `clip` → vùng clip trung tính (C Oklab ≤ 0,01); không có viền magenta (m_R > 1) trên highlight ở mọi chế độ ≠ off. — TC-GOLD-TONE-002, TC-UNIT-TONE-001
-- **AC-P05-07** (REQ-P05-10, -11) — Given ramp ℓ ∈ [−12, +10] EV phẳng (B = ℓ), When mọi tổ hợp lưới slider {−100, −50, 0, 50, 100}⁵, Then ánh xạ đơn điệu nghiêm ngặt (độ dốc ≥ 0,1; từng slider riêng ≥ 0,4); tất cả 0 → bit-identical; H −100 không sáng hơn; S +100 làm ℓ = −4 sáng thêm ≥ +1,5 EV và ℓ = +3 đổi ≤ 0,1 EV. — TC-UNIT-CURVE-014, TC-UNIT-COLOR-014, TC-UNIT-TONE-002
-- **AC-P05-08** (REQ-P05-15) — Given SYN-EDGE (bước −4/+2 EV, thẳng + tròn + cạnh chéo; độ phân giải 6000×4000 và L2), When shadows +100 / highlights −100 (guided và llf), Then overshoot/undershoot ≤ ΔL\* 3 (MT-1) trong dải 2–64 px quanh biên. — TC-GOLD-TONE-003
-- **AC-P05-09** (REQ-P05-12, -13, -14) — Given G1+G2 24MP, When render L0 full-frame vs tile 512 (halo theo §plan), Then ΔE00 mean ≤ 0,02, max ≤ 0,2; When so preview L2 (upsample) vs export L0 (downsample) cho tone/clarity/dehaze, Then MT-1 p95 ≤ 1,0 (Concept §3; texture miễn ở fit-screen, kiểm ở 1:1). — TC-INT-PIPE-009, TC-INT-TONE-002
-- **AC-P05-10** (REQ-P05-16, -17) — Given G2 chân dung (≥ 10 ảnh, mask da tham chiếu), When texture/clarity ±50/±100, dehaze ±50, Then hồi quy golden mean ≤ 0,15, p95 ≤ 0,5, SSIM ≥ 0,995 (04_GOLDEN); với skin_protect: biến thiên năng lượng dải texture trên da khi +100 ≤ 55% so với skin_protect off; −100 không đổi giữa on/off. — TC-INT-PIPE-005, TC-GOLD-TONE-004
-- **AC-P05-11** (REQ-P05-17b) — Given patch da (Oklab h 40–75°, C 0,05–0,10) và patch xám/bão hòa, When saturation −100, Then C = 0 (xám, L giữ ± 1e-4); When vibrance +50 vs saturation +50, Then ΔC/C da ≤ 8% vs 50%; da hue 15–35° (thang TC cũ) tăng ít hơn ngoài band; hue lệch ≤ 1°, ΔC da ≤ 1,5 (golden skin). — TC-UNIT-CURVE-012, -015, TC-GOLD-TONE-005
-- **AC-P05-12** (REQ-P05-18) — Given lưới 33³ ∈ [0, 1−2⁻¹⁰]³ và ramp xám 2⁻¹⁶…2⁸, When F rồi F⁻¹, Then round-trip < 1e-5; F(0,1845·(1,1,1)) = 0,1845 ± 1e-6; F đơn điệu theo xám; F(x) ∈ [0,1) cho x ≥ 0 trung tính; GPU vs CPU max |Δ| ≤ 2e-6. — TC-UNIT-TONE-003
-- **AC-P05-13** (REQ-P05-19) — Given AUTO-SET (≥ 50 ảnh đa dạng, có ảnh low-key cố ý), When auto, Then ≥ 80% ảnh được đánh giá nội bộ là cải thiện histogram (M); ảnh SYN-EXP (−3…+2 EV lệch) đưa log-average luminance về |ℓ_key| ≤ 0,5 EV; xác định; ≤ 20 ms; 1 undo. — TC-INT-TONE-003
-- **AC-P05-14** (REQ-P05-20, -21) — Given G1+G2+G6 + stress, When GPU (dgpu, igpu, software) vs CPU cho chuỗi N05→N10 + vib/sat + DRT, Then ΔE00 mean ≤ 0,1, p95 ≤ 0,5, max ≤ 1,0 (×adapter); WB+exp+contrast+HL/Sh max ≤ 0,5; 0 NaN; tham số trung tính → node bỏ qua (span). — TC-INT-PIPE-003, TC-INT-PIPE-019, TC-INT-TONE-004
-- **AC-P05-15** (§5) — Given Tier A/B/C, When criterion 30 lần, Then thời gian theo bảng §5; slider Basic bất kỳ → frame p95 ≤ 16/33/60 ms (NFR-004); hồi quy > 10% chặn merge. — TC-PERF-TONE-001, TC-PERF-TONE-002
-- **AC-P05-16** (REQ-P05-22) — Given preset với Amount 50%, When áp, Then mọi tham số số = 0,5·preset (tone/presence/ev), temp_k theo mired: `1/T = ½(1/T₀ + 1/T₁)`. — TC-UNIT-TONE-004
+- **AC-P05-01** (REQ-P05-01, -02, -03) — Given camera ảo (CM tổng hợp, D55 neutral), When temp 5500 K tint 0, Then m = (1,1,1) ± 1e-4; When temp 2000→50000 K (bước 50), Then m_B/m_R giảm đơn điệu; multipliers ↔ (temp, tint) round-trip ≤ 20 K (2000–20000 K), ≤ 1 tint.
+  - Kiểm chứng: TC-UNIT-COLOR-001, -002, -003
+- **AC-P05-02** (REQ-P05-04, -23) — Given RAW có `wb_as_shot`, When `mode = as_shot`, Then `wb_mul` = as-shot chuẩn hóa G = 1 (bit), `dev_wb_info` trả (temp, tint) mà khi set custom tái tạo m sai ≤ 0,5%; as-shot hỏng → D65 + warn.
+  - Kiểm chứng: TC-UNIT-WB-001 (mới)
+- **AC-P05-03** (REQ-P05-05) — Given SYN-WB (cảnh tổng hợp 12 illuminant 2500–10000 K, Duv ±0,01, có da + vùng màu bão hòa + vùng clip), When auto, Then sai số góc neutral median ≤ 3°, max ≤ 8°; 2 lần chạy bit-identical; da chiếm 40% khung không kéo lệch > 2°. Given AWB-REAL (≥ 50 ảnh, M), Then báo cáo median angular error.
+  - Kiểm chứng: TC-GOLD-TONE-001
+- **AC-P05-04** (REQ-P05-06, -07) — Given ảnh có thẻ xám (SYN-WB + 5 RAW thật), When chấm thẻ, Then ΔE00 thẻ vs xám trung tính < 2 (MT-1); chấm vùng clip → `E_INVALID_ARG`; ngoài biên → kẹp + `clamped = true`.
+  - Kiểm chứng: TC-INT-TONE-001
+- **AC-P05-05** (REQ-P05-08) — Given ảnh tuyến tính bất kỳ, When ev = +1 / −1 / +5, Then đầu ra N07 (f32) = 2× / 0,5× / 32× đầu vào, sai số tương đối < 0,5% (sau lưu RGBA16F); base_ev cộng đúng từ 4 nguồn.
+  - Kiểm chứng: TC-UNIT-COLOR-013
+- **AC-P05-06** (REQ-P05-09) — Given SYN-HL (cảnh có vùng clip 1/2/3 kênh trên nền màu, ground truth chưa clip), When `opposed`, Then trong vùng clip 1–2 kênh: hue Oklab lệch so GT median ≤ 10°, không pixel nào có kênh < giá trị trước; ngoài vùng clip + 8 px: bit-identical; `clip` → vùng clip trung tính (C Oklab ≤ 0,01); không có viền magenta (m_R > 1) trên highlight ở mọi chế độ ≠ off.
+  - Kiểm chứng: TC-GOLD-TONE-002, TC-UNIT-TONE-001
+- **AC-P05-07** (REQ-P05-10, -11) — Given ramp ℓ ∈ [−12, +10] EV phẳng (B = ℓ), When mọi tổ hợp lưới slider {−100, −50, 0, 50, 100}⁵, Then ánh xạ đơn điệu nghiêm ngặt (độ dốc ≥ 0,1; từng slider riêng ≥ 0,4); tất cả 0 → bit-identical; H −100 không sáng hơn; S +100 làm ℓ = −4 sáng thêm ≥ +1,5 EV và ℓ = +3 đổi ≤ 0,1 EV.
+  - Kiểm chứng: TC-UNIT-CURVE-014, TC-UNIT-COLOR-014, TC-UNIT-TONE-002
+- **AC-P05-08** (REQ-P05-15) — Given SYN-EDGE (bước −4/+2 EV, thẳng + tròn + cạnh chéo; độ phân giải 6000×4000 và L2), When shadows +100 / highlights −100 (guided và llf), Then overshoot/undershoot ≤ ΔL\* 3 (MT-1) trong dải 2–64 px quanh biên.
+  - Kiểm chứng: TC-GOLD-TONE-003
+- **AC-P05-09** (REQ-P05-12, -13, -14) — Given G1+G2 24MP, When render L0 full-frame vs tile 512 (halo theo §plan), Then ΔE00 mean ≤ 0,02, max ≤ 0,2; When so preview L2 (upsample) vs export L0 (downsample) cho tone/clarity/dehaze, Then MT-1 p95 ≤ 1,0 (Concept §3; texture miễn ở fit-screen, kiểm ở 1:1).
+  - Kiểm chứng: TC-INT-PIPE-009, TC-INT-TONE-002
+- **AC-P05-10** (REQ-P05-16, -17) — Given G2 chân dung (≥ 10 ảnh, mask da tham chiếu), When texture/clarity ±50/±100, dehaze ±50, Then hồi quy golden mean ≤ 0,15, p95 ≤ 0,5, SSIM ≥ 0,995 (04_GOLDEN); với skin_protect: biến thiên năng lượng dải texture trên da khi +100 ≤ 55% so với skin_protect off; −100 không đổi giữa on/off.
+  - Kiểm chứng: TC-INT-PIPE-005, TC-GOLD-TONE-004
+- **AC-P05-11** (REQ-P05-17b) — Given patch da (Oklab h 40–75°, C 0,05–0,10) và patch xám/bão hòa, When saturation −100, Then C = 0 (xám, L giữ ± 1e-4); When vibrance +50 vs saturation +50, Then ΔC/C da ≤ 8% vs 50%; da hue 15–35° (thang TC cũ) tăng ít hơn ngoài band; hue lệch ≤ 1°, ΔC da ≤ 1,5 (golden skin).
+  - Kiểm chứng: TC-UNIT-CURVE-012, -015, TC-GOLD-TONE-005
+- **AC-P05-12** (REQ-P05-18) — Given lưới 33³ ∈ [0, 1−2⁻¹⁰]³ và ramp xám 2⁻¹⁶…2⁸, When F rồi F⁻¹, Then round-trip < 1e-5; F(0,1845·(1,1,1)) = 0,1845 ± 1e-6; F đơn điệu theo xám; F(x) ∈ [0,1) cho x ≥ 0 trung tính; GPU vs CPU max |Δ| ≤ 2e-6.
+  - Kiểm chứng: TC-UNIT-TONE-003
+- **AC-P05-13** (REQ-P05-19) — Given AUTO-SET (≥ 50 ảnh đa dạng, có ảnh low-key cố ý), When auto, Then ≥ 80% ảnh được đánh giá nội bộ là cải thiện histogram (M); ảnh SYN-EXP (−3…+2 EV lệch) đưa log-average luminance về |ℓ_key| ≤ 0,5 EV; xác định; ≤ 20 ms; 1 undo.
+  - Kiểm chứng: TC-INT-TONE-003
+- **AC-P05-14** (REQ-P05-20, -21) — Given G1+G2+G6 + stress, When GPU (dgpu, igpu, software) vs CPU cho chuỗi N05→N10 + vib/sat + DRT, Then ΔE00 mean ≤ 0,1, p95 ≤ 0,5, max ≤ 1,0 (×adapter); WB+exp+contrast+HL/Sh max ≤ 0,5; 0 NaN; tham số trung tính → node bỏ qua (span).
+  - Kiểm chứng: TC-INT-PIPE-003, TC-INT-PIPE-019, TC-INT-TONE-004
+- **AC-P05-15** (§5) — Given Tier A/B/C, When criterion 30 lần, Then thời gian theo bảng §5; slider Basic bất kỳ → frame p95 ≤ 16/33/60 ms (NFR-004); hồi quy > 10% chặn merge.
+  - Kiểm chứng: TC-PERF-TONE-001, TC-PERF-TONE-002
+- **AC-P05-16** (REQ-P05-22) — Given preset với Amount 50%, When áp, Then mọi tham số số = 0,5·preset (tone/presence/ev), temp_k theo mired: `1/T = ½(1/T₀ + 1/T₁)`.
+  - Kiểm chứng: TC-UNIT-TONE-004
 
 ## 5. Ngân sách phi chức năng
 GPU time p95 (30 lần). L2 = preview fit-screen 24MP (~1 500×1 000); L0 = 24MP. Tier theo NFR-025 / DEC-023. Phần N05+N06+N07 fused nằm trong ngân sách P04 (`color_base`); exposure/WB không thêm pass.

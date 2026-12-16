@@ -78,7 +78,7 @@ flowchart LR
 - **Refs:** REQ-M02-11, REQ-M02-12, REQ-M02-18, REQ-M02-22, AC-M02-07, AC-M02-08, ADR-013 (đề xuất)
 - **Depends:** T-M02-03; **ADR-013 (đề xuất) chốt** (Q1) — nếu chưa: làm theo mặc định tạm, đánh dấu
 - **Files:** `crates/literaw-ai/src/provider/{mod,dxgi,blocklist,health}.rs`, `crates/literaw-ai/src/backend/ort_backend.rs`, `crates/literaw-ai/tests/provider.rs`
-- **Mô tả:** Liệt kê adapter qua DXGI (`windows` crate, `unsafe` có SAFETY), bỏ WARP/Basic Render (trừ cfg test), áp blocklist, đọc/ghi `ai-health.json`; `ort` ghim `=` phiên bản ADR-013; session options: không custom op, threads `clamp(cores−1,1,8)`, deterministic CPU; canary so-với-CPU-tại-chỗ; fp16→fp32→CPU. Port từ harness F03 (`spikes/ai-bench`) đã review, không copy mã spike chưa review.
+- **Mô tả:** Liệt kê adapter qua DXGI (`windows` crate, `unsafe` có SAFETY), bỏ WARP/Basic Render (trừ cfg test), áp blocklist, đọc/ghi `ai-health.json`; `ort` ghim `=` phiên bản ADR-013 (đề xuất); session options: không custom op, threads `clamp(cores−1,1,8)`, deterministic CPU; canary so-với-CPU-tại-chỗ; fp16→fp32→CPU. Port từ harness F03 (`spikes/ai-bench`) đã review, không copy mã spike chưa review.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-AIRT-005 (mock adapters: dGPU+iGPU, chỉ iGPU, blocklisted, health bad, force_fp32, pref cpu → bảng thứ tự kỳ vọng); TC-INT-AIRT-007 (Windows có GPU, nightly self-hosted)
 - **DoD:** [ ] chạy trên WSL (CPU) và `windows-latest` (WARP chỉ test) · [ ] log provider/node-per-EP mức debug

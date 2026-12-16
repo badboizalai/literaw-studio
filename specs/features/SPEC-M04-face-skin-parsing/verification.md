@@ -14,7 +14,7 @@ date:
 | Model (id@ver, sha256 rút gọn) | Multiclass … · Segmenter … |
 | Xác nhận văn bản Multiclass (Q1) | có/không — link … — ngày … |
 | Cấp phát hành mặc định 1.0 | Full / Reduced — quyết định PO ngày … |
-| Provider/precision | CPU fp32 … · GPU fp16 … (ADR-013) |
+| Provider/precision | CPU fp32 … · GPU fp16 … (ADR-013 (đề xuất)) |
 | Bộ eval (manifest, số ảnh/người) | asian … · monk … · hard … · teeth … |
 
 ## 1. Ma trận AC

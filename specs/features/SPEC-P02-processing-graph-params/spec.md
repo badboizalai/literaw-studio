@@ -67,25 +67,44 @@ P02 là **khung**; thuật toán từng node thuộc P03–P10, M01, R0x; GPU ex
 | REQ-P02-22 | Optional | WHERE nguồn là ảnh RGB (không RAW), section `demosaic` và trường chỉ-RAW (`exposure.hl_reconstruct`, `denoise` default) SHALL dùng default RGB (`x-literaw.default_rgb`) và node N00–N04 SHALL được thay bởi node nạp RGB. | FR-002 |
 
 ## 4. Tiêu chí chấp nhận
-- **AC-P02-01** (REQ-P02-01, -02) — Given workspace, When `cargo run -p gen-contracts`, Then `params.schema.json` hợp lệ Draft 2020-12, mọi lá có `default` + (`minimum,maximum` hoặc `enum`) + `x-literaw.{node,neutral,i18n,tier,amount}`; `git diff --exit-code` sạch. — TC-UNIT-PARAM-001, TC-INT-IPC-002
-- **AC-P02-02** (REQ-P02-02) — Given mọi `x-literaw.i18n` ≠ null, When chạy `i18n:check` (F05), Then key tồn tại đủ 4 trường vi/en; key còn thiếu nằm trong `contracts/path-to-node.md §3` (danh sách chờ) và CI cảnh báo. — TC-UNIT-PARAM-002
-- **AC-P02-03** (REQ-P02-04) — Given proptest 10 000 `DevelopParams` ngẫu nhiên hợp lệ, When `load(save(p))`, Then bằng `p`; `save(default)` = `{}`; `save` không chứa trường bằng default. — TC-UNIT-PARAM-003
-- **AC-P02-04** (REQ-P02-05) — Given cặp params chỉ khác `0.0/-0.0`, thứ tự key, hoặc chênh < step/1000, When hash, Then bằng nhau; Given khác 1 step, Then khác. — TC-UNIT-PIPE-007
-- **AC-P02-05** (REQ-P02-06, -07) — Given session version 7, When patch `{"tone":{"shadows":25}}`, Then version 8, có 1 `ParamChange{paths:["/tone/shadows"]}` và 1 event; When patch `{"tone":{"shadows":250,"highlights":10}}`, Then `E_INVALID_ARG{path:"/tone/shadows",min:-100,max:100}`, version vẫn 8, highlights không đổi. — TC-UNIT-PARAM-004, TC-INT-IPC-003
-- **AC-P02-06** (REQ-P02-08) — Given params đã chỉnh 5 section, When reset section `tone`, Then chỉ `tone` về default; When reset all, Then `save()` = `{}`; cả hai tạo `ParamChange` có `source:"reset"`. — TC-UNIT-PARAM-005
-- **AC-P02-07** (REQ-P02-09, -10) — Given registry, When khởi tạo graph, Then DAG không vòng, thứ tự topo = N00…N20; graph có cạnh giả tạo vòng → `Err(Cycle)`; mọi path lá của schema có node. — TC-UNIT-PIPE-006, TC-UNIT-PIPE-008
-- **AC-P02-08** (REQ-P02-11, -12, -19) — Given render xong, When đổi `tone.shadows`, Then N00–N07 cache hit, N08…N20 chạy (đếm span `node`); When đổi `geometry.crop`, Then không tính lại N04 (demosaic). — TC-UNIT-PIPE-001, TC-UNIT-PIPE-002, TC-INT-PIPE-013
-- **AC-P02-09** (REQ-P02-12) — Given chuỗi patch A→B→A, When render ở A lần 2, Then mọi node trúng cache (0 dispatch) nếu chưa evict; proptest: key bằng nhau ⟺ (params node + input + ctx) bằng nhau. — TC-UNIT-PIPE-009
-- **AC-P02-10** (REQ-P02-13) — Given ngân sách 256 MB và chèn 1 GB entry ngẫu nhiên có ưu tiên, When kết thúc, Then tổng ≤ 256 MB mọi thời điểm, entry base N04–N06 level L2 còn khi entry thấp hơn bị evict trước. — TC-UNIT-PIPE-003
-- **AC-P02-11** (REQ-P02-14) — Given 1 000 patch trong 1 s (giả lập slider 1 kHz), When kết thúc, Then số render bắt đầu ≤ số frame (60) + 1, frame cuối có `version` = version patch cuối. — TC-INT-IPC-006, TC-UNIT-PIPE-010
-- **AC-P02-12** (REQ-P02-15) — Given render settled 24MP CPU executor đang chạy, When hủy, Then dừng ≤ 1 pass (≤ 16 ms ở L3; đo); job export mô phỏng hủy ≤ 200 ms. — TC-INT-IPC-007, TC-UNIT-PIPE-011
-- **AC-P02-13** (REQ-P02-16) — Given chuỗi patch cách nhau 30 ms rồi dừng, When quan sát `dev://render-state`, Then các frame trong chuỗi có `quality=interactive`, frame cuối `settled` xuất hiện 120 ± 20 ms sau patch cuối. — TC-UNIT-PIPE-012
-- **AC-P02-14** (REQ-P02-17) — Given allocator cache giả lập thất bại, When render, Then có frame (CPU hoặc level thấp hơn), event `dev://degraded{reason:"low_memory"}`, không panic. — TC-INT-PIPE-015
-- **AC-P02-15** (REQ-P02-18) — Given CPU reference executor + node mock, When render 2 lần (rayon 1 và 8 luồng), Then hash output bằng nhau. — TC-INT-PIPE-012
-- **AC-P02-16** (REQ-P02-20) — Given 500 lần mở/đóng session (mosaic giả 24MP), When đo RSS, Then tăng < 5%; `size_of` params + store ≤ 1 MB. — TC-PERF-PIPE-003
-- **AC-P02-17** (REQ-P02-21) — Given `dev_param_catalog`, When UI dựng slider `edit.basic.exposure`, Then min −5, max 5, step 0.01, default 0, đơn vị "EV", key tooltip tồn tại. — TC-UNIT-PARAM-006
-- **AC-P02-18** (REQ-P02-06, NFR-004) — Given Tier B, When 1 patch slider, Then chi phí core (nhận IPC → validate → hash → dirty → enqueue render) ≤ 1 ms p95; hash toàn bộ params ≤ 50 µs. — TC-PERF-PIPE-001
-- **AC-P02-19** (REQ-P02-22) — Given ảnh JPEG, When mở session, Then graph không có N00–N04 RAW, `demosaic` không có trong catalog, default RGB áp dụng. — TC-UNIT-PIPE-013
+- **AC-P02-01** (REQ-P02-01, -02, -03) — Given workspace, When `cargo run -p gen-contracts`, Then `params.schema.json` hợp lệ Draft 2020-12, mọi lá có `default` + (`minimum,maximum` hoặc `enum`) + `x-literaw.{node,neutral,i18n,tier,amount}`; `git diff --exit-code` sạch.
+  - Kiểm chứng: TC-UNIT-PARAM-001, TC-INT-IPC-002
+- **AC-P02-02** (REQ-P02-02) — Given mọi `x-literaw.i18n` ≠ null, When chạy `i18n:check` (F05), Then key tồn tại đủ 4 trường vi/en; key còn thiếu nằm trong `contracts/path-to-node.md §3` (danh sách chờ) và CI cảnh báo.
+  - Kiểm chứng: TC-UNIT-PARAM-002
+- **AC-P02-03** (REQ-P02-04) — Given proptest 10 000 `DevelopParams` ngẫu nhiên hợp lệ, When `load(save(p))`, Then bằng `p`; `save(default)` = `{}`; `save` không chứa trường bằng default.
+  - Kiểm chứng: TC-UNIT-PARAM-003
+- **AC-P02-04** (REQ-P02-05) — Given cặp params chỉ khác `0.0/-0.0`, thứ tự key, hoặc chênh < step/1000, When hash, Then bằng nhau; Given khác 1 step, Then khác.
+  - Kiểm chứng: TC-UNIT-PIPE-007
+- **AC-P02-05** (REQ-P02-06, -07) — Given session version 7, When patch `{"tone":{"shadows":25}}`, Then version 8, có 1 `ParamChange{paths:["/tone/shadows"]}` và 1 event; When patch `{"tone":{"shadows":250,"highlights":10}}`, Then `E_INVALID_ARG{path:"/tone/shadows",min:-100,max:100}`, version vẫn 8, highlights không đổi.
+  - Kiểm chứng: TC-UNIT-PARAM-004, TC-INT-IPC-003
+- **AC-P02-06** (REQ-P02-08) — Given params đã chỉnh 5 section, When reset section `tone`, Then chỉ `tone` về default; When reset all, Then `save()` = `{}`; cả hai tạo `ParamChange` có `source:"reset"`.
+  - Kiểm chứng: TC-UNIT-PARAM-005
+- **AC-P02-07** (REQ-P02-09, -10) — Given registry, When khởi tạo graph, Then DAG không vòng, thứ tự topo = N00…N20; graph có cạnh giả tạo vòng → `Err(Cycle)`; mọi path lá của schema có node.
+  - Kiểm chứng: TC-UNIT-PIPE-006, TC-UNIT-PIPE-008
+- **AC-P02-08** (REQ-P02-11, -12, -19) — Given render xong, When đổi `tone.shadows`, Then N00–N07 cache hit, N08…N20 chạy (đếm span `node`); When đổi `geometry.crop`, Then không tính lại N04 (demosaic).
+  - Kiểm chứng: TC-UNIT-PIPE-001, TC-UNIT-PIPE-002, TC-INT-PIPE-013
+- **AC-P02-09** (REQ-P02-12) — Given chuỗi patch A→B→A, When render ở A lần 2, Then mọi node trúng cache (0 dispatch) nếu chưa evict; proptest: key bằng nhau ⟺ (params node + input + ctx) bằng nhau.
+  - Kiểm chứng: TC-UNIT-PIPE-009
+- **AC-P02-10** (REQ-P02-13) — Given ngân sách 256 MB và chèn 1 GB entry ngẫu nhiên có ưu tiên, When kết thúc, Then tổng ≤ 256 MB mọi thời điểm, entry base N04–N06 level L2 còn khi entry thấp hơn bị evict trước.
+  - Kiểm chứng: TC-UNIT-PIPE-003
+- **AC-P02-11** (REQ-P02-14) — Given 1 000 patch trong 1 s (giả lập slider 1 kHz), When kết thúc, Then số render bắt đầu ≤ số frame (60) + 1, frame cuối có `version` = version patch cuối.
+  - Kiểm chứng: TC-INT-IPC-006, TC-UNIT-PIPE-010
+- **AC-P02-12** (REQ-P02-15) — Given render settled 24MP CPU executor đang chạy, When hủy, Then dừng ≤ 1 pass (≤ 16 ms ở L3; đo); job export mô phỏng hủy ≤ 200 ms.
+  - Kiểm chứng: TC-INT-IPC-007, TC-UNIT-PIPE-011
+- **AC-P02-13** (REQ-P02-16) — Given chuỗi patch cách nhau 30 ms rồi dừng, When quan sát `dev://render-state`, Then các frame trong chuỗi có `quality=interactive`, frame cuối `settled` xuất hiện 120 ± 20 ms sau patch cuối.
+  - Kiểm chứng: TC-UNIT-PIPE-012
+- **AC-P02-14** (REQ-P02-17) — Given allocator cache giả lập thất bại, When render, Then có frame (CPU hoặc level thấp hơn), event `dev://degraded{reason:"low_memory"}`, không panic.
+  - Kiểm chứng: TC-INT-PIPE-015
+- **AC-P02-15** (REQ-P02-18) — Given CPU reference executor + node mock, When render 2 lần (rayon 1 và 8 luồng), Then hash output bằng nhau.
+  - Kiểm chứng: TC-INT-PIPE-012
+- **AC-P02-16** (REQ-P02-20) — Given 500 lần mở/đóng session (mosaic giả 24MP), When đo RSS, Then tăng < 5%; `size_of` params + store ≤ 1 MB.
+  - Kiểm chứng: TC-PERF-PIPE-003
+- **AC-P02-17** (REQ-P02-21) — Given `dev_param_catalog`, When UI dựng slider `edit.basic.exposure`, Then min −5, max 5, step 0.01, default 0, đơn vị "EV", key tooltip tồn tại.
+  - Kiểm chứng: TC-UNIT-PARAM-006
+- **AC-P02-18** (REQ-P02-06, NFR-004) — Given Tier B, When 1 patch slider, Then chi phí core (nhận IPC → validate → hash → dirty → enqueue render) ≤ 1 ms p95; hash toàn bộ params ≤ 50 µs.
+  - Kiểm chứng: TC-PERF-PIPE-001
+- **AC-P02-19** (REQ-P02-22) — Given ảnh JPEG, When mở session, Then graph không có N00–N04 RAW, `demosaic` không có trong catalog, default RGB áp dụng.
+  - Kiểm chứng: TC-UNIT-PIPE-013
 
 ## 5. Ngân sách phi chức năng
 | Chỉ số | Mục tiêu | Cách đo | TC |

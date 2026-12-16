@@ -62,20 +62,34 @@ Mọi điểm ảnh người dùng thấy đều đi qua demosaic. Photographer 
 | REQ-P03-18 | Ubiquitous | Kết quả demosaic SHALL không có artefact "maze/worm" X-Trans: năng lượng phổ tại tần số chu kỳ X-Trans (1/6, 1/3 chu kỳ/px) trên vùng phẳng ≤ ngưỡng §5; không zipper Bayer vượt ngưỡng §5. | FR-008 |
 
 ## 4. Tiêu chí chấp nhận (Given/When/Then)
-- **AC-P03-01** (REQ-P03-01) — Given mosaic tổng hợp 64×64 với black theo 4 vị trí (Bayer) và 36 vị trí (X-Trans) khác nhau, white 16383, When chạy N01 GPU và CPU, Then mọi pixel khớp công thức với sai số ≤ 1 ulp f32; pixel `v < black` → 0; `v = white` → `wb_ref[c]`. — TC-UNIT-DEMOS-001
-- **AC-P03-02** (REQ-P03-02) — Given ảnh đồng màu xám (camera neutral) không bão hòa, When demosaic với mọi thuật toán, Then `rgb_out` ≈ hằng số theo kênh (CV ≤ 0.1%), A = 0; Given vùng có kênh R ≥ clip, Then A có bit R=1 tại vùng đó và giá trị R không bị kẹp. — TC-UNIT-DEMOS-002
-- **AC-P03-03** (REQ-P03-03..05, REQ-P03-18) — Given bộ ground-truth GT-24 (24 ảnh RGB tuyến tính ≥ 2MP tự sở hữu, được re-mosaic Bayer RGGB và X-Trans), When demosaic, Then CPSNR (trên vùng trừ viền 16 px) đạt: RCD ≥ 38.0 dB, HQ-Bayer ≥ RCD + 0.3 dB (trung bình bộ), M1 ≥ 35.0 dB, M3 ≥ M1 + 0.5 dB; *ngưỡng tạm, hiệu chỉnh ở T-P03-02 và đóng băng trước Approved*. — TC-GOLD-DEMOS-001, -002
-- **AC-P03-04** (REQ-P03-18) — Given chart tổng hợp (Siemens star, zone plate, cạnh nghiêng 5°, mảng xám phẳng có nhiễu Poisson-Gauss), When demosaic, Then: chỉ số false color (trung bình |a\*|+|b\*| trên vùng xám có cạnh) ≤ 2.0 (RCD), ≤ 1.5 (HQ, M3); zipper index ≤ 0.02; năng lượng maze X-Trans ≤ 1.5× mức nhiễu nền (M3) và ≤ 2.0× (M1). — TC-GOLD-DEMOS-003
-- **AC-P03-05** (REQ-P03-07, REQ-P03-13) — Given bộ G2 (30 RAW, 6 hãng + DNG) ở 2MP crop full-res, When chạy GPU (adapter A, D) và CPU, Then ΔE00 (MT-1) Bayer mean ≤ 0.3 / p95 ≤ 0.5 / p99 ≤ 1.0; X-Trans mean ≤ 0.5 / p95 ≤ 0.5 (trừ mask cạnh) / p99 ≤ 1.5; hệ số nới adapter theo 04_GOLDEN §4. — TC-INT-PIPE-001, TC-INT-PIPE-002
-- **AC-P03-06** (REQ-P03-13) — Given ảnh toàn 0, toàn bão hòa, checkerboard 1-px biên độ cực đại, When demosaic mọi thuật toán, Then 0 NaN/Inf (readback debug); chạy 2 lần cùng adapter → blake3 output bằng nhau. — TC-INT-PIPE-019, TC-INT-PIPE-012
-- **AC-P03-07** (REQ-P03-10, -11) — Given RAW 61MP (Bayer) và 40MP (X-Trans), When render tile (1024²/512²) vs toàn ảnh (CPU ref), Then vùng lõi bit-identical; ảnh ghép tile vs toàn ảnh ΔE00 max ≤ 0.1 (không seam); proptest tile planner phủ kín, halo ≥ `H_algo`. — TC-INT-PIPE-009, TC-UNIT-PIPE-004, TC-UNIT-DEMOS-003
-- **AC-P03-08** (REQ-P03-08, -09) — Given method `auto` và chuỗi (mở → kéo lens slider → thả → zoom 100% → export), When quan sát span `node{id:"N04", algo}`, Then thứ tự algo = `halfsize → rcd → rcd → hq → hq` (Bayer) / `halfsize → m1 → m1 → m3 → m3` (X-Trans); cache key khác nhau theo algo; method `markesteijn3` trên Bayer → dùng HQ + 1 `warn`. — TC-UNIT-DEMOS-004
-- **AC-P03-09** (REQ-P03-06, NFR-001) — Given RAW 24MP Bayer và 26MP X-Trans trên Tier B, When mở ảnh, Then half-size + upload ≤ 12 ms (Bayer) / ≤ 15 ms (X-Trans) GPU (không tính decode); frame half-size có ΔE00 mean ≤ 1.0 so với RCD downscale cùng kích thước (MT-1). — TC-PERF-DEMOS-001, TC-INT-PIPE-010
-- **AC-P03-10** (REQ-P03-12) — Given zoom 100% vào góc ảnh 24MP chưa có L0, When cuộn tới, Then tile 512² đầu tiên (HQ-Bayer) hiển thị ≤ 200 ms Tier B (e2e, góp phần NFR-005). — TC-PERF-DEMOS-002
-- **AC-P03-11** (REQ-P03-14, -15) — Given demosaic M3 61MP đang chạy, When hủy, Then dừng ≤ 1 pass (≤ 16 ms ở Tier B với tile 512²) và VRAM tạm trả về pool (counter về mức trước); Given allocator VRAM giả lập lỗi, Then tile giảm 1024→512→256 rồi `Oom` → scheduler chạy CPU, có `dev://degraded`. — TC-UNIT-DEMOS-005, TC-INT-PIPE-015
-- **AC-P03-12** (REQ-P03-16) — Given `RawImage` X-Trans có `partial=true`, When demosaic, Then thành công, span có `partial=true`; Given `Cfa` không hợp lệ (test injection), Then `ExecError::Other("unsupported_cfa")`, không panic. — TC-UNIT-DEMOS-006
-- **AC-P03-13** (REQ-P03-07, NFR-034) — Given cùng ảnh trên DX12 và Vulkan (cùng GPU), Then ΔE00 mean ≤ 0.3; WARP/llvmpipe chạy đủ thuật toán (chậm chấp nhận). — TC-INT-PIPE-016, TC-INT-PIPE-017
-- **AC-P03-14** (§5 ngân sách) — Given Tier A/B/C chuẩn (NFR-025), When chạy criterion 30 lần, Then p95 thời gian GPU mỗi thuật toán ≤ bảng §5; hồi quy > 10% so baseline chặn merge (Hiến chương 3.3). — TC-PERF-DEMOS-003
+- **AC-P03-01** (REQ-P03-01) — Given mosaic tổng hợp 64×64 với black theo 4 vị trí (Bayer) và 36 vị trí (X-Trans) khác nhau, white 16383, When chạy N01 GPU và CPU, Then mọi pixel khớp công thức với sai số ≤ 1 ulp f32; pixel `v < black` → 0; `v = white` → `wb_ref[c]`.
+  - Kiểm chứng: TC-UNIT-DEMOS-001
+- **AC-P03-02** (REQ-P03-02) — Given ảnh đồng màu xám (camera neutral) không bão hòa, When demosaic với mọi thuật toán, Then `rgb_out` ≈ hằng số theo kênh (CV ≤ 0.1%), A = 0; Given vùng có kênh R ≥ clip, Then A có bit R=1 tại vùng đó và giá trị R không bị kẹp.
+  - Kiểm chứng: TC-UNIT-DEMOS-002
+- **AC-P03-03** (REQ-P03-03, -04, -05, REQ-P03-18) — Given bộ ground-truth GT-24 (24 ảnh RGB tuyến tính ≥ 2MP tự sở hữu, được re-mosaic Bayer RGGB và X-Trans), When demosaic, Then CPSNR (trên vùng trừ viền 16 px) đạt: RCD ≥ 38.0 dB, HQ-Bayer ≥ RCD + 0.3 dB (trung bình bộ), M1 ≥ 35.0 dB, M3 ≥ M1 + 0.5 dB; *ngưỡng tạm, hiệu chỉnh ở T-P03-02 và đóng băng trước Approved*.
+  - Kiểm chứng: TC-GOLD-DEMOS-001, -002
+- **AC-P03-04** (REQ-P03-18) — Given chart tổng hợp (Siemens star, zone plate, cạnh nghiêng 5°, mảng xám phẳng có nhiễu Poisson-Gauss), When demosaic, Then: chỉ số false color (trung bình |a\*|+|b\*| trên vùng xám có cạnh) ≤ 2.0 (RCD), ≤ 1.5 (HQ, M3); zipper index ≤ 0.02; năng lượng maze X-Trans ≤ 1.5× mức nhiễu nền (M3) và ≤ 2.0× (M1).
+  - Kiểm chứng: TC-GOLD-DEMOS-003
+- **AC-P03-05** (REQ-P03-07, REQ-P03-13) — Given bộ G2 (30 RAW, 6 hãng + DNG) ở 2MP crop full-res, When chạy GPU (adapter A, D) và CPU, Then ΔE00 (MT-1) Bayer mean ≤ 0.3 / p95 ≤ 0.5 / p99 ≤ 1.0; X-Trans mean ≤ 0.5 / p95 ≤ 0.5 (trừ mask cạnh) / p99 ≤ 1.5; hệ số nới adapter theo 04_GOLDEN §4.
+  - Kiểm chứng: TC-INT-PIPE-001, TC-INT-PIPE-002
+- **AC-P03-06** (REQ-P03-13) — Given ảnh toàn 0, toàn bão hòa, checkerboard 1-px biên độ cực đại, When demosaic mọi thuật toán, Then 0 NaN/Inf (readback debug); chạy 2 lần cùng adapter → blake3 output bằng nhau.
+  - Kiểm chứng: TC-INT-PIPE-019, TC-INT-PIPE-012
+- **AC-P03-07** (REQ-P03-10, -11) — Given RAW 61MP (Bayer) và 40MP (X-Trans), When render tile (1024²/512²) vs toàn ảnh (CPU ref), Then vùng lõi bit-identical; ảnh ghép tile vs toàn ảnh ΔE00 max ≤ 0.1 (không seam); proptest tile planner phủ kín, halo ≥ `H_algo`.
+  - Kiểm chứng: TC-INT-PIPE-009, TC-UNIT-PIPE-004, TC-UNIT-DEMOS-003
+- **AC-P03-08** (REQ-P03-08, -09, -17) — Given method `auto` và chuỗi (mở → kéo lens slider → thả → zoom 100% → export), When quan sát span `node{id:"N04", algo}`, Then thứ tự algo = `halfsize → rcd → rcd → hq → hq` (Bayer) / `halfsize → m1 → m1 → m3 → m3` (X-Trans); cache key khác nhau theo algo; method `markesteijn3` trên Bayer → dùng HQ + 1 `warn`.
+  - Kiểm chứng: TC-UNIT-DEMOS-004
+- **AC-P03-09** (REQ-P03-06, NFR-001) — Given RAW 24MP Bayer và 26MP X-Trans trên Tier B, When mở ảnh, Then half-size + upload ≤ 12 ms (Bayer) / ≤ 15 ms (X-Trans) GPU (không tính decode); frame half-size có ΔE00 mean ≤ 1.0 so với RCD downscale cùng kích thước (MT-1).
+  - Kiểm chứng: TC-PERF-DEMOS-001, TC-INT-PIPE-010
+- **AC-P03-10** (REQ-P03-12) — Given zoom 100% vào góc ảnh 24MP chưa có L0, When cuộn tới, Then tile 512² đầu tiên (HQ-Bayer) hiển thị ≤ 200 ms Tier B (e2e, góp phần NFR-005).
+  - Kiểm chứng: TC-PERF-DEMOS-002
+- **AC-P03-11** (REQ-P03-14, -15) — Given demosaic M3 61MP đang chạy, When hủy, Then dừng ≤ 1 pass (≤ 16 ms ở Tier B với tile 512²) và VRAM tạm trả về pool (counter về mức trước); Given allocator VRAM giả lập lỗi, Then tile giảm 1024→512→256 rồi `Oom` → scheduler chạy CPU, có `dev://degraded`.
+  - Kiểm chứng: TC-UNIT-DEMOS-005, TC-INT-PIPE-015
+- **AC-P03-12** (REQ-P03-16) — Given `RawImage` X-Trans có `partial=true`, When demosaic, Then thành công, span có `partial=true`; Given `Cfa` không hợp lệ (test injection), Then `ExecError::Other("unsupported_cfa")`, không panic.
+  - Kiểm chứng: TC-UNIT-DEMOS-006
+- **AC-P03-13** (REQ-P03-07, NFR-034) — Given cùng ảnh trên DX12 và Vulkan (cùng GPU), Then ΔE00 mean ≤ 0.3; WARP/llvmpipe chạy đủ thuật toán (chậm chấp nhận).
+  - Kiểm chứng: TC-INT-PIPE-016, TC-INT-PIPE-017
+- **AC-P03-14** (§5 ngân sách) — Given Tier A/B/C chuẩn (NFR-025), When chạy criterion 30 lần, Then p95 thời gian GPU mỗi thuật toán ≤ bảng §5; hồi quy > 10% so baseline chặn merge (Hiến chương 3.3).
+  - Kiểm chứng: TC-PERF-DEMOS-003
 
 ## 5. Ngân sách phi chức năng
 Thời gian GPU (timestamp query; fallback đo CPU-side quanh `queue.submit`+`on_submitted_work_done`), p95 của 30 lần, ảnh 24MP Bayer (6000×4000) / 26MP X-Trans (6240×4160), không gồm decode/upload trừ khi ghi rõ. Tier theo NFR-025/DEC-023.

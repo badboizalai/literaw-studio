@@ -68,28 +68,50 @@ Photographer copy thư mục ảnh giữa máy, ổ ngoài, NAS; mất điện/c
 | REQ-P13-26 | Ubiquitous | Loader SHALL từ chối tệp > 8 MB (`E_SIDECAR_CORRUPT{reason:'too_large'}`), độ sâu JSON > 64, và SHALL không panic với đầu vào tùy ý (fuzz). | NFR-032 (áp dụng parser), Constitution 12.1 |
 
 ## 4. Tiêu chí chấp nhận
-- **AC-P13-01** (REQ-P13-01, -02, -03) — Given session đã chỉnh 3 section, When lưu, Then tệp `IMG_0001.RAF.literaw.json` hợp lệ schema, sparse (không có trường bằng default), không chứa `:\`, `\\`, `/home/`, tên người dùng; `load(save(s)) == s`. — TC-UNIT-SIDE-007, TC-INT-IO-013
-- **AC-P13-02** (REQ-P13-04) — Given fixture có `params.tone.future_knob`, `ext.plugin_x`, và trường gốc `"ai_meta": {...}`, When mở, sửa `tone.shadows`, lưu, Then 3 trường lạ còn nguyên giá trị và vị trí cấp. — TC-UNIT-SIDE-008
-- **AC-P13-03** (REQ-P13-05) — Given fixture v1 (và v0-beta nếu có) + migration giả v1→v2 trong test, When nạp, Then snapshot `insta` khớp; tệp gốc không đổi tới khi có thay đổi; sau thay đổi có `.bak` = bản gốc byte-identical. — TC-UNIT-SIDE-002
-- **AC-P13-04** (REQ-P13-06) — Given sidecar `schema_version: 99`, When mở, Then session readonly, `dev_set_params` → `E_SIDECAR_NEWER`, mtime tệp không đổi sau 5 s. — TC-UNIT-SIDE-003
-- **AC-P13-05** (REQ-P13-07) — Given sidecar bị cắt cụt và `.bak` hợp lệ, When mở, Then params từ `.bak`, tồn tại `*.corrupt-<ts>` = bytes hỏng, thông báo `recovered:true`; Given không có `.bak`, Then default + thông báo, không crash. — TC-UNIT-SIDE-004
-- **AC-P13-06** (REQ-P13-08) — Given sidecar có `tone.shadows: 250` và `wb.mode: "x"`, When mở, Then shadows = 100 (kẹp), wb.mode = default, có 2 log `warn` với path. — TC-UNIT-SIDE-009
-- **AC-P13-07** (REQ-P13-09, -10) — Given fault injection: kill process tại các điểm {trước write tmp, giữa write, sau write trước fsync, sau fsync trước rename, sau rename} × 200 lần, When kiểm, Then sidecar luôn là bản cũ hoặc bản mới hoàn chỉnh (parse + schema OK), không còn tệp `.tmp` sau lần mở kế tiếp > 24 h. — TC-UNIT-SIDE-001, TC-INT-IO-002
-- **AC-P13-08** (REQ-P13-11) — Given clock giả, When patch tại t=0 rồi dừng, Then ghi tại t=1,0 s (±50 ms); When patch mỗi 100 ms liên tục 5 s, Then có lần ghi tại t ≤ 2,0 s và mỗi ≤ 2 s sau đó. — TC-UNIT-SIDE-010
-- **AC-P13-09** (REQ-P13-12) — Given 3 session có thay đổi chưa lưu, When thoát app, Then cả 3 sidecar đã ghi trước khi process kết thúc, tổng ≤ 1 s (SSD). — TC-INT-IO-016 (đề xuất mới)
-- **AC-P13-10** (REQ-P13-13) — Given 8 luồng (UI + batch) ghi cùng ảnh 1 000 lần, When kết thúc, Then tệp hợp lệ, nội dung = lần submit cuối, không lỗi chia sẻ tệp. — TC-INT-IO-001
-- **AC-P13-11** (REQ-P13-14, -24) — Given thư mục chỉ-đọc / share bị ngắt / đĩa đầy giả lập, When chỉnh, Then state `unsaved` + `E_SIDECAR_WRITE`, chỉnh sửa còn trong bộ nhớ, retry theo backoff; chọn "lưu dự phòng" → tệp ở `%LOCALAPPDATA%/LiteRAW/sidecars/`, mở lại ảnh nạp đúng. — TC-INT-IO-004
-- **AC-P13-12** (REQ-P13-15) — Given `.lock` của instance khác heartbeat 10 s trước, When mở, Then readonly + `E_SIDECAR_LOCKED`; heartbeat 130 s trước → mở bình thường và thay khóa. — TC-UNIT-SIDE-011
-- **AC-P13-13** (REQ-P13-16) — Given sidecar có `fast_hash` khác, When mở, Then params được áp, có cảnh báo `common.sidecar.source_changed`; lần ghi sau cập nhật `source`. — TC-UNIT-SIDE-012
-- **AC-P13-14** (REQ-P13-17, -18) — Given 60 patch `tone.shadows` cách 16 ms (cùng coalesceKey), When kiểm History, Then 1 entry với `old` = giá trị trước lần 1, `value` = lần 60; patch sau 900 ms → entry mới; kéo về đúng giá trị ban đầu → entry bị bỏ. — TC-UNIT-SIDE-005
-- **AC-P13-15** (REQ-P13-19) — Given proptest chuỗi ngẫu nhiên 500 thao tác {patch, undo, redo, goto, snapshot restore}, When so với mô hình tham chiếu (Vec trạng thái), Then trạng thái params, head, canUndo/canRedo khớp sau mỗi bước; `undo∘redo = id`. Qua IPC + store UI: TC-INT-IPC-012. — TC-UNIT-SIDE-013, TC-INT-IPC-012, TC-UNIT-UI-004
-- **AC-P13-16** (REQ-P13-20) — Given 5 000 patch khác path, When đo, Then RAM History ≤ 16 MB, ≥ 1 000 entry gần nhất còn undo được; sidecar chứa đúng 50 entry cuối; `history_persist=0` → không có `history.entries`. — TC-UNIT-SIDE-005, TC-PERF-SIDE-002
-- **AC-P13-17** (REQ-P13-21, -22) — Given 20 snapshot, When tạo thứ 21, Then `E_INVALID_ARG{max:20}`; khôi phục snapshot 3 → params = snapshot, 1 entry `source:'snapshot'`, undo về trạng thái trước; "Về ảnh gốc" → params default, undo được, snapshot còn. — TC-UNIT-SIDE-014, TC-E2E-008
-- **AC-P13-18** (REQ-P13-23) — Given ảnh chưa mở session, When `lib_set_rating(4)`, Then sidecar có `meta.rating: 4` sau ≤ 2 s, History không đổi; When xóa ảnh qua app, Then ảnh + sidecar + `.bak` vào Recycle Bin. — TC-UNIT-SIDE-015
-- **AC-P13-19** (REQ-P13-25) — Given `D:\Ảnh cưới\Chị Hạnh (NFD)\…\IMG 0001.RAF` dài > 260 ký tự, When lưu, Then sidecar `IMG 0001.RAF.literaw.json` tạo đúng cạnh ảnh, đọc lại được. — TC-UNIT-SIDE-006, TC-INT-IO-005
-- **AC-P13-20** (REQ-P13-26) — Given fuzz loader 1 giờ (nightly 10 phút), Then 0 panic/timeout; tệp 9 MB → `too_large`. — TC-UNIT-SIDE-016
-- **AC-P13-21** (NFR-013) — Given 200 ảnh, When sync 1 thay đổi tới 200 sidecar, Then hoàn tất < 3 s (Tier B SSD). — TC-INT-IO-012, TC-PERF-SIDE-001
-- **AC-P13-22** (NFR-030, TC-E2E-006) — Given đang kéo slider, When kill -9, Then sidecar hợp lệ và chứa trạng thái ≤ 2 s trước crash (≤ 1 s nếu đã dừng kéo ≥ 1 s). — TC-INT-IO-002, TC-E2E-006
+- **AC-P13-01** (REQ-P13-01, -02, -03) — Given session đã chỉnh 3 section, When lưu, Then tệp `IMG_0001.RAF.literaw.json` hợp lệ schema, sparse (không có trường bằng default), không chứa `:\`, `\\`, `/home/`, tên người dùng; `load(save(s)) == s`.
+  - Kiểm chứng: TC-UNIT-SIDE-007, TC-INT-IO-013
+- **AC-P13-02** (REQ-P13-04) — Given fixture có `params.tone.future_knob`, `ext.plugin_x`, và trường gốc `"ai_meta": {...}`, When mở, sửa `tone.shadows`, lưu, Then 3 trường lạ còn nguyên giá trị và vị trí cấp.
+  - Kiểm chứng: TC-UNIT-SIDE-008
+- **AC-P13-03** (REQ-P13-05) — Given fixture v1 (và v0-beta nếu có) + migration giả v1→v2 trong test, When nạp, Then snapshot `insta` khớp; tệp gốc không đổi tới khi có thay đổi; sau thay đổi có `.bak` = bản gốc byte-identical.
+  - Kiểm chứng: TC-UNIT-SIDE-002
+- **AC-P13-04** (REQ-P13-06) — Given sidecar `schema_version: 99`, When mở, Then session readonly, `dev_set_params` → `E_SIDECAR_NEWER`, mtime tệp không đổi sau 5 s.
+  - Kiểm chứng: TC-UNIT-SIDE-003
+- **AC-P13-05** (REQ-P13-07) — Given sidecar bị cắt cụt và `.bak` hợp lệ, When mở, Then params từ `.bak`, tồn tại `*.corrupt-<ts>` = bytes hỏng, thông báo `recovered:true`; Given không có `.bak`, Then default + thông báo, không crash.
+  - Kiểm chứng: TC-UNIT-SIDE-004
+- **AC-P13-06** (REQ-P13-08) — Given sidecar có `tone.shadows: 250` và `wb.mode: "x"`, When mở, Then shadows = 100 (kẹp), wb.mode = default, có 2 log `warn` với path.
+  - Kiểm chứng: TC-UNIT-SIDE-009
+- **AC-P13-07** (REQ-P13-09, -10) — Given fault injection: kill process tại các điểm {trước write tmp, giữa write, sau write trước fsync, sau fsync trước rename, sau rename} × 200 lần, When kiểm, Then sidecar luôn là bản cũ hoặc bản mới hoàn chỉnh (parse + schema OK), không còn tệp `.tmp` sau lần mở kế tiếp > 24 h.
+  - Kiểm chứng: TC-UNIT-SIDE-001, TC-INT-IO-002
+- **AC-P13-08** (REQ-P13-11) — Given clock giả, When patch tại t=0 rồi dừng, Then ghi tại t=1,0 s (±50 ms); When patch mỗi 100 ms liên tục 5 s, Then có lần ghi tại t ≤ 2,0 s và mỗi ≤ 2 s sau đó.
+  - Kiểm chứng: TC-UNIT-SIDE-010
+- **AC-P13-09** (REQ-P13-12) — Given 3 session có thay đổi chưa lưu, When thoát app, Then cả 3 sidecar đã ghi trước khi process kết thúc, tổng ≤ 1 s (SSD).
+  - Kiểm chứng: TC-INT-IO-016 (đề xuất mới)
+- **AC-P13-10** (REQ-P13-13) — Given 8 luồng (UI + batch) ghi cùng ảnh 1 000 lần, When kết thúc, Then tệp hợp lệ, nội dung = lần submit cuối, không lỗi chia sẻ tệp.
+  - Kiểm chứng: TC-INT-IO-001
+- **AC-P13-11** (REQ-P13-14, -24) — Given thư mục chỉ-đọc / share bị ngắt / đĩa đầy giả lập, When chỉnh, Then state `unsaved` + `E_SIDECAR_WRITE`, chỉnh sửa còn trong bộ nhớ, retry theo backoff; chọn "lưu dự phòng" → tệp ở `%LOCALAPPDATA%/LiteRAW/sidecars/`, mở lại ảnh nạp đúng.
+  - Kiểm chứng: TC-INT-IO-004
+- **AC-P13-12** (REQ-P13-15) — Given `.lock` của instance khác heartbeat 10 s trước, When mở, Then readonly + `E_SIDECAR_LOCKED`; heartbeat 130 s trước → mở bình thường và thay khóa.
+  - Kiểm chứng: TC-UNIT-SIDE-011
+- **AC-P13-13** (REQ-P13-16) — Given sidecar có `fast_hash` khác, When mở, Then params được áp, có cảnh báo `common.sidecar.source_changed`; lần ghi sau cập nhật `source`.
+  - Kiểm chứng: TC-UNIT-SIDE-012
+- **AC-P13-14** (REQ-P13-17, -18) — Given 60 patch `tone.shadows` cách 16 ms (cùng coalesceKey), When kiểm History, Then 1 entry với `old` = giá trị trước lần 1, `value` = lần 60; patch sau 900 ms → entry mới; kéo về đúng giá trị ban đầu → entry bị bỏ.
+  - Kiểm chứng: TC-UNIT-SIDE-005
+- **AC-P13-15** (REQ-P13-19) — Given proptest chuỗi ngẫu nhiên 500 thao tác {patch, undo, redo, goto, snapshot restore}, When so với mô hình tham chiếu (Vec trạng thái), Then trạng thái params, head, canUndo/canRedo khớp sau mỗi bước; `undo∘redo = id`. Qua IPC + store UI: TC-INT-IPC-012.
+  - Kiểm chứng: TC-UNIT-SIDE-013, TC-INT-IPC-012, TC-UNIT-UI-004
+- **AC-P13-16** (REQ-P13-20) — Given 5 000 patch khác path, When đo, Then RAM History ≤ 16 MB, ≥ 1 000 entry gần nhất còn undo được; sidecar chứa đúng 50 entry cuối; `history_persist=0` → không có `history.entries`.
+  - Kiểm chứng: TC-UNIT-SIDE-005, TC-PERF-SIDE-002
+- **AC-P13-17** (REQ-P13-21, -22) — Given 20 snapshot, When tạo thứ 21, Then `E_INVALID_ARG{max:20}`; khôi phục snapshot 3 → params = snapshot, 1 entry `source:'snapshot'`, undo về trạng thái trước; "Về ảnh gốc" → params default, undo được, snapshot còn.
+  - Kiểm chứng: TC-UNIT-SIDE-014, TC-E2E-008
+- **AC-P13-18** (REQ-P13-23) — Given ảnh chưa mở session, When `lib_set_rating(4)`, Then sidecar có `meta.rating: 4` sau ≤ 2 s, History không đổi; When xóa ảnh qua app, Then ảnh + sidecar + `.bak` vào Recycle Bin.
+  - Kiểm chứng: TC-UNIT-SIDE-015
+- **AC-P13-19** (REQ-P13-25) — Given `D:\Ảnh cưới\Chị Hạnh (NFD)\…\IMG 0001.RAF` dài > 260 ký tự, When lưu, Then sidecar `IMG 0001.RAF.literaw.json` tạo đúng cạnh ảnh, đọc lại được.
+  - Kiểm chứng: TC-UNIT-SIDE-006, TC-INT-IO-005
+- **AC-P13-20** (REQ-P13-26) — Given fuzz loader 1 giờ (nightly 10 phút), Then 0 panic/timeout; tệp 9 MB → `too_large`.
+  - Kiểm chứng: TC-UNIT-SIDE-016
+- **AC-P13-21** (NFR-013) — Given 200 ảnh, When sync 1 thay đổi tới 200 sidecar, Then hoàn tất < 3 s (Tier B SSD).
+  - Kiểm chứng: TC-INT-IO-012, TC-PERF-SIDE-001
+- **AC-P13-22** (NFR-030, TC-E2E-006) — Given đang kéo slider, When kill -9, Then sidecar hợp lệ và chứa trạng thái ≤ 2 s trước crash (≤ 1 s nếu đã dừng kéo ≥ 1 s).
+  - Kiểm chứng: TC-INT-IO-002, TC-E2E-006
 
 ## 5. Ngân sách phi chức năng
 | Chỉ số | Mục tiêu | Cách đo | TC |

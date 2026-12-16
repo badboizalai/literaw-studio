@@ -2,7 +2,9 @@
 id: PLAN-P02
 spec: SPEC-P02
 status: Draft
+version: 0.1
 ---
+
 # Kế hoạch kỹ thuật — SPEC-P02
 
 ## 1. Kiểm tra hiến chương
@@ -107,3 +109,15 @@ Không dùng crate `json-patch`/`json_merge_patch` (tự viết, nhỏ, test RFC
 | Lượng tử hóa hash sai → miss/hit giả | TB | Proptest; step lấy từ schema |
 | Hủy GPU trễ | TB | Giới hạn kích thước pass; đo ở P11 |
 | Mâu thuẫn tài liệu (Q-P02-01…03) | Cao | Chốt trước Review; ADR cho working space |
+
+## 3. Contracts — ánh xạ template
+Xem mục «4. Contracts» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 4. Chiến lược kiểm thử — ánh xạ template
+Xem mục «5. Chiến lược kiểm thử» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 5. Rollout — ánh xạ template
+Xem mục «6. Rollout» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 6. Rủi ro — ánh xạ template
+Xem mục «7. Rủi ro & spike» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.

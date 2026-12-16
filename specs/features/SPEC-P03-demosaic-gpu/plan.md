@@ -198,3 +198,15 @@ Texture tạm lấy từ pool P11/IMP-GPU-002 (tái dùng giữa tile, double-bu
 | Sai số parity X-Trans ở cạnh (ngưỡng so sánh homogeneity) | Cao | So sánh `D_d ≤ 8·min` dùng f32 cùng thứ tự; mask cạnh khi đo p95 (spec cho phép) |
 | Băng thông iGPU (Tier C) | TB | Tile 512, gộp `rcd_pq + rcd_rb_at_rb` khi có lợi; half-size cho interactive |
 | Lệch pha CFA khi crop/tile | Cao | proptest `Cfa::shifted` (P01) + test tile bit-identical |
+
+## 3. Contracts — ánh xạ template
+Contracts nằm trong thư mục `contracts/` của spec này (xem spec.md §7 Dữ liệu & hợp đồng) và các mục kernel/cache key phía trên.
+
+## 4. Chiến lược kiểm thử — ánh xạ template
+Xem mục «7. Chiến lược kiểm thử» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 5. Rollout — ánh xạ template
+Xem mục «8. Rollout» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 6. Rủi ro — ánh xạ template
+Xem mục «9. Rủi ro & spike» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.

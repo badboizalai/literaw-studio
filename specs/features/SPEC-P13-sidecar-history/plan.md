@@ -2,7 +2,9 @@
 id: PLAN-P13
 spec: SPEC-P13
 status: Draft
+version: 0.1
 ---
+
 # Kế hoạch kỹ thuật — SPEC-P13
 
 ## 1. Kiểm tra hiến chương
@@ -111,3 +113,15 @@ CRUD trên `Vec<Snapshot>`; `state` = sparse params + masks + retouch hiện t�
 | `MOVEFILE_WRITE_THROUGH` chậm trên SMB | TB | đo; ngân sách SMB 150 ms |
 | History lệch trạng thái khi patch ngoài History (vd. mask_* chưa nối) | TB | `apply_ops(verify_old)` phát hiện lệch → rebuild history (cắt) + `warn` |
 | Fixture lỗi thời khi P02 đổi schema | TB | CI validate fixture với schema sinh |
+
+## 3. Contracts — ánh xạ template
+Xem mục «4. Contracts» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 4. Chiến lược kiểm thử — ánh xạ template
+Xem mục «5. Chiến lược kiểm thử» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 5. Rollout — ánh xạ template
+Xem mục «6. Rollout» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 6. Rủi ro — ánh xạ template
+Xem mục «7. Rủi ro & spike» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.

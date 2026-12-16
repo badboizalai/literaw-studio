@@ -147,7 +147,7 @@ flowchart LR
 - **Depends:** T-M03-12 (định dạng nhãn); Model Release template (Legal)
 - **Files:** `testdata/eval-face/MANIFEST.json` (bucket private; chỉ manifest trong repo nội bộ), `releases/` (private)
 - **Mô tả:** Quota Monk, ngữ cảnh VN (áo dài, nón lá, ngược sáng, đèn vàng, kỷ yếu); 30% gán từ đầu; inter-annotator; CVAT/Label Studio tự host.
-- **Routing:** human (QA + AI Eng + annotator); Haiku hỗ trợ kiểm manifest
+- **Routing:** model=human · agent=QA + AI Eng + annotator (Haiku hỗ trợ kiểm manifest)
 - **Test trước:** CI chặn ảnh thiếu `release_id`
 - **DoD:** [ ] n ≥ 30/nhóm hoặc ghi "không đủ dữ liệu" · [ ] inter-annotator NME ≤ 2% IOD
 - **Trạng thái:** Todo

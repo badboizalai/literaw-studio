@@ -12,7 +12,7 @@ refs:
 ---
 # SPEC-P01 — RAW decode, metadata, embedded preview
 
-> Thuật ngữ: Concept Clarity §2–3 (Tương thích: "7 hãng RAW, ≥ 95% file trong bộ test mở được"; Hiệu năng; Không phá hủy). Hiến chương Điều 1.1 (non-destructive), 1.4, 12.1. Kiến trúc: `02_IMAGE_PIPELINE` node **N00** (Decode) và đầu vào **N01**; `01_ARCHITECTURE_OVERVIEW §6`. Phụ thuộc **SPEC-F01** (crate `literaw-raw-sys`, LibRaw DLL động, OpenMP tắt) và ADR-011 (đề xuất từ F01).
+> Thuật ngữ: Concept Clarity §2–3 (Tương thích: "7 hãng RAW, ≥ 95% file trong bộ test mở được"; Hiệu năng; Không phá hủy). Hiến chương Điều 1.1 (non-destructive), 1.4, 12.1. Kiến trúc: `02_IMAGE_PIPELINE` node **N00** (Decode) và đầu vào **N01**; `01_ARCHITECTURE_OVERVIEW §6`. Phụ thuộc **SPEC-F01** (crate `literaw-raw-sys`, LibRaw DLL động, OpenMP tắt) và ADR-011 (đề xuất) từ F01.
 
 ## 1. Bối cảnh & mục tiêu
 Mọi chức năng chỉnh ảnh bắt đầu bằng việc đọc **mosaic thô** + metadata màu đúng. Photographer Việt dùng chủ yếu Fujifilm (X-Trans), Sony, Canon, Nikon; tệp có thể nằm trên ổ mạng/USB với đường dẫn tiếng Việt. Spec này cung cấp crate an toàn `literaw-raw` bọc `literaw-raw-sys`:
@@ -69,22 +69,38 @@ Mọi chức năng chỉnh ảnh bắt đầu bằng việc đọc **mosaic thô
 | REQ-P01-20 | Ubiquitous | Hệ thống SHALL sinh `docs/09-user-guide` bảng "máy ảnh hỗ trợ" từ danh sách camera của LibRaw đã ghim + kết quả bộ test, và danh sách "không hỗ trợ đã biết" với thông báo i18n. | IMP-RAW-009 |
 
 ## 4. Tiêu chí chấp nhận
-- **AC-P01-01** (REQ-P01-01, -02, -03) — Given bộ test "P01-core" (≥ 1 tệp/đầu định dạng trong TC-INT-RAW-001…009, tổng ≥ 40 tệp), When decode, Then mỗi tệp trả `RawImage` với kích thước active, CFA (X-Trans 6×6 cho X-T3/X-T4/X-H2/X-T50; Bayer cho GFX/ARW/CR3/NEF/RW2/ORF/DNG), black/white, WB khớp tệp kỳ vọng `expected/<file>.json` (sinh từ `decode_report` của F01 và duyệt tay); ≥ 95% tệp của bộ 200 RAW pass. — TC-INT-RAW-001, -002, -004, -005, -006, -008, -009
-- **AC-P01-02** (REQ-P01-02) — Given ảnh có margin (vd. Canon CR2 left_margin > 0), When decode, Then `mosaic[0]` bằng pixel `raw_image[top_margin*raw_pitch + left_margin]` và `cfa.color_at(0,0)` khớp màu thực tế (kiểm bằng ảnh có mảng màu đặc). — TC-UNIT-RAW-005
-- **AC-P01-03** (REQ-P01-04, -05) — Given 20 tệp 24MP của 7 hãng, When `embedded_preview(max_edge=2560)`, Then trả JPEG trong ≤ 120 ms p95 (Tier B, SSD), orientation đúng (so ảnh tham chiếu), không cấp phát mosaic (peak RAM tăng ≤ 64 MB); tệp không có preview → `Ok(None)`. — TC-INT-RAW-010, TC-PERF-RAW-002
-- **AC-P01-04** (REQ-P01-06, -07) — Given tệp có IPTC caption "Đám cưới Hạnh – Huế" (UTF-8) và GPS, When đọc meta, Then ≥ 22 trường đúng giá trị kỳ vọng, chuỗi ở dạng NFC, ngày giờ có offset hoặc cờ `tzAssumed`. — TC-UNIT-RAW-003, TC-INT-RAW-014, TC-INT-RAW-003
-- **AC-P01-05** (REQ-P01-08) — Given tệp cắt cụt 50%, header hỏng (byte 0..512 ngẫu nhiên), 0 byte, JPEG đổi đuôi `.ARW`, When decode, Then trả lần lượt `Truncated|Corrupt`, `Corrupt`, `Corrupt`, `NotRaw{detected:"jpeg"}`; process không crash; mọi lỗi có message key vi/en. — TC-INT-RAW-012, TC-INT-RAW-017
-- **AC-P01-06** (REQ-P01-09) — Given bảng mọi mã lỗi LibRaw (`LIBRAW_*` âm + errno) và mọi biến thể `RawError`, When ánh xạ, Then mỗi biến thể có đúng 1 `ErrorCode` và key tồn tại trong `locales/vi.json` + `en.json`. — TC-UNIT-RAW-004
-- **AC-P01-07** (REQ-P01-10) — Given tệp DNG giả mạo khai báo 100 000 × 100 000 px, When decode, Then trả `Limit{kind:"pixels"}` trong ≤ 50 ms, RSS tăng ≤ 32 MB. Given GFX100S II (102MP), When decode, Then thành công, peak RAM decode ≤ 1,2 GB. — TC-UNIT-RAW-006, TC-INT-RAW-002, TC-INT-RAW-016
-- **AC-P01-08** (REQ-P01-11) — Given decode CR3 61MP đang chạy, When hủy token ở t=100 ms, Then trả `Cancelled` trong ≤ 100 ms sau khi hủy và không rò bộ nhớ (đếm allocator). — TC-UNIT-RAW-007
-- **AC-P01-09** (REQ-P01-12, -13, -14) — Given tệp `\\?\D:\Ảnh cưới\…(>260 ký tự)…\Chị Hạnh.RAF` và tệp trên share SMB, When decode, Then thành công; hash tệp gốc + mtime không đổi; với share, nguồn là `Buffered`; rút mạng giữa chừng → `Io` lỗi có kiểm soát, không crash. — TC-INT-IO-005, TC-INT-IO-003, TC-INT-IO-004, TC-UNIT-IO-003
-- **AC-P01-10** (REQ-P01-15) — Given 4 tệp khác hãng, When decode đồng thời 4 luồng × 25 lần, Then blake3(mosaic) bằng decode tuần tự, không crash/race (chạy dưới ASan job Linux). — TC-INT-RAW-015
-- **AC-P01-11** (REQ-P01-16) — Given cùng tệp trên Windows và Linux, đổi tên/di chuyển, When tính `fast_hash`, Then bằng nhau; Given sửa 1 byte trong 64 KB đầu, Then khác. — TC-UNIT-RAW-008
-- **AC-P01-12** (REQ-P01-18) — Given 4 fuzz target, When chạy nightly 10 phút/target và weekly 1 giờ/target (ASan), Then 0 crash/timeout/OOM mới; NFR-032 "10 000 mẫu" đạt qua corpus regression ≥ 10 000 đầu vào chạy mỗi PR ở chế độ replay (≤ 3 phút). — TC-UNIT-RAW-010, -011, -012, -013
-- **AC-P01-13** (REQ-P01-19) — Given build `--features rawler` trên CI, When chạy A/B trên bộ P01-core, Then báo cáo `ab-report.json` liệt kê khác biệt kích thước/black/white/CFA/mosaic; `cargo tree -e features` của bản release không chứa `rawler`. — TC-INT-RAW-013, TC-INT-RAW-011 (xem Q-P01-04)
-- **AC-P01-14** (REQ-P01-01, NFR-001/002) — Given Tier B, When decode (open+unpack+copy active) 24MP ARW/CR3/NEF, Then ≤ 300 ms p95; RAF X-Trans 26MP ≤ 400 ms p95; 61MP ARW ≤ 700 ms p95. — TC-PERF-RAW-001
-- **AC-P01-15** (REQ-P01-17) — Given decode tệp có GPS + serial + đường dẫn tiếng Việt, When kiểm log, Then có span `decode` với `format`, `ms`, `mp` và không có GPS/serial/tên tệp gốc. — TC-UNIT-RAW-009
-- **AC-P01-16** (REQ-P01-20) — Given máy ảnh trong danh sách "không hỗ trợ đã biết" (vd. NEF HE* nếu LibRaw ghim chưa hỗ trợ), When mở, Then UI hiển thị `common.error.decode_unsupported_camera` với `{make, model}` vi/en và gợi ý chuyển DNG. — TC-INT-RAW-007, TC-INT-RAW-011
+- **AC-P01-01** (REQ-P01-01, -02, -03) — Given bộ test "P01-core" (≥ 1 tệp/đầu định dạng trong TC-INT-RAW-001…009, tổng ≥ 40 tệp), When decode, Then mỗi tệp trả `RawImage` với kích thước active, CFA (X-Trans 6×6 cho X-T3/X-T4/X-H2/X-T50; Bayer cho GFX/ARW/CR3/NEF/RW2/ORF/DNG), black/white, WB khớp tệp kỳ vọng `expected/<file>.json` (sinh từ `decode_report` của F01 và duyệt tay); ≥ 95% tệp của bộ 200 RAW pass.
+  - Kiểm chứng: TC-INT-RAW-001, -002, -004, -005, -006, -008, -009
+- **AC-P01-02** (REQ-P01-02) — Given ảnh có margin (vd. Canon CR2 left_margin > 0), When decode, Then `mosaic[0]` bằng pixel `raw_image[top_margin*raw_pitch + left_margin]` và `cfa.color_at(0,0)` khớp màu thực tế (kiểm bằng ảnh có mảng màu đặc).
+  - Kiểm chứng: TC-UNIT-RAW-005
+- **AC-P01-03** (REQ-P01-04, -05) — Given 20 tệp 24MP của 7 hãng, When `embedded_preview(max_edge=2560)`, Then trả JPEG trong ≤ 120 ms p95 (Tier B, SSD), orientation đúng (so ảnh tham chiếu), không cấp phát mosaic (peak RAM tăng ≤ 64 MB); tệp không có preview → `Ok(None)`.
+  - Kiểm chứng: TC-INT-RAW-010, TC-PERF-RAW-002
+- **AC-P01-04** (REQ-P01-06, -07) — Given tệp có IPTC caption "Đám cưới Hạnh – Huế" (UTF-8) và GPS, When đọc meta, Then ≥ 22 trường đúng giá trị kỳ vọng, chuỗi ở dạng NFC, ngày giờ có offset hoặc cờ `tzAssumed`.
+  - Kiểm chứng: TC-UNIT-RAW-003, TC-INT-RAW-014, TC-INT-RAW-003
+- **AC-P01-05** (REQ-P01-08) — Given tệp cắt cụt 50%, header hỏng (byte 0..512 ngẫu nhiên), 0 byte, JPEG đổi đuôi `.ARW`, When decode, Then trả lần lượt `Truncated|Corrupt`, `Corrupt`, `Corrupt`, `NotRaw{detected:"jpeg"}`; process không crash; mọi lỗi có message key vi/en.
+  - Kiểm chứng: TC-INT-RAW-012, TC-INT-RAW-017
+- **AC-P01-06** (REQ-P01-09) — Given bảng mọi mã lỗi LibRaw (`LIBRAW_*` âm + errno) và mọi biến thể `RawError`, When ánh xạ, Then mỗi biến thể có đúng 1 `ErrorCode` và key tồn tại trong `locales/vi.json` + `en.json`.
+  - Kiểm chứng: TC-UNIT-RAW-004
+- **AC-P01-07** (REQ-P01-10) — Given tệp DNG giả mạo khai báo 100 000 × 100 000 px, When decode, Then trả `Limit{kind:"pixels"}` trong ≤ 50 ms, RSS tăng ≤ 32 MB. Given GFX100S II (102MP), When decode, Then thành công, peak RAM decode ≤ 1,2 GB.
+  - Kiểm chứng: TC-UNIT-RAW-006, TC-INT-RAW-002, TC-INT-RAW-016
+- **AC-P01-08** (REQ-P01-11) — Given decode CR3 61MP đang chạy, When hủy token ở t=100 ms, Then trả `Cancelled` trong ≤ 100 ms sau khi hủy và không rò bộ nhớ (đếm allocator).
+  - Kiểm chứng: TC-UNIT-RAW-007
+- **AC-P01-09** (REQ-P01-12, -13, -14) — Given tệp `\\?\D:\Ảnh cưới\…(>260 ký tự)…\Chị Hạnh.RAF` và tệp trên share SMB, When decode, Then thành công; hash tệp gốc + mtime không đổi; với share, nguồn là `Buffered`; rút mạng giữa chừng → `Io` lỗi có kiểm soát, không crash.
+  - Kiểm chứng: TC-INT-IO-005, TC-INT-IO-003, TC-INT-IO-004, TC-UNIT-IO-003
+- **AC-P01-10** (REQ-P01-15) — Given 4 tệp khác hãng, When decode đồng thời 4 luồng × 25 lần, Then blake3(mosaic) bằng decode tuần tự, không crash/race (chạy dưới ASan job Linux).
+  - Kiểm chứng: TC-INT-RAW-015
+- **AC-P01-11** (REQ-P01-16) — Given cùng tệp trên Windows và Linux, đổi tên/di chuyển, When tính `fast_hash`, Then bằng nhau; Given sửa 1 byte trong 64 KB đầu, Then khác.
+  - Kiểm chứng: TC-UNIT-RAW-008
+- **AC-P01-12** (REQ-P01-18) — Given 4 fuzz target, When chạy nightly 10 phút/target và weekly 1 giờ/target (ASan), Then 0 crash/timeout/OOM mới; NFR-032 "10 000 mẫu" đạt qua corpus regression ≥ 10 000 đầu vào chạy mỗi PR ở chế độ replay (≤ 3 phút).
+  - Kiểm chứng: TC-UNIT-RAW-010, -011, -012, -013
+- **AC-P01-13** (REQ-P01-19) — Given build `--features rawler` trên CI, When chạy A/B trên bộ P01-core, Then báo cáo `ab-report.json` liệt kê khác biệt kích thước/black/white/CFA/mosaic; `cargo tree -e features` của bản release không chứa `rawler`.
+  - Kiểm chứng: TC-INT-RAW-013, TC-INT-RAW-011 (xem Q-P01-04)
+- **AC-P01-14** (REQ-P01-01, NFR-001/002) — Given Tier B, When decode (open+unpack+copy active) 24MP ARW/CR3/NEF, Then ≤ 300 ms p95; RAF X-Trans 26MP ≤ 400 ms p95; 61MP ARW ≤ 700 ms p95.
+  - Kiểm chứng: TC-PERF-RAW-001
+- **AC-P01-15** (REQ-P01-17) — Given decode tệp có GPS + serial + đường dẫn tiếng Việt, When kiểm log, Then có span `decode` với `format`, `ms`, `mp` và không có GPS/serial/tên tệp gốc.
+  - Kiểm chứng: TC-UNIT-RAW-009
+- **AC-P01-16** (REQ-P01-20) — Given máy ảnh trong danh sách "không hỗ trợ đã biết" (vd. NEF HE* nếu LibRaw ghim chưa hỗ trợ), When mở, Then UI hiển thị `common.error.decode_unsupported_camera` với `{make, model}` vi/en và gợi ý chuyển DNG.
+  - Kiểm chứng: TC-INT-RAW-007, TC-INT-RAW-011
 
 ## 5. Ngân sách phi chức năng
 | Chỉ số | Mục tiêu | Cách đo | TC |
@@ -123,7 +139,7 @@ Mọi chức năng chỉnh ảnh bắt đầu bằng việc đọc **mosaic thô
 - [ ] Q-P01-02 — ADR-004 "chỉ dùng `open_buffer/unpack`": spec cần thêm `unpack_thumb`, progress/memerror/dataerror handler, `adjust_sizes_info_only` (xem `libraw-sys-surface.md`) và memory-map để đạt PERF-10 (≥ 150 ảnh/s) — trong khi IMP-IO-005 chỉ yêu cầu 1 000 thumb ≤ 40 s (= 25 ảnh/s). Cần ADR-004 làm rõ + thống nhất số PERF-10/IMP-IO-005. `memmap2` (MIT/Apache) chưa có trong BOM §16. — Tech Lead — S1
 - [ ] Q-P01-03 — **Xung đột NFR-040** ("Parser RAW chạy trong tiến trình/thread riêng") với kiến trúc single-process (01_ARCH §6.4; worker process ở v1.1). Spec MVP: thread riêng (cpu-pool) + fuzz + crash handler; đề xuất sửa NFR-040 thành "thread riêng ở MVP, process riêng ở v1.1". — Tech Lead + Security — trước Review
 - [ ] Q-P01-04 — **Xung đột ADR-004/BOM**: TC-INT-RAW-011 yêu cầu "fallback `rawler`" trong sản phẩm khi LibRaw không hỗ trợ, nhưng ADR-004 + BOM #1 giới hạn rawler là dev-test (LGPL + link tĩnh Rust). Spec: không ship rawler; TC-INT-RAW-011 đổi kỳ vọng thành "thông báo i18n + gợi ý DNG" cho đến khi có rawler DLL tách riêng. — Tech Lead + Legal — S1
-- [ ] Q-P01-05 — ADR-004 tự mâu thuẫn "build tĩnh" vs "DLL động" (đã nêu ở F01 Q1); P01 giả định DLL động theo REQ-F01-04/BOM #1. Chờ ADR-011. — Tech Lead — S1
+- [ ] Q-P01-05 — ADR-004 tự mâu thuẫn "build tĩnh" vs "DLL động" (đã nêu ở F01 Q1); P01 giả định DLL động theo REQ-F01-04/BOM #1. Chờ ADR-011 (đề xuất). — Tech Lead — S1
 - [ ] Q-P01-06 — Ngân sách preview nhúng: IMP-RAW-003 ≤ 120 ms, TC-INT-RAW-010 < 150 ms, 01_ARCH "≈ 100–200 ms", NFR-003/PERF-02 < 300 ms (hiển thị). Spec chọn 120 ms (tách) / 300 ms (hiển thị); cần thống nhất trong 08-qa. — QA — S1
 - [ ] Q-P01-07 — FR-002 (JPEG/TIFF/PNG/HEIC/WebP) + IMP-RAW-005/006 không có SPEC sở hữu trong 04_SPEC_MAP; TC-INT-RAW-018 nằm trong nhóm RAW. Đề xuất SPEC mới (vd. P14 "Non-RAW codecs") hoặc mở rộng P01 v0.2. — PM + Tech Lead — S1
 - [ ] Q-P01-08 — Lưu `serial` thân máy/ống kính trong `ImageMeta`: là dữ liệu có thể định danh (Luật 91/2025). Spec: đọc nhưng chỉ hiển thị khi người dùng bật, không bao giờ log, xóa khi export mặc định (P12). — Legal — trước Beta

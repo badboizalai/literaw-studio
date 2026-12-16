@@ -138,3 +138,9 @@ flowchart LR
 | Landmark lệch khi ROI cắt biên | Cờ `cut_by_frame`; R0x giảm cường độ/không auto |
 | Eval set thiếu Monk cực trị | Q9; báo "không đủ dữ liệu" thay vì pass |
 | Chi phí P3 trên CPU | Chỉ khi bật nhóm/không thấy mặt; batch; hủy được (M02) |
+
+## 5. Rollout — ánh xạ template
+Xem mục «6. Rollout» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 6. Rủi ro — ánh xạ template
+Xem mục «7. Rủi ro & spike» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.

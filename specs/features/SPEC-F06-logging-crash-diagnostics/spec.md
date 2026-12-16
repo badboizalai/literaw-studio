@@ -57,18 +57,30 @@ LiteRAW chạy C++ bên thứ ba (LibRaw, ONNX Runtime, driver GPU) trong cùng 
 | REQ-F06-18 | Optional | WHERE build dev với feature `tracy`, hệ thống SHALL thêm layer gửi span tới Tracy; build release SHALL không chứa layer này. | BOM #19 |
 
 ## 4. Tiêu chí chấp nhận (Given/When/Then)
-- **AC-F06-01** (REQ-F06-01, -17) — Given ghi liên tục 80 MB log giả lập, When kiểm thư mục, Then ≤ 7 tệp, mỗi tệp ≤ 10 MB (+1 bản ghi), mọi dòng là JSON hợp lệ; Given 12 báo cáo crash, When khởi động, Then còn 10 mới nhất. — TC-UNIT-LOG-003, TC-UNIT-LOG-007
-- **AC-F06-02** (REQ-F06-02) — Given `LITERAW_LOG=literaw_core=trace`, When chạy, Then có bản ghi trace của `literaw_core` và chỉ info cho crate khác; Given bật chẩn đoán chi tiết lúc T, When T+24h, Then mức về `info`. — TC-UNIT-LOG-008
-- **AC-F06-03** (REQ-F06-03, -04) — Given log chứa `C:\Users\Hạnh\Pictures\Cưới\Chị Lan.ARW`, `\\nas\khach\a.NEF`, `/home/minh/x.CR3`, `lan@example.com`, `192.168.1.5`, When đọc tệp log, Then không còn chuỗi `Hạnh`, `Chị Lan`, `khach`, `minh`, email, IP; đường dẫn thành `~\<h:…>\<h:…>\<h:…>.ARW`. Proptest 10 000 đường dẫn ngẫu nhiên Unicode: không chuỗi con nào của thành phần gốc dài ≥ 3 ký tự còn lại. — TC-UNIT-LOG-001, TC-UNIT-LOG-002
-- **AC-F06-04** (REQ-F06-05, -06) — Given writer bị chặn (đĩa giả lập treo 2 s), When luồng gọi ghi 100 000 bản ghi info, Then mỗi lời gọi ≤ 5 µs p99 và không treo; Given thư mục logs bị xóa, Then app không panic và tự tạo lại ≤ 30 s. — TC-UNIT-LOG-004
-- **AC-F06-05** (REQ-F06-07) — Given command test `dev_debug_crash{kind:"panic"}`, When gọi, Then tồn tại `crash/*-panic.json` hợp lệ theo `contracts/crash-report.schema.json`, không chứa đường dẫn chưa che, và app vẫn phản hồi. — TC-UNIT-LOG-005
-- **AC-F06-06** (REQ-F06-08, -09) — Given `dev_debug_crash{kind}` với kind ∈ {access_violation, stack_overflow, abort, cpp_throw (qua FFI test lib)}, When gọi trên Windows, Then process chính chết, tồn tại `crash/<ts>.dmp` ≤ 5 MB mở được bằng `minidump-stackwalk`/WinDbg với stack của luồng gây lỗi; Given không chạy được monitor, Then app vẫn chạy và log `warn`. — TC-INT-LOG-001, TC-INT-LOG-002
-- **AC-F06-07** (REQ-F06-10, -12) — Given có 1 minidump chưa xử lý và consent tắt, When khởi động, Then thông báo hiện (vi/en) không có nút "Gửi"; trong suốt phiên, proxy chặn mạng ghi nhận 0 kết nối từ app tới domain crash/telemetry. — TC-INT-LOG-003, TC-INT-LOG-006
-- **AC-F06-08** (REQ-F06-11) — Given 3 crash native trong 10 phút (giả lập), When khởi động lần 4, Then `app_get_state().safeMode=true`, GPU tắt, không mở lại session, banner hiển thị; khởi động sạch tiếp theo không crash → thoát safe mode. — TC-INT-LOG-003
-- **AC-F06-09** (REQ-F06-13, -14) — Given 7 tệp log, 2 panic report, 1 minidump, When tạo gói không tick minidump, Then zip chứa đúng danh sách trong manifest, không `.dmp`, không đuôi ảnh/`.literaw.json`/`.lic`, grep PII = 0, kích thước ≤ 20 MB, thời gian ≤ 5 s (Tier B). — TC-INT-LOG-004, TC-INT-LOG-005
-- **AC-F06-10** (REQ-F06-15) — Given UI ném 100 lỗi JS trong 1 phút, When kiểm log, Then 20 bản ghi target `ui` + 1 bản ghi tổng "đã bỏ 80". — TC-UNIT-LOG-006
-- **AC-F06-11** (REQ-F06-16) — Given render 1 lần với 5 node, When thu span bằng subscriber test, Then có đúng 5 span `node` với trường `cache=hit|miss`. — TC-UNIT-LOG-009
-- **AC-F06-12** (REQ-F06-18) — Given build release, When liệt kê ký hiệu/feature, Then không có `tracing_tracy`. — TC-UNIT-LOG-010
+- **AC-F06-01** (REQ-F06-01, -17) — Given ghi liên tục 80 MB log giả lập, When kiểm thư mục, Then ≤ 7 tệp, mỗi tệp ≤ 10 MB (+1 bản ghi), mọi dòng là JSON hợp lệ; Given 12 báo cáo crash, When khởi động, Then còn 10 mới nhất.
+  - Kiểm chứng: TC-UNIT-LOG-003, TC-UNIT-LOG-007
+- **AC-F06-02** (REQ-F06-02) — Given `LITERAW_LOG=literaw_core=trace`, When chạy, Then có bản ghi trace của `literaw_core` và chỉ info cho crate khác; Given bật chẩn đoán chi tiết lúc T, When T+24h, Then mức về `info`.
+  - Kiểm chứng: TC-UNIT-LOG-008
+- **AC-F06-03** (REQ-F06-03, -04) — Given log chứa `C:\Users\Hạnh\Pictures\Cưới\Chị Lan.ARW`, `\\nas\khach\a.NEF`, `/home/minh/x.CR3`, `lan@example.com`, `192.168.1.5`, When đọc tệp log, Then không còn chuỗi `Hạnh`, `Chị Lan`, `khach`, `minh`, email, IP; đường dẫn thành `~\<h:…>\<h:…>\<h:…>.ARW`. Proptest 10 000 đường dẫn ngẫu nhiên Unicode: không chuỗi con nào của thành phần gốc dài ≥ 3 ký tự còn lại.
+  - Kiểm chứng: TC-UNIT-LOG-001, TC-UNIT-LOG-002
+- **AC-F06-04** (REQ-F06-05, -06) — Given writer bị chặn (đĩa giả lập treo 2 s), When luồng gọi ghi 100 000 bản ghi info, Then mỗi lời gọi ≤ 5 µs p99 và không treo; Given thư mục logs bị xóa, Then app không panic và tự tạo lại ≤ 30 s.
+  - Kiểm chứng: TC-UNIT-LOG-004
+- **AC-F06-05** (REQ-F06-07) — Given command test `dev_debug_crash{kind:"panic"}`, When gọi, Then tồn tại `crash/*-panic.json` hợp lệ theo `contracts/crash-report.schema.json`, không chứa đường dẫn chưa che, và app vẫn phản hồi.
+  - Kiểm chứng: TC-UNIT-LOG-005
+- **AC-F06-06** (REQ-F06-08, -09) — Given `dev_debug_crash{kind}` với kind ∈ {access_violation, stack_overflow, abort, cpp_throw (qua FFI test lib)}, When gọi trên Windows, Then process chính chết, tồn tại `crash/<ts>.dmp` ≤ 5 MB mở được bằng `minidump-stackwalk`/WinDbg với stack của luồng gây lỗi; Given không chạy được monitor, Then app vẫn chạy và log `warn`.
+  - Kiểm chứng: TC-INT-LOG-001, TC-INT-LOG-002
+- **AC-F06-07** (REQ-F06-10, -12) — Given có 1 minidump chưa xử lý và consent tắt, When khởi động, Then thông báo hiện (vi/en) không có nút "Gửi"; trong suốt phiên, proxy chặn mạng ghi nhận 0 kết nối từ app tới domain crash/telemetry.
+  - Kiểm chứng: TC-INT-LOG-003, TC-INT-LOG-006
+- **AC-F06-08** (REQ-F06-11) — Given 3 crash native trong 10 phút (giả lập), When khởi động lần 4, Then `app_get_state().safeMode=true`, GPU tắt, không mở lại session, banner hiển thị; khởi động sạch tiếp theo không crash → thoát safe mode.
+  - Kiểm chứng: TC-INT-LOG-003
+- **AC-F06-09** (REQ-F06-13, -14) — Given 7 tệp log, 2 panic report, 1 minidump, When tạo gói không tick minidump, Then zip chứa đúng danh sách trong manifest, không `.dmp`, không đuôi ảnh/`.literaw.json`/`.lic`, grep PII = 0, kích thước ≤ 20 MB, thời gian ≤ 5 s (Tier B).
+  - Kiểm chứng: TC-INT-LOG-004, TC-INT-LOG-005
+- **AC-F06-10** (REQ-F06-15) — Given UI ném 100 lỗi JS trong 1 phút, When kiểm log, Then 20 bản ghi target `ui` + 1 bản ghi tổng "đã bỏ 80".
+  - Kiểm chứng: TC-UNIT-LOG-006
+- **AC-F06-11** (REQ-F06-16) — Given render 1 lần với 5 node, When thu span bằng subscriber test, Then có đúng 5 span `node` với trường `cache=hit|miss`.
+  - Kiểm chứng: TC-UNIT-LOG-009
+- **AC-F06-12** (REQ-F06-18) — Given build release, When liệt kê ký hiệu/feature, Then không có `tracing_tracy`.
+  - Kiểm chứng: TC-UNIT-LOG-010
 
 ## 5. Ngân sách phi chức năng
 | Chỉ số | Mục tiêu | Cách đo | TC |

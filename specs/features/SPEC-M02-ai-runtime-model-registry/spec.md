@@ -90,7 +90,7 @@ Người hưởng lợi: photographer (AI chạy offline, không bị hỏi lạ
 - **AC-M02-06** (REQ-M02-09, REQ-M02-10, REQ-M02-17)
   - Given Air-gapped bật và firewall chặn mọi kết nối, When chạy toàn bộ luồng M03+M04 với model bundled/nhập offline, Then kết quả mask giống khi có mạng, 0 kết nối ra ngoài (đếm bằng proxy/ETW), `ai_model_download` → `E_NETWORK_OFF`; gói offline chứa file không có trong lock → bị từ chối.
   - Kiểm chứng: TC-E2E-AIRT-002, TC-INT-AIRT-006
-- **AC-M02-07** (REQ-M02-11, REQ-M02-22)
+- **AC-M02-07** (REQ-M02-11, REQ-M02-18, REQ-M02-22)
   - Given máy có iGPU + dGPU, When `auto`, Then provider = DirectML trên dGPU (adapter LUID khớp VRAM lớn nhất) — hoặc backend ADR-013 (đề xuất) chọn; When người dùng đổi `cpu`, Then yêu cầu kế tiếp chạy CPU, không restart, `ai_get_runtime` phản ánh.
   - Kiểm chứng: TC-INT-AIRT-007
 - **AC-M02-08** (REQ-M02-12, REQ-M02-13)
@@ -151,7 +151,7 @@ Tier theo NFR-025. Số liệu là **đề xuất**, chốt sau SPEC-F03 (Q1, Q5
 - Settings (`settings.json`, 06_DATA_MODEL): `performance.ai_provider` (đã có, giá trị `auto|gpu|cpu`), thêm `performance.ai_adapter_luid?`, `performance.ai_force_fp32`, `privacy.air_gapped`, `cache.ai_max_mb` (mặc định 2048).
 
 ## 8. Rủi ro & phụ thuộc
-- **Phụ thuộc:** SPEC-F03 (ADR-013 đề xuất — backend, phiên bản ORT/DML ghim, precision theo tier; DEC-008); SPEC-F00 (schema lock + `license-models`); SPEC-F04 (`job://*`, `IpcError`); SPEC-F05 (i18n/tooltip); SPEC-F06 (log scrub); SPEC-P02 (budget VRAM chung, cache key ctx); hạ tầng CDN (SPEC-D0x/Terraform); Legal (EULA DirectML/WinML tái phân phối — F03 Q4).
+- **Phụ thuộc:** SPEC-F03 (ADR-013 (đề xuất) — backend, phiên bản ORT/DML ghim, precision theo tier; DEC-008); SPEC-F00 (schema lock + `license-models`); SPEC-F04 (`job://*`, `IpcError`); SPEC-F05 (i18n/tooltip); SPEC-F06 (log scrub); SPEC-P02 (budget VRAM chung, cache key ctx); hạ tầng CDN (SPEC-D0x/Terraform); Legal (EULA DirectML/WinML tái phân phối — F03 Q4).
 - **Rủi ro:** DirectML bảo trì (RISK-005) → giữ trait để đổi backend; `ort` 2.0 RC đổi API (ghim `=`); driver iGPU cũ sai fp16 → canary + blocklist; ORT không hủy được giữa một `run` → chỉ hủy giữa stage/tile (Q10); crash native trong driver không bắt được bằng `catch_unwind` (Q9); dung lượng cache AI trên máy ít ổ.
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)

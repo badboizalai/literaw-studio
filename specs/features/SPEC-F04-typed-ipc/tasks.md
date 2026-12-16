@@ -62,6 +62,7 @@ status: Draft
 - **Mô tả:** Khai báo các event khung (`DevParamsChanged`, `DevDegraded`, `SettingsChanged`, `AppLocaleChanged`); helper `emit_checked()` kiểm ≤ 16 KB; test kích thước cho mọi event đăng ký (sinh payload lớn nhất hợp lệ).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-IPC-006 (phần event size), TC-UNIT-IPC-005 (version tăng đơn điệu)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F04-06 — Khung Job: registry, handle, terminal guarantee, `job_cancel`
@@ -71,6 +72,7 @@ status: Draft
 - **Mô tả:** `JobRegistry` (Mutex<HashMap>), `JobHandle` với Drop phát `job://failed`, throttle progress 10/s, `job_cancel` qua `CancellationToken`.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-IPC-005 (100 job ngẫu nhiên: đúng 1 terminal), TC-INT-IPC-007 (job giả lập tile 50 ms → hủy ≤ 200 ms)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F04-07 — Khung nhị phân (Rust + TS parser)
@@ -80,6 +82,7 @@ status: Draft
 - **Mô tả:** `FrameHeader` encode/decode theo `contracts/binary-frames.md`; command demo `dev_debug_histogram_stream` (build test) gửi khung HISTOGRAM.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-IPC-006 (proptest round-trip, khung hỏng → None ở Rust và TS)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F04-08 — Client TS: unwrap, LiteRawError, VersionGate, throttleLatest, mock
@@ -89,6 +92,7 @@ status: Draft
 - **Mô tả:** Theo `contracts/bindings.sketch.ts` phần client.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-UI-002 (rAF giả: 1000 lời gọi → ≤ số frame, giá trị cuối được gửi), TC-UNIT-UI-004 (VersionGate), TC-UNIT-IPC-005
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F04-09 — Capability allowlist + audit
@@ -98,6 +102,7 @@ status: Draft
 - **Mô tả:** Sinh danh sách permission từ `collect_commands!`; script audit fail nếu có `fs:default`, `shell:*` hoặc command ngoài allowlist.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-IPC-009
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F04-10 — Handshake `apiVersion`, `app_get_state`, resync sau reload
@@ -107,6 +112,7 @@ status: Draft
 - **Mô tả:** `app_ping`, `app_get_info.apiVersion`, `app_get_state`; UI bootstrap kiểm tương thích; resync session sau reload; script so `ipc-schema.json` để nhắc bump minor.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-INT-IPC-010, TC-INT-IPC-011, TC-UNIT-IPC-007 (bump check)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F04-11 — Contract test: mọi ErrorCode có key vi/en
@@ -116,6 +122,7 @@ status: Draft
 - **Mô tả:** Rule đọc `error-codes.json` (do gen-contracts xuất) và kiểm key; thêm key mới vi (nội dung nháp do BA duyệt) + en.
 - **Routing:** model=haiku · effort=low · agent=test-writer (nội dung vi do i18n-translator, Opus review thuật ngữ)
 - **Test trước:** TC-UNIT-IPC-004
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F04-12 — Property test tham số sai kiểu/ngoài khoảng
@@ -125,6 +132,7 @@ status: Draft
 - **Mô tả:** proptest sinh `serde_json::Value` ngẫu nhiên → đi qua lớp deserialize + guard → chỉ `Ok` hoặc `Err(E_INVALID_ARG)`; không panic.
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** TC-INT-IPC-003
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F04-13 — Benchmark IPC (Windows CI)
@@ -134,12 +142,15 @@ status: Draft
 - **Mô tả:** Đo round-trip `app_ping`, overhead guard, Channel 4 MB; xuất JSON cho dashboard (IMP-FND-009).
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-PERF-IPC-001, TC-PERF-IPC-002, TC-PERF-IPC-003
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F04-14 — Tổng hợp verification + RTM
 - **Refs:** tất cả AC-F04-*
 - **Depends:** T-F04-02…13 (TC-INT-IPC-012 do SPEC-P13 T-P13-17 đảm nhiệm)
 - **Files:** `specs/features/SPEC-F04-typed-ipc/verification.md`, `docs/03-requirements/04_RTM.md`
+- **Mô tả:** Tổng hợp verification + RTM.
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
+- **DoD:** DoD chung (đầu tệp).
 - **Trạng thái:** Todo
 - **Chi phí agent (ghi sau):** tokens/thời gian

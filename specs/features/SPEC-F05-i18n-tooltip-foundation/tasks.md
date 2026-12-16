@@ -16,6 +16,7 @@ status: Draft
 - **Mô tả:** Với 766 key thực tế: (1) nested JSON; (2) tra key động `lookup(key)`; (3) ICU plural `{count, plural, …}`; (4) `setLocale` không reload + reactive Svelte 5 rune; (5) kích thước bundle. Kết luận A (Paraglide) / B (i18next) + ghi chú ADR-008.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** n/a (spike) — báo cáo bảng 5 tiêu chí
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-02 — `i18n-check` lõi: parser có vị trí, flatten, schema, parity, empty, NFC, regex
@@ -25,6 +26,7 @@ status: Draft
 - **Mô tả:** CLI Node/TS; validate JSON Schema (dùng validator có sẵn trong devDeps nếu đã qua license gate, ngược lại tự kiểm cấu trúc theo schema); output text/`--json`.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-001, -002, -009, -011, -010 (phần meta) — fixture tốt/xấu trong `tools/i18n-check/fixtures/`
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-03 — `i18n-check`: placeholder ICU-lite, độ dài grapheme, guide anchor
@@ -34,6 +36,7 @@ status: Draft
 - **Mô tả:** Parser ICU-lite (tên biến, plural/select/number, escape `'`); `Intl.Segmenter`; index heading guide (`{#anchor}` ưu tiên, slug bỏ dấu dự phòng); en anchor mức warn.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-003, TC-UNIT-I18N-012, TC-UNIT-I18N-013
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-04 — `i18n-check --report`: orphan + glossary
@@ -43,6 +46,7 @@ status: Draft
 - **Mô tả:** Quét `ui/src/**`; sinh `_glossary_rules.json` khởi đầu từ `docs/02-ba/05_GLOSSARY.md` (≥ 20 thuật ngữ cốt lõi: Phơi sáng, Vùng sáng, Vùng tối, Điểm trắng, Điểm đen, Độ rõ, Khử mù, Độ rực, Bão hòa…).
 - **Routing:** model=haiku · effort=medium · agent=test-writer (Opus review thuật ngữ)
 - **Test trước:** TC-UNIT-I18N-008, TC-UNIT-I18N-016
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-05 — Sửa dữ liệu locale hiện có theo rule mới
@@ -52,6 +56,7 @@ status: Draft
 - **Mô tả:** Escape placeholder minh họa; chuyển `common.settings.tooltips|tooltip_delay` thành tool-leaf (`tooltip_mode`, `tooltip_delay`, thêm `language_picker`); đổi tên `common.error.*` theo `error-codes.json`; thêm `common.tooltip.{disabled_reason,explain}`. Nội dung vi do BA duyệt.
 - **Routing:** model=haiku · effort=low · agent=i18n-translator (Opus review văn phong TT §6)
 - **Test trước:** `pnpm i18n:check` xanh (mọi rule E)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-06 — Facade i18n UI + adapter (theo kết quả spike)
@@ -61,38 +66,47 @@ status: Draft
 - **Mô tả:** Rune `locale`, `t/tTool/has/setLocale`, fallback + dedupe warn, `html[lang]`, persist `settings_set`, mặc định `vi`.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-005, -006, -007, -010
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-07 — Sinh kiểu `MessageKey`/`ToolKey`
 - **Refs:** REQ-F05-11 (kiểu), §2.3 plan
 - **Depends:** T-F05-02
 - **Files:** `tools/gen-i18n-types/**`, `ui/src/lib/i18n/keys.gen.ts`, CI job diff
+- **Mô tả:** Sinh kiểu `MessageKey`/`ToolKey`.
 - **Routing:** model=sonnet · effort=low · agent=implementer-ui
 - **Test trước:** snapshot output trên fixture; CI `git diff --exit-code`
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-08 — Formatters `Intl` theo locale
 - **Refs:** REQ-F05-19, FR-159, IMP-I18N-004
 - **Depends:** T-F05-06
 - **Files:** `ui/src/lib/i18n/format.ts`, `format.test.ts`
+- **Mô tả:** Formatters `Intl` theo locale.
 - **Routing:** model=haiku · effort=low · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-004
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-09 — ESLint `no-literal-ui-string`
 - **Refs:** REQ-F05-09, I18N-T01, FR-160
 - **Depends:** SPEC-F00 (ESLint config) — cần license gate ESLint/plugin (Q-F05-08)
 - **Files:** `tools/eslint-plugin-literaw/src/rules/no-literal-ui-string.ts`, tests, `eslint.config.js`
+- **Mô tả:** ESLint `no-literal-ui-string`.
 - **Routing:** model=sonnet · effort=high · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-014 (RuleTester ≥ 15 case valid/invalid)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-10 — ESLint `require-help-key` + quét dấu tiếng Việt trong mã nguồn
 - **Refs:** REQ-F05-10, REQ-F05-11
 - **Depends:** T-F05-09
 - **Files:** `tools/eslint-plugin-literaw/src/rules/require-help-key.ts`, `tools/i18n-check/src/rules/source-diacritic.ts`, tests
+- **Mô tả:** ESLint `require-help-key` + quét dấu tiếng Việt trong mã nguồn.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-015, TC-UNIT-I18N-014 (phần SRC-DIACRITIC)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-11 — Help controller (state machine thuần)
@@ -102,6 +116,7 @@ status: Draft
 - **Mô tả:** Theo sơ đồ plan §2.6; clock inject; chế độ on/shift/off; suppression; warm-up; long-press 500 ms (touch).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-TIP-003, TC-UNIT-TIP-008, TC-UNIT-TIP-009 (fake timers)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-12 — `HelpTip.svelte` + `use:help` + định vị + a11y
@@ -111,52 +126,65 @@ status: Draft
 - **Mô tả:** Render tầng 1/2 (plain text + `**bold**` + `\n`, không `{@html}`), nút "Xem hướng dẫn" phát `help:open-guide`, floating-ui flip/shift/offset/arrow, `role="tooltip"`, `aria-describedby`, reduced motion, lý do disabled, default + "Nhấp đúp để đặt lại".
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-TIP-004, -005, -006, -007
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-13 — Ràng buộc cài đặt tooltip & ngôn ngữ
 - **Refs:** REQ-F05-18, REQ-F05-01 (tooltip đang mở)
 - **Depends:** T-F05-12, T-F05-06
 - **Files:** `ui/src/lib/help/settings-binding.ts`, `ui/src/lib/i18n/settings-binding.ts`, tests
+- **Mô tả:** Ràng buộc cài đặt tooltip & ngôn ngữ.
 - **Routing:** model=sonnet · effort=low · agent=implementer-ui
 - **Test trước:** TC-UNIT-TIP-009, TC-UNIT-TIP-004
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-14 — Rust `Catalog` cho chuỗi native + lắng nghe đổi locale
 - **Refs:** REQ-F05-22
 - **Depends:** T-F05-06, SPEC-F04 T-F04-05 (event `settings://changed`)
 - **Files:** `crates/literaw-app/src/i18n.rs`, `crates/literaw-app/tests/i18n_native.rs`
+- **Mô tả:** Rust `Catalog` cho chuỗi native + lắng nghe đổi locale.
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-I18N-001
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-15 — Pseudo-locale `vi-XA` + demo `zh-CN` (20 key)
 - **Refs:** REQ-F05-21, REQ-F05-23, NFR-058, IMP-I18N-006
 - **Depends:** T-F05-06
 - **Files:** `ui/src/lib/i18n/pseudo.ts`, `locales/_meta.json`, `locales/zh-CN.json` (dev, `release:false`)
+- **Mô tả:** Pseudo-locale `vi-XA` + demo `zh-CN` (20 key).
 - **Routing:** model=haiku · effort=low · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-010
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-16 — E2E đổi locale + timing + screenshot + tooltip thật
 - **Refs:** AC-F05-01, -09, -12, -15, -16; I18N-T07, I18N-T08
 - **Depends:** T-F05-12, T-F05-15, SPEC-U01 (màn Develop tối thiểu — trước đó dùng trang demo `ui/src/routes/dev/i18n-demo`)
 - **Files:** `e2e/i18n/*.spec.ts`, `e2e/help/*.spec.ts`
+- **Mô tả:** E2E đổi locale + timing + screenshot + tooltip thật.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-E2E-I18N-001, TC-E2E-I18N-002, TC-E2E-TIP-001, TC-E2E-TIP-002, TC-PERF-I18N-001
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-17 — Gắn CI: `i18n:check`, lint, gen types
 - **Refs:** REQ-F05-08, NFR-057
 - **Depends:** T-F05-02, T-F05-07, T-F05-09
 - **Files:** `.github/workflows/ci.yml`
+- **Mô tả:** Gắn CI: `i18n:check`, lint, gen types.
 - **Routing:** model=haiku · effort=low · agent=implementer-ui
 - **Test trước:** PR mẫu cố tình sai → CI đỏ (ghi link trong verification)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
 ## T-F05-18 — Verification + RTM
 - **Refs:** mọi AC-F05-*
 - **Depends:** tất cả
 - **Files:** `specs/features/SPEC-F05-i18n-tooltip-foundation/verification.md`, `docs/03-requirements/04_RTM.md`
+- **Mô tả:** Verification + RTM.
 - **Routing:** model=sonnet · effort=low
+- **DoD:** DoD chung (đầu tệp).
 - **Trạng thái:** Todo
 - **Chi phí agent (ghi sau):** tokens/thời gian

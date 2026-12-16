@@ -2,7 +2,9 @@
 id: PLAN-P01
 spec: SPEC-P01
 status: Draft
+version: 0.1
 ---
+
 # Kế hoạch kỹ thuật — SPEC-P01
 
 ## 1. Kiểm tra hiến chương
@@ -135,3 +137,15 @@ Dữ liệu test: tải bằng `tools/fetch-testdata` (manifest sha256, nguồn 
 | mmap trên tệp bị cắt/xóa khi đang đọc → access violation | TB | Chỉ mmap ổ FIXED; Windows giữ handle (không cho truncate); `FILE_SHARE_DELETE` — tệp bị xóa vẫn đọc được |
 | Lỗi bộ nhớ trong LibRaw (CVE) | Cao | Ghim bản vá, fuzz, crash handler F06, theo dõi advisory; v1.1 tách process |
 | Metadata maker-note khác nhau theo bản LibRaw | Thấp | Snapshot theo phiên bản ghim |
+
+## 3. Contracts — ánh xạ template
+Xem mục «4. Contracts» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 4. Chiến lược kiểm thử — ánh xạ template
+Xem mục «5. Chiến lược kiểm thử» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 5. Rollout — ánh xạ template
+Xem mục «6. Rollout» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 6. Rủi ro — ánh xạ template
+Xem mục «7. Rủi ro & spike» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.

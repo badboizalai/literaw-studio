@@ -297,3 +297,18 @@ Specialization bằng `override`: `HAS_DEHAZE`, `HAS_CLARITY`, `HAS_TEXTURE`, `S
 - Spike S-P05-2 (0,5 ngày): tune c/s DRT + biên độ slider so tham chiếu hành vi (ảnh JPEG camera, LR quan sát) — chỉ ghi số liệu, không chép đường cong.
 - Box filter shared-memory với r_s ≤ 16 có thể nghẽn trên Tier C → phương án: tổng chạy theo hàng (1 invocation/hàng).
 - Fast LLF K = 8 có thể gây gợn ở gradient mịn → K = 12 khi Export (đổi khóa).
+
+## 2. Thiết kế — ánh xạ template
+Thiết kế được trình bày theo từng node/thuật toán ở các mục §2–§13 phía trên (xem mục lục `##`); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 3. Contracts — ánh xạ template
+Contracts nằm trong thư mục `contracts/` của spec này (xem spec.md §7 Dữ liệu & hợp đồng) và các mục kernel/cache key phía trên.
+
+## 4. Chiến lược kiểm thử — ánh xạ template
+Xem mục «13. Chiến lược kiểm thử» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 5. Rollout — ánh xạ template
+Xem mục «14. Rollout» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 6. Rủi ro — ánh xạ template
+Xem mục «15. Rủi ro & spike» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.

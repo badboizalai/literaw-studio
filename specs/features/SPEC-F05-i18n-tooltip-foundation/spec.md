@@ -41,7 +41,7 @@ Giá trị cốt lõi "dễ dùng" của LiteRAW dựa vào tiếng Việt chu�
 | REQ-F05-02 | Event | WHEN ứng dụng chạy lần đầu (chưa có `settings.locale`), hệ thống SHALL dùng `vi` bất kể ngôn ngữ Windows và lưu lựa chọn người dùng vào `settings.json` khi đổi. | FR-157, TC-UNIT-I18N-006 |
 | REQ-F05-03 | Ubiquitous | Mọi chuỗi hiển thị SHALL lấy từ `locales/<locale>.json` theo key; `vi.json` là nguồn sự thật; `en.json` SHALL có cùng tập key trong cùng PR. | Constitution 5.1, FR-158, I18N-P05 |
 | REQ-F05-04 | Ubiquitous | Key SHALL tuân theo schema `contracts/locale.schema.json`: JSON lồng nhau; đoạn key khớp `^[a-z][a-z0-9_]*$`; độ sâu 3–5; mục tool (`<module>.<tool>.<field>`) là object có đủ 4 trường `label`, `tooltip_short`, `tooltip_long`, `guide_anchor`; `module` ∈ {view, edit, retouch, effects, preset, context, library, batch, export, common}. | 03_TOOLTIP_SYSTEM_SPEC §5, locales hiện có |
-| REQ-F05-05 | Ubiquitous | Giới hạn độ dài: `label` ≤ 28 ký tự (vi và en), `tooltip_short` ≤ 80, `tooltip_long` ≤ 600; `guide_anchor` khớp `^[0-9]{2}-[a-z0-9-]+#[a-z0-9-]+$` và trỏ tới heading tồn tại trong `docs/05-ux/user-guide/vi/<file>.md`. | TT §1, §5; I18N §3 |
+| REQ-F05-05 | Ubiquitous | Giới hạn độ dài SHALL là: `label` ≤ 28 ký tự (vi và en), `tooltip_short` ≤ 80, `tooltip_long` ≤ 600; `guide_anchor` khớp `^[0-9]{2}-[a-z0-9-]+#[a-z0-9-]+$` và trỏ tới heading tồn tại trong `docs/05-ux/user-guide/vi/<file>.md`. | TT §1, §5; I18N §3 |
 | REQ-F05-06 | Ubiquitous | Placeholder SHALL dùng cú pháp ICU tên (`{name}`, `{count, plural, …}`); tập biến của cùng key SHALL bằng nhau giữa mọi locale; dấu ngoặc nhọn literal SHALL được escape (`'{'`). | I18N-T03, TC-UNIT-I18N-003 |
 | REQ-F05-07 | Unwanted | IF key thiếu ở locale hiện hành THEN hệ thống SHALL hiển thị bản `en` (prod) hoặc `⟦key⟧` (dev), ghi cảnh báo 1 lần/key qua log (F06), và không crash. | FR-162, TC-UNIT-I18N-007 |
 | REQ-F05-08 | Event | WHEN CI chạy `pnpm i18n:check`, hệ thống SHALL fail nếu: lệch tập key, giá trị rỗng/`@todo`/`???`, placeholder lệch/ICU sai cú pháp, vượt độ dài, không NFC, key sai regex/độ sâu, `guide_anchor` không tồn tại, hoặc `ErrorCode` thiếu `common.error.*`. | FR-160, I18N-T02…T05, NFR-057 |
@@ -63,24 +63,42 @@ Giá trị cốt lõi "dễ dùng" của LiteRAW dựa vào tiếng Việt chu�
 | REQ-F05-24 | Event | WHEN `i18n-check` chạy, hệ thống SHALL báo cáo key orphan (không được tham chiếu trong mã) và vi phạm danh sách thuật ngữ cấm của glossary (cảnh báo; chặn ở string freeze). | TC-UNIT-I18N-008, FR-163, I18N-T06 |
 
 ## 4. Tiêu chí chấp nhận (Given/When/Then)
-- **AC-F05-01** (REQ-F05-01) — Given màn Develop mở với panel Cơ bản và 1 tooltip tầng 2 đang hiện, When chọn English, Then mọi text node (đếm bằng DOM walker) đổi sang en, `html[lang]="en"`, không có sự kiện `beforeunload`, thời gian từ `setLocale` tới khi DOM yên (MutationObserver 50 ms không đổi) ≤ 200 ms p95 trên Tier B. — Kiểm chứng: TC-UNIT-I18N-005, TC-E2E-I18N-001, TC-PERF-I18N-001, TC-UNIT-TIP-004
-- **AC-F05-02** (REQ-F05-02) — Given Windows locale en-US và không có settings, When khởi động, Then UI tiếng Việt; When đổi sang en và khởi động lại, Then UI en. — Kiểm chứng: TC-UNIT-I18N-006
-- **AC-F05-03** (REQ-F05-03, -08) — Given PR thêm key vào `vi.json` mà không thêm vào `en.json`, When CI, Then `i18n-check` fail với thông báo liệt kê key; Given giá trị `@todo`, Then fail. — Kiểm chứng: TC-UNIT-I18N-001, TC-UNIT-I18N-002
-- **AC-F05-04** (REQ-F05-04, -05) — Given `locales/*.json` hiện có (766 key), When kiểm bằng `locale.schema.json` + rule độ dài/anchor, Then 0 lỗi; Given key `edit.Basic.exposure` hoặc `tooltip_short` 81 ký tự hoặc anchor `03-chinh-sua-co-ban#khong-ton-tai`, Then fail chỉ rõ vị trí. — Kiểm chứng: TC-UNIT-I18N-011, TC-UNIT-I18N-012, TC-UNIT-I18N-013
-- **AC-F05-05** (REQ-F05-06) — Given vi `"{ten}_{so:3}"` và en `"{name}_{seq:3}"` (dữ liệu hiện tại ở `batch.rename.pattern.tooltip_long`), When kiểm, Then fail (biến lệch + cú pháp ICU không hợp lệ); sau sửa (escape `'{name}'`) Then pass. — Kiểm chứng: TC-UNIT-I18N-003
-- **AC-F05-06** (REQ-F05-07) — Given locale `zh` demo thiếu 1 key, When render, Then hiện chuỗi en, console/log có đúng 1 cảnh báo cho key đó, không exception. — Kiểm chứng: TC-UNIT-I18N-007, TC-UNIT-I18N-010
-- **AC-F05-07** (REQ-F05-09, -10) — Given file `.svelte` có `<button>Lưu</button>` hoặc `title="Save"`, When ESLint, Then lỗi `literaw/no-literal-ui-string`; Given `.rs` chứa `"Không đọc được"`, Then CI fail; Given `<span>EV</span>` (allowlist), Then pass. — Kiểm chứng: TC-UNIT-I18N-014
-- **AC-F05-08** (REQ-F05-11) — Given `<button on:click=…>` không có help key, When ESLint, Then lỗi `literaw/require-help-key`; Given `use:help={"edit.basic.exposure"}` không tồn tại trong vi.json, Then lỗi kiểu TS (`ToolKey`). — Kiểm chứng: TC-UNIT-TIP-001 (điều chỉnh theo schema key mới, xem Q-F05-01), TC-UNIT-I18N-015
-- **AC-F05-09** (REQ-F05-12) — Given slider Phơi sáng, When hover 400 ms, Then tầng 1 hiện (400 ± 50 ms); When rời rồi hover slider kề trong 600 ms, Then hiện ≤ 16 ms; When focus bằng Tab, Then hiện sau 400 ms. — Kiểm chứng: TC-UNIT-TIP-003, TC-E2E-TIP-001
-- **AC-F05-10** (REQ-F05-13, -14) — Given tầng 1 đang hiện, When giữ thêm 1 200 ms / Shift / F1 / bấm `?`, Then tầng 2 hiện ≤ 100 ms sau trigger; When bấm "Xem hướng dẫn", Then phát `help:open-guide{anchor:"03-chinh-sua-co-ban#…"}` đúng giá trị `guide_anchor`. — Kiểm chứng: TC-UNIT-TIP-006, TC-UNIT-TIP-007
-- **AC-F05-11** (REQ-F05-15) — Given đang kéo slider (pointerdown giữ), When hover control khác, Then không có tooltip; Given tầng 2 đang hiện, When di chuột vào tooltip, Then tooltip giữ nguyên; Esc đóng. — Kiểm chứng: TC-UNIT-TIP-008
-- **AC-F05-12** (REQ-F05-16, -17) — Given control ở mép phải cửa sổ 1366×768 @150% DPI, When tooltip hiện, Then không tràn khỏi viewport (lật vị trí); axe-core: 0 vi phạm `aria-*`; control disabled hiển thị lý do. — Kiểm chứng: TC-UNIT-TIP-005, TC-E2E-TIP-002
-- **AC-F05-13** (REQ-F05-18) — Given cài đặt Tắt, When hover 2 s, Then không tooltip; When F1 trên control đang focus, Then tầng 2 hiện. — Kiểm chứng: TC-UNIT-TIP-009
-- **AC-F05-14** (REQ-F05-19) — Given số 1234.5 và ngày 2026-03-01, When locale vi, Then "1.234,5" và "01/03/2026"; en: "1,234.5", "03/01/2026". — Kiểm chứng: TC-UNIT-I18N-004
-- **AC-F05-15** (REQ-F05-20) — Given chuỗi chứa `ắằẳẵặấầẩẫậếềểễệốồổỗộớờởỡợứừửữự` ở 11–16 px, When chụp màn hình vi, Then không dấu bị cắt (so sánh visual); mọi giá trị locale NFC. — Kiểm chứng: TC-UNIT-I18N-009, TC-E2E-I18N-002
-- **AC-F05-16** (REQ-F05-21, -23) — Given thêm `locales/zh.json` (20 key) + `_meta.json`, When chạy app dev, Then chọn được 中文 mà không sửa mã; Given `vi-XA`, Then screenshot màn chính không có text bị cắt/ellipsis ngoài nhãn slider. — Kiểm chứng: TC-UNIT-I18N-010, TC-E2E-I18N-002
-- **AC-F05-17** (REQ-F05-22) — Given đổi locale sang en, When mở menu native (nếu có) hoặc dialog native "Mở thư mục", Then tiêu đề hiển thị en. — Kiểm chứng: TC-INT-I18N-001
-- **AC-F05-18** (REQ-F05-24) — Given key không được tham chiếu, When `i18n-check --report`, Then xuất trong báo cáo orphan; Given vi chứa từ cấm "exposure" ngoài ngoặc, Then cảnh báo glossary. — Kiểm chứng: TC-UNIT-I18N-008, TC-UNIT-I18N-016
+- **AC-F05-01** (REQ-F05-01) — Given màn Develop mở với panel Cơ bản và 1 tooltip tầng 2 đang hiện, When chọn English, Then mọi text node (đếm bằng DOM walker) đổi sang en, `html[lang]="en"`, không có sự kiện `beforeunload`, thời gian từ `setLocale` tới khi DOM yên (MutationObserver 50 ms không đổi) ≤ 200 ms p95 trên Tier B.
+  - Kiểm chứng: TC-UNIT-I18N-005, TC-E2E-I18N-001, TC-PERF-I18N-001, TC-UNIT-TIP-004
+- **AC-F05-02** (REQ-F05-02) — Given Windows locale en-US và không có settings, When khởi động, Then UI tiếng Việt; When đổi sang en và khởi động lại, Then UI en.
+  - Kiểm chứng: TC-UNIT-I18N-006
+- **AC-F05-03** (REQ-F05-03, -08) — Given PR thêm key vào `vi.json` mà không thêm vào `en.json`, When CI, Then `i18n-check` fail với thông báo liệt kê key; Given giá trị `@todo`, Then fail.
+  - Kiểm chứng: TC-UNIT-I18N-001, TC-UNIT-I18N-002
+- **AC-F05-04** (REQ-F05-04, -05) — Given `locales/*.json` hiện có (766 key), When kiểm bằng `locale.schema.json` + rule độ dài/anchor, Then 0 lỗi; Given key `edit.Basic.exposure` hoặc `tooltip_short` 81 ký tự hoặc anchor `03-chinh-sua-co-ban#khong-ton-tai`, Then fail chỉ rõ vị trí.
+  - Kiểm chứng: TC-UNIT-I18N-011, TC-UNIT-I18N-012, TC-UNIT-I18N-013
+- **AC-F05-05** (REQ-F05-06) — Given vi `"{ten}_{so:3}"` và en `"{name}_{seq:3}"` (dữ liệu hiện tại ở `batch.rename.pattern.tooltip_long`), When kiểm, Then fail (biến lệch + cú pháp ICU không hợp lệ); sau sửa (escape `'{name}'`) Then pass.
+  - Kiểm chứng: TC-UNIT-I18N-003
+- **AC-F05-06** (REQ-F05-07) — Given locale `zh` demo thiếu 1 key, When render, Then hiện chuỗi en, console/log có đúng 1 cảnh báo cho key đó, không exception.
+  - Kiểm chứng: TC-UNIT-I18N-007, TC-UNIT-I18N-010
+- **AC-F05-07** (REQ-F05-09, -10) — Given file `.svelte` có `<button>Lưu</button>` hoặc `title="Save"`, When ESLint, Then lỗi `literaw/no-literal-ui-string`; Given `.rs` chứa `"Không đọc được"`, Then CI fail; Given `<span>EV</span>` (allowlist), Then pass.
+  - Kiểm chứng: TC-UNIT-I18N-014
+- **AC-F05-08** (REQ-F05-11) — Given `<button on:click=…>` không có help key, When ESLint, Then lỗi `literaw/require-help-key`; Given `use:help={"edit.basic.exposure"}` không tồn tại trong vi.json, Then lỗi kiểu TS (`ToolKey`).
+  - Kiểm chứng: TC-UNIT-TIP-001 (điều chỉnh theo schema key mới, xem Q-F05-01), TC-UNIT-I18N-015
+- **AC-F05-09** (REQ-F05-12) — Given slider Phơi sáng, When hover 400 ms, Then tầng 1 hiện (400 ± 50 ms); When rời rồi hover slider kề trong 600 ms, Then hiện ≤ 16 ms; When focus bằng Tab, Then hiện sau 400 ms.
+  - Kiểm chứng: TC-UNIT-TIP-003, TC-E2E-TIP-001
+- **AC-F05-10** (REQ-F05-13, -14) — Given tầng 1 đang hiện, When giữ thêm 1 200 ms / Shift / F1 / bấm `?`, Then tầng 2 hiện ≤ 100 ms sau trigger; When bấm "Xem hướng dẫn", Then phát `help:open-guide{anchor:"03-chinh-sua-co-ban#…"}` đúng giá trị `guide_anchor`.
+  - Kiểm chứng: TC-UNIT-TIP-006, TC-UNIT-TIP-007
+- **AC-F05-11** (REQ-F05-15) — Given đang kéo slider (pointerdown giữ), When hover control khác, Then không có tooltip; Given tầng 2 đang hiện, When di chuột vào tooltip, Then tooltip giữ nguyên; Esc đóng.
+  - Kiểm chứng: TC-UNIT-TIP-008
+- **AC-F05-12** (REQ-F05-16, -17) — Given control ở mép phải cửa sổ 1366×768 @150% DPI, When tooltip hiện, Then không tràn khỏi viewport (lật vị trí); axe-core: 0 vi phạm `aria-*`; control disabled hiển thị lý do.
+  - Kiểm chứng: TC-UNIT-TIP-005, TC-E2E-TIP-002
+- **AC-F05-13** (REQ-F05-18) — Given cài đặt Tắt, When hover 2 s, Then không tooltip; When F1 trên control đang focus, Then tầng 2 hiện.
+  - Kiểm chứng: TC-UNIT-TIP-009
+- **AC-F05-14** (REQ-F05-19) — Given số 1234.5 và ngày 2026-03-01, When locale vi, Then "1.234,5" và "01/03/2026"; en: "1,234.5", "03/01/2026".
+  - Kiểm chứng: TC-UNIT-I18N-004
+- **AC-F05-15** (REQ-F05-20) — Given chuỗi chứa `ắằẳẵặấầẩẫậếềểễệốồổỗộớờởỡợứừửữự` ở 11–16 px, When chụp màn hình vi, Then không dấu bị cắt (so sánh visual); mọi giá trị locale NFC.
+  - Kiểm chứng: TC-UNIT-I18N-009, TC-E2E-I18N-002
+- **AC-F05-16** (REQ-F05-21, -23) — Given thêm `locales/zh.json` (20 key) + `_meta.json`, When chạy app dev, Then chọn được 中文 mà không sửa mã; Given `vi-XA`, Then screenshot màn chính không có text bị cắt/ellipsis ngoài nhãn slider.
+  - Kiểm chứng: TC-UNIT-I18N-010, TC-E2E-I18N-002
+- **AC-F05-17** (REQ-F05-22) — Given đổi locale sang en, When mở menu native (nếu có) hoặc dialog native "Mở thư mục", Then tiêu đề hiển thị en.
+  - Kiểm chứng: TC-INT-I18N-001
+- **AC-F05-18** (REQ-F05-24) — Given key không được tham chiếu, When `i18n-check --report`, Then xuất trong báo cáo orphan; Given vi chứa từ cấm "exposure" ngoài ngoặc, Then cảnh báo glossary.
+  - Kiểm chứng: TC-UNIT-I18N-008, TC-UNIT-I18N-016
 
 ## 5. Ngân sách phi chức năng
 | Chỉ số | Mục tiêu | Cách đo | TC |

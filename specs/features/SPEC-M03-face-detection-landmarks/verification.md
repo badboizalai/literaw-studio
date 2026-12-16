@@ -12,7 +12,7 @@ date:
 | Mục | Giá trị |
 |---|---|
 | Model (id@ver, sha256 rút gọn) | detector … · landmarks … · full-range (nếu có) … |
-| Provider/precision | CPU fp32 … · GPU fp16 … (ADR-013) |
+| Provider/precision | CPU fp32 … · GPU fp16 … (ADR-013 (đề xuất)) |
 | Bộ eval (phiên bản manifest, số ảnh/người/mặt) | portrait … · group … · hard … · negative … |
 
 ## 1. Ma trận AC

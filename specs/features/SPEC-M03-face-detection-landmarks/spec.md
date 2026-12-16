@@ -138,7 +138,7 @@ Người hưởng lợi: retoucher ảnh viện/cưới (retouch 1 click đúng 
 - Sidecar (06_DATA_MODEL): retouch layer tham chiếu `face_index` hiện tại → đề xuất `face_ref: {faceId, bboxNorm}` để ghép lại (Q7).
 
 ## 8. Rủi ro & phụ thuộc
-- **Phụ thuộc:** M02 (runtime, cache, gate); F03 (ONNX đã chuyển, parity, ADR-013); P11 (pyramid) và P10 (lens distortion profile) cho analysis image; P02 (node A01/A02 — CHG); BLK-002 + `07_TEST_DATA_MANAGEMENT` §4 (bộ eval có release); BLK-007 (máy GPU); Legal (license weights; dữ liệu sinh trắc theo Luật 91/2025/QH15 + NĐ 356/2025 — DEC-026).
+- **Phụ thuộc:** M02 (runtime, cache, gate); F03 (ONNX đã chuyển, parity, ADR-013 (đề xuất)); P11 (pyramid) và P10 (lens distortion profile) cho analysis image; P02 (node A01/A02 — CHG); BLK-002 + `07_TEST_DATA_MANAGEMENT` §4 (bộ eval có release); BLK-007 (máy GPU); Legal (license weights; dữ liệu sinh trắc theo Luật 91/2025/QH15 + NĐ 356/2025 — DEC-026).
 - **Rủi ro:** BlazeFace short-range thiết kế cho selfie (mặt lớn, gần) → mặt nhỏ ảnh nhóm phụ thuộc tiling (Q4: full-range); mặt nghiêng > 60°/che (nón lá, khẩu trang, tay) → landmark kém; ánh sáng hỗn hợp/ngược sáng mạnh (đặc thù ảnh ngoài trời VN) làm detector trượt trên da ngăm → bias; sai sót tự hiện thực anchor/ROI (so từng tầng với TFLite, kế thừa F03); dataset huấn luyện MediaPipe không công bố (YELLOW dataset) → cần Legal chấp nhận rủi ro bằng văn bản.
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)

@@ -159,7 +159,7 @@ flowchart LR
 - **Depends:** T-M04-12 (định dạng); release template (Legal); dùng chung ảnh với M03 T-M03-13
 - **Files:** `testdata/eval-parse/MANIFEST.json` (bucket private), `releases/` (private)
 - **Mô tả:** ≥ 200 ảnh người Á + bổ sung Monk cực trị; CVAT/Label Studio tự host; QC 2 người; 30% không pre-label.
-- **Routing:** human (QA + annotator + AI Eng); Haiku kiểm manifest
+- **Routing:** model=human · agent=QA + annotator + AI Eng (Haiku kiểm manifest)
 - **Test trước:** CI chặn ảnh thiếu `release_id`
 - **DoD:** [ ] inter-annotator đạt ngưỡng plan §5.1 · [ ] n ≥ 30/nhóm hoặc "không đủ dữ liệu"
 - **Trạng thái:** Todo

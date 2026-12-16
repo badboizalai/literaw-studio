@@ -180,3 +180,15 @@ Uniform/binding: `contracts/color_uniforms.wgsl`. `override` constants (pipeline
 | `pow/cbrt` khác vendor → parity | TB | Newton refine; f32; ngưỡng p95 |
 | Lệch xy↔CCT gần locus xa (CCT < 2000 / > 50000 K) | Thấp | Kẹp T ∈ [1667, 100000] K; test biên |
 | DCP người dùng cho camera khác | Thấp | Cảnh báo UI (không chặn) |
+
+## 3. Contracts — ánh xạ template
+Contracts nằm trong thư mục `contracts/` của spec này (xem spec.md §7 Dữ liệu & hợp đồng) và các mục kernel/cache key phía trên.
+
+## 4. Chiến lược kiểm thử — ánh xạ template
+Xem mục «6. Chiến lược kiểm thử» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 5. Rollout — ánh xạ template
+Xem mục «7. Rollout» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 6. Rủi ro — ánh xạ template
+Xem mục «8. Rủi ro & spike» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.

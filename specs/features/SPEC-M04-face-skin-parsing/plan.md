@@ -186,3 +186,9 @@ q = box_r(a)·I + box_r(b)
 | VRAM GF ở 4096 | Fast GF s=4; xử lý theo dải; CPU fallback |
 | Polygon lệch khi landmark sai | confidence từ M03; trừ protect có giãn; low_confidence chặn auto |
 | Makeup môi nude ≈ màu da | Trừ polygon môi trước, không dựa màu |
+
+## 5. Rollout — ánh xạ template
+Xem mục «6. Rollout» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
+
+## 6. Rủi ro — ánh xạ template
+Xem mục «7. Rủi ro & spike» phía trên (đánh số khác do plan này chia mục theo nội dung); mục này giữ tiêu đề theo `specs/_templates/plan.md`.
