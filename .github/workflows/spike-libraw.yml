@@ -126,9 +126,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with: { submodules: true }
+      - run: sudo apt-get update && sudo apt-get install -y clang libclang-dev zlib1g-dev libjpeg-turbo8-dev
       - uses: actions/download-artifact@v4
         with: { path: artifacts }
       - name: Compare Win vs Linux per route (REQ-F01-06)
+        shell: bash   # -eo pipefail: a failing compare must fail the job
         run: |
           for r in A-vcpkg B-cmake C-cc; do
             f="artifacts/libraw-win-x64-$r/out/report-windows.json"
