@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "tools/speclint"]
+members = ["crates/*", "tools/speclint", "spikes/ai-bench"]
 exclude = ["tools/ci/deny-fixture"]
 
 [workspace.package]

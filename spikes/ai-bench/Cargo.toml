@@ -1,0 +1,29 @@
+[package]
+name = "spike-ai-bench"
+description = "SPEC-F03 spike: AI runtime benchmark (ort CPU/DirectML, tract) with MediaPipe models. Never shipped."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Windows-only paths, NOT testable on Linux CI (SPEC-F03 O1/O2). `directml` needs an ORT build with the DML EP
+# (Microsoft.ML.OnnxRuntime.DirectML NuGet) loaded through ORT_DYLIB_PATH.
+directml = ["ort/directml"]
+winml = []
+
+[dependencies]
+# Pinned exactly (SPEC-F03 plan 2.5, DEC-008). load-dynamic: ORT shared library chosen at run time (ORT_DYLIB_PATH),
+# so no build-time download (cdn.pyke.io) and the ORT version is explicit.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-24"] }
+tract-onnx = "=0.23.11"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+sha2 = "0.10"
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+
+[lints]
+workspace = true
