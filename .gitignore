@@ -9,3 +9,4 @@ crates/literaw-app/gen/
 crates/literaw-app/target/
 tools/ci/deny-fixture/target/
 .claude/settings.local.json
+tools/ci/deny-fixture/Cargo.lock

@@ -1,0 +1,13 @@
+# Test-only crate (TC-INT-FND-005): depends on a GPL crate so `cargo deny` MUST fail.
+# Not part of the main workspace (see `exclude` in the root Cargo.toml).
+[package]
+name = "deny-fixture"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "LicenseRef-Proprietary"
+
+[workspace]
+
+[dependencies]
+rexiv2 = "0.10"

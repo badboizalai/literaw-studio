@@ -22,16 +22,16 @@ tauri = { version = "2", features = [] }
 tauri-build = { version = "2", features = [] }
 
 # Internal crates (dependency graph per docs/07-engineering/01_REPO_STRUCTURE.md §2).
-literaw-core = { path = "crates/literaw-core" }
-literaw-raw-sys = { path = "crates/literaw-raw-sys" }
-literaw-raw = { path = "crates/literaw-raw" }
-literaw-gpu = { path = "crates/literaw-gpu" }
-literaw-color = { path = "crates/literaw-color" }
-literaw-ai = { path = "crates/literaw-ai" }
-literaw-retouch = { path = "crates/literaw-retouch" }
-literaw-preset = { path = "crates/literaw-preset" }
-literaw-io = { path = "crates/literaw-io" }
-literaw-license = { path = "crates/literaw-license" }
+literaw-core = { path = "crates/literaw-core", version = "0.1.0" }
+literaw-raw-sys = { path = "crates/literaw-raw-sys", version = "0.1.0" }
+literaw-raw = { path = "crates/literaw-raw", version = "0.1.0" }
+literaw-gpu = { path = "crates/literaw-gpu", version = "0.1.0" }
+literaw-color = { path = "crates/literaw-color", version = "0.1.0" }
+literaw-ai = { path = "crates/literaw-ai", version = "0.1.0" }
+literaw-retouch = { path = "crates/literaw-retouch", version = "0.1.0" }
+literaw-preset = { path = "crates/literaw-preset", version = "0.1.0" }
+literaw-io = { path = "crates/literaw-io", version = "0.1.0" }
+literaw-license = { path = "crates/literaw-license", version = "0.1.0" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
