@@ -1,0 +1,94 @@
+# SPEC-F03 spike — lives ONLY on branch spike/f03-ai-runtime. UNTESTED on GitHub (written in a Linux sandbox).
+# windows-latest has no GPU: DirectML on WARP (if the EP accepts it) + CPU = smoke only, label "ci-smoke".
+name: spike-ai
+on:
+  workflow_dispatch:
+  push:
+    branches: ["spike/f03-ai-runtime"]
+env:
+  # Pair validated on Linux CPU (SPEC-F03 verification.md): ort =2.0.0-rc.15 + feature api-24 loads ORT 1.24.4 and 1.31.0.
+  # ORT DirectML NuGet stops at 1.24.4, so 1.24.4 is the single pinned runtime for CPU and DML.
+  ORT_VERSION: "1.24.4"
+  CARGO_TERM_COLOR: always
+jobs:
+  prepare-models:   # models are never committed: fetch official TFLite, verify sha256, convert, create TFLite reference tensors
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Fetch official MediaPipe models and verify sha256 against models.lock.json (upstream files only)
+        run: |
+          mkdir -p .cache/models/official
+          cd .cache/models/official
+          curl -fsSLO https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+          curl -fsSLO https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
+          python3 -I - <<'PY'
+          import hashlib, json
+          lock = json.load(open("../../../models/models.lock.json"))
+          want = {f["name"]: f["sha256"] for m in lock["models"] for f in m["files"] if f["format"] in ("task", "tflite")}
+          for n in ("face_landmarker.task", "selfie_multiclass_256x256.tflite"):
+              got = hashlib.sha256(open(n, "rb").read()).hexdigest()
+              assert got == want[n], (n, got, want[n])
+          PY
+      - name: Convert (tf2onnx) + TFLite reference tensors (ONNX sha256 is not reproducible: lock check applies to upstream files only)
+        run: |
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -r spikes/ai-bench/requirements.txt
+          /tmp/venv/bin/python -I spikes/ai-bench/scripts/export_onnx.py --models-dir .cache/models --out .cache/models/onnx --all --fp16
+          /tmp/venv/bin/python -I -c "import skimage.data as d; from PIL import Image; Image.fromarray(d.astronaut()).save('.cache/models/astronaut_nasa_pd.png')"
+          /tmp/venv/bin/python -I spikes/ai-bench/scripts/parity.py --models-dir .cache/models --onnx-dir .cache/models/onnx --image .cache/models/astronaut_nasa_pd.png --ref-out .cache/models/ref
+      - uses: actions/upload-artifact@v4
+        with: { name: spike-f03-models, path: ".cache/models/onnx\n.cache/models/ref", retention-days: 1 }
+
+  smoke-windows:
+    needs: prepare-models
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/download-artifact@v4
+        with: { name: spike-f03-models, path: .cache/models }
+      - name: Fetch ORT DirectML + DirectML DLLs (NuGet), verify sha256
+        shell: pwsh
+        run: ./spikes/ai-bench/scripts/fetch-ort.ps1 -Version $env:ORT_VERSION -Out .cache/ort
+      - name: Build (directml feature)
+        run: cargo build -p spike-ai-bench --release --features directml
+      - name: Bench O3 (CPU) then O1 (DirectML; adapter WARP/software if no GPU) — parity vs TFLite reference tensors
+        shell: pwsh
+        env:
+          ORT_DYLIB_PATH: ${{ github.workspace }}\.cache\ort\onnxruntime.dll
+        run: |
+          $c = @('--models-dir','.cache/models/onnx','--ref-dir','.cache/models/ref','--machine','CI','--label','ci-smoke','--threads','1')
+          New-Item -ItemType Directory -Force out/ci | Out-Null
+          target/release/spike-ai-bench @c --backend ort-cpu --out out/ci/O3-fp32.json
+          target/release/spike-ai-bench @c --backend ort-dml --out out/ci/O1-fp32.json
+          target/release/spike-ai-bench @c --backend ort-dml --prec fp16 --out out/ci/O1-fp16.json
+          $env:SPIKE_FORCE_GPU_FAIL = '1'
+          target/release/spike-ai-bench @c --backend ort-dml --runs 20 --out out/ci/O1-forcefail.json
+      - name: Package sizes (REQ-F03-10)
+        shell: pwsh
+        run: ./spikes/ai-bench/scripts/package-size.ps1 -OrtDir .cache/ort -ModelDir .cache/models/onnx | Tee-Object out/ci/package-size.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: spike-ai-ci-windows, path: out/ci }
+
+  smoke-linux:
+    needs: prepare-models
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/download-artifact@v4
+        with: { name: spike-f03-models, path: .cache/models }
+      - run: ./spikes/ai-bench/scripts/fetch-ort.sh "$ORT_VERSION" .cache/ort
+      - run: |
+          cargo test -p spike-ai-bench
+          cargo build -p spike-ai-bench --release
+          mkdir -p out/ci
+          c="--models-dir .cache/models/onnx --ref-dir .cache/models/ref --machine CI-linux --label ci-smoke --threads 1"
+          export ORT_DYLIB_PATH=$PWD/.cache/ort/libonnxruntime.so.$ORT_VERSION
+          target/release/spike-ai-bench $c --backend ort-cpu --out out/ci/O3-fp32.json
+          target/release/spike-ai-bench $c --backend tract --out out/ci/O4-fp32.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: spike-ai-ci-linux, path: out/ci }

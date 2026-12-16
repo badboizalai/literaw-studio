@@ -1,0 +1,243 @@
+[
+  {
+    "backend": "O4-tract",
+    "env": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "gpu": "none (CPU-only Linux sandbox)",
+      "gpu_driver": "n/a",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "n/a",
+      "os": "linux",
+      "os_build": "6.18.44-fc-v2641",
+      "ram_gb": 15.7,
+      "tract": "0.23.11"
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "reference",
+    "machine": "WSL",
+    "mem": {
+      "ram_delta_mb": 90.63671875,
+      "vram_delta_mb": null
+    },
+    "model_id": "face_detector",
+    "model_sha256": "64cfed94042e4c194df98c7ecd74b7fde5468f34e92dc83946af447d150f7593",
+    "parity": {
+      "images": 8,
+      "max_abs": 0.00537109375,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp32",
+    "provider_used": "tract-cpu",
+    "run_id": "WSL-O4-tract-fp32-face_detector-t4",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 3.878014,
+      "session_create": [
+        35.632734,
+        33.842681999999996,
+        33.51873
+      ],
+      "warm": {
+        "max": 6.405116,
+        "n": 100,
+        "p50": 3.312678,
+        "p95": 3.9663720000000002,
+        "p99": 4.575743999999999
+      }
+    }
+  },
+  {
+    "backend": "O4-tract",
+    "env": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "gpu": "none (CPU-only Linux sandbox)",
+      "gpu_driver": "n/a",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "n/a",
+      "os": "linux",
+      "os_build": "6.18.44-fc-v2641",
+      "ram_gb": 15.7,
+      "tract": "0.23.11"
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "reference",
+    "machine": "WSL",
+    "mem": {
+      "ram_delta_mb": 90.63671875,
+      "vram_delta_mb": null
+    },
+    "model_id": "face_landmarks",
+    "model_sha256": "91ebf26bc2bb8e946b183bb6cc2bf880a52d6117234a21f3ff71d93e0fc03086",
+    "parity": {
+      "images": 7,
+      "max_abs": 0.0002593994140625,
+      "nme_iod_mean": 7.505437581910103e-7,
+      "nme_iod_p95": 7.94634672729444e-7,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp32",
+    "provider_used": "tract-cpu",
+    "run_id": "WSL-O4-tract-fp32-face_landmarks-t4",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 22.516865,
+      "session_create": [
+        166.05735299999998,
+        167.613621,
+        178.81424700000002
+      ],
+      "warm": {
+        "max": 23.353373,
+        "n": 100,
+        "p50": 21.783807,
+        "p95": 22.712235,
+        "p99": 23.022552
+      }
+    }
+  },
+  {
+    "backend": "O4-tract",
+    "env": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "gpu": "none (CPU-only Linux sandbox)",
+      "gpu_driver": "n/a",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "n/a",
+      "os": "linux",
+      "os_build": "6.18.44-fc-v2641",
+      "ram_gb": 15.7,
+      "tract": "0.23.11"
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "reference",
+    "machine": "WSL",
+    "mem": {
+      "ram_delta_mb": 90.63671875,
+      "vram_delta_mb": null
+    },
+    "model_id": "selfie_multiclass_256",
+    "model_sha256": "979c89672fded5a2ae7407a10e42017710b250bd3fd4ece7db9bb10813c10d57",
+    "parity": {
+      "images": 8,
+      "iou_per_class": {
+        "bg": 0.999977171421051,
+        "body_skin": 1.0,
+        "clothes": 0.9999419450759888,
+        "face_skin": 1.0,
+        "hair": 1.0,
+        "others": 1.0
+      },
+      "max_abs": 0.000057637691497802734,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp32",
+    "provider_used": "tract-cpu",
+    "run_id": "WSL-O4-tract-fp32-selfie_multiclass_256-t4",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 222.392067,
+      "session_create": [
+        178.536484,
+        181.038758,
+        158.327344
+      ],
+      "warm": {
+        "max": 342.019588,
+        "n": 100,
+        "p50": 218.48323,
+        "p95": 249.455318,
+        "p99": 265.74233200000003
+      }
+    }
+  },
+  {
+    "backend": "O4-tract",
+    "env": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "gpu": "none (CPU-only Linux sandbox)",
+      "gpu_driver": "n/a",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "n/a",
+      "os": "linux",
+      "os_build": "6.18.44-fc-v2641",
+      "ram_gb": 15.7,
+      "tract": "0.23.11"
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "reference",
+    "machine": "WSL",
+    "mem": {
+      "ram_delta_mb": 90.63671875,
+      "ram_hwm_mb": 132.75390625,
+      "rss_mb_after_3_models": 98.5390625,
+      "rss_mb_after_env": 42.1171875,
+      "rss_mb_before_env": 42.1171875,
+      "vram_delta_mb": null
+    },
+    "model_id": "face_pipeline",
+    "parity": {
+      "detected_images": 7,
+      "images": 7,
+      "nme_iod_mean": 0.01822530574697469,
+      "nme_iod_p95": 0.11429920047521591,
+      "nonfinite": 0,
+      "pipeline_nme_by_variant": {
+        "backlit_dark": 0.11429920047521591,
+        "face_closeup": 0.0018598000751808286,
+        "flip": 0.0020938522648066282,
+        "lowcontrast_bright": 0.0036242578644305468,
+        "orig": 0.001402239897288382,
+        "rot_m30": 0.0013634366914629936,
+        "rot_p30": 0.0029343529604375362
+      },
+      "reference": "tflite"
+    },
+    "precision": "fp32",
+    "provider_used": "tract-cpu",
+    "run_id": "WSL-O4-tract-fp32-face_pipeline-t4",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 26.394879,
+      "infer": {
+        "max": 31.080586,
+        "n": 100,
+        "p50": 25.629041,
+        "p95": 28.33814,
+        "p99": 30.620933
+      },
+      "post": {
+        "max": 0.194887,
+        "n": 100,
+        "p50": 0.1444,
+        "p95": 0.180975,
+        "p99": 0.19035100000000002
+      },
+      "pre": {
+        "max": 5.760497000000001,
+        "n": 100,
+        "p50": 3.8254560000000004,
+        "p95": 4.761874000000001,
+        "p99": 5.022939000000001
+      },
+      "session_create": [],
+      "warm": {
+        "max": 36.987762000000004,
+        "n": 100,
+        "p50": 29.650789,
+        "p95": 32.851673,
+        "p99": 35.523151000000006
+      }
+    }
+  }
+]

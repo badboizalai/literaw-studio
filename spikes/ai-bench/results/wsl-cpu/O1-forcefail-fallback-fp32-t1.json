@@ -1,0 +1,243 @@
+[
+  {
+    "backend": "O1-ort-directml",
+    "env": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "gpu": "none (CPU-only Linux sandbox)",
+      "gpu_driver": "n/a",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=Release",
+      "os": "linux",
+      "os_build": "6.18.44-fc-v2641",
+      "ram_gb": 15.7,
+      "tract": "0.23.11"
+    },
+    "error": null,
+    "fallback": true,
+    "fallback_reason": "provider unavailable: SPIKE_FORCE_GPU_FAIL=1",
+    "label": "reference",
+    "machine": "WSL",
+    "mem": {
+      "ram_delta_mb": 157.15234375,
+      "vram_delta_mb": null
+    },
+    "model_id": "face_detector",
+    "model_sha256": "64cfed94042e4c194df98c7ecd74b7fde5468f34e92dc83946af447d150f7593",
+    "parity": {
+      "images": 8,
+      "max_abs": 0.01025390625,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp32",
+    "provider_used": "CPUExecutionProvider",
+    "run_id": "WSL-O1-ort-directml-fp32-face_detector-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 2.090862,
+      "session_create": [
+        7.98254,
+        5.395203,
+        5.635273
+      ],
+      "warm": {
+        "max": 2.0508369999999996,
+        "n": 20,
+        "p50": 1.715318,
+        "p95": 1.9123160000000001,
+        "p99": 2.0508369999999996
+      }
+    }
+  },
+  {
+    "backend": "O1-ort-directml",
+    "env": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "gpu": "none (CPU-only Linux sandbox)",
+      "gpu_driver": "n/a",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=Release",
+      "os": "linux",
+      "os_build": "6.18.44-fc-v2641",
+      "ram_gb": 15.7,
+      "tract": "0.23.11"
+    },
+    "error": null,
+    "fallback": true,
+    "fallback_reason": "provider unavailable: SPIKE_FORCE_GPU_FAIL=1",
+    "label": "reference",
+    "machine": "WSL",
+    "mem": {
+      "ram_delta_mb": 157.15234375,
+      "vram_delta_mb": null
+    },
+    "model_id": "face_landmarks",
+    "model_sha256": "91ebf26bc2bb8e946b183bb6cc2bf880a52d6117234a21f3ff71d93e0fc03086",
+    "parity": {
+      "images": 7,
+      "max_abs": 0.0002288818359375,
+      "nme_iod_mean": 6.712291938778694e-7,
+      "nme_iod_p95": 7.202767164926627e-7,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp32",
+    "provider_used": "CPUExecutionProvider",
+    "run_id": "WSL-O1-ort-directml-fp32-face_landmarks-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 11.804023,
+      "session_create": [
+        26.128926,
+        20.492628,
+        19.952358999999998
+      ],
+      "warm": {
+        "max": 12.265111000000001,
+        "n": 20,
+        "p50": 10.97582,
+        "p95": 11.621622,
+        "p99": 12.265111000000001
+      }
+    }
+  },
+  {
+    "backend": "O1-ort-directml",
+    "env": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "gpu": "none (CPU-only Linux sandbox)",
+      "gpu_driver": "n/a",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=Release",
+      "os": "linux",
+      "os_build": "6.18.44-fc-v2641",
+      "ram_gb": 15.7,
+      "tract": "0.23.11"
+    },
+    "error": null,
+    "fallback": true,
+    "fallback_reason": "provider unavailable: SPIKE_FORCE_GPU_FAIL=1",
+    "label": "reference",
+    "machine": "WSL",
+    "mem": {
+      "ram_delta_mb": 157.15234375,
+      "vram_delta_mb": null
+    },
+    "model_id": "selfie_multiclass_256",
+    "model_sha256": "979c89672fded5a2ae7407a10e42017710b250bd3fd4ece7db9bb10813c10d57",
+    "parity": {
+      "images": 8,
+      "iou_per_class": {
+        "bg": 0.999977171421051,
+        "body_skin": 1.0,
+        "clothes": 0.9999419450759888,
+        "face_skin": 1.0,
+        "hair": 1.0,
+        "others": 1.0
+      },
+      "max_abs": 0.00005626678466796875,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp32",
+    "provider_used": "CPUExecutionProvider",
+    "run_id": "WSL-O1-ort-directml-fp32-selfie_multiclass_256-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 75.07779500000001,
+      "session_create": [
+        34.426972,
+        26.792344999999997,
+        26.105032
+      ],
+      "warm": {
+        "max": 118.52573299999999,
+        "n": 20,
+        "p50": 88.928553,
+        "p95": 109.730474,
+        "p99": 118.52573299999999
+      }
+    }
+  },
+  {
+    "backend": "O1-ort-directml",
+    "env": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "gpu": "none (CPU-only Linux sandbox)",
+      "gpu_driver": "n/a",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=Release",
+      "os": "linux",
+      "os_build": "6.18.44-fc-v2641",
+      "ram_gb": 15.7,
+      "tract": "0.23.11"
+    },
+    "error": null,
+    "fallback": true,
+    "fallback_reason": "provider unavailable: SPIKE_FORCE_GPU_FAIL=1",
+    "label": "reference",
+    "machine": "WSL",
+    "mem": {
+      "ram_delta_mb": 157.15234375,
+      "ram_hwm_mb": 199.2734375,
+      "rss_mb_after_3_models": 116.16015625,
+      "rss_mb_after_env": 53.21875,
+      "rss_mb_before_env": 42.12109375,
+      "vram_delta_mb": null
+    },
+    "model_id": "face_pipeline",
+    "parity": {
+      "detected_images": 7,
+      "images": 7,
+      "nme_iod_mean": 0.01822533170759146,
+      "nme_iod_p95": 0.11429912596940994,
+      "nonfinite": 0,
+      "pipeline_nme_by_variant": {
+        "backlit_dark": 0.11429912596940994,
+        "face_closeup": 0.0018598177703097463,
+        "flip": 0.002093930495902896,
+        "lowcontrast_bright": 0.003624349134042859,
+        "orig": 0.0014023126568645239,
+        "rot_m30": 0.001363478135317564,
+        "rot_p30": 0.0029343077912926674
+      },
+      "reference": "tflite"
+    },
+    "precision": "fp32",
+    "provider_used": "CPUExecutionProvider",
+    "run_id": "WSL-O1-ort-directml-fp32-face_pipeline-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 13.894885,
+      "infer": {
+        "max": 13.896165,
+        "n": 20,
+        "p50": 12.778501,
+        "p95": 13.808822,
+        "p99": 13.896165
+      },
+      "post": {
+        "max": 0.012834,
+        "n": 20,
+        "p50": 0.009964,
+        "p95": 0.012366,
+        "p99": 0.012834
+      },
+      "pre": {
+        "max": 4.474938,
+        "n": 20,
+        "p50": 3.6767280000000007,
+        "p95": 4.329136,
+        "p99": 4.474938
+      },
+      "session_create": [],
+      "warm": {
+        "max": 18.004625,
+        "n": 20,
+        "p50": 16.493979,
+        "p95": 17.917772,
+        "p99": 18.004625
+      }
+    }
+  }
+]
