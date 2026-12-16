@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.local/contracts/models.lock.v2.delta.json",
+  "title": "SPEC-M02 — delta đề xuất cho models.lock.schema.json (SPEC-F00) → schema_version 2",
+  "description": "KHÔNG phải schema độc lập. Danh sách thuộc tính THÊM vào schema F00 qua change proposal (SPEC-M02 Q2). Giữ một file manifest duy nhất models/models.lock.json (DEC-001). Mọi trường v1 giữ nguyên; trường mới tùy chọn ở v1-dev, bắt buộc với entry ship:true ở v2.",
+  "x-literaw-change": {
+    "target": "specs/features/SPEC-F00-monorepo-ci/contracts/models.lock.schema.json",
+    "top_level": {
+      "schema_version": { "enum": [1, 2] },
+      "lock_seq": { "type": "integer", "minimum": 1, "description": "Tăng nghiêm ngặt mỗi lần phát hành lock; chống rollback (REQ-M02-05). Bắt buộc khi schema_version = 2." },
+      "min_app_version": { "type": "string", "description": "semver; app cũ hơn bỏ qua bản lock này" },
+      "blocklist": {
+        "type": "array",
+        "description": "Cấu hình GPU/driver không dùng cho AI GPU (REQ-M02-11)",
+        "items": {
+          "type": "object",
+          "required": ["vendor_id", "reason"],
+          "additionalProperties": false,
+          "properties": {
+            "vendor_id": { "type": "string", "pattern": "^0x[0-9A-Fa-f]{4}$" },
+            "device_ids": { "type": "array", "items": { "type": "string", "pattern": "^0x[0-9A-Fa-f]{4}$" } },
+            "driver_min": { "type": "string" },
+            "driver_max": { "type": "string" },
+            "precision": { "enum": ["fp16", "all"] },
+            "models": { "type": "array", "items": { "type": "string" } },
+            "reason": { "type": "string" }
+          }
+        }
+      }
+    },
+    "model_properties": {
+      "revoked": { "type": "boolean", "default": false },
+      "revoked_reason_key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$", "description": "i18n key (DEC-007)" },
+      "classes": { "type": "array", "items": { "type": "string" }, "description": "Tên lớp đầu ra theo thứ tự kênh (segmentation)" },
+      "pre_post_impl": { "type": "string", "description": "Adapter Rust xử lý model, vd. 'm03.blazeface_short@1', 'm04.selfie_multiclass@1'; app không biết adapter → model bị bỏ qua" },
+      "io": {
+        "type": "object",
+        "required": ["inputs", "outputs", "canary"],
+        "additionalProperties": false,
+        "properties": {
+          "inputs": { "type": "array", "items": { "$ref": "#/$defs/tensor" } },
+          "outputs": { "type": "array", "items": { "$ref": "#/$defs/tensor" } },
+          "norm": { "type": "string", "description": "vd. 'rgb01' (0..1), 'rgb_m11' (−1..1), 'imagenet'" },
+          "color": { "enum": ["srgb8", "srgb_linear", "rec2020_linear"], "description": "Không gian màu ảnh đầu vào mong đợi" },
+          "canary": {
+            "type": "object",
+            "required": ["seed", "tol_max_abs"],
+            "additionalProperties": false,
+            "properties": {
+              "seed": { "type": "integer", "minimum": 0 },
+              "tol_max_abs": { "type": "number", "exclusiveMinimum": 0 },
+              "expected_sha256_cpu_fp32": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+            }
+          }
+        }
+      },
+      "requirements": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "min_vram_mb": { "type": "integer", "minimum": 0 },
+          "ram_mb": { "type": "integer", "minimum": 0 },
+          "opset": { "type": "integer", "minimum": 13 },
+          "ort_min": { "type": "string" },
+          "providers": { "type": "array", "items": { "enum": ["directml", "winml", "cpu", "tract"] } },
+          "est_ms": { "type": "object", "additionalProperties": { "type": "number" }, "description": "{tier_a_gpu, tier_b_gpu, tier_c_gpu, cpu} — từ model-qa/F03" }
+        }
+      },
+      "file_properties": {
+        "url_path": { "type": "string", "pattern": "^v1/[a-z0-9-]+/[0-9A-Za-z.+-]+/[A-Za-z0-9._-]+$", "description": "Đường dẫn tương đối dưới {MODELS_HOST}; thiếu = không tải được (chỉ bundled)" },
+        "bundled": { "type": "boolean", "default": false, "description": "true = đóng gói trong installer (resources/models/)" }
+      }
+    },
+    "allOf_additions": [
+      { "if": { "properties": { "schema_version": { "const": 2 } } }, "then": { "required": ["lock_seq"] } },
+      { "description": "entry ship:true ở v2 PHẢI có io, requirements, pre_post_impl và mỗi file có (url_path hoặc bundled:true)" }
+    ],
+    "signature": {
+      "file": "models/models.lock.json.sig",
+      "algo": "ed25519 trên byte chính xác của models.lock.json (định dạng minisign hoặc thô — SPEC-M02 Q11)",
+      "keys": "MODELS_PUBKEYS nhúng binary (hiện tại + dự phòng); khóa riêng ở GitHub environment 'release'; tách biệt khóa updater (07_SEC §4) và license (ADR-010)"
+    }
+  },
+  "$defs": {
+    "tensor": {
+      "type": "object",
+      "required": ["name", "shape", "dtype"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "shape": { "type": "array", "items": { "type": "integer" }, "description": "−1 = động" },
+        "dtype": { "enum": ["f32", "f16", "u8", "i64"] },
+        "layout": { "enum": ["nhwc", "nchw", "flat"] }
+      }
+    }
+  }
+}

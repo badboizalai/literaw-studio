@@ -1,0 +1,55 @@
+{
+  "schema_version": 2,
+  "lock_seq": 1,
+  "min_app_version": "1.0.0",
+  "generated_by": "SPEC-M02 example — minh họa cấu trúc v2; entry thật của từng model nằm ở SPEC-M03/contracts và SPEC-M04/contracts. sha256/size = placeholder (KHÔNG hợp lệ).",
+  "blocklist": [
+    {
+      "vendor_id": "0x8086",
+      "device_ids": ["0x5917"],
+      "driver_max": "26.20.100.7262",
+      "precision": "fp16",
+      "reason": "Ví dụ: fp16 sai số trên UHD 620 driver cũ (điền từ F03 SQ6/RISK-005)"
+    }
+  ],
+  "models": [
+    {
+      "id": "example-segmenter",
+      "version": "1.0.0",
+      "task": "other",
+      "source": { "url": "https://example.invalid/upstream", "upstream_version": "x.y", "retrieved_on": "2026-12-16" },
+      "licenses": {
+        "code":    { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "https://example.invalid/LICENSE", "grade": "primary" } ] },
+        "weights": { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "https://example.invalid/model-card", "grade": "primary" } ] },
+        "dataset": { "id": "LicenseRef-Proprietary-Owned", "commercial_ok": "yes", "evidence": [ { "ref": "models/LICENSES/example-segmenter/DATASET.md", "grade": "primary" } ] }
+      },
+      "verdict": "GREEN",
+      "commercial": "yes",
+      "classes": ["background", "foreground"],
+      "pre_post_impl": "example.segmenter@1",
+      "io": {
+        "inputs":  [ { "name": "input",  "shape": [1, 256, 256, 3], "dtype": "f32", "layout": "nhwc" } ],
+        "outputs": [ { "name": "output", "shape": [1, 256, 256, 2], "dtype": "f32", "layout": "nhwc" } ],
+        "norm": "rgb01",
+        "color": "srgb8",
+        "canary": { "seed": 42, "tol_max_abs": 0.01 }
+      },
+      "requirements": {
+        "min_vram_mb": 64, "ram_mb": 60, "opset": 17, "ort_min": "TBD-ADR-013",
+        "providers": ["directml", "cpu"],
+        "est_ms": { "tier_a_gpu": 4, "tier_b_gpu": 8, "tier_c_gpu": 25, "cpu": 40 }
+      },
+      "files": [
+        { "name": "example.fp16.onnx", "sha256": "TODO-placeholder", "size": 1, "format": "onnx", "precision": "fp16", "url_path": "v1/example-segmenter/1.0.0/example.fp16.onnx", "bundled": false },
+        { "name": "example.fp32.onnx", "sha256": "TODO-placeholder", "size": 1, "format": "onnx", "precision": "fp32", "url_path": "v1/example-segmenter/1.0.0/example.fp32.onnx", "bundled": false }
+      ],
+      "notice_files": ["LICENSE", "NOTICE"],
+      "attribution": "Example © Owner, Apache License 2.0",
+      "ship": true,
+      "dev_only": false,
+      "revoked": false,
+      "spec_refs": ["SPEC-M02"],
+      "notes": "Minh họa: fp16 dùng cho GPU Tier A/B; fp32 cho CPU/Tier C/force_fp32."
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+---
+id: VER-M03
+spec: SPEC-M03
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-M03 (Face detection + 478 landmarks)
+
+> Skeleton. Ô `…` = chưa đo. Không đưa ảnh khuôn mặt người thật vào báo cáo (chỉ chỉ số; overlay minh họa dùng ảnh tổng hợp/CC0).
+
+## 0. Cấu hình
+| Mục | Giá trị |
+|---|---|
+| Model (id@ver, sha256 rút gọn) | detector … · landmarks … · full-range (nếu có) … |
+| Provider/precision | CPU fp32 … · GPU fp16 … (ADR-013) |
+| Bộ eval (phiên bản manifest, số ảnh/người/mặt) | portrait … · group … · hard … · negative … |
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng |
+|---|---|---|---|---|
+| AC-M03-01 | 01, 16 | TC-INT-FACE-001 | … | … |
+| AC-M03-02 | 02, 08 | TC-UNIT-FACE-001, TC-INT-FACE-002 | … | … |
+| AC-M03-03 | 03, 06, 14 | TC-GOLD-FACE-002, TC-INT-FACE-003 | … | … |
+| AC-M03-04 | 04, 07, 13 | TC-INT-AI-003, TC-GOLD-FACE-001 | … | … |
+| AC-M03-05 | 13 | TC-GOLD-FACE-003 | … | … |
+| AC-M03-06 | 05, 09 | TC-GOLD-FACE-004, TC-INT-FACE-004 | … | … |
+| AC-M03-07 | 10 | TC-INT-FACE-005 | … | … |
+| AC-M03-08 | 11 | TC-INT-FACE-006 | … | … |
+| AC-M03-09 | 08, 12 | TC-UNIT-FACE-002, TC-INT-FACE-007 | … | … |
+| AC-M03-10 | 15 | TC-INT-FACE-008 | … | … |
+| AC-M03-11 | 03 | TC-INT-FACE-009, TC-PERF-FACE-001 | … | … |
+| (unit/e2e) | — | TC-UNIT-FACE-003…007, TC-E2E-FACE-001 | … | … |
+
+## 2. Ngân sách hiệu năng (p95, ms)
+| Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
+|---|---|---|---|---|---|
+| Analysis image | … / ≤10 | … / ≤20 | … / ≤40 | … / ≤60 | … |
+| Detect P1+P2 | … / ≤15 | … / ≤35 | … / ≤90 | … / ≤120 | … |
+| Landmark/mặt | … / ≤6 | … / ≤15 | … / ≤35 | … / ≤50 | … |
+| Tổng 1 mặt 24MP | … / ≤40 | … / ≤80 | … / ≤180 | … / ≤250 | … |
+| Tổng 1 mặt 61MP | … / ≤50 | … / ≤100 | … / ≤220 | … / ≤300 | … |
+| Nhóm 40 mặt 45MP (P3) | … / ≤500 | … / ≤1200 | … / ≤3000 | … / ≤4000 | … |
+| Cache hit | … / ≤5 | | | | … |
+| VRAM resident / RAM tạm | … / ≤60 MB · … / ≤32 MB | | | | … |
+
+## 3. Chính xác
+| Chỉ số | Ngưỡng | CPU fp32 | GPU fp16 | Đạt |
+|---|---|---|---|---|
+| Recall IOD ≥ 40 px | ≥ 0,98 | … | … | … |
+| Recall IOD 20–40 px (P3) | ≥ 0,95 | … | … | … |
+| FP / 100 negative | ≤ 2 | … | … | … |
+| NME 34 điểm mean / p95 | ≤ 3,5% / ≤ 7% | … | … | … |
+| NME mắt / môi | ≤ 3% / ≤ 3,5% | … | … | … |
+| Tâm mống mắt | ≤ 2% IOD | … | … | … |
+| 24 vs 61MP | ≤ 0,5% IOD | … | … | … |
+
+## 4. Bias theo Monk Skin Tone
+| Nhóm Monk | n người / n mặt | Recall (CI95) | NME mean (CI95) | Ghi chú |
+|---|---|---|---|---|
+| 1–3 | … | … | … | … |
+| 4–5 | … | … | … | … |
+| 6–7 | … | … | … | … |
+| 8–10 | … | … | … | "không đủ dữ liệu" nếu n < 30 |
+| **Chênh max** | | ≤ 2 điểm % → … | ≤ 0,5% IOD → … | |
+Lát cắt bổ sung (báo cáo, không gate): ngược sáng, đèn tungsten, kính, khẩu trang, nón lá, trẻ em, > 60 tuổi.
+
+## 5. i18n / Tooltip / Guide / A11y
+- [ ] `retouch.face.*` vi/en  - [ ] tooltip ≤ 80  - [ ] guide `07-retouch-chan-dung#phan-tich-khuon-mat`  - [ ] chọn mặt bằng bàn phím, overlay không chỉ dựa vào màu
+
+## 6. Hiến chương
+- [ ] 1.3/1.4 không landmark ra mạng/log  - [ ] 4.2 CPU tham chiếu  - [ ] 7.4 bias gate  - [ ] 8 approval Legal  - [ ] 9 attribution MediaPipe  - [ ] 12 không crash khi không mặt/thiếu model
+
+## 7. Vấn đề tồn đọng & ngoại lệ
+- Q1–Q12 → kết luận: …
+
+## 8. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___  AI Eng: ___  Imaging: ___  Legal: ___

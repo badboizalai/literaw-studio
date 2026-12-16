@@ -1,0 +1,97 @@
+{
+  "schema_version": 2,
+  "lock_seq": 1,
+  "generated_by": "SPEC-M03 — entry đề xuất (lock v2, SPEC-M02 delta). Thay entry dev_only 'mediapipe-face-landmarker' của F03 bằng 2 entry tách detector/landmarks cho ship. sha256/size/io chính xác điền ở T-M03-01 từ kết quả F03 (placeholder KHÔNG hợp lệ). ship=false cho tới khi Legal approval (Q11).",
+  "models": [
+    {
+      "id": "mediapipe-face-detector-short",
+      "version": "1.0.0",
+      "task": "face_detection",
+      "source": { "url": "https://github.com/google-ai-edge/mediapipe", "upstream_version": "face_landmarker.task → face_detector.tflite (BlazeFace short-range); ghi bản/ngày tải", "retrieved_on": "2026-12-17" },
+      "licenses": {
+        "code":    { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE", "grade": "primary" } ] },
+        "weights": { "id": "Apache-2.0", "commercial_ok": "conditional", "evidence": [ { "ref": "google-ai-edge/mediapipe issue #6425 — maintainer 2026-12-11 xác nhận MediaPipe materials gồm weights dùng/phân phối thương mại (02_AI_MODEL_LICENSE_MATRIX §2)", "grade": "primary" }, { "ref": "Model card BlazeFace (chưa đọc trực tiếp)", "grade": "unverified" } ] },
+        "dataset": { "id": "LicenseRef-Undisclosed", "commercial_ok": "unknown", "evidence": [ { "ref": "Dữ liệu nội bộ Google không công bố (02_AI_MODEL_LICENSE_MATRIX §2)", "grade": "secondary" } ] }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "pre_post_impl": "m03.blazeface_short@1",
+      "io": {
+        "inputs":  [ { "name": "TBD-F03", "shape": [-1, 128, 128, 3], "dtype": "f32", "layout": "nhwc" } ],
+        "outputs": [ { "name": "TBD-F03-regressors", "shape": [-1, 896, 16], "dtype": "f32", "layout": "flat" }, { "name": "TBD-F03-classificators", "shape": [-1, 896, 1], "dtype": "f32", "layout": "flat" } ],
+        "norm": "TBD-F03 (dự kiến rgb_m11)",
+        "color": "srgb8",
+        "canary": { "seed": 3001, "tol_max_abs": 0.01 }
+      },
+      "requirements": { "min_vram_mb": 20, "ram_mb": 15, "opset": 17, "ort_min": "TBD-ADR-013", "providers": ["directml", "cpu"], "est_ms": { "tier_b_gpu": 2, "cpu": 5 } },
+      "files": [
+        { "name": "face_landmarker.task", "sha256": "TODO-T-M03-01", "size": 1, "format": "task" },
+        { "name": "face_detector_short.fp16.onnx", "sha256": "TODO-T-M03-01", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "face_landmarker.task", "conversion": "TODO (tf2onnx x.y --opset 17; onnxconverter-common keep_io_types)", "bundled": true },
+        { "name": "face_detector_short.fp32.onnx", "sha256": "TODO-T-M03-01", "size": 1, "format": "onnx", "precision": "fp32", "derived_from": "face_landmarker.task", "conversion": "TODO", "bundled": true }
+      ],
+      "notice_files": ["LICENSE", "NOTICE"],
+      "attribution": "MediaPipe Face Detector (BlazeFace) © Google LLC, Apache License 2.0; converted to ONNX by LiteRAW (derivative)",
+      "ship": false,
+      "dev_only": false,
+      "revoked": false,
+      "spec_refs": ["SPEC-M03", "SPEC-F03"],
+      "notes": "Bundled trong installer (SPEC-M02 Q4). Ship=true chỉ sau approval Legal (SPEC-M03 Q11)."
+    },
+    {
+      "id": "mediapipe-face-landmarks-478",
+      "version": "1.0.0",
+      "task": "face_landmarks",
+      "source": { "url": "https://github.com/google-ai-edge/mediapipe", "upstream_version": "face_landmarker.task → face_landmarks_detector.tflite (478 điểm, có iris)", "retrieved_on": "2026-12-17" },
+      "licenses": {
+        "code":    { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE", "grade": "primary" } ] },
+        "weights": { "id": "Apache-2.0", "commercial_ok": "conditional", "evidence": [ { "ref": "google-ai-edge/mediapipe issue #6425 (maintainer 2026-12-11)", "grade": "primary" }, { "ref": "Model card Face Mesh V2 (chưa đọc trực tiếp)", "grade": "unverified" } ] },
+        "dataset": { "id": "LicenseRef-Undisclosed", "commercial_ok": "unknown", "evidence": [ { "ref": "Không công bố (02_AI_MODEL_LICENSE_MATRIX §2)", "grade": "secondary" } ] }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "pre_post_impl": "m03.face_landmarks_478@1",
+      "io": {
+        "inputs":  [ { "name": "TBD-F03", "shape": [1, 256, 256, 3], "dtype": "f32", "layout": "nhwc" } ],
+        "outputs": [ { "name": "TBD-F03-landmarks", "shape": [1, 1, 1, 1434], "dtype": "f32", "layout": "flat" }, { "name": "TBD-F03-presence", "shape": [1, 1, 1, 1], "dtype": "f32", "layout": "flat" } ],
+        "norm": "TBD-F03 (dự kiến rgb01)",
+        "color": "srgb8",
+        "canary": { "seed": 3002, "tol_max_abs": 0.5 }
+      },
+      "requirements": { "min_vram_mb": 30, "ram_mb": 25, "opset": 17, "ort_min": "TBD-ADR-013", "providers": ["directml", "cpu"], "est_ms": { "tier_b_gpu": 5, "cpu": 20 } },
+      "files": [
+        { "name": "face_landmarks_478.fp16.onnx", "sha256": "TODO-T-M03-01", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "face_landmarker.task", "conversion": "TODO", "bundled": true },
+        { "name": "face_landmarks_478.fp32.onnx", "sha256": "TODO-T-M03-01", "size": 1, "format": "onnx", "precision": "fp32", "derived_from": "face_landmarker.task", "conversion": "TODO", "bundled": true }
+      ],
+      "notice_files": ["LICENSE", "NOTICE"],
+      "attribution": "MediaPipe Face Landmarker © Google LLC, Apache License 2.0; converted to ONNX by LiteRAW (derivative); landmark region tables adapted from MediaPipe face_mesh_connections (Apache-2.0)",
+      "ship": false,
+      "dev_only": false,
+      "revoked": false,
+      "spec_refs": ["SPEC-M03", "SPEC-F03"],
+      "notes": "canary.tol_max_abs đơn vị pixel crop 256² (≤ 0,5 px)."
+    },
+    {
+      "id": "mediapipe-face-detector-full",
+      "version": "0.1.0-eval",
+      "task": "face_detection",
+      "source": { "url": "https://github.com/google-ai-edge/mediapipe", "upstream_version": "BlazeFace full-range (sparse) 192² — CHỈ đánh giá (SPEC-M03 Q4)", "retrieved_on": "2026-12-17" },
+      "licenses": {
+        "code":    { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE", "grade": "primary" } ] },
+        "weights": { "id": "Apache-2.0", "commercial_ok": "unknown", "evidence": [ { "ref": "Chưa xác minh riêng cho full-range; giả định theo #6425 chung", "grade": "unverified" } ] },
+        "dataset": { "id": "LicenseRef-Undisclosed", "commercial_ok": "unknown", "evidence": [ { "ref": "Không công bố", "grade": "unverified" } ] }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "files": [
+        { "name": "face_detection_full_range_sparse.tflite", "sha256": "TODO-T-M03-09", "size": 1, "format": "tflite" }
+      ],
+      "notice_files": ["LICENSE", "NOTICE"],
+      "attribution": "MediaPipe Face Detector full-range © Google LLC, Apache License 2.0",
+      "ship": false,
+      "dev_only": true,
+      "revoked": false,
+      "spec_refs": ["SPEC-M03"],
+      "notes": "dev_only cho tới khi Q4 quyết định + Legal."
+    }
+  ]
+}

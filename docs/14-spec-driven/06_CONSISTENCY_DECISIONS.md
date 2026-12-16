@@ -36,3 +36,14 @@ Ghi các mâu thuẫn phát hiện khi viết spec và quyết định của Tec
 | DEC-026 | Trích dẫn NĐ 13/2023 cũ | Theo BLK-011: Luật 91/2025/QH15 + NĐ 356/2025 |
 | DEC-027 | BOM thiếu crate lõi | Thêm nhóm "Core utility" vào BOM: serde, serde_json, thiserror, anyhow, rayon, crossbeam, parking_lot, blake3, memmap2, tracing, json-patch (RFC 6902) — license MIT/Apache; chốt ở T-F00 |
 | DEC-028 | Tên event preview `dev://preview-frame` vs `preview://frame` | **`dev://preview-frame`** (khớp SPEC-F04 contracts); tiền tố `dev://` cho mọi event của module Develop |
+
+## Đợt 3 (sau SPEC-M02..M04)
+| ID | Mâu thuẫn | Quyết định |
+|---|---|---|
+| DEC-029 | Domain CDN `.app` vs `.vn` | Dùng placeholder **`cdn.<domain-thương-mại>`** cho tới khi chốt tên (BLK-003); spec viết `cdn.literaw.example` |
+| DEC-030 | Event `ai://download-progress` vs `job://*` (F04) | Mọi tác vụ dài dùng **`job://progress`, `job://done`, `job://failed`** với trường `kind` (vd. `ai.model_download`, `export.batch`); không tạo namespace `ai://` |
+| DEC-031 | Ngưỡng bias tông da 3 vs 5 điểm % | **Gate phát hành: chênh lệch giữa các nhóm Monk ≤ 5 điểm %**; mục tiêu thiết kế ≤ 3 |
+| DEC-032 | IoU theo class: FR-067 vs TC-INT-AI-001 (còn BiSeNet) | **Ngưỡng trong SPEC-M04 thay thế**; FR-067 và TC-INT-AI-001 cập nhật theo Track A (DEC-004) |
+| DEC-033 | NFR-034 (tất định) vs mask AI khác GPU | NFR-034 áp cho pipeline **không AI**. Mask AI: tính một lần, **cache theo (hash ảnh, model@version)** cục bộ; giữa các provider yêu cầu IoU ≥ 0.98 so với tham chiếu CPU |
+| DEC-034 | Node đồ thị A01–A04 cần sửa SPEC-P02; `face_index` cần sửa SPEC-P13 | Chấp nhận; thực hiện bằng change proposal **CHG-001 (P02)**, **CHG-002 (P13)** trước khi P02/P13 Approved |
+| DEC-035 | Tổng VRAM model có thể vượt NFR-018 | Scheduler M02 **nạp tuần tự + giải phóng LRU**, không bao giờ giữ đồng thời quá ngân sách NFR-018; quá ngân sách → chạy CPU cho model kém ưu tiên |

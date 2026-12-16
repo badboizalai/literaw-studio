@@ -1,0 +1,73 @@
+---
+id: VER-M02
+spec: SPEC-M02
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-M02 (AI runtime)
+
+> Skeleton. Ô `…` = chưa đo; không điền ước lượng. Backend/phiên bản ghi theo ADR-013 (đề xuất).
+
+## 0. Cấu hình đã kiểm
+| Thành phần | Giá trị |
+|---|---|
+| `ort` / ONNX Runtime / DirectML (DEC-008) | … / … / … |
+| Backend mặc định & thứ tự fallback (ADR-013) | … |
+| Lock `schema_version` / `lock_seq` | … / … |
+| `{MODELS_HOST}` (Q3) | … |
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng |
+|---|---|---|---|---|
+| AC-M02-01 | 01, 02, 03 | TC-UNIT-AIRT-001, TC-INT-AIRT-001 | … | … |
+| AC-M02-02 | 04 | TC-INT-AI-009, TC-INT-AIRT-002 | … | … |
+| AC-M02-03 | 05 | TC-UNIT-AIRT-002 | … | … |
+| AC-M02-04 | 06, 07 | TC-E2E-AIRT-001, TC-INT-AIRT-003 | … | … |
+| AC-M02-05 | 07, 08 | TC-INT-AIRT-004, TC-INT-AIRT-005 | … | … |
+| AC-M02-06 | 09, 10, 17 | TC-E2E-AIRT-002, TC-INT-AIRT-006 | … | … |
+| AC-M02-07 | 11, 22 | TC-INT-AIRT-007 | … | … |
+| AC-M02-08 | 12, 13 | TC-INT-AI-007, TC-INT-AIRT-008 | … | … |
+| AC-M02-09 | 14, 15 | TC-INT-AI-008, TC-PERF-AIRT-001 | … | … |
+| AC-M02-10 | 16 | TC-INT-AIRT-009 | … | … |
+| AC-M02-11 | 19 | TC-INT-AIRT-010 | … | … |
+| AC-M02-12 | 20 | TC-UNIT-AIRT-003 | … | … |
+| AC-M02-13 | 21, 23 | TC-E2E-AIRT-003, TC-UNIT-AIRT-004 | … | … |
+| AC-M02-14 | 24 | TC-INT-AIRT-011 | … | … |
+| (unit) | — | TC-UNIT-AIRT-005…008 | … | … |
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| RAM idle tăng (AI chưa dùng) | 0 MB (± 5) | … | M-B | … |
+| Khởi tạo runtime | ≤ 300 ms (A/B), ≤ 600 ms (C) | … | M-A/M-B/M-I | … |
+| Session cold Track A | ≤ 1,5 s GPU B; ≤ 0,8 s CPU | … | M-B | … |
+| Canary | ≤ 50 ms | … | M-B | … |
+| sha256 | ≥ 400 MB/s | … | M-B | … |
+| Overhead run | ≤ 2 ms p95 | … | M-B | … |
+| VRAM AI / Track A resident | ≤ ai_budget / ≤ 300 MB | … | M-B | … |
+| RAM AI CPU (Track A) | ≤ 250 MB | … | M-B | … |
+| Hủy | ≤ 200 ms | … | CI | … |
+| Kích thước runtime DLL / Track A bundled | installer ≤ 150 MB / ≤ 25 MB | … | CI | … |
+| 0 kết nối khi Air-gapped | 0 | … | M-B | … |
+| 0 panic / 1.000 lỗi giả lập | 0 | … | CI | … |
+
+## 3. Provider/fallback theo máy
+| Máy | Adapter chọn | Precision | Canary | Fallback xảy ra? | Ghi chú blocklist |
+|---|---|---|---|---|---|
+| M-I | … | … | … | … | … |
+| M-B | … | … | … | … | … |
+| M-A | … | … | … | … | … |
+| M-10 (Win10 22H2) | … | … | … | … | … |
+| CI (WARP/CPU) | … | … | … | … | ci-smoke |
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] vi/en đủ key (`common.settings.ai.*`, `common.dialog.model_download.*`, `common.status.ai.*`, `app.about.models.*`)  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `12-ai-va-quyen-rieng-tu`  - [ ] dialog bàn phím/aria/tương phản
+
+## 5. Hiến chương
+- [ ] 1 offline/không gửi dữ liệu khuôn mặt  - [ ] 2 thu hồi không phá dữ liệu  - [ ] 3 RAM idle/VRAM  - [ ] 8 gate CI + runtime, notices  - [ ] 12 ký lock, sha256, không panic  - [ ] 13 ADR-013 tham chiếu, CHG schema v2 duyệt
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q1–Q14 → kết luận: …
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___  AI Eng: ___  Legal: ___

@@ -1,0 +1,99 @@
+---
+id: VER-M04
+spec: SPEC-M04
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-M04 (Face/skin parsing Track A)
+
+> Skeleton. Ô `…` = chưa đo. Không đưa ảnh người thật vào báo cáo; overlay minh họa dùng ảnh tổng hợp/CC0.
+
+## 0. Cấu hình & quyết định
+| Mục | Giá trị |
+|---|---|
+| Model (id@ver, sha256 rút gọn) | Multiclass … · Segmenter … |
+| Xác nhận văn bản Multiclass (Q1) | có/không — link … — ngày … |
+| Cấp phát hành mặc định 1.0 | Full / Reduced — quyết định PO ngày … |
+| Provider/precision | CPU fp32 … · GPU fp16 … (ADR-013) |
+| Bộ eval (manifest, số ảnh/người) | asian … · monk … · hard … · teeth … |
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng |
+|---|---|---|---|---|
+| AC-M04-01 | 01, 09 | TC-INT-PARSE-001 | … | … |
+| AC-M04-02 | 02, 05, 14 | TC-INT-AI-001, TC-GOLD-PARSE-001 | … | … |
+| AC-M04-03 | 03, 04 | TC-GOLD-PARSE-002 | … | … |
+| AC-M04-04 | 06 | TC-INT-PARSE-002, TC-GOLD-PARSE-003 | … | … |
+| AC-M04-05 | 07, 12 | TC-UNIT-PARSE-001, TC-INT-PARSE-003 | … | … |
+| AC-M04-06 | 08 | TC-INT-PARSE-004 | … | … |
+| AC-M04-07 | 10, 15 | TC-GOLD-PARSE-004 | … | … |
+| AC-M04-08 | 11 | TC-GOLD-PARSE-005 | … | … |
+| AC-M04-09 | 13 | TC-UNIT-PARSE-002, TC-INT-PARSE-005, TC-INT-AI-002 | … | … |
+| AC-M04-10 | 15 | TC-GOLD-PARSE-006 | … | … |
+| AC-M04-11 | 16, 17 | TC-INT-PARSE-006 | … | … |
+| AC-M04-12 | 18 | TC-INT-PARSE-007 | … | … |
+| (unit/e2e) | — | TC-UNIT-PARSE-003…008, TC-E2E-PARSE-001 | … | … |
+
+## 2. Hiệu năng (p95, ms; `A03` không gồm M03)
+| Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
+|---|---|---|---|---|---|
+| Multiclass 2 lượt | … / ≤10 | … / ≤30 | … / ≤70 | … / ≤200 | … |
+| Hợp nhất + polygon | … / ≤25 | … / ≤60 | … / ≤150 | … / ≤400 | … |
+| GF refine @4096 | … / ≤30 | … / ≤80 | … / ≤250 | … / ≤900 | … |
+| Tổng A03 24MP | … / ≤80 | … / ≤200 | … / ≤500 | … / ≤1600 | … |
+| Tổng A03 61MP | … / ≤100 | … / ≤250 | … / ≤600 | … / ≤2000 | … |
+| Mỗi mặt thêm | … / +8 | … / +20 | … / +50 | … / +150 | … |
+| A04 preview / tile 1024² | … | … | … | … | … |
+| Cache hit | … / ≤10 | | | | … |
+| M03+M04 vs NFR-011 | | … / < 2000 | | … / < 8000 | … |
+| VRAM resident / đỉnh refine | … / ≤80 MB · … / ≤200 MB | | | | … |
+
+## 3. Chất lượng (IoU α ≥ 0,5)
+| Lớp | Mục tiêu / floor | Full CPU | Full GPU | Reduced | Basic | Đạt |
+|---|---|---|---|---|---|---|
+| face_skin | 0,90 / 0,85 | … | … | … (≥0,85) | … (≥0,80) | … |
+| skin_all | 0,88 / 0,85 | … | … | … | — | … |
+| body_skin | 0,85 / 0,80 | … | … | … | — | … |
+| hair | 0,85 / 0,80 | … | … | — | — | … |
+| clothes | 0,85 / 0,75 | … | … | — | — | … |
+| eye | 0,85 / 0,75 | … | … | … | … | … |
+| iris | 0,85 / 0,75 | … | … | … | … | … |
+| brow | 0,85 / 0,65 | … | … | … | … | … |
+| lips | 0,85 / 0,80 | … | … | … | … | … |
+| mouth_inner | 0,80 / 0,70 | … | … | … | … | … |
+| teeth | 0,85 / 0,70 | … | … | … | … | … |
+| mIoU bộ phận | 0,85 / 0,75 | … | … | … | … | … |
+| Leakage mắt/mày/môi | ≤ 1% / ≤ 2% | … | … | … | … | … |
+| Boundary-F hair / face_skin | 0,80 / 0,85 | … | … | — | — | … |
+| GPU vs CPU IoU / mean Δα | ≥ 0,98 / ≤ 2/255 | — | … | … | … | … |
+
+## 4. Bias theo Monk (IoU, CI95)
+| Nhóm | n người | face_skin | skin_all | hair | lips | eye | Cấp |
+|---|---|---|---|---|---|---|---|
+| 1–3 | … | … | … | … | … | … | Full |
+| 4–5 | … | … | … | … | … | … | Full |
+| 6–7 | … | … | … | … | … | … | Full |
+| 8–10 | … | … | … | … | … | … | Full |
+| **Chênh max** | | ≤ 3 → … | ≤ 3 → … | ≤ 5 → … | ≤ 5 → … | ≤ 5 → … | |
+Lặp bảng cho Reduced và Basic nếu ship. Lát cắt báo cáo: ngược sáng, tungsten, neon, makeup cô dâu, kính, râu, tuổi > 60.
+
+## 5. i18n / Tooltip / Guide / A11y
+- [ ] `edit.mask.person_*`, `edit.mask.ai_capability.*`, `edit.mask.ai_low_confidence` vi/en  - [ ] tooltip ≤ 80  - [ ] guide `05-mask-chinh-cuc-bo#mask-bo-phan-nguoi`  - [ ] bàn phím/AA
+
+## 6. Hiến chương
+- [ ] 1 không mask/polygon ra mạng/log  - [ ] 4.2 GF CPU tham chiếu, GPU parity  - [ ] 7.1 bảo vệ mắt/môi mặc định  - [ ] 7.4 bias mọi cấp ship  - [ ] 8 approval Multiclass/Segmenter  - [ ] 9 clean-room (bài báo GF)  - [ ] 12 hạ cấp thay vì lỗi
+
+## 7. BLK-008 (02_AI_MODEL_LICENSE_MATRIX §8.4)
+| Điều kiện | Trạng thái | Bằng chứng |
+|---|---|---|
+| #1 Xác nhận văn bản Multiclass + Landmarker (hoặc chuyển Segmenter) | … | … |
+| #2 face_skin IoU ≥ 0,90 trên 200 ảnh người Á | … | … |
+| #3 lock đủ checklist mọi model | … | … |
+| #4 Kế hoạch Track B có ngân sách + nguồn ảnh (appendix-track-b.md) | … | … |
+→ BLK-008: Mở / Mitigating / Closed — …
+
+## 8. Vấn đề tồn đọng & ngoại lệ
+- Q1–Q13 → kết luận: …  · Ngoại lệ NFR-034 (Q8): ADR …
+
+## 9. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___  PO: ___  AI Eng: ___  Imaging: ___  Legal: ___

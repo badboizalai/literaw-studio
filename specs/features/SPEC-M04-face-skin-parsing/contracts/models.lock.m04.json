@@ -1,0 +1,77 @@
+{
+  "schema_version": 2,
+  "lock_seq": 1,
+  "generated_by": "SPEC-M04 — entry đề xuất (lock v2, SPEC-M02 delta). Thay entry dev_only F03 'mediapipe-selfie-multiclass-256'. sha256/size/io chính xác điền ở T-M04-01 từ F03 (placeholder KHÔNG hợp lệ). Multiclass ship=false tới khi có xác nhận văn bản (SPEC-M04 Q1).",
+  "models": [
+    {
+      "id": "mediapipe-selfie-multiclass-256",
+      "version": "1.0.0",
+      "task": "selfie_multiclass",
+      "source": { "url": "https://github.com/google-ai-edge/mediapipe", "upstream_version": "selfie_multiclass_256x256.tflite (float32) — ghi bản/ngày tải", "retrieved_on": "2026-12-17" },
+      "licenses": {
+        "code":    { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE", "grade": "primary" } ] },
+        "weights": { "id": "Apache-2.0", "commercial_ok": "conditional", "evidence": [ { "ref": "google-ai-edge/mediapipe issue #6425 — xác nhận chung 'MediaPipe materials' (2026-12-11); CHƯA trả lời riêng cho Multiclass float32", "grade": "unverified" }, { "ref": "Model card qua mirror (02_AI_MODEL_LICENSE_MATRIX §3 ✔²)", "grade": "secondary" } ] },
+        "dataset": { "id": "LicenseRef-Undisclosed", "commercial_ok": "unknown", "evidence": [ { "ref": "Không công bố; model card Selfie Segmenter chỉ nêu 'consented images … mobile AR application' (issue #6404)", "grade": "secondary" } ] }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "classes": ["background", "hair", "body_skin", "face_skin", "clothes", "others"],
+      "pre_post_impl": "m04.selfie_multiclass@1",
+      "io": {
+        "inputs":  [ { "name": "TBD-F03", "shape": [1, 256, 256, 3], "dtype": "f32", "layout": "nhwc" } ],
+        "outputs": [ { "name": "TBD-F03", "shape": [1, 256, 256, 6], "dtype": "f32", "layout": "nhwc" } ],
+        "norm": "TBD-F03 (dự kiến rgb01)",
+        "color": "srgb8",
+        "canary": { "seed": 4001, "tol_max_abs": 0.02 }
+      },
+      "requirements": { "min_vram_mb": 80, "ram_mb": 60, "opset": 17, "ort_min": "TBD-ADR-013", "providers": ["directml", "cpu"], "est_ms": { "tier_b_gpu": 12, "cpu": 80 } },
+      "files": [
+        { "name": "selfie_multiclass_256x256.tflite", "sha256": "TODO-T-M04-01", "size": 1, "format": "tflite", "precision": "fp32" },
+        { "name": "selfie_multiclass_256.fp16.onnx", "sha256": "TODO-T-M04-01", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "selfie_multiclass_256x256.tflite", "conversion": "TODO (xử lý op tùy biến nếu có; tf2onnx --opset 17; fp16 keep_io_types)", "bundled": true },
+        { "name": "selfie_multiclass_256.fp32.onnx", "sha256": "TODO-T-M04-01", "size": 1, "format": "onnx", "precision": "fp32", "derived_from": "selfie_multiclass_256x256.tflite", "conversion": "TODO", "bundled": true }
+      ],
+      "notice_files": ["LICENSE", "NOTICE"],
+      "attribution": "MediaPipe Selfie Multiclass Segmentation © Google LLC, Apache License 2.0; converted to ONNX by LiteRAW (derivative)",
+      "ship": false,
+      "dev_only": false,
+      "revoked": false,
+      "spec_refs": ["SPEC-M04", "SPEC-F03"],
+      "notes": "approval bắt buộc: link xác nhận văn bản Multiclass (BLK-008 §8.4 #1). Không có trước M-Beta → giữ ship:false, phát hành cấp Reduced."
+    },
+    {
+      "id": "mediapipe-selfie-segmenter",
+      "version": "1.0.0",
+      "task": "subject_seg",
+      "source": { "url": "https://github.com/google-ai-edge/mediapipe", "upstream_version": "selfie_segmenter.tflite (square 256×256; landscape 144×256 tùy chọn)", "retrieved_on": "2026-12-17" },
+      "licenses": {
+        "code":    { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE", "grade": "primary" } ] },
+        "weights": { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "google-ai-edge/mediapipe issue #6404 (maintainer 2026-11-18, đã đóng): được gói trong app trả phí/đóng, giữ LICENSE+NOTICE+attribution", "grade": "primary" } ] },
+        "dataset": { "id": "LicenseRef-Undisclosed", "commercial_ok": "unknown", "evidence": [ { "ref": "Chỉ nêu 'consented images of people using a mobile AR application' (#6404)", "grade": "secondary" } ] }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "classes": ["background", "person"],
+      "pre_post_impl": "m04.selfie_segmenter@1",
+      "io": {
+        "inputs":  [ { "name": "TBD", "shape": [1, 256, 256, 3], "dtype": "f32", "layout": "nhwc" } ],
+        "outputs": [ { "name": "TBD", "shape": [1, 256, 256, 1], "dtype": "f32", "layout": "nhwc" } ],
+        "norm": "TBD",
+        "color": "srgb8",
+        "canary": { "seed": 4002, "tol_max_abs": 0.02 }
+      },
+      "requirements": { "min_vram_mb": 20, "ram_mb": 15, "opset": 17, "ort_min": "TBD-ADR-013", "providers": ["directml", "cpu"], "est_ms": { "tier_b_gpu": 3, "cpu": 15 } },
+      "files": [
+        { "name": "selfie_segmenter.tflite", "sha256": "TODO-T-M04-01", "size": 1, "format": "tflite", "precision": "fp32" },
+        { "name": "selfie_segmenter.fp16.onnx", "sha256": "TODO-T-M04-01", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "selfie_segmenter.tflite", "conversion": "TODO", "bundled": true },
+        { "name": "selfie_segmenter.fp32.onnx", "sha256": "TODO-T-M04-01", "size": 1, "format": "onnx", "precision": "fp32", "derived_from": "selfie_segmenter.tflite", "conversion": "TODO", "bundled": true }
+      ],
+      "notice_files": ["LICENSE", "NOTICE"],
+      "attribution": "MediaPipe Selfie Segmenter © Google LLC, Apache License 2.0; converted to ONNX by LiteRAW (derivative)",
+      "ship": false,
+      "dev_only": false,
+      "revoked": false,
+      "spec_refs": ["SPEC-M04"],
+      "notes": "Fallback cấp Reduced. Verdict YELLOW do dataset không công bố → cần approval Legal chấp nhận rủi ro dataset (02 §1) trước ship:true."
+    }
+  ]
+}
