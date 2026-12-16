@@ -25,7 +25,7 @@ flowchart LR
 - **DoD:**
   - [ ] 2 entry hợp lệ schema SPEC-F00, `dev_only: true`
   - [ ] Ảnh parity: 100% có nguồn + quyền ghi trong MANIFEST; không commit ảnh khuôn mặt vào repo công khai
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (Linux sandbox, 2026-12-16): 2 entry lock + sha256, venv tooling; ảnh parity = 1 ảnh NASA public domain (thiếu 60 ảnh đa tông da)
 - **Chi phí agent (ghi sau):** —
 
 ## T-F03-02 — Chuyển đổi TFLite→ONNX (fp32/fp16) + parity script
@@ -38,7 +38,7 @@ flowchart LR
 - **DoD:**
   - [ ] 6 file ONNX hoặc báo cáo op không chuyển được có bằng chứng
   - [ ] `files[].conversion` điền lệnh + phiên bản công cụ
-- **Trạng thái:** Todo
+- **Trạng thái:** Done: 6 ONNX + parity (8 biến thể); xem verification §2.1
 
 ## T-F03-03 — Harness Rust `spike-ai-bench`: pre/post-process chung + O3 (ORT CPU) + O1 (ORT DirectML)
 - **Refs:** REQ-F03-05, REQ-F03-06, REQ-F03-09, AC-F03-05, AC-F03-06, AC-F03-09, IMP-AI-001
@@ -50,7 +50,7 @@ flowchart LR
 - **DoD:**
   - [ ] O3 chạy trên WSL + Windows; O1 chạy trên 1 máy Windows có GPU; parity khớp T-F03-02
   - [ ] Chạy khi chặn mạng cho kết quả giống (TC-INT-SPKAI-006)
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial: O3 ORT CPU + parity + pipeline chạy trên Linux; O1 DML code sau feature `directml` CHƯA CHẠY (Windows)
 
 ## T-F03-04 — Backend O4 `tract`
 - **Refs:** REQ-F03-08, AC-F03-08
@@ -61,7 +61,7 @@ flowchart LR
 - **Test trước:** TC-PERF-SPKAI-002 (parity O4 vs O3 ≤ ngưỡng fp32)
 - **DoD:**
   - [ ] Kết quả hoặc danh sách op thiếu cho cả 3 model
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (Linux CPU): tract chạy 3 model fp32, parity y hệt, chậm hơn 1,8–2,8×
 
 ## T-F03-05 — Probe O2 WinML (time-box 0,5 ngày)
 - **Refs:** REQ-F03-07, AC-F03-07, SQ3
@@ -72,7 +72,7 @@ flowchart LR
 - **Test trước:** TC-INT-SPKAI-005
 - **DoD:**
   - [ ] 3 câu trả lời (gọi được từ Rust? chạy Win10 22H2? EP thực tế) có bằng chứng
-- **Trạng thái:** Todo
+- **Trạng thái:** Not concluded: chỉ desk research (`spikes/ai-bench/WINML_NOTES.md`), không có Windows
 
 ## T-F03-06 — Workflow CI smoke (WARP + CPU) + đo kích thước gói
 - **Refs:** REQ-F03-10, REQ-F03-12, AC-F03-10, AC-F03-11
@@ -83,7 +83,7 @@ flowchart LR
 - **Test trước:** TC-INT-SPKAI-007, TC-PERF-SPKAI-003
 - **DoD:**
   - [ ] Workflow xanh trên nhánh spike, artifact JSON gắn `ci-smoke`
-- **Trạng thái:** Todo
+- **Trạng thái:** Written, UNTESTED: `.github/workflows/spike-ai.yml` + scripts; kích thước gói đo từ NuGet
 
 ## T-F03-07 — Chạy ma trận GPU (M-I, M-B, M-A, M-10, M-R nếu có) + tổng hợp
 - **Refs:** REQ-F03-05, AC-F03-05, BLK-007, RISK-005
@@ -94,7 +94,7 @@ flowchart LR
 - **Test trước:** —
 - **DoD:**
   - [ ] Ma trận tối thiểu (M-I, M-B, M-A, M-10, CI) đủ ô hoặc ghi lý do thiếu
-- **Trạng thái:** Todo
+- **Trạng thái:** Not run: cần máy M-I/M-B/M-A/M-10 (BLK-007)
 
 ## T-F03-08 — Ma trận quyết định, báo cáo, ADR-013 (đề xuất), cập nhật RISK-005/BLK-008
 - **Refs:** REQ-F03-01, REQ-F03-11, AC-F03-01
@@ -106,4 +106,4 @@ flowchart LR
 - **DoD:**
   - [ ] Mọi ô Gate có số hoặc "không kết luận" + lý do
   - [ ] PR tài liệu vào `main` không chứa mã spike/model/ảnh
-- **Trạng thái:** Todo
+- **Trạng thái:** Draft: verification.md + ADR-013 (đề xuất); quyết định chưa chốt vì thiếu số Windows/GPU
