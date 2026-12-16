@@ -87,6 +87,9 @@ jobs:
         run: |
           ./tools/ci/with-libraw-path.ps1 -- target\release\examples\decode_report.exe `
              --manifest testdata/spike-f01/MANIFEST.json --out out/report-windows.json --repeat 10
+          # Echo results into the log too (artifact storage may be unreachable from review sandboxes)
+          Get-Content out/report-windows.json -Raw
+          if (Test-Path out/build-info.json) { Get-Content out/build-info.json -Raw }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
