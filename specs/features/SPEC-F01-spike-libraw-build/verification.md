@@ -2,91 +2,131 @@
 id: VER-F01
 spec: SPEC-F01
 status: Draft
-date:
+date: 2026-12-16
 ---
 # Báo cáo kiểm chứng — SPEC-F01 (Spike LibRaw build)
 
-> Skeleton — điền trong T-F01-09. Ô `…` = chưa đo. Không điền ước lượng.
+> **Phạm vi đã chạy: chỉ phần Linux** (container Linux x86_64, không có Windows runner, không có GitHub Actions).
+> Mọi ô Windows (route A/B/C trên MSVC, `dumpbin`, so sánh Win↔Linux, chạy `.exe`) = **CHƯA CHẠY / KHÔNG KẾT LUẬN**.
+> Workflow `.github/workflows/spike-libraw.yml` và các script `tools/ci/*.ps1` đã viết nhưng **chưa từng chạy**.
+> Mọi số liệu dưới đây là đo thật trên máy ghi ở §2.1; thời gian dao động ~±10% giữa các lần chạy.
 
 ## 0. Câu trả lời spike
-| Câu hỏi | Trả lời (Có/Không/Không kết luận) | Bằng chứng |
+| Câu hỏi | Trả lời | Bằng chứng |
 |---|---|---|
-| SQ1 Route Windows DLL tái lập, ≤ 15'/≤ 2' | … | … |
-| SQ2 `literaw-raw-sys` build cả 2 target, cùng phiên bản | … | … |
-| SQ3 Mosaic hash + metadata trùng Win↔Linux | … | … |
-| SQ4 cargo-xwin dùng được (D1/D2) | … / … | … |
-| SQ5 Nghĩa vụ license thỏa được | … | `license-obligations.md` |
-| **Quyết định** | **Go / No-Go** — route chính: … · route dev: … | ADR-011 (đề xuất) |
+| SQ1 Route Windows DLL tái lập, ≤ 15'/≤ 2' | **Không kết luận** (chưa chạy trên Windows). Gợi ý từ Linux: build LibRaw 0.22.3 bằng CMake mất 16,8 s (4 core) | §2.1 |
+| SQ2 `literaw-raw-sys` build cả 2 target, cùng phiên bản | **Một phần**: Linux Có (vendored 0.22.3, cả cmake lẫn cc, và system 0.21.2 với bindings regen). Windows: không kết luận | §2.1 |
+| SQ3 Mosaic hash + metadata trùng Win↔Linux | **Không kết luận** (không có Windows). Thay thế: so sánh nội bộ Linux L1 (cmake, `.so`) vs C (cc, static): **0 khác biệt, 10/10 file** | §2.2 |
+| SQ4 cargo-xwin dùng được (D1/D2) | **Không (bị chặn)**: `cargo xwin` cài được (v0.25.0) nhưng bước tải MSVC CRT/SDK thất bại: proxy 403 tới `aka.ms` (cần thêm host Microsoft vào allowlist mạng). D1 và D2 chưa thử được | §2.1 |
+| SQ5 Nghĩa vụ license thỏa được | **Dự kiến Có, chờ Legal**: link động (`.so`/DLL), không bật GPL/RawSpeed/DNG SDK; xem `license-obligations.md` | file đó |
+| **Quyết định** | **Chưa Go/No-Go** (gate Windows chưa đo). Phần Linux: Go. Route chính **đề xuất tạm: B** (CMake từ submodule, DLL) · dự phòng A (vcpkg) · dev Linux L1 (submodule) | ADR-011 (đề xuất) |
 
 ## 1. Ma trận AC
-| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-F01-01 | REQ-F01-01, 10 | TC-INT-SPKRAW-001 | … | … |
-| AC-F01-02 | REQ-F01-02, 12 | TC-INT-SPKRAW-002, TC-PERF-SPKRAW-001 | … | … |
-| AC-F01-03 | REQ-F01-03, 04, 11 | TC-INT-SPKRAW-003 | … | … |
-| AC-F01-04 | REQ-F01-04 | TC-INT-SPKRAW-004 | … | … |
-| AC-F01-05 | REQ-F01-05, 06 | TC-INT-SPKRAW-005, TC-INT-SPKRAW-006, TC-UNIT-SPKRAW-001 | … | … |
-| AC-F01-06 | REQ-F01-07 | TC-INT-SPKRAW-007 | … | … |
-| AC-F01-07 | REQ-F01-08 | TC-INT-SPKRAW-008 | … | … |
-| AC-F01-08 | REQ-F01-09 | TC-INT-SPKRAW-009 | … | … |
+| AC-F01-01 | REQ-F01-01, 10 | TC-INT-SPKRAW-001 | Một phần: báo cáo + ma trận + ADR nháp có; Windows chưa chạy; commit chỉ trên `spike/f01-libraw` | file này, ADR-011 |
+| AC-F01-02 | REQ-F01-02, 12 | TC-INT-SPKRAW-002, TC-PERF-SPKRAW-001 | **Chưa chạy** (không có Actions) | workflow chưa chạy |
+| AC-F01-03 | REQ-F01-03, 04, 11 | TC-INT-SPKRAW-003 | **Đạt (Linux)**: `decode_report --version` in `LibRaw 0.22.3-Release`; `LIBRAW_NO_VENDOR=1` in 0.21.2 + cảnh báo khác bản ghim | §2.1 |
+| AC-F01-04 | REQ-F01-04 | TC-INT-SPKRAW-004 | **Một phần**: Linux `ldd` thấy `libraw.so` động; bindings: 57 hàm `libraw_*`, 60 struct/union, 21 type alias, 82 const (layout tests dạng `const _` biên dịch được). `dumpbin` Windows chưa chạy | §2.4 |
+| AC-F01-05 | REQ-F01-05, 06 | TC-INT-SPKRAW-005, 006, TC-UNIT-SPKRAW-001 | **Một phần**: 10/10 file giải mã OK trên Linux, JSON hợp lệ schema; unit test compare xanh (3 test); so Win↔Linux chưa chạy | §2.2 |
+| AC-F01-06 | REQ-F01-07 | TC-INT-SPKRAW-007 | **Đạt**: 7 file hỏng (cắt 50% ARW/CR3/RAF/DNG/NEF, ARW 4 KB, 0 byte) → `status:"error"`, `libraw_code=-100009` (`LIBRAW_IO_ERROR`), exit 0, không panic/crash | §2.2 |
+| AC-F01-07 | REQ-F01-08 | TC-INT-SPKRAW-008 | Một phần: cờ build không có GPL/RawSpeed/DNG SDK; review Legal chưa có | `license-obligations.md` |
+| AC-F01-08 | REQ-F01-09 | TC-INT-SPKRAW-009 | **Chưa thực hiện được**: `LIBRAW_PREBUILT` được hỗ trợ trong `build.rs` nhưng không có artifact CI; xwin bị chặn mạng | §2.1 |
 
 ## 2. Ngân sách & số đo
 ### 2.1 Build
-| Route | Build OK | Lạnh (phút) | Ấm (phút) | DLL tên/kích thước | DLL phụ thuộc | Export `libraw_*` | LibRaw version/SHA | Ghi chú |
+| Route | Build OK | Lạnh | Ấm | Thư viện/kích thước | Phụ thuộc runtime | Export `libraw_*` | LibRaw version/SHA | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| A vcpkg | … | … | … | … | … | … | … | |
-| B CMake submodule | … | … | … | … | … | … | … | |
-| C cc build.rs | … | … | … | … (DLL?) | … | … | … | |
-| L1 Linux submodule | … | … | … | `.so` … | … | … | … | |
-| L2 Linux system | … | — | — | — | — | — | … | |
-| D1 xwin nguồn | … | … | — | … | … | … | … | |
-| D2 xwin prebuilt | … | … | — | — | — | — | … | |
-Môi trường: runner image …, MSVC …, Windows SDK …, CMake …, vcpkg commit …, Rust …, máy WSL (CPU/RAM) ….
+| A vcpkg (Windows) | **chưa chạy** | — | — | — | — | — | — | `vcpkg.json` chưa ghim baseline |
+| B CMake submodule (Windows) | **chưa chạy** | — | — | — | — | — | — | CMakeLists tự viết đã chạy được trên Linux |
+| C cc build.rs (Windows) | **chưa chạy** | — | — | — | — | — | — | `cc` chỉ tạo static archive (xác nhận trên Linux) → không thỏa DLL trên Windows theo thiết kế |
+| L1 Linux submodule, cmake (route B) | Có | libraw riêng: 16,8 s; `cargo build -p literaw-raw-sys` dev, target mới: 24,3 s; release + example: 20–27 s | `cargo build` lặp lại: 0,2 s | `libraw.so` 1.405.824 B | libz, libjpeg.so.8, libstdc++ (không libgomp) | 57 (`nm -D`) | 0.22.3 / `cf02d66e…` | OpenMP tắt, zlib+jpeg bật |
+| L1' Linux submodule, cc (route C) | Có | 36,4 s (với `cc` feature `parallel`; 51,6 s khi chưa bật parallel) | — | static, `decode_report` 1.345.104 B | libz, libjpeg, libstdc++ | — (static) | 0.22.3 / `cf02d66e…` | mosaic/metadata trùng L1 |
+| L2 Linux system (`libraw-dev`) | Có (`--features regen-bindings`) | 24,4 s | — | `libraw.so.23` hệ thống (có libgomp) | — | — | **0.21.2** (Ubuntu 24.04 `0.21.2-2.1ubuntu0.24.04.2`) | khác bản ghim → loại khỏi so sánh chuẩn |
+| D1 xwin nguồn | **Bị chặn** | — | — | — | — | — | — | `Failed to setup MSVC CRT`: `aka.ms:443` 403 từ proxy mạng |
+| D2 xwin prebuilt | **Bị chặn/chưa thử** | — | — | — | — | — | — | không có artifact CI + không tải được SDK |
 
-### 2.2 Giải mã
-| File (camera, MP) | Win OK | Linux OK | `unpack` Win median/p95 (ms) | `unpack` Linux median/p95 (ms) | Peak RSS Win/Linux (MB) | Khác biệt Win↔Linux |
-|---|---|---|---|---|---|---|
-| RAF X-Trans … | … | … | … | … | … | … |
-| ARW … | … | … | … | … | … | … |
-| CR3 … | … | … | … | … | … | … |
-| NEF … | … | … | … | … | … | … |
-| DNG … | … | … | … | … | … | … |
-| (hỏng) ARW cắt 50% | error=… | error=… | — | — | — | — |
-| (hỏng) 0 byte | error=… | error=… | — | — | — | — |
+Môi trường: container Linux x86_64 (Ubuntu 24.04), Intel Xeon @ 2.10 GHz, 4 vCPU, 15 GB RAM; rustc/cargo 1.97.0; cmake hệ thống; gcc/g++ hệ thống; clang/libclang 18 (bindgen 0.72.1 chỉ cho `regen-bindings`). Runner image Windows, MSVC, Windows SDK, vcpkg commit: **không có**.
+Thời gian "lạnh" = target dir mới gồm cả biên dịch các crate phụ thuộc (serde_json, blake3, sha2, cc…); không gồm tải crate.
+
+**Khác biệt phiên bản (REQ-F01-11):** bản ghim 0.22.3 (submodule) vs hệ thống 0.21.2. Khác biệt đo được trên 10 file: X-T5 và GFX100S có `height` khác (5178 vs 5184; 8746 vs 8752 — crop khác), X-T5 trên 0.21.2 không có ma trận màu (`rgb_cam` = ma trận đơn vị, `cam_xyz` = 0, `pre_mul` = 1), **mosaic blake3 giống nhau ở cả 10 file**. Vì thế bindings đã commit chỉ hợp lệ cho đúng phiên bản header (dòng đầu `// libraw-version: 0.22.3`); `build.rs` yêu cầu `regen-bindings` khi header khác (L2, và mọi target Windows vì chưa commit bindings Windows).
+
+### 2.2 Giải mã (Linux, 10 lần lặp/file, release; "MP" = raw_width×raw_height)
+| File (camera) | MP | Decoder LibRaw | OK | `unpack` L1 cmake median/p95 (ms) | `unpack` C cc median/p95 (ms) | `unpack` L2 sys 0.21.2 median/p95 (ms) | Peak RSS L1 (MB) | L1 vs C |
+|---|---|---|---|---|---|---|---|---|
+| Fujifilm X-T5 RAF (X-Trans, 14-bit nén) | 40,9 | fuji_compressed_load_raw | OK | 2318 / 2591 | 2057 / 2169 | 942 / 1115 | 125,3 | 0 khác biệt |
+| Fujifilm GFX100S RAF (Bayer 16-bit không nén) | 103,4 | unpacked_load_raw | OK | 129 / 139 | 123 / 134 | 120 / 133 | 403,8 | 0 |
+| Sony A7 IV ARW | 33,0 | unpacked_load_raw | OK | 80 / 82 | 83 / 89 | 81 / 89 | 139,3 | 0 |
+| Canon R6 CR3 (file mẫu 3407×2271 hiệu dụng, ~5 MB) | 8,55 | crxLoadRaw | OK | 94 / 99 | 89 / 105 | 47 / 53 | 32,0 | 0 |
+| Canon 5D Mark IV CR2 | 31,3 | lossless_jpeg_load_raw | OK | 740 / 892 | 654 / 683 | 694 / 796 | 145,7 | 0 |
+| Nikon Z6 II NEF (lossless nén) | 24,5 | nikon_load_raw | OK | 481 / 497 | 480 / 496 | 503 / 557 | 109,0 | 0 |
+| Panasonic S5 RW2 | 24,4 | panasonicC6_load_raw | OK | 73 / 86 | 86 / 104 | 93 / 101 | 107,8 | 0 |
+| Olympus E-M1 III ORF | 20,5 | olympus_load_raw | OK | 486 / 513 | 493 / 537 | 643 / 663 | 66,2 | 0 |
+| Pentax K-1 PEF | 36,6 | pentax_load_raw | OK | 588 / 622 | 676 / 828 | 591 / 668 | 141,7 | 0 |
+| Leica Q2 DNG (không nén) | 47,4 | packed_dng_load_raw | OK | 456 / 507 | 393 / 471 | 474 / 576 | 200,8 | 0 |
+| (hỏng) ARW cắt 50% | — | — | error | `unpack`, code -100009 | | | — | — |
+| (hỏng) ARW 0 byte | — | — | error | `open_buffer`, code -100009 | | | — | — |
+| (hỏng) ARW cắt còn 4 KB | — | — | error | `open_buffer`, code -100009 | | | — | — |
+| (hỏng) CR3/RAF/DNG/NEF cắt 50% | — | — | error ×4 | `unpack`, code -100009 | | | — | — |
+
+- Cột Win (OK, median/p95, RSS Win) và "khác biệt Win↔Linux": **chưa chạy**.
+- `open_buffer` median ≈ 0,13–0,21 ms ở mọi file (đọc nguyên file vào RAM trước; thời gian đọc file không tính).
+- Cả 10 file đều cho mosaic `raw_image_u16` (CFA/mosaic 1 kênh); không file nào rơi vào `color3/4_image`/float.
+- Peak RSS lấy từ `VmHWM` sau khi reset qua `/proc/self/clear_refs`, gồm buffer file đọc vào RAM + mosaic; GFX100S (103 MP, 16-bit) = 404 MB; chưa có file đúng 61 MP.
+- Ghi nhận cảnh báo ngân sách (tham khảo NFR-001, > 500 ms ở ~24 MP): X-T5 (2,3 s, 41 MP, nén Fuji) và 5D IV (0,74 s) và Pentax (0,59 s) vượt; Nikon Z6 II 0,48 s sát ngưỡng. Thử riêng với OpenMP bật (cmake `-DLIBRAW_USE_OPENMP=ON`): X-T5 2192 → 1604 ms, R6 96 → 64 ms, 5D IV không đổi; hash mosaic không đổi. Chưa điều tra vì sao 0.21.2 hệ thống giải X-T5 nhanh hơn (942 ms) — có thể do 0.21.2 coi X-T5 là camera chưa biết (crop và ma trận khác) → mở mục §6.
+- stderr: LibRaw in `Unexpected end of file` khi cắt cụt (không ảnh hưởng exit code).
 
 ### 2.3 Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Build Windows lạnh (route chọn) | ≤ 15 phút | … | windows-latest | … |
-| Build Windows ấm (route chọn) | ≤ 2 phút | … | windows-latest | … |
-| `cargo build -p literaw-raw-sys` WSL lạnh | ≤ 5 phút | … | … | … |
-| Kích thước DLL + phụ thuộc | ≤ 5 MB | … | — | … |
-| Khác biệt Win↔Linux | 0 | … | — | … |
-| `unpack` 24 MP (tham khảo) | cảnh báo nếu > 500 ms | … | … | — |
+| Build Windows lạnh (route chọn) | ≤ 15 phút | chưa chạy | windows-latest | không kết luận |
+| Build Windows ấm (route chọn) | ≤ 2 phút | chưa chạy | windows-latest | không kết luận |
+| `cargo build -p literaw-raw-sys` Linux lạnh | ≤ 5 phút | 24,3 s (dev, target mới, 4 vCPU) | container ở §2.1 | Đạt |
+| Kích thước DLL + phụ thuộc | ≤ 5 MB | Linux: `libraw.so` 1,41 MB (+ libz/libjpeg hệ thống); Windows chưa đo | — | một phần |
+| Khác biệt Win↔Linux | 0 | chưa chạy; nội bộ Linux L1 vs C = 0 | — | không kết luận |
+| `unpack` 24 MP (tham khảo) | cảnh báo nếu > 500 ms | Z6 II 24,5 MP: 481 ms; S5 24,4 MP: 73 ms | container ở §2.1 | — |
+
+### 2.4 Bindings và `build.rs`
+- bindgen 0.72.1 (feature `regen-bindings`, runtime libclang 18); allowlist `libraw_.*` (hàm, kiểu), `LIBRAW_.*` (biến/const); `layout_tests(true)`; 3762 dòng cho `x86_64-unknown-linux-gnu`, gồm 57 `pub fn libraw_*`, 60 `pub struct`/`union`, 21 `pub type`, 82 `pub const`.
+- Quyết định Q4 (đề xuất, thực thi): commit sẵn bindings theo target + marker phiên bản; tự regen nếu header khác phiên bản. Bindings Windows **chưa có** (cần chạy bindgen trên MSVC; `long` 32-bit làm layout khác) → workflow bật `--features regen-bindings` trên Windows.
+- Thứ tự phát hiện đã hiện thực: `LIBRAW_PREBUILT` → `LIBRAW_DIR` → `LIBRAW_NO_VENDOR=1` → vendored (`LIBRAW_VENDOR_MODE=cmake|cc`). Chỉ vendored-cmake, vendored-cc và NO_VENDOR được chạy thử (Linux). `PREBUILT`/`DIR` chỉ được đọc code, **chưa chạy**.
+- Example `decode_report`: đã có `RUST_BACKTRACE=1` chạy sạch, mọi `unsafe` có `// SAFETY:`; JSON của L1/C/L2 và file hỏng đều hợp lệ với `decode-report.schema.json` (kiểm bằng `jsonschema` Draft 2020-12).
 
 ## 3. Ma trận quyết định (điền từ plan §2.6)
+Chỉ điền ô có bằng chứng. "KKL" = không kết luận (chưa chạy trên Windows). Không tính tổng vì thiếu 4 tiêu chí gate.
 | Tiêu chí | Trọng số | A | B | C | Ghi chú |
 |---|---|---|---|---|---|
-| Build DLL tái lập (Gate) | 20 | … | … | … | |
-| Nhất quán Win↔Linux (Gate) | 20 | … | … | … | |
-| License (Gate) | 15 | … | … | … | |
-| Thời gian build (Gate ấm) | 10 | … | … | … | |
-| Kiểm soát phiên bản | 10 | … | … | … | |
-| Dev WSL | 10 | … | … | … | |
-| cargo-xwin | 5 | … | … | … | |
-| Bảo trì | 10 | … | … | … | |
-| **Tổng** | 100 | … | … | … | |
+| Build DLL tái lập (Gate) | 20 | KKL | KKL | KKL (cc tạo static; dự kiến loại ở gate DLL) | Linux: B tạo `.so`, cc tạo static (đo) |
+| Nhất quán Win↔Linux (Gate) | 20 | KKL | KKL | KKL | Linux L1 vs C: 0 khác biệt |
+| License (Gate) | 15 | KKL | KKL (DLL, đề xuất) | KKL (static → khó LGPL, đề xuất loại cho Windows) | chờ Legal (Q2) |
+| Thời gian build (Gate ấm) | 10 | KKL | KKL | KKL | Linux: cmake 16,8 s, cc 36,4 s |
+| Kiểm soát phiên bản | 10 | KKL (phụ thuộc baseline vcpkg) | 5 (tag+SHA ghim, `git submodule`) | 5 (cùng nguồn) | A: chưa kiểm port vcpkg |
+| Dev WSL | 10 | n/a (Windows only) | 4: submodule + cmake; cần `cmake`, `libz-dev`, `libjpeg-dev`, tùy chọn libclang | 5: chỉ cần compiler C++ (bỏ cmake), nhưng static | đếm bước: init submodule, `cargo build` |
+| cargo-xwin | 5 | KKL | KKL (D1 refuse cmake cross; cần `LIBRAW_VENDOR_MODE=cc` hoặc PREBUILT) | KKL | xwin bị chặn mạng |
+| Bảo trì | 10 | KKL | 4: đổi tag + diff `sources.txt` (79 file từ `Makefile.am`) | 4 | theo dõi `Makefile.am` mỗi release |
+| **Tổng** | 100 | — | — | — | không tính |
 
 ## 4. i18n / Tooltip / Guide / A11y
-- n/a (không UI). Ánh xạ mã lỗi LibRaw → `E_DECODE_*` đề xuất: …
+- n/a (không UI). Ánh xạ mã lỗi LibRaw → `E_DECODE_*` đề xuất: `LIBRAW_IO_ERROR` (-100009) khi cắt cụt/0 byte → `E_DECODE_CORRUPT`; `LIBRAW_FILE_UNSUPPORTED` → `E_DECODE_UNSUPPORTED_CAMERA` (chưa gặp trong bộ mẫu — chưa kiểm chứng). Chỉ là đề xuất cho SPEC-P01.
 
 ## 5. Hiến chương
-- [ ] 8.2 không GPL, link động  - [ ] 12.1 không panic xuyên FFI  - [ ] 12.2 `unsafe` có `// SAFETY:`  - [ ] 13.1 nhánh spike không merge  - [ ] 1.4 báo cáo không chứa đường dẫn đầy đủ
+- [~] 8.2 không GPL, link động — Linux: động (route B); Windows chưa kiểm; `cargo deny check` xanh cho cây phụ thuộc mới (cc, bindgen, blake3, sha2)
+- [x] 12.1 không panic xuyên FFI — `catch_unwind` + mọi mã lỗi kiểm; 7 file hỏng không crash
+- [x] 12.2 `unsafe` có `// SAFETY:`
+- [x] 13.1 nhánh spike không merge — chưa push, chưa merge
+- [x] 1.4 báo cáo không chứa đường dẫn đầy đủ — chỉ tên file
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Câu hỏi mở Q1–Q7 → kết luận: …
-- Defect `XPLAT_MISMATCH` (nếu có): …
-- Việc chuyển sang SPEC-P01 / IMP-RAW-001: …
+- **Toàn bộ phần Windows chưa được chạy**: route A/B/C, `dumpbin`, so sánh Win↔Linux (AC-F01-02/04/05/08), đo thời gian build Windows (SQ1). Việc đầu tiên khi có Actions: chạy `spike-libraw.yml` (có thể có lỗi vì chưa từng chạy: tên `libraw.lib`/`raw.lib`, generator Ninja + vcpkg toolchain, bindgen/libclang trên runner, ký hiệu export `LIBRAW_BUILDLIB`).
+- **cargo-xwin bị chặn**: cần cho phép host Microsoft (`aka.ms` và các host tải CRT/SDK mà xwin dùng) hoặc dùng artifact SDK đã splat sẵn; D1/D2 chưa thử.
+- X-T5 `unpack` 2,1–2,3 s trên 0.22.3 (nén Fuji) so với 0,94 s trên 0.21.2 hệ thống; chưa rõ nguyên nhân (khác crop/camera-data; không phải mosaic). Cần điều tra trước khi chốt ngân sách NFR-001 (P01).
+- Phiên bản hệ thống 0.21.2 không có dữ liệu màu X-T5 → L2 không dùng làm chuẩn so sánh (đã ghi, REQ-F01-11).
+- Chưa kiểm: file CR3 thực sự lớn (mẫu R6 chỉ 8,55 MP), RAM đỉnh 61 MP, DNG deflate/lossy (zlib/jpeg bật nhưng không có mẫu đúng loại), JPEG2000.
+- Q1: đề xuất DLL ở mọi cấu hình Windows (ADR-011 đề xuất) · Q2 chờ Legal · Q3: ghim 0.22.3 (bản mới nhất có tag lúc đo) · Q4: commit bindings theo target (Linux đã làm) · Q5: OpenMP tắt (đo: bật nhanh hơn 10–30% ở vài decoder → xem lại trong P01) · Q6, Q7: chưa xử lý.
+- Defect `XPLAT_MISMATCH`: chưa có dữ liệu Windows để phát hiện.
+- Chuyển sang P01: `build.rs` đa nguồn, `decode_report`/`compare_decode_report`, `sources.txt`, `tools/libraw-cmake/CMakeLists.txt` (viết lại/cherry-pick có review).
+- RISK-001 (`docs/01-pm/05_RISK_BLOCKER_REGISTER.md`) **chưa cập nhật** (ngoài phạm vi worktree được giao); đề xuất để PM cập nhật sau khi có kết quả Windows.
+- Mẫu RAW không nằm trong repo (`LITERAW_TESTDATA`), `testdata/spike-f01/MANIFEST.json` có đường dẫn tương đối không chứa `:` cho Windows; file cục bộ ở môi trường đo dùng tên có `:` nên đã tạo symlink tạm ngoài repo.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  Legal (license): ___
