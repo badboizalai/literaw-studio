@@ -10,6 +10,6 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["tests/**/*.test.ts", "src/**/*.test.ts"],
-    exclude: ["tests/eslint/**", "node_modules/**"],
+    exclude: ["node_modules/**"],
   },
 });
