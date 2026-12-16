@@ -1,0 +1,6 @@
+jobs:
+  a:
+    steps:
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.80.0
