@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.app/schema/diagnostics-manifest/1.json",
+  "title": "manifest.json trong literaw-diagnostics-<ts>.zip (SPEC-F06 REQ-F06-13/14)",
+  "type": "object",
+  "required": ["schema_version", "created_at", "app_version", "redaction", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "created_at": {"type": "string", "format": "date-time"},
+    "app_version": {"type": "string"},
+    "redaction": {
+      "type": "object", "required": ["rules_version", "second_pass", "pii_scan_hits"], "additionalProperties": false,
+      "properties": {"rules_version": {"type": "integer"}, "second_pass": {"const": true}, "pii_scan_hits": {"const": 0}}
+    },
+    "include_minidump": {"type": "boolean"},
+    "items": {
+      "type": "array", "maxItems": 64,
+      "items": {
+        "type": "object", "required": ["path", "kind", "bytes", "sha256"], "additionalProperties": false,
+        "properties": {
+          "path": {"type": "string", "pattern": "^(manifest\\.json|system\\.json|settings\\.redacted\\.json|logs/[A-Za-z0-9._-]+\\.jsonl|crash/[A-Za-z0-9._-]+\\.(json|dmp))$"},
+          "kind": {"enum": ["system", "settings", "log", "panic_report", "minidump_meta", "minidump"]},
+          "bytes": {"type": "integer", "minimum": 0},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    },
+    "total_bytes": {"type": "integer", "maximum": 20971520}
+  }
+}

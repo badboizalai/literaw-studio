@@ -1,0 +1,1369 @@
+[
+ {
+  "id": "vn-kem-01",
+  "name": "Tone kem",
+  "tags": [
+   "vn",
+   "warm",
+   "portrait"
+  ],
+  "source": {
+   "url": "UNVERIFIED-starting-point",
+   "platform": "mixed",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 8,
+   "tint": 5,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.2,
+   "contrast": -20,
+   "highlights": -40,
+   "shadows": 25,
+   "whites": -10,
+   "blacks": 20
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     15
+    ],
+    [
+     64,
+     70
+    ],
+    [
+     192,
+     200
+    ],
+    [
+     255,
+     250
+    ]
+   ]
+  },
+  "hsl": {
+   "orange": {
+    "h": 0,
+    "s": -15,
+    "l": 15
+   },
+   "yellow": {
+    "s": -20
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 30,
+    "s": 10
+   },
+   "highlights": {
+    "h": 50,
+    "s": 12
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 10,
+   "clarity": -10
+  },
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "portrait",
+   "cafe",
+   "pre-wedding",
+   "ky-yeu"
+  ],
+  "avoid_context": [
+   "food",
+   "harsh-sun"
+  ],
+  "confidence": "medium",
+  "verified_from_source": false
+ },
+ {
+  "id": "vn-han-01",
+  "name": "Tone Hàn pastel",
+  "tags": [
+   "vn",
+   "pastel",
+   "portrait"
+  ],
+  "source": {
+   "url": "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/",
+   "platform": "hoanghamobile",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": -4,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.25,
+   "contrast": -20,
+   "highlights": -30,
+   "shadows": 40,
+   "whites": 0,
+   "blacks": 0
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     10
+    ],
+    [
+     64,
+     68
+    ],
+    [
+     192,
+     198
+    ],
+    [
+     255,
+     252
+    ]
+   ]
+  },
+  "hsl": {
+   "red": {
+    "l": 10
+   },
+   "orange": {
+    "l": 10,
+    "s": -8
+   },
+   "green": {
+    "s": -30
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 340,
+    "s": 8
+   },
+   "highlights": {
+    "h": 200,
+    "s": 8
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 0,
+   "texture": -10
+  },
+  "skin_protect": 0.7,
+  "amount_default": 80,
+  "context": [
+   "portrait",
+   "ky-yeu",
+   "cafe",
+   "lifestyle"
+  ],
+  "avoid_context": [
+   "street",
+   "dark-skin"
+  ],
+  "confidence": "medium",
+  "presence": {
+   "saturation": -10
+  },
+  "verified_from_source": true,
+  "source_note": "Nguon chi cho: Exposure +0.25, Contrast -20, Highlights -30, Shadows +40, Temperature -4, Saturation -10. Cac truong curve/hsl/grading/effects giu nguyen tu ban cu, CHUA kiem chung.",
+  "unsourced_fields": [
+   "wb.tint",
+   "tone.whites",
+   "tone.blacks",
+   "curve",
+   "hsl",
+   "grading",
+   "effects"
+  ],
+  "source_name": "Công thức tone Hàn Quốc"
+ },
+ {
+  "id": "vn-nhat-01",
+  "name": "Nhật trong trẻo",
+  "tags": [
+   "vn",
+   "airy"
+  ],
+  "source": {
+   "url": "UNVERIFIED-starting-point",
+   "platform": "mixed",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 3,
+   "tint": 2,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.3,
+   "contrast": -15,
+   "highlights": -30,
+   "shadows": 30,
+   "whites": 10,
+   "blacks": 15
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     10
+    ],
+    [
+     64,
+     68
+    ],
+    [
+     192,
+     198
+    ],
+    [
+     255,
+     252
+    ]
+   ]
+  },
+  "hsl": {
+   "blue": {
+    "s": -10,
+    "l": -5
+   },
+   "green": {
+    "h": 20,
+    "s": -15
+   },
+   "orange": {
+    "s": -10,
+    "l": 10
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 190,
+    "s": 6
+   },
+   "highlights": {
+    "h": 50,
+    "s": 4
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 10
+  },
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "travel",
+   "da-lat",
+   "ky-yeu-outdoor",
+   "street-day"
+  ],
+  "avoid_context": [
+   "studio-dark"
+  ],
+  "confidence": "low",
+  "verified_from_source": false
+ },
+ {
+  "id": "vn-film-kodak-01",
+  "name": "Film Kodak Portra/Gold-like",
+  "tags": [
+   "vn",
+   "film"
+  ],
+  "source": {
+   "url": "UNVERIFIED-starting-point",
+   "platform": "mixed",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 5,
+   "tint": 3,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0,
+   "contrast": -10,
+   "highlights": -25,
+   "shadows": 15,
+   "whites": -5,
+   "blacks": 10
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     10
+    ],
+    [
+     64,
+     68
+    ],
+    [
+     192,
+     198
+    ],
+    [
+     255,
+     252
+    ]
+   ]
+  },
+  "hsl": {
+   "orange": {
+    "h": 3
+   },
+   "green": {
+    "h": 15,
+    "s": -20
+   },
+   "blue": {
+    "h": -5
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 130,
+    "s": 6
+   },
+   "highlights": {
+    "h": 50,
+    "s": 10
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 20,
+   "halation": 0.2
+  },
+  "skin_protect": 0.7,
+  "amount_default": 80,
+  "context": [
+   "street",
+   "travel",
+   "wedding-documentary",
+   "lifestyle"
+  ],
+  "avoid_context": [
+   "beauty-studio"
+  ],
+  "confidence": "medium",
+  "verified_from_source": false
+ },
+ {
+  "id": "vn-douyin-01",
+  "name": "Tone Douyin trắng lạnh",
+  "tags": [
+   "vn",
+   "cool",
+   "skin-mask"
+  ],
+  "source": {
+   "url": "UNVERIFIED-starting-point",
+   "platform": "mixed",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": -5,
+   "tint": 3,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.3,
+   "contrast": -10,
+   "highlights": -30,
+   "shadows": 20,
+   "whites": 5,
+   "blacks": 10
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     10
+    ],
+    [
+     64,
+     68
+    ],
+    [
+     192,
+     198
+    ],
+    [
+     255,
+     252
+    ]
+   ]
+  },
+  "hsl": {
+   "orange": {
+    "s": -25,
+    "l": 20
+   },
+   "red": {
+    "s": -10
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 220,
+    "s": 5
+   },
+   "highlights": {
+    "h": 200,
+    "s": 8
+   },
+   "balance": 0
+  },
+  "effects": {
+   "clarity": -5
+  },
+  "skin_protect": 0.8,
+  "amount_default": 80,
+  "context": [
+   "beauty",
+   "portrait",
+   "pre-wedding",
+   "co-trang"
+  ],
+  "avoid_context": [
+   "documentary"
+  ],
+  "confidence": "low",
+  "verified_from_source": false
+ },
+ {
+  "id": "vn-xanh-reu-01",
+  "name": "Xanh rêu / mint",
+  "tags": [
+   "vn",
+   "green"
+  ],
+  "source": {
+   "url": "UNVERIFIED-starting-point",
+   "platform": "mixed",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": -2,
+   "tint": -4,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0,
+   "contrast": -10,
+   "highlights": -25,
+   "shadows": 15,
+   "whites": 0,
+   "blacks": 10
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     10
+    ],
+    [
+     64,
+     68
+    ],
+    [
+     192,
+     198
+    ],
+    [
+     255,
+     252
+    ]
+   ]
+  },
+  "hsl": {
+   "green": {
+    "h": -10,
+    "s": -25,
+    "l": -5
+   },
+   "aqua": {
+    "s": -15
+   },
+   "orange": {
+    "s": -5,
+    "l": 8
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 160,
+    "s": 10
+   },
+   "highlights": {
+    "h": 70,
+    "s": 6
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 8
+  },
+  "skin_protect": 0.7,
+  "amount_default": 80,
+  "context": [
+   "da-lat",
+   "cafe-garden",
+   "travel"
+  ],
+  "avoid_context": [
+   "food",
+   "pink-skin"
+  ],
+  "confidence": "medium",
+  "verified_from_source": false
+ },
+ {
+  "id": "vn-nau-tay-01",
+  "name": "Nâu tây / vintage",
+  "tags": [
+   "vn",
+   "vintage"
+  ],
+  "source": {
+   "url": "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/",
+   "platform": "hoanghamobile",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 14,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.2,
+   "contrast": 0,
+   "highlights": 0,
+   "shadows": 30,
+   "whites": 0,
+   "blacks": -20
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     20
+    ],
+    [
+     64,
+     66
+    ],
+    [
+     192,
+     196
+    ],
+    [
+     255,
+     245
+    ]
+   ]
+  },
+  "hsl": {
+   "orange": {
+    "s": -10
+   },
+   "yellow": {
+    "s": -20
+   },
+   "green": {
+    "s": -30
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 30,
+    "s": 14
+   },
+   "highlights": {
+    "h": 45,
+    "s": 10
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 22
+  },
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "cafe",
+   "hoi-an",
+   "co-trang",
+   "ky-yeu-retro"
+  ],
+  "avoid_context": [
+   "product"
+  ],
+  "confidence": "medium",
+  "presence": {
+   "saturation": -10
+  },
+  "verified_from_source": true,
+  "source_note": "Nguon chi cho: Exposure +0.20, Temperature +14, Saturation -10, Shadows +30, Blacks -20. Cac truong khac giu tu ban cu, CHUA kiem chung.",
+  "unsourced_fields": [
+   "wb.tint",
+   "tone.contrast",
+   "tone.highlights",
+   "tone.whites",
+   "curve",
+   "hsl",
+   "grading",
+   "effects"
+  ]
+ },
+ {
+  "id": "vn-cam-dao-01",
+  "name": "Cam đào",
+  "tags": [
+   "vn",
+   "warm"
+  ],
+  "source": {
+   "url": "UNVERIFIED-starting-point",
+   "platform": "mixed",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 12,
+   "tint": 6,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.2,
+   "contrast": -10,
+   "highlights": -30,
+   "shadows": 20,
+   "whites": 0,
+   "blacks": 10
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     10
+    ],
+    [
+     64,
+     68
+    ],
+    [
+     192,
+     198
+    ],
+    [
+     255,
+     252
+    ]
+   ]
+  },
+  "hsl": {
+   "orange": {
+    "s": -12,
+    "l": 8
+   },
+   "red": {
+    "h": 5
+   },
+   "yellow": {
+    "s": -10
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 20,
+    "s": 10
+   },
+   "highlights": {
+    "h": 40,
+    "s": 14
+   },
+   "balance": 10
+  },
+  "effects": {
+   "grain": 6
+  },
+  "skin_protect": 0.7,
+  "amount_default": 80,
+  "context": [
+   "golden-hour",
+   "pre-wedding",
+   "beach",
+   "tet"
+  ],
+  "avoid_context": [
+   "cold-interior"
+  ],
+  "confidence": "medium",
+  "verified_from_source": false
+ },
+ {
+  "id": "vn-hong-01",
+  "name": "Tone hồng",
+  "tags": [
+   "vn",
+   "pink"
+  ],
+  "source": {
+   "url": "UNVERIFIED-starting-point",
+   "platform": "mixed",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 2,
+   "tint": 8,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.3,
+   "contrast": -20,
+   "highlights": -30,
+   "shadows": 25,
+   "whites": 5,
+   "blacks": 15
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     10
+    ],
+    [
+     64,
+     68
+    ],
+    [
+     192,
+     198
+    ],
+    [
+     255,
+     252
+    ]
+   ]
+  },
+  "hsl": {
+   "red": {
+    "l": 8
+   },
+   "orange": {
+    "s": -8,
+    "l": 10
+   },
+   "magenta": {
+    "s": 5
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 320,
+    "s": 8
+   },
+   "highlights": {
+    "h": 350,
+    "s": 8
+   },
+   "balance": 0
+  },
+  "effects": {
+   "texture": -8
+  },
+  "skin_protect": 0.7,
+  "amount_default": 80,
+  "context": [
+   "portrait",
+   "wedding",
+   "ky-yeu",
+   "kids"
+  ],
+  "avoid_context": [
+   "street",
+   "male-portrait"
+  ],
+  "confidence": "medium",
+  "verified_from_source": false
+ },
+ {
+  "id": "vn-cuoi-phongsu-01",
+  "name": "Cưới phóng sự tự nhiên",
+  "tags": [
+   "vn",
+   "natural"
+  ],
+  "source": {
+   "url": "UNVERIFIED-starting-point",
+   "platform": "mixed",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 0,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.1,
+   "contrast": 5,
+   "highlights": -15,
+   "shadows": 10,
+   "whites": 0,
+   "blacks": 0
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     0
+    ],
+    [
+     64,
+     62
+    ],
+    [
+     192,
+     194
+    ],
+    [
+     255,
+     255
+    ]
+   ]
+  },
+  "hsl": {
+   "orange": {
+    "s": -3
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 0,
+    "s": 0
+   },
+   "highlights": {
+    "h": 0,
+    "s": 0
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 5
+  },
+  "skin_protect": 0.9,
+  "amount_default": 80,
+  "context": [
+   "wedding-documentary",
+   "family"
+  ],
+  "avoid_context": [
+   "fashion-concept"
+  ],
+  "confidence": "low",
+  "verified_from_source": false
+ },
+ {
+  "id": "vn-src-01",
+  "name": "Cam hoài niệm",
+  "tags": [
+   "vn",
+   "warm",
+   "orange"
+  ],
+  "source": {
+   "url": "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/",
+   "platform": "hoanghamobile",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 12,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.2,
+   "contrast": -10
+  },
+  "presence": {
+   "vibrance": 20,
+   "saturation": 15
+  },
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "bai-bien",
+   "hoang-hon",
+   "ngoai-troi"
+  ],
+  "avoid_context": [
+   "da-dam-ngam-vang"
+  ],
+  "confidence": "medium",
+  "verified_from_source": true
+ },
+ {
+  "id": "vn-src-02",
+  "name": "Trắng sáng",
+  "tags": [
+   "vn",
+   "bright",
+   "clean"
+  ],
+  "source": {
+   "url": "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/",
+   "platform": "hoanghamobile",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 0,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.35,
+   "contrast": -25,
+   "highlights": -40,
+   "shadows": 50
+  },
+  "presence": {
+   "saturation": -8
+  },
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "chan-dung",
+   "thoi-trang",
+   "cafe-toi-gian"
+  ],
+  "avoid_context": [
+   "anh-dem"
+  ],
+  "confidence": "medium",
+  "verified_from_source": true
+ },
+ {
+  "id": "vn-src-03",
+  "name": "Vintage ấm áp",
+  "tags": [
+   "vn",
+   "vintage",
+   "warm"
+  ],
+  "source": {
+   "url": "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/",
+   "platform": "hoanghamobile",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 10,
+   "tint": 4,
+   "relative": true
+  },
+  "tone": {
+   "contrast": -10,
+   "shadows": 20
+  },
+  "presence": {},
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "ky-niem",
+   "phong-canh-hoai-co"
+  ],
+  "avoid_context": [
+   "san-pham"
+  ],
+  "confidence": "medium",
+  "verified_from_source": true,
+  "effects": {
+   "grain": 25
+  }
+ },
+ {
+  "id": "vn-src-04",
+  "name": "Pastel dịu nhẹ",
+  "tags": [
+   "vn",
+   "pastel"
+  ],
+  "source": {
+   "url": "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/",
+   "platform": "hoanghamobile",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": -6,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.3,
+   "contrast": -20
+  },
+  "presence": {
+   "vibrance": 15,
+   "saturation": -12
+  },
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "outfit",
+   "picnic",
+   "ngoai-troi-nang-nhe"
+  ],
+  "avoid_context": [
+   "anh-dem"
+  ],
+  "confidence": "medium",
+  "verified_from_source": true
+ },
+ {
+  "id": "vn-src-05",
+  "name": "Xanh biển mát mẻ",
+  "tags": [
+   "vn",
+   "cool",
+   "travel"
+  ],
+  "source": {
+   "url": "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/",
+   "platform": "hoanghamobile",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": -10,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.25
+  },
+  "presence": {
+   "vibrance": 20,
+   "saturation": 8
+  },
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "bien-dao",
+   "ho-boi",
+   "du-lich-he"
+  ],
+  "avoid_context": [
+   "chan-dung-trong-nha"
+  ],
+  "confidence": "medium",
+  "verified_from_source": true,
+  "hsl": {
+   "blue": {
+    "l": 20
+   }
+  }
+ },
+ {
+  "id": "vn-src-06",
+  "name": "Da nâu khỏe khoắn",
+  "tags": [
+   "vn",
+   "warm",
+   "tan"
+  ],
+  "source": {
+   "url": "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/",
+   "platform": "hoanghamobile",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 8,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.1,
+   "contrast": 15,
+   "shadows": 15
+  },
+  "presence": {
+   "saturation": 10
+  },
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "di-bien",
+   "da-ngoai"
+  ],
+  "avoid_context": [
+   "da-nhot-vung-canh-bao"
+  ],
+  "confidence": "medium",
+  "verified_from_source": true
+ },
+ {
+  "id": "vn-src-07",
+  "name": "Trà sữa ngọt ngào",
+  "tags": [
+   "vn",
+   "warm",
+   "lifestyle"
+  ],
+  "source": {
+   "url": "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/",
+   "platform": "hoanghamobile",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 6,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.25,
+   "contrast": -18,
+   "shadows": 20
+  },
+  "presence": {
+   "vibrance": 12
+  },
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "do-uong",
+   "cafe",
+   "outfit-pastel"
+  ],
+  "avoid_context": [
+   "anh-dem"
+  ],
+  "confidence": "medium",
+  "verified_from_source": true
+ },
+ {
+  "id": "vn-src-08",
+  "name": "Film hoài cổ (Gen Z)",
+  "tags": [
+   "vn",
+   "film",
+   "vintage"
+  ],
+  "source": {
+   "url": "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/",
+   "platform": "hoanghamobile",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 6,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.15,
+   "contrast": -15,
+   "highlights": -20,
+   "shadows": 30
+  },
+  "presence": {},
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "phong-canh",
+   "chan-dung"
+  ],
+  "avoid_context": [
+   "anh-qua-toi"
+  ],
+  "confidence": "medium",
+  "verified_from_source": true,
+  "effects": {
+   "grain": 20
+  }
+ },
+ {
+  "id": "vn-src-09",
+  "name": "Đen trắng (Monochrome)",
+  "tags": [
+   "vn",
+   "bw"
+  ],
+  "source": {
+   "url": "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/",
+   "platform": "hoanghamobile",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 0,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "contrast": 30,
+   "shadows": 25
+  },
+  "presence": {
+   "saturation": -100
+  },
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "chan-dung",
+   "kien-truc"
+  ],
+  "avoid_context": [],
+  "confidence": "medium",
+  "verified_from_source": true,
+  "effects": {
+   "clarity": 10
+  }
+ },
+ {
+  "id": "vn-src-10",
+  "name": "Tím Lilac / Pastel Purple",
+  "tags": [
+   "vn",
+   "pastel",
+   "purple",
+   "cool"
+  ],
+  "source": {
+   "url": "https://tinhte.vn/thread/3145708",
+   "platform": "tinhte",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 0,
+   "tint": 31,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.1,
+   "contrast": 25,
+   "highlights": -29,
+   "shadows": 31
+  },
+  "presence": {
+   "vibrance": -2
+  },
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "thoi-trang",
+   "anh-co-trang-xanh-duong"
+  ],
+  "avoid_context": [
+   "da-am",
+   "anh-nhieu-mau"
+  ],
+  "confidence": "medium",
+  "verified_from_source": true,
+  "hsl": {
+   "red": {
+    "h": 51,
+    "s": -16,
+    "l": 30
+   },
+   "orange": {
+    "h": -45,
+    "s": -5,
+    "l": 6
+   },
+   "yellow": {
+    "h": -40,
+    "s": -60,
+    "l": 0
+   },
+   "purple": {
+    "h": 10,
+    "s": 32,
+    "l": -36
+   },
+   "blue": {
+    "h": 77,
+    "s": 36
+   }
+  },
+  "grading": {
+   "highlights": {
+    "h": 258,
+    "s": 8
+   },
+   "shadows": {
+    "h": 273,
+    "s": 6
+   },
+   "balance": -30
+  },
+  "source_note": "Nguon ghi Contrast (+25) du mo ta 'keo xuong' (mau thuan trong nguon, giu nguyen +25). Curve Blue: chi mo ta khong co so. Blue: luminance '-nhe' khong co so. Tac gia canh bao: tranh grain to, khong lam anh qua net. Binh luan cong dong noi 'ngam mau qua tay' va nen dung mask."
+ },
+ {
+  "id": "vn-src-11",
+  "name": "Light White Indoor trắng hồng",
+  "tags": [
+   "vn",
+   "white",
+   "pink",
+   "indoor"
+  ],
+  "source": {
+   "url": "https://cellphones.com.vn/sforum/lightroom-mobile-8-chinh-mau-tone-light-white-indoor-trang-hong-bang-lightroom-mobile",
+   "platform": "tinhte",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 0,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.15,
+   "contrast": -25,
+   "highlights": -74,
+   "shadows": -5,
+   "whites": -26,
+   "blacks": -20
+  },
+  "presence": {},
+  "skin_protect": 0.6,
+  "amount_default": 80,
+  "context": [
+   "indoor",
+   "chan-dung"
+  ],
+  "avoid_context": [],
+  "confidence": "low",
+  "verified_from_source": true,
+  "source_note": "Chi phan Light co so. Tint keo ve xanh la (khong so), Saturation/Vibrance giu nguyen, Split toning: tim vung sang + hong vung toi (khong so, khong dua vao JSON). HSL, curve Blue: so nam trong anh."
+ }
+]

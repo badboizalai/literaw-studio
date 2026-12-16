@@ -1,0 +1,48 @@
+---
+title: Retouch da
+order: 6
+keywords: [làm mịn da, mụn, nếp nhăn, quầng thâm, da trắng, dodge burn, heal, clone]
+---
+# Retouch da
+
+## Xóa vật thể và khuyết điểm {#xoa-vat-the}
+1. **Chấm sửa nhanh** (`H`): click lên mụn, bụi.
+2. **Xóa vật thể (AI)** (`R`): tô lên người đi ngang, dây điện; chạy nhiều lần nhỏ.
+3. **Clone** (`C`): Alt+click lấy mẫu, rồi tô; dùng khi AI sai.
+4. **Tự tìm khuyết điểm**: app liệt kê mụn/vết; bỏ chọn nốt ruồi duyên bạn muốn giữ.
+Kích thước cọ lớn hơn vết 20–30%.
+
+## Làm mịn da {#lam-min-da}
+1. Mở **Retouch > Da**. App tự tìm khuôn mặt (nếu không thấy, dùng mask da bằng cọ).
+2. Chọn **Chế độ làm mịn**:
+| Chế độ | Khi nào dùng | Gợi ý |
+|---|---|---|
+| Tự nhiên | Cưới phóng sự, đời thường | Mức độ 30–50 |
+| Vừa | Chân dung, kỷ yếu | Mức độ 40–60 |
+| Mạnh | Beauty, quảng cáo | Mức độ 50–70, Giữ kết cấu 30–50 |
+3. Chỉnh **Giữ kết cấu** để thấy lỗ chân lông (30–60).
+4. Xem ở 100% **và** ở toàn cảnh. Nếu da bóng như nhựa, hạ Mức độ.
+> **Công thức – Chân dung kỷ yếu:** Vừa 50, Giữ kết cấu 45, Đều màu da 50, Che khuyết điểm 70.
+
+## Da nâng cao {#da-nang-cao}
+**Xóa mụn & Che khuyết điểm**: Xóa mụn (độ nhạy 50) rồi dùng Che khuyết điểm (60–90) cho vết thâm. Để lại chút vết cho tự nhiên.
+**Xóa nếp nhăn**: Lượng 30–50, không xóa hẳn.
+**Quầng thâm mắt**: Lượng 40–60, tránh vệt trắng.
+**Đều màu da**: Lượng 40–70 xử lý loang đỏ/vàng, mặt và cổ khác màu.
+**Da trắng**:
+- *Da trắng lạnh* (kiểu Douyin): Lượng 20–40 – dễ xám xanh.
+- *Da trắng ấm* (kiểu Hàn): Lượng 20–40 – giữ hồng đào.
+**Dodge & Burn xám trung tính**: tạo khối mặt không lệch màu.
+1. Tạo lớp xám trung tính.
+2. Cọ mềm, Lưu lượng 1–3%.
+3. Làm sáng sống mũi, gò má; làm tối hai bên hàm.
+4. Hoặc bấm **D&B tự động / Tạo khối mặt** (20–40).
+
+> **Công thức – Beauty sạch (Douyin):** Mạnh 60, Giữ kết cấu 40, Da trắng lạnh 25, D&B xám nhẹ.
+> **Công thức – Cô dâu tự nhiên:** Tự nhiên 40, Che khuyết điểm 60, Da trắng ấm 20, Quầng thâm 40.
+
+## Lỗi thường gặp
+- **Da nhựa**: hạ Mức độ, tăng Giữ kết cấu; thông báo cảnh báo sẽ hiện.
+- **Da khác màu cổ**: dùng Đều màu da hoặc mask kéo xuống cổ.
+- **Ám xanh khi trắng da**: giảm Da trắng lạnh, dùng Da trắng ấm.
+- **Mất nốt ruồi**: bỏ chọn trong danh sách Tự tìm khuyết điểm.

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "generated_by": "AI Eng (manual) — EXAMPLE ONLY, hashes are placeholders",
+  "models": [
+    {
+      "id": "mediapipe-selfie-multiclass-256",
+      "version": "0.1.0-spike",
+      "task": "selfie_multiclass",
+      "source": { "url": "https://github.com/google-ai-edge/mediapipe", "upstream_version": "selfie_multiclass_256x256 (float32)", "retrieved_on": "2026-12-17" },
+      "licenses": {
+        "code":    { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE", "grade": "primary" } ] },
+        "weights": { "id": "Apache-2.0", "commercial_ok": "conditional", "evidence": [ { "ref": "google-ai-edge/mediapipe issue #6404 (Selfie Segmenter confirmed)", "grade": "primary" }, { "ref": "google-ai-edge/mediapipe issue #6425 (Multiclass — chưa trả lời riêng)", "grade": "unverified" } ] },
+        "dataset": { "id": "LicenseRef-Undisclosed", "commercial_ok": "unknown", "evidence": [ { "ref": "Model card (chưa đọc trực tiếp — 02_AI_MODEL_LICENSE_MATRIX §0)", "grade": "unverified" } ] }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "files": [
+        { "name": "selfie_multiclass_256x256.tflite", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "size": 1, "format": "tflite", "precision": "fp32" },
+        { "name": "selfie_multiclass_256x256.fp32.onnx", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "size": 1, "format": "onnx", "precision": "fp32", "derived_from": "selfie_multiclass_256x256.tflite", "conversion": "tf2onnx <ver> --opset 17 (ghi trong SPEC-F03 verification)" }
+      ],
+      "notice_files": ["LICENSE", "NOTICE"],
+      "attribution": "MediaPipe © Google LLC, Apache License 2.0",
+      "ship": false,
+      "dev_only": true,
+      "spec_refs": ["SPEC-F03"],
+      "notes": "Spike only until Legal written confirmation (BLK-008 §8.4 điều 1)."
+    }
+  ]
+}

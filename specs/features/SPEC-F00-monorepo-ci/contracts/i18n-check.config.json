@@ -1,0 +1,32 @@
+{
+  "$comment": "DRAFT — SPEC-F00 contract (REQ-F00-12/13). Copy to tools/i18n-check/i18n-check.config.json in T-F00-11. Tooltip field set follows 05-ux/03_TOOLTIP_SYSTEM_SPEC.md + current locales (spec Q3).",
+  "baseLocale": "vi",
+  "locales": { "vi": "locales/vi.json", "en": "locales/en.json" },
+  "futureLocales": ["zh"],
+  "keyPattern": "^[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9_]+)+$",
+  "placeholderPattern": "\\{([a-zA-Z0-9_]+)\\}",
+  "control": {
+    "detectBy": "hasField",
+    "field": "label",
+    "requiredFields": ["label", "tooltip_short", "tooltip_long"],
+    "optionalFields": ["guide_anchor", "shortcut", "range", "unit"],
+    "limits": { "tooltip_short": { "maxChars": 80 } },
+    "enforce": "warn"
+  },
+  "todoMarker": "@todo",
+  "failOnTodoInBaseLocale": true,
+  "failOnTodoInOtherLocales": false,
+  "source": {
+    "globs": ["ui/src/**/*.svelte", "ui/src/**/*.ts"],
+    "ignore": ["ui/src/**/*.test.ts", "ui/src/lib/i18n/generated/**"],
+    "usagePatterns": [
+      "\\bm\\.([a-zA-Z0-9_]+)\\(",
+      "\\bt\\(\\s*['\"]([a-z][a-zA-Z0-9_.]+)['\"]",
+      "data-help-key=\"([a-z][a-zA-Z0-9_.]+)\"",
+      "use:help=\\{['\"]([a-z][a-zA-Z0-9_.]+)['\"]\\}"
+    ],
+    "unusedKeys": "warn"
+  },
+  "errorCodes": ["KEY_PARITY", "PLACEHOLDER_MISMATCH", "KEY_FORMAT", "KEY_UNKNOWN", "KEY_UNUSED", "TOOLTIP_FIELD_MISSING", "TOOLTIP_TOO_LONG", "TODO_IN_BASE", "JSON_INVALID", "NFC_VIOLATION"],
+  "unicode": { "requireNFC": true }
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.app/schema/ipc/ipc-error/0.1.json",
+  "title": "IpcError",
+  "description": "Lỗi trả qua IPC (SPEC-F04 REQ-F04-03). $id chỉ là định danh, không tải qua mạng.",
+  "type": "object",
+  "required": ["code", "messageKey", "severity", "recoverable"],
+  "additionalProperties": false,
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": ["E_UNKNOWN", "E_CANCELLED", "E_INVALID_ARG", "E_NOT_FOUND", "E_PERMISSION",
+               "E_DECODE_UNSUPPORTED_CAMERA", "E_DECODE_CORRUPT", "E_DECODE_LIMIT",
+               "E_GPU_UNAVAILABLE", "E_GPU_DEVICE_LOST", "E_OOM",
+               "E_MODEL_REQUIRED", "E_MODEL_INTEGRITY", "E_MODEL_DOWNLOAD", "E_AI_FAILED", "E_NO_FACE",
+               "E_SIDECAR_NEWER", "E_SIDECAR_CORRUPT", "E_SIDECAR_LOCKED", "E_SIDECAR_WRITE",
+               "E_PRESET_INVALID", "E_EXPORT_DISK", "E_LICENSE_INVALID", "E_LICENSE_EXPIRED",
+               "E_UPDATE_SIGNATURE", "E_NETWORK_OFF", "E_API_VERSION"]
+    },
+    "messageKey": {"type": "string", "pattern": "^common\\.error\\.[a-z][a-z0-9_]*$"},
+    "params": {
+      "type": "object",
+      "additionalProperties": {"type": ["string", "number"]},
+      "propertyNames": {"pattern": "^[a-z][A-Za-z0-9]*$"},
+      "maxProperties": 8
+    },
+    "severity": {"type": "string", "enum": ["info", "warning", "error", "fatal"]},
+    "recoverable": {"type": "boolean"},
+    "detail": {"type": "string", "maxLength": 2048, "description": "Chỉ để log/chẩn đoán; UI không hiển thị; đã scrub đường dẫn (SPEC-F06)."}
+  }
+}

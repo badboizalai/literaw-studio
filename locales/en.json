@@ -1,0 +1,1256 @@
+{
+  "edit": {
+    "mode": {
+      "oneclick": {
+        "label": "One-click",
+        "tooltip_short": "Auto-enhance in one click, no technical knowledge needed.",
+        "tooltip_long": "Analyses the photo and sets exposure, tone and colour sensibly. When to use: Large batches, tight deadlines, or when you are new to the app. Typical values: Press Auto, then drag Amount between 50 and 100%. Watch out: Only a starting point; artistic shots (backlit, low-key) need manual tweaks.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "basic": {
+        "label": "Basic",
+        "tooltip_short": "Shows the most-used sliders and hides the complex ones.",
+        "tooltip_long": "Displays White Balance, Exposure, Tone, Colour and Presets. When to use: Everyday portrait, wedding and travel photos. Typical values: Adjusting 5–8 sliders is enough for most photos. Watch out: Switch to Advanced when you need rarely-used tools.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "advanced": {
+        "label": "Advanced",
+        "tooltip_short": "Unlocks every tool: curves, masks, optics and more.",
+        "tooltip_long": "Shows all editing panels including curves, Point Color and advanced masks. When to use: When you need full control or are doing commercial work. Typical values: Meant for users familiar with Lightroom/Camera Raw. Watch out: More sliders make over-editing easy; compare before/after often.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      }
+    },
+    "profile": {
+      "camera": {
+        "label": "Camera profile",
+        "tooltip_short": "Pick the base colour rendering of a RAW, e.g. Standard, Portrait, Fuji film sim.",
+        "tooltip_long": "The profile defines how RAW data becomes colour before any of your edits. When to use: First step on a RAW; Portrait for skin, Landscape for scenery. Typical values: Neutral/Standard as general base; Portrait for people; film sims for film looks. Watch out: Changing profile after heavy edits shifts colours a lot; choose early.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut": {
+        "label": "Colour LUT",
+        "tooltip_short": "Apply a ready-made colour table (.cube) for an instant style.",
+        "tooltip_long": "A LUT remaps every colour in the photo to a given look. When to use: When you want a cinematic or film look without touching each slider. Typical values: Combine with Amount at 30–70% to look good while keeping skin natural. Watch out: LUT at 100% often tints skin; exposure mistakes become more obvious.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_amount": {
+        "label": "LUT amount",
+        "tooltip_short": "Drag to weaken or strengthen the LUT.",
+        "tooltip_long": "Blends between the original and the LUT-applied photo. When to use: When a LUT looks good but too strong. Typical values: Usually 40–80. Watch out: Going above 100 is experimental and can break colours.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      }
+    },
+    "basic": {
+      "temperature": {
+        "label": "Temperature",
+        "tooltip_short": "Slide to blue = cooler, to yellow = warmer. Fixes colour casts.",
+        "tooltip_long": "Adjusts the colour of the light so whites look truly white. When to use: Yellow indoor casts, blue shade casts, or to set a warm/cool mood. Typical values: Daylight 5000–5600K; tungsten 3000–4000K; cream tone adds +5 to +10. Watch out: Extreme values make skin unnatural; sample a white/grey object with the eyedropper.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "tint": {
+        "label": "Tint",
+        "tooltip_short": "Slide to green or magenta to balance green/pink casts.",
+        "tooltip_long": "The second white balance axis, perpendicular to Temperature. When to use: Fluorescent lights add green; skin looks too pink/purple. Typical values: Usually only −10 to +10. Watch out: Overdoing it turns skin green or purple; Korean tones typically +3 to +8.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "exposure": {
+        "label": "Exposure",
+        "tooltip_short": "Makes the whole photo brighter or darker. 1.0 equals one stop.",
+        "tooltip_long": "Changes overall brightness, measured in stops (EV). When to use: Under- or over-exposed shots; creating bright airy Korean/Japanese looks. Typical values: −1.0 to +1.0; bright tones often +0.3 to +0.7. Watch out: Raising a lot clips highlights; enable clipping warning and use Highlights too.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "contrast": {
+        "label": "Contrast",
+        "tooltip_short": "Higher pushes lights and darks apart; lower flattens and softens.",
+        "tooltip_long": "Adjusts the gap between bright and dark areas around middle grey. When to use: For more depth, or a soft flat cream/pastel feel. Typical values: Cream/Korean −10 to −25; documentary +10 to +25. Watch out: Too much destroys skin detail and over-saturates; use Curves for finer control.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "highlights": {
+        "label": "Highlights",
+        "tooltip_short": "Pull down to recover detail in bright areas such as sky or white clothes.",
+        "tooltip_long": "Adjusts only bright areas, with little effect on shadows. When to use: Rescue blown sky, white wedding dresses, shiny skin. Typical values: −20 to −80 for sunny shots; cream tone −30 to −45. Watch out: Too low makes the photo grey and dull; balance with Whites.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "shadows": {
+        "label": "Shadows",
+        "tooltip_short": "Pull up to brighten dark areas and recover detail.",
+        "tooltip_long": "Adjusts only dark areas, with little effect on highlights. When to use: Faces dark from backlight, dim indoor shots. Typical values: +20 to +60; bright pastel +30 to +40. Watch out: High values add noise and flatten the image; keep some true shadow for depth.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "whites": {
+        "label": "Whites",
+        "tooltip_short": "Sets the brightest level; raise for a punchy bright photo.",
+        "tooltip_long": "Defines the \"whitest\" threshold, affecting the very brightest areas. When to use: To make the photo pop or tame slightly clipped areas. Typical values: −20 to +30. Cream tone usually −5 to −15. Watch out: Raising too much clips; watch the histogram and clipping warning.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "blacks": {
+        "label": "Blacks",
+        "tooltip_short": "Sets the darkest level; raise for a faded film look.",
+        "tooltip_long": "Defines the \"blackest\" threshold, affecting the very darkest areas. When to use: For deep blacks, or lifted blacks for a film look. Typical values: −30 to +10 for normal photos; film look +15 to +30. Watch out: Too low crushes hair and black suits; too high makes the photo washed out.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "texture": {
+        "label": "Texture",
+        "tooltip_short": "Sharpens or softens fine detail such as skin pores, fabric, leaves.",
+        "tooltip_long": "Affects small-scale detail while keeping large edges. When to use: Negative for natural smooth skin; positive for landscapes, fabric, wood. Typical values: Skin −10 to −25; landscape +15 to +30. Watch out: Too low looks plastic; do not apply negative globally if hair and eyes are present.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "clarity": {
+        "label": "Clarity",
+        "tooltip_short": "Adds or removes mid-tone contrast to make the photo gritty or soft.",
+        "tooltip_long": "Local contrast on medium-sized detail. When to use: Landscape/street need punch; portraits need softness. Typical values: Portrait −5 to −15; landscape +10 to +25. Watch out: High values cause halos around objects and make skin rough.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "dehaze": {
+        "label": "Dehaze",
+        "tooltip_short": "Reduces haze, or adds haze for a dreamy feel.",
+        "tooltip_long": "Removes or adds an atmospheric veil, boosting contrast and saturation in distance. When to use: Misty mountains, hazy sea; negative for a dreamy glow. Typical values: +10 to +30 to clear haze; −10 to −25 for dreamy. Watch out: High values darken and add noise to sky; skin turns too deep.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "vibrance": {
+        "label": "Vibrance",
+        "tooltip_short": "Boosts muted colours while mostly sparing skin tones.",
+        "tooltip_long": "Smart saturation: favours dull colours, protects skin. When to use: Portraits needing livelier colours with natural skin. Typical values: +10 to +30. Watch out: Safer than Saturation for skin, yet still looks fake when pushed too far.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "saturation": {
+        "label": "Saturation",
+        "tooltip_short": "Strengthens or weakens all colours equally.",
+        "tooltip_long": "Changes the intensity of every colour at once. When to use: Pastel muted looks or vivid festival photos. Typical values: Pastel −10 to −25; Tet/ao dai +10 to +20. Watch out: Raising turns skin deep orange; lowering loses healthy pink.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "auto": {
+        "label": "Auto",
+        "tooltip_short": "Suggests exposure and tone for this photo.",
+        "tooltip_long": "Analyses the photo and sets basic sliders to sensible values. When to use: A fast start for ordinary photos. Typical values: Use it, then refine by hand. Watch out: May over-brighten intentionally dark photos.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      }
+    },
+    "curve": {
+      "point": {
+        "label": "Point curve",
+        "tooltip_short": "Drag the curve to shape light/dark and create film looks.",
+        "tooltip_long": "Place points on the diagonal; up brightens and down darkens that tonal range. When to use: Finer contrast control than the Contrast slider. Typical values: A gentle S for contrast; lift the bottom-left point 10–20 for a film look. Watch out: Too many points make the curve wavy and tones break; double-click a point to delete it.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "parametric": {
+        "label": "Parametric curve",
+        "tooltip_short": "Adjust 4 tonal regions with simple sliders, no points needed.",
+        "tooltip_long": "Splits tones into Highlights, Lights, Darks, Shadows and adjusts each. When to use: You prefer sliders over dragging curve points. Typical values: Each slider −20 to +20. Watch out: Pushing many sliders hard gives a fake HDR look.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel": {
+        "label": "Curve channel",
+        "tooltip_short": "Edit Red, Green and Blue curves separately to tint shadows or highlights.",
+        "tooltip_long": "Each RGB channel has its own curve to add colour to lights or darks. When to use: Create Korean tones (lift Blue in shadows) or film tones. Typical values: Move points by ±5–15 per channel. Watch out: Easily tints skin; always check skin after each change.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "lift_blacks": {
+        "label": "Lift blacks (fade)",
+        "tooltip_short": "Raise the bottom-left curve corner for a faded film look.",
+        "tooltip_long": "Turns the darkest black into grey for a classic film feel. When to use: Film, vintage and cream looks. Typical values: Lift 10–25 on a 0–255 scale. Watch out: Too much makes the photo washed out; unsuitable for commercial work needing deep black.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      }
+    },
+    "hsl": {
+      "hue": {
+        "label": "Hue",
+        "tooltip_short": "Shifts a colour band toward its neighbouring colour.",
+        "tooltip_long": "Moves the selected band toward the adjacent colour on the wheel. When to use: Turn yellowish skin pinker, or push leaves toward fresh blue-green. Typical values: ±5 to ±15. Watch out: Large shifts create odd colours; skin quickly turns too orange or pink.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "saturation": {
+        "label": "Band saturation",
+        "tooltip_short": "Strengthens or weakens one colour band only.",
+        "tooltip_long": "Changes intensity of the selected band only. When to use: Lower orange for cream skin; lower green for muted scenes. Typical values: Skin −5 to −20; landscape +10 to +25. Watch out: Cutting orange too hard makes skin grey.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "luminance": {
+        "label": "Band luminance",
+        "tooltip_short": "Brightens or darkens one colour band.",
+        "tooltip_long": "Changes brightness of the band without affecting other colours. When to use: Brighten skin without changing global exposure; deepen blue skies. Typical values: Orange +10 to +30 for fair skin; Blue −10 to −30 for deep sky. Watch out: Over-bright orange removes skin detail.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "red": {
+        "label": "Red",
+        "tooltip_short": "Red band: lips, red ao dai, flowers. Careful: skin sits near it.",
+        "tooltip_long": "The red colour group. Vietnamese skin usually sits between Red and Orange. When to use: Protect red outfits, adjust lips, calm flushed skin. Typical values: Sat −5 to −15 to reduce flush; Hue ±5. Watch out: Strong changes shift lips and skin together.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "orange": {
+        "label": "Orange",
+        "tooltip_short": "The key band for skin: tune brightness, saturation and hue here.",
+        "tooltip_long": "Most skin tones live in Orange; this is the master control for skin. When to use: Brighten, even out, and reduce yellow or red in skin. Typical values: Lum +10 to +25; Sat −5 to −20; Hue −3 to +5. Watch out: Large moves blotch skin; check both face and neck.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "yellow": {
+        "label": "Yellow",
+        "tooltip_short": "Yellow band: yellowish skin, dry leaves, lights. Lower to calm yellow skin.",
+        "tooltip_long": "Colour group between Orange and Green. When to use: Reduce yellow cast on skin; soften cream tones; vintage leaves. Typical values: Sat −10 to −30 for skin; Hue −5 to pull toward orange. Watch out: Cutting too much drains vitality from grass and leaves.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "green": {
+        "label": "Green",
+        "tooltip_short": "Green band: trees, grass. Shift to moss for mint/moss tones.",
+        "tooltip_long": "The green colour group. When to use: Mint/moss tones, Da Lat foliage. Typical values: Moss: Sat −20 to −40, Hue −10; fresh leaves: Sat +10. Watch out: Keep it apart from Orange; if green tints skin, check the skin mask.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "aqua": {
+        "label": "Aqua",
+        "tooltip_short": "Aqua/cyan band: sea water, cool shadows. For ocean and Douyin tones.",
+        "tooltip_long": "The colour group between green and blue. When to use: Clear sea, cool Douyin looks. Typical values: Sat +10 to +25 for sea; Lum −10 for deeper water. Watch out: Too much cyan tints skin where there is reflection.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "blue": {
+        "label": "Blue",
+        "tooltip_short": "Blue band: sky, jeans. Make sky deep or airy Japanese style.",
+        "tooltip_long": "The blue colour group. When to use: Clear Japanese skies (lower Sat, raise Lum); deep skies (lower Lum). Typical values: Japanese sky: Sat −15, Lum +15; deep sky: Lum −20. Watch out: Over-editing flattens sky and creates banding.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "purple": {
+        "label": "Purple",
+        "tooltip_short": "Purple band: flowers, night lights. Rarely touches skin.",
+        "tooltip_long": "The purple colour group. When to use: Make purple flowers pop, or remove purple cast in shadows. Typical values: Sat ±15. Watch out: Often forgotten when purple casts appear in shadows.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "magenta": {
+        "label": "Magenta",
+        "tooltip_short": "Magenta band: flowers, pink lips, pink pastel tones.",
+        "tooltip_long": "The pink-purple group next to red. When to use: Pink pastel tones, pink lips, or removing pink cast. Typical values: Sat ±15, Lum +10 for pastel. Watch out: Pushing too far makes skin harshly pink.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "point_color": {
+        "label": "Point Color",
+        "tooltip_short": "Click a colour with the eyedropper to edit just that colour.",
+        "tooltip_long": "Targets one exact colour (and near ones) to change hue, saturation, luminance. When to use: Change an outfit or lip colour without affecting anything else. Typical values: Keep Range small, 10–30%, for precision. Watch out: A wide range will spill onto skin.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "skin_protect": {
+        "label": "Skin protect",
+        "tooltip_short": "Keeps skin natural when applying presets or LUTs.",
+        "tooltip_long": "Detects skin and reduces how strongly presets/LUTs affect it. When to use: Strong presets (Douyin, film) when skin must stay lovely. Typical values: 50–70%. Watch out: At 100% skin stops blending with the scene; at 0% it does nothing.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      }
+    },
+    "grading": {
+      "shadows": {
+        "label": "Shadows grading",
+        "tooltip_short": "Adds colour to shadows: teal, purple, film green.",
+        "tooltip_long": "Colour wheel for the dark tones: pick hue and strength. When to use: Cinematic teal looks or film tones. Typical values: Hue 180–220 (teal); Sat 5–20. Watch out: High Sat tints black hair and suits.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "midtones": {
+        "label": "Midtones grading",
+        "tooltip_short": "Adds colour to mid tones, where skin lives.",
+        "tooltip_long": "Colour wheel for midtones, strongly affecting skin. When to use: Gently warm or cool the whole image. Typical values: Sat 3–10 is enough. Watch out: Easily tints skin; keep it light.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "highlights": {
+        "label": "Highlights grading",
+        "tooltip_short": "Adds colour to highlights: cream yellow, pink, orange.",
+        "tooltip_long": "Colour wheel for the brightest tones. When to use: Cream-yellow highlights for cream/film; light pink for pink tones. Typical values: Hue 40–60 (cream yellow); Sat 8–15. Watch out: High Sat tints white clothes.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "blending": {
+        "label": "Blending",
+        "tooltip_short": "Controls how smoothly the three colour zones merge.",
+        "tooltip_long": "Sets the overlap between shadows, midtones and highlights. When to use: Smoother transitions (high) or distinct zones (low). Typical values: Default 50; smooth 60–80. Watch out: Too low causes colour banding.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "balance": {
+        "label": "Balance",
+        "tooltip_short": "Shifts colour influence toward highlights (+) or shadows (−).",
+        "tooltip_long": "Moves the boundary between light and dark in colour grading. When to use: When highlight colours should dominate. Typical values: −30 to +30. Watch out: Extremes make the wheels overlap.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "global": {
+        "label": "Global grading",
+        "tooltip_short": "One wheel tints the entire photo.",
+        "tooltip_long": "Applies one tint to all tones. When to use: Photos needing a dominant tint such as sepia or cool blue. Typical values: Sat 3–10. Watch out: Kills natural colour; rarely good for skin.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      }
+    },
+    "detail": {
+      "sharp_amount": {
+        "label": "Sharpening amount",
+        "tooltip_short": "Boosts edge sharpness to fight softness from capture or resize.",
+        "tooltip_long": "Strength of edge sharpening. When to use: Soft RAW files; before export. Typical values: 30–60 for portraits; 50–80 for landscapes. Watch out: High values cause halos and rough skin.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "sharp_radius": {
+        "label": "Sharpening radius",
+        "tooltip_short": "Edge thickness: small for fine detail, large for broad edges.",
+        "tooltip_long": "Pixel distance affected around each edge. When to use: High-resolution photos need larger radii. Typical values: 0.8–1.2. Watch out: Too large creates halos.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "sharp_detail": {
+        "label": "Sharpening detail",
+        "tooltip_short": "Emphasises fine detail but can reveal noise.",
+        "tooltip_long": "Adjusts emphasis on very fine detail. When to use: Landscapes and architecture. Typical values: Default 20–35; portraits 10–20. Watch out: High makes skin and noise grainy.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "sharp_masking": {
+        "label": "Sharpening masking",
+        "tooltip_short": "Sharpens edges only, skipping flat areas. Hold Alt to preview.",
+        "tooltip_long": "Limits sharpening to edges, protecting smooth zones. When to use: Portraits needing sharp eyes with smooth skin. Typical values: 40–70 for portraits. Watch out: Too high makes sharpening uneven.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "denoise_luma": {
+        "label": "Noise reduction – Luminance",
+        "tooltip_short": "Reduces grain from high ISO at the cost of some softness.",
+        "tooltip_long": "Smooths luminance noise (grain). When to use: ISO 3200+ or dark photos. Typical values: 10–40. Watch out: High values make the image painterly.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "denoise_color": {
+        "label": "Noise reduction – Colour",
+        "tooltip_short": "Removes tiny colour speckles in shadows.",
+        "tooltip_long": "Eliminates chroma noise (red/green dots). When to use: Most high-ISO photos. Typical values: Default 20–30. Watch out: Too high bleeds colour at edges.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "ai_denoise": {
+        "label": "AI denoise",
+        "tooltip_short": "Strong AI noise removal that keeps detail, takes more time.",
+        "tooltip_long": "An AI model on GPU preserves detail better than classic denoise. When to use: Very high ISO, night, events. Typical values: 30–60% strength. Watch out: Slower; extremely noisy shots may lose skin texture.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      }
+    },
+    "optics": {
+      "lens_profile": {
+        "label": "Lens correction",
+        "tooltip_short": "Auto-fixes distortion and vignetting using lens data.",
+        "tooltip_long": "Uses a lens database to correct distortion and vignetting. When to use: Any RAW, especially wide angle. Typical values: On by default. Watch out: Rare lenses may have no profile; adjust manually.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "chromatic": {
+        "label": "Remove chromatic aberration",
+        "tooltip_short": "Removes blue/purple fringes around high-contrast edges.",
+        "tooltip_long": "Fixes chromatic aberration at light/dark edges. When to use: Purple fringes around branches or backlit hair. Typical values: Use Auto. Watch out: Over-correction can drain colour at edges.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "distortion": {
+        "label": "Distortion",
+        "tooltip_short": "Fixes barrel or pincushion bending.",
+        "tooltip_long": "Adjusts barrel/pincushion lens distortion. When to use: Wide-angle or architectural photos. Typical values: −20 to +20. Watch out: Strong correction loses image corners.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "vignette_fix": {
+        "label": "Lens vignette fix",
+        "tooltip_short": "Brightens corners darkened by the lens.",
+        "tooltip_long": "Compensates the lens's natural corner falloff. When to use: Wide-aperture or wide-angle shots. Typical values: Automatic via profile. Watch out: Over-compensating adds corner noise.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      }
+    },
+    "crop": {
+      "aspect": {
+        "label": "Aspect ratio",
+        "tooltip_short": "Pick 1:1, 4:5, 3:2, 16:9 to match your platform.",
+        "tooltip_long": "Locks the ratio when cropping. When to use: 4:5 for Instagram, 3:4 portraits, 16:9 video. Typical values: 4:5 (feed), 9:16 (story), 3:2 (original). Watch out: Avoid cropping tight at head or feet in portraits.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "straighten": {
+        "label": "Straighten",
+        "tooltip_short": "Rotate slightly so the horizon is level.",
+        "tooltip_long": "Rotates the photo a few degrees to level it. When to use: Sea and architecture photos. Typical values: −3° to +3°; drag across the horizon. Watch out: Large rotations lose edge area.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "auto_upright": {
+        "label": "Auto upright",
+        "tooltip_short": "Automatically straightens vertical lines of buildings.",
+        "tooltip_long": "Corrects perspective so verticals are parallel. When to use: Architecture, interiors, old town streets. Typical values: Auto or Vertical mode. Watch out: Can stretch people near edges.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "rotate_flip": {
+        "label": "Rotate & flip",
+        "tooltip_short": "Rotate by 90° or flip horizontally.",
+        "tooltip_long": "Rotates or mirrors the photo losslessly. When to use: Vertical shots stored sideways. Typical values: Keys [ and ]. Watch out: Flipping reverses any text.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      }
+    },
+    "mask": {
+      "brush": {
+        "label": "Brush mask",
+        "tooltip_short": "Paint the area to adjust with a brush. Key: K",
+        "tooltip_long": "Draws a mask with adjustable size, feather and flow. When to use: Brighten faces, darken backgrounds, tweak small zones. Typical values: Feather 60–100; Flow 20–40 for gradual build-up. Watch out: Hard edges expose the adjustment; use Auto-mask when needed.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "linear": {
+        "label": "Linear gradient",
+        "tooltip_short": "Fades an adjustment along a straight direction. Key: M",
+        "tooltip_long": "Creates an adjustment that fades along a line. When to use: Darken sky, brighten foreground, window light. Typical values: Transition spanning 30–60% of image height. Watch out: A narrow transition shows a fake boundary.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "radial": {
+        "label": "Radial gradient",
+        "tooltip_short": "Adjust inside or outside a circle/ellipse. Key: Shift+M",
+        "tooltip_long": "An elliptical mask with adjustable feather. When to use: Brighten the subject's face, darken edges (manual vignette). Typical values: Feather 70–100. Watch out: Forgetting Invert applies the edit to the wrong zone.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "subject": {
+        "label": "Select subject (AI)",
+        "tooltip_short": "One click selects the main person or object.",
+        "tooltip_long": "AI detects the main subject and builds a mask. When to use: Separate subject from background for individual edits. Typical values: Refine edges with Add/Subtract. Watch out: Crowds or messy hair can give edge errors.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "sky": {
+        "label": "Select sky (AI)",
+        "tooltip_short": "One click selects the entire sky.",
+        "tooltip_long": "AI segments sky into a mask. When to use: Deepen sky, tame clipping, change sky colour. Typical values: Exposure −0.3 to −0.8; Saturation +10. Watch out: Check edges around trees and hair.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "background": {
+        "label": "Select background (AI)",
+        "tooltip_short": "Selects everything except the subject.",
+        "tooltip_long": "Inverts the subject mask to pick the background. When to use: Darken/blur background to make the subject pop. Typical values: Exposure −0.3 to −0.7. Watch out: Strong edits cause halos around the subject.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "person_skin": {
+        "label": "Skin mask (AI)",
+        "tooltip_short": "Selects only the skin of people in the photo.",
+        "tooltip_long": "AI analyses face and body to pick skin only. When to use: Smooth, even out and brighten skin without touching hair or eyes. Typical values: Use as mask for Texture −15, Clarity −10. Watch out: May miss very shiny skin; add with brush.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "person_hair": {
+        "label": "Hair mask (AI)",
+        "tooltip_short": "Selects hair separately to deepen, add shine or recolour.",
+        "tooltip_long": "AI segments hair from the background. When to use: Dull hair, yellowish hair, add shine. Typical values: Exposure +0.2; Saturation −10. Watch out: Wispy hair may blend with background.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "range_luma": {
+        "label": "Luminance range mask",
+        "tooltip_short": "Select by brightness: lights, darks, midtones. With zone preview.",
+        "tooltip_long": "Luminosity mask: picks pixels in a brightness range you set. When to use: Adjust only bright sky, or lift only the shadows. Typical values: Drag the range and Smoothness 20–40. Watch out: A narrow range creates jagged edges.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "range_color": {
+        "label": "Colour range mask",
+        "tooltip_short": "Select areas of the same colour, e.g. only the blue shirt or sky.",
+        "tooltip_long": "Colour Range mask sampled with the eyedropper. When to use: Change sky or foliage colour without changing brightness. Typical values: Range 20–40. Watch out: If the colour matches skin, it spills onto skin.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "invert": {
+        "label": "Invert mask",
+        "tooltip_short": "Swaps selected and unselected areas.",
+        "tooltip_long": "Flips the inside and outside of a mask. When to use: Select subject then invert to get background. Typical values: Key: Ctrl+I. Watch out: After inverting, recheck feathering.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "feather": {
+        "label": "Mask feather",
+        "tooltip_short": "Softens mask edges for smooth blending.",
+        "tooltip_long": "Controls blur of the mask boundary. When to use: Any local edit. Typical values: 30–100 depending on detail. Watch out: Too soft makes the edit leak.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "density": {
+        "label": "Mask density",
+        "tooltip_short": "Lowers the strength of the whole mask.",
+        "tooltip_long": "Works like mask opacity. When to use: Soften an edit without changing the sliders. Typical values: 50–80. Watch out: 0 effectively turns the mask off.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "add_subtract": {
+        "label": "Add / Subtract",
+        "tooltip_short": "Add or remove areas from a mask with brush or AI.",
+        "tooltip_long": "Combine operations to refine a mask. When to use: Fix subject edges, exclude eyes from skin mask. Typical values: Add with brush; subtract with Alt. Watch out: Forgetting you are in Subtract mode erases the mask.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "luminosity_zones": {
+        "label": "Luminosity zones",
+        "tooltip_short": "Preview the photo in brightness zones to pick quickly.",
+        "tooltip_long": "Shows 4 dark and 4 light zones usable as masks. When to use: Tune sky, soften highlights, landscape. Typical values: Use Lights 2–3 to soften highlights. Watch out: Wide selections can cause halos.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      }
+    }
+  },
+  "view": {
+    "compare": {
+      "before_after": {
+        "label": "Before / After",
+        "tooltip_short": "Compare the original with the edited photo. Shortcut: \\",
+        "tooltip_long": "Shows the original beside the edit (split, side-by-side or press-and-hold). When to use: After every few steps to make sure you have not gone too far. Typical values: Hold the \\ key to peek at the original, release to return. Watch out: Eyes adapt to colour fast; rest a few seconds and compare again.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      }
+    },
+    "histogram": {
+      "main": {
+        "label": "Histogram",
+        "tooltip_short": "Brightness graph: left is dark, right is bright.",
+        "tooltip_long": "Shows how many pixels sit at each brightness level and whether detail is clipped. When to use: When adjusting Exposure, Highlights, Shadows, Whites, Blacks. Typical values: A fairly even spread without piling against either edge. Watch out: Low-key/high-key photos look fine with skewed graphs; do not chase the graph.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      }
+    },
+    "clipping": {
+      "warning": {
+        "label": "Clipping warning",
+        "tooltip_short": "Colours blown highlights (red) or crushed shadows (blue). Key: J",
+        "tooltip_long": "Overlays pixels at pure white or black where detail cannot be recovered. When to use: Shooting sunny scenes, white wedding dresses, backlit portraits. Typical values: A few tiny areas such as bulbs or specular glints are acceptable. Watch out: White dresses and fair skin clip easily; check after brightening.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      }
+    },
+    "zoom": {
+      "fit": {
+        "label": "Zoom / Fit",
+        "tooltip_short": "Zoom to 100% to check sharpness and skin. Key: Z",
+        "tooltip_long": "Switches between Fit, 100% and other zoom levels. When to use: When checking eye sharpness, noise or skin retouching detail. Typical values: Check eyes and hair at 100%, composition at Fit. Watch out: Retouching only at 100% leads to over-editing; zoom out and view the whole.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      }
+    },
+    "softproof": {
+      "main": {
+        "label": "Soft proof",
+        "tooltip_short": "Preview colours as they will print or appear online. Key: S",
+        "tooltip_long": "Simulates the photo in the target colour space (sRGB, Adobe RGB, a printer). When to use: Before exporting for print or sending to a lab. Typical values: sRGB for web/social; printer profile supplied by the lab. Watch out: An uncalibrated monitor can mislead you.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      }
+    }
+  },
+  "retouch": {
+    "heal": {
+      "spot": {
+        "label": "Spot heal",
+        "tooltip_short": "Click a blemish or dust spot to remove it. Key: H",
+        "tooltip_long": "Auto-picks a nearby sample and blends it in. When to use: Pimples, sensor dust, small marks. Typical values: Brush 20–30% larger than the spot. Watch out: Spots near brows or edges may lose definition.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "clone": {
+        "label": "Clone",
+        "tooltip_short": "Copy one area to another. Alt+click to sample. Key: C",
+        "tooltip_long": "Copies source pixels directly to the target. When to use: Remove objects on repeating backgrounds like walls or grass. Typical values: Feather 50–80; sample close to the target. Watch out: Easily creates visible repeating patterns.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "remove_ai": {
+        "label": "AI remove",
+        "tooltip_short": "Paint over an object and AI fills the background. Key: R",
+        "tooltip_long": "An AI inpaint model fills the painted area plausibly. When to use: Remove passers-by, wires, litter, distractions. Typical values: Paint 5–10px beyond the object. Watch out: Complex patterns can fail; do several small passes.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "auto_detect": {
+        "label": "Auto-detect blemishes",
+        "tooltip_short": "Scans skin for pimples and marks for you to approve.",
+        "tooltip_long": "AI detects small spots that are not natural features. When to use: Quick skin cleanup in portraits. Typical values: Sensitivity 40–60. Watch out: May flag moles you want to keep; untick them.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "sample_source": {
+        "label": "Sample source",
+        "tooltip_short": "Pick where Clone/Heal samples from.",
+        "tooltip_long": "The pixel location used as the source. When to use: When automatic Heal gives wrong results. Typical values: Sample from the same brightness and direction. Watch out: Sampling from a different tone leaves a smudge.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      }
+    },
+    "skin": {
+      "smooth_mode": {
+        "label": "Skin smooth mode",
+        "tooltip_short": "Choose Natural, Medium or Strong smoothing.",
+        "tooltip_long": "Three frequency-based levels that keep skin texture. When to use: Pick by purpose: daily, cover, ad shots. Typical values: Natural for most photos; Strong only for beauty. Watch out: Strong makes skin plastic unless Amount is lowered.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "smooth_natural": {
+        "label": "Smooth – Natural",
+        "tooltip_short": "Light smoothing while pores remain visible.",
+        "tooltip_long": "Softens only large flaws and keeps skin grain. When to use: Weddings, documentary, everyday photos. Typical values: Amount 30–50. Watch out: Pushing higher gradually becomes Medium.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "smooth_medium": {
+        "label": "Smooth – Medium",
+        "tooltip_short": "Clean smooth skin that still has texture. Good for portraits.",
+        "tooltip_long": "Balanced smoothing retaining part of the texture. When to use: Yearbook, concept, social posts. Typical values: Amount 40–60. Watch out: Check at 100% and at full view to avoid plastic skin.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "smooth_strong": {
+        "label": "Smooth – Strong",
+        "tooltip_short": "Porcelain-smooth skin for beauty and Douyin styles.",
+        "tooltip_long": "Heavy smoothing that keeps little texture. When to use: Beauty, cosmetics ads. Typical values: Amount 50–70; combine with Keep Texture 30–50. Watch out: Easily unnatural and can reveal mask edges.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "smooth_amount": {
+        "label": "Smoothing amount",
+        "tooltip_short": "Drag to strengthen or weaken the smoothing.",
+        "tooltip_long": "Sets the smoothing strength in the selected mode. When to use: Fine-tune after choosing a mode. Typical values: 30–60. Watch out: Above 70 most results look fake.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "keep_texture": {
+        "label": "Keep texture",
+        "tooltip_short": "Retains pores and skin grain while smoothing.",
+        "tooltip_long": "Layers high-frequency detail back on smoothed skin. When to use: Smooth but not plastic skin. Typical values: 30–60. Watch out: Too much cancels the smoothing.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "conceal": {
+        "label": "Conceal blemishes",
+        "tooltip_short": "Covers dark marks and scars using surrounding skin colour.",
+        "tooltip_long": "Blends nearby skin colour into flaws while keeping texture. When to use: Acne marks, scars, small brown spots. Typical values: Amount 60–90. Watch out: Full coverage looks fake; leave a little.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "acne": {
+        "label": "Remove acne",
+        "tooltip_short": "Auto-detects and removes pimples for clean skin.",
+        "tooltip_long": "Detects blemishes and replaces them with clean skin texture. When to use: Skin with inflamed or blackhead acne. Typical values: Sensitivity 50; review each spot. Watch out: Review to avoid removing beauty marks.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "wrinkle": {
+        "label": "Reduce wrinkles",
+        "tooltip_short": "Softens wrinkles without erasing them.",
+        "tooltip_long": "Reduces depth of forehead and eye-corner lines. When to use: Mature subjects, everyday portraits. Typical values: Amount 30–50. Watch out: Complete removal looks fake; keep a few lines.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "dark_circle": {
+        "label": "Dark circles",
+        "tooltip_short": "Brightens and reduces dark circles under the eyes.",
+        "tooltip_long": "Lifts brightness and shifts the dark hue toward skin colour. When to use: Tired eyes, top lighting. Typical values: Amount 40–60. Watch out: Over-brightening leaves white patches.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "even_tone": {
+        "label": "Even skin tone",
+        "tooltip_short": "Evens colour, reducing red and yellow blotches.",
+        "tooltip_long": "Unifies colour at low frequency while keeping brightness. When to use: Blotchy skin, red cheeks, face and neck mismatch. Typical values: Amount 40–70. Watch out: Overdoing it removes natural pink.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "cool_white": {
+        "label": "Cool-white skin",
+        "tooltip_short": "Brighter, slightly cool skin in Douyin style.",
+        "tooltip_long": "Raises brightness and shifts toward cool pink. When to use: Beauty, Chinese-style pre-wedding. Typical values: Amount 20–40. Watch out: Overdone looks grey-blue and sickly.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "warm_white": {
+        "label": "Warm-white skin",
+        "tooltip_short": "Bright, warm pink skin in Korean style.",
+        "tooltip_long": "Raises brightness while keeping peachy pink. When to use: Korean portraits, yearbook, ao dai. Typical values: Amount 20–40. Watch out: Too much loses facial structure.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "neutral_db": {
+        "label": "Neutral grey Dodge & Burn",
+        "tooltip_short": "Lighten/darken locally on a grey layer to sculpt without colour shift.",
+        "tooltip_long": "Paint light and dark on a neutral grey layer to add facial depth. When to use: Define nose bridge, cheekbones, high-end beauty. Typical values: Soft brush, flow 1–3%. Watch out: High flow creates blotches.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "auto_db": {
+        "label": "Auto Dodge & Burn",
+        "tooltip_short": "Automatically evens out light and shadow on skin.",
+        "tooltip_long": "Compares local luminance to flatten bumps. When to use: Skin with light/dark patches from acne or dents. Typical values: Amount 30–50. Watch out: Too much loses facial volume.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "contour": {
+        "label": "Face contour",
+        "tooltip_short": "Adds depth to nose bridge and cheekbones.",
+        "tooltip_long": "Uses facial landmarks to add gentle light/shadow. When to use: Flat, front-lit portraits. Typical values: Amount 20–40. Watch out: Too much looks like heavy makeup.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      }
+    },
+    "face": {
+      "eye_brighten": {
+        "label": "Brighten eyes",
+        "tooltip_short": "Lightly brightens iris and whites.",
+        "tooltip_long": "Brightens eyes using the AI eye mask. When to use: Dark eyes, dim shots. Typical values: Amount 20–40. Watch out: Over-whitening gives a zombie look.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "eye_redness": {
+        "label": "Reduce eye redness",
+        "tooltip_short": "Reduces red veins in eye whites.",
+        "tooltip_long": "Lowers red saturation in the sclera. When to use: Tired eyes or flash red-eye. Typical values: Amount 40–70. Watch out: Removing all red looks fake; leave some.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "eye_enhance": {
+        "label": "Enhance eyes",
+        "tooltip_short": "Sharpens lashes and iris for lively eyes.",
+        "tooltip_long": "Boosts sharpness and contrast in the eye area. When to use: Slightly soft eyes, backlit. Typical values: Amount 20–40. Watch out: Too strong makes lashes look drawn.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "teeth_whiten": {
+        "label": "Whiten teeth",
+        "tooltip_short": "Brightens teeth and reduces yellow.",
+        "tooltip_long": "Lowers yellow and raises brightness on teeth. When to use: Smiling shots, weddings. Typical values: Amount 30–50. Watch out: Too white looks fake; keep a hint of ivory.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "lips_color": {
+        "label": "Lip colour",
+        "tooltip_short": "Change or deepen lip colour.",
+        "tooltip_long": "Adjusts lip hue and brightness via the AI lip mask. When to use: Pale lips, wanting red, pink or coral. Typical values: Amount 20–40. Watch out: Strong amounts bleed onto surrounding skin.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "lips_gloss": {
+        "label": "Lip gloss",
+        "tooltip_short": "Adds shine to lips.",
+        "tooltip_long": "Adds specular highlight like lip gloss. When to use: Beauty, lipstick ads. Typical values: Amount 10–30. Watch out: Too much looks wet and fake.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      }
+    },
+    "liquify": {
+      "face_width": {
+        "label": "Face width",
+        "tooltip_short": "Narrow or widen the face.",
+        "tooltip_long": "Contracts or expands cheeks using landmarks. When to use: Faces looking wide from camera angle. Typical values: −10 to −20. Watch out: Avoid excess; it warps background and ears.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "jaw_vline": {
+        "label": "V-line jaw",
+        "tooltip_short": "Slims the jawline into a V shape.",
+        "tooltip_long": "Pulls both sides of the jaw inward. When to use: Rounded or heavy jaw. Typical values: Amount 10–25. Watch out: Overly pointed jaw looks unnatural.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "chin": {
+        "label": "Chin",
+        "tooltip_short": "Lengthens or shortens the chin.",
+        "tooltip_long": "Moves the chin point up or down. When to use: Receding or long chins. Typical values: ±10. Watch out: Disproportionate to nose and forehead.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "nose_width": {
+        "label": "Nose width",
+        "tooltip_short": "Narrows the nostrils.",
+        "tooltip_long": "Pulls the nose wings inward. When to use: Nose looking big from wide-angle. Typical values: −10 to −20. Watch out: Too small looks unnatural.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "nose_length": {
+        "label": "Nose length",
+        "tooltip_short": "Shortens or lengthens the nose.",
+        "tooltip_long": "Moves the nose tip up or down. When to use: Nose pointing due to low angle. Typical values: ±10. Watch out: Easily becomes noticeable against the original.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "eye_size": {
+        "label": "Eye size",
+        "tooltip_short": "Slightly enlarges the eyes.",
+        "tooltip_long": "Magnifies the eye region using landmarks. When to use: Small or narrow eyes. Typical values: +5 to +15. Watch out: Above 20 looks doll-like and distorts lashes.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "eye_distance": {
+        "label": "Eye distance",
+        "tooltip_short": "Moves the eyes closer or farther apart.",
+        "tooltip_long": "Shifts the horizontal eye positions. When to use: Eyes slightly too wide or close. Typical values: ±5. Watch out: Only small moves; eyes easily look off.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "mouth_size": {
+        "label": "Mouth size",
+        "tooltip_short": "Shrinks or widens the mouth.",
+        "tooltip_long": "Scales the distance between mouth corners. When to use: Wide mouth when smiling. Typical values: ±10. Watch out: Can ruin a natural smile.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "smile": {
+        "label": "Lift smile",
+        "tooltip_short": "Slightly lifts mouth corners into a smile.",
+        "tooltip_long": "Pulls both mouth corners upward. When to use: Slightly down-turned mouth in candid shots. Typical values: +5 to +10. Watch out: Looks fake if the eyes are not smiling.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "forehead": {
+        "label": "Forehead",
+        "tooltip_short": "Raises or lowers forehead height.",
+        "tooltip_long": "Moves the hairline up or down. When to use: High or low foreheads. Typical values: ±10. Watch out: Warps the hairline.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "push_brush": {
+        "label": "Push brush (manual Liquify)",
+        "tooltip_short": "Drag or push any area by hand. Key: L",
+        "tooltip_long": "Pushes pixels along your drag direction. When to use: Reshape hair, fabric, outlines. Typical values: Large brush, pressure 20–40. Watch out: Warps straight lines such as door frames.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      }
+    },
+    "body": {
+      "waist": {
+        "label": "Waist",
+        "tooltip_short": "Slims the waist.",
+        "tooltip_long": "Contracts the waist based on the AI body skeleton. When to use: Full-body shots, wedding gowns. Typical values: Amount 5–15. Watch out: Bends the background behind.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#dang-nguoi"
+      },
+      "hips": {
+        "label": "Hips",
+        "tooltip_short": "Adjusts hip width.",
+        "tooltip_long": "Contracts or expands the hip area. When to use: Balancing with the waist. Typical values: ±10. Watch out: Distorts fabric folds.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#dang-nguoi"
+      },
+      "leg_length": {
+        "label": "Leg length",
+        "tooltip_short": "Slightly lengthens the legs.",
+        "tooltip_long": "Stretches the leg region vertically. When to use: Shots from eye level or above. Typical values: Amount 3–8%. Watch out: Too much breaks body proportions.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#dang-nguoi"
+      },
+      "shoulder": {
+        "label": "Shoulders",
+        "tooltip_short": "Narrows or widens shoulders.",
+        "tooltip_long": "Shifts shoulder positions. When to use: Shoulders bunched by pose. Typical values: ±10. Watch out: Warps straps.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#dang-nguoi"
+      },
+      "arm": {
+        "label": "Upper arm",
+        "tooltip_short": "Slims the upper arm.",
+        "tooltip_long": "Contracts the upper arm area. When to use: Arms swollen by pressed pose. Typical values: −5 to −15. Watch out: Easily warps background or neighbours.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#dang-nguoi"
+      },
+      "neck": {
+        "label": "Neck",
+        "tooltip_short": "Lengthens the neck.",
+        "tooltip_long": "Stretches the neck vertically. When to use: Short neck from pose. Typical values: Amount 3–8%. Watch out: Too much looks giraffe-like.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#dang-nguoi"
+      }
+    }
+  },
+  "effects": {
+    "grain": {
+      "amount": {
+        "label": "Film grain – Amount",
+        "tooltip_short": "Adds grain like real film.",
+        "tooltip_long": "Overlays analog-film-like grain. When to use: Film and vintage looks; masks digital noise. Typical values: 10–30. Watch out: Too much looks dirty on small phone screens.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "size": {
+        "label": "Film grain – Size",
+        "tooltip_short": "Fine or coarse grain.",
+        "tooltip_long": "Sets the grain size. When to use: High-ISO film uses larger grain. Typical values: 25–40. Watch out: Large grain disappears after downsizing.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "roughness": {
+        "label": "Film grain – Roughness",
+        "tooltip_short": "Even or blotchy grain.",
+        "tooltip_long": "Controls grain irregularity. When to use: More natural grain. Typical values: 40–60. Watch out: Too high gives blotches.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      }
+    },
+    "vignette": {
+      "amount": {
+        "label": "Vignette – Amount",
+        "tooltip_short": "Darkens or lightens edges to draw the eye inward.",
+        "tooltip_long": "Post-crop vignette. When to use: Focus attention on the subject. Typical values: −10 to −25. Watch out: Too strong looks like a lens flaw.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "midpoint": {
+        "label": "Vignette – Midpoint",
+        "tooltip_short": "Sets where the darkening begins.",
+        "tooltip_long": "Size of the clear centre zone. When to use: Dark corners only. Typical values: 50–70. Watch out: Too low darkens the face.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      }
+    },
+    "glow": {
+      "main": {
+        "label": "Glow",
+        "tooltip_short": "Adds a dreamy halo around highlights.",
+        "tooltip_long": "Makes bright areas bleed softly like a soft-focus lens. When to use: Dreamy portraits, backlight, weddings. Typical values: Amount 10–30; Threshold 70. Watch out: Too strong blurs eyes and teeth.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      }
+    },
+    "halation": {
+      "main": {
+        "label": "Halation",
+        "tooltip_short": "Orange-red glow around bright lights like old film.",
+        "tooltip_long": "Simulates light bouncing in film to make a red-orange halo. When to use: Kodak looks, night lights, street. Typical values: Amount 10–25; orange-red tint. Watch out: Needs clear light sources; wasted on flat photos.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      }
+    },
+    "rays": {
+      "main": {
+        "label": "Light rays",
+        "tooltip_short": "Adds sunbeams through trees or windows.",
+        "tooltip_long": "Creates rays from a light source over bright areas. When to use: Outdoors, windows, golden hour. Typical values: Amount 15–35; place source at the light angle. Watch out: Overdone looks like a fake composite.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      }
+    },
+    "leak": {
+      "main": {
+        "label": "Light leak",
+        "tooltip_short": "Adds orange-red streaks at edges like a leaky film camera.",
+        "tooltip_long": "Overlays a light-leak texture. When to use: Vintage looks, travel, retro yearbooks. Typical values: Amount 20–40; place at edges. Watch out: Covers the subject's face if centred.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      }
+    },
+    "blur": {
+      "lens": {
+        "label": "Lens blur",
+        "tooltip_short": "Fakes a shallow depth of field background blur.",
+        "tooltip_long": "Uses an AI depth map to blur the background. When to use: Phone shots or small apertures wanting blurred backdrops. Typical values: Blur 20–50; round bokeh. Watch out: Hair edges and fingers can fail; zoom in to check.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      }
+    }
+  },
+  "preset": {
+    "card": {
+      "amount": {
+        "label": "Preset amount",
+        "tooltip_short": "Drag 0–200% to control preset strength.",
+        "tooltip_long": "Blends between current photo and preset; above 100% is stronger. When to use: A great preset that is too harsh or too mild. Typical values: 70–80% to keep natural skin; 100% as designed. Watch out: Above 130% usually changes skin colour visibly.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "apply": {
+        "label": "Apply preset",
+        "tooltip_short": "Click to apply; Ctrl+Z to undo.",
+        "tooltip_long": "Applies the preset's settings to the photo. When to use: Quickly reaching a desired tone. Typical values: Click then tweak Amount. Watch out: Presets overwrite sliders you have already moved in the same group.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "skin_protect": {
+        "label": "Preserve skin",
+        "tooltip_short": "Keeps natural skin when applying a preset.",
+        "tooltip_long": "Reduces the preset's effect on skin areas. When to use: Strong colour presets like film or Douyin. Typical values: 50–70. Watch out: At 100% skin looks detached from the scene.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      }
+    },
+    "import": {
+      "xmp": {
+        "label": "Import .xmp presets",
+        "tooltip_short": "Reuse your Lightroom/ACR presets.",
+        "tooltip_long": "Reads .xmp files and maps matching adjustments. When to use: You already own purchased or custom presets. Typical values: Import a whole folder. Watch out: Some Adobe-specific settings may not map.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      }
+    }
+  },
+  "context": {
+    "profile": {
+      "select": {
+        "label": "Shooting context",
+        "tooltip_short": "Pick portrait, wedding, yearbook... for suited suggestions.",
+        "tooltip_long": "A context profile suggests presets, smoothing level and crop ratio. When to use: Starting a new shoot. Typical values: Documentary wedding: natural; yearbook: bright, smooth; street: film. Watch out: Suggestions are only starting points; you can change them.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "auto_detect": {
+        "label": "Auto-detect context",
+        "tooltip_short": "Guesses the photo type from content.",
+        "tooltip_long": "Classifies portrait, landscape, food, etc. When to use: Mixed-genre libraries. Typical values: On by default. Watch out: Can guess wrong; pick manually.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      }
+    }
+  },
+  "library": {
+    "rating": {
+      "stars": {
+        "label": "Star rating",
+        "tooltip_short": "Press 1–5 to rate, 0 to clear.",
+        "tooltip_long": "Rates photos so you can filter the best. When to use: Culling after a shoot. Typical values: One pass: 3 stars for usable, 5 for the best. Watch out: Do not use too many levels; cull fast.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    },
+    "flag": {
+      "pick": {
+        "label": "Pick / reject flag",
+        "tooltip_short": "Press P to pick, X to reject, U to clear.",
+        "tooltip_long": "Marks photos to keep or discard. When to use: Quickly sort out blurry or blinking shots. Typical values: P keeps; X rejects. Watch out: Rejected photos are not deleted; delete when sure.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    },
+    "label": {
+      "color": {
+        "label": "Colour label",
+        "tooltip_short": "Press 6–9 to label photos with colours.",
+        "tooltip_long": "Groups photos by colours you define. When to use: Split by client or scene. Typical values: Red: needs retouch; Green: done. Watch out: Agree on meanings across the team.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    },
+    "compare": {
+      "survey": {
+        "label": "Compare / Survey",
+        "tooltip_short": "View 2–4 photos side by side to choose the best.",
+        "tooltip_long": "Compare and Survey view modes. When to use: Choosing among similar shots. Typical values: Pick 2–4 photos. Watch out: Close extras after deciding.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    },
+    "filter": {
+      "bar": {
+        "label": "Filter bar",
+        "tooltip_short": "Filter by stars, flag, label, camera, ISO...",
+        "tooltip_long": "Quick photo filtering bar. When to use: Find picked or unedited photos. Typical values: Filter 3 stars and up. Watch out: Remember to switch filters off when done.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    },
+    "import": {
+      "copy": {
+        "label": "Import",
+        "tooltip_short": "Import photos from a card or folder.",
+        "tooltip_long": "Copies or adds photos to the library. When to use: Starting a working session. Typical values: Choose Copy to disk plus backup copy. Watch out: Remember to back up to a second drive.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    }
+  },
+  "batch": {
+    "sync": {
+      "settings": {
+        "label": "Sync settings",
+        "tooltip_short": "Apply one photo's adjustments to many. Key: Ctrl+Shift+S",
+        "tooltip_long": "Copies selected settings to other photos. When to use: Hundreds of photos under the same light, yearbook, events. Typical values: Sync WB, tone, colour; skip crop and masks. Watch out: Syncing masks misplaces them; skip when compositions differ.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
+    "copy": {
+      "paste": {
+        "label": "Copy / Paste settings",
+        "tooltip_short": "Copy settings here and paste onto others. Ctrl+Shift+C / V",
+        "tooltip_long": "Copies settings and pastes them, selectable by group. When to use: Editing a few consecutive photos. Typical values: Choose which groups to paste. Watch out: Pasting Crop ruins composition.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
+    "match": {
+      "exposure": {
+        "label": "Match exposure",
+        "tooltip_short": "Even out brightness across a batch.",
+        "tooltip_long": "Adjusts each photo's exposure to match a reference. When to use: Slightly uneven brightness in one session. Typical values: Pick a reference, then Match. Watch out: Do not use when lighting is intentionally different.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
+    "apply": {
+      "preset_all": {
+        "label": "Apply preset to all",
+        "tooltip_short": "Apply one preset to every selected photo.",
+        "tooltip_long": "Applies preset and amount in bulk. When to use: Fast delivery with consistent tone. Typical values: Amount 70–80%. Watch out: Check a few sample photos first.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
+    "rename": {
+      "pattern": {
+        "label": "Batch rename",
+        "tooltip_short": "Name by template, e.g. Client_001.",
+        "tooltip_long": "Renames using a pattern and sequence number. When to use: Delivering to clients. Typical values: {name}_{seq:3}. Watch out: Preview names to avoid overwriting.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    }
+  },
+  "export": {
+    "file": {
+      "format": {
+        "label": "Format",
+        "tooltip_short": "Choose JPEG, PNG, TIFF, WebP...",
+        "tooltip_long": "The output file format. When to use: JPEG for clients; TIFF for print; WebP for web. Typical values: JPEG for 90% of cases. Watch out: PNG is large; TIFF is very heavy.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "quality": {
+        "label": "Quality",
+        "tooltip_short": "Drag 0–100 to balance size and quality.",
+        "tooltip_long": "JPEG/WebP compression level. When to use: Client delivery or posting online. Typical values: Client 90–95; web 80–85. Watch out: Below 70 shows artifacts.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "naming": {
+        "label": "File naming",
+        "tooltip_short": "Name exported files by template.",
+        "tooltip_long": "Output file name pattern. When to use: Delivering to clients. Typical values: {name}_{seq:3}. Watch out: Avoid special characters.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      }
+    },
+    "size": {
+      "resize": {
+        "label": "Resize",
+        "tooltip_short": "Enter long edge, percentage or exact size.",
+        "tooltip_long": "Changes image dimensions on export. When to use: Posting online or printing at a size. Typical values: Facebook 2048px; Instagram 1350px tall; print 300 dpi. Watch out: Upscaling beyond the original blurs the photo.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "sharpen": {
+        "label": "Output sharpening",
+        "tooltip_short": "Adds sharpening suited to screen or print.",
+        "tooltip_long": "Sharpens after resizing. When to use: Photos shrunk for social posting. Typical values: Screen: Low/Standard; matte paper: High. Watch out: Double sharpening creates halos.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      }
+    },
+    "color": {
+      "space": {
+        "label": "Colour space",
+        "tooltip_short": "Use sRGB for web; Adobe RGB / ProPhoto for print.",
+        "tooltip_long": "The colour profile embedded in the file. When to use: Every export. Typical values: sRGB for clients and social. Watch out: Exporting Adobe RGB for web makes colours dull.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      }
+    },
+    "watermark": {
+      "main": {
+        "label": "Watermark",
+        "tooltip_short": "Add text or a logo to the photo.",
+        "tooltip_long": "Inserts a watermark with position, opacity and size. When to use: Proofing and portfolio posts. Typical values: Opacity 30–50%; bottom-right. Watch out: Too large ruins the photo.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      }
+    },
+    "meta": {
+      "copyright": {
+        "label": "Metadata",
+        "tooltip_short": "Keep or remove EXIF and GPS data.",
+        "tooltip_long": "Controls the data embedded in the file. When to use: Posting publicly and wanting privacy. Typical values: Remove GPS for public posts. Watch out: Stripping all EXIF also drops copyright info.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      }
+    },
+    "preset": {
+      "web": {
+        "label": "Web export preset",
+        "tooltip_short": "One-click web export: sRGB, 2048px, JPEG 85.",
+        "tooltip_long": "Ready-made settings for posting online. When to use: Facebook, Zalo posts. Typical values: 2048px, sRGB, JPEG 85. Watch out: Not for print.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "print": {
+        "label": "Print export preset",
+        "tooltip_short": "Print export: 300 dpi, high quality, wide colour.",
+        "tooltip_long": "Ready-made settings for printing. When to use: Album prints and enlargements. Typical values: 300 dpi, JPEG 95 or TIFF. Watch out: Check the lab's printer profile.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      }
+    }
+  },
+  "common": {
+    "app": {
+      "name": "LiteRAW Studio",
+      "tagline": "Lightweight RAW editing with an Asian aesthetic"
+    },
+    "module": {
+      "library": "Library",
+      "edit": "Edit",
+      "retouch": "Retouch",
+      "effects": "Effects",
+      "export": "Export"
+    },
+    "menu": {
+      "file": {
+        "title": "File",
+        "open": "Open photo...",
+        "open_folder": "Open folder...",
+        "import": "Import photos...",
+        "save_sidecar": "Save settings",
+        "export": "Export photos...",
+        "quit": "Quit"
+      },
+      "edit": {
+        "title": "Edit",
+        "undo": "Undo",
+        "redo": "Redo",
+        "copy_settings": "Copy settings",
+        "paste_settings": "Paste settings",
+        "reset_all": "Reset all"
+      },
+      "view": {
+        "title": "View",
+        "before_after": "Before / After",
+        "full_screen": "Full screen",
+        "panels": "Show / hide panels",
+        "theme": "Theme"
+      },
+      "tools": "Tools",
+      "preset": "Presets",
+      "help": {
+        "title": "Help",
+        "guide": "User guide",
+        "shortcuts": "Keyboard shortcuts",
+        "tour": "Replay quick tour",
+        "about": "About",
+        "check_update": "Check for updates"
+      }
+    },
+    "button": {
+      "ok": "OK",
+      "cancel": "Cancel",
+      "apply": "Apply",
+      "reset": "Reset",
+      "save": "Save",
+      "delete": "Delete",
+      "close": "Close",
+      "next": "Next",
+      "back": "Back",
+      "skip": "Skip",
+      "done": "Done",
+      "export": "Export",
+      "import": "Import",
+      "learn_more": "View guide",
+      "auto": "Auto"
+    },
+    "dialog": {
+      "confirm_reset": {
+        "title": "Reset edits?",
+        "body": "All edits on this photo will return to default. The original file is untouched."
+      },
+      "confirm_delete": {
+        "title": "Delete photo?",
+        "body": "The photo will move to the Recycle Bin. You can restore it."
+      },
+      "unsaved": {
+        "title": "Unsaved changes",
+        "body": "Do you want to save before closing?"
+      },
+      "export": {
+        "title": "Export photos",
+        "progress": "Exporting {done}/{total} photos...",
+        "done": "Exported {total} photos."
+      }
+    },
+    "toast": {
+      "saved": "Saved.",
+      "copied": "Settings copied.",
+      "pasted": "Settings pasted.",
+      "preset_applied": "Preset {name} applied.",
+      "undo": "Undone.",
+      "export_done": "Export complete.",
+      "language_changed": "Language changed."
+    },
+    "warning": {
+      "highlights_clipped": "Highlights are clipped and hard to recover. Try lowering Exposure or Highlights.",
+      "shadows_clipped": "Shadows are crushed. Try raising Shadows or Blacks.",
+      "skin_plastic": "Skin may look plastic. Lower Amount or raise Keep texture.",
+      "liquify_strong": "Strong reshaping. Compare with the original.",
+      "preset_strong": "Presets above 130% can visibly change skin colour.",
+      "gpu_unavailable": "No suitable GPU found. Running on CPU, which is slower.",
+      "low_memory": "Memory is low. Close photos or lower preview quality.",
+      "uncalibrated": "Your monitor may be uncalibrated; colours may differ in print."
+    },
+    "error": {
+      "file_not_found": "File not found. It may have been moved or deleted.",
+      "unsupported_format": "This format is not supported yet.",
+      "raw_decode": "Could not read this RAW file. Update the app or convert to DNG.",
+      "disk_full": "Disk is full. Free some space and try again.",
+      "export_failed": "Export failed. Check the destination folder and try again.",
+      "write_permission": "No permission to write to this folder.",
+      "ai_model_missing": "AI model is missing. This feature is disabled for now.",
+      "preset_invalid": "The preset is invalid or corrupted.",
+      "generic": "Something went wrong. Try again or send a bug report."
+    },
+    "empty": {
+      "library": {
+        "title": "No photos yet",
+        "body": "Drag and drop photos or folders here, or click Import."
+      },
+      "presets": {
+        "title": "No presets yet",
+        "body": "Choose a shooting context to see suggested presets."
+      },
+      "search": {
+        "title": "No results found",
+        "body": "Try a different keyword."
+      },
+      "masks": {
+        "title": "No masks yet",
+        "body": "Choose a mask type to edit specific areas."
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "language": {
+        "title": "Language",
+        "vi": "Tiếng Việt",
+        "en": "English"
+      },
+      "tooltips": "Show hover tips",
+      "tooltip_delay": "Tip delay (ms)",
+      "theme": "Theme",
+      "gpu": "Use GPU",
+      "telemetry": "Send anonymous usage data",
+      "crash_report": "Send crash reports",
+      "cache": "Cache"
+    },
+    "tooltip": {
+      "shortcut": "Shortcut",
+      "more": "More (Shift)",
+      "typical": "Typical values",
+      "pitfall": "Watch out",
+      "guide_link": "View guide",
+      "double_click_reset": "Double-click to reset"
+    },
+    "guide": {
+      "title": "User guide",
+      "search_placeholder": "Search the guide...",
+      "no_results": "No matching content.",
+      "toc": "Contents"
+    },
+    "onboarding": {
+      "welcome": "Welcome to LiteRAW Studio",
+      "choose_language": "Choose your language",
+      "choose_genre": "What do you usually shoot?",
+      "gpu_check": "GPU check",
+      "gpu_ok": "GPU ready. The app will run fast.",
+      "tour_start": "Try it with a sample photo",
+      "tour_skip": "Maybe later"
+    },
+    "genre": {
+      "portrait": "Portrait",
+      "wedding": "Wedding",
+      "yearbook": "Yearbook",
+      "studio": "Studio",
+      "travel": "Travel",
+      "street": "Street",
+      "social": "Social media",
+      "product": "Product / Food"
+    },
+    "status": {
+      "processing": "Processing...",
+      "loading": "Loading...",
+      "ready": "Ready",
+      "gpu": "GPU: {name}",
+      "memory": "Memory: {mb} MB"
+    }
+  }
+}

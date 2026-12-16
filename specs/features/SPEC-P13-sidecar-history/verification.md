@@ -1,0 +1,62 @@
+---
+id: VER-P13
+spec: SPEC-P13
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-P13
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-P13-01 | REQ-P13-01, -02, -03 | TC-UNIT-SIDE-007, TC-INT-IO-013 | Chưa chạy | |
+| AC-P13-02 | REQ-P13-04 | TC-UNIT-SIDE-008 | Chưa chạy | |
+| AC-P13-03 | REQ-P13-05 | TC-UNIT-SIDE-002 | Chưa chạy | |
+| AC-P13-04 | REQ-P13-06 | TC-UNIT-SIDE-003 | Chưa chạy | |
+| AC-P13-05 | REQ-P13-07 | TC-UNIT-SIDE-004 | Chưa chạy | |
+| AC-P13-06 | REQ-P13-08 | TC-UNIT-SIDE-009 | Chưa chạy | |
+| AC-P13-07 | REQ-P13-09, -10 | TC-UNIT-SIDE-001, TC-INT-IO-002 | Chưa chạy | |
+| AC-P13-08 | REQ-P13-11 | TC-UNIT-SIDE-010 | Chưa chạy | |
+| AC-P13-09 | REQ-P13-12 | TC-INT-IO-016 | Chưa chạy | |
+| AC-P13-10 | REQ-P13-13 | TC-INT-IO-001 | Chưa chạy | |
+| AC-P13-11 | REQ-P13-14, -24 | TC-INT-IO-004 | Chưa chạy | |
+| AC-P13-12 | REQ-P13-15 | TC-UNIT-SIDE-011 | Chưa chạy | |
+| AC-P13-13 | REQ-P13-16 | TC-UNIT-SIDE-012 | Chưa chạy | |
+| AC-P13-14 | REQ-P13-17, -18 | TC-UNIT-SIDE-005 | Chưa chạy | |
+| AC-P13-15 | REQ-P13-19 | TC-UNIT-SIDE-013, TC-INT-IPC-012, TC-UNIT-UI-004 | Chưa chạy | |
+| AC-P13-16 | REQ-P13-20 | TC-UNIT-SIDE-005, TC-PERF-SIDE-002 | Chưa chạy | |
+| AC-P13-17 | REQ-P13-21, -22 | TC-UNIT-SIDE-014, TC-E2E-008 | Chưa chạy | |
+| AC-P13-18 | REQ-P13-23 | TC-UNIT-SIDE-015 | Chưa chạy | |
+| AC-P13-19 | REQ-P13-25 | TC-UNIT-SIDE-006, TC-INT-IO-005 | Chưa chạy | |
+| AC-P13-20 | REQ-P13-26 | TC-UNIT-SIDE-016 | Chưa chạy | |
+| AC-P13-21 | NFR-013 | TC-INT-IO-012, TC-PERF-SIDE-001 | Chưa chạy | |
+| AC-P13-22 | NFR-030 | TC-INT-IO-002, TC-E2E-006 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-SIDE-007…016 (016 = fuzz, loại F), TC-INT-IO-016, TC-PERF-SIDE-001…003.
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Load + migrate 64 KB p95 | ≤ 5 ms | | Tier B | |
+| Ghi 1 sidecar p95 | ≤ 15 ms SSD / ≤ 150 ms SMB | | Tier B | |
+| Sync 200 sidecar | < 3 s | | Tier B | |
+| Autosave debounce / max-wait | 1 s / 2 s | | CI | |
+| Mất dữ liệu khi kill -9 | ≤ 2 s (≤ 1 s sau khi dừng) | | Win CI | |
+| Undo/redo core p95 | ≤ 2 ms | | Tier B | |
+| RAM History | ≤ 16 MB | | CI | |
+| Fault injection 5 điểm × 200 | 0 tệp hỏng | | Win + Linux CI | |
+
+## 3. Golden/Ảnh
+- Không áp dụng. Snapshot `insta`: fixture v1 + migration: ___.
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] `common.sidecar.*`, `common.history.*` vi/en  - [ ] tool-leaf `common.history.panel|snapshot_create`, `common.settings.history_persist` đủ 4 trường  - [ ] guide `#tep-literaw-json-la-gi`, `#khoi-phuc-chinh-sua`  - [ ] History panel bàn phím (U0x)
+
+## 5. Hiến chương
+- [ ] Điều 1.1, 1.4, 12.1, 13
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-P13-01…10; CHG: 06 §1.1 (ví dụ model ĐỎ), 06 §2 (200 entry, `history.*`), NFR-030, TC-UNIT-SIDE-004.
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___

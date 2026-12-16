@@ -1,0 +1,118 @@
+# Chỉ mục spec — LiteRAW Studio 1.0
+
+| Mục | Nội dung |
+|---|---|
+| Mục đích | Danh mục **54 spec** của bản 1.0 (theo `docs/14-spec-driven/04_SPEC_MAP.md`) kèm trạng thái và liên kết thư mục spec |
+| Phạm vi | `specs/features/SPEC-*/` (spec.md, plan.md, contracts/, tasks.md, verification.md); change proposal ở `specs/changes/` |
+| Chủ sở hữu | Tech Lead (A) · PM (theo dõi) · Opus spec-writer (soạn nháp) |
+| Trạng thái | Draft — cập nhật mỗi khi một spec đổi trạng thái (sau SPEC-F00, bảng này nên được `speclint` sinh tự động) |
+| Liên quan | [Hiến chương](constitution.md) · [Templates](_templates/) · [SDD methodology](../docs/14-spec-driven/01_SDD_METHODOLOGY.md) · [Spec map](../docs/14-spec-driven/04_SPEC_MAP.md) · [Master plan](../docs/14-spec-driven/05_IMPLEMENTATION_MASTER_PLAN.md) · [PROJECT_BRIEF](../docs/PROJECT_BRIEF.md) |
+
+**Vòng đời:** `Draft → Review → Approved → Implementing → Verified → Done` (+ `Superseded`). "Chưa viết" = chưa có thư mục spec. Spec từ Approved trở đi chỉ đổi qua `specs/changes/CHG-nnnn-*` (Constitution Điều 13; SDD §4–5).
+**Agent:** O = Opus (spec/plan/review), S = Sonnet (implement), H = Haiku (test boilerplate/i18n) — theo spec map; routing chi tiết từng task nằm trong `tasks.md`.
+
+
+## Nhóm F — Foundation (Sprint 0–1)
+
+| ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
+|---|---|---|---|---|---|---|---|
+| SPEC-F00 | Monorepo, toolchain, CI skeleton, constitution checks | — | S0 | O/S | CI xanh, spec-lint, cargo-deny | Draft | [SPEC-F00-monorepo-ci](features/SPEC-F00-monorepo-ci/spec.md) |
+| SPEC-F01 | Spike & ADR: LibRaw build MSVC (Actions) + WSL dev | F00 | S0 | S | Build artefact chạy decode 5 file | Draft | [SPEC-F01-spike-libraw-build](features/SPEC-F01-spike-libraw-build/spec.md) |
+| SPEC-F02 | Spike & ADR: Preview sink (WebView2 SharedBuffer vs custom protocol vs native surface) | F00 | S0 | S | Benchmark latency p95 | Draft | [SPEC-F02-spike-preview-sink](features/SPEC-F02-spike-preview-sink/spec.md) |
+| SPEC-F03 | Spike & ADR: ONNX Runtime DirectML via `ort` + CPU fallback | F00 | S0 | S | Chạy 1 model trên 3 GPU | Draft | [SPEC-F03-spike-ai-runtime](features/SPEC-F03-spike-ai-runtime/spec.md) |
+| SPEC-F04 | Typed IPC contracts (tauri-specta), error model, events | F00 | S1 | S | Contract test TS↔Rust | Draft | [SPEC-F04-typed-ipc](features/SPEC-F04-typed-ipc/spec.md) |
+| SPEC-F05 | i18n framework vi/en runtime + key lint + tooltip component skeleton | F00 | S1 | S/H | Key-parity test, lint no-hardcoded-string | Draft | [SPEC-F05-i18n-tooltip-foundation](features/SPEC-F05-i18n-tooltip-foundation/spec.md) |
+| SPEC-F06 | Logging, tracing, crash handler, diagnostics bundle | F00 | S1 | S | Unit + manual crash test | Draft | [SPEC-F06-logging-crash-diagnostics](features/SPEC-F06-logging-crash-diagnostics/spec.md) |
+
+## Nhóm P — Pipeline lõi (Sprint 1–3)
+
+| ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
+|---|---|---|---|---|---|---|---|
+| SPEC-P01 | RAW decode + metadata + embedded preview (7 hãng) | F01 | S1 | S | Integration test mỗi hãng; fuzz parser | Chưa viết | — |
+| SPEC-P02 | Processing graph, parameter model, node cache, invalidation | F04 | S1–S2 | O/S | Property test (cache đúng), bench | Chưa viết | — |
+| SPEC-P03 | Demosaic GPU (RCD/AMaZE Bayer, Markesteijn X-Trans) | P01,P02 | S2 | S | Golden (ΔE vs reference), bench | Chưa viết | — |
+| SPEC-P04 | Color pipeline: camera matrix/DCP, working space Rec.2020 linear, output ICC (lcms2) | P03 | S2 | O/S | ColorChecker ΔE00, CPU≈GPU | Chưa viết | — |
+| SPEC-P05 | WB + Exposure + Tone (HL/Sh/W/B local tone) + Presence (Texture/Clarity/Dehaze/Vib/Sat) | P04 | S2 | S | Golden + property (monotonic) | Chưa viết | — |
+| SPEC-P06 | Tone curve (parametric + point, RGB/R/G/B) | P05 | S3 | S/H | Property (monotonic, endpoints) | Chưa viết | — |
+| SPEC-P07 | HSL/Color mixer 8 band + Color grading 3-way | P05 | S3 | S | Golden + property (band weights sum) | Chưa viết | — |
+| SPEC-P08 | Profile & LUT (.cube 3D/1D, Hald) | P04 | S3 | S | Round-trip test, golden | Chưa viết | — |
+| SPEC-P09 | Detail: sharpening + NR cổ điển | P05 | S3 | S | Golden, bench | Chưa viết | — |
+| SPEC-P10 | Optics: lensfun distortion/vignette/CA + Geometry crop/rotate | P04 | S3 | S | Golden grid chart | Chưa viết | — |
+| SPEC-P11 | Preview pyramid, tile export, memory budget | P02,F02 | S3 | O/S | Bench RAM/latency (NFR) | Chưa viết | — |
+| SPEC-P12 | Export encoders (JPEG/TIFF/PNG, HEIF/AVIF Should) + metadata + ICC embed | P11 | S3 | S | Integration, ΔE preview≈export | Chưa viết | — |
+| SPEC-P13 | Sidecar `.literaw.json` (schema, version, migration, autosave) + History/Snapshot | F04 | S2–S3 | S/H | JSON Schema validate, migration tests | Chưa viết | — |
+
+## Nhóm M — Mask, AI & Heal (Sprint 4–5)
+
+| ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
+|---|---|---|---|---|---|---|---|
+| SPEC-M01 | Mask engine: brush, linear, radial, range (luma/color), combine ops, feather | P02 | S4 | S | Property + golden | Chưa viết | — |
+| SPEC-M02 | AI runtime: model registry, download CDN + sha256, VRAM budget, license gate | F03 | S4 | O/S | Contract + license-gate CI | Chưa viết | — |
+| SPEC-M03 | Face detection + landmarks (MediaPipe) | M02 | S4 | S | Accuracy on test set (IoU/NME) | Chưa viết | — |
+| SPEC-M04 | Face/skin parsing (model thương mại hợp lệ — giải BLK-008) | M02,M03 | S4 | O/S | mIoU per class, tông da bias test | Chưa viết | — |
+| SPEC-M05 | Subject / sky / person segmentation masks | M02 | S4 | S | mIoU, latency | Chưa viết | — |
+| SPEC-M06 | Heal / Clone (PatchMatch/Poisson) + Remove AI (LaMa) | M01,M02 | S5 | S | Golden + user review | Chưa viết | — |
+
+## Nhóm R — Retouch (Sprint 5–6)
+
+| ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
+|---|---|---|---|---|---|---|---|
+| SPEC-R01 | Skin smoothing 4 mode: high-pass, frequency separation, neutral-gray D&B tự động, AI (sau) | M04 | S5 | O/S | **TRS metric**, golden, BAP | Chưa viết | — |
+| SPEC-R02 | Blemish detect + auto heal; wrinkle/dark-circle reduction | M04,M06 | S5–S6 | S | Precision/recall blemish, BAP | Chưa viết | — |
+| SPEC-R03 | Skin tone unify, cool-white/warm-white, redness removal | M04,P07 | S6 | S | Skin hue/C* targets, ΔE face-neck | Chưa viết | — |
+| SPEC-R04 | Eyes (brighten, vessels), teeth whiten, lips | M04 | S6 | S | Golden, guardrail | Chưa viết | — |
+| SPEC-R05 | Face-aware liquify (landmark mesh warp, MLS) | M03 | S6 | O/S | Displacement %, line-bend metric | Chưa viết | — |
+| SPEC-R06 | Beauty guardrails engine G-01..G-11 + Context Profile defaults | R01–R05 | S6 | S | Unit per rule, E2E warning | Chưa viết | — |
+| SPEC-R07 | Body reshape (Could) | M05 | v1.1 | S | — | Chưa viết | — |
+
+## Nhóm L — Look, Preset, Effects (Sprint 7)
+
+| ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
+|---|---|---|---|---|---|---|---|
+| SPEC-L01 | Preset engine (JSON schema, Amount 0–200 nội suy, skin_protect) | P05–P08 | S7 | S | Property (Amount 0 = identity, 100 = preset) | Chưa viết | — |
+| SPEC-L02 | Import Lightroom/ACR `.xmp` (crs:*) mapping | L01 | S7 | S | Mapping table tests, sample presets tự tạo | Chưa viết | — |
+| SPEC-L03 | Effects: grain, vignette, glow/bloom, halation, light rays, light leak | P05 | S7 | S | Golden | Chưa viết | — |
+| SPEC-L04 | Context Profiles UI + 15 profile + trend pack ≥ 30 preset (đã qua §4.4) | L01,R06 | S7 | O/S + TC | BAP rút gọn | Chưa viết | — |
+| SPEC-L05 | Lens blur theo depth (Should) | M05 | v1.1 | S | Golden | Chưa viết | — |
+
+## Nhóm U — App & UX (Sprint 2–9, song song)
+
+| ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
+|---|---|---|---|---|---|---|---|
+| SPEC-U01 | App shell, layout, panels, modes One-click/Cơ bản/Chuyên sâu | F04,F05 | S2 | S | Component tests, E2E | Chưa viết | — |
+| SPEC-U02 | Library: folder browse, thumbnails cache (SQLite), rating/flag, compare | P01 | S2–S3 | S | E2E, bench 1000 ảnh | Chưa viết | — |
+| SPEC-U03 | Develop panels + controls (slider reset, numeric, histogram, curve editor, color wheels) | P05–P10 | S3–S4 | S | Component + E2E | Chưa viết | — |
+| SPEC-U04 | Before/after, zoom 100%, mask overlay | F02,M01 | S4 | S | E2E | Chưa viết | — |
+| SPEC-U05 | Tooltip system 3 tầng + content catalog binding | F05 | S4–S8 | S/H | Test: mọi control có key; snapshot | Chưa viết | — |
+| SPEC-U06 | In-app user guide viewer (markdown vi/en, search, deep link) | F05 | S8 | S | E2E deep-link | Chưa viết | — |
+| SPEC-U07 | Onboarding (chọn ngôn ngữ, ngữ cảnh, GPU check, tour) | U01 | S8 | S | E2E | Chưa viết | — |
+| SPEC-U08 | Batch: copy/paste/sync, group-by-person (face embedding), batch export queue | P12,M03 | S8 | S | E2E 200 ảnh, bench | Chưa viết | — |
+| SPEC-U09 | Settings, GPU selection, cache mgmt, shortcuts | U01 | S8 | S/H | E2E | Chưa viết | — |
+
+## Nhóm D — Distribution & Ops (Sprint 8–11)
+
+| ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
+|---|---|---|---|---|---|---|---|
+| SPEC-D01 | NSIS installer vi/en, file association, WebView2, portable zip | all | S8–S9 | S | Installer test matrix | Chưa viết | — |
+| SPEC-D02 | Code signing (Azure Trusted Signing/EV) trong CI | D01 | S9 | S | Signature verify job | Chưa viết | — |
+| SPEC-D03 | Auto-update (Tauri updater, minisign, channels, rollback) | D01 | S9 | S | Mock server integration | Chưa viết | — |
+| SPEC-D04 | License offline ed25519 + trial + activation API (Worker) | D01 | S8–S9 | O/S | Crypto unit tests | Chưa viết | — |
+| SPEC-D05 | Terraform infra (R2, CDN, Worker, Sentry) | D03,D04 | S8 | S | `terraform validate/plan` CI | Chưa viết | — |
+| SPEC-D06 | Telemetry opt-in + privacy | F06 | S9 | S | Unit: no PII payload | Chưa viết | — |
+| SPEC-D07 | Third-party notices + SBOM (CycloneDX) | all | S10 | H | SBOM job | Chưa viết | — |
+
+## Tổng hợp
+- Tổng: **54 spec**. Draft: 7 · Chưa viết: 47.
+- Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft khi được viết (spec map).
+- Spike F01–F03: time-box 3 ngày, nhánh `spike/*` không merge `main`; đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (đề xuất) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
+
+## Thứ tự viết đề xuất tiếp theo (theo master plan §3)
+1. Sprint 0: duyệt F00–F06 (Gate S1/S2); chạy spike F01–F03 (D3–D5).
+2. Trước Sprint 1 kết thúc: P03, P04, P05, U02 (Draft→Approved).
+3. Trước Sprint 2 kết thúc: P06–P12, U03. Xem bảng sprint trong `05_IMPLEMENTATION_MASTER_PLAN.md` §3.
+
+## Mâu thuẫn tài liệu cần xử lý (phát hiện khi viết F00–F03)
+Chi tiết ở mục "Câu hỏi mở" của từng spec: tên manifest model; ADR-004 tĩnh vs DLL; ADR-005/ADR-006 đã Accepted nhưng spike cần ADR mới; BiSeNet còn trong 04_AI_SUBSYSTEM/IMP-AI-006/PROJECT_BRIEF tech stack; phiên bản crate trong 01_REPO_STRUCTURE lệch BOM; tên workflow/đường dẫn công cụ; 3 biến thể key tooltip; `ORT_VERSION 1.20.1` vs `ort 2.0.0-rc.15`; RTM chưa có cột SPEC; tên event preview (`dev://preview-frame` vs `preview://frame`).
+
+
+> **Cập nhật 2026-12-16:** các mâu thuẫn trên đã được chốt trong `docs/14-spec-driven/06_CONSISTENCY_DECISIONS.md` (DEC-001..028). Khi spec chuyển Review, tác giả đóng câu hỏi mở tương ứng bằng tham chiếu DEC.

@@ -1,0 +1,59 @@
+---
+id: VER-P01
+spec: SPEC-P01
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-P01
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-P01-01 | REQ-P01-01, -02, -03 | TC-INT-RAW-001, -002, -004, -005, -006, -008, -009 | Chưa chạy | |
+| AC-P01-02 | REQ-P01-02 | TC-UNIT-RAW-005 | Chưa chạy | |
+| AC-P01-03 | REQ-P01-04, -05 | TC-INT-RAW-010, TC-PERF-RAW-002 | Chưa chạy | |
+| AC-P01-04 | REQ-P01-06, -07 | TC-UNIT-RAW-003, TC-INT-RAW-014, TC-INT-RAW-003 | Chưa chạy | |
+| AC-P01-05 | REQ-P01-08 | TC-INT-RAW-012, TC-INT-RAW-017, TC-UNIT-RAW-014 | Chưa chạy | |
+| AC-P01-06 | REQ-P01-09 | TC-UNIT-RAW-004 | Chưa chạy | |
+| AC-P01-07 | REQ-P01-10 | TC-UNIT-RAW-006, TC-INT-RAW-002, TC-INT-RAW-016 | Chưa chạy | |
+| AC-P01-08 | REQ-P01-11 | TC-UNIT-RAW-007 | Chưa chạy | |
+| AC-P01-09 | REQ-P01-12, -13, -14 | TC-INT-IO-005, TC-INT-IO-003, TC-INT-IO-004, TC-UNIT-IO-003 | Chưa chạy | |
+| AC-P01-10 | REQ-P01-15 | TC-INT-RAW-015 | Chưa chạy | |
+| AC-P01-11 | REQ-P01-16 | TC-UNIT-RAW-008 | Chưa chạy | |
+| AC-P01-12 | REQ-P01-18 | TC-UNIT-RAW-010, -011, -012, -013 | Chưa chạy | |
+| AC-P01-13 | REQ-P01-19 | TC-INT-RAW-013, TC-INT-RAW-011 | Chưa chạy | |
+| AC-P01-14 | REQ-P01-01 | TC-PERF-RAW-001 | Chưa chạy | |
+| AC-P01-15 | REQ-P01-17 | TC-UNIT-RAW-009 | Chưa chạy | |
+| AC-P01-16 | REQ-P01-20 | TC-INT-RAW-007, TC-INT-RAW-011 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-RAW-005…016 (005 CFA P, 006 limits E, 007 cancel E, 008 fast_hash P, 009 span redaction E, 010–013 fuzz F, 014 sniff E, 015 cblack/DNG E, 016 meta↔schema S), TC-PERF-RAW-001…004.
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Decode 24MP p95 | ≤ 300 ms | | Tier B | |
+| Decode RAF X-Trans 26MP p95 | ≤ 400 ms | | Tier B | |
+| Decode 61MP p95 | ≤ 700 ms | | Tier B | |
+| Embedded preview 24MP p95 | ≤ 120 ms | | Tier B | |
+| Throughput preview 8 luồng | ≥ 150 ảnh/s | | Tier B | |
+| Metadata-only p95 | ≤ 15 ms | | Tier B | |
+| Peak RAM decode 102MP | ≤ 1,2 GB | | Tier B | |
+| Hủy | ≤ 100 ms | | CI | |
+| Tỷ lệ mở được bộ 200 RAW | ≥ 95% | | CI | |
+| Fuzz | 0 crash mới 7 ngày; replay ≥ 10 000 | | CI Linux | |
+
+## 3. Golden/Ảnh
+- Không có golden pixel. Snapshot: `expected/*.json` (metadata + blake3 mosaic) — Win vs Linux khớp: ___ / ___ tệp.
+- Báo cáo A/B rawler: link `ab-report.json`.
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] Key lỗi `common.error.decode_*` vi/en  - [ ] (nếu có) `common.error.decode_not_raw`  - [ ] guide `12-cau-hoi-thuong-gap#may-anh-khong-ho-tro` + bảng máy ảnh  - [ ] Không áp dụng tooltip/A11y (không có control UI)
+
+## 5. Hiến chương
+- [ ] Điều 1.1 (chỉ-đọc), 1.4 (log không PII), 8 (LibRaw DLL, rawler không ship), 12.1 (fuzz, không crash)
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-P01-01…09; danh sách máy ảnh không hỗ trợ đã biết (vd. NEF HE* nếu có).
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___

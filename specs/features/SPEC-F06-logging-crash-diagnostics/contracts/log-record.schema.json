@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.app/schema/log-record/1.json",
+  "title": "Một dòng log JSONL (SPEC-F06 REQ-F06-01)",
+  "type": "object",
+  "required": ["ts", "level", "target", "msg"],
+  "properties": {
+    "ts": {"type": "string", "format": "date-time", "description": "RFC 3339 UTC, độ chính xác µs"},
+    "level": {"enum": ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"]},
+    "target": {"type": "string", "description": "module path Rust hoặc 'ui' cho log từ webview"},
+    "msg": {"type": "string", "maxLength": 8192},
+    "thread": {"type": "string"},
+    "span": {"type": "object", "properties": {"name": {"type": "string"}}, "additionalProperties": true},
+    "spans": {"type": "array", "items": {"type": "object"}},
+    "fields": {
+      "type": "object",
+      "description": "Trường cấu trúc. Mọi giá trị chuỗi đã qua Redactor; không được khớp mẫu trong redaction-rules.md §3.",
+      "additionalProperties": {"type": ["string", "number", "boolean", "null"]}
+    }
+  },
+  "additionalProperties": false
+}

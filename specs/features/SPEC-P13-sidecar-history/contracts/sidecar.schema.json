@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.app/schema/sidecar/1.json",
+  "title": "LiteRAW sidecar v1 (SPEC-P13)",
+  "description": "Tệp <tên ảnh kèm đuôi>.literaw.json. Nguồn sự thật của chỉnh sửa (ADR-007). params/masks/retouch tham chiếu schema tham số SPEC-P02 (file: ../../SPEC-P02-processing-graph-params/contracts/params.schema.json). Trường lạ được phép ở mọi cấp (forward-compat, REQ-P13-04): schema này KHÔNG đặt additionalProperties:false ở tài liệu gốc/các object chứa; bản thân params schema chặt, nên loader tách trường lạ của params trước khi validate. Status: Draft.",
+  "type": "object",
+  "required": ["schema_version", "app", "source"],
+  "properties": {
+    "$schema": { "const": "https://literaw.app/schema/sidecar/1.json" },
+    "schema_version": { "type": "integer", "minimum": 1, "description": "Loader đọc ≤ CURRENT, ghi luôn CURRENT; > CURRENT → readonly (REQ-P13-06). Validate theo schema này chỉ áp cho bản đã migrate về 1." },
+    "app": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "const": "LiteRAW Studio" },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["filename", "size", "fast_hash", "kind"],
+      "properties": {
+        "filename": { "type": "string", "minLength": 1, "maxLength": 255, "not": { "pattern": "[\\\\/:]" }, "description": "Chỉ basename (REQ-P13-02)" },
+        "size": { "type": "integer", "minimum": 0 },
+        "fast_hash": { "type": "string", "pattern": "^b3:[0-9a-f]{32}$" },
+        "kind": { "enum": ["raw", "rgb"] },
+        "camera": {
+          "type": "object",
+          "properties": { "make": { "type": "string", "maxLength": 64 }, "model": { "type": "string", "maxLength": 64 } }
+        },
+        "orientation": { "type": "integer", "minimum": 1, "maximum": 8 }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "rating": { "type": "integer", "minimum": -1, "maximum": 5 },
+        "flag": { "enum": ["pick", "reject", null] },
+        "color_label": { "enum": ["red", "yellow", "green", "blue", "purple", null] },
+        "keywords": { "type": "array", "maxItems": 256, "items": { "type": "string", "minLength": 1, "maxLength": 64 } },
+        "caption": { "type": "string", "maxLength": 2000 }
+      }
+    },
+    "params": { "$ref": "https://literaw.app/schema/params/1.json" },
+    "masks": { "$ref": "https://literaw.app/schema/params/1.json#/properties/masks" },
+    "retouch": { "$ref": "https://literaw.app/schema/params/1.json#/properties/retouch" },
+    "history": {
+      "type": "object",
+      "required": ["head", "entries"],
+      "properties": {
+        "head": { "type": "integer", "minimum": 0, "description": "Số entry đang áp dụng (0 = trạng thái trước entry đầu tiên còn lưu). Entry i ≤ head đã áp; > head là redo." },
+        "entries": { "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/history_entry" } },
+        "truncated_before": { "type": "integer", "minimum": 0, "description": "Số entry cũ đã bị bỏ khi lưu (chỉ thông tin)." }
+      }
+    },
+    "snapshots": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/snapshot" } },
+    "ext": { "type": "object", "description": "Vùng mở rộng tự do (plugin, công cụ ngoài). Không bao giờ bị xóa." }
+  },
+  "$defs": {
+    "json_pointer": { "type": "string", "pattern": "^(/(params|masks|retouch)(/([^/~]|~[01])*)*)$" },
+    "patch_op": {
+      "type": "object",
+      "required": ["op", "path"],
+      "properties": {
+        "op": { "enum": ["add", "remove", "replace"] },
+        "path": { "$ref": "#/$defs/json_pointer" },
+        "value": {},
+        "old": { "description": "Giá trị trước (bắt buộc với replace/remove) — để undo không cần trạng thái cũ (06 §2)." }
+      },
+      "allOf": [
+        { "if": { "properties": { "op": { "enum": ["replace", "remove"] } } }, "then": { "required": ["old"] } },
+        { "if": { "properties": { "op": { "enum": ["add", "replace"] } } }, "then": { "required": ["value"] } }
+      ]
+    },
+    "history_entry": {
+      "type": "object",
+      "required": ["i", "t", "label_key", "source", "patch"],
+      "properties": {
+        "i": { "type": "integer", "minimum": 1 },
+        "t": { "type": "string", "format": "date-time" },
+        "label_key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+){1,4}$" },
+        "label_params": { "type": "object", "additionalProperties": { "type": ["string", "number", "boolean"] } },
+        "source": { "enum": ["ui", "preset", "auto", "reset", "snapshot"] },
+        "coalesce_key": { "type": "string", "maxLength": 128 },
+        "patch": { "type": "array", "minItems": 1, "maxItems": 4096, "items": { "$ref": "#/$defs/patch_op" } },
+        "meta": { "type": "object" }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "required": ["id", "name", "created", "state"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^s[0-9a-z]{1,15}$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "created": { "type": "string", "format": "date-time" },
+        "state": {
+          "type": "object",
+          "properties": {
+            "params": { "$ref": "https://literaw.app/schema/params/1.json" },
+            "masks": { "$ref": "https://literaw.app/schema/params/1.json#/properties/masks" },
+            "retouch": { "$ref": "https://literaw.app/schema/params/1.json#/properties/retouch" }
+          }
+        }
+      }
+    }
+  }
+}

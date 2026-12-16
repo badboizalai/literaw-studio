@@ -1,0 +1,835 @@
+[
+ {
+  "id": "cn-nhat-01",
+  "name": "日系清新",
+  "name_vi": "Nhật tươi sáng",
+  "tags": [
+   "cn",
+   "jp",
+   "bright"
+  ],
+  "source": {
+   "url": "https://www.zhihu.com/tardis/jm/art/2054931856416682053",
+   "platform": "zhihu/smzdm/bilibili",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": -3,
+   "tint": -3,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.6,
+   "contrast": -15,
+   "highlights": -30,
+   "shadows": 30,
+   "whites": 10,
+   "blacks": 15
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     18
+    ],
+    [
+     64,
+     72
+    ],
+    [
+     192,
+     205
+    ],
+    [
+     255,
+     252
+    ]
+   ]
+  },
+  "hsl": {
+   "orange": {
+    "h": 0,
+    "s": -10,
+    "l": 10
+   },
+   "green": {
+    "h": -10,
+    "s": -25,
+    "l": 5
+   },
+   "blue": {
+    "h": -10,
+    "s": -15
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 190,
+    "s": 8
+   },
+   "highlights": {
+    "h": 185,
+    "s": 6
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 8,
+   "clarity": -8
+  },
+  "skin_protect": 0.6,
+  "amount_default": 100,
+  "context": "Ngoại cảnh ban ngày, cafe, du lịch, kỷ yếu",
+  "avoid_context": "Ảnh đêm, da sẫm, concept đậm",
+  "confidence": "medium",
+  "verified_from_source": false
+ },
+ {
+  "id": "cn-hongkong-01",
+  "name": "港风/王家卫",
+  "name_vi": "Phong cách HK",
+  "tags": [
+   "cn",
+   "hk",
+   "neon"
+  ],
+  "source": {
+   "url": "https://www.bilibili.com/read/cv18849888/",
+   "platform": "zhihu/smzdm/bilibili",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 4,
+   "tint": 6,
+   "relative": true
+  },
+  "tone": {
+   "exposure": -0.1,
+   "contrast": 20,
+   "highlights": -20,
+   "shadows": -10,
+   "whites": 0,
+   "blacks": -10
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     8
+    ],
+    [
+     64,
+     52
+    ],
+    [
+     192,
+     205
+    ],
+    [
+     255,
+     255
+    ]
+   ]
+  },
+  "hsl": {
+   "green": {
+    "h": -15,
+    "s": 10,
+    "l": -10
+   },
+   "red": {
+    "h": 0,
+    "s": 15,
+    "l": -5
+   },
+   "orange": {
+    "h": -3,
+    "s": 5
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 180,
+    "s": 18
+   },
+   "highlights": {
+    "h": 40,
+    "s": 14
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 25,
+   "clarity": 5
+  },
+  "skin_protect": 0.5,
+  "amount_default": 100,
+  "context": "Đêm, neon, phố cũ, concept retro",
+  "avoid_context": "Ảnh cưới sáng, trẻ em",
+  "confidence": "medium",
+  "verified_from_source": false
+ },
+ {
+  "id": "cn-film-01",
+  "name": "胶片感",
+  "name_vi": "Cảm giác phim",
+  "tags": [
+   "cn",
+   "film"
+  ],
+  "source": {
+   "url": "https://www.zhihu.com/tardis/jm/art/2056746333017526727",
+   "platform": "zhihu/smzdm/bilibili",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 2,
+   "tint": 2,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.1,
+   "contrast": -10,
+   "highlights": -25,
+   "shadows": 15,
+   "whites": -5,
+   "blacks": 20
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     20
+    ],
+    [
+     64,
+     66
+    ],
+    [
+     192,
+     198
+    ],
+    [
+     255,
+     246
+    ]
+   ]
+  },
+  "hsl": {
+   "green": {
+    "h": 10,
+    "s": -20
+   },
+   "orange": {
+    "h": 2,
+    "s": -5
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 190,
+    "s": 10
+   },
+   "highlights": {
+    "h": 45,
+    "s": 10
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 25,
+   "clarity": -5
+  },
+  "skin_protect": 0.6,
+  "amount_default": 100,
+  "context": "Đời thường, street, travel",
+  "avoid_context": "Ảnh thương mại cần màu chuẩn",
+  "confidence": "high",
+  "verified_from_source": false
+ },
+ {
+  "id": "cn-xinzhongshi-01",
+  "name": "新中式",
+  "name_vi": "Tân Trung Hoa",
+  "tags": [
+   "cn",
+   "neo-chinese"
+  ],
+  "source": {
+   "url": null,
+   "platform": "kiến thức chung (chưa xác minh)",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 3,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": -0.1,
+   "contrast": 10,
+   "highlights": -15,
+   "shadows": 10,
+   "whites": 0,
+   "blacks": 0
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     10
+    ],
+    [
+     64,
+     60
+    ],
+    [
+     192,
+     200
+    ],
+    [
+     255,
+     250
+    ]
+   ]
+  },
+  "hsl": {
+   "red": {
+    "h": 5,
+    "s": -10
+   },
+   "yellow": {
+    "h": -8,
+    "s": -15
+   },
+   "green": {
+    "h": 20,
+    "s": -20
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 170,
+    "s": 8
+   },
+   "highlights": {
+    "h": 40,
+    "s": 8
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 8
+  },
+  "skin_protect": 0.7,
+  "amount_default": 100,
+  "context": "Hanfu cách tân, trà đạo, kiến trúc cổ",
+  "avoid_context": "Nền neon, filter quá sat",
+  "confidence": "low",
+  "verified_from_source": false
+ },
+ {
+  "id": "cn-lengbai-01",
+  "name": "冷白皮",
+  "name_vi": "Da trắng lạnh",
+  "tags": [
+   "cn",
+   "skin",
+   "cool"
+  ],
+  "source": {
+   "url": "https://www.zhihu.com/tardis/jm/art/2056746333017526727",
+   "platform": "zhihu/smzdm/bilibili",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": -6,
+   "tint": 3,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.25,
+   "contrast": 0,
+   "highlights": -20,
+   "shadows": 10,
+   "whites": 5,
+   "blacks": 0
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     6
+    ],
+    [
+     255,
+     255
+    ]
+   ]
+  },
+  "hsl": {
+   "orange": {
+    "h": 0,
+    "s": -25,
+    "l": 20
+   },
+   "yellow": {
+    "s": -20
+   },
+   "red": {
+    "h": 5,
+    "s": -10
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 210,
+    "s": 6
+   },
+   "highlights": {
+    "h": 200,
+    "s": 6
+   },
+   "balance": 0
+  },
+  "effects": {
+   "clarity": -5
+  },
+  "skin_protect": 0.9,
+  "amount_default": 100,
+  "context": "Chân dung beauty, mùa đông",
+  "avoid_context": "Tông ấm/Maillard; không ép da sẫm tự nhiên",
+  "confidence": "medium",
+  "verified_from_source": false
+ },
+ {
+  "id": "cn-naiyouji-01",
+  "name": "奶油肌",
+  "name_vi": "Da kem",
+  "tags": [
+   "cn",
+   "skin",
+   "warm"
+  ],
+  "source": {
+   "url": null,
+   "platform": "kiến thức chung (chưa xác minh)",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 5,
+   "tint": 3,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.25,
+   "contrast": -15,
+   "highlights": -30,
+   "shadows": 20,
+   "whites": 0,
+   "blacks": 10
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     14
+    ],
+    [
+     64,
+     68
+    ],
+    [
+     192,
+     200
+    ],
+    [
+     255,
+     250
+    ]
+   ]
+  },
+  "hsl": {
+   "orange": {
+    "h": 0,
+    "s": -15,
+    "l": 15
+   },
+   "yellow": {
+    "s": -20
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 30,
+    "s": 6
+   },
+   "highlights": {
+    "h": 50,
+    "s": 10
+   },
+   "balance": 0
+  },
+  "effects": {
+   "clarity": -10,
+   "grain": 5
+  },
+  "skin_protect": 0.9,
+  "amount_default": 100,
+  "context": "Chân dung ấm, cưới trong nhà",
+  "avoid_context": "Da dầu, nắng gắt",
+  "confidence": "medium",
+  "verified_from_source": false
+ },
+ {
+  "id": "cn-meilade-01",
+  "name": "美拉德",
+  "name_vi": "Maillard nâu caramel",
+  "tags": [
+   "cn",
+   "maillard",
+   "warm"
+  ],
+  "source": {
+   "url": "https://www.chinadaily.com.cn/a/202507/05/WS686887e0a31000e9a573a4c1.html",
+   "platform": "zhihu/smzdm/bilibili",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 10,
+   "tint": 5,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0,
+   "contrast": 8,
+   "highlights": -20,
+   "shadows": 15,
+   "whites": 0,
+   "blacks": 5
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     8
+    ],
+    [
+     64,
+     60
+    ],
+    [
+     192,
+     200
+    ],
+    [
+     255,
+     250
+    ]
+   ]
+  },
+  "hsl": {
+   "orange": {
+    "h": -3,
+    "s": -5
+   },
+   "yellow": {
+    "h": -10,
+    "s": -10
+   },
+   "green": {
+    "s": -30
+   },
+   "blue": {
+    "s": -30
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 20,
+    "s": 12
+   },
+   "highlights": {
+    "h": 45,
+    "s": 12
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 10
+  },
+  "skin_protect": 0.7,
+  "amount_default": 100,
+  "context": "Thu-đông, cafe, Tết, đồ nâu",
+  "avoid_context": "Nền xanh/lạnh",
+  "confidence": "medium",
+  "verified_from_source": false
+ },
+ {
+  "id": "cn-modi-01",
+  "name": "莫兰迪",
+  "name_vi": "Morandi",
+  "tags": [
+   "cn",
+   "muted"
+  ],
+  "source": {
+   "url": null,
+   "platform": "kiến thức chung (chưa xác minh)",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 0,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0,
+   "contrast": -20,
+   "highlights": -30,
+   "shadows": 20,
+   "whites": 0,
+   "blacks": 25
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     22
+    ],
+    [
+     255,
+     240
+    ]
+   ]
+  },
+  "hsl": {
+   "red": {
+    "s": -30
+   },
+   "orange": {
+    "s": -25
+   },
+   "yellow": {
+    "s": -30
+   },
+   "green": {
+    "s": -35
+   },
+   "blue": {
+    "s": -35
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 210,
+    "s": 6
+   },
+   "highlights": {
+    "h": 40,
+    "s": 6
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 15
+  },
+  "skin_protect": 0.7,
+  "amount_default": 100,
+  "context": "Tối giản, flat-lay, chân dung dịu",
+  "avoid_context": "Ảnh cần năng lượng",
+  "confidence": "medium",
+  "verified_from_source": false
+ },
+ {
+  "id": "cn-ccd-01",
+  "name": "复古CCD",
+  "name_vi": "CCD retro (flash)",
+  "tags": [
+   "cn",
+   "ccd",
+   "retro"
+  ],
+  "source": {
+   "url": "https://apps.apple.com/cn/app/analog-story-editor-%E7%85%A7%E7%89%87%E5%92%8C%E8%A7%86%E9%A2%91%E7%BC%96%E8%BE%91%E5%99%A8/id1286985193?uo=4",
+   "platform": "zhihu/smzdm/bilibili",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 3,
+   "tint": 5,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0.1,
+   "contrast": 15,
+   "highlights": -10,
+   "shadows": 5,
+   "whites": 10,
+   "blacks": 0
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     10
+    ],
+    [
+     64,
+     58
+    ],
+    [
+     192,
+     205
+    ],
+    [
+     255,
+     255
+    ]
+   ]
+  },
+  "hsl": {
+   "green": {
+    "s": -10
+   },
+   "blue": {
+    "h": -5,
+    "s": 5
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 260,
+    "s": 8
+   },
+   "highlights": {
+    "h": 50,
+    "s": 8
+   },
+   "balance": 0
+  },
+  "effects": {
+   "grain": 25,
+   "vignette": -15,
+   "date_stamp": true,
+   "chromatic_aberration": 0.3
+  },
+  "skin_protect": 0.4,
+  "amount_default": 100,
+  "context": "Bạn bè, street đêm, flash",
+  "avoid_context": "Ảnh trang trọng, ảnh cưới",
+  "confidence": "medium",
+  "verified_from_source": false
+ },
+ {
+  "id": "cn-qingcheng-01",
+  "name": "青橙",
+  "name_vi": "Teal & Orange",
+  "tags": [
+   "cn",
+   "teal-orange",
+   "cinematic"
+  ],
+  "source": {
+   "url": "https://post.smzdm.com/p/a82zqrk7/",
+   "platform": "smzdm",
+   "collected": "2026-12-16"
+  },
+  "base_profile": "neutral",
+  "wb": {
+   "temp": 0,
+   "tint": 0,
+   "relative": true
+  },
+  "tone": {
+   "exposure": 0,
+   "contrast": -10,
+   "highlights": -40,
+   "shadows": 30,
+   "whites": 0,
+   "blacks": 0
+  },
+  "curve": {
+   "rgb": [
+    [
+     0,
+     12
+    ],
+    [
+     255,
+     242
+    ]
+   ]
+  },
+  "hsl": {
+   "orange": {
+    "h": 0,
+    "s": -15,
+    "l": 10
+   },
+   "yellow": {
+    "h": 20,
+    "s": -55,
+    "l": 0
+   },
+   "green": {
+    "h": -45,
+    "s": -50,
+    "l": 0
+   },
+   "blue": {
+    "h": -15,
+    "s": -30,
+    "l": 20
+   }
+  },
+  "grading": {
+   "shadows": {
+    "h": 210,
+    "s": 10
+   },
+   "highlights": {
+    "h": 50,
+    "s": 10
+   },
+   "midtones": {
+    "h": 57,
+    "s": 0
+   },
+   "balance": 0
+  },
+  "effects": {
+   "clarity": 7,
+   "grain": 38,
+   "grain_size": 30,
+   "grain_roughness": 70,
+   "vignette": -20,
+   "vignette_midpoint": 65,
+   "vignette_roundness": 50
+  },
+  "skin_protect": 0.8,
+  "amount_default": 100,
+  "context": "Street, nhân văn, du lịch",
+  "avoid_context": "Da có vấn đề màu; ảnh cần trong",
+  "confidence": "medium",
+  "verified_from_source": true,
+  "source_note": "Nguon cho KHOANG, gia tri la TRUNG DIEM khoang: highlights -30..-50, shadows +20..+40, contrast -5..-15, clarity +5..+10, orange s -10..-20 l +5..+15, yellow h +10..+30 s -40..-70, green h -30..-60 s<=-50, blue h -10..-20 s -20..-40 l +10..+30, grading shadows H200-220 / highlights H40-60 / mid 50-65, sat 5-15, curve out 10-15 va 240-245, grain amount 30-45 size 25-35 roughness 60-80, vignette -15..-25 midpoint 60-70 roundness 50.",
+  "unsourced_fields": [
+   "wb",
+   "tone.exposure",
+   "tone.whites",
+   "tone.blacks",
+   "skin_protect"
+  ],
+  "values_are_range_midpoints": true
+ }
+]

@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.local/contracts/decode-report.schema.json",
+  "title": "LibRaw decode report (SPEC-F01 REQ-F01-05) — reused by SPEC-P01 integration tests",
+  "type": "object",
+  "required": ["tool", "platform", "libraw", "files"],
+  "additionalProperties": false,
+  "properties": {
+    "tool": { "type": "object", "required": ["name", "version"], "properties": { "name": { "const": "decode_report" }, "version": { "type": "string" } } },
+    "platform": {
+      "type": "object",
+      "required": ["os", "target", "route"],
+      "properties": {
+        "os": { "enum": ["windows", "linux"] },
+        "target": { "type": "string", "examples": ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"] },
+        "route": { "enum": ["A-vcpkg", "B-cmake", "C-cc", "D1-xwin-src", "D2-xwin-prebuilt", "L1-submodule", "L2-system"] },
+        "runner_image": { "type": "string" },
+        "compiler": { "type": "string" },
+        "cpu": { "type": "string" }
+      }
+    },
+    "libraw": {
+      "type": "object",
+      "required": ["version_string", "version_number", "link"],
+      "properties": {
+        "version_string": { "type": "string", "description": "libraw_version()" },
+        "version_number": { "type": "integer", "description": "libraw_versionNumber()" },
+        "source_sha": { "type": "string" },
+        "link": { "enum": ["dynamic", "static"] },
+        "dll_name": { "type": "string" },
+        "capabilities": { "type": "integer", "description": "libraw_capabilities() bitmask" },
+        "features": { "type": "object", "properties": { "zlib": { "type": "boolean" }, "jpeg": { "type": "boolean" }, "jasper": { "type": "boolean" }, "openmp": { "type": "boolean" } } }
+      }
+    },
+    "files": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/file" } }
+  },
+  "$defs": {
+    "file": {
+      "type": "object",
+      "required": ["name", "sha256", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "description": "file name only — never full path (Constitution 1.4)" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$", "description": "of input file" },
+        "license": { "type": "string", "examples": ["CC0-1.0"] },
+        "status": { "enum": ["ok", "error"] },
+        "error": {
+          "type": "object",
+          "properties": { "stage": { "enum": ["open_buffer", "unpack", "read"] }, "libraw_code": { "type": "integer" }, "libraw_strerror": { "type": "string" } }
+        },
+        "meta": {
+          "type": "object",
+          "description": "Core metadata compared Win vs Linux (AC-F01-05). Floats serialized with full precision (ryu).",
+          "properties": {
+            "make": { "type": "string" }, "model": { "type": "string" },
+            "iso": { "type": "number" }, "shutter": { "type": "number" }, "aperture": { "type": "number" }, "focal_len": { "type": "number" },
+            "timestamp": { "type": "integer" },
+            "width": { "type": "integer" }, "height": { "type": "integer" },
+            "raw_width": { "type": "integer" }, "raw_height": { "type": "integer" },
+            "left_margin": { "type": "integer" }, "top_margin": { "type": "integer" },
+            "filters": { "type": "integer", "description": "Bayer CFA descriptor; 9 = X-Trans" },
+            "xtrans": { "type": "array", "items": { "type": "array", "items": { "type": "integer" } } },
+            "black": { "type": "integer" }, "cblack": { "type": "array", "items": { "type": "integer" } },
+            "maximum": { "type": "integer" },
+            "cam_mul": { "type": "array", "items": { "type": "number" }, "maxItems": 4 },
+            "pre_mul": { "type": "array", "items": { "type": "number" }, "maxItems": 4 },
+            "rgb_cam": { "type": "array", "items": { "type": "array", "items": { "type": "number" } } },
+            "cam_xyz": { "type": "array", "items": { "type": "array", "items": { "type": "number" } } },
+            "colors": { "type": "integer" },
+            "lens": { "type": "string" }
+          }
+        },
+        "mosaic": {
+          "type": "object",
+          "properties": {
+            "kind": { "enum": ["raw_image_u16", "color3_image", "color4_image", "float_image", "other"] },
+            "bytes": { "type": "integer" },
+            "blake3": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+          }
+        },
+        "timing_ms": {
+          "type": "object",
+          "description": "Informative only — NOT compared across platforms",
+          "properties": { "open_buffer": { "$ref": "#/$defs/stats" }, "unpack": { "$ref": "#/$defs/stats" } }
+        },
+        "peak_rss_mb": { "type": "number" }
+      }
+    },
+    "stats": { "type": "object", "properties": { "n": { "type": "integer" }, "median": { "type": "number" }, "p95": { "type": "number" }, "min": { "type": "number" } } }
+  }
+}

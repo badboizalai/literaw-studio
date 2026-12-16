@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.local/contracts/ai-bench-result.schema.json",
+  "title": "AI runtime benchmark result (SPEC-F03 REQ-F03-05)",
+  "type": "object",
+  "required": ["run_id", "spec", "machine", "env", "backend", "model_id", "precision", "fallback", "timing_ms", "parity"],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": { "type": "string" },
+    "spec": { "const": "SPEC-F03" },
+    "label": { "enum": ["decision", "ci-smoke", "reference"] },
+    "machine": { "type": "string", "examples": ["M-I", "M-B", "M-A", "M-R", "M-10", "CI", "WSL"] },
+    "env": {
+      "type": "object",
+      "required": ["os", "os_build", "gpu", "gpu_driver"],
+      "properties": {
+        "os": { "enum": ["windows", "linux"] },
+        "os_build": { "type": "string" },
+        "cpu": { "type": "string" }, "ram_gb": { "type": "number" },
+        "gpu": { "type": "string" }, "gpu_driver": { "type": "string" }, "vram_mb": { "type": "number" },
+        "adapter_luid": { "type": "string" },
+        "ort_crate": { "type": "string" }, "ort_runtime": { "type": "string" }, "directml": { "type": "string" },
+        "winml": { "type": "string" }, "tract": { "type": "string" }
+      }
+    },
+    "backend": { "enum": ["O1-ort-directml", "O1-ort-directml-warp", "O2-winml", "O3-ort-cpu", "O4-tract"] },
+    "provider_used": { "type": "string" },
+    "model_id": { "enum": ["face_detector", "face_landmarks", "selfie_multiclass_256", "face_pipeline"] },
+    "model_sha256": { "type": "string" },
+    "precision": { "enum": ["fp32", "fp16"] },
+    "fallback": { "type": "boolean" },
+    "fallback_reason": { "type": ["string", "null"] },
+    "error": { "type": ["string", "null"] },
+    "nodes_per_provider": { "type": "object", "additionalProperties": { "type": "integer" } },
+    "timing_ms": {
+      "type": "object",
+      "required": ["session_create", "first_run", "warm"],
+      "properties": {
+        "session_create": { "type": "array", "items": { "type": "number" }, "description": "3 cold measurements" },
+        "first_run": { "type": "number" },
+        "warm": { "$ref": "#/$defs/dist" },
+        "pre": { "$ref": "#/$defs/dist" },
+        "infer": { "$ref": "#/$defs/dist" },
+        "post": { "$ref": "#/$defs/dist" }
+      }
+    },
+    "mem": { "type": "object", "properties": { "vram_delta_mb": { "type": ["number", "null"] }, "ram_delta_mb": { "type": "number" } } },
+    "parity": {
+      "type": "object",
+      "description": "vs TFLite reference (fp32) or vs ONNX fp32 (fp16)",
+      "properties": {
+        "reference": { "enum": ["tflite", "onnx-fp32", "none"] },
+        "images": { "type": "integer" },
+        "nme_iod_mean": { "type": "number" }, "nme_iod_p95": { "type": "number" },
+        "nme_by_skin_group": { "type": "object", "additionalProperties": { "type": "number" } },
+        "iou_per_class": { "type": "object", "additionalProperties": { "type": "number" } },
+        "max_abs": { "type": "number" },
+        "nonfinite": { "type": "integer" }
+      }
+    },
+    "package_bytes": { "type": "object", "additionalProperties": { "type": "integer" } }
+  },
+  "$defs": {
+    "dist": { "type": "object", "required": ["n", "p50", "p95"], "properties": { "n": { "type": "integer" }, "p50": { "type": "number" }, "p95": { "type": "number" }, "p99": { "type": "number" }, "max": { "type": "number" } } }
+  }
+}

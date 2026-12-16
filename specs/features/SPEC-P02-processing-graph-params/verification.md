@@ -1,0 +1,59 @@
+---
+id: VER-P02
+spec: SPEC-P02
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-P02
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-P02-01 | REQ-P02-01, -02 | TC-UNIT-PARAM-001, TC-INT-IPC-002 | Chưa chạy | |
+| AC-P02-02 | REQ-P02-02 | TC-UNIT-PARAM-002 | Chưa chạy | |
+| AC-P02-03 | REQ-P02-04 | TC-UNIT-PARAM-003 | Chưa chạy | |
+| AC-P02-04 | REQ-P02-05 | TC-UNIT-PIPE-007 | Chưa chạy | |
+| AC-P02-05 | REQ-P02-06, -07 | TC-UNIT-PARAM-004, TC-INT-IPC-003 | Chưa chạy | |
+| AC-P02-06 | REQ-P02-08 | TC-UNIT-PARAM-005 | Chưa chạy | |
+| AC-P02-07 | REQ-P02-09, -10 | TC-UNIT-PIPE-006, TC-UNIT-PIPE-008 | Chưa chạy | |
+| AC-P02-08 | REQ-P02-11, -12, -19 | TC-UNIT-PIPE-001, TC-UNIT-PIPE-002, TC-INT-PIPE-013 | Chưa chạy | |
+| AC-P02-09 | REQ-P02-12 | TC-UNIT-PIPE-009 | Chưa chạy | |
+| AC-P02-10 | REQ-P02-13 | TC-UNIT-PIPE-003 | Chưa chạy | |
+| AC-P02-11 | REQ-P02-14 | TC-INT-IPC-006, TC-UNIT-PIPE-010 | Chưa chạy | |
+| AC-P02-12 | REQ-P02-15 | TC-INT-IPC-007, TC-UNIT-PIPE-011 | Chưa chạy | |
+| AC-P02-13 | REQ-P02-16 | TC-UNIT-PIPE-012 | Chưa chạy | |
+| AC-P02-14 | REQ-P02-17 | TC-INT-PIPE-015 | Chưa chạy | |
+| AC-P02-15 | REQ-P02-18 | TC-INT-PIPE-012 | Chưa chạy | |
+| AC-P02-16 | REQ-P02-20 | TC-PERF-PIPE-003 | Chưa chạy | |
+| AC-P02-17 | REQ-P02-21 | TC-UNIT-PARAM-006 | Chưa chạy | |
+| AC-P02-18 | REQ-P02-06 | TC-PERF-PIPE-001 | Chưa chạy | |
+| AC-P02-19 | REQ-P02-22 | TC-UNIT-PIPE-013 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-PARAM-001…006 (module mới `PARAM`), TC-UNIT-PIPE-008…013, TC-PERF-PIPE-001…003.
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Chi phí core mỗi patch p95 | ≤ 1 ms | | Tier B | |
+| `params_hash` toàn bộ | ≤ 50 µs | | Tier B | |
+| Cache lookup/insert | ≤ 10 µs | | Tier B | |
+| Slider → frame p95 (khi có P05+F02) | ≤ 33 ms | | Tier B | |
+| History click → preview (cache hit) | ≤ 100 ms | | Tier B | |
+| Trễ hủy | ≤ 1 pass (≤ 16 ms L3); job ≤ 200 ms | | CI | |
+| Settle | 120 ± 20 ms | | CI | |
+| Soak 500 session | RSS < +5% | | Tier B | |
+
+## 3. Golden/Ảnh
+- Không có golden ảnh. Harness golden (T-P02-12) self-test: ___. Determinism rayon 1 vs 8: ___.
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] Mọi `x-literaw.i18n` tồn tại vi/en  - [ ] Key chờ (path-to-node §3) đã bổ sung hoặc có ticket  - [ ] Catalog dùng đúng đơn vị/format theo locale
+
+## 5. Hiến chương
+- [ ] Điều 1.1, 3.x, 6.1, 12.1, 13
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-P02-01…11; CHG đề xuất (nguồn schema, định dạng patch 01_ARCH §6.1, node sharpen, working space).
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___

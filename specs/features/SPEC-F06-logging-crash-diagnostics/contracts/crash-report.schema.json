@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.app/schema/crash-report/1.json",
+  "title": "Báo cáo crash cục bộ: crash/<ts>-panic.json hoặc crash/<ts>.dmp.json (SPEC-F06 REQ-F06-07/08)",
+  "type": "object",
+  "required": ["schema_version", "id", "kind", "at", "app", "system"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z-[a-z0-9]{6}$"},
+    "kind": {"enum": ["panic", "native"]},
+    "at": {"type": "string", "format": "date-time"},
+    "app": {
+      "type": "object", "required": ["version", "build", "api_version"], "additionalProperties": false,
+      "properties": {"version": {"type": "string"}, "build": {"type": "string"}, "api_version": {"type": "string"}, "safe_mode": {"type": "boolean"}}
+    },
+    "system": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "os": {"type": "string"}, "cpu": {"type": "string"}, "ram_bucket_gb": {"type": "integer"},
+        "gpu": {"type": ["string", "null"]}, "gpu_driver": {"type": ["string", "null"]}, "backend": {"type": ["string", "null"]},
+        "locale": {"type": "string"}
+      }
+    },
+    "panic": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "thread": {"type": "string"}, "message": {"type": "string", "maxLength": 4096},
+        "location": {"type": "string", "description": "crate/file.rs:line (đường dẫn mã nguồn tương đối, không phải đường dẫn người dùng)"},
+        "backtrace": {"type": "array", "items": {"type": "string"}, "maxItems": 128}
+      }
+    },
+    "native": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "exception_code": {"type": "string", "pattern": "^0x[0-9A-Fa-f]{8}$"},
+        "minidump_file": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z-[a-z0-9]{6}\\.dmp$"},
+        "minidump_bytes": {"type": "integer", "maximum": 5242880},
+        "faulting_module": {"type": "string", "description": "tên module (vd libraw.dll), không đường dẫn"}
+      }
+    },
+    "recent_log": {"type": "array", "items": {"type": "string"}, "maxItems": 50},
+    "state": {
+      "type": "object", "description": "Ngữ cảnh không định danh", "additionalProperties": false,
+      "properties": {"open_sessions": {"type": "integer"}, "running_jobs": {"type": "array", "items": {"type": "string"}}, "last_command": {"type": "string"}}
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"kind": {"const": "panic"}}}, "then": {"required": ["panic"]}},
+    {"if": {"properties": {"kind": {"const": "native"}}}, "then": {"required": ["native"]}}
+  ]
+}
