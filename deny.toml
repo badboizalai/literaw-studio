@@ -23,6 +23,7 @@ allow = [
   "MPL-2.0",            # file-level copyleft: allowed only unmodified; review if a crate is patched
   "OFL-1.1",            # fonts (bundled as files)
   "IJG", "CDLA-Permissive-2.0",
+  "MIT-0",              # permissive, no attribution required (jsonschema dependency tree)
 ]
 # LGPL/GPL/AGPL/CeCILL are NOT in allow → cargo-deny rejects them. LGPL crates (rawler, lensfun) need an ADR
 # + dynamic-linking plan + explicit `exceptions` entry below (Constitution 8.2). None in Sprint 0.

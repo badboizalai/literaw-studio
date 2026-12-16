@@ -6,6 +6,7 @@ import rule from "../../eslint-rules/no-literal-ui-strings.js";
 
 RuleTester.describe = describe;
 RuleTester.it = it;
+// @ts-expect-error afterAll is supported at runtime but missing from the type declarations
 RuleTester.afterAll = afterAll;
 
 const tester = new RuleTester({ languageOptions: { parser: svelteParser } });
