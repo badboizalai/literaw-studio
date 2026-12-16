@@ -49,7 +49,7 @@ jobs:
         shell: pwsh
         run: |
           $t0 = Get-Date
-          vcpkg install libraw[core]:x64-windows --clean-after-build   # manifest mode w/ builtin-baseline preferred (plan §2.1)
+          vcpkg install --classic libraw[core]:x64-windows --clean-after-build   # manifest mode w/ builtin-baseline preferred (plan §2.1)
           $root = "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows"
           "LIBRAW_DIR=$root" >> $env:GITHUB_ENV
           ./tools/ci/libraw-build-info.ps1 -Root $root -Route A -Seconds ((Get-Date)-$t0).TotalSeconds -Out out/build-info.json
@@ -58,7 +58,7 @@ jobs:
         shell: pwsh
         run: |
           $t0 = Get-Date
-          vcpkg install zlib:x64-windows libjpeg-turbo:x64-windows   # headers/libs for USE_ZLIB/USE_JPEG
+          vcpkg install --classic zlib:x64-windows libjpeg-turbo:x64-windows   # headers/libs for USE_ZLIB/USE_JPEG
           cmake -S tools/libraw-cmake -B build/libraw -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON `
                 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows `
                 -DLIBRAW_SRC="$PWD/third_party/libraw" -DLIBRAW_USE_OPENMP=OFF
