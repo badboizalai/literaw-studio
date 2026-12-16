@@ -1,0 +1,10 @@
+MediaPipe Face Landmarker task bundle (face_detector = BlazeFace short-range, face_landmarks_detector)
+Copyright Google LLC. Licensed under the Apache License, Version 2.0 (see LICENSE in this directory).
+
+Source: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+Model cards (Google, "LICENSED UNDER Apache License, Version 2.0"):
+  - MediaPipe BlazeFace Model Card (Short Range)  sha256 cd335c06fc0de7807cd815a0777a697932598bcdb28fa98adaaabf847485f758
+  - Model Card MediaPipe Face Mesh V2            sha256 c6add060f4ebfb37b2690136b6c711c7e5fcb7038baa2649ae3338b83979565a
+
+LiteRAW status: dev_only (SPEC-F03 spike). Converted to ONNX with tf2onnx (modified form of the original weights).
+Training-dataset licence is not disclosed by Google. Not for redistribution until Legal approval (models.lock.json).
