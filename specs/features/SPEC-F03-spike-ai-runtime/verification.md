@@ -22,6 +22,27 @@ date: 2026-12-16
 | SQ6 Crash / fp16 sai / blocklist | GPU **CHƯA KIỂM**. CPU: fp16 chạy đúng nhưng **chậm hơn fp32** (cast) → fp16 chỉ dành GPU. Giả lập lỗi GPU (`SPIKE_FORCE_GPU_FAIL=1`) → tự rơi CPU, `fallback:true`, parity y hệt, không crash. Cảnh báo DEC-033: IoU fp16↔fp32 lớp nhỏ (`others` 2,2%) = 0,9785 < 0,98 | §2.1, §6 |
 | **Quyết định (ĐỀ XUẤT, chưa chốt)** | mặc định **O1 ORT+DML (tạm, chưa qua Gate)** · fallback 1 **O3 ORT CPU fp32** · fallback 2 (tùy chọn) O4 tract · precision: GPU fp16 chỉ sau khi parity DML đạt, CPU luôn fp32 · luật §2.6 áp dụng: 1 (mặc định = GPU điểm cao nhất qua Gate — Gate chưa đo được), O4 không nhanh hơn O3 ≥20% nên không thay O3; luật 3 chưa kích hoạt | ADR-013 (đề xuất) |
 
+## 0b. Kết quả CI GitHub Actions (2026-12-16/17, run 49927213786; số liệu lấy từ log job)
+Runner: `windows-latest` (không GPU) và `ubuntu-24.04` (AMD EPYC 7763). ORT 1.24.4 (NuGet DirectML), `ort =2.0.0-rc.15`. Ảnh parity: 8 biến thể ảnh NASA public-domain, so với tensor tham chiếu TFLite tạo trong CI.
+
+| Runner | Backend | Model | Prec | Provider thực dùng | p50 / p95 (ms) | max_abs vs TFLite |
+|---|---|---|---|---|---|---|
+| Windows | O3 ORT CPU | face pipeline (detector+landmarks) | fp32 | CPU | 15,6 / 21,9 | 0,0103 / 0,00021 |
+| Windows | O3 ORT CPU | selfie multiclass 256 | fp32 | CPU | 110,2 / 131,4 | 5,5e-5 |
+| Windows | O1 ORT DirectML | cả 3 model | fp32 | **CPU (fallback)** | như O3 | như O3 |
+| Windows | O1 ORT DirectML | face pipeline / selfie | fp16 | **CPU (fallback)** | 38,4 / 49,7 · 114,5 / 143,9 | **1,53** (detector) · 0,066 · 0,11 |
+| Windows | O1 forcefail (`SPIKE_FORCE_GPU_FAIL=1`) | cả 3 | fp32 | CPU, `fallback=true` + lý do | như O3 | như O3 |
+| Linux | O3 ORT CPU | face pipeline / selfie | fp32 | CPU | 11,7 / 12,0 · 107,5 / 134,4 | như trên |
+| Linux | O4 tract | face pipeline / selfie | fp32 | tract | 22,4 / 23,1 · 171,4 / 175,8 | 0,0054 / 6,3e-5 |
+
+Kết luận từ CI:
+- **Fallback GPU→CPU trên Windows hoạt động** (REQ fallback): khi DirectML không khả dụng hoặc bị ép lỗi, phiên vẫn chạy trên CPU và kết quả ghi `fallback=true` + lý do. Parity fp32 trên Windows trùng Linux.
+- **DirectML chưa được đo thật**: runner không có GPU và EP DirectML không nhận adapter WARP ⇒ mọi số "O1" là CPU. Hiệu năng/VRAM DirectML **vẫn KKL**, cần máy có GPU (Tier A/B/C) — giữ BLK trong §6.
+- **fp16 trên CPU không dùng được**: chậm hơn fp32 (face 2,5×) và sai lệch lớn (detector max_abs 1,53). ⇒ fp16 chỉ cân nhắc trên DirectML sau khi đo parity trên GPU thật; mặc định fp32.
+- **Selfie multiclass p95 ≈ 131–134 ms trên CPU** vượt mức 100 ms ⇒ trên CPU chạy ở chế độ nền/không tương tác (cache mask theo DEC-033), hoặc giảm độ phân giải đầu vào; ghi vào M04/M05.
+- tract chậm hơn ORT 1,6–1,9× trên runner Linux; giữ làm dự phòng cuối (O4).
+- Lỗi công cụ: trường `env.os` trong `bench.rs` cố định "linux" ⇒ JSON Windows ghi sai hệ điều hành (chỉ là nhãn; số đo đúng runner). Sửa trước khi đo trên máy thật.
+
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|

@@ -472,7 +472,7 @@ pub fn run(cfg: &Config) -> Result<Vec<Value>> {
     let ram_delta = (proc_status_kb("VmHWM:") - rss0) / 1024.0;
     let prec = if cfg.fp16 { "fp16" } else { "fp32" };
     let env = json!({
-        "os": "linux", "os_build": fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default().trim(),
+        "os": std::env::consts::OS, "os_build": fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default().trim(),
         "cpu": read_cpu_model(), "ram_gb": read_ram_gb(), "gpu": "none (CPU-only Linux sandbox)", "gpu_driver": "n/a",
         "ort_crate": "2.0.0-rc.15", "ort_runtime": rt.as_ref().map_or("n/a".to_owned(), |r| r.version.clone()),
         "tract": "0.23.11"
