@@ -123,7 +123,7 @@ Gate: O1/O2 chưa thể "qua Gate" (không có số đo Windows) → **không đ
 - [x] 1 offline: chạy được trong namespace không mạng (`unshare -rn`)  - [x] 1.3/1.4 không ảnh/đường dẫn rời máy (JSON chỉ chứa số liệu; overlay ra `/tmp`)  - [ ] 7.4 bộ parity đa tông da **KHÔNG đạt** (1 tông da)  - [x] 8.3 lock gate, `dev_only`, `ship:false`  - [x] 12.1 lỗi EP giả lập không crash (NaN thật chưa gặp)  - [x] 13.1 nhánh spike, không merge `main` (không push)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- **Q1** ADR: bản nháp là `ADR-013-ai-inference-backend.md` (README + DEC-003 gán ADR-011=F01, ADR-012=F02, ADR-013=F03; yêu cầu giao ghi "ADR-012" nhưng ADR-012 đã dành cho F02 PreviewSink → đã theo repo).
+- **Q1** ADR: bản nháp là `ADR-013-ai-inference-backend.md` (README + DEC-003 gán số ADR cho F01, F02, F03 theo thứ tự 011, 012, 013; yêu cầu giao việc ghi số của F02 cho F03 nên đã theo repo — PM xác nhận đánh số).
 - **Q3 (DEC-008)** Cặp phiên bản: `ort =2.0.0-rc.15` + feature `api-24` + ORT **1.24.4** (CPU và DML dùng chung một bản vì NuGet ORT-DML không có > 1.24.4). `api-31` (mặc định của rc.15, nhắm ORT 1.31) cũng chạy với ORT 1.31.0 nhưng sẽ không khớp bản DML. Đã kiểm trên Linux CPU với 1.24.4 và 1.31.0; **chưa kiểm trên Windows**. `01_CI_CD.md` (ORT 1.20.1) và `04_AI_SUBSYSTEM` ("1.20+") lỗi thời.
 - **Q4 Legal**: EULA `Microsoft.AI.DirectML` §1a cho phép phân phối "in applications and services you develop" chạy trên Windows/Xbox; §3e cấm phát hành độc lập. Cần Legal xác nhận. EULA gói WinML (`requireLicenseAcceptance=true`) chưa đọc.
 - **Q5** Ngưỡng §5: đề xuất giữ; selfie CPU ≤ 100 ms sát biên trên Xeon 2,1 GHz → cần số Tier B thật trước khi khóa.
