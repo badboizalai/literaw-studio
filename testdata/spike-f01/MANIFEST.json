@@ -1,0 +1,115 @@
+{
+ "comment": "RAW files are NOT in the repo. Set LITERAW_TESTDATA to a directory containing raw/. 'path' is relative to it and Windows-safe (no ':'); tools/ci/fetch_testdata.py downloads+verifies from source_url.",
+ "files": [
+  {
+   "name": "Fujifilm - X-T5 - 14bit 14bit compressed (3:2).RAF",
+   "camera": "Fujifilm X-T5",
+   "mode": "14bit 14bit compressed (3:2)",
+   "path": "raw/Fujifilm_-_X-T5_-_14bit_14bit_compressed_(3_2).RAF",
+   "source_url": "https://raw.pixls.us/getfile.php/6122/nice/Fujifilm - X-T5 - 14bit 14bit compressed (3:2).RAF",
+   "license": "CC0-1.0",
+   "source": "raw.pixls.us",
+   "sha256": "b2a067e7fda16338f15c2532caa12b238b2415dc1c75a96a6d24d3445cfd0ae3",
+   "bytes": 43113376
+  },
+  {
+   "name": "Fujifilm - GFX100S - 16bit 16bit uncompressed (4:3).RAF",
+   "camera": "Fujifilm GFX100S",
+   "mode": "16bit 16bit uncompressed (4:3)",
+   "path": "raw/Fujifilm_-_GFX100S_-_16bit_16bit_uncompressed_(4_3).RAF",
+   "source_url": "https://raw.pixls.us/getfile.php/4493/nice/Fujifilm - GFX100S - 16bit 16bit uncompressed (4:3).RAF",
+   "license": "CC0-1.0",
+   "source": "raw.pixls.us",
+   "sha256": "79bd20f5ed2fe5c0d1d0ff5b317dedb41f16feb55e693e5569e165fd1c7bcaa4",
+   "bytes": 210160256
+  },
+  {
+   "name": "Sony - ILCE-7M4 - 14bit 14bit uncompressed (3:2).ARW",
+   "camera": "Sony ILCE-7M4",
+   "mode": "14bit 14bit uncompressed (3:2)",
+   "path": "raw/Sony_-_ILCE-7M4_-_14bit_14bit_uncompressed_(3_2).ARW",
+   "source_url": "https://raw.pixls.us/getfile.php/6928/nice/Sony - ILCE-7M4 - 14bit 14bit uncompressed (3:2).ARW",
+   "license": "CC0-1.0",
+   "source": "raw.pixls.us",
+   "sha256": "626e1f3235e28f2c642814e0aefad404ea767c06943934db87d2b0072ba8e8b9",
+   "bytes": 73457664
+  },
+  {
+   "name": "Canon - EOS R6 - 3:2.CR3",
+   "camera": "Canon EOS R6",
+   "mode": "3:2",
+   "path": "raw/Canon_-_EOS_R6_-_3_2.CR3",
+   "source_url": "https://raw.pixls.us/getfile.php/4659/nice/Canon - EOS R6 - 3:2.CR3",
+   "license": "CC0-1.0",
+   "source": "raw.pixls.us",
+   "sha256": "74abb0a113d075ad9887a058082f40dd2a938c4813a08474d82356f11a027778",
+   "bytes": 5273174
+  },
+  {
+   "name": "Canon - EOS 5D Mark IV - RAW (3:2).CR2",
+   "camera": "Canon EOS 5D Mark IV",
+   "mode": "RAW (3:2)",
+   "path": "raw/Canon_-_EOS_5D_Mark_IV_-_RAW_(3_2).CR2",
+   "source_url": "https://raw.pixls.us/getfile.php/980/nice/Canon - EOS 5D Mark IV - RAW (3:2).CR2",
+   "license": "CC0-1.0",
+   "source": "raw.pixls.us",
+   "sha256": "85bfec149261ffbae90797e45caae5e204e1e61ac62b92783925b5ee0f267d76",
+   "bytes": 61940429
+  },
+  {
+   "name": "Nikon - Z 6_2 - 14bit 14bit compressed (Lossless) (3:2).NEF",
+   "camera": "Nikon Z 6_2",
+   "mode": "14bit 14bit compressed (Lossless) (3:2)",
+   "path": "raw/Nikon_-_Z_6_2_-_14bit_14bit_compressed_(Lossless)_(3_2).NEF",
+   "source_url": "https://raw.pixls.us/getfile.php/4160/nice/Nikon - Z 6_2 - 14bit 14bit compressed (Lossless) (3:2).NEF",
+   "license": "CC0-1.0",
+   "source": "raw.pixls.us",
+   "sha256": "1b67d15817dbd4143a1f1089e2f09e319a2a2327c124e2643284509dd7621030",
+   "bytes": 36988625
+  },
+  {
+   "name": "Panasonic - DC-S5 - 3:2.RW2",
+   "camera": "Panasonic DC-S5",
+   "mode": "3:2",
+   "path": "raw/Panasonic_-_DC-S5_-_3_2.RW2",
+   "source_url": "https://raw.pixls.us/getfile.php/4096/nice/Panasonic - DC-S5 - 3:2.RW2",
+   "license": "CC0-1.0",
+   "source": "raw.pixls.us",
+   "sha256": "350f4ad0839383b3e7bcb0feb2dda827fc81e97ab59917df2a1d824bb979234d",
+   "bytes": 35998720
+  },
+  {
+   "name": "Olympus - E-M1MarkIII - 16bit (4:3).ORF",
+   "camera": "Olympus E-M1MarkIII",
+   "mode": "16bit (4:3)",
+   "path": "raw/Olympus_-_E-M1MarkIII_-_16bit_(4_3).ORF",
+   "source_url": "https://raw.pixls.us/getfile.php/3800/nice/Olympus - E-M1MarkIII - 16bit (4:3).ORF",
+   "license": "CC0-1.0",
+   "source": "raw.pixls.us",
+   "sha256": "1e7a256eff14df75055dd7fe7a68aabefb4d8ed475317e80ebf7ff77d5bcfd3f",
+   "bytes": 17985823
+  },
+  {
+   "name": "Pentax - K-1 - 14bit (3:2).PEF",
+   "camera": "Pentax K-1",
+   "mode": "14bit (3:2)",
+   "path": "raw/Pentax_-_K-1_-_14bit_(3_2).PEF",
+   "source_url": "https://raw.pixls.us/getfile.php/2469/nice/Pentax - K-1 - 14bit (3:2).PEF",
+   "license": "CC0-1.0",
+   "source": "raw.pixls.us",
+   "sha256": "068c902e7b38ac31c7c6eca5c55f69ca395ec6aa7170489281b692a893d0fee9",
+   "bytes": 46896111
+  },
+  {
+   "name": "Leica - Q2 - 14bit 14bit uncompressed (3:2).DNG",
+   "camera": "Leica Q2",
+   "mode": "14bit 14bit uncompressed (3:2)",
+   "path": "raw/Leica_-_Q2_-_14bit_14bit_uncompressed_(3_2).DNG",
+   "source_url": "https://raw.pixls.us/getfile.php/3204/nice/Leica - Q2 - 14bit 14bit uncompressed (3:2).DNG",
+   "license": "CC0-1.0",
+   "source": "raw.pixls.us",
+   "sha256": "a71f98405e9e9c1e4ac0f2d2e6c52d65daae3234fc0a9f6eed2a84ee4ce794ad",
+   "bytes": 87194624
+  }
+ ]
+}

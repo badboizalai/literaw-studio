@@ -6,8 +6,31 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+build = "build.rs"
+links = "raw"
+
+[features]
+default = ["vendored"]
+# Allow building LibRaw from third_party/libraw (route B cmake / route C cc).
+vendored = []
+# Run bindgen (needs libclang) instead of using src/bindings/<target>.rs. Mandatory when the
+# LibRaw headers differ from the committed bindings version (LIBRAW_NO_VENDOR, Windows targets).
+regen-bindings = ["dep:bindgen"]
+# Reserved: cargo-xwin specific header/link tweaks (spike D1/D2); currently no-op.
+xwin = []
 
 [dependencies]
+
+[build-dependencies]
+cc = { version = "1", features = ["parallel"] }
+bindgen = { version = "0.72", optional = true, default-features = false, features = ["runtime"] }
+
+[dev-dependencies]
+# Used only by spike examples/tests (decode_report, compare_decode_report).
+serde = { workspace = true }
+serde_json = { workspace = true }
+blake3 = "1"
+sha2 = "0.10"
 
 [lints]
 workspace = true
