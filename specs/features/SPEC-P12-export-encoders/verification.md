@@ -1,0 +1,72 @@
+---
+id: VER-P12
+spec: SPEC-P12
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-P12
+
+> Skeleton — điền khi các task Done. Ô trống = chưa chạy; không điền ước lượng.
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-P12-01 | REQ-P12-01 | TC-UNIT-EXP-001 | Chưa chạy | |
+| AC-P12-02 | REQ-P12-02 | TC-INT-EXP-001 | Chưa chạy | |
+| AC-P12-03 | REQ-P12-03 | TC-E2E-007, TC-INT-EXP-002 | Chưa chạy | |
+| AC-P12-04 | REQ-P12-04 | TC-INT-IO-003, TC-UNIT-IO-003 | Chưa chạy | |
+| AC-P12-05 | REQ-P12-05, -06 | TC-INT-IO-009, TC-INT-EXP-003 | Chưa chạy | |
+| AC-P12-06 | REQ-P12-07 | TC-INT-EXP-004 | Chưa chạy | |
+| AC-P12-07 | REQ-P12-08, -09 | TC-GOLD-EXP-001, TC-INT-IO-009 | Chưa chạy | |
+| AC-P12-08 | REQ-P12-10 | TC-UNIT-EXP-002, TC-INT-IO-009 | Chưa chạy | |
+| AC-P12-09 | REQ-P12-11 | TC-INT-EXP-005 | Chưa chạy | |
+| AC-P12-10 | REQ-P12-12, -13 | TC-UNIT-EXP-003, TC-GOLD-EXP-002 | Chưa chạy | |
+| AC-P12-11 | REQ-P12-14 | TC-GOLD-EXP-003 | Chưa chạy | |
+| AC-P12-12 | REQ-P12-15 | TC-UNIT-IO-002, TC-UNIT-EXP-004 | Chưa chạy | |
+| AC-P12-13 | REQ-P12-16 | TC-INT-IO-011, TC-E2E-EXP-001 | Chưa chạy | |
+| AC-P12-14 | REQ-P12-17 | TC-INT-EXP-006 | Chưa chạy | |
+| AC-P12-15 | REQ-P12-18 | TC-INT-IO-010, TC-INT-EXP-007 | Chưa chạy | |
+| AC-P12-16 | REQ-P12-19 | TC-INT-EXP-008 | Chưa chạy | |
+| AC-P12-17 | REQ-P12-20, -21 | TC-PERF-EXP-001, TC-PERF-EXP-002 | Chưa chạy | |
+| AC-P12-18 | REQ-P12-22 | TC-GOLD-EXP-004 | Chưa chạy | |
+| AC-P12-19 | REQ-P12-23 | TC-GOLD-EXP-005 | Chưa chạy | |
+| AC-P12-20 | REQ-P12-24, -27 | TC-UNIT-EXP-005, TC-E2E-EXP-002 | Chưa chạy | |
+| AC-P12-21 | REQ-P12-25, -26 | TC-E2E-EXP-003, TC-INT-EXP-009 | Chưa chạy | |
+| AC-P12-22 | REQ-P12-28 | TC-UNIT-UI-003, TC-E2E-EXP-004 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-EXP-001…005, TC-INT-EXP-001…009, TC-GOLD-EXP-001…005, TC-PERF-EXP-001…003, TC-E2E-EXP-001…004.
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Spike T-P12-01: encode JPEG 24MP q92 4:4:4 | (tham khảo) | | Tier B | |
+| `exp_start` trả về | ≤ 100 ms | | | |
+| 100 × 24MP JPEG q90 2048 px | ≤ 6 phút Tier B / ≤ 3 phút Tier A | | | |
+| 61MP TIFF 16-bit full | ≤ 8 s Tier B | | | |
+| Encode JPEG 24MP full q92 | ≤ 250 ms | | | |
+| RAM đỉnh toàn job | ≤ 2,5 GB | | | |
+| Hủy | ≤ 2 s | | | |
+| Ước tính dung lượng | ±25 % JPEG/AVIF; ±5 % không nén | | | |
+
+## 3. Golden/Ảnh
+| Bộ | Tiêu chí | Kết quả |
+|---|---|---|
+| ICC nhúng (4 không gian × JPEG/TIFF16/PNG16) | byte giống ICC P04; ΔE00 mean ≤ 0,5, max ≤ 1,0 vs N18 | |
+| Resize alias (lưới sọc, thu 3×) | năng lượng alias ≤ 2 % | |
+| Sharpen 3 loại × 3 mức | overshoot ΔL* ≤ 3; MTF50 đơn điệu; da ≤ 30 % | |
+| Tất định | SHA-256 bằng nhau cùng máy; ±1 LSB khác adapter | |
+| Preview ≈ export (G-PYR) | SSIM ≥ 0,98; ΔE00 p95 ≤ 1,0 | |
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] vi/en đủ key `export.*` mới (spec §6)  - [ ] tooltip 4 trường, ngắn ≤ 80 ký tự  - [ ] guide `10-xu-ly-hang-loat-va-xuat-anh#xuat-anh`  - [ ] axe 0 serious/critical, chỉ bàn phím
+
+## 5. Hiến chương / License / Riêng tư
+- [ ] Điều 1.1, 1.4, 2.1, 2.2, 3, 4, 9, 12.1, 13
+- [ ] `cargo deny` xanh; THIRD_PARTY_NOTICES có libjpeg-turbo (IJG/BSD), rav1e/ravif (nếu bật)
+- [ ] 0 đường dẫn/tên máy/tên người dùng trong tệp xuất và log (TC-INT-EXP-005)
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-P12-01…11 (spec §9).
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  Image Scientist: ___  Legal: ___  PM: ___

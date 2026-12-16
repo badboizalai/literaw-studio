@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.example/schemas/spec-p07/hsl_grading.1.json",
+  "$comment": "SPEC-P07 (Draft). Bản KỲ VỌNG của các phần `hsl`, `grading` sinh từ Rust bằng schemars (DEC-012). Khác SPEC-P02 v1 duy nhất: đề xuất `amount: lerp_polar` cho h/s của wheel (Q-P07-03) và key i18n trục wheel (Q-P07-05). Thêm schema IPC ColorSample.",
+  "$defs": {
+    "hsl_band": {
+      "type": "object", "additionalProperties": false, "default": {},
+      "properties": {
+        "h": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0, "x-literaw": { "node": "N11", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.hsl.hue", "tier": "advanced", "amount": "lerp" } },
+        "s": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0, "x-literaw": { "node": "N11", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.hsl.saturation", "tier": "advanced", "amount": "lerp" } },
+        "l": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0, "x-literaw": { "node": "N11", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.hsl.luminance", "tier": "advanced", "amount": "lerp" } }
+      }
+    },
+    "grading_wheel": {
+      "type": "object", "additionalProperties": false, "default": {},
+      "properties": {
+        "h": { "type": "integer", "minimum": 0, "maximum": 360, "default": 0, "x-literaw": { "node": "N12", "neutral": 0, "step": 1, "unit": "°", "i18n": "edit.grading.wheel_hue", "tier": "advanced", "amount": "lerp_polar" } },
+        "s": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0, "x-literaw": { "node": "N12", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.grading.wheel_sat", "tier": "advanced", "amount": "lerp_polar" } },
+        "l": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0, "x-literaw": { "node": "N12", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.grading.wheel_lum", "tier": "advanced", "amount": "lerp" } }
+      }
+    },
+    "hsl": {
+      "type": "object", "additionalProperties": false, "default": {}, "x-literaw": { "node": "N11" },
+      "properties": {
+        "red": { "$ref": "#/$defs/hsl_band", "x-literaw": { "node": "N11", "i18n": "edit.hsl.red" } },
+        "orange": { "$ref": "#/$defs/hsl_band", "x-literaw": { "node": "N11", "i18n": "edit.hsl.orange" } },
+        "yellow": { "$ref": "#/$defs/hsl_band", "x-literaw": { "node": "N11", "i18n": "edit.hsl.yellow" } },
+        "green": { "$ref": "#/$defs/hsl_band", "x-literaw": { "node": "N11", "i18n": "edit.hsl.green" } },
+        "aqua": { "$ref": "#/$defs/hsl_band", "x-literaw": { "node": "N11", "i18n": "edit.hsl.aqua" } },
+        "blue": { "$ref": "#/$defs/hsl_band", "x-literaw": { "node": "N11", "i18n": "edit.hsl.blue" } },
+        "purple": { "$ref": "#/$defs/hsl_band", "x-literaw": { "node": "N11", "i18n": "edit.hsl.purple" } },
+        "magenta": { "$ref": "#/$defs/hsl_band", "x-literaw": { "node": "N11", "i18n": "edit.hsl.magenta" } }
+      }
+    },
+    "grading": {
+      "type": "object", "additionalProperties": false, "default": {}, "x-literaw": { "node": "N12" },
+      "properties": {
+        "shadows": { "$ref": "#/$defs/grading_wheel", "x-literaw": { "node": "N12", "i18n": "edit.grading.shadows" } },
+        "mids": { "$ref": "#/$defs/grading_wheel", "x-literaw": { "node": "N12", "i18n": "edit.grading.midtones" } },
+        "highlights": { "$ref": "#/$defs/grading_wheel", "x-literaw": { "node": "N12", "i18n": "edit.grading.highlights" } },
+        "global": { "$ref": "#/$defs/grading_wheel", "x-literaw": { "node": "N12", "i18n": "edit.grading.global" } },
+        "blending": { "type": "integer", "minimum": 0, "maximum": 100, "default": 50, "x-literaw": { "node": "N12", "neutral": 50, "step": 1, "unit": "", "i18n": "edit.grading.blending", "tier": "advanced", "amount": "lerp" } },
+        "balance": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0, "x-literaw": { "node": "N12", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.grading.balance", "tier": "advanced", "amount": "lerp" } }
+      }
+    },
+    "ColorSample": {
+      "type": "object", "additionalProperties": false,
+      "required": ["oklch", "bandWeights", "zoneWeights", "sourceXy"],
+      "description": "IPC dev_color_sample (REQ-P07-10).",
+      "properties": {
+        "oklch": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+        "bandWeights": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 8, "maxItems": 8 },
+        "zoneWeights": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 3, "maxItems": 3 },
+        "sourceXy": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
+      }
+    }
+  }
+}

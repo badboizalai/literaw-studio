@@ -133,3 +133,7 @@ Một preset trend chỉ được phát hành khi: (1) có **nguồn** (link/ả
 | Q-03 | Có ghi metadata "đã chỉnh bằng AI" (C2PA) mặc định? | Tuỳ chọn, mặc định tắt; bật mặc định cho ngữ cảnh quảng cáo |
 | Q-04 | Giá & mô hình: mua đứt + preset pack, hay có gói năm cho cập nhật lớn? | Mua đứt 1.x + nâng cấp trả phí 2.0 |
 | Q-05 | Hỗ trợ GPU không DX12 (máy rất cũ)? | Không; CPU fallback chỉ cho AI, preview tối thiểu |
+| Q-06 | Ngưỡng khởi động: 3 s (NFR-009) hay 2,5 s (PERF-08)? | 3 s cold, 2,5 s warm |
+| Q-07 | Ảnh Fuji X-Trans nén ≥ 40 MP mở chậm (đo F01: unpack 1,6–2,4 s) — chấp nhận ngưỡng riêng? | Ngưỡng riêng ≤ 3,0 s p95 cho ảnh đầy đủ; ảnh preview nhúng hiện ≤ 300 ms |
+| Q-08 | FR-006 "preview nhúng lệch ≤ ΔE 3 so với render" khó đảm bảo (JPEG nhúng mang look máy ảnh) | Đổi thành chuyển cảnh mượt (crossfade) + báo cáo ΔE đo được |
+| Q-09 | Mặc định xoá số serial máy ảnh khi export? (Legal) | Có (chính sách `allExceptGps` bỏ cả serial) |

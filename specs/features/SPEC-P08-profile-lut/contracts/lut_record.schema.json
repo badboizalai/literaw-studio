@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.studio/schemas/lut_record.v1.json",
+  "title": "LutLibraryIndex (SPEC-P08)",
+  "description": "luts/index.json — sinh từ LutRecord (DEC-012). input_space thuộc bản ghi, không thuộc DevelopParams.",
+  "type": "object",
+  "required": ["version", "records"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "records": { "type": "array", "items": { "$ref": "#/$defs/LutRecord" } }
+  },
+  "$defs": {
+    "LutRecord": {
+      "type": "object",
+      "required": ["id", "name", "kind", "inputSpace", "sourceFormat", "builtin"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^(u_[0-9a-f]{16}|b_[a-z0-9_]{1,62})$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "enum": ["lut1d", "lut3d", "shaper3d"] },
+        "size3d": { "type": ["integer", "null"], "minimum": 2, "maximum": 65 },
+        "size1d": { "type": ["integer", "null"], "minimum": 2, "maximum": 65536 },
+        "inputSpace": { "enum": ["display_srgb", "display_rec709_g24", "scene_log_literaw"], "default": "display_srgb" },
+        "sourceFormat": { "enum": ["cube", "hald_png", "hald_tiff", "builtin"] },
+        "builtin": { "type": "boolean" },
+        "importedAt": { "type": ["string", "null"], "format": "date-time" },
+        "licenseNote": { "type": ["string", "null"], "maxLength": 512 }
+      },
+      "if": { "properties": { "builtin": { "const": true } } },
+      "then": { "required": ["licenseNote"], "properties": { "licenseNote": { "type": "string" } } }
+    },
+    "LutbinHeader": {
+      "description": "Header nhị phân .lutbin (little-endian), mô tả tài liệu",
+      "type": "object",
+      "properties": {
+        "magic": { "const": "LRLUT\u0000\u0000\u0001" },
+        "kind": { "enum": [1, 3, 4] },
+        "n1": { "type": "integer" },
+        "n3": { "type": "integer" },
+        "domain": { "type": "array", "items": { "type": "number" }, "minItems": 12, "maxItems": 12 },
+        "inputSpace": { "enum": [0, 1, 2] }
+      }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.studio/schemas/geom_ipc.v1.json",
+  "title": "Geometry/Optics IPC (SPEC-P10)",
+  "description": "Tham số/kết quả lệnh IPC P10 (tauri-specta sinh TS từ kiểu Rust — DEC-012). Toạ độ view: pixel ảnh đầu ra (khung V, trước resize P12); toạ độ source: pixel khung S.",
+  "$defs": {
+    "Point": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+    "GeomMapRequest": {
+      "type": "object",
+      "required": ["sessionId", "points"],
+      "additionalProperties": false,
+      "properties": {
+        "sessionId": { "type": "string" },
+        "points": { "type": "array", "items": { "$ref": "#/$defs/Point" }, "maxItems": 10000 }
+      }
+    },
+    "GeomMapResponse": {
+      "type": "object",
+      "required": ["points"],
+      "additionalProperties": false,
+      "properties": {
+        "points": { "type": "array", "items": { "oneOf": [ { "$ref": "#/$defs/Point" }, { "type": "null" } ] } }
+      }
+    },
+    "GeomRotateRequest": {
+      "type": "object",
+      "required": ["sessionId", "delta"],
+      "additionalProperties": false,
+      "properties": {
+        "sessionId": { "type": "string" },
+        "delta": { "enum": [0, 90, 180, 270] },
+        "flipH": { "type": "boolean", "default": false },
+        "flipV": { "type": "boolean", "default": false }
+      }
+    },
+    "GeomFitCropRequest": {
+      "type": "object",
+      "required": ["sessionId"],
+      "additionalProperties": false,
+      "properties": {
+        "sessionId": { "type": "string" },
+        "aspect": { "type": ["number", "null"], "exclusiveMinimum": 0, "description": "null = giữ tỉ lệ hiện tại" }
+      }
+    },
+    "CropRect": {
+      "type": "object",
+      "required": ["x", "y", "w", "h", "angleDeg"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "w": { "type": "number", "minimum": 0.001, "maximum": 1 },
+        "h": { "type": "number", "minimum": 0.001, "maximum": 1 },
+        "angleDeg": { "type": "number", "minimum": -45, "maximum": 45 }
+      }
+    },
+    "LensMatch": {
+      "type": "object",
+      "required": ["profileId", "displayName", "score", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "profileId": { "type": "string", "pattern": "^lf:[A-Za-z0-9 ._()+/-]{1,128}$" },
+        "displayName": { "type": "string" },
+        "score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "reason": { "enum": ["exact", "token", "compact_fixed_lens", "manual"] }
+      }
+    },
+    "LensListRequest": {
+      "type": "object",
+      "required": ["sessionId"],
+      "additionalProperties": false,
+      "properties": { "sessionId": { "type": "string" }, "mount": { "type": ["string", "null"] }, "query": { "type": ["string", "null"], "maxLength": 128 } }
+    }
+  }
+}

@@ -33,13 +33,13 @@
 | SPEC-P03 | Demosaic GPU (RCD/AMaZE Bayer, Markesteijn X-Trans) | P01,P02 | S2 | S | Golden (ΔE vs reference), bench | Draft | [SPEC-P03-demosaic-gpu](features/SPEC-P03-demosaic-gpu/spec.md) |
 | SPEC-P04 | Color pipeline: camera matrix/DCP, working space Rec.2020 linear, output ICC (lcms2) | P03 | S2 | O/S | ColorChecker ΔE00, CPU≈GPU | Draft | [SPEC-P04-color-pipeline](features/SPEC-P04-color-pipeline/spec.md) |
 | SPEC-P05 | WB + Exposure + Tone (HL/Sh/W/B local tone) + Presence (Texture/Clarity/Dehaze/Vib/Sat) | P04 | S2 | S | Golden + property (monotonic) | Draft | [SPEC-P05-wb-exposure-tone-presence](features/SPEC-P05-wb-exposure-tone-presence/spec.md) |
-| SPEC-P06 | Tone curve (parametric + point, RGB/R/G/B) | P05 | S3 | S/H | Property (monotonic, endpoints) | Chưa viết | — |
-| SPEC-P07 | HSL/Color mixer 8 band + Color grading 3-way | P05 | S3 | S | Golden + property (band weights sum) | Chưa viết | — |
-| SPEC-P08 | Profile & LUT (.cube 3D/1D, Hald) | P04 | S3 | S | Round-trip test, golden | Chưa viết | — |
-| SPEC-P09 | Detail: sharpening + NR cổ điển | P05 | S3 | S | Golden, bench | Chưa viết | — |
-| SPEC-P10 | Optics: lensfun distortion/vignette/CA + Geometry crop/rotate | P04 | S3 | S | Golden grid chart | Chưa viết | — |
-| SPEC-P11 | Preview pyramid, tile export, memory budget | P02,F02 | S3 | O/S | Bench RAM/latency (NFR) | Chưa viết | — |
-| SPEC-P12 | Export encoders (JPEG/TIFF/PNG, HEIF/AVIF Should) + metadata + ICC embed | P11 | S3 | S | Integration, ΔE preview≈export | Chưa viết | — |
+| SPEC-P06 | Tone curve (parametric + point, RGB/R/G/B) | P05 | S3 | S/H | Property (monotonic, endpoints) | Draft | [SPEC-P06-tone-curve](features/SPEC-P06-tone-curve/spec.md) |
+| SPEC-P07 | HSL/Color mixer 8 band + Color grading 3-way | P05 | S3 | S | Golden + property (band weights sum) | Draft | [SPEC-P07-hsl-color-grading](features/SPEC-P07-hsl-color-grading/spec.md) |
+| SPEC-P08 | Profile & LUT (.cube 3D/1D, Hald) | P04 | S3 | S | Round-trip test, golden | Draft | [SPEC-P08-profile-lut](features/SPEC-P08-profile-lut/spec.md) |
+| SPEC-P09 | Detail: sharpening + NR cổ điển | P05 | S3 | S | Golden, bench | Draft | [SPEC-P09-detail-sharpen-denoise](features/SPEC-P09-detail-sharpen-denoise/spec.md) |
+| SPEC-P10 | Optics: lensfun distortion/vignette/CA + Geometry crop/rotate | P04 | S3 | S | Golden grid chart | Draft | [SPEC-P10-optics-geometry](features/SPEC-P10-optics-geometry/spec.md) |
+| SPEC-P11 | Preview pyramid, tile export, memory budget | P02,F02 | S3 | O/S | Bench RAM/latency (NFR) | Draft | [SPEC-P11-preview-pyramid-memory](features/SPEC-P11-preview-pyramid-memory/spec.md) |
+| SPEC-P12 | Export encoders (JPEG/TIFF/PNG, HEIF/AVIF Should) + metadata + ICC embed | P11 | S3 | S | Integration, ΔE preview≈export | Draft | [SPEC-P12-export-encoders](features/SPEC-P12-export-encoders/spec.md) |
 | SPEC-P13 | Sidecar `.literaw.json` (schema, version, migration, autosave) + History/Snapshot | F04 | S2–S3 | S/H | JSON Schema validate, migration tests | Draft | [SPEC-P13-sidecar-history](features/SPEC-P13-sidecar-history/spec.md) |
 
 ## Nhóm M — Mask, AI & Heal (Sprint 4–5)
@@ -79,8 +79,8 @@
 
 | ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
 |---|---|---|---|---|---|---|---|
-| SPEC-U01 | App shell, layout, panels, modes One-click/Cơ bản/Chuyên sâu | F04,F05 | S2 | S | Component tests, E2E | Chưa viết | — |
-| SPEC-U02 | Library: folder browse, thumbnails cache (SQLite), rating/flag, compare | P01 | S2–S3 | S | E2E, bench 1000 ảnh | Chưa viết | — |
+| SPEC-U01 | App shell, layout, panels, modes One-click/Cơ bản/Chuyên sâu | F04,F05 | S2 | S | Component tests, E2E | Draft | [SPEC-U01-app-shell-modes](features/SPEC-U01-app-shell-modes/spec.md) |
+| SPEC-U02 | Library: folder browse, thumbnails cache (SQLite), rating/flag, compare | P01 | S2–S3 | S | E2E, bench 1000 ảnh | Draft | [SPEC-U02-library-thumbnails](features/SPEC-U02-library-thumbnails/spec.md) |
 | SPEC-U03 | Develop panels + controls (slider reset, numeric, histogram, curve editor, color wheels) | P05–P10 | S3–S4 | S | Component + E2E | Chưa viết | — |
 | SPEC-U04 | Before/after, zoom 100%, mask overlay | F02,M01 | S4 | S | E2E | Chưa viết | — |
 | SPEC-U05 | Tooltip system 3 tầng + content catalog binding | F05 | S4–S8 | S/H | Test: mọi control có key; snapshot | Chưa viết | — |
@@ -102,7 +102,7 @@
 | SPEC-D07 | Third-party notices + SBOM (CycloneDX) | all | S10 | H | SBOM job | Chưa viết | — |
 
 ## Tổng hợp
-- Tổng: **54 spec**. Draft: 16 (F00–F06, P01–P05, P13, M02–M04) · Chưa viết: 38.
+- Tổng: **54 spec**. Draft: 25 (F00–F06, P01–P13, U01–U02, M02–M04) · Chưa viết: 29.
 - Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft khi được viết (spec map).
 - Spike F01–F03: time-box 3 ngày, nhánh `spike/*` không merge `main`; đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (đề xuất) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
 

@@ -1,0 +1,67 @@
+---
+id: VER-U02
+spec: SPEC-U02
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-U02
+
+> Skeleton — điền khi các task Done. Ô trống = chưa chạy; không điền ước lượng.
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-U02-01 | REQ-U02-01, -02 | TC-PERF-LIB-001, TC-UNIT-LIB-001 | Chưa chạy | |
+| AC-U02-02 | REQ-U02-03 | TC-UNIT-LIB-002 | Chưa chạy | |
+| AC-U02-03 | REQ-U02-04 | TC-UNIT-LIB-003, TC-INT-LIB-001 | Chưa chạy | |
+| AC-U02-04 | REQ-U02-05, -06 | TC-PERF-LIB-002, TC-INT-LIB-002 | Chưa chạy | |
+| AC-U02-05 | REQ-U02-07 | TC-UNIT-IO-001, TC-UNIT-LIB-004 | Chưa chạy | |
+| AC-U02-06 | REQ-U02-08 | TC-INT-IO-008, TC-INT-LIB-003 | Chưa chạy | |
+| AC-U02-07 | REQ-U02-09 | TC-UNIT-LIB-005 | Chưa chạy | |
+| AC-U02-08 | REQ-U02-10, -11 | TC-PERF-LIB-003, TC-E2E-LIB-001 | Chưa chạy | |
+| AC-U02-09 | REQ-U02-12 | TC-INT-LIB-004, TC-E2E-LIB-002 | Chưa chạy | |
+| AC-U02-10 | REQ-U02-13 | TC-UNIT-LIB-006, TC-E2E-LIB-003 | Chưa chạy | |
+| AC-U02-11 | REQ-U02-14 | TC-INT-IO-015 | Chưa chạy | |
+| AC-U02-12 | REQ-U02-15 | TC-UNIT-LIB-007, TC-PERF-LIB-004 | Chưa chạy | |
+| AC-U02-13 | REQ-U02-16 | TC-PERF-LIB-005, TC-E2E-LIB-004 | Chưa chạy | |
+| AC-U02-14 | REQ-U02-17 | TC-UNIT-LIB-008 | Chưa chạy | |
+| AC-U02-15 | REQ-U02-18 | TC-E2E-LIB-005 | Chưa chạy | |
+| AC-U02-16 | REQ-U02-19, -20 | TC-INT-LIB-005, TC-INT-IO-003 | Chưa chạy | |
+| AC-U02-17 | REQ-U02-21 | TC-INT-LIB-006 | Chưa chạy | |
+| AC-U02-18 | REQ-U02-22 | TC-INT-IO-004, TC-E2E-LIB-006 | Chưa chạy | |
+| AC-U02-19 | REQ-U02-23, -24 | TC-INT-IO-006, TC-INT-LIB-007 | Chưa chạy | |
+| AC-U02-20 | REQ-U02-25 | TC-INT-LIB-008 | Chưa chạy | |
+| AC-U02-21 | REQ-U02-26 | TC-INT-LIB-009 | Chưa chạy | |
+| AC-U02-22 | REQ-U02-27 | TC-INT-IO-005, TC-E2E-018 | Chưa chạy | |
+| AC-U02-23 | REQ-U02-28 | TC-PERF-LIB-006 | Chưa chạy | |
+| AC-U02-24 | REQ-U02-29 | TC-E2E-013, TC-E2E-LIB-007 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-LIB-001…008, TC-INT-LIB-001…009, TC-E2E-LIB-001…007, TC-PERF-LIB-001…006.
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Spike (T-U02-01): `read_dir` 10k tệp SSD / SMB | (tham khảo) | | Tier B | |
+| Mở thư mục 1.000 tệp → trang đầu / thumbnail đầu | ≤ 300 ms / < 1 s | | Tier B, SSD | |
+| Thumbnail lần đầu (ảnh nhúng) | ≥ 50 ảnh/s | | Tier B, SSD | |
+| Thumbnail từ cache | ≥ 150 ảnh/s | | Tier B | |
+| Cuộn 5.000 / 10.000 ảnh; RAM thêm | ≥ 55 / ≥ 30 FPS; < 150 MB | | Tier B, 1920×1080 | |
+| Lọc + sắp xếp 5.000 ảnh p95 | ≤ 200 ms | | Tier B | |
+| Loupe ảnh kế p95 | ≤ 150 ms | | Tier B | |
+| Soak 500 lần mở/đóng thư mục, tăng RAM | < 5 % | | Tier B | |
+
+## 3. Golden/Ảnh
+- Không áp dụng (thumbnail đã chỉnh kiểm ở SPEC-P11/P12). Ảnh chụp lưới/loupe/so sánh vi/en: ___
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] vi/en đủ key `library.*` mới (spec §6)  - [ ] tooltip 4 trường mọi control  - [ ] guide anchor hợp lệ  - [ ] axe 0 serious/critical, lưới `role="grid"`
+
+## 5. Hiến chương
+- [ ] Điều 1.1, 1.4, 2.1, 2.2, 3.4, 5, 6.1, 11, 12.1, 12.2, 13
+- [ ] 0 đường dẫn trong log/event/gói chẩn đoán (TC-INT-LIB-009)
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-U02-01…11 (spec §9).
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___

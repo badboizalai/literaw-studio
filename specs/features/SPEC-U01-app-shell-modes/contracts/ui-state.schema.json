@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.example/schemas/ui-state.schema.json",
+  "$comment": "SPEC-U01 — khối settings.ui (bản phác thảo để review; nguồn sự thật là Rust UiSettings + schemars theo DEC-012). Thêm vào settings.json, không đổi schema_version (trường mới có default).",
+  "title": "UiSettings",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "level": { "enum": ["oneclick", "basic", "advanced"], "default": "basic", "description": "Chế độ hiển thị (FR-030). U07 đặt theo trình độ ở onboarding." },
+    "module": { "enum": ["library", "edit", "retouch", "effects", "export"], "default": "library" },
+    "panels": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "left_collapsed": { "type": "boolean", "default": false },
+        "right_collapsed": { "type": "boolean", "default": false },
+        "filmstrip_collapsed": { "type": "boolean", "default": false },
+        "left_width": { "type": "integer", "minimum": 240, "maximum": 480, "default": 280 },
+        "right_width": { "type": "integer", "minimum": 240, "maximum": 480, "default": 320 }
+      }
+    },
+    "font_scale": { "enum": [1, 1.25, 1.5], "default": 1, "description": "FR-180 cỡ chữ 100–150 %" },
+    "last_folder_id": { "type": ["string", "null"], "default": null, "description": "folderId của U02, không phải đường dẫn" },
+    "session": {
+      "type": "object",
+      "description": "Cờ phiên cho dialog Khôi phục phiên (REQ-U01-24). Chỉ imageId, không tên tệp/đường dẫn.",
+      "additionalProperties": false,
+      "properties": {
+        "clean_exit": { "type": "boolean", "default": true },
+        "open_images": { "type": "array", "items": { "type": "string" }, "maxItems": 3, "default": [] },
+        "module": { "enum": ["library", "edit", "retouch", "effects", "export"] }
+      }
+    }
+  }
+}

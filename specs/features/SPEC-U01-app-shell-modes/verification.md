@@ -1,0 +1,62 @@
+---
+id: VER-U01
+spec: SPEC-U01
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-U01
+
+> Skeleton — điền khi các task Done. Ô trống = chưa chạy; không điền ước lượng.
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-U01-01 | REQ-U01-01, -22 | TC-E2E-021, TC-E2E-013, TC-UNIT-SHELL-001 | Chưa chạy | |
+| AC-U01-02 | REQ-U01-02 | TC-E2E-014, TC-E2E-SHELL-001 | Chưa chạy | |
+| AC-U01-03 | REQ-U01-03 | TC-PERF-SHELL-001, TC-E2E-SHELL-002 | Chưa chạy | |
+| AC-U01-04 | REQ-U01-04, -05 | TC-UNIT-UI-003, TC-UNIT-SHELL-002 | Chưa chạy | |
+| AC-U01-05 | REQ-U01-06 | TC-UNIT-SHELL-003, TC-E2E-009 | Chưa chạy | |
+| AC-U01-06 | REQ-U01-07 | TC-UNIT-SHELL-004, TC-E2E-009 | Chưa chạy | |
+| AC-U01-07 | REQ-U01-08, -09 | TC-UNIT-SHELL-005, TC-E2E-SHELL-003 | Chưa chạy | |
+| AC-U01-08 | REQ-U01-10 | TC-UNIT-SHELL-006 | Chưa chạy | |
+| AC-U01-09 | REQ-U01-11 | TC-UNIT-SHELL-007, TC-E2E-013 | Chưa chạy | |
+| AC-U01-10 | REQ-U01-12 | TC-UNIT-SHELL-008, TC-E2E-SHELL-004 | Chưa chạy | |
+| AC-U01-11 | REQ-U01-13 | TC-UNIT-SHELL-009, TC-UNIT-UI-004 | Chưa chạy | |
+| AC-U01-12 | REQ-U01-14, -15 | TC-E2E-SHELL-005, TC-E2E-018, TC-UNIT-SHELL-014 | Chưa chạy | |
+| AC-U01-13 | REQ-U01-16 | TC-UNIT-SHELL-010, TC-E2E-SHELL-001 | Chưa chạy | |
+| AC-U01-14 | REQ-U01-17 | TC-E2E-002, TC-PERF-I18N-001 | Chưa chạy | |
+| AC-U01-15 | REQ-U01-18, -19 | TC-UNIT-SHELL-011, TC-E2E-012 | Chưa chạy | |
+| AC-U01-16 | REQ-U01-20 | TC-UNIT-SHELL-012 | Chưa chạy | |
+| AC-U01-17 | REQ-U01-21 | TC-UNIT-SHELL-013, TC-E2E-003 | Chưa chạy | |
+| AC-U01-18 | REQ-U01-23, -26 | TC-PERF-SHELL-002, TC-PERF-SHELL-003 | Chưa chạy | |
+| AC-U01-19 | REQ-U01-24 | TC-E2E-006, TC-E2E-SHELL-006, TC-UNIT-SHELL-015 | Chưa chạy | |
+| AC-U01-20 | REQ-U01-25 | TC-INT-IPC-010, TC-E2E-SHELL-007 | Chưa chạy | |
+| AC-U01-21 | REQ-U01-27 | TC-E2E-016, TC-INT-IPC-009 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-SHELL-001…015, TC-E2E-SHELL-001…007, TC-PERF-SHELL-001…004.
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Nền (T-U01-01): WebView2 + shell rỗng, RAM idle | (tham khảo) | | windows-latest / Tier B | |
+| Khởi động cold / warm p95 | ≤ 3 s / ≤ 1,5 s | | Tier B | |
+| Đổi module / chế độ p95 | ≤ 100 ms | | Tier B | |
+| Đổi ngôn ngữ (shell) | ≤ 200 ms | | Tier B | |
+| RAM idle toàn app | < 400 MB | | Tier B | |
+| CPU idle | < 1 % | | Tier B | |
+| Bundle shell gzip | ≤ 250 KB | | CI | |
+
+## 3. Golden/Ảnh
+- Không áp dụng. Ảnh chụp màn hình 5 module × 3 chế độ × vi/en (Playwright) đính kèm: ___
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] vi/en đủ key `common.nav.*`, `common.shell.*`, `view.panel.*`, `view.status.*`, `edit.mode.hidden_edits`  - [ ] tooltip 4 trường mọi control shell  - [ ] guide anchor hợp lệ  - [ ] axe 0 serious/critical, `F6`, IME Telex/VNI
+
+## 5. Hiến chương
+- [ ] Điều 1.1, 1.4, 2, 3.1, 3.4, 5, 6.1, 11, 12.1, 13
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-U01-01…10 (spec §9).
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___

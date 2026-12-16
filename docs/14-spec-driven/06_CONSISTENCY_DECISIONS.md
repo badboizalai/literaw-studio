@@ -56,3 +56,29 @@ Ghi các mâu thuẫn phát hiện khi viết spec và quyết định của Tec
 | DEC-038 | Ngưỡng ColorChecker không thống nhất | **ΔE00 trung bình ≤ 3.0, max ≤ 6.0** (Concept §3) sau profile, D50/2°; CPU≈GPU p95 ≤ 0.5 |
 | DEC-039 | Năng lực moxcms chưa chứng minh | Thêm **spike 2 ngày ở S1 (T-P04 spike)**: ICC v4 đọc/ghi, chuyển Rec.2020→sRGB/P3/AdobeRGB, so với lcms2 ΔE00 ≤ 0.1; không đạt → dùng lcms2 (MIT) |
 | DEC-040 | Nguy cơ bằng sáng chế: guided filter, dark-channel dehaze, local Laplacian | Mở **RISK-018**; Legal làm rà soát FTO (freedom-to-operate) trước Beta. Thiết kế giữ phương án thay thế (bilateral grid / domain transform cho tone; dehaze dựa atmospheric model khác) sau trait chung |
+
+## Đợt 5 (sau spike F01/F03 trên Windows CI + SPEC-U01, U02, P11, P12)
+| ID | Mâu thuẫn | Quyết định |
+|---|---|---|
+| DEC-041 | Phím Redo Ctrl+Y vs Ctrl+Shift+Z | **Cả hai**; hiển thị Ctrl+Y trong tooltip/menu |
+| DEC-042 | Hạn mức cache thumbnail: NFR-020 ≤ 5 GB vs 06_DATA_MODEL 2 GB | **Mặc định 2 GB, chỉnh 1–50 GB** trong Settings (U09); NFR-020 hiểu là trần mặc định ≤ 5 GB |
+| DEC-043 | Rating P13 −1..5 vs U02 0..5 + flag | **Rating 0..5 + flag {none, pick, reject} tách riêng**; sửa P13 bằng CHG-004 trước khi P13 Approved |
+| DEC-044 | Định danh ảnh | **`imageId` = "i" + blake3(đường dẫn chuẩn hoá)** (U02); ghi vào 05_API_CONTRACTS; đổi tên/di chuyển file = ảnh mới, sidecar đi kèm theo tên |
+| DEC-045 | Ngưỡng tile vs full-frame: 0.1 vs 0.3 | **≤ 0.1 (max) khi chỉ có node cục bộ; p99 ≤ 0.3 khi có node toàn cục** (thống kê toàn cục tính 1 lần ở 1/8 độ phân giải, dùng chung preview/export) |
+| DEC-046 | Vị trí resize khi export | **Resize nằm trong resample tuyến tính N17**, N19 chỉ còn sharpen đầu ra; cập nhật 02_PIPELINE (Image Scientist duyệt lại ở review P12) |
+| DEC-047 | HEIF trong 1.0 | **Không có HEIF ở 1.0** (x265 GPL, kvazaar rủi ro patent, extension trả phí). AVIF (ravif) là Should sau cờ `export-avif`; WebP xét ở v1.x |
+| DEC-048 | Token tên file | **BR-018 là bộ chuẩn**; chấp nhận alias `{name}`, `{seq:N}`; token tự do tiếng Việt hoãn sang v1.x |
+| DEC-049 | Event tạm dừng/xung đột export | Dùng **`job://paused`, `job://prompt`** (nối DEC-030); không tạo namespace `exp://` |
+| DEC-050 | Ranh giới P12 vs U08 | **P12**: job export lõi (`exp_start/cancel/estimate`), hộp thoại, encoder, metadata/ICC, tên file, ghi nguyên tử. **U08**: hàng đợi, pause/resume, batch, sync |
+| DEC-051 | libjpeg-turbo xuất hiện 2 lần (LibRaw + turbojpeg) | **Một bản `jpeg62.dll`/turbojpeg dùng chung**, ghim 1 phiên bản; installer (D01) đóng gói `libraw.dll`, `libz.dll`, `jpeg62.dll` (phát hiện F01-W1) |
+| DEC-052 | DirectML chưa đo; fp16 trên CPU sai lệch lớn (F03 CI) | **Mặc định fp32** ở mọi provider cho tới khi có số đo GPU thật; fp16 chỉ bật cho DirectML sau khi parity trên GPU đạt; Selfie Multiclass trên CPU chạy nền + cache (DEC-033), không chặn tương tác |
+| DEC-053 | Bổ sung BOM §16 | Thêm `trash`, `notify` (U02), `windows` (truy vấn VRAM DXGI, P11), `ravif` (P12, sau cờ) — đều MIT/Apache; chạy `cargo deny check` khi thêm |
+| DEC-054 | Vị trí NR cổ điển N03 (trước demosaic) | **Chuyển NR cổ điển ra sau demosaic N04**, trên camera RGB trước WB, theo từng tầng pyramid (kéo slider NR không chạy lại demosaic; ảnh không RAW cũng dùng được). Thực hiện bằng **CHG-005 (P02, P03)**; T-P09-08 Blocked tới khi CHG-005 duyệt |
+| DEC-055 | Vị trí sharpen chi tiết (Q-P02-04) | **N10D sau N10, trước N11** |
+| DEC-056 | TCA ở N02 vs resample hình học | **TCA chuyển sang N17** (cùng một lần resample); N02 chỉ còn vignetting. Gộp vào CHG-005 |
+| DEC-057 | Hiệu chỉnh ống kính: link lensfun (LGPL) hay tự viết | **Tự hiện thực mô hình distortion/TCA/vignetting từ tài liệu công khai**, không link thư viện lensfun; **CSDL lensfun (CC-BY-SA) phân phối thành thư mục dữ liệu riêng kèm ghi công**. Cần ADR mới (đề xuất) + spike xác minh quy ước chuẩn hoá bán kính/crop factor bằng ảnh lưới thật (Q-P10-01, rủi ro cao nhất của P10) |
+| DEC-058 | Dải da khác nhau giữa P05 (Oklab 58°) và DEC-037 | **Một trọng số `protect_weight` duy nhất** (DEC-037, Lab D50) do P08 sở hữu; P05/P07 dùng lại |
+| DEC-059 | Amount cho bánh xe grading | Thêm kiểu nội suy **`lerp_polar`** vào L01 (preset engine) |
+| DEC-060 | Cache LUT `.lut33` (IMP-COL-004) | **Lưu LUT ở kích thước gốc tới 65³, f32**; bỏ cache `.lut33`; giới hạn parse 129 |
+
+**Chờ PO/Legal quyết (không tự chốt):** thời gian khởi động 3 s (NFR-009) vs 2,5 s (PERF-08); ngân sách mở ảnh cho RAW Fuji X-Trans nén ≥ 40 MP (đo F01: unpack ~1,6–2,4 s trên runner Windows ⇒ NFR-001/AC-P01-14 không đạt; đề xuất ngưỡng riêng ≤ 3,0 s p95, preview nhúng ≤ 300 ms); FR-006 ΔE ≤ 3 giữa preview nhúng và render (đề xuất crossfade + báo cáo ΔE đo được); xoá số serial máy ảnh trong metadata mặc định (Legal).

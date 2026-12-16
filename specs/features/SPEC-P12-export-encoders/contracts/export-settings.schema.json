@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.studio/schemas/export-settings/1.json",
+  "$comment": "PHÁC THẢO — SPEC-P12. Tệp thật được SINH từ contracts/export_types.rs (schemars, DEC-012); không sửa tay sau khi có code.",
+  "title": "ExportSettings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "colorSpace", "destination"],
+  "properties": {
+    "format": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind", "quality"],
+          "properties": { "kind": { "const": "jpeg" }, "quality": { "type": "integer", "minimum": 1, "maximum": 100, "default": 92 },
+            "subsampling": { "enum": ["auto", "s444", "s422", "s420"], "default": "auto" }, "progressive": { "type": "boolean", "default": false } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "bits"],
+          "properties": { "kind": { "const": "tiff" }, "bits": { "enum": ["8", "16"] }, "compression": { "enum": ["none", "lzw", "deflate"], "default": "lzw" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "bits"],
+          "properties": { "kind": { "const": "png" }, "bits": { "enum": ["8", "16"] } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "quality", "bits"], "$comment": "chỉ khi feature export-avif",
+          "properties": { "kind": { "const": "avif" }, "quality": { "type": "integer", "minimum": 1, "maximum": 100 }, "bits": { "enum": ["8", "10"] } } }
+      ]
+    },
+    "colorSpace": { "enum": ["srgb", "displayP3", "adobeRgb", "rec2020"], "default": "srgb" },
+    "embedIcc": { "type": "boolean", "default": true },
+    "resize": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "oneOf": [
+            { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "none" } }, "additionalProperties": false },
+            { "type": "object", "required": ["kind", "px"], "properties": { "kind": { "const": "longEdge" }, "px": { "type": "integer", "minimum": 1, "maximum": 65000 } }, "additionalProperties": false },
+            { "type": "object", "required": ["kind", "px"], "properties": { "kind": { "const": "shortEdge" }, "px": { "type": "integer", "minimum": 1, "maximum": 65000 } }, "additionalProperties": false },
+            { "type": "object", "required": ["kind", "w", "h"], "properties": { "kind": { "const": "widthHeight" }, "w": { "type": "integer", "minimum": 1, "maximum": 65000 }, "h": { "type": "integer", "minimum": 1, "maximum": 65000 } }, "additionalProperties": false },
+            { "type": "object", "required": ["kind", "pct"], "properties": { "kind": { "const": "percent" }, "pct": { "type": "number", "exclusiveMinimum": 0, "maximum": 400 } }, "additionalProperties": false },
+            { "type": "object", "required": ["kind", "mp"], "properties": { "kind": { "const": "megapixels" }, "mp": { "type": "number", "exclusiveMinimum": 0, "maximum": 400 } }, "additionalProperties": false }
+          ],
+          "default": { "kind": "none" }
+        },
+        "allowUpscale": { "type": "boolean", "default": false },
+        "dpi": { "type": "integer", "minimum": 1, "maximum": 2400, "default": 300 }
+      }
+    },
+    "sharpen": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "for": { "enum": ["none", "screen", "matte", "glossy"], "default": "screen" },
+        "amount": { "enum": ["low", "standard", "high"], "default": "standard" },
+        "skinProtect": { "type": "boolean", "default": true }
+      }
+    },
+    "metadata": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "policy": { "enum": ["all", "allExceptGps", "copyrightOnly", "none"], "default": "allExceptGps" } }
+    },
+    "destination": {
+      "oneOf": [
+        { "type": "object", "required": ["kind", "path"], "properties": { "kind": { "const": "folder" }, "path": { "type": "string", "minLength": 1 } }, "additionalProperties": false },
+        { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "sameAsSource" } }, "additionalProperties": false },
+        { "type": "object", "required": ["kind", "name"], "properties": { "kind": { "const": "subfolder" }, "name": { "type": "string", "minLength": 1, "maxLength": 64 } }, "additionalProperties": false }
+      ]
+    },
+    "filenameTemplate": { "type": "string", "minLength": 1, "maxLength": 200, "default": "{original}" },
+    "overwrite": { "enum": ["rename", "skip", "ask"], "default": "rename" },
+    "presetId": { "type": ["string", "null"] }
+  }
+}

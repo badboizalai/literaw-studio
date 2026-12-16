@@ -1,0 +1,30 @@
+{
+  "$comment": "SPEC-P11 — bảng ngân sách tham chiếu (02_IMAGE_PIPELINE §7, NFR-015..018). Dùng cho test TC-UNIT-PYR-003 và tài liệu; khi code có, sinh từ Rust (DEC-012).",
+  "version": 1,
+  "bytes_per_px": { "rgba16f": 8, "mosaic_u16": 2, "rgba8": 4 },
+  "vram_preview": {
+    "discrete": { "fraction_of_vram": 0.45, "cap_bytes": 1610612736 },
+    "uma": { "fraction_of_available_ram": 0.25, "cap_bytes": 1073741824 },
+    "subtract_ai_resident": true
+  },
+  "vram_export_peak_bytes": 483183820,
+  "l0_tile": { "size_px": 512, "max_tiles": 64, "degraded_size_px": 256 },
+  "export_tile": { "default_px": 1024, "small_px": 512, "small_when": ["vram_preview < 1 GiB", "tier == C", "degrade >= LowerLevel"], "halo_round": 16 },
+  "global_pass_scale": 0.125,
+  "ram_working_target": [
+    { "megapixels": 24, "bytes": 838860800 },
+    { "megapixels": 61, "bytes": 1610612736 },
+    { "megapixels": 102, "bytes": 1932735283 }
+  ],
+  "nfr_limits": {
+    "NFR-015_idle_ram_bytes": 419430400,
+    "NFR-016_edit_24mp_ram_bytes": 1610612736,
+    "NFR-017_edit_61mp_ram_bytes": 2684354560,
+    "NFR-018_vram_24mp_bytes": 1610612736,
+    "NFR-018_vram_61mp_bytes": 3221225472
+  },
+  "max_sessions": { "default": 3, "when_ram_below_bytes": 12884901888, "then": 1, "range": [1, 3] },
+  "recover_below_fraction": 0.7,
+  "recover_hold_s": 10,
+  "idle_release_s": 60
+}

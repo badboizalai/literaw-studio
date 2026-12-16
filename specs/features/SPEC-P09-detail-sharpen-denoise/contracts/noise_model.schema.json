@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.studio/schemas/noise_model.v1.json",
+  "title": "NoiseModel (SPEC-P09)",
+  "description": "Mô hình nhiễu Poisson-Gauss σ_c² = a_c·μ + b_c ước lượng từ ảnh; cache đĩa cạnh preview cache. Sinh từ kiểu Rust (DEC-012).",
+  "type": "object",
+  "required": ["a", "b", "wb", "validBins", "fallback", "implVersion"],
+  "additionalProperties": false,
+  "properties": {
+    "a": { "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 3, "maxItems": 3 },
+    "b": { "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 3, "maxItems": 3 },
+    "wb": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 3, "maxItems": 3 },
+    "validBins": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 32 }, "minItems": 3, "maxItems": 3 },
+    "fallback": { "type": "boolean" },
+    "implVersion": { "type": "string", "pattern": "^dn-v[0-9]+\\.[0-9]+$" }
+  }
+}
