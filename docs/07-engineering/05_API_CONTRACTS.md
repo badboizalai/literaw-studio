@@ -1,0 +1,223 @@
+# 05 — API Contracts (Tauri commands UI ↔ Core)
+
+- **Mục đích:** Hợp đồng giao tiếp giữa UI (Svelte) và core Rust: command, tham số, kết quả, lỗi, sự kiện.
+- **Phạm vi:** `literaw-app::commands`; wrapper TS sinh tự động vào `ui/src/lib/ipc/`.
+- **Chủ sở hữu:** Tech Lead + Frontend
+- **Trạng thái:** Draft (v0.1 — đổi có kiểm soát qua PR + cập nhật tài liệu này)
+- **Liên kết:** [01_ARCHITECTURE_OVERVIEW](../04-architecture/01_ARCHITECTURE_OVERVIEW.md) §6–7, [06_DATA_MODEL_FORMATS](../04-architecture/06_DATA_MODEL_FORMATS.md)
+
+## 1. Quy ước chung
+- Tên command `snake_case`, nhóm theo tiền tố (`app_`, `lib_`, `dev_`, `mask_`, `ret_`, `preset_`, `ai_`, `exp_`, `guide_`, `lic_`, `upd_`, `priv_`). Tên JS = `camelCase` trong wrapper.
+- Tham số/kết quả: JSON (serde, `camelCase`). Pixel **không** đi qua JSON (xem §10).
+- **Lỗi:** mọi command trả `Result<T, IpcError>`:
+```ts
+interface IpcError { code: ErrorCode; messageKey: string; params?: Record<string, string|number>;
+                     severity: 'info'|'warning'|'error'|'fatal'; recoverable: boolean; detail?: string /* chỉ log, không hiển thị */ }
+```
+- Định danh: `imageId: string` (ổn định, từ `images.id` hoặc blake3 path), `sessionId: string` (ảnh đang mở), `jobId: string`, `maskId`, `layerId`.
+- **Mutation** trả `{ paramsVersion: number }`; UI bỏ qua event cũ có `version` nhỏ hơn.
+- Command nặng trả ngay `jobId` + sự kiện tiến độ (`job://progress|done|failed|cancelled`).
+- Phiên bản API: `app_get_info().apiVersion` (semver); UI kiểm tương thích khi khởi động.
+
+## 2. Danh mục mã lỗi (`ErrorCode`)
+| Code | messageKey | Ý nghĩa | recoverable |
+|---|---|---|---|
+| `E_UNKNOWN` | `error.unknown` | Lỗi nội bộ | – |
+| `E_CANCELLED` | `error.cancelled` | Bị hủy | ✔ |
+| `E_INVALID_ARG` | `error.invalid_arg` | Tham số sai/ngoài range | ✔ |
+| `E_NOT_FOUND` | `error.not_found` | File/mask/session không tồn tại | ✔ |
+| `E_PERMISSION` | `error.permission` | Không có quyền truy cập đường dẫn | ✔ |
+| `E_DECODE_UNSUPPORTED_CAMERA` | `error.decode.unsupported_camera` | Máy ảnh chưa hỗ trợ | ✔ |
+| `E_DECODE_CORRUPT` | `error.decode.corrupt` | File hỏng | ✔ |
+| `E_GPU_UNAVAILABLE` | `error.gpu.unavailable` | Không có GPU/DX12 → CPU mode | ✔ |
+| `E_GPU_DEVICE_LOST` | `error.gpu.device_lost` | Mất thiết bị, đang khôi phục | ✔ |
+| `E_OOM` | `error.oom` | Hết RAM/VRAM | ✔ |
+| `E_MODEL_REQUIRED` | `error.model.required` | Cần tải model | ✔ |
+| `E_MODEL_INTEGRITY` | `error.model.integrity` | sha256 sai | ✔ |
+| `E_MODEL_DOWNLOAD` | `error.model.download` | Mạng/CDN lỗi | ✔ |
+| `E_AI_FAILED` | `error.ai.failed` | Suy luận lỗi | ✔ |
+| `E_NO_FACE` | `error.ai.no_face` | Không tìm thấy khuôn mặt | ✔ |
+| `E_SIDECAR_NEWER` | `error.sidecar.newer` | Sidecar từ bản mới hơn (chỉ đọc) | ✔ |
+| `E_SIDECAR_CORRUPT` | `error.sidecar.corrupt` | Sidecar hỏng (đã khôi phục .bak?) | ✔ |
+| `E_PRESET_INVALID` | `error.preset.invalid` | Preset/xmp/cube không hợp lệ | ✔ |
+| `E_EXPORT_DISK` | `error.export.disk` | Ổ đĩa đầy/ghi lỗi | ✔ |
+| `E_LICENSE_INVALID` | `error.license.invalid` | License sai/hỏng | ✔ |
+| `E_LICENSE_EXPIRED` | `error.license.expired` | Hết hạn trial/không áp dụng | ✔ |
+| `E_UPDATE_SIGNATURE` | `error.update.signature` | Chữ ký cập nhật sai | – |
+| `E_NETWORK_OFF` | `error.network.off` | Chế độ offline/không có mạng | ✔ |
+
+## 3. App & Settings
+| Command | Params | Return | Lỗi | Ghi chú |
+|---|---|---|---|---|
+| `app_get_info` | – | `{version, apiVersion, build, os, gpu:{name, vendor, backend, vramMb, f16}, aiProviders:string[], cpuCores, ramMb}` | – | gọi lúc khởi động |
+| `settings_get` | – | `Settings` (06 §7) | – | |
+| `settings_set` | `{patch: Partial<Settings>}` | `Settings` | `E_INVALID_ARG` | phát `settings://changed` |
+| `locale_list` | – | `{id, name, dir}[]` | – | từ `_meta.json` |
+| `app_open_external` | `{url}` | `void` | `E_INVALID_ARG` | allowlist miền |
+| `app_reveal_in_explorer` | `{path}` | `void` | `E_PERMISSION` | |
+| `app_get_diagnostics` | – | `{logPath, report: string}` | – | copy khi báo lỗi (đã scrub) |
+| `app_clear_cache` | `{kind:'thumbs'\|'ai'\|'all'}` | `{freedBytes}` | | |
+
+## 4. Library
+| Command | Params | Return | Lỗi |
+|---|---|---|---|
+| `lib_pick_folder` | – | `{folderId, path}\|null` | `E_PERMISSION` (thêm vào FS scope) |
+| `lib_list_folders` | – | `FolderNode[]` | |
+| `lib_scan_folder` | `{folderId, recursive}` | `{jobId}` | `E_NOT_FOUND` |
+| `lib_list_images` | `{folderId, filter?:{rating?,flag?,label?,text?,hasEdit?}, sort:{by,dir}, offset, limit}` | `{items: ImageSummary[], total}` | |
+| `lib_get_thumbnail` | `{imageId, size:256\|1024}` | URL `literaw://thumb/{imageId}/{size}?v=…` (ảnh qua custom protocol) | `E_DECODE_*` |
+| `lib_get_metadata` | `{imageId}` | `{exif, camera, lens, dims, iso, shutter, aperture, focal, time, gps?}` | |
+| `lib_set_rating` | `{imageIds[], rating:0..5}` | `{updated}` | |
+| `lib_set_flag` | `{imageIds[], flag:'pick'\|'reject'\|null}` | `{updated}` | |
+| `lib_set_label` | `{imageIds[], color}` | | |
+| `lib_set_keywords` | `{imageIds[], add[], remove[]}` | | |
+| `lib_delete_images` | `{imageIds[], toTrash:true}` | `{deleted}` | `E_PERMISSION` |
+Events: `lib://scan-progress {jobId, scanned, total}`, `lib://changed {folderId}` (FS watcher), `lib://thumb-ready {imageId, size}`.
+`ImageSummary = {imageId, filename, w,h, rating, flag, label, hasSidecar, captureTime, camera, isRaw}`.
+
+## 5. Develop (phiên chỉnh ảnh)
+| Command | Params | Return | Lỗi |
+|---|---|---|---|
+| `dev_open_image` | `{imageId}` | `{sessionId, params: ParamTree, masks:Mask[], retouch, history:{head,count}, meta, previewInit:{embeddedJpegUrl}}` | `E_DECODE_*`, `E_OOM` |
+| `dev_close_image` | `{sessionId}` | `void` (autosave) | |
+| `dev_get_params` | `{sessionId}` | `{params, paramsVersion}` | |
+| `dev_set_params` | `{sessionId, patch: JsonMergePatch, label?: string, coalesceKey?: string}` | `{paramsVersion}` | `E_INVALID_ARG` (path/range) |
+| `dev_reset_params` | `{sessionId, scope:'all'\|'section', path?}` | `{paramsVersion}` | |
+| `dev_undo` / `dev_redo` | `{sessionId}` | `{paramsVersion, labelKey}` | |
+| `dev_history_list` | `{sessionId}` | `{entries:{i,labelKey,t}[], head}` | |
+| `dev_history_goto` | `{sessionId, index}` | `{paramsVersion}` | |
+| `dev_snapshot_create` | `{sessionId, name}` | `{snapshotId}` | |
+| `dev_snapshot_list` / `dev_snapshot_restore` / `dev_snapshot_delete` | | | |
+| `dev_auto_tone` | `{sessionId}` | `{patch}` (không áp, UI xác nhận) | |
+| `dev_auto_wb` | `{sessionId, mode:'auto'\|'skin'\|'neutral'}` | `{patch}` | |
+| `dev_pick_wb` | `{sessionId, x, y}` (toạ độ chuẩn hóa) | `{tempK, tint}` | |
+| `dev_get_pixel_info` | `{sessionId, x, y}` | `{r,g,b,l,a,b}` (hiển thị) | |
+| `dev_set_viewport` | `{sessionId, x,y,w,h, zoom, canvasPx:{w,h}, quality:'interactive'\|'settled'}` | `void` | |
+| `dev_compare_set` | `{sessionId, mode:'off'\|'before'\|'split', splitAt?}` | `void` | |
+| `dev_get_histogram` | `{sessionId}` | stream qua Channel | |
+| `dev_copy_params` | `{sessionId, groups:string[]}` → `{clipboardId}` / `dev_paste_params {sessionIds[], clipboardId}` | | |
+| `dev_crop_set` | `{sessionId, crop}` | `{paramsVersion}` | |
+| `dev_save_sidecar` | `{sessionId}` | `{path}` | `E_SIDECAR_*` |
+Events: `dev://preview-frame {sessionId, gen, slot, w, h, version, level, final:boolean}` (kèm SharedBuffer/protocol URL), `dev://render-state {sessionId, state:'idle'\|'rendering'\|'refining', ms}`, `dev://histogram {sessionId}` (Channel binary), `dev://params-changed {sessionId, paramsVersion, source:'ui'\|'undo'\|'preset'\|'auto'}`, `dev://degraded {sessionId, reason:'gpu_lost'\|'cpu_fallback'\|'low_memory'}`.
+
+## 6. Mask & Local adjustments
+| Command | Params | Return | Lỗi |
+|---|---|---|---|
+| `mask_create` | `{sessionId, type:'brush'\|'linear'\|'radial'\|'luminance'\|'color'\|'ai', init:{…}}` | `{maskId, paramsVersion}` | `E_MODEL_REQUIRED` (ai) |
+| `mask_update` | `{sessionId, maskId, patch}` | `{paramsVersion}` | |
+| `mask_delete` / `mask_duplicate` / `mask_reorder` | | | |
+| `mask_brush_stroke` | `{sessionId, maskId, stroke:{pts[],r,feather,flow,erase}}` (dirty-rect) | `{paramsVersion}` | |
+| `mask_ai_generate` | `{sessionId, task:'subject'\|'sky'\|'person'\|'face_parts', options}` | `{jobId}` → event `ai://mask-ready {maskId}` | `E_MODEL_REQUIRED`, `E_NO_FACE`, `E_AI_FAILED` |
+| `mask_get_overlay` | `{sessionId, maskId}` | URL `literaw://mask/{sessionId}/{maskId}?v=…` | |
+| `mask_set_adjust` | `{sessionId, maskId, adjust}` | `{paramsVersion}` | |
+
+## 7. Retouch
+| Command | Params | Return | Lỗi |
+|---|---|---|---|
+| `ret_analyze_faces` | `{sessionId}` | `{faces:[{faceId, bbox, landmarksCount, confidence, parts:{skin,eyes,lips,hair,teeth}}]}` (cache) | `E_MODEL_REQUIRED`, `E_NO_FACE` |
+| `ret_apply_auto` | `{sessionId, level:'light'\|'natural'\|'studio', skinTone?:'cool'\|'warm'\|'keep', faceIds?}` | `{layerIds[], paramsVersion, metrics}` | |
+| `ret_layer_upsert` | `{sessionId, layer:{id?,type,params,maskRef?,opacity,enabled}}` | `{layerId, paramsVersion, metrics}` | |
+| `ret_layer_delete` / `ret_layer_reorder` | | | |
+| `ret_blemish_detect` | `{sessionId, sensitivity:0..100, keepMoles:boolean}` | `{proposals:[{id,x,y,r,kind,score}]}` | `E_MODEL_REQUIRED` |
+| `ret_blemish_apply` | `{sessionId, proposalIds[]\|'all', engine:'patch'\|'lama'}` | `{paramsVersion}` | |
+| `ret_heal_spot` | `{sessionId, spot:{x,y,r,src?:{x,y}, mode:'heal'\|'clone'}}` | `{layerId, paramsVersion}` | |
+| `ret_liquify_set` | `{sessionId, faceId, sliders:{faceSlim?,chin?,eyeEnlarge?,noseWing?,…}}` | `{paramsVersion, displacementPct:{jaw,eye,nose,chin}, limited:boolean}` | |
+| `ret_liquify_brush` | `{sessionId, op:'push'\|'pinch'\|'bloat'\|'twirl'\|'reconstruct', stroke}` | `{paramsVersion}` | |
+| `ret_get_metrics` | `{sessionId}` | `{trs, plastic, liquifyPct:{…}, skinDeltaE, level:'ok'\|'warn'\|'danger'}` | |
+| `ret_body_set` | `{sessionId, sliders:{waist?,legsLong?,…}}` (v1.1) | `{paramsVersion}` | |
+Events: `ret://metrics {sessionId, …}`, `ai://progress {jobId, phase, pct}`.
+
+## 8. Preset, LUT, Look
+| Command | Params | Return | Lỗi |
+|---|---|---|---|
+| `preset_list` | `{category?, tag?, text?, source:'system'\|'user'\|'all'}` | `PresetSummary[]` (id, tên theo locale, thumb URL, tags) | |
+| `preset_preview` | `{sessionId, presetId, amount}` | `{previewUrl}` (thumbnail render nhanh) | |
+| `preset_apply` | `{sessionId\|sessionIds[], presetId, amount:0..200, includes?}` | `{paramsVersion}` | `E_PRESET_INVALID` |
+| `preset_save` | `{sessionId, name:{vi,en?}, includes, category, tags}` | `{presetId}` | |
+| `preset_delete` / `preset_rename` / `preset_favorite` | | | |
+| `preset_import_xmp` | `{path}` | `{presetId, report:{mapped[], approximated[], unsupported[], processVersion}}` | `E_PRESET_INVALID` |
+| `preset_import_lut` | `{path, name, inputSpace}` | `{lutId, size}` | `E_PRESET_INVALID` |
+| `preset_import_pack` | `{path}` | `{imported, skipped, errors[]}` | |
+| `preset_export` | `{presetId, format:'json'\|'xmp'\|'pack', path}` | `{path}` | |
+| `lut_list` | | `{lutId,name,size,inputSpace}[]` | |
+| `profile_list` | `{cameraMake?, cameraModel?}` | `{id, name, kind}[]` | |
+
+## 9. AI models
+| Command | Params | Return | Lỗi |
+|---|---|---|---|
+| `ai_models_list` | – | `{id,task,version,sizeBytes,state:'absent'\|'downloading'\|'ready'\|'update',license, precision}[]` | |
+| `ai_model_ensure` | `{modelId}` | `{state}` ; nếu absent → event `ai://model-required` | |
+| `ai_model_download` | `{modelId}` | `{jobId}` | `E_MODEL_DOWNLOAD`, `E_NETWORK_OFF`, `E_MODEL_INTEGRITY` |
+| `ai_model_cancel` / `ai_model_delete` | | | |
+| `ai_model_import_offline` | `{path}` | `{modelId}` | `E_MODEL_INTEGRITY` |
+| `ai_get_runtime` | | `{provider:'directml'\|'cpu', adapter, vramBudgetMb, loaded:string[]}` | |
+Events: `ai://model-required {modelId, sizeBytes, license}`, `ai://download-progress {jobId, modelId, done, total, bps}`, `ai://model-ready {modelId}`.
+
+## 10. Export & Batch
+| Command | Params | Return | Lỗi |
+|---|---|---|---|
+| `exp_start` | `{imageIds[]\|sessionIds[], settings:{format,quality,subsampling,colorSpace,bitDepth,resize,sharpenFor,metadata,watermark,destination,filenameTemplate,overwrite:'skip'\|'rename'\|'ask'}}` | `{jobId, total}` | `E_EXPORT_DISK`, `E_PERMISSION` |
+| `exp_cancel` | `{jobId}` | `void` | |
+| `exp_queue_list` | | `{jobs:[{jobId,state,done,total,etaS,errors[]}]}` | |
+| `exp_pause` / `exp_resume` | | | |
+| `exp_estimate` | `{imageIds[], settings}` | `{bytes, seconds}` | |
+| `batch_apply_params` | `{sourceSessionId\|presetId, targetImageIds[], groups[]}` | `{jobId}` | |
+| `batch_auto_group` | `{imageIds[]}` | `{groups:[{groupId, imageIds[]}]}` (nhóm theo người, cục bộ) | `E_MODEL_REQUIRED` |
+Events: `job://progress {jobId, kind:'export'\|'batch'\|'scan'\|'ai', done, total, etaS, current?}`, `job://done {jobId, summary}`, `job://failed {jobId, error:IpcError, imageId?}`, `job://cancelled {jobId}`.
+
+## 11. Guide & Tooltip
+| Command | Params | Return |
+|---|---|---|
+| `guide_index` | `{locale}` | mục lục + từ khóa (từ `guide/index.json`) |
+| `guide_get_page` | `{locale, pageId}` | `{markdown, assets[]}` (fallback sang locale khác nếu thiếu) |
+| `guide_search` | `{locale, query}` | `{pageId, title, snippet}[]` (có thể làm ở UI bằng MiniSearch) |
+| `tooltip_get` | `{toolId, locale}` | `{name, short, detail, tip, range, shortcut, learnMore}` (thường UI đọc thẳng locale; command dự phòng) |
+| `onboarding_get_state` / `onboarding_set_state` | | `{completedSteps[]}` |
+
+## 12. License, Update, Privacy
+| Command | Params | Return | Lỗi |
+|---|---|---|---|
+| `lic_get_status` | – | `{state:'trial'\|'licensed'\|'expired'\|'invalid', edition, features[], maxMajor, trialDaysLeft?, licensee?}` | |
+| `lic_activate_file` | `{path}` / `lic_activate_text {text}` | `{status}` | `E_LICENSE_INVALID` |
+| `lic_activate_online` | `{orderId, email}` | `{status}` | `E_NETWORK_OFF` |
+| `lic_deactivate` | | `{ok}` | |
+| `upd_check` | `{channel?}` | `{available, version?, notes?}` | `E_NETWORK_OFF` |
+| `upd_install` | | `{jobId}` (tải + xác minh + khởi động installer) | `E_UPDATE_SIGNATURE` |
+| `priv_get_consent` / `priv_set_consent` | `{telemetry:boolean, crash:boolean}` | `{consentVersion}` | |
+| `priv_preview_outbox` | | `{events[]}` (dữ liệu sẽ gửi) | |
+| `priv_delete_my_data` | | `{requested}` | |
+
+## 13. Kênh nhị phân & giao thức tùy chỉnh
+| Kênh | Dùng cho | Định dạng |
+|---|---|---|
+| `Channel<Raw>` `dev_get_histogram` | histogram | `u32[4][256]` little-endian + header `{version,u16}` |
+| `Channel<Raw>` `lib_thumbs_stream` (tùy chọn) | batch thumbnail | frame: `u32 imageId, u16 size, u32 len, bytes(JPEG/WebP)` |
+| SharedBuffer (WebView2) | preview Mode B | header 32 B `{magic,w,h,stride,format,gen,version}` + RGBA8; ring 3 slot |
+| `literaw://frame/{sessionId}/{gen}` | preview Mode C | `image/qoi` hoặc `image/jpeg`; `Cache-Control: no-store` |
+| `literaw://thumb/{imageId}/{size}` | thumbnail `<img>` | WebP/JPEG; ETag = fast_hash+sidecar_hash |
+| `literaw://mask/{sessionId}/{maskId}` | overlay mask | PNG 8-bit alpha / R8 |
+
+## 14. Ví dụ luồng (sequence)
+```mermaid
+sequenceDiagram
+  participant UI
+  participant APP as literaw-app
+  UI->>APP: dev_open_image {imageId}
+  APP-->>UI: {sessionId, params, previewInit(embedded jpeg)}
+  APP-->>UI: event dev://preview-frame {level:L3, final:false}
+  APP-->>UI: event dev://preview-frame {level:L2, final:true}
+  UI->>APP: dev_set_params {patch:{tone:{shadows:25}}}  (nhiều lần khi kéo)
+  APP-->>UI: {paramsVersion:n}
+  APP-->>UI: event dev://preview-frame {version:n, level:L3}
+  UI->>APP: ret_apply_auto {level:'natural'}
+  APP-->>UI: E_MODEL_REQUIRED
+  UI->>APP: ai_model_download {modelId}
+  APP-->>UI: ai://download-progress ... ai://model-ready
+  UI->>APP: ret_apply_auto {level:'natural'}
+  APP-->>UI: {layerIds, metrics}
+```
+
+## 15. Quản lý thay đổi hợp đồng
+- Nguồn: `crates/literaw-app/src/commands/*.rs` dùng `specta`/`tauri-specta` để sinh `ui/src/lib/ipc/bindings.ts` (kiểm bằng CI: file sinh phải khớp, nếu không fail).
+- Thay đổi tương thích (thêm trường tùy chọn/command mới): tăng minor `apiVersion`. Phá vỡ: tăng major + ghi CHANGELOG + cập nhật tài liệu này trong cùng PR.
+- Mỗi command có test integration (Rust, mock GPU/AI) + contract test phía UI (mock `invoke`).

@@ -1,0 +1,408 @@
+# 04 — Requirements Traceability Matrix (RTM)
+
+| Mục | Nội dung |
+|---|---|
+| Mục đích | Truy vết hai chiều: yêu cầu (FR/NFR) ↔ User Story ↔ loại test ↔ release. |
+| Phạm vi | Toàn bộ FR và NFR; ID test case chi tiết do QA gán (TC-<LOẠI>-<MODULE>-nnn) |
+| Chủ sở hữu | BA + QA |
+| Trạng thái | Draft v0.1 |
+| Liên kết liên quan | 01_SRS_FUNCTIONAL.md, 02_NFR.md, ../02-ba/03_USER_STORIES.md, ../08-qa/ |
+
+## Quy ước TC
+- `TC-UNIT-<MOD>-nnn`: unit test Rust/TS; `TC-INT-<MOD>-nnn`: integration; `TC-E2E-<MOD>-nnn`: Playwright/tauri-driver; `TC-PERF-<MOD>-nnn`: benchmark criterion/đo thực tế; `TC-GOLD-<MOD>-nnn`: golden image (ΔE2000/SSIM).
+- Cột "Test" liệt kê các tiền tố bắt buộc; QA chi tiết hóa số thứ tự trong 08-qa.
+- Mỗi yêu cầu chỉ được đóng khi tất cả loại test bắt buộc đạt (xem 05_ACCEPTANCE_CRITERIA_MVP.md).
+
+## 1. RTM chức năng (FR)
+| FR | Tên | US | Test | Release |
+|---|---|---|---|---|
+| FR-001 | Mở RAW đa hãng | US-001 | TC-UNIT-IMP-*, TC-INT-IMP-*, TC-PERF-IMP-* | MVP |
+| FR-002 | Mở ảnh chuẩn | US-005 | TC-UNIT-IMP-*, TC-INT-IMP-*, TC-PERF-IMP-* | MVP |
+| FR-003 | Duyệt theo thư mục (không catalog) | US-002 | TC-UNIT-IMP-*, TC-INT-IMP-*, TC-PERF-IMP-* | MVP |
+| FR-004 | Kéo-thả & liên kết file | US-003 | TC-UNIT-IMP-*, TC-INT-IMP-*, TC-PERF-IMP-* | MVP |
+| FR-005 | Nhập từ thẻ nhớ | US-004 | TC-UNIT-IMP-*, TC-INT-IMP-*, TC-PERF-IMP-* | v1 |
+| FR-006 | Hiển thị JPEG nhúng trước | US-001 | TC-UNIT-IMP-*, TC-INT-IMP-*, TC-PERF-IMP-* | MVP |
+| FR-007 | Đọc metadata | US-011 | TC-UNIT-IMP-*, TC-INT-IMP-*, TC-PERF-IMP-* | MVP |
+| FR-008 | Demosaic X-Trans chất lượng cao | US-001 | TC-UNIT-IMP-*, TC-INT-IMP-*, TC-PERF-IMP-* | MVP |
+| FR-009 | Xử lý file lỗi/không hỗ trợ | US-001 | TC-UNIT-IMP-*, TC-INT-IMP-*, TC-PERF-IMP-* | MVP |
+| FR-010 | Theo dõi thư mục | US-012 | TC-UNIT-IMP-*, TC-INT-IMP-*, TC-PERF-IMP-* | v1 |
+| FR-011 | Lưới thumbnail ảo hóa | US-002 | TC-INT-LIB-*, TC-E2E-LIB-*, TC-PERF-LIB-* | MVP |
+| FR-012 | Cache thumbnail SQLite | US-002 | TC-INT-LIB-*, TC-E2E-LIB-*, TC-PERF-LIB-* | MVP |
+| FR-013 | Sao, cờ, nhãn màu | US-006 | TC-INT-LIB-*, TC-E2E-LIB-*, TC-PERF-LIB-* | MVP |
+| FR-014 | Lọc & sắp xếp | US-007 | TC-INT-LIB-*, TC-E2E-LIB-*, TC-PERF-LIB-* | MVP |
+| FR-015 | Xem loupe & filmstrip | US-006 | TC-INT-LIB-*, TC-E2E-LIB-*, TC-PERF-LIB-* | MVP |
+| FR-016 | So sánh 2–4 ảnh | US-008 | TC-INT-LIB-*, TC-E2E-LIB-*, TC-PERF-LIB-* | v1 |
+| FR-017 | Lọc ảnh nhắm mắt/mờ (AI) | US-009 | TC-INT-LIB-*, TC-E2E-LIB-*, TC-PERF-LIB-* | v1 |
+| FR-018 | Thao tác file an toàn | US-010 | TC-INT-LIB-*, TC-E2E-LIB-*, TC-PERF-LIB-* | MVP |
+| FR-019 | Tìm kiếm trong thư mục | US-013 | TC-INT-LIB-*, TC-E2E-LIB-*, TC-PERF-LIB-* | v1 |
+| FR-020 | Từ khóa & ghi chú | US-013 | TC-INT-LIB-*, TC-E2E-LIB-*, TC-PERF-LIB-* | v1 |
+| FR-021 | Cân bằng trắng | US-014 | TC-UNIT-DEV-*, TC-GOLD-DEV-*, TC-E2E-DEV-*, TC-PERF-DEV-* | MVP |
+| FR-022 | Phơi sáng & tương phản | US-015 | TC-UNIT-DEV-*, TC-GOLD-DEV-*, TC-E2E-DEV-*, TC-PERF-DEV-* | MVP |
+| FR-023 | Highlights/Shadows/Whites/Blacks | US-016 | TC-UNIT-DEV-*, TC-GOLD-DEV-*, TC-E2E-DEV-*, TC-PERF-DEV-* | MVP |
+| FR-024 | Texture/Clarity/Dehaze | US-017 | TC-UNIT-DEV-*, TC-GOLD-DEV-*, TC-E2E-DEV-*, TC-PERF-DEV-* | MVP |
+| FR-025 | Vibrance & Saturation | US-017 | TC-UNIT-DEV-*, TC-GOLD-DEV-*, TC-E2E-DEV-*, TC-PERF-DEV-* | MVP |
+| FR-026 | Auto tone / One-click | US-018 | TC-UNIT-DEV-*, TC-GOLD-DEV-*, TC-E2E-DEV-*, TC-PERF-DEV-* | MVP |
+| FR-027 | Histogram & cảnh báo clipping | US-021 | TC-UNIT-DEV-*, TC-GOLD-DEV-*, TC-E2E-DEV-*, TC-PERF-DEV-* | MVP |
+| FR-028 | So sánh Trước/Sau | US-020 | TC-UNIT-DEV-*, TC-GOLD-DEV-*, TC-E2E-DEV-*, TC-PERF-DEV-* | MVP |
+| FR-029 | Zoom & pan | US-022, US-031 | TC-UNIT-DEV-*, TC-GOLD-DEV-*, TC-E2E-DEV-*, TC-PERF-DEV-* | MVP |
+| FR-030 | UI 3 tầng | US-019 | TC-UNIT-DEV-*, TC-GOLD-DEV-*, TC-E2E-DEV-*, TC-PERF-DEV-* | MVP |
+| FR-031 | Reset & giá trị mặc định | US-023 | TC-UNIT-DEV-*, TC-GOLD-DEV-*, TC-E2E-DEV-*, TC-PERF-DEV-* | MVP |
+| FR-032 | Nhập số & phím tắt slider | US-023 | TC-UNIT-DEV-*, TC-GOLD-DEV-*, TC-E2E-DEV-*, TC-PERF-DEV-* | MVP |
+| FR-033 | Xoay/lật ảnh | US-027 | TC-UNIT-DEV-*, TC-GOLD-DEV-*, TC-E2E-DEV-*, TC-PERF-DEV-* | MVP |
+| FR-034 | Point curve | US-036 | TC-UNIT-CRV-*, TC-GOLD-CRV-* | MVP |
+| FR-035 | Parametric curve | US-036 | TC-UNIT-CRV-*, TC-GOLD-CRV-* | MVP |
+| FR-036 | Curve từng kênh RGB | US-036 | TC-UNIT-CRV-*, TC-GOLD-CRV-* | MVP |
+| FR-037 | Fade/nâng điểm đen nhanh | US-036 | TC-UNIT-CRV-*, TC-GOLD-CRV-* | MVP |
+| FR-038 | HSL 8 dải màu | US-034 | TC-UNIT-HSL-*, TC-GOLD-HSL-* | MVP |
+| FR-039 | Công cụ chọn màu trực tiếp (TAT) | US-034 | TC-UNIT-HSL-*, TC-GOLD-HSL-* | MVP |
+| FR-040 | Point Color | US-035 | TC-UNIT-HSL-*, TC-GOLD-HSL-* | v1 |
+| FR-041 | Hỗ trợ tông da | US-035 | TC-UNIT-HSL-*, TC-GOLD-HSL-* | v1 |
+| FR-042 | Color grading 3 vùng | US-037 | TC-UNIT-CG-*, TC-GOLD-CG-* | MVP |
+| FR-043 | Blending & Balance | US-037 | TC-UNIT-CG-*, TC-GOLD-CG-* | MVP |
+| FR-044 | Wheel Global | US-037 | TC-UNIT-CG-*, TC-GOLD-CG-* | v1 |
+| FR-045 | Profile camera | US-029 | TC-UNIT-PRF-*, TC-GOLD-PRF-* | MVP |
+| FR-046 | Mô phỏng film Fuji | US-030 | TC-UNIT-PRF-*, TC-GOLD-PRF-* | v1 |
+| FR-047 | Nhập LUT .cube 3D | US-044 | TC-UNIT-PRF-*, TC-GOLD-PRF-* | MVP |
+| FR-048 | Amount cho LUT | US-044 | TC-UNIT-PRF-*, TC-GOLD-PRF-* | MVP |
+| FR-049 | Quản lý màu & ICC | US-045 | TC-UNIT-PRF-*, TC-GOLD-PRF-* | v1 |
+| FR-050 | Sharpening | US-025 | TC-GOLD-DET-*, TC-PERF-DET-* | MVP |
+| FR-051 | Giảm nhiễu cổ điển | US-025 | TC-GOLD-DET-*, TC-PERF-DET-* | MVP |
+| FR-052 | AI denoise | US-026 | TC-GOLD-DET-*, TC-PERF-DET-* | v1 |
+| FR-053 | Super resolution | US-032 | TC-GOLD-DET-*, TC-PERF-DET-* | v2 |
+| FR-054 | Hiệu chỉnh ống kính | US-024 | TC-UNIT-OPT-*, TC-GOLD-OPT-* | MVP |
+| FR-055 | Khử quang sai màu | US-024 | TC-UNIT-OPT-*, TC-GOLD-OPT-* | MVP |
+| FR-056 | Vignette ống kính | US-024 | TC-UNIT-OPT-*, TC-GOLD-OPT-* | MVP |
+| FR-057 | Crop & tỉ lệ | US-027 | TC-UNIT-GEO-*, TC-GOLD-GEO-* | MVP |
+| FR-058 | Straighten | US-027 | TC-UNIT-GEO-*, TC-GOLD-GEO-* | MVP |
+| FR-059 | Biến đổi phối cảnh | US-028 | TC-UNIT-GEO-*, TC-GOLD-GEO-* | v1 |
+| FR-060 | Upright tự động | US-033 | TC-UNIT-GEO-*, TC-GOLD-GEO-* | v2 |
+| FR-061 | Brush mask | US-048 | TC-UNIT-MSK-*, TC-GOLD-MSK-*, TC-E2E-MSK-* | MVP |
+| FR-062 | Linear gradient | US-049 | TC-UNIT-MSK-*, TC-GOLD-MSK-*, TC-E2E-MSK-* | MVP |
+| FR-063 | Radial gradient | US-049 | TC-UNIT-MSK-*, TC-GOLD-MSK-*, TC-E2E-MSK-* | MVP |
+| FR-064 | Range mask (Luminance/Color) | US-050 | TC-UNIT-MSK-*, TC-GOLD-MSK-*, TC-E2E-MSK-* | MVP |
+| FR-065 | AI chọn chủ thể | US-051 | TC-UNIT-MSK-*, TC-GOLD-MSK-*, TC-E2E-MSK-* | v1 |
+| FR-066 | AI chọn trời | US-052 | TC-UNIT-MSK-*, TC-GOLD-MSK-*, TC-E2E-MSK-* | v1 |
+| FR-067 | AI chọn phần người | US-053 | TC-UNIT-MSK-*, TC-GOLD-MSK-*, TC-E2E-MSK-* | v1 |
+| FR-068 | Kết hợp mask | US-050 | TC-UNIT-MSK-*, TC-GOLD-MSK-*, TC-E2E-MSK-* | MVP |
+| FR-069 | Invert/Feather/Refine | US-049 | TC-UNIT-MSK-*, TC-GOLD-MSK-*, TC-E2E-MSK-* | MVP |
+| FR-070 | Hiển thị overlay | US-048 | TC-UNIT-MSK-*, TC-GOLD-MSK-*, TC-E2E-MSK-* | MVP |
+| FR-071 | Luminosity zones preview | US-054 | TC-UNIT-MSK-*, TC-GOLD-MSK-*, TC-E2E-MSK-* | v1 |
+| FR-072 | Điều chỉnh cục bộ | US-048 | TC-UNIT-MSK-*, TC-GOLD-MSK-*, TC-E2E-MSK-* | MVP |
+| FR-073 | Spot heal | US-061 | TC-GOLD-HEAL-*, TC-E2E-HEAL-* | MVP |
+| FR-074 | Clone | US-061 | TC-GOLD-HEAL-*, TC-E2E-HEAL-* | MVP |
+| FR-075 | Xóa vật thể bằng AI | US-062 | TC-GOLD-HEAL-*, TC-E2E-HEAL-* | v1 |
+| FR-076 | Visualize Spots | US-062 | TC-GOLD-HEAL-*, TC-E2E-HEAL-* | v1 |
+| FR-077 | Quét bụi cảm biến tự động | US-062 | TC-GOLD-HEAL-*, TC-E2E-HEAL-* | v1 |
+| FR-078 | Mask da từ face parsing | US-053 | TC-GOLD-SKIN-*, TC-PERF-SKIN-*, TC-E2E-SKIN-* | v1 |
+| FR-079 | Mịn da High-pass (giữ chi tiết) | US-055 | TC-GOLD-SKIN-*, TC-PERF-SKIN-*, TC-E2E-SKIN-* | MVP |
+| FR-080 | Mịn da Trung tính xám (Neutral Gray D&B) | US-056 | TC-GOLD-SKIN-*, TC-PERF-SKIN-*, TC-E2E-SKIN-* | v1 |
+| FR-081 | Mịn da Tách tần số (Frequency Separation) | US-057 | TC-GOLD-SKIN-*, TC-PERF-SKIN-*, TC-E2E-SKIN-* | v1 |
+| FR-082 | Mịn da AI | US-058 | TC-GOLD-SKIN-*, TC-PERF-SKIN-*, TC-E2E-SKIN-* | v1 |
+| FR-083 | Giữ texture da | US-055, US-059 | TC-GOLD-SKIN-*, TC-PERF-SKIN-*, TC-E2E-SKIN-* | MVP |
+| FR-084 | Đều màu da | US-063 | TC-GOLD-SKIN-*, TC-PERF-SKIN-*, TC-E2E-SKIN-* | v1 |
+| FR-085 | Làm mờ nếp nhăn | US-063 | TC-GOLD-SKIN-*, TC-PERF-SKIN-*, TC-E2E-SKIN-* | v1 |
+| FR-086 | Giảm quầng thâm | US-063 | TC-GOLD-SKIN-*, TC-PERF-SKIN-*, TC-E2E-SKIN-* | v1 |
+| FR-087 | Giảm đỏ da/mạch máu | US-063 | TC-GOLD-SKIN-*, TC-PERF-SKIN-*, TC-E2E-SKIN-* | v1 |
+| FR-088 | Cool-white/Warm-white | US-035 | TC-GOLD-SKIN-*, TC-PERF-SKIN-*, TC-E2E-SKIN-* | v1 |
+| FR-089 | Tự phát hiện mụn/khuyết điểm | US-060 | TC-GOLD-BLM-*, TC-E2E-BLM-* | v1 |
+| FR-090 | Xóa khuyết điểm tự động | US-060 | TC-GOLD-BLM-*, TC-E2E-BLM-* | v1 |
+| FR-091 | Duyệt/loại bỏ từng điểm | US-060 | TC-GOLD-BLM-*, TC-E2E-BLM-* | v1 |
+| FR-092 | Giữ nốt ruồi | US-060 | TC-GOLD-BLM-*, TC-E2E-BLM-* | v1 |
+| FR-093 | D&B bằng tay | US-064 | TC-GOLD-DB-*, TC-E2E-DB-* | MVP |
+| FR-094 | D&B tự động | US-064 | TC-GOLD-DB-*, TC-E2E-DB-* | v1 |
+| FR-095 | Tạo khối khuôn mặt | US-064 | TC-GOLD-DB-*, TC-E2E-DB-* | v1 |
+| FR-096 | Hiển thị lớp quan sát | US-056 | TC-GOLD-DB-*, TC-E2E-DB-* | v1 |
+| FR-097 | Sáng mắt | US-065 | TC-GOLD-EYE-* | v1 |
+| FR-098 | Giảm đỏ mắt/mạch máu | US-065 | TC-GOLD-EYE-* | v1 |
+| FR-099 | Làm nét mắt | US-065 | TC-GOLD-EYE-* | v1 |
+| FR-100 | Trắng răng | US-065 | TC-GOLD-TEETH-* | v1 |
+| FR-101 | Chỉnh màu môi | US-065 | TC-GOLD-LIP-* | v1 |
+| FR-102 | Liquify mặt theo landmark | US-067 | TC-GOLD-LIQ-*, TC-E2E-LIQ-* | v1 |
+| FR-103 | Liquify thủ công | US-068 | TC-GOLD-LIQ-*, TC-E2E-LIQ-* | v1 |
+| FR-104 | Overlay landmark | US-067 | TC-GOLD-LIQ-*, TC-E2E-LIQ-* | v1 |
+| FR-105 | Guardrail liquify | US-069 | TC-GOLD-LIQ-*, TC-E2E-LIQ-* | v1 |
+| FR-106 | Thon eo | US-070 | TC-GOLD-BODY-*, TC-E2E-BODY-* | v2 |
+| FR-107 | Chân dài | US-070 | TC-GOLD-BODY-*, TC-E2E-BODY-* | v2 |
+| FR-108 | Đầu-thân | US-071 | TC-GOLD-BODY-*, TC-E2E-BODY-* | v2 |
+| FR-109 | Reshape thủ công | US-071 | TC-GOLD-BODY-*, TC-E2E-BODY-* | v2 |
+| FR-110 | Film grain | US-072 | TC-GOLD-FX-*, TC-PERF-FX-* | MVP |
+| FR-111 | Vignette sau crop | US-073 | TC-GOLD-FX-*, TC-PERF-FX-* | MVP |
+| FR-112 | Glow/Bloom | US-074 | TC-GOLD-FX-*, TC-PERF-FX-* | v1 |
+| FR-113 | Halation | US-074 | TC-GOLD-FX-*, TC-PERF-FX-* | v1 |
+| FR-114 | Light rays (tia sáng) | US-075 | TC-GOLD-FX-*, TC-PERF-FX-* | v1 |
+| FR-115 | Light leak (漏光) | US-075 | TC-GOLD-FX-*, TC-PERF-FX-* | v1 |
+| FR-116 | Lens blur | US-076 | TC-GOLD-FX-*, TC-PERF-FX-* | v2 |
+| FR-117 | Soft focus | US-074 | TC-GOLD-FX-*, TC-PERF-FX-* | v1 |
+| FR-118 | Định dạng preset JSON | US-042 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | MVP |
+| FR-119 | Áp dụng preset + Amount | US-039 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | MVP |
+| FR-120 | Nhập preset .xmp Lightroom/ACR | US-038 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | MVP |
+| FR-121 | Xuất .xmp | US-046 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | v1 |
+| FR-122 | Quản lý preset | US-042 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | MVP |
+| FR-123 | Áp một phần preset | US-043 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | MVP |
+| FR-124 | Tạo preset từ ảnh | US-042 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | MVP |
+| FR-125 | Preview khi di chuột | US-040 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | MVP |
+| FR-126 | Gói trend pack | US-041 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | v1 |
+| FR-127 | Preset kèm LUT | US-044 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | MVP |
+| FR-128 | Profile ngữ cảnh chụp | US-047 | TC-UNIT-CTX-*, TC-E2E-CTX-* | v1 |
+| FR-129 | Cảnh báo "lạm dụng làm đẹp" | US-066 | TC-UNIT-CTX-*, TC-E2E-CTX-* | v1 |
+| FR-130 | Profile tông da | US-066 | TC-UNIT-CTX-*, TC-E2E-CTX-* | v1 |
+| FR-131 | Profile tùy chỉnh | US-066 | TC-UNIT-CTX-*, TC-E2E-CTX-* | v1 |
+| FR-132 | Gợi ý preset theo ngữ cảnh | US-047 | TC-UNIT-CTX-*, TC-E2E-CTX-* | v1 |
+| FR-133 | Copy/Paste settings | US-077 | TC-INT-BAT-*, TC-PERF-BAT-* | MVP |
+| FR-134 | Sync nhiều ảnh | US-077 | TC-INT-BAT-*, TC-PERF-BAT-* | MVP |
+| FR-135 | Auto sync | US-078 | TC-INT-BAT-*, TC-PERF-BAT-* | MVP |
+| FR-136 | Match exposure/WB | US-078 | TC-INT-BAT-*, TC-PERF-BAT-* | v1 |
+| FR-137 | Nhóm theo người | US-079 | TC-INT-BAT-*, TC-PERF-BAT-* | v1 |
+| FR-138 | Batch retouch | US-080 | TC-INT-BAT-*, TC-PERF-BAT-* | v1 |
+| FR-139 | Hàng đợi tác vụ | US-081 | TC-INT-BAT-*, TC-PERF-BAT-* | MVP |
+| FR-140 | Định dạng xuất | US-082 | TC-INT-EXP-*, TC-GOLD-EXP-*, TC-PERF-EXP-* | MVP |
+| FR-141 | Thay đổi kích thước | US-082 | TC-INT-EXP-*, TC-GOLD-EXP-*, TC-PERF-EXP-* | MVP |
+| FR-142 | Sharpen đầu ra | US-087 | TC-INT-EXP-*, TC-GOLD-EXP-*, TC-PERF-EXP-* | MVP |
+| FR-143 | Đặt tên file | US-083 | TC-INT-EXP-*, TC-GOLD-EXP-*, TC-PERF-EXP-* | MVP |
+| FR-144 | Preset export | US-082 | TC-INT-EXP-*, TC-GOLD-EXP-*, TC-PERF-EXP-* | MVP |
+| FR-145 | Không gian màu xuất | US-084 | TC-INT-EXP-*, TC-GOLD-EXP-*, TC-PERF-EXP-* | MVP |
+| FR-146 | Metadata & watermark | US-086 | TC-INT-EXP-*, TC-GOLD-EXP-*, TC-PERF-EXP-* | MVP |
+| FR-147 | Xuất batch song song | US-082 | TC-INT-EXP-*, TC-GOLD-EXP-*, TC-PERF-EXP-* | MVP |
+| FR-148 | Xuất mạng xã hội | US-085 | TC-INT-EXP-*, TC-GOLD-EXP-*, TC-PERF-EXP-* | v1 |
+| FR-149 | Contact sheet | US-088 | TC-INT-EXP-*, TC-GOLD-EXP-*, TC-PERF-EXP-* | v1 |
+| FR-150 | Undo/Redo | US-103 | TC-UNIT-HIST-*, TC-INT-HIST-* | MVP |
+| FR-151 | Panel History | US-103 | TC-UNIT-HIST-*, TC-INT-HIST-* | MVP |
+| FR-152 | Snapshots | US-104 | TC-UNIT-HIST-*, TC-INT-HIST-* | MVP |
+| FR-153 | Autosave sidecar | US-105 | TC-UNIT-HIST-*, TC-INT-HIST-* | MVP |
+| FR-154 | Bản sao ảo | US-107 | TC-UNIT-HIST-*, TC-INT-HIST-* | v2 |
+| FR-155 | Khôi phục ảnh gốc | US-103 | TC-UNIT-HIST-*, TC-INT-HIST-* | MVP |
+| FR-156 | Chuyển ngôn ngữ runtime | US-089 | TC-UNIT-I18N-*, TC-E2E-I18N-* | MVP |
+| FR-157 | Mặc định tiếng Việt | US-089 | TC-UNIT-I18N-*, TC-E2E-I18N-* | MVP |
+| FR-158 | File locale vi.json/en.json | US-091, US-092 | TC-UNIT-I18N-*, TC-E2E-I18N-* | MVP |
+| FR-159 | Định dạng số/ngày/đơn vị | US-090 | TC-UNIT-I18N-*, TC-E2E-I18N-* | MVP |
+| FR-160 | Lint chuỗi hardcode | US-092 | TC-UNIT-I18N-*, TC-E2E-I18N-* | MVP |
+| FR-161 | Font hỗ trợ tiếng Việt | US-090 | TC-UNIT-I18N-*, TC-E2E-I18N-* | MVP |
+| FR-162 | Fallback & thiếu key | US-089 | TC-UNIT-I18N-*, TC-E2E-I18N-* | MVP |
+| FR-163 | Thuật ngữ nhất quán | US-090, US-091 | TC-UNIT-I18N-*, TC-E2E-I18N-* | MVP |
+| FR-164 | Tooltip ngắn | US-093 | TC-UNIT-TIP-*, TC-E2E-TIP-* | MVP |
+| FR-165 | Tooltip chi tiết | US-094 | TC-UNIT-TIP-*, TC-E2E-TIP-* | MVP |
+| FR-166 | Sổ hướng dẫn tích hợp | US-095 | TC-UNIT-TIP-*, TC-E2E-TIP-* | MVP |
+| FR-167 | F1 theo ngữ cảnh | US-095 | TC-UNIT-TIP-*, TC-E2E-TIP-* | MVP |
+| FR-168 | Minh họa trực quan | US-096 | TC-UNIT-TIP-*, TC-E2E-TIP-* | v1 |
+| FR-169 | Từ điển thuật ngữ | US-096 | TC-UNIT-TIP-*, TC-E2E-TIP-* | v1 |
+| FR-170 | Tìm lệnh & hướng dẫn | US-095 | TC-UNIT-TIP-*, TC-E2E-TIP-* | v1 |
+| FR-171 | Bảng phím tắt | US-097 | TC-UNIT-TIP-*, TC-E2E-TIP-* | MVP |
+| FR-172 | Tour giới thiệu | US-098 | TC-E2E-ONB-* | MVP |
+| FR-173 | Chọn trình độ | US-019, US-098 | TC-E2E-ONB-* | MVP |
+| FR-174 | Ảnh mẫu tích hợp | US-099 | TC-E2E-ONB-* | MVP |
+| FR-175 | Checklist khởi đầu | US-099 | TC-E2E-ONB-* | v1 |
+| FR-176 | Chọn GPU/backend | US-100 | TC-INT-SET-*, TC-E2E-SET-* | MVP |
+| FR-177 | Quản lý cache | US-101 | TC-INT-SET-*, TC-E2E-SET-* | MVP |
+| FR-178 | Chất lượng preview | US-100, US-106 | TC-INT-SET-*, TC-E2E-SET-* | MVP |
+| FR-179 | Tùy chỉnh phím tắt | US-102 | TC-INT-SET-*, TC-E2E-SET-* | v1 |
+| FR-180 | Giao diện | US-101 | TC-INT-SET-*, TC-E2E-SET-* | MVP |
+| FR-181 | Đường dẫn & sidecar | US-101 | TC-INT-SET-*, TC-E2E-SET-* | MVP |
+| FR-182 | Hiệu chuẩn màn hình | US-045 | TC-INT-SET-*, TC-E2E-SET-* | v1 |
+| FR-183 | Dùng thử | US-108 | TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
+| FR-184 | Kích hoạt license | US-109 | TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
+| FR-185 | Kích hoạt offline | US-110 | TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
+| FR-186 | Quản lý thiết bị | US-110 | TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
+| FR-187 | Chống giả mạo nhẹ | US-109 | TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
+| FR-188 | Kiểm tra cập nhật | US-111 | TC-INT-UPD-*, TC-E2E-UPD-* | MVP |
+| FR-189 | Tải & cài cập nhật | US-112 | TC-INT-UPD-*, TC-E2E-UPD-* | v1 |
+| FR-190 | Rollback phiên bản | US-112 | TC-INT-UPD-*, TC-E2E-UPD-* | v1 |
+| FR-191 | Kênh stable/beta | US-112 | TC-INT-UPD-*, TC-E2E-UPD-* | v1 |
+| FR-192 | Release notes tiếng Việt | US-112 | TC-INT-UPD-*, TC-E2E-UPD-* | v1 |
+| FR-193 | Báo cáo crash (opt-in) | US-113 | TC-INT-TEL-*, TC-E2E-TEL-* | MVP |
+| FR-194 | Telemetry opt-in | US-113 | TC-INT-TEL-*, TC-E2E-TEL-* | MVP |
+| FR-195 | Gói chẩn đoán | US-114 | TC-INT-TEL-*, TC-E2E-TEL-* | MVP |
+| FR-196 | Minh bạch dữ liệu | US-113 | TC-INT-TEL-*, TC-E2E-TEL-* | MVP |
+
+## 2. RTM phi chức năng (NFR)
+| NFR | Yêu cầu | Test | Liên quan FR (module) | Release |
+|---|---|---|---|---|
+| NFR-001 | Mở RAW 24MP đến preview đầu tiên | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP |
+| NFR-002 | Mở RAW 61MP đến preview đầu tiên | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP |
+| NFR-003 | Hiển thị JPEG nhúng | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP |
+| NFR-004 | Độ trễ slider đến cập nhật preview | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP |
+| NFR-005 | Zoom 1:1 và pan | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP |
+| NFR-006 | Xuất 100 ảnh 24MP JPEG q90 2048px | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP |
+| NFR-007 | Xuất 1 ảnh 61MP full-size TIFF 16-bit | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP/v1 |
+| NFR-008 | Cuộn lưới 5.000 thumbnail | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP |
+| NFR-009 | Khởi động ứng dụng đến cửa sổ tương tác | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP |
+| NFR-010 | Mịn da high-pass trên ảnh 24MP | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP/v1 |
+| NFR-011 | AI mask (subject/person parts) | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP/v1 |
+| NFR-012 | Batch retouch 100 ảnh (profile mặc định) | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP/v1 |
+| NFR-013 | Sync setting 200 ảnh | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP |
+| NFR-014 | Chuyển ngôn ngữ | TC-PERF-NFR-* | imp,lib,dev,exp,skin,bat | MVP |
+| NFR-015 | RAM khi rảnh sau khi mở app | TC-PERF-NFR-* | dev,lib,exp | MVP |
+| NFR-016 | RAM khi chỉnh ảnh 24MP | TC-PERF-NFR-* | dev,lib,exp | MVP |
+| NFR-017 | RAM khi chỉnh ảnh 61MP | TC-PERF-NFR-* | dev,lib,exp | MVP |
+| NFR-018 | VRAM | TC-PERF-NFR-* | dev,lib,exp | MVP/v1 |
+| NFR-019 | Không rò rỉ bộ nhớ | TC-PERF-NFR-* | dev,lib,exp | MVP |
+| NFR-020 | Dung lượng cache mặc định | TC-INT-NFR-* | dev,lib,exp | MVP/v1 |
+| NFR-021 | Kích thước cài đặt | TC-PERF-NFR-* | dev,lib,exp | MVP/v1 |
+| NFR-022 | Hệ điều hành | TC-E2E-NFR-* | set,imp | MVP |
+| NFR-023 | GPU tối thiểu | TC-E2E-NFR-* | set,imp | MVP |
+| NFR-024 | RAM | TC-PERF-NFR-* | set,imp | MVP |
+| NFR-025 | Phân cấp GPU | TC-PERF-NFR-* | set,imp | MVP |
+| NFR-026 | Màn hình | TC-E2E-NFR-* | set,imp | MVP |
+| NFR-027 | Hệ thống file | TC-INT-NFR-* | set,imp | MVP |
+| NFR-028 | Cài đặt | TC-E2E-NFR-* | set,imp | MVP |
+| NFR-029 | Không mất dữ liệu | TC-INT-NFR-* | hist,imp | MVP |
+| NFR-030 | Autosave | TC-INT-NFR-* | hist,imp | MVP |
+| NFR-031 | Crash-free sessions | TC-E2E-NFR-* | hist,imp | MVP |
+| NFR-032 | File lỗi | TC-UNIT-NFR-* | hist,imp | MVP |
+| NFR-033 | GPU lost/driver reset | TC-INT-NFR-* | hist,imp | MVP/v1 |
+| NFR-034 | Kết quả xuất xác định | TC-GOLD-NFR-* | hist,imp | MVP |
+| NFR-035 | Chính xác màu so với tham chiếu | TC-GOLD-NFR-* | dev,prf,pre,exp | MVP |
+| NFR-036 | Độ khớp preset .xmp | TC-GOLD-NFR-* | dev,prf,pre,exp | MVP/v1 |
+| NFR-037 | Độ chính xác LUT | TC-UNIT-NFR-* | dev,prf,pre,exp | MVP |
+| NFR-038 | Độ sâu bit | TC-GOLD-NFR-* | dev,prf,pre,exp | MVP |
+| NFR-039 | Độ giống cấu trúc | TC-GOLD-NFR-* | dev,prf,pre,exp | MVP |
+| NFR-040 | Cô lập xử lý file | TC-UNIT-NFR-* | lic,upd,tel | MVP |
+| NFR-041 | Ký số | TC-E2E-NFR-* | lic,upd,tel | MVP |
+| NFR-042 | License | TC-INT-NFR-* | lic,upd,tel | MVP |
+| NFR-043 | Phụ thuộc | TC-INT-NFR-* | lic,upd,tel | MVP |
+| NFR-044 | Webview | TC-INT-NFR-* | lic,upd,tel | MVP |
+| NFR-045 | Model AI | TC-INT-NFR-* | lic,upd,tel | MVP |
+| NFR-046 | Offline-first | TC-E2E-NFR-* | tel,bat,set | MVP |
+| NFR-047 | Opt-in telemetry | TC-E2E-NFR-* | tel,bat,set | MVP |
+| NFR-048 | Không thu PII | TC-INT-NFR-* | tel,bat,set | MVP |
+| NFR-049 | Nhận diện khuôn mặt cục bộ | TC-INT-NFR-* | tel,bat,set | MVP |
+| NFR-050 | Tuân thủ | TC-INT-NFR-* | tel,bat,set | MVP |
+| NFR-051 | Bàn phím | TC-E2E-NFR-* | set,tip | MVP |
+| NFR-052 | Tương phản | TC-E2E-NFR-* | set,tip | MVP |
+| NFR-053 | Cỡ chữ | TC-E2E-NFR-* | set,tip | MVP |
+| NFR-054 | Đọc màn hình | TC-E2E-NFR-* | set,tip | MVP/v1 |
+| NFR-055 | Dễ học | TC-E2E-NFR-* | tip,onb | MVP |
+| NFR-056 | Phủ tooltip/hướng dẫn | TC-UNIT-NFR-* | tip,onb | MVP |
+| NFR-057 | Độ phủ chuỗi | TC-UNIT-NFR-* | i18n | MVP |
+| NFR-058 | Mở rộng văn bản | TC-E2E-NFR-* | i18n | MVP |
+| NFR-059 | Dấu tiếng Việt | TC-E2E-NFR-* | i18n | MVP |
+| NFR-060 | Chất lượng dịch | TC-E2E-NFR-* | i18n | MVP/v1 |
+| NFR-061 | Độ phủ test | TC-UNIT-NFR-* | — | MVP |
+| NFR-062 | Chất lượng code | TC-UNIT-NFR-* | — | MVP |
+| NFR-063 | Tài liệu | TC-INT-NFR-* | — | MVP/v1 |
+| NFR-064 | Kiến trúc module | TC-INT-NFR-* | — | MVP/v1 |
+| NFR-065 | Nhật ký | TC-INT-NFR-* | tel,upd,hist | MVP |
+| NFR-066 | Tương thích sidecar | TC-INT-NFR-* | tel,upd,hist | MVP |
+| NFR-067 | Cập nhật an toàn | TC-E2E-NFR-* | tel,upd,hist | MVP/v1 |
+
+## 3. RTM ngược: User Story → FR
+| US | Epic | FR | Release |
+|---|---|---|---|
+| US-001 | EP-01 | FR-001, FR-008, FR-006, FR-009 | MVP |
+| US-002 | EP-01 | FR-003, FR-011, FR-012 | MVP |
+| US-003 | EP-01 | FR-004 | MVP |
+| US-004 | EP-01 | FR-005 | v1 |
+| US-005 | EP-01 | FR-002 | v1 |
+| US-006 | EP-01 | FR-013, FR-015 | MVP |
+| US-007 | EP-01 | FR-014 | MVP |
+| US-008 | EP-01 | FR-016 | v1 |
+| US-009 | EP-01 | FR-017 | v1 |
+| US-010 | EP-01 | FR-018 | MVP |
+| US-011 | EP-01 | FR-007 | MVP |
+| US-012 | EP-01 | FR-010 | v1 |
+| US-013 | EP-01 | FR-019, FR-020 | v1 |
+| US-014 | EP-02 | FR-021 | MVP |
+| US-015 | EP-02 | FR-022 | MVP |
+| US-016 | EP-02 | FR-023 | MVP |
+| US-017 | EP-02 | FR-024, FR-025 | MVP |
+| US-018 | EP-02 | FR-026 | MVP |
+| US-019 | EP-02 | FR-030, FR-173 | MVP |
+| US-020 | EP-02 | FR-028 | MVP |
+| US-021 | EP-02 | FR-027 | MVP |
+| US-022 | EP-02 | FR-029 | MVP |
+| US-023 | EP-02 | FR-031, FR-032 | MVP |
+| US-024 | EP-02 | FR-054, FR-055, FR-056 | MVP |
+| US-025 | EP-02 | FR-051, FR-050 | MVP |
+| US-026 | EP-02 | FR-052 | v1 |
+| US-027 | EP-02 | FR-057, FR-058, FR-033 | MVP |
+| US-028 | EP-02 | FR-059 | v1 |
+| US-029 | EP-02 | FR-045 | MVP |
+| US-030 | EP-02 | FR-046 | v1 |
+| US-031 | EP-02 | FR-029 | v1 |
+| US-032 | EP-02 | FR-053 | v2 |
+| US-033 | EP-02 | FR-060 | v2 |
+| US-034 | EP-03 | FR-038, FR-039 | MVP |
+| US-035 | EP-03 | FR-041, FR-088, FR-040 | v1 |
+| US-036 | EP-03 | FR-034, FR-036, FR-037, FR-035 | MVP |
+| US-037 | EP-03 | FR-042, FR-043, FR-044 | MVP |
+| US-038 | EP-03 | FR-120 | MVP |
+| US-039 | EP-03 | FR-119 | MVP |
+| US-040 | EP-03 | FR-125 | MVP |
+| US-041 | EP-03 | FR-126 | v1 |
+| US-042 | EP-03 | FR-124, FR-118, FR-122 | MVP |
+| US-043 | EP-03 | FR-123 | MVP |
+| US-044 | EP-03 | FR-047, FR-048, FR-127 | MVP |
+| US-045 | EP-03 | FR-049, FR-182 | v1 |
+| US-046 | EP-03 | FR-121 | v1 |
+| US-047 | EP-03 | FR-132, FR-128 | v1 |
+| US-048 | EP-04 | FR-061, FR-072, FR-070 | MVP |
+| US-049 | EP-04 | FR-062, FR-063, FR-069 | MVP |
+| US-050 | EP-04 | FR-064, FR-068 | MVP |
+| US-051 | EP-04 | FR-065 | v1 |
+| US-052 | EP-04 | FR-066 | v1 |
+| US-053 | EP-04 | FR-067, FR-078 | v1 |
+| US-054 | EP-04 | FR-071 | v1 |
+| US-055 | EP-05 | FR-079, FR-083 | MVP |
+| US-056 | EP-05 | FR-080, FR-096 | v1 |
+| US-057 | EP-05 | FR-081 | v1 |
+| US-058 | EP-05 | FR-082 | v1 |
+| US-059 | EP-05 | FR-083 | MVP |
+| US-060 | EP-05 | FR-089, FR-090, FR-091, FR-092 | v1 |
+| US-061 | EP-05 | FR-073, FR-074 | MVP |
+| US-062 | EP-05 | FR-075, FR-076, FR-077 | v1 |
+| US-063 | EP-05 | FR-084, FR-086, FR-087, FR-085 | v1 |
+| US-064 | EP-05 | FR-093, FR-094, FR-095 | v1 |
+| US-065 | EP-05 | FR-097, FR-098, FR-099, FR-100, FR-101 | v1 |
+| US-066 | EP-05 | FR-129, FR-130, FR-131 | v1 |
+| US-067 | EP-06 | FR-102, FR-104 | v1 |
+| US-068 | EP-06 | FR-103 | v1 |
+| US-069 | EP-06 | FR-105 | v1 |
+| US-070 | EP-06 | FR-106, FR-107 | v2 |
+| US-071 | EP-06 | FR-108, FR-109 | v2 |
+| US-072 | EP-07 | FR-110 | MVP |
+| US-073 | EP-07 | FR-111 | MVP |
+| US-074 | EP-07 | FR-112, FR-113, FR-117 | v1 |
+| US-075 | EP-07 | FR-115, FR-114 | v1 |
+| US-076 | EP-07 | FR-116 | v2 |
+| US-077 | EP-08 | FR-133, FR-134 | MVP |
+| US-078 | EP-08 | FR-135, FR-136 | MVP |
+| US-079 | EP-08 | FR-137 | v1 |
+| US-080 | EP-08 | FR-138 | v1 |
+| US-081 | EP-08 | FR-139 | MVP |
+| US-082 | EP-09 | FR-140, FR-141, FR-144, FR-147 | MVP |
+| US-083 | EP-09 | FR-143 | MVP |
+| US-084 | EP-09 | FR-145 | MVP |
+| US-085 | EP-09 | FR-148 | v1 |
+| US-086 | EP-09 | FR-146 | MVP |
+| US-087 | EP-09 | FR-142 | MVP |
+| US-088 | EP-09 | FR-149 | v1 |
+| US-089 | EP-10 | FR-156, FR-157, FR-162 | MVP |
+| US-090 | EP-10 | FR-159, FR-161, FR-163 | MVP |
+| US-091 | EP-10 | FR-163, FR-158 | MVP |
+| US-092 | EP-10 | FR-158, FR-160 | v2 |
+| US-093 | EP-11 | FR-164 | MVP |
+| US-094 | EP-11 | FR-165 | MVP |
+| US-095 | EP-11 | FR-166, FR-167, FR-170 | MVP |
+| US-096 | EP-11 | FR-168, FR-169 | v1 |
+| US-097 | EP-11 | FR-171 | MVP |
+| US-098 | EP-11 | FR-172, FR-173 | MVP |
+| US-099 | EP-11 | FR-174, FR-175 | MVP |
+| US-100 | EP-12 | FR-176, FR-178 | MVP |
+| US-101 | EP-12 | FR-177, FR-180, FR-181 | MVP |
+| US-102 | EP-12 | FR-179 | v1 |
+| US-103 | EP-12 | FR-150, FR-151, FR-155 | MVP |
+| US-104 | EP-12 | FR-152 | MVP |
+| US-105 | EP-12 | FR-153 | MVP |
+| US-106 | EP-12 | FR-178 | MVP |
+| US-107 | EP-12 | FR-154 | v2 |
+| US-108 | EP-13 | FR-183 | MVP |
+| US-109 | EP-13 | FR-184, FR-187 | MVP |
+| US-110 | EP-13 | FR-185, FR-186 | MVP |
+| US-111 | EP-13 | FR-188 | MVP |
+| US-112 | EP-13 | FR-189, FR-190, FR-191, FR-192 | v1 |
+| US-113 | EP-13 | FR-193, FR-194, FR-196 | MVP |
+| US-114 | EP-13 | FR-195 | MVP |
+
+## 4. Thống kê phủ
+- FR: 196; có ≥1 US: 196 (100%).
+- NFR: 67; mỗi NFR có ≥1 loại test.
+- US: 114; mỗi US có ≥1 FR.

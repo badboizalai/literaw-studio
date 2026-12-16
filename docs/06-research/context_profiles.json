@@ -1,0 +1,425 @@
+{
+  "_meta": {
+    "version": "0.1-draft",
+    "note": "Hầu hết giá trị là [ƯỚC LƯỢNG], cần hiệu chỉnh beta. Xem 09_BEAUTY_STANDARDS_CONTEXT.md",
+    "units": {
+      "contrast_delta/saturation_delta": "điểm trượt UI -100..100 (ước lượng)",
+      "warmth_delta": "-2..+2",
+      "liquify": "% thay đổi bộ phận so với gốc",
+      "retouch_level": "0-3"
+    }
+  },
+  "global_skin_targets": {
+    "lab_hue_deg": [
+      42,
+      55
+    ],
+    "lab_chroma": [
+      18,
+      28
+    ],
+    "lab_L": [
+      62,
+      75
+    ],
+    "skin_line_vectorscope_deg": 123,
+    "skin_line_tolerance_deg": 12,
+    "face_neck_max_deltaE": 4,
+    "max_delta_L_default": 8,
+    "max_delta_L_corporate": 4
+  },
+  "eye_enlarge_thresholds_pct": {
+    "green": 5,
+    "yellow": 10,
+    "red": 15
+  },
+  "contexts": [
+    {
+      "id": "wedding",
+      "name": {
+        "vi": "Cưới",
+        "en": "Wedding"
+      },
+      "goal": "Hạnh phúc, ấm, thanh lịch",
+      "tone": {
+        "contrast_delta": 0,
+        "saturation_delta": -3,
+        "warmth_delta": 0.5
+      },
+      "skin_retouch_level": 2,
+      "default_smoothing_pct": 35,
+      "liquify_max_pct": {
+        "face": 4,
+        "body": 3,
+        "eye": 5
+      },
+      "grain_level": 1,
+      "avoid": [
+        "da nhựa",
+        "váy trắng cháy"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "prewedding",
+      "name": {
+        "vi": "Pre-wedding / ảnh viện",
+        "en": "Pre-wedding / studio"
+      },
+      "goal": "Điện ảnh, mộng, airy",
+      "tone": {
+        "contrast_delta": 0,
+        "saturation_delta": -3,
+        "warmth_delta": 0.5
+      },
+      "skin_retouch_level": 3,
+      "default_smoothing_pct": 45,
+      "liquify_max_pct": {
+        "face": 5,
+        "body": 4,
+        "eye": 6
+      },
+      "grain_level": 1,
+      "avoid": [
+        "mắt phóng",
+        "mặt trắng cổ đen"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "graduation",
+      "name": {
+        "vi": "Kỷ yếu / tốt nghiệp",
+        "en": "Graduation yearbook"
+      },
+      "goal": "Trẻ trung, giống bạn thật",
+      "tone": {
+        "contrast_delta": 0,
+        "saturation_delta": 5,
+        "warmth_delta": 0
+      },
+      "skin_retouch_level": 2,
+      "default_smoothing_pct": 25,
+      "liquify_max_pct": {
+        "face": 3,
+        "body": 2,
+        "eye": 4
+      },
+      "grain_level": 1,
+      "avoid": [
+        "đồng loạt làm mặt giống nhau"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "corporate",
+      "name": {
+        "vi": "Doanh nghiệp / CCCD",
+        "en": "Corporate / ID"
+      },
+      "goal": "Tin cậy, chân thực",
+      "tone": {
+        "contrast_delta": 0,
+        "saturation_delta": 0,
+        "warmth_delta": 0
+      },
+      "skin_retouch_level": 1,
+      "default_smoothing_pct": 10,
+      "liquify_max_pct": {
+        "face": 0,
+        "body": 0,
+        "eye": 0
+      },
+      "grain_level": 0,
+      "avoid": [
+        "liquify",
+        "làm đẹp rõ rệt"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "beauty_ad",
+      "name": {
+        "vi": "Quảng cáo mỹ phẩm",
+        "en": "Beauty / cosmetic ad"
+      },
+      "goal": "Da hoàn hảo có kết cấu",
+      "tone": {
+        "contrast_delta": 5,
+        "saturation_delta": 5,
+        "warmth_delta": 0
+      },
+      "skin_retouch_level": 3,
+      "default_smoothing_pct": 50,
+      "liquify_max_pct": {
+        "face": 4,
+        "body": 0,
+        "eye": 5
+      },
+      "grain_level": 0,
+      "avoid": [
+        "da nhựa",
+        "sai màu sản phẩm",
+        "thiếu nhãn retouch ở một số thị trường"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "fashion",
+      "name": {
+        "vi": "Thời trang editorial",
+        "en": "Fashion editorial"
+      },
+      "goal": "Phong cách, concept",
+      "tone": {
+        "contrast_delta": 10,
+        "saturation_delta": 0,
+        "warmth_delta": 0
+      },
+      "skin_retouch_level": 2,
+      "default_smoothing_pct": 30,
+      "liquify_max_pct": {
+        "face": 5,
+        "body": 5,
+        "eye": 6
+      },
+      "grain_level": 2,
+      "avoid": [
+        "mất chất liệu vải"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "street",
+      "name": {
+        "vi": "Đường phố",
+        "en": "Street"
+      },
+      "goal": "Khoảnh khắc thật",
+      "tone": {
+        "contrast_delta": 8,
+        "saturation_delta": 0,
+        "warmth_delta": 0
+      },
+      "skin_retouch_level": 0,
+      "default_smoothing_pct": 0,
+      "liquify_max_pct": {
+        "face": 0,
+        "body": 0,
+        "eye": 0
+      },
+      "grain_level": 2,
+      "avoid": [
+        "retouch da"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "travel",
+      "name": {
+        "vi": "Du lịch / phong cảnh",
+        "en": "Travel / landscape"
+      },
+      "goal": "Gợi cảm xúc nơi chốn",
+      "tone": {
+        "contrast_delta": 3,
+        "saturation_delta": 10,
+        "warmth_delta": 0
+      },
+      "skin_retouch_level": 1,
+      "default_smoothing_pct": 10,
+      "liquify_max_pct": {
+        "face": 0,
+        "body": 0,
+        "eye": 0
+      },
+      "grain_level": 1,
+      "avoid": [
+        "HDR halo",
+        "bão hoà quá mức"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "food",
+      "name": {
+        "vi": "Món ăn",
+        "en": "Food"
+      },
+      "goal": "Thèm ăn, tươi, ấm",
+      "tone": {
+        "contrast_delta": 3,
+        "saturation_delta": 12,
+        "warmth_delta": 1
+      },
+      "skin_retouch_level": 0,
+      "default_smoothing_pct": 0,
+      "liquify_max_pct": {
+        "face": 0,
+        "body": 0,
+        "eye": 0
+      },
+      "grain_level": 0,
+      "avoid": [
+        "cast xanh",
+        "highlight cháy"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "product",
+      "name": {
+        "vi": "Sản phẩm",
+        "en": "Product"
+      },
+      "goal": "Đúng màu, sạch",
+      "tone": {
+        "contrast_delta": -3,
+        "saturation_delta": 0,
+        "warmth_delta": 0
+      },
+      "skin_retouch_level": 0,
+      "default_smoothing_pct": 0,
+      "liquify_max_pct": {
+        "face": 0,
+        "body": 0,
+        "eye": 0
+      },
+      "grain_level": 0,
+      "avoid": [
+        "sai màu so với thật"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "newborn",
+      "name": {
+        "vi": "Sơ sinh",
+        "en": "Newborn"
+      },
+      "goal": "Dịu dàng, ấm",
+      "tone": {
+        "contrast_delta": -5,
+        "saturation_delta": -5,
+        "warmth_delta": 1
+      },
+      "skin_retouch_level": 1,
+      "default_smoothing_pct": 20,
+      "liquify_max_pct": {
+        "face": 0,
+        "body": 0,
+        "eye": 0
+      },
+      "grain_level": 1,
+      "avoid": [
+        "làm đều da quá mức",
+        "cast vàng/xanh"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "elderly",
+      "name": {
+        "vi": "Người lớn tuổi",
+        "en": "Elderly portrait"
+      },
+      "goal": "Phẩm giá, kết cấu",
+      "tone": {
+        "contrast_delta": 3,
+        "saturation_delta": 0,
+        "warmth_delta": 0.5
+      },
+      "skin_retouch_level": 1,
+      "default_smoothing_pct": 15,
+      "liquify_max_pct": {
+        "face": 2,
+        "body": 0,
+        "eye": 0
+      },
+      "grain_level": 1,
+      "avoid": [
+        "xoá nếp nhăn",
+        "trẻ hoá giả"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "mens",
+      "name": {
+        "vi": "Chân dung nam",
+        "en": "Men's portrait"
+      },
+      "goal": "Khoẻ khoắn, tự nhiên",
+      "tone": {
+        "contrast_delta": 5,
+        "saturation_delta": -3,
+        "warmth_delta": 0
+      },
+      "skin_retouch_level": 1,
+      "default_smoothing_pct": 15,
+      "liquify_max_pct": {
+        "face": 3,
+        "body": 0,
+        "eye": 3
+      },
+      "grain_level": 1,
+      "avoid": [
+        "da quá mịn/hồng",
+        "V-line quá đà"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "aodai",
+      "name": {
+        "vi": "Áo dài / trang phục truyền thống",
+        "en": "Ao dai / traditional costume"
+      },
+      "goal": "Đúng màu vải, thanh lịch",
+      "tone": {
+        "contrast_delta": 0,
+        "saturation_delta": 3,
+        "warmth_delta": 0.5
+      },
+      "skin_retouch_level": 2,
+      "default_smoothing_pct": 30,
+      "liquify_max_pct": {
+        "face": 3,
+        "body": 3,
+        "eye": 4
+      },
+      "grain_level": 1,
+      "avoid": [
+        "biến dạng hoa văn",
+        "sai màu lụa"
+      ],
+      "confidence": "estimate"
+    },
+    {
+      "id": "night_neon",
+      "name": {
+        "vi": "Đêm / neon",
+        "en": "Night / neon"
+      },
+      "goal": "Không khí, cast màu cố ý",
+      "tone": {
+        "contrast_delta": 15,
+        "saturation_delta": 10,
+        "warmth_delta": 0
+      },
+      "skin_retouch_level": 1,
+      "default_smoothing_pct": 20,
+      "liquify_max_pct": {
+        "face": 2,
+        "body": 0,
+        "eye": 3
+      },
+      "grain_level": 2,
+      "avoid": [
+        "nhiễu màu",
+        "da ám tím ngoài ý muốn"
+      ],
+      "confidence": "estimate"
+    }
+  ]
+}

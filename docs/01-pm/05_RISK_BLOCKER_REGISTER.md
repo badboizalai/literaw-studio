@@ -1,0 +1,38 @@
+# 05 — Risk & Blocker Register
+
+Thang điểm: Xác suất (P) 1–5 × Tác động (I) 1–5 = Mức (≥15 Cao 🔴, 8–14 TB 🟠, ≤7 Thấp 🟢). Review mỗi sprint planning.
+
+## 1. Rủi ro (RISK)
+| ID | Rủi ro | P | I | Mức | Giảm thiểu | Owner | Trigger |
+|---|---|---|---|---|---|---|---|
+| RISK-001 | Build LibRaw (C++) cho MSVC khi cross-compile từ WSL thất bại / không ổn định | 4 | 4 | 🔴16 | Release build trên GitHub Actions windows-latest + vcpkg; WSL chỉ dev; dự phòng `rawler` thuần Rust | TL | Spike S0 fail |
+| RISK-002 | wgpu trong Tauri webview: đưa frame preview lên UI chậm (copy CPU) | 4 | 4 | 🔴16 | Spike S0 so sánh 3 phương án (surface overlay, shared texture, JPEG/WebP stream); chấp nhận overlay native window | TL/FE | Latency > 33ms |
+| RISK-003 | Fuji X-Trans demosaic chậm/chất lượng kém (worm artifact) | 3 | 4 | 🟠12 | Markesteijn GPU; thử X-veon (ONNX); test bộ RAF riêng | IMG | |
+| RISK-004 | Model AI không có license thương mại phù hợp | 3 | 5 | 🔴15 | Model license gate; ưu tiên MIT/Apache; tự train model nhỏ trên dataset có quyền | AI | |
+| RISK-005 | DirectML không ổn định trên GPU/driver cũ | 3 | 3 | 🟠9 | CPU fallback, blocklist driver, test matrix GPU | AI/QA | |
+| RISK-006 | "Đẹp" mang tính chủ quan → preset/retouch không được thị trường chấp nhận | 4 | 4 | 🔴16 | Context profiles + Amount + A/B test với beta; khảo sát ≥150 photographer; Trend Curator | PO/IMG | SUS/NPS thấp |
+| RISK-007 | Retouch quá đà → da nhựa/méo mặt, gây phản cảm | 3 | 4 | 🟠12 | Beauty guardrails, mặc định nhẹ, cảnh báo | AI | |
+| RISK-008 | Hiệu năng không đạt NFR trên máy 8GB/iGPU | 3 | 4 | 🟠12 | Preview pyramid, tile, giới hạn cache, đo sớm từ S2 | TL | |
+| RISK-009 | Hiệu chỉnh màu sai so với kỳ vọng "giống Lightroom" | 3 | 3 | 🟠9 | Golden test, black-box so sánh (REA-02), profile tương thích | IMG | |
+| RISK-010 | SmartScreen cảnh báo installer chưa có uy tín | 4 | 3 | 🟠12 | Ký code (Azure Trusted Signing/EV), phát hành dần để tích uy tín | QA | |
+| RISK-011 | Phạm vi phình (scope creep) do nhiều trend mới | 4 | 3 | 🟠12 | Change control, trend pack cập nhật qua preset (không cần code) | PM | |
+| RISK-012 | Vi phạm pháp lý khi reverse engineering phần mềm bên thứ ba | 2 | 5 | 🟠10 | Playbook REA + clean-room + Legal duyệt (`06-research/10_REA...`) | PM/Legal | |
+| RISK-013 | Luật BVDLCN VN (hiệu lực 2026) với dữ liệu khuôn mặt | 2 | 4 | 🟢8 | Xử lý local, telemetry opt-in không chứa ảnh, tư vấn luật | PM | |
+| RISK-014 | Thiếu nhân sự Rust/GPU/color science | 3 | 4 | 🟠12 | Tuyển sớm, tư vấn bán thời gian, tài liệu onboarding | PM | |
+| RISK-015 | Camera mới (RAW format mới) không đọc được | 3 | 3 | 🟠9 | Cập nhật LibRaw theo quý; DNG converter fallback | TL | |
+| RISK-016 | Crack/phân phối lậu | 4 | 2 | 🟠8 | License offline ed25519, giá hợp lý, giá trị qua preset pack cập nhật | PO | |
+| RISK-017 | Dữ liệu trend từ social khó thu thập hợp lệ (login wall, ToS) | 5 | 3 | 🔴15 | Trend Curator thủ công, API chính thức, phỏng vấn; không scrape trái ToS | TC | |
+
+## 2. Blocker hiện tại (BLK)
+| ID | Blocker | Ảnh hưởng | Hành động | Owner | Trạng thái |
+|---|---|---|---|---|---|
+| BLK-001 | Môi trường research cloud chặn domain VN/CN (cellphones, tinhte, zhihu, bilibili…) | Không đọc được thông số preset gốc | Đã thêm 10 domain vào allowlist (2026-12-16); 小红书/抖音/TikTok/FB vẫn cần đăng nhập → thu thập thủ công | PM | Đang xử lý |
+| BLK-002 | Chưa có bộ ảnh RAW test có quyền sử dụng (đa hãng, đa tông da châu Á) | Không chạy được golden test/kiểm chứng preset | Lấy CC0 từ raw.pixls.us (xác minh license) + buổi chụp riêng có model release | QA | Mở |
+| BLK-003 | Chưa chốt tên thương mại + domain | Branding, installer, ký code | PO quyết định trước S9 | PO | Mở |
+| BLK-004 | Chưa có chứng chỉ ký code | Release beta | Đăng ký Azure Trusted Signing (cần xác minh danh tính doanh nghiệp/cá nhân) | QA | Mở |
+| BLK-005 | Chưa có ý kiến luật sư về reverse engineering & BVDLCN | Hạn chế dùng REA trên phần mềm bên thứ ba | Thuê tư vấn 1 buổi | PM | Mở |
+| BLK-006 | Chưa tuyển đủ vai trò (Color Scientist, AI Eng) | Trễ P1/P3 | Tuyển/hợp đồng | PM | Mở |
+| BLK-008 | Trọng số BiSeNet face parsing phổ biến train trên CelebAMask-HQ (dataset chỉ cho nghiên cứu phi thương mại) → không dùng thương mại được | Mask da/mắt/môi (retouch cốt lõi) | Tìm model/dataset license thương mại (vd. MediaPipe segmentation Apache-2.0, hoặc tự gán nhãn dataset ảnh người Á có model release + train BiSeNet); Legal xác nhận | AI | Mở |
+| BLK-009 | Ước lượng implement ≈ 790 ngày-người vs năng lực ≈ 715 (thiếu ~10%) | Trễ GA | Dời hạng mục v1.1/v2 (~32 ngày), thuê ngoài nội dung (tooltip GIF, guide, video), hoặc +1 FE | PM | Mở |
+| BLK-010 | Phương án đưa preview lên UI chưa chốt (BLK-ARCH-01) | Hiệu năng slider | Spike 3 ngày IMP-UI-002 trong S0 | TL | Mở |
+| BLK-007 | Chưa có máy test GPU đa cấu hình | Test perf/compat | Mua/thuê 4 máy | PM | Mở |

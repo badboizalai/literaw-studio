@@ -1,0 +1,318 @@
+# 02 — Kế hoạch Unit Test — LiteRAW Studio
+
+- **Mục đích:** Liệt kê test case unit cụ thể (TC-UNIT-xxx) theo crate/module, kèm ví dụ code.
+- **Phạm vi:** Rust crates (`lr-color`, `lr-curves`, `lr-preset`, `lr-pipeline`, `lr-io`, `lr-ai` pre/post, `lr-update`) và frontend TS (Vitest).
+- **Chủ sở hữu:** QA + Tech Lead + Frontend
+- **Trạng thái:** Draft
+- **Liên kết:** `01_TEST_STRATEGY.md`, `03_INTEGRATION_TEST_PLAN.md`, `../06-research/06_FEATURE_MATRIX.md`
+
+Quy ước: ID `TC-UNIT-<MODULE>-nnn`; Pri: H/M/L; Loại: E (example), P (property), S (snapshot), F (fuzz). Dung sai float: `1e-5` (f32) trừ khi ghi khác.
+
+---
+
+## 1. `lr-color` — Màu & cân bằng trắng
+
+| ID | Mô tả | Kỳ vọng | Loại | Pri |
+|---|---|---|---|---|
+| TC-UNIT-COLOR-001 | WB: temp 5500K/tint 0 là identity trên camera D55 | Hệ số = [1,1,1] ± 1e-4 | E | H |
+| TC-UNIT-COLOR-002 | WB: tăng temp làm R/B gain tăng dần đơn điệu | gain_R/gain_B đơn điệu theo temp | P | H |
+| TC-UNIT-COLOR-003 | WB từ multipliers camera as-shot → temp/tint → ngược lại | Round-trip sai số <= 20K, tint <= 1 | P | H |
+| TC-UNIT-COLOR-004 | Chuyển ma trận camera→XYZ(D50)→ProPhoto→sRGB cho D65 white | (1,1,1) ± 1e-4 | E | H |
+| TC-UNIT-COLOR-005 | Ma trận 3x3 khả nghịch: M · M⁻¹ = I | sai số < 1e-5 | P | H |
+| TC-UNIT-COLOR-006 | Bradford adaptation D65→D50→D65 round trip | ΔE2000 < 0.01 | E | M |
+| TC-UNIT-COLOR-007 | sRGB OETF/EOTF round-trip toàn dải [0,1] | sai số < 1e-6 | P | H |
+| TC-UNIT-COLOR-008 | Display P3, ProPhoto transfer function round-trip | < 1e-5 | P | M |
+| TC-UNIT-COLOR-009 | Gamut clipping: giá trị ngoài sRGB được map giữ hue (không đổi dấu kênh) | hue lệch < 1° | E | M |
+| TC-UNIT-COLOR-010 | ΔE2000: kiểm theo bộ dữ liệu Sharma (34 cặp) | sai số <= 1e-4 so bảng tham chiếu | E | H |
+| TC-UNIT-COLOR-011 | RGB→Lab→RGB round-trip với 10^5 mẫu ngẫu nhiên in-gamut | ΔE2000 < 1e-3 | P | H |
+| TC-UNIT-COLOR-012 | Không NaN/Inf với input 0, âm nhỏ, > 1 (HDR 16.0) | luôn finite | P | H |
+| TC-UNIT-COLOR-013 | Exposure +1EV nhân 2 trong linear | pixel×2 ± 1e-6 | E | H |
+| TC-UNIT-COLOR-014 | Black/white point clamp, không đảo thứ tự | out ∈ [0,1], monotone | P | M |
+| TC-UNIT-COLOR-015 | Ma trận DCP/Adobe DNG ColorMatrix1/2 nội suy theo temp (illuminant interpolation) | giá trị trung gian nằm giữa 2 ma trận | E | M |
+
+```rust
+// crates/lr-color/tests/wb.rs
+use lr_color::wb::{multipliers_from_temp_tint, temp_tint_from_multipliers};
+use proptest::prelude::*;
+
+proptest! {
+    // TC-UNIT-COLOR-003
+    #[test]
+    fn wb_roundtrip(temp in 2500.0f32..12000.0, tint in -100.0f32..100.0) {
+        let cam = test_camera_d55();
+        let m = multipliers_from_temp_tint(&cam, temp, tint);
+        let (t2, ti2) = temp_tint_from_multipliers(&cam, m);
+        prop_assert!((t2 - temp).abs() <= 20.0, "temp {temp} -> {t2}");
+        prop_assert!((ti2 - tint).abs() <= 1.0);
+    }
+}
+
+// TC-UNIT-COLOR-004
+#[test]
+fn d65_white_maps_to_one() {
+    let m = lr_color::matrices::xyz_d65_to_srgb_linear();
+    let out = m.mul_vec([0.95047, 1.0, 1.08883]);
+    for c in out { assert!((c - 1.0).abs() < 1e-4); }
+}
+
+// TC-UNIT-COLOR-010
+#[test]
+fn delta_e_2000_sharma() {
+    for (l1, l2, expected) in sharma_pairs() {
+        let got = lr_color::delta_e::ciede2000(l1, l2);
+        assert!((got - expected).abs() < 1e-4, "{l1:?} {l2:?}: {got} != {expected}");
+    }
+}
+```
+
+## 2. `lr-curves` — Curve, tone, HSL, Color Grading
+
+| ID | Mô tả | Kỳ vọng | Loại | Pri |
+|---|---|---|---|---|
+| TC-UNIT-CURVE-001 | Curve với điểm (0,0),(1,1) = identity | f(x)=x ± 1e-6 | E | H |
+| TC-UNIT-CURVE-002 | Nội suy monotone cubic (Fritsch-Carlson/PCHIP): điểm điều khiển tăng → f không giảm | f(x1)<=f(x2) ∀ x1<x2 | P | H |
+| TC-UNIT-CURVE-003 | Curve đi qua chính xác các điểm điều khiển | f(xi)=yi ± 1e-6 | P | H |
+| TC-UNIT-CURVE-004 | Không overshoot: f ∈ [min(y), max(y)] giữa các điểm | thỏa | P | H |
+| TC-UNIT-CURVE-005 | Thêm/xóa điểm: tối đa 16 điểm; 2 điểm cùng x bị từ chối | Err(DuplicateX) | E | M |
+| TC-UNIT-CURVE-006 | Bake LUT 4096 mẫu khớp đánh giá trực tiếp | sai số < 1e-5 | P | M |
+| TC-UNIT-CURVE-007 | Curve per-channel (R/G/B) độc lập | kênh khác không đổi | E | M |
+| TC-UNIT-CURVE-008 | HSL: tổng trọng số của 8 band (đỏ, cam, vàng, lục, aqua, lam, tím, magenta) tại mọi hue = 1 (partition of unity) | |Σw−1| < 1e-5 | P | H |
+| TC-UNIT-CURVE-009 | HSL: trọng số mỗi band liên tục theo hue (không nhảy) | |w(h)−w(h+0.1°)| < 0.01 | P | H |
+| TC-UNIT-CURVE-010 | HSL band cam bao phủ da châu Á (hue ~15–35°): dịch Hue cam +10 không đổi màu xanh lá | pixel lục không đổi (ΔE<0.5) | E | H |
+| TC-UNIT-CURVE-011 | HSL tất cả slider = 0 → identity | ΔE2000 < 0.01 | E | H |
+| TC-UNIT-CURVE-012 | Saturation = −100 → ảnh xám (R=G=B) | max kênh − min kênh < 1e-4 | E | M |
+| TC-UNIT-CURVE-013 | Color Grading 3-way: Shadow/Mid/Highlight mask tổng = 1, balance dịch biên đúng | |Σ−1|<1e-5 | P | M |
+| TC-UNIT-CURVE-014 | Tone: contrast 0 = identity; HL −100 không làm sáng hơn input | out<=in với vùng sáng | P | M |
+| TC-UNIT-CURVE-015 | Vibrance bảo vệ tông da: pixel hue 15–35° sat thấp-trung tăng ít hơn các hue khác cùng sat | Δsat_skin < Δsat_other | E | H |
+
+```rust
+// TC-UNIT-CURVE-002
+proptest! {
+    #[test]
+    fn curve_is_monotone(mut ys in prop::collection::vec(0.0f32..1.0, 3..16)) {
+        ys.sort_by(|a,b| a.partial_cmp(b).unwrap());
+        let xs: Vec<f32> = (0..ys.len()).map(|i| i as f32/(ys.len()-1) as f32).collect();
+        let c = Curve::from_points(xs.iter().cloned().zip(ys.iter().cloned()).collect()).unwrap();
+        let mut prev = c.eval(0.0);
+        for i in 1..=1000 {
+            let v = c.eval(i as f32/1000.0);
+            prop_assert!(v + 1e-6 >= prev, "non-monotone at {i}");
+            prev = v;
+        }
+    }
+}
+
+// TC-UNIT-CURVE-008
+proptest! {
+    #[test]
+    fn hsl_weights_partition_of_unity(h in 0.0f32..360.0) {
+        let w = lr_curves::hsl::band_weights(h);
+        prop_assert_eq!(w.len(), 8);
+        prop_assert!((w.iter().sum::<f32>() - 1.0).abs() < 1e-5);
+        prop_assert!(w.iter().all(|x| *x >= 0.0));
+    }
+}
+```
+
+## 3. `lr-preset` — Preset, .xmp, .cube, sidecar
+
+| ID | Mô tả | Kỳ vọng | Loại | Pri |
+|---|---|---|---|---|
+| TC-UNIT-PRESET-001 | Preset JSON serialize→deserialize round-trip | bằng nhau (Eq) | P | H |
+| TC-UNIT-PRESET-002 | Snapshot JSON preset "Tone kem" ổn định (không đổi thứ tự key) | insta snapshot khớp | S | H |
+| TC-UNIT-PRESET-003 | Preset Amount 0 = identity; 100 = áp đủ; 200 = ngoại suy, clamp hợp lệ | theo bảng | E | H |
+| TC-UNIT-PRESET-004 | Amount nội suy tuyến tính trong không gian tham số (trừ curve/HSL nội suy từng điểm) | giá trị giữa | P | M |
+| TC-UNIT-PRESET-005 | Preset thiếu field → dùng default, không panic | Ok với default | E | H |
+| TC-UNIT-PRESET-006 | Preset field lạ (phiên bản mới) → giữ trong `extra` khi ghi lại (forward compat) | không mất field | E | H |
+| TC-UNIT-PRESET-007 | Import `.xmp` LR: Temperature/Tint, Exposure2012, Contrast2012, Highlights2012, Shadows2012, Whites2012, Blacks2012 → tham số tương ứng | map đúng | E | H |
+| TC-UNIT-PRESET-008 | Import `.xmp`: Texture, Clarity2012, Dehaze, Vibrance, Saturation | map đúng | E | H |
+| TC-UNIT-PRESET-009 | Import `.xmp`: ToneCurvePV2012 (+R/G/B), điểm "x, y" 0–255 → 0–1 | map đúng, monotone | E | H |
+| TC-UNIT-PRESET-010 | Import `.xmp`: HueAdjustment/Saturation/LuminanceAdjustment{Red..Magenta} → HSL 8 band | map đúng | E | H |
+| TC-UNIT-PRESET-011 | Import `.xmp`: SplitToning / ColorGrade{Shadow,Mid,Highlight}{Hue,Sat,Lum} → Color Grading | map đúng | E | M |
+| TC-UNIT-PRESET-012 | Import `.xmp`: tham số không hỗ trợ (vd. LensProfile, GrainSize) → danh sách `unsupported`, không lỗi | warning list đúng | E | H |
+| TC-UNIT-PRESET-013 | `.xmp` có namespace/thứ tự attr khác nhau, dạng element thay vì attribute | parse như nhau | E | M |
+| TC-UNIT-PRESET-014 | `.xmp` hỏng (XML không đóng), XXE payload, entity lồng sâu | Err, không panic, không đọc file ngoài | F | H |
+| TC-UNIT-PRESET-015 | Export `.xmp` rồi import lại: tham số hỗ trợ giữ nguyên (round-trip) | sai số <= 1e-3 | P | M |
+| TC-UNIT-PRESET-016 | `.cube` 1D/3D: parse LUT_3D_SIZE 17/33/65, DOMAIN_MIN/MAX, comment | LUT đúng kích thước | E | H |
+| TC-UNIT-PRESET-017 | `.cube` sai số dòng, giá trị ngoài domain, size > 129 | Err cụ thể | F | H |
+| TC-UNIT-PRESET-018 | Trilinear/tetrahedral interp: LUT identity cho output = input | sai số < 1e-5 | E | H |
+| TC-UNIT-SIDE-001 | Sidecar `.literaw.json` ghi atomic (tmp + rename), không để file dở | không file `.tmp` còn lại | E | H |
+| TC-UNIT-SIDE-002 | Sidecar migration v1→v2→v3 theo chuỗi, dữ liệu giữ nguyên | snapshot khớp | S | H |
+| TC-UNIT-SIDE-003 | Sidecar phiên bản tương lai (v99) → mở read-only, cảnh báo, không ghi đè | flag read_only | E | H |
+| TC-UNIT-SIDE-004 | Sidecar hỏng JSON → backup `.bak` + dùng default, không crash | có `.bak` | E | H |
+| TC-UNIT-SIDE-005 | Undo/redo history stack giới hạn N, serialize tùy chọn | đúng N | E | M |
+| TC-UNIT-SIDE-006 | Đường dẫn Unicode/dấu cách/tiếng Việt (vd. `Ảnh cưới/Chị Hạnh.RAF`) | tạo đúng sidecar | E | H |
+
+```rust
+// TC-UNIT-PRESET-007 / 012
+#[test]
+fn import_xmp_basic_and_unsupported() {
+    let xmp = include_str!("fixtures/lr_warm_cream.xmp");
+    let r = lr_preset::xmp::import(xmp).unwrap();
+    assert_eq!(r.preset.basic.exposure, 0.35);
+    assert_eq!(r.preset.basic.contrast, 12.0);
+    assert!(r.unsupported.contains(&"LensProfileEnable".to_string()));
+    insta::assert_json_snapshot!(r.preset);
+}
+
+// TC-UNIT-PRESET-014 (XXE)
+#[test]
+fn xmp_rejects_external_entities() {
+    let evil = r#"<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a SYSTEM "file:///etc/passwd">]>
+        <x:xmpmeta xmlns:x="adobe:ns:meta/"><r>&a;</r></x:xmpmeta>"#;
+    assert!(lr_preset::xmp::import(evil).is_err());
+}
+
+// TC-UNIT-SIDE-002
+#[test]
+fn sidecar_migrates_chain() {
+    for v in ["v1","v2"] {
+        let raw = std::fs::read_to_string(format!("tests/fixtures/sidecar_{v}.json")).unwrap();
+        let s = lr_preset::sidecar::load_str(&raw).unwrap();
+        assert_eq!(s.schema_version, lr_preset::sidecar::CURRENT);
+        insta::assert_json_snapshot!(format!("migrated_{v}"), s);
+    }
+}
+```
+
+## 4. `lr-pipeline`, `lr-io`, `lr-raw` (logic thuần)
+
+| ID | Mô tả | Kỳ vọng | Loại | Pri |
+|---|---|---|---|---|
+| TC-UNIT-PIPE-001 | Node cache: đổi tham số node N chỉ invalid node N..cuối | node < N còn cache | E | H |
+| TC-UNIT-PIPE-002 | Đổi tham số không ảnh hưởng (vd. crop) không invalid demosaic | cache hit | E | H |
+| TC-UNIT-PIPE-003 | Cache eviction LRU theo ngân sách RAM | tổng <= budget | E | H |
+| TC-UNIT-PIPE-004 | Tile planner: tile phủ kín ảnh 102MP không chồng sai, có halo đúng | Σ diện tích = tổng; halo >= radius | P | H |
+| TC-UNIT-PIPE-005 | Preview pyramid chọn level theo zoom | level đúng bảng | E | M |
+| TC-UNIT-PIPE-006 | Graph DAG phát hiện vòng lặp | Err(Cycle) | E | M |
+| TC-UNIT-PIPE-007 | Hash tham số ổn định (cùng giá trị → cùng hash, kể cả -0.0/0.0) | bằng | P | H |
+| TC-UNIT-RAW-001 | Orientation EXIF 1–8 → ma trận xoay đúng | bảng 8 giá trị | E | H |
+| TC-UNIT-RAW-002 | Crop + straighten: tọa độ biên, xoay ±45°, tỷ lệ khóa | đúng | P | M |
+| TC-UNIT-RAW-003 | Parse EXIF: ngày, ống kính, ISO, tiêu cự, tiếng Việt trong IPTC | đúng | E | M |
+| TC-UNIT-RAW-004 | Mã lỗi LibRaw → enum lỗi thân thiện, có key i18n | mỗi lỗi có key | E | M |
+| TC-UNIT-IO-001 | Cache thumbnail SQLite: insert/get/evict, schema migration | đúng | E | M |
+| TC-UNIT-IO-002 | Tên file export: template `{name}_{seq}`, ký tự cấm Windows, tên dài > 260 | sanitize đúng | P | H |
+| TC-UNIT-IO-003 | Không bao giờ mở file gốc ở chế độ ghi (kiểm tra OpenOptions) | không có `write(true)` trên đường dẫn RAW | E | H |
+| TC-UNIT-AI-001 | Pre-process: resize/normalize tensor đúng mean/std từng model | giá trị tham chiếu | E | H |
+| TC-UNIT-AI-002 | Post-process mask: argmax → class (skin/eyes/lips/hair), resize về ảnh gốc | IoU=1 trên fixture | E | H |
+| TC-UNIT-AI-003 | Landmark: map tọa độ chuẩn hóa → pixel khi ảnh bị crop/xoay | đúng | P | M |
+| TC-UNIT-AI-004 | Model manifest: checksum SHA-256 + license field bắt buộc | thiếu → Err | E | H |
+| TC-UNIT-AI-005 | Chọn execution provider: DirectML nếu có, fallback CPU khi lỗi | đúng thứ tự | E | H |
+| TC-UNIT-RET-001 | High-pass skin smooth: mask da = 0 → ảnh không đổi | bằng input | E | H |
+| TC-UNIT-RET-002 | Skin smooth amount 0 = identity; giữ texture (độ lệch tần số cao >= x%) | thỏa | E | H |
+| TC-UNIT-RET-003 | Mask feather/blur đối xứng, giá trị [0,1] | thỏa | P | M |
+| TC-UNIT-UPD-001 | So sánh semver + kênh stable/beta | đúng | P | M |
+| TC-UNIT-UPD-002 | Verify chữ ký manifest (Ed25519): sai chữ ký → từ chối | Err | E | H |
+| TC-UNIT-UPD-003 | License token offline: hết hạn grace, sai thiết bị → trạng thái đúng | state machine | E | H |
+
+```rust
+// TC-UNIT-PIPE-004
+proptest! {
+    #[test]
+    fn tiles_cover_image(w in 64u32..12000, h in 64u32..9000, t in 256u32..2048, halo in 0u32..64) {
+        let tiles = plan_tiles(w, h, t, halo);
+        let mut covered = 0u64;
+        for tl in &tiles { covered += (tl.core_w as u64) * (tl.core_h as u64); }
+        prop_assert_eq!(covered, w as u64 * h as u64);
+    }
+}
+```
+
+## 5. Frontend (Vitest + Testing Library)
+
+### 5.1 i18n & tooltip (trọng điểm)
+
+| ID | Mô tả | Kỳ vọng | Pri |
+|---|---|---|---|
+| TC-UNIT-I18N-001 | Mọi key trong `vi.json` có trong `en.json` và ngược lại | 0 key thiếu | H |
+| TC-UNIT-I18N-002 | Không có giá trị rỗng/`TODO`/`???` trong cả 2 locale | 0 | H |
+| TC-UNIT-I18N-003 | Placeholder ICU/`{name}` giống nhau giữa vi và en | tập biến bằng nhau | H |
+| TC-UNIT-I18N-004 | Số nhiều/định dạng số (1.234,5 vi vs 1,234.5 en), ngày giờ theo locale | đúng | M |
+| TC-UNIT-I18N-005 | Đổi ngôn ngữ runtime: DOM cập nhật không reload, `document.documentElement.lang` đổi | text mới | H |
+| TC-UNIT-I18N-006 | Ngôn ngữ chọn được lưu & khôi phục; mặc định `vi` | đúng | H |
+| TC-UNIT-I18N-007 | Fallback: key thiếu ở locale mới → hiển thị en, log cảnh báo (không hiện raw key trong prod) | đúng | M |
+| TC-UNIT-I18N-008 | Key không dùng (orphan) được phát hiện bởi script | báo cáo | L |
+| TC-UNIT-I18N-009 | Chuỗi tiếng Việt có dấu giữ NFC (không lẫn NFD) | tất cả NFC | M |
+| TC-UNIT-I18N-010 | Thêm locale giả `zh` chỉ cần thêm file `locales/zh.json` (kiến trúc mở) | load được | M |
+| TC-UNIT-TIP-001 | Mỗi tool trong `toolRegistry` có `tooltip.<id>.title` & `.desc` ở vi và en | 100% | H |
+| TC-UNIT-TIP-002 | Tooltip tool nâng cao có thêm `.tip`/`.example` (mẹo + ví dụ) | có | M |
+| TC-UNIT-TIP-003 | Hover 400ms hiện tooltip; rời → ẩn; Esc đóng; focus bàn phím cũng hiện | đúng | H |
+| TC-UNIT-TIP-004 | Tooltip đổi ngôn ngữ ngay khi đang mở | text mới | M |
+| TC-UNIT-TIP-005 | Tooltip có `role="tooltip"` + `aria-describedby` | đúng | H |
+| TC-UNIT-TIP-006 | Tooltip hiển thị shortcut theo OS (Ctrl) và link "Xem sổ hướng dẫn" tới đúng anchor | đúng | M |
+| TC-UNIT-UI-001 | Slider: double-click reset về default; phím mũi tên ±step, Shift ±10 step | đúng | H |
+| TC-UNIT-UI-002 | Slider debounce/throttle gọi IPC tối đa 1 lần/frame | số call | M |
+| TC-UNIT-UI-003 | 3 tầng UI (One-click/Cơ bản/Chuyên sâu) ẩn/hiện panel đúng, nhớ lựa chọn | đúng | H |
+| TC-UNIT-UI-004 | Store edit: undo/redo đồng bộ với core qua mock IPC | đúng | H |
+| TC-UNIT-UI-005 | Sổ hướng dẫn: tìm kiếm tiếng Việt không dấu ("tuong phan" tìm "tương phản") | tìm thấy | M |
+
+```ts
+// src/lib/i18n/__tests__/completeness.test.ts  — TC-UNIT-I18N-001/002/003
+import vi from '../../../../locales/vi.json';
+import en from '../../../../locales/en.json';
+import { describe, it, expect } from 'vitest';
+
+const flat = (o: any, p = ''): Record<string, string> =>
+  Object.entries(o).reduce((a, [k, v]) =>
+    typeof v === 'object' && v !== null ? { ...a, ...flat(v, `${p}${k}.`) } : { ...a, [`${p}${k}`]: String(v) }, {});
+
+const vf = flat(vi), ef = flat(en);
+const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
+
+describe('i18n completeness', () => {
+  it('same key set', () => {
+    expect(Object.keys(vf).filter(k => !(k in ef))).toEqual([]);
+    expect(Object.keys(ef).filter(k => !(k in vf))).toEqual([]);
+  });
+  it('no empty/placeholder values', () => {
+    for (const [k, v] of [...Object.entries(vf), ...Object.entries(ef)])
+      expect(v.trim(), k).not.toMatch(/^$|^TODO|^\?\?\?/);
+  });
+  it('same interpolation variables', () => {
+    for (const k of Object.keys(vf)) expect(vars(vf[k]), k).toBe(vars(ef[k]));
+  });
+});
+
+// src/lib/tools/__tests__/tooltips.test.ts — TC-UNIT-TIP-001
+import { toolRegistry } from '../registry';
+it('every tool has tooltip title+desc in both locales', () => {
+  for (const t of toolRegistry) {
+    for (const f of [vf, ef]) {
+      expect(f[`tooltip.${t.id}.title`], t.id).toBeTruthy();
+      expect(f[`tooltip.${t.id}.desc`], t.id).toBeTruthy();
+    }
+  }
+});
+
+// TC-UNIT-TIP-003 + 004
+import { render, screen, fireEvent } from '@testing-library/svelte';
+import ToolButton from '../ToolButton.svelte';
+import { setLocale } from '$lib/i18n';
+it('shows tooltip on hover and follows live locale switch', async () => {
+  vi.useFakeTimers();
+  render(ToolButton, { id: 'skin_smooth' });
+  await fireEvent.mouseEnter(screen.getByRole('button'));
+  vi.advanceTimersByTime(400);
+  expect(await screen.findByRole('tooltip')).toHaveTextContent(/Làm mịn da/);
+  await setLocale('en');
+  expect(await screen.findByRole('tooltip')).toHaveTextContent(/Skin smoothing/i);
+});
+```
+
+## 6. Ma trận truy vết (rút gọn)
+
+| Tính năng (Feature Matrix) | Test Unit chính |
+|---|---|
+| Basic (WB, Exp, HL/Sh…) | COLOR-001..014, CURVE-014 |
+| Curve, HSL 8 kênh, Color Grading, LUT | CURVE-001..015, PRESET-016..018 |
+| Preset JSON + import .xmp, Amount 0–200 | PRESET-001..015 |
+| Mask / Retouch (mịn da high-pass) | RET-001..003, AI-001..003 |
+| Preview pyramid, tile export, node cache | PIPE-001..007 |
+| Sidecar non-destructive | SIDE-001..006, IO-003 |
+| i18n VI/EN, tooltip, sổ hướng dẫn | I18N-001..010, TIP-001..006, UI-005 |
+
+## 7. Quy tắc viết test
+- Tên test mô tả hành vi; chứa ID `TC-UNIT-…` trong doc-comment để truy vết (script `xtask trace` quét).
+- Không dùng `sleep`; dùng fake timers/clock injection.
+- Fixture nhỏ (< 100KB) đặt trong repo; fixture lớn ở `07_TEST_DATA_MANAGEMENT.md`.
+- Mỗi bug đã sửa thêm 1 test hồi quy gắn ID bug (`REG-<issue>`).
