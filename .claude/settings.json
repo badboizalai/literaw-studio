@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "tools/hooks/guard-approved-spec.sh" }] },
+      { "matcher": "Bash", "hooks": [{ "type": "command", "command": "tools/hooks/guard-bash.sh" }] }
+    ],
+    "PostToolUse": [
+      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "bash -c 'f=$(python3 -I -c \"import json,sys;print((json.load(sys.stdin).get(\\\"tool_input\\\") or {}).get(\\\"file_path\\\",\\\"\\\"))\"); case \"$f\" in *.rs) rustfmt --edition 2024 \"$f\" >/dev/null 2>&1;; esac; exit 0'" }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "bash -c 'cargo run -q -p speclint -- check specs/features/SPEC-F00-monorepo-ci >/dev/null 2>&1 || echo \"speclint: có lỗi spec (chạy cargo run -p speclint -- check specs)\" >&2; exit 0'" }] }
+    ]
+  }
+}
