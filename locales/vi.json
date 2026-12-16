@@ -1252,5 +1252,12 @@
       "gpu": "GPU: {name}",
       "memory": "Bộ nhớ: {mb} MB"
     }
+  },
+  "app": {
+    "shell": {
+      "placeholder": {
+        "label": "Khung ứng dụng LiteRAW Studio"
+      }
+    }
   }
 }
