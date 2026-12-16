@@ -47,3 +47,12 @@ Ghi các mâu thuẫn phát hiện khi viết spec và quyết định của Tec
 | DEC-033 | NFR-034 (tất định) vs mask AI khác GPU | NFR-034 áp cho pipeline **không AI**. Mask AI: tính một lần, **cache theo (hash ảnh, model@version)** cục bộ; giữa các provider yêu cầu IoU ≥ 0.98 so với tham chiếu CPU |
 | DEC-034 | Node đồ thị A01–A04 cần sửa SPEC-P02; `face_index` cần sửa SPEC-P13 | Chấp nhận; thực hiện bằng change proposal **CHG-001 (P02)**, **CHG-002 (P13)** trước khi P02/P13 Approved |
 | DEC-035 | Tổng VRAM model có thể vượt NFR-018 | Scheduler M02 **nạp tuần tự + giải phóng LRU**, không bao giờ giữ đồng thời quá ngân sách NFR-018; quá ngân sách → chạy CPU cho model kém ưu tiên |
+
+## Đợt 4 (sau SPEC-P03..P05)
+| ID | Mâu thuẫn | Quyết định |
+|---|---|---|
+| DEC-036 | Highlight reconstruction ở N04 (demosaic) vs N07 (P02) | **Đặt cuối node demosaic N04** (cần dữ liệu CFA/clip trước khi trộn kênh); sửa P02 bằng **CHG-003** |
+| DEC-037 | Dải hue da khác nhau ở 4 tài liệu | Hai khái niệm tách biệt: (1) **Mục tiêu đánh giá** (Concept §4.1): Lab h_ab 42–55°, tâm 48°, C* 18–28; (2) **Dải bảo vệ da** cho mask/skin_protect: h_ab 20–75°, trọng số mềm (raised-cosine) đỉnh 48°, nhân với mask da AI khi có. Mọi spec dẫn chiếu DEC-037 |
+| DEC-038 | Ngưỡng ColorChecker không thống nhất | **ΔE00 trung bình ≤ 3.0, max ≤ 6.0** (Concept §3) sau profile, D50/2°; CPU≈GPU p95 ≤ 0.5 |
+| DEC-039 | Năng lực moxcms chưa chứng minh | Thêm **spike 2 ngày ở S1 (T-P04 spike)**: ICC v4 đọc/ghi, chuyển Rec.2020→sRGB/P3/AdobeRGB, so với lcms2 ΔE00 ≤ 0.1; không đạt → dùng lcms2 (MIT) |
+| DEC-040 | Nguy cơ bằng sáng chế: guided filter, dark-channel dehaze, local Laplacian | Mở **RISK-018**; Legal làm rà soát FTO (freedom-to-operate) trước Beta. Thiết kế giữ phương án thay thế (bilateral grid / domain transform cho tone; dehaze dựa atmospheric model khác) sau trait chung |

@@ -1,0 +1,59 @@
+{
+  "$comment": "SPEC-P05 golden manifest (Draft). sha256 điền khi nhập dữ liệu. Ảnh tổng hợp sinh bởi tools/golden-gen (seed cố định, deterministic). Đo bằng SPEC-P04 measure::{mt1, delta_e_2000}. Hằng số tone/DRT provisional: golden chỉ đóng băng sau review Imaging (Q-P05-13).",
+  "spec": "SPEC-P05",
+  "version": 1,
+  "measurement": {
+    "mt1": "DRT v1 → XYZ D65 → Bradford D50 → Lab (SPEC-P04 plan §3.10)",
+    "angular_error": "acos(ê·ĝ / |ê||ĝ|) trong không gian camera, độ",
+    "halo": "max_{d∈[2,64] px} |L*(d) − L*_plateau|, plateau = median L* tại d ∈ [0.10·LE, 0.15·LE] (plan §4.4)",
+    "texture_energy": "Σ D_t² trên mask da tham chiếu (σ₁, σ₂ plan §5.3)",
+    "adapter_class_factor": { "dgpu": 1.0, "legacy": 1.25, "igpu": 1.5, "software": 2.0 }
+  },
+  "sets": [
+    { "id": "SYN-WB", "desc": "12 illuminant (blackbody 2500/3200/4000/5000/6500/8000/10000 K + daylight D50/D65/D75 + F2/F11 phổ CIE) × Duv {−0.01, 0, +0.01}; cảnh: thẻ xám 18%, 24 patch phổ ColorChecker, vùng da (40% khung), vùng màu bão hòa, vùng clip; camera ảo nonluther_gauss (SPEC-P04 SYN-CC); mosaic Bayer + DNG tags",
+      "license": "dự án; phổ qua colour-science BSD-3 (Q-P04-12)" },
+    { "id": "AWB-REAL", "desc": "≥ 50 RAW dự án tự chụp có thẻ xám (trong nhà, đèn LED, huỳnh quang, hoàng hôn, bóng râm), GT = neutral thẻ xám", "license": "dự án", "status": "S5" },
+    { "id": "SYN-HL", "desc": "Ground truth chưa clip (scene HDR tổng hợp: trời gradient, đèn, da bóng, áo trắng, vật màu sáng) → clip từng kênh ở 1.0 trước WB → mosaic; biến thể clip 1/2/3 kênh; ảnh RAW thật 10 tệp có cháy sáng (G2 con)",
+      "license": "dự án" },
+    { "id": "SYN-EDGE", "desc": "Bước −4/+2 EV: biên thẳng đứng, tròn r = 0.1·LE, chéo 30°; texture nhiễu 0.1 EV mỗi phía; 6000×4000 và 1500×1000", "license": "dự án" },
+    { "id": "SYN-EXP", "desc": "10 cảnh tổng hợp (histogram chuẩn) lệch phơi sáng −3, −2, −1, 0, +1, +2 EV; 3 cảnh low-key/high-key cố ý", "license": "dự án" },
+    { "id": "SYN-SKIN", "desc": "Patch Oklab: da (h 40–76°, C 0.04–0.12, L 0.45–0.9) × 64, xám × 8, bão hòa (C 0.15–0.3) × 64 mọi hue; ảnh chân dung tổng hợp có mask da tham chiếu", "license": "dự án" },
+    { "id": "G1", "desc": "04_GOLDEN G1: ramp/gradient/stress (âm nhỏ, 0, 2^16)", "license": "dự án" },
+    { "id": "G2", "desc": "04_GOLDEN G2: 30 RAW đại diện (chung SPEC-P03/P04), ≥ 10 chân dung có mask da tham chiếu", "license": "CC0/dự án" },
+    { "id": "G6", "desc": "04_GOLDEN G6 non-RAW (hl_reconstruct = clip mặc định RGB)", "license": "dự án/CC0" },
+    { "id": "AUTO-SET", "desc": "≥ 50 ảnh đa dạng (chân dung, cưới, phong cảnh, đêm, ngược sáng, low-key cố ý); chấm thủ công 3 người", "license": "dự án", "status": "S5" }
+  ],
+  "recipes": {
+    "R00_neutral": {},
+    "R20_wb": [ { "wb": { "mode": "custom", "temp_k": 3200, "tint": 0 } }, { "wb": { "mode": "custom", "temp_k": 7500, "tint": 20 } }, { "wb": { "mode": "auto" } } ],
+    "R21_exposure": [ { "exposure": { "ev": 1.0 } }, { "exposure": { "ev": -2.0 } }, { "exposure": { "ev": 0.0, "hl_reconstruct": "clip" } } ],
+    "R22_tone": [ { "tone": { "highlights": -100, "shadows": 100 } }, { "tone": { "whites": 50, "blacks": -50, "contrast": 50 } }, { "tone": { "contrast": -100 } }, { "tone": { "shadows": 100, "method": "llf" } } ],
+    "R23_presence": [ { "presence": { "texture": 50 } }, { "presence": { "texture": -100 } }, { "presence": { "clarity": 50 } }, { "presence": { "clarity": -50 } }, { "presence": { "dehaze": 50 } }, { "presence": { "dehaze": -50 } } ],
+    "R24_vibsat": [ { "vibrance": 50 }, { "saturation": 50 }, { "saturation": -100 } ],
+    "R25_basic_mix": [ { "wb": { "mode": "custom", "temp_k": 5200, "tint": 5 }, "exposure": { "ev": 0.4 }, "tone": { "highlights": -40, "shadows": 30, "whites": -10, "blacks": 10, "contrast": -15 }, "presence": { "texture": -15, "clarity": -10 }, "vibrance": 15 } ]
+  },
+  "cases": [
+    { "id": "TC-GOLD-TONE-001", "set": "SYN-WB", "op": "auto_wb", "gate": { "angular_median_deg": 3.0, "angular_max_deg": 8.0, "skin_bias_deg_max": 2.0, "deterministic": true },
+      "report_only": { "set": "AWB-REAL", "metric": "angular_median_deg" } },
+    { "id": "TC-GOLD-TONE-002", "set": "SYN-HL", "op": "hl_reconstruct", "methods": ["clip", "opposed"],
+      "gate": { "opposed": { "hue_oklab_median_deg_1_2_channels": 10.0, "monotone_no_channel_decrease": true, "outside_clip_plus_8px_bit_identical": true },
+                "clip": { "clipped_region_oklab_chroma_max": 0.01 }, "any_non_off": { "magenta_fringe_pixels": 0 } } },
+    { "id": "TC-GOLD-TONE-003", "set": "SYN-EDGE", "recipe": "R22_tone", "methods": ["guided", "llf"], "levels": ["L0", "L2"], "measure": "mt1",
+      "gate": { "halo_dL_max": 3.0 } },
+    { "id": "TC-GOLD-TONE-004", "set": "G2", "recipe": "R23_presence", "measure": "mt1",
+      "gate": { "de00_mean": 0.15, "de00_p95": 0.5, "ssim_min": 0.995, "skin_protect_texture_energy_ratio_max": 0.55, "skin_protect_negative_identical": true } },
+    { "id": "TC-GOLD-TONE-005", "set": "SYN-SKIN", "recipe": "R24_vibsat",
+      "gate": { "sat_minus100_chroma_max": 1e-6, "lightness_abs_err_max": 1e-4, "vib50_skin_rel_chroma_gain_max": 0.08, "sat50_rel_chroma_gain": 0.5, "hue_shift_deg_max": 1.0, "skin_dC_max": 1.5 } },
+    { "id": "TC-GOLD-TONE-006", "set": "G2+G6", "recipe": ["R20_wb", "R21_exposure", "R22_tone", "R25_basic_mix"], "measure": "mt1",
+      "gate": { "basic": { "de00_mean": 0.05, "de00_p95": 0.15, "ssim_min": 0.999 }, "skin": { "dH_deg_max": 1.0, "dC_max": 1.5 } },
+      "maps_to": ["TC-GOLD-001", "TC-GOLD-002", "TC-GOLD-003"] },
+    { "id": "TC-INT-PIPE-003", "set": "G1+G2", "recipe": "R25_basic_mix", "compare": "gpu_vs_cpu", "measure": "mt1", "gate": { "de00_max": 0.5 } },
+    { "id": "TC-INT-PIPE-005", "set": "G2", "recipe": "R23_presence", "compare": "gpu_vs_cpu", "gate": { "ssim_min": 0.995, "de00_p95": 0.5 } },
+    { "id": "TC-INT-PIPE-009", "set": "G2", "recipe": ["R22_tone", "R23_presence"], "compare": "tile512_vs_fullframe@L0", "measure": "mt1", "gate": { "de00_mean": 0.02, "de00_max": 0.2 } },
+    { "id": "TC-INT-TONE-002", "set": "G2", "recipe": ["R22_tone", "R23_presence"], "compare": "preview_L2_upsampled_vs_export_L0_downsampled", "measure": "mt1",
+      "gate": { "de00_p95": 1.0 }, "exempt": "texture ở L2 (REQ-P05-13) — kiểm texture ở 1:1" },
+    { "id": "TC-INT-TONE-004", "set": "G1+G2+G6", "recipe": ["R20_wb", "R21_exposure", "R22_tone", "R23_presence", "R24_vibsat"], "compare": "gpu_vs_cpu", "adapters": ["dgpu", "igpu", "software"], "measure": "mt1",
+      "gate": { "de00_mean": 0.1, "de00_p95": 0.5, "de00_max": 1.0, "nan_inf": 0 } },
+    { "id": "TC-INT-TONE-003", "set": "SYN-EXP+AUTO-SET", "op": "auto_tone", "gate": { "syn_key_abs_ev_max": 0.5, "manual_improved_fraction_min": 0.8, "time_ms_max": 20, "deterministic": true } }
+  ]
+}

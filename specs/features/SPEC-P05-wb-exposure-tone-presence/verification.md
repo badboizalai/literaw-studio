@@ -1,0 +1,68 @@
+---
+id: VER-P05
+spec: SPEC-P05
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-P05
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng |
+|---|---|---|---|---|
+| AC-P05-01 | REQ-P05-02, -03 | TC-UNIT-COLOR-001, -002, -003 | Chưa chạy | |
+| AC-P05-02 | REQ-P05-04, -23 | TC-UNIT-WB-001 | Chưa chạy | |
+| AC-P05-03 | REQ-P05-05 | TC-GOLD-TONE-001 | Chưa chạy | |
+| AC-P05-04 | REQ-P05-06, -07 | TC-INT-TONE-001 | Chưa chạy | |
+| AC-P05-05 | REQ-P05-08 | TC-UNIT-COLOR-013 | Chưa chạy | |
+| AC-P05-06 | REQ-P05-09 | TC-UNIT-TONE-001, TC-GOLD-TONE-002 | Chưa chạy | |
+| AC-P05-07 | REQ-P05-10, -11 | TC-UNIT-CURVE-014, TC-UNIT-COLOR-014, TC-UNIT-TONE-002 | Chưa chạy | |
+| AC-P05-08 | REQ-P05-15 | TC-GOLD-TONE-003 | Chưa chạy | |
+| AC-P05-09 | REQ-P05-12..14 | TC-INT-PIPE-009, TC-INT-TONE-002 | Chưa chạy | |
+| AC-P05-10 | REQ-P05-16, -17 | TC-INT-PIPE-005, TC-GOLD-TONE-004 | Chưa chạy | |
+| AC-P05-11 | REQ-P05-17b | TC-UNIT-CURVE-012, -015, TC-GOLD-TONE-005 | Chưa chạy | |
+| AC-P05-12 | REQ-P05-18 | TC-UNIT-TONE-003 | Chưa chạy | |
+| AC-P05-13 | REQ-P05-19 | TC-INT-TONE-003 (M) | Chưa chạy | |
+| AC-P05-14 | REQ-P05-20, -21 | TC-INT-PIPE-003, -019, TC-INT-TONE-004 | Chưa chạy | |
+| AC-P05-15 | §5 | TC-PERF-TONE-001, -002, -003 | Chưa chạy | |
+| AC-P05-16 | REQ-P05-22 | TC-UNIT-TONE-004 | Chưa chạy | |
+| (contract) | uniform layout | TC-UNIT-TONE-005 | Chưa chạy | |
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu (A / B / C) | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Slider Basic → frame p95 (24MP fit) | 16 / 33 / 60 ms | | | |
+| Tổng GPU N05–N10 @L2 | 6 / 12 / 25 ms | | | |
+| N08 guided @L2 · @L0 | 1,5/10 · 4/30 · 12/120 ms | | | |
+| N08 llf @L2 · @L0 | 6/60 · 15/150 · 50/600 ms | | | |
+| N10 @L2 · @L0 | 3/25 · 8/60 · 25/250 ms | | | |
+| H opposed @L0 · half-size | 4/1 · 10/3 · 40/10 ms | | | |
+| Vib/Sat @L2 | 0,1 / 0,3 / 1 ms | | | |
+| Auto WB / Auto tone | ≤ 20 / 20 / 40 ms | | | |
+| Eyedropper | ≤ 10 ms | | | |
+| VRAM tạm @L2 (guided / llf) | ≤ 24 / 48 MB | | | |
+| VRAM tile 512² @L0 · lưới hệ số | ≤ 16 MB · ≤ 40 MB | | | |
+
+## 3. Golden/Ảnh
+- SYN-WB angular median/max ___ · AWB-REAL (báo cáo) ___
+- SYN-HL hue median (opposed) ___ · viền magenta ___
+- SYN-EDGE halo (guided L0/L2, llf L0/L2) ___
+- Skin: vib +50 ΔC/C ___ · skin_protect energy ratio ___ · ΔH/ΔC G2 ___
+- AUTO-SET: tỉ lệ cải thiện ___ (3 người chấm)
+- Spike S-P05-1 (guided vs llf) → Q-P05-10: ___
+- Spike S-P05-2 (DRT c/s, biên độ slider) → giá trị chốt: ___ ; người duyệt Imaging: ___
+- Golden mới + người duyệt: ___
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] `edit.basic.wb_mode`, `edit.basic.highlight_recovery`, `edit.basic.tone_method`, `edit.basic.texture_skin_protect` (4 trường vi/en)
+- [ ] `edit.wb.picker`, `edit.wb.preset.*`, `edit.wb.picker_out_of_range`, `common.error.wb_pick_clipped`
+- [ ] Guide `#can-bang-trang`, `#phoi-sang-va-tone`, `#chi-tiet-quang-hoc`
+- [ ] Bàn phím: slider ←/→, Shift ×10, double-click reset, Esc hủy eyedropper
+
+## 5. Hiến chương
+- [ ] 4.1–4.4  - [ ] 8.1/9 clean-room (mục "Nguồn tham khảo" mọi PR; không mã GPL)  - [ ] Legal: bằng sáng chế (Q-P05-06), dataset (Q-P05-07)
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-P05-01…17; CHG (T-P05-27).
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  Imaging: ___  UX/Content: ___  Legal: ___  PM: ___

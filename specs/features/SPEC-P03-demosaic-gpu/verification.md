@@ -1,0 +1,62 @@
+---
+id: VER-P03
+spec: SPEC-P03
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-P03
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-P03-01 | REQ-P03-01 | TC-UNIT-DEMOS-001 | Chưa chạy | |
+| AC-P03-02 | REQ-P03-02 | TC-UNIT-DEMOS-002 | Chưa chạy | |
+| AC-P03-03 | REQ-P03-03..05, -18 | TC-GOLD-DEMOS-001, -002 | Chưa chạy | |
+| AC-P03-04 | REQ-P03-18 | TC-GOLD-DEMOS-003 | Chưa chạy | |
+| AC-P03-05 | REQ-P03-07, -13 | TC-INT-PIPE-001, TC-INT-PIPE-002 | Chưa chạy | |
+| AC-P03-06 | REQ-P03-13 | TC-INT-PIPE-019, TC-INT-PIPE-012 | Chưa chạy | |
+| AC-P03-07 | REQ-P03-10, -11 | TC-INT-PIPE-009, TC-UNIT-PIPE-004, TC-UNIT-DEMOS-003 | Chưa chạy | |
+| AC-P03-08 | REQ-P03-08, -09 | TC-UNIT-DEMOS-004 | Chưa chạy | |
+| AC-P03-09 | REQ-P03-06 | TC-PERF-DEMOS-001, TC-INT-PIPE-010 | Chưa chạy | |
+| AC-P03-10 | REQ-P03-12 | TC-PERF-DEMOS-002 | Chưa chạy | |
+| AC-P03-11 | REQ-P03-14, -15 | TC-UNIT-DEMOS-005, TC-INT-PIPE-015 | Chưa chạy | |
+| AC-P03-12 | REQ-P03-16 | TC-UNIT-DEMOS-006 | Chưa chạy | |
+| AC-P03-13 | REQ-P03-07 | TC-INT-PIPE-016, TC-INT-PIPE-017 | Chưa chạy | |
+| AC-P03-14 | §5 | TC-PERF-DEMOS-003, -004 | Chưa chạy | |
+| (contract) | REQ-P03-08 | TC-UNIT-DEMOS-007…010 | Chưa chạy | |
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu (A / B / C) | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| N01 24MP | 0.5 / 1.5 / 6 ms | | | |
+| Half-size Bayer 24MP | 1 / 3 / 10 ms | | | |
+| Half-size X-Trans 26MP | 1.5 / 4 / 15 ms | | | |
+| Upload 24MP | 5 / 8 / 25 ms | | | |
+| RCD 24MP | 8 / 20 / 80 ms | | | |
+| HQ-Bayer 24MP | 25 / 60 / 250 ms | | | |
+| M1 26MP | 25 / 60 / 250 ms | | | |
+| M3 26MP | 90 / 250 / 1 200 ms | | | |
+| ROI 512² settled | 3 / 8 / 30 ms | | | |
+| Zoom 100% tile đầu e2e | — / ≤ 200 ms / — | | | |
+| CPU RCD 24MP / M3 26MP | — / 1.2 s, 6 s / 3 s, 15 s | | | |
+| VRAM tạm/tile | ≤ 48 MB (Bayer 1024²) · ≤ 36 MB (X-Trans 512²) | | | |
+
+## 3. Golden/Ảnh
+- Bảng hiệu chỉnh CPSNR (T-P03-07, -10, -12, -15) — ngưỡng tạm → ngưỡng chốt (Imaging ký): ___
+- CPSNR GT-24: RCD ___ dB · HQ ___ dB · M1 ___ dB · M3 ___ dB
+- Artefact: false color ___ · zipper ___ · maze M1 ___ / M3 ___
+- Black bias do kẹp âm N01 (Q-P03-11): ___
+- Golden G2 mới (danh sách + người duyệt): ___
+- Báo cáo oracle LibRaw (tham khảo): ___
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] `edit.detail.demosaic_method` + option keys vi/en  - [ ] tooltip 4 trường  - [ ] mục guide `03-chinh-sua-co-ban#chi-tiet-quang-hoc`  - [ ] dropdown bàn phím (U03)
+
+## 5. Hiến chương
+- [ ] Điều 3 (bench + baseline)  - [ ] 4.1–4.4 (f32, CPU ref, không clip trên, golden duyệt)  - [ ] 8.2/9.1 (clean-room: mục "Nguồn tham khảo" ở mọi PR thuật toán; không GPL trong cây phụ thuộc)  - [ ] 10.1  - [ ] 12.1
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-P03-01…12; CHG đề xuất (T-P03-22): HL ở N04, enum `amaze`→`hq`, P01 LinearRaw.
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  Imaging: ___  PM: ___

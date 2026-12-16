@@ -22,6 +22,7 @@ Thang điểm: Xác suất (P) 1–5 × Tác động (I) 1–5 = Mức (≥15 Ca
 | RISK-015 | Camera mới (RAW format mới) không đọc được | 3 | 3 | 🟠9 | Cập nhật LibRaw theo quý; DNG converter fallback | TL | |
 | RISK-016 | Crack/phân phối lậu | 4 | 2 | 🟠8 | License offline ed25519, giá hợp lý, giá trị qua preset pack cập nhật | PO | |
 | RISK-017 | Dữ liệu trend từ social khó thu thập hợp lệ (login wall, ToS) | 5 | 3 | 🔴15 | Trend Curator thủ công, API chính thức, phỏng vấn; không scrape trái ToS | TC | |
+| RISK-018 | Thuật toán có thể vướng bằng sáng chế (guided filter, dark-channel dehaze, local Laplacian…) | 2 | 4 | 🟢8 | Rà soát FTO với luật sư trước Beta; thuật toán thay thế sau trait chung (DEC-040) | PM/Legal | |
 
 ## 2. Blocker hiện tại (BLK)
 | ID | Blocker | Ảnh hưởng | Hành động | Owner | Trạng thái |

@@ -1,0 +1,43 @@
+{
+  "$comment": "SPEC-P04 golden manifest (Draft). sha256 điền khi nhập dữ liệu. DCP/ICC bên thứ ba KHÔNG được commit (REQ-P04-11/21). MT-0/MT-1: plan §3.10.",
+  "spec": "SPEC-P04",
+  "version": 1,
+  "measurement": {
+    "mt0": "Lab D50 từ working Rec.2020 × k (k khớp Y ô 19–24), Yn = 1",
+    "mt1": "DRT v1 (SPEC-P05) → XYZ D65 → Bradford D50 → Lab, không clip",
+    "export_files": "04_GOLDEN §3: giải mã tệp → Lab D50",
+    "adapter_class_factor": { "dgpu": 1.0, "legacy": 1.25, "igpu": 1.5, "software": 2.0 }
+  },
+  "sets": [
+    { "id": "SYN-CC", "desc": "ColorChecker 24 phổ × illuminant {D65, StdA} × camera ảo {luther_cie1931, nonluther_gauss_600_540_460}; sinh bởi tools/cc-synth (seed cố định) thành mosaic Bayer + DNG tags tổng hợp (CM1/CM2, FM tùy biến thể)",
+      "license": "dự án; dữ liệu phổ qua colour-science BSD-3 (Q-P04-12)" },
+    { "id": "CC-RAW", "desc": "ColorChecker Classic chụp bởi dự án: Sony A7 IV, Canon R6 II, Nikon Z6 II, Fujifilm X-T5, Panasonic S5 II, OM-1 × {daylight/flash D50–D65, tungsten StdA}; Lab tham chiếu đo spectro của chính chart",
+      "license": "dự án", "status": "chờ IMP-COL-006 (S8)" },
+    { "id": "DCP-SYN", "desc": "DCP tổng hợp do tools/dcp-gen sinh: 1-illum, 2-illum, HSM 90×30×1, HSM 36×8×16 sRGB-γ, LookTable 36×8×16, có/không FM; + 5 tệp hỏng (cắt cụt, dims quá lớn, thiếu CM1, IFD vòng, magic sai)",
+      "license": "dự án" },
+    { "id": "ICC-SET", "desc": "Profile do tools/icc-gen/moxcms sinh: sRGB, Display P3, AdobeRGB-compatible, Rec.2020 γ2.4, ProPhoto; + 1 profile màn hình LUT-based tổng hợp (mAB/mBA)", "license": "dự án" },
+    { "id": "G6", "desc": "Non-RAW (04_GOLDEN G6): JPEG sRGB, TIFF 16-bit ProPhoto, PNG Display P3, HEIC, WebP có ICC", "license": "dự án/CC0" },
+    { "id": "G1-RAMP", "desc": "Gradient 16-bit tuyến tính, lưới 17³ working, màu stress (laser, 2^16, âm nhỏ)", "license": "dự án" },
+    { "id": "G2", "desc": "30 RAW đại diện (chung SPEC-P03)", "license": "CC0/dự án" }
+  ],
+  "cases": [
+    { "id": "TC-GOLD-COLOR-001", "set": "SYN-CC", "measure": "mt0",
+      "gate": { "luther": { "de00_max": 0.5 }, "nonluther": { "de00_mean": 3.0 } } },
+    { "id": "TC-GOLD-COLOR-002", "set": "CC-RAW", "profile": "vn_neutral", "measure": "mt0",
+      "gate": { "per_body_per_illuminant": { "de00_mean": 3.0, "de00_max": 6.0 } },
+      "report_only": { "profile": "camera_matrix", "target": { "de00_mean": 4.0, "de00_max": 9.0 } },
+      "report_extra": ["patch_1_dark_skin", "patch_2_light_skin", "hue_lab_deg"] },
+    { "id": "TC-GOLD-COLOR-003", "set": "DCP-SYN", "compare": "literaw_vs_tools/dcp-ref", "measure": "mt1",
+      "gate": { "de00_max": 0.1 }, "malformed": "phải trả lỗi có kiểm soát" },
+    { "id": "TC-GOLD-COLOR-004", "set": "ICC-SET+G1-RAMP", "compare": ["analytic_vs_icc_lut", "icc_lut_vs_moxcms_direct", "moxcms_vs_lcms2"],
+      "gate": { "de00_max": 0.5, "de00_mean": 0.1, "in_gamut_shift_by_knee_de00_max": 0.3, "oog_hue_shift_deg_max": 1.0 } },
+    { "id": "TC-GOLD-COLOR-005", "set": "G6", "params": "default", "compare": "export_same_space_vs_source",
+      "gate": { "de00_max_in_gamut": 0.5, "skin_hue_shift_deg_max_prophoto_to_srgb": 1.0 } },
+    { "id": "TC-GOLD-COLOR-006", "set": "G2", "recipe": ["R00_neutral", "R10_export_sizes"],
+      "gate": { "basic": { "de00_mean": 0.05, "de00_p95": 0.15, "ssim_min": 0.999 }, "export_icc": { "de00_mean": 0.10, "de00_p95": 0.3, "ssim_min": 0.998 } } },
+    { "id": "TC-INT-COLOR-001", "set": "G1-RAMP+G2+G6", "compare": "gpu_vs_cpu", "nodes": ["N05+N06", "N18"], "measure": "mt1",
+      "gate": { "de00_mean": 0.1, "de00_p95": 0.5, "de00_max": 1.0, "nan_inf": 0 } },
+    { "id": "TC-INT-PIPE-018", "set": "G6", "files": ["tiff16_prophoto", "png_p3"], "targets": ["srgb", "display_p3"],
+      "gate": { "icc_embedded_valid": true, "skin_hue_shift_deg_max": 1.0 } }
+  ]
+}

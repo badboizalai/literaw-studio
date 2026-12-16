@@ -1,0 +1,65 @@
+{
+  "$comment": "SPEC-P03 golden manifest (Draft). Ảnh lưu testdata/ (git-lfs) theo 08-qa/07_TEST_DATA_MANAGEMENT; sha256 điền khi nhập ảnh (T-P03-02). Không dùng ảnh có license không rõ (Kodak/McMaster bị loại — Q-P03-10). Metric & MT-1: SPEC-P04 contracts.",
+  "spec": "SPEC-P03",
+  "version": 1,
+  "measurement": {
+    "camera_space_to_lab": "MT-1cam: camera-native → ×wb_as_shot → camera_to_working (P04, profile=camera_matrix) → MT-1 (DRT v1 → sRGB → Lab D50)",
+    "cpsnr": "10·log10(1/MSE) trên RGB tuyến tính [0,1] chuẩn hóa theo white GT, bỏ viền 16 px",
+    "adapter_class_factor": { "dgpu": 1.0, "legacy": 1.25, "igpu": 1.5, "software": 2.0 }
+  },
+  "sets": [
+    {
+      "id": "GT-24",
+      "desc": "24 ảnh RGB tuyến tính ground-truth (raw.pixls.us data-unique CC0 → demosaic CPU HQ → downsample ×4 Lanczos), 2–3MP; phủ da người Á, vải hoa văn, kiến trúc, lá cây, chữ, trời",
+      "license": "CC0 (nguồn) / dự án (dẫn xuất)",
+      "files": "testdata/demosaic/gt24/*.exr (TBD tên + sha256)",
+      "mosaics": ["bayer_rggb", "bayer_bggr", "xtrans_phase0", "xtrans_phase3"]
+    },
+    {
+      "id": "SYN-CHART",
+      "desc": "Chart tổng hợp sinh xác định bởi tools/golden-gen (seed cố định)",
+      "license": "dự án",
+      "files": [
+        "siemens_star_2048.exr", "zone_plate_2048.exr", "slanted_edge_5deg_2048.exr",
+        "flat_gray_noise_iso100.exr", "flat_gray_noise_iso3200.exr", "flat_gray_noise_iso12800.exr",
+        "all_zero_256.raw16", "all_saturated_256.raw16", "checker_1px_max_256.raw16"
+      ]
+    },
+    {
+      "id": "G2",
+      "desc": "30 RAW đại diện (04_GOLDEN §2): RAF X-Trans (X-T3/X-T4/X-H2/X-T50), RAF Bayer/GFX, ARW (A7 III/IV, A7R V 61MP), CR3 (R5/R6 II), NEF (Z6 II/Z8), RW2, ORF, DNG (điện thoại, Leica)",
+      "license": "raw.pixls.us CC0 hoặc tự chụp có release",
+      "files": "testdata/raw/g2/* (TBD)"
+    },
+    {
+      "id": "BIG",
+      "desc": "RAW lớn cho tile/perf: ARW 61MP (Bayer), RAF 40MP (X-Trans), GFX 102MP (Bayer)",
+      "license": "raw.pixls.us CC0",
+      "files": "testdata/raw/big/* (TBD)"
+    }
+  ],
+  "cases": [
+    { "id": "TC-GOLD-DEMOS-001", "set": "GT-24", "mosaic": ["bayer_rggb", "bayer_bggr"], "algos": ["rcd", "hq"],
+      "gate": { "cpsnr_db_min": { "rcd": 38.0, "hq": "rcd+0.3" } }, "status": "provisional — hiệu chỉnh T-P03-02" },
+    { "id": "TC-GOLD-DEMOS-002", "set": "GT-24", "mosaic": ["xtrans_phase0", "xtrans_phase3"], "algos": ["markesteijn1", "markesteijn3"],
+      "gate": { "cpsnr_db_min": { "markesteijn1": 35.0, "markesteijn3": "markesteijn1+0.5" } }, "status": "provisional" },
+    { "id": "TC-GOLD-DEMOS-003", "set": "SYN-CHART", "algos": ["rcd", "hq", "markesteijn1", "markesteijn3"],
+      "gate": { "false_color_max": { "rcd": 2.0, "hq": 1.5, "markesteijn1": 2.0, "markesteijn3": 1.5 },
+                "zipper_max": 0.02,
+                "maze_ratio_max": { "markesteijn1": 2.0, "markesteijn3": 1.5 } } },
+    { "id": "TC-GOLD-DEMOS-004", "set": "G2", "recipe": "R00_neutral", "algos": ["auto@settled_l0"],
+      "gate": { "bayer": { "de00_mean": 0.05, "de00_p95": 0.2, "ssim_min": 0.999 },
+                "xtrans": { "de00_mean": 0.10, "de00_p95": 0.4, "ssim_min": 0.998 } },
+      "note": "Hồi quy so golden đã duyệt cùng adapter-class (04_GOLDEN §4); cập nhật golden cần Imaging duyệt (Hiến chương 4.4)" },
+    { "id": "TC-INT-PIPE-001", "set": "G2+SYN-CHART", "cfa": "bayer", "compare": "gpu_vs_cpu",
+      "gate": { "de00_mean": 0.3, "de00_p95": 0.5, "de00_p99": 1.0 } },
+    { "id": "TC-INT-PIPE-002", "set": "G2+SYN-CHART", "cfa": "xtrans", "compare": "gpu_vs_cpu",
+      "gate": { "de00_mean": 0.5, "de00_p95_excl_edges": 0.5, "de00_p99": 1.5 }, "edge_mask": "Sobel(L*) > 10 giãn 1 px" },
+    { "id": "TC-INT-PIPE-009", "set": "BIG", "compare": "tile_vs_full",
+      "gate": { "core_bit_identical": true, "de00_max": 0.1 } },
+    { "id": "TC-INT-PIPE-010", "set": "G2", "compare": "halfsize_vs_rcd_downscaled",
+      "gate": { "de00_mean": 1.0 } },
+    { "id": "TC-INT-PIPE-019", "set": "SYN-CHART", "files": ["all_zero_256.raw16", "all_saturated_256.raw16", "checker_1px_max_256.raw16"],
+      "gate": { "nan_inf_count": 0 } }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.app/schema/lrprofile/1.json",
+  "title": "LiteRAW camera profile (.lrprofile.json) — SPEC-P04 (Draft; bản thật sinh từ Rust/schemars, DEC-012)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "name_key", "source", "license", "provenance"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^(camera_matrix|vn_neutral|vn_portrait_soft|camera_[a-z0-9_]+)$" },
+    "name_key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$", "description": "i18n key, vd. edit.profile.name.vn_neutral" },
+    "source": { "enum": ["builtin", "lrprofile"] },
+    "camera_match": {
+      "type": "array", "maxItems": 64,
+      "items": { "type": "object", "additionalProperties": false, "required": ["make", "model"],
+        "properties": { "make": { "type": "string" }, "model": { "type": "string" } } },
+      "description": "Rỗng = áp cho mọi camera (dùng ma trận của ảnh)"
+    },
+    "matrices": {
+      "type": "object", "additionalProperties": false,
+      "description": "Bỏ trống = dùng ma trận của ảnh (DNG tags / LibRaw cam_xyz)",
+      "properties": {
+        "cm1": { "$ref": "#/$defs/mat3" }, "cm2": { "$ref": "#/$defs/mat3" },
+        "fm1": { "$ref": "#/$defs/mat3" }, "fm2": { "$ref": "#/$defs/mat3" },
+        "illum1_cct": { "type": "number", "minimum": 1667, "maximum": 100000 },
+        "illum2_cct": { "type": "number", "minimum": 1667, "maximum": 100000 }
+      }
+    },
+    "hsm": { "$ref": "#/$defs/table", "description": "Hue/Sat map (ProPhoto linear HSV) — dims ≤ 90×30×30" },
+    "look": { "$ref": "#/$defs/table" },
+    "base_ev_offset": { "type": "number", "minimum": -2, "maximum": 2, "default": 0 },
+    "license": { "type": "string", "description": "SPDX hoặc 'LicenseRef-LiteRAW-Project'" },
+    "provenance": { "type": "string", "description": "Nguồn dữ liệu (chart chụp bởi dự án, ngày, máy) — không trích từ Adobe/hãng" }
+  },
+  "$defs": {
+    "mat3": { "type": "array", "minItems": 3, "maxItems": 3,
+      "items": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } } },
+    "table": {
+      "type": "object", "additionalProperties": false,
+      "required": ["hue_divs", "sat_divs", "val_divs", "encoding", "data_b64"],
+      "properties": {
+        "hue_divs": { "type": "integer", "minimum": 1, "maximum": 90 },
+        "sat_divs": { "type": "integer", "minimum": 2, "maximum": 30 },
+        "val_divs": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "encoding": { "enum": ["linear", "srgb_gamma"] },
+        "data_b64": { "type": "string", "description": "f32 LE (ΔH°, Sscale, Vscale) theo thứ tự val→hue→sat như DNG Spec" }
+      }
+    }
+  }
+}
