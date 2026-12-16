@@ -31,7 +31,7 @@ jobs:
               got = hashlib.sha256(open(n, "rb").read()).hexdigest()
               assert got == want[n], (n, got, want[n])
           PY
-      - name: Convert (tf2onnx) + TFLite reference tensors (ONNX sha256 is not reproducible: lock check applies to upstream files only)
+      - name: "Convert (tf2onnx) + TFLite reference tensors (ONNX sha256 is not reproducible: lock check applies to upstream files only)"
         run: |
           python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -r spikes/ai-bench/requirements.txt
           /tmp/venv/bin/python -I spikes/ai-bench/scripts/export_onnx.py --models-dir .cache/models --out .cache/models/onnx --all --fp16
