@@ -1,0 +1,6 @@
+{
+  "$comment": "SPEC-F01 route A (UNTESTED). Pin builtin-baseline to a vcpkg commit whose libraw port is 0.22.x before use.",
+  "name": "literaw-libraw-spike",
+  "version": "0.0.0",
+  "dependencies": [ { "name": "libraw", "default-features": false } ]
+}
