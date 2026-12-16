@@ -1,0 +1,12 @@
+name: Task
+description: Implementation task derived from a spec
+labels: [task]
+body:
+  - type: input
+    id: task
+    attributes: { label: Task ID (T-XXX-nn) }
+    validations: { required: true }
+  - type: textarea
+    id: dod
+    attributes: { label: Definition of Done }
+    validations: { required: true }

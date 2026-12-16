@@ -1,0 +1,8 @@
+# Owners per docs/07-engineering/01_REPO_STRUCTURE.md §5 (handles are placeholders until the org exists).
+*                          @tech-lead
+/crates/literaw-gpu/       @gpu-lead
+/crates/literaw-ai/        @ai-lead
+/ui/                       @fe-lead
+/locales/                  @pm-content
+/specs/constitution.md     @tech-lead @pm
+/.github/                  @tech-lead
