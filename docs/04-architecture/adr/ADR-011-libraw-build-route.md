@@ -6,7 +6,7 @@ deciders: []              # Tech Lead (chờ), Legal (license), QA/Release (CI)
 ---
 # ADR-011 — Chọn route build LibRaw: CMake từ submodule, link động (DLL), bindings commit sẵn
 
-> **Bản nháp từ SPEC-F01. Chỉ có bằng chứng Linux**; mọi phần Windows (MSVC, DLL, so sánh Win↔Linux, cargo-xwin) **chưa chạy** — xem `specs/features/SPEC-F01-spike-libraw-build/verification.md`. Quyết định dưới đây là **tạm thời** cho tới khi workflow `spike-libraw.yml` chạy trên `windows-latest`.
+> **Cập nhật 2026-12-16:** đã đo trên `windows-latest` (MSVC 14.52, run 49886965805): route A/B/C đều decode 10/10 file, mosaic + metadata trùng Linux 0 khác biệt; route B build cold 145 s, DLL 1,16 MB (tổng 2,03 MB kèm libz/jpeg62). Chi tiết: `specs/features/SPEC-F01-spike-libraw-build/verification.md` §0b. Trạng thái: **Proposed → chờ Tech Lead + Legal duyệt** (SQ5).
 
 ## Bối cảnh và vấn đề
 RISK-001 (build LibRaw cho MSVC) là rủi ro số 1 của đường găng. ADR-004 (LibRaw + bindgen) tự mâu thuẫn "build tĩnh" vs "DLL động"; `01_CI_CD.md` nightly dùng triplet tĩnh, release dùng DLL; `02_DEV_ENV_WSL.md` §5 dùng `cc` trong `build.rs`. DEC-002 đã quyết **DLL trên Windows**, Linux dev cho phép tĩnh/hệ thống. ADR này giải quyết mâu thuẫn bằng một quy tắc: **LibRaw là thư viện động trên Windows ở mọi cấu hình (kể cả test/nightly)**, và chọn cách build cụ thể.
@@ -25,8 +25,8 @@ RISK-001 (build LibRaw cho MSVC) là rủi ro số 1 của đường găng. ADR-
 - D — cargo-xwin (chỉ dev/smoke; không phát hành).
 - L2 — `libraw-dev` hệ thống (chỉ dev Linux).
 
-## Quyết định (đề xuất, chờ xác nhận bằng số đo Windows)
-1. **Route chính Windows: B** (CMake từ submodule, `BUILD_SHARED_LIBS=ON`, OpenMP tắt, zlib+libjpeg bật). **Dự phòng: A** nếu B không build được trên MSVC. **C không dùng cho Windows** (`cc` chỉ tạo static archive — đã xác nhận trên Linux — nên không thỏa DLL); giữ C làm đường Linux dev/nội bộ không phân phối.
+## Quyết định (đã có số đo Windows; chờ duyệt)
+1. **Route chính Windows: B** (CMake từ submodule, `BUILD_SHARED_LIBS=ON`, OpenMP tắt, zlib+libjpeg bật). **Dự phòng: A** nếu B không build được trên MSVC (đo: A build ~7,5 phút cold, kéo thêm lcms2 + jasper, tên `raw_r.dll`). Installer phải kèm `libraw.dll`, `libz.dll`, `jpeg62.dll` (phát hiện F01-W1). **C không dùng cho Windows** (`cc` chỉ tạo static archive — đã xác nhận trên Linux — nên không thỏa DLL); giữ C làm đường Linux dev/nội bộ không phân phối.
 2. **Linux dev (WSL): L1** = cùng submodule/cùng `sources.txt` qua cmake; `LIBRAW_NO_VENDOR=1` (L2) chỉ để thử nhanh và bị loại khỏi so sánh khi khác bản ghim (đo: Ubuntu 24.04 có 0.21.2, thiếu dữ liệu màu X-T5 và crop khác ở X-T5/GFX100S, mosaic vẫn trùng).
 3. **Phiên bản**: ghim LibRaw **0.22.3** (commit `cf02d66eb5c19d4e46df7aee0582e47a4918509a`), submodule; vá cục bộ đặt ở `third_party/patches`.
 4. **Link**: Windows luôn `dylib` (DLL + import lib); `build.rs` không sao chép DLL; installer đóng gói (SPEC-D01). Trả lời Q1: DLL ở mọi cấu hình Windows.

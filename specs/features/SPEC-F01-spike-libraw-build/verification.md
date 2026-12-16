@@ -6,20 +6,33 @@ date: 2026-12-16
 ---
 # Báo cáo kiểm chứng — SPEC-F01 (Spike LibRaw build)
 
-> **Phạm vi đã chạy: chỉ phần Linux** (container Linux x86_64, không có Windows runner, không có GitHub Actions).
-> Mọi ô Windows (route A/B/C trên MSVC, `dumpbin`, so sánh Win↔Linux, chạy `.exe`) = **CHƯA CHẠY / KHÔNG KẾT LUẬN**.
-> Workflow `.github/workflows/spike-libraw.yml` và các script `tools/ci/*.ps1` đã viết nhưng **chưa từng chạy**.
-> Mọi số liệu dưới đây là đo thật trên máy ghi ở §2.1; thời gian dao động ~±10% giữa các lần chạy.
+> **Cập nhật 2026-12-16 — đã chạy Windows trên GitHub Actions** (`windows-latest` = image `win25-vs2026`, MSVC 14.52, run `49886965805` nhánh `spike/f01-libraw`). Kết quả Windows ở §0b; các ô "chưa chạy" bên dưới thuộc bản Linux ban đầu và được thay bằng §0b khi có mâu thuẫn.
+> Số đo Linux đo trên container ghi ở §2.1; thời gian dao động ~±10% (Linux) và tới ~±40% giữa các lần chạy runner Windows dùng chung.
+
+## 0b. Kết quả Windows (run 49886965805; số liệu lấy từ log job vì artifact không tải được qua proxy review)
+| Route | Build | Thư viện / DLL | Tổng DLL đi kèm | Phụ thuộc runtime | Decode 10 file | So với C (mosaic blake3 + metadata) |
+|---|---|---|---|---|---|---|
+| A vcpkg (`libraw[core]`, classic) | ~7,5 phút cold (vcpkg build 9 gói gồm jasper, lcms2) | `raw_r.lib` / `raw_r.dll` (+ `raw.dll`) | 3,86 MB (6 DLL) | libz, **lcms2**, (jasper, jpeg62 có trong bin) | 10/10 ok | 10/10 trùng |
+| **B CMake submodule** | **145 s cold** (gồm vcpkg zlib + libjpeg-turbo) | `libraw.lib` / `libraw.dll` 1,16 MB, 68 export | **2,03 MB** (libraw + libz + jpeg62) | libz.dll, jpeg62.dll, MSVC CRT | 10/10 ok | 10/10 trùng |
+| C `cc` static | 2 phút 50 s (cả crate) | static, không DLL | — | chỉ MSVC CRT | 10/10 ok | (tham chiếu) |
+
+- **Win↔Linux (SQ3, AC-F01-05/06):** job `compare` so route C Windows với Linux: **0 khác biệt**; A và B trùng C ở cả 10 file ⇒ cả ba route Windows trùng Linux. Phiên bản báo về: `0.22.3-Release`, source SHA `cf02d66e…` ở mọi route.
+- **Thời gian `unpack` median Windows (route B, ms):** X-T5 1810 · GFX100S 79 · A7 IV 53 · R6 93 · 5D IV 581 · Z6 II 455 · S5 92 · E-M1 III 447 · K-1 559 · Q2 479. Route A/C cùng bậc (C: X-T5 1560–2364 giữa hai run) ⇒ runner dùng chung nhiễu, chỉ dùng làm bậc độ lớn; ngân sách NFR-001 đo lại trên máy tham chiếu (SPEC-F04).
+- **Phát hiện F01-W1:** `cmake --install` không chép `libz.dll`/`jpeg62.dll`; thiếu chúng `decode_report.exe` thoát im lặng (loader lỗi). Đã sửa workflow (chép DLL runtime vào `bin/`) và bước decode giờ fail theo exit code. ⇒ **Installer (SPEC-D01) phải đóng gói libraw.dll + libz.dll + jpeg62.dll** và có smoke test chạy `.exe` sạch.
+- **Phát hiện F01-W2:** vcpkg đặt tên `raw_r.lib`/`raw.lib` (không phải `libraw.lib`) và kéo thêm lcms2/jasper ⇒ `build.rs` dò thêm `raw_r`; route A tăng bề mặt license (JasPer, lcms2) và thời gian build.
+- **Phát hiện F01-W3:** job `compare` ban đầu báo xanh dù không so được (thiếu submodule, lỗi bị nuốt) ⇒ đã sửa (checkout submodule, bash `-eo pipefail`). Bài học cho CI thật: mọi bước kiểm chứng phải fail khi thiếu dữ liệu.
+- Route A còn đỏ ở bước upload artifact (DLL nằm ngoài workspace) — lỗi script, không ảnh hưởng kết quả decode.
+- **cargo-xwin (SQ4)** vẫn bị chặn trong container (aka.ms 403); không cần cho quyết định vì CI Windows thật đã chạy.
 
 ## 0. Câu trả lời spike
 | Câu hỏi | Trả lời | Bằng chứng |
 |---|---|---|
-| SQ1 Route Windows DLL tái lập, ≤ 15'/≤ 2' | **Không kết luận** (chưa chạy trên Windows). Gợi ý từ Linux: build LibRaw 0.22.3 bằng CMake mất 16,8 s (4 core) | §2.1 |
-| SQ2 `literaw-raw-sys` build cả 2 target, cùng phiên bản | **Một phần**: Linux Có (vendored 0.22.3, cả cmake lẫn cc, và system 0.21.2 với bindings regen). Windows: không kết luận | §2.1 |
-| SQ3 Mosaic hash + metadata trùng Win↔Linux | **Không kết luận** (không có Windows). Thay thế: so sánh nội bộ Linux L1 (cmake, `.so`) vs C (cc, static): **0 khác biệt, 10/10 file** | §2.2 |
+| SQ1 Route Windows DLL tái lập, ≤ 15'/≤ 2' | **Có (route B)**: 145 s cold trên windows-latest, DLL 1,16 MB; warm chưa đo riêng (cache sccache/vcpkg) — §0b. Linux:  (chưa chạy trên Windows). Gợi ý từ Linux: build LibRaw 0.22.3 bằng CMake mất 16,8 s (4 core) | §2.1 |
+| SQ2 `literaw-raw-sys` build cả 2 target, cùng phiên bản | **Có**: Windows A/B/C và Linux đều báo 0.22.3 / `cf02d66e` (§0b). Linux chi tiết: : Linux Có (vendored 0.22.3, cả cmake lẫn cc, và system 0.21.2 với bindings regen). Windows: không kết luận | §2.1 |
+| SQ3 Mosaic hash + metadata trùng Win↔Linux | **Có: 0 khác biệt, 10/10 file, cả 3 route** (§0b). Thay thế: so sánh nội bộ Linux L1 (cmake, `.so`) vs C (cc, static): **0 khác biệt, 10/10 file** | §2.2 |
 | SQ4 cargo-xwin dùng được (D1/D2) | **Không (bị chặn)**: `cargo xwin` cài được (v0.25.0) nhưng bước tải MSVC CRT/SDK thất bại: proxy 403 tới `aka.ms` (cần thêm host Microsoft vào allowlist mạng). D1 và D2 chưa thử được | §2.1 |
 | SQ5 Nghĩa vụ license thỏa được | **Dự kiến Có, chờ Legal**: link động (`.so`/DLL), không bật GPL/RawSpeed/DNG SDK; xem `license-obligations.md` | file đó |
-| **Quyết định** | **Chưa Go/No-Go** (gate Windows chưa đo). Phần Linux: Go. Route chính **đề xuất tạm: B** (CMake từ submodule, DLL) · dự phòng A (vcpkg) · dev Linux L1 (submodule) | ADR-011 (đề xuất) |
+| **Quyết định** | **Go.** Route chính Windows **B** (CMake từ submodule, DLL + libz + jpeg62) · dự phòng A (vcpkg; nặng hơn, thêm lcms2/jasper) · C chỉ cho Linux dev/CI · dev Linux L1. Điều kiện: Legal xác nhận nghĩa vụ LGPL/CDDL (SQ5), installer đóng gói 3 DLL (F01-W1) | ADR-011
 
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
