@@ -64,6 +64,8 @@ jobs:
                 -DLIBRAW_SRC="$PWD/third_party/libraw" -DLIBRAW_USE_OPENMP=OFF
           cmake --build build/libraw --config Release
           cmake --install build/libraw --prefix out/libraw
+          # libraw.dll links zlib/libjpeg DLLs; cmake --install does not ship them (finding F01-W1) -> copy runtime deps
+          Copy-Item build/libraw/*.dll out/libraw/bin/ -Exclude libraw.dll -Verbose
           "LIBRAW_DIR=$PWD\out\libraw" >> $env:GITHUB_ENV
           "LIBRAW_ROUTE=B-cmake" >> $env:GITHUB_ENV
           ./tools/ci/libraw-build-info.ps1 -Root out/libraw -Route B -Seconds ((Get-Date)-$t0).TotalSeconds -Out out/build-info.json
@@ -87,6 +89,7 @@ jobs:
         run: |
           ./tools/ci/with-libraw-path.ps1 -- target\release\examples\decode_report.exe `
              --manifest testdata/spike-f01/MANIFEST.json --out out/report-windows.json --repeat 10
+          if ($LASTEXITCODE -ne 0) { Write-Error ("decode_report exit code 0x{0:X8}" -f $LASTEXITCODE); exit 1 }
           # Echo results into the log too (artifact storage may be unreachable from review sandboxes)
           Get-Content out/report-windows.json -Raw
           if (Test-Path out/build-info.json) { Get-Content out/build-info.json -Raw }
