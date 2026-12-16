@@ -1,0 +1,17 @@
+{
+ "packages": [
+  {
+   "name": "literaw-core",
+   "dependencies": [
+    {
+     "name": "literaw-color",
+     "kind": null
+    }
+   ]
+  },
+  {
+   "name": "literaw-color",
+   "dependencies": []
+  }
+ ]
+}

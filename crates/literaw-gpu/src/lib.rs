@@ -1,0 +1,10 @@
+//! `literaw-gpu` — wgpu context, buffer/texture pools, pass builder, WGSL shaders.
+//!
+//! Skeleton crate (SPEC-F00 T-F00-02). Real API lands in later specs.
+
+/// Name of this crate; used by the skeleton doc test.
+///
+/// ```
+/// assert_eq!(literaw_gpu::CRATE_NAME, "literaw-gpu");
+/// ```
+pub const CRATE_NAME: &str = "literaw-gpu";

@@ -1,0 +1,6 @@
+# Pinned toolchain (REQ-F00-02). CI reads this file; never use dtolnay/rust-toolchain@stable.
+[toolchain]
+channel = "1.97.0"
+components = ["rustfmt", "clippy"]
+targets = ["x86_64-pc-windows-msvc"]
+profile = "minimal"

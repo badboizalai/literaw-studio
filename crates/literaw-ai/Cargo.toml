@@ -1,0 +1,13 @@
+[package]
+name = "literaw-ai"
+description = "ONNX Runtime wrapper, model registry, downloader, VRAM budgeter."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

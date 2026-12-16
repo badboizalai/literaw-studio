@@ -1,0 +1,11 @@
+//! `literaw-core` — ParamStore, History, PipelineGraph, NodeCache, RenderScheduler, errors; backend traits.
+//!
+//! Skeleton crate (SPEC-F00 T-F00-02). Real API lands in later specs.
+#![forbid(unsafe_code)]
+
+/// Name of this crate; used by the skeleton doc test.
+///
+/// ```
+/// assert_eq!(literaw_core::CRATE_NAME, "literaw-core");
+/// ```
+pub const CRATE_NAME: &str = "literaw-core";

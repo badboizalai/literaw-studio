@@ -1,0 +1,14 @@
+[package]
+name = "literaw-gpu"
+description = "wgpu context, buffer/texture pools, pass builder, WGSL shaders."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+literaw-color = { workspace = true }
+
+[lints]
+workspace = true
