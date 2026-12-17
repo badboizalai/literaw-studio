@@ -57,7 +57,7 @@ Mọi spec còn lại (53 spec) giả định có sẵn một repo chuẩn, CI x
 | REQ-F00-17 | Event | WHEN agent Claude Code sửa file `specs/features/**/spec.md` có `status` ≥ Approved, hook `PreToolUse` SHALL chặn thao tác và hướng dẫn tạo CHG. | 03_REPO_LAYOUT_FOR_SPECS §6, CLAUDE.md |
 | REQ-F00-18 | State | WHILE nhánh có tiền tố `spike/`, CI SHALL chạy các job như PR nhưng branch protection SHALL không cho merge nhánh đó vào `main`. | Constitution 13.1 |
 | REQ-F00-19 | Event | WHEN dev chạy `tools/dev-setup.sh --check` trên WSL Ubuntu 24.04 sạch sau khi cài theo `02_DEV_ENV_WSL.md`, script SHALL kiểm đủ toolchain/gói và in `OK` hoặc danh sách thiếu kèm lệnh sửa. | IMP-FND-004 |
-| REQ-F00-20 | Ubiquitous | PR title SHALL có dạng `T-<SPEC>-nn: <mô tả>` và PR template SHALL yêu cầu link task, checklist DoD, ảnh chụp UI vi/en (nếu có UI). | CLAUDE.md, SDD §7.3 |
+| REQ-F00-20 | Ubiquitous | PR title SHALL có dạng `T-<SPEC>-nn: <mô tả>` (hoặc `CHG-nnnn:`/`DOCS:`; PR của Dependabot được miễn) và PR template SHALL yêu cầu link task, checklist DoD, ảnh chụp UI vi/en (nếu có UI). | CLAUDE.md, SDD §7.3 |
 
 ## 4. Tiêu chí chấp nhận (Given/When/Then)
 - **AC-F00-01** (REQ-F00-01, REQ-F00-02, REQ-F00-03)
