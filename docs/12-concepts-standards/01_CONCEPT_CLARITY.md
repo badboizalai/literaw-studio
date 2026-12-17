@@ -150,3 +150,11 @@ Một preset trend chỉ được phát hành khi: (1) có **nguồn** (link/ả
 | Q-20 | Hết dùng thử: watermark, giới hạn độ phân giải, hay cả hai? Bị thu hồi = `trial_expired`? | Chỉ watermark nhẹ; thu hồi = `trial_expired`; không bao giờ khóa dữ liệu |
 | Q-21 | Vị trí dữ liệu (Sentry US/EU, backend telemetry hay không có ở 1.0), hồ sơ chuyển dữ liệu xuyên biên giới + DPIA theo Luật 91/2025 + NĐ 356/2025 + Luật 116/2025, thời hạn lưu | Beta: chỉ báo cáo crash (Sentry, tester đã đồng ý), telemetry ẩn; Legal xác nhận DEC-146 |
 | Q-22 | Giao key GA: webhook thanh toán hay thủ công qua license-issuer? | Beta/GA sớm thủ công; webhook ở v1.x |
+
+### 7.1 Kết luận Gate G0 (2026-12-17)
+PO ủy quyền chọn phương án tốt nhất: **Q-01…Q-22 chốt theo cột "Đề xuất"** ở bảng trên.
+- Phần pháp lý của Q-09, Q-14, Q-16, Q-17, Q-21 vẫn **chờ Legal xác nhận bằng văn bản** (BLK-011, RISK-018); tính năng liên quan giữ mặc định tắt / sau cờ cho tới khi có xác nhận.
+- Q-04 (giá) và Q-18 (ký mã) là quyết định kinh doanh/hạ tầng; Q-18 phụ thuộc BLK-003/004.
+- Hệ quả cần cập nhật tài liệu: NFR-009/PERF-08 (Q-06), FR-006 (Q-08), FR-106/107/116 sang v1.1 (Q-16/17, DEC-115/120), Q-07 ngưỡng X-Trans vào NFR hiệu năng.
+- Ghi kèm: FR-136 gộp vào SPEC-U08 (DEC-150); REQ-P13-40 (đề xuất) của CHG-006 giữ cách hiểu theo REQ-L04-10 (profile bị xóa → `none`, giữ id, log `warn`).
+

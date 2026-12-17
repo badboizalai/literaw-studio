@@ -26,7 +26,7 @@ owner: Tech Lead (A/R) · Imaging Lead (C) · Trend Curator (C)
 - REQ-P08-30 (đề xuất) (State): WHILE `look.skin_protect_scope = color_stack` ∧ `look.skin_protect = P > 0`, N13 SHALL trộn về đầu vào N11 theo công thức trên với `w` = `protect_weight` (DEC-037/058).
 
 ### MODIFIED
-- REQ-P08-10: áp cho `skin_protect_scope = lut` (mặc định); `color_stack` theo REQ-P08-30.
+- REQ-P08-10: áp cho `skin_protect_scope = lut` (mặc định); `color_stack` theo REQ-P08-30 (đề xuất).
 - `AmountRule`: `None` → `Discrete`.
 
 ## Rủi ro & phương án lui

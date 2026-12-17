@@ -9,6 +9,7 @@ Kiểu sinh bởi tauri-specta từ Rust (DEC-012; `batch_types.rs`). Lỗi theo
 | `batch_paste` | `{targets[], groups?, liquifyConfirmed}` | `{jobId}` (1 ảnh: trả `SyncReport` đồng bộ) | `E_INVALID_ARG` (clipboard rỗng) | `kind:'batch.sync'` |
 | `batch_sync` | `SyncRequest` | `{jobId, batchId}` | `E_INVALID_ARG` | `job://done{summary: SyncReport}` |
 | `batch_undo` | `{batchId}` | `{jobId}` | `E_NOT_FOUND` | ảnh đã chỉnh tiếp → `skipped: edited_after_batch` |
+| `batch_match` | `MatchRequest{reference, targets[], exposure, wb}` | `{jobId, batchId}` | `E_INVALID_ARG` (tham chiếu cháy > 40 %/không trung tính, `exposure=wb=false`) | `kind:'batch.match'` (FR-136, DEC-150); `job://done{summary: SyncReport}`, lý do skip `clipped/extreme/no_neutral`; hoàn tác bằng `batch_undo` |
 | `batch_auto_sync_set` | `{enabled, primary?, targets[]?, groups[]?}` | `AutoSyncState` | `E_INVALID_ARG` | lan nền `kind:'batch.autosync'` (không vào hàng đợi hiển thị) |
 | `batch_auto_sync_get` | – | `AutoSyncState` | – | |
 
@@ -39,7 +40,7 @@ Mở rộng P12 cần CHG: `exp_start{…, paramsSnapshot?: Record<ImageId, Para
 ## 4. Sự kiện
 | Sự kiện | Payload | Nguồn |
 |---|---|---|
-| `job://progress` | `{jobId, kind:'batch.sync'\|'batch.autosync'\|'batch.face_group'\|'export.batch', done, total, etaS, current?}` | F04 (≤ 10/s) |
+| `job://progress` | `{jobId, kind:'batch.sync'\|'batch.match'\|'batch.autosync'\|'batch.face_group'\|'export.batch', done, total, etaS, current?}` | F04 (≤ 10/s) |
 | `job://done` / `failed` / `cancelled` | như F04 | F04 |
 | `job://paused` | `{jobId, reason:'user'\|'disk'\|'permission'\|'conflict'}` | DEC-049 |
 | `job://queue-changed` (**mới**) | `JobQueueState` | U08 — khi thêm/đổi thứ tự/đổi trạng thái |

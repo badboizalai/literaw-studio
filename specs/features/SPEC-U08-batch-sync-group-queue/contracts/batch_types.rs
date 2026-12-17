@@ -40,7 +40,16 @@ pub struct SyncRequest {
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug)]
 #[serde(rename_all = "snake_case")]
-pub enum SkipReason { Readonly, NewerSchema, Locked, NoFace, OrientationMismatch, EditedAfterBatch, Io }
+pub enum SkipReason { Readonly, NewerSchema, Locked, NoFace, OrientationMismatch, EditedAfterBatch, Io, Clipped, Extreme, NoNeutral }
+
+/// Khớp phơi sáng/WB theo ảnh tham chiếu (REQ-U08-28…31, FR-136, DEC-150). Giá trị ghi là tuyệt đối.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct MatchRequest {
+    pub reference: ImageId,
+    pub targets: Vec<ImageId>,
+    pub exposure: bool, // giải `exposure.ev`
+    pub wb: bool,       // giải `wb.mode=custom`, `wb.temp_k`, `wb.tint`
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct SyncReport {

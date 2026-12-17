@@ -28,6 +28,7 @@ crates/literaw-pipeline/src/batch/          # (hoặc literaw-core::batch theo 0
   clipboard.rs       # SettingsClipboard (snapshot tuyệt đối, canonical)
   sync.rs            # plan_sync() thuần → Vec<(imageId, PatchOps)>; apply qua SidecarWriter P13
   undo.rs            # BatchUndo: lưu inverse ops theo batchId (bộ nhớ + tệp tạm phiên)
+  match_ref.rs       # match_plan() thuần: proxy → L*/trung tính → (ΔEV, temp, tint); skip/flag (REQ-U08-28…31)
   autosync.rs        # AutoSync actor: nhận ParamChange(source=ui) từ ảnh chủ → debounce → sync
 crates/literaw-ai/src/faces/
   embed.rs           # FaceEmbedder (trait + OrtBackend), căn chỉnh 5 điểm từ landmark M03
@@ -48,6 +49,11 @@ ui/src/lib/batch/
 - `plan_sync(source_params, groups, targets)` thuần: với mỗi đích tạo `PatchOps` (RFC 6902, DEC-013) chỉ trên path đã chọn; retouch → `GuardrailEngine::limit(source=sync, ctx_target)`; liquify → đánh `requires_confirmation`, chỉ đưa vào plan khi `confirmed=true` và ghép được `faceId` (IoU/landmark M03).
 - Áp: đi qua `SidecarWriter` P13 (pool 4 luồng, ghi nguyên tử) với cờ `flush_now` để đạt < 3 s/200 ảnh; ảnh đang mở → ParamStore để preview cập nhật; ảnh không mở → `apply_ops` trực tiếp lên sidecar + entry History persisted (P13 REQ-P13-17 phương án ghi History ngoài session).
 - `BatchUndo`: lưu `(imageId, paramsVersionAfter, inverseOps)`; hoàn tác chỉ khi `paramsVersion` hiện tại == `paramsVersionAfter` (so sánh tối ưu), ngược lại bỏ qua + báo.
+### 2.2b Khớp phơi sáng/WB (FR-136, DEC-150)
+- `match_plan(ref_stats, target_stats) -> Result<MatchValues, SkipReason>` thuần, không I/O: `stats` = (mean L\* cắt 5 % trọng số tâm, ước lượng trung tính) tính từ proxy ≤ 0,5 MP của N07 (tuyến tính, sau WB+exposure, trước tone/DRT) lấy từ cache preview; ΔEV bằng chia đôi 24 vòng cố định (tất định, không float-reduce song song); (temp, tint) bằng Newton ≤ 8 vòng gọi `resolve`/`inverse` của P05 (REQ-P05-02/03), khởi tạo từ auto WB P05 (T-P05-20). Không model mới, không GPU bắt buộc (GPU chỉ dùng để render proxy, đã khớp CPU theo MT-1).
+- Áp: sinh `PatchOps` chỉ cho `exposure.ev`, `wb.mode`, `wb.temp_k`, `wb.tint` rồi đi qua cùng `apply.rs`/`BatchUndo` của sync (một entry `match_exposure_wb` mỗi ảnh, `batchId`); job `kind:'batch.match'` ưu tiên như `batch.sync`.
+- Ảnh không giải được (cháy, ngoài biên, không trung tính) → `skipped[]`, không ghi.
+
 ### 2.3 Tự đồng bộ
 Actor nhận `dev://params-changed{source:'ui'}` của ảnh chủ, gom path thay đổi trong cửa sổ 300 ms (latest-wins), lọc theo nhóm bật (mặc định = nhóm chép gần nhất trừ crop/masks/liquify/heal), gửi job `batch.sync` ưu tiên thấp (`kind:'batch.autosync'` không hiện trong hàng đợi, chỉ chỉ báo trên thanh trạng thái). Không lan khi `source ∈ {undo, preset?}` — preset trên ảnh chủ **có** lan (tham số kết quả), undo/redo **không**.
 ### 2.4 Nhóm theo người
@@ -62,19 +68,20 @@ Actor nhận `dev://params-changed{source:'ui'}` của ảnh chủ, gom path tha
 ## 4. Chiến lược kiểm thử
 | Lớp | Nội dung | TC |
 |---|---|---|
-| Unit (Rust/TS) | phân nhóm path đủ & duy nhất, plan_sync bit-identical ngoài nhóm, cờ tính năng/ẩn mục, sửa tay nhóm người, scheduler hàng đợi, store UI + i18n | TC-UNIT-BAT-001…006 |
-| Integration (Rust) | dán có lỗi từng ảnh, hoàn tác lô, guardrail, liquify xác nhận, tự đồng bộ, đồng ý + mã hóa faces.db, xóa dữ liệu, gom tất định + F1, retouch theo nhóm, pause/resume/cancel, crash-resume, log sạch | TC-INT-BAT-001…013 |
-| Perf (Windows Tier B) | sync 200, tự đồng bộ, gom 300, retouch 100 → xuất, xuất 100 × 24MP + RAM | TC-PERF-BAT-001…005 |
+| Unit (Rust/TS) | phân nhóm path đủ & duy nhất, plan_sync bit-identical ngoài nhóm, cờ tính năng/ẩn mục, sửa tay nhóm người, scheduler hàng đợi, store UI + i18n, `match_plan` (đơn điệu, tất định, skip) | TC-UNIT-BAT-001…007 |
+| Integration (Rust) | dán có lỗi từng ảnh, hoàn tác lô, guardrail, liquify xác nhận, tự đồng bộ, đồng ý + mã hóa faces.db, xóa dữ liệu, gom tất định + F1, retouch theo nhóm, pause/resume/cancel, crash-resume, log sạch, khớp phơi sáng/WB (độ chính xác, skip, hoàn tác) | TC-INT-BAT-001…015 |
+| Perf (Windows Tier B) | sync 200, tự đồng bộ, gom 300, retouch 100 → xuất, xuất 100 × 24MP + RAM, khớp 200 ảnh | TC-PERF-BAT-001…006 |
 | E2E (Playwright + tauri-driver) | luồng 200 ảnh (TC-E2E-005), ảnh chủ, ẩn/hiện nhóm người, đồng ý, hàng đợi, crash-resume, bàn phím/NVDA, offline, Unicode | TC-E2E-005, TC-E2E-BAT-001…007, TC-E2E-016, TC-E2E-018, TC-E2E-021 |
-| Dữ liệu | FACE-GROUP-300 (có release, nhãn người, Monk), BATCH-200 (200 RAW cùng buổi, 24MP) — theo 07_TEST_DATA_MANAGEMENT | — |
+| Dữ liệu | FACE-GROUP-300 (có release, nhãn người, Monk), BATCH-200 (200 RAW cùng buổi, 24MP), BATCH-MATCH-20 (20 RAW lệch phơi sáng/WB, có ảnh cháy/quá tối/đơn sắc) — theo 07_TEST_DATA_MANAGEMENT | — |
 
 ## 5. Rollout
 - S7: chép/dán/đồng bộ + hoàn tác lô + hàng đợi (Must, MVP) — không phụ thuộc AI.
-- S8: tự đồng bộ; retouch theo nhóm (không cần nhóm người: chọn tay); E2E 200 ảnh + bench.
+- S8: khớp phơi sáng/WB (FR-136, T-U08-16/17; phụ thuộc P05 T-P05-05/06/20); tự đồng bộ; retouch theo nhóm (không cần nhóm người: chọn tay); E2E 200 ảnh + bench.
 - S8 (có điều kiện): nhóm theo người sau cờ `batch-face-group`; bật chỉ khi Q-U08-04 và Q-U08-05 đóng; nếu không → phát hành 1.0 với cờ tắt, mục ẩn (REQ-U08-12).
 - `queue.json` có `schema_version`; bản cũ không có tệp → hàng đợi rỗng.
 
 ## 6. Rủi ro
+- Khớp dùng mean L\* trên proxy trước tone/DRT: slider tone đã chỉnh riêng từng ảnh có thể làm ảnh cuối lệch cảm nhận dù L\* đo khớp → AC đo trên render sau khi áp (REQ-U08-31); ngưỡng/khung đo chốt ở Q-U08-10.
 - Sync 200 < 3 s trên HDD/SMB không đạt → ngân sách chỉ cam kết SSD (NFR-013), báo tiến độ trên ổ chậm.
 - History ngoài session cho ảnh không mở làm sidecar phình → gộp entry lô (`sync_batch`) khi > 50 lô/ảnh (P13 coalesce).
 - Embedding/ảnh cắt bị lộ qua bản sao lưu `%LOCALAPPDATA%` → DPAPI gắn tài khoản Windows; ghi chú trong guide FAQ.

@@ -7,7 +7,7 @@ status: Draft
 
 1 task = 1 PR ≤ 1 ngày agent, ≤ ~400 dòng diff. **DoD chung:** test viết trước và xanh (`cargo nextest`, `pnpm test`); `cargo fmt`, `clippy -D warnings`, ESLint, `svelte-check` sạch; key i18n vi + en cùng PR; mọi control có `ToolKey` 4 trường; RTM + `verification.md` cập nhật; chỉ sửa file trong `Files`; không sửa spec Approved; log không đường dẫn/tên nhóm người.
 
-Đồ thị: `01 → 02 → {03, 04}`; `03 → 05 → 06`; `{03, 04} → 07`; `{06, 07} → 08 → 13`; `09 → 10 → 11`; `{06, 11} → 12`; `{06, 12, 13} → 14 → 15`.
+Đồ thị: `01 → 02 → {03, 04}`; `03 → 05 → 06`; `{03, 04} → 07`; `{06, 07} → 08 → 13`; `03 → 16 → 17`; `09 → 10 → 11`; `{06, 11} → 12`; `{06, 12, 13, 17} → 14 → 15`.
 
 ## T-U08-01 — Kiểu hợp đồng + phân nhóm path (`CopyGroup`, bảng nhóm sinh từ L01 + crop/masks/liquify)
 - **Refs:** REQ-U08-01, REQ-U08-02, AC-U08-01, `contracts/copy-groups.md`, `contracts/batch_types.rs`
@@ -164,12 +164,34 @@ status: Draft
 - **Trạng thái:** Todo
 
 ## T-U08-15 — E2E 200 ảnh + bench + a11y + offline + verification + CHG đề xuất (API §10, P12 snapshot, P13 batch id)
-- **Refs:** AC-U08-01…20, Q-U08-01…09
-- **Depends:** T-U08-14
+- **Refs:** AC-U08-01…22, Q-U08-01…09
+- **Depends:** T-U08-14, T-U08-17
 - **Files:** `e2e/batch/*.spec.ts`, `tools/bench/batch/**`, `specs/features/SPEC-U08-batch-sync-group-queue/verification.md`, `docs/03-requirements/04_RTM.md`
 - **Mô tả:** Chạy TC-E2E-005 đầy đủ trên Windows Tier B; Opus review; đề xuất CHG cho hợp đồng ngoài spec.
 - **Routing:** model=haiku · effort=medium · agent=test-writer + model=opus · effort=high · agent=reviewer
 - **Test trước:** TC-E2E-005, TC-E2E-BAT-007, TC-PERF-BAT-003, TC-PERF-BAT-004, TC-PERF-BAT-005, TC-E2E-016, TC-E2E-018, TC-E2E-021
 - **DoD:**
   - [ ] Ma trận AC đủ bằng chứng; số đo vào verification
+- **Trạng thái:** Todo
+
+## T-U08-16 — `match_plan` khớp phơi sáng/WB (proxy → L*/trung tính → ΔEV, temp, tint; skip/flag) + áp qua sync
+- **Refs:** REQ-U08-28, REQ-U08-29, REQ-U08-30, REQ-U08-31, AC-U08-21, AC-U08-22
+- **Depends:** T-U08-03, T-U08-04, T-P05-05, T-P05-06, T-P05-20
+- **Files:** `crates/literaw-pipeline/src/batch/match_ref.rs`, `crates/literaw-pipeline/tests/batch_match.rs`, `crates/literaw-pipeline/benches/batch_match.rs`
+- **Mô tả:** `match_plan` thuần (chia đôi 24 vòng, Newton ≤ 8 vòng); tạo `PatchOps` cho `exposure.ev`/`wb.*` rồi áp bằng `apply.rs` + `BatchUndo`; skip `clipped`/`extreme`/`no_neutral`; proptest tính đơn điệu + tất định (1/8 luồng); harness mean L\* ≤ 2 trên BATCH-MATCH-20; bench 200 ảnh.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** TC-UNIT-BAT-007, TC-INT-BAT-014, TC-INT-BAT-015, TC-PERF-BAT-006
+- **DoD:**
+  - [ ] DoD chung; `cargo run -p gen-contracts` diff sạch
+- **Trạng thái:** Todo
+
+## T-U08-17 — IPC `batch_match` + UI "Khớp phơi sáng/WB…" (chọn tham chiếu, 2 tích, báo cáo skip) + i18n/tooltip/guide
+- **Refs:** REQ-U08-26, REQ-U08-27, REQ-U08-28, REQ-U08-30, AC-U08-19, AC-U08-20, AC-U08-22, `contracts/ipc-batch.md`
+- **Depends:** T-U08-16, T-U08-06
+- **Files:** `crates/literaw-app/src/commands/batch.rs`, `crates/literaw-app/tests/batch_match_ipc.rs`, `ui/src/lib/batch/MatchDialog.svelte`, `ui/tests/batch/match.test.ts`, `locales/vi.json`, `locales/en.json`
+- **Mô tả:** Job `batch.match` qua JobRegistry; hộp thoại dùng lại `PrimaryBadge`/`SyncReportToast` (thêm lý do `clipped/extreme/no_neutral`); tool-leaf `batch.match.button`, `batch.match.exposure`, `batch.match.wb`; log chỉ số lượng/jobId.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-ui
+- **Test trước:** TC-E2E-BAT-008, TC-INT-BAT-013 (phần log)
+- **DoD:**
+  - [ ] DoD chung; `gen-contracts` diff sạch
 - **Trạng thái:** Todo
