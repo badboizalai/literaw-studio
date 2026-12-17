@@ -1898,6 +1898,7 @@ dependencies = [
  "literaw-gpu",
  "literaw-raw",
  "literaw-retouch",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

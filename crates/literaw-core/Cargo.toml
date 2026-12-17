@@ -13,6 +13,7 @@ literaw-gpu = { workspace = true }
 literaw-raw = { workspace = true }
 literaw-ai = { workspace = true }
 literaw-retouch = { workspace = true }
+thiserror = { workspace = true }
 
 [lints]
 workspace = true

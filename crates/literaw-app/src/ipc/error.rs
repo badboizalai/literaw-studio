@@ -1,4 +1,5 @@
 //! `ErrorCode` / `IpcError` (REQ-F04-03, REQ-F04-05). Table mirrors `contracts/error-codes.json`.
+use literaw_core::error::CoreError;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -129,6 +130,40 @@ impl IpcError {
     }
 }
 
+/// The single `CoreError` -> `IpcError` mapping (plan.md §Lỗi).
+impl From<CoreError> for IpcError {
+    fn from(e: CoreError) -> Self {
+        use std::io::ErrorKind;
+        match e {
+            CoreError::Cancelled => Self::new(ErrorCode::Cancelled),
+            CoreError::Io(io) => Self::new(match io.kind() {
+                ErrorKind::PermissionDenied => ErrorCode::Permission,
+                ErrorKind::NotFound => ErrorCode::NotFound,
+                _ => ErrorCode::Unknown,
+            }),
+            CoreError::GpuDeviceLost => Self::new(ErrorCode::GpuDeviceLost),
+            CoreError::DecodeUnsupportedCamera { make, model } => {
+                Self::new(ErrorCode::DecodeUnsupportedCamera)
+                    .with_param("make", make.as_str())
+                    .with_param("model", model.as_str())
+            }
+            CoreError::DecodeCorrupt => Self::new(ErrorCode::DecodeCorrupt),
+            CoreError::DecodeLimit { limit, value } => Self::new(ErrorCode::DecodeLimit)
+                .with_param("limit", limit.as_str())
+                .with_param("value", value),
+            CoreError::Schema(d) => Self {
+                detail: Some(d),
+                ..Self::new(ErrorCode::InvalidArg)
+            },
+            // shortcut: detail not yet redacted, wire SPEC-F06 redact when it lands.
+            CoreError::Other(d) => Self {
+                detail: Some(d),
+                ..Self::new(ErrorCode::Unknown)
+            },
+        }
+    }
+}
+
 impl From<&str> for ParamValue {
     fn from(s: &str) -> Self {
         Self::Str(s.to_owned())
@@ -188,6 +223,57 @@ mod tests {
                 r["severity"]
             );
             assert_eq!(c.recoverable(), r["recoverable"].as_bool().expect("bool"));
+        }
+    }
+
+    // TC-UNIT-IPC-001: every CoreError variant -> right code, valid messageKey.
+    #[test]
+    fn core_error_mapping() {
+        use std::io::{Error, ErrorKind};
+        let cases = [
+            (CoreError::Cancelled, ErrorCode::Cancelled),
+            (
+                CoreError::Io(Error::from(ErrorKind::PermissionDenied)),
+                ErrorCode::Permission,
+            ),
+            (
+                CoreError::Io(Error::from(ErrorKind::NotFound)),
+                ErrorCode::NotFound,
+            ),
+            (
+                CoreError::Io(Error::from(ErrorKind::Other)),
+                ErrorCode::Unknown,
+            ),
+            (CoreError::GpuDeviceLost, ErrorCode::GpuDeviceLost),
+            (
+                CoreError::DecodeUnsupportedCamera {
+                    make: "a".into(),
+                    model: "b".into(),
+                },
+                ErrorCode::DecodeUnsupportedCamera,
+            ),
+            (CoreError::DecodeCorrupt, ErrorCode::DecodeCorrupt),
+            (
+                CoreError::DecodeLimit {
+                    limit: "mp".into(),
+                    value: 1.0,
+                },
+                ErrorCode::DecodeLimit,
+            ),
+            (CoreError::Schema("x".into()), ErrorCode::InvalidArg),
+            (CoreError::Other("x".into()), ErrorCode::Unknown),
+        ];
+        for (e, code) in cases {
+            let ipc = IpcError::from(e);
+            assert_eq!(ipc.code, code);
+            assert_eq!(ipc.message_key, code.message_key());
+            assert!(
+                ipc.message_key
+                    .strip_prefix("common.error.")
+                    .is_some_and(|t| !t.is_empty()
+                        && t.bytes()
+                            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'))
+            );
         }
     }
 
