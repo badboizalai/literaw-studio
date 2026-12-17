@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: f
-        uses: dorny/paths-filter@v3          # license gate: MIT (verify) — CI-only
+        uses: dorny/paths-filter@v4          # license gate: MIT (verify) — CI-only
         with:
           filters: |
             rust: ['crates/**', 'tools/speclint/**', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', '.cargo/**']
