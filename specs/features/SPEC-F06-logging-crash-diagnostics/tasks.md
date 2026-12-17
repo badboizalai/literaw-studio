@@ -17,7 +17,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-LOG-001 (bảng §2), TC-UNIT-LOG-002 (proptest 10 000 ca)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #TBD)
 
 ## T-F06-02 — RotatingJsonWriter + hàng đợi không chặn
 - **Refs:** REQ-F06-01, REQ-F06-05, REQ-F06-06, AC-F06-01, AC-F06-04
