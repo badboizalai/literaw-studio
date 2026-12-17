@@ -2,7 +2,7 @@
 id: PLAN-P02
 spec: SPEC-P02
 status: Draft
-version: 0.1
+version: 0.5
 ---
 
 # Kế hoạch kỹ thuật — SPEC-P02
@@ -45,9 +45,16 @@ ui/src/lib/params/              # store Svelte theo paramsVersion, catalog cache
 - **Diff:** so sánh 2 Value materialized theo lá → danh sách JSON Pointer + before/after sparse cho P13 (P13 dựng RFC 6902 có `old`).
 
 ### 2.3 Đồ thị & dirty
-- `NodeRegistry` là mảng `static` (bảng path-to-node §1); `PipelineGraph::build` lọc `raw_only`/`export_only` theo nguồn/mục đích, topo sort Kahn, phát hiện vòng.
+- `NodeRegistry` là mảng `static` (bảng path-to-node §1; gồm N04N, N04R, N10D, A01–A04, không có N03); `PipelineGraph::build` lọc `raw_only`/`export_only` theo nguồn/mục đích, topo sort Kahn, phát hiện vòng gồm cạnh dữ liệu phụ A04→N14/N15.
 - `PathToNodeMap::from_schema`: duyệt schema (resolve `$ref`), lấy `x-literaw.node` gần nhất (lá kế thừa node của section); ngoại lệ `/lens/distortion → N17` khai báo ngay trong schema lá.
 - Dirty: `first_dirty` = min topo index của node các path đổi; scheduler chạy toàn bộ chuỗi nhưng **lookup cache theo key** — node thượng nguồn hit tự nhiên; không cần cờ dirty bền vững (giảm lỗi trạng thái). Span `node{cache=hit|miss}` cho TC-INT-PIPE-013.
+
+### 2.3a Nút phụ A01–A04, giai đoạn H, N04N/N04R, Amount (CHG-001/-003/-005/-006/-007)
+- **A01–A04 (REQ-P02-23…32):** nằm ngoài chuỗi pixel; chạy trên worker nền theo `RenderRequest{kind: Analysis}`, không bị hủy bởi generation render mới (chỉ khi đổi `analysis_ctx_hash` hoặc đóng ảnh). Key riêng (REQ-P02-26) độc lập `DevelopParams` sáng tạo/working space/adapter; key đĩa = `(analysis_ctx_hash, model@version)` qua `AiCachePort` (M02 sở hữu `AiResultCache`). VRAM: A02/A03 ủy quyền scheduler M02, `NodeCache` GPU giảm ngân sách tương ứng (DEC-035). Cờ lùi `ai_nodes` (tắt A* → graph N00–N20).
+- **Giai đoạn H (REQ-P02-33…37):** cuối N04, sau demosaic; `sections(N04)` = [`demosaic`, `exposure.hl_reconstruct`] ⇒ `params_hash` hỗ trợ section con theo path; key ext N04 (`hl_mode`, `HighlightStage.impl_version` bỏ khi `off`). Lui nếu H ở N04 quá đắt: quay lại N07 (không khuyến nghị, trái DEC-036).
+- **N04N / N04R (REQ-P02-38…41):** denoise sau demosaic (N03 bỏ), heal sau N04N trước N05; `denoise.*` đổi ⇒ N04 hit; `heal.ops[k]` đổi ⇒ chỉ vùng op k + op chồng lấn phía sau. TCA (`lens.ca*`) gộp vào N17 (một lần resample). Bump `impl_version` N02/N04/N04N/N07/N17; path không đổi ⇒ không migration sidecar.
+- **Amount (REQ-P02-42, -43):** `AmountRule` = `lerp | lerp_mired | lerp_points | lerp_polar | scale | discrete`, alias đọc `none` → `discrete`; `look.skin_protect_scope` ∈ {`lut`(mặc định), `color_stack`}; gán kiểu Amount cho từng lá thuộc `amount-rules.md` của SPEC-L01.
+- **Schema:** `PARAMS_SCHEMA_VERSION` = 2 (`$id` `…/params/2.json`): thêm `ai`, envelope `heal`, `look.skin_protect_scope`; mẫu `NodeId` `^(N\d{2}[DNR]?|A\d{2})$`.
 
 ### 2.4 Cache
 - Hai pool: GPU (payload handle texture, bytes = w·h·bpp) và CPU (mosaic N00, buffer CPU executor).
@@ -100,7 +107,8 @@ Không dùng crate `json-patch`/`json_merge_patch` (tự viết, nhỏ, test RFC
 ## 6. Rollout
 - S1: T-P02-01…08 (params + store + IPC + registry/graph) — mở khóa F04 T-F04-xx (command thật) và P13.
 - S2: T-P02-09…16 (cache, scheduler, degrade, perf) cùng P03/F02.
-- Không feature flag; schema v1 đóng băng khi SPEC-P02 → Approved; sau đó chỉ thêm trường tùy chọn (không tăng version).
+- Feature flag duy nhất: `ai_nodes` (tắt A01–A04, CHG-001). Schema v2 (sau CHG-001/-002/-006) đóng băng khi SPEC-P02 → Approved; sau đó chỉ thêm trường tùy chọn (không tăng version).
+- S2+ (sau áp CHG): T-P02-18…T-P02-24 (khung A01–A04, H ở N04, N04N/N04R, Amount) cùng M03/M04/M06, P03, P09.
 
 ## 7. Rủi ro & spike
 | Rủi ro | Mức | Giảm thiểu |
@@ -108,6 +116,8 @@ Không dùng crate `json-patch`/`json_merge_patch` (tự viết, nhỏ, test RFC
 | schemars `extend` không giữ thứ tự/đủ metadata cho `$ref` | TB | Spike 0,5 ngày trong T-P02-02; fallback: post-process Value |
 | Lượng tử hóa hash sai → miss/hit giả | TB | Proptest; step lấy từ schema |
 | Hủy GPU trễ | TB | Giới hạn kích thước pass; đo ở P11 |
+| A* nhiễu hot path (NFR-004) / VRAM vượt NFR-018 | TB | A* chạy nền; TC-PERF-PIPE-001 giữ ≤ 1 ms khi có A*; cờ `ai_nodes`; `capability=lite` (CHG-001) |
+| Đổi `hl_reconstruct` tốn N04 (dựng lại pyramid) | TB | Đổi hiếm (enum); pyramid dựng sau N04, N04N/N04R chạy theo level nên đổi denoise/heal không dựng lại pyramid (DEC-152) |
 | Mâu thuẫn tài liệu (Q-P02-01…03) | Cao | Chốt trước Review; ADR cho working space |
 
 ## 3. Contracts — ánh xạ template

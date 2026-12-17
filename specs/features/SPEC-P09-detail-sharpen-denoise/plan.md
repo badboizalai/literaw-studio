@@ -4,12 +4,12 @@ spec: SPEC-P09
 status: Draft
 version: 0.1
 ---
-# Kế hoạch kỹ thuật — SPEC-P09 Detail (N03 + N10D)
+# Kế hoạch kỹ thuật — SPEC-P09 Detail (N04N + N10D)
 
 ## 1. Kiểm tra hiến chương
 | Điều | Đạt? | Ghi chú |
 |---|---|---|
-| 4.1 Scene-linear | ✓ | N03 trên camera RGB tuyến tính; N10D áp hệ số nhân lên working tuyến tính (luma cảm nhận chỉ để tính hệ số) |
+| 4.1 Scene-linear | ✓ | N04N trên camera RGB tuyến tính; N10D áp hệ số nhân lên working tuyến tính (luma cảm nhận chỉ để tính hệ số) |
 | 4.3 Preview ≈ export | ✓ | quy tắc pyramid REQ-P09-06/10; SSIM ≥ 0,98 |
 | 4.4 Bất định | ✓ | không atomics float; reduction ước lượng nhiễu trên CPU theo thứ tự cố định |
 | 9 Clean-room | ✓ | Starck & Murtagh (à trous, η_j), Foi et al. 2008 (mô hình Poisson-Gauss); không đọc darktable/RawTherapee |
@@ -21,11 +21,11 @@ version: 0.1
 - `crates/literaw-core/src/nodes/denoise/{mod.rs, atrous.rs, noise_model.rs}`; `crates/literaw-core/src/nodes/sharpen.rs`.
 - `crates/literaw-gpu/shaders/detail/{denoise_atrous.wgsl, sharpen.wgsl}`; `crates/literaw-gpu/src/nodes/detail.rs`.
 
-### 2.2 Luồng (sau CHG Q-P09-01)
+### 2.2 Luồng (theo CHG-005 / DEC-054)
 ```
-N01 → N02 → N04 demosaic → [pyramid L] → N03 denoise(L) → N05 WB → … → N10 → N10D sharpen(L) → N11 …
+N01 → N02 → N04 demosaic → [pyramid L] → N04N denoise(L) → N04R heal(L) → N05 WB → … → N10 → N10D sharpen(L) → N11 …
 ```
-N03 cache class high (như P02); key gồm `NoiseModel` hash + `denoise.*` + L.
+N04N cache class high (như P02); key gồm `NoiseModel` hash + `denoise.*` + L.
 
 ### 2.3 Biến đổi đối lập (REQ-P09-01)
 `O = [[1/√3, 1/√3, 1/√3], [1/√2, 0, −1/√2], [1/√6, −2/√6, 1/√6]]`, `O·Oᵀ = I`, nghịch = Oᵀ. `d_c` từ `cam_mul` (P01) chuẩn hóa `d_G = 1`; thiếu hoặc ≤ 0 ⇒ 1.
@@ -60,7 +60,7 @@ Level L: `σ_L = σ_{L0}/2^L` (giả định nhiễu trắng, downsample trung b
 - Workgroup 16×16, shared memory tile có halo.
 
 ### 2.10 Cache key
-N03: `(input key, NoiseModel hash, luma, luma_detail, chroma, mode, L, impl "dn-v1.0")`. N10D: `(input key, amount, radius, detail, mask, L, impl "sh-v1.0")`.
+N04N: `(input key, NoiseModel hash, luma, luma_detail, chroma, mode, L, impl "dn-v1.0")`. N10D: `(input key, amount, radius, detail, mask, L, impl "sh-v1.0")`.
 
 ## 3. Contracts
 `contracts/detail_types.rs`, `contracts/detail_uniforms.wgsl`, `contracts/noise_model.schema.json`.
@@ -73,7 +73,7 @@ N03: `(input key, NoiseModel hash, luma, luma_detail, chroma, mode, L, impl "dn-
 - Perf: TC-PERF-DET-001.
 
 ## 5. Rollout
-- Trước khi CHG Q-P09-01 được duyệt: cài N03 dưới dạng node độc lập vị trí (đầu vào camera RGB); đăng ký trong graph theo thứ tự hiện hành sẽ không chạy được (không có RGB trước N04) ⇒ **chặn** T-P09-08 tới khi CHG duyệt.
+- CHG-005 đã áp: N04N đăng ký sau N04, trước N05 (T-P09-08 mở khoá); nguồn RGB (không RAW) chạy N04N trên ảnh đã nạp (REQ-P02-39).
 - Hằng số tạm khóa sau spike S-P09-1; đổi hằng số ⇒ tăng `impl_version`.
 
 ## 6. Rủi ro & spike

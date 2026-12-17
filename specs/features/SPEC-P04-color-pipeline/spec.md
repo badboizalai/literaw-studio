@@ -1,8 +1,8 @@
 ---
 id: SPEC-P04
 title: Color pipeline — camera model (matrix DNG dual-illuminant / DCP), working space linear Rec.2020 (DEC-019), gamut compression, output transform + ICC (moxcms), phép đo ΔE00, CPU≈GPU
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 owner: Imaging/Color Scientist (A/R) · Tech Lead (C) · QA (C) · Legal (C — DCP/ICC)
 refs:
   fr: [FR-045, FR-049, FR-002, FR-006]
@@ -41,7 +41,7 @@ refs:
 ## 3. Yêu cầu (EARS)
 | ID | Loại | Yêu cầu | Nguồn |
 |---|---|---|---|
-| REQ-P04-01 | Ubiquitous | Working space SHALL là **linear Rec.2020, white D65**, scene-referred, không kẹp (giá trị > 1 và âm nhỏ được phép); lưu RGBA16F, tính f32; `RenderCtx.working_space = "rec2020_linear"`. | DEC-019, Concept §2 |
+| REQ-P04-01 | Ubiquitous | Working space SHALL là **linear Rec.2020, white D65**, scene-referred, không kẹp (giá trị > 1 và âm nhỏ được phép); lưu RGBA16F, tính f32; `RenderCtx.working_space = "rec2020_linear"`; không cấu hình được ở 1.0 (không có `work_space` trong `settings.json` v2 — DEC-019, CHG-009). | DEC-019, Concept §2 |
 | REQ-P04-02 | Ubiquitous | Ma trận chuẩn SHALL được **tính từ primaries + white** (f64) lúc build/khởi tạo, không chép hằng số tay; test so với giá trị công bố (sai số ≤ 1e-6). | TC-UNIT-COLOR-004, -005 |
 | REQ-P04-03 | Ubiquitous | Chuyển white point SHALL dùng Bradford (D50↔D65 và xy_w→D50); round-trip D65→D50→D65 ΔE00 < 0.01. | 03_COLOR §1, TC-UNIT-COLOR-006 |
 | REQ-P04-04 | Ubiquitous | Với DNG/DCP có 2 illuminant, `CM(T)`, `FM(T)` và bảng HSM SHALL được nội suy tuyến tính theo **mired** với trọng số `g = clamp((1/T − 1/T₂)/(1/T₁ − 1/T₂), 0, 1)`, `T₁ < T₂`; một illuminant → không nội suy. | 03_COLOR §2.2, DNG Spec, TC-UNIT-COLOR-015 |
@@ -139,15 +139,15 @@ GPU time p95 (30 lần); L2 = fit-screen preview 24MP (1 500×1 000); L0 = 24MP 
 - Dữ liệu: CC-RAW cần chụp thật (IMP-COL-006); dataset độ nhạy phổ camera công khai có license chưa rõ → dùng camera ảo tự sinh.
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q-P04-01 — **Working space**: DEC-019 chọn Rec.2020 linear nhưng ghi "chờ PO xác nhận Gate G0"; `02_IMAGE_PIPELINE` §2, `03_COLOR_SCIENCE` §1, FR-049, TC-UNIT-COLOR-004 (ProPhoto) chưa sửa. Cần PO ký G0 + CHG cập nhật các tài liệu. — PO + Imaging Lead — trước Review
-- [ ] Q-P04-02 — **Ngưỡng ColorChecker mâu thuẫn**: Concept §3 (mean ≤ 3, max ≤ 6), FR-045 (≤ 4), 03_COLOR §6 (matrix ≤ 4/≤ 9; vn_neutral ≤ 3), NFR-035 (mean ≤ 2, p95 ≤ 5 so "pipeline tham chiếu LibRaw/darktable" — darktable là GPL, dùng làm chuẩn đo được nhưng không phải chân lý), IMP-COL-002 (≤ 4.0). Spec: gate Concept cho `vn_neutral`, báo cáo cho `camera_matrix`; đề nghị sửa NFR-035 thành so Lab tham chiếu chart. — QA + Imaging + BA — S2
-- [ ] Q-P04-03 — `profile.id` pattern P02 có `adobe_standard` (03_COLOR dùng `adobe_standard_like`) → rủi ro thương hiệu (Hiến chương 9.3). Đề xuất `camera_matrix` (mặc định không LUT) — sửa schema P02 v1 trước khi đóng băng. — Imaging + Legal — S2
-- [ ] Q-P04-04 — DCP `ProfileToneCurve` / `BaselineExposureOffset` / `DefaultBlackRender`: spec bỏ qua ToneCurve (DRT v1 thay thế), cộng `BaselineExposureOffset` vào base EV (P05). Chấp nhận khác LR? — Imaging Lead — S3
-- [ ] Q-P04-05 — **moxcms**: xác minh (a) ghi ICC (encode) v2/v4, (b) đọc profile LUT-based (mAB/mBA) màn hình, (c) độ chính xác so lcms2. Spike 1 ngày (T-P04-08); fallback: `tools/icc-gen` tự sinh bytes ICC matrix/TRC + lcms2 runtime (MIT, BOM fallback). — Tech Lead — S2
-- [ ] Q-P04-06 — Export ICC đích LUT-based với perceptual intent (máy in) — ngoài 1.0? — PO — S3
-- [ ] Q-P04-07 — **WebView2/Chromium có quản lý màu canvas theo ICC màn hình trên Windows không** (và với `colorSpace: 'display-p3'`)? Nếu không, N18 phải áp ICC màn hình ở chế độ MVP. Cần đo trong spike F02 bằng colorimeter. — Frontend Lead (F02) — S2
-- [ ] Q-P04-08 — Gọi tên "Adobe RGB (1998)" trong UI/ICC: dùng "AdobeRGB-compatible (1998)" theo thông lệ? — Legal — S3
-- [ ] Q-P04-09 — P01 `ColorData` thiếu `AnalogBalance`, `CameraCalibration1/2`, `ProfileHueSatMap` nhúng trong DNG, `BaselineExposureOffset`. Spec giả định AB = CC = I; đề xuất P01 v0.2 bổ sung. — Tech Lead (P01) — S2
-- [ ] Q-P04-10 — `TC-INT-PIPE-003` (WB+exposure+tone max ΔE ≤ 0.5) chặt hơn REQ-P04-17 (max ≤ 1.0) ở phần màu; spec giữ cả hai (TC cũ áp cho chuỗi P05). QA xác nhận. — QA — S2
-- [ ] Q-P04-11 — Mã hóa Rec.2020 khi export: BT.1886 (γ 2.4) hay OETF BT.2020 (α 1.0993)? Spec đề xuất γ 2.4 cho ảnh tĩnh + ICC mô tả đúng. — Imaging — S3
-- [ ] Q-P04-12 — Nguồn dữ liệu phổ (ColorChecker reflectance, CIE illuminant/CMF) trong `tools/` (colour-science BSD-3 cung cấp) — Legal xác nhận dùng dữ liệu X-Rite/BabelColor cho test nội bộ. — Legal — S2
+- [x] Q-P04-01 — **Working space**: DEC-019 chọn Rec.2020 linear nhưng ghi "chờ PO xác nhận Gate G0"; `02_IMAGE_PIPELINE` §2, `03_COLOR_SCIENCE` §1, FR-049, TC-UNIT-COLOR-004 (ProPhoto) chưa sửa. Cần PO ký G0 + CHG cập nhật các tài liệu. — PO + Imaging Lead — trước Review → **Chốt 2026-12-17:** Rec.2020 linear là working space (Gate G0 Q-01 đã chốt); ProPhoto bỏ. Docs/FR-049/TC-UNIT-COLOR-004 cập nhật qua CHG T-P04-21.
+- [x] Q-P04-02 — **Ngưỡng ColorChecker mâu thuẫn**: Concept §3 (mean ≤ 3, max ≤ 6), FR-045 (≤ 4), 03_COLOR §6 (matrix ≤ 4/≤ 9; vn_neutral ≤ 3), NFR-035 (mean ≤ 2, p95 ≤ 5 so "pipeline tham chiếu LibRaw/darktable" — darktable là GPL, dùng làm chuẩn đo được nhưng không phải chân lý), IMP-COL-002 (≤ 4.0). Spec: gate Concept cho `vn_neutral`, báo cáo cho `camera_matrix`; đề nghị sửa NFR-035 thành so Lab tham chiếu chart. — QA + Imaging + BA — S2 → **Chốt 2026-12-17:** Gate Concept (mean ≤ 3, max ≤ 6) cho `vn_neutral`; `camera_matrix` chỉ báo cáo (≤ 4/≤ 9). NFR-035 đổi thành so Lab tham chiếu chart (darktable chỉ là tham chiếu phụ).
+- [x] Q-P04-03 — `profile.id` pattern P02 có `adobe_standard` (03_COLOR dùng `adobe_standard_like`) → rủi ro thương hiệu (Hiến chương 9.3). Đề xuất `camera_matrix` (mặc định không LUT) — sửa schema P02 v1 trước khi đóng băng. — Imaging + Legal — S2 → **Chốt 2026-12-17:** Dùng `camera_matrix` (mặc định, không LUT); bỏ `adobe_standard`/`adobe_standard_like`. Sửa schema P02 v1 trước khi đóng băng (Follow-up).
+- [x] Q-P04-04 — DCP `ProfileToneCurve` / `BaselineExposureOffset` / `DefaultBlackRender`: spec bỏ qua ToneCurve (DRT v1 thay thế), cộng `BaselineExposureOffset` vào base EV (P05). Chấp nhận khác LR? — Imaging Lead — S3 → **Chốt 2026-12-17:** Bỏ ProfileToneCurve (DRT v1 thay thế); cộng BaselineExposureOffset vào base EV; chấp nhận khác LR, ghi trong tài liệu người dùng.
+- [x] Q-P04-05 — **moxcms**: xác minh (a) ghi ICC (encode) v2/v4, (b) đọc profile LUT-based (mAB/mBA) màn hình, (c) độ chính xác so lcms2. Spike 1 ngày (T-P04-08); fallback: `tools/icc-gen` tự sinh bytes ICC matrix/TRC + lcms2 runtime (MIT, BOM fallback). — Tech Lead — S2 → **Chốt 2026-12-17:** Mặc định ship moxcms; spike T-P04-08 là mục verification (encode v2/v4, đọc mAB/mBA, độ chính xác vs lcms2); fail → fallback `tools/icc-gen` + lcms2 runtime.
+- [x] Q-P04-06 — Export ICC đích LUT-based với perceptual intent (máy in) — ngoài 1.0? — PO — S3 → **Chốt 2026-12-17:** Ngoài 1.0; export ICC đích LUT-based (perceptual) để sau 1.0, 1.0 chỉ matrix/TRC.
+- [x] Q-P04-07 — **WebView2/Chromium có quản lý màu canvas theo ICC màn hình trên Windows không** (và với `colorSpace: 'display-p3'`)? Nếu không, N18 phải áp ICC màn hình ở chế độ MVP. Cần đo trong spike F02 bằng colorimeter. — Frontend Lead (F02) — S2 → **Chốt 2026-12-17:** Mặc định MVP: N18 áp ICC màn hình tự quản lý (không giả định WebView2 quản lý màu); đo bằng colorimeter trong spike F02 là mục verification, nếu WebView2 đúng thì bật đường tắt.
+- [x] Q-P04-08 — Gọi tên "Adobe RGB (1998)" trong UI/ICC: dùng "AdobeRGB-compatible (1998)" theo thông lệ? — Legal — S3 → **Chốt 2026-12-17:** Dùng "AdobeRGB-compatible (1998)" trong UI/ICC; Legal xác nhận văn bản trước phát hành (cờ mặc định theo tên tương thích).
+- [x] Q-P04-09 — P01 `ColorData` thiếu `AnalogBalance`, `CameraCalibration1/2`, `ProfileHueSatMap` nhúng trong DNG, `BaselineExposureOffset`. Spec giả định AB = CC = I; đề xuất P01 v0.2 bổ sung. — Tech Lead (P01) — S2 → **Chốt 2026-12-17:** Spec giữ giả định AB = CC = I; P01 v0.2 bổ sung AnalogBalance, CameraCalibration1/2, ProfileHueSatMap, BaselineExposureOffset (Follow-up).
+- [x] Q-P04-10 — `TC-INT-PIPE-003` (WB+exposure+tone max ΔE ≤ 0.5) chặt hơn REQ-P04-17 (max ≤ 1.0) ở phần màu; spec giữ cả hai (TC cũ áp cho chuỗi P05). QA xác nhận. — QA — S2 → **Chốt 2026-12-17:** Giữ cả hai: TC-INT-PIPE-003 (max ΔE ≤ 0,5) áp cho chuỗi P05; REQ-P04-17 (≤ 1,0) cho khối màu P04. QA xác nhận khi review.
+- [x] Q-P04-11 — Mã hóa Rec.2020 khi export: BT.1886 (γ 2.4) hay OETF BT.2020 (α 1.0993)? Spec đề xuất γ 2.4 cho ảnh tĩnh + ICC mô tả đúng. — Imaging — S3 → **Chốt 2026-12-17:** γ 2.4 (BT.1886) cho ảnh tĩnh Rec.2020; ICC mô tả đúng TRC.
+- [x] Q-P04-12 — Nguồn dữ liệu phổ (ColorChecker reflectance, CIE illuminant/CMF) trong `tools/` (colour-science BSD-3 cung cấp) — Legal xác nhận dùng dữ liệu X-Rite/BabelColor cho test nội bộ. — Legal — S2 → **Chốt 2026-12-17:** Dữ liệu phổ chỉ dùng cho test nội bộ trong `tools/` (colour-science BSD-3), không ship; xác nhận Legal là mục verification.

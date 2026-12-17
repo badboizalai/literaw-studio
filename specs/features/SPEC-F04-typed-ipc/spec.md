@@ -1,8 +1,8 @@
 ---
 id: SPEC-F04
 title: Typed IPC contracts (tauri-specta), error model, events, binary channels
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 owner: Tech Lead (A) · Frontend/UX Engineer (R)
 refs:
   fr: [FR-009, FR-139]
@@ -22,7 +22,7 @@ UI (Svelte 5, WebView2) và core Rust giao tiếp qua Tauri v2. Nếu kiểu TS 
   - Quy ước khai báo command/event; công cụ `gen-contracts` sinh `ui/src/lib/ipc/bindings.ts` + `contracts/ipc-schema.json` snapshot; CI diff = 0.
   - `IpcError`, `ErrorCode` (enum đóng), ánh xạ `CoreError → IpcError`, bảng `error-codes.json`.
   - Lớp bảo vệ command (`ipc_guard`): bắt panic, đo thời gian, giới hạn kích thước payload, tracing span.
-  - Khung job: `JobId`, `JobRegistry`, sự kiện `job://progress|done|failed|cancelled`, command `job_cancel`.
+  - Khung job: `JobId`, `JobRegistry`, trạng thái `queued|running|paused|done|failed|cancelled`, sự kiện `job://progress|done|failed|cancelled|paused|queue-changed`, command `job_cancel`. (Giao diện/hàng đợi bền do U08 sở hữu; F04 chỉ cung cấp khung.)
   - Giao thức version: `paramsVersion` (u32) trên mutation & event; `apiVersion` handshake.
   - Kênh nhị phân `Channel` raw bytes + header khung; quy ước custom protocol `literaw://` (chỉ khung, handler cụ thể thuộc P11/U02/M01).
   - Lớp client TS `ui/src/lib/ipc/`: unwrap `Result`, `LiteRawError`, `throttleLatest`, bộ lọc version, mock `invoke` cho Vitest.
@@ -57,6 +57,7 @@ UI (Svelte 5, WebView2) và core Rust giao tiếp qua Tauri v2. Nếu kiểu TS 
 | REQ-F04-18 | Ubiquitous | Client SHALL cung cấp `throttleLatest(fn, frame)` gửi tối đa 1 lời gọi/animation frame và luôn gửi giá trị cuối; core SHALL xử lý theo latest-wins (generation, SPEC-P02). | TC-INT-IPC-006, TC-UNIT-UI-002 |
 | REQ-F04-19 | Optional | WHERE build debug hoặc cờ `diagnostics.verbose` bật, `ipc_guard` SHALL ghi span `ipc.command{name, ms, req_bytes, resp_bytes, ok}` mức debug. | NFR-065 |
 | REQ-F04-20 | Ubiquitous | Thay đổi tương thích (thêm command/trường tùy chọn) SHALL tăng minor `apiVersion`; thay đổi phá vỡ SHALL tăng major + CHANGELOG + cập nhật `05_API_CONTRACTS.md` trong cùng PR. | 05_API_CONTRACTS §15 |
+| REQ-F04-21 | Ubiquitous | Job SHALL có trạng thái `queued\|running\|paused\|done\|failed\|cancelled`; `JobKind` SHALL gồm `export.single`, `export.batch`, `batch.sync`, `batch.match`, `batch.autosync`, `batch.face_group`, `scan`, `ai`, `download`, `thumbnail`, `gpu.switch`, `cache.scan`, `cache.clear`, `paths.move`; khung SHALL phát thêm `job://paused{jobId, reason:'user'\|'disk'\|'permission'\|'conflict'}` và `job://queue-changed{JobQueueState}` (khi thêm/đổi thứ tự/đổi trạng thái); `job://progress` throttle ≤ 10/s giữ nguyên; `paused`/`queued` không phải terminal (REQ-F04-10 chỉ tính `done\|failed\|cancelled`). | CHG-008 §E, CHG-009 §B, DEC-030, DEC-049 |
 
 ## 4. Tiêu chí chấp nhận (Given/When/Then)
 - **AC-F04-01** (REQ-F04-01, REQ-F04-02)
@@ -101,6 +102,9 @@ UI (Svelte 5, WebView2) và core Rust giao tiếp qua Tauri v2. Nếu kiểu TS 
 - **AC-F04-14** (REQ-F04-18)
   - Given kéo slider sinh 1000 sự kiện/s trong 2 s, When đếm, Then số lời gọi `dev_set_params` ≤ số animation frame (±2) và giá trị cuối cùng luôn được gửi; số render ≤ số frame.
   - Kiểm chứng: TC-UNIT-UI-002, TC-INT-IPC-006
+- **AC-F04-16** (REQ-F04-21)
+  - Given job `export.batch` xếp hàng với job khác đang chạy, When tạm dừng rồi tiếp tục, Then thứ tự event là `job://queue-changed` (queued) → `job://progress` → `job://paused{reason:'user'}` → `job://queue-changed` → `job://progress`…; mỗi `jobId` vẫn chỉ có đúng 1 terminal event; `progress` ≤ 10/s; `kind` chỉ nhận giá trị trong REQ-F04-21 (kiểm bằng `ipc-schema.json`).
+  - Kiểm chứng: TC-INT-IPC-013
 - **AC-F04-15** (REQ-F04-19, REQ-F04-20)
   - Given build debug, When gọi 1 command, Then log có span `ipc.command` với `ms`, `req_bytes`; Given PR thêm trường tùy chọn, Then `apiVersion` minor tăng (check script so `ipc-schema.json` cũ/mới).
   - Kiểm chứng: TC-UNIT-IPC-007
@@ -138,8 +142,8 @@ UI (Svelte 5, WebView2) và core Rust giao tiếp qua Tauri v2. Nếu kiểu TS 
 - Rủi ro: crate `tauri` trên crates.io đã lên 3.0-alpha → ghim `tauri = "2"` (PROJECT_BRIEF v0.2).
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q-F04-01 — Namespace `messageKey`: `05_API_CONTRACTS §2` dùng `error.<a>.<b>`, `03_I18N §3` có module `error`, còn `03_TOOLTIP_SYSTEM_SPEC §5` + `locales/*.json` thực tế dùng `common.error.<snake>` (9 key, tên khác mã: `raw_decode`, `ai_model_missing`…). Spec đề xuất `common.error.<code_snake>` + bảng đổi tên. — Tech Lead + UX Lead — trước Review (S1 tuần 1)
-- [ ] Q-F04-02 — Định dạng patch: `01_ARCH §6.1` ví dụ `{"path":"tone.exposure","value":…}` (và đường dẫn sai: exposure thuộc `exposure.ev`) vs `05_API_CONTRACTS §5` `JsonMergePatch`. Spec chọn JSON Merge Patch (RFC 7396). Cần sửa 01_ARCH. — Tech Lead — S1
-- [ ] Q-F04-03 — Bổ sung vào `05_API_CONTRACTS`: mã `E_API_VERSION`; command `app_ping`, `app_get_state`, `job_cancel` (chung), `app_log_frontend` (F06), `dev_debug_*` (chỉ build test). — Tech Lead — S1
-- [ ] Q-F04-04 — tauri-specta có cho đặt tên event tùy ý (`dev://…`) không; nếu không, chấp nhận đổi quy ước tên event? — Tech Lead (spike T-F04-01) — S1 tuần 1
-- [ ] Q-F04-05 — Có cần `ts-rs` làm phương án lui khi tauri-specta rc phá vỡ? (ngoài BOM → license gate) — Tech Lead — trước Approved
+- [x] Q-F04-01 — Namespace `messageKey`: `05_API_CONTRACTS §2` dùng `error.<a>.<b>`, `03_I18N §3` có module `error`, còn `03_TOOLTIP_SYSTEM_SPEC §5` + `locales/*.json` thực tế dùng `common.error.<snake>` (9 key, tên khác mã: `raw_decode`, `ai_model_missing`…). Spec đề xuất `common.error.<code_snake>` + bảng đổi tên. — Tech Lead + UX Lead — trước Review (S1 tuần 1) → **Chốt 2026-12-17:** Theo đề xuất: `common.error.<code_snake>` + bảng đổi tên; sửa 05_API_CONTRACTS §2 và 03_I18N §3.
+- [x] Q-F04-02 — Định dạng patch: `01_ARCH §6.1` ví dụ `{"path":"tone.exposure","value":…}` (và đường dẫn sai: exposure thuộc `exposure.ev`) vs `05_API_CONTRACTS §5` `JsonMergePatch`. Spec chọn JSON Merge Patch (RFC 7396). Cần sửa 01_ARCH. — Tech Lead — S1 → **Chốt 2026-12-17:** JSON Merge Patch (RFC 7396); sửa ví dụ 01_ARCH §6.1 (đường dẫn `exposure.ev`).
+- [x] Q-F04-03 — Bổ sung vào `05_API_CONTRACTS`: mã `E_API_VERSION`; command `app_ping`, `app_get_state`, `job_cancel` (chung), `app_log_frontend` (F06), `dev_debug_*` (chỉ build test). — Tech Lead — S1 → **Chốt 2026-12-17:** Duyệt bổ sung vào 05_API_CONTRACTS: `E_API_VERSION`, `app_ping`, `app_get_state`, `job_cancel`, `app_log_frontend`, `dev_debug_*` (chỉ build test).
+- [x] Q-F04-04 — tauri-specta có cho đặt tên event tùy ý (`dev://…`) không; nếu không, chấp nhận đổi quy ước tên event? — Tech Lead (spike T-F04-01) — S1 tuần 1 → **Chốt 2026-12-17:** Mặc định chấp nhận đổi quy ước tên event theo khả năng tauri-specta; spike T-F04-01 xác nhận, kết quả ghi `verification.md §6`.
+- [x] Q-F04-05 — Có cần `ts-rs` làm phương án lui khi tauri-specta rc phá vỡ? (ngoài BOM → license gate) — Tech Lead — trước Approved → **Chốt 2026-12-17:** Không thêm `ts-rs`; phương án lui là pin tauri-specta rc + bindings sinh sẵn đã commit. Nếu spike thất bại thì mở CHG riêng.

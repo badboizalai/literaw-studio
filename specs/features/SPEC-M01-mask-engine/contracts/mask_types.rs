@@ -60,7 +60,7 @@ pub enum Shape {
     Radial { c: UvO, rx: f32, ry: f32, angle_deg: f32, feather: f32 },
     Luminance { lo: f32, hi: f32, smooth: f32 },
     Color { samples: Vec<OklabSample>, range: f32, smooth: f32 },
-    Ai { ai: AiRef },
+    Ai { ai: AiRef, #[serde(default, skip_serializing_if = "Option::is_none")] face_ref: Option<serde_json::Value> }, // face_ref cấp mask (DEC-151)
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -131,8 +131,7 @@ pub struct AiRef {
     pub classes: Vec<String>,
     /// `id@version` khớp models.lock (DEC-001); `classic@<impl>` cho đường cổ điển.
     pub model: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub face_ref: Option<serde_json::Value>,
+    // `face_ref` không nằm ở đây: thuộc cấp mask (anh em `ai`) — DEC-151, REQ-P13-28.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub maskset_hash: Option<String>,
 }
@@ -173,7 +172,7 @@ pub trait GuideSource: Send + Sync {
 
 /// Cầu nối plane AI (M04/M05 `mask_at`). `None` = chưa sẵn sàng (REQ-M01-13).
 pub trait MaskSource: Send + Sync {
-    fn mask_at(&self, ai: &AiRef, region: RenderRegion) -> Result<Option<Vec<u8>>, MaskError>;
+    fn mask_at(&self, ai: &AiRef, face_ref: Option<&serde_json::Value>, region: RenderRegion) -> Result<Option<Vec<u8>>, MaskError>;
 }
 
 pub trait StrokeRasterizer {

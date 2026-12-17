@@ -2,7 +2,7 @@
 id: CHG-008
 title: Hàng loạt & hàng đợi (U08) — `exp_start{paramsSnapshot}`, `meta.last_batch_id`, command/event batch-queue-face, `queue.json`, `faces.db`
 spec: SPEC-U08
-status: Review            # Draft|Review|Approved|Merged|Rejected
+status: Merged            # Draft|Review|Approved|Merged|Rejected
 owner: Tech Lead (A/R) · Core Rust (R) · Frontend/UX Engineer (C) · UX Lead (C) · AI/Retouch Engineer (C) · Legal (C)
 ---
 # CHG-008 — Thay đổi spec/tài liệu nền do SPEC-U08

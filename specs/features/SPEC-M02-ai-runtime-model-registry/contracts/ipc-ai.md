@@ -20,7 +20,7 @@
 | `ai_reset_health` | – | `{}` (xóa `ai-health.json`, "Thử lại GPU") | – | mới |
 | `ai_cache_purge` | – | `{freedBytes}` ("Xóa dữ liệu phân tích khuôn mặt") | – | mới (BLK-011) |
 - `luidHash` = blake3(LUID) rút gọn — không lộ định danh phần cứng ra log/telemetry.
-- Settings đi qua `settings_set` chung (U09): `performance.ai_provider` (`auto|gpu|cpu`), `performance.ai_adapter_luid_hash?`, `performance.ai_force_fp32` (bool), `privacy.air_gapped` (bool), `cache.ai_max_mb` (int, 256–20480, mặc định 2048). Thay đổi phát `settings://changed`.
+- Settings đi qua `settings_set` chung (U09): `ai.provider` (`auto|gpu|cpu`), `ai.adapter` (`follow_pipeline` mặc định | id ổn định; CHG-009), `ai.force_fp32` (bool), `privacy.air_gapped` (bool), `cache.ai_max_mb` (int, 512–20480, mặc định 2048). Thay đổi phát `settings://changed`.
 
 ## 2. Events
 | Event | Payload | Tần suất | Ghi chú |

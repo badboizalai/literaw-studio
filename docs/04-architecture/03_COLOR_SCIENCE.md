@@ -13,15 +13,15 @@
 ```mermaid
 flowchart LR
   CAM["Camera RGB (linear, sau WB)"] -->|"ColorMatrix1/2 nội suy theo CCT\n+ ForwardMatrix (nếu có)"| XYZ["CIE XYZ D50"]
-  XYZ -->|"M_ProPhoto"| WORK["Working: linear ProPhoto RGB (D50)"]
+  XYZ -->|"Bradford D50→D65 + M_Rec2020"| WORK["Working: linear Rec.2020 (D65) — DEC-019"]
   WORK --> GRADE["Các node grade/look (N07–N16)"]
   GRADE -->|"M_target + gamut mapping"| OUT["Output: sRGB / Display P3 / AdobeRGB / Rec2020"]
   WORK -->|"Display transform + ICC màn hình"| SCREEN["Màn hình (Windows ICM profile qua WCS/ICC)"]
 ```
 | Quyết định | Giá trị | Lý do |
 |---|---|---|
-| Working space | **Linear ProPhoto RGB D50, float16** | Phủ gần hết gamut màu camera (tránh clip màu bão hòa như đỏ-hồng, lam), giống LR (Melissa RGB) → preset .xmp import cho kết quả gần |
-| Alternative | Linear Rec.2020 (cấu hình ẩn `work_space`) | ProPhoto có primary ảo (blue ngoài quang phổ) → số âm ở vùng bão hòa; Rec2020 an toàn hơn cho HDR về sau |
+| Working space | **Linear Rec.2020 D65, RGBA16F lưu / f32 tính** (DEC-019, REQ-P04-01) — **cố định, không cấu hình ở 1.0** (không có `work_space` trong `settings.json` v2 — CHG-009, DEC-153) | Primary thực (không ảo như ProPhoto) → ít số âm ở vùng bão hòa; an toàn cho HDR về sau |
+| Phương án bị loại | Linear ProPhoto RGB D50 | Primary ảo (blue ngoài quang phổ) → số âm ở vùng bão hòa; gần LR (Melissa RGB) nhưng không cần cho import .xmp (DEC-019) |
 | Adaptation | Bradford (D65↔D50) | Chuẩn ICC |
 | Monitor | Đọc ICC màn hình qua Windows (`GetICMProfile`/WCS), chuyển display transform ở shader hiển thị; fallback sRGB | Quan trọng cho chỉnh da |
 | Soft-proof (v1) | Áp ICC output + mô phỏng intent | |

@@ -15,8 +15,8 @@ date:
 | AC-P02-04 | REQ-P02-05 | TC-UNIT-PIPE-007 | Chưa chạy | |
 | AC-P02-05 | REQ-P02-06, -07 | TC-UNIT-PARAM-004, TC-INT-IPC-003 | Chưa chạy | |
 | AC-P02-06 | REQ-P02-08 | TC-UNIT-PARAM-005 | Chưa chạy | |
-| AC-P02-07 | REQ-P02-09, -10 | TC-UNIT-PIPE-006, TC-UNIT-PIPE-008 | Chưa chạy | |
-| AC-P02-08 | REQ-P02-11, -12, -19 | TC-UNIT-PIPE-001, TC-UNIT-PIPE-002, TC-INT-PIPE-013 | Chưa chạy | |
+| AC-P02-07 | REQ-P02-09, -10, -23, -24 | TC-UNIT-PIPE-006, TC-UNIT-PIPE-008 | Chưa chạy | |
+| AC-P02-08 | REQ-P02-11, -12, -19, -34, -36 | TC-UNIT-PIPE-001, TC-UNIT-PIPE-002, TC-INT-PIPE-013, TC-INT-PIPE-021 | Chưa chạy | |
 | AC-P02-09 | REQ-P02-12 | TC-UNIT-PIPE-009 | Chưa chạy | |
 | AC-P02-10 | REQ-P02-13 | TC-UNIT-PIPE-003 | Chưa chạy | |
 | AC-P02-11 | REQ-P02-14 | TC-INT-IPC-006, TC-UNIT-PIPE-010 | Chưa chạy | |
@@ -27,9 +27,14 @@ date:
 | AC-P02-16 | REQ-P02-20 | TC-PERF-PIPE-003 | Chưa chạy | |
 | AC-P02-17 | REQ-P02-21 | TC-UNIT-PARAM-006 | Chưa chạy | |
 | AC-P02-18 | REQ-P02-06 | TC-PERF-PIPE-001 | Chưa chạy | |
-| AC-P02-19 | REQ-P02-22 | TC-UNIT-PIPE-013 | Chưa chạy | |
+| AC-P02-19 | REQ-P02-22, -39 | TC-UNIT-PIPE-013 | Chưa chạy | |
+| AC-P02-20 | REQ-P02-23…26, -30, -31, -32 | TC-UNIT-PIPE-020, TC-UNIT-PIPE-021, TC-INT-PIPE-020 | Chưa chạy | |
+| AC-P02-21 | REQ-P02-27, -28, -29 | TC-UNIT-PIPE-021, TC-INT-PIPE-015 (mở rộng) | Chưa chạy | |
+| AC-P02-22 | REQ-P02-33, -35, -36, -37 | TC-UNIT-PIPE-022, TC-INT-PIPE-021 | Chưa chạy | |
+| AC-P02-23 | REQ-P02-38…41 | TC-INT-PIPE-022, TC-UNIT-PIPE-023, TC-UNIT-PIPE-024, TC-INT-PIPE-023 | Chưa chạy | |
+| AC-P02-24 | REQ-P02-42, -43 | TC-UNIT-PARAM-007, TC-UNIT-PARAM-008 | Chưa chạy | |
 
-**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-PARAM-001…006 (module mới `PARAM`), TC-UNIT-PIPE-008…013, TC-PERF-PIPE-001…003.
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-PARAM-001…006 (module mới `PARAM`), TC-UNIT-PIPE-008…013, TC-PERF-PIPE-001…003; từ CHG: TC-UNIT-PIPE-020…024, TC-INT-PIPE-020…023, TC-UNIT-PARAM-007…008.
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
@@ -53,7 +58,12 @@ date:
 - [ ] Điều 1.1, 3.x, 6.1, 12.1, 13
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P02-01…11; CHG đề xuất (nguồn schema, định dạng patch 01_ARCH §6.1, node sharpen, working space).
+- Q-P02-01…13; CHG đề xuất (nguồn schema, định dạng patch 01_ARCH §6.1, node sharpen, working space).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___
+
+## 8. Hạng mục đóng từ câu hỏi mở (2026-12-17)
+- [ ] TC-PERF-PIPE-002 đo cả mục tiêu 33 ms p95 (thiết kế) và ngưỡng fail 66 ms (CI Tier B) (Q-P02-05)
+- [ ] Golden pipeline dùng mask AI giả cố định; bật/tắt cờ `ai_nodes` cho cùng kết quả N00–N20 (Q-P02-12)
+- [ ] Ngân sách cache iGPU `min(0,25·RAM khả dụng, 1 GB)` có test (Q-P02-06)

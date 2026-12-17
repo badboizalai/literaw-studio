@@ -105,8 +105,8 @@ mask (từ x vào N12) → tint (Oklab) → lum (nhân). Mặt nạ tính **trư
 
 ## 5. Rollout
 - S3: tâm/trọng số/HSL CPU + WGSL; lắp vibsat (P05) vào N11; grading CPU + WGSL; golden.
-- S4: TAT (`dev_color_sample` sau P10 `map_view_to_source`), Amount wheel (sau CHG Q-P07-03), i18n.
-- Không đổi schema sidecar (trừ đề xuất metadata `lerp_polar` — CHG P02).
+- S4: TAT (`dev_color_sample` sau P10 `map_view_to_source`), Amount wheel (`lerp_polar`, CHG-007 đã áp), i18n.
+- Không đổi schema sidecar (`lerp_polar` là metadata `x-literaw.amount` của P02, REQ-P02-42).
 
 ## 6. Rủi ro & spike
 - Spike S-P07-1 (1 ngày, Opus + Trend Curator): áp 31 preset nghiên cứu (phần HSL/grading) lên G3/G4, chấm mù so mô tả look; tinh chỉnh 0,3·gap, E_L, κ, λ_L, τ_min. Chỉ ghi số liệu.

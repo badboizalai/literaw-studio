@@ -2,7 +2,7 @@
 id: CHG-001
 title: Thêm node đồ thị A01–A04 (phân tích AI / mask AI) vào SPEC-P02; cache mask theo (hash ảnh, model@version)
 spec: SPEC-P02
-status: Review            # Draft|Review|Approved|Merged|Rejected
+status: Merged            # Draft|Review|Approved|Merged|Rejected
 owner: Tech Lead (A/R) · Imaging Lead (C) · AI Lead (C)
 ---
 # CHG-001 — Thêm node A01–A04 vào SPEC-P02

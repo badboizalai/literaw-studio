@@ -46,7 +46,7 @@ date:
 - [ ] Điều 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12 liên quan đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- CHG đề xuất P02 (loại Amount, `x-literaw.preset/group`, `look.skin_protect_scope`) và P08 (`color_stack`): ___
+- CHG-007 (P02 loại Amount, `look.skin_protect_scope`; P08 `color_stack`) và CHG đề xuất P02 `x-literaw.preset/group`: ___
 - DEC đề xuất L-1 (gốc Amount), L-4 (skin_protect scope), L-5 (retouch recipe), L-6 (WB tương đối): ___
 
 ## 7. Ký duyệt

@@ -46,7 +46,7 @@ flowchart LR
 | `ready` | `ai://mask-ready` | plane A04 | bình thường; "gợi ý" nếu `source=classic` + low confidence |
 | `regenerated` | model@version khác sidecar (REQ-M05-10) | plane mới | thông báo một lần |
 | `unavailable` | model vắng/gate/thu hồi và không có cổ điển | α = 0 | nút "Tải mô hình" / giải thích |
-| `failed` | lỗi không phục hồi cả CPU | α = 0 | `common.error.e_ai_failed` + Thử lại |
+| `failed` | lỗi không phục hồi cả CPU | α = 0 | `common.error.ai_failed` + Thử lại |
 - **Khóa:** node key (RAM) gồm options + faceset hash; khóa đĩa theo DEC-033 (không provider). **Phiên bản:** `impl_version` của A05 tăng khi đổi thuật toán cổ điển hoặc pre/post ⇒ miss có chủ đích. **CPU fallback:** do M02 (REQ-M02-13); A05 không tự chọn provider.
 
 ### 2.3 Người & chủ thể

@@ -31,7 +31,7 @@ pub struct ImageSummary {
     pub filename: String,            // basename (hiển thị) — không phải đường dẫn
     pub kind: ImageKind,
     pub w: Option<u32>, pub h: Option<u32>,
-    pub rating: u8,                  // 0..=5 (Q-U02-03)
+    pub rating: u8,                  // 0..=5 (CHG-004, DEC-155)
     pub flag: Option<Flag>,
     pub label: Option<ColorLabel>,
     pub has_sidecar: bool,

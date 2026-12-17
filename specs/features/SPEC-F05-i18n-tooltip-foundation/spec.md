@@ -1,8 +1,8 @@
 ---
 id: SPEC-F05
 title: Nền tảng i18n vi/en đổi tức thì (Paraglide JS) + lint chuỗi hardcode + kiểm key + khung tooltip 3 tầng
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 owner: Frontend/UX Engineer (A) · BA/Content (R nội dung) · UX Lead (R tooltip)
 refs:
   fr: [FR-156, FR-157, FR-158, FR-159, FR-160, FR-161, FR-162, FR-163, FR-164, FR-165]
@@ -126,7 +126,7 @@ Giá trị cốt lõi "dễ dùng" của LiteRAW dựa vào tiếng Việt chu�
 - `contracts/i18n-check-rules.md` — danh sách rule, mức (error/warn), mã rule, ví dụ.
 - `contracts/i18n_api.ts` — facade TS (`t`, `locale`, `setLocale`, formatters), kiểu sinh `MessageKey`/`ToolKey`, API `HelpTip`/`use:help`, state machine tooltip.
 - `contracts/rust_i18n.rs` — API Rust tra chuỗi native.
-- Settings (SPEC-U09 sở hữu file; spec này dùng các trường): `locale`, `tooltip.enabled` → đổi thành `tooltip.mode: "on"|"shift"|"off"`, `tooltip.delay_ms` (mặc định 400 — khác `06_DATA_MODEL §7` hiện ghi 450, xem Q-F05-04).
+- Settings (SPEC-U09 sở hữu file; spec này dùng các trường): `locale`, `tooltip.enabled` → đổi thành `tooltip.mode: "on"|"shift"|"off"`, `tooltip.delay_ms` (mặc định 400, DEC-010; `06_DATA_MODEL §7` schema v2 đã sửa theo CHG-009 — Q-F05-04 đã đóng).
 
 ## 8. Rủi ro & phụ thuộc
 - Phụ thuộc: SPEC-F00 (pnpm, ESLint, CI), SPEC-F04 (`settings_set`, `ErrorCode` list), SPEC-F06 (log cảnh báo key thiếu), SPEC-U05/U06 (nội dung + guide viewer tiêu thụ khung này).
@@ -134,12 +134,12 @@ Giá trị cốt lõi "dễ dùng" của LiteRAW dựa vào tiếng Việt chu�
 - Rủi ro: 4 phiên bản schema key mâu thuẫn trong tài liệu (Q-F05-01) → chọn schema của tooltip spec (khớp 766 key thực tế); cần CHG cập nhật tài liệu khác.
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q-F05-01 — Schema key mâu thuẫn: (a) `06_DATA_MODEL §8` `tool.<id>.tooltip.{short,detail,tip,shortcut_note}`, `param.<path>.label`; (b) `03_TOOLTIP_SYSTEM_SPEC §5` + `locales/*.json` thực tế `<module>.<tool>.<field>.{label,tooltip_short,tooltip_long,guide_anchor}`; (c) `03_I18N §3`/I18N-T04 `<module>.<section>.<name>.{label,tooltip.short,tooltip.long,guide}` camelCase (regex loại `_`); (d) TC-UNIT-TIP-001 `tooltip.<id>.{title,desc}`. Spec chọn (b). Cần CHG sửa (a)(c)(d). — UX Lead + Tech Lead — trước Review
-- [ ] Q-F05-02 — Giới hạn `tooltip_short`: 80 (TT §1, 06 §8) vs 90 (I18N-T05) → chọn 80. Module list: I18N §3 (`develop`, `mask`, `liquify`, `error`, `history`…) vs TT §5 (`edit`, `view`…, `common`) → chọn TT §5. — BA — trước Review
-- [ ] Q-F05-03 — Paraglide JS (phiên bản BOM) có hỗ trợ: JSON lồng nhau, tra key động, ICU plural, `setLocale` không reload? Nếu ≥ 1 "không" mà không có workaround sạch → kích hoạt phương án B i18next (cập nhật ADR-008). — Frontend (spike T-F05-01) — S1 tuần 1
-- [ ] Q-F05-04 — Độ trễ tooltip 400 ms (FR-164, TT-01) vs 450 ms (IMP-TIP-002, `06_DATA_MODEL §7 tooltip.delay_ms`) → chọn 400; sửa 06/IMP. — UX Lead — S1
-- [ ] Q-F05-05 — Quy trình dịch `03_I18N §10` cho phép `en.json` = `"@todo"` vs Hiến chương 5.1 + TC-UNIT-I18N-002 (cấm `@todo`). Đề xuất: `@todo` chỉ được trên nhánh tính năng, main luôn sạch. — PM — trước Review
-- [ ] Q-F05-06 — `guide_anchor` dùng slug tệp tiếng Việt cho cả en; `user-guide/en/` hiện chỉ có `01-quick-start.md` (tên khác vi). Quy ước: guide en dùng **cùng tên tệp/anchor** với vi? Trước khi có, rule anchor cho en ở mức warn. — Content/UX — S2
-- [ ] Q-F05-07 — Mở rộng văn bản +30% (ADR-008) vs +40% (Hiến chương 5.2, NFR-058) → chọn +40%; sửa ADR-008 bằng ghi chú. — Tech Lead — S1
-- [ ] Q-F05-08 — ESLint, `eslint-plugin-svelte`, `typescript-eslint` (MIT, dev-only) chưa có trong BOM §16 → bổ sung mục dev-tool. — Tech Lead — S1
-- [ ] Q-F05-09 — Namespace lịch sử (`history.*` trong 06 §2) không thuộc danh sách module → SPEC-P13 dùng `common.history.*`; xác nhận. — UX Lead — S2
+- [x] Q-F05-01 — Schema key mâu thuẫn: (a) `06_DATA_MODEL §8` `tool.<id>.tooltip.{short,detail,tip,shortcut_note}`, `param.<path>.label`; (b) `03_TOOLTIP_SYSTEM_SPEC §5` + `locales/*.json` thực tế `<module>.<tool>.<field>.{label,tooltip_short,tooltip_long,guide_anchor}`; (c) `03_I18N §3`/I18N-T04 `<module>.<section>.<name>.{label,tooltip.short,tooltip.long,guide}` camelCase (regex loại `_`); (d) TC-UNIT-TIP-001 `tooltip.<id>.{title,desc}`. Spec chọn (b). Cần CHG sửa (a)(c)(d). — UX Lead + Tech Lead — trước Review → **Chốt 2026-12-17:** Chọn (b) `<module>.<tool>.<field>.{label,tooltip_short,tooltip_long,guide_anchor}`; sửa (a)(c)(d) qua CHG.
+- [x] Q-F05-02 — Giới hạn `tooltip_short`: 80 (TT §1, 06 §8) vs 90 (I18N-T05) → chọn 80. Module list: I18N §3 (`develop`, `mask`, `liquify`, `error`, `history`…) vs TT §5 (`edit`, `view`…, `common`) → chọn TT §5. — BA — trước Review → **Chốt 2026-12-17:** Giới hạn `tooltip_short` 80 ký tự; danh sách module theo TT §5.
+- [x] Q-F05-03 — Paraglide JS (phiên bản BOM) có hỗ trợ: JSON lồng nhau, tra key động, ICU plural, `setLocale` không reload? Nếu ≥ 1 "không" mà không có workaround sạch → kích hoạt phương án B i18next (cập nhật ADR-008). — Frontend (spike T-F05-01) — S1 tuần 1 → **Chốt 2026-12-17:** Mặc định Paraglide JS (ADR-008); nếu spike T-F05-01 có ≥ 1 'không' không workaround sạch thì kích hoạt i18next và cập nhật ADR-008.
+- [x] Q-F05-04 — Độ trễ tooltip 400 ms (FR-164, TT-01) vs 450 ms (IMP-TIP-002, `06_DATA_MODEL §7 tooltip.delay_ms`) → chọn 400; 06 §7 đã sửa (CHG-009); IMP-TIP-002 cần sửa theo. — UX Lead — S1
+- [x] Q-F05-05 — Quy trình dịch `03_I18N §10` cho phép `en.json` = `"@todo"` vs Hiến chương 5.1 + TC-UNIT-I18N-002 (cấm `@todo`). Đề xuất: `@todo` chỉ được trên nhánh tính năng, main luôn sạch. — PM — trước Review → **Chốt 2026-12-17:** `@todo` chỉ được trên nhánh tính năng; main luôn sạch (TC-UNIT-I18N-002).
+- [x] Q-F05-06 — `guide_anchor` dùng slug tệp tiếng Việt cho cả en; `user-guide/en/` hiện chỉ có `01-quick-start.md` (tên khác vi). Quy ước: guide en dùng **cùng tên tệp/anchor** với vi? Trước khi có, rule anchor cho en ở mức warn. — Content/UX — S2 → **Chốt 2026-12-17:** Guide en dùng cùng tên tệp/anchor với vi; rule anchor cho en ở mức warn tới khi đủ guide en (S2).
+- [x] Q-F05-07 — Mở rộng văn bản +30% (ADR-008) vs +40% (Hiến chương 5.2, NFR-058) → chọn +40%; sửa ADR-008 bằng ghi chú. — Tech Lead — S1 → **Chốt 2026-12-17:** Mở rộng văn bản +40% (Hiến chương 5.2, NFR-058); ghi chú sửa ADR-008.
+- [x] Q-F05-08 — ESLint, `eslint-plugin-svelte`, `typescript-eslint` (MIT, dev-only) chưa có trong BOM §16 → bổ sung mục dev-tool. — Tech Lead — S1 → **Chốt 2026-12-17:** Bổ sung ESLint, `eslint-plugin-svelte`, `typescript-eslint` (MIT, dev-only) vào BOM §16 mục dev-tool.
+- [x] Q-F05-09 — Namespace lịch sử (`history.*` trong 06 §2) không thuộc danh sách module → SPEC-P13 dùng `common.history.*`; xác nhận. — UX Lead — S2 → **Chốt 2026-12-17:** SPEC-P13 dùng `common.history.*`.

@@ -188,3 +188,58 @@ status: Draft
 - **DoD:** DoD chung (đầu tệp).
 - **Trạng thái:** Todo
 - **Chi phí agent (ghi sau):** tokens/thời gian
+
+## T-P13-CHG2-01 — Schema v2/v3: `face_ref`, `ai`, `$id`, kiểu Rust, migrations.md (CHG-002/004/006)
+- **Refs:** REQ-P13-27, -28, -31, -32, -36, -37, -39, AC-P13-24
+- **Depends:** T-P13-01, SPEC-P02 T-P02-CHG1-02 (`params/2.json`)
+- **Files:** `contracts/sidecar.schema.json`, `contracts/sidecar_types.rs`, `contracts/migrations.md`
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-UNIT-SIDE-007, TC-UNIT-SIDE-022
+- **Trạng thái:** Todo
+
+## T-P13-CHG2-02 — `migrate_v1_to_v2` + `migrate_v2_to_v3` + fixture + `insta` + proptest (CHG-002/004/006)
+- **Refs:** REQ-P13-34, -35, -38, AC-P13-03, AC-P13-25
+- **Depends:** T-P13-CHG2-01
+- **Files:** `crates/literaw-io/src/sidecar/migrate.rs`, `crates/literaw-io/tests/fixtures/sidecars/{v1,v2,v3}/*`
+- **Routing:** model=sonnet · effort=high (fixture: haiku)
+- **Test trước:** TC-UNIT-SIDE-016, -020, -023, -024
+- **Trạng thái:** Todo
+
+## T-P13-CHG2-03 — `FaceRefResolver` (faceId/IoU/`unbound`/`legacy:k`) cùng M03/M04 (CHG-002)
+- **Refs:** REQ-P13-29, -30, AC-P13-23
+- **Depends:** T-P13-CHG2-01, T-M03-08, T-M04-10
+- **Files:** `crates/literaw-ai/src/face/` (ghép), `crates/literaw-io/src/sidecar/`
+- **Routing:** model=sonnet · effort=medium
+- **Test trước:** TC-UNIT-SIDE-021
+- **Trạng thái:** Todo
+
+## T-P13-CHG2-04 — Đồng bộ `params/2.json`, `ipc-face.md` §4, `mask-format.md` §6 (CHG-002)
+- **Refs:** REQ-P13-32
+- **Depends:** T-P02-CHG1-02
+- **Files:** (tham chiếu chéo — sửa do worker sở hữu P02/M03/M04)
+- **Routing:** model=sonnet · effort=low
+- **Trạng thái:** Todo
+
+## T-P13-CHG4-01 — Rating 0..5 + migrate −1 → reject (CHG-004)
+- **Refs:** REQ-P13-23, -35, AC-P13-18
+- **Depends:** T-P13-CHG2-02
+- **Files:** `contracts/sidecar.schema.json`, `crates/literaw-io/src/sidecar/{schema,migrate}.rs`
+- **Routing:** model=sonnet · effort=low
+- **Test trước:** TC-UNIT-SIDE-015, TC-UNIT-SIDE-024
+- **Trạng thái:** Todo
+
+## T-P13-CHG6-01 — Schema v3 (`heal`, retouch nguyên, enum layer, `meta.context_id`) + migrate v2→v3 + test (CHG-006)
+- **Refs:** REQ-P13-36…40, AC-P13-26
+- **Depends:** T-P13-CHG2-02, SPEC-M06 `heal.schema.json`
+- **Files:** `contracts/sidecar.schema.json`, `crates/literaw-io/src/sidecar/{schema,migrate}.rs`
+- **Routing:** model=sonnet · effort=medium
+- **Test trước:** TC-UNIT-SIDE-025
+- **Trạng thái:** Todo
+
+## T-P13-CHG8-01 — `meta.last_batch_id`, `apply_batch_patch`, `undo_batch`, schema + test (CHG-008)
+- **Refs:** REQ-P13-41, -42, AC-P13-27
+- **Depends:** T-P13-06
+- **Files:** `contracts/sidecar.schema.json`, `crates/literaw-io/src/sidecar/mod.rs`
+- **Routing:** model=sonnet · effort=medium
+- **Test trước:** TC-UNIT-SIDE-026 (round-trip, giữ trường lạ, loader cũ bỏ qua)
+- **Trạng thái:** Todo

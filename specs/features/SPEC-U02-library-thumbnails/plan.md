@@ -2,7 +2,7 @@
 id: PLAN-U02
 spec: SPEC-U02
 status: Draft
-version: 0.1
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-U02
 
@@ -91,7 +91,7 @@ Bộ dữ liệu: `testdata/raw/` (CC0 raw.pixls.us, BLK-002) + generator thư m
 ## 5. Rollout
 - Feature flag: `library-compare` (FR-016), `library-watch` (FR-010) — mặc định tắt ở MVP, bật sau khi PM xác nhận (Q-U02-07).
 - `index.db` schema v1 (`PRAGMA user_version=1`); bản 06 §6 chưa từng phát hành → không cần migrate dữ liệu cũ; migration framework sẵn sàng cho v2.
-- Settings mới: `paths.cache_max_gb` (đã có), `library.recursive` (mặc định false), `library.thumb_size` (mặc định 160).
+- Settings: giới hạn cache thumbnail đọc `cache.thumbs_max_gb` (1–50, mặc định 2; thay `paths.cache_max_gb` — CHG-009), `library.recursive` (mặc định false), `library.thumb_size` (mặc định 160).
 
 ## 6. Rủi ro & spike
 - Spike 0,5 ngày (T-U02-01): đo `read_dir` 10.000 tệp trên NTFS/SMB và tốc độ `embedded_preview` + resize + encode trên Tier B để xác nhận DEC-024 khả thi với pool decoder 2 tiến trình (overhead IPC khung nhị phân).

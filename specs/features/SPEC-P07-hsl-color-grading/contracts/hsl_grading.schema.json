@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://literaw.example/schemas/spec-p07/hsl_grading.1.json",
-  "$comment": "SPEC-P07 (Draft). Bản KỲ VỌNG của các phần `hsl`, `grading` sinh từ Rust bằng schemars (DEC-012). Khác SPEC-P02 v1 duy nhất: đề xuất `amount: lerp_polar` cho h/s của wheel (Q-P07-03) và key i18n trục wheel (Q-P07-05). Thêm schema IPC ColorSample.",
+  "$comment": "SPEC-P07 (Draft). Bản KỲ VỌNG của các phần `hsl`, `grading` sinh từ Rust bằng schemars (DEC-012). Khác SPEC-P02 v1 duy nhất: `amount: lerp_polar` cho h/s của wheel (REQ-P02-42, CHG-007) và key i18n trục wheel (Q-P07-05). Thêm schema IPC ColorSample.",
   "$defs": {
     "hsl_band": {
       "type": "object", "additionalProperties": false, "default": {},

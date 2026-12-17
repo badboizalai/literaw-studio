@@ -3,11 +3,11 @@
 - **Mục đích:** Hợp đồng giao tiếp giữa UI (Svelte) và core Rust: command, tham số, kết quả, lỗi, sự kiện.
 - **Phạm vi:** `literaw-app::commands`; wrapper TS sinh tự động vào `ui/src/lib/ipc/`.
 - **Chủ sở hữu:** Tech Lead + Frontend
-- **Trạng thái:** Draft (v0.1 — đổi có kiểm soát qua PR + cập nhật tài liệu này)
+- **Trạng thái:** Draft (v0.2 — áp CHG-008/CHG-009, 2026-12-17; đổi có kiểm soát qua PR + cập nhật tài liệu này)
 - **Liên kết:** [01_ARCHITECTURE_OVERVIEW](../04-architecture/01_ARCHITECTURE_OVERVIEW.md) §6–7, [06_DATA_MODEL_FORMATS](../04-architecture/06_DATA_MODEL_FORMATS.md)
 
 ## 1. Quy ước chung
-- Tên command `snake_case`, nhóm theo tiền tố (`app_`, `lib_`, `dev_`, `mask_`, `ret_`, `preset_`, `ai_`, `exp_`, `guide_`, `lic_`, `upd_`, `priv_`). Tên JS = `camelCase` trong wrapper.
+- Tên command `snake_case`, nhóm theo tiền tố (`app_`, `lib_`, `dev_`, `mask_`, `ret_`, `preset_`, `ai_`, `exp_`, `guide_`, `lic_`, `upd_`, `priv_`, `batch_`, `face_`, `settings_`, `gpu_`, `cache_`, `paths_`). Tên JS = `camelCase` trong wrapper.
 - Tham số/kết quả: JSON (serde, `camelCase`). Pixel **không** đi qua JSON (xem §10).
 - **Lỗi:** mọi command trả `Result<T, IpcError>`:
 ```ts
@@ -20,43 +20,54 @@ interface IpcError { code: ErrorCode; messageKey: string; params?: Record<string
 - Phiên bản API: `app_get_info().apiVersion` (semver); UI kiểm tương thích khi khởi động.
 
 ## 2. Danh mục mã lỗi (`ErrorCode`)
+> `messageKey` = `common.error.` + snake(code bỏ tiền tố `E_`) (DEC-011, DEC-154; nguồn: SPEC-F04 `contracts/error-codes.json`).
+
 | Code | messageKey | Ý nghĩa | recoverable |
 |---|---|---|---|
-| `E_UNKNOWN` | `error.unknown` | Lỗi nội bộ | – |
-| `E_CANCELLED` | `error.cancelled` | Bị hủy | ✔ |
-| `E_INVALID_ARG` | `error.invalid_arg` | Tham số sai/ngoài range | ✔ |
-| `E_NOT_FOUND` | `error.not_found` | File/mask/session không tồn tại | ✔ |
-| `E_PERMISSION` | `error.permission` | Không có quyền truy cập đường dẫn | ✔ |
-| `E_DECODE_UNSUPPORTED_CAMERA` | `error.decode.unsupported_camera` | Máy ảnh chưa hỗ trợ | ✔ |
-| `E_DECODE_CORRUPT` | `error.decode.corrupt` | File hỏng | ✔ |
-| `E_GPU_UNAVAILABLE` | `error.gpu.unavailable` | Không có GPU/DX12 → CPU mode | ✔ |
-| `E_GPU_DEVICE_LOST` | `error.gpu.device_lost` | Mất thiết bị, đang khôi phục | ✔ |
-| `E_OOM` | `error.oom` | Hết RAM/VRAM | ✔ |
-| `E_MODEL_REQUIRED` | `error.model.required` | Cần tải model | ✔ |
-| `E_MODEL_INTEGRITY` | `error.model.integrity` | sha256 sai | ✔ |
-| `E_MODEL_DOWNLOAD` | `error.model.download` | Mạng/CDN lỗi | ✔ |
-| `E_AI_FAILED` | `error.ai.failed` | Suy luận lỗi | ✔ |
-| `E_NO_FACE` | `error.ai.no_face` | Không tìm thấy khuôn mặt | ✔ |
-| `E_SIDECAR_NEWER` | `error.sidecar.newer` | Sidecar từ bản mới hơn (chỉ đọc) | ✔ |
-| `E_SIDECAR_CORRUPT` | `error.sidecar.corrupt` | Sidecar hỏng (đã khôi phục .bak?) | ✔ |
-| `E_PRESET_INVALID` | `error.preset.invalid` | Preset/xmp/cube không hợp lệ | ✔ |
-| `E_EXPORT_DISK` | `error.export.disk` | Ổ đĩa đầy/ghi lỗi | ✔ |
-| `E_LICENSE_INVALID` | `error.license.invalid` | License sai/hỏng | ✔ |
-| `E_LICENSE_EXPIRED` | `error.license.expired` | Hết hạn trial/không áp dụng | ✔ |
-| `E_UPDATE_SIGNATURE` | `error.update.signature` | Chữ ký cập nhật sai | – |
-| `E_NETWORK_OFF` | `error.network.off` | Chế độ offline/không có mạng | ✔ |
+| `E_UNKNOWN` | `common.error.unknown` | Lỗi nội bộ | – |
+| `E_CANCELLED` | `common.error.cancelled` | Bị hủy | ✔ |
+| `E_INVALID_ARG` | `common.error.invalid_arg` | Tham số sai/ngoài range | ✔ |
+| `E_NOT_FOUND` | `common.error.not_found` | File/mask/session không tồn tại | ✔ |
+| `E_PERMISSION` | `common.error.permission` | Không có quyền truy cập đường dẫn | ✔ |
+| `E_DECODE_UNSUPPORTED_CAMERA` | `common.error.decode_unsupported_camera` | Máy ảnh chưa hỗ trợ | ✔ |
+| `E_DECODE_CORRUPT` | `common.error.decode_corrupt` | File hỏng | ✔ |
+| `E_GPU_UNAVAILABLE` | `common.error.gpu_unavailable` | Không có GPU/DX12 → CPU mode | ✔ |
+| `E_GPU_DEVICE_LOST` | `common.error.gpu_device_lost` | Mất thiết bị, đang khôi phục | ✔ |
+| `E_OOM` | `common.error.oom` | Hết RAM/VRAM | ✔ |
+| `E_MODEL_REQUIRED` | `common.error.model_required` | Cần tải model | ✔ |
+| `E_MODEL_INTEGRITY` | `common.error.model_integrity` | sha256 sai | ✔ |
+| `E_MODEL_DOWNLOAD` | `common.error.model_download` | Mạng/CDN lỗi | ✔ |
+| `E_AI_FAILED` | `common.error.ai_failed` | Suy luận lỗi | ✔ |
+| `E_NO_FACE` | `common.error.ai_no_face` | Không tìm thấy khuôn mặt | ✔ |
+| `E_SIDECAR_NEWER` | `common.error.sidecar_newer` | Sidecar từ bản mới hơn (chỉ đọc) | ✔ |
+| `E_SIDECAR_CORRUPT` | `common.error.sidecar_corrupt` | Sidecar hỏng (đã khôi phục .bak?) | ✔ |
+| `E_PRESET_INVALID` | `common.error.preset_invalid` | Preset/xmp/cube không hợp lệ | ✔ |
+| `E_EXPORT_DISK` | `common.error.export_disk` | Ổ đĩa đầy/ghi lỗi | ✔ |
+| `E_LICENSE_INVALID` | `common.error.license_invalid` | License sai/hỏng | ✔ |
+| `E_LICENSE_EXPIRED` | `common.error.license_expired` | Hết hạn trial/không áp dụng | ✔ |
+| `E_UPDATE_SIGNATURE` | `common.error.update_signature` | Chữ ký cập nhật sai | – |
+| `E_NETWORK_OFF` | `common.error.network_off` | Chế độ offline/không có mạng | ✔ |
+| `E_CONSENT_REQUIRED` | `common.error.consent_required` | Chưa đồng ý xử lý dữ liệu nhóm người cho thư mục (CHG-008) | ✔ |
+| `E_INVALID_STATE` | `common.error.invalid_state` | Thao tác không hợp lệ với trạng thái job hiện tại (CHG-008) | ✔ |
+| `E_TIMEOUT` | `common.error.timeout` | Quá thời hạn (vd. `gpu_select`; CHG-009) | ✔ |
 
 ## 3. App & Settings
 | Command | Params | Return | Lỗi | Ghi chú |
 |---|---|---|---|---|
 | `app_get_info` | – | `{version, apiVersion, build, os, gpu:{name, vendor, backend, vramMb, f16}, aiProviders:string[], cpuCores, ramMb}` | – | gọi lúc khởi động |
-| `settings_get` | – | `Settings` (06 §7) | – | |
-| `settings_set` | `{patch: Partial<Settings>}` | `Settings` | `E_INVALID_ARG` | phát `settings://changed` |
+| `settings_get` | – | `Settings` (06 §7, schema v2) | – | báo cáo nạp/migrate qua `settings_load_report` (giữ chữ ký `Settings`, CHG-009 phương án đề xuất) |
+| `settings_set` | `{patch: Partial<Settings>}` | `Settings` | `E_INVALID_ARG` (kèm `pointer` JSON Pointer) | phát `settings://changed {paths[]}` (JSON Pointer) |
+| `settings_load_report` | – | `LoadReport{migrated_from, reset_fields, corrupt_backup}` | – | chỉ có nghĩa lần đầu sau khởi động |
+| `settings_reset` | `{section}` | `Settings` | `E_INVALID_ARG` | |
+| `gpu_list_adapters` | – | `GpuAdapter[]` | – | |
+| `gpu_select` | `{adapterId, backend}` | `{jobId}` (`kind:'gpu.switch'`) | `E_GPU_UNAVAILABLE`, `E_TIMEOUT` | phát `dev://degraded{reason:'gpu_switch'}` khi đang chuyển |
+| `cache_stats` | – | `CacheStat[]` | – | |
+| `paths_move` | `{dir, dest, mode}` | `{jobId}` (`kind:'paths.move'`) | `E_PERMISSION`, `E_EXPORT_DISK` | |
 | `locale_list` | – | `{id, name, dir}[]` | – | từ `_meta.json` |
 | `app_open_external` | `{url}` | `void` | `E_INVALID_ARG` | allowlist miền |
 | `app_reveal_in_explorer` | `{path}` | `void` | `E_PERMISSION` | |
 | `app_get_diagnostics` | – | `{logPath, report: string}` | – | copy khi báo lỗi (đã scrub) |
-| `app_clear_cache` | `{kind:'thumbs'\|'ai'\|'all'}` | `{freedBytes}` | | |
+| `app_clear_cache` | `{kind:'thumbs'\|'ai'\|'temp'\|'all'}` | `{jobId}` (`kind:'cache.clear'`, `summary{freedBytes}`) | | bất đồng bộ (CHG-009); không đụng `queue.json`/`faces.db` (06 §6.2) |
 
 ## 4. Library
 | Command | Params | Return | Lỗi |
@@ -98,7 +109,7 @@ Events: `lib://scan-progress {jobId, scanned, total}`, `lib://changed {folderId}
 | `dev_copy_params` | `{sessionId, groups:string[]}` → `{clipboardId}` / `dev_paste_params {sessionIds[], clipboardId}` | | |
 | `dev_crop_set` | `{sessionId, crop}` | `{paramsVersion}` | |
 | `dev_save_sidecar` | `{sessionId}` | `{path}` | `E_SIDECAR_*` |
-Events: `dev://preview-frame {sessionId, gen, slot, w, h, version, level, final:boolean}` (kèm SharedBuffer/protocol URL), `dev://render-state {sessionId, state:'idle'\|'rendering'\|'refining', ms}`, `dev://histogram {sessionId}` (Channel binary), `dev://params-changed {sessionId, paramsVersion, source:'ui'\|'undo'\|'preset'\|'auto'}`, `dev://degraded {sessionId, reason:'gpu_lost'\|'cpu_fallback'\|'low_memory'}`.
+Events: `dev://preview-frame {sessionId, gen, slot, w, h, version, level, final:boolean}` (kèm SharedBuffer/protocol URL), `dev://render-state {sessionId, state:'idle'\|'rendering'\|'refining', ms}`, `dev://histogram {sessionId}` (Channel binary), `dev://params-changed {sessionId, paramsVersion, source:'ui'\|'undo'\|'preset'\|'auto'}`, `dev://degraded {sessionId, reason:'gpu_lost'\|'cpu_fallback'\|'low_memory'\|'gpu_switch'}`.
 
 ## 6. Mask & Local adjustments
 | Command | Params | Return | Lỗi |
@@ -156,14 +167,23 @@ Events: `ai://model-required {modelId, sizeBytes, license}`, `ai://download-prog
 ## 10. Export & Batch
 | Command | Params | Return | Lỗi |
 |---|---|---|---|
-| `exp_start` | `{imageIds[]\|sessionIds[], settings:{format,quality,subsampling,colorSpace,bitDepth,resize,sharpenFor,metadata,watermark,destination,filenameTemplate,overwrite:'skip'\|'rename'\|'ask'}}` | `{jobId, total}` | `E_EXPORT_DISK`, `E_PERMISSION` |
+| `exp_start` | `{imageIds[]\|sessionIds[], settings:{format,quality,subsampling,colorSpace,bitDepth,resize,sharpenFor,metadata,watermark,destination,filenameTemplate,overwrite:'skip'\|'rename'\|'ask'}, paramsSnapshot?: Record<ImageId, ParamsJson>}` | `{jobId, total}` | `E_EXPORT_DISK`, `E_PERMISSION`, `E_INVALID_ARG` (snapshot thiếu khóa ảnh) |
 | `exp_cancel` | `{jobId}` | `void` | |
-| `exp_queue_list` | | `{jobs:[{jobId,state,done,total,etaS,errors[]}]}` | |
-| `exp_pause` / `exp_resume` | | | |
+| `exp_queue_list` | | `JobQueueState` (vị trí, ưu tiên, bản chụp; `state` ∈ `queued\|running\|paused\|done\|failed\|cancelled`) | |
+| `exp_pause` / `exp_resume` | `{jobId}` | `void` | `E_NOT_FOUND`, `E_INVALID_STATE` |
+| `exp_queue_reorder` | `{jobId, position}` | `JobQueueState` | `E_INVALID_STATE` (chỉ job `queued`) |
+| `exp_queue_retry_failed` | `{jobId}` | `{jobId}` (job mới, chỉ ảnh lỗi) | |
+| `exp_queue_discard` | `{jobId}` | `void` | bỏ job chưa xong sau crash |
 | `exp_estimate` | `{imageIds[], settings}` | `{bytes, seconds}` | |
-| `batch_apply_params` | `{sourceSessionId\|presetId, targetImageIds[], groups[]}` | `{jobId}` | |
-| `batch_auto_group` | `{imageIds[]}` | `{groups:[{groupId, imageIds[]}]}` (nhóm theo người, cục bộ) | `E_MODEL_REQUIRED` |
-Events: `job://progress {jobId, kind:'export'\|'batch'\|'scan'\|'ai', done, total, etaS, current?}`, `job://done {jobId, summary}`, `job://failed {jobId, error:IpcError, imageId?}`, `job://cancelled {jobId}`.
+| `batch_copy` / `batch_paste` / `batch_sync` / `batch_match` | xem `SPEC-U08/contracts/ipc-batch.md` §1 | `{groups[],paths}` / `{jobId}` / `{jobId, batchId}` | `E_INVALID_ARG`, `E_NOT_FOUND` |
+| `batch_undo` | `{batchId}` | `{jobId}` (ảnh đã chỉnh tiếp ⇒ bỏ qua `edited_after_batch`) | `E_NOT_FOUND` |
+| `batch_auto_sync_set` / `batch_auto_sync_get` | `{enabled, primary?, targets[]?, groups[]?}` / – | `AutoSyncState` | `E_INVALID_ARG` |
+| `face_consent_get` / `face_consent_set` | `{folderId}` / `{folderId, granted}` | `{granted, at?}` / `void` | (nhóm người, sau cờ `batch-face-group` + model `face_embed` ready) |
+| `face_group_run` | `{folderId, imageIds?[]}` | `{jobId}` (`kind:'batch.face_group'`) | `E_MODEL_REQUIRED`, `E_CONSENT_REQUIRED` |
+| `face_group_list` / `face_group_edit` | `{folderId}` / `{folderId, edit}` | `FaceGroupingResult` | `E_NOT_FOUND` |
+| `face_crop_get` | `{groupId}` | Channel nhị phân (§13), WebP 96 px | |
+| `face_data_delete` | `{folderId?}` | `{deleted}` | ≤ 2 s |
+Events: `job://progress {jobId, kind:'export.single'\|'export.batch'\|'batch.sync'\|'batch.match'\|'batch.autosync'\|'batch.face_group'\|'scan'\|'ai'\|'gpu.switch'\|'cache.scan'\|'cache.clear'\|'paths.move', done, total, etaS, current?}` (≤ 10/s), `job://done {jobId, summary}`, `job://failed {jobId, error:IpcError, imageId?}`, `job://cancelled {jobId}`, `job://paused {jobId, reason:'user'\|'disk'\|'permission'\|'conflict'}`, `job://queue-changed {JobQueueState}`.
 
 ## 11. Guide & Tooltip
 | Command | Params | Return |
@@ -221,3 +241,6 @@ sequenceDiagram
 - Nguồn: `crates/literaw-app/src/commands/*.rs` dùng `specta`/`tauri-specta` để sinh `ui/src/lib/ipc/bindings.ts` (kiểm bằng CI: file sinh phải khớp, nếu không fail).
 - Thay đổi tương thích (thêm trường tùy chọn/command mới): tăng minor `apiVersion`. Phá vỡ: tăng major + ghi CHANGELOG + cập nhật tài liệu này trong cùng PR.
 - Mỗi command có test integration (Rust, mock GPU/AI) + contract test phía UI (mock `invoke`).
+- Bảng thay đổi hợp đồng:
+  - v0.2 (CHG-008): xóa `batch_apply_params`, `batch_auto_group` (chưa phát hành, không cầu nối); thêm bộ `batch_*`/`face_*`/hàng đợi; `exp_start.paramsSnapshot?`; `exp_queue_list` → `JobQueueState`; `job://paused`, `job://queue-changed`; mã lỗi `E_CONSENT_REQUIRED`, `E_INVALID_STATE`.
+  - v0.2 (CHG-009): `settings_*` mới (`settings_load_report`, `settings_reset`), `gpu_list_adapters`, `gpu_select`, `cache_stats`, `paths_move`; **`app_clear_cache` đổi kiểu trả về `{freedBytes}` → `{jobId}` (thay đổi chữ ký)**; `kind` job mới; `E_TIMEOUT`; `apiVersion` tăng minor.

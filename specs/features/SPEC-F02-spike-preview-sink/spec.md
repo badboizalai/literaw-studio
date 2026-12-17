@@ -1,7 +1,7 @@
 ---
 id: SPEC-F02
 title: "Spike & ADR: Preview sink (WebView2 SharedBuffer vs custom protocol vs native wgpu surface)"
-status: Draft            # Draft|Review|Approved|Implementing|Verified|Done|Superseded
+status: Approved            # Draft|Review|Approved|Implementing|Verified|Done|Superseded
 version: 0.1
 owner: Tech Lead (A) · Frontend/UX Engineer (R) · QA (đo đạc)
 kind: spike
@@ -121,10 +121,10 @@ Kéo slider phải thấy ảnh cập nhật ≤ 33 ms p95 (NFR-004), pan/zoom m
 - Rủi ro: API WebView2 SharedBuffer qua `with_webview` khác giữa phiên bản Tauri 2.x/WebView2 runtime; đo latency trong webview có sai số rAF/vsync (±1 khung); GitHub runner không có GPU → không đo được trên CI; tải GPU giả lập không đại diện pipeline thật (hiệu chỉnh theo IMP-GPU-005 sau).
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q1 — ADR-005 đã "Accepted" và `01_ARCHITECTURE_OVERVIEW` §6.2 xếp Mode A vào Phase 5 (IMP-GPU-020), trong khi `05_IMPLEMENTATION_MASTER_PLAN` S0 ghi "3 phương án… → ADR-005 Accepted". Đề xuất: kết quả spike ghi vào **ADR mới ADR-012 (đề xuất)** "Preview sink" thay vì sửa ADR-005; Mode A chỉ probe khả thi ở S0. — Tech Lead — D3 Sprint 0
-- [ ] Q2 — `04_IMPLEMENTATION_PLAN` đặt IMP-UI-002 ở P1/S2 phụ thuộc IMP-GPU-001, mâu thuẫn spec map (F02 ở S0). Đề xuất: spike S0 dùng renderer tổng hợp (không cần GPU-001); IMP-UI-002 trong plan đổi thành "đã thực hiện qua SPEC-F02". — Tech Lead + PM — D3 Sprint 0
-- [ ] Q3 — BLK-007: chưa có máy Tier B/C. Ai cung cấp, trước ngày nào? Nếu thiếu M-C, cổng G2/G3 không kết luận được. — PM — D2 Sprint 0
-- [ ] Q4 — Tên sự kiện/command không thống nhất: `dev://preview-frame`, `dev_set_params`, `dev_set_viewport` (05_API_CONTRACTS) vs `preview://frame`, `develop_set_params`, `preview_set_viewport` (01_ARCH §6.2 sơ đồ). Đề xuất theo 05_API_CONTRACTS. — Tech Lead — trước SPEC-F04
-- [ ] Q5 — Ngưỡng G5 (≤ 80 MB) và luật 1% khung lỗi là đề xuất của spec; cần TL/QA xác nhận. — Tech Lead + QA — D3 Sprint 0
-- [ ] Q6 — Crate/tooling ngoài BOM cho harness: `webview2-com`, `windows` (Microsoft), `qoi`, PresentMon (tùy chọn) — cần license gate dev-only; nếu Mode B được chọn, `webview2-com`/`windows` thành dependency sản phẩm → thêm BOM. — Tech Lead — D3 Sprint 0
-- [ ] Q7 — Phiên bản WebView2 runtime tối thiểu hỗ trợ SharedBuffer và hành vi trên Windows 10 22H2 (NFR-022) cần xác minh trong spike và ghi vào ADR. — Frontend — D5 Sprint 0
+- [x] Q1 — ADR-005 đã "Accepted" và `01_ARCHITECTURE_OVERVIEW` §6.2 xếp Mode A vào Phase 5 (IMP-GPU-020), trong khi `05_IMPLEMENTATION_MASTER_PLAN` S0 ghi "3 phương án… → ADR-005 Accepted". Đề xuất: kết quả spike ghi vào **ADR mới ADR-012 (đề xuất)** "Preview sink" thay vì sửa ADR-005; Mode A chỉ probe khả thi ở S0. — Tech Lead — D3 Sprint 0 → **Chốt 2026-12-17:** Kết quả ghi vào ADR-012 mới; không sửa ADR-005; Mode A chỉ thăm dò khả thi ở S0.
+- [x] Q2 — `04_IMPLEMENTATION_PLAN` đặt IMP-UI-002 ở P1/S2 phụ thuộc IMP-GPU-001, mâu thuẫn spec map (F02 ở S0). Đề xuất: spike S0 dùng renderer tổng hợp (không cần GPU-001); IMP-UI-002 trong plan đổi thành "đã thực hiện qua SPEC-F02". — Tech Lead + PM — D3 Sprint 0 → **Chốt 2026-12-17:** Spike S0 dùng renderer tổng hợp (không cần IMP-GPU-001); IMP-UI-002 coi là đã thực hiện qua SPEC-F02.
+- [x] Q3 — BLK-007: chưa có máy Tier B/C. Ai cung cấp, trước ngày nào? Nếu thiếu M-C, cổng G2/G3 không kết luận được. — PM — D2 Sprint 0 → **Chốt 2026-12-17:** Mặc định: PM cấp máy M-B/M-C trước D2 Sprint 0; nếu thiếu M-C, G2/G3 ghi 'chưa kết luận' và MVP chọn Mode C (biến thể tốt nhất đo được) làm mặc định an toàn, Mode B chỉ bật khi qua cổng.
+- [x] Q4 — Tên sự kiện/command không thống nhất: `dev://preview-frame`, `dev_set_params`, `dev_set_viewport` (05_API_CONTRACTS) vs `preview://frame`, `develop_set_params`, `preview_set_viewport` (01_ARCH §6.2 sơ đồ). Đề xuất theo 05_API_CONTRACTS. — Tech Lead — trước SPEC-F04 → **Chốt 2026-12-17:** Theo 05_API_CONTRACTS (`dev://preview-frame`, `dev_set_params`, `dev_set_viewport`).
+- [x] Q5 — Ngưỡng G5 (≤ 80 MB) và luật 1% khung lỗi là đề xuất của spec; cần TL/QA xác nhận. — Tech Lead + QA — D3 Sprint 0 → **Chốt 2026-12-17:** Giữ ngưỡng G5 ≤ 80 MB và luật 1% khung lỗi làm mặc định; TL/QA xem xét lại khi có số đo.
+- [x] Q6 — Crate/tooling ngoài BOM cho harness: `webview2-com`, `windows` (Microsoft), `qoi`, PresentMon (tùy chọn) — cần license gate dev-only; nếu Mode B được chọn, `webview2-com`/`windows` thành dependency sản phẩm → thêm BOM. — Tech Lead — D3 Sprint 0 → **Chốt 2026-12-17:** Harness dùng `webview2-com`, `windows`, `qoi`, PresentMon dev-only qua license gate; thêm vào BOM chỉ khi Mode B/C-QOI được chọn.
+- [x] Q7 — Phiên bản WebView2 runtime tối thiểu hỗ trợ SharedBuffer và hành vi trên Windows 10 22H2 (NFR-022) cần xác minh trong spike và ghi vào ADR. — Frontend — D5 Sprint 0 → **Chốt 2026-12-17:** Mặc định yêu cầu WebView2 runtime hỗ trợ SharedBuffer, thiếu thì tự lùi Mode C (REQ-F02-06).

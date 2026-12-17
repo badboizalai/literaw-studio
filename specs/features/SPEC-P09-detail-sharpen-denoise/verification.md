@@ -23,8 +23,8 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| N03 @L0 24MP (A/B/C) | 12 / 30 / 90 ms | | | |
-| N03 @L2 | 1 / 3 / 9 ms | | | |
+| N04N @L0 24MP (A/B/C) | 12 / 30 / 90 ms | | | |
+| N04N @L2 | 1 / 3 / 9 ms | | | |
 | Ước lượng nhiễu | ≤ 40 ms | | | |
 | N10D @L0 | 4 / 10 / 30 ms | | | |
 | Kéo slider → frame p95 | 16 / 33 / 60 ms | | | |
@@ -41,7 +41,7 @@ date:
 - [ ] Điều 4.1, 4.3, 4.4, 9 (clean-room), 10 đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P09-01…07; CHG (T-P09-14); T-P09-08 Blocked tới khi CHG duyệt.
+- Q-P09-03…07 còn mở (Q-P09-01, -02 đã đóng bởi CHG-005); T-P09-08 đã mở khoá (CHG-005).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  PM: ___

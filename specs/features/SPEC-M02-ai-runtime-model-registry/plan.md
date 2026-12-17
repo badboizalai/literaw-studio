@@ -25,7 +25,7 @@ flowchart TD
   subgraph app[literaw-app]
     CMD[commands ai_*] --> SVC
     NET[net::HttpModelFetcher<br/>allowlist host, proxy, timeout 10s] 
-    SET[Settings: ai_provider, adapter, force_fp32, air_gapped]
+    SET[Settings: ai.provider, ai.adapter (follow_pipeline), ai.force_fp32, air_gapped]
   end
   subgraph ai[literaw-ai]
     SVC[InferenceService<br/>priority queue, cancel, catch_unwind] --> POOL[SessionPool<br/>≤2 resident, idle 60s]

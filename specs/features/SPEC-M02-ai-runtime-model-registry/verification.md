@@ -33,6 +33,7 @@ date:
 | AC-M02-12 | 20 | TC-UNIT-AIRT-003 | … | … |
 | AC-M02-13 | 21, 23 | TC-E2E-AIRT-003, TC-UNIT-AIRT-004 | … | … |
 | AC-M02-14 | 24 | TC-INT-AIRT-011 | … | … |
+| AC-M02-15 | 26 | TC-UNIT-AIRT-005 | … | … |
 | (unit) | — | TC-UNIT-AIRT-005…008 | … | … |
 
 ## 2. Ngân sách

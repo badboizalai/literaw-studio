@@ -193,3 +193,14 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **DoD:**
   - [ ] Mọi AC có bằng chứng hoặc lý do hoãn
 - **Trạng thái:** Todo
+
+## T-P12-CHG8-01 — `paramsSnapshot` + pause/cancel ≤ 2 s, tiếp tục sau crash (CHG-008)
+- **Refs:** REQ-P12-02, REQ-P12-29, REQ-P12-30, AC-P12-23, AC-P12-24
+- **Depends:** T-P12-11
+- **Files:** `crates/literaw-app/src/export/{job.rs,pipeline.rs}`, `crates/literaw-app/src/commands/exp.rs`, `crates/literaw-app/tests/export_job.rs`
+- **Mô tả:** `exp_start` nhận `paramsSnapshot?`; hủy ảnh dở + xóa `.literaw-tmp` ≤ 2 s khi pause/cancel; resume xuất lại ảnh dở từ đầu; test tiếp tục sau crash (sidecar sửa sau khi xếp hàng ⇒ xuất theo bản chụp).
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-INT-EXP-010 (đề xuất, `paramsSnapshot`), TC-INT-EXP-008
+- **DoD:**
+  - [ ] DoD chung
+- **Trạng thái:** Todo

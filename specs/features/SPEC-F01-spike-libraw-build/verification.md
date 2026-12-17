@@ -143,3 +143,8 @@ Chỉ điền ô có bằng chứng. "KKL" = không kết luận (chưa chạy t
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  Legal (license): ___
+
+## 8. Hạng mục kiểm chứng từ quyết định chốt 2026-12-17
+- [ ] V-Q2: Legal xác nhận LGPL-2.1 (link động, kèm notices + nguồn LibRaw) trước P01 Approved; installer đóng gói 3 DLL.
+- [ ] V-Q3: Điều tra X-T5 `unpack` 2,1–2,3 s (0.22.3) vs 0,94 s (0.21.2) trước khi chốt ngân sách NFR-001 (P01).
+- [ ] V-Q5: Đo lại OpenMP bật/tắt (bật nhanh hơn 10–30% ở vài decoder) trong P01; chỉ bật nếu lợi ≥ 20% và qua license/DLL gate.

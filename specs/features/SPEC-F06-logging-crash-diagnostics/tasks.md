@@ -30,12 +30,12 @@ status: Draft
 - **Trạng thái:** Todo
 
 ## T-F06-03 — `init_logging`: Registry, EnvFilter (reload), JSON layer, ring buffer layer, console dev
-- **Refs:** REQ-F06-01, REQ-F06-02, AC-F06-02
+- **Refs:** REQ-F06-01, REQ-F06-02, REQ-F06-19, AC-F06-02, AC-F06-13
 - **Depends:** T-F06-02
 - **Files:** `crates/literaw-telemetry/src/init.rs`, `crates/literaw-app/src/main.rs` (gọi init sớm), tests
-- **Mô tả:** `init_logging`: Registry, EnvFilter (reload), JSON layer, ring buffer layer, console dev.
+- **Mô tả:** `init_logging`: Registry, EnvFilter (reload), JSON layer, ring buffer layer, console dev; thư mục log đọc từ `settings.paths.logs_dir` (mặc định `%LOCALAPPDATA%\LiteRAW\logs`; CHG-009).
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
-- **Test trước:** TC-UNIT-LOG-008 (directive, verbose 24 h với clock giả)
+- **Test trước:** TC-UNIT-LOG-008 (directive, verbose 24 h với clock giả), TC-UNIT-LOG-011 (`logs_dir` tùy chọn)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 

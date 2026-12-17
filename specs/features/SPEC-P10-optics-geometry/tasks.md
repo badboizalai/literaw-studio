@@ -131,7 +131,7 @@ status: Draft
 - **DoD:** DoD chung + test "Test trước" xanh.
 - **Trạng thái:** Todo
 
-## T-P10-13 — TCA tự động (NCC gradient, cache) — sau CHG Q-P10-02
+## T-P10-13 — TCA tự động (NCC gradient, cache) — CHG-005 đã áp, mở khoá
 - **Refs:** REQ-P10-05, REQ-P10-06, AC-P10-04, plan §2.5
 - **Depends:** T-P10-06, T-P10-12
 - **Files:** `crates/literaw-optics/src/autoca.rs`, tests
@@ -171,11 +171,11 @@ status: Draft
 - **DoD:** DoD chung + test "Test trước" xanh.
 - **Trạng thái:** Todo
 
-## T-P10-17 — i18n, ghi công DB, CHG đề xuất (TCA → N17, perspective.aspect, defringe), spike S-P10-1
+## T-P10-17 — i18n, ghi công DB, CHG đề xuất (perspective.aspect, defringe), spike S-P10-1
 - **Refs:** spec §6, §9, 01_OSS §16
 - **Depends:** T-P10-01, T-P10-02, T-P10-03, T-P10-04, T-P10-05, T-P10-06, T-P10-07, T-P10-08, T-P10-09, T-P10-10, T-P10-11, T-P10-12, T-P10-13, T-P10-14, T-P10-15, T-P10-16, T-F05-02
 - **Files:** `locales/vi.json`, `locales/en.json`, `resources/lensfun-db/ATTRIBUTION.md`, `specs/changes/` (bản nháp CHG)
-- **Mô tả:** Key `edit.crop.{perspective_*, constrain, straighten_tool}`, `edit.optics.{profile_none, profile_manual, db_attribution, ca_auto}` + tooltip; tệp ghi công CC-BY-SA (Legal duyệt); CHG cho Q-P10-02/04/06.
+- **Mô tả:** Key `edit.crop.{perspective_*, constrain, straighten_tool}`, `edit.optics.{profile_none, profile_manual, db_attribution, ca_auto}` + tooltip; tệp ghi công CC-BY-SA (Legal duyệt); CHG cho Q-P10-04/06 (Q-P10-02 đã đóng bởi CHG-005).
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** `pnpm i18n:check` xanh
 - **DoD:** DoD chung; Legal ký ghi công; CHG gửi duyệt.

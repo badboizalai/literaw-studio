@@ -67,6 +67,8 @@ Tái tạo chính xác hàm affine (tính chất tứ diện). GPU dùng `textur
 ### 2.7 Amount + skin (REQ-P08-08…10)
 `a ∈ [0, 2]`. `ô = e + a(o − e)`; `a > 1 ⇒ clamp01(ô)`. Skin: `w = protect_weight(x_in, mask)`, `ô ← ô + (e − ô)·k·w`, k = P/100. Khi `a = 0` ⇒ bỏ qua node (REQ-P08-08) — skin không có tác dụng.
 
+`look.skin_protect_scope` (CHG-007, DEC-092): `lut` (mặc định, thiếu trường ⇒ `lut`) giữ công thức trên (REQ-P08-10); `color_stack` (REQ-P08-30) trộn ở không gian working về **đầu vào N11**: `x_out = x₁₃ + (x₁₁ − x₁₃)·k·w(x₁₁)`, k = P/100, `w` tính trên x₁₁. Mega-Pass SHALL giữ x₁₁ (giá trị trước N11) tới N13 khi scope = `color_stack`.
+
 `protect_weight`: `x̂ = x·0,18/max(Y, 1e-6)` (Y = luma Rec.2020), XYZ_D65 = M x̂ → Bradford → D50 → Lab; `h = atan2(b, a)` độ ∈ [0, 360). `ss(e0,e1,t)` = smoothstep Hermite. `L_p = perceptual_luma(x)` (P06). Mask AI (M04) là texture tùy chọn; không có ⇒ 1. Lưu ý: dải raised-cosine đỉnh 48°, hai nửa không đối xứng (28° / 27°) đúng DEC-037 (20–75°).
 
 ### 2.8 Chuỗi film_sim → LUT (REQ-P08-11)
@@ -79,7 +81,7 @@ Tái tạo chính xác hàm affine (tính chất tứ diện). GPU dùng `textur
 `TITLE`, `DOMAIN_MIN/MAX` (chỉ khi ≠ 0/1), `LUT_1D_SIZE`/`LUT_3D_SIZE`, số dạng shortest round-trip (`ryu`-tương đương của std `{}` cho f32), LF.
 
 ### 2.11 GPU & cache key
-`LookParams` 64 B (contract). Texture 3D `rgba32float` N³, 1D shaper `array<f32>` (≤ 3×65 536). Cache key N13 = (lut_id, film_sim_id, amount, skin_protect, mask_gen). Thay LUT ⇒ upload (≤ 20 ms) ngoài luồng render; frame dùng LUT cũ tới khi upload xong (không chớp đen).
+`LookParams` 64 B (contract). Texture 3D `rgba32float` N³, 1D shaper `array<f32>` (≤ 3×65 536). Cache key N13 = (lut_id, film_sim_id, amount, skin_protect, skin_protect_scope, mask_gen); `color_stack` ⇒ N13 phụ thuộc đầu vào N11 (dirty từ N11, CHG-007). Thay LUT ⇒ upload (≤ 20 ms) ngoài luồng render; frame dùng LUT cũ tới khi upload xong (không chớp đen).
 
 ## 3. Contracts
 `contracts/lut_types.rs`, `contracts/look_uniforms.wgsl`, `contracts/lut_record.schema.json`. Kiểu Rust là nguồn (DEC-012); schema sinh bằng `gen-contracts` (T-F04-04).

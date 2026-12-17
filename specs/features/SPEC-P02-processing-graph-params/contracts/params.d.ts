@@ -2,7 +2,7 @@
 // Kiểu DevelopParams phía UI là "sparse" (mọi trường optional) vì core gửi biểu diễn sparse; UI tra default qua ParamMeta.
 
 export type Tier = "oneclick" | "basic" | "advanced";
-export type AmountRule = "lerp" | "lerp_points" | "scale" | "none";
+export type AmountRule = "lerp" | "lerp_mired" | "lerp_points" | "lerp_polar" | "scale" | "discrete"; // REQ-P02-42 (schema cũ "none" đọc như "discrete")
 export type ParamKind = "int" | "float" | "bool" | "enum" | "string" | "points" | "array";
 export type SourceKind = "raw" | "rgb";
 
@@ -39,7 +39,7 @@ export type DevelopParams = {
   vibrance?: number;
   saturation?: number;
   grading?: { shadows?: Wheel; mids?: Wheel; highlights?: Wheel; global?: Wheel; blending?: number; balance?: number };
-  look?: { lut_id?: string | null; amount?: number; skin_protect?: number; film_sim?: string | null };
+  look?: { lut_id?: string | null; amount?: number; skin_protect?: number; skin_protect_scope?: "lut" | "color_stack"; film_sim?: string | null };
   denoise?: { luma?: number; luma_detail?: number; chroma?: number; mode?: "classic" | "ai"; ai_strength?: number };
   sharpen?: { amount?: number; radius?: number; detail?: number; mask?: number };
   lens?: { enable?: boolean; profile_id?: string; distortion?: number; vignette?: number; ca?: boolean };
@@ -50,9 +50,11 @@ export type DevelopParams = {
               vignette?: { amount?: number; midpoint?: number; feather?: number; roundness?: number };
               glow?: { amount?: number; radius?: number; threshold?: number };
               halation?: { amount?: number; radius?: number } };
-  demosaic?: { method?: "auto" | "rcd" | "amaze" | "markesteijn1" | "markesteijn3" };
+  demosaic?: { method?: "auto" | "rcd" | "hq" | "markesteijn1" | "markesteijn3" };
+  ai?: { face?: { group_mode?: boolean; max_landmark_faces?: number }; parsing?: { max_parse_faces?: number; capability?: "auto" | "full" | "lite" } };
   masks?: Array<{ id: string; type: string; [k: string]: unknown }>;
   retouch?: { layers?: Array<{ id: string; type: string; [k: string]: unknown }> };
+  heal?: { ops?: Array<{ [k: string]: unknown }> }; // schema op: SPEC-M06 (≤ 1000)
 };
 
 /** RFC 7396: object lồng; `null` = về default. Kiểu đệ quy Partial cho phép null ở lá. */

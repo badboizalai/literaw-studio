@@ -2,7 +2,7 @@
 id: PLAN-U01
 spec: SPEC-U01
 status: Draft
-version: 0.1
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-U01
 

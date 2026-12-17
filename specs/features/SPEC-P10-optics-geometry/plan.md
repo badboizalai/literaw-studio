@@ -83,7 +83,7 @@ Distortion nghịch: Newton trên `g(r_u) = r_d^s(r_u s_auto) − r_d*`, khởi 
 
 ## 5. Rollout
 - S5 (IMP-GPU-014): D4 + crop + straighten + GeomMap (stub lens = đồng nhất) — mở khóa P05/P07/P11 (T-P10-08).
-- S6: DB + matcher + distortion/vignette; TCA profile + auto (sau CHG Q-P10-02).
+- S6: DB + matcher + distortion/vignette; TCA profile + auto (CHG-005 đã áp).
 - v1: phối cảnh (cờ `geom.perspective`).
 
 ## 6. Rủi ro & spike

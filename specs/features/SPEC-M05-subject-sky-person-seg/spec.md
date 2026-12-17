@@ -146,7 +146,7 @@ Người hưởng lợi: photographer phong cảnh/street (trời), chân dung/k
 - [ ] Q2 — FR-066 (IoU ≥ 0,92, "không nuốt cây/mây mỏng") không bảo đảm với `classic_sky`. Đề xuất: floor 0,85 cho 1.0 + Track B model trời tự huấn luyện (≥ 3 000 ảnh phong cảnh sở hữu/có license, gán nhãn bán tự động). Cần CHG FR-066 hoặc PO chấp nhận ngoại lệ có hạn. — PO + AI Eng — S4
 - [ ] Q3 — Ngưỡng mâu thuẫn: FR-065 subject 0,90 vs TC-INT-AI-005 0,92; FR-066 sky 0,92 vs TC-INT-AI-005 0,93. Spec theo FR (0,90/0,92) — QA sửa 03_INTEGRATION_TEST_PLAN. — QA + BA — S4
 - [ ] Q4 — Track B trời/chủ thể: dùng SAM2 (Apache weights, SA-1B research) làm **công cụ gán nhãn** cho ảnh sở hữu — nhãn sinh ra có bị ràng buộc bởi điều khoản dataset? (cùng câu hỏi M04 appendix Track B). — Legal — trước S7
-- [ ] Q5 — Node mới `A05 SceneSegmentation` cần mở rộng CHG-001 (P02) — Tech Lead tạo CHG bổ sung hoặc gộp. — Tech Lead — S3
+- [x] Q5 — Đã đóng bởi DEC-156: A05 định nghĩa trong SPEC-P02 REQ-P02-23 (bảng nút phụ, `path-to-node.md`). Ghi chú gốc: Node mới `A05 SceneSegmentation` cần mở rộng CHG-001 (P02) — Tech Lead tạo CHG bổ sung hoặc gộp. — Tech Lead — S3
 - [ ] Q6 — Event: DEC-030 yêu cầu tác vụ dài dùng `job://*`; M04 đã định nghĩa `ai://mask-ready`. Spec dùng cả hai (`job://progress{kind:'ai_seg'}` + `ai://mask-ready` cho trạng thái mask). Cần DEC xác nhận `ai://mask-ready` là ngoại lệ hợp lệ. — Tech Lead — S3
 - [ ] Q7 — M02 REQ-M02-20 đưa `provider_class` vào khóa cache, trái DEC-033/CHG-001 (không đưa vào khóa đĩa). Spec theo DEC-033; M02 cần sửa. — AI Eng + Tech Lead — S3
 - [ ] Q8 — Có cho phép "ghim" phiên bản model cũ để mask không đổi khi model cập nhật (ảnh đã giao khách)? Spec 1.0: không ghim; tạo lại + thông báo; export dùng cache nếu còn. — PO + Tech Lead — S4

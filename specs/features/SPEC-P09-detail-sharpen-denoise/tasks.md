@@ -3,13 +3,13 @@ id: TASKS-P09
 spec: SPEC-P09
 status: Draft
 ---
-# Tasks — SPEC-P09 Detail (N03 + N10D)
+# Tasks — SPEC-P09 Detail (N04N + N10D)
 
 1 task = 1 PR ≤ 1 ngày agent, ≤ ~400 dòng diff. **DoD chung:** test viết **trước** và xanh; `cargo fmt` + `clippy -D warnings`; không `unwrap` ngoài test; WGSL naga validate; hằng số chỉ trong `DenoiseConsts`/`SharpenConsts`; không đọc/chép mã GPL (darktable, RawTherapee) — PR có mục **"Nguồn tham khảo"** (spec này + Starck & Murtagh, Foi et al. 2008); không cập nhật golden để ép xanh; i18n vi+en cùng PR; RTM + `verification.md` cập nhật; chỉ sửa file trong `Files`.
 
 **Routing (SDD §7.2):** Opus = toán/thiết kế số học, spike, review; Sonnet = cài đặt CPU/GPU; Haiku = test boilerplate, i18n, bench. Fail 2 lần → nâng model.
 
-Đồ thị phụ thuộc: `01 → {02, 03, 05}`; `02 → 03 → 04`; `{03, 04} → 07`; `05 → 06 → 09`; `07 → 08 (chờ CHG Q-P09-01)`; `{08, 09} → 10 → 11`; `{04, 05} → 12`; `11 → 13`; tất cả → 14. Liên spec: **T-P06-02 → T-P09-05**; **T-P03-09 (DemosaicNode N04) → T-P09-08**; **T-P09-04 → M-spec AI denoise (DenoiseBackend)**.
+Đồ thị phụ thuộc: `01 → {02, 03, 05}`; `02 → 03 → 04`; `{03, 04} → 07`; `05 → 06 → 09`; `07 → 08`; `{08, 09} → 10 → 11`; `{04, 05} → 12`; `11 → 13`; tất cả → 14. Liên spec: **T-P06-02 → T-P09-05**; **T-P03-09 (DemosaicNode N04) → T-P09-08**; **T-P09-04 → M-spec AI denoise (DenoiseBackend)**.
 
 ## T-P09-01 — Contracts: `DenoiseParamsGpu`, `SharpenParamsGpu`, `NoiseModel`, khung module
 - **Refs:** `contracts/detail_types.rs`, `contracts/detail_uniforms.wgsl`, `contracts/noise_model.schema.json`
@@ -41,7 +41,7 @@ status: Draft
 - **DoD:** DoD chung + test "Test trước" xanh.
 - **Trạng thái:** Todo
 
-## T-P09-04 — N03 CPU hoàn chỉnh (`DenoiseResolved`, theo level, `DenoiseBackend`, fallback AI)
+## T-P09-04 — N04N CPU hoàn chỉnh (`DenoiseResolved`, theo level, `DenoiseBackend`, fallback AI)
 - **Refs:** REQ-P09-04, REQ-P09-06, REQ-P09-12, plan §2.6, §2.8
 - **Depends:** T-P09-03
 - **Files:** `crates/literaw-core/src/nodes/denoise/mod.rs`, tests
@@ -77,19 +77,19 @@ status: Draft
 - **Files:** `crates/literaw-gpu/shaders/detail/denoise_atrous.wgsl`, `crates/literaw-gpu/src/nodes/detail.rs`
 - **Mô tả:** 8 dispatch + reconstruct; f16 trung gian có cờ chuyển f32.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-INT-PIPE-005 (phần N03: GPU vs CPU MT-1, SSIM ≥ 0,995)
+- **Test trước:** TC-INT-PIPE-005 (phần N04N: GPU vs CPU MT-1, SSIM ≥ 0,995)
 - **DoD:** DoD chung + test "Test trước" xanh.
 - **Trạng thái:** Todo
 
-## T-P09-08 — Đăng ký N03 sau N04 trong graph (chờ CHG Q-P09-01)
+## T-P09-08 — Đăng ký N04N sau N04 trong graph (CHG-005)
 - **Refs:** REQ-P09-01, REQ-P09-06, REQ-P09-13, plan §2.2, §5
 - **Depends:** T-P09-07, T-P02-07, T-P03-09
-- **Files:** `crates/literaw-pipeline/src/registry.rs` (thứ tự N03), `crates/literaw-pipeline/tests/detail_order.rs`
-- **Mô tả:** Chỉ thực hiện sau khi CHG được duyệt; halo 32 cho tile; cache key gồm NoiseModel.
+- **Files:** `crates/literaw-pipeline/src/registry.rs` (thứ tự N04N), `crates/literaw-pipeline/tests/detail_order.rs`
+- **Mô tả:** Halo 30 cho tile (N04N, CHG-005); cache key gồm NoiseModel.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-009 (tile vs full ΔE00 max ≤ 0,1)
-- **DoD:** DoD chung + test "Test trước" xanh; CHG đã Approved.
-- **Trạng thái:** Blocked
+- **DoD:** DoD chung + test "Test trước" xanh.
+- **Trạng thái:** Todo
 
 ## T-P09-09 — WGSL sharpen + parity + chế độ xem mask (Alt)
 - **Refs:** REQ-P09-07, REQ-P09-08, REQ-P09-14
@@ -131,7 +131,7 @@ status: Draft
 - **DoD:** Báo cáo + quyết định Imaging ghi vào verification.
 - **Trạng thái:** Todo
 
-## T-P09-13 — Bench N03/N10D/ước lượng
+## T-P09-13 — Bench N04N/N10D/ước lượng
 - **Refs:** REQ-P09-16, AC-P09-09
 - **Depends:** T-P09-11
 - **Files:** `crates/literaw-gpu/benches/detail.rs`
@@ -141,12 +141,12 @@ status: Draft
 - **DoD:** DoD chung + test "Test trước" xanh.
 - **Trạng thái:** Todo
 
-## T-P09-14 — i18n key mới + CHG đề xuất (N03 sau N04, N10D chính thức)
+## T-P09-14 — i18n key mới
 - **Refs:** spec §6, §9
 - **Depends:** T-P09-01, T-P09-02, T-P09-03, T-P09-04, T-P09-05, T-P09-06, T-P09-07, T-P09-09, T-P09-10, T-P09-11, T-P09-12, T-P09-13, T-F05-02
-- **Files:** `locales/vi.json`, `locales/en.json`, `specs/changes/` (bản nháp CHG)
-- **Mô tả:** Key `edit.detail.{denoise_luma_detail, ai_denoise_strength, zoom_hint, mask_preview}` + tooltip; soạn CHG cho Q-P09-01/02.
+- **Files:** `locales/vi.json`, `locales/en.json`
+- **Mô tả:** Key `edit.detail.{denoise_luma_detail, ai_denoise_strength, zoom_hint, mask_preview}` + tooltip (CHG-005 đã áp, không cần soạn CHG).
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** `pnpm i18n:check` xanh
-- **DoD:** DoD chung; CHG gửi duyệt.
+- **DoD:** DoD chung.
 - **Trạng thái:** Todo

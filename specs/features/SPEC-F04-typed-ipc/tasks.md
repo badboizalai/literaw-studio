@@ -66,12 +66,12 @@ status: Draft
 - **Trạng thái:** Todo
 
 ## T-F04-06 — Khung Job: registry, handle, terminal guarantee, `job_cancel`
-- **Refs:** REQ-F04-10, REQ-F04-11, AC-F04-08, AC-F04-09
+- **Refs:** REQ-F04-10, REQ-F04-11, REQ-F04-21, AC-F04-08, AC-F04-09, AC-F04-16
 - **Depends:** T-F04-04
 - **Files:** `crates/literaw-app/src/ipc/jobs.rs`, `crates/literaw-app/src/commands/job.rs`, `crates/literaw-app/tests/jobs.rs`
-- **Mô tả:** `JobRegistry` (Mutex<HashMap>), `JobHandle` với Drop phát `job://failed`, throttle progress 10/s, `job_cancel` qua `CancellationToken`.
+- **Mô tả:** `JobRegistry` (Mutex<HashMap>), `JobHandle` với Drop phát `job://failed`, throttle progress 10/s, `job_cancel` qua `CancellationToken`. CHG-008/009: thêm `JobState` (`queued|running|paused|…`), `JobKind` mới, `job://paused`, `job://queue-changed`, mã lỗi `E_CONSENT_REQUIRED`/`E_INVALID_STATE`/`E_TIMEOUT` (REQ-F04-21, AC-F04-16).
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-INT-IPC-005 (100 job ngẫu nhiên: đúng 1 terminal), TC-INT-IPC-007 (job giả lập tile 50 ms → hủy ≤ 200 ms)
+- **Test trước:** TC-INT-IPC-005 (100 job ngẫu nhiên: đúng 1 terminal), TC-INT-IPC-007 (job giả lập tile 50 ms → hủy ≤ 200 ms), TC-INT-IPC-013 (queued/paused/queue-changed, terminal vẫn đúng 1)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 

@@ -1,8 +1,8 @@
 ---
 id: SPEC-F06
 title: Logging/tracing, crash handler (minidumper + crash-handler), gói chẩn đoán
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 owner: Tech Lead (A) · QA/Release Engineer (R)
 refs:
   fr: [FR-193, FR-195, FR-196, FR-009]
@@ -37,7 +37,7 @@ LiteRAW chạy C++ bên thứ ba (LibRaw, ONNX Runtime, driver GPU) trong cùng 
 ## 3. Yêu cầu (EARS)
 | ID | Loại | Yêu cầu | Nguồn |
 |---|---|---|---|
-| REQ-F06-01 | Ubiquitous | Hệ thống SHALL ghi log bằng `tracing` vào `%LOCALAPPDATA%/LiteRAW/logs/literaw-<yyyymmdd>-<n>.jsonl` (JSON Lines: `ts`, `level`, `target`, `span`, `fields`, `msg`), xoay vòng khi tệp đạt 10 MB, giữ tối đa 7 tệp và không quá 7 ngày (tổng ≤ 70 MB). | 01_ARCH §8, NFR-065 |
+| REQ-F06-01 | Ubiquitous | Hệ thống SHALL ghi log bằng `tracing` vào thư mục log (mặc định `%LOCALAPPDATA%/LiteRAW/logs`, đổi qua `settings.paths.logs_dir` — REQ-F06-19) tệp `literaw-<yyyymmdd>-<n>.jsonl` (JSON Lines: `ts`, `level`, `target`, `span`, `fields`, `msg`), xoay vòng khi tệp đạt 10 MB, giữ tối đa 7 tệp và không quá 7 ngày (tổng ≤ 70 MB). | 01_ARCH §8, NFR-065 |
 | REQ-F06-02 | Ubiquitous | Mức log mặc định SHALL là `info` (release) / `debug` (dev); cấu hình qua `settings.logging.level` hoặc biến `LITERAW_LOG` (cú pháp EnvFilter); chế độ "chẩn đoán chi tiết" (`debug`) SHALL tự tắt sau 24 giờ. | NFR-065 |
 | REQ-F06-03 | Ubiquitous | Mọi giá trị đường dẫn, tên tệp, tên người dùng hệ điều hành, email, IP SHALL được che **trước khi ghi xuống đĩa**: thư mục home → `~`, thành phần thư mục khác → `<h:xxxxxxxx>` (blake3 rút gọn 8 hex có salt theo cài đặt), tên tệp → `<h:xxxxxxxx>.<ext>`, email/IP → `<redacted>`. | Constitution 1.4, NFR-048 |
 | REQ-F06-04 | Ubiquitous | Mã ghi log SHALL dùng kiểu bọc `PathField`/`Redacted<T>` cho dữ liệu nhạy cảm; ngoài ra một bộ lọc regex ở tầng writer SHALL che các mẫu đường dẫn Windows/UNC/POSIX và email còn sót (phòng thủ hai lớp). | Constitution 1.4 |
@@ -54,6 +54,7 @@ LiteRAW chạy C++ bên thứ ba (LibRaw, ONNX Runtime, driver GPU) trong cùng 
 | REQ-F06-15 | Event | WHEN webview phát lỗi JS (`window.onerror`, `unhandledrejection`) hoặc cảnh báo i18n thiếu key, UI SHALL gửi `app_log_frontend{level, message, stack?}` (giới hạn 20 bản ghi/phút, mỗi bản ≤ 4 KB) và core SHALL ghi với target `ui`. | REQ-F05-07 |
 | REQ-F06-16 | Ubiquitous | Hệ thống SHALL dùng quy ước span: `ipc.command{name}`, `job{id,kind}`, `render{session,gen,quality}`, `node{id,level,cache}`, `decode{format}`, `sidecar.write`; span `node` SHALL đếm được số dispatch (phục vụ TC-INT-PIPE-013). | 01_ARCH §4, TC-INT-PIPE-013 |
 | REQ-F06-17 | Ubiquitous | Thư mục `crash/` SHALL giữ tối đa 10 báo cáo và không quá 30 ngày; dọn dẹp khi khởi động. | NFR-065 |
+| REQ-F06-19 | Ubiquitous | Thư mục log SHALL lấy từ `settings.paths.logs_dir` khi có (mặc định `%LOCALAPPDATA%\LiteRAW\logs`); che đường dẫn (REQ-F06-03) và gói chẩn đoán (REQ-F06-13) SHALL dùng đường dẫn thực tế đang hiệu lực. Thời điểm áp dụng khi đổi (nóng hay lần khởi động sau): xem Q-F06-08. | CHG-009 §D, DEC-114 |
 | REQ-F06-18 | Optional | WHERE build dev với feature `tracy`, hệ thống SHALL thêm layer gửi span tới Tracy; build release SHALL không chứa layer này. | BOM #19 |
 
 ## 4. Tiêu chí chấp nhận (Given/When/Then)
@@ -79,6 +80,8 @@ LiteRAW chạy C++ bên thứ ba (LibRaw, ONNX Runtime, driver GPU) trong cùng 
   - Kiểm chứng: TC-UNIT-LOG-006
 - **AC-F06-11** (REQ-F06-16) — Given render 1 lần với 5 node, When thu span bằng subscriber test, Then có đúng 5 span `node` với trường `cache=hit|miss`.
   - Kiểm chứng: TC-UNIT-LOG-009
+- **AC-F06-13** (REQ-F06-19) — Given `paths.logs_dir` = thư mục tùy chọn, When khởi động và ghi log rồi tạo gói chẩn đoán, Then tệp log nằm ở thư mục đó, gói chứa đúng các tệp từ thư mục đó, đường dẫn trong log vẫn bị che; Given `logs_dir` vắng/null, Then dùng mặc định.
+  - Kiểm chứng: TC-UNIT-LOG-011
 - **AC-F06-12** (REQ-F06-18) — Given build release, When liệt kê ký hiệu/feature, Then không có `tracing_tracy`.
   - Kiểm chứng: TC-UNIT-LOG-010
 
@@ -116,10 +119,11 @@ LiteRAW chạy C++ bên thứ ba (LibRaw, ONNX Runtime, driver GPU) trong cùng 
 - Rủi ro: crate nền ngoài BOM (`zip`, `tracing-appender` nếu dùng, `tracing-tracy`) → license gate (Q-F06-01).
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q-F06-01 — BOM §16 #19 chỉ liệt kê `tracing`, `minidumper+crash-handler`, `sentry`, `tracy`. Cần thêm: `tracing-subscriber` (đã có ở §13), `zip` (MIT, cho gói chẩn đoán), `tracing-tracy` (dev-only). Spec chọn tự viết writer xoay vòng (không dùng `tracing-appender` vì xoay theo kích thước 10 MB). — Tech Lead — S1
-- [ ] Q-F06-02 — FR-195 "không chứa đường dẫn cá nhân **nếu người dùng chọn che**" mâu thuẫn Hiến chương 1.4; spec đặt che **bắt buộc**. Sửa FR-195 qua CHG. — PM + BA — trước Review
-- [ ] Q-F06-03 — Minidump (stack memory) có được coi là dữ liệu cá nhân theo Luật 91/2025/QH15 + NĐ 356/2025? `NFR-050` và `07_SECURITY §6` vẫn dẫn NĐ 13/2023 (đã lỗi thời theo BLK-011). — Legal — trước Beta
-- [ ] Q-F06-04 — "Xoay vòng 7 ngày, 10 MB" (01_ARCH §8): 10 MB/tệp hay tổng? Spec: 10 MB/tệp × 7 tệp. — Tech Lead — S1
-- [ ] Q-F06-05 — Định nghĩa safe mode dùng chung với P11 (CPU fallback), M02 (không nạp AI), U07 (UX banner). Ngưỡng 3 crash/10 phút có hợp lý? — Tech Lead + UX — S2
-- [ ] Q-F06-06 — NFR-031 (crash-free sessions) đo qua Sentry release health chỉ với người opt-in → mẫu lệch; cần thêm thước đo nội bộ beta (đếm phiên kết thúc sạch cục bộ, người dùng tự gửi). — QA — trước Beta
-- [ ] Q-F06-07 — Salt của hash tên tệp: theo cài đặt (ổn định giữa các phiên để đối chiếu log) — chấp nhận rủi ro tấn công từ điển tên tệp phổ biến (`IMG_0001`)? — Tech Lead + Legal — S2
+- [x] Q-F06-01 — BOM §16 #19 chỉ liệt kê `tracing`, `minidumper+crash-handler`, `sentry`, `tracy`. Cần thêm: `tracing-subscriber` (đã có ở §13), `zip` (MIT, cho gói chẩn đoán), `tracing-tracy` (dev-only). Spec chọn tự viết writer xoay vòng (không dùng `tracing-appender` vì xoay theo kích thước 10 MB). — Tech Lead — S1 → **Chốt 2026-12-17:** Thêm vào BOM: `tracing-subscriber`, `zip` (MIT), `tracing-tracy` (dev-only); tự viết writer xoay vòng theo kích thước, không dùng `tracing-appender`.
+- [x] Q-F06-02 — FR-195 "không chứa đường dẫn cá nhân **nếu người dùng chọn che**" mâu thuẫn Hiến chương 1.4; spec đặt che **bắt buộc**. Sửa FR-195 qua CHG. — PM + BA — trước Review → **Chốt 2026-12-17:** Che đường dẫn cá nhân là bắt buộc (Hiến chương 1.4); sửa FR-195 qua CHG.
+- [x] Q-F06-03 — Minidump (stack memory) có được coi là dữ liệu cá nhân theo Luật 91/2025/QH15 + NĐ 356/2025? `NFR-050` và `07_SECURITY §6` vẫn dẫn NĐ 13/2023 (đã lỗi thời theo BLK-011). — Legal — trước Beta → **Chốt 2026-12-17:** Mặc định coi minidump là dữ liệu cá nhân: chỉ gửi khi người dùng đồng ý, scrub, theo Luật 91/2025/QH15 + NĐ 356/2025.
+- [x] Q-F06-04 — "Xoay vòng 7 ngày, 10 MB" (01_ARCH §8): 10 MB/tệp hay tổng? Spec: 10 MB/tệp × 7 tệp. — Tech Lead — S1 → **Chốt 2026-12-17:** 10 MB/tệp × 7 tệp.
+- [x] Q-F06-05 — Định nghĩa safe mode dùng chung với P11 (CPU fallback), M02 (không nạp AI), U07 (UX banner). Ngưỡng 3 crash/10 phút có hợp lý? — Tech Lead + UX — S2 → **Chốt 2026-12-17:** Safe mode dùng chung P11/M02/U07; ngưỡng mặc định 3 crash/10 phút.
+- [x] Q-F06-06 — NFR-031 (crash-free sessions) đo qua Sentry release health chỉ với người opt-in → mẫu lệch; cần thêm thước đo nội bộ beta (đếm phiên kết thúc sạch cục bộ, người dùng tự gửi). — QA — trước Beta → **Chốt 2026-12-17:** Thêm thước đo nội bộ beta: đếm phiên kết thúc sạch cục bộ, người dùng tự gửi, bên cạnh Sentry opt-in.
+- [x] Q-F06-07 — Salt của hash tên tệp: theo cài đặt (ổn định giữa các phiên để đối chiếu log) — chấp nhận rủi ro tấn công từ điển tên tệp phổ biến (`IMG_0001`)? — Tech Lead + Legal — S2 → **Chốt 2026-12-17:** Salt theo cài đặt, ổn định giữa các phiên; chấp nhận rủi ro từ điển tên tệp phổ biến (log chỉ lưu cục bộ).
+- [x] Q-F06-08 — `paths.logs_dir` đổi: áp nóng (chuyển writer sang thư mục mới) hay lần khởi động sau? Lui (CHG-009): khóa `paths.logs_dir` ở 1.0, chỉ đọc. — Tech Lead (CHG-009 Q-U09-06) — S1 → **Chốt 2026-12-17:** Khóa `paths.logs_dir` chỉ đọc ở 1.0 (lui CHG-009); đổi thư mục áp dụng từ lần khởi động sau nếu mở sau này.

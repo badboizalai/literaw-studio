@@ -2,7 +2,7 @@
 id: SPEC-U08
 title: Hàng loạt — chép/dán/đồng bộ thiết lập, tự đồng bộ, nhóm theo người (face embedding cục bộ), hàng đợi xuất hàng loạt
 status: Draft
-version: 0.1
+version: 0.2
 owner: Tech Lead (A) · Frontend/UX Engineer (R — UI hàng loạt, hàng đợi) · Core Rust (R — sync, hàng đợi) · AI/Retouch Engineer (R — nhóm theo người) · Legal (C — dữ liệu sinh trắc) · QA (C)
 refs:
   fr: [FR-133, FR-134, FR-135, FR-136, FR-137, FR-138, FR-139, FR-147]
@@ -27,7 +27,7 @@ Wedding photographer (P2) chỉnh 300–800 ảnh/buổi; retoucher ảnh viện
   - **Retouch hàng loạt theo nhóm** (FR-138, Should): đồng bộ nhóm `retouch` (mức mịn da/khuyết điểm/tông da/mắt-răng-môi tự động) với hệ số Amount riêng từng nhóm người; liquify chỉ khi người dùng xác nhận.
   - **Khớp phơi sáng/WB theo ảnh tham chiếu** (FR-136, Should, v1; DEC-150): chọn ảnh tham chiếu trong tập đang chọn; đo độ sáng L* và trung tính trên ảnh render scene-referred tuyến tính; giải `exposure.ev` và `wb.temp_k`/`wb.tint` tuyệt đối cho từng ảnh đích; ghi qua cùng đường sync/History/hoàn tác lô như DEC-106 (một entry History mỗi ảnh, `batchId`); tất định; ảnh không giải được bị bỏ qua và báo.
   - **Hàng đợi tác vụ** (FR-139, FR-147): `JobQueue` bền cho job `export.batch` (lõi của P12) và `batch.sync`/`batch.face_group`; danh sách, sắp xếp lại, tạm dừng/tiếp tục/hủy, tiếp tục sau crash; màn hình SCR-07 "Xuất & Hàng loạt" + chỉ báo jobs ở thanh trạng thái U01.
-  - Phím tắt `Ctrl+Shift+C` (Chép), `Ctrl+Shift+V` (Dán), `Ctrl+Shift+S` (Đồng bộ), `Ctrl+Alt+Shift+S` (bật/tắt Tự đồng bộ — đề xuất) qua `ShortcutRegistry` U01.
+  - Phím tắt `Ctrl+Shift+C` (Chép), `Ctrl+Shift+V` (Dán), `Ctrl+Shift+S` (Đồng bộ), `Ctrl+Alt+Shift+S` (bật/tắt Tự đồng bộ — `batch.autosync.toggle`, thêm vào U01 bởi CHG-008, chờ UX duyệt cùng Q-U01-02) qua `ShortcutRegistry` U01.
 - **Ngoài phạm vi (Out of scope):**
   - Khớp màu/tone ngoài phơi sáng + WB (đường cong, HSL, grading), khớp theo vùng/mask, khớp tự động theo cảnh/ngữ nghĩa, model ML mới cho việc khớp (REQ-U08-28…31 chỉ dùng số học trên ảnh render + auto WB của P05).
   - Lõi job xuất, encoder, hộp thoại xuất, đặt tên, metadata (P12 — DEC-050). U08 chỉ xếp hàng/điều phối job P12.
@@ -151,7 +151,7 @@ Wedding photographer (P2) chỉnh 300–800 ảnh/buổi; retoucher ảnh viện
 - `contracts/ipc-batch.md` — command & event: `batch_copy`, `batch_paste`, `batch_sync`, `batch_undo`, `batch_match`, `batch_auto_sync_set`, `face_group_run`, `face_group_list`, `face_group_edit`, `face_data_delete`, `face_consent_get/set`, `exp_queue_list`, `exp_pause`, `exp_resume`, `exp_queue_reorder`, `exp_queue_retry_failed`, `exp_queue_discard`.
 - `contracts/queue.schema.json` — tệp `queue.json` bền.
 - `contracts/face-grouping.md` — pipeline embedding, gom cụm, chỉ số, kho `faces.db`, chính sách riêng tư.
-- Sidecar (P13): chỉ thêm `meta.last_batch_id` (đề xuất, phục vụ hoàn tác lô) — **không** có embedding/nhãn nhóm người; History entry dùng `label_key` `common.history.paste_settings`.
+- Sidecar (P13): chỉ thêm `meta.last_batch_id` và `history[].batch_id` (REQ-P13-41/-42, CHG-008; `apply_batch_patch` ghi nguyên tử, không đổi `schema_version`) — **không** có embedding/nhãn nhóm người; History entry dùng `label_key` `common.history.paste_settings`.
 - Cài đặt (U09 sở hữu tệp): `batch.copy_groups_last` (mảng nhóm), `batch.face_group_enabled` (cờ người dùng), `batch.queue_max_concurrent_exports = 1` (cố định 1.0).
 
 ## 8. Rủi ro & phụ thuộc
@@ -164,12 +164,9 @@ Wedding photographer (P2) chỉnh 300–800 ảnh/buổi; retoucher ảnh viện
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
 - [ ] Q-U08-01 — Nhóm chép mặc định và danh sách nhóm (DEC-105 đề xuất): WB **có** tích mặc định khi đồng bộ (khác preset — guide 10 bước 3 đồng bộ WB), crop/mask/retouch/liquify không tích. UX Lead + Trend Curator xác nhận. — UX Lead — S7
-- [ ] Q-U08-02 — Hoàn tác lô (DEC-106): ảnh đã chỉnh tiếp sau lô giữ nguyên (không ghi đè) — PM xác nhận hành vi; cần trường `meta.last_batch_id` trong sidecar → gộp vào CHG P13 kế tiếp. — PM + Tech Lead — S7
 - [ ] Q-U08-03 — Tự đồng bộ lan giá trị tuyệt đối hay chênh lệch tương đối (Lightroom dùng tuyệt đối cho slider vừa đổi). Spec chọn tuyệt đối (DEC-107). — UX Lead — S7
 - [ ] Q-U08-04 — Model embedding khuôn mặt cho 1.0 (DEC-108; Q-15 cấp PO): chưa có ứng viên qua license gate (code + weights + dataset thương mại). Nếu không có trước S8, FR-137/FR-138-theo-nhóm chuyển v1.x, cờ tắt khi phát hành. — AI/Retouch Engineer + Legal — S7
 - [ ] Q-U08-05 — Căn cứ pháp lý xử lý dữ liệu sinh trắc của người trong ảnh (Q-14 cấp PO): đồng ý trong app (của người dùng) có đủ không, cần điều khoản trong chính sách riêng tư và hướng dẫn nhiếp ảnh gia xin đồng ý khách hàng? — Legal + PM — S7
 - [ ] Q-U08-06 — Chỉ số "gom đúng ≥ 90 %" (FR-137, US-079) chưa định nghĩa; spec chọn BCubed F1 (DEC-109) trên bộ FACE-GROUP-300 cần thu thập có release và đa dạng Monk (chung quy trình bộ eval M03). — QA + AI/Retouch Engineer — S7
-- [ ] Q-U08-07 — Command mới (`batch_copy/paste/sync/undo`, `batch_auto_sync_set`, `face_*`, `exp_queue_reorder/retry_failed/discard`) thay `batch_apply_params`/`batch_auto_group` của 05_API_CONTRACTS §10; event `job://queue-changed` mới. Tech Lead duyệt, cập nhật 05_API_CONTRACTS. — Tech Lead — S7
 - [ ] Q-U08-08 — Hàng đợi chỉ 1 job xuất đồng thời (DEC-110) có đủ cho máy Tier A (CPU nhiều lõi) không, hay cho phép 2 khi RAM ≥ 32 GB? Mặc định 1 để giữ FR-147 RAM ≤ 2,5 GB. — Tech Lead — S8
-- [ ] Q-U08-09 — Phím `Ctrl+Alt+Shift+S` cho Tự đồng bộ chưa có trong 01_UX §6 — UX duyệt cùng Q-U01-02. — UX Lead — S7
 - [ ] Q-U08-10 — Khớp phơi sáng/WB (DEC-150): xác nhận công thức (mean L\* cắt đuôi + trọng số tâm, ngưỡng |ΔEV| ≤ 3, cắt ≤ 40 %, ngân sách 200 ảnh ≤ 20 s) trên BATCH-MATCH-20; không có chủ thể/mask thì dùng trọng số tâm. — AI/Retouch Engineer + QA — S8

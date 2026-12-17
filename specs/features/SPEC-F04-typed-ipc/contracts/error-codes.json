@@ -28,6 +28,9 @@
     {"code": "E_LICENSE_EXPIRED", "messageKey": "common.error.license_expired", "severity": "warning", "recoverable": true, "status": "existing"},
     {"code": "E_UPDATE_SIGNATURE", "messageKey": "common.error.update_signature", "severity": "fatal", "recoverable": false, "status": "existing"},
     {"code": "E_NETWORK_OFF", "messageKey": "common.error.network_off", "severity": "info", "recoverable": true, "status": "existing"},
+    {"code": "E_CONSENT_REQUIRED", "messageKey": "common.error.consent_required", "severity": "warning", "recoverable": true, "status": "new", "source": "SPEC-U08 (nhóm theo người, CHG-008)"},
+    {"code": "E_INVALID_STATE", "messageKey": "common.error.invalid_state", "severity": "warning", "recoverable": true, "status": "new", "source": "SPEC-U08 hàng đợi (CHG-008)"},
+    {"code": "E_TIMEOUT", "messageKey": "common.error.timeout", "severity": "warning", "recoverable": true, "status": "new", "source": "SPEC-U09 gpu_select (CHG-009)"},
     {"code": "E_API_VERSION", "messageKey": "common.error.api_version", "severity": "fatal", "recoverable": false, "status": "new", "params": ["uiVersion", "coreVersion"], "source": "SPEC-F04 REQ-F04-13"}
   ],
   "unmapped_legacy_keys": ["common.error.export_failed"]

@@ -8,7 +8,8 @@ use tokio_util::sync::CancellationToken;
 // ───────────────────────────── Node ─────────────────────────────
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct NodeId(pub &'static str); // "N00".."N20", "N10D"
+/// Hợp lệ: ^(N\d{2}[DNR]?|A\d{2})$ — "N00".."N20" (trừ N03 bỏ trống), "N04N", "N04R", "N10D", "A01".."A05" (REQ-P02-23; A05 — DEC-156).
+pub struct NodeId(pub &'static str);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CacheClass { None, Normal, High }
@@ -20,18 +21,25 @@ pub struct NodeDesc {
     pub id: NodeId,
     pub name: &'static str,
     pub kind: NodeKind,
-    pub inputs: &'static [NodeId],          // thường 1 (chuỗi); N14/N15 có thêm input mask/AI
-    pub sections: &'static [&'static str],  // section tham số đọc (để hash): ["tone"]
+    pub inputs: &'static [NodeId],          // thường 1 (chuỗi); N14/N15 có thêm cạnh dữ liệu phụ từ A04 (REQ-P02-24); A02←A01, A03←A01,A02
+    pub sections: &'static [&'static str],  // section tham số đọc (để hash); hỗ trợ section con: N04 = ["demosaic", "exposure.hl_reconstruct"] (REQ-P02-34)
     pub impl_version: u32,                  // tăng khi đổi thuật toán → cache miss (path-to-node §2.6)
     pub cache: CacheClass,
     pub halo_px_at_l0: fn(&crate_params::DevelopParams) -> u32,
-    pub raw_only: bool,                     // N00–N04: bỏ khi SourceKind::Rgb (REQ-P02-22)
+    pub raw_only: bool,                     // N00–N04: bỏ khi SourceKind::Rgb (REQ-P02-22); N04N, N04R, A01–A04 không raw_only
     pub export_only: bool,                  // N19, N20
 }
 mod crate_params { pub struct DevelopParams; }
 
 /// Registry tĩnh (REQ-P02-09). Sinh 1 lần; test so với bảng path-to-node.md §1.
 pub struct NodeRegistry { pub nodes: &'static [NodeDesc] }
+
+/// Cổng cache AI bền trên đĩa — do SPEC-M02 (`AiResultCache`) hiện thực (REQ-P02-28).
+/// key = (analysis_ctx_hash, model@version) (REQ-P02-26); entry không chứa ảnh/đường dẫn tuyệt đối; entry hỏng → None, không panic.
+pub trait AiCachePort: Send + Sync {
+    fn get(&self, key: &CacheKey) -> Option<Vec<u8>>;
+    fn put(&self, key: CacheKey, bytes: &[u8]);
+}
 
 pub struct PipelineGraph { /* topo: Vec<NodeId>, idx: HashMap<NodeId, usize>, edges */ }
 #[derive(Debug, thiserror::Error)]
@@ -76,7 +84,10 @@ pub struct RenderCtx {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)] pub enum AdapterClass { Gpu, Cpu }
 
-/// key = blake3(node_id ‖ impl_version ‖ params_hash(sections) ‖ input_keys… ‖ roi ‖ level ‖ quality ‖ ctx)
+/// key = blake3(node_id ‖ impl_version ‖ params_hash(sections, hỗ trợ section con) ‖ input_keys… ‖ roi ‖ level ‖ quality ‖ ctx)
+/// N04: nối key ext `hl_mode` (u8) ‖ `HighlightStage.impl_version` (bỏ khi hl_mode=off) — REQ-P02-35.
+/// A01–A03: key riêng (REQ-P02-26) = blake3(node_id ‖ impl_version ‖ params_hash ‖ analysis_ctx_hash ‖ model@version[] ‖ provider_class?), không có working_space/adapter; A04 = key A03 + (class, face_idx, level, roi).
+/// N13: thêm look.skin_protect_scope (REQ-P02-43).
 pub fn cache_key(node: &NodeDesc, params_hash: &[u8; 32], inputs: &[CacheKey], roi: Roi, level: u8, q: Quality, ctx: &RenderCtx) -> CacheKey { unimplemented!() }
 
 /// Payload cache: texture GPU (handle literaw-gpu) hoặc buffer CPU. bytes dùng cho ngân sách.
@@ -100,7 +111,7 @@ pub trait NodeCache: Send + Sync {
 }
 pub struct CacheStats { pub gpu_bytes: u64, pub cpu_bytes: u64, pub hits: u64, pub misses: u64, pub evictions: u64 }
 #[derive(Debug, thiserror::Error)] pub enum CacheError { #[error("over budget")] OverBudget, #[error("alloc failed")] Alloc }
-// Chính sách evict: điểm = last_used_age_ms × (1 + level) / (1 + priority); priority: base N04–N06 = 3, N08 = 2, mask = 2, khác = 1.
+// Chính sách evict: điểm = last_used_age_ms × (1 + level) / (1 + priority); priority: base N04–N06 = 3, N08 = 2, mask atlas (A04/N14) = 2, entry A02/A03 RAM-side = 1 (sau mask atlas, có bản đĩa), khác = 1.
 
 // ───────────────────────────── Executor ─────────────────────────────
 
@@ -117,7 +128,10 @@ pub enum ExecError { #[error("cancelled")] Cancelled, #[error("oom")] Oom, #[err
 
 // ───────────────────────────── Scheduler ─────────────────────────────
 
+/// Phân biệt render ảnh và phân tích nền A01–A03 (REQ-P02-30): Analysis không bị hủy khi có generation render mới.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum RequestKind { Render, Analysis }
 pub struct RenderRequest {
+    pub kind: RequestKind,
     pub session_id: String,
     pub rev: u32,                  // paramsVersion
     pub roi: Roi, pub level: u8,

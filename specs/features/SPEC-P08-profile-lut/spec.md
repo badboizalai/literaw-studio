@@ -2,7 +2,7 @@
 id: SPEC-P08
 title: Look/Profile LUT — parser .cube 1D/3D + Hald CLUT, thư viện LUT, nội suy tetrahedral CPU/GPU, Amount 0–200, bảo vệ da DEC-037, khung film sim (N13)
 status: Draft
-version: 0.1
+version: 0.2
 owner: Imaging Lead (A/R) · Tech Lead (C) · QA (C) · Legal (C — license LUT/asset) · Trend Curator (C)
 refs:
   fr: [FR-047, FR-048, FR-127, FR-046, FR-045]
@@ -50,13 +50,14 @@ Người dùng VN/CN mua/tải LUT `.cube` và preset kèm LUT (US-044, FR-127);
 | REQ-P08-07 | Ubiquitous | Với `input_space = scene_log_literaw`, mã hóa SHALL là `e_c = clamp((log2(max(x_c, 2⁻²⁰)/0,1845) + 10)/16, 0, 1)` từng kênh working, phần vượt kẹp `δ_c` (EV) SHALL được cộng lại sau giải mã `x'_c = 0,1845·2^(16ô_c − 10 + δ_c)`; x_c ≤ 0 SHALL giữ nguyên phần ≤ 0 (cộng lại tuyến tính). | 03_COLOR §3 (log-encoded LUT), plan §2.6 |
 | REQ-P08-08 | Ubiquitous | Amount a = `look.amount`/100 SHALL áp trong không gian mã hóa: `ô = e + a·(o − e)`; a > 1 ⇒ kẹp `ô ∈ [0, 1]`; a = 0 hoặc không có LUT ⇒ N13 bị **bỏ qua** (ảnh gốc, bit-identical); a = 1 ⇒ đúng LUT. | FR-048, BR-003 |
 | REQ-P08-09 | Ubiquitous | Hàm `protect_weight(x, mask_ai)` SHALL theo DEC-037: chuẩn hóa x về Y = 0,18 (chỉ phụ thuộc sắc độ), XYZ D65 → Bradford D50 → CIELAB; `w_h = ½(1 − cos(π(h − 20)/28))` với h ∈ [20°, 48°], `½(1 + cos(π(h − 48)/27))` với h ∈ [48°, 75°], 0 ngoài; `w_C = ss(4, 8, C*)·(1 − ss(45, 60, C*))`; `w_L = ss(0,05; 0,12; L_p)·(1 − ss(0,97; 1,0; L_p))`; `w = w_h·w_C·w_L·(mask_ai ?? 1)`; Y ≤ 1e-6 ⇒ 0. | DEC-037, 03_COLOR §4.1 |
-| REQ-P08-10 | State | WHILE `look.skin_protect = P > 0`, N13 SHALL trộn `ô ← ô + (e − ô)·(P/100)·w(x)` (w tính trên **đầu vào N13**); trên G3 với LUT teal-orange mạnh và P = 60, pixel trong mục tiêu DEC-037(1) SHALL có Δh_ab ≤ 8° và giảm Δh ≥ 50 % so với P = 0. | 03_COLOR §4.1/§6, IMP-GPU-012, BR-013 |
+| REQ-P08-10 | State | WHILE `look.skin_protect_scope = lut` (mặc định) ∧ `look.skin_protect = P > 0`, N13 SHALL trộn `ô ← ô + (e − ô)·(P/100)·w(x)` (w tính trên **đầu vào N13**); trên G3 với LUT teal-orange mạnh và P = 60, pixel trong mục tiêu DEC-037(1) SHALL có Δh_ab ≤ 8° và giảm Δh ≥ 50 % so với P = 0. | 03_COLOR §4.1/§6, IMP-GPU-012, BR-013 |
 | REQ-P08-11 | Event | WHEN `look.film_sim` và/hoặc `look.lut_id` khác null, N13 SHALL áp chuỗi: film_sim (bản ghi dựng sẵn `b_*`, 100 %) → LUT người dùng; Amount và skin_protect SHALL tính trên **kết quả cả chuỗi** so với đầu vào N13. | FR-046, 02_PIPELINE N13, Q-P08-02 |
 | REQ-P08-12 | Unwanted | IF `lut_id`/`film_sim` không tìm thấy trong thư viện (đã xóa, preset từ máy khác) THEN N13 SHALL bỏ qua phần đó (passthrough), phát `dev://degraded{reason:"lut_missing", path}` một lần mỗi session/id, UI hiện toast `edit.profile.lut_missing`; params không bị sửa. | Hiến chương 12.1, FR-127 |
 | REQ-P08-13 | Event | WHEN nhập LUT (file/bytes), thư viện SHALL lưu bản chuẩn hóa `.lutbin` (header + f32) và bản gốc, id = `u_` + 16 hex đầu của blake3(dữ liệu chuẩn hóa) (khớp pattern P02 `^[a-z0-9_]{1,64}…$`), cùng nội dung ⇒ cùng id (không nhân bản); ghi nguyên tử (temp + rename). | FR-047, FR-127, Hiến chương 2.3 |
 | REQ-P08-14 | Ubiquitous | Writer `.cube` SHALL ghi số f32 dạng shortest round-trip; `parse(write(L)) = L` bit-identical; Hald → `.cube` → áp SHALL bằng áp Hald trực tiếp (≤ 1e-6). | spec map P08 "Round-trip" |
 | REQ-P08-15 | Ubiquitous | N13 SHALL có tham chiếu CPU; GPU vs CPU (MT-1) ΔE00 mean ≤ 0,1, p95 ≤ 0,5, max ≤ 1,0 (× adapter) và ≤ 0,5 cho NFR-037; LUT đồng nhất qua toàn pipeline max ΔE00 ≤ 0,2; áp LUT so tham chiếu độc lập (colour-science, dev-only) trên G7 ΔE00 mean ≤ 0,1, max < 0,5; golden LUT mean ≤ 0,05, p95 ≤ 0,15, SSIM ≥ 0,999; không có LUT ⇒ ColorChecker (DEC-038) không đổi. | FR-047, NFR-037, IMP-GPU-012, TC-INT-PIPE-006 |
 | REQ-P08-16 | Unwanted | IF đầu vào N13 có NaN/±Inf THEN coi = 0; giá trị LUT ngoài [0, 1] (LUT HDR) SHALL được giữ (không kẹp) trước bước giải mã; đầu ra SHALL hữu hạn. | TC-INT-PIPE-019 |
+| REQ-P08-30 | State | WHILE `look.skin_protect_scope = color_stack` ∧ `look.skin_protect = P > 0`, N13 SHALL trộn về **đầu vào N11**: `x_out = x₁₃ + (x₁₁ − x₁₃)·(P/100)·w(x₁₁)` với `w` = `protect_weight` (REQ-P08-09; DEC-037/058) tính trên x₁₁; phần trộn theo REQ-P08-10 (không gian mã hóa LUT) SHALL không áp thêm. Cache key N13 SHALL gồm `skin_protect_scope`; ở `color_stack` N13 phụ thuộc đầu vào N11 (dirty từ N11). | DEC-092, CHG-007 |
 | REQ-P08-17 | State | WHILE người dùng kéo Amount/skin_protect hoặc đổi LUT, frame preview SHALL p95 ≤ 16/33/60 ms (Tier A/B/C); N13 với LUT 33³ SHALL ≤ 10 ms @L0 24MP Tier B (FR-047) và ≤ 1 ms @L2; nhập `.cube` 65³ SHALL ≤ 200 ms (luồng nền) và upload GPU ≤ 20 ms. | FR-047, NFR-004 |
 
 ## 4. Tiêu chí chấp nhận (Given/When/Then)
@@ -74,6 +75,8 @@ Người dùng VN/CN mua/tải LUT `.cube` và preset kèm LUT (US-044, FR-127);
   - Kiểm chứng: TC-UNIT-PRF-006
 - **AC-P08-07** (REQ-P08-10) — Given G3 (30 chân dung, mask da tham chiếu) + LUT tổng hợp "teal-orange mạnh" (SYN-LOOK), When skin_protect 0 / 60 / 100, Then với pixel trong mục tiêu DEC-037(1): Δh_ab ≤ 8° ở 60 và ≤ 1° ở 100 (vùng w ≥ 0,99); Δh giảm ≥ 50 % so với 0; nền (w = 0) bit-identical giữa các mức.
   - Kiểm chứng: TC-GOLD-PRF-001
+- **AC-P08-12** (REQ-P08-30) — Given G3 (30 chân dung, mask da tham chiếu) + preset HSL/grading mạnh + LUT teal-orange (SYN-LOOK), `look.skin_protect_scope = color_stack`, When skin_protect 0 / 60 / 100, Then với pixel trong mục tiêu DEC-037(1): Δh_ab ≤ 8° ở 60 (so đầu vào N11); nền (w = 0) bit-identical giữa các mức; đổi `skin_protect_scope` ⇒ cache key N13 khác; `lut` (mặc định) cho kết quả bit-identical với AC-P08-07.
+  - Kiểm chứng: TC-GOLD-PRF-001 (mở rộng cho `color_stack`), TC-UNIT-PIPE (cache key N13)
 - **AC-P08-08** (REQ-P08-11, 12) — Given film_sim `b_test_neg` + lut_id `u_…`, When render, Then kết quả = áp tuần tự (CPU tham chiếu ± 1e-6) với Amount trên cả chuỗi; Given lut_id không tồn tại, Then passthrough, 1 event `dev://degraded{reason:"lut_missing"}`, params không đổi.
   - Kiểm chứng: TC-INT-PRF-001
 - **AC-P08-09** (REQ-P08-13) — Given cùng LUT nhập 2 lần (tên khác) và qua bytes của preset, When nhập, Then cùng id, 1 bản ghi; id khớp pattern P02; kill tiến trình giữa lúc ghi ⇒ không có `.lutbin` hỏng (tệp tạm bị dọn).

@@ -1,4 +1,4 @@
-// Contract SPEC-P09 — N03 (à trous) + N10D (sharpen). Khớp DenoiseParamsGpu (112 B), SharpenParamsGpu (32 B).
+// Contract SPEC-P09 — N04N (à trous) + N10D (sharpen). Khớp DenoiseParamsGpu (112 B), SharpenParamsGpu (32 B).
 
 struct DenoiseParams {
     a: vec4<f32>,          // 0

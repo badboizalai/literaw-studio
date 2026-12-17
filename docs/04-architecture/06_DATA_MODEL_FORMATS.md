@@ -11,8 +11,8 @@
 ### 1.1 Cấu trúc
 ```json
 {
-  "$schema": "https://literaw.app/schema/sidecar/1.json",
-  "schema_version": 1,
+  "$schema": "https://literaw.app/schema/sidecar/3.json",
+  "schema_version": 3,
   "app": {"name": "LiteRAW Studio", "version": "1.0.0"},
   "source": {
     "filename": "IMG_0001.RAF", "size": 52428800,
@@ -20,7 +20,7 @@
     "camera": {"make": "FUJIFILM", "model": "X-T5"},
     "orientation": 1
   },
-  "meta": {"rating": 4, "flag": "pick", "color_label": "green", "keywords": ["cuoi","studio"], "caption": ""},
+  "meta": {"rating": 4, "flag": "pick", "color_label": "green", "keywords": ["cuoi","studio"], "caption": "", "last_batch_id": "01J…"},
   "params": {
     "wb": {"mode": "custom", "temp_k": 5600, "tint": 8},
     "exposure": {"ev": 0.35, "hl_reconstruct": "opposed"},
@@ -39,7 +39,7 @@
     "effects": {"grain": {"amount": 15, "size": 35, "roughness": 50}, "vignette": {"amount": -10, "midpoint": 50, "feather": 60, "roundness": 0}}
   },
   "masks": [
-    {"id": "m1", "name": "Da mặt", "type": "ai", "ai": {"task": "face_parsing", "classes": ["skin"], "model": "mediapipe-selfie-multiclass@1.0.0", "face_index": 0},
+    {"id": "m1", "name": "Da mặt", "type": "ai", "face_ref": {"faceId": "9f2c4e7a1b3d5c60", "bboxNorm": [0.31, 0.22, 0.18, 0.26]}, "ai": {"task": "face_parts", "classes": ["face_skin"], "model": "mediapipe-selfie-multiclass@1.0.0", "capability": "full"},
      "refine": {"feather": 6, "expand": 0, "delta_rle": null}, "invert": false, "opacity": 100,
      "adjust": {"exposure": 0.1, "texture": -12}},
     {"id": "m2", "type": "linear", "geom": {"x0":0.5,"y0":0.0,"x1":0.5,"y1":0.4,"feather":0.5}, "adjust": {"exposure": -0.4}},
@@ -48,10 +48,10 @@
   "retouch": {
     "layers": [
       {"id": "r1", "type": "skin_smooth", "algo": "natural", "params": {"smooth": 0.45, "tex_keep": 0.65, "dnb": 0.3}, "mask": {"ref": "m1"}, "opacity": 100, "enabled": true},
-      {"id": "r2", "type": "heal", "spots": [{"x":0.41,"y":0.33,"r":0.006,"src":{"x":0.43,"y":0.34}}]},
-      {"id": "r3", "type": "liquify", "face_index": 0, "sliders": {"face_slim": 20, "eye_enlarge": 10}, "manual_field": null}
+      {"id": "r3", "type": "liquify", "face_ref": {"faceId": "9f2c4e7a1b3d5c60", "bboxNorm": [0.31, 0.22, 0.18, 0.26]}, "sliders": {"face_slim": 20, "eye_enlarge": 10}, "manual_field": null}
     ]
   },
+  "heal": {"ops": [{"id": "01JF8Z5K2Q9W3X4Y5Z6A7B8C9D", "mode": "heal", "shape": {"kind": "spot", "c": [0.41, 0.33], "r": 0.006}, "feather": 50, "opacity": 1, "enabled": true, "source": {"offset": [0.02, 0.01], "picked": "auto"}}]},
   "history": {"head": 12, "entries": ["…xem §2"]},
   "snapshots": [{"id": "s1", "name": "Bản trước retouch", "created": "2026-03-01T10:20:00Z", "params_ref": "inline"}],
   "ext": {}
@@ -63,9 +63,11 @@
 - `fast_hash`: blake3 của 64 KB đầu + 64 KB cuối + size; dùng nhận diện khi file đổi tên/di chuyển; nếu lệch → hiển thị cảnh báo "ảnh gốc đã thay đổi" nhưng vẫn áp tham số.
 - Trường lạ: **giữ nguyên** (forward-compat) trong `ext` hoặc nơi gốc; không xóa.
 - Ghi atomic, `.bak` 1 bản; khóa file mềm (`.literaw.lock`) tránh 2 instance ghi.
+- `meta.last_batch_id?` (ULID/UUID, tùy chọn; CHG-008): id lô chép/dán/đồng bộ gần nhất áp lên ảnh, dùng để hoàn tác lô; ghi cùng lần ghi nguyên tử với params + entry History (xem §2). Thiếu ⇒ ảnh không thuộc lô nào. Không đổi `schema_version`.
+- Mặt tham chiếu bằng `face_ref {faceId, bboxNorm}` (CHG-002) đặt ở cấp mask/layer, không lồng trong `ai` (DEC-151), **không** lưu `face_index`, landmark hay pixel mặt. Sidecar **không chứa embedding/nhãn nhóm người** (DEC-108; xem §6.2).
 ### 1.3 Versioning & migration
-- `schema_version` số nguyên; loader hỗ trợ đọc ≤ N, ghi luôn N hiện tại.
-- Migration là chuỗi hàm thuần `migrate_vN_to_vN+1(Value) -> Value` trong `literaw-io::migrate`, có test snapshot (`insta`) với fixture mỗi version (`testdata/sidecars/v1/*.json`).
+- `schema_version` số nguyên (hiện tại **3**: v2 CHG-002/004 `face_index` → `face_ref`, `migrate_v1_to_v2`; v3 CHG-006 section `heal` ở gốc tài liệu — phong bì P02 `params/2`, op theo M06 — và `meta.context_id`, `migrate_v2_to_v3`; DEC-160); loader hỗ trợ đọc ≤ N, ghi luôn N hiện tại.
+- Migration là chuỗi hàm thuần `migrate_vN_to_vN+1(Value) -> Value` trong `literaw-io::migrate`, có test snapshot (`insta`) với fixture mỗi version (`testdata/sidecars/v<N>/*.json`).
 - Mở file có `schema_version` > hỗ trợ: chế độ **chỉ đọc + cảnh báo** (không ghi đè) — "Hãy cập nhật ứng dụng".
 - Thay đổi tương thích (thêm trường tùy chọn) không tăng version; thay đổi phá vỡ (đổi nghĩa/đơn vị) tăng version + migration.
 
@@ -77,6 +79,7 @@
   {"i": 3, "t": "…", "label_key": "history.preset.apply", "meta": {"preset_id": "vn_cream_film"}, "patch": ["…"]}
 ]}}
 ```
+- Entry của lô chép/dán/đồng bộ (U08) có `label_key = common.history.paste_settings` và `batch_id` (= `meta.last_batch_id` lúc ghi, tùy chọn, CHG-008).
 - Dạng **JSON-Patch (RFC 6902) có `old`** (để undo không cần giữ state cũ). Gộp thay đổi liên tiếp cùng `path` trong 800 ms (coalesce — kéo slider chỉ thành 1 entry).
 - Giới hạn: giữ **200 entry** gần nhất; cũ hơn gộp thành 1 "baseline" snapshot ẩn.
 - **Snapshot** (người dùng đặt tên): lưu **toàn bộ params** inline (sparse) — độc lập history. Tối đa 20/ảnh. Có "Virtual copy" (v1): nhiều phiên bản params cho cùng RAW → `versions[]` (v1, ngoài MVP).
@@ -137,7 +140,7 @@
 | `Look`/`LookTable` (`crs:Table_<hash>` + `crs:LookTable`) với LUT nhúng | | `look.lut` | bóc LUT nhúng nếu parse được (định dạng LR "RGBTable" nhị phân); nếu không → cảnh báo "preset dùng Profile ẩn" |
 | `RGBTable`/`RGBTableAmount` / Camera Profile | | `look.lut_id`, `amount` | như trên |
 | `Brush/Gradient/Radial` (`crs:MaskGroupBasedCorrections`) | | `masks[]` | Linear/Radial/Brush ánh xạ hình học; Adjust exposure, HL, Sh, contrast, sat, clarity, … → `adjust`; **AI mask LR (subject/sky)** → "unsupported" (thay bằng mask AI của LiteRAW nếu người dùng đồng ý) |
-| `HealInfo` (spot) | | `retouch.heal` | v1 |
+| `HealInfo` (spot) | | `heal.ops[]` (DEC-063, DEC-160) | v1 |
 | `CameraProfile`, `ProfileName`, `Distortion/Perspective*`, `Upright*` | | bỏ qua / cảnh báo | |
 Quy trình import: parse → bảng map (data-driven `xmp_map.toml`) → `PresetDraft` + `ImportReport {mapped[], approximated[], unsupported[]}` → UI hiển thị báo cáo. Xuất .xmp (v1): ngược lại theo cùng bảng, ghi `crs:` tương thích (chỉ nhóm mapped). Không đọc `.lrtemplate` ở MVP (Lua) — v1.1.
 Test: 30 file .xmp mẫu (do người dùng/beta cung cấp), fixture + snapshot `ImportReport`.
@@ -172,24 +175,51 @@ CREATE VIRTUAL TABLE images_fts USING fts5(filename, keywords, caption, content=
 CREATE TABLE ai_cache (key TEXT PRIMARY KEY, path TEXT, bytes INTEGER, last_access INTEGER);
 CREATE TABLE kv (k TEXT PRIMARY KEY, v TEXT);
 ```
-- Thumbnail 2 cỡ: 256 và 1024 (JPEG q85, hoặc WebP); dọn LRU khi cache > 2 GB (cấu hình). **Cache chỉ là cache**: xóa file DB không mất dữ liệu (sidecar là nguồn sự thật, RAW gốc là nguồn). Tạo lại bằng rescan.
+- Thumbnail 2 cỡ: 256 và 1024 (JPEG q85, hoặc WebP); dọn LRU khi cache > `cache.thumbs_max_gb` (mặc định 2 GB, §7). **Cache chỉ là cache**: xóa file DB không mất dữ liệu (sidecar là nguồn sự thật, RAW gốc là nguồn). Tạo lại bằng rescan.
 - Dữ liệu người dùng (sao/cờ) lưu trong sidecar `meta`; DB chỉ phản chiếu để lọc nhanh (đồng bộ khi quét).
 
-## 7. Settings
-`%APPDATA%/LiteRAW/settings.json`:
+### 6.2 Kho cục bộ không phải cache (CHG-008, DEC-114)
+Hai kho dưới đây **không phải cache**: không bị "Xóa cache", không bị dọn LRU, không tính vào giới hạn cache; **không** vào sidecar/preset/xuất/log/mạng.
+- `%LOCALAPPDATA%\LiteRAW\queue\queue.json` — `JobQueue` bền (DEC-110); schema `SPEC-U08/contracts/queue.schema.json` (có `schemaVersion` riêng); ghi nguyên tử; chỉ `imageId` + đường dẫn đích người dùng chọn + bản chụp tham số (sparse); **không** embedding/ảnh. Bản mới hơn ⇒ không chạy, hỏi người dùng; hỏng ⇒ đổi tên `.corrupt-<ts>`, hàng đợi rỗng, thông báo.
+- `%LOCALAPPDATA%\LiteRAW\faces\faces.db` — SQLite, nội dung mã hóa DPAPI (phạm vi người dùng Windows): embedding, ảnh cắt, nhãn nhóm người, đồng ý theo thư mục (DEC-108). Chỉ tạo khi cờ `batch-face-group` bật; gỡ thư mục khỏi thư viện ⇒ xóa dữ liệu thư mục đó (`face_data_delete`).
+
+## 7. Settings (schema v2 — CHG-009, DEC-111)
+`%APPDATA%/LiteRAW/settings.json`. **SPEC-U09 sở hữu tệp**; mỗi khối có chủ (`x-owner` trong `SPEC-U09/contracts/settings.schema.json`; nguồn sự thật Rust `settings_types.rs` + `schemars`, DEC-012). Spec chủ đổi khối ⇒ sửa schema qua CHG; chỉ ghi qua `settings_set`.
 ```json
-{"schema_version":1,"locale":"vi","theme":"auto","ui_level":"basic",
- "tooltip":{"enabled":true,"delay_ms":450,"detail_level":"rich"},
- "paths":{"export_default":"","models_dir":null,"cache_dir":null,"cache_max_gb":2},
- "performance":{"gpu_adapter":"auto","ai_provider":"auto","max_sessions":3,"preview_quality":"auto"},
- "color":{"work_space":"prophoto","monitor_profile":"auto","default_output":"srgb"},
+{"schema_version":2,"locale":"vi","theme":"dark","ui":{"canvas_bg":"dark"},
+ "tooltip":{"mode":"on","delay_ms":400,"detail_level":"rich"},
+ "gpu":{"adapter":"auto","backend":"dx12","pending_switch":null},
+ "performance":{"preview_quality":"auto","threads":0,"max_sessions":3},
+ "ai":{"provider":"auto","adapter":"follow_pipeline","force_fp32":true},
+ "cache":{"thumbs_max_gb":2,"ai_max_mb":2048},
+ "paths":{"export_default":"","cache_dir":null,"models_dir":null,"presets_dir":null,"logs_dir":null,"sidecar_fallback":false},
+ "color":{"monitor_profile":"auto","default_output":"srgb"},
  "export":{"quality":92,"sharpen_for":"screen","embed_icc":true,"strip_gps":true},
  "privacy":{"telemetry":false,"crash_reports":false,"consent_version":null},
  "updates":{"channel":"stable","auto_check":true},
- "retouch":{"guardrail":"strict"},
- "shortcuts":{"…":"…"}}
+ "logging":{},"retouch":{"guardrail":"strict"},"context":{},
+ "batch":{"copy_groups_last":[],"face_group_enabled":false,"queue_max_concurrent_exports":1},
+ "shortcuts":{"preset":"literaw","overrides":{}}}
 ```
-Giá trị lỗi/không hợp lệ → dùng default + log; ghi atomic. License lưu riêng `license.lic` (07).
+| Khối | `x-owner` | Ghi chú v2 |
+|---|---|---|
+| `locale` | F05 | |
+| `theme`, `ui` | U01 | `ui.canvas_bg` (dark\|gray18\|light) do U09 thêm; `ui.*` khác theo `SPEC-U01/contracts/ui-state.schema.json` |
+| `tooltip` | F05 | `enabled` → `mode: on\|shift\|off`; `delay_ms` mặc định 400 (DEC-010) |
+| `gpu` | U09 | mới: `adapter`, `backend` (dx12\|vulkan\|warp), `pending_switch` |
+| `performance` | P11 | `preview_quality`, `threads`, `max_sessions`; **bỏ** `gpu_adapter`, `ai_provider` |
+| `ai` | M02 | `provider`, `adapter` (mặc định `follow_pipeline`, DEC-112), `force_fp32` |
+| `cache` | U09 | mới: `thumbs_max_gb` 1–50 (2), `ai_max_mb` 512–20480 (2048) (DEC-114) |
+| `paths` | U09 | `export_default`, `cache_dir`, `models_dir`, `presets_dir`, `logs_dir`, `sidecar_fallback`; **bỏ** `cache_max_gb` |
+| `color` | P04 | **bỏ** `work_space` (không gian làm việc cố định linear Rec.2020, DEC-019) |
+| `export`, `privacy`, `updates`, `logging`, `retouch`, `context`, `batch` | P12, D06, D03, F06, R06, L04, U08 | `batch`: `copy_groups_last`, `face_group_enabled`, `queue_max_concurrent_exports = 1` (CHG-008) |
+| `shortcuts` | U09 | `preset` (literaw\|lightroom), `overrides{actionId: keys[]}`; `[]` = gỡ phím (DEC-113) |
+
+- Trường lỗi/ngoài khoảng → default **riêng trường** + log `warn` path (không giá trị chứa đường dẫn); tệp hỏng → `.corrupt-<ts>` + default; ghi nguyên tử (tạm + fsync + rename); áp ngay, không nút Lưu. License lưu riêng `license.lic` (07).
+- Trường lạ: giữ nguyên khi ghi (forward-compat), trừ khối có `additionalProperties:false` của U09 — bỏ + log `warn`. `shortcuts.overrides` tham chiếu `actionId` đã xóa ⇒ bỏ khi nạp, báo một lần.
+- `schema_version` > hiện tại (hạ cấp app) ⇒ dùng default, không ghi đè.
+### 7.1 Migration v1 → v2 (REQ-U09-02)
+Bỏ `color.work_space`; `tooltip.enabled` true/false → `tooltip.mode` on/off; `paths.cache_max_gb` → `cache.thumbs_max_gb`; `performance.gpu_adapter` → `gpu.adapter`; `performance.ai_provider` → `ai.provider`; `tooltip.delay_ms` 450 → 400 chỉ khi bằng đúng giá trị mặc định cũ. Giữ `settings.v1.bak`; ghi v2 một lần (atomic ⇒ kill giữa chừng để lại v1 hoặc v2 hoàn chỉnh); trả `LoadReport{migrated_from, reset_fields, corrupt_backup}`.
 
 ## 8. Locale files
 ```

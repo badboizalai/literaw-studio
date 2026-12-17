@@ -1,8 +1,8 @@
 ---
 id: SPEC-U02
 title: Thư viện — duyệt thư mục (không catalog), cache thumbnail SQLite, sao/cờ/nhãn, lọc/sắp xếp, loupe, so sánh, thao tác tệp an toàn
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 owner: Tech Lead (A) · Frontend/UX Engineer (R, UI) · Core Engineer (R, index/thumbnail) · QA (C) · UX (C)
 refs:
   fr: [FR-003, FR-011, FR-012, FR-013, FR-014, FR-015, FR-018, FR-007, FR-016, FR-010, FR-009]
@@ -49,7 +49,7 @@ Photographer cưới/kỷ yếu (P2, P3) mở thư mục 1.000–2.000 ảnh nga
 | REQ-U02-06 | Ubiquitous | Thông lượng tạo thumbnail lần đầu (ảnh nhúng, SSD, Tier B) SHALL ≥ 50 ảnh/s; đọc từ cache SQLite SHALL ≥ 150 ảnh/s; decode RAW đầy đủ SHALL không được dùng cho thumbnail. | DEC-024, IMP-IO-005 |
 | REQ-U02-07 | Ubiquitous | Cache thumbnail SHALL lưu trong `%LOCALAPPDATA%/LiteRAW/cache/index.db` (WAL, `synchronous=NORMAL`, 1 luồng ghi); khóa hợp lệ = `(image_id, size_px)` + `src_size` + `src_mtime` + `fast_hash` + `sidecar_hash`; khi `size`/`mtime` tệp đổi, thumbnail và metadata SHALL bị vô hiệu và tạo lại. | FR-012, 06 §6 |
 | REQ-U02-08 | Unwanted | IF `index.db` hỏng, bị khóa bởi tiến trình khác, hoặc bị xóa THEN hệ thống SHALL đổi tên tệp hỏng thành `index.db.corrupt-<ts>`, tạo DB mới, quét lại thư mục đang mở và không mất sao/cờ/nhãn/chỉnh sửa (đọc lại từ sidecar); không crash. | FR-012, ADR-007, Constitution 12.1 |
-| REQ-U02-09 | Ubiquitous | Tổng dung lượng cache thumbnail SHALL ≤ giới hạn cấu hình (mặc định theo Q-U02-01; khoảng 1–50 GB); vượt giới hạn SHALL dọn LRU theo `last_access` ở nền tới ≤ 90 % giới hạn; `lib_cache_info` và `app_clear_cache{kind:'thumbs'}` SHALL trả/giải phóng dung lượng. | NFR-020, FR-177 |
+| REQ-U02-09 | Ubiquitous | Tổng dung lượng cache thumbnail SHALL ≤ giới hạn đọc từ `settings.cache.thumbs_max_gb` (1–50, mặc định 2; U09 sở hữu khối `cache`, CHG-009); vượt giới hạn SHALL dọn LRU theo `last_access` ở nền tới ≤ 90 % giới hạn; `lib_cache_info` và `app_clear_cache{kind:'thumbs'}` SHALL trả/giải phóng dung lượng. | NFR-020, FR-177 |
 | REQ-U02-10 | State | WHILE lưới hiển thị, hệ thống SHALL ảo hóa (chỉ DOM cho hàng thấy + đệm), cỡ thumbnail chỉnh 96–512 px; cuộn liên tục thư mục 5.000 ảnh SHALL ≥ 55 FPS (p95 frame time ≤ 18 ms) và RAM toàn app tăng < 150 MB so với trước khi mở thư mục; 10.000 ảnh SHALL ≥ 30 FPS. | FR-011, NFR-008, US-002 |
 | REQ-U02-11 | Ubiquitous | Mỗi ô SHALL hiển thị badge sao, cờ, nhãn màu, "đã chỉnh" (sidecar có tham số khác mặc định), lỗi/không hỗ trợ; badge SHALL phân biệt bằng hình dạng/biểu tượng (không chỉ màu) và có `aria-label`. | FR-011, Constitution 11.1 |
 | REQ-U02-12 | Event | WHEN người dùng nhấn `0`–`5`, `P`/`X`/`U`, `6`–`9` (hoặc control tương ứng) với 1..N ảnh đang chọn ở lưới, loupe hoặc filmstrip, hệ thống SHALL cập nhật UI ≤ 50 ms, cập nhật `images` trong DB, và ghi `meta.rating`/`meta.flag`/`meta.color_label` vào sidecar qua `SidecarStore::update_meta` (P13, không cần session) trong ≤ 2 s; thao tác SHALL không tạo entry History của Develop. | FR-013, US-006, REQ-P13-23 |
@@ -70,6 +70,7 @@ Photographer cưới/kỷ yếu (P2, P3) mở thư mục 1.000–2.000 ảnh nga
 | REQ-U02-27 | Ubiquitous | Thư viện SHALL hỗ trợ đường dẫn Unicode (NFC/NFD), > 260 ký tự, UNC, ổ USB; tên hiển thị SHALL chuẩn hóa NFC khi so sánh/sắp xếp nhưng giữ nguyên byte khi truy cập tệp. | NFR-027, TC-INT-IO-005 |
 | REQ-U02-28 | Ubiquitous | Mở/đóng 500 thư mục liên tiếp SHALL không làm RAM tăng > 5 %; mọi job quét/thumbnail SHALL chạy ngoài luồng UI (io-pool 4 luồng + pool decoder 1–2 tiến trình) và hủy được. | NFR-019, Constitution 3.4, BR-035 |
 | REQ-U02-29 | Ubiquitous | Mọi control Thư viện SHALL có `ToolKey` 4 trường và hoạt động bằng bàn phím (lưới: mũi tên, Home/End, PgUp/PgDn, Shift/Ctrl chọn nhiều, Space chọn); phím tắt đăng ký qua `ShortcutRegistry` (U01). | Constitution 6.1, NFR-051, FR-164 |
+| REQ-U02-30 | Event | WHEN người dùng gỡ một thư mục khỏi thư viện, hệ thống SHALL gọi `face_data_delete{folderId}` (U08) để xóa embedding/ảnh cắt/nhãn nhóm người/đồng ý của thư mục đó; việc chọn nhiều ảnh và chọn ảnh chủ (REQ-U08-11) SHALL dùng lưới U02 (không có lưới riêng). | CHG-008, REQ-U08-15, REQ-U08-11 |
 
 ## 4. Tiêu chí chấp nhận (Given/When/Then)
 - **AC-U02-01** (REQ-U02-01, -02) — Given thư mục 1.000 tệp (800 ARW, 100 RAF, 50 JPEG, 50 `.literaw.json`/`.xmp`/`desktop.ini`), cache trống, SSD, When mở, Then `lib_list_images` trang đầu ≤ 300 ms, đúng 950 ảnh (không có sidecar/xmp/tệp ẩn), thumbnail đầu tiên hiển thị < 1 s (p95 trên 10 lần).
@@ -120,6 +121,8 @@ Photographer cưới/kỷ yếu (P2, P3) mở thư mục 1.000–2.000 ảnh nga
   - Kiểm chứng: TC-PERF-LIB-006
 - **AC-U02-24** (REQ-U02-29) — Given chỉ dùng bàn phím, When chọn 10 ảnh bằng Shift+mũi tên, chấm 5 sao, lọc 5 sao, mở loupe, Then thành công không dùng chuột; `require-help-key` + `i18n-check` xanh cho `ui/src/lib/library/**`.
   - Kiểm chứng: TC-E2E-013, TC-E2E-LIB-007
+- **AC-U02-25** (REQ-U02-30) — Given thư mục đã có dữ liệu nhóm người (`faces.db`, cờ `batch-face-group` bật), When gỡ thư mục khỏi thư viện, Then `face_data_delete{folderId}` được gọi và `faces.db` không còn bản ghi của thư mục đó; thumbnail/sidecar/ảnh gốc không bị đụng; cờ tắt → không gọi (không tạo `faces.db`).
+  - Kiểm chứng: TC-INT-BAT (U08, `face_data_delete`), TC-INT-LIB-010 (đề xuất)
 
 ## 5. Ngân sách phi chức năng
 | Chỉ số | Mục tiêu | Cách đo | TC |
@@ -150,7 +153,7 @@ Photographer cưới/kỷ yếu (P2, P3) mở thư mục 1.000–2.000 ảnh nga
 - `contracts/library_ipc.rs` — kiểu command/event `lib_*` (tauri-specta, F04), `ImageSummary`, `LibFilter`, `LibSort`, `ThumbSize`, `LibraryUndo`.
 - `contracts/thumb-protocol.md` — `literaw://thumb/{imageId}/{size}?v=<etag>`, ETag, mã lỗi, cache header, hàng đợi ưu tiên.
 - IPC (05_API_CONTRACTS §4, bổ sung đánh dấu "mới"): `lib_pick_folder`, `lib_open_path` (mới, dùng bởi U01), `lib_list_folders`, `lib_scan_folder`, `lib_list_images`, `lib_get_summary` (mới), `lib_get_thumbnail`, `lib_set_viewport` (mới — ưu tiên thumbnail), `lib_prefetch` (mới), `lib_get_metadata`, `lib_set_rating`, `lib_set_flag`, `lib_set_label`, `lib_delete_images`, `lib_restore_deleted` (mới), `lib_rename_image` (mới), `lib_move_images` (mới), `lib_refresh` (mới), `lib_cache_info` (mới), `lib_undo`/`lib_redo` (mới); event `lib://scan-progress`, `lib://changed`, `lib://thumb-ready`, `job://*`.
-- Sidecar: chỉ `meta` qua P13 `update_meta`; rating 0–5 (xem Q-U02-03).
+- Sidecar: chỉ `meta` qua P13 `update_meta`; rating 0–5 + `flag` riêng (CHG-004, DEC-155).
 
 ## 8. Rủi ro & phụ thuộc
 - Phụ thuộc: P01 (ảnh nhúng ≤ 120 ms p95/tệp, `ImageMeta`, `fast_hash`), DEC-018 tiến trình `literaw-decoder` (ADR-014 (đề xuất) chưa có), P13 (`update_meta`, đổi tên/xóa sidecar), P11 (half-size, render thumbnail đã chỉnh, prefetch), U01 (shell, phím tắt, undo routing), F04 (IPC), BOM #12 (TanStack Virtual), #16 (rusqlite, quick-xml).
@@ -160,14 +163,14 @@ Photographer cưới/kỷ yếu (P2, P3) mở thư mục 1.000–2.000 ảnh nga
 - Rủi ro: WebView2 giải mã nhiều `<img>` 1024 px tốn RAM → lưới chỉ dùng 256 px khi ô ≤ 256 px CSS×DPR; 1024 cho loupe/ô lớn.
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q-U02-01 — Giới hạn cache mặc định: NFR-020 "≤ 5 GB, đặt được 1–50 GB" vs `06_DATA_MODEL §6` "dọn LRU khi cache > 2 GB" và `§7` `cache_max_gb: 2`. Spec đề xuất **2 GB mặc định** (thỏa "≤ 5 GB"), khoảng 1–50 GB; đề xuất DEC. — Tech Lead + PM — S2
-- [ ] Q-U02-02 — Thư viện Rust cho Thùng rác (có khôi phục để hoàn tác — FR-018) và theo dõi thư mục (FR-010) **chưa có trong BOM §16**: đề xuất thêm `trash` (MIT) và `notify` (CC0/MIT/Apache) qua DEC + `cargo deny`; phương án thay thế: tự gọi `IFileOperation` qua crate `windows` (không có khôi phục dễ dàng). — Tech Lead + Legal — S2
-- [ ] Q-U02-03 — Biểu diễn sao/cờ: SPEC-P13 REQ-P13-23 ghi `rating −1..5` (kiểu Lightroom: −1 = loại) trong khi 05_API_CONTRACTS dùng `rating 0..5` + `flag` riêng. Spec dùng **0..5 + flag**; cần CHG cho P13 (hoặc làm rõ −1 chỉ để đọc XMP). — Tech Lead — S2
-- [ ] Q-U02-04 — Định nghĩa `imageId` (05_API: "từ `images.id` hoặc blake3 path") — spec chốt blake3(path chuẩn hóa) (REQ-U02-03); cập nhật 05_API_CONTRACTS. — Tech Lead — S2
-- [ ] Q-U02-05 — Ngân sách thumbnail: IMP-IO-005 "1.000 thumb ≤ 40 s" (25/s) vs DEC-024 (≥ 50/s); PERF-10 (≥ 150/s ảnh nhúng) vs DEC-024 (150/s từ cache). Spec theo DEC-024; đề nghị sửa IMP-IO-005 và PERF-10. — QA + Tech Lead — S2
-- [ ] Q-U02-06 — Xóa trên ổ mạng/USB không có Thùng rác: chặn, hay hỏi xác nhận "xóa vĩnh viễn" (trái tinh thần Constitution 2.2)? Spec đề xuất **chặn mặc định** + hướng dẫn xóa bằng Explorer. — PM + UX — S2
-- [ ] Q-U02-07 — FR-016 (So sánh) là S/v1 nhưng spec map đặt trong U02 (S2–S3): spec để sau feature flag; PM xác nhận có vào MVP hay không. — PM — S2
-- [ ] Q-U02-08 — Thumbnail "đã chỉnh" (REQ-U02-25): chi phí render nền sau sync 200 ảnh (U08) có thể ≈ 200 × 0,3–1 s; có chấp nhận hiển thị ảnh nhúng + badge cho tới khi render xong không? — UX + Tech Lead — S3
-- [ ] Q-U02-09 — Phím Thư viện trong guide 02 (`F` toàn màn hình, `C` so sánh, `N` khảo sát) chưa có trong 01_UX §6; `N` (Khảo sát) ngoài phạm vi 1.0. — UX — S2
-- [ ] Q-U02-10 — Ánh xạ nhãn màu: 4 phím 6–9 (01_UX §6, FR-013 "5 nhãn màu"): nhãn thứ 5 (tím) không có phím mặc định — chỉ chọn qua menu? — UX + BA — S2
-- [ ] Q-U02-11 — DEC-018 yêu cầu ADR-014 (đề xuất) cho tiến trình `literaw-decoder`; U02 phụ thuộc pool decoder cho thumbnail — cần ADR trước khi U02 Approved. — Tech Lead — S2
+- [x] Q-U02-01 — **Đã đóng bởi CHG-009 (chờ PM xác nhận Q-U09-05):** giới hạn thumbnail = `cache.thumbs_max_gb` 1–50 (mặc định 2), hai giới hạn cache riêng (thumb/AI) thỏa NFR-020 theo từng loại. Giới hạn cache mặc định: NFR-020 "≤ 5 GB, đặt được 1–50 GB" vs `06_DATA_MODEL §6` "dọn LRU khi cache > 2 GB" và `§7` `cache_max_gb: 2`. Spec đề xuất **2 GB mặc định** (thỏa "≤ 5 GB"), khoảng 1–50 GB; đề xuất DEC. — Tech Lead + PM — S2
+- [x] Q-U02-02 — Thư viện Rust cho Thùng rác (có khôi phục để hoàn tác — FR-018) và theo dõi thư mục (FR-010) **chưa có trong BOM §16**: đề xuất thêm `trash` (MIT) và `notify` (CC0/MIT/Apache) qua DEC + `cargo deny`; phương án thay thế: tự gọi `IFileOperation` qua crate `windows` (không có khôi phục dễ dàng). — Tech Lead + Legal — S2 → **Chốt 2026-12-17:** Thêm `trash` (MIT) và `notify` (CC0/MIT/Apache) vào BOM §16 qua DEC + `cargo deny` (follow-up).
+- [x] Q-U02-03 — Đã đóng bởi CHG-004 / DEC-155: P13 REQ-P13-23 `rating` 0..5 + `flag` (`pick|reject`) riêng; −1 cũ migrate thành `rating 0` + `flag reject` (REQ-P13-35). Ghi chú gốc: Biểu diễn sao/cờ: SPEC-P13 REQ-P13-23 ghi `rating −1..5` (kiểu Lightroom: −1 = loại) trong khi 05_API_CONTRACTS dùng `rating 0..5` + `flag` riêng. Spec dùng **0..5 + flag**; cần CHG cho P13 (hoặc làm rõ −1 chỉ để đọc XMP). — Tech Lead — S2
+- [x] Q-U02-04 — Định nghĩa `imageId` (05_API: "từ `images.id` hoặc blake3 path") — spec chốt blake3(path chuẩn hóa) (REQ-U02-03); cập nhật 05_API_CONTRACTS. — Tech Lead — S2 → **Chốt 2026-12-17:** imageId = blake3(path chuẩn hóa) (REQ-U02-03); 05_API_CONTRACTS cập nhật (follow-up).
+- [x] Q-U02-05 — Ngân sách thumbnail: IMP-IO-005 "1.000 thumb ≤ 40 s" (25/s) vs DEC-024 (≥ 50/s); PERF-10 (≥ 150/s ảnh nhúng) vs DEC-024 (150/s từ cache). Spec theo DEC-024; đề nghị sửa IMP-IO-005 và PERF-10. — QA + Tech Lead — S2 → **Chốt 2026-12-17:** Theo DEC-024 (≥ 50 thumb/s; 150/s từ cache); IMP-IO-005 và PERF-10 sửa theo (follow-up).
+- [x] Q-U02-06 — Xóa trên ổ mạng/USB không có Thùng rác: chặn, hay hỏi xác nhận "xóa vĩnh viễn" (trái tinh thần Constitution 2.2)? Spec đề xuất **chặn mặc định** + hướng dẫn xóa bằng Explorer. — PM + UX — S2 → **Chốt 2026-12-17:** Chặn xóa mặc định trên ổ mạng/USB không có Thùng rác + hướng dẫn xóa bằng Explorer (theo Constitution 2.2).
+- [x] Q-U02-07 — FR-016 (So sánh) là S/v1 nhưng spec map đặt trong U02 (S2–S3): spec để sau feature flag; PM xác nhận có vào MVP hay không. — PM — S2 → **Chốt 2026-12-17:** So sánh (FR-016) để sau feature flag, không thuộc MVP; PM đã duyệt trì hoãn sang v1.
+- [x] Q-U02-08 — Thumbnail "đã chỉnh" (REQ-U02-25): chi phí render nền sau sync 200 ảnh (U08) có thể ≈ 200 × 0,3–1 s; có chấp nhận hiển thị ảnh nhúng + badge cho tới khi render xong không? — UX + Tech Lead — S3 → **Chốt 2026-12-17:** Chấp nhận hiển thị ảnh nhúng + badge "đang cập nhật" cho tới khi render nền xong (hàng đợi ưu tiên thấp); đo chi phí sau sync 200 ảnh thành mục xác minh V-U02-Q08.
+- [x] Q-U02-09 — Phím Thư viện trong guide 02 (`F` toàn màn hình, `C` so sánh, `N` khảo sát) chưa có trong 01_UX §6; `N` (Khảo sát) ngoài phạm vi 1.0. — UX — S2 → **Chốt 2026-12-17:** Giữ `F` và `C` (thêm vào 01_UX §6, follow-up); `N` (Khảo sát) ngoài phạm vi 1.0, bỏ khỏi guide 02.
+- [x] Q-U02-10 — Ánh xạ nhãn màu: 4 phím 6–9 (01_UX §6, FR-013 "5 nhãn màu"): nhãn thứ 5 (tím) không có phím mặc định — chỉ chọn qua menu? — UX + BA — S2 → **Chốt 2026-12-17:** Nhãn tím chỉ chọn qua menu/bảng nhãn, không có phím mặc định (phím 6–9 cho 4 nhãn); 01_UX §6 ghi rõ.
+- [x] Q-U02-11 — DEC-018 yêu cầu ADR-014 (đề xuất) cho tiến trình `literaw-decoder`; U02 phụ thuộc pool decoder cho thumbnail — cần ADR trước khi U02 Approved. — Tech Lead — S2 → **Chốt 2026-12-17:** Chốt: tiến trình `literaw-decoder` riêng (DEC-018) làm pool decoder cho thumbnail, cách ly crash/RAM; U02 gọi qua IPC. Follow-up: tạo ADR-014 (Accepted) với quyết định này.

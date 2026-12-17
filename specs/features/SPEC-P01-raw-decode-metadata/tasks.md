@@ -83,7 +83,7 @@ status: Draft
 - **Refs:** REQ-P01-04, REQ-P01-05, AC-P01-03
 - **Depends:** T-P01-03
 - **Files:** `crates/literaw-raw/src/preview.rs`, `crates/literaw-raw/benches/preview.rs`, tests
-- **Mô tả:** Kèm đo sớm "LibRaw có chạm toàn buffer khi open_buffer không" (đếm page fault/`mincore`) → ghi kết quả vào Q-P01-02.
+- **Mô tả:** Kèm đo sớm "LibRaw có chạm toàn buffer khi open_buffer không" (đếm page fault/`mincore`) → ghi kết quả vào V-P01-Q02 (verification.md).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-RAW-010, TC-PERF-RAW-002, TC-PERF-RAW-003
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.

@@ -2,7 +2,7 @@
 id: SPEC-U01
 title: App shell — bố cục 5 module, panel, thanh trạng thái, phím tắt, 3 chế độ Một chạm / Cơ bản / Chuyên sâu
 status: Draft
-version: 0.1
+version: 0.2
 owner: UX Lead (A) · Frontend/UX Engineer (R) · Tech Lead (C) · QA (C)
 refs:
   fr: [FR-030, FR-004, FR-171, FR-180, FR-156, FR-164, FR-150]
@@ -50,7 +50,7 @@ Người mới (persona P6) bị "choáng" bởi hàng chục thanh trượt; ng
 | REQ-U01-07 | State | WHILE có tham số khác mặc định thuộc control đang bị ẩn bởi chế độ, shell SHALL hiển thị chấm báo "đang có chỉnh sửa ẩn" (có biểu tượng, không chỉ màu) trên tab chế độ cùng số nhóm bị ẩn; bấm chấm SHALL chuyển sang chế độ thấp nhất làm lộ các control đó. Tham số ẩn SHALL vẫn được áp vào ảnh. | 01_UX §2.1, UX-002 |
 | REQ-U01-08 | Event | WHEN app khởi động lại, shell SHALL khôi phục chế độ, module cuối, trạng thái thu gọn/độ rộng panel và thư mục gần nhất từ `settings.ui` (ghi qua `settings_set`); lần đầu (chưa có giá trị) chế độ SHALL là `basic` cho tới khi U07 đặt khác. | FR-030, 06_DATA_MODEL §7 |
 | REQ-U01-09 | Event | WHEN người dùng nhấn `Tab` (focus không ở ô nhập), shell SHALL ẩn/hiện đồng thời panel trái và phải; WHEN kéo mép panel, độ rộng SHALL thay đổi trong [240, 480] px CSS và được lưu. | 01_UX §6 |
-| REQ-U01-10 | Ubiquitous | Mọi phím tắt SHALL đăng ký một lần trong `ShortcutRegistry` với `{actionId, keys[], scope: 'global' \| <module>, toolKey, enabledWhen}`; hai hành động cùng phạm vi (hoặc global với module) SHALL không dùng chung tổ hợp phím (kiểm tra tĩnh trong test). | BR-033, FR-171 |
+| REQ-U01-10 | Ubiquitous | Mọi phím tắt SHALL đăng ký một lần trong `ShortcutRegistry` với `{actionId, keys[], scope: 'global' \| <module>, toolKey, enabledWhen}`; hai hành động cùng phạm vi (hoặc global với module) SHALL không dùng chung tổ hợp phím (kiểm tra tĩnh trong test). Kiểm tra xung đột SHALL chạy trên bảng **sau ghi đè** (REQ-U01-28); `applyOverrides` SHALL từ chối cặp xung đột chưa giải quyết (trả `ApplyReport.conflicts`) và bỏ hành động không tồn tại. | BR-033, FR-171, CHG-009 |
 | REQ-U01-11 | State | WHILE focus nằm trong ô nhập văn bản/số hoặc IME đang soạn (`compositionstart`…`compositionend`), shell SHALL không kích hoạt phím tắt một-phím (chữ, số, `\`, `Tab`) — chỉ tổ hợp có `Ctrl`/`Alt` và `Esc`, `F1` còn hiệu lực. | 02_DESIGN §5 (IME Telex/VNI) |
 | REQ-U01-12 | Event | WHEN người dùng nhấn `?` hoặc `Ctrl+/` (hoặc menu Trợ giúp › Phím tắt), shell SHALL mở bảng tra liệt kê mọi hành động trong registry theo phạm vi, nhãn theo locale hiện hành, tìm kiếm không dấu ≤ 100 ms, và in được (`window.print`, bản in không có nền tối). | FR-171, US-097 |
 | REQ-U01-13 | Event | WHEN người dùng nhấn `Ctrl+Z` hoặc `Ctrl+Shift+Z`/`Ctrl+Y` ngoài ô nhập, shell SHALL gọi `dev_undo`/`dev_redo` cho session đang hiển thị (module Chỉnh sửa/Retouch/Hiệu ứng), hoặc undo thao tác thư viện của U02 (module Thư viện); WHEN không có gì để hoàn tác, SHALL không làm gì và không báo lỗi. | FR-150, US-103, 01_UX §6 |
@@ -68,6 +68,8 @@ Người mới (persona P6) bị "choáng" bởi hàng chục thanh trượt; ng
 | REQ-U01-25 | Unwanted | IF webview bị reload hoặc khởi động lại trong khi core còn chạy THEN shell SHALL khôi phục module, chế độ và session đang mở qua `app_get_state` mà không mất chỉnh sửa. | REQ-F04-15, TC-INT-IPC-010 |
 | REQ-U01-26 | Ubiquitous | Riêng phần shell (webview + store, không ảnh mở, không thư mục) SHALL không đẩy RAM toàn app vượt NFR-015 (< 400 MB working set sau 60 s idle); shell SHALL không có polling > 1 Hz khi idle (CPU idle < 1 %). | NFR-015, Constitution 3.1 |
 | REQ-U01-27 | Ubiquitous | Shell SHALL không tải tài nguyên từ mạng (font, icon, script nhúng cục bộ), tuân CSP của Tauri và chỉ gọi command trong capability allowlist. | NFR-044, Constitution 1.1 |
+| REQ-U01-28 | Ubiquitous | `ShortcutRegistry.applyOverrides(preset, overrides)` SHALL tính bảng hiệu lực = nền (`shortcuts.default.json` ⊕ bộ preset) ⊕ ghi đè (`[]` = gỡ phím), từ chối ghi đè gây xung đột (phạm vi global↔module) hoặc dùng **phím dành riêng** (`Esc`, `F1`, `F6`, `Shift+F6`, `Alt+F4`, `Ctrl+Alt+Delete`, phím có `Win`, `Ctrl+,`, tổ hợp chỉ có phím bổ trợ; U01 sở hữu danh sách, U09 dùng để từ chối), bỏ `actionId` không tồn tại, và phát `onChange` để bảng tra (`?`/`Ctrl+/`) và menu cập nhật ngay. Phím mặc định mới xung đột với ghi đè người dùng: hành động mới không được gán phím và có thông báo (ghi đè người dùng thắng). | CHG-009, DEC-113 |
+| REQ-U01-29 | State | WHILE IME đang soạn (Telex/VNI), bộ ghi phím (UI tùy chỉnh phím tắt, U09) SHALL không ghi nhận phím. | CHG-009, REQ-U01-11 |
 
 ## 4. Tiêu chí chấp nhận (Given/When/Then)
 - **AC-U01-01** (REQ-U01-01, -22) — Given shell ở module Chỉnh sửa (vi và en), When chạy axe-core và duyệt bằng bàn phím, Then có đúng 6 landmark có nhãn i18n, 0 vi phạm serious/critical, `F6` đi qua 6 vùng theo thứ tự và quay vòng, focus ring thấy ở mọi control.
@@ -112,6 +114,8 @@ Người mới (persona P6) bị "choáng" bởi hàng chục thanh trượt; ng
   - Kiểm chứng: TC-INT-IPC-010, TC-E2E-SHELL-007
 - **AC-U01-21** (REQ-U01-27) — Given chặn mạng hoàn toàn (firewall), When chạy toàn bộ E2E shell, Then 0 request mạng ngoài `ipc://`/`literaw://`/`tauri://` và không lỗi tải font/icon.
   - Kiểm chứng: TC-E2E-016, TC-INT-IPC-009
+- **AC-U01-22** (REQ-U01-10, -28, -29) — Given preset `lightroom` + ghi đè `{ "edit.sync": ["Ctrl+Alt+KeyS"], "library.flag_pick": [] }`, When `applyOverrides`, Then bảng hiệu lực = nền ⊕ preset ⊕ ghi đè, `library.flag_pick` không còn phím; ghi đè trùng tổ hợp khác phạm vi/global hoặc dùng phím dành riêng (`Esc`, `F1`, `F6`, `Ctrl+,`, phím `Win`, chỉ phím bổ trợ) → bị từ chối trong `ApplyReport.conflicts`; `actionId` không tồn tại bị bỏ; kiểm tra tĩnh AC-U01-08 chạy lại trên bảng sau ghi đè vẫn 0 cặp trùng; khi IME đang soạn, bộ ghi phím không ghi nhận phím.
+  - Kiểm chứng: TC-UNIT-SHELL-016 (đề xuất, `applyOverrides`: preset + ghi đè, xung đột, IME, phím dành riêng)
 
 ## 5. Ngân sách phi chức năng
 | Chỉ số | Mục tiêu | Cách đo | TC |
@@ -136,7 +140,7 @@ Người mới (persona P6) bị "choáng" bởi hàng chục thanh trượt; ng
 - `contracts/ui-state.schema.json` — phần `settings.ui` do shell sở hữu (`level`, `module`, `panels`, `font_scale`, `last_folder_id`, `session`).
 - `contracts/shell_types.ts` — `UiLevel`, `ModuleId`, `PanelDescriptor`, `PanelRegistry`, `ShortcutAction`, `ShortcutRegistry`, `ShellStore`, `ToastApi`, `DialogApi`.
 - `contracts/panel-registry.md` — luật lọc theo chế độ, luật đếm control (REQ-U01-06), bảng phân bổ panel → `minLevel` (theo 01_UX §3).
-- `contracts/shortcuts.default.json` — bảng phím tắt mặc định (01_UX §6 + guide 02/11), phạm vi, `toolKey`.
+- `contracts/shortcuts.default.json` — bảng phím tắt mặc định (01_UX §6 + guide 02/11), phạm vi, `toolKey`. CHG-008/009 thêm `settings.open` (`Ctrl+,`) và `batch.autosync.toggle` (`Ctrl+Alt+Shift+S`, đề xuất, gộp Q-U01-02); `Ctrl+Shift+C/V/S` đã có (`edit.copy_settings|paste_settings|sync`). Thanh trạng thái `view.status.jobs` hiển thị số job (U08).
 - IPC dùng (F04/05_API_CONTRACTS): `app_get_info`, `app_get_state`, `settings_get`, `settings_set`, `dev_undo`, `dev_redo`, `lib_open_path` (mới, U02 hiện thực — `{path}` → `{folderId, imageId?}`); event `settings://changed`, `app://locale-changed`, `app://crash-pending`, `dev://degraded`, `job://progress|done|failed|cancelled`, `app://open-paths` (mới: `{paths: string[]}` từ single-instance).
 
 ## 8. Rủi ro & phụ thuộc

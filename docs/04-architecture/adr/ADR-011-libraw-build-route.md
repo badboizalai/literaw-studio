@@ -1,12 +1,12 @@
 ---
 id: ADR-011
-status: proposed          # proposed|accepted|deprecated|superseded by ADR-xxx
+status: accepted          # proposed|accepted|deprecated|superseded by ADR-xxx
 date: 2026-12-16
 deciders: []              # Tech Lead (chờ), Legal (license), QA/Release (CI)
 ---
 # ADR-011 — Chọn route build LibRaw: CMake từ submodule, link động (DLL), bindings commit sẵn
 
-> **Cập nhật 2026-12-16:** đã đo trên `windows-latest` (MSVC 14.52, run 49886965805): route A/B/C đều decode 10/10 file, mosaic + metadata trùng Linux 0 khác biệt; route B build cold 145 s, DLL 1,16 MB (tổng 2,03 MB kèm libz/jpeg62). Chi tiết: `specs/features/SPEC-F01-spike-libraw-build/verification.md` §0b. Trạng thái: **Proposed → chờ Tech Lead + Legal duyệt** (SQ5).
+> **Cập nhật 2026-12-16:** đã đo trên `windows-latest` (MSVC 14.52, run 49886965805): route A/B/C đều decode 10/10 file, mosaic + metadata trùng Linux 0 khác biệt; route B build cold 145 s, DLL 1,16 MB (tổng 2,03 MB kèm libz/jpeg62). Chi tiết: `specs/features/SPEC-F01-spike-libraw-build/verification.md` §0b. Trạng thái: **Accepted 2026-12-17** (PO ủy quyền duyệt thay Tech Lead + Legal, SQ5; Legal xác nhận license LibRaw bằng văn bản trước GA).
 
 ## Bối cảnh và vấn đề
 RISK-001 (build LibRaw cho MSVC) là rủi ro số 1 của đường găng. ADR-004 (LibRaw + bindgen) tự mâu thuẫn "build tĩnh" vs "DLL động"; `01_CI_CD.md` nightly dùng triplet tĩnh, release dùng DLL; `02_DEV_ENV_WSL.md` §5 dùng `cc` trong `build.rs`. DEC-002 đã quyết **DLL trên Windows**, Linux dev cho phép tĩnh/hệ thống. ADR này giải quyết mâu thuẫn bằng một quy tắc: **LibRaw là thư viện động trên Windows ở mọi cấu hình (kể cả test/nightly)**, và chọn cách build cụ thể.

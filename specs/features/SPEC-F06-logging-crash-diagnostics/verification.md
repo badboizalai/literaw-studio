@@ -21,6 +21,7 @@ date:
 | AC-F06-10 | REQ-F06-15 | TC-UNIT-LOG-006 | Chưa chạy | |
 | AC-F06-11 | REQ-F06-16 | TC-UNIT-LOG-009 | Chưa chạy | |
 | AC-F06-12 | REQ-F06-18 | TC-UNIT-LOG-010 | Chưa chạy | |
+| AC-F06-13 | REQ-F06-19 | TC-UNIT-LOG-011 | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-LOG-001…010, TC-INT-LOG-001…006, TC-PERF-LOG-001…002.
 
@@ -48,3 +49,9 @@ date:
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___
+
+## 8. Hạng mục kiểm chứng từ quyết định chốt 2026-12-17
+- [ ] V-Q-F06-03: Legal xác nhận phân loại minidump theo Luật 91/2025/QH15 + NĐ 356/2025 và cập nhật NFR-050/07_SECURITY §6 trước Beta.
+- [ ] V-Q-F06-05: Hiệu chỉnh ngưỡng safe mode (3 crash/10 phút) bằng dữ liệu beta; UX duyệt banner (S2).
+- [ ] V-Q-F06-06: Beta: đối chiếu crash-free sessions nội bộ (phiên sạch cục bộ) với Sentry opt-in cho NFR-031.
+- [ ] V-Q-F06-07: Legal rà rủi ro từ điển tên tệp với salt theo cài đặt trước S2 kết thúc.

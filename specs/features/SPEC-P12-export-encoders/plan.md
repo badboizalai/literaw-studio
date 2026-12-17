@@ -2,7 +2,7 @@
 id: PLAN-P12
 spec: SPEC-P12
 status: Draft
-version: 0.1
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-P12
 
@@ -23,7 +23,7 @@ version: 0.1
 ### 2.1 Thành phần và luồng một job
 ```mermaid
 flowchart LR
-  UI["ExportDialog.svelte\n(preset, settings, ước tính, tên xem trước)"] -- exp_start --> JOB["literaw-app::export::Job\n(snapshot paramsVersion, seq, NameGenerator)"]
+  UI["ExportDialog.svelte\n(preset, settings, ước tính, tên xem trước)"] -- exp_start --> JOB["literaw-app::export::Job\n(snapshot paramsVersion hoặc paramsSnapshot, seq, NameGenerator)"]
   JOB --> DEC["decode ảnh n+1 (P01 / literaw-decoder)"]
   JOB --> REN["P11 TileExporter (GPU, tuần tự)\nN17 resample (resize) → … → N18 (P04) → N19 sharpen (P12)"]
   REN -- "dải hàng 8/16-bit" --> ENC["Encoder = RowSink\nJPEG/TIFF/PNG/AVIF\n(tệp tạm)"]
@@ -35,7 +35,7 @@ flowchart LR
 Vị trí mã: `crates/literaw-io/src/export/{settings.rs,validate.rs,size.rs,naming.rs,metadata/{read.rs,write.rs,xmp.rs},encode/{jpeg.rs,tiff.rs,png.rs,avif.rs,atomic.rs}}`, `crates/literaw-pipeline/src/nodes/n19_sharpen.rs` + `crates/literaw-gpu/src/kernels/n19_sharpen.wgsl`, `crates/literaw-app/src/export/{job.rs,estimate.rs,presets.rs}`, `crates/literaw-app/src/commands/exp.rs`, `ui/src/lib/export/**`.
 
 ### 2.2 Job và song song (REQ-P12-02, -17…-21)
-- Một `Job` = danh sách `(imageId, paramsSnapshot)`; params lấy từ session mở (snapshot `ParamStore` theo `paramsVersion`) hoặc đọc sidecar qua P13 (không mở session UI).
+- Một `Job` = danh sách `(imageId, paramsSnapshot)`; params lấy từ `paramsSnapshot` của `exp_start` nếu có (U08 hàng đợi bền, REQ-P12-29), nếu không từ session mở (snapshot `ParamStore` theo `paramsVersion`) hoặc đọc sidecar qua P13 (không mở session UI). Pause/cancel hủy ảnh dở + xóa `.literaw-tmp` ≤ 2 s, resume xuất lại ảnh dở từ đầu (REQ-P12-30).
 - Pipeline 3 tầng giữa ảnh: decode(n+2) ‖ render GPU(n+1) ‖ encode+ghi(n) với kênh bounded; encode song song tối đa 2 (giảm 1 khi RAM khả dụng < 3 GB). Ước tính RAM 24MP: mosaic 2 × 48 MB + LibRaw 60 MB + dải P11 + bộ đệm encode (JPEG 2048 px ≈ 12 MB; TIFF 61MP 16-bit theo strip ≈ 30 MB) ≪ 2,5 GB.
 - Hủy: `CancellationToken` chung → P11 dừng ≤ 200 ms; encoder kiểm token mỗi dải; `abort` xóa tệp tạm.
 - Lỗi từng ảnh → `FailedItem`; lỗi ghi hệ thống (đĩa/quyền) → trạng thái `Paused{reason}` + event (Q-P12-08) chờ `exp_resume_after_error`.

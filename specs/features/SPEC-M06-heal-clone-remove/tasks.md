@@ -23,11 +23,11 @@ flowchart LR
   14-->15
 ```
 
-## T-M06-01 — Hợp đồng: kiểu `HealOp`/schema section `heal`, validator REQ-M06-16, CHG P02/P13 soạn thảo
+## T-M06-01 — Hợp đồng: kiểu `HealOp`/schema section `heal`, validator REQ-M06-16, CHG-006 (P02/P13) đã soạn
 - **Refs:** REQ-M06-01, REQ-M06-16, AC-M06-01, contracts/heal.schema.json, contracts/heal_types.rs, Q1
 - **Depends:** T-P13-10, T-F04-04
 - **Files (phạm vi được sửa):** `crates/literaw-retouch/src/heal/types.rs`, `crates/literaw-retouch/tests/heal_types.rs`, `specs/changes/CHG-*-heal-node-n04r/**`
-- **Mô tả:** Kiểu serde+schemars; validator nguyên tử (bán kính, 1 000 ops, 25 % diện tích, mode/engine); soạn CHG P02 (N04R) + P13 (section `heal`) rồi dừng chờ duyệt.
+- **Mô tả:** Kiểu serde+schemars; validator nguyên tử (bán kính, 1 000 ops, 25 % diện tích, mode/engine); CHG-006 (P02 N04R + P13 section `heal`) đã soạn; chờ duyệt.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust; human: Tech Lead duyệt CHG
 - **Test trước:** TC-UNIT-HEAL-001 (round-trip, từ chối giới hạn)
 - **DoD:**
@@ -93,7 +93,7 @@ flowchart LR
 - **Refs:** REQ-M06-02, REQ-M06-12, REQ-M06-13, AC-M06-02, AC-M06-03, AC-M06-10
 - **Depends:** T-M06-01, T-M06-03, T-M06-05, T-P02-05, T-P10-08, T-P11-11
 - **Files (phạm vi được sửa):** `crates/literaw-pipeline/src/nodes/n04r_heal.rs`, `crates/literaw-retouch/src/heal/cache.rs`, `crates/literaw-pipeline/tests/n04r_heal.rs`
-- **Mô tả:** Chỉ sau khi CHG P02/P13 được duyệt. R-tree ROI, khóa chuỗi, LRU 256 MB, ghép vá L0 theo tile (không theo halo), preview = thu nhỏ vá L0.
+- **Mô tả:** Chỉ sau khi CHG-006 được duyệt (liên kết T-P02-CHG6-01, T-P13-CHG6-01). R-tree ROI, khóa chuỗi, LRU 256 MB, ghép vá L0 theo tile (không theo halo), preview = thu nhỏ vá L0.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-HEAL-002 (đếm span cache), TC-UNIT-HEAL-002 (orientation/méo ≤ 0,5 px), TC-INT-HEAL-004 (tile parity ≤ 0,1)
 - **DoD:**

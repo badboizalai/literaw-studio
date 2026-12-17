@@ -45,7 +45,13 @@ export interface ShortcutAction {
   enabledWhen?: () => boolean;
   run: () => void | Promise<void>;
 }
+export interface ApplyReport { conflicts: Array<{ combo: KeyCombo; a: string; b: string }>; reserved: Array<{ actionId: string; combo: KeyCombo }>; unknownActions: string[] }
 export interface ShortcutRegistry {
+  /** REQ-U01-28: bảng hiệu lực = (default ⊕ preset) ⊕ overrides; [] = gỡ phím; từ chối xung đột/phím dành riêng. */
+  applyOverrides(preset: "literaw" | "lightroom", overrides: Record<string, KeyCombo[]>): ApplyReport;
+  listActions(): ShortcutAction[];
+  resetAction(actionId: string): void;
+  onChange(cb: () => void): () => void;
   register(a: ShortcutAction): void;               // throw nếu xung đột phạm vi (dev/test)
   conflicts(): Array<{ combo: KeyCombo; a: string; b: string }>;
   dispatch(e: KeyboardEvent, ctx: { module: ModuleId; inTextInput: boolean; composing: boolean }): boolean; // true = đã xử lý

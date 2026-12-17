@@ -7,7 +7,7 @@ status: Draft
 
 1 task = 1 PR ≤ 1 ngày agent, ≤ ~400 dòng diff. **DoD chung:** test viết trước và xanh; `cargo fmt` + `clippy -D warnings`; không `unwrap` ngoài test; contracts sinh lại + `git diff --exit-code` sạch; i18n vi+en cho key mới; RTM + `verification.md` cập nhật; chỉ sửa file trong `Files`; không sửa spec Approved.
 
-Đồ thị: `01 → 02 → 03`; `01 → 04 → 05 → 06`; `02 → 07 → 08`; `{04, 08} → 09 → 10 → 11`; `{09} → 12`; `{10, 11} → 13`; `{05, 13} → 14`; `13 → 15`; `{03, 05} → 16`; tất cả → 17. IMP: IMP-FND-007, IMP-PIPE-001, -003, -004, -005, -010.
+Đồ thị: `01 → 02 → 03`; `01 → 04 → 05 → 06`; `02 → 07 → 08`; `{04, 08} → 09 → 10 → 11`; `{09} → 12`; `{10, 11} → 13`; `{05, 13} → 14`; `13 → 15`; `{03, 05} → 16`; tất cả → 17. Sau áp CHG: `07 → 18 → {19, 20}`; `08 → {21, 22}`; `22 → 23`; `02 → 24`. IMP: IMP-FND-007, IMP-PIPE-001, -003, -004, -005, -010.
 
 ## T-P02-01 — Sections `DevelopParams` + defaults_for + validate (range/NaN/constraints)
 - **Refs:** REQ-P02-02, REQ-P02-07, REQ-P02-22, `contracts/params.schema.json`, `contracts/params_types.rs`
@@ -178,3 +178,73 @@ status: Draft
 - **DoD:** DoD chung (đầu tệp).
 - **Trạng thái:** Todo
 - **Chi phí agent (ghi sau):** tokens/thời gian
+
+## T-P02-18 — Khung nút phụ A01–A04 + `AiCachePort` + `NodeId` mở rộng + cạnh A04→N14/N15 (CHG-001)
+- **Refs:** REQ-P02-23, REQ-P02-24, REQ-P02-26, REQ-P02-28, REQ-P02-30, AC-P02-20
+- **Depends:** T-P02-07
+- **Files:** `crates/literaw-core/src/graph/{registry,graph,cache}.rs`, `contracts/graph_types.rs`, `contracts/path-to-node.md`, tests
+- **Mô tả:** Cập nhật `graph_types.rs` (`NodeId` regex, `NodeDesc` A*, `AiCachePort`, `CacheKey` biến thể analysis) + `path-to-node.md` (bảng, topo, dirty); executor khung A01–A04 (mock) trong CPU reference executor để M03/M04 gắn thật (liên kết T-M03-08, T-M04-09). (T-P02-CHG1-01, -04)
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-UNIT-PIPE-020, TC-UNIT-PIPE-021, TC-INT-PIPE-020, TC-UNIT-PIPE-006/-008/-009 (mở rộng)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
+- **Trạng thái:** Todo
+
+## T-P02-19 — Section `ai` trong params + `PathToNodeMap` A* + dirty A01 (CHG-001, CHG-002)
+- **Refs:** REQ-P02-25, REQ-P02-31, REQ-P02-03
+- **Depends:** T-P02-18
+- **Files:** `crates/literaw-core/src/params/`, `contracts/{params_types.rs,params.schema.json,params.d.ts}` (sinh bằng `gen-contracts`)
+- **Mô tả:** Thêm section `ai` (`ai.face`, `ai.parsing`), envelope `heal`, `PARAMS_SCHEMA_VERSION` = 2 (đồng bộ T-P13-CHG2-04), sinh lại contracts. (T-P02-CHG1-02)
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-UNIT-PARAM-001, TC-UNIT-PIPE-020
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
+- **Trạng thái:** Todo
+
+## T-P02-20 — VRAM ủy quyền M02, mask rỗng khi chưa sẵn sàng, span A* (CHG-001)
+- **Refs:** REQ-P02-27, REQ-P02-29, REQ-P02-32, AC-P02-21
+- **Depends:** T-P02-18, SPEC-M02
+- **Files:** `crates/literaw-core/src/graph/{scheduler,cache}.rs`, tests
+- **Mô tả:** `RenderRequest{kind: Analysis}`, miss có chủ đích khi `models.lock` đổi, `dev://degraded{ai_cpu_fallback}`, span `node` có trường `model`.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-UNIT-PIPE-021, TC-INT-PIPE-015 (mở rộng)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
+- **Trạng thái:** Todo
+
+## T-P02-21 — Giai đoạn H ở N04: sections con, key ext, dirty (CHG-003)
+- **Refs:** REQ-P02-33, REQ-P02-34, REQ-P02-35, REQ-P02-36, REQ-P02-37, AC-P02-22
+- **Depends:** T-P02-08
+- **Files:** `contracts/{path-to-node.md,params.schema.json,graph_types.rs}`, `crates/literaw-core/src/graph/registry.rs`, `crates/literaw-core/src/params/canonical.rs`, tests
+- **Mô tả:** `params_hash` theo section con; `x-literaw.node` của `/exposure/hl_reconstruct` = N04; bump `impl_version` N04/N07. Liên kết T-P03-xx (hook H trong `DemosaicNode`, đóng Q-P03-05), T-P05-xx (`HighlightStage`). (T-P02-CHG3-01, -02)
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-UNIT-PIPE-022, TC-INT-PIPE-021, TC-UNIT-PIPE-001/-002/-009 (mở rộng)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
+- **Trạng thái:** Todo
+
+## T-P02-22 — N04N denoise sau demosaic, TCA ở N17, N10D chính thức (CHG-005)
+- **Refs:** REQ-P02-38, REQ-P02-39, REQ-P02-10, AC-P02-23
+- **Depends:** T-P02-08
+- **Files:** `contracts/{path-to-node.md,params.schema.json,graph_types.rs}`, `crates/literaw-core/src/graph/registry.rs`, tests
+- **Mô tả:** Sửa bảng node/topo/dirty map; `/denoise/*` → N04N, `/lens/ca*` → N17; N03 bỏ trống; bump `impl_version` N02/N04N/N17. Mở khoá T-P09-08, T-P10-13; liên kết T-P03-CHG5-01. (T-P02-CHG5-01)
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-INT-PIPE-022 (denoise → N04 hit), TC-UNIT-PIPE-023 (`lens.ca` dirty N17)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
+- **Trạng thái:** Todo
+
+## T-P02-23 — N04R heal + dirty theo op (CHG-006)
+- **Refs:** REQ-P02-40, REQ-P02-41, AC-P02-23
+- **Depends:** T-P02-22
+- **Files:** `contracts/{path-to-node.md,params.schema.json,graph_types.rs}`, `crates/literaw-core/src/graph/registry.rs`, tests
+- **Mô tả:** Node N04R, `/heal/*` → N04R, dirty theo op (chồng lấn phía sau), mẫu `NodeId` có `[DNR]`; liên kết M06 `heal_types.rs`. (T-P02-CHG6-01)
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-UNIT-PIPE-024 (dirty theo op), TC-INT-PIPE-023 (N04R hit khi đổi từ N05 trở xuống)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
+- **Trạng thái:** Todo
+
+## T-P02-24 — `AmountRule` mới + `look.skin_protect_scope` (CHG-007)
+- **Refs:** REQ-P02-42, REQ-P02-43, REQ-P02-02, AC-P02-24
+- **Depends:** T-P02-02
+- **Files:** `contracts/{params_types.rs,params.d.ts,params.schema.json}`, `crates/literaw-core/src/params/`, tests
+- **Mô tả:** `AmountRule` thêm `lerp_mired`, `lerp_polar`, `discrete`; alias đọc `none`; trường `look.skin_protect_scope` mặc định `lut`; sinh lại schema/types. (T-P02-CHG7-01)
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-UNIT-PARAM-007 (alias `none`), TC-UNIT-PARAM-008 (scope mặc định/validate/cache key N13)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
+- **Trạng thái:** Todo

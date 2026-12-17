@@ -8,12 +8,14 @@ Mọi event SHALL: (1) khai báo là struct `#[derive(Serialize, Deserialize, Ty
 | `job://done` | `{jobId, summary}` | 1/job | F04 |
 | `job://failed` | `{jobId, error: IpcError, imageId?}` | 1/job | F04 |
 | `job://cancelled` | `{jobId}` | 1/job | F04 |
-| `settings://changed` | `{keys: string[]}` (không gửi toàn bộ settings) | theo thao tác | F05 (locale), U09 |
+| `job://paused` | `{jobId, reason:'user'\|'disk'\|'permission'\|'conflict'}` | theo thao tác | F04 (khung); U08 phát (REQ-F04-21) |
+| `job://queue-changed` | `JobQueueState` | theo thao tác (coalesce) | F04 (khung); U08 sở hữu payload |
+| `settings://changed` | `{paths: string[]}` (JSON Pointer; không gửi toàn bộ settings; CHG-009) | theo thao tác | F05 (locale), U09 |
 | `app://locale-changed` | `{locale}` | theo thao tác | F05 |
 | `app://crash-pending` | `{count, lastAt}` | 1 lần khi khởi động | F06 |
 | `dev://params-changed` | `{sessionId, version, source}` | theo patch (đã coalesce) | P02 |
 | `dev://render-state` | `{sessionId, state:'idle'\|'rendering'\|'refining', ms}` | 30/s | P02 |
-| `dev://degraded` | `{sessionId, reason}` | theo sự cố | P02 |
+| `dev://degraded` | `{sessionId, reason: 'gpu_lost'\|'cpu_fallback'\|'low_memory'\|'gpu_switch'}` | theo sự cố | P02 |
 | `dev://sidecar-state` | `{sessionId, state:'saved'\|'saving'\|'unsaved'\|'readonly', reason?, savedAt?}` | ≤ 2/s | P13 |
 | `dev://history-changed` | `{sessionId, head, count, canUndo, canRedo}` | theo thao tác | P13 |
 | `dev://preview-frame` | `{sessionId, gen, slot, w, h, version, level, final}` | 60/s | F02/P11 |

@@ -8,7 +8,7 @@
     "mask_ref": {
       "type": "object",
       "properties": {
-        "ai": { "type": "object", "properties": { "task": { "const": "face_parts" }, "classes": { "type": "array", "items": { "enum": ["face_skin", "body_skin"] } }, "face_ref": { "type": "object" } }, "required": ["task", "classes"] },
+        "ai": { "type": "object", "properties": { "task": { "const": "face_parts" }, "classes": { "type": "array", "items": { "enum": ["face_skin", "body_skin"] } } }, "not": { "required": ["face_ref"] }, "required": ["task", "classes"] },
         "ref": { "type": "string", "description": "id mask trong masks[] (M01), vd. mask cọ khi không có mặt" }
       },
       "minProperties": 1
@@ -20,7 +20,7 @@
         "id": { "type": "string", "pattern": "^r[0-9a-z]{1,15}$" },
         "enabled": { "type": "boolean", "default": true },
         "opacity": { "$ref": "#/$defs/u100", "default": 100 },
-        "face_ref": { "type": "object", "description": "SPEC-M03 face_ref (CHG-002)" },
+        "face_ref": { "type": "object", "description": "SPEC-M03 face_ref (CHG-002); chỉ ở cấp layer, không trong mask.ai (DEC-151, REQ-P13-28)" },
         "mask": { "$ref": "#/$defs/mask_ref" }
       }
     },

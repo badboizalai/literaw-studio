@@ -2,7 +2,7 @@
 id: SPEC-M02
 title: "AI runtime: model registry (models/models.lock.json), lazy download CDN + sha256 + chữ ký, license gate runtime, VRAM budget, chọn provider DirectML/WinML/CPU + fallback"
 status: Draft            # Draft|Review|Approved|Implementing|Verified|Done|Superseded
-version: 0.1
+version: 0.2
 owner: AI/Retouch Engineer (A/R) · Tech Lead (C) · QA/Release (C — CDN, ký) · Legal (C — license gate) · Frontend/UX (C — dialog tải model)
 refs:
   fr: [FR-065, FR-067, FR-078, FR-176, FR-177]
@@ -65,11 +65,13 @@ Người hưởng lợi: photographer (AI chạy offline, không bị hỏi lạ
 | REQ-M02-17 | Ubiquitous | `literaw-ai` SHALL không có mã mạng; mọi I/O mạng đi qua trait `ModelFetcher` do `literaw-app::net` hiện thực; ảnh, tensor, landmark, mask SHALL không bao giờ được ghi ra ngoài `%LOCALAPPDATA%/LiteRAW/` hay gửi qua mạng/telemetry/crash report. | Constitution 1.3, 1.4, 07_SEC §6, NFR-046 |
 | REQ-M02-18 | Ubiquitous | ORT session SHALL được tạo với: không đăng ký custom-op library ngoài, chỉ nạp model từ `ModelStore`/resource bundled, số luồng intra-op = `clamp(physical_cores − 1, 1, 8)` (CPU EP), graph optimization level theo ADR-013 (đề xuất); thông tin provider thực tế, số node theo EP, thời gian tạo SHALL được ghi log `debug`. | 07_SEC §1, F03 contract |
 | REQ-M02-19 | Event | WHEN bản lock thu hồi một model (`revoked: true`), hệ thống SHALL chặn chạy mới model đó, hiển thị thông báo một lần, nhưng SHALL **không** xóa/làm hỏng chỉnh sửa và mask đã cache của người dùng (vẫn render/export được). | 04_AI §3, Constitution 2 (Q8) |
-| REQ-M02-20 | Ubiquitous | `AiResultCache` SHALL lưu kết quả theo khóa `blake3(source_fast_hash ‖ analysis_ctx_hash ‖ model_id@version ‖ file_sha256 ‖ precision ‖ provider_class ‖ task_impl_version ‖ options_hash)` tại `%LOCALAPPDATA%/LiteRAW/cache/ai/`, giới hạn 2 GB LRU (cấu hình được trong Cài đặt cache), ghi nguyên tử; mất cache → tính lại. | 04_AI §7, FR-177, REQ-P02-12 |
+| REQ-M02-20 | Ubiquitous | `AiResultCache` SHALL lưu kết quả theo khóa `blake3(source_fast_hash ‖ analysis_ctx_hash ‖ model_id@version ‖ file_sha256 ‖ precision ‖ provider_class ‖ task_impl_version ‖ options_hash)` tại `%LOCALAPPDATA%/LiteRAW/cache/ai/`, giới hạn 2 GB LRU mặc định đọc từ `cache.ai_max_mb` (U09 sở hữu, 512–20480; CHG-009), dọn LRU ≤ 90 %, ghi nguyên tử; mất cache → tính lại. | 04_AI §7, FR-177, REQ-P02-12 |
 | REQ-M02-21 | Event | WHEN người dùng mở "Giới thiệu → Model AI & giấy phép", hệ thống SHALL liệt kê mọi model `ship: true` với id, phiên bản, kích thước, trạng thái (absent/ready/update/revoked), license code/weights/dataset, attribution; `THIRD_PARTY_NOTICES` SHALL chứa cùng thông tin (sinh tự động). | Constitution 8.4, 04_AI §6.1 #8 |
-| REQ-M02-22 | Optional | WHERE `performance.ai_provider = 'cpu'` hoặc người dùng bật "Ép độ chính xác fp32", hệ thống SHALL dùng CPU EP hoặc file fp32 cho mọi model, có hiệu lực ở yêu cầu kế tiếp (không restart). | FR-176, US-100 |
+| REQ-M02-22 | Optional | WHERE `ai.provider = 'cpu'` hoặc người dùng bật "Ép độ chính xác fp32", hệ thống SHALL dùng CPU EP hoặc file fp32 cho mọi model, có hiệu lực ở yêu cầu kế tiếp (không restart). | FR-176, US-100 |
 | REQ-M02-23 | Ubiquitous | Mọi lỗi AI trả về UI SHALL là `IpcError` với mã trong `error-codes.json` (SPEC-F04) và `messageKey = common.error.<code_snake>` (DEC-011); không chuỗi hardcode. | DEC-011, Constitution 5.1 |
 | REQ-M02-24 | Event | WHEN workflow `model-qa.yml` chạy (nightly và khi `models/**` đổi), hệ thống SHALL: validate lock schema v2, chạy lại chuyển đổi model từ upstream đã ghim, so sánh số học (không so byte) với file trong lock, chạy canary trên CPU + WARP, và fail nếu sai khác vượt `io.canary.tol`. | 04_AI §5, F03 §5 |
+| REQ-M02-25 | Ubiquitous | Khi `ai.adapter = follow_pipeline` (mặc định), `ProviderSelector` SHALL dùng adapter của pipeline và SHALL đổi theo khi `gpu.switch` hoàn tất; giá trị khác là id adapter ổn định do người dùng chọn. | CHG-009, DEC-112 |
+| REQ-M02-26 | State | WHILE chưa có model loại `face_embed` đạt license gate (RISK-004, Q-15), registry SHALL coi model đó không `ready` và cờ `batch-face-group` SHALL tắt; M02 không tính embedding (M03 REQ-M03-11 giữ nguyên). | CHG-008, DEC-108 |
 
 ## 4. Tiêu chí chấp nhận (Given/When/Then)
 - **AC-M02-01** (REQ-M02-01, REQ-M02-02, REQ-M02-03)
@@ -90,8 +92,8 @@ Người hưởng lợi: photographer (AI chạy offline, không bị hỏi lạ
 - **AC-M02-06** (REQ-M02-09, REQ-M02-10, REQ-M02-17)
   - Given Air-gapped bật và firewall chặn mọi kết nối, When chạy toàn bộ luồng M03+M04 với model bundled/nhập offline, Then kết quả mask giống khi có mạng, 0 kết nối ra ngoài (đếm bằng proxy/ETW), `ai_model_download` → `E_NETWORK_OFF`; gói offline chứa file không có trong lock → bị từ chối.
   - Kiểm chứng: TC-E2E-AIRT-002, TC-INT-AIRT-006
-- **AC-M02-07** (REQ-M02-11, REQ-M02-18, REQ-M02-22)
-  - Given máy có iGPU + dGPU, When `auto`, Then provider = DirectML trên dGPU (adapter LUID khớp VRAM lớn nhất) — hoặc backend ADR-013 (đề xuất) chọn; When người dùng đổi `cpu`, Then yêu cầu kế tiếp chạy CPU, không restart, `ai_get_runtime` phản ánh.
+- **AC-M02-07** (REQ-M02-11, REQ-M02-18, REQ-M02-22, REQ-M02-25)
+  - Given máy có iGPU + dGPU, When `auto`, Then provider = DirectML trên dGPU (adapter LUID khớp VRAM lớn nhất) — hoặc backend ADR-013 (đề xuất) chọn; When người dùng đổi `cpu`, Then yêu cầu kế tiếp chạy CPU, không restart, `ai_get_runtime` phản ánh; khi `ai.adapter = follow_pipeline` và `gpu.switch` hoàn tất, adapter AI đổi theo pipeline.
   - Kiểm chứng: TC-INT-AIRT-007
 - **AC-M02-08** (REQ-M02-12, REQ-M02-13)
   - Given `LITERAW_AI_FAULT=canary_mismatch|run_error|nan|device_lost` (chỉ build test), When chạy model, Then lần lượt: fp32 → CPU, kết quả cuối đúng (parity CPU), `ai://runtime-changed` phát đúng 1 lần, `ai-health.json` ghi cấu hình hỏng, lần khởi động sau không thử lại cấu hình hỏng với cùng driver; không crash.
@@ -114,6 +116,9 @@ Người hưởng lợi: photographer (AI chạy offline, không bị hỏi lạ
 - **AC-M02-14** (REQ-M02-24)
   - Given PR sửa `models/models.lock.json` hoặc `models/scripts/**`, When `model-qa.yml` chạy, Then schema v2 hợp lệ, chuyển đổi tái lập đạt dung sai, canary CPU + WARP đạt; cố ý đổi 1 trọng số → job fail.
   - Kiểm chứng: TC-INT-AIRT-011
+- **AC-M02-15** (REQ-M02-26)
+  - Given lock chưa có model `face_embed` đạt license gate, When mở Cài đặt/lô, Then `ModelState` của nó ≠ `Ready` và cờ `batch-face-group` tắt; M02 không tạo embedding.
+  - Kiểm chứng: TC-UNIT-AIRT-005
 
 ## 5. Ngân sách phi chức năng
 Tier theo NFR-025. Số liệu là **đề xuất**, chốt sau SPEC-F03 (Q1, Q5). Không tính thời gian tiền/hậu xử lý của M03/M04 (spec riêng).
@@ -148,7 +153,7 @@ Tier theo NFR-025. Số liệu là **đề xuất**, chốt sau SPEC-F03 (Q1, Q5
 - `contracts/ai_runtime.rs` — trait `InferenceBackend`, `Session`, `ModelRegistry`, `LicenseGate`, `ModelFetcher`, `ProviderSelector`, `VramBudgeter`, `InferenceService`, `AiResultCache`, `AiError`.
 - `contracts/ipc-ai.md` — command `ai_*`, event, settings keys, mapping lỗi; đối chiếu 05_API_CONTRACTS §9 và SPEC-F04.
 - `contracts/cdn-layout.md` — layout URL, header, chữ ký, gói offline, blocklist.
-- Settings (`settings.json`, 06_DATA_MODEL): `performance.ai_provider` (đã có, giá trị `auto|gpu|cpu`), thêm `performance.ai_adapter_luid?`, `performance.ai_force_fp32`, `privacy.air_gapped`, `cache.ai_max_mb` (mặc định 2048).
+- Settings (`settings.json`, 06_DATA_MODEL): `ai.provider` (`auto|gpu|cpu`), `ai.adapter` (`follow_pipeline` mặc định hoặc id ổn định), `ai.force_fp32`, `privacy.air_gapped`, `cache.ai_max_mb` (mặc định 2048, do U09 sở hữu) — settings schema v2 (CHG-009).
 
 ## 8. Rủi ro & phụ thuộc
 - **Phụ thuộc:** SPEC-F03 (ADR-013 (đề xuất) — backend, phiên bản ORT/DML ghim, precision theo tier; DEC-008); SPEC-F00 (schema lock + `license-models`); SPEC-F04 (`job://*`, `IpcError`); SPEC-F05 (i18n/tooltip); SPEC-F06 (log scrub); SPEC-P02 (budget VRAM chung, cache key ctx); hạ tầng CDN (SPEC-D0x/Terraform); Legal (EULA DirectML/WinML tái phân phối — F03 Q4).

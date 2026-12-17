@@ -60,3 +60,9 @@ date:
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  PM: ___
+
+## 8. Hạng mục đóng từ câu hỏi mở (2026-12-17)
+- [ ] Legal ký quy trình clean-room RCD + HQ (Menon 2007); mọi PR thuật toán có "Nguồn tham khảo" (Q-P03-01/-02)
+- [ ] Alias `amaze`→`hq` khi nạp sidecar có test migration (Q-P03-01)
+- [ ] GT-24 chỉ ảnh tự chụp/CC0, license ghi đủ trong testdata (Q-P03-10)
+- [ ] Black bias N01 đo ở T-P03-02, báo trong §3 (Q-P03-11)

@@ -37,6 +37,8 @@
     {"actionId": "library.label_green", "keys": ["Digit8"], "scope": "library", "toolKey": "library.label.color"},
     {"actionId": "library.label_blue", "keys": ["Digit9"], "scope": "library", "toolKey": "library.label.color"},
     {"actionId": "library.next", "keys": ["ArrowRight"], "scope": "library", "toolKey": "library.view.loupe"},
+    {"actionId": "settings.open", "keys": ["Ctrl+Comma"], "scope": "global", "toolKey": "common.shell.menu", "allowInTextInput": true, "note": "CHG-009; 01_UX §6; phím dành riêng (không ghi đè được)"},
+    {"actionId": "batch.autosync.toggle", "keys": ["Ctrl+Alt+Shift+KeyS"], "scope": "global", "toolKey": "batch.sync.settings", "proposed": true, "note": "CHG-008, DEC-107; đề xuất, gộp Q-U01-02"},
     {"actionId": "library.prev", "keys": ["ArrowLeft"], "scope": "library", "toolKey": "library.view.loupe"},
     {"actionId": "library.loupe", "keys": ["Enter", "KeyE"], "scope": "library", "toolKey": "library.view.loupe"},
     {"actionId": "library.fullscreen", "keys": ["KeyF"], "scope": "library", "toolKey": "library.view.loupe"},

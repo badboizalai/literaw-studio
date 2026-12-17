@@ -1,7 +1,7 @@
 ---
 id: SPEC-F03
 title: "Spike & ADR: AI runtime — ort + ONNX Runtime (DirectML) vs WinML vs CPU (ORT CPU / tract) với MediaPipe Face Landmarker + Selfie Multiclass"
-status: Draft            # Draft|Review|Approved|Implementing|Verified|Done|Superseded
+status: Approved            # Draft|Review|Approved|Implementing|Verified|Done|Superseded
 version: 0.1
 owner: AI/Retouch Engineer (A/R) · Tech Lead (C) · QA (ma trận GPU) · Legal (license model/DirectML)
 kind: spike
@@ -128,11 +128,11 @@ Ngưỡng dưới đây là **đề xuất cho Track A** (spec Q5) suy ra từ N
 - Rủi ro: MediaPipe TFLite dùng op tùy biến (một số model selfie dùng `Convolution2DTransposeBias`) → tf2onnx thất bại; pipeline MediaPipe (anchors, ROI xoay) phải tự hiện thực → sai lệch; `ort` 2.0 vẫn RC (ghim chính xác); WinML có thể yêu cầu Windows 11/phiên bản Windows App SDK cụ thể; DirectML bảo trì; fp16 sai số trên iGPU cũ; dataset huấn luyện MediaPipe không công bố (YELLOW).
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q1 — ADR-006 (Accepted) chỉ nêu DirectML + CPU; PROJECT_BRIEF v0.2 yêu cầu đánh giá WinML và tract. Đề xuất: kết quả ghi vào **ADR-013 (đề xuất)** supersede/cập nhật ADR-006 (không sửa lặng ADR đã Accepted). — Tech Lead — D5 Sprint 0
-- [ ] Q2 — `04_AI_SUBSYSTEM.md` §2 (registry mẫu `face-parsing-bisenet-r18`), `02_DEV_ENV_WSL.md` §10 (`fetch.sh face-parsing-bisenet-r18`), IMP-AI-006 (BiSeNet) và PROJECT_BRIEF dòng Tech stack ("Models: BiSeNet") mâu thuẫn BLK-008 §8.3 (cấm weights BiSeNet CelebAMask-HQ) và v0.2 (Track A MediaPipe). Cần cập nhật các doc này. — AI Eng + Tech Lead — Sprint 0
-- [ ] Q3 — Phiên bản ONNX Runtime: `01_CI_CD.md` ghim `ORT_VERSION 1.20.1`, `04_AI_SUBSYSTEM` ghi "ORT 1.20+", trong khi `ort` 2.0.0-rc.15 (BOM) có thể yêu cầu ORT mới hơn. Spike ghi phiên bản ORT tương thích thực tế với `ort` đã ghim. — AI Eng — D4 Sprint 0
-- [ ] Q4 — Legal: điều khoản tái phân phối `DirectML.dll` (gói NuGet Microsoft.AI.DirectML) và (nếu chọn) WinML/Windows App SDK runtime. — Legal — trước SPEC-M02 Approved
-- [ ] Q5 — Ngưỡng §5 (30/120/25/100 ms, VRAM 300 MB, parity NME/IoU) là đề xuất; AI Eng + Imaging xác nhận. — AI Eng + IMG — D3 Sprint 0
-- [ ] Q6 — Xác nhận bằng văn bản license weights Selfie Multiclass (issue #6425 chưa trả lời riêng); nếu không có trước M-Beta → Selfie Segmenter 2 lớp (BLK-008 §8.4). Spike vẫn chạy với `dev_only`. — Legal + PO — trước M-Beta
-- [ ] Q7 — Công cụ chuyển đổi (tf2onnx hoặc tương đương), `tflite-runtime`/TensorFlow (reference), `onnx`, `onnxconverter-common` (fp16), `tract` và crate `windows` (WinRT) chưa có trong BOM (trừ tract) → license gate dev-only; tooling Python chạy trong venv riêng, không phân phối. — AI Eng — D3 Sprint 0
-- [ ] Q8 — BLK-007: máy M-I (Intel iGPU), M-B (GTX 1650), M-A (RTX 3060), AMD (tùy chọn), 1 máy Windows 10 22H2. — PM — D2 Sprint 0
+- [x] Q1 — ADR-006 (Accepted) chỉ nêu DirectML + CPU; PROJECT_BRIEF v0.2 yêu cầu đánh giá WinML và tract. Đề xuất: kết quả ghi vào **ADR-013 (đề xuất)** supersede/cập nhật ADR-006 (không sửa lặng ADR đã Accepted). — Tech Lead — D5 Sprint 0 → **Chốt 2026-12-17:** Kết quả ghi vào ADR-013 (Accepted, điều kiện đo DirectML); không sửa lặng ADR-006.
+- [x] Q2 — `04_AI_SUBSYSTEM.md` §2 (registry mẫu `face-parsing-bisenet-r18`), `02_DEV_ENV_WSL.md` §10 (`fetch.sh face-parsing-bisenet-r18`), IMP-AI-006 (BiSeNet) và PROJECT_BRIEF dòng Tech stack ("Models: BiSeNet") mâu thuẫn BLK-008 §8.3 (cấm weights BiSeNet CelebAMask-HQ) và v0.2 (Track A MediaPipe). Cần cập nhật các doc này. — AI Eng + Tech Lead — Sprint 0 → **Chốt 2026-12-17:** Cập nhật các doc nhắc BiSeNet theo BLK-008 §8.3 / Track A MediaPipe (xem Follow-ups).
+- [x] Q3 — Phiên bản ONNX Runtime: `01_CI_CD.md` ghim `ORT_VERSION 1.20.1`, `04_AI_SUBSYSTEM` ghi "ORT 1.20+", trong khi `ort` 2.0.0-rc.15 (BOM) có thể yêu cầu ORT mới hơn. Spike ghi phiên bản ORT tương thích thực tế với `ort` đã ghim. — AI Eng — D4 Sprint 0 → **Chốt 2026-12-17:** Dùng `ort =2.0.0-rc.15` + `api-24` + ORT 1.24.4 (DEC-008); sửa `01_CI_CD` và `04_AI_SUBSYSTEM`.
+- [x] Q4 — Legal: điều khoản tái phân phối `DirectML.dll` (gói NuGet Microsoft.AI.DirectML) và (nếu chọn) WinML/Windows App SDK runtime. — Legal — trước SPEC-M02 Approved → **Chốt 2026-12-17:** Mặc định phân phối `DirectML.dll` trong ứng dụng theo EULA §1a; không dùng WinML ở MVP. Legal xác nhận trước M02 Approved.
+- [x] Q5 — Ngưỡng §5 (30/120/25/100 ms, VRAM 300 MB, parity NME/IoU) là đề xuất; AI Eng + Imaging xác nhận. — AI Eng + IMG — D3 Sprint 0 → **Chốt 2026-12-17:** Giữ ngưỡng §5 làm mặc định; khóa sau khi có số Tier B thật.
+- [x] Q6 — Xác nhận bằng văn bản license weights Selfie Multiclass (issue #6425 chưa trả lời riêng); nếu không có trước M-Beta → Selfie Segmenter 2 lớp (BLK-008 §8.4). Spike vẫn chạy với `dev_only`. — Legal + PO — trước M-Beta → **Chốt 2026-12-17:** Giữ `ship:false`, `dev_only:true`; mặc định lùi Selfie Segmenter 2 lớp (BLK-008 §8.4) nếu chưa có xác nhận văn bản trước M-Beta.
+- [x] Q7 — Công cụ chuyển đổi (tf2onnx hoặc tương đương), `tflite-runtime`/TensorFlow (reference), `onnx`, `onnxconverter-common` (fp16), `tract` và crate `windows` (WinRT) chưa có trong BOM (trừ tract) → license gate dev-only; tooling Python chạy trong venv riêng, không phân phối. — AI Eng — D3 Sprint 0 → **Chốt 2026-12-17:** Công cụ chuyển đổi/reference dev-only (venv riêng, không phân phối) qua license gate; không sửa `deny.toml`.
+- [x] Q8 — BLK-007: máy M-I (Intel iGPU), M-B (GTX 1650), M-A (RTX 3060), AMD (tùy chọn), 1 máy Windows 10 22H2. — PM — D2 Sprint 0 → **Chốt 2026-12-17:** PM cấp M-I, M-B, M-A, 1 máy Windows 10 22H2 (AMD tùy chọn) trước D2 Sprint 0; đo DirectML chạy trên các máy này.

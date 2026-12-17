@@ -2,7 +2,7 @@
 id: CHG-007
 title: Kiểu Amount mới `lerp_mired`/`lerp_polar`/`discrete` + trường `look.skin_protect_scope {lut, color_stack}`
 spec: SPEC-P02
-status: Review            # Draft|Review|Approved|Merged|Rejected
+status: Merged            # Draft|Review|Approved|Merged|Rejected
 owner: Tech Lead (A/R) · Imaging Lead (C) · Trend Curator (C)
 ---
 # CHG-007 — Kiểu Amount mới + phạm vi `skin_protect`

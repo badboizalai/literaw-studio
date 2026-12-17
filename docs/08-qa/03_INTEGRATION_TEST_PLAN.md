@@ -212,6 +212,21 @@ Mock bằng `wiremock`/`axum`, chạy trong test; chữ ký Ed25519 bằng khóa
 | TC-INT-UPD-010 | Telemetry/crash report opt-in: mặc định tắt; tắt → không gửi; bật → payload không chứa đường dẫn ảnh/PII (kiểm tra scrub) | Pass | H |
 | TC-INT-UPD-011 | Nâng cấp đang chạy ảnh (đang export) → hoãn cài tới khi xong | Pass | M |
 
+## 6b. Bổ sung từ áp CHG-001…009 (DEC-161)
+
+Nguồn chi tiết: `verification.md` của spec tương ứng (cột "Spec").
+
+| ID | Kịch bản | Kỳ vọng | Pri | Spec |
+|---|---|---|---|---|
+| TC-INT-PIPE-020 | Graph có A01–A05: kéo `tone.shadows` 50 lần; đổi `geometry.orientation` | span A03 = 0, phân tích nền không bị hủy; đổi orientation → A01–A04 chạy lại; N14/N15 dùng mask rỗng khi chưa xong | H | P02 (CHG-001) |
+| TC-INT-PIPE-021 | Đổi `exposure.ev` vs `exposure.hl_reconstruct` trên RAW thật | `ev` → N04 hit; `hl_reconstruct` → N04 miss + hạ nguồn | H | P02 (CHG-003) |
+| TC-INT-PIPE-022 | Chỉ đổi `denoise.*` | N04 và pyramid hit, chỉ N04N(L) trở xuống chạy (DEC-152) | H | P02 (CHG-005) |
+| TC-INT-PIPE-023 | Đổi tham số develop từ N05 trở xuống khi có `heal.ops` | N04R hit | H | P02 (CHG-006) |
+| TC-INT-IPC-013 | Job `queued`/`paused` + `job://queue-changed` | mỗi job đúng 1 sự kiện kết thúc | H | F04 (CHG-008) |
+| TC-INT-EXP-010 | `exp_start` với `paramsSnapshot` | xuất theo bản chụp, không đọc lại sidecar; thiếu khóa → `E_INVALID_ARG{path}` | H | P12 (CHG-008) |
+| TC-INT-EXP-011 | Pause/cancel rồi resume hàng đợi xuất | tệp `.literaw-tmp` xóa ≤ 2 s; ảnh dở xuất lại từ đầu | H | P12 (CHG-008) |
+| TC-INT-LIB-010 | Gỡ thư mục khỏi thư viện | gọi `face_data_delete{folderId}`, dữ liệu nhóm người của thư mục bị xóa | H | U02 (CHG-008) |
+
 ## 7. Chạy & CI
 
 | Nhóm | Chạy ở | Khi nào |

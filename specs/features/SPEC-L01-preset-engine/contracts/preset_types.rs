@@ -63,7 +63,7 @@ impl PresetGroup {
 #[serde(rename_all = "snake_case")]
 pub enum PresetClass { Yes, OptIn, Never }
 
-/// Loại Amount (mở rộng `AmountRule` của P02 — CHG đề xuất, spec §9 Q1).
+/// Loại Amount (mở rộng `AmountRule` của P02 — CHG-007 (REQ-P02-42), spec §9 Q1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum AmountKind { Lerp, LerpMired, LerpPoints, LerpPolar, Scale, Discrete, NoExtrapolate }

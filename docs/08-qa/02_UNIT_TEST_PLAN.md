@@ -299,6 +299,29 @@ it('shows tooltip on hover and follows live locale switch', async () => {
 });
 ```
 
+## 5b. Bổ sung từ áp CHG-001…009 (DEC-161)
+
+Nguồn chi tiết: `verification.md` của spec tương ứng (cột "Spec"). Chỉ đăng ký TC mới do áp CHG; TC khác của spec vẫn theo `verification.md` từng spec.
+
+| ID | Mô tả | Kỳ vọng | Loại | Pri | Spec |
+|---|---|---|---|---|---|
+| TC-UNIT-PIPE-020 | Dirty nút phụ A*: chỉ path `ai.*`/`geometry.orientation`/`lens.profile` dirty A01–A03; tone/WB/HSL không dirty | span A03 = 0 khi kéo tone | E | H | P02 (CHG-001) |
+| TC-UNIT-PIPE-021 | Key A01–A03 (`analysis_ctx_hash` + `model@version`), không phụ thuộc working space/adapter/`provider_class` | key bằng ⟺ đầu vào bằng | P | H | P02 (CHG-001) |
+| TC-UNIT-PIPE-022 | `exposure.hl_reconstruct` → dirty N04 (không N07 riêng); `hl_mode=off` bỏ `HighlightStage.impl_version` khỏi key | đúng node dirty/key | E | H | P02 (CHG-003) |
+| TC-UNIT-PIPE-023 | `lens.ca`/`lens.distortion` → dirty N17 (không N02) | N02 hit | E | H | P02 (CHG-005) |
+| TC-UNIT-PIPE-024 | `heal.ops[k]` đổi → chỉ dirty vùng op k + op chồng lấn phía sau | op khác hit | E | H | P02 (CHG-006) |
+| TC-UNIT-PARAM-007 | `x-literaw.amount = none` đọc như `discrete`, ghi ra `discrete`; `/wb/temp_k` = `lerp_mired` | đúng | E | M | P02 (CHG-007) |
+| TC-UNIT-PARAM-008 | `look.skin_protect_scope` mặc định `lut`, validate enum, vào cache key N13 | đúng | E | M | P02 (CHG-007) |
+| TC-UNIT-SIDE-020 | `migrate_v1_to_v2`: `face_index` → `face_ref` `legacy:k` ở cấp mask/layer (DEC-151) | snapshot khớp | S | H | P13 (CHG-002) |
+| TC-UNIT-SIDE-021 | Ghép `face_ref`: `faceId` → IoU ≥ 0,5 → `unbound` (không xoá) | đúng thứ tự | E | H | P13 (CHG-002) |
+| TC-UNIT-SIDE-022 | Round-trip sidecar v2/v3 + `maskset_hash` | bằng | P | H | P13 (CHG-002) |
+| TC-UNIT-SIDE-023 | App cũ mở sidecar v2/v3 → chỉ đọc, không ghi đè | readonly | E | H | P13 (CHG-002/006) |
+| TC-UNIT-SIDE-024 | Migrate `rating = −1` → `rating 0` + `flag reject` | đúng | E | H | P13 (CHG-004) |
+| TC-UNIT-SIDE-025 | `heal` ≤ 1000 op ở gốc tài liệu, tham số retouch nguyên 0–100, `meta.context_id` không đổi `params_hash` | đúng | E | H | P13 (CHG-006) |
+| TC-UNIT-SIDE-026 | `meta.last_batch_id`: round-trip, giữ trường lạ, báo `edited_after_batch` | đúng | E | M | P13 (CHG-008) |
+| TC-UNIT-SHELL-016 | `applyOverrides`: nền ⊕ preset ⊕ ghi đè phím tắt; xung đột/phím dành riêng bị từ chối | bảng hiệu lực đúng | E | H | U01 (CHG-009) |
+| TC-UNIT-LOG-011 | `paths.logs_dir` tùy chọn: log + gói chẩn đoán dùng thư mục đó, đường dẫn vẫn bị che; vắng → mặc định | đúng | E | M | F06 (CHG-009) |
+
 ## 6. Ma trận truy vết (rút gọn)
 
 | Tính năng (Feature Matrix) | Test Unit chính |

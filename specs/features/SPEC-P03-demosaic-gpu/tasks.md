@@ -95,7 +95,7 @@ status: Draft
 - **Refs:** REQ-P03-02, REQ-P03-08, REQ-P03-14, REQ-P03-15, REQ-P03-16, REQ-P03-17, AC-P03-02, AC-P03-08, AC-P03-11, AC-P03-12
 - **Depends:** T-P03-06, T-P03-08, SPEC-P02 T-P02-10/-11 (NodeExec, scheduler)
 - **Files:** `crates/literaw-core/src/nodes/demosaic/mod.rs`, `crates/literaw-gpu/shaders/demosaic/finalize.wgsl`, `crates/literaw-gpu/src/nodes/demosaic.rs`, tests
-- **Mô tả:** hook H gọi trait `HighlightStage` (SPEC-P05 hiện thực; mặc định no-op cho tới T-P05-xx).
+- **Mô tả:** hook H cuối N04 (sau demosaic, trước finalize) gọi trait `HighlightStage` (SPEC-P05 hiện thực; mặc định no-op cho tới T-P05-xx); key ext thêm `hl_mode` + `HighlightStage.impl_version` (0 khi off), halo thêm halo H (REQ-P02-33…37, CHG-003; liên kết T-P02-21).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-DEMOS-002, TC-UNIT-DEMOS-004 (chuỗi algo qua span), TC-UNIT-DEMOS-005 (hủy ≤ 1 pass, VRAM về pool, OOM 1024→512→256→Oom), TC-UNIT-DEMOS-006, TC-INT-PIPE-015
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
@@ -233,7 +233,7 @@ status: Draft
 - **Refs:** Q-P03-01, Q-P03-04, Q-P03-05
 - **Depends:** — (song song, sau khi Q được thảo luận)
 - **Files:** `specs/changes/CHG-<n>-demosaic-p02-p01-adjust.md`
-- **Mô tả:** CHG đề xuất: HL ở N04, enum `amaze`→`hq`, P01 LinearRaw.
+- **Mô tả:** CHG đề xuất: HL ở N04, enum `amaze`→`hq`, P01 LinearRaw. **Cập nhật:** phần HL ở N04 đã được CHG-003 phê duyệt và áp; còn lại `amaze`→`hq` (Q-P03-01) và P01 LinearRaw (Q-P03-04).
 - **Routing:** model=opus · effort=medium · agent=spec-writer
 - **DoD:** DoD chung (đầu tệp).
 - **Trạng thái:** Todo
@@ -247,5 +247,15 @@ status: Draft
 - **DoD:** DoD chung (đầu tệp).
 - **Trạng thái:** Todo
 - **Chi phí agent (ghi sau):** tokens/thời gian
+
+## T-P03-24 — Bỏ giả định đầu vào đã khử nhiễu trong demosaic (CHG-005)
+- **Refs:** REQ-P03-06, REQ-P02-38 (CHG-005)
+- **Depends:** T-P03-09
+- **Files:** `crates/literaw-core/src/nodes/demosaic/mod.rs`, `specs/features/SPEC-P03-demosaic-gpu/plan.md`, tests
+- **Mô tả:** N04 không còn nhận đầu vào đã khử nhiễu (denoise → N04N sau N04); ước lượng nhiễu cho demosaic (nếu có) dùng tham số thô; key N04 dùng key(N02) thay key(N03); `Interactive` half-size khi N01–N02 đổi. (T-P03-CHG5-01)
+- **Routing:** model=sonnet · effort=low · agent=implementer-rust
+- **Test trước:** TC-UNIT-DEMOS-004 (chuỗi algo qua span, không phụ thuộc N03), TC-INT-PIPE-022 (đổi `denoise.*` → N04 hit)
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
+- **Trạng thái:** Todo
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-DEMOS-001…010, TC-GOLD-DEMOS-001…004, TC-PERF-DEMOS-001…004 (module mới `DEMOS`).

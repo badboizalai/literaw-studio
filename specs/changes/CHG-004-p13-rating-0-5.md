@@ -2,7 +2,7 @@
 id: CHG-004
 title: Rating trong sidecar chỉ 0..5; "loại" (reject) chỉ biểu diễn bằng flag
 spec: SPEC-P13
-status: Review            # Draft|Review|Approved|Merged|Rejected
+status: Merged            # Draft|Review|Approved|Merged|Rejected
 owner: Tech Lead (A/R) · BA (C) · UX (C)
 ---
 # CHG-004 — Rating 0..5 + flag tách riêng

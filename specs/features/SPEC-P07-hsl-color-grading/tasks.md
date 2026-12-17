@@ -122,7 +122,7 @@ status: Draft
 - **Trạng thái:** Todo
 
 ## T-P07-12 — Amount: lerp số + `lerp_wheel` (vector cực)
-- **Refs:** REQ-P07-16, AC-P07-12, Q-P07-03
+- **Refs:** REQ-P07-16, AC-P07-12, REQ-P02-42 (CHG-007)
 - **Depends:** T-P07-02, T-P07-06
 - **Files:** `crates/literaw-core/src/nodes/grading/lerp.rs`, tests
 - **Mô tả:** Plan §2.11; dùng bởi SPEC-L01.
@@ -161,11 +161,11 @@ status: Draft
 - **DoD:** DoD chung + i18n vi+en + báo cáo spike.
 - **Trạng thái:** Todo
 
-## T-P07-16 — CHG đề xuất (amount `lerp_polar`, key wheel, skin band P05/TC) + Verification + RTM
-- **Refs:** Q-P07-01, Q-P07-03, Q-P07-05, mọi AC-P07-*
+## T-P07-16 — CHG đề xuất (key wheel, skin band P05/TC; `lerp_polar` đã có qua CHG-007) + Verification + RTM
+- **Refs:** Q-P07-01, Q-P07-05, mọi AC-P07-*
 - **Depends:** T-P07-01, T-P07-02, T-P07-03, T-P07-04, T-P07-05, T-P07-06, T-P07-07, T-P07-08, T-P07-09, T-P07-10, T-P07-11, T-P07-12, T-P07-13, T-P07-14, T-P07-15
 - **Files:** `specs/changes/CHG-<n>-p02-grading-amount.md`, `specs/features/SPEC-P07-hsl-color-grading/verification.md`, `docs/03-requirements/04_RTM.md`
-- **Mô tả:** CHG cho P02 + ghi chú P05 skin band; RTM FR-038/039/042/043/044 → SPEC-P07.
+- **Mô tả:** ghi chú P05 skin band (CHG P02 cho `lerp_polar` đã được CHG-007 thay thế); RTM FR-038/039/042/043/044 → SPEC-P07.
 - **Routing:** model=opus · effort=medium · agent=spec-writer + reviewer
 - **Test trước:** — (tài liệu)
 - **DoD:** DoD chung.

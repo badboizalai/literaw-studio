@@ -216,7 +216,7 @@ pub enum CoreError {
 }
 ```
 - Mỗi crate có enum lỗi riêng (`thiserror`); `anyhow` chỉ ở `literaw-app` & tools.
-- Biên IPC: `CoreError` → `IpcError { code: "E_DECODE_UNSUPPORTED_CAMERA", message_key: "error.decode.unsupported_camera", params: {...}, severity, recoverable }`. **UI dịch bằng `message_key`** (i18n), không hiển thị chuỗi Rust. Danh mục mã lỗi trong 05_API_CONTRACTS.
+- Biên IPC: `CoreError` → `IpcError { code: "E_DECODE_UNSUPPORTED_CAMERA", message_key: "common.error.decode_unsupported_camera", params: {...}, severity, recoverable }`. **UI dịch bằng `message_key`** (i18n), không hiển thị chuỗi Rust. Danh mục mã lỗi trong 05_API_CONTRACTS.
 - Phân loại: `Recoverable` (toast + retry), `Degraded` (tính năng tắt, banner), `Fatal` (dialog + lưu sidecar + khuyến nghị khởi động lại).
 - **Auto-save**: params ghi sidecar debounce 800 ms và khi đóng ảnh; ghi atomic (`.tmp` → rename); giữ `.literaw.json.bak` 1 bản.
 - Không `unwrap()/expect()` ngoài test (clippy deny); `panic = "unwind"` ở release để bắt được.

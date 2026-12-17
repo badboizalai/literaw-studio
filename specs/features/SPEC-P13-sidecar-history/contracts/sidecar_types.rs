@@ -6,7 +6,7 @@ use std::{path::{Path, PathBuf}, sync::Arc, time::{Duration, SystemTime}};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub const SIDECAR_SCHEMA_VERSION: u32 = 1;
+pub const SIDECAR_SCHEMA_VERSION: u32 = 3;   // v2: CHG-002/004 (face_ref, rating 0..5); v3: CHG-006 (heal, context_id)
 pub const SIDECAR_SUFFIX: &str = ".literaw.json";          // "<file.ext>.literaw.json"
 pub const MAX_SIDECAR_BYTES: u64 = 8 * 1024 * 1024;         // REQ-P13-26
 pub const AUTOSAVE_DEBOUNCE: Duration = Duration::from_millis(1000);
@@ -48,11 +48,24 @@ pub struct SourceInfo { pub filename: String, pub size: u64, pub fast_hash: Stri
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)] pub struct Camera { pub make: String, pub model: String }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct Meta { pub rating: Option<i8>, pub flag: Option<Flag>, pub color_label: Option<ColorLabel>,
+pub struct Meta { pub rating: Option<u8> /* 0..=5; loại = flag Reject (CHG-004) */, pub flag: Option<Flag>, pub color_label: Option<ColorLabel>,
                   #[serde(default, skip_serializing_if = "Vec::is_empty")] pub keywords: Vec<String>,
-                  #[serde(default, skip_serializing_if = "String::is_empty")] pub caption: String }
+                  #[serde(default, skip_serializing_if = "String::is_empty")] pub caption: String,
+                  #[serde(default, skip_serializing_if = "Option::is_none")] pub context_id: Option<String>,    // REQ-P13-39
+                  #[serde(default, skip_serializing_if = "Option::is_none")] pub last_batch_id: Option<String> } // REQ-P13-41
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)] #[serde(rename_all = "lowercase")] pub enum Flag { Pick, Reject }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)] #[serde(rename_all = "lowercase")] pub enum ColorLabel { Red, Yellow, Green, Blue, Purple }
+
+/// Tham chiếu mặt (REQ-P13-27): không face_index/landmark/pixel. `legacy:k` + bbox None chỉ do migrate v1→v2.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FaceRef { pub face_id: String, pub bbox_norm: Option<[f32; 4]> }
+/// Phong bì mask AI (REQ-P13-28). Không chứa `face_ref`: `face_ref` nằm ở cấp mask/layer sở hữu `ai` (DEC-151),
+/// bắt buộc khi task = FaceParts, cấm với Person/Subject/Sky.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AiMaskRef { pub task: AiTask, pub classes: Vec<String>, pub model: String, pub capability: AiCapability,
+                       #[serde(skip_serializing_if = "Option::is_none")] pub maskset_hash: Option<String> }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)] #[serde(rename_all = "snake_case")] pub enum AiTask { FaceParts, Person, Subject, Sky }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)] #[serde(rename_all = "lowercase")] pub enum AiCapability { Full, Lite, Cpu }
 
 // ───────────────────────────── Nạp ─────────────────────────────
 
@@ -78,13 +91,19 @@ pub trait SidecarStore: Send + Sync {
     fn on_image_trashed(&self, image: &Path) -> Result<(), SidecarError>;
     /// Dọn tệp tạm mồ côi > 24 h trong thư mục (REQ-P13-09).
     fn sweep_temp(&self, dir: &Path) -> usize;
+    /// Lô (U08): ghi params + `meta.last_batch_id` + 1 entry History trong MỘT lần ghi nguyên tử (REQ-P13-41); không qua `update_meta`.
+    fn apply_batch_patch(&self, image: &Path, patch: Vec<PatchOp>, batch_id: &str) -> Result<(), SidecarError>;
+    /// Hoàn tác lô (REQ-P13-42): chỉ ảnh có `last_batch_id == batch_id`; ảnh khác → báo edited_after_batch.
+    fn undo_batch(&self, image: &Path, batch_id: &str) -> Result<UndoBatchOutcome, SidecarError>;
 }
+
+pub enum UndoBatchOutcome { Restored, EditedAfterBatch, NotInBatch }
 
 // ───────────────────────────── Migration ─────────────────────────────
 
 /// Hàm thuần; không I/O; không phụ thuộc kiểu typed hiện tại (chỉ Value) — xem migrations.md.
 pub type MigrateFn = fn(Value) -> Result<Value, MigrateError>;
-pub static MIGRATIONS: &[(u32 /* from */, MigrateFn)] = &[ /* (1, migrate_v1_to_v2), … */ ];
+pub static MIGRATIONS: &[(u32 /* from */, MigrateFn)] = &[ /* (1, migrate_v1_to_v2) REQ-P13-34/35, (2, migrate_v2_to_v3) REQ-P13-38 */ ];
 pub fn migrate_to_current(v: Value) -> Result<(Value, Option<u32>), MigrateError> { unimplemented!() }
 #[derive(Debug, thiserror::Error)] #[error("migration v{from} failed at {path}: {reason}")]
 pub struct MigrateError { pub from: u32, pub path: String, pub reason: String }
@@ -149,7 +168,8 @@ pub struct HistoryEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub label_params: Option<serde_json::Map<String, Value>>,
     pub source: EntrySource,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub coalesce_key: Option<String>,
-    pub patch: Vec<PatchOp>,                         // path tương đối tài liệu: /params/…, /masks/…, /retouch/…
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub batch_id: Option<String>,  // REQ-P13-41
+    pub patch: Vec<PatchOp>,                         // path tương đối tài liệu: /params/…, /masks/…, /retouch/…, /heal/…
     #[serde(skip)] pub last_update: Option<std::time::Instant>,  // cho coalesce
     #[serde(skip)] pub approx_bytes: usize,
 }
