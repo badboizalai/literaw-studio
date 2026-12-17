@@ -80,5 +80,23 @@ Ghi các mâu thuẫn phát hiện khi viết spec và quyết định của Tec
 | DEC-058 | Dải da khác nhau giữa P05 (Oklab 58°) và DEC-037 | **Một trọng số `protect_weight` duy nhất** (DEC-037, Lab D50) do P08 sở hữu; P05/P07 dùng lại |
 | DEC-059 | Amount cho bánh xe grading | Thêm kiểu nội suy **`lerp_polar`** vào L01 (preset engine) |
 | DEC-060 | Cache LUT `.lut33` (IMP-COL-004) | **Lưu LUT ở kích thước gốc tới 65³, f32**; bỏ cache `.lut33`; giới hạn parse 129 |
+| DEC-061 | Mô hình mask (M01) | **1 thành phần gốc + ≤ 15 thành phần**, phép gộp add `a+b−ab` / subtract `a(1−b)` / intersect `ab`; thứ tự: gộp → contrast → làm mượt theo cạnh → feather → invert → opacity; toạ độ frame O (GeomMap P10) chuẩn hoá theo cạnh dài |
+| DEC-062 | Lưu nét brush | **Vector `lrs1`** (LEB128 + zigzag delta, toạ độ u16, base64url); cảnh báo 1,5 MiB, trần 2 MiB/ảnh; "Gộp nét" nướng thành raster zstd ≤ 2048 px; 1 entry History/nét |
+| DEC-063 | Vị trí heal/clone/remove | **Node mới N04R** (sau N04N, trước N05 WB) + section sidecar `heal.ops[]` (≤ 1000/ảnh) — kéo slider develop không tính lại patch. Mẫu ID node mở rộng `^(N\d{2}[DNR]?|A\d{2})$`. Thực hiện qua **CHG-006 (P02, P13)**; thay ánh xạ `retouch.layers`→N15 cho heal |
+| DEC-064 | Không có model inpainting license sạch (LaMa/MI-GAN train trên Places2 — điều khoản phi thương mại, chưa xác minh tại nguồn) | **1.0 bảo đảm phát hành với Remove cổ điển** (Wexler 2007 + PatchMatch, tất định). AI Remove chỉ dev-only tới khi Legal xác nhận bằng văn bản hoặc có model Track B tự huấn luyện. Mở **BLK-012**; FR-075 ("Inpaint bằng LaMa") sửa thành "engine auto: AI khi được phép, cổ điển luôn có" |
+| DEC-065 | Mask bầu trời (FR-066) | **Thuật toán cổ điển** (clean-room theo Shen & Wang 2013) cho 1.0, model Track B thay khi qua gate license (ADE20K phi thương mại). Mask chủ thể không phải người chỉ hiển thị là "gợi ý" |
+| DEC-066 | Nhất quán kết quả AI dạng ảnh giữa provider | Mở rộng DEC-033: patch AI giữa các provider **SSIM ≥ 0,98 và ΔE00 p95 ≤ 1,0** so với tham chiếu CPU |
+| DEC-067 | Phạm vi rà soát FTO | Bổ sung PatchMatch / content-aware fill, Poisson editing, guided filter vào **RISK-018** |
+| DEC-068 | Event `ai://mask-ready` | **Không tạo namespace mới**: dùng `job://done` với `kind = "ai.mask"` (giữ DEC-030) |
+| DEC-069 | `provider_class` trong khoá cache (REQ-M02-20) vs DEC-033 | **DEC-033 thắng**: khoá cache đĩa không chứa provider; `provider_class` chỉ dùng cho cache bộ nhớ và log. Sửa REQ-M02-20 khi review M02 |
+| DEC-070 | Node phân tích A05 (subject/sky/person) | Chấp nhận; bổ sung vào CHG-001 (P02) trước khi P02 Approved |
+| DEC-071 | Định nghĩa Texture Retention Score (TRS) | **TRS = tỉ lệ năng lượng dải chi tiết mịn sau/trước, đo trên mặt chuẩn hoá 384 px**; ngưỡng tối thiểu theo mức retouch 0–3: **1,00 / 0,75 / 0,55 / 0,40**; G-01 khi < 0,9 × ngưỡng, G-02 khi < 0,15 |
+| DEC-072 | Lọc làm mịn da | **Không dùng guided filter trong R0x** (DEC-040/RISK-018): dùng Gaussian chuẩn hoá có mask (Knutsson & Westin). Bias Monk (DEC-031) mở rộng sang chỉ số hiệu ứng; chỉ số góc dùng đơn vị độ (≤ 1°) |
+| DEC-073 | Không gian màu cho retouch | **Chỉnh trong Oklab; đo/ngưỡng trong CIELAB D50** |
+| DEC-074 | Thứ tự layer retouch | **blemish → wrinkle → dark_circle → skin_redness → skin_even → skin_smooth → dnb_manual → skin_tone → R04 → R05** (cố định) |
+| DEC-075 | Chỉ tiêu phát hiện mụn (FR-089) | Không có classifier: **recall ≥ 0,75, precision ≥ 0,80** là mức phát hành tối thiểu; có classifier: recall ≥ 0,85, precision ≥ 0,80 (FR-089). Spike 2 ngày trên ảnh gán nhãn để xác nhận |
+| DEC-076 | Preset tông da (冷白皮, 暖白皮, 奶油肌, 蜜糖肌) | **Biến đổi LCh tương đối có trần**: hue ≤ 4°/pixel, chroma ×[0,85; 1,10], ΔL* trung bình ≤ +6 (≤ +4 ngữ cảnh doanh nghiệp), sàn chroma chống xám; áp cả mặt + cơ thể, ΔE mặt–cổ tăng ≤ 0,5; **mặc định giữ nguyên**, chỉ áp khi người dùng chọn. Nhãn UI trung tính: "Da sáng lạnh / Da sáng ấm / Da kem / Da mật ong" (không dùng "trắng", không gắn "kiểu Douyin"); preset nào trượt panel BAP thì ẩn |
+| DEC-077 | Chủ sở hữu FR-093/FR-095 | FR-093 (dodge & burn thủ công) thuộc **R01**; FR-095 hoãn v1.x |
+| DEC-078 | Tham số layer retouch lưu thế nào | **Số nguyên 0–100** trong sidecar; cùng CHG-006 (P13) với section `heal` |
 
 **Chờ PO/Legal quyết (không tự chốt):** thời gian khởi động 3 s (NFR-009) vs 2,5 s (PERF-08); ngân sách mở ảnh cho RAW Fuji X-Trans nén ≥ 40 MP (đo F01: unpack ~1,6–2,4 s trên runner Windows ⇒ NFR-001/AC-P01-14 không đạt; đề xuất ngưỡng riêng ≤ 3,0 s p95, preview nhúng ≤ 300 ms); FR-006 ΔE ≤ 3 giữa preview nhúng và render (đề xuất crossfade + báo cáo ΔE đo được); xoá số serial máy ảnh trong metadata mặc định (Legal).

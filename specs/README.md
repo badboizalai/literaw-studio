@@ -46,20 +46,20 @@
 
 | ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
 |---|---|---|---|---|---|---|---|
-| SPEC-M01 | Mask engine: brush, linear, radial, range (luma/color), combine ops, feather | P02 | S4 | S | Property + golden | Chưa viết | — |
+| SPEC-M01 | Mask engine: brush, linear, radial, range (luma/color), combine ops, feather | P02 | S4 | S | Property + golden | Draft | [SPEC-M01-mask-engine](features/SPEC-M01-mask-engine/spec.md) |
 | SPEC-M02 | AI runtime: model registry, download CDN + sha256, VRAM budget, license gate | F03 | S4 | O/S | Contract + license-gate CI | Draft | [SPEC-M02-ai-runtime-model-registry](features/SPEC-M02-ai-runtime-model-registry/spec.md) |
 | SPEC-M03 | Face detection + landmarks (MediaPipe) | M02 | S4 | S | Accuracy on test set (IoU/NME) | Draft | [SPEC-M03-face-detection-landmarks](features/SPEC-M03-face-detection-landmarks/spec.md) |
 | SPEC-M04 | Face/skin parsing (model thương mại hợp lệ — giải BLK-008) | M02,M03 | S4 | O/S | mIoU per class, tông da bias test | Draft | [SPEC-M04-face-skin-parsing](features/SPEC-M04-face-skin-parsing/spec.md) |
-| SPEC-M05 | Subject / sky / person segmentation masks | M02 | S4 | S | mIoU, latency | Chưa viết | — |
-| SPEC-M06 | Heal / Clone (PatchMatch/Poisson) + Remove AI (LaMa) | M01,M02 | S5 | S | Golden + user review | Chưa viết | — |
+| SPEC-M05 | Subject / sky / person segmentation masks | M02 | S4 | S | mIoU, latency | Draft | [SPEC-M05-subject-sky-person-seg](features/SPEC-M05-subject-sky-person-seg/spec.md) |
+| SPEC-M06 | Heal / Clone (PatchMatch/Poisson) + Remove AI (LaMa) | M01,M02 | S5 | S | Golden + user review | Draft | [SPEC-M06-heal-clone-remove](features/SPEC-M06-heal-clone-remove/spec.md) |
 
 ## Nhóm R — Retouch (Sprint 5–6)
 
 | ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
 |---|---|---|---|---|---|---|---|
-| SPEC-R01 | Skin smoothing 4 mode: high-pass, frequency separation, neutral-gray D&B tự động, AI (sau) | M04 | S5 | O/S | **TRS metric**, golden, BAP | Chưa viết | — |
-| SPEC-R02 | Blemish detect + auto heal; wrinkle/dark-circle reduction | M04,M06 | S5–S6 | S | Precision/recall blemish, BAP | Chưa viết | — |
-| SPEC-R03 | Skin tone unify, cool-white/warm-white, redness removal | M04,P07 | S6 | S | Skin hue/C* targets, ΔE face-neck | Chưa viết | — |
+| SPEC-R01 | Skin smoothing 4 mode: high-pass, frequency separation, neutral-gray D&B tự động, AI (sau) | M04 | S5 | O/S | **TRS metric**, golden, BAP | Draft | [SPEC-R01-skin-smoothing](features/SPEC-R01-skin-smoothing/spec.md) |
+| SPEC-R02 | Blemish detect + auto heal; wrinkle/dark-circle reduction | M04,M06 | S5–S6 | S | Precision/recall blemish, BAP | Draft | [SPEC-R02-blemish-wrinkle-dark-circle](features/SPEC-R02-blemish-wrinkle-dark-circle/spec.md) |
+| SPEC-R03 | Skin tone unify, cool-white/warm-white, redness removal | M04,P07 | S6 | S | Skin hue/C* targets, ΔE face-neck | Draft | [SPEC-R03-skin-tone-unify](features/SPEC-R03-skin-tone-unify/spec.md) |
 | SPEC-R04 | Eyes (brighten, vessels), teeth whiten, lips | M04 | S6 | S | Golden, guardrail | Chưa viết | — |
 | SPEC-R05 | Face-aware liquify (landmark mesh warp, MLS) | M03 | S6 | O/S | Displacement %, line-bend metric | Chưa viết | — |
 | SPEC-R06 | Beauty guardrails engine G-01..G-11 + Context Profile defaults | R01–R05 | S6 | S | Unit per rule, E2E warning | Chưa viết | — |
@@ -102,7 +102,7 @@
 | SPEC-D07 | Third-party notices + SBOM (CycloneDX) | all | S10 | H | SBOM job | Chưa viết | — |
 
 ## Tổng hợp
-- Tổng: **54 spec**. Draft: 25 (F00–F06, P01–P13, U01–U02, M02–M04) · Chưa viết: 29.
+- Tổng: **54 spec**. Draft: 31 (F00–F06, P01–P13, U01–U02, M01–M06, R01–R03) · Chưa viết: 23.
 - Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft khi được viết (spec map).
 - Spike F01–F03: time-box 3 ngày, nhánh `spike/*` không merge `main`; đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (đề xuất) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
 

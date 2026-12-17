@@ -1,0 +1,61 @@
+---
+id: VER-R03
+spec: SPEC-R03
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-R03 (Đều màu da, khử đỏ, tông da)
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-R03-01 | REQ-R03-01, REQ-R03-21 | TC-UNIT-SKIN-070, TC-UNIT-SKIN-071 | Chưa chạy | |
+| AC-R03-02 | REQ-R03-02, REQ-R03-03, REQ-R03-11 | TC-GOLD-SKIN-070, TC-UNIT-SKIN-072 | Chưa chạy | |
+| AC-R03-03 | REQ-R03-04, REQ-R03-09 | TC-GOLD-SKIN-071 | Chưa chạy | |
+| AC-R03-04 | REQ-R03-05, REQ-R03-12 | TC-UNIT-SKIN-073, TC-GOLD-SKIN-072 | Chưa chạy | |
+| AC-R03-05 | REQ-R03-06, REQ-R03-07 | TC-UNIT-SKIN-074 | Chưa chạy | |
+| AC-R03-06 | REQ-R03-08 | TC-GOLD-SKIN-073, TC-UNIT-SKIN-075 | Chưa chạy | |
+| AC-R03-07 | REQ-R03-10 | TC-GOLD-SKIN-074 | Chưa chạy | |
+| AC-R03-08 | REQ-R03-13, REQ-R03-14 | TC-INT-SKIN-070 | Chưa chạy | |
+| AC-R03-09 | REQ-R03-15 | TC-INT-SKIN-071 | Chưa chạy | |
+| AC-R03-10 | REQ-R03-16 | TC-GOLD-SKIN-075 | Chưa chạy | |
+| AC-R03-11 | REQ-R03-17 | TC-E2E-SKIN-070 | Chưa chạy | |
+| AC-R03-12 | REQ-R03-18, REQ-R03-19 | TC-INT-SKIN-072, TC-PERF-SKIN-070 | Chưa chạy | |
+| AC-R03-13 | REQ-R03-20 | TC-INT-SKIN-073 | Chưa chạy | |
+| AC-R03-14 | REQ-R03-22 | TC-E2E-SKIN-071 | Chưa chạy | |
+| AC-R03-15 | REQ-R03-23 | TC-INT-SKIN-074 | Chưa chạy | |
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Kéo slider R03 → frame | ≤ 16/33/60 ms (A/B/C) | | | |
+| Phần R03 trong frame | ≤ 5 ms Tier B | | | |
+| Render 24MP | ≤ 0,5 s Tier B / ≤ 1,2 s CPU | | | |
+| Giảm chênh màu vùng (even 70) | ≥ 30 % | | | |
+| a*-dư sau redness 100 | giảm 50–90 % | | | |
+| Trần preset (Δh, C*, ΔL*) | ≤ 4° · [0,85; 1,10] · ≤ +6 | | | |
+| Hue trong 42–55° sau preset | ≥ 95 % mặt | | | |
+| Bias Monk (Δh / ΔL*/L* / mức giảm) | ≤ 1° / ≤ 5 điểm % / ≤ 5 điểm % | | | |
+
+## 3. Golden/Ảnh
+- Golden mới `golden/tone/` — người duyệt: ___ · Báo cáo spike bảng preset (T-R03-03): ___
+
+## 4. BAP rút gọn mỗi preset
+| Preset | Người xem | Ảnh | "Da đẹp" preset 40 vs gốc | Nhóm Monk thấp nhất vs TB | Phát hành? |
+|---|---|---|---|---|---|
+| cool_white | | | | | |
+| warm_white | | | | | |
+| cream | | | | | |
+| honey | | | | | |
+
+## 5. i18n / Tooltip / Guide / A11y
+- [ ] vi/en đủ key  - [ ] tooltip  - [ ] guide `06-retouch-da#tong-da`  - [ ] bàn phím/NVDA  - [ ] Content duyệt nội dung đạo đức
+
+## 6. Hiến chương
+- [ ] Điều 1, 2, 3, 4, 7.1, 7.2, 7.4, 9, 10, 11, 12 đã đạt
+
+## 7. Vấn đề tồn đọng & ngoại lệ
+- Câu hỏi mở Q1–Q9 (spec §9); DEC đề xuất R-8.
+
+## 8. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___

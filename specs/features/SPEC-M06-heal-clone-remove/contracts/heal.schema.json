@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.studio/schema/sidecar/heal.v1.json",
+  "title": "SPEC-M06 heal section",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ops"],
+  "properties": {
+    "ops": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": { "$ref": "#/$defs/HealOp" }
+    }
+  },
+  "$defs": {
+    "HealOp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "mode", "shape", "feather", "opacity", "enabled"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+        "mode": { "enum": ["heal", "clone", "remove"] },
+        "shape": { "oneOf": [ { "$ref": "#/$defs/Spot" }, { "$ref": "#/$defs/Stroke" } ] },
+        "feather": { "type": "number", "minimum": 0, "maximum": 100 },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "enabled": { "type": "boolean" },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["offset", "picked"],
+          "properties": {
+            "offset": { "type": "array", "items": { "type": "number", "minimum": -1, "maximum": 1 }, "minItems": 2, "maxItems": 2 },
+            "picked": { "enum": ["auto", "manual"] }
+          }
+        },
+        "engine": { "enum": ["auto", "classic", "ai"] },
+        "resolved_engine": { "enum": ["classic", "ai"] },
+        "model_ref": { "type": "string", "maxLength": 128 }
+      },
+      "allOf": [
+        { "if": { "properties": { "mode": { "enum": ["heal", "clone"] } } },
+          "then": { "required": ["source"], "not": { "required": ["engine"] } } },
+        { "if": { "properties": { "mode": { "const": "remove" } } },
+          "then": { "required": ["engine"], "not": { "required": ["source"] } } }
+      ]
+    },
+    "Spot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "c", "r"],
+      "properties": {
+        "kind": { "const": "spot" },
+        "c": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 2, "maxItems": 2 },
+        "r": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.25 }
+      }
+    },
+    "Stroke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "strokes", "r"],
+      "properties": {
+        "kind": { "const": "stroke" },
+        "strokes": { "type": "array", "minItems": 1, "maxItems": 64, "items": { "type": "string", "pattern": "^lrs1:[A-Za-z0-9_-]+$", "maxLength": 32768 } },
+        "r": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.25 }
+      }
+    }
+  }
+}

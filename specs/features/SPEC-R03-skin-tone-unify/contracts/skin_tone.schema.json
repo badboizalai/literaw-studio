@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.example/schema/retouch/skin_tone.v1.json",
+  "title": "SPEC-R03 retouch layers: skin_even, skin_redness, skin_tone (DRAFT — sinh từ skin_tone_types.rs)",
+  "description": "Envelope như SPEC-R01 contracts/skin_smooth.schema.json. Preset lưu bằng id, không lưu số bảng.",
+  "$defs": {
+    "u100": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "env": {
+      "type": "object",
+      "required": ["id", "type", "params"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^r[0-9a-z]{1,15}$" },
+        "enabled": { "type": "boolean", "default": true },
+        "opacity": { "$ref": "#/$defs/u100", "default": 100 },
+        "auto": { "type": "boolean", "default": false },
+        "face_ref": { "type": "object" }
+      }
+    },
+    "skin_even": {
+      "allOf": [{ "$ref": "#/$defs/env" }],
+      "properties": {
+        "type": { "const": "skin_even" },
+        "params": { "type": "object", "additionalProperties": false, "properties": {
+          "amount": { "$ref": "#/$defs/u100", "default": 30 },
+          "keep_flush": { "$ref": "#/$defs/u100", "default": 40 },
+          "body_match": { "$ref": "#/$defs/u100", "default": 0 } } }
+      }
+    },
+    "skin_redness": {
+      "allOf": [{ "$ref": "#/$defs/env" }],
+      "properties": {
+        "type": { "const": "skin_redness" },
+        "params": { "type": "object", "additionalProperties": false, "properties": {
+          "amount": { "$ref": "#/$defs/u100", "default": 20 },
+          "keep_flush": { "$ref": "#/$defs/u100", "default": 40 } } }
+      }
+    },
+    "skin_tone": {
+      "allOf": [{ "$ref": "#/$defs/env" }],
+      "properties": {
+        "type": { "const": "skin_tone" },
+        "params": { "type": "object", "additionalProperties": false, "required": ["preset"], "properties": {
+          "preset": { "enum": ["keep", "cool_white", "warm_white", "cream", "honey"], "default": "keep" },
+          "amount": { "$ref": "#/$defs/u100", "default": 40 },
+          "apply_to": { "enum": ["all_skin", "face_only"], "default": "all_skin" } } }
+      }
+    }
+  },
+  "oneOf": [{ "$ref": "#/$defs/skin_even" }, { "$ref": "#/$defs/skin_redness" }, { "$ref": "#/$defs/skin_tone" }]
+}

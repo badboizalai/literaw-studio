@@ -137,3 +137,6 @@ Một preset trend chỉ được phát hành khi: (1) có **nguồn** (link/ả
 | Q-07 | Ảnh Fuji X-Trans nén ≥ 40 MP mở chậm (đo F01: unpack 1,6–2,4 s) — chấp nhận ngưỡng riêng? | Ngưỡng riêng ≤ 3,0 s p95 cho ảnh đầy đủ; ảnh preview nhúng hiện ≤ 300 ms |
 | Q-08 | FR-006 "preview nhúng lệch ≤ ΔE 3 so với render" khó đảm bảo (JPEG nhúng mang look máy ảnh) | Đổi thành chuyển cảnh mượt (crossfade) + báo cáo ΔE đo được |
 | Q-09 | Mặc định xoá số serial máy ảnh khi export? (Legal) | Có (chính sách `allExceptGps` bỏ cả serial) |
+| Q-10 | Phát hành 1.0 khi chỉ có Remove cổ điển (AI Remove chờ license, BLK-012)? | Có; AI Remove bổ sung qua cập nhật khi có model sạch |
+| Q-11 | Preset "Da mật ong" (蜜糖肌, da rám ấm) có vào 1.0? | Có, nếu qua panel BAP — cân bằng với 3 preset làm sáng |
+| Q-12 | Mask bầu trời 1.0 dùng thuật toán cổ điển (chất lượng thấp hơn AI) có chấp nhận? | Có; model Track B ở v1.x |

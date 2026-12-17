@@ -1,0 +1,86 @@
+{
+  "schema_version": 2,
+  "lock_seq": 1,
+  "generated_by": "SPEC-M06 — entry đề xuất (lock v2) cho task 'inpaint'. Mọi ứng viên công khai là YELLOW vì dataset huấn luyện (Places2, FFHQ) có điều khoản nghiên cứu/phi thương mại chưa xác minh (13-open-source/02_AI_MODEL_LICENSE_MATRIX §6). dev_only=true, ship=false cho tới khi có approval Legal bằng văn bản (SPEC-M06 Q2). sha256/size = placeholder KHÔNG hợp lệ.",
+  "models": [
+    {
+      "id": "lama-big-places2",
+      "version": "0.0.1",
+      "task": "inpaint",
+      "source": { "url": "https://github.com/advimman/lama", "upstream_version": "big-lama (ghi commit/sha khi tải)", "retrieved_on": "2026-12-17" },
+      "licenses": {
+        "code":    { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "LICENSE kho LaMa (ma trận §6 ✔)", "grade": "primary" } ] },
+        "weights": { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "kho LaMa — weights phân phối kèm, không có license riêng (ma trận §6 ✔², cần xác minh tại nơi tải)", "grade": "secondary" } ] },
+        "dataset": { "id": "LicenseRef-Places2-Terms", "commercial_ok": "unknown", "evidence": [ { "ref": "README: huấn luyện trên Places2 (big-lama) / CelebA-HQ (biến thể mặt — không dùng); điều khoản Places 'non-commercial research and educational purposes' CHƯA đọc tại nguồn (ma trận §6 '?')", "grade": "unverified" } ] }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "classes": ["rgb_fill"],
+      "io": { "inputs": ["image f32 [1,3,S,S] sRGB-encoded 0..1", "mask f32 [1,1,S,S] {0,1}"], "outputs": ["image f32 [1,3,S,S]"], "spatial_multiple": 8, "max_side": 1024 },
+      "ops_risk": "FFC dùng rfftn/irfftn → ONNX DFT opset 17; hỗ trợ DirectML chưa kiểm (SPEC-M06 Q4)",
+      "pre_post_impl": "m06.lama@1",
+      "files": [ { "name": "big-lama.fp32.onnx", "sha256": "TODO-T-M06-09", "size": 1, "format": "onnx", "precision": "fp32", "bundled": false } ],
+      "notice_files": ["LICENSE", "NOTICE"],
+      "attribution": "LaMa © Suvorov et al. (Samsung AI Center), Apache License 2.0",
+      "ship": false,
+      "dev_only": true,
+      "revoked": false,
+      "spec_refs": ["SPEC-M06"],
+      "notes": "Ứng viên chính về chất lượng (kết cấu lặp lớn). Ship chỉ khi Legal chấp nhận điều khoản Places2 cho weights phái sinh."
+    },
+    {
+      "id": "migan-places2",
+      "version": "0.0.1",
+      "task": "inpaint",
+      "source": { "url": "https://github.com/Picsart-AI-Research/MI-GAN", "upstream_version": "migan_512_places2 (ghi commit/sha khi tải)", "retrieved_on": "2026-12-17" },
+      "licenses": {
+        "code":    { "id": "MIT", "commercial_ok": "yes", "evidence": [ { "ref": "LICENSE (ma trận §6 ✔)", "grade": "primary" } ] },
+        "weights": { "id": "MIT", "commercial_ok": "yes", "evidence": [ { "ref": "LICENSE-WEIGHTS (ma trận §6 ✔)", "grade": "primary" } ] },
+        "dataset": { "id": "LicenseRef-Places2-Terms", "commercial_ok": "unknown", "evidence": [ { "ref": "README: Places2 (bản cảnh) + FFHQ (bản mặt, CC BY-NC-SA — KHÔNG dùng bản FFHQ); điều khoản Places chưa xác minh (ma trận §6 '?')", "grade": "unverified" } ] }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "classes": ["rgb_fill"],
+      "io": { "inputs": ["image f32 [1,3,512,512] -1..1", "mask f32 [1,1,512,512]"], "outputs": ["image f32 [1,3,512,512]"], "spatial_multiple": 512, "max_side": 512 },
+      "ops_risk": "Conv thuần, không FFT — dự kiến chạy được DirectML",
+      "pre_post_impl": "m06.migan@1",
+      "files": [ { "name": "migan_512_places2.fp32.onnx", "sha256": "TODO-T-M06-09", "size": 1, "format": "onnx", "precision": "fp32", "bundled": false } ],
+      "notice_files": ["LICENSE", "LICENSE-WEIGHTS"],
+      "attribution": "MI-GAN © Picsart AI Research, MIT License",
+      "ship": false,
+      "dev_only": true,
+      "revoked": false,
+      "spec_refs": ["SPEC-M06"],
+      "notes": "Ứng viên nhẹ (~30 MB); chuỗi license weights rõ nhất. Cùng blocker dataset Places2."
+    },
+    {
+      "id": "literaw-inpaint",
+      "version": "0.0.0",
+      "task": "inpaint",
+      "source": { "url": "internal", "upstream_version": "Track B — chưa huấn luyện", "retrieved_on": "2026-12-17" },
+      "licenses": {
+        "code":    { "id": "LicenseRef-Proprietary-Owned", "commercial_ok": "yes", "evidence": [ { "ref": "kiến trúc LaMa (Apache-2.0) hoặc MI-GAN (MIT), mã huấn luyện tự viết/ghi công", "grade": "primary" } ] },
+        "weights": { "id": "LicenseRef-Proprietary-Owned", "commercial_ok": "yes", "evidence": [ { "ref": "do LiteRAW huấn luyện từ khởi tạo ngẫu nhiên hoặc backbone sạch", "grade": "primary" } ] },
+        "dataset": { "id": "LicenseRef-Proprietary-Owned", "commercial_ok": "unknown", "evidence": [ { "ref": "models/LICENSES/literaw-inpaint/DATASET.md — CHƯA CÓ (SPEC-M06 Q3)", "grade": "unverified" } ] }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "classes": ["rgb_fill"],
+      "pre_post_impl": "m06.lama@1",
+      "files": [ { "name": "literaw-inpaint.fp32.onnx", "sha256": "TODO-TRACK-B", "size": 1, "format": "onnx", "precision": "fp32", "bundled": false } ],
+      "notice_files": [],
+      "attribution": "LiteRAW Studio",
+      "ship": false,
+      "dev_only": true,
+      "revoked": false,
+      "spec_refs": ["SPEC-M06"],
+      "notes": "Chỗ giữ; chuyển GREEN khi DATASET.md được Legal duyệt."
+    }
+  ],
+  "rejected_for_ship": [
+    { "id": "mat", "reason": "license code/weights không xác minh, nhiều bản CC BY-NC — RED tạm", "ref": "ma trận §6" },
+    { "id": "lama-celeba-hq / migan-ffhq", "reason": "FFHQ CC BY-NC-SA, CelebA phi thương mại", "ref": "ma trận §6" },
+    { "id": "stable-diffusion-inpainting / generative fill", "reason": "ngoài phạm vi 1.0 (kích thước, license OpenRAIL có hạn chế sử dụng, dataset LAION)", "ref": "SPEC-M06 §2" },
+    { "id": "gfpgan / codeformer", "reason": "phục hồi mặt, license NC/không rõ — RED", "ref": "ma trận" }
+  ]
+}
