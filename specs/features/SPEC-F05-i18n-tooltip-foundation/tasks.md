@@ -117,7 +117,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-TIP-003, TC-UNIT-TIP-008, TC-UNIT-TIP-009 (fake timers)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #10)
 
 ## T-F05-12 — `HelpTip.svelte` + `use:help` + định vị + a11y
 - **Refs:** REQ-F05-13, -14, -16, -17; TT-03, TT-06, TT-07; IMP-TIP-002
