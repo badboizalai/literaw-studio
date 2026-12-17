@@ -5,7 +5,8 @@ Kiểu sinh bởi tauri-specta từ Rust (DEC-012; `settings_types.rs`). Lỗi t
 ## 1. Command
 | Command | Vào | Ra | Lỗi | Ghi chú |
 |---|---|---|---|---|
-| `settings_get` | – | `{settings: Settings, report?: LoadReport}` | – | 05_API §3; `report` chỉ lần đầu sau khởi động |
+| `settings_get` | – | `Settings` | – | 05_API §3; giữ chữ ký (CHG-009 phương án đề xuất, chờ Tech Lead xác nhận) |
+| `settings_load_report` (**mới**) | – | `LoadReport?` | – | chỉ có giá trị lần đầu sau khởi động (migrate/reset/corrupt) |
 | `settings_set` | `{patch: Partial<Settings>}` | `Settings` | `E_INVALID_ARG` (kèm `pointer`) | merge patch, validate, ghi nguyên tử, phát `settings://changed{paths[]}` |
 | `settings_reset` (**mới**) | `{section: string}` | `Settings` | `E_INVALID_ARG` | đặt default cho khối (vd `shortcuts`, `gpu`) |
 | `gpu_list_adapters` (**mới**) | – | `AdapterInfo[]` | – | gồm WARP; ≤ 200 ms (cache kết quả DXGI) |

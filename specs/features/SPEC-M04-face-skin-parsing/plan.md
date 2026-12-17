@@ -21,7 +21,7 @@ version: 0.1
 ## 2. Thiết kế
 ### 2.1 Vị trí & luồng
 - Crate: `literaw-ai::parsing` (suy luận, hợp nhất, polygon, skin cổ điển, confidence) ; `literaw-gpu::kernels::guided_filter` (WGSL) + `literaw-pipeline::refine` (tham chiếu CPU, `A04`).
-- Graph (CHG P02 — spec Q7): `A01 AnalysisImage` → `A02 FaceAnalysis` (M03) → **`A03 PersonParsing`** (`NodeKind::Ai`, output `MaskSet` ở độ phân giải mask) → **`A04 MaskRefine(level, roi)`** (`NodeKind::Gpu`, output R8 texture cho mask atlas N14/N15). Không node nào đọc section develop sáng tạo.
+- Graph (CHG-001 — spec Q7): `A01 AnalysisImage` → `A02 FaceAnalysis` (M03) → **`A03 PersonParsing`** (`NodeKind::Ai`, output `MaskSet` ở độ phân giải mask) → **`A04 MaskRefine(level, roi)`** (`NodeKind::Gpu`, output R8 texture cho mask atlas N14/N15). Không node nào đọc section develop sáng tạo.
 ```mermaid
 flowchart LR
   A01[A01 analysis sRGB8] --> G[Multiclass toàn ảnh<br/>letterbox 256²]
@@ -173,7 +173,7 @@ q = box_r(a)·I + box_r(b)
 ## 6. Rollout
 - Feature flag `person_parsing` (Cargo + runtime) bật theo cấp đạt gate. Trước M-Beta: dev dùng Multiclass `dev_only`.
 - Quyết định **M-Beta**: (a) có approval Multiclass → Full; (b) không → Reduced (BLK-008 §8.4 #1) + ghi release notes; cập nhật BLK-008 trạng thái (Mitigating khi Track A xong; Closed khi §8.4 #1–#3 đạt).
-- Sidecar: tham chiếu mask theo CHG P13/M01 (Q9); migration `task:'face_parsing', classes:['skin']` → `task:'face_parts', classes:['face_skin']`.
+- Sidecar: tham chiếu mask theo CHG-002 (Q9); migration `task:'face_parsing', classes:['skin']` → `task:'face_parts', classes:['face_skin']`.
 - Cache version theo `A03/A04 impl_version`.
 
 ## 7. Rủi ro & spike

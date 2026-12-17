@@ -9,7 +9,7 @@ use bytemuck::{Pod, Zeroable};
 use literaw_raw::{Cfa, RawImage};
 // Từ SPEC-P02 contracts/graph_types.rs + params_types.rs
 use literaw_core::graph::{CacheEntry, ExecError, NodeExec, NodeId, NodeInput, Quality, Roi};
-use literaw_core::params::{DemosaicMethod /* Auto|Rcd|Amaze|Markesteijn1|Markesteijn3 */, DevelopParams, HlMode};
+use literaw_core::params::{DemosaicMethod /* Auto|Rcd|Hq|Markesteijn1|Markesteijn3; alias nạp `amaze`→`hq` (Q-P03-01) */, DevelopParams, HlMode};
 
 // ───────────────────────────── Thuật toán ─────────────────────────────
 
@@ -19,7 +19,7 @@ use literaw_core::params::{DemosaicMethod /* Auto|Rcd|Amaze|Markesteijn1|Markest
 pub enum DemosaicAlgo {
     HalfSize = 1,     // superpixel 2×2 (Bayer) / 3×3 (X-Trans)
     Rcd = 2,          // Bayer
-    Hq = 3,           // Bayer, khe "amaze" (Menon 2007 mặc định — Q-P03-01)
+    Hq = 3,           // Bayer, khe "hq" (Menon 2007 mặc định — Q-P03-01)
     Markesteijn1 = 4, // X-Trans
     Markesteijn3 = 5, // X-Trans
 }
@@ -27,7 +27,7 @@ pub enum DemosaicAlgo {
 impl DemosaicAlgo {
     /// impl_version theo thuật toán (plan §6). Đổi thuật toán → tăng số → cache miss.
     pub const fn impl_version(self) -> u32 {
-        match self { Self::HalfSize => 1, Self::Rcd => 1, Self::Hq => 1 /* AMaZE: 101 */, Self::Markesteijn1 => 1, Self::Markesteijn3 => 1 }
+        match self { Self::HalfSize => 1, Self::Rcd => 1, Self::Hq => 1 /* HQ_MENON=1 (Menon 2007 clean-room, Q-P03-01) */, Self::Markesteijn1 => 1, Self::Markesteijn3 => 1 }
     }
     /// Halo (px tại L0) — REQ-P03-11; xác minh bằng TC-UNIT-DEMOS-003.
     pub const fn halo(self) -> u32 {
@@ -47,7 +47,7 @@ pub fn resolve_algo(method: DemosaicMethod, cfa: CfaKind, q: Quality, level: u8,
     unimplemented!()
     // first_frame → HalfSize
     // Auto: Interactive | (Settled & level≥1) → Bayer:Rcd / XTrans:Mk1 ; (Settled & level==0) | Export → Bayer:Hq / XTrans:Mk3
-    // Explicit không hợp CFA: Rcd↔Mk1, Amaze(Hq)↔Mk3, warn=true
+    // Explicit không hợp CFA: Rcd↔Mk1, Hq↔Mk3, warn=true
 }
 
 // ───────────────────────────── Tile ─────────────────────────────
@@ -83,7 +83,7 @@ pub struct DemosaicOutput {
 
 /// N01 — normalize (REQ-P03-01). Không tham số người dùng; dữ liệu từ RawImage.
 pub struct NormalizeNode;
-/// N04 — demosaic (+ giai đoạn H của SPEC-P05 khi hl_reconstruct ≠ off; Q-P03-05).
+/// N04 — demosaic (+ giai đoạn H cuối N04 của SPEC-P05 qua trait `HighlightStage` khi hl_reconstruct ≠ off; DEC-036, REQ-P02-33…37, CHG-003).
 pub struct DemosaicNode { pub raw: Arc<RawImage> }
 
 impl NodeExec for NormalizeNode {
@@ -98,8 +98,10 @@ impl NodeExec for DemosaicNode {
 }
 
 /// Key ext (plan §6) — nối vào cache_key của P02.
-pub fn key_ext(algo: DemosaicAlgo, tile: u32, halo: u32, hl: HlMode) -> [u8; 8] {
-    // [algo as u8, tile lo, tile hi, halo, hl as u8, 0, 0, 0]
+/// `hl_impl_version` = `HighlightStage.impl_version` (SPEC-P05); SHALL = 0 khi `hl == HlMode::Off` (REQ-P02-35).
+/// `halo` = halo thuật toán + halo giai đoạn H (0 với off/clip, ≤ 8 với opposed).
+pub fn key_ext(algo: DemosaicAlgo, tile: u32, halo: u32, hl: HlMode, hl_impl_version: u32) -> [u8; 12] {
+    // [algo as u8, tile lo, tile hi, halo, hl as u8 (off=0, clip=1, opposed=2), hl_impl_version (u32 LE, 4 byte), 0, 0, 0]
     unimplemented!()
 }
 

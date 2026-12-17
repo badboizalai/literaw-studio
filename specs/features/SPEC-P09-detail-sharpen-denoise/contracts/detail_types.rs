@@ -1,4 +1,4 @@
-//! Contract SPEC-P09 — Detail: N03 denoise classic + N10D sharpen. Kiểu Rust là nguồn (DEC-012).
+//! Contract SPEC-P09 — Detail: N04N denoise classic + N10D sharpen. Kiểu Rust là nguồn (DEC-012).
 //! Clean-room: Starck & Murtagh (à trous B3, η_j); Foi et al. 2008 (Poisson-Gauss).
 
 pub const DENOISE_IMPL: &str = "dn-v1.0";

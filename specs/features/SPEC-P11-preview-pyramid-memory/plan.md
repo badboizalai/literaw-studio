@@ -94,7 +94,7 @@ Bộ dữ liệu: `testdata/raw/` (raw.pixls.us CC0, BLK-002), golden G-PYR 12 �
 
 ## 5. Rollout
 - Feature flag `preview-prefetch` (REQ-P11-27) tắt mặc định tới khi TC-PERF-PYR-007 xanh.
-- Settings mới `performance.threads`; `performance.preview_quality` thêm `auto`; migration settings v1 → v1 (thêm trường có default, không đổi version).
+- Settings mới `performance.threads`; `performance.preview_quality` thêm `auto`; migration settings v1 → v2 do U09 sở hữu (CHG-009, DEC-111); P11 chỉ sở hữu khối `performance` (bỏ `gpu_adapter`, `ai_provider`).
 - Đo trên runner Windows GPU tự host (Tier B) + WARP trên `windows-latest` cho đường CPU/xác định.
 
 ## 6. Rủi ro & spike

@@ -104,9 +104,9 @@ flowchart LR
 - **DoD:** [ ] VRAM đỉnh ≤ 200 MB ở 4096 · [ ] bench Tier B ≤ 80 ms
 - **Trạng thái:** Todo
 
-## T-M04-09 — Node A03/A04 vào graph (sau CHG P02) + tile export không seam + mask atlas
+## T-M04-09 — Node A03/A04 vào graph (theo CHG-001) + tile export không seam + mask atlas
 - **Refs:** REQ-M04-06, REQ-M04-12, AC-M04-04, AC-M04-05, Q7
-- **Depends:** T-M04-08; CHG SPEC-P02 (node A*) Approved; M03 T-M03-08
+- **Depends:** T-M04-08; CHG-001 (node A*) Approved; M03 T-M03-08; liên kết T-P02-CHG1-04
 - **Files:** `crates/literaw-pipeline/src/nodes/{a03,a04}.rs`, `crates/literaw-core/src/graph/nodes_ai.rs`, `crates/literaw-pipeline/tests/a04_tiles.rs`
 - **Mô tả:** Đăng ký node; key không chứa develop; `mask_at(class, face, level, roi)` cấp R8 cho atlas N14/N15; halo tile.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
@@ -114,9 +114,9 @@ flowchart LR
 - **DoD:** [ ] TC-INT-PIPE-009/013 vẫn xanh
 - **Trạng thái:** Todo
 
-## T-M04-10 — IPC `mask_ai_generate{face_parts|person}`, `ai_parsing_capability`, `ai://mask-ready`, sidecar ref (sau CHG P13/M01)
+## T-M04-10 — IPC `mask_ai_generate{face_parts|person}`, `ai_parsing_capability`, `ai://mask-ready`, sidecar ref (theo CHG-002)
 - **Refs:** REQ-M04-16, REQ-M04-17, REQ-M04-18, AC-M04-11, AC-M04-12, contracts/ipc-parsing.md, Q9
-- **Depends:** T-M04-09; CHG P13/M01
+- **Depends:** T-M04-09; CHG-002 Approved (liên kết T-P13-CHG2-03)
 - **Files:** `src-tauri/src/commands/mask_ai.rs`, `src-tauri/src/events/ai_mask.rs`, `src-tauri/tests/parsing_ipc.rs`
 - **Mô tả:** Command job/cache; event; tham chiếu sidecar + `maskset_hash`; tái tạo khi cache trống; scrub log; đếm mạng.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust

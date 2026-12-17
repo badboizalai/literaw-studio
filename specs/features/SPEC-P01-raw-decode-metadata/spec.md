@@ -1,7 +1,7 @@
 ---
 id: SPEC-P01
 title: RAW decode + metadata + embedded preview (7 hãng) qua literaw-raw-sys, fuzzing
-status: Draft
+status: Approved
 version: 0.1
 owner: Tech Lead (A) · Core/Imaging Engineer (R) · QA (C)
 refs:
@@ -66,6 +66,7 @@ Mọi chức năng chỉnh ảnh bắt đầu bằng việc đọc **mosaic thô
 | REQ-P01-17 | Event | WHEN decode thành công, hệ thống SHALL ghi span `decode{format, ms, mp}` (SPEC-F06) với đường dẫn đã che, không log metadata cá nhân (GPS, serial, artist). | Constitution 1.4, REQ-F06-03 |
 | REQ-P01-18 | Ubiquitous | Mã nguồn fuzz SHALL có ≥ 4 target (`decode_full`, `decode_meta_only`, `embedded_preview`, `exif_iptc_xmp`) chạy trong CI nightly (10 phút/target) và weekly (≥ 1 giờ/target, ASan); mọi crash tìm thấy SHALL được thêm vào corpus hồi quy. | NFR-032, NFR-040, IMP-RAW-008 |
 | REQ-P01-19 | Optional | WHERE build với feature `rawler` (chỉ dev/CI), hệ thống SHALL chạy backend `RawlerDecoder` song song để so sánh mosaic/metadata (A/B); bản phát hành SHALL không chứa rawler. | ADR-004, IMP-RAW-004, BOM §16 #1 |
+| REQ-P01-21 | Ubiquitous | Với DNG, `DngColor` SHALL còn đọc `AnalogBalance`, `CameraCalibration1/2`, `ProfileHueSatMap1/2` và `BaselineExposureOffset` (thiếu ⇒ `None`/mặc định trung tính), và `RawImage` SHALL có `linear: Option<Arc<[u16]>>` (3 kênh) cùng biến thể `Cfa::None` cho DNG LinearRaw (không bị từ chối theo REQ-P01-03). | Q-P03-04, P04 ColorData, P03 |
 | REQ-P01-20 | Ubiquitous | Hệ thống SHALL sinh `docs/09-user-guide` bảng "máy ảnh hỗ trợ" từ danh sách camera của LibRaw đã ghim + kết quả bộ test, và danh sách "không hỗ trợ đã biết" với thông báo i18n. | IMP-RAW-009 |
 
 ## 4. Tiêu chí chấp nhận
@@ -99,6 +100,8 @@ Mọi chức năng chỉnh ảnh bắt đầu bằng việc đọc **mosaic thô
   - Kiểm chứng: TC-PERF-RAW-001
 - **AC-P01-15** (REQ-P01-17) — Given decode tệp có GPS + serial + đường dẫn tiếng Việt, When kiểm log, Then có span `decode` với `format`, `ms`, `mp` và không có GPS/serial/tên tệp gốc.
   - Kiểm chứng: TC-UNIT-RAW-009
+- **AC-P01-17** (REQ-P01-21) — Given fixture DNG nhỏ có AnalogBalance, CameraCalibration1/2, ProfileHueSatMap1/2, BaselineExposureOffset và fixture DNG LinearRaw 3 kênh, When decode, Then các trường đọc đúng giá trị (sai số 1e-6), thiếu tag ⇒ `None`; LinearRaw ⇒ `cfa == Cfa::None`, `linear.len() == 3·w·h`, `mosaic` rỗng.
+  - Kiểm chứng: TC-UNIT-RAW-016
 - **AC-P01-16** (REQ-P01-20) — Given máy ảnh trong danh sách "không hỗ trợ đã biết" (vd. NEF HE* nếu LibRaw ghim chưa hỗ trợ), When mở, Then UI hiển thị `common.error.decode_unsupported_camera` với `{make, model}` vi/en và gợi ý chuyển DNG.
   - Kiểm chứng: TC-INT-RAW-007, TC-INT-RAW-011
 
@@ -135,12 +138,12 @@ Mọi chức năng chỉnh ảnh bắt đầu bằng việc đọc **mosaic thô
 - Rủi ro hiệu năng thumbnail: `open_buffer` trên toàn tệp vs đọc một phần → dùng mmap để OS chỉ nạp trang cần (Q-P01-02).
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q-P01-01 — "7 hãng" chưa được định nghĩa ở đâu; FR-001 ghi "bộ test 200 RAW của **5** hãng" và liệt kê 7 định dạng-hãng. Spec chọn: Fujifilm, Sony, Canon, Nikon, Panasonic, OM System/Olympus, DNG (tính DNG là 1 "hãng"). Cần sửa FR-001 qua CHG. — PM + BA — trước Review
-- [ ] Q-P01-02 — ADR-004 "chỉ dùng `open_buffer/unpack`": spec cần thêm `unpack_thumb`, progress/memerror/dataerror handler, `adjust_sizes_info_only` (xem `libraw-sys-surface.md`) và memory-map để đạt PERF-10 (≥ 150 ảnh/s) — trong khi IMP-IO-005 chỉ yêu cầu 1 000 thumb ≤ 40 s (= 25 ảnh/s). Cần ADR-004 làm rõ + thống nhất số PERF-10/IMP-IO-005. `memmap2` (MIT/Apache) chưa có trong BOM §16. — Tech Lead — S1
-- [ ] Q-P01-03 — **Xung đột NFR-040** ("Parser RAW chạy trong tiến trình/thread riêng") với kiến trúc single-process (01_ARCH §6.4; worker process ở v1.1). Spec MVP: thread riêng (cpu-pool) + fuzz + crash handler; đề xuất sửa NFR-040 thành "thread riêng ở MVP, process riêng ở v1.1". — Tech Lead + Security — trước Review
-- [ ] Q-P01-04 — **Xung đột ADR-004/BOM**: TC-INT-RAW-011 yêu cầu "fallback `rawler`" trong sản phẩm khi LibRaw không hỗ trợ, nhưng ADR-004 + BOM #1 giới hạn rawler là dev-test (LGPL + link tĩnh Rust). Spec: không ship rawler; TC-INT-RAW-011 đổi kỳ vọng thành "thông báo i18n + gợi ý DNG" cho đến khi có rawler DLL tách riêng. — Tech Lead + Legal — S1
-- [ ] Q-P01-05 — ADR-004 tự mâu thuẫn "build tĩnh" vs "DLL động" (đã nêu ở F01 Q1); P01 giả định DLL động theo REQ-F01-04/BOM #1. Chờ ADR-011 (đề xuất). — Tech Lead — S1
-- [ ] Q-P01-06 — Ngân sách preview nhúng: IMP-RAW-003 ≤ 120 ms, TC-INT-RAW-010 < 150 ms, 01_ARCH "≈ 100–200 ms", NFR-003/PERF-02 < 300 ms (hiển thị). Spec chọn 120 ms (tách) / 300 ms (hiển thị); cần thống nhất trong 08-qa. — QA — S1
-- [ ] Q-P01-07 — FR-002 (JPEG/TIFF/PNG/HEIC/WebP) + IMP-RAW-005/006 không có SPEC sở hữu trong 04_SPEC_MAP; TC-INT-RAW-018 nằm trong nhóm RAW. Đề xuất SPEC mới (vd. P14 "Non-RAW codecs") hoặc mở rộng P01 v0.2. — PM + Tech Lead — S1
-- [ ] Q-P01-08 — Lưu `serial` thân máy/ống kính trong `ImageMeta`: là dữ liệu có thể định danh (Luật 91/2025). Spec: đọc nhưng chỉ hiển thị khi người dùng bật, không bao giờ log, xóa khi export mặc định (P12). — Legal — trước Beta
-- [ ] Q-P01-09 — Đọc trường maker-note (Fuji DR, film simulation) qua LibRaw `makernotes` hay `kamadak-exif`? Tùy phiên bản LibRaw ghim; cần xác nhận trên bộ test. — Core Engineer — S1
+- [x] Q-P01-01 — "7 hãng" chưa được định nghĩa ở đâu; FR-001 ghi "bộ test 200 RAW của **5** hãng" và liệt kê 7 định dạng-hãng. Spec chọn: Fujifilm, Sony, Canon, Nikon, Panasonic, OM System/Olympus, DNG (tính DNG là 1 "hãng"). Cần sửa FR-001 qua CHG. — PM + BA — trước Review → **Chốt 2026-12-17:** 7 định dạng-hãng = Fujifilm, Sony, Canon, Nikon, Panasonic, OM System/Olympus, DNG (DNG tính 1 hãng); FR-001 sửa thành 7 qua CHG (follow-up).
+- [x] Q-P01-02 — ADR-004 "chỉ dùng `open_buffer/unpack`": spec cần thêm `unpack_thumb`, progress/memerror/dataerror handler, `adjust_sizes_info_only` (xem `libraw-sys-surface.md`) và memory-map để đạt PERF-10 (≥ 150 ảnh/s) — trong khi IMP-IO-005 chỉ yêu cầu 1 000 thumb ≤ 40 s (= 25 ảnh/s). Cần ADR-004 làm rõ + thống nhất số PERF-10/IMP-IO-005. `memmap2` (MIT/Apache) chưa có trong BOM §16. — Tech Lead — S1 → **Chốt 2026-12-17:** Theo đề xuất: dùng `open_buffer/unpack/unpack_thumb` + handler + `adjust_sizes_info_only` + `memmap2` (MIT/Apache, thêm BOM §16); ngân sách thống nhất theo DEC-024 (PERF-10 ≥150 ảnh/s ảnh nhúng, IMP-IO-005 sửa theo). Đo page-fault/`mincore` thành mục xác minh V-P01-Q02 (T-P01-08).
+- [x] Q-P01-03 — **Xung đột NFR-040** ("Parser RAW chạy trong tiến trình/thread riêng") với kiến trúc single-process (01_ARCH §6.4; worker process ở v1.1). Spec MVP: thread riêng (cpu-pool) + fuzz + crash handler; đề xuất sửa NFR-040 thành "thread riêng ở MVP, process riêng ở v1.1". — Tech Lead + Security — trước Review → **Chốt 2026-12-17:** Theo đề xuất: MVP thread riêng (cpu-pool) + fuzz + crash handler; NFR-040 sửa thành "thread riêng ở MVP, process riêng ở v1.1" (follow-up).
+- [x] Q-P01-04 — **Xung đột ADR-004/BOM**: TC-INT-RAW-011 yêu cầu "fallback `rawler`" trong sản phẩm khi LibRaw không hỗ trợ, nhưng ADR-004 + BOM #1 giới hạn rawler là dev-test (LGPL + link tĩnh Rust). Spec: không ship rawler; TC-INT-RAW-011 đổi kỳ vọng thành "thông báo i18n + gợi ý DNG" cho đến khi có rawler DLL tách riêng. — Tech Lead + Legal — S1 → **Chốt 2026-12-17:** Không ship rawler; TC-INT-RAW-011 đổi thành thông báo i18n + gợi ý DNG khi LibRaw không hỗ trợ (follow-up sửa TC).
+- [x] Q-P01-05 — ADR-004 tự mâu thuẫn "build tĩnh" vs "DLL động" (đã nêu ở F01 Q1); P01 giả định DLL động theo REQ-F01-04/BOM #1. Chờ ADR-011 (đề xuất). — Tech Lead — S1 → **Chốt 2026-12-17:** P01 dùng LibRaw DLL động (LGPL), theo REQ-F01-04/BOM #1; ADR-004 cần sửa thống nhất DLL động (follow-up).
+- [x] Q-P01-06 — Ngân sách preview nhúng: IMP-RAW-003 ≤ 120 ms, TC-INT-RAW-010 < 150 ms, 01_ARCH "≈ 100–200 ms", NFR-003/PERF-02 < 300 ms (hiển thị). Spec chọn 120 ms (tách) / 300 ms (hiển thị); cần thống nhất trong 08-qa. — QA — S1 → **Chốt 2026-12-17:** 120 ms (tách preview nhúng) / 300 ms (hiển thị, PERF-02); IMP-RAW-003 giữ 120 ms, TC-INT-RAW-010 sửa về 120 ms (follow-up 08-qa).
+- [x] Q-P01-07 — FR-002 (JPEG/TIFF/PNG/HEIC/WebP) + IMP-RAW-005/006 không có SPEC sở hữu trong 04_SPEC_MAP; TC-INT-RAW-018 nằm trong nhóm RAW. Đề xuất SPEC mới (vd. P14 "Non-RAW codecs") hoặc mở rộng P01 v0.2. — PM + Tech Lead — S1 → **Chốt 2026-12-17:** Tạo SPEC-P14 "Non-RAW codecs" (FR-002, IMP-RAW-005/006, TC-INT-RAW-018); P01 chỉ giữ RAW (follow-up thêm vào 04_SPEC_MAP).
+- [x] Q-P01-08 — Lưu `serial` thân máy/ống kính trong `ImageMeta`: là dữ liệu có thể định danh (Luật 91/2025). Spec: đọc nhưng chỉ hiển thị khi người dùng bật, không bao giờ log, xóa khi export mặc định (P12). — Legal — trước Beta → **Chốt 2026-12-17:** Theo đề xuất: đọc `serial` nhưng chỉ hiển thị khi người dùng bật, không bao giờ log, xóa khi export mặc định (P12). Legal ký trước Beta như mục xác minh V-P01-Q08.
+- [x] Q-P01-09 — Đọc trường maker-note (Fuji DR, film simulation) qua LibRaw `makernotes` hay `kamadak-exif`? Tùy phiên bản LibRaw ghim; cần xác nhận trên bộ test. — Core Engineer — S1 → **Chốt 2026-12-17:** Mặc định đọc maker-note qua LibRaw `makernotes`; `kamadak-exif` chỉ bổ sung trường LibRaw thiếu. Xác nhận trên bộ test thành mục xác minh V-P01-Q09.

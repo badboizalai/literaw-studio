@@ -2,7 +2,7 @@
 id: PLAN-U08
 spec: SPEC-U08
 status: Draft
-version: 0.1
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-U08
 
@@ -63,7 +63,7 @@ Actor nhận `dev://params-changed{source:'ui'}` của ảnh chủ, gom path tha
 
 ## 3. Contracts
 - `contracts/copy-groups.md`, `batch_types.rs`, `ipc-batch.md`, `queue.schema.json`, `face-grouping.md`.
-- Thay đổi hợp đồng ngoài spec: 05_API_CONTRACTS §10 (thay `batch_apply_params`/`batch_auto_group`), mở rộng `exp_start{paramsSnapshot?}` (P12), `meta.last_batch_id` (P13), task `face_embed` trong lock model (M02/F00) — tất cả qua CHG sau khi Tech Lead duyệt (Q-U08-02, Q-U08-07).
+- Thay đổi hợp đồng ngoài spec: 05_API_CONTRACTS §10 (thay `batch_apply_params`/`batch_auto_group`), mở rộng `exp_start{paramsSnapshot?}` (P12, REQ-P12-29/-30 — đã áp CHG-008), `meta.last_batch_id` (P13, REQ-P13-41/-42 — đã áp CHG-008), task `face_embed` trong lock model (M02/F00) — tất cả qua CHG sau khi Tech Lead duyệt (Q-U08-02, Q-U08-07).
 
 ## 4. Chiến lược kiểm thử
 | Lớp | Nội dung | TC |

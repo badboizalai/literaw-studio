@@ -11,7 +11,7 @@ date:
 ## 0. Cấu hình & quyết định
 | Mục | Giá trị |
 |---|---|
-| Vị trí node (Q1) | N04R / N15 — DEC … · CHG P02 … · CHG P13 … |
+| Vị trí node (Q1) | N04R (CHG-006) — DEC-063 · CHG-006 P02 … · CHG-006 P13 … |
 | Model inpaint (id@ver, sha256 rút gọn) | … (hoặc "không — engine cổ điển") |
 | Approval Legal dataset Places2/FFHQ (Q2) | có/không — link … |
 | FTO PatchMatch (Q5) | … |

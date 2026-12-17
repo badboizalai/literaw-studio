@@ -265,7 +265,7 @@ Specialization bằng `override`: `HAS_DEHAZE`, `HAS_CLARITY`, `HAS_TEXTURE`, `S
 | N10 | max(3σ₂, 2s) ≤ 32 px | ≈ 8 MB | clarity (ā,b̄) 12 MB + dehaze t̂ coef 12 MB + A |
 
 ## 11. Cache key (bổ sung REQ-P02-12)
-- N04 ext (P03) += `hl = {method, hl_impl_version}` ; trường ĉ: `blake3("hlfield" ‖ n04_pre_h_key)`.
+- N04 ext (P03) += `hl = {method (off=0, clip=1, opposed=2), hl_impl_version}` — `hl_impl_version` không vào key khi `method = off` (REQ-P02-35); `/exposure/hl_reconstruct` dirty N04 (REQ-P02-36), đổi `exposure.ev` → N04 hit; trường ĉ: `blake3("hlfield" ‖ n04_pre_h_key)`.
 - `color_base` (N05+N06+N07, P04) ext += `wb_mul` (bit f32 ×3), `exposure_gain` (bit f32); auto WB: `AutoWbCache[n04_key@L3]`.
 - N08: khóa chuẩn P02 (`hash(tone)` ‖ input ‖ roi ‖ level ‖ quality); **lưới hệ số**: `blake3("N08coef" ‖ input_key_fullframe@level ‖ r_rel ‖ ε ‖ s ‖ method)` — không chứa giá trị slider ⇒ kéo slider tone chỉ chạy `tone_apply`.
 - N10: `blake3("N10clar" ‖ input_key ‖ …)`, `blake3("N10haze" ‖ input_key ‖ ρ ‖ r)` (t̂ độc lập `d`), `A`/`S` theo input_key@L3.

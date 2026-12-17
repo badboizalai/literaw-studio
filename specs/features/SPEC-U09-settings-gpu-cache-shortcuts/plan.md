@@ -44,7 +44,7 @@ Rust là nguồn sự thật; load từng khối với `#[serde(default)]` + val
 
 ## 3. Contracts
 - `contracts/settings.schema.json`, `settings_types.rs`, `ipc-settings.md`, `settings-sections.md`, `shortcuts.lightroom.json`.
-- Thay đổi ngoài spec: 06_DATA_MODEL §7 (schema v2), 05_API_CONTRACTS §3 (command mới), U01 `applyOverrides`, M02 `ai.adapter = follow_pipeline` — qua CHG sau khi Tech Lead duyệt (Q-U09-01, -03, -07).
+- Thay đổi ngoài spec: 06_DATA_MODEL §7 (schema v2), 05_API_CONTRACTS §3 (command mới), U01 `applyOverrides`, M02 `ai.adapter = follow_pipeline` — qua CHG-009 (đã áp vào 06 §7, 05_API §3, U01/M02; Q-U09-01, -03, -07 đã đóng).
 
 ## 4. Chiến lược kiểm thử
 | Lớp | Nội dung | TC |

@@ -2,7 +2,7 @@
 id: CHG-009
 title: `settings.json` schema v2 (U09 sở hữu tệp, `x-owner` theo khối, migrate v1→v2) + `ShortcutRegistry.applyOverrides` + command/cache/GPU mới
 spec: SPEC-U09
-status: Review            # Draft|Review|Approved|Merged|Rejected
+status: Merged            # Draft|Review|Approved|Merged|Rejected
 owner: Tech Lead (A/R) · Frontend/UX Engineer (R) · UX Lead (C) · AI/Retouch Engineer (C) · PM (C) · Legal (C)
 ---
 # CHG-009 — Cài đặt v2, ghi đè phím tắt, hợp đồng GPU/cache/đường dẫn

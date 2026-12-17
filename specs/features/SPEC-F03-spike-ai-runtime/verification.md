@@ -157,3 +157,10 @@ Gate: O1/O2 chưa thể "qua Gate" (không có số đo Windows) → **không đ
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  AI Eng: ___  Legal: ___
+
+## 8. Hạng mục kiểm chứng từ quyết định chốt 2026-12-17
+- [ ] V-Q3: Kiểm cặp ort/ORT 1.24.4 trên Windows (CPU và DML).
+- [ ] V-Q4: Legal xác nhận điều khoản tái phân phối `DirectML.dll` (EULA §1a/§3e) trước SPEC-M02 Approved.
+- [ ] V-Q5: Đo selfie CPU ≤ 100 ms và các ngưỡng §5 trên Tier B (Windows) rồi khóa ngưỡng.
+- [ ] V-Q6: Legal/PO xác nhận văn bản license weights Selfie Multiclass trước M-Beta (issue #6425); thiếu thì dùng Selfie Segmenter 2 lớp.
+- [ ] V-Q8: Đo DirectML trên M-I/M-B/M-A và Windows 10 22H2: latency, parity, VRAM (điều kiện ADR-013); CPU fp32 là mặc định cho tới khi qua.

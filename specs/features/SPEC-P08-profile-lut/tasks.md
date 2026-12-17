@@ -151,6 +151,16 @@ status: Draft
 - **DoD:** DoD chung + test "Test trước" xanh.
 - **Trạng thái:** Todo
 
+## T-P08-16 — N13 `skin_protect_scope = color_stack`: công thức, cache key, golden da (CHG-007; T-P08-CHG7-01)
+- **Refs:** REQ-P08-10, REQ-P08-30, AC-P08-12, plan §2.7, §2.11
+- **Depends:** T-P08-07, T-P08-08, T-P08-13, T-P02-CHG7-01
+- **Files:** `crates/literaw-core/src/nodes/look/mod.rs`, `crates/literaw-gpu/shaders/color/look.wgsl`, `crates/literaw-golden/tests/look.rs`
+- **Mô tả:** Đọc `look.skin_protect_scope`; `color_stack` trộn về đầu vào N11 (x₁₃ + (x₁₁ − x₁₃)·k·w(x₁₁)); cache key thêm scope; dirty từ N11; golden da Δh ≤ 8°.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** AC-P08-12 (TC-GOLD-PRF-001 mở rộng), TC-UNIT-PIPE (cache key N13)
+- **DoD:** DoD chung + test "Test trước" xanh.
+- **Trạng thái:** Todo
+
 ## T-P08-15 — i18n key mới + CHG đề xuất (skin band P05, LUT native 65, lut_missing event)
 - **Refs:** spec §6, §9, DEC-037
 - **Depends:** T-P08-01, T-P08-02, T-P08-03, T-P08-04, T-P08-05, T-P08-06, T-P08-07, T-P08-08, T-P08-09, T-P08-10, T-P08-11, T-P08-12, T-P08-13, T-P08-14, T-F05-02

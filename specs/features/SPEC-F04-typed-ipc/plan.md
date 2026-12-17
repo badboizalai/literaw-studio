@@ -69,6 +69,7 @@ sequenceDiagram
 - `JobId` = ULID-like string `j_<base32(u64 counter ⊕ time)>` (không cần crate; tự sinh).
 - Terminal guarantee: `JobHandle` có `Drop` — nếu bị drop mà chưa phát terminal → phát `job://failed{E_UNKNOWN}` (đảm bảo REQ-F04-10 kể cả khi panic).
 - Progress throttle: tối đa 10 event/s/job (coalesce).
+- (CHG-008) `JobEntry.state: JobState` ∈ `queued|running|paused|done|failed|cancelled`; chuyển trạng thái phát `job://queue-changed`; pause phát `job://paused{reason}`; `queued`/`paused` không phải terminal. `JobKind` mở rộng theo REQ-F04-21 (tên có dấu chấm, serde rename).
 
 ### 2.5 Version
 - `paramsVersion: u32` do `EditSession` giữ (P02). Event session-scoped mang `{sessionId, version}`; client `VersionGate` per session.

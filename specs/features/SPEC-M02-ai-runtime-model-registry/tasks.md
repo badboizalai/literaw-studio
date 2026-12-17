@@ -75,7 +75,7 @@ flowchart LR
 - **Trạng thái:** Todo
 
 ## T-M02-06 — `ProviderSelector` (DXGI enum, blocklist, ai-health) + `OrtBackend` (DirectML/CPU) + canary
-- **Refs:** REQ-M02-11, REQ-M02-12, REQ-M02-18, REQ-M02-22, AC-M02-07, AC-M02-08, ADR-013 (đề xuất)
+- **Refs:** REQ-M02-11, REQ-M02-12, REQ-M02-18, REQ-M02-22, REQ-M02-25, AC-M02-07, AC-M02-08, ADR-013 (đề xuất)
 - **Depends:** T-M02-03; **ADR-013 (đề xuất) chốt** (Q1) — nếu chưa: làm theo mặc định tạm, đánh dấu
 - **Files:** `crates/literaw-ai/src/provider/{mod,dxgi,blocklist,health}.rs`, `crates/literaw-ai/src/backend/ort_backend.rs`, `crates/literaw-ai/tests/provider.rs`
 - **Mô tả:** Liệt kê adapter qua DXGI (`windows` crate, `unsafe` có SAFETY), bỏ WARP/Basic Render (trừ cfg test), áp blocklist, đọc/ghi `ai-health.json`; `ort` ghim `=` phiên bản ADR-013 (đề xuất); session options: không custom op, threads `clamp(cores−1,1,8)`, deterministic CPU; canary so-với-CPU-tại-chỗ; fp16→fp32→CPU. Port từ harness F03 (`spikes/ai-bench`) đã review, không copy mã spike chưa review.

@@ -218,3 +218,11 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **DoD:**
   - [ ] Mọi AC có bằng chứng hoặc lý do hoãn
 - **Trạng thái:** Todo
+
+## T-U02-CHG8-01 — Đọc giới hạn cache từ `cache.thumbs_max_gb`; gỡ thư mục gọi `face_data_delete` (CHG-008/009)
+- **Refs:** REQ-U02-09, REQ-U02-30, AC-U02-07, AC-U02-25
+- **Depends:** SPEC-U09 (`settings.cache`), SPEC-U08 (`face_data_delete`)
+- **Files:** `crates/literaw-app/src/library/{thumbs.rs,fsops.rs}`, tests
+- **Routing:** model=sonnet · effort=low
+- **Test trước:** TC-UNIT-LIB-005, TC-INT-LIB-010 (đề xuất)
+- **Trạng thái:** Todo

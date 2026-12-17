@@ -45,7 +45,7 @@ date:
 - [ ] Điều 4.1, 4.3, 4.4, 8.1 (DB CC-BY-SA tách rời), 9 (clean-room), 10, 12.1 đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P10-01…09; CHG (T-P10-17); T-P10-13 chờ CHG Q-P10-02.
+- Q-P10-01…09; CHG (T-P10-17); Q-P10-02 đã đóng bởi CHG-005, T-P10-13 đã mở khoá.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  Legal: ___  PM: ___

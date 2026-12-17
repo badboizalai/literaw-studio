@@ -78,7 +78,7 @@ pub struct DcpLimits { pub max_bytes: usize /* 8 MiB */, pub max_hue: u16 /* 90 
 pub fn parse_dcp(bytes: &[u8], lim: &DcpLimits) -> Result<Dcp, ColorError> { unimplemented!() }   // fuzz target `dcp_parse`
 
 // ───────────────────────────── Profile (.lrprofile.json) ─────────────────────────────
-/// Giá trị hợp lệ theo pattern P02 `profile.id`; Q-P04-03 đề xuất `camera_matrix` thay `adobe_standard`.
+/// Giá trị hợp lệ theo pattern P02 `profile.id`; Q-P04-03 đã chốt `camera_matrix` thay `adobe_standard`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema, specta::Type)]
 pub struct ProfileId(pub String);   // "camera_matrix" | "vn_neutral" | "camera_<x>" | "dcp:<hex16..64>"
 

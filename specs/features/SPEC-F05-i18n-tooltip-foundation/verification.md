@@ -28,7 +28,7 @@ date:
 | AC-F05-17 | REQ-F05-22 | TC-INT-I18N-001 | Chưa chạy | |
 | AC-F05-18 | REQ-F05-24 | TC-UNIT-I18N-008, TC-UNIT-I18N-016 | Chưa chạy | |
 
-**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-I18N-011…016, TC-UNIT-TIP-007…009, TC-INT-I18N-001, TC-E2E-I18N-001…002, TC-E2E-TIP-001…002, TC-PERF-I18N-001. Sửa mô tả TC-UNIT-TIP-001 (key `tooltip.<id>.title/.desc` → `<module>.<tool>.<field>.{label,tooltip_short,tooltip_long,guide_anchor}`).
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-I18N-011…017 (017: `tooltip.mode` on/shift/off + `delay_ms` mặc định 400, CHG-009), TC-UNIT-TIP-007…009, TC-INT-I18N-001, TC-E2E-I18N-001…002, TC-E2E-TIP-001…002, TC-PERF-I18N-001. Sửa mô tả TC-UNIT-TIP-001 (key `tooltip.<id>.title/.desc` → `<module>.<tool>.<field>.{label,tooltip_short,tooltip_long,guide_anchor}`).
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
@@ -55,3 +55,7 @@ date:
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___
+
+## 8. Hạng mục kiểm chứng từ quyết định chốt 2026-12-17
+- [ ] V-Q-F05-03: Spike T-F05-01: Paraglide hỗ trợ JSON lồng nhau, tra key động, ICU plural, `setLocale` không reload; ngược lại chuyển i18next.
+- [ ] V-Q-F05-06: Khi guide en đủ (S2): nâng rule anchor en từ warn lên error.

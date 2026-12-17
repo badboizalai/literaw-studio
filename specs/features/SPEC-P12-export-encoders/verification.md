@@ -33,6 +33,8 @@ date:
 | AC-P12-20 | REQ-P12-24, -27 | TC-UNIT-EXP-005, TC-E2E-EXP-002 | Chưa chạy | |
 | AC-P12-21 | REQ-P12-25, -26 | TC-E2E-EXP-003, TC-INT-EXP-009 | Chưa chạy | |
 | AC-P12-22 | REQ-P12-28 | TC-UNIT-UI-003, TC-E2E-EXP-004 | Chưa chạy | |
+| AC-P12-23 | REQ-P12-29 | TC-INT-EXP-010 (đề xuất) | Chưa chạy | |
+| AC-P12-24 | REQ-P12-30 | TC-INT-EXP-008, TC-INT-EXP-011 (đề xuất) | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-EXP-001…005, TC-INT-EXP-001…009, TC-GOLD-EXP-001…005, TC-PERF-EXP-001…003, TC-E2E-EXP-001…004.
 

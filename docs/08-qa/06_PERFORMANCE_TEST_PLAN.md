@@ -16,12 +16,12 @@
 | PERF-02 | Mở RAW → hiển thị preview | **< 1.5 s** (preview/embedded JPEG tức thì < 300ms) | < 0.8 s |
 | PERF-03 | RAM peak khi chỉnh 1 ảnh 24–45MP | < 1.5 GB | < 1.0 GB |
 | PERF-04 | RAM peak export ảnh 61–102MP (tile) | < 2.5 GB | < 1.8 GB |
-| PERF-05 | Slider latency (input → frame hiển thị) preview 2–4MP | p50 <= 33ms, p95 <= 66ms (>= 30 fps) | p50 <= 16ms, p95 <= 33ms |
+| PERF-05 | Slider latency (input → frame hiển thị) preview 2–4MP | p95 <= 33ms (mục tiêu); CI Tier B fail nếu p95 > 66ms | p50 <= 16ms, p95 <= 33ms |
 | PERF-06 | Slider latency khi zoom 100% (full-res) | p95 <= 120ms | p95 <= 80ms |
 | PERF-07 | Export 100 ảnh 24MP RAW → JPEG 2048px/q90 | Nhanh hơn hoặc bằng LR Classic | <= 0.8× thời gian LR |
 | PERF-08 | Khởi động lạnh (app launch → UI tương tác) | < 2.5 s | < 1.5 s |
 | PERF-09 | Cuộn lưới thumbnail 10.000 ảnh | >= 30 fps | >= 55 fps |
-| PERF-10 | Thời gian tạo thumbnail (embedded) | >= 150 ảnh/s | >= 300 ảnh/s |
+| PERF-10 | Thời gian tạo thumbnail (embedded) | >= 50 ảnh/s lần đầu (trích embedded JPEG, SSD, Tier B); >= 150 ảnh/s từ cache SQLite (DEC-024) | >= 300 ảnh/s |
 | PERF-11 | AI face parsing (1 ảnh, DirectML GPU) | < 1.5 s | < 0.8 s; CPU < 6 s |
 | PERF-12 | Kích thước installer | < 120 MB (chưa kèm model AI tùy chọn) | < 80 MB |
 | PERF-13 | Rò rỉ: RAM sau 4h soak | tăng < 10% | < 5% |

@@ -2,7 +2,7 @@
 id: CHG-002
 title: Sidecar schema — thay face_index bằng face_ref; tham chiếu mask AI (maskset_hash); schema_version 1 → 2
 spec: SPEC-P13
-status: Review            # Draft|Review|Approved|Merged|Rejected
+status: Merged            # Draft|Review|Approved|Merged|Rejected
 owner: Tech Lead (A/R) · AI Lead (C) · QA (C)
 ---
 # CHG-002 — Sidecar: `face_ref`, tham chiếu mask AI, schema v2

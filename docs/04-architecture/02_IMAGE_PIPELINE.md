@@ -12,12 +12,12 @@ flowchart TD
   N0["N00 Decode (LibRaw)\nBayer/X-Trans mosaic u16"] --> N1["N01 Black/White level + CFA normalise"]
   N1 --> N2["N02 Lens: vignette + CA + distortion (lensfun)"]
   N2 --> N3["N03 Raw denoise (classical / AI) — tùy chọn"]
-  N3 --> N4["N04 Demosaic\nAMaZE|RCD (Bayer), Markesteijn-3 (X-Trans)"]
+  N3 --> N4["N04 Demosaic\nHQ (Menon 2007)|RCD (Bayer), Markesteijn-3 (X-Trans)"]
   N4 --> N5["N05 White balance (cam multipliers)"]
-  N5 --> N6["N06 Camera matrix -> working space\n(linear ProPhoto float16)"]
+  N5 --> N6["N06 Camera matrix -> working space\n(linear Rec.2020 float16, DEC-019)"]
   N6 --> N7["N07 Exposure + Highlight recovery (reconstruct)"]
   N7 --> N8["N08 Tone: HL/Sh/Whites/Blacks\n(local Laplacian / guided filter) + Contrast"]
-  N8 --> N9["N09 Tone curve (RGB + per-channel, scene->display)"]
+  N8 --> N9["N09 Tone curve (RGB + per-channel; encode/decode quanh LUT, không DRT — Q-P05-03)"]
   N9 --> N10["N10 Presence: Texture/Clarity/Dehaze"]
   N10 --> N11["N11 HSL 8 kênh + Vibrance/Saturation"]
   N11 --> N12["N12 Color grading 3-way (+ blending/balance)"]
@@ -38,7 +38,7 @@ Ghi chú thứ tự: Geometry (N17) đặt **sau** local/retouch để mask & br
 
 ## 2. Quy ước chung
 - **Định dạng nội bộ:** `RGBA16Float` (working) trên GPU; mosaic `R16Uint` / `R32Float`; mask `R8Unorm`/`R16Float`; LUT `texture_3d<f32>` 33³ (RGBA16F).
-- **Không gian làm việc:** linear **ProPhoto RGB (ROMM)** D50, scene-referred, giá trị ≥ 0 không clamp. Lý do & chi tiết: 03_COLOR_SCIENCE.
+- **Không gian làm việc:** linear **Rec.2020** D65 (DEC-019), scene-referred, giá trị ≥ 0 không clamp. Lý do & chi tiết: 03_COLOR_SCIENCE.
 - **Cache key:** `key(node) = blake3( node_id ‖ schema_ver ‖ canonical_json(params_subtree) ‖ key(input_nodes) ‖ roi/scale )`. `Interactive` và `Settled` có `scale` khác nhau → key khác.
 - **Chi phí** ghi cho **24 MP trên GPU tham chiếu** (RTX 3050 / ~9 TFLOPS; iGPU Iris Xe ≈ ×3–4 chậm hơn) ở full-res; preview 2.5 MP ≈ /10.
 - Tham số: tên theo `snake_case`, range khai báo trong `ParamSchema` (sinh từ 1 file `params.schema.json` dùng chung Rust ↔ TS ↔ tooltip).
@@ -52,12 +52,12 @@ Ghi chú thứ tự: Geometry (N17) đặt **sau** local/retouch để mask & br
 | N01 | Black/White level | `(v − black_per_channel)/(white − black)`; xử lý pattern black khác nhau theo kênh CFA; clamp âm→0 sau trừ nhiễu pattern | GPU compute (1 pass) | < 1 ms | không | – (từ metadata) |
 | N02 | Lens correction | lensfun: vignetting (poly), TCA (poly), distortion (ptlens). Vignette & TCA áp ở mosaic/RGB; distortion áp ở bước sampling cuối N17 (gộp với crop, 1 lần resample) | GPU | 3–6 ms | không | `lens:{enable, profile_id|auto, distortion:%, vignette:%, ca:bool}` |
 | N03 | Denoise | (a) cổ điển: **wavelet (À trous) 4 scale** theo luminance/chroma, ngưỡng theo ISO model (Poisson-Gauss noise profile hiệu chỉnh theo camera); (b) AI: tile 512² overlap 32 trên mosaic/linear RGB (xem 04) | GPU (a) / ONNX (b) | (a) 15–30 ms; (b) 1.5–6 s | ★ | `denoise:{luma:0–100, luma_detail, chroma:0–100, mode:"classic"\|"ai", ai_strength}` |
-| N04 | Demosaic | **Bayer:** RCD (mặc định, nhanh) / AMaZE (chất lượng, chọn khi export & zoom 100%). **X-Trans:** Markesteijn 1-pass cho preview, 3-pass cho export; đều là compute shader theo tile 64×64 với shared memory. Half-size mode (binning 2×2) cho preview nhanh | GPU | RCD 8 ms; AMaZE 22 ms; Markesteijn-3 60–90 ms; half-size 1 ms | ★★ (output RGBA16F 192MB @24MP) | `demosaic:{algo:"auto"\|"rcd"\|"amaze"\|"markesteijn1"\|"markesteijn3", false_color_suppress:0–3}` |
+| N04 | Demosaic | **Bayer:** RCD (mặc định, nhanh) / HQ (Menon 2007 clean-room; chất lượng, chọn khi export & zoom 100%; `amaze` chỉ còn là alias khi nạp — DEC-024). **X-Trans:** Markesteijn 1-pass cho preview, 3-pass cho export; đều là compute shader theo tile 64×64 với shared memory. Half-size mode (binning 2×2) cho preview nhanh | GPU | RCD 8 ms; HQ 22 ms; Markesteijn-3 60–90 ms; half-size 1 ms | ★★ (output RGBA16F 192MB @24MP) | `demosaic:{algo:"auto"\|"rcd"\|"hq"\|"markesteijn1"\|"markesteijn3", false_color_suppress:0–3}` |
 | N05 | White balance | Nhân multipliers camera (R,G,B) từ temp/tint: ánh xạ (temp,tint)→xy→CCT→multipliers qua ma trận camera đã nội suy giữa 2 illuminant (DNG: A & D65). Slider hiển thị theo K và tint (−150..150) | GPU (point op) | < 1 ms | gộp N05+N06 (1 pass) | `wb:{mode:"as_shot"\|"auto"\|"custom"\|"picker", temp_k:2000–50000, tint:-150..150}` |
-| N06 | Camera→Working | `M = M_work←XYZ_D50 · Bradford(adapt) · M_XYZ←cam(interp(T))` ; áp dụng DCP HueSatMap/LookTable nếu có profile (03). Gamut-compress nhẹ giá trị âm | GPU | < 1 ms (+3D LUT lookup ≈ 2 ms) | ★ (output của chuỗi N04–N06 = "scene-linear base") | `profile:{id:"adobe_standard"\|"vn_neutral"\|"dcp:<hash>", intensity:0–100}` |
+| N06 | Camera→Working | `M = M_work←XYZ_D50 · Bradford(adapt) · M_XYZ←cam(interp(T))` ; áp dụng DCP HueSatMap/LookTable nếu có profile (03). Gamut-compress nhẹ giá trị âm | GPU | < 1 ms (+3D LUT lookup ≈ 2 ms) | ★ (output của chuỗi N04–N06 = "scene-linear base") | `profile:{id:"camera_matrix"\|"vn_neutral"\|"dcp:<hash>", intensity:0–100}` |
 | N07 | Exposure & HL reconstruct | `rgb *= 2^EV`; highlight reconstruction: khi kênh bão hòa, dùng tỉ lệ kênh còn lại + lan truyền "inpaint-opposed" (darktable-style) 2 mức | GPU | 1–3 ms | không | `exposure:{ev:-5..5, hl_reconstruct:"off"\|"clip"\|"opposed"}` |
 | N08 | Tone (HL/Sh/W/B/Contrast) | **Local tone mapping bằng Laplacian pyramid cục bộ** (Paris 2011) *hoặc* **guided filter** (r tỉ lệ 1.5% cạnh dài, ε=0.02) trên luminance (log). Highlights/Shadows: remap detail-preserving: `L' = base' + detail`, `base' = f_hl(base)·f_sh(base)`. Whites/Blacks: điểm trắng/đen mềm. Contrast: S-curve pivot 0.18 trong log, độ mạnh kiểm soát. Preview Interactive dùng guided filter (≈4×nhanh) | GPU (pyramid 6–8 level; 12 pass) | Local Laplacian 45–80 ms; guided 12 ms | ★ | `tone:{highlights,shadows,whites,blacks,contrast: -100..100, method:"auto"\|"llf"\|"guided"}` |
-| N09 | Tone curve | Spline đơn điệu (Fritsch-Carlson / PCHIP) tối đa 16 điểm × 4 curve (RGB, R, G, B), bake thành LUT 1D 4096 entry; áp ở không gian "display-referred tạm" (filmic-like log encode trước, giải sau) để curve hành xử như LR | GPU (1D LUT) | < 1 ms | gộp N09–N12 nếu ≥ 3 node unchanged (shader fusion) | `curve:{rgb:[[x,y]..], r:[..], g:[..], b:[..], point_curve_preset}` |
+| N09 | Tone curve | Spline đơn điệu (Fritsch-Carlson / PCHIP) tối đa 16 điểm × 4 curve (RGB, R, G, B), bake thành LUT 1D 4096 entry; áp trong không gian encode quanh LUT (encode trước, decode sau — không có DRT ở N09; DRT chỉ ở N18, Q-P05-03) | GPU (1D LUT) | < 1 ms | gộp N09–N12 nếu ≥ 3 node unchanged (shader fusion) | `curve:{rgb:[[x,y]..], r:[..], g:[..], b:[..], point_curve_preset}` |
 | N10 | Texture/Clarity/Dehaze | Texture: tăng biên tần số mịn (DoG σ≈1–2px relative) có bảo vệ da (giảm 50% trên mask da khi bật `skin_protect`). Clarity: unsharp mask bán kính lớn (σ≈2.5% cạnh) trên L, theo mid-tones. Dehaze: dark channel prior (patch 15×15 → refine guided) → ước lượng truyền t, A | GPU | 8 / 10 / 25 ms | không | `presence:{texture,clarity,dehaze:-100..100, skin_protect:bool}` |
 | N11 | HSL & Vibrance | 8 dải hue (Đỏ, Cam, Vàng, Lục, Aqua, Lam, Tím, Magenta) với **hàm trọng số cosine mềm** trên hue LCh/Okhsl; H/S/L offset mỗi dải. Vibrance: tăng sat theo `(1−sat)^γ` và **trọng giảm quanh hue da (≈ 20°–50° Okhsl)**. Saturation global | GPU (Okhsl conversion ≈ 3 ms) | 4 ms | không | `hsl:{red..magenta:{h,s,l:-100..100}}, vibrance, saturation` |
 | N12 | Color grading | 3-way (Shadows/Mids/Highlights wheels: hue 0–360, sat 0–100, lum) + Global; `blending 0–100`, `balance -100..100`; tách vùng theo luminance mềm (smoothstep) | GPU | 2 ms | không | `grading:{shadows,mids,highlights,global:{h,s,l}, blending, balance}` |
@@ -76,7 +76,7 @@ Các point-op liền nhau không cần texture trung gian: N05+N06, N07, N09, N1
 ### 3.2 Phụ thuộc không gian (cần halo)
 | Node | Halo (px @ scale) | Ghi chú |
 |---|---|---|
-| N04 Demosaic AMaZE | 16 | tile 64+2·16 |
+| N04 Demosaic HQ | 16 | tile 64+2·16 |
 | Markesteijn-3 | 24 | |
 | N03 wavelet 4 scale | 2^4·2 = 32 | |
 | N08 LLF 8 level | 2^8 → dùng pyramid toàn ảnh, tile export dùng **ảnh thấp tần tính toàn cục** (xem §6.3) | |
@@ -168,7 +168,7 @@ Ngân sách tổng cho phép:
 | RAM idle (không ảnh) | ≤ 350 MB (webview ≈ 150, Rust ≈ 60, wgpu context ≈ 80, dư) — NFR < 400 MB |
 | RAM với 1 ảnh 24MP đang edit | ≤ 800 MB |
 | RAM với ảnh 102MP | ≤ 1.8 GB (mosaic + session + decode transient) |
-| VRAM interactive | ≤ 0.45 · VRAM, tối đa 1.5 GB; iGPU dùng shared memory: tối đa 1 GB |
+| VRAM interactive | ≤ 0.45 · VRAM, tối đa 1.5 GB; iGPU dùng shared memory: cache budget = min(0.25·RAM, 1 GB) (Follow-up P04) |
 | AI model resident | ≤ 600 MB tổng (xem 04), unload sau 60 s không dùng |
 Khi vượt: (1) evict L1/L0 tile, (2) hạ preview xuống L3, (3) cảnh báo "ảnh lớn, chế độ tiết kiệm RAM".
 

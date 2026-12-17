@@ -86,18 +86,18 @@ So với golden đã duyệt (cùng adapter-class). Gate = fail CI nếu vượt
 
 Ngoài ra **parity CPU vs GPU** dùng ngưỡng `03` (PIPE-001…011), nới theo adapter-class:
 
-| Adapter-class | Hệ số nới ngưỡng | Ví dụ |
+| Adapter-class (đổi tên theo Q-P03-09; Tier NFR-025 dùng cho hiệu năng) | Hệ số nới ngưỡng | Ví dụ |
 |---|---|---|
-| A: GPU rời NVIDIA/AMD hiện đại | ×1.0 | RTX 3060/4070 |
-| B: iGPU Intel/AMD | ×1.5 | Iris Xe, Radeon 680M |
-| C: GPU cũ (GTX 1650) | ×1.25 | |
-| D: Software (WARP/llvmpipe) | ×2.0 | CI |
+| AC-dgpu: GPU rời NVIDIA/AMD hiện đại | ×1.0 | RTX 3060/4070 |
+| AC-igpu: iGPU Intel/AMD | ×1.5 | Iris Xe, Radeon 680M |
+| AC-legacy: GPU cũ (GTX 1650) | ×1.25 | |
+| AC-sw: Software (WARP/llvmpipe) | ×2.0 | CI |
 
 Mỗi adapter-class có thư mục golden riêng khi sai khác vượt ngưỡng parity không thể thu hẹp (do f16/FMA khác nhau); ưu tiên giảm bằng thiết kế shader (f32 tại điểm nhạy).
 
 ## 5. Phân tầng so sánh
-1. **Fast (PR):** 40 ảnh 2MP × recipe cốt lõi, adapter D (WARP) → ~6 phút.
-2. **Nightly:** toàn bộ 120 ảnh × recipes, adapter D + A (self-hosted).
+1. **Fast (PR):** 40 ảnh 2MP × recipe cốt lõi, adapter AC-sw (WARP) → ~6 phút.
+2. **Nightly:** toàn bộ 120 ảnh × recipes, adapter AC-sw + AC-dgpu (self-hosted).
 3. **Release/RC:** full-res 25 ảnh × recipes × mọi adapter-class Tier-1; thêm xem mắt người (visual review sheet).
 4. Mỗi lần so sánh sinh **báo cáo HTML**: lưới [Golden | Actual | Diff heatmap ΔE | Metric], sắp theo mức vi phạm, có zoom 100% và toggle A/B.
 
@@ -139,7 +139,7 @@ on:
   schedule: [{ cron: '0 18 * * *' }]   # nightly 01:00 ICT
 jobs:
   golden-fast:
-    runs-on: windows-latest        # WARP adapter (class D)
+    runs-on: windows-latest        # WARP adapter (class AC-sw)
     steps:
       - uses: actions/checkout@v4
         with: { lfs: false }

@@ -112,7 +112,7 @@ pub trait ModelDownloader {
 
 // ─────────────────────────── Provider selection & budget ───────────────────────────
 #[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum UserProviderPref { Auto, Gpu, Cpu }
-pub struct ProviderPrefs { pub pref: UserProviderPref, pub adapter_luid: Option<u64>, pub force_fp32: bool }
+pub struct ProviderPrefs { pub pref: UserProviderPref, pub adapter_luid: Option<u64> /* None = ai.adapter follow_pipeline */, pub force_fp32: bool }
 
 pub trait ProviderSelector: Send + Sync {
     fn adapters(&self) -> &[AdapterInfo];

@@ -2,7 +2,7 @@
 id: SPEC-P12
 title: Xuất ảnh — encoder JPEG/TIFF/PNG (AVIF tùy chọn), resize + output sharpening, metadata EXIF/XMP, nhúng ICC, đặt tên và ghi tệp an toàn
 status: Draft
-version: 0.1
+version: 0.2
 owner: Tech Lead (A) · Core Engineer (R, encoder/metadata) · Image Scientist (R, resize/sharpen) · Frontend Engineer (R, hộp thoại) · QA (C) · Legal (C, codec/metadata)
 refs:
   fr: [FR-140, FR-141, FR-142, FR-143, FR-144, FR-145, FR-146, FR-147, FR-139, FR-009]
@@ -34,7 +34,7 @@ P12 sở hữu: kiểu `ExportSettings`, lõi job xuất (`exp_start`/`exp_cance
   - HEIF/HEVC encode (Q-P12-01), WebP (FR-140 ghi v1; libwebp chưa có trong BOM — Q-P12-02), JPEG XL encode, contact sheet (FR-149).
   - Watermark chữ/ảnh (FR-146 — v1), watermark dùng thử (FR-183, thuộc spec License).
   - Preset mạng xã hội theo thông số nền tảng cập nhật (FR-148 — v1; P12 chỉ cung cấp 3 preset cơ bản FR-144).
-  - Màn hình hàng đợi nhiều job, tạm dừng/tiếp tục, tiếp tục sau crash, batch apply/sync (U08, `exp_pause`/`exp_resume`/`exp_queue_list`).
+  - Màn hình hàng đợi nhiều job, tạm dừng/tiếp tục, tiếp tục sau crash, batch apply/sync (U08, `exp_pause`/`exp_resume`/`exp_queue_list`). Các `kind` do U08 điều phối (`batch.sync`, `batch.autosync`, `batch.face_group`) không do P12 phát — P12 chỉ phát `export.single|export.batch` và cung cấp điểm dừng (REQ-P12-30); giao diện `exp_pause`/`exp_resume`/`exp_queue_list` thuộc U08.
   - Soft-proof, CMYK, ICC máy in tùy ý làm đích (v1, P04 Q-P04-06).
   - Pipeline render/tile/ngân sách VRAM (P11); đích màu N18 (P04).
 
@@ -42,7 +42,7 @@ P12 sở hữu: kiểu `ExportSettings`, lõi job xuất (`exp_start`/`exp_cance
 | ID | Loại | Yêu cầu | Nguồn |
 |---|---|---|---|
 | REQ-P12-01 | Ubiquitous | `ExportSettings` SHALL được định nghĩa bằng Rust (`literaw-io::export::settings`, `serde` + `schemars`), JSON Schema và kiểu TS SHALL được sinh; `exp_start`/`exp_estimate` SHALL từ chối toàn bộ settings không hợp lệ bằng `E_INVALID_ARG{path, reason}` trước khi tạo job. | DEC-012, FR-140 |
-| REQ-P12-02 | Event | WHEN `exp_start{imageIds\|sessionIds, settings}` hợp lệ, hệ thống SHALL trả `{jobId, total}` ≤ 100 ms, chụp `paramsVersion` của mỗi ảnh tại thời điểm bắt đầu (chỉnh tiếp không ảnh hưởng job), và phát `job://progress{jobId, kind:'export.single'\|'export.batch', done, total, etaS, current:imageId}` ≤ 10 lần/s. | FR-139, DEC-030, BR-035 |
+| REQ-P12-02 | Event | WHEN `exp_start{imageIds\|sessionIds, settings}` hợp lệ, hệ thống SHALL trả `{jobId, total}` ≤ 100 ms, chụp `paramsVersion` của mỗi ảnh tại thời điểm bắt đầu — và, nếu có `paramsSnapshot`, dùng bản chụp đó thay cho `paramsVersion` (REQ-P12-29) — (chỉnh tiếp không ảnh hưởng job), và phát `job://progress{jobId, kind:'export.single'\|'export.batch', done, total, etaS, current:imageId}` ≤ 10 lần/s. | FR-139, DEC-030, BR-035, CHG-008 |
 | REQ-P12-03 | Ubiquitous | Mỗi tệp xuất SHALL được ghi vào tệp tạm `.<tên>.literaw-tmp` cùng thư mục đích, `FlushFileBuffers`, rồi đổi tên nguyên tử sang tên cuối; không thời điểm nào tệp mang tên cuối chứa dữ liệu dở dang; tệp tạm mồ côi (> 24 h hoặc của job đã kết thúc) SHALL được dọn khi khởi động/khi xuất lại vào thư mục đó. | NFR-029, BR-019, TC-E2E-007 |
 | REQ-P12-04 | Ubiquitous | Xuất SHALL không mở ảnh gốc hay sidecar ở chế độ ghi và SHALL không thay đổi nội dung, mtime của chúng. | BR-020, NFR-029 |
 | REQ-P12-05 | Ubiquitous | JPEG SHALL mã hóa bằng libjpeg-turbo (crate `turbojpeg`, cùng DLL libjpeg-turbo với LibRaw nếu tương thích ABI — Q-P12-07) 8-bit, chất lượng 1–100 (mặc định 92), subsampling `auto` (4:4:4 khi chất lượng ≥ 90, 4:2:0 khi thấp hơn) \| 4:4:4 \| 4:2:2 \| 4:2:0, Huffman tối ưu, baseline; tùy chọn progressive. | FR-140, 06_DATA_MODEL §7 |
@@ -69,6 +69,8 @@ P12 sở hữu: kiểu `ExportSettings`, lõi job xuất (`exp_start`/`exp_cance
 | REQ-P12-26 | Ubiquitous | `exp_estimate` SHALL trả `{bytes, seconds}` với sai số dung lượng ≤ ±25 % (JPEG/AVIF, từ encode thử ảnh L3) và ±5 % (TIFF/PNG không nén); thời gian từ bảng tốc độ đo của máy. | FR-140 |
 | REQ-P12-27 | Ubiquitous | Settings xuất gần nhất SHALL được ghi nhớ trong `settings.export` (06 §7: `quality:92`, `sharpen_for:"screen"`, `embed_icc:true`, `strip_gps:true` → ánh xạ `metadata.policy`), và hộp thoại SHALL mở với giá trị đó. | FR-144, 06_DATA_MODEL §7 |
 | REQ-P12-28 | Ubiquitous | Mọi control hộp thoại Xuất SHALL có `ToolKey` 4 trường (DEC-007, tooltip ngắn ≤ 80 ký tự — DEC-010) trỏ tới `10-xu-ly-hang-loat-va-xuat-anh#xuat-anh`, điều khiển được hoàn toàn bằng bàn phím; log/event của job SHALL không chứa đường dẫn hay tên tệp (chỉ `jobId`, `imageId`). | DEC-007, DEC-010, NFR-048, NFR-051, NFR-056 |
+| REQ-P12-29 | Event | WHEN `exp_start` có `paramsSnapshot?: Record<ImageId, ParamsJson>`, hệ thống SHALL xuất mỗi ảnh theo tham số trong bản chụp (không đọc lại sidecar/session), từ chối `E_INVALID_ARG{path}` nếu thiếu khóa cho ảnh nào trong `imageIds`; vắng `paramsSnapshot` ⇒ hành vi cũ (chụp `paramsVersion`). Không đổi `ExportSettings`. | CHG-008, DEC-110, AC-U08-17 |
+| REQ-P12-30 | Event | WHEN nhận pause/cancel, lõi xuất SHALL ngừng nhận ảnh mới, hủy ảnh dở và xóa tệp tạm `.literaw-tmp` ≤ 2 s (mục tiêu hủy ≤ 200 ms theo REQ-F04-11); khi resume SHALL xuất lại ảnh dở từ đầu. | CHG-008, REQ-P12-03, REQ-F04-11 |
 
 ## 4. Tiêu chí chấp nhận (Given/When/Then)
 - **AC-P12-01** (REQ-P12-01) — Given 40 settings sai (quality 0/101, bits 12, colorSpace "prophoto", template `{foo}`, resize âm, AVIF khi flag tắt…), When `exp_start`, Then mỗi lệnh trả `E_INVALID_ARG` với `path` đúng và không tạo job; schema sinh khớp Rust (`gen-contracts` không diff).
@@ -115,6 +117,10 @@ P12 sở hữu: kiểu `ExportSettings`, lõi job xuất (`exp_start`/`exp_cance
   - Kiểm chứng: TC-E2E-EXP-003, TC-INT-EXP-009
 - **AC-P12-22** (REQ-P12-28) — Given hộp thoại Xuất, When chạy lint `require-help-key` + `no-literal-ui-string`, axe, và thao tác chỉ bằng bàn phím (Tab, mũi tên, Enter, Esc), Then mọi control có 4 trường tooltip (ngắn ≤ 80 ký tự), 0 lỗi axe nghiêm trọng, xuất thành công không dùng chuột.
   - Kiểm chứng: TC-UNIT-UI-003, TC-E2E-EXP-004
+- **AC-P12-23** (REQ-P12-29) — Given job 20 ảnh xếp hàng kèm `paramsSnapshot`, When kill app giữa job, sửa sidecar 3 ảnh rồi tiếp tục job, Then 3 ảnh đó xuất theo bản chụp (không theo sidecar mới); `paramsSnapshot` thiếu khóa một ảnh → `E_INVALID_ARG{path}`, không tạo job; không `paramsSnapshot` → hành vi như AC-P12-02.
+  - Kiểm chứng: TC-INT-EXP-010 (đề xuất, `paramsSnapshot`)
+- **AC-P12-24** (REQ-P12-30) — Given job đang ở ảnh dở, When pause/cancel, Then ngừng nhận ảnh mới, ảnh dở bị hủy và `.literaw-tmp` bị xóa ≤ 2 s; resume xuất lại ảnh dở từ đầu, các ảnh đã xong còn nguyên.
+  - Kiểm chứng: TC-INT-EXP-008, TC-INT-EXP-011 (đề xuất, resume)
 
 ## 5. Ngân sách phi chức năng
 | Chỉ số | Mục tiêu | Cách đo | TC |

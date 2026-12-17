@@ -29,5 +29,5 @@
 `radius_out_of_range`, `region_too_large` (bbox remove > 25 % ảnh), `too_many_ops` (`max: 1000`), `source_outside_image`, `stroke_budget` (ngân sách M01), `mode_engine_mismatch`. `E_AI_FAILED.reason`: `license_gate`, `inference`, `vram`. `E_MODEL_REQUIRED{modelId}` khi `engine:'ai'` tường minh mà model chưa có.
 
 ## 4. Node & sidecar (cần CHG — không sửa ở spec này)
-- **N04R** (đề xuất): giữa NR cổ điển (DEC-054) và N05 WB; `NodeKind::Mixed`; tham số = `heal.ops[]` (canonical JSON) + `impl_version`. Regex NodeId P02 đề xuất `^(N\d{2}[DR]?|A\d{2})$`.
+- **N04R** (CHG-006, REQ-P02-40/-41): giữa N04N (NR cổ điển, DEC-054/CHG-005) và N05 WB; `NodeKind::Mixed`; tham số = `heal.ops[]` (canonical JSON) + `impl_version`. Regex NodeId P02 `^(N\d{2}[DNR]?|A\d{2})$`.
 - **Sidecar P13:** section gốc `heal` theo `heal.schema.json`; tài liệu không có `heal` ≡ `{ops:[]}`; JSON Patch History trên `/heal/ops/<i>`.

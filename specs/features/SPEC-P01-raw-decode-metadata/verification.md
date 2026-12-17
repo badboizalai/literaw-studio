@@ -24,6 +24,7 @@ date:
 | AC-P01-13 | REQ-P01-19 | TC-INT-RAW-013, TC-INT-RAW-011 | Chưa chạy | |
 | AC-P01-14 | REQ-P01-01 | TC-PERF-RAW-001 | Chưa chạy | |
 | AC-P01-15 | REQ-P01-17 | TC-UNIT-RAW-009 | Chưa chạy | |
+| AC-P01-17 | REQ-P01-21 | TC-UNIT-RAW-016 | Chưa chạy | |
 | AC-P01-16 | REQ-P01-20 | TC-INT-RAW-007, TC-INT-RAW-011 | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-RAW-005…016 (005 CFA P, 006 limits E, 007 cancel E, 008 fast_hash P, 009 span redaction E, 010–013 fuzz F, 014 sniff E, 015 cblack/DNG E, 016 meta↔schema S), TC-PERF-RAW-001…004.
@@ -54,6 +55,9 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-P01-01…09; danh sách máy ảnh không hỗ trợ đã biết (vd. NEF HE* nếu có).
+- V-P01-Q02: kết quả đo/xác nhận từ Q-P01-02 phải ghi vào báo cáo xác minh trước khi Release (xem spec §9).
+- V-P01-Q08: kết quả đo/xác nhận từ Q-P01-08 phải ghi vào báo cáo xác minh trước khi Release (xem spec §9).
+- V-P01-Q09: kết quả đo/xác nhận từ Q-P01-09 phải ghi vào báo cáo xác minh trước khi Release (xem spec §9).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___

@@ -31,8 +31,14 @@ date:
 | AC-P13-20 | REQ-P13-26 | TC-UNIT-SIDE-016 | Chưa chạy | |
 | AC-P13-21 | NFR-013 | TC-INT-IO-012, TC-PERF-SIDE-001 | Chưa chạy | |
 | AC-P13-22 | NFR-030 | TC-INT-IO-002, TC-E2E-006 | Chưa chạy | |
+| AC-P13-23 | REQ-P13-27, -28, -29 | TC-UNIT-SIDE-021, TC-UNIT-SIDE-022 | Chưa chạy | |
+| AC-P13-24 | REQ-P13-30, -31, -32 | TC-UNIT-SIDE-022, TC-UNIT-SIDE-008 | Chưa chạy | |
+| AC-P13-25 | REQ-P13-34, -35, -38 | TC-UNIT-SIDE-016, -020, -023, -024 | Chưa chạy | |
+| AC-P13-26 | REQ-P13-36, -37, -39, -40 | TC-UNIT-SIDE-025 (đề xuất) | Chưa chạy | |
+| AC-P13-27 | REQ-P13-41, -42 | TC-UNIT-SIDE-026 (đề xuất), TC-INT-BAT (U08) | Chưa chạy | |
+| AC-P13-28 | REQ-P13-43 | TC-UNIT-SIDE-027 (đề xuất) | Chưa chạy | |
 
-**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-SIDE-007…016 (016 = fuzz, loại F), TC-INT-IO-016, TC-PERF-SIDE-001…003.
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-SIDE-007…016 (016 = fuzz, loại F; mở rộng proptest `migrate_v1_to_v2`/`v2_to_v3`), TC-UNIT-SIDE-020 (migrate face_index), -021 (ghép faceId/IoU/unbound), -022 (round-trip v2/v3 + `maskset_hash`), -023 (mở v2/v3 bởi app cũ → readonly), -024 (migrate rating −1 → reject), -025 (heal ≤ 1000 op, retouch nguyên, `context_id`), -026 (`last_batch_id`: round-trip, giữ trường lạ, `edited_after_batch`), TC-INT-IO-016, TC-PERF-SIDE-001…003.
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
@@ -57,6 +63,7 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-P13-01…10; CHG: 06 §1.1 (ví dụ model ĐỎ), 06 §2 (200 entry, `history.*`), NFR-030, TC-UNIT-SIDE-004.
+- V-P13-Q08: kết quả đo/xác nhận từ Q-P13-08 phải ghi vào báo cáo xác minh trước khi Release (xem spec §9).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___

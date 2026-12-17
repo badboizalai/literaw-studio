@@ -154,7 +154,7 @@ flowchart LR
 | **Preview frames** | xem §6.2 | Khung ảnh preview | trọng tâm |
 | **Custom protocol** | `literaw://thumb/{id}`, `literaw://mask/{session}/{mask}` | `<img>` thumbnail, overlay mask | cache HTTP-like, ETag theo version |
 
-Quy tắc: tham số UI → core là **patch** (`{"path":"tone.exposure","value":0.35}`) chứ không gửi toàn bộ cây. Mỗi mutation trả về `params_version` (u64) để UI loại bỏ phản hồi cũ.
+Quy tắc: tham số UI → core là **JSON Merge Patch** (RFC 7386; vd. path `exposure.ev` → `{"exposure":{"ev":0.35}}`) chứ không gửi toàn bộ cây; **History** lưu RFC 6902 (JSON Patch) kèm `old` (diff) — (Q-F04, DEC-027). Mỗi mutation trả về `paramsVersion` (u64) để UI loại bỏ phản hồi cũ. Tên command/event/field ở §6.2 theo `07-engineering/05_API_CONTRACTS`.
 
 ### 6.2 Đưa preview frame lên UI — đánh giá phương án
 | Tiêu chí | A. wgpu surface native (child window / DComp) | B. Shared texture / shared buffer vào webview | C. Compressed frame streaming (custom protocol) |
@@ -188,7 +188,7 @@ sequenceDiagram
   RS->>RT: RenderJob(gen N)
   RT->>RT: chạy node dirty (cache hit các node trước)
   RT->>SB: readback -> slot k (RGBA8)
-  RT-->>UI: event preview://frame {gen:N, slot:k, w,h, version}
+  RT-->>UI: event dev://preview-frame {gen:N, slot:k, w,h, version}
   UI->>UI: WebGL texSubImage2D(slot k) + vẽ
   Note over UI,RT: Pan/zoom xử lý hoàn toàn ở WebGL, chỉ gửi preview_set_viewport khi cần độ phân giải mới
 ```
@@ -216,9 +216,9 @@ pub enum CoreError {
 }
 ```
 - Mỗi crate có enum lỗi riêng (`thiserror`); `anyhow` chỉ ở `literaw-app` & tools.
-- Biên IPC: `CoreError` → `IpcError { code: "E_DECODE_UNSUPPORTED_CAMERA", message_key: "error.decode.unsupported_camera", params: {...}, severity, recoverable }`. **UI dịch bằng `message_key`** (i18n), không hiển thị chuỗi Rust. Danh mục mã lỗi trong 05_API_CONTRACTS.
+- Biên IPC: `CoreError` → `IpcError { code: "E_DECODE_UNSUPPORTED_CAMERA", message_key: "common.error.decode_unsupported_camera", params: {...}, severity, recoverable }`. **UI dịch bằng `message_key`** (i18n), không hiển thị chuỗi Rust. Danh mục mã lỗi trong 05_API_CONTRACTS.
 - Phân loại: `Recoverable` (toast + retry), `Degraded` (tính năng tắt, banner), `Fatal` (dialog + lưu sidecar + khuyến nghị khởi động lại).
-- **Auto-save**: params ghi sidecar debounce 800 ms và khi đóng ảnh; ghi atomic (`.tmp` → rename); giữ `.literaw.json.bak` 1 bản.
+- **Auto-save**: params ghi sidecar debounce 1 s (max-wait 2 s) và khi đóng ảnh, không WAL ở MVP; ghi atomic (`.tmp` → rename); giữ `.literaw.json.bak` 1 bản.
 - Không `unwrap()/expect()` ngoài test (clippy deny); `panic = "unwind"` ở release để bắt được.
 
 ## 8. Cấu hình & bản địa hóa

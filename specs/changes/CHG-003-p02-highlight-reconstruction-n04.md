@@ -2,7 +2,7 @@
 id: CHG-003
 title: Chuyển highlight reconstruction từ N07 sang cuối node demosaic N04 (giai đoạn H)
 spec: SPEC-P02
-status: Review            # Draft|Review|Approved|Merged|Rejected
+status: Merged            # Draft|Review|Approved|Merged|Rejected
 owner: Tech Lead (A/R) · Imaging Lead (C) · Color Scientist (C)
 ---
 # CHG-003 — Highlight reconstruction ở cuối N04

@@ -16,20 +16,20 @@ per face: faceId u64, n u16 (=478), pad u16, then n × (x f32, y f32, z f32) chu
 ```
 - Chỉ phục vụ overlay FR-104; không ghi ra đĩa từ UI; UI giải phóng khi đóng overlay.
 
-## 3. Graph node (đề xuất CHG SPEC-P02 — spec Q6)
+## 3. Graph node (CHG-001, REQ-P02-23…32 — spec Q6)
 | Node | Kind | Inputs | Sections hash | Cache | Ghi chú |
 |---|---|---|---|---|---|
 | `A01` AnalysisImage | Mixed | source pyramid | `geometry.orientation`, `lens.profile` (chỉ id/profile, không slider %) | Normal | độc lập tham số sáng tạo |
 | `A02` FaceAnalysis | Ai | A01 | `ai.face` (group_mode, thresholds) | High (+ AiResultCache đĩa) | output `FaceSet` |
 - N14/N15 thêm input `A02` (qua M04 `A03`/`A04`). `PathToNodeMap`: `/ai/face/*` → A02.
 
-## 4. Sidecar (đề xuất CHG SPEC-P13 — spec Q7)
+## 4. Sidecar (CHG-002, REQ-P13-27…30 — spec Q7)
 ```json
 "retouch": { "layers": [ { "type": "skin_smooth", "face_ref": { "faceId": "9f3c…", "bboxNorm": [0.41, 0.22, 0.12, 0.18] }, "params": { } } ] },
 "ai": { "face": { "group_mode": false, "max_landmark_faces": 16 } }
 ```
 - Sidecar **không** lưu landmark (chỉ `faceId` + hộp để ghép lại); landmark tái tạo từ cache/tính lại (xác định).
-- Mask AI tham chiếu mặt (06_DATA_MODEL `ai.face_index`) → thay bằng `face_ref` (migration ghép IoU ≥ 0,5).
+- Mask AI tham chiếu mặt (06_DATA_MODEL `ai.face_index`) → thay bằng `face_ref` (CHG-002: bỏ `face_index`; `migrate_v1_to_v2` đặt `faceId: "legacy:k"`, ghép theo `faceId` rồi IoU ≥ 0,5, không ghép được → `unbound`, không xoá).
 
 ## 5. Event
 - Dùng `job://*` (F04). Không event riêng cho landmark. Khi `FaceSet` bị vô hiệu do xoay/lens: `dev://params-changed` đã có; UI gọi lại `ret_analyze_faces`.

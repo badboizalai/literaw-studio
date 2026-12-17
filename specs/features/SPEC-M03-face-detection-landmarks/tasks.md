@@ -92,9 +92,9 @@ flowchart LR
 - **DoD:** [ ] cache hit ≤ 5 ms
 - **Trạng thái:** Todo
 
-## T-M03-08 — Graph node A01/A02 (sau CHG P02) + vô hiệu khi xoay/lens + ghép faceId
+## T-M03-08 — Graph node A01/A02 (theo CHG-001) + vô hiệu khi xoay/lens + ghép faceId
 - **Refs:** REQ-M03-15, AC-M03-02, AC-M03-10, Q6, Q7
-- **Depends:** T-M03-07; CHG SPEC-P02 (node A*) và CHG SPEC-P13 (`face_ref`) Approved
+- **Depends:** T-M03-07; CHG-001 (node A*) và CHG-002 (`face_ref`) Approved; liên kết T-P02-CHG1-04, T-P13-CHG2-03
 - **Files:** `crates/literaw-core/src/graph/nodes_ai.rs`, `crates/literaw-pipeline/src/nodes/a01_a02.rs`, `crates/literaw-core/tests/graph_ai_nodes.rs`
 - **Mô tả:** Đăng ký node; PathToNodeMap `/ai/face/*`; `match_faces` IoU ≥ 0,5; không ghép được → tắt layer + cảnh báo.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust

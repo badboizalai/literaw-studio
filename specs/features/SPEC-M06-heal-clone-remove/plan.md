@@ -22,7 +22,7 @@ version: 0.1
 ### 2.1 Vị trí mã
 - `literaw-retouch::heal` — `HealEngine` (API thuần, REQ-M06-18), `source_pick.rs`, `clone.rs`, `poisson.rs` (multigrid CPU f64), `inpaint_classic/{pyramid,nnf,vote}.rs`, `inpaint_ai.rs` (ROI, `NeutralTransform`, gọi `InferenceService` M02), `noise_match.rs`, `visualize.rs`.
 - `literaw-gpu::shaders::heal/{clone,poisson_rb}.wgsl` — clone + smoother đỏ-đen (preview/L0 GPU).
-- `literaw-pipeline::nodes::n04r_heal` — node đề xuất N04R (CHG P02) đọc `heal.ops[]`, ghép vá cache theo tile.
+- `literaw-pipeline::nodes::n04r_heal` — node N04R (CHG-006) đọc `heal.ops[]`, ghép vá cache theo tile.
 - `literaw-retouch::heal::cache` — `HealPatchCache` (RAM LRU 256 MB) + cầu nối `AiResultCache` (đĩa, chỉ vá `ai`).
 - `src-tauri/commands/heal.rs`, `ui/src/lib/retouch/heal/*` (công cụ H/C/R, handle nguồn/đích, Visualize Spots).
 
@@ -52,8 +52,8 @@ flowchart LR
 - Vá `ai`: `AiResultCache` key = `(inpaint_ctx_hash, model@version)`; `inpaint_ctx_hash = blake3(upstream_key ‖ geom(op) ‖ ROI ‖ T_n ‖ key các thao tác trước có giao)`; không chứa provider (DEC-033).
 
 ### 2.5 Thay đổi cần duyệt (không sửa trong spec này)
-- CHG P02: NodeId `N04R` (mở rộng regex `^(N\d{2}[DR]?|A\d{2})$`), node kind `Mixed`; tách heal/clone khỏi `retouch.layers` (N15).
-- CHG P13: section gốc `heal{ops[]}`, migration rỗng; ngân sách payload (nét remove dùng `lrs1`, chung ngân sách 2 MiB của M01).
+- CHG-006 (P02): NodeId `N04R` (regex `^(N\d{2}[DNR]?|A\d{2})$`; dirty theo op: `heal.ops[k]` đổi → chỉ vùng op k và op chồng lấn phía sau; halo = bán kính vùng nguồn tối đa, P11), node kind `Mixed`; tách heal/clone khỏi `retouch.layers` (N15).
+- CHG-006 (P13, REQ-P13-36/-38): section gốc `heal{ops[]}` (≤ 1000 op, 1 entry History/op), migrate v2→v3 thêm `heal` rỗng; ngân sách payload (nét remove dùng `lrs1`, chung ngân sách 2 MiB của M01).
 - CHG 05_API_CONTRACTS: `ret_heal_spot`/`ret_blemish_apply.engine` → `heal_*`, `engine: auto|classic|ai`.
 - CHG FR-075 nếu Legal từ chối dataset: "Inpaint bằng LaMa" → "inpaint (cổ điển; AI khi có model sạch)".
 

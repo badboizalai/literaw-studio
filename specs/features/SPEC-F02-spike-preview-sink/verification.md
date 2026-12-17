@@ -92,3 +92,8 @@ date:
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  Frontend: ___
+
+## 8. Hạng mục kiểm chứng từ quyết định chốt 2026-12-17
+- [ ] V-Q3: Đo G1–G3 trên M-B và M-C (Windows thật); nếu thiếu M-C thì G2/G3 'chưa kết luận' và giữ Mode C mặc định.
+- [ ] V-Q5: Xác nhận lại ngưỡng G5 (≤ 80 MB) và luật 1% khung lỗi theo số đo Windows (TC-PERF-SPKPRV-003).
+- [ ] V-Q7: Xác minh phiên bản WebView2 tối thiểu hỗ trợ SharedBuffer và hành vi trên Windows 10 22H2 (NFR-022); ghi vào ADR của F02 (preview sink).

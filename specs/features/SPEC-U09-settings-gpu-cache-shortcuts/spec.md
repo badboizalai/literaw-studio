@@ -128,7 +128,7 @@ Người dùng có laptop 2 GPU (P5) muốn dùng GPU rời; người mới (P6)
 ## 7. Dữ liệu & hợp đồng
 - `contracts/settings.schema.json` — schema v2 đầy đủ, chủ sở hữu từng khối.
 - `contracts/settings_types.rs` — kiểu Rust nguồn sự thật (DEC-012), migration v1→v2.
-- `contracts/ipc-settings.md` — `settings_get/set/reset`, `gpu_list_adapters`, `gpu_select`, `cache_stats`, `app_clear_cache` (mở rộng), `paths_move`, event `settings://changed`, `gpu://switched`→ thay bằng `job://*` (DEC-030).
+- `contracts/ipc-settings.md` — `settings_get/set/reset/load_report`, `gpu_list_adapters`, `gpu_select`, `cache_stats`, `app_clear_cache` (mở rộng), `paths_move`, event `settings://changed`, `gpu://switched`→ thay bằng `job://*` (DEC-030).
 - `contracts/settings-sections.md` — registry mục, thứ tự, chủ sở hữu, từ khóa tìm kiếm.
 - `contracts/shortcuts.lightroom.json` — bộ phím "Kiểu Lightroom" (overlay lên `shortcuts.default.json` của U01).
 
@@ -140,11 +140,11 @@ Người dùng có laptop 2 GPU (P5) muốn dùng GPU rời; người mới (P6)
 - **Rủi ro:** phím tắt người dùng che phím mới ở bản cập nhật → lớp ghi đè chỉ lưu khác biệt; phím mới xung đột với ghi đè → hành động mới không được gán phím và có thông báo (Q-U09-04).
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q-U09-01 — Schema v2 (DEC-111 đề xuất): U09 sở hữu tệp, mỗi khối có spec chủ; bỏ `color.work_space` (DEC-019), `tooltip.mode` (F05), `cache.*` (DEC-042 + M02). Tech Lead duyệt và cập nhật 06_DATA_MODEL §7. — Tech Lead — S7
+- [x] Q-U09-01 (đã áp CHG-009, 2026-12-17) — Schema v2 (DEC-111 đề xuất): U09 sở hữu tệp, mỗi khối có spec chủ; bỏ `color.work_space` (DEC-019), `tooltip.mode` (F05), `cache.*` (DEC-042 + M02). Tech Lead duyệt và cập nhật 06_DATA_MODEL §7. — Tech Lead — S7
 - [ ] Q-U09-02 — Backend (DEC-112 đề xuất): DX12 mặc định, Vulkan chỉ ở Chuyên sâu ("thử nghiệm"), WARP hiển thị như adapter; cần kết quả spike F02/ADR-005 xác nhận Vulkan đạt ngân sách. — Tech Lead — S7
-- [ ] Q-U09-03 — AI dùng chung adapter pipeline mặc định (`follow_pipeline`, DEC-112) thay vì `performance.ai_provider` độc lập của M02 — M02 owner đồng ý? — AI/Retouch Engineer + Tech Lead — S7
+- [x] Q-U09-03 (đã áp CHG-009, 2026-12-17) — AI dùng chung adapter pipeline mặc định (`follow_pipeline`, DEC-112) thay vì `performance.ai_provider` độc lập của M02 — M02 owner đồng ý? — AI/Retouch Engineer + Tech Lead — S7
 - [ ] Q-U09-04 — Phím tắt (DEC-113 đề xuất): danh sách phím dành riêng; bộ "Kiểu Lightroom" chỉ dùng phím công khai trong tài liệu Lightroom (không dùng tên thương hiệu trong UI — gọi "Kiểu Lightroom" có được không theo Hiến chương 9.3?); xử lý khi cập nhật thêm phím trùng ghi đè. — UX Lead + Legal — S7
-- [ ] Q-U09-05 — Cache (DEC-114 đề xuất): hai giới hạn riêng (thumbnail 1–50 GB mặc định 2 GB; AI 0,5–20 GB mặc định 2 GB) thay vì một giới hạn tổng; NFR-020 nói "≤ 5 GB, đặt được 1–50 GB" cho cache nói chung. PM xác nhận. — PM + Tech Lead — S7
+- [x] Q-U09-05 (đã áp CHG-009, 2026-12-17) — Cache (DEC-114 đề xuất): hai giới hạn riêng (thumbnail 1–50 GB mặc định 2 GB; AI 0,5–20 GB mặc định 2 GB) thay vì một giới hạn tổng; NFR-020 nói "≤ 5 GB, đặt được 1–50 GB" cho cache nói chung. PM xác nhận. — PM + Tech Lead — S7
 - [ ] Q-U09-06 — Cho phép đổi thư mục log (FR-181) có mâu thuẫn với gói chẩn đoán F06 (đường dẫn cố định, che path)? Đề xuất cho đổi, F06 đọc từ cài đặt. — Tech Lead — S8
-- [ ] Q-U09-07 — Command mới `gpu_list_adapters`, `gpu_select`, `cache_stats`, `paths_move`, `settings_reset`; `app_clear_cache.kind` thêm `'temp'`; chưa có trong 05_API_CONTRACTS §3. — Tech Lead — S7
+- [x] Q-U09-07 (đã áp CHG-009, 2026-12-17) — Command mới `gpu_list_adapters`, `gpu_select`, `cache_stats`, `paths_move`, `settings_reset`; `app_clear_cache.kind` thêm `'temp'`; chưa có trong 05_API_CONTRACTS §3. — Tech Lead — S7
 - [ ] Q-U09-08 — "Độ sáng nền" (FR-180) — 3 mức (tối/xám 18 %/sáng) đủ chưa, hay thanh trượt? — UX Lead — S8

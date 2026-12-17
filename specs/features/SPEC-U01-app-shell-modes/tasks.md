@@ -181,3 +181,12 @@ IMP liên quan: IMP-UI-001, IMP-UI-011, IMP-UI-020, IMP-UI-021.
 - **DoD:**
   - [ ] Câu hỏi mở liên quan được đóng bằng DEC hoặc sửa spec
 - **Trạng thái:** Todo
+
+## T-U01-CHG9-01 — `ShortcutRegistry.applyOverrides`, danh sách phím dành riêng, IME, test (CHG-009)
+- **Refs:** REQ-U01-10, REQ-U01-28, REQ-U01-29, AC-U01-08, AC-U01-22
+- **Depends:** T-U01-15
+- **Files:** `ui/src/lib/shell/shortcuts/**`, `specs/features/SPEC-U01-app-shell-modes/contracts/{shell_types.ts,shortcuts.default.json}`
+- **Mô tả:** `applyOverrides`/`listActions`/`resetAction`/`onChange`; từ chối xung đột + phím dành riêng; bỏ `actionId` lạ; ghi phím bỏ qua khi IME soạn; AC-U01-08 chạy lại trên bảng sau ghi đè.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-ts
+- **Test trước:** TC-UNIT-SHELL-016 (đề xuất, `applyOverrides`)
+- **Trạng thái:** Todo

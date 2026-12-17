@@ -2,7 +2,7 @@
 id: PLAN-P13
 spec: SPEC-P13
 status: Draft
-version: 0.1
+version: 0.4
 ---
 
 # Kế hoạch kỹ thuật — SPEC-P13
@@ -63,6 +63,13 @@ ui/src/lib/history/                                   # store History panel, đ�
 
 ### 2.5 Snapshot
 CRUD trên `Vec<Snapshot>`; `state` = sparse params + masks + retouch hiện tại; restore = `ParamStore::replace_all(source=Snapshot)` → History record entry `common.history.snapshot_restore` (ops = diff đầy đủ) → undo được.
+
+### 2.5b Tham chiếu AI, heal, meta mới, lô (CHG-002/004/006/008)
+- **Schema v3** (`SIDECAR_SCHEMA_VERSION` 3): chuỗi `migrate_v1_to_v2` (face_index → `face_ref` `legacy:k`, `face_parsing` → `face_parts`, `rating -1` → `0` + `reject`) rồi `migrate_v2_to_v3` (`heal` rỗng, `meta.context_id` null, làm tròn tham số retouch); tệp v1/v2 giữ nguyên tới thay đổi đầu tiên, `.bak` giữ bản cũ (migrations.md §6).
+- **`FaceRefResolver`**: ghép `faceId` → IoU ≥ 0,5 (hoà → `confidence`) → `unbound` (REQ-P13-29); `legacy:k` ghép theo chỉ số FaceSet hiện tại nếu `k < n_faces`. Phối hợp M03 (T-M03-08) và M04 (T-M04-10).
+- **`maskset_hash`**: không khớp `AiResultCache` → tính lại nền (A03), giữ edit người dùng (REQ-P13-30). Sidecar không chứa pixel mask AI / landmark.
+- **Heal**: section `heal` ngang hàng `params/masks/retouch`; `json_pointer` thêm `/heal`; 1 entry History/op, ≤ 1000 op.
+- **Lô (U08)**: `apply_batch_patch` ghi params + `meta.last_batch_id` + 1 entry History (`batch_id`) trong một lần ghi nguyên tử, không qua `update_meta`; `undo_batch` chỉ khôi phục ảnh có `last_batch_id` khớp.
 
 ### 2.6 Phương án đã cân nhắc
 | Phương án | Lý do không chọn |

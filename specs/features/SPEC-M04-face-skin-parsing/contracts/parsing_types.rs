@@ -56,7 +56,7 @@ impl MaskSet {
 
 #[derive(Debug, Clone)]
 pub struct ParseOptions {
-    pub max_parse_faces: u16,          // 8 (Q11)
+    pub max_parse_faces: u16,          // mặc định 8, khoảng 1..=16 (DEC-158, REQ-P02-31)
     pub classes: Option<Vec<MaskClass>>, // None = tất cả theo cấp
     pub force_capability: Option<Capability>, // test/benchmark
     pub global_weight: f32,            // w_G = 0.25

@@ -11,7 +11,7 @@ struct LookParams {
     input_space: u32,        // 48
     has_mask: u32,           // 52
     enabled: u32,            // 56
-    _pad: u32,               // 60
+    skin_scope: u32,         // 60  0 lut, 1 color_stack (REQ-P08-30)
 };
 
 @group(3) @binding(0) var<uniform> look: LookParams;
@@ -77,7 +77,12 @@ fn look_apply(e: vec3<f32>, w_skin: f32) -> vec3<f32> {
     if (look.size3d >= 2u) { o = tetra_lookup(o); }
     var oh = e + look.amount * (o - e);
     if (look.amount > 1.0) { oh = clamp(oh, vec3<f32>(0.0), vec3<f32>(1.0)); }
-    oh = oh + (e - oh) * (look.skin_k * w_skin);
+    if (look.skin_scope == 0u) { oh = oh + (e - oh) * (look.skin_k * w_skin); }
     // REQ-P08-16: LUT HDR (>1) được giữ; NaN không phát sinh vì e đã sanitize.
     return oh;
+}
+
+// REQ-P08-30 (CHG-007): skin_scope = 1 ⇒ trộn ở working về đầu vào N11; w11 = protect_weight(x11).
+fn look_skin_color_stack(x13: vec3<f32>, x11: vec3<f32>, w11: f32) -> vec3<f32> {
+    return x13 + (x11 - x13) * (look.skin_k * w11);
 }

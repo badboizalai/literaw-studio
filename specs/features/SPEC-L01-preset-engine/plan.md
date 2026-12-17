@@ -86,7 +86,7 @@ Giải nén vào `packs/.tmp-<uuid>/` với kiểm tra từng mục (đường d
 
 ## 5. Rollout
 - Cờ `preset-pack` cho cài pack bên thứ ba (pack hệ thống luôn bật). Không đổi schema sidecar. `PRESET_SCHEMA_VERSION = 1`; tăng version ⇒ migration riêng của preset (dùng lại `migrate_params_vN` cho phần `params`).
-- CHG đề xuất trước Approved: P02 (`x-literaw.preset`, `x-literaw.group`, loại Amount mới, `look.skin_protect_scope`), P08 (công thức `color_stack`).
+- CHG-007 (loại Amount mới, `look.skin_protect_scope` — P02; công thức `color_stack` — P08); còn đề xuất: P02 `x-literaw.preset`, `x-literaw.group` (chưa có CHG).
 
 ## 6. Rủi ro & spike
 - Spike S-L01-1 (0,5 ngày): đo chi phí tái dựng A từ History 200 entry + kiểm tra cắt History 16 MB.

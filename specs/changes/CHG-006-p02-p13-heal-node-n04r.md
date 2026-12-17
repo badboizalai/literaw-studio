@@ -2,12 +2,12 @@
 id: CHG-006
 title: Node N04R cho heal/clone/remove + section sidecar `heal`; tham số layer retouch dạng số nguyên 0–100
 spec: SPEC-P02
-status: Review            # Draft|Review|Approved|Merged|Rejected
+status: Merged            # Draft|Review|Approved|Merged|Rejected
 owner: Tech Lead (A/R) · Imaging Lead (C) · Retouch Lead (C)
 ---
 # CHG-006 — N04R heal + sidecar `heal.ops[]` + tham số retouch nguyên
 
-> Nguồn quyết định: DEC-063 (N04R + `heal.ops[]`), DEC-070 (node phân tích A05 — gộp vào CHG-001), DEC-074 (thứ tự layer retouch), DEC-078 (tham số layer 0–100 nguyên), DEC-095 (`meta.context_id`, gộp theo REQ-L04-04/-10). Spec đích: SPEC-P02 (v0.3 → v0.4, sau CHG-001/003/005) và SPEC-P13 (v0.2 → v0.3, sau CHG-002/004). Đồng bộ SPEC-M06, R01–R03.
+> Nguồn quyết định: DEC-063 (N04R + `heal.ops[]`), DEC-070 (node phân tích A05 — định nghĩa trực tiếp ở SPEC-P02 REQ-P02-23, DEC-156; CHG-001 chỉ có A01–A04), DEC-074 (thứ tự layer retouch), DEC-078 (tham số layer 0–100 nguyên), DEC-095 (`meta.context_id`, gộp theo REQ-L04-04/-10). Spec đích: SPEC-P02 (v0.3 → v0.4, sau CHG-001/003/005) và SPEC-P13 (v0.2 → v0.3, sau CHG-002/004). Đồng bộ SPEC-M06, R01–R03.
 
 ## Vì sao
 - `path-to-node.md` §1 đặt mọi retouch ở **N15** (`retouch.layers[j].*`, sau grading/LUT). Heal/clone/remove (M06) là sửa **nội dung** ảnh: đặt ở N15 làm mọi lần kéo slider tone/màu phải tính lại patch (PatchMatch/Poisson đắt) và patch bị blend sau màu ⇒ lệch màu khi đổi preset.

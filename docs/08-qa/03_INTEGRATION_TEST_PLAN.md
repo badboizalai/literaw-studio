@@ -25,8 +25,8 @@ Mục tiêu: decode đúng kích thước, metadata, black/white level, CFA patt
 | TC-INT-RAW-007 | **Nikon NEF** (Z6 II/Z8, High Efficiency, lossless compressed, D850) | Decode; HE* nếu LibRaw hỗ trợ — nếu không, lỗi thân thiện + gợi ý | Pass hoặc Expected-fail có thông báo | H |
 | TC-INT-RAW-008 | **DNG** (Adobe DNG converter, điện thoại, Leica, linear DNG, lossy DNG) | Decode; DNG ColorMatrix/ForwardMatrix áp dụng | Pass | H |
 | TC-INT-RAW-009 | Panasonic RW2, Olympus ORF, Nikon NRW | Decode | Pass | M |
-| TC-INT-RAW-010 | Embedded JPEG preview: lấy ra < 150ms, đúng orientation, màu sRGB | thời gian + hash | Pass | H |
-| TC-INT-RAW-011 | Camera mới nhất không có trong LibRaw build → fallback `rawler`; nếu cả hai fail → thông báo i18n | Fallback hoạt động | Pass | M |
+| TC-INT-RAW-010 | Embedded JPEG preview: lấy ra ≤ 120 ms p95 (Q-P01-06), đúng orientation, màu sRGB | thời gian + hash | Pass | H |
+| TC-INT-RAW-011 | Camera mới nhất không có trong LibRaw build → thông báo i18n kèm gợi ý chuyển DNG (không ship rawler; Q-P01-04) | Thông báo i18n + gợi ý DNG | Pass | M |
 | TC-INT-RAW-012 | File RAW bị cắt ngắn 50% / header hỏng / 0 byte | Err có kiểm soát, không panic/segfault, UI nhận lỗi | Pass | H |
 | TC-INT-RAW-013 | So sánh LibRaw vs `rawler` trên cùng bộ ảnh: kích thước, black/white level, CFA | Cùng kết quả (dung sai ghi nhận) | Pass | M |
 | TC-INT-RAW-014 | Metadata đa dạng: EXIF ống kính, GPS, IPTC UTF-8 tiếng Việt | Đúng | M |
@@ -71,7 +71,7 @@ Nguyên tắc: pipeline CPU (reference, f32 chính xác) là oracle; GPU (wgpu W
 
 | ID | Kịch bản | Metric | Ngưỡng | Pri |
 |---|---|---|---|---|
-| TC-INT-PIPE-001 | Demosaic Bayer (RCD/AMaZE) CPU vs GPU, ảnh chart | ΔE2000 mean / p99 | <= 0.3 / <= 1.0 | H |
+| TC-INT-PIPE-001 | Demosaic Bayer (RCD/hq Menon 2007 clean-room; `amaze` chỉ là alias nạp cũ) CPU vs GPU, ảnh chart | ΔE2000 mean / p99 | <= 0.3 / <= 1.0 | H |
 | TC-INT-PIPE-002 | Demosaic X-Trans (Markesteijn 3-pass) CPU vs GPU | ΔE2000 mean / p99 | <= 0.5 / <= 1.5 (cho phép khác biệt ở cạnh) | H |
 | TC-INT-PIPE-003 | WB + exposure + contrast + HL/Sh/W/B | ΔE2000 max | <= 0.5 | H |
 | TC-INT-PIPE-004 | Tone curve + HSL 8 band + Color Grading | ΔE2000 mean / p95 | <= 0.3 / <= 0.8 | H |
@@ -211,6 +211,21 @@ Mock bằng `wiremock`/`axum`, chạy trong test; chữ ký Ed25519 bằng khóa
 | TC-INT-UPD-009 | License activation online: thành công, hết hạn, thiết bị vượt giới hạn, server lỗi → kiểm tra offline (DEC-140) | State machine đúng; không yêu cầu kiểm tra lại bắt buộc, không có grace; license + token hợp lệ offline vô hạn; CRL ký tùy chọn ≤ 1 lần/30 ngày theo lịch kiểm tra cập nhật (DEC-140) | H |
 | TC-INT-UPD-010 | Telemetry/crash report opt-in: mặc định tắt; tắt → không gửi; bật → payload không chứa đường dẫn ảnh/PII (kiểm tra scrub) | Pass | H |
 | TC-INT-UPD-011 | Nâng cấp đang chạy ảnh (đang export) → hoãn cài tới khi xong | Pass | M |
+
+## 6b. Bổ sung từ áp CHG-001…009 (DEC-161)
+
+Nguồn chi tiết: `verification.md` của spec tương ứng (cột "Spec").
+
+| ID | Kịch bản | Kỳ vọng | Pri | Spec |
+|---|---|---|---|---|
+| TC-INT-PIPE-020 | Graph có A01–A05: kéo `tone.shadows` 50 lần; đổi `geometry.orientation` | span A03 = 0, phân tích nền không bị hủy; đổi orientation → A01–A04 chạy lại; N14/N15 dùng mask rỗng khi chưa xong | H | P02 (CHG-001) |
+| TC-INT-PIPE-021 | Đổi `exposure.ev` vs `exposure.hl_reconstruct` trên RAW thật | `ev` → N04 hit; `hl_reconstruct` → N04 miss + hạ nguồn | H | P02 (CHG-003) |
+| TC-INT-PIPE-022 | Chỉ đổi `denoise.*` | N04 và pyramid hit, chỉ N04N(L) trở xuống chạy (DEC-152) | H | P02 (CHG-005) |
+| TC-INT-PIPE-023 | Đổi tham số develop từ N05 trở xuống khi có `heal.ops` | N04R hit | H | P02 (CHG-006) |
+| TC-INT-IPC-013 | Job `queued`/`paused` + `job://queue-changed` | mỗi job đúng 1 sự kiện kết thúc | H | F04 (CHG-008) |
+| TC-INT-EXP-010 | `exp_start` với `paramsSnapshot` | xuất theo bản chụp, không đọc lại sidecar; thiếu khóa → `E_INVALID_ARG{path}` | H | P12 (CHG-008) |
+| TC-INT-EXP-011 | Pause/cancel rồi resume hàng đợi xuất | tệp `.literaw-tmp` xóa ≤ 2 s; ảnh dở xuất lại từ đầu | H | P12 (CHG-008) |
+| TC-INT-LIB-010 | Gỡ thư mục khỏi thư viện | gọi `face_data_delete{folderId}`, dữ liệu nhóm người của thư mục bị xóa | H | U02 (CHG-008) |
 
 ## 7. Chạy & CI
 

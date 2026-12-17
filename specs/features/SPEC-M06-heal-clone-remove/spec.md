@@ -1,6 +1,6 @@
 ---
 id: SPEC-M06
-title: "Heal / Clone (chọn nguồn tự động + Poisson) và Xóa vật thể: cổ điển (exemplar đa tỉ lệ kiểu PatchMatch) + AI lớp LaMa (chặn bởi license dataset); node N04R đề xuất, cache vá, tất định, golden + đánh giá người"
+title: "Heal / Clone (chọn nguồn tự động + Poisson) và Xóa vật thể: cổ điển (exemplar đa tỉ lệ kiểu PatchMatch) + AI lớp LaMa (chặn bởi license dataset); node N04R (CHG-006), cache vá, tất định, golden + đánh giá người"
 status: Draft            # Draft|Review|Approved|Implementing|Verified|Done|Superseded
 version: 0.1
 owner: Imaging Lead (A/R — heal/clone/cổ điển) · AI/Retouch Engineer (R — inpaint AI) · Tech Lead (C — node/cache/tile) · Legal (C — license dataset, FTO) · QA (C — golden, đánh giá người) · PO (C — phạm vi Xóa AI ở 1.0)
@@ -31,7 +31,7 @@ Dọn bụi cảm biến, mụn, sợi tóc vương, vật thừa (người đi 
   - Chọn nguồn tự động (vành 2–6× bán kính, chi phí SSD Oklab vùng biên + gradient, tránh vùng bảo vệ M04 và vùng đích khác), tất định.
   - Bộ giải Poisson (multigrid, CPU f64 tham chiếu, GPU f32), clone feather.
   - Xóa cổ điển (exemplar đa tỉ lệ, NNF ngẫu nhiên có seed, bỏ phiếu có trọng số) và xóa AI (ROI, biến đổi trung tính khả nghịch, suy luận, tinh chi tiết, ghép Poisson, khớp nhiễu).
-  - Vị trí node (**N04R** đề xuất: sau NR cổ điển, trước WB), cache vá theo ROI, chuỗi phụ thuộc giữa thao tác, preview ≈ export, tile.
+  - Vị trí node (**N04R**, CHG-006: sau NR cổ điển, trước WB), cache vá theo ROI, chuỗi phụ thuộc giữa thao tác, preview ≈ export, tile.
   - Cổng license + hạ cấp cho engine AI; entry lock ứng viên (`dev_only`) + Track B.
   - IPC `heal_*`, History, sidecar section `heal`, Visualize Spots (FR-076, Could).
   - API engine dùng lại cho R02 (auto-heal blemish, FR-090) — R02 quyết định phát hiện/đề xuất.
@@ -46,7 +46,7 @@ Dọn bụi cảm biến, mụn, sợi tóc vương, vật thừa (người đi 
 | ID | Loại | Yêu cầu | Nguồn |
 |---|---|---|---|
 | REQ-M06-01 | Ubiquitous | Hệ thống SHALL biểu diễn thao tác là `HealOp{id, mode: heal\|clone\|remove, shape: spot{c, r} \| stroke{strokes[]}, feather, opacity, enabled, source?: {offset:[dx,dy], picked: auto\|manual}, engine?: auto\|classic\|ai, seed}` theo `contracts/heal.schema.json`, lưu trong section `heal.ops[]` (≤ 1 000 thao tác/ảnh), toạ độ khung O chuẩn hóa và bán kính đơn vị ℓ như REQ-M01-02. | FR-073, FR-074, FR-075, 06_DATA_MODEL §1 |
-| REQ-M06-02 | Ubiquitous | Thao tác heal/clone/remove SHALL được áp tại node **N04R** (đề xuất — sau NR cổ điển của DEC-054, trước WB N05) trên camera RGB tuyến tính, tuần tự theo thứ tự `ops[]` (thao tác sau đọc ảnh đã qua thao tác trước); vùng đích/nguồn SHALL được ánh xạ khung O→S bằng `GeomMap` (REQ-P10-15); kết quả SHALL không phụ thuộc tham số từ N05 trở về sau. | 02_IMAGE_PIPELINE N15 (thay đổi), REQ-P10-15, DEC-054 |
+| REQ-M06-02 | Ubiquitous | Thao tác heal/clone/remove SHALL được áp tại node **N04R** (CHG-006, REQ-P02-40/-41 — sau N04N NR cổ điển của DEC-054/CHG-005, trước WB N05) trên camera RGB tuyến tính, tuần tự theo thứ tự `ops[]` (thao tác sau đọc ảnh đã qua thao tác trước); vùng đích/nguồn SHALL được ánh xạ khung O→S bằng `GeomMap` (REQ-P10-15); kết quả SHALL không phụ thuộc tham số từ N05 trở về sau. | 02_IMAGE_PIPELINE N15 (thay đổi), REQ-P10-15, DEC-054 |
 | REQ-M06-03 | Event | WHEN tạo thao tác `heal`/`clone` không có nguồn tay, hệ thống SHALL chọn `offset` tự động: ứng viên = 24 hướng × 5 bán kính đều trong [2r, 6r] + 32 ứng viên ngẫu nhiên (ChaCha8, seed = `blake3(op.id)`), chi phí `E = SSD_Oklab(vành ngoài rộng 0,25r giữa đích và nguồn) + 0,5·SSD(∇L) + λ_var·|σ²_nguồn − σ²_vành|`, loại ứng viên có vùng nguồn ra ngoài ảnh, giao vùng đích của thao tác khác, hoặc giao vùng bảo vệ (`protect` của M04 khi có) ; chọn argmin, hòa → ứng viên có chỉ số nhỏ hơn; `offset` SHALL được lưu vào sidecar (không tìm lại khi mở lại). | FR-073, 05_RETOUCH §3, BR-016 |
 | REQ-M06-04 | Ubiquitous | `clone` SHALL cho `O(p) = I(p) + α(p)·(I(p + v) − I(p))` với `v` = offset (đơn vị pixel ở level đang tính) và `α` = profile feather của hình dạng (như dab M01 REQ-M01-08) × opacity. | FR-074 |
 | REQ-M06-05 | Ubiquitous | `heal` SHALL giải `Δf = Δg` trên miền Ω = {α > 0,01} với `g(p) = I(p + v)` và điều kiện biên Dirichlet `f = I` trên ∂Ω (tương đương `f = g + h`, h điều hòa nội suy hiệu `I − g` trên biên), từng kênh, rồi `O = I + α·(f − I)`; bộ giải SHALL là multigrid (V-cycle, Gauss–Seidel đỏ-đen) tới phần dư tương đối ≤ 1e-4, CPU f64 tham chiếu, GPU f32 khớp CPU ≤ 1e-3 (tương đối, trong Ω). | FR-073, Pérez et al. 2003 |
@@ -152,17 +152,17 @@ Dọn bụi cảm biến, mụn, sợi tóc vương, vật thừa (người đi 
 ## 7. Dữ liệu & hợp đồng
 - `contracts/heal.schema.json` — section `heal{ops[]}` (HealOp, shape spot/stroke dùng `lrs1` của M01).
 - `contracts/heal_types.rs` — kiểu Rust, trait `HealEngine`, `PoissonSolver`, `PatchMatchInpainter`, `AiInpainter`, `NeutralTransform`, khóa cache.
-- `contracts/ipc-heal.md` — command `heal_*`, event, History, ghi chú node N04R + CHG P02/P13 cần thiết.
+- `contracts/ipc-heal.md` — command `heal_*`, event, History, ghi chú node N04R + CHG-006 (P02/P13).
 - `contracts/models.lock.m06.json` — ứng viên `lama-big-places2` và `migan-places2` (`dev_only`, YELLOW, bằng chứng license 3 lớp), chỗ Track B `literaw-inpaint`.
 
 ## 8. Rủi ro & phụ thuộc
-- **Phụ thuộc:** M01 (nét `lrs1`, profile feather, ngân sách nét), M02 (gate, InferenceService, AiResultCache, VRAM), M04 (`protect` khi có), P02 (node N04R + section `heal` — CHG), P10 (`GeomMap`), P11 (pyramid, tile, cache vá như GlobalPasses), P13 (sidecar/History — thêm section), F03/ADR-013 (provider), BLK-002 (ảnh đánh giá), BLK-007 (máy GPU).
+- **Phụ thuộc:** M01 (nét `lrs1`, profile feather, ngân sách nét), M02 (gate, InferenceService, AiResultCache, VRAM), M04 (`protect` khi có), P02 (node N04R — CHG-006, REQ-P02-40/-41), P13 (section `heal` — CHG-006, REQ-P13-36), P10 (`GeomMap`), P11 (pyramid, tile, cache vá như GlobalPasses), P13 (sidecar/History — thêm section), F03/ADR-013 (provider), BLK-002 (ảnh đánh giá), BLK-007 (máy GPU).
 - **License (BLOCKER):** LaMa — code Apache-2.0 ✔, weights Apache-2.0 ✔² (theo kho), dataset Places2 điều khoản phi thương mại **?** ⇒ YELLOW; MI-GAN — code MIT ✔, weights MIT ✔ (`LICENSE-WEIGHTS`), dataset Places2 (+ FFHQ, CC BY-NC-SA, cho biến thể mặt) ⇒ YELLOW; MAT (license **?**, thường NC) RED tạm; GFPGAN/CodeFormer RED. ⇒ Đề xuất BLK mới "Inpainting model không có chuỗi license sạch".
 - **FTO (RISK-018/DEC-040):** PatchMatch/hoàn thiện exemplar và các biến thể "content-aware fill" có thể có bằng sáng chế còn hiệu lực (**?** — chưa tra cứu); Poisson image editing (2003) và exemplar Criminisi (2004) có thể đã hết hạn (**?**). Thiết kế sau trait `PatchMatchInpainter` để thay bằng phương án khác (vd. exemplar theo thứ tự ưu tiên + tìm toàn cục) nếu Legal yêu cầu.
 - **Kỹ thuật:** (1) Đặt heal ở N04R (trước WB) khác 02_IMAGE_PIPELINE (N15) → cần DEC + CHG P02, ảnh hưởng R02 (Q1). (2) LaMa dùng FFT (`torch.fft.rfftn` → ONNX `DFT` opset 17): DirectML có hỗ trợ? (Q4) — nếu không, chạy CPU (≤ 4 s cho 200×200 vẫn đạt FR-075). (3) Vùng lấp lớn trên nền phức tạp: cổ điển dễ lặp/lỗi cấu trúc → đánh giá người quyết định bật mặc định. (4) Clipping vùng sáng khi qua `T_n` → chuẩn hóa p99,9 + float, không lượng tử.
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q1 — **Vị trí node:** spec đề xuất **N04R** (sau NR cổ điển, trước WB, camera RGB tuyến tính) thay vì N15 (02_IMAGE_PIPELINE, P02 `retouch.layers` → N15). Lợi: kéo slider develop không tính lại vá; mask cục bộ và retouch áp nhất quán lên ảnh đã vá; export tile dùng vá cache. Hại: cần `NodeId` mới (regex P02 `^(N\d{2}D?|A\d{2})$` phải mở rộng), section sidecar mới `heal`, R02 phải chọn dùng N04R hay N15. Cần DEC + CHG P02/P13. — Tech Lead + Imaging Lead — S4
+- [ ] Q1 — **Vị trí node:** CHG-006 chốt **N04R** (đóng khi P02/P13 Approved; nội dung bên dưới là lý do gốc): spec đề xuất **N04R** (sau NR cổ điển, trước WB, camera RGB tuyến tính) thay vì N15 (02_IMAGE_PIPELINE, P02 `retouch.layers` → N15). Lợi: kéo slider develop không tính lại vá; mask cục bộ và retouch áp nhất quán lên ảnh đã vá; export tile dùng vá cache. Hại: cần `NodeId` mới (regex P02 `^(N\d{2}D?|A\d{2})$` phải mở rộng), section sidecar mới `heal`, R02 phải chọn dùng N04R hay N15. Cần DEC + CHG P02/P13. — Tech Lead + Imaging Lead — S4
 - [ ] Q2 — **License inpainting (BLOCKER):** Legal xác minh điều khoản Places2 (và FFHQ) đối với trọng số LaMa/MI-GAN dùng thương mại; nếu không chấp nhận → Xóa AI ở 1.0 chỉ là engine cổ điển (FR-075 "Inpaint bằng LaMa" cần CHG). PO quyết định có phát hành 1.0 không có Xóa AI. — Legal + PO — trước M-Beta
 - [ ] Q3 — **Track B inpainting:** huấn luyện kiến trúc LaMa (code Apache) hoặc MI-GAN (MIT) trên dữ liệu sở hữu/license rõ (ảnh nội bộ + bộ ảnh CC BY có ghi công — **?** cần Legal), khởi tạo ngẫu nhiên hoặc backbone sạch; ngân sách GPU huấn luyện, thời gian (v1.1). — PM + AI Eng + Legal — S6
 - [ ] Q4 — LaMa ONNX: export FFC (`rfftn/irfftn`) sang opset 17 `DFT` và hỗ trợ trên DirectML EP chưa kiểm (F03 chỉ chạy 3 model MediaPipe). Spike 1 ngày trước T-M06-10. MI-GAN không dùng FFT (dễ chạy GPU hơn). — AI Eng — S4

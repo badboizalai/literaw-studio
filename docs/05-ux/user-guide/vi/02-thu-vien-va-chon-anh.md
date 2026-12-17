@@ -22,7 +22,7 @@ keywords: [nhập ảnh, chấm sao, cờ, lọc, so sánh]
 1. Xem toàn màn hình (phím `F`), dùng `→` để duyệt.
 2. **P** = giữ (chọn), **X** = loại, bỏ qua ảnh còn lại.
 3. Lọc *Cờ chọn*; chấm sao: 3 sao dùng được, 5 sao ảnh đẹp nhất.
-4. Dùng **So sánh** (phím `C`) hoặc **Khảo sát** (phím `N`) khi có nhiều ảnh gần giống: giữ 1 ảnh đẹp nhất.
+4. Dùng **So sánh** (phím `C`) khi có nhiều ảnh gần giống: giữ 1 ảnh đẹp nhất.
 5. Gán **nhãn màu** (6–9) để phân loại, ví dụ đỏ = cần retouch kỹ, xanh = xong.
 
 ## Mẹo

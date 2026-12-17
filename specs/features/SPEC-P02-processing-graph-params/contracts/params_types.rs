@@ -5,7 +5,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-pub const PARAMS_SCHEMA_VERSION: u32 = 1; // REQ-P02-03 — khác `paramsVersion` (revision runtime), xem Q-P02-07
+pub const PARAMS_SCHEMA_VERSION: u32 = 2; // REQ-P02-03 (v2: section `ai`/`heal`, đồng bộ `$id` — CHG-001/-002) — khác `paramsVersion` (revision runtime), xem Q-P02-07
 
 // ───────────────────────────── Metadata x-literaw ─────────────────────────────
 // Thuộc tính `#[param(...)]` là derive macro nội bộ (crate `literaw-params-derive`) sinh:
@@ -18,7 +18,7 @@ pub enum Tier { Oneclick, Basic, Advanced }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum AmountRule { Lerp, LerpPoints, Scale, None }
+pub enum AmountRule { Lerp, LerpMired, LerpPoints, LerpPolar, Scale, Discrete } // REQ-P02-42: schema cũ `none` đọc như Discrete (#[serde(alias = "none")] trên Discrete), ghi ra `discrete`
 
 /// Mục danh mục slider gửi UI (REQ-P02-21) — `dev_param_catalog`.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -47,7 +47,7 @@ pub enum ParamKind { Int, Float, Bool, Enum, String, Points, Array }
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]           // trường lạ ở params → E_INVALID_ARG; sidecar giữ trường lạ ở tầng Value (P13)
-#[schemars(extend("x-literaw-schema-version" = 1))]
+#[schemars(extend("x-literaw-schema-version" = 2))]
 pub struct DevelopParams {
     #[serde(default, skip_serializing_if = "is_default")] pub wb: Wb,
     #[serde(default, skip_serializing_if = "is_default")] pub profile: Profile,
@@ -66,8 +66,10 @@ pub struct DevelopParams {
     #[serde(default, skip_serializing_if = "is_default")] pub geometry: Geometry,
     #[serde(default, skip_serializing_if = "is_default")] pub effects: Effects,
     #[serde(default, skip_serializing_if = "is_default")] pub demosaic: Demosaic,
+    #[serde(default, skip_serializing_if = "is_default")] pub ai: Ai,                              // A02/A03 (REQ-P02-31): face{group_mode, max_landmark_faces}, parsing{max_parse_faces, capability}
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub masks: Vec<serde_json::Value>,   // M01 thay bằng enum Mask
     #[serde(default, skip_serializing_if = "is_default")] pub retouch: RetouchEnvelope,             // R0x
+    #[serde(default, skip_serializing_if = "is_default")] pub heal: HealEnvelope,                  // M06 → N04R (REQ-P02-40), ops ≤ 1000
 }
 fn is_default<T: Default + PartialEq>(v: &T) -> bool { *v == T::default() }
 
@@ -102,11 +104,11 @@ pub enum WbMode { #[default] AsShot, Auto, Custom, Picker }
 pub type CurvePoints = Vec<[f32; 2]>;
 
 // … Profile, Exposure, Curve, Presence, Hsl{red..magenta: HslBand{h,s,l}}, Grading{shadows,mids,highlights,global: Wheel{h,s,l}, blending, balance},
-// Look{lut_id, amount, skin_protect, film_sim}, Denoise, Sharpen, Lens, Geometry{crop, rotate, flip_h, perspective}, Effects{grain, vignette, glow, halation},
+// Look{lut_id, amount, skin_protect, skin_protect_scope: SkinProtectScope{Lut(default), ColorStack} (REQ-P02-43), film_sim}, Denoise, Sharpen, Lens, Geometry{crop, rotate, flip_h, perspective}, Effects{grain, vignette, glow, halation},
 // Demosaic{method}, RetouchEnvelope{layers: Vec<Value>} — đúng theo contracts/params.schema.json.
 pub struct Profile; pub struct Exposure; pub struct Curve; pub struct Presence; pub struct Hsl; pub struct Grading;
 pub struct Look; pub struct Denoise; pub struct Sharpen; pub struct Lens; pub struct Geometry; pub struct Effects;
-pub struct Demosaic; pub struct RetouchEnvelope;
+pub struct Demosaic; pub struct RetouchEnvelope; pub struct Ai; pub struct HealEnvelope;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "lowercase")]

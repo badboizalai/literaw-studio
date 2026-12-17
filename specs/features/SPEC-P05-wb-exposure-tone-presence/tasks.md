@@ -271,11 +271,11 @@ status: Draft
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
-## T-P05-27 — CHG đề xuất (HL → N04, DRT vị trí, `lerp_mired`, skin band TC, vib/sat N11) + Verification + RTM
+## T-P05-27 — CHG đề xuất (DRT vị trí, skin band TC, vib/sat N11; HL → N04 và `lerp_mired` đã áp qua CHG-003/-007) + Verification + RTM
 - **Refs:** Q-P05-01, -02, -03, -09, -12, mọi AC-P05-*
 - **Depends:** tất cả
 - **Files:** `specs/changes/CHG-<n>-tone-pipeline-alignment.md`, `specs/features/SPEC-P05-wb-exposure-tone-presence/verification.md`, `docs/03-requirements/04_RTM.md`
-- **Mô tả:** CHG đề xuất (HL → N04, DRT vị trí, `lerp_mired`, skin band TC, vib/sat N11) + Verification + RTM.
+- **Mô tả:** CHG đề xuất (DRT vị trí, skin band TC, vib/sat N11) + Verification + RTM. Đã xong: HL → N04 (CHG-003), `lerp_mired` (CHG-007).
 - **Routing:** model=opus · effort=medium · agent=spec-writer + reviewer
 - **DoD:** DoD chung (đầu tệp).
 - **Trạng thái:** Todo

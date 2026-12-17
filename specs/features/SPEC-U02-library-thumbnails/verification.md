@@ -35,6 +35,7 @@ date:
 | AC-U02-22 | REQ-U02-27 | TC-INT-IO-005, TC-E2E-018 | Chưa chạy | |
 | AC-U02-23 | REQ-U02-28 | TC-PERF-LIB-006 | Chưa chạy | |
 | AC-U02-24 | REQ-U02-29 | TC-E2E-013, TC-E2E-LIB-007 | Chưa chạy | |
+| AC-U02-25 | REQ-U02-30 | TC-INT-BAT (U08), TC-INT-LIB-010 (đề xuất) | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-LIB-001…008, TC-INT-LIB-001…009, TC-E2E-LIB-001…007, TC-PERF-LIB-001…006.
 
@@ -62,6 +63,7 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-U02-01…11 (spec §9).
+- V-U02-Q08: kết quả đo/xác nhận từ Q-U02-08 phải ghi vào báo cáo xác minh trước khi Release (xem spec §9).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___

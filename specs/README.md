@@ -2,7 +2,7 @@
 
 | Mục | Nội dung |
 |---|---|
-| Mục đích | Danh mục **54 spec** của bản 1.0 (theo `docs/14-spec-driven/04_SPEC_MAP.md`) kèm trạng thái và liên kết thư mục spec |
+| Mục đích | Danh mục **55 spec** của bản 1.0 (theo `docs/14-spec-driven/04_SPEC_MAP.md`) kèm trạng thái và liên kết thư mục spec |
 | Phạm vi | `specs/features/SPEC-*/` (spec.md, plan.md, contracts/, tasks.md, verification.md); change proposal ở `specs/changes/` |
 | Chủ sở hữu | Tech Lead (A) · PM (theo dõi) · Opus spec-writer (soạn nháp) |
 | Trạng thái | Draft — cập nhật mỗi khi một spec đổi trạng thái (sau SPEC-F00, bảng này nên được `speclint` sinh tự động) |
@@ -16,23 +16,23 @@
 
 | ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
 |---|---|---|---|---|---|---|---|
-| SPEC-F00 | Monorepo, toolchain, CI skeleton, constitution checks | — | S0 | O/S | CI xanh, spec-lint, cargo-deny | Draft | [SPEC-F00-monorepo-ci](features/SPEC-F00-monorepo-ci/spec.md) |
-| SPEC-F01 | Spike & ADR: LibRaw build MSVC (Actions) + WSL dev | F00 | S0 | S | Build artefact chạy decode 5 file | Draft | [SPEC-F01-spike-libraw-build](features/SPEC-F01-spike-libraw-build/spec.md) |
-| SPEC-F02 | Spike & ADR: Preview sink (WebView2 SharedBuffer vs custom protocol vs native surface) | F00 | S0 | S | Benchmark latency p95 | Draft | [SPEC-F02-spike-preview-sink](features/SPEC-F02-spike-preview-sink/spec.md) |
-| SPEC-F03 | Spike & ADR: ONNX Runtime DirectML via `ort` + CPU fallback | F00 | S0 | S | Chạy 1 model trên 3 GPU | Draft | [SPEC-F03-spike-ai-runtime](features/SPEC-F03-spike-ai-runtime/spec.md) |
-| SPEC-F04 | Typed IPC contracts (tauri-specta), error model, events | F00 | S1 | S | Contract test TS↔Rust | Draft | [SPEC-F04-typed-ipc](features/SPEC-F04-typed-ipc/spec.md) |
-| SPEC-F05 | i18n framework vi/en runtime + key lint + tooltip component skeleton | F00 | S1 | S/H | Key-parity test, lint no-hardcoded-string | Draft | [SPEC-F05-i18n-tooltip-foundation](features/SPEC-F05-i18n-tooltip-foundation/spec.md) |
-| SPEC-F06 | Logging, tracing, crash handler, diagnostics bundle | F00 | S1 | S | Unit + manual crash test | Draft | [SPEC-F06-logging-crash-diagnostics](features/SPEC-F06-logging-crash-diagnostics/spec.md) |
+| SPEC-F00 | Monorepo, toolchain, CI skeleton, constitution checks | — | S0 | O/S | CI xanh, spec-lint, cargo-deny | Approved | [SPEC-F00-monorepo-ci](features/SPEC-F00-monorepo-ci/spec.md) |
+| SPEC-F01 | Spike & ADR: LibRaw build MSVC (Actions) + WSL dev | F00 | S0 | S | Build artefact chạy decode 5 file | Approved | [SPEC-F01-spike-libraw-build](features/SPEC-F01-spike-libraw-build/spec.md) |
+| SPEC-F02 | Spike & ADR: Preview sink (WebView2 SharedBuffer vs custom protocol vs native surface) | F00 | S0 | S | Benchmark latency p95 | Approved | [SPEC-F02-spike-preview-sink](features/SPEC-F02-spike-preview-sink/spec.md) |
+| SPEC-F03 | Spike & ADR: ONNX Runtime DirectML via `ort` + CPU fallback | F00 | S0 | S | Chạy 1 model trên 3 GPU | Approved | [SPEC-F03-spike-ai-runtime](features/SPEC-F03-spike-ai-runtime/spec.md) |
+| SPEC-F04 | Typed IPC contracts (tauri-specta), error model, events | F00 | S1 | S | Contract test TS↔Rust | Approved | [SPEC-F04-typed-ipc](features/SPEC-F04-typed-ipc/spec.md) |
+| SPEC-F05 | i18n framework vi/en runtime + key lint + tooltip component skeleton | F00 | S1 | S/H | Key-parity test, lint no-hardcoded-string | Approved | [SPEC-F05-i18n-tooltip-foundation](features/SPEC-F05-i18n-tooltip-foundation/spec.md) |
+| SPEC-F06 | Logging, tracing, crash handler, diagnostics bundle | F00 | S1 | S | Unit + manual crash test | Approved | [SPEC-F06-logging-crash-diagnostics](features/SPEC-F06-logging-crash-diagnostics/spec.md) |
 
 ## Nhóm P — Pipeline lõi (Sprint 1–3)
 
 | ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
 |---|---|---|---|---|---|---|---|
-| SPEC-P01 | RAW decode + metadata + embedded preview (7 hãng) | F01 | S1 | S | Integration test mỗi hãng; fuzz parser | Draft | [SPEC-P01-raw-decode-metadata](features/SPEC-P01-raw-decode-metadata/spec.md) |
-| SPEC-P02 | Processing graph, parameter model, node cache, invalidation | F04 | S1–S2 | O/S | Property test (cache đúng), bench | Draft | [SPEC-P02-processing-graph-params](features/SPEC-P02-processing-graph-params/spec.md) |
-| SPEC-P03 | Demosaic GPU (RCD/AMaZE Bayer, Markesteijn X-Trans) | P01,P02 | S2 | S | Golden (ΔE vs reference), bench | Draft | [SPEC-P03-demosaic-gpu](features/SPEC-P03-demosaic-gpu/spec.md) |
-| SPEC-P04 | Color pipeline: camera matrix/DCP, working space Rec.2020 linear, output ICC (lcms2) | P03 | S2 | O/S | ColorChecker ΔE00, CPU≈GPU | Draft | [SPEC-P04-color-pipeline](features/SPEC-P04-color-pipeline/spec.md) |
-| SPEC-P05 | WB + Exposure + Tone (HL/Sh/W/B local tone) + Presence (Texture/Clarity/Dehaze/Vib/Sat) | P04 | S2 | S | Golden + property (monotonic) | Draft | [SPEC-P05-wb-exposure-tone-presence](features/SPEC-P05-wb-exposure-tone-presence/spec.md) |
+| SPEC-P01 | RAW decode + metadata + embedded preview (7 hãng) | F01 | S1 | S | Integration test mỗi hãng; fuzz parser | Approved | [SPEC-P01-raw-decode-metadata](features/SPEC-P01-raw-decode-metadata/spec.md) |
+| SPEC-P02 | Processing graph, parameter model, node cache, invalidation | F04 | S1–S2 | O/S | Property test (cache đúng), bench | Approved | [SPEC-P02-processing-graph-params](features/SPEC-P02-processing-graph-params/spec.md) |
+| SPEC-P03 | Demosaic GPU (RCD/HQ-Menon Bayer, Markesteijn X-Trans) | P01,P02 | S2 | S | Golden (ΔE vs reference), bench | Approved | [SPEC-P03-demosaic-gpu](features/SPEC-P03-demosaic-gpu/spec.md) |
+| SPEC-P04 | Color pipeline: camera matrix/DCP, working space Rec.2020 linear, output ICC (lcms2) | P03 | S2 | O/S | ColorChecker ΔE00, CPU≈GPU | Approved | [SPEC-P04-color-pipeline](features/SPEC-P04-color-pipeline/spec.md) |
+| SPEC-P05 | WB + Exposure + Tone (HL/Sh/W/B local tone) + Presence (Texture/Clarity/Dehaze/Vib/Sat) | P04 | S2 | S | Golden + property (monotonic) | Approved | [SPEC-P05-wb-exposure-tone-presence](features/SPEC-P05-wb-exposure-tone-presence/spec.md) |
 | SPEC-P06 | Tone curve (parametric + point, RGB/R/G/B) | P05 | S3 | S/H | Property (monotonic, endpoints) | Draft | [SPEC-P06-tone-curve](features/SPEC-P06-tone-curve/spec.md) |
 | SPEC-P07 | HSL/Color mixer 8 band + Color grading 3-way | P05 | S3 | S | Golden + property (band weights sum) | Draft | [SPEC-P07-hsl-color-grading](features/SPEC-P07-hsl-color-grading/spec.md) |
 | SPEC-P08 | Profile & LUT (.cube 3D/1D, Hald) | P04 | S3 | S | Round-trip test, golden | Draft | [SPEC-P08-profile-lut](features/SPEC-P08-profile-lut/spec.md) |
@@ -40,7 +40,8 @@
 | SPEC-P10 | Optics: lensfun distortion/vignette/CA + Geometry crop/rotate | P04 | S3 | S | Golden grid chart | Draft | [SPEC-P10-optics-geometry](features/SPEC-P10-optics-geometry/spec.md) |
 | SPEC-P11 | Preview pyramid, tile export, memory budget | P02,F02 | S3 | O/S | Bench RAM/latency (NFR) | Draft | [SPEC-P11-preview-pyramid-memory](features/SPEC-P11-preview-pyramid-memory/spec.md) |
 | SPEC-P12 | Export encoders (JPEG/TIFF/PNG, HEIF/AVIF Should) + metadata + ICC embed | P11 | S3 | S | Integration, ΔE preview≈export | Draft | [SPEC-P12-export-encoders](features/SPEC-P12-export-encoders/spec.md) |
-| SPEC-P13 | Sidecar `.literaw.json` (schema, version, migration, autosave) + History/Snapshot | F04 | S2–S3 | S/H | JSON Schema validate, migration tests | Draft | [SPEC-P13-sidecar-history](features/SPEC-P13-sidecar-history/spec.md) |
+| SPEC-P13 | Sidecar `.literaw.json` (schema, version, migration, autosave) + History/Snapshot | F04 | S2–S3 | S/H | JSON Schema validate, migration tests | Approved | [SPEC-P13-sidecar-history](features/SPEC-P13-sidecar-history/spec.md) |
+| SPEC-P14 | Non-RAW codecs (FR-002, IMP-RAW-005/006, TC-INT-RAW-018) | P01 | S3 | S | Round-trip, fuzz decode, ICC giữ nguyên | Chưa viết | — |
 
 ## Nhóm M — Mask, AI & Heal (Sprint 4–5)
 
@@ -80,7 +81,7 @@
 | ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
 |---|---|---|---|---|---|---|---|
 | SPEC-U01 | App shell, layout, panels, modes One-click/Cơ bản/Chuyên sâu | F04,F05 | S2 | S | Component tests, E2E | Draft | [SPEC-U01-app-shell-modes](features/SPEC-U01-app-shell-modes/spec.md) |
-| SPEC-U02 | Library: folder browse, thumbnails cache (SQLite), rating/flag, compare | P01 | S2–S3 | S | E2E, bench 1000 ảnh | Draft | [SPEC-U02-library-thumbnails](features/SPEC-U02-library-thumbnails/spec.md) |
+| SPEC-U02 | Library: folder browse, thumbnails cache (SQLite), rating/flag, compare | P01 | S2–S3 | S | E2E, bench 1000 ảnh | Approved | [SPEC-U02-library-thumbnails](features/SPEC-U02-library-thumbnails/spec.md) |
 | SPEC-U03 | Develop panels + controls (slider reset, numeric, histogram, curve editor, color wheels) | P05–P10 | S3–S4 | S | Component + E2E | Draft | [SPEC-U03-develop-panels-controls](features/SPEC-U03-develop-panels-controls/spec.md) |
 | SPEC-U04 | Before/after, zoom 100%, mask overlay | F02,M01 | S4 | S | E2E | Draft | [SPEC-U04-before-after-zoom-overlay](features/SPEC-U04-before-after-zoom-overlay/spec.md) |
 | SPEC-U05 | Tooltip system 3 tầng + content catalog binding | F05 | S4–S8 | S/H | Test: mọi control có key; snapshot | Draft | [SPEC-U05-tooltip-3-levels-catalog](features/SPEC-U05-tooltip-3-levels-catalog/spec.md) |
@@ -102,7 +103,7 @@
 | SPEC-D07 | Third-party notices + SBOM (CycloneDX) | all | S10 | H | SBOM job | Draft | [SPEC-D07-notices-sbom](features/SPEC-D07-notices-sbom/spec.md) |
 
 ## Tổng hợp
-- Tổng: **54 spec**. Draft: 54 (F00–F06, P01–P13, U01–U09, M01–M06, R01–R07, L01–L05, D01–D07) · Chưa viết: 0.
+- Tổng: **55 spec**. Approved: 14 (F00–F06, P01–P05, P13, U02 — 2026-12-17) · Draft: 40 · Chưa viết: 1 (P14).
 - Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft (spec map).
 - Spike F01–F03: time-box 3 ngày, nhánh `spike/*` không merge `main`; đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (đề xuất) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
 
@@ -111,15 +112,15 @@ Thư mục `changes/`. Trạng thái theo template `_templates/change-proposal.m
 
 | ID | Spec đích | Nội dung | Quyết định | Trạng thái |
 |---|---|---|---|---|
-| [CHG-001](changes/CHG-001-p02-ai-mask-nodes.md) | SPEC-P02 | Thêm node A01–A04 (AI/mask AI), cache mask theo (hash ảnh, model@version) | DEC-033, DEC-034, DEC-035 | Review |
-| [CHG-002](changes/CHG-002-p13-face-index.md) | SPEC-P13 | `face_index` → `face_ref`, tham chiếu mask AI, sidecar schema v1 → v2 + migration | DEC-033, DEC-034 | Review |
-| [CHG-003](changes/CHG-003-p02-highlight-reconstruction-n04.md) | SPEC-P02 | Highlight reconstruction chuyển từ N07 sang cuối N04 | DEC-036 | Review |
-| [CHG-004](changes/CHG-004-p13-rating-0-5.md) | SPEC-P13 | Rating 0..5; "loại" chỉ qua flag | DEC-043 | Review |
-| [CHG-005](changes/CHG-005-p02-p03-denoise-after-demosaic-tca-n17.md) | SPEC-P02, P03 | Denoise sau demosaic (N04N), TCA vào N17, N10D chính thức | DEC-054, 055, 056 | Review |
-| [CHG-006](changes/CHG-006-p02-p13-heal-node-n04r.md) | SPEC-P02, P13 | Node N04R heal/clone/remove, section `heal.ops[]`, tham số retouch nguyên 0–100 | DEC-063, 074, 078 | Review |
-| [CHG-007](changes/CHG-007-p02-p08-amount-types-skin-protect-scope.md) | SPEC-P02, P08 | Kiểu Amount mới `lerp_mired`/`lerp_polar`/`discrete`, `look.skin_protect_scope` | DEC-058, 059, 092 | Review |
-| [CHG-008](changes/CHG-008-p12-p13-api-data-batch-queue.md) | SPEC-U08 → P12, P13, U01, U02, M02, F04 | `exp_start{paramsSnapshot}`, `meta.last_batch_id`, command/event batch-queue-face (05_API §10), `queue.json`/`faces.db` (06 §1, §6) | DEC-105…110 | Review |
-| [CHG-009](changes/CHG-009-u01-settings-v2-shortcut-overrides.md) | SPEC-U09 → U01, F05, M02, P11, U02, P04, F06 | `settings.json` schema v2 + migrate v1→v2, `ShortcutRegistry.applyOverrides`, command GPU/cache/paths (05_API §3) | DEC-111…114 | Review |
+| [CHG-001](changes/CHG-001-p02-ai-mask-nodes.md) | SPEC-P02 | Thêm node A01–A04 (AI/mask AI), cache mask theo (hash ảnh, model@version) | DEC-033, DEC-034, DEC-035 | Merged |
+| [CHG-002](changes/CHG-002-p13-face-index.md) | SPEC-P13 | `face_index` → `face_ref`, tham chiếu mask AI, sidecar schema v1 → v2 + migration | DEC-033, DEC-034 | Merged |
+| [CHG-003](changes/CHG-003-p02-highlight-reconstruction-n04.md) | SPEC-P02 | Highlight reconstruction chuyển từ N07 sang cuối N04 | DEC-036 | Merged |
+| [CHG-004](changes/CHG-004-p13-rating-0-5.md) | SPEC-P13 | Rating 0..5; "loại" chỉ qua flag | DEC-043 | Merged |
+| [CHG-005](changes/CHG-005-p02-p03-denoise-after-demosaic-tca-n17.md) | SPEC-P02, P03 | Denoise sau demosaic (N04N), TCA vào N17, N10D chính thức | DEC-054, 055, 056 | Merged |
+| [CHG-006](changes/CHG-006-p02-p13-heal-node-n04r.md) | SPEC-P02, P13 | Node N04R heal/clone/remove, section `heal.ops[]`, tham số retouch nguyên 0–100 | DEC-063, 074, 078 | Merged |
+| [CHG-007](changes/CHG-007-p02-p08-amount-types-skin-protect-scope.md) | SPEC-P02, P08 | Kiểu Amount mới `lerp_mired`/`lerp_polar`/`discrete`, `look.skin_protect_scope` | DEC-058, 059, 092 | Merged |
+| [CHG-008](changes/CHG-008-p12-p13-api-data-batch-queue.md) | SPEC-U08 → P12, P13, U01, U02, M02, F04 | `exp_start{paramsSnapshot}`, `meta.last_batch_id`, command/event batch-queue-face (05_API §10), `queue.json`/`faces.db` (06 §1, §6) | DEC-105…110 | Merged |
+| [CHG-009](changes/CHG-009-u01-settings-v2-shortcut-overrides.md) | SPEC-U09 → U01, F05, M02, P11, U02, P04, F06 | `settings.json` schema v2 + migrate v1→v2, `ShortcutRegistry.applyOverrides`, command GPU/cache/paths (05_API §3) | DEC-111…114 | Merged |
 
 ## Thứ tự viết đề xuất tiếp theo (theo master plan §3)
 1. Sprint 0: duyệt F00–F06 (Gate S1/S2); chạy spike F01–F03 (D3–D5).

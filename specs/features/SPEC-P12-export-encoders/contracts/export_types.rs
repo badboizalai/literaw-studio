@@ -121,7 +121,7 @@ pub struct NameContext { pub original_stem: String, pub capture_time_ms: Option<
 pub enum Resolution { Use(String), Skip, Ask { candidate: String } }
 
 // ───────── IPC (05_API §10; "mới" cần bổ sung) ─────────
-// exp_start {imageIds? | sessionIds?, settings: ExportSettings} -> {jobId, total}          E_INVALID_ARG, E_EXPORT_DISK, E_PERMISSION
+// exp_start {imageIds? | sessionIds?, settings: ExportSettings, paramsSnapshot?: Record<ImageId, ParamsJson>} -> {jobId, total}   (REQ-P12-29, CHG-008)          E_INVALID_ARG, E_EXPORT_DISK, E_PERMISSION
 // exp_cancel {jobId}
 // exp_estimate {imageIds, settings} -> {bytes, seconds}
 // exp_preview_name {imageId, settings} -> {name}                                         // mới

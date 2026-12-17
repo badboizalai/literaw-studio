@@ -1,13 +1,13 @@
 # Bảng lớp preset, nhóm và loại Amount — SPEC-L01
 
-Status: Draft · Nguồn sự thật: `x-literaw` trong `params.schema.json` (SPEC-P02) **cộng** hai thuộc tính mới đề xuất `x-literaw.preset` (`yes|opt_in|never`) và `x-literaw.group` (CHG P02 đề xuất — spec §9 Q1). Bảng dưới là bản đọc cho người; bản máy sinh từ schema và có test so khớp (REQ-L01-03).
+Status: Draft · Nguồn sự thật: `x-literaw` trong `params.schema.json` (SPEC-P02) **cộng** hai thuộc tính mới đề xuất `x-literaw.preset` (`yes|opt_in|never`) và `x-literaw.group` (CHG P02 đề xuất, chưa có CHG — spec §9 Q1); loại Amount `lerp_mired`/`lerp_polar`/`discrete` theo CHG-007 (REQ-P02-42). Bảng dưới là bản đọc cho người; bản máy sinh từ schema và có test so khớp (REQ-L01-03).
 
 ## 1. Nhóm (FR-123)
 | Nhóm | Key i18n | Section P02 | Lớp | Mặc định khi áp |
 |---|---|---|---|---|
 | `tone` | `preset.group.tone` | `exposure.ev`, `tone.{highlights, shadows, whites, blacks, contrast}`, `curve.*`, `presence.{texture, clarity, dehaze}` | yes | chọn nếu preset có path |
 | `color` | `preset.group.color` | `profile.{id, intensity}`, `hsl.*`, `vibrance`, `saturation`, `grading.*`, `presence.skin_protect` | yes | chọn nếu có |
-| `look` | `preset.group.look` | `look.{lut_id, amount, skin_protect, film_sim}` (+ `skin_protect_scope` đề xuất) | yes | chọn nếu có |
+| `look` | `preset.group.look` | `look.{lut_id, amount, skin_protect, film_sim}` (+ `skin_protect_scope`, CHG-007) | yes | chọn nếu có |
 | `detail` | `preset.group.detail` | `sharpen.*`, `denoise.{luma, luma_detail, chroma, mode, ai_strength}` | yes | chọn nếu có |
 | `effects` | `preset.group.effects` | `effects.*` (gồm trường mới của SPEC-L03) | yes | chọn nếu có |
 | `wb` | `preset.group.wb` | `wb.{mode, temp_k, tint}` (tuyệt đối hoặc tương đối) | opt_in | **không chọn** |
@@ -18,7 +18,7 @@ Status: Draft · Nguồn sự thật: `x-literaw` trong `params.schema.json` (SP
 `tone.method`, `exposure.hl_reconstruct` thuộc `tone` nhưng lớp `opt_in` (đổi thuật toán, không phải look).
 
 ## 2. Lá lớp `never`
-`geometry.crop.{x, y, w, h, angle}`, `geometry.rotate`, `geometry.flip_h`, `geometry.perspective.*`, `lens.profile_id`, `demosaic.method`, `masks[]`, `retouch.layers[]`, section `heal` (CHG-006 đề xuất). Ghi chú: `effects.leak.offset_*` tương đối khung V (post-crop) nên lớp `yes`; `effects.rays.{x, y}` (điểm nguồn tia sáng gắn với nội dung ảnh, khung O) lớp `opt_in` trong nhóm `effects`.
+`geometry.crop.{x, y, w, h, angle}`, `geometry.rotate`, `geometry.flip_h`, `geometry.perspective.*`, `lens.profile_id`, `demosaic.method`, `masks[]`, `retouch.layers[]`, section `heal` (CHG-006). Ghi chú: `effects.leak.offset_*` tương đối khung V (post-crop) nên lớp `yes`; `effects.rays.{x, y}` (điểm nguồn tia sáng gắn với nội dung ảnh, khung O) lớp `opt_in` trong nhóm `effects`.
 
 ## 3. Loại Amount (REQ-L01-05)
 | Loại | Áp cho | Công thức (t = amount/100 ∈ [0, 2]) | Kẹp |
@@ -33,7 +33,7 @@ Status: Draft · Nguồn sự thật: `x-literaw` trong `params.schema.json` (SP
 
 Ghi chú:
 - `wb` tương đối được **giải trước** thành B tuyệt đối (REQ-L01-13) rồi mới nội suy `lerp_mired`.
-- Mảng có cấu trúc khác (`curve.parametric.splits`) dùng `discrete` (P02 đặt `none`).
+- Mảng có cấu trúc khác (`curve.parametric.splits`) dùng `discrete` (CHG-007: P02 đổi `none` → `discrete`, đọc alias `none`).
 - Với t > 1, `lerp_points` theo P06; `lerp_polar` ngoại suy vector rồi kẹp s.
 - Thứ tự tính không phụ thuộc thứ tự khóa JSON (tất định — REQ-L01-25).
 

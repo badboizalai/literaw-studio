@@ -23,6 +23,7 @@ date:
 | AC-F04-12 | REQ-F04-15 | TC-INT-IPC-010 | Chưa chạy | |
 | AC-F04-13 | REQ-F04-17 | TC-INT-IPC-004 | Chưa chạy | |
 | AC-F04-14 | REQ-F04-18 | TC-UNIT-UI-002, TC-INT-IPC-006 | Chưa chạy | |
+| AC-F04-16 | REQ-F04-21 | TC-INT-IPC-013 | Chưa chạy | |
 | AC-F04-15 | REQ-F04-19, -20 | TC-UNIT-IPC-007 | Chưa chạy | |
 | (liên spec) | — | TC-INT-IPC-012 (model-based undo/redo — SPEC-P13 T-P13-17) | Chưa chạy | |
 
@@ -53,3 +54,6 @@ date:
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___
+
+## 8. Hạng mục kiểm chứng từ quyết định chốt 2026-12-17
+- [ ] V-Q-F04-04: Spike T-F04-01: xác nhận tauri-specta cho phép tên event `dev://…`; nếu không, đổi quy ước tên event và ghi vào 05_API_CONTRACTS.

@@ -20,7 +20,7 @@ version: 0.1
 ## 2. Thiết kế
 ### 2.1 Vị trí & luồng
 - Crate: `literaw-ai::face` (pre/post, adapter model) — dùng `InferenceService` (M02). Analysis image dựng ở `literaw-pipeline` (CPU/GPU, P11) qua trait `AnalysisSource`.
-- Graph (P02 CHG — spec Q6): node phụ `A01 AnalysisImage` (input: source + orientation + lens profile; sections: `[]`, `geometry.orientation`, `lens.profile`) → `A02 FaceAnalysis` (`NodeKind::Ai`, cache High). N14/N15 và M04 `A03` đọc `A02`. Đổi tham số develop sáng tạo không chạm A01/A02.
+- Graph (CHG-001 — spec Q6): node phụ `A01 AnalysisImage` (input: source + orientation + lens profile; sections: `[]`, `geometry.orientation`, `lens.profile`) → `A02 FaceAnalysis` (`NodeKind::Ai`, cache High). N14/N15 và M04 `A03` đọc `A02`. Đổi tham số develop sáng tạo không chạm A01/A02.
 ```mermaid
 flowchart LR
   SRC[Source + pyramid P11] --> A01[A01 AnalysisImage<br/>sRGB8, L_A=2048, auto-exposure]

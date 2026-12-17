@@ -163,8 +163,25 @@ pub struct SessionBrief { pub session_id: String, pub image_id: String, pub para
 pub struct JobId(pub String); // "j_<base32>"
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
+pub enum JobKind {
+    #[serde(rename = "export.single")] ExportSingle, #[serde(rename = "export.batch")] ExportBatch,
+    #[serde(rename = "batch.sync")] BatchSync, #[serde(rename = "batch.match")] BatchMatch,
+    #[serde(rename = "batch.autosync")] BatchAutosync, #[serde(rename = "batch.face_group")] BatchFaceGroup,
+    #[serde(rename = "scan")] Scan, #[serde(rename = "ai")] Ai, #[serde(rename = "download")] Download,
+    #[serde(rename = "thumbnail")] Thumbnail,
+    #[serde(rename = "gpu.switch")] GpuSwitch, #[serde(rename = "cache.scan")] CacheScan,
+    #[serde(rename = "cache.clear")] CacheClear, #[serde(rename = "paths.move")] PathsMove,
+}
+
+/// Trạng thái job (REQ-F04-21). `Queued`/`Paused` không phải terminal.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
 #[serde(rename_all = "lowercase")]
-pub enum JobKind { Export, Batch, Scan, Ai, Download, Thumbnail }
+pub enum JobState { Queued, Running, Paused, Done, Failed, Cancelled }
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+#[serde(rename_all = "camelCase")]
+pub struct JobPaused { pub job_id: JobId, pub reason: String /* user|disk|permission|conflict */ }
+// job://queue-changed: payload JobQueueState do SPEC-U08 định nghĩa (contracts/batch_types.rs)
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -231,7 +248,7 @@ pub enum DegradeReason { GpuLost, CpuFallback, LowMemory }
 pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
     // tauri_specta::Builder::<tauri::Wry>::new()
     //   .commands(tauri_specta::collect_commands![app_ping, app_get_info, app_get_state, job_cancel, /* … */])
-    //   .events(tauri_specta::collect_events![JobProgress, JobDone, JobFailed, JobCancelled, DevParamsChanged, DevDegraded /* … */])
+    //   .events(tauri_specta::collect_events![JobProgress, JobDone, JobFailed, JobCancelled, JobPaused, DevParamsChanged, DevDegraded /* … */])
     //   .typ::<IpcError>()
     unimplemented!()
 }

@@ -43,3 +43,5 @@ date: 2026-12-16
 | False-positive speclint trên F00–F03 | 0 | 0 | — | Yes |
 
 Ghi nhận phiên bản: Rust toolchain 1.97.0 (pinned), Node v22.23.5, pnpm 10.28.0 (spec says pnpm 9 — see §6), cargo-deny 0.22.3, cargo-nextest 0.9.154, Tauri crate 2.13.1, `@tauri-apps/cli` 2.13.1, svelte 5.61.1, vite 8.4.4, vitest 5.1.2, eslint 10.17.0, typescript 6.0.3 (7.x has unmet peer for svelte tooling), image `windows-latest` n/a, `ubuntu-latest` n/a. Local measurements: cold `cargo build -p literaw-app` (Tauri 2, dev profile, 17 min CPU) 4 m 52 s wall; `pnpm -C ui build` 0.8 s; `cargo clippy --workspace --all-targets` clean; `cargo nextest run --workspace` 23/23 pass; doc tests 11/11 (+12 speclint/other doc-less); `pnpm test` 36 pass (ui 21 incl. 20 ESLint RuleTester cases + 1 app smoke, i18n-check 15); hook tests 19/19; crate-graph tests ok; deny-fixture test ok.
+## 8. Hạng mục kiểm chứng từ quyết định chốt 2026-12-17
+- [ ] V-Q8: Coverage: bật gate (core ≥ 80%, `literaw-color` ≥ 90%) ở Sprint 2 sau baseline; xác nhận không dùng Codecov.

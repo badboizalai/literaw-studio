@@ -62,7 +62,8 @@ date:
 - [ ] 4.1–4.4  - [ ] 8.1/9 clean-room (mục "Nguồn tham khảo" mọi PR; không mã GPL)  - [ ] Legal: bằng sáng chế (Q-P05-06), dataset (Q-P05-07)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P05-01…17; CHG (T-P05-27).
+- Q-P05-01…17 đã chốt 2026-12-17; CHG (T-P05-27).
+- Verify: Legal xác nhận bằng sáng chế guided filter/dark channel/LLF (tới lúc đó dùng phương án dự phòng); QA xác nhận Q-P05-14/-15; bảng chuyển XMP `Tint` LR với L02; đóng băng DRT + `process_version` trước Beta.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  UX/Content: ___  Legal: ___  PM: ___

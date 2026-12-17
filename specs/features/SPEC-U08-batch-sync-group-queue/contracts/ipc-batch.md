@@ -35,7 +35,7 @@ Kiểu sinh bởi tauri-specta từ Rust (DEC-012; `batch_types.rs`). Lỗi theo
 | `exp_queue_discard` (**mới**) | `{jobId}` | `()` | – | bỏ job chưa xong sau crash (REQ-U08-23) |
 | `job_cancel` / `exp_cancel` | `{jobId}` | `()` | – | F04/P12 |
 
-Mở rộng P12 cần CHG: `exp_start{…, paramsSnapshot?: Record<ImageId, ParamsJson>}` — U08 truyền bản chụp đã lưu khi tiếp tục sau crash.
+Mở rộng P12 (đã áp CHG-008, REQ-P12-29/-30): `exp_start{…, paramsSnapshot?: Record<ImageId, ParamsJson>}` — U08 truyền bản chụp đã lưu khi tiếp tục sau crash. Sidecar: `meta.last_batch_id` + `apply_batch_patch`/`undo_batch` (REQ-P13-41/-42). Phím: `batch.autosync.toggle` (U01).
 
 ## 4. Sự kiện
 | Sự kiện | Payload | Nguồn |

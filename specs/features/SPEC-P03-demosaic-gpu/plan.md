@@ -2,7 +2,7 @@
 id: PLAN-P03
 spec: SPEC-P03
 status: Draft
-version: 0.1
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-P03 Demosaic GPU
 
@@ -51,7 +51,7 @@ flowchart LR
 ```
 - **Tại sao nhân `wb_ref` (as-shot) trước demosaic rồi gỡ ra sau:** các thuật toán dựa trên tỉ lệ/chênh màu (RCD, Markesteijn) giả định các kênh đã cân bằng xấp xỉ; nếu demosaic trên dữ liệu chưa cân bằng sẽ sinh màu giả ở cạnh. Dùng WB **as-shot** (hằng số theo ảnh, không phải WB người dùng) → kết quả N04 **không phụ thuộc slider WB** → cache ★★ giữ được khi kéo Temp/Tint (P02 AC-P02-08). Đầu ra chia lại `wb_ref` để hợp đồng N04 = camera-native; N05 (P05) áp WB người dùng đầy đủ.
 - Upload: mosaic `u16` → texture `R16Uint` (`texture_2d<u32>`, `textureLoad`) — `r16uint` không phải định dạng storage trong WebGPU core nhưng load qua sampled texture hợp lệ. Mosaic GPU được giữ trong cache (class `high`, 2 B/px) để demosaic lại khi đổi thuật toán/ROI.
-- Thứ tự với N02 (lens vignette/TCA) và N03 (denoise) — trong graph N01 → N02 → N03 → N04: N02/N03 xử lý trên mosaic chuẩn hóa f32 (P10/P09). Khi N02/N03 tắt (mặc định chưa có lens profile), N04 đọc thẳng output N01.
+- Thứ tự với N02 (lens vignetting) — trong graph N01 → N02 → N04: N02 xử lý trên mosaic chuẩn hóa f32 (P10). Khi N02 tắt (mặc định chưa có lens profile), N04 đọc thẳng output N01. Denoise cổ điển **không** còn trước N04: nó là N04N, chạy sau N04 trên RGB (CHG-005, DEC-054); N04 không giả định đầu vào đã khử nhiễu; TCA thực hiện ở N17.
 
 ### 2.3 Giải quyết thuật toán (REQ-P03-08/09)
 ```
@@ -162,7 +162,7 @@ Texture tạm lấy từ pool P11/IMP-GPU-002 (tái dùng giữa tile, double-bu
 
 ## 6. Cache key (bổ sung REQ-P02-12)
 - N01: `node_id ‖ impl_version(N01) ‖ ctx(source fast_hash, decoder) ‖ roi ‖ level` — không tham số người dùng; thường **không cache** (class none, P02) vì rẻ.
-- N04: `blake3(N04 ‖ impl_version(N04)=compose(algo) ‖ params_hash({demosaic, exposure.hl_reconstruct}) ‖ key(N03) ‖ roi ‖ level ‖ quality ‖ ctx ‖ ext)` với `ext = algo_resolved (u8) ‖ tile_size (u16) ‖ halo (u8)`. `tile_size` có trong key vì vùng lõi đã chứng minh bit-identical, nhưng ghép tile vs ROI có thể khác ≤ 1 ulp ở f16 → an toàn hơn khi key khác nhau.
+- N04: `blake3(N04 ‖ impl_version(N04)=compose(algo) ‖ params_hash({demosaic, exposure.hl_reconstruct}) ‖ key(N02) ‖ roi ‖ level ‖ quality ‖ ctx ‖ ext)` với `ext = algo_resolved (u8) ‖ tile_size (u16) ‖ halo (u8) ‖ hl_mode (u8: off=0, clip=1, opposed=2) ‖ HighlightStage.impl_version (u32; 0 khi hl_mode=off — đổi thuật toán `opposed` không làm miss cache khi đang off; REQ-P02-35)`. `halo` = halo thuật toán + halo giai đoạn H (0 với off/clip, ≤ 8 với opposed). `tile_size` có trong key vì vùng lõi đã chứng minh bit-identical, nhưng ghép tile vs ROI có thể khác ≤ 1 ulp ở f16 → an toàn hơn khi key khác nhau.
 - `impl_version(algo)`: RCD=1, HQ_MENON=1 (HQ_AMAZE=100+), MK1=1, MK3=1, HALFSIZE=1, FALSECOLOR=1, FINALIZE=1 → `impl_version(N04) = hash(các phần tử dùng)`.
 - `level`: half-size ghi `level = 1` (Bayer) / `level = "1/3"` mã 0x13 (X-Trans) — P11 dùng để chọn nguồn dựng pyramid.
 

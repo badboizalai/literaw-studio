@@ -43,13 +43,13 @@ literaw/
 ├─ testdata/                  # git-lfs: raw/ jpeg/ golden/ sidecars/ xmp/ lut/ faces/
 ├─ tools/
 │  ├─ i18n-check/ (Rust/TS)   ├─ profile-gen/   ├─ model-qa/ (python)
-│  ├─ bench/ (script đo RAM/FPS)  ├─ gen-schema/ (params.schema.json -> Rust/TS/tooltips)
+│  ├─ bench/ (script đo RAM/FPS)  ├─ gen-schema/ (Rust schemars -> params.schema.json/.d.ts/tooltips)
 │  └─ release/ (changelog, manifest)
 ├─ infra/                     # Terraform (R2, Worker, DNS) — xem 09-devops
 ├─ docs/                      # tài liệu dự án (bộ doc này)
 ├─ third_party/               # libraw (git submodule, pin tag), lensfun db, licenses
 ├─ .github/
-│  ├─ workflows/{ci.yml, ci-windows.yml, release.yml, nightly-bench.yml, codeql.yml, model-qa.yml}
+│  ├─ workflows/{pr.yml, spec-gate.yml, nightly.yml, release.yml, codeql.yml, model-qa.yml}  (tên theo Q2 SPEC-F00)
 │  ├─ ISSUE_TEMPLATE/ PULL_REQUEST_TEMPLATE.md CODEOWNERS dependabot.yml
 ├─ .gitattributes  (LFS: testdata/**, *.onnx không dùng)   .editorconfig  .gitignore
 ├─ CONTRIBUTING.md  CHANGELOG.md  LICENSE  THIRD_PARTY_NOTICES.md
@@ -93,24 +93,30 @@ version = "0.1.0"
 
 [workspace.dependencies]
 tauri = { version = "2", features = ["protocol-asset"] }
-wgpu = "24"
+wgpu = "31"
 ort = { version = "2", default-features = false, features = ["directml", "load-dynamic"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+schemars = "1"
+memmap2 = "0.9"
+trash = "5"
+notify = "8"
+ryu = "1"
+tracing-subscriber = "0.3"
 thiserror = "2"
 anyhow = "1"
 rayon = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "fs"] }
 tokio-util = "0.7"
 blake3 = "1"
-rusqlite = { version = "0.32", features = ["bundled"] }
-ed25519-dalek = "2"
+rusqlite = { version = "0.44", features = ["bundled"] }
+ed25519-dalek = "3"
 image = { version = "0.25", default-features = false }
 tracing = "0.1"
 # dev
 insta = { version = "1", features = ["json"] }
 proptest = "1"
-criterion = "0.5"
+criterion = "0.8"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
@@ -130,7 +136,7 @@ strip = "symbols"
 [profile.dev.package."*"]
 opt-level = 2           # nhanh hơn khi chạy GPU/ảnh trong dev
 ```
-(Số phiên bản chốt ở IMP-FND-001, khóa bằng `Cargo.lock`.)
+(Số phiên bản theo BOM `13-open-source/01_OSS_CATALOG.md` §16; chốt ở IMP-FND-001, khóa bằng `Cargo.lock` — DEC-005.)
 
 ## 4. pnpm
 ```yaml
@@ -140,7 +146,7 @@ packages: ["ui", "tools/i18n-check", "tools/gen-schema"]
 Scripts gốc (`package.json`): `dev` (tauri dev), `build`, `lint`, `test`, `i18n:check`, `schema:gen`, `e2e`. Node 22 LTS, pnpm 9 (corepack). `.npmrc`: `engine-strict=true`, `strict-peer-dependencies=true`.
 
 ## 5. Quy ước
-- **Một nguồn schema tham số:** `crates/literaw-core/params.schema.json` → `tools/gen-schema` sinh: Rust struct (`serde`), TS types, danh mục slider (min/max/default/step), khóa tooltip. Cấm sửa file sinh tay (header "@generated").
+- **Một nguồn schema tham số:** struct Rust + `schemars` trong `literaw-core` là nguồn sự thật (Q-P05-13); `tools/gen-schema` sinh `crates/literaw-core/params.schema.json`, TS `.d.ts`, danh mục slider (min/max/default/step), khóa tooltip. Cấm sửa file sinh tay (header "@generated").
 - **Assets lớn**: `testdata/` qua Git LFS (giới hạn ~5 GB; RAW mẫu ≤ 40 file, có giấy phép chia sẻ). Model không vào git; `models/scripts/fetch.sh` tải theo registry.
 - **Mã mẫu/third_party:** `third_party/libraw` submodule tag cố định; vá cục bộ (nếu có) ở `third_party/patches/*.patch`.
 - **Feature flags Cargo:** `native-surface` (thử nghiệm), `rawler`, `cpu-fallback`, `profiling` (tracy), `devtools`.

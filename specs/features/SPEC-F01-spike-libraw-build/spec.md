@@ -1,7 +1,7 @@
 ---
 id: SPEC-F01
 title: "Spike & ADR: build LibRaw (MSVC trên GitHub Actions + Linux/WSL) và crate literaw-raw-sys"
-status: Draft            # Draft|Review|Approved|Implementing|Verified|Done|Superseded
+status: Approved            # Draft|Review|Approved|Implementing|Verified|Done|Superseded
 version: 0.1
 owner: Tech Lead (A/R) · QA/Release (CI) · Legal (license LibRaw)
 kind: spike
@@ -111,10 +111,10 @@ RISK-001 (🔴16): build LibRaw (C++) cho MSVC là rủi ro số 1 của đườ
 - Rủi ro: vcpkg port đổi tên DLL/tính năng theo phiên bản; bindgen cần libclang trên runner Windows; OpenMP kéo `vcomp140.dll`; `windows-latest` đổi image giữa chừng; sai khác Win↔Linux do `#ifdef` nền tảng hoặc khác cờ biên dịch; LibRaw-cmake wrapper (route B) có license/bảo trì chưa xác minh.
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q1 — ADR-004 tự mâu thuẫn ("build tĩnh" ở Decision vs "chọn DLL động" cùng đoạn); `01_CI_CD.md` nightly dùng `libraw:x64-windows-static-md` (tĩnh) còn release dùng DLL; `02_DEV_ENV_WSL.md` §5 và IMP-RAW-001 dùng `cc` trong build.rs. Spike đề xuất **DLL ở mọi cấu hình Windows** (test giống bản phát hành) — cần TL xác nhận và ghi vào ADR-011 (đề xuất) thay vì sửa lặng ADR-004. — Tech Lead — D5 Sprint 0
-- [ ] Q2 — Chọn nhánh license LibRaw: LGPL-2.1 hay CDDL-1.0 (BOM §16 #1 để ngỏ). — Legal + PO — trước khi SPEC-P01 Approved
-- [ ] Q3 — Phiên bản LibRaw ghim: 0.21.x ổn định hay 0.22 (hỗ trợ body mới hơn, RISK-015)? Spike dùng bản mới nhất có tag; TL chốt. — Tech Lead — D3 Sprint 0
-- [ ] Q4 — Bindgen chạy lúc build (cần libclang ở mọi máy) hay **sinh sẵn & commit** `bindings.rs` theo target (feature `regen-bindings`)? Đề xuất: commit sẵn. — Tech Lead — D5 Sprint 0
-- [ ] Q5 — Bật OpenMP trong LibRaw (thêm `vcomp140.dll`, tranh chấp luồng với `rayon`) hay tắt (chỉ dùng `unpack`, không dùng xử lý của LibRaw)? Đề xuất: tắt. — Tech Lead — D5 Sprint 0
-- [ ] Q6 — `windows-latest` có thể chuyển image trong dự án; ghim `windows-2022`/`windows-2025` cho release? — QA/Release — D5 Sprint 0
-- [ ] Q7 — bindgen, vcpkg, CMake wrapper cho LibRaw (route B) chưa có trong BOM/OSS catalog → cần license gate (dev/CI-only) và cập nhật BOM nếu được chọn. — Tech Lead — D5 Sprint 0
+- [x] Q1 — ADR-004 tự mâu thuẫn ("build tĩnh" ở Decision vs "chọn DLL động" cùng đoạn); `01_CI_CD.md` nightly dùng `libraw:x64-windows-static-md` (tĩnh) còn release dùng DLL; `02_DEV_ENV_WSL.md` §5 và IMP-RAW-001 dùng `cc` trong build.rs. Spike đề xuất **DLL ở mọi cấu hình Windows** (test giống bản phát hành) — cần TL xác nhận và ghi vào ADR-011 (đề xuất) thay vì sửa lặng ADR-004. — Tech Lead — D5 Sprint 0 → **Chốt 2026-12-17:** DLL động ở mọi cấu hình Windows (route B); ghi vào ADR-011 (Accepted, Go), không sửa lặng ADR-004.
+- [x] Q2 — Chọn nhánh license LibRaw: LGPL-2.1 hay CDDL-1.0 (BOM §16 #1 để ngỏ). — Legal + PO — trước khi SPEC-P01 Approved → **Chốt 2026-12-17:** Chọn nhánh LGPL-2.1 (link động, DLL thay được); Legal xác nhận nghĩa vụ LGPL trước khi P01 Approved.
+- [x] Q3 — Phiên bản LibRaw ghim: 0.21.x ổn định hay 0.22 (hỗ trợ body mới hơn, RISK-015)? Spike dùng bản mới nhất có tag; TL chốt. — Tech Lead — D3 Sprint 0 → **Chốt 2026-12-17:** Ghim LibRaw 0.22.3 (bản đã đo); điều tra X-T5 `unpack` chậm ở P01.
+- [x] Q4 — Bindgen chạy lúc build (cần libclang ở mọi máy) hay **sinh sẵn & commit** `bindings.rs` theo target (feature `regen-bindings`)? Đề xuất: commit sẵn. — Tech Lead — D5 Sprint 0 → **Chốt 2026-12-17:** Commit sẵn `bindings.rs` theo target; feature `regen-bindings` để sinh lại.
+- [x] Q5 — Bật OpenMP trong LibRaw (thêm `vcomp140.dll`, tranh chấp luồng với `rayon`) hay tắt (chỉ dùng `unpack`, không dùng xử lý của LibRaw)? Đề xuất: tắt. — Tech Lead — D5 Sprint 0 → **Chốt 2026-12-17:** Tắt OpenMP (không `vcomp140.dll`, không tranh chấp với rayon).
+- [x] Q6 — `windows-latest` có thể chuyển image trong dự án; ghim `windows-2022`/`windows-2025` cho release? — QA/Release — D5 Sprint 0 → **Chốt 2026-12-17:** Ghim `windows-2022` cho release và nightly bản phát hành; job canary `windows-latest` riêng để báo sớm drift.
+- [x] Q7 — bindgen, vcpkg, CMake wrapper cho LibRaw (route B) chưa có trong BOM/OSS catalog → cần license gate (dev/CI-only) và cập nhật BOM nếu được chọn. — Tech Lead — D5 Sprint 0 → **Chốt 2026-12-17:** bindgen, vcpkg, CMake wrapper là công cụ dev/CI-only qua license gate; cập nhật BOM nếu route tương ứng được dùng ở P01.

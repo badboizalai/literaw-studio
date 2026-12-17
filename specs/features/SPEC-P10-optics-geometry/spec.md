@@ -2,7 +2,7 @@
 id: SPEC-P10
 title: Optics & Geometry — hiệu chỉnh ống kính (mô hình lensfun tự cài đặt + DB CC-BY-SA tách rời; distortion/vignette/TCA), xoay/lật, phối cảnh, straighten, crop; GeomMap thuận/nghịch (N02, N17)
 status: Draft
-version: 0.1
+version: 0.2
 owner: Imaging Lead (A/R) · Tech Lead (C) · Legal (C — lensfun LGPL/CC-BY-SA) · UX (C) · QA (C)
 refs:
   fr: [FR-033, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060]
@@ -12,11 +12,11 @@ refs:
   adr: [ADR-005]
   dec: [DEC-022, DEC-023, DEC-019]
   imp: [IMP-RAW-007, IMP-GPU-014, IMP-UI-009, IMP-SEC-003]
-  depends: ["SPEC-P01 (orientation, LensInfo, focal35, aperture, crop factor)", "SPEC-P02 (params lens.*, geometry.*; N02, N17)", "SPEC-P03 (CFA/N04 output)", "SPEC-P11 (tile, ROI nguồn)", "SPEC-P12 (kích thước đầu ra, Lanczos-3)", "SPEC-F04 (IPC)"]
+  depends: ["SPEC-P01 (orientation, LensInfo, focal35, aperture, crop factor)", "SPEC-P02 v0.3 (params lens.*, geometry.*; N02, N17; CHG-005)", "SPEC-P03 (CFA/N04 output)", "SPEC-P11 (tile, ROI nguồn)", "SPEC-P12 (kích thước đầu ra, Lanczos-3)", "SPEC-F04 (IPC)"]
 ---
 # SPEC-P10 — Optics & Geometry (N02, N17)
 
-> Thuật ngữ: Concept Clarity §2. Node theo SPEC-P02: **N02 Lens** (`lens.*` trừ distortion; áp trên CFA sau N01) và **N17 Geometry** (`geometry.*` + `lens.distortion`; **một lần resample duy nhất** gộp distortion, TCA, xoay/lật, phối cảnh, straighten, crop và resize của P12 — Q-P11-09/Q-P12-04). Pháp lý: 01_OSS §16 hàng 4 + điểm pháp lý 3 — **tự cài đặt** các mô hình biến dạng/vignette/TCA từ **tài liệu công khai** của lensfun (trang "Lens calibration"/mô tả định dạng DB) và **chỉ đọc DB XML CC-BY-SA 3.0 như tệp dữ liệu tách rời**, ghi công; **không** link thư viện lensfun (LGPL) ở 1.0, không đọc mã lensfun/RapidRAW (AGPL)/darktable (GPL). Đề xuất ADR mới (đề xuất) "Lens correction clean-room + DB tách rời".
+> Thuật ngữ: Concept Clarity §2. Node theo SPEC-P02: **N02 Lens vignetting** (`lens.vignette`; áp trên CFA sau N01; TCA đã chuyển sang N17 — DEC-056) và **N17 Geometry** (`geometry.*` + `lens.distortion` + `lens.ca*`; **một lần resample duy nhất** gộp distortion, TCA, xoay/lật, phối cảnh, straighten, crop và resize của P12 — Q-P11-09/Q-P12-04). Pháp lý: 01_OSS §16 hàng 4 + điểm pháp lý 3 — **tự cài đặt** các mô hình biến dạng/vignette/TCA từ **tài liệu công khai** của lensfun (trang "Lens calibration"/mô tả định dạng DB) và **chỉ đọc DB XML CC-BY-SA 3.0 như tệp dữ liệu tách rời**, ghi công; **không** link thư viện lensfun (LGPL) ở 1.0, không đọc mã lensfun/RapidRAW (AGPL)/darktable (GPL). Đề xuất ADR mới (đề xuất) "Lens correction clean-room + DB tách rời".
 
 ## 1. Bối cảnh & mục tiêu
 Ảnh chụp ống kính góc rộng/kit (cưới, du lịch, kiến trúc) cần tự khử méo, tối góc và viền màu (US-024); mọi ảnh cần xoay/lật đúng EXIF, crop theo tỉ lệ mạng xã hội VN/CN (4:5, 9:16 cho Douyin/TikTok/Xiaohongshu) và chỉnh ngang (US-027, US-028). Mục tiêu:
@@ -45,7 +45,7 @@ refs:
 | REQ-P10-02 | Event | WHEN `lens.profile_id = auto` và có EXIF, hệ thống SHALL chọn profile theo điểm khớp (plan §2.3): chuẩn hóa chuỗi (thường hóa, bỏ dấu câu, gộp khoảng trắng), khớp maker/model camera → mount + crop factor; khớp tên lens theo token (bắt buộc chứa tiêu cự/khẩu độ khi DB có), tiêu cự EXIF nằm trong dải lens, crop camera ≥ crop hiệu chuẩn × 0,96; chọn điểm cao nhất ≥ ngưỡng 0,8; hòa ⇒ không chọn (an toàn). Trên bộ test (DEC-022, cặp có trong DB) tỉ lệ khớp đúng SHALL ≥ 80 % và khớp sai ≤ 2 %. | FR-054, US-024 |
 | REQ-P10-03 | Ubiquitous | Hệ số SHALL được nội suy theo tiêu cự f (tuyến tính giữa hai mốc hiệu chuẩn bao quanh; ngoài dải ⇒ mốc gần nhất) cho distortion/TCA; vignetting nội suy theo (f, log2 N, 1/d) (song tuyến/tam tuyến; thiếu chiều ⇒ mốc gần nhất; d thiếu ⇒ ∞); bán kính chuẩn hóa theo quy ước DB (plan §2.2, Q-P10-01) có hiệu chỉnh crop factor và tỉ lệ khung hiệu chuẩn. | FR-054, FR-056 |
 | REQ-P10-04 | Ubiquitous | Mô hình distortion (ánh xạ không méo → méo, r_u → r_d) SHALL là: `ptlens` `r_d = r_u(a r_u³ + b r_u² + c r_u + 1 − a − b − c)`; `poly3` `r_d = r_u(1 − k₁ + k₁ r_u²)`; `poly5` `r_d = r_u(1 + k₁ r_u² + k₂ r_u⁴)`; với cường độ `s = lens.distortion/100 ∈ [0, 2]`: `r_d^s = r_u + s(r_d − r_u)`. | FR-054, 02_PIPELINE N02 |
-| REQ-P10-05 | Ubiquitous | Mô hình TCA SHALL là `poly3` `r_c = r_u(b_c r_u² + c_c r_u + v_c)` hoặc `linear` `r_c = k_c r_u` cho c ∈ {R, B} (G tham chiếu), áp trong N17 bằng lấy mẫu từng kênh tại `D_c(q)` (Q-P10-02: dời TCA từ N02 sang N17); `lens.ca = false` ⇒ v_c = k_c = 1, b = c = 0. | FR-055 |
+| REQ-P10-05 | Ubiquitous | Mô hình TCA SHALL là `poly3` `r_c = r_u(b_c r_u² + c_c r_u + v_c)` hoặc `linear` `r_c = k_c r_u` cho c ∈ {R, B} (G tham chiếu), áp trong N17 bằng lấy mẫu từng kênh tại `D_c(q)` (DEC-056 / CHG-005: TCA thuộc N17, cùng một lần resample với distortion); `lens.ca = false` ⇒ v_c = k_c = 1, b = c = 0. | FR-055 |
 | REQ-P10-06 | Optional | WHERE `lens.ca = true` và profile không có TCA (hoặc không có profile), hệ thống SHALL ước lượng TCA tuyến tính k_R, k_B ∈ [0,998; 1,002] (plan §2.5: tìm kiếm bước 1e-5 tối đa tương quan gradient R–G và B–G trên pixel cạnh mạnh của L1, cache theo ảnh); trên SYN-CA và 10 ảnh có viền, độ rộng viền màu SHALL giảm ≥ 70 %. | FR-055 |
 | REQ-P10-07 | Ubiquitous | N02 SHALL nhân vignette trên CFA (sau N01) theo vị trí pixel nguồn: `V(r) = 1 + k₁r² + k₂r⁴ + k₃r⁶` (`pa`), `g = clamp(max(V, 0,125)^(−v), 1/8, 8)`, `v = lens.vignette/100 ∈ [0, 2]`; trên ảnh phẳng tổng hợp với V đã biết, độ đồng đều sau hiệu chỉnh SHALL ≤ 1 % (v = 1). | FR-056 |
 | REQ-P10-08 | Ubiquitous | Hướng ảnh SHALL là phần tử nhóm D4 `Ω = F^{flip_h} ∘ R_{rotate} ∘ E` (E = EXIF orientation 1–8 của P01; `rotate` theo chiều kim đồng hồ; lật dọc = `rotate 180` + `flip_h`); 8 orientation EXIF × 4 rotate × 2 flip SHALL cho ánh xạ pixel đúng (100 % bộ test). | FR-033, US-027 |
@@ -115,13 +115,13 @@ refs:
 
 ## 8. Rủi ro & phụ thuộc
 - Quy ước chuẩn hóa bán kính và hiệu chỉnh crop factor của DB lensfun phải đúng tuyệt đối, nếu không khử méo sai (Q-P10-01) — kiểm chứng hộp đen bằng ảnh lưới chụp thật (không đọc mã).
-- Dời TCA sang N17 (Q-P10-02) làm demosaic chạy trên ảnh còn TCA — mất chất lượng nhỏ ở viền; đổi lại một lần resample, không resample CFA.
+- TCA ở N17 (DEC-056) làm demosaic chạy trên ảnh còn TCA — mất chất lượng nhỏ ở viền; đổi lại một lần resample, không resample CFA.
 - Mask/AI (M01/M03) trong khung O phải đi qua `GeomMap` — đổi profile/distortion làm mask dịch tương ứng (đúng ý), cần thông báo M-spec.
 - Phụ thuộc: P01 `LensInfo`/orientation; P11 tile planner dùng `source_bbox`; P12 kích thước đầu ra; P05/P07 hiện dùng stub identity cho `map_view_to_source`.
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
 - [ ] Q-P10-01 — Quy ước chuẩn hóa bán kính của DB lensfun (distortion/TCA: đơn vị = nửa cạnh ngắn của khung hiệu chuẩn? vignetting: nửa đường chéo?) và công thức chuyển crop factor/aspect-ratio phải xác nhận từ tài liệu công khai + ảnh lưới thật (không đọc mã LGPL). — Imaging + Legal — S2
-- [ ] Q-P10-02 — Dời TCA từ N02 sang N17 (P02 path-to-node: `/lens/ca` → N17; 02_PIPELINE N02 ghi "Vignette & TCA áp ở mosaic/RGB"). Cần CHG P02 + cập nhật 02_PIPELINE. — Imaging + Tech Lead — S2
+- [x] Q-P10-02 — Đã đóng bởi CHG-005 / DEC-056 (TCA trong `GeomMap` N17; `/lens/ca*` → N17; N02 chỉ còn vignetting).
 - [ ] Q-P10-03 — Không dùng thư viện lensfun (LGPL, link động) ở 1.0; đề xuất ADR mới (đề xuất) chốt clean-room + DB tách rời, ghi công trong About, cho phép người dùng thay DB. — Legal + Tech Lead — S2
 - [ ] Q-P10-04 — "Defringe" (viền tím dọc trục) trong FR-055 chưa có tham số trong P02 (`lens.ca` chỉ là bool). Thêm `lens.defringe{amount, hue range}` (P02 CHG) hay hoãn v1? — PO + Imaging — S3
 - [ ] Q-P10-05 — DNG opcode list (WarpRectilinear/FixVignetteRadial) từ điện thoại/Leica: áp thay profile lensfun? (P01 hiện không xuất opcode.) — Imaging — S3

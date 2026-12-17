@@ -6,7 +6,7 @@
 Tiếng Việt mặc định, chuyển English **tức thì không restart**, thêm 中文 sau; hàng nghìn chuỗi (tooltip dài, guide); bundle nhỏ; kiểm tra thiếu key tại compile-time; Rust chỉ trả `message_key`.
 
 ## Decision
-Dùng **Paraglide JS** (inlang) — compile-time, tree-shakable message function có type-safe; locale JSON `locales/vi.json`, `locales/en.json`. Locale đổi runtime bằng `setLocale()` (reactive qua rune store). Nội dung guide (Markdown) tải lazy theo locale. Nếu Paraglide không đáp ứng (ICU nâng cao, lazy-load chunk locale lớn) → chuyển **i18next + ICU** (cùng cấu trúc key, nên migration chỉ đổi adapter).
+Dùng **Paraglide JS** (inlang) — compile-time, tree-shakable message function có type-safe; locale JSON `locales/vi.json`, `locales/en.json`. Locale đổi runtime bằng `setLocale()` (reactive qua rune store). Nội dung guide (Markdown) tải lazy theo locale. Nếu Paraglide không đáp ứng (ICU nâng cao, lazy-load chunk locale lớn) → chuyển **i18next + ICU** (cùng cấu trúc key, nên migration chỉ đổi adapter). Kích hoạt khi spike T-F05-01 có ≥ 1 mục "không" mà không có workaround sạch (Q-F05-03); khi đó cập nhật ADR này.
 
 ## Alternatives
 | | Paraglide JS | i18next (+ICU) | svelte-i18n | Lingui |
@@ -22,4 +22,4 @@ Dùng **Paraglide JS** (inlang) — compile-time, tree-shakable message function
 - (−) Ít công cụ SaaS dịch hơn i18next → chuẩn hóa export XLIFF/JSON và script `tools/i18n-check`.
 - (−) Phải kiểm số/ngày/đơn vị: dùng `Intl` theo locale (vi-VN: dấu phẩy thập phân).
 - Quy ước: key theo ID tính năng (không dùng câu tiếng Anh làm key); `message_key` từ Rust ánh xạ trực tiếp.
-- Font: Be Vietnam Pro/Inter bundle cục bộ (đủ dấu Việt); khung layout chịu độ dài chuỗi +30% (EN) / CJK sau này.
+- Font: Be Vietnam Pro/Inter bundle cục bộ (đủ dấu Việt); khung layout chịu độ dài chuỗi +40% (EN; Hiến chương 5.2, NFR-058; Q-F05-07, thay +30% cũ) / CJK sau này.

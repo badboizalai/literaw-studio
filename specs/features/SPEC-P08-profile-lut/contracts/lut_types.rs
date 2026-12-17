@@ -124,11 +124,17 @@ pub enum LutKind { Lut1d, Lut3d, Shaper3d }
 #[serde(rename_all = "snake_case")]
 pub enum LutSourceFormat { Cube, HaldPng, HaldTiff, Builtin }
 
+/// `look.skin_protect_scope` (CHG-007). `Lut` = REQ-P08-10; `ColorStack` = REQ-P08-30 (trộn về đầu vào N11).
+#[derive(Clone, Copy, Debug, Default, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SkinProtectScope { #[default] Lut, ColorStack }
+
 /// Đã phân giải từ `look.*` + thư viện.
 pub struct LookResolved {
     pub chain: Vec<(std::sync::Arc<CubeFile>, LutInputSpace)>, // film_sim trước, lut người dùng sau
     pub amount: f32,       // a = amount/100 ∈ [0,2]
     pub skin_protect: f32, // k = P/100 ∈ [0,1]
+    pub skin_scope: SkinProtectScope, // CHG-007 / DEC-092; thiếu ⇒ Lut
 }
 impl LookResolved {
     pub fn is_identity(&self) -> bool { self.chain.is_empty() || self.amount == 0.0 }
@@ -149,6 +155,6 @@ pub struct LookParamsGpu {
     pub input_space: u32,       // 48 (0 srgb, 1 rec709_g24, 2 log)
     pub has_mask: u32,          // 52
     pub enabled: u32,           // 56
-    pub _pad: u32,              // 60
+    pub skin_scope: u32,        // 60 (0 lut, 1 color_stack; REQ-P08-30)
 }
 const _: () = assert!(core::mem::size_of::<LookParamsGpu>() == 64);

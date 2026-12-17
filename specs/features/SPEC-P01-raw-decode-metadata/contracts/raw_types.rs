@@ -100,6 +100,9 @@ pub struct RawImage {
     pub height: u32,
     pub bits_per_sample: u8,     // 12/14/16 (thông tin)
     pub cfa: Cfa,
+    /// DNG LinearRaw (đã demosaic): 3 kênh xen kẽ RGB, len = 3·w·h; khi Some thì `cfa == Cfa::None`
+    /// và `mosaic` rỗng; P03 bỏ qua N04, N01 chuẩn hóa 3 kênh (Q-P03-04, REQ-P01-21).
+    pub linear: Option<Arc<[u16]>>,
     pub color: ColorData,
     /// EXIF orientation 1..=8 (từ LibRaw `sizes.flip`, TC-UNIT-RAW-001).
     pub orientation: u8,
@@ -114,9 +117,11 @@ pub struct RawImage {
 pub enum Cfa {
     Bayer([[u8; 2]; 2]),
     XTrans([[u8; 6]; 6]),
+    /// Không có CFA — chỉ đi với `RawImage.linear = Some` (DNG LinearRaw, Q-P03-04).
+    None,
 }
 impl Cfa {
-    pub fn period(&self) -> usize { match self { Cfa::Bayer(_) => 2, Cfa::XTrans(_) => 6 } }
+    pub fn period(&self) -> usize { match self { Cfa::Bayer(_) => 2, Cfa::XTrans(_) => 6, Cfa::None => 1 } }
     /// Tuần hoàn: color_at(r, c) == color_at(r + period, c) (proptest TC-UNIT-RAW-005).
     pub fn color_at(&self, row: u32, col: u32) -> u8 { unimplemented!() }
     /// Dịch pha khi crop mosaic (P03/P11 tile): shift(a).shift(b) == shift(a+b).
@@ -137,6 +142,7 @@ pub struct ColorData {
     pub dng: Option<DngColor>,
     pub baseline_exposure_ev: f32, // 0.0 nếu không có
 }
+// Ghi chú: các tag DNG bổ sung (Q-P04-0x, REQ-P01-21) nằm trong `DngColor` bên dưới.
 
 #[derive(Debug, Clone)]
 pub struct DngColor {
@@ -144,6 +150,21 @@ pub struct DngColor {
     pub color_matrix: [Option<[[f32; 3]; 3]>; 2],
     pub forward_matrix: [Option<[[f32; 3]; 3]>; 2],
     pub as_shot_neutral: Option<[f32; 3]>,
+    /// DNG AnalogBalance (mặc định 1,1,1 nếu thiếu).
+    pub analog_balance: Option<[f32; 3]>,
+    /// DNG CameraCalibration1/2 (3×3, nhân vào ColorMatrix trước khi nội suy theo illuminant).
+    pub camera_calibration: [Option<[[f32; 3]; 3]>; 2],
+    /// DNG ProfileHueSatMap1/2 (bảng HSV hue×sat×val + dims); không dùng ở camera_matrix mặc định.
+    pub profile_hue_sat_map: [Option<HueSatMap>; 2],
+    /// DNG BaselineExposureOffset (EV, mặc định 0; tách khỏi `baseline_exposure_ev`).
+    pub baseline_exposure_offset: Option<f32>,
+}
+
+#[derive(Debug, Clone)]
+pub struct HueSatMap {
+    pub hue_divs: u32, pub sat_divs: u32, pub val_divs: u32,
+    /// (hue_shift_deg, sat_scale, val_scale) × dims, thứ tự val→hue→sat theo DNG spec.
+    pub data: Arc<[[f32; 3]]>,
 }
 
 // ───────────────────────────── Preview nhúng ─────────────────────────────

@@ -37,9 +37,11 @@ Ký hiệu loại: **E** exact (cùng nghĩa vật lý/đơn vị, chỉ kẹp) 
 | `WhiteBalance` = As Shot | M | không overlay | — | R1 |
 | `WhiteBalance` = Auto | A | `wb.mode` | const `auto` | R1 |
 | `WhiteBalance` = Custom/Daylight/… + `Temperature` | E | `wb.mode`=`custom`, `wb.temp_k` | id, kẹp [2000, 50000] | S3, R1 |
-| `Tint` | A | `wb.tint` | id, kẹp ±150 (Q4) | S3, R2 |
+| `Tint` | A | `wb.tint` | `tint_table` (bảng bên dưới), kẹp ±150 (Q4, Q-P05-05) | S3, R2 |
 | `IncrementalTemperature` | A | `wb.relative.temp_mired_delta` | −3·v [ƯỚC LƯỢNG] | R2 |
 | `IncrementalTint` | A | `wb.relative.tint_delta` | id | R2 |
+
+Bảng chuyển `Tint` LR → `wb.tint` (`tint_table`, nội suy tuyến tính từng đoạn, đối xứng qua 0, Q-P05-05: LiteRAW Duv = −tint/3000): điểm neo `lr → liteRAW` = (0→0), (±50→±50), (±100→±100), (±150→±150). **Giá trị ban đầu = đồng nhất [ƯỚC LƯỢNG]**; hiệu chỉnh bằng đo REA-02 trên ColorChecker trong verification (chỉ sửa dữ liệu bảng trong `xmp_map.toml`, không sửa mã).
 
 ## 4. Curve, HSL, grading
 | crs | Loại | Đích | Transform | Nguồn |

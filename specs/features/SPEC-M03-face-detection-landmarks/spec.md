@@ -30,7 +30,7 @@ Người hưởng lợi: retoucher ảnh viện/cưới (retouch 1 click đúng 
   - **Analysis image**: ảnh sRGB 8-bit chuẩn hóa phơi sáng, dựng từ preview pyramid (P11) độc lập tham số develop sáng tạo.
   - Phát hiện đa tỉ lệ (full-frame + tile chồng lấn) + weighted NMS; ROI xoay theo mắt; landmark trên crop độ phân giải phù hợp; tinh chỉnh ROI lần 2; ánh xạ về toạ độ chuẩn hóa ảnh.
   - `FaceSet` contract (landmark 478, keypoints, pose, IOD, `face_w`, `face_h`, cờ chất lượng, face_id ổn định) + vùng landmark có tên (`landmark-regions.md`) cho M04/R0x.
-  - Node đồ thị `A01 AnalysisImage`, `A02 FaceAnalysis` (P02 — CHG, Q6), cache theo hash ảnh (M02 `AiResultCache`).
+  - Node đồ thị `A01 AnalysisImage`, `A02 FaceAnalysis` (P02 — CHG-001, Q6), cache theo hash ảnh (M02 `AiResultCache`).
   - IPC `ret_analyze_faces` + overlay landmark (FR-104) qua kênh nhị phân; trạng thái "không có mặt" (`E_NO_FACE`).
   - Bộ đánh giá: detection AP/recall, NME (subset điểm có nhãn), bias theo Monk; protocol dữ liệu có model release.
 - **Ngoài phạm vi (Out of scope):**
@@ -135,10 +135,10 @@ Người hưởng lợi: retoucher ảnh viện/cưới (retouch 1 click đúng 
 - `contracts/face_types.rs` — trait `FaceDetector`, `LandmarkModel`, `FaceAnalyzer`; `FaceSet`, `Face`, `Keypoints6`, `Landmarks478`, `FaceQuality`, `AnalysisImage`, `AnalysisSpace`.
 - `contracts/landmark-regions.md` — vùng có tên (mắt, mày, môi trong/ngoài, mống mắt, oval, gò má, mũi, dưới mắt) → nguồn chỉ số MediaPipe (Apache-2.0) + quy trình sinh bảng.
 - `contracts/ipc-face.md` — `ret_analyze_faces`, kênh nhị phân `LANDMARKS`, node graph `A01/A02`, sidecar `faceId`.
-- Sidecar (06_DATA_MODEL): retouch layer tham chiếu `face_index` hiện tại → đề xuất `face_ref: {faceId, bboxNorm}` để ghép lại (Q7).
+- Sidecar (06_DATA_MODEL): retouch layer tham chiếu `face_index` hiện tại → `face_ref: {faceId, bboxNorm}` để ghép lại (CHG-002, Q7).
 
 ## 8. Rủi ro & phụ thuộc
-- **Phụ thuộc:** M02 (runtime, cache, gate); F03 (ONNX đã chuyển, parity, ADR-013 (đề xuất)); P11 (pyramid) và P10 (lens distortion profile) cho analysis image; P02 (node A01/A02 — CHG); BLK-002 + `07_TEST_DATA_MANAGEMENT` §4 (bộ eval có release); BLK-007 (máy GPU); Legal (license weights; dữ liệu sinh trắc theo Luật 91/2025/QH15 + NĐ 356/2025 — DEC-026).
+- **Phụ thuộc:** M02 (runtime, cache, gate); F03 (ONNX đã chuyển, parity, ADR-013 (đề xuất)); P11 (pyramid) và P10 (lens distortion profile) cho analysis image; P02 (node A01/A02 — CHG-001); BLK-002 + `07_TEST_DATA_MANAGEMENT` §4 (bộ eval có release); BLK-007 (máy GPU); Legal (license weights; dữ liệu sinh trắc theo Luật 91/2025/QH15 + NĐ 356/2025 — DEC-026).
 - **Rủi ro:** BlazeFace short-range thiết kế cho selfie (mặt lớn, gần) → mặt nhỏ ảnh nhóm phụ thuộc tiling (Q4: full-range); mặt nghiêng > 60°/che (nón lá, khẩu trang, tay) → landmark kém; ánh sáng hỗn hợp/ngược sáng mạnh (đặc thù ảnh ngoài trời VN) làm detector trượt trên da ngăm → bias; sai sót tự hiện thực anchor/ROI (so từng tầng với TFLite, kế thừa F03); dataset huấn luyện MediaPipe không công bố (YELLOW dataset) → cần Legal chấp nhận rủi ro bằng văn bản.
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
@@ -147,8 +147,8 @@ Người hưởng lợi: retoucher ảnh viện/cưới (retouch 1 click đúng 
 - [ ] Q3 — Ngưỡng NME: TC-INT-AI-003 ghi ≤ 3,5% IOD nhưng không nói tập điểm. Spec đề xuất **34 điểm có nhãn người** (khóe mắt ×4, mí trên/dưới giữa ×4, tâm mống mắt ×2, đầu/đỉnh/đuôi mày ×6, khóe miệng ×2, giữa môi trên/dưới ngoài+trong ×4, đỉnh mũi + cánh mũi ×3, cằm ×1, gò má/viền hàm ×6, …) ánh xạ sang chỉ số MediaPipe. Cần IMG + AI duyệt danh sách và mapping. — AI Eng + Imaging — S4
 - [ ] Q4 — Thêm model **BlazeFace full-range** (MediaPipe Face Detector full-range, Apache-2.0 — license weights/dataset chưa xác minh riêng, 02_LICENSE_MATRIX §2 chỉ nêu short-range) để thay/hỗ trợ tiling cho ảnh nhóm? Cần thêm entry lock + Legal. — AI Eng + Legal — S4
 - [ ] Q5 — `max_landmark_faces` mặc định 16 (nâng 64 ở "Ảnh nhóm"). Kỷ yếu VN thường 30–50 người/ảnh; PO xác nhận mặc định & có cần retouch hàng loạt mọi mặt trong ảnh nhóm (FR-138) ở 1.0? — PO — S4
-- [ ] Q6 — Node đồ thị mới `A01 AnalysisImage`, `A02 FaceAnalysis` (`NodeKind::Ai`, không phụ thuộc section develop) chưa có trong P02 (`NodeId` "N00".."N20"). Cần CHG SPEC-P02 (cùng `A03/A04` của M04). — Tech Lead — S3
-- [ ] Q7 — Sidecar mẫu dùng `face_index` (06_DATA_MODEL §mask `ai.face_index`) — không ổn định khi số mặt đổi. Đề xuất `face_ref{faceId, bboxNorm}` + ghép IoU (REQ-M03-15); cần CHG SPEC-P13. — Tech Lead — S3
+- [ ] Q6 — Node đồ thị mới `A01 AnalysisImage`, `A02 FaceAnalysis` (`NodeKind::Ai`, không phụ thuộc section develop) đã được CHG-001 (SPEC-P02: `NodeId` `^(N\d{2}D?|A\d{2})$`, REQ-P02-23…32) bổ sung; đóng khi P02 Approved. — Tech Lead — S3
+- [ ] Q7 — Sidecar mẫu dùng `face_index` (06_DATA_MODEL §mask `ai.face_index`) — không ổn định khi số mặt đổi. `face_ref{faceId, bboxNorm}` + ghép IoU (REQ-M03-15) đã được CHG-002 (SPEC-P13, REQ-P13-27…30) chốt; đóng khi P13 Approved. — Tech Lead — S3
 - [ ] Q8 — Không gian toạ độ analysis: 02_IMAGE_PIPELINE ghi mask "toạ độ chuẩn hóa 0..1 theo ảnh sau lens, trước crop" nhưng distortion áp ở bước sampling N17. Spec chọn: **oriented + lens-corrected, pre-crop** (khớp ghi chú pipeline) — cần Imaging xác nhận và P10/N17 cung cấp hàm ánh xạ thuận/nghịch. — Imaging Lead — S3
 - [ ] Q9 — Bộ eval: `07_TEST_DATA_MANAGEMENT` §4 đặt quota Monk 3–7 (người Á) nhưng `09_BEAUTY_STANDARDS_CONTEXT` yêu cầu test **cả 10 mức Monk**. Cần nguồn có release cho Monk 1–2 và 8–10 (đối tác/stock có quyền ML-eval) — chi phí & thời gian. Trong khi chờ: gate bias chạy trên nhóm có n ≥ 30, nhóm thiếu ghi "không đủ dữ liệu" (không pass ngầm). — QA + PM — S3
 - [ ] Q10 — Ngưỡng bias: `07_TEST_DATA` §4 ≤ 3 điểm % IoU; `05_IMPLEMENTATION_MASTER_PLAN` (bảng chỉ số chất lượng AI) và `04_AI` §6.1 #6 ≤ 5%. M03 đề xuất riêng cho detection/landmark: recall ≤ 2 điểm %, NME ≤ 0,5% IOD. Cần PM/QA chốt một chuẩn chung. — QA + PM — S4

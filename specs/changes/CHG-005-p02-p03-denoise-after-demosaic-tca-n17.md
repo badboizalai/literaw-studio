@@ -2,7 +2,7 @@
 id: CHG-005
 title: Chuyển denoise cổ điển ra sau demosaic; TCA gộp vào resample N17; chốt N10D
 spec: SPEC-P02
-status: Review            # Draft|Review|Approved|Merged|Rejected
+status: Merged            # Draft|Review|Approved|Merged|Rejected
 owner: Tech Lead (A/R) · Imaging Lead (C) · Image Scientist (C)
 ---
 # CHG-005 — Denoise sau demosaic, TCA ở N17, N10D chính thức

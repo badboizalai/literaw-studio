@@ -51,7 +51,8 @@ date:
 - [ ] 4.1–4.4  - [ ] 8.1 (không DCP/ICC bên thứ ba trong installer — license-gate)  - [ ] 9.3 (tên trung tính)  - [ ] 12.2 (fuzz DCP)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P04-01…12; CHG (T-P04-21).
+- Q-P04-01…12 đã chốt 2026-12-17; CHG (T-P04-21).
+- Verify: spike moxcms (T-P04-08: encode ICC v2/v4, đọc mAB/mBA, độ chính xác vs lcms2; fail → `tools/icc-gen`+lcms2); đo colorimeter WebView2 trong spike F02 (nếu không quản lý màu → N18 áp ICC màn hình); Legal xác nhận tên "AdobeRGB-compatible (1998)" và dữ liệu phổ X-Rite/BabelColor cho test nội bộ.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  Legal: ___  PM: ___
