@@ -1,0 +1,45 @@
+{
+  "$comment": "DRAFT — SPEC-D01 contract. Merge into crates/literaw-app/tauri.release.conf.json (T-D01-05). Keys verified against Tauri 2.x schema at implementation time. productName/publisher/identifier pending BLK-003 (Q-D01-04). signCommand filled by SPEC-D02 (DEC-131); plugins.updater by SPEC-D03.",
+  "productName": "LiteRAW Studio",
+  "identifier": "app.literaw.studio",
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "LiteRAW (TBD pháp nhân — BLK-003)",
+    "copyright": "© 2026 LiteRAW",
+    "category": "Photography",
+    "shortDescription": "LiteRAW Studio",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
+    "resources": {
+      "resources/runtime/libraw.dll": "libraw.dll",
+      "resources/runtime/libz.dll": "libz.dll",
+      "resources/runtime/jpeg62.dll": "jpeg62.dll",
+      "resources/runtime/vcruntime140.dll": "vcruntime140.dll",
+      "resources/runtime/vcruntime140_1.dll": "vcruntime140_1.dll",
+      "resources/runtime/msvcp140.dll": "msvcp140.dll",
+      "resources/runtime/ort/*": "ort/",
+      "resources/lensfun/*": "lensfun/",
+      "resources/presets/*": "presets/",
+      "resources/models.lock.json": "models.lock.json",
+      "resources/licenses/*": "licenses/"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "both",
+        "languages": ["Vietnamese", "English"],
+        "displayLanguageSelector": true,
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "installer/hooks.nsh",
+        "compression": "lzma",
+        "startMenuFolder": "LiteRAW Studio"
+      },
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "signCommand": null,
+      "digestAlgorithm": "sha256"
+    }
+  },
+  "$offlineOverride": {
+    "$comment": "tauri.offline.conf.json — only these keys differ; output renamed to *_x64-offline-setup.exe by release script.",
+    "bundle": { "windows": { "webviewInstallMode": { "type": "offlineInstaller", "silent": true } } }
+  }
+}

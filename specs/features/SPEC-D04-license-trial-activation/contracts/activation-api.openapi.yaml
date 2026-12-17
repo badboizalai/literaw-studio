@@ -1,0 +1,103 @@
+# SPEC-D04 contract — API kích hoạt (Cloudflare Worker `license`). Host: api.<domain> (DEC-141).
+# Không cookie, không auth người dùng; license tự chứng minh bằng chữ ký. Worker KHÔNG giữ khóa phát hành (DEC-139).
+openapi: 3.1.0
+info: { title: LiteRAW License Activation API, version: 1.0.0 }
+servers:
+  - url: https://api.literaw.example
+paths:
+  /v1/activate:
+    post:
+      operationId: activate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActivateRequest' }
+      responses:
+        '200': { description: Token (idempotent cho cùng lid+machine_hash), content: { application/json: { schema: { $ref: '#/components/schemas/TokenResponse' } } } }
+        '400': { $ref: '#/components/responses/Error' }   # bad_request (sai schema / sai định dạng)
+        '403': { $ref: '#/components/responses/Error' }   # invalid_license | revoked | wrong_major
+        '409': { $ref: '#/components/responses/SeatsFull' }
+        '429': { $ref: '#/components/responses/Error' }   # rate_limited (Retry-After)
+        '503': { $ref: '#/components/responses/Error' }   # unavailable
+  /v1/deactivate:
+    post:
+      operationId: deactivate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeactivateRequest' }
+      responses:
+        '200': { description: Đã giải phóng slot (hoặc vốn không tồn tại), content: { application/json: { schema: { type: object, required: [ok], properties: { ok: { const: true } } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /v1/activate-offline:
+    post:
+      operationId: activateOffline
+      description: Chỉ cho nhân viên hỗ trợ (header Authorization Bearer <SUPPORT_TOKEN>, Worker secret).
+      security: [ { support: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [license, request_code]
+              properties:
+                license: { $ref: '#/components/schemas/LicenseText' }
+                request_code: { type: string, pattern: '^LRQ1(-[0-9A-HJKMNP-TV-Z]{1,5}){1,16}$' }
+      responses:
+        '200': { description: Mã phản hồi, content: { application/json: { schema: { type: object, required: [response_code], properties: { response_code: { type: string, pattern: '^LRA1(-[0-9A-HJKMNP-TV-Z]{1,5})+$' } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/SeatsFull' }
+  /v1/crl:
+    get:
+      operationId: crl
+      description: CRL ký bằng khóa phát hành; Cache-Control public, max-age=86400.
+      responses:
+        '200': { description: CRL, content: { application/json: { schema: { $ref: '#/components/schemas/SignedCrl' } } } }
+components:
+  securitySchemes:
+    support: { type: http, scheme: bearer }
+  schemas:
+    LicenseText: { type: string, maxLength: 2048, pattern: '^LRL1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{86}$' }
+    ActivateRequest:
+      type: object
+      additionalProperties: false          # đúng 3 trường (REQ-D04-10)
+      required: [license, machine_hash, app_version]
+      properties:
+        license: { $ref: '#/components/schemas/LicenseText' }
+        machine_hash: { type: string, pattern: '^[A-Z2-7]{26}$' }
+        app_version: { type: string, pattern: '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$' }
+    DeactivateRequest:
+      type: object
+      additionalProperties: false
+      required: [license, machine_hash]
+      properties:
+        license: { $ref: '#/components/schemas/LicenseText' }
+        machine_hash: { type: string, pattern: '^[A-Z2-7]{26}$' }
+    TokenResponse:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, pattern: '^LRT1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{86}$' }
+    SignedCrl:
+      type: object
+      required: [crl]
+      properties:
+        crl: { type: string, description: 'LRC1.<payload_b64url>.<sig_b64url>, payload theo license-payload.schema.json#/$defs/crl' }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: { enum: [bad_request, invalid_license, revoked, wrong_major, seats_full, rate_limited, unauthorized, unavailable] }
+        active: { type: integer, description: 'chỉ với seats_full: số máy đang kích hoạt' }
+  responses:
+    Error: { description: Lỗi máy đọc được (không chứa dữ liệu request), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    SeatsFull: { description: Hết slot máy, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+# Ánh xạ phía app (REQ-D04-12/13): seats_full -> E_LICENSE_INVALID{seats_full}; invalid_license|revoked|wrong_major -> E_LICENSE_INVALID{reason};
+# 429/503/timeout/không mạng -> E_NETWORK_OFF{reason: rate_limited|server|timeout|offline|air_gapped}.

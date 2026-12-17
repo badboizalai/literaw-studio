@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.example/schema/retouch/body.v1.json",
+  "title": "SPEC-R07 retouch layer: liquify_body (DRAFT — sinh từ body_types.rs bằng gen-contracts)",
+  "description": "Một lớp/người; guides là toạ độ người dùng xác nhận (khung O chuẩn hóa, DEC-061) — không keypoint model, mask hay trường. Tham số số nguyên (DEC-078). Thứ tự N15: liquify_face → liquify_body → liquify_manual (DEC-117 đề xuất). Tối đa 8 lớp/ảnh.",
+  "$defs": {
+    "unit": { "type": "number", "minimum": 0, "maximum": 1 },
+    "point": {
+      "type": "object",
+      "required": ["x", "y"],
+      "additionalProperties": false,
+      "properties": { "x": { "$ref": "#/$defs/unit" }, "y": { "$ref": "#/$defs/unit" } }
+    },
+    "guides": {
+      "type": "object",
+      "required": ["shoulder_mid", "ankle_mid", "waist_s", "hip_s", "waist_l", "waist_r", "hip_l", "hip_r", "contour_source"],
+      "additionalProperties": false,
+      "properties": {
+        "shoulder_mid": { "$ref": "#/$defs/point" },
+        "ankle_mid": { "$ref": "#/$defs/point" },
+        "waist_s": { "type": "number", "minimum": 0.15, "maximum": 0.75 },
+        "hip_s": { "type": "number", "minimum": 0.15, "maximum": 0.75 },
+        "waist_l": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.5 },
+        "waist_r": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.5 },
+        "hip_l": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.5 },
+        "hip_r": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.5 },
+        "contour_source": { "enum": ["mask", "manual"] }
+      }
+    },
+    "liquify_body": {
+      "type": "object",
+      "required": ["id", "type", "guides", "params"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^r[0-9a-z]{1,15}$" },
+        "type": { "const": "liquify_body" },
+        "enabled": { "type": "boolean", "default": true },
+        "opacity": { "type": "integer", "minimum": 0, "maximum": 100, "default": 100, "description": "nhân λ dịch chuyển" },
+        "guides": { "$ref": "#/$defs/guides" },
+        "params": {
+          "type": "object",
+          "required": ["waist", "hips", "legs_long"],
+          "additionalProperties": false,
+          "properties": {
+            "waist": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
+            "hips": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
+            "legs_long": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 },
+            "protect_lines": { "type": "boolean", "default": true }
+          }
+        }
+      }
+    }
+  },
+  "$ref": "#/$defs/liquify_body",
+  "x-literaw-notes": [
+    "waist_s < hip_s được kiểm ở tầng ứng dụng (REQ-R07-18), không biểu diễn được bằng JSON Schema thuần",
+    "Số lớp liquify_body ≤ 8/ảnh kiểm ở tầng sidecar P13 (CHG đề xuất)"
+  ]
+}

@@ -408,4 +408,32 @@
 - US: 114; mỗi US có ≥1 FR.
 
 
+## 5. Ánh xạ FR/NFR → SPEC (đợt 6, ghi tạm)
+Bảng RTM chưa có cột SPEC (DEC-009: `rtm-gen` sẽ sinh). Ánh xạ của các spec viết ở đợt 6, kèm TC mới (ID chi tiết nằm trong `specs/features/*/verification.md`):
+
+| FR/NFR | SPEC | Test |
+|---|---|---|
+| FR-133, 134, 135, 137, 138, 139 | SPEC-U08 | TC-UNIT/INT/PERF/E2E-BAT-*, TC-E2E-005 |
+| FR-147 | SPEC-U08 (cạnh P12) | TC-PERF-BAT-005 |
+| FR-176, 177, 178, 179, 181 | SPEC-U09 | TC-UNIT/INT/PERF/E2E-SET-*, TC-E2E-019 |
+| FR-180, FR-171 | SPEC-U01, SPEC-U09 | — |
+| FR-136 | chưa có spec | — |
+| FR-106 | SPEC-R07 | TC-UNIT-BODY-003/008, TC-GOLD-BODY-001/003 |
+| FR-107 | SPEC-R07 | TC-UNIT-BODY-003/009, TC-GOLD-BODY-001 |
+| FR-108 | SPEC-R07 (ngoài phạm vi, v2) | — |
+| FR-109 | SPEC-R07 / SPEC-R05 (`liquify_manual`) | TC-E2E-LIQ-003 |
+| FR-116 | SPEC-L05 | TC-UNIT-LBL-001…005, TC-GOLD-LBL-001…005, TC-PERF-LBL-001 |
+| FR-004 | SPEC-D01 (+ SPEC-U01) | TC-UNIT-PKG-001…003, TC-INT-PKG-001…003, TC-E2E-PKG-001…010, TC-PERF-PKG-001 |
+| FR-188…192 | SPEC-D03 | TC-UNIT-UPD-004…008, TC-INT-UPD-012…015, TC-E2E-UPD-001…003 |
+| NFR-021, 022, 027, 028 | SPEC-D01 | TC-*-PKG-* |
+| NFR-041 | SPEC-D02, SPEC-D03 | TC-*-SIGN-*, TC-*-UPD-* |
+| NFR-043 | SPEC-D02 (và SPEC-D07) | TC-*-SIGN-*, TC-*-SBOM-* |
+| NFR-046, 047, 048, 067 | SPEC-D03 | TC-*-UPD-* |
+| FR-183…187, NFR-042 | SPEC-D04 | TC-*-LIC-* |
+| FR-193 (phần gửi), FR-194, FR-196; NFR-047, 048, 049, 050 | SPEC-D06 | TC-*-TEL-* |
+| FR-184, 188, 193 (qua IMP-UPD-002) | SPEC-D05 | TC-INT-INFRA-* |
+| NFR-043, 045 (qua Hiến chương 8.4, IMP-SEC-004) | SPEC-D07 | TC-*-SBOM-* |
+| TC mới D02 | SPEC-D02 | TC-UNIT-SIGN-001…002, TC-INT-SIGN-001…007, TC-E2E-SIGN-001 |
+
+
 > **DEC-009:** RTM sẽ do `rtm-gen` (SPEC-F00) sinh tự động, bổ sung cột SPEC và TC; CI fail nếu FR Must thiếu SPEC.

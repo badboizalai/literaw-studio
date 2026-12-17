@@ -1,0 +1,48 @@
+{
+  "$comment": "DRAFT — SPEC-D02 contract (REQ-D02-02, -05, -06, -07, -10, -14). Copy to packaging/signing-policy.json. Real subject/thumbprints filled by T-D02-00 after Q-18/BLK-004; values below are placeholders.",
+  "version": 1,
+  "provider_default": "none",
+  "providers": {
+    "azure-trusted-signing": {
+      "tool": "signtool + Azure.CodeSigning.Dlib (version + sha256 pinned in tools/sign/README.md)",
+      "auth": "oidc",
+      "vars": ["AZURE_TENANT_ID", "AZURE_CLIENT_ID", "SIGNING_ENDPOINT", "SIGNING_ACCOUNT", "SIGNING_PROFILE"]
+    },
+    "keyvault-cert": {
+      "tool": "AzureSignTool (version pinned)",
+      "auth": "oidc",
+      "vars": ["AZURE_TENANT_ID", "AZURE_CLIENT_ID", "SIGNING_KEYVAULT_URL", "SIGNING_CERT_NAME"]
+    },
+    "none": { "tool": "no-op", "auth": "none", "vars": [] }
+  },
+  "digest": "SHA256",
+  "timestamp": {
+    "rfc3161": true,
+    "digest": "SHA256",
+    "tsa": [
+      "http://timestamp.acs.microsoft.com",
+      "http://timestamp.digicert.com"
+    ],
+    "attempts_per_tsa": 3,
+    "backoff_seconds": [2, 4, 8]
+  },
+  "signers": {
+    "ours": {
+      "subject_cn": "<TBD — legal entity name, BLK-003>",
+      "subject_o": "<TBD>",
+      "thumbprints_allowed": [],
+      "$comment": "Trusted Signing rotates short-lived certs: match on subject (CN/O) + issuer chain, not on a single thumbprint; keyvault-cert: list thumbprints."
+    },
+    "vendor": {
+      "subject_o_allowed": ["Microsoft Corporation"],
+      "files": ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "ort/onnxruntime.dll", "ort/DirectML.dll"]
+    }
+  },
+  "files_ours_source": "packaging/bundle-manifest.json (entries with sign = \"ours\") + uninstall.exe + *-setup.exe + *-offline-setup.exe",
+  "tag_policy": {
+    "stable": { "pattern": "^v\\d+\\.\\d+\\.\\d+$", "provider_none_allowed": false },
+    "prerelease": { "pattern": "^v\\d+\\.\\d+\\.\\d+-(beta|rc)\\.\\d+$", "provider_none_allowed": true, "unsigned_suffix": "-UNSIGNED" },
+    "other": { "signing": false, "artifact_suffix": "-unsigned" }
+  },
+  "error_codes": ["NotSigned", "HashMismatch", "NoTimestamp", "SIGNER_NOT_ALLOWED", "PUBLISHER_MISMATCH", "VENDOR_RESIGNED", "SIG_ORDER", "PORTABLE_DIVERGES"]
+}

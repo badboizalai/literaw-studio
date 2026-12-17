@@ -1,6 +1,6 @@
 # Hợp đồng — Phân giải Context Profile → mặc định retouch (SPEC-R06)
 
-> Nguồn dữ liệu: `docs/06-research/context_profiles.json` (15 id) — sở hữu nội dung: SPEC-L04 / Trend Curator. R06 sở hữu **schema phần retouch/guardrail** dưới đây, logic phân giải, kẹp và ánh xạ sang R01–R05. Trường đánh dấu *(suy ra)* chưa có trong JSON (Q9 spec).
+> Nguồn dữ liệu: `docs/06-research/context_profiles.json` (15 id) — sở hữu nội dung: SPEC-L04 / Trend Curator. R06 sở hữu **schema phần retouch/guardrail** dưới đây, logic phân giải, kẹp và ánh xạ sang R01–R05. Trường đánh dấu *(suy ra)* chưa có trong JSON (Q9 spec). Mức level theo DEC-089: business rule thắng (graduation, aodai = 1 — BR-009; prewedding = 2 — BR-010), khớp `context_profiles.json` đã sửa.
 
 ## 1. Schema (phần R06 đọc)
 ```json
@@ -21,8 +21,8 @@
 | id | level | smoothing | face | eye | body | max_dL | grain | luật đặc thù |
 |---|---|---|---|---|---|---|---|---|
 | wedding | 2 | 35 | 4 | 5 | 3 | 8 | 1 | — |
-| prewedding | 3 | 45 | 5 | 6 | 4 | 8 | 1 | — |
-| graduation | 2 | 25 | 3 | 4 | 2 | 8 | 1 | G-10 |
+| prewedding | 2 | 45 | 5 | 6 | 4 | 8 | 1 | — |
+| graduation | 1 | 25 | 3 | 4 | 2 | 8 | 1 | G-10 |
 | corporate | 1 | 10 | 0 | 0 | 0 | 4 | 0 | G-07, G-11 |
 | beauty_ad | 3 | 50 | 4 | 5 | 0 | 8 | 0 | G-09 |
 | fashion | 2 | 30 | 5 | 6 | 5 | 8 | 2 | G-09 |
@@ -33,7 +33,7 @@
 | newborn | 1 | 20 | 0 | 0 | 0 | 8 | 1 | — |
 | elderly | 1 | 15 | 2 | 0 | 0 | 8 | 1 | — |
 | mens | 1 | 15 | 3 | 3 | 0 | 8 | 1 | — |
-| aodai | 2 | 30 | 3 | 4 | 3 | 8 | 1 | — |
+| aodai | 1 | 30 | 3 | 4 | 3 | 8 | 1 | — |
 | night_neon | 1 | 20 | 2 | 3 | 0 | 8 | 2 | G-06 tắt |
 | none | (từ thao tác; mặc định 1) | trần level | trần level 0/2/4/5 | 5 | — | 8 | — | G-07/09/10/11 tắt |
 

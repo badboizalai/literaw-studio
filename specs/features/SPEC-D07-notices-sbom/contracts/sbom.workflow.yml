@@ -1,0 +1,35 @@
+# DRAFT — SPEC-D07 contract: các job thêm vào workflow chuẩn (DEC-006). Pin action theo SHA khi hiện thực.
+# ── pr.yml ──
+notices:
+  if: contains(github.event.pull_request.changed_files_paths, 'Cargo.lock') || true   # hiện thực: paths-filter cho Cargo.lock, pnpm-lock.yaml, third_party/**, models/models.lock.json
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    - run: cargo install --locked cargo-cyclonedx cargo-about      # phiên bản ghim
+    - run: pnpm install --frozen-lockfile
+    - run: cargo run -p notices --locked -- check
+    - run: SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) cargo run -p notices --locked -- generate --repo-md THIRD_PARTY_NOTICES.md
+    - run: git diff --exit-code THIRD_PARTY_NOTICES.md            # REQ-D07-08
+# ── release.yml (job build, giữa các bước hiện có) ──
+#   ... build Rust/UI ...
+#   - name: Notices vào bundle (trước tauri build)
+#     run: cargo run -p notices --locked -- generate --out src-tauri/licenses
+#   - name: Build + NSIS
+#   - name: Ký Authenticode (SPEC-D02)
+#   - name: Coverage + SBOM (sau Authenticode, trước minisign .sig)
+#     run: |
+#       cargo run -p notices --locked -- coverage --bundle src-tauri/target/release/bundle/nsis
+#       cargo run -p notices --locked -- sbom --bundle src-tauri/target/release/bundle/nsis --out dist/
+#       cargo run -p notices --locked -- validate dist/*.cdx.json
+#   - name: Re-sign updater .sig (SPEC-D03)
+#   publish: files += dist/*.cdx.json, dist/*.cdx.json.sha256          # lỗi ở bước trên => không tới publish
+# ── nightly.yml ──
+sbom-osv:
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+    - run: cargo run -p notices --locked -- sbom --source-only --out sbom/
+    - run: osv-scanner scan --sbom sbom/*.cdx.json --format json > osv-report.json || true   # REQ-D07-13: không chặn
+    - uses: actions/upload-artifact@v4
+      with: { name: osv-report, path: osv-report.json }

@@ -7,7 +7,7 @@ owner: Tech Lead (A/R) · Imaging Lead (C) · Retouch Lead (C)
 ---
 # CHG-006 — N04R heal + sidecar `heal.ops[]` + tham số retouch nguyên
 
-> Nguồn quyết định: DEC-063 (N04R + `heal.ops[]`), DEC-070 (node phân tích A05 — gộp vào CHG-001), DEC-074 (thứ tự layer retouch), DEC-078 (tham số layer 0–100 nguyên). Spec đích: SPEC-P02 (v0.3 → v0.4, sau CHG-001/003/005) và SPEC-P13 (v0.2 → v0.3, sau CHG-002/004). Đồng bộ SPEC-M06, R01–R03.
+> Nguồn quyết định: DEC-063 (N04R + `heal.ops[]`), DEC-070 (node phân tích A05 — gộp vào CHG-001), DEC-074 (thứ tự layer retouch), DEC-078 (tham số layer 0–100 nguyên), DEC-095 (`meta.context_id`, gộp theo REQ-L04-04/-10). Spec đích: SPEC-P02 (v0.3 → v0.4, sau CHG-001/003/005) và SPEC-P13 (v0.2 → v0.3, sau CHG-002/004). Đồng bộ SPEC-M06, R01–R03.
 
 ## Vì sao
 - `path-to-node.md` §1 đặt mọi retouch ở **N15** (`retouch.layers[j].*`, sau grading/LUT). Heal/clone/remove (M06) là sửa **nội dung** ảnh: đặt ở N15 làm mọi lần kéo slider tone/màu phải tính lại patch (PatchMatch/Poisson đắt) và patch bị blend sau màu ⇒ lệch màu khi đổi preset.
@@ -17,10 +17,10 @@ owner: Tech Lead (A/R) · Imaging Lead (C) · Retouch Lead (C)
 
 ## Ảnh hưởng
 - **SPEC-P02:** bảng node, thứ tự topo, `params.schema.json` (`/heal/*` → N04R, `x-literaw.node`), `graph_types.rs`, mẫu ID node `^(N\d{2}[DNR]?|A\d{2})$`; dirty: `heal.ops[k]` đổi → chỉ vùng của op k và các op chồng lấn phía sau.
-- **SPEC-P13:** `sidecar.schema.json` thêm section `heal` (cùng cấp `params/masks/retouch`), `json_pointer` pattern thêm `heal`; layer retouch: enum `type` theo DEC-074, tham số số nguyên 0–100; bump schema v2 → **v3** + migrate (v2 không có `heal` ⇒ rỗng; tham số retouch thực ⇒ làm tròn).
+- **SPEC-P13:** `sidecar.schema.json` thêm section `heal` (cùng cấp `params/masks/retouch`), `json_pointer` pattern thêm `heal`; layer retouch: enum `type` theo DEC-074, tham số số nguyên 0–100; section `meta` thêm `context_id` (string|null, id ngữ cảnh L04, alias theo DEC-097); bump schema v2 → **v3** + migrate (v2 không có `heal` ⇒ rỗng; tham số retouch thực ⇒ làm tròn).
 - **SPEC-M06:** dùng nguyên contracts `heal_types.rs`, `heal.schema.json`. **SPEC-R01–R03:** `skin_types.rs` v.v. khớp thứ tự và kiểu nguyên.
 - **SPEC-P11:** halo N04R = bán kính vùng nguồn tối đa của op (giới hạn theo M06), tile planner dùng `source_bbox` op.
-- **TC:** TC-UNIT-PIPE (đề xuất) dirty theo op; TC migrate v2→v3; golden heal trước/sau đổi WB (patch không đổi).
+- **TC:** TC-UNIT-PIPE (đề xuất) dirty theo op; TC migrate v2→v3 (gồm `meta.context_id`); TC context_id của profile bị gỡ ⇒ `none` + warn, id giữ nguyên; golden heal trước/sau đổi WB (patch không đổi).
 
 ## Delta yêu cầu
 ### ADDED
@@ -28,7 +28,9 @@ owner: Tech Lead (A/R) · Imaging Lead (C) · Retouch Lead (C)
 - REQ-P02-41 (đề xuất) (Event): WHEN chỉ tham số develop từ N05 trở xuống đổi, N04R SHALL trúng cache.
 - REQ-P13-36 (đề xuất) (Ubiquitous): Sidecar SHALL có section `heal` theo `heal.schema.json` (M06), tối đa 1000 op/ảnh; History SHALL ghi 1 entry/op.
 - REQ-P13-37 (đề xuất) (Ubiquitous): Tham số layer retouch SHALL là số nguyên 0–100 (trừ trường góc/toạ độ do spec R0x định nghĩa); thứ tự layer SHALL theo DEC-074.
-- REQ-P13-38 (đề xuất) (Event): WHEN đọc sidecar v2, hệ thống SHALL migrate sang v3 (thêm `heal` rỗng, làm tròn tham số retouch), giữ bản `.bak`.
+- REQ-P13-39 (đề xuất) (Ubiquitous): Sidecar SHALL có `meta.context_id` (string|null, mặc định null); ghi khi người dùng chọn ngữ cảnh (L04), SHALL KHÔNG đổi `params_hash` và không tạo entry History params (DEC-095).
+- REQ-P13-40 (đề xuất) (Unwanted): IF `meta.context_id` trỏ tới profile đã bị gỡ/vô hiệu trong dữ liệu hiện hành THEN hệ thống SHALL giữ nguyên id trong sidecar, dùng `none` khi phân giải và ghi log `warn` (cảnh báo "ngữ cảnh bị tắt/không còn"; REQ-L04-10).
+- REQ-P13-38 (đề xuất) (Event): WHEN đọc sidecar v2, hệ thống SHALL migrate sang v3 (thêm `heal` rỗng, `meta.context_id` = null, làm tròn tham số retouch), giữ bản `.bak`.
 
 ### MODIFIED
 - Bảng node: N15 "Retouch layers" giữ cho R01–R05 (layer da/mắt/liquify) nhưng **không còn** chứa heal/clone/remove.

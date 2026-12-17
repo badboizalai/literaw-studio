@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "files": [
+    { "path": "literaw-studio.exe", "kind": "exe", "source": "target/release/literaw-studio.exe", "sign": "ours", "variants": ["setup", "offline-setup", "portable"] },
+    { "path": "libraw.dll", "kind": "dll-import", "source": "$LIBRAW_DIR/bin/libraw.dll", "sign": "ours", "variants": ["setup", "offline-setup", "portable"], "ref": "ADR-011, DEC-051" },
+    { "path": "libz.dll", "kind": "dll-import", "source": "$LIBRAW_DIR/bin/libz.dll", "sign": "ours", "variants": ["setup", "offline-setup", "portable"], "ref": "F01-W1, DEC-051" },
+    { "path": "jpeg62.dll", "kind": "dll-import", "source": "$LIBRAW_DIR/bin/jpeg62.dll", "sign": "ours", "variants": ["setup", "offline-setup", "portable"], "ref": "F01-W1, DEC-051" },
+    { "path": "vcruntime140.dll", "kind": "dll-import", "source": "$VCToolsRedistDir/x64/Microsoft.VC*.CRT/", "sign": "vendor-signed", "variants": ["setup", "offline-setup", "portable"], "ref": "DEC-134" },
+    { "path": "vcruntime140_1.dll", "kind": "dll-import", "source": "$VCToolsRedistDir/x64/Microsoft.VC*.CRT/", "sign": "vendor-signed", "variants": ["setup", "offline-setup", "portable"], "ref": "DEC-134" },
+    { "path": "msvcp140.dll", "kind": "dll-import", "source": "$VCToolsRedistDir/x64/Microsoft.VC*.CRT/", "sign": "vendor-signed", "variants": ["setup", "offline-setup", "portable"], "ref": "DEC-134" },
+    { "path": "ort/onnxruntime.dll", "kind": "dll-dynamic", "source": "nuget:Microsoft.ML.OnnxRuntime.DirectML@1.24.4", "sha256_pin": "0000000000000000000000000000000000000000000000000000000000000000", "sign": "vendor-signed", "variants": ["setup", "offline-setup", "portable"], "ref": "ADR-013 (pin filled in T-D01-02)" },
+    { "path": "ort/DirectML.dll", "kind": "dll-dynamic", "source": "nuget:Microsoft.AI.DirectML@1.15.4", "sha256_pin": "0000000000000000000000000000000000000000000000000000000000000000", "sign": "vendor-signed", "variants": ["setup", "offline-setup", "portable"], "ref": "ADR-013 (pin filled in T-D01-02)" },
+    { "path": "lensfun/*", "kind": "data-dir", "source": "resources/lensfun", "sign": "none", "variants": ["setup", "offline-setup", "portable"], "ref": "DEC-057" },
+    { "path": "presets/*", "kind": "data-dir", "source": "resources/presets", "sign": "none", "variants": ["setup", "offline-setup", "portable"] },
+    { "path": "models.lock.json", "kind": "data-file", "source": "models/models.lock.json", "sign": "none", "variants": ["setup", "offline-setup", "portable"], "ref": "DEC-001" },
+    { "path": "licenses/THIRD_PARTY_NOTICES.txt", "kind": "license", "source": "SPEC-D07 output", "sign": "none", "variants": ["setup", "offline-setup", "portable"] },
+    { "path": "licenses/LibRaw/*", "kind": "license", "source": "third_party/libraw (LICENSE.LGPL, LICENSE.CDDL, SOURCE-OFFER.txt)", "sign": "none", "variants": ["setup", "offline-setup", "portable"], "ref": "Constitution 8.2" },
+    { "path": "portable.flag", "kind": "flag", "source": "empty file", "sign": "none", "variants": ["portable"] },
+    { "path": "README-portable.txt", "kind": "data-file", "source": "generated from locales installer.portable.readme", "sign": "none", "variants": ["portable"] }
+  ],
+  "allowed_system_dlls": [
+    "kernel32.dll", "user32.dll", "gdi32.dll", "advapi32.dll", "shell32.dll", "ole32.dll", "oleaut32.dll",
+    "shlwapi.dll", "comctl32.dll", "comdlg32.dll", "ws2_32.dll", "bcrypt.dll", "bcryptprimitives.dll", "crypt32.dll",
+    "ntdll.dll", "userenv.dll", "version.dll", "dwmapi.dll", "uxtheme.dll", "winmm.dll", "dbghelp.dll", "secur32.dll",
+    "d3d12.dll", "dxgi.dll", "d3dcompiler_47.dll", "propsys.dll", "setupapi.dll", "imm32.dll", "iphlpapi.dll",
+    "api-ms-win-*.dll", "ucrtbase.dll"
+  ]
+}

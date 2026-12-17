@@ -1,0 +1,19 @@
+# SPEC-D05 contract — biến chung cho envs/<env>/main.tf (sao chép vào variables.tf ở T-D05-07).
+variable "env"            { type = string  validation { condition = contains(["dev","staging","prod"], var.env) error_message = "env sai" } }
+variable "account_id"     { type = string }
+variable "zone_id"        { type = string }
+variable "domain"         { type = string  description = "BLK-003: placeholder kiểu literaw.example tới khi chốt tên (DEC-029, DEC-141)" }
+variable "hostnames" {
+  type = object({ dl = string, models = string, updates = string, api = string, telemetry = string })
+  default = { dl = "dl", models = "models", updates = "updates", api = "api", telemetry = "t" }
+}
+variable "r2_location"      { type = string  default = "apac" }   # Q-21
+variable "sentry_org"       { type = string }
+variable "sentry_region"    { type = string  default = "us" }     # Q-21
+variable "protect"          { type = bool    default = false }    # true ở prod -> prevent_destroy qua module con
+variable "enable_telemetry" { type = bool    default = false }    # SPEC-D06/DEC-147: chỉ bật khi Legal duyệt
+variable "budget_usd"       { type = number  default = 35 }
+variable "alert_email"      { type = string }
+# KHÔNG có biến secret Worker ở đây — đặt bằng `wrangler secret put` (REQ-D05-06, REQ-D05-15).
+variable "cloudflare_api_token" { type = string  sensitive = true }  # từ TF_VAR_*, token plan/apply theo job
+variable "sentry_token"         { type = string  sensitive = true }

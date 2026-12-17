@@ -1,0 +1,84 @@
+# DRAFT — SPEC-D07 contract: mẫu third_party/THIRD_PARTY.toml (giá trị phiên bản/sha256 điền ở T-D07-04 từ bundle CI).
+# Cargo crate và npm KHÔNG khai báo ở đây (lấy tự động); chỉ thành phần ngoài hai hệ đó.
+version = 1
+
+[policy]
+allow = ["LGPL-2.1-only", "CDDL-1.0", "MIT", "BSD-3-Clause", "IJG", "Zlib", "OFL-1.1", "CC-BY-SA-3.0", "LicenseRef-Microsoft-DirectML", "LicenseRef-Microsoft-VCRedist", "LicenseRef-Microsoft-WebView2"]
+
+[[component]]
+name = "LibRaw"
+version = "0.21.x"                       # ghim tag theo SPEC-F01/ADR-011
+kind = "native-dll"
+purl = "pkg:github/LibRaw/LibRaw@0.21.x"
+spdx = "LGPL-2.1-only OR CDDL-1.0"
+chosen = "LGPL-2.1-only"                 # chờ Legal (Q-D07-03)
+copyright = "Copyright 2008-2024 LibRaw LLC"
+source_url = "https://github.com/LibRaw/LibRaw"
+files = [{ path = "libraw.dll", sha256 = "<điền từ CI>" }]
+linking = "dynamic"                      # DEC-002
+source_offer = "licenses/LibRaw/SOURCE_OFFER.md (link tag nguồn chính xác + bản vá build)"
+obligations = ["include-license-text", "include-copyright", "source-offer", "allow-replace-dll"]
+approved_by = "Legal"
+approved_on = "2026-12-17"
+
+[[component]]
+name = "ONNX Runtime (DirectML build)"
+version = "<ghim theo SPEC-F03/DEC-008>"
+kind = "native-dll"
+purl = "pkg:nuget/Microsoft.ML.OnnxRuntime.DirectML@<ver>"
+spdx = "MIT"
+source_url = "https://github.com/microsoft/onnxruntime"
+files = [{ path = "ort/onnxruntime.dll", sha256 = "<điền>" }, { path = "ort/onnxruntime_providers_shared.dll", sha256 = "<điền>" }]
+linking = "dynamic"
+obligations = ["include-license-text", "include-copyright"]
+approved_by = "Tech Lead"
+approved_on = "2026-12-17"
+
+[[component]]
+name = "DirectML"
+version = "<ghim>"
+kind = "redistributable"
+purl = "pkg:nuget/Microsoft.AI.DirectML@<ver>"
+spdx = "LicenseRef-Microsoft-DirectML"   # điều khoản tái phân phối — Legal xác minh (11-legal/01 §6)
+source_url = "https://www.nuget.org/packages/Microsoft.AI.DirectML"
+files = [{ path = "ort/DirectML.dll", sha256 = "<điền>" }]
+linking = "dynamic"
+obligations = ["include-license-text", "redistribution-terms"]
+approved_by = "Legal"
+approved_on = "2026-12-17"
+
+[[component]]
+name = "libjpeg-turbo"
+version = "<ghim — DEC-051 một bản dùng chung>"
+kind = "native-dll"
+spdx = "IJG AND BSD-3-Clause AND Zlib"
+source_url = "https://github.com/libjpeg-turbo/libjpeg-turbo"
+files = [{ path = "jpeg62.dll", sha256 = "<điền>" }]
+linking = "dynamic"
+obligations = ["include-license-text", "include-copyright", "attribution"]
+approved_by = "Tech Lead"
+approved_on = "2026-12-17"
+
+[[component]]
+name = "lensfun database"
+version = "<ghim commit>"
+kind = "data"
+spdx = "CC-BY-SA-3.0"
+source_url = "https://github.com/lensfun/lensfun"
+files = [{ path = "lensfun/**" }]
+linking = "data-only"
+obligations = ["include-license-text", "attribution", "share-alike-separate-dir"]   # DEC-057
+approved_by = "Legal"
+approved_on = "2026-12-17"
+
+[[component]]
+name = "Be Vietnam Pro"
+version = "<ghim>"
+kind = "font"
+spdx = "OFL-1.1"
+source_url = "https://github.com/bettergui/BeVietnamPro"
+files = [{ path = "fonts/BeVietnamPro-*.woff2" }]
+linking = "not-linked"
+obligations = ["include-license-text", "include-copyright"]
+approved_by = "Tech Lead"
+approved_on = "2026-12-17"

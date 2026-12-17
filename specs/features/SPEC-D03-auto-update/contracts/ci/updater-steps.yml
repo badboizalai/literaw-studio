@@ -1,0 +1,90 @@
+# DRAFT — SPEC-D03 contract (REQ-D03-21, -22, -23, -24). Three parts:
+#  (A) steps appended to job `build` of release.yml AFTER the D02 Authenticode steps (order: Authenticode → .sig).
+#  (B) job `publish` (needs build + verify-signatures from SPEC-D02).
+#  (C) workflows update-promote.yml (manual) and update-e2e.yml (nightly), shown commented.
+# Toolchain from rust-toolchain.toml; never a floating toolchain action.
+
+# ---------------------------------------------------------------- (A) build steps
+- name: Updater signature (minisign) on the FINAL Authenticode-signed installer
+  if: startsWith(github.ref, 'refs/tags/')
+  shell: pwsh
+  env:
+    TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+    TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+  run: |
+    $exe = Get-ChildItem dist/*_x64-setup*.exe | Where-Object { $_.Name -notmatch 'offline' } | Select-Object -First 1
+    pnpm tauri signer sign $exe.FullName
+    minisign -Vm $exe.FullName -x "$($exe.FullName).sig" -p packaging/updater-pubkeys/current.pub
+- name: latest.json (schema-validated)
+  shell: pwsh
+  run: node scripts/gen-latest-json.mjs --tag "${{ github.ref_name }}" --dist dist/ --changelog CHANGELOG.md --schema packaging/update-manifest.schema.json --out dist/latest.json
+
+# ---------------------------------------------------------------- (B) publish job
+publish:
+  needs: [build, verify-signatures]
+  if: startsWith(github.ref, 'refs/tags/') && !inputs.dry_run
+  runs-on: ubuntu-latest
+  environment: production
+  permissions: { contents: write }
+  steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with: { name: release, path: dist }
+    - name: Upload installers to R2 dl/v<version>/ (immutable)
+      env:
+        AWS_ACCESS_KEY_ID: ${{ secrets.R2_PUBLISH_ACCESS_KEY_ID }}
+        AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_PUBLISH_SECRET_ACCESS_KEY }}
+      run: |
+        aws s3 cp dist/ "s3://literaw-releases/${GITHUB_REF_NAME}/" --recursive \
+          --endpoint-url "https://${{ vars.CF_ACCOUNT_ID }}.r2.cloudflarestorage.com" \
+          --cache-control "public, max-age=31536000, immutable"
+    - name: Promote channel manifest (stable 10 %, beta 100 %)
+      env:
+        CF_API_TOKEN: ${{ secrets.CF_PUBLISH_TOKEN }}
+      run: |
+        CH=$([[ "$GITHUB_REF_NAME" == *-beta.* || "$GITHUB_REF_NAME" == *-rc.* ]] && echo beta || echo stable)
+        PCT=$([[ "$CH" == beta ]] && echo 100 || echo 10)
+        node scripts/promote-manifest.mjs --channel "$CH" --manifest dist/latest.json --rollout "$PCT" --actor "$GITHUB_ACTOR" --run "$GITHUB_RUN_ID"
+    - uses: softprops/action-gh-release@v2
+      with:
+        draft: true
+        files: |
+          dist/*-setup*.exe
+          dist/*-setup*.exe.sig
+          dist/*-portable*.zip
+          dist/SHA256SUMS.txt
+          dist/signing-report.json
+        body_path: dist/CHANGELOG_RELEASE.md
+
+# ---------------------------------------------------------------- (C1) update-promote.yml
+# name: Update promote
+# on:
+#   workflow_dispatch:
+#     inputs:
+#       channel: { type: choice, options: [stable, beta] }
+#       action:  { type: choice, options: [rollout, block, unblock] }
+#       rollout_percent: { type: choice, options: ["0", "10", "30", "100"], default: "30" }
+#       version: { type: string, required: false }
+# permissions: { contents: read }
+# jobs:
+#   promote:
+#     runs-on: ubuntu-latest
+#     environment: production            # required reviewer
+#     steps:
+#       - uses: actions/checkout@v4
+#       - run: node scripts/promote-manifest.mjs --channel "${{ inputs.channel }}" --action "${{ inputs.action }}" --rollout "${{ inputs.rollout_percent }}" --version "${{ inputs.version }}" --actor "$GITHUB_ACTOR" --run "$GITHUB_RUN_ID"
+#         env: { CF_API_TOKEN: "${{ secrets.CF_PUBLISH_TOKEN }}" }
+
+# ---------------------------------------------------------------- (C2) update-e2e.yml (nightly, no production secrets)
+# name: Update E2E
+# on: { schedule: [{ cron: "40 3 * * *" }], workflow_dispatch: {} }
+# permissions: { contents: read }
+# jobs:
+#   e2e:
+#     runs-on: windows-latest
+#     steps:
+#       - uses: actions/checkout@v4
+#       - run: rustup show active-toolchain
+#       - run: pnpm tauri signer generate --ci -w "$env:RUNNER_TEMP\test.key"      # test key, never committed
+#       - run: ./tools/installer-e2e/update-build-pair.ps1 -From 0.0.1-test -To 0.0.2-test -Env test -Key "$env:RUNNER_TEMP\test.key"
+#       - run: ./tools/installer-e2e/update-e2e.ps1 -Scenarios valid,installer-fails,rollback-offline

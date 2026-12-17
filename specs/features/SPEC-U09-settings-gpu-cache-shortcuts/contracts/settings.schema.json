@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.example/schemas/settings.schema.json",
+  "$comment": "SPEC-U09 — %APPDATA%\\LiteRAW\\settings.json v2 (bản phác thảo để review; nguồn sự thật là Rust settings_types.rs + schemars, DEC-012). 'x-owner' = spec chịu trách nhiệm ngữ nghĩa trường; U09 sở hữu tệp, migration và validate (DEC-111 đề xuất). Trường lỗi → default riêng trường (REQ-U09-03).",
+  "title": "Settings",
+  "type": "object",
+  "required": ["schema_version"],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": { "const": 2 },
+    "locale": { "x-owner": "SPEC-F05", "enum": ["vi", "en"], "default": "vi" },
+    "theme": { "x-owner": "SPEC-U01", "enum": ["dark", "light", "auto"], "default": "dark" },
+    "ui": { "x-owner": "SPEC-U01", "$comment": "xem SPEC-U01 contracts/ui-state.schema.json; U09 thêm canvas_bg", "type": "object",
+      "properties": { "canvas_bg": { "x-owner": "SPEC-U09", "enum": ["dark", "gray18", "light"], "default": "dark" } } },
+    "tooltip": { "x-owner": "SPEC-F05", "type": "object", "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["on", "shift", "off"], "default": "on" },
+        "delay_ms": { "type": "integer", "minimum": 0, "maximum": 2000, "default": 400, "$comment": "DEC-010" },
+        "detail_level": { "enum": ["basic", "rich"], "default": "rich" } } },
+    "gpu": { "x-owner": "SPEC-U09", "type": "object", "additionalProperties": false,
+      "properties": {
+        "adapter": { "type": "string", "default": "auto", "description": "'auto' hoặc id ổn định (vendor:device:subsys:luid-hash)" },
+        "backend": { "enum": ["dx12", "vulkan", "warp"], "default": "dx12" },
+        "pending_switch": { "type": ["object", "null"], "default": null, "description": "{at, prev_adapter, prev_backend} — REQ-U09-12" } } },
+    "performance": { "x-owner": "SPEC-P11", "type": "object",
+      "properties": {
+        "preview_quality": { "enum": ["auto", "low", "medium", "high"], "default": "auto" },
+        "threads": { "type": "integer", "minimum": 0, "maximum": 64, "default": 0 },
+        "max_sessions": { "type": "integer", "minimum": 1, "maximum": 3, "default": 3 } } },
+    "ai": { "x-owner": "SPEC-M02", "type": "object",
+      "properties": {
+        "provider": { "enum": ["auto", "gpu", "cpu"], "default": "auto" },
+        "adapter": { "type": "string", "default": "follow_pipeline", "$comment": "DEC-112 đề xuất" },
+        "force_fp32": { "type": "boolean", "default": true } } },
+    "cache": { "x-owner": "SPEC-U09", "type": "object", "additionalProperties": false, "$comment": "DEC-042, DEC-114 đề xuất",
+      "properties": {
+        "thumbs_max_gb": { "type": "number", "minimum": 1, "maximum": 50, "default": 2 },
+        "ai_max_mb": { "type": "integer", "minimum": 512, "maximum": 20480, "default": 2048 } } },
+    "paths": { "x-owner": "SPEC-U09", "type": "object", "additionalProperties": false,
+      "properties": {
+        "export_default": { "type": "string", "default": "" },
+        "cache_dir": { "type": ["string", "null"], "default": null },
+        "models_dir": { "type": ["string", "null"], "default": null },
+        "presets_dir": { "type": ["string", "null"], "default": null },
+        "logs_dir": { "type": ["string", "null"], "default": null },
+        "sidecar_fallback": { "type": "boolean", "default": false, "$comment": "chỉ khi P13 hỗ trợ thư mục dự phòng" } } },
+    "color": { "x-owner": "SPEC-P04", "type": "object", "$comment": "work_space bị bỏ ở v2 (DEC-019: cố định linear Rec.2020)",
+      "properties": {
+        "monitor_profile": { "type": "string", "default": "auto" },
+        "default_output": { "enum": ["srgb", "adobergb", "displayp3"], "default": "srgb" } } },
+    "export": { "x-owner": "SPEC-P12", "type": "object" },
+    "privacy": { "x-owner": "SPEC-D06", "type": "object" },
+    "updates": { "x-owner": "SPEC-D03", "type": "object" },
+    "logging": { "x-owner": "SPEC-F06", "type": "object" },
+    "retouch": { "x-owner": "SPEC-R06", "type": "object" },
+    "context": { "x-owner": "SPEC-L04", "type": "object" },
+    "batch": { "x-owner": "SPEC-U08", "type": "object" },
+    "shortcuts": { "x-owner": "SPEC-U09", "type": "object", "additionalProperties": false, "$comment": "DEC-113 đề xuất",
+      "properties": {
+        "preset": { "enum": ["literaw", "lightroom"], "default": "literaw" },
+        "overrides": { "type": "object", "default": {},
+          "additionalProperties": { "type": "array", "items": { "type": "string" }, "maxItems": 4 },
+          "description": "actionId → keys[] (KeyboardEvent.code, chuẩn U01); [] = bỏ phím" } } }
+  }
+}

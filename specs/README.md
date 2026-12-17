@@ -63,7 +63,7 @@
 | SPEC-R04 | Eyes (brighten, vessels), teeth whiten, lips | M04 | S6 | S | Golden, guardrail | Draft | [SPEC-R04-eyes-teeth-lips](features/SPEC-R04-eyes-teeth-lips/spec.md) |
 | SPEC-R05 | Face-aware liquify (landmark mesh warp, MLS) | M03 | S6 | O/S | Displacement %, line-bend metric | Draft | [SPEC-R05-face-liquify](features/SPEC-R05-face-liquify/spec.md) |
 | SPEC-R06 | Beauty guardrails engine G-01..G-11 + Context Profile defaults | R01–R05 | S6 | S | Unit per rule, E2E warning | Draft | [SPEC-R06-beauty-guardrails](features/SPEC-R06-beauty-guardrails/spec.md) |
-| SPEC-R07 | Body reshape (Could) | M05 | v1.1 | S | — | Chưa viết | — |
+| SPEC-R07 | Body reshape (Could) | M05 | v1.1 | S | — | Draft | [SPEC-R07-body-reshape](features/SPEC-R07-body-reshape/spec.md) |
 
 ## Nhóm L — Look, Preset, Effects (Sprint 7)
 
@@ -73,7 +73,7 @@
 | SPEC-L02 | Import Lightroom/ACR `.xmp` (crs:*) mapping | L01 | S7 | S | Mapping table tests, sample presets tự tạo | Draft | [SPEC-L02-xmp-import](features/SPEC-L02-xmp-import/spec.md) |
 | SPEC-L03 | Effects: grain, vignette, glow/bloom, halation, light rays, light leak | P05 | S7 | S | Golden | Draft | [SPEC-L03-effects](features/SPEC-L03-effects/spec.md) |
 | SPEC-L04 | Context Profiles UI + 15 profile + trend pack ≥ 30 preset (đã qua §4.4) | L01,R06 | S7 | O/S + TC | BAP rút gọn | Draft | [SPEC-L04-context-profiles-trend-pack](features/SPEC-L04-context-profiles-trend-pack/spec.md) |
-| SPEC-L05 | Lens blur theo depth (Should) | M05 | v1.1 | S | Golden | Chưa viết | — |
+| SPEC-L05 | Lens blur theo depth (Should) | M05 | v1.1 | S | Golden | Draft | [SPEC-L05-lens-blur-depth](features/SPEC-L05-lens-blur-depth/spec.md) |
 
 ## Nhóm U — App & UX (Sprint 2–9, song song)
 
@@ -86,24 +86,24 @@
 | SPEC-U05 | Tooltip system 3 tầng + content catalog binding | F05 | S4–S8 | S/H | Test: mọi control có key; snapshot | Draft | [SPEC-U05-tooltip-3-levels-catalog](features/SPEC-U05-tooltip-3-levels-catalog/spec.md) |
 | SPEC-U06 | In-app user guide viewer (markdown vi/en, search, deep link) | F05 | S8 | S | E2E deep-link | Draft | [SPEC-U06-user-guide-viewer](features/SPEC-U06-user-guide-viewer/spec.md) |
 | SPEC-U07 | Onboarding (chọn ngôn ngữ, ngữ cảnh, GPU check, tour) | U01 | S8 | S | E2E | Draft | [SPEC-U07-onboarding](features/SPEC-U07-onboarding/spec.md) |
-| SPEC-U08 | Batch: copy/paste/sync, group-by-person (face embedding), batch export queue | P12,M03 | S8 | S | E2E 200 ảnh, bench | Chưa viết | — |
-| SPEC-U09 | Settings, GPU selection, cache mgmt, shortcuts | U01 | S8 | S/H | E2E | Chưa viết | — |
+| SPEC-U08 | Batch: copy/paste/sync, group-by-person (face embedding), batch export queue | P12,M03 | S8 | S | E2E 200 ảnh, bench | Draft | [SPEC-U08-batch-sync-group-queue](features/SPEC-U08-batch-sync-group-queue/spec.md) |
+| SPEC-U09 | Settings, GPU selection, cache mgmt, shortcuts | U01 | S8 | S/H | E2E | Draft | [SPEC-U09-settings-gpu-cache-shortcuts](features/SPEC-U09-settings-gpu-cache-shortcuts/spec.md) |
 
 ## Nhóm D — Distribution & Ops (Sprint 8–11)
 
 | ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
 |---|---|---|---|---|---|---|---|
-| SPEC-D01 | NSIS installer vi/en, file association, WebView2, portable zip | all | S8–S9 | S | Installer test matrix | Chưa viết | — |
-| SPEC-D02 | Code signing (Azure Trusted Signing/EV) trong CI | D01 | S9 | S | Signature verify job | Chưa viết | — |
-| SPEC-D03 | Auto-update (Tauri updater, minisign, channels, rollback) | D01 | S9 | S | Mock server integration | Chưa viết | — |
-| SPEC-D04 | License offline ed25519 + trial + activation API (Worker) | D01 | S8–S9 | O/S | Crypto unit tests | Chưa viết | — |
-| SPEC-D05 | Terraform infra (R2, CDN, Worker, Sentry) | D03,D04 | S8 | S | `terraform validate/plan` CI | Chưa viết | — |
-| SPEC-D06 | Telemetry opt-in + privacy | F06 | S9 | S | Unit: no PII payload | Chưa viết | — |
-| SPEC-D07 | Third-party notices + SBOM (CycloneDX) | all | S10 | H | SBOM job | Chưa viết | — |
+| SPEC-D01 | NSIS installer vi/en, file association, WebView2, portable zip | all | S8–S9 | S | Installer test matrix | Draft | [SPEC-D01-nsis-installer-portable](features/SPEC-D01-nsis-installer-portable/spec.md) |
+| SPEC-D02 | Code signing (Azure Trusted Signing/EV) trong CI | D01 | S9 | S | Signature verify job | Draft | [SPEC-D02-code-signing](features/SPEC-D02-code-signing/spec.md) |
+| SPEC-D03 | Auto-update (Tauri updater, minisign, channels, rollback) | D01 | S9 | S | Mock server integration | Draft | [SPEC-D03-auto-update](features/SPEC-D03-auto-update/spec.md) |
+| SPEC-D04 | License offline ed25519 + trial + activation API (Worker) | D01 | S8–S9 | O/S | Crypto unit tests | Draft | [SPEC-D04-license-trial-activation](features/SPEC-D04-license-trial-activation/spec.md) |
+| SPEC-D05 | Terraform infra (R2, CDN, Worker, Sentry) | D03,D04 | S8 | S | `terraform validate/plan` CI | Draft | [SPEC-D05-terraform-infra](features/SPEC-D05-terraform-infra/spec.md) |
+| SPEC-D06 | Telemetry opt-in + privacy | F06 | S9 | S | Unit: no PII payload | Draft | [SPEC-D06-telemetry-privacy](features/SPEC-D06-telemetry-privacy/spec.md) |
+| SPEC-D07 | Third-party notices + SBOM (CycloneDX) | all | S10 | H | SBOM job | Draft | [SPEC-D07-notices-sbom](features/SPEC-D07-notices-sbom/spec.md) |
 
 ## Tổng hợp
-- Tổng: **54 spec**. Draft: 43 (F00–F06, P01–P13, U01–U07, M01–M06, R01–R06, L01–L04) · Chưa viết: 11 (U08, U09, R07, L05, D01–D07).
-- Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft khi được viết (spec map).
+- Tổng: **54 spec**. Draft: 54 (F00–F06, P01–P13, U01–U09, M01–M06, R01–R07, L01–L05, D01–D07) · Chưa viết: 0.
+- Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft (spec map).
 - Spike F01–F03: time-box 3 ngày, nhánh `spike/*` không merge `main`; đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (đề xuất) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
 
 ## Change proposals
@@ -117,6 +117,7 @@ Thư mục `changes/`. Trạng thái theo template `_templates/change-proposal.m
 | [CHG-004](changes/CHG-004-p13-rating-0-5.md) | SPEC-P13 | Rating 0..5; "loại" chỉ qua flag | DEC-043 | Review |
 | [CHG-005](changes/CHG-005-p02-p03-denoise-after-demosaic-tca-n17.md) | SPEC-P02, P03 | Denoise sau demosaic (N04N), TCA vào N17, N10D chính thức | DEC-054, 055, 056 | Review |
 | [CHG-006](changes/CHG-006-p02-p13-heal-node-n04r.md) | SPEC-P02, P13 | Node N04R heal/clone/remove, section `heal.ops[]`, tham số retouch nguyên 0–100 | DEC-063, 074, 078 | Review |
+| [CHG-007](changes/CHG-007-p02-p08-amount-types-skin-protect-scope.md) | SPEC-P02, P08 | Kiểu Amount mới `lerp_mired`/`lerp_polar`/`discrete`, `look.skin_protect_scope` | DEC-058, 059, 092 | Review |
 
 ## Thứ tự viết đề xuất tiếp theo (theo master plan §3)
 1. Sprint 0: duyệt F00–F06 (Gate S1/S2); chạy spike F01–F03 (D3–D5).
