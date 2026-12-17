@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.app/schema/locale/1.json",
+  "title": "LiteRAW locale file (locales/<id>.json)",
+  "description": "SPEC-F05 REQ-F05-04/05. Cấu trúc lồng nhau. Module không phải 'common' chỉ chứa tool-leaf ở độ sâu 3 (<module>.<tool>.<field>). 'common' chứa chuỗi đơn hoặc nhóm chuỗi (độ sâu lá 3–5) và có thể chứa tool-leaf. Ràng buộc liên tệp (parity, placeholder, anchor tồn tại, độ dài theo grapheme) do tools/i18n-check kiểm. $id chỉ là định danh.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "view":    {"$ref": "#/$defs/ToolModule"},
+    "edit":    {"$ref": "#/$defs/ToolModule"},
+    "retouch": {"$ref": "#/$defs/ToolModule"},
+    "effects": {"$ref": "#/$defs/ToolModule"},
+    "preset":  {"$ref": "#/$defs/ToolModule"},
+    "context": {"$ref": "#/$defs/ToolModule"},
+    "library": {"$ref": "#/$defs/ToolModule"},
+    "batch":   {"$ref": "#/$defs/ToolModule"},
+    "export":  {"$ref": "#/$defs/ToolModule"},
+    "common":  {"$ref": "#/$defs/CommonModule"}
+  },
+  "required": ["common"],
+  "$defs": {
+    "Segment": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 40},
+    "Message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "not": {"enum": ["@todo", "???", "TODO"]},
+      "description": "Văn bản thuần; hỗ trợ **đậm** và \\n trong tooltip_long; placeholder ICU {name}; không HTML."
+    },
+    "ToolModule": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/Segment"},
+      "additionalProperties": {
+        "description": "<tool> (nhóm công cụ, vd basic, hsl)",
+        "type": "object",
+        "propertyNames": {"$ref": "#/$defs/Segment"},
+        "additionalProperties": {"$ref": "#/$defs/ToolLeaf"}
+      }
+    },
+    "ToolLeaf": {
+      "type": "object",
+      "required": ["label", "tooltip_short", "tooltip_long", "guide_anchor"],
+      "additionalProperties": false,
+      "properties": {
+        "label": {"$ref": "#/$defs/Message", "maxLength": 28},
+        "tooltip_short": {"$ref": "#/$defs/Message", "maxLength": 80},
+        "tooltip_long": {"$ref": "#/$defs/Message", "maxLength": 600},
+        "guide_anchor": {"type": "string", "pattern": "^[0-9]{2}-[a-z0-9-]+#[a-z0-9-]+$"},
+        "unit": {"$ref": "#/$defs/Message", "maxLength": 12, "description": "Tùy chọn; đơn vị hiển thị (vd 'EV', 'K')"},
+        "placeholder": {"$ref": "#/$defs/Message", "maxLength": 60},
+        "disabled_reason": {"$ref": "#/$defs/Message", "maxLength": 120, "description": "TT-06: lý do khóa mặc định"}
+      }
+    },
+    "CommonModule": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/Segment"},
+      "additionalProperties": {"$ref": "#/$defs/CommonNode"}
+    },
+    "CommonNode": {
+      "description": "Chuỗi đơn, tool-leaf (nếu có tooltip_short), hoặc nhóm lồng tiếp (tối đa thêm 2 cấp).",
+      "anyOf": [
+        {"$ref": "#/$defs/Message"},
+        {
+          "type": "object",
+          "if": {"anyOf": [{"required": ["tooltip_short"]}, {"required": ["tooltip_long"]}, {"required": ["guide_anchor"]}]},
+          "then": {"$ref": "#/$defs/ToolLeaf"},
+          "else": {
+            "propertyNames": {"$ref": "#/$defs/Segment"},
+            "additionalProperties": {
+              "anyOf": [
+                {"$ref": "#/$defs/Message"},
+                {
+                  "type": "object",
+                  "if": {"anyOf": [{"required": ["tooltip_short"]}, {"required": ["tooltip_long"]}, {"required": ["guide_anchor"]}]},
+                  "then": {"$ref": "#/$defs/ToolLeaf"},
+                  "else": {"propertyNames": {"$ref": "#/$defs/Segment"}, "additionalProperties": {"$ref": "#/$defs/Message"}}
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

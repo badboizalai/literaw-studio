@@ -1,0 +1,16 @@
+{
+  "name": "gen-i18n-types",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "gen": "node src/cli.mjs",
+    "check": "node src/cli.mjs --check",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
