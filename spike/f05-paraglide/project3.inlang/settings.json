@@ -1,0 +1,6 @@
+{
+  "baseLocale": "vi",
+  "locales": ["vi", "en"],
+  "modules": ["./node_modules/@inlang/plugin-icu1/dist/index.js"],
+  "plugin.inlang.icu-messageformat-1": { "pathPattern": "./locales-icu/{locale}.flat.json" }
+}

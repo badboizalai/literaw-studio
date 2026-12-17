@@ -1,0 +1,6 @@
+{
+  "baseLocale": "vi",
+  "locales": ["vi", "en"],
+  "modules": ["./node_modules/@inlang/plugin-i18next/dist/index.js"],
+  "plugin.inlang.i18next": { "pathPattern": "./locales/{locale}.json" }
+}
