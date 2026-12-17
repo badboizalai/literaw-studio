@@ -13,7 +13,7 @@ date:
 | AC-P02-02 | REQ-P02-02 | TC-UNIT-PARAM-002 | Chưa chạy | |
 | AC-P02-03 | REQ-P02-04 | TC-UNIT-PARAM-003 | Chưa chạy | |
 | AC-P02-04 | REQ-P02-05 | TC-UNIT-PIPE-007 | Chưa chạy | |
-| AC-P02-05 | REQ-P02-06, -07 | TC-UNIT-PARAM-004, TC-INT-IPC-003 | Chưa chạy | |
+| AC-P02-05 | REQ-P02-06, -07 | TC-UNIT-PARAM-004, TC-INT-IPC-003 | Một phần: TC-UNIT-PARAM-004 phần validate xanh (T-P02-01); phần apply/diff + TC-INT-IPC-003 chưa chạy | `cargo test -p literaw-core params::validate` |
 | AC-P02-06 | REQ-P02-08 | TC-UNIT-PARAM-005 | Chưa chạy | |
 | AC-P02-07 | REQ-P02-09, -10, -23, -24 | TC-UNIT-PIPE-006, TC-UNIT-PIPE-008 | Chưa chạy | |
 | AC-P02-08 | REQ-P02-11, -12, -19, -34, -36 | TC-UNIT-PIPE-001, TC-UNIT-PIPE-002, TC-INT-PIPE-013, TC-INT-PIPE-021 | Chưa chạy | |
