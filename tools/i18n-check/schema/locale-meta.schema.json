@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.app/schema/locale-meta/1.json",
+  "title": "locales/_meta.json",
+  "description": "SPEC-F05 REQ-F05-21. Thêm ngôn ngữ = thêm file locale + mục ở đây (+ font).",
+  "type": "object",
+  "propertyNames": {"pattern": "^[a-z]{2}(-[A-Z]{2}|-[A-Z][a-z]{3}|-XA)?$"},
+  "required": ["vi", "en"],
+  "additionalProperties": {
+    "type": "object",
+    "required": ["name", "dir", "intl", "release", "fallback"],
+    "additionalProperties": false,
+    "properties": {
+      "name": {"type": "string", "description": "Tên tự gọi (endonym), vd 'Tiếng Việt', 'English', '中文'"},
+      "dir": {"enum": ["ltr", "rtl"]},
+      "intl": {"type": "string", "description": "BCP-47 cho Intl, vd vi-VN, en-US, zh-CN"},
+      "release": {"type": "boolean", "description": "true = parity bắt buộc (error); false = demo/dev (warn)"},
+      "fallback": {"type": ["string", "null"], "description": "Locale dự phòng; vi và en: 'en'/null"},
+      "font_stack": {"type": "array", "items": {"type": "string"}},
+      "pseudo": {"type": "boolean", "description": "true cho vi-XA (chỉ dev/test)"}
+    }
+  },
+  "examples": [{
+    "vi": {"name": "Tiếng Việt", "dir": "ltr", "intl": "vi-VN", "release": true, "fallback": "en", "font_stack": ["Be Vietnam Pro", "Inter", "Segoe UI", "system-ui"]},
+    "en": {"name": "English", "dir": "ltr", "intl": "en-US", "release": true, "fallback": null, "font_stack": ["Inter", "Be Vietnam Pro", "Segoe UI", "system-ui"]},
+    "zh-CN": {"name": "中文", "dir": "ltr", "intl": "zh-CN", "release": false, "fallback": "en", "font_stack": ["Noto Sans SC", "Inter"]},
+    "vi-XA": {"name": "Tiếng Việt (pseudo +40%)", "dir": "ltr", "intl": "vi-VN", "release": false, "fallback": "vi", "pseudo": true}
+  }]
+}

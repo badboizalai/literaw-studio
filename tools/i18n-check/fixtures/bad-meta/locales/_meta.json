@@ -1,0 +1,14 @@
+{
+  "vi": {
+    "name": "Tiếng Việt",
+    "dir": "ltr",
+    "intl": "vi-VN",
+    "release": true,
+    "fallback": "en"
+  },
+  "en": {
+    "name": "English",
+    "dir": "up",
+    "release": "yes"
+  }
+}

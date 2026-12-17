@@ -1,6 +1,7 @@
 // i18n-check core (SPEC-F00 REQ-F00-12). No runtime dependencies.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { emptyReason, locate, validateLocale, validateMeta } from "./schema.ts";
 
 export interface Config {
   baseLocale: string;
@@ -18,6 +19,8 @@ export interface Config {
   failOnTodoInBaseLocale: boolean;
   source: { globs: string[]; ignore: string[]; usagePatterns: string[]; unusedKeys: "warn" | "error" };
   unicode: { requireNFC: boolean };
+  /** SPEC-F05 I18N-SCHEMA/META level; "warn" until T-F05-05 fixes existing locale data. */
+  schema?: { enforce: "warn" | "error"; metaFile: string };
 }
 
 export interface Diagnostic {
@@ -25,6 +28,7 @@ export interface Diagnostic {
   level: "error" | "warn";
   file: string;
   message: string;
+  line?: number;
 }
 
 /** Flatten nested JSON into dotted key -> string value (non-string leaves are ignored). */
@@ -89,19 +93,35 @@ function walk(dir: string, out: string[] = []): string[] {
 
 export function check(root: string, cfg: Config): Diagnostic[] {
   const diags: Diagnostic[] = [];
-  const add = (code: string, level: "error" | "warn", file: string, message: string) =>
-    diags.push({ code, level, file, message });
+  const add = (code: string, level: "error" | "warn", file: string, message: string, line?: number) =>
+    diags.push({ code, level, file, message, ...(line ? { line } : {}) });
   const keyRe = new RegExp(cfg.keyPattern);
   const phRe = new RegExp(cfg.placeholderPattern, "g");
 
+  const lineOf: Record<string, Map<string, number>> = {};
   const flat: Record<string, Map<string, string>> = {};
   const trees: Record<string, unknown> = {};
   for (const [loc, rel] of Object.entries(cfg.locales)) {
     try {
-      trees[loc] = JSON.parse(readFileSync(join(root, rel), "utf8"));
+      const text = readFileSync(join(root, rel), "utf8");
+      trees[loc] = JSON.parse(text);
+      lineOf[loc] = locate(text);
       flat[loc] = flatten(trees[loc]);
     } catch (e) {
       add("JSON_INVALID", "error", rel, `cannot parse: ${(e as Error).message}`);
+    }
+  }
+  const schemaLevel = cfg.schema?.enforce ?? "warn";
+  let meta: Record<string, { release?: boolean }> = {};
+  if (cfg.schema) {
+    const mf = cfg.schema.metaFile;
+    try {
+      const raw: unknown = JSON.parse(readFileSync(join(root, mf), "utf8"));
+      for (const i of validateMeta(raw, Object.keys(cfg.locales))) add("META_INVALID", "error", mf, `${i.path}: ${i.message}`);
+      meta = raw as typeof meta;
+    } catch (e) {
+      const missing = (e as NodeJS.ErrnoException).code === "ENOENT";
+      add(missing ? "META_MISSING" : "META_INVALID", missing ? schemaLevel : "error", mf, missing ? "file not found" : (e as Error).message);
     }
   }
   const base = flat[cfg.baseLocale];
@@ -109,10 +129,15 @@ export function check(root: string, cfg: Config): Diagnostic[] {
 
   for (const [loc, map] of Object.entries(flat)) {
     const file = cfg.locales[loc];
+    if (cfg.schema) {
+      for (const i of validateLocale(trees[loc])) add("SCHEMA_VIOLATION", schemaLevel, file, `${i.path}: ${i.message}`, lineOf[loc]?.get(i.path));
+    }
     for (const [k, v] of map) {
+      const why = emptyReason(v);
+      if (why && v.trim() !== cfg.todoMarker) add("EMPTY_VALUE", "error", file, `'${k}': ${why}`, lineOf[loc]?.get(k));
       if (!keyRe.test(k)) add("KEY_FORMAT", "error", file, `key '${k}' does not match ${cfg.keyPattern}`);
       if (cfg.unicode.requireNFC && v !== v.normalize("NFC")) {
-        add("NFC_VIOLATION", "error", file, `value of '${k}' is not NFC`);
+        add("NFC_VIOLATION", "error", file, `value of '${k}' is not NFC`, lineOf[loc]?.get(k));
       }
       if (loc === cfg.baseLocale && v.includes(cfg.todoMarker)) {
         add("TODO_IN_BASE", cfg.failOnTodoInBaseLocale ? "error" : "warn", file, `'${k}' contains ${cfg.todoMarker}`);
@@ -120,7 +145,7 @@ export function check(root: string, cfg: Config): Diagnostic[] {
     }
     if (loc === cfg.baseLocale) continue;
     for (const k of base.keys()) {
-      if (!map.has(k)) add("KEY_PARITY", "error", file, `key '${k}' missing in ${loc}`);
+      if (!map.has(k)) add("KEY_PARITY", meta[loc]?.release === false ? "warn" : "error", file, `key '${k}' missing in ${loc}`);
     }
     for (const k of map.keys()) {
       if (!base.has(k)) {

@@ -27,7 +27,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-001, -002, -009, -011, -010 (phần meta) — fixture tốt/xấu trong `tools/i18n-check/fixtures/`
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #9)
 
 ## T-F05-03 — `i18n-check`: placeholder ICU-lite, độ dài grapheme, guide anchor
 - **Refs:** REQ-F05-05, -06; I18N-PLACEHOLDER/LEN/ANCHOR
