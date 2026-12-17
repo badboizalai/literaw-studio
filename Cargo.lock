@@ -1878,8 +1878,11 @@ dependencies = [
  "literaw-io",
  "literaw-license",
  "literaw-preset",
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

@@ -12,7 +12,7 @@ date:
 | AC-F04-01 | REQ-F04-01, -02 | TC-INT-IPC-001, TC-INT-IPC-002 | Chưa chạy | |
 | AC-F04-02 | REQ-F04-03, -16 | TC-INT-IPC-003, TC-UNIT-IPC-001 | Chưa chạy | |
 | AC-F04-03 | REQ-F04-04 | TC-UNIT-IPC-002 | Chưa chạy | |
-| AC-F04-04 | REQ-F04-05 | TC-UNIT-IPC-004, TC-UNIT-RAW-004 | Chưa chạy | |
+| AC-F04-04 | REQ-F04-05 | TC-UNIT-IPC-004, TC-UNIT-RAW-004 | Một phần (phía Rust: ALL = error-codes.json, messageKey suy ra) | ipc::error::tests |
 | AC-F04-05 | REQ-F04-06 | TC-UNIT-IPC-003 | Chưa chạy | |
 | AC-F04-06 | REQ-F04-07 | TC-UNIT-UI-004, TC-UNIT-IPC-005 | Chưa chạy | |
 | AC-F04-07 | REQ-F04-08, -09, -12 | TC-INT-IPC-008, TC-UNIT-IPC-006 | Chưa chạy | |
