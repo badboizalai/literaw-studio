@@ -77,7 +77,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-ui
 - **Test trước:** snapshot output trên fixture; CI `git diff --exit-code`
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #15)
 
 ## T-F05-08 — Formatters `Intl` theo locale
 - **Refs:** REQ-F05-19, FR-159, IMP-I18N-004
