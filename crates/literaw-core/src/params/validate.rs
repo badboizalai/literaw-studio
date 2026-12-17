@@ -247,6 +247,10 @@ mod tests {
         let rgb = DevelopParams::defaults_for(SourceKind::Rgb);
         assert_eq!((raw.sharpen.amount, rgb.sharpen.amount), (40, 0));
         assert_eq!((raw.denoise.chroma, rgb.denoise.chroma), (25, 0));
+        assert_eq!(
+            rgb.exposure.hl_reconstruct,
+            super::super::HlReconstruct::Off
+        ); // REQ-P02-22
         assert_ne!(raw.exposure.hl_reconstruct, rgb.exposure.hl_reconstruct);
     }
 

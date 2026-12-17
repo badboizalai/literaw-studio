@@ -273,7 +273,7 @@ impl DevelopParams {
     pub fn defaults_for(kind: SourceKind) -> Self {
         let mut p = Self::default();
         if kind == SourceKind::Rgb {
-            p.exposure.hl_reconstruct = HlReconstruct::Clip;
+            p.exposure.hl_reconstruct = HlReconstruct::Off; // REQ-P02-22: RGB không có giai đoạn H
             p.denoise.chroma = 0;
             p.sharpen.amount = 0;
         }
