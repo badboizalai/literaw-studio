@@ -116,6 +116,7 @@ Thư mục `changes/`. Trạng thái theo template `_templates/change-proposal.m
 | [CHG-003](changes/CHG-003-p02-highlight-reconstruction-n04.md) | SPEC-P02 | Highlight reconstruction chuyển từ N07 sang cuối N04 | DEC-036 | Review |
 | [CHG-004](changes/CHG-004-p13-rating-0-5.md) | SPEC-P13 | Rating 0..5; "loại" chỉ qua flag | DEC-043 | Review |
 | [CHG-005](changes/CHG-005-p02-p03-denoise-after-demosaic-tca-n17.md) | SPEC-P02, P03 | Denoise sau demosaic (N04N), TCA vào N17, N10D chính thức | DEC-054, 055, 056 | Review |
+| [CHG-006](changes/CHG-006-p02-p13-heal-node-n04r.md) | SPEC-P02, P13 | Node N04R heal/clone/remove, section `heal.ops[]`, tham số retouch nguyên 0–100 | DEC-063, 074, 078 | Review |
 
 ## Thứ tự viết đề xuất tiếp theo (theo master plan §3)
 1. Sprint 0: duyệt F00–F06 (Gate S1/S2); chạy spike F01–F03 (D3–D5).
