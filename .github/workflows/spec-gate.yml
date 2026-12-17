@@ -15,7 +15,8 @@ jobs:
             spike/*) echo "::error::spike/* branches must not be merged into main (Constitution 13.1)"; exit 1;;
           esac
 
-  pr-title:                         # REQ-F00-20
+  pr-title:                         # REQ-F00-20 (Dependabot miễn: tiêu đề do bot đặt)
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - env: { TITLE: "${{ github.event.pull_request.title }}" }
