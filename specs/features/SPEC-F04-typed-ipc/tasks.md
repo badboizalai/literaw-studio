@@ -33,7 +33,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-IPC-001 (mỗi biến thể CoreError → code đúng; messageKey khớp regex `^common\.error\.[a-z0-9_]+$`), TC-UNIT-RAW-004 (lỗi LibRaw → enum có key)
 - **DoD:** DoD chung + `cargo deny check` xanh
-- **Trạng thái:** Partial (PR #?) — ErrorCode/IpcError/message_key xong; `From<CoreError>` + TC-UNIT-RAW-004 chờ `CoreError` trong literaw-core (chưa tồn tại)
+- **Trạng thái:** Partial (PR #14) — ErrorCode/IpcError/message_key xong; `From<CoreError>` + TC-UNIT-RAW-004 chờ `CoreError` trong literaw-core (chưa tồn tại)
 
 ## T-F04-03 — `ipc_guard`: bắt panic, span, giới hạn payload
 - **Refs:** REQ-F04-04, REQ-F04-08, REQ-F04-09, REQ-F04-19, AC-F04-03, AC-F04-15
