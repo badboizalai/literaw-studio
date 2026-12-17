@@ -10,7 +10,7 @@ jobs:
   win-nsis-smoke:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
       - uses: pnpm/action-setup@v4
