@@ -134,7 +134,7 @@ Người hưởng lợi: retoucher ảnh viện (đều màu 1 click, tông da t
 | 0–1 | — | — | `keep` |
 | 2 | 20 | 30 (40) | `keep` trừ khi `skinTone` |
 | 3 | 40 | 50 (40) | `keep` trừ khi `skinTone` (Amount 40) |
-| Ngữ cảnh | `newborn`: không R03 · `elderly`/`male`: `skin_even` ≤ 30 · `corporate`: `skin_tone` không tự áp, `ctx.max_delta_L` = 4 · Studio/Ảnh viện (BR-010): gợi ý (không tự áp) `cool_white`/`warm_white` | | |
+| Ngữ cảnh | `newborn`: không R03 · `elderly`/`mens` (alias `male` → `mens`, DEC-097): `skin_even` ≤ 30 · `corporate`: `skin_tone` không tự áp, `ctx.max_delta_L` = 4 · Studio/Ảnh viện (BR-010): gợi ý (không tự áp) `cool_white`/`warm_white` | | |
 - Slider: `amount` 0–100 cho mỗi lớp (bước 1), `keep_flush` 0–100, `body_match` 0–100 (mặc định 0), `apply_to` {`all_skin`, `face_only`}, preset {keep, cool_white, warm_white, cream, honey}. Amount preset tối đa 100 (không 0–200 như L01).
 ### 6.2 i18n & tooltip
 - **Key có sẵn:** `retouch.skin.even_tone`, `retouch.skin.cool_white`, `retouch.skin.warm_white`.

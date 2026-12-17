@@ -1,0 +1,53 @@
+---
+id: VER-D04
+spec: SPEC-D04
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-D04
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-D04-01 | REQ-D04-01, -02 | TC-UNIT-LIC-001, TC-UNIT-LIC-002 | Chưa chạy | |
+| AC-D04-02 | REQ-D04-02, -03 | TC-UNIT-LIC-003, TC-UNIT-LIC-004 | Chưa chạy | |
+| AC-D04-03 | REQ-D04-04 | TC-UNIT-LIC-005 | Chưa chạy | |
+| AC-D04-04 | REQ-D04-05, -06 | TC-UNIT-LIC-006, TC-INT-LIC-001 | Chưa chạy | |
+| AC-D04-05 | REQ-D04-07, -08 | TC-UNIT-LIC-007, TC-INT-LIC-002 | Chưa chạy | |
+| AC-D04-06 | REQ-D04-09 | TC-INT-LIC-003, TC-PERF-LIC-001 | Chưa chạy | |
+| AC-D04-07 | REQ-D04-10, -11, -16 | TC-INT-LIC-004, TC-UNIT-LIC-008 | Chưa chạy | |
+| AC-D04-08 | REQ-D04-12, -13 | TC-INT-LIC-005 | Chưa chạy | |
+| AC-D04-09 | REQ-D04-14 | TC-INT-LIC-006, TC-UNIT-LIC-009 | Chưa chạy | |
+| AC-D04-10 | REQ-D04-15, -19 | TC-INT-LIC-007 | Chưa chạy | |
+| AC-D04-11 | REQ-D04-17, -18 | TC-INT-LIC-008, TC-UNIT-LIC-010 | Chưa chạy | |
+| AC-D04-12 | REQ-D04-20 | TC-INT-LIC-009 | Chưa chạy | |
+| AC-D04-13 | REQ-D04-21, -22 | TC-INT-LIC-010, TC-UNIT-LIC-011 | Chưa chạy | |
+| AC-D04-14 | REQ-D04-23 | TC-E2E-LIC-001 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-LIC-001…011, TC-INT-LIC-001…010, TC-E2E-LIC-001, TC-PERF-LIC-001…002 (khớp tiền tố RTM `TC-INT-LIC-*`, `TC-E2E-LIC-*`). TC-INT-UPD-009 cần sửa theo DEC-140 (Q-D04-04).
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| verify license + token p99 | ≤ 1 ms | | Tier C | |
+| Thêm vào khởi động | ≤ 5 ms | | Tier B | |
+| Kích hoạt online p95 | ≤ 5 s | | staging | |
+| Worker xử lý p95 | ≤ 150 ms | | wrangler dev | |
+| RAM thêm | ≤ 1 MB | | Tier B | |
+| Kết nối mạng khi offline | 0 | | Win CI | |
+
+## 3. Golden/Ảnh
+- Không có golden màu. Kiểm thủ công: ảnh xuất khi hết dùng thử có watermark đúng góc/kích thước (QA chụp 3 tỉ lệ khung).
+- Security checklist (08-qa, IMP-QA-008): sửa 1 byte `license.lic`, ghép chữ ký license khác, token máy khác, CRL giả — người kiểm: QA.
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] vi/en `common.license.*`, `common.error.license_reason.*`  - [ ] tooltip 4 tool-leaf `common.settings.license.*`  - [ ] guide `12-cau-hoi-thuong-gap#kich-hoat-giay-phep`, `#kich-hoat-offline`, `#doi-may`, `#het-han-dung-thu`  - [ ] bàn phím/focus trap, nút Sao chép mã
+
+## 5. Hiến chương
+- [ ] Điều 1.1–1.4, 2, 3, 8, 10, 12.1, 12.3 đạt; không khóa riêng trong repo/CI/Worker (gitleaks sạch)
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-D04-01…08 (trạng thái); Q-20, Q-22 (PO); xác nhận Legal về `machine_hash` và sổ phát hành (Q-D04-06).
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___  Legal: ___

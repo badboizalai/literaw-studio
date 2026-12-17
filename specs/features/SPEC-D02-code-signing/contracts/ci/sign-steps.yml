@@ -1,0 +1,34 @@
+# DRAFT — SPEC-D02 contract (REQ-D02-01..05, -10). Steps inserted into job `build` of .github/workflows/release.yml
+# (skeleton owned by SPEC-D01 contracts/ci/release-build.yml). Fragment, not a standalone workflow.
+# OIDC only: no client secret, no PFX (REQ-D02-03). Action versions re-verified at implementation time.
+
+# --- before "Stage runtime per bundle manifest" ---------------------------------------------
+- name: Signing policy for this ref (REQ-D02-04, REQ-D02-10)
+  id: signpol
+  shell: pwsh
+  run: ./tools/sign/policy-for-ref.ps1 -Ref "${{ github.ref }}" -Provider "${{ vars.SIGNING_PROVIDER }}" -Policy packaging/signing-policy.json
+  # outputs: sign=true|false, provider=<name>, suffix=''|'-UNSIGNED'|'-unsigned'; exits 3 for stable tag + provider none
+
+- name: Azure login (OIDC, environment production, tags only)
+  if: steps.signpol.outputs.sign == 'true'
+  uses: azure/login@v2
+  with:
+    client-id: ${{ vars.AZURE_CLIENT_ID }}
+    tenant-id: ${{ vars.AZURE_TENANT_ID }}
+    allow-no-subscriptions: true
+
+# --- "Stage runtime" step gets: -SignOurs:${{ steps.signpol.outputs.sign }} (signs libraw/libz/jpeg62 via sign.ps1)
+
+# --- "Build NSIS" steps run with SIGNING_PROVIDER exported so Tauri signCommand
+#     (pwsh -NoProfile -File tools/sign/sign.ps1 -File %1) signs exe, uninstaller, setup.exe (DEC-131)
+- name: Export provider for signCommand
+  shell: pwsh
+  run: echo "SIGNING_PROVIDER=${{ steps.signpol.outputs.provider }}" >> $env:GITHUB_ENV
+
+# --- after "Install smoke test" -------------------------------------------------------------
+- name: Collect setup artefacts (+ suffix)
+  shell: pwsh
+  run: ./scripts/collect-setup.ps1 -Bundle target/release/bundle/nsis -Out dist/ -Suffix "${{ steps.signpol.outputs.suffix }}"
+- name: Upload sign log
+  uses: actions/upload-artifact@v4
+  with: { name: sign-log, path: dist/sign-log.jsonl, retention-days: 400 }

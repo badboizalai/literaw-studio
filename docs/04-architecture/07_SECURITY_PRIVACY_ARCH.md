@@ -19,7 +19,7 @@
 
 ## 2. Offline-first
 - App khởi động, xử lý, export **không cần mạng**. Mọi kết nối là *tùy chọn* và qua một mô-đun duy nhất `literaw-app::net` (hỗ trợ proxy, timeout 10 s, không retry vô hạn).
-- Danh sách miền được phép (hard-coded, đối chiếu CSP & capability): `updates.literaw.app`, `models.literaw.app`, `license.literaw.app`, `*.ingest.sentry.io` (nếu bật), `telemetry.literaw.app` (nếu bật). Không gọi font/CDN ngoài (bundle font cục bộ: Be Vietnam Pro / Inter, đủ dấu tiếng Việt).
+- Danh sách miền được phép (hard-coded, đối chiếu CSP & capability): host mặc định `dl`, `models`, `updates`, `api`, `t` dưới `var.domain`, `*.ingest.sentry.io` (nếu bật); allowlist của app lấy từ `config/<env>.toml` (DEC-141). Không gọi font/CDN ngoài (bundle font cục bộ: Be Vietnam Pro / Inter, đủ dấu tiếng Việt).
 - Chế độ "Air-gapped" trong Cài đặt: tắt toàn bộ mô-đun net.
 
 ## 3. Cấu hình Tauri v2
@@ -39,7 +39,7 @@
     "dialog:allow-save",
     "updater:default",
     "process:allow-restart",
-    {"identifier": "fs:allow-read-file", "allow": [{"path": "$APPDATA/LiteRAW/**"}]},
+    {"identifier": "fs:allow-read-file", "allow": [{"path": "$LOCALAPPDATA/LiteRAW/**"}]},
     "clipboard-manager:allow-write-text"
   ]
 }
@@ -61,12 +61,12 @@ object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
 ```
 Mạng ngoài chỉ phát sinh từ Rust (updater/model/license), không từ webview. `dangerousDisableAssetCspModification` = false. Không `eval`/`unsafe-eval`. Dùng `freezePrototype: true`.
 ### 3.3 Chống tấn công qua dữ liệu
-- Guide Markdown render bằng `marked` + **DOMPurify**; link ngoài mở bằng nút xác nhận qua command `open_external(url)` có allowlist miền (docs của chúng ta).
+- Guide Markdown render bằng `marked` + **DOMPurify**; link ngoài mở bằng nút xác nhận qua command `open_external(url)` có allowlist miền (docs của chúng ta) lấy từ `config/<env>.toml`, host theo `var.domain` (DEC-141).
 - Sidecar/preset/xmp/cube parse ở Rust, validate bằng serde + giới hạn (số mask ≤ 64, points ≤ 100k, độ sâu JSON ≤ 32).
 - Đường dẫn: canonicalize, từ chối symlink thoát scope, UNC cẩn trọng (`\\?\`).
 
 ## 4. Auto-update an toàn
-- **Tauri updater** (`tauri-plugin-updater`): endpoint `https://updates.literaw.app/{{target}}/{{arch}}/{{current_version}}` trả JSON `{version, notes, pub_date, platforms:{windows-x86_64:{url, signature}}}`.
+- **Tauri updater** (`tauri-plugin-updater`): endpoint `https://updates.<domain>/v1/{channel}/windows-x86_64/{current_version}` (DEC-127, DEC-141; 204 = không có bản mới) trả JSON `{version, notes, pub_date, platforms:{windows-x86_64:{url, signature}}}`.
 - **Chữ ký:** khóa **minisign/ed25519** do `tauri signer generate`; **khóa riêng chỉ nằm ở GitHub Actions secret** (`TAURI_SIGNING_PRIVATE_KEY`, + password), không bao giờ trong repo; **public key** nhúng trong `tauri.conf.json > plugins.updater.pubkey`. Updater tự xác minh chữ ký trước khi chạy installer; thất bại → hủy, báo lỗi `E_UPDATE_SIGNATURE`.
 - `installMode: "passive"` (NSIS), nâng cấp giữ settings. Kênh `stable`/`beta` (endpoint khác). Phiên bản chỉ được **tiến lên** (chống downgrade attack: so sánh semver trước khi cài).
 - Phát hành: artefact + `.sig` → R2; manifest tạo bởi Worker từ release GitHub (09-devops). Xoay khóa: hỗ trợ 2 pubkey (hiện tại + dự phòng) bằng bản cập nhật cầu nối.
@@ -80,33 +80,33 @@ sequenceDiagram
   participant S as License service (offline signer / Worker)
   participant A as App
   U->>S: Mua (email, order_id)
-  S->>S: payload = {lid, email_hash, edition, issued, features, max_major}
+  S->>S: payload = {v, lid, kid, edition, features, max_major, seats, issued}
   S->>S: sig = Ed25519_sign(sk, canonical(payload))
-  S-->>U: license.lic = base64url(payload) "." base64url(sig)  (hoặc chuỗi key dạng LRAW-XXXX…)
+  S-->>U: license.lic = "LRL1." base64url(JCS payload) "." base64url(sig)  (DEC-135)
   U->>A: Nhập/nạp file license.lic
   A->>A: verify(pk_embedded, payload, sig)  (offline)
   A->>A: so sánh edition/max_major với phiên bản app -> mở khóa
 ```
-- **Payload** (JSON canonical): `{"v":1,"lid":"uuid","name":"Nguyen Van A","email_sha256":"…","edition":"standard","features":["core","ai_retouch"],"issued":"2026-03-01","max_major":1,"seats":1}`; `max_major`: mua đứt cập nhật trong major 1.x.
-- **Khóa:** `sk` ở HSM/offline (YubiKey/KMS); `pk` nhúng trong binary (`const PUBKEY: [u8;32]`) + bản dự phòng; thư viện `ed25519-dalek`; so sánh hằng thời gian.
-- **Ràng buộc máy (mềm, tùy chọn):** hash(`MachineGuid` + CPU id) lưu *cục bộ* khi kích hoạt online (`seats` = 2 máy) — **không** bắt buộc cho chế độ offline; nếu offline hoàn toàn, tin cậy theo `seats` khai báo + khuyến nghị.
-- **Thu hồi:** danh sách thu hồi (CRL) ký, tải tùy chọn mỗi 30 ngày khi online; hết hạn → vẫn dùng (grace vô thời hạn cho bản đã mua) nhưng không nhận cập nhật mới.
-- **Chống sửa nhẹ:** kiểm chữ ký tại nhiều điểm; không có "kill switch" từ xa làm mất ảnh của người dùng — **nguyên tắc: không bao giờ khóa quyền truy cập dữ liệu/xuất ảnh đã chỉnh**. Chế độ chưa kích hoạt = Trial 14–30 ngày hoặc watermark nhẹ khi xuất (quyết định sản phẩm — 02-ba).
+- **Payload** (JSON canonical JCS, không name/email — DEC-136): `{"v":1,"lid":"uuid","kid":"k1","edition":"standard","features":["core","ai_retouch"],"max_major":1,"seats":1,"issued":"2026-03-01"}`; `max_major`: mua đứt cập nhật trong major 1.x.
+- **Khóa:** `sk` ở HSM/offline (YubiKey/KMS); `pk` nhúng trong binary (`const PUBKEY: [u8;32]`) + bản dự phòng; thư viện `ed25519-dalek` (`verify_strict`, KeyRing ≥ 2 khóa theo `kid` — DEC-135); so sánh hằng thời gian.
+- **Ràng buộc máy (mềm, tùy chọn):** `machine_hash` = `base32(HMAC-SHA256("literaw-act-v1"‖lid, MachineGuid))[..26]` (không CPU id/MAC; DEC-138) lưu *cục bộ* khi kích hoạt online (`seats` = 2 máy) — **không** bắt buộc cho chế độ offline; nếu offline hoàn toàn, tin cậy theo `seats` khai báo + khuyến nghị.
+- **Thu hồi:** CRL ký, tùy chọn ≤ 1 lần/30 ngày theo lịch kiểm tra cập nhật; license + token hợp lệ dùng offline vô hạn, không grace; bị thu hồi = `trial_expired` (DEC-140).
+- **Chống sửa nhẹ:** kiểm chữ ký tại nhiều điểm; không có "kill switch" từ xa làm mất ảnh của người dùng — **nguyên tắc: không bao giờ khóa quyền truy cập dữ liệu/xuất ảnh đã chỉnh**. Chế độ chưa kích hoạt = Trial 14 ngày (DEC-137), sau đó chỉ `ExportPolicy` theo Q-20.
 - Lưu license: `%APPDATA%/LiteRAW/license.lic` (không mã hóa, không bí mật — chỉ chữ ký).
 
 ## 6. Telemetry & crash (opt-in, tối thiểu dữ liệu)
 | Mục | Mặc định | Dữ liệu |
 |---|---|---|
-| Crash report (Sentry) | **Tắt**, hỏi lần crash đầu tiên (hộp thoại rõ ràng, có xem trước nội dung) | version, OS build, GPU/driver, stack trace đã scrub, 50 dòng log đã scrub; **không** tên file/đường dẫn (thay `%USERPROFILE%`→`~`, hash tên file), không ảnh/thumbnail |
-| Telemetry sử dụng (PostHog self-host) | **Tắt** | sự kiện ẩn danh: tên tính năng được dùng (`feature=retouch.skin_smooth`), thời gian xử lý (bucket), cấu hình máy (GPU vendor, RAM bucket), ngôn ngữ; ID ngẫu nhiên (UUIDv4, đặt lại được); **không** IP lưu (cắt tại proxy), không email |
-| Update check | Bật (có thể tắt) | version hiện tại, target/arch, channel; không ID |
-- Cơ chế: consent dialog khi cài/chạy lần đầu (mặc định "Không"), lưu `privacy.consent_version`; đổi bất cứ lúc nào; "Xem dữ liệu sẽ gửi" (log cục bộ `telemetry-outbox.jsonl` hiển thị trong UI).
-- Lưu giữ: 90 ngày; xóa theo yêu cầu bằng ID. Tuân thủ **Nghị định 13/2023/NĐ-CP** (bảo vệ dữ liệu cá nhân VN) & GDPR (nếu bán EU): chính sách riêng tư song ngữ, đồng ý rõ ràng.
+| Crash report (Sentry) | **Tắt**, hộp thoại riêng tư tách rời sau wizard U07, mặc định "Để sau" (DEC-144); chỉ transport của `sentry` (`default-features=false`, `send_default_pii=false`, không `user`), minidump chỉ khi người dùng tích chọn, ≤ 5 MB (DEC-148) | version, OS build, GPU/driver, stack trace đã scrub, 50 dòng log đã scrub; **không** tên file/đường dẫn (thay `%USERPROFILE%`→`~`, hash tên file), không ảnh/thumbnail |
+| Telemetry sử dụng (PostHog self-host) | **Tắt** | sự kiện ẩn danh: tên tính năng được dùng (`feature=retouch.skin_smooth`), thời gian xử lý (bucket), cấu hình máy (GPU vendor, RAM bucket), ngôn ngữ; `telemetry_id` UUIDv4 riêng, xoay 90 ngày, đặt lại được, không liên kết `lid`/`machine_hash`; danh mục sự kiện đóng, chỉ enum/bucket + `PiiGuard` (DEC-145, DEC-147); **không** IP lưu (cắt tại proxy), không email |
+| Update check | Bật (có thể tắt) | version hiện tại, target/arch, channel; chỉ header `X-Install-Bucket` 0–99 (blake3 từ UUID cục bộ, UUID không rời máy; Worker không log IP/bucket; thiếu = 99) (DEC-128) |
+- Cơ chế: consent dialog riêng sau wizard lần chạy đầu (mặc định tắt; DEC-144), lưu `privacy.consent_version`; đổi bất cứ lúc nào; "Xem dữ liệu sẽ gửi" (log cục bộ `telemetry-outbox.jsonl` hiển thị trong UI).
+- Lưu giữ: crash 90 ngày, sự kiện thô 90 ngày, tổng hợp không định danh ≤ 13 tháng (DEC-146); xóa theo yêu cầu bằng ID. Tuân thủ **Luật 91/2025/QH15 + NĐ 356/2025** (DEC-026) (bảo vệ dữ liệu cá nhân VN) & GDPR (nếu bán EU): chính sách riêng tư song ngữ, đồng ý rõ ràng.
 - **Không** gửi dữ liệu liên quan khuôn mặt (landmark, mask, embedding) ra ngoài trong mọi trường hợp. Face landmark/parsing xử lý cục bộ; ghi chú này đưa vào chính sách quyền riêng tư.
 
 ## 7. Bảo mật build & phân phối
-- Dependency: `cargo audit` + `cargo deny` (license & advisory), `pnpm audit` / `osv-scanner`; Dependabot; SBOM (CycloneDX) đính vào release.
-- CI secrets chỉ ở environment `release` có required reviewer; runner windows-latest; artefact checksum SHA-256 công bố.
+- Dependency (đường dẫn dữ liệu máy `%LOCALAPPDATA%\LiteRAW\...` qua `AppPaths`, DEC-132): `cargo audit` + `cargo deny` (license & advisory), `pnpm audit` / `osv-scanner`; Dependabot; SBOM CycloneDX 1.6 JSON tất định đính vào release (DEC-149).
+- CI secrets chỉ ở environment `release` có required reviewer; runner windows-latest; ký OIDC, không PFX/secret (DEC-131); artefact checksum SHA-256 công bố.
 - Reproducibility: `Cargo.lock`, `pnpm-lock.yaml`, `--locked`; pin phiên bản LibRaw (git tag) & onnxruntime (sha256).
-- Third-party notices tự sinh (`cargo-about`, `license-checker`) bundled trong About.
+- Third-party notices tự sinh bằng `tools/notices` (Rust; gộp Cargo/npm/`THIRD_PARTY.toml`/`models.lock.json`) → `THIRD_PARTY_NOTICES.md` ở gốc + kiểm drift, installer `licenses/` html/txt/json, bundled trong About (DEC-149).
 - Checklist trước release: xem `08-qa` (security checklist: CSP test, fuzz 1h, signature tamper test, license tamper test).

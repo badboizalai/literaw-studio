@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.example/schemas/notices.v1.json",
+  "title": "licenses/notices.json — dữ liệu màn hình Giấy phép mã nguồn mở (SPEC-D07)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "app_version", "generated", "components", "licenses"],
+  "properties": {
+    "v": { "const": 1 },
+    "app_version": { "type": "string" },
+    "generated": { "type": "string", "format": "date-time", "description": "từ SOURCE_DATE_EPOCH (tất định)" },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "version", "group", "spdx"],
+        "properties": {
+          "name": { "type": "string" },
+          "version": { "type": "string" },
+          "group": { "enum": ["library", "dll", "data", "font", "model"] },
+          "spdx": { "type": "string" },
+          "copyright": { "type": "string" },
+          "source_url": { "type": "string", "format": "uri" },
+          "note_key": { "type": "string", "pattern": "^common\\.licenses\\.[a-z_]+$", "description": "chú thích i18n (vd libraw_note, model_note)" },
+          "model_licenses": {
+            "type": "object", "additionalProperties": false, "required": ["code", "weights", "dataset"],
+            "properties": { "code": { "type": "string" }, "weights": { "type": "string" }, "dataset": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "licenses": {
+      "type": "object",
+      "description": "SPDX id → đường dẫn tương đối tới văn bản (licenses/texts/<id>.txt)",
+      "additionalProperties": { "type": "string", "pattern": "^texts/[A-Za-z0-9.+-]+\\.txt$" }
+    }
+  }
+}

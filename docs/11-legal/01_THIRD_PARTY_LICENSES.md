@@ -93,7 +93,7 @@ allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 Phần C/C++/JS/dữ liệu ngoài cargo: quản lý bằng `THIRD_PARTY.toml` thủ công + `license-checker` (npm) với `--onlyAllow "MIT;Apache-2.0;BSD-2-Clause;BSD-3-Clause;ISC;0BSD;CC0-1.0;OFL-1.1"`; model qua `models.lock.json` (CI kiểm có trường license hợp lệ).
 
 ## 5. Tạo thông báo (NOTICE)
-`cargo about generate about.hbs > licenses/THIRD_PARTY_NOTICES.html` + gộp npm + C/C++ + model → đóng gói vào `licenses/` (xem `02_PACKAGING_WINDOWS.md`) và hiển thị trong app: Trợ giúp → Giấy phép mã nguồn mở. Kèm văn bản LGPL-2.1/CDDL, link nguồn LibRaw đúng phiên bản, hướng dẫn thay `libraw.dll`.
+`tools/notices` (Rust) gộp Cargo/npm/`THIRD_PARTY.toml`/`models.lock.json` → `THIRD_PARTY_NOTICES.md` ở gốc (sinh + kiểm drift), `licenses/` html/txt/json trong installer, SBOM CycloneDX 1.6 JSON tất định (DEC-149) (xem `02_PACKAGING_WINDOWS.md`) và hiển thị trong app: Trợ giúp → Giấy phép mã nguồn mở. Kèm văn bản LGPL-2.1/CDDL, link nguồn LibRaw đúng phiên bản, hướng dẫn thay `libraw.dll`.
 
 ## 6. Việc cần làm
 - [ ] Luật sư xác nhận lựa chọn LGPL-2.1 vs CDDL cho LibRaw và nội dung EULA không xung đột (đặc biệt điều khoản cấm reverse engineering).

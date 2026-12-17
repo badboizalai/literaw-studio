@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.example/schemas/telemetry-batch.v1.json",
+  "title": "LiteRAW telemetry batch v1 — danh mục sự kiện ĐÓNG (SPEC-D06, DEC-147)",
+  "description": "Nguồn sự thật là enum Rust (DEC-012); tệp này là artefact sinh bằng schemars, CI kiểm khớp. QUY TẮC: không có chuỗi tự do — mọi string phải có enum, const hoặc pattern hữu hạn (uuid/semver). Thêm sự kiện/thuộc tính = tăng catalog_version + Legal duyệt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["catalog_version", "telemetry_id", "app_version", "channel", "events"],
+  "properties": {
+    "catalog_version": { "const": 1 },
+    "telemetry_id": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
+    "app_version": { "$ref": "#/$defs/semver" },
+    "channel": { "enum": ["stable", "beta"] },
+    "events": { "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/event" } }
+  },
+  "$defs": {
+    "semver": { "type": "string", "pattern": "^\\d{1,3}\\.\\d{1,3}\\.\\d{1,4}(-(beta|rc)\\.\\d{1,3})?$" },
+    "day": { "type": "integer", "description": "số ngày kể từ 2026-01-01 (không giờ/phút để giảm khả năng liên kết)", "minimum": 0, "maximum": 20000 },
+    "ms_bucket": { "enum": ["lt100", "lt300", "lt1s", "lt3s", "lt10s", "ge10s"] },
+    "count_bucket": { "enum": ["1", "2_10", "11_50", "51_200", "gt200"] },
+    "ram_bucket": { "enum": ["le8", "le16", "le32", "gt32"] },
+    "gpu_vendor": { "enum": ["nvidia", "amd", "intel", "qualcomm", "microsoft_warp", "other"] },
+    "camera_make": { "enum": ["fujifilm", "sony", "canon", "nikon", "panasonic", "om_olympus", "dng_other", "non_raw"] },
+    "raw_format": { "enum": ["raf", "arw", "cr2", "cr3", "nef", "nrw", "rw2", "orf", "dng", "jpeg", "tiff", "png", "heic", "other"] },
+    "export_format": { "enum": ["jpeg", "tiff", "png", "avif"] },
+    "locale": { "enum": ["vi", "en"] },
+    "tool_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+){1,4}$", "description": "CHỈ giá trị thuộc enum ToolId sinh lúc build từ key tool-leaf (DEC-007); validator runtime kiểm thành viên enum, không chấp nhận chuỗi ngoài danh sách" },
+    "preset_id": { "type": "string", "pattern": "^(official\\.[a-z0-9_]{1,40}|user_defined)$", "description": "preset người dùng luôn là 'user_defined' — không tên" },
+    "error_code": { "type": "string", "pattern": "^E_[A-Z_]{2,40}$", "description": "thuộc enum ErrorCode của SPEC-F04" },
+    "event": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["e", "day", "os_build", "locale", "gpu_vendor", "ram"],
+          "properties": { "e": { "const": "app_start" }, "day": { "$ref": "#/$defs/day" }, "os_build": { "enum": ["win10_22h2", "win11_23h2", "win11_24h2", "win11_25h2", "other"] }, "locale": { "$ref": "#/$defs/locale" }, "gpu_vendor": { "$ref": "#/$defs/gpu_vendor" }, "ram": { "$ref": "#/$defs/ram_bucket" } } },
+        { "type": "object", "additionalProperties": false, "required": ["e", "day", "kind", "ms"],
+          "properties": { "e": { "const": "startup_perf" }, "day": { "$ref": "#/$defs/day" }, "kind": { "enum": ["cold", "warm"] }, "ms": { "$ref": "#/$defs/ms_bucket" } } },
+        { "type": "object", "additionalProperties": false, "required": ["e", "day", "make", "format", "ms"],
+          "properties": { "e": { "const": "raw_open" }, "day": { "$ref": "#/$defs/day" }, "make": { "$ref": "#/$defs/camera_make" }, "format": { "$ref": "#/$defs/raw_format" }, "ms": { "$ref": "#/$defs/ms_bucket" } } },
+        { "type": "object", "additionalProperties": false, "required": ["e", "day", "format", "count", "ms"],
+          "properties": { "e": { "const": "export_done" }, "day": { "$ref": "#/$defs/day" }, "format": { "$ref": "#/$defs/export_format" }, "count": { "$ref": "#/$defs/count_bucket" }, "ms": { "$ref": "#/$defs/ms_bucket" } } },
+        { "type": "object", "additionalProperties": false, "required": ["e", "day", "tool"],
+          "properties": { "e": { "const": "tool_used" }, "day": { "$ref": "#/$defs/day" }, "tool": { "$ref": "#/$defs/tool_id" } } },
+        { "type": "object", "additionalProperties": false, "required": ["e", "day", "preset"],
+          "properties": { "e": { "const": "preset_applied" }, "day": { "$ref": "#/$defs/day" }, "preset": { "$ref": "#/$defs/preset_id" } } },
+        { "type": "object", "additionalProperties": false, "required": ["e", "day", "feature", "provider", "ms"],
+          "properties": { "e": { "const": "ai_feature_used" }, "day": { "$ref": "#/$defs/day" }, "feature": { "enum": ["face_detect", "face_parse", "subject_mask", "sky_mask", "person_mask", "remove", "denoise"] }, "provider": { "enum": ["directml", "cpu", "other"] }, "ms": { "$ref": "#/$defs/ms_bucket" } } },
+        { "type": "object", "additionalProperties": false, "required": ["e", "day", "model", "ok"],
+          "properties": { "e": { "const": "ai_model_download" }, "day": { "$ref": "#/$defs/day" }, "model": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{2,60}$", "description": "thuộc danh sách id trong models.lock.json" }, "ok": { "type": "boolean" } } },
+        { "type": "object", "additionalProperties": false, "required": ["e", "day", "to"],
+          "properties": { "e": { "const": "language_changed" }, "day": { "$ref": "#/$defs/day" }, "to": { "$ref": "#/$defs/locale" } } },
+        { "type": "object", "additionalProperties": false, "required": ["e", "day", "code"],
+          "properties": { "e": { "const": "error_shown" }, "day": { "$ref": "#/$defs/day" }, "code": { "$ref": "#/$defs/error_code" } } }
+      ]
+    }
+  }
+}

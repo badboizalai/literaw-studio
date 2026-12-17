@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.example/schemas/update-manifest.schema.json",
+  "title": "LiteRAW update manifest (SPEC-D03, DEC-127)",
+  "$comment": "Two shapes: #/$defs/client = latest.json returned to the app (Tauri v2 static JSON + notes_en); #/$defs/server = KV record per channel read by Worker `update` (client fields + internal rollout fields, stripped before responding).",
+  "oneOf": [{ "$ref": "#/$defs/client" }, { "$ref": "#/$defs/server" }],
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-(beta|rc|test)\\.(0|[1-9]\\d*))?$"
+    },
+    "platform": {
+      "type": "object",
+      "required": ["signature", "url"],
+      "additionalProperties": false,
+      "properties": {
+        "signature": { "type": "string", "minLength": 100, "description": "base64 of the minisign .sig file computed AFTER Authenticode signing (REQ-D02-09)" },
+        "url": { "type": "string", "pattern": "^https://dl\\.[a-z0-9.-]+/v[0-9A-Za-z.-]+/LiteRAW-Studio_[0-9A-Za-z.-]+_x64-setup\\.exe$" },
+        "size": { "type": "integer", "minimum": 1, "maximum": 167772160, "description": "bytes; client rejects download larger than this or > 2x current installer" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "client": {
+      "type": "object",
+      "required": ["version", "notes", "pub_date", "platforms"],
+      "additionalProperties": false,
+      "properties": {
+        "version": { "$ref": "#/$defs/semver" },
+        "notes": { "type": "string", "maxLength": 4000, "description": "Vietnamese release notes (Markdown subset: lists, bold)" },
+        "notes_en": { "type": "string", "maxLength": 4000 },
+        "pub_date": { "type": "string", "format": "date-time" },
+        "platforms": {
+          "type": "object",
+          "required": ["windows-x86_64"],
+          "additionalProperties": false,
+          "properties": { "windows-x86_64": { "$ref": "#/$defs/platform" } }
+        }
+      }
+    },
+    "server": {
+      "type": "object",
+      "required": ["version", "notes", "pub_date", "platforms", "channel", "rollout_percent", "blocked_versions"],
+      "additionalProperties": false,
+      "properties": {
+        "version": { "$ref": "#/$defs/semver" },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "notes_en": { "type": "string", "maxLength": 4000 },
+        "pub_date": { "type": "string", "format": "date-time" },
+        "platforms": { "$ref": "#/$defs/client/properties/platforms" },
+        "channel": { "enum": ["stable", "beta"] },
+        "rollout_percent": { "type": "integer", "enum": [0, 10, 30, 100] },
+        "blocked_versions": { "type": "array", "items": { "$ref": "#/$defs/semver" }, "uniqueItems": true },
+        "min_supported_version": { "$ref": "#/$defs/semver" },
+        "audit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["at", "by", "field", "old", "new"],
+            "properties": {
+              "at": { "type": "string", "format": "date-time" },
+              "by": { "type": "string", "description": "GitHub actor login of the workflow run" },
+              "run_id": { "type": "string" },
+              "field": { "enum": ["rollout_percent", "blocked_versions", "version"] },
+              "old": {},
+              "new": {}
+            }
+          }
+        }
+      }
+    }
+  }
+}

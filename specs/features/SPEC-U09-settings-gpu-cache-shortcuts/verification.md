@@ -1,0 +1,62 @@
+---
+id: VER-U09
+spec: SPEC-U09
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-U09
+
+> Skeleton — điền khi các task Done.
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng |
+|---|---|---|---|---|
+| AC-U09-01 | REQ-U09-01, -02 | TC-UNIT-SET-001, TC-INT-SET-001 | Chưa chạy | |
+| AC-U09-02 | REQ-U09-03 | TC-UNIT-SET-002 | Chưa chạy | |
+| AC-U09-03 | REQ-U09-04, -05 | TC-E2E-SET-001, TC-E2E-019 | Chưa chạy | |
+| AC-U09-04 | REQ-U09-06 | TC-UNIT-SET-003 | Chưa chạy | |
+| AC-U09-05 | REQ-U09-07 | TC-UNIT-SET-004 | Chưa chạy | |
+| AC-U09-06 | REQ-U09-08 | TC-E2E-SET-002, TC-E2E-014 | Chưa chạy | |
+| AC-U09-07 | REQ-U09-09 | TC-INT-SET-002, TC-E2E-SET-003 | Chưa chạy | |
+| AC-U09-08 | REQ-U09-10, -13 | TC-PERF-SET-001, TC-INT-SET-003 | Chưa chạy | |
+| AC-U09-09 | REQ-U09-11 | TC-INT-SET-004 | Chưa chạy | |
+| AC-U09-10 | REQ-U09-12 | TC-INT-SET-005 | Chưa chạy | |
+| AC-U09-11 | REQ-U09-14 | TC-INT-SET-006, TC-PERF-SET-002 | Chưa chạy | |
+| AC-U09-12 | REQ-U09-15, -16 | TC-INT-SET-007, TC-E2E-SET-004 | Chưa chạy | |
+| AC-U09-13 | REQ-U09-17 | TC-INT-SET-008, TC-E2E-019 | Chưa chạy | |
+| AC-U09-14 | REQ-U09-18 | TC-INT-SET-009, TC-E2E-018 | Chưa chạy | |
+| AC-U09-15 | REQ-U09-19, -25 | TC-UNIT-SET-005, TC-E2E-016 | Chưa chạy | |
+| AC-U09-16 | REQ-U09-20 | TC-UNIT-SET-006, TC-E2E-SET-005 | Chưa chạy | |
+| AC-U09-17 | REQ-U09-21, -22 | TC-UNIT-SET-007, TC-E2E-SET-006 | Chưa chạy | |
+| AC-U09-18 | REQ-U09-23 | TC-UNIT-SET-008 | Chưa chạy | |
+| AC-U09-19 | REQ-U09-24 | TC-E2E-SET-007, TC-E2E-021, TC-E2E-013 | Chưa chạy | |
+| AC-U09-20 | REQ-U09-26 | TC-PERF-SET-003 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-SET-001…008, TC-INT-SET-001…009, TC-PERF-SET-001…003, TC-E2E-SET-001…007; cập nhật TC-E2E-019 (bỏ "đổi đơn vị" — không có cài đặt đơn vị ở 1.0; thêm đổi GPU, phím tắt).
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Mở Cài đặt | ≤ 300 ms | | Tier B | |
+| Áp thay đổi UI | ≤ 200 ms | | Tier B | |
+| Tìm kiếm | ≤ 100 ms | | Tier B | |
+| Đổi GPU / rollback | ≤ 5 s | | máy 2 GPU | |
+| `cache_stats` | ≤ 500 ms | | Tier B | |
+| RAM sau mở/đóng | tăng ≤ 10 MB | | Tier B | |
+
+## 3. Ma trận GPU
+| Máy | Adapter | Backend | Đổi nóng | Rollback | Ghi chú |
+|---|---|---|---|---|---|
+| | | | | | |
+
+## 4. i18n / A11y / Riêng tư
+- [ ] vi/en đủ  - [ ] 150 % + pseudo-locale  - [ ] NVDA + bàn phím  - [ ] IME Telex/VNI khi ghi phím  - [ ] 0 kết nối mạng
+
+## 5. Hiến chương
+- [ ] Điều 1, 2, 3, 5, 6, 11, 12.1
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-U09-01…08 (spec §9).
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  UX Lead: ___  PM: ___

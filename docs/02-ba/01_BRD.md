@@ -137,7 +137,7 @@ Sản phẩm gom ~20% tính năng của Lightroom + Photoshop + Camera Raw mà p
 | Người dùng (6 persona) | Khách hàng | Hiệu quả công việc, giá | Cao |
 | Beta tester (30–50) | Phản hồi | Lỗi, NPS | Trung bình |
 | Cộng đồng nhiếp ảnh VN (nhóm Facebook, Tinhte) | Kênh phân phối | Uy tín, đánh giá | Trung bình |
-| Pháp lý/Tuân thủ | Rủi ro license/dữ liệu | Nghị định 13/2023, license model | Trung bình |
+| Pháp lý/Tuân thủ | Rủi ro license/dữ liệu | Luật 91/2025/QH15 + NĐ 356/2025, license model | Trung bình |
 | Nhà cung cấp hạ tầng (Cloudflare, Sentry, GitHub) | Dịch vụ | Chi phí/uptime | Thấp |
 
 ## 10. Yêu cầu kinh doanh cấp cao (BR-level)

@@ -203,7 +203,7 @@ fn sidecar_migrates_chain() {
 | TC-UNIT-RET-003 | Mask feather/blur đối xứng, giá trị [0,1] | thỏa | P | M |
 | TC-UNIT-UPD-001 | So sánh semver + kênh stable/beta | đúng | P | M |
 | TC-UNIT-UPD-002 | Verify chữ ký manifest (Ed25519): sai chữ ký → từ chối | Err | E | H |
-| TC-UNIT-UPD-003 | License token offline: hết hạn grace, sai thiết bị → trạng thái đúng | state machine | E | H |
+| TC-UNIT-UPD-003 | License token offline: hợp lệ offline vô hạn (không grace, DEC-140), sai thiết bị → trạng thái đúng (DEC-140) | state machine | E | H |
 
 ```rust
 // TC-UNIT-PIPE-004

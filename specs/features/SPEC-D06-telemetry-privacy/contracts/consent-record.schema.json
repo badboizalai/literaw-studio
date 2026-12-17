@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.example/schemas/consent-record.v1.json",
+  "title": "Bản ghi đồng ý cục bộ (consent-log.jsonl) + khối privacy trong settings.json — SPEC-D06, DEC-144",
+  "$defs": {
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "purpose", "granted", "policy_version", "at", "ui_locale", "source"],
+      "properties": {
+        "v": { "const": 1 },
+        "purpose": { "enum": ["crash_reports", "telemetry"] },
+        "granted": { "type": "boolean" },
+        "policy_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "at": { "type": "string", "format": "date-time" },
+        "ui_locale": { "enum": ["vi", "en"] },
+        "source": { "enum": ["first_run_dialog", "settings", "policy_major_reset", "delete_my_data"] }
+      }
+    },
+    "privacy_settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["telemetry", "crash_reports", "consent_version"],
+      "properties": {
+        "telemetry": { "type": "boolean", "default": false },
+        "crash_reports": { "type": "boolean", "default": false },
+        "consent_version": { "type": ["string", "null"], "default": null },
+        "consent_at": { "type": ["string", "null"], "format": "date-time" },
+        "telemetry_id": { "type": ["string", "null"], "description": "UUIDv4, chỉ tạo khi telemetry=true lần đầu; xoay 90 ngày (DEC-145)" },
+        "telemetry_id_created": { "type": ["string", "null"], "format": "date-time" },
+        "air_gapped": { "type": "boolean", "default": false, "description": "do SPEC-M02 sở hữu; D06 chỉ đọc" }
+      }
+    }
+  },
+  "$ref": "#/$defs/record"
+}

@@ -36,7 +36,7 @@
 | TC-E2E-013 | **Phím tắt & bàn phím-only** | Điều hướng toàn bộ bằng phím: mở, chọn, điều chỉnh slider, export | Thực hiện được; focus ring thấy rõ | Có | M |
 | TC-E2E-014 | **DPI/Scale** | Chạy 100/125/150/200% và 2 màn hình khác DPI | Không vỡ layout; ảnh nét | Một phần | M |
 | TC-E2E-015 | **Cập nhật** | Mock server báo bản mới; chấp nhận; cài; mở lại phiên bản mới giữ cài đặt | Thành công, giữ sidecar/preset/cài đặt | Một phần | H |
-| TC-E2E-016 | **Offline hoàn toàn** | Chặn mạng; toàn bộ luồng vàng + hướng dẫn | Hoạt động; không có hộp thoại lỗi mạng; license trong grace | Có | H |
+| TC-E2E-016 | **Offline hoàn toàn** | Chặn mạng; toàn bộ luồng vàng + hướng dẫn | Hoạt động; không có hộp thoại lỗi mạng; license hợp lệ offline vô hạn, không kiểm tra lại bắt buộc (DEC-140) | Có | H |
 | TC-E2E-017 | **Định dạng**: mở lần lượt RAF/ARW/CR3/NEF/DNG/JPEG/TIFF/PNG/HEIC/WebP | Hiển thị đúng; ảnh không hỗ trợ báo lỗi thân thiện (vi/en) | Có | H |
 | TC-E2E-018 | **Đường dẫn Unicode** `D:\Ảnh cưới\Chị Hạnh & Anh Minh\IMG 001.RAF` | Mở, chỉnh, export | Có | H |
 | TC-E2E-019 | **Cài đặt/Preferences**: đổi đơn vị, thư mục cache, xóa cache, telemetry opt-in/out | Hiệu lực & lưu | Có | M |

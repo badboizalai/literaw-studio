@@ -105,7 +105,7 @@
 | NFR-047 | Opt-in telemetry | Mặc định không gửi gì; payload minh bạch | Kiểm tra gói mạng | M | TC-E2E |
 | NFR-048 | Không thu PII | Không gửi đường dẫn file, tên file, nội dung ảnh, ảnh khuôn mặt; ẩn danh | Review payload | M | TC-INT |
 | NFR-049 | Nhận diện khuôn mặt cục bộ | Embedding khuôn mặt không rời máy, lưu mã hóa cục bộ, xóa được | Review + test | M | TC-INT |
-| NFR-050 | Tuân thủ | Nghị định 13/2023/NĐ-CP và GDPR cơ bản; chính sách rõ ràng | Review pháp lý | M | TC-INT |
+| NFR-050 | Tuân thủ | Luật 91/2025/QH15 + NĐ 356/2025 và GDPR cơ bản; chính sách rõ ràng | Review pháp lý | M | TC-INT |
 
 ### Khả dụng/Tiếp cận (Accessibility & Usability)
 

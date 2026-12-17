@@ -141,3 +141,20 @@ Một preset trend chỉ được phát hành khi: (1) có **nguồn** (link/ả
 | Q-11 | Preset "Da mật ong" (蜜糖肌, da rám ấm) có vào 1.0? | Có, nếu qua panel BAP — cân bằng với 3 preset làm sáng |
 | Q-12 | Mask bầu trời 1.0 dùng thuật toán cổ điển (chất lượng thấp hơn AI) có chấp nhận? | Có; model Track B ở v1.x |
 | Q-13 | Bật rule G-12 (mắt/răng quá trắng) và G-13 (mất nhận dạng khi liquify) cho 1.0? | Có, mức cảnh báo vàng |
+| Q-14 | Xử lý embedding khuôn mặt (dữ liệu sinh trắc, Luật 91/2025) của người trong ảnh: đồng ý trong app của nhiếp ảnh gia có đủ căn cứ? | Đủ khi kèm điều khoản chính sách riêng tư + hướng dẫn xin đồng ý khách; tính năng mặc định tắt, Legal duyệt |
+| Q-15 | Phát hành 1.0 khi chưa có model face-embedding license thương mại (FR-137 Should)? | Có; "Nhóm theo người" ẩn sau cờ, bổ sung v1.x khi có model sạch |
+| Q-16 | Body reshape (R07) phát hành v1.1 (spec map) hay v2 (SRS)? Có tắt ở ngữ cảnh kỷ yếu/khi chưa có pose model sạch? | v1.1, Could, chỉ chế độ Chuyên sâu, guides tay; Legal rà soát gắn nhãn ảnh chỉnh dáng VN |
+| Q-17 | Lens blur (L05) v1.1/Should (spec map) hay v2/W (SRS)? Phát hành chỉ với độ sâu từ mask nếu model độ sâu vẫn YELLOW? | v1.1 với nguồn `layers`; `ai_depth` khi Legal duyệt |
+| Q-18 | Ký mã: Azure Trusted Signing (rẻ, cần pháp nhân đủ điều kiện) hay chứng chỉ OV/EV trên Azure Key Vault HSM? | Thử Trusted Signing trước; không đủ điều kiện → OV/EV trên Key Vault (phụ thuộc BLK-003/004) |
+| Q-19 | Đưa rollback cục bộ 1 phiên bản (FR-190, Could/v1) vào 1.0? | Có — NFR-067 yêu cầu rollback ≤ 1 phiên bản; lưu tối đa 1 installer (~80 MB) |
+| Q-20 | Hết dùng thử: watermark, giới hạn độ phân giải, hay cả hai? Bị thu hồi = `trial_expired`? | Chỉ watermark nhẹ; thu hồi = `trial_expired`; không bao giờ khóa dữ liệu |
+| Q-21 | Vị trí dữ liệu (Sentry US/EU, backend telemetry hay không có ở 1.0), hồ sơ chuyển dữ liệu xuyên biên giới + DPIA theo Luật 91/2025 + NĐ 356/2025 + Luật 116/2025, thời hạn lưu | Beta: chỉ báo cáo crash (Sentry, tester đã đồng ý), telemetry ẩn; Legal xác nhận DEC-146 |
+| Q-22 | Giao key GA: webhook thanh toán hay thủ công qua license-issuer? | Beta/GA sớm thủ công; webhook ở v1.x |
+
+### 7.1 Kết luận Gate G0 (2026-12-17)
+PO ủy quyền chọn phương án tốt nhất: **Q-01…Q-22 chốt theo cột "Đề xuất"** ở bảng trên.
+- Phần pháp lý của Q-09, Q-14, Q-16, Q-17, Q-21 vẫn **chờ Legal xác nhận bằng văn bản** (BLK-011, RISK-018); tính năng liên quan giữ mặc định tắt / sau cờ cho tới khi có xác nhận.
+- Q-04 (giá) và Q-18 (ký mã) là quyết định kinh doanh/hạ tầng; Q-18 phụ thuộc BLK-003/004.
+- Hệ quả cần cập nhật tài liệu: NFR-009/PERF-08 (Q-06), FR-006 (Q-08), FR-106/107/116 sang v1.1 (Q-16/17, DEC-115/120), Q-07 ngưỡng X-Trans vào NFR hiệu năng.
+- Ghi kèm: FR-136 gộp vào SPEC-U08 (DEC-150); REQ-P13-40 (đề xuất) của CHG-006 giữ cách hiểu theo REQ-L04-10 (profile bị xóa → `none`, giữ id, log `warn`).
+

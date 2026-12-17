@@ -1,0 +1,66 @@
+---
+id: VER-U08
+spec: SPEC-U08
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-U08
+
+> Skeleton — điền khi các task Done.
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng |
+|---|---|---|---|---|
+| AC-U08-01 | REQ-U08-01, -02 | TC-UNIT-BAT-001, TC-INT-BAT-001 | Chưa chạy | |
+| AC-U08-02 | REQ-U08-03, -05 | TC-INT-BAT-002, TC-UNIT-BAT-002 | Chưa chạy | |
+| AC-U08-03 | REQ-U08-04 | TC-PERF-BAT-001, TC-E2E-005 | Chưa chạy | |
+| AC-U08-04 | REQ-U08-06 | TC-INT-BAT-003 | Chưa chạy | |
+| AC-U08-05 | REQ-U08-07 | TC-INT-BAT-004 | Chưa chạy | |
+| AC-U08-06 | REQ-U08-08 | TC-INT-BAT-005, TC-E2E-BAT-001 | Chưa chạy | |
+| AC-U08-07 | REQ-U08-09, -10 | TC-PERF-BAT-002, TC-INT-BAT-006 | Chưa chạy | |
+| AC-U08-08 | REQ-U08-11 | TC-E2E-BAT-002 | Chưa chạy | |
+| AC-U08-09 | REQ-U08-12 | TC-UNIT-BAT-003, TC-E2E-BAT-003 | Chưa chạy | |
+| AC-U08-10 | REQ-U08-13, -14 | TC-INT-BAT-007, TC-E2E-BAT-004, TC-E2E-016 | Chưa chạy | |
+| AC-U08-11 | REQ-U08-15 | TC-INT-BAT-008 | Chưa chạy | |
+| AC-U08-12 | REQ-U08-16 | TC-INT-BAT-009, TC-PERF-BAT-003 | Chưa chạy | |
+| AC-U08-13 | REQ-U08-17 | TC-UNIT-BAT-004 | Chưa chạy | |
+| AC-U08-14 | REQ-U08-18 | TC-PERF-BAT-004, TC-INT-BAT-010 | Chưa chạy | |
+| AC-U08-15 | REQ-U08-19, -25 | TC-UNIT-BAT-005, TC-E2E-BAT-005 | Chưa chạy | |
+| AC-U08-16 | REQ-U08-20, -21 | TC-INT-BAT-011, TC-E2E-005 | Chưa chạy | |
+| AC-U08-17 | REQ-U08-22, -23 | TC-INT-BAT-012, TC-E2E-BAT-006 | Chưa chạy | |
+| AC-U08-18 | REQ-U08-24 | TC-PERF-BAT-005, TC-E2E-005 | Chưa chạy | |
+| AC-U08-19 | REQ-U08-26 | TC-E2E-BAT-007, TC-E2E-021, TC-UNIT-BAT-006 | Chưa chạy | |
+| AC-U08-20 | REQ-U08-27 | TC-INT-BAT-013, TC-E2E-018 | Chưa chạy | |
+| AC-U08-21 | REQ-U08-28, -29, -31 | TC-UNIT-BAT-007, TC-INT-BAT-014 | Chưa chạy | |
+| AC-U08-22 | REQ-U08-30, -31 | TC-INT-BAT-015, TC-PERF-BAT-006, TC-E2E-BAT-008 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-BAT-001…007, TC-INT-BAT-001…015, TC-PERF-BAT-001…006, TC-E2E-BAT-001…008; cập nhật TC-E2E-005 (thêm bước tạm dừng/tiếp tục và hoàn tác lô).
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Đồng bộ 200 sidecar | < 3 s | | Tier B SSD | |
+| Hoàn tác lô 200 | < 3 s | | Tier B SSD | |
+| Tự đồng bộ — p95 ảnh chủ | ≤ 33 ms, tăng ≤ 2 ms | | Tier B | |
+| Nhóm theo người 300 ảnh | ≤ 3 phút (B), ≤ 12 phút (CPU) | | | |
+| BCubed F1 / chênh Monk | ≥ 0,90 / ≤ 0,05 | | | |
+| Retouch theo nhóm 100 → xuất | ≤ 15 phút | | Tier B | |
+| Xuất 100 × 24MP + RAM | ≤ 6 phút; ≤ 2,5 GB | | Tier B | |
+| Khớp phơi sáng/WB — chênh mean L\* | ≤ 2 (FR-136) | | BATCH-MATCH-20 | |
+| Khớp phơi sáng/WB 200 ảnh | ≤ 20 s | | Tier B SSD | |
+| Tạm dừng / hủy | ≤ 2 s / p95 ≤ 200 ms | | Tier B | |
+
+## 3. Riêng tư dữ liệu khuôn mặt
+- [ ] Đồng ý trước khi tính  - [ ] `faces.db` mã hóa DPAPI  - [ ] 0 vector/ảnh cắt trong sidecar, tệp xuất, log, gói chẩn đoán  - [ ] Xóa ≤ 2 s  - [ ] 0 kết nối mạng  - [ ] Legal ký (Q-U08-05)
+
+## 4. i18n / A11y
+- [ ] vi/en đủ  - [ ] NVDA chép/dán/hàng đợi  - [ ] bàn phím thay kéo-thả  - [ ] axe 0 nghiêm trọng
+
+## 5. Hiến chương
+- [ ] Điều 1, 2, 3, 5, 6, 7.1, 7.4, 8.3, 11, 12.1
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-U08-01…10 (spec §9). Nếu Q-U08-04 chưa đóng: nhóm theo người phát hành ở trạng thái cờ tắt (REQ-U08-12) — ghi rõ ở đây.
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  UX Lead: ___  AI/Retouch: ___  Legal (dữ liệu khuôn mặt): ___

@@ -1,0 +1,87 @@
+# DRAFT — SPEC-D01 contract (REQ-D01-01, -04, -05, -06, -15, -19). Copy to .github/workflows/release.yml in T-D01-10.
+# Toolchain comes from rust-toolchain.toml (REQ-F00-02) — never dtolnay/rust-toolchain with a floating channel.
+# Steps marked [D02] / [D03] are inserted by SPEC-D02 (contracts/ci/sign-steps.yml) and SPEC-D03 (contracts/ci/updater-steps.yml).
+# Action versions re-verified at implementation time.
+name: Release
+on:
+  push:
+    tags: ["v*.*.*", "v*.*.*-beta.*", "v*.*.*-rc.*"]
+  workflow_dispatch:
+    inputs:
+      dry_run: { description: "Build + check only, no publish", type: boolean, default: true }
+permissions:
+  contents: read
+  id-token: write          # [D02] OIDC to Azure (DEC-131)
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CARGO_TERM_COLOR: always
+  RUSTC_WRAPPER: sccache
+  SCCACHE_GHA_ENABLED: "true"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    environment: production          # manual approval; secrets only on tags (06_ENVIRONMENTS_SECRETS §3)
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - run: rustup show active-toolchain       # installs the pinned toolchain from rust-toolchain.toml
+      - uses: mozilla-actions/sccache-action@v0.0.6
+      - uses: Swatinem/rust-cache@v2
+      - uses: ilammy/msvc-dev-cmd@v1             # sets VCToolsRedistDir for app-local CRT (DEC-134)
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+
+      - name: Version consistency (REQ-D01-01)
+        run: node scripts/sync-version.mjs --check --tag "${{ github.ref_name }}"
+      - name: Installer strings up to date (REQ-D01-03)
+        run: pnpm installer:lang && git diff --exit-code crates/literaw-app/installer/lang
+      - name: LibRaw route B (ADR-011) — libraw.dll + libz.dll + jpeg62.dll
+        shell: pwsh
+        run: ./tools/ci/build-libraw.ps1 -Route B -Out "$env:RUNNER_TEMP\libraw"
+      - name: Stage runtime per bundle manifest (REQ-D01-04)
+        shell: pwsh
+        run: ./scripts/stage-runtime.ps1 -Manifest packaging/bundle-manifest.json -LibRawDir "$env:RUNNER_TEMP\libraw"
+
+      - name: Quality gate
+        run: |
+          cargo nextest run --workspace --release --locked
+          pnpm test
+          cargo deny check
+
+      - name: Build NSIS (unsigned until [D02] signCommand is set)
+        shell: pwsh
+        run: pnpm tauri build --config crates/literaw-app/tauri.release.conf.json --bundles nsis
+      - name: Build NSIS offline variant (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: pnpm tauri build --config crates/literaw-app/tauri.offline.conf.json --bundles nsis
+
+      - name: check-bundle (REQ-D01-05)
+        shell: pwsh
+        run: ./scripts/check-bundle.ps1 -Manifest packaging/bundle-manifest.json -Bundle target/release/bundle/nsis -Report dist/bundle-report.json
+      - name: Install smoke test (REQ-D01-06)
+        shell: pwsh
+        run: ./scripts/install-smoke.ps1 -Setup (Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1).FullName -Raw fixtures/raw/smoke.dng -TimeoutSec 60
+
+      # [D02] sign setup.exe (+ offline) and verify — see SPEC-D02 contracts/ci/sign-steps.yml
+
+      - name: Portable zip (REQ-D01-15)
+        shell: pwsh
+        run: ./scripts/make-portable.ps1 -Version "${{ github.ref_name }}" -Out dist/
+      - name: Size budget (REQ-D01-19, DEC-125)
+        shell: pwsh
+        run: ./scripts/check-size.ps1 -Dist dist/ -MaxSetupMB 80 -MaxPortableMB 85 -MaxOfflineMB 230 -MaxInstalledMB 200
+
+      # [D03] minisign .sig + latest.json — see SPEC-D03 contracts/ci/updater-steps.yml
+
+      - name: Checksums
+        shell: pwsh
+        run: ./scripts/write-checksums.ps1 -Dist dist/ -Out dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: release, path: dist/, retention-days: 30 }

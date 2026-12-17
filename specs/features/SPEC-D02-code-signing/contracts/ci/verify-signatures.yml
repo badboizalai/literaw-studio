@@ -1,0 +1,45 @@
+# DRAFT — SPEC-D02 contract (REQ-D02-06..09, -11, -12). Two parts:
+#  (A) job `verify-signatures` added to .github/workflows/release.yml; `publish` gets `needs: [build, verify-signatures]`.
+#  (B) standalone workflow .github/workflows/signing-health.yml (weekly).
+# No secrets in (A): runs on a fresh runner with downloaded artefacts only.
+
+# ---------------------------------------------------------------- (A) fragment for release.yml
+verify-signatures:
+  needs: build
+  runs-on: windows-latest
+  permissions: { contents: read }
+  timeout-minutes: 15
+  steps:
+    - uses: actions/checkout@v4
+      with: { sparse-checkout: "tools/sign\npackaging\ncrates/literaw-app/tauri.release.conf.json" }
+    - uses: actions/download-artifact@v4
+      with: { name: release, path: dist }
+    - name: Verify Authenticode + minisign order
+      shell: pwsh
+      run: |
+        $publisher = (Get-Content crates/literaw-app/tauri.release.conf.json | ConvertFrom-Json).bundle.publisher
+        ./tools/sign/verify.ps1 -Dist dist/ -Manifest packaging/bundle-manifest.json `
+          -Policy packaging/signing-policy.json -Publisher $publisher `
+          -MinisignPubKey packaging/updater-pubkeys/current.pub -Report dist/signing-report.json
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with: { name: signing-report, path: dist/signing-report.json, retention-days: 400 }
+
+# ---------------------------------------------------------------- (B) signing-health.yml
+# name: Signing health
+# on:
+#   schedule: [{ cron: "0 2 * * 1" }]
+#   workflow_dispatch:
+# permissions: { contents: read, id-token: write, issues: write }
+# jobs:
+#   health:
+#     runs-on: windows-latest
+#     environment: signing-health        # federated credential subject distinct from production; sign-only role on a test profile
+#     steps:
+#       - uses: actions/checkout@v4
+#       - uses: azure/login@v2
+#         with: { client-id: "${{ vars.AZURE_CLIENT_ID }}", tenant-id: "${{ vars.AZURE_TENANT_ID }}", allow-no-subscriptions: true }
+#       - shell: pwsh
+#         run: ./tools/sign/health.ps1 -Policy packaging/signing-policy.json -WarnDays 45 -Out health.json
+#       - if: failure() || steps.*.outputs.warn == 'true'
+#         uses: actions/github-script@v7     # open/update issue labelled area:installer, release

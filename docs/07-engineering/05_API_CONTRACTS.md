@@ -179,7 +179,7 @@ Events: `job://progress {jobId, kind:'export'\|'batch'\|'scan'\|'ai', done, tota
 |---|---|---|---|
 | `lic_get_status` | – | `{state:'trial'\|'licensed'\|'expired'\|'invalid', edition, features[], maxMajor, trialDaysLeft?, licensee?}` | |
 | `lic_activate_file` | `{path}` / `lic_activate_text {text}` | `{status}` | `E_LICENSE_INVALID` |
-| `lic_activate_online` | `{orderId, email}` | `{status}` | `E_NETWORK_OFF` |
+| `lic_activate_online` | – (không nhận tham số; DEC-139) | `{status}` | `E_NETWORK_OFF` |
 | `lic_deactivate` | | `{ok}` | |
 | `upd_check` | `{channel?}` | `{available, version?, notes?}` | `E_NETWORK_OFF` |
 | `upd_install` | | `{jobId}` (tải + xác minh + khởi động installer) | `E_UPDATE_SIGNATURE` |

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.example/schemas/license-payload.v1.json",
+  "title": "LiteRAW license / activation token / CRL payload v1 (SPEC-D04, DEC-135, DEC-136)",
+  "description": "Payload được ký Ed25519 trên đúng byte JSON canonical (RFC 8785). Không số thực, không trường cá nhân.",
+  "$defs": {
+    "ulid": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "kid": { "type": "string", "pattern": "^[a-z][a-z0-9]{1,7}$" },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "datetime": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "lid", "kid", "edition", "features", "max_major", "seats", "issued"],
+      "properties": {
+        "v": { "const": 1 },
+        "lid": { "$ref": "#/$defs/ulid" },
+        "kid": { "$ref": "#/$defs/kid" },
+        "edition": { "enum": ["personal", "studio", "beta", "edu"] },
+        "features": {
+          "type": "array", "uniqueItems": true, "maxItems": 16,
+          "items": { "enum": ["core", "ai_retouch", "batch", "preset_pack"] }
+        },
+        "max_major": { "type": "integer", "minimum": 0, "maximum": 99 },
+        "seats": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "issued": { "$ref": "#/$defs/date" }
+      }
+    },
+    "activation_token": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "lid", "mh", "akid", "iat"],
+      "properties": {
+        "v": { "const": 1 },
+        "lid": { "$ref": "#/$defs/ulid" },
+        "mh": { "type": "string", "pattern": "^[A-Z2-7]{26}$" },
+        "akid": { "$ref": "#/$defs/kid" },
+        "iat": { "$ref": "#/$defs/datetime" }
+      }
+    },
+    "crl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["v", "kid", "issued", "lids"],
+      "properties": {
+        "v": { "const": 1 },
+        "kid": { "$ref": "#/$defs/kid" },
+        "issued": { "$ref": "#/$defs/datetime" },
+        "lids": { "type": "array", "uniqueItems": true, "maxItems": 100000, "items": { "$ref": "#/$defs/ulid" } }
+      }
+    }
+  },
+  "oneOf": [
+    { "$ref": "#/$defs/license" },
+    { "$ref": "#/$defs/activation_token" },
+    { "$ref": "#/$defs/crl" }
+  ]
+}

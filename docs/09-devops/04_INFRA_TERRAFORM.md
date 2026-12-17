@@ -5,6 +5,7 @@
 - **Liên kết**: `03_AUTO_UPDATE.md`, `05_OBSERVABILITY.md`, `06_ENVIRONMENTS_SECRETS.md`, `../10-release-ops/03_LICENSING_DISTRIBUTION.md`
 
 ## 1. Thành phần
+Hostname dưới `var.domain` (mặc định `dl`, `models`, `updates`, `api`, `t`; ví dụ `.literaw.vn`) (DEC-141).
 | Thành phần | Dịch vụ | Mục đích |
 |---|---|---|
 | `dl.literaw.vn` | R2 bucket `literaw-releases` + custom domain | Installer, portable, `.sig` |
@@ -23,19 +24,21 @@ infra/
     cf_d1_kv/       # D1 license DB, KV config
     sentry/         # project, key, alert rules
     posthog/        # (tuỳ chọn) project qua provider hoặc self-host
-  envs/
+  envs/            # root bootstrap, dev, staging, prod (DEC-142); beta là kênh trong stack prod
+    bootstrap/ main.tf backend.tf
     dev/   main.tf backend.tf terraform.tfvars
+    staging/ main.tf backend.tf terraform.tfvars
     prod/  main.tf backend.tf terraform.tfvars
   workers/
     update/ license/   # mã TypeScript, build bằng wrangler
 ```
 
 ## 3. State backend
-State lưu trong chính R2 (S3-compatible), khóa bằng `use_lockfile` (Terraform ≥ 1.10) hoặc dùng Terraform Cloud free.
+State lưu trong chính R2 (S3-compatible), khóa bằng `use_lockfile` (Terraform `~> 1.10`, DEC-143) hoặc dùng Terraform Cloud free.
 ```hcl
 # envs/prod/backend.tf
 terraform {
-  required_version = ">= 1.9"
+  required_version = "~> 1.10"  # DEC-143
   backend "s3" {
     bucket                      = "literaw-tfstate"
     key                         = "prod/terraform.tfstate"
@@ -54,6 +57,8 @@ terraform {
   }
 }
 ```
+CI (`infra.yml`, DEC-143): kiểm tĩnh (fmt/validate/tflint/trivy) không secret; plan trên PR bằng token chỉ đọc; apply thủ công, người duyệt ≠ người chạy + hash plan; kiểm drift hằng tuần.
+
 (Phiên bản provider và tên resource Cloudflare v5 thay đổi nhanh — **cần xác minh với tài liệu hiện hành khi triển khai**.)
 
 ## 4. Module R2
@@ -147,10 +152,11 @@ output "dsn" { value = sentry_key.default.dsn_public, sensitive = true }
 Alert rule (issue mới ở release mới, crash-free < 99%) cấu hình bằng `sentry_issue_alert` / `sentry_metric_alert`. DSN không phải bí mật tuyệt đối nhưng không commit; truyền qua CI.
 
 ## 7. PostHog (tuỳ chọn)
-Mặc định dùng PostHog Cloud EU hoặc tự host (Docker) trên VPS nhỏ; Terraform chỉ cấu hình DNS `t.literaw.vn` tới proxy để tránh adblock và quản lý chủ quyền dữ liệu. **Cần xác minh** với luật VN về chuyển dữ liệu ra nước ngoài (Nghị định 13/2023) nếu telemetry chứa định danh — thiết kế hiện tại chỉ có sự kiện ẩn danh.
+Mặc định dùng PostHog Cloud EU hoặc tự host (Docker) trên VPS nhỏ; Terraform chỉ cấu hình DNS `t.literaw.vn` tới proxy để tránh adblock và quản lý chủ quyền dữ liệu. **Cần xác minh** với luật VN về chuyển dữ liệu ra nước ngoài (Luật 91/2025/QH15 + NĐ 356/2025, DEC-026) nếu telemetry chứa định danh — thiết kế hiện tại chỉ có sự kiện ẩn danh.
 
 ## 8. Biến & bí mật
-- `TF_VAR_cloudflare_api_token`, `TF_VAR_sentry_token`, `AWS_ACCESS_KEY_ID/SECRET` (R2 state) từ GitHub Environment; chạy `terraform plan` trên PR hạ tầng, `apply` thủ công có approval.
+- Môi trường = root riêng `bootstrap`, `dev`, `staging`, `prod`; kênh beta nằm trong stack `prod` (DEC-142). Hostname = `var.domain` + `dl`/`models`/`updates`/`api`/`t` (DEC-141).
+- `TF_VAR_cloudflare_api_token`, `TF_VAR_sentry_token`, `AWS_ACCESS_KEY_ID/SECRET` (R2 state) từ GitHub Environment; workflow `infra.yml` (DEC-143): kiểm tĩnh fmt/validate/tflint/trivy không secret; `plan` trên PR bằng token chỉ đọc; `apply` thủ công, người duyệt ≠ người chạy + hash plan; kiểm drift hằng tuần; Terraform `~> 1.10`.
 - State chứa giá trị nhạy cảm → bucket state riêng, không public, bật versioning.
 
 ## 9. Ước tính chi phí (hàng tháng, giả định 5.000 người dùng, 1 lần cập nhật/tháng)
@@ -172,9 +178,9 @@ Mặc định dùng PostHog Cloud EU hoặc tự host (Docker) trên VPS nhỏ; 
 | Manifest sai/bản lỗi đang phát tán | Chỉnh `rollout_percent=0` / `blocked_versions` trong KV, xác nhận sau 5 phút |
 | Worker lỗi 5xx | `wrangler rollback`; client mặc định im lặng khi lỗi mạng, app không bị ảnh hưởng |
 | R2 domain hết hạn cert | Kiểm tra trạng thái custom domain; fallback link GitHub Releases |
-| Lộ token Cloudflare | Revoke, xoay vòng, `terraform apply` kiểm tra drift, xem audit log |
+| Lộ token Cloudflare | Revoke, xoay vòng, `terraform plan` kiểm tra drift (workflow drift của `infra.yml`, DEC-143), xem audit log |
 | License API sập | App dùng token đã lưu cục bộ (offline); không khoá người dùng |
-| Khôi phục | `terraform apply` từ đầu + restore D1 export hằng tuần (cron export ra R2) |
+| Khôi phục | `terraform apply` từ đầu theo từng root môi trường (DEC-142) + restore D1 export hằng tuần (cron export ra R2) |
 
 ## 11. Phương án AWS (tóm tắt)
 | Cloudflare | AWS tương đương |

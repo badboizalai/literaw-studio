@@ -170,7 +170,7 @@ Ma trận mặc định (có thể điều chỉnh theo ngữ cảnh): S1→P0; 
 | AI model bias da châu Á | Bộ eval đa dạng skin tone (Fitzpatrick II–V, Monk), chỉ số theo nhóm |
 | i18n tràn chữ tiếng Việt (dấu, dài) | Pseudo-locale, screenshot diff, kiểm key |
 | Memory leak khi chỉnh lâu/batch | Soak 4h + batch 200 ảnh, theo dõi RAM/VRAM |
-| Update/license lỗi khóa user | Mock server fail-modes, offline grace test |
+| Update/license lỗi khóa user | Mock server fail-modes, test offline không grace, license hợp lệ offline vô hạn (DEC-140) |
 | Cross-compile `.exe` từ WSL lệch CI | Build chính chỉ từ CI windows-latest; cross-compile smoke-only |
 
 ## 10. Quản lý flaky test
