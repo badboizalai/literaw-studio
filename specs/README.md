@@ -118,6 +118,8 @@ Thư mục `changes/`. Trạng thái theo template `_templates/change-proposal.m
 | [CHG-005](changes/CHG-005-p02-p03-denoise-after-demosaic-tca-n17.md) | SPEC-P02, P03 | Denoise sau demosaic (N04N), TCA vào N17, N10D chính thức | DEC-054, 055, 056 | Review |
 | [CHG-006](changes/CHG-006-p02-p13-heal-node-n04r.md) | SPEC-P02, P13 | Node N04R heal/clone/remove, section `heal.ops[]`, tham số retouch nguyên 0–100 | DEC-063, 074, 078 | Review |
 | [CHG-007](changes/CHG-007-p02-p08-amount-types-skin-protect-scope.md) | SPEC-P02, P08 | Kiểu Amount mới `lerp_mired`/`lerp_polar`/`discrete`, `look.skin_protect_scope` | DEC-058, 059, 092 | Review |
+| [CHG-008](changes/CHG-008-p12-p13-api-data-batch-queue.md) | SPEC-U08 → P12, P13, U01, U02, M02, F04 | `exp_start{paramsSnapshot}`, `meta.last_batch_id`, command/event batch-queue-face (05_API §10), `queue.json`/`faces.db` (06 §1, §6) | DEC-105…110 | Review |
+| [CHG-009](changes/CHG-009-u01-settings-v2-shortcut-overrides.md) | SPEC-U09 → U01, F05, M02, P11, U02, P04, F06 | `settings.json` schema v2 + migrate v1→v2, `ShortcutRegistry.applyOverrides`, command GPU/cache/paths (05_API §3) | DEC-111…114 | Review |
 
 ## Thứ tự viết đề xuất tiếp theo (theo master plan §3)
 1. Sprint 0: duyệt F00–F06 (Gate S1/S2); chạy spike F01–F03 (D3–D5).

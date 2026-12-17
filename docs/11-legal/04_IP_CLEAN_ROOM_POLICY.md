@@ -37,7 +37,7 @@ Mỗi preset trong gói chính thức có metadata: `author`, `source`, `license
 Preset của người dùng nhập vào ứng dụng thuộc người dùng; ứng dụng không tải chúng lên.
 
 ## 4. Dữ liệu huấn luyện & model riêng
-Nếu tự huấn luyện (ví dụ face parsing): dataset phải có license thương mại hoặc dữ liệu tự thu thập với **đồng ý bằng văn bản** (phù hợp Nghị định 13/2023 — dữ liệu khuôn mặt); lưu hồ sơ dataset (nguồn, license, đồng ý). **[Luật sư xác minh.]**
+Nếu tự huấn luyện (ví dụ face parsing): dataset phải có license thương mại hoặc dữ liệu tự thu thập với **đồng ý bằng văn bản** (phù hợp Luật 91/2025/QH15 + NĐ 356/2025 — dữ liệu khuôn mặt, DEC-026); lưu hồ sơ dataset (nguồn, license, đồng ý). **[Luật sư xác minh.]**
 
 ## 5. Nhân sự & bảo mật
 - Hợp đồng lao động/cộng tác có điều khoản IP assignment & cam kết không mang tài sản của chủ cũ vào dự án.

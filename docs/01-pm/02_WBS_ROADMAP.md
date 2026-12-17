@@ -73,7 +73,7 @@
 │   └── 1.12.5 Observability, crash report
 ├── 1.13 Legal & Business
 │   ├── 1.13.1 License bên thứ ba, clean-room
-│   ├── 1.13.2 Privacy policy (NĐ 13/2023 + Luật BVDLCN), EULA
+│   ├── 1.13.2 Privacy policy (Luật 91/2025/QH15 + NĐ 356/2025), EULA
 │   └── 1.13.3 Thanh toán, license key, website landing
 └── 1.14 Release & Support
     ├── 1.14.1 Release process, go/no-go

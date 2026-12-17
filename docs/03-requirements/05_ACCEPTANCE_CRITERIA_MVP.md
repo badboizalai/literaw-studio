@@ -107,7 +107,7 @@ Xem mục 3–5.
 | EX-1.0-09 | i18n: 100% chuỗi vi/en, screenshot review đạt, lỗi dấu = 0 | |
 | EX-1.0-10 | Tài liệu: sổ hướng dẫn ≥ 80 bài (vi + en) cho tính năng 1.0, video hướng dẫn ≥ 5 | |
 | EX-1.0-11 | Preset: ≥ 50 preset trend được kiểm chứng trên ≥ 5 ảnh RAW test, có bản ngữ cảnh "Hợp/Không hợp" | |
-| EX-1.0-12 | Pháp lý: license bên thứ ba, model AI thương mại, quyền riêng tư (NĐ 13/2023) hoàn tất | Pháp lý ký |
+| EX-1.0-12 | Pháp lý: license bên thứ ba, model AI thương mại, quyền riêng tư (Luật 91/2025/QH15 + NĐ 356/2025) hoàn tất | Pháp lý ký |
 | EX-1.0-13 | Kênh hỗ trợ (email/form/cộng đồng) và quy trình xử lý lỗi vận hành | Sẵn sàng |
 | EX-1.0-14 | Installer NSIS ký số + update server + license server chạy thử (Terraform) và kế hoạch rollback | Diễn tập đạt |
 | EX-1.0-15 | Kế hoạch giá, kênh bán, trang tải | PM/Marketing duyệt |

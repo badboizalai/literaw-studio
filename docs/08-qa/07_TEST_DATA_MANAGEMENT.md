@@ -13,7 +13,7 @@
 ## 1. Nguyên tắc
 1. **Provenance trước hết**: mỗi file có hồ sơ nguồn + license + người duyệt trong `DATA_LICENSES.csv`.
 2. **Chỉ dùng dữ liệu có quyền**: CC0/public domain, license cho phép dùng thương mại & phân phối lại, hoặc dữ liệu chính chủ có model/property release.
-3. **Ảnh người = dữ liệu cá nhân nhạy cảm** (sinh trắc học khuôn mặt): cần đồng ý rõ ràng, giới hạn mục đích, quyền rút lại, tuân thủ **Nghị định 13/2023/NĐ-CP** (bảo vệ dữ liệu cá nhân, VN) và nguyên tắc tương đương (GDPR/PDPA) khi áp dụng.
+3. **Ảnh người = dữ liệu cá nhân nhạy cảm** (sinh trắc học khuôn mặt): cần đồng ý rõ ràng, giới hạn mục đích, quyền rút lại, tuân thủ **Luật 91/2025/QH15 + NĐ 356/2025** (bảo vệ dữ liệu cá nhân, VN) và nguyên tắc tương đương (GDPR/PDPA) khi áp dụng.
 4. **Tối thiểu hóa**: dùng ít ảnh nhất đủ bao phủ; ưu tiên ảnh tổng hợp/đã crop.
 5. **Tách bạch**: dữ liệu public vs private; repo công khai không chứa ảnh người thật chưa được phép công khai.
 6. **Tái lập**: dữ liệu có version (`testdata-vX`), hash SHA-256 trong manifest.
@@ -95,7 +95,7 @@ Báo cáo theo nhóm: IoU/NME (AI), ΔH/ΔC vùng da khi áp preset, tỷ lệ m
 - Thời hạn lưu: tối đa 3 năm kể từ ngày ký hoặc đến hết vòng đời phiên bản, gia hạn nếu đồng ý lại.
 - Bồi thường/quà tặng cho mẫu (nếu có) ghi rõ.
 - Chữ ký (điện tử chấp nhận, lưu PDF + hash).
-- Tuân thủ **NĐ 13/2023/NĐ-CP**: văn bản/điện tử xác nhận đồng ý cho xử lý dữ liệu cá nhân (gồm dữ liệu sinh trắc/khuôn mặt thuộc dữ liệu nhạy cảm → cần thông báo xử lý dữ liệu nhạy cảm) — *Legal cần xác nhận quy trình thông báo/đăng ký hồ sơ đánh giá tác động nếu áp dụng.*
+- Tuân thủ **Luật 91/2025/QH15 + NĐ 356/2025**: văn bản/điện tử xác nhận đồng ý cho xử lý dữ liệu cá nhân (gồm dữ liệu sinh trắc/khuôn mặt thuộc dữ liệu nhạy cảm → cần thông báo xử lý dữ liệu nhạy cảm) — *Legal cần xác nhận quy trình thông báo/đăng ký hồ sơ đánh giá tác động nếu áp dụng.*
 
 ### 5.2 Sổ đăng ký release
 `releases/` (private, mã hóa): `release_id`, hash PDF, phạm vi (A/B/C), ngày hết hạn, trạng thái rút lại. Script CI chặn ảnh người nếu `release_id` thiếu/hết hạn.

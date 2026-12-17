@@ -84,4 +84,4 @@ Tần suất: gom và gửi ≤ 1 lần/giờ; hàng đợi ≤ 200 sự kiện.
 Quy trình xử lý P1: xem `10-release-ops/01_RELEASE_PROCESS.md` (hotfix, chặn rollout).
 
 ## 7. Thu thập đồng ý
-Màn hình lần chạy đầu: 2 checkbox mặc định bỏ chọn, liên kết Chính sách riêng tư; có thể đổi sau trong Cài đặt → Quyền riêng tư; lưu thời điểm + phiên bản chính sách đã đồng ý. **[Cần luật sư xác minh cơ chế đồng ý theo Nghị định 13/2023]**
+Màn hình lần chạy đầu: 2 checkbox mặc định bỏ chọn, liên kết Chính sách riêng tư; có thể đổi sau trong Cài đặt → Quyền riêng tư; lưu thời điểm + phiên bản chính sách đã đồng ý. **[Cần luật sư xác minh cơ chế đồng ý theo Luật 91/2025/QH15 + NĐ 356/2025]**
