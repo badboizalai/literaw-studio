@@ -108,5 +108,14 @@ Ghi các mâu thuẫn phát hiện khi viết spec và quyết định của Tec
 | DEC-086 | Chủ sở hữu FR-103 | **R05** |
 | DEC-087 | Mức retouch ngữ cảnh "Kỷ yếu/tốt nghiệp" (JSON 2, BR-009 light, AC-R01-06 dùng 1) | **Mức 1 (nhẹ)** theo BR-009; sửa `context_profiles.json` |
 | DEC-088 | G-01 có 3 nguồn ngưỡng | **DEC-071 thắng**; bỏ "TRS < 40 %" trong BR-011 |
+| DEC-089 | Mức retouch ngữ cảnh: BR vs `context_profiles.json` | **Business rule thắng**: graduation và aodai = mức 1 (BR-009), prewedding = mức 2 (BR-010); đã sửa JSON. R06 `context-defaults.md` cập nhật theo khi review |
+| DEC-090 | Mốc Amount = 0 | **Trạng thái trước khi áp preset** (không phải trung tính); áp preset = 1 entry History, đổi Amount trong 3 s gộp vào entry đó; > 100 kẹp theo dải schema, retouch và skin_protect không ngoại suy; cảnh báo không chặn khi > 130 % |
+| DEC-091 | Ngữ nghĩa overlay preset | Trường vắng mặt **không chạm**; "Lưu preset" ghi snapshot đầy đủ các nhóm đã chọn; nhóm WB, retouch, optics, crop_aspect là opt-in, mặc định tắt |
+| DEC-092 | Kiểu Amount mới + phạm vi skin_protect | Thêm `lerp_mired`, `lerp_polar`, `discrete`; thêm `look.skin_protect_scope {lut, color_stack}` — qua **CHG-007 (P02, P08)** (chưa tạo) |
+| DEC-093 | Hiệu ứng (L03) | Thứ tự cố định glow → halation → rays → leak → vignette → grain, trong linear Rec.2020; mọi amount = 0 ⇒ bỏ N16, đầu ra trùng bit; grain tất định (pcg3d, seed `effects.grain.seed` từ hash ảnh); glow/halation/rays chạy ở pass toàn cục 1/8 (DEC-045); light leak sinh thủ tục, không dùng bitmap bên thứ ba |
+| DEC-094 | XMP import (L02) | Ánh xạ trong file dữ liệu `xmp_map.toml`; ColorGrade thắng SplitToning; bảng nhị phân (RGBTable, Table_*, Look) báo "không hỗ trợ"; golden so Lightroom chỉ khi Legal duyệt (BLK-005); ngưỡng ΔE theo **NFR-036 (≤ 3)**, sửa IMP-IO-009 |
+| DEC-095 | Chọn ngữ cảnh có đổi ảnh không | **Không**: chọn ngữ cảnh chỉ đổi gợi ý/mặc định; nút "Áp ngữ cảnh" tạo 1 entry History, tuỳ chọn kèm preset/retouch mặc định tắt. Lưu `meta.context_id` trong sidecar — gộp vào CHG-006 (P13) |
+| DEC-096 | Tên preset trend | **Tên trung tính, không gắn nền tảng/người/thương hiệu**: ví dụ Douyin → "Trong lạnh", Kodak → "Film ấm cổ điển", 王家卫 → "Phố cảng đêm retro", "Trắng sáng" → "Sáng trong"; 纯欲风 loại vì lý do đạo đức |
+| DEC-097 | ID ngữ cảnh | Theo JSON (15 id); alias `male`→`mens`, `studio`→`prewedding`, `co_phuc`→`aodai`; FR-128/BR-008 (8 profile) cập nhật thành 15 |
 
 **Chờ PO/Legal quyết (không tự chốt):** thời gian khởi động 3 s (NFR-009) vs 2,5 s (PERF-08); ngân sách mở ảnh cho RAW Fuji X-Trans nén ≥ 40 MP (đo F01: unpack ~1,6–2,4 s trên runner Windows ⇒ NFR-001/AC-P01-14 không đạt; đề xuất ngưỡng riêng ≤ 3,0 s p95, preview nhúng ≤ 300 ms); FR-006 ΔE ≤ 3 giữa preview nhúng và render (đề xuất crossfade + báo cáo ΔE đo được); xoá số serial máy ảnh trong metadata mặc định (Legal).

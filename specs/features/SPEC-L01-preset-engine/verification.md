@@ -1,0 +1,53 @@
+---
+id: VER-L01
+spec: SPEC-L01
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-L01 (Preset engine)
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-L01-01 | REQ-L01-01, REQ-L01-14, REQ-L01-15 | TC-UNIT-PRESET-001, TC-UNIT-PRESET-005, TC-UNIT-PRESET-006, TC-UNIT-PRESET-020 | Chưa chạy | |
+| AC-L01-02 | REQ-L01-02, REQ-L01-03 | TC-UNIT-PRESET-021 | Chưa chạy | |
+| AC-L01-03 | REQ-L01-04, REQ-L01-05, REQ-L01-06 | TC-UNIT-PRESET-003, TC-UNIT-PRESET-004, TC-UNIT-PRESET-022 | Chưa chạy | |
+| AC-L01-04 | REQ-L01-07, REQ-L01-08 | TC-INT-PRESET-001, TC-INT-PRESET-002 | Chưa chạy | |
+| AC-L01-05 | REQ-L01-09 | TC-UNIT-PRESET-023, TC-E2E-PRESET-001 | Chưa chạy | |
+| AC-L01-06 | REQ-L01-10, REQ-L01-11 | TC-GOLD-PRESET-001, TC-UNIT-PRESET-024 | Chưa chạy | |
+| AC-L01-07 | REQ-L01-12 | TC-UNIT-PRESET-025, TC-E2E-PRESET-002 | Chưa chạy | |
+| AC-L01-08 | REQ-L01-13 | TC-UNIT-PRESET-026 | Chưa chạy | |
+| AC-L01-09 | REQ-L01-16, REQ-L01-26 | TC-INT-PRESET-003 | Chưa chạy | |
+| AC-L01-10 | REQ-L01-17 | TC-INT-PRESET-004, TC-PERF-PRESET-001 | Chưa chạy | |
+| AC-L01-11 | REQ-L01-18, REQ-L01-19 | TC-PERF-PRESET-002, TC-INT-PRESET-005 | Chưa chạy | |
+| AC-L01-12 | REQ-L01-20, REQ-L01-22 | TC-INT-PRESET-006, TC-GOLD-PRESET-002 | Chưa chạy | |
+| AC-L01-13 | REQ-L01-21 | TC-INT-PRESET-007, TC-UNIT-PRESET-027 | Chưa chạy | |
+| AC-L01-14 | REQ-L01-23, REQ-L01-27 | TC-E2E-PRESET-003, TC-UNIT-PRESET-028 | Chưa chạy | |
+| AC-L01-15 | REQ-L01-24, REQ-L01-25 | TC-PERF-PRESET-003, TC-UNIT-PRESET-002 | Chưa chạy | |
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| P(t) 200 path | ≤ 0,5 ms | | | |
+| Kéo Amount → frame | p95 ≤ 16/33/60 ms (A/B/C) | | | |
+| Hover → frame đầu | ≤ 150 ms p95 Tier B | | | |
+| Thumbnail 256 px | ≤ 150 ms/preset | | | |
+| Tìm 2 000 preset | ≤ 100 ms p95 | | | |
+| Nạp thư viện 2 000 | ≤ 300 ms (nền) | | | |
+| Golden preset đủ chuỗi | ΔE00 mean ≤ 0,15 · p95 ≤ 0,5 · SSIM ≥ 0,995 | | | |
+
+## 3. Golden/Ảnh
+- Golden mới `golden/preset/` (R05_preset × Amount 50/100/150; skin_protect SYN-LOOK; preset kèm LUT) — người duyệt: ___
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] vi/en đủ key  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `09-preset-va-ngu-canh`  - [ ] bàn phím/NVDA/tương phản
+
+## 5. Hiến chương
+- [ ] Điều 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12 liên quan đã đạt
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- CHG đề xuất P02 (loại Amount, `x-literaw.preset/group`, `look.skin_protect_scope`) và P08 (`color_stack`): ___
+- DEC đề xuất L-1 (gốc Amount), L-4 (skin_protect scope), L-5 (retouch recipe), L-6 (WB tương đối): ___
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___

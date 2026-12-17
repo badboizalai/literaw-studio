@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.app/schema/preset/1.json",
+  "title": "LiteRAW preset v1 (SPEC-L01)",
+  "description": "Bản đề xuất (Draft). Bản thật sinh từ Rust (schemars, DEC-012) và CI so diff. params là overlay thưa của DevelopParams (SPEC-P02): path vắng = không chạm.",
+  "type": "object",
+  "required": ["schema_version", "id", "version", "name", "amount_default", "groups", "params_schema_version", "params"],
+  "properties": {
+    "$schema": { "type": "string", "const": "https://literaw.app/schema/preset/1.json" },
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9_]{1,64}$" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "name": { "$ref": "#/$defs/name" },
+    "description": { "$ref": "#/$defs/name" },
+    "category": { "enum": ["general", "portrait", "wedding", "graduation", "travel", "street", "film", "bw", "food", "product", "night", "traditional"], "default": "general" },
+    "tags": { "type": "array", "maxItems": 16, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" } },
+    "context": { "type": "array", "maxItems": 15, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" } },
+    "avoid_context": { "type": "array", "maxItems": 15, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" } },
+    "provenance": { "$ref": "#/$defs/provenance" },
+    "amount_default": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "groups": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["tone", "color", "look", "detail", "effects", "wb", "retouch", "optics", "crop_aspect"] } },
+    "params_schema_version": { "type": "integer", "minimum": 1 },
+    "params": {
+      "type": "object",
+      "description": "Overlay thưa theo https://literaw.app/schema/params/<params_schema_version>.json; validate bổ sung: chỉ path lớp yes/opt_in (contracts/amount-rules.md); wb có thể dạng {relative:{temp_mired_delta,tint_delta}}."
+    },
+    "skin_protect": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 },
+    "retouch_recipe": {
+      "type": "object", "additionalProperties": false, "required": ["level"],
+      "properties": {
+        "level": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "skin_tone": { "enum": ["keep", "cool_white", "warm_white", "cream", "honey"] },
+        "skin_tone_amount": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "assets": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "lut": { "$ref": "#/$defs/asset" }, "leak_texture": { "$ref": "#/$defs/asset" } }
+    },
+    "thumbnail": { "type": "string", "pattern": "^[A-Za-z0-9_./-]{1,128}$" }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "name": {
+      "oneOf": [
+        { "type": "object", "required": ["key"], "additionalProperties": false, "properties": { "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$" } } },
+        { "type": "object", "required": ["vi"], "additionalProperties": false,
+          "properties": { "vi": { "type": "string", "minLength": 1, "maxLength": 80 }, "en": { "type": "string", "maxLength": 80 }, "zh": { "type": "string", "maxLength": 80 } } }
+      ]
+    },
+    "asset": {
+      "type": "object", "required": ["file", "sha256", "license"], "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string", "pattern": "^[A-Za-z0-9_./-]{1,128}$" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "input_space": { "enum": ["display_srgb", "display_rec709_g24", "scene_log_literaw"] },
+        "license": { "type": "string", "minLength": 2, "maxLength": 64 }
+      }
+    },
+    "provenance": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "source": { "enum": ["user", "internal", "research", "import_xmp", "pack"] },
+        "urls": { "type": "array", "items": { "type": "string", "format": "uri" }, "maxItems": 16 },
+        "collected": { "type": "string", "format": "date" },
+        "derived_from": { "type": "string", "maxLength": 64 },
+        "verified_from_source": { "type": "boolean" },
+        "unsourced_fields": { "type": "array", "items": { "type": "string" } },
+        "dropped_fields": { "type": "array", "items": { "type": "string" } },
+        "confidence": { "enum": ["high", "medium", "low"] },
+        "curator": { "type": "string", "maxLength": 64 },
+        "bap_report": { "type": "string", "maxLength": 64 },
+        "experimental": { "type": "boolean" }
+      }
+    }
+  },
+  "examples": [{
+    "$schema": "https://literaw.app/schema/preset/1.json",
+    "schema_version": 1, "id": "vn_kem_01", "version": "1.0.0",
+    "name": { "key": "preset.builtin.vn_kem_01" },
+    "category": "portrait", "tags": ["warm", "cream"],
+    "context": ["wedding", "prewedding", "graduation"], "avoid_context": ["food"],
+    "provenance": { "source": "research", "derived_from": "vn-kem-01", "verified_from_source": false, "confidence": "medium", "experimental": true },
+    "amount_default": 80, "groups": ["tone", "color", "effects", "wb"], "params_schema_version": 1,
+    "params": {
+      "wb": { "relative": { "temp_mired_delta": -24, "tint_delta": 5 } },
+      "exposure": { "ev": 0.2 },
+      "tone": { "contrast": -20, "highlights": -40, "shadows": 25, "whites": -10, "blacks": 20 },
+      "curve": { "rgb": [[0, 0.0588], [0.251, 0.2745], [0.7529, 0.7843], [1, 0.9804]] },
+      "hsl": { "orange": { "h": 0, "s": -15, "l": 15 }, "yellow": { "s": -20 } },
+      "grading": { "shadows": { "h": 30, "s": 10 }, "highlights": { "h": 50, "s": 12 }, "balance": 0 },
+      "presence": { "clarity": -10 },
+      "effects": { "grain": { "amount": 10 } }
+    },
+    "skin_protect": 60
+  }]
+}

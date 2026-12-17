@@ -69,10 +69,10 @@
 
 | ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
 |---|---|---|---|---|---|---|---|
-| SPEC-L01 | Preset engine (JSON schema, Amount 0–200 nội suy, skin_protect) | P05–P08 | S7 | S | Property (Amount 0 = identity, 100 = preset) | Chưa viết | — |
-| SPEC-L02 | Import Lightroom/ACR `.xmp` (crs:*) mapping | L01 | S7 | S | Mapping table tests, sample presets tự tạo | Chưa viết | — |
-| SPEC-L03 | Effects: grain, vignette, glow/bloom, halation, light rays, light leak | P05 | S7 | S | Golden | Chưa viết | — |
-| SPEC-L04 | Context Profiles UI + 15 profile + trend pack ≥ 30 preset (đã qua §4.4) | L01,R06 | S7 | O/S + TC | BAP rút gọn | Chưa viết | — |
+| SPEC-L01 | Preset engine (JSON schema, Amount 0–200 nội suy, skin_protect) | P05–P08 | S7 | S | Property (Amount 0 = identity, 100 = preset) | Draft | [SPEC-L01-preset-engine](features/SPEC-L01-preset-engine/spec.md) |
+| SPEC-L02 | Import Lightroom/ACR `.xmp` (crs:*) mapping | L01 | S7 | S | Mapping table tests, sample presets tự tạo | Draft | [SPEC-L02-xmp-import](features/SPEC-L02-xmp-import/spec.md) |
+| SPEC-L03 | Effects: grain, vignette, glow/bloom, halation, light rays, light leak | P05 | S7 | S | Golden | Draft | [SPEC-L03-effects](features/SPEC-L03-effects/spec.md) |
+| SPEC-L04 | Context Profiles UI + 15 profile + trend pack ≥ 30 preset (đã qua §4.4) | L01,R06 | S7 | O/S + TC | BAP rút gọn | Draft | [SPEC-L04-context-profiles-trend-pack](features/SPEC-L04-context-profiles-trend-pack/spec.md) |
 | SPEC-L05 | Lens blur theo depth (Should) | M05 | v1.1 | S | Golden | Chưa viết | — |
 
 ## Nhóm U — App & UX (Sprint 2–9, song song)
@@ -102,7 +102,7 @@
 | SPEC-D07 | Third-party notices + SBOM (CycloneDX) | all | S10 | H | SBOM job | Chưa viết | — |
 
 ## Tổng hợp
-- Tổng: **54 spec**. Draft: 34 (F00–F06, P01–P13, U01–U02, M01–M06, R01–R06) · Chưa viết: 20.
+- Tổng: **54 spec**. Draft: 38 (F00–F06, P01–P13, U01–U02, M01–M06, R01–R06, L01–L04) · Chưa viết: 16.
 - Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft khi được viết (spec map).
 - Spike F01–F03: time-box 3 ngày, nhánh `spike/*` không merge `main`; đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (đề xuất) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
 

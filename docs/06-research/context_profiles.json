@@ -72,7 +72,7 @@
         "saturation_delta": -3,
         "warmth_delta": 0.5
       },
-      "skin_retouch_level": 3,
+      "skin_retouch_level": 2,
       "default_smoothing_pct": 45,
       "liquify_max_pct": {
         "face": 5,
@@ -381,7 +381,7 @@
         "saturation_delta": 3,
         "warmth_delta": 0.5
       },
-      "skin_retouch_level": 2,
+      "skin_retouch_level": 1,
       "default_smoothing_pct": 30,
       "liquify_max_pct": {
         "face": 3,

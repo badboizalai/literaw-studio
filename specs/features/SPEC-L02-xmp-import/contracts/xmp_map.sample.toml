@@ -1,0 +1,83 @@
+# xmp_map.toml v1 — MẪU (một phần). Bản đầy đủ: resources/xmp/xmp_map.toml (T-L02-02).
+# kind: exact | approx | unsupported | metadata
+# transform: id | const | scale | affine | neg_from | points255 | div100 | enum | bool
+# source: S1 | S2 | S3 | R1 | R2  (xem clean-room-sources.md)
+
+version = 1
+namespace = "http://ns.adobe.com/camera-raw-settings/1.0/"
+common_set = ["Exposure2012", "Contrast2012", "Temperature", "ToneCurvePV2012", "CameraProfile"]  # rút gọn
+
+[[entry]]
+crs = "Exposure2012"
+kind = "exact"
+target = "exposure.ev"
+transform = { op = "id" }
+invertible = true
+source = ["S3", "R1"]
+
+[[entry]]
+crs = "Contrast2012"
+kind = "approx"
+target = "tone.contrast"
+transform = { op = "id" }
+invertible = true
+note_key = "preset.import.note.approx_tone"
+source = ["S3", "R2"]
+
+[[entry]]
+crs = "IncrementalTemperature"
+kind = "approx"
+target = "wb.relative.temp_mired_delta"
+transform = { op = "scale", k = -3.0 }   # [ƯỚC LƯỢNG] — hiệu chỉnh bằng REA-02
+invertible = true
+group = "wb"
+source = ["R2"]
+
+[[entry]]
+crs = "GrainFrequency"
+kind = "approx"
+target = "effects.grain.roughness"
+transform = { op = "affine", a = -1.0, b = 100.0 }
+invertible = true
+source = ["R2"]
+
+[[entry]]
+crs = "ToneCurvePV2012"
+kind = "exact"
+target = "curve.rgb"
+transform = { op = "points255" }
+invertible = true
+source = ["S1", "R1"]
+
+[[entry]]
+crs = "PostCropVignetteStyle"
+kind = "approx"
+target = "effects.vignette.style"
+transform = { op = "enum", map = { "1" = "exposure", "2" = "exposure", "3" = "paint" } }
+invertible = false
+requires_target = true        # bỏ qua (approx-missing) nếu schema chưa có path — §9 Q9
+source = ["R1"]
+
+[[entry]]
+crs = "ConvertToGrayscale"
+kind = "approx"
+target = "saturation"
+transform = { op = "const", when = "True", value = -100 }
+invertible = false
+note_key = "preset.import.note.grayscale_desat"
+source = ["R1"]
+
+[[entry]]
+crs = "RGBTable"
+kind = "unsupported"
+note_key = "preset.import.note.look_table"
+
+[[entry]]
+crs_prefix = "Table_"
+kind = "unsupported"
+note_key = "preset.import.note.look_table"
+
+[[entry]]
+crs = "Name"
+kind = "metadata"
+target = "@name"
