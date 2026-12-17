@@ -31,4 +31,4 @@ cargo build -p speclint --release && ./target/release/speclint check specs docs
 pnpm install && pnpm i18n:check && pnpm test
 cargo nextest run --workspace
 ```
-Dữ liệu test RAW (10 file CC0, không nằm trong repo): xem `testdata/spike-f01/MANIFEST.json` (nhánh F01) và `tools/ci/fetch_testdata.py`; đặt `LITERAW_TESTDATA`.
+Dữ liệu test RAW (10 file CC0, không nằm trong repo): xem `testdata/spike-f01/MANIFEST.json` và `tools/ci/fetch_testdata.py` trên nhánh `spike/f01-libraw`; đặt `LITERAW_TESTDATA`.
