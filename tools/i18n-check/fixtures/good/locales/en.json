@@ -1,0 +1,23 @@
+{
+  "common": {
+    "save": "Save",
+    "settings": {
+      "tooltip_mode": {
+        "label": "Phơi sáng",
+        "tooltip_short": "Chỉnh độ sáng.",
+        "tooltip_long": "Dài.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang"
+      }
+    }
+  },
+  "edit": {
+    "basic": {
+      "exposure": {
+        "label": "Phơi sáng",
+        "tooltip_short": "Chỉnh độ sáng.",
+        "tooltip_long": "Dài.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang"
+      }
+    }
+  }
+}

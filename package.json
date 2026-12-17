@@ -11,6 +11,8 @@
     "check": "pnpm -C ui check",
     "test": "pnpm -r --if-present test",
     "i18n:check": "pnpm -C tools/i18n-check check",
+    "i18n:gen": "pnpm -C tools/gen-i18n-types gen",
+    "i18n:gen:check": "pnpm -C tools/gen-i18n-types check",
     "tauri": "pnpm -C crates/literaw-app tauri"
   }
 }

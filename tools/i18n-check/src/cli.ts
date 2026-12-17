@@ -1,4 +1,4 @@
-// CLI: `pnpm i18n:check [--root DIR] [--config FILE]`. Exit 1 on any error-level finding.
+// CLI: `pnpm i18n:check [--root DIR] [--config FILE] [--json] [--verbose]`. Exit 1 on any error-level finding.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { check, type Config } from "./check.ts";
@@ -15,11 +15,15 @@ const cfg = JSON.parse(readFileSync(cfgPath, "utf8")) as Config;
 const t0 = performance.now();
 const diags = check(root, cfg);
 const verbose = args.includes("--verbose");
+if (args.includes("--json")) {
+  console.log(JSON.stringify(diags.filter((d) => verbose || d.code !== "KEY_UNUSED")));
+  process.exit(diags.some((d) => d.level === "error") ? 1 : 0);
+}
 const unused = diags.filter((d) => d.code === "KEY_UNUSED").length;
 if (unused > 0 && !verbose) console.log(`(${unused} KEY_UNUSED warnings hidden; use --verbose)`);
 for (const d of diags) {
   if (d.code === "KEY_UNUSED" && !verbose) continue;
-  console.log(`${d.file}: ${d.level}[${d.code}] ${d.message}`);
+  console.log(`${d.file}${d.line ? `:${d.line}` : ""}: ${d.level}[${d.code}] ${d.message}`);
 }
 const errors = diags.filter((d) => d.level === "error").length;
 const warns = diags.length - errors;

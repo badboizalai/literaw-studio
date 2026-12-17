@@ -1,0 +1,20 @@
+{
+  "common": {
+    "save": "Lưu"
+  },
+  "edit": {
+    "basic": {
+      "exposure": {
+        "label": "x",
+        "tooltip_short": "s",
+        "guide_anchor": "bad anchor",
+        "extra": "1"
+      }
+    }
+  },
+  "nope": {
+    "a": {
+      "b": {}
+    }
+  }
+}
