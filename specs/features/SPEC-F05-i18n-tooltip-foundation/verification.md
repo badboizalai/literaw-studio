@@ -17,11 +17,11 @@ date:
 | AC-F05-06 | REQ-F05-07 | TC-UNIT-I18N-007, TC-UNIT-I18N-010 | Chưa chạy | |
 | AC-F05-07 | REQ-F05-09, -10 | TC-UNIT-I18N-014 | Chưa chạy | |
 | AC-F05-08 | REQ-F05-11 | TC-UNIT-TIP-001 (cần sửa mô tả theo Q-F05-01), TC-UNIT-I18N-015 | Chưa chạy | |
-| AC-F05-09 | REQ-F05-12 | TC-UNIT-TIP-003, TC-E2E-TIP-001 | Chưa chạy | |
+| AC-F05-09 | REQ-F05-12 | TC-UNIT-TIP-003, TC-E2E-TIP-001 | TC-UNIT-TIP-003 pass; E2E chưa chạy | |
 | AC-F05-10 | REQ-F05-13, -14 | TC-UNIT-TIP-006, TC-UNIT-TIP-007 | Chưa chạy | |
-| AC-F05-11 | REQ-F05-15 | TC-UNIT-TIP-008 | Chưa chạy | |
+| AC-F05-11 | REQ-F05-15 | TC-UNIT-TIP-008 | Pass (unit, TC-UNIT-TIP-008) | |
 | AC-F05-12 | REQ-F05-16, -17 | TC-UNIT-TIP-005, TC-E2E-TIP-002 | Chưa chạy | |
-| AC-F05-13 | REQ-F05-18 | TC-UNIT-TIP-009 | Chưa chạy | |
+| AC-F05-13 | REQ-F05-18 | TC-UNIT-TIP-009 | Pass (unit, TC-UNIT-TIP-009) | |
 | AC-F05-14 | REQ-F05-19 | TC-UNIT-I18N-004 | Chưa chạy | |
 | AC-F05-15 | REQ-F05-20 | TC-UNIT-I18N-009, TC-E2E-I18N-002 | Chưa chạy | |
 | AC-F05-16 | REQ-F05-21, -23 | TC-UNIT-I18N-010, TC-E2E-I18N-002 | Chưa chạy | |
