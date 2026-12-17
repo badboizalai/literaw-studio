@@ -27,7 +27,7 @@ jobs:
         uses: dorny/paths-filter@v3          # license gate: MIT (verify) — CI-only
         with:
           filters: |
-            rust: ['crates/**', 'tools/speclint/**', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', '.cargo/**']
+            rust: ['crates/**', 'tools/speclint/**', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', '.cargo/**', '.github/workflows/pr.yml']
             web:  ['ui/**', 'locales/**', 'tools/i18n-check/**', 'package.json', 'pnpm-*.yaml', '.nvmrc']
 
   fmt:
@@ -96,6 +96,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: windows-latest   # record image version (windows-2022/2025) in verification.md
+    env: { RUSTC_WRAPPER: "" }   # no sccache on this job; rust-cache only
     steps:
       - uses: actions/checkout@v4
       - run: rustup show active-toolchain
