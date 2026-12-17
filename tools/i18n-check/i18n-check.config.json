@@ -34,6 +34,10 @@
       "app.shell.placeholder"
     ]
   },
+  "schema": {
+    "enforce": "warn",
+    "metaFile": "locales/_meta.json"
+  },
   "todoMarker": "@todo",
   "failOnTodoInBaseLocale": true,
   "failOnTodoInOtherLocales": false,
@@ -64,7 +68,11 @@
     "TOOLTIP_TOO_LONG",
     "TODO_IN_BASE",
     "JSON_INVALID",
-    "NFC_VIOLATION"
+    "NFC_VIOLATION",
+    "SCHEMA_VIOLATION",
+    "EMPTY_VALUE",
+    "META_INVALID",
+    "META_MISSING"
   ],
   "unicode": {
     "requireNFC": true

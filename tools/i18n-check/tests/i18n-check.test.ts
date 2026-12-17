@@ -128,3 +128,74 @@ describe("TC-PERF-FND-003 performance", () => {
     expect(dt).toBeLessThan(5000);
   });
 });
+
+// --- T-F05-02: schema / empty / meta / parity levels (fixtures in tools/i18n-check/fixtures) ---
+const fx = (n: string) => new URL(`../fixtures/${n}`, import.meta.url).pathname;
+const strict: Config = { ...config, schema: { ...config.schema!, enforce: "error" } };
+
+describe("TC-UNIT-I18N-011 I18N-SCHEMA", () => {
+  it("good fixture: no diagnostics", () => {
+    expect(check(fx("good"), strict).filter((d) => d.code !== "KEY_UNUSED")).toEqual([]);
+  });
+  it("bad fixture: missing/extra field, bad anchor, unknown module, with line numbers", () => {
+    const r = check(fx("bad-schema"), strict).filter((d) => d.code === "SCHEMA_VIOLATION" && d.file.endsWith("vi.json"));
+    const msg = r.map((d) => d.message).join("\n");
+    expect(msg).toContain("lacks 'tooltip_long'");
+    expect(msg).toContain("unknown tool-leaf field 'extra'");
+    expect(msg).toContain("does not match NN-slug#anchor");
+    expect(msg).toContain("unknown module 'nope'");
+    expect(r.every((d) => d.level === "error" && (d.line ?? 0) > 0)).toBe(true);
+  });
+  it("level follows schema.enforce (warn by default)", () => {
+    expect(check(fx("bad-schema"), config).filter((d) => d.code === "SCHEMA_VIOLATION").every((d) => d.level === "warn")).toBe(true);
+  });
+  it("key schema (b): '_' allowed in segments, uppercase/dash rejected", () => {
+    const ok = { common: { a: "x" }, edit: { wb_temp: { tint_x: ctl({ guide_anchor: "03-a#b" }) } } };
+    expect(check(repo(ok, ok), strict).filter((d) => d.code === "SCHEMA_VIOLATION")).toEqual([]);
+    const bad = { common: { a: "x" }, edit: { "wb-temp": { t: ctl({ guide_anchor: "03-a#b" }) } } };
+    expect(codes(check(repo(bad, bad), strict))).toContain("SCHEMA_VIOLATION");
+  });
+});
+
+describe("TC-UNIT-I18N-001 parity levels", () => {
+  it("parity error by default, warn when locale release:false in _meta", () => {
+    const root = repo({ a: { x: "1", y: "2" } }, { a: { x: "1" } });
+    writeFileSync(join(root, "locales/_meta.json"), JSON.stringify({ vi: { release: true }, en: { release: false } }));
+    expect(check(root, config).find((d) => d.code === "KEY_PARITY")?.level).toBe("warn");
+  });
+});
+
+describe("TC-UNIT-I18N-002 I18N-EMPTY", () => {
+  it.each(["", "   ", "???", "TODO"])("rejects %j", (v) => {
+    const r = check(repo({ a: { x: v } }, { a: { x: v } }), config);
+    expect(r.filter((d) => d.code === "EMPTY_VALUE")).toHaveLength(2);
+  });
+  it("accepts normal text; @todo handled by TODO_IN_BASE", () => {
+    expect(codes(check(repo({ a: { x: "ok" } }, { a: { x: "ok" } }), config))).not.toContain("EMPTY_VALUE");
+    expect(codes(check(repo({ a: { x: "@todo" } }, { a: { x: "ok" } }), config))).toContain("TODO_IN_BASE");
+  });
+});
+
+describe("TC-UNIT-I18N-009 I18N-NFC", () => {
+  it("NFD in en or vi is an error with line number", () => {
+    const r = check(repo({ a: { x: "x" } }, `{\n "a": {\n  "x": "Chu\u0302\u0301"\n }\n}`), config);
+    const d = r.find((x) => x.code === "NFC_VIOLATION" && x.file.endsWith("en.json"));
+    expect(d?.line).toBe(3);
+  });
+});
+
+describe("TC-UNIT-I18N-010 I18N-META", () => {
+  it("good meta passes; invalid meta fails; missing meta warns at schema level", () => {
+    expect(codes(check(fx("good"), strict))).not.toContain("META_INVALID");
+    const bad = check(fx("bad-meta"), strict).filter((d) => d.code === "META_INVALID");
+    expect(bad.map((d) => d.message).join()).toMatch(/dir.*ltr\|rtl/);
+    expect(bad.every((d) => d.level === "error")).toBe(true);
+    const missing = check(repo({ a: { x: "1" } }, { a: { x: "1" } }), config).find((d) => d.code === "META_MISSING");
+    expect(missing?.level).toBe("warn");
+  });
+  it("locale file without meta entry is flagged", () => {
+    const root = repo({ a: { x: "1" } }, { a: { x: "1" } });
+    writeFileSync(join(root, "locales/_meta.json"), JSON.stringify({ vi: {}, en: {} }));
+    expect(codes(check(root, config))).toContain("META_INVALID");
+  });
+});

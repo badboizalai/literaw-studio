@@ -11,8 +11,8 @@ date:
 |---|---|---|---|---|
 | AC-F05-01 | REQ-F05-01 | TC-UNIT-I18N-005, TC-E2E-I18N-001, TC-PERF-I18N-001, TC-UNIT-TIP-004 | Chưa chạy | |
 | AC-F05-02 | REQ-F05-02 | TC-UNIT-I18N-006 | Chưa chạy | |
-| AC-F05-03 | REQ-F05-03, -08 | TC-UNIT-I18N-001, TC-UNIT-I18N-002 | Chưa chạy | |
-| AC-F05-04 | REQ-F05-04, -05 | TC-UNIT-I18N-011, -012, -013 | Chưa chạy (schema đã kiểm thủ công: vi.json/en.json 0 lỗi, 2026-12-16) | |
+| AC-F05-03 | REQ-F05-03, -08 | TC-UNIT-I18N-001, TC-UNIT-I18N-002 | Đạt (T-F05-02, vitest 28/28) | |
+| AC-F05-04 | REQ-F05-04, -05 | TC-UNIT-I18N-011, -012, -013 | -011 đạt (T-F05-02); -012/-013 chưa chạy (schema đã kiểm thủ công: vi.json/en.json 0 lỗi, 2026-12-16) | |
 | AC-F05-05 | REQ-F05-06 | TC-UNIT-I18N-003 | Chưa chạy (dữ liệu hiện tại dự kiến FAIL) | |
 | AC-F05-06 | REQ-F05-07 | TC-UNIT-I18N-007, TC-UNIT-I18N-010 | Chưa chạy | |
 | AC-F05-07 | REQ-F05-09, -10 | TC-UNIT-I18N-014 | Chưa chạy | |
@@ -23,8 +23,8 @@ date:
 | AC-F05-12 | REQ-F05-16, -17 | TC-UNIT-TIP-005, TC-E2E-TIP-002 | Chưa chạy | |
 | AC-F05-13 | REQ-F05-18 | TC-UNIT-TIP-009 | Chưa chạy | |
 | AC-F05-14 | REQ-F05-19 | TC-UNIT-I18N-004 | Chưa chạy | |
-| AC-F05-15 | REQ-F05-20 | TC-UNIT-I18N-009, TC-E2E-I18N-002 | Chưa chạy | |
-| AC-F05-16 | REQ-F05-21, -23 | TC-UNIT-I18N-010, TC-E2E-I18N-002 | Chưa chạy | |
+| AC-F05-15 | REQ-F05-20 | TC-UNIT-I18N-009, TC-E2E-I18N-002 | -009 đạt (T-F05-02); E2E chưa chạy | |
+| AC-F05-16 | REQ-F05-21, -23 | TC-UNIT-I18N-010, TC-E2E-I18N-002 | -010 (phần meta) đạt (T-F05-02); E2E chưa chạy | |
 | AC-F05-17 | REQ-F05-22 | TC-INT-I18N-001 | Chưa chạy | |
 | AC-F05-18 | REQ-F05-24 | TC-UNIT-I18N-008, TC-UNIT-I18N-016 | Chưa chạy | |
 
