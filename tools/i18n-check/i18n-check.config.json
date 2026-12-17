@@ -1,5 +1,5 @@
 {
-  "$comment": "SPEC-F00 REQ-F00-12/13. keyPattern per DEC-007 (snake_case lowercase); tooltip_short <= 80 per DEC-010.",
+  "$comment": "SPEC-F00 REQ-F00-12/13. keyPattern per DEC-007 (snake_case lowercase); tooltip_short <= 80 graphemes per DEC-010 / Q-F05-02.",
   "baseLocale": "vi",
   "locales": {
     "vi": "locales/vi.json",
@@ -25,8 +25,14 @@
       "unit"
     ],
     "limits": {
+      "label": {
+        "maxChars": 28
+      },
       "tooltip_short": {
         "maxChars": 80
+      },
+      "tooltip_long": {
+        "maxChars": 600
       }
     },
     "enforce": "warn",
@@ -37,6 +43,12 @@
   "schema": {
     "enforce": "warn",
     "metaFile": "locales/_meta.json"
+  },
+  "guide": {
+    "dir": "docs/05-ux/user-guide/vi"
+  },
+  "placeholder": {
+    "enforce": "warn"
   },
   "todoMarker": "@todo",
   "failOnTodoInBaseLocale": true,
@@ -66,6 +78,8 @@
     "KEY_UNUSED",
     "TOOLTIP_FIELD_MISSING",
     "TOOLTIP_TOO_LONG",
+    "PLACEHOLDER_INVALID",
+    "ANCHOR_UNKNOWN",
     "TODO_IN_BASE",
     "JSON_INVALID",
     "NFC_VIOLATION",

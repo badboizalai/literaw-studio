@@ -1,6 +1,9 @@
 // i18n-check core (SPEC-F00 REQ-F00-12). No runtime dependencies.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { guideAnchors } from "./rules/anchor.ts";
+import { graphemeLength } from "./rules/length.ts";
+import { parseIcu } from "./rules/placeholder.ts";
 import { emptyReason, locate, validateLocale, validateMeta } from "./schema.ts";
 
 export interface Config {
@@ -19,6 +22,10 @@ export interface Config {
   failOnTodoInBaseLocale: boolean;
   source: { globs: string[]; ignore: string[]; usagePatterns: string[]; unusedKeys: "warn" | "error" };
   unicode: { requireNFC: boolean };
+  /** SPEC-F05 I18N-ANCHOR: guide dir (vi); the rule is skipped when it does not exist. */
+  guide?: { dir: string };
+  /** SPEC-F05 I18N-PLACEHOLDER level; "warn" until T-F05-05 fixes existing locale data. */
+  placeholder?: { enforce: "warn" | "error" };
   /** SPEC-F05 I18N-SCHEMA/META level; "warn" until T-F05-05 fixes existing locale data. */
   schema?: { enforce: "warn" | "error"; metaFile: string };
 }
@@ -58,10 +65,6 @@ function controls(
   return out;
 }
 
-function placeholders(s: string, re: RegExp): string[] {
-  return [...s.matchAll(re)].map((m) => m[1]).sort();
-}
-
 function globToRegex(glob: string): RegExp {
   let re = "^";
   for (let i = 0; i < glob.length; i++) {
@@ -96,7 +99,6 @@ export function check(root: string, cfg: Config): Diagnostic[] {
   const add = (code: string, level: "error" | "warn", file: string, message: string, line?: number) =>
     diags.push({ code, level, file, message, ...(line ? { line } : {}) });
   const keyRe = new RegExp(cfg.keyPattern);
-  const phRe = new RegExp(cfg.placeholderPattern, "g");
 
   const lineOf: Record<string, Map<string, number>> = {};
   const flat: Record<string, Map<string, string>> = {};
@@ -139,6 +141,8 @@ export function check(root: string, cfg: Config): Diagnostic[] {
       if (cfg.unicode.requireNFC && v !== v.normalize("NFC")) {
         add("NFC_VIOLATION", "error", file, `value of '${k}' is not NFC`, lineOf[loc]?.get(k));
       }
+      const icu = parseIcu(v);
+      if ("error" in icu) add("PLACEHOLDER_INVALID", cfg.placeholder?.enforce ?? "error", file, `'${k}': ${icu.error} (escape literal braces as '{...}')`, lineOf[loc]?.get(k));
       if (loc === cfg.baseLocale && v.includes(cfg.todoMarker)) {
         add("TODO_IN_BASE", cfg.failOnTodoInBaseLocale ? "error" : "warn", file, `'${k}' contains ${cfg.todoMarker}`);
       }
@@ -155,13 +159,18 @@ export function check(root: string, cfg: Config): Diagnostic[] {
     for (const [k, v] of map) {
       const bv = base.get(k);
       if (bv === undefined) continue;
-      const a = placeholders(bv, phRe).join(",");
-      const b = placeholders(v, phRe).join(",");
+      const pa = parseIcu(bv);
+      const pb = parseIcu(v);
+      if (!("vars" in pa) || !("vars" in pb)) continue; // reported as PLACEHOLDER_INVALID
+      const a = pa.vars.join(",");
+      const b = pb.vars.join(",");
       if (a !== b) add("PLACEHOLDER_MISMATCH", "error", file, `'${k}': {${a}} in ${cfg.baseLocale} vs {${b}} in ${loc}`);
     }
   }
 
   // Tooltip field set (per locale).
+  const guideDir = cfg.guide && existsSync(join(root, cfg.guide.dir)) ? join(root, cfg.guide.dir) : undefined;
+  const anchors: Record<string, Set<string> | null> = {};
   for (const [loc, tree] of Object.entries(trees)) {
     for (const [path, node] of controls(tree, cfg.control.field)) {
       if (cfg.control.exempt?.includes(path)) continue;
@@ -172,9 +181,17 @@ export function check(root: string, cfg: Config): Diagnostic[] {
       }
       for (const [f, lim] of Object.entries(cfg.control.limits)) {
         const v = node[f];
-        if (typeof v === "string" && [...v].length > lim.maxChars) {
-          add("TOOLTIP_TOO_LONG", "error", cfg.locales[loc], `'${path}.${f}' has ${[...v].length} chars (max ${lim.maxChars})`);
+        const n = typeof v === "string" ? graphemeLength(v) : 0;
+        if (n > lim.maxChars) {
+          add("TOOLTIP_TOO_LONG", "error", cfg.locales[loc], `'${path}.${f}' has ${n} graphemes (max ${lim.maxChars})`, lineOf[loc]?.get(`${path}.${f}`));
         }
+      }
+      const ga = node.guide_anchor;
+      if (guideDir && typeof ga === "string" && ga.includes("#")) {
+        const [file, anchor] = ga.split("#");
+        const found = (anchors[file] ??= guideAnchors(guideDir, file) ?? null);
+        const why = found === null ? `guide file ${file}.md not found` : found.has(anchor) ? "" : `no heading '#${anchor}' in ${file}.md`;
+        if (why) add("ANCHOR_UNKNOWN", loc === cfg.baseLocale ? "error" : "warn", cfg.locales[loc], `'${path}.guide_anchor': ${why}`, lineOf[loc]?.get(`${path}.guide_anchor`));
       }
     }
   }

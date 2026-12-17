@@ -12,8 +12,8 @@ date:
 | AC-F05-01 | REQ-F05-01 | TC-UNIT-I18N-005, TC-E2E-I18N-001, TC-PERF-I18N-001, TC-UNIT-TIP-004 | Chưa chạy | |
 | AC-F05-02 | REQ-F05-02 | TC-UNIT-I18N-006 | Chưa chạy | |
 | AC-F05-03 | REQ-F05-03, -08 | TC-UNIT-I18N-001, TC-UNIT-I18N-002 | Đạt (T-F05-02, vitest 28/28) | |
-| AC-F05-04 | REQ-F05-04, -05 | TC-UNIT-I18N-011, -012, -013 | -011 đạt (T-F05-02); -012/-013 chưa chạy (schema đã kiểm thủ công: vi.json/en.json 0 lỗi, 2026-12-16) | |
-| AC-F05-05 | REQ-F05-06 | TC-UNIT-I18N-003 | Chưa chạy (dữ liệu hiện tại dự kiến FAIL) | |
+| AC-F05-04 | REQ-F05-04, -05 | TC-UNIT-I18N-011, -012, -013 | -011 đạt (T-F05-02); -012, -013 đạt (T-F05-03, `tools/i18n-check/tests/rules.test.ts`); dữ liệu thật: 0 lỗi length/anchor | |
+| AC-F05-05 | REQ-F05-06 | TC-UNIT-I18N-003 | TC-UNIT-I18N-003 pass (T-F05-03, rules.test.ts); dữ liệu thật FAIL như dự kiến: 2 key × 2 locale (`batch.rename.pattern.tooltip_long`, `export.file.naming.tooltip_long`, `{seq:3}`), mức warn tới T-F05-05 | |
 | AC-F05-06 | REQ-F05-07 | TC-UNIT-I18N-007, TC-UNIT-I18N-010 | Chưa chạy | |
 | AC-F05-07 | REQ-F05-09, -10 | TC-UNIT-I18N-014 | Chưa chạy | |
 | AC-F05-08 | REQ-F05-11 | TC-UNIT-TIP-001 (cần sửa mô tả theo Q-F05-01), TC-UNIT-I18N-015 | Chưa chạy | |
