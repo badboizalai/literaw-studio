@@ -37,7 +37,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-003, TC-UNIT-I18N-012, TC-UNIT-I18N-013
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #16) — placeholder ở mức warn trong config cho tới T-F05-05 (2 key × 2 locale đang lỗi); length/anchor mức theo contract.
 
 ## T-F05-04 — `i18n-check --report`: orphan + glossary
 - **Refs:** REQ-F05-24, FR-163
@@ -77,7 +77,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-ui
 - **Test trước:** snapshot output trên fixture; CI `git diff --exit-code`
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #15)
 
 ## T-F05-08 — Formatters `Intl` theo locale
 - **Refs:** REQ-F05-19, FR-159, IMP-I18N-004
