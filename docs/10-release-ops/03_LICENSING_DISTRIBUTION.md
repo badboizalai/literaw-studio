@@ -52,15 +52,15 @@ pub fn verify(license: &str, keys: &[(&str, VerifyingKey)]) -> Result<Claims, Li
 | VNPay (QR/thẻ nội địa) | VN | Cần hợp đồng merchant, pháp nhân |
 | Thẻ quốc tế | Quốc tế | Qua MoR |
 | Paddle / Lemon Squeezy (Merchant of Record) | Quốc tế | Xử lý thuế VAT/GST toàn cầu, hoá đơn; phí ~5% + phí cố định (**kiểm tra giá**). Cần xác minh hỗ trợ người bán tại Việt Nam và chi trả |
-Giao hàng key: webhook thanh toán → Worker sinh license (private key dùng dịch vụ ký riêng, không để trong Worker — Worker gọi "signer" offline/HSM hoặc hàng đợi ký thủ công trong giai đoạn đầu) → email key + trang tải. **Hóa đơn điện tử (Nghị định 123/2020 & TT 78/2021)** và nghĩa vụ thuế cho bán phần mềm: **[cần kế toán/luật sư xác minh]**; kinh doanh qua MoR nước ngoài có thể có nghĩa vụ thuế nhà thầu.
+Giao hàng key: webhook thanh toán → Worker sinh license (khóa cấp phát chỉ offline/HSM, không để trong Worker; Worker chỉ giữ khóa kích hoạt riêng `akid` và xác minh chữ ký, còn cấp phát qua hàng đợi ký thủ công trong giai đoạn đầu) (DEC-139) → email key + trang tải. **Hóa đơn điện tử (Nghị định 123/2020 & TT 78/2021)** và nghĩa vụ thuế cho bán phần mềm: **[cần kế toán/luật sư xác minh]**; kinh doanh qua MoR nước ngoài có thể có nghĩa vụ thuế nhà thầu.
 
 ## 6. Chống sao chép/crack — cân nhắc
 - Thực tế: mọi bảo vệ client đều bị bypass; mục tiêu là **tăng ma sát vừa đủ**, không trừng phạt người mua thật.
 - Biện pháp hợp lý: chữ ký ed25519; kiểm tra tính toàn vẹn exe (chữ ký Authenticode); obfuscation nhẹ vùng kiểm tra license; nhiều điểm kiểm tra phân tán; không "phone home" bắt buộc.
 - Không làm: rootkit/driver, thu thập dữ liệu thừa, khoá tính năng khi mất mạng, DRM cản trở người dùng thật.
 - Giá phù hợp thị trường VN + bản trial tốt + khuyến mãi sinh viên/kỷ yếu giảm động cơ crack hơn kỹ thuật.
-- Phản ứng vi phạm: theo dõi key bị lộ (số máy kích hoạt bất thường, nếu có Chế độ B) → thu hồi key; gửi yêu cầu gỡ nội dung vi phạm. **[Pháp lý: thủ tục bảo vệ bản quyền tại VN cần xác minh]**
+- Phản ứng vi phạm: theo dõi key bị lộ (số máy kích hoạt bất thường, nếu có Chế độ B) → thu hồi key (qua CRL ký tùy chọn ≤ 1 lần/30 ngày theo lịch kiểm tra cập nhật; bị thu hồi = `trial_expired`) (DEC-140); gửi yêu cầu gỡ nội dung vi phạm. **[Pháp lý: thủ tục bảo vệ bản quyền tại VN cần xác minh]**
 - Bản quyền riêng: không bao giờ dùng/gợi ý sử dụng crack của phần mềm khác (xem `../11-legal/04_IP_CLEAN_ROOM_POLICY.md`).
 
 ## 7. Phân phối
-Trang tải `literaw.vn` (R2/CDN) + GitHub Releases dự phòng; cung cấp SHA256 + chữ ký; không phân phối qua kho warez/bên thứ ba không chính thức; cân nhắc Microsoft Store sau 1.0 (MSIX, tách backlog).
+Trang tải `dl.<domain>` (`var.domain`; R2/CDN) (DEC-141) + GitHub Releases dự phòng; cung cấp SHA256 + chữ ký (thứ tự ký theo DEC-131; mục tiêu installer ≤ 70 MB, CI fail > 80 MB, DEC-125); không phân phối qua kho warez/bên thứ ba không chính thức; cân nhắc Microsoft Store sau 1.0 (MSIX, tách backlog).

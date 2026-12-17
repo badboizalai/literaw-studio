@@ -39,7 +39,7 @@
     "dialog:allow-save",
     "updater:default",
     "process:allow-restart",
-    {"identifier": "fs:allow-read-file", "allow": [{"path": "$APPDATA/LiteRAW/**"}]},
+    {"identifier": "fs:allow-read-file", "allow": [{"path": "$LOCALAPPDATA/LiteRAW/**"}]},
     "clipboard-manager:allow-write-text"
   ]
 }
@@ -61,7 +61,7 @@ object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
 ```
 Mạng ngoài chỉ phát sinh từ Rust (updater/model/license), không từ webview. `dangerousDisableAssetCspModification` = false. Không `eval`/`unsafe-eval`. Dùng `freezePrototype: true`.
 ### 3.3 Chống tấn công qua dữ liệu
-- Guide Markdown render bằng `marked` + **DOMPurify**; link ngoài mở bằng nút xác nhận qua command `open_external(url)` có allowlist miền (docs của chúng ta).
+- Guide Markdown render bằng `marked` + **DOMPurify**; link ngoài mở bằng nút xác nhận qua command `open_external(url)` có allowlist miền (docs của chúng ta) lấy từ `config/<env>.toml`, host theo `var.domain` (DEC-141).
 - Sidecar/preset/xmp/cube parse ở Rust, validate bằng serde + giới hạn (số mask ≤ 64, points ≤ 100k, độ sâu JSON ≤ 32).
 - Đường dẫn: canonicalize, từ chối symlink thoát scope, UNC cẩn trọng (`\\?\`).
 
@@ -105,8 +105,8 @@ sequenceDiagram
 - **Không** gửi dữ liệu liên quan khuôn mặt (landmark, mask, embedding) ra ngoài trong mọi trường hợp. Face landmark/parsing xử lý cục bộ; ghi chú này đưa vào chính sách quyền riêng tư.
 
 ## 7. Bảo mật build & phân phối
-- Dependency: `cargo audit` + `cargo deny` (license & advisory), `pnpm audit` / `osv-scanner`; Dependabot; SBOM (CycloneDX) đính vào release.
-- CI secrets chỉ ở environment `release` có required reviewer; runner windows-latest; artefact checksum SHA-256 công bố.
+- Dependency (đường dẫn dữ liệu máy `%LOCALAPPDATA%\LiteRAW\...` qua `AppPaths`, DEC-132): `cargo audit` + `cargo deny` (license & advisory), `pnpm audit` / `osv-scanner`; Dependabot; SBOM CycloneDX 1.6 JSON tất định đính vào release (DEC-149).
+- CI secrets chỉ ở environment `release` có required reviewer; runner windows-latest; ký OIDC, không PFX/secret (DEC-131); artefact checksum SHA-256 công bố.
 - Reproducibility: `Cargo.lock`, `pnpm-lock.yaml`, `--locked`; pin phiên bản LibRaw (git tag) & onnxruntime (sha256).
-- Third-party notices tự sinh (`cargo-about`, `license-checker`) bundled trong About.
+- Third-party notices tự sinh bằng `tools/notices` (Rust; gộp Cargo/npm/`THIRD_PARTY.toml`/`models.lock.json`) → `THIRD_PARTY_NOTICES.md` ở gốc + kiểm drift, installer `licenses/` html/txt/json, bundled trong About (DEC-149).
 - Checklist trước release: xem `08-qa` (security checklist: CSP test, fuzz 1h, signature tamper test, license tamper test).
