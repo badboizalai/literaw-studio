@@ -98,5 +98,15 @@ Ghi các mâu thuẫn phát hiện khi viết spec và quyết định của Tec
 | DEC-076 | Preset tông da (冷白皮, 暖白皮, 奶油肌, 蜜糖肌) | **Biến đổi LCh tương đối có trần**: hue ≤ 4°/pixel, chroma ×[0,85; 1,10], ΔL* trung bình ≤ +6 (≤ +4 ngữ cảnh doanh nghiệp), sàn chroma chống xám; áp cả mặt + cơ thể, ΔE mặt–cổ tăng ≤ 0,5; **mặc định giữ nguyên**, chỉ áp khi người dùng chọn. Nhãn UI trung tính: "Da sáng lạnh / Da sáng ấm / Da kem / Da mật ong" (không dùng "trắng", không gắn "kiểu Douyin"); preset nào trượt panel BAP thì ẩn |
 | DEC-077 | Chủ sở hữu FR-093/FR-095 | FR-093 (dodge & burn thủ công) thuộc **R01**; FR-095 hoãn v1.x |
 | DEC-078 | Tham số layer retouch lưu thế nào | **Số nguyên 0–100** trong sidecar; cùng CHG-006 (P13) với section `heal` |
+| DEC-079 | Ngưỡng L* răng 90 vs 92 | **Trần cứng P95 L* ≤ 92 (BR-013); cảnh báo từ 90 (FR-100)** |
+| DEC-080 | "Liquify %" nghĩa là gì | **Hai thước đo**: dịch chuyển tổng `disp_max_pct` (theo khoảng cách hai mắt) và % theo từng bộ phận; trần theo mức retouch 0–3: tổng 0/2/4/5 %, mắt 0/3/5/6 %; trần tuyệt đối mắt 15 %, hàm 10 % |
+| DEC-081 | Bảo vệ nhận dạng khi liquify (REQ-M03-11) | **Kiểm tra hình học** (sai khác Procrustes landmark / IOD ≤ 0,05); embedding chỉ tuỳ chọn, cục bộ, trong bộ nhớ, qua gate license. Sửa REQ-M03-11 khi review M03 |
+| DEC-082 | Phạm vi FTO | Thêm **MLS warp và phát hiện đường thẳng (Hough)** vào RISK-018 |
+| DEC-083 | Ngưỡng đỏ phóng to mắt | **12 %** (15 % không thể đạt vì trần tuyệt đối 15 %) |
+| DEC-084 | Rule guardrail mới | Thêm **G-12 (mắt/răng quá trắng)** và **G-13 (mất nhận dạng)**, sau cờ, tắt tới khi PO duyệt (Q-13) |
+| DEC-085 | Ranh giới R06 vs L04 | **R06**: phần retouch/guardrail của schema Context Profile + logic phân giải + auto-limit (chỉ cho nguồn tự động: one-click, preset, sync, "Về mức tự nhiên"; không bao giờ giới hạn chỉnh tay). **L04**: dữ liệu 15 profile, UI, profile tuỳ chỉnh. Cảnh báo đã tắt lưu trong sidecar — gộp vào CHG-006 (P13) |
+| DEC-086 | Chủ sở hữu FR-103 | **R05** |
+| DEC-087 | Mức retouch ngữ cảnh "Kỷ yếu/tốt nghiệp" (JSON 2, BR-009 light, AC-R01-06 dùng 1) | **Mức 1 (nhẹ)** theo BR-009; sửa `context_profiles.json` |
+| DEC-088 | G-01 có 3 nguồn ngưỡng | **DEC-071 thắng**; bỏ "TRS < 40 %" trong BR-011 |
 
 **Chờ PO/Legal quyết (không tự chốt):** thời gian khởi động 3 s (NFR-009) vs 2,5 s (PERF-08); ngân sách mở ảnh cho RAW Fuji X-Trans nén ≥ 40 MP (đo F01: unpack ~1,6–2,4 s trên runner Windows ⇒ NFR-001/AC-P01-14 không đạt; đề xuất ngưỡng riêng ≤ 3,0 s p95, preview nhúng ≤ 300 ms); FR-006 ΔE ≤ 3 giữa preview nhúng và render (đề xuất crossfade + báo cáo ΔE đo được); xoá số serial máy ảnh trong metadata mặc định (Legal).

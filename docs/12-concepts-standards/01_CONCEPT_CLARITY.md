@@ -140,3 +140,4 @@ Một preset trend chỉ được phát hành khi: (1) có **nguồn** (link/ả
 | Q-10 | Phát hành 1.0 khi chỉ có Remove cổ điển (AI Remove chờ license, BLK-012)? | Có; AI Remove bổ sung qua cập nhật khi có model sạch |
 | Q-11 | Preset "Da mật ong" (蜜糖肌, da rám ấm) có vào 1.0? | Có, nếu qua panel BAP — cân bằng với 3 preset làm sáng |
 | Q-12 | Mask bầu trời 1.0 dùng thuật toán cổ điển (chất lượng thấp hơn AI) có chấp nhận? | Có; model Track B ở v1.x |
+| Q-13 | Bật rule G-12 (mắt/răng quá trắng) và G-13 (mất nhận dạng khi liquify) cho 1.0? | Có, mức cảnh báo vàng |

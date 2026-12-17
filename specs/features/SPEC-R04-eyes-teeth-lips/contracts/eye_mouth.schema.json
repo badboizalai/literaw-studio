@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.example/schema/retouch/eye_mouth.v1.json",
+  "title": "SPEC-R04 retouch layers: eye_enhance, teeth_whiten, lip_color (DRAFT — sinh từ feature_types.rs bằng gen-contracts)",
+  "description": "Envelope giống SPEC-R01 skin_smooth.schema.json; face_ref bắt buộc (CHG-002). Tham số số nguyên (DEC-078). Mask AI chỉ tham chiếu (DEC-033).",
+  "$defs": {
+    "u100": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "i100": { "type": "integer", "minimum": -100, "maximum": 100 },
+    "envelope": {
+      "type": "object",
+      "required": ["id", "type", "face_ref"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^r[0-9a-z]{1,15}$" },
+        "enabled": { "type": "boolean", "default": true },
+        "opacity": { "$ref": "#/$defs/u100", "default": 100 },
+        "auto": { "type": "boolean", "default": false, "description": "do ret_apply_auto tạo" },
+        "face_ref": {
+          "type": "object",
+          "required": ["faceId"],
+          "properties": {
+            "faceId": { "type": "string" },
+            "bboxNorm": { "type": ["array", "null"], "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 4, "maxItems": 4 }
+          }
+        }
+      }
+    },
+    "eye_enhance": {
+      "allOf": [{ "$ref": "#/$defs/envelope" }],
+      "properties": {
+        "type": { "const": "eye_enhance" },
+        "params": {
+          "type": "object", "additionalProperties": false, "required": ["brighten", "vessel", "detail"],
+          "properties": {
+            "brighten": { "$ref": "#/$defs/u100", "default": 20 },
+            "vessel": { "$ref": "#/$defs/u100", "default": 40 },
+            "detail": { "$ref": "#/$defs/u100", "default": 15 }
+          }
+        }
+      }
+    },
+    "teeth_whiten": {
+      "allOf": [{ "$ref": "#/$defs/envelope" }],
+      "properties": {
+        "type": { "const": "teeth_whiten" },
+        "params": { "type": "object", "additionalProperties": false, "required": ["amount"], "properties": { "amount": { "$ref": "#/$defs/u100", "default": 25 } } }
+      }
+    },
+    "lip_color": {
+      "allOf": [{ "$ref": "#/$defs/envelope" }],
+      "properties": {
+        "type": { "const": "lip_color" },
+        "params": {
+          "type": "object", "additionalProperties": false, "required": ["saturation", "hue", "gloss"],
+          "properties": {
+            "saturation": { "$ref": "#/$defs/i100", "default": 0 },
+            "hue": { "$ref": "#/$defs/i100", "default": 0 },
+            "gloss": { "$ref": "#/$defs/u100", "default": 0 }
+          }
+        }
+      }
+    }
+  },
+  "oneOf": [{ "$ref": "#/$defs/eye_enhance" }, { "$ref": "#/$defs/teeth_whiten" }, { "$ref": "#/$defs/lip_color" }]
+}

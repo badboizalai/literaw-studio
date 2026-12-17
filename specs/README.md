@@ -60,9 +60,9 @@
 | SPEC-R01 | Skin smoothing 4 mode: high-pass, frequency separation, neutral-gray D&B tự động, AI (sau) | M04 | S5 | O/S | **TRS metric**, golden, BAP | Draft | [SPEC-R01-skin-smoothing](features/SPEC-R01-skin-smoothing/spec.md) |
 | SPEC-R02 | Blemish detect + auto heal; wrinkle/dark-circle reduction | M04,M06 | S5–S6 | S | Precision/recall blemish, BAP | Draft | [SPEC-R02-blemish-wrinkle-dark-circle](features/SPEC-R02-blemish-wrinkle-dark-circle/spec.md) |
 | SPEC-R03 | Skin tone unify, cool-white/warm-white, redness removal | M04,P07 | S6 | S | Skin hue/C* targets, ΔE face-neck | Draft | [SPEC-R03-skin-tone-unify](features/SPEC-R03-skin-tone-unify/spec.md) |
-| SPEC-R04 | Eyes (brighten, vessels), teeth whiten, lips | M04 | S6 | S | Golden, guardrail | Chưa viết | — |
-| SPEC-R05 | Face-aware liquify (landmark mesh warp, MLS) | M03 | S6 | O/S | Displacement %, line-bend metric | Chưa viết | — |
-| SPEC-R06 | Beauty guardrails engine G-01..G-11 + Context Profile defaults | R01–R05 | S6 | S | Unit per rule, E2E warning | Chưa viết | — |
+| SPEC-R04 | Eyes (brighten, vessels), teeth whiten, lips | M04 | S6 | S | Golden, guardrail | Draft | [SPEC-R04-eyes-teeth-lips](features/SPEC-R04-eyes-teeth-lips/spec.md) |
+| SPEC-R05 | Face-aware liquify (landmark mesh warp, MLS) | M03 | S6 | O/S | Displacement %, line-bend metric | Draft | [SPEC-R05-face-liquify](features/SPEC-R05-face-liquify/spec.md) |
+| SPEC-R06 | Beauty guardrails engine G-01..G-11 + Context Profile defaults | R01–R05 | S6 | S | Unit per rule, E2E warning | Draft | [SPEC-R06-beauty-guardrails](features/SPEC-R06-beauty-guardrails/spec.md) |
 | SPEC-R07 | Body reshape (Could) | M05 | v1.1 | S | — | Chưa viết | — |
 
 ## Nhóm L — Look, Preset, Effects (Sprint 7)
@@ -102,7 +102,7 @@
 | SPEC-D07 | Third-party notices + SBOM (CycloneDX) | all | S10 | H | SBOM job | Chưa viết | — |
 
 ## Tổng hợp
-- Tổng: **54 spec**. Draft: 31 (F00–F06, P01–P13, U01–U02, M01–M06, R01–R03) · Chưa viết: 23.
+- Tổng: **54 spec**. Draft: 34 (F00–F06, P01–P13, U01–U02, M01–M06, R01–R06) · Chưa viết: 20.
 - Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft khi được viết (spec map).
 - Spike F01–F03: time-box 3 ngày, nhánh `spike/*` không merge `main`; đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (đề xuất) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
 
