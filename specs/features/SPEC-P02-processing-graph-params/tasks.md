@@ -17,7 +17,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Opus review hợp đồng)
 - **Test trước:** TC-UNIT-PARAM-004 (phần validate: path lỗi đầu tiên, NaN, curve x tăng, crop bounds, maxItems)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done (PR #pending)
+- **Trạng thái:** Done (PR #12)
 
 ## T-P02-02 — Sinh `params.schema.json` bằng schemars 2020-12 + `x-literaw` + diff với contract
 - **Refs:** REQ-P02-01, REQ-P02-02, REQ-P02-03, AC-P02-01
