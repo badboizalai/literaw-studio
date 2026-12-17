@@ -30,6 +30,8 @@ pub fn sidecar_path(image: &Path) -> PathBuf { unimplemented!() }
 pub struct SidecarDoc {
     pub raw: Value,
     pub schema_version_on_disk: u32,
+    /// Bộ hằng DRT/tone (REQ-P13-43, Q-P05-13); thiếu trên đĩa = 1.
+    pub process_version: u32,
     pub source: SourceInfo,
     pub meta: Meta,
     pub params: literaw_core_params::DevelopParams,   // gồm masks/retouch in-memory (Q-P13-04)

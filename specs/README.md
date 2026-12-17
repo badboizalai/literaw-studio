@@ -2,7 +2,7 @@
 
 | Mục | Nội dung |
 |---|---|
-| Mục đích | Danh mục **54 spec** của bản 1.0 (theo `docs/14-spec-driven/04_SPEC_MAP.md`) kèm trạng thái và liên kết thư mục spec |
+| Mục đích | Danh mục **55 spec** của bản 1.0 (theo `docs/14-spec-driven/04_SPEC_MAP.md`) kèm trạng thái và liên kết thư mục spec |
 | Phạm vi | `specs/features/SPEC-*/` (spec.md, plan.md, contracts/, tasks.md, verification.md); change proposal ở `specs/changes/` |
 | Chủ sở hữu | Tech Lead (A) · PM (theo dõi) · Opus spec-writer (soạn nháp) |
 | Trạng thái | Draft — cập nhật mỗi khi một spec đổi trạng thái (sau SPEC-F00, bảng này nên được `speclint` sinh tự động) |
@@ -30,7 +30,7 @@
 |---|---|---|---|---|---|---|---|
 | SPEC-P01 | RAW decode + metadata + embedded preview (7 hãng) | F01 | S1 | S | Integration test mỗi hãng; fuzz parser | Approved | [SPEC-P01-raw-decode-metadata](features/SPEC-P01-raw-decode-metadata/spec.md) |
 | SPEC-P02 | Processing graph, parameter model, node cache, invalidation | F04 | S1–S2 | O/S | Property test (cache đúng), bench | Approved | [SPEC-P02-processing-graph-params](features/SPEC-P02-processing-graph-params/spec.md) |
-| SPEC-P03 | Demosaic GPU (RCD/AMaZE Bayer, Markesteijn X-Trans) | P01,P02 | S2 | S | Golden (ΔE vs reference), bench | Approved | [SPEC-P03-demosaic-gpu](features/SPEC-P03-demosaic-gpu/spec.md) |
+| SPEC-P03 | Demosaic GPU (RCD/HQ-Menon Bayer, Markesteijn X-Trans) | P01,P02 | S2 | S | Golden (ΔE vs reference), bench | Approved | [SPEC-P03-demosaic-gpu](features/SPEC-P03-demosaic-gpu/spec.md) |
 | SPEC-P04 | Color pipeline: camera matrix/DCP, working space Rec.2020 linear, output ICC (lcms2) | P03 | S2 | O/S | ColorChecker ΔE00, CPU≈GPU | Approved | [SPEC-P04-color-pipeline](features/SPEC-P04-color-pipeline/spec.md) |
 | SPEC-P05 | WB + Exposure + Tone (HL/Sh/W/B local tone) + Presence (Texture/Clarity/Dehaze/Vib/Sat) | P04 | S2 | S | Golden + property (monotonic) | Approved | [SPEC-P05-wb-exposure-tone-presence](features/SPEC-P05-wb-exposure-tone-presence/spec.md) |
 | SPEC-P06 | Tone curve (parametric + point, RGB/R/G/B) | P05 | S3 | S/H | Property (monotonic, endpoints) | Draft | [SPEC-P06-tone-curve](features/SPEC-P06-tone-curve/spec.md) |
@@ -41,6 +41,7 @@
 | SPEC-P11 | Preview pyramid, tile export, memory budget | P02,F02 | S3 | O/S | Bench RAM/latency (NFR) | Draft | [SPEC-P11-preview-pyramid-memory](features/SPEC-P11-preview-pyramid-memory/spec.md) |
 | SPEC-P12 | Export encoders (JPEG/TIFF/PNG, HEIF/AVIF Should) + metadata + ICC embed | P11 | S3 | S | Integration, ΔE preview≈export | Draft | [SPEC-P12-export-encoders](features/SPEC-P12-export-encoders/spec.md) |
 | SPEC-P13 | Sidecar `.literaw.json` (schema, version, migration, autosave) + History/Snapshot | F04 | S2–S3 | S/H | JSON Schema validate, migration tests | Approved | [SPEC-P13-sidecar-history](features/SPEC-P13-sidecar-history/spec.md) |
+| SPEC-P14 | Non-RAW codecs (FR-002, IMP-RAW-005/006, TC-INT-RAW-018) | P01 | S3 | S | Round-trip, fuzz decode, ICC giữ nguyên | Chưa viết | — |
 
 ## Nhóm M — Mask, AI & Heal (Sprint 4–5)
 
@@ -102,7 +103,7 @@
 | SPEC-D07 | Third-party notices + SBOM (CycloneDX) | all | S10 | H | SBOM job | Draft | [SPEC-D07-notices-sbom](features/SPEC-D07-notices-sbom/spec.md) |
 
 ## Tổng hợp
-- Tổng: **54 spec**. Approved: 14 (F00–F06, P01–P05, P13, U02 — 2026-12-17) · Draft: 40 · Chưa viết: 0.
+- Tổng: **55 spec**. Approved: 14 (F00–F06, P01–P05, P13, U02 — 2026-12-17) · Draft: 40 · Chưa viết: 1 (P14).
 - Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft (spec map).
 - Spike F01–F03: time-box 3 ngày, nhánh `spike/*` không merge `main`; đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (đề xuất) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
 

@@ -7,9 +7,12 @@
 ## 1. Tổng quan
 | Pipeline | Trigger | Runner | Mục tiêu thời gian |
 |---|---|---|---|
-| `pr.yml` | pull_request | ubuntu-latest (+ windows-latest cho smoke) | < 12 phút (cache nóng) |
-| `nightly.yml` | cron 18:00 UTC (01:00 VN) | windows-latest | < 90 phút |
-| `release.yml` | tag `v*.*.*` | windows-latest | < 45 phút |
+| `pr.yml` | pull_request | ubuntu-latest (+ windows-2022 cho smoke) | < 12 phút (cache nóng) |
+| `spec-gate.yml` | pull_request (đổi `specs/`, `docs/`) | ubuntu-latest | < 2 phút (speclint) |
+| `nightly.yml` | cron 18:00 UTC (01:00 VN) | windows-2022 (+ job canary `windows-latest`) | < 90 phút |
+| `release.yml` | tag `v*.*.*` | windows-2022 | < 45 phút |
+
+Ghim `windows-2022` cho release/nightly; job canary `windows-latest` riêng báo sớm drift image (Q6 SPEC-F01). Workflow đặt tên theo Q2 SPEC-F00: `pr.yml`, `spec-gate.yml`, `nightly.yml`, `release.yml`.
 
 Nguyên tắc: PR nhanh trên Linux (core Rust không phụ thuộc Windows dùng feature `libraw-vendored` hoặc `rawler`); thứ gì cần MSVC/DirectML chỉ chạy trên Windows.
 
@@ -62,8 +65,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev
       - run: cargo nextest run --workspace --locked --profile ci
       - run: cargo llvm-cov nextest --workspace --lcov --output-path lcov.info
-      - uses: codecov/codecov-action@v4
-        with: { files: lcov.info, token: "${{ secrets.CODECOV_TOKEN }}", fail_ci_if_error: false }
+      - uses: actions/upload-artifact@v4   # không Codecov (Q8 SPEC-F00)
+        with: { name: coverage-lcov, path: lcov.info }
 
   web:
     runs-on: ubuntu-latest
@@ -77,7 +80,7 @@ jobs:
       - run: pnpm lint && pnpm check          # eslint + svelte-check
       - run: pnpm vitest run --coverage
       - name: i18n key check (vi == en, không key mồ côi)
-        run: node scripts/i18n-check.mjs --base locales/vi.json --compare locales/en.json --src src
+        run: pnpm i18n:check -- --base locales/vi.json --compare locales/en.json --src src
 
   deny:
     runs-on: ubuntu-latest
@@ -87,7 +90,7 @@ jobs:
         with: { command: check, arguments: --all-features }
 
   win-smoke:
-    runs-on: windows-latest
+    runs-on: windows-2022
     needs: [fmt, clippy]
     steps:
       - uses: actions/checkout@v4
@@ -96,9 +99,9 @@ jobs:
       - run: cargo check --workspace --locked
 ```
 
-Quy tắc coverage: gate `core` ≥ 80% line, `colorsci` ≥ 90%, toàn workspace không giảm quá 1% so với main (codecov `patch` status).
+Quy tắc coverage: F00 chỉ thu số liệu `cargo-llvm-cov` (artifact, không Codecov/không token ngoài); gate bật ở Sprint 2 sau baseline: `literaw-core` ≥ 80% line, `literaw-color` ≥ 90%, toàn workspace không giảm quá 1% so với main (Q8 SPEC-F00).
 
-Script `scripts/i18n-check.mjs` (tóm tắt hành vi): (1) tập key vi == en; (2) mọi `m.key`/`t('key')` trong `src` tồn tại; (3) cảnh báo key không dùng; (4) placeholder `{name}` khớp giữa hai ngôn ngữ; (5) mọi tool có đủ `tooltip.<tool>.title|body|shortcut`.
+Script `tools/i18n-check` (tóm tắt hành vi): (1) tập key vi == en; (2) mọi `m.key`/`t('key')` trong `src` tồn tại; (3) cảnh báo key không dùng; (4) placeholder `{name}` khớp giữa hai ngôn ngữ; (5) mọi tool có đủ `tooltip.<tool>.title|body|shortcut`.
 
 ## 3. Pipeline Nightly
 Golden-image (ΔE2000 ≤ 1.0, SSIM ≥ 0.995), benchmark criterion so với baseline, fuzz các parser (sidecar JSON, XMP, .cube).
@@ -111,20 +114,20 @@ on:
   workflow_dispatch:
 jobs:
   golden:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
         with: { lfs: true }          # ảnh RAW test lưu bằng Git LFS (chỉ ảnh có bản quyền sạch)
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: vcpkg install libraw:x64-windows-static-md
-      - run: cargo nextest run -p literaw-golden --release --run-ignored all
+      - run: cargo nextest run -p literaw-testkit --release --run-ignored all
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: golden-diff, path: target/golden-diff/ }
 
   bench:
-    runs-on: windows-latest     # runner tự host có GPU sẽ ổn định hơn (xem mục 8)
+    runs-on: windows-2022     # runner tự host có GPU sẽ ổn định hơn (xem mục 8)
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -170,10 +173,10 @@ env:
   RUSTC_WRAPPER: sccache
   SCCACHE_GHA_ENABLED: "true"
   VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
-  ORT_VERSION: "1.20.1"        # pin; kiểm tra tương thích crate `ort`
+  ORT_VERSION: "1.24.4"        # pin; kiểm tra tương thích crate `ort`
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
     environment: production        # bắt buộc approval thủ công
     steps:
       - uses: actions/checkout@v4
@@ -196,7 +199,7 @@ jobs:
         run: |
           nuget install Microsoft.ML.OnnxRuntime.DirectML -Version $env:ORT_VERSION -OutputDirectory .nuget
           $d = Get-ChildItem .nuget -Directory -Filter "Microsoft.ML.OnnxRuntime.DirectML*" | Select -First 1
-          Copy-Item "$($d.FullName)\runtimes\win-x64\native\*.dll" src-tauri\resources\ort\ -Force
+          Copy-Item "$($d.FullName)\runtimes\win-x64\native\*.dll" crates\literaw-app\resources\ort\ -Force
           # DirectML.dll nằm trong gói Microsoft.AI.DirectML
       - uses: pnpm/action-setup@v4
         with: { version: 9 }
@@ -214,7 +217,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN_PROD }}
-        run: pnpm tauri build --config src-tauri/tauri.release.conf.json
+        run: pnpm tauri build --config crates/literaw-app/tauri.release.conf.json
       - name: Ký code qua Azure Trusted Signing (Authenticode)
         uses: azure/trusted-signing-action@v0.5.0
         with:
@@ -224,7 +227,7 @@ jobs:
           endpoint: https://eus.codesigning.azure.net/
           trusted-signing-account-name: literaw-signing
           certificate-profile-name: literaw-public
-          files-folder: src-tauri/target/release/bundle/nsis
+          files-folder: crates/literaw-app/target/release/bundle/nsis
           files-folder-filter: exe
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
@@ -235,7 +238,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          $exe = Get-ChildItem src-tauri\target\release\bundle\nsis\*-setup.exe | Select -First 1
+          $exe = Get-ChildItem crates\literaw-app\target\release\bundle\nsis\*-setup.exe | Select -First 1
           pnpm tauri signer sign $exe.FullName
       - name: Portable zip + checksums
         shell: pwsh
@@ -292,7 +295,7 @@ strategy:
   matrix:
     include:
       - { os: ubuntu-latest,  target: x86_64-unknown-linux-gnu,  features: "rawler-backend" }
-      - { os: windows-latest, target: x86_64-pc-windows-msvc,    features: "libraw-backend,directml" }
+      - { os: windows-2022, target: x86_64-pc-windows-msvc,    features: "libraw-backend,directml" }
 ```
 ARM64 Windows (`aarch64-pc-windows-msvc`): ngoài phạm vi 1.0, theo dõi ở backlog.
 
@@ -304,7 +307,6 @@ ARM64 Windows (`aarch64-pc-windows-msvc`): ngoài phạm vi 1.0, theo dõi ở b
 | `R2_ACCESS_KEY_ID/SECRET_ACCESS_KEY`, `CF_ACCOUNT_ID` | publish | token R2 phạm vi bucket `literaw-releases` |
 | `CLOUDFLARE_API_TOKEN` | terraform workflow | |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_DSN_PROD` | release | upload PDB/symbol |
-| `CODECOV_TOKEN` | pr | |
 | `LICENSE_ED25519_PRIVATE` | **KHÔNG để trong CI** | chỉ ở máy/HSM cấp key (xem `06`) |
 Chi tiết xoay vòng: `06_ENVIRONMENTS_SECRETS.md`.
 

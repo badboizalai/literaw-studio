@@ -20,6 +20,7 @@ date:
 | AC-D07-09 | REQ-D07-10 | TC-INT-SBOM-006 | Chưa chạy | |
 | AC-D07-10 | REQ-D07-11, -12 | TC-E2E-SBOM-001, TC-PERF-SBOM-001 | Chưa chạy | |
 | AC-D07-11 | REQ-D07-13 | TC-INT-SBOM-007 | Chưa chạy | |
+| AC-D07-12 | REQ-D07-15 | TC-UNIT-SBOM-008 (đề xuất) | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-SBOM-001…003, TC-INT-SBOM-001…007, TC-E2E-SBOM-001, TC-PERF-SBOM-001…002. Checklist liên quan: CHK-SEC-SBOM, CHK-LEG-LIC.
 

@@ -81,6 +81,7 @@ Photographer copy thư mục ảnh giữa máy, ổ ngoài, NAS; mất điện/c
 | REQ-P13-40 | Unwanted | IF `meta.context_id` trỏ tới profile đã bị gỡ/vô hiệu THEN hệ thống SHALL giữ nguyên id trong sidecar, dùng `none` khi phân giải và ghi log `warn` (cảnh báo "ngữ cảnh bị tắt/không còn"; REQ-L04-10). | CHG-006 |
 | REQ-P13-41 | Ubiquitous | `meta.last_batch_id?` (ULID/UUID) SHALL được ghi cùng lần ghi nguyên tử với params và entry History của lô (`SidecarStore::apply_batch_patch(patch, batch_id)`, không qua `update_meta`); SHALL không làm đổi `schema_version`; loader SHALL giữ nguyên khi không biết. Entry History của lô SHALL có `batch_id?` cùng giá trị và `label_key = common.history.paste_settings`. | CHG-008, DEC-106 |
 | REQ-P13-42 | Event | WHEN hoàn tác lô `batchId`, `SidecarStore` SHALL khôi phục params trước lô cho ảnh có `meta.last_batch_id == batchId`; ảnh có `last_batch_id` khác (đã chỉnh/đồng bộ tiếp) SHALL giữ nguyên và được báo `edited_after_batch`. | CHG-008, DEC-106 |
+| REQ-P13-43 | Ubiquitous | Sidecar SHALL có trường `process_version` (u32 ≥ 1, mặc định 1) ghi tại lần ghi đầu của ảnh và giữ nguyên khi chỉnh tiếp; loader SHALL chọn bộ hằng DRT/hệ số tone (SPEC-P05) theo `process_version`, nên ảnh cũ không đổi màu khi thuật toán tone đổi sau Beta; thiếu trường ⇒ coi là 1 (thêm tùy chọn, không tăng `schema_version`); giá trị lớn hơn bản app hỗ trợ ⇒ `readonly` như REQ-P13-06. DRT/hệ số bị đóng băng trước Beta (S8). | Q-P05-13 REQ-P05 DRT |
 
 ## 4. Tiêu chí chấp nhận
 - **AC-P13-01** (REQ-P13-01, -02, -03) — Given session đã chỉnh 3 section, When lưu, Then tệp `IMG_0001.RAF.literaw.json` hợp lệ schema, sparse (không có trường bằng default), không chứa `:\`, `\\`, `/home/`, tên người dùng; `load(save(s)) == s`.
@@ -137,6 +138,8 @@ Photographer copy thư mục ảnh giữa máy, ổ ngoài, NAS; mất điện/c
   - Kiểm chứng: TC-UNIT-SIDE-025 (đề xuất)
 - **AC-P13-27** (REQ-P13-41, -42) — Given lô `B1` áp cho 3 ảnh, trong đó 1 ảnh được chỉnh tiếp bởi lô `B2`, When hoàn tác `B1`, Then 2 ảnh khôi phục params trước lô, ảnh thứ 3 giữ nguyên và báo `edited_after_batch`; `apply_batch_patch` ghi params + `meta.last_batch_id` + 1 entry History trong một lần ghi nguyên tử; loader cũ giữ `last_batch_id` (round-trip trường lạ).
   - Kiểm chứng: TC-UNIT-SIDE-026 (đề xuất), TC-INT-BAT (U08)
+- **AC-P13-28** (REQ-P13-43) — Given sidecar không có `process_version` và sidecar `process_version: 1`, When mở rồi ghi lại, Then cả hai render bằng bộ DRT v1 và sau ghi có `process_version: 1`; Given app giả lập có DRT v2, Then ảnh `process_version: 1` vẫn dùng DRT v1 (ΔE00 = 0 so với golden cũ), ảnh mới ghi `process_version: 2`; `process_version: 99` ⇒ readonly.
+  - Kiểm chứng: TC-UNIT-SIDE-027 (đề xuất)
 
 ## 5. Ngân sách phi chức năng
 | Chỉ số | Mục tiêu | Cách đo | TC |

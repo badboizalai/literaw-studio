@@ -70,7 +70,7 @@
 | ID | Yêu cầu | Mục tiêu đo được | Cách đo/kiểm chứng | Ưu tiên | Test |
 |---|---|---|---|---|---|
 | NFR-029 | Không mất dữ liệu | Ảnh gốc không bao giờ bị sửa/ghi đè; sidecar ghi nguyên tử | Kiểm thử fault injection | M | TC-INT |
-| NFR-030 | Autosave | Debounce 1 s; mất tối đa 1 s thao tác khi crash/mất điện | Test kill -9 | M | TC-INT |
+| NFR-030 | Autosave | Debounce 1 s (max-wait 2 s); mất tối đa 2 s thao tác khi đang kéo liên tục, ≤ 1 s sau khi dừng; không WAL ở MVP (Q-P13-01/02) | Test kill -9 | M | TC-INT |
 | NFR-031 | Crash-free sessions | ≥ 99,5% (beta), ≥ 99,8% (1.0) | Sentry release health | M | TC-E2E |
 | NFR-032 | File lỗi | Không crash khi gặp file RAW hỏng (fuzz 10.000 mẫu) | cargo-fuzz | M | TC-UNIT |
 | NFR-033 | GPU lost/driver reset | Phục hồi trong < 3 s, không mất chỉnh sửa | Test mô phỏng device lost | S | TC-INT |
@@ -80,7 +80,7 @@
 
 | ID | Yêu cầu | Mục tiêu đo được | Cách đo/kiểm chứng | Ưu tiên | Test |
 |---|---|---|---|---|---|
-| NFR-035 | Chính xác màu so với tham chiếu | ΔE2000 trung bình ≤ 2, p95 ≤ 5 so với pipeline tham chiếu (LibRaw+dcraw/darktable) trên ColorChecker | Golden-image ΔE2000 | M | TC-GOLD |
+| NFR-035 | Chính xác màu so với tham chiếu | ΔE2000 trung bình ≤ 2, p95 ≤ 5 so với Lab tham chiếu của chart trên ColorChecker (darktable chỉ là tham chiếu phụ; Q-P04-02) | Golden-image ΔE2000 | M | TC-GOLD |
 | NFR-036 | Độ khớp preset .xmp | ΔE2000 trung bình ≤ 3 so với Lightroom export cùng preset (tham số được hỗ trợ) | Golden test với bộ ảnh tham chiếu | S | TC-GOLD |
 | NFR-037 | Độ chính xác LUT | ΔE2000 ≤ 0,5 so với tham chiếu CPU | Unit test | M | TC-UNIT |
 | NFR-038 | Độ sâu bit | Pipeline float32 (16-bit half cho lưu trữ trung gian); không banding rõ ở gradient | Test gradient | M | TC-GOLD |
@@ -90,7 +90,7 @@
 
 | ID | Yêu cầu | Mục tiêu đo được | Cách đo/kiểm chứng | Ưu tiên | Test |
 |---|---|---|---|---|---|
-| NFR-040 | Cô lập xử lý file | Parser RAW chạy trong tiến trình/thread riêng; ASLR/DEP; fuzz LibRaw | Fuzz + review | M | TC-UNIT |
+| NFR-040 | Cô lập xử lý file | Parser RAW chạy trong thread riêng ở MVP, process riêng (`literaw-decoder`, ADR-014) ở v1.1 (Q-P01-03, DEC-018); ASLR/DEP; fuzz LibRaw | Fuzz + review | M | TC-UNIT |
 | NFR-041 | Ký số | Installer và update được ký (Authenticode + minisign/ed25519) | Kiểm tra CI | M | TC-E2E |
 | NFR-042 | License | Chữ ký ed25519; không lưu thông tin thẻ; dữ liệu license tối thiểu | Review | M | TC-INT |
 | NFR-043 | Phụ thuộc | cargo-audit/cargo-deny không lỗ hổng mức cao khi release | CI gate | M | TC-INT |

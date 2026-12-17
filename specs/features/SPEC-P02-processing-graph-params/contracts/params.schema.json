@@ -73,7 +73,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^(adobe_standard|vn_neutral|camera_[a-z0-9_]+|dcp:[0-9a-f]{16,64})$",
+          "pattern": "^(camera_matrix|vn_neutral|camera_[a-z0-9_]+|dcp:[0-9a-f]{16,64})$",
           "default": "vn_neutral",
           "x-literaw": {
             "node": "N06",

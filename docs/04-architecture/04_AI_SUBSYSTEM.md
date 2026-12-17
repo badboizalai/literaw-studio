@@ -33,14 +33,14 @@ flowchart TD
 {
   "schema": 1,
   "models": [{
-    "id": "face-parsing-bisenet-r18",
+    "id": "mediapipe-selfie-multiclass-256",
     "version": "1.0.0",
-    "task": "face_parsing",
-    "license": {"spdx": "MIT", "commercial_ok": true, "source_url": "https://…", "attribution": "BiSeNet (zllrunning), ONNX by …"},
+    "task": "person_parsing",
+    "license": {"spdx": "Apache-2.0", "commercial_ok": true, "source_url": "https://…", "attribution": "MediaPipe Selfie Multiclass (Google), ONNX by …"},
     "files": [{"name": "model.onnx", "sha256": "…", "size": 44040192, "url": "https://models.literaw.app/face-parsing/1.0.0/model.onnx", "precision": "fp16"}],
-    "io": {"input": [{"name":"input","dtype":"f32","shape":[1,3,512,512],"norm":"imagenet"}],
-           "output": [{"name":"logits","dtype":"f32","shape":[1,19,512,512]}]},
-    "classes": ["background","skin","l_brow","r_brow","l_eye","r_eye","eyeglass","l_ear","r_ear","earring","nose","mouth","u_lip","l_lip","neck","necklace","cloth","hair","hat"],
+    "io": {"input": [{"name":"input","dtype":"f32","shape":[1,256,256,3],"norm":"rgb01"}],
+           "output": [{"name":"logits","dtype":"f32","shape":[1,256,256,6]}]},
+    "classes": ["background","hair","body_skin","face_skin","clothes","others"],
     "requirements": {"min_vram_mb": 300, "ort_min": "1.19", "opset": 17},
     "bundled": false,
     "runtime": {"providers": ["DirectML","CPU"], "est_ms": {"dml_dgpu": 25, "dml_igpu": 80, "cpu": 220}}
@@ -56,7 +56,7 @@ sequenceDiagram
   participant AI as InferenceService
   participant DL as Downloader
   participant CDN
-  UI->>AI: ai_model_ensure("face-parsing-bisenet-r18")
+  UI->>AI: ai_model_ensure("mediapipe-selfie-multiclass-256")
   AI-->>UI: event model://required {size, license, offline?}
   UI->>UI: Dialog xin phép tải (tên, dung lượng, "chạy hoàn toàn trên máy bạn")
   UI->>DL: ai_model_download
@@ -94,7 +94,7 @@ Mỗi biến thể là 1 `file` riêng trong registry (`precision`). Pipeline CI
 |---|---|---|---|---|---|
 | Face detection | YuNet (OpenCV Zoo) hoặc BlazeFace (MediaPipe) | 0.3–1 MB | MIT / Apache-2.0 | Tìm mặt trước mọi bước | Bundled |
 | Face landmarks | **MediaPipe Face Landmarker** (478 điểm, `face_landmarks_detector` + blendshape bỏ) → chuyển ONNX (tf2onnx) | 3.7 MB | Apache-2.0 | Liquify, eye/teeth, mặt nạ | Bundled; chuyển đổi cần kiểm tra output tương đương |
-| Face parsing | **BiSeNet (ResNet18, CelebAMask-HQ)** | 44 MB (fp32) / 22 MB (fp16) | Code MIT; **dữ liệu CelebAMask-HQ chỉ phi thương mại (!)** → xem gate #3 | Skin/eyes/lips/hair/neck mask | Nếu dataset cấm → train lại trên dữ liệu có giấy phép (FFHQ-Wild + nhãn tự gán ở v1.1) hoặc dùng weights bản MIT có xác nhận từ tác giả. **Blocker BLK-AI-01** |
+| Face/person parsing | **Track A: MediaPipe Selfie Multiclass** (da/tóc) + polygon Face Landmarker (mắt/mày/môi/miệng) + guided filter (DEC-004). BiSeNet/CelebAMask-HQ **không dùng** (dataset phi thương mại) | ~16 MB | Apache-2.0 | Skin/hair + bộ phận mặt | Track B (train riêng) v1.1; entry registry thật ở SPEC-M02/M04 (Q14) |
 | Subject/person segmentation | **MODNet** (Apache-2.0) / **BiRefNet-lite** (MIT) / SAM2-tiny (Apache-2.0) | 25–100 MB | kiểm tra từng weights | Mask chủ thể, nền | Chọn 1 mặc định + 1 chất lượng cao |
 | Sky segmentation | Sky-seg nhỏ (U²-Net-sky/ DeepLabV3-mobile train ADE20K) | 5–20 MB | cần kiểm | Mask trời | Dataset ADE20K non-commercial → ưu tiên train lại hoặc dùng heuristic + SAM2 prompt |
 | Inpaint | **LaMa-Fourier (big-lama) ONNX** | 200 MB fp32 / 100 MB fp16 | Apache-2.0 | Xóa vật thể/blemish lớn | Chạy ROI 512²; blemish nhỏ dùng patch-based cổ điển trước |

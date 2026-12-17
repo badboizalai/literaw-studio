@@ -130,8 +130,10 @@ Thanh bên trái: Preset & Ngữ cảnh, Lịch sử, Snapshot. Thanh bên phả
 | Chấm sao | Sao | 0–5 | Rating |
 | Chọn / Loại | Cờ | P / X / U | Pick / Reject / Unflag |
 | Nhãn màu | Nhãn | 6–9 | Colour label |
+| Xem toàn màn hình (Thư viện) | Toàn màn hình | F | Full-screen view |
+| So sánh 2–4 ảnh (Thư viện, cờ `library-compare`) | So sánh | C | Compare |
 | Cọ mask / Đường thẳng / Tròn | Mask | K / M / Shift+M | Brush / Linear / Radial |
-| Chấm sửa / Clone / Xóa AI | Xóa | H / C / R | Spot heal / Clone / AI remove |
+| Chấm sửa / Clone / Xóa AI (Retouch; `C` khác phạm vi với So sánh ở Thư viện, REQ-U01-10) | Xóa | H / C / R | Spot heal / Clone / AI remove |
 | Liquify | Liquify | L | Liquify |
 | Đảo mask | Đảo | Ctrl+I | Invert mask |
 | Chép / Dán thiết lập | Thiết lập | Ctrl+Shift+C / V | Copy / Paste settings |
@@ -142,6 +144,8 @@ Thanh bên trái: Preset & Ngữ cảnh, Lịch sử, Snapshot. Thanh bên phả
 | Đổi VI/EN | Ngôn ngữ | Ctrl+Alt+L | Switch language |
 | Xuất ảnh | Xuất | Ctrl+E | Export |
 | Đổi kích thước cọ | Cọ | [ ] | Brush size |
+
+- Nhãn màu thứ 5 (tím) không có phím mặc định, chỉ chọn qua menu/bảng nhãn; phím 6–9 cho 4 nhãn còn lại (Q-U02-10).
 
 ## 7. Luồng điều hướng (Mermaid)
 ```mermaid

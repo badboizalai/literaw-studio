@@ -55,7 +55,7 @@ Tổng **196 FR** trong 31 module. Theo release: MVP 116, v1 72, v2 8. Theo ưu 
 
 | ID | Tên | Mô tả | Ưu tiên | Release | US | Tiêu chí chấp nhận |
 |---|---|---|---|---|---|---|
-| FR-001 | Mở RAW đa hãng | Giải mã RAF (Bayer+X-Trans), ARW, CR2/CR3, NEF/NRW, RW2, ORF, DNG qua LibRaw (rawler dự phòng). | M | MVP | US-001 | Mở được ≥ 95% file trong bộ test 200 RAW phủ 6 hãng + DNG (DEC-022); file lỗi không làm crash app (decoder chạy tiến trình con, DEC-018). |
+| FR-001 | Mở RAW đa hãng | Giải mã RAF (Bayer+X-Trans), ARW, CR2/CR3, NEF/NRW, RW2, ORF, DNG qua LibRaw (không ship rawler; DEC-022, Q-P01-04). | M | MVP | US-001 | Mở được ≥ 95% file trong bộ test 200 RAW phủ 7 định dạng/hãng gồm DNG (DEC-022); file lỗi không làm crash app (decoder chạy tiến trình con, DEC-018). |
 | FR-002 | Mở ảnh chuẩn | Mở JPEG, TIFF 8/16-bit, PNG; HEIF/HEIC, WebP ở v1. | M | MVP | US-005 | JPEG/TIFF/PNG mở đúng màu (ICC sRGB/AdobeRGB/ProPhoto); HEIC/WebP mở được ở v1. |
 | FR-003 | Duyệt theo thư mục (không catalog) | Mở thư mục bất kỳ, hiển thị ảnh ngay, không cần import vào catalog. | M | MVP | US-002 | Thư mục 1.000 ảnh hiển thị thumbnail đầu tiên < 1 giây sau khi chọn. |
 | FR-004 | Kéo-thả & liên kết file | Kéo file/thư mục vào cửa sổ; đăng ký "Open with" cho đuôi RAW (tùy chọn khi cài). | S | MVP | US-003 | Kéo 1 file RAW vào cửa sổ mở Develop trong < 2 s; double-click file từ Explorer mở đúng ảnh. |
@@ -133,7 +133,7 @@ Tổng **196 FR** trong 31 module. Theo release: MVP 116, v1 72, v2 8. Theo ưu 
 | FR-046 | Mô phỏng film Fuji | Profile mô phỏng Provia/Velvia/Astia/Classic Chrome/Classic Neg/Eterna/Acros bằng profile+LUT. | S | v1 | US-030 | Mỗi film sim có ảnh so sánh ΔE trung bình ≤ 6 so với JPEG máy (cùng scene). |
 | FR-047 | Nhập LUT .cube 3D | Đọc .cube 3D (17–65 điểm) và 1D, nội suy tetrahedral trên GPU. | M | MVP | US-044 | LUT 33³ áp dụng ≤ 10 ms/24MP; sai số khớp với tham chiếu ΔE < 0,5. |
 | FR-048 | Amount cho LUT | Slider 0–100 cho LUT độc lập với preset. | S | MVP | US-044 | Amount 0 = ảnh gốc; 100 = LUT đầy đủ. |
-| FR-049 | Quản lý màu & ICC | Working space ProPhoto linear, màn hình ICC, soft-proof sRGB/AdobeRGB/Display P3. | S | v1 | US-045 | Ảnh hiển thị đúng trên màn hình wide-gamut; soft-proof cảnh báo ngoài gam. |
+| FR-049 | Quản lý màu & ICC | Working space Rec.2020 linear (Q-P05-03), màn hình ICC, soft-proof sRGB/AdobeRGB/Display P3. | S | v1 | US-045 | Ảnh hiển thị đúng trên màn hình wide-gamut; soft-proof cảnh báo ngoài gam. |
 
 ## Detail
 
@@ -370,7 +370,7 @@ Tổng **196 FR** trong 31 module. Theo release: MVP 116, v1 72, v2 8. Theo ưu 
 | FR-178 | Chất lượng preview | Preview Low/Med/High, giới hạn RAM, số thread. | S | MVP | US-100, US-106 | Chế độ Low giữ ≥ 30 FPS trên iGPU. |
 | FR-179 | Tùy chỉnh phím tắt | Gán phím, preset Lightroom-like. | S | v1 | US-102 | Xung đột phím được phát hiện. |
 | FR-180 | Giao diện | Dark/Light, độ sáng nền, cỡ chữ 100–150%. | M | MVP | US-101 | Cỡ chữ 150% không vỡ layout. |
-| FR-181 | Đường dẫn & sidecar | Vị trí cache/preset/log, kiểu sidecar. | S | MVP | US-101 | Đổi đường dẫn có xác nhận, di chuyển dữ liệu. |
+| FR-181 | Đường dẫn & sidecar | Vị trí cache/preset/log; sidecar MVP chỉ `<file.ext>.literaw.json` + thư mục dự phòng, kiểu sidecar khác hoãn v1.1 (Q-P13-10). | S | MVP | US-101 | Đổi đường dẫn có xác nhận, di chuyển dữ liệu. |
 | FR-182 | Hiệu chuẩn màn hình | Chọn profile ICC màn hình, cảnh báo màn không hiệu chuẩn. | C | v1 | US-045 | Nhận diện ICC hệ thống. |
 
 ## License & Activation

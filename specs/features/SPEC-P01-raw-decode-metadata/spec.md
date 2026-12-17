@@ -66,6 +66,7 @@ Mọi chức năng chỉnh ảnh bắt đầu bằng việc đọc **mosaic thô
 | REQ-P01-17 | Event | WHEN decode thành công, hệ thống SHALL ghi span `decode{format, ms, mp}` (SPEC-F06) với đường dẫn đã che, không log metadata cá nhân (GPS, serial, artist). | Constitution 1.4, REQ-F06-03 |
 | REQ-P01-18 | Ubiquitous | Mã nguồn fuzz SHALL có ≥ 4 target (`decode_full`, `decode_meta_only`, `embedded_preview`, `exif_iptc_xmp`) chạy trong CI nightly (10 phút/target) và weekly (≥ 1 giờ/target, ASan); mọi crash tìm thấy SHALL được thêm vào corpus hồi quy. | NFR-032, NFR-040, IMP-RAW-008 |
 | REQ-P01-19 | Optional | WHERE build với feature `rawler` (chỉ dev/CI), hệ thống SHALL chạy backend `RawlerDecoder` song song để so sánh mosaic/metadata (A/B); bản phát hành SHALL không chứa rawler. | ADR-004, IMP-RAW-004, BOM §16 #1 |
+| REQ-P01-21 | Ubiquitous | Với DNG, `DngColor` SHALL còn đọc `AnalogBalance`, `CameraCalibration1/2`, `ProfileHueSatMap1/2` và `BaselineExposureOffset` (thiếu ⇒ `None`/mặc định trung tính), và `RawImage` SHALL có `linear: Option<Arc<[u16]>>` (3 kênh) cùng biến thể `Cfa::None` cho DNG LinearRaw (không bị từ chối theo REQ-P01-03). | Q-P03-04, P04 ColorData, P03 |
 | REQ-P01-20 | Ubiquitous | Hệ thống SHALL sinh `docs/09-user-guide` bảng "máy ảnh hỗ trợ" từ danh sách camera của LibRaw đã ghim + kết quả bộ test, và danh sách "không hỗ trợ đã biết" với thông báo i18n. | IMP-RAW-009 |
 
 ## 4. Tiêu chí chấp nhận
@@ -99,6 +100,8 @@ Mọi chức năng chỉnh ảnh bắt đầu bằng việc đọc **mosaic thô
   - Kiểm chứng: TC-PERF-RAW-001
 - **AC-P01-15** (REQ-P01-17) — Given decode tệp có GPS + serial + đường dẫn tiếng Việt, When kiểm log, Then có span `decode` với `format`, `ms`, `mp` và không có GPS/serial/tên tệp gốc.
   - Kiểm chứng: TC-UNIT-RAW-009
+- **AC-P01-17** (REQ-P01-21) — Given fixture DNG nhỏ có AnalogBalance, CameraCalibration1/2, ProfileHueSatMap1/2, BaselineExposureOffset và fixture DNG LinearRaw 3 kênh, When decode, Then các trường đọc đúng giá trị (sai số 1e-6), thiếu tag ⇒ `None`; LinearRaw ⇒ `cfa == Cfa::None`, `linear.len() == 3·w·h`, `mosaic` rỗng.
+  - Kiểm chứng: TC-UNIT-RAW-016
 - **AC-P01-16** (REQ-P01-20) — Given máy ảnh trong danh sách "không hỗ trợ đã biết" (vd. NEF HE* nếu LibRaw ghim chưa hỗ trợ), When mở, Then UI hiển thị `common.error.decode_unsupported_camera` với `{make, model}` vi/en và gợi ý chuyển DNG.
   - Kiểm chứng: TC-INT-RAW-007, TC-INT-RAW-011
 

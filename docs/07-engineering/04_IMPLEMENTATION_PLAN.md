@@ -21,7 +21,7 @@
 | IMP-FND-004 | Dev env WSL doc + script `tools/dev-setup.sh` kiểm chứng trên máy sạch | 001 | 1.5 | TL | P0/S1 | 2 dev khác nhau dựng được trong ≤ 60 phút; M |
 | IMP-FND-005 | Git LFS + testdata bộ RAW/JPEG ban đầu (≥ 12 RAW 6 hãng, có giấy phép) + manifest | 001 | 2 | IMG | P0/S2 | `testdata/MANIFEST.md` có nguồn/license; CI pull được |
 | IMP-FND-006 | `literaw-testkit`: golden compare (ΔE2000, SSIM), WARP/lavapipe adapter, fixtures | 001 | 3 | IMG | P0/S2 | U trên 34 cặp ΔE chuẩn Sharma; golden flow chạy CI |
-| IMP-FND-007 | `params.schema.json` + `tools/gen-schema` (Rust/TS/tooltip keys) | 001 | 3 | TL | P1/S3 | S snapshot output; sinh types UI; CI kiểm file sinh up-to-date |
+| IMP-FND-007 | Rust (`schemars`) là nguồn sự thật; `tools/gen-schema` sinh `params.schema.json` + TS `.d.ts` + tooltip keys (Q-P05-13) | 001 | 3 | TL | P1/S3 | S snapshot output; sinh types UI; CI kiểm file sinh up-to-date |
 | IMP-FND-008 | Logging/tracing, panic hook, crash dir, error enum framework, `IpcError` | 001 | 2 | TL | P1/S3 | U; panic test ghi dump đã scrub PII |
 | IMP-FND-009 | Benchmark harness (criterion + FPS/RAM script Windows) + dashboard JSON | 003 | 3 | QA | P1/S4 | `nightly-bench.yml` xuất JSON; ngưỡng hồi quy ±10% |
 | IMP-FND-010 | Terraform skeleton (R2 bucket, Worker, DNS) chỉ cho môi trường dev | – | 2 | QA | P6/S11 | `terraform plan` sạch; không secret trong state |
@@ -31,7 +31,7 @@
 |---|---|---|---|---|---|---|
 | IMP-RAW-001 | `literaw-raw-sys`: submodule LibRaw, build.rs (cc), bindgen, cross cfg | FND-001 | 4 | TL | P1/S2 | build Linux + MSVC (CI); U gọi `libraw_version`; **blocker BLK-ARCH-02 giải quyết** |
 | IMP-RAW-002 | `literaw-raw`: RAII wrapper, open_buffer/unpack, metadata (camera, lens, WB, matrix, black/white, CFA pattern) | 001 | 4 | TL | P1/S3 | I trên ≥ 12 RAW đủ hãng (RAF Bayer/X-Trans, ARW, CR2/CR3, NEF, RW2, ORF, DNG); S metadata snapshot |
-| IMP-RAW-003 | Embedded JPEG/thumbnail extraction + orientation | 002 | 2 | TL | P1/S3 | I ≤ 120 ms/ảnh 24MP; hiển thị đúng hướng |
+| IMP-RAW-003 | Embedded JPEG/thumbnail extraction + orientation | 002 | 2 | TL | P1/S3 | I tách preview nhúng ≤ 120 ms/ảnh 24MP (hiển thị ≤ 300 ms, PERF-02) (Q-P01-06); hiển thị đúng hướng |
 | IMP-RAW-004 | Trait `RawDecoder` + feature `rawler` backend thử nghiệm + so sánh A/B | 002 | 3 | TL | P2/S5 | báo cáo A/B mosaic equality; không bắt buộc ship |
 | IMP-RAW-005 | Non-RAW codecs: JPEG(turbojpeg), TIFF, PNG, WebP decode+encode, ICC/EXIF đọc | FND-001 | 4 | TL | P1/S3 | U round-trip; I ICC giữ nguyên; F fuzz decode 30 phút |
 | IMP-RAW-006 | HEIF/HEIC (libheif) decode/encode, AVIF export | 005 | 3 | TL | P5/S9 | I mẫu iPhone HEIC; giới hạn bộ nhớ |
@@ -46,11 +46,11 @@
 | IMP-GPU-002 | Buffer/Texture pool, staging, readback async, VRAM accounting | 001 | 4 | TL | P1/S3 | U/B; không leak (test 1000 vòng); VRAM counter đúng |
 | IMP-GPU-003 | `PassBuilder` + WGSL template/override + naga validate trong build.rs | 001 | 3 | TL | P1/S3 | S reflect; lỗi shader = lỗi build |
 | IMP-GPU-004 | N01 black/white level + normalise (Bayer & X-Trans) | 003, RAW-002 | 2 | IMG | P1/S3 | G so với LibRaw `raw2image` ±1 LSB |
-| IMP-GPU-005 | N04 demosaic RCD (Bayer) + half-size | 004 | 5 | IMG | P1/S3 | G vs LibRaw AHD/AMaZE (PSNR ≥ 42 dB); B ≤ 10 ms @24MP dGPU |
-| IMP-GPU-006 | N04 demosaic AMaZE (Bayer) | 005 | 6 | IMG | P2/S4 | G; B ≤ 25 ms |
-| IMP-GPU-007 | N04 Markesteijn 1-pass & 3-pass (X-Trans) | 004 | 8 | IMG | P2/S5 | G vs LibRaw X-Trans 3-pass (PSNR ≥ 40 dB); không worm artefact; B ≤ 90 ms |
+| IMP-GPU-005 | N04 demosaic RCD (Bayer) + half-size | 004 | 5 | IMG | P1/S3 | G: CPSNR ground-truth (AC-P03-03), so LibRaw chỉ để báo cáo (Q-P03-08); B ≤ 10 ms @24MP dGPU |
+| IMP-GPU-006 | N04 demosaic `hq` (Menon 2007 clean-room; `amaze` chỉ là alias khi nạp) (Bayer) | 005 | 6 | IMG | P2/S4 | G; B ≤ 25 ms |
+| IMP-GPU-007 | N04 Markesteijn 1-pass & 3-pass (X-Trans) | 004 | 8 | IMG | P2/S5 | G: CPSNR ground-truth (AC-P03-03), so LibRaw X-Trans chỉ để báo cáo (Q-P03-08); không worm artefact; B ≤ 90 ms |
 | IMP-GPU-008 | N05/N06/N07/N09/N11/N12 point-op shaders + "Color Mega-Pass" fusion | 003, COL-002 | 6 | IMG | P1/S4 | P identity ở tham số trung tính; G mỗi node; fusion = unfused (ΔE<0.05) |
-| IMP-GPU-009 | N08 tone local: guided filter + local Laplacian (pyramid) | 003 | 8 | IMG | P2/S5 | G; halo score < ngưỡng; B LLF ≤ 80 ms; tile consistency |
+| IMP-GPU-009 | N08 tone local: guided filter + local Laplacian (pyramid) | 003 | 8 | IMG | P2/S5 | G; halo score < ngưỡng; B LLF @L2 ≤ 15 ms, @L0 24MP ≤ 150 ms, Tier B (Q-P05-11); tile consistency |
 | IMP-GPU-010 | N10 texture/clarity/dehaze | 009 | 5 | IMG | P2/S5 | G; skin_protect hoạt động |
 | IMP-GPU-011 | N03 denoise cổ điển (wavelet à trous, noise model theo ISO) | 003 | 5 | IMG | P2/S5 | G đo PSNR vs ảnh sạch tổng hợp; B ≤ 30 ms |
 | IMP-GPU-012 | N13 3D LUT tetrahedral + film curve + skin-aware | COL-004 | 4 | IMG | P4/S8 | G ΔE ≤ 0.1 vs tham chiếu; Δhue da ≤ 8° test |
@@ -97,7 +97,7 @@
 | IMP-IO-002 | Migration framework + fixtures v1 | 001 | 2 | TL | P1/S3 | S mỗi version; mở version mới → read-only |
 | IMP-IO-003 | SQLite index/thumbs (rusqlite, WAL, writer thread), schema + migration | FND-001 | 4 | TL | P1/S4 | U; I scan 10k ảnh < 10 s lần đầu (thumb nền) |
 | IMP-IO-004 | Folder scanner + FS watcher + fast_hash relink | 003 | 4 | TL | P1/S4 | I đổi tên/xóa/thêm file; không treo UI |
-| IMP-IO-005 | Thumbnail generator (embedded JPEG → fallback demosaic half) song song | RAW-003, 003 | 4 | TL | P1/S4 | B 1000 thumb ≤ 40 s; RAM ≤ 300MB |
+| IMP-IO-005 | Thumbnail generator (embedded JPEG → fallback demosaic half) song song | RAW-003, 003 | 4 | TL | P1/S4 | B lần đầu ≥ 50 thumb/s (1 000 thumb ≤ 20 s), từ cache SQLite ≥ 150/s (DEC-024); RAM ≤ 300MB |
 | IMP-IO-006 | Settings file + defaults + validate | FND-001 | 2 | TL | P1/S3 | U |
 | IMP-IO-007 | Export encoders: JPEG/TIFF/PNG/WebP + metadata (EXIF/ICC/XMP) + strip GPS | RAW-005 | 4 | TL | P5/S9 | I metadata đúng; M mở trên PS/LR |
 | IMP-IO-008 | Preset engine: schema, amount scaling, includes, pack | IO-001 | 4 | TL | P4/S8 | P amount 0 = neutral; U range clamp |
@@ -192,8 +192,8 @@
 | ID | Task | Dep | d | Role | Ph/Sp | DoD |
 |---|---|---|---|---|---|---|
 | IMP-TIP-001 | Spec tooltip (nội dung 4 tầng: name/short/detail/tip + range + phím tắt + "khi nào dùng") + mẫu | BA | 2 | BA | P1/S3 | duyệt PM; 5 mẫu |
-| IMP-TIP-002 | Component `Tooltip` a11y (hover delay 450 ms, focus, `aria-describedby`, Esc đóng, không che control, vị trí tự động, rich content: mini ảnh trước/sau, thang giá trị) | UI-001 | 5 | FE | P1/S4 | U/E: hover+focus+touch; contrast AA; không rò rỉ khi unmount |
-| IMP-TIP-003 | Registry tooltip sinh từ `params.schema.json` + khóa i18n; lỗi build nếu thiếu | FND-007, I18N-002 | 3 | FE | P2/S5 | CI fail khi thiếu `name/short/detail/tip` |
+| IMP-TIP-002 | Component `Tooltip` a11y (hover delay 400 ms (Q-F05-04), focus, `aria-describedby`, Esc đóng, không che control, vị trí tự động, rich content: mini ảnh trước/sau, thang giá trị) | UI-001 | 5 | FE | P1/S4 | U/E: hover+focus+touch; contrast AA; không rò rỉ khi unmount |
+| IMP-TIP-003 | Registry tooltip sinh từ schema sinh ra từ Rust (`schemars`) + khóa i18n; lỗi build nếu thiếu | FND-007, I18N-002 | 3 | FE | P2/S5 | CI fail khi thiếu `name/short/detail/tip` |
 | IMP-TIP-004 | Viết nội dung tooltip vi+en cho ~160 tool/param (Basic 40, Color 35, Detail 15, Mask 20, Retouch 30, Export 10, khác 10) | 001, 003 | 12 | BA+TC | P2→P5 | review chuyên gia; M test người mới |
 | IMP-TIP-005 | Chế độ "Tooltip chi tiết" (Alt+hover/ phím `?` → mở thẳng mục guide) + tắt/bật/độ trễ trong Settings | 002, GUIDE-003 | 2 | FE | P5/S9 | E |
 | IMP-TIP-006 | Ảnh minh họa/animation nhỏ cho 30 tool quan trọng (webp ≤ 40KB) | 004 | 6 | TC | P5/S10 | M; tổng assets ≤ 3MB |

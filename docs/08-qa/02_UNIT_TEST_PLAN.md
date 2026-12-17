@@ -17,7 +17,7 @@ Quy ước: ID `TC-UNIT-<MODULE>-nnn`; Pri: H/M/L; Loại: E (example), P (prope
 | TC-UNIT-COLOR-001 | WB: temp 5500K/tint 0 là identity trên camera D55 | Hệ số = [1,1,1] ± 1e-4 | E | H |
 | TC-UNIT-COLOR-002 | WB: tăng temp làm R/B gain tăng dần đơn điệu | gain_R/gain_B đơn điệu theo temp | P | H |
 | TC-UNIT-COLOR-003 | WB từ multipliers camera as-shot → temp/tint → ngược lại | Round-trip sai số <= 20K, tint <= 1 | P | H |
-| TC-UNIT-COLOR-004 | Chuyển ma trận camera→XYZ(D50)→ProPhoto→sRGB cho D65 white | (1,1,1) ± 1e-4 | E | H |
+| TC-UNIT-COLOR-004 | Chuyển ma trận camera→XYZ(D50)→Rec.2020→sRGB (Q-P05-03) cho D65 white | (1,1,1) ± 1e-4 | E | H |
 | TC-UNIT-COLOR-005 | Ma trận 3x3 khả nghịch: M · M⁻¹ = I | sai số < 1e-5 | P | H |
 | TC-UNIT-COLOR-006 | Bradford adaptation D65→D50→D65 round trip | ΔE2000 < 0.01 | E | M |
 | TC-UNIT-COLOR-007 | sRGB OETF/EOTF round-trip toàn dải [0,1] | sai số < 1e-6 | P | H |
@@ -78,12 +78,12 @@ fn delta_e_2000_sharma() {
 | TC-UNIT-CURVE-007 | Curve per-channel (R/G/B) độc lập | kênh khác không đổi | E | M |
 | TC-UNIT-CURVE-008 | HSL: tổng trọng số của 8 band (đỏ, cam, vàng, lục, aqua, lam, tím, magenta) tại mọi hue = 1 (partition of unity) | |Σw−1| < 1e-5 | P | H |
 | TC-UNIT-CURVE-009 | HSL: trọng số mỗi band liên tục theo hue (không nhảy) | |w(h)−w(h+0.1°)| < 0.01 | P | H |
-| TC-UNIT-CURVE-010 | HSL band cam bao phủ da châu Á (hue ~15–35°): dịch Hue cam +10 không đổi màu xanh lá | pixel lục không đổi (ΔE<0.5) | E | H |
+| TC-UNIT-CURVE-010 | HSL band cam bao phủ da châu Á (band da Oklab tâm 58°, nửa rộng 22°; Q-P05-09): dịch Hue cam +10 không đổi màu xanh lá | pixel lục không đổi (ΔE<0.5) | E | H |
 | TC-UNIT-CURVE-011 | HSL tất cả slider = 0 → identity | ΔE2000 < 0.01 | E | H |
 | TC-UNIT-CURVE-012 | Saturation = −100 → ảnh xám (R=G=B) | max kênh − min kênh < 1e-4 | E | M |
 | TC-UNIT-CURVE-013 | Color Grading 3-way: Shadow/Mid/Highlight mask tổng = 1, balance dịch biên đúng | |Σ−1|<1e-5 | P | M |
 | TC-UNIT-CURVE-014 | Tone: contrast 0 = identity; HL −100 không làm sáng hơn input | out<=in với vùng sáng | P | M |
-| TC-UNIT-CURVE-015 | Vibrance bảo vệ tông da: pixel hue 15–35° sat thấp-trung tăng ít hơn các hue khác cùng sat | Δsat_skin < Δsat_other | E | H |
+| TC-UNIT-CURVE-015 | Vibrance bảo vệ tông da: pixel trong band da Oklab (tâm 58°, ±22°; Q-P05-09) sat thấp-trung tăng ít hơn các hue khác cùng sat | Δsat_skin < Δsat_other | E | H |
 
 ```rust
 // TC-UNIT-CURVE-002
@@ -139,7 +139,7 @@ proptest! {
 | TC-UNIT-SIDE-001 | Sidecar `.literaw.json` ghi atomic (tmp + rename), không để file dở | không file `.tmp` còn lại | E | H |
 | TC-UNIT-SIDE-002 | Sidecar migration v1→v2→v3 theo chuỗi, dữ liệu giữ nguyên | snapshot khớp | S | H |
 | TC-UNIT-SIDE-003 | Sidecar phiên bản tương lai (v99) → mở read-only, cảnh báo, không ghi đè | flag read_only | E | H |
-| TC-UNIT-SIDE-004 | Sidecar hỏng JSON → backup `.bak` + dùng default, không crash | có `.bak` | E | H |
+| TC-UNIT-SIDE-004 | Sidecar hỏng JSON → giữ `.bak` (bản tốt trước), bản hỏng lưu `.corrupt-<ts>`, dùng default, không crash (Q-P13-06) | có `.bak` + `.corrupt-<ts>` | E | H |
 | TC-UNIT-SIDE-005 | Undo/redo history stack giới hạn N, serialize tùy chọn | đúng N | E | M |
 | TC-UNIT-SIDE-006 | Đường dẫn Unicode/dấu cách/tiếng Việt (vd. `Ảnh cưới/Chị Hạnh.RAF`) | tạo đúng sidecar | E | H |
 
@@ -234,7 +234,7 @@ proptest! {
 | TC-UNIT-I18N-008 | Key không dùng (orphan) được phát hiện bởi script | báo cáo | L |
 | TC-UNIT-I18N-009 | Chuỗi tiếng Việt có dấu giữ NFC (không lẫn NFD) | tất cả NFC | M |
 | TC-UNIT-I18N-010 | Thêm locale giả `zh` chỉ cần thêm file `locales/zh.json` (kiến trúc mở) | load được | M |
-| TC-UNIT-TIP-001 | Mỗi tool trong `toolRegistry` có `tooltip.<id>.title` & `.desc` ở vi và en | 100% | H |
+| TC-UNIT-TIP-001 | Mỗi tool trong `toolRegistry` có `<module>.<tool>.<field>.{label,tooltip_short,tooltip_long,guide_anchor}` ở vi và en (Q-F05-01) | 100% | H |
 | TC-UNIT-TIP-002 | Tooltip tool nâng cao có thêm `.tip`/`.example` (mẹo + ví dụ) | có | M |
 | TC-UNIT-TIP-003 | Hover 400ms hiện tooltip; rời → ẩn; Esc đóng; focus bàn phím cũng hiện | đúng | H |
 | TC-UNIT-TIP-004 | Tooltip đổi ngôn ngữ ngay khi đang mở | text mới | M |
@@ -275,11 +275,11 @@ describe('i18n completeness', () => {
 
 // src/lib/tools/__tests__/tooltips.test.ts — TC-UNIT-TIP-001
 import { toolRegistry } from '../registry';
-it('every tool has tooltip title+desc in both locales', () => {
+it('every tool has tooltip_short+tooltip_long (Q-F05-01) in both locales', () => {
   for (const t of toolRegistry) {
     for (const f of [vf, ef]) {
-      expect(f[`tooltip.${t.id}.title`], t.id).toBeTruthy();
-      expect(f[`tooltip.${t.id}.desc`], t.id).toBeTruthy();
+      expect(f[`${t.module}.${t.id}.label.tooltip_short`], t.id).toBeTruthy();
+      expect(f[`${t.module}.${t.id}.label.tooltip_long`], t.id).toBeTruthy();
     }
   }
 });

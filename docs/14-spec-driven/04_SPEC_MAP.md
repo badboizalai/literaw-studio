@@ -24,7 +24,7 @@
 |---|---|---|---|---|---|
 | SPEC-P01 | RAW decode + metadata + embedded preview (7 hãng) | F01 | Integration test mỗi hãng; fuzz parser | S | S1 |
 | SPEC-P02 | Processing graph, parameter model, node cache, invalidation | F04 | Property test (cache đúng), bench | O/S | S1–S2 |
-| SPEC-P03 | Demosaic GPU (RCD/AMaZE Bayer, Markesteijn X-Trans) | P01,P02 | Golden (ΔE vs reference), bench | S | S2 |
+| SPEC-P03 | Demosaic GPU (RCD/`hq` Menon 2007 clean-room Bayer, Markesteijn X-Trans) | P01,P02 | Golden (ΔE vs reference), bench | S | S2 |
 | SPEC-P04 | Color pipeline: camera matrix/DCP, working space Rec.2020 linear, output ICC (lcms2) | P03 | ColorChecker ΔE00, CPU≈GPU | O/S | S2 |
 | SPEC-P05 | WB + Exposure + Tone (HL/Sh/W/B local tone) + Presence (Texture/Clarity/Dehaze/Vib/Sat) | P04 | Golden + property (monotonic) | S | S2 |
 | SPEC-P06 | Tone curve (parametric + point, RGB/R/G/B) | P05 | Property (monotonic, endpoints) | S/H | S3 |
@@ -35,6 +35,7 @@
 | SPEC-P11 | Preview pyramid, tile export, memory budget | P02,F02 | Bench RAM/latency (NFR) | O/S | S3 |
 | SPEC-P12 | Export encoders (JPEG/TIFF/PNG, HEIF/AVIF Should) + metadata + ICC embed | P11 | Integration, ΔE preview≈export | S | S3 |
 | SPEC-P13 | Sidecar `.literaw.json` (schema, version, migration, autosave) + History/Snapshot | F04 | JSON Schema validate, migration tests | S/H | S2–S3 |
+| SPEC-P14 | Non-RAW codecs (FR-002, IMP-RAW-005/006, TC-INT-RAW-018): JPEG/TIFF/PNG/WebP/HEIF decode | P01 | Round-trip, fuzz decode, ICC giữ nguyên | S | S3 |
 
 ## Nhóm M — Mask, AI & Heal (Sprint 4–5)
 | ID | Tên | Phụ thuộc | Exec-spec | Agent | Sprint |
@@ -90,7 +91,7 @@
 | SPEC-D06 | Telemetry opt-in + privacy | F06 | Unit: no PII payload | S | S9 |
 | SPEC-D07 | Third-party notices + SBOM (CycloneDX) | all | SBOM job | H | S10 |
 
-**Tổng:** 7 F + 13 P + 6 M + 7 R + 5 L + 9 U + 7 D = **54 spec**. Spec chưa thuộc 1.0 (R07, L05) giữ ở trạng thái Draft.
+**Tổng:** 7 F + 14 P + 6 M + 7 R + 5 L + 9 U + 7 D = **55 spec**. Spec chưa thuộc 1.0 (R07, L05) giữ ở trạng thái Draft.
 
 ## Đồ thị phụ thuộc chính
 ```mermaid

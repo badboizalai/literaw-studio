@@ -8,6 +8,8 @@ deciders: []              # Tech Lead (chờ), Legal (license), QA/Release (CI)
 
 > **Cập nhật 2026-12-16:** đã đo trên `windows-latest` (MSVC 14.52, run 49886965805): route A/B/C đều decode 10/10 file, mosaic + metadata trùng Linux 0 khác biệt; route B build cold 145 s, DLL 1,16 MB (tổng 2,03 MB kèm libz/jpeg62). Chi tiết: `specs/features/SPEC-F01-spike-libraw-build/verification.md` §0b. Trạng thái: **Accepted 2026-12-17** (PO ủy quyền duyệt thay Tech Lead + Legal, SQ5; Legal xác nhận license LibRaw bằng văn bản trước GA).
 
+> **Chốt 2026-12-17 (Q-F01-01..07):** DLL động ở mọi cấu hình Windows (route B); license nhánh **LGPL-2.1** (Legal xác nhận trước P01 Approved); ghim **0.22.3**; commit sẵn bindings (`regen-bindings` để sinh lại); **OpenMP tắt**; CI ghim **`windows-2022`** cho release/nightly + job canary `windows-latest`; bindgen/vcpkg/CMake wrapper là dev/CI-only qua license gate.
+
 ## Bối cảnh và vấn đề
 RISK-001 (build LibRaw cho MSVC) là rủi ro số 1 của đường găng. ADR-004 (LibRaw + bindgen) tự mâu thuẫn "build tĩnh" vs "DLL động"; `01_CI_CD.md` nightly dùng triplet tĩnh, release dùng DLL; `02_DEV_ENV_WSL.md` §5 dùng `cc` trong `build.rs`. DEC-002 đã quyết **DLL trên Windows**, Linux dev cho phép tĩnh/hệ thống. ADR này giải quyết mâu thuẫn bằng một quy tắc: **LibRaw là thư viện động trên Windows ở mọi cấu hình (kể cả test/nightly)**, và chọn cách build cụ thể.
 
@@ -61,4 +63,4 @@ RISK-001 (build LibRaw cho MSVC) là rủi ro số 1 của đường găng. ADR-
 - Xấu: phiên bản khác bản ghim (0.21.2), layout/bindings phải regen từ header hệ thống; kết quả khác ở X-T5/GFX100S.
 ## Liên kết
 - SPEC-F01: `specs/features/SPEC-F01-spike-libraw-build/{spec,plan,verification}.md`; hợp đồng `contracts/raw-sys-build.md`
-- ADR-001, ADR-004, ADR-009; DEC-002, DEC-016, DEC-017, DEC-018 (ADR-014 (đề xuất)), DEC-022; RISK-001, RISK-015
+- ADR-001, ADR-004, ADR-009; DEC-002, DEC-016, DEC-017, DEC-018 (ADR-014), DEC-022; RISK-001, RISK-015

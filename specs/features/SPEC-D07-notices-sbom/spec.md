@@ -53,6 +53,7 @@ Bản cài LiteRAW đóng gói hàng trăm crate Rust, gói npm trong webview, D
 | REQ-D07-12 | Ubiquitous | Mọi chuỗi giao diện của màn hình Giấy phép SHALL dùng key i18n vi/en; nội dung license (văn bản pháp lý gốc) SHALL hiển thị nguyên văn tiếng Anh/ngôn ngữ gốc, kèm một câu giải thích tiếng Việt cho mục LibRaw/LGPL. | Constitution 5.1, NFR-057 |
 | REQ-D07-13 | Optional | WHERE job `nightly.yml` chạy, hệ thống SHALL sinh SBOM từ `main` (không upload), chạy `osv-scanner --sbom` và đăng báo cáo lỗ hổng (không chặn) dưới dạng artefact + tóm tắt. | 07_SEC §7 |
 | REQ-D07-14 | Ubiquitous | SBOM và notices SHALL không chứa đường dẫn tuyệt đối của máy build, tên người dùng runner, biến môi trường hay secret; đường dẫn tệp trong SBOM SHALL tương đối với gốc bundle. | Constitution 1.4, 06_ENV §3 |
+| REQ-D07-15 | Unwanted | IF gói npm production của `ui/` (từ `pnpm-lock.yaml`) có license thiếu/`UNLICENSED`/ngoài npm allowlist THEN `tools/notices check` SHALL fail (kiểm license npm do D07 sở hữu bằng công cụ dev-only đọc lockfile, không thêm vào bản phân phối; F00 chỉ giữ `pnpm audit` + `cargo deny` — Q7 F00). | Constitution 8.1, F00 Q7 |
 
 ## 4. Tiêu chí chấp nhận (Given/When/Then)
 - **AC-D07-01** (REQ-D07-01, -02) — Given fixture workspace nhỏ (3 crate, 2 gói npm, 1 DLL, 1 font, 1 model), When `tools/notices generate`, Then danh sách có đúng 7 component phân phối, dev-dependency nằm trong SBOM với `scope: excluded` và vắng khỏi notices; purl trùng được gộp.
@@ -77,6 +78,8 @@ Bản cài LiteRAW đóng gói hàng trăm crate Rust, gói npm trong webview, D
   - Kiểm chứng: TC-E2E-SBOM-001, TC-PERF-SBOM-001
 - **AC-D07-11** (REQ-D07-13) — Given nightly, Then artefact `osv-report.json` + tóm tắt số lỗ hổng theo mức; job không fail khi có lỗ hổng (gate thuộc `cargo audit`/`deny`).
   - Kiểm chứng: TC-INT-SBOM-007
+- **AC-D07-12** (REQ-D07-15) — Given fixture `pnpm-lock.yaml` có gói MIT, gói `UNLICENSED` và gói GPL-3.0, When `tools/notices check`, Then exit ≠ 0 và báo đúng 2 gói vi phạm với tên + license; bỏ chúng → exit 0; công cụ không có trong bundle phân phối.
+  - Kiểm chứng: TC-UNIT-SBOM-008 (đề xuất)
 
 ## 5. Ngân sách phi chức năng
 | Chỉ số | Mục tiêu | Cách đo | TC |

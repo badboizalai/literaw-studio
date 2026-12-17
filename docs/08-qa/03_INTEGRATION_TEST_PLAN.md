@@ -25,8 +25,8 @@ Mục tiêu: decode đúng kích thước, metadata, black/white level, CFA patt
 | TC-INT-RAW-007 | **Nikon NEF** (Z6 II/Z8, High Efficiency, lossless compressed, D850) | Decode; HE* nếu LibRaw hỗ trợ — nếu không, lỗi thân thiện + gợi ý | Pass hoặc Expected-fail có thông báo | H |
 | TC-INT-RAW-008 | **DNG** (Adobe DNG converter, điện thoại, Leica, linear DNG, lossy DNG) | Decode; DNG ColorMatrix/ForwardMatrix áp dụng | Pass | H |
 | TC-INT-RAW-009 | Panasonic RW2, Olympus ORF, Nikon NRW | Decode | Pass | M |
-| TC-INT-RAW-010 | Embedded JPEG preview: lấy ra < 150ms, đúng orientation, màu sRGB | thời gian + hash | Pass | H |
-| TC-INT-RAW-011 | Camera mới nhất không có trong LibRaw build → fallback `rawler`; nếu cả hai fail → thông báo i18n | Fallback hoạt động | Pass | M |
+| TC-INT-RAW-010 | Embedded JPEG preview: lấy ra ≤ 120 ms p95 (Q-P01-06), đúng orientation, màu sRGB | thời gian + hash | Pass | H |
+| TC-INT-RAW-011 | Camera mới nhất không có trong LibRaw build → thông báo i18n kèm gợi ý chuyển DNG (không ship rawler; Q-P01-04) | Thông báo i18n + gợi ý DNG | Pass | M |
 | TC-INT-RAW-012 | File RAW bị cắt ngắn 50% / header hỏng / 0 byte | Err có kiểm soát, không panic/segfault, UI nhận lỗi | Pass | H |
 | TC-INT-RAW-013 | So sánh LibRaw vs `rawler` trên cùng bộ ảnh: kích thước, black/white level, CFA | Cùng kết quả (dung sai ghi nhận) | Pass | M |
 | TC-INT-RAW-014 | Metadata đa dạng: EXIF ống kính, GPS, IPTC UTF-8 tiếng Việt | Đúng | M |
@@ -71,7 +71,7 @@ Nguyên tắc: pipeline CPU (reference, f32 chính xác) là oracle; GPU (wgpu W
 
 | ID | Kịch bản | Metric | Ngưỡng | Pri |
 |---|---|---|---|---|
-| TC-INT-PIPE-001 | Demosaic Bayer (RCD/AMaZE) CPU vs GPU, ảnh chart | ΔE2000 mean / p99 | <= 0.3 / <= 1.0 | H |
+| TC-INT-PIPE-001 | Demosaic Bayer (RCD/hq Menon 2007 clean-room; `amaze` chỉ là alias nạp cũ) CPU vs GPU, ảnh chart | ΔE2000 mean / p99 | <= 0.3 / <= 1.0 | H |
 | TC-INT-PIPE-002 | Demosaic X-Trans (Markesteijn 3-pass) CPU vs GPU | ΔE2000 mean / p99 | <= 0.5 / <= 1.5 (cho phép khác biệt ở cạnh) | H |
 | TC-INT-PIPE-003 | WB + exposure + contrast + HL/Sh/W/B | ΔE2000 max | <= 0.5 | H |
 | TC-INT-PIPE-004 | Tone curve + HSL 8 band + Color Grading | ΔE2000 mean / p95 | <= 0.3 / <= 0.8 | H |

@@ -37,11 +37,11 @@ Giá trị ngoài gamut đích: chuyển sang **Oklab/Okhsl**, giảm chroma gi�
 2. **Ma trận trong DNG / LibRaw (`rgb_cam`, `cam_xyz`)** cho RAW khác. Dựa bảng của dcraw/LibRaw `adobe_coeff`.
 3. **Profile nội bộ "VN Neutral"** (dự án tự xây): chạy trên chart (ColorChecker/SG) chụp bằng các body phổ biến (Sony A7 III/IV, Canon R6, Nikon Z6, Fuji X-T5/X-T30) → tối ưu ma trận 3×3 + LUT hue-sat 36×8×3 nhẹ nhằm cho **tông da châu Á** trung tính, ít ngả vàng/xanh lá. Dữ liệu chart + script tạo profile commit trong `tools/profile-gen/`; dùng dữ liệu thu thập bởi chính dự án, **không** bóc từ Adobe/Camera Raw.
 ### 2.2 Công thức
-Cho illuminant CCT `T` (từ WB): `M(T) = α·M1 + (1−α)·M2`, `α = (1/T − 1/T2)/(1/T1 − 1/T2)` (nội suy theo mired). ForwardMatrix ưu tiên: `CAM→XYZ_D50 = FM(T)·diag(1/(cam_neutral))`. HueSatMap áp trong không gian HSV của **ProPhoto linear → ProPhoto-gamma 1.8** như quy định DNG spec (§ "Hue/Sat map").
+Cho illuminant CCT `T` (từ WB): `M(T) = α·M1 + (1−α)·M2`, `α = (1/T − 1/T2)/(1/T1 − 1/T2)` (nội suy theo mired). ForwardMatrix ưu tiên: `CAM→XYZ_D50 = FM(T)·diag(1/(cam_neutral))`. HueSatMap áp trong không gian HSV của **ProPhoto linear → ProPhoto-gamma 1.8** như quy định DNG spec (chỉ nội bộ bước áp DCP; không gian làm việc vẫn là Rec.2020 — DEC-019) (§ "Hue/Sat map").
 ### 2.3 Danh sách profile phát hành
 | ID | Mục đích | Nguồn |
 |---|---|---|
-| `adobe_standard_like` | Gần LR "Adobe Color" (khi không có DCP) | ma trận + tone curve nhẹ tự dựng |
+| `camera_matrix` | Gần LR "Adobe Color" (khi không có DCP) | ma trận + tone curve nhẹ tự dựng |
 | `vn_neutral` | Mặc định chân dung, da châu Á | tự dựng |
 | `vn_portrait_soft` | Tương phản thấp, highlight roll-off mềm | tự dựng |
 | `flat_log` | Cho grade LUT ngoài | linear→log |
@@ -75,13 +75,13 @@ Preset phim "kiểu Á": **Fuji-like cool-teal shadow, lift đen, lì (Morandi),
 Mục tiêu: Look màu mạnh (teal-orange, xanh phim) **không làm da ngả xanh/xám/cam gắt**.
 1. Ước lượng trọng số da `w_skin ∈ [0,1]` mỗi pixel, hai tầng:
    - **Hue-band (mọi ảnh, rẻ):** trong **Okhsl**, hue h ∈ [15°, 55°] (đỏ-cam→vàng cam), saturation s ∈ [0.15, 0.75], lightness l ∈ [0.15, 0.95]; trọng số = tích smoothstep hai đầu (biên mềm 8° / 0.08). Bao phủ đa số tông da châu Á (vàng-hồng, olive). Có thể bổ sung "skin locus" thống kê trong không gian Cb/Cr.
-   - **Face-parsing (khi có, chính xác):** class `skin` (+ neck) từ BiSeNet nhân với hue-band để loại tường gỗ/áo cam: `w = w_hue · mask_ai`.
+   - **Face-parsing (khi có, chính xác):** class `skin` (+ neck) từ Track A (MediaPipe, DEC-004) nhân với hue-band để loại tường gỗ/áo cam: `w = w_hue · mask_ai`.
 2. Áp dụng: `out = lerp(lut(c), c_graded_neutral, protect · w_skin)` trong đó `c_graded_neutral` = c sau tone/exposure nhưng **chưa** qua hue shift của LUT; thêm tuỳ chọn `skin_hue_clamp`: giới hạn dịch hue da ≤ ±6°, chroma da ∈ [0.8,1.15]× gốc, lightness ≤ ±5%.
 3. UI: slider "Bảo vệ tông da" 0–100 (mặc định 60 cho preset VN; 0 cho creative).
 4. Test: bộ da (≥ 60 ảnh chân dung, Fitzpatrick II–V, hầu hết da Á) — metric: hue da lệch ≤ 8° và ΔE00 giữa da trước/sau ≤ ngưỡng của preset (khai báo `skin_delta_max`).
 
 ## 5. Tone mapping & scene→display
-- **Scene-referred:** các node exposure/WB/HSL/grade làm việc trên linear; trước curve áp "display rendering transform":
+- **Scene-referred:** các node exposure/WB/HSL/grade làm việc trên linear; DRT (display rendering transform) **chỉ áp ở N18** (output transform); N09 chỉ encode/decode quanh LUT curve, không tone-map (Q-P05-03):
   `y = filmic(x)` — tham số: middle grey 0.18→0.18 sRGB-ish, toe, shoulder (rational-spline kiểu darktable "filmic v7" đơn giản hóa 3 tham số: `white_rel_ev`, `black_rel_ev`, `contrast`). Mặc định "Adobe-like" với nhẹ S-curve.
 - **Highlight roll-off mềm** (shoulder) để da sáng không cháy cứng: shoulder bắt đầu 0.80 display.
 - **Chế độ "Basic" của LR (Highlights/Shadows…)** map sang N08 qua bảng chuyển đổi hệ số (06_DATA_MODEL §xmp).

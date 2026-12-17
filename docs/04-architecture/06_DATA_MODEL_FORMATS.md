@@ -74,14 +74,14 @@
 ## 2. Edit history & snapshots
 ```json
 {"history": {"head": 3, "entries": [
-  {"i": 1, "t": "2026-03-01T10:00:02Z", "label_key": "history.wb.set", "patch": [{"op":"replace","path":"/params/wb/temp_k","value":5600,"old":5200}]},
-  {"i": 2, "t": "…", "label_key": "history.tone.shadows", "patch": [{"op":"replace","path":"/params/tone/shadows","value":25,"old":0}]},
-  {"i": 3, "t": "…", "label_key": "history.preset.apply", "meta": {"preset_id": "vn_cream_film"}, "patch": ["…"]}
+  {"i": 1, "t": "2026-03-01T10:00:02Z", "label_key": "edit.basic.temp_k", "patch": [{"op":"replace","path":"/params/wb/temp_k","value":5600,"old":5200}]},
+  {"i": 2, "t": "…", "label_key": "edit.basic.shadows", "patch": [{"op":"replace","path":"/params/tone/shadows","value":25,"old":0}]},
+  {"i": 3, "t": "…", "label_key": "common.history.preset_apply", "meta": {"preset_id": "vn_cream_film"}, "patch": ["…"]}
 ]}}
 ```
 - Entry của lô chép/dán/đồng bộ (U08) có `label_key = common.history.paste_settings` và `batch_id` (= `meta.last_batch_id` lúc ghi, tùy chọn, CHG-008).
 - Dạng **JSON-Patch (RFC 6902) có `old`** (để undo không cần giữ state cũ). Gộp thay đổi liên tiếp cùng `path` trong 800 ms (coalesce — kéo slider chỉ thành 1 entry).
-- Giới hạn: giữ **200 entry** gần nhất; cũ hơn gộp thành 1 "baseline" snapshot ẩn.
+- Giới hạn: giữ **≥ 1 000 entry** gần nhất (REQ-P13-20, RAM ≤ 16 MB; sidecar chỉ lưu 50 entry cuối; tool-leaf hoặc `common.history.*` làm `label_key`, Q-P13-05); cũ hơn gộp thành 1 "baseline" snapshot ẩn.
 - **Snapshot** (người dùng đặt tên): lưu **toàn bộ params** inline (sparse) — độc lập history. Tối đa 20/ảnh. Có "Virtual copy" (v1): nhiều phiên bản params cho cùng RAW → `versions[]` (v1, ngoài MVP).
 - History có thể tắt lưu vào sidecar (cài đặt "Không lưu lịch sử vào file") — mặc định bật 50 entry cuối khi lưu; đầy đủ trong RAM.
 
@@ -232,7 +232,7 @@ guide/
   vi/…md   en/…md       # sổ hướng dẫn (markdown + front-matter)
   index.json            # cấu trúc mục lục + từ khóa tìm kiếm
 ```
-- Key phân cấp, namespace ổn định: `tool.<id>.name`, `tool.<id>.tooltip.short`, `tool.<id>.tooltip.detail`, `tool.<id>.tooltip.tip`, `tool.<id>.tooltip.shortcut_note`, `param.<path>.label`, `error.<code>`, `history.*`, `ui.*`, `guide.*`, `preset.<id>.name`.
+- Key schema (b) (Q-F05): JSON lồng, `<module>.<tool>.<field>` với `field` ∈ {`label`, `tooltip_short`, `tooltip_long`, `guide_anchor`}; `module` ∈ {view, edit, retouch, effects, preset, context, library, batch, export, common}; lỗi `common.error.<code_snake>`, lịch sử `common.history.*`.
 - ICU MessageFormat cho số nhiều/biến (`{count, plural, one {# ảnh} other {# ảnh}}`; tiếng Việt không số nhiều nhưng khung có sẵn).
-- Tooltip schema (mỗi tool): `name`, `short` (≤ 80 ký tự), `detail` (≤ 400), `tip`, `range`, `shortcut`, `learn_more` (guide anchor), `when_to_use` (ngữ cảnh: chân dung/cưới/phong cảnh).
+- Tooltip schema (mỗi tool): `label` (≤ 28), `tooltip_short` (≤ 80), `tooltip_long` (≤ 600), `guide_anchor` (Q-F05).
 - CI: script `tools/i18n-check` — mọi key có đủ ở tất cả locale; không key thừa; không chuỗi cứng trong UI (eslint rule); placeholder khớp giữa locale.

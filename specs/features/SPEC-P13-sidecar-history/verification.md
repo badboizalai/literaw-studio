@@ -36,6 +36,7 @@ date:
 | AC-P13-25 | REQ-P13-34, -35, -38 | TC-UNIT-SIDE-016, -020, -023, -024 | Chưa chạy | |
 | AC-P13-26 | REQ-P13-36, -37, -39, -40 | TC-UNIT-SIDE-025 (đề xuất) | Chưa chạy | |
 | AC-P13-27 | REQ-P13-41, -42 | TC-UNIT-SIDE-026 (đề xuất), TC-INT-BAT (U08) | Chưa chạy | |
+| AC-P13-28 | REQ-P13-43 | TC-UNIT-SIDE-027 (đề xuất) | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-SIDE-007…016 (016 = fuzz, loại F; mở rộng proptest `migrate_v1_to_v2`/`v2_to_v3`), TC-UNIT-SIDE-020 (migrate face_index), -021 (ghép faceId/IoU/unbound), -022 (round-trip v2/v3 + `maskset_hash`), -023 (mở v2/v3 bởi app cũ → readonly), -024 (migrate rating −1 → reject), -025 (heal ≤ 1000 op, retouch nguyên, `context_id`), -026 (`last_batch_id`: round-trip, giữ trường lạ, `edited_after_batch`), TC-INT-IO-016, TC-PERF-SIDE-001…003.
 

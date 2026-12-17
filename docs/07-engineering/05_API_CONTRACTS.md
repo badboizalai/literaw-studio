@@ -14,7 +14,7 @@
 interface IpcError { code: ErrorCode; messageKey: string; params?: Record<string, string|number>;
                      severity: 'info'|'warning'|'error'|'fatal'; recoverable: boolean; detail?: string /* chỉ log, không hiển thị */ }
 ```
-- Định danh: `imageId: string` (ổn định, từ `images.id` hoặc blake3 path), `sessionId: string` (ảnh đang mở), `jobId: string`, `maskId`, `layerId`.
+- Định danh: `imageId: string` = `"i" + blake3(đường dẫn chuẩn hoá)` (DEC-044; đổi tên/di chuyển file = ảnh mới), `sessionId: string` (ảnh đang mở), `jobId: string`, `maskId`, `layerId`.
 - **Mutation** trả `{ paramsVersion: number }`; UI bỏ qua event cũ có `version` nhỏ hơn.
 - Command nặng trả ngay `jobId` + sự kiện tiến độ (`job://progress|done|failed|cancelled`).
 - Phiên bản API: `app_get_info().apiVersion` (semver); UI kiểm tương thích khi khởi động.
@@ -47,6 +47,7 @@ interface IpcError { code: ErrorCode; messageKey: string; params?: Record<string
 | `E_LICENSE_EXPIRED` | `common.error.license_expired` | Hết hạn trial/không áp dụng | ✔ |
 | `E_UPDATE_SIGNATURE` | `common.error.update_signature` | Chữ ký cập nhật sai | – |
 | `E_NETWORK_OFF` | `common.error.network_off` | Chế độ offline/không có mạng | ✔ |
+| `E_API_VERSION` | `common.error.api_version` | UI/core lệch `apiVersion` major — lỗi chặn khi khởi động (SPEC-F04 REQ-F04-13; Q-F04-03) | – |
 | `E_CONSENT_REQUIRED` | `common.error.consent_required` | Chưa đồng ý xử lý dữ liệu nhóm người cho thư mục (CHG-008) | ✔ |
 | `E_INVALID_STATE` | `common.error.invalid_state` | Thao tác không hợp lệ với trạng thái job hiện tại (CHG-008) | ✔ |
 | `E_TIMEOUT` | `common.error.timeout` | Quá thời hạn (vd. `gpu_select`; CHG-009) | ✔ |
@@ -54,6 +55,11 @@ interface IpcError { code: ErrorCode; messageKey: string; params?: Record<string
 ## 3. App & Settings
 | Command | Params | Return | Lỗi | Ghi chú |
 |---|---|---|---|---|
+| `app_ping` | – | `{}` | – | round-trip p95 ≤ 1 ms (SPEC-F04; Q-F04-03) |
+| `app_get_state` | – | `{pendingOpen?, safeMode, …}` | – | UI resync sau reload webview (F04 REQ-F04-15; F06) |
+| `job_cancel` | `{jobId}` | `{}` | `E_NOT_FOUND`, `E_INVALID_STATE` | chung cho mọi job; dừng ≤ 200 ms, phát `job://cancelled` (F04 REQ-F04-11) |
+| `app_log_frontend` | `{level, message, stack?}` | `void` | – | ≤ 20 bản ghi/phút, ≤ 4 KB/bản (F06 REQ-F06-15) |
+| `dev_debug_*` | tuỳ lệnh | – | – | **chỉ build test/dev** (`cfg(any(test, feature="debug-commands"))`), không có trong release (Q-F04-03) |
 | `app_get_info` | – | `{version, apiVersion, build, os, gpu:{name, vendor, backend, vramMb, f16}, aiProviders:string[], cpuCores, ramMb}` | – | gọi lúc khởi động |
 | `settings_get` | – | `Settings` (06 §7, schema v2) | – | báo cáo nạp/migrate qua `settings_load_report` (giữ chữ ký `Settings`, CHG-009 phương án đề xuất) |
 | `settings_set` | `{patch: Partial<Settings>}` | `Settings` | `E_INVALID_ARG` (kèm `pointer` JSON Pointer) | phát `settings://changed {paths[]}` (JSON Pointer) |

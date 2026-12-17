@@ -1,9 +1,11 @@
 # ADR-013 (đề xuất) — AI inference backend: ORT+DirectML mặc định, ORT CPU fallback, tract tùy chọn, WinML qua feature flag
 - **Chủ sở hữu:** Tech Lead + AI Eng | **Ngày:** 2026-12-16 | **Status:** **Accepted (có điều kiện) 2026-12-17** — dựa trên spike SPEC-F03 (nhánh `spike/f03-ai-runtime`); CPU + fallback GPU→CPU đã chứng minh; **điều kiện: đo DirectML trên Windows có GPU (F03 `--features directml`) trước khi bật mặc định**
 - **Cập nhật / supersede một phần:** [ADR-006](ADR-006-onnx-runtime-directml.md) (không sửa ADR-006; ADR này chỉ bổ sung khi được Accepted)
-- **Số hiệu:** F03 → ADR-013 theo DEC-003 và `specs/README.md` (ADR-011 = F01 LibRaw, ADR-012 (đề xuất) = F02 preview sink). Đã xác nhận khi tích hợp vào main (2026-12-16).
+- **Số hiệu:** F03 → ADR-013 theo DEC-003 và `specs/README.md` (ADR-011 = F01 LibRaw, ADR-012 = F02 preview sink (Accepted 2026-12-17)). Đã xác nhận khi tích hợp vào main (2026-12-16).
 - **Bằng chứng:** `specs/features/SPEC-F03-spike-ai-runtime/verification.md`, `spikes/ai-bench/results/wsl-cpu/*.json`, `spikes/ai-bench/WINML_NOTES.md`, `models/models.lock.json`
 - **Liên quan:** DEC-004, DEC-008, DEC-033, DEC-035; RISK-005; BLK-008; SPEC-M02/M03/M04
+
+> **Chốt 2026-12-17 (Q-F03-04/06, DEC-052):** phân phối `DirectML.dll` trong ứng dụng theo EULA §1a (Legal xác nhận trước M02 Approved); **không dùng WinML ở MVP**; **CPU fp32 là mặc định** cho tới khi DirectML qua gate parity trên GPU thật; weights Selfie Multiclass giữ `ship:false`, lùi Selfie Segmenter 2 lớp nếu chưa có xác nhận văn bản trước M-Beta.
 
 ## Context
 ADR-006 chọn ORT + DirectML (crate `ort`) với CPU fallback; PROJECT_BRIEF v0.2 báo DirectML ở chế độ bảo trì và yêu cầu đánh giá WinML, `tract`, và Track A (MediaPipe Face Landmarker + Selfie Multiclass). Spike chạy phần Linux/CPU: chuyển TFLite→ONNX, parity, pipeline Rust, đo ORT CPU và tract. **Chưa có Windows/GPU** nên O1 (DML), O2 (WinML), VRAM, driver iGPU, CI chưa kiểm.

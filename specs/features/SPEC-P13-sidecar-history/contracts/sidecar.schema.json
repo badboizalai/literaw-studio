@@ -8,6 +8,7 @@
   "properties": {
     "$schema": { "const": "https://literaw.app/schema/sidecar/3.json" },
     "schema_version": { "type": "integer", "minimum": 1, "description": "Loader đọc ≤ CURRENT, ghi luôn CURRENT; > CURRENT → readonly (REQ-P13-06). Validate theo schema này chỉ áp cho bản đã migrate về 3 (v1→v2: CHG-002/004; v2→v3: CHG-006)." },
+    "process_version": { "type": "integer", "minimum": 1, "default": 1, "description": "Phiên bản bộ hằng DRT/tone (SPEC-P05); ghi lần đầu, giữ nguyên; thiếu = 1; > hỗ trợ → readonly (REQ-P13-43, Q-P05-13)." },
     "app": {
       "type": "object",
       "required": ["name", "version"],

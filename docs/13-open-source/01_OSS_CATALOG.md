@@ -241,12 +241,13 @@ Môi trường rà soát **không truy cập được GitHub GraphQL/REST API, H
 | 13 | i18n | Paraglide JS (vi/en) | MIT ✔ | Notice | i18next |
 | 14 | Guide/search | markdown-it + DOMPurify + minisearch | MIT ✔ | Notice | flexsearch |
 | 15 | Font | Be Vietnam Pro + Inter | OFL-1.1 ✔ | Kèm OFL, không bán riêng | Noto Sans |
-| 16 | Storage | rusqlite, serde, schemars, jsonschema, quick-xml | MIT/Apache ✔ | Notice | redb |
-| 17 | Test | nextest, insta, proptest, criterion, cargo-fuzz, llvm-cov, mutants; Vitest, Playwright, tauri-driver; NVIDIA FLIP; image-compare | MIT/Apache/BSD ✔ | Dev-only | — |
+| 16 | Storage | rusqlite, serde, serde_json, schemars, jsonschema, quick-xml, blake3, memmap2, trash, notify, tokio-util, rayon, ryu (kiểm tra license từng crate; thêm `cargo deny`) (DEC-018, Q-P01-02, Q-P01-03) | MIT/Apache ✔ | Notice | redb |
+| 17 | Test | nextest, insta, proptest, criterion, cargo-fuzz, llvm-cov, mutants; Vitest, Playwright, tauri-driver; ESLint, eslint-plugin-svelte, typescript-eslint; NVIDIA FLIP; image-compare | MIT/Apache/BSD ✔ | Dev-only | — |
 | 18 | Test data | raw.pixls.us `data-unique` (CC0) | CC0 ✔² | Lưu nguồn | Tự chụp |
-| 19 | Quan sát | tracing, minidumper+crash-handler, sentry (opt-in), tracy (dev) | MIT/Apache/BSD ✔ | Notice; opt-in | Log file cục bộ |
-| 20 | Đóng gói | Tauri bundler + NSIS + minisign + cargo-about + git-cliff ; Azure Trusted Signing | MIT/Apache ✔ | THIRD_PARTY_NOTICES tự sinh | cargo-dist |
+| 19 | Quan sát | tracing, tracing-subscriber, tracing-tracy (dev), minidumper+crash-handler, sentry (opt-in), tracy (dev) | MIT/Apache/BSD ✔ | Notice; opt-in | Log file cục bộ |
+| 20 | Đóng gói | Tauri bundler + NSIS + minisign + cargo-about + git-cliff + zip ; Azure Trusted Signing | MIT/Apache ✔ | THIRD_PARTY_NOTICES tự sinh | cargo-dist |
 | 21 | Quy trình | spec-kit / OpenSpec (chọn 1) + cucumber-rs | MIT ✔ | — | BMAD |
+| 22 | Build/CI phụ trợ (dev/CI-only, không ship) | bindgen, vcpkg, CMake wrapper (build LibRaw); webview2-com, windows, qoi (chỉ dev/test) | MIT/Apache/BSD ✔ | Không vào installer; `cargo deny` chặn nếu lọt vào dependency runtime | — |
 
 ### Điểm cần Legal/Tech Lead xử lý (rút ra từ rà soát)
 1. **Tauri crates.io hiện ở 3.0 alpha** (2026-12) — dự án phải ghim 2.x.
@@ -254,3 +255,7 @@ Môi trường rà soát **không truy cập được GitHub GraphQL/REST API, H
 3. **lensfun LGPL-3.0**: ưu tiên tự cài đặt model biến dạng và chỉ đọc DB CC-BY-SA tách file.
 4. **Model**: không model nào được vào `models.lock.json` nếu chưa điền 3 license (code, weights, dataset) — xem `02`.
 5. Không dùng các nguồn AGPL/GPL (exiv2, rexiv2, dng, dssim, G'MIC, RapidRAW, darktable…) ngoài LEARN.
+6. Đặt tên không-gian màu: dùng "AdobeRGB-compatible (1998)", không dùng thương hiệu "Adobe RGB" làm tên sản phẩm.
+7. Dữ liệu phổ ColorChecker (X-Rite/BabelColor): xác minh quyền dùng/tái phân phối trước khi đưa vào `testdata/`; ưu tiên số liệu công bố tự do.
+8. Bằng sáng chế: rà soát guided filter, dark channel (haze), local Laplacian (LLF) — LLF đặt sau feature flag cho đến khi Legal duyệt.
+9. SPEC-D07: kiểm tra license npm (license-checker) song song `cargo deny`/`cargo-about`.

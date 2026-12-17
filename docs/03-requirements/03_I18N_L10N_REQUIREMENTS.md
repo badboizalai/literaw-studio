@@ -27,32 +27,32 @@
 - Fallback: locale người dùng → en → hiển thị key (dev) / chuỗi en (prod).
 
 ## 3. Quy ước đặt key
-Cú pháp: `<module>.<section>.<name>.<kind>` — chữ thường, `.` phân cấp, `camelCase` trong tên, **không dùng chuỗi tự nhiên làm key**.
+Cú pháp: `<module>.<tool>.<field>.<kind>` (schema (b), khớp `03_TOOLTIP_SYSTEM_SPEC §5` + `locales/*.json`; Q-F05-01, Q-F00-Q3) — chữ thường, `.` phân cấp, `_` cho phép trong segment (snake_case), **không dùng chuỗi tự nhiên làm key**.
 
 | Kind | Ý nghĩa | Giới hạn | Ví dụ |
 |---|---|---|---|
 | `.label` | Nhãn hiển thị | ≤ 28 ký tự (vi) | `develop.basic.exposure.label` = "Phơi sáng" |
-| `.tooltip.short` | Tooltip ngắn (hover 0,4 s) | ≤ 90 ký tự | `develop.basic.exposure.tooltip.short` |
-| `.tooltip.long` | Tooltip chi tiết (hover 1,2 s / Shift) | ≤ 600 ký tự; có cấu trúc | `develop.basic.exposure.tooltip.long` |
-| `.guide` | Id bài hướng dẫn liên kết | 1 id/bài | `develop.basic.exposure.guide` = `guide.develop.exposure` |
+| `.tooltip_short` | Tooltip ngắn (hover 0,4 s) | ≤ 80 ký tự (Q-F05-02) | `develop.basic.exposure.tooltip_short` |
+| `.tooltip_long` | Tooltip chi tiết (hover 1,2 s / Shift) | ≤ 600 ký tự; có cấu trúc | `develop.basic.exposure.tooltip_long` |
+| `.guide_anchor` | Id bài hướng dẫn liên kết | 1 id/bài | `develop.basic.exposure.guide_anchor` = `guide.develop.exposure` |
 | `.placeholder`/`.hint` | Gợi ý trường nhập | ≤ 60 | `export.naming.template.hint` |
-| `.error.<code>` | Thông báo lỗi | Kèm mã lỗi | `import.error.corruptFile` |
-| `.confirm` | Hộp xác nhận | | `history.resetAll.confirm` |
+| `common.error.<code_snake>` | Thông báo lỗi (Q-F04-01; bảng đổi tên ở `05_API_CONTRACTS §2`) | Kèm mã lỗi | `common.error.raw_decode` |
+| `.confirm` | Hộp xác nhận | | `common.history.resetAll.confirm` (Q-F05-09) |
 | `.unit` | Đơn vị | | `develop.basic.exposure.unit` = "EV" |
 
 **Ví dụ file `vi.json` (trích):**
 ```json
 {
   "develop.basic.exposure.label": "Phơi sáng",
-  "develop.basic.exposure.tooltip.short": "Làm ảnh sáng hoặc tối hơn toàn bộ.",
-  "develop.basic.exposure.tooltip.long": "**Phơi sáng (Exposure)** thay đổi độ sáng tổng thể theo đơn vị EV. Dùng khi ảnh thiếu/thừa sáng. Gợi ý: -0,3 đến +0,7 cho ảnh bình thường. Lỗi thường gặp: kéo quá cao làm cháy vùng sáng; hãy kết hợp Vùng sáng (Highlights).",
-  "develop.basic.exposure.guide": "guide.develop.exposure",
+  "develop.basic.exposure.tooltip_short": "Làm ảnh sáng hoặc tối hơn toàn bộ.",
+  "develop.basic.exposure.tooltip_long": "**Phơi sáng (Exposure)** thay đổi độ sáng tổng thể theo đơn vị EV. Dùng khi ảnh thiếu/thừa sáng. Gợi ý: -0,3 đến +0,7 cho ảnh bình thường. Lỗi thường gặp: kéo quá cao làm cháy vùng sáng; hãy kết hợp Vùng sáng (Highlights).",
+  "develop.basic.exposure.guide_anchor": "guide.develop.exposure",
   "library.grid.count": "{count, plural, =0 {Không có ảnh} other {# ảnh}}"
 }
 ```
-Cấu trúc nội dung `tooltip.long` (bắt buộc): (1) Là gì; (2) Khi nào dùng; (3) Giá trị gợi ý (theo ngữ cảnh/profile); (4) Lỗi thường gặp; (5) Phím tắt (nếu có).
+Cấu trúc nội dung `tooltip_long` (bắt buộc): (1) Là gì; (2) Khi nào dùng; (3) Giá trị gợi ý (theo ngữ cảnh/profile); (4) Lỗi thường gặp; (5) Phím tắt (nếu có).
 
-**Quy tắc đặt tên module:** `develop`, `library`, `import`, `export`, `mask`, `retouch`, `liquify`, `effects`, `preset`, `profile` (context), `batch`, `history`, `settings`, `help`, `onboarding`, `license`, `update`, `common`, `error`.
+**Danh sách module:** theo `03_TOOLTIP_SYSTEM_SPEC §5` (`edit`, `view`, …, `common`; Q-F05-02). Lỗi và lịch sử dùng namespace `common.*` (Q-F04-01, Q-F05-09).
 
 ## 4. Plural, giới tính, ghép chuỗi
 - Dùng ICU `plural` cho số lượng. Tiếng Việt không có dạng số nhiều nhưng vẫn khai báo `other`. Tiếng Anh cần `one`/`other`. Tiếng Trung chỉ `other`.
@@ -96,8 +96,8 @@ Layout dùng flex/grid co giãn; không phụ thuộc chiều dài chuỗi. Ki�
 | I18N-T01 | Chặn chuỗi hardcode trong `.svelte/.ts` (rule ESLint tùy chỉnh `no-literal-ui-string`) | ESLint |
 | I18N-T02 | So khớp key: mọi key trong `vi.json` phải có trong `en.json` và ngược lại | Script CI `i18n-check` |
 | I18N-T03 | Kiểm tra placeholder/ICU hợp lệ, cùng biến giữa các locale | Script CI |
-| I18N-T04 | Quy ước key (regex `^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$`) và đuôi bắt buộc `.label/.tooltip_short/.tooltip_long/.guide_anchor` cho control (DEC-007) | Script CI |
-| I18N-T05 | Giới hạn độ dài `.label` (≤ 28 vi) và `.tooltip.short` (≤ 90) | Script CI |
+| I18N-T04 | Quy ước key (regex `^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$`, cho phép `_`; Q-F00-Q3) và đuôi bắt buộc `.label/.tooltip_short/.tooltip_long/.guide_anchor` cho control (DEC-007) | Script CI |
+| I18N-T05 | Giới hạn độ dài `.label` (≤ 28 vi) và `.tooltip_short` (≤ 80; Q-F05-02) | Script CI |
 | I18N-T06 | Thuật ngữ bắt buộc từ glossary (kiểm tra danh sách từ cấm: "exposure" trong vi.json, v.v.) | Script CI |
 | I18N-T07 | Chụp ảnh màn hình mọi màn hình chính ở vi/en/pseudo, so sánh visual regression (Playwright) | Playwright |
 | I18N-T08 | Chuyển locale runtime: test E2E 100% chuỗi đổi | tauri-driver |
@@ -105,7 +105,7 @@ Layout dùng flex/grid co giãn; không phụ thuộc chiều dài chuỗi. Ki�
 
 ## 10. Quy trình dịch (Translation workflow)
 1. **Author (BA/UX)** thêm key vào `vi.json` (kèm ngữ cảnh/ảnh chụp trong PR).
-2. CI chạy `i18n-check`; key mới ở `en.json` mặc định `"@todo"`.
+2. CI chạy `i18n-check`; key mới ở `en.json` mặc định `"@todo"` — **chỉ trên nhánh tính năng; main luôn sạch** (Q-F05-05, TC-UNIT-I18N-002).
 3. **Dịch en:** dịch viên/Engineer + review song ngữ (SLA 3 ngày làm việc).
 4. **Review thuật ngữ:** đối chiếu 05_GLOSSARY.md; Trend Curator duyệt thuật ngữ màu/retouch.
 5. **Screenshot review:** QA chạy suite chụp ảnh vi/en/pseudo, người review kiểm tra tràn, dấu bị cắt.

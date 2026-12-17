@@ -9,7 +9,7 @@ use bytemuck::{Pod, Zeroable};
 use literaw_raw::{Cfa, RawImage};
 // Từ SPEC-P02 contracts/graph_types.rs + params_types.rs
 use literaw_core::graph::{CacheEntry, ExecError, NodeExec, NodeId, NodeInput, Quality, Roi};
-use literaw_core::params::{DemosaicMethod /* Auto|Rcd|Amaze|Markesteijn1|Markesteijn3 */, DevelopParams, HlMode};
+use literaw_core::params::{DemosaicMethod /* Auto|Rcd|Hq|Markesteijn1|Markesteijn3; alias nạp `amaze`→`hq` (Q-P03-01) */, DevelopParams, HlMode};
 
 // ───────────────────────────── Thuật toán ─────────────────────────────
 
@@ -27,7 +27,7 @@ pub enum DemosaicAlgo {
 impl DemosaicAlgo {
     /// impl_version theo thuật toán (plan §6). Đổi thuật toán → tăng số → cache miss.
     pub const fn impl_version(self) -> u32 {
-        match self { Self::HalfSize => 1, Self::Rcd => 1, Self::Hq => 1 /* AMaZE: 101 */, Self::Markesteijn1 => 1, Self::Markesteijn3 => 1 }
+        match self { Self::HalfSize => 1, Self::Rcd => 1, Self::Hq => 1 /* HQ_MENON=1 (Menon 2007 clean-room, Q-P03-01) */, Self::Markesteijn1 => 1, Self::Markesteijn3 => 1 }
     }
     /// Halo (px tại L0) — REQ-P03-11; xác minh bằng TC-UNIT-DEMOS-003.
     pub const fn halo(self) -> u32 {
@@ -47,7 +47,7 @@ pub fn resolve_algo(method: DemosaicMethod, cfa: CfaKind, q: Quality, level: u8,
     unimplemented!()
     // first_frame → HalfSize
     // Auto: Interactive | (Settled & level≥1) → Bayer:Rcd / XTrans:Mk1 ; (Settled & level==0) | Export → Bayer:Hq / XTrans:Mk3
-    // Explicit không hợp CFA: Rcd↔Mk1, Amaze(Hq)↔Mk3, warn=true
+    // Explicit không hợp CFA: Rcd↔Mk1, Hq↔Mk3, warn=true
 }
 
 // ───────────────────────────── Tile ─────────────────────────────
