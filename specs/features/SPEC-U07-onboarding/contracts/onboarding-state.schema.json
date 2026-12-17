@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "literaw://schemas/onboarding-state.json",
+  "title": "Trạng thái onboarding bền (SPEC-U07) — payload onboarding_get_state/onboarding_set_state",
+  "type": "object",
+  "required": ["schema", "setupVersion", "skipped", "genres", "coachMarksEnabled", "coachMarksSeen"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1 },
+    "setupVersion": { "type": ["integer", "null"], "minimum": 1, "description": "null = chưa thiết lập; số = phiên bản luồng đã hoàn tất/bỏ qua" },
+    "completedSteps": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Tương thích 05_API_CONTRACTS §11" },
+    "skipped": { "type": "boolean" },
+    "genres": { "type": "array", "maxItems": 3, "uniqueItems": true, "items": { "enum": ["portrait", "wedding", "yearbook", "studio", "travel", "street", "social", "product"] } },
+    "skill": { "enum": ["beginner", "hobbyist", "pro"] },
+    "gpu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "warp", "ai", "checkedAt"],
+      "properties": {
+        "verdict": { "enum": ["ready", "slow", "cpu", "unknown"] },
+        "tier": { "enum": ["A", "B", "C"] },
+        "adapterName": { "type": "string", "maxLength": 128 },
+        "backend": { "enum": ["dx12", "vulkan", "warp", "cpu"] },
+        "warp": { "type": "boolean" },
+        "selftestMs": { "type": "integer", "minimum": 0 },
+        "ai": { "enum": ["directml", "cpu", "unknown"] },
+        "checkedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "tour": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": { "enum": ["never", "in_progress", "finished", "exited"] },
+        "lastStep": { "type": "string" },
+        "skippedSteps": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "coachMarksEnabled": { "type": "boolean" },
+    "coachMarksSeen": { "type": "array", "uniqueItems": true, "items": { "pattern": "^cm0[1-7]$" } },
+    "sampleCopied": { "type": "boolean" }
+  }
+}

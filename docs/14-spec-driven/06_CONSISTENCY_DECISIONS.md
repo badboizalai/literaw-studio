@@ -117,5 +117,12 @@ Ghi các mâu thuẫn phát hiện khi viết spec và quyết định của Tec
 | DEC-095 | Chọn ngữ cảnh có đổi ảnh không | **Không**: chọn ngữ cảnh chỉ đổi gợi ý/mặc định; nút "Áp ngữ cảnh" tạo 1 entry History, tuỳ chọn kèm preset/retouch mặc định tắt. Lưu `meta.context_id` trong sidecar — gộp vào CHG-006 (P13) |
 | DEC-096 | Tên preset trend | **Tên trung tính, không gắn nền tảng/người/thương hiệu**: ví dụ Douyin → "Trong lạnh", Kodak → "Film ấm cổ điển", 王家卫 → "Phố cảng đêm retro", "Trắng sáng" → "Sáng trong"; 纯欲风 loại vì lý do đạo đức |
 | DEC-097 | ID ngữ cảnh | Theo JSON (15 id); alias `male`→`mens`, `studio`→`prewedding`, `co_phuc`→`aodai`; FR-128/BR-008 (8 profile) cập nhật thành 15 |
+| DEC-098 | Double-click slider | **Đặt về `default` theo loại nguồn** (RAW/RGB), không phải `neutral` |
+| DEC-099 | Ngưỡng clipping | **Một định nghĩa dùng chung** cho histogram và overlay (U03/U04) |
+| DEC-100 | So sánh trước/sau | `dev_compare_set {mode: off/prepare/show, base}` + trường `variant` trong `dev://preview-frame`; core chỉ render khung Before, UI ghép split/divider; `\` giữ = xem nhanh, `Y` = bật/tắt split; overlay mask: M01 sở hữu dữ liệu/chế độ/phím `O`, U04 ghép |
+| DEC-101 | Nguồn sự thật nội dung tooltip | **`locales/*.json`**; `04_TOOLTIP_CONTENT_CATALOG.md` sinh tự động, CI kiểm đồng bộ; tooltip ngắn ≤ 80 ký tự (DEC-010, sửa BR-023); media WebP ≤ 80 KB/file, tổng ≤ 8 MB; đủ 4 trường cho mọi control lá; F1 lần 1 = tầng 2, lần 2 = mở sổ tay |
+| DEC-102 | Sổ hướng dẫn | Render markdown-it **lúc build** (`html:false`, allowlist), chỉ mục MiniSearch lúc build, tìm không dấu (`fold()`, đ→d) ≤ 100 ms p95; bản en dùng **cùng tên file và anchor** với vi; "bài" = mục H2 có anchor (FR-166 ≥ 40) |
+| DEC-103 | Onboarding | Tour 6 bước (bao FR-172, sửa TC-E2E-020); 8 thể loại ánh xạ 15 ngữ cảnh qua `genre-mapping.json`; **vi chọn sẵn** bất kể ngôn ngữ OS (FR-157); "≤ 60 s" = thời gian hệ thống ≤ 6 s Tier B + thời gian người dùng trung vị ≤ 60 s |
+| DEC-104 | IPC giao diện | Bỏ `tooltip_get`, `guide_*` (không dùng); thêm `app_gpu_selftest`, `samples_list/open`; mở rộng payload `onboarding_*` — cập nhật 05_API_CONTRACTS |
 
 **Chờ PO/Legal quyết (không tự chốt):** thời gian khởi động 3 s (NFR-009) vs 2,5 s (PERF-08); ngân sách mở ảnh cho RAW Fuji X-Trans nén ≥ 40 MP (đo F01: unpack ~1,6–2,4 s trên runner Windows ⇒ NFR-001/AC-P01-14 không đạt; đề xuất ngưỡng riêng ≤ 3,0 s p95, preview nhúng ≤ 300 ms); FR-006 ΔE ≤ 3 giữa preview nhúng và render (đề xuất crossfade + báo cáo ΔE đo được); xoá số serial máy ảnh trong metadata mặc định (Legal).

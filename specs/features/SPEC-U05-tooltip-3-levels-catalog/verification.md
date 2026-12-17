@@ -1,0 +1,56 @@
+---
+id: VER-U05
+spec: SPEC-U05
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-U05
+
+> Skeleton — điền khi các task Done. Ô trống = chưa chạy.
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng |
+|---|---|---|---|---|
+| AC-U05-01 | REQ-U05-01, -12, -14 | TC-E2E-HELP-001, TC-UNIT-HELP-001 | Chưa chạy | |
+| AC-U05-02 | REQ-U05-02 | TC-UNIT-HELP-002 | Chưa chạy | |
+| AC-U05-03 | REQ-U05-03, -15 | TC-UNIT-HELP-003, TC-UNIT-HELP-004 | Chưa chạy | |
+| AC-U05-04 | REQ-U05-03 | TC-E2E-HELP-002 | Chưa chạy | |
+| AC-U05-05 | REQ-U05-04 | TC-UNIT-HELP-005 | Chưa chạy | |
+| AC-U05-06 | REQ-U05-05, -06, -08 | TC-UNIT-HELP-006, TC-E2E-HELP-003, TC-PERF-HELP-001 | Chưa chạy | |
+| AC-U05-07 | REQ-U05-07, -13 | TC-UNIT-HELP-007 | Chưa chạy | |
+| AC-U05-08 | REQ-U05-09, -10 | TC-UNIT-HELP-008, TC-E2E-004 | Chưa chạy | |
+| AC-U05-09 | REQ-U05-10, -13 | TC-UNIT-I18N-013, TC-UNIT-HELP-009 | Chưa chạy | |
+| AC-U05-10 | REQ-U05-11 | TC-UNIT-HELP-010 | Chưa chạy | |
+| AC-U05-11 | REQ-U05-16 | TC-E2E-003, TC-E2E-HELP-004 | Chưa chạy | |
+| AC-U05-12 | REQ-U05-17, -18 | TC-UNIT-HELP-011, TC-E2E-HELP-005 | Chưa chạy | |
+| AC-U05-13 | REQ-U05-20 | TC-E2E-HELP-006, TC-E2E-021 | Chưa chạy | |
+| AC-U05-14 | REQ-U05-19, -21 | TC-UNIT-HELP-012 | Chưa chạy | |
+| AC-U05-15 | REQ-U05-22 | TC-UNIT-HELP-013 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-HELP-001…013, TC-E2E-HELP-001…006, TC-PERF-HELP-001.
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Media khung đầu p95 | ≤ 150 ms | | Tier B | |
+| CLS khi media tải | 0 | | | |
+| Tổng media | ≤ 8 MB | | | |
+| `i18n:check` | ≤ 10 s | | CI | |
+
+## 3. Phủ nội dung (NFR-056)
+| Sprint | 4 trường vi | 4 trường en | Anchor vi | Anchor en | Media | Link báo cáo |
+|---|---|---|---|---|---|---|
+| S4 | | | | | | |
+| S8 | | | | | | |
+
+## 4. i18n / A11y
+- [ ] vi/en `common.tooltip.*` mới  - [ ] NVDA đọc tầng 1/2  - [ ] WCAG 1.4.13  - [ ] reduced motion  - [ ] axe
+
+## 5. Hiến chương
+- [ ] Điều 1, 3.4, 5, 6.1, 6.2, 11, 12.1
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-U05-01…08 (spec §9).
+
+## 7. Ký duyệt
+QA: ___  UX Lead: ___  Content: ___  Tech Lead: ___

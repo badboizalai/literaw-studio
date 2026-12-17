@@ -1,0 +1,16 @@
+{
+  "$comment": "SPEC-U07 — 8 thể loại onboarding → hồ sơ ngữ cảnh (id trong docs/06-research/context_profiles.json), mức retouch và chế độ gợi ý. Nháp: Trend Curator duyệt (Q-U07-02). Hợp nhất nhiều thể loại: nối danh sách theo thứ tự chọn, bỏ trùng, tối đa 6; retouch lấy mức cao nhất; chế độ lấy mức thấp nhất.",
+  "version": 1,
+  "genres": {
+    "portrait": { "profiles": ["beauty_ad", "fashion", "mens", "elderly"], "retouch": "natural", "suggestedLevel": "basic" },
+    "wedding":  { "profiles": ["wedding", "prewedding", "aodai"], "retouch": "natural", "suggestedLevel": "basic" },
+    "yearbook": { "profiles": ["graduation", "aodai"], "retouch": "medium", "suggestedLevel": "oneclick" },
+    "studio":   { "profiles": ["beauty_ad", "corporate", "newborn", "aodai"], "retouch": "medium", "suggestedLevel": "advanced" },
+    "travel":   { "profiles": ["travel", "street"], "retouch": "off", "suggestedLevel": "basic" },
+    "street":   { "profiles": ["street", "night_neon"], "retouch": "off", "suggestedLevel": "basic" },
+    "social":   { "profiles": ["fashion", "night_neon", "food"], "retouch": "natural", "suggestedLevel": "oneclick" },
+    "product":  { "profiles": ["product", "food"], "retouch": "off", "suggestedLevel": "basic" }
+  },
+  "retouchOrder": ["off", "natural", "medium"],
+  "levelOrder": ["oneclick", "basic", "advanced"]
+}

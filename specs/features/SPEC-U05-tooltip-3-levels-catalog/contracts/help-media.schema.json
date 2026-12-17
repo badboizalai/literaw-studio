@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "literaw://schemas/help-media.json",
+  "title": "help-media.json (SPEC-U05)",
+  "type": "object",
+  "required": ["version", "entries", "totalBytes"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "totalBytes": { "type": "integer", "minimum": 0, "maximum": 8388608 },
+    "entries": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["file", "width", "height", "bytes", "animated", "frames", "durationMs", "loopCount"],
+        "additionalProperties": false,
+        "properties": {
+          "file": { "type": "string", "pattern": "^assets/help/[a-z0-9_.]+\\.webp$" },
+          "hiDpiFile": { "type": "string", "pattern": "^assets/help/[a-z0-9_.]+@2x\\.webp$" },
+          "posterFile": { "type": "string", "pattern": "^assets/help/[a-z0-9_.]+\\.poster\\.webp$" },
+          "width": { "const": 240 },
+          "height": { "const": 150 },
+          "bytes": { "type": "integer", "minimum": 1, "maximum": 81920 },
+          "animated": { "type": "boolean" },
+          "frames": { "type": "integer", "minimum": 1, "maximum": 90 },
+          "durationMs": { "type": "integer", "minimum": 0, "maximum": 3000 },
+          "loopCount": { "enum": [1, 2] }
+        }
+      }
+    }
+  }
+}

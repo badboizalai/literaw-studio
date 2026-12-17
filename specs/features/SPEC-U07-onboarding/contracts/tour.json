@@ -1,0 +1,22 @@
+{
+  "$comment": "SPEC-U07 — tour ảnh mẫu 6 bước (Q-U07-01). Tên sự kiện: sự kiện Tauri theo DEC-028/030 hoặc sự kiện ứng dụng nội bộ (help:*, preset:*, compare:*). Sự kiện nội bộ chưa có ở spec nguồn được ghi trong ipc-onboarding.md §3.",
+  "version": 1,
+  "sampleId": "portrait_window_light",
+  "steps": [
+    { "id": "open",   "titleKey": "common.tour.step_1.title", "bodyKey": "common.tour.step_1.body", "module": "edit",
+      "target": { "region": "canvas" }, "completeOn": { "event": "lib://opened", "where": { "sample": true } } },
+    { "id": "auto",   "titleKey": "common.tour.step_2.title", "bodyKey": "common.tour.step_2.body", "module": "edit",
+      "target": { "helpKey": "edit.basic.auto" }, "completeOn": { "event": "dev://params-changed", "where": { "origin": "auto" } } },
+    { "id": "preset", "titleKey": "common.tour.step_3.title", "bodyKey": "common.tour.step_3.body", "module": "edit",
+      "target": { "helpKey": "preset.card.amount" }, "completeOn": { "event": "preset:amount-committed" },
+      "requires": { "feature": "presets" } },
+    { "id": "help",   "titleKey": "common.tour.step_4.title", "bodyKey": "common.tour.step_4.body", "module": "edit",
+      "target": { "helpKey": "edit.basic.highlights" }, "completeOn": { "event": "help:open-guide" } },
+    { "id": "retouch","titleKey": "common.tour.step_5.title", "bodyKey": "common.tour.step_5.body", "module": "retouch",
+      "target": { "helpKey": "retouch.skin.smooth_natural" }, "completeOn": { "event": "compare:peek" },
+      "requires": { "feature": "retouch", "face": true } },
+    { "id": "export", "titleKey": "common.tour.step_6.title", "bodyKey": "common.tour.step_6.body", "module": "export",
+      "target": { "helpKey": "export.preset.web" }, "completeOn": { "event": "job://done", "where": { "kind": "export" } },
+      "requires": { "feature": "export" } }
+  ]
+}

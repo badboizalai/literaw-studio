@@ -1,0 +1,154 @@
+---
+id: TASKS-U05
+spec: SPEC-U05
+status: Draft
+---
+# Tasks — SPEC-U05
+
+1 task = 1 PR ≤ 1 ngày agent, ≤ ~400 dòng diff. **DoD chung:** test viết trước và xanh (`pnpm test`); ESLint (`no-literal-ui-string`, `require-help-key`), `svelte-check` sạch; key i18n vi + en cùng PR; `pnpm i18n:check` xanh; RTM + `verification.md` cập nhật; chỉ sửa file trong `Files`; không sửa spec Approved (cần → CHG).
+
+Đồ thị: `01 → {02, 03}`; `02 → 04 → {05, 06}`; `03 → {07, 08}`; `{04, 07} → 09 → 10`; `{05, 06, 08} → 11`; `{10, 11} → 12 → 13`.
+IMP liên quan: IMP-TIP-001…006.
+
+## T-U05-01 — `parseLong` thuần + fixture vi/en
+- **Refs:** REQ-U05-04, AC-U05-05
+- **Depends:** T-F05-06
+- **Files:** `ui/src/lib/help/parseLong.ts`, `ui/tests/help/parseLong.test.ts`
+- **Mô tả:** Theo `contracts/help-lint-rules.md` §2; dùng chung cho UI và lint (export ESM thuần, không import Svelte).
+- **Routing:** model=haiku · effort=medium · agent=test-writer (test) → model=sonnet · effort=low · agent=implementer-ui (code)
+- **Test trước:** TC-UNIT-HELP-005
+- **DoD:**
+  - [ ] DoD chung; fast-check: chuỗi không nhãn → `unstructured`, không ném lỗi
+- **Trạng thái:** Todo
+
+## T-U05-02 — Mở rộng F05: ESLint `emitHelpKeys` + dump registry → `build/help-keys.json`
+- **Refs:** REQ-U05-14, AC-U05-01
+- **Depends:** T-U05-01, T-F05-10, T-U01-03, T-U01-04
+- **Files:** `tools/eslint-plugin-literaw/src/rules/require-help-key.ts`, `tools/help-keys/**`, `package.json` (script `build:registries`), `specs/changes/CHG-*-u05-emit-help-keys.md` (nếu F05 đã Approved)
+- **Mô tả:** Tùy chọn rule ghi key literal; script Node nạp module đăng ký panel/shortcut với mock catalog fixture; hợp nhất + sắp xếp ổn định.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-ui
+- **Test trước:** TC-UNIT-HELP-001 (fixture Svelte → tập key mong đợi)
+- **DoD:**
+  - [ ] DoD chung; output xác định (chạy 2 lần cùng byte)
+- **Trạng thái:** Todo
+
+## T-U05-03 — Rule `HELP-*` văn bản: UI-KEY, LONG-STRUCT, ANCHOR-EN/FORMAT, NO-URL, SHORTCUT
+- **Refs:** REQ-U05-01, REQ-U05-04, REQ-U05-10, REQ-U05-13, REQ-U05-15, REQ-U05-21, AC-U05-03, AC-U05-09, AC-U05-14
+- **Depends:** T-U05-01, T-F05-03
+- **Files:** `tools/i18n-check/src/rules/help/{uiKey,longStruct,anchorEn,anchorFormat,noUrl,shortcut}.ts`, `tools/i18n-check/tests/help/**`
+- **Mô tả:** Theo bảng rule; dùng parser có vị trí của F05 để annotation trỏ đúng dòng; mức W/E theo cờ `--sprint`.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-ui
+- **Test trước:** TC-UNIT-HELP-004, TC-UNIT-HELP-009, TC-UNIT-HELP-012
+- **DoD:**
+  - [ ] DoD chung
+- **Trạng thái:** Todo
+
+## T-U05-04 — `content.ts` + `HelpTipBody.svelte` (tầng 1, tầng 2 bốn khối, phím từ registry, mặc định slider, lý do khóa)
+- **Refs:** REQ-U05-03, REQ-U05-04, REQ-U05-16, REQ-U05-20, AC-U05-03, AC-U05-04, AC-U05-05, AC-U05-11
+- **Depends:** T-U05-02, T-F05-12
+- **Files:** `ui/src/lib/help/{content.ts,HelpTipBody.svelte}`, `ui/tests/help/helpTipBody.test.ts`, `locales/vi.json`, `locales/en.json` (`common.tooltip.{what,when,default_value,disabled_reason_prefix}`)
+- **Mô tả:** Memo theo `(key, locale)`; `<h4>` cho nhãn phần; giá trị mặc định định dạng `Intl` qua `HelpTarget.slider.format`.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-ui
+- **Test trước:** TC-UNIT-HELP-003, TC-UNIT-HELP-005
+- **DoD:**
+  - [ ] DoD chung
+- **Trạng thái:** Todo
+
+## T-U05-05 — Tầng 3: nút "Xem hướng dẫn", F1 lần hai, fallback anchor
+- **Refs:** REQ-U05-09, REQ-U05-17, AC-U05-08, AC-U05-12
+- **Depends:** T-U05-04
+- **Files:** `ui/src/lib/help/HelpTipBody.svelte`, `ui/tests/help/tier3.test.ts`
+- **Mô tả:** Emit `help:open-guide{anchor, sourceKey}` đúng 1 lần, đóng tooltip, trả focus; chờ Q-U05-05 (F1 lần hai vs Shift+F1) — cài theo cờ cấu hình.
+- **Routing:** model=sonnet · effort=low · agent=implementer-ui
+- **Test trước:** TC-UNIT-HELP-008, TC-UNIT-HELP-011
+- **DoD:**
+  - [ ] DoD chung
+- **Trạng thái:** Todo
+
+## T-U05-06 — `HelpMedia.svelte` + `help-media.json` loader (giữ chỗ, decode, loop, reduced motion, alt, lỗi)
+- **Refs:** REQ-U05-05, REQ-U05-06, REQ-U05-08, REQ-U05-18, AC-U05-06, AC-U05-12
+- **Depends:** T-U05-04, T-U05-08
+- **Files:** `ui/src/lib/help/HelpMedia.svelte`, `ui/tests/help/helpMedia.test.ts`, `locales/vi.json`, `locales/en.json` (`common.tooltip.{example_alt,example_play,example_pause}`)
+- **Mô tả:** Kiểm thực tế loop WebP trên WebView2; fallback JS nếu cần (plan §6).
+- **Routing:** model=sonnet · effort=medium · agent=implementer-ui
+- **Test trước:** TC-UNIT-HELP-006
+- **DoD:**
+  - [ ] DoD chung
+- **Trạng thái:** Todo
+
+## T-U05-07 — `HelpRegistry` + dev overlay `Ctrl+Alt+H` + `window.__literawHelp` (dev/test)
+- **Refs:** REQ-U05-12, AC-U05-01
+- **Depends:** T-U05-01, T-F05-12
+- **Files:** `ui/src/lib/help/{registry.svelte.ts,DevHelpOverlay.svelte}`, `ui/tests/help/registry.test.ts`, `locales/vi.json`, `locales/en.json` (`common.tooltip.dev_missing_key`)
+- **Mô tả:** Hook vào `use:help`; không rò bộ nhớ (WeakRef/cleanup); bị loại khỏi bản release bằng `import.meta.env`.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-ui
+- **Test trước:** TC-UNIT-HELP-001
+- **DoD:**
+  - [ ] DoD chung; bundle release không chứa overlay (kiểm bằng grep build)
+- **Trạng thái:** Todo
+
+## T-U05-08 — Công cụ media: `encode.sh`, `pnpm help:media`, rule HELP-MEDIA-*
+- **Refs:** REQ-U05-07, REQ-U05-13, AC-U05-07
+- **Depends:** T-U05-03
+- **Files:** `tools/help-media/**`, `tools/i18n-check/src/rules/help/media*.ts`, `tools/i18n-check/tests/help/media/**`, `package.json`
+- **Mô tả:** Đọc header WebP (RIFF/VP8X/ANIM/ANMF) không cần thư viện native; schema `help-media.schema.json`; `cargo deny`/license libwebp (BSD) ghi vào THIRD_PARTY nếu đóng gói công cụ.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-ui
+- **Test trước:** TC-UNIT-HELP-007
+- **DoD:**
+  - [ ] DoD chung
+- **Trạng thái:** Todo
+
+## T-U05-09 — `pnpm help:catalog` + HELP-CATALOG-SYNC + chuyển ghi chú sang `_notes`
+- **Refs:** REQ-U05-02, AC-U05-02
+- **Depends:** T-U05-03, T-U05-07
+- **Files:** `tools/help-catalog/**`, `locales/_notes/vi.notes.json`, `docs/05-ux/04_TOOLTIP_CONTENT_CATALOG.md` (sinh lại), `tools/i18n-check/src/rules/help/catalogSync.ts`
+- **Mô tả:** Chỉ chạy sau khi Q-U05-06 được duyệt. Lần đầu: đối chiếu catalog cũ ↔ locales, liệt kê khác biệt cho Content quyết định trước khi ghi đè.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-ui
+- **Test trước:** TC-UNIT-HELP-002
+- **DoD:**
+  - [ ] DoD chung; báo cáo khác biệt lần đầu đính PR
+- **Trạng thái:** Todo
+
+## T-U05-10 — Nội dung đợt 1: sửa anchor sai/gãy, nhãn phần `tooltip_long`, phủ key U01–U04
+- **Refs:** REQ-U05-01, REQ-U05-04, REQ-U05-10, REQ-U05-11, REQ-U05-19, AC-U05-09, AC-U05-10
+- **Depends:** T-U05-09
+- **Files:** `locales/vi.json`, `locales/en.json`, `locales/_help_anchor_reviewed.json`, `tools/i18n-check/src/rules/help/anchorSemantic.ts`
+- **Mô tả:** Theo danh sách spec §6; rule HELP-ANCHOR-SEMANTIC (W). Bản en do i18n-translator; UX Lead duyệt theo checklist `content-workflow.md` §4.
+- **Routing:** model=haiku · effort=medium · agent=i18n-translator (nháp) + model=human · effort=medium · agent=reviewer (UX Lead duyệt)
+- **Test trước:** TC-UNIT-HELP-010
+- **DoD:**
+  - [ ] `help-coverage.json` đạt ngưỡng S4
+- **Trạng thái:** Todo
+
+## T-U05-11 — Media đợt 1 (≥ 20 control Tier 1) + nội dung đợt 2 (module S5–S7)
+- **Refs:** REQ-U05-07, REQ-U05-19, REQ-U05-22
+- **Depends:** T-U05-06, T-U05-08, T-U05-10
+- **Files:** `ui/static/assets/help/**`, `locales/vi.json`, `locales/en.json`
+- **Mô tả:** Lặp theo module khi module Done; nguồn ảnh theo Q-U05-08.
+- **Routing:** model=human · effort=high · agent=reviewer (UX/Content) + model=haiku · effort=low · agent=i18n-translator
+- **Test trước:** TC-UNIT-HELP-007, TC-UNIT-HELP-013
+- **DoD:**
+  - [ ] Ngưỡng S7 đạt
+- **Trạng thái:** Todo
+
+## T-U05-12 — E2E phủ runtime + a11y + đổi locale + media perf; gắn CI báo cáo phủ
+- **Refs:** AC-U05-01, AC-U05-04, AC-U05-06, AC-U05-11, AC-U05-12, AC-U05-13, AC-U05-15
+- **Depends:** T-U05-05, T-U05-07, T-U05-11
+- **Files:** `e2e/help/*.spec.ts`, `.github/workflows/ci.yml` (job `i18n`: artifact + ngưỡng), `tools/i18n-check/src/report.ts`
+- **Mô tả:** Ma trận route × UiLevel; NVDA script (Windows runner); PerformanceObserver CLS; heap.
+- **Routing:** model=haiku · effort=medium · agent=test-writer
+- **Test trước:** TC-E2E-HELP-001…006, TC-PERF-HELP-001, TC-UNIT-HELP-013
+- **DoD:**
+  - [ ] DoD chung; job CI fail khi dưới ngưỡng
+- **Trạng thái:** Todo
+
+## T-U05-13 — String freeze S8: bật "→E@S8", review, verification, RTM
+- **Refs:** REQ-U05-13, REQ-U05-22, Q-U05-01…08
+- **Depends:** T-U05-12
+- **Files:** `tools/i18n-check/config.json`, `specs/features/SPEC-U05-tooltip-3-levels-catalog/verification.md`, `docs/03-requirements/04_RTM.md`
+- **Mô tả:** Opus review toàn bộ; chuyển mức rule; ký duyệt nội dung.
+- **Routing:** model=opus · effort=high · agent=reviewer
+- **Test trước:** n/a (review)
+- **DoD:**
+  - [ ] Ma trận AC đủ bằng chứng; 100 % phủ
+- **Trạng thái:** Todo

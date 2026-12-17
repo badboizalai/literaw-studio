@@ -1,0 +1,57 @@
+---
+id: VER-U04
+spec: SPEC-U04
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-U04
+
+> Skeleton — điền khi các task Done. Ô trống = chưa chạy; không điền ước lượng.
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-U04-01 | REQ-U04-01 | TC-UNIT-VIEW-001 | Chưa chạy | |
+| AC-U04-02 | REQ-U04-02 | TC-UNIT-VIEW-002, TC-E2E-VIEW-001 | Chưa chạy | |
+| AC-U04-03 | REQ-U04-03, -04 | TC-UNIT-VIEW-003, TC-E2E-VIEW-002 | Chưa chạy | |
+| AC-U04-04 | REQ-U04-05, -06 | TC-PERF-VIEW-001, TC-PERF-PYR-002, TC-UNIT-VIEW-004 | Chưa chạy | |
+| AC-U04-05 | REQ-U04-07 | TC-UNIT-VIEW-005 | Chưa chạy | |
+| AC-U04-06 | REQ-U04-08, -13 | TC-UNIT-VIEW-006, TC-PERF-VIEW-002, TC-E2E-022 | Chưa chạy | |
+| AC-U04-07 | REQ-U04-09, -10 | TC-UNIT-VIEW-007, TC-E2E-VIEW-003 | Chưa chạy | |
+| AC-U04-08 | REQ-U04-11 | TC-UNIT-VIEW-008 | Chưa chạy | |
+| AC-U04-09 | REQ-U04-12 | TC-GOLD-VIEW-001, TC-INT-VIEW-001 | Chưa chạy | |
+| AC-U04-10 | REQ-U04-14 | TC-UNIT-VIEW-009 | Chưa chạy | |
+| AC-U04-11 | REQ-U04-15 | TC-UNIT-VIEW-010, TC-INT-VIEW-002 | Chưa chạy | |
+| AC-U04-12 | REQ-U04-16, -17 | TC-UNIT-VIEW-011, TC-E2E-VIEW-004, TC-E2E-011 | Chưa chạy | |
+| AC-U04-13 | REQ-U04-18 | TC-UNIT-VIEW-012 | Chưa chạy | |
+| AC-U04-14 | REQ-U04-19 | TC-UNIT-VIEW-013 | Chưa chạy | |
+| AC-U04-15 | REQ-U04-20 | TC-UNIT-VIEW-014, TC-E2E-012 | Chưa chạy | |
+| AC-U04-16 | REQ-U04-21, -22 | TC-UNIT-VIEW-015, TC-E2E-021, TC-E2E-013 | Chưa chạy | |
+| AC-U04-17 | REQ-U04-23 | TC-PERF-VIEW-003 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-VIEW-001…015, TC-INT-VIEW-001…002, TC-GOLD-VIEW-001, TC-E2E-VIEW-001…004, TC-PERF-VIEW-001…004.
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Spike T-U04-01: upload + present (SharedBuffer / protocol) | (tham khảo) | | Tier B/C | |
+| Giữ `\` → Trước p95 | ≤ 100 ms (chuẩn bị) / ≤ 300 ms | | Tier B | |
+| Pan/zoom/thanh chia FPS p5 | ≥ 55 | | Tier B | |
+| Tile L0 đầu tiên p95 | ≤ 200 ms | | Tier B | |
+| Nhận khung → present p95 | ≤ 6 ms | | Tier B | |
+| VRAM khung Trước | ≤ 64 MB | | Tier B | |
+
+## 3. Golden/Ảnh
+- TC-GOLD-VIEW-001: khung Trước (original, pre_retouch) vs render tham chiếu — người duyệt: Imaging Lead ___
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] vi/en đủ `view.compare.*`, `view.canvas.*`, `view.zoom.menu`  - [ ] tooltip 4 trường  - [ ] guide anchor  - [ ] axe, separator bàn phím, họa tiết cảnh báo, reduced motion
+
+## 5. Hiến chương
+- [ ] Điều 1, 2, 3.1, 3.4, 4, 7.3, 11, 12.1
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-U04-01…08 (spec §9).
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___

@@ -81,11 +81,11 @@
 |---|---|---|---|---|---|---|---|
 | SPEC-U01 | App shell, layout, panels, modes One-click/Cơ bản/Chuyên sâu | F04,F05 | S2 | S | Component tests, E2E | Draft | [SPEC-U01-app-shell-modes](features/SPEC-U01-app-shell-modes/spec.md) |
 | SPEC-U02 | Library: folder browse, thumbnails cache (SQLite), rating/flag, compare | P01 | S2–S3 | S | E2E, bench 1000 ảnh | Draft | [SPEC-U02-library-thumbnails](features/SPEC-U02-library-thumbnails/spec.md) |
-| SPEC-U03 | Develop panels + controls (slider reset, numeric, histogram, curve editor, color wheels) | P05–P10 | S3–S4 | S | Component + E2E | Chưa viết | — |
-| SPEC-U04 | Before/after, zoom 100%, mask overlay | F02,M01 | S4 | S | E2E | Chưa viết | — |
-| SPEC-U05 | Tooltip system 3 tầng + content catalog binding | F05 | S4–S8 | S/H | Test: mọi control có key; snapshot | Chưa viết | — |
-| SPEC-U06 | In-app user guide viewer (markdown vi/en, search, deep link) | F05 | S8 | S | E2E deep-link | Chưa viết | — |
-| SPEC-U07 | Onboarding (chọn ngôn ngữ, ngữ cảnh, GPU check, tour) | U01 | S8 | S | E2E | Chưa viết | — |
+| SPEC-U03 | Develop panels + controls (slider reset, numeric, histogram, curve editor, color wheels) | P05–P10 | S3–S4 | S | Component + E2E | Draft | [SPEC-U03-develop-panels-controls](features/SPEC-U03-develop-panels-controls/spec.md) |
+| SPEC-U04 | Before/after, zoom 100%, mask overlay | F02,M01 | S4 | S | E2E | Draft | [SPEC-U04-before-after-zoom-overlay](features/SPEC-U04-before-after-zoom-overlay/spec.md) |
+| SPEC-U05 | Tooltip system 3 tầng + content catalog binding | F05 | S4–S8 | S/H | Test: mọi control có key; snapshot | Draft | [SPEC-U05-tooltip-3-levels-catalog](features/SPEC-U05-tooltip-3-levels-catalog/spec.md) |
+| SPEC-U06 | In-app user guide viewer (markdown vi/en, search, deep link) | F05 | S8 | S | E2E deep-link | Draft | [SPEC-U06-user-guide-viewer](features/SPEC-U06-user-guide-viewer/spec.md) |
+| SPEC-U07 | Onboarding (chọn ngôn ngữ, ngữ cảnh, GPU check, tour) | U01 | S8 | S | E2E | Draft | [SPEC-U07-onboarding](features/SPEC-U07-onboarding/spec.md) |
 | SPEC-U08 | Batch: copy/paste/sync, group-by-person (face embedding), batch export queue | P12,M03 | S8 | S | E2E 200 ảnh, bench | Chưa viết | — |
 | SPEC-U09 | Settings, GPU selection, cache mgmt, shortcuts | U01 | S8 | S/H | E2E | Chưa viết | — |
 
@@ -102,7 +102,7 @@
 | SPEC-D07 | Third-party notices + SBOM (CycloneDX) | all | S10 | H | SBOM job | Chưa viết | — |
 
 ## Tổng hợp
-- Tổng: **54 spec**. Draft: 38 (F00–F06, P01–P13, U01–U02, M01–M06, R01–R06, L01–L04) · Chưa viết: 16.
+- Tổng: **54 spec**. Draft: 43 (F00–F06, P01–P13, U01–U07, M01–M06, R01–R06, L01–L04) · Chưa viết: 11 (U08, U09, R07, L05, D01–D07).
 - Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft khi được viết (spec map).
 - Spike F01–F03: time-box 3 ngày, nhánh `spike/*` không merge `main`; đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (đề xuất) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
 

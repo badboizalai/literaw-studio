@@ -1,0 +1,59 @@
+---
+id: VER-U07
+spec: SPEC-U07
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-U07
+
+> Skeleton — điền khi các task Done.
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng |
+|---|---|---|---|---|
+| AC-U07-01 | REQ-U07-01, -03, -13 | TC-E2E-020, TC-UNIT-ONB-001 | Chưa chạy | |
+| AC-U07-02 | REQ-U07-02 | TC-E2E-ONB-001 | Chưa chạy | |
+| AC-U07-03 | REQ-U07-04 | TC-PERF-ONB-001, TC-E2E-ONB-002 | Chưa chạy | |
+| AC-U07-04 | REQ-U07-05 | TC-UNIT-ONB-002, TC-E2E-020 | Chưa chạy | |
+| AC-U07-05 | REQ-U07-06, -07 | TC-UNIT-ONB-003, TC-E2E-ONB-003 | Chưa chạy | |
+| AC-U07-06 | REQ-U07-08 | TC-UNIT-ONB-004 | Chưa chạy | |
+| AC-U07-07 | REQ-U07-09, -11 | TC-UNIT-ONB-005, TC-INT-ONB-001 | Chưa chạy | |
+| AC-U07-08 | REQ-U07-10 | TC-UNIT-ONB-006, TC-E2E-012 | Chưa chạy | |
+| AC-U07-09 | REQ-U07-12 | TC-UNIT-ONB-007 | Chưa chạy | |
+| AC-U07-10 | REQ-U07-14 | TC-E2E-ONB-004 | Chưa chạy | |
+| AC-U07-11 | REQ-U07-15, -16, -24 | TC-E2E-020, TC-E2E-ONB-005, TC-UNIT-ONB-008 | Chưa chạy | |
+| AC-U07-12 | REQ-U07-17 | TC-UNIT-ONB-008, TC-E2E-016 | Chưa chạy | |
+| AC-U07-13 | REQ-U07-18 | TC-E2E-ONB-006, TC-E2E-014 | Chưa chạy | |
+| AC-U07-14 | REQ-U07-19, -20 | TC-UNIT-ONB-009 | Chưa chạy | |
+| AC-U07-15 | REQ-U07-21, -22 | TC-E2E-ONB-007, TC-E2E-021, TC-UNIT-ONB-010 | Chưa chạy | |
+| AC-U07-16 | REQ-U07-23 | TC-E2E-016, TC-E2E-ONB-008 | Chưa chạy | |
+| AC-U07-17 | REQ-U07-24, -25 | TC-UNIT-ONB-011, TC-PERF-ONB-002 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-ONB-001…011, TC-INT-ONB-001, TC-E2E-ONB-001…008, TC-PERF-ONB-001…002; cập nhật mô tả TC-E2E-020 ("tour 6 bước", Q-U07-01).
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Wizard hiện sau shell | ≤ 1 s | | Tier B | |
+| Thời gian hệ thống wizard | ≤ 6 s (B) / ≤ 10 s (C) | | | |
+| GPU self-test | ≤ 2 s | | Tier B | |
+| Ảnh hưởng khởi động | ≤ 5 ms | | Tier B | |
+
+## 3. Usability (n ≥ 5 người mới)
+| Chỉ số | Mục tiêu | Trung vị | p90 | Ghi chú |
+|---|---|---|---|---|
+| Hoàn tất wizard | ≤ 60 s | | | |
+| Hoàn tất tour | ≤ 3 phút | | | |
+| Bỏ qua thiết lập | (theo dõi) | | | |
+
+## 4. i18n / A11y / Riêng tư
+- [ ] vi/en đủ  - [ ] NVDA wizard + tour  - [ ] 1366×768, 200 %  - [ ] 0 kết nối mạng  - [ ] license ảnh mẫu
+
+## 5. Hiến chương
+- [ ] Điều 1, 2, 3, 5, 6, 9, 11, 12.1
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-U07-01…08 (spec §9).
+
+## 7. Ký duyệt
+QA: ___  UX Lead: ___  Tech Lead: ___  PM: ___  Legal (ảnh mẫu): ___

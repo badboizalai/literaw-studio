@@ -1,0 +1,66 @@
+---
+id: VER-U03
+spec: SPEC-U03
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-U03
+
+> Skeleton — điền khi các task Done. Ô trống = chưa chạy; không điền ước lượng.
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
+|---|---|---|---|---|
+| AC-U03-01 | REQ-U03-01, -02, -03 | TC-UNIT-DEVUI-001, TC-UNIT-DEVUI-002 | Chưa chạy | |
+| AC-U03-02 | REQ-U03-01 | TC-UNIT-DEVUI-003 | Chưa chạy | |
+| AC-U03-03 | REQ-U03-04, -05 | TC-UNIT-UI-002, TC-UNIT-DEVUI-004, TC-PERF-DEVUI-001 | Chưa chạy | |
+| AC-U03-04 | REQ-U03-05 | TC-PERF-DEVUI-002, TC-PERF-PIPE-002 | Chưa chạy | |
+| AC-U03-05 | REQ-U03-06, -11 | TC-UNIT-UI-001, TC-UNIT-DEVUI-005 | Chưa chạy | |
+| AC-U03-06 | REQ-U03-07 | TC-UNIT-UI-001, TC-UNIT-DEVUI-006 | Chưa chạy | |
+| AC-U03-07 | REQ-U03-08, -09 | TC-UNIT-DEVUI-007 | Chưa chạy | |
+| AC-U03-08 | REQ-U03-10 | TC-UNIT-DEVUI-008 | Chưa chạy | |
+| AC-U03-09 | REQ-U03-12 | TC-UNIT-DEVUI-009 | Chưa chạy | |
+| AC-U03-10 | REQ-U03-13 | TC-UNIT-DEVUI-010, TC-E2E-DEVUI-001 | Chưa chạy | |
+| AC-U03-11 | REQ-U03-14, -15 | TC-UNIT-DEVUI-011, TC-UNIT-HIST-001 | Chưa chạy | |
+| AC-U03-12 | REQ-U03-16, -17 | TC-UNIT-DEVUI-012, TC-E2E-DEVUI-002 | Chưa chạy | |
+| AC-U03-13 | REQ-U03-18, -19 | TC-UNIT-DEVUI-013, TC-UNIT-CRV-001 | Chưa chạy | |
+| AC-U03-14 | REQ-U03-20 | TC-UNIT-DEVUI-014, TC-E2E-DEVUI-003 | Chưa chạy | |
+| AC-U03-15 | REQ-U03-21, -22 | TC-UNIT-DEVUI-015, TC-E2E-DEVUI-003 | Chưa chạy | |
+| AC-U03-16 | REQ-U03-23, -24 | TC-UNIT-DEVUI-016, TC-E2E-DEVUI-004 | Chưa chạy | |
+| AC-U03-17 | REQ-U03-25, -26 | TC-UNIT-DEVUI-017, TC-E2E-DEVUI-005 | Chưa chạy | |
+| AC-U03-18 | REQ-U03-27 | TC-UNIT-DEVUI-018, TC-E2E-DEVUI-006 | Chưa chạy | |
+| AC-U03-19 | REQ-U03-28, -29 | TC-UNIT-DEVUI-019, TC-E2E-003, TC-E2E-021 | Chưa chạy | |
+| AC-U03-20 | REQ-U03-30 | TC-UNIT-DEVUI-020, TC-UNIT-TIP-008 | Chưa chạy | |
+| AC-U03-21 | REQ-U03-31 | TC-UNIT-DEVUI-021, TC-PERF-DEVUI-003 | Chưa chạy | |
+| AC-U03-22 | REQ-U03-32 | TC-E2E-DEVUI-007, TC-E2E-014 | Chưa chạy | |
+| AC-U03-23 | REQ-U03-33 | TC-UNIT-DEVUI-022 | Chưa chạy | |
+| AC-U03-24 | REQ-U03-34 | TC-UNIT-DEVUI-023 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-DEVUI-001…023, TC-UNIT-HIST-001, TC-UNIT-CRV-001, TC-E2E-DEVUI-001…007, TC-PERF-DEVUI-001…004.
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Spike T-U03-02: 120 slider, input→IPC | (tham khảo) | | Tier C | |
+| Slider → present p95 | ≤ 16 / 33 / 60 ms (A/B/C) | | Tier A/B/C | |
+| Input → IPC p95 | ≤ 4 ms | | Tier B | |
+| Khung nhận → present p95 | ≤ 6 ms | | Tier B | |
+| Long task > 50 ms khi kéo | 0 | | Tier B | |
+| Cập nhật 120 control | ≤ 16 ms p95 | | Tier B | |
+| Mount Develop `advanced` | ≤ 150 ms p95 | | Tier B | |
+| Histogram sau khung final | ≤ 50 ms | | Tier B | |
+
+## 3. Golden/Ảnh
+- Không áp dụng (không biến đổi pixel). Ảnh chụp panel 3 chế độ × vi/en/vi-XA đính kèm: ___
+
+## 4. i18n / Tooltip / Guide / A11y
+- [ ] vi/en đủ key `edit.control.*`, `edit.panel.*`, `edit.histogram.*`, `edit.curve.*` (UI), `edit.grading.wheel_reset`, `edit.crop.tool`  - [ ] tooltip 4 trường mọi control  - [ ] guide anchor hợp lệ  - [ ] axe 0 serious/critical, NVDA curve/wheel, bàn phím
+
+## 5. Hiến chương
+- [ ] Điều 2, 3.2, 3.4, 5, 6.1, 11, 12.1, 13
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-U03-01…09 (spec §9).
+
+## 7. Ký duyệt
+QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "literaw://schemas/guide-recipe.json",
+  "title": "Công thức trong guide (SPEC-U06)",
+  "type": "object",
+  "required": ["id", "nameKey", "sourceKinds", "patch"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,47}$" },
+    "nameKey": { "type": "string", "pattern": "^common\\.guide\\.recipe\\.[a-z0-9_]+$" },
+    "sourceKinds": { "type": "array", "items": { "enum": ["raw", "rgb"] }, "minItems": 1, "uniqueItems": true },
+    "patch": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "JsonMergePatch tham số P02. Lint kiểm path tồn tại trong dev_param_catalog(sourceKind) và giá trị trong [min,max]; không cho phép null (xóa) để công thức chỉ đặt giá trị."
+    },
+    "note": { "enum": ["starting_point"] }
+  }
+}

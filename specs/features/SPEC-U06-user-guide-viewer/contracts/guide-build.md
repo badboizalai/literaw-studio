@@ -1,0 +1,42 @@
+# Pipeline build guide — SPEC-U06
+
+## 1. Lệnh
+- `pnpm guide:build` → `tools/guide-build/` (Node, TS). Chạy trong `pnpm build` trước Vite; đầu ra `ui/static/guide/**` (gitignored, sinh lại xác định — cùng đầu vào → cùng byte).
+- `pnpm guide:lint [--report] [--sprint S8]` → rule `guide-lint-rules.md`.
+
+## 2. Đầu vào
+`docs/05-ux/user-guide/<locale>/NN-ten.md`, `docs/05-ux/user-guide/recipes/*.json`, `docs/05-ux/user-guide/media/*.webp` (chuyển từ `guide/media/` của 06_UGS), `build/help-keys.json` (U05), fixture catalog `dev_param_catalog` (`crates/literaw-app/fixtures/catalog.{raw,rgb}.json`, sinh bởi gen-contracts).
+
+## 3. Render (markdown-it)
+| Thành phần | Cấu hình |
+|---|---|
+| Lõi | `markdown-it` CommonMark, `html:false`, `linkify:false`, `typographer:false` |
+| Anchor | `{#id}` cuối heading → `id="id"`; heading không anchor ở H2/H3 → lỗi lint (không tự slug) |
+| Link | `validateLink`: chỉ `guide:`, `#…`, `NN-ten.md#…` (viết lại thành `guide://NN-ten#…`); khác → lỗi |
+| Ảnh | `media/x.webp` → `<img src="/guide/media/x.webp" alt width height loading="lazy">` (kích thước đọc từ header WebP) |
+| `[[try:<key>]]` | → `<button type="button" data-guide-try="<key>">` (nhãn chèn lúc chạy bằng `t('common.guide.try')` + nhãn tool) |
+| `[[shortcuts:<scope>]]` | → `<div data-guide-shortcuts="<scope>"></div>` (render lúc chạy, REQ-U06-23) |
+| Công thức | Blockquote bắt đầu bằng `**Công thức:**`/`**Recipe:**` và kết thúc `{recipe=<id>}` → `<section data-guide-recipe="<id>">` + văn bản gốc giữ làm mô tả |
+| Bảng | `<table>` + `<th scope="col">` |
+| Hậu kiểm | Quét đầu ra bằng allowlist thẻ/thuộc tính (`h1-h3,p,ul,ol,li,strong,em,code,pre,blockquote,table,thead,tbody,tr,th,td,a[href],img[src,alt,width,height,loading],button[type,data-guide-try],div[data-guide-shortcuts],section[data-guide-recipe],mark,br,hr`); phát hiện ngoài allowlist → build fail |
+
+## 4. Chỉ mục (MiniSearch)
+- Tài liệu = mục H2/H3 (`GuideSearchDoc`); văn bản thuần từ token markdown-it.
+- `processTerm = (t) => fold(t)` với `fold` từ `ui/src/lib/text/fold.ts` (U01): `t.normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase()`; tách từ `/[\p{L}\p{N}]+/gu`; bỏ stop-word ngắn theo locale (`la, va, cua, cho, the, a, an, of, to`).
+- `searchOptions`: `boost {title:3, keywords:2, body:1}`, `prefix:true`, `fuzzy: term.length >= 5 ? 1 : 0`, `combineWith:'AND'` (fallback `OR` nếu 0 kết quả). Cụm trong ngoặc kép: lọc hậu kỳ bằng `fold(body).includes(fold(phrase))`.
+- Lưu `storeFields: ['title','pageTitle','snippetSrc']`; tuần tự hóa `JSON.stringify(miniSearch)`; nạp lại bằng `MiniSearch.loadJSON` lười trong Web Worker (`guideSearch.worker.ts`).
+- Ánh xạ tô sáng: tạo bảng vị trí fold → vị trí gốc khi fold từng ký tự (NFD có thể tách 1 → n code unit).
+
+## 5. Golden truy vấn (TC-UNIT-GUIDE-004)
+`tools/guide-build/tests/queries.vi.json`: ≥ 30 cặp (truy vấn, anchor kỳ vọng trong top-3), gồm có dấu/không dấu/hoa/tiền tố/sai 1 ký tự/cụm; tương tự `queries.en.json` ≥ 10.
+
+## 6. Ánh xạ F1 theo module (khi không có control focus)
+| Module | Anchor |
+|---|---|
+| library | `02-thu-vien-va-chon-anh#thu-vien` |
+| edit | `03-chinh-sua-co-ban#che-do-su-dung` |
+| retouch | `06-retouch-da#lam-min-da` (xác nhận anchor ở T-U06-12) |
+| effects | `08-hieu-ung-anh-sang-film` (anchor đầu tiên) |
+| export | `10-xu-ly-hang-loat-va-xuat-anh#xuat-anh` |
+| (khác) | `00-gioi-thieu` (anchor đầu tiên) |
+Dữ liệu này nằm trong `ui/src/lib/guide/moduleAnchors.ts` và được lint kiểm tồn tại.

@@ -1,0 +1,57 @@
+---
+id: VER-U06
+spec: SPEC-U06
+status: Draft
+date:
+---
+# Báo cáo kiểm chứng — SPEC-U06
+
+> Skeleton — điền khi các task Done.
+
+## 1. Ma trận AC
+| AC | REQ | Test (TC) | Kết quả | Bằng chứng |
+|---|---|---|---|---|
+| AC-U06-01 | REQ-U06-01, -02 | TC-UNIT-GUIDE-001, TC-E2E-016 | Chưa chạy | |
+| AC-U06-02 | REQ-U06-03, -19 | TC-UNIT-GUIDE-002 | Chưa chạy | |
+| AC-U06-03 | REQ-U06-04 | TC-E2E-004, TC-E2E-GUIDE-001, TC-PERF-GUIDE-001 | Chưa chạy | |
+| AC-U06-04 | REQ-U06-05, -06 | TC-UNIT-GUIDE-003, TC-E2E-GUIDE-002 | Chưa chạy | |
+| AC-U06-05 | REQ-U06-07 | TC-UNIT-UI-005, TC-UNIT-GUIDE-004 | Chưa chạy | |
+| AC-U06-06 | REQ-U06-08, -09 | TC-PERF-GUIDE-002, TC-E2E-GUIDE-003 | Chưa chạy | |
+| AC-U06-07 | REQ-U06-10 | TC-E2E-GUIDE-004 | Chưa chạy | |
+| AC-U06-08 | REQ-U06-11, -12 | TC-UNIT-GUIDE-005, TC-E2E-GUIDE-005 | Chưa chạy | |
+| AC-U06-09 | REQ-U06-13, -14 | TC-UNIT-GUIDE-006, TC-E2E-GUIDE-006 | Chưa chạy | |
+| AC-U06-10 | REQ-U06-15, -16, -17 | TC-UNIT-GUIDE-007, TC-E2E-GUIDE-007 | Chưa chạy | |
+| AC-U06-11 | REQ-U06-18, -22 | TC-E2E-GUIDE-008, TC-E2E-021 | Chưa chạy | |
+| AC-U06-12 | REQ-U06-20, -21 | TC-UNIT-GUIDE-008 | Chưa chạy | |
+| AC-U06-13 | REQ-U06-23 | TC-UNIT-GUIDE-009 | Chưa chạy | |
+| AC-U06-14 | REQ-U06-24 | TC-UNIT-GUIDE-010 | Chưa chạy | |
+
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-GUIDE-001…010, TC-E2E-GUIDE-001…008, TC-PERF-GUIDE-001…002.
+
+## 2. Ngân sách
+| Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
+|---|---|---|---|---|
+| Mở guide lần đầu → anchor p95 | ≤ 300 ms | | Tier B | |
+| Trang đã tải p95 | ≤ 100 ms | | Tier B | |
+| Tìm kiếm p95 | ≤ 100 ms | | Tier C | |
+| `search-index.json` | ≤ 1 MB/locale | | | |
+| Tổng guide | ≤ 15 MB | | | |
+
+## 3. Nội dung
+| Chỉ số | Mục tiêu S8 | Thực đo |
+|---|---|---|
+| Số bài vi (H2) | ≥ 40 | |
+| Anchor tooltip trỏ bài ≥ 200 ký tự | ≥ 90 % | |
+| Parity en (tệp 01, 03, 11, 12) | 100 % | |
+
+## 4. i18n / A11y / Bảo mật
+- [ ] `common.guide.*` vi/en  - [ ] NVDA, zoom 200 %, axe  - [ ] HTML allowlist, CSP, không link ngoài  - [ ] offline
+
+## 5. Hiến chương
+- [ ] Điều 1, 2, 3.4, 5, 6.2, 11, 12.1
+
+## 6. Vấn đề tồn đọng & ngoại lệ
+- Q-U06-01…07 (spec §9).
+
+## 7. Ký duyệt
+QA: ___  UX Lead: ___  Tech Lead: ___
