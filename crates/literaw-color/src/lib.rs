@@ -12,6 +12,8 @@
 pub mod cat;
 pub mod cct;
 pub mod gamut;
+pub mod measure;
+pub mod oklab;
 pub mod primaries;
 pub mod transfer;
 
