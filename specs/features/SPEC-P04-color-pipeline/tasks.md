@@ -59,7 +59,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=test-writer + implementer-rust
 - **Test trước:** TC-UNIT-COLOR-010 (34 cặp Sharma), -011, TC-UNIT-COLOR-022 (Oklab round-trip, cbrt âm), TC-UNIT-COLOR-012 (NaN)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #46)
 
 ## T-P04-06 — MT-1 / MT-1cam (cần DRT v1 của P05) + API `image_stats`
 - **Refs:** REQ-P04-16, plan §3.10
@@ -218,7 +218,7 @@ status: Draft
 - **Mô tả:** CHG đề xuất (working space docs, `adobe_standard`→`camera_matrix`, NFR-035, P01 ColorData) + Verification + RTM.
 - **Routing:** model=opus · effort=medium · agent=spec-writer + reviewer
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #55)
 - **Chi phí agent (ghi sau):** tokens/thời gian
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-COLOR-016…025, TC-GOLD-COLOR-001…006, TC-INT-COLOR-001…003, TC-PERF-COLOR-001…003. TC sửa nội dung: TC-UNIT-COLOR-004 (ProPhoto → Rec.2020, DEC-019).

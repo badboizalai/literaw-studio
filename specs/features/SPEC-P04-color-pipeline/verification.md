@@ -2,23 +2,23 @@
 id: VER-P04
 spec: SPEC-P04
 status: Draft
-date:
+date: 2026-12-19
 ---
 # Báo cáo kiểm chứng — SPEC-P04
 
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-P04-01 | REQ-P04-02, -03 | TC-UNIT-COLOR-004, -005, -006 | Đạt (`cargo test -p literaw-color`, T-P04-01) | PR #18; `crates/literaw-color/src/{primaries,cat}.rs` |
+| AC-P04-01 | REQ-P04-02, -03 | TC-UNIT-COLOR-004, -005, -006 | Đạt (`cargo test -p literaw-color`, T-P04-01) | PR #18; `crates/literaw-color/src/{primaries,cat}.rs` (25 unit + 1 doc test xanh) |
 | AC-P04-02 | REQ-P04-04, -05 | TC-UNIT-COLOR-015, -016 | Chưa chạy | |
 | AC-P04-03 | REQ-P04-06, -07 | TC-UNIT-COLOR-017 | Chưa chạy | |
-| AC-P04-04 | REQ-P04-08 | TC-UNIT-COLOR-018 | Đạt (`cargo test -p literaw-color`, T-P04-04; CHG-011); V-01 chờ Imaging | `crates/literaw-color/src/gamut.rs` |
+| AC-P04-04 | REQ-P04-08 | TC-UNIT-COLOR-018 | Đạt (`cargo test -p literaw-color`, T-P04-04; CHG-011); V-01 chờ Imaging | PR #40; `crates/literaw-color/src/gamut.rs` |
 | AC-P04-05 | REQ-P04-09..11 | TC-UNIT-COLOR-019, TC-GOLD-COLOR-003, TC-INT-COLOR-002 | Chưa chạy | |
 | AC-P04-06 | REQ-P04-12, -13 | TC-GOLD-COLOR-004, TC-UNIT-COLOR-009, -020 | Chưa chạy | |
-| AC-P04-07 | REQ-P04-12 | TC-UNIT-COLOR-007, -008, -021 | Một phần: -007, -008 đạt (T-P04-01); -021 chưa chạy | `crates/literaw-color/src/transfer.rs` |
+| AC-P04-07 | REQ-P04-12 | TC-UNIT-COLOR-007, -008, -021 | Một phần: -007, -008 đạt (T-P04-01); -021 chưa chạy (chờ T-P04-10) | PR #18; `crates/literaw-color/src/transfer.rs` |
 | AC-P04-08 | REQ-P04-14 | TC-INT-COLOR-003 (thủ công) | Chưa chạy | |
 | AC-P04-09 | REQ-P04-15 | TC-INT-PIPE-018, TC-GOLD-COLOR-005 | Chưa chạy | |
-| AC-P04-10 | REQ-P04-16 | TC-UNIT-COLOR-010, -011, -022 | Chưa chạy | |
+| AC-P04-10 | REQ-P04-16 | TC-UNIT-COLOR-010, -011, -022 | Một phần: -010, -011 (phần Oklab/MT-0), -012, -022 (Oklab) đạt (`cargo test -p literaw-color`, T-P04-05); -022 phần MT-1 chờ T-P04-06 | PR #46; `crates/literaw-color/src/{oklab,measure}.rs` |
 | AC-P04-11 | REQ-P04-17, -19 | TC-INT-COLOR-001, TC-INT-PIPE-003, TC-UNIT-COLOR-012, TC-INT-PIPE-019 | Chưa chạy | |
 | AC-P04-12 | REQ-P04-18 | TC-GOLD-COLOR-001, -002 | Chưa chạy (002 chờ IMP-COL-006) | |
 | AC-P04-13 | REQ-P04-20 | TC-PERF-COLOR-002 | Chưa chạy | |
@@ -57,8 +57,9 @@ date:
 - [ ] 4.1–4.4  - [ ] 8.1 (không DCP/ICC bên thứ ba trong installer — license-gate)  - [ ] 9.3 (tên trung tính)  - [ ] 12.2 (fuzz DCP)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P04-01…12 đã chốt 2026-12-17; CHG (T-P04-21).
-- Verify: spike moxcms (T-P04-08: encode ICC v2/v4, đọc mAB/mBA, độ chính xác vs lcms2; fail → `tools/icc-gen`+lcms2); đo colorimeter WebView2 trong spike F02 (nếu không quản lý màu → N18 áp ICC màn hình); Legal xác nhận tên "AdobeRGB-compatible (1998)" và dữ liệu phổ X-Rite/BabelColor cho test nội bộ.
+- Q-P04-01…12 đã chốt 2026-12-17; đề xuất đồng bộ tài liệu & ngưỡng được ghi tại `specs/changes/CHG-012-color-pipeline-alignment.md` (status: `Draft`, T-P04-21 — chờ PM/Tech Lead/Imaging/QA/Legal duyệt; lưu ý `02_IMAGE_PIPELINE`, `03_COLOR_SCIENCE` §1, `SPEC-P02` `camera_matrix`, `SPEC-P01` `REQ-P01-21` `DngColor` đã cập nhật trước đó, còn lại NFR-035/AC-MVP-N09/FR-045/03_COLOR §2.2–§2.3 và danh mục TC QA).
+- Tiến độ task SPEC-P04 tại thời điểm lập báo cáo (2026-12-19): đã hoàn tất T-P04-01 (PR #18), T-P04-02 (PR #31), T-P04-04 (PR #40), T-P04-05 (PR #46), T-P04-08 (PR #32, spike `moxcms 0.9.3` đạt — giữ mặc định), T-P04-19 (PR #29, i18n/guide); các task còn lại (T-P04-03, 06, 07, 09–18, 20) đang `Todo` → các hàng AC/ngân sách tương ứng giữ trạng thái `Chưa chạy` và sẽ được cập nhật khi từng task hoàn tất.
+- Mục kiểm chứng thủ công/bên ngoài còn chờ: V-01 (Imaging duyệt gamut compression CHG-011 trên ảnh thật); đo colorimeter WebView2 trong spike F02 (Q-P04-07); bộ CC-RAW + `vn_neutral` v1 (`IMP-COL-006`); Legal xác nhận tên "AdobeRGB-compatible (1998)" và dữ liệu phổ X-Rite/BabelColor cho test nội bộ (Q-P04-08, Q-P04-12).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  Legal: ___  PM: ___
