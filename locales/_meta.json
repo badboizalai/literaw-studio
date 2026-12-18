@@ -1,0 +1,18 @@
+{
+  "vi": {
+    "name": "Tiếng Việt",
+    "dir": "ltr",
+    "intl": "vi-VN",
+    "release": true,
+    "fallback": "en",
+    "font_stack": ["Be Vietnam Pro", "Inter", "Segoe UI", "system-ui"]
+  },
+  "en": {
+    "name": "English",
+    "dir": "ltr",
+    "intl": "en-US",
+    "release": true,
+    "fallback": null,
+    "font_stack": ["Inter", "Be Vietnam Pro", "Segoe UI", "system-ui"]
+  }
+}
