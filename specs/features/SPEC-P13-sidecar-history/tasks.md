@@ -203,7 +203,7 @@ status: Draft
 - **Files:** `crates/literaw-io/src/sidecar/migrate.rs`, `crates/literaw-io/tests/fixtures/sidecars/{v1,v2,v3}/*`
 - **Routing:** model=sonnet · effort=high (fixture: haiku)
 - **Test trước:** TC-UNIT-SIDE-016, -020, -023, -024
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #67)
 
 ## T-P13-CHG2-03 — `FaceRefResolver` (faceId/IoU/`unbound`/`legacy:k`) cùng M03/M04 (CHG-002)
 - **Refs:** REQ-P13-29, -30, AC-P13-23
