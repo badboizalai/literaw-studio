@@ -49,11 +49,11 @@ date:
 - [ ] Điều 1, 5, 8, 10, 12, 13 liên quan đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Kết quả spike T-F04-01: (điền)
-- Q-F04-01…05: (trạng thái)
+- Kết quả spike T-F04-01 (nhánh `spike/f04-specta`, CHG-010): **GO**. Phiên bản ghim: `tauri = "2"` (2.13.1), `tauri-specta = "=2.0.0-rc.30"` (`derive`, `typescript`), `specta = "=2.0.0-rc.29"`, `specta-typescript = "=0.0.16"`. (1) Event `dev://x` OK qua `#[tauri_specta(event_name = "dev://x")]` (bắt buộc tường minh; Q-F04-04 đóng). (2) `Channel<InvokeResponseBody>` không implement `specta::Type` → dùng newtype `Bin` (`IpcResponse` + `#[specta(transparent)]` + `#[specta(type = Any)]`, tham số top-level). (3) `u64` mặc định Fail (`BigIntExportBehavior` đã gỡ; cấm gọi `dangerously_cast_bigints_to_number()`). (4) Tauri không bắt panic async → `ipc_guard` `catch_unwind` bắt buộc (T-F04-03). (5) Lỗi deserialize tham số là chuỗi thuần → TS wrapper map sang `IpcError` (`E_INVALID_ARG`). (6) Không dùng `#[specta::specta]` (E0255); đặt `pub` command trong `ipc::commands`; `gen-contracts` trên Linux CI cần `libwebkit2gtk-4.1-dev`, `libsoup-3.0-dev`, `libgtk-3-dev`; host test dùng `tauri::test::get_ipc_response` với `tauri://localhost`.
+- Q-F04-01…05: đã đóng toàn bộ (Q-F04-04 xác nhận ở T-F04-01).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___
 
 ## 8. Hạng mục kiểm chứng từ quyết định chốt 2026-12-17
-- [ ] V-Q-F04-04: Spike T-F04-01: xác nhận tauri-specta cho phép tên event `dev://…`; nếu không, đổi quy ước tên event và ghi vào 05_API_CONTRACTS.
+- [x] V-Q-F04-04: Spike T-F04-01 (nhánh `spike/f04-specta`, CHG-010): xác nhận tauri-specta cho phép tên event `dev://…` qua `#[tauri_specta(event_name = "...")]`; giữ nguyên quy ước tên event.

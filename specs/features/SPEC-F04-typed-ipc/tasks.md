@@ -23,7 +23,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** n/a (spike) — báo cáo có ảnh chụp bindings sinh ra
 - **DoD:** báo cáo 5 câu hỏi có câu trả lời; cập nhật Q-F04-04; phiên bản rc ghim cụ thể
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (nhánh `spike/f04-specta`, CHG-010)
 
 ## T-F04-02 — ErrorCode, IpcError, ánh xạ CoreError
 - **Refs:** REQ-F04-03, REQ-F04-05, AC-F04-02, AC-F04-04, IMP-FND-008, IMP-I18N-005
@@ -39,7 +39,7 @@ status: Draft
 - **Refs:** REQ-F04-04, REQ-F04-08, REQ-F04-09, REQ-F04-19, AC-F04-03, AC-F04-15
 - **Depends:** T-F04-02, SPEC-F06 T-F06-03 (subscriber; có thể mock)
 - **Files:** `crates/literaw-app/src/ipc/guard.rs`, `crates/literaw-app/tests/ipc_guard.rs`
-- **Mô tả:** Wrapper async với `catch_unwind`, đo ms, kiểm kích thước JSON (debug_assert/warn), span `ipc.command`.
+- **Mô tả:** Wrapper async với `catch_unwind` (bắt buộc cho mọi command vì Tauri không bắt panic async — CHG-010), đo ms, kiểm kích thước JSON (debug_assert/warn), span `ipc.command`. Đưa `IpcError.detail` của `CoreError::Other`/`Schema` qua `literaw_telemetry::redact_text` (đã merge PR #11).
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus review: unwind safety)
 - **Test trước:** TC-UNIT-IPC-002 (handler panic → E_UNKNOWN, app tiếp tục), TC-UNIT-IPC-007 (span có trường ms/bytes)
 - **DoD:** DoD chung + bench TC-PERF-IPC-002 ≤ 20 µs
@@ -49,7 +49,7 @@ status: Draft
 - **Refs:** REQ-F04-01, REQ-F04-02, REQ-F04-06, AC-F04-01, AC-F04-05, IMP-UI-004
 - **Depends:** T-F04-02
 - **Files:** `crates/literaw-app/src/ipc/mod.rs`, `tools/gen-contracts/**`, `ui/src/lib/ipc/bindings.ts` (@generated), `.github/workflows/ci.yml` (job `contracts`)
-- **Mô tả:** `builder()` + bin xuất `bindings.ts` và `ipc-schema.json`; BigInt = Fail; job CI chạy gen + `git diff --exit-code`.
+- **Mô tả:** `builder()` + bin xuất `bindings.ts` và `ipc-schema.json`; ghim `tauri = "2"` (2.13.1), `tauri-specta = "=2.0.0-rc.30"`, `specta = "=2.0.0-rc.29"`, `specta-typescript = "=0.0.16"`; BigInt = default Fail (không còn `BigIntExportBehavior`, cấm gọi `dangerously_cast_bigints_to_number()`); không dùng `#[specta::specta]`; đặt command trong module `ipc::commands`; chốt `ErrorHandlingMode::Result` vs `Throw`; job CI chạy gen + `git diff --exit-code` (Linux CI cài `libwebkit2gtk-4.1-dev`, `libsoup-3.0-dev`, `libgtk-3-dev` — CHG-010).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-IPC-002 (diff = 0), TC-UNIT-IPC-003 (không bigint), TC-INT-IPC-001 (snapshot insta `ipc-schema.json`)
 - **DoD:** DoD chung + job CI chạy < 10 s sau build
@@ -79,7 +79,7 @@ status: Draft
 - **Refs:** REQ-F04-12, AC-F04-07
 - **Depends:** T-F04-04
 - **Files:** `crates/literaw-app/src/ipc/frames.rs`, `ui/src/lib/ipc/frames.ts`, `ui/src/lib/ipc/frames.test.ts`
-- **Mô tả:** `FrameHeader` encode/decode theo `contracts/binary-frames.md`; command demo `dev_debug_histogram_stream` (build test) gửi khung HISTOGRAM.
+- **Mô tả:** `FrameHeader` encode/decode theo `contracts/binary-frames.md`; dùng newtype `Bin` (`IpcResponse` + `#[specta(transparent)]` + `#[specta(type = Any)]`, CHG-010) cho `Channel<Bin>` (tham số top-level); command demo `dev_debug_histogram_stream` (build test) gửi khung HISTOGRAM.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-IPC-006 (proptest round-trip, khung hỏng → None ở Rust và TS)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
@@ -89,7 +89,7 @@ status: Draft
 - **Refs:** REQ-F04-07, REQ-F04-17, REQ-F04-18, AC-F04-06, AC-F04-13, AC-F04-14, IMP-UI-004
 - **Depends:** T-F04-04, SPEC-F05 T-F05-06 (facade `t`; có thể stub)
 - **Files:** `ui/src/lib/ipc/client.ts`, `ui/src/lib/ipc/mock.ts`, `ui/src/lib/ipc/*.test.ts`
-- **Mô tả:** Theo `contracts/bindings.sketch.ts` phần client.
+- **Mô tả:** Theo `contracts/bindings.sketch.ts` phần client; `normalizeError` ánh xạ lỗi deserialize chuỗi thuần từ Tauri sang `IpcError` mã `E_INVALID_ARG` (CHG-010).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-UI-002 (rAF giả: 1000 lời gọi → ≤ số frame, giá trị cuối được gửi), TC-UNIT-UI-004 (VersionGate), TC-UNIT-IPC-005
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.

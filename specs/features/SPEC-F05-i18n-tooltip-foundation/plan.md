@@ -38,7 +38,7 @@ crates/literaw-app/src/i18n.rs  # Rust: tra chuỗi native từ JSON nhúng (inc
 ```
 ### 2.2 Runtime i18n
 - **Facade** tách khỏi thư viện: `I18n { t(key, params?), locale (rune $state), setLocale(id), has(key) }`. Component chỉ import facade → đổi Paraglide↔i18next không đụng component (ADR-008 phương án B).
-- **Paraglide (đường A):** compile `locales/*.json` (nested) qua inlang project (`project.inlang/settings.json`, plugin message-format) → module `messages`. Vì tooltip cần tra **động** theo `ToolKey`, facade dùng bảng tra `Record<MessageKey, (params)=>string>` sinh từ output Paraglide (không tree-shake được phần tooltip — chấp nhận, mọi chuỗi đều cần offline). `setLocale(l, { reload: false })` + rune `locale` để Svelte re-render. Tất cả điều này là **giả định cần spike xác minh** (Q-F05-03).
+- **Paraglide (đường A — đã chốt sau spike T-F05-01, CHG-010):** dùng `@inlang/paraglide-js` **3.5.1** + `@inlang/plugin-icu1` **1.3.12** với bước `flatten.mjs` build-time biến `locales/*.json` lồng (nguồn chân lý) thành dotted-key phẳng cho `plugin-icu1` (trùng logic flatten của `i18n-check`). **Cấm** `@inlang/plugin-i18next` (tự gộp hậu tố `_short`/`_long` thành context, làm sai quy ước key). Plugin cài qua npm có ghim phiên bản, `modules` trỏ đường dẫn cục bộ — **cấm** URL CDN. Tra động qua namespace import `m[key]` (bundle toàn bộ 767 key × 2 locale ≈ 45,5 KB gz < ngân sách 120 KB; chấp nhận mất tree-shaking). `setLocale(l, { reload: false })` + rune `$state` bọc adapter `t()` để Svelte 5 re-render. Chuỗi có `{`/`}` literal (`{name}_{seq:3}`) phải escape ICU (`'{'`) trong T-F05-05.
 - **Reactivity:** `t()` đọc `locale.current` (rune) → mọi `{t('...')}` trong template tự cập nhật khi đổi; không cần remount. Tooltip đang mở đọc lại chuỗi qua `$derived`.
 - **Fallback:** locale hiện hành → `en` → (dev) `⟦key⟧`. Cảnh báo dedupe bằng `Set<key>`; gửi `app_log_frontend` (SPEC-F06) mức warn.
 - **Formatters:** `Intl.NumberFormat`/`DateTimeFormat` cache theo locale (`_meta.json.intl`: `vi-VN`, `en-US`); `formatBytes` base 1024; đơn vị không dịch.
@@ -95,8 +95,8 @@ stateDiagram-v2
 ### 2.8 Phương án đã cân nhắc
 | Phương án | Kết luận |
 |---|---|
-| Paraglide JS (ADR-008 mặc định) | Đường A — phụ thuộc spike |
-| i18next + ICU | Đường B — chắc chắn hỗ trợ key động/plural/không reload; bundle lớn hơn (~15 KB) |
+| Paraglide JS 3.5.1 (ADR-008 mặc định) | **Đã chốt (đường A, spike T-F05-01 / CHG-010)**: `@inlang/plugin-icu1` + build-time flatten, npm-pinned (không CDN), cấm `plugin-i18next`; bundle tra động 45,5 KB gz |
+| i18next + ICU | Đường B (dự phòng — không kích hoạt); bundle 66,3 KB gz |
 | Tự viết runtime tối giản (map + ICU-lite) | Dự phòng C nếu cả A/B vướng; cần ADR |
 | bits-ui Tooltip | Không đáp ứng 2 tầng trong cùng tooltip + cầu nối; chỉ dùng floating-ui |
 
@@ -126,9 +126,9 @@ stateDiagram-v2
 ## 6. Rủi ro & spike
 | Rủi ro | Mức | Giảm thiểu |
 |---|---|---|
-| Paraglide không hỗ trợ key động/nested/không reload | Cao | Spike T-F05-01; facade; phương án B i18next |
+| Paraglide không hỗ trợ key động/nested/không reload | Đã đóng | Spike T-F05-01 (`spike/f05-paraglide`, CHG-010) đạt 5/5 tiêu chí với `@inlang/plugin-icu1` + build-time flatten, npm-pinned (không CDN), cấm `plugin-i18next` |
 | Đổi locale > 200 ms khi nhiều component | TB | rune fine-grained; đo sớm (T-F05-16); tránh re-mount |
 | Lint false positive (ký hiệu, tên riêng) | TB | Allowlist + `// eslint-disable-next-line literaw/no-literal-ui-string -- lý do` bắt buộc ghi lý do |
 | Slug heading tiếng Việt không ổn định | TB | Ưu tiên `{#anchor}` tường minh trong guide (TT §5) |
 | Tài liệu mâu thuẫn schema key | Cao | Q-F05-01 → CHG; spec bám dữ liệu thực tế |
-**Spike T-F05-01** (1 ngày, nhánh `spike/f05-paraglide`): kiểm 4 năng lực (nested key, tra động 766 key, plural ICU, setLocale không reload) + đo kích thước bundle; tiêu chí: cả 4 "có" → đường A; ngược lại → đường B và ghi ADR-008 note.
+**Spike T-F05-01** (nhánh `spike/f05-paraglide`, không merge — **Done**, CHG-010): chọn **A (Paraglide JS 3.5.1)** với `@inlang/plugin-icu1` (1.3.12) + bước flatten build-time, plugin cài npm ghim phiên bản (không CDN), cấm `plugin-i18next`, escape ICU 2 key `{name}_{seq:3}` trong T-F05-05; bundle tra động 45,5 KB gz vs i18next+ICU 66,3 KB gz; đã ghi chú ADR-008. Xem `verification.md §6`.

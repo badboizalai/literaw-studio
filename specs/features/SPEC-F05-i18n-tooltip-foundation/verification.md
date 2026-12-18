@@ -50,12 +50,12 @@ date:
 - [ ] Điều 1, 5, 6, 8, 10, 11, 13 đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Kết quả spike T-F05-01 (A Paraglide / B i18next): (điền)
-- Q-F05-01…09: (trạng thái)
+- Kết quả spike T-F05-01 (nhánh `spike/f05-paraglide`, CHG-010): **Chọn A — Paraglide JS 3.5.1** (giữ ADR-008). Đáp ứng 5/5 tiêu chí trên 767 key thật với điều kiện: (1) `@inlang/plugin-icu1` (1.3.12) + bước `flatten.mjs` build-time (giữ `locales/*.json` lồng làm nguồn chân lý); (2) cấm `@inlang/plugin-i18next` (gộp `_short`/`_long` thành context); (3) plugin cài từ npm có ghim phiên bản, trỏ cục bộ, cấm URL CDN; (4) escape ICU `'{'` cho 2 key `{name}_{seq:3}` (`export.file.naming.tooltip_long`, `batch.rename.pattern.tooltip_long`) ở T-F05-05; (5) bundle tra động 45,5 KB gz vs i18next+ICU 66,3 KB gz. Đã ghi chú vào ADR-008.
+- Q-F05-01…09: đã đóng toàn bộ (Q-F05-03 xác nhận ở T-F05-01).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___
 
 ## 8. Hạng mục kiểm chứng từ quyết định chốt 2026-12-17
-- [ ] V-Q-F05-03: Spike T-F05-01: Paraglide hỗ trợ JSON lồng nhau, tra key động, ICU plural, `setLocale` không reload; ngược lại chuyển i18next.
+- [x] V-Q-F05-03: Spike T-F05-01 (nhánh `spike/f05-paraglide`, CHG-010): Paraglide JS 3.5.1 đạt 5/5 tiêu chí với `@inlang/plugin-icu1` + flatten build-time; giữ Paraglide (A) và đã ghi chú ADR-008.
 - [ ] V-Q-F05-06: Khi guide en đủ (S2): nâng rule anchor en từ warn lên error.

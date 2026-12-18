@@ -1,6 +1,6 @@
 # Danh mục sự kiện (events) — SPEC-F04
 
-Mọi event SHALL: (1) khai báo là struct `#[derive(Serialize, Deserialize, Type, tauri_specta::Event)]`; (2) payload ≤ 16 KB; (3) event theo session mang `sessionId` + `version` (REQ-F04-07); (4) event job tuân thủ terminal guarantee (REQ-F04-10). Tên dạng `<nhóm>://<tên>` theo `05_API_CONTRACTS`; nếu tauri-specta không cho đặt tên tùy ý → đổi qua CHG (Q-F04-04).
+Mọi event SHALL: (1) khai báo là struct `#[derive(Serialize, Deserialize, Type, tauri_specta::Event)]` kèm `#[tauri_specta(event_name = "<nhóm>://<tên>")]` tường minh (xác nhận ở spike T-F04-01, Q-F04-04 đã đóng, CHG-010); (2) payload ≤ 16 KB; (3) event theo session mang `sessionId` + `version` (REQ-F04-07); (4) event job tuân thủ terminal guarantee (REQ-F04-10). Tên dạng `<nhóm>://<tên>` theo `05_API_CONTRACTS` giữ nguyên.
 
 | Event | Payload (camelCase) | Tần suất tối đa | Chủ sở hữu spec |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # Hợp đồng khung nhị phân — SPEC-F04 (REQ-F04-12)
 
-Áp dụng cho mọi payload gửi qua `tauri::ipc::Channel` dạng raw bytes (`InvokeResponseBody::Raw`). Little-endian. Preview frame Mode B (SharedBuffer) có header 32 B riêng do SPEC-F02/P11 định nghĩa nhưng **SHALL** bắt đầu bằng cùng 8 byte đầu (`magic`, `version`, `kind`, `flags`) để dùng chung parser.
+Áp dụng cho mọi payload gửi qua `tauri::ipc::Channel<Bin>` dạng raw bytes (newtype `Bin` implement `tauri::ipc::IpcResponse` → `InvokeResponseBody::Raw` với `#[specta(transparent)]` + `#[specta(type = Any)]`, là tham số top-level của command — CHG-010). Little-endian. Preview frame Mode B (SharedBuffer) có header 32 B riêng do SPEC-F02/P11 định nghĩa nhưng **SHALL** bắt đầu bằng cùng 8 byte đầu (`magic`, `version`, `kind`, `flags`) để dùng chung parser.
 
 ## 1. Header chung (16 byte)
 | Offset | Kiểu | Trường | Giá trị |

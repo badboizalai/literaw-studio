@@ -132,7 +132,7 @@ Môi trường rà soát **không truy cập được GitHub GraphQL/REST API, H
 |---|---|---|---|---|---|
 | **Tauri v2** (CLI npm 2.13.1; `@tauri-apps/api` 2.13.0) | https://github.com/tauri-apps/tauri | Apache-2.0 OR MIT ✔ (npm) | 2026-12 | **USE** | **Lưu ý**: crates.io `tauri` hiện tại là **3.0.0-alpha.7**; các plugin cũng đã lên 3.0 alpha → **ghim `tauri = "2"`** và plugin `^2`. |
 | Plugins: updater, fs, dialog, store, log, single-instance, deep-link | https://github.com/tauri-apps/plugins-workspace | Apache-2.0 OR MIT ✔ (crates.io) | 2026-10…11 | **USE** | Bản 3.0.0-alpha trên crates.io; dùng bản 2.x. |
-| **tauri-specta / specta** | https://github.com/specta-rs/tauri-specta | MIT ✔ (2.0.0-rc.30 / specta rc.29) | 2026-12 | **USE** | Typed IPC; ghim rc. |
+| **tauri-specta / specta** | https://github.com/specta-rs/tauri-specta | MIT ✔ (`tauri-specta =2.0.0-rc.30`, `specta =2.0.0-rc.29`, `specta-typescript =0.0.16`) | 2026-12 | **USE** | Typed IPC; ghim chính xác `=` (spike T-F04-01, CHG-010). |
 | **Svelte 5** | https://github.com/sveltejs/svelte | MIT ✔ (5.61.1) | 2026 | **USE** | — |
 | SvelteKit (static adapter) | sveltejs/kit | MIT ✔ (3.5.3) | 2026 | USE hoặc Vite thuần | Tauri thường dùng Vite SPA — chọn theo ADR-003. |
 | Vite | vitejs/vite | MIT ✔ (8.4.4) | 2026 | **USE** | — |
@@ -140,7 +140,7 @@ Môi trường rà soát **không truy cập được GitHub GraphQL/REST API, H
 | melt-ui | `@melt-ui/svelte` | MIT ✔ (0.86.6) | n/v | REF | Đã chuyển sang bits-ui/Melt Next; ưu tiên bits-ui. |
 | floating-ui | `@floating-ui/dom` | MIT ✔ (1.8.0) | 2026 | **USE** (tooltip vị trí) | bits-ui đã dùng sẵn. |
 | TanStack Virtual | `@tanstack/svelte-virtual` | MIT ✔ (3.14.1) | 2026 | **USE** (lưới thumbnail) | — |
-| **i18n**: Paraglide JS | `@inlang/paraglide-js` | MIT ✔ (3.5.1) | 2026 | **USE (đề xuất)** | Tree-shaken, type-safe; ADR-008 chốt. |
+| **i18n**: Paraglide JS + `@inlang/plugin-icu1` | `@inlang/paraglide-js`, `@inlang/plugin-icu1` | MIT ✔ (3.5.1 / 1.3.12) | 2026 | **USE** | Type-safe, ICU qua `plugin-icu1` + flatten build-time; cài npm pin phiên bản, cấm CDN và cấm `plugin-i18next` (ADR-008, spike T-F05-01, CHG-010). |
 | i18next | `i18next` | MIT ✔ (27.2.13) | 2026 | Fallback | — |
 | typesafe-i18n | `typesafe-i18n` | MIT ✔ (5.27.1) | n/v | REF | — |
 | Fluent | `fluent`/`fluent-bundle` (Rust 0.17/0.16, Apache-2.0 OR MIT ✔, 2025-05) ; `@fluent/bundle` 0.19.1 Apache-2.0 ✔ | — | 2025 | **USE nếu cần số nhiều/giống ngữ pháp phức tạp** | Hữu ích cho thêm tiếng Trung. |
@@ -237,8 +237,8 @@ Môi trường rà soát **không truy cập được GitHub GraphQL/REST API, H
 | 9 | Subject mask | MobileSAM / SAM2-tiny; U²-Net/MODNet (sau kiểm dataset) | Apache ✔ | Notice; ghi `models.lock.json` | Mask thủ công/brush |
 | 10 | Inpaint | LaMa big-lama hoặc MI-GAN (sau Legal duyệt dataset Places) | Apache ✔ / MIT ✔ | như trên | Clone/heal cổ điển (PatchMatch tự viết) |
 | 11 | Denoise AI | NAFNet-SIDD (tự convert ONNX từ repo MIT; **không** copy script GPL của darktable-ai) | MIT ✔ ; SIDD MIT ✔² | Notice | Denoise cổ điển (NLM/BM3D tự viết) |
-| 12 | UI | Tauri 2 + Svelte 5 + Vite + bits-ui + floating-ui + TanStack Virtual + Lucide | MIT/Apache/ISC ✔ | Notice | — |
-| 13 | i18n | Paraglide JS (vi/en) | MIT ✔ | Notice | i18next |
+| 12 | UI | Tauri 2 (2.13.1) + tauri-specta `=2.0.0-rc.30` / specta `=2.0.0-rc.29` / specta-typescript `=0.0.16` + Svelte 5 + Vite + bits-ui + floating-ui + TanStack Virtual + Lucide (CHG-010) | MIT/Apache/ISC ✔ | Notice; ghim `=` cho bộ specta | — |
+| 13 | i18n | Paraglide JS 3.5.1 + `@inlang/plugin-icu1` 1.3.12 (vi/en; npm-pinned, không CDN, cấm `plugin-i18next`; CHG-010) | MIT ✔ | Notice | i18next |
 | 14 | Guide/search | markdown-it + DOMPurify + minisearch | MIT ✔ | Notice | flexsearch |
 | 15 | Font | Be Vietnam Pro + Inter | OFL-1.1 ✔ | Kèm OFL, không bán riêng | Noto Sans |
 | 16 | Storage | rusqlite, serde, serde_json, schemars, jsonschema, quick-xml, blake3, memmap2, trash, notify, tokio-util, rayon, ryu (kiểm tra license từng crate; thêm `cargo deny`) (DEC-018, Q-P01-02, Q-P01-03) | MIT/Apache ✔ | Notice | redb |
