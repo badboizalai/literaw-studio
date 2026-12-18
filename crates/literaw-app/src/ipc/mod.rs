@@ -1,13 +1,27 @@
 //! Typed IPC layer (SPEC-F04). Commands live in [`commands`]; no `#[specta::specta]` (CHG-010).
 pub mod commands;
 pub mod error;
+pub mod events;
 
-use tauri_specta::{Builder, Commands, ErrorHandlingMode, collect_commands};
+use tauri_specta::{
+    Builder, Commands, ErrorHandlingMode, Events, collect_commands, collect_events,
+};
 
 /// Single source of truth for the command list (used by the app and `gen-contracts`).
 #[must_use]
 pub fn commands() -> Commands<tauri::Wry> {
     collect_commands![commands::app_ping]
+}
+
+/// Single source of truth for registered typed IPC events (SPEC-F04).
+#[must_use]
+pub fn events() -> Events {
+    collect_events![
+        events::DevParamsChanged,
+        events::DevDegraded,
+        events::SettingsChanged,
+        events::AppLocaleChanged,
+    ]
 }
 
 /// tauri-specta builder. `Result` mode: `IpcError` arrives typed as `{status:"error"}`.
@@ -17,4 +31,6 @@ pub fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
         .error_handling(ErrorHandlingMode::Result)
         .commands(commands())
+        .events(events())
+        .typ::<events::ParamsVersion>()
 }
