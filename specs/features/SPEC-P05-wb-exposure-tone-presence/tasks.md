@@ -278,7 +278,7 @@ status: Draft
 - **Mô tả:** CHG đề xuất (DRT vị trí, skin band TC, vib/sat N11) + Verification + RTM. Đã xong: HL → N04 (CHG-003), `lerp_mired` (CHG-007).
 - **Routing:** model=opus · effort=medium · agent=spec-writer + reviewer
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #57)
 - **Chi phí agent (ghi sau):** tokens/thời gian
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-TONE-001…005, TC-UNIT-WB-001, TC-GOLD-TONE-001…006, TC-INT-TONE-001…004, TC-PERF-TONE-001…003. TC sửa nội dung: TC-UNIT-CURVE-010/015 (dải hue da theo Oklab — Q-P05-09).
