@@ -10,29 +10,29 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-P13-01 | REQ-P13-01, -02, -03 | TC-UNIT-SIDE-007, TC-INT-IO-013 | Một phần: TC-UNIT-SIDE-007 đạt (T-P13-01); TC-INT-IO-013 chưa chạy | `cargo test -p literaw-io --test sidecar_doc` |
-| AC-P13-02 | REQ-P13-04 | TC-UNIT-SIDE-008 | Chưa chạy | |
+| AC-P13-02 | REQ-P13-04 | TC-UNIT-SIDE-008 | Đạt (T-P13-02) | `cargo test -p literaw-io --test sidecar_load` |
 | AC-P13-03 | REQ-P13-05 | TC-UNIT-SIDE-002 | Một phần: snapshot `insta` + validate v3 + round-trip đạt (T-P13-CHG2-02); `.bak`/tệp gốc không đổi chưa chạy | `cargo test -p literaw-io --test sidecar_migrate` |
 | AC-P13-04 | REQ-P13-06 | TC-UNIT-SIDE-003 | Chưa chạy | |
 | AC-P13-05 | REQ-P13-07 | TC-UNIT-SIDE-004 | Chưa chạy | |
-| AC-P13-06 | REQ-P13-08 | TC-UNIT-SIDE-009 | Chưa chạy | |
+| AC-P13-06 | REQ-P13-08 | TC-UNIT-SIDE-009 | Đạt (T-P13-02) | `cargo test -p literaw-io --test sidecar_load` |
 | AC-P13-07 | REQ-P13-09, -10 | TC-UNIT-SIDE-001, TC-INT-IO-002 | Đạt (Linux; Windows `MoveFileExW` qua CI `win-smoke`, 5 điểm × 200) (T-P13-05) | `cargo test -p literaw-io --test sidecar_write --test fault_injection` |
 | AC-P13-08 | REQ-P13-11 | TC-UNIT-SIDE-010 | Chưa chạy | |
 | AC-P13-09 | REQ-P13-12 | TC-INT-IO-016 | Chưa chạy | |
 | AC-P13-10 | REQ-P13-13 | TC-INT-IO-001 | Chưa chạy | |
 | AC-P13-11 | REQ-P13-14, -24 | TC-INT-IO-004 | Chưa chạy | |
 | AC-P13-12 | REQ-P13-15 | TC-UNIT-SIDE-011 | Chưa chạy | |
-| AC-P13-13 | REQ-P13-16 | TC-UNIT-SIDE-012 | Chưa chạy | |
+| AC-P13-13 | REQ-P13-16 | TC-UNIT-SIDE-012 | Một phần: TC-UNIT-SIDE-012 đạt (T-P13-02); cảnh báo `common.sidecar.source_changed` ở UI chưa nối | `cargo test -p literaw-io --test sidecar_load` |
 | AC-P13-14 | REQ-P13-17, -18 | TC-UNIT-SIDE-005 | Chưa chạy | |
 | AC-P13-15 | REQ-P13-19 | TC-UNIT-SIDE-013, TC-INT-IPC-012, TC-UNIT-UI-004 | Chưa chạy | |
 | AC-P13-16 | REQ-P13-20 | TC-UNIT-SIDE-005, TC-PERF-SIDE-002 | Chưa chạy | |
 | AC-P13-17 | REQ-P13-21, -22 | TC-UNIT-SIDE-014, TC-E2E-008 | Chưa chạy | |
 | AC-P13-18 | REQ-P13-23 | TC-UNIT-SIDE-015 | Một phần: TC-UNIT-SIDE-015 đạt (T-P13-CHG4-01); phần `lib_set_rating`/Recycle Bin chưa chạy | `cargo test -p literaw-io --test sidecar_doc` |
 | AC-P13-19 | REQ-P13-25 | TC-UNIT-SIDE-006, TC-INT-IO-005 | Một phần: TC-UNIT-SIDE-006 đạt (T-P13-05); TC-INT-IO-005 chưa chạy | `cargo test -p literaw-io --test sidecar_write` |
-| AC-P13-20 | REQ-P13-26 | TC-UNIT-SIDE-016 | Một phần: proptest migrate không panic đạt (T-P13-CHG2-02); fuzz loader 1 giờ + `too_large` chưa chạy | `cargo test -p literaw-io --test sidecar_migrate` |
+| AC-P13-20 | REQ-P13-26 | TC-UNIT-SIDE-016 | Một phần: proptest migrate không panic đạt (T-P13-CHG2-02); `too_large`/độ sâu 64 đạt (T-P13-02); fuzz loader 1 giờ chưa chạy | `cargo test -p literaw-io --test sidecar_migrate --test sidecar_load` |
 | AC-P13-21 | NFR-013 | TC-INT-IO-012, TC-PERF-SIDE-001 | Chưa chạy | |
 | AC-P13-22 | NFR-030 | TC-INT-IO-002, TC-E2E-006 | Chưa chạy | |
 | AC-P13-23 | REQ-P13-27, -28, -29 | TC-UNIT-SIDE-021, TC-UNIT-SIDE-022 | Một phần: TC-UNIT-SIDE-022 đạt (T-P13-CHG2-01); TC-UNIT-SIDE-021 chưa chạy | `cargo test -p literaw-io --test sidecar_doc` |
-| AC-P13-24 | REQ-P13-30, -31, -32 | TC-UNIT-SIDE-022, TC-UNIT-SIDE-008 | Một phần: TC-UNIT-SIDE-022 đạt (T-P13-CHG2-01); TC-UNIT-SIDE-008 chưa chạy | `cargo test -p literaw-io --test sidecar_doc` |
+| AC-P13-24 | REQ-P13-30, -31, -32 | TC-UNIT-SIDE-022, TC-UNIT-SIDE-008 | Một phần: TC-UNIT-SIDE-022 đạt (T-P13-CHG2-01); TC-UNIT-SIDE-008 đạt (T-P13-02) | `cargo test -p literaw-io --test sidecar_doc --test sidecar_load` |
 | AC-P13-25 | REQ-P13-34, -35, -38 | TC-UNIT-SIDE-016, -020, -023, -024 | Đạt (T-P13-CHG2-02; TC-UNIT-SIDE-024 bổ sung ở T-P13-CHG4-01) | `cargo test -p literaw-io --test sidecar_migrate` |
 | AC-P13-26 | REQ-P13-36, -37, -39, -40 | TC-UNIT-SIDE-025 | Đạt một phần (T-P13-CHG6-01): còn thiếu 1 entry History/op, thứ tự layer DEC-074, resolve `none` + `warn` cho `context_id` đã gỡ | `cargo test -p literaw-io --test sidecar_migrate` |
 | AC-P13-27 | REQ-P13-41, -42 | TC-UNIT-SIDE-026 (đề xuất), TC-INT-BAT (U08) | Chưa chạy | |
