@@ -3,9 +3,11 @@
 
 #[allow(clippy::module_inception)]
 pub mod graph;
+pub mod path_map;
 pub mod registry;
 
 pub use graph::{GraphError, PipelineGraph, Purpose};
+pub use path_map::PathToNodeMap;
 pub use registry::{
     CacheClass, NODE_REGISTRY, NodeDesc, NodeId, NodeKind, NodeRegistry, default_registry,
 };

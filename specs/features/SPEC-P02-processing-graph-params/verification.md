@@ -15,7 +15,7 @@ date:
 | AC-P02-04 | REQ-P02-05 | TC-UNIT-PIPE-007 | Đạt (T-P02-04: -0.0/0.0, thứ tự key, lượng tử hóa float, sub-section xanh) | `cargo test -p literaw-core params::canonical` |
 | AC-P02-05 | REQ-P02-06, -07 | TC-UNIT-PARAM-004, TC-INT-IPC-003 | Một phần: TC-UNIT-PARAM-004 phần validate xanh (T-P02-01); phần apply/diff + TC-INT-IPC-003 chưa chạy | `cargo test -p literaw-core params::validate` |
 | AC-P02-06 | REQ-P02-08 | TC-UNIT-PARAM-005 | Chưa chạy | |
-| AC-P02-07 | REQ-P02-09, -10, -23, -24 | TC-UNIT-PIPE-006, TC-UNIT-PIPE-008 | Một phần: TC-UNIT-PIPE-006 xanh (T-P02-07: DAG topo N00–N20/N04N/N04R/N10D/A01–A05, không N03, phát hiện cycle/unknown input); TC-UNIT-PIPE-008 ở T-P02-08 | `cargo test -p literaw-core graph` |
+| AC-P02-07 | REQ-P02-09, -10, -23, -24 | TC-UNIT-PIPE-006, TC-UNIT-PIPE-008 | Đạt: TC-UNIT-PIPE-006 (T-P02-07) + TC-UNIT-PIPE-008 (T-P02-08: PathToNodeMap mọi lá schema có node, `/lens/distortion`→N17, `/exposure/hl_reconstruct`→N04, `first_dirty` topo) xanh | `cargo test -p literaw-core graph` |
 | AC-P02-08 | REQ-P02-11, -12, -19, -34, -36 | TC-UNIT-PIPE-001, TC-UNIT-PIPE-002, TC-INT-PIPE-013, TC-INT-PIPE-021 | Chưa chạy | |
 | AC-P02-09 | REQ-P02-12 | TC-UNIT-PIPE-009 | Chưa chạy | |
 | AC-P02-10 | REQ-P02-13 | TC-UNIT-PIPE-003 | Chưa chạy | |
