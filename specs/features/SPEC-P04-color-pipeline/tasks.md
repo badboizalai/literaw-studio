@@ -29,7 +29,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-COLOR-025 (planck_xy khớp bảng CIE 15:2018 ±1e-4 tại 2000/2856/4000/5000/6504/10000 K; round-trip CCT ≤ 1 K trong 2000–20000 K; Duv dấu: dương = xanh lá)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #31)
 
 ## T-P04-03 — DNG camera model: nội suy mired, neutral ↔ xy, `cam_to_work`
 - **Refs:** REQ-P04-04..07, AC-P04-02, AC-P04-03, plan §3.3
@@ -89,7 +89,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Opus đọc báo cáo → cập nhật Q-P04-05)
 - **Test trước:** kịch bản đo: 17³ lưới, sRGB/P3/AdobeRGB/Rec.2020 + 1 LUT profile; ΔE moxcms vs lcms2
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #32)
 
 ## T-P04-09 — `icc.rs`: transform cache + bake LUT 33³/65³ + `icc_bytes_for`
 - **Refs:** REQ-P04-13, -21, AC-P04-06, AC-P04-15

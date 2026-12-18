@@ -53,9 +53,9 @@ date:
 - Golden mới + người duyệt: ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] `edit.basic.wb_mode`, `edit.basic.highlight_recovery`, `edit.basic.tone_method`, `edit.basic.texture_skin_protect` (4 trường vi/en)
-- [ ] `edit.wb.picker`, `edit.wb.preset.*`, `edit.wb.picker_out_of_range`, `common.error.wb_pick_clipped`
-- [ ] Guide `#can-bang-trang`, `#phoi-sang-va-tone`, `#chi-tiet-quang-hoc`
+- [x] `edit.basic.wb_mode`, `edit.basic.highlight_recovery`, `edit.basic.tone_method`, `edit.basic.texture_skin_protect` (4 trường vi/en)
+- [x] `edit.wb.picker`, `edit.wb.preset_*`, `edit.wb.picker_out_of_range`, `common.error.wb_pick_clipped`
+- [x] Guide `#can-bang-trang`, `#phoi-sang-va-tone`, `#chi-tiet-quang-hoc`
 - [ ] Bàn phím: slider ←/→, Shift ×10, double-click reset, Esc hủy eyedropper
 
 ## 5. Hiến chương

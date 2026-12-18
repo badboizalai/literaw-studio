@@ -19,7 +19,29 @@ locale_status: draft
 - **Import DCP…**: load a DNG Camera Profile (`.dcp`) file from your computer for RAW photos. Only use DCP files you calibrated yourself or are licensed to use; LiteRAW does not bundle third-party DCPs. Any embedded `ProfileToneCurve` in a DCP is ignored in favour of LiteRAW's tone mapping (DRT), so results may differ slightly from other RAW editors.
 - **Wide-gamut displays**: LiteRAW processes internally in linear Rec.2020 and adapts output to your display (sRGB, Display P3, or your monitor ICC profile). Export in **sRGB** for web and social media, or choose **Display P3**, **AdobeRGB-compatible (1998)**, or **Rec.2020** for wide-gamut workflows.
 
+## White balance {#can-bang-trang}
+1. Choose a **White balance mode**:
+   - **As Shot**: uses the white balance recorded in the RAW file.
+   - **Auto**: analyses the scene and suggests Temperature and Tint.
+   - **Custom** or **WB Presets**: quick presets for common light sources (Daylight 5500 K, Cloudy 6500 K, Shade 7500 K, Tungsten 2850 K, Fluorescent 3800 K, Flash 5500 K).
+2. Use the **White balance picker** (eyedropper) and click a neutral white or grey area that is not clipped (press `Esc` to cancel).
+3. Fine-tune **Temperature** (2000–50000 K, perceptually uniform mired scale across 2000–12000 K): slide warmer (yellow) or cooler (blue).
+4. Adjust **Tint** gently within ±10.
+
+## Exposure and tone {#phoi-sang-va-tone}
+- **Exposure (EV)** sets overall linear brightness before tone mapping.
+- **Highlight recovery**: rescues clipped channels in RAW photos:
+  - **Off** / **Clip**: leaves highlights untouched or clips at white.
+  - **Opposed**: uses unclipped channels to reconstruct highlight colour and detail (sky, white clothing) while suppressing magenta casts.
+- **Tone method**: selects how Highlights and Shadows are computed:
+  - **Auto**: balances speed and quality for your hardware.
+  - **Guided filter**: fast and smooth with minimal haloing around high-contrast edges.
+  - **LLF (Local Laplacian)**: highest local tonal fidelity at higher compute cost.
+- **Auto tone**: suggests a balanced starting point for Exposure and tone sliders without over-lifting intentional low-key shots.
+
 ## Detail and optics {#chi-tiet-quang-hoc}
+- **Texture & Clarity**: control fine detail (skin pores, fabric) and mid-tone local contrast. Enable **Protect skin on Texture** to halve positive Texture/Clarity strength on skin tones (negative smoothing values are unaffected).
+- **Dehaze**: removes atmospheric haze or, at negative values, adds a soft dreamy glow.
 - **Sharpening**: Amount 40–60, Radius 1.0, Detail 20, Masking 50 (hold Alt to preview the mask).
 - **Noise reduction**: Luminance 10–40; Colour 20–30; for very high ISO use **AI denoise** 30–60%.
 - **Optics**: enable *Lens correction* and *Remove chromatic aberration* (Auto).

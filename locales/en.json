@@ -154,6 +154,80 @@
         "tooltip_short": "Suggests exposure and tone for this photo.",
         "tooltip_long": "Analyses the photo and sets basic sliders to sensible values. When to use: A fast start for ordinary photos. Typical values: Use it, then refine by hand. Watch out: May over-brighten intentionally dark photos.",
         "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "wb_mode": {
+        "label": "White balance mode",
+        "tooltip_short": "Choose how white balance is set: As Shot, Auto, Custom, or Picker.",
+        "tooltip_long": "Switch between the camera's recorded white balance (As Shot), automatic estimation (Auto), manual sliders (Custom), or eyedropper sampling (Picker). When to use: Start with As Shot or Auto, then refine Temperature and Tint. Watch out: Changing modes updates Temperature and Tint.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "highlight_recovery": {
+        "label": "Highlight recovery",
+        "tooltip_short": "Recover detail and colour in clipped highlights of RAW photos.",
+        "tooltip_long": "Choose how clipped channels are handled in RAW photos: Off, Clip, or Opposed reconstruction. When to use: Enable Opposed when bright sky, white clothing, or specular highlights clip or show magenta casts. Typical values: Opposed for RAW; Off for non-RAW images. Watch out: Recovery requires at least one unclipped colour channel.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "tone_method": {
+        "label": "Tone method",
+        "tooltip_short": "Pick the Highlights/Shadows engine: Auto, Guided filter, or LLF.",
+        "tooltip_long": "Selects the local tone-mapping algorithm for Highlights and Shadows: Auto, Guided filter, or Local Laplacian Filter (LLF). When to use: Keep Auto for most photos; choose LLF for the finest local tonal transitions in strong backlight. Watch out: LLF uses more GPU time and memory than Guided filter.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "texture_skin_protect": {
+        "label": "Protect skin on Texture",
+        "tooltip_short": "Halve roughness on skin when raising Texture or Clarity.",
+        "tooltip_long": "Halves added roughness on skin tones when raising Texture or Clarity, without affecting negative smoothing values. When to use: Keep enabled for portraits so clothing and backgrounds gain crispness without making skin look harsh. Watch out: Negative Texture/Clarity smoothing is unaffected.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      }
+    },
+    "wb": {
+      "picker": {
+        "label": "White balance picker",
+        "tooltip_short": "Click a neutral white or grey area in the photo to set white balance.",
+        "tooltip_long": "Samples colour at the clicked point to calculate Temperature and Tint so that area becomes neutral. When to use: Photos with warm or cool colour casts that contain an unclipped white or grey surface. Watch out: Avoid clipped highlights; press Esc to cancel the picker.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "preset_daylight": {
+        "label": "Daylight",
+        "tooltip_short": "Set white balance for direct sunlight (5500 K, Tint 0).",
+        "tooltip_long": "Standard white balance preset for direct outdoor daylight at 5500 K and Tint 0. When to use: Sunny outdoor shots or when you want natural sunlight warmth preserved. Watch out: Fine-tune Temperature afterwards if needed.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "preset_cloudy": {
+        "label": "Cloudy",
+        "tooltip_short": "Warm up photos taken under overcast skies (6500 K, Tint +10).",
+        "tooltip_long": "White balance preset at 6500 K and Tint +10 to counteract cool blue light under overcast skies. When to use: Overcast outdoor scenes or when you want warmer skin tones. Watch out: May look overly yellow on already warm scenes.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "preset_shade": {
+        "label": "Shade",
+        "tooltip_short": "Counteract cool blue light in open shade (7500 K, Tint +10).",
+        "tooltip_long": "White balance preset at 7500 K and Tint +10 for subjects standing in open shade under a blue sky. When to use: Portraits in shade that look too cool or bluish. Watch out: Avoid on sunlit areas, which will turn overly warm.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "preset_tungsten": {
+        "label": "Tungsten",
+        "tooltip_short": "Neutralise warm orange indoor tungsten light (2850 K, Tint 0).",
+        "tooltip_long": "White balance preset at 2850 K and Tint 0 to neutralise orange casts from incandescent bulbs and warm lamps. When to use: Indoor tungsten-lit photos where whites should look neutral. Watch out: Raise Temperature to 3200–3600 K if you want to keep a cosy atmosphere.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "preset_fluorescent": {
+        "label": "Fluorescent",
+        "tooltip_short": "Neutralise green casts from fluorescent lights (3800 K, Tint +21).",
+        "tooltip_long": "White balance preset at 3800 K and Tint +21 to correct green casts common under office or shop fluorescent tubes. When to use: Indoor scenes under fluorescent lighting where skin looks greenish. Watch out: LED and mixed lights may still need a small Tint tweak.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "preset_flash": {
+        "label": "Flash",
+        "tooltip_short": "Set standard white balance for flash lighting (5500 K, Tint 0).",
+        "tooltip_long": "White balance preset at 5500 K and Tint 0 tailored for speedlights and standard studio strobes. When to use: Portraits, events, or studio shots where flash is the primary light source. Watch out: When mixing flash with warm ambient light, balance for the subject's skin.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "picker_out_of_range": {
+        "label": "Sample outside WB range",
+        "tooltip_short": "Sampled area is too extreme; values were clamped to the supported range.",
+        "tooltip_long": "The point sampled with the white balance picker produced a Temperature or Tint outside the supported range (2000–50000 K), so values were clamped to the nearest limit. When to use: Pick a more neutral white or grey area in the photo. Watch out: Strongly coloured surfaces or coloured lights are unsuitable for WB sampling.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
       }
     },
     "curve": {
@@ -1258,6 +1332,7 @@
       "preset_invalid": "The preset is invalid or corrupted.",
       "profile_invalid": "The colour profile (.dcp or .lrprofile) is invalid or corrupted.",
       "icc_invalid": "The ICC profile is invalid or unsupported.",
+      "wb_pick_clipped": "The sampled area is clipped and cannot be used for white balance. Pick a neutral grey or white area.",
       "export_disk": "Disk is full. Free some space and try again.",
       "license_invalid": "License is invalid.",
       "license_expired": "License has expired.",

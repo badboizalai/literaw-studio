@@ -13,11 +13,11 @@ date:
 | AC-P01-02 | REQ-P01-02 | TC-UNIT-RAW-005 | Chưa chạy | |
 | AC-P01-03 | REQ-P01-04, -05 | TC-INT-RAW-010, TC-PERF-RAW-002 | Chưa chạy | |
 | AC-P01-04 | REQ-P01-06, -07 | TC-UNIT-RAW-003, TC-INT-RAW-014, TC-INT-RAW-003 | Chưa chạy | |
-| AC-P01-05 | REQ-P01-08 | TC-INT-RAW-012, TC-INT-RAW-017, TC-UNIT-RAW-014 | Chưa chạy | |
+| AC-P01-05 | REQ-P01-08 | TC-INT-RAW-012, TC-INT-RAW-017, TC-UNIT-RAW-014 | Một phần (TC-UNIT-RAW-014 Pass, T-P01-02) | `cargo test -p literaw-raw` → `tc_unit_raw_014_*` |
 | AC-P01-06 | REQ-P01-09 | TC-UNIT-RAW-004 | Pass (T-P01-01) | `cargo test` → `ipc::error::tests::raw_error_mapping` |
 | AC-P01-07 | REQ-P01-10 | TC-UNIT-RAW-006, TC-INT-RAW-002, TC-INT-RAW-016 | Chưa chạy | |
 | AC-P01-08 | REQ-P01-11 | TC-UNIT-RAW-007 | Chưa chạy | |
-| AC-P01-09 | REQ-P01-12, -13, -14 | TC-INT-IO-005, TC-INT-IO-003, TC-INT-IO-004, TC-UNIT-IO-003 | Chưa chạy | |
+| AC-P01-09 | REQ-P01-12, -13, -14 | TC-INT-IO-005, TC-INT-IO-003, TC-INT-IO-004, TC-UNIT-IO-003 | Một phần (TC-UNIT-IO-003 Pass, T-P01-02) | `cargo test -p literaw-raw` → `tc_unit_io_003_*` |
 | AC-P01-10 | REQ-P01-15 | TC-INT-RAW-015 | Chưa chạy | |
 | AC-P01-11 | REQ-P01-16 | TC-UNIT-RAW-008 | Chưa chạy | |
 | AC-P01-12 | REQ-P01-18 | TC-UNIT-RAW-010, -011, -012, -013 | Chưa chạy | |
