@@ -34,7 +34,7 @@ date:
 | AC-P13-23 | REQ-P13-27, -28, -29 | TC-UNIT-SIDE-021, TC-UNIT-SIDE-022 | Một phần: TC-UNIT-SIDE-022 đạt (T-P13-CHG2-01); TC-UNIT-SIDE-021 chưa chạy | `cargo test -p literaw-io --test sidecar_doc` |
 | AC-P13-24 | REQ-P13-30, -31, -32 | TC-UNIT-SIDE-022, TC-UNIT-SIDE-008 | Một phần: TC-UNIT-SIDE-022 đạt (T-P13-CHG2-01); TC-UNIT-SIDE-008 chưa chạy | `cargo test -p literaw-io --test sidecar_doc` |
 | AC-P13-25 | REQ-P13-34, -35, -38 | TC-UNIT-SIDE-016, -020, -023, -024 | Đạt (T-P13-CHG2-02; TC-UNIT-SIDE-024 bổ sung ở T-P13-CHG4-01) | `cargo test -p literaw-io --test sidecar_migrate` |
-| AC-P13-26 | REQ-P13-36, -37, -39, -40 | TC-UNIT-SIDE-025 (đề xuất) | Chưa chạy | |
+| AC-P13-26 | REQ-P13-36, -37, -39, -40 | TC-UNIT-SIDE-025 | Đạt một phần (T-P13-CHG6-01): còn thiếu 1 entry History/op, thứ tự layer DEC-074, resolve `none` + `warn` cho `context_id` đã gỡ | `cargo test -p literaw-io --test sidecar_migrate` |
 | AC-P13-27 | REQ-P13-41, -42 | TC-UNIT-SIDE-026 (đề xuất), TC-INT-BAT (U08) | Chưa chạy | |
 | AC-P13-28 | REQ-P13-43 | TC-UNIT-SIDE-027 (đề xuất) | Chưa chạy | |
 

@@ -2,6 +2,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use insta::assert_json_snapshot;
+use literaw_core::params::params_hash_all;
 use literaw_io::sidecar::{
     MIGRATIONS, SIDECAR_SCHEMA_JSON, SIDECAR_SCHEMA_VERSION, SidecarDoc, SidecarError,
     check_max_version, migrate_to_current, migrate_to_version, migrate_v1_to_v2, migrate_v2_to_v3,
@@ -342,4 +343,117 @@ proptest! {
         }
         let _ = migrate_to_current(v);
     }
+}
+
+const HEAL_SCHEMA: &str =
+    include_str!("../../../specs/features/SPEC-M06-heal-clone-remove/contracts/heal.schema.json");
+
+fn heal_ops(n: usize) -> Value {
+    let ops: Vec<Value> = (0..n)
+        .map(|i| {
+            json!({
+                "id": format!("{i:026}"), "mode": "heal",
+                "shape": { "kind": "spot", "c": [0.5, 0.5], "r": 0.01 },
+                "feather": 50, "opacity": 1.0, "enabled": true,
+                "source": { "offset": [0.1, 0.0], "picked": "auto" }
+            })
+        })
+        .collect();
+    json!({ "ops": ops })
+}
+
+fn v3_with_layer(layer: &Value) -> Value {
+    let mut doc = value(V3_MINIMAL);
+    doc["retouch"] = json!({ "layers": [layer] });
+    doc
+}
+
+// TC-UNIT-SIDE-025: heal holds at most 1000 ops matching SPEC-M06 and survives save/load.
+#[test]
+fn heal_section_holds_up_to_1000_ops() {
+    let mut doc = value(V3_MINIMAL);
+    doc["heal"] = heal_ops(1000);
+    let heal = jsonschema::validator_for(&value(HEAL_SCHEMA)).unwrap();
+    assert!(heal.is_valid(&doc["heal"]));
+    assert_valid_v3(&doc);
+    let saved = SidecarDoc::from_value(doc.clone())
+        .unwrap()
+        .to_value()
+        .unwrap();
+    assert_eq!(saved["heal"], doc["heal"]);
+
+    doc["heal"] = heal_ops(1001);
+    assert!(!validator().is_valid(&doc));
+}
+
+// TC-UNIT-SIDE-025: retouch layer types are the DEC-074/117 set and params are integers.
+#[test]
+fn retouch_layers_are_enumerated_with_integer_params() {
+    for kind in [
+        "blemish",
+        "wrinkle",
+        "dark_circle",
+        "skin_redness",
+        "skin_even",
+        "skin_smooth",
+        "dnb_manual",
+        "skin_tone",
+        "eye_enhance",
+        "teeth_whiten",
+        "lip_color",
+        "liquify_face",
+        "liquify_body",
+        "liquify_manual",
+    ] {
+        assert_valid_v3(&v3_with_layer(&json!({ "id": "r1", "type": kind })));
+    }
+    assert_valid_v3(&v3_with_layer(&json!({
+        "id": "r1", "type": "skin_smooth",
+        "params": { "amount": 45, "fs_radius": 1.25, "mode": "freqsep" }
+    })));
+
+    for bad in [
+        json!({ "id": "r1", "type": "heal" }),
+        json!({ "id": "r1", "type": "skin_smooth", "params": { "amount": 45.5 } }),
+        json!({ "id": "r1", "type": "skin_smooth", "params": { "amount": 101 } }),
+    ] {
+        assert!(!validator().is_valid(&v3_with_layer(&bad)), "{bad}");
+        let mut snap = value(V3_MINIMAL);
+        snap["snapshots"] = json!([{
+            "id": "s1", "name": "a", "created": "2026-01-01T00:00:00Z",
+            "state": { "retouch": { "layers": [bad] } }
+        }]);
+        assert!(!validator().is_valid(&snap));
+    }
+}
+
+// TC-UNIT-SIDE-025: migration keeps signed sliders (R04/R05) and liquify grid sizes.
+#[test]
+fn migrate_keeps_signed_params_and_grid_size() {
+    let mut v2 = v3_with_layer(&json!({
+        "id": "r1", "type": "lip_color",
+        "params": { "hue": -30.4, "saturation": -0.5, "gloss": -250.0, "grid_w": 512.0 }
+    }));
+    v2["schema_version"] = json!(2);
+    let v3 = migrate_v2_to_v3(v2).unwrap();
+    assert_eq!(
+        v3["retouch"]["layers"][0]["params"],
+        json!({ "hue": -30, "saturation": -50, "gloss": -100, "grid_w": 512.0 })
+    );
+}
+
+// TC-UNIT-SIDE-025: meta.context_id never touches params_hash or history; unknown ids are kept.
+#[test]
+fn context_id_does_not_affect_params_hash_or_history() {
+    let mut doc = SidecarDoc::from_value(value(V3_MINIMAL)).unwrap();
+    let hash = params_hash_all(&doc.params);
+    let before = doc.to_value().unwrap();
+
+    doc.meta.context_id = Some("removed_profile".to_owned());
+    let saved = doc.to_value().unwrap();
+
+    assert_eq!(params_hash_all(&doc.params), hash);
+    assert_eq!(saved.get("history"), before.get("history"));
+    let loaded = SidecarDoc::from_value(saved).unwrap();
+    assert_eq!(loaded.meta.context_id.as_deref(), Some("removed_profile"));
 }

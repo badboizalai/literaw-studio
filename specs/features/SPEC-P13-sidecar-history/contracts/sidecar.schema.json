@@ -55,7 +55,7 @@
     "retouch": {
       "allOf": [
         { "$ref": "https://literaw.app/schema/params/2.json#/properties/retouch" },
-        { "properties": { "layers": { "items": { "$ref": "#/$defs/ai_owner" } } } }
+        { "properties": { "layers": { "items": { "$ref": "#/$defs/retouch_layer" } } } }
       ]
     },
     "history": {
@@ -141,6 +141,18 @@
         { "if": { "required": ["ai"], "properties": { "ai": { "required": ["task"], "properties": { "task": { "enum": ["person", "subject", "sky"] } } } } }, "then": { "not": { "required": ["face_ref"] } } }
       ]
     },
+    "retouch_layer": {
+      "description": "Layer retouch v3 (REQ-P13-37): type theo DEC-074/117; tham số số của params là số nguyên (âm chỉ ở slider R04/R05/R07), trừ trường góc/toạ độ/bán kính/lưới do spec R0x định nghĩa. Thứ tự layer do bên ghi bảo đảm (schema không diễn đạt được).",
+      "allOf": [{ "$ref": "#/$defs/ai_owner" }],
+      "properties": {
+        "type": { "enum": ["blemish", "wrinkle", "dark_circle", "skin_redness", "skin_even", "skin_smooth", "dnb_manual", "skin_tone", "eye_enhance", "teeth_whiten", "lip_color", "liquify_face", "liquify_body", "liquify_manual"] },
+        "params": {
+          "type": "object",
+          "properties": { "angle": {}, "x": {}, "y": {}, "x0": {}, "y0": {}, "x1": {}, "y1": {}, "fs_radius": {}, "radius": {}, "flow_pct": {}, "grid_w": {}, "grid_h": {} },
+          "additionalProperties": { "if": { "type": "number" }, "then": { "type": "integer", "minimum": -100, "maximum": 100 } }
+        }
+      }
+    },
     "snapshot": {
       "type": "object",
       "required": ["id", "name", "created", "state"],
@@ -161,7 +173,7 @@
             "retouch": {
               "allOf": [
                 { "$ref": "https://literaw.app/schema/params/2.json#/properties/retouch" },
-                { "properties": { "layers": { "items": { "$ref": "#/$defs/ai_owner" } } } }
+                { "properties": { "layers": { "items": { "$ref": "#/$defs/retouch_layer" } } } }
               ]
             },
             "heal": { "$ref": "https://literaw.app/schema/params/2.json#/properties/heal" }

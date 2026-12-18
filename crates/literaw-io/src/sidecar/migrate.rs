@@ -22,6 +22,8 @@ const RETOUCH_FLOAT_EXEMPT: &[&str] = &[
     "fs_radius",
     "radius",
     "flow_pct",
+    "grid_w",
+    "grid_h",
 ];
 
 /// Pure step migrating a sidecar JSON document from version `N` to `N + 1`.
@@ -169,8 +171,8 @@ pub fn migrate_v1_to_v2(mut doc: Value) -> Result<Value, MigrateError> {
 ///
 /// - Adds empty `heal: { ops: [] }` when absent or null.
 /// - Sets `meta.context_id = null` when absent.
-/// - Rounds floating-point retouch layer parameters to integers in `0..=100`
-///   (scaling legacy `(0.0, 1.0]` normalized floats by 100; preserving angles/coordinates).
+/// - Rounds floating-point retouch layer parameters to integers
+///   (scaling legacy normalized floats by 100; preserving angles/coordinates/grid sizes).
 /// - Applies the retouch transform to `snapshots[*].state.retouch` and `history.entries[*].patch`.
 ///
 /// # Errors
@@ -376,7 +378,7 @@ fn migrate_retouch_layers_v2(val: &mut Value, path: &str) -> Result<(), MigrateE
 
 fn round_retouch_layer_obj(layer_obj: &mut Map<String, Value>) {
     if let Some(opacity) = layer_obj.get_mut("opacity") {
-        round_retouch_float(opacity);
+        round_retouch_float(opacity, 0.0);
     }
     if let Some(Value::Object(params)) = layer_obj.get_mut("params") {
         round_retouch_params_obj(params);
@@ -386,27 +388,26 @@ fn round_retouch_layer_obj(layer_obj: &mut Map<String, Value>) {
 fn round_retouch_params_obj(params: &mut Map<String, Value>) {
     for (k, v) in params.iter_mut() {
         if !RETOUCH_FLOAT_EXEMPT.contains(&k.as_str()) {
-            round_retouch_float(v);
+            round_retouch_float(v, -100.0);
         }
     }
 }
 
-/// Converts a JSON floating-point retouch parameter to an integer in `0..=100`.
+/// Converts a JSON floating-point retouch value to an integer in `min..=100`
+/// (`min` = -100 for params, since R04/R05 sliders are signed; 0 for opacity).
 ///
-/// Legacy v1/v2 normalized floats strictly in `(0.0, 1.0]` are scaled by 100
+/// Legacy v1/v2 normalized floats with magnitude in `(0.0, 1.0]` are scaled by 100
 /// (matching `v1/full.literaw.json` `0.45`/`0.65` → `v3/full.literaw.json` `45`/`65`
-/// and SPEC-R01 plan §5); all other floats are rounded and clamped to `0..=100`.
-/// Existing JSON integers are left untouched.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-fn round_retouch_float(v: &mut Value) {
+/// and SPEC-R01 plan §5). Existing JSON integers are left untouched.
+#[allow(clippy::cast_possible_truncation)]
+fn round_retouch_float(v: &mut Value, min: f64) {
     let Value::Number(n) = v else { return };
     if !n.is_f64() {
         return;
     }
     let Some(f) = n.as_f64() else { return };
-    let scaled = if f > 0.0 && f <= 1.0 { f * 100.0 } else { f };
-    let rounded = scaled.round().clamp(0.0, 100.0) as u64;
-    *v = Value::Number(rounded.into());
+    let scaled = if f.abs() <= 1.0 { f * 100.0 } else { f };
+    *v = Value::from(scaled.round().clamp(min, 100.0) as i64);
 }
 
 fn migrate_snapshots_v2(snapshots: Option<&mut Value>) -> Result<(), MigrateError> {
@@ -674,7 +675,7 @@ fn migrate_patch_op_v2(op: &mut Value) -> Result<(), &'static str> {
             Ok(())
         }),
         ["retouch", "layers", _, "opacity"] => for_value_and_old(op_obj, |v| {
-            round_retouch_float(v);
+            round_retouch_float(v, 0.0);
             Ok(())
         }),
         ["retouch", "layers", _, "params"] => for_value_and_old(op_obj, |v| {
@@ -688,7 +689,7 @@ fn migrate_patch_op_v2(op: &mut Value) -> Result<(), &'static str> {
                 Ok(())
             } else {
                 for_value_and_old(op_obj, |v| {
-                    round_retouch_float(v);
+                    round_retouch_float(v, -100.0);
                     Ok(())
                 })
             }
