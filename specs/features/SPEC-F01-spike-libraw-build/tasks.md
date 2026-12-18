@@ -87,7 +87,7 @@ flowchart LR
 - **Test trước:** TC-UNIT-SPKRAW-001 (2 JSON giống → 0; đổi `black` → báo đúng trường)
 - **DoD:**
   - [x] Unit test xanh
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #25)
 
 ## T-F01-07 — Probe `cargo xwin` (D1 nguồn, D2 prebuilt)
 - **Refs:** REQ-F01-09, AC-F01-08
