@@ -37,7 +37,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-LOG-008 (directive, verbose 24 h với clock giả), TC-UNIT-LOG-011 (`logs_dir` tùy chọn)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #37)
 
 ## T-F06-04 — Quy ước span + helper + tài liệu
 - **Refs:** REQ-F06-16, AC-F06-11, REQ-F06-18
