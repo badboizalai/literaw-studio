@@ -10,11 +10,11 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	/**
 	 * Liveness check used by UI bootstrap.
-	 *
+	 * 
 	 * # Errors
 	 * Never fails today; the `IpcError` type fixes the wire contract.
 	 */
-	appPing: (options?: InvokeOptions) => typedError<string, IpcError>(__TAURI_INVOKE("app_ping", undefined, options)),
+	appPing: (options?: InvokeOptions) => typedError<string, IpcError_Serialize>(__TAURI_INVOKE("app_ping", undefined, options)),
 };
 
 /** Built-in Tauri events */
@@ -54,20 +54,32 @@ export const tauriEvents = {
 };
 
 /* Types */
-/** Closed set of IPC error codes. Adding one needs vi+en `common.error.*` keys (REQ-F04-05). */
+/**  Closed set of IPC error codes. Adding one needs vi+en `common.error.*` keys (REQ-F04-05). */
 export type ErrorCode = "E_UNKNOWN" | "E_CANCELLED" | "E_INVALID_ARG" | "E_NOT_FOUND" | "E_PERMISSION" | "E_DECODE_UNSUPPORTED_CAMERA" | "E_DECODE_CORRUPT" | "E_DECODE_LIMIT" | "E_GPU_UNAVAILABLE" | "E_GPU_DEVICE_LOST" | "E_OOM" | "E_MODEL_REQUIRED" | "E_MODEL_INTEGRITY" | "E_MODEL_DOWNLOAD" | "E_AI_FAILED" | "E_NO_FACE" | "E_SIDECAR_NEWER" | "E_SIDECAR_CORRUPT" | "E_SIDECAR_LOCKED" | "E_SIDECAR_WRITE" | "E_PRESET_INVALID" | "E_EXPORT_DISK" | "E_LICENSE_INVALID" | "E_LICENSE_EXPIRED" | "E_UPDATE_SIGNATURE" | "E_NETWORK_OFF" | "E_CONSENT_REQUIRED" | "E_INVALID_STATE" | "E_TIMEOUT" | "E_API_VERSION";
 
-export type IpcError = {
+export type IpcError = IpcError_Serialize | IpcError_Deserialize;
+
+export type IpcError_Deserialize = {
+	code: ErrorCode,
+	messageKey: string,
+	params?: { [key in string]: ParamValue } | null,
+	severity: Severity,
+	recoverable: boolean,
+	/**  Log/diagnostics only, already scrubbed; the UI must not show it. */
+	detail?: string | null,
+};
+
+export type IpcError_Serialize = {
 	code: ErrorCode,
 	messageKey: string,
 	params?: { [key in string]: ParamValue },
 	severity: Severity,
 	recoverable: boolean,
-	/** Log/diagnostics only, already scrubbed; the UI must not show it. */
+	/**  Log/diagnostics only, already scrubbed; the UI must not show it. */
 	detail?: string,
 };
 
-export type ParamValue = string | number;
+export type ParamValue = string | number | null;
 
 export type Severity = "info" | "warning" | "error" | "fatal";
 
