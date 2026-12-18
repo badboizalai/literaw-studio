@@ -15,7 +15,7 @@ date:
 | AC-F05-04 | REQ-F05-04, -05 | TC-UNIT-I18N-011, -012, -013 | -011 đạt (T-F05-02); -012, -013 đạt (T-F05-03, `tools/i18n-check/tests/rules.test.ts`); dữ liệu thật: 0 lỗi length/anchor | |
 | AC-F05-05 | REQ-F05-06 | TC-UNIT-I18N-003 | TC-UNIT-I18N-003 pass (T-F05-03, rules.test.ts); dữ liệu thật FAIL như dự kiến: 2 key × 2 locale (`batch.rename.pattern.tooltip_long`, `export.file.naming.tooltip_long`, `{seq:3}`), mức warn tới T-F05-05 | |
 | AC-F05-06 | REQ-F05-07 | TC-UNIT-I18N-007, TC-UNIT-I18N-010 | Chưa chạy | |
-| AC-F05-07 | REQ-F05-09, -10 | TC-UNIT-I18N-014 | Chưa chạy | |
+| AC-F05-07 | REQ-F05-09, -10 | TC-UNIT-I18N-014 | Phần ESLint đạt (T-F05-09, `tools/eslint-plugin-literaw/tests/no-literal-ui-string.test.ts`, 60/60 vitest; `pnpm lint` xanh trên `ui/`); phần `SRC-DIACRITIC` (REQ-F05-10) chờ T-F05-10 | |
 | AC-F05-08 | REQ-F05-11 | TC-UNIT-TIP-001 (cần sửa mô tả theo Q-F05-01), TC-UNIT-I18N-015 | Chưa chạy | |
 | AC-F05-09 | REQ-F05-12 | TC-UNIT-TIP-003, TC-E2E-TIP-001 | TC-UNIT-TIP-003 pass; E2E chưa chạy | |
 | AC-F05-10 | REQ-F05-13, -14 | TC-UNIT-TIP-006, TC-UNIT-TIP-007 | Chưa chạy | |
