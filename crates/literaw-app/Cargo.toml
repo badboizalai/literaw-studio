@@ -29,10 +29,8 @@ literaw-preset = { workspace = true }
 literaw-license = { workspace = true }
 literaw-telemetry = { workspace = true }
 serde = { workspace = true }
-thiserror = { workspace = true }
-
-[dev-dependencies]
 serde_json = { workspace = true }
+thiserror = { workspace = true }
 
 [lints]
 workspace = true
