@@ -107,7 +107,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-015, TC-UNIT-I18N-014 (phần SRC-DIACRITIC)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (T-F05-10)
 
 ## T-F05-11 — Help controller (state machine thuần)
 - **Refs:** REQ-F05-12, -13, -15, -18; TT-01…05, TT-09, TT-10

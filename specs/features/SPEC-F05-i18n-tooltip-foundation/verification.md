@@ -15,8 +15,8 @@ date:
 | AC-F05-04 | REQ-F05-04, -05 | TC-UNIT-I18N-011, -012, -013 | -011 đạt (T-F05-02); -012, -013 đạt (T-F05-03, `tools/i18n-check/tests/rules.test.ts`); dữ liệu thật: 0 lỗi length/anchor | |
 | AC-F05-05 | REQ-F05-06 | TC-UNIT-I18N-003 | Đạt (T-F05-05: escape ICU cho 2 key × 2 locale, bật `schema.enforce` và `placeholder.enforce` = `error`, 0 lỗi trên dữ liệu thật, vitest 48/48) | |
 | AC-F05-06 | REQ-F05-07 | TC-UNIT-I18N-007, TC-UNIT-I18N-010 | Chưa chạy | |
-| AC-F05-07 | REQ-F05-09, -10 | TC-UNIT-I18N-014 | Phần ESLint đạt (T-F05-09, `tools/eslint-plugin-literaw/tests/no-literal-ui-string.test.ts`, 60/60 vitest; `pnpm lint` xanh trên `ui/`); phần `SRC-DIACRITIC` (REQ-F05-10) chờ T-F05-10 | |
-| AC-F05-08 | REQ-F05-11 | TC-UNIT-TIP-001 (cần sửa mô tả theo Q-F05-01), TC-UNIT-I18N-015 | Chưa chạy | |
+| AC-F05-07 | REQ-F05-09, -10 | TC-UNIT-I18N-014 | Đạt (ESLint T-F05-09: `no-literal-ui-string.test.ts`; `SRC-DIACRITIC` T-F05-10: `tools/i18n-check/tests/source-diacritic.test.ts`, 64/64 vitest; `pnpm -C ui lint` xanh) | |
+| AC-F05-08 | REQ-F05-11 | TC-UNIT-TIP-001 (cần sửa mô tả theo Q-F05-01), TC-UNIT-I18N-015 | TC-UNIT-I18N-015 đạt (T-F05-10: `tools/eslint-plugin-literaw/tests/require-help-key.test.ts`, 108/108 vitest; `pnpm -C ui lint` xanh); TC-UNIT-TIP-001 chờ T-F05-12 | |
 | AC-F05-09 | REQ-F05-12 | TC-UNIT-TIP-003, TC-E2E-TIP-001 | TC-UNIT-TIP-003 pass; E2E chưa chạy | |
 | AC-F05-10 | REQ-F05-13, -14 | TC-UNIT-TIP-006, TC-UNIT-TIP-007 | Chưa chạy | |
 | AC-F05-11 | REQ-F05-15 | TC-UNIT-TIP-008 | Pass (unit, TC-UNIT-TIP-008) | |
