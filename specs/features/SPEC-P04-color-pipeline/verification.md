@@ -13,7 +13,7 @@ date: 2026-12-19
 | AC-P04-02 | REQ-P04-04, -05 | TC-UNIT-COLOR-015, -016 | Đạt (`cargo test -p literaw-color`, T-P04-03) | `crates/literaw-color/src/dng.rs` |
 | AC-P04-03 | REQ-P04-06, -07 | TC-UNIT-COLOR-017 | Đạt (`cargo test -p literaw-color`, T-P04-03) | `crates/literaw-color/src/dng.rs` |
 | AC-P04-04 | REQ-P04-08 | TC-UNIT-COLOR-018 | Đạt (`cargo test -p literaw-color`, T-P04-04; CHG-011); V-01 chờ Imaging | PR #40; `crates/literaw-color/src/gamut.rs` |
-| AC-P04-05 | REQ-P04-09..11 | TC-UNIT-COLOR-019, TC-GOLD-COLOR-003, TC-INT-COLOR-002 | Chưa chạy | |
+| AC-P04-05 | REQ-P04-09..11 | TC-UNIT-COLOR-019, TC-GOLD-COLOR-003, TC-INT-COLOR-002 | Một phần: TC-UNIT-COLOR-019 đạt (`cargo test -p literaw-color -p dcp-gen`, T-P04-11); -003 chờ T-P04-12, -002 chờ T-P04-15 | `crates/literaw-color/src/dcp.rs`, `tools/dcp-gen/`, `fuzz/fuzz_targets/dcp_parse.rs` (6 DCP-SYN hợp lệ, 5 tệp hỏng, 2×10 000 mẫu fuzz đột biến 0 crash) |
 | AC-P04-06 | REQ-P04-12, -13 | TC-GOLD-COLOR-004, TC-UNIT-COLOR-009, -020 | Chưa chạy | |
 | AC-P04-07 | REQ-P04-12 | TC-UNIT-COLOR-007, -008, -021 | Một phần: -007, -008 đạt (T-P04-01); -021 chưa chạy (chờ T-P04-10) | PR #18; `crates/literaw-color/src/transfer.rs` |
 | AC-P04-08 | REQ-P04-14 | TC-INT-COLOR-003 (thủ công) | Chưa chạy | |
@@ -54,7 +54,7 @@ date: 2026-12-19
 - [x] `edit.profile.intensity`, `edit.profile.import_dcp`, `edit.profile.name.*`, `common.error.profile_invalid|icc_invalid` vi/en (T-P04-19)  - [x] guide `#profile-va-lut` (T-P04-19)  - [ ] bàn phím
 
 ## 5. Hiến chương
-- [ ] 4.1–4.4  - [ ] 8.1 (không DCP/ICC bên thứ ba trong installer — license-gate)  - [ ] 9.3 (tên trung tính)  - [ ] 12.2 (fuzz DCP)
+- [ ] 4.1–4.4  - [ ] 8.1 (không DCP/ICC bên thứ ba trong installer — license-gate)  - [ ] 9.3 (tên trung tính)  - [x] 12.2 (fuzz DCP — `fuzz/fuzz_targets/dcp_parse.rs`, T-P04-11)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-P04-01…12 đã chốt 2026-12-17; đề xuất đồng bộ tài liệu & ngưỡng được ghi tại `specs/changes/CHG-012-color-pipeline-alignment.md` (status: `Draft`, T-P04-21 — chờ PM/Tech Lead/Imaging/QA/Legal duyệt; lưu ý `02_IMAGE_PIPELINE`, `03_COLOR_SCIENCE` §1, `SPEC-P02` `camera_matrix`, `SPEC-P01` `REQ-P01-21` `DngColor` đã cập nhật trước đó, còn lại NFR-035/AC-MVP-N09/FR-045/03_COLOR §2.2–§2.3 và danh mục TC QA).

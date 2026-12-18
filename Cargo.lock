@@ -703,6 +703,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "dcp-gen"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "literaw-color",
+]
+
+[[package]]
 name = "deranged"
 version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2070,6 +2078,7 @@ dependencies = [
 name = "literaw-color"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "proptest",
  "thiserror 2.0.21",
  "tracing",

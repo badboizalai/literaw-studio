@@ -11,6 +11,7 @@
 
 pub mod cat;
 pub mod cct;
+pub mod dcp;
 pub mod dng;
 pub mod gamut;
 pub mod measure;
@@ -30,6 +31,9 @@ pub enum ColorError {
     /// No usable camera color matrix was provided.
     #[error("missing color matrix")]
     MissingColorMatrix,
+    /// DCP profile failed validation or exceeded parser resource limits.
+    #[error("dcp invalid: {0}")]
+    DcpInvalid(&'static str),
 }
 
 /// Name of this crate; used by the skeleton doc test.

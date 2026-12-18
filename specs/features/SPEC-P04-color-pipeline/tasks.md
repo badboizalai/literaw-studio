@@ -119,7 +119,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus review an toàn parser)
 - **Test trước:** TC-UNIT-COLOR-019 (5 tệp hỏng → lỗi kiểm soát; fuzz 10 000 mẫu 0 crash), đọc đúng tag từ DCP-SYN
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #66)
 
 ## T-P04-12 — Áp HSM/LookTable (CPU + GPU `HAS_DCP`) + intensity + `tools/dcp-ref`
 - **Refs:** REQ-P04-09, AC-P04-05, plan §3.5
