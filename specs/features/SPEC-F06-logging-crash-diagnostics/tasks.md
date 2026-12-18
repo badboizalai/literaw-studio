@@ -47,7 +47,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-LOG-009, TC-UNIT-LOG-010
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #41)
 
 ## T-F06-05 — Panic hook + báo cáo JSON
 - **Refs:** REQ-F06-07, AC-F06-05, `contracts/crash-report.schema.json`
