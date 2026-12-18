@@ -5,6 +5,7 @@
 
 pub mod error;
 pub mod graph;
+pub mod nodes;
 pub mod params;
 pub mod raw;
 
