@@ -39,7 +39,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-COLOR-015, TC-UNIT-COLOR-016 (lặp hội tụ ≤ 30, round-trip CN < 1e-6, không hội tụ → warn), TC-UNIT-COLOR-017 (3 nguồn: trắng → trắng ± 1e-5; ưu tiên nguồn)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #51)
 
 ## T-P04-04 — Gamut compression (CPU) + property
 - **Refs:** REQ-P04-08, AC-P04-04, plan §3.4
