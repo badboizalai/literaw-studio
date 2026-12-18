@@ -3,7 +3,7 @@
 </script>
 
 <main>
-  <h1>{t("app.shell.placeholder.label")}</h1>
+  <h1>{t("common.shell.placeholder.label")}</h1>
 </main>
 
 <style>

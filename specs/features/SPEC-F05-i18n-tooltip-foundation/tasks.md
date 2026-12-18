@@ -57,7 +57,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=i18n-translator (Opus review văn phong TT §6)
 - **Test trước:** `pnpm i18n:check` xanh (mọi rule E)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (T-F05-05)
 
 ## T-F05-06 — Facade i18n UI + adapter (theo kết quả spike)
 - **Refs:** REQ-F05-01, -02, -03, -07, -21; IMP-I18N-001
@@ -97,7 +97,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-014 (RuleTester ≥ 15 case valid/invalid)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #26)
 
 ## T-F05-10 — ESLint `require-help-key` + quét dấu tiếng Việt trong mã nguồn
 - **Refs:** REQ-F05-10, REQ-F05-11
