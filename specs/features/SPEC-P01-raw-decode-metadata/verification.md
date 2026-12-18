@@ -14,7 +14,7 @@ date:
 | AC-P01-03 | REQ-P01-04, -05 | TC-INT-RAW-010, TC-PERF-RAW-002 | Chưa chạy | |
 | AC-P01-04 | REQ-P01-06, -07 | TC-UNIT-RAW-003, TC-INT-RAW-014, TC-INT-RAW-003 | Chưa chạy | |
 | AC-P01-05 | REQ-P01-08 | TC-INT-RAW-012, TC-INT-RAW-017, TC-UNIT-RAW-014 | Chưa chạy | |
-| AC-P01-06 | REQ-P01-09 | TC-UNIT-RAW-004 | Chưa chạy | |
+| AC-P01-06 | REQ-P01-09 | TC-UNIT-RAW-004 | Pass (T-P01-01) | `cargo test` → `ipc::error::tests::raw_error_mapping` |
 | AC-P01-07 | REQ-P01-10 | TC-UNIT-RAW-006, TC-INT-RAW-002, TC-INT-RAW-016 | Chưa chạy | |
 | AC-P01-08 | REQ-P01-11 | TC-UNIT-RAW-007 | Chưa chạy | |
 | AC-P01-09 | REQ-P01-12, -13, -14 | TC-INT-IO-005, TC-INT-IO-003, TC-INT-IO-004, TC-UNIT-IO-003 | Chưa chạy | |

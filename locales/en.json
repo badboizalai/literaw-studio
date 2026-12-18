@@ -1177,7 +1177,15 @@
       "write_permission": "No permission to write to this folder.",
       "ai_model_missing": "AI model is missing. This feature is disabled for now.",
       "preset_invalid": "The preset is invalid or corrupted.",
-      "generic": "Something went wrong. Try again or send a bug report."
+      "generic": "Something went wrong. Try again or send a bug report.",
+      "not_found": "Item not found.",
+      "permission": "No permission to access this file.",
+      "decode_unsupported_camera": "This camera or format is not supported yet.",
+      "decode_corrupt": "The file is damaged or unreadable.",
+      "decode_limit": "The image exceeds the allowed decode limits.",
+      "oom": "Not enough memory.",
+      "cancelled": "Cancelled.",
+      "unknown": "An unknown error occurred."
     },
     "empty": {
       "library": {

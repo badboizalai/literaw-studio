@@ -1177,7 +1177,15 @@
       "write_permission": "Không có quyền ghi vào thư mục này.",
       "ai_model_missing": "Thiếu mô hình AI. Tính năng này tạm tắt.",
       "preset_invalid": "Preset không hợp lệ hoặc hỏng.",
-      "generic": "Có lỗi xảy ra. Bạn thử lại hoặc gửi báo cáo lỗi."
+      "generic": "Có lỗi xảy ra. Bạn thử lại hoặc gửi báo cáo lỗi.",
+      "not_found": "Không tìm thấy mục này.",
+      "permission": "Không có quyền truy cập tệp này.",
+      "decode_unsupported_camera": "Máy ảnh hoặc định dạng này chưa được hỗ trợ.",
+      "decode_corrupt": "Tệp bị hỏng hoặc không đọc được.",
+      "decode_limit": "Ảnh vượt giới hạn cho phép khi giải mã.",
+      "oom": "Không đủ bộ nhớ.",
+      "cancelled": "Đã hủy.",
+      "unknown": "Có lỗi không xác định."
     },
     "empty": {
       "library": {
