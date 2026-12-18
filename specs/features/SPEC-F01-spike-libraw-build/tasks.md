@@ -109,7 +109,7 @@ flowchart LR
 - **Test trước:** —
 - **DoD:**
   - [x] Legal đọc và ghi ý kiến (hoặc ghi "chờ" vào Q2) — đã ghi trạng thái chờ Legal ký (Q2 / V-Q2) trong `license-obligations.md`
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #59)
 
 ## T-F01-09 — Ma trận quyết định, báo cáo, ADR-011 (đề xuất), cập nhật RISK-001
 - **Refs:** REQ-F01-01, REQ-F01-10, AC-F01-01
