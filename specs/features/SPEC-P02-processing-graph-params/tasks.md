@@ -77,7 +77,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-PIPE-006, TC-UNIT-PIPE-013
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #49)
 
 ## T-P02-08 — `PathToNodeMap` sinh từ schema + `first_dirty`
 - **Refs:** REQ-P02-10, REQ-P02-11
