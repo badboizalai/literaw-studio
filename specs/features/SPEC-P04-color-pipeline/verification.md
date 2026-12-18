@@ -24,7 +24,7 @@ date:
 | AC-P04-13 | REQ-P04-20 | TC-PERF-COLOR-002 | Chưa chạy | |
 | AC-P04-14 | §5 | TC-PERF-COLOR-001, -003 | Chưa chạy | |
 | AC-P04-15 | REQ-P04-21 | TC-UNIT-COLOR-023 | Chưa chạy | |
-| (contract) | REQ-P04-05, uniform | TC-UNIT-COLOR-024, -025 | Chưa chạy | |
+| (contract) | REQ-P04-05, uniform | TC-UNIT-COLOR-024, -025 | Một phần: -025 đạt (`cargo test -p literaw-color`, T-P04-02); -024 chưa chạy | `crates/literaw-color/src/cct.rs` |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu (A / B / C) | Thực đo | Máy | Đạt |
