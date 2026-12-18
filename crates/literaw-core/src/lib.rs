@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 pub mod error;
+pub mod nodes;
 pub mod params;
 pub mod raw;
 
