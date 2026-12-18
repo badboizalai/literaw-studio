@@ -1,5 +1,6 @@
 //! Core error type. Mapped to `IpcError` in one place (literaw-app `ipc/error.rs`).
-//! Decode variants are flat until `RawError` exists (T-P01-01).
+
+use crate::raw::RawError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CoreError {
@@ -9,12 +10,8 @@ pub enum CoreError {
     Io(#[from] std::io::Error),
     #[error("gpu device lost")]
     GpuDeviceLost,
-    #[error("unsupported camera {make} {model}")]
-    DecodeUnsupportedCamera { make: String, model: String },
-    #[error("corrupt raw file")]
-    DecodeCorrupt,
-    #[error("decode limit {limit} exceeded: {value}")]
-    DecodeLimit { limit: String, value: f64 },
+    #[error("raw decode: {0}")]
+    Raw(#[from] RawError),
     #[error("schema: {0}")]
     Schema(String),
     #[error("{0}")]

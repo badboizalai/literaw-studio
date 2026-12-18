@@ -5,6 +5,7 @@
 
 pub mod error;
 pub mod params;
+pub mod raw;
 
 /// Name of this crate; used by the skeleton doc test.
 ///
