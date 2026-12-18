@@ -50,7 +50,7 @@ date:
 - Báo cáo oracle LibRaw (tham khảo): ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] `edit.detail.demosaic_method` + option keys vi/en  - [ ] tooltip 4 trường  - [ ] mục guide `03-chinh-sua-co-ban#chi-tiet-quang-hoc`  - [ ] dropdown bàn phím (U03)
+- [x] `edit.detail.demosaic_method` + option keys vi/en  - [x] tooltip 4 trường  - [x] mục guide `03-chinh-sua-co-ban#chi-tiet-quang-hoc`  - [ ] dropdown bàn phím (U03)
 
 ## 5. Hiến chương
 - [ ] Điều 3 (bench + baseline)  - [ ] 4.1–4.4 (f32, CPU ref, không clip trên, golden duyệt)  - [ ] 8.2/9.1 (clean-room: mục "Nguồn tham khảo" ở mọi PR thuật toán; không GPL trong cây phụ thuộc)  - [ ] 10.1  - [ ] 12.1

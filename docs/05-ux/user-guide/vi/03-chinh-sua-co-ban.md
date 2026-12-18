@@ -36,6 +36,15 @@ Làm theo thứ tự:
 - **Khử nhiễu**: Độ sáng 10–40; Màu 20–30; ISO rất cao dùng **Khử nhiễu AI** 30–60%.
 - **Quang học**: bật *Hiệu chỉnh ống kính* và *Khử viền màu* (Tự động).
 
+### Demosaic là gì, khi nào đổi
+Mỗi điểm ảnh trên cảm biến RAW chỉ ghi nhận một màu (Đỏ, Xanh lá hoặc Xanh dương). **Demosaic** (giải màu RAW) là bước dựng lại đủ 3 kênh màu cho từng điểm ảnh trước khi chỉnh sửa. Trong chế độ **Chuyên sâu**, mục **Thuật toán giải màu RAW** cho phép chọn:
+- **Tự động (khuyên dùng)**: nhanh khi đang kéo thanh trượt, tự nâng lên chất lượng cao khi phóng to 100% và khi xuất ảnh.
+- **RCD (Nhanh, cân bằng)**: mặc định tốt cho cảm biến Bayer (Sony, Canon, Nikon...), cân bằng tốc độ và độ nét, ít lỗi viền màu.
+- **HQ (Chi tiết cao)**: tối ưu chi tiết siêu mịn cho cảm biến Bayer, giảm răng cưa và sọc màu trên vải dệt, kiến trúc (tên cũ `amaze` trong tệp chỉnh sửa cũ vẫn được tự động hiểu là `hq`).
+- **Markesteijn 1 lượt / 3 lượt**: dành cho cảm biến **X-Trans (Fujifilm)**; bản **3 lượt** nét nhất trên tán lá, tóc và kiến trúc nhưng tốn thời gian xử lý hơn bản 1 lượt.
+
+Chỉ cần đổi khỏi **Tự động** khi bạn kiểm tra ở mức 100% và thấy sọc màu giả trên vải, kiến trúc hoặc muốn ép thuật toán cố định cho ảnh in lớn.
+
 ## Crop & xoay thẳng {#crop}
 1. Bấm biểu tượng **Crop** (hoặc phím Shift+C), chọn **Tỉ lệ khung** (4:5 cho Instagram, 3:2 gốc).
 2. Dùng **Xoay thẳng**: kéo dọc đường chân trời.

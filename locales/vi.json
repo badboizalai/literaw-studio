@@ -312,6 +312,42 @@
         "tooltip_short": "Dùng AI khử nhiễu mạnh mà vẫn giữ chi tiết, cần thời gian xử lý.",
         "tooltip_long": "Mô hình AI chạy trên GPU để giữ chi tiết tốt hơn khử nhiễu thường. Khi nào dùng: ISO rất cao, ảnh đêm, sự kiện. Giá trị thường dùng: Mức 30–60%. Lưu ý: Chạy lâu; ảnh cực nhiễu có thể mất kết cấu da.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method": {
+        "label": "Thuật toán giải màu RAW",
+        "tooltip_short": "Thuật toán dựng màu từ cảm biến; Tự động chọn nhanh hoặc nét theo tác vụ.",
+        "tooltip_long": "Thuật toán dựng màu từ cảm biến (demosaic). Tự động: nhanh khi kéo, chất lượng cao khi phóng to 100% và xuất. Khi nào dùng: Giữ Tự động cho đa số ảnh; đổi thủ công khi ảnh có họa tiết sọc nhỏ, vải dệt hoặc cảm biến X-Trans. X-Trans (Fujifilm): Markesteijn 3 lượt nét nhất. Lưu ý: Thuật toán chất lượng cao hơn tốn thời gian xử lý hơn khi phóng to 100% và xuất.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_auto": {
+        "label": "Tự động",
+        "tooltip_short": "Nhanh khi kéo, chất lượng cao khi phóng to 100% và xuất.",
+        "tooltip_long": "Tự chọn thuật toán phù hợp theo loại cảm biến và trạng thái xem: dựng nhanh khi đang kéo thanh, chuyển sang chất lượng cao khi dừng ở 100% hoặc xuất ảnh. Khi nào dùng: Mặc định cho hầu hết mọi ảnh. Lưu ý: Không cần đổi trừ khi muốn ép một thuật toán cố định.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_rcd": {
+        "label": "RCD (Nhanh, cân bằng)",
+        "tooltip_short": "Cân bằng tốc độ và độ nét cho cảm biến Bayer, ít nhiễu viền.",
+        "tooltip_long": "Ratio Corrected Demosaicing cho cảm biến Bayer: giữ cạnh sắc nét, ít lỗi màu giả và chạy nhanh trên GPU. Khi nào dùng: Ảnh chân dung, sự kiện, ảnh ISO trung bình đến cao. Lưu ý: Chỉ áp dụng cho cảm biến Bayer; cảm biến X-Trans sẽ tự dùng thuật toán phù hợp.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_hq": {
+        "label": "HQ (Chi tiết cao)",
+        "tooltip_short": "Tối ưu chi tiết siêu mịn cho Bayer, giảm lỗi sọc và răng cưa.",
+        "tooltip_long": "Thuật toán chất lượng cao cho cảm biến Bayer, tái tạo chi tiết mảnh tốt và hạn chế lỗi răng cưa hay sọc màu ở vải dệt, kiến trúc. Khi nào dùng: Phong cảnh, kiến trúc, ảnh thương mại cần phóng lớn. Lưu ý: Chậm hơn RCD một chút; tên cũ amaze vẫn tương thích khi mở tệp chỉnh sửa cũ.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_markesteijn1": {
+        "label": "Markesteijn 1 lượt",
+        "tooltip_short": "Dựng màu nhanh cho cảm biến X-Trans (Fujifilm), đủ nét khi xem.",
+        "tooltip_long": "Thuật toán Markesteijn một lượt dành cho cảm biến X-Trans của Fujifilm, ưu tiên tốc độ phản hồi mà vẫn giữ màu chính xác. Khi nào dùng: Xem nhanh hoặc xử lý hàng loạt ảnh Fujifilm. Lưu ý: Với tán lá hoặc chi tiết cực nhỏ, Markesteijn 3 lượt cho độ nét cao hơn.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_markesteijn3": {
+        "label": "Markesteijn 3 lượt",
+        "tooltip_short": "Nét nhất cho cảm biến X-Trans (Fujifilm), giữ chi tiết mịn tốt.",
+        "tooltip_long": "Thuật toán Markesteijn ba lượt cho cảm biến X-Trans (Fujifilm), cho độ nét và khử lỗi màu giả tốt nhất trên tán lá, tóc và kiến trúc. Khi nào dùng: Ảnh Fujifilm cần chất lượng tối đa khi in hoặc phóng to 100%. Lưu ý: Tốn thời gian xử lý và bộ nhớ GPU hơn bản 1 lượt.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       }
     },
     "optics": {
