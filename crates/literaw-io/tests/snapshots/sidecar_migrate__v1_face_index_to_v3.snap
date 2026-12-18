@@ -1,0 +1,243 @@
+---
+source: crates/literaw-io/tests/sidecar_migrate.rs
+expression: v3
+---
+{
+  "$schema": "https://literaw.app/schema/sidecar/3.json",
+  "app": {
+    "name": "LiteRAW Studio",
+    "version": "0.1.0"
+  },
+  "ext": {
+    "plugin_x": 42
+  },
+  "heal": {
+    "ops": []
+  },
+  "history": {
+    "entries": [
+      {
+        "i": 1,
+        "label_key": "common.history.mask_edit",
+        "patch": [
+          {
+            "old": {
+              "bboxNorm": null,
+              "faceId": "legacy:0"
+            },
+            "op": "replace",
+            "path": "/masks/0/face_ref",
+            "value": {
+              "bboxNorm": null,
+              "faceId": "legacy:1"
+            }
+          }
+        ],
+        "source": "ui",
+        "t": "2026-03-01T10:00:01Z"
+      },
+      {
+        "i": 2,
+        "label_key": "common.history.mask_edit",
+        "patch": [
+          {
+            "old": "face_parts",
+            "op": "replace",
+            "path": "/masks/0/ai/task",
+            "value": "face_parts"
+          },
+          {
+            "old": [
+              "face_skin"
+            ],
+            "op": "replace",
+            "path": "/masks/0/ai/classes",
+            "value": [
+              "face_skin",
+              "lips"
+            ]
+          }
+        ],
+        "source": "ui",
+        "t": "2026-03-01T10:00:05Z"
+      },
+      {
+        "i": 4,
+        "label_key": "common.history.retouch_apply",
+        "patch": [
+          {
+            "old": 20,
+            "op": "replace",
+            "path": "/retouch/layers/0/params/smooth",
+            "value": 45
+          }
+        ],
+        "source": "ui",
+        "t": "2026-03-01T10:00:12Z"
+      }
+    ],
+    "head": 3
+  },
+  "masks": [
+    {
+      "ai": {
+        "capability": "full",
+        "classes": [
+          "face_skin",
+          "lips"
+        ],
+        "model": "face-parsing-approved@1.0.0",
+        "task": "face_parts"
+      },
+      "face_ref": {
+        "bboxNorm": null,
+        "faceId": "legacy:0"
+      },
+      "id": "m1",
+      "name": "Mặt chính",
+      "opacity": 100,
+      "type": "ai"
+    },
+    {
+      "ai": {
+        "capability": "full",
+        "classes": [
+          "face_skin"
+        ],
+        "model": "face-parsing-approved@1.0.0",
+        "task": "face_parts"
+      },
+      "face_ref": {
+        "bboxNorm": null,
+        "faceId": "legacy:2"
+      },
+      "id": "m2",
+      "name": "Mặt phụ",
+      "opacity": 80,
+      "type": "ai"
+    },
+    {
+      "ai": {
+        "capability": "full",
+        "classes": [
+          "sky"
+        ],
+        "model": "sky-seg-approved@1.0.0",
+        "task": "sky"
+      },
+      "id": "m3",
+      "name": "Bầu trời",
+      "opacity": 100,
+      "type": "ai"
+    }
+  ],
+  "meta": {
+    "context_id": null,
+    "flag": "reject",
+    "keywords": [
+      "chân dung"
+    ],
+    "rating": 0,
+    "x_meta_keep": true
+  },
+  "params": {
+    "exposure": {
+      "ev": 0.25
+    },
+    "tone": {
+      "shadows": 15
+    }
+  },
+  "retouch": {
+    "layers": [
+      {
+        "ai": {
+          "capability": "full",
+          "classes": [
+            "face_skin"
+          ],
+          "model": "face-parsing-approved@1.0.0",
+          "task": "face_parts"
+        },
+        "enabled": true,
+        "face_ref": {
+          "bboxNorm": null,
+          "faceId": "legacy:1"
+        },
+        "id": "r1",
+        "opacity": 90,
+        "params": {
+          "amount": 33,
+          "angle": 12.5,
+          "dnb": 20,
+          "smooth": 45,
+          "tex_keep": 65
+        },
+        "type": "skin_smooth"
+      }
+    ]
+  },
+  "schema_version": 3,
+  "snapshots": [
+    {
+      "created": "2026-03-01T10:15:00Z",
+      "id": "s1",
+      "name": "Gốc",
+      "state": {
+        "masks": [
+          {
+            "ai": {
+              "capability": "full",
+              "classes": [
+                "face_skin"
+              ],
+              "model": "face-parsing-approved@1.0.0",
+              "task": "face_parts"
+            },
+            "face_ref": {
+              "bboxNorm": null,
+              "faceId": "legacy:0"
+            },
+            "id": "m1",
+            "type": "ai"
+          }
+        ],
+        "retouch": {
+          "layers": [
+            {
+              "ai": {
+                "capability": "full",
+                "classes": [
+                  "face_skin"
+                ],
+                "model": "face-parsing-approved@1.0.0",
+                "task": "face_parts"
+              },
+              "face_ref": {
+                "bboxNorm": null,
+                "faceId": "legacy:1"
+              },
+              "id": "r1",
+              "params": {
+                "smooth": 30
+              },
+              "type": "skin_smooth"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "source": {
+    "camera": {
+      "make": "FUJIFILM",
+      "model": "X-T5"
+    },
+    "fast_hash": "b3:1a2b3c4d5e6f708192a3b4c5d6e7f809",
+    "filename": "IMG_0042.RAF",
+    "kind": "raw",
+    "orientation": 1,
+    "size": 41943040
+  },
+  "x_root_unknown": "keep"
+}
