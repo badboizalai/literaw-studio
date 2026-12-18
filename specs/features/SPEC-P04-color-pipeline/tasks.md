@@ -47,9 +47,9 @@ status: Draft
 - **Files:** `crates/literaw-color/src/gamut.rs` (compress), tests
 - **Mô tả:** Gamut compression (CPU) + property.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** TC-UNIT-COLOR-018 (identity bit khi d ≤ t, ≥ 0 khi d ≤ L, đơn điệu, C¹ tại t, luminance ≤ 1%)
+- **Test trước:** TC-UNIT-COLOR-018 (identity bit khi d ≤ t, ≥ 0 khi d ≤ L, đơn điệu, C¹ tại t, không kênh nào giảm — CHG-011)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #40)
 
 ## T-P04-05 — Oklab/OkLCh + ΔE2000 + MT-0 (CPU)
 - **Refs:** REQ-P04-16, AC-P04-10, plan §3.7, §3.10
@@ -59,7 +59,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=test-writer + implementer-rust
 - **Test trước:** TC-UNIT-COLOR-010 (34 cặp Sharma), -011, TC-UNIT-COLOR-022 (Oklab round-trip, cbrt âm), TC-UNIT-COLOR-012 (NaN)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #46)
 
 ## T-P04-06 — MT-1 / MT-1cam (cần DRT v1 của P05) + API `image_stats`
 - **Refs:** REQ-P04-16, plan §3.10

@@ -90,7 +90,7 @@ s = (L − t) / ( ((L − t)/(1 − t))^p − 1 )^(1/p)      # để d = L ↦ d
 c' = a − d'_c·a ;   t = 0.80, L = 1.20, p = 1.2  (một bộ cho cả 3 kênh; hằng số trong AlgoConsts, đổi → impl_version)
 Sau cùng: c' ← max(c', 0) chỉ khi d_c > L (ghi chú tường minh, Hiến chương 4.3)
 ```
-Đơn điệu theo d (đạo hàm > 0), liên tục C¹ tại t; luminance thay đổi do kênh nâng lên — đo, yêu cầu ≤ 1% trên tập kiểm tra.
+Đơn điệu theo d (đạo hàm > 0), liên tục C¹ tại t; không kênh nào giảm (c' ≥ c), nên luminance không giảm; luminance được phép tăng (CHG-011).
 
 ### 3.5 DCP (REQ-P04-09..11)
 - Tệp TIFF little/big-endian magic `IIRC`/`MMCR` (0x4352). Tag: `UniqueCameraModel 50708`, `ColorMatrix1/2 50721/50722`, `CalibrationIlluminant1/2 50778/50779`, `ProfileName 50936`, `ProfileHueSatMapDims 50937`, `ProfileHueSatMapData1/2 50938/50939`, `ProfileToneCurve 50940` (bỏ qua), `ProfileEmbedPolicy 50941`, `ProfileCopyright 50942`, `ForwardMatrix1/2 50964/50965`, `ProfileLookTableDims 50981`, `ProfileLookTableData 50982`, `ProfileHueSatMapEncoding 51107`, `ProfileLookTableEncoding 51108`, `BaselineExposureOffset 51109`. Giới hạn: tệp ≤ 8 MB, dims hue ≤ 90, sat ≤ 30, val ≤ 30, IFD ≤ 64 entry, không đệ quy SubIFD.
