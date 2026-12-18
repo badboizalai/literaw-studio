@@ -47,7 +47,7 @@ status: Draft
 - **Files:** `crates/literaw-color/src/gamut.rs` (compress), tests
 - **Mô tả:** Gamut compression (CPU) + property.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** TC-UNIT-COLOR-018 (identity bit khi d ≤ t, ≥ 0 khi d ≤ L, đơn điệu, C¹ tại t, luminance ≤ 1%)
+- **Test trước:** TC-UNIT-COLOR-018 (identity bit khi d ≤ t, ≥ 0 khi d ≤ L, đơn điệu, C¹ tại t, không kênh nào giảm — CHG-011)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 

@@ -12,7 +12,7 @@ date:
 | AC-P04-01 | REQ-P04-02, -03 | TC-UNIT-COLOR-004, -005, -006 | Đạt (`cargo test -p literaw-color`, T-P04-01) | PR #18; `crates/literaw-color/src/{primaries,cat}.rs` |
 | AC-P04-02 | REQ-P04-04, -05 | TC-UNIT-COLOR-015, -016 | Chưa chạy | |
 | AC-P04-03 | REQ-P04-06, -07 | TC-UNIT-COLOR-017 | Chưa chạy | |
-| AC-P04-04 | REQ-P04-08 | TC-UNIT-COLOR-018 | Chưa chạy | |
+| AC-P04-04 | REQ-P04-08 | TC-UNIT-COLOR-018 | Đạt (`cargo test -p literaw-color`, T-P04-04; CHG-011); V-01 chờ Imaging | `crates/literaw-color/src/gamut.rs` |
 | AC-P04-05 | REQ-P04-09..11 | TC-UNIT-COLOR-019, TC-GOLD-COLOR-003, TC-INT-COLOR-002 | Chưa chạy | |
 | AC-P04-06 | REQ-P04-12, -13 | TC-GOLD-COLOR-004, TC-UNIT-COLOR-009, -020 | Chưa chạy | |
 | AC-P04-07 | REQ-P04-12 | TC-UNIT-COLOR-007, -008, -021 | Một phần: -007, -008 đạt (T-P04-01); -021 chưa chạy | `crates/literaw-color/src/transfer.rs` |
@@ -48,6 +48,7 @@ date:
 - ColorChecker CC-RAW (`vn_neutral` v1 / `camera_matrix` báo cáo): bảng body × illuminant ___; ô da 1–2 (hue Lab, C*) ___
 - WebView2 color management (Q-P04-07, colorimeter): ___
 - Golden mới + người duyệt (Imaging): ___
+- [ ] **V-01 (CHG-011, người thực hiện — đang chờ):** Imaging duyệt trên ảnh thật: màu bão hòa sau gamut compression không sáng gắt
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [x] `edit.profile.intensity`, `edit.profile.import_dcp`, `edit.profile.name.*`, `common.error.profile_invalid|icc_invalid` vi/en (T-P04-19)  - [x] guide `#profile-va-lut` (T-P04-19)  - [ ] bàn phím
