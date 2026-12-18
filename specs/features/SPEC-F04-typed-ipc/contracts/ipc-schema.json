@@ -1,0 +1,41 @@
+{
+  "commands": [
+    {
+      "args": [],
+      "name": "app_ping",
+      "returns": true
+    }
+  ],
+  "errorCodes": [
+    "E_UNKNOWN",
+    "E_CANCELLED",
+    "E_INVALID_ARG",
+    "E_NOT_FOUND",
+    "E_PERMISSION",
+    "E_DECODE_UNSUPPORTED_CAMERA",
+    "E_DECODE_CORRUPT",
+    "E_DECODE_LIMIT",
+    "E_GPU_UNAVAILABLE",
+    "E_GPU_DEVICE_LOST",
+    "E_OOM",
+    "E_MODEL_REQUIRED",
+    "E_MODEL_INTEGRITY",
+    "E_MODEL_DOWNLOAD",
+    "E_AI_FAILED",
+    "E_NO_FACE",
+    "E_SIDECAR_NEWER",
+    "E_SIDECAR_CORRUPT",
+    "E_SIDECAR_LOCKED",
+    "E_SIDECAR_WRITE",
+    "E_PRESET_INVALID",
+    "E_EXPORT_DISK",
+    "E_LICENSE_INVALID",
+    "E_LICENSE_EXPIRED",
+    "E_UPDATE_SIGNATURE",
+    "E_NETWORK_OFF",
+    "E_CONSENT_REQUIRED",
+    "E_INVALID_STATE",
+    "E_TIMEOUT",
+    "E_API_VERSION"
+  ]
+}

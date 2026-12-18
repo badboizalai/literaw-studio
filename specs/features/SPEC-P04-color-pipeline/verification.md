@@ -45,7 +45,7 @@ date:
 - Golden mới + người duyệt (Imaging): ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] `edit.profile.intensity`, `edit.profile.import_dcp`, `edit.profile.name.*`, `common.error.profile_invalid|icc_invalid` vi/en  - [ ] guide `#profile-va-lut`  - [ ] bàn phím
+- [x] `edit.profile.intensity`, `edit.profile.import_dcp`, `edit.profile.name.*`, `common.error.profile_invalid|icc_invalid` vi/en (T-P04-19)  - [x] guide `#profile-va-lut` (T-P04-19)  - [ ] bàn phím
 
 ## 5. Hiến chương
 - [ ] 4.1–4.4  - [ ] 8.1 (không DCP/ICC bên thứ ba trong installer — license-gate)  - [ ] 9.3 (tên trung tính)  - [ ] 12.2 (fuzz DCP)

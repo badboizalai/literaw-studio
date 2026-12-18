@@ -17,7 +17,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-RAW-004
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #23)
 
 ## T-P01-02 — `RawSource`: mở chỉ-đọc, long path, loại ổ, mmap/buffered, sniff magic
 - **Refs:** REQ-P01-12, REQ-P01-13, REQ-P01-14, AC-P01-09, AC-P01-05 (NotRaw)

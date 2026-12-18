@@ -7,6 +7,7 @@ import { checkGlossary, loadGlossaryRules } from "./rules/glossary.ts";
 import { graphemeLength } from "./rules/length.ts";
 import { scanOrphans, type SourceConfig } from "./rules/orphan.ts";
 import { parseIcu } from "./rules/placeholder.ts";
+import { scanSourceDiacritics, type SourceDiacriticConfig } from "./rules/source-diacritic.ts";
 import { emptyReason, locate, validateLocale, validateMeta } from "./schema.ts";
 
 export interface Config {
@@ -35,6 +36,12 @@ export interface Config {
   glossary?: { file: string; enforce: "warn" | "error" };
   /** SPEC-F04 REQ-F04-05: error-codes.json contract; skipped when absent. */
   errorCodesContract?: { file: string; enforce: "warn" | "error" };
+  /** SPEC-F05 REQ-F05-10: SRC-DIACRITIC scan configuration (activated via --scan-source). */
+  sourceDiacritic?: SourceDiacriticConfig;
+}
+
+export interface CheckOptions {
+  scanSource?: boolean;
 }
 
 export interface Diagnostic {
@@ -86,7 +93,7 @@ export function formatReport(diags: Diagnostic[]): string {
   return lines.join("\n");
 }
 
-export function check(root: string, cfg: Config): Diagnostic[] {
+export function check(root: string, cfg: Config, opts: CheckOptions = {}): Diagnostic[] {
   const diags: Diagnostic[] = [];
   const add = (code: string, level: "error" | "warn", file: string, message: string, line?: number) =>
     diags.push({ code, level, file, message, ...(line ? { line } : {}) });
@@ -225,6 +232,14 @@ export function check(root: string, cfg: Config): Diagnostic[] {
   }
   for (const k of scan.orphans) {
     add("KEY_UNUSED", cfg.source.unusedKeys, cfg.locales[cfg.baseLocale], `key '${k}' is not used in ui/src`, lineOf[cfg.baseLocale]?.get(k));
+  }
+
+  // SPEC-F05 REQ-F05-10: Vietnamese diacritics in source files (--scan-source).
+  if (opts.scanSource) {
+    const level = cfg.sourceDiacritic?.enforce ?? "error";
+    for (const f of scanSourceDiacritics(root, cfg.sourceDiacritic)) {
+      add("SRC_DIACRITIC", level, f.file, `Vietnamese diacritic '${f.match}' in source file: ${f.snippet}`, f.line);
+    }
   }
   return diags;
 }
