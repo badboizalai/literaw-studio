@@ -19,7 +19,7 @@ date:
 | AC-F04-08 | REQ-F04-10 | TC-INT-IPC-005 | Đạt (100 job ngẫu nhiên + panic async: đúng 1 terminal, `start` p95 ≤ 20 ms) | `crates/literaw-app/tests/jobs.rs` |
 | AC-F04-09 | REQ-F04-11 | TC-INT-IPC-007 | Đạt (hủy tile giả lập 50 ms ≤ 200 ms, xóa `.tmp`) | `crates/literaw-app/tests/jobs.rs` |
 | AC-F04-10 | REQ-F04-13 | TC-INT-IPC-011 | Chưa chạy | |
-| AC-F04-11 | REQ-F04-14 | TC-INT-IPC-009 | Chưa chạy | |
+| AC-F04-11 | REQ-F04-14 | TC-INT-IPC-009 | Đạt (cargo test -p capability-audit; audit chạy trên tệp, không link Tauri) | tools/capability-audit/tests/audit.rs |
 | AC-F04-12 | REQ-F04-15 | TC-INT-IPC-010 | Chưa chạy | |
 | AC-F04-13 | REQ-F04-17 | TC-INT-IPC-004 | Chưa chạy | |
 | AC-F04-14 | REQ-F04-18 | TC-UNIT-UI-002, TC-INT-IPC-006 | Chưa chạy | |

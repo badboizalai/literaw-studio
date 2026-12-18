@@ -103,7 +103,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-IPC-009
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #45)
 
 ## T-F04-10 — Handshake `apiVersion`, `app_get_state`, resync sau reload
 - **Refs:** REQ-F04-13, REQ-F04-15, REQ-F04-20, AC-F04-10, AC-F04-12
