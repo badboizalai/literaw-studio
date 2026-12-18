@@ -17,6 +17,14 @@ export const commands = {
 	appPing: (options?: InvokeOptions) => typedError<string, IpcError_Serialize>(__TAURI_INVOKE("app_ping", undefined, options)),
 };
 
+/** Events */
+export const events = {
+	appLocaleChanged: makeEvent<AppLocaleChanged, AppLocaleChanged>("app://locale-changed"),
+	devDegraded: makeEvent<DevDegraded, DevDegraded>("dev://degraded"),
+	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
+	settingsChanged: makeEvent<SettingsChanged, SettingsChanged>("settings://changed"),
+};
+
 /** Built-in Tauri events */
 export const tauriEvents = {
 	/** A window was resized. Payload: the new inner size, in physical pixels. */
@@ -54,6 +62,30 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**  Emitted when the active UI locale changes (SPEC-F05). */
+export type AppLocaleChanged = {
+	locale: string,
+};
+
+/**  Origin of a develop parameter mutation (`dev://params-changed`). */
+export type ChangeSource = "ui" | "undo" | "redo" | "preset" | "auto" | "snapshot" | "reset";
+
+/**  Reason a develop session entered degraded rendering mode (`dev://degraded`). */
+export type DegradeReason = "gpu_lost" | "cpu_fallback" | "low_memory" | "gpu_switch";
+
+/**  Emitted when a develop session degrades (e.g. GPU lost or CPU fallback). */
+export type DevDegraded = {
+	sessionId: string,
+	reason: DegradeReason,
+};
+
+/**  Emitted when develop parameters change for an open session (REQ-F04-07). */
+export type DevParamsChanged = {
+	sessionId: string,
+	version: number,
+	source: ChangeSource,
+};
+
 /**  Closed set of IPC error codes. Adding one needs vi+en `common.error.*` keys (REQ-F04-05). */
 export type ErrorCode = "E_UNKNOWN" | "E_CANCELLED" | "E_INVALID_ARG" | "E_NOT_FOUND" | "E_PERMISSION" | "E_DECODE_UNSUPPORTED_CAMERA" | "E_DECODE_CORRUPT" | "E_DECODE_LIMIT" | "E_GPU_UNAVAILABLE" | "E_GPU_DEVICE_LOST" | "E_OOM" | "E_MODEL_REQUIRED" | "E_MODEL_INTEGRITY" | "E_MODEL_DOWNLOAD" | "E_AI_FAILED" | "E_NO_FACE" | "E_SIDECAR_NEWER" | "E_SIDECAR_CORRUPT" | "E_SIDECAR_LOCKED" | "E_SIDECAR_WRITE" | "E_PRESET_INVALID" | "E_EXPORT_DISK" | "E_LICENSE_INVALID" | "E_LICENSE_EXPIRED" | "E_UPDATE_SIGNATURE" | "E_NETWORK_OFF" | "E_CONSENT_REQUIRED" | "E_INVALID_STATE" | "E_TIMEOUT" | "E_API_VERSION";
 
@@ -80,6 +112,16 @@ export type IpcError_Serialize = {
 };
 
 export type ParamValue = string | number | null;
+
+/**  Monotonic parameter version returned by session mutations (REQ-F04-07). */
+export type ParamsVersion = {
+	paramsVersion: number,
+};
+
+/**  Emitted when user settings change; carries only JSON Pointer paths (CHG-009). */
+export type SettingsChanged = {
+	paths: string[],
+};
 
 export type Severity = "info" | "warning" | "error" | "fatal";
 

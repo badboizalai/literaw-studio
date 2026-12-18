@@ -1,0 +1,216 @@
+//! Typed IPC events, 16 KB payload check, and per-session monotonic version tracking
+//! (SPEC-F04: REQ-F04-07, REQ-F04-08, REQ-F04-09; CHG-010).
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use std::collections::HashMap;
+use std::io;
+use std::sync::Mutex;
+use tauri::{Emitter, Manager, Runtime};
+use tauri_specta::Event;
+
+/// Maximum serialized JSON payload size for any IPC event (16 KB, REQ-F04-08).
+pub const MAX_EVENT_PAYLOAD: usize = 16 * 1024;
+
+/// Names of all frame events registered in [`super::events`].
+pub const REGISTERED_EVENT_NAMES: &[&str] = &[
+    DevParamsChanged::NAME,
+    DevDegraded::NAME,
+    SettingsChanged::NAME,
+    AppLocaleChanged::NAME,
+];
+
+/// Monotonic parameter version returned by session mutations (REQ-F04-07).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ParamsVersion {
+    pub params_version: u32,
+}
+
+/// Origin of a develop parameter mutation (`dev://params-changed`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum ChangeSource {
+    Ui,
+    Undo,
+    Redo,
+    Preset,
+    Auto,
+    Snapshot,
+    Reset,
+}
+
+/// Emitted when develop parameters change for an open session (REQ-F04-07).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "dev://params-changed")]
+#[serde(rename_all = "camelCase")]
+pub struct DevParamsChanged {
+    pub session_id: String,
+    pub version: u32,
+    pub source: ChangeSource,
+}
+
+/// Reason a develop session entered degraded rendering mode (`dev://degraded`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum DegradeReason {
+    GpuLost,
+    CpuFallback,
+    LowMemory,
+    GpuSwitch,
+}
+
+/// Emitted when a develop session degrades (e.g. GPU lost or CPU fallback).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "dev://degraded")]
+#[serde(rename_all = "camelCase")]
+pub struct DevDegraded {
+    pub session_id: String,
+    pub reason: DegradeReason,
+}
+
+/// Emitted when user settings change; carries only JSON Pointer paths (CHG-009).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "settings://changed")]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsChanged {
+    pub paths: Vec<String>,
+}
+
+/// Emitted when the active UI locale changes (SPEC-F05).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "app://locale-changed")]
+#[serde(rename_all = "camelCase")]
+pub struct AppLocaleChanged {
+    pub locale: String,
+}
+
+/// Tracks monotonically increasing `paramsVersion` counters per open edit session (REQ-F04-07).
+#[derive(Debug, Default)]
+pub struct SessionVersions {
+    versions: Mutex<HashMap<String, u32>>,
+}
+
+impl SessionVersions {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Returns the current version for `session_id` (`0` before the first mutation).
+    #[must_use]
+    pub fn current(&self, session_id: &str) -> u32 {
+        let map = self
+            .versions
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        map.get(session_id).copied().unwrap_or(0)
+    }
+
+    /// Advances `session_id`'s version monotonically and returns the new [`ParamsVersion`].
+    #[must_use]
+    pub fn next(&self, session_id: &str) -> ParamsVersion {
+        let mut map = self
+            .versions
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let entry = map.entry(session_id.to_owned()).or_insert(0);
+        *entry = entry.saturating_add(1);
+        ParamsVersion {
+            params_version: *entry,
+        }
+    }
+
+    /// Advances `session_id`'s version and builds a [`DevParamsChanged`] event carrying it.
+    #[must_use]
+    pub fn next_params_changed(
+        &self,
+        session_id: impl Into<String>,
+        source: ChangeSource,
+    ) -> DevParamsChanged {
+        let session_id = session_id.into();
+        let version = self.next(&session_id).params_version;
+        DevParamsChanged {
+            session_id,
+            version,
+            source,
+        }
+    }
+
+    /// Removes version state when a session closes.
+    pub fn remove(&self, session_id: &str) {
+        let mut map = self
+            .versions
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        map.remove(session_id);
+    }
+}
+
+struct ByteCounter(usize);
+
+impl io::Write for ByteCounter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.0 = self.0.saturating_add(buf.len());
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Computes the serialized JSON byte length of `event` without allocating a buffer.
+///
+/// # Errors
+/// Propagates `serde_json::Error` if serialization fails.
+pub fn serialized_event_size<T: Serialize>(event: &T) -> Result<usize, serde_json::Error> {
+    let mut counter = ByteCounter(0);
+    serde_json::to_writer(&mut counter, event)?;
+    Ok(counter.0)
+}
+
+/// Checks that `event`'s serialized JSON payload is ≤ [`MAX_EVENT_PAYLOAD`] (REQ-F04-08/09).
+///
+/// In debug builds, exceeding the limit trips `debug_assert!`. In release builds, logs a
+/// warning with the event name and returns the size without truncating the payload.
+///
+/// # Errors
+/// Propagates `serde_json::Error` if serialization fails.
+pub fn check_event_size<E>(event: &E) -> Result<usize, serde_json::Error>
+where
+    E: Event + Serialize,
+{
+    let size = serialized_event_size(event)?;
+    if size > MAX_EVENT_PAYLOAD {
+        debug_assert!(
+            size <= MAX_EVENT_PAYLOAD,
+            "IPC event `{}` payload is {} bytes, exceeding {} byte limit",
+            E::NAME,
+            size,
+            MAX_EVENT_PAYLOAD
+        );
+        #[cfg(not(debug_assertions))]
+        eprintln!(
+            "WARN: IPC event `{}` payload is {} bytes, exceeding {} byte limit",
+            E::NAME,
+            size,
+            MAX_EVENT_PAYLOAD
+        );
+    }
+    Ok(size)
+}
+
+/// Emits a typed event after verifying its serialized JSON payload is ≤ [`MAX_EVENT_PAYLOAD`].
+///
+/// # Errors
+/// Returns [`tauri::Error`] if serialization or Tauri emission fails.
+pub fn emit_checked<E, R, H>(handle: &H, event: &E) -> tauri::Result<()>
+where
+    E: Event + Serialize,
+    R: Runtime,
+    H: Emitter<R> + Manager<R>,
+{
+    check_event_size(event)?;
+    event.emit(handle)
+}
