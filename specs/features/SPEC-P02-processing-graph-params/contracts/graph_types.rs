@@ -49,6 +49,8 @@ impl PipelineGraph {
     pub fn topo(&self) -> &[NodeId] { unimplemented!() }
     /// Node bẩn đầu tiên theo topo cho tập path đổi (dùng PathToNodeMap).
     pub fn first_dirty(&self, changed_paths: &[String], map: &PathToNodeMap) -> Option<NodeId> { unimplemented!() }
+    /// A* + N14/N15 bị dirty theo sections của A* (path-to-node §2.3a), theo thứ tự topo.
+    pub fn aux_dirty(&self, reg: &NodeRegistry, changed_paths: &[String]) -> Vec<NodeId> { unimplemented!() }
 }
 #[derive(Clone, Copy)] pub enum SourceKindLite { Raw, Rgb }
 #[derive(Clone, Copy, PartialEq, Eq)] pub enum Purpose { Preview, Export }
@@ -86,9 +88,20 @@ pub struct RenderCtx {
 
 /// key = blake3(node_id ‖ impl_version ‖ params_hash(sections, hỗ trợ section con) ‖ input_keys… ‖ roi ‖ level ‖ quality ‖ ctx)
 /// N04: nối key ext `hl_mode` (u8) ‖ `HighlightStage.impl_version` (bỏ khi hl_mode=off) — REQ-P02-35.
-/// A01–A03: key riêng (REQ-P02-26) = blake3(node_id ‖ impl_version ‖ params_hash ‖ analysis_ctx_hash ‖ model@version[] ‖ provider_class?), không có working_space/adapter; A04 = key A03 + (class, face_idx, level, roi).
 /// N13: thêm look.skin_protect_scope (REQ-P02-43).
+/// Node phụ A* dùng `analysis_key` / `mask_key` bên dưới, không dùng hàm này.
 pub fn cache_key(node: &NodeDesc, params_hash: &[u8; 32], inputs: &[CacheKey], roi: Roi, level: u8, q: Quality, ctx: &RenderCtx) -> CacheKey { unimplemented!() }
+
+// Biến thể key analysis (REQ-P02-26). `provider_class` không nằm trong key (DEC-033, DEC-069).
+pub const ANALYSIS_LONG_EDGE: u32 = 2048;
+/// blake3(source.fast_hash ‖ orientation ‖ lens_profile_hash ‖ L_A ‖ A01.impl_version).
+pub fn analysis_ctx_hash(a01: &NodeDesc, source_fast_hash: &str, orientation: u8, lens_profile_hash: &[u8; 32]) -> [u8; 32] { unimplemented!() }
+/// A01–A03, A05: blake3(node_id ‖ impl_version ‖ params_hash ‖ analysis_ctx_hash ‖ model@version[]).
+pub fn analysis_key(node: &NodeDesc, params_hash: &[u8; 32], ctx_hash: &[u8; 32], models: &[&str]) -> CacheKey { unimplemented!() }
+/// A04: blake3(node_id ‖ impl_version ‖ key A03/A05 ‖ class ‖ face_idx ‖ level ‖ roi).
+pub fn mask_key(node: &NodeDesc, source: &CacheKey, class: &str, face_idx: u32, level: u8, roi: Roi) -> CacheKey { unimplemented!() }
+/// Khung thực thi A*: hit → trả bản cache; miss → chạy `infer` (M03/M04 gắn thật) rồi `put`; Err không ghi cache.
+pub fn run_cached<E>(port: &dyn AiCachePort, key: CacheKey, infer: impl FnOnce() -> Result<Vec<u8>, E>) -> Result<Vec<u8>, E> { unimplemented!() }
 
 /// Payload cache: texture GPU (handle literaw-gpu) hoặc buffer CPU. bytes dùng cho ngân sách.
 pub enum CachePayload { Gpu(Arc<dyn std::any::Any + Send + Sync>), Cpu(Arc<[f32]>), CpuU16(Arc<[u16]>) }

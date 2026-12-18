@@ -28,7 +28,7 @@ date:
 | AC-P02-17 | REQ-P02-21 | TC-UNIT-PARAM-006 | Chưa chạy | |
 | AC-P02-18 | REQ-P02-06 | TC-PERF-PIPE-001 | Chưa chạy | |
 | AC-P02-19 | REQ-P02-22, -39 | TC-UNIT-PIPE-013 | Một phần: TC-UNIT-PIPE-013 phần graph RGB xanh (T-P02-07: lọc N00–N04 raw_only, giữ N04N/N04R/A01–A05); phần catalog ở T-P02-06 | `cargo test -p literaw-core graph` |
-| AC-P02-20 | REQ-P02-23…26, -30, -31, -32 | TC-UNIT-PIPE-020, TC-UNIT-PIPE-021, TC-INT-PIPE-020 | Chưa chạy | |
+| AC-P02-20 | REQ-P02-23…26, -30, -31, -32 | TC-UNIT-PIPE-020, TC-UNIT-PIPE-021, TC-INT-PIPE-020 | Một phần (T-P02-18): TC-UNIT-PIPE-020 (`aux_dirty`), TC-UNIT-PIPE-021 (proptest key analysis + ctx/mask key) xanh; TC-INT-PIPE-020 chỉ phần cache với mock. Chưa có: không hủy phân tích nền (T-P02-11), mask rỗng N14/N15 (T-P02-20), span A* (T-P02-10/-20) | `cargo test -p literaw-core graph` |
 | AC-P02-21 | REQ-P02-27, -28, -29 | TC-UNIT-PIPE-021, TC-INT-PIPE-015 (mở rộng) | Chưa chạy | |
 | AC-P02-22 | REQ-P02-33, -35, -36, -37 | TC-UNIT-PIPE-022, TC-INT-PIPE-021 | Chưa chạy | |
 | AC-P02-23 | REQ-P02-38…41 | TC-INT-PIPE-022, TC-UNIT-PIPE-023, TC-UNIT-PIPE-024, TC-INT-PIPE-023 | Chưa chạy | |

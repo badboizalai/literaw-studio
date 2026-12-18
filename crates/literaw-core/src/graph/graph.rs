@@ -136,6 +136,40 @@ impl PipelineGraph {
     pub fn downstream_of(&self, id: NodeId) -> &[NodeId] {
         self.edges.get(&id).map_or(&[], Vec::as_slice)
     }
+
+    /// Auxiliary nodes and their mask consumers (N14, N15) invalidated by `changed_paths`
+    /// (leaf JSON Pointers), in topological order (path-to-node §2.3a).
+    #[must_use]
+    pub fn aux_dirty(&self, reg: &NodeRegistry, changed_paths: &[String]) -> Vec<NodeId> {
+        let reads = |section: &str| {
+            let prefix = format!("/{}", section.replace('.', "/"));
+            changed_paths.iter().any(|path| {
+                path.strip_prefix(&prefix)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+            })
+        };
+        let mut dirty: HashSet<NodeId> = HashSet::new();
+        // Topological order, so a node is marked before its consumers are reached.
+        for &id in &self.topo {
+            let seeded = id.0.starts_with('A')
+                && reg
+                    .get(id)
+                    .is_some_and(|d| d.sections.iter().any(|s| reads(s)));
+            if seeded || dirty.contains(&id) {
+                dirty.insert(id);
+                dirty.extend(
+                    self.downstream_of(id)
+                        .iter()
+                        .filter(|n| n.0.starts_with('A') || matches!(n.0, "N14" | "N15")),
+                );
+            }
+        }
+        self.topo
+            .iter()
+            .copied()
+            .filter(|id| dirty.contains(id))
+            .collect()
+    }
 }
 
 #[cfg(test)]
@@ -245,6 +279,53 @@ mod tests {
         let err = PipelineGraph::build(&reg, SourceKind::Raw, Purpose::Preview)
             .expect_err("unknown input must fail");
         assert_eq!(err, GraphError::UnknownInput(NodeId("N99")));
+    }
+
+    // TC-UNIT-PIPE-020
+    #[test]
+    fn aux_dirty_only_follows_analysis_paths() {
+        let reg = default_registry();
+        let g = PipelineGraph::build(reg, SourceKind::Raw, Purpose::Preview).expect("graph");
+        let dirty = |path: &str| -> Vec<&str> {
+            g.aux_dirty(reg, &[path.to_string()])
+                .iter()
+                .map(|id| id.0)
+                .collect()
+        };
+        let all = ["A01", "A02", "A03", "A05", "A04", "N14", "N15"];
+        assert_eq!(dirty("/geometry/orientation"), all);
+        assert_eq!(dirty("/lens/profile"), all);
+        assert_eq!(dirty("/ai/face/group_mode"), all[1..]);
+        assert_eq!(
+            dirty("/ai/parsing/capability"),
+            ["A03", "A04", "N14", "N15"]
+        );
+        for path in [
+            "/tone/shadows",
+            "/exposure/ev",
+            "/wb/temp",
+            "/hsl/red/hue",
+            "/curve/r",
+            "/look/film_sim",
+            "/geometry/crop/x",
+            "/lens/distortion",
+            "/masks/0",
+            "/retouch/layers",
+            "/ai/faceted",
+        ] {
+            assert!(dirty(path).is_empty(), "{path} must not dirty A*");
+        }
+    }
+
+    // TC-UNIT-PIPE-006
+    #[test]
+    fn mask_refine_feeds_local_and_retouch_nodes() {
+        let g = PipelineGraph::build(default_registry(), SourceKind::Raw, Purpose::Preview)
+            .expect("graph");
+        assert_eq!(
+            g.downstream_of(NodeId("A04")),
+            [NodeId("N14"), NodeId("N15")]
+        );
     }
 
     // TC-UNIT-PIPE-013
