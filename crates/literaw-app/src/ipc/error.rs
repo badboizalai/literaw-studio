@@ -1,9 +1,10 @@
 //! `ErrorCode` / `IpcError` (REQ-F04-03, REQ-F04-05). Table mirrors `contracts/error-codes.json`.
 use literaw_core::error::CoreError;
+use literaw_core::raw::RawError;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "lowercase")]
 pub enum Severity {
     Info,
@@ -15,7 +16,7 @@ pub enum Severity {
 macro_rules! error_codes {
     ($($variant:ident = $code:literal, $sev:ident, $rec:literal;)+) => {
         /// Closed set of IPC error codes. Adding one needs vi+en `common.error.*` keys (REQ-F04-05).
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, specta::Type)]
         pub enum ErrorCode {
             $(#[serde(rename = $code)] $variant,)+
         }
@@ -86,14 +87,14 @@ impl ErrorCode {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(untagged)]
 pub enum ParamValue {
     Str(String),
     Num(f64),
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type, thiserror::Error)]
 #[serde(rename_all = "camelCase")]
 #[error("{code:?}")]
 pub struct IpcError {
@@ -142,15 +143,7 @@ impl From<CoreError> for IpcError {
                 _ => ErrorCode::Unknown,
             }),
             CoreError::GpuDeviceLost => Self::new(ErrorCode::GpuDeviceLost),
-            CoreError::DecodeUnsupportedCamera { make, model } => {
-                Self::new(ErrorCode::DecodeUnsupportedCamera)
-                    .with_param("make", make.as_str())
-                    .with_param("model", model.as_str())
-            }
-            CoreError::DecodeCorrupt => Self::new(ErrorCode::DecodeCorrupt),
-            CoreError::DecodeLimit { limit, value } => Self::new(ErrorCode::DecodeLimit)
-                .with_param("limit", limit.as_str())
-                .with_param("value", value),
+            CoreError::Raw(r) => Self::from(r),
             CoreError::Schema(d) => Self {
                 detail: Some(d),
                 ..Self::new(ErrorCode::InvalidArg)
@@ -160,6 +153,39 @@ impl From<CoreError> for IpcError {
                 detail: Some(d),
                 ..Self::new(ErrorCode::Unknown)
             },
+        }
+    }
+}
+
+/// `RawError` -> code table (REQ-P01-09). One variant, one code.
+impl From<RawError> for IpcError {
+    fn from(e: RawError) -> Self {
+        match e {
+            RawError::NotFound => Self::new(ErrorCode::NotFound),
+            RawError::Permission => Self::new(ErrorCode::Permission),
+            RawError::Io { .. } => Self::new(ErrorCode::DecodeCorrupt).with_param("io", "true"),
+            RawError::NotRaw { detected } => Self::new(ErrorCode::DecodeUnsupportedCamera)
+                .with_param("detected", format!("{detected:?}").as_str()),
+            RawError::Unsupported {
+                make,
+                model,
+                reason,
+            } => Self::new(ErrorCode::DecodeUnsupportedCamera)
+                .with_param("make", make.as_str())
+                .with_param("model", model.as_str())
+                .with_param("reason", reason),
+            RawError::Corrupt { reason, .. } => {
+                Self::new(ErrorCode::DecodeCorrupt).with_param("reason", reason)
+            }
+            RawError::Truncated => {
+                Self::new(ErrorCode::DecodeCorrupt).with_param("reason", "truncated")
+            }
+            RawError::Limit { kind } => Self::new(ErrorCode::DecodeLimit).with_param("kind", kind),
+            RawError::Oom => Self::new(ErrorCode::Oom),
+            RawError::Cancelled => Self::new(ErrorCode::Cancelled),
+            RawError::Internal { code } => {
+                Self::new(ErrorCode::Unknown).with_param("code", f64::from(code))
+            }
         }
     }
 }
@@ -179,6 +205,7 @@ impl From<f64> for ParamValue {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use literaw_core::raw::FileKind;
     use std::collections::BTreeSet;
 
     // TC-UNIT-IPC-001 (partial): messageKey matches regex shape for every code.
@@ -246,18 +273,19 @@ mod tests {
             ),
             (CoreError::GpuDeviceLost, ErrorCode::GpuDeviceLost),
             (
-                CoreError::DecodeUnsupportedCamera {
+                CoreError::Raw(RawError::Unsupported {
                     make: "a".into(),
                     model: "b".into(),
-                },
+                    reason: "r",
+                }),
                 ErrorCode::DecodeUnsupportedCamera,
             ),
-            (CoreError::DecodeCorrupt, ErrorCode::DecodeCorrupt),
             (
-                CoreError::DecodeLimit {
-                    limit: "mp".into(),
-                    value: 1.0,
-                },
+                CoreError::Raw(RawError::Truncated),
+                ErrorCode::DecodeCorrupt,
+            ),
+            (
+                CoreError::Raw(RawError::Limit { kind: "pixels" }),
                 ErrorCode::DecodeLimit,
             ),
             (CoreError::Schema("x".into()), ErrorCode::InvalidArg),
@@ -274,6 +302,70 @@ mod tests {
                         && t.bytes()
                             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'))
             );
+        }
+    }
+
+    // TC-UNIT-RAW-004: every RawError variant -> exactly one code; key present in vi + en.
+    #[test]
+    fn raw_error_mapping() {
+        use std::io::ErrorKind;
+        let cases = [
+            (RawError::NotFound, ErrorCode::NotFound),
+            (RawError::Permission, ErrorCode::Permission),
+            (
+                RawError::Io {
+                    kind: ErrorKind::BrokenPipe,
+                },
+                ErrorCode::DecodeCorrupt,
+            ),
+            (
+                RawError::NotRaw {
+                    detected: FileKind::Jpeg,
+                },
+                ErrorCode::DecodeUnsupportedCamera,
+            ),
+            (
+                RawError::Unsupported {
+                    make: "a".into(),
+                    model: "b".into(),
+                    reason: "r",
+                },
+                ErrorCode::DecodeUnsupportedCamera,
+            ),
+            (
+                RawError::Corrupt {
+                    reason: "hdr",
+                    partial: true,
+                },
+                ErrorCode::DecodeCorrupt,
+            ),
+            (RawError::Truncated, ErrorCode::DecodeCorrupt),
+            (RawError::Limit { kind: "time" }, ErrorCode::DecodeLimit),
+            (RawError::Oom, ErrorCode::Oom),
+            (RawError::Cancelled, ErrorCode::Cancelled),
+            (RawError::Internal { code: -3 }, ErrorCode::Unknown),
+        ];
+        let locales: Vec<serde_json::Value> = [
+            include_str!("../../../../locales/vi.json"),
+            include_str!("../../../../locales/en.json"),
+        ]
+        .iter()
+        .map(|t| serde_json::from_str(t).expect("valid locale json"))
+        .collect();
+        for (e, code) in cases {
+            let ipc = IpcError::from(CoreError::from(e));
+            assert_eq!(ipc.code, code);
+            let leaf = ipc
+                .message_key
+                .strip_prefix("common.error.")
+                .expect("prefix");
+            for l in &locales {
+                assert!(
+                    l["common"]["error"][leaf].is_string(),
+                    "missing locale key {}",
+                    ipc.message_key
+                );
+            }
         }
     }
 

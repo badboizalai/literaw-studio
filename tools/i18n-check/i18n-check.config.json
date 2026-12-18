@@ -58,6 +58,21 @@
     "file": "specs/features/SPEC-F04-typed-ipc/contracts/error-codes.json",
     "enforce": "error"
   },
+  "sourceDiacritic": {
+    "enforce": "error",
+    "ignore": [
+      "locales/**",
+      "docs/**",
+      "specs/**",
+      "**/fixtures/**",
+      "**/tests/**",
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/*.stories.*",
+      "tools/speclint/**",
+      "tools/i18n-check/src/rules/anchor.ts"
+    ]
+  },
   "todoMarker": "@todo",
   "failOnTodoInBaseLocale": true,
   "failOnTodoInOtherLocales": false,
@@ -96,7 +111,8 @@
     "META_INVALID",
     "META_MISSING",
     "GLOSSARY_VIOLATION",
-    "ERROR_KEY_MISSING"
+    "ERROR_KEY_MISSING",
+    "SRC_DIACRITIC"
   ],
   "unicode": {
     "requireNFC": true

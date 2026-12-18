@@ -53,7 +53,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-IPC-002 (diff = 0), TC-UNIT-IPC-003 (không bigint), TC-INT-IPC-001 (snapshot insta `ipc-schema.json`)
 - **DoD:** DoD chung + job CI chạy < 10 s sau build
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #22)
 
 ## T-F04-05 — Event có kiểu + version per session
 - **Refs:** REQ-F04-07, REQ-F04-08, AC-F04-06, AC-F04-07

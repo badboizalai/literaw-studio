@@ -1,0 +1,2 @@
+//! LiteRAW Studio host library: typed IPC (SPEC-F04) shared by the app and `gen-contracts`.
+pub mod ipc;

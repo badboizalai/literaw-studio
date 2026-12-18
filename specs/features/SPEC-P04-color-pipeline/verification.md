@@ -24,7 +24,7 @@ date:
 | AC-P04-13 | REQ-P04-20 | TC-PERF-COLOR-002 | Chưa chạy | |
 | AC-P04-14 | §5 | TC-PERF-COLOR-001, -003 | Chưa chạy | |
 | AC-P04-15 | REQ-P04-21 | TC-UNIT-COLOR-023 | Chưa chạy | |
-| (contract) | REQ-P04-05, uniform | TC-UNIT-COLOR-024, -025 | Chưa chạy | |
+| (contract) | REQ-P04-05, uniform | TC-UNIT-COLOR-024, -025 | Một phần: -025 đạt (`cargo test -p literaw-color`, T-P04-02); -024 chưa chạy | PR #31; `crates/literaw-color/src/cct.rs` |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu (A / B / C) | Thực đo | Máy | Đạt |
@@ -50,7 +50,7 @@ date:
 - Golden mới + người duyệt (Imaging): ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] `edit.profile.intensity`, `edit.profile.import_dcp`, `edit.profile.name.*`, `common.error.profile_invalid|icc_invalid` vi/en  - [ ] guide `#profile-va-lut`  - [ ] bàn phím
+- [x] `edit.profile.intensity`, `edit.profile.import_dcp`, `edit.profile.name.*`, `common.error.profile_invalid|icc_invalid` vi/en (T-P04-19)  - [x] guide `#profile-va-lut` (T-P04-19)  - [ ] bàn phím
 
 ## 5. Hiến chương
 - [ ] 4.1–4.4  - [ ] 8.1 (không DCP/ICC bên thứ ba trong installer — license-gate)  - [ ] 9.3 (tên trung tính)  - [ ] 12.2 (fuzz DCP)
