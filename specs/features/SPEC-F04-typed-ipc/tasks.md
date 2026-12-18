@@ -123,7 +123,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=test-writer (nội dung vi do i18n-translator, Opus review thuật ngữ)
 - **Test trước:** TC-UNIT-IPC-004
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #27)
 
 ## T-F04-12 — Property test tham số sai kiểu/ngoài khoảng
 - **Refs:** REQ-F04-16, AC-F04-02
