@@ -1,6 +1,11 @@
 //! `literaw-raw` — Safe RAW decoding API over literaw-raw-sys.
-//!
-//! Skeleton crate (SPEC-F00 T-F00-02). Real API lands in later specs.
+
+pub mod source;
+
+pub use source::{
+    DecodeLimits, FastHash, FileKind, RawError, RawSource, ReadStrategy, SourceInfo, fast_hash,
+    normalize_windows_long_path, sniff,
+};
 
 /// Name of this crate; used by the skeleton doc test.
 ///
