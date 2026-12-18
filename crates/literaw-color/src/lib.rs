@@ -11,6 +11,7 @@
 
 pub mod cat;
 pub mod cct;
+pub mod gamut;
 pub mod primaries;
 pub mod transfer;
 
