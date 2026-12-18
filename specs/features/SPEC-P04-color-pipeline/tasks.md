@@ -199,7 +199,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** `pnpm i18n:check`, TC-UNIT-PARAM-002
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #29)
 
 ## T-P04-20 — Benchmark N06/N18 Tier A/B/C + profile switch e2e + baseline
 - **Refs:** spec §5, AC-P04-13, AC-P04-14

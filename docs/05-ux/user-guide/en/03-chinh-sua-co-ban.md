@@ -6,6 +6,19 @@ locale_status: draft
 ---
 # Basic editing
 
+## Profiles and LUTs {#profile-va-lut}
+1. For RAW photos, choose a **Camera profile** before making other edits:
+   - **VN Neutral** (`vn_neutral`): default portrait profile with natural skin tones and accurate colour.
+   - **VN Portrait Soft** (`vn_portrait_soft`): softer skin transitions and gentler highlights.
+   - **Camera Matrix** (`camera_matrix`): direct base rendering from the camera's DNG calibration matrix without a LUT.
+2. Adjust **Profile intensity** (0–200%) to dial back or strengthen the selected profile.
+3. To add a style: pick a **Colour LUT** (`.cube`) and set **LUT amount** to 40–80%.
+4. Do this first, because changing the profile after heavy edits shifts colours significantly.
+
+### Camera profiles, DCP, and wide-gamut monitors
+- **Import DCP…**: load a DNG Camera Profile (`.dcp`) file from your computer for RAW photos. Only use DCP files you calibrated yourself or are licensed to use; LiteRAW does not bundle third-party DCPs. Any embedded `ProfileToneCurve` in a DCP is ignored in favour of LiteRAW's tone mapping (DRT), so results may differ slightly from other RAW editors.
+- **Wide-gamut displays**: LiteRAW processes internally in linear Rec.2020 and adapts output to your display (sRGB, Display P3, or your monitor ICC profile). Export in **sRGB** for web and social media, or choose **Display P3**, **AdobeRGB-compatible (1998)**, or **Rec.2020** for wide-gamut workflows.
+
 ## Detail and optics {#chi-tiet-quang-hoc}
 - **Sharpening**: Amount 40–60, Radius 1.0, Detail 20, Masking 50 (hold Alt to preview the mask).
 - **Noise reduction**: Luminance 10–40; Colour 20–30; for very high ISO use **AI denoise** 30–60%.
