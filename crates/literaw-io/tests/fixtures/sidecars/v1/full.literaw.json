@@ -1,0 +1,56 @@
+{
+  "$schema": "https://literaw.app/schema/sidecar/1.json",
+  "schema_version": 1,
+  "app": { "name": "LiteRAW Studio", "version": "1.0.0" },
+  "source": {
+    "filename": "Ảnh cưới 0001.RAF",
+    "size": 52428800,
+    "fast_hash": "b3:9f2c4e1a0b7d6c5e8f9a1b2c3d4e5f60",
+    "kind": "raw",
+    "camera": { "make": "FUJIFILM", "model": "X-T5" },
+    "orientation": 1
+  },
+  "meta": { "rating": 4, "flag": "pick", "color_label": "green", "keywords": ["cưới", "studio"], "caption": "" },
+  "params": {
+    "wb": { "mode": "custom", "temp_k": 5600, "tint": 8 },
+    "exposure": { "ev": 0.35 },
+    "tone": { "highlights": -35, "shadows": 25, "whites": 5, "blacks": -10, "contrast": 8 },
+    "curve": { "rgb": [[0, 0], [0.25, 0.22], [0.75, 0.8], [1, 1]] },
+    "presence": { "texture": 5, "clarity": -8 },
+    "hsl": { "red": { "s": -5, "l": 3 }, "orange": { "h": -4, "s": -8, "l": 6 } },
+    "vibrance": 12,
+    "saturation": -4,
+    "grading": { "shadows": { "h": 200, "s": 15 }, "mids": { "h": 30, "s": 5 }, "highlights": { "h": 45, "s": 10 } },
+    "look": { "lut_id": "vn_cream_film", "amount": 80, "skin_protect": 60 },
+    "denoise": { "luma": 20, "chroma": 30 },
+    "sharpen": { "mask": 20 },
+    "geometry": { "crop": { "x": 0.02, "y": 0.03, "w": 0.95, "h": 0.94, "angle": -0.4, "aspect": "4:5" } },
+    "effects": { "grain": { "amount": 15, "size": 35 }, "vignette": { "amount": -10, "feather": 60 } }
+  },
+  "masks": [
+    { "id": "m1", "name": "Da mặt", "type": "ai", "ai": { "task": "face_parsing", "classes": ["skin"], "model": "face-parsing-approved@1.0.0", "face_index": 0 },
+      "refine": { "feather": 6, "expand": 0 }, "invert": false, "opacity": 100, "adjust": { "exposure": 0.1, "texture": -12 } },
+    { "id": "m2", "type": "linear", "geom": { "x0": 0.5, "y0": 0.0, "x1": 0.5, "y1": 0.4, "feather": 0.5 }, "adjust": { "exposure": -0.4 } }
+  ],
+  "retouch": {
+    "layers": [
+      { "id": "r1", "type": "skin_smooth", "algo": "natural", "params": { "smooth": 0.45, "tex_keep": 0.65 }, "mask": { "ref": "m1" }, "opacity": 100, "enabled": true }
+    ]
+  },
+  "history": {
+    "head": 3,
+    "entries": [
+      { "i": 1, "t": "2026-03-01T10:00:02Z", "label_key": "edit.basic.temperature", "source": "ui", "coalesce_key": "slider:/params/wb/temp_k",
+        "patch": [ { "op": "add", "path": "/params/wb/mode", "value": "custom" }, { "op": "add", "path": "/params/wb/temp_k", "value": 5600 } ] },
+      { "i": 2, "t": "2026-03-01T10:00:09Z", "label_key": "edit.basic.shadows", "source": "ui",
+        "patch": [ { "op": "replace", "path": "/params/tone/shadows", "value": 25, "old": 0 } ] },
+      { "i": 3, "t": "2026-03-01T10:01:00Z", "label_key": "common.history.preset_apply", "label_params": { "preset": "vn_cream_film" }, "source": "preset",
+        "patch": [ { "op": "add", "path": "/params/look/lut_id", "value": "vn_cream_film" }, { "op": "add", "path": "/params/look/amount", "value": 80 } ] }
+    ]
+  },
+  "snapshots": [
+    { "id": "s1", "name": "Bản trước retouch", "created": "2026-03-01T10:20:00Z",
+      "state": { "params": { "wb": { "mode": "custom", "temp_k": 5600, "tint": 8 }, "tone": { "shadows": 25 } } } }
+  ],
+  "ext": { "x_vendor_note": "giữ nguyên khi lưu (REQ-P13-04)" }
+}

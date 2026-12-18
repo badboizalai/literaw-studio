@@ -11,6 +11,9 @@ publish.workspace = true
 blake3 = "1"
 crossbeam-channel = "0.5"
 regex = "1"
+thiserror = { workspace = true }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "registry"] }
 
 [dev-dependencies]
 proptest = "1"

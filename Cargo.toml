@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "tools/speclint", "tools/gen-contracts"]
+members = ["crates/*", "tools/speclint", "tools/gen-contracts", "tools/golden-gen"]
 exclude = ["tools/ci/deny-fixture"]
 
 [workspace.package]
@@ -15,6 +15,7 @@ repository = "https://example.invalid/literaw"
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+schemars = "1"
 thiserror = "2"
 anyhow = "1"
 # Tauri pinned to 2.x (REQ-F00-03). deny.toml bans >=3.0.0-0.
@@ -36,6 +37,7 @@ literaw-retouch = { path = "crates/literaw-retouch", version = "0.1.0" }
 literaw-preset = { path = "crates/literaw-preset", version = "0.1.0" }
 literaw-io = { path = "crates/literaw-io", version = "0.1.0" }
 literaw-license = { path = "crates/literaw-license", version = "0.1.0" }
+literaw-telemetry = { path = "crates/literaw-telemetry", version = "0.1.0" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

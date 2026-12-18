@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P13-01 | REQ-P13-01, -02, -03 | TC-UNIT-SIDE-007, TC-INT-IO-013 | Chưa chạy | |
+| AC-P13-01 | REQ-P13-01, -02, -03 | TC-UNIT-SIDE-007, TC-INT-IO-013 | Một phần: TC-UNIT-SIDE-007 đạt (T-P13-01); TC-INT-IO-013 chưa chạy | `cargo test -p literaw-io --test sidecar_doc` |
 | AC-P13-02 | REQ-P13-04 | TC-UNIT-SIDE-008 | Chưa chạy | |
 | AC-P13-03 | REQ-P13-05 | TC-UNIT-SIDE-002 | Chưa chạy | |
 | AC-P13-04 | REQ-P13-06 | TC-UNIT-SIDE-003 | Chưa chạy | |
