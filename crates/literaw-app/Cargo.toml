@@ -23,6 +23,7 @@ tauri-build = { workspace = true }
 tauri = { workspace = true }
 tauri-specta = { workspace = true }
 specta = { workspace = true }
+specta-typescript = { workspace = true }
 literaw-core = { workspace = true }
 literaw-io = { workspace = true }
 literaw-preset = { workspace = true }
@@ -30,6 +31,9 @@ literaw-license = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+
+[dev-dependencies]
+proptest = "1"
 
 [lints]
 workspace = true
