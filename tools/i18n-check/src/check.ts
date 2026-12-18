@@ -5,6 +5,7 @@ import { guideAnchors } from "./rules/anchor.ts";
 import { checkErrorKeys, loadErrorCodes } from "./rules/error-keys.ts";
 import { checkGlossary, loadGlossaryRules } from "./rules/glossary.ts";
 import { graphemeLength } from "./rules/length.ts";
+import { checkParamKeys, collectParamLeaves, parsePendingPaths } from "./rules/params-keys.ts";
 import { scanOrphans, type SourceConfig } from "./rules/orphan.ts";
 import { parseIcu } from "./rules/placeholder.ts";
 import { scanSourceDiacritics, type SourceDiacriticConfig } from "./rules/source-diacritic.ts";
@@ -36,6 +37,8 @@ export interface Config {
   glossary?: { file: string; enforce: "warn" | "error" };
   /** SPEC-F04 REQ-F04-05: error-codes.json contract; skipped when absent. */
   errorCodesContract?: { file: string; enforce: "warn" | "error" };
+  /** SPEC-P02 REQ-P02-02 (T-P02-03): x-literaw.i18n of the params schema; skipped when the schema is absent. `enforce` applies to missing keys only. */
+  paramsI18n?: { schema: string; pendingDoc: string; noControl: string[]; enforce: "warn" | "error" };
   /** SPEC-F05 REQ-F05-10: SRC-DIACRITIC scan configuration (activated via --scan-source). */
   sourceDiacritic?: SourceDiacriticConfig;
 }
@@ -220,6 +223,17 @@ export function check(root: string, cfg: Config, opts: CheckOptions = {}): Diagn
             : `ErrorCode '${v.code}' requires key '${v.messageKey}' in ${loc}`;
         add("ERROR_KEY_MISSING", cfg.errorCodesContract.enforce, file, msg);
       }
+    }
+  }
+
+  // SPEC-P02 x-literaw.i18n (per locale) + pending list (path-to-node.md §3).
+  if (cfg.paramsI18n && existsSync(join(root, cfg.paramsI18n.schema))) {
+    const p = cfg.paramsI18n;
+    const leaves = collectParamLeaves(JSON.parse(readFileSync(join(root, p.schema), "utf8")));
+    const pending = new Set(parsePendingPaths(readFileSync(join(root, p.pendingDoc), "utf8")));
+    for (const i of checkParamKeys(leaves, flat, pending, new Set(p.noControl))) {
+      const level = i.code === "PARAM_I18N_MISSING" ? p.enforce : i.code === "PARAM_I18N_PENDING" ? "warn" : "error";
+      add(i.code, level, i.locale ? cfg.locales[i.locale] : p.schema, i.message);
     }
   }
 

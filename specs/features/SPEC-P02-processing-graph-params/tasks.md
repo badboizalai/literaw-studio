@@ -37,7 +37,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-UNIT-PARAM-002
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #44)
 
 ## T-P02-04 — Sparse to/from JSON + canonical bytes + `params_hash`
 - **Refs:** REQ-P02-04, REQ-P02-05, AC-P02-03, AC-P02-04
