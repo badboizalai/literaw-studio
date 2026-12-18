@@ -9,9 +9,17 @@ keywords: [phơi sáng, cân bằng trắng, tương phản, vùng sáng, vùng 
 Ở đầu bảng bên phải có ba chế độ: **Một chạm**, **Cơ bản**, **Chuyên sâu**. Bắt đầu bằng Một chạm/Cơ bản; dùng Chuyên sâu khi cần mở đường cong, HSL, mask nâng cao. Chỉnh sửa luôn được giữ khi đổi chế độ.
 
 ## Profile và LUT {#profile-va-lut}
-1. Với ảnh RAW, chọn **Hồ sơ máy ảnh**: *Portrait* cho người, *Landscape* cho phong cảnh, hoặc film sim của Fuji.
-2. Muốn thêm look: chọn **LUT** (.cube) rồi kéo **Mức độ LUT** 40–80%.
-3. Làm bước này đầu tiên, vì đổi profile sau khi chỉnh nhiều sẽ làm lệch màu.
+1. Với ảnh RAW, chọn **Hồ sơ máy ảnh** trước khi chỉnh các thanh khác:
+   - **Trung tính VN** (`vn_neutral`): mặc định cho chân dung, giữ tông da tự nhiên và cân bằng màu chính xác.
+   - **Chân dung dịu VN** (`vn_portrait_soft`): chuyển sắc da mềm hơn, dịu vùng sáng gắt.
+   - **Ma trận máy ảnh** (`camera_matrix`): dùng trực tiếp ma trận hiệu chuẩn DNG của thân máy, không áp LUT.
+2. Kéo **Cường độ hồ sơ** (0–200%) để giảm nhẹ hoặc tăng độ rõ của hồ sơ đang chọn.
+3. Muốn thêm look: chọn **LUT** (.cube) rồi kéo **Mức độ LUT** 40–80%.
+4. Làm bước này đầu tiên, vì đổi profile sau khi chỉnh nhiều sẽ làm lệch màu.
+
+### Profile máy ảnh, DCP, màu trên màn hình wide-gamut
+- **Nhập DCP…**: cho phép nạp tệp DNG Camera Profile (`.dcp`) từ máy tính cho ảnh RAW. Chỉ sử dụng các tệp DCP bạn tự hiệu chuẩn hoặc có bản quyền hợp pháp; LiteRAW không kèm DCP của hãng thứ ba. Đường cong tông (`ProfileToneCurve`) bên trong DCP được bỏ qua để dùng bộ tái tạo tông (DRT) của LiteRAW, nên kết quả có thể khác nhẹ so với phần mềm khác.
+- **Màu trên màn hình wide-gamut**: LiteRAW xử lý nội bộ trong không gian màu rộng tuyến tính (Rec.2020) và tự chuyển sang không gian hiển thị phù hợp (sRGB, Display P3 hoặc hồ sơ ICC màn hình). Khi xuất ảnh cho web/mạng xã hội hãy chọn **sRGB**; với màn hình/in ấn dải màu rộng có thể chọn **Display P3**, **AdobeRGB-compatible (1998)** hoặc **Rec.2020**.
 
 ## Cân bằng trắng {#can-bang-trang}
 1. Dùng công cụ **giọt nước**, bấm vào vật trắng/xám trong ảnh.
