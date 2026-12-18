@@ -177,7 +177,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-ui
 - **Test trước:** PR mẫu cố tình sai → CI đỏ (ghi link trong verification)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #38)
 
 ## T-F05-18 — Verification + RTM
 - **Refs:** mọi AC-F05-*

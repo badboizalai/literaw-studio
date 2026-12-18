@@ -31,7 +31,7 @@ jobs:
         with:
           filters: |
             rust: ['crates/**', 'tools/speclint/**', 'tools/gen-contracts/**', 'ui/src/lib/ipc/bindings.ts', 'specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json', 'specs/features/SPEC-P02-processing-graph-params/contracts/params.schema.json', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', '.cargo/**', '.github/workflows/pr.yml']
-            web:  ['ui/**', 'locales/**', 'tools/i18n-check/**', 'package.json', 'pnpm-*.yaml', '.nvmrc']
+            web:  ['ui/**', 'locales/**', 'tools/i18n-check/**', 'tools/gen-i18n-types/**', 'package.json', 'pnpm-*.yaml', '.nvmrc']
 
   fmt:
     needs: changes
@@ -99,6 +99,7 @@ jobs:
       - run: pnpm check           # svelte-check + tsc
       - run: pnpm test -- --run   # vitest
       - run: pnpm i18n:check      # REQ-F00-12 (also run in spec-gate for locale-only PRs)
+      - run: pnpm i18n:gen:check  # generated i18n types must match locales (T-F05-07)
 
   deny:
     needs: changes
