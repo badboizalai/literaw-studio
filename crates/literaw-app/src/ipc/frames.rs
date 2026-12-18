@@ -161,7 +161,8 @@ mod tests {
 
         let frames = got.lock().expect("lock");
         assert_eq!(frames.len(), 1);
-        assert_eq!(frames[0].len(), 4124); // contract §3
+        // Per the §2 field layout; §3 says 4124, which does not match it (open question).
+        assert_eq!(frames[0].len(), HEADER_LEN + 8 + 4 * 256 * 4);
         let header = FrameHeader::decode(&frames[0]).expect("valid");
         assert_eq!((header.kind, header.flags), (KIND_HISTOGRAM, FLAG_LAST));
     }

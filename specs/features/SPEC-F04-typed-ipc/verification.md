@@ -15,7 +15,7 @@ date:
 | AC-F04-04 | REQ-F04-05 | TC-UNIT-IPC-004, TC-UNIT-RAW-004 | Một phần (TC-UNIT-IPC-004 xong: Rust + i18n-check; TC-UNIT-RAW-004 chuyển T-P01-01) | ipc::error::tests, tools/i18n-check/tests/error-keys.test.ts |
 | AC-F04-05 | REQ-F04-06 | TC-UNIT-IPC-003 | Đạt (CI `contracts`) | `tools/gen-contracts/src/main.rs` |
 | AC-F04-06 | REQ-F04-07 | TC-UNIT-UI-004, TC-UNIT-IPC-005 | Một phần (TC-UNIT-IPC-005 đã viết; chờ chạy Docker/CI do host thiếu pkg-config/webkit; TC-UNIT-UI-004 ở T-F04-08) | `crates/literaw-app/tests/event_size.rs` |
-| AC-F04-07 | REQ-F04-08, -09, -12 | TC-INT-IPC-008, TC-UNIT-IPC-006 | Một phần (TC-UNIT-IPC-006 phần event size đã viết; chờ chạy Docker/CI; phần binary frame ở T-F04-07) | `crates/literaw-app/tests/event_size.rs` |
+| AC-F04-07 | REQ-F04-08, -09, -12 | TC-INT-IPC-008, TC-UNIT-IPC-006 | Một phần (TC-UNIT-IPC-006: event size + khung nhị phân Rust/TS xanh trên CI, PR #39; TC-INT-IPC-008 chưa chạy. Câu hỏi mở: binary-frames.md §3 ghi histogram 4 124 B nhưng layout §2 cho 4 120 B; đã theo §2) | `crates/literaw-app/tests/event_size.rs`, `crates/literaw-app/src/ipc/frames.rs`, `ui/src/lib/ipc/frames.test.ts` |
 | AC-F04-08 | REQ-F04-10 | TC-INT-IPC-005 | Chưa chạy | |
 | AC-F04-09 | REQ-F04-11 | TC-INT-IPC-007 | Chưa chạy | |
 | AC-F04-10 | REQ-F04-13 | TC-INT-IPC-011 | Chưa chạy | |
