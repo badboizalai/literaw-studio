@@ -1,5 +1,7 @@
 //! `cargo run -p gen-contracts [-- <repo-root>]` regenerates the IPC contracts; CI then runs
-//! `git diff --exit-code` (REQ-F04-02).
+//! `git diff --exit-code` (REQ-F04-02, REQ-P02-01).
+mod params;
+
 use literaw_app::ipc::{self, error::ErrorCode};
 use specta::Types;
 use specta_typescript::Typescript;
@@ -31,6 +33,7 @@ fn export_to_root(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
     // BigInt behaviour is the specta default (Fail): a u64/i64 in a command is an export error.
     ipc::builder().export(Typescript::default().header(HEADER), &bindings)?;
     fs::write(&schema, schema_json())?;
+    params::export(root)?;
     Ok(())
 }
 
