@@ -53,6 +53,7 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile --filter i18n-check...
       - run: pnpm i18n:check
+      - run: pnpm i18n:gen:check
 
   spec-gate-ok:
     if: always()
