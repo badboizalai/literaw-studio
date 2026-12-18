@@ -1,0 +1,13 @@
+//! SPEC-P02 — Processing graph: static `NodeRegistry` (N00–N20, N04N, N04R, N10D, A01–A05)
+//! and `PipelineGraph` (DAG, topological sort, cycle detection, RAW/RGB & Preview/Export filter).
+
+#[allow(clippy::module_inception)]
+pub mod graph;
+pub mod path_map;
+pub mod registry;
+
+pub use graph::{GraphError, PipelineGraph, Purpose};
+pub use path_map::PathToNodeMap;
+pub use registry::{
+    CacheClass, NODE_REGISTRY, NodeDesc, NodeId, NodeKind, NodeRegistry, default_registry,
+};

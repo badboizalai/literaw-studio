@@ -1,0 +1,23 @@
+[package]
+name = "literaw-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "LicenseRef-Proprietary"
+
+[package.metadata]
+cargo-fuzz = true
+
+# Isolated from the root workspace so libfuzzer-sys stays out of the root Cargo.lock.
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+literaw-color = { path = "../crates/literaw-color" }
+
+[[bin]]
+name = "dcp_parse"
+path = "fuzz_targets/dcp_parse.rs"
+test = false
+doc = false
+bench = false
