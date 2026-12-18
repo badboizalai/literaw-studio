@@ -20,6 +20,8 @@ pub enum SidecarError {
     Newer(u32),
     #[error("corrupt: {0}")]
     Corrupt(&'static str),
+    #[error("write: {0:?}")]
+    Write(std::io::ErrorKind),
     #[error("json: {0}")]
     Json(#[from] serde_json::Error),
     #[error("params: {0}")]

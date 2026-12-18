@@ -1,0 +1,443 @@
+//! Static `NodeRegistry` for N00–N20 (excluding unused N03), N04N, N04R, N10D, and A01–A05
+//! (REQ-P02-09, REQ-P02-22, REQ-P02-23).
+
+use crate::params::{DevelopParams, HlReconstruct};
+
+/// Validated node identifier matching `^(N\d{2}[DNR]?|A\d{2})$` (REQ-P02-23).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct NodeId(pub &'static str);
+
+impl NodeId {
+    /// Returns `true` if the identifier matches `^(N\d{2}[DNR]?|A\d{2})$`.
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        let bytes = self.0.as_bytes();
+        match bytes {
+            [b'N', d1, d2] if d1.is_ascii_digit() && d2.is_ascii_digit() => true,
+            [b'N', d1, d2, suffix]
+                if d1.is_ascii_digit()
+                    && d2.is_ascii_digit()
+                    && matches!(suffix, b'D' | b'N' | b'R') =>
+            {
+                true
+            }
+            [b'A', d1, d2] if d1.is_ascii_digit() && d2.is_ascii_digit() => true,
+            _ => false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CacheClass {
+    None,
+    Normal,
+    High,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NodeKind {
+    Cpu,
+    Gpu,
+    Ai,
+    Mixed,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct NodeDesc {
+    pub id: NodeId,
+    pub name: &'static str,
+    pub kind: NodeKind,
+    pub inputs: &'static [NodeId],
+    pub sections: &'static [&'static str],
+    pub impl_version: u32,
+    pub cache: CacheClass,
+    pub halo_px_at_l0: fn(&DevelopParams) -> u32,
+    pub raw_only: bool,
+    pub export_only: bool,
+}
+
+/// Static registry of processing nodes (REQ-P02-09).
+#[derive(Debug, Clone, Copy)]
+pub struct NodeRegistry {
+    pub nodes: &'static [NodeDesc],
+}
+
+impl NodeRegistry {
+    #[must_use]
+    pub fn get(&self, id: NodeId) -> Option<&'static NodeDesc> {
+        self.nodes.iter().find(|n| n.id == id)
+    }
+}
+
+fn halo_zero(_: &DevelopParams) -> u32 {
+    0
+}
+
+fn halo_const<const PX: u32>(_: &DevelopParams) -> u32 {
+    PX
+}
+
+fn halo_demosaic(p: &DevelopParams) -> u32 {
+    let base = 16;
+    let hl = match p.exposure.hl_reconstruct {
+        HlReconstruct::Opposed => 8,
+        HlReconstruct::Off | HlReconstruct::Clip => 0,
+    };
+    base + hl
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn halo_sharpen(p: &DevelopParams) -> u32 {
+    (p.sharpen.radius.clamp(0.0, 100.0) * 3.0).ceil() as u32
+}
+
+static DEFAULT_NODES: [NodeDesc; 28] = [
+    NodeDesc {
+        id: NodeId("N00"),
+        name: "Decode",
+        kind: NodeKind::Cpu,
+        inputs: &[],
+        sections: &[],
+        impl_version: 1,
+        cache: CacheClass::High,
+        halo_px_at_l0: halo_zero,
+        raw_only: true,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N01"),
+        name: "BlackWhiteCfaNorm",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N00")],
+        sections: &[],
+        impl_version: 1,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_zero,
+        raw_only: true,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N02"),
+        name: "LensVignetting",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N01")],
+        sections: &["lens"],
+        impl_version: 2,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_const::<2>,
+        raw_only: true,
+        export_only: false,
+    },
+    // N03 intentionally omitted (DEC-054, CHG-005).
+    NodeDesc {
+        id: NodeId("N04"),
+        name: "DemosaicHighlight",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N02")],
+        sections: &["demosaic", "exposure.hl_reconstruct"],
+        impl_version: 2,
+        cache: CacheClass::High,
+        halo_px_at_l0: halo_demosaic,
+        raw_only: true,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N04N"),
+        name: "Denoise",
+        kind: NodeKind::Mixed,
+        inputs: &[NodeId("N04")],
+        sections: &["denoise"],
+        impl_version: 1,
+        cache: CacheClass::High,
+        halo_px_at_l0: halo_const::<30>,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N04R"),
+        name: "HealCloneRemove",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N04N")],
+        sections: &["heal"],
+        impl_version: 1,
+        cache: CacheClass::High,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N05"),
+        name: "WhiteBalance",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N04R")],
+        sections: &["wb"],
+        impl_version: 1,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N06"),
+        name: "CameraToWorking",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N05")],
+        sections: &["profile"],
+        impl_version: 1,
+        cache: CacheClass::High,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N07"),
+        name: "Exposure",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N06")],
+        sections: &["exposure"],
+        impl_version: 2,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N08"),
+        name: "Tone",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N07")],
+        sections: &["tone"],
+        impl_version: 1,
+        cache: CacheClass::High,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N09"),
+        name: "ToneCurve",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N08")],
+        sections: &["curve"],
+        impl_version: 1,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N10"),
+        name: "Presence",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N09")],
+        sections: &["presence"],
+        impl_version: 1,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N10D"),
+        name: "DetailSharpen",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N10")],
+        sections: &["sharpen"],
+        impl_version: 1,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_sharpen,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N11"),
+        name: "HslVibranceSaturation",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N10D")],
+        sections: &["hsl", "vibrance", "saturation"],
+        impl_version: 1,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N12"),
+        name: "ColorGrading",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N11")],
+        sections: &["grading"],
+        impl_version: 1,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N13"),
+        name: "LookLut",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N12")],
+        sections: &["look"],
+        impl_version: 1,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    // Auxiliary AI/mask analysis nodes (REQ-P02-23, REQ-P02-24).
+    NodeDesc {
+        id: NodeId("A01"),
+        name: "AnalysisImage",
+        kind: NodeKind::Mixed,
+        inputs: &[],
+        sections: &["geometry.orientation", "lens.profile"],
+        impl_version: 1,
+        cache: CacheClass::Normal,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("A02"),
+        name: "FaceAnalysis",
+        kind: NodeKind::Ai,
+        inputs: &[NodeId("A01")],
+        sections: &["ai.face"],
+        impl_version: 1,
+        cache: CacheClass::High,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("A03"),
+        name: "PersonParsing",
+        kind: NodeKind::Ai,
+        inputs: &[NodeId("A01"), NodeId("A02")],
+        sections: &["ai.parsing"],
+        impl_version: 1,
+        cache: CacheClass::High,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("A05"),
+        name: "SceneSegmentation",
+        kind: NodeKind::Ai,
+        inputs: &[NodeId("A01"), NodeId("A02")],
+        sections: &[],
+        impl_version: 1,
+        cache: CacheClass::High,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("A04"),
+        name: "MaskRefine",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("A03"), NodeId("A05")],
+        sections: &[],
+        impl_version: 1,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N14"),
+        name: "LocalAdjustments",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N13"), NodeId("A04")],
+        sections: &["masks"],
+        impl_version: 1,
+        cache: CacheClass::High,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N15"),
+        name: "RetouchLayers",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N14"), NodeId("A04")],
+        sections: &["retouch"],
+        impl_version: 1,
+        cache: CacheClass::High,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N16"),
+        name: "Effects",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N15")],
+        sections: &["effects"],
+        impl_version: 1,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N17"),
+        name: "Geometry",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N16")],
+        sections: &["geometry", "lens.distortion", "lens.ca"],
+        impl_version: 2,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_const::<3>,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N18"),
+        name: "OutputTransform",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N17")],
+        sections: &[],
+        impl_version: 1,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: false,
+    },
+    NodeDesc {
+        id: NodeId("N19"),
+        name: "ExportSharpenResize",
+        kind: NodeKind::Gpu,
+        inputs: &[NodeId("N18")],
+        sections: &[],
+        impl_version: 1,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_const::<3>,
+        raw_only: false,
+        export_only: true,
+    },
+    NodeDesc {
+        id: NodeId("N20"),
+        name: "Encode",
+        kind: NodeKind::Cpu,
+        inputs: &[NodeId("N19")],
+        sections: &[],
+        impl_version: 1,
+        cache: CacheClass::None,
+        halo_px_at_l0: halo_zero,
+        raw_only: false,
+        export_only: true,
+    },
+];
+
+/// Default static node registry (N00–N20 without N03, plus N04N, N04R, N10D, A01–A05).
+pub static NODE_REGISTRY: NodeRegistry = NodeRegistry {
+    nodes: &DEFAULT_NODES,
+};
+
+#[must_use]
+pub fn default_registry() -> &'static NodeRegistry {
+    &NODE_REGISTRY
+}
