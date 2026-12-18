@@ -26,14 +26,14 @@ date:
 | AC-P13-15 | REQ-P13-19 | TC-UNIT-SIDE-013, TC-INT-IPC-012, TC-UNIT-UI-004 | Chưa chạy | |
 | AC-P13-16 | REQ-P13-20 | TC-UNIT-SIDE-005, TC-PERF-SIDE-002 | Chưa chạy | |
 | AC-P13-17 | REQ-P13-21, -22 | TC-UNIT-SIDE-014, TC-E2E-008 | Chưa chạy | |
-| AC-P13-18 | REQ-P13-23 | TC-UNIT-SIDE-015 | Chưa chạy | |
+| AC-P13-18 | REQ-P13-23 | TC-UNIT-SIDE-015 | Một phần: TC-UNIT-SIDE-015 đạt (T-P13-CHG4-01); phần `lib_set_rating`/Recycle Bin chưa chạy | `cargo test -p literaw-io --test sidecar_doc` |
 | AC-P13-19 | REQ-P13-25 | TC-UNIT-SIDE-006, TC-INT-IO-005 | Một phần: TC-UNIT-SIDE-006 đạt (T-P13-05); TC-INT-IO-005 chưa chạy | `cargo test -p literaw-io --test sidecar_write` |
 | AC-P13-20 | REQ-P13-26 | TC-UNIT-SIDE-016 | Một phần: proptest migrate không panic đạt (T-P13-CHG2-02); fuzz loader 1 giờ + `too_large` chưa chạy | `cargo test -p literaw-io --test sidecar_migrate` |
 | AC-P13-21 | NFR-013 | TC-INT-IO-012, TC-PERF-SIDE-001 | Chưa chạy | |
 | AC-P13-22 | NFR-030 | TC-INT-IO-002, TC-E2E-006 | Chưa chạy | |
 | AC-P13-23 | REQ-P13-27, -28, -29 | TC-UNIT-SIDE-021, TC-UNIT-SIDE-022 | Một phần: TC-UNIT-SIDE-022 đạt (T-P13-CHG2-01); TC-UNIT-SIDE-021 chưa chạy | `cargo test -p literaw-io --test sidecar_doc` |
 | AC-P13-24 | REQ-P13-30, -31, -32 | TC-UNIT-SIDE-022, TC-UNIT-SIDE-008 | Một phần: TC-UNIT-SIDE-022 đạt (T-P13-CHG2-01); TC-UNIT-SIDE-008 chưa chạy | `cargo test -p literaw-io --test sidecar_doc` |
-| AC-P13-25 | REQ-P13-34, -35, -38 | TC-UNIT-SIDE-016, -020, -023, -024 | Đạt (T-P13-CHG2-02) | `cargo test -p literaw-io --test sidecar_migrate` |
+| AC-P13-25 | REQ-P13-34, -35, -38 | TC-UNIT-SIDE-016, -020, -023, -024 | Đạt (T-P13-CHG2-02; TC-UNIT-SIDE-024 bổ sung ở T-P13-CHG4-01) | `cargo test -p literaw-io --test sidecar_migrate` |
 | AC-P13-26 | REQ-P13-36, -37, -39, -40 | TC-UNIT-SIDE-025 (đề xuất) | Chưa chạy | |
 | AC-P13-27 | REQ-P13-41, -42 | TC-UNIT-SIDE-026 (đề xuất), TC-INT-BAT (U08) | Chưa chạy | |
 | AC-P13-28 | REQ-P13-43 | TC-UNIT-SIDE-027 (đề xuất) | Chưa chạy | |
