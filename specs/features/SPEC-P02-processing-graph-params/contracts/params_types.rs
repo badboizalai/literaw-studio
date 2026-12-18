@@ -18,7 +18,7 @@ pub enum Tier { Oneclick, Basic, Advanced }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum AmountRule { Lerp, LerpMired, LerpPoints, LerpPolar, Scale, Discrete } // REQ-P02-42: schema cũ `none` đọc như Discrete (#[serde(alias = "none")] trên Discrete), ghi ra `discrete`
+pub enum AmountRule { Lerp, LerpMired, LerpPoints, LerpPolar, Scale, #[serde(alias = "none")] Discrete } // REQ-P02-42: schema cũ `none` đọc như Discrete, ghi ra `discrete`
 
 /// Mục danh mục slider gửi UI (REQ-P02-21) — `dev_param_catalog`.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
