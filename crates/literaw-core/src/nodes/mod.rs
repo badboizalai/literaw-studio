@@ -1,2 +1,6 @@
-//! Node pipeline (SPEC-P03). Hiện chỉ có N04 demosaic: kiểu hợp đồng + `resolve_algo`.
+//! Node pipeline (SPEC-P03, SPEC-P05).
 pub mod demosaic;
+pub mod exposure;
+pub mod presence;
+pub mod tone;
+pub mod wb;
