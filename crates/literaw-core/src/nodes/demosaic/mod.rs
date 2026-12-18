@@ -1,6 +1,7 @@
 //! SPEC-P03 T-P03-01 — kiểu hợp đồng N04 demosaic: `DemosaicAlgo`, `resolve_algo`, `key_ext`,
 //! và layout uniform `DemosaicParams`/`AlgoParams` khớp `literaw-gpu/shaders/demosaic/common.wgsl`.
 use crate::params::{DemosaicMethod, HlReconstruct};
+use bytemuck::{Pod, Zeroable};
 
 /// shortcut: bản tạm của `literaw_core::graph::Quality` (SPEC-P02 graph_types.rs chưa có trong repo);
 /// thay bằng type đó khi graph module được merge.
@@ -30,6 +31,7 @@ pub enum CfaKind {
 
 /// REQ-P03-08/09. `first_frame` = render đầu tiên sau khi mở ảnh.
 /// Trả về (algo, warn_mismatch).
+#[must_use]
 pub fn resolve_algo(
     method: DemosaicMethod,
     cfa: CfaKind,
@@ -37,10 +39,36 @@ pub fn resolve_algo(
     level: u8,
     first_frame: bool,
 ) -> (DemosaicAlgo, bool) {
-    todo!()
+    let bayer = cfa == CfaKind::Bayer;
+    let (algo, warn) = match method {
+        DemosaicMethod::Auto => {
+            let fast = q == Quality::Interactive || (q == Quality::Settled && level >= 1);
+            let algo = match (fast, bayer) {
+                (true, true) => DemosaicAlgo::Rcd,
+                (true, false) => DemosaicAlgo::Markesteijn1,
+                (false, true) => DemosaicAlgo::Hq,
+                (false, false) => DemosaicAlgo::Markesteijn3,
+            };
+            (algo, false)
+        }
+        DemosaicMethod::Rcd if bayer => (DemosaicAlgo::Rcd, false),
+        DemosaicMethod::Rcd => (DemosaicAlgo::Markesteijn1, true),
+        DemosaicMethod::Hq if bayer => (DemosaicAlgo::Hq, false),
+        DemosaicMethod::Hq => (DemosaicAlgo::Markesteijn3, true),
+        DemosaicMethod::Markesteijn1 if bayer => (DemosaicAlgo::Rcd, true),
+        DemosaicMethod::Markesteijn1 => (DemosaicAlgo::Markesteijn1, false),
+        DemosaicMethod::Markesteijn3 if bayer => (DemosaicAlgo::Hq, true),
+        DemosaicMethod::Markesteijn3 => (DemosaicAlgo::Markesteijn3, false),
+    };
+    if first_frame {
+        (DemosaicAlgo::HalfSize, warn)
+    } else {
+        (algo, warn)
+    }
 }
 
 /// Key ext (plan §6) — nối vào cache_key của P02. `hl_impl_version` bị ép 0 khi `hl == Off` (REQ-P02-35).
+#[must_use]
 pub fn key_ext(
     algo: DemosaicAlgo,
     tile: u32,
@@ -48,12 +76,32 @@ pub fn key_ext(
     hl: HlReconstruct,
     hl_impl_version: u32,
 ) -> [u8; 12] {
-    todo!()
+    let t = u16::try_from(tile).unwrap_or(u16::MAX).to_le_bytes();
+    let ver = if hl == HlReconstruct::Off {
+        0
+    } else {
+        hl_impl_version
+    };
+    let v = ver.to_le_bytes();
+    [
+        algo as u8,
+        t[0],
+        t[1],
+        u8::try_from(halo).unwrap_or(u8::MAX),
+        hl as u8,
+        v[0],
+        v[1],
+        v[2],
+        v[3],
+        0,
+        0,
+        0,
+    ]
 }
 
 /// Uniform N04/N01 — `#[repr(C)]`, 496 byte (xem common.wgsl).
 #[repr(C)]
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 pub struct DemosaicParams {
     pub tile_origin: [i32; 2],
     pub tile_size: [u32; 2],
@@ -70,7 +118,7 @@ pub struct DemosaicParams {
 
 /// Hằng số thuật toán — 32 byte (xem common.wgsl).
 #[repr(C)]
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 pub struct AlgoParams {
     pub eps: f32,
     pub clip_frac: f32,
@@ -94,7 +142,8 @@ mod tests {
         use CfaKind::{Bayer as B, XTrans as X};
         use DemosaicAlgo as A;
         use Quality::{Export, Interactive, Settled};
-        let cases: &[(M, CfaKind, Quality, u8, bool, (A, bool))] = &[
+        type Case = (M, CfaKind, Quality, u8, bool, (A, bool));
+        let cases: &[Case] = &[
             (M::Auto, B, Interactive, 0, true, (A::HalfSize, false)),
             (M::Auto, X, Export, 0, true, (A::HalfSize, false)),
             (M::Auto, B, Interactive, 0, false, (A::Rcd, false)),
@@ -150,11 +199,13 @@ mod tests {
         );
     }
 
-    // TC-UNIT-DEMOS-007: size_of khớp 496 / 32
+    // TC-UNIT-DEMOS-007: size_of khớp 496 / 32 + Pod/Zeroable
     #[test]
     fn uniform_sizes() {
         assert_eq!(size_of::<DemosaicParams>(), 496);
         assert_eq!(size_of::<AlgoParams>(), 32);
+        assert_eq!(bytemuck::bytes_of(&DemosaicParams::zeroed()).len(), 496);
+        assert_eq!(bytemuck::bytes_of(&AlgoParams::zeroed()).len(), 32);
     }
 
     // TC-UNIT-DEMOS-007: offset Rust khớp offset naga reflect từ common.wgsl

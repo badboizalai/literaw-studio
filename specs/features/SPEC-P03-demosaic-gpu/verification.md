@@ -16,14 +16,14 @@ date:
 | AC-P03-05 | REQ-P03-07, -13 | TC-INT-PIPE-001, TC-INT-PIPE-002 | Chưa chạy | |
 | AC-P03-06 | REQ-P03-13 | TC-INT-PIPE-019, TC-INT-PIPE-012 | Chưa chạy | |
 | AC-P03-07 | REQ-P03-10, -11 | TC-INT-PIPE-009, TC-UNIT-PIPE-004, TC-UNIT-DEMOS-003 | Chưa chạy | |
-| AC-P03-08 | REQ-P03-08, -09 | TC-UNIT-DEMOS-004 | Chưa chạy | |
+| AC-P03-08 | REQ-P03-08, -09 | TC-UNIT-DEMOS-004 | Đạt | `cargo test -p literaw-core` (`resolve_table`, `key_ext_layout`) |
 | AC-P03-09 | REQ-P03-06 | TC-PERF-DEMOS-001, TC-INT-PIPE-010 | Chưa chạy | |
 | AC-P03-10 | REQ-P03-12 | TC-PERF-DEMOS-002 | Chưa chạy | |
 | AC-P03-11 | REQ-P03-14, -15 | TC-UNIT-DEMOS-005, TC-INT-PIPE-015 | Chưa chạy | |
 | AC-P03-12 | REQ-P03-16 | TC-UNIT-DEMOS-006 | Chưa chạy | |
 | AC-P03-13 | REQ-P03-07 | TC-INT-PIPE-016, TC-INT-PIPE-017 | Chưa chạy | |
 | AC-P03-14 | §5 | TC-PERF-DEMOS-003, -004 | Chưa chạy | |
-| (contract) | REQ-P03-08 | TC-UNIT-DEMOS-007…010 | Chưa chạy | |
+| (contract) | REQ-P03-08 | TC-UNIT-DEMOS-007…010 | Một phần (007 Đạt) | `cargo test -p literaw-core` (`uniform_sizes`, `uniform_offsets_match_naga`) |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu (A / B / C) | Thực đo | Máy | Đạt |

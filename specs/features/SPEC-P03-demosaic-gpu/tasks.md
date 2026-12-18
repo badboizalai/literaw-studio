@@ -19,7 +19,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust (Opus review layout)
 - **Test trước:** TC-UNIT-DEMOS-004 (bảng resolve, gồm mismatch CFA + warn), TC-UNIT-DEMOS-007 (size_of = 496/32, offset khớp naga)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done
 
 ## T-P03-02 — Testkit: re-mosaic, chart tổng hợp, metric (CPSNR, false color, zipper, maze)
 - **Refs:** AC-P03-03, AC-P03-04, plan §7
