@@ -227,7 +227,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=i18n-translator (Content duyệt)
 - **Test trước:** TC-UNIT-PARAM-002 (key tồn tại đủ 4 trường), `pnpm i18n:check`
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #28)
 
 ## T-P03-22 — CHG đề xuất: HL ở N04, enum `amaze`→`hq`, P01 LinearRaw
 - **Refs:** Q-P03-01, Q-P03-04, Q-P03-05

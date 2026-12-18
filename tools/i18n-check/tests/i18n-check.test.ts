@@ -8,6 +8,7 @@ import { check, flatten, type Config } from "../src/check.ts";
 const config: Config = JSON.parse(
   readFileSync(new URL("../i18n-check.config.json", import.meta.url), "utf8"),
 );
+const warnSchema: Config = { ...config, schema: { ...config.schema, enforce: "warn" } };
 
 function repo(vi: unknown, en: unknown, src: Record<string, string> = {}): string {
   const root = mkdtempSync(join(tmpdir(), "i18n-"));
@@ -35,7 +36,7 @@ describe("flatten", () => {
 describe("TC-UNIT-FND-010 parity / placeholder / key format", () => {
   it("passes on identical locales", () => {
     const l = { common: { save: "Lưu {name}" } };
-    const r = check(repo(l, { common: { save: "Save {name}" } }), config);
+    const r = check(repo(l, { common: { save: "Save {name}" } }), warnSchema);
     expect(r.filter((d) => d.level === "error")).toEqual([]);
   });
   it("KEY_PARITY when en misses a key (and vice versa)", () => {
@@ -86,7 +87,7 @@ describe("TC-UNIT-FND-011 tooltip fields", () => {
   });
   it("complete controls with optional fields pass", () => {
     const l = { m: { t: ctl({ guide_anchor: "a#b", shortcut: "Ctrl+Z" }) } };
-    expect(check(repo(l, l), config).filter((d) => d.level === "error")).toEqual([]);
+    expect(check(repo(l, l), warnSchema).filter((d) => d.level === "error")).toEqual([]);
   });
 });
 
@@ -122,7 +123,7 @@ describe("TC-PERF-FND-003 performance", () => {
     }
     const root = repo(big, big);
     const t0 = performance.now();
-    const r = check(root, config);
+    const r = check(root, warnSchema);
     const dt = performance.now() - t0;
     expect(r.filter((d) => d.level === "error")).toEqual([]);
     expect(dt).toBeLessThan(5000);
@@ -146,8 +147,9 @@ describe("TC-UNIT-I18N-011 I18N-SCHEMA", () => {
     expect(msg).toContain("unknown module 'nope'");
     expect(r.every((d) => d.level === "error" && (d.line ?? 0) > 0)).toBe(true);
   });
-  it("level follows schema.enforce (warn by default)", () => {
-    expect(check(fx("bad-schema"), config).filter((d) => d.code === "SCHEMA_VIOLATION").every((d) => d.level === "warn")).toBe(true);
+  it("level follows schema.enforce (error by default, warn when overridden)", () => {
+    expect(check(fx("bad-schema"), config).filter((d) => d.code === "SCHEMA_VIOLATION").every((d) => d.level === "error")).toBe(true);
+    expect(check(fx("bad-schema"), warnSchema).filter((d) => d.code === "SCHEMA_VIOLATION").every((d) => d.level === "warn")).toBe(true);
   });
   it("key schema (b): '_' allowed in segments, uppercase/dash rejected", () => {
     const ok = { common: { a: "x" }, edit: { wb_temp: { tint_x: ctl({ guide_anchor: "03-a#b" }) } } };
@@ -191,7 +193,7 @@ describe("TC-UNIT-I18N-010 I18N-META", () => {
     expect(bad.map((d) => d.message).join()).toMatch(/dir.*ltr\|rtl/);
     expect(bad.every((d) => d.level === "error")).toBe(true);
     const missing = check(repo({ a: { x: "1" } }, { a: { x: "1" } }), config).find((d) => d.code === "META_MISSING");
-    expect(missing?.level).toBe("warn");
+    expect(missing?.level).toBe("error");
   });
   it("locale file without meta entry is flagged", () => {
     const root = repo({ a: { x: "1" } }, { a: { x: "1" } });

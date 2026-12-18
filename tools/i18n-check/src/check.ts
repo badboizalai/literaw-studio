@@ -1,8 +1,11 @@
 // i18n-check core (SPEC-F00 REQ-F00-12). No runtime dependencies.
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { guideAnchors } from "./rules/anchor.ts";
+import { checkErrorKeys, loadErrorCodes } from "./rules/error-keys.ts";
+import { checkGlossary, loadGlossaryRules } from "./rules/glossary.ts";
 import { graphemeLength } from "./rules/length.ts";
+import { scanOrphans, type SourceConfig } from "./rules/orphan.ts";
 import { parseIcu } from "./rules/placeholder.ts";
 import { emptyReason, locate, validateLocale, validateMeta } from "./schema.ts";
 
@@ -20,7 +23,7 @@ export interface Config {
   };
   todoMarker: string;
   failOnTodoInBaseLocale: boolean;
-  source: { globs: string[]; ignore: string[]; usagePatterns: string[]; unusedKeys: "warn" | "error" };
+  source: SourceConfig;
   unicode: { requireNFC: boolean };
   /** SPEC-F05 I18N-ANCHOR: guide dir (vi); the rule is skipped when it does not exist. */
   guide?: { dir: string };
@@ -28,6 +31,10 @@ export interface Config {
   placeholder?: { enforce: "warn" | "error" };
   /** SPEC-F05 I18N-SCHEMA/META level; "warn" until T-F05-05 fixes existing locale data. */
   schema?: { enforce: "warn" | "error"; metaFile: string };
+  /** SPEC-F05 I18N-GLOSSARY: rules file; skipped when absent. */
+  glossary?: { file: string; enforce: "warn" | "error" };
+  /** SPEC-F04 REQ-F04-05: error-codes.json contract; skipped when absent. */
+  errorCodesContract?: { file: string; enforce: "warn" | "error" };
 }
 
 export interface Diagnostic {
@@ -65,33 +72,18 @@ function controls(
   return out;
 }
 
-function globToRegex(glob: string): RegExp {
-  let re = "^";
-  for (let i = 0; i < glob.length; i++) {
-    const c = glob[i];
-    if (c === "*" && glob[i + 1] === "*") {
-      if (glob[i + 2] === "/") {
-        re += "(?:.*/)?";
-        i += 2;
-      } else {
-        re += ".*";
-        i += 1;
-      }
-    } else if (c === "*") re += "[^/]*";
-    else re += c.replace(/[.+^${}()|[\]\\?]/g, "\\$&");
-  }
-  return new RegExp(re + "$");
-}
-
-function walk(dir: string, out: string[] = []): string[] {
-  if (!existsSync(dir)) return out;
-  for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === ".git" || name === "dist") continue;
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else out.push(p);
-  }
-  return out;
+/** Format detailed orphan & glossary report for `--report`. */
+export function formatReport(diags: Diagnostic[]): string {
+  const fmt = (d: Diagnostic) => `${d.file}${d.line ? `:${d.line}` : ""}: ${d.level}[${d.code}] ${d.message}`;
+  const orphans = diags.filter((d) => d.code === "KEY_UNUSED");
+  const glossary = diags.filter((d) => d.code === "GLOSSARY_VIOLATION");
+  const lines: string[] = [
+    `--- Orphan keys (${orphans.length}) ---`,
+    ...orphans.map(fmt),
+    `--- Glossary findings (${glossary.length}) ---`,
+    ...glossary.map(fmt),
+  ];
+  return lines.join("\n");
 }
 
 export function check(root: string, cfg: Config): Diagnostic[] {
@@ -196,28 +188,43 @@ export function check(root: string, cfg: Config): Diagnostic[] {
     }
   }
 
-  // Source usage.
-  const globs = cfg.source.globs.map(globToRegex);
-  const ignore = cfg.source.ignore.map(globToRegex);
-  const used = new Set<string>();
-  const known = new Set(base.keys());
-  const underscored = new Map([...known].map((k) => [k.replaceAll(".", "_"), k]));
-  const patterns = cfg.source.usagePatterns.map((p) => new RegExp(p, "g"));
-  for (const f of walk(join(root, "ui"))) {
-    const rel = relative(root, f).replaceAll("\\", "/");
-    if (!globs.some((g) => g.test(rel)) || ignore.some((g) => g.test(rel))) continue;
-    const text = readFileSync(f, "utf8");
-    for (const re of patterns) {
-      for (const m of text.matchAll(re)) {
-        const ref = m[1];
-        const resolved = known.has(ref) ? ref : underscored.get(ref);
-        if (resolved) used.add(resolved);
-        else add("KEY_UNKNOWN", "error", rel, `key '${ref}' is not defined in ${cfg.locales[cfg.baseLocale]}`);
+  // Glossary rules (per locale).
+  const glossaryRules = cfg.glossary ? loadGlossaryRules(join(root, cfg.glossary.file)) : undefined;
+  if (glossaryRules && cfg.glossary) {
+    for (const [loc, map] of Object.entries(flat)) {
+      const file = cfg.locales[loc];
+      for (const v of checkGlossary(loc, map, glossaryRules)) {
+        const pref = v.rule.preferred ? ` (use '${v.rule.preferred}')` : "";
+        const id = v.rule.id ? ` [${v.rule.id}]` : "";
+        add("GLOSSARY_VIOLATION", cfg.glossary.enforce, file, `'${v.key}': forbidden term '${v.match}'${pref}${id}`, lineOf[loc]?.get(v.key));
       }
     }
   }
-  for (const k of known) {
-    if (!used.has(k)) add("KEY_UNUSED", cfg.source.unusedKeys, cfg.locales[cfg.baseLocale], `key '${k}' is not used in ui/src`);
+
+  // IPC ErrorCode -> common.error.* contract (per locale).
+  const errorCodes = cfg.errorCodesContract ? loadErrorCodes(join(root, cfg.errorCodesContract.file)) : undefined;
+  if (errorCodes && cfg.errorCodesContract) {
+    for (const [loc, map] of Object.entries(flat)) {
+      const file = cfg.locales[loc];
+      for (const v of checkErrorKeys(loc, map, errorCodes)) {
+        const msg =
+          v.reason === "invalid_key"
+            ? `ErrorCode '${v.code}' has invalid messageKey '${v.messageKey}' (expected common.error.*)`
+            : `ErrorCode '${v.code}' requires key '${v.messageKey}' in ${loc}`;
+        add("ERROR_KEY_MISSING", cfg.errorCodesContract.enforce, file, msg);
+      }
+    }
+  }
+
+  // Source usage & orphan keys.
+  const known = new Set(base.keys());
+  const toolKeys = new Set(controls(trees[cfg.baseLocale], cfg.control.field).keys());
+  const scan = scanOrphans(root, known, toolKeys, cfg.source);
+  for (const u of scan.unknown) {
+    add("KEY_UNKNOWN", "error", u.file, `key '${u.ref}' is not defined in ${cfg.locales[cfg.baseLocale]}`);
+  }
+  for (const k of scan.orphans) {
+    add("KEY_UNUSED", cfg.source.unusedKeys, cfg.locales[cfg.baseLocale], `key '${k}' is not used in ui/src`, lineOf[cfg.baseLocale]?.get(k));
   }
   return diags;
 }

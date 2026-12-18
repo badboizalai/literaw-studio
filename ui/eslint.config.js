@@ -3,7 +3,7 @@ import svelte from "eslint-plugin-svelte";
 import svelteParser from "svelte-eslint-parser";
 import tseslint from "typescript-eslint";
 import globals from "globals";
-import noLiteralUiStrings from "./eslint-rules/no-literal-ui-strings.js";
+import literaw from "../tools/eslint-plugin-literaw/src/index.mjs";
 
 export default [
   { ignores: ["dist/**", "node_modules/**"] },
@@ -16,8 +16,9 @@ export default [
   },
   { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
   {
-    files: ["src/**/*.svelte"],
-    plugins: { literaw: { rules: { "no-literal-ui-strings": noLiteralUiStrings } } },
-    rules: { "literaw/no-literal-ui-strings": "error" },
+    files: ["src/**/*.{svelte,ts}"],
+    ignores: ["**/*.test.*", "**/*.spec.*", "**/*.stories.*", "src/lib/i18n/keys.gen.ts"],
+    plugins: { literaw },
+    rules: { "literaw/no-literal-ui-string": "error" },
   },
 ];

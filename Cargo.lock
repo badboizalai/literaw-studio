@@ -1983,6 +1983,9 @@ dependencies = [
 [[package]]
 name = "literaw-color"
 version = "0.1.0"
+dependencies = [
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "literaw-core"
@@ -2033,6 +2036,9 @@ dependencies = [
 [[package]]
 name = "literaw-raw-sys"
 version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "literaw-retouch"
@@ -2048,8 +2054,11 @@ name = "literaw-telemetry"
 version = "0.1.0"
 dependencies = [
  "blake3",
+ "crossbeam-channel",
  "proptest",
  "regex",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

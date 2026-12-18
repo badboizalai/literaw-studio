@@ -312,6 +312,42 @@
         "tooltip_short": "Dùng AI khử nhiễu mạnh mà vẫn giữ chi tiết, cần thời gian xử lý.",
         "tooltip_long": "Mô hình AI chạy trên GPU để giữ chi tiết tốt hơn khử nhiễu thường. Khi nào dùng: ISO rất cao, ảnh đêm, sự kiện. Giá trị thường dùng: Mức 30–60%. Lưu ý: Chạy lâu; ảnh cực nhiễu có thể mất kết cấu da.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method": {
+        "label": "Thuật toán giải màu RAW",
+        "tooltip_short": "Thuật toán dựng màu từ cảm biến; Tự động chọn nhanh hoặc nét theo tác vụ.",
+        "tooltip_long": "Thuật toán dựng màu từ cảm biến (demosaic). Tự động: nhanh khi kéo, chất lượng cao khi phóng to 100% và xuất. Khi nào dùng: Giữ Tự động cho đa số ảnh; đổi thủ công khi ảnh có họa tiết sọc nhỏ, vải dệt hoặc cảm biến X-Trans. X-Trans (Fujifilm): Markesteijn 3 lượt nét nhất. Lưu ý: Thuật toán chất lượng cao hơn tốn thời gian xử lý hơn khi phóng to 100% và xuất.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_auto": {
+        "label": "Tự động",
+        "tooltip_short": "Nhanh khi kéo, chất lượng cao khi phóng to 100% và xuất.",
+        "tooltip_long": "Tự chọn thuật toán phù hợp theo loại cảm biến và trạng thái xem: dựng nhanh khi đang kéo thanh, chuyển sang chất lượng cao khi dừng ở 100% hoặc xuất ảnh. Khi nào dùng: Mặc định cho hầu hết mọi ảnh. Lưu ý: Không cần đổi trừ khi muốn ép một thuật toán cố định.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_rcd": {
+        "label": "RCD (Nhanh, cân bằng)",
+        "tooltip_short": "Cân bằng tốc độ và độ nét cho cảm biến Bayer, ít nhiễu viền.",
+        "tooltip_long": "Ratio Corrected Demosaicing cho cảm biến Bayer: giữ cạnh sắc nét, ít lỗi màu giả và chạy nhanh trên GPU. Khi nào dùng: Ảnh chân dung, sự kiện, ảnh ISO trung bình đến cao. Lưu ý: Chỉ áp dụng cho cảm biến Bayer; cảm biến X-Trans sẽ tự dùng thuật toán phù hợp.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_hq": {
+        "label": "HQ (Chi tiết cao)",
+        "tooltip_short": "Tối ưu chi tiết siêu mịn cho Bayer, giảm lỗi sọc và răng cưa.",
+        "tooltip_long": "Thuật toán chất lượng cao cho cảm biến Bayer, tái tạo chi tiết mảnh tốt và hạn chế lỗi răng cưa hay sọc màu ở vải dệt, kiến trúc. Khi nào dùng: Phong cảnh, kiến trúc, ảnh thương mại cần phóng lớn. Lưu ý: Chậm hơn RCD một chút; tên cũ amaze vẫn tương thích khi mở tệp chỉnh sửa cũ.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_markesteijn1": {
+        "label": "Markesteijn 1 lượt",
+        "tooltip_short": "Dựng màu nhanh cho cảm biến X-Trans (Fujifilm), đủ nét khi xem.",
+        "tooltip_long": "Thuật toán Markesteijn một lượt dành cho cảm biến X-Trans của Fujifilm, ưu tiên tốc độ phản hồi mà vẫn giữ màu chính xác. Khi nào dùng: Xem nhanh hoặc xử lý hàng loạt ảnh Fujifilm. Lưu ý: Với tán lá hoặc chi tiết cực nhỏ, Markesteijn 3 lượt cho độ nét cao hơn.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_markesteijn3": {
+        "label": "Markesteijn 3 lượt",
+        "tooltip_short": "Nét nhất cho cảm biến X-Trans (Fujifilm), giữ chi tiết mịn tốt.",
+        "tooltip_long": "Thuật toán Markesteijn ba lượt cho cảm biến X-Trans (Fujifilm), cho độ nét và khử lỗi màu giả tốt nhất trên tán lá, tóc và kiến trúc. Khi nào dùng: Ảnh Fujifilm cần chất lượng tối đa khi in hoặc phóng to 100%. Lưu ý: Tốn thời gian xử lý và bộ nhớ GPU hơn bản 1 lượt.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       }
     },
     "optics": {
@@ -986,7 +1022,7 @@
       "pattern": {
         "label": "Đặt tên hàng loạt",
         "tooltip_short": "Đặt tên theo mẫu, vd Ten_Khach_001.",
-        "tooltip_long": "Đổi tên dựa trên mẫu và số thứ tự. Khi nào dùng: Giao ảnh cho khách. Giá trị thường dùng: {name}_{seq:3}. Lưu ý: Xem trước tên để tránh đè tên cũ.",
+        "tooltip_long": "Đổi tên dựa trên mẫu và số thứ tự. Khi nào dùng: Giao ảnh cho khách. Giá trị thường dùng: '{'name'}'_'{'seq:3'}'. Lưu ý: Xem trước tên để tránh đè tên cũ.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
     }
@@ -1008,7 +1044,7 @@
       "naming": {
         "label": "Đặt tên file",
         "tooltip_short": "Đặt tên khi xuất theo mẫu.",
-        "tooltip_long": "Mẫu tên file đầu ra. Khi nào dùng: Giao ảnh cho khách. Giá trị thường dùng: {name}_{seq:3}. Lưu ý: Tránh ký tự đặc biệt.",
+        "tooltip_long": "Mẫu tên file đầu ra. Khi nào dùng: Giao ảnh cho khách. Giá trị thường dùng: '{'name'}'_'{'seq:3'}'. Lưu ý: Tránh ký tự đặc biệt.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
@@ -1169,15 +1205,36 @@
       "uncalibrated": "Màn hình chưa hiệu chuẩn; màu có thể khác khi in."
     },
     "error": {
-      "file_not_found": "Không tìm thấy tệp. Có thể đã bị di chuyển hoặc xóa.",
-      "unsupported_format": "Định dạng này chưa được hỗ trợ.",
-      "raw_decode": "Không đọc được tệp RAW. Thử cập nhật ứng dụng hoặc chuyển sang DNG.",
-      "disk_full": "Ổ đĩa đầy. Giải phóng dung lượng rồi thử lại.",
-      "export_failed": "Xuất ảnh thất bại. Kiểm tra thư mục đích và thử lại.",
-      "write_permission": "Không có quyền ghi vào thư mục này.",
-      "ai_model_missing": "Thiếu mô hình AI. Tính năng này tạm tắt.",
+      "unknown": "Có lỗi xảy ra. Bạn thử lại hoặc gửi báo cáo lỗi.",
+      "cancelled": "Đã hủy thao tác.",
+      "invalid_arg": "Giá trị không hợp lệ cho {path}.",
+      "not_found": "Không tìm thấy tệp. Có thể đã bị di chuyển hoặc xóa.",
+      "permission": "Không có quyền ghi vào thư mục này.",
+      "decode_unsupported_camera": "Định dạng máy ảnh này chưa được hỗ trợ.",
+      "decode_corrupt": "Không đọc được tệp RAW. Thử cập nhật ứng dụng hoặc chuyển sang DNG.",
+      "decode_limit": "Ảnh vượt quá giới hạn kích thước cho phép.",
+      "gpu_unavailable": "Không tìm thấy GPU phù hợp. Ứng dụng sẽ chạy bằng CPU.",
+      "gpu_device_lost": "Thiết bị GPU bị ngắt kết nối. Đang thử khôi phục.",
+      "oom": "Bộ nhớ không đủ để hoàn thành thao tác.",
+      "model_required": "Thiếu mô hình AI. Tính năng này tạm tắt.",
+      "model_integrity": "Tệp mô hình AI bị hỏng hoặc không khớp mã kiểm tra.",
+      "model_download": "Không tải được mô hình AI. Kiểm tra kết nối mạng và thử lại.",
+      "ai_failed": "Xử lý AI thất bại. Hãy thử lại.",
+      "no_face": "Không phát hiện khuôn mặt nào trong ảnh.",
+      "sidecar_newer": "Tệp thiết lập được tạo bởi phiên bản mới hơn.",
+      "sidecar_corrupt": "Tệp thiết lập bị hỏng và đã được khôi phục.",
+      "sidecar_locked": "Tệp thiết lập đang được mở ở phiên khác.",
+      "sidecar_write": "Không lưu được tệp thiết lập. Kiểm tra quyền ghi hoặc dung lượng đĩa.",
       "preset_invalid": "Preset không hợp lệ hoặc hỏng.",
-      "generic": "Có lỗi xảy ra. Bạn thử lại hoặc gửi báo cáo lỗi."
+      "export_disk": "Ổ đĩa đầy. Giải phóng dung lượng rồi thử lại.",
+      "license_invalid": "Giấy phép không hợp lệ.",
+      "license_expired": "Giấy phép đã hết hạn.",
+      "update_signature": "Chữ ký bản cập nhật không hợp lệ.",
+      "network_off": "Không có kết nối mạng.",
+      "consent_required": "Cần sự đồng ý trước khi dùng tính năng này.",
+      "invalid_state": "Thao tác không hợp lệ ở trạng thái hiện tại.",
+      "timeout": "Thao tác quá thời gian chờ. Hãy thử lại.",
+      "api_version": "Phiên bản giao diện và lõi ứng dụng không tương thích."
     },
     "empty": {
       "library": {
@@ -1204,8 +1261,24 @@
         "vi": "Tiếng Việt",
         "en": "English"
       },
-      "tooltips": "Hiện gợi ý khi di chuột",
-      "tooltip_delay": "Độ trễ gợi ý (ms)",
+      "language_picker": {
+        "label": "Ngôn ngữ giao diện",
+        "tooltip_short": "Chọn ngôn ngữ hiển thị, áp dụng ngay không cần khởi động lại.",
+        "tooltip_long": "Đổi toàn bộ giao diện, gợi ý và sổ hướng dẫn sang ngôn ngữ đã chọn. Khi nào dùng: Muốn làm việc bằng Tiếng Việt hoặc English. Giá trị thường dùng: Tiếng Việt (mặc định). Lưu ý: Không ảnh hưởng dữ liệu ảnh hay thiết lập chỉnh sửa.",
+        "guide_anchor": "01-bat-dau-nhanh#doi-ngon-ngu"
+      },
+      "tooltip_mode": {
+        "label": "Chế độ gợi ý",
+        "tooltip_short": "Chọn cách hiện giải thích công cụ: Bật, Chỉ khi giữ Shift, hoặc Tắt.",
+        "tooltip_long": "Kiểm soát việc hiển thị gợi ý khi di chuột qua công cụ. Khi nào dùng: Mới làm quen chọn Bật; đã quen chọn Chỉ giữ Shift để giao diện gọn. Giá trị thường dùng: Bật. Lưu ý: Nhấn F1 vẫn luôn mở giải thích chi tiết.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "tooltip_delay": {
+        "label": "Độ trễ gợi ý (ms)",
+        "tooltip_short": "Thời gian chờ trước khi hiện gợi ý khi di chuột.",
+        "tooltip_long": "Đặt độ trễ tính bằng mili-giây trước khi hộp gợi ý xuất hiện. Khi nào dùng: Tăng nếu thấy gợi ý hiện quá nhanh khi lướt chuột. Giá trị thường dùng: 400 ms. Lưu ý: Đặt 0 ms sẽ hiện ngay lập tức.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
       "theme": "Giao diện",
       "gpu": "Dùng GPU",
       "telemetry": "Gửi dữ liệu ẩn danh để cải thiện",
@@ -1218,7 +1291,9 @@
       "typical": "Giá trị thường dùng",
       "pitfall": "Lưu ý",
       "guide_link": "Xem hướng dẫn",
-      "double_click_reset": "Nhấp đúp để đặt lại"
+      "double_click_reset": "Nhấp đúp để đặt lại",
+      "disabled_reason": "Tạm khóa: {reason}",
+      "explain": "Giải thích công cụ"
     },
     "guide": {
       "title": "Sổ hướng dẫn",
@@ -1251,9 +1326,7 @@
       "ready": "Sẵn sàng",
       "gpu": "GPU: {name}",
       "memory": "Bộ nhớ: {mb} MB"
-    }
-  },
-  "app": {
+    },
     "shell": {
       "placeholder": {
         "label": "Khung ứng dụng LiteRAW Studio"
