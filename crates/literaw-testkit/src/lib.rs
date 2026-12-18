@@ -3,6 +3,9 @@
 //! Skeleton crate (SPEC-F00 T-F00-02). Real API lands in later specs.
 #![forbid(unsafe_code)]
 
+pub mod demosaic_metrics;
+pub mod mosaic_synth;
+
 /// Name of this crate; used by the skeleton doc test.
 ///
 /// ```
