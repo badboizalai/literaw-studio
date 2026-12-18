@@ -234,7 +234,7 @@ status: Draft
 - **Files:** `contracts/sidecar.schema.json`, `crates/literaw-io/src/sidecar/{schema,migrate}.rs`
 - **Routing:** model=sonnet · effort=medium
 - **Test trước:** TC-UNIT-SIDE-025
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #69)
 
 ## T-P13-CHG8-01 — `meta.last_batch_id`, `apply_batch_patch`, `undo_batch`, schema + test (CHG-008)
 - **Refs:** REQ-P13-41, -42, AC-P13-27
