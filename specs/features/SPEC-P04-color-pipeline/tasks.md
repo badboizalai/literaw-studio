@@ -218,7 +218,7 @@ status: Draft
 - **Mô tả:** CHG đề xuất (working space docs, `adobe_standard`→`camera_matrix`, NFR-035, P01 ColorData) + Verification + RTM.
 - **Routing:** model=opus · effort=medium · agent=spec-writer + reviewer
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #55)
 - **Chi phí agent (ghi sau):** tokens/thời gian
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-COLOR-016…025, TC-GOLD-COLOR-001…006, TC-INT-COLOR-001…003, TC-PERF-COLOR-001…003. TC sửa nội dung: TC-UNIT-COLOR-004 (ProPhoto → Rec.2020, DEC-019).
