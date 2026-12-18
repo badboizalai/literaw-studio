@@ -1973,11 +1973,13 @@ version = "0.1.0"
 name = "literaw-core"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "literaw-ai",
  "literaw-color",
  "literaw-gpu",
  "literaw-raw",
  "literaw-retouch",
+ "proptest",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

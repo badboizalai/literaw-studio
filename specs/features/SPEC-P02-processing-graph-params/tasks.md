@@ -47,7 +47,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARAM-003, TC-UNIT-PIPE-007
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done
 
 ## T-P02-05 — `ParamStore` (merge patch RFC 7396, diff, reset) + `EditSession` actor + `dev_get/set/reset_params`
 - **Refs:** REQ-P02-06, REQ-P02-07, REQ-P02-08, AC-P02-05, AC-P02-06

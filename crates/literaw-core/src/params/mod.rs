@@ -1,11 +1,13 @@
-//! SPEC-P02 T-P02-01 — `DevelopParams` (params/2): typed sections, `defaults_for`, `validate`.
-//!
-//! Sparse (de)serialisation, schema generation and hashing land in later tasks (T-P02-02/-04).
+//! SPEC-P02 T-P02-01/-04 — `DevelopParams` (params/2): typed sections, `defaults_for`,
+//! `validate`, sparse JSON, canonical bytes and `params_hash`.
+mod canonical;
+mod sparse;
 mod validate;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub use canonical::{StepTable, canonical_bytes, canonical_bytes_at, params_hash, params_hash_all};
 pub use validate::ParamError;
 
 /// Schema revision (REQ-P02-03); distinct from the runtime `paramsVersion`.
