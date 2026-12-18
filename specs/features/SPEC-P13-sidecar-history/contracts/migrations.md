@@ -16,7 +16,7 @@ Quy ước liên đới: `PARAMS_SCHEMA_VERSION` (P02) tăng ⇒ `SIDECAR_SCHEMA
 - Chỉ thao tác `Value` (không dùng struct typed hiện tại — struct sẽ thay đổi trong tương lai).
 - Giữ nguyên mọi trường không liên quan, kể cả trường lạ và `ext`.
 - Áp cả cho `history.entries[*].patch` (đổi path/value) và `snapshots[*].state`; nếu không chuyển được entry history → bỏ history (giữ params/snapshot) + `warn` — không bao giờ fail cả tệp vì history.
-- Đặt `schema_version = N+1` ở cuối.
+- Đặt `schema_version = N+1` ở cuối; nếu có trường `$schema`, cập nhật thành `https://literaw.app/schema/sidecar/{N+1}.json`.
 - Lỗi → `MigrateError{from, path, reason}` → loader xử lý như tệp hỏng (REQ-P13-07) nhưng **không đổi tên** tệp gốc (tệp không hỏng, chỉ chưa chuyển được) → mở readonly + báo lỗi; ghi log.
 
 ## 3. Quy trình ghi đĩa sau migration
@@ -37,8 +37,8 @@ Quy ước liên đới: `PARAMS_SCHEMA_VERSION` (P02) tăng ⇒ `SIDECAR_SCHEMA
 Test bắt buộc mỗi version mới: (a) `migrate(vN fixture)` snapshot; (b) `validate(sidecar.schema.json vN+1)` sau migrate; (c) round-trip `load → save → load` ổn định; (d) proptest: migrate không panic trên Value tùy ý (trả Err có kiểm soát) — TC-UNIT-SIDE-002, TC-UNIT-SIDE-016.
 
 ## 6. Migration thật hiện hành
-- **`migrate_v1_to_v2`** (CHG-002/004; REQ-P13-34, -35): mỗi mask/layer có `ai.face_index = k` → bỏ `face_index`, `face_ref = {faceId:"legacy:k", bboxNorm:null}` đặt ở cấp mask/layer (anh em `ai`, DEC-151), `task: face_parsing → face_parts`, `classes: [skin] → [face_skin]`, thêm `capability: "full"`; `meta.rating = -1` → `rating = 0` + `flag = reject` (log `info`); áp cho `history[].patch` (path `.../face_index`) và `snapshots[].state.{masks,retouch}`; entry không biến đổi sạch → bỏ + `warn`; `params` không đổi (`PARAMS_SCHEMA_VERSION` 1 → 2 chỉ đồng bộ `$id`); `schema_version = 2`.
-- **`migrate_v2_to_v3`** (CHG-006; REQ-P13-38): thêm `heal` rỗng, `meta.context_id = null`, làm tròn tham số retouch thực thành nguyên 0–100; `schema_version = 3`.
+- **`migrate_v1_to_v2`** (CHG-002/004; REQ-P13-34, -35): mỗi mask/layer có `ai.face_index = k` → bỏ `face_index`, `face_ref = {faceId:"legacy:k", bboxNorm:null}` đặt ở cấp mask/layer (anh em `ai`, DEC-151), `task: face_parsing → face_parts`, `classes: [skin] → [face_skin]`, thêm `capability: "full"`; `meta.rating = -1` → `rating = 0` + `flag = reject` (log `info`); áp cho `history[].patch` (path `.../face_index`) và `snapshots[].state.{masks,retouch}`; entry không biến đổi sạch → bỏ + `warn`; `params` không đổi (`PARAMS_SCHEMA_VERSION` 1 → 2 chỉ đồng bộ `$id`); đặt `schema_version = 2` (và `$schema` → `…/sidecar/2.json` nếu có).
+- **`migrate_v2_to_v3`** (CHG-006; REQ-P13-38): thêm `heal` rỗng, `meta.context_id = null`, làm tròn tham số retouch thực thành nguyên 0–100; đặt `schema_version = 3` (và `$schema` → `…/sidecar/3.json` nếu có).
 - Không có migration cho `meta.last_batch_id` / `history[].batch_id` (trường tuỳ chọn, CHG-008 — không tăng version).
 - Fixture bổ sung: `v1-face-index`, `v2-full`, `v2-faces`; CI chạy toàn chuỗi trên mọi fixture (NFR-066); proptest `migrate_v1_to_v2`/`v2_to_v3` không panic (TC-UNIT-SIDE-016).
 
