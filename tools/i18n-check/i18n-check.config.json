@@ -50,6 +50,10 @@
   "placeholder": {
     "enforce": "error"
   },
+  "glossary": {
+    "file": "locales/_glossary_rules.json",
+    "enforce": "warn"
+  },
   "todoMarker": "@todo",
   "failOnTodoInBaseLocale": true,
   "failOnTodoInOtherLocales": false,
@@ -86,7 +90,8 @@
     "SCHEMA_VIOLATION",
     "EMPTY_VALUE",
     "META_INVALID",
-    "META_MISSING"
+    "META_MISSING",
+    "GLOSSARY_VIOLATION"
   ],
   "unicode": {
     "requireNFC": true

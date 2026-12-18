@@ -26,7 +26,7 @@ date:
 | AC-F05-15 | REQ-F05-20 | TC-UNIT-I18N-009, TC-E2E-I18N-002 | -009 đạt (T-F05-02); E2E chưa chạy | |
 | AC-F05-16 | REQ-F05-21, -23 | TC-UNIT-I18N-010, TC-E2E-I18N-002 | -010 (phần meta) đạt (T-F05-02); E2E chưa chạy | |
 | AC-F05-17 | REQ-F05-22 | TC-INT-I18N-001 | Chưa chạy | |
-| AC-F05-18 | REQ-F05-24 | TC-UNIT-I18N-008, TC-UNIT-I18N-016 | Chưa chạy | |
+| AC-F05-18 | REQ-F05-24 | TC-UNIT-I18N-008, TC-UNIT-I18N-016 | Đạt (T-F05-04, `tools/i18n-check/tests/orphan-glossary.test.ts`, vitest 56/56); `_glossary_rules.json` 27 thuật ngữ từ `05_GLOSSARY.md`, mức warn tới string freeze (12 cảnh báo trên `locales/vi.json`) | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-I18N-011…017 (017: `tooltip.mode` on/shift/off + `delay_ms` mặc định 400, CHG-009), TC-UNIT-TIP-007…009, TC-INT-I18N-001, TC-E2E-I18N-001…002, TC-E2E-TIP-001…002, TC-PERF-I18N-001. Sửa mô tả TC-UNIT-TIP-001 (key `tooltip.<id>.title/.desc` → `<module>.<tool>.<field>.{label,tooltip_short,tooltip_long,guide_anchor}`).
 

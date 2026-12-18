@@ -47,7 +47,7 @@ status: Draft
 - **Routing:** model=haiku · effort=medium · agent=test-writer (Opus review thuật ngữ)
 - **Test trước:** TC-UNIT-I18N-008, TC-UNIT-I18N-016
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #21)
 
 ## T-F05-05 — Sửa dữ liệu locale hiện có theo rule mới
 - **Refs:** AC-F05-05, Hiến chương 6.1, `contracts/i18n-check-rules.md` (bảng lỗi đã phát hiện)
