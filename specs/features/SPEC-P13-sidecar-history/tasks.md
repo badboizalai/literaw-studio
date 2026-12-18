@@ -218,7 +218,7 @@ status: Draft
 - **Depends:** T-P02-CHG1-02
 - **Files:** (tham chiếu chéo — sửa do worker sở hữu P02/M03/M04)
 - **Routing:** model=sonnet · effort=low
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #48)
 
 ## T-P13-CHG4-01 — Rating 0..5 + migrate −1 → reject (CHG-004)
 - **Refs:** REQ-P13-23, -35, AC-P13-18
