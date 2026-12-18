@@ -15,7 +15,7 @@ date:
 | AC-P13-04 | REQ-P13-06 | TC-UNIT-SIDE-003 | Chưa chạy | |
 | AC-P13-05 | REQ-P13-07 | TC-UNIT-SIDE-004 | Chưa chạy | |
 | AC-P13-06 | REQ-P13-08 | TC-UNIT-SIDE-009 | Chưa chạy | |
-| AC-P13-07 | REQ-P13-09, -10 | TC-UNIT-SIDE-001, TC-INT-IO-002 | Chưa chạy | |
+| AC-P13-07 | REQ-P13-09, -10 | TC-UNIT-SIDE-001, TC-INT-IO-002 | Đạt (Linux; Windows `MoveFileExW` qua CI `win-smoke`, 5 điểm × 200) (T-P13-05) | `cargo test -p literaw-io --test sidecar_write --test fault_injection` |
 | AC-P13-08 | REQ-P13-11 | TC-UNIT-SIDE-010 | Chưa chạy | |
 | AC-P13-09 | REQ-P13-12 | TC-INT-IO-016 | Chưa chạy | |
 | AC-P13-10 | REQ-P13-13 | TC-INT-IO-001 | Chưa chạy | |
@@ -27,7 +27,7 @@ date:
 | AC-P13-16 | REQ-P13-20 | TC-UNIT-SIDE-005, TC-PERF-SIDE-002 | Chưa chạy | |
 | AC-P13-17 | REQ-P13-21, -22 | TC-UNIT-SIDE-014, TC-E2E-008 | Chưa chạy | |
 | AC-P13-18 | REQ-P13-23 | TC-UNIT-SIDE-015 | Chưa chạy | |
-| AC-P13-19 | REQ-P13-25 | TC-UNIT-SIDE-006, TC-INT-IO-005 | Chưa chạy | |
+| AC-P13-19 | REQ-P13-25 | TC-UNIT-SIDE-006, TC-INT-IO-005 | Một phần: TC-UNIT-SIDE-006 đạt (T-P13-05); TC-INT-IO-005 chưa chạy | `cargo test -p literaw-io --test sidecar_write` |
 | AC-P13-20 | REQ-P13-26 | TC-UNIT-SIDE-016 | Một phần: proptest migrate không panic đạt (T-P13-CHG2-02); fuzz loader 1 giờ + `too_large` chưa chạy | `cargo test -p literaw-io --test sidecar_migrate` |
 | AC-P13-21 | NFR-013 | TC-INT-IO-012, TC-PERF-SIDE-001 | Chưa chạy | |
 | AC-P13-22 | NFR-030 | TC-INT-IO-002, TC-E2E-006 | Chưa chạy | |

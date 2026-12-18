@@ -1,8 +1,13 @@
-//! SPEC-P13 sidecar `<image>.literaw.json`: document types, migrations and schema.
+//! SPEC-P13 sidecar `<image>.literaw.json`: document types, migrations, schema and atomic writes.
 mod doc;
 mod migrate;
 mod schema;
+mod write;
 
 pub use doc::*;
 pub use migrate::*;
 pub use schema::{SIDECAR_SCHEMA_JSON, SIDECAR_SCHEMA_VERSION};
+pub use write::{
+    ORPHAN_TMP_AGE, SIDECAR_SUFFIX, WriteReport, backup_path, sidecar_path, sweep_temp,
+    write_atomic,
+};

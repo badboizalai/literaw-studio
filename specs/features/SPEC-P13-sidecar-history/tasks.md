@@ -57,7 +57,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-SIDE-001, TC-UNIT-SIDE-006, TC-INT-IO-002 (khung process con + `LITERAW_FAULT_POINT`)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #61)
 
 ## T-P13-06 — `SidecarWriter` actor: hàng đợi theo path, latest-wins, pool 4, debounce 1 s / max-wait 2 s, flush
 - **Refs:** REQ-P13-11, REQ-P13-12, REQ-P13-13, AC-P13-08, AC-P13-09, AC-P13-10
