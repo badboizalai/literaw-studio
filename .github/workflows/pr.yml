@@ -30,7 +30,7 @@ jobs:
         uses: dorny/paths-filter@v4          # license gate: MIT (verify) — CI-only
         with:
           filters: |
-            rust: ['crates/**', 'tools/speclint/**', 'tools/gen-contracts/**', 'ui/src/lib/ipc/bindings.ts', 'specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', '.cargo/**', '.github/workflows/pr.yml']
+            rust: ['crates/**', 'tools/speclint/**', 'tools/gen-contracts/**', 'ui/src/lib/ipc/bindings.ts', 'specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json', 'specs/features/SPEC-P02-processing-graph-params/contracts/params.schema.json', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', '.cargo/**', '.github/workflows/pr.yml']
             web:  ['ui/**', 'locales/**', 'tools/i18n-check/**', 'package.json', 'pnpm-*.yaml', '.nvmrc']
 
   fmt:
@@ -65,7 +65,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev
       - run: cargo run -p gen-contracts --locked
-      - run: git diff --exit-code   # REQ-F04-02: committed bindings.ts / ipc-schema.json must match
+      - run: git diff --exit-code   # REQ-F04-02, REQ-P02-01: committed bindings.ts / ipc-schema.json / params.schema.json must match
       - run: cargo test -p literaw-app -p gen-contracts --locked
 
   test:
