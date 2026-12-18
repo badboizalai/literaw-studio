@@ -41,7 +41,7 @@ date: 2026-12-16
 | AC-F01-02 | REQ-F01-02, 12 | TC-INT-SPKRAW-002, TC-PERF-SPKRAW-001 | **Chưa chạy** (không có Actions) | workflow chưa chạy |
 | AC-F01-03 | REQ-F01-03, 04, 11 | TC-INT-SPKRAW-003 | **Đạt (Linux)**: `decode_report --version` in `LibRaw 0.22.3-Release`; `LIBRAW_NO_VENDOR=1` in 0.21.2 + cảnh báo khác bản ghim | §2.1 |
 | AC-F01-04 | REQ-F01-04 | TC-INT-SPKRAW-004 | **Một phần**: Linux `ldd` thấy `libraw.so` động; bindings: 57 hàm `libraw_*`, 60 struct/union, 21 type alias, 82 const (layout tests dạng `const _` biên dịch được). `dumpbin` Windows chưa chạy | §2.4 |
-| AC-F01-05 | REQ-F01-05, 06 | TC-INT-SPKRAW-005, 006, TC-UNIT-SPKRAW-001 | **Một phần**: 10/10 file giải mã OK trên Linux, JSON hợp lệ schema; unit test compare xanh (3 test); so Win↔Linux chưa chạy | §2.2 |
+| AC-F01-05 | REQ-F01-05, 06 | TC-INT-SPKRAW-005, 006, TC-UNIT-SPKRAW-001 | **Một phần**: 10/10 file giải mã OK trên Linux, JSON hợp lệ schema; `TC-UNIT-SPKRAW-001` xanh (`crates/literaw-raw-sys/tests/compare_report.rs`, 3/3 pass); so Win↔Linux chưa chạy | §2.2 |
 | AC-F01-06 | REQ-F01-07 | TC-INT-SPKRAW-007 | **Đạt**: 7 file hỏng (cắt 50% ARW/CR3/RAF/DNG/NEF, ARW 4 KB, 0 byte) → `status:"error"`, `libraw_code=-100009` (`LIBRAW_IO_ERROR`), exit 0, không panic/crash | §2.2 |
 | AC-F01-07 | REQ-F01-08 | TC-INT-SPKRAW-008 | Một phần: cờ build không có GPL/RawSpeed/DNG SDK; review Legal chưa có | `license-obligations.md` |
 | AC-F01-08 | REQ-F01-09 | TC-INT-SPKRAW-009 | **Chưa thực hiện được**: `LIBRAW_PREBUILT` được hỗ trợ trong `build.rs` nhưng không có artifact CI; xwin bị chặn mạng | §2.1 |
