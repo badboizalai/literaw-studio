@@ -1,7 +1,8 @@
 //! `literaw-io` — Sidecar, migrations, SQLite cache, codecs, EXIF, settings.
 //!
 //! Skeleton crate (SPEC-F00 T-F00-02). Real API lands in later specs.
-#![forbid(unsafe_code)]
+#![cfg_attr(not(windows), forbid(unsafe_code))]
+#![cfg_attr(windows, deny(unsafe_code))]
 
 pub mod sidecar;
 
