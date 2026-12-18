@@ -42,6 +42,7 @@ date:
 | VRAM tạm/tile | ≤ 48 MB (Bayer 1024²) · ≤ 36 MB (X-Trans 512²) | | | |
 
 ## 3. Golden/Ảnh
+- T-P03-02: công cụ đo đã có self-test (`cargo test -p literaw-testkit -p golden-gen`); chưa TC-GOLD nào chạy (chờ T-P03-03/-07). Black bias (Q-P03-11) chưa đo vì N01 chưa có (T-P03-04).
 - Bảng hiệu chỉnh CPSNR (T-P03-07, -10, -12, -15) — ngưỡng tạm → ngưỡng chốt (Imaging ký): ___
 - CPSNR GT-24: RCD ___ dB · HQ ___ dB · M1 ___ dB · M3 ___ dB
 - Artefact: false color ___ · zipper ___ · maze M1 ___ / M3 ___

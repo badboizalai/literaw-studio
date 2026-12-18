@@ -29,7 +29,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=test-writer
 - **Test trước:** self-test metric: CPSNR(ảnh, chính nó) = ∞; false_color(xám thuần) = 0; maze_ratio(nhiễu trắng) ≈ 1 ± 0.2; zipper(ảnh có zipper tổng hợp) > 0.1
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #43)
 
 ## T-P03-03 — Bộ GT-24 + SYN-CHART vào testdata (git-lfs, sha256, license)
 - **Refs:** `contracts/golden-manifest.json`, Q-P03-10
