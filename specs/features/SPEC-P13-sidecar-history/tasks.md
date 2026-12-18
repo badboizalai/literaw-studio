@@ -226,7 +226,7 @@ status: Draft
 - **Files:** `contracts/sidecar.schema.json`, `crates/literaw-io/src/sidecar/{schema,migrate}.rs`
 - **Routing:** model=sonnet · effort=low
 - **Test trước:** TC-UNIT-SIDE-015, TC-UNIT-SIDE-024
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #63)
 
 ## T-P13-CHG6-01 — Schema v3 (`heal`, retouch nguyên, enum layer, `meta.context_id`) + migrate v2→v3 + test (CHG-006)
 - **Refs:** REQ-P13-36…40, AC-P13-26
