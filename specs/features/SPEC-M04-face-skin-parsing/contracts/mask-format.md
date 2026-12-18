@@ -57,7 +57,7 @@ data: các plane nén zstd (level 3) nối tiếp
 - API consumer: `mask_at(class, face: Option<FaceId>, level, roi) -> R8Tile` — A04 dùng fast guided upsampling (plan §2.6), halo tự tính; N14/N15 ghép vào **mask atlas**.
 - Tham số develop sáng tạo **không** nằm trong key của A03/A04.
 
-## 6. Tham chiếu trong sidecar (CHG-002, REQ-P13-28)
+## 6. Tham chiếu trong sidecar (CHG-002, REQ-P13-28, -32)
 ```json
 { "id": "m1", "name_key": "edit.mask.person_face_skin.label", "type": "ai",
   "face_ref": { "faceId": "9f3c…", "bboxNorm": [0.41,0.22,0.12,0.18] },
@@ -65,6 +65,7 @@ data: các plane nén zstd (level 3) nối tiếp
           "capability": "full", "maskset_hash": "blake3:…" },
   "adjust": { }, "invert": false, "opacity": 100, "feather": 0, "combine": "add" }
 ```
+- Tham chiếu hợp đồng: `SPEC-P13/contracts/sidecar.schema.json` (`$id` `https://literaw.app/schema/sidecar/3.json`, `$defs/ai_owner`, `$defs/ai_mask_ref`, `$defs/face_ref`) và `SPEC-P02/contracts/params.schema.json` (`$id` `https://literaw.app/schema/params/2.json`, `params.ai.parsing`, `masks`).
 - `face_ref` ở cấp mask/layer (anh em `ai`), không lồng trong `ai` (DEC-151).
 - Mở trên máy khác/cache trống → tính lại; nếu `maskset_hash` khác (model/provider khác) vẫn dùng kết quả mới nhưng ghi `info` + đánh dấu "đã tính lại" (AC-M04-11: IoU ≥ 0,98).
 - Brush bổ sung người dùng lưu delta RLE (04_AI §7) — thuộc M01.
