@@ -10,7 +10,7 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-P02-01 | REQ-P02-01, -02 | TC-UNIT-PARAM-001, TC-INT-IPC-002 | Chưa chạy | |
-| AC-P02-02 | REQ-P02-02 | TC-UNIT-PARAM-002 | Chưa chạy | |
+| AC-P02-02 | REQ-P02-02 | TC-UNIT-PARAM-002 | Một phần (T-P02-03: rule + 6 test xanh; repo thật 0 lỗi, 19 key chờ là cảnh báo; 67 key `x-literaw.i18n` chưa có trong vi/en → 134 cảnh báo `PARAM_I18N_MISSING`) | `pnpm -C tools/i18n-check test` |
 | AC-P02-03 | REQ-P02-04 | TC-UNIT-PARAM-003 | Đạt (T-P02-04: proptest 10 000 cases + unit tests xanh) | `cargo test -p literaw-core params::sparse` |
 | AC-P02-04 | REQ-P02-05 | TC-UNIT-PIPE-007 | Đạt (T-P02-04: -0.0/0.0, thứ tự key, lượng tử hóa float, sub-section xanh) | `cargo test -p literaw-core params::canonical` |
 | AC-P02-05 | REQ-P02-06, -07 | TC-UNIT-PARAM-004, TC-INT-IPC-003 | Một phần: TC-UNIT-PARAM-004 phần validate xanh (T-P02-01); phần apply/diff + TC-INT-IPC-003 chưa chạy | `cargo test -p literaw-core params::validate` |
