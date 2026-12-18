@@ -1,0 +1,85 @@
+{
+  "$schema": "https://literaw.app/schema/sidecar/2.json",
+  "schema_version": 2,
+  "app": { "name": "LiteRAW Studio", "version": "0.2.0" },
+  "source": {
+    "filename": "Ảnh cưới 0002.RAF",
+    "size": 52428800,
+    "fast_hash": "b3:9f2c4e1a0b7d6c5e8f9a1b2c3d4e5f61",
+    "kind": "raw",
+    "camera": { "make": "FUJIFILM", "model": "X-T5" },
+    "orientation": 1
+  },
+  "meta": {
+    "rating": 5,
+    "flag": "pick",
+    "color_label": "blue",
+    "keywords": ["cưới"]
+  },
+  "params": {
+    "wb": { "mode": "custom", "temp_k": 5400, "tint": 4 },
+    "exposure": { "ev": 0.2 },
+    "ai": { "face": { "group_mode": true } }
+  },
+  "masks": [
+    {
+      "id": "m1",
+      "name": "Da mặt",
+      "type": "ai",
+      "ai": {
+        "task": "face_parts",
+        "classes": ["face_skin"],
+        "model": "face-parsing-approved@1.0.0",
+        "capability": "full",
+        "maskset_hash": "blake3:0a1b2c3d"
+      },
+      "face_ref": { "faceId": "9f2c4e1a0b7d6c5e", "bboxNorm": [0.25, 0.125, 0.5, 0.5] },
+      "opacity": 100
+    }
+  ],
+  "retouch": {
+    "layers": [
+      {
+        "id": "r1",
+        "type": "skin_smooth",
+        "params": { "amount": 45.6, "texture": 0.72, "dnb": 30, "fs_radius": 1.25 },
+        "mask": { "ref": "m1" },
+        "opacity": 85.4,
+        "enabled": true
+      }
+    ]
+  },
+  "history": {
+    "head": 1,
+    "entries": [
+      {
+        "i": 1,
+        "t": "2026-04-01T08:00:00Z",
+        "label_key": "common.history.retouch_apply",
+        "source": "ui",
+        "patch": [
+          { "op": "replace", "path": "/retouch/layers/0/params/amount", "value": 45.6, "old": 30.2 }
+        ]
+      }
+    ]
+  },
+  "snapshots": [
+    {
+      "id": "s1",
+      "name": "Mịn nhẹ",
+      "created": "2026-04-01T08:05:00Z",
+      "state": {
+        "retouch": {
+          "layers": [
+            {
+              "id": "r1",
+              "type": "skin_smooth",
+              "params": { "amount": 25.4, "texture": 0.8 }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "ext": { "x_note": "keep" }
+}

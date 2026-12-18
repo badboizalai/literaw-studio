@@ -1,0 +1,180 @@
+---
+source: crates/literaw-io/tests/sidecar_migrate.rs
+expression: migrated
+---
+{
+  "$schema": "https://literaw.app/schema/sidecar/3.json",
+  "app": {
+    "name": "LiteRAW Studio",
+    "version": "0.2.0"
+  },
+  "heal": {
+    "ops": []
+  },
+  "masks": [
+    {
+      "ai": {
+        "capability": "full",
+        "classes": [
+          "face_skin",
+          "eyes"
+        ],
+        "maskset_hash": "blake3:1111aaaa",
+        "model": "face-parsing-approved@1.0.0",
+        "task": "face_parts"
+      },
+      "face_ref": {
+        "bboxNorm": [
+          0.1,
+          0.2,
+          0.2,
+          0.3
+        ],
+        "faceId": "aaaaaaaaaaaaaaaa"
+      },
+      "id": "m1",
+      "name": "Mặt 1",
+      "type": "ai"
+    },
+    {
+      "ai": {
+        "capability": "lite",
+        "classes": [
+          "face_skin"
+        ],
+        "maskset_hash": "blake3:2222bbbb",
+        "model": "face-parsing-approved@1.0.0",
+        "task": "face_parts"
+      },
+      "face_ref": {
+        "bboxNorm": [
+          0.4,
+          0.2,
+          0.2,
+          0.3
+        ],
+        "faceId": "bbbbbbbbbbbbbbbb"
+      },
+      "id": "m2",
+      "name": "Mặt 2",
+      "type": "ai"
+    },
+    {
+      "ai": {
+        "capability": "cpu",
+        "classes": [
+          "face_skin",
+          "lips"
+        ],
+        "maskset_hash": "blake3:3333cccc",
+        "model": "face-parsing-approved@1.0.0",
+        "task": "face_parts"
+      },
+      "face_ref": {
+        "bboxNorm": [
+          0.7,
+          0.2,
+          0.2,
+          0.3
+        ],
+        "faceId": "cccccccccccccccc"
+      },
+      "id": "m3",
+      "name": "Mặt 3",
+      "type": "ai"
+    }
+  ],
+  "meta": {
+    "context_id": null
+  },
+  "retouch": {
+    "layers": [
+      {
+        "ai": {
+          "capability": "full",
+          "classes": [
+            "face_skin"
+          ],
+          "model": "face-parsing-approved@1.0.0",
+          "task": "face_parts"
+        },
+        "enabled": true,
+        "face_ref": {
+          "bboxNorm": [
+            0.1,
+            0.2,
+            0.2,
+            0.3
+          ],
+          "faceId": "aaaaaaaaaaaaaaaa"
+        },
+        "id": "r1",
+        "params": {
+          "amount": 35,
+          "texture": 70
+        },
+        "type": "skin_smooth"
+      },
+      {
+        "ai": {
+          "capability": "full",
+          "classes": [
+            "face_skin"
+          ],
+          "model": "face-parsing-approved@1.0.0",
+          "task": "face_parts"
+        },
+        "enabled": true,
+        "face_ref": {
+          "bboxNorm": [
+            0.4,
+            0.2,
+            0.2,
+            0.3
+          ],
+          "faceId": "bbbbbbbbbbbbbbbb"
+        },
+        "id": "r2",
+        "params": {
+          "amount": 40,
+          "texture": 60
+        },
+        "type": "skin_smooth"
+      },
+      {
+        "ai": {
+          "capability": "full",
+          "classes": [
+            "face_skin"
+          ],
+          "model": "face-parsing-approved@1.0.0",
+          "task": "face_parts"
+        },
+        "enabled": true,
+        "face_ref": {
+          "bboxNorm": [
+            0.7,
+            0.2,
+            0.2,
+            0.3
+          ],
+          "faceId": "cccccccccccccccc"
+        },
+        "id": "r3",
+        "params": {
+          "amount": 20,
+          "texture": 80
+        },
+        "type": "skin_smooth"
+      }
+    ]
+  },
+  "schema_version": 3,
+  "source": {
+    "fast_hash": "b3:00112233445566778899aabbccddeeff",
+    "filename": "IMG_GROUP_01.RAF",
+    "kind": "raw",
+    "orientation": 1,
+    "size": 62914560
+  }
+}
