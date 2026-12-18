@@ -22,10 +22,25 @@ keywords: [phơi sáng, cân bằng trắng, tương phản, vùng sáng, vùng 
 - **Màu trên màn hình wide-gamut**: LiteRAW xử lý nội bộ trong không gian màu rộng tuyến tính (Rec.2020) và tự chuyển sang không gian hiển thị phù hợp (sRGB, Display P3 hoặc hồ sơ ICC màn hình). Khi xuất ảnh cho web/mạng xã hội hãy chọn **sRGB**; với màn hình/in ấn dải màu rộng có thể chọn **Display P3**, **AdobeRGB-compatible (1998)** hoặc **Rec.2020**.
 
 ## Cân bằng trắng {#can-bang-trang}
-1. Dùng công cụ **giọt nước**, bấm vào vật trắng/xám trong ảnh.
-2. Tinh chỉnh **Nhiệt độ màu**: kéo sang vàng để ấm, sang xanh để lạnh.
-3. **Sắc độ (Tint)** chỉ chỉnh nhẹ ±10.
+1. Chọn **Chế độ cân bằng trắng**:
+   - **Theo máy (As Shot)**: dùng cân bằng trắng ghi trong ảnh RAW.
+   - **Tự động (Auto)**: phân tích cảnh để đề xuất nhiệt độ màu và sắc độ.
+   - **Tùy chỉnh (Custom)** hoặc **Preset WB**: chọn nhanh theo nguồn sáng (Ánh sáng ban ngày 5500 K, Trời nhiều mây 6500 K, Bóng râm 7500 K, Đèn sợi đốt 2850 K, Đèn huỳnh quang 3800 K, Đèn flash 5500 K).
+2. Dùng công cụ **Ống hút cân bằng trắng** (giọt nước), bấm vào vùng trắng/xám trung tính chưa bị cháy sáng trong ảnh (bấm `Esc` để hủy).
+3. Tinh chỉnh **Nhiệt độ màu** (2000–50000 K, thang mired mượt ở vùng 2000–12000 K): kéo sang vàng để ấm, sang xanh để lạnh.
+4. **Sắc độ (Tint)** chỉ chỉnh nhẹ ±10.
 > **Công thức – Da ấm tự nhiên:** Nhiệt độ +5, Sắc độ +4.
+
+## Phơi sáng và tông {#phoi-sang-va-tone}
+- **Phơi sáng (EV)** đặt độ sáng tổng thể tuyến tính trước khi nén tông.
+- **Khôi phục vùng sáng (Highlight recovery)**: dùng cho ảnh RAW có kênh màu bị cháy:
+  - **Tắt (Off)** / **Cắt cứng (Clip)**: giữ nguyên hoặc cắt tại ngưỡng trắng.
+  - **Tái tạo đối xứng (Opposed)**: dùng các kênh chưa cháy để khôi phục màu và chi tiết vùng sáng gắt (trời, áo trắng), giảm viền hồng tím.
+- **Phương pháp xử lý tông (Tone method)**: chọn cách áp dụng Vùng sáng/Vùng tối:
+  - **Tự động (Auto)**: cân bằng tốc độ và chất lượng theo cấu hình máy.
+  - **Bộ lọc dẫn hướng (Guided)**: nhanh, mượt, hạn chế quầng sáng (halo) quanh cạnh tương phản mạnh.
+  - **LLF (Local Laplacian)**: bảo toàn chuyển sắc cục bộ tinh tế nhất, tốn thêm thời gian xử lý.
+- **Tự động tông (Auto)**: đề xuất điểm xuất phát cho Phơi sáng và các thanh tông mà không kéo quá tay ảnh low-key cố ý.
 
 ## Tông: sáng – tối {#tong}
 Làm theo thứ tự:
@@ -40,6 +55,8 @@ Làm theo thứ tự:
 > (Điểm xuất phát, theo preset Tone kem trong research.)
 
 ## Chi tiết và quang học {#chi-tiet-quang-hoc}
+- **Kết cấu (Texture) & Độ rõ (Clarity)**: kiểm soát chi tiết nhỏ (vân da, vải) và tương phản cục bộ vùng giữa. Bật **Bảo vệ da khi tăng Kết cấu** để tự động giảm một nửa độ sần trên vùng da khi kéo dương Kết cấu/Độ rõ (không ảnh hưởng khi kéo âm để làm mịn).
+- **Khử mù (Dehaze)**: giảm sương mù ngoài trời hoặc kéo âm tạo hiệu ứng mơ màng nhẹ.
 - **Làm nét**: Lượng 40–60, Bán kính 1.0, Chi tiết 20, Che mặt nạ 50 (giữ Alt để xem vùng được nét).
 - **Khử nhiễu**: Độ sáng 10–40; Màu 20–30; ISO rất cao dùng **Khử nhiễu AI** 30–60%.
 - **Quang học**: bật *Hiệu chỉnh ống kính* và *Khử viền màu* (Tự động).

@@ -239,7 +239,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=i18n-translator (Content review)
 - **Test trước:** `pnpm i18n:check`, TC-UNIT-PARAM-002 (mọi path P05 có key)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #33)
 
 ## T-P05-24 — Benchmark Tier A/B/C + e2e slider → frame + baseline
 - **Refs:** spec §5, AC-P05-15, NFR-004
