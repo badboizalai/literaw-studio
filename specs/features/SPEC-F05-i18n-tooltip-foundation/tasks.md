@@ -57,7 +57,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=i18n-translator (Opus review văn phong TT §6)
 - **Test trước:** `pnpm i18n:check` xanh (mọi rule E)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (T-F05-05)
 
 ## T-F05-06 — Facade i18n UI + adapter (theo kết quả spike)
 - **Refs:** REQ-F05-01, -02, -03, -07, -21; IMP-I18N-001

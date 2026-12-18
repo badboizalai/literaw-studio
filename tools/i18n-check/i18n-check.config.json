@@ -37,18 +37,18 @@
     },
     "enforce": "warn",
     "exempt": [
-      "app.shell.placeholder"
+      "common.shell.placeholder"
     ]
   },
   "schema": {
-    "enforce": "warn",
+    "enforce": "error",
     "metaFile": "locales/_meta.json"
   },
   "guide": {
     "dir": "docs/05-ux/user-guide/vi"
   },
   "placeholder": {
-    "enforce": "warn"
+    "enforce": "error"
   },
   "todoMarker": "@todo",
   "failOnTodoInBaseLocale": true,

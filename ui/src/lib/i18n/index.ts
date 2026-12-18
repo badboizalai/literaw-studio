@@ -5,7 +5,7 @@ import en from "../../../../locales/en.json";
 export type Locale = "vi" | "en";
 const catalogs: Record<Locale, unknown> = { vi, en };
 
-/** Resolve a dotted key (e.g. `app.shell.placeholder.label`) in the given locale. */
+/** Resolve a dotted key (e.g. `common.shell.placeholder.label`) in the given locale. */
 export function t(key: string, locale: Locale = "vi"): string {
   let node: unknown = catalogs[locale];
   for (const part of key.split(".")) {

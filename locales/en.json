@@ -986,7 +986,7 @@
       "pattern": {
         "label": "Batch rename",
         "tooltip_short": "Name by template, e.g. Client_001.",
-        "tooltip_long": "Renames using a pattern and sequence number. When to use: Delivering to clients. Typical values: {name}_{seq:3}. Watch out: Preview names to avoid overwriting.",
+        "tooltip_long": "Renames using a pattern and sequence number. When to use: Delivering to clients. Typical values: '{'name'}'_'{'seq:3'}'. Watch out: Preview names to avoid overwriting.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
     }
@@ -1008,7 +1008,7 @@
       "naming": {
         "label": "File naming",
         "tooltip_short": "Name exported files by template.",
-        "tooltip_long": "Output file name pattern. When to use: Delivering to clients. Typical values: {name}_{seq:3}. Watch out: Avoid special characters.",
+        "tooltip_long": "Output file name pattern. When to use: Delivering to clients. Typical values: '{'name'}'_'{'seq:3'}'. Watch out: Avoid special characters.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
@@ -1169,15 +1169,36 @@
       "uncalibrated": "Your monitor may be uncalibrated; colours may differ in print."
     },
     "error": {
-      "file_not_found": "File not found. It may have been moved or deleted.",
-      "unsupported_format": "This format is not supported yet.",
-      "raw_decode": "Could not read this RAW file. Update the app or convert to DNG.",
-      "disk_full": "Disk is full. Free some space and try again.",
-      "export_failed": "Export failed. Check the destination folder and try again.",
-      "write_permission": "No permission to write to this folder.",
-      "ai_model_missing": "AI model is missing. This feature is disabled for now.",
+      "unknown": "Something went wrong. Try again or send a bug report.",
+      "cancelled": "Operation cancelled.",
+      "invalid_arg": "Invalid value for {path}.",
+      "not_found": "File not found. It may have been moved or deleted.",
+      "permission": "No permission to write to this folder.",
+      "decode_unsupported_camera": "This camera format is not supported yet.",
+      "decode_corrupt": "Could not read this RAW file. Update the app or convert to DNG.",
+      "decode_limit": "Image exceeds the maximum supported size.",
+      "gpu_unavailable": "No compatible GPU found. Falling back to CPU.",
+      "gpu_device_lost": "GPU device was lost. Attempting to recover.",
+      "oom": "Not enough memory to complete this operation.",
+      "model_required": "AI model is missing. This feature is disabled for now.",
+      "model_integrity": "AI model file is corrupted or failed integrity check.",
+      "model_download": "Failed to download AI model. Check your connection and retry.",
+      "ai_failed": "AI processing failed. Please try again.",
+      "no_face": "No face detected in this photo.",
+      "sidecar_newer": "Settings file was created by a newer version.",
+      "sidecar_corrupt": "Settings file was corrupted and has been restored.",
+      "sidecar_locked": "Settings file is locked by another session.",
+      "sidecar_write": "Could not save settings file. Check permissions or disk space.",
       "preset_invalid": "The preset is invalid or corrupted.",
-      "generic": "Something went wrong. Try again or send a bug report."
+      "export_disk": "Disk is full. Free some space and try again.",
+      "license_invalid": "License is invalid.",
+      "license_expired": "License has expired.",
+      "update_signature": "Update signature verification failed.",
+      "network_off": "No network connection.",
+      "consent_required": "Consent is required before using this feature.",
+      "invalid_state": "Operation is not valid in the current state.",
+      "timeout": "Operation timed out. Please try again.",
+      "api_version": "UI and core application versions are incompatible."
     },
     "empty": {
       "library": {
@@ -1204,8 +1225,24 @@
         "vi": "Tiếng Việt",
         "en": "English"
       },
-      "tooltips": "Show hover tips",
-      "tooltip_delay": "Tip delay (ms)",
+      "language_picker": {
+        "label": "Interface language",
+        "tooltip_short": "Choose display language; applies immediately without restart.",
+        "tooltip_long": "Switches the entire UI, tooltips, and user guide to the selected language. When to use: Prefer working in Vietnamese or English. Typical values: Tiếng Việt (default). Watch out: Does not affect photos or edit settings.",
+        "guide_anchor": "01-bat-dau-nhanh#doi-ngon-ngu"
+      },
+      "tooltip_mode": {
+        "label": "Tooltip mode",
+        "tooltip_short": "Choose how tool explanations appear: On, Shift only, or Off.",
+        "tooltip_long": "Controls when hover tooltips appear over tools. When to use: Keep On while learning; use Shift only for a cleaner workspace. Typical values: On. Watch out: Pressing F1 still opens detailed help.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "tooltip_delay": {
+        "label": "Tooltip delay (ms)",
+        "tooltip_short": "Wait time before showing a tooltip on hover.",
+        "tooltip_long": "Sets the delay in milliseconds before a hover tooltip appears. When to use: Increase if tooltips pop up too quickly while moving the pointer. Typical values: 400 ms. Watch out: Setting 0 ms shows tooltips immediately.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
       "theme": "Theme",
       "gpu": "Use GPU",
       "telemetry": "Send anonymous usage data",
@@ -1218,7 +1255,9 @@
       "typical": "Typical values",
       "pitfall": "Watch out",
       "guide_link": "View guide",
-      "double_click_reset": "Double-click to reset"
+      "double_click_reset": "Double-click to reset",
+      "disabled_reason": "Disabled: {reason}",
+      "explain": "Explain tool"
     },
     "guide": {
       "title": "User guide",
@@ -1251,9 +1290,7 @@
       "ready": "Ready",
       "gpu": "GPU: {name}",
       "memory": "Memory: {mb} MB"
-    }
-  },
-  "app": {
+    },
     "shell": {
       "placeholder": {
         "label": "LiteRAW Studio application shell"
