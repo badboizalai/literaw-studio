@@ -2,6 +2,7 @@
 pub mod commands;
 pub mod error;
 pub mod events;
+pub mod frames;
 
 use tauri_specta::{
     Builder, Commands, ErrorHandlingMode, Events, collect_commands, collect_events,

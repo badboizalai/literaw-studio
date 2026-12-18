@@ -83,7 +83,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-IPC-006 (proptest round-trip, khung hỏng → None ở Rust và TS)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #39)
 
 ## T-F04-08 — Client TS: unwrap, LiteRawError, VersionGate, throttleLatest, mock
 - **Refs:** REQ-F04-07, REQ-F04-17, REQ-F04-18, AC-F04-06, AC-F04-13, AC-F04-14, IMP-UI-004
