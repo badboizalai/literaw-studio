@@ -11,6 +11,7 @@
 
 pub mod cat;
 pub mod cct;
+pub mod dng;
 pub mod gamut;
 pub mod measure;
 pub mod oklab;
@@ -26,6 +27,9 @@ pub enum ColorError {
     /// Chromaticity or white point is degenerate (y = 0 or zero XYZ).
     #[error("invalid chromaticity")]
     InvalidChromaticity,
+    /// No usable camera color matrix was provided.
+    #[error("missing color matrix")]
+    MissingColorMatrix,
 }
 
 /// Name of this crate; used by the skeleton doc test.
