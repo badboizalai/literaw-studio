@@ -45,28 +45,121 @@ impl NormMosaic<'_> {
     /// Đọc với phản xạ bảo toàn pha CFA (REQ-P03-10).
     #[must_use]
     pub fn sample(&self, x: i32, y: i32) -> f32 {
-        let p = self.cfa.period() as u32;
-        let rx = reflect_cfa(x, self.width, p) as usize;
-        let ry = reflect_cfa(y, self.height, p) as usize;
+        let period = self.cfa.period_u32();
+        let rx = reflect_cfa(x, self.width, period) as usize;
+        let ry = reflect_cfa(y, self.height, period) as usize;
         self.data[ry * self.width as usize + rx]
     }
 }
 
+fn validate_and_ranges(raw: &RawMosaic<'_>) -> Result<(usize, [f32; 36]), NormalizeError> {
+    if matches!(raw.cfa, Cfa::None) {
+        return Err(NormalizeError::UnsupportedCfa);
+    }
+    let expected_px = (raw.width as usize).saturating_mul(raw.height as usize);
+    if raw.mosaic.len() < expected_px {
+        return Err(NormalizeError::BufferTooSmall {
+            expected: expected_px,
+            got: raw.mosaic.len(),
+        });
+    }
+    let p = raw.cfa.period();
+    let expected_black = p * p;
+    if raw.black_per_cfa.len() != expected_black {
+        return Err(NormalizeError::InvalidBlackLen {
+            expected: expected_black,
+            got: raw.black_per_cfa.len(),
+        });
+    }
+    let mut ranges = [0.0f32; 36];
+    for (dst, &b) in ranges.iter_mut().zip(raw.black_per_cfa.iter()) {
+        let range = raw.white - b;
+        *dst = if range > 0.0 && range.is_finite() {
+            range
+        } else {
+            0.0
+        };
+    }
+    Ok((p, ranges))
+}
+
+#[inline]
+fn normalize_pixel(
+    raw: &RawMosaic<'_>,
+    period: usize,
+    ranges: &[f32; 36],
+    col: u32,
+    row: u32,
+) -> f32 {
+    let val = raw.mosaic[(row as usize) * (raw.width as usize) + (col as usize)];
+    let bi = ((row as usize) % period) * period + ((col as usize) % period);
+    let range = ranges[bi];
+    let norm = if range > 0.0 {
+        ((f32::from(val) - raw.black_per_cfa[bi]) / range).max(0.0)
+    } else {
+        0.0
+    };
+    let chan = usize::from(raw.cfa.color_at(row, col));
+    norm * raw.wb_ref[chan]
+}
+
 /// N01 CPU (REQ-P03-01, plan §3.1):
-/// `m(x, y) = max(0, (v(x, y) - black[i]) * inv_range[i]) * wb_ref[c]`
-/// với `i = (y % P) * P + (x % P)`, `inv_range[i] = 1 / (white - black[i])`. Không clip trên.
+/// `m(x, y) = max(0, (v(x, y) - black[i]) / (white - black[i])) * wb_ref[c]`
+/// với `i = (y % P) * P + (x % P)`. Không clip trên.
+///
+/// # Errors
+/// Trả về `NormalizeError` nếu `cfa == Cfa::None`, buffer mosaic quá nhỏ,
+/// độ dài `black_per_cfa` không khớp `period²`, hoặc `roi` vượt kích thước ảnh.
 pub fn normalize_cpu(raw: &RawMosaic<'_>, roi: Roi) -> Result<Vec<f32>, NormalizeError> {
-    let _ = (raw, roi);
-    todo!("T-P03-04: normalize_cpu")
+    let (period, ranges) = validate_and_ranges(raw)?;
+    let x_end = roi
+        .x
+        .checked_add(roi.w)
+        .ok_or(NormalizeError::RoiOutOfBounds)?;
+    let y_end = roi
+        .y
+        .checked_add(roi.h)
+        .ok_or(NormalizeError::RoiOutOfBounds)?;
+    if x_end > raw.width || y_end > raw.height {
+        return Err(NormalizeError::RoiOutOfBounds);
+    }
+
+    let mut out = Vec::with_capacity((roi.w as usize).saturating_mul(roi.h as usize));
+    for row in roi.y..y_end {
+        for col in roi.x..x_end {
+            out.push(normalize_pixel(raw, period, &ranges, col, row));
+        }
+    }
+    Ok(out)
 }
 
 /// N01 CPU cho một `TileRect` đầy đủ kích thước `padded_extent()` (gồm cả pad ảo phản xạ CFA).
+///
+/// # Errors
+/// Trả về `NormalizeError` nếu đầu vào không hợp lệ hoặc ảnh có kích thước bằng 0.
 pub fn normalize_tile_cpu(
     raw: &RawMosaic<'_>,
     tile: &TileRect,
 ) -> Result<Vec<f32>, NormalizeError> {
-    let _ = (raw, tile);
-    todo!("T-P03-04: normalize_tile_cpu")
+    let (period, ranges) = validate_and_ranges(raw)?;
+    if raw.width == 0 || raw.height == 0 {
+        return Err(NormalizeError::RoiOutOfBounds);
+    }
+    let [tw, th] = tile.padded_extent();
+    let [ox, oy] = tile.tile_origin();
+    let period_u32 = raw.cfa.period_u32();
+    let rx_lut: Vec<u32> = (0..tw)
+        .map(|tx| reflect_cfa(ox + tx.cast_signed(), raw.width, period_u32))
+        .collect();
+
+    let mut out = Vec::with_capacity((tw as usize).saturating_mul(th as usize));
+    for ty in 0..th {
+        let ry = reflect_cfa(oy + ty.cast_signed(), raw.height, period_u32);
+        for &rx in &rx_lut {
+            out.push(normalize_pixel(raw, period, &ranges, rx, ry));
+        }
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -85,27 +178,82 @@ mod tests {
     ]);
 
     fn ulp_diff(a: f32, b: f32) -> u32 {
-        if a == b {
+        if a.to_bits() == b.to_bits() {
             return 0;
         }
         assert!(a.is_finite() && b.is_finite() && a.is_sign_positive() == b.is_sign_positive());
         a.to_bits().abs_diff(b.to_bits())
     }
 
+    fn verify_normalize_64x64(mosaic: &[u16], cfa: &Cfa, black_per_cfa: &[f32]) {
+        let width = 64u32;
+        let height = 64u32;
+        let white = 16383.0f32;
+        let wb_ref = [2.15f32, 1.0, 1.62];
+        let period = cfa.period_u32();
+        let raw = RawMosaic {
+            mosaic,
+            width,
+            height,
+            cfa,
+            black_per_cfa,
+            white,
+            wb_ref,
+        };
+        let out = normalize_cpu(
+            &raw,
+            Roi {
+                x: 0,
+                y: 0,
+                w: width,
+                h: height,
+            },
+        )
+        .unwrap();
+        assert_eq!(out.len(), (width * height) as usize);
+        for row in 0..height {
+            for col in 0..width {
+                let idx = (row * width + col) as usize;
+                let val = f32::from(mosaic[idx]);
+                let bi = ((row % period) * period + (col % period)) as usize;
+                let blk = black_per_cfa[bi];
+                let chan = usize::from(cfa.color_at(row, col));
+                let expected = ((val - blk) / (white - blk)).max(0.0) * wb_ref[chan];
+                let got = out[idx];
+                if val < blk {
+                    assert_eq!(
+                        got.to_bits(),
+                        0.0f32.to_bits(),
+                        "v<black must clamp to 0 at ({col},{row})"
+                    );
+                } else {
+                    assert!(
+                        ulp_diff(got, expected) <= 1,
+                        "mismatch at ({col},{row}): got={got} expected={expected} ulp={}",
+                        ulp_diff(got, expected)
+                    );
+                }
+                if mosaic[idx] == 16383 {
+                    assert!(ulp_diff(got, wb_ref[chan]) <= 1);
+                }
+                if mosaic[idx] > 16383 {
+                    assert!(
+                        got > wb_ref[chan],
+                        "values > white must not be upper-clipped"
+                    );
+                }
+            }
+        }
+    }
+
     // TC-UNIT-DEMOS-001: 64×64 Bayer (4 mức black) + X-Trans (36 mức black), white=16383,
     // sai số <= 1 ulp f32, v < black -> 0, v == white -> wb_ref[c], v > white không kẹp trên.
     #[test]
     fn normalize_bayer_and_xtrans_64x64() {
-        let w = 64u32;
-        let h = 64u32;
-        let white = 16383.0f32;
-        let wb_ref = [2.15f32, 1.0, 1.62];
-
-        // Tạo mosaic phủ đủ trường hợp: v < black, v == black, giá trị giữa, v == white, v > white
-        let mut mosaic = vec![0u16; (w * h) as usize];
-        for y in 0..h {
-            for x in 0..w {
-                let idx = (y * w + x) as usize;
+        let mut mosaic = vec![0u16; 64 * 64];
+        for row in 0..64u32 {
+            for col in 0..64u32 {
+                let idx = (row * 64 + col) as usize;
                 mosaic[idx] = match idx % 7 {
                     0 => 0,
                     1 => 500,
@@ -113,83 +261,16 @@ mod tests {
                     3 => 8192,
                     4 => 16383,
                     5 => 20000, // > white: không clip trên
-                    _ => ((x * 257 + y * 131) % 16384) as u16,
+                    _ => u16::try_from((col * 257 + row * 131) % 16384).unwrap(),
                 };
             }
         }
 
-        // 1) Bayer: 4 mức black khác nhau
         let black_bayer = [512.0f32, 520.0, 528.0, 536.0];
-        let raw_bayer = RawMosaic {
-            mosaic: &mosaic,
-            width: w,
-            height: h,
-            cfa: &RGGB,
-            black_per_cfa: &black_bayer,
-            white,
-            wb_ref,
-        };
-        let out_bayer = normalize_cpu(&raw_bayer, Roi { x: 0, y: 0, w, h }).unwrap();
-        assert_eq!(out_bayer.len(), (w * h) as usize);
-        for y in 0..h {
-            for x in 0..w {
-                let idx = (y * w + x) as usize;
-                let v = f32::from(mosaic[idx]);
-                let bi = ((y % 2) * 2 + (x % 2)) as usize;
-                let b = black_bayer[bi];
-                let c = usize::from(RGGB.color_at(y, x));
-                let expected = ((v - b) / (white - b)).max(0.0) * wb_ref[c];
-                let got = out_bayer[idx];
-                if v < b {
-                    assert_eq!(got, 0.0, "v<black must clamp to 0 at ({x},{y})");
-                } else {
-                    assert!(
-                        ulp_diff(got, expected) <= 1,
-                        "Bayer mismatch at ({x},{y}): got={got} expected={expected} ulp={}",
-                        ulp_diff(got, expected)
-                    );
-                }
-                if mosaic[idx] == 16383 {
-                    assert!(ulp_diff(got, wb_ref[c]) <= 1);
-                }
-                if mosaic[idx] > 16383 {
-                    assert!(got > wb_ref[c], "values > white must not be upper-clipped");
-                }
-            }
-        }
+        verify_normalize_64x64(&mosaic, &RGGB, &black_bayer);
 
-        // 2) X-Trans: 36 mức black khác nhau
-        let black_xtrans: Vec<f32> = (0..36).map(|i| 1000.0 + (i as f32) * 3.5).collect();
-        let raw_xtrans = RawMosaic {
-            mosaic: &mosaic,
-            width: w,
-            height: h,
-            cfa: &XTRANS,
-            black_per_cfa: &black_xtrans,
-            white,
-            wb_ref,
-        };
-        let out_xtrans = normalize_cpu(&raw_xtrans, Roi { x: 0, y: 0, w, h }).unwrap();
-        assert_eq!(out_xtrans.len(), (w * h) as usize);
-        for y in 0..h {
-            for x in 0..w {
-                let idx = (y * w + x) as usize;
-                let v = f32::from(mosaic[idx]);
-                let bi = ((y % 6) * 6 + (x % 6)) as usize;
-                let b = black_xtrans[bi];
-                let c = usize::from(XTRANS.color_at(y, x));
-                let expected = ((v - b) / (white - b)).max(0.0) * wb_ref[c];
-                let got = out_xtrans[idx];
-                if v < b {
-                    assert_eq!(got, 0.0, "v<black must clamp to 0 at ({x},{y})");
-                } else {
-                    assert!(
-                        ulp_diff(got, expected) <= 1,
-                        "X-Trans mismatch at ({x},{y}): got={got} expected={expected}"
-                    );
-                }
-            }
-        }
+        let black_xtrans: Vec<f32> = (0u16..36).map(|i| 1000.0 + f32::from(i) * 3.5).collect();
+        verify_normalize_64x64(&mosaic, &XTRANS, &black_xtrans);
     }
 
     // TC-UNIT-DEMOS-001: không sinh NaN/Inf khi white <= black và kiểm lỗi đầu vào
@@ -215,7 +296,10 @@ mod tests {
             },
         )
         .unwrap();
-        assert!(out.iter().all(|v| v.is_finite() && *v == 0.0));
+        assert!(
+            out.iter()
+                .all(|v| v.is_finite() && v.to_bits() == 0.0f32.to_bits())
+        );
 
         let raw_none = RawMosaic {
             cfa: &Cfa::None,
@@ -228,8 +312,8 @@ mod tests {
                     x: 0,
                     y: 0,
                     w: 4,
-                    h: 4
-                }
+                    h: 4,
+                },
             ),
             Err(NormalizeError::UnsupportedCfa)
         );
@@ -238,28 +322,51 @@ mod tests {
     // TC-UNIT-DEMOS-001 + TC-UNIT-DEMOS-003: normalize_tile_cpu khớp NormMosaic::sample tại biên ảo
     #[test]
     fn normalize_tile_matches_norm_mosaic_sample() {
-        let w = 24u32;
-        let h = 24u32;
-        let mosaic: Vec<u16> = (0..(w * h)).map(|i| (1000 + i * 17) as u16).collect();
-        let black: Vec<f32> = (0..36).map(|i| 500.0 + i as f32).collect();
+        let width = 24u32;
+        let height = 24u32;
+        let mosaic: Vec<u16> = (0..(width * height))
+            .map(|i| u16::try_from(1000 + i * 17).unwrap())
+            .collect();
+        let black: Vec<f32> = (0u16..36).map(|i| 500.0 + f32::from(i)).collect();
         let raw = RawMosaic {
             mosaic: &mosaic,
-            width: w,
-            height: h,
+            width,
+            height,
             cfa: &XTRANS,
             black_per_cfa: &black,
             white: 16383.0,
             wb_ref: [1.9, 1.0, 1.4],
         };
-        let full = normalize_cpu(&raw, Roi { x: 0, y: 0, w, h }).unwrap();
+        let full = normalize_cpu(
+            &raw,
+            Roi {
+                x: 0,
+                y: 0,
+                w: width,
+                h: height,
+            },
+        )
+        .unwrap();
         let nm = NormMosaic {
             data: &full,
-            width: w,
-            height: h,
+            width,
+            height,
             cfa: &XTRANS,
             wb_ref: raw.wb_ref,
         };
-        let plan = TilePlan::new(w, h, Roi { x: 0, y: 0, w, h }, 12, 6, &XTRANS);
+        let plan = TilePlan::new(
+            width,
+            height,
+            Roi {
+                x: 0,
+                y: 0,
+                w: width,
+                h: height,
+            },
+            12,
+            6,
+            &XTRANS,
+        );
         for t in &plan.tiles {
             let tile_buf = normalize_tile_cpu(&raw, t).unwrap();
             let [tw, th] = t.padded_extent();
@@ -267,8 +374,8 @@ mod tests {
             assert_eq!(tile_buf.len(), (tw * th) as usize);
             for ty in 0..th {
                 for tx in 0..tw {
-                    let gx = ox + tx as i32;
-                    let gy = oy + ty as i32;
+                    let gx = ox + tx.cast_signed();
+                    let gy = oy + ty.cast_signed();
                     assert_eq!(
                         tile_buf[(ty * tw + tx) as usize].to_bits(),
                         nm.sample(gx, gy).to_bits(),

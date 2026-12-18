@@ -21,6 +21,16 @@ impl Cfa {
         }
     }
 
+    /// Chu kỳ CFA dạng `u32` (tiện cho toán chỉ số).
+    #[must_use]
+    pub const fn period_u32(&self) -> u32 {
+        match self {
+            Self::Bayer(_) => 2,
+            Self::XTrans(_) => 6,
+            Self::None => 1,
+        }
+    }
+
     /// Màu CFA tại `(row, col)` (tuần hoàn theo `period`).
     #[must_use]
     pub fn color_at(&self, row: u32, col: u32) -> u8 {
@@ -44,18 +54,58 @@ impl Cfa {
     /// Dịch pha khi crop/tile: `shift(a).shift(b) == shift(a + b)` (SPEC-P01).
     #[must_use]
     pub fn shifted(&self, dy: u32, dx: u32) -> Self {
-        let _ = (dy, dx);
-        todo!("T-P03-04: Cfa::shifted")
+        match self {
+            Self::Bayer(m) => {
+                let oy = (dy % 2) as usize;
+                let ox = (dx % 2) as usize;
+                Self::Bayer([
+                    [m[oy][ox], m[oy][(ox + 1) % 2]],
+                    [m[(oy + 1) % 2][ox], m[(oy + 1) % 2][(ox + 1) % 2]],
+                ])
+            }
+            Self::XTrans(m) => {
+                let oy = (dy % 6) as usize;
+                let ox = (dx % 6) as usize;
+                let mut out = [[0u8; 6]; 6];
+                for (r, row) in out.iter_mut().enumerate() {
+                    for (c, cell) in row.iter_mut().enumerate() {
+                        *cell = m[(r + oy) % 6][(c + ox) % 6];
+                    }
+                }
+                Self::XTrans(out)
+            }
+            Self::None => Self::None,
+        }
     }
 }
 
-/// Phản xạ toạ độ 1D `x` vào `[0, len)` sao cho giữ nguyên pha CFA:
-/// `(reflect_cfa(x, len, period) as i32).rem_euclid(period) == x.rem_euclid(period)`
+/// Phản xạ toạ độ 1D `coord` vào `[0, len)` sao cho giữ nguyên pha CFA:
+/// `(reflect_cfa(coord, len, period) as i32).rem_euclid(period) == coord.rem_euclid(period)`
 /// với mọi `period >= 1` và `len >= period` (REQ-P03-10).
 #[must_use]
-pub fn reflect_cfa(x: i32, len: u32, period: u32) -> u32 {
-    let _ = (x, len, period);
-    todo!("T-P03-04: reflect_cfa")
+pub fn reflect_cfa(coord: i32, len: u32, period: u32) -> u32 {
+    if len <= 1 {
+        return 0;
+    }
+    let per = i64::from(period.max(1));
+    let len_i64 = i64::from(len);
+    let pos = i64::from(coord);
+    if pos >= 0 && pos < len_i64 {
+        return coord.cast_unsigned();
+    }
+    if len_i64 < per {
+        let span = 2 * len_i64;
+        let rem = pos.rem_euclid(span);
+        let folded = if rem < len_i64 { rem } else { span - 1 - rem };
+        return u32::try_from(folded).unwrap_or(0);
+    }
+    let phase = pos.rem_euclid(per);
+    let block = pos.div_euclid(per);
+    let count = (len_i64 - 1 - phase) / per + 1;
+    let span = 2 * count;
+    let rem = block.rem_euclid(span);
+    let block_ref = if rem < count { rem } else { span - 1 - rem };
+    u32::try_from(block_ref * per + phase).unwrap_or(0)
 }
 
 #[cfg(test)]
@@ -82,10 +132,10 @@ mod tests {
         ) {
             let rx = reflect_cfa(x, len, 2);
             prop_assert!(rx < len, "out of bounds: rx={rx}, len={len}");
-            if x >= 0 && (x as u32) < len {
-                prop_assert_eq!(rx, x as u32);
+            if x >= 0 && x.cast_unsigned() < len {
+                prop_assert_eq!(rx, x.cast_unsigned());
             }
-            prop_assert_eq!((rx as i32).rem_euclid(2), x.rem_euclid(2));
+            prop_assert_eq!(rx.cast_signed().rem_euclid(2), x.rem_euclid(2));
             prop_assert_eq!(RGGB.color_at(0, rx), RGGB.color_at_signed(0, x));
             prop_assert_eq!(RGGB.color_at(1, rx), RGGB.color_at_signed(1, x));
         }
@@ -99,11 +149,11 @@ mod tests {
             let rx = reflect_cfa(x, len, 6);
             let ry = reflect_cfa(y, len, 6);
             prop_assert!(rx < len && ry < len);
-            if x >= 0 && (x as u32) < len {
-                prop_assert_eq!(rx, x as u32);
+            if x >= 0 && x.cast_unsigned() < len {
+                prop_assert_eq!(rx, x.cast_unsigned());
             }
-            prop_assert_eq!((rx as i32).rem_euclid(6), x.rem_euclid(6));
-            prop_assert_eq!((ry as i32).rem_euclid(6), y.rem_euclid(6));
+            prop_assert_eq!(rx.cast_signed().rem_euclid(6), x.rem_euclid(6));
+            prop_assert_eq!(ry.cast_signed().rem_euclid(6), y.rem_euclid(6));
             prop_assert_eq!(XTRANS.color_at(ry, rx), XTRANS.color_at_signed(y, x));
         }
 

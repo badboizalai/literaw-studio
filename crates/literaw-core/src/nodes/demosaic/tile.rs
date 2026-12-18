@@ -30,8 +30,8 @@ impl TileRect {
     #[must_use]
     pub const fn tile_origin(&self) -> [i32; 2] {
         [
-            self.padded.x as i32 - self.pad[3] as i32,
-            self.padded.y as i32 - self.pad[0] as i32,
+            self.padded.x.cast_signed() - self.pad[3].cast_signed(),
+            self.padded.y.cast_signed() - self.pad[0].cast_signed(),
         ]
     }
 
@@ -57,8 +57,66 @@ impl TilePlan {
     /// Nếu `tile == 0` thì gom toàn bộ `roi` thành 1 tile duy nhất (dùng cho half-size).
     #[must_use]
     pub fn new(image_w: u32, image_h: u32, roi: Roi, tile: u32, halo: u32, cfa: &Cfa) -> Self {
-        let _ = (image_w, image_h, roi, tile, halo, cfa);
-        todo!("T-P03-04: TilePlan::new")
+        let x0 = roi.x.min(image_w);
+        let y0 = roi.y.min(image_h);
+        let x1 = roi.x.saturating_add(roi.w).min(image_w);
+        let y1 = roi.y.saturating_add(roi.h).min(image_h);
+        if x0 >= x1 || y0 >= y1 {
+            return Self {
+                tiles: Vec::new(),
+                tile,
+                halo,
+            };
+        }
+        let step_x = if tile == 0 { x1 - x0 } else { tile };
+        let step_y = if tile == 0 { y1 - y0 } else { tile };
+        let period = cfa.period_u32();
+
+        let nx = (x1 - x0).div_ceil(step_x) as usize;
+        let ny = (y1 - y0).div_ceil(step_y) as usize;
+        let mut tiles = Vec::with_capacity(nx.saturating_mul(ny));
+
+        let mut cy = y0;
+        while cy < y1 {
+            let ch = (y1 - cy).min(step_y);
+            let py0 = cy.saturating_sub(halo);
+            let py1 = cy.saturating_add(ch).saturating_add(halo).min(image_h);
+            let pad_top = halo.saturating_sub(cy - py0);
+            let pad_bottom = halo.saturating_sub(py1 - (cy + ch));
+
+            let mut cx = x0;
+            while cx < x1 {
+                let cw = (x1 - cx).min(step_x);
+                let px0 = cx.saturating_sub(halo);
+                let px1 = cx.saturating_add(cw).saturating_add(halo).min(image_w);
+                let pad_left = halo.saturating_sub(cx - px0);
+                let pad_right = halo.saturating_sub(px1 - (cx + cw));
+
+                tiles.push(TileRect {
+                    core: Roi {
+                        x: cx,
+                        y: cy,
+                        w: cw,
+                        h: ch,
+                    },
+                    padded: Roi {
+                        x: px0,
+                        y: py0,
+                        w: px1 - px0,
+                        h: py1 - py0,
+                    },
+                    pad: [pad_top, pad_right, pad_bottom, pad_left],
+                    cfa_phase: (
+                        u8::try_from(py0 % period).unwrap_or(0),
+                        u8::try_from(px0 % period).unwrap_or(0),
+                    ),
+                });
+                cx += cw;
+            }
+            cy += ch;
+        }
+
+        Self { tiles, tile, halo }
     }
 }
 
@@ -108,7 +166,7 @@ mod tests {
             }
 
             let mut covered = vec![0u8; (exp_w * exp_h) as usize];
-            let period = cfa.period() as u32;
+            let period = cfa.period_u32();
 
             for t in &plan.tiles {
                 prop_assert!(t.core.w > 0 && t.core.h > 0);
@@ -138,11 +196,20 @@ mod tests {
                 prop_assert_eq!(t.padded_extent(), [t.core.w + 2 * halo, t.core.h + 2 * halo]);
                 prop_assert_eq!(
                     t.tile_origin(),
-                    [t.core.x as i32 - halo as i32, t.core.y as i32 - halo as i32]
+                    [
+                        t.core.x.cast_signed() - halo.cast_signed(),
+                        t.core.y.cast_signed() - halo.cast_signed()
+                    ]
                 );
 
                 // Pha CFA khớp Cfa::shifted
-                prop_assert_eq!(t.cfa_phase, ((t.padded.y % period) as u8, (t.padded.x % period) as u8));
+                prop_assert_eq!(
+                    t.cfa_phase,
+                    (
+                        u8::try_from(t.padded.y % period).unwrap(),
+                        u8::try_from(t.padded.x % period).unwrap()
+                    )
+                );
                 let shifted = cfa.shifted(t.padded.y, t.padded.x);
                 prop_assert_eq!(shifted.color_at(0, 0), cfa.color_at(t.padded.y, t.padded.x));
             }
