@@ -2,7 +2,7 @@
 id: VER-P05
 spec: SPEC-P05
 status: Draft
-date:
+date: 2026-12-19
 ---
 # Báo cáo kiểm chứng — SPEC-P05
 
@@ -62,8 +62,9 @@ date:
 - [ ] 4.1–4.4  - [ ] 8.1/9 clean-room (mục "Nguồn tham khảo" mọi PR; không mã GPL)  - [ ] Legal: bằng sáng chế (Q-P05-06), dataset (Q-P05-07)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P05-01…17 đã chốt 2026-12-17; CHG (T-P05-27).
-- Verify: Legal xác nhận bằng sáng chế guided filter/dark channel/LLF (tới lúc đó dùng phương án dự phòng); QA xác nhận Q-P05-14/-15; bảng chuyển XMP `Tint` LR với L02; đóng băng DRT + `process_version` trước Beta.
+- Q-P05-01…17 đã chốt 2026-12-17; đề xuất đồng bộ tài liệu kiến trúc & danh mục TC được ghi tại `specs/changes/CHG-013-tone-pipeline-alignment.md` (status: `Draft`, T-P05-27 — chờ PM/Tech Lead/Imaging/QA/UX duyệt; ghi nhận `CHG-003` cho HL → N04 và `CHG-007` cho `lerp_mired` đã `Merged`; `02_IMAGE_PIPELINE` N09, `03_COLOR_SCIENCE` §5 dòng đầu và `02_UNIT_TEST_PLAN` TC-UNIT-CURVE-010/015 đã đồng bộ trước đó, còn lại N07/N08/N11/N18 của `02_IMAGE_PIPELINE`, §4.1/§5 của `03_COLOR_SCIENCE` và danh mục TC QA).
+- Tiến độ task SPEC-P05 tại thời điểm lập báo cáo (2026-12-19): đã hoàn tất T-P05-23 (PR #33 — i18n/tooltip/guide, đánh dấu tại §4) và T-P05-27 (CHG-013 + Verification + RTM); các task T-P05-01…22 và T-P05-24…26 đang `Todo` → các hàng AC (§1), ngân sách (§2) và golden (§3) giữ trạng thái `Chưa chạy` và sẽ được cập nhật khi từng task hoàn tất.
+- Mục kiểm chứng thủ công/bên ngoài còn chờ: Legal xác nhận bằng sáng chế guided filter/dark channel/LLF (Q-P05-06 — tới lúc đó dùng phương án dự phòng không dính bằng sáng chế); QA xác nhận Q-P05-14/-15; bảng chuyển XMP `Tint` LR với L02 (Q-P05-05); Spike S-P05-1/2 (T-P05-26) và đóng băng DRT + `process_version` trong sidecar P13 trước Beta (Q-P05-13).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  UX/Content: ___  Legal: ___  PM: ___
