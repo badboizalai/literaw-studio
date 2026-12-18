@@ -3,6 +3,7 @@ pub mod commands;
 pub mod error;
 pub mod events;
 pub mod frames;
+pub mod jobs;
 
 use tauri_specta::{
     Builder, Commands, ErrorHandlingMode, Events, collect_commands, collect_events,
@@ -11,7 +12,7 @@ use tauri_specta::{
 /// Single source of truth for the command list (used by the app and `gen-contracts`).
 #[must_use]
 pub fn commands() -> Commands<tauri::Wry> {
-    collect_commands![commands::app_ping]
+    collect_commands![commands::app_ping, commands::job_cancel]
 }
 
 /// Single source of truth for registered typed IPC events (SPEC-F04).
@@ -22,6 +23,12 @@ pub fn events() -> Events {
         events::DevDegraded,
         events::SettingsChanged,
         events::AppLocaleChanged,
+        jobs::JobProgress,
+        jobs::JobDone,
+        jobs::JobFailed,
+        jobs::JobCancelled,
+        jobs::JobPaused,
+        jobs::JobQueueChanged,
     ]
 }
 
