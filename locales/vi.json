@@ -35,23 +35,27 @@
       },
       "import_dcp": {
         "label": "Nhập DCP…",
-        "tooltip_short": "Dùng hồ sơ màu DCP bạn có bản quyền sử dụng. LiteRAW không kèm DCP của hãng khác.",
+        "tooltip_short": "Dùng hồ sơ DCP bạn có bản quyền. LiteRAW không kèm DCP hãng khác.",
         "tooltip_long": "Nhập tệp hồ sơ màu DNG Camera Profile (.dcp) từ máy tính để áp lên ảnh RAW. Khi nào dùng: Khi bạn có sẵn bộ DCP tự hiệu chuẩn bằng ColorChecker hoặc mua hợp pháp cho thân máy của mình. Giá trị thường dùng: Chọn tệp .dcp tương thích với dòng máy đang chỉnh. Lưu ý: Chỉ dùng DCP bạn có bản quyền hợp pháp; đường cong tông trong DCP được bỏ qua để dùng DRT của LiteRAW.",
         "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
       },
-      "name": {
-        "camera_matrix": {
-          "label": "Ma trận máy ảnh",
-          "tooltip_short": "Màu nền trực tiếp từ ma trận hiệu chuẩn DNG của máy ảnh, không áp LUT."
-        },
-        "vn_neutral": {
-          "label": "Trung tính VN",
-          "tooltip_short": "Hồ sơ màu trung tính mặc định cho chân dung, giữ tông da tự nhiên và chuẩn màu."
-        },
-        "vn_portrait_soft": {
-          "label": "Chân dung dịu VN",
-          "tooltip_short": "Hồ sơ chân dung dịu nhẹ, làm mềm chuyển sắc da và giảm gắt ở vùng sáng."
-        }
+      "name_camera_matrix": {
+        "label": "Ma trận máy ảnh",
+        "tooltip_short": "Màu nền trực tiếp từ ma trận hiệu chuẩn DNG của máy ảnh, không áp LUT.",
+        "tooltip_long": "Dùng trực tiếp ma trận hiệu chuẩn màu DNG gốc của thân máy mà không áp thêm bảng màu LUT. Khi nào dùng: Khi muốn màu gốc trung thực nhất để tự chỉnh tay hoặc so sánh trước khi áp hồ sơ màu khác. Lưu ý: Có thể kém nịnh mắt hơn hồ sơ chân dung trên một số thân máy.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "name_vn_neutral": {
+        "label": "Trung tính VN",
+        "tooltip_short": "Hồ sơ màu trung tính mặc định cho chân dung, giữ tông da tự nhiên và chuẩn màu.",
+        "tooltip_long": "Hồ sơ màu mặc định tối ưu cho chân dung, giữ tông da tự nhiên, cân bằng màu chính xác và chuyển sáng mượt. Khi nào dùng: Lựa chọn nền cho đa số ảnh chân dung, sự kiện và ảnh hằng ngày. Lưu ý: Có thể điều chỉnh Cường độ hồ sơ (0–200%) nếu muốn màu nhẹ hoặc đậm hơn.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "name_vn_portrait_soft": {
+        "label": "Chân dung dịu VN",
+        "tooltip_short": "Hồ sơ chân dung dịu nhẹ, làm mềm chuyển sắc da và giảm gắt ở vùng sáng.",
+        "tooltip_long": "Hồ sơ chân dung làm mềm chuyển sắc da, giảm độ gắt ở vùng sáng mạnh và giữ sắc thái nhẹ nhàng. Khi nào dùng: Chụp chân dung ngoài trời nắng gắt, áo dài, ảnh cưới hoặc khi muốn làn da mịn màng hơn. Lưu ý: Có thể giảm độ tương phản nhẹ ở hậu cảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
       },
       "lut": {
         "label": "LUT màu",

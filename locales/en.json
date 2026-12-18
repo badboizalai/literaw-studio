@@ -35,23 +35,27 @@
       },
       "import_dcp": {
         "label": "Import DCP…",
-        "tooltip_short": "Use a DCP colour profile you are licensed to use. LiteRAW does not bundle third-party DCPs.",
+        "tooltip_short": "Load a DCP profile you are licensed to use. No third-party DCPs bundled.",
         "tooltip_long": "Import a DNG Camera Profile (.dcp) file from your computer to apply to RAW photos. When to use: When you have a custom ColorChecker-calibrated DCP or a licensed profile for your camera body. Typical values: Pick a .dcp file matching your camera model. Watch out: Only use DCPs you have rights to use; embedded ToneCurve is ignored in favour of LiteRAW's DRT.",
         "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
       },
-      "name": {
-        "camera_matrix": {
-          "label": "Camera Matrix",
-          "tooltip_short": "Direct base rendering from the camera's DNG calibration matrix without a LUT."
-        },
-        "vn_neutral": {
-          "label": "VN Neutral",
-          "tooltip_short": "Default neutral portrait profile with natural skin tones and accurate colour."
-        },
-        "vn_portrait_soft": {
-          "label": "VN Portrait Soft",
-          "tooltip_short": "Soft portrait profile with gentler skin transitions and smoother highlights."
-        }
+      "name_camera_matrix": {
+        "label": "Camera Matrix",
+        "tooltip_short": "Direct base rendering from the camera's DNG calibration matrix without a LUT.",
+        "tooltip_long": "Uses the camera body's native DNG colour calibration matrix directly with no additional LUT applied. When to use: When you want the most neutral baseline for manual grading or A/B comparison before applying another profile. Watch out: May look flatter than portrait profiles on some camera bodies.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "name_vn_neutral": {
+        "label": "VN Neutral",
+        "tooltip_short": "Default neutral portrait profile with natural skin tones and accurate colour.",
+        "tooltip_long": "Default portrait-oriented profile that preserves natural skin tones, accurate colour balance, and smooth highlight roll-off. When to use: Baseline choice for most portraits, events, and everyday photography. Watch out: Adjust Profile intensity (0–200%) if you want a subtler or stronger look.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "name_vn_portrait_soft": {
+        "label": "VN Portrait Soft",
+        "tooltip_short": "Soft portrait profile with gentler skin transitions and smoother highlights.",
+        "tooltip_long": "Portrait profile tuned for gentler skin-tone transitions, softer highlights, and a delicate overall look. When to use: Harsh outdoor sunlight, weddings, or portraits where smoother skin rendering is desired. Watch out: Slightly reduces contrast in background areas.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
       },
       "lut": {
         "label": "Colour LUT",
