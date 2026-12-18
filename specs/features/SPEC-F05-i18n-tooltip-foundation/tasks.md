@@ -97,7 +97,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-014 (RuleTester ≥ 15 case valid/invalid)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #26)
 
 ## T-F05-10 — ESLint `require-help-key` + quét dấu tiếng Việt trong mã nguồn
 - **Refs:** REQ-F05-10, REQ-F05-11
