@@ -312,6 +312,42 @@
         "tooltip_short": "Strong AI noise removal that keeps detail, takes more time.",
         "tooltip_long": "An AI model on GPU preserves detail better than classic denoise. When to use: Very high ISO, night, events. Typical values: 30–60% strength. Watch out: Slower; extremely noisy shots may lose skin texture.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method": {
+        "label": "Demosaic method",
+        "tooltip_short": "Algorithm that reconstructs colour from sensor data; Auto balances speed.",
+        "tooltip_long": "Algorithm that reconstructs full colour from raw sensor data (demosaicing). Auto: fast while dragging sliders, high quality at 100% zoom and export. When to use: Keep Auto for most photos; switch manually for fine fabric patterns, moire, or X-Trans sensors. X-Trans (Fujifilm): Markesteijn 3-pass is sharpest. Watch out: Higher-quality methods take longer at 100% zoom and export.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_auto": {
+        "label": "Auto",
+        "tooltip_short": "Fast while dragging, high quality at 100% zoom and export.",
+        "tooltip_long": "Automatically picks the best algorithm for your sensor and view state: fast preview while dragging sliders, high quality when settled at 100% or exporting. When to use: Default for almost every photo. Watch out: No need to change unless you want to force a specific algorithm.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_rcd": {
+        "label": "RCD (Fast, balanced)",
+        "tooltip_short": "Balances speed and sharpness on Bayer sensors with low edge artefacts.",
+        "tooltip_long": "Ratio Corrected Demosaicing for Bayer sensors: keeps edges crisp, minimises false colour, and runs fast on GPU. When to use: Portraits, events, and medium-to-high ISO photos. Watch out: Applies to Bayer sensors; X-Trans sensors automatically fall back to an X-Trans algorithm.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_hq": {
+        "label": "HQ (High detail)",
+        "tooltip_short": "Maximises fine detail on Bayer sensors, reducing zippering and moire.",
+        "tooltip_long": "High-quality algorithm for Bayer sensors that preserves fine detail and suppresses zippering or colour moire on fabrics and architecture. When to use: Landscapes, architecture, and commercial prints. Watch out: Slightly slower than RCD; the legacy name amaze remains supported as an alias in older sidecars.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_markesteijn1": {
+        "label": "Markesteijn 1-pass",
+        "tooltip_short": "Fast demosaicing for Fujifilm X-Trans sensors, crisp enough for review.",
+        "tooltip_long": "Single-pass Markesteijn algorithm for Fujifilm X-Trans sensors, favouring responsiveness while keeping accurate colour. When to use: Fast culling or batch editing Fujifilm RAWs. Watch out: For dense foliage or very fine detail, Markesteijn 3-pass is sharper.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "demosaic_method_markesteijn3": {
+        "label": "Markesteijn 3-pass",
+        "tooltip_short": "Sharpest option for Fujifilm X-Trans sensors with clean fine detail.",
+        "tooltip_long": "Three-pass Markesteijn algorithm for Fujifilm X-Trans sensors, delivering the best sharpness and false-colour suppression on foliage, hair, and architecture. When to use: Fujifilm photos needing maximum quality for print or 100% inspection. Watch out: Uses more GPU time and memory than 1-pass.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       }
     },
     "optics": {
