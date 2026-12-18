@@ -11,6 +11,8 @@ publish.workspace = true
 blake3 = "1"
 crossbeam-channel = "0.5"
 regex = "1"
+serde = { workspace = true }
+serde_json = { workspace = true }
 thiserror = { workspace = true }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "registry"] }
@@ -21,8 +23,8 @@ tracing-tracy = { version = "0.11", optional = true }
 tracy = ["dep:tracing-tracy"]
 
 [dev-dependencies]
+jsonschema = { version = "0.66", default-features = false }
 proptest = "1"
-serde_json.workspace = true
 tempfile = "3"
 
 [lints]

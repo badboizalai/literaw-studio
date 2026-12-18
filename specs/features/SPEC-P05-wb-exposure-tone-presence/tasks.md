@@ -19,7 +19,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust (Opus review layout)
 - **Test trước:** TC-UNIT-TONE-005 (size_of DrtParams 128, HlParams 64, ToneParams 112, PresenceParams 160, VibSatParams 32; offset = naga reflect), `is_identity` đúng cho params mặc định
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done
 
 ## T-P05-02 — Testkit: SYN-WB, SYN-HL, SYN-EDGE, SYN-EXP, SYN-SKIN + metric (angular, halo, texture energy)
 - **Refs:** `contracts/golden-manifest.json`, plan §4.4, §13

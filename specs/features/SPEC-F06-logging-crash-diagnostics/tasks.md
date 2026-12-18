@@ -57,7 +57,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-LOG-005 (panic trong luồng phụ → tệp hợp lệ schema, PII scan = 0)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #50)
 
 ## T-F06-06 — Crash monitor process (`--crash-monitor`, minidumper server)
 - **Refs:** REQ-F06-08, REQ-F06-09

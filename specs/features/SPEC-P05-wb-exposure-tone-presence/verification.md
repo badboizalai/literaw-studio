@@ -25,7 +25,7 @@ date: 2026-12-19
 | AC-P05-14 | REQ-P05-20, -21 | TC-INT-PIPE-003, -019, TC-INT-TONE-004 | Chưa chạy | |
 | AC-P05-15 | §5 | TC-PERF-TONE-001, -002, -003 | Chưa chạy | |
 | AC-P05-16 | REQ-P05-22 | TC-UNIT-TONE-004 | Chưa chạy | |
-| (contract) | uniform layout | TC-UNIT-TONE-005 | Chưa chạy | |
+| (contract) | uniform layout | TC-UNIT-TONE-005 | Đạt | `cargo test -p literaw-core` (size_of 128/64/112/160/32 + naga reflect + `is_identity`) |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu (A / B / C) | Thực đo | Máy | Đạt |
