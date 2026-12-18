@@ -2,4 +2,5 @@ packages:
   - "ui"
   - "tools/i18n-check"
   - "tools/gen-i18n-types"
+  - "tools/eslint-plugin-literaw"
   - "crates/literaw-app"

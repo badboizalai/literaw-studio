@@ -47,7 +47,7 @@ status: Draft
 - **Routing:** model=haiku · effort=medium · agent=test-writer (Opus review thuật ngữ)
 - **Test trước:** TC-UNIT-I18N-008, TC-UNIT-I18N-016
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #21)
 
 ## T-F05-05 — Sửa dữ liệu locale hiện có theo rule mới
 - **Refs:** AC-F05-05, Hiến chương 6.1, `contracts/i18n-check-rules.md` (bảng lỗi đã phát hiện)
@@ -57,7 +57,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=i18n-translator (Opus review văn phong TT §6)
 - **Test trước:** `pnpm i18n:check` xanh (mọi rule E)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (T-F05-05)
 
 ## T-F05-06 — Facade i18n UI + adapter (theo kết quả spike)
 - **Refs:** REQ-F05-01, -02, -03, -07, -21; IMP-I18N-001
@@ -97,7 +97,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-014 (RuleTester ≥ 15 case valid/invalid)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #26)
 
 ## T-F05-10 — ESLint `require-help-key` + quét dấu tiếng Việt trong mã nguồn
 - **Refs:** REQ-F05-10, REQ-F05-11
