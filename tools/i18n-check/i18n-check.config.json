@@ -54,6 +54,10 @@
     "file": "locales/_glossary_rules.json",
     "enforce": "warn"
   },
+  "errorCodesContract": {
+    "file": "specs/features/SPEC-F04-typed-ipc/contracts/error-codes.json",
+    "enforce": "error"
+  },
   "todoMarker": "@todo",
   "failOnTodoInBaseLocale": true,
   "failOnTodoInOtherLocales": false,
@@ -91,7 +95,8 @@
     "EMPTY_VALUE",
     "META_INVALID",
     "META_MISSING",
-    "GLOSSARY_VIOLATION"
+    "GLOSSARY_VIOLATION",
+    "ERROR_KEY_MISSING"
   ],
   "unicode": {
     "requireNFC": true
