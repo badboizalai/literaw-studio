@@ -17,7 +17,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** n/a (spike) — báo cáo bảng 5 tiêu chí
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (nhánh `spike/f05-paraglide`, CHG-010)
 
 ## T-F05-02 — `i18n-check` lõi: parser có vị trí, flatten, schema, parity, empty, NFC, regex
 - **Refs:** REQ-F05-03, -04, -08, -20; rule I18N-SCHEMA/PARITY/EMPTY/NFC/META; IMP-I18N-002
@@ -53,7 +53,7 @@ status: Draft
 - **Refs:** AC-F05-05, Hiến chương 6.1, `contracts/i18n-check-rules.md` (bảng lỗi đã phát hiện)
 - **Depends:** T-F05-03, SPEC-F04 T-F04-02 (bảng ErrorCode)
 - **Files:** `locales/vi.json`, `locales/en.json`
-- **Mô tả:** Escape placeholder minh họa; chuyển `common.settings.tooltips|tooltip_delay` thành tool-leaf (`tooltip_mode`, `tooltip_delay`, thêm `language_picker`); đổi tên `common.error.*` theo `error-codes.json`; thêm `common.tooltip.{disabled_reason,explain}`. Nội dung vi do BA duyệt.
+- **Mô tả:** Escape placeholder minh họa (`'{'name'}'_'{'seq:3'}'` cho 2 key lỗi cú pháp ICU đã xác nhận ở spike T-F05-01: `export.file.naming.tooltip_long` và `batch.rename.pattern.tooltip_long`, CHG-010); chuyển `common.settings.tooltips|tooltip_delay` thành tool-leaf (`tooltip_mode`, `tooltip_delay`, thêm `language_picker`); đổi tên `common.error.*` theo `error-codes.json`; thêm `common.tooltip.{disabled_reason,explain}`. Nội dung vi do BA duyệt.
 - **Routing:** model=haiku · effort=low · agent=i18n-translator (Opus review văn phong TT §6)
 - **Test trước:** `pnpm i18n:check` xanh (mọi rule E)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
@@ -63,7 +63,7 @@ status: Draft
 - **Refs:** REQ-F05-01, -02, -03, -07, -21; IMP-I18N-001
 - **Depends:** T-F05-01, SPEC-F04 T-F04-08 (client IPC, có thể mock)
 - **Files:** `ui/src/lib/i18n/{index.ts,adapter.*.ts}`, `ui/src/lib/i18n/*.test.ts`
-- **Mô tả:** Rune `locale`, `t/tTool/has/setLocale`, fallback + dedupe warn, `html[lang]`, persist `settings_set`, mặc định `vi`.
+- **Mô tả:** Triển khai đường A đã chốt (Paraglide JS 3.5.1 + `@inlang/plugin-icu1` 1.3.12 + bước flatten build-time từ `locales/*.json` lồng; plugin cài npm ghim phiên bản, trỏ cục bộ, cấm CDN và cấm `plugin-i18next` — CHG-010). Rune `locale`, `t/tTool/has/setLocale` (`{reload:false}`), fallback + dedupe warn, `html[lang]`, persist `settings_set`, mặc định `vi`.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-005, -006, -007, -010
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.

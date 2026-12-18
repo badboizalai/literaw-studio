@@ -1,7 +1,7 @@
 //! PHÁC THẢO hợp đồng — SPEC-F04. Không phải mã biên dịch được nguyên trạng.
 //! Vị trí hiện thực: crates/literaw-app/src/ipc/{error,guard,jobs,frames,version}.rs
-//! Phụ thuộc: tauri = "2" (ghim, KHÔNG 3.0-alpha), tauri-specta = "=2.0.0-rc.N", specta = "=2.0.0-rc.M"
-//! (BOM #12), serde, serde_json, thiserror, tokio-util (CancellationToken), futures (catch_unwind cho future).
+//! Phụ thuộc: tauri = "2" (2.13.1, ghim, KHÔNG 3.0-alpha), tauri-specta = "=2.0.0-rc.30" (features: derive, typescript),
+//! specta = "=2.0.0-rc.29", specta-typescript = "=0.0.16" (BOM #12, CHG-010), serde, serde_json, thiserror, tokio-util (CancellationToken), futures (catch_unwind cho future).
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -118,8 +118,9 @@ where
     unimplemented!()
 }
 
-// Ví dụ command (thuộc SPEC-P02, minh họa quy ước):
-// #[tauri::command] #[specta::specta]
+// Ví dụ command (thuộc SPEC-P02, minh họa quy ước — đặt trong module `ipc::commands`, KHÔNG đặt ở crate root;
+// KHÔNG thêm `#[specta::specta]` vì tauri-specta 2.0.0-rc.30 đọc `#[tauri::command]` trực tiếp, CHG-010):
+// #[tauri::command]
 // pub async fn dev_set_params(state: State<'_, AppState>, session_id: String, patch: serde_json::Value,
 //                             label: Option<String>, coalesce_key: Option<String>) -> IpcResult<ParamsVersion> {
 //     ipc_guard("dev_set_params", || async move { ... }).await
@@ -179,6 +180,7 @@ pub enum JobKind {
 pub enum JobState { Queued, Running, Paused, Done, Failed, Cancelled }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "job://paused")]
 #[serde(rename_all = "camelCase")]
 pub struct JobPaused { pub job_id: JobId, pub reason: String /* user|disk|permission|conflict */ }
 // job://queue-changed: payload JobQueueState do SPEC-U08 định nghĩa (contracts/batch_types.rs)
@@ -187,21 +189,25 @@ pub struct JobPaused { pub job_id: JobId, pub reason: String /* user|disk|permis
 #[serde(rename_all = "camelCase")]
 pub struct JobBrief { pub job_id: JobId, pub kind: JobKind, pub done: u32, pub total: u32 }
 
-/// Sự kiện job (typed event, tauri-specta). Tên đề xuất "job://progress" — xem Q-F04-04.
+/// Sự kiện job (typed event, tauri-specta). Bắt buộc đặt `event_name` tường minh (Q-F04-04 đã đóng, CHG-010).
 #[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "job://progress")]
 #[serde(rename_all = "camelCase")]
 pub struct JobProgress { pub job_id: JobId, pub kind: JobKind, pub done: u32, pub total: u32,
                          pub eta_s: Option<f32>, pub current: Option<String> /* imageId, không phải path */ }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "job://done")]
 #[serde(rename_all = "camelCase")]
 pub struct JobDone { pub job_id: JobId, pub summary: serde_json::Value /* ≤ 16 KB */ }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "job://failed")]
 #[serde(rename_all = "camelCase")]
 pub struct JobFailed { pub job_id: JobId, pub error: IpcError, pub image_id: Option<String> }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "job://cancelled")]
 #[serde(rename_all = "camelCase")]
 pub struct JobCancelled { pub job_id: JobId }
 
@@ -222,7 +228,7 @@ pub trait JobRegistry: Send + Sync {
     fn list(&self) -> Vec<JobBrief>;
 }
 
-// #[tauri::command] #[specta::specta]
+// #[tauri::command]
 // pub async fn job_cancel(job_id: JobId) -> IpcResult<()>;
 
 // ───────────────────────────── Event phiên (version) ─────────────────────────────
@@ -232,16 +238,27 @@ pub trait JobRegistry: Send + Sync {
 pub enum ChangeSource { Ui, Undo, Redo, Preset, Auto, Snapshot, Reset }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "dev://params-changed")]
 #[serde(rename_all = "camelCase")]
 pub struct DevParamsChanged { pub session_id: String, pub version: u32, pub source: ChangeSource }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
+#[tauri_specta(event_name = "dev://degraded")]
 #[serde(rename_all = "camelCase")]
 pub struct DevDegraded { pub session_id: String, pub reason: DegradeReason }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum DegradeReason { GpuLost, CpuFallback, LowMemory }
+
+// ───────────────────────────── Kênh nhị phân (Channel<Bin>) ─────────────────────────────
+
+/// Newtype cho raw bytes qua `tauri::ipc::Channel<Bin>` (tham số top-level; CHG-010).
+/// `InvokeResponseBody` không implement `specta::Type`; `Bin` implement `tauri::ipc::IpcResponse`
+/// trả `InvokeResponseBody::Raw(Vec<u8>)` với `#[specta(transparent)]` + `#[specta(type = Any)]`.
+#[derive(Debug, Clone, Type)]
+#[specta(transparent)]
+pub struct Bin(#[specta(type = specta::datatype::Any)] pub Vec<u8>);
 
 // ───────────────────────────── Builder ─────────────────────────────
 
@@ -252,5 +269,6 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
     //   .typ::<IpcError>()
     unimplemented!()
 }
-// tools/gen-contracts: builder().export(specta_typescript::Typescript::default()
-//     .bigint(BigIntExportBehavior::Fail) /* REQ-F04-06 */, "ui/src/lib/ipc/bindings.ts")
+// tools/gen-contracts: builder().export(specta_typescript::Typescript::default(), "ui/src/lib/ipc/bindings.ts")
+// Lưu ý (CHG-010): `BigIntExportBehavior` đã bị gỡ ở specta-typescript 0.0.16; BigInt (u64/i64/usize/...)
+// mặc định Fail (REQ-F04-06). Cấm gọi `dangerously_cast_bigints_to_number()`.
