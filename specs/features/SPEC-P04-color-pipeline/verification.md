@@ -38,7 +38,12 @@ date:
 | Đổi profile → frame | ≤ 100 ms (B) | | | |
 
 ## 3. Golden/Ảnh
-- Báo cáo spike moxcms (T-P04-08): năng lực ghi ICC ___ · LUT profile ___ · ΔE vs lcms2 ___ → quyết định Q-P04-05: ___
+- Báo cáo spike moxcms (T-P04-08, `spikes/moxcms-eval`, `moxcms 0.9.3` vs `lcms2 6.3.0`):
+  - **License (BOM / Hiến chương 8.1):** `moxcms 0.9.3` = `BSD-3-Clause OR Apache-2.0` (phụ thuộc truyền tiếp: `pxfm 0.2.2` `BSD-3-Clause OR Apache-2.0`, `num-traits 0.2.19` `MIT OR Apache-2.0`), đạt `cargo deny check licenses bans sources` với `deny.toml`; chưa thêm vào crate sản phẩm (chỉ trong `spikes/moxcms-eval`). `lcms2 6.3.0` (`MIT`) chỉ dùng đối chiếu.
+  - **Năng lực ghi ICC:** Ghi ICC **v4.4** (~648–676 B) hợp lệ cho cả 4 không gian xuất (`LiteRAW sRGB`, `LiteRAW Display P3`, `LiteRAW AdobeRGB-compatible (1998)`, `LiteRAW Rec.2020 (gamma 2.4)`), `lcms2` đọc hợp lệ (`is_matrix_shaper = true`), sai số colorant `≤ 7.6e-6` (ngưỡng `≤ 1e-4`), mô tả/bản quyền trung tính. **Giới hạn:** `moxcms 0.9.3` **không ghi ICC v2** (`writer.rs` tự nâng `< V4_0` lên `V4_0`), nhưng **đọc ICC v2** tốt (đã kiểm trên `lcms2` v2.4 sRGB: mean ΔE00 `0.0032`, max `0.0541`).
+  - **LUT profile (`mAB `/`mBA `):** Đọc và biến đổi 2 chiều tốt trên profile màn hình LUT v4 tổng hợp 17³ (`A2B1 = mAB `, `B2A1 = mBA `, `lcms2.is_clut = true`), dùng `features = ["options"]`, `prefer_fixed_point: false`, `InterpolationMethod::Tetrahedral`, `BarycentricWeightScale::High`.
+  - **Độ chính xác ΔE2000 vs `lcms2` (lưới 17³ = 4 913 điểm, f32, RelativeColorimetric, BPC tắt):** Matrix/TRC (sRGB v4/v2.4, Display P3, AdobeRGB-compat, Rec.2020 γ2.4, cả 2 chiều) mean `0.0026–0.0032`, p95 `≤ 0.0080`, max `≤ 0.0569`; LUT monitor `mBA`/`mAB` mean `0.0022–0.0025`, p95 `≤ 0.0065`, max `≤ 0.0579` — tất cả đạt ngưỡng REQ-P04-13 / AC-P04-06 (`mean ≤ 0.1`, `max ≤ 0.5`). Thời gian bake LUT f32 CPU (release): 33³ `0.84–1.89 ms` (ngân sách `≤ 30 ms`), 65³ `3.10–4.15 ms` (ngân sách `≤ 150 ms`).
+  - **Quyết định Q-P04-05:** **Đạt — giữ phương án mặc định ship `moxcms 0.9.3`** cho T-P04-09 (bật feature `options`, `Tetrahedral` + `BarycentricWeightScale::High`, xuất ICC v4.4; không cần fallback `lcms2` runtime hay `tools/icc-gen` trừ khi cần xuất ICC v2 cũ).
 - ColorChecker SYN-CC: Luther max ___ · phi-Luther mean ___
 - ColorChecker CC-RAW (`vn_neutral` v1 / `camera_matrix` báo cáo): bảng body × illuminant ___; ô da 1–2 (hue Lab, C*) ___
 - WebView2 color management (Q-P04-07, colorimeter): ___

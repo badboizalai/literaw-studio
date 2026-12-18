@@ -89,7 +89,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Opus đọc báo cáo → cập nhật Q-P04-05)
 - **Test trước:** kịch bản đo: 17³ lưới, sRGB/P3/AdobeRGB/Rec.2020 + 1 LUT profile; ΔE moxcms vs lcms2
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #32)
 
 ## T-P04-09 — `icc.rs`: transform cache + bake LUT 33³/65³ + `icc_bytes_for`
 - **Refs:** REQ-P04-13, -21, AC-P04-06, AC-P04-15
