@@ -23,11 +23,12 @@ per face: faceId u64, n u16 (=478), pad u16, then n × (x f32, y f32, z f32) chu
 | `A02` FaceAnalysis | Ai | A01 | `ai.face` (group_mode, thresholds) | High (+ AiResultCache đĩa) | output `FaceSet` |
 - N14/N15 thêm input `A02` (qua M04 `A03`/`A04`). `PathToNodeMap`: `/ai/face/*` → A02.
 
-## 4. Sidecar (CHG-002, REQ-P13-27…30 — spec Q7)
+## 4. Sidecar (CHG-002, REQ-P13-27…32 — spec Q7)
 ```json
-"retouch": { "layers": [ { "type": "skin_smooth", "face_ref": { "faceId": "9f3c…", "bboxNorm": [0.41, 0.22, 0.12, 0.18] }, "params": { } } ] },
-"ai": { "face": { "group_mode": false, "max_landmark_faces": 16 } }
+"params": { "ai": { "face": { "group_mode": false, "max_landmark_faces": 16 } } },
+"retouch": { "layers": [ { "type": "skin_smooth", "face_ref": { "faceId": "9f3c…", "bboxNorm": [0.41, 0.22, 0.12, 0.18] }, "params": { } } ] }
 ```
+- Tham chiếu hợp đồng: `SPEC-P13/contracts/sidecar.schema.json` (`$id` `https://literaw.app/schema/sidecar/3.json`, `$defs/face_ref`) và `SPEC-P02/contracts/params.schema.json` (`$id` `https://literaw.app/schema/params/2.json`, `params.ai.face`, `retouch`).
 - Sidecar **không** lưu landmark (chỉ `faceId` + hộp để ghép lại); landmark tái tạo từ cache/tính lại (xác định).
 - Mask AI tham chiếu mặt (06_DATA_MODEL `ai.face_index`) → thay bằng `face_ref` (CHG-002: bỏ `face_index`; `migrate_v1_to_v2` đặt `faceId: "legacy:k"`, ghép theo `faceId` rồi IoU ≥ 0,5, không ghép được → `unbound`, không xoá).
 
