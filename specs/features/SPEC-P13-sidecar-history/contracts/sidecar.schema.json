@@ -46,8 +46,18 @@
     },
     "params": { "$ref": "https://literaw.app/schema/params/2.json" },
     "heal": { "$ref": "https://literaw.app/schema/params/2.json#/properties/heal", "description": "Phong bì heal do P02 params/2 định nghĩa (ops ≤ 1000); schema từng op theo SPEC-M06 heal.schema.json (REQ-P13-36, DEC-160). Lưu ở gốc tài liệu, không lồng trong params. Mặc định rỗng." },
-    "masks": { "$ref": "https://literaw.app/schema/params/2.json#/properties/masks" },
-    "retouch": { "$ref": "https://literaw.app/schema/params/2.json#/properties/retouch" },
+    "masks": {
+      "allOf": [
+        { "$ref": "https://literaw.app/schema/params/2.json#/properties/masks" },
+        { "items": { "$ref": "#/$defs/ai_owner" } }
+      ]
+    },
+    "retouch": {
+      "allOf": [
+        { "$ref": "https://literaw.app/schema/params/2.json#/properties/retouch" },
+        { "properties": { "layers": { "items": { "$ref": "#/$defs/ai_owner" } } } }
+      ]
+    },
     "history": {
       "type": "object",
       "required": ["head", "entries"],
@@ -97,7 +107,14 @@
       "properties": {
         "faceId": { "type": "string", "pattern": "^([0-9a-f]{16,32}|legacy:[0-9]+)$", "description": "legacy:k chỉ do migrate_v1_to_v2 sinh (REQ-P13-34)" },
         "bboxNorm": { "type": ["array", "null"], "minItems": 4, "maxItems": 4, "items": { "type": "number", "minimum": 0, "maximum": 1 }, "description": "[x,y,w,h]; null chỉ với legacy:k" }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "faceId": { "pattern": "^legacy:[0-9]+$" } } },
+          "then": { "properties": { "bboxNorm": { "type": "null" } } },
+          "else": { "properties": { "bboxNorm": { "type": "array" } } }
+        }
+      ]
     },
     "ai_mask_ref": {
       "type": "object",
@@ -135,8 +152,18 @@
           "type": "object",
           "properties": {
             "params": { "$ref": "https://literaw.app/schema/params/2.json" },
-            "masks": { "$ref": "https://literaw.app/schema/params/2.json#/properties/masks" },
-            "retouch": { "$ref": "https://literaw.app/schema/params/2.json#/properties/retouch" },
+            "masks": {
+              "allOf": [
+                { "$ref": "https://literaw.app/schema/params/2.json#/properties/masks" },
+                { "items": { "$ref": "#/$defs/ai_owner" } }
+              ]
+            },
+            "retouch": {
+              "allOf": [
+                { "$ref": "https://literaw.app/schema/params/2.json#/properties/retouch" },
+                { "properties": { "layers": { "items": { "$ref": "#/$defs/ai_owner" } } } }
+              ]
+            },
             "heal": { "$ref": "https://literaw.app/schema/params/2.json#/properties/heal" }
           }
         }

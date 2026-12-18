@@ -34,7 +34,7 @@ pub struct SidecarDoc {
     pub process_version: u32,
     pub source: SourceInfo,
     pub meta: Meta,
-    pub params: literaw_core_params::DevelopParams,   // gồm masks/retouch in-memory (Q-P13-04)
+    pub params: literaw_core_params::DevelopParams,   // gồm masks/retouch/heal in-memory (DEC-160)
     pub history: History,
     pub snapshots: Vec<Snapshot>,
     /// Các path params lạ đã tách ra trước khi deserialize typed (P02 deny_unknown_fields).
@@ -60,6 +60,7 @@ pub struct Meta { pub rating: Option<u8> /* 0..=5; loại = flag Reject (CHG-004
 
 /// Tham chiếu mặt (REQ-P13-27): không face_index/landmark/pixel. `legacy:k` + bbox None chỉ do migrate v1→v2.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FaceRef { pub face_id: String, pub bbox_norm: Option<[f32; 4]> }
 /// Phong bì mask AI (REQ-P13-28). Không chứa `face_ref`: `face_ref` nằm ở cấp mask/layer sở hữu `ai` (DEC-151),
 /// bắt buộc khi task = FaceParts, cấm với Person/Subject/Sky.
@@ -201,7 +202,7 @@ pub fn apply_ops(doc: &mut Value, ops: &[PatchOp], verify_old: bool) -> Result<(
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Snapshot { pub id: String, pub name: String, pub created: String, pub state: SnapshotState }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct SnapshotState { #[serde(default)] pub params: Value, #[serde(default)] pub masks: Value, #[serde(default)] pub retouch: Value }
+pub struct SnapshotState { #[serde(default)] pub params: Value, #[serde(default)] pub masks: Value, #[serde(default)] pub retouch: Value, #[serde(default)] pub heal: Value }
 
 // ───────────────────────────── Lỗi → IPC ─────────────────────────────
 
