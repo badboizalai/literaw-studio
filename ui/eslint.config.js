@@ -19,6 +19,9 @@ export default [
     files: ["src/**/*.{svelte,ts}"],
     ignores: ["**/*.test.*", "**/*.spec.*", "**/*.stories.*", "src/lib/i18n/keys.gen.ts"],
     plugins: { literaw },
-    rules: { "literaw/no-literal-ui-string": "error" },
+    rules: {
+      "literaw/no-literal-ui-string": "error",
+      "literaw/require-help-key": "error",
+    },
   },
 ];

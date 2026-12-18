@@ -20,5 +20,6 @@ export default {
   meta: { name: "eslint-plugin-literaw", version: "0.1.0" },
   rules: {
     "no-literal-ui-string": await loadTsRule("./rules/no-literal-ui-string.ts"),
+    "require-help-key": await loadTsRule("./rules/require-help-key.ts"),
   },
 };

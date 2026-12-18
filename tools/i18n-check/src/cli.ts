@@ -1,4 +1,4 @@
-// CLI: `pnpm i18n:check [--root DIR] [--config FILE] [--json] [--report] [--verbose]`. Exit 1 on any error-level finding.
+// CLI: `pnpm i18n:check [--root DIR] [--config FILE] [--json] [--report] [--scan-source] [--verbose]`. Exit 1 on any error-level finding.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { check, formatReport, type Config } from "./check.ts";
@@ -13,7 +13,8 @@ const cfgPath = resolve(opt("--config", new URL("../i18n-check.config.json", imp
 const cfg = JSON.parse(readFileSync(cfgPath, "utf8")) as Config;
 
 const t0 = performance.now();
-const diags = check(root, cfg);
+const scanSource = args.includes("--scan-source");
+const diags = check(root, cfg, { scanSource });
 const verbose = args.includes("--verbose");
 const report = args.includes("--report");
 if (args.includes("--json")) {
