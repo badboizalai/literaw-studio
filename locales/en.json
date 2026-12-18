@@ -27,6 +27,32 @@
         "tooltip_long": "The profile defines how RAW data becomes colour before any of your edits. When to use: First step on a RAW; Portrait for skin, Landscape for scenery. Typical values: Neutral/Standard as general base; Portrait for people; film sims for film looks. Watch out: Changing profile after heavy edits shifts colours a lot; choose early.",
         "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
       },
+      "intensity": {
+        "label": "Profile intensity",
+        "tooltip_short": "Drag to weaken or strengthen the camera profile (0–200%).",
+        "tooltip_long": "Blends between the base camera matrix and the selected profile. When to use: When a profile looks good but is slightly too strong, or to boost its look. Typical values: 100% by default; 50–80% to keep skin natural. Watch out: Values above 100% can oversaturate already vivid areas.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "import_dcp": {
+        "label": "Import DCP…",
+        "tooltip_short": "Use a DCP colour profile you are licensed to use. LiteRAW does not bundle third-party DCPs.",
+        "tooltip_long": "Import a DNG Camera Profile (.dcp) file from your computer to apply to RAW photos. When to use: When you have a custom ColorChecker-calibrated DCP or a licensed profile for your camera body. Typical values: Pick a .dcp file matching your camera model. Watch out: Only use DCPs you have rights to use; embedded ToneCurve is ignored in favour of LiteRAW's DRT.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "name": {
+        "camera_matrix": {
+          "label": "Camera Matrix",
+          "tooltip_short": "Direct base rendering from the camera's DNG calibration matrix without a LUT."
+        },
+        "vn_neutral": {
+          "label": "VN Neutral",
+          "tooltip_short": "Default neutral portrait profile with natural skin tones and accurate colour."
+        },
+        "vn_portrait_soft": {
+          "label": "VN Portrait Soft",
+          "tooltip_short": "Soft portrait profile with gentler skin transitions and smoother highlights."
+        }
+      },
       "lut": {
         "label": "Colour LUT",
         "tooltip_short": "Apply a ready-made colour table (.cube) for an instant style.",
@@ -1226,6 +1252,8 @@
       "sidecar_locked": "Settings file is locked by another session.",
       "sidecar_write": "Could not save settings file. Check permissions or disk space.",
       "preset_invalid": "The preset is invalid or corrupted.",
+      "profile_invalid": "The colour profile (.dcp or .lrprofile) is invalid or corrupted.",
+      "icc_invalid": "The ICC profile is invalid or unsupported.",
       "export_disk": "Disk is full. Free some space and try again.",
       "license_invalid": "License is invalid.",
       "license_expired": "License has expired.",
