@@ -10,8 +10,8 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
 | AC-P04-01 | REQ-P04-02, -03 | TC-UNIT-COLOR-004, -005, -006 | Đạt (`cargo test -p literaw-color`, T-P04-01) | PR #18; `crates/literaw-color/src/{primaries,cat}.rs` |
-| AC-P04-02 | REQ-P04-04, -05 | TC-UNIT-COLOR-015, -016 | Chưa chạy | |
-| AC-P04-03 | REQ-P04-06, -07 | TC-UNIT-COLOR-017 | Chưa chạy | |
+| AC-P04-02 | REQ-P04-04, -05 | TC-UNIT-COLOR-015, -016 | Đạt (`cargo test -p literaw-color`, T-P04-03) | `crates/literaw-color/src/dng.rs` |
+| AC-P04-03 | REQ-P04-06, -07 | TC-UNIT-COLOR-017 | Đạt (`cargo test -p literaw-color`, T-P04-03) | `crates/literaw-color/src/dng.rs` |
 | AC-P04-04 | REQ-P04-08 | TC-UNIT-COLOR-018 | Đạt (`cargo test -p literaw-color`, T-P04-04; CHG-011); V-01 chờ Imaging | `crates/literaw-color/src/gamut.rs` |
 | AC-P04-05 | REQ-P04-09..11 | TC-UNIT-COLOR-019, TC-GOLD-COLOR-003, TC-INT-COLOR-002 | Chưa chạy | |
 | AC-P04-06 | REQ-P04-12, -13 | TC-GOLD-COLOR-004, TC-UNIT-COLOR-009, -020 | Chưa chạy | |
