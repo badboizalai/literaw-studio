@@ -23,7 +23,7 @@ date:
 | AC-P13-12 | REQ-P13-15 | TC-UNIT-SIDE-011 | Chưa chạy | |
 | AC-P13-13 | REQ-P13-16 | TC-UNIT-SIDE-012 | Một phần: TC-UNIT-SIDE-012 đạt (T-P13-02); cảnh báo `common.sidecar.source_changed` ở UI chưa nối | `cargo test -p literaw-io --test sidecar_load` |
 | AC-P13-14 | REQ-P13-17, -18 | TC-UNIT-SIDE-005 | Chưa chạy | |
-| AC-P13-15 | REQ-P13-19 | TC-UNIT-SIDE-013, TC-INT-IPC-012, TC-UNIT-UI-004 | Chưa chạy | |
+| AC-P13-15 | REQ-P13-19 | TC-UNIT-SIDE-013, TC-INT-IPC-012, TC-UNIT-UI-004 | Một phần: TC-UNIT-SIDE-013 phần ops đạt (T-P13-09); model-based, TC-INT-IPC-012, TC-UNIT-UI-004 chưa chạy | `cargo test -p literaw-io --test sidecar_history` |
 | AC-P13-16 | REQ-P13-20 | TC-UNIT-SIDE-005, TC-PERF-SIDE-002 | Chưa chạy | |
 | AC-P13-17 | REQ-P13-21, -22 | TC-UNIT-SIDE-014, TC-E2E-008 | Chưa chạy | |
 | AC-P13-18 | REQ-P13-23 | TC-UNIT-SIDE-015 | Một phần: TC-UNIT-SIDE-015 đạt (T-P13-CHG4-01); phần `lib_set_rating`/Recycle Bin chưa chạy | `cargo test -p literaw-io --test sidecar_doc` |
