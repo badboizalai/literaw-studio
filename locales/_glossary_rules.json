@@ -1,0 +1,194 @@
+{
+  "$comment": "I18N-GLOSSARY rules (SPEC-F05 REQ-F05-24, FR-163). Derived from docs/02-ba/05_GLOSSARY.md (core photography & retouch terms).",
+  "forbid": [
+    {
+      "id": "GL-001",
+      "locale": "vi",
+      "pattern": "\\bexposure\\b",
+      "unless": "\\(Exposure\\)",
+      "preferred": "Phơi sáng"
+    },
+    {
+      "id": "GL-002",
+      "locale": "vi",
+      "pattern": "\\bcontrast\\b",
+      "unless": "\\(Contrast\\)",
+      "preferred": "Tương phản"
+    },
+    {
+      "id": "GL-003",
+      "locale": "vi",
+      "pattern": "\\bhighlights?\\b",
+      "unless": "\\(Highlights?\\)",
+      "preferred": "Vùng sáng"
+    },
+    {
+      "id": "GL-004",
+      "locale": "vi",
+      "pattern": "\\bshadows?\\b",
+      "unless": "\\(Shadows?\\)",
+      "preferred": "Vùng tối"
+    },
+    {
+      "id": "GL-005",
+      "locale": "vi",
+      "pattern": "\\bwhites\\b",
+      "unless": "\\(Whites\\)",
+      "preferred": "Điểm trắng"
+    },
+    {
+      "id": "GL-006",
+      "locale": "vi",
+      "pattern": "\\bblacks\\b",
+      "unless": "\\(Blacks\\)",
+      "preferred": "Điểm đen"
+    },
+    {
+      "id": "GL-007",
+      "locale": "vi",
+      "pattern": "\\bwhite\\s+balance\\b",
+      "unless": "\\(White\\s+[Bb]alance\\)",
+      "preferred": "Cân bằng trắng"
+    },
+    {
+      "id": "GL-008",
+      "locale": "vi",
+      "pattern": "\\btemperature\\b",
+      "unless": "\\(Temperature\\)",
+      "preferred": "Nhiệt độ màu"
+    },
+    {
+      "id": "GL-009",
+      "locale": "vi",
+      "pattern": "\\btint\\b",
+      "unless": "\\(Tint\\)",
+      "preferred": "Sắc thái"
+    },
+    {
+      "id": "GL-010",
+      "locale": "vi",
+      "pattern": "\\btexture\\b",
+      "unless": "\\(Texture\\)",
+      "preferred": "Kết cấu"
+    },
+    {
+      "id": "GL-011",
+      "locale": "vi",
+      "pattern": "\\bclarity\\b",
+      "unless": "\\(Clarity\\)",
+      "preferred": "Độ rõ nét cục bộ"
+    },
+    {
+      "id": "GL-012",
+      "locale": "vi",
+      "pattern": "\\bdehaze\\b",
+      "unless": "\\(Dehaze\\)",
+      "preferred": "Khử sương mù"
+    },
+    {
+      "id": "GL-013",
+      "locale": "vi",
+      "pattern": "\\bvibrance\\b",
+      "unless": "\\(Vibrance\\)",
+      "preferred": "Độ rực màu"
+    },
+    {
+      "id": "GL-014",
+      "locale": "vi",
+      "pattern": "\\bsaturation\\b",
+      "unless": "\\(Saturation\\)",
+      "preferred": "Độ bão hòa"
+    },
+    {
+      "id": "GL-018",
+      "locale": "vi",
+      "pattern": "\\bhistogram\\b",
+      "unless": "\\(Histogram\\)",
+      "preferred": "Biểu đồ phân bố sáng"
+    },
+    {
+      "id": "GL-019",
+      "locale": "vi",
+      "pattern": "\\bclipping\\b",
+      "unless": "\\(Clipping\\)",
+      "preferred": "Cắt xén sáng"
+    },
+    {
+      "id": "GL-022",
+      "locale": "vi",
+      "pattern": "\\btone\\s+curve\\b",
+      "unless": "\\(Tone\\s+[Cc]urve\\)",
+      "preferred": "Đường cong tông màu"
+    },
+    {
+      "id": "GL-027",
+      "locale": "vi",
+      "pattern": "\\bhue\\b",
+      "unless": "\\(Hue\\)",
+      "preferred": "Sắc độ"
+    },
+    {
+      "id": "GL-028",
+      "locale": "vi",
+      "pattern": "\\bluminance\\b",
+      "unless": "\\(Luminance\\)",
+      "preferred": "Độ sáng màu"
+    },
+    {
+      "id": "GL-029",
+      "locale": "vi",
+      "pattern": "\\bcolor\\s+grading\\b",
+      "unless": "\\(Color\\s+[Gg]rading\\)",
+      "preferred": "Phân màu"
+    },
+    {
+      "id": "GL-059",
+      "locale": "vi",
+      "pattern": "\\bsharpening\\b",
+      "unless": "\\(Sharpening\\)",
+      "preferred": "Làm nét"
+    },
+    {
+      "id": "GL-063",
+      "locale": "vi",
+      "pattern": "\\bnoise\\s+reduction\\b",
+      "unless": "\\(Noise\\s+[Rr]eduction\\)",
+      "preferred": "Giảm nhiễu"
+    },
+    {
+      "id": "GL-072",
+      "locale": "vi",
+      "pattern": "\\bvignette\\b",
+      "unless": "\\(Vignette\\)",
+      "preferred": "Tối góc"
+    },
+    {
+      "id": "GL-073",
+      "locale": "vi",
+      "pattern": "\\bcrop\\b",
+      "unless": "\\(Crop\\)",
+      "preferred": "Cắt ảnh"
+    },
+    {
+      "id": "GL-096",
+      "locale": "vi",
+      "pattern": "\\bskin\\s+smoothing\\b",
+      "unless": "\\(Skin\\s+[Ss]moothing\\)",
+      "preferred": "Làm mịn da"
+    },
+    {
+      "id": "GL-099",
+      "locale": "vi",
+      "pattern": "\\bfrequency\\s+separation\\b",
+      "unless": "\\(Frequency\\s+[Ss]eparation\\)",
+      "preferred": "Tách tần số"
+    },
+    {
+      "id": "GL-174",
+      "locale": "vi",
+      "pattern": "\\bexport\\b",
+      "unless": "\\(Export\\)",
+      "preferred": "Xuất ảnh"
+    }
+  ]
+}

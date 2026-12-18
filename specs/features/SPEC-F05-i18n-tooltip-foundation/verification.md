@@ -13,7 +13,7 @@ date:
 | AC-F05-02 | REQ-F05-02 | TC-UNIT-I18N-006 | Chưa chạy | |
 | AC-F05-03 | REQ-F05-03, -08 | TC-UNIT-I18N-001, TC-UNIT-I18N-002 | Đạt (T-F05-02, vitest 28/28) | |
 | AC-F05-04 | REQ-F05-04, -05 | TC-UNIT-I18N-011, -012, -013 | -011 đạt (T-F05-02); -012, -013 đạt (T-F05-03, `tools/i18n-check/tests/rules.test.ts`); dữ liệu thật: 0 lỗi length/anchor | |
-| AC-F05-05 | REQ-F05-06 | TC-UNIT-I18N-003 | TC-UNIT-I18N-003 pass (T-F05-03, rules.test.ts); dữ liệu thật FAIL như dự kiến: 2 key × 2 locale (`batch.rename.pattern.tooltip_long`, `export.file.naming.tooltip_long`, `{seq:3}`), mức warn tới T-F05-05 | |
+| AC-F05-05 | REQ-F05-06 | TC-UNIT-I18N-003 | Đạt (T-F05-05: escape ICU cho 2 key × 2 locale, bật `schema.enforce` và `placeholder.enforce` = `error`, 0 lỗi trên dữ liệu thật, vitest 48/48) | |
 | AC-F05-06 | REQ-F05-07 | TC-UNIT-I18N-007, TC-UNIT-I18N-010 | Chưa chạy | |
 | AC-F05-07 | REQ-F05-09, -10 | TC-UNIT-I18N-014 | Chưa chạy | |
 | AC-F05-08 | REQ-F05-11 | TC-UNIT-TIP-001 (cần sửa mô tả theo Q-F05-01), TC-UNIT-I18N-015 | Chưa chạy | |
@@ -26,7 +26,7 @@ date:
 | AC-F05-15 | REQ-F05-20 | TC-UNIT-I18N-009, TC-E2E-I18N-002 | -009 đạt (T-F05-02); E2E chưa chạy | |
 | AC-F05-16 | REQ-F05-21, -23 | TC-UNIT-I18N-010, TC-E2E-I18N-002 | -010 (phần meta) đạt (T-F05-02); E2E chưa chạy | |
 | AC-F05-17 | REQ-F05-22 | TC-INT-I18N-001 | Chưa chạy | |
-| AC-F05-18 | REQ-F05-24 | TC-UNIT-I18N-008, TC-UNIT-I18N-016 | Chưa chạy | |
+| AC-F05-18 | REQ-F05-24 | TC-UNIT-I18N-008, TC-UNIT-I18N-016 | Đạt (T-F05-04, `tools/i18n-check/tests/orphan-glossary.test.ts`, vitest 56/56); `_glossary_rules.json` 27 thuật ngữ từ `05_GLOSSARY.md`, mức warn tới string freeze (12 cảnh báo trên `locales/vi.json`) | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-I18N-011…017 (017: `tooltip.mode` on/shift/off + `delay_ms` mặc định 400, CHG-009), TC-UNIT-TIP-007…009, TC-INT-I18N-001, TC-E2E-I18N-001…002, TC-E2E-TIP-001…002, TC-PERF-I18N-001. Sửa mô tả TC-UNIT-TIP-001 (key `tooltip.<id>.title/.desc` → `<module>.<tool>.<field>.{label,tooltip_short,tooltip_long,guide_anchor}`).
 

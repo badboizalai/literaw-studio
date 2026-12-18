@@ -37,17 +37,21 @@
     },
     "enforce": "warn",
     "exempt": [
-      "app.shell.placeholder"
+      "common.shell.placeholder"
     ]
   },
   "schema": {
-    "enforce": "warn",
+    "enforce": "error",
     "metaFile": "locales/_meta.json"
   },
   "guide": {
     "dir": "docs/05-ux/user-guide/vi"
   },
   "placeholder": {
+    "enforce": "error"
+  },
+  "glossary": {
+    "file": "locales/_glossary_rules.json",
     "enforce": "warn"
   },
   "todoMarker": "@todo",
@@ -86,7 +90,8 @@
     "SCHEMA_VIOLATION",
     "EMPTY_VALUE",
     "META_INVALID",
-    "META_MISSING"
+    "META_MISSING",
+    "GLOSSARY_VIOLATION"
   ],
   "unicode": {
     "requireNFC": true
