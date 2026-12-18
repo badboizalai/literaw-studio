@@ -27,7 +27,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARAM-001
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #36)
 
 ## T-P02-03 — Kiểm i18n của `x-literaw.i18n` + danh sách key chờ
 - **Refs:** REQ-P02-02, AC-P02-02, `contracts/path-to-node.md §3`
@@ -37,7 +37,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-UNIT-PARAM-002
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #44)
 
 ## T-P02-04 — Sparse to/from JSON + canonical bytes + `params_hash`
 - **Refs:** REQ-P02-04, REQ-P02-05, AC-P02-03, AC-P02-04

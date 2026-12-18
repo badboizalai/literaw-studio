@@ -16,9 +16,11 @@ literaw-ai = { workspace = true }
 literaw-retouch = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+schemars = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+jsonschema = "0.66.1"
 proptest = "1"
 
 [lints]

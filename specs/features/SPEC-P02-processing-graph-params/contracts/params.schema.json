@@ -1,1062 +1,887 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://literaw.app/schema/params/2.json",
-  "title": "DevelopParams v2 (SPEC-P02)",
-  "description": "Mô hình tham số Develop. Bản đề xuất (Draft) — bản thật sinh từ Rust (schemars) và CI so diff. Biểu diễn lưu trữ là sparse: trường bằng default có thể vắng. Mọi lá có x-literaw: node, neutral, step, unit, i18n (tool-leaf SPEC-F05 hoặc null = key chờ bổ sung), tier, amount (lerp|lerp_points|scale|none). default = default cho RAW; x-literaw.default_rgb nếu khác cho ảnh RGB.",
-  "type": "object",
-  "additionalProperties": false,
-  "x-literaw-schema-version": 2,
-  "properties": {
-    "wb": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "mode": {
-          "enum": [
-            "as_shot",
-            "auto",
-            "custom",
-            "picker"
-          ],
-          "default": "as_shot",
-          "description": "as_shot: dùng WB máy; custom/picker: dùng temp_k/tint",
-          "x-literaw": {
-            "node": "N05",
-            "neutral": "as_shot",
-            "i18n": null,
-            "tier": "basic",
-            "amount": "discrete",
-            "default_rgb": "as_shot"
-          }
-        },
-        "temp_k": {
-          "type": "integer",
-          "minimum": 2000,
-          "maximum": 50000,
-          "default": 5500,
-          "description": "Chỉ có hiệu lực khi mode ∈ {custom, picker}; default là giá trị hiển thị, as-shot tính từ metadata",
-          "x-literaw": {
-            "node": "N05",
-            "neutral": 5500,
-            "step": 50,
-            "unit": "K",
-            "i18n": "edit.basic.temperature",
-            "tier": "oneclick",
-            "amount": "lerp_mired"
-          }
-        },
-        "tint": {
-          "type": "integer",
-          "minimum": -150,
-          "maximum": 150,
-          "default": 0,
-          "x-literaw": {
-            "node": "N05",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.basic.tint",
-            "tier": "basic",
-            "amount": "lerp"
-          }
-        }
-      },
-      "default": {},
-      "description": "Cân bằng trắng (P05)",
-      "x-literaw": {
-        "node": "N05"
-      }
-    },
-    "profile": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "type": "string",
-          "pattern": "^(camera_matrix|vn_neutral|camera_[a-z0-9_]+|dcp:[0-9a-f]{16,64})$",
-          "default": "vn_neutral",
-          "x-literaw": {
-            "node": "N06",
-            "neutral": "vn_neutral",
-            "i18n": "edit.profile.camera",
-            "tier": "basic",
-            "amount": "discrete"
-          }
-        },
-        "intensity": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 200,
-          "default": 100,
-          "x-literaw": {
-            "node": "N06",
-            "neutral": 100,
-            "step": 1,
-            "unit": "%",
-            "i18n": null,
-            "tier": "advanced",
-            "amount": "lerp"
-          }
-        }
-      },
-      "default": {},
-      "description": "Camera profile → working space (P04)",
-      "x-literaw": {
-        "node": "N06"
-      }
-    },
-    "exposure": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "ev": {
-          "type": "number",
-          "minimum": -5,
-          "maximum": 5,
-          "default": 0,
-          "x-literaw": {
-            "node": "N07",
-            "neutral": 0,
-            "step": 0.01,
-            "unit": "EV",
-            "i18n": "edit.basic.exposure",
-            "tier": "oneclick",
-            "amount": "lerp"
-          }
-        },
-        "hl_reconstruct": {
-          "enum": [
-            "off",
-            "clip",
-            "opposed"
-          ],
-          "default": "opposed",
-          "x-literaw": {
-            "node": "N04",
-            "neutral": "opposed",
-            "i18n": null,
-            "tier": "advanced",
-            "amount": "discrete",
-            "default_rgb": "off"
+  "$defs": {
+    "curve_points": {
+      "default": [],
+      "description": "Điểm điều khiển [x,y]; rỗng = identity; nếu khác rỗng: ≥ 2 điểm, x tăng nghiêm ngặt (kiểm trong validate(), P06 PCHIP).",
+      "items": {
+        "items": false,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
           },
-          "description": ""
-        }
+          {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          }
+        ],
+        "type": "array"
       },
-      "default": {},
-      "description": "Phơi sáng + phục hồi vùng cháy (P05)",
-      "x-literaw": {
-        "node": "N07"
-      }
+      "maxItems": 16,
+      "type": "array"
     },
-    "tone": {
-      "type": "object",
+    "grading_wheel": {
       "additionalProperties": false,
       "properties": {
-        "highlights": {
-          "type": "integer",
-          "minimum": -100,
-          "maximum": 100,
+        "h": {
           "default": 0,
-          "x-literaw": {
-            "node": "N08",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.basic.highlights",
-            "tier": "basic",
-            "amount": "lerp"
-          }
-        },
-        "shadows": {
+          "maximum": 360,
+          "minimum": 0,
           "type": "integer",
-          "minimum": -100,
-          "maximum": 100,
-          "default": 0,
           "x-literaw": {
-            "node": "N08",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.basic.shadows",
-            "tier": "basic",
-            "amount": "lerp"
-          }
-        },
-        "whites": {
-          "type": "integer",
-          "minimum": -100,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N08",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.basic.whites",
-            "tier": "basic",
-            "amount": "lerp"
-          }
-        },
-        "blacks": {
-          "type": "integer",
-          "minimum": -100,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N08",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.basic.blacks",
-            "tier": "basic",
-            "amount": "lerp"
-          }
-        },
-        "contrast": {
-          "type": "integer",
-          "minimum": -100,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N08",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.basic.contrast",
-            "tier": "oneclick",
-            "amount": "lerp"
-          }
-        },
-        "method": {
-          "enum": [
-            "auto",
-            "llf",
-            "guided"
-          ],
-          "default": "auto",
-          "x-literaw": {
-            "node": "N08",
-            "neutral": "auto",
+            "amount": "discrete",
             "i18n": null,
+            "neutral": 0,
+            "node": "N12",
+            "step": 1,
             "tier": "advanced",
-            "amount": "discrete"
+            "unit": "°"
+          }
+        },
+        "l": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": null,
+            "neutral": 0,
+            "node": "N12",
+            "step": 1,
+            "tier": "advanced",
+            "unit": ""
+          }
+        },
+        "s": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": null,
+            "neutral": 0,
+            "node": "N12",
+            "step": 1,
+            "tier": "advanced",
+            "unit": ""
           }
         }
       },
+      "type": "object"
+    },
+    "hsl_band": {
+      "additionalProperties": false,
+      "properties": {
+        "h": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.hsl.hue",
+            "neutral": 0,
+            "node": "N11",
+            "step": 1,
+            "tier": "advanced",
+            "unit": ""
+          }
+        },
+        "l": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.hsl.luminance",
+            "neutral": 0,
+            "node": "N11",
+            "step": 1,
+            "tier": "advanced",
+            "unit": ""
+          }
+        },
+        "s": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.hsl.saturation",
+            "neutral": 0,
+            "node": "N11",
+            "step": 1,
+            "tier": "advanced",
+            "unit": ""
+          }
+        }
+      },
+      "type": "object"
+    },
+    "mask_envelope": {
+      "additionalProperties": true,
+      "description": "Phong bì tối thiểu; SPEC-M01 thay bằng oneOf theo type.",
+      "properties": {
+        "adjust": {
+          "type": "object"
+        },
+        "id": {
+          "pattern": "^m[0-9a-z]{1,15}$",
+          "type": "string"
+        },
+        "invert": {
+          "default": false,
+          "type": "boolean"
+        },
+        "name": {
+          "maxLength": 64,
+          "type": "string"
+        },
+        "opacity": {
+          "default": 100,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": {
+          "enum": [
+            "brush",
+            "linear",
+            "radial",
+            "luminance",
+            "color",
+            "ai"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "type": "object"
+    },
+    "retouch_layer_envelope": {
+      "additionalProperties": true,
+      "description": "Phong bì tối thiểu; SPEC-R0x thay bằng oneOf theo type.",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "id": {
+          "pattern": "^r[0-9a-z]{1,15}$",
+          "type": "string"
+        },
+        "opacity": {
+          "default": 100,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": {
+          "pattern": "^[a-z_]{2,32}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://literaw.app/schema/params/2.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Mô hình tham số Develop (params/2) — sinh từ Rust (`literaw-core::params`) qua `schemars` Draft 2020-12.",
+  "properties": {
+    "ai": {
+      "additionalProperties": false,
       "default": {},
-      "description": "Tone vùng (P05)",
+      "description": "Phân tích AI (SPEC-M03/M04) — nút phụ A02/A03, ngoài chuỗi pixel; không dirty khi kéo slider develop (REQ-P02-25).",
+      "properties": {
+        "face": {
+          "additionalProperties": false,
+          "default": {},
+          "properties": {
+            "group_mode": {
+              "default": false,
+              "type": "boolean",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": null,
+                "neutral": false,
+                "node": "A02",
+                "tier": "advanced"
+              }
+            },
+            "max_landmark_faces": {
+              "default": 16,
+              "maximum": 32,
+              "minimum": 1,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": null,
+                "neutral": 16,
+                "node": "A02",
+                "step": 1,
+                "tier": "advanced"
+              }
+            }
+          },
+          "type": "object",
+          "x-literaw": {
+            "node": "A02"
+          }
+        },
+        "parsing": {
+          "additionalProperties": false,
+          "default": {},
+          "properties": {
+            "capability": {
+              "default": "auto",
+              "enum": [
+                "auto",
+                "full",
+                "lite"
+              ],
+              "type": "string",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": null,
+                "neutral": "auto",
+                "node": "A03",
+                "tier": "advanced"
+              }
+            },
+            "max_parse_faces": {
+              "default": 8,
+              "maximum": 16,
+              "minimum": 1,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": null,
+                "neutral": 8,
+                "node": "A03",
+                "step": 1,
+                "tier": "advanced"
+              }
+            }
+          },
+          "type": "object",
+          "x-literaw": {
+            "node": "A03"
+          }
+        }
+      },
+      "type": "object",
       "x-literaw": {
-        "node": "N08"
+        "node": "A02",
+        "note": "ai.face → A02, ai.parsing → A03"
       }
     },
     "curve": {
-      "type": "object",
       "additionalProperties": false,
+      "default": {},
+      "description": "Tone curve (P06). Mảng rỗng = identity.",
       "properties": {
-        "rgb": {
+        "b": {
           "$ref": "#/$defs/curve_points",
+          "default": [],
           "x-literaw": {
-            "node": "N09",
-            "i18n": "edit.curve.point",
-            "tier": "advanced",
-            "amount": "lerp_points"
-          }
-        },
-        "r": {
-          "$ref": "#/$defs/curve_points",
-          "x-literaw": {
-            "node": "N09",
+            "amount": "lerp_points",
             "i18n": "edit.curve.channel",
-            "tier": "advanced",
-            "amount": "lerp_points"
+            "node": "N09",
+            "tier": "advanced"
           }
         },
         "g": {
           "$ref": "#/$defs/curve_points",
+          "default": [],
           "x-literaw": {
-            "node": "N09",
+            "amount": "lerp_points",
             "i18n": "edit.curve.channel",
-            "tier": "advanced",
-            "amount": "lerp_points"
+            "node": "N09",
+            "tier": "advanced"
           }
         },
-        "b": {
-          "$ref": "#/$defs/curve_points",
+        "lift_blacks": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer",
           "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.curve.lift_blacks",
+            "neutral": 0,
             "node": "N09",
-            "i18n": "edit.curve.channel",
-            "tier": "advanced",
-            "amount": "lerp_points"
+            "step": 1,
+            "tier": "basic",
+            "unit": ""
           }
         },
         "parametric": {
-          "type": "object",
           "additionalProperties": false,
+          "default": {},
           "properties": {
-            "highlights": {
-              "type": "integer",
-              "minimum": -100,
-              "maximum": 100,
+            "darks": {
               "default": 0,
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer",
               "x-literaw": {
-                "node": "N09",
-                "neutral": 0,
-                "step": 1,
-                "unit": "",
+                "amount": "lerp",
                 "i18n": "edit.curve.parametric",
+                "neutral": 0,
+                "node": "N09",
+                "step": 1,
                 "tier": "advanced",
-                "amount": "lerp"
+                "unit": ""
+              }
+            },
+            "highlights": {
+              "default": 0,
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": "edit.curve.parametric",
+                "neutral": 0,
+                "node": "N09",
+                "step": 1,
+                "tier": "advanced",
+                "unit": ""
               }
             },
             "lights": {
-              "type": "integer",
-              "minimum": -100,
-              "maximum": 100,
               "default": 0,
-              "x-literaw": {
-                "node": "N09",
-                "neutral": 0,
-                "step": 1,
-                "unit": "",
-                "i18n": "edit.curve.parametric",
-                "tier": "advanced",
-                "amount": "lerp"
-              }
-            },
-            "darks": {
-              "type": "integer",
-              "minimum": -100,
               "maximum": 100,
-              "default": 0,
+              "minimum": -100,
+              "type": "integer",
               "x-literaw": {
-                "node": "N09",
-                "neutral": 0,
-                "step": 1,
-                "unit": "",
+                "amount": "lerp",
                 "i18n": "edit.curve.parametric",
+                "neutral": 0,
+                "node": "N09",
+                "step": 1,
                 "tier": "advanced",
-                "amount": "lerp"
+                "unit": ""
               }
             },
             "shadows": {
-              "type": "integer",
-              "minimum": -100,
-              "maximum": 100,
               "default": 0,
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer",
               "x-literaw": {
-                "node": "N09",
-                "neutral": 0,
-                "step": 1,
-                "unit": "",
+                "amount": "lerp",
                 "i18n": "edit.curve.parametric",
+                "neutral": 0,
+                "node": "N09",
+                "step": 1,
                 "tier": "advanced",
-                "amount": "lerp"
+                "unit": ""
               }
             },
             "splits": {
-              "type": "array",
-              "prefixItems": [
-                {
-                  "type": "number",
-                  "minimum": 0.05,
-                  "maximum": 0.45
-                },
-                {
-                  "type": "number",
-                  "minimum": 0.3,
-                  "maximum": 0.7
-                },
-                {
-                  "type": "number",
-                  "minimum": 0.55,
-                  "maximum": 0.95
-                }
-              ],
-              "items": false,
-              "minItems": 3,
               "default": [
                 0.25,
                 0.5,
                 0.75
               ],
+              "items": false,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "maximum": 0.45,
+                  "minimum": 0.05,
+                  "type": "number"
+                },
+                {
+                  "maximum": 0.7,
+                  "minimum": 0.3,
+                  "type": "number"
+                },
+                {
+                  "maximum": 0.95,
+                  "minimum": 0.55,
+                  "type": "number"
+                }
+              ],
+              "type": "array",
               "x-literaw": {
-                "node": "N09",
+                "amount": "discrete",
+                "constraint": "strictly_increasing",
+                "i18n": "edit.curve.parametric",
                 "neutral": [
                   0.25,
                   0.5,
                   0.75
                 ],
-                "i18n": "edit.curve.parametric",
-                "tier": "advanced",
-                "amount": "discrete",
-                "constraint": "strictly_increasing"
+                "node": "N09",
+                "tier": "advanced"
               }
             }
           },
-          "default": {},
+          "type": "object",
           "x-literaw": {
             "node": "N09"
           }
         },
-        "lift_blacks": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100,
-          "default": 0,
+        "r": {
+          "$ref": "#/$defs/curve_points",
+          "default": [],
           "x-literaw": {
+            "amount": "lerp_points",
+            "i18n": "edit.curve.channel",
             "node": "N09",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.curve.lift_blacks",
-            "tier": "basic",
-            "amount": "lerp"
+            "tier": "advanced"
+          }
+        },
+        "rgb": {
+          "$ref": "#/$defs/curve_points",
+          "default": [],
+          "x-literaw": {
+            "amount": "lerp_points",
+            "i18n": "edit.curve.point",
+            "node": "N09",
+            "tier": "advanced"
           }
         }
       },
-      "default": {},
-      "description": "Tone curve (P06). Mảng rỗng = identity.",
+      "type": "object",
       "x-literaw": {
         "node": "N09"
       }
     },
-    "presence": {
-      "type": "object",
+    "demosaic": {
       "additionalProperties": false,
-      "properties": {
-        "texture": {
-          "type": "integer",
-          "minimum": -100,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N10",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.basic.texture",
-            "tier": "basic",
-            "amount": "lerp"
-          }
-        },
-        "clarity": {
-          "type": "integer",
-          "minimum": -100,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N10",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.basic.clarity",
-            "tier": "basic",
-            "amount": "lerp"
-          }
-        },
-        "dehaze": {
-          "type": "integer",
-          "minimum": -100,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N10",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.basic.dehaze",
-            "tier": "basic",
-            "amount": "lerp"
-          }
-        },
-        "skin_protect": {
-          "type": "boolean",
-          "default": true,
-          "description": "Giảm 50% texture/clarity trên mask da",
-          "x-literaw": {
-            "node": "N10",
-            "neutral": true,
-            "i18n": null,
-            "tier": "advanced",
-            "amount": "discrete"
-          }
-        }
-      },
       "default": {},
-      "description": "Presence (P05)",
-      "x-literaw": {
-        "node": "N10"
-      }
-    },
-    "hsl": {
-      "type": "object",
-      "additionalProperties": false,
+      "description": "Chỉ áp cho RAW (REQ-P02-22)",
       "properties": {
-        "red": {
-          "$ref": "#/$defs/hsl_band",
-          "x-literaw": {
-            "node": "N11",
-            "i18n": "edit.hsl.red"
-          }
-        },
-        "orange": {
-          "$ref": "#/$defs/hsl_band",
-          "x-literaw": {
-            "node": "N11",
-            "i18n": "edit.hsl.orange"
-          }
-        },
-        "yellow": {
-          "$ref": "#/$defs/hsl_band",
-          "x-literaw": {
-            "node": "N11",
-            "i18n": "edit.hsl.yellow"
-          }
-        },
-        "green": {
-          "$ref": "#/$defs/hsl_band",
-          "x-literaw": {
-            "node": "N11",
-            "i18n": "edit.hsl.green"
-          }
-        },
-        "aqua": {
-          "$ref": "#/$defs/hsl_band",
-          "x-literaw": {
-            "node": "N11",
-            "i18n": "edit.hsl.aqua"
-          }
-        },
-        "blue": {
-          "$ref": "#/$defs/hsl_band",
-          "x-literaw": {
-            "node": "N11",
-            "i18n": "edit.hsl.blue"
-          }
-        },
-        "purple": {
-          "$ref": "#/$defs/hsl_band",
-          "x-literaw": {
-            "node": "N11",
-            "i18n": "edit.hsl.purple"
-          }
-        },
-        "magenta": {
-          "$ref": "#/$defs/hsl_band",
-          "x-literaw": {
-            "node": "N11",
-            "i18n": "edit.hsl.magenta"
-          }
-        }
-      },
-      "default": {},
-      "description": "HSL 8 dải (P07)",
-      "x-literaw": {
-        "node": "N11"
-      }
-    },
-    "vibrance": {
-      "type": "integer",
-      "minimum": -100,
-      "maximum": 100,
-      "default": 0,
-      "x-literaw": {
-        "node": "N11",
-        "neutral": 0,
-        "step": 1,
-        "unit": "",
-        "i18n": "edit.basic.vibrance",
-        "tier": "oneclick",
-        "amount": "lerp"
-      }
-    },
-    "saturation": {
-      "type": "integer",
-      "minimum": -100,
-      "maximum": 100,
-      "default": 0,
-      "x-literaw": {
-        "node": "N11",
-        "neutral": 0,
-        "step": 1,
-        "unit": "",
-        "i18n": "edit.basic.saturation",
-        "tier": "basic",
-        "amount": "lerp"
-      }
-    },
-    "grading": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "shadows": {
-          "$ref": "#/$defs/grading_wheel",
-          "x-literaw": {
-            "node": "N12",
-            "i18n": "edit.grading.shadows"
-          }
-        },
-        "mids": {
-          "$ref": "#/$defs/grading_wheel",
-          "x-literaw": {
-            "node": "N12",
-            "i18n": "edit.grading.midtones"
-          }
-        },
-        "highlights": {
-          "$ref": "#/$defs/grading_wheel",
-          "x-literaw": {
-            "node": "N12",
-            "i18n": "edit.grading.highlights"
-          }
-        },
-        "global": {
-          "$ref": "#/$defs/grading_wheel",
-          "x-literaw": {
-            "node": "N12",
-            "i18n": "edit.grading.global"
-          }
-        },
-        "blending": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100,
-          "default": 50,
-          "x-literaw": {
-            "node": "N12",
-            "neutral": 50,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.grading.blending",
-            "tier": "advanced",
-            "amount": "lerp"
-          }
-        },
-        "balance": {
-          "type": "integer",
-          "minimum": -100,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N12",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.grading.balance",
-            "tier": "advanced",
-            "amount": "lerp"
-          }
-        }
-      },
-      "default": {},
-      "description": "Color grading 3-way (P07)",
-      "x-literaw": {
-        "node": "N12"
-      }
-    },
-    "look": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "lut_id": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "pattern": "^[a-z0-9_]{1,64}(@[0-9]+\\.[0-9]+\\.[0-9]+)?$",
-          "default": null,
-          "x-literaw": {
-            "node": "N13",
-            "neutral": null,
-            "i18n": "edit.profile.lut",
-            "tier": "basic",
-            "amount": "discrete"
-          }
-        },
-        "amount": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 200,
-          "default": 100,
-          "x-literaw": {
-            "node": "N13",
-            "neutral": 0,
-            "step": 1,
-            "unit": "%",
-            "i18n": "edit.profile.lut_amount",
-            "tier": "basic",
-            "amount": "scale"
-          }
-        },
-        "skin_protect": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N13",
-            "neutral": 0,
-            "step": 1,
-            "unit": "%",
-            "i18n": "edit.hsl.skin_protect",
-            "tier": "basic",
-            "amount": "lerp"
-          }
-        },
-        "film_sim": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "pattern": "^[a-z0-9_]{1,64}$",
-          "default": null,
-          "x-literaw": {
-            "node": "N13",
-            "neutral": null,
-            "i18n": null,
-            "tier": "basic",
-            "amount": "discrete"
-          }
-        },
-        "skin_protect_scope": {
+        "method": {
+          "default": "auto",
+          "description": "auto: RCD/Markesteijn-1 khi interactive, HQ (Menon 2007)/Markesteijn-3 khi settled zoom ≥100% & export (P03)",
           "enum": [
-            "lut",
-            "color_stack"
+            "auto",
+            "rcd",
+            "hq",
+            "markesteijn1",
+            "markesteijn3"
           ],
-          "default": "lut",
-          "description": "Phạm vi skin_protect: lut = chỉ giảm look/LUT tại N13 (REQ-P08-10); color_stack = trộn về đầu vào N11 (REQ-P08-30). Chỉ preset đặt; chỉnh tay không tự đổi.",
+          "type": "string",
           "x-literaw": {
-            "node": "N13",
-            "neutral": "lut",
+            "amount": "discrete",
             "i18n": null,
-            "tier": "advanced",
-            "amount": "discrete"
+            "neutral": "auto",
+            "node": "N04",
+            "tier": "advanced"
           }
         }
       },
-      "default": {},
-      "description": "Look/LUT/film sim (P08). Grain/halation thuộc effects (Q-P02-11).",
+      "type": "object",
       "x-literaw": {
-        "node": "N13"
+        "node": "N04"
       }
     },
     "denoise": {
-      "type": "object",
       "additionalProperties": false,
+      "default": {},
+      "description": "Khử nhiễu (P09; AI: M0x)",
       "properties": {
-        "luma": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N04N",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.detail.denoise_luma",
-            "tier": "basic",
-            "amount": "lerp"
-          }
-        },
-        "luma_detail": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100,
+        "ai_strength": {
           "default": 50,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer",
           "x-literaw": {
-            "node": "N04N",
-            "neutral": 50,
-            "step": 1,
-            "unit": "",
+            "amount": "lerp",
             "i18n": null,
+            "neutral": 50,
+            "node": "N04N",
+            "step": 1,
             "tier": "advanced",
-            "amount": "lerp"
+            "unit": ""
           }
         },
         "chroma": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100,
           "default": 25,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer",
           "x-literaw": {
-            "node": "N04N",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.detail.denoise_color",
-            "tier": "basic",
             "amount": "lerp",
-            "default_rgb": 0
+            "default_rgb": 0,
+            "i18n": "edit.detail.denoise_color",
+            "neutral": 0,
+            "node": "N04N",
+            "step": 1,
+            "tier": "basic",
+            "unit": ""
+          }
+        },
+        "luma": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.detail.denoise_luma",
+            "neutral": 0,
+            "node": "N04N",
+            "step": 1,
+            "tier": "basic",
+            "unit": ""
+          }
+        },
+        "luma_detail": {
+          "default": 50,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": null,
+            "neutral": 50,
+            "node": "N04N",
+            "step": 1,
+            "tier": "advanced",
+            "unit": ""
           }
         },
         "mode": {
+          "default": "classic",
           "enum": [
             "classic",
             "ai"
           ],
-          "default": "classic",
+          "type": "string",
           "x-literaw": {
-            "node": "N04N",
-            "neutral": "classic",
+            "amount": "discrete",
             "i18n": "edit.detail.ai_denoise",
-            "tier": "basic",
-            "amount": "discrete"
-          }
-        },
-        "ai_strength": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100,
-          "default": 50,
-          "x-literaw": {
+            "neutral": "classic",
             "node": "N04N",
-            "neutral": 50,
-            "step": 1,
-            "unit": "",
-            "i18n": null,
-            "tier": "advanced",
-            "amount": "lerp"
+            "tier": "basic"
           }
         }
       },
-      "default": {},
-      "description": "Khử nhiễu (P09; AI: M0x)",
+      "type": "object",
       "x-literaw": {
         "node": "N04N"
       }
     },
-    "sharpen": {
-      "type": "object",
+    "effects": {
       "additionalProperties": false,
-      "properties": {
-        "amount": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 150,
-          "default": 40,
-          "x-literaw": {
-            "node": "N10D",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.detail.sharp_amount",
-            "tier": "basic",
-            "amount": "lerp",
-            "default_rgb": 0
-          }
-        },
-        "radius": {
-          "type": "number",
-          "minimum": 0.5,
-          "maximum": 3.0,
-          "default": 1.0,
-          "x-literaw": {
-            "node": "N10D",
-            "neutral": 1.0,
-            "step": 0.1,
-            "unit": "px",
-            "i18n": "edit.detail.sharp_radius",
-            "tier": "advanced",
-            "amount": "lerp"
-          }
-        },
-        "detail": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100,
-          "default": 25,
-          "x-literaw": {
-            "node": "N10D",
-            "neutral": 25,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.detail.sharp_detail",
-            "tier": "advanced",
-            "amount": "lerp"
-          }
-        },
-        "mask": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N10D",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.detail.sharp_masking",
-            "tier": "advanced",
-            "amount": "lerp"
-          }
-        }
-      },
       "default": {},
-      "description": "Creative sharpening (P09; node tạm — Q-P02-04)",
-      "x-literaw": {
-        "node": "N10D"
-      }
-    },
-    "lens": {
-      "type": "object",
-      "additionalProperties": false,
+      "description": "Hiệu ứng (L0x)",
       "properties": {
-        "enable": {
-          "type": "boolean",
-          "default": true,
+        "glow": {
+          "additionalProperties": false,
+          "default": {},
+          "properties": {
+            "amount": {
+              "default": 0,
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": "effects.glow.main",
+                "neutral": 0,
+                "node": "N16",
+                "step": 1,
+                "tier": "basic",
+                "unit": ""
+              }
+            },
+            "radius": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": null,
+                "neutral": 30,
+                "node": "N16",
+                "step": 1,
+                "tier": "advanced",
+                "unit": ""
+              }
+            },
+            "threshold": {
+              "default": 70,
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": null,
+                "neutral": 70,
+                "node": "N16",
+                "step": 1,
+                "tier": "advanced",
+                "unit": ""
+              }
+            }
+          },
+          "type": "object",
           "x-literaw": {
-            "node": "N02",
-            "neutral": true,
-            "i18n": "edit.optics.lens_profile",
-            "tier": "basic",
-            "amount": "discrete"
+            "node": "N16"
           }
         },
-        "profile_id": {
-          "type": "string",
-          "pattern": "^(auto|none|lf:[A-Za-z0-9 ._()+/-]{1,128})$",
-          "default": "auto",
+        "grain": {
+          "additionalProperties": false,
+          "default": {},
+          "properties": {
+            "amount": {
+              "default": 0,
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": "effects.grain.amount",
+                "neutral": 0,
+                "node": "N16",
+                "step": 1,
+                "tier": "basic",
+                "unit": ""
+              }
+            },
+            "roughness": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": "effects.grain.roughness",
+                "neutral": 50,
+                "node": "N16",
+                "step": 1,
+                "tier": "advanced",
+                "unit": ""
+              }
+            },
+            "size": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": "effects.grain.size",
+                "neutral": 25,
+                "node": "N16",
+                "step": 1,
+                "tier": "advanced",
+                "unit": ""
+              }
+            }
+          },
+          "type": "object",
           "x-literaw": {
-            "node": "N02",
-            "neutral": "auto",
-            "i18n": "edit.optics.lens_profile",
-            "tier": "advanced",
-            "amount": "discrete"
+            "node": "N16"
           }
         },
-        "distortion": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 200,
-          "default": 100,
+        "halation": {
+          "additionalProperties": false,
+          "default": {},
+          "properties": {
+            "amount": {
+              "default": 0,
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": "effects.halation.main",
+                "neutral": 0,
+                "node": "N16",
+                "step": 1,
+                "tier": "basic",
+                "unit": ""
+              }
+            },
+            "radius": {
+              "default": 40,
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": null,
+                "neutral": 40,
+                "node": "N16",
+                "step": 1,
+                "tier": "advanced",
+                "unit": ""
+              }
+            }
+          },
+          "type": "object",
           "x-literaw": {
-            "node": "N17",
-            "neutral": 100,
-            "step": 1,
-            "unit": "%",
-            "i18n": "edit.optics.distortion",
-            "tier": "advanced",
-            "amount": "lerp"
+            "node": "N16"
           }
         },
         "vignette": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 200,
-          "default": 100,
+          "additionalProperties": false,
+          "default": {},
+          "properties": {
+            "amount": {
+              "default": 0,
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": "effects.vignette.amount",
+                "neutral": 0,
+                "node": "N16",
+                "step": 1,
+                "tier": "basic",
+                "unit": ""
+              }
+            },
+            "feather": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": null,
+                "neutral": 50,
+                "node": "N16",
+                "step": 1,
+                "tier": "advanced",
+                "unit": ""
+              }
+            },
+            "midpoint": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": "effects.vignette.midpoint",
+                "neutral": 50,
+                "node": "N16",
+                "step": 1,
+                "tier": "advanced",
+                "unit": ""
+              }
+            },
+            "roundness": {
+              "default": 0,
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": null,
+                "neutral": 0,
+                "node": "N16",
+                "step": 1,
+                "tier": "advanced",
+                "unit": ""
+              }
+            }
+          },
+          "type": "object",
           "x-literaw": {
-            "node": "N02",
-            "neutral": 100,
-            "step": 1,
-            "unit": "%",
-            "i18n": "edit.optics.vignette_fix",
-            "tier": "advanced",
-            "amount": "lerp"
-          }
-        },
-        "ca": {
-          "type": "boolean",
-          "default": true,
-          "x-literaw": {
-            "node": "N17",
-            "neutral": true,
-            "i18n": "edit.optics.chromatic",
-            "tier": "basic",
-            "amount": "discrete"
+            "node": "N16"
           }
         }
       },
-      "default": {},
-      "description": "Hiệu chỉnh ống kính lensfun (P10)",
+      "type": "object",
       "x-literaw": {
-        "node": "N02"
+        "node": "N16"
+      }
+    },
+    "exposure": {
+      "additionalProperties": false,
+      "default": {},
+      "description": "Phơi sáng + phục hồi vùng cháy (P05)",
+      "properties": {
+        "ev": {
+          "default": 0.0,
+          "maximum": 5.0,
+          "minimum": -5.0,
+          "type": "number",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.basic.exposure",
+            "neutral": 0,
+            "node": "N07",
+            "step": 0.01,
+            "tier": "oneclick",
+            "unit": "EV"
+          }
+        },
+        "hl_reconstruct": {
+          "default": "opposed",
+          "enum": [
+            "off",
+            "clip",
+            "opposed"
+          ],
+          "type": "string",
+          "x-literaw": {
+            "amount": "discrete",
+            "default_rgb": "off",
+            "i18n": null,
+            "neutral": "opposed",
+            "node": "N04",
+            "tier": "advanced"
+          }
+        }
+      },
+      "type": "object",
+      "x-literaw": {
+        "node": "N07"
       }
     },
     "geometry": {
-      "type": "object",
       "additionalProperties": false,
+      "default": {},
+      "description": "Hình học (P10). Không scale theo Amount của preset.",
       "properties": {
         "crop": {
-          "type": "object",
           "additionalProperties": false,
+          "default": {},
+          "description": "Tọa độ chuẩn hóa 0..1 theo ảnh sau lens, trước crop (06 §1.2). Ràng buộc x+w ≤ 1, y+h ≤ 1 kiểm ở validate().",
           "properties": {
-            "x": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 1,
-              "default": 0,
-              "x-literaw": {
-                "node": "N17",
-                "neutral": 0,
-                "step": 0.0001,
-                "unit": "",
-                "i18n": null,
-                "tier": "basic",
-                "amount": "discrete"
-              }
-            },
-            "y": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 1,
-              "default": 0,
-              "x-literaw": {
-                "node": "N17",
-                "neutral": 0,
-                "step": 0.0001,
-                "unit": "",
-                "i18n": null,
-                "tier": "basic",
-                "amount": "discrete"
-              }
-            },
-            "w": {
-              "type": "number",
-              "minimum": 0.001,
-              "maximum": 1,
-              "default": 1,
-              "x-literaw": {
-                "node": "N17",
-                "neutral": 1,
-                "step": 0.0001,
-                "unit": "",
-                "i18n": null,
-                "tier": "basic",
-                "amount": "discrete"
-              }
-            },
-            "h": {
-              "type": "number",
-              "minimum": 0.001,
-              "maximum": 1,
-              "default": 1,
-              "x-literaw": {
-                "node": "N17",
-                "neutral": 1,
-                "step": 0.0001,
-                "unit": "",
-                "i18n": null,
-                "tier": "basic",
-                "amount": "discrete"
-              }
-            },
             "angle": {
+              "default": 0.0,
+              "maximum": 45.0,
+              "minimum": -45.0,
               "type": "number",
-              "minimum": -45,
-              "maximum": 45,
-              "default": 0,
               "x-literaw": {
-                "node": "N17",
-                "neutral": 0,
-                "step": 0.01,
-                "unit": "°",
+                "amount": "discrete",
                 "i18n": "edit.crop.straighten",
+                "neutral": 0,
+                "node": "N17",
+                "step": 0.01,
                 "tier": "basic",
-                "amount": "discrete"
+                "unit": "°"
               }
             },
             "aspect": {
+              "default": "original",
               "enum": [
                 "free",
                 "original",
@@ -1071,724 +896,968 @@
                 "9:16",
                 "custom"
               ],
-              "default": "original",
+              "type": "string",
               "x-literaw": {
-                "node": "N17",
-                "neutral": "original",
+                "amount": "discrete",
                 "i18n": "edit.crop.aspect",
+                "neutral": "original",
+                "node": "N17",
+                "tier": "basic"
+              }
+            },
+            "h": {
+              "default": 1.0,
+              "maximum": 1.0,
+              "minimum": 0.001,
+              "type": "number",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": null,
+                "neutral": 1,
+                "node": "N17",
+                "step": 0.0001,
                 "tier": "basic",
-                "amount": "discrete"
+                "unit": ""
+              }
+            },
+            "w": {
+              "default": 1.0,
+              "maximum": 1.0,
+              "minimum": 0.001,
+              "type": "number",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": null,
+                "neutral": 1,
+                "node": "N17",
+                "step": 0.0001,
+                "tier": "basic",
+                "unit": ""
+              }
+            },
+            "x": {
+              "default": 0.0,
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": null,
+                "neutral": 0,
+                "node": "N17",
+                "step": 0.0001,
+                "tier": "basic",
+                "unit": ""
+              }
+            },
+            "y": {
+              "default": 0.0,
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": null,
+                "neutral": 0,
+                "node": "N17",
+                "step": 0.0001,
+                "tier": "basic",
+                "unit": ""
               }
             }
           },
+          "type": "object",
+          "x-literaw": {
+            "node": "N17"
+          }
+        },
+        "flip_h": {
+          "default": false,
+          "type": "boolean",
+          "x-literaw": {
+            "amount": "discrete",
+            "i18n": "edit.crop.rotate_flip",
+            "neutral": false,
+            "node": "N17",
+            "tier": "basic"
+          }
+        },
+        "perspective": {
+          "additionalProperties": false,
           "default": {},
-          "description": "Tọa độ chuẩn hóa 0..1 theo ảnh sau lens, trước crop (06 §1.2). Ràng buộc x+w ≤ 1, y+h ≤ 1 kiểm ở validate().",
+          "properties": {
+            "h": {
+              "default": 0,
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": null,
+                "neutral": 0,
+                "node": "N17",
+                "step": 1,
+                "tier": "advanced",
+                "unit": ""
+              }
+            },
+            "rotate": {
+              "default": 0.0,
+              "maximum": 10.0,
+              "minimum": -10.0,
+              "type": "number",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": null,
+                "neutral": 0,
+                "node": "N17",
+                "step": 0.1,
+                "tier": "advanced",
+                "unit": "°"
+              }
+            },
+            "scale": {
+              "default": 100,
+              "maximum": 150,
+              "minimum": 50,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": null,
+                "neutral": 100,
+                "node": "N17",
+                "step": 1,
+                "tier": "advanced",
+                "unit": "%"
+              }
+            },
+            "v": {
+              "default": 0,
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": null,
+                "neutral": 0,
+                "node": "N17",
+                "step": 1,
+                "tier": "advanced",
+                "unit": ""
+              }
+            }
+          },
+          "type": "object",
           "x-literaw": {
             "node": "N17"
           }
         },
         "rotate": {
+          "default": 0,
           "enum": [
             0,
             90,
             180,
             270
           ],
-          "default": 0,
           "x-literaw": {
-            "node": "N17",
+            "amount": "discrete",
+            "i18n": "edit.crop.rotate_flip",
             "neutral": 0,
-            "i18n": "edit.crop.rotate_flip",
-            "tier": "basic",
-            "amount": "discrete"
-          }
-        },
-        "flip_h": {
-          "type": "boolean",
-          "default": false,
-          "x-literaw": {
             "node": "N17",
-            "neutral": false,
-            "i18n": "edit.crop.rotate_flip",
-            "tier": "basic",
-            "amount": "discrete"
-          }
-        },
-        "perspective": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "v": {
-              "type": "integer",
-              "minimum": -100,
-              "maximum": 100,
-              "default": 0,
-              "x-literaw": {
-                "node": "N17",
-                "neutral": 0,
-                "step": 1,
-                "unit": "",
-                "i18n": null,
-                "tier": "advanced",
-                "amount": "discrete"
-              }
-            },
-            "h": {
-              "type": "integer",
-              "minimum": -100,
-              "maximum": 100,
-              "default": 0,
-              "x-literaw": {
-                "node": "N17",
-                "neutral": 0,
-                "step": 1,
-                "unit": "",
-                "i18n": null,
-                "tier": "advanced",
-                "amount": "discrete"
-              }
-            },
-            "rotate": {
-              "type": "number",
-              "minimum": -10,
-              "maximum": 10,
-              "default": 0,
-              "x-literaw": {
-                "node": "N17",
-                "neutral": 0,
-                "step": 0.1,
-                "unit": "°",
-                "i18n": null,
-                "tier": "advanced",
-                "amount": "discrete"
-              }
-            },
-            "scale": {
-              "type": "integer",
-              "minimum": 50,
-              "maximum": 150,
-              "default": 100,
-              "x-literaw": {
-                "node": "N17",
-                "neutral": 100,
-                "step": 1,
-                "unit": "%",
-                "i18n": null,
-                "tier": "advanced",
-                "amount": "discrete"
-              }
-            }
-          },
-          "default": {},
-          "x-literaw": {
-            "node": "N17"
+            "tier": "basic"
           }
         }
       },
-      "default": {},
-      "description": "Hình học (P10). Không scale theo Amount của preset.",
+      "type": "object",
       "x-literaw": {
         "node": "N17"
       }
     },
-    "effects": {
-      "type": "object",
+    "grading": {
       "additionalProperties": false,
+      "default": {},
+      "description": "Color grading 3-way (P07)",
       "properties": {
-        "grain": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "amount": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100,
-              "default": 0,
-              "x-literaw": {
-                "node": "N16",
-                "neutral": 0,
-                "step": 1,
-                "unit": "",
-                "i18n": "effects.grain.amount",
-                "tier": "basic",
-                "amount": "lerp"
-              }
-            },
-            "size": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100,
-              "default": 25,
-              "x-literaw": {
-                "node": "N16",
-                "neutral": 25,
-                "step": 1,
-                "unit": "",
-                "i18n": "effects.grain.size",
-                "tier": "advanced",
-                "amount": "lerp"
-              }
-            },
-            "roughness": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100,
-              "default": 50,
-              "x-literaw": {
-                "node": "N16",
-                "neutral": 50,
-                "step": 1,
-                "unit": "",
-                "i18n": "effects.grain.roughness",
-                "tier": "advanced",
-                "amount": "lerp"
-              }
-            }
-          },
-          "default": {},
+        "balance": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100,
+          "type": "integer",
           "x-literaw": {
-            "node": "N16"
+            "amount": "lerp",
+            "i18n": "edit.grading.balance",
+            "neutral": 0,
+            "node": "N12",
+            "step": 1,
+            "tier": "advanced",
+            "unit": ""
+          }
+        },
+        "blending": {
+          "default": 50,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.grading.blending",
+            "neutral": 50,
+            "node": "N12",
+            "step": 1,
+            "tier": "advanced",
+            "unit": ""
+          }
+        },
+        "global": {
+          "$ref": "#/$defs/grading_wheel",
+          "default": {
+            "h": 0,
+            "l": 0,
+            "s": 0
+          },
+          "x-literaw": {
+            "i18n": "edit.grading.global",
+            "node": "N12"
+          }
+        },
+        "highlights": {
+          "$ref": "#/$defs/grading_wheel",
+          "default": {
+            "h": 0,
+            "l": 0,
+            "s": 0
+          },
+          "x-literaw": {
+            "i18n": "edit.grading.highlights",
+            "node": "N12"
+          }
+        },
+        "mids": {
+          "$ref": "#/$defs/grading_wheel",
+          "default": {
+            "h": 0,
+            "l": 0,
+            "s": 0
+          },
+          "x-literaw": {
+            "i18n": "edit.grading.midtones",
+            "node": "N12"
+          }
+        },
+        "shadows": {
+          "$ref": "#/$defs/grading_wheel",
+          "default": {
+            "h": 0,
+            "l": 0,
+            "s": 0
+          },
+          "x-literaw": {
+            "i18n": "edit.grading.shadows",
+            "node": "N12"
+          }
+        }
+      },
+      "type": "object",
+      "x-literaw": {
+        "node": "N12"
+      }
+    },
+    "heal": {
+      "additionalProperties": false,
+      "default": {},
+      "properties": {
+        "ops": {
+          "default": [],
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "maxItems": 1000,
+          "type": "array"
+        }
+      },
+      "type": "object",
+      "x-literaw": {
+        "node": "N04R",
+        "note": "Chi tiết schema op thuộc SPEC-M06 (heal.schema.json); patch qua heal_* commands (không qua dev_set_params); tối đa 1000 op/ảnh. Sidecar v3 (P13) $ref phong bì này và lưu ở gốc tài liệu, không trong params (DEC-160)",
+        "per_item_cache": true
+      }
+    },
+    "hsl": {
+      "additionalProperties": false,
+      "default": {},
+      "description": "HSL 8 dải (P07)",
+      "properties": {
+        "aqua": {
+          "$ref": "#/$defs/hsl_band",
+          "default": {
+            "h": 0,
+            "l": 0,
+            "s": 0
+          },
+          "x-literaw": {
+            "i18n": "edit.hsl.aqua",
+            "node": "N11"
+          }
+        },
+        "blue": {
+          "$ref": "#/$defs/hsl_band",
+          "default": {
+            "h": 0,
+            "l": 0,
+            "s": 0
+          },
+          "x-literaw": {
+            "i18n": "edit.hsl.blue",
+            "node": "N11"
+          }
+        },
+        "green": {
+          "$ref": "#/$defs/hsl_band",
+          "default": {
+            "h": 0,
+            "l": 0,
+            "s": 0
+          },
+          "x-literaw": {
+            "i18n": "edit.hsl.green",
+            "node": "N11"
+          }
+        },
+        "magenta": {
+          "$ref": "#/$defs/hsl_band",
+          "default": {
+            "h": 0,
+            "l": 0,
+            "s": 0
+          },
+          "x-literaw": {
+            "i18n": "edit.hsl.magenta",
+            "node": "N11"
+          }
+        },
+        "orange": {
+          "$ref": "#/$defs/hsl_band",
+          "default": {
+            "h": 0,
+            "l": 0,
+            "s": 0
+          },
+          "x-literaw": {
+            "i18n": "edit.hsl.orange",
+            "node": "N11"
+          }
+        },
+        "purple": {
+          "$ref": "#/$defs/hsl_band",
+          "default": {
+            "h": 0,
+            "l": 0,
+            "s": 0
+          },
+          "x-literaw": {
+            "i18n": "edit.hsl.purple",
+            "node": "N11"
+          }
+        },
+        "red": {
+          "$ref": "#/$defs/hsl_band",
+          "default": {
+            "h": 0,
+            "l": 0,
+            "s": 0
+          },
+          "x-literaw": {
+            "i18n": "edit.hsl.red",
+            "node": "N11"
+          }
+        },
+        "yellow": {
+          "$ref": "#/$defs/hsl_band",
+          "default": {
+            "h": 0,
+            "l": 0,
+            "s": 0
+          },
+          "x-literaw": {
+            "i18n": "edit.hsl.yellow",
+            "node": "N11"
+          }
+        }
+      },
+      "type": "object",
+      "x-literaw": {
+        "node": "N11"
+      }
+    },
+    "lens": {
+      "additionalProperties": false,
+      "default": {},
+      "description": "Hiệu chỉnh ống kính lensfun (P10)",
+      "properties": {
+        "ca": {
+          "default": true,
+          "type": "boolean",
+          "x-literaw": {
+            "amount": "discrete",
+            "i18n": "edit.optics.chromatic",
+            "neutral": true,
+            "node": "N17",
+            "tier": "basic"
+          }
+        },
+        "distortion": {
+          "default": 100,
+          "maximum": 200,
+          "minimum": 0,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.optics.distortion",
+            "neutral": 100,
+            "node": "N17",
+            "step": 1,
+            "tier": "advanced",
+            "unit": "%"
+          }
+        },
+        "enable": {
+          "default": true,
+          "type": "boolean",
+          "x-literaw": {
+            "amount": "discrete",
+            "i18n": "edit.optics.lens_profile",
+            "neutral": true,
+            "node": "N02",
+            "tier": "basic"
+          }
+        },
+        "profile_id": {
+          "default": "auto",
+          "pattern": "^(auto|none|lf:[A-Za-z0-9 ._()+/-]{1,128})$",
+          "type": "string",
+          "x-literaw": {
+            "amount": "discrete",
+            "i18n": "edit.optics.lens_profile",
+            "neutral": "auto",
+            "node": "N02",
+            "tier": "advanced"
           }
         },
         "vignette": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "amount": {
-              "type": "integer",
-              "minimum": -100,
-              "maximum": 100,
-              "default": 0,
-              "x-literaw": {
-                "node": "N16",
-                "neutral": 0,
-                "step": 1,
-                "unit": "",
-                "i18n": "effects.vignette.amount",
-                "tier": "basic",
-                "amount": "lerp"
-              }
-            },
-            "midpoint": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100,
-              "default": 50,
-              "x-literaw": {
-                "node": "N16",
-                "neutral": 50,
-                "step": 1,
-                "unit": "",
-                "i18n": "effects.vignette.midpoint",
-                "tier": "advanced",
-                "amount": "lerp"
-              }
-            },
-            "feather": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100,
-              "default": 50,
-              "x-literaw": {
-                "node": "N16",
-                "neutral": 50,
-                "step": 1,
-                "unit": "",
-                "i18n": null,
-                "tier": "advanced",
-                "amount": "lerp"
-              }
-            },
-            "roundness": {
-              "type": "integer",
-              "minimum": -100,
-              "maximum": 100,
-              "default": 0,
-              "x-literaw": {
-                "node": "N16",
-                "neutral": 0,
-                "step": 1,
-                "unit": "",
-                "i18n": null,
-                "tier": "advanced",
-                "amount": "lerp"
-              }
-            }
-          },
-          "default": {},
+          "default": 100,
+          "maximum": 200,
+          "minimum": 0,
+          "type": "integer",
           "x-literaw": {
-            "node": "N16"
-          }
-        },
-        "glow": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "amount": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100,
-              "default": 0,
-              "x-literaw": {
-                "node": "N16",
-                "neutral": 0,
-                "step": 1,
-                "unit": "",
-                "i18n": "effects.glow.main",
-                "tier": "basic",
-                "amount": "lerp"
-              }
-            },
-            "radius": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100,
-              "default": 30,
-              "x-literaw": {
-                "node": "N16",
-                "neutral": 30,
-                "step": 1,
-                "unit": "",
-                "i18n": null,
-                "tier": "advanced",
-                "amount": "lerp"
-              }
-            },
-            "threshold": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100,
-              "default": 70,
-              "x-literaw": {
-                "node": "N16",
-                "neutral": 70,
-                "step": 1,
-                "unit": "",
-                "i18n": null,
-                "tier": "advanced",
-                "amount": "lerp"
-              }
-            }
-          },
-          "default": {},
-          "x-literaw": {
-            "node": "N16"
-          }
-        },
-        "halation": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "amount": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100,
-              "default": 0,
-              "x-literaw": {
-                "node": "N16",
-                "neutral": 0,
-                "step": 1,
-                "unit": "",
-                "i18n": "effects.halation.main",
-                "tier": "basic",
-                "amount": "lerp"
-              }
-            },
-            "radius": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 100,
-              "default": 40,
-              "x-literaw": {
-                "node": "N16",
-                "neutral": 40,
-                "step": 1,
-                "unit": "",
-                "i18n": null,
-                "tier": "advanced",
-                "amount": "lerp"
-              }
-            }
-          },
-          "default": {},
-          "x-literaw": {
-            "node": "N16"
+            "amount": "lerp",
+            "i18n": "edit.optics.vignette_fix",
+            "neutral": 100,
+            "node": "N02",
+            "step": 1,
+            "tier": "advanced",
+            "unit": "%"
           }
         }
       },
-      "default": {},
-      "description": "Hiệu ứng (L0x)",
+      "type": "object",
       "x-literaw": {
-        "node": "N16"
+        "node": "N02"
       }
     },
-    "demosaic": {
-      "type": "object",
+    "look": {
       "additionalProperties": false,
+      "default": {},
+      "description": "Look/LUT/film sim (P08). Grain/halation thuộc effects (Q-P02-11).",
       "properties": {
-        "method": {
-          "enum": [
-            "auto",
-            "rcd",
-            "hq",
-            "markesteijn1",
-            "markesteijn3"
-          ],
-          "default": "auto",
-          "description": "auto: RCD/Markesteijn-1 khi interactive, HQ (Menon 2007)/Markesteijn-3 khi settled zoom ≥100% & export (P03)",
+        "amount": {
+          "default": 100,
+          "maximum": 200,
+          "minimum": 0,
+          "type": "integer",
           "x-literaw": {
-            "node": "N04",
-            "neutral": "auto",
+            "amount": "scale",
+            "i18n": "edit.profile.lut_amount",
+            "neutral": 0,
+            "node": "N13",
+            "step": 1,
+            "tier": "basic",
+            "unit": "%"
+          }
+        },
+        "film_sim": {
+          "default": null,
+          "pattern": "^[a-z0-9_]{1,64}$",
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-literaw": {
+            "amount": "discrete",
             "i18n": null,
-            "tier": "advanced",
-            "amount": "discrete"
+            "neutral": null,
+            "node": "N13",
+            "tier": "basic"
+          }
+        },
+        "lut_id": {
+          "default": null,
+          "pattern": "^[a-z0-9_]{1,64}(@[0-9]+\\.[0-9]+\\.[0-9]+)?$",
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-literaw": {
+            "amount": "discrete",
+            "i18n": "edit.profile.lut",
+            "neutral": null,
+            "node": "N13",
+            "tier": "basic"
+          }
+        },
+        "skin_protect": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.hsl.skin_protect",
+            "neutral": 0,
+            "node": "N13",
+            "step": 1,
+            "tier": "basic",
+            "unit": "%"
+          }
+        },
+        "skin_protect_scope": {
+          "default": "lut",
+          "description": "Phạm vi skin_protect: lut = chỉ giảm look/LUT tại N13 (REQ-P08-10); color_stack = trộn về đầu vào N11 (REQ-P08-30). Chỉ preset đặt; chỉnh tay không tự đổi.",
+          "enum": [
+            "lut",
+            "color_stack"
+          ],
+          "type": "string",
+          "x-literaw": {
+            "amount": "discrete",
+            "i18n": null,
+            "neutral": "lut",
+            "node": "N13",
+            "tier": "advanced"
           }
         }
       },
-      "default": {},
-      "description": "Chỉ áp cho RAW (REQ-P02-22)",
+      "type": "object",
       "x-literaw": {
-        "node": "N04"
+        "node": "N13"
       }
     },
     "masks": {
-      "type": "array",
-      "maxItems": 32,
       "default": [],
       "items": {
         "$ref": "#/$defs/mask_envelope"
       },
+      "maxItems": 32,
+      "type": "array",
       "x-literaw": {
         "node": "N14",
-        "per_item_cache": true,
-        "note": "Chi tiết schema mask thuộc SPEC-M01; patch qua mask_* commands (không qua dev_set_params)"
+        "note": "Chi tiết schema mask thuộc SPEC-M01; patch qua mask_* commands (không qua dev_set_params)",
+        "per_item_cache": true
+      }
+    },
+    "presence": {
+      "additionalProperties": false,
+      "default": {},
+      "description": "Presence (P05)",
+      "properties": {
+        "clarity": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.basic.clarity",
+            "neutral": 0,
+            "node": "N10",
+            "step": 1,
+            "tier": "basic",
+            "unit": ""
+          }
+        },
+        "dehaze": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.basic.dehaze",
+            "neutral": 0,
+            "node": "N10",
+            "step": 1,
+            "tier": "basic",
+            "unit": ""
+          }
+        },
+        "skin_protect": {
+          "default": true,
+          "description": "Giảm 50% texture/clarity trên mask da",
+          "type": "boolean",
+          "x-literaw": {
+            "amount": "discrete",
+            "i18n": null,
+            "neutral": true,
+            "node": "N10",
+            "tier": "advanced"
+          }
+        },
+        "texture": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.basic.texture",
+            "neutral": 0,
+            "node": "N10",
+            "step": 1,
+            "tier": "basic",
+            "unit": ""
+          }
+        }
+      },
+      "type": "object",
+      "x-literaw": {
+        "node": "N10"
+      }
+    },
+    "profile": {
+      "additionalProperties": false,
+      "default": {},
+      "description": "Camera profile → working space (P04)",
+      "properties": {
+        "id": {
+          "default": "vn_neutral",
+          "pattern": "^(camera_matrix|vn_neutral|camera_[a-z0-9_]+|dcp:[0-9a-f]{16,64})$",
+          "type": "string",
+          "x-literaw": {
+            "amount": "discrete",
+            "i18n": "edit.profile.camera",
+            "neutral": "vn_neutral",
+            "node": "N06",
+            "tier": "basic"
+          }
+        },
+        "intensity": {
+          "default": 100,
+          "maximum": 200,
+          "minimum": 0,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": null,
+            "neutral": 100,
+            "node": "N06",
+            "step": 1,
+            "tier": "advanced",
+            "unit": "%"
+          }
+        }
+      },
+      "type": "object",
+      "x-literaw": {
+        "node": "N06"
       }
     },
     "retouch": {
-      "type": "object",
       "additionalProperties": false,
       "default": {},
       "properties": {
         "layers": {
-          "type": "array",
-          "maxItems": 64,
           "default": [],
           "items": {
             "$ref": "#/$defs/retouch_layer_envelope"
-          }
+          },
+          "maxItems": 64,
+          "type": "array"
         }
       },
+      "type": "object",
       "x-literaw": {
         "node": "N15",
         "note": "Chi tiết thuộc SPEC-R01..R06; patch qua ret_* commands"
       }
     },
-    "ai": {
-      "type": "object",
-      "additionalProperties": false,
-      "default": {},
-      "description": "Phân tích AI (SPEC-M03/M04) — nút phụ A02/A03, ngoài chuỗi pixel; không dirty khi kéo slider develop (REQ-P02-25).",
-      "properties": {
-        "face": {
-          "type": "object",
-          "additionalProperties": false,
-          "default": {},
-          "properties": {
-            "group_mode": {
-              "type": "boolean",
-              "default": false,
-              "x-literaw": {
-                "node": "A02",
-                "neutral": false,
-                "i18n": null,
-                "tier": "advanced",
-                "amount": "discrete"
-              }
-            },
-            "max_landmark_faces": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 32,
-              "default": 16,
-              "x-literaw": {
-                "node": "A02",
-                "neutral": 16,
-                "step": 1,
-                "i18n": null,
-                "tier": "advanced",
-                "amount": "discrete"
-              }
-            }
-          },
-          "x-literaw": {
-            "node": "A02"
-          }
-        },
-        "parsing": {
-          "type": "object",
-          "additionalProperties": false,
-          "default": {},
-          "properties": {
-            "max_parse_faces": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 16,
-              "default": 8,
-              "x-literaw": {
-                "node": "A03",
-                "neutral": 8,
-                "step": 1,
-                "i18n": null,
-                "tier": "advanced",
-                "amount": "discrete"
-              }
-            },
-            "capability": {
-              "enum": [
-                "auto",
-                "full",
-                "lite"
-              ],
-              "default": "auto",
-              "x-literaw": {
-                "node": "A03",
-                "neutral": "auto",
-                "i18n": null,
-                "tier": "advanced",
-                "amount": "discrete"
-              }
-            }
-          },
-          "x-literaw": {
-            "node": "A03"
-          }
-        }
-      },
+    "saturation": {
+      "default": 0,
+      "maximum": 100,
+      "minimum": -100,
+      "type": "integer",
       "x-literaw": {
-        "node": "A02",
-        "note": "ai.face → A02, ai.parsing → A03"
+        "amount": "lerp",
+        "i18n": "edit.basic.saturation",
+        "neutral": 0,
+        "node": "N11",
+        "step": 1,
+        "tier": "basic",
+        "unit": ""
       }
     },
-    "heal": {
-      "type": "object",
+    "sharpen": {
       "additionalProperties": false,
       "default": {},
+      "description": "Creative sharpening (P09; node tạm — Q-P02-04)",
       "properties": {
-        "ops": {
-          "type": "array",
-          "maxItems": 1000,
-          "default": [],
-          "items": {
-            "type": "object",
-            "additionalProperties": true
+        "amount": {
+          "default": 40,
+          "maximum": 150,
+          "minimum": 0,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "default_rgb": 0,
+            "i18n": "edit.detail.sharp_amount",
+            "neutral": 0,
+            "node": "N10D",
+            "step": 1,
+            "tier": "basic",
+            "unit": ""
+          }
+        },
+        "detail": {
+          "default": 25,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.detail.sharp_detail",
+            "neutral": 25,
+            "node": "N10D",
+            "step": 1,
+            "tier": "advanced",
+            "unit": ""
+          }
+        },
+        "mask": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.detail.sharp_masking",
+            "neutral": 0,
+            "node": "N10D",
+            "step": 1,
+            "tier": "advanced",
+            "unit": ""
+          }
+        },
+        "radius": {
+          "default": 1.0,
+          "maximum": 3.0,
+          "minimum": 0.5,
+          "type": "number",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.detail.sharp_radius",
+            "neutral": 1.0,
+            "node": "N10D",
+            "step": 0.1,
+            "tier": "advanced",
+            "unit": "px"
           }
         }
       },
+      "type": "object",
       "x-literaw": {
-        "node": "N04R",
-        "per_item_cache": true,
-        "note": "Chi tiết schema op thuộc SPEC-M06 (heal.schema.json); patch qua heal_* commands (không qua dev_set_params); tối đa 1000 op/ảnh. Sidecar v3 (P13) $ref phong bì này và lưu ở gốc tài liệu, không trong params (DEC-160)"
+        "node": "N10D"
+      }
+    },
+    "tone": {
+      "additionalProperties": false,
+      "default": {},
+      "description": "Tone vùng (P05)",
+      "properties": {
+        "blacks": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.basic.blacks",
+            "neutral": 0,
+            "node": "N08",
+            "step": 1,
+            "tier": "basic",
+            "unit": ""
+          }
+        },
+        "contrast": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.basic.contrast",
+            "neutral": 0,
+            "node": "N08",
+            "step": 1,
+            "tier": "oneclick",
+            "unit": ""
+          }
+        },
+        "highlights": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.basic.highlights",
+            "neutral": 0,
+            "node": "N08",
+            "step": 1,
+            "tier": "basic",
+            "unit": ""
+          }
+        },
+        "method": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "llf",
+            "guided"
+          ],
+          "type": "string",
+          "x-literaw": {
+            "amount": "discrete",
+            "i18n": null,
+            "neutral": "auto",
+            "node": "N08",
+            "tier": "advanced"
+          }
+        },
+        "shadows": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.basic.shadows",
+            "neutral": 0,
+            "node": "N08",
+            "step": 1,
+            "tier": "basic",
+            "unit": ""
+          }
+        },
+        "whites": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": -100,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.basic.whites",
+            "neutral": 0,
+            "node": "N08",
+            "step": 1,
+            "tier": "basic",
+            "unit": ""
+          }
+        }
+      },
+      "type": "object",
+      "x-literaw": {
+        "node": "N08"
+      }
+    },
+    "vibrance": {
+      "default": 0,
+      "maximum": 100,
+      "minimum": -100,
+      "type": "integer",
+      "x-literaw": {
+        "amount": "lerp",
+        "i18n": "edit.basic.vibrance",
+        "neutral": 0,
+        "node": "N11",
+        "step": 1,
+        "tier": "oneclick",
+        "unit": ""
+      }
+    },
+    "wb": {
+      "additionalProperties": false,
+      "default": {},
+      "description": "Cân bằng trắng (P05)",
+      "properties": {
+        "mode": {
+          "default": "as_shot",
+          "description": "as_shot: dùng WB máy; custom/picker: dùng temp_k/tint",
+          "enum": [
+            "as_shot",
+            "auto",
+            "custom",
+            "picker"
+          ],
+          "type": "string",
+          "x-literaw": {
+            "amount": "discrete",
+            "default_rgb": "as_shot",
+            "i18n": null,
+            "neutral": "as_shot",
+            "node": "N05",
+            "tier": "basic"
+          }
+        },
+        "temp_k": {
+          "default": 5500,
+          "description": "Chỉ có hiệu lực khi mode ∈ {custom, picker}; default là giá trị hiển thị, as-shot tính từ metadata",
+          "maximum": 50000,
+          "minimum": 2000,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp_mired",
+            "i18n": "edit.basic.temperature",
+            "neutral": 5500,
+            "node": "N05",
+            "step": 50,
+            "tier": "oneclick",
+            "unit": "K"
+          }
+        },
+        "tint": {
+          "default": 0,
+          "maximum": 150,
+          "minimum": -150,
+          "type": "integer",
+          "x-literaw": {
+            "amount": "lerp",
+            "i18n": "edit.basic.tint",
+            "neutral": 0,
+            "node": "N05",
+            "step": 1,
+            "tier": "basic",
+            "unit": ""
+          }
+        }
+      },
+      "type": "object",
+      "x-literaw": {
+        "node": "N05"
       }
     }
   },
-  "$defs": {
-    "curve_points": {
-      "type": "array",
-      "maxItems": 16,
-      "default": [],
-      "items": {
-        "type": "array",
-        "prefixItems": [
-          {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1
-          },
-          {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1
-          }
-        ],
-        "items": false,
-        "minItems": 2
-      },
-      "description": "Điểm điều khiển [x,y]; rỗng = identity; nếu khác rỗng: ≥ 2 điểm, x tăng nghiêm ngặt (kiểm trong validate(), P06 PCHIP)."
-    },
-    "hsl_band": {
-      "type": "object",
-      "additionalProperties": false,
-      "default": {},
-      "properties": {
-        "h": {
-          "type": "integer",
-          "minimum": -100,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N11",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.hsl.hue",
-            "tier": "advanced",
-            "amount": "lerp"
-          }
-        },
-        "s": {
-          "type": "integer",
-          "minimum": -100,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N11",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.hsl.saturation",
-            "tier": "advanced",
-            "amount": "lerp"
-          }
-        },
-        "l": {
-          "type": "integer",
-          "minimum": -100,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N11",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": "edit.hsl.luminance",
-            "tier": "advanced",
-            "amount": "lerp"
-          }
-        }
-      }
-    },
-    "grading_wheel": {
-      "type": "object",
-      "additionalProperties": false,
-      "default": {},
-      "properties": {
-        "h": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 360,
-          "default": 0,
-          "x-literaw": {
-            "node": "N12",
-            "neutral": 0,
-            "step": 1,
-            "unit": "°",
-            "i18n": null,
-            "tier": "advanced",
-            "amount": "discrete"
-          }
-        },
-        "s": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N12",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": null,
-            "tier": "advanced",
-            "amount": "lerp"
-          }
-        },
-        "l": {
-          "type": "integer",
-          "minimum": -100,
-          "maximum": 100,
-          "default": 0,
-          "x-literaw": {
-            "node": "N12",
-            "neutral": 0,
-            "step": 1,
-            "unit": "",
-            "i18n": null,
-            "tier": "advanced",
-            "amount": "lerp"
-          }
-        }
-      }
-    },
-    "mask_envelope": {
-      "type": "object",
-      "required": [
-        "id",
-        "type"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "pattern": "^m[0-9a-z]{1,15}$"
-        },
-        "type": {
-          "enum": [
-            "brush",
-            "linear",
-            "radial",
-            "luminance",
-            "color",
-            "ai"
-          ]
-        },
-        "name": {
-          "type": "string",
-          "maxLength": 64
-        },
-        "invert": {
-          "type": "boolean",
-          "default": false
-        },
-        "opacity": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100,
-          "default": 100
-        },
-        "adjust": {
-          "type": "object"
-        }
-      },
-      "additionalProperties": true,
-      "description": "Phong bì tối thiểu; SPEC-M01 thay bằng oneOf theo type."
-    },
-    "retouch_layer_envelope": {
-      "type": "object",
-      "required": [
-        "id",
-        "type"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "pattern": "^r[0-9a-z]{1,15}$"
-        },
-        "type": {
-          "type": "string",
-          "pattern": "^[a-z_]{2,32}$"
-        },
-        "enabled": {
-          "type": "boolean",
-          "default": true
-        },
-        "opacity": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100,
-          "default": 100
-        }
-      },
-      "additionalProperties": true,
-      "description": "Phong bì tối thiểu; SPEC-R0x thay bằng oneOf theo type."
-    }
-  }
+  "title": "DevelopParams v2 (SPEC-P02)",
+  "type": "object",
+  "x-literaw-schema-version": 2
 }
