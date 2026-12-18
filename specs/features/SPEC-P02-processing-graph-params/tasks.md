@@ -187,7 +187,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PIPE-020, TC-UNIT-PIPE-021, TC-INT-PIPE-020, TC-UNIT-PIPE-006/-008/-009 (mở rộng)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #68)
 
 ## T-P02-19 — Section `ai` trong params + `PathToNodeMap` A* + dirty A01 (CHG-001, CHG-002)
 - **Refs:** REQ-P02-25, REQ-P02-31, REQ-P02-03
