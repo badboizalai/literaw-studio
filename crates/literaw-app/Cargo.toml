@@ -27,6 +27,7 @@ literaw-core = { workspace = true }
 literaw-io = { workspace = true }
 literaw-preset = { workspace = true }
 literaw-license = { workspace = true }
+literaw-telemetry = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
 
