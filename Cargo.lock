@@ -2028,7 +2028,12 @@ dependencies = [
 name = "literaw-io"
 version = "0.1.0"
 dependencies = [
+ "jsonschema",
  "literaw-color",
+ "literaw-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

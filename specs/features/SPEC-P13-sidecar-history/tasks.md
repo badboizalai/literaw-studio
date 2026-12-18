@@ -17,7 +17,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Opus review schema)
 - **Test trước:** TC-UNIT-SIDE-007 (validate fixture + round-trip + không có đường dẫn tuyệt đối)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #42)
 
 ## T-P13-02 — Loader: đọc giới hạn, parse, tách trường lạ, lenient params (kẹp), source changed
 - **Refs:** REQ-P13-04, REQ-P13-08, REQ-P13-16, REQ-P13-26, AC-P13-02, AC-P13-06, AC-P13-13
