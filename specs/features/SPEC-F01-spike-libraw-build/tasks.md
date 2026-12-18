@@ -86,8 +86,8 @@ flowchart LR
 - **Routing:** model=haiku · effort=low · agent=test-writer (logic so sánh ≤ 150 dòng; Sonnet nếu vượt)
 - **Test trước:** TC-UNIT-SPKRAW-001 (2 JSON giống → 0; đổi `black` → báo đúng trường)
 - **DoD:**
-  - [ ] Unit test xanh
-- **Trạng thái:** Todo
+  - [x] Unit test xanh
+- **Trạng thái:** Done
 
 ## T-F01-07 — Probe `cargo xwin` (D1 nguồn, D2 prebuilt)
 - **Refs:** REQ-F01-09, AC-F01-08
