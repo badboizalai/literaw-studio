@@ -59,7 +59,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=test-writer + implementer-rust
 - **Test trước:** TC-UNIT-COLOR-010 (34 cặp Sharma), -011, TC-UNIT-COLOR-022 (Oklab round-trip, cbrt âm), TC-UNIT-COLOR-012 (NaN)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #46)
 
 ## T-P04-06 — MT-1 / MT-1cam (cần DRT v1 của P05) + API `image_stats`
 - **Refs:** REQ-P04-16, plan §3.10
