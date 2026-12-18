@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "tools/speclint"]
+members = ["crates/*", "tools/speclint", "tools/gen-contracts"]
 exclude = ["tools/ci/deny-fixture"]
 
 [workspace.package]
@@ -20,6 +20,10 @@ anyhow = "1"
 # Tauri pinned to 2.x (REQ-F00-03). deny.toml bans >=3.0.0-0.
 tauri = { version = "2", features = [] }
 tauri-build = { version = "2", features = [] }
+# CHG-010: exact pins for the rc stack (SPEC-F04). Bump only via a spec change.
+tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
+specta = { version = "=2.0.0-rc.29", features = ["derive"] }
+specta-typescript = "=0.0.16"
 
 # Internal crates (dependency graph per docs/07-engineering/01_REPO_STRUCTURE.md §2).
 literaw-core = { path = "crates/literaw-core", version = "0.1.0" }

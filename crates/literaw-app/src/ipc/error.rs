@@ -4,7 +4,7 @@ use literaw_core::raw::RawError;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "lowercase")]
 pub enum Severity {
     Info,
@@ -16,7 +16,7 @@ pub enum Severity {
 macro_rules! error_codes {
     ($($variant:ident = $code:literal, $sev:ident, $rec:literal;)+) => {
         /// Closed set of IPC error codes. Adding one needs vi+en `common.error.*` keys (REQ-F04-05).
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, specta::Type)]
         pub enum ErrorCode {
             $(#[serde(rename = $code)] $variant,)+
         }
@@ -87,14 +87,14 @@ impl ErrorCode {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(untagged)]
 pub enum ParamValue {
     Str(String),
     Num(f64),
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type, thiserror::Error)]
 #[serde(rename_all = "camelCase")]
 #[error("{code:?}")]
 pub struct IpcError {
