@@ -32,7 +32,7 @@ date:
 | AC-P02-21 | REQ-P02-27, -28, -29 | TC-UNIT-PIPE-021, TC-INT-PIPE-015 (mở rộng) | Chưa chạy | |
 | AC-P02-22 | REQ-P02-33, -35, -36, -37 | TC-UNIT-PIPE-022, TC-INT-PIPE-021 | Chưa chạy | |
 | AC-P02-23 | REQ-P02-38…41 | TC-INT-PIPE-022, TC-UNIT-PIPE-023, TC-UNIT-PIPE-024, TC-INT-PIPE-023 | Chưa chạy | |
-| AC-P02-24 | REQ-P02-42, -43 | TC-UNIT-PARAM-007, TC-UNIT-PARAM-008 | Chưa chạy | |
+| AC-P02-24 | REQ-P02-42, -43 | TC-UNIT-PARAM-007, TC-UNIT-PARAM-008 | Đạt (T-P02-24: `AmountRule` + alias `none`→`discrete`, `lerp_polar` cho `grading_wheel.{h,s}`, `look.skin_protect_scope` mặc định `lut`/validate/cache key N13 xanh) | `cargo test -p literaw-core params::tests` |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-PARAM-001…006 (module mới `PARAM`), TC-UNIT-PIPE-008…013, TC-PERF-PIPE-001…003; từ CHG: TC-UNIT-PIPE-020…024, TC-INT-PIPE-020…023, TC-UNIT-PARAM-007…008.
 
