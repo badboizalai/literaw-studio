@@ -1,4 +1,11 @@
 // T-P03-02 — self-tests of re-mosaic and metrics (AC-P03-03, AC-P03-04).
+// Exact comparisons and small-size casts are intentional here.
+#![allow(
+    clippy::float_cmp,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss
+)]
 use literaw_testkit::demosaic_metrics::{cpsnr, false_color, maze_ratio, zipper};
 use literaw_testkit::mosaic_synth::{Pattern, remosaic};
 use std::f64::consts::TAU;

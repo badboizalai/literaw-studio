@@ -1,4 +1,11 @@
 // T-P03-02 — chart self-tests (inputs of TC-GOLD-DEMOS-003, AC-P03-04).
+// Exact comparisons and small-size casts are intentional here.
+#![allow(
+    clippy::float_cmp,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss
+)]
 use golden_gen::charts::{add_noise, flat_gray, siemens_star, slanted_edge, zone_plate};
 
 fn assert_gray_unit(img: &[[f32; 3]], n: usize) {
