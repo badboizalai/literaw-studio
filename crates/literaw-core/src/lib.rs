@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 pub mod error;
+pub mod params;
 
 /// Name of this crate; used by the skeleton doc test.
 ///
