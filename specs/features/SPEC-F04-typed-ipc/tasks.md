@@ -63,7 +63,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-IPC-006 (phần event size), TC-UNIT-IPC-005 (version tăng đơn điệu)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #34)
 
 ## T-F04-06 — Khung Job: registry, handle, terminal guarantee, `job_cancel`
 - **Refs:** REQ-F04-10, REQ-F04-11, REQ-F04-21, AC-F04-08, AC-F04-09, AC-F04-16
