@@ -14,6 +14,11 @@ regex = "1"
 thiserror = { workspace = true }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "registry"] }
+tracing-tracy = { version = "0.11", optional = true }
+
+[features]
+# Dev-only profiling layer (REQ-F06-18); absent from release builds.
+tracy = ["dep:tracing-tracy"]
 
 [dev-dependencies]
 proptest = "1"
