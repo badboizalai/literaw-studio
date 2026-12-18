@@ -2036,8 +2036,11 @@ name = "literaw-telemetry"
 version = "0.1.0"
 dependencies = [
  "blake3",
+ "crossbeam-channel",
  "proptest",
  "regex",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
