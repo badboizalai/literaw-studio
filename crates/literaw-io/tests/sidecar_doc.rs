@@ -190,3 +190,118 @@ fn face_ref_placement() {
     let owner = json!({ "$ref": "#/$defs/ai_owner", "$defs": schema["$defs"] });
     assert!(validator(&owner).is_valid(&full["masks"][0]));
 }
+
+// TC-UNIT-SIDE-022: full sidecar.schema.json enforces ai_owner/face_ref rules on masks, retouch and snapshots.
+#[test]
+fn v3_schema_enforces_ai_owner_and_face_ref_rules() {
+    let schema = validator(&value(SIDECAR_SCHEMA_JSON));
+    let full = value(V3_FULL);
+    assert!(schema.is_valid(&full));
+
+    // Valid: person/subject/sky without face_ref + maskset_hash.
+    for task in ["person", "subject", "sky"] {
+        let mut ok = full.clone();
+        ok["masks"][0] = json!({
+            "id": "m1",
+            "type": "ai",
+            "ai": {
+                "task": task,
+                "classes": [task],
+                "model": "seg-approved@1.0.0",
+                "capability": "lite",
+                "maskset_hash": "blake3:deadbeef"
+            }
+        });
+        assert!(schema.is_valid(&ok), "expected valid for task={task}");
+    }
+
+    // Valid: legacy:k with bboxNorm: null (from migrate_v1_to_v2).
+    let mut legacy_ok = full.clone();
+    legacy_ok["masks"][0]["face_ref"] = json!({ "faceId": "legacy:0", "bboxNorm": null });
+    assert!(schema.is_valid(&legacy_ok));
+
+    // Invalid cases that full sidecar.schema.json must reject:
+    let mut missing_face_ref = full.clone();
+    missing_face_ref["masks"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("face_ref");
+
+    let mut face_ref_on_sky = full.clone();
+    face_ref_on_sky["masks"][0]["ai"]["task"] = json!("sky");
+
+    let mut face_ref_inside_ai = full.clone();
+    face_ref_inside_ai["masks"][0]["ai"]["face_ref"] = full["masks"][0]["face_ref"].clone();
+
+    let mut legacy_task = full.clone();
+    legacy_task["masks"][0]["ai"]["task"] = json!("face_parsing");
+
+    let mut retouch_missing_face_ref = full.clone();
+    retouch_missing_face_ref["retouch"]["layers"][0]["ai"] = full["masks"][0]["ai"].clone();
+
+    let mut snap_missing_face_ref = full.clone();
+    snap_missing_face_ref["snapshots"][0]["state"]["masks"] =
+        json!([missing_face_ref["masks"][0].clone()]);
+
+    let mut hex_with_null_bbox = full.clone();
+    hex_with_null_bbox["masks"][0]["face_ref"]["bboxNorm"] = Value::Null;
+
+    let mut legacy_with_bbox = full.clone();
+    legacy_with_bbox["masks"][0]["face_ref"]["faceId"] = json!("legacy:0");
+
+    for (name, bad) in [
+        ("missing face_ref on face_parts mask", missing_face_ref),
+        ("face_ref on sky mask", face_ref_on_sky),
+        ("face_ref inside ai", face_ref_inside_ai),
+        ("removed task face_parsing", legacy_task),
+        ("retouch layer missing face_ref", retouch_missing_face_ref),
+        ("snapshot mask missing face_ref", snap_missing_face_ref),
+        ("hex faceId with null bboxNorm", hex_with_null_bbox),
+        ("legacy faceId with non-null bboxNorm", legacy_with_bbox),
+    ] {
+        assert!(
+            !schema.is_valid(&bad),
+            "sidecar.schema.json must reject: {name}"
+        );
+    }
+}
+
+// TC-UNIT-SIDE-022: v3 round-trip with face_ref, maskset_hash, sparse params.ai, heal and meta.context_id.
+#[test]
+fn v3_ai_params_sparse_and_maskset_round_trip() {
+    let mut input = value(V3_FULL);
+    input["params"]["ai"] = json!({
+        "face": { "group_mode": true, "max_landmark_faces": 16 },
+        "parsing": { "capability": "lite" }
+    });
+    input["snapshots"][0]["state"]["heal"] = json!({ "ops": [{ "id": "h1", "type": "spot" }] });
+
+    assert_valid(&input);
+    let doc = SidecarDoc::from_value(input).unwrap();
+    let saved = doc.to_value().unwrap();
+    assert_valid(&saved);
+
+    assert_eq!(
+        saved["$schema"],
+        "https://literaw.app/schema/sidecar/3.json"
+    );
+    assert_eq!(saved["schema_version"], SIDECAR_SCHEMA_VERSION);
+    assert_eq!(saved["meta"]["context_id"], "ctx_studio");
+    assert_eq!(saved["params"]["ai"]["face"]["group_mode"], true);
+    assert!(
+        saved["params"]["ai"]["face"]
+            .get("max_landmark_faces")
+            .is_none()
+    );
+    assert_eq!(saved["params"]["ai"]["parsing"]["capability"], "lite");
+    assert_eq!(saved["masks"][0]["ai"]["maskset_hash"], "blake3:0a1b2c3d");
+    assert_eq!(saved["masks"][0]["face_ref"]["faceId"], "9f2c4e1a0b7d6c5e");
+    assert!(saved["masks"][0]["ai"].get("face_index").is_none());
+    assert_eq!(
+        saved["snapshots"][0]["state"]["heal"],
+        json!({ "ops": [{ "id": "h1", "type": "spot" }] })
+    );
+
+    let again = SidecarDoc::from_value(saved.clone()).unwrap();
+    assert_eq!(again.to_value().unwrap(), saved);
+}
