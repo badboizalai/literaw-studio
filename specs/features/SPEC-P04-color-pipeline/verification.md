@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-P04-01 | REQ-P04-02, -03 | TC-UNIT-COLOR-004, -005, -006 | Đạt (`cargo test -p literaw-color`, T-P04-01) | PR T-P04-01; `crates/literaw-color/src/{primaries,cat}.rs` |
+| AC-P04-01 | REQ-P04-02, -03 | TC-UNIT-COLOR-004, -005, -006 | Đạt (`cargo test -p literaw-color`, T-P04-01) | PR #18; `crates/literaw-color/src/{primaries,cat}.rs` |
 | AC-P04-02 | REQ-P04-04, -05 | TC-UNIT-COLOR-015, -016 | Chưa chạy | |
 | AC-P04-03 | REQ-P04-06, -07 | TC-UNIT-COLOR-017 | Chưa chạy | |
 | AC-P04-04 | REQ-P04-08 | TC-UNIT-COLOR-018 | Chưa chạy | |

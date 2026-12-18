@@ -19,7 +19,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Opus review hằng số)
 - **Test trước:** TC-UNIT-COLOR-004 (Rec.2020 thay ProPhoto: D65 → (1,1,1)), -005, -006, -007, -008
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done (PR #PRN)
+- **Trạng thái:** Done (PR #18)
 
 ## T-P04-02 — CCT ↔ xy, Duv (dùng chung P05)
 - **Refs:** REQ-P04-05, plan §3.3; SPEC-P05 plan §WB
