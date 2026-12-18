@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { guideAnchors } from "./rules/anchor.ts";
+import { checkErrorKeys, loadErrorCodes } from "./rules/error-keys.ts";
 import { checkGlossary, loadGlossaryRules } from "./rules/glossary.ts";
 import { graphemeLength } from "./rules/length.ts";
 import { scanOrphans, type SourceConfig } from "./rules/orphan.ts";
@@ -32,6 +33,8 @@ export interface Config {
   schema?: { enforce: "warn" | "error"; metaFile: string };
   /** SPEC-F05 I18N-GLOSSARY: rules file; skipped when absent. */
   glossary?: { file: string; enforce: "warn" | "error" };
+  /** SPEC-F04 REQ-F04-05: error-codes.json contract; skipped when absent. */
+  errorCodesContract?: { file: string; enforce: "warn" | "error" };
 }
 
 export interface Diagnostic {
@@ -194,6 +197,21 @@ export function check(root: string, cfg: Config): Diagnostic[] {
         const pref = v.rule.preferred ? ` (use '${v.rule.preferred}')` : "";
         const id = v.rule.id ? ` [${v.rule.id}]` : "";
         add("GLOSSARY_VIOLATION", cfg.glossary.enforce, file, `'${v.key}': forbidden term '${v.match}'${pref}${id}`, lineOf[loc]?.get(v.key));
+      }
+    }
+  }
+
+  // IPC ErrorCode -> common.error.* contract (per locale).
+  const errorCodes = cfg.errorCodesContract ? loadErrorCodes(join(root, cfg.errorCodesContract.file)) : undefined;
+  if (errorCodes && cfg.errorCodesContract) {
+    for (const [loc, map] of Object.entries(flat)) {
+      const file = cfg.locales[loc];
+      for (const v of checkErrorKeys(loc, map, errorCodes)) {
+        const msg =
+          v.reason === "invalid_key"
+            ? `ErrorCode '${v.code}' has invalid messageKey '${v.messageKey}' (expected common.error.*)`
+            : `ErrorCode '${v.code}' requires key '${v.messageKey}' in ${loc}`;
+        add("ERROR_KEY_MISSING", cfg.errorCodesContract.enforce, file, msg);
       }
     }
   }

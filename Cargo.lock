@@ -2023,6 +2023,9 @@ dependencies = [
 [[package]]
 name = "literaw-raw-sys"
 version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "literaw-retouch"
