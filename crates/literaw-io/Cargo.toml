@@ -9,6 +9,14 @@ publish.workspace = true
 
 [dependencies]
 literaw-color = { workspace = true }
+literaw-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+# default features off: no HTTP/file resolver, the params schema is registered in memory.
+jsonschema = { version = "0.66", default-features = false }
 
 [lints]
 workspace = true
