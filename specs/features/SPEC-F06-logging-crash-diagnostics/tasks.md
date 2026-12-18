@@ -27,7 +27,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-LOG-003, TC-UNIT-LOG-004
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #19)
 
 ## T-F06-03 — `init_logging`: Registry, EnvFilter (reload), JSON layer, ring buffer layer, console dev
 - **Refs:** REQ-F06-01, REQ-F06-02, REQ-F06-19, AC-F06-02, AC-F06-13
