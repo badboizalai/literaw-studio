@@ -19,8 +19,8 @@ date:
 | AC-F06-08 | REQ-F06-11 | TC-INT-LOG-003 | Chưa chạy | |
 | AC-F06-09 | REQ-F06-13, -14 | TC-INT-LOG-004, TC-INT-LOG-005 | Chưa chạy | |
 | AC-F06-10 | REQ-F06-15 | TC-UNIT-LOG-006 | Chưa chạy | |
-| AC-F06-11 | REQ-F06-16 | TC-UNIT-LOG-009 | Chưa chạy | |
-| AC-F06-12 | REQ-F06-18 | TC-UNIT-LOG-010 | Chưa chạy | |
+| AC-F06-11 | REQ-F06-16 | TC-UNIT-LOG-009 | Pass (local) | T-F06-04: `cargo test -p literaw-telemetry --test spans` (5 span `node` với trường `cache`) |
+| AC-F06-12 | REQ-F06-18 | TC-UNIT-LOG-010 | Pass (local) | T-F06-04: `cargo tree -p literaw-telemetry -e normal` không có `tracing-tracy` (0 dòng); `--features tracy` có `tracing-tracy v0.11.4` |
 | AC-F06-13 | REQ-F06-19 | TC-UNIT-LOG-011 | Pass (local) | T-F06-03: `cargo test -p literaw-telemetry --test init` (logs_dir tùy chọn; vắng → mặc định). Gói chẩn đoán chưa có. |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-LOG-001…010, TC-INT-LOG-001…006, TC-PERF-LOG-001…002.
