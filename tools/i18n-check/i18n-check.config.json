@@ -58,6 +58,25 @@
     "file": "specs/features/SPEC-F04-typed-ipc/contracts/error-codes.json",
     "enforce": "error"
   },
+  "paramsI18n": {
+    "$comment": "SPEC-P02 T-P02-03. noControl: leaves without UI control (crop x/y/w/h, grading wheel h/s/l use parent key) plus ai.* (assumed no UI in P02, to confirm). missing keys warn until the keys land in vi/en.",
+    "schema": "specs/features/SPEC-P02-processing-graph-params/contracts/params.schema.json",
+    "pendingDoc": "specs/features/SPEC-P02-processing-graph-params/contracts/path-to-node.md",
+    "noControl": [
+      "/geometry/crop/x",
+      "/geometry/crop/y",
+      "/geometry/crop/w",
+      "/geometry/crop/h",
+      "/$defs/grading_wheel/h",
+      "/$defs/grading_wheel/s",
+      "/$defs/grading_wheel/l",
+      "/ai/face/group_mode",
+      "/ai/face/max_landmark_faces",
+      "/ai/parsing/max_parse_faces",
+      "/ai/parsing/capability"
+    ],
+    "enforce": "warn"
+  },
   "sourceDiacritic": {
     "enforce": "error",
     "ignore": [
@@ -112,7 +131,10 @@
     "META_MISSING",
     "GLOSSARY_VIOLATION",
     "ERROR_KEY_MISSING",
-    "SRC_DIACRITIC"
+    "SRC_DIACRITIC",
+    "PARAM_I18N_MISSING",
+    "PARAM_I18N_PENDING",
+    "PARAM_I18N_UNLISTED"
   ],
   "unicode": {
     "requireNFC": true
