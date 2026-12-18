@@ -11,7 +11,7 @@ date:
 |---|---|---|---|---|
 | AC-F06-01 | REQ-F06-01, -17 | TC-UNIT-LOG-003, TC-UNIT-LOG-007 | Chưa chạy | |
 | AC-F06-02 | REQ-F06-02 | TC-UNIT-LOG-008 | Chưa chạy | |
-| AC-F06-03 | REQ-F06-03, -04 | TC-UNIT-LOG-001, TC-UNIT-LOG-002 | Chưa chạy | |
+| AC-F06-03 | REQ-F06-03, -04 | TC-UNIT-LOG-001, TC-UNIT-LOG-002 | Pass (local) | PR T-F06-01: `cargo test -p literaw-telemetry` (6 test, proptest 10 000 ca) |
 | AC-F06-04 | REQ-F06-05, -06 | TC-UNIT-LOG-004 | Chưa chạy | |
 | AC-F06-05 | REQ-F06-07 | TC-UNIT-LOG-005 | Chưa chạy | |
 | AC-F06-06 | REQ-F06-08, -09 | TC-INT-LOG-001, TC-INT-LOG-002 | Chưa chạy | |
