@@ -97,7 +97,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** proptest `apply(inverse(ops)) ∘ apply(ops) = id`, `old` lệch → Err không áp một phần (TC-UNIT-SIDE-013 phần ops)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #71)
 
 ## T-P13-10 — `History`: record/coalesce 800 ms/drop no-op/undo/redo/goto/cắt nhánh/ngân sách 16 MB/persisted(n)
 - **Refs:** REQ-P13-17, REQ-P13-18, REQ-P13-20, AC-P13-14, AC-P13-16
