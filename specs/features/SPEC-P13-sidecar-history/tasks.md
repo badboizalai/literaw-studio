@@ -195,7 +195,7 @@ status: Draft
 - **Files:** `contracts/sidecar.schema.json`, `contracts/sidecar_types.rs`, `contracts/migrations.md`
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-SIDE-007, TC-UNIT-SIDE-022
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #53)
 
 ## T-P13-CHG2-02 — `migrate_v1_to_v2` + `migrate_v2_to_v3` + fixture + `insta` + proptest (CHG-002/004/006)
 - **Refs:** REQ-P13-34, -35, -38, AC-P13-03, AC-P13-25

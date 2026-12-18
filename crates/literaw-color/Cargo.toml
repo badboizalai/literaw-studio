@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 thiserror = { workspace = true }
+tracing = "0.1"
 
 [lints]
 workspace = true
