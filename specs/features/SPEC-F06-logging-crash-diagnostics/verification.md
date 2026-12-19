@@ -9,12 +9,12 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-F06-01 | REQ-F06-01, -17 | TC-UNIT-LOG-003, TC-UNIT-LOG-007 | Một phần: LOG-003 Pass (local); LOG-007 chưa chạy | T-F06-02: `cargo test -p literaw-telemetry --test writer` (xoay vòng ≤ 7 tệp, JSON hợp lệ) |
+| AC-F06-01 | REQ-F06-01, -17 | TC-UNIT-LOG-003, TC-UNIT-LOG-007 | Pass (local) | T-F06-02: `cargo test -p literaw-telemetry --test writer` (xoay vòng ≤ 7 tệp, JSON hợp lệ); T-F06-12: `cargo test -p literaw-telemetry --test retention` (dọn log ≤ 7 tệp/7 ngày, crash ≤ 10 báo cáo/30 ngày, giữ `ledger.json`) |
 | AC-F06-02 | REQ-F06-02 | TC-UNIT-LOG-008 | Pass (local) | T-F06-03: `cargo test -p literaw-telemetry --test init` (directive `literaw_core=trace`; verbose 24 h với clock giả) |
 | AC-F06-03 | REQ-F06-03, -04 | TC-UNIT-LOG-001, TC-UNIT-LOG-002 | Pass (local) | PR T-F06-01: `cargo test -p literaw-telemetry` (6 test, proptest 10 000 ca) |
 | AC-F06-04 | REQ-F06-05, -06 | TC-UNIT-LOG-004 | Pass (local) | T-F06-02: `cargo test -p literaw-telemetry --test writer` (p99 ≤ 5 µs với đĩa treo 2 s; tạo lại thư mục ≤ 30 s) |
 | AC-F06-05 | REQ-F06-07 | TC-UNIT-LOG-005 | Pass (local) | T-F06-05: `cargo test -p literaw-telemetry --test panic` (panic luồng phụ → tệp hợp lệ schema, ≤ 64 KB, PII scan = 0) |
-| AC-F06-06 | REQ-F06-08, -09 | TC-INT-LOG-001, TC-INT-LOG-002 | Chưa chạy | |
+| AC-F06-06 | REQ-F06-08, -09 | TC-INT-LOG-001, TC-INT-LOG-002 | Một phần: khung server LOG-001 Pass (local); 4 crash thật & LOG-002 chờ T-F06-07 | T-F06-06: `cargo test -p literaw-telemetry --test crash` (6 test: vòng đời pipe, disconnect, timeout 10 s, `.dmp.json` hợp lệ schema + PII = 0, xóa dump > 5 MB/lỗi, argv `--crash-monitor`); khung `#[cfg(windows)]` chờ T-F06-07 |
 | AC-F06-07 | REQ-F06-10, -12 | TC-INT-LOG-003, TC-INT-LOG-006 | Chưa chạy | |
 | AC-F06-08 | REQ-F06-11 | TC-INT-LOG-003 | Chưa chạy | |
 | AC-F06-09 | REQ-F06-13, -14 | TC-INT-LOG-004, TC-INT-LOG-005 | Chưa chạy | |

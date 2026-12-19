@@ -24,16 +24,16 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-F02-01 | REQ-F02-01, 12 | TC-INT-SPKPRV-001 | … | … |
-| AC-F02-02 | REQ-F02-02, 03, 11 | TC-PERF-SPKPRV-001, TC-UNIT-SPKPRV-001 | … | … |
+| AC-F02-02 | REQ-F02-02, 03, 11 | TC-PERF-SPKPRV-001, TC-UNIT-SPKPRV-001 | TC-UNIT-SPKPRV-001: Pass · TC-PERF-SPKPRV-001: … | `spikes/preview-sink/ui/tests/stats.test.ts` (8/8 pass trên WSL + Windows: percentile p50/p95/p99, coalescing input↔khung, FPS median/p5, luật 1%, LRPF 32 B, barcode/checksum 256×256, luồng tổng hợp C3 S1; đo live Tauri chờ command Rust ở `src-tauri`) |
 | AC-F02-03 | REQ-F02-04 | TC-INT-SPKPRV-002 | … | … |
 | AC-F02-04 | REQ-F02-05, 06 | TC-INT-SPKPRV-003 | … | … |
 | AC-F02-05 | REQ-F02-07 | TC-PERF-SPKPRV-002 | … | … |
 | AC-F02-06 | REQ-F02-08 | TC-INT-SPKPRV-004 | … | … |
 | AC-F02-07 | REQ-F02-09 | TC-PERF-SPKPRV-003 | … | … |
-| AC-F02-08 | REQ-F02-10 | TC-INT-SPKPRV-005 | … | … |
+| AC-F02-08 | REQ-F02-10 | TC-INT-SPKPRV-005 | Pass | `spikes/preview-sink/src-tauri/tests/device_lost_int.rs` (WSL Vulkan llvmpipe + Windows DX12 RTX 5070 Ti: 4/4 pass; luật 1% đúng, 0 crash, recover OK; CLI DX12 R2 RTX 5070 Ti readback p95 = 0.54 ms @ 8 ms load, AMD Radeon iGPU readback p95 = 2.06 ms @ 8 ms load, WSL llvmpipe R1 readback p95 = 5.51 ms @ 2 ms load) |
 | AC-F02-09 | REQ-F02-07 | TC-INT-SPKPRV-006 | … | … |
 | AC-F02-10 | REQ-F02-13 | TC-INT-SPKPRV-007 | … | … |
-| (unit) | — | TC-UNIT-SPKPRV-002, TC-UNIT-SPKPRV-003 | … | … |
+| (unit) | — | TC-UNIT-SPKPRV-002, TC-UNIT-SPKPRV-003 | TC-UNIT-SPKPRV-002: Pass · TC-UNIT-SPKPRV-003 (schema): Pass · (QOI: T-F02-04) | `spikes/preview-sink/src-tauri/tests/barcode_unit.rs` (6/6 pass trên WSL + Windows); `spikes/preview-sink/ui/tests/schema.test.ts` (3/3 pass trên WSL + Windows: validate `contracts/bench-result.schema.json`) |
 
 ## 2. Ngân sách & số đo
 ### 2.1 Máy đo
@@ -83,7 +83,7 @@ date:
 - n/a (harness). Khuyến nghị UX (½ res khi kéo): …
 
 ## 5. Hiến chương
-- [ ] 3.1/3.2 số đo so với NFR-004/005  - [ ] 4.3 không chuyển màu ngầm (bit-exact)  - [ ] 12.1 không crash khi mất thiết bị  - [ ] 13.1 nhánh spike không merge  - [ ] NFR-044 CSP chặt
+- [ ] 3.1/3.2 số đo so với NFR-004/005  - [ ] 4.3 không chuyển màu ngầm (bit-exact)  - [x] 12.1 không crash khi mất thiết bị  - [ ] 13.1 nhánh spike không merge  - [ ] NFR-044 CSP chặt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Câu hỏi mở Q1–Q7 → kết luận: …

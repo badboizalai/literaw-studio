@@ -9,13 +9,13 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P03-01 | REQ-P03-01 | TC-UNIT-DEMOS-001 | Chưa chạy | |
+| AC-P03-01 | REQ-P03-01 | TC-UNIT-DEMOS-001 | Một phần (CPU Đạt) | `cargo test -p literaw-core` (`normalize_bayer_and_xtrans_64x64`, `normalize_guards_and_errors`, `normalize_tile_matches_norm_mosaic_sample`; GPU chờ T-P03-05) |
 | AC-P03-02 | REQ-P03-02 | TC-UNIT-DEMOS-002 | Chưa chạy | |
 | AC-P03-03 | REQ-P03-03..05, -18 | TC-GOLD-DEMOS-001, -002 | Chưa chạy | |
 | AC-P03-04 | REQ-P03-18 | TC-GOLD-DEMOS-003 | Chưa chạy | |
 | AC-P03-05 | REQ-P03-07, -13 | TC-INT-PIPE-001, TC-INT-PIPE-002 | Chưa chạy | |
 | AC-P03-06 | REQ-P03-13 | TC-INT-PIPE-019, TC-INT-PIPE-012 | Chưa chạy | |
-| AC-P03-07 | REQ-P03-10, -11 | TC-INT-PIPE-009, TC-UNIT-PIPE-004, TC-UNIT-DEMOS-003 | Chưa chạy | |
+| AC-P03-07 | REQ-P03-10, -11 | TC-INT-PIPE-009, TC-UNIT-PIPE-004, TC-UNIT-DEMOS-003 | Một phần (UNIT Đạt) | `cargo test -p literaw-core` (`tile_plan_covers_roi_without_overlap`, `tile_plan_special_cases`, `reflect_preserves_phase_bayer`, `reflect_preserves_phase_xtrans`, `reflect_boundary_examples`; tile lõi GPU chờ T-P03-08/-14) |
 | AC-P03-08 | REQ-P03-08, -09 | TC-UNIT-DEMOS-004 | Đạt | `cargo test -p literaw-core` (`resolve_table`, `key_ext_layout`) |
 | AC-P03-09 | REQ-P03-06 | TC-PERF-DEMOS-001, TC-INT-PIPE-010 | Chưa chạy | |
 | AC-P03-10 | REQ-P03-12 | TC-PERF-DEMOS-002 | Chưa chạy | |
