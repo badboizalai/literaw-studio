@@ -3,6 +3,7 @@
 use crate::params::{Tone, ToneMethod};
 use bytemuck::{Pod, Zeroable};
 
+pub mod llf;
 pub mod map;
 pub use map::{LOG_LUM_FLOOR, apply_gain, contrast_phi, log_lum, smoothstep, tone_gain};
 
