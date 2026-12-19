@@ -16,8 +16,8 @@ date: 2026-12-19
 | AC-P05-05 | REQ-P05-08 | TC-UNIT-COLOR-013 | Chưa chạy | |
 | AC-P05-06 | REQ-P05-09 | TC-UNIT-TONE-001, TC-GOLD-TONE-002 | Chưa chạy | |
 | AC-P05-07 | REQ-P05-10, -11 | TC-UNIT-CURVE-014, TC-UNIT-COLOR-014, TC-UNIT-TONE-002 | Đạt | `cargo test -p literaw-core` (lưới 5⁵ + 10⁴ proptest dốc ≥ 0,1 / riêng lẻ ≥ 0,4, Φ C¹ tại 2 & 6, S+100, H−100, identity, whites/blacks đơn điệu) |
-| AC-P05-08 | REQ-P05-15 | TC-GOLD-TONE-003 | Chưa chạy | |
-| AC-P05-09 | REQ-P05-12..14 | TC-INT-PIPE-009, TC-INT-TONE-002 | Chưa chạy | |
+| AC-P05-08 | REQ-P05-15 | TC-GOLD-TONE-003 | Một phần | llf CPU (T-P05-13, PR #85): `cargo test -p literaw-core tc_gold_tone_003_llf_cpu_halo` — biên −4/+2 EV, H −100/S +100, halo ≤ 3 L\* mỗi phía (proxy L\* từ Y tuyến tính, chưa qua DRT/MT-1/SYN-EDGE testkit); guided + GPU L0/L2 chờ T-P05-02/-12/-14 |
+| AC-P05-09 | REQ-P05-12..14 | TC-INT-PIPE-009, TC-INT-TONE-002 | Một phần | llf CPU (T-P05-13, PR #85): tile 128 + halo 48 (mức ≥ 3 toàn ảnh) vs full ≤ 1e-5 EV, Δ = 0 ⇒ identity ≤ 1e-5 EV, ảnh phẳng = guided pointwise; ΔE00 24MP + guided chờ T-P05-11/-12 |
 | AC-P05-10 | REQ-P05-16, -17 | TC-INT-PIPE-005, TC-GOLD-TONE-004 | Chưa chạy | |
 | AC-P05-11 | REQ-P05-17b | TC-UNIT-CURVE-012, -015, TC-GOLD-TONE-005 | Chưa chạy | |
 | AC-P05-12 | REQ-P05-18 | TC-UNIT-TONE-003 | Chưa chạy | |
@@ -45,7 +45,7 @@ date: 2026-12-19
 ## 3. Golden/Ảnh
 - SYN-WB angular median/max ___ · AWB-REAL (báo cáo) ___
 - SYN-HL hue median (opposed) ___ · viền magenta ___
-- SYN-EDGE halo (guided L0/L2, llf L0/L2) ___
+- SYN-EDGE halo (guided L0/L2, llf L0/L2) ___ · llf CPU proxy (T-P05-13): ≤ 3 L\* ✓
 - Skin: vib +50 ΔC/C ___ · skin_protect energy ratio ___ · ΔH/ΔC G2 ___
 - AUTO-SET: tỉ lệ cải thiện ___ (3 người chấm)
 - Spike S-P05-1 (guided vs llf) → Q-P05-10: ___
