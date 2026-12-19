@@ -35,13 +35,14 @@ date:
 - Spike S-P09-1 (hằng số): k_Y = ___, k_C = ___, g = ___, τ = ___, t = ___; người duyệt: ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en `edit.detail.*` mới  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `06-chi-tiet`  - [ ] Alt xem mask có phím thay thế
+- [ ] vi/en `edit.detail.*` mới  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `03-chinh-sua-co-ban#chi-tiet-quang-hoc`  - [ ] Alt xem mask có phím thay thế
 
 ## 5. Hiến chương
 - [ ] Điều 4.1, 4.3, 4.4, 9 (clean-room), 10 đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P09-03…07 còn mở (Q-P09-01, -02 đã đóng bởi CHG-005); T-P09-08 đã mở khoá (CHG-005).
+- Q-P09-01…07 đã chốt (CHG-005, CHG-0018); T-P09-08 đã mở khoá (CHG-005).
+- Verify / follow-up trước Beta: (1) Spike S-P09-1 (`T-P09-12`) chốt và đóng băng hằng số `DenoiseConsts`/`SharpenConsts` và xác nhận `LEVEL_NOISE_FACTOR` (Q-P09-05); (2) QA/Imaging xác nhận ảnh test cạnh chuẩn halo ≤ 3 ΔL* (Q-P09-03); (3) CHG nhỏ trên `SPEC-F04` bổ sung `DegradeReason::AiUnavailable` cho `dev://degraded` trước khi nối emit IPC ở `T-P09-04` (Q-P09-06); (4) CHG nhỏ trên `SPEC-P02` nâng `halo_sharpen` lên `max(⌈3σ⌉, 4)` khi `mask > 0 ∧ radius < 4/3` (REQ-P09-13).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  PM: ___

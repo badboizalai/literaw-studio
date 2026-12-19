@@ -1,8 +1,8 @@
 ---
 id: PLAN-P09
 spec: SPEC-P09
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-P09 Detail (N04N + N10D)
 
@@ -18,7 +18,7 @@ version: 0.1
 
 ## 2. Thiết kế
 ### 2.1 Vị trí mã
-- `crates/literaw-core/src/nodes/denoise/{mod.rs, atrous.rs, noise_model.rs}`; `crates/literaw-core/src/nodes/sharpen.rs`.
+- `crates/literaw-core/src/nodes/denoise/{mod.rs, atrous.rs, noise_model.rs}`; `crates/literaw-core/src/nodes/sharpen.rs`; đăng ký đồ thị trong `crates/literaw-core/src/graph/registry.rs`.
 - `crates/literaw-gpu/shaders/detail/{denoise_atrous.wgsl, sharpen.wgsl}`; `crates/literaw-gpu/src/nodes/detail.rs`.
 
 ### 2.2 Luồng (theo CHG-005 / DEC-054)
@@ -28,7 +28,7 @@ N01 → N02 → N04 demosaic → [pyramid L] → N04N denoise(L) → N04R heal(L
 N04N cache class high (như P02); key gồm `NoiseModel` hash + `denoise.*` + L.
 
 ### 2.3 Biến đổi đối lập (REQ-P09-01)
-`O = [[1/√3, 1/√3, 1/√3], [1/√2, 0, −1/√2], [1/√6, −2/√6, 1/√6]]`, `O·Oᵀ = I`, nghịch = Oᵀ. `d_c` từ `cam_mul` (P01) chuẩn hóa `d_G = 1`; thiếu hoặc ≤ 0 ⇒ 1.
+`O = [[1/√3, 1/√3, 1/√3], [1/√2, 0, −1/√2], [1/√6, −2/√6, 1/√6]]`, `O·Oᵀ = I`, nghịch = Oᵀ. `d_c` từ `ColorData::wb_as_shot` (từ `cam_mul` của P01, chuẩn hóa `d_G = 1`); thiếu hoặc ≤ 0 ⇒ 1.
 Phương sai: `σ_Y² = (d_R²σ_R² + d_G²σ_G² + d_B²σ_B²)/3`; `σ_{C1}² = (d_R²σ_R² + d_B²σ_B²)/2`; `σ_{C2}² = (d_R²σ_R² + 4d_G²σ_G² + d_B²σ_B²)/6`, với `σ_c² = a_c·max(μ_c, 0) + b_c`, `μ_c` = kênh c của `c₂` (xấp xỉ trung bình cục bộ) chia `d_c`.
 
 ### 2.4 Ước lượng nhiễu (REQ-P09-03)
@@ -42,17 +42,17 @@ Phương sai: `σ_Y² = (d_R²σ_R² + d_G²σ_G² + d_B²σ_B²)/3`; `σ_{C1}²
 `shrink(w, T, r) = w − (1 − r)·clamp(w, −T, T)` — liên tục, |w| ≤ T ⇒ còn r·w; |w| > T ⇒ giảm (1−r)T (soft-threshold khi r = 0). Kênh Y: `T = k_Y g_j η_j σ_Y`; kênh C₁/C₂: `T = k_C h_j η_j σ_{C}` riêng từng kênh. Hằng số trong `DenoiseConsts` (tạm, S-P09-1).
 
 ### 2.6 Theo pyramid (REQ-P09-06)
-Level L: `σ_L = σ_{L0}/2^L` (giả định nhiễu trắng, downsample trung bình 2×2 giảm std ×½ mỗi mức — P03 dựng pyramid bằng box/bilinear 2×2; nếu bộ lọc khác, hệ số đo bằng test và lưu `DenoiseConsts::LEVEL_NOISE_FACTOR`). Thang `j` tại L tương ứng `j + L` tại L0: dùng `g_{j+L}, h_{j+L}` (chỉ số > 4 ⇒ 0, tức không co) và `η_j` (η thuộc về thang tại mức đang xử lý). Số thang thực hiện tại L: `J_L = max(1, 4 − L)`.
+Level L: `σ_L = σ_{L0}/2^L` (giả định nhiễu trắng, downsample trung bình 2×2 giảm std ×½ mỗi mức — SPEC-P11 dựng pyramid L1–L4 sau N04 bằng box filter 2×2 trong linear theo Q-P03-12/`REQ-P11-01`; nếu bộ lọc đổi, hệ số đo bằng test và lưu `DenoiseConsts::LEVEL_NOISE_FACTOR`). Thang `j` tại L tương ứng `j + L` tại L0: dùng `g_{j+L}, h_{j+L}` (chỉ số > 4 ⇒ 0, tức không co) và `η_j` (η thuộc về thang tại mức đang xử lý). Số thang thực hiện tại L: `J_L = max(1, 4 − L)`.
 
 ### 2.7 Làm nét (REQ-P09-07…10)
-- `Ψ(x) = perceptual_luma(x)` (P06 T-P06-02): `Y = 0,2627R + 0,6780G + 0,0593B` → T DRT v1 → OETF sRGB. `Ψ⁻¹` trên vô hướng: EOTF → T⁻¹ (P05) → Y.
-- Gauss rời rạc: nhân chuẩn hóa, bán kính `⌈3σ⌉`, biên mirror. `G₁` cho masking: σ = 1.
+- `Ψ(x) = perceptual_luma(x)` (P06 T-P06-02): `Y = 0,2627R + 0,6780G + 0,0593B` → T DRT v1 → OETF sRGB. `Ψ⁻¹` trên vô hướng: `Transfer::Srgb.decode` (P04 `literaw-color::transfer`) → `DrtV1::t_inv` (P05) → Y.
+- Gauss rời rạc: nhân chuẩn hóa, bán kính `⌈3σ⌉`, biên mirror. `G₁` cho masking: σ = 1 (bán kính 3, + Sobel 1 = 4 px tính song song `G_σ` ⇒ halo N10D = `max(⌈3σ⌉, 4)` khi `mask > 0`, `⌈3σ⌉` khi `mask = 0`).
 - Sobel: `e = √(Gx² + Gy²)/8`.
 - Áp: `g = clamp(Ψ⁻¹(P')/Ψ⁻¹(P), 0,25, 4)`, `x' = g·x` (giữ sắc độ). Thứ tự: N10 xong → N10D → N11.
 - Level L: `σ_L = σ/2^L`; `σ_L < 0,5` ⇒ skipped (khóa cache có L).
 
 ### 2.8 Giao diện AI (REQ-P09-12)
-`trait DenoiseBackend { fn run(&self, …) }` — classic (P09) và ai (M-spec). Thiếu model ⇒ classic + event. Chưa định nghĩa vị trí AI trong pipeline (M-spec quyết định, có thể trên CFA).
+`trait DenoiseBackend { fn run(&self, …) }` — classic (P09) và ai (M-spec). Thiếu model ⇒ chạy classic và trả cờ fallback có kiểu để `literaw-app` phát `dev://degraded{reason:"ai_unavailable"}` một lần/session (Q-P09-06; cần CHG nhỏ bổ sung `DegradeReason::AiUnavailable` vào `SPEC-F04`). Chưa định nghĩa vị trí AI trong pipeline (M-spec quyết định, có thể trên CFA).
 
 ### 2.9 GPU
 - à trous: 1 pass ngang + 1 pass dọc mỗi thang (tách được, dilation), 4 thang → 8 dispatch + 1 pass reconstruct/shrink gộp (lưu w_j f16 — kiểm tra sai số ≤ golden; nếu vượt, f32).
@@ -73,8 +73,9 @@ N04N: `(input key, NoiseModel hash, luma, luma_detail, chroma, mode, L, impl "dn
 - Perf: TC-PERF-DET-001.
 
 ## 5. Rollout
-- CHG-005 đã áp: N04N đăng ký sau N04, trước N05 (T-P09-08 mở khoá); nguồn RGB (không RAW) chạy N04N trên ảnh đã nạp (REQ-P02-39).
-- Hằng số tạm khóa sau spike S-P09-1; đổi hằng số ⇒ tăng `impl_version`.
+- CHG-005 đã áp: N04N và N10D đã có khung đăng ký trong `crates/literaw-core/src/graph/registry.rs` (T-P02-22; T-P09-08 mở khoá để gắn executor thật); nguồn RGB (không RAW) chạy N04N trên ảnh đã nạp (REQ-P02-39).
+- Hằng số tạm khóa sau spike S-P09-1 (`T-P09-12`, Q-P09-05); đổi hằng số ⇒ tăng `impl_version`.
+- CHG theo dõi: bổ sung `DegradeReason::AiUnavailable` vào `SPEC-F04` (Q-P09-06) và kiểm tra `halo_sharpen` ở `SPEC-P02` khi `mask > 0 ∧ radius < 4/3`.
 
 ## 6. Rủi ro & spike
 - S-P09-1 (Opus, 1 ngày): chốt k_Y, k_C, g, h, r, τ, t trên G2 (ISO 100–12800), G3 (da), G4 (lá cây); xác nhận LEVEL_NOISE_FACTOR.
