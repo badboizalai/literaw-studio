@@ -3,6 +3,9 @@
 use crate::params::{Tone, ToneMethod};
 use bytemuck::{Pod, Zeroable};
 
+pub mod map;
+pub use map::{LOG_LUM_FLOOR, apply_gain, contrast_phi, log_lum, smoothstep, tone_gain};
+
 pub const GREY: f32 = 0.1845;
 pub const Y_REC2020: [f32; 3] = [0.2627, 0.6780, 0.0593];
 
