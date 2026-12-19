@@ -4,9 +4,11 @@
 #![forbid(unsafe_code)]
 
 pub mod error;
+pub mod geom;
 pub mod graph;
 pub mod nodes;
 pub mod ops;
+pub mod optics;
 pub mod params;
 pub mod raw;
 
