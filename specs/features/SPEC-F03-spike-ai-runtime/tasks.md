@@ -48,9 +48,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-SPKAI-001 (anchor generation so bảng tham chiếu; NMS; thống kê), TC-UNIT-SPKAI-002 (validator schema), TC-INT-SPKAI-004 (fallback)
 - **DoD:**
-  - [ ] O3 chạy trên WSL + Windows; O1 chạy trên 1 máy Windows có GPU; parity khớp T-F03-02
-  - [ ] Chạy khi chặn mạng cho kết quả giống (TC-INT-SPKAI-006)
-- **Trạng thái:** Partial: O3 ORT CPU + parity + pipeline chạy trên Linux; O1 DML code sau feature `directml` CHƯA CHẠY (Windows)
+  - [x] O3 chạy trên WSL + Windows; O1 chạy trên 1 máy Windows có GPU; parity khớp T-F03-02
+  - [x] Chạy khi chặn mạng cho kết quả giống (TC-INT-SPKAI-006)
+- **Trạng thái:** Done (PR #94) (Windows RTX 5070 Ti + AMD Radeon iGPU DirectML + Windows/WSL CPU đã đo, xem `verification.md` §2.3–2.4)
 
 ## T-F03-04 — Backend O4 `tract`
 - **Refs:** REQ-F03-08, AC-F03-08

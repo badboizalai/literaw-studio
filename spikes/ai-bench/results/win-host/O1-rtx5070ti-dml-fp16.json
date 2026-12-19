@@ -1,0 +1,270 @@
+[
+  {
+    "backend": "O1-ort-directml",
+    "env": {
+      "adapter_luid": "0x0000000000013d7f",
+      "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "directml": "1.15.4",
+      "gpu": "NVIDIA GeForce RTX 5070 Ti",
+      "gpu_driver": "32.0.16.2124",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=RelWithDebInfo",
+      "os": "windows",
+      "os_build": "26300.10251 (26H2)",
+      "ram_gb": 31.1,
+      "tract": "0.23.11",
+      "vram_mb": 15995.0
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "decision",
+    "machine": "WIN-RTX5070TI",
+    "mem": {
+      "ram_delta_mb": 411.8203125,
+      "vram_delta_mb": 206.15
+    },
+    "model_id": "face_detector",
+    "model_sha256": "2c20effade0a015e5b37405824459c430a06d4016f9185e9e2b570658713dd0f",
+    "nodes_per_provider": {
+      "DmlExecutionProvider": 1
+    },
+    "parity": {
+      "images": 8,
+      "max_abs": 14.804443359375,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp16",
+    "provider_used": "DmlExecutionProvider",
+    "run_id": "WIN-RTX5070TI-O1-ort-directml-fp16-face_detector-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 2.296,
+      "session_create": [
+        632.8482,
+        333.7667,
+        323.7083
+      ],
+      "warm": {
+        "max": 0.6145999999999999,
+        "n": 100,
+        "p50": 0.3006,
+        "p95": 0.5746,
+        "p99": 0.611
+      }
+    }
+  },
+  {
+    "backend": "O1-ort-directml",
+    "env": {
+      "adapter_luid": "0x0000000000013d7f",
+      "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "directml": "1.15.4",
+      "gpu": "NVIDIA GeForce RTX 5070 Ti",
+      "gpu_driver": "32.0.16.2124",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=RelWithDebInfo",
+      "os": "windows",
+      "os_build": "26300.10251 (26H2)",
+      "ram_gb": 31.1,
+      "tract": "0.23.11",
+      "vram_mb": 15995.0
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "decision",
+    "machine": "WIN-RTX5070TI",
+    "mem": {
+      "ram_delta_mb": 411.8203125,
+      "vram_delta_mb": 206.15
+    },
+    "model_id": "face_landmarks",
+    "model_sha256": "bdb2a91ba7682cb871dd2f37dce0fd582debf872d0b68fb7212797a723608a53",
+    "nodes_per_provider": {
+      "DmlExecutionProvider": 1
+    },
+    "parity": {
+      "images": 7,
+      "max_abs": 0.2325286865234375,
+      "nme_iod_mean": 0.0012309295457920858,
+      "nme_iod_p95": 0.0015167650999501348,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp16",
+    "provider_used": "DmlExecutionProvider",
+    "run_id": "WIN-RTX5070TI-O1-ort-directml-fp16-face_landmarks-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 2.5395000000000003,
+      "session_create": [
+        443.5688,
+        223.7591,
+        226.9543
+      ],
+      "warm": {
+        "max": 1.092,
+        "n": 100,
+        "p50": 0.7188,
+        "p95": 1.0293999999999999,
+        "p99": 1.0525
+      }
+    }
+  },
+  {
+    "backend": "O1-ort-directml",
+    "env": {
+      "adapter_luid": "0x0000000000013d7f",
+      "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "directml": "1.15.4",
+      "gpu": "NVIDIA GeForce RTX 5070 Ti",
+      "gpu_driver": "32.0.16.2124",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=RelWithDebInfo",
+      "os": "windows",
+      "os_build": "26300.10251 (26H2)",
+      "ram_gb": 31.1,
+      "tract": "0.23.11",
+      "vram_mb": 15995.0
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "decision",
+    "machine": "WIN-RTX5070TI",
+    "mem": {
+      "ram_delta_mb": 411.8203125,
+      "vram_delta_mb": 206.15
+    },
+    "model_id": "selfie_multiclass_256",
+    "model_sha256": "7000707048a35de59a57d070e02e6606492d50ef19accfc18196c9dbc36c5bf9",
+    "nodes_per_provider": {
+      "DmlExecutionProvider": 1
+    },
+    "parity": {
+      "images": 8,
+      "iou_per_class": {
+        "bg": 0.9987894892692566,
+        "body_skin": 0.9867452383041382,
+        "clothes": 0.9964098930358887,
+        "face_skin": 0.9895489811897278,
+        "hair": 0.9954648613929749,
+        "others": 0.9465277791023254
+      },
+      "max_abs": 0.18202728033065796,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp16",
+    "provider_used": "DmlExecutionProvider",
+    "run_id": "WIN-RTX5070TI-O1-ort-directml-fp16-selfie_multiclass_256-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 3.7988000000000004,
+      "session_create": [
+        459.38620000000003,
+        177.55599999999998,
+        186.2663
+      ],
+      "warm": {
+        "max": 1.797,
+        "n": 100,
+        "p50": 1.425,
+        "p95": 1.5807,
+        "p99": 1.7617
+      }
+    }
+  },
+  {
+    "backend": "O1-ort-directml",
+    "env": {
+      "adapter_luid": "0x0000000000013d7f",
+      "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "directml": "1.15.4",
+      "gpu": "NVIDIA GeForce RTX 5070 Ti",
+      "gpu_driver": "32.0.16.2124",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=RelWithDebInfo",
+      "os": "windows",
+      "os_build": "26300.10251 (26H2)",
+      "ram_gb": 31.1,
+      "tract": "0.23.11",
+      "vram_mb": 15995.0
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "decision",
+    "machine": "WIN-RTX5070TI",
+    "mem": {
+      "ram_delta_mb": 411.8203125,
+      "ram_hwm_mb": 455.80859375,
+      "rss_mb_after_3_models": 443.7421875,
+      "rss_mb_after_env": 56.05859375,
+      "rss_mb_before_env": 43.98828125,
+      "vram_delta_mb": 206.15,
+      "vram_mb_after_3_models": 128.5859375,
+      "vram_mb_before": 0.0,
+      "vram_mb_peak": 206.1484375
+    },
+    "model_id": "face_pipeline",
+    "nodes_per_provider": {
+      "DmlExecutionProvider": 2
+    },
+    "parity": {
+      "detected_images": 7,
+      "images": 7,
+      "nme_iod_mean": 0.01878652154534523,
+      "nme_iod_p95": 0.11348000168800354,
+      "nonfinite": 0,
+      "pipeline_nme_by_variant": {
+        "backlit_dark": 0.11348000168800354,
+        "face_closeup": 0.003236887278035283,
+        "flip": 0.0030255489982664585,
+        "lowcontrast_bright": 0.004213384818285704,
+        "orig": 0.0025754752568900585,
+        "rot_m30": 0.0015490424120798707,
+        "rot_p30": 0.003425310365855694
+      },
+      "reference": "tflite"
+    },
+    "precision": "fp16",
+    "provider_used": "DmlExecutionProvider",
+    "run_id": "WIN-RTX5070TI-O1-ort-directml-fp16-face_pipeline-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 4.8355,
+      "infer": {
+        "max": 1.6101999999999999,
+        "n": 100,
+        "p50": 1.2385,
+        "p95": 1.5113,
+        "p99": 1.5512000000000001
+      },
+      "post": {
+        "max": 0.0102,
+        "n": 100,
+        "p50": 0.0045000000000000005,
+        "p95": 0.0066,
+        "p99": 0.0081
+      },
+      "pre": {
+        "max": 3.0098000000000003,
+        "n": 100,
+        "p50": 1.581,
+        "p95": 1.8041,
+        "p99": 2.3135000000000003
+      },
+      "session_create": [],
+      "warm": {
+        "max": 4.4871,
+        "n": 100,
+        "p50": 2.834,
+        "p95": 3.3270999999999997,
+        "p99": 3.5122999999999998
+      }
+    }
+  }
+]

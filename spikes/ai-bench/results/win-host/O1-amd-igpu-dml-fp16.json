@@ -1,0 +1,270 @@
+[
+  {
+    "backend": "O1-ort-directml",
+    "env": {
+      "adapter_luid": "0x0000000000017171",
+      "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "directml": "1.15.4",
+      "gpu": "AMD Radeon(TM) Graphics",
+      "gpu_driver": "32.0.21045.35002",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=RelWithDebInfo",
+      "os": "windows",
+      "os_build": "26300.10251 (26H2)",
+      "ram_gb": 31.1,
+      "tract": "0.23.11",
+      "vram_mb": 485.8
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "decision",
+    "machine": "M-R",
+    "mem": {
+      "ram_delta_mb": 327.79296875,
+      "vram_delta_mb": 123.42
+    },
+    "model_id": "face_detector",
+    "model_sha256": "2c20effade0a015e5b37405824459c430a06d4016f9185e9e2b570658713dd0f",
+    "nodes_per_provider": {
+      "DmlExecutionProvider": 1
+    },
+    "parity": {
+      "images": 8,
+      "max_abs": 64.804443359375,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp16",
+    "provider_used": "DmlExecutionProvider",
+    "run_id": "M-R-O1-ort-directml-fp16-face_detector-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 2.7263,
+      "session_create": [
+        809.018,
+        67.1443,
+        65.82209999999999
+      ],
+      "warm": {
+        "max": 1.2153,
+        "n": 100,
+        "p50": 1.0689,
+        "p95": 1.1284,
+        "p99": 1.1946999999999999
+      }
+    }
+  },
+  {
+    "backend": "O1-ort-directml",
+    "env": {
+      "adapter_luid": "0x0000000000017171",
+      "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "directml": "1.15.4",
+      "gpu": "AMD Radeon(TM) Graphics",
+      "gpu_driver": "32.0.21045.35002",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=RelWithDebInfo",
+      "os": "windows",
+      "os_build": "26300.10251 (26H2)",
+      "ram_gb": 31.1,
+      "tract": "0.23.11",
+      "vram_mb": 485.8
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "decision",
+    "machine": "M-R",
+    "mem": {
+      "ram_delta_mb": 327.79296875,
+      "vram_delta_mb": 123.42
+    },
+    "model_id": "face_landmarks",
+    "model_sha256": "bdb2a91ba7682cb871dd2f37dce0fd582debf872d0b68fb7212797a723608a53",
+    "nodes_per_provider": {
+      "DmlExecutionProvider": 1
+    },
+    "parity": {
+      "images": 7,
+      "max_abs": 0.2126922607421875,
+      "nme_iod_mean": 0.0009574728984651821,
+      "nme_iod_p95": 0.0010413735872134566,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp16",
+    "provider_used": "DmlExecutionProvider",
+    "run_id": "M-R-O1-ort-directml-fp16-face_landmarks-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 8.3207,
+      "session_create": [
+        343.813,
+        118.4031,
+        103.8705
+      ],
+      "warm": {
+        "max": 6.4805,
+        "n": 100,
+        "p50": 6.2237,
+        "p95": 6.3628,
+        "p99": 6.4235999999999995
+      }
+    }
+  },
+  {
+    "backend": "O1-ort-directml",
+    "env": {
+      "adapter_luid": "0x0000000000017171",
+      "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "directml": "1.15.4",
+      "gpu": "AMD Radeon(TM) Graphics",
+      "gpu_driver": "32.0.21045.35002",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=RelWithDebInfo",
+      "os": "windows",
+      "os_build": "26300.10251 (26H2)",
+      "ram_gb": 31.1,
+      "tract": "0.23.11",
+      "vram_mb": 485.8
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "decision",
+    "machine": "M-R",
+    "mem": {
+      "ram_delta_mb": 327.79296875,
+      "vram_delta_mb": 123.42
+    },
+    "model_id": "selfie_multiclass_256",
+    "model_sha256": "7000707048a35de59a57d070e02e6606492d50ef19accfc18196c9dbc36c5bf9",
+    "nodes_per_provider": {
+      "DmlExecutionProvider": 1
+    },
+    "parity": {
+      "images": 8,
+      "iou_per_class": {
+        "bg": 0.9986296892166138,
+        "body_skin": 0.9853372573852539,
+        "clothes": 0.9952191114425659,
+        "face_skin": 0.9917309880256653,
+        "hair": 0.9963669180870056,
+        "others": 0.9395833611488342
+      },
+      "max_abs": 0.2081051468849182,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp16",
+    "provider_used": "DmlExecutionProvider",
+    "run_id": "M-R-O1-ort-directml-fp16-selfie_multiclass_256-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 44.7177,
+      "session_create": [
+        312.69570000000004,
+        104.1484,
+        99.7161
+      ],
+      "warm": {
+        "max": 45.8778,
+        "n": 100,
+        "p50": 40.2532,
+        "p95": 41.6529,
+        "p99": 42.78
+      }
+    }
+  },
+  {
+    "backend": "O1-ort-directml",
+    "env": {
+      "adapter_luid": "0x0000000000017171",
+      "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "directml": "1.15.4",
+      "gpu": "AMD Radeon(TM) Graphics",
+      "gpu_driver": "32.0.21045.35002",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=RelWithDebInfo",
+      "os": "windows",
+      "os_build": "26300.10251 (26H2)",
+      "ram_gb": 31.1,
+      "tract": "0.23.11",
+      "vram_mb": 485.8
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "decision",
+    "machine": "M-R",
+    "mem": {
+      "ram_delta_mb": 327.79296875,
+      "ram_hwm_mb": 371.16796875,
+      "rss_mb_after_3_models": 175.02734375,
+      "rss_mb_after_env": 56.12109375,
+      "rss_mb_before_env": 43.375,
+      "vram_delta_mb": 123.42,
+      "vram_mb_after_3_models": 40.671875,
+      "vram_mb_before": 0.0,
+      "vram_mb_peak": 123.421875
+    },
+    "model_id": "face_pipeline",
+    "nodes_per_provider": {
+      "DmlExecutionProvider": 2
+    },
+    "parity": {
+      "detected_images": 7,
+      "images": 7,
+      "nme_iod_mean": 0.018197014894602553,
+      "nme_iod_p95": 0.11373990029096603,
+      "nonfinite": 0,
+      "pipeline_nme_by_variant": {
+        "backlit_dark": 0.11373990029096603,
+        "face_closeup": 0.0023629949428141117,
+        "flip": 0.002301259897649288,
+        "lowcontrast_bright": 0.0032051356974989176,
+        "orig": 0.0017194830579683185,
+        "rot_m30": 0.0014701510081067681,
+        "rot_p30": 0.0025801793672144413
+      },
+      "reference": "tflite"
+    },
+    "precision": "fp16",
+    "provider_used": "DmlExecutionProvider",
+    "run_id": "M-R-O1-ort-directml-fp16-face_pipeline-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 11.047,
+      "infer": {
+        "max": 9.006699999999999,
+        "n": 100,
+        "p50": 7.4521999999999995,
+        "p95": 8.3137,
+        "p99": 8.7669
+      },
+      "post": {
+        "max": 0.0097,
+        "n": 100,
+        "p50": 0.0042,
+        "p95": 0.0070999999999999995,
+        "p99": 0.0089
+      },
+      "pre": {
+        "max": 3.2548,
+        "n": 100,
+        "p50": 1.5614,
+        "p95": 1.8881000000000001,
+        "p99": 2.55
+      },
+      "session_create": [],
+      "warm": {
+        "max": 12.0319,
+        "n": 100,
+        "p50": 9.0336,
+        "p95": 10.0874,
+        "p99": 11.563199999999998
+      }
+    }
+  }
+]
