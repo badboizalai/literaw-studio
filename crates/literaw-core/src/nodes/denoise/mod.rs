@@ -1,6 +1,8 @@
 //! N04N denoise (SPEC-P09) — khung kiểu theo contract `detail_types.rs` (DEC-012).
 //! Thuật toán à trous / ước lượng nhiễu nằm ở các task sau (T-P09-02, T-P09-03).
 
+pub mod atrous;
+
 pub const DENOISE_IMPL: &str = "dn-v1.0";
 
 pub struct DenoiseConsts;

@@ -42,7 +42,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Test trước:** TC-UNIT-EXP-003
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #134)
 
 ## T-P12-04 — `NameGenerator`: mẫu, làm sạch, độ dài, xung đột
 - **Refs:** REQ-P12-15, REQ-P12-16, AC-P12-12, AC-P12-13, BR-018, BR-019, `contracts/filename-template.md`
