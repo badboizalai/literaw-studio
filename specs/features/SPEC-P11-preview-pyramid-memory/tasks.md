@@ -20,9 +20,9 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** n/a (spike) — bench nháp JSON
 - **DoD:**
-  - [ ] Số đo + máy ghi verification §2
-  - [ ] Ghi chú cho Q-P11-01
-- **Trạng thái:** Todo
+  - [x] Số đo + máy ghi verification §2
+  - [x] Ghi chú cho Q-P11-01
+- **Trạng thái:** Done (PR #128) — đo trên M-A; Tier B, Iris Xe và sink end-to-end chưa đo (§2.1)
 
 ## T-P11-02 — `downsample2x` WGSL + CPU tham chiếu + `PreviewPyramid`
 - **Refs:** REQ-P11-01, AC-P11-01, IMP-PIPE-006
