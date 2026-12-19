@@ -40,7 +40,7 @@ date: 2026-12-16
 | AC-F01-01 | REQ-F01-01, 10 | TC-INT-SPKRAW-001 | Một phần: báo cáo + ma trận + ADR nháp có; Windows chưa chạy; commit chỉ trên `spike/f01-libraw` | file này, ADR-011 |
 | AC-F01-02 | REQ-F01-02, 12 | TC-INT-SPKRAW-002, TC-PERF-SPKRAW-001 | **Đạt (Route A T-F01-02 & Route B/C T-F01-03)**: Route A (vcpkg): lạnh 111,70 s, ấm 3,72 s, `raw_r.dll` 1,11 MB (6 DLL 3,633 MB), 58 export, OpenMP tắt. Route B (`tools/libraw-cmake/CMakeLists.txt` + `third_party/libraw@0.22.3` `cf02d66e`): lạnh **6,32 s** (5,32 s qua `vendored::build_cmake`), ấm **0,10 s**, `libraw.dll` 1,109 MB (3 DLL 1,86 MB: `libraw.dll`+`libz.dll`+`jpeg8.dll`), 58/58 export (9/9 bắt buộc), `caps=0xc0` (ZLIB+JPEG, không OpenMP/lcms2/jasper/GPL), `dumpbin /dependents` smoke exe thấy `libraw.dll` động. Route C (`vendored::build_cc`): lạnh **4,11 s**, chỉ sinh `raw_static.lib` (4.136.424 B, 79 object, 0 DLL) ⇒ **không tạo được DLL** trên Windows | §2.1 |
 | AC-F01-03 | REQ-F01-03, 04, 11 | TC-INT-SPKRAW-003 | **Đạt (Linux & T-F01-03 WSL)**: submodule `third_party/libraw` ghim tag `0.22.3` (`cf02d66e`); WSL Ubuntu 26.04 (g++ 15.2.0, CMake 4.5.1 uv cache, `LIBRAW_NO_EXTERNAL=1` do WSL chưa cài `zlib1g-dev`/`libjpeg-turbo8-dev`): Route B `libraw.so` (1.432.464 B, 57 export, lạnh 7,73 s, ấm 0,55 s) và Route C `libraw_static.a` (2,0 MB, 0 `.so`, lạnh 34,05 s) đều liên kết chạy smoke in `LibRaw 0.22.3-Release`; unit test `vendored::tests` xanh (2/2) | §2.1 |
-| AC-F01-04 | REQ-F01-04 | TC-INT-SPKRAW-004 | **Một phần**: Linux `ldd` thấy `libraw.so` động; bindings: 57 hàm `libraw_*`, 60 struct/union, 21 type alias, 82 const (layout tests dạng `const _` biên dịch được). `dumpbin` Windows chưa chạy | §2.4 |
+| AC-F01-04 | REQ-F01-04 | TC-INT-SPKRAW-004 | **Đạt (T-F01-04, trừ `LIBRAW_NO_VENDOR` chưa chạy)**: `tests::links_libraw_matching_header_version` xanh trên WSL (vendored cmake; `LIBRAW_DIR`) và Windows MSVC (vendored cmake route B; `LIBRAW_DIR` route A vcpkg; `LIBRAW_DIR` route B); 56 layout assert `const _` biên dịch trên cả 2 target; `dumpbin /dependents` test exe thấy `libraw.dll` (B) / `raw_r.dll` (A) động | §2.4 |
 | AC-F01-05 | REQ-F01-05, 06 | TC-INT-SPKRAW-005, 006, TC-UNIT-SPKRAW-001 | **Một phần**: 10/10 file giải mã OK trên Linux, JSON hợp lệ schema; `TC-UNIT-SPKRAW-001` xanh (`crates/literaw-raw-sys/tests/compare_report.rs`, 3/3 pass); so Win↔Linux chưa chạy | §2.2 |
 | AC-F01-06 | REQ-F01-07 | TC-INT-SPKRAW-007 | **Đạt**: 7 file hỏng (cắt 50% ARW/CR3/RAF/DNG/NEF, ARW 4 KB, 0 byte) → `status:"error"`, `libraw_code=-100009` (`LIBRAW_IO_ERROR`), exit 0, không panic/crash | §2.2 |
 | AC-F01-07 | REQ-F01-08 | TC-INT-SPKRAW-008 | Đạt phần kỹ thuật (chờ Legal ký V-Q2): cờ build không có GPL/RawSpeed/DNG SDK; checklist LGPL-2.1/CDDL-1.0 + bảng BOM build-time/runtime hoàn chỉnh; `cargo deny check licenses bans sources` xanh | `license-obligations.md` |
@@ -100,9 +100,22 @@ Thời gian "lạnh" = target dir mới gồm cả biên dịch các crate phụ
 | `unpack` 24 MP (tham khảo) | cảnh báo nếu > 500 ms | Z6 II 24,5 MP: 481 ms; S5 24,4 MP: 73 ms | container ở §2.1 | — |
 
 ### 2.4 Bindings và `build.rs`
-- bindgen 0.72.1 (feature `regen-bindings`, runtime libclang 18); allowlist `libraw_.*` (hàm, kiểu), `LIBRAW_.*` (biến/const); `layout_tests(true)`; 3762 dòng cho `x86_64-unknown-linux-gnu`, gồm 57 `pub fn libraw_*`, 60 `pub struct`/`union`, 21 `pub type`, 82 `pub const`.
-- Quyết định Q4 (đề xuất, thực thi): commit sẵn bindings theo target + marker phiên bản; tự regen nếu header khác phiên bản. Bindings Windows **chưa có** (cần chạy bindgen trên MSVC; `long` 32-bit làm layout khác) → workflow bật `--features regen-bindings` trên Windows.
-- Thứ tự phát hiện đã hiện thực: `LIBRAW_PREBUILT` → `LIBRAW_DIR` → `LIBRAW_NO_VENDOR=1` → vendored (`LIBRAW_VENDOR_MODE=cmake|cc`). Chỉ vendored-cmake, vendored-cc và NO_VENDOR được chạy thử (Linux). `PREBUILT`/`DIR` chỉ được đọc code, **chưa chạy**.
+- bindgen 0.72.1 (feature `regen-bindings`, runtime libclang 18.1.1); allowlist `libraw_.*` (hàm, kiểu), `LIBRAW_.*` (biến/const); `layout_tests(true)`. Đếm trong file đã commit (T-F01-04, `grep` đầu dòng):
+
+  | Target | `pub fn libraw_*` | `pub struct`/`union` | `pub type` | `pub const` | layout assert `const _` |
+  |---|---|---|---|---|---|
+  | `x86_64-unknown-linux-gnu` | 57 | 61 | 21 | 82 | 56 |
+  | `x86_64-pc-windows-msvc` | 58 (thêm `libraw_open_wfile`) | 57 | 18 | 82 | 56 |
+- Quyết định Q4 (thực thi T-F01-04): commit sẵn bindings theo target (`src/bindings/<target>.rs`, dòng 1 `// libraw-version: 0.22.3`); `build.rs` tự regen (cần `--features regen-bindings`) nếu marker khác phiên bản header hoặc `LIBRAW_REGEN_BINDINGS=1`. Bindings Windows sinh trên MSVC (`long` 32-bit làm layout khác Linux).
+- Thứ tự phát hiện: `LIBRAW_PREBUILT` → `LIBRAW_DIR` → `LIBRAW_NO_VENDOR=1` → vendored (`LIBRAW_VENDOR_MODE=cmake|cc`). Đã chạy (T-F01-04, `cargo test -p literaw-raw-sys`):
+
+  | Nguồn | WSL Ubuntu (x86_64-linux-gnu) | Windows 11 MSVC 14.44 (x86_64-pc-windows-msvc) |
+  |---|---|---|
+  | vendored cmake (mặc định) | xanh, route L1, `.so` động (`LIBRAW_NO_EXTERNAL=1`, CMake uv) | xanh, route B, `libraw.dll` (`dumpbin /dependents`); cần `CMAKE_PREFIX_PATH`=vcpkg cho ZLIB khi configure lạnh |
+  | `LIBRAW_DIR` | xanh (prefix cài của route L1) | xanh: route A vcpkg → `raw_r.dll`; route B → `libraw.dll` |
+  | `LIBRAW_NO_VENDOR=1` | **chưa chạy**: WSL không có `pkg-config`/`libraw-dev` (build.rs báo lỗi hướng dẫn cài) | n/a (chỉ Linux) |
+  | `LIBRAW_PREBUILT` | chưa chạy (thuộc T-F01-07 cargo-xwin) | — |
+- Windows: DLL không được build.rs sao chép (contract §3); test exe chạy khi thêm `<prefix>\bin` vào `PATH` (thiếu → `STATUS_DLL_NOT_FOUND`). Clippy `-D warnings` xanh trên cả 2 host.
 - Example `decode_report`: đã có `RUST_BACKTRACE=1` chạy sạch, mọi `unsafe` có `// SAFETY:`; JSON của L1/C/L2 và file hỏng đều hợp lệ với `decode-report.schema.json` (kiểm bằng `jsonschema` Draft 2020-12).
 
 ## 3. Ma trận quyết định (điền từ plan §2.6)
@@ -135,7 +148,7 @@ Chỉ điền ô có bằng chứng. "KKL" = không kết luận (chưa chạy t
 - X-T5 `unpack` 2,1–2,3 s trên 0.22.3 (nén Fuji) so với 0,94 s trên 0.21.2 hệ thống; chưa rõ nguyên nhân (khác crop/camera-data; không phải mosaic). Cần điều tra trước khi chốt ngân sách NFR-001 (P01).
 - Phiên bản hệ thống 0.21.2 không có dữ liệu màu X-T5 → L2 không dùng làm chuẩn so sánh (đã ghi, REQ-F01-11).
 - Chưa kiểm: file CR3 thực sự lớn (mẫu R6 chỉ 8,55 MP), RAM đỉnh 61 MP, DNG deflate/lossy (zlib/jpeg bật nhưng không có mẫu đúng loại), JPEG2000.
-- Q1: đề xuất DLL ở mọi cấu hình Windows (ADR-011 đề xuất) · Q2 chờ Legal · Q3: ghim 0.22.3 (bản mới nhất có tag lúc đo) · Q4: commit bindings theo target (Linux đã làm) · Q5: OpenMP tắt (đo: bật nhanh hơn 10–30% ở vài decoder → xem lại trong P01) · Q6, Q7: chưa xử lý.
+- Q1: đề xuất DLL ở mọi cấu hình Windows (ADR-011 đề xuất) · Q2 chờ Legal · Q3: ghim 0.22.3 (bản mới nhất có tag lúc đo) · Q4: commit bindings theo target (Linux + Windows MSVC, T-F01-04) · Q5: OpenMP tắt (đo: bật nhanh hơn 10–30% ở vài decoder → xem lại trong P01) · Q6, Q7: chưa xử lý.
 - Defect `XPLAT_MISMATCH`: chưa có dữ liệu Windows để phát hiện.
 - Chuyển sang P01: `build.rs` đa nguồn, `decode_report`/`compare_decode_report`, `sources.txt`, `tools/libraw-cmake/CMakeLists.txt` (viết lại/cherry-pick có review).
 - RISK-001 (`docs/01-pm/05_RISK_BLOCKER_REGISTER.md`) **chưa cập nhật** (ngoài phạm vi worktree được giao); đề xuất để PM cập nhật sau khi có kết quả Windows.
