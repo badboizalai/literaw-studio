@@ -9,12 +9,12 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P07-01 | REQ-P07-01, -02 | TC-UNIT-HSL-001 | Chưa chạy | |
-| AC-P07-02 | REQ-P07-03 | TC-UNIT-CURVE-008, -009 | Chưa chạy | |
+| AC-P07-01 | REQ-P07-01, -02 | TC-UNIT-HSL-001 | Một phần: tâm dải pass; thứ tự vibsat → HSL thuộc task sau | `cargo test -p literaw-core --lib hsl` (T-P07-02) |
+| AC-P07-02 | REQ-P07-03 | TC-UNIT-CURVE-008, -009 | Đạt | `cargo test -p literaw-core --lib hsl` (T-P07-02) |
 | AC-P07-03 | REQ-P07-04, -06, -07 | TC-UNIT-HSL-002 | Chưa chạy | |
 | AC-P07-04 | REQ-P07-05 | TC-UNIT-HSL-003 | Chưa chạy | |
 | AC-P07-05 | REQ-P07-08 | TC-UNIT-CURVE-011, TC-INT-HSL-001 | Chưa chạy | |
-| AC-P07-06 | REQ-P07-09 | TC-UNIT-CURVE-010, TC-GOLD-HSL-001 | Chưa chạy | |
+| AC-P07-06 | REQ-P07-09 | TC-UNIT-CURVE-010, TC-GOLD-HSL-001 | Một phần: TC-UNIT-CURVE-010 pass; TC-GOLD-HSL-001 chưa chạy | `cargo test -p literaw-core --lib hsl` (T-P07-02) |
 | AC-P07-07 | REQ-P07-10, -11 | TC-INT-HSL-002, TC-UNIT-HSL-004 | Chưa chạy | |
 | AC-P07-08 | REQ-P07-12 | TC-UNIT-CURVE-013 | Chưa chạy | |
 | AC-P07-09 | REQ-P07-13 | TC-UNIT-CG-001 | Chưa chạy | |

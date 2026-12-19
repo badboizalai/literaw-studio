@@ -4,6 +4,8 @@ use bytemuck::{Pod, Zeroable};
 
 use crate::params::Hsl;
 
+pub mod bands;
+
 /// Uniform HSL (N11) — `#[repr(C)]`, 224 byte.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
