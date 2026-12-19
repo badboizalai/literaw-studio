@@ -147,7 +147,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-PERF-LOG-001, TC-PERF-LOG-002
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #91) — TC-PERF-LOG-001 đo xong nhưng info-enabled 2.59 µs > 2 µs; TC-PERF-LOG-002 (RSS monitor, `bench/idle_ram` chưa tồn tại) chưa làm, cần máy Windows
 
 ## T-F06-15 — Verification + RTM
 - **Refs:** mọi AC-F06-*

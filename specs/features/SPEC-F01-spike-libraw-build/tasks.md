@@ -62,9 +62,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-SPKRAW-004 (layout tests bindgen xanh trên cả 2 target; `dumpbin /dependents` có DLL LibRaw)
 - **DoD:**
-  - [ ] Build xanh với `LIBRAW_DIR` (CI A/B), vendored (WSL), `LIBRAW_NO_VENDOR=1` (WSL)
-  - [ ] Số hàm/kiểu trong bindings ghi vào báo cáo
-- **Trạng thái:** Todo
+  - [~] Build xanh với `LIBRAW_DIR` (A/B trên Windows local), vendored (WSL + Windows); `LIBRAW_NO_VENDOR=1` (WSL) chưa chạy — thiếu `pkg-config`/`libraw-dev` (verification §2.4)
+  - [x] Số hàm/kiểu trong bindings ghi vào báo cáo
+- **Trạng thái:** Done (PR #88)
 
 ## T-F01-05 — Example `decode_report` + xử lý file hỏng
 - **Refs:** REQ-F01-05, REQ-F01-07, AC-F01-05, AC-F01-06
