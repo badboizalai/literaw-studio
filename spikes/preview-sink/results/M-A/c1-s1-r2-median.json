@@ -1,0 +1,34 @@
+{
+  "run_id": "T-F02-04-M-A-C1-S1-R2-median",
+  "spec": "SPEC-F02",
+  "mode": "C1",
+  "scenario": "S1",
+  "resolution": { "w": 2560, "h": 1440, "dpr": 1 },
+  "gpu_load_ms": 8,
+  "machine": "M-A",
+  "env": {
+    "os": "windows",
+    "os_build": "10.0.26300.10251",
+    "cpu": "AMD Ryzen 9 9950X3D",
+    "ram_gb": 31.1,
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "gpu_driver": "32.0.16.2124",
+    "wgpu_backend": "dx12",
+    "webview": "159.0.4402.55",
+    "refresh_hz": 278
+  },
+  "valid": true,
+  "inputs": 600,
+  "e2e_ms": { "n": 600, "p50": 141.6, "p95": 174.9, "p99": 196.6 },
+  "display_fps": { "median": 17 },
+  "stages": {},
+  "bytes_per_frame": 5705697,
+  "mem": {},
+  "validation": {
+    "frames": 62,
+    "bad_frames": 0,
+    "torn": 0,
+    "time_travel": 0,
+    "pixel_exact_checked": true
+  }
+}
