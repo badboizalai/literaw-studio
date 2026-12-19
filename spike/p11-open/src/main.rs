@@ -135,7 +135,9 @@ impl Gpu {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         f(&mut enc);
         self.queue.submit([enc.finish()]);
-        self.device.poll(wgpu::PollType::wait_indefinitely()).expect("poll");
+        self.device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .expect("poll");
         ms(t)
     }
 }
@@ -203,7 +205,9 @@ fn bench_gpu(g: &Gpu, m: &Mosaic, runs: usize) -> Value {
             mosaic.size(),
         );
         g.queue.submit([]);
-        g.device.poll(wgpu::PollType::wait_indefinitely()).expect("poll");
+        g.device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .expect("poll");
         let upload = ms(start);
         let pyramid = g.run(|e| {
             g.pass(e, &bin, &[(0, Tv(&mv)), (2, Tv(&levels[0]))], sizes[0]);
@@ -232,7 +236,9 @@ fn bench_gpu(g: &Gpu, m: &Mosaic, runs: usize) -> Value {
         });
         map.slice(..)
             .map_async(wgpu::MapMode::Read, |r| r.expect("map"));
-        g.device.poll(wgpu::PollType::wait_indefinitely()).expect("poll");
+        g.device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .expect("poll");
         let frame = map.slice(..).get_mapped_range().expect("mapped").to_vec();
         map.unmap();
         let readback = ms(start);
