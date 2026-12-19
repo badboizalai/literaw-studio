@@ -15,7 +15,7 @@ Mọi event SHALL: (1) khai báo là struct `#[derive(Serialize, Deserialize, Ty
 | `app://crash-pending` | `{count, lastAt}` | 1 lần khi khởi động | F06 |
 | `dev://params-changed` | `{sessionId, version, source}` | theo patch (đã coalesce) | P02 |
 | `dev://render-state` | `{sessionId, state:'idle'\|'rendering'\|'refining', ms}` | 30/s | P02 |
-| `dev://degraded` | `{sessionId, reason: 'gpu_lost'\|'cpu_fallback'\|'low_memory'\|'gpu_switch'}` | theo sự cố | P02 |
+| `dev://degraded` | `{sessionId, reason: 'gpu_lost'\|'cpu_fallback'\|'low_memory'\|'gpu_switch'\|'lut_missing'\|'ai_unavailable'}` | theo sự cố | P02 |
 | `dev://sidecar-state` | `{sessionId, state:'saved'\|'saving'\|'unsaved'\|'readonly', reason?, savedAt?}` | ≤ 2/s | P13 |
 | `dev://history-changed` | `{sessionId, head, count, canUndo, canRedo}` | theo thao tác | P13 |
 | `dev://preview-frame` | `{sessionId, gen, slot, w, h, version, level, final}` | 60/s | F02/P11 |

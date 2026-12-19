@@ -340,7 +340,7 @@
               "type": "integer",
               "x-literaw": {
                 "amount": "lerp",
-                "i18n": "edit.curve.parametric",
+                "i18n": "edit.curve.param_darks",
                 "neutral": 0,
                 "node": "N09",
                 "step": 1,
@@ -355,7 +355,7 @@
               "type": "integer",
               "x-literaw": {
                 "amount": "lerp",
-                "i18n": "edit.curve.parametric",
+                "i18n": "edit.curve.param_highlights",
                 "neutral": 0,
                 "node": "N09",
                 "step": 1,
@@ -370,7 +370,7 @@
               "type": "integer",
               "x-literaw": {
                 "amount": "lerp",
-                "i18n": "edit.curve.parametric",
+                "i18n": "edit.curve.param_lights",
                 "neutral": 0,
                 "node": "N09",
                 "step": 1,
@@ -385,7 +385,7 @@
               "type": "integer",
               "x-literaw": {
                 "amount": "lerp",
-                "i18n": "edit.curve.parametric",
+                "i18n": "edit.curve.param_shadows",
                 "neutral": 0,
                 "node": "N09",
                 "step": 1,
@@ -422,7 +422,7 @@
               "x-literaw": {
                 "amount": "discrete",
                 "constraint": "strictly_increasing",
-                "i18n": "edit.curve.parametric",
+                "i18n": "edit.curve.param_splits",
                 "neutral": [
                   0.25,
                   0.5,

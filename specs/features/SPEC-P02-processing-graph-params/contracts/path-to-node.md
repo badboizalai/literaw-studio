@@ -18,7 +18,7 @@ Status: Draft · v0.5 (áp CHG-001/-003/-005/-006/-007, 2026-12-17) · Nguồn: 
 | N08 | Tone HL/Sh/W/B/Contrast | `tone.*` | high | pyramid | P05 | ★ |
 | N09 | Tone curve | `curve.*` | none (fusion) | 0 | P06 | |
 | N10 | Texture/Clarity/Dehaze | `presence.*` | none | pyramid | P05 | |
-| N10D | Detail sharpen | `sharpen.*` | none | 3σ | P09 | chính thức: sau N10, trước N11 (DEC-055, CHG-005) |
+| N10D | Detail sharpen | `sharpen.*` | none | `max(⌈3σ⌉, 4)` khi `mask > 0`, `⌈3σ⌉` khi `mask = 0` (REQ-P09-13, CHG-0023) | P09 | chính thức: sau N10, trước N11 (DEC-055, CHG-005) |
 | N11 | HSL & Vibrance/Saturation | `hsl.*`, `vibrance`, `saturation` | none (fusion) | 0 | P07 | |
 | N12 | Color grading | `grading.*` | none (fusion) | 0 | P07 | |
 | N13 | Look/Profile LUT | `look.*` | none (fusion) | 0 | P08 | |

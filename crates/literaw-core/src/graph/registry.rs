@@ -89,7 +89,13 @@ fn halo_demosaic(p: &DevelopParams) -> u32 {
 
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn halo_sharpen(p: &DevelopParams) -> u32 {
-    (p.sharpen.radius.clamp(0.0, 100.0) * 3.0).ceil() as u32
+    let gauss = (p.sharpen.radius.clamp(0.0, 100.0) * 3.0).ceil() as u32;
+    // REQ-P09-13: the masking path (sigma = 1 Gauss + Sobel) needs 4 px.
+    if p.sharpen.mask > 0 {
+        gauss.max(4)
+    } else {
+        gauss
+    }
 }
 
 static DEFAULT_NODES: [NodeDesc; 28] = [
