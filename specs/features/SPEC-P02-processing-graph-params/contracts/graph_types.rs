@@ -103,6 +103,17 @@ pub fn mask_key(node: &NodeDesc, source: &CacheKey, class: &str, face_idx: u32, 
 /// Khung thực thi A*: hit → trả bản cache; miss → chạy `infer` (M03/M04 gắn thật) rồi `put`; Err không ghi cache.
 pub fn run_cached<E>(port: &dyn AiCachePort, key: CacheKey, infer: impl FnOnce() -> Result<Vec<u8>, E>) -> Result<Vec<u8>, E> { unimplemented!() }
 
+// N04R Heal per-op dirty & khóa nối chuỗi (REQ-P02-40, REQ-P02-41, CHG-006; đồng bộ SPEC-M06 `heal_types.rs::patch_key`).
+pub const HEAL_IMPL_VERSION: u32 = 1;
+pub struct HealOpKeyInput<'a> { pub roi: Roi, pub params_canonical: &'a [u8], pub model_ref: Option<&'a str> }
+pub fn roi_intersects(a: Roi, b: Roi) -> bool { unimplemented!() }
+/// Chỉ số các op bẩn (tăng dần) khi `changed_indices` đổi: gồm chính nó và các op sau chồng lấn ROI (trực tiếp/bắc cầu).
+pub fn heal_dirty_ops(rois: &[Roi], changed_indices: &[usize]) -> Vec<usize> { unimplemented!() }
+/// Khóa vá N04R khớp SPEC-M06 `heal_types.rs::patch_key`.
+pub fn heal_patch_key(upstream: &[u8; 32], params_canonical: &[u8], prior: &[[u8; 32]], model_ref: Option<&str>) -> [u8; 32] { unimplemented!() }
+/// Khóa nối chuỗi theo thứ tự op qua các op trước có ROI giao.
+pub fn heal_op_keys(upstream: &[u8; 32], ops: &[HealOpKeyInput<'_>]) -> Vec<[u8; 32]> { unimplemented!() }
+
 /// Payload cache: texture GPU (handle literaw-gpu) hoặc buffer CPU. bytes dùng cho ngân sách.
 pub enum CachePayload { Gpu(Arc<dyn std::any::Any + Send + Sync>), Cpu(Arc<[f32]>), CpuU16(Arc<[u16]>) }
 pub struct CacheEntry { pub payload: CachePayload, pub bytes: u64, pub node: NodeId, pub level: u8, pub priority: u8 }
