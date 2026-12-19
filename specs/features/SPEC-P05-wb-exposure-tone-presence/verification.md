@@ -15,7 +15,7 @@ date: 2026-12-19
 | AC-P05-04 | REQ-P05-06, -07 | TC-INT-TONE-001 | Chưa chạy | |
 | AC-P05-05 | REQ-P05-08 | TC-UNIT-COLOR-013 | Chưa chạy | |
 | AC-P05-06 | REQ-P05-09 | TC-UNIT-TONE-001, TC-GOLD-TONE-002 | Chưa chạy | |
-| AC-P05-07 | REQ-P05-10, -11 | TC-UNIT-CURVE-014, TC-UNIT-COLOR-014, TC-UNIT-TONE-002 | Chưa chạy | |
+| AC-P05-07 | REQ-P05-10, -11 | TC-UNIT-CURVE-014, TC-UNIT-COLOR-014, TC-UNIT-TONE-002 | Đạt | `cargo test -p literaw-core` (lưới 5⁵ + 10⁴ proptest dốc ≥ 0,1 / riêng lẻ ≥ 0,4, Φ C¹ tại 2 & 6, S+100, H−100, identity, whites/blacks đơn điệu) |
 | AC-P05-08 | REQ-P05-15 | TC-GOLD-TONE-003 | Chưa chạy | |
 | AC-P05-09 | REQ-P05-12..14 | TC-INT-PIPE-009, TC-INT-TONE-002 | Chưa chạy | |
 | AC-P05-10 | REQ-P05-16, -17 | TC-INT-PIPE-005, TC-GOLD-TONE-004 | Chưa chạy | |

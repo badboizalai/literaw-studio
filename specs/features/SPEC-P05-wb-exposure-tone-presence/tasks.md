@@ -109,7 +109,7 @@ status: Draft
 - **Routing:** model=opus · effort=medium · agent=test-writer + implementer-rust
 - **Test trước:** TC-UNIT-CURVE-014 (contrast 0 identity, H −100 không sáng hơn), TC-UNIT-COLOR-014 (whites/blacks đơn điệu), TC-UNIT-TONE-002 (lưới 5⁵ + 10⁴ ngẫu nhiên: đơn điệu, dốc ≥ 0,1 tổ hợp / ≥ 0,4 riêng lẻ; Φ C¹ tại 2 và 6; S +100: ℓ = −4 ⇒ +≥ 1,5 EV, ℓ = +3 ⇒ ≤ 0,1 EV)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #60)
 
 ## T-P05-11 — N08 guided CPU: fast guided coef grid toàn ảnh + áp theo tile + tối ưu exposure-shift
 - **Refs:** REQ-P05-12..14, AC-P05-09, plan §4.2, §10.1, §11
