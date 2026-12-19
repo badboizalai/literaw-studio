@@ -22,7 +22,7 @@ pub struct NodeDesc {
     pub name: &'static str,
     pub kind: NodeKind,
     pub inputs: &'static [NodeId],          // thường 1 (chuỗi); N14/N15 có thêm cạnh dữ liệu phụ từ A04 (REQ-P02-24); A02←A01, A03←A01,A02
-    pub sections: &'static [&'static str],  // section tham số đọc (để hash); hỗ trợ section con: N04 = ["demosaic", "exposure.hl_reconstruct"] (REQ-P02-34)
+    pub sections: &'static [&'static str],  // section tham số đọc (để hash); hỗ trợ section con và loại trừ (`-path`): N04 = ["demosaic", "exposure.hl_reconstruct"], N07 = ["exposure", "-exposure.hl_reconstruct"] (REQ-P02-34)
     pub impl_version: u32,                  // tăng khi đổi thuật toán → cache miss (path-to-node §2.6)
     pub cache: CacheClass,
     pub halo_px_at_l0: fn(&crate_params::DevelopParams) -> u32,

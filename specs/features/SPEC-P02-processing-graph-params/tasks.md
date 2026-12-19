@@ -217,7 +217,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PIPE-022, TC-INT-PIPE-021, TC-UNIT-PIPE-001/-002/-009 (mở rộng)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #79)
 
 ## T-P02-22 — N04N denoise sau demosaic, TCA ở N17, N10D chính thức (CHG-005)
 - **Refs:** REQ-P02-38, REQ-P02-39, REQ-P02-10, AC-P02-23
