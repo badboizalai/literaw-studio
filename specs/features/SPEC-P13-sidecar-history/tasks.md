@@ -107,7 +107,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-SIDE-005, TC-UNIT-SIDE-013 (model-based)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #80)
 
 ## T-P13-11 — IPC History: `dev_undo/redo/history_list/history_goto` + `dev://history-changed`
 - **Refs:** REQ-P13-19, AC-P13-15
