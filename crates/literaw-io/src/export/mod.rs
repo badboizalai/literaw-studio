@@ -1,6 +1,7 @@
 //! Export: settings, validation, sizes and file names (SPEC-P12). Encoders and metadata land in
 //! later tasks.
 
+pub mod metadata;
 pub mod naming;
 pub mod settings;
 pub mod size;
