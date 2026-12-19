@@ -4,8 +4,10 @@
 use insta::assert_json_snapshot;
 use literaw_core::params::params_hash_all;
 use literaw_io::sidecar::{
-    MIGRATIONS, SIDECAR_SCHEMA_JSON, SIDECAR_SCHEMA_VERSION, SidecarDoc, SidecarError,
-    check_max_version, migrate_to_current, migrate_to_version, migrate_v1_to_v2, migrate_v2_to_v3,
+    MIGRATIONS, MigrateError, MigrateFn, SIDECAR_SCHEMA_JSON, SIDECAR_SCHEMA_VERSION, SidecarDoc,
+    SidecarError, VersionDisposition, backup_path, check_max_version, classify_version, load,
+    migrate_to_current, migrate_to_version, migrate_v1_to_v2, migrate_v2_to_v3, migrate_with_chain,
+    write_atomic,
 };
 use proptest::prelude::*;
 use serde_json::{Map, Number, Value, json};
@@ -456,4 +458,142 @@ fn context_id_does_not_affect_params_hash_or_history() {
     assert_eq!(saved.get("history"), before.get("history"));
     let loaded = SidecarDoc::from_value(saved).unwrap();
     assert_eq!(loaded.meta.context_id.as_deref(), Some("removed_profile"));
+}
+
+// TC-UNIT-SIDE-002: migration framework runs a custom v1->v2 chain, preserves unknown fields,
+// and reports missing or failing steps without panicking.
+#[test]
+fn migrate_framework_runs_fake_v1_to_v2_chain() {
+    fn fake_v1_to_v2(mut doc: Value) -> Result<Value, MigrateError> {
+        let obj = doc.as_object_mut().ok_or_else(|| MigrateError {
+            from: 1,
+            path: String::new(),
+            reason: "root must be object".into(),
+        })?;
+        obj.insert("schema_version".into(), json!(2));
+        obj.insert("migrated_marker".into(), json!("v1_to_v2"));
+        Ok(doc)
+    }
+
+    let chain: &[(u32, MigrateFn)] = &[(1, fake_v1_to_v2)];
+    let input = json!({
+        "schema_version": 1,
+        "unknown_field": { "keep": true }
+    });
+
+    let (out, from) = migrate_with_chain(input, 2, chain).unwrap();
+    assert_eq!(from, Some(1));
+    assert_eq!(out["schema_version"], 2);
+    assert_eq!(out["migrated_marker"], "v1_to_v2");
+    assert_eq!(out["unknown_field"], json!({ "keep": true }));
+
+    // Already at target version is a no-op.
+    let (same, from) = migrate_with_chain(out.clone(), 2, chain).unwrap();
+    assert_eq!(from, None);
+    assert_eq!(same, out);
+
+    // Missing step (v2 -> v3 not in chain) returns MigrateError.
+    let missing = migrate_with_chain(out, 3, chain).unwrap_err();
+    assert_eq!(missing.from, 2);
+    assert_eq!(missing.path, "/schema_version");
+}
+
+// TC-UNIT-SIDE-002: loading a v1 sidecar migrates in memory without touching disk;
+// first edit + atomic write upgrades on disk and preserves original v1 bytes in `.bak`.
+#[test]
+fn migrate_on_disk_untouched_until_first_write_with_bak() {
+    let dir = std::env::temp_dir().join(format!("literaw-mig-002-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("IMG_0001.RAF.literaw.json");
+    let orig_bytes = V1_FULL.as_bytes();
+    std::fs::write(&path, orig_bytes).unwrap();
+    let orig_mtime = std::fs::metadata(&path).unwrap().modified().unwrap();
+
+    let mut loaded = load(&path, "b3:9f2c4e1a0b7d6c5e8f9a1b2c3d4e5f60", 52_428_800)
+        .unwrap()
+        .unwrap();
+    assert_eq!(loaded.migrated_from, Some(1));
+    assert_eq!(loaded.doc.schema_version_on_disk, 1);
+
+    // Disk file is untouched after load.
+    assert_eq!(std::fs::read(&path).unwrap(), orig_bytes);
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().modified().unwrap(),
+        orig_mtime
+    );
+    assert!(!backup_path(&path).exists());
+
+    // First edit + write_atomic(..., make_bak = true) upgrades to v3 and writes byte-identical .bak.
+    loaded.doc.params.tone.shadows = 35;
+    let new_bytes = serde_json::to_vec_pretty(&loaded.doc.to_value().unwrap()).unwrap();
+    let report = write_atomic(&path, &new_bytes, true).unwrap();
+    assert!(report.wrote);
+    assert!(report.made_bak);
+    assert_eq!(std::fs::read(backup_path(&path)).unwrap(), orig_bytes);
+
+    let saved: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(saved["schema_version"], SIDECAR_SCHEMA_VERSION);
+    assert_eq!(saved["params"]["tone"]["shadows"], 35);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// TC-UNIT-SIDE-003: sidecar with schema_version 99 is classified ReadOnlyNewer,
+// load returns SidecarError::Newer(99), and the file on disk is never modified.
+#[test]
+fn newer_schema_version_99_is_readonly_and_untouched() {
+    let dir = std::env::temp_dir().join(format!("literaw-mig-003-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("IMG_0099.RAF.literaw.json");
+    let raw = json!({
+        "schema_version": 99,
+        "source": {
+            "filename": "IMG_0099.RAF",
+            "size": 1000,
+            "fast_hash": "b3:00000000000000000000000000000000",
+            "kind": "raw"
+        },
+        "params": { "tone": { "shadows": 10 } }
+    });
+    let orig_bytes = serde_json::to_vec_pretty(&raw).unwrap();
+    std::fs::write(&path, &orig_bytes).unwrap();
+    let orig_mtime = std::fs::metadata(&path).unwrap().modified().unwrap();
+
+    assert_eq!(
+        classify_version(&raw, SIDECAR_SCHEMA_VERSION).unwrap(),
+        VersionDisposition::ReadOnlyNewer { version: 99 }
+    );
+    assert_eq!(
+        classify_version(
+            &json!({ "schema_version": SIDECAR_SCHEMA_VERSION }),
+            SIDECAR_SCHEMA_VERSION
+        )
+        .unwrap(),
+        VersionDisposition::Current
+    );
+    assert_eq!(
+        classify_version(&json!({ "schema_version": 1 }), SIDECAR_SCHEMA_VERSION).unwrap(),
+        VersionDisposition::NeedsMigration { from: 1 }
+    );
+
+    assert!(matches!(
+        check_max_version(&raw, SIDECAR_SCHEMA_VERSION),
+        Err(SidecarError::Newer(99))
+    ));
+    assert!(matches!(
+        load(&path, "b3:00000000000000000000000000000000", 1000),
+        Err(SidecarError::Newer(99))
+    ));
+
+    // File on disk is untouched and no .bak was created.
+    assert_eq!(std::fs::read(&path).unwrap(), orig_bytes);
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().modified().unwrap(),
+        orig_mtime
+    );
+    assert!(!backup_path(&path).exists());
+
+    let _ = std::fs::remove_dir_all(&dir);
 }
