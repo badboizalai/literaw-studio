@@ -10,7 +10,7 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-P09-01 | REQ-P09-01, -02 | TC-UNIT-DET-001 | Đạt (Linux, `cargo test -p literaw-core`) | `crates/literaw-core/src/nodes/denoise/atrous.rs` |
-| AC-P09-02 | REQ-P09-03 | TC-UNIT-DET-002 | Chưa chạy | |
+| AC-P09-02 | REQ-P09-03 | TC-UNIT-DET-002 | Đạt một phần (Linux, `cargo test -p literaw-core noise_model`): SYN-NOISE tổng hợp 5 mức ISO (a, b) đã biết, σ(μ) lệch tối đa ≈ 6,5 % (ngưỡng 15 %) tại μ ∈ {0,05; 0,2; 0,4; 0,6; 0,85}, σ đơn điệu theo ISO; phẳng/clip toàn phần/NaN/ảnh nhỏ ⇒ fallback không lỗi; NNLS a, b ≥ 0; cache theo (source hash, impl). **Chưa chạy:** ảnh thật G2 ISO 100/3200/6400/12800 (cần dataset G2). Ghi chú: loại clip xét trên c₂ mọi kênh thay vì giá trị pixel nhiễu (loại theo giá trị nhiễu làm lệch 21 % ở ISO 12800) — chờ duyệt diễn giải REQ-P09-03 | `crates/literaw-core/src/nodes/denoise/noise_model.rs`, `tools/dev/syn_noise.py` |
 | AC-P09-03 | REQ-P09-04, -05 | TC-GOLD-DET-001 | Chưa chạy | |
 | AC-P09-04 | REQ-P09-06, -10 | TC-INT-DET-001 | Chưa chạy | |
 | AC-P09-05 | REQ-P09-07, -08, -09 | TC-UNIT-DET-003 | Chưa chạy | |

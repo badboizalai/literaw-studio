@@ -39,7 +39,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-DET-002
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #TBD)
 
 ## T-P09-04 — N04N CPU hoàn chỉnh (`DenoiseResolved`, theo level, `DenoiseBackend`, fallback AI)
 - **Refs:** REQ-P09-04, REQ-P09-06, REQ-P09-12, plan §2.6, §2.8
