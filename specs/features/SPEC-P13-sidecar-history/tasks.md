@@ -27,7 +27,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-SIDE-008, TC-UNIT-SIDE-009, TC-UNIT-SIDE-012
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #70)
 
 ## T-P13-03 — Migration framework + readonly khi bản mới hơn
 - **Refs:** REQ-P13-05, REQ-P13-06, AC-P13-03, AC-P13-04, `contracts/migrations.md`
@@ -97,7 +97,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** proptest `apply(inverse(ops)) ∘ apply(ops) = id`, `old` lệch → Err không áp một phần (TC-UNIT-SIDE-013 phần ops)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #71)
 
 ## T-P13-10 — `History`: record/coalesce 800 ms/drop no-op/undo/redo/goto/cắt nhánh/ngân sách 16 MB/persisted(n)
 - **Refs:** REQ-P13-17, REQ-P13-18, REQ-P13-20, AC-P13-14, AC-P13-16
@@ -203,7 +203,7 @@ status: Draft
 - **Files:** `crates/literaw-io/src/sidecar/migrate.rs`, `crates/literaw-io/tests/fixtures/sidecars/{v1,v2,v3}/*`
 - **Routing:** model=sonnet · effort=high (fixture: haiku)
 - **Test trước:** TC-UNIT-SIDE-016, -020, -023, -024
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #67)
 
 ## T-P13-CHG2-03 — `FaceRefResolver` (faceId/IoU/`unbound`/`legacy:k`) cùng M03/M04 (CHG-002)
 - **Refs:** REQ-P13-29, -30, AC-P13-23
@@ -226,7 +226,7 @@ status: Draft
 - **Files:** `contracts/sidecar.schema.json`, `crates/literaw-io/src/sidecar/{schema,migrate}.rs`
 - **Routing:** model=sonnet · effort=low
 - **Test trước:** TC-UNIT-SIDE-015, TC-UNIT-SIDE-024
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #63)
 
 ## T-P13-CHG6-01 — Schema v3 (`heal`, retouch nguyên, enum layer, `meta.context_id`) + migrate v2→v3 + test (CHG-006)
 - **Refs:** REQ-P13-36…40, AC-P13-26
@@ -234,7 +234,7 @@ status: Draft
 - **Files:** `contracts/sidecar.schema.json`, `crates/literaw-io/src/sidecar/{schema,migrate}.rs`
 - **Routing:** model=sonnet · effort=medium
 - **Test trước:** TC-UNIT-SIDE-025
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #69)
 
 ## T-P13-CHG8-01 — `meta.last_batch_id`, `apply_batch_patch`, `undo_batch`, schema + test (CHG-008)
 - **Refs:** REQ-P13-41, -42, AC-P13-27

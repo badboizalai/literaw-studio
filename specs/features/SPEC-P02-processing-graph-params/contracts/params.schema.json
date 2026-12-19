@@ -32,7 +32,7 @@
           "minimum": 0,
           "type": "integer",
           "x-literaw": {
-            "amount": "discrete",
+            "amount": "lerp_polar",
             "i18n": null,
             "neutral": 0,
             "node": "N12",
@@ -62,7 +62,7 @@
           "minimum": 0,
           "type": "integer",
           "x-literaw": {
-            "amount": "lerp",
+            "amount": "lerp_polar",
             "i18n": null,
             "neutral": 0,
             "node": "N12",

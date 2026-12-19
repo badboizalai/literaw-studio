@@ -15,7 +15,7 @@ date:
 | AC-P02-04 | REQ-P02-05 | TC-UNIT-PIPE-007 | Đạt (T-P02-04: -0.0/0.0, thứ tự key, lượng tử hóa float, sub-section xanh) | `cargo test -p literaw-core params::canonical` |
 | AC-P02-05 | REQ-P02-06, -07 | TC-UNIT-PARAM-004, TC-INT-IPC-003 | Một phần: TC-UNIT-PARAM-004 phần validate xanh (T-P02-01); phần apply/diff + TC-INT-IPC-003 chưa chạy | `cargo test -p literaw-core params::validate` |
 | AC-P02-06 | REQ-P02-08 | TC-UNIT-PARAM-005 | Chưa chạy | |
-| AC-P02-07 | REQ-P02-09, -10, -23, -24 | TC-UNIT-PIPE-006, TC-UNIT-PIPE-008 | Một phần: TC-UNIT-PIPE-006 xanh (T-P02-07: DAG topo N00–N20/N04N/N04R/N10D/A01–A05, không N03, phát hiện cycle/unknown input); TC-UNIT-PIPE-008 ở T-P02-08 | `cargo test -p literaw-core graph` |
+| AC-P02-07 | REQ-P02-09, -10, -23, -24 | TC-UNIT-PIPE-006, TC-UNIT-PIPE-008 | Đạt: TC-UNIT-PIPE-006 (T-P02-07) + TC-UNIT-PIPE-008 (T-P02-08: PathToNodeMap mọi lá schema có node, `/lens/distortion`→N17, `/exposure/hl_reconstruct`→N04, `first_dirty` topo) xanh | `cargo test -p literaw-core graph` |
 | AC-P02-08 | REQ-P02-11, -12, -19, -34, -36 | TC-UNIT-PIPE-001, TC-UNIT-PIPE-002, TC-INT-PIPE-013, TC-INT-PIPE-021 | Chưa chạy | |
 | AC-P02-09 | REQ-P02-12 | TC-UNIT-PIPE-009 | Chưa chạy | |
 | AC-P02-10 | REQ-P02-13 | TC-UNIT-PIPE-003 | Chưa chạy | |
@@ -28,11 +28,11 @@ date:
 | AC-P02-17 | REQ-P02-21 | TC-UNIT-PARAM-006 | Chưa chạy | |
 | AC-P02-18 | REQ-P02-06 | TC-PERF-PIPE-001 | Chưa chạy | |
 | AC-P02-19 | REQ-P02-22, -39 | TC-UNIT-PIPE-013 | Một phần: TC-UNIT-PIPE-013 phần graph RGB xanh (T-P02-07: lọc N00–N04 raw_only, giữ N04N/N04R/A01–A05); phần catalog ở T-P02-06 | `cargo test -p literaw-core graph` |
-| AC-P02-20 | REQ-P02-23…26, -30, -31, -32 | TC-UNIT-PIPE-020, TC-UNIT-PIPE-021, TC-INT-PIPE-020 | Chưa chạy | |
+| AC-P02-20 | REQ-P02-23…26, -30, -31, -32 | TC-UNIT-PIPE-020, TC-UNIT-PIPE-021, TC-INT-PIPE-020 | Một phần (T-P02-18): TC-UNIT-PIPE-020 (`aux_dirty`), TC-UNIT-PIPE-021 (proptest key analysis + ctx/mask key) xanh; TC-INT-PIPE-020 chỉ phần cache với mock. Chưa có: không hủy phân tích nền (T-P02-11), mask rỗng N14/N15 (T-P02-20), span A* (T-P02-10/-20) | `cargo test -p literaw-core graph` |
 | AC-P02-21 | REQ-P02-27, -28, -29 | TC-UNIT-PIPE-021, TC-INT-PIPE-015 (mở rộng) | Chưa chạy | |
 | AC-P02-22 | REQ-P02-33, -35, -36, -37 | TC-UNIT-PIPE-022, TC-INT-PIPE-021 | Chưa chạy | |
 | AC-P02-23 | REQ-P02-38…41 | TC-INT-PIPE-022, TC-UNIT-PIPE-023, TC-UNIT-PIPE-024, TC-INT-PIPE-023 | Chưa chạy | |
-| AC-P02-24 | REQ-P02-42, -43 | TC-UNIT-PARAM-007, TC-UNIT-PARAM-008 | Chưa chạy | |
+| AC-P02-24 | REQ-P02-42, -43 | TC-UNIT-PARAM-007, TC-UNIT-PARAM-008 | Đạt (T-P02-24: `AmountRule` + alias `none`→`discrete`, `lerp_polar` cho `grading_wheel.{h,s}`, `look.skin_protect_scope` mặc định `lut`/validate/cache key N13 xanh) | `cargo test -p literaw-core params::tests` |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-PARAM-001…006 (module mới `PARAM`), TC-UNIT-PIPE-008…013, TC-PERF-PIPE-001…003; từ CHG: TC-UNIT-PIPE-020…024, TC-INT-PIPE-020…023, TC-UNIT-PARAM-007…008.
 

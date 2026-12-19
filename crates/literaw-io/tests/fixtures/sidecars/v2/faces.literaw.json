@@ -1,0 +1,96 @@
+{
+  "$schema": "https://literaw.app/schema/sidecar/2.json",
+  "schema_version": 2,
+  "app": { "name": "LiteRAW Studio", "version": "0.2.0" },
+  "source": {
+    "filename": "IMG_GROUP_01.RAF",
+    "size": 62914560,
+    "fast_hash": "b3:00112233445566778899aabbccddeeff",
+    "kind": "raw",
+    "orientation": 1
+  },
+  "masks": [
+    {
+      "id": "m1",
+      "name": "Mặt 1",
+      "type": "ai",
+      "ai": {
+        "task": "face_parts",
+        "classes": ["face_skin", "eyes"],
+        "model": "face-parsing-approved@1.0.0",
+        "capability": "full",
+        "maskset_hash": "blake3:1111aaaa"
+      },
+      "face_ref": { "faceId": "aaaaaaaaaaaaaaaa", "bboxNorm": [0.1, 0.2, 0.2, 0.3] }
+    },
+    {
+      "id": "m2",
+      "name": "Mặt 2",
+      "type": "ai",
+      "ai": {
+        "task": "face_parts",
+        "classes": ["face_skin"],
+        "model": "face-parsing-approved@1.0.0",
+        "capability": "lite",
+        "maskset_hash": "blake3:2222bbbb"
+      },
+      "face_ref": { "faceId": "bbbbbbbbbbbbbbbb", "bboxNorm": [0.4, 0.2, 0.2, 0.3] }
+    },
+    {
+      "id": "m3",
+      "name": "Mặt 3",
+      "type": "ai",
+      "ai": {
+        "task": "face_parts",
+        "classes": ["face_skin", "lips"],
+        "model": "face-parsing-approved@1.0.0",
+        "capability": "cpu",
+        "maskset_hash": "blake3:3333cccc"
+      },
+      "face_ref": { "faceId": "cccccccccccccccc", "bboxNorm": [0.7, 0.2, 0.2, 0.3] }
+    }
+  ],
+  "retouch": {
+    "layers": [
+      {
+        "id": "r1",
+        "type": "skin_smooth",
+        "ai": {
+          "task": "face_parts",
+          "classes": ["face_skin"],
+          "model": "face-parsing-approved@1.0.0",
+          "capability": "full"
+        },
+        "face_ref": { "faceId": "aaaaaaaaaaaaaaaa", "bboxNorm": [0.1, 0.2, 0.2, 0.3] },
+        "params": { "amount": 35.0, "texture": 70 },
+        "enabled": true
+      },
+      {
+        "id": "r2",
+        "type": "skin_smooth",
+        "ai": {
+          "task": "face_parts",
+          "classes": ["face_skin"],
+          "model": "face-parsing-approved@1.0.0",
+          "capability": "full"
+        },
+        "face_ref": { "faceId": "bbbbbbbbbbbbbbbb", "bboxNorm": [0.4, 0.2, 0.2, 0.3] },
+        "params": { "amount": 0.4, "texture": 60 },
+        "enabled": true
+      },
+      {
+        "id": "r3",
+        "type": "skin_smooth",
+        "ai": {
+          "task": "face_parts",
+          "classes": ["face_skin"],
+          "model": "face-parsing-approved@1.0.0",
+          "capability": "full"
+        },
+        "face_ref": { "faceId": "cccccccccccccccc", "bboxNorm": [0.7, 0.2, 0.2, 0.3] },
+        "params": { "amount": 20, "texture": 80 },
+        "enabled": true
+      }
+    ]
+  }
+}

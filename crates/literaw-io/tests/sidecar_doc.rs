@@ -305,3 +305,28 @@ fn v3_ai_params_sparse_and_maskset_round_trip() {
     let again = SidecarDoc::from_value(saved.clone()).unwrap();
     assert_eq!(again.to_value().unwrap(), saved);
 }
+
+// TC-UNIT-SIDE-015: meta.rating domain is 0..=5; -1 and 6 are rejected by schema & parser;
+// rejection is represented solely by flag = "reject".
+#[test]
+fn meta_rating_domain_zero_to_five_and_flag_reject() {
+    let schema = validator(&value(SIDECAR_SCHEMA_JSON));
+
+    for rating in 0..=5u8 {
+        let mut doc = value(V3_MINIMAL);
+        doc["meta"] = json!({ "rating": rating, "flag": "reject" });
+        assert!(schema.is_valid(&doc), "rating {rating} should be valid");
+        let parsed = SidecarDoc::from_value(doc).unwrap();
+        assert_eq!(parsed.meta.rating, Some(rating));
+        let saved = parsed.to_value().unwrap();
+        assert_eq!(saved["meta"]["rating"], json!(rating));
+        assert_eq!(saved["meta"]["flag"], json!("reject"));
+    }
+
+    for invalid in [-1i64, 6i64] {
+        let mut doc = value(V3_MINIMAL);
+        doc["meta"] = json!({ "rating": invalid });
+        assert!(!schema.is_valid(&doc), "rating {invalid} must be rejected");
+        assert!(SidecarDoc::from_value(doc).is_err());
+    }
+}
