@@ -49,7 +49,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-DEMOS-001 (công thức, ±1 ulp, v<black→0), TC-UNIT-PIPE-004 (proptest phủ kín/halo), TC-UNIT-DEMOS-003 (pad: `cfa(reflect(x)) == cfa(x)` mọi pha 2/6, ảnh ≥ 2P)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #56)
 
 ## T-P03-05 — N01 GPU: upload `R16Uint` + `n01_normalize.wgsl` + parity
 - **Refs:** REQ-P03-01, REQ-P03-13, AC-P03-01, IMP-GPU-004
