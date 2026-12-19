@@ -58,9 +58,9 @@ pub enum DegradeReason {
     CpuFallback,
     LowMemory,
     GpuSwitch,
-    /// A referenced LUT file is missing (CHG-0017, SPEC-P08 Q-P08-04).
+    // A referenced LUT file is missing (CHG-0017, SPEC-P08 Q-P08-04).
     LutMissing,
-    /// AI denoise is unavailable; the classic path is used (CHG-0018, SPEC-P09 Q-P09-06).
+    // AI denoise is unavailable; the classic path is used (CHG-0018, SPEC-P09 Q-P09-06).
     AiUnavailable,
 }
 
