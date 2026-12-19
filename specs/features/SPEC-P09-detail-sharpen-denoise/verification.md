@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P09-01 | REQ-P09-01, -02 | TC-UNIT-DET-001 | Chưa chạy | |
+| AC-P09-01 | REQ-P09-01, -02 | TC-UNIT-DET-001 | Đạt (Linux, `cargo test -p literaw-core`) | `crates/literaw-core/src/nodes/denoise/atrous.rs` |
 | AC-P09-02 | REQ-P09-03 | TC-UNIT-DET-002 | Chưa chạy | |
 | AC-P09-03 | REQ-P09-04, -05 | TC-GOLD-DET-001 | Chưa chạy | |
 | AC-P09-04 | REQ-P09-06, -10 | TC-INT-DET-001 | Chưa chạy | |

@@ -2519,6 +2519,7 @@ dependencies = [
 name = "literaw-io"
 version = "0.1.0"
 dependencies = [
+ "criterion",
  "insta",
  "jsonschema",
  "literaw-color",
