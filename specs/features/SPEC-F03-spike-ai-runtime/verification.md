@@ -83,6 +83,7 @@ Chi tiết khác:
 | WIN-RTX5070TI (dGPU, index 0) | AMD Ryzen 9 9950X3D 16-Core | 31,1 GB | NVIDIA GeForce RTX 5070 Ti | 15 995 MB | `32.0.16.2124` | Windows 11 `26300.10251 (26H2)` | ORT-DML 1.24.4 + DirectML 1.15.4 · WinML inbox 1.17 (ORT 1.17.1 + DML 1.15.6) · WindowsAppRuntime 2.7.2 (ORT 1.28.3) | Chọn mặc định (VRAM lớn nhất, LUID `0x0000000000013d7f`) |
 | M-R (AMD iGPU, index 1) | AMD Ryzen 9 9950X3D 16-Core | 31,1 GB | AMD Radeon(TM) Graphics (2 CU) | 485,8 MB | `32.0.21045.35002` | Windows 11 `26300.10251 (26H2)` | ORT-DML 1.24.4 + DirectML 1.15.4 · WinML inbox 1.17 (`DirectXMinPower`) | Chọn qua `--device 1` / `DirectXMinPower` (LUID `0x0000000000017171`) |
 | WSL (sandbox) | Intel Xeon 2,10 GHz (AVX-512, 4 vCPU ảo) | 15,7 GB | không | — | — | Linux 6.18.44 | ORT 1.24.4 (commit 2d924974ef) và 1.31.0 · `ort =2.0.0-rc.15` feature `api-24` · tract 0.23.11 | VM nhiễu |
+| M-A proxy: RTX 5070 Ti (`WIN-RTX5070TI`, Win11 26H2) | Đo lại O2 WinML fp32/fp16 ở T-F03-07 (`results/win-host/O2-rtx5070ti-winml-*.json`); không phải RTX 3060 | | | | | | | Xem `results/SUMMARY.md` |
 | M-I, M-B, M-A (RTX 3060), M-10 | **CHƯA KIỂM** | | | | | | | BLK-007 (T-F03-07) |
 | CI | AMD EPYC 7763 (`windows-latest` / `ubuntu-24.04`) | — | WARP (bị DML từ chối) | — | — | GitHub Actions | ORT-DML 1.24.4 | Run 49927213786 (§0b) |
 

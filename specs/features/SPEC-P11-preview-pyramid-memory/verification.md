@@ -44,7 +44,7 @@ date:
 | Spike T-P11-01: phân rã mở 24MP (unpack/upload/binning/L3/L2/sink) | (tham khảo) | | Tier B, Iris Xe | |
 | Ảnh nhúng hiển thị p95 | ≤ 300 ms | | Tier B | |
 | Mở RAW → khung đầu 24MP / 61MP p95 | < 1,5 s / < 2,5 s | | Tier B, SSD | |
-| RAF X-Trans 40MP nén (X-T5) | báo cáo (đề xuất ≤ 3,0 s) | | Tier B | |
+| RAF X-Trans 40MP nén (X-T5) | ≤ 3,0 s p95 (Q-P11-01) | | Tier B | |
 | Zoom 1:1 tile đầu / pan | ≤ 200 ms / ≥ 55 FPS | | Tier B | |
 | Slider Low trên iGPU p95 | ≤ 33 ms | | Iris Xe | |
 | VRAM preview 24MP / 61MP | ≤ 1,5 GB / ≤ 3 GB | | Tier B | |
@@ -73,7 +73,7 @@ date:
 - [ ] Điều 1.1, 1.4, 2, 3.1, 3.4, 4, 12.1, 13
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P11-01…09 (spec §9).
+- Q-P11-01…09 đã chốt ở CHG-0020 (spec §9). Theo dõi: CHG cộng thêm `'loading'` vào `SPEC-F04` trước T-P11-04 (Q-P11-03); đồng bộ NFR-001/FR-006/`02_IMAGE_PIPELINE` §3 ở đợt sync tài liệu.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Image Scientist: ___  PM: ___
