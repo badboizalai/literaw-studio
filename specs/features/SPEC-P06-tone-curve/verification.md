@@ -21,7 +21,7 @@ date:
 | AC-P06-10 | REQ-P06-12 | TC-UNIT-CRV-006, TC-PERF-CRV-001 | Chưa chạy | |
 | AC-P06-11 | REQ-P06-13, -14 | TC-INT-PIPE-004, TC-INT-PIPE-019, TC-GOLD-CRV-003 | Chưa chạy | |
 | AC-P06-12 | REQ-P06-15 | TC-PERF-CRV-002 | Chưa chạy | |
-| (contract) | uniform layout | TC-UNIT-CRV-007 | Chưa chạy | |
+| (contract) | uniform layout | TC-UNIT-CRV-007 | Đạt (cục bộ: `cargo test -p literaw-core --test curve_layout` 2/2 xanh; clippy -D warnings + fmt OK) | |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
