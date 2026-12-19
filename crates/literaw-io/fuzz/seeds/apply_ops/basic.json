@@ -1,0 +1,1 @@
+[{"params":{"tone":{"shadows":25}},"masks":[{"id":"m1"}]},[{"op":"replace","path":"/params/tone/shadows","value":30,"old":25},{"op":"add","path":"/params/hsl/red/s","value":-5},{"op":"remove","path":"/masks/0","old":{"id":"m1"}}]]

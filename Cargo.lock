@@ -2498,6 +2498,7 @@ dependencies = [
  "literaw-testkit",
  "naga",
  "proptest",
+ "rayon",
  "schemars 1.2.3",
  "serde",
  "serde_json",
@@ -2518,6 +2519,7 @@ dependencies = [
 name = "literaw-io"
 version = "0.1.0"
 dependencies = [
+ "criterion",
  "insta",
  "jsonschema",
  "literaw-color",

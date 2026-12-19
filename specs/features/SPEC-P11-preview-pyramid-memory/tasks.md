@@ -44,8 +44,8 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-PIPE-005, TC-UNIT-PYR-002, TC-UNIT-PYR-004
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #135) — unit (TC-UNIT-PIPE-005, TC-UNIT-PYR-002/-004) xanh; TC-PERF-PYR-004 (slider Low iGPU) chưa đo
 
 ## T-P11-04 — Chuỗi mở ảnh không chặn: ảnh nhúng → half-size → L3/L2
 - **Refs:** REQ-P11-02, REQ-P11-03, REQ-P11-04, AC-P11-02, AC-P11-03, FR-006
