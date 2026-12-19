@@ -84,7 +84,7 @@ flowchart LR
 - **DoD:**
   - [ ] Ma trận tối thiểu đủ ô, mỗi ô 3 run hợp lệ (chặn BLK-007: thiếu M-B/M-C; đã tổng hợp số đo thật từ T-F02-01..05 trên M-A)
   - [x] Thông tin máy (GPU/driver/WebView2/Windows build/refresh) đủ trong JSON (`spikes/preview-sink/results/M-A/*.json`)
-- **Trạng thái:** Done (tổng hợp số đo thật từ T-F02-01..05; M-B/M-C/M-W chặn BLK-007)
+- **Trạng thái:** Done (PR #102) — tổng hợp số đo thật từ T-F02-01..05; M-B/M-C/M-W chặn BLK-007
 
 ## T-F02-07 — Phân tích, ma trận quyết định, ADR-012 (đề xuất), chốt bản nháp hợp đồng PreviewSink
 - **Refs:** REQ-F02-01, REQ-F02-12, AC-F02-01
