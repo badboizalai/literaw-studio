@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mục đích | Ranh giới hiển thị preview giữa core (wgpu) và UI (WebView2/WebKitGTK) — đủ để spike đo; bản chốt chuyển SPEC-F04 + IMP-UI-003 sau ADR-012 (đề xuất) |
-| Trạng thái | Draft (spike) |
+| Trạng thái | Draft (chốt sau spike T-F02-07, 2026-12-19; có hiệu lực khi ADR-012 được duyệt và SPEC-F04/IMP-UI-003 tiếp nhận) |
 | Liên quan | `01_ARCHITECTURE_OVERVIEW.md` §6.2, `05_API_CONTRACTS.md` §5 (event `dev://preview-frame`), §13 (kênh nhị phân) |
 
 ## 1. Rust (crate dự kiến: `literaw-app`, trait ở `literaw-core` để mock)
@@ -78,3 +78,11 @@ Renderer WebGL2 (`canvas/glView.ts`) nhận `FrameSource` bất kỳ; pan/zoom h
 2. Không đọc slot đang `Writing` (no tearing).
 3. RGBA8 bit-exact từ readback tới texture (B, C1, C3); C2 lossy được miễn kiểm pixel.
 4. `present` không chặn render thread > 1 ms.
+
+## 6. Chốt sau spike (T-F02-07, theo ADR-012 (đề xuất))
+- Tập sink MVP: `SinkKind::SharedBuffer` (Windows, chính) và `SinkKind::ChannelRaw` (fallback + Linux dev). `ProtocolQoi`, `ProtocolJpeg` bỏ (C1/C2 trượt G1/G2 trên M-A); `NativeSurface` không vào MVP (overlay DOM không vẽ đè được, IMP-GPU-020 Phase 5).
+- `probe_sink` thứ tự: `[SharedBuffer, ChannelRaw]`; thiếu `ICoreWebView2_17`/`ICoreWebView2Environment12` hoặc tạo buffer lỗi → `ChannelRaw` + ghi lý do (REQ-F02-06).
+- JS `FrameSource.kind` MVP: `'sharedbuffer' | 'channel-raw'`.
+- Ring: 3 slot (đo M-A R2: 0 lỗi/300 khung, 180.8 khung/s). Header 32 B §2 giữ nguyên cho cả B và C3.
+- Event B đo được ≤ 104 B JSON; C3 không dùng event cho pixel (payload `Channel` = header + pixel).
+- `level`/`is_final` giữ lại: dùng cho chính sách ½ res khi kéo nếu B trượt G1 trên M-B (S2 chưa đo).
