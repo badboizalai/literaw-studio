@@ -67,7 +67,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-INT-LOG-001 (khung test chạy trên windows-latest)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #62)
 
 ## T-F06-07 — Client crash-handler + `dev_debug_crash` + fallback in-process
 - **Refs:** REQ-F06-08, REQ-F06-09, AC-F06-06

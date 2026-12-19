@@ -1,4 +1,5 @@
-//! Telemetry support crate (SPEC-F06). Currently: PII redaction.
+//! Telemetry support crate (SPEC-F06): redaction, logging, spans, panic, crash monitor.
+pub mod crash;
 pub mod init;
 pub mod panic;
 pub mod redact;
