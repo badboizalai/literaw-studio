@@ -31,7 +31,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **DoD:**
   - [ ] DoD chung
   - [ ] `gen-contracts` + `git diff --exit-code` xanh
-- **Trạng thái:** Done (PR #124)
+- **Trạng thái:** Done (PR #129)
 
 ## T-P12-03 — `output_size` (resize) thuần
 - **Refs:** REQ-P12-12, AC-P12-10, FR-141, BR-022
