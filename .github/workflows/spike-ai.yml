@@ -1,0 +1,220 @@
+# SPEC-F03 T-F03-06 (REQ-F03-10, REQ-F03-12, AC-F03-10, AC-F03-11; TC-INT-SPKAI-007, TC-PERF-SPKAI-003).
+# GitHub-hosted windows-latest runners have no physical GPU: DirectML on WARP (if accepted, else CPU fallback)
+# + CPU = smoke test only, labeled "ci-smoke" (never used as Tier B performance decision data).
+name: spike-ai
+on:
+  workflow_dispatch:
+  push:
+    branches: ["spike/f03-ai-runtime"]
+permissions:
+  contents: read
+env:
+  # DEC-008: ort =2.0.0-rc.15 + feature api-24 loads ORT 1.24.4; ORT-DirectML NuGet stops at 1.24.4.
+  ORT_VERSION: "1.24.4"
+  DML_VERSION: "1.15.4"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  prepare-models:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore cached models by models.lock.json hash
+        id: models-cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/models
+          key: spike-f03-models-${{ hashFiles('models/models.lock.json', 'spikes/ai-bench/requirements.txt', 'spikes/ai-bench/scripts/export_onnx.py', 'spikes/ai-bench/scripts/parity.py') }}
+      - uses: actions/setup-python@v5
+        if: steps.models-cache.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.13"
+      - name: Fetch official MediaPipe models and verify sha256 against models.lock.json
+        if: steps.models-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .cache/models/official
+          cd .cache/models/official
+          curl -fsSLO https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+          curl -fsSLO https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
+      - name: Verify upstream model hashes against models.lock.json (NFR-045)
+        run: |
+          python3 -I - <<'PY'
+          import hashlib, json, pathlib
+          lock = json.loads(pathlib.Path("models/models.lock.json").read_text())
+          want = {
+              f["name"]: f["sha256"]
+              for m in lock["models"]
+              for f in m["files"]
+              if f["format"] in ("task", "tflite")
+          }
+          for name in ("face_landmarker.task", "selfie_multiclass_256x256.tflite"):
+              p = pathlib.Path(".cache/models/official") / name
+              got = hashlib.sha256(p.read_bytes()).hexdigest()
+              assert got == want[name], f"{name}: got {got}, expected {want[name]}"
+              print(f"OK  {got}  {name}")
+          PY
+      - name: "Convert TFLite to ONNX (fp32/fp16) and generate TFLite reference tensors"
+        if: steps.models-cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --no-cache-dir -r spikes/ai-bench/requirements.txt
+          /tmp/venv/bin/python -I spikes/ai-bench/scripts/export_onnx.py --models-dir .cache/models --out .cache/models/onnx --all --fp16
+          /tmp/venv/bin/python -I -c "import skimage.data as d; from PIL import Image; Image.fromarray(d.astronaut()).save('.cache/models/astronaut_nasa_pd.png')"
+          /tmp/venv/bin/python -I spikes/ai-bench/scripts/parity.py --models-dir .cache/models --onnx-dir .cache/models/onnx --image .cache/models/astronaut_nasa_pd.png --ref-out .cache/models/ref
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spike-f03-models
+          path: |
+            .cache/models/onnx
+            .cache/models/ref
+          retention-days: 1
+
+  smoke-windows:
+    needs: prepare-models
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "spikes/ai-bench -> spikes/ai-bench/target"
+      - uses: actions/download-artifact@v4
+        with:
+          name: spike-f03-models
+          path: .cache/models
+      - name: Fetch ORT DirectML + DirectML DLLs from NuGet and verify sha256
+        shell: pwsh
+        run: ./spikes/ai-bench/scripts/fetch-ort.ps1 -Version $env:ORT_VERSION -DmlVersion $env:DML_VERSION -Out .cache/ort
+      - name: Test and build spike-ai-bench (directml feature)
+        shell: pwsh
+        run: |
+          cargo test --manifest-path spikes/ai-bench/Cargo.toml --features directml --locked
+          cargo build --manifest-path spikes/ai-bench/Cargo.toml --release --features directml --locked
+      - name: "Bench O3 (CPU), O1-WARP (DirectML WARP or fallback), and O1 force-fail (TC-INT-SPKAI-007)"
+        shell: pwsh
+        env:
+          ORT_DYLIB_PATH: ${{ github.workspace }}\.cache\ort\onnxruntime.dll
+        run: |
+          $ErrorActionPreference = "Stop"
+          $bin = "spikes/ai-bench/target/release/spike-ai-bench.exe"
+          $common = @('--models-dir', '.cache/models/onnx', '--ref-dir', '.cache/models/ref', '--machine', 'CI', '--label', 'ci-smoke', '--threads', '1')
+          New-Item -ItemType Directory -Force out/ci | Out-Null
+
+          & $bin @common --backend ort-cpu --out out/ci/O3-fp32.json
+          if ($LASTEXITCODE -ne 0) { throw "O3 ort-cpu failed" }
+
+          $env:SPIKE_DML_WARP = '1'
+          & $bin @common --backend ort-dml --out out/ci/O1-warp-fp32.json
+          if ($LASTEXITCODE -ne 0) { throw "O1-warp ort-dml failed" }
+          Remove-Item Env:SPIKE_DML_WARP -ErrorAction SilentlyContinue
+
+          $env:SPIKE_FORCE_GPU_FAIL = '1'
+          & $bin @common --backend ort-dml --runs 20 --out out/ci/O1-forcefail.json
+          if ($LASTEXITCODE -ne 0) { throw "O1 forcefail failed" }
+          Remove-Item Env:SPIKE_FORCE_GPU_FAIL -ErrorAction SilentlyContinue
+      - name: "Verify ci-smoke JSON, WARP fallback recording, and fp32 parity (TC-INT-SPKAI-007)"
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $expectedModels = @("face_detector", "face_landmarks", "selfie_multiclass_256", "face_pipeline")
+          foreach ($file in @("out/ci/O3-fp32.json", "out/ci/O1-warp-fp32.json", "out/ci/O1-forcefail.json")) {
+            $rows = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+            $models = @($rows | ForEach-Object { $_.model_id })
+            foreach ($m in $expectedModels) {
+              if ($models -notcontains $m) { throw "TC-INT-SPKAI-007: $file missing model_id $m" }
+            }
+            foreach ($r in $rows) {
+              if ($r.label -ne "ci-smoke") { throw "TC-INT-SPKAI-007: $file ($($r.model_id)) label=$($r.label) != ci-smoke" }
+              if ($r.model_id -eq "face_landmarks") {
+                if ($r.parity.nonfinite -ne 0) { throw "TC-INT-SPKAI-007: $file face_landmarks nonfinite=$($r.parity.nonfinite)" }
+                if ([double]$r.parity.nme_iod_mean -gt 0.005) { throw "TC-INT-SPKAI-007: $file NME=$($r.parity.nme_iod_mean) > 0.005" }
+              }
+              if ($r.model_id -eq "selfie_multiclass_256") {
+                if ($r.parity.nonfinite -ne 0) { throw "TC-INT-SPKAI-007: $file selfie nonfinite=$($r.parity.nonfinite)" }
+                foreach ($prop in $r.parity.iou_per_class.PSObject.Properties) {
+                  if ([double]$prop.Value -lt 0.98) { throw "TC-INT-SPKAI-007: $file selfie IoU $($prop.Name)=$($prop.Value) < 0.98" }
+                }
+              }
+              if ($r.model_id -eq "face_detector" -and $r.parity.nonfinite -ne 0) {
+                throw "TC-INT-SPKAI-007: $file face_detector nonfinite=$($r.parity.nonfinite)"
+              }
+            }
+          }
+          $warpRows = Get-Content -LiteralPath "out/ci/O1-warp-fp32.json" -Raw | ConvertFrom-Json
+          foreach ($r in $warpRows) {
+            if ($r.backend -ne "O1-ort-directml-warp") { throw "TC-INT-SPKAI-007: unexpected WARP backend $($r.backend)" }
+            if ($r.fallback -and [string]::IsNullOrWhiteSpace($r.fallback_reason)) {
+              throw "TC-INT-SPKAI-007: WARP fallback=true without fallback_reason"
+            }
+          }
+          $ffRows = Get-Content -LiteralPath "out/ci/O1-forcefail.json" -Raw | ConvertFrom-Json
+          foreach ($r in $ffRows) {
+            if (-not $r.fallback -or [string]::IsNullOrWhiteSpace($r.fallback_reason)) {
+              throw "TC-INT-SPKAI-007: O1-forcefail must set fallback=true with fallback_reason"
+            }
+          }
+          Write-Host "TC-INT-SPKAI-007 PASS (Windows): O3 + O1-WARP (fallback=$($warpRows[0].fallback)) + O1-forcefail"
+      - name: Measure package sizes vs NFR-021 (TC-PERF-SPKAI-003)
+        shell: pwsh
+        run: |
+          ./spikes/ai-bench/scripts/package-size.ps1 `
+            -OrtDir .cache/ort `
+            -ModelDir .cache/models/onnx `
+            -JsonOut out/ci/package-size.json `
+            -RequireModels | Tee-Object out/ci/package-size.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spike-ai-ci-windows
+          path: out/ci
+
+  smoke-linux:
+    needs: prepare-models
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "spikes/ai-bench -> spikes/ai-bench/target"
+      - uses: actions/download-artifact@v4
+        with:
+          name: spike-f03-models
+          path: .cache/models
+      - name: Fetch ORT Linux CPU build and verify sha256
+        run: ./spikes/ai-bench/scripts/fetch-ort.sh "$ORT_VERSION" .cache/ort
+      - name: Test, build, and bench O3 (ORT CPU) + O4 (tract)
+        run: |
+          set -euo pipefail
+          cargo test --manifest-path spikes/ai-bench/Cargo.toml --locked
+          cargo build --manifest-path spikes/ai-bench/Cargo.toml --release --locked
+          mkdir -p out/ci
+          bin="spikes/ai-bench/target/release/spike-ai-bench"
+          common="--models-dir .cache/models/onnx --ref-dir .cache/models/ref --machine CI-linux --label ci-smoke --threads 1"
+          export ORT_DYLIB_PATH="$PWD/.cache/ort/libonnxruntime.so.$ORT_VERSION"
+          $bin $common --backend ort-cpu --out out/ci/O3-fp32.json
+          $bin $common --backend tract --out out/ci/O4-fp32.json
+      - name: "Verify Linux ci-smoke JSON and fp32 parity (TC-INT-SPKAI-007)"
+        run: |
+          python3 -I - <<'PY'
+          import json, pathlib
+          for name in ("O3-fp32.json", "O4-fp32.json"):
+              rows = json.loads((pathlib.Path("out/ci") / name).read_text())
+              ids = {r["model_id"] for r in rows}
+              assert {"face_detector", "face_landmarks", "selfie_multiclass_256", "face_pipeline"} <= ids, (name, ids)
+              for r in rows:
+                  assert r["label"] == "ci-smoke", (name, r["model_id"], r["label"])
+                  if r["model_id"] == "face_landmarks":
+                      assert r["parity"]["nonfinite"] == 0
+                      assert r["parity"]["nme_iod_mean"] <= 0.005, (name, r["parity"])
+                  if r["model_id"] == "selfie_multiclass_256":
+                      assert r["parity"]["nonfinite"] == 0
+                      for cls, iou in r["parity"]["iou_per_class"].items():
+                          assert iou >= 0.98, (name, cls, iou)
+          print("TC-INT-SPKAI-007 PASS (Linux): O3 + O4")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spike-ai-ci-linux
+          path: out/ci
