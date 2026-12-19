@@ -1,7 +1,7 @@
 ---
 id: TASKS-P10
 spec: SPEC-P10
-status: Draft
+status: Active
 ---
 # Tasks — SPEC-P10 Optics & Geometry (N02, N17)
 
@@ -9,13 +9,13 @@ status: Draft
 
 **Routing (SDD §7.2):** Opus = toán hình học/số học, spike, review; Sonnet = cài đặt CPU/GPU/IPC; Haiku = test boilerplate, i18n, bench. Fail 2 lần → nâng model.
 
-Đồ thị phụ thuộc: `01 → {02, 04, 05, 07}`; `02 → 03`; `05 → 06`; `{03, 04, 07} → 08`; `08 → {09, 11}`; `07 → 10`; `11 → 12`; `{06, 12} → 13`; `{06, 10, 12} → 14`; `{09, 12, 13} → 15`; `15 → 16`; tất cả → 17. Liên spec: **T-P10-08 → T-P07-10** (TAT), **T-P10-08 → T-P05 eyedropper** (thay stub), **T-P10-08 → T-P11-11** (`source_bbox`), **T-P10-08 → M01/M03** (khung O).
+Đồ thị phụ thuộc: `01 → {02, 04, 05, 18}`; `02 → 03`; `05 → 06`; `{01, 18} → 07`; `{03, 04, 07} → 08`; `08 → {09, 11}`; `07 → 10`; `11 → 12`; `{06, 12} → 13`; `{06, 10, 12} → 14`; `{09, 12, 13} → 15`; `15 → 16`; tất cả → 17. Liên spec: **T-P10-08 → T-P07-10** (TAT), **T-P10-08 → T-P05 eyedropper** (thay stub), **T-P10-08 → T-P11-11** (`source_bbox`), **T-P10-08 → M01/M03** (khung O).
 
-## T-P10-01 — Contracts: kiểu optics/geometry, struct GPU, schema IPC, khung crate
+## T-P10-01 — Contracts: kiểu optics/geometry, struct GPU, schema IPC, khung module
 - **Refs:** `contracts/geom_types.rs`, `contracts/geom_uniforms.wgsl`, `contracts/geom_ipc.schema.json`
 - **Depends:** T-P02-01, T-F04-04
-- **Files:** `crates/literaw-optics/` (khung, Q-P10-08), `crates/literaw-core/src/geom/mod.rs`, `crates/literaw-gpu/shaders/geom/*.wgsl` (struct), `crates/literaw-gpu/tests/geom_layout.rs`
-- **Mô tả:** Kiểu theo contract; 48 B / 192 B khớp WGSL; schema IPC sinh qua gen-contracts; `cargo deny check` cho quick-xml (đã trong BOM).
+- **Files:** `crates/literaw-core/src/optics/mod.rs`, `crates/literaw-core/src/geom/mod.rs`, `crates/literaw-core/tests/geom_layout.rs`, `crates/literaw-gpu/shaders/geom/*.wgsl` (struct), `crates/literaw-app/src/ipc/geom.rs`, `crates/literaw-app/src/ipc/commands.rs`
+- **Mô tả:** Kiểu theo contract trong `literaw-core::optics` & `literaw-core::geom` (chốt Q-P10-08); 48 B / 192 B khớp WGSL; kiểu IPC (`specta::Type`, không `u64`/`i64` theo DEC-162) và schema IPC sinh qua gen-contracts; `cargo deny check` cho `quick-xml` (MIT, đã trong BOM).
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-GEO-006 (size_of + offset naga reflect; schema = contract)
 - **DoD:** DoD chung + test "Test trước" xanh.
@@ -34,8 +34,8 @@ status: Draft
 ## T-P10-03 — Crop: `output_size`, `rotate_crop`, IPC `geom_rotate`
 - **Refs:** REQ-P10-09, REQ-P10-11, REQ-P10-12, AC-P10-06, AC-P10-07
 - **Depends:** T-P10-02
-- **Files:** `crates/literaw-core/src/geom/crop.rs`, `src-tauri/src/commands/geom.rs` (geom_rotate), tests
-- **Mô tả:** Tỉ lệ chính xác (a·k, b·k); xoay/lật biến đổi crop + θ trong một patch.
+- **Files:** `crates/literaw-core/src/geom/crop.rs`, `crates/literaw-app/src/ipc/geom.rs`, `crates/literaw-app/src/ipc/commands.rs`, tests
+- **Mô tả:** Tỉ lệ chính xác (a·k, b·k); xoay/lật biến đổi crop + θ trong một patch nguyên tử (trả `ParamsVersion`, 1 bước undo P13).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-GEO-001 (phần crop giữ nội dung), TC-UNIT-GEO-002 (phần tỉ lệ)
 - **DoD:** DoD chung + test "Test trước" xanh.
@@ -54,8 +54,8 @@ status: Draft
 ## T-P10-05 — Parser DB lensfun XML (quick-xml, không DTD/entity) + fuzz
 - **Refs:** REQ-P10-01, AC-P10-01, NFR-032
 - **Depends:** T-P10-01
-- **Files:** `crates/literaw-optics/src/db.rs`, `fuzz/fuzz_targets/lensdb_parse.rs`, tests
-- **Mô tả:** Đọc camera/lens/calibration; loại hệ số NaN/Inf; giới hạn 8 MiB/tệp; thư mục dữ liệu + người dùng.
+- **Files:** `crates/literaw-core/src/optics/db.rs`, `crates/literaw-core/Cargo.toml`, `fuzz/fuzz_targets/lensdb_parse.rs`, tests
+- **Mô tả:** Đọc camera/lens/calibration; loại hệ số NaN/Inf; giới hạn 8 MiB/tệp; thư mục dữ liệu + người dùng qua `AppPaths` (DEC-132).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-OPT-001
 - **DoD:** DoD chung + test "Test trước" xanh.
@@ -64,8 +64,8 @@ status: Draft
 ## T-P10-06 — Matcher EXIF → profile (điểm, ngưỡng, hòa)
 - **Refs:** REQ-P10-02, plan §2.3
 - **Depends:** T-P10-05
-- **Files:** `crates/literaw-optics/src/matcher.rs`, tests
-- **Mô tả:** Chuẩn hóa chuỗi, bí danh maker, điểm, LensMatch; IPC `lens_list_profiles`.
+- **Files:** `crates/literaw-core/src/optics/matcher.rs`, `crates/literaw-app/src/ipc/geom.rs`, `crates/literaw-app/src/ipc/commands.rs`, tests
+- **Mô tả:** Chuẩn hóa chuỗi, bí danh maker, điểm, `LensMatch`; IPC `lens_list_profiles`.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-OPT-001 (phần đơn vị trên bảng EXIF tổng hợp 200 dòng)
 - **DoD:** DoD chung + test "Test trước" xanh.
@@ -73,9 +73,9 @@ status: Draft
 
 ## T-P10-07 — Mô hình distortion/TCA/vignette + nội suy + chuẩn hóa bán kính
 - **Refs:** REQ-P10-03, REQ-P10-04, REQ-P10-05, AC-P10-03, plan §2.2, §2.4
-- **Depends:** T-P10-01
-- **Files:** `crates/literaw-optics/src/{models.rs, interp.rs}`, `tools/ref/lens_models.py` (dev-only), tests
-- **Mô tả:** eval/deriv, lerp theo focal, lưới vignette; `s_auto` (tìm nhị phân); R_n theo kết quả S-P10-1.
+- **Depends:** T-P10-01, T-P10-18
+- **Files:** `crates/literaw-core/src/optics/{models.rs, interp.rs}`, `tools/ref/lens_models.py` (dev-only), tests
+- **Mô tả:** eval/deriv, lerp theo focal, lưới vignette; `s_auto` (tìm nhị phân); `R_n`/`R_n_vig` theo công thức Q-P10-01 đã xác minh tại `T-P10-18` (S-P10-1).
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-OPT-002
 - **DoD:** DoD chung + test "Test trước" xanh.
@@ -84,7 +84,7 @@ status: Draft
 ## T-P10-08 — `GeomMap` V↔S (frames, Newton, TCA kênh), `source_bbox`, IPC `geom_map_view_to_source`/`geom_map_source_to_view`
 - **Refs:** REQ-P10-15, REQ-P10-16, AC-P10-09, plan §2.2, §2.10
 - **Depends:** T-P10-03, T-P10-04, T-P10-07
-- **Files:** `crates/literaw-core/src/geom/map.rs`, `src-tauri/src/commands/geom.rs` (map), tests
+- **Files:** `crates/literaw-core/src/geom/map.rs`, `crates/literaw-app/src/ipc/geom.rs`, `crates/literaw-app/src/ipc/commands.rs`, tests
 - **Mô tả:** Ánh xạ tổng hợp, nghịch Newton, oriented↔source cho mask/AI, bbox cho P11; thay stub identity của P05/P07.
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-GEO-004 (round-trip < 0,01 px; bbox chứa vết đọc; 1 000 điểm ≤ 1 ms)
@@ -94,8 +94,8 @@ status: Draft
 ## T-P10-09 — `fit_crop` + công cụ đường kẻ straighten + IPC `geom_fit_crop`
 - **Refs:** REQ-P10-13, REQ-P10-18, AC-P10-08, AC-P10-10, plan §2.9
 - **Depends:** T-P10-08
-- **Files:** `crates/literaw-core/src/geom/crop.rs` (fit), `src-tauri/src/commands/geom.rs`, tests
-- **Mô tả:** Tìm nhị phân co + dịch tâm; `straighten_from_line`.
+- **Files:** `crates/literaw-core/src/geom/crop.rs` (fit + straighten), `crates/literaw-app/src/ipc/geom.rs`, `crates/literaw-app/src/ipc/commands.rs`, tests
+- **Mô tả:** Tìm nhị phân co + dịch tâm; `straighten_from_line`; khi "Giới hạn trong ảnh" bật, gửi patch nguyên tử gộp tham số nguồn + `geometry.crop` cùng `coalesce_key` (1 bước undo P13, chốt Q-P10-07).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-GEO-003, TC-UNIT-GEO-005
 - **DoD:** DoD chung + test "Test trước" xanh.
@@ -124,7 +124,7 @@ status: Draft
 ## T-P10-12 — N17 WGSL + parity + tile
 - **Refs:** REQ-P10-17, REQ-P10-20, AC-P10-11
 - **Depends:** T-P10-11
-- **Files:** `crates/literaw-gpu/shaders/geom/warp.wgsl`, `crates/literaw-gpu/src/nodes/geometry.rs`
+- **Files:** `crates/literaw-gpu/shaders/geom/warp.wgsl`, `crates/literaw-gpu/src/nodes/geometry.rs`, tests
 - **Mô tả:** `textureLoad` nội suy tay (CPU ≡ GPU); tile theo `source_bbox`.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-GEO-001, TC-INT-PIPE-009
@@ -134,7 +134,7 @@ status: Draft
 ## T-P10-13 — TCA tự động (NCC gradient, cache) — CHG-005 đã áp, mở khoá
 - **Refs:** REQ-P10-05, REQ-P10-06, AC-P10-04, plan §2.5
 - **Depends:** T-P10-06, T-P10-12
-- **Files:** `crates/literaw-optics/src/autoca.rs`, tests
+- **Files:** `crates/literaw-core/src/optics/autoca.rs`, tests
 - **Mô tả:** Tìm thô/tinh k_R, k_B trên L1; ưu tiên profile.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-OPT-001
@@ -144,7 +144,7 @@ status: Draft
 ## T-P10-14 — LENS-SET tích hợp (khớp ≥ 80 %, sai ≤ 2 %)
 - **Refs:** REQ-P10-02, AC-P10-02
 - **Depends:** T-P10-06, T-P10-10, T-P10-12
-- **Files:** `crates/literaw-optics/tests/lens_set.rs`, `tests/data/lens_set.csv` (nhãn; RAW qua git-lfs theo 07_TEST_DATA)
+- **Files:** `crates/literaw-core/tests/lens_set.rs`, `testdata/optics/lens_set.csv` (nhãn; RAW qua git-lfs theo 07_TEST_DATA)
 - **Mô tả:** Chạy bộ test 7 nhóm DEC-022; báo cáo tỉ lệ.
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-INT-OPT-001
@@ -154,7 +154,7 @@ status: Draft
 ## T-P10-15 — Golden SYN-GRID/SYN-CA + preview vs export
 - **Refs:** REQ-P10-06, REQ-P10-17, AC-P10-04, AC-P10-07
 - **Depends:** T-P10-09, T-P10-12, T-P10-13
-- **Files:** `crates/literaw-golden/tests/geometry.rs`, `tests/golden/geometry/` (baseline, duyệt Imaging)
+- **Files:** `crates/literaw-golden/tests/geometry.rs`, `testdata/golden/geometry/` (baseline, duyệt Imaging)
 - **Mô tả:** Sai số điểm lưới, SSIM preview/export, viền TCA.
 - **Routing:** model=sonnet · effort=medium · agent=test-writer
 - **Test trước:** TC-GOLD-GEO-001, TC-GOLD-OPT-001
@@ -164,19 +164,29 @@ status: Draft
 ## T-P10-16 — Bench N02/N17/DB/matcher
 - **Refs:** REQ-P10-19, AC-P10-12
 - **Depends:** T-P10-15
-- **Files:** `crates/literaw-gpu/benches/geometry.rs`, `crates/literaw-optics/benches/db.rs`
+- **Files:** `crates/literaw-gpu/benches/geometry.rs`, `crates/literaw-core/benches/optics_db.rs`
 - **Mô tả:** criterion theo §5; ngưỡng hồi quy 10 %.
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-PERF-GEO-001
 - **DoD:** DoD chung + test "Test trước" xanh.
 - **Trạng thái:** Todo
 
-## T-P10-17 — i18n, ghi công DB, CHG đề xuất (perspective.aspect, defringe), spike S-P10-1
-- **Refs:** spec §6, §9, 01_OSS §16
-- **Depends:** T-P10-01, T-P10-02, T-P10-03, T-P10-04, T-P10-05, T-P10-06, T-P10-07, T-P10-08, T-P10-09, T-P10-10, T-P10-11, T-P10-12, T-P10-13, T-P10-14, T-P10-15, T-P10-16, T-F05-02
-- **Files:** `locales/vi.json`, `locales/en.json`, `resources/lensfun-db/ATTRIBUTION.md`, `specs/changes/` (bản nháp CHG)
-- **Mô tả:** Key `edit.crop.{perspective_*, constrain, straighten_tool}`, `edit.optics.{profile_none, profile_manual, db_attribution, ca_auto}` + tooltip; tệp ghi công CC-BY-SA (Legal duyệt); CHG cho Q-P10-04/06 (Q-P10-02 đã đóng bởi CHG-005).
+## T-P10-17 — i18n, ghi công DB CC-BY-SA, ADR clean-room (đề xuất), CHG `outOfBounds`
+- **Refs:** spec §6, §8, REQ-P10-01, REQ-P10-14, 01_OSS §16
+- **Depends:** T-P10-01, T-P10-02, T-P10-03, T-P10-04, T-P10-05, T-P10-06, T-P10-07, T-P10-08, T-P10-09, T-P10-10, T-P10-11, T-P10-12, T-P10-13, T-P10-14, T-P10-15, T-P10-16, T-P10-18, T-F05-02
+- **Files:** `locales/vi.json`, `locales/en.json`, `resources/lensfun-db/ATTRIBUTION.md`, `docs/04-architecture/adr/` (ADR clean-room lensfun, đề xuất), `specs/changes/` (CHG nhỏ `outOfBounds` trên `dev://render-state` nếu chưa có)
+- **Mô tả:** Key `edit.crop.{perspective_*, constrain, straighten_tool}`, `edit.optics.{profile_none, profile_manual, db_attribution, ca_auto}` + tooltip (4 trường, ≤ 80 ký tự); tệp ghi công CC-BY-SA (Legal duyệt, `V-P10-Q03`); soạn ADR clean-room (đề xuất, Q-P10-03) và CHG nhỏ bổ sung `outOfBounds?: boolean` cho `dev://render-state` (F04/P02). (Không tạo CHG cho `perspective.aspect`/defringe — đã hoãn v1.1 theo Q-P10-04/06.)
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
-- **Test trước:** `pnpm i18n:check` xanh
-- **DoD:** DoD chung; Legal ký ghi công; CHG gửi duyệt.
+- **Test trước:** `pnpm i18n:check` xanh + `cargo run -q -p speclint -- check specs docs` xanh
+- **DoD:** DoD chung; Legal ký ghi công; ADR (Opus review) và CHG gửi duyệt.
+- **Trạng thái:** Todo
+
+## T-P10-18 — Spike S-P10-1: xác minh hộp đen chuẩn hóa bán kính `R_n`/`R_n_vig` trên 5 ống kính thật
+- **Refs:** REQ-P10-03, REQ-P10-07, plan §2.2, §2.6, §6, DEC-057
+- **Depends:** T-P10-01
+- **Files:** `tools/ref/lens_grid_verify.py` (dev-only), `specs/features/SPEC-P10-optics-geometry/verification.md` (cập nhật §3 `V-P10-Q01`)
+- **Mô tả:** Timebox 1 ngày, clean-room (chỉ dùng tài liệu công khai lensfun + ảnh lưới chụp thật trên 5 ống kính thuộc FF/APS-C/MFT, không đọc mã LGPL lensfun); xác minh công thức `R_n = (diag_cam_px / 2)·(cf_cam / cf_cal) / √(1 + a_cal²)` và `R_n_vig = (diag_cam_px / 2)·(cf_cam / cf_cal)` cho sai số hình học < 0,3 px và độ đồng đều vignette ≤ 1 %. Hoàn thành trước khi chốt `T-P10-07`.
+- **Routing:** model=opus · effort=high · agent=reviewer
+- **Test trước:** TC-UNIT-OPT-002 (kịch bản đối chiếu công thức trên 5 ống kính FF/APS-C/MFT, `V-P10-Q01`)
+- **DoD:** DoD chung; kết luận `V-P10-Q01` ghi vào `verification.md` và được Imaging + Legal ký.
 - **Trạng thái:** Todo
