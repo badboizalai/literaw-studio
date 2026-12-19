@@ -2,5 +2,6 @@
 pub mod init;
 pub mod panic;
 pub mod redact;
+pub mod retention;
 pub mod spans;
 pub mod writer;

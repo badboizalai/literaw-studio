@@ -127,7 +127,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-LOG-007
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #58)
 
 ## T-F06-13 — Test không mạng khi consent tắt + PII grep toàn artefact
 - **Refs:** REQ-F06-12, AC-F06-07
