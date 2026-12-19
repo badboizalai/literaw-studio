@@ -653,7 +653,7 @@ fn value_bytes(v: &Value) -> usize {
         }
 }
 
-fn now_rfc3339_utc() -> String {
+pub(super) fn now_rfc3339_utc() -> String {
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());

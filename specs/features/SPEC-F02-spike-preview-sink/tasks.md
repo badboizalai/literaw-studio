@@ -94,6 +94,6 @@ flowchart LR
 - **Routing:** model=opus · effort=high · agent=spec-writer; duyệt: Tech Lead + Frontend (human)
 - **Test trước:** —
 - **DoD:**
-  - [ ] Mọi ô Gate có số hoặc "không kết luận" kèm lý do
-  - [ ] PR tài liệu vào `main` không chứa mã harness
-- **Trạng thái:** Todo
+  - [x] Mọi ô Gate có số hoặc "không kết luận" kèm lý do (`verification.md` §2.4, `report.md` §3)
+  - [x] PR tài liệu vào `main` không chứa mã harness
+- **Trạng thái:** Done (PR #116)

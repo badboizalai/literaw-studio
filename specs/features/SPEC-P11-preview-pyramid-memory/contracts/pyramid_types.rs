@@ -1,11 +1,12 @@
-// PHÁC THẢO hợp đồng — SPEC-P11. Vị trí: crates/literaw-pipeline/src/{pyramid,viewport,tiles,export}/.
+// Hợp đồng — SPEC-P11 (Approved, CHG-0020). Vị trí: crates/literaw-core/src/{pyramid,viewport,tiles,export}/ (không có crate literaw-pipeline).
 // Dùng kiểu của SPEC-P02 (`RenderRequest`, `Quality`, `Roi`, `NodeExec`, `CancellationToken`) và SPEC-F02 (`PreviewSink`, `FrameHandle`).
 // Không panic trong code sản phẩm; lỗi qua `PyrError` → ErrorCode F04 ở biên IPC.
 
-use literaw_pipeline::graph::{Quality, RenderRequest, Roi};   // SPEC-P02 contracts/graph_types.rs
-use literaw_core::cancel::CancellationToken;
+use literaw_core::graph::{Quality, RenderRequest, Roi};       // SPEC-P02 contracts/graph_types.rs; `Roi` đã merge ở literaw_core::graph
+use tokio_util::sync::CancellationToken;                       // như SPEC-P02 graph_types.rs
 
-pub type SessionId = u64;
+pub type SessionId = String; // như SPEC-P02 `RenderRequest.session_id` và IPC F04 (`sessionId: string`)
+pub type ParamsVersion = u32; // như SPEC-P02 `RenderRequest.rev` và F04 `ParamsVersion.params_version`
 pub type Level = u8; // 0..=4
 
 /// Pyramid của một session (REQ-P11-01). L0 chỉ có theo tile.
@@ -39,13 +40,13 @@ pub enum LevelChoice { Pyramid(Level), L0Tiles }               // zoom ≥ 100 %
 pub fn select_level(i: &LevelInput) -> LevelChoice { unimplemented!() }
 
 /// Khóa tile L0 trên lưới cố định (REQ-P11-07).
-#[derive(Clone, Copy, Hash, PartialEq, Eq, Debug)]
-pub struct TileKey { pub session: SessionId, pub tx: u32, pub ty: u32, pub size: u16, pub params_version: u64 }
+#[derive(Clone, Hash, PartialEq, Eq, Debug)]
+pub struct TileKey { pub session: SessionId, pub tx: u32, pub ty: u32, pub size: u16, pub params_version: ParamsVersion }
 
 pub trait ViewportRenderer {
     /// Từ `dev_set_viewport` → danh sách tile cần render, sắp từ tâm ra; tile đã cache bỏ qua.
     fn plan(&mut self, vp: Viewport) -> Vec<TileKey>;
-    fn invalidate_offscreen(&mut self, params_version: u64);  // REQ-P11-09: đánh dấu cũ, render khi vào lại
+    fn invalidate_offscreen(&mut self, params_version: ParamsVersion);  // REQ-P11-09: đánh dấu cũ, render khi vào lại
     fn cached_tiles(&self) -> usize;                          // ≤ 64
 }
 #[derive(Clone, Copy, Debug)]
@@ -83,8 +84,8 @@ pub trait TileExporter {
     /// 3 giai đoạn upload‖compute‖readback (REQ-P11-16), kiểm `cancel` ở biên tile (REQ-P11-20).
     fn export(&mut self, req: ExportRender, sink: &mut dyn RowSink, cancel: &CancellationToken, progress: &dyn Fn(u32, u32)) -> Result<ExportStats, PyrError>;
 }
-pub struct ExportRender { pub session: SessionId, pub params_version: u64, pub out_w: u32, pub out_h: u32 /* sau resize P12 */, pub resample: Resample, pub output: OutputStage, pub row_format: RowInfo, pub tile_hint: Option<u32> }
-pub enum Resample { Lanczos3, Mitchell }                     // P12 chọn; áp trong N17 ở linear (Q-P12-04)
+pub struct ExportRender { pub session: SessionId, pub params_version: ParamsVersion, pub out_w: u32, pub out_h: u32 /* sau resize P12 */, pub resample: Resample, pub output: OutputStage, pub row_format: RowInfo, pub tile_hint: Option<u32> }
+pub enum Resample { Lanczos3, Mitchell }                     // P12 chọn; áp trong N17 ở linear (DEC-046)
 pub struct OutputStage { pub target_json: Vec<u8> /* P04 OutputTarget */, pub sharpen_json: Option<Vec<u8>> /* P12 OutputSharpen, None = tắt */, pub sharpen_halo_px: u32 }
 pub struct ExportStats { pub tiles: u32, pub render_ms: u32, pub vram_peak: u64, pub ram_peak_extra: u64, pub restarts: u8 }
 

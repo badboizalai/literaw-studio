@@ -60,7 +60,7 @@ date:
 - [ ] Điều 2, 3.2, 3.4, 5, 6.1, 11, 12.1, 13
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-U03-01…09 (spec §9).
+- Q-U03-01…09 đã đóng bởi CHG-0022 (spec §9). Theo dõi: bật `DEVUI_COVERAGE_STRICT=1` khi P05–P10 Done i18n (T-U03-16); `dev_get_histogram`/`dev_get_pixel_info` chưa có task core (spec §8, chờ P11); `Alt` xem mặt nạ Masking chờ CHG F04 do P09 mở (Q-U03-07); phản hồi beta về cuộn chuột đổi giá trị (Q-U03-04).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___

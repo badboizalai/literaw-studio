@@ -1,4 +1,4 @@
-// PHÁC THẢO hợp đồng TS — SPEC-U03. Vị trí: ui/src/lib/develop/**.
+// Hợp đồng TS — SPEC-U03 (Approved, CHG-0022). Vị trí: ui/src/lib/develop/**.
 // Kiểu IPC (ParamMeta, DevelopParams, CurveSamples, ColorSample …) sinh bởi tauri-specta (F04) — KHÔNG viết tay.
 import type { ToolKey, MessageKey } from "../../SPEC-F05-i18n-tooltip-foundation/contracts/i18n_api";
 import type { UiLevel } from "../../SPEC-U01-app-shell-modes/contracts/shell_types";
@@ -46,6 +46,7 @@ export interface ParamCommitter {
   begin(path: string): string;                       // trả dragId
   push(path: string, value: unknown, dragId?: string): void; // ≤ 1 dev_set_params/khung (throttleLatest)
   end(dragId: string): Promise<void>;                // flush ngay
+  /** "section": 1 dev_set_params{patch:{<s>:null…}, label:"reset"}; "all": dev_reset_params{scope:"all"} (REQ-U03-13). */
   reset(scope: "section" | "all", sections?: string[]): Promise<void>;
 }
 
@@ -54,20 +55,20 @@ export interface PanelManifest {
   version: 1;
   module: "edit";
   panels: Array<{
-    id: string;                 // khớp U01 panel-registry.md (edit.basic, edit.curve …)
+    id: string;                 // khớp U01 panel-registry.md (edit.basic, edit.color, edit.curve …)
     toolKey: ToolKey;           // tiêu đề panel
     resetSections: string[];    // section reset bởi "Đặt lại" (REQ-U03-13)
     groups: Array<{
       id: string;
       titleKey?: ToolKey;
       items: Array<
-        | { path: string; widget?: "curve" | "wb_temp" | "resource"; scale?: ScaleKind }
+        | { path: string; widget?: "curve" | "wb_temp" | "resource" | "toggle"; scale?: ScaleKind } // "toggle" cho enum 2 giá trị (vd. /denoise/mode: classic↔ai, Q-P09-07)
         | { wheel: string; paths: string[]; toolKey: ToolKey }
-        | { action: "auto" | "wb_picker" | "hsl_tat" | "crop_tool" | "lut_import" | "view_100"; toolKey: ToolKey }
+        | { action: "auto" | "wb_picker" | "hsl_tat" | "crop_tool" | "lut_import" | "view_100" | "rotate_flip"; toolKey: ToolKey; paths?: string[] } // paths: lá do action ghi (rotate_flip → geom_rotate P10), tính vào test phủ
       >;
     }>;
   }>;
-  /** Path có i18n nhưng thuộc spec khác (mask, retouch, effects, look/preset…). */
+  /** Path thuộc spec khác (mask, retouch, heal, effects, ai, look/preset…). */
   ownedElsewhere: Array<{ prefix: string; owner: string }>;
 }
 export interface CoverageReport { missing: string[]; extra: string[]; duplicate: string[] }
