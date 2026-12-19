@@ -2,6 +2,9 @@
 //! `masks`/`retouch`/`heal` live at the document root but inside `DevelopParams` in memory
 //! (DEC-160); their envelopes are the params/2 ones.
 
+use std::collections::VecDeque;
+use std::time::Instant;
+
 use literaw_core::params::{DevelopParams, ParamError, SourceKind};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
@@ -174,18 +177,33 @@ pub fn ai_owner(owner: &Value) -> Result<(Option<FaceRef>, Option<AiMaskRef>), S
     Ok((face_ref, ai))
 }
 
-/// Persisted history; record/undo behaviour is T-P13-09/10.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+/// Undo/redo history stack (REQ-P13-17, -18, -20). Behaviour lives in `sidecar/history.rs`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct History {
     pub head: usize,
-    pub entries: Vec<HistoryEntry>,
+    pub entries: VecDeque<HistoryEntry>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub truncated_before: Option<u64>,
     #[serde(flatten)]
     pub extra: Extra,
+    #[serde(skip)]
+    pub(super) bytes: usize,
+    #[serde(skip)]
+    pub(super) next_i: u64,
+    #[serde(skip)]
+    pub(super) ram_budget: Option<usize>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+impl PartialEq for History {
+    fn eq(&self, other: &Self) -> bool {
+        self.head == other.head
+            && self.entries == other.entries
+            && self.truncated_before == other.truncated_before
+            && self.extra == other.extra
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HistoryEntry {
     pub i: u64,
     /// RFC 3339 UTC.
@@ -201,6 +219,24 @@ pub struct HistoryEntry {
     pub patch: Vec<PatchOp>,
     #[serde(flatten)]
     pub extra: Extra,
+    #[serde(skip)]
+    pub last_update: Option<Instant>,
+    #[serde(skip)]
+    pub approx_bytes: usize,
+}
+
+impl PartialEq for HistoryEntry {
+    fn eq(&self, other: &Self) -> bool {
+        self.i == other.i
+            && self.t == other.t
+            && self.label_key == other.label_key
+            && self.label_params == other.label_params
+            && self.source == other.source
+            && self.coalesce_key == other.coalesce_key
+            && self.batch_id == other.batch_id
+            && self.patch == other.patch
+            && self.extra == other.extra
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
