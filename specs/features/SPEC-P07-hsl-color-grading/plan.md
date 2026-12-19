@@ -1,8 +1,8 @@
 ---
 id: PLAN-P07
 spec: SPEC-P07
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-P07 HSL 8 dải + Color grading (N11, N12)
 
@@ -18,11 +18,11 @@ version: 0.1
 
 ## 2. Thiết kế
 ### 2.1 Vị trí mã
-- `crates/literaw-core/src/nodes/hsl/{mod,bands,tat}.rs`, `crates/literaw-core/src/nodes/grading/{mod,masks}.rs`.
+- `crates/literaw-core/src/nodes/hsl/{mod,bands,tat,node}.rs`, `crates/literaw-core/src/nodes/grading/{mod,masks,lerp,node}.rs`.
 - `crates/literaw-gpu/shaders/color/{hsl,grading}.wgsl` — hàm gọi trong `color_mega.wgsl` (override `HAS_HSL`, `HAS_VIBSAT`, `HAS_GRADING`).
-- `crates/literaw-app/src/develop/color_sample_commands.rs` — IPC.
+- `crates/literaw-app/src/develop/color_sample_commands.rs` — IPC (đăng ký vào `crates/literaw-app/src/ipc/commands.rs` và `ipc/mod.rs` qua `collect_commands!`, `DEC-162`; không có `src-tauri/`).
 
-Luồng trong Mega-Pass (thứ tự topo P02): `… N09 curve_apply → N11 [vibsat_apply (P05) → hsl_apply] → N12 grading_apply → N13 look_apply …`. Mỗi bước nhận/trả `vec3<f32>` Rec.2020 linear; chuyển Oklab ↔ Rec.2020 dùng `oklab_from_rec2020`/`rec2020_from_oklab` (P04 T-P04-05; `cbrt` âm = `sign·|x|^(1/3)`).
+Luồng trong Mega-Pass (thứ tự topo P02 `NodeRegistry`): `… N09 curve_apply → [N10, N10D] → N11 [vibsat_apply (P05) → hsl_apply] → N12 grading_apply → N13 look_apply …` (khi N10/N10D bỏ qua thì N09–N13 gộp cùng Mega-Pass; khi N10/N10D chạy thì Mega-Pass gộp N11–N13). Mỗi bước nhận/trả `vec3<f32>` Rec.2020 linear; chuyển Oklab ↔ Rec.2020 dùng `literaw_color::oklab::OklabWork` (CPU, P04 T-P04-05 đã merge) và `oklab_from_rec2020`/`rec2020_from_oklab` (`color/oklab.wgsl`, P04 T-P04-10; `cbrt` âm = `sign·|x|^(1/3)`).
 
 ### 2.2 Tâm dải (REQ-P07-02)
 ```
@@ -55,8 +55,8 @@ Không gập (REQ-P07-05): trên [c_k, c_{k+1}] với g = gap_k+: `dΔh/dh = g_C
 Chi phí: 1 Oklab forward + inverse (đã có cho vibsat — dùng chung kết quả L, a, b khi `HAS_VIBSAT`).
 
 ### 2.5 TAT (REQ-P07-10, -11)
-- `dev_color_sample`: (x, y) view → nguồn (`map_view_to_source`, P10); đọc ô (2r+1)² từ cache N08 ở level hiển thị (readback ≤ 17² px), áp N09 CPU, trung bình **trong Oklab** (a, b, L), tính hue/C, `band_weights·g_C`, `zone_masks(L_p)`. Không có cache N08 (đã evict) ⇒ render L3 ROI CPU (≤ 10 ms).
-- `hsl_tat_patch`: `m = max_j w_j`; với w_k ≥ 0,1: `v_k = clamp(cur_k + round(d·w_k/m), −100, 100)`; trả JSON Merge Patch `{hsl:{<band>:{<channel>: v_k}}}`. UI gửi qua `dev_set_params` với `coalesceKey = "tat"` (1 bước undo cho một lần kéo — P13).
+- `dev_color_sample`: (x, y) view → nguồn (`map_view_to_source`, P10); đọc ô (2r+1)² từ cache N08 ở level hiển thị (readback ≤ 17² px), áp N09 CPU (không gồm N10/N10D), trung bình **trong Oklab** (a, b, L), tính hue/C, `band_weights·g_C`, `zone_masks(L_p)`. Không có cache N08 (đã evict) ⇒ render L3 ROI CPU (≤ 10 ms).
+- `hsl_tat_patch`: `m = max_j w_j`; nếu `m < 0,1` ⇒ trả patch rỗng `{}`; ngược lại với `w_k ≥ 0,1`: `v_k = clamp(cur_k + round(d·w_k/m), −100, 100)`; trả JSON Merge Patch `{hsl:{<band>:{<channel>: v_k}}}` (`Q-P07-06`). UI gửi qua `dev_set_params` với `coalesceKey = "tat"` (1 bước undo cho một lần kéo — P13).
 
 ### 2.6 Color grading (N12) — độ sáng cảm nhận
 `L_p = perceptual_luma(x) = E(T(clamp(Y, 0, v_max)))` (P06 `curvespace`), Y = 0,2627R + 0,6780G + 0,0593B; xám 18,45 % ⇒ 0,4667.
@@ -89,7 +89,7 @@ mask (từ x vào N12) → tint (Oklab) → lum (nhân). Mặt nạ tính **trư
 `skin_shift(before: &Image, after: &Image, skin_mask: Option<&Mask>) -> SkinShift{d_hue_deg, d_chroma, de00_p95}` trên pixel thuộc mục tiêu DEC-037(1) (Lab h_ab 42–55°, C* 18–28) hoặc mask da AI; dùng cho TC golden da và SPEC-R06 (BR-013).
 
 ### 2.13 Uniform & cache
-- `HslParams` 224 B: `centers`, `gap_pos`, `gap_neg`, `hue`, `sat`, `lum` (8 giá trị = 2 × vec4 mỗi mảng) + `consts = (gate_lo, gate_hi, has_hsl, has_vibsat)` + `vibsat`. `GradingParams` 96 B. Chi tiết `contracts/hsl_uniforms.wgsl`.
+- `HslParams` 224 B: `centers`, `gap_pos`, `gap_neg`, `hue`, `sat`, `lum` (8 giá trị = 2 × vec4 mỗi mảng) + `consts = (gate_lo, gate_hi, has_hsl, has_vibsat)` + `vibsat` (khi `has_vibsat = 1`, `vibsat_apply` dùng `VibSatParams` 32 B + `SkinBand` trong `color/common.wgsl` của `SPEC-P05`). `GradingParams` 96 B. Chi tiết `contracts/hsl_uniforms.wgsl`.
 - Không cache riêng (fusion). Khóa Mega-Pass ext += `hash(hsl, vibrance, saturation)` khi N11 hoạt động, `hash(grading)` khi N12 hoạt động, `hsl_impl = "hsl-v1.0"`, `cg_impl = "cg-v1.0"`, `drt-v1.0` (L_p).
 
 ## 3. Contracts
@@ -106,7 +106,7 @@ mask (từ x vào N12) → tint (Oklab) → lum (nhân). Mặt nạ tính **trư
 ## 5. Rollout
 - S3: tâm/trọng số/HSL CPU + WGSL; lắp vibsat (P05) vào N11; grading CPU + WGSL; golden.
 - S4: TAT (`dev_color_sample` sau P10 `map_view_to_source`), Amount wheel (`lerp_polar`, CHG-007 đã áp), i18n.
-- Không đổi schema sidecar (`lerp_polar` là metadata `x-literaw.amount` của P02, REQ-P02-42).
+- Không đổi schema sidecar (`lerp_polar` và `i18n: null` cho trục wheel đã khớp `SPEC-P02` `params/2`, `REQ-P02-42`, `Q-P07-05`).
 
 ## 6. Rủi ro & spike
 - Spike S-P07-1 (1 ngày, Opus + Trend Curator): áp 31 preset nghiên cứu (phần HSL/grading) lên G3/G4, chấm mù so mô tả look; tinh chỉnh 0,3·gap, E_L, κ, λ_L, τ_min. Chỉ ghi số liệu.

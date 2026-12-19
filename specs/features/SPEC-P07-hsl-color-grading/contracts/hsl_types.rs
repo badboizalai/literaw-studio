@@ -1,6 +1,6 @@
-//! SPEC-P07 — Phác thảo kiểu HSL 8 dải (N11) + Color grading (N12). Status: Draft.
+//! SPEC-P07 — Phác thảo kiểu HSL 8 dải (N11) + Color grading (N12). Status: Approved.
 //! Vị trí: crates/literaw-core/src/nodes/{hsl,grading}/*.rs, crates/literaw-app/src/develop/color_sample_commands.rs
-//! Tham số người dùng: DevelopParams.{hsl, vibrance, saturation, grading} (SPEC-P02 v1) — KHÔNG thêm trường.
+//! Tham số người dùng: DevelopParams.{hsl, vibrance, saturation, grading} (SPEC-P02 params/2, literaw_core::params) — KHÔNG thêm trường.
 //! Hằng số provisional trong `HslConsts`/`GradingConsts`; đổi ⇒ tăng HSL_IMPL_VERSION / CG_IMPL_VERSION.
 
 use bytemuck::{Pod, Zeroable};
@@ -8,7 +8,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use literaw_params::{Grading, GradingWheel, Hsl, HslBand}; // SPEC-P02
+use literaw_core::params::{Grading, Hsl, HslBand, Wheel}; // SPEC-P02 (params/2)
 
 pub const HSL_IMPL_VERSION: &str = "hsl-v1.0";
 pub const CG_IMPL_VERSION: &str = "cg-v1.0";
@@ -40,7 +40,7 @@ pub fn chroma_gate(k: &HslConsts, chroma: f64) -> f64 { unimplemented!() }
 #[derive(Debug, Clone, PartialEq)]
 pub struct HslResolved { pub h: [f64; 8], pub s: [f64; 8], pub l: [f64; 8], pub vibrance: f64, pub saturation: f64 }
 impl HslResolved {
-    pub fn from_params(hsl: &Hsl, vibrance: i8, saturation: i8) -> Self { unimplemented!() }
+    pub fn from_params(hsl: &Hsl, vibrance: i16, saturation: i16) -> Self { unimplemented!() }
     pub fn is_identity(&self) -> bool { unimplemented!() }
     /// N11 CPU tham chiếu cho 1 pixel Rec.2020 linear: vibsat (P05) → H/S/L.
     pub fn apply(&self, c: &BandCenters, k: &HslConsts, rgb: [f32; 3]) -> [f32; 3] { unimplemented!() }
@@ -52,12 +52,12 @@ pub struct GradingConsts { pub kappa: f64 /* 0.15 */, pub lum_ev: f64 /* 0.5 */,
 pub const GRADING_CONSTS: GradingConsts = GradingConsts { kappa: 0.15, lum_ev: 0.5, tau_min: 0.1, tau_span: 0.2 };
 
 /// (m_s, m_m, m_h), Σ = 1 (REQ-P07-12).
-pub fn zone_masks(lp: f64, blending: i8, balance: i8, k: &GradingConsts) -> [f64; 3] { unimplemented!() }
-/// Vector đơn vị Oklab (a,b) của hue wheel kiểu LR (REQ-P07-13).
+pub fn zone_masks(lp: f64, blending: i16, balance: i16, k: &GradingConsts) -> [f64; 3] { unimplemented!() }
+/// Vector đơn vị Oklab (a,b) của vòng sắc HSV tiêu chuẩn (REQ-P07-13).
 pub fn wheel_dir(hue_deg: f64) -> [f64; 2] { unimplemented!() }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct GradingResolved { pub tint: [[f64; 2]; 4] /* S,M,H,G: (s/100)·dir */, pub lum: [f64; 4], pub blending: i8, pub balance: i8 }
+pub struct GradingResolved { pub tint: [[f64; 2]; 4] /* S,M,H,G: (s/100)·dir */, pub lum: [f64; 4], pub blending: i16, pub balance: i16 }
 impl GradingResolved {
     pub fn from_params(g: &Grading) -> Self { unimplemented!() }
     pub fn is_identity(&self) -> bool { unimplemented!() }
@@ -65,7 +65,7 @@ impl GradingResolved {
 }
 
 // ───────────── Amount (REQ-P07-16) ─────────────
-pub fn lerp_wheel(a: &GradingWheel, b: &GradingWheel, t: f32) -> GradingWheel { unimplemented!() }
+pub fn lerp_wheel(a: &Wheel, b: &Wheel, t: f32) -> Wheel { unimplemented!() }
 
 // ───────────── IPC (REQ-P07-10/-11) — tauri-specta ─────────────
 #[derive(Debug, Clone, Serialize, Deserialize, Type, JsonSchema)]
@@ -79,9 +79,10 @@ pub struct ColorSample {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum HslChannel { H, S, L }
-/// Trả JSON Merge Patch `{hsl:{<band>:{<ch>: v}}}`; thuần, không trạng thái.
+/// Trả JSON Merge Patch `{hsl:{<band>:{<ch>: v}}}`; thuần, không trạng thái. Trả `{}` khi max(band_weights) < 0.1 (Q-P07-06).
 pub fn hsl_tat_patch(sample: &ColorSample, channel: HslChannel, delta: i16, current: &Hsl) -> serde_json::Value { unimplemented!() }
 // Lỗi: E_INVALID_ARG{path:"color_sample", reason:"out_of_bounds"|"radius"} (radius 0..=8)
+// Đăng ký IPC (DEC-162): crates/literaw-app/src/ipc/commands.rs + ipc/mod.rs (plain #[tauri::command], ipc_guard_with_request).
 
 // ───────────── Đo da (plan §2.12) ─────────────
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
@@ -98,7 +99,7 @@ pub struct HslParamsGpu {
     pub sat: [[f32; 4]; 2],   // s_k/100
     pub lum: [[f32; 4]; 2],   // E_L·l_k/100
     pub consts: [f32; 4],     // (gate_lo, gate_hi, has_hsl, has_vibsat)
-    pub vibsat: [f32; 4],     // (vibrance/100, saturation/100, 0, 0) — truyền cho vibsat_apply (P05)
+    pub vibsat: [f32; 4],     // (vibrance/100, saturation/100, 0, 0) — phản chiếu VibSatParams.vs.xy (SPEC-P05 color/common.wgsl)
 } // 6 mảng × 32 B + 2 × 16 B = 224
 const _: () = assert!(core::mem::size_of::<HslParamsGpu>() == 224);
 
