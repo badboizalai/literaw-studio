@@ -21,7 +21,9 @@ pub use history::{
     HISTORY_RAM_BYTES, ParamChangeLite, PatchError, RecordResult, apply_ops, inverse_ops,
     ops_from_change,
 };
-pub use load::{LoadWarning, Loaded, MAX_SIDECAR_BYTES, Recovered, load, load_recovering};
+pub use load::{
+    LoadWarning, Loaded, MAX_SIDECAR_BYTES, Recovered, load, load_recovering, load_with_fallback,
+};
 pub use lock::{
     FileSoftLock, LOCK_HEARTBEAT_INTERVAL, LOCK_SUFFIX, LOCK_TTL, LockClock, LockError, LockGuard,
     LockInfo, SoftLock, SystemLockClock, lock_path,
@@ -32,7 +34,8 @@ pub use snapshot::{MAX_SNAPSHOTS, RESET_ALL_LABEL, SNAPSHOT_RESTORE_LABEL, Snaps
 pub use write::{
     AUTOSAVE_DEBOUNCE, AUTOSAVE_MAX_WAIT, ORPHAN_TMP_AGE, SIDECAR_SUFFIX, SidecarState,
     SidecarWriter, WRITER_IO_THREADS, WritePolicy, WriteReport, WriterClock, backup_path,
-    sidecar_path, sweep_temp, write_atomic,
+    fallback_sidecar_path, fallback_sidecar_path_in, sidecar_path, sweep_temp, write_atomic,
+    write_fallback,
 };
 
 /// History entry `label_key` recorded for batch paste/sync operations (REQ-P13-41).
