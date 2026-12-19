@@ -53,7 +53,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Test trước:** TC-UNIT-IO-002, TC-UNIT-EXP-004, TC-INT-IO-011
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #138)
 
 ## T-P12-05 — `MetadataWriter`: EXIF/XMP theo chính sách
 - **Refs:** REQ-P12-10, REQ-P12-11, REQ-P12-22, AC-P12-08, AC-P12-09, BR-021, `contracts/metadata-mapping.md`
