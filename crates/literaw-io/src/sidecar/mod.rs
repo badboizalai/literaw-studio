@@ -5,6 +5,7 @@ mod load;
 mod lock;
 mod migrate;
 mod schema;
+mod snapshot;
 mod write;
 
 pub use doc::*;
@@ -20,6 +21,7 @@ pub use lock::{
 };
 pub use migrate::*;
 pub use schema::{SIDECAR_SCHEMA_JSON, SIDECAR_SCHEMA_VERSION};
+pub use snapshot::{MAX_SNAPSHOTS, RESET_ALL_LABEL, SNAPSHOT_RESTORE_LABEL, SnapshotError};
 pub use write::{
     AUTOSAVE_DEBOUNCE, AUTOSAVE_MAX_WAIT, ORPHAN_TMP_AGE, SIDECAR_SUFFIX, SidecarState,
     SidecarWriter, WRITER_IO_THREADS, WritePolicy, WriteReport, WriterClock, backup_path,
