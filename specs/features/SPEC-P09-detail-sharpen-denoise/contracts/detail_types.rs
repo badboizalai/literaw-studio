@@ -15,7 +15,7 @@ impl DenoiseConsts {
     pub const G_LUMA: [f32; 4] = [1.0, 0.8, 0.5, 0.25];
     pub const H_CHROMA: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
     pub const R_DETAIL_MAX: f32 = 0.5;
-    pub const HALO_PX: u32 = 32; // tổng bán kính 2+4+8+16 = 30
+    pub const HALO_PX: u32 = 30; // tổng bán kính 2+4+8+16 = 30 (khớp SPEC-P02 N04N halo_px_at_l0)
     pub const LEVEL_NOISE_FACTOR: f32 = 0.5; // std ×0,5 mỗi mức pyramid (xác nhận bằng test)
     // ước lượng
     pub const EST_BINS: usize = 32;
@@ -44,7 +44,7 @@ impl SharpenConsts {
 pub struct NoiseModel {
     pub a: [f32; 3],
     pub b: [f32; 3],
-    pub wb: [f32; 3],          // d_c (cam_mul chuẩn hóa d_G = 1)
+    pub wb: [f32; 3],          // d_c (ColorData::wb_as_shot từ cam_mul P01, chuẩn hóa d_G = 1)
     pub valid_bins: [u8; 3],
     pub fallback: bool,
     pub impl_version: String,
@@ -55,6 +55,7 @@ pub fn estimate_noise(_rgb_l0_crop: &[[f32; 3]], _w: u32, _h: u32, _white: f32, 
 /// w − (1−r)·clamp(w, −T, T)
 #[inline] pub fn shrink(w: f32, t: f32, r: f32) -> f32 { w - (1.0 - r) * w.clamp(-t, t) }
 
+/// Giá trị đầu vào lấy từ `literaw_core::params::Denoise` (SPEC-P02: `luma/luma_detail/chroma` ∈ 0..=100).
 pub struct DenoiseResolved {
     pub k_y: f32,     // 3·luma/100
     pub k_c: f32,     // 4·chroma/100
@@ -67,6 +68,7 @@ impl DenoiseResolved {
     pub fn apply_cpu(&self, _img: &mut [[f32; 3]], _w: u32, _h: u32) { unimplemented!() }
 }
 
+/// Giá trị đầu vào lấy từ `literaw_core::params::Sharpen` (SPEC-P02: `amount` 0..=150, `radius` 0.5..=3.0, `detail`/`mask` 0..=100).
 pub struct SharpenResolved {
     pub sigma: f32,   // radius / 2^L
     pub k: f32,       // 1,5·amount/100
