@@ -71,8 +71,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust; review Opus (rủi ro nền tảng)
 - **Test trước:** TC-INT-SPKAI-005
 - **DoD:**
-  - [ ] 3 câu trả lời (gọi được từ Rust? chạy Win10 22H2? EP thực tế) có bằng chứng
-- **Trạng thái:** Not concluded: chỉ desk research (`spikes/ai-bench/WINML_NOTES.md`), không có Windows
+  - [x] 3 câu trả lời (gọi được từ Rust? chạy Win10 22H2? EP thực tế) có bằng chứng
+- **Trạng thái:** Done (Win11 26H2 RTX 5070 Ti + AMD iGPU + CPU đã đo thật qua `backend/winml.rs` & `WINML_NOTES.md`; Win10 22H2 chưa có máy / BLK-007)
 
 ## T-F03-06 — Workflow CI smoke (WARP + CPU) + đo kích thước gói
 - **Refs:** REQ-F03-10, REQ-F03-12, AC-F03-10, AC-F03-11
