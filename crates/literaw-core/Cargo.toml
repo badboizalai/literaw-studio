@@ -25,6 +25,8 @@ name = "cache"
 harness = false
 
 [dev-dependencies]
+golden-gen = { path = "../../tools/golden-gen" }
+literaw-testkit = { path = "../literaw-testkit" }
 criterion = "0.8"
 jsonschema = "0.66.1"
 proptest = "1"

@@ -61,7 +61,7 @@ flowchart LR
 - **Test trước:** TC-UNIT-SPKPRV-003 (QOI encode Rust → decode JS round-trip bit-exact, 3 ảnh test), TC-INT-SPKPRV-007 (CSP/Network)
 - **DoD:**
   - [ ] C1, C2 chạy S1/R2 trên Windows; C1, C3 chạy trên WSLg (AC-F02-09)
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #90) — code + test xong; C1/C2 S1/R2 đã đo trên WebView2 thô (M-A), chưa qua host Tauri; WSLg C1/C3 chưa chạy
 
 ## T-F02-05 — Probe Mode A: HWND con + swapchain wgpu + overlay DOM (time-box 0,5 ngày)
 - **Refs:** REQ-F02-08, AC-F02-06, SQ4, IMP-GPU-020

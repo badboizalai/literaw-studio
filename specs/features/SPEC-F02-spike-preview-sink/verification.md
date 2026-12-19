@@ -27,19 +27,19 @@ date:
 | AC-F02-02 | REQ-F02-02, 03, 11 | TC-PERF-SPKPRV-001, TC-UNIT-SPKPRV-001 | TC-UNIT-SPKPRV-001: Pass · TC-PERF-SPKPRV-001: … | `spikes/preview-sink/ui/tests/stats.test.ts` (8/8 pass trên WSL + Windows: percentile p50/p95/p99, coalescing input↔khung, FPS median/p5, luật 1%, LRPF 32 B, barcode/checksum 256×256, luồng tổng hợp C3 S1; đo live Tauri chờ command Rust ở `src-tauri`) |
 | AC-F02-03 | REQ-F02-04 | TC-INT-SPKPRV-002 | … | … |
 | AC-F02-04 | REQ-F02-05, 06 | TC-INT-SPKPRV-003 | Pass (ring B, chưa đo B') | `spikes/preview-sink/src-tauri/src/sink/shared_buffer.rs` `live::live_ring_300_frames_bit_exact` (Windows, WebView2 runtime 159.0.4402.55, controller WebView2 thô — chưa chạy qua `with_webview` của Tauri): 3 SharedBuffer tạo + post đúng 1 lần (JS thấy 3), 300 khung R2 2560×1440 tái dùng ring, **0 lỗi** (magic/gen header/lùi gen/từng pixel). Release: present copy p50/p95 = 0.93/1.42 ms, publish→release p50/p95 = 15.04/17.99 ms, 180.8 khung/s, busy retry 2136, event JSON ≤ 104 B, tạo ring 0.10 ms. Fallback `SPIKE_FORCE_NO_SHAREDBUFFER=1` và lỗi tạo → C3 + `fallback_reason`: unit test 6/6 pass (WSL + Windows); `ui/tests/sharedBuffer.test.ts` pass |
-| AC-F02-05 | REQ-F02-07 | TC-PERF-SPKPRV-002 | … | … |
+| AC-F02-05 | REQ-F02-07 | TC-PERF-SPKPRV-002 | C1, C2: đã đo (§2.2, M-A, không qua host Tauri) · C3 live: chưa đo | `spikes/preview-sink/src-tauri/src/sink/protocol.rs` `live::live_s1_r2_c1_c2` (PR #90): `runBenchmark` + adapter thật trong WebView2 159.0.4402.55, khung từ `RenderScheduler` thật; input/sự kiện đi qua web message thay IPC Tauri. 10 run, JSON hợp lệ schema |
 | AC-F02-06 | REQ-F02-08 | TC-INT-SPKPRV-004 | … | … |
 | AC-F02-07 | REQ-F02-09 | TC-PERF-SPKPRV-003 | … | … |
 | AC-F02-08 | REQ-F02-10 | TC-INT-SPKPRV-005 | Pass | `spikes/preview-sink/src-tauri/tests/device_lost_int.rs` (WSL Vulkan llvmpipe + Windows DX12 RTX 5070 Ti: 4/4 pass; luật 1% đúng, 0 crash, recover OK; CLI DX12 R2 RTX 5070 Ti readback p95 = 0.54 ms @ 8 ms load, AMD Radeon iGPU readback p95 = 2.06 ms @ 8 ms load, WSL llvmpipe R1 readback p95 = 5.51 ms @ 2 ms load) |
-| AC-F02-09 | REQ-F02-07 | TC-INT-SPKPRV-006 | … | … |
-| AC-F02-10 | REQ-F02-13 | TC-INT-SPKPRV-007 | … | … |
-| (unit) | — | TC-UNIT-SPKPRV-002, TC-UNIT-SPKPRV-003 | TC-UNIT-SPKPRV-002: Pass · TC-UNIT-SPKPRV-003 (schema): Pass · (QOI: T-F02-04) | `spikes/preview-sink/src-tauri/tests/barcode_unit.rs` (6/6 pass trên WSL + Windows); `spikes/preview-sink/ui/tests/schema.test.ts` (3/3 pass trên WSL + Windows: validate `contracts/bench-result.schema.json`) |
+| AC-F02-09 | REQ-F02-07 | TC-INT-SPKPRV-006 | Chưa chạy | WSL thiếu WebKitGTK và harness chưa có host Tauri |
+| AC-F02-10 | REQ-F02-13 | TC-INT-SPKPRV-007 | Pass trên WebView2 thô (DevTools trong app Tauri: chưa kiểm) | `sink/protocol.rs` `csp_only_adds_literaw` + `live`: dưới CSP của `tauri.conf.json`, `fetch("https://example.com/")` bị chặn; host được yêu cầu chỉ gồm `tauri.localhost`, `literaw.localhost`. CSP thêm `literaw:` và dạng WebView2 của nó `http://literaw.localhost` |
+| (unit) | — | TC-UNIT-SPKPRV-002, TC-UNIT-SPKPRV-003 | TC-UNIT-SPKPRV-002: Pass · TC-UNIT-SPKPRV-003 (schema): Pass · QOI (T-F02-04): Pass — 3 ảnh, Rust `qoi_fixtures_match_encoder` (WSL + Windows) ↔ JS `ui/tests/qoi.test.ts` (WSL) bit-exact | `spikes/preview-sink/src-tauri/tests/barcode_unit.rs` (6/6 pass trên WSL + Windows); `spikes/preview-sink/ui/tests/schema.test.ts` (3/3 pass trên WSL + Windows: validate `contracts/bench-result.schema.json`) |
 
 ## 2. Ngân sách & số đo
 ### 2.1 Máy đo
 | Máy | CPU | RAM | GPU | Driver | Windows build | WebView2 | Refresh | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| M-A | … | … | … | … | … | … | … | |
+| M-A | AMD Ryzen 9 9950X3D | 31 861 MB | NVIDIA GeForce RTX 5070 Ti | 32.0.16.2124 | 10.0.26300.10251 | 159.0.4402.55 | 278 Hz (đo rAF) | Không phải 60 Hz như plan §2.4; power plan/app nền không kiểm soát |
 | M-B | … | … | … | … | … | … | … | |
 | M-C | … | … | … | … | … | … | … | |
 | M-W | … | … | … (WSLg) | … | … | WebKitGTK … | … | |
@@ -55,6 +55,11 @@ date:
 | M-C | C1 | … | … | … | … | … | … | … | …/3 |
 | M-C | C3 | … | … | … | … | … | … | … | …/3 |
 | M-A | B / C3 / A | … | … | … | … | … | … | … | …/3 |
+| M-A | C1 | 141.6 / 174.9 / 196.6 | 17 | 1.33 | 13.7 | 1.3 | 5 705 697 | chưa đo | 3/3 |
+| M-A | C2 | 136.6 / 171.5 / 184.8 | 15 | 1.19 | 72.4 (không SIMD) | 5.9 | 571 325 | chưa đo | 3/3 |
+
+C1/C2 (T-F02-04, gpu_load 8 ms): median của 3 run, sau 1 run warm-up bỏ đi. **Không chạy qua host Tauri** (harness chưa có), xem AC-F02-05. Decode p95: C1 (JS `decodeQoi`) 27.3 ms, C2 (`createImageBitmap`) 14.7 ms. Khung hiển thị trên 600 input: C1 166–169, C2 137–146. Cả hai **không đạt 33 ms** trên máy này. JPEG build không có NASM (`CMAKE_ASM_NASM_COMPILER=NOTFOUND`) nên số encode C2 bi quan, cần đo lại khi có SIMD.
+Validation 300 input: C1 62 khung hiển thị, 0 sai/xé/lùi (checksum vùng 256×256); C2 68 khung, 0 sai/xé/lùi (chỉ kiểm `gen`). Chưa đủ 300 khung hiển thị như AC-F02-03.
 
 ### 2.3 Kịch bản khác
 | Kịch bản | Máy | Mode | Kết quả chính | Ghi chú |
@@ -87,7 +92,7 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Câu hỏi mở Q1–Q7 → kết luận: …
-- Dependency mới đề xuất vào BOM (webview2-com/windows/qoi): `webview2-com` 0.39.1 — MIT; `windows` 0.62.2 — MIT OR Apache-2.0 (cùng bản tauri/wry đã kéo; `cargo deny check licenses bans` trên crate spike: ok). qoi: …
+- Dependency mới đề xuất vào BOM (webview2-com/windows/qoi): `webview2-com` 0.39.1 — MIT; `windows` 0.62.2 — MIT OR Apache-2.0 (cùng bản tauri/wry đã kéo; `cargo deny check licenses bans` trên crate spike: ok). `qoi` 0.4.1 và `turbojpeg` 1.6.0 (BOM #5; chỉ Windows, `require-simd` tắt): `cargo deny --config deny.toml check licenses bans` trên crate spike: ok
 - Việc chuyển giao: SPEC-F04 (event/command), IMP-UI-003 (FrameSource, WebGL), SPEC-P11 (độ phân giải tương tác), IMP-FND-009 (baseline bench): …
 
 ## 7. Ký duyệt
