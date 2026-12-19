@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P10-01 | REQ-P10-01 | TC-UNIT-OPT-001 | Chưa chạy | |
+| AC-P10-01 | REQ-P10-01 | TC-UNIT-OPT-001 | Một phần (parser + tệp độc xanh; chưa có DB chính thức để đối chiếu số lens, chưa fuzz đủ 1 h, chưa đo ≤ 300 ms) | `cargo test -p literaw-core --test lensdb` (6 pass, Linux, DB tổng hợp); `cargo +nightly fuzz run lensdb_parse` 2 × 300 s, không crash |
 | AC-P10-02 | REQ-P10-02 | TC-INT-OPT-001 | Chưa chạy | |
 | AC-P10-03 | REQ-P10-03, -04, -05 | TC-UNIT-OPT-002 | Chưa chạy | |
 | AC-P10-04 | REQ-P10-06 | TC-GOLD-OPT-001 | Chưa chạy | |

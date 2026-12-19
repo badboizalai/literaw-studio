@@ -14,6 +14,14 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 literaw-color = { path = "../crates/literaw-color" }
+literaw-core = { path = "../crates/literaw-core" }
+
+[[bin]]
+name = "lensdb_parse"
+path = "fuzz_targets/lensdb_parse.rs"
+test = false
+doc = false
+bench = false
 
 [[bin]]
 name = "dcp_parse"
