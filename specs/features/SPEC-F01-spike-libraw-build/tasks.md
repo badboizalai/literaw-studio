@@ -40,7 +40,7 @@ flowchart LR
 - **Test trước:** TC-INT-SPKRAW-002 (artifact tồn tại + JSON hợp lệ)
 - **DoD:**
   - [x] Chạy lạnh + ấm, ghi M2/M3/M4
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #73)
 
 ## T-F01-03 — Route B (CMake từ submodule) + route C (`cc`) trên Linux & Windows
 - **Refs:** REQ-F01-02, REQ-F01-03, REQ-F01-08, REQ-F01-11, AC-F01-02, AC-F01-03
