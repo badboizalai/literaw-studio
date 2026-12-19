@@ -13,7 +13,7 @@ pub struct GradingParamsGpu {
     pub lum: [f32; 4],
     pub masks: [f32; 4],
     pub lp: [f32; 4],
-    pub _pad: [f32; 4],
+    pub pad: [f32; 4],
 }
 const _: () = assert!(core::mem::size_of::<GradingParamsGpu>() == 96);
 
@@ -28,6 +28,7 @@ pub struct GradingResolved {
 }
 
 impl GradingResolved {
+    #[must_use]
     pub fn from_params(g: &Grading) -> Self {
         let wheels = [&g.shadows, &g.mids, &g.highlights, &g.global];
         Self {
@@ -39,6 +40,7 @@ impl GradingResolved {
     }
 
     /// Bánh xe không đổi màu/sáng ⇒ không tác động, bất kể blending/balance.
+    #[must_use]
     pub fn is_identity(&self) -> bool {
         self.s.iter().chain(&self.l).all(|v| *v == 0.0)
     }

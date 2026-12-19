@@ -31,6 +31,7 @@ pub struct HslResolved {
 }
 
 impl HslResolved {
+    #[must_use]
     pub fn from_params(hsl: &Hsl, vibrance: i16, saturation: i16) -> Self {
         let bands = [
             &hsl.red,
@@ -51,6 +52,7 @@ impl HslResolved {
         }
     }
 
+    #[must_use]
     pub fn is_identity(&self) -> bool {
         self.h
             .iter()
