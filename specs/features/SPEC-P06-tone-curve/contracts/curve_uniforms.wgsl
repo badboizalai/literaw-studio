@@ -1,6 +1,6 @@
-// SPEC-P06 — Layout uniform/binding + hàm WGSL của N09 (gọi trong Color Mega-Pass, IMP-GPU-008). Status: Draft.
+// SPEC-P06 — Layout uniform/binding + hàm WGSL của N09 (gọi trong Color Mega-Pass khi N10/N10D trung tính, hoặc pass riêng trước N10; IMP-GPU-008). Status: Approved (v0.2).
 // Đích: crates/literaw-gpu/shaders/color/curve.wgsl. Rust: CurveParamsGpu (curve_types.rs), offset kiểm bằng naga (TC-UNIT-CRV-007).
-// Phụ thuộc: color/drt.wgsl (SPEC-P05: DrtParams, drt_t, drt_t_inv), color/transfer.wgsl (SPEC-P04: srgb_oetf/eotf).
+// Phụ thuộc: color/common.wgsl (SPEC-P05 đã merge: DrtParams, drt_t, drt_t_inv), color/transfer.wgsl (SPEC-P04 T-P04-10: srgb_oetf/eotf).
 
 struct CurveParams {                     // offset size
   flags  : vec4<u32>,                    //   0    16  (has_curve, clamp_count_enable, lut_size = 4096, impl = 1)
@@ -36,6 +36,19 @@ fn sanitize(x: vec3<f32>) -> vec3<f32> {
 
 fn ext_oetf(y: vec3<f32>) -> vec3<f32> { return sign(y) * srgb_oetf(abs(y)); }
 fn ext_eotf(q: vec3<f32>) -> vec3<f32> { return sign(q) * srgb_eotf(abs(q)); }
+
+// Độ sáng cảm nhận vô hướng dùng chung SPEC-P07 (L_p), SPEC-P08, SPEC-P09 (N10D).
+fn perceptual_luma(rgb: vec3<f32>, d: DrtParams, y_max: f32, v_max: f32) -> f32 {
+  let y = clamp(dot(sanitize(rgb), vec3<f32>(0.2627, 0.6780, 0.0593)), 0.0, v_max);
+  let t = drt_t(vec3<f32>(y), d.curve).x;
+  return srgb_oetf(vec3<f32>(min(t, y_max))).x;
+}
+
+// Nghịch đảo vô hướng Ψ⁻¹ cho SPEC-P09 (N10D).
+fn perceptual_luma_inv(p: f32, d: DrtParams, y_max: f32) -> f32 {
+  let t = srgb_eotf(vec3<f32>(clamp(p, 0.0, 1.0))).x;
+  return drt_t_inv(vec3<f32>(t), d.curve, y_max).x;
+}
 
 // Π → L_c → Π⁻¹ (plan §2.3). d = DrtParams của SPEC-P05.
 fn curve_apply(x_in: vec3<f32>, d: DrtParams) -> vec3<f32> {
