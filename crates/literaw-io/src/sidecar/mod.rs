@@ -2,6 +2,7 @@
 mod doc;
 mod history;
 mod load;
+mod lock;
 mod migrate;
 mod schema;
 mod write;
@@ -20,6 +21,10 @@ pub use history::{
     ops_from_change,
 };
 pub use load::{LoadWarning, Loaded, MAX_SIDECAR_BYTES, Recovered, load, load_recovering};
+pub use lock::{
+    FileSoftLock, LOCK_HEARTBEAT_INTERVAL, LOCK_SUFFIX, LOCK_TTL, LockClock, LockError, LockGuard,
+    LockInfo, SoftLock, SystemLockClock, lock_path,
+};
 pub use migrate::*;
 pub use schema::{SIDECAR_SCHEMA_JSON, SIDECAR_SCHEMA_VERSION};
 pub use write::{

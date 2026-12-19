@@ -20,7 +20,7 @@ date:
 | AC-P13-09 | REQ-P13-12 | TC-INT-IO-016 | Một phần: `flush_all(1 s)` với 3 ảnh đạt ở mức writer (T-P13-06); hook `RunEvent::ExitRequested` trong `main.rs` chỉ kiểm qua CI Windows; nối `EditSession` chờ T-P02-05 | `cargo test -p literaw-io --test sidecar_writer` |
 | AC-P13-10 | REQ-P13-13 | TC-INT-IO-001 | Đạt (T-P13-06): 8 luồng × 1 000 submit cùng ảnh → JSON hợp lệ = submit cuối | `cargo test -p literaw-io --test sidecar_writer` |
 | AC-P13-11 | REQ-P13-14, -24 | TC-INT-IO-004 | Chưa chạy | |
-| AC-P13-12 | REQ-P13-15 | TC-UNIT-SIDE-011 | Chưa chạy | |
+| AC-P13-12 | REQ-P13-15 | TC-UNIT-SIDE-011 | Đạt (T-P13-12): `.lock` heartbeat 10 s → `Locked`, 120 s → `Locked`, 130 s → thay khóa; `heartbeat()` gia hạn; `take_over()` chiếm khóa, Drop guard cũ không xóa khóa mới | `cargo test -p literaw-io --test sidecar_lock` |
 | AC-P13-13 | REQ-P13-16 | TC-UNIT-SIDE-012 | Một phần: TC-UNIT-SIDE-012 đạt (T-P13-02); cảnh báo `common.sidecar.source_changed` ở UI chưa nối | `cargo test -p literaw-io --test sidecar_load` |
 | AC-P13-14 | REQ-P13-17, -18 | TC-UNIT-SIDE-005 | Đạt (T-P13-10) | `cargo test -p literaw-io --test sidecar_history` |
 | AC-P13-15 | REQ-P13-19 | TC-UNIT-SIDE-013, TC-INT-IPC-012, TC-UNIT-UI-004 | Một phần: TC-UNIT-SIDE-013 phần ops (T-P13-09) và model-based 500 thao tác lõi History (T-P13-10) đạt; phần qua session/IPC (T-P13-11), TC-INT-IPC-012, TC-UNIT-UI-004 chưa chạy | `cargo test -p literaw-io --test sidecar_history` |
