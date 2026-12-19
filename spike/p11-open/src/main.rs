@@ -85,6 +85,7 @@ impl Gpu {
             format,
             usage: U::TEXTURE_BINDING | extra,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         })
     }
 
@@ -134,7 +135,7 @@ impl Gpu {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         f(&mut enc);
         self.queue.submit([enc.finish()]);
-        self.device.poll(wgpu::Maintain::Wait);
+        self.device.poll(wgpu::PollType::wait_indefinitely()).expect("poll");
         ms(t)
     }
 }
@@ -202,7 +203,7 @@ fn bench_gpu(g: &Gpu, m: &Mosaic, runs: usize) -> Value {
             mosaic.size(),
         );
         g.queue.submit([]);
-        g.device.poll(wgpu::Maintain::Wait);
+        g.device.poll(wgpu::PollType::wait_indefinitely()).expect("poll");
         let upload = ms(start);
         let pyramid = g.run(|e| {
             g.pass(e, &bin, &[(0, Tv(&mv)), (2, Tv(&levels[0]))], sizes[0]);
@@ -231,8 +232,8 @@ fn bench_gpu(g: &Gpu, m: &Mosaic, runs: usize) -> Value {
         });
         map.slice(..)
             .map_async(wgpu::MapMode::Read, |r| r.expect("map"));
-        g.device.poll(wgpu::Maintain::Wait);
-        let frame = map.slice(..).get_mapped_range().to_vec();
+        g.device.poll(wgpu::PollType::wait_indefinitely()).expect("poll");
+        let frame = map.slice(..).get_mapped_range().expect("mapped").to_vec();
         map.unmap();
         let readback = ms(start);
         // Self-check: the whole chain really ran.
@@ -269,8 +270,7 @@ fn main() {
     } else {
         wgpu::Backends::all()
     };
-    let gpus: Vec<_> = instance
-        .enumerate_adapters(backends)
+    let gpus: Vec<_> = futures_executor::block_on(instance.enumerate_adapters(backends))
         .into_iter()
         .filter(|a| a.get_info().device_type != wgpu::DeviceType::Cpu)
         .map(|a| {
