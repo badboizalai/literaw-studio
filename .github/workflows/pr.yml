@@ -48,10 +48,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with: { submodules: true }   # third_party/libraw for literaw-raw-sys vendored build (T-F01-04)
       - run: rustup show active-toolchain
       - uses: mozilla-actions/sccache-action@v0.0.11
       - uses: Swatinem/rust-cache@v2
-      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev zlib1g-dev libjpeg-dev
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
   contracts:
@@ -60,10 +61,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with: { submodules: true }   # third_party/libraw for literaw-raw-sys vendored build (T-F01-04)
       - run: rustup show active-toolchain
       - uses: mozilla-actions/sccache-action@v0.0.11
       - uses: Swatinem/rust-cache@v2
-      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev zlib1g-dev libjpeg-dev
       - run: cargo run -p gen-contracts --locked
       - run: git diff --exit-code   # REQ-F04-02, REQ-P02-01: committed bindings.ts / ipc-schema.json / params.schema.json must match
       - run: cargo test -p literaw-app -p gen-contracts --locked
@@ -74,11 +76,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with: { submodules: true }   # third_party/libraw for literaw-raw-sys vendored build (T-F01-04)
       - run: rustup show active-toolchain
       - uses: mozilla-actions/sccache-action@v0.0.11
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with: { tool: "cargo-nextest,cargo-llvm-cov" }
+      - run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libjpeg-dev   # LibRaw USE_ZLIB/USE_JPEG (contract §4)
       - run: cargo nextest run --workspace --exclude literaw-app --exclude gen-contracts --locked --profile ci
       # Coverage collected but NOT gating in F00 (spec Q8)
       - run: cargo llvm-cov nextest --workspace --exclude literaw-app --exclude gen-contracts --lcov --output-path lcov.info
@@ -115,9 +119,11 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: windows-latest   # record image version (windows-2022/2025) in verification.md
-    env: { RUSTC_WRAPPER: "" }   # no sccache on this job; rust-cache only
+    # no sccache on this job; rust-cache only. No zlib/libjpeg on the runner: LibRaw built without them (smoke only)
+    env: { RUSTC_WRAPPER: "", LIBRAW_NO_EXTERNAL: "1" }
     steps:
       - uses: actions/checkout@v7
+        with: { submodules: true }   # third_party/libraw for literaw-raw-sys vendored build (T-F01-04)
       - run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --workspace --locked
