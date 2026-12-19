@@ -41,12 +41,12 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Spike T-P11-01: phân rã mở 24MP (unpack/upload/binning/L3/L2/sink) | (tham khảo) | | Tier B, Iris Xe | |
+| Spike T-P11-01: phân rã mở 24MP (unpack/upload/binning/L3/L2/sink) | (tham khảo) | 24MP unpack + GPU: 293 ms (dGPU) / 317 ms (iGPU AMD), chưa gồm sink/IPC (§2.1) | M-A, không phải Tier B / Iris Xe | tham khảo |
 | Ảnh nhúng hiển thị p95 | ≤ 300 ms | | Tier B | |
 | Mở RAW → khung đầu 24MP / 61MP p95 | < 1,5 s / < 2,5 s | | Tier B, SSD | |
 | RAF X-Trans 40MP nén (X-T5) | ≤ 3,0 s p95 (Q-P11-01) | | Tier B | |
 | Zoom 1:1 tile đầu / pan | ≤ 200 ms / ≥ 55 FPS | | Tier B | |
-| Slider Low trên iGPU p95 | ≤ 33 ms | | Iris Xe | |
+| Slider Low trên iGPU p95 | ≤ 33 ms | chưa đo (spike chỉ có kernel giả trên iGPU AMD, §2.1) | Iris Xe | |
 | VRAM preview 24MP / 61MP | ≤ 1,5 GB / ≤ 3 GB | | Tier B | |
 | RAM edit 24MP / 61MP / 102MP | ≤ 800 MB / ≤ 1,5 GB / ≤ 1,8 GB | | Tier B | |
 | Export render 24MP / 61MP | ≤ 0,9 / 2,3 s dGPU; ≤ 2,5 / 6,5 s Iris Xe; ≤ 9 / 24 s CPU | | | |
@@ -55,6 +55,38 @@ date:
 | Device lost phục hồi | < 3 s | | | |
 | Soak 500 mở/đóng | RAM +< 5 %, VRAM ±32 MB | | Tier B | |
 | RAM idle sau 60 s không session | < 400 MB | | Tier B | |
+
+### 2.1 Spike T-P11-01 (2026-12-19)
+Máy M-A: Ryzen 9 9950X3D, 32 GB, RTX 5070 Ti và iGPU AMD Radeon của CPU, Windows 10.0.26300, DX12. **Không có máy Tier B hay Iris Xe**: M-A mạnh hơn Tier B; iGPU AMD không thay được số Iris Xe. Mã và JSON thô: nhánh `spike/p11-open` (`spike/p11-open/`, không merge `main`). Trung vị (ms); unpack n=10, GPU n=20 sau 1 lần khởi động; đọc đĩa, khởi tạo GPU/shader và cấp phát texture không tính.
+
+LibRaw 0.22.3 như cấu hình repo (OpenMP tắt); ô GPU ghi `dGPU / iGPU`:
+
+| Ảnh (kích thước raw) | unpack | upload mosaic | bin + L1…L4 | đồ thị giả L3 | đồ thị giả L2 | readback L2 RGBA8 | tổng GPU | unpack + GPU |
+|---|---|---|---|---|---|---|---|---|
+| Z6 II 24MP NEF nén (6064×4040) | 288 | 2,4 / 11 | 0,3 / 6,0 | 0,2 / 1,9 | 0,3 / 6,8 | 1,0 / 2,4 | 4,3 / 28 | 293 / 317 |
+| X-T5 40MP RAF nén (7872×5196) | 1282 | 19 / 94 | 0,5 / 8,5 | 0,3 / 1,9 | 0,4 / 5,8 | 1,4 / 3,2 | 22 / 113 | 1304 / 1395 |
+| A7R IV 61MP ARW nén (9600×6376) | 173 | 14 / 67 | 0,6 / 15 | 0,3 / 4,5 | 0,5 / 16 | 2,3 / 6,5 | 18 / 108 | 191 / 281 |
+| A7R IV 61MP ARW không nén | 78 | 15 / 59 | 0,6 / 14 | 0,3 / 4,2 | 0,5 / 16 | 2,4 / 6,0 | 19 / 98 | 97 / 177 |
+
+p95 đáng chú ý: unpack 24MP 339; unpack 61MP nén 269; upload X-T5 trên iGPU 175 (tổng GPU 194).
+
+**Kết luận phân rã plan §2.2 (24MP):** unpack 288 (≤ 600), upload 2–11 (≤ 40), binning + pyramid 0,3–6 (≤ 20), L3 ≤ 2 (≤ 40), L2 ≤ 7 (≤ 150) đều trong ngân sách **trên M-A**. Giới hạn:
+- Đồ thị L3/L2 là 5 kernel giả (exposure, tone, 2 lần lọc 5×5, saturation), nhẹ hơn pipeline thật: chỉ là cận dưới.
+- Sink chưa đo end-to-end trong spike (chỉ readback). Theo F02 (M-A, 2560×1440, các chặng p95 đo riêng): C1 readback + encode + decode + upload ≈ 44 ms (> 30); B readback + copy + publish→release ≈ 20 ms. Cộng chặng p95 chỉ là ước lượng.
+- Ảnh nhúng, IPC/khởi tạo session và demosaic L0 nền không đo.
+- Upload trên iGPU tăng mạnh theo MP (59–94 ở 40–61MP; p95 tới 175), là chặng GPU lớn nhất.
+- X-Trans binning 1/3 rồi box 2× cho L2 = **1/6** (X-T5: 1312×866), không phải 1/4 như Bayer: nhỏ hơn viewport 2560 px. T-P11-02/03 cần tính đến (dùng L1 cho X-Trans); chưa sửa spec.
+
+### 2.2 Ghi chú Q-P11-01 (RAF X-Trans nén ≥ 40MP)
+| X-T5 unpack | trung vị | p95 |
+|---|---|---|
+| OpenMP tắt (hiện tại) | 1282 | 1291 |
+| OpenMP bật, không giới hạn luồng | 167 | 169 |
+| OpenMP bật, `OMP_NUM_THREADS=4` (n=10) | 499 | 503 |
+
+- Đề xuất: **giữ ngưỡng ≤ 3,0 s p95** đã chốt ở CHG-0020; **bật OpenMP cho LibRaw** qua task riêng (lợi 87 % trên M-A, 61 % với 4 luồng; vượt mức ≥ 20 % của V-Q5 trong F01). Điều kiện: qua license/DLL gate và installer đóng gói `vcomp140.dll`; kiểm tra tương tác với pool rayon và `performance.threads`.
+- Sau khi đo lại trên máy Tier B mới xét hạ ngưỡng X-T5 về 1,5 s. `OMP_NUM_THREADS=4` trên 9950X3D không mô phỏng được CPU Tier B.
+- Bin của OpenMP không đổi tổng thể các ảnh khác (24MP 321 so với 288, trong mức nhiễu; 61MP nhanh hơn 8–30 %). Chưa so bit mosaic giữa hai bản build.
 
 ## 3. Golden/Ảnh
 | Bộ | Tiêu chí | Kết quả |

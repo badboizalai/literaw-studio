@@ -1,0 +1,394 @@
+[
+  {
+    "camera": "Z 6_2",
+    "file": "z6ii-24mp.nef",
+    "gpus": [
+      {
+        "adapter": "NVIDIA GeForce RTX 5070 Ti",
+        "driver": "",
+        "ms": {
+          "bin_pyramid": {
+            "median": 0.3319,
+            "n": 10,
+            "p95": 0.4033
+          },
+          "gpu_total": {
+            "median": 4.4131,
+            "n": 10,
+            "p95": 4.8014
+          },
+          "graph_l2": {
+            "median": 0.2876,
+            "n": 10,
+            "p95": 0.34709999999999996
+          },
+          "graph_l3": {
+            "median": 0.2122,
+            "n": 10,
+            "p95": 0.2906
+          },
+          "l2_size": [
+            1516,
+            1010
+          ],
+          "readback_l2": {
+            "median": 0.9533,
+            "n": 10,
+            "p95": 1.1762000000000001
+          },
+          "upload": {
+            "median": 2.5844,
+            "n": 10,
+            "p95": 2.8508999999999998
+          }
+        },
+        "type": "DiscreteGpu"
+      },
+      {
+        "adapter": "AMD Radeon(TM) Graphics",
+        "driver": "",
+        "ms": {
+          "bin_pyramid": {
+            "median": 5.423,
+            "n": 10,
+            "p95": 5.6907
+          },
+          "gpu_total": {
+            "median": 27.1931,
+            "n": 10,
+            "p95": 29.0472
+          },
+          "graph_l2": {
+            "median": 6.5783,
+            "n": 10,
+            "p95": 6.6245
+          },
+          "graph_l3": {
+            "median": 1.9372,
+            "n": 10,
+            "p95": 2.0587999999999997
+          },
+          "l2_size": [
+            1516,
+            1010
+          ],
+          "readback_l2": {
+            "median": 2.3467000000000002,
+            "n": 10,
+            "p95": 2.6675
+          },
+          "upload": {
+            "median": 11.0264,
+            "n": 10,
+            "p95": 12.484399999999999
+          }
+        },
+        "type": "IntegratedGpu"
+      }
+    ],
+    "raw_size": [
+      6064,
+      4040
+    ],
+    "unpack_ms": {
+      "median": 320.593,
+      "n": 10,
+      "p95": 334.6641
+    },
+    "xtrans": false
+  },
+  {
+    "camera": "X-T5",
+    "file": "xt5-40mp.raf",
+    "gpus": [
+      {
+        "adapter": "NVIDIA GeForce RTX 5070 Ti",
+        "driver": "",
+        "ms": {
+          "bin_pyramid": {
+            "median": 0.44710000000000005,
+            "n": 10,
+            "p95": 0.6593
+          },
+          "gpu_total": {
+            "median": 14.1972,
+            "n": 10,
+            "p95": 17.5537
+          },
+          "graph_l2": {
+            "median": 0.30479999999999996,
+            "n": 10,
+            "p95": 0.4016
+          },
+          "graph_l3": {
+            "median": 0.2768,
+            "n": 10,
+            "p95": 0.8065
+          },
+          "l2_size": [
+            1312,
+            866
+          ],
+          "readback_l2": {
+            "median": 0.8836,
+            "n": 10,
+            "p95": 1.2619
+          },
+          "upload": {
+            "median": 12.2021,
+            "n": 10,
+            "p95": 15.1745
+          }
+        },
+        "type": "DiscreteGpu"
+      },
+      {
+        "adapter": "AMD Radeon(TM) Graphics",
+        "driver": "",
+        "ms": {
+          "bin_pyramid": {
+            "median": 6.260800000000001,
+            "n": 10,
+            "p95": 7.6897
+          },
+          "gpu_total": {
+            "median": 75.2195,
+            "n": 10,
+            "p95": 135.0313
+          },
+          "graph_l2": {
+            "median": 5.0634,
+            "n": 10,
+            "p95": 5.330299999999999
+          },
+          "graph_l3": {
+            "median": 1.6015000000000001,
+            "n": 10,
+            "p95": 1.7318
+          },
+          "l2_size": [
+            1312,
+            866
+          ],
+          "readback_l2": {
+            "median": 2.4623000000000004,
+            "n": 10,
+            "p95": 4.1802
+          },
+          "upload": {
+            "median": 59.7837,
+            "n": 10,
+            "p95": 117.1402
+          }
+        },
+        "type": "IntegratedGpu"
+      }
+    ],
+    "raw_size": [
+      7872,
+      5196
+    ],
+    "unpack_ms": {
+      "median": 166.9922,
+      "n": 10,
+      "p95": 169.4737
+    },
+    "xtrans": true
+  },
+  {
+    "camera": "ILCE-7RM4",
+    "file": "a7r4-61mp-comp.arw",
+    "gpus": [
+      {
+        "adapter": "NVIDIA GeForce RTX 5070 Ti",
+        "driver": "",
+        "ms": {
+          "bin_pyramid": {
+            "median": 0.6579999999999999,
+            "n": 10,
+            "p95": 0.7259
+          },
+          "gpu_total": {
+            "median": 19.6625,
+            "n": 10,
+            "p95": 20.289099999999998
+          },
+          "graph_l2": {
+            "median": 0.49160000000000004,
+            "n": 10,
+            "p95": 0.5744
+          },
+          "graph_l3": {
+            "median": 0.32699999999999996,
+            "n": 10,
+            "p95": 0.5852999999999999
+          },
+          "l2_size": [
+            2400,
+            1594
+          ],
+          "readback_l2": {
+            "median": 2.5130999999999997,
+            "n": 10,
+            "p95": 2.973
+          },
+          "upload": {
+            "median": 15.619299999999999,
+            "n": 10,
+            "p95": 16.203599999999998
+          }
+        },
+        "type": "DiscreteGpu"
+      },
+      {
+        "adapter": "AMD Radeon(TM) Graphics",
+        "driver": "",
+        "ms": {
+          "bin_pyramid": {
+            "median": 15.347,
+            "n": 10,
+            "p95": 18.8189
+          },
+          "gpu_total": {
+            "median": 115.40739999999998,
+            "n": 10,
+            "p95": 164.5443
+          },
+          "graph_l2": {
+            "median": 16.5437,
+            "n": 10,
+            "p95": 17.369
+          },
+          "graph_l3": {
+            "median": 4.4818,
+            "n": 10,
+            "p95": 4.7664
+          },
+          "l2_size": [
+            2400,
+            1594
+          ],
+          "readback_l2": {
+            "median": 7.8814,
+            "n": 10,
+            "p95": 13.6539
+          },
+          "upload": {
+            "median": 70.0613,
+            "n": 10,
+            "p95": 117.62899999999999
+          }
+        },
+        "type": "IntegratedGpu"
+      }
+    ],
+    "raw_size": [
+      9600,
+      6376
+    ],
+    "unpack_ms": {
+      "median": 158.999,
+      "n": 10,
+      "p95": 289.3802
+    },
+    "xtrans": false
+  },
+  {
+    "camera": "ILCE-7RM4",
+    "file": "a7r4-61mp-uncomp.arw",
+    "gpus": [
+      {
+        "adapter": "NVIDIA GeForce RTX 5070 Ti",
+        "driver": "",
+        "ms": {
+          "bin_pyramid": {
+            "median": 0.6212,
+            "n": 10,
+            "p95": 0.8169
+          },
+          "gpu_total": {
+            "median": 18.4616,
+            "n": 10,
+            "p95": 21.595
+          },
+          "graph_l2": {
+            "median": 0.46940000000000004,
+            "n": 10,
+            "p95": 0.526
+          },
+          "graph_l3": {
+            "median": 0.3148,
+            "n": 10,
+            "p95": 0.4108
+          },
+          "l2_size": [
+            2400,
+            1594
+          ],
+          "readback_l2": {
+            "median": 2.2914,
+            "n": 10,
+            "p95": 3.0915999999999997
+          },
+          "upload": {
+            "median": 14.7099,
+            "n": 10,
+            "p95": 17.0717
+          }
+        },
+        "type": "DiscreteGpu"
+      },
+      {
+        "adapter": "AMD Radeon(TM) Graphics",
+        "driver": "",
+        "ms": {
+          "bin_pyramid": {
+            "median": 16.1519,
+            "n": 10,
+            "p95": 18.3413
+          },
+          "gpu_total": {
+            "median": 112.0875,
+            "n": 10,
+            "p95": 168.2887
+          },
+          "graph_l2": {
+            "median": 16.3913,
+            "n": 10,
+            "p95": 18.7763
+          },
+          "graph_l3": {
+            "median": 4.5313,
+            "n": 10,
+            "p95": 4.667400000000001
+          },
+          "l2_size": [
+            2400,
+            1594
+          ],
+          "readback_l2": {
+            "median": 6.7092,
+            "n": 10,
+            "p95": 9.7098
+          },
+          "upload": {
+            "median": 65.815,
+            "n": 10,
+            "p95": 123.5713
+          }
+        },
+        "type": "IntegratedGpu"
+      }
+    ],
+    "raw_size": [
+      9600,
+      6376
+    ],
+    "unpack_ms": {
+      "median": 54.4887,
+      "n": 10,
+      "p95": 56.2415
+    },
+    "xtrans": false
+  }
+]
