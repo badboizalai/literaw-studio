@@ -47,10 +47,13 @@ export abstract class ProtocolFrameSource implements FrameSource {
   private busy = false;
   private lastGen = 0;
 
-  constructor(
-    private readonly sessionId = "spike-0",
-    private readonly transport: UrlTransport = createTauriUrlTransport(),
-  ) {}
+  private readonly sessionId: string;
+  private readonly transport: UrlTransport;
+
+  constructor(sessionId = "spike-0", transport: UrlTransport = createTauriUrlTransport()) {
+    this.sessionId = sessionId;
+    this.transport = transport;
+  }
 
   /** Decodes the payload; `release` runs after the callback returns. */
   protected abstract decode(
