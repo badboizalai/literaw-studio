@@ -24,9 +24,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-SPKPRV-002 (encode/decode barcode `gen` round-trip trên CPU), TC-INT-SPKPRV-005 (device-lost không crash)
 - **DoD:**
-  - [ ] Chạy được trên Windows DX12 và WSL Vulkan (lavapipe/dzn)
-  - [ ] Span render/readback xuất ra JSON
-- **Trạng thái:** Todo
+  - [x] Chạy được trên Windows DX12 và WSL Vulkan (lavapipe/dzn)
+  - [x] Span render/readback xuất ra JSON
+- **Trạng thái:** Done (PR #76)
 - **Chi phí agent (ghi sau):** —
 
 ## T-F02-02 — Harness JS: input driver, WebGL2 view, `FrameSource`, thống kê, xuất JSON, validation
