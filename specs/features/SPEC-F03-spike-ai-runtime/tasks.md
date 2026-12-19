@@ -93,8 +93,8 @@ flowchart LR
 - **Routing:** model=human (AI Eng + QA chạy máy) · tổng hợp: model=haiku · effort=low · agent=test-writer
 - **Test trước:** —
 - **DoD:**
-  - [ ] Ma trận tối thiểu (M-I, M-B, M-A, M-10, CI) đủ ô hoặc ghi lý do thiếu
-- **Trạng thái:** Not run: cần máy M-I/M-B/M-A/M-10 (BLK-007)
+  - [x] Ma trận tối thiểu (M-I, M-B, M-A, M-10, CI) đủ ô hoặc ghi lý do thiếu
+- **Trạng thái:** Done (PR #117) (một host Windows RTX 5070 Ti + AMD iGPU làm proxy M-A/M-R, O2 WinML đo lại; M-I/M-B/M-10 chưa đo do BLK-007 — xem `results/SUMMARY.md`)
 
 ## T-F03-08 — Ma trận quyết định, báo cáo, ADR-013 (đề xuất), cập nhật RISK-005/BLK-008
 - **Refs:** REQ-F03-01, REQ-F03-11, AC-F03-01
