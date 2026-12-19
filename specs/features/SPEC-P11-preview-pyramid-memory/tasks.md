@@ -32,9 +32,9 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PYR-001
 - **DoD:**
-  - [ ] DoD chung
-  - [ ] GPU vs CPU f64 sai số ≤ 1e-3
-- **Trạng thái:** Todo
+  - [x] DoD chung
+  - [x] GPU vs CPU f64 sai số ≤ 1e-3
+- **Trạng thái:** Done (PR #130) — sai số GPU tính 1e-3 × max(1, giá trị) do độ chính xác RGBA16F (verification §1)
 
 ## T-P11-03 — `select_level` thuần + Chất lượng preview + threads
 - **Refs:** REQ-P11-06, REQ-P11-13, AC-P11-05, AC-P11-11, FR-178
