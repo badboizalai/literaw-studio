@@ -34,6 +34,10 @@ fn export_to_root(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
     ipc::builder().export(Typescript::default().header(HEADER), &bindings)?;
     fs::write(&schema, schema_json())?;
     params::export(root)?;
+    fs::write(
+        root.join("specs/features/SPEC-P12-export-encoders/contracts/export-settings.schema.json"),
+        literaw_io::export::export_settings_schema_json(),
+    )?;
     Ok(())
 }
 
