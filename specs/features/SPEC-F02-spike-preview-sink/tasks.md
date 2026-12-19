@@ -72,7 +72,7 @@ flowchart LR
 - **Test trước:** TC-INT-SPKPRV-004
 - **DoD:**
   - [x] Bảng `mode_a_probe` điền đủ 3 câu trả lời + ảnh chụp (verification §0 SQ4, AC-F02-06, §3)
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #92)
 
 ## T-F02-06 — Chạy ma trận benchmark trên M-B, M-C (+ M-A, M-W) và thu JSON
 - **Refs:** REQ-F02-09, REQ-F02-11, AC-F02-02, AC-F02-05, AC-F02-07, AC-F02-09, BLK-007
