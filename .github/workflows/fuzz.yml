@@ -21,7 +21,8 @@ jobs:
         target: [cube_parse]
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@nightly
+        with: { submodules: true }   # third_party/libraw for literaw-raw-sys build (T-F01-04)
+      - run: rustup toolchain install nightly --profile minimal
       - run: cargo install cargo-fuzz --locked
       - name: Fuzz ${{ matrix.target }}
         working-directory: fuzz
