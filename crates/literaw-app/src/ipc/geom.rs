@@ -5,6 +5,7 @@ use std::time::Instant;
 use literaw_core::geom::crop::rotate_crop;
 use literaw_core::geom::{CropRect, Orientation};
 use literaw_core::optics::LensMatchReason;
+use literaw_core::optics::db::LensDb;
 use literaw_core::params::Aspect;
 use literaw_io::sidecar::{ParamChangeLite, SidecarDoc};
 
@@ -83,6 +84,34 @@ pub struct LensListResponse {
 pub struct GeomFitCropResponse {
     pub crop: CropRect,
     pub reason: Option<LensMatchReason>,
+}
+
+/// `lens_list_profiles`: lens dùng được trên `mount` (thiếu ⇒ tất cả), lọc theo `query`.
+///
+/// Chưa đăng ký thành `#[tauri::command]`: core chưa nạp DB lensfun vào state và chưa có kho phiên
+/// để suy mount từ `session_id`.
+///
+/// # Errors
+/// `E_INVALID_ARG` nếu `query` dài hơn 128 ký tự.
+pub fn lens_list_profiles(
+    db: &LensDb,
+    req: &LensListRequest,
+) -> Result<LensListResponse, IpcError> {
+    let query = req.query.as_deref().unwrap_or("");
+    if query.chars().count() > 128 {
+        return Err(IpcError::new(ErrorCode::InvalidArg));
+    }
+    let query = query.trim().to_lowercase();
+    let profiles = db
+        .list_for_mount(req.mount.as_deref())
+        .into_iter()
+        .filter(|(_, name)| name.to_lowercase().contains(&query))
+        .map(|(profile_id, display_name)| LensProfileItem {
+            profile_id,
+            display_name,
+        })
+        .collect();
+    Ok(LensListResponse { profiles })
 }
 
 /// REQ-P10-09: quay (`delta`, theo chiều kim đồng hồ) rồi lật ảnh đang hiển thị; `rotate`,
@@ -297,6 +326,27 @@ mod rotate_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lens_list_filters_by_mount_and_query() {
+        let db = LensDb::parse(
+            br"<lensdatabase>
+              <lens><maker>A</maker><model>A 35mm f/2</model><mount>m</mount><cropfactor>1</cropfactor></lens>
+              <lens><maker>A</maker><model>A 50mm f/2</model><mount>m</mount><cropfactor>1</cropfactor></lens>
+            </lensdatabase>",
+        )
+        .expect("db");
+        let mut req = LensListRequest {
+            session_id: "s".into(),
+            mount: Some("m".into()),
+            query: Some(" 50MM ".into()),
+        };
+        let out = lens_list_profiles(&db, &req).expect("list");
+        assert_eq!(out.profiles.len(), 1);
+        assert_eq!(out.profiles[0].profile_id, "lf:A/A 50mm f/2");
+        req.query = Some("x".repeat(129));
+        assert!(lens_list_profiles(&db, &req).is_err());
+    }
 
     #[test]
     fn ipc_request_keys_are_camel_case() {
