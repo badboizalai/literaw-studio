@@ -36,7 +36,12 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 tokio-util = "0.7"
 tracing = "0.1"
 
+[[bench]]
+name = "ipc_guard"
+harness = false
+
 [dev-dependencies]
+criterion = "0.8"
 proptest = "1"
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time", "sync"] }
 tracing-subscriber = { version = "0.3", features = ["registry"] }
