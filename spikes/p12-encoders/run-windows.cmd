@@ -3,7 +3,7 @@ rem Run from the repo root on Windows. One pinned libjpeg-turbo (vcpkg) serves L
 setlocal
 set ROOT=C:\Users\Admin\Project\wt\p12-vcpkg
 set VCPKG_ROOT=C:\Users\Admin\tools\vcpkg
-%VCPKG_ROOT%\vcpkg.exe install libjpeg-turbo[core,turbojpeg]:x64-windows zlib:x64-windows --classic --x-install-root=%ROOT% >nul || exit /b 1
+%VCPKG_ROOT%\vcpkg.exe install libjpeg-turbo[core,turbojpeg]:x64-windows zlib:x64-windows --classic --x-install-root=%ROOT% || exit /b 1
 git submodule update --init third_party/libraw || exit /b 1
 set PREFIX=%ROOT%\x64-windows
 set CMAKE_PREFIX_PATH=%PREFIX%
