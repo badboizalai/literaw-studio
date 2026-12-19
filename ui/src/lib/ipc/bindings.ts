@@ -85,7 +85,7 @@ export type AppLocaleChanged = {
 export type ChangeSource = "ui" | "undo" | "redo" | "preset" | "auto" | "snapshot" | "reset";
 
 /**  Reason a develop session entered degraded rendering mode (`dev://degraded`). */
-export type DegradeReason = "gpu_lost" | "cpu_fallback" | "low_memory" | "gpu_switch";
+export type DegradeReason = "gpu_lost" | "cpu_fallback" | "low_memory" | "gpu_switch" | "lut_missing" | "ai_unavailable";
 
 /**  Emitted when a develop session degrades (e.g. GPU lost or CPU fallback). */
 export type DevDegraded = {

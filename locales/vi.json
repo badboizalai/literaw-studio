@@ -231,6 +231,36 @@
       }
     },
     "curve": {
+      "param_highlights": {
+        "label": "Đường cong: Sáng",
+        "tooltip_short": "Chỉnh vùng sáng nhất của đường cong tham số.",
+        "tooltip_long": "Đẩy hoặc kéo riêng vùng sáng nhất của đường cong. Khi nào dùng: Cứu vùng gần cháy hoặc làm điểm sáng nổi hơn. Giá trị thường dùng: −20 đến +20. Lưu ý: Tăng mạnh dễ mất chi tiết váy trắng, da bóng.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "param_lights": {
+        "label": "Đường cong: Sáng vừa",
+        "tooltip_short": "Chỉnh vùng sáng vừa của đường cong tham số.",
+        "tooltip_long": "Đẩy hoặc kéo vùng sáng vừa, nơi thường chứa màu da. Khi nào dùng: Làm mặt sáng hơn mà ít ảnh hưởng điểm sáng nhất. Giá trị thường dùng: −20 đến +20. Lưu ý: Tăng quá làm da phẳng, mất khối.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "param_darks": {
+        "label": "Đường cong: Tối vừa",
+        "tooltip_short": "Chỉnh vùng tối vừa của đường cong tham số.",
+        "tooltip_long": "Đẩy hoặc kéo vùng tối vừa như tóc, quần áo sẫm, nền. Khi nào dùng: Mở sáng nhẹ hoặc tăng độ đậm cho ảnh. Giá trị thường dùng: −20 đến +20. Lưu ý: Nâng nhiều làm ảnh nhạt, giảm tương phản.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "param_shadows": {
+        "label": "Đường cong: Tối",
+        "tooltip_short": "Chỉnh vùng tối nhất của đường cong tham số.",
+        "tooltip_long": "Đẩy hoặc kéo riêng vùng tối nhất của đường cong. Khi nào dùng: Lấy lại chi tiết trong bóng hoặc làm đen sâu hơn. Giá trị thường dùng: −20 đến +20. Lưu ý: Nâng nhiều làm lộ nhiễu.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "param_splits": {
+        "label": "Điểm chia vùng",
+        "tooltip_short": "Đổi ranh giới giữa 4 vùng của đường cong tham số.",
+        "tooltip_long": "Ba điểm chia quyết định mỗi thanh Sáng, Sáng vừa, Tối vừa, Tối tác động đến khoảng tông nào. Khi nào dùng: Vùng cần chỉnh nằm lệch khỏi mặc định 25/50/75 %. Giá trị thường dùng: Giữ mặc định, chỉ dịch ±5–10 %. Lưu ý: Ép vùng quá hẹp làm chuyển tông gắt.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
       "point": {
         "label": "Đường cong điểm",
         "tooltip_short": "Kéo đường cong để chỉnh sáng-tối và tạo hiệu ứng phim.",
