@@ -19,7 +19,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-HSL-006 (size/offset naga; `is_identity(default)`)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Review (PR pending) — naga pass; core unit test chưa chạy trên máy này
 
 ## T-P07-02 — `BandCenters::compute` + `band_weights` + `chroma_gate`
 - **Refs:** REQ-P07-02, REQ-P07-03, REQ-P07-04, REQ-P07-09, AC-P07-01, AC-P07-02, AC-P07-06

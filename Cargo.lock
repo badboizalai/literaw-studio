@@ -2402,6 +2402,7 @@ name = "literaw-gpu"
 version = "0.1.0"
 dependencies = [
  "literaw-color",
+ "naga",
 ]
 
 [[package]]
