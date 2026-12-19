@@ -200,7 +200,7 @@ impl NativeSurface {
             ..Default::default()
         }));
         self.queue.submit([enc.finish()]);
-        frame.present();
+        self.queue.present(frame);
         Ok(t0.elapsed())
     }
 }
