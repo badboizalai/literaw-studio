@@ -139,7 +139,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** Δ = 0 ⇒ identity (≤ 1e-5 EV); ảnh phẳng ⇒ = guided pointwise; TC-GOLD-TONE-003 (llf, CPU) halo ≤ 3; tile (mức ≥ 3 toàn ảnh) vs full
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #85)
 
 ## T-P05-14 — N08 LLF GPU (`llf_gauss_down`, `llf_remap_lap`, `llf_accum`, `llf_collapse`) + tile + perf
 - **Refs:** REQ-P05-12, -20, §5 spec, IMP-GPU-009
