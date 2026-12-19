@@ -2369,7 +2369,9 @@ name = "literaw-color"
 version = "0.1.0"
 dependencies = [
  "blake3",
+ "bytemuck",
  "proptest",
+ "serde",
  "thiserror 2.0.21",
  "tracing",
 ]
@@ -2402,6 +2404,7 @@ name = "literaw-gpu"
 version = "0.1.0"
 dependencies = [
  "literaw-color",
+ "naga",
 ]
 
 [[package]]
@@ -2413,8 +2416,10 @@ dependencies = [
  "literaw-color",
  "literaw-core",
  "proptest",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
+ "specta",
  "thiserror 2.0.21",
  "tracing",
  "windows-sys 0.61.2",

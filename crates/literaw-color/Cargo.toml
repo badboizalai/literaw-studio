@@ -9,6 +9,8 @@ publish.workspace = true
 
 [dependencies]
 blake3 = "1"
+bytemuck = { version = "1", features = ["derive"] }
+serde = { workspace = true }
 thiserror = { workspace = true }
 tracing = "0.1"
 

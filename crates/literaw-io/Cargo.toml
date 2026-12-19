@@ -11,7 +11,9 @@ publish.workspace = true
 literaw-color = { workspace = true }
 literaw-core = { workspace = true }
 serde = { workspace = true }
+schemars = { workspace = true }
 serde_json = { workspace = true }
+specta = { workspace = true }
 thiserror = { workspace = true }
 tracing = "0.1"
 

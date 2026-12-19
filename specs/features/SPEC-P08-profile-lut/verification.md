@@ -21,7 +21,7 @@ date:
 | AC-P08-10 | REQ-P08-15, -16 | TC-INT-PIPE-006, TC-INT-PIPE-019, TC-GOLD-PRF-002 | Chưa chạy | |
 | AC-P08-11 | REQ-P08-17 | TC-PERF-PRF-001 | Chưa chạy | |
 | AC-P08-12 | REQ-P08-30 | TC-GOLD-PRF-001 (mở rộng `color_stack`), TC-UNIT-PARAM-008, TC-UNIT-PRF-008 | Chưa chạy | |
-| (contract) | uniform layout | TC-UNIT-PRF-007 | Chưa chạy | |
+| (contract) | uniform layout | TC-UNIT-PRF-007 | Đạt (3/3 `look_layout`, Linux cục bộ; schema `LutRecord` chưa so với contract) | `cargo test -p literaw-gpu --test look_layout` |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
