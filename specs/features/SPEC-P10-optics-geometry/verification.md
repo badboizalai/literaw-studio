@@ -15,7 +15,7 @@ date:
 | AC-P10-04 | REQ-P10-06 | TC-GOLD-OPT-001 | Chưa chạy | |
 | AC-P10-05 | REQ-P10-07 | TC-UNIT-OPT-003 | Chưa chạy | |
 | AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Pass (CPU/tham số; chưa kiểm render) | `cargo test -p literaw-core --test geom_orientation --test geom_crop`; `cargo test -p literaw-app` (`geom_rotate`: 1 entry History mỗi lần) |
-| AC-P10-07 | REQ-P10-10, -11, -12, -17 | TC-UNIT-GEO-002, TC-GOLD-GEO-001 | Một phần (tỉ lệ REQ-12 xanh; SYN-GRID/GPU chờ task sau) | `cargo test -p literaw-core --test geom_crop` (TC-UNIT-GEO-002) |
+| AC-P10-07 | REQ-P10-10, -11, -12, -17 | TC-UNIT-GEO-002, TC-GOLD-GEO-001 | Một phần (tỉ lệ REQ-12 và H/H⁻¹ REQ-10 xanh; SYN-GRID/GPU chờ task sau) | `cargo test -p literaw-core --test geom_crop --test geom_frames` (TC-UNIT-GEO-002); `H[2][2] = 1` chuẩn hóa ở tọa độ gốc tâm, trước `T_c` |
 | AC-P10-08 | REQ-P10-13, -14 | TC-UNIT-GEO-003 | Chưa chạy | |
 | AC-P10-09 | REQ-P10-15, -16 | TC-UNIT-GEO-004 | Chưa chạy | |
 | AC-P10-10 | REQ-P10-18 | TC-UNIT-GEO-005 | Chưa chạy | |

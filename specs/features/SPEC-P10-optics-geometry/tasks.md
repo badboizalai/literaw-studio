@@ -49,7 +49,7 @@ status: Active
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-GEO-002 (đường dọc hội tụ được làm song song với v phù hợp; H·H⁻¹ = I ≤ 1e-9)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #137)
 
 ## T-P10-05 — Parser DB lensfun XML (quick-xml, không DTD/entity) + fuzz
 - **Refs:** REQ-P10-01, AC-P10-01, NFR-032
