@@ -8,7 +8,7 @@
 .EXAMPLE
   ./tools/ci/with-libraw-path.ps1 -- target\release\examples\decode_report.exe --version
 #>
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$LibRawDir = "",
 
