@@ -34,11 +34,9 @@ pub enum AiError {
     Runtime(String),
 }
 
-/// O2 WinML probe placeholder (feature `winml`, Windows only). Not implemented: see `WINML_NOTES.md` for the
-/// researched call paths and the test plan. Returns an explicit error so the harness reports "not concluded".
+/// O2 WinML probe (feature `winml`, Windows only). Activates inbox `Windows.AI.MachineLearning`
+/// WinRT APIs via `windows` crate, resolves DXGI adapters by LUID, and inspects loaded DLLs.
 #[cfg(feature = "winml")]
-pub fn winml_probe() -> Result<(), AiError> {
-    Err(AiError::ProviderUnavailable(
-        "WinML probe not implemented in this spike session (see WINML_NOTES.md)".into(),
-    ))
+pub fn winml_probe() -> Result<backend::winml::WinMlProbeReport, AiError> {
+    backend::winml::probe()
 }

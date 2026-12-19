@@ -3,6 +3,7 @@
 use crate::params::{DemosaicMethod, HlReconstruct};
 use bytemuck::{Pod, Zeroable};
 
+pub mod falsecolor;
 pub mod markesteijn;
 pub mod normalize;
 pub mod pad;

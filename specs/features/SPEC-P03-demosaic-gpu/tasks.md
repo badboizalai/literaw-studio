@@ -137,7 +137,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-DEMOS-010 (median mạng so sánh = median sắp xếp, proptest), TC-GOLD-DEMOS-002 (M3 ≥ M1 + 0.5 dB), TC-GOLD-DEMOS-003 (maze M3)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #97)
 
 ## T-P03-13 — Markesteijn-3 GPU (phần 1): giả thuyết 8 hướng + green refine 2 lượt
 - **Refs:** REQ-P03-04, IMP-GPU-007

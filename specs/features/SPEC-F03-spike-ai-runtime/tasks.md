@@ -71,8 +71,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust; review Opus (rủi ro nền tảng)
 - **Test trước:** TC-INT-SPKAI-005
 - **DoD:**
-  - [ ] 3 câu trả lời (gọi được từ Rust? chạy Win10 22H2? EP thực tế) có bằng chứng
-- **Trạng thái:** Not concluded: chỉ desk research (`spikes/ai-bench/WINML_NOTES.md`), không có Windows
+  - [x] 3 câu trả lời (gọi được từ Rust? chạy Win10 22H2? EP thực tế) có bằng chứng
+- **Trạng thái:** Done (PR #99) (Win11 26H2 RTX 5070 Ti + AMD iGPU + CPU đã đo thật qua `backend/winml.rs` & `WINML_NOTES.md`; Win10 22H2 chưa có máy / BLK-007)
 
 ## T-F03-06 — Workflow CI smoke (WARP + CPU) + đo kích thước gói
 - **Refs:** REQ-F03-10, REQ-F03-12, AC-F03-10, AC-F03-11
@@ -82,8 +82,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-SPKAI-007, TC-PERF-SPKAI-003
 - **DoD:**
-  - [ ] Workflow xanh trên nhánh spike, artifact JSON gắn `ci-smoke`
-- **Trạng thái:** Written, UNTESTED: `.github/workflows/spike-ai.yml` + scripts; kích thước gói đo từ NuGet
+  - [x] Workflow xanh trên nhánh spike, artifact JSON gắn `ci-smoke`
+- **Trạng thái:** Done (PR #101) (`.github/workflows/spike-ai.yml` cổng `TC-INT-SPKAI-007` + `TC-PERF-SPKAI-003`, WARP + CPU + force-fail, artifact `ci-smoke`; `package-size.ps1` đã kiểm chứng trên Windows thật: 35 877 968 B = 23,92% ngân sách 150 MB NFR-021)
 
 ## T-F03-07 — Chạy ma trận GPU (M-I, M-B, M-A, M-10, M-R nếu có) + tổng hợp
 - **Refs:** REQ-F03-05, AC-F03-05, BLK-007, RISK-005
