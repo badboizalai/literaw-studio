@@ -125,7 +125,7 @@ fn check_rules(s: &ExportSettings, avif_enabled: bool) -> Result<(), Vec<Violati
 }
 
 /// Token grammar of `contracts/filename-template.md` §1.
-fn check_template(template: &str) -> Result<(), &'static str> {
+pub(super) fn check_template(template: &str) -> Result<(), &'static str> {
     let mut rest = template;
     while let Some(i) = rest.find(['{', '}']) {
         let tail = &rest[i..];
