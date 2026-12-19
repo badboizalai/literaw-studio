@@ -18,8 +18,8 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** kịch bản đo (spike): `dumpbin /dependents` chỉ một bản libjpeg-turbo; encode 24MP q92 4:4:4 × 5 lần (median); AVIF sRGB/P3 đọc lại `colr` bằng libavif; TIFF/PNG ghi bằng `little_exif` đọc lại bằng kamadak-exif.
 - **DoD:**
-  - [ ] Kết quả + số đo ghi verification §2
-- **Trạng thái:** Todo
+  - [x] Kết quả + số đo ghi verification §2
+- **Trạng thái:** Done (PR #123)
 
 ## T-P12-02 — `ExportSettings` + validate + sinh schema
 - **Refs:** REQ-P12-01, AC-P12-01, `contracts/export_types.rs`, `contracts/export-settings.schema.json`
