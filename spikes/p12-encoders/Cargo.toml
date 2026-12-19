@@ -1,0 +1,23 @@
+[package]
+name = "p12-encoders"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+license = "LicenseRef-Proprietary"
+publish = false
+description = "SPEC-P12 T-P12-01 timeboxed spike: turbojpeg + LibRaw, ravif ICC, little_exif TIFF/PNG"
+
+[workspace]
+
+[features]
+# Needs cmake + NASM + LibRaw; measured on the Windows host.
+jpeg = ["dep:turbojpeg", "dep:literaw-raw-sys"]
+
+[dependencies]
+kamadak-exif = "0.6"
+literaw-raw-sys = { path = "../../crates/literaw-raw-sys", optional = true }
+little_exif = "0.6.23"
+png = "0.18"
+ravif = { version = "0.13", default-features = false, features = ["threading"] }
+tiff = "0.11"
+turbojpeg = { version = "1.4", default-features = false, features = ["cmake"], optional = true }
