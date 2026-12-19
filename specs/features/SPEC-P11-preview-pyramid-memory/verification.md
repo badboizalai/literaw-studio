@@ -15,7 +15,7 @@ date:
 | AC-P11-02 | REQ-P11-02, -03 | TC-PERF-PYR-001, TC-PERF-PYR-002 | Chưa chạy | |
 | AC-P11-03 | REQ-P11-04 | TC-INT-PYR-001 | Chưa chạy | |
 | AC-P11-04 | REQ-P11-05 | TC-E2E-PYR-001 | Chưa chạy | |
-| AC-P11-05 | REQ-P11-06 | TC-UNIT-PIPE-005, TC-UNIT-PYR-002 | Chưa chạy | |
+| AC-P11-05 | REQ-P11-06 | TC-UNIT-PIPE-005, TC-UNIT-PYR-002 | Đạt | T-P11-03: `cargo test -p literaw-core --test level_table` 4/4 (bảng 99 hàng lưới + bảng tay; WSL, llvmpipe không dùng) |
 | AC-P11-06 | REQ-P11-07, -08 | TC-PERF-PYR-003, TC-INT-PYR-002 | Chưa chạy | |
 | AC-P11-07 | REQ-P11-09 | TC-INT-PYR-003 | Chưa chạy | |
 | AC-P11-08 | REQ-P11-10 | TC-UNIT-PYR-003, TC-INT-PYR-004 | Chưa chạy | |

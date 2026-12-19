@@ -28,8 +28,8 @@ date:
 | AC-P13-17 | REQ-P13-21, -22 | TC-UNIT-SIDE-014, TC-E2E-008 | Một phần: TC-UNIT-SIDE-014 đạt (T-P13-14); TC-E2E-008 chưa chạy | `cargo test -p literaw-io --test sidecar_snapshot` |
 | AC-P13-18 | REQ-P13-23 | TC-UNIT-SIDE-015 | Đạt ở mức lõi (T-P13-CHG4-01 + T-P13-15: `update_meta` không tạo History, `on_image_renamed` di chuyển sidecar + `.bak`, `on_image_trashed_with`/`on_image_trashed` chuyển sidecar + `.bak` qua handler Recycle Bin); nối IPC `lib_set_rating` ở U02 | `cargo test -p literaw-io --lib meta_lifecycle_tests && cargo test -p literaw-io --test sidecar_doc` |
 | AC-P13-19 | REQ-P13-25 | TC-UNIT-SIDE-006, TC-INT-IO-005 | Một phần: TC-UNIT-SIDE-006 đạt (T-P13-05); TC-INT-IO-005 chưa chạy | `cargo test -p literaw-io --test sidecar_write` |
-| AC-P13-20 | REQ-P13-26 | TC-UNIT-SIDE-016 | Một phần: proptest migrate không panic đạt (T-P13-CHG2-02); `too_large`/độ sâu 64 đạt (T-P13-02); fuzz loader 1 giờ chưa chạy | `cargo test -p literaw-io --test sidecar_migrate --test sidecar_load` |
-| AC-P13-21 | NFR-013 | TC-INT-IO-012, TC-PERF-SIDE-001 | Chưa chạy | |
+| AC-P13-20 | REQ-P13-26 | TC-UNIT-SIDE-016 | Một phần: proptest migrate không panic (T-P13-CHG2-02), `too_large`/độ sâu 64 (T-P13-02) đạt; fuzz target `sidecar_load` + `apply_ops` và nightly 10 phút đã thêm (T-P13-16), mới `cargo check`, CHƯA chạy fuzz | `.github/workflows/fuzz.yml` |
+| AC-P13-21 | NFR-013 | TC-INT-IO-012, TC-PERF-SIDE-001 | Một phần: TC-INT-IO-012 đạt (200/200 sidecar đúng). TC-PERF-SIDE-001 đo trên WSL2 (không phải Tier B): sync 200 mean 2,24 s, p95 4,6 s (ngân sách < 3 s) — chưa đạt p95 | `cargo test -p literaw-io --test sidecar_sync`; `cargo bench -p literaw-io --bench sidecar` |
 | AC-P13-22 | NFR-030 | TC-INT-IO-002, TC-E2E-006 | Chưa chạy | |
 | AC-P13-23 | REQ-P13-27, -28, -29 | TC-UNIT-SIDE-021, TC-UNIT-SIDE-022 | Một phần: TC-UNIT-SIDE-022 đạt (T-P13-CHG2-01); TC-UNIT-SIDE-021 chưa chạy | `cargo test -p literaw-io --test sidecar_doc` |
 | AC-P13-24 | REQ-P13-30, -31, -32 | TC-UNIT-SIDE-022, TC-UNIT-SIDE-008 | Một phần: TC-UNIT-SIDE-022 đạt (T-P13-CHG2-01); TC-UNIT-SIDE-008 đạt (T-P13-02) | `cargo test -p literaw-io --test sidecar_doc --test sidecar_load` |
@@ -43,9 +43,9 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Load + migrate 64 KB p95 | ≤ 5 ms | | Tier B | |
-| Ghi 1 sidecar p95 | ≤ 15 ms SSD / ≤ 150 ms SMB | | Tier B | |
-| Sync 200 sidecar | < 3 s | | Tier B | |
+| Load + migrate 64 KB p95 | ≤ 5 ms | 0,80 ms (TC-PERF-SIDE-003) | WSL2 (chưa đo Tier B) | Đạt (máy dev) |
+| Ghi 1 sidecar p95 | ≤ 15 ms SSD / ≤ 150 ms SMB | 27 ms (64 KB, có `.bak`); SMB chưa đo | WSL2 (chưa đo Tier B) | Chưa đạt |
+| Sync 200 sidecar | < 3 s | mean 2,24 s; p95 4,6 s | WSL2 (chưa đo Tier B) | Chưa đạt p95 |
 | Autosave debounce / max-wait | 1 s / 2 s | | CI | |
 | Mất dữ liệu khi kill -9 | ≤ 2 s (≤ 1 s sau khi dừng) | | Win CI | |
 | Undo/redo core p95 | ≤ 2 ms | | Tier B | |
