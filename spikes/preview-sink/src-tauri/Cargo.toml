@@ -28,6 +28,8 @@ tauri-build = { version = "2", optional = true }
 [dependencies]
 bytemuck = { version = "1", features = ["derive"] }
 futures-executor = "0.3"
+# Mode C1/C2 (T-F02-04); dev-only license gate for `qoi` (spec Q6), turbojpeg is BOM #5.
+qoi = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2", features = [], optional = true }
@@ -38,8 +40,10 @@ wgpu = "31"
 
 # Mode B (T-F02-03); same versions tauri/wry already pull in. Dev-only license gate (spec Q6).
 [target.'cfg(windows)'.dependencies]
+# Mode C2 (BOM #5), built from source with CMake. `require-simd` off: hosts without NASM still build.
+turbojpeg = { version = "1", default-features = false, features = ["cmake"] }
 webview2-com = "0.39"
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

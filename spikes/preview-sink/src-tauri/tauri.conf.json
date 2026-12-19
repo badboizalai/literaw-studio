@@ -16,7 +16,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' blob: data:; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; script-src 'self'"
+      "csp": "default-src 'self'; img-src 'self' blob: data: literaw: http://literaw.localhost; connect-src 'self' ipc: http://ipc.localhost literaw: http://literaw.localhost; style-src 'self' 'unsafe-inline'; script-src 'self'"
     }
   }
 }
