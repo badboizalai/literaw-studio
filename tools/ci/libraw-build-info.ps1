@@ -121,7 +121,7 @@ if (Test-Path -LiteralPath $VcpkgManifest) {
         $manifestObj = Get-Content -LiteralPath $VcpkgManifest -Raw | ConvertFrom-Json
         foreach ($dep in @($manifestObj.dependencies)) {
             if ($dep -is [PSCustomObject] -and $dep.name -eq "libraw") {
-                if ($null -ne $dep.features) {
+                if ($null -ne $dep.PSObject.Properties['features'] -and $null -ne $dep.features) {
                     $portFeatures = @($dep.features)
                 }
             }
@@ -212,11 +212,11 @@ $depArray = @($dependents)
 $allDepLower = @($depArray | ForEach-Object { $_.ToLowerInvariant() })
 $allBinLower = @($dllFiles | ForEach-Object { $_.Name.ToLowerInvariant() })
 
-$hasZlib = ($allDepLower | Where-Object { $_ -match '^zlib|^libz' }).Count -gt 0
-$hasJpeg = ($allDepLower | Where-Object { $_ -match '^jpeg|^turbojpeg' }).Count -gt 0
-$hasJasper = ($allDepLower | Where-Object { $_ -match '^jasper' }).Count -gt 0 -or ($allBinLower | Where-Object { $_ -match '^jasper' }).Count -gt 0
-$hasLcms2 = ($allDepLower | Where-Object { $_ -match '^lcms' }).Count -gt 0
-$hasOpenMp = ($allDepLower | Where-Object { $_ -match '^vcomp' }).Count -gt 0
+$hasZlib = @($allDepLower | Where-Object { $_ -match '^zlib|^libz' }).Count -gt 0
+$hasJpeg = @($allDepLower | Where-Object { $_ -match '^jpeg|^turbojpeg' }).Count -gt 0
+$hasJasper = @($allDepLower | Where-Object { $_ -match '^jasper' }).Count -gt 0 -or @($allBinLower | Where-Object { $_ -match '^jasper' }).Count -gt 0
+$hasLcms2 = @($allDepLower | Where-Object { $_ -match '^lcms' }).Count -gt 0
+$hasOpenMp = @($allDepLower | Where-Object { $_ -match '^vcomp' }).Count -gt 0
 
 $info = [ordered]@{
     schema_version     = 1
