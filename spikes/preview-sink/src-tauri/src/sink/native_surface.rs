@@ -11,12 +11,13 @@ use std::num::NonZeroIsize;
 use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
-use windows::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, DeleteObject, RGN_DIFF, SetWindowRgn};
+use windows::Win32::Graphics::Gdi::{
+    CombineRgn, CreateRectRgn, DeleteObject, RGN_DIFF, SetWindowRgn,
+};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GetClientRect, RegisterClassW, SWP_NOACTIVATE,
-    SWP_NOZORDER, SetWindowPos, WINDOW_EX_STYLE, WNDCLASSW, WS_CHILD,
-    WS_CLIPSIBLINGS, WS_VISIBLE,
+    SWP_NOZORDER, SetWindowPos, WINDOW_EX_STYLE, WNDCLASSW, WS_CHILD, WS_CLIPSIBLINGS, WS_VISIBLE,
 };
 use windows::core::w;
 
@@ -264,7 +265,8 @@ mod live {
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         DispatchMessageW, HWND_BOTTOM, HWND_TOP, HWND_TOPMOST, MSG, PM_REMOVE, PeekMessageW,
-        SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, TranslateMessage, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
+        SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, TranslateMessage, WS_CLIPCHILDREN,
+        WS_OVERLAPPEDWINDOW,
     };
     use windows::core::{HSTRING, Interface, PCWSTR, PWSTR};
 
