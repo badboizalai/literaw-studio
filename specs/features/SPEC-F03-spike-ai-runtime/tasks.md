@@ -50,7 +50,7 @@ flowchart LR
 - **DoD:**
   - [x] O3 chạy trên WSL + Windows; O1 chạy trên 1 máy Windows có GPU; parity khớp T-F03-02
   - [x] Chạy khi chặn mạng cho kết quả giống (TC-INT-SPKAI-006)
-- **Trạng thái:** Done (Windows RTX 5070 Ti + AMD Radeon iGPU DirectML + Windows/WSL CPU đã đo, xem `verification.md` §2.3–2.4)
+- **Trạng thái:** Done (PR #94) (Windows RTX 5070 Ti + AMD Radeon iGPU DirectML + Windows/WSL CPU đã đo, xem `verification.md` §2.3–2.4)
 
 ## T-F03-04 — Backend O4 `tract`
 - **Refs:** REQ-F03-08, AC-F03-08
