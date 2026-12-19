@@ -19,7 +19,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-CRV-007 (size_of `CurveParamsGpu` = 32; offset = naga reflect; `is_identity(default)` = true)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done
 
 ## T-P06-02 — `literaw-color::curvespace` Π / Π⁻¹ (CPU) + `perceptual_luma` / `perceptual_luma_inv`
 - **Refs:** REQ-P06-01, REQ-P06-02, REQ-P06-14, AC-P06-01, plan §2.3

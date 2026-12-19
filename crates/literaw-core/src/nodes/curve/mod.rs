@@ -24,6 +24,7 @@ pub const CURVE_CONSTS: CurveConsts = CurveConsts {
 
 /// Đồng nhất khi mọi mảng điểm rỗng, parametric = 0 và lift_blacks = 0 (REQ-P06-10).
 /// splits không ảnh hưởng khi các hệ số a đều bằng 0.
+#[must_use]
 pub fn is_identity(c: &Curve) -> bool {
     let p = &c.parametric;
     c.rgb.is_empty()
