@@ -18,8 +18,8 @@ date:
 | AC-P12-05 | REQ-P12-05, -06 | TC-INT-IO-009, TC-INT-EXP-003 | Chưa chạy | |
 | AC-P12-06 | REQ-P12-07 | TC-INT-EXP-004 | Chưa chạy | |
 | AC-P12-07 | REQ-P12-08, -09 | TC-GOLD-EXP-001, TC-INT-IO-009 | Chưa chạy | |
-| AC-P12-08 | REQ-P12-10 | TC-UNIT-EXP-002, TC-INT-IO-009 | Chưa chạy | |
-| AC-P12-09 | REQ-P12-11 | TC-INT-EXP-005 | Chưa chạy | |
+| AC-P12-08 | REQ-P12-10 | TC-UNIT-EXP-002, TC-INT-IO-009 | Một phần: TC-UNIT-EXP-002 đạt (blob EXIF/XMP của `MetadataWriter`, 4 chính sách, đọc lại bằng kamadak-exif; bảng Rust khớp `metadata-mapping.md` §1–§2). Nhúng vào tệp thật + exiftool (TC-INT-IO-009) chờ encoder T-P12-07/08 | `cargo test -p literaw-io --test export_metadata` |
+| AC-P12-09 | REQ-P12-11 | TC-INT-EXP-005 | Một phần: byte EXIF/XMP mọi chính sách không chứa đường dẫn/"Hạnh"/"HANH-PC"/MakerNote/IFD1. Quét tệp xuất và log/event của job chờ T-P12-10 | `cargo test -p literaw-io --test export_metadata` |
 | AC-P12-10 | REQ-P12-12, -13 | TC-UNIT-EXP-003, TC-GOLD-EXP-002 | Một phần: TC-UNIT-EXP-003 đạt (bảng 65 dòng + 3 proptest); TC-GOLD-EXP-002 chưa làm | `cargo test -p literaw-io --test export_size_table` |
 | AC-P12-11 | REQ-P12-14 | TC-GOLD-EXP-003 | Chưa chạy | |
 | AC-P12-12 | REQ-P12-15 | TC-UNIT-IO-002, TC-UNIT-EXP-004 | Đạt ở `literaw-io` (bảng > 80 trường hợp, giới hạn 240 đơn vị UTF-16, NFC); chạy trên Linux | `cargo test -p literaw-io --test export_naming` |
