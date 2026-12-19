@@ -35,7 +35,7 @@ date:
 | AC-P13-24 | REQ-P13-30, -31, -32 | TC-UNIT-SIDE-022, TC-UNIT-SIDE-008 | Một phần: TC-UNIT-SIDE-022 đạt (T-P13-CHG2-01); TC-UNIT-SIDE-008 đạt (T-P13-02) | `cargo test -p literaw-io --test sidecar_doc --test sidecar_load` |
 | AC-P13-25 | REQ-P13-34, -35, -38 | TC-UNIT-SIDE-016, -020, -023, -024 | Đạt (T-P13-CHG2-02; TC-UNIT-SIDE-024 bổ sung ở T-P13-CHG4-01) | `cargo test -p literaw-io --test sidecar_migrate` |
 | AC-P13-26 | REQ-P13-36, -37, -39, -40 | TC-UNIT-SIDE-025 | Đạt một phần (T-P13-CHG6-01): còn thiếu 1 entry History/op, thứ tự layer DEC-074, resolve `none` + `warn` cho `context_id` đã gỡ | `cargo test -p literaw-io --test sidecar_migrate` |
-| AC-P13-27 | REQ-P13-41, -42 | TC-UNIT-SIDE-026 (đề xuất), TC-INT-BAT (U08) | Chưa chạy | |
+| AC-P13-27 | REQ-P13-41, -42 | TC-UNIT-SIDE-026 (đề xuất), TC-INT-BAT (U08) | Một phần: TC-UNIT-SIDE-026 đạt (T-P13-CHG8-01: `apply_batch_patch`, `undo_batch`, round-trip, giữ trường lạ, loader cũ bỏ qua, `edited_after_batch`); TC-INT-BAT (U08) chưa chạy | `cargo test -p literaw-io --lib batch_tests` |
 | AC-P13-28 | REQ-P13-43 | TC-UNIT-SIDE-027 (đề xuất) | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-SIDE-007…016 (016 = fuzz, loại F; mở rộng proptest `migrate_v1_to_v2`/`v2_to_v3`), TC-UNIT-SIDE-020 (migrate face_index), -021 (ghép faceId/IoU/unbound), -022 (round-trip v2/v3 + `maskset_hash`), -023 (mở v2/v3 bởi app cũ → readonly), -024 (migrate rating −1 → reject), -025 (heal ≤ 1000 op, retouch nguyên, `context_id`), -026 (`last_batch_id`: round-trip, giữ trường lạ, `edited_after_batch`), TC-INT-IO-016, TC-PERF-SIDE-001…003.
