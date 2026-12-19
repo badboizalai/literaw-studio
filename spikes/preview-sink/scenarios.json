@@ -1,0 +1,44 @@
+{
+  "$comment": "SPEC-F02 benchmark scenarios (plan §2.3). Harness reads this file; results follow bench-result.schema.json.",
+  "version": 1,
+  "warmup_runs": 1,
+  "runs_per_cell": 3,
+  "input_rate_hz": 60,
+  "resolutions": {
+    "R1": { "w": 1920, "h": 1080 },
+    "R2": { "w": 2560, "h": 1440, "gate": true },
+    "R3": { "w": 3840, "h": 2160 }
+  },
+  "gpu_load": {
+    "calibrate": true,
+    "levels_ms": [8, 15],
+    "alt_buffer_mp": [24, 61]
+  },
+  "modes": ["B", "C1", "C2", "C3", "A"],
+  "machines": {
+    "M-A": { "tier": "A", "example_gpu": "RTX 3060 / RX 6600+", "required": false },
+    "M-B": { "tier": "B", "example_gpu": "GTX 1650 / Iris Xe / Radeon 680M", "required": true },
+    "M-C": { "tier": "B/C", "example_gpu": "i5 gen10 + UHD 630 (target machine 01_ARCH §6.2)", "required": true },
+    "M-W": { "tier": "dev", "example_gpu": "WSLg WebKitGTK (Mode C only)", "required": false }
+  },
+  "scenarios": {
+    "S1": { "name": "slider-drag", "inputs": 600, "render_scale": 1.0, "gates": ["G1", "G2", "G3"] },
+    "S2": { "name": "slider-drag-half-res", "inputs": 600, "render_scale": 0.5, "gates": ["G1"] },
+    "S3": { "name": "pan-zoom-webgl-only", "duration_s": 10, "round_trip": false },
+    "S4": { "name": "brush-dirty-rect", "inputs": 600, "dirty": { "w": 256, "h": 256 }, "optional": true },
+    "S5": { "name": "idle", "duration_s": 60, "gates": ["G5"] },
+    "S6": { "name": "soak", "duration_s": 300, "base": "S1", "gates": ["G6"] }
+  },
+  "validation": { "frames": 300, "checksum_region": { "w": 256, "h": 256 }, "barcode": { "x": 0, "y": 0, "cell_px": 8, "bits": 32 } },
+  "minimum_matrix_in_timebox": [
+    { "modes": ["B", "C1", "C3"], "scenarios": ["S1", "S5"], "resolutions": ["R2"], "machines": ["M-B", "M-C"] }
+  ],
+  "gates": {
+    "G1": { "metric": "e2e_ms.p95", "op": "<=", "value": 33, "where": { "scenario": "S1", "res": "R2", "machine": "M-B" } },
+    "G2": { "metric": "display_fps.median", "op": ">=", "value": 30, "where": { "scenario": "S1", "res": "R2", "machine": "M-C" } },
+    "G3": { "metric": "stages.readback_ms.p95", "op": "<=", "value": 8, "where": { "scenario": "S1", "res": "R2", "machine": "M-C" } },
+    "G4": { "metric": "validation.bad_frames", "op": "==", "value": 0 },
+    "G5": { "metric": "mem.delta_vs_baseline_mb", "op": "<=", "value": 80, "where": { "scenario": "S5", "res": "R2" }, "proposed": true },
+    "G6": { "metric": "mem.growth_pct", "op": "<", "value": 5, "where": { "scenario": "S6" } }
+  }
+}
