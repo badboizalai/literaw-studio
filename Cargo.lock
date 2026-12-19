@@ -2498,6 +2498,7 @@ dependencies = [
  "literaw-testkit",
  "naga",
  "proptest",
+ "quick-xml",
  "rayon",
  "schemars 1.2.3",
  "serde",

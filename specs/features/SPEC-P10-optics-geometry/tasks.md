@@ -59,7 +59,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-OPT-001
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #140)
 
 ## T-P10-06 — Matcher EXIF → profile (điểm, ngưỡng, hòa)
 - **Refs:** REQ-P10-02, plan §2.3
