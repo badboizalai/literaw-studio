@@ -34,7 +34,7 @@ date:
 |---|---|---|---|---|
 | Round-trip `app_ping` p95 / p99 | ≤ 1 ms / ≤ 3 ms | Chưa đo: harness `node-harness` không gọi `app_ping` (chỉ no-op); cần harness Vitest trong webview | Tier B (Win, RTX 5070 Ti host) | Chưa đo |
 | Overhead `ipc_guard` | ≤ 20 µs | criterion Windows: noop 179.6 ns; có request payload 182.6 ns (`ipc_guard` bench, `--locked`) | Win (host Tier B) | Đạt |
-| Channel 4 MB | ≥ 200 MB/s | Rust criterion `send_100x4mb`: 55.7 ms / 400 MB ≈ 7.0 GiB/s (sink đếm byte, không qua webview). TS parse-only (Node 22.22.1, Win): 5 285 MB/s | Win (host Tier B) | Một phần (không đo qua webview) |
+| Channel 4 MB | ≥ 200 MB/s | Rust criterion `send_100x4mb`: 55.7 ms / 400 MB ≈ 7.0 GiB/s (sink đếm byte, không qua webview). TS parse-only (Node 22.22.1, Win, 2 lần chạy): 5 285 và 7 706 MB/s | Win (host Tier B) | Một phần (không đo qua webview) |
 | Trả `jobId` p95 | ≤ 20 ms | | Tier B | |
 | Hủy job p95 | ≤ 200 ms | | Tier B | |
 | `bindings.ts` gzip | ≤ 40 KB | | CI | |
