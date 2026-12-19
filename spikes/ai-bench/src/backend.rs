@@ -1,5 +1,8 @@
 //! Backend abstraction (draft of `InferenceBackend`, contracts/inference-backend.md) for the spike:
-//! O3 = `ort` CPU EP, O1 = `ort` + DirectML EP (feature `directml`, Windows), O4 = `tract`.
+//! O3 = `ort` CPU EP, O1 = `ort` + DirectML EP (feature `directml`, Windows), O2 = WinML (feature `winml`, Windows), O4 = `tract`.
+#[cfg(feature = "winml")]
+pub mod winml;
+
 use std::{
     collections::BTreeMap,
     fs,
@@ -15,6 +18,7 @@ use crate::AiError;
 pub enum BackendKind {
     OrtCpu,
     OrtDirectMl,
+    WinMl,
     Tract,
 }
 
@@ -23,6 +27,7 @@ impl BackendKind {
         match s {
             "ort-cpu" | "O3" => Some(Self::OrtCpu),
             "ort-dml" | "O1" => Some(Self::OrtDirectMl),
+            "winml" | "O2" => Some(Self::WinMl),
             "tract" | "O4" => Some(Self::Tract),
             _ => None,
         }
@@ -31,6 +36,7 @@ impl BackendKind {
         match self {
             Self::OrtCpu => "O3-ort-cpu",
             Self::OrtDirectMl => "O1-ort-directml",
+            Self::WinMl => "O2-winml",
             Self::Tract => "O4-tract",
         }
     }
@@ -184,7 +190,9 @@ impl OrtRuntime {
                 b = register_directml(b, device_id)?;
                 "DmlExecutionProvider".to_owned()
             }
-            BackendKind::Tract => return Err(AiError::Runtime("not an ORT backend".into())),
+            BackendKind::Tract | BackendKind::WinMl => {
+                return Err(AiError::Runtime("not an ORT backend".into()));
+            }
         };
         let s = b.commit_from_file(model).map_err(rt)?;
         Ok((s, provider))
@@ -382,6 +390,14 @@ mod tests {
             check_finite(&[vec![f32::INFINITY]]),
             Err(AiError::NonFinite)
         ));
+    }
+
+    // TC-INT-SPKAI-005: BackendKind parses O2 / winml to O2-winml schema name
+    #[test]
+    fn backend_kind_parses_winml() {
+        assert_eq!(BackendKind::parse("winml"), Some(BackendKind::WinMl));
+        assert_eq!(BackendKind::parse("O2"), Some(BackendKind::WinMl));
+        assert_eq!(BackendKind::WinMl.schema_name(), "O2-winml");
     }
 
     #[test]
