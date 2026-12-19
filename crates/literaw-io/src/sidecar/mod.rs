@@ -7,7 +7,11 @@ mod schema;
 mod write;
 
 pub use doc::*;
-pub use history::{ParamChangeLite, PatchError, apply_ops, inverse_ops, ops_from_change};
+pub use history::{
+    COALESCE_WINDOW, HISTORY_MIN_ENTRIES, HISTORY_PERSIST_DEFAULT, HISTORY_PERSIST_MAX,
+    HISTORY_RAM_BYTES, ParamChangeLite, PatchError, RecordResult, apply_ops, inverse_ops,
+    ops_from_change,
+};
 pub use load::{LoadWarning, Loaded, MAX_SIDECAR_BYTES, load};
 pub use migrate::*;
 pub use schema::{SIDECAR_SCHEMA_JSON, SIDECAR_SCHEMA_VERSION};
