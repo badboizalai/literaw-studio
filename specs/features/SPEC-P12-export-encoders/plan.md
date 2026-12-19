@@ -1,8 +1,8 @@
 ---
 id: PLAN-P12
 spec: SPEC-P12
-status: Draft
-version: 0.2
+status: Approved
+version: 0.3
 ---
 # Kế hoạch kỹ thuật — SPEC-P12
 
@@ -15,7 +15,7 @@ version: 0.2
 | 2.2 Không ghi đè im lặng | Đạt | `rename` mặc định; ghi đè chỉ sau lựa chọn rõ (BR-019). |
 | 3.x Hiệu năng | Đạt | NFR-006/007 có TC-PERF; phân rã dùng số đo F01. |
 | 4 Chất lượng ảnh | Đạt | ΔE vs N18, preview ≈ export, sharpen không halo (golden). |
-| 9 License | Đạt có điều kiện | Chỉ thư viện BOM §16 #2/#5/#16; HEIF/WebP ngoài phạm vi (Q-P12-01/02). |
+| 9 License | Đạt có điều kiện | Chỉ thư viện BOM §16 #2/#5/#16; HEIF ngoài 1.0, WebP hoãn v1.x (DEC-047); libjpeg-turbo một bản ghim chung với LibRaw (DEC-051). |
 | 12.1 Tin cậy | Đạt | Ghi nguyên tử, lỗi từng ảnh không dừng job, hết đĩa tạm dừng hỏi. |
 | 13 SDD | Đạt | Contracts trước code; schema sinh từ Rust. |
 
@@ -32,23 +32,23 @@ flowchart LR
   ENC --> COMMIT["fsync + rename nguyên tử\n(NameGenerator.resolve lần cuối)"]
   JOB -- "job://progress|done|failed|cancelled" --> UI
 ```
-Vị trí mã: `crates/literaw-io/src/export/{settings.rs,validate.rs,size.rs,naming.rs,metadata/{read.rs,write.rs,xmp.rs},encode/{jpeg.rs,tiff.rs,png.rs,avif.rs,atomic.rs}}`, `crates/literaw-pipeline/src/nodes/n19_sharpen.rs` + `crates/literaw-gpu/src/kernels/n19_sharpen.wgsl`, `crates/literaw-app/src/export/{job.rs,estimate.rs,presets.rs}`, `crates/literaw-app/src/commands/exp.rs`, `ui/src/lib/export/**`.
+Vị trí mã: `crates/literaw-io/src/export/{settings.rs,validate.rs,size.rs,naming.rs,metadata/{read.rs,write.rs,xmp.rs},encode/{jpeg.rs,tiff.rs,png.rs,avif.rs,atomic.rs}}`, `crates/literaw-core/src/nodes/output_sharpen.rs` + `crates/literaw-gpu/shaders/output/sharpen.wgsl` (theo cây node/shader đã merge — không có crate `literaw-pipeline`), `crates/literaw-app/src/export/{job.rs,pipeline.rs,pause.rs,estimate.rs,presets.rs}`, command `exp_*` trong `crates/literaw-app/src/ipc/commands.rs` (DEC-162: `pub` command trong `ipc::commands`), `ui/src/lib/export/**`. `RowSink`/`TileExporter`/`ExportRender` lấy từ SPEC-P11 (`contracts/pyramid_types.rs`; vị trí crate theo P11 khi Approved).
 
 ### 2.2 Job và song song (REQ-P12-02, -17…-21)
 - Một `Job` = danh sách `(imageId, paramsSnapshot)`; params lấy từ `paramsSnapshot` của `exp_start` nếu có (U08 hàng đợi bền, REQ-P12-29), nếu không từ session mở (snapshot `ParamStore` theo `paramsVersion`) hoặc đọc sidecar qua P13 (không mở session UI). Pause/cancel hủy ảnh dở + xóa `.literaw-tmp` ≤ 2 s, resume xuất lại ảnh dở từ đầu (REQ-P12-30).
 - Pipeline 3 tầng giữa ảnh: decode(n+2) ‖ render GPU(n+1) ‖ encode+ghi(n) với kênh bounded; encode song song tối đa 2 (giảm 1 khi RAM khả dụng < 3 GB). Ước tính RAM 24MP: mosaic 2 × 48 MB + LibRaw 60 MB + dải P11 + bộ đệm encode (JPEG 2048 px ≈ 12 MB; TIFF 61MP 16-bit theo strip ≈ 30 MB) ≪ 2,5 GB.
 - Hủy: `CancellationToken` chung → P11 dừng ≤ 200 ms; encoder kiểm token mỗi dải; `abort` xóa tệp tạm.
-- Lỗi từng ảnh → `FailedItem`; lỗi ghi hệ thống (đĩa/quyền) → trạng thái `Paused{reason}` + event (Q-P12-08) chờ `exp_resume_after_error`.
+- Lỗi từng ảnh → `FailedItem`; lỗi ghi hệ thống (đĩa/quyền) → `JobHandle::pause(JobPauseReason::{Disk,Permission})` phát `job://paused{jobId, reason}` (F04 đã merge, DEC-049) chờ `exp_resume_after_error`; xung đột `ask` → `JobPauseReason::Conflict`, chi tiết `{imageId, candidateName}` qua `exp_pending_prompt{jobId}` (không đưa tên tệp vào event — REQ-P12-28), trả lời bằng `exp_resolve_conflict`.
 
 ### 2.3 Encoder (REQ-P12-05…-08)
-- JPEG: `turbojpeg` (libjpeg-turbo 3.x) nén từ buffer 8-bit toàn ảnh do encoder gom từ các dải (2048 px ≈ 12 MB; 24MP full ≈ 72 MB; 102MP ≈ 306 MB — vẫn trong giới hạn RAM job, không cần API scanline). ICC: `tj3SetICCProfile` nếu crate hỗ trợ, ngược lại chèn APP2 thủ công sau SOI/APP1.
+- JPEG: `turbojpeg` (libjpeg-turbo 3.x — một bản ghim dùng chung với LibRaw, DEC-051) nén từ buffer 8-bit toàn ảnh do encoder gom từ các dải (2048 px ≈ 12 MB; 24MP full ≈ 72 MB; 102MP ≈ 306 MB — vẫn trong giới hạn RAM job, không cần API scanline). ICC: `tj3SetICCProfile` nếu crate hỗ trợ, ngược lại chèn APP2 thủ công sau SOI/APP1.
 - TIFF: crate `tiff` (phụ thuộc của `image`, BOM #5) — ghi strip theo dải, predictor ngang cho LZW/Deflate, tag 34675 ICC, tag 700 XMP, ExifIFD qua little_exif hoặc writer IFD tối thiểu.
 - PNG: crate `png` (phụ thuộc của `image`) — 16-bit big-endian, `iCCP`, `eXIf`, `iTXt`; ghi theo dòng (`StreamWriter`).
-- AVIF: `ravif` cần ảnh đầy đủ RGBA trong RAM; flag `export-avif`; tốc độ 6; 10-bit từ dải 16-bit.
+- AVIF: `ravif` cần ảnh đầy đủ RGBA trong RAM; flag `export-avif`; tốc độ 6; 10-bit từ dải 16-bit; chỉ `srgb`/`displayP3` với nclx (CICP) + ICC nếu `ravif` hỗ trợ (Q-P12-03).
 - Ghi nguyên tử: `CreateFileW` tệp tạm `FILE_ATTRIBUTE_HIDDEN` → `FlushFileBuffers` → `MoveFileExW(MOVEFILE_WRITE_THROUGH)` (thêm `REPLACE_EXISTING` chỉ khi ghi đè được chấp nhận).
 
 ### 2.4 Resize + sharpen (REQ-P12-12…-14)
-- `output_size` thuần (bảng test) → `ExportRender{out_w,out_h,resample:Lanczos3}` cho P11; N17 gộp crop + resize (Q-P12-04).
+- `output_size` thuần (bảng test) → `ExportRender{out_w,out_h,resample:Lanczos3}` cho P11; N17 gộp crop + resize (DEC-046).
 - N19 GPU: chuyển L (Oklab) → Gaussian tách được σ theo bảng (× PPI/300 khi DPI > 300 cho in) → `d = L − blur`; ngưỡng nhiễu mềm `t = 0,004`; lực theo mức; giới hạn overshoot: kẹp `L_out` trong `[min_3×3 − 0,03, max_3×3 + 0,03]` (≈ ΔL* 3); mask da (nếu có) giảm lực `1 − 0,7·w`. Halo khai báo `3σ` (02 §3.2) cho `TilePlanner`.
 - Tham chiếu CPU f64 cho golden.
 
@@ -70,7 +70,7 @@ Vị trí mã: `crates/literaw-io/src/export/{settings.rs,validate.rs,size.rs,na
 
 ## 3. Contracts
 - `contracts/export_types.rs`, `contracts/export-settings.schema.json` (sinh), `contracts/export-presets.default.json`, `contracts/filename-template.md`, `contracts/metadata-mapping.md`.
-- Dùng: SPEC-P11 `contracts/pyramid_types.rs` (`RowSink`, `ExportRender`), SPEC-P04 `contracts/color_types.rs` (`OutputTarget`), SPEC-F04 `contracts/events.md`, `error-codes.json`.
+- Dùng: SPEC-P11 `contracts/pyramid_types.rs` (`RowSink`, `ExportRender`), SPEC-P04 `contracts/color_types.rs` (`OutputTarget`, `icc_bytes_for`), SPEC-F04 `contracts/events.md` (`job://*`, `JobKind::{ExportSingle,ExportBatch}`, `JobPauseReason`), `error-codes.json` (`E_INVALID_ARG`, `E_EXPORT_DISK`, `E_PERMISSION`, `E_PRESET_INVALID`, `E_CANCELLED`, `E_UNKNOWN`), SPEC-P02 `contracts/params.schema.json` (`params/2` cho `paramsSnapshot`).
 
 ## 4. Chiến lược kiểm thử
 | Lớp | Nội dung | TC |
@@ -83,10 +83,10 @@ Vị trí mã: `crates/literaw-io/src/export/{settings.rs,validate.rs,size.rs,na
 Công cụ đọc lại: libjpeg-turbo/libtiff/libpng qua crate tương ứng, WIC qua PowerShell trên runner Windows; exiftool chỉ dùng trong CI làm công cụ kiểm (dev-only, không phân phối).
 
 ## 5. Rollout
-- Feature flag `export-avif` (tắt mặc định 1.0 tới khi Q-P12-01/03 chốt).
+- Feature flag `export-avif` (tắt mặc định 1.0 — DEC-047; khi bật chỉ `srgb`/`displayP3` — Q-P12-03).
 - Settings `export.*` (06 §7): thêm `metadata_policy` (ánh xạ từ `strip_gps`), `last_settings` (JSON `ExportSettings`); migration: `strip_gps:true` → `allExceptGps`, `false` → `all`.
-- Preset người dùng: `%APPDATA%/LiteRAW/export-presets/<id>.json`, `version: 1`.
+- Preset người dùng: `%APPDATA%/LiteRAW/export-presets/<id>.json` (lấy qua `AppPaths`, không bị xóa khi gỡ cài — DEC-132), `version: 1`.
 
 ## 6. Rủi ro & spike
-- T-P12-01 (0,5 ngày): build `turbojpeg` trên MSVC (NASM) + cùng DLL với LibRaw (Q-P12-07); kiểm `ravif` nhúng ICC (Q-P12-03); `little_exif` ghi TIFF/PNG; đo encode JPEG 24MP.
+- T-P12-01 (0,5 ngày): build `turbojpeg` trên MSVC (NASM) + cùng bản libjpeg-turbo với LibRaw (DEC-051); kiểm `ravif` nhúng ICC cho sRGB/P3 (Q-P12-03); `little_exif` ghi TIFF/PNG; đo encode JPEG 24MP.
 - Phụ thuộc P11 `RowSink` và N17 resize — trước khi P11 xong, encoder test bằng `RowSink` giả nạp từ ảnh PNG 16-bit.
