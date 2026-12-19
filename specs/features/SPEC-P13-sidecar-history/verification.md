@@ -13,7 +13,7 @@ date:
 | AC-P13-02 | REQ-P13-04 | TC-UNIT-SIDE-008 | Đạt (T-P13-02) | `cargo test -p literaw-io --test sidecar_load` |
 | AC-P13-03 | REQ-P13-05 | TC-UNIT-SIDE-002 | Đạt (T-P13-CHG2-02, T-P13-03) | `cargo test -p literaw-io --test sidecar_migrate` |
 | AC-P13-04 | REQ-P13-06 | TC-UNIT-SIDE-003 | Một phần: TC-UNIT-SIDE-003 (classify_version/load trả `Newer(99)`, tệp trên đĩa không đổi) đạt (T-P13-03); phần chặn mutation `dev_set_params` nối ở T-P13-08 | `cargo test -p literaw-io --test sidecar_migrate` |
-| AC-P13-05 | REQ-P13-07 | TC-UNIT-SIDE-004 | Chưa chạy | |
+| AC-P13-05 | REQ-P13-07 | TC-UNIT-SIDE-004 | Đạt (T-P13-04): hỏng → `.corrupt-<ts>` giữ nguyên byte, dùng `.bak` hợp lệ; không có `.bak` → default | `cargo test -p literaw-io --test sidecar_load` |
 | AC-P13-06 | REQ-P13-08 | TC-UNIT-SIDE-009 | Đạt (T-P13-02) | `cargo test -p literaw-io --test sidecar_load` |
 | AC-P13-07 | REQ-P13-09, -10 | TC-UNIT-SIDE-001, TC-INT-IO-002 | Đạt (Linux; Windows `MoveFileExW` qua CI `win-smoke`, 5 điểm × 200) (T-P13-05) | `cargo test -p literaw-io --test sidecar_write --test fault_injection` |
 | AC-P13-08 | REQ-P13-11 | TC-UNIT-SIDE-010 | Đạt (T-P13-06): clock giả, ghi tại t=1,0 s; patch 100 ms × 5 s → ghi đầu t=2,0 s, mỗi thay đổi lên đĩa ≤ 2 s (max-wait tính từ thay đổi chưa lưu đầu tiên nên khoảng giữa hai lần ghi là 2,1 s — xem Câu hỏi mở trong PR) | `cargo test -p literaw-io --test sidecar_writer` |
