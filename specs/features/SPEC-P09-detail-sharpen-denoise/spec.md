@@ -1,8 +1,8 @@
 ---
 id: SPEC-P09
 title: Detail — giảm nhiễu cổ điển (wavelet à trous, mô hình nhiễu ước lượng từ ảnh) + làm nét capture/creative (USM trên luma cảm nhận, Detail, Masking)
-status: Draft
-version: 0.2
+status: Approved
+version: 0.3
 owner: Imaging Lead (A/R) · Tech Lead (C) · QA (C)
 refs:
   fr: [FR-050, FR-051, FR-052]
@@ -10,9 +10,9 @@ refs:
   nfr: [NFR-004, NFR-034, NFR-038, NFR-039]
   br: [BR-003, BR-034]
   adr: [ADR-005]
-  dec: [DEC-020, DEC-023, DEC-019]
+  dec: [DEC-019, DEC-020, DEC-023, DEC-054, DEC-055, DEC-152]
   imp: [IMP-GPU-011, IMP-GPU-008]
-  depends: ["SPEC-P02 v0.3 (params denoise.*, sharpen.*; N04N, N10D; pyramid; CHG-005)", "SPEC-P03 (N04 demosaic, pyramid)", "SPEC-P05 (DRT v1, N10)", "SPEC-P06 (curvespace, perceptual_luma)", "SPEC-P01 (metadata: cam_mul, ISO)"]
+  depends: ["SPEC-P02 v0.5 (params denoise.*, sharpen.*; N04N, N10D; CHG-005)", "SPEC-P03 (N04 demosaic)", "SPEC-P11 (pyramid L1–L4 box 2×2 sau N04, DEC-152)", "SPEC-P05 (DRT v1, N10)", "SPEC-P06 (curvespace, perceptual_luma)", "SPEC-P01 (metadata: ColorData::wb_as_shot, ISO)", "SPEC-F04 (dev://degraded)"]
 ---
 # SPEC-P09 — Detail: giảm nhiễu cổ điển (N04N) + làm nét (N10D)
 
@@ -34,14 +34,14 @@ refs:
 - **Ngoài phạm vi (Out of scope):**
   - AI denoise (FR-052, US-026 — v1, M-spec), super resolution (FR-053).
   - Output sharpening khi export (N19, P12), làm nét theo mask cục bộ (M01 dùng lại kernel ở đây).
-  - Deconvolution (Richardson–Lucy) cho capture sharpening — Q-P09-04.
+  - Deconvolution (Richardson–Lucy) cho capture sharpening — hoãn v1.x+ (Q-P09-04 đã chốt: 1.0 dùng USM mặc định theo REQ-P09-11).
   - NLM/BM3D (01_OSS: fallback "tự viết") — không làm ở 1.0; wavelet đủ cho FR-051 nếu đạt AC.
   - Defringe/khử viền tím (P10 Q).
 
 ## 3. Yêu cầu (EARS)
 | ID | Loại | Yêu cầu | Nguồn |
 |---|---|---|---|
-| REQ-P09-01 | Ubiquitous | N04N classic SHALL xử lý ảnh **camera RGB sau demosaic, trước WB người dùng** (DEC-054): chuẩn hóa `u_c = x_c·d_c` với `d_c` = hệ số WB máy (as-shot từ P01, chuẩn hóa d_G = 1; thiếu ⇒ 1), biến đổi đối lập trực chuẩn `Y = (u_R + u_G + u_B)/√3`, `C₁ = (u_R − u_B)/√2`, `C₂ = (u_R − 2u_G + u_B)/√6`, khử nhiễu, biến đổi ngược và chia `d_c`. | FR-051, 03_COLOR (camera space), plan §2.3 |
+| REQ-P09-01 | Ubiquitous | N04N classic SHALL xử lý ảnh **camera RGB sau demosaic, trước WB người dùng** (DEC-054): chuẩn hóa `u_c = x_c·d_c` với `d_c` = hệ số WB máy (`ColorData::wb_as_shot` từ `cam_mul` của P01, chuẩn hóa d_G = 1; thiếu hoặc ≤ 0 ⇒ 1), biến đổi đối lập trực chuẩn `Y = (u_R + u_G + u_B)/√3`, `C₁ = (u_R − u_B)/√2`, `C₂ = (u_R − 2u_G + u_B)/√6`, khử nhiễu, biến đổi ngược và chia `d_c`. | FR-051, 03_COLOR (camera space), plan §2.3 |
 | REQ-P09-02 | Ubiquitous | Phân rã SHALL là wavelet à trous nhân B3-spline `h = [1, 4, 6, 4, 1]/16` (tách được), J = 4 thang, giãn `2^(j−1)`, biên phản xạ (mirror, không lặp mép); hệ số chi tiết `w_j = c_{j−1} − c_j`; tái tạo `c_J + Σ w'_j`; với `w' = w` (tham số 0) kết quả SHALL bằng đầu vào (≤ 1e-6 tương đối). Bán kính hỗ trợ tổng = 30 px = halo N04N (P02; ≤ ngưỡng halo 32). | IMP-GPU-011, P02 halo |
 | REQ-P09-03 | Ubiquitous | Mô hình nhiễu SHALL là Poisson-Gauss từng kênh `σ_c²(μ) = a_c·μ + b_c` (đơn vị chuẩn hóa sau N01), ước lượng **từ ảnh** (plan §2.4): trong 32 bin theo `μ = c₂` (crop trung tâm 50 %, bỏ pixel clip) lấy `σ_bin = Q25(|w₁|)/(0,3186·η₁)` (phân vị 25 % thay median để giảm ảnh hưởng texture), hồi quy tuyến tính có trọng số trên ≥ 4 bin hợp lệ (mỗi bin ≥ 500 mẫu); a_c, b_c ≥ 0; thất bại ⇒ `a_c = 0`, `b_c = (Q25 toàn cục/(0,3186·η₁))²`. Mô hình SHALL được cache theo `(source hash, impl_version)`. | FR-051, IMP-GPU-011 |
 | REQ-P09-04 | Ubiquitous | Ngưỡng tại thang j SHALL là `T_j^Y = k_Y·g_j·η_j·σ_Y(μ)`, `T_j^C = k_C·h_j·η_j·σ_C(μ)` với `σ_Y² = Σ d_c² σ_c²/3`, `σ_C²` tương ứng theo hệ số của C₁, C₂, η = (0,889; 0,200; 0,086; 0,041) (độ lệch chuẩn nhiễu trắng đơn vị qua à trous B3 2D), `k_Y = 3·luma/100`, `k_C = 4·chroma/100`, `g = (1,0; 0,8; 0,5; 0,25)`, `h = (1,0; 1,0; 1,0; 1,0)`; co hệ số `w' = w − (1 − r)·clamp(w, −T, T)` với luma `r = 0,5·luma_detail/100`, chroma `r = 0`. luma = 0 ⇒ Y không đổi; chroma = 0 ⇒ C không đổi; cả hai 0 ⇒ N04N skipped. | FR-051, plan §2.5 |
@@ -52,8 +52,8 @@ refs:
 | REQ-P09-09 | Ubiquitous | Trên cạnh bước tổng hợp (0,1 → 0,4 tuyến tính, mờ Gauss σ = 1 px) với amount 60, radius 1,0, detail 25, mask 0: overshoot SHALL ≤ 3 ΔL* và độ rộng vùng overshoot ≤ 3 px mỗi bên; acutance (gradient cực đại) tăng ≥ 25 %. | FR-050 ("không halo tại Amount 60/Radius 1.0"), Q-P09-03 |
 | REQ-P09-10 | State | WHILE preview ở level L với `σ/2^L < 0,5`, N10D SHALL bỏ qua (không áp làm nét trên ảnh thu nhỏ) và UI SHALL hiện gợi ý `edit.detail.zoom_hint` ("xem 100 % để đánh giá"); ở L với `σ/2^L ≥ 0,5` dùng `σ_L = σ/2^L`. | BR-034, 06 §1 |
 | REQ-P09-11 | Ubiquitous | Với ảnh RAW, mặc định `sharpen.{amount 40, radius 1,0, detail 25, mask 0}` SHALL đóng vai **capture sharpening** (DEC-020) và N10D SHALL chạy; với ảnh non-RAW, mặc định SHALL là `sharpen.amount = 0`, `denoise.chroma = 0` (`default_rgb`, P02). | DEC-020, P02 schema |
-| REQ-P09-12 | Event | WHEN `denoise.mode = ai` và model AI chưa có/không chạy được, N04N SHALL chạy classic với cùng `luma/chroma`, phát `dev://degraded{reason:"ai_unavailable"}` một lần/session; khi AI có (M-spec), N04N SHALL ủy quyền cho M-spec với `ai_strength`. | FR-052, Hiến chương 12.1 |
-| REQ-P09-13 | Ubiquitous | Export tile SHALL đọc halo ≥ 30 px (N04N) và ≥ ⌈3σ⌉ + 2 px (N10D); tile vs full-frame ΔE00 max ≤ 0,1 (không seam); ước lượng nhiễu SHALL dùng mô hình đã cache (không ước lượng theo tile). | TC-INT-PIPE-009, NFR-034 |
+| REQ-P09-12 | Event | WHEN `denoise.mode = ai` và model AI chưa có/không chạy được, N04N SHALL chạy classic với cùng `luma/chroma`, phát `dev://degraded{reason:"ai_unavailable"}` một lần/session (bổ sung `DegradeReason::AiUnavailable` vào SPEC-F04 qua CHG theo dõi — Q-P09-06); khi AI có (M-spec), N04N SHALL ủy quyền cho M-spec với `ai_strength`. | FR-052, Hiến chương 12.1 |
+| REQ-P09-13 | Ubiquitous | Export tile SHALL đọc halo ≥ 30 px (N04N, khớp `SPEC-P02` `registry.rs`) và ≥ `max(⌈3σ⌉, 4)` px khi `mask > 0` hoặc `⌈3σ⌉` px khi `mask = 0` (N10D — `G₁` bán kính 3 + Sobel 1 = 4 px tính song song `G_σ`); tile vs full-frame ΔE00 max ≤ 0,1 (không seam); ước lượng nhiễu SHALL dùng mô hình đã cache (không ước lượng theo tile). | TC-INT-PIPE-009, NFR-034 |
 | REQ-P09-14 | Ubiquitous | CPU tham chiếu SHALL tồn tại cho N04N, N10D; GPU vs CPU (MT-1) ΔE00 mean ≤ 0,1, p95 ≤ 0,5, max ≤ 1,0 (× adapter); golden R09 mean ≤ 0,10, p95 ≤ 0,3, SSIM ≥ 0,995; bất định giữa lần chạy (NFR-034). | TC-INT-PIPE-005, NFR-034, 04_GOLDEN |
 | REQ-P09-15 | Unwanted | IF đầu vào có NaN/±Inf THEN coi = 0; giá trị âm (sau trừ đen) SHALL được xử lý như số thực (không kẹp) trong N04N, μ dùng `max(μ, 0)` khi tính σ; đầu ra SHALL hữu hạn. | TC-INT-PIPE-019 |
 | REQ-P09-16 | State | WHILE kéo slider `denoise.*`/`sharpen.*`, frame preview SHALL p95 ≤ 16/33/60 ms (Tier A/B/C); N04N @L0 24MP SHALL ≤ 12/30/90 ms, @L2 ≤ 1/3/9 ms; N10D @L0 ≤ 4/10/30 ms. | DEC-023, NFR-004, IMP-GPU-011 |
@@ -83,7 +83,7 @@ refs:
 |---|---|---|---|
 | N04N classic @L0 24MP | ≤ 12 / 30 / 90 ms | criterion GPU | TC-PERF-DET-001 |
 | N04N @L2 | ≤ 1 / 3 / 9 ms | criterion | TC-PERF-DET-001 |
-| Ước lượng nhiễu (1 lần/ảnh, nền) | ≤ 40 ms CPU (crop 50 %, L1) | criterion | TC-PERF-DET-001 |
+| Ước lượng nhiễu (1 lần/ảnh, nền) | ≤ 40 ms CPU (crop 50 % L0, bước 2) | criterion | TC-PERF-DET-001 |
 | N10D @L0 24MP · @L1 | ≤ 4 / 10 / 30 ms · ≤ 1 / 3 / 8 ms | criterion | TC-PERF-DET-001 |
 | Kéo slider → frame | p95 ≤ 16 / 33 / 60 ms | e2e | TC-PERF-DET-001 |
 | VRAM N04N | ≤ 4 buffer f16x4 mức đang xử lý (24MP @L0 ≈ 770 MB → tile 2048² bắt buộc ở Tier C) | wgpu counter | TC-PERF-DET-001 |
@@ -93,26 +93,27 @@ refs:
 - Key có sẵn: `edit.detail.{sharp_amount, sharp_radius, sharp_detail, sharp_masking, denoise_luma, denoise_color, ai_denoise}`.
 - Key mới (đề xuất; hai key đầu đã nằm trong danh sách chờ của P02 §3): `edit.detail.denoise_luma_detail`, `edit.detail.ai_denoise_strength`, `edit.detail.zoom_hint`, `edit.detail.mask_preview` (giữ Alt khi kéo Masking để xem mặt nạ trắng/đen).
 - Tooltip đề xuất (vi, ≤ 80 ký tự, DEC-010): `edit.detail.denoise_color` "Xóa đốm màu do ISO cao. 25 là mức an toàn cho hầu hết ảnh RAW."; `edit.detail.sharp_masking` "Tăng để chỉ làm nét cạnh, bỏ qua da và bầu trời. Giữ Alt để xem."
-- Hành vi: giữ Alt khi kéo Masking hiển thị `m` (đen = không làm nét) trong viewport; xem trước Detail ở khung loupe 1:1 trong panel (U03).
-- Guide: `06-chi-tiet#lam-net`, `#giam-nhieu` (đề xuất).
+- Hành vi: `edit.detail.ai_denoise` hiển thị dạng **toggle "Khử nhiễu AI"** (tắt = `classic`, bật = `ai`, hiện slider `denoise.ai_strength` khi bật; khóa kèm `disabledReasonKey` theo `REQ-U03-28` khi thiếu model — Q-P09-07); giữ Alt khi kéo Masking hiển thị `m` (đen = không làm nét) trong viewport; xem trước Detail ở mức 100 % qua nút "Xem 100 %" (`edit.detail.view_100` của U03; loupe 1:1 nhúng hoãn v1.x).
+- Guide: `03-chinh-sua-co-ban#chi-tiet-quang-hoc` (khớp `locales/vi.json` và `locales/en.json`).
 
 ## 7. Dữ liệu & hợp đồng
 - `contracts/detail_types.rs` — `DenoiseConsts`, `SharpenConsts`, `NoiseModel`, `DenoiseResolved`, `SharpenResolved`, struct GPU.
 - `contracts/detail_uniforms.wgsl` — `DenoiseParams` (112 B), `SharpenParams` (32 B), hàm `atrous_step`, `shrink`, `sharpen_apply`.
 - `contracts/noise_model.schema.json` — `NoiseModel` (cache đĩa cạnh preview cache, U02).
-- **Không thêm trường `DevelopParams`.** N04N phụ thuộc metadata `cam_mul` (P01) — thuộc `ctx.source`, không thuộc params.
+- **Không thêm trường `DevelopParams`.** N04N phụ thuộc metadata `ColorData::wb_as_shot` (từ `cam_mul`, P01) — thuộc `ctx.source`, không thuộc params.
 
 ## 8. Rủi ro & phụ thuộc
-- N04N đứng sau N04 (DEC-054, CHG-005) đã được áp vào P02 (thứ tự topo, cache class) và P03 (REQ-P03-06 từng coi NR là thượng nguồn demosaic). Lợi ích: kéo NR không phải demosaic lại; ảnh non-RAW (G6) dùng cùng thuật toán. Nếu không chấp nhận, phương án B: à trous trên 4 mặt phẳng CFA đóng gói (Bayer) — X-Trans không hỗ trợ.
+- N04N đứng sau N04 (DEC-054, CHG-005) và sau pyramid L1–L4 (DEC-152) đã được áp vào P02 (thứ tự topo, cache class) và P03 (REQ-P03-06 từng coi NR là thượng nguồn demosaic). Lợi ích: kéo NR không phải demosaic lại và không dựng lại pyramid; ảnh non-RAW (G6) dùng cùng thuật toán. Nếu không chấp nhận, phương án B: à trous trên 4 mặt phẳng CFA đóng gói (Bayer) — X-Trans không hỗ trợ.
 - Ước lượng nhiễu sai trên ảnh nhiều texture (lá cây) → phân vị 25 % + crop; vẫn có thể ước quá cao → bệt. Golden G4 phong cảnh canh.
 - VRAM tier C: 24MP L0 không vừa — buộc tile (P11).
-- Phụ thuộc: P06 `perceptual_luma` + nghịch đảo (T-P06-02), P03 pyramid, P01 `cam_mul`.
+- Đồng bộ CHG theo dõi với spec đã Approved: (1) `SPEC-F04` (`events.md` & `crates/literaw-app/src/ipc/events.rs`) hiện có `DegradeReason::{GpuLost, CpuFallback, LowMemory, GpuSwitch}` — cần CHG nhỏ bổ sung `AiUnavailable` trước khi nối phát event IPC ở T-P09-04; (2) `SPEC-P02` (`crates/literaw-core/src/graph/registry.rs::halo_sharpen`) hiện trả `⌈3σ⌉` — cần CHG nhỏ bổ sung `max(⌈3σ⌉, 4)` khi `mask > 0 ∧ radius < 4/3` ở T-P09-08.
+- Phụ thuộc: P06 `perceptual_luma` (T-P06-02), P05 `DrtV1` (`t_inv`, T-P05-03), P04 `Transfer::Srgb`, P03 N04 demosaic, P11 pyramid L1–L4 (box 2×2 tuyến tính, Q-P03-12), P01 `ColorData::wb_as_shot`.
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
 - [x] Q-P09-01 — Đã đóng bởi CHG-005 / DEC-054 (N04N sau N04, camera RGB, trước WB, theo pyramid level; halo 30).
 - [x] Q-P09-02 — Đã đóng bởi CHG-005 / DEC-055 (N10D chính thức sau N10, trước N11; bỏ nhãn "tạm").
-- [ ] Q-P09-03 — Ngưỡng "không halo" FR-050 chưa định lượng; spec đề xuất overshoot ≤ 3 ΔL*, rộng ≤ 3 px trên cạnh chuẩn. QA/Imaging xác nhận. — QA — S3
-- [ ] Q-P09-04 — Capture sharpening = USM mặc định (DEC-020 không nói thuật toán). Có cần deconvolution RL (PSF Gauss theo lens/aperture) cho 1.0? — Imaging + PO — S4
-- [ ] Q-P09-05 — Hằng số k_Y = 3, k_C = 4, g, r_detail, τ, t là **tạm** — spike S-P09-1 trên G2/G3 chốt. Da chân dung (G3) cần mức luma mặc định khác 0? — Imaging — S3
-- [ ] Q-P09-06 — Báo AI không khả dụng qua `dev://degraded{reason:"ai_unavailable"}` (cùng câu hỏi Q-P08-04). — Tech Lead — S3
-- [ ] Q-P09-07 — `edit.detail.ai_denoise` đang gán cho `denoise.mode` (enum) — UI là toggle "AI" hay segmented classic/AI? — UX — S4
+- [x] Q-P09-03 — Ngưỡng "không halo" FR-050 chưa định lượng; spec đề xuất overshoot ≤ 3 ΔL*, rộng ≤ 3 px trên cạnh chuẩn. QA/Imaging xác nhận. — QA — S3 → **Chốt 2026-12-19 (CHG-0018):** Giữ ngưỡng spec đề xuất (`overshoot ≤ 3 ΔL*`, độ rộng `≤ 3 px` mỗi bên trên cạnh bước chuẩn 0,1→0,4 mờ σ = 1 px tại amount 60/radius 1,0/detail 25/mask 0; acutance +≥ 25 % — nhất quán ngưỡng ΔL* ≤ 3 của Q-P05-15). QA/Imaging xác nhận ảnh test cạnh chuẩn ở `verification.md` (T-P09-05/T-P09-11).
+- [x] Q-P09-04 — Capture sharpening = USM mặc định (DEC-020 không nói thuật toán). Có cần deconvolution RL (PSF Gauss theo lens/aperture) cho 1.0? — Imaging + PO — S4 → **Chốt 2026-12-19 (CHG-0018):** Không làm deconvolution Richardson–Lucy ở 1.0 (hoãn v1.x+); capture sharpening 1.0 dùng USM mặc định trên luma cảm nhận (`amount 40, radius 1,0, detail 25, mask 0`, REQ-P09-11, DEC-020) để không phát sinh CSDL PSF theo ống kính/khẩu độ và giữ ngân sách GPU §5.
+- [x] Q-P09-05 — Hằng số k_Y = 3, k_C = 4, g, r_detail, τ, t là **tạm** — spike S-P09-1 trên G2/G3 chốt. Da chân dung (G3) cần mức luma mặc định khác 0? — Imaging — S3 → **Chốt 2026-12-19 (CHG-0018):** Giữ bộ hằng trong `DenoiseConsts`/`SharpenConsts` là giá trị tạm v1.0, chốt và đóng băng qua spike S-P09-1 (`T-P09-12`, ghi vào `verification.md` §3; đổi hằng ⇒ tăng `DENOISE_IMPL`/`SHARPEN_IMPL`). Mặc định `denoise.luma = 0` cho mọi ảnh kể cả chân dung G3 (nhất quán `SPEC-P02` `params.schema.json` đã Approved và Hiến chương 7.1 giữ kết cấu da tự nhiên; chỉ `denoise.chroma = 25` cho RAW).
+- [x] Q-P09-06 — Báo AI không khả dụng qua `dev://degraded{reason:"ai_unavailable"}` (cùng câu hỏi Q-P08-04). — Tech Lead — S3 → **Chốt 2026-12-19 (CHG-0018):** Dùng `dev://degraded{reason:"ai_unavailable"}` (không tạo namespace mới, nhất quán DEC-028/030/068, khớp payload `{sessionId, reason}` của `DevDegraded`). `literaw-core` báo cờ fallback có kiểu; mở CHG nhỏ bổ sung `DegradeReason::AiUnavailable` vào `SPEC-F04` (`events.md` + `crates/literaw-app/src/ipc/events.rs`) trước khi nối emit IPC ở T-P09-04.
+- [x] Q-P09-07 — `edit.detail.ai_denoise` đang gán cho `denoise.mode` (enum) — UI là toggle "AI" hay segmented classic/AI? — UX — S4 → **Chốt 2026-12-19 (CHG-0018):** Hiển thị dạng **toggle "Khử nhiễu AI"** gắn key `edit.detail.ai_denoise` (tắt = `classic`, bật = `ai`, hiện slider `denoise.ai_strength` khi bật; khóa kèm `disabledReasonKey` theo `REQ-U03-28` khi thiếu model — khớp nhãn `locales/vi.json` và không cần thêm key enum phụ).

@@ -1,4 +1,7 @@
 //! Contract SPEC-P10 — Optics & Geometry. Kiểu Rust là nguồn (DEC-012).
+//! Vị trí: `crates/literaw-core/src/optics/` (Q-P10-08), `crates/literaw-core/src/geom/`,
+//! `crates/literaw-core/src/nodes/{lens_vignette,geometry}.rs`; IPC ở `crates/literaw-app/src/ipc/geom.rs`
+//! (re-export `pub` command trong `ipc::commands`, `specta::Type`, không dùng `u64`/`i64` — DEC-162).
 //! Clean-room: công thức mô hình từ tài liệu công khai lensfun (không đọc mã); DB XML CC-BY-SA 3.0 đọc như dữ liệu.
 
 pub const OPTICS_IMPL: &str = "opt-v1.0";
@@ -9,8 +12,8 @@ impl GeomConsts {
     pub const MATCH_THRESHOLD: f32 = 0.8;
     pub const MATCH_TIE_EPS: f32 = 0.02;
     pub const CROP_TOLERANCE: f32 = 0.96;
-    pub const PERSPECTIVE_MAX_DEG: f64 = 30.0; // tạm, Q-P10-06
-    pub const DEFAULT_F35_MM: f64 = 28.0;      // tạm, Q-P10-06
+    pub const PERSPECTIVE_MAX_DEG: f64 = 30.0; // chốt Q-P10-06 (UX rà soát trước khi mở cờ geom.perspective)
+    pub const DEFAULT_F35_MM: f64 = 28.0;      // chốt Q-P10-06
     pub const DIAG_35MM: f64 = 43.27;
     pub const VIGNETTE_GAIN_MIN: f32 = 0.125;
     pub const VIGNETTE_GAIN_MAX: f32 = 8.0;
@@ -84,6 +87,8 @@ impl LensDb {
     pub fn list_for_mount(&self, _mount: Option<&str>) -> Vec<(String, String)> { unimplemented!() }
 }
 
+/// Truy vấn khớp lens ánh xạ từ `SPEC-P01` `ImageMeta` (`make`, `model`, `lens.model`,
+/// `exposure.{focal_mm, focal_35mm, f_number}`). `distance_m` là `None` ở 1.0 ⇒ `1/d = 0` (∞).
 pub struct ExifLensQuery {
     pub cam_maker: String,
     pub cam_model: String,
@@ -94,9 +99,18 @@ pub struct ExifLensQuery {
     pub distance_m: Option<f64>,
 }
 
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, schemars::JsonSchema, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum LensMatchReason {
+    Exact,
+    Token,
+    CompactFixedLens,
+    Manual,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema, specta::Type)]
 #[serde(rename_all = "camelCase")]
-pub struct LensMatch { pub profile_id: String, pub display_name: String, pub score: f32, pub reason: String }
+pub struct LensMatch { pub profile_id: String, pub display_name: String, pub score: f32, pub reason: LensMatchReason }
 
 /// Hệ số đã nội suy cho ảnh hiện tại.
 #[derive(Clone, Debug)]
@@ -104,7 +118,9 @@ pub struct LensResolved {
     pub distortion: DistortionModel,
     pub tca: TcaModel,
     pub vignette: Option<VignetteModel>,
-    pub r_norm_px: f64,       // R_n (Q-P10-01)
+    /// R_n = (diag_cam_px / 2)·(cf_cam / cf_cal) / sqrt(1 + a_cal²) — Q-P10-01 (xác minh ở S-P10-1).
+    pub r_norm_px: f64,
+    /// R_n_vig = (diag_cam_px / 2)·(cf_cam / cf_cal) — Q-P10-01 (xác minh ở S-P10-1).
     pub r_norm_vig_px: f64,
     pub s_dist: f64,          // lens.distortion/100
     pub v_vig: f64,           // lens.vignette/100
@@ -122,10 +138,41 @@ impl Orientation {
     pub fn det(self) -> i8 { self.m[0][0] * self.m[1][1] - self.m[0][1] * self.m[1][0] }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize, schemars::JsonSchema, specta::Type)]
+#[serde(rename_all = "camelCase")]
 pub struct CropRect { pub x: f64, pub y: f64, pub w: f64, pub h: f64, pub angle_deg: f64 }
 
+/// Kiểu IPC SPEC-P10 (đặt trong `crates/literaw-app/src/ipc/geom.rs`, không chứa `u64`/`i64` — DEC-162).
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GeomMapRequest { pub session_id: String, pub points: Vec<[f64; 2]> }
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GeomMapResponse { pub points: Vec<Option<[f64; 2]>> }
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GeomRotateRequest { pub session_id: String, pub delta: u16, pub flip_h: bool, pub flip_v: bool }
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GeomFitCropRequest { pub session_id: String, pub aspect: Option<f64> }
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LensListRequest { pub session_id: String, pub mount: Option<String>, pub query: Option<String> }
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LensProfileItem { pub profile_id: String, pub display_name: String }
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LensListResponse { pub profiles: Vec<LensProfileItem> }
+
 /// Bản đồ tổng hợp S ↔ C ↔ O ↔ P ↔ V (plan §2.2).
+/// `out_size` là kích thước đầu ra cuối cùng đã tính `out_scale` từ resize P12 (DEC-046, Q-P10-09).
 pub struct GeomMap {
     pub src_size: (u32, u32),
     pub out_size: (u32, u32),
