@@ -21,6 +21,8 @@ serde_json = { workspace = true }
 schemars = { workspace = true }
 specta = { workspace = true }
 thiserror = { workspace = true }
+# T-P10-05: parser DB lensfun (MIT, 01_OSS_CATALOG §11)
+quick-xml = "0.42"
 
 [[bench]]
 name = "cache"

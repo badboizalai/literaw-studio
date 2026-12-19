@@ -2,6 +2,8 @@
 //! Parser DB lensfun, khớp lens và nội suy nằm ở các task sau (T-P10-03…).
 //! Clean-room: công thức từ tài liệu công khai lensfun; DB XML là dữ liệu tách rời.
 
+pub mod db;
+
 pub const OPTICS_IMPL: &str = "opt-v1.0";
 
 #[derive(Clone, Debug, PartialEq)]
