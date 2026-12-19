@@ -29,7 +29,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Opus review)
 - **Test trước:** TC-UNIT-HSL-001 (bảng tâm ±0,1°), TC-UNIT-CURVE-008, TC-UNIT-CURVE-009, TC-UNIT-CURVE-010 (DEC-037: w_Cam(48° Lab) ≥ 0,55)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #126)
 
 ## T-P07-03 — HSL H/S/L CPU + chứng minh không gập (property)
 - **Refs:** REQ-P07-05, REQ-P07-06, REQ-P07-07, AC-P07-03, AC-P07-04

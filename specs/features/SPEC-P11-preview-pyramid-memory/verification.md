@@ -11,7 +11,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P11-01 | REQ-P11-01 | TC-UNIT-PYR-001 | Chưa chạy | |
+| AC-P11-01 | REQ-P11-01 | TC-UNIT-PYR-001 | Đạt | PR #130: `cargo test -p literaw-core --test pyramid` 4/4 (llvmpipe; RTX 5070 Ti Vulkan). Sai số GPU ≤ 1e-3 × max(1, giá trị): RGBA16F ulp 1/512 ở [2,4). DX12 chưa chạy |
 | AC-P11-02 | REQ-P11-02, -03 | TC-PERF-PYR-001, TC-PERF-PYR-002 | Chưa chạy | |
 | AC-P11-03 | REQ-P11-04 | TC-INT-PYR-001 | Chưa chạy | |
 | AC-P11-04 | REQ-P11-05 | TC-E2E-PYR-001 | Chưa chạy | |
