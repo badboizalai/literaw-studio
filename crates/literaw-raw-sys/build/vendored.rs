@@ -227,6 +227,12 @@ pub fn build_cmake(cfg: &VendoredConfig) -> Result<VendoredBuild, String> {
     let cmake_src = cfg.repo_root.join("tools/libraw-cmake");
     let build_dir = cfg.out_dir.join("cmake-build");
     let install_dir = cfg.out_dir.join("install");
+    // A shared CARGO_TARGET_DIR (several worktrees) reuses this OUT_DIR: CMake refuses a cache
+    // configured for another source path, so start clean when the cached source differs.
+    if stale_cmake_cache(&build_dir, &cmake_src) {
+        let _ = std::fs::remove_dir_all(&build_dir);
+        let _ = std::fs::remove_dir_all(&install_dir);
+    }
     let on_off = |flag: bool| if flag { "ON" } else { "OFF" };
 
     let mut configure = Command::new(&cmake_bin);
@@ -418,4 +424,15 @@ mod tests {
             assert_eq!(version, PINNED_LIBRAW_VERSION);
         }
     }
+}
+
+/// True when `build_dir/CMakeCache.txt` was configured for a different source directory.
+fn stale_cmake_cache(build_dir: &Path, cmake_src: &Path) -> bool {
+    let Ok(cache) = std::fs::read_to_string(build_dir.join("CMakeCache.txt")) else {
+        return false;
+    };
+    cache
+        .lines()
+        .find_map(|l| l.strip_prefix("CMAKE_HOME_DIRECTORY:INTERNAL="))
+        .is_some_and(|home| Path::new(home) != cmake_src)
 }
