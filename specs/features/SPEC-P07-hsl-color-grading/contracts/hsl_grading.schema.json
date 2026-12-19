@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://literaw.example/schemas/spec-p07/hsl_grading.1.json",
-  "$comment": "SPEC-P07 (Draft). Bản KỲ VỌNG của các phần `hsl`, `grading` sinh từ Rust bằng schemars (DEC-012). Khác SPEC-P02 v1 duy nhất: `amount: lerp_polar` cho h/s của wheel (REQ-P02-42, CHG-007) và key i18n trục wheel (Q-P07-05). Thêm schema IPC ColorSample.",
+  "$comment": "SPEC-P07 (Approved). Khớp 100 % với phần `hsl`, `grading` trong SPEC-P02 params/2 (`params.schema.json`, sinh từ Rust `literaw_core::params` bằng schemars — DEC-012; đã gồm `amount: lerp_polar` cho h/s của wheel theo REQ-P02-42/CHG-007 và `i18n: null` theo Q-P07-05). Thêm schema IPC ColorSample.",
   "$defs": {
     "hsl_band": {
       "type": "object", "additionalProperties": false, "default": {},
@@ -14,9 +14,9 @@
     "grading_wheel": {
       "type": "object", "additionalProperties": false, "default": {},
       "properties": {
-        "h": { "type": "integer", "minimum": 0, "maximum": 360, "default": 0, "x-literaw": { "node": "N12", "neutral": 0, "step": 1, "unit": "°", "i18n": "edit.grading.wheel_hue", "tier": "advanced", "amount": "lerp_polar" } },
-        "s": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0, "x-literaw": { "node": "N12", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.grading.wheel_sat", "tier": "advanced", "amount": "lerp_polar" } },
-        "l": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0, "x-literaw": { "node": "N12", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.grading.wheel_lum", "tier": "advanced", "amount": "lerp" } }
+        "h": { "type": "integer", "minimum": 0, "maximum": 360, "default": 0, "x-literaw": { "node": "N12", "neutral": 0, "step": 1, "unit": "°", "i18n": null, "tier": "advanced", "amount": "lerp_polar" } },
+        "s": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0, "x-literaw": { "node": "N12", "neutral": 0, "step": 1, "unit": "", "i18n": null, "tier": "advanced", "amount": "lerp_polar" } },
+        "l": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0, "x-literaw": { "node": "N12", "neutral": 0, "step": 1, "unit": "", "i18n": null, "tier": "advanced", "amount": "lerp" } }
       }
     },
     "hsl": {

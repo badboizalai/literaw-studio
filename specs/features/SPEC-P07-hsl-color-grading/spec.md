@@ -1,8 +1,8 @@
 ---
 id: SPEC-P07
 title: HSL / Color mixer 8 dải (OkLCh, trọng số cos² phân hoạch đơn vị) + Vibrance/Saturation (lắp từ P05) + Color grading 3-way + Global, Blending, Balance (N11, N12)
-status: Draft
-version: 0.2
+status: Approved
+version: 0.3
 owner: Imaging Lead (A/R) · Tech Lead (C) · QA (C) · UX/Content (C) · Trend Curator (C — giá trị preset)
 refs:
   fr: [FR-038, FR-039, FR-042, FR-043, FR-044, FR-025, FR-119]
@@ -10,7 +10,7 @@ refs:
   nfr: [NFR-004, NFR-034, NFR-038, NFR-039]
   br: [BR-003, BR-007, BR-013]
   adr: [ADR-005]
-  dec: [DEC-019, DEC-023, DEC-037]
+  dec: [DEC-019, DEC-023, DEC-037, DEC-058, DEC-059, DEC-092]
   imp: [IMP-GPU-008, IMP-UI-008]
   depends: ["SPEC-P02 (params hsl.*, grading.*, vibrance, saturation; N11/N12)", "SPEC-P04 (Oklab/OkLCh Rec.2020; MT-1; Mega-Pass)", "SPEC-P05 (toán vibrance/saturation + vibsat.wgsl; DRT v1)", "SPEC-P06 (không gian Π; perceptual_luma)", "SPEC-P10 (map_view_to_source cho TAT)", "SPEC-F04 (IPC)"]
 ---
@@ -50,10 +50,10 @@ HSL và color grading là hai công cụ tạo "look" chủ đạo của trend V
 | REQ-P07-07 | Ubiquitous | Luminance dải SHALL là phép nhân tuyến tính lên RGB working sau bước H/S: `rgb'' = rgb'·2^(E_L·g_C·Σ_k w_k·l_k/100)`, E_L = 1,0 EV (provisional) — giữ sắc độ (chromaticity) của pixel. | FR-038, BR-007 |
 | REQ-P07-08 | Ubiquitous | Tham số trung tính (8 dải h/s/l = 0, vibrance = saturation = 0) SHALL làm N11 bị bỏ qua; grading trung tính (mọi wheel s = 0 và l = 0) SHALL làm N12 bị bỏ qua (blending/balance không ảnh hưởng khi mọi wheel trung tính); Mega-Pass fused vs unfused ΔE00 < 0,05. | IMP-GPU-008, TC-UNIT-CURVE-011 |
 | REQ-P07-09 | Ubiquitous | Tại mục tiêu đánh giá da DEC-037(1) (Lab h_ab 48° ≈ OkLCh 42,6°), trọng số Cam SHALL ≥ 0,55 và tổng Đỏ + Cam = 1; kéo Hue Cam ±100 SHALL không đổi pixel có hue ≥ tâm Vàng (vd. lục, lam) (ΔE00 < 0,5). | US-034, TC-UNIT-CURVE-010, DEC-037 |
-| REQ-P07-10 | Event | WHEN UI gọi `dev_color_sample(sessionId, x, y, radius)`, hệ thống SHALL trả trong ≤ 10 ms: OkLCh trung bình ô (2r+1)² (r ≤ 8) của **đầu vào N11** (xấp xỉ: đầu ra N08 ở level hiển thị + N09 CPU — không gồm N10), trọng số 8 dải (đã nhân g_C), trọng số 3 vùng grading; toạ độ view → nguồn qua `map_view_to_source` (P10). | FR-039, IMP-UI-008 |
-| REQ-P07-11 | Event | WHEN người dùng kéo TAT với delta d (đơn vị slider) trên kênh ∈ {h, s, l}, `hsl_tat_patch(weights, channel, d, current)` SHALL trả patch tăng mỗi dải có w_k ≥ 0,1 thêm `round(d·w_k / max_j w_j)`, kẹp [−100, 100]; kéo trên da (Cam ≥ Đỏ) SHALL chỉnh Cam nhiều nhất. | FR-039, US-034 |
+| REQ-P07-10 | Event | WHEN UI gọi `dev_color_sample(sessionId, x, y, radius)`, hệ thống SHALL trả trong ≤ 10 ms: OkLCh trung bình ô (2r+1)² (r ≤ 8) của **đầu vào N11** (xấp xỉ: đầu ra N08 ở level hiển thị + N09 CPU — không gồm N10/N10D), trọng số 8 dải (đã nhân g_C), trọng số 3 vùng grading; toạ độ view → nguồn qua `map_view_to_source` (P10). | FR-039, IMP-UI-008 |
+| REQ-P07-11 | Event | WHEN người dùng kéo TAT với delta d (đơn vị slider) trên kênh ∈ {h, s, l}, `hsl_tat_patch(weights, channel, d, current)` SHALL trả patch tăng mỗi dải có w_k ≥ 0,1 thêm `round(d·w_k / max_j w_j)`, kẹp [−100, 100] (khi `max_j w_j < 0,1` SHALL trả patch rỗng); kéo trên da (Cam ≥ Đỏ) SHALL chỉnh Cam nhiều nhất. | FR-039, US-034, Q-P07-06 |
 | REQ-P07-12 | Ubiquitous | Grading SHALL dùng `L_p = perceptual_luma(x)` (P06) và mặt nạ: `π = 0,5 − 0,25·β` (β = balance/100), `c_s = 0,6π`, `c_h = π + 0,4(1 − π)`, `τ = 0,1 + 0,2·B` (B = blending/100), `m_s⁰ = 1 − ss(c_s − τ, c_s + τ, L_p)`, `m_h⁰ = ss(c_h − τ, c_h + τ, L_p)`, `m_m⁰ = max(0, 1 − m_s⁰ − m_h⁰)`, rồi chuẩn hóa chia tổng; Σm = 1 (± 1e-5), mỗi m liên tục C¹ theo L_p; balance > 0 SHALL mở rộng vùng sáng (biên dịch xuống). | FR-042, FR-043, TC-UNIT-CURVE-013 |
-| REQ-P07-13 | Ubiquitous | Tint grading SHALL cộng vào Oklab `(a, b) += L·κ·[Σ_z m_z·(s_z/100)·dir(h_z) + (s_G/100)·dir(h_G)]`, κ = 0,15, `dir(h)` = vector đơn vị (a, b) của Oklab màu sRGB HSV(h, 1, 1) (hue wheel kiểu LR: 0° đỏ, 120° lục, 240° lam); tỉ lệ với L ⇒ hue tint không đổi theo phơi sáng. | FR-042, FR-044, plan §2.8 |
+| REQ-P07-13 | Ubiquitous | Tint grading SHALL cộng vào Oklab `(a, b) += L·κ·[Σ_z m_z·(s_z/100)·dir(h_z) + (s_G/100)·dir(h_G)]`, κ = 0,15, `dir(h)` = vector đơn vị (a, b) của Oklab màu sRGB HSV(h, 1, 1) (quy ước vòng sắc HSV tiêu chuẩn: 0° đỏ, 120° lục, 240° lam); tỉ lệ với L ⇒ hue tint không đổi theo phơi sáng. | FR-042, FR-044, plan §2.8 |
 | REQ-P07-14 | Ubiquitous | Lum grading SHALL nhân RGB `2^(λ_L·(Σ_z m_z·l_z/100 + l_G/100))`, λ_L = 0,5 EV; ánh xạ ramp xám qua N12 SHALL tăng nghiêm ngặt với độ dốc log-log ≥ 0,25 cho mọi tổ hợp tham số; Blending 0→100 SHALL không tạo bậc thang (đạo hàm mặt nạ theo L_p ≤ 1,5/(2τ)). | FR-043, plan §2.9 |
 | REQ-P07-15 | Unwanted | IF pixel đầu vào N11/N12 có NaN/±Inf THEN thành phần đó SHALL được coi = 0; C = 0 ⇒ hue định nghĩa = 0 (không NaN từ atan2); đầu ra SHALL hữu hạn với mọi đầu vào hữu hạn trong [−2¹⁶, 2¹⁶]. | TC-INT-PIPE-019, Hiến chương 12.1 |
 | REQ-P07-16 | Ubiquitous | Amount (FR-119, BR-003) SHALL lerp tuyến tính h/s/l dải, blending, balance, vibrance, saturation; wheel grading SHALL lerp theo **vector cực** `(s·cos h, s·sin h)` rồi đổi về (h, s) (s = 0 ⇒ h giữ giá trị đích), ứng với `x-literaw.amount = lerp_polar` của P02 (REQ-P02-42); Amount > 100 SHALL kẹp vào khoảng schema. | FR-119, BR-003, DEC-059, CHG-007 |
@@ -102,29 +102,29 @@ HSL và color grading là hai công cụ tạo "look" chủ đạo của trend V
 
 ## 6. UX, i18n, tooltip, hướng dẫn
 - Key có sẵn: `edit.hsl.{hue, saturation, luminance, red, orange, yellow, green, aqua, blue, purple, magenta}`, `edit.grading.{shadows, midtones, highlights, global, blending, balance}`.
-- Key **mới** (đề xuất, 4 trường vi/en): `edit.hsl.tat` (công cụ kéo trên ảnh), `edit.grading.wheel_hue`, `edit.grading.wheel_sat`, `edit.grading.wheel_lum` (P02 để `i18n = null` cho h/s/l của wheel — dùng key cha; tooltip riêng cho trục wheel cần quyết định — Q-P07-05), `edit.grading.link_preview` (xem vùng).
+- Key **mới** (4 trường vi/en, `T-P07-15`): `edit.hsl.tat` (công cụ kéo trên ảnh), `edit.grading.link_preview` (xem vùng). Trục h/s/l của bánh xe màu giữ `x-literaw.i18n = null` trong `SPEC-P02` `params.schema.json` và dùng tooltip key cha `edit.grading.{shadows, midtones, highlights, global}` (đóng `Q-P07-05`, khớp `SPEC-P02` `path-to-node.md` §3).
 - Tooltip đề xuất (vi) `edit.hsl.orange`: "Dải cam gồm phần lớn tông da châu Á. Giảm Bão hòa/tăng Sáng nhẹ để da trong; tránh dịch Sắc quá ±15."
 - Rào chắn thẩm mỹ: không có giới hạn cứng ở P07; guardrail da (BR-013, ΔE 8) do SPEC-R06 đọc — P07 xuất API đo `skin_shift(before, after)` dùng DEC-037(1) (plan §2.12).
-- Guide: `04-mau-sac-nang-cao#hsl`, `#phoi-mau` (đề xuất).
+- Guide: `04-mau-sac-hsl-color-grading#hsl`, `#color-grading` (khớp `docs/05-ux/user-guide/{vi,en}/04-mau-sac-hsl-color-grading.md` và `locales/*.json`, `DEC-102`).
 - A11y: wheel điều khiển bằng bàn phím (←/→ hue 1°, ↑/↓ sat 1, Shift ×10), giá trị số kèm (U03).
 
 ## 7. Dữ liệu & hợp đồng
-- `contracts/hsl_types.rs` — `BandCenters`, `band_weights`, `HslResolved`, `GradingResolved`, `zone_masks`, `ColorSample`, `hsl_tat_patch`, `lerp_wheel`, struct GPU.
-- `contracts/hsl_uniforms.wgsl` — `HslParams` (224 B), `GradingParams` (96 B), hàm `hsl_apply`, `grading_apply`.
-- `contracts/hsl_grading.schema.json` — bản kỳ vọng `hsl`/`grading` (+ amount `lerp_polar` cho wheel — REQ-P02-42, CHG-007) và IPC `ColorSample`.
+- `contracts/hsl_types.rs` — `BandCenters`, `band_weights`, `HslResolved`, `GradingResolved`, `zone_masks`, `ColorSample`, `hsl_tat_patch`, `lerp_wheel`, struct GPU (`literaw_core::params::{Hsl, HslBand, Grading, Wheel}`).
+- `contracts/hsl_uniforms.wgsl` — `HslParams` (224 B), `GradingParams` (96 B), hàm `hsl_apply`, `grading_apply` (dùng chung `DrtParams`/`SkinBand`/`VibSatParams` của `color/common.wgsl` — `SPEC-P05`).
+- `contracts/hsl_grading.schema.json` — khớp 100 % với phần `hsl`/`grading` trong `SPEC-P02` `params/2` (`params.schema.json`, đã gồm `amount: lerp_polar` cho `h`/`s` của wheel theo `REQ-P02-42`/`CHG-007` và `i18n: null` theo `Q-P07-05`) và schema IPC `ColorSample`.
 - **Không thêm trường `DevelopParams`.** Quy ước preset nghiên cứu: `grading.midtones` (presets_cn) ⇒ `grading.mids` (P02) — L01 ánh xạ.
-- IPC mới (SPEC-F04, cộng thêm): `dev_color_sample(sessionId, x, y, radius) -> ColorSample`, `hsl_tat_patch(sample: ColorSample, channel: "h"|"s"|"l", delta: i16, current: Hsl) -> ParamPatch`.
+- IPC mới (SPEC-F04, `DEC-162`, đặt tại `crates/literaw-app/src/ipc/commands.rs` hoặc submodule `develop/color_sample_commands.rs` đăng ký trong `ipc::commands()`, dùng `#[tauri::command]` thuần + `ipc_guard_with_request`, không `#[specta::specta]`): `dev_color_sample(sessionId, x, y, radius) -> ColorSample`, `hsl_tat_patch(sample: ColorSample, channel: "h"|"s"|"l", delta: i16, current: Hsl) -> ParamPatch`.
 
 ## 8. Rủi ro & phụ thuộc
-- Phụ thuộc: P04 Oklab (T-P04-05) + Mega-Pass (T-P04-07); P05 `vibsat.wgsl` (T-P05-19); P06 `perceptual_luma` (T-P06-02); P10 `map_view_to_source` (TAT); P02 validate.
-- Rủi ro: tâm dải từ sRGB HSV có thể lệch cảm nhận "Cam" so với LR (LR dùng không gian riêng) — Trend Curator kiểm bằng preset VN/CN (spike S-P07-1); hằng 0,3·gap, E_L, κ, λ_L **provisional**.
-- Rủi ro: preset nghiên cứu viết cho LR (giá trị H/S/L, wheel) sẽ cho kết quả khác — chấp nhận; L02 có bảng chuyển đổi riêng.
-- `dev_color_sample` bỏ qua N10 (clarity/dehaze có thể đổi màu nhẹ) — sai số hue < 2° (đo trên G3).
+- Phụ thuộc: P04 Oklab (`literaw_color::oklab::OklabWork`, T-P04-05; `color/oklab.wgsl`, T-P04-10) + Mega-Pass (T-P04-07); P05 `vibsat.wgsl` (T-P05-19); P06 `perceptual_luma` (T-P06-02 CPU, T-P06-07 WGSL); P10 `map_view_to_source` (T-P10-08); P02 `params/2` + `NodeExec` (T-P02-01, T-P02-10, T-P02-24); F04 IPC (T-F04-03).
+- Rủi ro: tâm dải từ sRGB HSV có thể lệch cảm nhận "Cam" so với các phần mềm phổ biến — Trend Curator kiểm bằng preset VN/CN (spike S-P07-1); hằng 0,3·gap, E_L, κ, λ_L **provisional** (đóng băng trước Beta — Q-P07-04).
+- Rủi ro: preset nghiên cứu viết cho phần mềm khác (giá trị H/S/L, wheel) sẽ cho kết quả khác — chấp nhận; L02 có bảng chuyển đổi riêng.
+- `dev_color_sample` bỏ qua N10/N10D (clarity/dehaze/sharpen có thể đổi màu nhẹ) — sai số hue < 2° (đo trên G3).
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q-P07-01 — **Dải da không thống nhất**: P05 (SkinBand v1, Oklab tâm 58°) được viết trước DEC-037 (Lab h_ab 20–75°, đỉnh 48°). P07 dùng DEC-037 cho đánh giá; đề xuất P05 cập nhật `ops::skin` sang hàm DEC-037 của SPEC-P08 (vibrance). TC-UNIT-CURVE-010/015 ghi "hue 15–35°" (thang cũ) cần QA sửa theo DEC-037. — Imaging + QA — S3
+- [x] Q-P07-01 — **Chốt (CHG-0016):** P07 giữ mục tiêu đánh giá **DEC-037(1)** (CIELAB D50 `h_ab` 42–55°, tâm 48°, C* 18–28) cho `REQ-P07-09`, `AC-P07-06` và API `skin_shift`; tại N11, P07 gọi nguyên `vibsat_apply` của `SPEC-P05` (Approved, hiện dùng `SkinBand` v1 Oklab tâm 58° ±22° theo `Q-P05-09` / `CHG-013`). Việc hợp nhất `ops::skin` của P05 sang `protect_weight` (`DEC-037(2)` / `DEC-058`, do `SPEC-P08` sở hữu) là CHG hậu kỳ trên P05 sau khi `SPEC-P08` triển khai (không sửa spec P05 Approved). Ghi nhận `TC-UNIT-CURVE-010/-015` trong `docs/08-qa/02_UNIT_TEST_PLAN.md` đã bỏ thang cũ `15–35°`; đối chiếu bổ sung DEC-037(1) cho `TC-UNIT-CURVE-010` theo dõi ở `T-P07-16` và `verification.md` §6.
 - [x] Q-P07-02 — Đã đóng bởi CHG-007 / DEC-092: `look.skin_protect_scope {lut, color_stack}` (REQ-P02-43, REQ-P08-30); không cần trường mới ở N11/N12. (Câu gốc: preset nghiên cứu có `skin_protect: 0.6` toàn preset; P02 chỉ có `look.skin_protect` (N13). Có cần giảm hiệu ứng **HSL/grading** trên da khi bật (cần trường schema mới) hay chỉ LUT? — PO + Trend Curator + Imaging — S4)
 - [x] Q-P07-03 — Đã đóng bởi CHG-007 / DEC-059: P02 thêm `amount: "lerp_polar"` (REQ-P02-42). (Câu gốc: P02 đặt `grading.*.h` amount = `none`; spec đề xuất lerp vector cực cho (h, s) của wheel (tránh nhảy hue khi Amount 0→100). Cần P02 thêm `amount: "lerp_polar"` (CHG). — Tech Lead (P02) + L01 — S4)
-- [ ] Q-P07-04 — Hằng 0,3·gap (dịch hue tối đa), E_L = 1 EV, κ = 0,15, λ_L = 0,5 EV, τ = 0,1 + 0,2B: provisional; Imaging tinh chỉnh (spike S-P07-1) trước Beta; đổi ⇒ `impl_version`. — Imaging + Trend Curator — S4
-- [ ] Q-P07-05 — Tooltip riêng cho trục h/s/l của wheel (P02 `i18n = null`): dùng key cha `edit.grading.<vùng>` hay 3 key chung `edit.grading.wheel_*`? — Content (F05) — S3
-- [ ] Q-P07-06 — FR-039 TAT "kéo lên/xuống trên vùng da chỉnh Orange Sat/Lum": quy tắc phân bổ (REQ-P07-11) tham chiếu hành vi LR mô tả công khai; UX xác nhận ngưỡng w ≥ 0,1. — UX — S3
+- [x] Q-P07-04 — **Chốt (CHG-0016):** Chấp nhận các hằng v1.0 hiện tại làm baseline thực thi (`HSL_CONSTS`: `hue_frac = 0.3`, `lum_ev = 1.0`, `gate_lo = 0.01`, `gate_hi = 0.04`; `GRADING_CONSTS`: `kappa = 0.15`, `lum_ev = 0.5`, `tau_min = 0.1`, `tau_span = 0.2`) gắn `HSL_IMPL_VERSION = "hsl-v1.0"` và `CG_IMPL_VERSION = "cg-v1.0"`. Tinh chỉnh qua spike `S-P07-1` (`T-P07-15`), cổng property đơn điệu `TC-UNIT-CG-002` (`T-P07-07`) và banding `TC-GOLD-CG-001` (`T-P07-09`) chuyển sang hạng mục đo trong `verification.md` §3/§6 và **đóng băng trước Beta (S8)**; nếu đổi hằng số ⇒ mở CHG và tăng `impl_version` (khớp lộ trình `process_version` của `Q-P05-13`).
+- [x] Q-P07-05 — **Chốt (CHG-0016):** Giữ `x-literaw.i18n = null` trên `grading_wheel.{h, s, l}` trong `SPEC-P02` `params.schema.json` và dùng tooltip key cha `edit.grading.{shadows, midtones, highlights, global}` (khớp Approved `SPEC-P02` `path-to-node.md` §3 và `crates/literaw-core/src/params/mod.rs`); không thêm 3 tool-leaf `edit.grading.wheel_*` vào schema P02 (nếu UI `SPEC-U03` cần nhãn ngắn cho ô nhập số H/S/L thì U03 dùng chuỗi UI riêng, không đổi schema P02). Đã đồng bộ `spec.md` §6, `contracts/hsl_grading.schema.json`, `tasks.md` và `verification.md`.
+- [x] Q-P07-06 — **Chốt (CHG-0016):** Giữ quy tắc phân bổ `REQ-P07-11` với ngưỡng `w_k ≥ 0,1` (`round(d·w_k / max_j w_j)`, kẹp `[−100, 100]`; trả patch rỗng khi `max_j w_j < 0,1`), khớp phân hoạch đơn vị cos² (tối đa 2 dải kề có `w > 0`), `FR-039` và `SPEC-U03` `REQ-U03-24`. UX xác nhận cảm giác kéo thực tế ở bước kiểm thử E2E/UAT (`verification.md` §6).
