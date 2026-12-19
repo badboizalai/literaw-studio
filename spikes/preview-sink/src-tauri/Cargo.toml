@@ -1,0 +1,50 @@
+[package]
+name = "spike-preview-sink"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+license = "LicenseRef-Proprietary"
+publish = false
+description = "SPEC-F02 spike harness: synthetic wgpu renderer, gen barcode, calibrated GPU load, 3-slot readback ring, coalescing scheduler, and PreviewSink trait."
+
+[workspace]
+
+[lib]
+name = "spike_preview_sink"
+path = "src/lib.rs"
+
+[[bin]]
+name = "spike-preview-sink"
+path = "src/main.rs"
+
+[features]
+default = []
+tauri-app = ["dep:tauri", "dep:tauri-build"]
+native-surface = []
+
+[build-dependencies]
+tauri-build = { version = "2", optional = true }
+
+[dependencies]
+bytemuck = { version = "1", features = ["derive"] }
+futures-executor = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [], optional = true }
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["registry", "fmt", "json", "env-filter"] }
+wgpu = "31"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "warn"
+dbg_macro = "deny"
+todo = "warn"
+module_name_repetitions = "allow"
+doc_markdown = "allow"
