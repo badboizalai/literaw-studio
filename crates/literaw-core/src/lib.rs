@@ -8,6 +8,7 @@ pub mod graph;
 pub mod nodes;
 pub mod ops;
 pub mod params;
+pub mod pyramid;
 pub mod raw;
 
 /// Name of this crate; used by the skeleton doc test.

@@ -31,6 +31,7 @@ criterion = "0.8"
 jsonschema = "0.66.1"
 proptest = "1"
 naga = { version = "31", features = ["wgsl-in"] }
+wgpu = "31"
 
 [lints]
 workspace = true
