@@ -7,6 +7,25 @@
     },
     {
       "args": [
+        "id"
+      ],
+      "name": "exp_preset_delete",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "exp_preset_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "preset"
+      ],
+      "name": "exp_preset_save",
+      "returns": true
+    },
+    {
+      "args": [
         "jobId"
       ],
       "name": "job_cancel",

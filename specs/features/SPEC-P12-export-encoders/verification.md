@@ -30,7 +30,7 @@ date:
 | AC-P12-17 | REQ-P12-20, -21 | TC-PERF-EXP-001, TC-PERF-EXP-002 | Chưa chạy | |
 | AC-P12-18 | REQ-P12-22 | TC-GOLD-EXP-004 | Chưa chạy | |
 | AC-P12-19 | REQ-P12-23 | TC-GOLD-EXP-005 | Chưa chạy | |
-| AC-P12-20 | REQ-P12-24, -27 | TC-UNIT-EXP-005, TC-E2E-EXP-002 | Chưa chạy | |
+| AC-P12-20 | REQ-P12-24, -27 | TC-UNIT-EXP-005, TC-E2E-EXP-002 | Một phần: TC-UNIT-EXP-005 đạt (10 test: built-in 5 preset, CRUD, ghi nguyên tử, `E_PRESET_INVALID`, id an toàn, migration `strip_gps`, settings lần cuối); TC-E2E-EXP-002 chưa làm | `cargo test -p literaw-app --test export_presets` |
 | AC-P12-21 | REQ-P12-25, -26 | TC-E2E-EXP-003, TC-INT-EXP-009 | Chưa chạy | |
 | AC-P12-22 | REQ-P12-28 | TC-UNIT-UI-003, TC-E2E-EXP-004 | Chưa chạy | |
 | AC-P12-23 | REQ-P12-29 | TC-INT-EXP-010 (đề xuất) | Chưa chạy | |
