@@ -32,10 +32,10 @@ pub struct ParamsVersionResult {
 
 /// Maps [`SnapshotError`] to the IPC error contract (`E_INVALID_ARG{max:20}`, `E_NOT_FOUND`, …).
 #[must_use]
-pub fn map_snapshot_error(err: SnapshotError) -> IpcError {
+pub fn map_snapshot_error(err: &SnapshotError) -> IpcError {
     match err {
         SnapshotError::LimitExceeded { max } => {
-            let max_f = f64::from(u32::try_from(max).unwrap_or(u32::MAX));
+            let max_f = f64::from(u32::try_from(*max).unwrap_or(u32::MAX));
             IpcError::new(ErrorCode::InvalidArg).with_param("max", ParamValue::Num(max_f))
         }
         SnapshotError::EmptyName => IpcError::new(ErrorCode::InvalidArg),
@@ -52,7 +52,9 @@ pub fn map_snapshot_error(err: SnapshotError) -> IpcError {
 /// Returns `E_INVALID_ARG{max:20}` when the 20-snapshot limit is reached, or `E_INVALID_ARG`
 /// when `name` is empty.
 pub fn snapshot_create(doc: &mut SidecarDoc, name: &str) -> Result<SnapshotCreateResult, IpcError> {
-    let snap = doc.create_snapshot(name).map_err(map_snapshot_error)?;
+    let snap = doc
+        .create_snapshot(name)
+        .map_err(|e| map_snapshot_error(&e))?;
     Ok(SnapshotCreateResult {
         snapshot_id: snap.id.clone(),
     })
@@ -77,7 +79,7 @@ pub fn snapshot_list(doc: &SidecarDoc) -> Vec<SnapshotSummary> {
 /// Returns `E_INVALID_ARG` if `new_name` is empty or `E_NOT_FOUND` if `id` does not exist.
 pub fn snapshot_rename(doc: &mut SidecarDoc, id: &str, new_name: &str) -> Result<(), IpcError> {
     doc.rename_snapshot(id, new_name)
-        .map_err(map_snapshot_error)
+        .map_err(|e| map_snapshot_error(&e))
 }
 
 /// Deletes a snapshot by `id`.
@@ -85,7 +87,7 @@ pub fn snapshot_rename(doc: &mut SidecarDoc, id: &str, new_name: &str) -> Result
 /// # Errors
 /// Returns `E_NOT_FOUND` if `id` does not exist.
 pub fn snapshot_delete(doc: &mut SidecarDoc, id: &str) -> Result<(), IpcError> {
-    doc.delete_snapshot(id).map_err(map_snapshot_error)
+    doc.delete_snapshot(id).map_err(|e| map_snapshot_error(&e))
 }
 
 /// Restores a snapshot as an undoable History entry (`source: 'snapshot'`, REQ-P13-21) and bumps
@@ -99,7 +101,9 @@ pub fn snapshot_restore(
     params_version: &mut u64,
     now: Instant,
 ) -> Result<ParamsVersionResult, IpcError> {
-    let res = doc.restore_snapshot(id, now).map_err(map_snapshot_error)?;
+    let res = doc
+        .restore_snapshot(id, now)
+        .map_err(|e| map_snapshot_error(&e))?;
     if res != RecordResult::DroppedNoop {
         *params_version = params_version.saturating_add(1);
     }
@@ -118,7 +122,9 @@ pub fn reset_to_original(
     params_version: &mut u64,
     now: Instant,
 ) -> Result<ParamsVersionResult, IpcError> {
-    let res = doc.reset_to_original(now).map_err(map_snapshot_error)?;
+    let res = doc
+        .reset_to_original(now)
+        .map_err(|e| map_snapshot_error(&e))?;
     if res != RecordResult::DroppedNoop {
         *params_version = params_version.saturating_add(1);
     }
