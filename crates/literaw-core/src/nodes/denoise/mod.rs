@@ -53,7 +53,9 @@ pub struct DenoiseParamsGpu {
     pub level_noise: f32,   // 92  (0,5^L)
     pub scale: u32,         // 96  thang đang xử lý (1..4)
     pub dilation: u32,      // 100
-    pub _pad: [u32; 2],     // 104
+    // Tên khớp contract/WGSL (`_pad`), không đổi để giữ layout.
+    #[allow(clippy::pub_underscore_fields)]
+    pub _pad: [u32; 2], // 104
 }
 const _: () = assert!(core::mem::size_of::<DenoiseParamsGpu>() == 112);
 

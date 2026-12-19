@@ -26,7 +26,9 @@ pub struct SharpenParamsGpu {
     pub mask_mu: f32,   // 16
     pub radius_px: u32, // 20 ⌈3σ⌉
     pub enabled: u32,   // 24
-    pub _pad: u32,      // 28
+    // Tên khớp contract/WGSL (`_pad`), không đổi để giữ layout.
+    #[allow(clippy::pub_underscore_fields)]
+    pub _pad: u32, // 28
 }
 const _: () = assert!(core::mem::size_of::<SharpenParamsGpu>() == 32);
 

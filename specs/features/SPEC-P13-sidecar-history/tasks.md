@@ -147,7 +147,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-SIDE-014
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #100)
 
 ## T-P13-15 — API meta cho thư viện + đổi tên/di chuyển/xóa sidecar cùng ảnh
 - **Refs:** REQ-P13-23, AC-P13-18

@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Liên quan | BR-018, BR-019, FR-143, US-083, REQ-P12-15, REQ-P12-16, `export_types.rs` (`NameGenerator`) |
-| Trạng thái | Draft |
+| Trạng thái | Approved (CHG-0021) |
 
 ## 1. Ngữ pháp
 ```
@@ -19,7 +19,7 @@ literal  := mọi ký tự trừ "{" "}"; "{{" và "}}" là dấu ngoặc thật
 | `{camera}` | — | `Model` (bỏ `Make` nếu Model đã chứa Make) | `ILCE-7M4` |
 | `{preset}` | — | tên preset xuất (dựng sẵn: chuỗi theo locale hiện tại) | `Web` |
 | `{rating}` | — | 0–5 | `4` |
-Bí danh đề xuất (Q-P12-05): `{name}` ≡ `{original}`, `{seq:N}` (N là số) ≡ `{seq:` + N chữ số 0 + `}`.
+Bí danh (DEC-048, Q-P12-05 đã chốt): `{name}` ≡ `{original}`, `{seq:N}` (N là số) ≡ `{seq:` + N chữ số 0 + `}` (vd. `{name}_{seq:3}` ≡ `{original}_{seq:000}`, khớp tooltip `export.file.naming`). Token tự do (`{lớp}`, `{text:…}`) không hỗ trợ ở 1.0 (v1.x) → `unknown_token`.
 Token lạ hoặc thiếu `}` → `Violation{path:"/filenameTemplate", reason:"unknown_token"|"unbalanced"}`.
 
 ## 2. Làm sạch (theo thứ tự)
@@ -35,7 +35,7 @@ Token lạ hoặc thiếu `}` → `Violation{path:"/filenameTemplate", reason:"u
 - Tập "đã dùng" = tệp tồn tại trong thư mục đích (so sánh không phân biệt hoa thường, sau NFC) ∪ tên đã cấp cho ảnh khác trong cùng job.
 - `rename`: thử `name-1.ext`, `name-2.ext`, … tới `-9999` (sau đó lỗi `E_INVALID_ARG{reason:"name_exhausted"}`).
 - `skip`: ảnh vào `summary.skipped`.
-- `ask`: tạm dừng job, gửi `candidateName` (tên tệp — không đường dẫn) cho UI; lựa chọn `overwrite` chỉ áp dụng cho tệp đã tồn tại trên đĩa, không cho 2 ảnh cùng job (luôn rename).
+- `ask`: tạm dừng job (`job://paused{jobId, reason:'conflict'}`), UI lấy `{imageId, candidateName}` (tên tệp — không đường dẫn) qua `exp_pending_prompt` (không qua event — DEC-049, REQ-P12-28); lựa chọn `overwrite` chỉ áp dụng cho tệp đã tồn tại trên đĩa, không cho 2 ảnh cùng job (luôn rename).
 - Kiểm tồn tại lặp lại ngay trước `commit` (tránh race với ứng dụng khác); ghi đè dùng rename thay thế nguyên tử.
 
 ## 4. Ví dụ kiểm thử (trích, đầy đủ ở TC-UNIT-EXP-004)
