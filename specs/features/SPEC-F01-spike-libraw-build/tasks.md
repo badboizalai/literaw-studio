@@ -50,9 +50,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-INT-SPKRAW-003 (WSL: `--version` in đúng tag ghim)
 - **DoD:**
-  - [ ] B build được trên WSL + Windows CI (hoặc log lỗi phân tích nguyên nhân)
-  - [ ] C: kết luận "DLL được/không" có bằng chứng
-- **Trạng thái:** Todo
+  - [x] B build được trên WSL + Windows CI (hoặc log lỗi phân tích nguyên nhân)
+  - [x] C: kết luận "DLL được/không" có bằng chứng
+- **Trạng thái:** Done (T-F01-03)
 
 ## T-F01-04 — `literaw-raw-sys`: build.rs đa nguồn + bindgen allowlist
 - **Refs:** REQ-F01-03, REQ-F01-04, REQ-F01-09, AC-F01-03, AC-F01-04, IMP-RAW-001
