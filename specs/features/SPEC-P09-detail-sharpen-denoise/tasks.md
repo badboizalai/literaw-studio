@@ -59,7 +59,7 @@ status: Draft
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-DET-003 (halo ≤ 3 ΔL*, rộng ≤ 3 px, acutance +25 %; mask 100 phẳng ≤ +2 %)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress — chờ T-P05-03/T-P06-02 (Ψ) và quyết định ngưỡng acutance (đo ×1,10)
 
 ## T-P09-06 — Mặc định RAW/non-RAW + `SharpenResolved::from_params` theo level
 - **Refs:** REQ-P09-10, REQ-P09-11, AC-P09-06
