@@ -247,7 +247,8 @@ Môi trường rà soát **không truy cập được GitHub GraphQL/REST API, H
 | 19 | Quan sát | tracing, tracing-subscriber, tracing-tracy (dev), minidumper+crash-handler, sentry (opt-in), tracy (dev) | MIT/Apache/BSD ✔ | Notice; opt-in | Log file cục bộ |
 | 20 | Đóng gói | Tauri bundler + NSIS + minisign + cargo-about + git-cliff + zip ; Azure Trusted Signing | MIT/Apache ✔ | THIRD_PARTY_NOTICES tự sinh | cargo-dist |
 | 21 | Quy trình | spec-kit / OpenSpec (chọn 1) + cucumber-rs | MIT ✔ | — | BMAD |
-| 22 | Build/CI phụ trợ (dev/CI-only, không ship) | bindgen, vcpkg, CMake wrapper (build LibRaw); webview2-com, windows, qoi (chỉ dev/test) | MIT/Apache/BSD ✔ | Không vào installer; `cargo deny` chặn nếu lọt vào dependency runtime | — |
+| 22 | Build/CI phụ trợ (dev/CI-only, không ship) | bindgen, vcpkg, CMake wrapper (build LibRaw); qoi (chỉ dev/test) | MIT/Apache/BSD ✔ | Không vào installer; `cargo deny` chặn nếu lọt vào dependency runtime | — |
+| 23 | Preview sink Windows (ADR-012 mục 6, CHG-0024) | webview2-com 0.39.1 + windows 0.62.2 (đường SharedBuffer, `cfg(windows)`, COM/`unsafe` có `// SAFETY:`) | MIT ✔ ; MIT OR Apache-2.0 ✔ | Notice; `cargo deny check` khi thêm vào `Cargo.toml` | C3 (`Channel` thô, ADR-012 mục 2) |
 
 ### Điểm cần Legal/Tech Lead xử lý (rút ra từ rà soát)
 1. **Tauri crates.io hiện ở 3.0 alpha** (2026-12) — dự án phải ghim 2.x.
