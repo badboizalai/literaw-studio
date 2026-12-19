@@ -69,7 +69,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-OPT-001 (phần đơn vị trên bảng EXIF tổng hợp 200 dòng)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #142)
 
 ## T-P10-07 — Mô hình distortion/TCA/vignette + nội suy + chuẩn hóa bán kính
 - **Refs:** REQ-P10-03, REQ-P10-04, REQ-P10-05, AC-P10-03, plan §2.2, §2.4
