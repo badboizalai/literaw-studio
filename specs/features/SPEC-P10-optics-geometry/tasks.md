@@ -29,7 +29,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-GEO-001 (64 tổ hợp; tính chất nhóm)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #132)
 
 ## T-P10-03 — Crop: `output_size`, `rotate_crop`, IPC `geom_rotate`
 - **Refs:** REQ-P10-09, REQ-P10-11, REQ-P10-12, AC-P10-06, AC-P10-07
