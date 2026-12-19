@@ -2,6 +2,7 @@
 //! Thuật toán à trous / ước lượng nhiễu nằm ở các task sau (T-P09-02, T-P09-03).
 
 pub mod atrous;
+pub mod noise_model;
 
 pub const DENOISE_IMPL: &str = "dn-v1.0";
 
