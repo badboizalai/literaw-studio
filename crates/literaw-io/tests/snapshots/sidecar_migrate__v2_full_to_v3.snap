@@ -1,0 +1,138 @@
+---
+source: crates/literaw-io/tests/sidecar_migrate.rs
+expression: migrated
+---
+{
+  "$schema": "https://literaw.app/schema/sidecar/3.json",
+  "app": {
+    "name": "LiteRAW Studio",
+    "version": "0.2.0"
+  },
+  "ext": {
+    "x_note": "keep"
+  },
+  "heal": {
+    "ops": []
+  },
+  "history": {
+    "entries": [
+      {
+        "i": 1,
+        "label_key": "common.history.retouch_apply",
+        "patch": [
+          {
+            "old": 30,
+            "op": "replace",
+            "path": "/retouch/layers/0/params/amount",
+            "value": 46
+          }
+        ],
+        "source": "ui",
+        "t": "2026-04-01T08:00:00Z"
+      }
+    ],
+    "head": 1
+  },
+  "masks": [
+    {
+      "ai": {
+        "capability": "full",
+        "classes": [
+          "face_skin"
+        ],
+        "maskset_hash": "blake3:0a1b2c3d",
+        "model": "face-parsing-approved@1.0.0",
+        "task": "face_parts"
+      },
+      "face_ref": {
+        "bboxNorm": [
+          0.25,
+          0.125,
+          0.5,
+          0.5
+        ],
+        "faceId": "9f2c4e1a0b7d6c5e"
+      },
+      "id": "m1",
+      "name": "Da mặt",
+      "opacity": 100,
+      "type": "ai"
+    }
+  ],
+  "meta": {
+    "color_label": "blue",
+    "context_id": null,
+    "flag": "pick",
+    "keywords": [
+      "cưới"
+    ],
+    "rating": 5
+  },
+  "params": {
+    "ai": {
+      "face": {
+        "group_mode": true
+      }
+    },
+    "exposure": {
+      "ev": 0.2
+    },
+    "wb": {
+      "mode": "custom",
+      "temp_k": 5400,
+      "tint": 4
+    }
+  },
+  "retouch": {
+    "layers": [
+      {
+        "enabled": true,
+        "id": "r1",
+        "mask": {
+          "ref": "m1"
+        },
+        "opacity": 85,
+        "params": {
+          "amount": 46,
+          "dnb": 30,
+          "fs_radius": 1.25,
+          "texture": 72
+        },
+        "type": "skin_smooth"
+      }
+    ]
+  },
+  "schema_version": 3,
+  "snapshots": [
+    {
+      "created": "2026-04-01T08:05:00Z",
+      "id": "s1",
+      "name": "Mịn nhẹ",
+      "state": {
+        "retouch": {
+          "layers": [
+            {
+              "id": "r1",
+              "params": {
+                "amount": 25,
+                "texture": 80
+              },
+              "type": "skin_smooth"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "source": {
+    "camera": {
+      "make": "FUJIFILM",
+      "model": "X-T5"
+    },
+    "fast_hash": "b3:9f2c4e1a0b7d6c5e8f9a1b2c3d4e5f61",
+    "filename": "Ảnh cưới 0002.RAF",
+    "kind": "raw",
+    "orientation": 1,
+    "size": 52428800
+  }
+}

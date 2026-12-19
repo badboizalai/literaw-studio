@@ -1,0 +1,217 @@
+# SPEC-F01 — Spike: build LibRaw (MSVC + Linux) & literaw-raw-sys
+# REQ-F01-02/03/05/06/11/12, AC-F01-02 (T-F01-02).
+name: spike-libraw
+on:
+  workflow_dispatch:
+    inputs:
+      cold:
+        description: "Disable caches (cold build measurement)"
+        type: boolean
+        default: false
+  push:
+    branches: ["spike/f01-libraw"]
+
+env:
+  LIBRAW_TAG: "0.22.3"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [A-vcpkg, B-cmake, C-cc]
+    env:
+      VCPKG_BINARY_SOURCES: ${{ inputs.cold && 'clear' || 'clear;x-gha,readwrite' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
+            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
+
+      - name: Record toolchain
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          $info = [ordered]@{
+            image        = $env:ImageOS
+            imageVersion = $env:ImageVersion
+            route        = '${{ matrix.route }}'
+            cold         = [bool]::Parse('${{ inputs.cold || false }}')
+            cl           = ((cl 2>&1) | Select-Object -First 1) -as [string]
+            cmake        = ((cmake --version) | Select-Object -First 1) -as [string]
+            llvm         = (Test-Path 'C:\Program Files\LLVM\bin\libclang.dll')
+          }
+          $json = $info | ConvertTo-Json -Depth 4
+          [System.IO.File]::WriteAllText((Join-Path $PWD 'out\toolchain.json'), $json + "`n", [System.Text.UTF8Encoding]::new($false))
+
+      - name: Route A — vcpkg manifest (DLL, dynamic CRT)
+        if: matrix.route == 'A-vcpkg'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vcpkgRoot = if ($env:VCPKG_ROOT) { $env:VCPKG_ROOT } else { $env:VCPKG_INSTALLATION_ROOT }
+          if (-not $vcpkgRoot -or -not (Test-Path (Join-Path $vcpkgRoot 'vcpkg.exe'))) {
+            throw "vcpkg not found in VCPKG_ROOT or VCPKG_INSTALLATION_ROOT"
+          }
+          $manifest = Get-Content vcpkg.json -Raw | ConvertFrom-Json
+          $baseline = $manifest.'builtin-baseline'
+          if ($baseline) {
+            git -C $vcpkgRoot cat-file -e "$baseline^{commit}" 2>$null
+            if ($LASTEXITCODE -ne 0) {
+              git -C $vcpkgRoot fetch --depth=1 origin $baseline
+            }
+          }
+          $installRoot = Join-Path $PWD 'out\vcpkg_installed'
+          $t0 = Get-Date
+          & (Join-Path $vcpkgRoot 'vcpkg.exe') install `
+            --triplet x64-windows `
+            --x-install-root=$installRoot `
+            --clean-after-build
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg install failed with exit $LASTEXITCODE" }
+          $elapsed = ((Get-Date) - $t0).TotalSeconds
+          $root = Join-Path $installRoot 'x64-windows'
+          $cacheMode = if ('${{ inputs.cold }}' -eq 'true') { 'cold' } else { 'warm' }
+          ./tools/ci/libraw-build-info.ps1 `
+            -Root $root `
+            -Route A `
+            -Seconds $elapsed `
+            -CacheMode $cacheMode `
+            -VcpkgRoot $vcpkgRoot `
+            -Out out/build-info.json
+          $buildInfo = Get-Content out/build-info.json -Raw | ConvertFrom-Json
+          "LIBRAW_DIR=$root" >> $env:GITHUB_ENV
+          "LIBRAW_LINK_NAME=$($buildInfo.link_name)" >> $env:GITHUB_ENV
+
+      - name: Verify Route A artifact & build-info.json (TC-INT-SPKRAW-002)
+        if: matrix.route == 'A-vcpkg'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path out/build-info.json)) { throw "TC-INT-SPKRAW-002: missing out/build-info.json" }
+          $bi = Get-Content out/build-info.json -Raw | ConvertFrom-Json
+          if ($bi.route -ne 'A') { throw "TC-INT-SPKRAW-002: unexpected route $($bi.route)" }
+          if (-not $bi.primary_dll) { throw "TC-INT-SPKRAW-002: missing primary_dll" }
+          if (-not (Test-Path (Join-Path $env:LIBRAW_DIR "bin\$($bi.primary_dll)"))) {
+            throw "TC-INT-SPKRAW-002: DLL not found: $($bi.primary_dll)"
+          }
+          if (-not $bi.exports.required_present) {
+            throw "TC-INT-SPKRAW-002: missing required exports: $($bi.exports.missing_required -join ', ')"
+          }
+          if ($bi.compile_features.openmp) {
+            throw "TC-INT-SPKRAW-002: OpenMP must be OFF (Q5)"
+          }
+          Write-Host "TC-INT-SPKRAW-002 PASS: $($bi.primary_dll) ($($bi.total_dll_mb) MB total), $($bi.exports.count_libraw) exports, $($bi.build_seconds)s"
+
+      - name: Route B — CMake from submodule (DLL)
+        if: matrix.route == 'B-cmake'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $t0 = Get-Date
+          cmake -S tools/libraw-cmake -B build/libraw -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON `
+                -DLIBRAW_SRC=third_party/libraw -DLIBRAW_USE_OPENMP=OFF -DLIBRAW_USE_JASPER=OFF
+          if ($LASTEXITCODE -ne 0) { throw "cmake configure failed" }
+          cmake --build build/libraw --config Release
+          if ($LASTEXITCODE -ne 0) { throw "cmake build failed" }
+          cmake --install build/libraw --prefix out/libraw
+          if ($LASTEXITCODE -ne 0) { throw "cmake install failed" }
+          $elapsed = ((Get-Date) - $t0).TotalSeconds
+          $root = Join-Path $PWD 'out\libraw'
+          $cacheMode = if ('${{ inputs.cold }}' -eq 'true') { 'cold' } else { 'warm' }
+          "LIBRAW_DIR=$root" >> $env:GITHUB_ENV
+          ./tools/ci/libraw-build-info.ps1 -Root $root -Route B -Seconds $elapsed -CacheMode $cacheMode -Out out/build-info.json
+
+      - name: Route C — cc in build.rs (vendored)
+        if: matrix.route == 'C-cc'
+        shell: pwsh
+        run: |
+          "LIBRAW_VENDOR_MODE=cc" >> $env:GITHUB_ENV
+
+      - uses: Swatinem/rust-cache@v2
+        if: ${{ !inputs.cold }}
+
+      - name: Build literaw-raw-sys + example
+        if: hashFiles('crates/literaw-raw-sys/examples/decode_report.rs') != ''
+        shell: pwsh
+        run: cargo build -p literaw-raw-sys --example decode_report --release --locked
+
+      - name: Inspect linkage (AC-F01-04)
+        if: hashFiles('crates/literaw-raw-sys/examples/decode_report.rs') != ''
+        shell: pwsh
+        run: |
+          dumpbin /dependents target\release\examples\decode_report.exe | Tee-Object out/dependents.txt
+
+      - name: Decode samples (AC-F01-05/06)
+        if: hashFiles('crates/literaw-raw-sys/examples/decode_report.rs') != '' && hashFiles('testdata/spike-f01/MANIFEST.json') != ''
+        shell: pwsh
+        run: |
+          ./tools/ci/with-libraw-path.ps1 -- target\release\examples\decode_report.exe `
+             --manifest testdata/spike-f01/MANIFEST.json --out out/report-windows.json --repeat 10
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: libraw-win-x64-${{ matrix.route }}
+          path: |
+            out/
+          retention-days: 30
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: sudo apt-get update && sudo apt-get install -y clang libclang-dev zlib1g-dev libjpeg-turbo8-dev
+      - uses: Swatinem/rust-cache@v2
+      - if: hashFiles('crates/literaw-raw-sys/examples/decode_report.rs') != ''
+        run: cargo build -p literaw-raw-sys --example decode_report --release --locked
+      - if: hashFiles('crates/literaw-raw-sys/examples/decode_report.rs') != '' && hashFiles('testdata/spike-f01/MANIFEST.json') != ''
+        run: |
+          mkdir -p out
+          target/release/examples/decode_report --manifest testdata/spike-f01/MANIFEST.json --out out/report-linux.json --repeat 10
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: libraw-linux-x64
+          path: out/
+
+  compare:
+    needs: [windows, linux]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Compare Win vs Linux per route (REQ-F01-06)
+        run: |
+          set -eo pipefail
+          linux_report="artifacts/libraw-linux-x64/report-linux.json"
+          if [ ! -f "$linux_report" ]; then
+            echo "No Linux report found; skipping compare"
+            exit 0
+          fi
+          for r in A-vcpkg B-cmake C-cc; do
+            f="artifacts/libraw-win-x64-$r/report-windows.json"
+            [ -f "$f" ] || { echo "route $r: no report"; continue; }
+            cargo run -q -p literaw-raw-sys --example compare_decode_report -- "$f" "$linux_report" \
+              | tee "compare-$r.txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compare
+          path: "compare-*.txt"

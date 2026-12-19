@@ -15,6 +15,14 @@ export const commands = {
 	 * Never fails today; the `IpcError` type fixes the wire contract.
 	 */
 	appPing: (options?: InvokeOptions) => typedError<string, IpcError_Serialize>(__TAURI_INVOKE("app_ping", undefined, options)),
+	/**
+	 * Cancels an active or queued job via its `CancellationToken` (REQ-F04-11).
+	 * 
+	 * # Errors
+	 * Returns `E_NOT_FOUND` if the job is unknown or already finished, `E_INVALID_STATE` if already
+	 * terminal, or `E_UNKNOWN` if an unexpected panic is caught at the IPC boundary (CHG-010).
+	 */
+	jobCancel: (jobId: JobId, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("job_cancel", { jobId }, options)),
 };
 
 /** Events */
@@ -22,6 +30,12 @@ export const events = {
 	appLocaleChanged: makeEvent<AppLocaleChanged, AppLocaleChanged>("app://locale-changed"),
 	devDegraded: makeEvent<DevDegraded, DevDegraded>("dev://degraded"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
+	jobCancelled: makeEvent<JobCancelled, JobCancelled>("job://cancelled"),
+	jobDone: makeEvent<JobDone, JobDone>("job://done"),
+	jobFailed: makeEvent<JobFailed_Serialize, JobFailed_Deserialize>("job://failed"),
+	jobPaused: makeEvent<JobPaused, JobPaused>("job://paused"),
+	jobProgress: makeEvent<JobProgress_Serialize, JobProgress_Deserialize>("job://progress"),
+	jobQueueChanged: makeEvent<JobQueueChanged_Serialize, JobQueueChanged_Deserialize>("job://queue-changed"),
 	settingsChanged: makeEvent<SettingsChanged, SettingsChanged>("settings://changed"),
 };
 
@@ -111,11 +125,136 @@ export type IpcError_Serialize = {
 	detail?: string,
 };
 
+/**  Terminal event for a job stopped after cancellation (REQ-F04-11). */
+export type JobCancelled = {
+	jobId: JobId,
+};
+
+/**  Terminal event for a job that completed successfully (REQ-F04-10). */
+export type JobDone = {
+	jobId: JobId,
+	/**  Summary JSON payload (must fit within the 16 KB event limit). */
+	summary: any,
+};
+
+/**  Terminal event for a job that failed or was dropped/panicked before finishing (REQ-F04-10). */
+export type JobFailed = JobFailed_Serialize | JobFailed_Deserialize;
+
+/**  Terminal event for a job that failed or was dropped/panicked before finishing (REQ-F04-10). */
+export type JobFailed_Deserialize = {
+	jobId: JobId,
+	error: IpcError_Deserialize,
+	imageId?: string | null,
+};
+
+/**  Terminal event for a job that failed or was dropped/panicked before finishing (REQ-F04-10). */
+export type JobFailed_Serialize = {
+	jobId: JobId,
+	error: IpcError_Serialize,
+	imageId: string | null,
+};
+
+/**  Opaque, ULID-like job identifier (`j_<16 base32 chars>`). Avoids 64-bit integers on the wire. */
+export type JobId = string;
+
+/**  Closed set of long-running job kinds (REQ-F04-21, CHG-008/009). */
+export type JobKind = "export.single" | "export.batch" | "batch.sync" | "batch.match" | "batch.autosync" | "batch.face_group" | "scan" | "ai" | "download" | "thumbnail" | "gpu.switch" | "cache.scan" | "cache.clear" | "paths.move";
+
+/**  Reason a job transitioned to [`JobState::Paused`] (REQ-F04-21, DEC-049). */
+export type JobPauseReason = "user" | "disk" | "permission" | "conflict";
+
+/**  Emitted when a running job pauses; not a terminal event (REQ-F04-21). */
+export type JobPaused = {
+	jobId: JobId,
+	reason: JobPauseReason,
+};
+
+/**  Throttled (≤ 10/s) progress event for a running job (REQ-F04-10). */
+export type JobProgress = JobProgress_Serialize | JobProgress_Deserialize;
+
+/**  Throttled (≤ 10/s) progress event for a running job (REQ-F04-10). */
+export type JobProgress_Deserialize = {
+	jobId: JobId,
+	kind: JobKind,
+	done: number,
+	total: number,
+	etaS?: number | null,
+	/**  Opaque `imageId`, never a filesystem path. */
+	current?: string | null,
+};
+
+/**  Throttled (≤ 10/s) progress event for a running job (REQ-F04-10). */
+export type JobProgress_Serialize = {
+	jobId: JobId,
+	kind: JobKind,
+	done: number,
+	total: number,
+	etaS: number | null,
+	/**  Opaque `imageId`, never a filesystem path. */
+	current: string | null,
+};
+
+/**  Emitted whenever a job is added, reordered, transitions state, or finishes (REQ-F04-21). */
+export type JobQueueChanged = JobQueueChanged_Serialize | JobQueueChanged_Deserialize;
+
+/**  Emitted whenever a job is added, reordered, transitions state, or finishes (REQ-F04-21). */
+export type JobQueueChanged_Deserialize = JobQueueState_Deserialize;
+
+/**  Emitted whenever a job is added, reordered, transitions state, or finishes (REQ-F04-21). */
+export type JobQueueChanged_Serialize = JobQueueState_Serialize;
+
+/**  Snapshot of the job queue carried by `job://queue-changed` (REQ-F04-21, SPEC-U08). */
+export type JobQueueState = JobQueueState_Serialize | JobQueueState_Deserialize;
+
+/**  Snapshot of the job queue carried by `job://queue-changed` (REQ-F04-21, SPEC-U08). */
+export type JobQueueState_Deserialize = {
+	jobs: QueuedJob_Deserialize[],
+	maxConcurrentExports: number,
+};
+
+/**  Snapshot of the job queue carried by `job://queue-changed` (REQ-F04-21, SPEC-U08). */
+export type JobQueueState_Serialize = {
+	jobs: QueuedJob_Serialize[],
+	maxConcurrentExports: number,
+};
+
+/**  Job lifecycle state (REQ-F04-21). Only `Done`, `Failed`, and `Cancelled` are terminal. */
+export type JobState = "queued" | "running" | "paused" | "done" | "failed" | "cancelled";
+
 export type ParamValue = string | number | null;
 
 /**  Monotonic parameter version returned by session mutations (REQ-F04-07). */
 export type ParamsVersion = {
 	paramsVersion: number,
+};
+
+/**  Queue entry snapshot matching `SPEC-U08` `batch_types.rs` (camelCase on the IPC wire). */
+export type QueuedJob = QueuedJob_Serialize | QueuedJob_Deserialize;
+
+/**  Queue entry snapshot matching `SPEC-U08` `batch_types.rs` (camelCase on the IPC wire). */
+export type QueuedJob_Deserialize = {
+	jobId: JobId,
+	kind: JobKind,
+	state: JobState,
+	/**  Zero-based queue index when `state == JobState::Queued`. */
+	position?: number | null,
+	done: number,
+	total: number,
+	etaS?: number | null,
+	errors: ([string, string])[],
+};
+
+/**  Queue entry snapshot matching `SPEC-U08` `batch_types.rs` (camelCase on the IPC wire). */
+export type QueuedJob_Serialize = {
+	jobId: JobId,
+	kind: JobKind,
+	state: JobState,
+	/**  Zero-based queue index when `state == JobState::Queued`. */
+	position: number | null,
+	done: number,
+	total: number,
+	etaS: number | null,
+	errors: ([string, string])[],
 };
 
 /**  Emitted when user settings change; carries only JSON Pointer paths (CHG-009). */

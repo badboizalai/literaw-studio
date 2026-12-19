@@ -73,7 +73,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-IPC-005 (100 job ngẫu nhiên: đúng 1 terminal), TC-INT-IPC-007 (job giả lập tile 50 ms → hủy ≤ 200 ms), TC-INT-IPC-013 (queued/paused/queue-changed, terminal vẫn đúng 1)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #54)
 
 ## T-F04-07 — Khung nhị phân (Rust + TS parser)
 - **Refs:** REQ-F04-12, AC-F04-07

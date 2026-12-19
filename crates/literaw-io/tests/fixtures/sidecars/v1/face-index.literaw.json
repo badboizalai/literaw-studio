@@ -1,0 +1,163 @@
+{
+  "$schema": "https://literaw.app/schema/sidecar/1.json",
+  "schema_version": 1,
+  "app": { "name": "LiteRAW Studio", "version": "0.1.0" },
+  "source": {
+    "filename": "IMG_0042.RAF",
+    "size": 41943040,
+    "fast_hash": "b3:1a2b3c4d5e6f708192a3b4c5d6e7f809",
+    "kind": "raw",
+    "camera": { "make": "FUJIFILM", "model": "X-T5" },
+    "orientation": 1
+  },
+  "meta": {
+    "rating": -1,
+    "flag": "pick",
+    "keywords": ["chân dung"],
+    "x_meta_keep": true
+  },
+  "params": {
+    "exposure": { "ev": 0.25 },
+    "tone": { "shadows": 15 }
+  },
+  "masks": [
+    {
+      "id": "m1",
+      "name": "Mặt chính",
+      "type": "ai",
+      "ai": {
+        "task": "face_parsing",
+        "classes": ["skin", "lips"],
+        "model": "face-parsing-approved@1.0.0",
+        "face_index": 0
+      },
+      "opacity": 100
+    },
+    {
+      "id": "m2",
+      "name": "Mặt phụ",
+      "type": "ai",
+      "ai": {
+        "task": "face_parsing",
+        "classes": ["skin"],
+        "model": "face-parsing-approved@1.0.0",
+        "face_index": 2
+      },
+      "opacity": 80
+    },
+    {
+      "id": "m3",
+      "name": "Bầu trời",
+      "type": "ai",
+      "ai": {
+        "task": "sky",
+        "classes": ["sky"],
+        "model": "sky-seg-approved@1.0.0"
+      },
+      "opacity": 100
+    }
+  ],
+  "retouch": {
+    "layers": [
+      {
+        "id": "r1",
+        "type": "skin_smooth",
+        "ai": {
+          "task": "face_parsing",
+          "classes": ["skin"],
+          "model": "face-parsing-approved@1.0.0",
+          "face_index": 1
+        },
+        "params": {
+          "smooth": 0.45,
+          "tex_keep": 0.65,
+          "amount": 32.7,
+          "dnb": 20,
+          "angle": 12.5
+        },
+        "opacity": 90,
+        "enabled": true
+      }
+    ]
+  },
+  "history": {
+    "head": 4,
+    "entries": [
+      {
+        "i": 1,
+        "t": "2026-03-01T10:00:01Z",
+        "label_key": "common.history.mask_edit",
+        "source": "ui",
+        "patch": [
+          { "op": "replace", "path": "/masks/0/ai/face_index", "value": 1, "old": 0 }
+        ]
+      },
+      {
+        "i": 2,
+        "t": "2026-03-01T10:00:05Z",
+        "label_key": "common.history.mask_edit",
+        "source": "ui",
+        "patch": [
+          { "op": "replace", "path": "/masks/0/ai/task", "value": "face_parsing", "old": "face_parsing" },
+          { "op": "replace", "path": "/masks/0/ai/classes", "value": ["skin", "lips"], "old": ["skin"] }
+        ]
+      },
+      {
+        "i": 3,
+        "t": "2026-03-01T10:00:09Z",
+        "label_key": "common.history.mask_edit",
+        "source": "ui",
+        "patch": [
+          { "op": "add", "path": "/masks/0/ai/face_index", "value": "not-an-index" }
+        ]
+      },
+      {
+        "i": 4,
+        "t": "2026-03-01T10:00:12Z",
+        "label_key": "common.history.retouch_apply",
+        "source": "ui",
+        "patch": [
+          { "op": "replace", "path": "/retouch/layers/0/params/smooth", "value": 0.45, "old": 0.2 }
+        ]
+      }
+    ]
+  },
+  "snapshots": [
+    {
+      "id": "s1",
+      "name": "Gốc",
+      "created": "2026-03-01T10:15:00Z",
+      "state": {
+        "masks": [
+          {
+            "id": "m1",
+            "type": "ai",
+            "ai": {
+              "task": "face_parsing",
+              "classes": ["skin"],
+              "model": "face-parsing-approved@1.0.0",
+              "face_index": 0
+            }
+          }
+        ],
+        "retouch": {
+          "layers": [
+            {
+              "id": "r1",
+              "type": "skin_smooth",
+              "ai": {
+                "task": "face_parsing",
+                "classes": ["skin"],
+                "model": "face-parsing-approved@1.0.0",
+                "face_index": 1
+              },
+              "params": { "smooth": 0.3 }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "ext": { "plugin_x": 42 },
+  "x_root_unknown": "keep"
+}
