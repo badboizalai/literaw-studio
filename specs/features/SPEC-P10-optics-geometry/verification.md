@@ -14,14 +14,19 @@ date:
 | AC-P10-03 | REQ-P10-03, -04, -05 | TC-UNIT-OPT-002 | Chưa chạy | |
 | AC-P10-04 | REQ-P10-06 | TC-GOLD-OPT-001 | Chưa chạy | |
 | AC-P10-05 | REQ-P10-07 | TC-UNIT-OPT-003 | Chưa chạy | |
-| AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Một phần (D4 xanh; phần crop REQ-09 chờ T-P10-03) | `crates/literaw-core/tests/geom_orientation.rs`: `cargo test -p literaw-core --test geom_orientation` → 3 passed |
-| AC-P10-07 | REQ-P10-10, -11, -12, -17 | TC-UNIT-GEO-002, TC-GOLD-GEO-001 | Chưa chạy | |
+| AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Pass (CPU/tham số; chưa kiểm render) | `cargo test -p literaw-core --test geom_orientation --test geom_crop`; `cargo test -p literaw-app` (`geom_rotate`: 1 entry History mỗi lần) |
+| AC-P10-07 | REQ-P10-10, -11, -12, -17 | TC-UNIT-GEO-002, TC-GOLD-GEO-001 | Một phần (tỉ lệ REQ-12 xanh; SYN-GRID/GPU chờ task sau) | `cargo test -p literaw-core --test geom_crop` (TC-UNIT-GEO-002) |
 | AC-P10-08 | REQ-P10-13, -14 | TC-UNIT-GEO-003 | Chưa chạy | |
 | AC-P10-09 | REQ-P10-15, -16 | TC-UNIT-GEO-004 | Chưa chạy | |
 | AC-P10-10 | REQ-P10-18 | TC-UNIT-GEO-005 | Chưa chạy | |
 | AC-P10-11 | REQ-P10-20 | TC-INT-PIPE-009, TC-INT-GEO-001 | Chưa chạy | |
 | AC-P10-12 | REQ-P10-19 | TC-PERF-GEO-001 | Chưa chạy | |
 | (contract) | uniform layout | TC-UNIT-GEO-006 | Pass (T-P10-01, Linux: `cargo test -p literaw-core --test geom_layout`; `cargo test -p literaw-app` pass sau fix import `schemars`/`CropRect`/`LensMatchReason`) | `filter` → `filter_mode` (từ khóa WGSL), cần CHG |
+
+Ghi chú T-P10-03 (câu hỏi mở):
+- REQ-P10-09 chỉ nêu đổi dấu phối cảnh khi lật; khi quay 90° `geom_rotate` đổi `(v, h) → (−h, v)` để giữ nội dung (chính xác khi v hoặc h bằng 0; gần đúng khi cả hai khác 0 vì `R_x`, `R_y` không giao hoán).
+- Quay 90° cũng chuyển vị `crop.aspect` (3:2 ↔ 2:3…).
+- `geom_rotate` chưa đăng ký thành command Tauri: core chưa có kho phiên giữ `SidecarDoc`.
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
