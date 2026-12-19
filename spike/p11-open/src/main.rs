@@ -279,7 +279,7 @@ fn main() {
                 ..Default::default()
             };
             let (device, queue) =
-                futures_executor::block_on(a.request_device(&desc, None)).expect("device");
+                futures_executor::block_on(a.request_device(&desc)).expect("device");
             let module = device.create_shader_module(wgpu::include_wgsl!("shaders.wgsl"));
             (
                 a.get_info(),
