@@ -40,7 +40,7 @@ flowchart LR
 ## T-R05-02 — Spike: MLS similarity vs rigid vs TPS, mật độ lưới, ε
 - **Refs:** REQ-R05-05, REQ-R05-06, plan §6, Q9
 - **Depends:** —
-- **Files:** `spikes/r05-mls/` (nhánh `spike/r05-mls`, không merge), `specs/features/SPEC-R05-face-liquify/verification.md` (chỉ mục báo cáo spike)
+- **Files:** `spikes/r05-mls/` (trên main, CHG-014), `specs/features/SPEC-R05-face-liquify/verification.md` (chỉ mục báo cáo spike)
 - **Mô tả:** So sánh trên 30 mặt canonical/SYN + 10 ảnh release: năng lượng uốn trường, gợn giữa neo, ảnh lưới, thời gian; đề xuất mode/lưới/ε. Time-box 2 ngày.
 - **Routing:** model=opus · effort=high · agent=spec-writer (Sonnet hiện thực mã spike)
 - **Test trước:** — (spike; kết quả là báo cáo + đề xuất hằng số)

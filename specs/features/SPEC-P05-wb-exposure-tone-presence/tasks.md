@@ -264,7 +264,7 @@ status: Draft
 ## T-P05-26 — Spike S-P05-1/2 (timebox 1 ngày): guided vs LLF; tinh chỉnh c/s DRT + biên độ slider
 - **Refs:** Q-P05-10, Q-P05-13, plan §15
 - **Depends:** T-P05-02, T-P05-12, T-P05-14
-- **Files:** `spikes/tone-tuning/**` (không merge main), báo cáo vào `verification.md` §3
+- **Files:** `spikes/tone-tuning/**` (trên main, CHG-014), báo cáo vào `verification.md` §3
 - **Mô tả:** Spike S-P05-1/2 (timebox 1 ngày): guided vs LLF; tinh chỉnh c/s DRT + biên độ slider.
 - **Routing:** model=opus · effort=high · agent=spec-writer + reviewer (Imaging duyệt thẩm mỹ)
 - **Test trước:** kịch bản đo (halo, thời gian, 20 ảnh G2 chấm mù 3 người); chỉ ghi số liệu, không chép đường cong sản phẩm khác

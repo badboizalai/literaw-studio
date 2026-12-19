@@ -88,7 +88,7 @@ Validation 300 input: C1 62 khung hiển thị, 0 sai/xé/lùi (checksum vùng 2
 - n/a (harness). Khuyến nghị UX (½ res khi kéo): …
 
 ## 5. Hiến chương
-- [ ] 3.1/3.2 số đo so với NFR-004/005  - [ ] 4.3 không chuyển màu ngầm (bit-exact)  - [x] 12.1 không crash khi mất thiết bị  - [ ] 13.1 nhánh spike không merge  - [ ] NFR-044 CSP chặt
+- [ ] 3.1/3.2 số đo so với NFR-004/005  - [ ] 4.3 không chuyển màu ngầm (bit-exact)  - [x] 12.1 không crash khi mất thiết bị  - [ ] 13.1 spike trên `main` trong `spikes/` (CHG-014)  - [ ] NFR-044 CSP chặt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Câu hỏi mở Q1–Q7 → kết luận: …

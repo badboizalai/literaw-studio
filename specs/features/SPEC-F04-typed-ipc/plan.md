@@ -16,7 +16,7 @@ version: 0.1
 | 8 License gate | Đạt | tauri-specta/specta MIT (BOM #12); không thêm dep ngoài BOM trừ ghi chú §6 |
 | 10 Test-first | Đạt | Contract snapshot + test mã lỗi trước khi viết command |
 | 12 Độ tin cậy | Đạt | `catch_unwind` tại biên; không panic qua IPC |
-| 13 Quy trình | Đạt | Spike T-F04-01 có timebox, không merge main |
+| 13 Quy trình | Đạt | Spike T-F04-01 có timebox, nằm trên main trong `spikes/` (CHG-014) |
 
 ## 2. Thiết kế
 ### 2.1 Vị trí mã

@@ -13,7 +13,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 ## T-P12-01 — Spike: turbojpeg MSVC + DLL chung LibRaw, ravif ICC, little_exif TIFF/PNG
 - **Refs:** REQ-P12-05, REQ-P12-07, REQ-P12-10, AC-P12-05, AC-P12-06
 - **Depends:** SPEC-F01
-- **Files:** `spike/p12-encoders/**` (không merge `main`), `specs/features/SPEC-P12-export-encoders/verification.md` (§2)
+- **Files:** `spikes/p12-encoders/**` (trên `main`, CHG-014), `specs/features/SPEC-P12-export-encoders/verification.md` (§2)
 - **Mô tả:** Timebox 0,5 ngày. Build `turbojpeg` (NASM) trên runner Windows, thử dùng chung libjpeg-turbo 3.x với LibRaw route B; đo encode JPEG 24MP q92 4:4:4; kiểm `ravif` có nhúng ICC; kiểm `little_exif` ghi ExifIFD/GPS vào TIFF/PNG. Kết luận cho Q-P12-03/Q-P12-07.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** n/a (spike)

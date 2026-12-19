@@ -29,7 +29,7 @@ RISK-001 (🔴16): build LibRaw (C++) cho MSVC là rủi ro số 1 của đườ
 
 ## 2. Phạm vi
 - **Trong phạm vi:**
-  - Nhánh `spike/f01-libraw` (không merge vào `main` — Constitution 13.1).
+  - Spike `spikes/libraw/` trên `main` (CHG-014; Constitution 13.1).
   - 3 route build Windows: **A** vcpkg port `libraw` (triplet dynamic `x64-windows`); **B** CMake từ submodule `third_party/libraw` (tag ghim) qua wrapper CMake; **C** biên dịch nguồn trực tiếp bằng crate `cc` trong `build.rs`. Route Linux: submodule (B/C) và `libraw-dev` hệ thống (`LIBRAW_NO_VENDOR=1`, chỉ dev).
   - Route **D** (phụ): `cargo xwin` trên WSL — build nguồn bằng clang-cl hoặc link `LIBRAW_PREBUILT` (artifact từ CI).
   - Crate `literaw-raw-sys` tối thiểu: `build.rs` (phát hiện/biên dịch/link), bindgen allowlist, `libraw_version()`; example `decode_report` (unsafe tối thiểu, có `// SAFETY:`).
@@ -46,7 +46,7 @@ RISK-001 (🔴16): build LibRaw (C++) cho MSVC là rủi ro số 1 của đườ
 ## 3. Yêu cầu (EARS)
 | ID | Loại | Yêu cầu | Nguồn |
 |---|---|---|---|
-| REQ-F01-01 | Ubiquitous | Spike SHALL được time-box 3 ngày làm việc trên nhánh `spike/f01-libraw`, không merge vào `main`, và kết thúc bằng báo cáo + ma trận quyết định + bản nháp ADR. | Constitution 13.1 |
+| REQ-F01-01 | Ubiquitous | Spike SHALL được time-box 3 ngày làm việc trong `spikes/libraw/` trên `main` (CHG-014), và kết thúc bằng báo cáo + ma trận quyết định + bản nháp ADR. | Constitution 13.1 |
 | REQ-F01-02 | Event | WHEN workflow `spike-libraw.yml` chạy trên `windows-latest`, hệ thống SHALL build LibRaw (tag + commit ghim) bằng MSVC thành **DLL + import lib + header** cho mỗi route A, B, C và ghi lại thời gian build lạnh/ấm, kích thước, danh sách export, tên file DLL thực tế. | RISK-001, ADR-009 |
 | REQ-F01-03 | Event | WHEN dev chạy `cargo build -p literaw-raw-sys` trên WSL Ubuntu 24.04 đã cài theo `02_DEV_ENV_WSL.md`, crate SHALL build và link LibRaw (vendored submodule mặc định, hoặc hệ thống khi `LIBRAW_NO_VENDOR=1`) không cần bước thủ công khác. | ADR-001, 02_DEV_ENV_WSL §5 |
 | REQ-F01-04 | Ubiquitous | `literaw-raw-sys` SHALL chỉ chứa FFI thô sinh bởi bindgen giới hạn bởi allowlist (`libraw_*` C API + struct `libraw_data_t` và struct con cần thiết), và SHALL link LibRaw **động** trên Windows. | ADR-004, 01_REPO_STRUCTURE §2 |

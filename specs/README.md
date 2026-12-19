@@ -105,7 +105,7 @@
 ## Tổng hợp
 - Tổng: **55 spec**. Approved: 14 (F00–F06, P01–P05, P13, U02 — 2026-12-17) · Draft: 40 · Chưa viết: 1 (P14).
 - Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft (spec map).
-- Spike F01–F03: time-box 3 ngày, nhánh `spike/*` không merge `main`; đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (đề xuất) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
+- Spike F01–F03: time-box 3 ngày, spike nằm trong `spikes/<name>/` trên `main` (crate `publish = false`, không phải dependency của app — CHG-014); đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (đề xuất) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
 
 ## Change proposals
 Thư mục `changes/`. Trạng thái theo template `_templates/change-proposal.md` (SDD §5; Constitution Điều 13).
