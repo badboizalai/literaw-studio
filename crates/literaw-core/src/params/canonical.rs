@@ -202,6 +202,30 @@ fn resolve_section_value(p: &DevelopParams, spec: &str) -> Option<Value> {
     Some(cur)
 }
 
+fn is_ancestor_dot_path(ancestor: &str, path: &str) -> bool {
+    path.strip_prefix(ancestor)
+        .is_some_and(|rest| rest.starts_with('.'))
+}
+
+fn remove_dot_path(val: &mut Value, rel: &str) {
+    let mut parts = rel.split('.');
+    let Some(first) = parts.next() else {
+        return;
+    };
+    let mut cur = val;
+    let mut prev_seg = first;
+    for next_seg in parts {
+        let Some(next) = cur.as_object_mut().and_then(|m| m.get_mut(prev_seg)) else {
+            return;
+        };
+        cur = next;
+        prev_seg = next_seg;
+    }
+    if let Some(map) = cur.as_object_mut() {
+        map.remove(prev_seg);
+    }
+}
+
 /// Serializes a JSON value to canonical bytes (sorted keys, no whitespace, quantized floats).
 #[must_use]
 pub fn canonical_bytes(value: &Value, steps: &StepTable) -> Vec<u8> {
@@ -218,23 +242,47 @@ pub fn canonical_bytes_at(root_path: &str, value: &Value, steps: &StepTable) -> 
 }
 
 /// Computes the blake3 hash of the requested sections of `DevelopParams` in canonical form
-/// (REQ-P02-05). Supports both top-level section names (`"tone"`) and dot-paths
-/// (`"exposure.hl_reconstruct"`).
+/// (REQ-P02-05, REQ-P02-34). Supports top-level section names (`"tone"`), dot-paths
+/// (`"exposure.hl_reconstruct"`), and exclusions prefixed with `'-'`
+/// (`"-exposure.hl_reconstruct"`).
 #[must_use]
 pub fn params_hash(p: &DevelopParams, sections: &[&str]) -> [u8; 32] {
     let steps = StepTable::builtin();
-    let mut sorted: Vec<&str> = sections.to_vec();
-    sorted.sort_unstable();
-    sorted.dedup();
+    let mut includes: Vec<&str> = Vec::with_capacity(sections.len());
+    let mut excludes: Vec<&str> = Vec::new();
+    for &entry in sections {
+        if let Some(ex) = entry.strip_prefix('-') {
+            if !ex.is_empty() {
+                excludes.push(ex);
+            }
+        } else {
+            includes.push(entry);
+        }
+    }
+    includes.sort_unstable();
+    includes.dedup();
+    excludes.sort_unstable();
+    excludes.dedup();
 
     let mut hasher = blake3::Hasher::new();
     let _ = hasher.write_all(b"{");
     let mut path = String::with_capacity(48);
     let mut wrote = false;
-    for sec in sorted {
-        let Some(val) = resolve_section_value(p, sec) else {
+    for sec in includes {
+        if excludes
+            .iter()
+            .any(|&ex| ex == sec || is_ancestor_dot_path(ex, sec))
+        {
+            continue;
+        }
+        let Some(mut val) = resolve_section_value(p, sec) else {
             continue;
         };
+        for &ex in &excludes {
+            if let Some(rel) = ex.strip_prefix(sec).and_then(|s| s.strip_prefix('.')) {
+                remove_dot_path(&mut val, rel);
+            }
+        }
         if wrote {
             let _ = hasher.write_all(b",");
         }
@@ -361,6 +409,47 @@ mod tests {
         assert_ne!(
             params_hash(&p1, &["exposure.hl_reconstruct"]),
             params_hash(&p2, &["exposure.hl_reconstruct"])
+        );
+    }
+
+    // TC-UNIT-PIPE-022 (REQ-P02-34: sub-section exclusion for N07 exposure.* \ {hl_reconstruct})
+    #[test]
+    fn supports_sub_section_exclusions() {
+        let mut p1 = DevelopParams::default();
+        let mut p2 = DevelopParams::default();
+        p1.exposure.hl_reconstruct = super::super::HlReconstruct::Opposed;
+        p2.exposure.hl_reconstruct = super::super::HlReconstruct::Off;
+
+        // Excluding exposure.hl_reconstruct makes hash invariant to hl_reconstruct changes.
+        assert_eq!(
+            params_hash(&p1, &["exposure", "-exposure.hl_reconstruct"]),
+            params_hash(&p2, &["exposure", "-exposure.hl_reconstruct"])
+        );
+        // Order of exclusion entries does not matter.
+        assert_eq!(
+            params_hash(&p1, &["exposure", "-exposure.hl_reconstruct"]),
+            params_hash(&p1, &["-exposure.hl_reconstruct", "exposure"])
+        );
+
+        // Changing exposure.ev still changes the excluded hash.
+        p2.exposure.ev = 0.75;
+        assert_ne!(
+            params_hash(&p1, &["exposure", "-exposure.hl_reconstruct"]),
+            params_hash(&p2, &["exposure", "-exposure.hl_reconstruct"])
+        );
+
+        // Nested exclusion removes only the targeted leaf.
+        let mut e1 = DevelopParams::default();
+        let mut e2 = DevelopParams::default();
+        e2.effects.vignette.feather = 90;
+        assert_eq!(
+            params_hash(&e1, &["effects", "-effects.vignette.feather"]),
+            params_hash(&e2, &["effects", "-effects.vignette.feather"])
+        );
+        e1.effects.vignette.amount = -25;
+        assert_ne!(
+            params_hash(&e1, &["effects", "-effects.vignette.feather"]),
+            params_hash(&e2, &["effects", "-effects.vignette.feather"])
         );
     }
 

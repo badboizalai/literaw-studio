@@ -194,7 +194,7 @@ static DEFAULT_NODES: [NodeDesc; 28] = [
         name: "Exposure",
         kind: NodeKind::Gpu,
         inputs: &[NodeId("N06")],
-        sections: &["exposure"],
+        sections: &["exposure", "-exposure.hl_reconstruct"],
         impl_version: 2,
         cache: CacheClass::None,
         halo_px_at_l0: halo_zero,
