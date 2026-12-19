@@ -1,5 +1,5 @@
-// PHÁC THẢO hợp đồng — SPEC-P12. Vị trí: crates/literaw-io/src/export/ (settings, encoders, metadata, naming)
-// và crates/literaw-app/src/export/ (job, IPC). Rust là nguồn sự thật; JSON Schema + TS sinh bởi schemars/tauri-specta (DEC-012).
+// Hợp đồng — SPEC-P12 (Approved, CHG-0021). Vị trí: crates/literaw-io/src/export/ (settings, encoders, metadata, naming),
+// crates/literaw-app/src/export/ (job, pipeline, pause, presets, estimate) và command trong crates/literaw-app/src/ipc/commands.rs (DEC-162). Rust là nguồn sự thật; JSON Schema + TS sinh bởi schemars/tauri-specta (DEC-012).
 // Payload IPC camelCase. Không trường nào ra log/event chứa đường dẫn (DEC-025) — chỉ jobId/imageId.
 
 use schemars::JsonSchema;
@@ -10,7 +10,7 @@ use specta::Type;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ExportSettings {
     pub format: Format,
-    pub color_space: ColorSpace,        // → P04 OutputTarget (TargetKind)
+    pub color_space: ColorSpace,        // → P04 OutputTarget (TargetKind: Srgb, DisplayP3, AdobeRgbCompatible, Rec2020)
     #[serde(default = "yes")] pub embed_icc: bool,
     #[serde(default)] pub resize: ResizeSpec,
     #[serde(default)] pub sharpen: SharpenSpec,
@@ -29,7 +29,7 @@ pub enum Format {
     Jpeg { #[schemars(range(min = 1, max = 100))] quality: u8, #[serde(default)] subsampling: Subsampling, #[serde(default)] progressive: bool },
     Tiff { bits: Bits, #[serde(default)] compression: TiffCompression },
     Png { bits: Bits },
-    /// Chỉ hợp lệ khi feature `export-avif` bật (REQ-P12-07).
+    /// Chỉ hợp lệ khi feature `export-avif` bật và `color_space` ∈ {Srgb, DisplayP3} (REQ-P12-07, Q-P12-03).
     Avif { #[schemars(range(min = 1, max = 100))] quality: u8, bits: AvifBits },
 }
 #[derive(Serialize, Deserialize, JsonSchema, Type, Clone, Copy, Debug, PartialEq, Default)]
@@ -98,13 +98,16 @@ pub enum Destination {
 #[serde(rename_all = "camelCase")]
 pub enum Overwrite { #[default] Rename, Skip, Ask }
 
-/// Kiểm tra hợp lệ (REQ-P12-01): trả mọi vi phạm với `path` JSON Pointer.
+/// Kiểm tra hợp lệ (REQ-P12-01): trả mọi vi phạm với `path` JSON Pointer → wire `E_INVALID_ARG`
+/// (`messageKey = common.error.invalid_arg`, `params: {path, reason}` — DEC-154). Gồm `reason:"avif_color_space"` khi AVIF + AdobeRgb/Rec2020.
 pub fn validate(s: &ExportSettings, avif_enabled: bool) -> Result<(), Vec<Violation>> { unimplemented!() }
 pub struct Violation { pub path: String, pub reason: &'static str }
 
 // ───────── Encoder = RowSink của P11 ─────────
-// impl literaw_pipeline::export::RowSink for JpegEncoder / TiffEncoder / PngEncoder / AvifEncoder
-pub trait Encoder: literaw_pipeline::export::RowSink {
+// `RowSink` = trait của SPEC-P11 (`contracts/pyramid_types.rs`); đường dẫn crate theo P11 khi Approved
+// (cây mã đã merge không có crate `literaw-pipeline`).
+// impl RowSink for JpegEncoder / TiffEncoder / PngEncoder / AvifEncoder
+pub trait Encoder: RowSink {
     fn new_temp(dest_dir: &std::path::Path, final_name: &str, s: &ExportSettings, icc: &[u8], meta: &EncodedMetadata) -> Result<Self, ExportError> where Self: Sized;
     /// Đổi tên nguyên tử (MoveFileExW MOVEFILE_REPLACE_EXISTING chỉ khi đã được phép ghi đè, ngược lại MOVEFILE_WRITE_THROUGH không thay).
     fn commit(self, allow_replace: bool) -> Result<std::path::PathBuf, ExportError>;
@@ -120,16 +123,18 @@ pub trait NameGenerator {
 pub struct NameContext { pub original_stem: String, pub capture_time_ms: Option<i64>, pub mtime_ms: i64, pub seq: u32, pub camera: Option<String>, pub preset: Option<String>, pub rating: u8 }
 pub enum Resolution { Use(String), Skip, Ask { candidate: String } }
 
-// ───────── IPC (05_API §10; "mới" cần bổ sung) ─────────
-// exp_start {imageIds? | sessionIds?, settings: ExportSettings, paramsSnapshot?: Record<ImageId, ParamsJson>} -> {jobId, total}   (REQ-P12-29, CHG-008)          E_INVALID_ARG, E_EXPORT_DISK, E_PERMISSION
+// ───────── IPC (05_API §10; "mới" cần bổ sung) — `pub` command trong crates/literaw-app/src/ipc/commands.rs (DEC-162) ─────────
+// exp_start {imageIds? | sessionIds?, settings: ExportSettings, paramsSnapshot?: Record<ImageId, ParamsJson /* P02 params/2 */>} -> {jobId, total}   (REQ-P12-29, CHG-008)          E_INVALID_ARG, E_EXPORT_DISK, E_PERMISSION
 // exp_cancel {jobId}
 // exp_estimate {imageIds, settings} -> {bytes, seconds}
 // exp_preview_name {imageId, settings} -> {name}                                         // mới
+// exp_pending_prompt {jobId} -> {imageId, candidateName?, reason:'conflict'|'disk'|'permission'}   // mới (DEC-049, Q-P12-08) — tên tệp chỉ qua command, không qua event
 // exp_resolve_conflict {jobId, choice:'rename'|'skip'|'overwrite', applyAll:bool}        // mới
 // exp_resume_after_error {jobId, action:'retry'|'changeFolder'|'cancel', folder?}         // mới (REQ-P12-18)
 // exp_preset_list -> Vec<ExportPreset> ; exp_preset_save {preset} ; exp_preset_delete {id} // mới; E_PRESET_INVALID
-// Events: job://progress{kind:'export.single'|'export.batch'}, job://done{summary: ExportJobSummary}, job://failed, job://cancelled
-//         + (đề xuất, Q-P12-08) job://paused{jobId, reason:'disk'|'permission'|'conflict', imageId?, candidateName?}
+// Events (F04 đã merge, crates/literaw-app/src/ipc/jobs.rs): job://progress{jobId, kind: JobKind::ExportSingle|ExportBatch, done, total, etaS, current: imageId},
+//         job://done{summary: ExportJobSummary}, job://failed{jobId, error, imageId?}, job://cancelled{jobId},
+//         job://paused{jobId, reason: JobPauseReason::Disk|Permission|Conflict} — không namespace exp://, không job://prompt (DEC-049, Q-P12-08)
 
 #[derive(Serialize, Deserialize, JsonSchema, Type, Clone, Debug)]
 #[serde(rename_all = "camelCase")]

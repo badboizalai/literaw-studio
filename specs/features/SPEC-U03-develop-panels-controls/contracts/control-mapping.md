@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mục đích | Luật duy nhất để `ControlFactory` dựng control từ danh mục tham số (`dev_param_catalog`, REQ-P02-21) và hành vi chuẩn của control |
-| Trạng thái | Draft — UX Lead duyệt §3–§5 |
+| Trạng thái | Approved (CHG-0022) — UX Lead xác nhận §3–§5 ở T-U03-16 |
 | Liên quan | `devui_types.ts`, `panel-manifest.develop.json`, SPEC-P02 `params.d.ts` (`ParamMeta`), 02_DESIGN_SYSTEM CMP-01…05 |
 
 ## 1. Chọn loại control
@@ -13,6 +13,7 @@
 | `float` / `int` | thiếu `min`/`max` | lỗi build (`coverage.ts`) | P02 AC-P02-01 bắt buộc có range |
 | `bool` | — | `Toggle` (`role="switch"`) | |
 | `enum` | ≤ 4 tùy chọn | `Segmented` (`radiogroup`) | nhãn tùy chọn: `<i18n>.option.<value>` (chuỗi thường) |
+| `enum` 2 giá trị | manifest `widget:"toggle"` | `Toggle` | giá trị đầu = tắt, thứ hai = bật (vd. `/denoise/mode` classic↔ai, Q-P09-07) |
 | `enum` | > 4 tùy chọn | `Select` (tìm nhanh khi > 12, CMP-14) | |
 | `points` | path `/curve/*` | `CurveEditor` | chỉ khi manifest `widget:"curve"` |
 | `string` | id tài nguyên (profile, LUT) | `ResourcePicker` | danh sách từ IPC của P04/P08 |
@@ -23,10 +24,10 @@
 | scale | pos ∈ [0,1] → value | Hiển thị | Dùng cho |
 |---|---|---|---|
 | `linear` (mặc định) | `min + pos·(max−min)` | `Intl.NumberFormat` theo số chữ số thập phân của `step` | đa số |
-| `mired` | theo P05 plan §2.5 (2000–12000 K ≈ 80 % hành trình) | số nguyên + " K" | `/wb/temp_k` |
+| `mired` | theo P05 plan §2.5: p ∈ [0; 0,8] ↦ μ tuyến tính 500→83,33 (2000–12000 K), p ∈ [0,8; 1] ↦ μ 83,33→20 (12000–50000 K); T = 10⁶/μ làm tròn 50 K | số nguyên + " K" | `/wb/temp_k` (manifest `scale:"mired"`; hàm thuần `scales.ts`, không cần trường mới trong catalog P02) |
 | `percent` | linear | số + " %" (vi có khoảng trắng hẹp theo `Intl`) | 0–100 / 0–200 |
-| `angle` | linear | số + "°" | `/geometry/angle`, hue |
-Làm tròn: `round((v − min)/step)·step + min`, rồi kẹp. Bất biến: `fromPos(toPos(v)) == v` với mọi v trên lưới `step` (property test TC-UNIT-DEVUI-009).
+| `angle` | linear | số + "°" | `/geometry/crop/angle`, hue |
+Làm tròn: `round((v − min)/step)·step + min`, rồi kẹp. Bất biến: `fromPos(toPos(v)) == v` với mọi v trên lưới `step` (duyệt toàn bộ lưới, TC-UNIT-DEVUI-009 — không thêm dependency property-test).
 
 ## 3. Ma trận tương tác Slider (CMP-01)
 | Thao tác | Kết quả | History |
@@ -56,11 +57,12 @@ Làm tròn: `round((v − min)/step)·step + min`, rồi kẹp. Bất biến: `f
 | Nhấp đúp | xóa điểm (trừ đầu mút); nền = đặt lại kênh | tâm = đặt lại {h,s,l} |
 | Bàn phím | `Tab` chọn điểm; mũi tên ±1/255 (Shift ×10); `+`/`Insert` thêm; `Delete` xóa | `←/→` h ±1°, `↑/↓` s ±1, `Alt+↑/↓` l ±1, Shift ×10 |
 | ARIA | `group` + mỗi điểm `slider` (`aria-valuetext` = `edit.curve.point_valuetext`) | `group` + 3 `slider` H/S/L |
-Quy ước góc bánh xe: theo P07 (`hsl_types.rs`) — 0° = đỏ, tăng ngược chiều kim đồng hồ; hiển thị số 0–360°.
+Quy ước góc bánh xe: `h` là hue HSV sRGB như P07 REQ-P07-13 (`dir(h)`, 0° = đỏ); hiển thị 0° ở hướng 3 giờ, tăng ngược chiều kim đồng hồ (quyết định U03, CHG-0022); số 0–360°.
 
 ## 6. Luật History & đồng bộ
 - Mọi thay đổi do người dùng → `dev_set_params{patch, coalesceKey?, label?}`; core gộp theo `coalesceKey` (P13).
-- Sự kiện `dev://params-changed{source}`: `ui` với version ≤ version đã gửi → bỏ qua; nguồn khác → áp toàn bộ.
+- Đặt lại panel/nhóm → 1 `dev_set_params{patch:{<section>:null,…}, label:'reset'}` (RFC 7396); "Đặt lại tất cả" → `dev_reset_params{scope:'all'}` sau xác nhận.
+- Sự kiện `dev://params-changed{source}` (`ChangeSource` F04: `ui|undo|redo|preset|auto|snapshot|reset`): `ui` với version ≤ version đã gửi → bỏ qua; nguồn khác → áp toàn bộ.
 - Lỗi `E_INVALID_ARG` → `dev_get_params` rồi gán lại; 1 toast/`dragId`.
 
 ## 7. Định dạng số

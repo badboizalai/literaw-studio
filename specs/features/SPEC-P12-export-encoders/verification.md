@@ -68,7 +68,10 @@ date:
 - [ ] 0 đường dẫn/tên máy/tên người dùng trong tệp xuất và log (TC-INT-EXP-005)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P12-01…11 (spec §9).
+- Q-P12-01…11 đã đóng ở CHG-0021 (spec §9). Hạng mục còn phải đo/xác nhận:
+  - Spike T-P12-01: một bản libjpeg-turbo 3.x dùng chung LibRaw + `turbojpeg` (DEC-051, build MSVC/NASM); `ravif` nhúng ICC cho sRGB/P3 (Q-P12-03). Kết quả trái quyết định → CHG.
+  - Image Scientist duyệt lại resize trong N17 (DEC-046) ở T-P12-16; Legal xác nhận bỏ serial ở mặc định (Q-P12-09).
+  - Đồng bộ tài liệu (đợt sau): `02_IMAGE_PIPELINE` §3 (resize N17), `04_SPEC_MAP` (ranh giới P12/U08 — DEC-050), `05_API_CONTRACTS` §10 (`exp_pending_prompt`, `exp_resolve_conflict`, `exp_resume_after_error`, `exp_preset_*`, `exp_preview_name`).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Image Scientist: ___  Legal: ___  PM: ___
