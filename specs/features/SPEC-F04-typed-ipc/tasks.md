@@ -43,7 +43,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus review: unwind safety)
 - **Test trước:** TC-UNIT-IPC-002 (handler panic → E_UNKNOWN, app tiếp tục), TC-UNIT-IPC-007 (span có trường ms/bytes)
 - **DoD:** DoD chung + bench TC-PERF-IPC-002 ≤ 20 µs
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #75)
 
 ## T-F04-04 — Builder tauri-specta + `gen-contracts` + CI diff
 - **Refs:** REQ-F04-01, REQ-F04-02, REQ-F04-06, AC-F04-01, AC-F04-05, IMP-UI-004
