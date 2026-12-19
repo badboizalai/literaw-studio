@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 use super::SIDECAR_SCHEMA_VERSION;
 
 /// Root sections that are part of `DevelopParams` in memory.
-const ROOT_SECTIONS: [&str; 3] = ["masks", "retouch", "heal"];
+pub(super) const ROOT_SECTIONS: [&str; 3] = ["masks", "retouch", "heal"];
 const SCHEMA_URL: &str = "https://literaw.app/schema/sidecar/3.json";
 
 type Extra = Map<String, Value>;
@@ -20,6 +20,10 @@ pub enum SidecarError {
     Newer(u32),
     #[error("corrupt: {0}")]
     Corrupt(&'static str),
+    #[error("read: {0:?}")]
+    Read(std::io::ErrorKind),
+    #[error("write: {0:?}")]
+    Write(std::io::ErrorKind),
     #[error("json: {0}")]
     Json(#[from] serde_json::Error),
     #[error("params: {0}")]
@@ -125,6 +129,27 @@ pub enum AiCapability {
     Full,
     Lite,
     Cpu,
+}
+
+/// Copies fields of `raw` that the params model (`def`) does not know into `out` (REQ-P13-04).
+fn keep_unknown(out: &mut Extra, raw: &Extra, def: &Extra) {
+    for (k, v) in raw {
+        match (def.get(k), v) {
+            (None, _) => {
+                out.insert(k.clone(), v.clone());
+            }
+            (Some(Value::Object(def)), Value::Object(raw)) => {
+                let slot = out.entry(k.clone()).or_insert_with(|| Map::new().into());
+                if let Value::Object(slot) = slot {
+                    keep_unknown(slot, raw, def);
+                    if slot.is_empty() {
+                        out.remove(k);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 fn typed<T: DeserializeOwned>(v: &Value) -> Result<Option<T>, SidecarError> {
@@ -314,6 +339,16 @@ impl SidecarDoc {
         };
 
         let mut sparse = self.params.to_sparse_json(self.source.kind);
+        let mut on_disk: Extra = typed(&self.raw["params"])?.unwrap_or_default();
+        for key in ROOT_SECTIONS {
+            if let Some(v) = self.raw.get(key) {
+                on_disk.insert(key.to_owned(), v.clone());
+            }
+        }
+        let def = serde_json::to_value(DevelopParams::defaults_for(self.source.kind))?;
+        if let (Some(out), Some(def)) = (sparse.as_object_mut(), def.as_object()) {
+            keep_unknown(out, &on_disk, def);
+        }
         for key in ROOT_SECTIONS {
             set(key, sparse.as_object_mut().and_then(|m| m.remove(key)));
         }

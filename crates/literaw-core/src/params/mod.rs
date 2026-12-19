@@ -23,6 +23,20 @@ pub enum SourceKind {
     Rgb,
 }
 
+/// Preset Amount interpolation rule (`x-literaw.amount`, REQ-P02-42, CHG-007).
+/// Legacy `"none"` deserializes as [`AmountRule::Discrete`] and serializes back as `"discrete"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum AmountRule {
+    Lerp,
+    LerpMired,
+    LerpPoints,
+    LerpPolar,
+    Scale,
+    #[serde(alias = "none")]
+    Discrete,
+}
+
 macro_rules! str_enum {
     ($(#[$m:meta])* $name:ident { $($(#[$vm:meta])* $v:ident),+ $(,)? }) => {
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -349,9 +363,9 @@ section!(
 def_section!(
     #[schemars(rename = "grading_wheel")]
     Wheel {
-        #[schemars(range(min = 0, max = 360), extend("x-literaw" = {"node": "N12", "neutral": 0, "step": 1, "unit": "°", "i18n": null, "tier": "advanced", "amount": "discrete"}))]
+        #[schemars(range(min = 0, max = 360), extend("x-literaw" = {"node": "N12", "neutral": 0, "step": 1, "unit": "°", "i18n": null, "tier": "advanced", "amount": "lerp_polar"}))]
         h: i16 = 0,
-        #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N12", "neutral": 0, "step": 1, "unit": "", "i18n": null, "tier": "advanced", "amount": "lerp"}))]
+        #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N12", "neutral": 0, "step": 1, "unit": "", "i18n": null, "tier": "advanced", "amount": "lerp_polar"}))]
         s: i16 = 0,
         #[schemars(range(min = -100, max = 100), extend("x-literaw" = {"node": "N12", "neutral": 0, "step": 1, "unit": "", "i18n": null, "tier": "advanced", "amount": "lerp"}))]
         l: i16 = 0
@@ -905,6 +919,167 @@ mod tests {
         assert_eq!(
             generated, committed,
             "contracts/params.schema.json is out of date; run gen-contracts"
+        );
+    }
+
+    // TC-UNIT-PARAM-007: AmountRule supports all 6 variants, deserializes legacy `"none"` as
+    // `Discrete` and serializes back as `"discrete"`, and generated schema uses only valid rules
+    // (never `"none"`), including `lerp_mired` for `/wb/temp_k` and `lerp_polar` for grading wheel h/s.
+    #[test]
+    fn amount_rule_variants_and_legacy_none_alias() {
+        #[derive(Deserialize)]
+        struct LegacyXLiteraw {
+            amount: AmountRule,
+        }
+
+        let cases = [
+            (AmountRule::Lerp, "lerp"),
+            (AmountRule::LerpMired, "lerp_mired"),
+            (AmountRule::LerpPoints, "lerp_points"),
+            (AmountRule::LerpPolar, "lerp_polar"),
+            (AmountRule::Scale, "scale"),
+            (AmountRule::Discrete, "discrete"),
+        ];
+        for (rule, wire) in cases {
+            assert_eq!(serde_json::to_value(rule).expect("serialize"), json!(wire));
+            let parsed: AmountRule = serde_json::from_value(json!(wire)).expect("deserialize");
+            assert_eq!(parsed, rule);
+        }
+
+        // Legacy schema `"none"` reads as Discrete and writes out as `"discrete"` (REQ-P02-42, AC-P02-24).
+        let from_legacy: AmountRule =
+            serde_json::from_value(json!("none")).expect("legacy none alias");
+        assert_eq!(from_legacy, AmountRule::Discrete);
+        assert_eq!(
+            serde_json::to_value(from_legacy).expect("reserialize"),
+            json!("discrete")
+        );
+
+        let legacy_meta: LegacyXLiteraw =
+            serde_json::from_value(json!({"amount": "none"})).expect("legacy x-literaw");
+        assert_eq!(legacy_meta.amount, AmountRule::Discrete);
+
+        assert!(
+            serde_json::from_value::<AmountRule>(json!("invalid")).is_err(),
+            "unknown amount rule must fail deserialization"
+        );
+
+        // Generated schema never emits `"none"` and every leaf's `x-literaw.amount` parses as AmountRule.
+        let schema = params_schema();
+        let schema_str = params_schema_json();
+        assert!(
+            !schema_str.contains(r#""amount": "none""#),
+            "generated schema must emit discrete, never none"
+        );
+
+        let wheel = &schema["$defs"]["grading_wheel"]["properties"];
+        assert_eq!(
+            serde_json::from_value::<AmountRule>(wheel["h"]["x-literaw"]["amount"].clone())
+                .expect("wheel.h amount"),
+            AmountRule::LerpPolar
+        );
+        assert_eq!(
+            serde_json::from_value::<AmountRule>(wheel["s"]["x-literaw"]["amount"].clone())
+                .expect("wheel.s amount"),
+            AmountRule::LerpPolar
+        );
+        assert_eq!(
+            serde_json::from_value::<AmountRule>(wheel["l"]["x-literaw"]["amount"].clone())
+                .expect("wheel.l amount"),
+            AmountRule::Lerp
+        );
+        assert_eq!(
+            serde_json::from_value::<AmountRule>(
+                schema["properties"]["wb"]["properties"]["temp_k"]["x-literaw"]["amount"].clone()
+            )
+            .expect("wb.temp_k amount"),
+            AmountRule::LerpMired
+        );
+    }
+
+    // TC-UNIT-PARAM-008: `look.skin_protect_scope` defaults to `lut` (including when omitted),
+    // rejects values outside `{lut, color_stack}` with `ParamError` (E_INVALID_ARG) and schema failure,
+    // and changes the N13 (`look`) cache key hash when toggled (REQ-P02-43, AC-P02-24).
+    #[test]
+    fn look_skin_protect_scope_default_validate_and_n13_cache_key() {
+        for kind in [SourceKind::Raw, SourceKind::Rgb] {
+            let def = DevelopParams::defaults_for(kind);
+            assert_eq!(def.look.skin_protect_scope, SkinProtectScope::Lut);
+            assert_eq!(def.validate(), Ok(()));
+
+            // Missing field defaults to `lut`
+            let from_empty = DevelopParams::from_sparse_json(&json!({}), kind).expect("empty");
+            assert_eq!(from_empty.look.skin_protect_scope, SkinProtectScope::Lut);
+
+            let from_partial =
+                DevelopParams::from_sparse_json(&json!({"look": {"skin_protect": 60}}), kind)
+                    .expect("partial look");
+            assert_eq!(from_partial.look.skin_protect_scope, SkinProtectScope::Lut);
+
+            // Explicit `color_stack` round-trips through sparse JSON
+            let from_stack = DevelopParams::from_sparse_json(
+                &json!({"look": {"skin_protect_scope": "color_stack"}}),
+                kind,
+            )
+            .expect("color_stack");
+            assert_eq!(
+                from_stack.look.skin_protect_scope,
+                SkinProtectScope::ColorStack
+            );
+            assert_eq!(
+                from_stack.to_sparse_json(kind),
+                json!({"look": {"skin_protect_scope": "color_stack"}})
+            );
+        }
+
+        // Invalid values outside `{lut, color_stack}` are rejected -> E_INVALID_ARG
+        for bad in [
+            json!("all"),
+            json!("none"),
+            json!(""),
+            json!(1),
+            json!(null),
+        ] {
+            let err = DevelopParams::from_sparse_json(
+                &json!({"look": {"skin_protect_scope": bad}}),
+                SourceKind::Raw,
+            )
+            .expect_err("invalid skin_protect_scope must fail");
+            assert!(
+                matches!(err, ParamError::Type { ref path, .. } if path == "/look/skin_protect_scope"),
+                "expected ParamError::Type at /look/skin_protect_scope, got {err:?}"
+            );
+        }
+
+        // Schema metadata & validation for look.skin_protect_scope
+        let schema = params_schema();
+        let scope_schema = &schema["properties"]["look"]["properties"]["skin_protect_scope"];
+        assert_eq!(scope_schema["default"], json!("lut"));
+        assert_eq!(scope_schema["enum"], json!(["lut", "color_stack"]));
+        assert_eq!(scope_schema["x-literaw"]["node"], json!("N13"));
+        assert_eq!(scope_schema["x-literaw"]["neutral"], json!("lut"));
+        assert_eq!(scope_schema["x-literaw"]["amount"], json!("discrete"));
+
+        let validator = jsonschema::draft202012::new(&schema).expect("compile schema");
+        assert!(validator.is_valid(&json!({"look": {"skin_protect_scope": "lut"}})));
+        assert!(validator.is_valid(&json!({"look": {"skin_protect_scope": "color_stack"}})));
+        assert!(!validator.is_valid(&json!({"look": {"skin_protect_scope": "invalid"}})));
+
+        // Cache key N13 (`sections = ["look"]`) must change when `skin_protect_scope` changes
+        let mut p_lut = DevelopParams::default();
+        let mut p_stack = DevelopParams::default();
+        p_lut.look.skin_protect = 60;
+        p_stack.look.skin_protect = 60;
+        p_lut.look.skin_protect_scope = SkinProtectScope::Lut;
+        p_stack.look.skin_protect_scope = SkinProtectScope::ColorStack;
+        assert_ne!(
+            params_hash(&p_lut, &["look"]),
+            params_hash(&p_stack, &["look"]),
+            "N13 look hash must include skin_protect_scope"
+        );
+        assert_ne!(
+            params_hash(&p_lut, &["look.skin_protect_scope"]),
+            params_hash(&p_stack, &["look.skin_protect_scope"])
         );
     }
 }
