@@ -45,6 +45,31 @@ pub struct SharpenResolved {
 }
 
 impl SharpenResolved {
+    /// Giải tham số ở `level` (REQ-P09-10). `None` ⇒ skipped: `amount = 0` hoặc `σ/2^L < 0,5`.
+    #[must_use]
+    #[allow(clippy::cast_precision_loss)] // amount ≤ 150, detail/mask ≤ 100: exact trong f32
+    pub fn from_params(
+        amount: u32,
+        radius: f32,
+        detail: u32,
+        mask: u32,
+        level: u32,
+    ) -> Option<Self> {
+        type C = SharpenConsts;
+        let sigma = radius * 0.5f32.powi(i32::try_from(level).unwrap_or(i32::MAX));
+        if amount == 0 || sigma < C::MIN_SIGMA_PREVIEW {
+            return None;
+        }
+        let (detail, mask) = (detail as f32 / 100.0, mask as f32 / 100.0);
+        Some(Self {
+            sigma,
+            k: C::K_PER_100 * amount as f32 / 100.0,
+            tau: C::TAU0 + C::TAU1 * detail * detail,
+            mask_t: C::MASK_T0 + C::MASK_T1 * mask * mask,
+            mask_mu: (mask * 100.0 / C::MASK_RAMP).min(1.0),
+        })
+    }
+
     /// Làm nét tại chỗ ảnh working tuyến tính `w × h` (REQ-P09-07/08).
     ///
     /// `psi`/`psi_inv` là `perceptual_luma` và Ψ⁻¹ của P06.
