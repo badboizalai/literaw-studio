@@ -11,7 +11,7 @@ date:
 |---|---|---|---|---|
 | AC-F04-01 | REQ-F04-01, -02 | TC-INT-IPC-001, TC-INT-IPC-002 | Đạt (CI `contracts`) | `tools/gen-contracts/src/main.rs`, `.github/workflows/pr.yml` |
 | AC-F04-02 | REQ-F04-03, -16 | TC-INT-IPC-003, TC-UNIT-IPC-001 | Một phần (TC-UNIT-IPC-001 xong) | ipc::error::tests |
-| AC-F04-03 | REQ-F04-04 | TC-UNIT-IPC-002 | Chưa chạy | |
+| AC-F04-03 | REQ-F04-04 | TC-UNIT-IPC-002 | Đạt (panic async/sync → `E_UNKNOWN`, `app_ping` ≤ 50 ms, log `panic` và `IpcError.detail` che PII qua `literaw-telemetry`) | `crates/literaw-app/src/ipc/guard.rs`, `crates/literaw-app/tests/ipc_guard.rs` |
 | AC-F04-04 | REQ-F04-05 | TC-UNIT-IPC-004, TC-UNIT-RAW-004 | Một phần (TC-UNIT-IPC-004 xong: Rust + i18n-check; TC-UNIT-RAW-004 chuyển T-P01-01) | ipc::error::tests, tools/i18n-check/tests/error-keys.test.ts |
 | AC-F04-05 | REQ-F04-06 | TC-UNIT-IPC-003 | Đạt (CI `contracts`) | `tools/gen-contracts/src/main.rs` |
 | AC-F04-06 | REQ-F04-07 | TC-UNIT-UI-004, TC-UNIT-IPC-005 | Một phần (TC-UNIT-IPC-005 đã viết; chờ chạy Docker/CI do host thiếu pkg-config/webkit; TC-UNIT-UI-004 ở T-F04-08) | `crates/literaw-app/tests/event_size.rs` |
@@ -24,7 +24,7 @@ date:
 | AC-F04-13 | REQ-F04-17 | TC-INT-IPC-004 | Chưa chạy | |
 | AC-F04-14 | REQ-F04-18 | TC-UNIT-UI-002, TC-INT-IPC-006 | Chưa chạy | |
 | AC-F04-16 | REQ-F04-21 | TC-INT-IPC-013 | Đạt (chuỗi queued/running/paused/resumed, throttle ≤ 10/s, 14 `JobKind`, `bindings.ts` + `ipc-schema.json` sinh qua `gen-contracts`) | `crates/literaw-app/tests/jobs.rs`, `tools/gen-contracts/src/main.rs` |
-| AC-F04-15 | REQ-F04-19, -20 | TC-UNIT-IPC-007 | Chưa chạy | |
+| AC-F04-15 | REQ-F04-19, -20 | TC-UNIT-IPC-007 | Một phần (span `ipc.command` ghi `name`/`ms`/`req_bytes`/`resp_bytes`/`ok`; bump check `apiVersion` ở T-F04-10) | `crates/literaw-app/src/ipc/guard.rs`, `crates/literaw-app/tests/ipc_guard.rs` |
 | (liên spec) | — | TC-INT-IPC-012 (model-based undo/redo — SPEC-P13 T-P13-17) | Chưa chạy | |
 
 **TC mới đề xuất bổ sung vào `docs/08-qa/02_UNIT_TEST_PLAN.md` / `06_PERFORMANCE_TEST_PLAN.md`:** TC-UNIT-IPC-001…007, TC-PERF-IPC-001…003.
@@ -33,7 +33,7 @@ date:
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
 | Round-trip `app_ping` p95 / p99 | ≤ 1 ms / ≤ 3 ms | | Tier B | |
-| Overhead `ipc_guard` | ≤ 20 µs | | CI Linux + Win | |
+| Overhead `ipc_guard` | ≤ 20 µs | Đã kiểm trong `tests/ipc_guard.rs` (criterion ở T-F04-13) | CI Linux + Win | Một phần |
 | Channel 4 MB | ≥ 200 MB/s | | Tier B | |
 | Trả `jobId` p95 | ≤ 20 ms | | Tier B | |
 | Hủy job p95 | ≤ 200 ms | | Tier B | |
