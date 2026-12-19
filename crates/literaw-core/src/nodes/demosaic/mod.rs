@@ -3,6 +3,10 @@
 use crate::params::{DemosaicMethod, HlReconstruct};
 use bytemuck::{Pod, Zeroable};
 
+pub mod normalize;
+pub mod pad;
+pub mod tile;
+
 /// shortcut: bản tạm của `literaw_core::graph::Quality` (SPEC-P02 graph_types.rs chưa có trong repo);
 /// thay bằng type đó khi graph module được merge.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
