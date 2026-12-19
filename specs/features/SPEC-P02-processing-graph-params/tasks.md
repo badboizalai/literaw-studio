@@ -97,7 +97,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PIPE-003, TC-UNIT-PIPE-009, TC-PERF-PIPE-002 (lookup)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #83)
 
 ## T-P02-10 — `NodeExec` + CPU reference executor + node mock + span `node`
 - **Refs:** REQ-P02-11, REQ-P02-18, REQ-P02-19, AC-P02-08, AC-P02-15
