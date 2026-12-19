@@ -36,6 +36,11 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["registry", "fmt", "json", "env-filter"] }
 wgpu = "31"
 
+# Mode B (T-F02-03); same versions tauri/wry already pull in. Dev-only license gate (spec Q6).
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_WindowsAndMessaging"] }
+
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 
