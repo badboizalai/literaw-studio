@@ -1,0 +1,243 @@
+[
+  {
+    "backend": "O3-ort-cpu",
+    "env": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "gpu": "none (CPU-only Linux sandbox)",
+      "gpu_driver": "n/a",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=Release",
+      "os": "linux",
+      "os_build": "6.18.44-fc-v2641",
+      "ram_gb": 15.7,
+      "tract": "0.23.11"
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "reference",
+    "machine": "WSL",
+    "mem": {
+      "ram_delta_mb": 166.7421875,
+      "vram_delta_mb": null
+    },
+    "model_id": "face_detector",
+    "model_sha256": "d3bb37c032bbae18d034b3f812bffd3c2a7439ff435ce8bb5d895df627a11ae1",
+    "parity": {
+      "images": 8,
+      "max_abs": 1.529052734375,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp16",
+    "provider_used": "CPUExecutionProvider",
+    "run_id": "WSL-O3-ort-cpu-fp16-face_detector-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 2.7093439999999998,
+      "session_create": [
+        21.446149000000002,
+        16.234381,
+        17.708288999999997
+      ],
+      "warm": {
+        "max": 3.80979,
+        "n": 100,
+        "p50": 2.5084370000000002,
+        "p95": 2.803396,
+        "p99": 2.922581
+      }
+    }
+  },
+  {
+    "backend": "O3-ort-cpu",
+    "env": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "gpu": "none (CPU-only Linux sandbox)",
+      "gpu_driver": "n/a",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=Release",
+      "os": "linux",
+      "os_build": "6.18.44-fc-v2641",
+      "ram_gb": 15.7,
+      "tract": "0.23.11"
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "reference",
+    "machine": "WSL",
+    "mem": {
+      "ram_delta_mb": 166.7421875,
+      "vram_delta_mb": null
+    },
+    "model_id": "face_landmarks",
+    "model_sha256": "b934709ac4132aedf48f34aa75e0a2244ce65cfce36ee83cbd84ca0251138822",
+    "parity": {
+      "images": 7,
+      "max_abs": 0.0656890869140625,
+      "nme_iod_mean": 0.00047906812895754617,
+      "nme_iod_p95": 0.0005130211939103901,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp16",
+    "provider_used": "CPUExecutionProvider",
+    "run_id": "WSL-O3-ort-cpu-fp16-face_landmarks-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 24.316039,
+      "session_create": [
+        111.84699400000001,
+        97.364535,
+        103.484136
+      ],
+      "warm": {
+        "max": 29.498427,
+        "n": 100,
+        "p50": 19.365773,
+        "p95": 23.856741,
+        "p99": 29.385258
+      }
+    }
+  },
+  {
+    "backend": "O3-ort-cpu",
+    "env": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "gpu": "none (CPU-only Linux sandbox)",
+      "gpu_driver": "n/a",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=Release",
+      "os": "linux",
+      "os_build": "6.18.44-fc-v2641",
+      "ram_gb": 15.7,
+      "tract": "0.23.11"
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "reference",
+    "machine": "WSL",
+    "mem": {
+      "ram_delta_mb": 166.7421875,
+      "vram_delta_mb": null
+    },
+    "model_id": "selfie_multiclass_256",
+    "model_sha256": "59832b5b22a7719d32ac062a45de6f3e9c757489cdf7c0006584b561c0885625",
+    "parity": {
+      "images": 8,
+      "iou_per_class": {
+        "bg": 0.9991777539253235,
+        "body_skin": 0.9955817461013794,
+        "clothes": 0.9980385899543762,
+        "face_skin": 0.993381142616272,
+        "hair": 0.9986345171928406,
+        "others": 0.9784722328186035
+      },
+      "max_abs": 0.10829681158065796,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp16",
+    "provider_used": "CPUExecutionProvider",
+    "run_id": "WSL-O3-ort-cpu-fp16-selfie_multiclass_256-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 104.01901299999999,
+      "session_create": [
+        94.524944,
+        92.239351,
+        93.865213
+      ],
+      "warm": {
+        "max": 134.834,
+        "n": 100,
+        "p50": 95.839374,
+        "p95": 130.28553300000002,
+        "p99": 134.20975600000003
+      }
+    }
+  },
+  {
+    "backend": "O3-ort-cpu",
+    "env": {
+      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "gpu": "none (CPU-only Linux sandbox)",
+      "gpu_driver": "n/a",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=Release",
+      "os": "linux",
+      "os_build": "6.18.44-fc-v2641",
+      "ram_gb": 15.7,
+      "tract": "0.23.11"
+    },
+    "error": null,
+    "fallback": false,
+    "fallback_reason": null,
+    "label": "reference",
+    "machine": "WSL",
+    "mem": {
+      "ram_delta_mb": 166.7421875,
+      "ram_hwm_mb": 208.76171875,
+      "rss_mb_after_3_models": 118.8359375,
+      "rss_mb_after_env": 53.1640625,
+      "rss_mb_before_env": 42.01953125,
+      "vram_delta_mb": null
+    },
+    "model_id": "face_pipeline",
+    "parity": {
+      "detected_images": 7,
+      "images": 7,
+      "nme_iod_mean": 0.018222214970072464,
+      "nme_iod_p95": 0.1142992451786995,
+      "nonfinite": 0,
+      "pipeline_nme_by_variant": {
+        "backlit_dark": 0.1142992451786995,
+        "face_closeup": 0.0018928651697933674,
+        "flip": 0.002216771012172103,
+        "lowcontrast_bright": 0.0034393516834825277,
+        "orig": 0.0014573857188224792,
+        "rot_m30": 0.00133869971614331,
+        "rot_p30": 0.002911186311393976
+      },
+      "reference": "tflite"
+    },
+    "precision": "fp16",
+    "provider_used": "CPUExecutionProvider",
+    "run_id": "WSL-O3-ort-cpu-fp16-face_pipeline-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 27.025382999999998,
+      "infer": {
+        "max": 27.67662,
+        "n": 100,
+        "p50": 20.571337,
+        "p95": 23.964759,
+        "p99": 26.036340999999997
+      },
+      "post": {
+        "max": 0.038168,
+        "n": 100,
+        "p50": 0.010985,
+        "p95": 0.016528,
+        "p99": 0.030781999999999997
+      },
+      "pre": {
+        "max": 5.755437000000001,
+        "n": 100,
+        "p50": 3.884964,
+        "p95": 5.127653,
+        "p99": 5.6228169999999995
+      },
+      "session_create": [],
+      "warm": {
+        "max": 33.315538,
+        "n": 100,
+        "p50": 24.467228000000002,
+        "p95": 29.67664,
+        "p99": 31.22656
+      }
+    }
+  }
+]
