@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P02-01 | REQ-P02-01, -02 | TC-UNIT-PARAM-001, TC-INT-IPC-002 | Một phần: TC-UNIT-PARAM-001 xanh (T-P02-02); `gen-contracts` + diff chạy trên CI | `cargo test -p literaw-core params::tests` |
+| AC-P02-01 | REQ-P02-01, -02, -03 | TC-UNIT-PARAM-001, TC-INT-IPC-002 | Một phần: TC-UNIT-PARAM-001 xanh (T-P02-02 + T-P02-19: `PARAMS_SCHEMA_VERSION=2`, `$id` `…/params/2.json`, section `ai`, envelope `heal`, diff khớp `contracts/params.schema.json`); `gen-contracts` + diff chạy trên CI | `cargo test -p literaw-core params::tests` |
 | AC-P02-02 | REQ-P02-02 | TC-UNIT-PARAM-002 | Một phần (T-P02-03: rule + 6 test xanh; repo thật 0 lỗi, 19 key chờ là cảnh báo; 67 key `x-literaw.i18n` chưa có trong vi/en → 134 cảnh báo `PARAM_I18N_MISSING`) | `pnpm -C tools/i18n-check test` |
 | AC-P02-03 | REQ-P02-04 | TC-UNIT-PARAM-003 | Đạt (T-P02-04: proptest 10 000 cases + unit tests xanh) | `cargo test -p literaw-core params::sparse` |
 | AC-P02-04 | REQ-P02-05 | TC-UNIT-PIPE-007 | Đạt (T-P02-04: -0.0/0.0, thứ tự key, lượng tử hóa float, sub-section xanh) | `cargo test -p literaw-core params::canonical` |
@@ -28,7 +28,7 @@ date:
 | AC-P02-17 | REQ-P02-21 | TC-UNIT-PARAM-006 | Chưa chạy | |
 | AC-P02-18 | REQ-P02-06 | TC-PERF-PIPE-001 | Chưa chạy | |
 | AC-P02-19 | REQ-P02-22, -39 | TC-UNIT-PIPE-013 | Một phần: TC-UNIT-PIPE-013 phần graph RGB xanh (T-P02-07: lọc N00–N04 raw_only, giữ N04N/N04R/A01–A05); phần catalog ở T-P02-06 | `cargo test -p literaw-core graph` |
-| AC-P02-20 | REQ-P02-23…26, -30, -31, -32 | TC-UNIT-PIPE-020, TC-UNIT-PIPE-021, TC-INT-PIPE-020 | Một phần (T-P02-18): TC-UNIT-PIPE-020 (`aux_dirty`), TC-UNIT-PIPE-021 (proptest key analysis + ctx/mask key) xanh; TC-INT-PIPE-020 chỉ phần cache với mock. Chưa có: không hủy phân tích nền (T-P02-11), mask rỗng N14/N15 (T-P02-20), span A* (T-P02-10/-20) | `cargo test -p literaw-core graph` |
+| AC-P02-20 | REQ-P02-23…26, -30, -31, -32 | TC-UNIT-PIPE-020, TC-UNIT-PIPE-021, TC-INT-PIPE-020 | Một phần (T-P02-18 + T-P02-19): TC-UNIT-PIPE-020 (`PathToNodeMap` `/ai/face/*`→A02, `/ai/parsing/*`→A03, `/geometry/orientation` & `/lens/profile` dirty thêm A01 qua `aux_dirty`), TC-UNIT-PARAM-001 (section `ai` + `heal` + schema v2), TC-UNIT-PIPE-021 (proptest key analysis + ctx/mask key) xanh; TC-INT-PIPE-020 chỉ phần cache với mock. Chưa có: không hủy phân tích nền (T-P02-11), mask rỗng N14/N15 (T-P02-20), span A* (T-P02-10/-20) | `cargo test -p literaw-core` |
 | AC-P02-21 | REQ-P02-27, -28, -29 | TC-UNIT-PIPE-021, TC-INT-PIPE-015 (mở rộng) | Chưa chạy | |
 | AC-P02-22 | REQ-P02-33, -35, -36, -37 | TC-UNIT-PIPE-022, TC-INT-PIPE-021 | Chưa chạy | |
 | AC-P02-23 | REQ-P02-38…41 | TC-INT-PIPE-022, TC-UNIT-PIPE-023, TC-UNIT-PIPE-024, TC-INT-PIPE-023 | Chưa chạy | |
