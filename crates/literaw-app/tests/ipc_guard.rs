@@ -235,7 +235,7 @@ async fn async_panic_returns_unknown_redacts_pii_and_app_continues() {
 #[tokio::test]
 async fn sync_panic_and_non_string_payload_are_caught() {
     let capture = CaptureLayer::default();
-    let subscriber = Registry::default().with(capture.clone());
+    let subscriber = tracing::Dispatch::new(Registry::default().with(capture.clone()));
 
     let sync_err = ipc_guard(
         "sync_panic_cmd",
@@ -378,7 +378,7 @@ struct SampleResp {
 #[tokio::test]
 async fn ipc_command_span_records_name_ms_bytes_and_ok() {
     let capture = CaptureLayer::default();
-    let subscriber = Registry::default().with(capture.clone());
+    let subscriber = tracing::Dispatch::new(Registry::default().with(capture.clone()));
 
     let req = SampleReq {
         session_id: "sess_01".to_owned(),
