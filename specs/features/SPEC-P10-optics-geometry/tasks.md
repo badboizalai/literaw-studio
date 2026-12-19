@@ -39,7 +39,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-GEO-001 (phần crop giữ nội dung), TC-UNIT-GEO-002 (phần tỉ lệ)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #136)
 
 ## T-P10-04 — Phối cảnh: dựng H, H⁻¹ (f64), kiểm hợp lệ
 - **Refs:** REQ-P10-10, plan §2.8
