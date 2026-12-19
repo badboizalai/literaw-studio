@@ -30,7 +30,7 @@ ADR-006 chọn ONNX Runtime + DirectML qua crate `ort`, CPU fallback. PROJECT_BR
 
 ## 2. Phạm vi
 - **Trong phạm vi:**
-  - Nhánh `spike/f03-ai-runtime` (không merge `main`).
+  - Spike `spikes/f03-ai-runtime/` trên `main` (CHG-014).
   - Tải model TFLite **chính thức** (Google AI Edge/MediaPipe): `face_landmarker.task` (gói gồm face detector + face landmarks [+ blendshapes, không dùng]) và `selfie_multiclass_256x256.tflite`; ghi sha256 + nguồn.
   - Script chuyển đổi Python dev-only (`models/scripts/export_onnx.py`) TFLite→ONNX fp32 + fp16; script parity so với TFLite interpreter.
   - Harness Rust `spike-ai-bench`: tiền xử lý (letterbox/affine ROI), hậu xử lý (anchors + NMS BlazeFace, giải 478 landmark, argmax mask 6 lớp), backend: **O1** `ort`+DirectML, **O2** WinML, **O3** `ort` CPU EP, **O4** `tract`.
@@ -48,7 +48,7 @@ ADR-006 chọn ONNX Runtime + DirectML qua crate `ort`, CPU fallback. PROJECT_BR
 ## 3. Yêu cầu (EARS)
 | ID | Loại | Yêu cầu | Nguồn |
 |---|---|---|---|
-| REQ-F03-01 | Ubiquitous | Spike SHALL được time-box 3 ngày trên nhánh `spike/f03-ai-runtime`, không merge vào `main`, kết thúc bằng báo cáo + ma trận quyết định + bản nháp ADR. | Constitution 13.1 |
+| REQ-F03-01 | Ubiquitous | Spike SHALL được time-box 3 ngày trong `spikes/f03-ai-runtime/` trên `main` (CHG-014), kết thúc bằng báo cáo + ma trận quyết định + bản nháp ADR. | Constitution 13.1 |
 | REQ-F03-02 | Ubiquitous | Chỉ model TFLite tải từ nguồn chính thức MediaPipe/Google AI Edge SHALL được dùng; mỗi file SHALL có entry trong `models/models.lock.json` (3 license, sha256, nguồn, `dev_only: true`) trước khi chạy trong harness. | Constitution 8.3, PROJECT_BRIEF v0.2, NFR-045 |
 | REQ-F03-03 | Event | WHEN script chuyển đổi chạy, hệ thống SHALL xuất ONNX fp32 và fp16 (opset ≥ 17) cho Face Detector, Face Landmarks, Selfie Multiclass, ghi công cụ + phiên bản + lệnh vào `files[].conversion`, và báo mọi op tùy biến/không hỗ trợ. | ADR-006, IMP-AI-005 |
 | REQ-F03-04 | Event | WHEN script parity chạy trên bộ ảnh parity (plan §2.4), hệ thống SHALL so ONNX với TFLite interpreter và báo: landmark NME (chuẩn hóa theo khoảng cách hai mắt, IOD), mask IoU theo lớp, sai khác max-abs đầu ra thô. | SQ1 |

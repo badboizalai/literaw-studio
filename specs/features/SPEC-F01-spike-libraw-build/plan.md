@@ -17,7 +17,7 @@ version: 0.1
 | 9 Clean-room | ✔ | Không đọc mã darktable/RawTherapee/RapidRAW; chỉ LibRaw docs + header |
 | 10 Test-first | ✔ | Schema báo cáo + tool so sánh viết trước khi chạy matrix |
 | 12 Bảo mật | ✔ | Không panic xuyên FFI; file hỏng → lỗi (REQ-F01-07); `// SAFETY:` cho mọi `unsafe` |
-| 13 Quy trình | ✔ | Spike có nhãn, time-box, nhánh `spike/` không merge |
+| 13 Quy trình | ✔ | Spike có nhãn, time-box, nằm trong `spikes/` trên `main` (CHG-014) |
 
 ## 2. Thiết kế thí nghiệm (experiment design)
 ### 2.1 Biến độc lập (route)

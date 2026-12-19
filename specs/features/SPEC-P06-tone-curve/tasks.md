@@ -144,7 +144,7 @@ status: Draft
 ## T-P06-14 — Spike S-P06-1 (timebox 0,5 ngày): tinh chỉnh λ, b trên G7 + preset VN/CN
 - **Refs:** Q-P06-04, Q-P06-05, plan §6
 - **Depends:** T-P06-11, T-P06-12
-- **Files:** `spikes/curve-tuning/**` (không merge main), báo cáo vào `verification.md` §3
+- **Files:** `spikes/curve-tuning/**` (trên main, CHG-014), báo cáo vào `verification.md` §3
 - **Mô tả:** Đo hành vi; chỉ ghi số liệu, không chép đường cong sản phẩm khác.
 - **Routing:** model=opus · effort=high · agent=spec-writer + reviewer (Imaging duyệt thẩm mỹ)
 - **Test trước:** kịch bản đo (10 ảnh G7, 3 người chấm mù)

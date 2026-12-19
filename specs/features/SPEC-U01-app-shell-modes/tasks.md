@@ -13,7 +13,7 @@ IMP liên quan: IMP-UI-001, IMP-UI-011, IMP-UI-020, IMP-UI-021.
 ## T-U01-01 — Spike đo nền: RAM/khởi động WebView2 + Svelte shell rỗng (Windows Tier B)
 - **Refs:** REQ-U01-23, REQ-U01-26, AC-U01-18, NFR-009, NFR-015
 - **Depends:** SPEC-F00, SPEC-F04
-- **Files:** `spike/u01-baseline/**` (không merge `main`), `specs/features/SPEC-U01-app-shell-modes/verification.md` (§2 số đo nền)
+- **Files:** `spikes/u01-baseline/**` (trên `main`, CHG-014), `specs/features/SPEC-U01-app-shell-modes/verification.md` (§2 số đo nền)
 - **Mô tả:** Timebox 0,5 ngày. Đo working set (app + mọi `msedgewebview2.exe`) sau 60 s idle và first-interactive cold/warm với shell rỗng trên runner `windows-latest` và máy Tier B nếu có. Kết quả quyết định ngân sách còn lại cho các module (ghi vào verification §2).
 - **Routing:** model=sonnet · effort=low · agent=implementer-ui
 - **Test trước:** n/a (spike) — script đo `tools/bench/idle_ram` dạng nháp, JSON kết quả

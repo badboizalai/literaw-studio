@@ -71,6 +71,6 @@ Mọi spec, plan, task và PR PHẢI tuân thủ. Sửa hiến chương cần AD
 12.3 Cập nhật/ license: ký số; không thực thi mã tải từ mạng ngoài installer đã ký.
 
 ## Điều 13 — Quy trình
-13.1 Không code khi chưa có spec Approved (trừ spike có nhãn, timebox, và không merge vào main).
+13.1 Không code khi chưa có spec Approved (trừ spike có nhãn, timebox, đặt trong `spikes/<name>/` trên main, không là dependency của app — CHG-014).
 13.2 Agent AI tuân thủ docs/14-spec-driven/01_SDD_METHODOLOGY.md §7.3.
 13.3 Quyết định lớn ghi ADR (MADR). Mọi thay đổi trái hiến chương cần ngoại lệ ghi nhận có hạn.

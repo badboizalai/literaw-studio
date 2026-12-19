@@ -13,7 +13,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 ## T-U02-01 — Spike: `read_dir` 10k tệp NTFS/SMB + thông lượng thumbnail qua decoder process
 - **Refs:** REQ-U02-01, REQ-U02-06, AC-U02-01, AC-U02-04, NFR-008
 - **Depends:** SPEC-F01, SPEC-P01
-- **Files:** `spike/u02-thumbs/**` (không merge `main`), `specs/features/SPEC-U02-library-thumbnails/verification.md` (§2)
+- **Files:** `spikes/u02-thumbs/**` (trên `main`, CHG-014), `specs/features/SPEC-U02-library-thumbnails/verification.md` (§2)
 - **Mô tả:** Timebox 0,5 ngày. Đo liệt kê 10.000 tệp (SSD, SMB) và chuỗi ảnh nhúng → resize Lanczos3 → turbojpeg q85 (256 + 1024) với 1 và 2 tiến trình `literaw-decoder` (giao thức tạm theo ADR-014 (đề xuất)). Kết luận DEC-024 (≥ 50/s) khả thi hay cần thay đổi.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** n/a (spike) — bench nháp in JSON

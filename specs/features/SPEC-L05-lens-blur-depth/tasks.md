@@ -36,7 +36,7 @@ flowchart LR
 ## T-L05-02 — Spike: phân lớp K, mip vs separable vs gather, viền tóc
 - **Refs:** REQ-L05-07, REQ-L05-14, plan §6, Q6
 - **Depends:** —
-- **Files:** `spikes/l05-lensblur/` (nhánh `spike/l05-lensblur`, không merge), `specs/features/SPEC-L05-lens-blur-depth/verification.md` (chỉ mục báo cáo spike)
+- **Files:** `spikes/l05-lensblur/` (trên main, CHG-014), `specs/features/SPEC-L05-lens-blur-depth/verification.md` (chỉ mục báo cáo spike)
 - **Mô tả:** So sánh chất lượng (vs scatter tham chiếu) và thời gian Tier B/C trên SYN-DOF; đề xuất K, r_max, ngưỡng mip. Time-box 2 ngày.
 - **Routing:** model=opus · effort=high · agent=spec-writer (Sonnet hiện thực mã spike)
 - **Test trước:** — (spike; đầu ra là báo cáo + đề xuất hằng số)

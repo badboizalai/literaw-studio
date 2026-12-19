@@ -13,7 +13,7 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 ## T-U04-01 — Spike: upload texture + present trên WebView2 theo mode sink F02
 - **Refs:** REQ-U04-23, AC-U04-17, NFR-004
 - **Depends:** T-P11-15
-- **Files:** `spike/u04-present/**` (không merge `main`), `specs/features/SPEC-U04-before-after-zoom-overlay/verification.md` (§2)
+- **Files:** `spikes/u04-present/**` (trên `main`, CHG-014), `specs/features/SPEC-U04-before-after-zoom-overlay/verification.md` (§2)
 - **Mô tả:** Timebox 0,5 ngày. Đo nhận khung → present (2560×1440 RGBA8) với SharedBuffer và `literaw://frame` trên Tier B/C; so `texSubImage2D` vs `createImageBitmap`. Quyết định đường upload.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** n/a (spike) — script đo xuất JSON

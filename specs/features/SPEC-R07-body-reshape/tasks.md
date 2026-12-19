@@ -38,7 +38,7 @@ flowchart LR
 ## T-R07-02 — Spike: dải Gauss, mật độ lưới, neo bàn chân/mép khung
 - **Refs:** REQ-R07-06, REQ-R07-08, REQ-R07-10, plan §6, Q7
 - **Depends:** —
-- **Files:** `spikes/r07-body/` (nhánh `spike/r07-body`, không merge), `specs/features/SPEC-R07-body-reshape/verification.md` (chỉ mục báo cáo spike)
+- **Files:** `spikes/r07-body/` (trên main, CHG-014), `specs/features/SPEC-R07-body-reshape/verification.md` (chỉ mục báo cáo spike)
 - **Mô tả:** So sánh σ ∈ {0,15; 0,25; 0,35}·|y_hip − y_waist|, lưới 33×65/65×129, chiến lược neo mép dưới trên SYN-BODY + 10 ảnh release; đo gợn, gập, oob, thời gian. Time-box 2 ngày.
 - **Routing:** model=opus · effort=high · agent=spec-writer (Sonnet hiện thực mã spike)
 - **Test trước:** — (spike; đầu ra là báo cáo + đề xuất hằng số)

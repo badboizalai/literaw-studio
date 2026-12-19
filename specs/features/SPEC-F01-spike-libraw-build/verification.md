@@ -139,7 +139,7 @@ Chỉ điền ô có bằng chứng. "KKL" = không kết luận (chưa chạy t
 - [~] 8.2 không GPL, link động — Linux: động (route B); Windows chưa kiểm; `cargo deny check` xanh cho cây phụ thuộc mới (cc, bindgen, blake3, sha2)
 - [x] 12.1 không panic xuyên FFI — `catch_unwind` + mọi mã lỗi kiểm; 7 file hỏng không crash
 - [x] 12.2 `unsafe` có `// SAFETY:`
-- [x] 13.1 nhánh spike không merge — chưa push, chưa merge
+- [x] 13.1 spike trên `main` trong `spikes/` (CHG-014) — chưa push, chưa merge
 - [x] 1.4 báo cáo không chứa đường dẫn đầy đủ — chỉ tên file
 
 ## 6. Vấn đề tồn đọng & ngoại lệ

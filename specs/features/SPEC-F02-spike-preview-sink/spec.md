@@ -31,7 +31,7 @@ Kéo slider phải thấy ảnh cập nhật ≤ 33 ms p95 (NFR-004), pan/zoom m
 
 ## 2. Phạm vi
 - **Trong phạm vi:**
-  - Nhánh `spike/f02-preview-sink` (không merge `main`): app harness Tauri v2 + Svelte 5 tối giản + renderer wgpu tổng hợp (pattern xác định + tải GPU giả lập cấu hình được) + readback ring.
+  - Spike `spikes/preview-sink/` trên `main` (CHG-014): app harness Tauri v2 + Svelte 5 tối giản + renderer wgpu tổng hợp (pattern xác định + tải GPU giả lập cấu hình được) + readback ring.
   - Hiện thực tối thiểu: B (SharedBuffer + WebGL2 `texSubImage2D`), C1 (QOI), C2 (JPEG q92), C3 (`Channel` RGBA8 thô), A (probe: HWND con + swapchain wgpu, thử overlay).
   - Giao thức benchmark (plan §2), kịch bản S1–S6, độ phân giải R1–R3, máy M-A/M-B/M-C (+ M-W WSL cho C).
   - Ma trận quyết định, báo cáo, bản nháp ADR-012 (đề xuất), bản nháp `contracts/preview-sink.md`.
@@ -46,7 +46,7 @@ Kéo slider phải thấy ảnh cập nhật ≤ 33 ms p95 (NFR-004), pan/zoom m
 ## 3. Yêu cầu (EARS)
 | ID | Loại | Yêu cầu | Nguồn |
 |---|---|---|---|
-| REQ-F02-01 | Ubiquitous | Spike SHALL được time-box 3 ngày trên nhánh `spike/f02-preview-sink`, không merge vào `main`, kết thúc bằng báo cáo + ma trận quyết định + bản nháp ADR. | Constitution 13.1 |
+| REQ-F02-01 | Ubiquitous | Spike SHALL được time-box 3 ngày trong `spikes/preview-sink/` trên `main` (CHG-014), kết thúc bằng báo cáo + ma trận quyết định + bản nháp ADR. | Constitution 13.1 |
 | REQ-F02-02 | Ubiquitous | Mọi mode SHALL được đo bằng cùng harness, cùng nội dung khung, cùng tải GPU giả lập và cùng giao thức (plan §2) để so sánh được. | RISK-002 |
 | REQ-F02-03 | Event | WHEN harness nhận một sự kiện input tổng hợp (slider) mang `gen` tăng dần, hệ thống SHALL render một khung có mã hóa `gen` trong pixel, chuyển qua sink đang chọn và ghi thời điểm từng giai đoạn (input, render xong, readback xong, gửi, nhận, upload, present). | NFR-004 |
 | REQ-F02-04 | Event | WHEN chạy chế độ kiểm chứng (validation), hệ thống SHALL đọc lại pixel hiển thị (WebGL `readPixels`) và báo số khung sai pixel, khung xé (2 `gen` trong 1 khung), khung cũ hiển thị sau khung mới. | Constitution 4.3, NFR-034 |

@@ -5,7 +5,7 @@ status: Draft
 ---
 # Tasks — SPEC-F01 (Spike, time-box 3 ngày)
 
-Mọi task làm trên nhánh `spike/f01-libraw` (không merge `main`); PR nội bộ vào nhánh spike để review. Routing theo SDD §7.2; FFI/C++ build = "concurrency/khó" → Sonnet high, leo Opus nếu fail 2 lần. **DoD chung:** `// SAFETY:` cho mọi `unsafe`; không `unwrap` ngoài test; kết quả số đo ghi vào `verification.md`; log CI đính link.
+Mọi task làm trong `spikes/libraw/` trên `main` (CHG-014); PR nội bộ vào `main` để review. Routing theo SDD §7.2; FFI/C++ build = "concurrency/khó" → Sonnet high, leo Opus nếu fail 2 lần. **DoD chung:** `// SAFETY:` cho mọi `unsafe`; không `unwrap` ngoài test; kết quả số đo ghi vào `verification.md`; log CI đính link.
 
 ```mermaid
 flowchart LR
