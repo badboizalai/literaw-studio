@@ -48,9 +48,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-INT-SPKPRV-003
 - **DoD:**
-  - [ ] Validation 300 khung: 0 xé/lùi/sai pixel (hoặc ghi lỗi)
-  - [ ] Crate `webview2-com`/`windows` ghi license vào báo cáo (Q6)
-- **Trạng thái:** Todo
+  - [x] Validation 300 khung: 0 xé/lùi/sai pixel (hoặc ghi lỗi)
+  - [x] Crate `webview2-com`/`windows` ghi license vào báo cáo (Q6)
+- **Trạng thái:** Done (PR #TBD)
 
 ## T-F02-04 — Mode C1 (QOI) + C2 (JPEG q92) qua `literaw://frame`
 - **Refs:** REQ-F02-07, REQ-F02-13, AC-F02-05, AC-F02-10
