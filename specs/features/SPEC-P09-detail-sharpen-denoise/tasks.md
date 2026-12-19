@@ -49,7 +49,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-DET-002 (AI fallback bit-identical với classic)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #141)
 
 ## T-P09-05 — N10D CPU (USM luma cảm nhận, Detail, Masking, gain)
 - **Refs:** REQ-P09-07, REQ-P09-08, REQ-P09-10, AC-P09-05, plan §2.7
