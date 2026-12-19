@@ -2088,6 +2088,7 @@ version = "0.1.0"
 name = "literaw-app"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "literaw-core",
  "literaw-io",
  "literaw-license",
@@ -2104,6 +2105,8 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]
