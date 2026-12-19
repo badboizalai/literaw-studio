@@ -13,13 +13,16 @@ literaw-core = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+tracing = "0.1"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
+insta = { version = "1", features = ["json"] }
 # default features off: no HTTP/file resolver, the params schema is registered in memory.
 jsonschema = { version = "0.66", default-features = false }
+proptest = "1"
 
 [lints]
 workspace = true
