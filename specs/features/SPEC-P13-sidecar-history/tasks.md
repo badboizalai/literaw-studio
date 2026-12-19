@@ -67,7 +67,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust (đồng thời + thời gian)
 - **Test trước:** TC-UNIT-SIDE-010, TC-INT-IO-001, TC-INT-IO-016
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #82)
 
 ## T-P13-07 — Retry/backoff + state `unsaved` + event `dev://sidecar-state` + key i18n `common.sidecar.*`
 - **Refs:** REQ-P13-14, AC-P13-11, spec §6
