@@ -6,8 +6,24 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+build = "build.rs"
+links = "raw"
+
+# contracts/raw-sys-build.md §6
+[features]
+default = ["vendored"]
+# Allow building LibRaw from third_party/libraw (detection step 4, LIBRAW_VENDOR_MODE=cmake|cc).
+vendored = []
+# Run bindgen (needs libclang) instead of using the committed src/bindings/<target>.rs (Q4).
+regen-bindings = ["dep:bindgen"]
+# Reserved for cargo-xwin header/link tweaks (T-F01-07); currently no-op.
+xwin = []
 
 [dependencies]
+
+[build-dependencies]
+cc = { version = "1", features = ["parallel"] }
+bindgen = { version = "0.72", optional = true, default-features = false, features = ["runtime"] }
 
 [dev-dependencies]
 serde_json.workspace = true
