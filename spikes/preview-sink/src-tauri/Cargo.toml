@@ -43,7 +43,7 @@ wgpu = "31"
 # Mode C2 (BOM #5), built from source with CMake. `require-simd` off: hosts without NASM still build.
 turbojpeg = { version = "1", default-features = false, features = ["cmake"] }
 webview2-com = "0.39"
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_UI_HiDpi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

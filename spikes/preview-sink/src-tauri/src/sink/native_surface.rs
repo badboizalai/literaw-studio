@@ -237,8 +237,7 @@ mod live {
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         DispatchMessageW, GetClientRect, HWND_TOP, HWND_TOPMOST, MSG, PM_REMOVE, PeekMessageW,
-        SWP_SHOWWINDOW, TranslateMessage, WS_CLIPCHILDREN,
-        WS_OVERLAPPEDWINDOW,
+        SWP_SHOWWINDOW, TranslateMessage, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
     };
     use windows::core::{HSTRING, Interface, PCWSTR, PWSTR};
 
