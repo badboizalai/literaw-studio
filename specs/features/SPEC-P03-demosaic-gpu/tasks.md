@@ -117,7 +117,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-DEMOS-009 (bảng: mọi tap trỏ đúng màu kỳ vọng cho 36 pha; `same_color_step` đúng), TC-GOLD-DEMOS-002 (M1), TC-GOLD-DEMOS-003 (maze M1)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #86)
 
 ## T-P03-11 — Markesteijn-1 GPU + parity
 - **Refs:** REQ-P03-04, REQ-P03-07, AC-P03-05, IMP-GPU-007
