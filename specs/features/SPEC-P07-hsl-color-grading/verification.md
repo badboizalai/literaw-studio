@@ -39,13 +39,17 @@ date:
 - Spike S-P07-1: hằng chốt ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ key (`edit.hsl.tat`, `edit.grading.wheel_*`, `link_preview`)  - [ ] tooltip  - [ ] guide `#hsl`, `#phoi-mau`  - [ ] bàn phím wheel (U03)
+- [ ] vi/en đủ key (`edit.hsl.tat`, `edit.grading.link_preview`; trục wheel giữ `i18n = null` dùng key cha theo Q-P07-05)  - [ ] tooltip  - [ ] guide `04-mau-sac-hsl-color-grading.md` (`#hsl`, `#color-grading`)  - [ ] bàn phím wheel (U03)
 
 ## 5. Hiến chương
 - [ ] Điều 4.1–4.4, 7, 9, 10 liên quan đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P07-01…06; CHG (T-P07-16).
+- Hạng mục đo / theo dõi chuyển từ `CHG-0016` (đóng `Q-P07-01..06`):
+  - `Q-P07-01` / `DEC-058`: N11 gọi `vibsat_apply` của P05 (`SkinBand` v1 Oklab 58° ±22°); theo dõi CHG hậu kỳ trên P05 để hợp nhất `ops::skin` sang `protect_weight` (`SPEC-P08`, Lab D50) sau khi P08 triển khai, và đối chiếu bổ sung DEC-037(1) cho `TC-UNIT-CURVE-010` trong `docs/08-qa` (`T-P07-16`).
+  - `Q-P07-04`: chạy spike `S-P07-1` (`T-P07-15`) chấm 31 preset VN/CN, xác minh cổng đơn điệu `TC-UNIT-CG-002` (`T-P07-07`) và banding `TC-GOLD-CG-001` (`T-P07-09`); đóng băng `HSL_CONSTS`/`GRADING_CONSTS` trước Beta (S8), đổi ⇒ CHG + tăng `HSL_IMPL_VERSION`/`CG_IMPL_VERSION`.
+  - `Q-P07-06`: UX xác nhận cảm giác kéo TAT (ngưỡng `w ≥ 0,1`) ở bước E2E/UAT cùng `SPEC-U03`.
+  - Bổ sung danh mục TC mới P07 vào `docs/08-qa/` tại `T-P07-16`.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  Trend Curator: ___  PM: ___

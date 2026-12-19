@@ -1,8 +1,10 @@
-// SPEC-P07 — Layout uniform + hàm WGSL của N11 (HSL) và N12 (grading), gọi trong Color Mega-Pass (IMP-GPU-008). Status: Draft.
+// SPEC-P07 — Layout uniform + hàm WGSL của N11 (HSL) và N12 (grading), gọi trong Color Mega-Pass (IMP-GPU-008). Status: Approved.
 // Đích: crates/literaw-gpu/shaders/color/{hsl,grading}.wgsl. Rust: HslParamsGpu / GradingParamsGpu (hsl_types.rs);
 // offset kiểm bằng naga reflect (TC-UNIT-HSL-006).
-// Phụ thuộc: color/oklab.wgsl (SPEC-P04: oklab_from_rec2020, rec2020_from_oklab), color/vibsat.wgsl (SPEC-P05),
+// Phụ thuộc: color/oklab.wgsl (SPEC-P04: oklab_from_rec2020, rec2020_from_oklab),
+//            color/common.wgsl & color/vibsat.wgsl (SPEC-P05: DrtParams, SkinBand, VibSatParams, vibsat_apply),
 //            color/curve.wgsl (SPEC-P06: perceptual_luma qua DrtParams).
+// Lưu ý REQ-P07-15: đầu vào rgb được sanitize NaN/±Inf → 0 trước khi vào oklab_from_rec2020 / perceptual_luma.
 
 struct HslParams {                       // offset size
   centers : array<vec4<f32>, 2>,         //   0    32  c_k (độ) — 8 dải
