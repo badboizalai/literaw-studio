@@ -3,6 +3,7 @@
 
 use crate::optics::LensResolved;
 
+pub mod crop;
 pub mod orientation;
 
 pub const GEOM_IMPL: &str = "geo-v1.0";
