@@ -1,7 +1,17 @@
 //! SPEC-P03 T-P03-10 — Markesteijn X-Trans: bảng `xtrans_tables` + M1 CPU reference (plan §3.4).
 //! Clean-room: cài đặt chỉ từ plan §3.4 (Markesteijn 2012 ý tưởng; khung AHD Hirakawa & Parks 2005).
 
+// Toạ độ ảnh/offset nhỏ (≤ 2^24) nên cast index ↔ i32/f32 chính xác; tên 1 ký tự theo ký hiệu plan §3.
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    clippy::many_single_char_names
+)]
+
 use super::normalize::NormMosaic;
+use super::pad::Cfa;
 use bytemuck::{Pod, Zeroable};
 use thiserror::Error;
 
@@ -56,22 +66,265 @@ impl XtransTables {
 ///
 /// # Errors
 /// `InvalidPattern` nếu ma trận không phải X-Trans hợp lệ; `UnsupportedPasses` nếu `passes ≠ 1`.
-pub fn xtrans_tables(_cfa: &[[u8; 6]; 6], passes: u8) -> Result<XtransTables, XtransError> {
-    Err(XtransError::UnsupportedPasses(passes))
+pub fn xtrans_tables(cfa: &[[u8; 6]; 6], passes: u8) -> Result<XtransTables, XtransError> {
+    let halfsize_phase = halfsize_phase(cfa).ok_or(XtransError::InvalidPattern)?;
+    // shortcut: chỉ M1 (4 hướng); 8 giả thuyết M3 thêm ở T-P03-12.
+    if passes != 1 {
+        return Err(XtransError::UnsupportedPasses(passes));
+    }
+    let color = |x: i32, y: i32| cfa[y.rem_euclid(6) as usize][x.rem_euclid(6) as usize];
+    let mut taps = vec![XtransTap::zeroed(); 36 * MAX_DIRS * TAPS_PER_DIR];
+    for (phase, out) in taps.chunks_exact_mut(MAX_DIRS * TAPS_PER_DIR).enumerate() {
+        let (x, y) = ((phase % 6) as i32, (phase / 6) as i32);
+        let c = color(x, y);
+        for (&(ux, uy), out) in DIRS.iter().zip(out.chunks_exact_mut(TAPS_PER_DIR)) {
+            let tap = |k: i32, w: f32, s: i32| XtransTap {
+                dx: k * ux,
+                dy: k * uy,
+                w,
+                same_color_step: s,
+            };
+            if c == 1 {
+                out[0] = tap(0, 1.0, 0);
+                continue;
+            }
+            // Pattern tuần hoàn 6 → mọi tìm kiếm kết thúc trong 6 bước nếu CFA hợp lệ.
+            let find = |ok: &dyn Fn(i32) -> bool| (1..=6).find(|&k| ok(k));
+            let back = find(&|k| color(x - k * ux, y - k * uy) == 1);
+            let fwd = find(&|k| color(x + k * ux, y + k * uy) == 1);
+            let s =
+                find(&|k| color(x + k * ux, y + k * uy) == c && color(x - k * ux, y - k * uy) == c);
+            let (Some(a), Some(b), Some(s)) = (back, fwd, s) else {
+                return Err(XtransError::InvalidPattern);
+            };
+            // Nội suy tuyến tính theo khoảng cách + hiệu chỉnh bậc 2 ½·(2m(p) − m(p−s) − m(p+s))
+            // (plan §3.4 bước 2; κ = ½ so với ab/(2s²), 0.25, 0 — bảng đo ở verification.md §3).
+            let (af, bf) = (a as f32, b as f32);
+            out[0] = tap(-a, bf / (af + bf), s);
+            out[1] = tap(b, af / (af + bf), s);
+            out[2] = tap(0, 2.0 * GREEN_KAPPA, s);
+            out[3] = tap(-s, -GREEN_KAPPA, s);
+            out[4] = tap(s, -GREEN_KAPPA, s);
+        }
+    }
+    Ok(XtransTables {
+        taps,
+        n_dirs: DIRS.len() as u32,
+        halfsize_phase,
+    })
+}
+
+/// Pha `(py, px)` ∈ {0,1,2}² mà mọi khối 3×3 có đúng 2R/5G/2B; `None` nếu không có.
+fn halfsize_phase(cfa: &[[u8; 6]; 6]) -> Option<(u8, u8)> {
+    (0..9u8).map(|i| (i / 3, i % 3)).find(|&(py, px)| {
+        [(0, 0), (0, 3), (3, 0), (3, 3)].iter().all(|&(by, bx)| {
+            let mut n = [0u8; 3];
+            for i in 0..9 {
+                let y = (usize::from(py) + by + i / 3) % 6;
+                let x = (usize::from(px) + bx + i % 3) % 6;
+                if let Some(v) = n.get_mut(usize::from(cfa[y][x])) {
+                    *v += 1;
+                }
+            }
+            n == [2, 5, 2]
+        })
+    })
 }
 
 /// Markesteijn 1-pass CPU reference trên toàn `m` (đầu ra RGB cùng miền `×wb_ref` với `m`).
 ///
+/// Các bước plan §3.4: 1 giới hạn green, 2 giả thuyết green 4 hướng, 3 R/B theo hướng,
+/// 5 đồng nhất, 6 chọn hướng. Median chênh màu (bước 7, §3.5) do `falsecolor` (T-P03-12) áp sau.
+/// Mảng trung gian tính trên miền đệm `HALO_M1`, mosaic đọc qua `sample()` (phản xạ giữ pha).
+///
 /// # Errors
 /// `InvalidPattern` nếu `m.cfa` không phải X-Trans hợp lệ.
-pub fn markesteijn1_cpu(_m: &NormMosaic<'_>) -> Result<Vec<[f32; 3]>, XtransError> {
-    Err(XtransError::InvalidPattern)
+// Một hàm theo đúng thứ tự pass của kernel (plan §4) để đối chiếu parity GPU.
+#[allow(clippy::too_many_lines)]
+pub fn markesteijn1_cpu(m: &NormMosaic<'_>) -> Result<Vec<[f32; 3]>, XtransError> {
+    let Cfa::XTrans(cfa) = m.cfa else {
+        return Err(XtransError::InvalidPattern);
+    };
+    let t = xtrans_tables(cfa, 1)?;
+    let pad = HALO_M1 as i32;
+    let (w, h) = (m.width as i32, m.height as i32);
+    let (pw, ph) = (w + 2 * pad, h + 2 * pad);
+    let n = (pw * ph) as usize;
+    // Chỉ số trong miền đệm; ra ngoài thì kẹp (chỉ ảnh hưởng vùng ngoài phụ thuộc của lõi).
+    let idx = |x: i32, y: i32| {
+        ((y.clamp(-pad, h + pad - 1) + pad) * pw + x.clamp(-pad, w + pad - 1) + pad) as usize
+    };
+    let coords = (0..n as i32).map(|i| (i % pw - pad, i / pw - pad));
+    let color = |x: i32, y: i32| cfa[y.rem_euclid(6) as usize][x.rem_euclid(6) as usize];
+    let mos: Vec<f32> = coords.clone().map(|(x, y)| m.sample(x, y)).collect();
+
+    // Bước 1: giới hạn green từ các green trong 8-lân cận.
+    let bounds: Vec<(f32, f32)> = coords
+        .clone()
+        .map(|(x, y)| {
+            let mut b = (f32::INFINITY, f32::NEG_INFINITY);
+            for (dx, dy) in NEIGH8 {
+                if color(x + dx, y + dy) == 1 {
+                    let v = mos[idx(x + dx, y + dy)];
+                    b = (b.0.min(v), b.1.max(v));
+                }
+            }
+            b
+        })
+        .collect();
+
+    // Bước 2–3: RGB theo từng hướng.
+    let mut rgb_dirs: Vec<Vec<[f32; 3]>> = Vec::with_capacity(DIRS.len());
+    for (dir, &(ux, uy)) in DIRS.iter().enumerate() {
+        let green: Vec<f32> = coords
+            .clone()
+            .enumerate()
+            .map(|(i, (x, y))| {
+                if color(x, y) == 1 {
+                    return mos[i];
+                }
+                let taps = t.dir_taps(y.rem_euclid(6) as usize, x.rem_euclid(6) as usize, dir);
+                let g: f32 = taps
+                    .iter()
+                    .map(|k| k.w * mos[idx(x + k.dx, y + k.dy)])
+                    .sum();
+                g.clamp(bounds[i].0, bounds[i].1)
+            })
+            .collect();
+        let rgb = coords
+            .clone()
+            .enumerate()
+            .map(|(i, (x, y))| {
+                let c = color(x, y);
+                let mut out = [0.0, green[i], 0.0];
+                for cc in [0u8, 2] {
+                    if cc == c {
+                        out[usize::from(cc)] = mos[i];
+                        continue;
+                    }
+                    // Chênh màu từ mẫu cc trong 5×5, trọng số ưu tiên gần đường hướng d.
+                    let (mut sum, mut wsum) = (0.0f32, 0.0f32);
+                    for oy in -2..=2i32 {
+                        for ox in -2..=2i32 {
+                            if color(x + ox, y + oy) != cc {
+                                continue;
+                            }
+                            let along =
+                                (ox * ux + oy * uy).pow(2) as f32 / (ux * ux + uy * uy) as f32;
+                            let perp = (ox * ox + oy * oy) as f32 - along;
+                            let wq = 1.0 / (along + 4.0 * perp);
+                            let q = idx(x + ox, y + oy);
+                            sum += wq * (mos[q] - green[q]);
+                            wsum += wq;
+                        }
+                    }
+                    out[usize::from(cc)] = green[i] + sum / wsum;
+                }
+                out
+            })
+            .collect();
+        rgb_dirs.push(rgb);
+    }
+
+    // Bước 5: đạo hàm trong không gian gần cảm nhận, rồi đếm đồng nhất 3×3.
+    let deriv: Vec<Vec<f32>> = rgb_dirs
+        .iter()
+        .map(|rgb| {
+            let lab: Vec<[f32; 3]> = rgb
+                .iter()
+                .map(|&[r, g, b]| {
+                    let (cr, cg, cb) = (r.cbrt(), g.cbrt(), b.cbrt());
+                    [(0.25 * r + 0.5 * g + 0.25 * b).cbrt(), cr - cg, cb - cg]
+                })
+                .collect();
+            coords
+                .clone()
+                .map(|(x, y)| {
+                    let (e, wv, s, nv) = (
+                        lab[idx(x + 1, y)],
+                        lab[idx(x - 1, y)],
+                        lab[idx(x, y + 1)],
+                        lab[idx(x, y - 1)],
+                    );
+                    (0..3)
+                        .map(|k| (0.5 * (e[k] - wv[k])).powi(2) + (0.5 * (s[k] - nv[k])).powi(2))
+                        .sum()
+                })
+                .collect()
+        })
+        .collect();
+    let dmin: Vec<f32> = (0..n)
+        .map(|i| deriv.iter().map(|d| d[i]).fold(f32::INFINITY, f32::min))
+        .collect();
+    let homog: Vec<Vec<u8>> = deriv
+        .iter()
+        .map(|d| {
+            coords
+                .clone()
+                .map(|(x, y)| {
+                    let mut c = 0u8;
+                    for (dx, dy) in NEIGH8.iter().chain(&[(0, 0)]) {
+                        let q = idx(x + dx, y + dy);
+                        c += u8::from(d[q] <= HOMOG_K * dmin[q]);
+                    }
+                    c
+                })
+                .collect()
+        })
+        .collect();
+
+    // Bước 6: tổng 5×5, chọn các hướng ≥ ⅞·max, trung bình.
+    let mut out = Vec::with_capacity((w * h) as usize);
+    for y in 0..h {
+        for x in 0..w {
+            let hs: Vec<u32> = homog
+                .iter()
+                .map(|hd| {
+                    let mut s = 0u32;
+                    for oy in -2..=2 {
+                        for ox in -2..=2 {
+                            s += u32::from(hd[idx(x + ox, y + oy)]);
+                        }
+                    }
+                    s
+                })
+                .collect();
+            let max = hs.iter().copied().max().unwrap_or(0) as f32;
+            let i = idx(x, y);
+            let (mut acc, mut cnt) = ([0.0f32; 3], 0.0f32);
+            for (rgb, &s) in rgb_dirs.iter().zip(&hs) {
+                if s as f32 >= SELECT_FRAC * max {
+                    for (a, v) in acc.iter_mut().zip(rgb[i]) {
+                        *a += v;
+                    }
+                    cnt += 1.0;
+                }
+            }
+            out.push(acc.map(|a| a / cnt));
+        }
+    }
+    Ok(out)
 }
+
+/// Hằng số AlgoParams (contracts/demosaic_uniforms.wgsl): `homog_k`, `select_frac`.
+const HOMOG_K: f32 = 8.0;
+const SELECT_FRAC: f32 = 0.875;
+/// Hệ số hiệu chỉnh bậc 2 của giả thuyết green (plan §3.4 bước 2).
+const GREEN_KAPPA: f32 = 0.5;
+const NEIGH8: [(i32, i32); 8] = [
+    (-1, -1),
+    (0, -1),
+    (1, -1),
+    (-1, 0),
+    (1, 0),
+    (-1, 1),
+    (0, 1),
+    (1, 1),
+];
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::nodes::demosaic::pad::Cfa;
 
     const FUJI: [[u8; 6]; 6] = [
         [1, 2, 1, 1, 0, 1],
@@ -118,7 +371,10 @@ mod tests {
                             continue;
                         }
                         let s = taps[0].same_color_step;
-                        assert!(taps.iter().all(|k| k.same_color_step == s));
+                        assert!(
+                            taps.iter()
+                                .all(|k| k.same_color_step == s || *k == XtransTap::zeroed())
+                        );
                         // s = bước nhỏ nhất có cùng màu ở cả hai phía theo hướng.
                         let both = |k: i32| {
                             color(x + k * ux, y + k * uy) == c && color(x - k * ux, y - k * uy) == c
