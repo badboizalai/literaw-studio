@@ -358,4 +358,42 @@ mod tests {
             }
         );
     }
+
+    // TC-UNIT-PARAM-001 (REQ-P02-31: ai.face / ai.parsing bounds)
+    #[test]
+    fn ai_section_bounds() {
+        let mut p = DevelopParams::default();
+        for ok in [1, 16, 32] {
+            p.ai.face.max_landmark_faces = ok;
+            assert_eq!(p.validate(), Ok(()));
+        }
+        for bad in [0, 33] {
+            p.ai.face.max_landmark_faces = bad;
+            assert_eq!(
+                err(&p),
+                ParamError::Range {
+                    path: "/ai/face/max_landmark_faces".into(),
+                    min: 1.0,
+                    max: 32.0
+                }
+            );
+        }
+        p.ai.face.max_landmark_faces = 16;
+
+        for ok in [1, 8, 16] {
+            p.ai.parsing.max_parse_faces = ok;
+            assert_eq!(p.validate(), Ok(()));
+        }
+        for bad in [0, 17] {
+            p.ai.parsing.max_parse_faces = bad;
+            assert_eq!(
+                err(&p),
+                ParamError::Range {
+                    path: "/ai/parsing/max_parse_faces".into(),
+                    min: 1.0,
+                    max: 16.0
+                }
+            );
+        }
+    }
 }
