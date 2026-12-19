@@ -599,11 +599,8 @@ export async function listen(_name, cb) {
     fn route(uri: &str, store: &FrameStore) -> (u16, String, Vec<u8>) {
         if let Some(rest) = uri.strip_prefix("http://literaw.localhost") {
             let res = store.respond(rest);
-            let headers = res
-                .headers
-                .iter()
-                .map(|(k, v)| format!("{k}: {v}\r\n"))
-                .collect();
+            let headers = res.headers.map(|(k, v)| [k, ": ", v, "\r\n"].concat());
+            let headers = headers.concat();
             return (res.status, headers, res.body);
         }
         let path = uri
