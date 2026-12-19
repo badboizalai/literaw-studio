@@ -2,15 +2,20 @@
 //! wgpu DX12 swapchain on it. Probe only: answers "does it show, can DOM draw over it, does it
 //! survive resize/DPI" and measures present latency. Not wired into [`super::PreviewSink`]
 //! (`HWND` is not `Send`; product Mode A is IMP-GPU-020, Phase 5).
+//!
+//! Probe finding (TC-INT-SPKPRV-004): a transparent windowed WebView2 does not show a sibling
+//! swapchain below it (airspace), so the surface sits on top and DOM overlays need region holes
+//! ([`NativeSurface::punch_holes`]); no alpha blending of DOM over the surface.
 
 use std::num::NonZeroIsize;
 use std::time::{Duration, Instant};
 
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, DeleteObject, RGN_DIFF, SetWindowRgn};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, HWND_BOTTOM, RegisterClassW, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos, WINDOW_EX_STYLE, WNDCLASSW, WS_CHILD,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, GetClientRect, RegisterClassW, SWP_NOACTIVATE,
+    SWP_NOZORDER, SetWindowPos, WINDOW_EX_STYLE, WNDCLASSW, WS_CHILD,
     WS_CLIPSIBLINGS, WS_VISIBLE,
 };
 use windows::core::w;
@@ -36,8 +41,7 @@ impl Drop for ChildWindow {
     }
 }
 
-/// Child window + wgpu swapchain at the bottom of the parent's z-order, so a transparent sibling
-/// WebView2 can draw DOM over it.
+/// Child window + wgpu swapchain, created on top of its siblings (e.g. the WebView2 window).
 pub struct NativeSurface {
     surface: wgpu::Surface<'static>,
     device: wgpu::Device,
@@ -82,19 +86,6 @@ impl NativeSurface {
             .map_err(io)?
         };
         let window = ChildWindow(hwnd);
-        // SAFETY: `hwnd` is the live child window created above.
-        unsafe {
-            SetWindowPos(
-                hwnd,
-                Some(HWND_BOTTOM),
-                x,
-                y,
-                0,
-                0,
-                SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
-            )
-        }
-        .map_err(io)?;
 
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::DX12,
@@ -143,6 +134,37 @@ impl NativeSurface {
     #[must_use]
     pub fn adapter_name(&self) -> &str {
         &self.adapter_name
+    }
+
+    /// Present mode chosen for the swapchain.
+    #[must_use]
+    pub fn present_mode(&self) -> wgpu::PresentMode {
+        self.config.present_mode
+    }
+
+    /// Cuts `holes` (child-client physical px) out of the window region so the WebView2 below
+    /// shows DOM there; an empty slice restores the full window. Call again after resize.
+    ///
+    /// # Errors
+    /// Returns [`SinkError`] if the region cannot be built or applied.
+    pub fn punch_holes(&self, holes: &[RECT]) -> Result<(), SinkError> {
+        let mut rc = RECT::default();
+        // SAFETY: GDI region calls on our live child window; the region is owned by the window
+        // after a successful SetWindowRgn, and deleted by us otherwise.
+        unsafe {
+            GetClientRect(self.window.0, &raw mut rc).map_err(io)?;
+            let rgn = CreateRectRgn(0, 0, rc.right, rc.bottom);
+            for h in holes {
+                let cut = CreateRectRgn(h.left, h.top, h.right, h.bottom);
+                CombineRgn(Some(rgn), Some(rgn), Some(cut), RGN_DIFF);
+                let _ = DeleteObject(cut.into());
+            }
+            if SetWindowRgn(self.window.0, Some(rgn), true) == 0 {
+                let _ = DeleteObject(rgn.into());
+                return Err(SinkError::Io("SetWindowRgn failed".to_owned()));
+            }
+        }
+        Ok(())
     }
 
     /// Moves/resizes the child window and reconfigures the swapchain (physical px).
@@ -241,8 +263,8 @@ mod live {
         DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetProcessDpiAwarenessContext,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
-        DispatchMessageW, GetClientRect, HWND_TOP, HWND_TOPMOST, MSG, PM_REMOVE, PeekMessageW,
-        SWP_SHOWWINDOW, TranslateMessage, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
+        DispatchMessageW, HWND_BOTTOM, HWND_TOP, HWND_TOPMOST, MSG, PM_REMOVE, PeekMessageW,
+        SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, TranslateMessage, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
     };
     use windows::core::{HSTRING, Interface, PCWSTR, PWSTR};
 
@@ -542,7 +564,59 @@ addEventListener('resize',()=>chrome.webview.postMessage(JSON.stringify({t:'resi
         let (sx, sy, sw, sh) = surface_rect(cw, ch);
         let mut native = NativeSurface::new(parent, sx, sy, sw, sh).expect("native surface");
 
-        // Present latency: alternate colors so every frame is a real change.
+        let shot = |native: &mut NativeSurface, name: &str| {
+            for _ in 0..4 {
+                native.present_clear(green).expect("present");
+            }
+            settle(400);
+            let cap = capture(parent);
+            let path = save_bmp(&cap, name);
+            (cap, path)
+        };
+
+        let z = |native: &NativeSurface, after: HWND| {
+            // SAFETY: live child window.
+            unsafe {
+                SetWindowPos(
+                    native.hwnd(),
+                    Some(after),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+                )
+            }
+            .expect("z-order");
+        };
+        // Overlay rect in surface-client physical px.
+        let hole = |sx: i32, sy: i32| {
+            let (ox, oy, ow, oh) = OVERLAY;
+            let s = |v: f64| (v * SCALE).round() as i32;
+            RECT {
+                left: s(ox) - sx,
+                top: s(oy) - sy,
+                right: s(ox + ow) - sx,
+                bottom: s(oy + oh) - sy,
+            }
+        };
+
+        // A) surface below the transparent WebView2 (true DOM-over-surface).
+        z(&native, HWND_BOTTOM);
+        let (cap_a, shot_a) = shot(&mut native, "mode_a_below_webview.bmp");
+        let (surface_below, overlay_below, _) = check(&cap_a);
+
+        // B) surface above WebView2: airspace hides the DOM overlay.
+        z(&native, HWND_TOP);
+        let (cap_b, shot_b) = shot(&mut native, "mode_a_on_top.bmp");
+        let (surface_top, overlay_top, _) = check(&cap_b);
+
+        // C) on top with a window-region hole where the DOM overlay is.
+        native.punch_holes(&[hole(sx, sy)]).expect("holes");
+        let (cap_c, shot_c) = shot(&mut native, "mode_a_hole.bmp");
+        let (surface_hole, overlay_hole, dpi_hole) = check(&cap_c);
+
+        // Present latency while the surface is visible (C); alternate colors each frame.
         let mut present_ms = Vec::with_capacity(FRAMES as usize);
         let t0 = Instant::now();
         for g in 0..FRAMES {
@@ -558,51 +632,7 @@ addEventListener('resize',()=>chrome.webview.postMessage(JSON.stringify({t:'resi
         }
         let fps = f64::from(FRAMES) / t0.elapsed().as_secs_f64();
 
-        let shot = |native: &mut NativeSurface, name: &str| {
-            for _ in 0..4 {
-                native.present_clear(green).expect("present");
-            }
-            settle(400);
-            let cap = capture(parent);
-            let path = save_bmp(&cap, name);
-            (cap, path)
-        };
-
-        // A) surface below transparent WebView2.
-        let (cap_a, shot_a) = shot(&mut native, "mode_a_overlay.bmp");
-        let (surface_ok, overlay_ok, dpi_ok) = check(&cap_a);
-
-        // B) surface above WebView2: expected airspace (overlay hidden), for contrast.
-        // SAFETY: live child window.
-        unsafe {
-            SetWindowPos(
-                native.hwnd(),
-                Some(HWND_TOP),
-                0,
-                0,
-                0,
-                0,
-                SWP_NOMOVE | SWP_NOSIZE,
-            )
-        }
-        .expect("raise");
-        let (cap_b, shot_b) = shot(&mut native, "mode_a_surface_on_top.bmp");
-        let overlay_when_on_top = check(&cap_b).1;
-        // SAFETY: live child window.
-        unsafe {
-            SetWindowPos(
-                native.hwnd(),
-                Some(HWND_BOTTOM),
-                0,
-                0,
-                0,
-                0,
-                SWP_NOMOVE | SWP_NOSIZE,
-            )
-        }
-        .expect("lower");
-
-        // C) resize the host window; WebView2 and surface follow.
+        // D) resize the host window; WebView2, surface and hole follow.
         // SAFETY: live top-level window.
         unsafe { SetWindowPos(parent, None, 0, 0, 1200, 850, SWP_NOMOVE | SWP_NOZORDER) }
             .expect("resize");
@@ -617,26 +647,30 @@ addEventListener('resize',()=>chrome.webview.postMessage(JSON.stringify({t:'resi
             })
         }
         .expect("bounds");
-        let (sx, sy, sw, sh) = surface_rect(cw2, ch2);
-        native.set_bounds(sx, sy, sw, sh).expect("set_bounds");
+        let (sx2, sy2, sw2, sh2) = surface_rect(cw2, ch2);
+        native.set_bounds(sx2, sy2, sw2, sh2).expect("set_bounds");
+        native.punch_holes(&[hole(sx2, sy2)]).expect("holes");
         let _ = wait_for(&msg_rx, "resized");
-        let (cap_c, shot_c) = shot(&mut native, "mode_a_resized.bmp");
-        let (surface_c, overlay_c, dpi_c) = check(&cap_c);
-        let resize_dpi_ok = dpi_ok && surface_c && overlay_c && dpi_c && (dpr - SCALE).abs() < 1e-6;
+        let (cap_d, shot_d) = shot(&mut native, "mode_a_resized.bmp");
+        let (surface_d, overlay_d, dpi_d) = check(&cap_d);
+        let dpr_ok = (dpr - SCALE).abs() < 1e-6;
+        let resize_dpi_ok = surface_d && overlay_d && dpi_hole && dpi_d && dpr_ok;
 
         let report = serde_json::json!({
             "tc": "TC-INT-SPKPRV-004",
             "adapter": native.adapter_name(),
+            "present_mode": format!("{:?}", native.present_mode()),
             "monitor_dpi": monitor_dpi,
             "webview_device_pixel_ratio": dpr,
             "client_before": [cw, ch], "client_after": [cw2, ch2],
             "mode_a_probe": {
-                "surface_visible": surface_ok,
-                "dom_overlay_visible": overlay_ok,
+                "surface_visible": surface_top,
+                "dom_overlay_visible": surface_below && overlay_below,
                 "resize_dpi_ok": resize_dpi_ok,
                 "notes": format!(
-                    "surface below transparent WebView2; overlay visible when surface on top: {overlay_when_on_top}; \
-                     after resize surface/overlay/dpi: {surface_c}/{overlay_c}/{dpi_c}"
+                    "A below transparent WebView2 surface/overlay={surface_below}/{overlay_below}; \
+                     B on top={surface_top}/{overlay_top}; C on top + SetWindowRgn hole={surface_hole}/{overlay_hole}; \
+                     D resized={surface_d}/{overlay_d}; DPI 150% via RasterizationScale dpr={dpr} map ok={dpi_hole}/{dpi_d}"
                 ),
             },
             "present_ms": {
@@ -646,12 +680,12 @@ addEventListener('resize',()=>chrome.webview.postMessage(JSON.stringify({t:'resi
                 "p99": pct(&mut present_ms, 0.99),
             },
             "present_fps": fps,
-            "screenshots": [shot_a, shot_b, shot_c],
+            "screenshots": [shot_a, shot_b, shot_c, shot_d],
         });
         println!("MODE_A_REPORT {report}");
-        assert!(
-            surface_ok && overlay_ok && resize_dpi_ok,
-            "probe failed: {report}"
-        );
+        // Airspace: the DOM never draws over the swapchain; only a region hole exposes it.
+        assert!(surface_top && !overlay_top, "on-top: {report}");
+        assert!(surface_hole && overlay_hole, "hole: {report}");
+        assert!(resize_dpi_ok, "resize/DPI: {report}");
     }
 }
