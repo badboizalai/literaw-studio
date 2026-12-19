@@ -14,7 +14,7 @@ date:
 | AC-P10-03 | REQ-P10-03, -04, -05 | TC-UNIT-OPT-002 | Chưa chạy | |
 | AC-P10-04 | REQ-P10-06 | TC-GOLD-OPT-001 | Chưa chạy | |
 | AC-P10-05 | REQ-P10-07 | TC-UNIT-OPT-003 | Chưa chạy | |
-| AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Chưa chạy | |
+| AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Một phần (D4 xanh; phần crop REQ-09 chờ T-P10-03) | `crates/literaw-core/tests/geom_orientation.rs`: `cargo test -p literaw-core --test geom_orientation` → 3 passed |
 | AC-P10-07 | REQ-P10-10, -11, -12, -17 | TC-UNIT-GEO-002, TC-GOLD-GEO-001 | Chưa chạy | |
 | AC-P10-08 | REQ-P10-13, -14 | TC-UNIT-GEO-003 | Chưa chạy | |
 | AC-P10-09 | REQ-P10-15, -16 | TC-UNIT-GEO-004 | Chưa chạy | |

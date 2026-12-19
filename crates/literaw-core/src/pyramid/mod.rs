@@ -3,6 +3,7 @@
 //! L0 không bao giờ được giữ toàn khung; tile L0 thuộc `ViewportRenderer` (T-P11-05).
 
 pub mod cpu_ref;
+pub mod level;
 
 pub use cpu_ref::{LinearImage, downsample2x};
 
