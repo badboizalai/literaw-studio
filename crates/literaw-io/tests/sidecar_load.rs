@@ -3,7 +3,9 @@
 
 use std::path::PathBuf;
 
-use literaw_io::sidecar::{LoadWarning, Loaded, MAX_SIDECAR_BYTES, SidecarError, load};
+use literaw_io::sidecar::{
+    LoadWarning, Loaded, MAX_SIDECAR_BYTES, Recovered, SidecarError, load, load_recovering,
+};
 use serde_json::{Value, json};
 
 const HASH: &str = "b3:9f2c4e1a0b7d6c5e8f9a1b2c3d4e5f60";
@@ -206,4 +208,55 @@ fn read_limits_and_versions() {
     let l = open("v1", &serde_json::from_str(V1_FULL).unwrap()).unwrap();
     assert_eq!(l.migrated_from, Some(1));
     assert_eq!(l.doc.schema_version_on_disk, 1);
+}
+
+fn recover(side: &std::path::Path) -> Recovered {
+    load_recovering(side, HASH, SIZE, "20261219T093000").unwrap()
+}
+
+// TC-UNIT-SIDE-004: corrupt sidecar -> bytes kept as `.corrupt-<ts>`, valid `.bak` is used.
+#[test]
+fn corrupt_sidecar_recovers_from_bak() {
+    let dir = std::env::temp_dir().join(format!("literaw-recover-bak-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let side = dir.join("a.RAF.literaw.json");
+    let bak = dir.join("a.RAF.literaw.json.bak");
+    let broken = b"{\"schema_version\": 3, \"params\": {";
+    std::fs::write(&side, broken).unwrap();
+    std::fs::write(
+        &bak,
+        minimal(&json!({ "tone": { "shadows": 42 } })).to_string(),
+    )
+    .unwrap();
+
+    let r = recover(&side);
+    assert!(r.from_bak);
+    assert_eq!(r.loaded.unwrap().doc.params.tone.shadows, 42);
+    let corrupt = r.corrupt.unwrap();
+    assert!(
+        corrupt
+            .to_string_lossy()
+            .contains(".corrupt-20261219T093000")
+    );
+    assert_eq!(std::fs::read(&corrupt).unwrap(), broken);
+    assert!(bak.exists(), "the good backup must survive recovery");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+// TC-UNIT-SIDE-004: corrupt sidecar without a usable `.bak` -> no loaded doc (default), no crash.
+#[test]
+fn corrupt_sidecar_without_bak_falls_back_to_default() {
+    let dir = std::env::temp_dir().join(format!("literaw-recover-none-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let side = dir.join("b.RAF.literaw.json");
+    let broken = b"not json at all";
+    std::fs::write(&side, broken).unwrap();
+    std::fs::write(dir.join("b.RAF.literaw.json.bak"), b"also broken").unwrap();
+
+    let r = recover(&side);
+    assert!(!r.from_bak);
+    assert!(r.loaded.is_none());
+    assert_eq!(std::fs::read(r.corrupt.unwrap()).unwrap(), broken);
+    assert!(!side.exists());
+    let _ = std::fs::remove_dir_all(&dir);
 }

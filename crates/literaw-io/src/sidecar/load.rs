@@ -1,14 +1,20 @@
 //! Reading a sidecar (SPEC-P13 plan §2.2): size/depth limits, migration, lenient params
 //! (REQ-P13-08) and the changed-source check (REQ-P13-16). Never renames or writes files.
 
-use std::{collections::HashSet, io::Read as _, path::Path};
+use std::{
+    collections::HashSet,
+    io::Read as _,
+    path::{Path, PathBuf},
+};
 
 use literaw_core::params::{DevelopParams, ParamError, SourceKind};
 use serde::Deserialize as _;
 use serde_json::{Map, Value};
 
 use super::doc::ROOT_SECTIONS;
-use super::{SidecarDoc, SidecarError, SourceInfo, check_max_version, migrate_to_current};
+use super::{
+    SidecarDoc, SidecarError, SourceInfo, backup_path, check_max_version, migrate_to_current,
+};
 use crate::sidecar::SIDECAR_SCHEMA_VERSION;
 
 /// REQ-P13-26.
@@ -91,6 +97,65 @@ pub fn load(path: &Path, fast_hash: &str, size: u64) -> Result<Option<Loaded>, S
         migrated_from,
         warnings,
     }))
+}
+
+/// Result of [`load_recovering`]; `loaded: None` means the caller starts from defaults.
+#[derive(Debug, Clone)]
+pub struct Recovered {
+    pub loaded: Option<Loaded>,
+    pub from_bak: bool,
+    /// Where the broken file was moved to (`<sidecar>.corrupt-<stamp>`), if it was broken.
+    pub corrupt: Option<PathBuf>,
+}
+
+/// [`load`] with REQ-P13-07 recovery: a corrupt sidecar is renamed to `<sidecar>.corrupt-<stamp>`
+/// (never deleted), then `<sidecar>.bak` is tried; if that is unusable too, the caller gets defaults.
+/// `stamp` is the `yyyymmddTHHMMSS` time chosen by the caller.
+///
+/// # Errors
+/// Same as [`load`] for a healthy file; [`SidecarError::Read`] if the rename fails.
+pub fn load_recovering(
+    path: &Path,
+    fast_hash: &str,
+    size: u64,
+    stamp: &str,
+) -> Result<Recovered, SidecarError> {
+    match load(path, fast_hash, size) {
+        Err(SidecarError::Corrupt(reason)) => {
+            tracing::warn!(reason, "sidecar corrupt, moving it aside");
+            let corrupt = corrupt_name(path, stamp);
+            std::fs::rename(path, &corrupt).map_err(|e| SidecarError::Read(e.kind()))?;
+            let (loaded, from_bak) = match load(&backup_path(path), fast_hash, size) {
+                Ok(Some(l)) => (Some(l), true),
+                _ => (None, false),
+            };
+            Ok(Recovered {
+                loaded,
+                from_bak,
+                corrupt: Some(corrupt),
+            })
+        }
+        other => Ok(Recovered {
+            loaded: other?,
+            from_bak: false,
+            corrupt: None,
+        }),
+    }
+}
+
+/// `<path>.corrupt-<stamp>`, with `-n` appended on a clash so no earlier copy is overwritten.
+fn corrupt_name(path: &Path, stamp: &str) -> PathBuf {
+    let mut base = path.as_os_str().to_owned();
+    base.push(format!(".corrupt-{stamp}"));
+    let mut candidate = PathBuf::from(base.clone());
+    let mut n = 1;
+    while candidate.exists() {
+        let mut next = base.clone();
+        next.push(format!("-{n}"));
+        candidate = PathBuf::from(next);
+        n += 1;
+    }
+    candidate
 }
 
 fn too_deep(v: &Value, left: usize) -> bool {

@@ -12,7 +12,7 @@ pub use history::{
     HISTORY_RAM_BYTES, ParamChangeLite, PatchError, RecordResult, apply_ops, inverse_ops,
     ops_from_change,
 };
-pub use load::{LoadWarning, Loaded, MAX_SIDECAR_BYTES, load};
+pub use load::{LoadWarning, Loaded, MAX_SIDECAR_BYTES, Recovered, load, load_recovering};
 pub use migrate::*;
 pub use schema::{SIDECAR_SCHEMA_JSON, SIDECAR_SCHEMA_VERSION};
 pub use write::{

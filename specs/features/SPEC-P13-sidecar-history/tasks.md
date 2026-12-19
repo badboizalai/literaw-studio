@@ -47,7 +47,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-SIDE-004
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #84)
 
 ## T-P13-05 — `write_atomic` (tmp ẩn, fsync, MoveFileExW write-through, `.bak`, dọn tmp mồ côi)
 - **Refs:** REQ-P13-09, REQ-P13-10, REQ-P13-25, AC-P13-07, AC-P13-19
