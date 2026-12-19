@@ -23,6 +23,8 @@ pub const TAPS_PER_DIR: usize = 6;
 pub const DIRS: [(i32, i32); 4] = [(1, 0), (0, 1), (1, 1), (1, -1)];
 /// Halo M1 (plan §3.4, 02_PIPELINE §3.2).
 pub const HALO_M1: u32 = 12;
+/// Halo M3 (plan §3.4, 02_PIPELINE §3.2).
+pub const HALO_M3: u32 = 24;
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum XtransError {
@@ -306,6 +308,18 @@ pub fn markesteijn1_cpu(m: &NormMosaic<'_>) -> Result<Vec<[f32; 3]>, XtransError
     Ok(out)
 }
 
+/// Markesteijn 3-pass CPU reference trên toàn `m` (đầu ra RGB cùng miền `×wb_ref` với `m`).
+///
+/// Các bước plan §3.4: 1 giới hạn green, 2 giả thuyết green 8 hướng (4 hướng × 2 tập mẫu),
+/// 3 R/B theo hướng, 4 tinh chỉnh green lượt 2–3 + R/B lại, 5 đồng nhất, 6 chọn hướng,
+/// 7 median chênh màu 3×3 (§3.5).
+///
+/// # Errors
+/// `InvalidPattern` nếu `m.cfa` không phải X-Trans hợp lệ.
+pub fn markesteijn3_cpu(_m: &NormMosaic<'_>) -> Result<Vec<[f32; 3]>, XtransError> {
+    unimplemented!("T-P03-12: markesteijn3_cpu")
+}
+
 /// Hằng số AlgoParams (contracts/demosaic_uniforms.wgsl): `homog_k`, `select_frac`.
 const HOMOG_K: f32 = 8.0;
 const SELECT_FRAC: f32 = 0.875;
@@ -465,6 +479,77 @@ mod tests {
             wb_ref: [1.0; 3],
         };
         let out = markesteijn1_cpu(&m).expect("M1");
+        assert_eq!(out.len(), (w * h) as usize);
+        for p in out {
+            for (v, want) in p.iter().zip([0.3, 0.5, 0.7]) {
+                assert!((v - want).abs() < 1e-5, "{p:?}");
+            }
+        }
+    }
+
+    // TC-UNIT-DEMOS-009 (M3): 8 giả thuyết (4 hướng × 2 tập mẫu) trỏ đúng màu kỳ vọng cho 36 pha.
+    #[test]
+    fn tables_m3_taps_point_to_expected_colors() {
+        for cfa in shifts() {
+            let t = xtrans_tables(&cfa, 3).expect("X-Trans M3 hợp lệ");
+            assert_eq!(t.n_dirs, 8);
+            assert_eq!(t.taps.len(), 36 * MAX_DIRS * TAPS_PER_DIR);
+            let color = |x: i32, y: i32| cfa[y.rem_euclid(6) as usize][x.rem_euclid(6) as usize];
+            for py in 0..6 {
+                for px in 0..6 {
+                    let (x, y) = (px as i32, py as i32);
+                    let c = color(x, y);
+                    for dir in 0..MAX_DIRS {
+                        let (ux, uy) = DIRS[dir % DIRS.len()];
+                        let taps = t.dir_taps(py, px, dir);
+                        let sum: f32 = taps.iter().map(|k| k.w).sum();
+                        assert!((sum - 1.0).abs() < 1e-5, "Σw = {sum} @({py},{px}) d{dir}");
+                        if c == 1 {
+                            assert_eq!(
+                                taps[0],
+                                XtransTap {
+                                    dx: 0,
+                                    dy: 0,
+                                    w: 1.0,
+                                    same_color_step: 0
+                                }
+                            );
+                            continue;
+                        }
+                        let s = taps[0].same_color_step;
+                        assert!(s >= 1, "s={s}");
+                        for k in taps.iter().filter(|k| k.w != 0.0) {
+                            assert_eq!(k.dx * uy, k.dy * ux, "tap lệch hướng d{dir}");
+                            if (k.dx, k.dy) != (0, 0) {
+                                let col = color(x + k.dx, y + k.dy);
+                                assert!(
+                                    col == 1 || col == c,
+                                    "tap màu không hợp lệ ({col}) @({py},{px}) d{dir}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // M3 trên ảnh hằng số (mọi kênh = v) trả lại đúng v, không NaN.
+    #[test]
+    fn m3_flat_is_exact() {
+        let cfa = Cfa::XTrans(FUJI);
+        let (w, h) = (30u32, 24u32);
+        let data: Vec<f32> = (0..w * h)
+            .map(|i| [0.3, 0.5, 0.7][usize::from(cfa.color_at(i / w, i % w))])
+            .collect();
+        let m = NormMosaic {
+            data: &data,
+            width: w,
+            height: h,
+            cfa: &cfa,
+            wb_ref: [1.0; 3],
+        };
+        let out = markesteijn3_cpu(&m).expect("M3");
         assert_eq!(out.len(), (w * h) as usize);
         for p in out {
             for (v, want) in p.iter().zip([0.3, 0.5, 0.7]) {
