@@ -99,6 +99,22 @@ pub fn load(path: &Path, fast_hash: &str, size: u64) -> Result<Option<Loaded>, S
     }))
 }
 
+/// [`load`] of the sidecar beside the image, or of its fallback copy if that one is absent (REQ-P13-24).
+///
+/// # Errors
+/// Same as [`load`] for whichever file is read.
+pub fn load_with_fallback(
+    path: &Path,
+    fallback: &Path,
+    fast_hash: &str,
+    size: u64,
+) -> Result<Option<Loaded>, SidecarError> {
+    match load(path, fast_hash, size)? {
+        Some(loaded) => Ok(Some(loaded)),
+        None => load(fallback, fast_hash, size),
+    }
+}
+
 /// Result of [`load_recovering`]; `loaded: None` means the caller starts from defaults.
 #[derive(Debug, Clone)]
 pub struct Recovered {
