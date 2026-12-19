@@ -121,7 +121,7 @@ static DEFAULT_NODES: [NodeDesc; 28] = [
         name: "LensVignetting",
         kind: NodeKind::Gpu,
         inputs: &[NodeId("N01")],
-        sections: &["lens"],
+        sections: &["lens", "-lens.distortion", "-lens.ca"],
         impl_version: 2,
         cache: CacheClass::None,
         halo_px_at_l0: halo_const::<2>,
