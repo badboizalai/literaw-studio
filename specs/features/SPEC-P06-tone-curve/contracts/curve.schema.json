@@ -1,15 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://literaw.example/schemas/spec-p06/curve.1.json",
-  "$comment": "SPEC-P06 (Draft). Bản KỲ VỌNG của phần `curve` sinh từ Rust bằng schemars (DEC-012: Rust là nguồn; file này là artefact để review/diff). Khác biệt so với SPEC-P02 params.schema.json v1 chỉ ở x-literaw.i18n của 5 lá parametric (đề xuất — Q-P06-03). Thêm schema IPC CurveSamples.",
+  "$comment": "SPEC-P06 (Approved v0.2). Bản KỲ VỌNG của phần `curve` sinh từ Rust (`literaw-core::params::Curve`) bằng schemars (DEC-012: Rust là nguồn; file này là artefact để review/diff). Khác biệt so với SPEC-P02 params/2 (`params.schema.json`) chỉ ở `x-literaw.i18n` của 5 lá parametric (Q-P06-03 đã chốt; áp lên P02 qua CHG ở T-P06-15). Thêm schema IPC CurveSamples.",
   "$defs": {
     "curve_points": {
       "type": "array",
       "maxItems": 16,
       "default": [],
       "items": { "type": "array", "prefixItems": [ { "type": "number", "minimum": 0, "maximum": 1 }, { "type": "number", "minimum": 0, "maximum": 1 } ], "items": false, "minItems": 2 },
-      "description": "Rỗng = đồng nhất; khác rỗng: 2..16 điểm, x tăng nghiêm ngặt (validate, REQ-P06-04). Nội suy PCHIP (REQ-P06-03).",
-      "x-literaw": { "constraint": "strictly_increasing_x", "amount": "lerp_points" }
+      "description": "Điểm điều khiển [x,y]; rỗng = identity; nếu khác rỗng: 2..16 điểm, x tăng nghiêm ngặt (kiểm trong validate(), REQ-P06-04; không từ chối y giảm — Q-P06-02). Nội suy PCHIP (REQ-P06-03)."
     },
     "curve": {
       "type": "object",
@@ -17,20 +16,21 @@
       "default": {},
       "x-literaw": { "node": "N09" },
       "properties": {
-        "rgb": { "$ref": "#/$defs/curve_points", "x-literaw": { "node": "N09", "i18n": "edit.curve.point", "tier": "advanced", "amount": "lerp_points" } },
-        "r": { "$ref": "#/$defs/curve_points", "x-literaw": { "node": "N09", "i18n": "edit.curve.channel", "tier": "advanced", "amount": "lerp_points" } },
-        "g": { "$ref": "#/$defs/curve_points", "x-literaw": { "node": "N09", "i18n": "edit.curve.channel", "tier": "advanced", "amount": "lerp_points" } },
-        "b": { "$ref": "#/$defs/curve_points", "x-literaw": { "node": "N09", "i18n": "edit.curve.channel", "tier": "advanced", "amount": "lerp_points" } },
+        "rgb": { "$ref": "#/$defs/curve_points", "default": [], "x-literaw": { "node": "N09", "i18n": "edit.curve.point", "tier": "advanced", "amount": "lerp_points" } },
+        "r": { "$ref": "#/$defs/curve_points", "default": [], "x-literaw": { "node": "N09", "i18n": "edit.curve.channel", "tier": "advanced", "amount": "lerp_points" } },
+        "g": { "$ref": "#/$defs/curve_points", "default": [], "x-literaw": { "node": "N09", "i18n": "edit.curve.channel", "tier": "advanced", "amount": "lerp_points" } },
+        "b": { "$ref": "#/$defs/curve_points", "default": [], "x-literaw": { "node": "N09", "i18n": "edit.curve.channel", "tier": "advanced", "amount": "lerp_points" } },
         "parametric": {
           "type": "object",
           "additionalProperties": false,
           "default": {},
+          "x-literaw": { "node": "N09" },
           "properties": {
             "highlights": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0, "x-literaw": { "node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.param_highlights", "tier": "advanced", "amount": "lerp" } },
             "lights": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0, "x-literaw": { "node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.param_lights", "tier": "advanced", "amount": "lerp" } },
             "darks": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0, "x-literaw": { "node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.param_darks", "tier": "advanced", "amount": "lerp" } },
             "shadows": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0, "x-literaw": { "node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.param_shadows", "tier": "advanced", "amount": "lerp" } },
-            "splits": { "type": "array", "prefixItems": [ { "type": "number", "minimum": 0.05, "maximum": 0.45 }, { "type": "number", "minimum": 0.3, "maximum": 0.7 }, { "type": "number", "minimum": 0.55, "maximum": 0.95 } ], "items": false, "minItems": 3, "default": [0.25, 0.5, 0.75], "x-literaw": { "node": "N09", "neutral": [0.25, 0.5, 0.75], "i18n": "edit.curve.param_splits", "tier": "advanced", "amount": "none", "constraint": "strictly_increasing" } }
+            "splits": { "type": "array", "prefixItems": [ { "type": "number", "minimum": 0.05, "maximum": 0.45 }, { "type": "number", "minimum": 0.3, "maximum": 0.7 }, { "type": "number", "minimum": 0.55, "maximum": 0.95 } ], "items": false, "minItems": 3, "default": [0.25, 0.5, 0.75], "x-literaw": { "node": "N09", "neutral": [0.25, 0.5, 0.75], "i18n": "edit.curve.param_splits", "tier": "advanced", "amount": "discrete", "constraint": "strictly_increasing" } }
           }
         },
         "lift_blacks": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0, "x-literaw": { "node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.lift_blacks", "tier": "basic", "amount": "lerp" } }
