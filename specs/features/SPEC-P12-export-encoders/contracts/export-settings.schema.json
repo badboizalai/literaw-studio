@@ -16,7 +16,7 @@
           "properties": { "kind": { "const": "tiff" }, "bits": { "enum": ["8", "16"] }, "compression": { "enum": ["none", "lzw", "deflate"], "default": "lzw" } } },
         { "type": "object", "additionalProperties": false, "required": ["kind", "bits"],
           "properties": { "kind": { "const": "png" }, "bits": { "enum": ["8", "16"] } } },
-        { "type": "object", "additionalProperties": false, "required": ["kind", "quality", "bits"], "$comment": "chỉ khi feature export-avif",
+        { "type": "object", "additionalProperties": false, "required": ["kind", "quality", "bits"], "$comment": "chỉ khi feature export-avif; colorSpace chỉ srgb|displayP3 (kiểm ở validate — Q-P12-03)",
           "properties": { "kind": { "const": "avif" }, "quality": { "type": "integer", "minimum": 1, "maximum": 100 }, "bits": { "enum": ["8", "10"] } } }
       ]
     },
