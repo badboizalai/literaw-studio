@@ -39,7 +39,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-HSL-002, TC-UNIT-HSL-003 (proptest 10⁴, đạo hàm ≥ 0,05; Cam +100 = +17,1°)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #133)
 
 ## T-P07-04 — N11 NodeExec CPU (vibsat P05 → HSL), skip trung tính, NaN
 - **Refs:** REQ-P07-01, REQ-P07-08, REQ-P07-15, AC-P07-01, AC-P07-05, AC-P07-11
