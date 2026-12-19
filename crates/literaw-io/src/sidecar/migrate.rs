@@ -49,22 +49,49 @@ fn err(from: u32, path: impl Into<String>, reason: impl Into<String>) -> Migrate
     }
 }
 
-/// Validates `schema_version` against `max_supported` (REQ-P13-06).
+/// Outcome of comparing a sidecar's `schema_version` against the app's supported maximum.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VersionDisposition {
+    /// Matches `max_supported`; no migration needed.
+    Current,
+    /// Older than `max_supported`; migrate in memory before use (REQ-P13-05).
+    NeedsMigration { from: u32 },
+    /// Newer than `max_supported`; open read-only and never overwrite (REQ-P13-06).
+    ReadOnlyNewer { version: u32 },
+}
+
+/// Classifies `schema_version` against `max_supported` (REQ-P13-05, REQ-P13-06).
 ///
 /// # Errors
-/// Returns [`SidecarError::Corrupt`] if `schema_version` is missing or not a positive `u32`,
-/// or [`SidecarError::Newer`] if it exceeds `max_supported`.
-pub fn check_max_version(doc: &Value, max_supported: u32) -> Result<u32, SidecarError> {
+/// Returns [`SidecarError::Corrupt`] if `schema_version` is missing or not a positive `u32`.
+pub fn classify_version(
+    doc: &Value,
+    max_supported: u32,
+) -> Result<VersionDisposition, SidecarError> {
     let version = doc
         .get("schema_version")
         .and_then(Value::as_u64)
         .and_then(|v| u32::try_from(v).ok())
         .filter(|&v| v >= 1)
         .ok_or(SidecarError::Corrupt("schema_version"))?;
-    if version > max_supported {
-        return Err(SidecarError::Newer(version));
+    Ok(match version.cmp(&max_supported) {
+        std::cmp::Ordering::Equal => VersionDisposition::Current,
+        std::cmp::Ordering::Less => VersionDisposition::NeedsMigration { from: version },
+        std::cmp::Ordering::Greater => VersionDisposition::ReadOnlyNewer { version },
+    })
+}
+
+/// Validates `schema_version` against `max_supported` (REQ-P13-06).
+///
+/// # Errors
+/// Returns [`SidecarError::Corrupt`] if `schema_version` is missing or not a positive `u32`,
+/// or [`SidecarError::Newer`] if it exceeds `max_supported`.
+pub fn check_max_version(doc: &Value, max_supported: u32) -> Result<u32, SidecarError> {
+    match classify_version(doc, max_supported)? {
+        VersionDisposition::Current => Ok(max_supported),
+        VersionDisposition::NeedsMigration { from } => Ok(from),
+        VersionDisposition::ReadOnlyNewer { version } => Err(SidecarError::Newer(version)),
     }
-    Ok(version)
 }
 
 /// Migrates `doc` up to [`SIDECAR_SCHEMA_VERSION`], returning `(doc, migrated_from)`.
@@ -76,14 +103,24 @@ pub fn migrate_to_current(doc: Value) -> Result<(Value, Option<u32>), MigrateErr
     migrate_to_version(doc, SIDECAR_SCHEMA_VERSION)
 }
 
-/// Migrates `doc` up to `target`, returning `(doc, migrated_from)`.
+/// Migrates `doc` up to `target` using [`MIGRATIONS`], returning `(doc, migrated_from)`.
 ///
 /// # Errors
 /// Returns [`MigrateError`] if the document is not an object, `schema_version` is invalid or
 /// newer than `target`, a migration step is missing, or a step fails.
-pub fn migrate_to_version(
+pub fn migrate_to_version(doc: Value, target: u32) -> Result<(Value, Option<u32>), MigrateError> {
+    migrate_with_chain(doc, target, MIGRATIONS)
+}
+
+/// Migrates `doc` up to `target` using an explicit ordered `chain` of `(from, step)` functions.
+///
+/// # Errors
+/// Returns [`MigrateError`] if the document is not an object, `schema_version` is invalid or
+/// newer than `target`, a migration step is missing, or a step fails.
+pub fn migrate_with_chain(
     mut doc: Value,
     target: u32,
+    chain: &[(u32, MigrateFn)],
 ) -> Result<(Value, Option<u32>), MigrateError> {
     if !doc.is_object() {
         return Err(err(0, "", "document root must be an object"));
@@ -107,7 +144,7 @@ pub fn migrate_to_version(
 
     let mut cur = start;
     while cur < target {
-        let (_, step) = MIGRATIONS
+        let (_, step) = chain
             .iter()
             .find(|(from, _)| *from == cur)
             .ok_or_else(|| err(cur, "/schema_version", "missing migration step"))?;
