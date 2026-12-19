@@ -38,7 +38,7 @@ flowchart LR
 - **Test trước:** TC-UNIT-SPKPRV-001 (hàm phân vị, coalescing, ghép input↔khung; Vitest), TC-UNIT-SPKPRV-003 (validator schema)
 - **DoD:**
   - [x] C3 chạy end-to-end S1/R1 trên 1 máy, JSON hợp lệ (đã kiểm luồng tổng hợp C3 S1 + schema trên WSL & Windows; đo live Tauri cần command Rust `spike_subscribe_c3`/`dev_set_params`/`spike_sample_metrics` ở `src-tauri`, ngoài phạm vi `Files:` của T-F02-02)
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #78)
 
 ## T-F02-03 — Mode B: WebView2 SharedBuffer ring 3 slot + fallback
 - **Refs:** REQ-F02-05, REQ-F02-06, AC-F02-04, SQ1
