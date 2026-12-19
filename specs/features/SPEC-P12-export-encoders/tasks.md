@@ -76,7 +76,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Test trước:** TC-UNIT-EXP-005
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #146)
 
 ## T-P12-07 — Ghi nguyên tử + dọn tệp tạm
 - **Refs:** REQ-P12-03, REQ-P12-04, AC-P12-03, AC-P12-04, NFR-029

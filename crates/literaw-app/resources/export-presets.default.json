@@ -1,0 +1,31 @@
+{
+  "$comment": "SPEC-P12 — preset xuất dựng sẵn (REQ-P12-24, FR-144). Tên hiển thị qua i18n `export.preset.<id>.label`. Kích thước mạng xã hội là mặc định hợp lý cho 1.0; cập nhật theo thông số nền tảng thuộc FR-148 (v1).",
+  "version": 1,
+  "presets": [
+    { "id": "web", "builtin": true, "nameKey": "export.preset.web.label",
+      "settings": { "format": { "kind": "jpeg", "quality": 85, "subsampling": "auto" }, "colorSpace": "srgb", "embedIcc": true,
+        "resize": { "mode": { "kind": "longEdge", "px": 2048 }, "allowUpscale": false, "dpi": 72 },
+        "sharpen": { "for": "screen", "amount": "standard", "skinProtect": true },
+        "metadata": { "policy": "allExceptGps" }, "destination": { "kind": "subfolder", "name": "Web" }, "filenameTemplate": "{original}", "overwrite": "rename" } },
+    { "id": "print", "builtin": true, "nameKey": "export.preset.print.label",
+      "settings": { "format": { "kind": "jpeg", "quality": 95, "subsampling": "s444" }, "colorSpace": "adobeRgb", "embedIcc": true,
+        "resize": { "mode": { "kind": "none" }, "allowUpscale": false, "dpi": 300 },
+        "sharpen": { "for": "glossy", "amount": "standard", "skinProtect": true },
+        "metadata": { "policy": "allExceptGps" }, "destination": { "kind": "subfolder", "name": "In" }, "filenameTemplate": "{original}", "overwrite": "rename" } },
+    { "id": "zalo", "builtin": true, "nameKey": "export.preset.zalo.label",
+      "settings": { "format": { "kind": "jpeg", "quality": 85, "subsampling": "auto" }, "colorSpace": "srgb", "embedIcc": true,
+        "resize": { "mode": { "kind": "longEdge", "px": 2560 }, "allowUpscale": false, "dpi": 72 },
+        "sharpen": { "for": "screen", "amount": "standard", "skinProtect": true },
+        "metadata": { "policy": "copyrightOnly" }, "destination": { "kind": "subfolder", "name": "Zalo" }, "filenameTemplate": "{original}", "overwrite": "rename" } },
+    { "id": "facebook", "builtin": true, "nameKey": "export.preset.facebook.label",
+      "settings": { "format": { "kind": "jpeg", "quality": 85, "subsampling": "auto" }, "colorSpace": "srgb", "embedIcc": true,
+        "resize": { "mode": { "kind": "longEdge", "px": 2048 }, "allowUpscale": false, "dpi": 72 },
+        "sharpen": { "for": "screen", "amount": "standard", "skinProtect": true },
+        "metadata": { "policy": "copyrightOnly" }, "destination": { "kind": "subfolder", "name": "Facebook" }, "filenameTemplate": "{original}", "overwrite": "rename" } },
+    { "id": "instagram", "builtin": true, "nameKey": "export.preset.instagram.label",
+      "settings": { "format": { "kind": "jpeg", "quality": 90, "subsampling": "s444" }, "colorSpace": "srgb", "embedIcc": true,
+        "resize": { "mode": { "kind": "widthHeight", "w": 1080, "h": 1350 }, "allowUpscale": false, "dpi": 72 },
+        "sharpen": { "for": "screen", "amount": "standard", "skinProtect": true },
+        "metadata": { "policy": "copyrightOnly" }, "destination": { "kind": "subfolder", "name": "Instagram" }, "filenameTemplate": "{original}", "overwrite": "rename" } }
+  ]
+}
