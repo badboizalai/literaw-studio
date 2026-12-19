@@ -242,4 +242,4 @@ status: Draft
 - **Files:** `contracts/sidecar.schema.json`, `crates/literaw-io/src/sidecar/mod.rs`
 - **Routing:** model=sonnet · effort=medium
 - **Test trước:** TC-UNIT-SIDE-026 (round-trip, giữ trường lạ, loader cũ bỏ qua)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #98)
