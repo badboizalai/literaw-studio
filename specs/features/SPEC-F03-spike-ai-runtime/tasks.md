@@ -83,7 +83,7 @@ flowchart LR
 - **Test trước:** TC-INT-SPKAI-007, TC-PERF-SPKAI-003
 - **DoD:**
   - [x] Workflow xanh trên nhánh spike, artifact JSON gắn `ci-smoke`
-- **Trạng thái:** Done: `.github/workflows/spike-ai.yml` (cổng `TC-INT-SPKAI-007` + `TC-PERF-SPKAI-003`, WARP + CPU + force-fail, artifact `ci-smoke`) & `spikes/ai-bench/scripts/package-size.ps1` đã kiểm chứng trên Windows thật (35 877 968 B = 23,92% ngân sách 150 MB NFR-021)
+- **Trạng thái:** Done (PR #101) (`.github/workflows/spike-ai.yml` cổng `TC-INT-SPKAI-007` + `TC-PERF-SPKAI-003`, WARP + CPU + force-fail, artifact `ci-smoke`; `package-size.ps1` đã kiểm chứng trên Windows thật: 35 877 968 B = 23,92% ngân sách 150 MB NFR-021)
 
 ## T-F03-07 — Chạy ma trận GPU (M-I, M-B, M-A, M-10, M-R nếu có) + tổng hợp
 - **Refs:** REQ-F03-05, AC-F03-05, BLK-007, RISK-005
