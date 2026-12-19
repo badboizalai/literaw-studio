@@ -21,7 +21,7 @@ date:
 | AC-P10-10 | REQ-P10-18 | TC-UNIT-GEO-005 | Chưa chạy | |
 | AC-P10-11 | REQ-P10-20 | TC-INT-PIPE-009, TC-INT-GEO-001 | Chưa chạy | |
 | AC-P10-12 | REQ-P10-19 | TC-PERF-GEO-001 | Chưa chạy | |
-| (contract) | uniform layout | TC-UNIT-GEO-006 | Pass (T-P10-01, Linux: `cargo test -p literaw-core --test geom_layout`) | `filter` → `filter_mode` (từ khóa WGSL), cần CHG |
+| (contract) | uniform layout | TC-UNIT-GEO-006 | Pass (T-P10-01, Linux: `cargo test -p literaw-core --test geom_layout`; `cargo test -p literaw-app` pass sau fix import `schemars`/`CropRect`/`LensMatchReason`) | `filter` → `filter_mode` (từ khóa WGSL), cần CHG |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |

@@ -1,5 +1,8 @@
 //! IPC SPEC-P10 (kiểu, không chứa `u64`/`i64` — DEC-162). Command đăng ký ở `ipc::commands` ở task sau.
 
+use literaw_core::geom::CropRect;
+use literaw_core::optics::LensMatchReason;
+
 #[derive(
     Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema, specta::Type,
 )]
