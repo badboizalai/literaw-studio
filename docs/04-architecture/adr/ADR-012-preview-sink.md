@@ -1,8 +1,8 @@
 ---
 id: ADR-012
-status: proposed          # T-F02-07 (2026-12-19), thay bản có điều kiện 2026-12-17; chờ Tech Lead + Frontend duyệt
+status: accepted          # chấp nhận 2026-12-19 (CHG-0024), thay bản có điều kiện 2026-12-17; quyết định theo số đo T-F02-07
 date: 2026-12-19
-deciders: []              # Tech Lead, Frontend, QA
+deciders: ["Đại diện chủ dự án (orchestrator, ủy quyền 2026-12-19)"]  # Tech Lead, Frontend, QA
 ---
 # ADR-012 — Preview sink: Mode B (SharedBuffer) là đường chính trên Windows, C3 (Channel thô) là fallback, bỏ C1/C2, Mode A không vào MVP
 
@@ -35,7 +35,7 @@ M-B, M-C, M-W chưa đo (BLK-007); G1/G2/G3 trên máy chuẩn, G5, G6, S2 (½ r
 3. C3 một đường cho mọi nền tảng (luật 2).
 4. Mode A sớm (luật 4, IMP-GPU-020 lên Phase 1–2).
 
-## Quyết định (đề xuất)
+## Quyết định
 Chọn phương án 1:
 1. **Windows MVP: Mode B** (ring 3 SharedBuffer, header 32 B, event `{slot,gen,w,h}`, JS release slot). `probe_sink` thử theo thứ tự `SharedBuffer → ChannelRaw`.
 2. **Fallback và Linux dev: C3** (RGBA thô qua `Channel`, cùng header). Đây là đường lùi đã nối sẵn cho B (REQ-F02-06), giữ bit-exact và không tốn encode/decode, vốn chiếm phần lớn chi phí C1/C2 đo được. C3 chấp nhận là **chế độ suy giảm**, không cam kết NFR-004 cho tới khi đo.

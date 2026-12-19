@@ -41,7 +41,7 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Spike T-P12-01: encode JPEG 24MP q92 4:4:4 | (tham khảo) | | Tier B | |
+| Spike T-P12-01: encode JPEG 24MP q92 4:4:4 | (tham khảo; ≤ 250 ms) | median 97,3 ms (5 lần: 99,6 / 111,1 / 97,3 / 97,2 / 96,9), ra 17,0 MB | Host Windows dev (không phải Tier B) | Tham khảo |
 | `exp_start` trả về | ≤ 100 ms | | | |
 | 100 × 24MP JPEG q90 2048 px | ≤ 6 phút Tier B / ≤ 3 phút Tier A | | | |
 | 61MP TIFF 16-bit full | ≤ 8 s Tier B | | | |
@@ -49,6 +49,17 @@ date:
 | RAM đỉnh toàn job | ≤ 2,5 GB | | | |
 | Hủy | ≤ 2 s | | | |
 | Ước tính dung lượng | ±25 % JPEG/AVIF; ±5 % không nén | | | |
+
+### Spike T-P12-01 (`spikes/p12-encoders`, chạy lại: `run-windows.cmd`) — đề xuất xử lý: CHG-0025
+| Kịch bản | Kết quả |
+|---|---|
+| Một bản libjpeg-turbo (DEC-051) | vcpkg 3.2.1. `dumpbin /dependents`: exe → `libraw.dll` + `turbojpeg.dll`; `libraw.dll` → `jpeg62.dll`, `libz.dll`; `turbojpeg.dll` → `spng.dll` (không nạp `jpeg62.dll`). Cùng phiên bản, **hai DLL** |
+| Build `turbojpeg` MSVC | Đạt với DLL dựng sẵn từ vcpkg (`TURBOJPEG_SOURCE=explicit`); vcpkg dùng NASM 3.01 riêng. Build vendored từ `turbojpeg-sys` chưa thử (host không có NASM trên PATH) |
+| AVIF 8/10-bit sRGB | Mã hóa được (320×200); **không có box `colr`** (sRGB ngầm định) |
+| AVIF Display P3 / ICC | **Không đạt**: `ravif` 0.13.0 không có API primaries/ICC. Đọc bằng libavif: chưa chạy (chỉ quét box) |
+| `little_exif` → TIFF 16-bit | Đạt: kamadak-exif đọc 5/5 tag (ExifIFD + GPS), pixel và ICC (34675) giữ nguyên. Phải nạp `Metadata::new_from_path` trước |
+| `little_exif` → PNG 16-bit | **Không đạt**: ghi `zTXt` "Raw profile type exif", không phải `eXIf`; kamadak-exif không thấy EXIF |
+| `cargo deny check` (crate spike) | licenses/bans/sources ok; **advisories FAIL**: `quick-xml` 0.37.5 (RUSTSEC-2026-0194, -0195) qua `little_exif` |
 
 ## 3. Golden/Ảnh
 | Bộ | Tiêu chí | Kết quả |
