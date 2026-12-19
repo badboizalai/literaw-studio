@@ -1,4 +1,4 @@
-//! SPEC-P03 T-P03-10 — golden Markesteijn-1 CPU trên dữ liệu tổng hợp.
+//! SPEC-P03 T-P03-10 / T-P03-12 — golden Markesteijn-1/3 CPU trên dữ liệu tổng hợp.
 //! shortcut: GT-24 chưa có (T-P03-03) → TC-GOLD-DEMOS-002 chạy trên ảnh màu band-limited tổng hợp;
 //! thêm vòng GT-24 khi testdata có.
 #![allow(
@@ -123,8 +123,7 @@ fn m1_maze_synthetic() {
     }
 }
 
-// TC-GOLD-DEMOS-003 (false color M1): chỉ báo cáo — ngưỡng ≤ 2.0 áp cho M1 đầy đủ (gồm median
-// chênh màu §3.5, T-P03-12). Ở đây chỉ chặn NaN và giá trị vô lý.
+// TC-GOLD-DEMOS-003 (false color M1 sau median §3.5): slanted_edge ≤ 2.0; Siemens star báo cáo.
 #[test]
 fn m1_false_color_report() {
     let mt0 = Mt0::new().expect("Mt0");
@@ -133,19 +132,21 @@ fn m1_false_color_report() {
         let (dx, dy) = (x as f64 - n as f64 / 2.0, y as f64 - n as f64 / 2.0);
         dx.hypot(dy) >= n as f64 / 4.0
     };
-    let charts: [(&str, Vec<[f32; 3]>, &dyn Fn(usize, usize) -> bool); 2] = [
+    let charts: [(&str, Vec<[f32; 3]>, &dyn Fn(usize, usize) -> bool, f64); 2] = [
         (
             "slanted_edge_5deg",
             golden_gen::charts::slanted_edge(n, 5.0),
             &|_, _| true,
+            2.0,
         ),
         (
             "siemens_star_16",
             golden_gen::charts::siemens_star(n, 16),
             &star_r,
+            20.0,
         ),
     ];
-    for (name, gt, keep) in &charts {
+    for (name, gt, keep, limit) in &charts {
         let mask = edge_mask(gt, n, keep);
         for p in XTRANS {
             let lab: Vec<[f32; 3]> = demosaic(gt, n, n, p)
@@ -153,8 +154,11 @@ fn m1_false_color_report() {
                 .map(|&c| mt0.lab(c, 1.0).map(|v| v as f32))
                 .collect();
             let fc = false_color(&lab, &mask);
-            println!("TC-GOLD-DEMOS-003 M1 {name} {p:?}: false_color = {fc:.3} (chưa median)");
-            assert!(fc.is_finite() && fc < 20.0, "{name} {p:?}: {fc}");
+            println!("TC-GOLD-DEMOS-003 M1 {name} {p:?}: false_color = {fc:.3}");
+            assert!(
+                fc.is_finite() && fc <= *limit,
+                "{name} {p:?}: {fc} > {limit}"
+            );
         }
     }
 }
@@ -196,7 +200,7 @@ fn m3_maze_synthetic() {
     }
 }
 
-// TC-GOLD-DEMOS-003 (false color M3 sau median §3.5): slanted_edge ≤ 1.5; Siemens star báo cáo.
+// TC-GOLD-DEMOS-003 (false color M3 sau median §3.5): slanted_edge và siemens_star ≤ 1.5 (AC-P03-04).
 #[test]
 fn m3_false_color_synthetic() {
     let mt0 = Mt0::new().expect("Mt0");
@@ -225,7 +229,7 @@ fn m3_false_color_synthetic() {
             .collect();
         let fc = false_color(&lab, &star_m);
         println!("TC-GOLD-DEMOS-003 M3 siemens_star_16 {p:?}: false_color = {fc:.3}");
-        assert!(fc.is_finite() && fc < 20.0, "siemens_star_16 {p:?}: {fc}");
+        assert!(fc <= 1.5, "siemens_star_16 {p:?}: {fc:.3} > 1.5");
     }
 }
 
@@ -249,6 +253,68 @@ fn m3_no_nan_on_extremes() {
         for p in XTRANS {
             let out = demosaic_m3(img, w, h, p);
             assert!(out.iter().flatten().all(|v| v.is_finite()));
+        }
+    }
+}
+
+// TC-UNIT-DEMOS-003 (M3): cắt tile có halo = HALO_M3 (24 px) với CFA dịch pha cho vùng lõi
+// bit-identical với demosaic toàn ảnh.
+#[test]
+fn m3_tile_core_bit_identical() {
+    use literaw_core::nodes::demosaic::markesteijn::HALO_M3;
+
+    let (w, h) = (72usize, 72usize);
+    let gt = smooth_color(w);
+    let p = Pattern::XTrans0;
+    let mut cfa_arr = [[0u8; 6]; 6];
+    for (y, row) in cfa_arr.iter_mut().enumerate() {
+        for (x, v) in row.iter_mut().enumerate() {
+            *v = p.color_at(x, y) as u8;
+        }
+    }
+    let cfa = Cfa::XTrans(cfa_arr);
+    let full_mos = remosaic(&gt, w, h, p);
+    let full_m = NormMosaic {
+        data: &full_mos,
+        width: w as u32,
+        height: h as u32,
+        cfa: &cfa,
+        wb_ref: [1.0; 3],
+    };
+    let full_out = markesteijn3_cpu(&full_m).expect("M3 full");
+
+    // Vùng lõi nội bộ (30..44, 27..41) có đủ halo 24 px cả 4 phía trong ảnh 72×72.
+    let halo = HALO_M3 as usize;
+    let (cx0, cy0, cw, ch) = (30usize, 27usize, 14usize, 14usize);
+    let (px0, py0) = (cx0 - halo, cy0 - halo);
+    let (pw, ph) = (cw + 2 * halo, ch + 2 * halo);
+    let mut tile_mos = Vec::with_capacity(pw * ph);
+    for y in py0..py0 + ph {
+        for x in px0..px0 + pw {
+            tile_mos.push(full_mos[y * w + x]);
+        }
+    }
+    let tile_cfa = cfa.shifted(py0 as u32, px0 as u32);
+    let tile_m = NormMosaic {
+        data: &tile_mos,
+        width: pw as u32,
+        height: ph as u32,
+        cfa: &tile_cfa,
+        wb_ref: [1.0; 3],
+    };
+    let tile_out = markesteijn3_cpu(&tile_m).expect("M3 tile");
+
+    for dy in 0..ch {
+        for dx in 0..cw {
+            let a = full_out[(cy0 + dy) * w + (cx0 + dx)];
+            let b = tile_out[(halo + dy) * pw + (halo + dx)];
+            assert_eq!(
+                a.map(f32::to_bits),
+                b.map(f32::to_bits),
+                "tile core mismatch at ({}, {}): full={a:?} tile={b:?}",
+                cx0 + dx,
+                cy0 + dy
+            );
         }
     }
 }
