@@ -37,7 +37,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-SIDE-002, TC-UNIT-SIDE-003
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done
 
 ## T-P13-04 — Phục hồi khi hỏng: `.corrupt-<ts>`, thử `.bak`, default
 - **Refs:** REQ-P13-07, AC-P13-05

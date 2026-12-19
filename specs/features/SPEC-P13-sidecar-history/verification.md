@@ -11,8 +11,8 @@ date:
 |---|---|---|---|---|
 | AC-P13-01 | REQ-P13-01, -02, -03 | TC-UNIT-SIDE-007, TC-INT-IO-013 | Một phần: TC-UNIT-SIDE-007 đạt (T-P13-01); TC-INT-IO-013 chưa chạy | `cargo test -p literaw-io --test sidecar_doc` |
 | AC-P13-02 | REQ-P13-04 | TC-UNIT-SIDE-008 | Đạt (T-P13-02) | `cargo test -p literaw-io --test sidecar_load` |
-| AC-P13-03 | REQ-P13-05 | TC-UNIT-SIDE-002 | Một phần: snapshot `insta` + validate v3 + round-trip đạt (T-P13-CHG2-02); `.bak`/tệp gốc không đổi chưa chạy | `cargo test -p literaw-io --test sidecar_migrate` |
-| AC-P13-04 | REQ-P13-06 | TC-UNIT-SIDE-003 | Chưa chạy | |
+| AC-P13-03 | REQ-P13-05 | TC-UNIT-SIDE-002 | Đạt (T-P13-CHG2-02, T-P13-03) | `cargo test -p literaw-io --test sidecar_migrate` |
+| AC-P13-04 | REQ-P13-06 | TC-UNIT-SIDE-003 | Một phần: TC-UNIT-SIDE-003 (classify_version/load trả `Newer(99)`, tệp trên đĩa không đổi) đạt (T-P13-03); phần chặn mutation `dev_set_params` nối ở T-P13-08 | `cargo test -p literaw-io --test sidecar_migrate` |
 | AC-P13-05 | REQ-P13-07 | TC-UNIT-SIDE-004 | Chưa chạy | |
 | AC-P13-06 | REQ-P13-08 | TC-UNIT-SIDE-009 | Đạt (T-P13-02) | `cargo test -p literaw-io --test sidecar_load` |
 | AC-P13-07 | REQ-P13-09, -10 | TC-UNIT-SIDE-001, TC-INT-IO-002 | Đạt (Linux; Windows `MoveFileExW` qua CI `win-smoke`, 5 điểm × 200) (T-P13-05) | `cargo test -p literaw-io --test sidecar_write --test fault_injection` |
