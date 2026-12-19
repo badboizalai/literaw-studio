@@ -227,7 +227,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-022 (denoise → N04 hit), TC-UNIT-PIPE-023 (`lens.ca` dirty N17)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #81)
 
 ## T-P02-23 — N04R heal + dirty theo op (CHG-006)
 - **Refs:** REQ-P02-40, REQ-P02-41, AC-P02-23
