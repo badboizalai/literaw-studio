@@ -288,27 +288,34 @@ mod tests {
         assert!(validate_result(&bad_spec).is_err());
     }
 
-    // TC-UNIT-SPKAI-002: all checked-in wsl-cpu result files conform to schema
+    // TC-UNIT-SPKAI-002: all checked-in result files (wsl-cpu + win-host) conform to schema
     #[test]
-    fn existing_wsl_cpu_results_conform_to_schema() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("results/wsl-cpu");
+    fn existing_results_conform_to_schema() {
+        let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("results");
         let mut checked = 0usize;
-        for entry in std::fs::read_dir(&dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.extension().and_then(|e| e.to_str()) != Some("json") {
+        for sub in ["wsl-cpu", "win-host"] {
+            let dir = base.join(sub);
+            if !dir.exists() {
                 continue;
             }
-            let arr: Vec<Value> = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-            for rec in &arr {
-                assert_eq!(
-                    validate_result(rec),
-                    Ok(()),
-                    "schema mismatch in {}",
-                    path.display()
-                );
-                checked += 1;
+            for entry in std::fs::read_dir(&dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.extension().and_then(|e| e.to_str()) != Some("json") {
+                    continue;
+                }
+                let arr: Vec<Value> =
+                    serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+                for rec in &arr {
+                    assert_eq!(
+                        validate_result(rec),
+                        Ok(()),
+                        "schema mismatch in {}",
+                        path.display()
+                    );
+                    checked += 1;
+                }
             }
         }
-        assert!(checked >= 4);
+        assert!(checked >= 56);
     }
 }

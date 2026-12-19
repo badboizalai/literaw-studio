@@ -1,0 +1,270 @@
+[
+  {
+    "backend": "O1-ort-directml-warp",
+    "env": {
+      "adapter_luid": "0x000000000001713e",
+      "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "directml": "1.15.4",
+      "gpu": "Microsoft Basic Render Driver",
+      "gpu_driver": "10.0.26100.10248",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=RelWithDebInfo",
+      "os": "windows",
+      "os_build": "26300.10251 (26H2)",
+      "ram_gb": 31.1,
+      "tract": "0.23.11",
+      "vram_mb": 0.0
+    },
+    "error": null,
+    "fallback": true,
+    "fallback_reason": "runtime: E:\\_work\\1\\s\\onnxruntime\\core\\providers\\dml\\dml_provider_factory.cc(520)\\onnxruntime.dll!00007FFE71D3B160: (caller: 00007FFE71D3B46A) Exception(1) tid(7420) C0262002 Specified display adapter handle is invalid.\r\n",
+    "label": "ci-smoke",
+    "machine": "WIN-RTX5070TI",
+    "mem": {
+      "ram_delta_mb": 147.5234375,
+      "vram_delta_mb": 0.0
+    },
+    "model_id": "face_detector",
+    "model_sha256": "088aa410cc574a19da6a3cf26cb20be787ee9143769838984fa092dc8f771ba2",
+    "nodes_per_provider": {
+      "CPUExecutionProvider": 119
+    },
+    "parity": {
+      "images": 8,
+      "max_abs": 0.01025390625,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp32",
+    "provider_used": "CPUExecutionProvider",
+    "run_id": "WIN-RTX5070TI-O1-ort-directml-warp-fp32-face_detector-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 1.516,
+      "session_create": [
+        11.8861,
+        6.6821,
+        6.1312
+      ],
+      "warm": {
+        "max": 0.8857999999999999,
+        "n": 20,
+        "p50": 0.7142999999999999,
+        "p95": 0.8802,
+        "p99": 0.8857999999999999
+      }
+    }
+  },
+  {
+    "backend": "O1-ort-directml-warp",
+    "env": {
+      "adapter_luid": "0x000000000001713e",
+      "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "directml": "1.15.4",
+      "gpu": "Microsoft Basic Render Driver",
+      "gpu_driver": "10.0.26100.10248",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=RelWithDebInfo",
+      "os": "windows",
+      "os_build": "26300.10251 (26H2)",
+      "ram_gb": 31.1,
+      "tract": "0.23.11",
+      "vram_mb": 0.0
+    },
+    "error": null,
+    "fallback": true,
+    "fallback_reason": "runtime: E:\\_work\\1\\s\\onnxruntime\\core\\providers\\dml\\dml_provider_factory.cc(520)\\onnxruntime.dll!00007FFE71D3B160: (caller: 00007FFE71D3B46A) Exception(2) tid(7420) C0262002 Specified display adapter handle is invalid.\r\n",
+    "label": "ci-smoke",
+    "machine": "WIN-RTX5070TI",
+    "mem": {
+      "ram_delta_mb": 147.5234375,
+      "vram_delta_mb": 0.0
+    },
+    "model_id": "face_landmarks",
+    "model_sha256": "fbbe64fc9455851caafae018e57a96ccb7dd66ba6f8b208ed11030c29169883a",
+    "nodes_per_provider": {
+      "CPUExecutionProvider": 367
+    },
+    "parity": {
+      "images": 7,
+      "max_abs": 0.0002288818359375,
+      "nme_iod_mean": 6.712291938778694e-7,
+      "nme_iod_p95": 7.202767164926627e-7,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp32",
+    "provider_used": "CPUExecutionProvider",
+    "run_id": "WIN-RTX5070TI-O1-ort-directml-warp-fp32-face_landmarks-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 6.9082,
+      "session_create": [
+        20.685499999999998,
+        20.162,
+        20.0701
+      ],
+      "warm": {
+        "max": 7.5569,
+        "n": 20,
+        "p50": 5.7831,
+        "p95": 7.150799999999999,
+        "p99": 7.5569
+      }
+    }
+  },
+  {
+    "backend": "O1-ort-directml-warp",
+    "env": {
+      "adapter_luid": "0x000000000001713e",
+      "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "directml": "1.15.4",
+      "gpu": "Microsoft Basic Render Driver",
+      "gpu_driver": "10.0.26100.10248",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=RelWithDebInfo",
+      "os": "windows",
+      "os_build": "26300.10251 (26H2)",
+      "ram_gb": 31.1,
+      "tract": "0.23.11",
+      "vram_mb": 0.0
+    },
+    "error": null,
+    "fallback": true,
+    "fallback_reason": "runtime: E:\\_work\\1\\s\\onnxruntime\\core\\providers\\dml\\dml_provider_factory.cc(520)\\onnxruntime.dll!00007FFE71D3B160: (caller: 00007FFE71D3B46A) Exception(3) tid(7420) C0262002 Specified display adapter handle is invalid.\r\n",
+    "label": "ci-smoke",
+    "machine": "WIN-RTX5070TI",
+    "mem": {
+      "ram_delta_mb": 147.5234375,
+      "vram_delta_mb": 0.0
+    },
+    "model_id": "selfie_multiclass_256",
+    "model_sha256": "1a03bcdc544f1298bcc4aefe59f4397628e548dc77c66a2d64886c05181c295a",
+    "nodes_per_provider": {
+      "CPUExecutionProvider": 238
+    },
+    "parity": {
+      "images": 8,
+      "iou_per_class": {
+        "bg": 0.999977171421051,
+        "body_skin": 1.0,
+        "clothes": 0.9999419450759888,
+        "face_skin": 1.0,
+        "hair": 1.0,
+        "others": 1.0
+      },
+      "max_abs": 0.00005626678466796875,
+      "nonfinite": 0,
+      "reference": "tflite"
+    },
+    "precision": "fp32",
+    "provider_used": "CPUExecutionProvider",
+    "run_id": "WIN-RTX5070TI-O1-ort-directml-warp-fp32-selfie_multiclass_256-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 45.2474,
+      "session_create": [
+        35.7456,
+        31.7401,
+        32.5846
+      ],
+      "warm": {
+        "max": 38.2257,
+        "n": 20,
+        "p50": 36.9009,
+        "p95": 37.9917,
+        "p99": 38.2257
+      }
+    }
+  },
+  {
+    "backend": "O1-ort-directml-warp",
+    "env": {
+      "adapter_luid": "0x000000000001713e",
+      "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+      "directml": "1.15.4",
+      "gpu": "Microsoft Basic Render Driver",
+      "gpu_driver": "10.0.26100.10248",
+      "ort_crate": "2.0.0-rc.15",
+      "ort_runtime": "ORT Build Info: git-branch=HEAD, git-commit-id=2d924974ef, build type=RelWithDebInfo",
+      "os": "windows",
+      "os_build": "26300.10251 (26H2)",
+      "ram_gb": 31.1,
+      "tract": "0.23.11",
+      "vram_mb": 0.0
+    },
+    "error": null,
+    "fallback": true,
+    "fallback_reason": "runtime: E:\\_work\\1\\s\\onnxruntime\\core\\providers\\dml\\dml_provider_factory.cc(520)\\onnxruntime.dll!00007FFE71D3B160: (caller: 00007FFE71D3B46A) Exception(1) tid(7420) C0262002 Specified display adapter handle is invalid.\r\n",
+    "label": "ci-smoke",
+    "machine": "WIN-RTX5070TI",
+    "mem": {
+      "ram_delta_mb": 147.5234375,
+      "ram_hwm_mb": 191.5234375,
+      "rss_mb_after_3_models": 91.61328125,
+      "rss_mb_after_env": 56.078125,
+      "rss_mb_before_env": 44.0,
+      "vram_delta_mb": 0.0,
+      "vram_mb_after_3_models": 0.0,
+      "vram_mb_before": 0.0,
+      "vram_mb_peak": 0.0
+    },
+    "model_id": "face_pipeline",
+    "nodes_per_provider": {
+      "CPUExecutionProvider": 486
+    },
+    "parity": {
+      "detected_images": 7,
+      "images": 7,
+      "nme_iod_mean": 0.018225322893288518,
+      "nme_iod_p95": 0.11429912596940994,
+      "nonfinite": 0,
+      "pipeline_nme_by_variant": {
+        "backlit_dark": 0.11429912596940994,
+        "face_closeup": 0.0018598177703097463,
+        "flip": 0.002093930495902896,
+        "lowcontrast_bright": 0.003624349134042859,
+        "orig": 0.0014023126568645239,
+        "rot_m30": 0.0013634164351969957,
+        "rot_p30": 0.0029343077912926674
+      },
+      "reference": "tflite"
+    },
+    "precision": "fp32",
+    "provider_used": "CPUExecutionProvider",
+    "run_id": "WIN-RTX5070TI-O1-ort-directml-warp-fp32-face_pipeline-t1",
+    "spec": "SPEC-F03",
+    "timing_ms": {
+      "first_run": 8.424199999999999,
+      "infer": {
+        "max": 8.406699999999999,
+        "n": 20,
+        "p50": 6.6301,
+        "p95": 7.3678,
+        "p99": 8.406699999999999
+      },
+      "post": {
+        "max": 0.007,
+        "n": 20,
+        "p50": 0.0044,
+        "p95": 0.0067,
+        "p99": 0.007
+      },
+      "pre": {
+        "max": 2.0819,
+        "n": 20,
+        "p50": 1.7276000000000002,
+        "p95": 1.9254,
+        "p99": 2.0819
+      },
+      "session_create": [],
+      "warm": {
+        "max": 10.3373,
+        "n": 20,
+        "p50": 8.3747,
+        "p95": 9.3028,
+        "p99": 10.3373
+      }
+    }
+  }
+]
