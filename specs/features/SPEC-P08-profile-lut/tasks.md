@@ -19,7 +19,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-PRF-007 (size_of = 64; offset naga reflect; schema sinh = contract)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #115)
 
 ## T-P08-02 — Parser + writer `.cube` (1D/3D/shaper, DOMAIN, INPUT_RANGE)
 - **Refs:** REQ-P08-01, REQ-P08-02, REQ-P08-14, AC-P08-01, plan §2.3, §2.10
