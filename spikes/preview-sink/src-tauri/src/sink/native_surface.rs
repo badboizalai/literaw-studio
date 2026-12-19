@@ -58,12 +58,13 @@ impl NativeSurface {
         // RegisterClassW fails with "class exists", which is fine.
         let hwnd = unsafe {
             let hinstance = GetModuleHandleW(None).map_err(io)?;
-            RegisterClassW(&raw const WNDCLASSW {
+            let wc = WNDCLASSW {
                 lpfnWndProc: Some(wndproc),
                 hInstance: hinstance.into(),
                 lpszClassName: class,
                 ..Default::default()
-            });
+            };
+            RegisterClassW(&raw const wc);
             CreateWindowExW(
                 WINDOW_EX_STYLE::default(),
                 class,
@@ -112,7 +113,7 @@ impl NativeSurface {
             futures_executor::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
                 compatible_surface: Some(&surface),
-                force_fallback_adapter: false,
+                ..Default::default()
             }))
             .map_err(io)?;
         let (device, queue) =
@@ -174,7 +175,11 @@ impl NativeSurface {
     /// Returns [`SinkError::Io`] if no swapchain image can be acquired.
     pub fn present_clear(&mut self, color: wgpu::Color) -> Result<Duration, SinkError> {
         let t0 = Instant::now();
-        let frame = self.surface.get_current_texture().map_err(io)?;
+        let frame = match self.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(t)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
+            other => return Err(SinkError::Io(format!("acquire: {other:?}"))),
+        };
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
