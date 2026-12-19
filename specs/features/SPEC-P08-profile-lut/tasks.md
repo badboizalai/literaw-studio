@@ -29,7 +29,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PRESET-016, TC-UNIT-PRESET-017, TC-UNIT-PRF-001 (40 tệp hỏng → đúng reason/line; round-trip 100 LUT)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #125)
 
 ## T-P08-03 — Fuzz `cube_parse`, `hald_parse`
 - **Refs:** REQ-P08-02, REQ-P08-03, NFR-032, IMP-SEC-003
