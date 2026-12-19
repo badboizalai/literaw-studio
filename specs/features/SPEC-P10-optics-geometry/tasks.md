@@ -19,7 +19,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-GEO-006 (size_of + offset naga reflect; schema = contract)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Done (PR chưa mở — xem báo cáo worker: `WarpParams.filter` đổi thành `filter_mode` vì `filter` là từ khóa WGSL; cần CHG; `geom_ipc.schema.json` chưa sinh do chưa có command P10; `quick-xml` chưa thêm vì chưa có code dùng)
+- **Trạng thái:** Done (PR #121; `WarpParams.filter` đổi thành `filter_mode` vì `filter` là từ khóa WGSL; cần CHG; `geom_ipc.schema.json` chưa sinh do chưa có command P10; `quick-xml` chưa thêm vì chưa có code dùng)
 
 ## T-P10-02 — D4 `Orientation` (EXIF 1–8, rotate, flip, hợp/nghịch)
 - **Refs:** REQ-P10-08, AC-P10-06, plan §2.7
