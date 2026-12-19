@@ -138,7 +138,7 @@ mod platform {
         // initialized `DXGI_QUERY_VIDEO_MEMORY_INFO` struct for the duration of the call.
         unsafe {
             adapter3
-                .QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &mut info)
+                .QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &raw mut info)
                 .ok()?;
         }
         Some(info.CurrentUsage as f64 / (1024.0 * 1024.0))
@@ -154,7 +154,7 @@ mod platform {
         let ok = unsafe {
             K32GetProcessMemoryInfo(
                 GetCurrentProcess(),
-                &mut pmc,
+                &raw mut pmc,
                 size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
             )
             .as_bool()
@@ -184,7 +184,7 @@ mod platform {
                 RRF_RT_REG_SZ,
                 None,
                 Some(buf.as_mut_ptr().cast::<c_void>()),
-                Some(&mut bytes),
+                Some(&raw mut bytes),
             )
         };
         if status == ERROR_SUCCESS {
@@ -208,8 +208,8 @@ mod platform {
                 PCWSTR(val_w.as_ptr()),
                 RRF_RT_REG_DWORD,
                 None,
-                Some((&mut out as *mut u32).cast::<c_void>()),
-                Some(&mut bytes),
+                Some((&raw mut out).cast::<c_void>()),
+                Some(&raw mut bytes),
             )
         };
         if status == ERROR_SUCCESS {
@@ -239,7 +239,7 @@ mod platform {
             ..Default::default()
         };
         // SAFETY: `mem` has `dwLength` initialized to `size_of::<MEMORYSTATUSEX>()`.
-        let ram_gb = if unsafe { GlobalMemoryStatusEx(&mut mem) }.is_ok() {
+        let ram_gb = if unsafe { GlobalMemoryStatusEx(&raw mut mem) }.is_ok() {
             (mem.ullTotalPhys as f64 / (1024.0 * 1024.0 * 1024.0) * 10.0).round() / 10.0
         } else {
             0.0
