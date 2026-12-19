@@ -4,6 +4,10 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
+
+use literaw_io::sidecar::SidecarWriter;
+use tauri::RunEvent;
 
 use literaw_telemetry::crash::{
     MonitorMode, parse_monitor_arg, resolve_crash_dir, run_crash_monitor,
@@ -11,6 +15,9 @@ use literaw_telemetry::crash::{
 use literaw_telemetry::init::{LogOptions, init_logging, resolve_logs_dir};
 use literaw_telemetry::redact::Redactor;
 use literaw_telemetry::writer::SystemClock;
+
+/// Total budget for flushing sidecars on exit (REQ-P13-12).
+const SIDECAR_EXIT_FLUSH: Duration = Duration::from_secs(1);
 
 fn main() {
     let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
@@ -38,12 +45,28 @@ fn main() {
     .inspect_err(|err| eprintln!("logging disabled: {err}"))
     .ok();
 
+    // One writer per process (REQ-P13-13); sessions reach it through Tauri state.
+    let writer = Arc::new(SidecarWriter::start());
     let builder = literaw_app::ipc::builder();
-    if let Err(err) = tauri::Builder::default()
+    let app = match tauri::Builder::default()
+        .manage(writer.clone())
         .invoke_handler(builder.invoke_handler())
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
     {
-        eprintln!("LiteRAW Studio failed to start: {err}");
-        std::process::exit(1);
-    }
+        Ok(app) => app,
+        Err(err) => {
+            eprintln!("LiteRAW Studio failed to start: {err}");
+            std::process::exit(1);
+        }
+    };
+    app.run(move |_, event| {
+        // Flush every unsaved sidecar before the process exits (REQ-P13-12).
+        if let RunEvent::ExitRequested { .. } = event {
+            for (_, res) in writer.flush_all(SIDECAR_EXIT_FLUSH) {
+                if let Err(err) = res {
+                    tracing::error!(error = %err, "sidecar flush on exit failed");
+                }
+            }
+        }
+    });
 }

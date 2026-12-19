@@ -16,9 +16,9 @@ date:
 | AC-P13-05 | REQ-P13-07 | TC-UNIT-SIDE-004 | Chưa chạy | |
 | AC-P13-06 | REQ-P13-08 | TC-UNIT-SIDE-009 | Đạt (T-P13-02) | `cargo test -p literaw-io --test sidecar_load` |
 | AC-P13-07 | REQ-P13-09, -10 | TC-UNIT-SIDE-001, TC-INT-IO-002 | Đạt (Linux; Windows `MoveFileExW` qua CI `win-smoke`, 5 điểm × 200) (T-P13-05) | `cargo test -p literaw-io --test sidecar_write --test fault_injection` |
-| AC-P13-08 | REQ-P13-11 | TC-UNIT-SIDE-010 | Chưa chạy | |
-| AC-P13-09 | REQ-P13-12 | TC-INT-IO-016 | Chưa chạy | |
-| AC-P13-10 | REQ-P13-13 | TC-INT-IO-001 | Chưa chạy | |
+| AC-P13-08 | REQ-P13-11 | TC-UNIT-SIDE-010 | Đạt (T-P13-06): clock giả, ghi tại t=1,0 s; patch 100 ms × 5 s → ghi đầu t=2,0 s, mỗi thay đổi lên đĩa ≤ 2 s (max-wait tính từ thay đổi chưa lưu đầu tiên nên khoảng giữa hai lần ghi là 2,1 s — xem Câu hỏi mở trong PR) | `cargo test -p literaw-io --test sidecar_writer` |
+| AC-P13-09 | REQ-P13-12 | TC-INT-IO-016 | Một phần: `flush_all(1 s)` với 3 ảnh đạt ở mức writer (T-P13-06); hook `RunEvent::ExitRequested` trong `main.rs` chỉ kiểm qua CI Windows; nối `EditSession` chờ T-P02-05 | `cargo test -p literaw-io --test sidecar_writer` |
+| AC-P13-10 | REQ-P13-13 | TC-INT-IO-001 | Đạt (T-P13-06): 8 luồng × 1 000 submit cùng ảnh → JSON hợp lệ = submit cuối | `cargo test -p literaw-io --test sidecar_writer` |
 | AC-P13-11 | REQ-P13-14, -24 | TC-INT-IO-004 | Chưa chạy | |
 | AC-P13-12 | REQ-P13-15 | TC-UNIT-SIDE-011 | Chưa chạy | |
 | AC-P13-13 | REQ-P13-16 | TC-UNIT-SIDE-012 | Một phần: TC-UNIT-SIDE-012 đạt (T-P13-02); cảnh báo `common.sidecar.source_changed` ở UI chưa nối | `cargo test -p literaw-io --test sidecar_load` |
