@@ -58,6 +58,10 @@ pub enum DegradeReason {
     CpuFallback,
     LowMemory,
     GpuSwitch,
+    /// A referenced LUT file is missing (CHG-0017, SPEC-P08 Q-P08-04).
+    LutMissing,
+    /// AI denoise is unavailable; the classic path is used (CHG-0018, SPEC-P09 Q-P09-06).
+    AiUnavailable,
 }
 
 /// Emitted when a develop session degrades (e.g. GPU lost or CPU fallback).
