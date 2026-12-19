@@ -197,7 +197,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARAM-001, TC-UNIT-PIPE-020
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #74)
 
 ## T-P02-20 — VRAM ủy quyền M02, mask rỗng khi chưa sẵn sàng, span A* (CHG-001)
 - **Refs:** REQ-P02-27, REQ-P02-29, REQ-P02-32, AC-P02-21

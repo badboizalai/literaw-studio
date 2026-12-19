@@ -1082,4 +1082,219 @@ mod tests {
             params_hash(&p_stack, &["look.skin_protect_scope"])
         );
     }
+
+    // TC-UNIT-PARAM-001 (T-P02-19: REQ-P02-03, REQ-P02-31 — PARAMS_SCHEMA_VERSION=2, section `ai`, envelope `heal`)
+    #[test]
+    fn ai_section_heal_envelope_and_schema_v2_contract() {
+        assert_eq!(PARAMS_SCHEMA_VERSION, 2);
+
+        let schema = params_schema();
+        assert_eq!(
+            schema["$id"],
+            json!("https://literaw.app/schema/params/2.json")
+        );
+        assert_eq!(schema["x-literaw-schema-version"], json!(2));
+
+        // Schema metadata for `ai.face` (A02), `ai.parsing` (A03), and `heal` (N04R).
+        let ai_face = &schema["properties"]["ai"]["properties"]["face"]["properties"];
+        assert_eq!(ai_face["group_mode"]["default"], json!(false));
+        assert_eq!(ai_face["group_mode"]["x-literaw"]["node"], json!("A02"));
+        assert_eq!(ai_face["max_landmark_faces"]["default"], json!(16));
+        assert_eq!(ai_face["max_landmark_faces"]["minimum"], json!(1));
+        assert_eq!(ai_face["max_landmark_faces"]["maximum"], json!(32));
+        assert_eq!(
+            ai_face["max_landmark_faces"]["x-literaw"]["node"],
+            json!("A02")
+        );
+
+        let ai_parsing = &schema["properties"]["ai"]["properties"]["parsing"]["properties"];
+        assert_eq!(ai_parsing["max_parse_faces"]["default"], json!(8));
+        assert_eq!(ai_parsing["max_parse_faces"]["minimum"], json!(1));
+        assert_eq!(ai_parsing["max_parse_faces"]["maximum"], json!(16));
+        assert_eq!(
+            ai_parsing["max_parse_faces"]["x-literaw"]["node"],
+            json!("A03")
+        );
+        assert_eq!(ai_parsing["capability"]["default"], json!("auto"));
+        assert_eq!(
+            ai_parsing["capability"]["enum"],
+            json!(["auto", "full", "lite"])
+        );
+        assert_eq!(ai_parsing["capability"]["x-literaw"]["node"], json!("A03"));
+
+        let heal = &schema["properties"]["heal"];
+        assert_eq!(heal["x-literaw"]["node"], json!("N04R"));
+        assert_eq!(heal["x-literaw"]["per_item_cache"], json!(true));
+        assert_eq!(heal["properties"]["ops"]["maxItems"], json!(1000));
+
+        let validator = jsonschema::draft202012::new(&schema).expect("compile schema");
+        assert!(validator.is_valid(&json!({
+            "ai": {
+                "face": { "group_mode": true, "max_landmark_faces": 32 },
+                "parsing": { "max_parse_faces": 16, "capability": "lite" }
+            },
+            "heal": { "ops": [{ "kind": "spot" }] }
+        })));
+        for invalid in [
+            json!({"ai": {"face": {"max_landmark_faces": 0}}}),
+            json!({"ai": {"face": {"max_landmark_faces": 33}}}),
+            json!({"ai": {"parsing": {"max_parse_faces": 0}}}),
+            json!({"ai": {"parsing": {"max_parse_faces": 17}}}),
+            json!({"ai": {"parsing": {"capability": "ultra"}}}),
+        ] {
+            assert!(
+                !validator.is_valid(&invalid),
+                "invalid ai payload must fail schema validation: {invalid}"
+            );
+        }
+    }
+
+    // TC-UNIT-PARAM-001 (T-P02-19: REQ-P02-31 — sparse round-trip, validation & params_hash isolation for `ai`/`heal`)
+    #[test]
+    fn ai_section_and_heal_sparse_roundtrip_and_hash_isolation() {
+        for kind in [SourceKind::Raw, SourceKind::Rgb] {
+            let def = DevelopParams::defaults_for(kind);
+            assert!(!def.ai.face.group_mode);
+            assert_eq!(def.ai.face.max_landmark_faces, 16);
+            assert_eq!(def.ai.parsing.max_parse_faces, 8);
+            assert_eq!(def.ai.parsing.capability, Capability::Auto);
+            assert!(def.heal.ops.is_empty());
+
+            let sparse = json!({
+                "ai": {
+                    "face": { "group_mode": true, "max_landmark_faces": 24 },
+                    "parsing": { "max_parse_faces": 4, "capability": "full" }
+                },
+                "heal": { "ops": [{ "id": "h1" }] }
+            });
+            let loaded = DevelopParams::from_sparse_json(&sparse, kind).expect("valid sparse");
+            assert_eq!(loaded.to_sparse_json(kind), sparse);
+        }
+
+        // Invalid capability rejected with ParamError::Type at /ai/parsing/capability.
+        let err = DevelopParams::from_sparse_json(
+            &json!({"ai": {"parsing": {"capability": "ultra"}}}),
+            SourceKind::Raw,
+        )
+        .expect_err("invalid capability must fail");
+        assert!(
+            matches!(err, ParamError::Type { ref path, .. } if path == "/ai/parsing/capability"),
+            "expected ParamError::Type at /ai/parsing/capability, got {err:?}"
+        );
+
+        // params_hash isolates `ai.face` (A02) and `ai.parsing` (A03) from develop sliders.
+        let base = DevelopParams::default();
+        let mut face_changed = base.clone();
+        face_changed.ai.face.group_mode = true;
+        let mut parsing_changed = base.clone();
+        parsing_changed.ai.parsing.capability = Capability::Lite;
+        let mut slider_changed = base.clone();
+        slider_changed.exposure.ev = 1.5;
+
+        assert_ne!(
+            params_hash(&base, &["ai.face"]),
+            params_hash(&face_changed, &["ai.face"])
+        );
+        assert_eq!(
+            params_hash(&base, &["ai.face"]),
+            params_hash(&parsing_changed, &["ai.face"])
+        );
+        assert_eq!(
+            params_hash(&base, &["ai.face"]),
+            params_hash(&slider_changed, &["ai.face"])
+        );
+        assert_ne!(
+            params_hash(&base, &["ai.parsing"]),
+            params_hash(&parsing_changed, &["ai.parsing"])
+        );
+        assert_eq!(
+            params_hash(&base, &["ai.parsing"]),
+            params_hash(&face_changed, &["ai.parsing"])
+        );
+        assert_eq!(
+            params_hash(&base, &["ai.parsing"]),
+            params_hash(&slider_changed, &["ai.parsing"])
+        );
+    }
+
+    // TC-UNIT-PIPE-020 (T-P02-19: REQ-P02-25 — PathToNodeMap A* + dirty A01)
+    #[test]
+    fn path_to_node_map_maps_ai_paths_and_dirties_a01_only_for_orientation_and_lens_profile() {
+        use crate::graph::{NodeId, PathToNodeMap, PipelineGraph, Purpose, default_registry};
+
+        let schema = params_schema();
+        let map = PathToNodeMap::from_schema(&schema);
+
+        // REQ-P02-25: /ai/face/* -> A02, /ai/parsing/* -> A03, /heal/* -> N04R.
+        for (ptr, node) in [
+            ("/ai/face", "A02"),
+            ("/ai/face/group_mode", "A02"),
+            ("/ai/face/max_landmark_faces", "A02"),
+            ("/ai/parsing", "A03"),
+            ("/ai/parsing/max_parse_faces", "A03"),
+            ("/ai/parsing/capability", "A03"),
+            ("/heal", "N04R"),
+            ("/heal/ops", "N04R"),
+            ("/heal/ops/0", "N04R"),
+            ("/geometry/orientation", "N17"),
+            ("/lens/profile", "N02"),
+        ] {
+            assert_eq!(
+                map.node_of(ptr),
+                Some(NodeId(node)),
+                "PathToNodeMap must map {ptr} -> {node}"
+            );
+        }
+
+        // /geometry/orientation and /lens/profile keep primary nodes (N17/N02) AND dirty A01.
+        let reg = default_registry();
+        let raw_graph =
+            PipelineGraph::build(reg, SourceKind::Raw, Purpose::Preview).expect("RAW graph");
+        assert_eq!(
+            raw_graph.first_dirty(&["/geometry/orientation".to_string()], &map),
+            Some(NodeId("N17"))
+        );
+        assert_eq!(
+            raw_graph.first_dirty(&["/lens/profile".to_string()], &map),
+            Some(NodeId("N02"))
+        );
+
+        let dirty_ids = |p: &str| -> Vec<&str> {
+            raw_graph
+                .aux_dirty(reg, &[p.to_string()])
+                .into_iter()
+                .map(|id| id.0)
+                .collect()
+        };
+        let from_a01 = ["A01", "A02", "A03", "A05", "A04", "N14", "N15"];
+        assert_eq!(dirty_ids("/geometry/orientation"), from_a01);
+        assert_eq!(dirty_ids("/lens/profile"), from_a01);
+        assert_eq!(dirty_ids("/ai/face/group_mode"), from_a01[1..]);
+        assert_eq!(dirty_ids("/ai/face/max_landmark_faces"), from_a01[1..]);
+        assert_eq!(
+            dirty_ids("/ai/parsing/max_parse_faces"),
+            ["A03", "A04", "N14", "N15"]
+        );
+        assert_eq!(
+            dirty_ids("/ai/parsing/capability"),
+            ["A03", "A04", "N14", "N15"]
+        );
+
+        // Creative develop sliders and heal ops must not dirty A01..A05.
+        for path in [
+            "/exposure/ev",
+            "/wb/temp_k",
+            "/tone/shadows",
+            "/hsl/red/h",
+            "/look/lut_id",
+            "/curve/rgb",
+            "/geometry/crop/x",
+            "/heal/ops/0",
+        ] {
+            assert!(
+                dirty_ids(path).is_empty(),
+                "{path} must not dirty any A* node"
+            );
+        }
+    }
 }
