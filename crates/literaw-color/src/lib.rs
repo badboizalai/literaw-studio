@@ -14,6 +14,7 @@ pub mod cct;
 pub mod dcp;
 pub mod dng;
 pub mod gamut;
+pub mod lut;
 pub mod measure;
 pub mod oklab;
 pub mod primaries;
