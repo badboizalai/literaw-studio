@@ -50,6 +50,98 @@ pub enum UndoBatchOutcome {
     NotInBatch,
 }
 
+/// Updates `meta` for `image` without requiring an open Develop session and without adding a
+/// History entry, writing atomically through `writer` (REQ-P13-23, AC-P13-18).
+///
+/// # Errors
+/// Returns [`SidecarError`] if loading fails (including [`SidecarError::Newer`]), `meta.rating`
+/// is outside `0..=5`, or writing fails.
+pub fn update_meta(
+    writer: &SidecarWriter,
+    image: &Path,
+    source: &SourceInfo,
+    f: impl FnOnce(&mut Meta),
+) -> Result<WriteReport, SidecarError> {
+    let mut doc = match load(&sidecar_path(image), &source.fast_hash, source.size)? {
+        Some(loaded) => loaded.doc,
+        None => fresh_doc(source)?,
+    };
+
+    f(&mut doc.meta);
+    if doc.meta.rating.is_some_and(|r| r > 5) {
+        return Err(SidecarError::Corrupt("meta.rating"));
+    }
+
+    write_doc_immediate(writer, image, &doc)
+}
+
+/// Moves `<from>.literaw.json` and `<from>.literaw.json.bak` (when present) alongside a renamed
+/// or moved image (REQ-P13-23, FR-018).
+///
+/// # Errors
+/// Returns [`SidecarError::Write`] if flushing pending writes or moving a file fails.
+pub fn on_image_renamed(
+    writer: &SidecarWriter,
+    from: &Path,
+    to: &Path,
+) -> Result<(), SidecarError> {
+    let _ = writer.flush(from, BATCH_FLUSH_TIMEOUT)?;
+    let from_sc = sidecar_path(from);
+    let to_sc = sidecar_path(to);
+    move_file_if_exists(&from_sc, &to_sc)?;
+    move_file_if_exists(&backup_path(&from_sc), &backup_path(&to_sc))?;
+    Ok(())
+}
+
+/// Sends `<image>.literaw.json` and `<image>.literaw.json.bak` (when present) to `trash_file`
+/// (e.g. OS Recycle Bin) alongside a trashed image (REQ-P13-23, AC-P13-18, FR-018).
+///
+/// # Errors
+/// Returns [`SidecarError::Write`] if flushing pending writes or `trash_file` fails.
+pub fn on_image_trashed_with<F>(
+    writer: &SidecarWriter,
+    image: &Path,
+    mut trash_file: F,
+) -> Result<(), SidecarError>
+where
+    F: FnMut(&Path) -> std::io::Result<()>,
+{
+    let _ = writer.flush(image, BATCH_FLUSH_TIMEOUT)?;
+    let sc = sidecar_path(image);
+    for path in [&sc, &backup_path(&sc)] {
+        if std::fs::symlink_metadata(path).is_ok() {
+            trash_file(path).map_err(|e| SidecarError::Write(e.kind()))?;
+        }
+    }
+    Ok(())
+}
+
+/// Removes `<image>.literaw.json` and `<image>.literaw.json.bak` (when present) alongside a
+/// trashed image. Callers with Recycle Bin integration should prefer [`on_image_trashed_with`].
+///
+/// # Errors
+/// Returns [`SidecarError::Write`] if flushing pending writes or removing a file fails.
+pub fn on_image_trashed(writer: &SidecarWriter, image: &Path) -> Result<(), SidecarError> {
+    on_image_trashed_with(writer, image, |path| match std::fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(err) => Err(err),
+    })
+}
+
+fn move_file_if_exists(from: &Path, to: &Path) -> Result<(), SidecarError> {
+    match std::fs::rename(from, to) {
+        Ok(()) => Ok(()),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(err) if err.kind() == std::io::ErrorKind::CrossesDevices => {
+            std::fs::copy(from, to).map_err(|e| SidecarError::Write(e.kind()))?;
+            std::fs::remove_file(from).map_err(|e| SidecarError::Write(e.kind()))?;
+            Ok(())
+        }
+        Err(err) => Err(SidecarError::Write(err.kind())),
+    }
+}
+
 /// Applies `patch` to `image`'s sidecar and atomically writes params, `meta.last_batch_id`, and
 /// one History entry (`batch_id`, `label_key = common.history.paste_settings`) in a single write
 /// through `writer` (REQ-P13-41).
@@ -699,5 +791,213 @@ mod batch_tests {
             std::fs::read(sidecar_path(&newer_img)).unwrap(),
             newer_bytes
         );
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod meta_lifecycle_tests {
+    use std::path::PathBuf;
+    use std::time::{Duration, Instant};
+
+    use literaw_core::params::SourceKind;
+    use serde_json::{Map, json};
+
+    use super::*;
+
+    const HASH_A: &str = "b3:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const SIZE: u64 = 4_096_000;
+
+    struct TmpDir(PathBuf);
+
+    impl TmpDir {
+        fn new(tag: &str) -> Self {
+            static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+            let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let dir =
+                std::env::temp_dir().join(format!("literaw-meta-{}-{tag}-{n}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            Self(dir)
+        }
+    }
+
+    impl Drop for TmpDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn source_info(filename: &str) -> SourceInfo {
+        SourceInfo {
+            filename: filename.to_owned(),
+            size: SIZE,
+            fast_hash: HASH_A.to_owned(),
+            kind: SourceKind::Raw,
+            camera: None,
+            orientation: None,
+            extra: Map::new(),
+        }
+    }
+
+    fn new_writer() -> SidecarWriter {
+        let start = Instant::now();
+        SidecarWriter::new(Arc::new(move || start.elapsed()))
+    }
+
+    // TC-UNIT-SIDE-015
+    #[test]
+    fn update_meta_creates_and_updates_without_history_entry() {
+        let dir = TmpDir::new("update");
+        let writer = new_writer();
+        let img = dir.0.join("DSC_0100.NEF");
+        let src = source_info("DSC_0100.NEF");
+
+        let started = Instant::now();
+        let report = update_meta(&writer, &img, &src, |meta| {
+            meta.rating = Some(4);
+            meta.flag = Some(Flag::Pick);
+            meta.color_label = Some(ColorLabel::Green);
+            meta.keywords = vec!["portrait".into(), "studio".into()];
+            meta.caption = "Key light test".into();
+            meta.context_id = Some("ctx-01".into());
+        })
+        .unwrap();
+        assert!(report.wrote);
+        assert!(
+            started.elapsed() <= Duration::from_secs(2),
+            "update_meta must finish within 2s (AC-P13-18)"
+        );
+
+        let loaded = load(&sidecar_path(&img), HASH_A, SIZE).unwrap().unwrap();
+        assert_eq!(loaded.doc.meta.rating, Some(4));
+        assert_eq!(loaded.doc.meta.flag, Some(Flag::Pick));
+        assert_eq!(loaded.doc.meta.color_label, Some(ColorLabel::Green));
+        assert_eq!(loaded.doc.meta.keywords, vec!["portrait", "studio"]);
+        assert_eq!(loaded.doc.meta.caption, "Key light test");
+        assert_eq!(loaded.doc.meta.context_id.as_deref(), Some("ctx-01"));
+        assert!(loaded.doc.history.entries.is_empty());
+        assert_eq!(loaded.doc.history.head(), 0);
+
+        // Add a history entry via batch patch, then update_meta again: history must stay unchanged.
+        apply_batch_patch(
+            &writer,
+            &img,
+            &src,
+            vec![PatchOp::Add {
+                path: "/params/tone/shadows".into(),
+                value: json!(5),
+            }],
+            "01JTESTBATCH00000000000001",
+        )
+        .unwrap();
+        let before = load(&sidecar_path(&img), HASH_A, SIZE).unwrap().unwrap();
+        assert_eq!(before.doc.history.entries.len(), 1);
+        assert_eq!(before.doc.history.head(), 1);
+
+        update_meta(&writer, &img, &src, |meta| {
+            meta.rating = Some(0);
+            meta.flag = Some(Flag::Reject);
+        })
+        .unwrap();
+
+        let after = load(&sidecar_path(&img), HASH_A, SIZE).unwrap().unwrap();
+        assert_eq!(after.doc.meta.rating, Some(0));
+        assert_eq!(after.doc.meta.flag, Some(Flag::Reject));
+        assert_eq!(after.doc.params, before.doc.params);
+        assert_eq!(after.doc.history.entries.len(), 1);
+        assert_eq!(after.doc.history.head(), 1);
+
+        // Out-of-range rating (> 5) is rejected and does not overwrite sidecar.
+        let err = update_meta(&writer, &img, &src, |meta| {
+            meta.rating = Some(6);
+        })
+        .unwrap_err();
+        assert!(matches!(err, SidecarError::Corrupt("meta.rating")));
+        let still = load(&sidecar_path(&img), HASH_A, SIZE).unwrap().unwrap();
+        assert_eq!(still.doc.meta.rating, Some(0));
+    }
+
+    // TC-UNIT-SIDE-015
+    #[test]
+    fn on_image_renamed_moves_sidecar_and_bak_together() {
+        let dir = TmpDir::new("rename");
+        let subdir = dir.0.join("moved");
+        std::fs::create_dir_all(&subdir).unwrap();
+        let writer = new_writer();
+
+        let from = dir.0.join("IMG_0001.CR3");
+        let to = subdir.join("IMG_0001_renamed.CR3");
+        let src = source_info("IMG_0001.CR3");
+
+        // No-op when neither sidecar nor .bak exists.
+        on_image_renamed(&writer, &from, &to).unwrap();
+
+        // Two writes across separate writers create both sidecar and .bak.
+        update_meta(&writer, &from, &src, |m| m.rating = Some(3)).unwrap();
+        let writer2 = new_writer();
+        update_meta(&writer2, &from, &src, |m| m.rating = Some(5)).unwrap();
+        let from_sc = sidecar_path(&from);
+        let from_bak = backup_path(&from_sc);
+        assert!(from_sc.exists());
+        assert!(from_bak.exists());
+
+        on_image_renamed(&writer, &from, &to).unwrap();
+
+        let to_sc = sidecar_path(&to);
+        let to_bak = backup_path(&to_sc);
+        assert!(!from_sc.exists());
+        assert!(!from_bak.exists());
+        assert!(to_sc.exists());
+        assert!(to_bak.exists());
+
+        let loaded = load(&to_sc, HASH_A, SIZE).unwrap().unwrap();
+        assert_eq!(loaded.doc.meta.rating, Some(5));
+    }
+
+    // TC-UNIT-SIDE-015
+    #[test]
+    fn on_image_trashed_sends_sidecar_and_bak_to_trash() {
+        let dir = TmpDir::new("trash");
+        let writer = new_writer();
+        let img = dir.0.join("IMG_0002.ARW");
+        let src = source_info("IMG_0002.ARW");
+
+        // No-op when neither sidecar nor .bak exists.
+        let mut trashed: Vec<PathBuf> = Vec::new();
+        on_image_trashed_with(&writer, &img, |p| {
+            trashed.push(p.to_path_buf());
+            Ok(())
+        })
+        .unwrap();
+        assert!(trashed.is_empty());
+
+        // Two writes across separate writers create both sidecar and .bak.
+        update_meta(&writer, &img, &src, |m| m.rating = Some(2)).unwrap();
+        let writer2 = new_writer();
+        update_meta(&writer2, &img, &src, |m| m.rating = Some(4)).unwrap();
+        let sc = sidecar_path(&img);
+        let bak = backup_path(&sc);
+        assert!(sc.exists());
+        assert!(bak.exists());
+
+        on_image_trashed_with(&writer, &img, |p| {
+            trashed.push(p.to_path_buf());
+            std::fs::remove_file(p)
+        })
+        .unwrap();
+        assert_eq!(trashed, vec![sc.clone(), bak.clone()]);
+        assert!(!sc.exists());
+        assert!(!bak.exists());
+
+        // Default on_image_trashed also removes sidecar + .bak cleanly.
+        let writer3 = new_writer();
+        update_meta(&writer3, &img, &src, |m| m.rating = Some(1)).unwrap();
+        let writer4 = new_writer();
+        update_meta(&writer4, &img, &src, |m| m.rating = Some(3)).unwrap();
+        assert!(sc.exists());
+        assert!(bak.exists());
+        on_image_trashed(&writer4, &img).unwrap();
+        assert!(!sc.exists());
+        assert!(!bak.exists());
     }
 }

@@ -157,7 +157,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-SIDE-015
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #108)
 
 ## T-P13-16 — Fuzz loader + apply_ops; benchmark load/ghi/sync 200
 - **Refs:** REQ-P13-26, AC-P13-20, AC-P13-21, spec §5
