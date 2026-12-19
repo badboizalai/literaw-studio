@@ -3,6 +3,8 @@
 
 use crate::optics::LensResolved;
 
+pub mod orientation;
+
 pub const GEOM_IMPL: &str = "geo-v1.0";
 
 pub struct GeomConsts;
