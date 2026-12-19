@@ -20,7 +20,12 @@ serde_json = { workspace = true }
 schemars = { workspace = true }
 thiserror = { workspace = true }
 
+[[bench]]
+name = "cache"
+harness = false
+
 [dev-dependencies]
+criterion = "0.8"
 jsonschema = "0.66.1"
 proptest = "1"
 naga = { version = "31", features = ["wgsl-in"] }

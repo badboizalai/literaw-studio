@@ -8,8 +8,9 @@ pub mod path_map;
 pub mod registry;
 
 pub use cache::{
-    ANALYSIS_LONG_EDGE, AiCachePort, CacheKey, Roi, analysis_ctx_hash, analysis_key, mask_key,
-    run_cached,
+    ANALYSIS_LONG_EDGE, AdapterClass, AiCachePort, CacheBudget, CacheEntry, CacheError, CacheKey,
+    CachePayload, CacheStats, MemoryNodeCache, NodeCache, Quality, RenderCtx, Roi,
+    analysis_ctx_hash, analysis_key, cache_key, mask_key, run_cached,
 };
 pub use graph::{GraphError, PipelineGraph, Purpose};
 pub use path_map::PathToNodeMap;
