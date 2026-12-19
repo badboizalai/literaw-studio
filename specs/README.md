@@ -33,13 +33,13 @@
 | SPEC-P03 | Demosaic GPU (RCD/HQ-Menon Bayer, Markesteijn X-Trans) | P01,P02 | S2 | S | Golden (ΔE vs reference), bench | Approved | [SPEC-P03-demosaic-gpu](features/SPEC-P03-demosaic-gpu/spec.md) |
 | SPEC-P04 | Color pipeline: camera matrix/DCP, working space Rec.2020 linear, output ICC (lcms2) | P03 | S2 | O/S | ColorChecker ΔE00, CPU≈GPU | Approved | [SPEC-P04-color-pipeline](features/SPEC-P04-color-pipeline/spec.md) |
 | SPEC-P05 | WB + Exposure + Tone (HL/Sh/W/B local tone) + Presence (Texture/Clarity/Dehaze/Vib/Sat) | P04 | S2 | S | Golden + property (monotonic) | Approved | [SPEC-P05-wb-exposure-tone-presence](features/SPEC-P05-wb-exposure-tone-presence/spec.md) |
-| SPEC-P06 | Tone curve (parametric + point, RGB/R/G/B) | P05 | S3 | S/H | Property (monotonic, endpoints) | Draft | [SPEC-P06-tone-curve](features/SPEC-P06-tone-curve/spec.md) |
-| SPEC-P07 | HSL/Color mixer 8 band + Color grading 3-way | P05 | S3 | S | Golden + property (band weights sum) | Draft | [SPEC-P07-hsl-color-grading](features/SPEC-P07-hsl-color-grading/spec.md) |
-| SPEC-P08 | Profile & LUT (.cube 3D/1D, Hald) | P04 | S3 | S | Round-trip test, golden | Draft | [SPEC-P08-profile-lut](features/SPEC-P08-profile-lut/spec.md) |
-| SPEC-P09 | Detail: sharpening + NR cổ điển | P05 | S3 | S | Golden, bench | Draft | [SPEC-P09-detail-sharpen-denoise](features/SPEC-P09-detail-sharpen-denoise/spec.md) |
-| SPEC-P10 | Optics: lensfun distortion/vignette/CA + Geometry crop/rotate | P04 | S3 | S | Golden grid chart | Draft | [SPEC-P10-optics-geometry](features/SPEC-P10-optics-geometry/spec.md) |
-| SPEC-P11 | Preview pyramid, tile export, memory budget | P02,F02 | S3 | O/S | Bench RAM/latency (NFR) | Draft | [SPEC-P11-preview-pyramid-memory](features/SPEC-P11-preview-pyramid-memory/spec.md) |
-| SPEC-P12 | Export encoders (JPEG/TIFF/PNG, HEIF/AVIF Should) + metadata + ICC embed | P11 | S3 | S | Integration, ΔE preview≈export | Draft | [SPEC-P12-export-encoders](features/SPEC-P12-export-encoders/spec.md) |
+| SPEC-P06 | Tone curve (parametric + point, RGB/R/G/B) | P05 | S3 | S/H | Property (monotonic, endpoints) | Approved | [SPEC-P06-tone-curve](features/SPEC-P06-tone-curve/spec.md) |
+| SPEC-P07 | HSL/Color mixer 8 band + Color grading 3-way | P05 | S3 | S | Golden + property (band weights sum) | Approved | [SPEC-P07-hsl-color-grading](features/SPEC-P07-hsl-color-grading/spec.md) |
+| SPEC-P08 | Profile & LUT (.cube 3D/1D, Hald) | P04 | S3 | S | Round-trip test, golden | Approved | [SPEC-P08-profile-lut](features/SPEC-P08-profile-lut/spec.md) |
+| SPEC-P09 | Detail: sharpening + NR cổ điển | P05 | S3 | S | Golden, bench | Approved | [SPEC-P09-detail-sharpen-denoise](features/SPEC-P09-detail-sharpen-denoise/spec.md) |
+| SPEC-P10 | Optics: lensfun distortion/vignette/CA + Geometry crop/rotate | P04 | S3 | S | Golden grid chart | Approved | [SPEC-P10-optics-geometry](features/SPEC-P10-optics-geometry/spec.md) |
+| SPEC-P11 | Preview pyramid, tile export, memory budget | P02,F02 | S3 | O/S | Bench RAM/latency (NFR) | Approved | [SPEC-P11-preview-pyramid-memory](features/SPEC-P11-preview-pyramid-memory/spec.md) |
+| SPEC-P12 | Export encoders (JPEG/TIFF/PNG, HEIF/AVIF Should) + metadata + ICC embed | P11 | S3 | S | Integration, ΔE preview≈export | Approved | [SPEC-P12-export-encoders](features/SPEC-P12-export-encoders/spec.md) |
 | SPEC-P13 | Sidecar `.literaw.json` (schema, version, migration, autosave) + History/Snapshot | F04 | S2–S3 | S/H | JSON Schema validate, migration tests | Approved | [SPEC-P13-sidecar-history](features/SPEC-P13-sidecar-history/spec.md) |
 | SPEC-P14 | Non-RAW codecs (FR-002, IMP-RAW-005/006, TC-INT-RAW-018) | P01 | S3 | S | Round-trip, fuzz decode, ICC giữ nguyên | Chưa viết | — |
 
@@ -82,7 +82,7 @@
 |---|---|---|---|---|---|---|---|
 | SPEC-U01 | App shell, layout, panels, modes One-click/Cơ bản/Chuyên sâu | F04,F05 | S2 | S | Component tests, E2E | Draft | [SPEC-U01-app-shell-modes](features/SPEC-U01-app-shell-modes/spec.md) |
 | SPEC-U02 | Library: folder browse, thumbnails cache (SQLite), rating/flag, compare | P01 | S2–S3 | S | E2E, bench 1000 ảnh | Approved | [SPEC-U02-library-thumbnails](features/SPEC-U02-library-thumbnails/spec.md) |
-| SPEC-U03 | Develop panels + controls (slider reset, numeric, histogram, curve editor, color wheels) | P05–P10 | S3–S4 | S | Component + E2E | Draft | [SPEC-U03-develop-panels-controls](features/SPEC-U03-develop-panels-controls/spec.md) |
+| SPEC-U03 | Develop panels + controls (slider reset, numeric, histogram, curve editor, color wheels) | P05–P10 | S3–S4 | S | Component + E2E | Approved | [SPEC-U03-develop-panels-controls](features/SPEC-U03-develop-panels-controls/spec.md) |
 | SPEC-U04 | Before/after, zoom 100%, mask overlay | F02,M01 | S4 | S | E2E | Draft | [SPEC-U04-before-after-zoom-overlay](features/SPEC-U04-before-after-zoom-overlay/spec.md) |
 | SPEC-U05 | Tooltip system 3 tầng + content catalog binding | F05 | S4–S8 | S/H | Test: mọi control có key; snapshot | Draft | [SPEC-U05-tooltip-3-levels-catalog](features/SPEC-U05-tooltip-3-levels-catalog/spec.md) |
 | SPEC-U06 | In-app user guide viewer (markdown vi/en, search, deep link) | F05 | S8 | S | E2E deep-link | Draft | [SPEC-U06-user-guide-viewer](features/SPEC-U06-user-guide-viewer/spec.md) |
@@ -105,7 +105,7 @@
 ## Tổng hợp
 - Tổng: **55 spec**. Approved: 14 (F00–F06, P01–P05, P13, U02 — 2026-12-17) · Draft: 40 · Chưa viết: 1 (P14).
 - Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft (spec map).
-- Spike F01–F03: time-box 3 ngày, nhánh `spike/*` không merge `main`; đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (đề xuất) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
+- Spike F01–F03: time-box 3 ngày, nhánh `spike/*` không merge `main`; đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (accepted 2026-12-19, CHG-0024) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
 
 ## Change proposals
 Thư mục `changes/`. Trạng thái theo template `_templates/change-proposal.md` (SDD §5; Constitution Điều 13).
@@ -121,6 +121,17 @@ Thư mục `changes/`. Trạng thái theo template `_templates/change-proposal.m
 | [CHG-007](changes/CHG-007-p02-p08-amount-types-skin-protect-scope.md) | SPEC-P02, P08 | Kiểu Amount mới `lerp_mired`/`lerp_polar`/`discrete`, `look.skin_protect_scope` | DEC-058, 059, 092 | Merged |
 | [CHG-008](changes/CHG-008-p12-p13-api-data-batch-queue.md) | SPEC-U08 → P12, P13, U01, U02, M02, F04 | `exp_start{paramsSnapshot}`, `meta.last_batch_id`, command/event batch-queue-face (05_API §10), `queue.json`/`faces.db` (06 §1, §6) | DEC-105…110 | Merged |
 | [CHG-009](changes/CHG-009-u01-settings-v2-shortcut-overrides.md) | SPEC-U09 → U01, F05, M02, P11, U02, P04, F06 | `settings.json` schema v2 + migrate v1→v2, `ShortcutRegistry.applyOverrides`, command GPU/cache/paths (05_API §3) | DEC-111…114 | Merged |
+| (không có tệp) CHG-0014 | SPEC-F01…F03 (spike) | Mã spike trên main trong `spikes/` (`ai-bench`, `moxcms-eval`, `preview-sink`); không có tệp CHG trong `changes/` | — | Merged (ghi nhận) |
+| [CHG-0015](changes/CHG-0015-approve-SPEC-P06-tone-curve.md) | SPEC-P06 | Duyệt tone curve, đóng Q-P06-01…06 | DEC-165 | Approved |
+| [CHG-0016](changes/CHG-0016-approve-SPEC-P07-hsl-color-grading.md) | SPEC-P07 | Duyệt HSL/color grading, đóng Q-P07-01…06 | DEC-166 | Approved |
+| [CHG-0017](changes/CHG-0017-approve-SPEC-P08-profile-lut.md) | SPEC-P08 | Duyệt profile & LUT, đóng Q-P08-01…08 | DEC-167 | Approved |
+| [CHG-0018](changes/CHG-0018-approve-SPEC-P09-detail-sharpen-denoise.md) | SPEC-P09 | Duyệt sharpen/NR, đóng Q-P09-03…07 | DEC-168 | Approved |
+| [CHG-0019](changes/CHG-0019-approve-SPEC-P10-optics-geometry.md) | SPEC-P10 | Duyệt optics/geometry, đóng Q-P10-01…09 | DEC-169 | Approved |
+| [CHG-0020](changes/CHG-0020-approve-SPEC-P11-preview-pyramid-memory.md) | SPEC-P11 | Duyệt preview pyramid/memory, đóng Q-P11-01…09 | DEC-170 | Approved |
+| [CHG-0021](changes/CHG-0021-approve-SPEC-P12-export-encoders.md) | SPEC-P12 | Duyệt export encoders, đóng Q-P12-01…11 | DEC-171 | Approved |
+| [CHG-0022](changes/CHG-0022-approve-SPEC-U03-develop-panels-controls.md) | SPEC-U03 | Duyệt develop panels, đóng Q-U03-01…09 | DEC-172 | Approved |
+| [CHG-0023](changes/CHG-0023-f04-p02-followups.md) | SPEC-F04, SPEC-P02 | `DegradeReason` `lut_missing`/`ai_unavailable`, halo N10D, key `edit.curve.param_*` | DEC-173, DEC-174 | Approved |
+| [CHG-0024](changes/CHG-0024-sync-approvals.md) | SPEC-F02, P06…P12, U03 | Đồng bộ README/DEC, chấp nhận ADR-012, BOM `webview2-com`/`windows` | DEC-175, DEC-176 | Approved |
 
 ## Thứ tự viết đề xuất tiếp theo (theo master plan §3)
 1. Sprint 0: duyệt F00–F06 (Gate S1/S2); chạy spike F01–F03 (D3–D5).
