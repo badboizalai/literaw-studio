@@ -69,7 +69,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-UNIT-DET-004
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Done (PR #n)
+- **Trạng thái:** Done (PR #145)
 
 ## T-P09-07 — WGSL à trous (tách được, dilation, shared mem) + parity
 - **Refs:** REQ-P09-02, REQ-P09-14, plan §2.9
