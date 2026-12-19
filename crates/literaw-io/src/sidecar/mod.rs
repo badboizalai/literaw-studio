@@ -16,6 +16,7 @@ pub use load::{LoadWarning, Loaded, MAX_SIDECAR_BYTES, load};
 pub use migrate::*;
 pub use schema::{SIDECAR_SCHEMA_JSON, SIDECAR_SCHEMA_VERSION};
 pub use write::{
-    ORPHAN_TMP_AGE, SIDECAR_SUFFIX, WriteReport, backup_path, sidecar_path, sweep_temp,
-    write_atomic,
+    AUTOSAVE_DEBOUNCE, AUTOSAVE_MAX_WAIT, ORPHAN_TMP_AGE, SIDECAR_SUFFIX, SidecarState,
+    SidecarWriter, WRITER_IO_THREADS, WritePolicy, WriteReport, WriterClock, backup_path,
+    sidecar_path, sweep_temp, write_atomic,
 };
