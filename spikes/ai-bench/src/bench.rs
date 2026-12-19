@@ -182,6 +182,21 @@ fn collect_files(dir: &Path, depth: u8, out: &mut Vec<PathBuf>) -> Result<(), Ai
     Ok(())
 }
 
+fn load_winml_backend(path: &Path) -> Result<Box<dyn Session>, AiError> {
+    #[cfg(feature = "winml")]
+    {
+        let pref = crate::backend::winml::WinMlDevicePref::from_env();
+        crate::backend::winml::load_winml(path, pref).map(|(s, _)| s)
+    }
+    #[cfg(not(feature = "winml"))]
+    {
+        let _ = path;
+        Err(AiError::ProviderUnavailable(
+            "built without the `winml` feature (Windows only)".into(),
+        ))
+    }
+}
+
 fn load_model(
     cfg: &Config,
     rt: Option<&Arc<OrtRuntime>>,
@@ -204,6 +219,7 @@ fn load_model(
         let t = Instant::now();
         let r = match kind {
             BackendKind::Tract => load_tract(&path, shape),
+            BackendKind::WinMl => load_winml_backend(&path),
             k => rt
                 .ok_or_else(|| AiError::ProviderUnavailable("no ORT runtime".into()))
                 .and_then(|r| r.load(&path, k, cfg.threads, device_id)),
@@ -223,6 +239,20 @@ fn load_model(
                     kind,
                     cfg.threads,
                     None,
+                )?;
+                create.push(ms(t));
+                last = Some(s);
+            }
+            #[cfg(feature = "winml")]
+            Err(e)
+                if kind == BackendKind::WinMl
+                    && crate::backend::winml::WinMlDevicePref::from_env().is_gpu() =>
+            {
+                fallback = Some(e.to_string());
+                let t = Instant::now();
+                let (s, _) = crate::backend::winml::load_winml(
+                    &path,
+                    crate::backend::winml::WinMlDevicePref::Cpu,
                 )?;
                 create.push(ms(t));
                 last = Some(s);
@@ -361,17 +391,51 @@ pub fn run(cfg: &Config) -> Result<Vec<Value>> {
             .and_then(|v| v.parse::<u32>().ok())
     });
     let prefer_warp = std::env::var_os("SPIKE_DML_WARP").is_some_and(|v| v == "1");
-    let selected_adapter = sysinfo::select_best_adapter(&adapters, device_override, prefer_warp);
-    let dml_device_id = if cfg.backend == BackendKind::OrtDirectMl {
-        selected_adapter.as_ref().map(|a| a.index)
+    let selected_adapter = if cfg.backend == BackendKind::WinMl {
+        #[cfg(feature = "winml")]
+        {
+            let pref = crate::backend::winml::WinMlDevicePref::from_env();
+            crate::backend::winml::probe()
+                .ok()
+                .and_then(|rep| {
+                    rep.devices
+                        .into_iter()
+                        .find(|d| d.kind == pref.label())
+                        .and_then(|d| d.matched_adapter_index)
+                })
+                .and_then(|idx| adapters.iter().find(|a| a.index == idx).cloned())
+                .or_else(|| sysinfo::select_best_adapter(&adapters, device_override, prefer_warp))
+        }
+        #[cfg(not(feature = "winml"))]
+        {
+            sysinfo::select_best_adapter(&adapters, device_override, prefer_warp)
+        }
     } else {
-        None
+        sysinfo::select_best_adapter(&adapters, device_override, prefer_warp)
+    };
+    let dml_device_id = match cfg.backend {
+        BackendKind::OrtDirectMl => selected_adapter.as_ref().map(|a| a.index),
+        BackendKind::WinMl => {
+            #[cfg(feature = "winml")]
+            {
+                if crate::backend::winml::WinMlDevicePref::from_env().is_gpu() {
+                    selected_adapter.as_ref().map(|a| a.index)
+                } else {
+                    None
+                }
+            }
+            #[cfg(not(feature = "winml"))]
+            {
+                None
+            }
+        }
+        _ => None,
     };
 
     let (rss0_mb, _) = sysinfo::process_ram_mb();
     let vram0_mb = dml_device_id.and_then(sysinfo::query_vram_usage_mb);
 
-    let rt = if cfg.backend == BackendKind::Tract {
+    let rt = if matches!(cfg.backend, BackendKind::Tract | BackendKind::WinMl) {
         None
     } else {
         Some(Arc::new(OrtRuntime::init(cfg.ort_lib.as_deref())?))
@@ -628,6 +692,14 @@ pub fn run(cfg: &Config) -> Result<Vec<Value>> {
         if cfg.backend == BackendKind::OrtDirectMl {
             m.insert("directml".into(), json!("1.15.4"));
         }
+        #[cfg(feature = "winml")]
+        if cfg.backend == BackendKind::WinMl {
+            let pref = crate::backend::winml::WinMlDevicePref::from_env();
+            m.insert(
+                "winml".into(),
+                json!(crate::backend::winml::env_winml_label(&sys, pref)),
+            );
+        }
     }
 
     let prec = if cfg.fp16 { "fp16" } else { "fp32" };
@@ -753,6 +825,159 @@ pub fn run(cfg: &Config) -> Result<Vec<Value>> {
                "parity": {"detected_images": detected, "pipeline_nme_by_variant": pipe_by_variant}}),
         )?,
     ])
+}
+
+/// Runs the standalone O2 WinML probe (`TC-INT-SPKAI-005`): probes all `LearningModelDeviceKind`
+/// variants, inspects loaded OS DLLs, and optionally runs a single-model benchmark (selfie_multiclass_256)
+/// with parity vs TFLite reference tensors.
+#[cfg(feature = "winml")]
+pub fn run_winml_probe(
+    model_path: Option<&Path>,
+    ref_dir: Option<&Path>,
+    pref: crate::backend::winml::WinMlDevicePref,
+    warmup: usize,
+    runs: usize,
+) -> Result<Value> {
+    let report = crate::backend::winml::probe()?;
+    let Some(mpath) = model_path else {
+        return Ok(json!({ "probe": report }));
+    };
+    let (rss0_mb, _) = sysinfo::process_ram_mb();
+    let matched_idx = report
+        .devices
+        .iter()
+        .find(|d| d.kind == pref.label())
+        .and_then(|d| d.matched_adapter_index);
+    let vram_idx = if pref.is_gpu() { matched_idx } else { None };
+    let vram0_mb = vram_idx.and_then(sysinfo::query_vram_usage_mb);
+
+    let mut create_ms = Vec::with_capacity(3);
+    let mut last_sess: Option<(Box<dyn Session>, crate::backend::winml::WinMlSessionMeta)> = None;
+    for _ in 0..3 {
+        drop(last_sess.take());
+        let t = Instant::now();
+        let loaded = crate::backend::winml::load_winml(mpath, pref)?;
+        create_ms.push(ms(t));
+        last_sess = Some(loaded);
+    }
+    let (mut sess, meta) = last_sess.ok_or_else(|| anyhow!("no WinML session"))?;
+    let vram_loaded_mb = vram_idx.and_then(sysinfo::query_vram_usage_mb);
+
+    let shape = [1, mp::SEL_SIZE, mp::SEL_SIZE, 3];
+    let (first_run_ms, warm_ms, parity_val) = if let Some(rdir) = ref_dir {
+        let refs = load_refs(rdir)?;
+        let r0 = refs.first().ok_or_else(|| anyhow!("empty reference set"))?;
+        let t0 = Instant::now();
+        let _ = sess.run(&r0.sel_in, shape)?;
+        let first = ms(t0);
+
+        let mut max_diff = 0.0_f64;
+        let mut nonfinite = 0_u32;
+        let mut iou_min = [1.0_f32; 6];
+        let mut iou_seen = [false; 6];
+        for r in &refs {
+            match sess.run(&r.sel_in, shape) {
+                Ok(o) => {
+                    max_diff = max_diff.max(max_abs(&o[0], &r.sel_out));
+                    let (a, b) = (
+                        mp::argmax_classes(&o[0], 6),
+                        mp::argmax_classes(&r.sel_out, 6),
+                    );
+                    let iou = mp::iou_per_class(&a, &b, 6);
+                    for c in 0..6 {
+                        let area =
+                            b.iter().filter(|&&v| v as usize == c).count() as f32 / b.len() as f32;
+                        if area >= 0.01 {
+                            iou_seen[c] = true;
+                            iou_min[c] = iou_min[c].min(iou[c]);
+                        }
+                    }
+                }
+                Err(AiError::NonFinite) => nonfinite += 1,
+                Err(e) => return Err(e.into()),
+            }
+        }
+        for _ in 0..warmup {
+            let _ = sess.run(&r0.sel_in, shape)?;
+        }
+        let mut w = Vec::with_capacity(runs);
+        for _ in 0..runs {
+            let t = Instant::now();
+            let _ = sess.run(&r0.sel_in, shape)?;
+            w.push(ms(t));
+        }
+        let iou_map: serde_json::Map<String, Value> = (0..6)
+            .filter(|&c| iou_seen[c])
+            .map(|c| {
+                (
+                    ["bg", "hair", "body_skin", "face_skin", "clothes", "others"][c].to_owned(),
+                    json!(iou_min[c]),
+                )
+            })
+            .collect();
+        (
+            first,
+            w,
+            json!({
+                "reference": "tflite",
+                "images": refs.len(),
+                "iou_per_class": iou_map,
+                "max_abs": max_diff,
+                "nonfinite": nonfinite,
+            }),
+        )
+    } else {
+        let dummy = vec![0.5_f32; mp::SEL_SIZE * mp::SEL_SIZE * 3];
+        let t0 = Instant::now();
+        let _ = sess.run(&dummy, shape)?;
+        let first = ms(t0);
+        for _ in 0..warmup {
+            let _ = sess.run(&dummy, shape)?;
+        }
+        let mut w = Vec::with_capacity(runs);
+        for _ in 0..runs {
+            let t = Instant::now();
+            let _ = sess.run(&dummy, shape)?;
+            w.push(ms(t));
+        }
+        (first, w, json!({ "reference": "none", "nonfinite": 0 }))
+    };
+
+    let vram_after_mb = vram_idx.and_then(sysinfo::query_vram_usage_mb);
+    let (_, ram_hwm_mb) = sysinfo::process_ram_mb();
+    let ram_delta_mb = (ram_hwm_mb - rss0_mb).max(0.0);
+    let vram_peak_mb = [vram_loaded_mb, vram_after_mb]
+        .into_iter()
+        .flatten()
+        .fold(None, |acc: Option<f64>, x| {
+            Some(acc.map_or(x, |a| a.max(x)))
+        });
+    let vram_delta_mb = match (vram0_mb, vram_peak_mb) {
+        (Some(v0), Some(vp)) => Some(((vp - v0).max(0.0) * 100.0).round() / 100.0),
+        _ => None,
+    };
+
+    Ok(json!({
+        "probe": report,
+        "selfie_run": {
+            "model_file": mpath.file_name().and_then(|s| s.to_str()).unwrap_or("unknown"),
+            "device_kind": meta.device_kind.label(),
+            "provider_used": meta.provider_label,
+            "adapter_luid": meta.adapter_luid,
+            "matched_adapter": meta.matched_adapter,
+            "loaded_modules_after_session": meta.loaded_modules,
+            "timing_ms": {
+                "session_create": create_ms,
+                "first_run": first_run_ms,
+                "warm": dist(&warm_ms),
+            },
+            "mem": {
+                "vram_delta_mb": vram_delta_mb,
+                "ram_delta_mb": ram_delta_mb,
+            },
+            "parity": parity_val,
+        }
+    }))
 }
 
 #[cfg(test)]

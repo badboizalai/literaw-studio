@@ -8,11 +8,11 @@ use spike_ai_bench::{
     sysinfo,
 };
 
-const HELP: &str = "spike-ai-bench [--models-dir D --ref-dir D --backend ort-cpu|ort-dml|tract] \
+const HELP: &str = "spike-ai-bench [--models-dir D --ref-dir D --backend ort-cpu|ort-dml|winml|tract] \
 [--prec fp32|fp16] [--threads N] [--runs 100] [--warmup 10] [--ort-lib PATH] [--device IDX] \
 [--machine WSL] [--label reference|decision|ci-smoke] [--overlay-dir D] [--lock models.lock.json] [--out FILE.json]\n\
-Subcommands:\n  verify-lock --lock FILE --models-dir DIR\n  list-adapters\n\
-Env: ORT_DYLIB_PATH, SPIKE_FORCE_GPU_FAIL=1, SPIKE_DML_DEVICE=<idx>, SPIKE_DML_WARP=1";
+Subcommands:\n  verify-lock --lock FILE --models-dir DIR\n  list-adapters\n  winml-probe [--model PATH] [--ref-dir DIR] [--winml-device high-perf|min-power|directx|default|cpu] [--runs 100] [--warmup 10] [--out FILE.json]\n\
+Env: ORT_DYLIB_PATH, SPIKE_FORCE_GPU_FAIL=1, SPIKE_DML_DEVICE=<idx>, SPIKE_DML_WARP=1, SPIKE_WINML_DEVICE=<mode>";
 
 fn parse_kv(
     args: impl Iterator<Item = String>,
@@ -39,6 +39,46 @@ fn main() -> Result<()> {
             let adapters = sysinfo::enumerate_dxgi_adapters();
             println!("{}", serde_json::to_string_pretty(&adapters)?);
             return Ok(());
+        }
+        if first == "winml-probe" {
+            #[cfg(feature = "winml")]
+            {
+                let kv = parse_kv(raw.into_iter().skip(1))?;
+                let model = kv.get("model").map(PathBuf::from);
+                let ref_dir = kv.get("ref-dir").map(PathBuf::from);
+                let pref = kv
+                    .get("winml-device")
+                    .map(|s| {
+                        spike_ai_bench::backend::winml::WinMlDevicePref::parse(s)
+                            .ok_or_else(|| anyhow!("unknown --winml-device: {s}"))
+                    })
+                    .transpose()?
+                    .unwrap_or_else(spike_ai_bench::backend::winml::WinMlDevicePref::from_env);
+                let runs = kv.get("runs").map_or(Ok(100_usize), |v| {
+                    v.parse::<usize>().map_err(|e| anyhow!("--runs: {e}"))
+                })?;
+                let warmup = kv.get("warmup").map_or(Ok(10_usize), |v| {
+                    v.parse::<usize>().map_err(|e| anyhow!("--warmup: {e}"))
+                })?;
+                let res = serde_json::to_string_pretty(&spike_ai_bench::bench::run_winml_probe(
+                    model.as_deref(),
+                    ref_dir.as_deref(),
+                    pref,
+                    warmup,
+                    runs,
+                )?)?;
+                match kv.get("out") {
+                    Some(p) => std::fs::write(p, res)?,
+                    None => println!("{res}"),
+                }
+                return Ok(());
+            }
+            #[cfg(not(feature = "winml"))]
+            {
+                return Err(anyhow!(
+                    "winml-probe requires building with `--features winml`"
+                ));
+            }
         }
         if first == "verify-lock" {
             let kv = parse_kv(raw.into_iter().skip(1))?;
