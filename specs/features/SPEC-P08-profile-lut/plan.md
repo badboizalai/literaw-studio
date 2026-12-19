@@ -1,8 +1,8 @@
 ---
 id: PLAN-P08
 spec: SPEC-P08
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-P08 Look/Profile LUT (N13)
 
@@ -25,7 +25,7 @@ version: 0.1
 - `crates/literaw-color/src/lut.rs` — `Lut1d`, `Lut3d`, `tetra`, `resample`; `crates/literaw-color/src/skin.rs` — `protect_weight` (DEC-037).
 - `crates/literaw-core/src/nodes/look/{mod.rs, encode.rs}` — N13 CPU; `crates/literaw-core/src/library/luts.rs` — thư viện.
 - `crates/literaw-gpu/shaders/color/look.wgsl` — gộp vào Mega-Pass; `crates/literaw-gpu/src/lut_cache.rs` — LRU 4 texture.
-- `src-tauri/src/commands/look.rs` — IPC.
+- `crates/literaw-app/src/ipc/look.rs` (re-export `pub` trong `crates/literaw-app/src/ipc/commands.rs`, không dùng `#[specta::specta]` theo DEC-162) — IPC.
 
 ### 2.2 Luồng dữ liệu
 ```
@@ -57,10 +57,10 @@ else:       if fb ≥ fg:   c000 + fb(c001−c000) + fg(c011−c001) + fr(c111�
             elif fb ≥ fr: c000 + fg(c010−c000) + fb(c011−c010) + fr(c111−c011)
             else:         c000 + fg(c010−c000) + fr(c110−c010) + fb(c111−c110)
 ```
-Tái tạo chính xác hàm affine (tính chất tứ diện). GPU dùng `textureLoad` (không lọc phần cứng) để CPU ≡ GPU. 1D: `p` tương tự, lerp từng kênh. Resample N>65: đánh giá tetrahedral LUT gốc tại lưới 65³ (Q-P08-01).
+Tái tạo chính xác hàm affine (tính chất tứ diện). GPU dùng `textureLoad` (không lọc phần cứng) để CPU ≡ GPU. 1D: `p` tương tự, lerp từng kênh (với `Shaper3d` có `LUT_1D_INPUT_RANGE` riêng ≠ `[0, 1]`, shaper chuẩn hóa theo miền của `Lut1d` hoặc chạy qua bind group `LookParams` riêng để giữ struct uniform 64 B). Resample N>65: đánh giá tetrahedral LUT gốc tại lưới 65³ (DEC-060, Q-P08-01 đã chốt).
 
 ### 2.6 Mã hóa (REQ-P08-06, 07)
-- `display_srgb`: dùng `curvespace::encode` (P06 Π) để có `y` (hiển thị tuyến tính Rec.2020, s, r). `y₇ = M_2020→709 y` (ma trận P04); `y_c = clamp01(y₇)`; `ρ = y₇ − y_c`; `e = OETF_sRGB(y_c)`. Giải: `y' = M_709→2020 (EOTF(ô) + ρ)`, rồi `curvespace::decode`. LUT đồng nhất ⇒ ô = e ⇒ y' = y chính xác (ρ trả lại) ⇒ x' = x.
+- `display_srgb`: dùng phần tuyến tính DRT v1 của `curvespace` (P06 Π) để có `y` (hiển thị tuyến tính Rec.2020) kèm `(s, r)` — lưu ý `curvespace::encode` (P06) trả `q = Ẽ(y)`, nên N13 lấy `y = Ẽ⁻¹(q)` hoặc gọi bước tuyến tính DRT trực tiếp để không áp OETF hai lần. Tiếp: `y₇ = M_2020→709 y` (ma trận P04); `y_c = clamp01(y₇)`; `ρ = y₇ − y_c`; `e = OETF_sRGB(y_c)`. Giải: `y' = M_709→2020 (EOTF(ô) + ρ)`, rồi `curvespace::decode(drt, Ẽ(y'), Residual{s, r})` (hoặc bước giải ngược tuyến tính tương đương). LUT đồng nhất ⇒ ô = e ⇒ y' = y chính xác (ρ trả lại) ⇒ x' = x.
 - `display_rec709_g24`: như trên với OETF `y^(1/2,4)`.
 - `scene_log_literaw`: log2 quanh 0,1845, 16 stop (−10…+6 EV); `δ_c = log2(max(x_c,2⁻²⁰)/0,1845) + 10 − 16·e_c` (phần vượt kẹp). Kênh x_c ≤ 0: e_c = 0, lưu `x_c` để trả lại: x'_c = 0,1845·2^(16ô_c −10) − 0,1845·2^(−10) + x_c (khi ô_c = 0 ⇒ x'_c = x_c). Dùng cho look nội bộ (film sim), không mặc định cho LUT nhập.
 
@@ -95,9 +95,9 @@ Tái tạo chính xác hàm affine (tính chất tứ diện). GPU dùng `textur
 
 ## 5. Rollout
 - Feature flag `look.lut` mặc định bật khi parity + golden xanh; LUT nhập được lưu trước khi flag bật (không mất dữ liệu).
-- Không đổi schema params (P02 v1).
+- Không đổi schema params (P02 `params/2` đã có đủ `look.{lut_id, amount, skin_protect, film_sim, skin_protect_scope}` sau CHG-007).
 
 ## 6. Rủi ro & spike
-- S-P08-1 (Opus, 0,5 ngày): đo ΔE resample 129→65 và tiết kiệm VRAM; quyết định Q-P08-01.
+- S-P08-1 (Opus, 0,5 ngày, hạng mục verification): đo ΔE resample 129→65 và xác minh VRAM trên GPU thật (Q-P08-01 đã chốt native tới 65³ theo DEC-060).
 - Rủi ro: tetrahedral GPU với `textureLoad` 8 lần/pixel — đo ở Tier C; nếu > ngân sách, dùng LUT 33³ cho preview @L≥2 (export luôn native).
 - Rủi ro: LUT kỳ vọng ảnh camera Rec.709 → kết quả khác ứng dụng khác (tài liệu hóa ở guide).
