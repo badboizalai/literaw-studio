@@ -102,6 +102,7 @@ fn size_table() {
         (4, 3, le(2), false, (2, 2)),
         (5, 3, le(2), false, (2, 1)),
         (6000, 1, wh(1, 1), false, (1, 1)),
+        (7783, 1, le(1), false, (1, 1)),
     ];
     assert!(rows.len() >= 60, "table has {} rows", rows.len());
     for (i, (w, h, mode, allow, want)) in rows.into_iter().enumerate() {
@@ -121,7 +122,8 @@ proptest! {
         let (ol, os) = if landscape { (w, h) } else { (h, w) };
         prop_assert_eq!(ol, px);
         prop_assert!(os >= 1);
-        let exact = f64::from(short) * f64::from(px) / f64::from(long);
+        // Sides are clamped to at least 1 px, which wins over the half-pixel bound.
+        let exact = (f64::from(short) * f64::from(px) / f64::from(long)).max(1.0);
         prop_assert!((f64::from(os) - exact).abs() <= 0.5 + 1e-9);
     }
 
