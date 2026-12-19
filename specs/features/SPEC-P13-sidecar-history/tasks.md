@@ -137,7 +137,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-IO-004 (nhánh lưu dự phòng + mở lại)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress — đã có `write_fallback` / `load_with_fallback` + test `tests/sidecar_fallback.rs`; chưa chạy local (thiếu cmake/zlib/jpeg để build libraw-sys), chờ CI xác nhận.
 
 ## T-P13-14 — Snapshot CRUD + restore là entry History + "Về ảnh gốc"
 - **Refs:** REQ-P13-21, REQ-P13-22, AC-P13-17
