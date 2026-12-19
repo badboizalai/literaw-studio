@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://literaw.studio/schemas/geom_ipc.v1.json",
   "title": "Geometry/Optics IPC (SPEC-P10)",
-  "description": "Tham số/kết quả lệnh IPC P10 (tauri-specta sinh TS từ kiểu Rust — DEC-012). Toạ độ view: pixel ảnh đầu ra (khung V, trước resize P12); toạ độ source: pixel khung S.",
+  "description": "Tham số/kết quả lệnh IPC P10 (tauri-specta sinh TS từ kiểu Rust — DEC-012, DEC-162). geom_rotate trả ParamsVersion (SPEC-F04); geom_fit_crop trả CropRect. Toạ độ view: pixel ảnh khung V (trước resize P12; với preview là kích thước hiển thị khung V); toạ độ source: pixel khung S.",
   "$defs": {
     "Point": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
     "GeomMapRequest": {
@@ -70,6 +70,23 @@
       "required": ["sessionId"],
       "additionalProperties": false,
       "properties": { "sessionId": { "type": "string" }, "mount": { "type": ["string", "null"] }, "query": { "type": ["string", "null"], "maxLength": 128 } }
+    },
+    "LensProfileItem": {
+      "type": "object",
+      "required": ["profileId", "displayName"],
+      "additionalProperties": false,
+      "properties": {
+        "profileId": { "type": "string", "pattern": "^lf:[A-Za-z0-9 ._()+/-]{1,128}$" },
+        "displayName": { "type": "string" }
+      }
+    },
+    "LensListResponse": {
+      "type": "object",
+      "required": ["profiles"],
+      "additionalProperties": false,
+      "properties": {
+        "profiles": { "type": "array", "items": { "$ref": "#/$defs/LensProfileItem" } }
+      }
     }
   }
 }
