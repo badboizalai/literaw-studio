@@ -19,7 +19,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-DET-005 (size_of + offset naga reflect; schema = contract)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #110)
 
 ## T-P09-02 — À trous B3 + biến đổi đối lập + co hệ số (CPU)
 - **Refs:** REQ-P09-01, REQ-P09-02, REQ-P09-04, REQ-P09-15, AC-P09-01, plan §2.3, §2.5
