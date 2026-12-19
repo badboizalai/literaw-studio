@@ -2350,6 +2350,7 @@ dependencies = [
  "literaw-preset",
  "literaw-telemetry",
  "proptest",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "specta",
@@ -2396,6 +2397,7 @@ dependencies = [
  "schemars 1.2.3",
  "serde",
  "serde_json",
+ "specta",
  "thiserror 2.0.21",
 ]
 
