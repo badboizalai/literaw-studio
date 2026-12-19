@@ -18,7 +18,7 @@ date:
 | AC-P09-07 | REQ-P09-12 | TC-INT-DET-002 | Chưa chạy | |
 | AC-P09-08 | REQ-P09-13, -14, -15 | TC-INT-PIPE-005, TC-INT-PIPE-009, TC-INT-PIPE-019, TC-GOLD-DET-002 | Chưa chạy | |
 | AC-P09-09 | REQ-P09-16 | TC-PERF-DET-001 | Chưa chạy | |
-| (contract) | uniform layout | TC-UNIT-DET-005 | Chưa chạy | |
+| (contract) | uniform layout | TC-UNIT-DET-005 | Đạt (Linux: naga layout test + scratch-crate unit tests; literaw-core chưa build được trên host do thiếu cmake) | `crates/literaw-gpu/tests/detail_layout.rs` |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |

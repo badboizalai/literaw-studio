@@ -1,6 +1,8 @@
 //! Node pipeline (SPEC-P03, SPEC-P05).
 pub mod demosaic;
+pub mod denoise;
 pub mod exposure;
 pub mod presence;
+pub mod sharpen;
 pub mod tone;
 pub mod wb;
