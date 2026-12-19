@@ -125,7 +125,8 @@ export async function benchAppPing(
     mean_ms: Number(mean.toFixed(4)),
     budget_p95_ms: 1.0,
     budget_p99_ms: 3.0,
-    passed: p95 <= 1.0 && p99 <= 3.0,
+    // node-harness never calls app_ping, so it cannot pass TC-PERF-IPC-001.
+    passed: mode === "tauri-webview" && p95 <= 1.0 && p99 <= 3.0,
   };
 }
 
