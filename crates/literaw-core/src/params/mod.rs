@@ -278,15 +278,15 @@ section!(
 section!(
     #[schemars(extend("x-literaw" = {"node": "N09"}))]
     Parametric {
-        #[schemars(range(min = -100, max = 100), extend("x-literaw" = {"node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.parametric", "tier": "advanced", "amount": "lerp"}))]
+        #[schemars(range(min = -100, max = 100), extend("x-literaw" = {"node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.param_highlights", "tier": "advanced", "amount": "lerp"}))]
         highlights: i16 = 0,
-        #[schemars(range(min = -100, max = 100), extend("x-literaw" = {"node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.parametric", "tier": "advanced", "amount": "lerp"}))]
+        #[schemars(range(min = -100, max = 100), extend("x-literaw" = {"node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.param_lights", "tier": "advanced", "amount": "lerp"}))]
         lights: i16 = 0,
-        #[schemars(range(min = -100, max = 100), extend("x-literaw" = {"node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.parametric", "tier": "advanced", "amount": "lerp"}))]
+        #[schemars(range(min = -100, max = 100), extend("x-literaw" = {"node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.param_darks", "tier": "advanced", "amount": "lerp"}))]
         darks: i16 = 0,
-        #[schemars(range(min = -100, max = 100), extend("x-literaw" = {"node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.parametric", "tier": "advanced", "amount": "lerp"}))]
+        #[schemars(range(min = -100, max = 100), extend("x-literaw" = {"node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.param_shadows", "tier": "advanced", "amount": "lerp"}))]
         shadows: i16 = 0,
-        #[schemars(schema_with = "splits_schema", extend("x-literaw" = {"node": "N09", "neutral": [0.25, 0.5, 0.75], "i18n": "edit.curve.parametric", "tier": "advanced", "amount": "discrete", "constraint": "strictly_increasing"}))]
+        #[schemars(schema_with = "splits_schema", extend("x-literaw" = {"node": "N09", "neutral": [0.25, 0.5, 0.75], "i18n": "edit.curve.param_splits", "tier": "advanced", "amount": "discrete", "constraint": "strictly_increasing"}))]
         splits: [f32; 3] = [0.25, 0.5, 0.75]
     }
 );

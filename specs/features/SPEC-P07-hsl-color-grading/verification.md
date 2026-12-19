@@ -23,7 +23,7 @@ date:
 | AC-P07-12 | REQ-P07-16 | TC-UNIT-HSL-005 | Chưa chạy | |
 | AC-P07-13 | REQ-P07-17 | TC-INT-PIPE-004, TC-GOLD-HSL-002, TC-GOLD-CG-002 | Chưa chạy | |
 | AC-P07-14 | REQ-P07-18 | TC-PERF-HSL-001 | Chưa chạy | |
-| (contract) | uniform layout | TC-UNIT-HSL-006 | Chưa chạy | |
+| (contract) | uniform layout | TC-UNIT-HSL-006 | Một phần: naga offset 224/96 (`hsl_layout.rs`) pass; unit core `is_identity`/size chưa chạy (cần cmake/libraw ở máy này) | T-P07-01 |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |

@@ -249,7 +249,7 @@ pub struct DevDegraded { pub session_id: String, pub reason: DegradeReason }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum DegradeReason { GpuLost, CpuFallback, LowMemory }
+pub enum DegradeReason { GpuLost, CpuFallback, LowMemory, GpuSwitch, LutMissing, AiUnavailable }
 
 // ───────────────────────────── Kênh nhị phân (Channel<Bin>) ─────────────────────────────
 

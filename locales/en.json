@@ -231,6 +231,36 @@
       }
     },
     "curve": {
+      "param_highlights": {
+        "label": "Curve highlights",
+        "tooltip_short": "Adjusts the brightest region of the parametric curve.",
+        "tooltip_long": "Raises or lowers only the brightest region of the curve. When to use: Recover near-clipped areas or make highlights stand out. Typical values: −20 to +20. Watch out: Strong boosts lose detail in white dresses and shiny skin.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "param_lights": {
+        "label": "Curve lights",
+        "tooltip_short": "Adjusts the upper midtones of the parametric curve.",
+        "tooltip_long": "Raises or lowers the upper midtones, where skin usually sits. When to use: Brighten faces with little effect on the brightest points. Typical values: −20 to +20. Watch out: Too much flattens skin and loses shape.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "param_darks": {
+        "label": "Curve darks",
+        "tooltip_short": "Adjusts the lower midtones of the parametric curve.",
+        "tooltip_long": "Raises or lowers lower midtones such as hair, dark clothes and backgrounds. When to use: Open up gently or add density. Typical values: −20 to +20. Watch out: Lifting a lot washes out the image and lowers contrast.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "param_shadows": {
+        "label": "Curve shadows",
+        "tooltip_short": "Adjusts the darkest region of the parametric curve.",
+        "tooltip_long": "Raises or lowers only the darkest region of the curve. When to use: Recover shadow detail or deepen blacks. Typical values: −20 to +20. Watch out: Lifting a lot reveals noise.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "param_splits": {
+        "label": "Region splits",
+        "tooltip_short": "Moves the boundaries between the 4 parametric curve regions.",
+        "tooltip_long": "Three split points set which tones each of Highlights, Lights, Darks and Shadows affects. When to use: The tones you need sit away from the 25/50/75 % defaults. Typical values: Keep defaults, or move ±5–10 %. Watch out: Very narrow regions give harsh tone transitions.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
       "point": {
         "label": "Point curve",
         "tooltip_short": "Drag the curve to shape light/dark and create film looks.",

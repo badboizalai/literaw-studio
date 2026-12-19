@@ -204,3 +204,14 @@ fn session_versions_concurrent_monotonicity() {
     assert_eq!(all, expected);
     assert_eq!(versions.current("shared"), 200);
 }
+
+// CHG-0023: wire values of the degrade reasons added by CHG-0017/CHG-0018.
+#[test]
+fn degrade_reason_lut_missing_and_ai_unavailable_wire_values() {
+    for (reason, wire) in [
+        (DegradeReason::LutMissing, "lut_missing"),
+        (DegradeReason::AiUnavailable, "ai_unavailable"),
+    ] {
+        assert_eq!(serde_json::to_value(reason).expect("serialize"), wire);
+    }
+}
