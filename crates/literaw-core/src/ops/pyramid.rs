@@ -3,6 +3,8 @@
 //! Kernel 5-tap `[1 4 6 4 1]/16`, tách được, biên kẹp (clamp-to-edge). Mức `j+1` lấy mẫu
 //! pixel chẵn của mức `j` ⇒ kích thước `⌈n/2⌉`; pixel `i` ở mức `j` ứng với pixel `i·2^j` ở L0.
 
+const K5: [f32; 5] = [1.0 / 16.0, 4.0 / 16.0, 6.0 / 16.0, 4.0 / 16.0, 1.0 / 16.0];
+
 /// Ảnh một kênh f32, hàng nối tiếp (`data[y·w + x]`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plane {
@@ -14,59 +16,112 @@ pub struct Plane {
 impl Plane {
     #[must_use]
     pub fn new(w: usize, h: usize, v: f32) -> Self {
-        todo!()
+        Self {
+            w,
+            h,
+            data: vec![v; w * h],
+        }
     }
 
     #[must_use]
     pub fn from_fn(w: usize, h: usize, f: impl Fn(usize, usize) -> f32) -> Self {
-        todo!()
+        let data = (0..h)
+            .flat_map(|y| (0..w).map(move |x| (x, y)))
+            .map(|(x, y)| f(x, y));
+        Self {
+            w,
+            h,
+            data: data.collect(),
+        }
     }
 
     #[must_use]
     pub fn at(&self, x: usize, y: usize) -> f32 {
-        todo!()
+        self.data[y * self.w + x]
     }
 
     #[must_use]
     pub fn map(&self, f: impl Fn(f32) -> f32) -> Self {
-        todo!()
+        Self {
+            w: self.w,
+            h: self.h,
+            data: self.data.iter().map(|&v| f(v)).collect(),
+        }
     }
 
     /// Cắt vùng `[x0, x0+w) × [y0, y0+h)` (phải nằm trong ảnh).
     #[must_use]
     pub fn crop(&self, x0: usize, y0: usize, w: usize, h: usize) -> Self {
-        todo!()
+        Self::from_fn(w, h, |x, y| self.at(x0 + x, y0 + y))
     }
+}
+
+/// Chỉ số `i + off` kẹp vào `[0, n)`.
+fn clamp_idx(i: usize, off: isize, n: usize) -> usize {
+    i.saturating_add_signed(off).min(n - 1)
 }
 
 /// Làm mờ 5-tap rồi lấy mẫu pixel chẵn: `w × h → ⌈w/2⌉ × ⌈h/2⌉`.
 #[must_use]
 pub fn downsample(p: &Plane) -> Plane {
-    todo!()
+    let (w2, h2) = (p.w.div_ceil(2), p.h.div_ceil(2));
+    let tap = |n: usize, i: usize, f: &dyn Fn(usize) -> f32| -> f32 {
+        (-2..=2_isize)
+            .zip(K5)
+            .map(|(o, k)| k * f(clamp_idx(2 * i, o, n)))
+            .sum()
+    };
+    let tmp = Plane::from_fn(w2, p.h, |x, y| tap(p.w, x, &|i| p.at(i, y)));
+    Plane::from_fn(w2, h2, |x, y| tap(p.h, y, &|i| tmp.at(x, i)))
 }
 
 /// Chèn 0 + lọc `2·[1 4 6 4 1]/16` mỗi chiều về kích thước `w × h` (giữ hằng số).
 #[must_use]
 pub fn expand(p: &Plane, w: usize, h: usize) -> Plane {
-    todo!()
+    // Pixel mịn `x` lấy các mẫu thô `(x + o)/2` với `x + o` chẵn: x chẵn ⇒ [1 6 1]/8, lẻ ⇒ [1 1]/2.
+    let tap = |n: usize, x: usize, f: &dyn Fn(usize) -> f32| -> f32 {
+        (-2..=2_isize)
+            .zip(K5)
+            .filter(|&(o, _)| (x.cast_signed() + o) % 2 == 0)
+            .map(|(o, k)| {
+                let i = ((x.cast_signed() + o).max(0) / 2).cast_unsigned();
+                2.0 * k * f(i.min(n - 1))
+            })
+            .sum()
+    };
+    let tmp = Plane::from_fn(w, p.h, |x, y| tap(p.w, x, &|i| p.at(i, y)));
+    Plane::from_fn(w, h, |x, y| tap(p.h, y, &|i| tmp.at(x, i)))
 }
 
 /// `G_0 = p`, `G_{j+1} = downsample(G_j)`; trả `levels + 1` mức.
 #[must_use]
 pub fn gaussian_pyramid(p: &Plane, levels: usize) -> Vec<Plane> {
-    todo!()
+    let mut g = vec![p.clone()];
+    for j in 0..levels {
+        g.push(downsample(&g[j]));
+    }
+    g
 }
 
 /// `Lap_j = G_j − expand(G_{j+1})` (cần `j + 1 < g.len()`).
 #[must_use]
 pub fn laplacian(g: &[Plane], j: usize) -> Plane {
-    todo!()
+    let up = expand(&g[j + 1], g[j].w, g[j].h);
+    Plane {
+        w: up.w,
+        h: up.h,
+        data: g[j].data.iter().zip(&up.data).map(|(a, b)| a - b).collect(),
+    }
 }
 
 /// Ghép lại: `cur = top`; từ mức thô xuống mịn `cur = expand(cur) + laps[j]`.
 #[must_use]
 pub fn collapse(laps: &[Plane], top: Plane) -> Plane {
-    todo!()
+    laps.iter().rev().fold(top, |cur, lap| {
+        let mut up = expand(&cur, lap.w, lap.h);
+        up.data.iter_mut().zip(&lap.data).for_each(|(u, d)| *u += d);
+        up
+    })
 }
 
 #[cfg(test)]

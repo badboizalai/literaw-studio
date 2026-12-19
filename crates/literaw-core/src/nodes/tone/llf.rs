@@ -2,6 +2,8 @@
 //! Aubry et al. 2014), plan §4.5, REQ-P05-12.
 //!
 //! Đầu vào/ra là log-luminance: `ℓ → ℓ1` (bước Δ_hs); `ℓ2, ℓ3` vẫn dùng `ToneResolved::pointwise`.
+// Tên một chữ cái theo ký hiệu plan §4.5 (ℓ, G, γ, k, …).
+#![allow(clippy::many_single_char_names)]
 
 use super::{ToneConsts, ToneResolved};
 use crate::ops::pyramid::{Plane, collapse, gaussian_pyramid, laplacian};
@@ -26,19 +28,75 @@ pub const LLF_CONSTS_V1: LlfConsts = LlfConsts {
 /// Số mức Laplacian `J` cho ảnh `w × h`.
 #[must_use]
 pub fn levels(w: usize, h: usize, c: &LlfConsts) -> usize {
-    todo!()
+    let q = w.min(h) / c.min_top;
+    if q == 0 { 0 } else { q.ilog2() as usize }
+}
+
+/// Mức tham chiếu `γ_k` đều trên `llf_range` (plan §4.5).
+#[allow(clippy::cast_precision_loss)]
+fn gamma(kk: u32, k: &ToneConsts) -> f32 {
+    let (lo, hi) = k.llf_range;
+    lo + kk as f32 * (hi - lo) / (k.llf_k - 1) as f32
+}
+
+/// Trọng số nội suy tuyến tính (hat) của `γ_kk` tại `g`; `g` kẹp vào `llf_range` để Σ_k = 1.
+#[allow(clippy::cast_precision_loss)]
+fn hat(g: f32, kk: u32, k: &ToneConsts) -> f32 {
+    let (lo, hi) = k.llf_range;
+    let u = (g.clamp(lo, hi) - lo) / (hi - lo) * (k.llf_k - 1) as f32;
+    (1.0 - (u - kk as f32).abs()).max(0.0)
+}
+
+/// `r(i; γ)`: gần γ nhận offset của nền Δ_hs(γ), xa γ nhận Δ_hs(i) của chính nó.
+fn remap(i: f32, gamma: f32, t: &ToneResolved, k: &ToneConsts) -> f32 {
+    let d = i - gamma;
+    let wgt = (-(d * d) / (2.0 * k.llf_sigma_r * k.llf_sigma_r)).exp();
+    i + t.delta_hs(gamma, k) * wgt + t.delta_hs(i, k) * (1.0 - wgt)
+}
+
+/// `L_out_j = Σ_k hat_k(G_j(ℓ)) · Lap_j(r(ℓ; γ_k))` cho `j ∈ [lo, g.len() − 1)`.
+fn remapped_laplacians(
+    l: &Plane,
+    g: &[Plane],
+    lo: usize,
+    t: &ToneResolved,
+    k: &ToneConsts,
+) -> Vec<Plane> {
+    let n = g.len() - 1;
+    let mut out: Vec<Plane> = g[lo..n].iter().map(|p| Plane::new(p.w, p.h, 0.0)).collect();
+    for kk in 0..k.llf_k {
+        let gm = gamma(kk, k);
+        let gr = gaussian_pyramid(&l.map(|i| remap(i, gm, t, k)), n);
+        for (j, acc) in (lo..n).zip(out.iter_mut()) {
+            let lap = laplacian(&gr, j);
+            for ((a, &d), &gj) in acc.data.iter_mut().zip(&lap.data).zip(&g[j].data) {
+                *a += hat(gj, kk, k) * d;
+            }
+        }
+    }
+    out
+}
+
+/// `L_out_J = G_J + Δ_hs(G_J)`.
+fn top(g_top: &Plane, t: &ToneResolved, k: &ToneConsts) -> Plane {
+    g_top.map(|v| v + t.delta_hs(v, k))
 }
 
 /// ℓ1 toàn ảnh (tham chiếu).
 #[must_use]
 pub fn llf(l: &Plane, t: &ToneResolved, k: &ToneConsts, c: &LlfConsts) -> Plane {
-    todo!()
+    let g = gaussian_pyramid(l, levels(l.w, l.h, c));
+    let laps = remapped_laplacians(l, &g, 0, t, k);
+    collapse(&laps, top(&g[g.len() - 1], t, k))
 }
 
 /// Phần thô toàn ảnh (mức `≥ tile_coarse_level`) đã ghép về mức đó — dùng chung cho mọi tile.
 #[must_use]
 pub fn llf_coarse(l: &Plane, t: &ToneResolved, k: &ToneConsts, c: &LlfConsts) -> Plane {
-    todo!()
+    let n = levels(l.w, l.h, c);
+    let g = gaussian_pyramid(l, n);
+    let laps = remapped_laplacians(l, &g, c.tile_coarse_level.min(n), t, k);
+    collapse(&laps, top(&g[n], t, k))
 }
 
 /// ℓ1 cho tile `[x0, x0+w) × [y0, y0+h)`: mức mịn tính trên tile + halo, mức thô lấy từ `coarse`.
@@ -52,7 +110,18 @@ pub fn llf_tile(
     k: &ToneConsts,
     c: &LlfConsts,
 ) -> Plane {
-    todo!()
+    let lc = c.tile_coarse_level.min(levels(l.w, l.h, c));
+    let a = 1 << lc;
+    // Gốc vùng chia hết cho 2^lc ⇒ lưới mọi mức của vùng trùng lưới toàn ảnh.
+    let rx0 = x0.saturating_sub(c.tile_halo) / a * a;
+    let ry0 = y0.saturating_sub(c.tile_halo) / a * a;
+    let rx1 = (x0 + w + c.tile_halo).min(l.w);
+    let ry1 = (y0 + h + c.tile_halo).min(l.h);
+    let region = l.crop(rx0, ry0, rx1 - rx0, ry1 - ry0);
+    let g = gaussian_pyramid(&region, lc);
+    let laps = remapped_laplacians(&region, &g, 0, t, k);
+    let base = coarse.crop(rx0 / a, ry0 / a, g[lc].w, g[lc].h);
+    collapse(&laps, base).crop(x0 - rx0, y0 - ry0, w, h)
 }
 
 #[cfg(test)]
