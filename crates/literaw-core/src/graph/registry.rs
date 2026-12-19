@@ -1,6 +1,7 @@
 //! Static `NodeRegistry` for N00–N20 (excluding unused N03), N04N, N04R, N10D, and A01–A05
 //! (REQ-P02-09, REQ-P02-22, REQ-P02-23).
 
+use crate::graph::cache::Roi;
 use crate::params::{DevelopParams, HlReconstruct};
 
 /// Validated node identifier matching `^(N\d{2}[DNR]?|A\d{2})$` (REQ-P02-23).
@@ -440,4 +441,110 @@ pub static NODE_REGISTRY: NodeRegistry = NodeRegistry {
 #[must_use]
 pub fn default_registry() -> &'static NodeRegistry {
     &NODE_REGISTRY
+}
+
+// ───────────────────── N04R Heal per-op dirty & keys (CHG-006) ─────────────────────
+
+/// Algorithm version for N04R per-op patch keys, aligned with SPEC-M06 `heal_types::HEAL_IMPL_VERSION`.
+pub const HEAL_IMPL_VERSION: u32 = 1;
+
+/// Per-op inputs for N04R chained cache key computation (REQ-P02-40, SPEC-M06 REQ-M06-12).
+#[derive(Debug, Clone, Copy)]
+pub struct HealOpKeyInput<'a> {
+    pub roi: Roi,
+    pub params_canonical: &'a [u8],
+    pub model_ref: Option<&'a str>,
+}
+
+/// Returns `true` iff two non-empty ROIs have a non-empty intersection (overflow-safe).
+#[must_use]
+pub fn roi_intersects(a: Roi, b: Roi) -> bool {
+    if a.w == 0 || a.h == 0 || b.w == 0 || b.h == 0 {
+        return false;
+    }
+    let a_right = u64::from(a.x) + u64::from(a.w);
+    let a_bottom = u64::from(a.y) + u64::from(a.h);
+    let b_right = u64::from(b.x) + u64::from(b.w);
+    let b_bottom = u64::from(b.y) + u64::from(b.h);
+    u64::from(a.x) < b_right
+        && u64::from(b.x) < a_right
+        && u64::from(a.y) < b_bottom
+        && u64::from(b.y) < a_bottom
+}
+
+/// Computes the sorted indices of heal ops invalidated when `changed_indices` change
+/// (REQ-P02-40, AC-P02-23, CHG-006).
+///
+/// Ops execute sequentially in index order: changing op `k` invalidates `k` and any
+/// subsequent op `i > k` whose ROI overlaps (directly or transitively) with a dirty
+/// preceding op. Earlier ops (`j < k`) and disjoint later ops remain clean.
+#[must_use]
+pub fn heal_dirty_ops(rois: &[Roi], changed_indices: &[usize]) -> Vec<usize> {
+    let mut dirty = vec![false; rois.len()];
+    for &k in changed_indices {
+        if let Some(slot) = dirty.get_mut(k) {
+            *slot = true;
+        }
+    }
+
+    let mut out = Vec::new();
+    for i in 0..rois.len() {
+        if !dirty[i]
+            && out
+                .iter()
+                .any(|&j: &usize| roi_intersects(rois[j], rois[i]))
+        {
+            dirty[i] = true;
+        }
+        if dirty[i] {
+            out.push(i);
+        }
+    }
+    out
+}
+
+/// Per-op N04R patch cache key matching SPEC-M06 `heal_types::patch_key` (REQ-P02-40, REQ-M06-12).
+///
+/// `prior` holds the keys of earlier ops (`j < k`) whose ROI intersects op `k`, in ascending order.
+#[must_use]
+pub fn heal_patch_key(
+    upstream: &[u8; 32],
+    params_canonical: &[u8],
+    prior: &[[u8; 32]],
+    model_ref: Option<&str>,
+) -> [u8; 32] {
+    let mut h = blake3::Hasher::new();
+    h.update(&HEAL_IMPL_VERSION.to_le_bytes());
+    h.update(upstream);
+    h.update(params_canonical);
+    for k in prior {
+        h.update(k);
+    }
+    if let Some(m) = model_ref {
+        h.update(m.as_bytes());
+    }
+    *h.finalize().as_bytes()
+}
+
+/// Computes chained per-op cache keys for an ordered slice of N04R heal ops (REQ-P02-40).
+#[must_use]
+pub fn heal_op_keys(upstream: &[u8; 32], ops: &[HealOpKeyInput<'_>]) -> Vec<[u8; 32]> {
+    let mut keys: Vec<[u8; 32]> = Vec::with_capacity(ops.len());
+    let mut prior: Vec<[u8; 32]> = Vec::new();
+
+    for (i, op) in ops.iter().enumerate() {
+        prior.clear();
+        for (j, prev) in ops[..i].iter().enumerate() {
+            if roi_intersects(prev.roi, op.roi) {
+                prior.push(keys[j]);
+            }
+        }
+        keys.push(heal_patch_key(
+            upstream,
+            op.params_canonical,
+            &prior,
+            op.model_ref,
+        ));
+    }
+    keys
 }
