@@ -1,7 +1,15 @@
 //! IPC SPEC-P10 (kiểu, không chứa `u64`/`i64` — DEC-162). Command đăng ký ở `ipc::commands` ở task sau.
 
-use literaw_core::geom::CropRect;
+use std::time::Instant;
+
+use literaw_core::geom::crop::rotate_crop;
+use literaw_core::geom::{CropRect, Orientation};
 use literaw_core::optics::LensMatchReason;
+use literaw_core::params::Aspect;
+use literaw_io::sidecar::{ParamChangeLite, SidecarDoc};
+
+use super::error::{ErrorCode, IpcError};
+use super::events::{ParamsVersion, SessionVersions};
 
 #[derive(
     Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema, specta::Type,
@@ -75,6 +83,214 @@ pub struct LensListResponse {
 pub struct GeomFitCropResponse {
     pub crop: CropRect,
     pub reason: Option<LensMatchReason>,
+}
+
+/// REQ-P10-09: quay (`delta`, theo chiều kim đồng hồ) rồi lật ảnh đang hiển thị; `rotate`,
+/// `flip_h`, crop, θ, tỉ lệ và phối cảnh đổi trong đúng một entry History.
+///
+/// Chưa đăng ký thành `#[tauri::command]`: core chưa có kho phiên giữ `SidecarDoc`.
+///
+/// # Errors
+/// `E_INVALID_ARG` nếu `delta` ∉ {0, 90, 180, 270}.
+pub fn geom_rotate(
+    doc: &mut SidecarDoc,
+    versions: &SessionVersions,
+    req: &GeomRotateRequest,
+    now: Instant,
+) -> Result<ParamsVersion, IpcError> {
+    if !matches!(req.delta, 0 | 90 | 180 | 270) {
+        return Err(IpcError::new(ErrorCode::InvalidArg));
+    }
+    let quarters = u8::try_from(req.delta / 90).unwrap_or(0);
+    let current = versions.current(&req.session_id);
+    let before = doc.params.to_sparse_json(doc.source.kind);
+    let mut target = doc.params.clone();
+    let geo = &mut target.geometry;
+
+    let omega = |quarters: u8, flip: bool| {
+        let r = Orientation::rotate_cw(quarters);
+        if flip {
+            Orientation::flip_h().compose(r)
+        } else {
+            r
+        }
+    };
+    let from = omega(u8::try_from(geo.rotate / 90).unwrap_or(0), geo.flip_h);
+    let flip_v = Orientation::rotate_cw(2).compose(Orientation::flip_h());
+    let mut to = Orientation::rotate_cw(quarters).compose(from);
+    // Phối cảnh sống trên khung O nên đi theo cùng phép biến đổi.
+    let p = &mut geo.perspective;
+    for _ in 0..quarters {
+        (p.v, p.h) = (-p.h, p.v);
+    }
+    if req.flip_h {
+        to = Orientation::flip_h().compose(to);
+        (p.h, p.rotate) = (-p.h, -p.rotate);
+    }
+    if req.flip_v {
+        to = flip_v.compose(to);
+        (p.v, p.rotate) = (-p.v, -p.rotate);
+    }
+    if to == from {
+        return Ok(ParamsVersion {
+            params_version: current,
+        });
+    }
+    // Ω người dùng luôn viết được dạng F^f·R^r (8 phần tử D4).
+    for (r, f) in (0..4u8).flat_map(|r| [(r, false), (r, true)]) {
+        if omega(r, f) == to {
+            (geo.rotate, geo.flip_h) = (u16::from(r) * 90, f);
+        }
+    }
+
+    let c = &geo.crop;
+    let new = rotate_crop(
+        &CropRect {
+            x: c.x.into(),
+            y: c.y.into(),
+            w: c.w.into(),
+            h: c.h.into(),
+            angle_deg: c.angle.into(),
+        },
+        from,
+        to,
+    );
+    #[allow(clippy::cast_possible_truncation)] // tham số lưu f32
+    {
+        geo.crop.x = new.x as f32;
+        geo.crop.y = new.y as f32;
+        geo.crop.w = new.w as f32;
+        geo.crop.h = new.h as f32;
+        geo.crop.angle = new.angle_deg as f32;
+    }
+    if to.compose(from.inverse()).swaps_axes() {
+        geo.crop.aspect = transposed(geo.crop.aspect);
+    }
+
+    let change = ParamChangeLite {
+        changed_paths: vec!["/geometry".to_owned()],
+        before,
+        after: target.to_sparse_json(doc.source.kind),
+        label: Some("edit.crop.rotate_flip".to_owned()),
+        // Khóa riêng từng lần gọi: không để History gộp hai lần quay thành một bước undo.
+        coalesce_key: Some(format!("geom_rotate:{current}")),
+        source: "ui",
+    };
+    doc.history.record(&change, now);
+    doc.params = target;
+    Ok(versions.next(&req.session_id))
+}
+
+/// Tỉ lệ a:b → b:a khi khung quay 90°, nếu không `output_size` sẽ cắt lại nội dung.
+fn transposed(a: Aspect) -> Aspect {
+    match a {
+        Aspect::R4x5 => Aspect::R5x4,
+        Aspect::R5x4 => Aspect::R4x5,
+        Aspect::R3x2 => Aspect::R2x3,
+        Aspect::R2x3 => Aspect::R3x2,
+        Aspect::R4x3 => Aspect::R3x4,
+        Aspect::R3x4 => Aspect::R4x3,
+        Aspect::R16x9 => Aspect::R9x16,
+        Aspect::R9x16 => Aspect::R16x9,
+        Aspect::Free | Aspect::Original | Aspect::R1x1 | Aspect::Custom => a,
+    }
+}
+
+// TC-UNIT-GEO-001: `geom_rotate` — một patch, undo một bước, crop/tỉ lệ/phối cảnh đi cùng.
+#[cfg(test)]
+mod rotate_tests {
+    use super::*;
+    use literaw_core::params::{DevelopParams, SourceKind};
+    use literaw_io::sidecar::{History, Meta, SIDECAR_SCHEMA_VERSION, SourceInfo};
+
+    fn doc() -> SidecarDoc {
+        let mut params = DevelopParams::defaults_for(SourceKind::Raw);
+        let g = &mut params.geometry;
+        (g.crop.x, g.crop.y, g.crop.w, g.crop.h) = (0.1, 0.25, 0.4, 0.3);
+        g.crop.angle = 7.0;
+        g.crop.aspect = Aspect::R3x2;
+        (g.perspective.v, g.perspective.h, g.perspective.rotate) = (10, 20, 3.0);
+        SidecarDoc {
+            raw: serde_json::Value::Object(serde_json::Map::new()),
+            schema_version_on_disk: SIDECAR_SCHEMA_VERSION,
+            process_version: 1,
+            source: SourceInfo {
+                filename: "IMG_0001.CR3".to_owned(),
+                size: 1,
+                fast_hash: "0123456789abcdef".to_owned(),
+                kind: SourceKind::Raw,
+                camera: None,
+                orientation: None,
+                extra: serde_json::Map::new(),
+            },
+            meta: Meta::default(),
+            params,
+            history: History::default(),
+            snapshots: Vec::new(),
+        }
+    }
+
+    fn req(delta: u16, flip_h: bool, flip_v: bool) -> GeomRotateRequest {
+        GeomRotateRequest {
+            session_id: "s".into(),
+            delta,
+            flip_h,
+            flip_v,
+        }
+    }
+
+    #[test]
+    fn rotate_then_flip_is_one_undo_step_each() {
+        let (mut d, versions, now) = (doc(), SessionVersions::new(), Instant::now());
+        let start = d.params.clone();
+
+        let v = geom_rotate(&mut d, &versions, &req(90, false, false), now).expect("rotate");
+        assert_eq!(v.params_version, 1);
+        let g = &d.params.geometry;
+        assert_eq!(
+            (g.rotate, g.flip_h, g.crop.aspect),
+            (90, false, Aspect::R2x3)
+        );
+        assert_eq!((g.crop.w, g.crop.h), (0.3, 0.4));
+        assert_eq!((g.perspective.v, g.perspective.h), (-20, 10));
+        let rotated = d.params.clone();
+
+        geom_rotate(&mut d, &versions, &req(0, true, false), now).expect("flip");
+        let g = &d.params.geometry;
+        assert_eq!((g.rotate, g.flip_h, g.crop.angle), (90, true, -7.0));
+        assert_eq!((g.perspective.h, g.perspective.rotate), (-10, -3.0));
+
+        assert_eq!(d.history.len(), 2);
+        assert!(d.undo().expect("undo"));
+        assert_eq!(d.params, rotated);
+        assert!(d.undo().expect("undo"));
+        assert_eq!(d.params, start);
+    }
+
+    #[test]
+    fn four_quarter_turns_restore_params() {
+        let (mut d, versions, now) = (doc(), SessionVersions::new(), Instant::now());
+        let start = d.params.geometry.clone();
+        for _ in 0..4 {
+            geom_rotate(&mut d, &versions, &req(90, false, false), now).expect("rotate");
+        }
+        let g = &d.params.geometry;
+        assert_eq!(d.history.len(), 4);
+        assert_eq!((g.rotate, g.flip_h, g.perspective.v), (0, false, 10));
+        assert!((g.crop.x - start.crop.x).abs() < 1e-6 && (g.crop.y - start.crop.y).abs() < 1e-6);
+        assert_eq!(g.crop.aspect, start.crop.aspect);
+    }
+
+    #[test]
+    fn invalid_delta_and_noop_leave_document_untouched() {
+        let (mut d, versions, now) = (doc(), SessionVersions::new(), Instant::now());
+        let start = d.params.clone();
+        assert!(geom_rotate(&mut d, &versions, &req(45, false, false), now).is_err());
+        let v = geom_rotate(&mut d, &versions, &req(180, true, true), now).expect("noop");
+        assert_eq!(v.params_version, 0);
+        assert_eq!(d.params, start);
+        assert!(d.history.is_empty());
+    }
 }
 
 // TC-UNIT-GEO-006: tên trường IPC khớp contract `geom_ipc.schema.json` (camelCase).

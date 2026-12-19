@@ -20,7 +20,7 @@ date:
 | AC-P12-07 | REQ-P12-08, -09 | TC-GOLD-EXP-001, TC-INT-IO-009 | Chưa chạy | |
 | AC-P12-08 | REQ-P12-10 | TC-UNIT-EXP-002, TC-INT-IO-009 | Chưa chạy | |
 | AC-P12-09 | REQ-P12-11 | TC-INT-EXP-005 | Chưa chạy | |
-| AC-P12-10 | REQ-P12-12, -13 | TC-UNIT-EXP-003, TC-GOLD-EXP-002 | Chưa chạy | |
+| AC-P12-10 | REQ-P12-12, -13 | TC-UNIT-EXP-003, TC-GOLD-EXP-002 | Một phần: TC-UNIT-EXP-003 đạt (bảng 65 dòng + 3 proptest); TC-GOLD-EXP-002 chưa làm | `cargo test -p literaw-io --test export_size_table` |
 | AC-P12-11 | REQ-P12-14 | TC-GOLD-EXP-003 | Chưa chạy | |
 | AC-P12-12 | REQ-P12-15 | TC-UNIT-IO-002, TC-UNIT-EXP-004 | Chưa chạy | |
 | AC-P12-13 | REQ-P12-16 | TC-INT-IO-011, TC-E2E-EXP-001 | Chưa chạy | |
