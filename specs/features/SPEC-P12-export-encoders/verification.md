@@ -11,7 +11,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P12-01 | REQ-P12-01 | TC-UNIT-EXP-001 | Chưa chạy | |
+| AC-P12-01 | REQ-P12-01 | TC-UNIT-EXP-001 | Một phần: validate + schema đạt (4/4); trả `E_INVALID_ARG`/không tạo job chờ `exp_start` | `cargo test -p literaw-io --test export_validate` |
 | AC-P12-02 | REQ-P12-02 | TC-INT-EXP-001 | Chưa chạy | |
 | AC-P12-03 | REQ-P12-03 | TC-E2E-007, TC-INT-EXP-002 | Chưa chạy | |
 | AC-P12-04 | REQ-P12-04 | TC-INT-IO-003, TC-UNIT-IO-003 | Chưa chạy | |
