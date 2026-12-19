@@ -52,7 +52,7 @@ flowchart LR
 - **DoD:**
   - [x] B build được trên WSL + Windows CI (hoặc log lỗi phân tích nguyên nhân)
   - [x] C: kết luận "DLL được/không" có bằng chứng
-- **Trạng thái:** Done (T-F01-03)
+- **Trạng thái:** Done (PR #77)
 
 ## T-F01-04 — `literaw-raw-sys`: build.rs đa nguồn + bindgen allowlist
 - **Refs:** REQ-F01-03, REQ-F01-04, REQ-F01-09, AC-F01-03, AC-F01-04, IMP-RAW-001
