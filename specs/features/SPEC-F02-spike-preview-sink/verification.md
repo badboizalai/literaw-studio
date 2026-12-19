@@ -26,7 +26,7 @@ date:
 | AC-F02-01 | REQ-F02-01, 12 | TC-INT-SPKPRV-001 | … | … |
 | AC-F02-02 | REQ-F02-02, 03, 11 | TC-PERF-SPKPRV-001, TC-UNIT-SPKPRV-001 | TC-UNIT-SPKPRV-001: Pass · TC-PERF-SPKPRV-001: … | `spikes/preview-sink/ui/tests/stats.test.ts` (8/8 pass trên WSL + Windows: percentile p50/p95/p99, coalescing input↔khung, FPS median/p5, luật 1%, LRPF 32 B, barcode/checksum 256×256, luồng tổng hợp C3 S1; đo live Tauri chờ command Rust ở `src-tauri`) |
 | AC-F02-03 | REQ-F02-04 | TC-INT-SPKPRV-002 | … | … |
-| AC-F02-04 | REQ-F02-05, 06 | TC-INT-SPKPRV-003 | … | … |
+| AC-F02-04 | REQ-F02-05, 06 | TC-INT-SPKPRV-003 | Pass (ring B, chưa đo B') | `spikes/preview-sink/src-tauri/src/sink/shared_buffer.rs` `live::live_ring_300_frames_bit_exact` (Windows, WebView2 runtime 159.0.4402.55, controller WebView2 thô — chưa chạy qua `with_webview` của Tauri): 3 SharedBuffer tạo + post đúng 1 lần (JS thấy 3), 300 khung R2 2560×1440 tái dùng ring, **0 lỗi** (magic/gen header/lùi gen/từng pixel). Release: present copy p50/p95 = 0.93/1.42 ms, publish→release p50/p95 = 15.04/17.99 ms, 180.8 khung/s, busy retry 2136, event JSON ≤ 104 B, tạo ring 0.10 ms. Fallback `SPIKE_FORCE_NO_SHAREDBUFFER=1` và lỗi tạo → C3 + `fallback_reason`: unit test 6/6 pass (WSL + Windows); `ui/tests/sharedBuffer.test.ts` pass |
 | AC-F02-05 | REQ-F02-07 | TC-PERF-SPKPRV-002 | … | … |
 | AC-F02-06 | REQ-F02-08 | TC-INT-SPKPRV-004 | … | … |
 | AC-F02-07 | REQ-F02-09 | TC-PERF-SPKPRV-003 | … | … |
@@ -87,7 +87,7 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Câu hỏi mở Q1–Q7 → kết luận: …
-- Dependency mới đề xuất vào BOM (webview2-com/windows/qoi): …
+- Dependency mới đề xuất vào BOM (webview2-com/windows/qoi): `webview2-com` 0.39.1 — MIT; `windows` 0.62.2 — MIT OR Apache-2.0 (cùng bản tauri/wry đã kéo; `cargo deny check licenses bans` trên crate spike: ok). qoi: …
 - Việc chuyển giao: SPEC-F04 (event/command), IMP-UI-003 (FrameSource, WebGL), SPEC-P11 (độ phân giải tương tác), IMP-FND-009 (baseline bench): …
 
 ## 7. Ký duyệt

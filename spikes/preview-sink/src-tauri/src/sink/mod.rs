@@ -1,6 +1,8 @@
 //! Draft `PreviewSink` trait, 32-byte `LRPF` binary frame header, and baseline sinks
 //! (per `specs/features/SPEC-F02-spike-preview-sink/contracts/preview-sink.md`).
 
+pub mod shared_buffer;
+
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
