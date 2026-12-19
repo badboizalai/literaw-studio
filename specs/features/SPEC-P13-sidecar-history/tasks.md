@@ -127,7 +127,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-SIDE-011
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #95)
 
 ## T-P13-13 — Thư mục dự phòng `%LOCALAPPDATA%/LiteRAW/sidecars/` (Optional)
 - **Refs:** REQ-P13-24, AC-P13-11
