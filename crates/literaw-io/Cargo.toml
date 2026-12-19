@@ -20,7 +20,12 @@ tracing = "0.1"
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
 
+[[bench]]
+name = "sidecar"
+harness = false
+
 [dev-dependencies]
+criterion = "0.8"
 insta = { version = "1", features = ["json"] }
 # default features off: no HTTP/file resolver, the params schema is registered in memory.
 jsonschema = { version = "0.66", default-features = false }

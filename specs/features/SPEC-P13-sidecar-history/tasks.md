@@ -167,7 +167,7 @@ status: Draft
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** TC-UNIT-SIDE-016, TC-PERF-SIDE-001, TC-PERF-SIDE-003, TC-INT-IO-012
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (chờ: chạy fuzz, đo ngân sách ghi/sync trên Tier B)
 
 ## T-P13-17 — Model-based test IPC undo/redo 500 thao tác (UI store ↔ core) — nhận ủy quyền từ SPEC-F04
 - **Refs:** AC-P13-15, TC-INT-IPC-012, TC-UNIT-UI-004
