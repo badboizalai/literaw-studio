@@ -1,0 +1,34 @@
+# T-F04-13: Nightly IPC benchmarks on Windows (SPEC-F04 §5, AC-F04-07, IMP-FND-009).
+name: Nightly IPC Bench
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 2 * * *"
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  ipc-bench-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # TC-PERF-IPC-002 (ipc_guard overhead) & TC-PERF-IPC-003 (Channel 4 MB)
+      - run: cargo bench -p literaw-app --bench ipc_guard --locked -- --noplot
+      # TC-PERF-IPC-001 (app_ping round-trip) & TC-PERF-IPC-003 (TS frame throughput)
+      - run: node --experimental-strip-types ui/bench/ipc-roundtrip.ts --out bench-ipc-ui.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipc-bench-results
+          path: |
+            bench-ipc-ui.json
+            target/criterion/ipc_guard/**/new/estimates.json
+            target/criterion/channel_raw/**/new/estimates.json
+          retention-days: 30

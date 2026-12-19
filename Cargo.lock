@@ -2294,6 +2294,7 @@ version = "0.1.0"
 name = "literaw-app"
 version = "0.1.0"
 dependencies = [
+ "criterion",
  "futures-util",
  "literaw-core",
  "literaw-io",
@@ -2332,12 +2333,14 @@ dependencies = [
  "blake3",
  "bytemuck",
  "criterion",
+ "golden-gen",
  "jsonschema",
  "literaw-ai",
  "literaw-color",
  "literaw-gpu",
  "literaw-raw",
  "literaw-retouch",
+ "literaw-testkit",
  "naga",
  "proptest",
  "schemars 1.2.3",

@@ -11,8 +11,8 @@ date:
 |---|---|---|---|---|
 | AC-P03-01 | REQ-P03-01 | TC-UNIT-DEMOS-001 | Một phần (CPU Đạt) | `cargo test -p literaw-core` (`normalize_bayer_and_xtrans_64x64`, `normalize_guards_and_errors`, `normalize_tile_matches_norm_mosaic_sample`; GPU chờ T-P03-05) |
 | AC-P03-02 | REQ-P03-02 | TC-UNIT-DEMOS-002 | Chưa chạy | |
-| AC-P03-03 | REQ-P03-03..05, -18 | TC-GOLD-DEMOS-001, -002 | Chưa chạy | |
-| AC-P03-04 | REQ-P03-18 | TC-GOLD-DEMOS-003 | Chưa chạy | |
+| AC-P03-03 | REQ-P03-03..05, -18 | TC-GOLD-DEMOS-001, -002 | Một phần (002 M1 proxy tổng hợp Đạt) | `cargo test -p literaw-core --test demosaic_markesteijn` (`m1_cpsnr_synthetic`: 35.13 / 35.14 dB, X-Trans pha 0/3; GT-24 chờ T-P03-03) |
+| AC-P03-04 | REQ-P03-18 | TC-GOLD-DEMOS-003 | Một phần (maze M1 Đạt) | `cargo test -p literaw-core --test demosaic_markesteijn` (`m1_maze_synthetic`: maze 1.00–1.10 ≤ 2.0, ISO 100/3200/12800; false color M1 chỉ báo cáo tới khi có median §3.5, T-P03-12) |
 | AC-P03-05 | REQ-P03-07, -13 | TC-INT-PIPE-001, TC-INT-PIPE-002 | Chưa chạy | |
 | AC-P03-06 | REQ-P03-13 | TC-INT-PIPE-019, TC-INT-PIPE-012 | Chưa chạy | |
 | AC-P03-07 | REQ-P03-10, -11 | TC-INT-PIPE-009, TC-UNIT-PIPE-004, TC-UNIT-DEMOS-003 | Một phần (UNIT Đạt) | `cargo test -p literaw-core` (`tile_plan_covers_roi_without_overlap`, `tile_plan_special_cases`, `reflect_preserves_phase_bayer`, `reflect_preserves_phase_xtrans`, `reflect_boundary_examples`; tile lõi GPU chờ T-P03-08/-14) |
@@ -23,7 +23,7 @@ date:
 | AC-P03-12 | REQ-P03-16 | TC-UNIT-DEMOS-006 | Chưa chạy | |
 | AC-P03-13 | REQ-P03-07 | TC-INT-PIPE-016, TC-INT-PIPE-017 | Chưa chạy | |
 | AC-P03-14 | §5 | TC-PERF-DEMOS-003, -004 | Chưa chạy | |
-| (contract) | REQ-P03-08 | TC-UNIT-DEMOS-007…010 | Một phần (007 Đạt) | `cargo test -p literaw-core` (`uniform_sizes`, `uniform_offsets_match_naga`) |
+| (contract) | REQ-P03-08 | TC-UNIT-DEMOS-007…010 | Một phần (007, 009 Đạt) | `cargo test -p literaw-core` (`uniform_sizes`, `uniform_offsets_match_naga`; 009: `tables_taps_point_to_expected_colors`, `tables_reject_invalid`) |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu (A / B / C) | Thực đo | Máy | Đạt |
@@ -45,7 +45,17 @@ date:
 - T-P03-02: công cụ đo đã có self-test (`cargo test -p literaw-testkit -p golden-gen`); chưa TC-GOLD nào chạy (chờ T-P03-03/-07). Black bias (Q-P03-11) chưa đo vì N01 chưa có (T-P03-04).
 - Bảng hiệu chỉnh CPSNR (T-P03-07, -10, -12, -15) — ngưỡng tạm → ngưỡng chốt (Imaging ký): ___
 - CPSNR GT-24: RCD ___ dB · HQ ___ dB · M1 ___ dB · M3 ___ dB
-- Artefact: false color ___ · zipper ___ · maze M1 ___ / M3 ___
+- T-P03-10 (M1 CPU, proxy tổng hợp 128² sin band-limited, chưa GT-24) — hệ số hiệu chỉnh bậc 2 κ của giả thuyết green (plan §3.4 bước 2); false color đo **trước** median §3.5 (slanted edge 5° / Siemens star 16 nan, r ≥ n/4):
+
+  | κ | CPSNR proxy (dB) | false color edge / star | ghi chú |
+  |---|---|---|---|
+  | **½ (plan, chọn)** | **35.13** | **2.27 / 6.63** | maze 1.00–1.10 |
+  | ab/(2s²) (khớp bậc 2) | 52.66 | 3.33 / 14.14 | |
+  | ¼ | 38.21 | — | |
+  | 0 | 45.18 | — | |
+
+  Proxy mượt thiên về κ nhỏ, chart cạnh thiên về κ = ½; giữ ½ theo plan, hiệu chỉnh lại trên GT-24 (T-P03-03) trước khi chốt ngưỡng.
+- Artefact: false color ___ · zipper ___ · maze M1 1.00–1.10 (T-P03-10, tổng hợp 256²) / M3 ___
 - Black bias do kẹp âm N01 (Q-P03-11): ___
 - Golden G2 mới (danh sách + người duyệt): ___
 - Báo cáo oracle LibRaw (tham khảo): ___
