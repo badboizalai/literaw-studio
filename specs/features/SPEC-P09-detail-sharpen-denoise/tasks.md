@@ -29,7 +29,7 @@ status: Draft
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-DET-001 (identity ≤ 1e-6; O·Oᵀ = I; η_j đo bằng Monte Carlo khớp hằng ± 2 %)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #124)
 
 ## T-P09-03 — Ước lượng mô hình nhiễu `estimate_noise` + cache
 - **Refs:** REQ-P09-03, AC-P09-02, plan §2.4
