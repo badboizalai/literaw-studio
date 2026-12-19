@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P08-01 | REQ-P08-01, -02 | TC-UNIT-PRESET-016, TC-UNIT-PRESET-017, TC-UNIT-PRF-001 | Chưa chạy | |
+| AC-P08-01 | REQ-P08-01, -02 | TC-UNIT-PRESET-016, TC-UNIT-PRESET-017, TC-UNIT-PRF-001 | Đạt một phần (6/6 `cube`, Linux cục bộ; fuzz `cube_parse` ở T-P08-03, mã `E_INVALID_ARG` qua IPC ở T-P08-12) | `cargo test -p literaw-io --test cube` |
 | AC-P08-02 | REQ-P08-03, -14 | TC-UNIT-PRF-002 | Chưa chạy | |
 | AC-P08-03 | REQ-P08-04, -05 | TC-UNIT-PRESET-018, TC-UNIT-PRF-003 | Chưa chạy | |
 | AC-P08-04 | REQ-P08-06, -07 | TC-UNIT-PRF-004 | Chưa chạy | |

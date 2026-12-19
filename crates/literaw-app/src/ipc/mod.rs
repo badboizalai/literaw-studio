@@ -3,6 +3,7 @@ pub mod commands;
 pub mod error;
 pub mod events;
 pub mod frames;
+pub mod geom;
 pub mod guard;
 pub mod jobs;
 
