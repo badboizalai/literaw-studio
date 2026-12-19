@@ -17,8 +17,8 @@ date:
 | AC-P02-06 | REQ-P02-08 | TC-UNIT-PARAM-005 | Chưa chạy | |
 | AC-P02-07 | REQ-P02-09, -10, -23, -24 | TC-UNIT-PIPE-006, TC-UNIT-PIPE-008 | Đạt: TC-UNIT-PIPE-006 (T-P02-07) + TC-UNIT-PIPE-008 (T-P02-08: PathToNodeMap mọi lá schema có node, `/lens/distortion`→N17, `/exposure/hl_reconstruct`→N04, `first_dirty` topo) xanh | `cargo test -p literaw-core graph` |
 | AC-P02-08 | REQ-P02-11, -12, -19, -34, -36 | TC-UNIT-PIPE-001, TC-UNIT-PIPE-002, TC-INT-PIPE-013, TC-INT-PIPE-021 | Một phần (T-P02-21): TC-UNIT-PIPE-001/-002 và TC-INT-PIPE-021 (mock pipeline RAW: `exposure.ev` → N04 hit, `exposure.hl_reconstruct` → N04 miss + hạ nguồn, N07 `params_hash` loại `hl_reconstruct`, crop/tone → N04 hit) xanh; TC-INT-PIPE-013 (đếm span thật) chờ T-P02-10 | `cargo test -p literaw-core --test stage_h_n04` |
-| AC-P02-09 | REQ-P02-12 | TC-UNIT-PIPE-009 | Một phần (T-P02-18 + T-P02-21): TC-UNIT-PIPE-009 mở rộng (proptest key A* và key N04 + `key_ext` `hl_mode`/`hl_impl_version`) xanh; `NodeCache`/`cache_key` tổng quát chờ T-P02-09 | `cargo test -p literaw-core` |
-| AC-P02-10 | REQ-P02-13 | TC-UNIT-PIPE-003 | Chưa chạy | |
+| AC-P02-09 | REQ-P02-12 | TC-UNIT-PIPE-009 | Đạt (T-P02-09: proptest `cache_key` bằng nhau khi và chỉ khi đầu vào bằng nhau; A→B→A trên `MemoryNodeCache` 0 miss; key A*/N04 từ T-P02-18/21) | `cargo test -p literaw-core` |
+| AC-P02-10 | REQ-P02-13 | TC-UNIT-PIPE-003 | Đạt (T-P02-09: 256 MB, chèn ≥ 1 GB, tổng luôn ≤ ngân sách, base N04–N06 L2 còn; xem Q-P02-14) | `cargo test -p literaw-core graph::cache` |
 | AC-P02-11 | REQ-P02-14 | TC-INT-IPC-006, TC-UNIT-PIPE-010 | Chưa chạy | |
 | AC-P02-12 | REQ-P02-15 | TC-INT-IPC-007, TC-UNIT-PIPE-011 | Chưa chạy | |
 | AC-P02-13 | REQ-P02-16 | TC-UNIT-PIPE-012 | Chưa chạy | |
@@ -41,7 +41,7 @@ date:
 |---|---|---|---|---|
 | Chi phí core mỗi patch p95 | ≤ 1 ms | | Tier B | |
 | `params_hash` toàn bộ | ≤ 50 µs | | Tier B | |
-| Cache lookup/insert | ≤ 10 µs | | Tier B | |
+| Cache lookup/insert | ≤ 10 µs | lookup 27 ns; insert + evict 4,2 µs (1024 entry) | WSL2 dev (chưa đo Tier B) | Đạt trên máy dev |
 | Slider → frame p95 (khi có P05+F02) | ≤ 33 ms | | Tier B | |
 | History click → preview (cache hit) | ≤ 100 ms | | Tier B | |
 | Trễ hủy | ≤ 1 pass (≤ 16 ms L3); job ≤ 200 ms | | CI | |
@@ -59,6 +59,7 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-P02-01…13; CHG đề xuất (nguồn schema, định dạng patch 01_ARCH §6.1, node sharpen, working space).
+- Q-P02-14 (mở, T-P02-09): công thức evict `age × (1+level)/(1+priority)` trong `contracts/graph_types.rs` không thỏa AC-P02-10 (entry khác ở L0 có trọng số thấp hơn base L2). Code làm theo AC: bậc ưu tiên tuyệt đối → level lớn → LRU. Cần Tech Lead xác nhận.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___
@@ -66,4 +67,4 @@ QA: ___  Tech Lead: ___  PM: ___
 ## 8. Hạng mục đóng từ câu hỏi mở (2026-12-17)
 - [ ] TC-PERF-PIPE-002 đo cả mục tiêu 33 ms p95 (thiết kế) và ngưỡng fail 66 ms (CI Tier B) (Q-P02-05)
 - [ ] Golden pipeline dùng mask AI giả cố định; bật/tắt cờ `ai_nodes` cho cùng kết quả N00–N20 (Q-P02-12)
-- [ ] Ngân sách cache iGPU `min(0,25·RAM khả dụng, 1 GB)` có test (Q-P02-06)
+- [x] Ngân sách cache iGPU `min(0,25·RAM khả dụng, 1 GB)` có test (Q-P02-06)
