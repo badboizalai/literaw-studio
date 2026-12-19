@@ -24,9 +24,14 @@ tracing-tracy = { version = "0.11", optional = true }
 tracy = ["dep:tracing-tracy"]
 
 [dev-dependencies]
+criterion = "0.8"
 jsonschema = { version = "0.66", default-features = false }
 proptest = "1"
 tempfile = "3"
+
+[[bench]]
+name = "log"
+harness = false
 
 [lints]
 workspace = true
