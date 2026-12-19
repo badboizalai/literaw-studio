@@ -36,16 +36,20 @@ date:
 
 ## 3. Golden/Ảnh
 - TC-GOLD-GEO-001, TC-GOLD-OPT-001 — người duyệt Imaging: ___
-- Spike S-P10-1 (chuẩn hóa bán kính DB): kết luận ___ ; người duyệt Imaging + Legal: ___
+- **V-P10-Q01** (Spike S-P10-1 / `T-P10-18`, chuẩn hóa bán kính `R_n`/`R_n_vig` trên 5 ống kính FF/APS-C/MFT): kết luận ___ ; người duyệt Imaging + Legal: ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en `edit.crop.*`, `edit.optics.*` mới  - [ ] tooltip  - [ ] guide `07-ong-kinh-va-cat`  - [ ] ghi công lensfun DB trong About (Legal)  - [ ] crop điều khiển được bằng bàn phím (U-spec)
+- [ ] vi/en `edit.crop.*`, `edit.optics.*` mới  - [ ] tooltip  - [ ] guide `07-ong-kinh-va-cat`  - [ ] ghi công lensfun DB trong About (Legal, `V-P10-Q03`)  - [ ] crop điều khiển được bằng bàn phím (U-spec)
 
 ## 5. Hiến chương
-- [ ] Điều 4.1, 4.3, 4.4, 8.1 (DB CC-BY-SA tách rời), 9 (clean-room), 10, 12.1 đã đạt
+- [ ] Điều 3, 4.1, 4.2, 4.3, 4.4, 8.1 (DB CC-BY-SA tách rời), 9 (clean-room), 10, 12.1 đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P10-01…09; CHG (T-P10-17); Q-P10-02 đã đóng bởi CHG-005, T-P10-13 đã mở khoá.
+- Mọi câu hỏi mở Q-P10-01…09 đã đóng (CHG-0019, 2026-12-19). Hạng mục xác minh trước khi phát hành:
+  - **V-P10-Q01** (`T-P10-18` / S-P10-1): xác minh hộp đen công thức chuẩn hóa bán kính `R_n`/`R_n_vig` trên ảnh lưới thật 5 ống kính (FF/APS-C/MFT) trước khi chốt `T-P10-07`.
+  - **V-P10-Q03** (`T-P10-17`): ADR clean-room lensfun + DB tách rời (đề xuất) và tệp ghi công CC-BY-SA 3.0 (`resources/lensfun-db/ATTRIBUTION.md` + About) do Legal + Tech Lead ký.
+  - **V-P10-Q06**: UX rà soát cảm giác slider phối cảnh (`PERSPECTIVE_MAX_DEG = 30°`, `DEFAULT_F35_MM = 28 mm`) trước khi bật cờ tính năng `geom.perspective`.
+  - Follow-up: CHG nhỏ tương thích ngược bổ sung `outOfBounds?: boolean` cho `dev://render-state` (F04/P02); `defringe` dọc trục (FR-055), DNG opcode list và `perspective.aspect` (FR-059) hoãn v1.1.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  Legal: ___  PM: ___
