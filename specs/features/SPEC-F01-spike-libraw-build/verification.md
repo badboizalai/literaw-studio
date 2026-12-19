@@ -38,7 +38,7 @@ date: 2026-12-16
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
 | AC-F01-01 | REQ-F01-01, 10 | TC-INT-SPKRAW-001 | Một phần: báo cáo + ma trận + ADR nháp có; Windows chưa chạy; commit chỉ trên `spike/f01-libraw` | file này, ADR-011 |
-| AC-F01-02 | REQ-F01-02, 12 | TC-INT-SPKRAW-002, TC-PERF-SPKRAW-001 | **Chưa chạy** (không có Actions) | workflow chưa chạy |
+| AC-F01-02 | REQ-F01-02, 12 | TC-INT-SPKRAW-002, TC-PERF-SPKRAW-001 | **Đạt (Route A, T-F01-02)**: workflow `.github/workflows/spike-libraw.yml` + `vcpkg.json` (baseline `27c5bb0a5135…`, `libraw[core,dng-lossy]@0.22.3`) + `libraw-build-info.ps1` + `with-libraw-path.ps1`; đo cục bộ Windows 11 x64 (MSVC 19.44): lạnh **111,70 s** (~1,86 phút), ấm **3,72 s** (binary cache), `raw_r.dll` 1,11 MB (tổng 6 DLL 3,633 MB), 58 export `libraw_*` (9/9 bắt buộc có mặt), SHA256 lạnh=ấm, OpenMP tắt | §2.1 |
 | AC-F01-03 | REQ-F01-03, 04, 11 | TC-INT-SPKRAW-003 | **Đạt (Linux)**: `decode_report --version` in `LibRaw 0.22.3-Release`; `LIBRAW_NO_VENDOR=1` in 0.21.2 + cảnh báo khác bản ghim | §2.1 |
 | AC-F01-04 | REQ-F01-04 | TC-INT-SPKRAW-004 | **Một phần**: Linux `ldd` thấy `libraw.so` động; bindings: 57 hàm `libraw_*`, 60 struct/union, 21 type alias, 82 const (layout tests dạng `const _` biên dịch được). `dumpbin` Windows chưa chạy | §2.4 |
 | AC-F01-05 | REQ-F01-05, 06 | TC-INT-SPKRAW-005, 006, TC-UNIT-SPKRAW-001 | **Một phần**: 10/10 file giải mã OK trên Linux, JSON hợp lệ schema; `TC-UNIT-SPKRAW-001` xanh (`crates/literaw-raw-sys/tests/compare_report.rs`, 3/3 pass); so Win↔Linux chưa chạy | §2.2 |
@@ -50,7 +50,7 @@ date: 2026-12-16
 ### 2.1 Build
 | Route | Build OK | Lạnh | Ấm | Thư viện/kích thước | Phụ thuộc runtime | Export `libraw_*` | LibRaw version/SHA | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| A vcpkg (Windows) | **chưa chạy** | — | — | — | — | — | — | `vcpkg.json` chưa ghim baseline |
+| A vcpkg (Windows, T-F01-02 local) | Có | 111,70 s (1,5 phút gói + tải tool) | 3,72 s (vcpkg binary cache: 1,1 s, 9 gói trong 179 ms) | `raw_r.dll` 1.164.288 B (1,11 MB), `raw_r.lib` 179.862 B; tổng 6 DLL = 3.809.280 B (3,633 MB: `raw_r`, `raw`, `jpeg8`, `lcms2-2`, `jasper`, `libz`) | `lcms2-2.dll`, `libz.dll`, `jpeg8.dll`, `WS2_32.dll`, MSVC CRT (không `vcomp*`) | 58 (`dumpbin /exports`, 9/9 bắt buộc đạt) | 0.22.3 / vcpkg `27c5bb0a` | Windows 11 Pro 10.0.26300, Ryzen 9 9950X3D, MSVC 19.44.35230; `vcpkg.json` manifest + `builtin-baseline`, feature `dng-lossy`, OpenMP tắt; SHA256 `raw_r.dll` lạnh=ấm (`54297fdc…`) |
 | B CMake submodule (Windows) | **chưa chạy** | — | — | — | — | — | — | CMakeLists tự viết đã chạy được trên Linux |
 | C cc build.rs (Windows) | **chưa chạy** | — | — | — | — | — | — | `cc` chỉ tạo static archive (xác nhận trên Linux) → không thỏa DLL trên Windows theo thiết kế |
 | L1 Linux submodule, cmake (route B) | Có | libraw riêng: 16,8 s; `cargo build -p literaw-raw-sys` dev, target mới: 24,3 s; release + example: 20–27 s | `cargo build` lặp lại: 0,2 s | `libraw.so` 1.405.824 B | libz, libjpeg.so.8, libstdc++ (không libgomp) | 57 (`nm -D`) | 0.22.3 / `cf02d66e…` | OpenMP tắt, zlib+jpeg bật |

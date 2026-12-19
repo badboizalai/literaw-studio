@@ -4,6 +4,13 @@
       "args": [],
       "name": "app_ping",
       "returns": true
+    },
+    {
+      "args": [
+        "jobId"
+      ],
+      "name": "job_cancel",
+      "returns": true
     }
   ],
   "errorCodes": [
