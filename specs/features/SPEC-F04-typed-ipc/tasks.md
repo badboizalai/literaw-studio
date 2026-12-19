@@ -143,7 +143,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-PERF-IPC-001, TC-PERF-IPC-002, TC-PERF-IPC-003
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #89): TC-PERF-IPC-002 và -003 đã đo trên Windows; TC-PERF-IPC-001 chưa đo (cần harness webview)
 
 ## T-F04-14 — Tổng hợp verification + RTM
 - **Refs:** tất cả AC-F04-*

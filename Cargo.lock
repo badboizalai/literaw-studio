@@ -2294,6 +2294,7 @@ version = "0.1.0"
 name = "literaw-app"
 version = "0.1.0"
 dependencies = [
+ "criterion",
  "futures-util",
  "literaw-core",
  "literaw-io",
