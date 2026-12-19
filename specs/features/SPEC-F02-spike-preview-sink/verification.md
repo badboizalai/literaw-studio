@@ -30,10 +30,10 @@ date:
 | AC-F02-05 | REQ-F02-07 | TC-PERF-SPKPRV-002 | … | … |
 | AC-F02-06 | REQ-F02-08 | TC-INT-SPKPRV-004 | … | … |
 | AC-F02-07 | REQ-F02-09 | TC-PERF-SPKPRV-003 | … | … |
-| AC-F02-08 | REQ-F02-10 | TC-INT-SPKPRV-005 | … | … |
+| AC-F02-08 | REQ-F02-10 | TC-INT-SPKPRV-005 | Pass | `spikes/preview-sink/src-tauri/tests/device_lost_int.rs` (WSL Vulkan llvmpipe + Windows DX12 RTX 5070 Ti: 4/4 pass; luật 1% đúng, 0 crash, recover OK; CLI DX12 R2 RTX 5070 Ti readback p95 = 0.54 ms @ 8 ms load, AMD Radeon iGPU readback p95 = 2.06 ms @ 8 ms load, WSL llvmpipe R1 readback p95 = 5.51 ms @ 2 ms load) |
 | AC-F02-09 | REQ-F02-07 | TC-INT-SPKPRV-006 | … | … |
 | AC-F02-10 | REQ-F02-13 | TC-INT-SPKPRV-007 | … | … |
-| (unit) | — | TC-UNIT-SPKPRV-002, TC-UNIT-SPKPRV-003 | … | … |
+| (unit) | — | TC-UNIT-SPKPRV-002, TC-UNIT-SPKPRV-003 | TC-UNIT-SPKPRV-002: Pass · TC-UNIT-SPKPRV-003: … | `spikes/preview-sink/src-tauri/tests/barcode_unit.rs` (6/6 pass trên WSL + Windows: barcode round-trip tight/padded stride, tear detection, FrameHeader 32 B, scenarios.json) |
 
 ## 2. Ngân sách & số đo
 ### 2.1 Máy đo
@@ -83,7 +83,7 @@ date:
 - n/a (harness). Khuyến nghị UX (½ res khi kéo): …
 
 ## 5. Hiến chương
-- [ ] 3.1/3.2 số đo so với NFR-004/005  - [ ] 4.3 không chuyển màu ngầm (bit-exact)  - [ ] 12.1 không crash khi mất thiết bị  - [ ] 13.1 nhánh spike không merge  - [ ] NFR-044 CSP chặt
+- [ ] 3.1/3.2 số đo so với NFR-004/005  - [ ] 4.3 không chuyển màu ngầm (bit-exact)  - [x] 12.1 không crash khi mất thiết bị  - [ ] 13.1 nhánh spike không merge  - [ ] NFR-044 CSP chặt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Câu hỏi mở Q1–Q7 → kết luận: …
