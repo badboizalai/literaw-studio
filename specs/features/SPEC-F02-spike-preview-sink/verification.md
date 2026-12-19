@@ -14,7 +14,7 @@ date:
 | SQ1 SharedBuffer qua Tauri 2, ring tái dùng | … | … |
 | SQ2 Mode B đạt G1/G2/G3 | … | … |
 | SQ3 Biến thể C tốt nhất; C đạt NFR-004? | … | … |
-| SQ4 Mode A khả thi / overlay | … | … |
+| SQ4 Mode A khả thi / overlay | Swapchain trên HWND con: **có**. Overlay DOM vẽ đè lên surface: **không** (airspace: WebView2 nền trong suốt không lộ swapchain anh em bên dưới; surface đặt trên thì che DOM). Chỉ thấy DOM qua **lỗ vùng chữ nhật** (`SetWindowRgn`), không blend alpha. Resize + DPI 150%: **có**. Present (CPU acquire→present, Mailbox) p95 0.27 / 0.18 ms (2 run) | TC-INT-SPKPRV-004, `spikes/preview-sink/results/mode_a/*.png`; M-A, WebView2 thô (chưa qua host Tauri) |
 | SQ5 RAM/CPU từng mode | … | … |
 | SQ6 Bit-exact RGBA8 | … | … |
 | SQ7 Mode C trên WSLg | … | … |
@@ -28,7 +28,7 @@ date:
 | AC-F02-03 | REQ-F02-04 | TC-INT-SPKPRV-002 | … | … |
 | AC-F02-04 | REQ-F02-05, 06 | TC-INT-SPKPRV-003 | Pass (ring B, chưa đo B') | `spikes/preview-sink/src-tauri/src/sink/shared_buffer.rs` `live::live_ring_300_frames_bit_exact` (Windows, WebView2 runtime 159.0.4402.55, controller WebView2 thô — chưa chạy qua `with_webview` của Tauri): 3 SharedBuffer tạo + post đúng 1 lần (JS thấy 3), 300 khung R2 2560×1440 tái dùng ring, **0 lỗi** (magic/gen header/lùi gen/từng pixel). Release: present copy p50/p95 = 0.93/1.42 ms, publish→release p50/p95 = 15.04/17.99 ms, 180.8 khung/s, busy retry 2136, event JSON ≤ 104 B, tạo ring 0.10 ms. Fallback `SPIKE_FORCE_NO_SHAREDBUFFER=1` và lỗi tạo → C3 + `fallback_reason`: unit test 6/6 pass (WSL + Windows); `ui/tests/sharedBuffer.test.ts` pass |
 | AC-F02-05 | REQ-F02-07 | TC-PERF-SPKPRV-002 | C1, C2: đã đo (§2.2, M-A, không qua host Tauri) · C3 live: chưa đo | `spikes/preview-sink/src-tauri/src/sink/protocol.rs` `live::live_s1_r2_c1_c2` (PR #90): `runBenchmark` + adapter thật trong WebView2 159.0.4402.55, khung từ `RenderScheduler` thật; input/sự kiện đi qua web message thay IPC Tauri. 10 run, JSON hợp lệ schema |
-| AC-F02-06 | REQ-F02-08 | TC-INT-SPKPRV-004 | … | … |
+| AC-F02-06 | REQ-F02-08 | TC-INT-SPKPRV-004 | Pass (probe trả lời đủ): swapchain hiển thị **có** · overlay DOM trên surface **không** (chỉ qua lỗ `SetWindowRgn`) · resize/DPI 150% **có** · present p95 0.27 ms | `spikes/preview-sink/src-tauri/src/sink/native_surface.rs` `live::live_mode_a_probe` (`--features native-surface`, Windows M-A, RTX 5070 Ti DX12, WebView2 159.0.4402.55, controller thô trong cửa sổ Win32 — harness chưa có host Tauri). Chụp màn hình (BitBlt màn hình sau DWM) 4 cấu hình: A surface dưới WebView2 trong suốt → surface **không** thấy, DOM thấy; B surface trên → surface thấy, DOM bị che; C surface trên + lỗ vùng → cả hai thấy; D resize client 884×661→1184×811 + `set_bounds` + đục lỗ lại → cả hai thấy. DPI 150% giả lập bằng `ICoreWebView2Controller3::SetRasterizationScale(1.5)` (process PMv2, màn hình thật 96 dpi): `devicePixelRatio` = 1.5, div CSS (200,150) nằm đúng ở (300,225) px vật lý trên surface. Present mode mặc định = Mailbox; 300 khung đổi màu, acquire→present CPU p50/p95/p99 = 0.14/0.27/0.59 ms (run 1), 0.09/0.18/0.59 ms (run 2); latency tới màn hình chưa đo |
 | AC-F02-07 | REQ-F02-09 | TC-PERF-SPKPRV-003 | … | … |
 | AC-F02-08 | REQ-F02-10 | TC-INT-SPKPRV-005 | Pass | `spikes/preview-sink/src-tauri/tests/device_lost_int.rs` (WSL Vulkan llvmpipe + Windows DX12 RTX 5070 Ti: 4/4 pass; luật 1% đúng, 0 crash, recover OK; CLI DX12 R2 RTX 5070 Ti readback p95 = 0.54 ms @ 8 ms load, AMD Radeon iGPU readback p95 = 2.06 ms @ 8 ms load, WSL llvmpipe R1 readback p95 = 5.51 ms @ 2 ms load) |
 | AC-F02-09 | REQ-F02-07 | TC-INT-SPKPRV-006 | Chưa chạy | WSL thiếu WebKitGTK và harness chưa có host Tauri |
@@ -82,7 +82,7 @@ Validation 300 input: C1 62 khung hiển thị, 0 sai/xé/lùi (checksum vùng 2
 | G6 soak | < 5%, 0 crash | … | … | … | … | … | … |
 
 ## 3. Golden/Ảnh
-- Ảnh chụp: harness vi pattern (mỗi mode), Mode A overlay (có/không), DPI 150%: …
+- Ảnh chụp: harness vi pattern (mỗi mode): … · Mode A (T-F02-05, `spikes/preview-sink/results/mode_a/`): `mode_a_below_webview.png` (surface dưới WebView2 trong suốt: chỉ thấy nền cửa sổ + div đỏ), `mode_a_on_top.png` (surface xanh che DOM), `mode_a_hole.png` (surface xanh + div đỏ qua lỗ `SetWindowRgn`), `mode_a_resized.png` (sau resize, DPI 150%; viền đen là nền cửa sổ STATIC thử chưa vẽ lại, không thuộc surface)
 
 ## 4. i18n / Tooltip / Guide / A11y
 - n/a (harness). Khuyến nghị UX (½ res khi kéo): …

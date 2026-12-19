@@ -1,6 +1,8 @@
 //! Draft `PreviewSink` trait, 32-byte `LRPF` binary frame header, and baseline sinks
 //! (per `specs/features/SPEC-F02-spike-preview-sink/contracts/preview-sink.md`).
 
+#[cfg(all(windows, feature = "native-surface"))]
+pub mod native_surface;
 pub mod protocol;
 pub mod shared_buffer;
 
