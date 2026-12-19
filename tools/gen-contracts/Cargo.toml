@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 literaw-app = { path = "../../crates/literaw-app" }
 literaw-core = { path = "../../crates/literaw-core" }
+literaw-io = { path = "../../crates/literaw-io" }
 tauri-specta = { workspace = true }
 specta = { workspace = true }
 specta-typescript = { workspace = true }
