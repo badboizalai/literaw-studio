@@ -95,6 +95,12 @@ fn registry_omits_n03_and_places_n04n_and_n10d() {
     let mut sharp_p = raw_defaults;
     sharp_p.sharpen.radius = 2.0;
     assert_eq!((sharpen_node.halo_px_at_l0)(&sharp_p), 6);
+    // CHG-0023 / REQ-P09-13: mask > 0 needs at least 4 px; mask == 0 stays ceil(3*sigma).
+    for (radius, mask, halo) in [(1.0, 0, 3), (1.0, 1, 4), (2.0, 50, 6)] {
+        sharp_p.sharpen.radius = radius;
+        sharp_p.sharpen.mask = mask;
+        assert_eq!((sharpen_node.halo_px_at_l0)(&sharp_p), halo);
+    }
 
     // PathToNodeMap: every /denoise/* leaf -> N04N, every /sharpen/* leaf -> N10D.
     let schema = params_schema();

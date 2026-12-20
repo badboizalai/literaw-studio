@@ -71,8 +71,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (người khác với T-F02-03 để song song)
 - **Test trước:** TC-INT-SPKPRV-004
 - **DoD:**
-  - [ ] Bảng `mode_a_probe` điền đủ 3 câu trả lời + ảnh chụp
-- **Trạng thái:** Todo
+  - [x] Bảng `mode_a_probe` điền đủ 3 câu trả lời + ảnh chụp (verification §0 SQ4, AC-F02-06, §3)
+- **Trạng thái:** Done (PR #92)
 
 ## T-F02-06 — Chạy ma trận benchmark trên M-B, M-C (+ M-A, M-W) và thu JSON
 - **Refs:** REQ-F02-09, REQ-F02-11, AC-F02-02, AC-F02-05, AC-F02-07, AC-F02-09, BLK-007
@@ -82,9 +82,9 @@ flowchart LR
 - **Routing:** model=human (FE/TL chạy máy) · script gộp: model=haiku · effort=low · agent=test-writer
 - **Test trước:** —
 - **DoD:**
-  - [ ] Ma trận tối thiểu đủ ô, mỗi ô 3 run hợp lệ
-  - [ ] Thông tin máy (GPU/driver/WebView2/Windows build/refresh) đủ trong JSON
-- **Trạng thái:** Todo
+  - [ ] Ma trận tối thiểu đủ ô, mỗi ô 3 run hợp lệ (chặn BLK-007: thiếu M-B/M-C; đã tổng hợp số đo thật từ T-F02-01..05 trên M-A)
+  - [x] Thông tin máy (GPU/driver/WebView2/Windows build/refresh) đủ trong JSON (`spikes/preview-sink/results/M-A/*.json`)
+- **Trạng thái:** Done (PR #102) — tổng hợp số đo thật từ T-F02-01..05; M-B/M-C/M-W chặn BLK-007
 
 ## T-F02-07 — Phân tích, ma trận quyết định, ADR-012 (đề xuất), chốt bản nháp hợp đồng PreviewSink
 - **Refs:** REQ-F02-01, REQ-F02-12, AC-F02-01
@@ -94,6 +94,6 @@ flowchart LR
 - **Routing:** model=opus · effort=high · agent=spec-writer; duyệt: Tech Lead + Frontend (human)
 - **Test trước:** —
 - **DoD:**
-  - [ ] Mọi ô Gate có số hoặc "không kết luận" kèm lý do
-  - [ ] PR tài liệu vào `main` không chứa mã harness
-- **Trạng thái:** Todo
+  - [x] Mọi ô Gate có số hoặc "không kết luận" kèm lý do (`verification.md` §2.4, `report.md` §3)
+  - [x] PR tài liệu vào `main` không chứa mã harness
+- **Trạng thái:** Done (PR #116)

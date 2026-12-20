@@ -28,8 +28,8 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Ghi log info p50 / p99 | ≤ 2 µs / ≤ 5 µs | | CI | |
-| Bản ghi bị lọc | ≤ 20 ns | | CI | |
+| Ghi log info p50 / p99 | ≤ 2 µs / ≤ 5 µs | 2.59 µs (criterion mean, p50/p99 chưa tách) | WSL2 dev | Không |
+| Bản ghi bị lọc | ≤ 20 ns | 0.19 ns (criterion) | WSL2 dev | Có |
 | RSS monitor | ≤ 15 MB | | Tier B | |
 | Đóng góp RAM idle | ≤ 25 MB | | Tier B | |
 | Minidump | ≤ 5 MB | | Win CI | |

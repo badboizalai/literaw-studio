@@ -19,7 +19,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-DET-005 (size_of + offset naga reflect; schema = contract)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #110)
 
 ## T-P09-02 — À trous B3 + biến đổi đối lập + co hệ số (CPU)
 - **Refs:** REQ-P09-01, REQ-P09-02, REQ-P09-04, REQ-P09-15, AC-P09-01, plan §2.3, §2.5
@@ -29,7 +29,7 @@ status: Draft
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-DET-001 (identity ≤ 1e-6; O·Oᵀ = I; η_j đo bằng Monte Carlo khớp hằng ± 2 %)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #124)
 
 ## T-P09-03 — Ước lượng mô hình nhiễu `estimate_noise` + cache
 - **Refs:** REQ-P09-03, AC-P09-02, plan §2.4
@@ -39,17 +39,17 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-DET-002
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #139)
 
 ## T-P09-04 — N04N CPU hoàn chỉnh (`DenoiseResolved`, theo level, `DenoiseBackend`, fallback AI)
 - **Refs:** REQ-P09-04, REQ-P09-06, REQ-P09-12, plan §2.6, §2.8
 - **Depends:** T-P09-03
 - **Files:** `crates/literaw-core/src/nodes/denoise/mod.rs`, tests
-- **Mô tả:** Tham chiếu CPU theo level L, skipped khi luma = chroma = 0, trait backend, event `ai_unavailable`.
+- **Mô tả:** Tham chiếu CPU theo level L, skipped khi luma = chroma = 0, trait `DenoiseBackend`, trả cờ fallback `ai_unavailable` (để `literaw-app` phát `dev://degraded{reason:"ai_unavailable"}` một lần/session sau CHG `SPEC-F04` — Q-P09-06).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-DET-002 (AI fallback bit-identical với classic)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #141)
 
 ## T-P09-05 — N10D CPU (USM luma cảm nhận, Detail, Masking, gain)
 - **Refs:** REQ-P09-07, REQ-P09-08, REQ-P09-10, AC-P09-05, plan §2.7
@@ -59,7 +59,7 @@ status: Draft
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-DET-003 (halo ≤ 3 ΔL*, rộng ≤ 3 px, acutance +25 %; mask 100 phẳng ≤ +2 %)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #144) — chờ T-P05-03/T-P06-02 (Ψ) và quyết định ngưỡng acutance (đo ×1,10)
 
 ## T-P09-06 — Mặc định RAW/non-RAW + `SharpenResolved::from_params` theo level
 - **Refs:** REQ-P09-10, REQ-P09-11, AC-P09-06
@@ -69,7 +69,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-UNIT-DET-004
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #145)
 
 ## T-P09-07 — WGSL à trous (tách được, dilation, shared mem) + parity
 - **Refs:** REQ-P09-02, REQ-P09-14, plan §2.9
@@ -81,11 +81,11 @@ status: Draft
 - **DoD:** DoD chung + test "Test trước" xanh.
 - **Trạng thái:** Todo
 
-## T-P09-08 — Đăng ký N04N sau N04 trong graph (CHG-005)
+## T-P09-08 — Gắn executor N04N/N10D vào đồ thị (CHG-005) + tile halo
 - **Refs:** REQ-P09-01, REQ-P09-06, REQ-P09-13, plan §2.2, §5
 - **Depends:** T-P09-07, T-P02-07, T-P03-09
-- **Files:** `crates/literaw-pipeline/src/registry.rs` (thứ tự N04N), `crates/literaw-pipeline/tests/detail_order.rs`
-- **Mô tả:** Halo 30 cho tile (N04N, CHG-005); cache key gồm NoiseModel.
+- **Files:** `crates/literaw-core/src/graph/registry.rs`, `crates/literaw-core/tests/detail_order.rs`
+- **Mô tả:** Nối executor N04N (sau N04/pyramid, halo 30 đã đăng ký ở T-P02-22) + cache key gồm `NoiseModel` hash; kiểm tra halo tile N10D (`max(⌈3σ⌉, 4)` khi `mask > 0` — ghi chú mở CHG P02 nếu cần cập nhật `halo_sharpen`).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-009 (tile vs full ΔE00 max ≤ 0,1)
 - **DoD:** DoD chung + test "Test trước" xanh.
@@ -104,7 +104,7 @@ status: Draft
 ## T-P09-10 — Preview theo pyramid vs export
 - **Refs:** REQ-P09-06, REQ-P09-10, AC-P09-04
 - **Depends:** T-P09-08, T-P09-09
-- **Files:** `crates/literaw-pipeline/tests/detail_preview.rs`
+- **Files:** `crates/literaw-core/tests/detail_preview.rs`
 - **Mô tả:** SSIM preview L1/L2 vs export ≥ 0,98; skipped N10D đúng ngưỡng.
 - **Routing:** model=sonnet · effort=low · agent=test-writer
 - **Test trước:** TC-INT-DET-001
@@ -114,7 +114,7 @@ status: Draft
 ## T-P09-11 — Golden SYN-NOISE + R09
 - **Refs:** REQ-P09-05, REQ-P09-14, REQ-P09-15, AC-P09-03, AC-P09-08
 - **Depends:** T-P09-10
-- **Files:** `crates/literaw-golden/tests/detail.rs`, `tests/golden/detail/` (baseline, duyệt Imaging)
+- **Files:** `crates/literaw-golden/tests/detail.rs`, `testdata/golden/detail/` (baseline, duyệt Imaging)
 - **Mô tả:** PSNR, chroma std, trung bình patch; hồi quy R09; NaN.
 - **Routing:** model=sonnet · effort=medium · agent=test-writer
 - **Test trước:** TC-GOLD-DET-001, TC-GOLD-DET-002, TC-INT-PIPE-019
@@ -143,9 +143,9 @@ status: Draft
 
 ## T-P09-14 — i18n key mới
 - **Refs:** spec §6, §9
-- **Depends:** T-P09-01, T-P09-02, T-P09-03, T-P09-04, T-P09-05, T-P09-06, T-P09-07, T-P09-09, T-P09-10, T-P09-11, T-P09-12, T-P09-13, T-F05-02
+- **Depends:** T-P09-01, T-P09-02, T-P09-03, T-P09-04, T-P09-05, T-P09-06, T-P09-07, T-P09-08, T-P09-09, T-P09-10, T-P09-11, T-P09-12, T-P09-13, T-F05-02
 - **Files:** `locales/vi.json`, `locales/en.json`
-- **Mô tả:** Key `edit.detail.{denoise_luma_detail, ai_denoise_strength, zoom_hint, mask_preview}` + tooltip (CHG-005 đã áp, không cần soạn CHG).
+- **Mô tả:** Key `edit.detail.{denoise_luma_detail, ai_denoise_strength, zoom_hint, mask_preview}` + tooltip ≤ 80 ký tự + `guide_anchor: "03-chinh-sua-co-ban#chi-tiet-quang-hoc"` (CHG-005 đã áp, không cần soạn CHG).
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** `pnpm i18n:check` xanh
 - **DoD:** DoD chung.

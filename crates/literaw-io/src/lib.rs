@@ -4,6 +4,8 @@
 #![cfg_attr(not(windows), forbid(unsafe_code))]
 #![cfg_attr(windows, deny(unsafe_code))]
 
+pub mod export;
+pub mod lut;
 pub mod sidecar;
 
 /// Name of this crate; used by the skeleton doc test.

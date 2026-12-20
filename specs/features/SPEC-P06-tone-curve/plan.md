@@ -1,8 +1,8 @@
 ---
 id: PLAN-P06
 spec: SPEC-P06
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-P06 Tone curve (N09)
 
@@ -19,18 +19,18 @@ version: 0.1
 
 ## 2. Thiết kế
 ### 2.1 Vị trí mã
-- `crates/literaw-color/src/curvespace.rs` — Π / Π⁻¹ (dùng chung P07 L_p, P08, P09).
-- `crates/literaw-core/src/nodes/curve/{mod,pchip,parametric,bake,lerp}.rs` — CPU reference + `CurveResolved::from_params` + `is_identity`.
-- `crates/literaw-gpu/shaders/color/curve.wgsl` — `curve_apply` (gọi trong Mega-Pass `color_mega.wgsl` của IMP-GPU-008 với `override HAS_CURVE`).
-- `crates/literaw-app/src/develop/curve_commands.rs` — IPC `curve_sample`.
+- `crates/literaw-color/src/curvespace.rs` — Π / Π⁻¹ và `perceptual_luma` / `perceptual_luma_inv` (dùng chung P07 `L_p`, P08, P09 N10D).
+- `crates/literaw-core/src/nodes/curve/{mod,pchip,parametric,bake,lerp,node,key}.rs` — CPU reference + `CurveResolved::from_params` + `is_identity`; nhánh kiểm tra `curve` (`single_point`, `splits` `strictly_increasing`) trong `crates/literaw-core/src/params/validate.rs`.
+- `crates/literaw-gpu/shaders/color/curve.wgsl` — `curve_apply`, `perceptual_luma`, `perceptual_luma_inv` (dùng `DrtParams`/`drt_t`/`drt_t_inv` từ `color/common.wgsl` của P05 và `srgb_oetf`/`srgb_eotf` từ `color/transfer.wgsl` của P04; gọi trong Mega-Pass `color_mega.wgsl` của IMP-GPU-008 với `override HAS_CURVE` khi N10/N10D trung tính, hoặc pass riêng ngay sau N08 khi N10/N10D hoạt động).
+- `crates/literaw-app/src/develop/curve_commands.rs` + đăng ký `crates/literaw-app/src/ipc/{commands,mod}.rs` — IPC `curve_sample` (plain `#[tauri::command]` + `ipc_guard`, không dùng `#[specta::specta]` theo DEC-162).
 
 ### 2.2 Luồng dữ liệu
 ```mermaid
 flowchart LR
   P[params.curve] -->|CPU: resolve + bake 3×4096| L[(LUT storage buffer 48 KiB)]
-  X[working RGBA16F (sau N08)] --> MP[Mega-Pass: … N09 curve_apply … N11 N12 N13]
+  X["working RGBA16F (sau N08)"] --> MP["N09 curve_apply (fuse Mega-Pass khi N10/N10D trung tính; pass riêng trước N10 khi N10/N10D bật)"]
   L --> MP
-  MP --> Y[working RGBA16F]
+  MP --> Y["working RGBA16F (→ N10/N10D → N11 N12 N13)"]
 ```
 Bake chạy trên luồng gọi `dev_set_params` (≤ 0,2 ms), upload `queue.write_buffer`; khóa cache Mega-Pass gồm `blake3(LUT bytes)` (thay cho hash params để hai params tương đương ngữ nghĩa cùng khóa).
 
@@ -51,6 +51,11 @@ decode(q', s, r):
 Chứng minh đồng nhất: q' = q ⇒ y' = y ⇒ M_in·y' = T(v⁺) ∈ [0, y_max] (vì v⁺ ≤ v_max) ⇒ T⁻¹ = v⁺ ⇒ x' = s·M_in⁻¹·v̂ = x.
 Xám 0,1845: v = 0,1845 (hàng M_in tổng 1), T = 0,1845, y = 0,1845, q = E(0,1845) = 0,46670.
 `pow(0, ·)` trong WGSL không xác định ⇒ dùng sàn 1e-20 như `drt_t` (P05); CPU dùng cùng sàn.
+Độ sáng cảm nhận vô hướng dùng chung (P07 `L_p`, P08, P09 N10D):
+```
+perceptual_luma(x)     = E(min(T(clamp(Y(x), 0, v_max)), y_max)),   Y(x) = 0,2627·R + 0,6780·G + 0,0593·B
+perceptual_luma_inv(p) = T⁻¹(min(E⁻¹(clamp(p, 0, 1)), y_max))       // Ψ⁻¹ cho SPEC-P09 REQ-P09-07
+```
 
 ### 2.4 Point curve — PCHIP (REQ-P06-03)
 Cho n+1 điểm (x_k, y_k), x tăng nghiêm ngặt, n ≥ 1:
@@ -110,7 +115,7 @@ Lưu ý: kết quả trung gian là xấp xỉ khi |X| > 16 (lấy mẫu lại) 
 - Trung tính ⇒ không thêm gì (REQ-P06-10).
 
 ## 3. Contracts
-- `contracts/curve_types.rs` (Rust, nguồn sự thật — DEC-012), `contracts/curve_uniforms.wgsl` (layout uniform, kiểm offset bằng naga reflect — TC-UNIT-CRV-007), `contracts/curve.schema.json` (bản kỳ vọng sinh bởi schemars; CI diff), IPC `curve_sample` (tauri-specta), key i18n §6 spec.
+- `contracts/curve_types.rs` (Rust, nguồn sự thật — DEC-012), `contracts/curve_uniforms.wgsl` (layout uniform, kiểm offset bằng naga reflect tại `crates/literaw-core/tests/curve_layout.rs` — TC-UNIT-CRV-007), `contracts/curve.schema.json` (bản kỳ vọng sinh bởi schemars; CI diff; 5 key i18n parametric áp lên P02 qua CHG ở T-P06-15), IPC `curve_sample` (tauri-specta, xuất `ui/src/lib/ipc/bindings.ts`), key i18n §6 spec.
 
 ## 4. Chiến lược kiểm thử
 | Lớp | Nội dung | TC |
@@ -126,6 +131,6 @@ Lưu ý: kết quả trung gian là xấp xỉ khi |X| > 16 (lấy mẫu lại) 
 - Không đổi schema sidecar; không cần migration. Feature flag không cần (node trung tính bị bỏ qua).
 
 ## 6. Rủi ro & spike
-- Spike S-P06-1 (0,5 ngày, Opus + Imaging): tinh chỉnh λ, b trên ảnh G7 + preset `presets_vn.json`; chỉ ghi số liệu.
-- Rủi ro sai lệch Mega-Pass khi nhiều node bật (thứ tự N09 → N11 → N12 → N13 phải đúng topo) — test fused vs unfused ΔE00 < 0,05 (IMP-GPU-008).
-- Π phụ thuộc DRT v1 chưa đóng băng (Q-P05-13) ⇒ golden curve chỉ đóng băng sau DRT.
+- Spike S-P06-1 (0,5 ngày, Opus + Imaging): tinh chỉnh λ, b và xác nhận cảm nhận thứ tự hợp thành `C_c ∘ F ∘ C_rgb ∘ P` trên ảnh G7 + preset `presets_vn.json`/`presets_cn.json`; đóng băng trước Beta (S8) đồng bộ `Q-P05-13`; chỉ ghi số liệu.
+- Rủi ro sai lệch thứ tự topo `N08 → N09 → N10 → N10D → N11 → N12 → N13`: chỉ fuse N09 vào Color Mega-Pass cùng N11–N13 khi N10 và N10D đều trung tính (bỏ qua); khi N10 hoặc N10D bật, N09 chạy pass riêng trước N10 — test fused vs unfused ΔE00 < 0,05 (IMP-GPU-008).
+- Π phụ thuộc DRT v1 (Q-P05-13 đã chốt đóng băng trước Beta S8 cùng `process_version` P13) ⇒ golden curve đóng băng sau khi DRT v1 chốt.

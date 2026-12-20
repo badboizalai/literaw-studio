@@ -23,6 +23,27 @@ export const commands = {
 	 * terminal, or `E_UNKNOWN` if an unexpected panic is caught at the IPC boundary (CHG-010).
 	 */
 	jobCancel: (jobId: JobId, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("job_cancel", { jobId }, options)),
+	/**
+	 * Built-in and user export presets (REQ-P12-24).
+	 * 
+	 * # Errors
+	 * `E_UNKNOWN` without `APPDATA`; `E_PRESET_INVALID` for a malformed built-in; I/O errors.
+	 */
+	expPresetList: (options?: InvokeOptions) => typedError<PresetEntry_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("exp_preset_list", undefined, options)),
+	/**
+	 * Saves a user preset (atomic write).
+	 * 
+	 * # Errors
+	 * `E_PRESET_INVALID{reason, pointer}` for a bad id, a built-in id, or invalid settings.
+	 */
+	expPresetSave: (preset: PresetEntry_Deserialize, options?: InvokeOptions) => typedError<PresetEntry_Serialize, IpcError_Serialize>(__TAURI_INVOKE("exp_preset_save", { preset }, options)),
+	/**
+	 * Deletes a user preset.
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG` for a built-in, `E_NOT_FOUND` when missing.
+	 */
+	expPresetDelete: (id: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_preset_delete", { id }, options)),
 };
 
 /** Events */
@@ -81,11 +102,23 @@ export type AppLocaleChanged = {
 	locale: string,
 };
 
+export type AvifBits = "8" | "10";
+
+export type Bits = "8" | "16";
+
 /**  Origin of a develop parameter mutation (`dev://params-changed`). */
 export type ChangeSource = "ui" | "undo" | "redo" | "preset" | "auto" | "snapshot" | "reset";
 
+export type ColorSpace = "srgb" | "displayP3" | "adobeRgb" | "rec2020";
+
 /**  Reason a develop session entered degraded rendering mode (`dev://degraded`). */
-export type DegradeReason = "gpu_lost" | "cpu_fallback" | "low_memory" | "gpu_switch";
+export type DegradeReason = "gpu_lost" | "cpu_fallback" | "low_memory" | "gpu_switch" | "lut_missing" | "ai_unavailable";
+
+export type Destination = 
+/**  Only in local settings/presets — never logged. */
+{ kind: "folder"; path: string } | { kind: "sameAsSource" } | 
+/**  Next to the source image. */
+{ kind: "subfolder"; name: string };
 
 /**  Emitted when a develop session degrades (e.g. GPU lost or CPU fallback). */
 export type DevDegraded = {
@@ -102,6 +135,48 @@ export type DevParamsChanged = {
 
 /**  Closed set of IPC error codes. Adding one needs vi+en `common.error.*` keys (REQ-F04-05). */
 export type ErrorCode = "E_UNKNOWN" | "E_CANCELLED" | "E_INVALID_ARG" | "E_NOT_FOUND" | "E_PERMISSION" | "E_DECODE_UNSUPPORTED_CAMERA" | "E_DECODE_CORRUPT" | "E_DECODE_LIMIT" | "E_GPU_UNAVAILABLE" | "E_GPU_DEVICE_LOST" | "E_OOM" | "E_MODEL_REQUIRED" | "E_MODEL_INTEGRITY" | "E_MODEL_DOWNLOAD" | "E_AI_FAILED" | "E_NO_FACE" | "E_SIDECAR_NEWER" | "E_SIDECAR_CORRUPT" | "E_SIDECAR_LOCKED" | "E_SIDECAR_WRITE" | "E_PRESET_INVALID" | "E_EXPORT_DISK" | "E_LICENSE_INVALID" | "E_LICENSE_EXPIRED" | "E_UPDATE_SIGNATURE" | "E_NETWORK_OFF" | "E_CONSENT_REQUIRED" | "E_INVALID_STATE" | "E_TIMEOUT" | "E_API_VERSION";
+
+export type ExportSettings = ExportSettings_Serialize | ExportSettings_Deserialize;
+
+export type ExportSettings_Deserialize = {
+	format: Format_Deserialize,
+	colorSpace: ColorSpace,
+	embedIcc?: boolean,
+	resize?: ResizeSpec_Deserialize,
+	sharpen?: SharpenSpec_Deserialize,
+	metadata?: MetadataSpec,
+	destination: Destination,
+	/**  Grammar: `contracts/filename-template.md`. */
+	filenameTemplate?: string,
+	overwrite?: Overwrite,
+	/**  Value of the `{preset}` token. */
+	presetId?: string | null,
+};
+
+export type ExportSettings_Serialize = {
+	format: Format_Serialize,
+	colorSpace: ColorSpace,
+	embedIcc: boolean,
+	resize: ResizeSpec_Serialize,
+	sharpen: SharpenSpec_Serialize,
+	metadata: MetadataSpec,
+	destination: Destination,
+	/**  Grammar: `contracts/filename-template.md`. */
+	filenameTemplate: string,
+	overwrite: Overwrite,
+	/**  Value of the `{preset}` token. */
+	presetId: string | null,
+};
+
+export type Format = Format_Serialize | Format_Deserialize;
+
+export type Format_Deserialize = { kind: "jpeg"; quality: number; subsampling?: Subsampling; progressive?: boolean } | { kind: "tiff"; bits: Bits; compression?: TiffCompression } | { kind: "png"; bits: Bits } | 
+/**  Only valid with feature `export-avif` and `colorSpace` ∈ {srgb, displayP3} (REQ-P12-07). */
+{ kind: "avif"; quality: number; bits: AvifBits };
+
+export type Format_Serialize = { kind: "jpeg"; quality: number; subsampling: Subsampling; progressive: boolean } | { kind: "tiff"; bits: Bits; compression: TiffCompression } | { kind: "png"; bits: Bits } | 
+/**  Only valid with feature `export-avif` and `colorSpace` ∈ {srgb, displayP3} (REQ-P12-07). */
+{ kind: "avif"; quality: number; bits: AvifBits };
 
 export type IpcError = IpcError_Serialize | IpcError_Deserialize;
 
@@ -221,11 +296,36 @@ export type JobQueueState_Serialize = {
 /**  Job lifecycle state (REQ-F04-21). Only `Done`, `Failed`, and `Cancelled` are terminal. */
 export type JobState = "queued" | "running" | "paused" | "done" | "failed" | "cancelled";
 
+/**  `contracts/metadata-mapping.md`. */
+export type MetadataPolicy = "all" | "allExceptGps" | "copyrightOnly" | "none";
+
+export type MetadataSpec = {
+	policy: MetadataPolicy,
+};
+
+export type Overwrite = "rename" | "skip" | "ask";
+
 export type ParamValue = string | number | null;
 
 /**  Monotonic parameter version returned by session mutations (REQ-F04-07). */
 export type ParamsVersion = {
 	paramsVersion: number,
+};
+
+export type PresetEntry = PresetEntry_Serialize | PresetEntry_Deserialize;
+
+export type PresetEntry_Deserialize = {
+	id: string,
+	builtin?: boolean,
+	nameKey?: string | null,
+	settings: ExportSettings_Deserialize,
+};
+
+export type PresetEntry_Serialize = {
+	id: string,
+	builtin: boolean,
+	nameKey?: string,
+	settings: ExportSettings_Serialize,
 };
 
 /**  Queue entry snapshot matching `SPEC-U08` `batch_types.rs` (camelCase on the IPC wire). */
@@ -257,12 +357,55 @@ export type QueuedJob_Serialize = {
 	errors: ([string, string])[],
 };
 
+export type ResizeMode = { kind: "none" } | { kind: "longEdge"; px: number } | { kind: "shortEdge"; px: number } | 
+/**  Fit inside the box, keep the aspect ratio. */
+{ kind: "widthHeight"; w: number; h: number } | { kind: "percent"; pct: number | null } | { kind: "megapixels"; mp: number | null };
+
+export type ResizeSpec = ResizeSpec_Serialize | ResizeSpec_Deserialize;
+
+export type ResizeSpec_Deserialize = {
+	mode?: ResizeMode,
+	/**  BR-022. */
+	allowUpscale?: boolean,
+	dpi?: number,
+};
+
+export type ResizeSpec_Serialize = {
+	mode: ResizeMode,
+	/**  BR-022. */
+	allowUpscale: boolean,
+	dpi: number,
+};
+
 /**  Emitted when user settings change; carries only JSON Pointer paths (CHG-009). */
 export type SettingsChanged = {
 	paths: string[],
 };
 
 export type Severity = "info" | "warning" | "error" | "fatal";
+
+export type SharpenAmount = "low" | "standard" | "high";
+
+export type SharpenFor = "none" | "screen" | "matte" | "glossy";
+
+export type SharpenSpec = SharpenSpec_Serialize | SharpenSpec_Deserialize;
+
+export type SharpenSpec_Deserialize = {
+	for: SharpenFor,
+	amount: SharpenAmount,
+	skinProtect?: boolean,
+};
+
+export type SharpenSpec_Serialize = {
+	for: SharpenFor,
+	amount: SharpenAmount,
+	skinProtect: boolean,
+};
+
+/**  `auto`: quality ≥ 90 → 4:4:4, otherwise 4:2:0. */
+export type Subsampling = "auto" | "s444" | "s422" | "s420";
+
+export type TiffCompression = "none" | "lzw" | "deflate";
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

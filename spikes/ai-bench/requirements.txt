@@ -1,0 +1,12 @@
+# SPEC-F03 dev-only Python tooling (venv under /tmp; never shipped). Licences verified from package metadata 2026-12-16.
+tf2onnx==1.17.0              # Apache-2.0  (TFLite -> ONNX)
+onnx==1.23.2                 # Apache-2.0  (checker)
+onnxconverter-common==1.16.0 # MIT         (fp16 conversion)
+onnxruntime==1.32.0          # MIT         (python parity runs)
+tensorflow==2.22.0           # Apache-2.0  (tf.lite.Interpreter = TFLite reference; tf2onnx dependency)
+keras==3.16.0                # Apache-2.0
+numpy==2.5.5                 # BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
+pillow==13.0.0               # MIT-CMU
+protobuf==7.37.0             # BSD-3-Clause
+scikit-image==0.26.0         # BSD-3-Clause (only to read skimage.data.astronaut(), NASA public-domain portrait)
+pypdf==7.4.0                 # BSD-3-Clause (model-card text extraction)

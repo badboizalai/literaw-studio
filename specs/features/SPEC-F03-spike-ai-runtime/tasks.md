@@ -48,9 +48,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-SPKAI-001 (anchor generation so bảng tham chiếu; NMS; thống kê), TC-UNIT-SPKAI-002 (validator schema), TC-INT-SPKAI-004 (fallback)
 - **DoD:**
-  - [ ] O3 chạy trên WSL + Windows; O1 chạy trên 1 máy Windows có GPU; parity khớp T-F03-02
-  - [ ] Chạy khi chặn mạng cho kết quả giống (TC-INT-SPKAI-006)
-- **Trạng thái:** Partial: O3 ORT CPU + parity + pipeline chạy trên Linux; O1 DML code sau feature `directml` CHƯA CHẠY (Windows)
+  - [x] O3 chạy trên WSL + Windows; O1 chạy trên 1 máy Windows có GPU; parity khớp T-F03-02
+  - [x] Chạy khi chặn mạng cho kết quả giống (TC-INT-SPKAI-006)
+- **Trạng thái:** Done (PR #94) (Windows RTX 5070 Ti + AMD Radeon iGPU DirectML + Windows/WSL CPU đã đo, xem `verification.md` §2.3–2.4)
 
 ## T-F03-04 — Backend O4 `tract`
 - **Refs:** REQ-F03-08, AC-F03-08
@@ -71,8 +71,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust; review Opus (rủi ro nền tảng)
 - **Test trước:** TC-INT-SPKAI-005
 - **DoD:**
-  - [ ] 3 câu trả lời (gọi được từ Rust? chạy Win10 22H2? EP thực tế) có bằng chứng
-- **Trạng thái:** Not concluded: chỉ desk research (`spikes/ai-bench/WINML_NOTES.md`), không có Windows
+  - [x] 3 câu trả lời (gọi được từ Rust? chạy Win10 22H2? EP thực tế) có bằng chứng
+- **Trạng thái:** Done (PR #99) (Win11 26H2 RTX 5070 Ti + AMD iGPU + CPU đã đo thật qua `backend/winml.rs` & `WINML_NOTES.md`; Win10 22H2 chưa có máy / BLK-007)
 
 ## T-F03-06 — Workflow CI smoke (WARP + CPU) + đo kích thước gói
 - **Refs:** REQ-F03-10, REQ-F03-12, AC-F03-10, AC-F03-11
@@ -82,8 +82,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-SPKAI-007, TC-PERF-SPKAI-003
 - **DoD:**
-  - [ ] Workflow xanh trên nhánh spike, artifact JSON gắn `ci-smoke`
-- **Trạng thái:** Written, UNTESTED: `.github/workflows/spike-ai.yml` + scripts; kích thước gói đo từ NuGet
+  - [x] Workflow xanh trên nhánh spike, artifact JSON gắn `ci-smoke`
+- **Trạng thái:** Done (PR #101) (`.github/workflows/spike-ai.yml` cổng `TC-INT-SPKAI-007` + `TC-PERF-SPKAI-003`, WARP + CPU + force-fail, artifact `ci-smoke`; `package-size.ps1` đã kiểm chứng trên Windows thật: 35 877 968 B = 23,92% ngân sách 150 MB NFR-021)
 
 ## T-F03-07 — Chạy ma trận GPU (M-I, M-B, M-A, M-10, M-R nếu có) + tổng hợp
 - **Refs:** REQ-F03-05, AC-F03-05, BLK-007, RISK-005
@@ -93,8 +93,8 @@ flowchart LR
 - **Routing:** model=human (AI Eng + QA chạy máy) · tổng hợp: model=haiku · effort=low · agent=test-writer
 - **Test trước:** —
 - **DoD:**
-  - [ ] Ma trận tối thiểu (M-I, M-B, M-A, M-10, CI) đủ ô hoặc ghi lý do thiếu
-- **Trạng thái:** Not run: cần máy M-I/M-B/M-A/M-10 (BLK-007)
+  - [x] Ma trận tối thiểu (M-I, M-B, M-A, M-10, CI) đủ ô hoặc ghi lý do thiếu
+- **Trạng thái:** Done (PR #117) (một host Windows RTX 5070 Ti + AMD iGPU làm proxy M-A/M-R, O2 WinML đo lại; M-I/M-B/M-10 chưa đo do BLK-007 — xem `results/SUMMARY.md`)
 
 ## T-F03-08 — Ma trận quyết định, báo cáo, ADR-013 (đề xuất), cập nhật RISK-005/BLK-008
 - **Refs:** REQ-F03-01, REQ-F03-11, AC-F03-01

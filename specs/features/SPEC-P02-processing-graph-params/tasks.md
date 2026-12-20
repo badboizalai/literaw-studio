@@ -237,7 +237,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PIPE-024 (dirty theo op), TC-INT-PIPE-023 (N04R hit khi đổi từ N05 trở xuống)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #96)
 
 ## T-P02-24 — `AmountRule` mới + `look.skin_protect_scope` (CHG-007)
 - **Refs:** REQ-P02-42, REQ-P02-43, REQ-P02-02, AC-P02-24

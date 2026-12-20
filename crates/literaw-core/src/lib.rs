@@ -4,10 +4,14 @@
 #![forbid(unsafe_code)]
 
 pub mod error;
+pub mod exec;
+pub mod geom;
 pub mod graph;
 pub mod nodes;
 pub mod ops;
+pub mod optics;
 pub mod params;
+pub mod pyramid;
 pub mod raw;
 
 /// Name of this crate; used by the skeleton doc test.

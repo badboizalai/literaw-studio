@@ -127,7 +127,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-SIDE-011
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #95)
 
 ## T-P13-13 — Thư mục dự phòng `%LOCALAPPDATA%/LiteRAW/sidecars/` (Optional)
 - **Refs:** REQ-P13-24, AC-P13-11
@@ -137,7 +137,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-IO-004 (nhánh lưu dự phòng + mở lại)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress — đã có `write_fallback` / `load_with_fallback` + test `tests/sidecar_fallback.rs`; chưa chạy local (thiếu cmake/zlib/jpeg để build libraw-sys), chờ CI xác nhận.
 
 ## T-P13-14 — Snapshot CRUD + restore là entry History + "Về ảnh gốc"
 - **Refs:** REQ-P13-21, REQ-P13-22, AC-P13-17
@@ -147,7 +147,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-SIDE-014
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #100)
 
 ## T-P13-15 — API meta cho thư viện + đổi tên/di chuyển/xóa sidecar cùng ảnh
 - **Refs:** REQ-P13-23, AC-P13-18
@@ -157,7 +157,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-SIDE-015
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #108)
 
 ## T-P13-16 — Fuzz loader + apply_ops; benchmark load/ghi/sync 200
 - **Refs:** REQ-P13-26, AC-P13-20, AC-P13-21, spec §5
@@ -167,7 +167,7 @@ status: Draft
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** TC-UNIT-SIDE-016, TC-PERF-SIDE-001, TC-PERF-SIDE-003, TC-INT-IO-012
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #127; chờ: chạy fuzz, đo ngân sách ghi/sync trên Tier B)
 
 ## T-P13-17 — Model-based test IPC undo/redo 500 thao tác (UI store ↔ core) — nhận ủy quyền từ SPEC-F04
 - **Refs:** AC-P13-15, TC-INT-IPC-012, TC-UNIT-UI-004
@@ -242,4 +242,4 @@ status: Draft
 - **Files:** `contracts/sidecar.schema.json`, `crates/literaw-io/src/sidecar/mod.rs`
 - **Routing:** model=sonnet · effort=medium
 - **Test trước:** TC-UNIT-SIDE-026 (round-trip, giữ trường lạ, loader cũ bỏ qua)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #98)

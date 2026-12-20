@@ -1,7 +1,7 @@
 # ADR-013 (đề xuất) — AI inference backend: ORT+DirectML mặc định, ORT CPU fallback, tract tùy chọn, WinML qua feature flag
 - **Chủ sở hữu:** Tech Lead + AI Eng | **Ngày:** 2026-12-16 | **Status:** **Accepted (có điều kiện) 2026-12-17** — dựa trên spike SPEC-F03 (nhánh `spike/f03-ai-runtime`); CPU + fallback GPU→CPU đã chứng minh; **điều kiện: đo DirectML trên Windows có GPU (F03 `--features directml`) trước khi bật mặc định**
 - **Cập nhật / supersede một phần:** [ADR-006](ADR-006-onnx-runtime-directml.md) (không sửa ADR-006; ADR này chỉ bổ sung khi được Accepted)
-- **Số hiệu:** F03 → ADR-013 theo DEC-003 và `specs/README.md` (ADR-011 = F01 LibRaw, ADR-012 = F02 preview sink (Accepted 2026-12-17)). Đã xác nhận khi tích hợp vào main (2026-12-16).
+- **Số hiệu:** F03 → ADR-013 theo DEC-003 và `specs/README.md` (ADR-011 = F01 LibRaw, ADR-012 = F02 preview sink (Accepted 2026-12-19, CHG-0024)). Đã xác nhận khi tích hợp vào main (2026-12-16).
 - **Bằng chứng:** `specs/features/SPEC-F03-spike-ai-runtime/verification.md`, `spikes/ai-bench/results/wsl-cpu/*.json`, `spikes/ai-bench/WINML_NOTES.md`, `models/models.lock.json`
 - **Liên quan:** DEC-004, DEC-008, DEC-033, DEC-035; RISK-005; BLK-008; SPEC-M02/M03/M04
 

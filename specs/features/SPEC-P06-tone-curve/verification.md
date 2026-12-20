@@ -21,7 +21,7 @@ date:
 | AC-P06-10 | REQ-P06-12 | TC-UNIT-CRV-006, TC-PERF-CRV-001 | Chưa chạy | |
 | AC-P06-11 | REQ-P06-13, -14 | TC-INT-PIPE-004, TC-INT-PIPE-019, TC-GOLD-CRV-003 | Chưa chạy | |
 | AC-P06-12 | REQ-P06-15 | TC-PERF-CRV-002 | Chưa chạy | |
-| (contract) | uniform layout | TC-UNIT-CRV-007 | Chưa chạy | |
+| (contract) | uniform layout | TC-UNIT-CRV-007 | Đạt (cục bộ: `cargo test -p literaw-core --test curve_layout` 2/2 xanh; clippy -D warnings + fmt OK) | |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
@@ -34,16 +34,19 @@ date:
 
 ## 3. Golden/Ảnh
 - Golden mới (TC-GOLD-CRV-001…003) + người duyệt Imaging: ___
-- Spike S-P06-1: λ = ___, b = ___ ; người duyệt: ___
+- Spike S-P06-1 (đóng băng trước Beta S8 đồng bộ Q-P05-13): λ = ___ (v1: 0,2), b = ___ (v1: 0,20), xác nhận thứ tự `C_c ∘ F ∘ C_rgb ∘ P`: ___; người duyệt Imaging: ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ key (`edit.curve.param_*`, `monotone_lock`, `reset_channel`)  - [ ] tooltip  - [ ] guide `#duong-cong`  - [ ] bàn phím/tương phản (U03)
+- [ ] vi/en đủ key (`edit.curve.param_*`, `monotone_lock`, `reset_channel`)  - [ ] tooltip (≤ 80 ký tự — DEC-010)  - [ ] guide `04-mau-sac-hsl-color-grading#duong-cong`  - [ ] bàn phím/tương phản (U03)
 
 ## 5. Hiến chương
 - [ ] Điều 4.1–4.4, 9 (clean-room), 10 liên quan đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P06-01…06; CHG (T-P06-15).
+- **Q-P06-01…06 đã chốt (CHG-0015, 2026-12-19).**
+- Ngoại lệ phạm vi FR-036 (Q-P06-01): `curve.luma` hoãn sang v1.x; 1.0 giữ 4 kênh `curve.{rgb,r,g,b}` theo SPEC-P02 `params/2`.
+- Hạng mục đo/duyệt chờ triển khai: Spike S-P06-1 (T-P06-14) xác nhận và đóng băng hằng số λ/b cùng thứ tự hợp thành trước Beta (S8) đồng bộ Q-P05-13.
+- Follow-up CHG (T-P06-15): mở CHG cập nhật `x-literaw.i18n` cho 5 lá `curve.parametric.*` trong SPEC-P02 (`params.schema.json`) và đăng ký danh mục TC mới của P06 vào `docs/08-qa/`.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  PM: ___

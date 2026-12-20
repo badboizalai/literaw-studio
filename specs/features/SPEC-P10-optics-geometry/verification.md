@@ -9,19 +9,29 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P10-01 | REQ-P10-01 | TC-UNIT-OPT-001 | Chưa chạy | |
-| AC-P10-02 | REQ-P10-02 | TC-INT-OPT-001 | Chưa chạy | |
+| AC-P10-01 | REQ-P10-01 | TC-UNIT-OPT-001 | Một phần (parser + tệp độc xanh; chưa có DB chính thức để đối chiếu số lens, chưa fuzz đủ 1 h, chưa đo ≤ 300 ms) | `cargo test -p literaw-core --test lensdb` (6 pass, Linux, DB tổng hợp); `cargo +nightly fuzz run lensdb_parse` 2 × 300 s, không crash |
+| AC-P10-02 | REQ-P10-02 | TC-INT-OPT-001 | Một phần (bảng EXIF tổng hợp 200 dòng xanh; LENS-SET thật chờ T-P10-14) | `cargo test -p literaw-core --test lens_matcher` (5 pass, Linux); `cargo test -p literaw-app` (`lens_list_filters_by_mount_and_query`) |
 | AC-P10-03 | REQ-P10-03, -04, -05 | TC-UNIT-OPT-002 | Chưa chạy | |
 | AC-P10-04 | REQ-P10-06 | TC-GOLD-OPT-001 | Chưa chạy | |
 | AC-P10-05 | REQ-P10-07 | TC-UNIT-OPT-003 | Chưa chạy | |
-| AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Chưa chạy | |
-| AC-P10-07 | REQ-P10-10, -11, -12, -17 | TC-UNIT-GEO-002, TC-GOLD-GEO-001 | Chưa chạy | |
+| AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Pass (CPU/tham số; chưa kiểm render) | `cargo test -p literaw-core --test geom_orientation --test geom_crop`; `cargo test -p literaw-app` (`geom_rotate`: 1 entry History mỗi lần) |
+| AC-P10-07 | REQ-P10-10, -11, -12, -17 | TC-UNIT-GEO-002, TC-GOLD-GEO-001 | Một phần (tỉ lệ REQ-12 và H/H⁻¹ REQ-10 xanh; SYN-GRID/GPU chờ task sau) | `cargo test -p literaw-core --test geom_crop --test geom_frames` (TC-UNIT-GEO-002); `H[2][2] = 1` chuẩn hóa ở tọa độ gốc tâm, trước `T_c` |
 | AC-P10-08 | REQ-P10-13, -14 | TC-UNIT-GEO-003 | Chưa chạy | |
 | AC-P10-09 | REQ-P10-15, -16 | TC-UNIT-GEO-004 | Chưa chạy | |
 | AC-P10-10 | REQ-P10-18 | TC-UNIT-GEO-005 | Chưa chạy | |
 | AC-P10-11 | REQ-P10-20 | TC-INT-PIPE-009, TC-INT-GEO-001 | Chưa chạy | |
 | AC-P10-12 | REQ-P10-19 | TC-PERF-GEO-001 | Chưa chạy | |
-| (contract) | uniform layout | TC-UNIT-GEO-006 | Chưa chạy | |
+| (contract) | uniform layout | TC-UNIT-GEO-006 | Pass (T-P10-01, Linux: `cargo test -p literaw-core --test geom_layout`; `cargo test -p literaw-app` pass sau fix import `schemars`/`CropRect`/`LensMatchReason`) | `filter` → `filter_mode` (từ khóa WGSL), cần CHG |
+
+Ghi chú T-P10-03 (câu hỏi mở):
+- REQ-P10-09 chỉ nêu đổi dấu phối cảnh khi lật; khi quay 90° `geom_rotate` đổi `(v, h) → (−h, v)` để giữ nội dung (chính xác khi v hoặc h bằng 0; gần đúng khi cả hai khác 0 vì `R_x`, `R_y` không giao hoán).
+- Quay 90° cũng chuyển vị `crop.aspect` (3:2 ↔ 2:3…).
+- `geom_rotate` chưa đăng ký thành command Tauri: core chưa có kho phiên giữ `SidecarDoc`.
+
+Ghi chú T-P10-06 (câu hỏi mở):
+- `lens_list_profiles` chưa đăng ký thành command Tauri: chưa có state nạp `LensDb` và kho phiên (suy mount từ `sessionId`).
+- Điểm theo đúng công thức plan §2.3 nên tên chỉ khác một token (vd. `IS II` so với `IS III` khi DB thiếu bản đúng) vẫn đạt ≈ 0,83 ≥ 0,8; cần đo tỉ lệ khớp sai ở T-P10-14.
+- `EXIF LensModel` rỗng: nhận diện máy ống liền theo quy ước mount DB lensfun bắt đầu bằng chữ thường; cần đối chiếu với DB chính thức.
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
@@ -36,16 +46,20 @@ date:
 
 ## 3. Golden/Ảnh
 - TC-GOLD-GEO-001, TC-GOLD-OPT-001 — người duyệt Imaging: ___
-- Spike S-P10-1 (chuẩn hóa bán kính DB): kết luận ___ ; người duyệt Imaging + Legal: ___
+- **V-P10-Q01** (Spike S-P10-1 / `T-P10-18`, chuẩn hóa bán kính `R_n`/`R_n_vig` trên 5 ống kính FF/APS-C/MFT): kết luận ___ ; người duyệt Imaging + Legal: ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en `edit.crop.*`, `edit.optics.*` mới  - [ ] tooltip  - [ ] guide `07-ong-kinh-va-cat`  - [ ] ghi công lensfun DB trong About (Legal)  - [ ] crop điều khiển được bằng bàn phím (U-spec)
+- [ ] vi/en `edit.crop.*`, `edit.optics.*` mới  - [ ] tooltip  - [ ] guide `07-ong-kinh-va-cat`  - [ ] ghi công lensfun DB trong About (Legal, `V-P10-Q03`)  - [ ] crop điều khiển được bằng bàn phím (U-spec)
 
 ## 5. Hiến chương
-- [ ] Điều 4.1, 4.3, 4.4, 8.1 (DB CC-BY-SA tách rời), 9 (clean-room), 10, 12.1 đã đạt
+- [ ] Điều 3, 4.1, 4.2, 4.3, 4.4, 8.1 (DB CC-BY-SA tách rời), 9 (clean-room), 10, 12.1 đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P10-01…09; CHG (T-P10-17); Q-P10-02 đã đóng bởi CHG-005, T-P10-13 đã mở khoá.
+- Mọi câu hỏi mở Q-P10-01…09 đã đóng (CHG-0019, 2026-12-19). Hạng mục xác minh trước khi phát hành:
+  - **V-P10-Q01** (`T-P10-18` / S-P10-1): xác minh hộp đen công thức chuẩn hóa bán kính `R_n`/`R_n_vig` trên ảnh lưới thật 5 ống kính (FF/APS-C/MFT) trước khi chốt `T-P10-07`.
+  - **V-P10-Q03** (`T-P10-17`): ADR clean-room lensfun + DB tách rời (đề xuất) và tệp ghi công CC-BY-SA 3.0 (`resources/lensfun-db/ATTRIBUTION.md` + About) do Legal + Tech Lead ký.
+  - **V-P10-Q06**: UX rà soát cảm giác slider phối cảnh (`PERSPECTIVE_MAX_DEG = 30°`, `DEFAULT_F35_MM = 28 mm`) trước khi bật cờ tính năng `geom.perspective`.
+  - Follow-up: CHG nhỏ tương thích ngược bổ sung `outOfBounds?: boolean` cho `dev://render-state` (F04/P02); `defringe` dọc trục (FR-055), DNG opcode list và `perspective.aspect` (FR-059) hoãn v1.1.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  Legal: ___  PM: ___

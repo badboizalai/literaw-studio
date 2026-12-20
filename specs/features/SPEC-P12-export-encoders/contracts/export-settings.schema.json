@@ -1,66 +1,480 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://literaw.studio/schemas/export-settings/1.json",
-  "$comment": "PHÁC THẢO — SPEC-P12. Tệp thật được SINH từ contracts/export_types.rs (schemars, DEC-012); không sửa tay sau khi có code.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ExportSettings",
   "type": "object",
-  "additionalProperties": false,
-  "required": ["format", "colorSpace", "destination"],
   "properties": {
-    "format": {
-      "oneOf": [
-        { "type": "object", "additionalProperties": false, "required": ["kind", "quality"],
-          "properties": { "kind": { "const": "jpeg" }, "quality": { "type": "integer", "minimum": 1, "maximum": 100, "default": 92 },
-            "subsampling": { "enum": ["auto", "s444", "s422", "s420"], "default": "auto" }, "progressive": { "type": "boolean", "default": false } } },
-        { "type": "object", "additionalProperties": false, "required": ["kind", "bits"],
-          "properties": { "kind": { "const": "tiff" }, "bits": { "enum": ["8", "16"] }, "compression": { "enum": ["none", "lzw", "deflate"], "default": "lzw" } } },
-        { "type": "object", "additionalProperties": false, "required": ["kind", "bits"],
-          "properties": { "kind": { "const": "png" }, "bits": { "enum": ["8", "16"] } } },
-        { "type": "object", "additionalProperties": false, "required": ["kind", "quality", "bits"], "$comment": "chỉ khi feature export-avif",
-          "properties": { "kind": { "const": "avif" }, "quality": { "type": "integer", "minimum": 1, "maximum": 100 }, "bits": { "enum": ["8", "10"] } } }
-      ]
+    "colorSpace": {
+      "$ref": "#/$defs/ColorSpace"
     },
-    "colorSpace": { "enum": ["srgb", "displayP3", "adobeRgb", "rec2020"], "default": "srgb" },
-    "embedIcc": { "type": "boolean", "default": true },
+    "destination": {
+      "$ref": "#/$defs/Destination"
+    },
+    "embedIcc": {
+      "type": "boolean",
+      "default": true
+    },
+    "filenameTemplate": {
+      "description": "Grammar: `contracts/filename-template.md`.",
+      "type": "string",
+      "default": "{original}",
+      "maxLength": 200,
+      "minLength": 1
+    },
+    "format": {
+      "$ref": "#/$defs/Format"
+    },
+    "metadata": {
+      "$ref": "#/$defs/MetadataSpec",
+      "default": {
+        "policy": "allExceptGps"
+      }
+    },
+    "overwrite": {
+      "$ref": "#/$defs/Overwrite",
+      "default": "rename"
+    },
+    "presetId": {
+      "description": "Value of the `{preset}` token.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
     "resize": {
-      "type": "object", "additionalProperties": false,
-      "properties": {
+      "$ref": "#/$defs/ResizeSpec",
+      "default": {
+        "allowUpscale": false,
+        "dpi": 300,
         "mode": {
-          "oneOf": [
-            { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "none" } }, "additionalProperties": false },
-            { "type": "object", "required": ["kind", "px"], "properties": { "kind": { "const": "longEdge" }, "px": { "type": "integer", "minimum": 1, "maximum": 65000 } }, "additionalProperties": false },
-            { "type": "object", "required": ["kind", "px"], "properties": { "kind": { "const": "shortEdge" }, "px": { "type": "integer", "minimum": 1, "maximum": 65000 } }, "additionalProperties": false },
-            { "type": "object", "required": ["kind", "w", "h"], "properties": { "kind": { "const": "widthHeight" }, "w": { "type": "integer", "minimum": 1, "maximum": 65000 }, "h": { "type": "integer", "minimum": 1, "maximum": 65000 } }, "additionalProperties": false },
-            { "type": "object", "required": ["kind", "pct"], "properties": { "kind": { "const": "percent" }, "pct": { "type": "number", "exclusiveMinimum": 0, "maximum": 400 } }, "additionalProperties": false },
-            { "type": "object", "required": ["kind", "mp"], "properties": { "kind": { "const": "megapixels" }, "mp": { "type": "number", "exclusiveMinimum": 0, "maximum": 400 } }, "additionalProperties": false }
-          ],
-          "default": { "kind": "none" }
-        },
-        "allowUpscale": { "type": "boolean", "default": false },
-        "dpi": { "type": "integer", "minimum": 1, "maximum": 2400, "default": 300 }
+          "kind": "none"
+        }
       }
     },
     "sharpen": {
-      "type": "object", "additionalProperties": false,
-      "properties": {
-        "for": { "enum": ["none", "screen", "matte", "glossy"], "default": "screen" },
-        "amount": { "enum": ["low", "standard", "high"], "default": "standard" },
-        "skinProtect": { "type": "boolean", "default": true }
+      "$ref": "#/$defs/SharpenSpec",
+      "default": {
+        "amount": "standard",
+        "for": "screen",
+        "skinProtect": true
       }
-    },
-    "metadata": {
-      "type": "object", "additionalProperties": false,
-      "properties": { "policy": { "enum": ["all", "allExceptGps", "copyrightOnly", "none"], "default": "allExceptGps" } }
-    },
-    "destination": {
-      "oneOf": [
-        { "type": "object", "required": ["kind", "path"], "properties": { "kind": { "const": "folder" }, "path": { "type": "string", "minLength": 1 } }, "additionalProperties": false },
-        { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "sameAsSource" } }, "additionalProperties": false },
-        { "type": "object", "required": ["kind", "name"], "properties": { "kind": { "const": "subfolder" }, "name": { "type": "string", "minLength": 1, "maxLength": 64 } }, "additionalProperties": false }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "colorSpace",
+    "destination"
+  ],
+  "$defs": {
+    "AvifBits": {
+      "type": "string",
+      "enum": [
+        "8",
+        "10"
       ]
     },
-    "filenameTemplate": { "type": "string", "minLength": 1, "maxLength": 200, "default": "{original}" },
-    "overwrite": { "enum": ["rename", "skip", "ask"], "default": "rename" },
-    "presetId": { "type": ["string", "null"] }
+    "Bits": {
+      "type": "string",
+      "enum": [
+        "8",
+        "16"
+      ]
+    },
+    "ColorSpace": {
+      "type": "string",
+      "enum": [
+        "srgb",
+        "displayP3",
+        "adobeRgb",
+        "rec2020"
+      ]
+    },
+    "Destination": {
+      "oneOf": [
+        {
+          "description": "Only in local settings/presets — never logged.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "folder"
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "path"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "sameAsSource"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "description": "Next to the source image.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "subfolder"
+            },
+            "name": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name"
+          ]
+        }
+      ]
+    },
+    "Format": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "jpeg"
+            },
+            "progressive": {
+              "type": "boolean",
+              "default": false
+            },
+            "quality": {
+              "type": "integer",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 1
+            },
+            "subsampling": {
+              "$ref": "#/$defs/Subsampling",
+              "default": "auto"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "quality"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "bits": {
+              "$ref": "#/$defs/Bits"
+            },
+            "compression": {
+              "$ref": "#/$defs/TiffCompression",
+              "default": "lzw"
+            },
+            "kind": {
+              "type": "string",
+              "const": "tiff"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "bits"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "bits": {
+              "$ref": "#/$defs/Bits"
+            },
+            "kind": {
+              "type": "string",
+              "const": "png"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "bits"
+          ]
+        },
+        {
+          "description": "Only valid with feature `export-avif` and `colorSpace` ∈ {srgb, displayP3} (REQ-P12-07).",
+          "type": "object",
+          "properties": {
+            "bits": {
+              "$ref": "#/$defs/AvifBits"
+            },
+            "kind": {
+              "type": "string",
+              "const": "avif"
+            },
+            "quality": {
+              "type": "integer",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "quality",
+            "bits"
+          ]
+        }
+      ]
+    },
+    "MetadataPolicy": {
+      "description": "`contracts/metadata-mapping.md`.",
+      "type": "string",
+      "enum": [
+        "all",
+        "allExceptGps",
+        "copyrightOnly",
+        "none"
+      ]
+    },
+    "MetadataSpec": {
+      "type": "object",
+      "properties": {
+        "policy": {
+          "$ref": "#/$defs/MetadataPolicy"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "policy"
+      ]
+    },
+    "Overwrite": {
+      "type": "string",
+      "enum": [
+        "rename",
+        "skip",
+        "ask"
+      ]
+    },
+    "ResizeMode": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "none"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "longEdge"
+            },
+            "px": {
+              "type": "integer",
+              "format": "uint32",
+              "maximum": 65000,
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "px"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "shortEdge"
+            },
+            "px": {
+              "type": "integer",
+              "format": "uint32",
+              "maximum": 65000,
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "px"
+          ]
+        },
+        {
+          "description": "Fit inside the box, keep the aspect ratio.",
+          "type": "object",
+          "properties": {
+            "h": {
+              "type": "integer",
+              "format": "uint32",
+              "maximum": 65000,
+              "minimum": 1
+            },
+            "kind": {
+              "type": "string",
+              "const": "widthHeight"
+            },
+            "w": {
+              "type": "integer",
+              "format": "uint32",
+              "maximum": 65000,
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "w",
+            "h"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "percent"
+            },
+            "pct": {
+              "type": "number",
+              "format": "float",
+              "exclusiveMinimum": 0,
+              "maximum": 400
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "pct"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "megapixels"
+            },
+            "mp": {
+              "type": "number",
+              "format": "float",
+              "exclusiveMinimum": 0,
+              "maximum": 400
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "mp"
+          ]
+        }
+      ]
+    },
+    "ResizeSpec": {
+      "type": "object",
+      "properties": {
+        "allowUpscale": {
+          "description": "BR-022.",
+          "type": "boolean",
+          "default": false
+        },
+        "dpi": {
+          "type": "integer",
+          "format": "uint16",
+          "default": 300,
+          "maximum": 2400,
+          "minimum": 1
+        },
+        "mode": {
+          "$ref": "#/$defs/ResizeMode",
+          "default": {
+            "kind": "none"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "SharpenAmount": {
+      "type": "string",
+      "enum": [
+        "low",
+        "standard",
+        "high"
+      ]
+    },
+    "SharpenFor": {
+      "type": "string",
+      "enum": [
+        "none",
+        "screen",
+        "matte",
+        "glossy"
+      ]
+    },
+    "SharpenSpec": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "$ref": "#/$defs/SharpenAmount"
+        },
+        "for": {
+          "$ref": "#/$defs/SharpenFor"
+        },
+        "skinProtect": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "for",
+        "amount"
+      ]
+    },
+    "Subsampling": {
+      "description": "`auto`: quality ≥ 90 → 4:4:4, otherwise 4:2:0.",
+      "type": "string",
+      "enum": [
+        "auto",
+        "s444",
+        "s422",
+        "s420"
+      ]
+    },
+    "TiffCompression": {
+      "type": "string",
+      "enum": [
+        "none",
+        "lzw",
+        "deflate"
+      ]
+    }
   }
 }

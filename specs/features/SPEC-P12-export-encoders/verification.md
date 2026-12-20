@@ -11,26 +11,26 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P12-01 | REQ-P12-01 | TC-UNIT-EXP-001 | Chưa chạy | |
+| AC-P12-01 | REQ-P12-01 | TC-UNIT-EXP-001 | Một phần: validate + schema đạt (4/4); trả `E_INVALID_ARG`/không tạo job chờ `exp_start` | `cargo test -p literaw-io --test export_validate` |
 | AC-P12-02 | REQ-P12-02 | TC-INT-EXP-001 | Chưa chạy | |
 | AC-P12-03 | REQ-P12-03 | TC-E2E-007, TC-INT-EXP-002 | Chưa chạy | |
 | AC-P12-04 | REQ-P12-04 | TC-INT-IO-003, TC-UNIT-IO-003 | Chưa chạy | |
 | AC-P12-05 | REQ-P12-05, -06 | TC-INT-IO-009, TC-INT-EXP-003 | Chưa chạy | |
 | AC-P12-06 | REQ-P12-07 | TC-INT-EXP-004 | Chưa chạy | |
 | AC-P12-07 | REQ-P12-08, -09 | TC-GOLD-EXP-001, TC-INT-IO-009 | Chưa chạy | |
-| AC-P12-08 | REQ-P12-10 | TC-UNIT-EXP-002, TC-INT-IO-009 | Chưa chạy | |
-| AC-P12-09 | REQ-P12-11 | TC-INT-EXP-005 | Chưa chạy | |
-| AC-P12-10 | REQ-P12-12, -13 | TC-UNIT-EXP-003, TC-GOLD-EXP-002 | Chưa chạy | |
+| AC-P12-08 | REQ-P12-10 | TC-UNIT-EXP-002, TC-INT-IO-009 | Một phần: TC-UNIT-EXP-002 đạt (blob EXIF/XMP của `MetadataWriter`, 4 chính sách, đọc lại bằng kamadak-exif; bảng Rust khớp `metadata-mapping.md` §1–§2). Nhúng vào tệp thật + exiftool (TC-INT-IO-009) chờ encoder T-P12-07/08 | `cargo test -p literaw-io --test export_metadata` |
+| AC-P12-09 | REQ-P12-11 | TC-INT-EXP-005 | Một phần: byte EXIF/XMP mọi chính sách không chứa đường dẫn/"Hạnh"/"HANH-PC"/MakerNote/IFD1. Quét tệp xuất và log/event của job chờ T-P12-10 | `cargo test -p literaw-io --test export_metadata` |
+| AC-P12-10 | REQ-P12-12, -13 | TC-UNIT-EXP-003, TC-GOLD-EXP-002 | Một phần: TC-UNIT-EXP-003 đạt (bảng 65 dòng + 3 proptest); TC-GOLD-EXP-002 chưa làm | `cargo test -p literaw-io --test export_size_table` |
 | AC-P12-11 | REQ-P12-14 | TC-GOLD-EXP-003 | Chưa chạy | |
-| AC-P12-12 | REQ-P12-15 | TC-UNIT-IO-002, TC-UNIT-EXP-004 | Chưa chạy | |
-| AC-P12-13 | REQ-P12-16 | TC-INT-IO-011, TC-E2E-EXP-001 | Chưa chạy | |
+| AC-P12-12 | REQ-P12-15 | TC-UNIT-IO-002, TC-UNIT-EXP-004 | Đạt ở `literaw-io` (bảng > 80 trường hợp, giới hạn 240 đơn vị UTF-16, NFC); chạy trên Linux | `cargo test -p literaw-io --test export_naming` |
+| AC-P12-13 | REQ-P12-16 | TC-INT-IO-011, TC-E2E-EXP-001 | Một phần: TC-INT-IO-011 đạt (`rename`/`skip`/`ask`/ghi đè); tạm dừng job và TC-E2E-EXP-001 chưa làm | `cargo test -p literaw-io --test export_naming` |
 | AC-P12-14 | REQ-P12-17 | TC-INT-EXP-006 | Chưa chạy | |
 | AC-P12-15 | REQ-P12-18 | TC-INT-IO-010, TC-INT-EXP-007 | Chưa chạy | |
 | AC-P12-16 | REQ-P12-19 | TC-INT-EXP-008 | Chưa chạy | |
 | AC-P12-17 | REQ-P12-20, -21 | TC-PERF-EXP-001, TC-PERF-EXP-002 | Chưa chạy | |
 | AC-P12-18 | REQ-P12-22 | TC-GOLD-EXP-004 | Chưa chạy | |
 | AC-P12-19 | REQ-P12-23 | TC-GOLD-EXP-005 | Chưa chạy | |
-| AC-P12-20 | REQ-P12-24, -27 | TC-UNIT-EXP-005, TC-E2E-EXP-002 | Chưa chạy | |
+| AC-P12-20 | REQ-P12-24, -27 | TC-UNIT-EXP-005, TC-E2E-EXP-002 | Một phần: TC-UNIT-EXP-005 đạt (10 test: built-in 5 preset, CRUD, ghi nguyên tử, `E_PRESET_INVALID`, id an toàn, migration `strip_gps`, settings lần cuối); TC-E2E-EXP-002 chưa làm | `cargo test -p literaw-app --test export_presets` |
 | AC-P12-21 | REQ-P12-25, -26 | TC-E2E-EXP-003, TC-INT-EXP-009 | Chưa chạy | |
 | AC-P12-22 | REQ-P12-28 | TC-UNIT-UI-003, TC-E2E-EXP-004 | Chưa chạy | |
 | AC-P12-23 | REQ-P12-29 | TC-INT-EXP-010 (đề xuất) | Chưa chạy | |
@@ -41,7 +41,7 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Spike T-P12-01: encode JPEG 24MP q92 4:4:4 | (tham khảo) | | Tier B | |
+| Spike T-P12-01: encode JPEG 24MP q92 4:4:4 | (tham khảo; ≤ 250 ms) | median 97,3 ms (5 lần: 99,6 / 111,1 / 97,3 / 97,2 / 96,9), ra 17,0 MB | Host Windows dev (không phải Tier B) | Tham khảo |
 | `exp_start` trả về | ≤ 100 ms | | | |
 | 100 × 24MP JPEG q90 2048 px | ≤ 6 phút Tier B / ≤ 3 phút Tier A | | | |
 | 61MP TIFF 16-bit full | ≤ 8 s Tier B | | | |
@@ -49,6 +49,17 @@ date:
 | RAM đỉnh toàn job | ≤ 2,5 GB | | | |
 | Hủy | ≤ 2 s | | | |
 | Ước tính dung lượng | ±25 % JPEG/AVIF; ±5 % không nén | | | |
+
+### Spike T-P12-01 (`spikes/p12-encoders`, chạy lại: `run-windows.cmd`) — đề xuất xử lý: CHG-0025
+| Kịch bản | Kết quả |
+|---|---|
+| Một bản libjpeg-turbo (DEC-051) | vcpkg 3.2.1. `dumpbin /dependents`: exe → `libraw.dll` + `turbojpeg.dll`; `libraw.dll` → `jpeg62.dll`, `libz.dll`; `turbojpeg.dll` → `spng.dll` (không nạp `jpeg62.dll`). Cùng phiên bản, **hai DLL** |
+| Build `turbojpeg` MSVC | Đạt với DLL dựng sẵn từ vcpkg (`TURBOJPEG_SOURCE=explicit`); vcpkg dùng NASM 3.01 riêng. Build vendored từ `turbojpeg-sys` chưa thử (host không có NASM trên PATH) |
+| AVIF 8/10-bit sRGB | Mã hóa được (320×200); **không có box `colr`** (sRGB ngầm định) |
+| AVIF Display P3 / ICC | **Không đạt**: `ravif` 0.13.0 không có API primaries/ICC. Đọc bằng libavif: chưa chạy (chỉ quét box) |
+| `little_exif` → TIFF 16-bit | Đạt: kamadak-exif đọc 5/5 tag (ExifIFD + GPS), pixel và ICC (34675) giữ nguyên. Phải nạp `Metadata::new_from_path` trước |
+| `little_exif` → PNG 16-bit | **Không đạt**: ghi `zTXt` "Raw profile type exif", không phải `eXIf`; kamadak-exif không thấy EXIF |
+| `cargo deny check` (crate spike) | licenses/bans/sources ok; **advisories FAIL**: `quick-xml` 0.37.5 (RUSTSEC-2026-0194, -0195) qua `little_exif` |
 
 ## 3. Golden/Ảnh
 | Bộ | Tiêu chí | Kết quả |
@@ -68,7 +79,10 @@ date:
 - [ ] 0 đường dẫn/tên máy/tên người dùng trong tệp xuất và log (TC-INT-EXP-005)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P12-01…11 (spec §9).
+- Q-P12-01…11 đã đóng ở CHG-0021 (spec §9). Hạng mục còn phải đo/xác nhận:
+  - Spike T-P12-01: một bản libjpeg-turbo 3.x dùng chung LibRaw + `turbojpeg` (DEC-051, build MSVC/NASM); `ravif` nhúng ICC cho sRGB/P3 (Q-P12-03). Kết quả trái quyết định → CHG.
+  - Image Scientist duyệt lại resize trong N17 (DEC-046) ở T-P12-16; Legal xác nhận bỏ serial ở mặc định (Q-P12-09).
+  - Đồng bộ tài liệu (đợt sau): `02_IMAGE_PIPELINE` §3 (resize N17), `04_SPEC_MAP` (ranh giới P12/U08 — DEC-050), `05_API_CONTRACTS` §10 (`exp_pending_prompt`, `exp_resolve_conflict`, `exp_resume_after_error`, `exp_preset_*`, `exp_preview_name`).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Image Scientist: ___  Legal: ___  PM: ___

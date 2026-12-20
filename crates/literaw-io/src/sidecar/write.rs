@@ -107,6 +107,34 @@ pub fn write_atomic(
     })
 }
 
+/// `<base>/LiteRAW/sidecars/<fast_hash>.literaw.json` (REQ-P13-24); `None` if `LOCALAPPDATA` is unset.
+#[must_use]
+pub fn fallback_sidecar_path(fast_hash: &str) -> Option<PathBuf> {
+    let base = std::env::var_os("LOCALAPPDATA")?;
+    Some(fallback_sidecar_path_in(Path::new(&base), fast_hash))
+}
+
+/// [`fallback_sidecar_path`] under an explicit base directory. `:` in the hash (`b3:…`) becomes
+/// `_` because it is not allowed in Windows file names.
+#[must_use]
+pub fn fallback_sidecar_path_in(base: &Path, fast_hash: &str) -> PathBuf {
+    let name = format!("{}{SIDECAR_SUFFIX}", fast_hash.replace(':', "_"));
+    base.join("LiteRAW").join("sidecars").join(name)
+}
+
+/// Writes a fallback copy to `path` (REQ-P13-24), creating its folder; never makes a `.bak`.
+///
+/// # Errors
+/// Same as [`write_atomic`], or [`SidecarError::Write`] if the folder cannot be created.
+pub fn write_fallback(path: &Path, bytes: &[u8]) -> Result<WriteReport, SidecarError> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| SidecarError::Write(e.kind()))?;
+    }
+    let mut report = write_atomic(path, bytes, false)?;
+    report.fallback = true;
+    Ok(report)
+}
+
 fn write_bytes_atomic(
     target: &Path,
     bytes: &[u8],
