@@ -49,7 +49,7 @@ status: Active
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PRESET-018, TC-UNIT-PRF-003 (đồng nhất N ∈ {2,17,33,65,129} ≤ 1e-6; affine ≤ 1e-6; resample ≤ 1e-3)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Done (PR #PRNUM)
+- **Trạng thái:** Done (PR #157)
 
 ## T-P08-05 — `skin::protect_weight` (DEC-037) CPU + WGSL dùng chung
 - **Refs:** REQ-P08-09, AC-P08-06, DEC-037, DEC-058, plan §2.7
