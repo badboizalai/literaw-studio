@@ -18,6 +18,8 @@ owner:
 
 11 731 / 35 937 điểm lưới vượt 1e-5. Ramp xám vượt nặng nhất tại x ≈ 73,7 (4,5e-5).
 
+Kiểm chứng nguyên nhân (2026-12-20, probe tạm, không commit; ramp xám và màu bão hoà, x ∈ [2⁻¹⁶, 2¹⁶]): giữ `q` f64 thì sai số lớn nhất 4,6e-13; chỉ làm tròn `q` về f32 thì 9,66e-5.
+
 ## Ảnh hưởng
 REQ-P06-02, AC-P06-01, TC-UNIT-CRV-001, T-P06-02. Không đổi API, công thức Π hay golden.
 
