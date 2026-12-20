@@ -50,7 +50,7 @@ date:
 - [ ] Điều 1, 3.4, 5, 6.1, 6.2, 11, 12.1
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-U05-01…08 (spec §9).
+- Q-U05-01…08 đã đóng ở CHG-0030 (spec §9); còn chờ CHG F05 của T-U05-02 (`emitHelpKeys`, slot `HelpTip`).
 
 ## 7. Ký duyệt
 QA: ___  UX Lead: ___  Content: ___  Tech Lead: ___

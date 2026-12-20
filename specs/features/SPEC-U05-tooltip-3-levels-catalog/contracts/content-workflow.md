@@ -17,10 +17,10 @@
 | Help/Guide/Onboarding | U05–U07 | UX Lead |
 
 ## 3. Media
-- Nguồn: ảnh CC0 hoặc ảnh nội bộ có model release (Q-U05-08); không dùng ảnh khách hàng.
+- Nguồn (CHG-0030): chỉ ảnh CC0-1.0 hoặc ảnh nội bộ có giấy đồng ý chân dung (model release, lưu ngoài repo); cấm ảnh khách hàng/người dùng và ảnh web không rõ license. Mỗi tệp ghi `{source, license, releaseRef?}` trong `tools/help-media/sources.json` (`HELP-MEDIA-SOURCE`). PM chịu trách nhiệm (A), Content/Trend Curator tạo (R), UX Lead duyệt.
 - Khung 240×150 (và 480×300 @2x tùy chọn); trước/sau chia đôi tĩnh **ưu tiên**; động chỉ khi chuyển động truyền tải ý (kéo slider, vẽ cọ).
 - Mã hóa: `tools/help-media/encode.sh <src.mp4|png> <key>` → `img2webp`/`cwebp` (libwebp, BSD) `-q 70 -m 6 -loop 2`, ≤ 3 s, ≤ 15 fps; xuất thêm `.poster.webp` (khung đầu).
-- Đặt tên `assets/help/<tool-leaf-key>.webp` (dấu chấm giữ nguyên).
+- Đặt tên `ui/public/assets/help/<tool-leaf-key>.webp` (dấu chấm giữ nguyên; URL `assets/help/…`).
 - `pnpm help:media` sinh `help-media.json` (schema `help-media.schema.json`).
 
 ## 4. Checklist duyệt (reviewer)

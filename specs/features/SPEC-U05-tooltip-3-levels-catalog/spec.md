@@ -1,8 +1,8 @@
 ---
 id: SPEC-U05
 title: Hệ tooltip 3 tầng — gắn nội dung, media minh họa, deep link hướng dẫn và lint catalog nội dung
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 owner: Frontend/UX Engineer (A, R) · UX Lead + Content/Trend Curator (R — nội dung) · i18n Translator (C) · QA (C)
 refs:
   fr: [FR-164, FR-165, FR-166, FR-167, FR-168, FR-156, FR-157]
@@ -12,7 +12,7 @@ refs:
 ---
 # SPEC-U05 — Hệ tooltip 3 tầng: gắn nội dung, media, deep link và lint catalog
 
-> Nguồn: `docs/05-ux/03_TOOLTIP_SYSTEM_SPEC.md` (TT-01…11, §5 schema, §6 văn phong, §7 media, AC-TT-01…05), `04_TOOLTIP_CONTENT_CATALOG.md` (159 mục), `06_USER_GUIDE_STRUCTURE.md` (anchor). Hiến chương Điều 5, 6.1, 6.2, 11. Nền tảng: **SPEC-F05** (facade `t()/tTool()`, help controller, `HelpTip`/`use:help`, `i18n-check`, ESLint `require-help-key`) — spec này **không** viết lại state machine hay rule F05 mà dựng tầng **nội dung + media + phủ + lint catalog** lên trên. Đích tầng 3 là SPEC-U06. Quyết định áp dụng: DEC-007, DEC-010, DEC-011, DEC-041.
+> Nguồn: `docs/05-ux/03_TOOLTIP_SYSTEM_SPEC.md` (TT-01…11, §5 schema, §6 văn phong, §7 media, AC-TT-01…05), `04_TOOLTIP_CONTENT_CATALOG.md` (159 mục), `06_USER_GUIDE_STRUCTURE.md` (anchor). Hiến chương Điều 5, 6.1, 6.2, 11. Nền tảng: **SPEC-F05** (facade `t()/tTool()`, help controller, `HelpTip`/`use:help`, `i18n-check`, ESLint `require-help-key`) — spec này **không** viết lại state machine hay rule F05 mà dựng tầng **nội dung + media + phủ + lint catalog** lên trên. Đích tầng 3 là SPEC-U06. Quyết định áp dụng: DEC-007, DEC-010, DEC-011, DEC-041, DEC-101, DEC-102, DEC-104 (đóng câu hỏi mở: CHG-0030).
 
 ## 1. Bối cảnh & mục tiêu
 F05 cung cấp "đường ống" tooltip (trễ 400 ms, tầng 1→2, phát `help:open-guide`). Người dùng mới (persona "Lan", US-093/094) chỉ được lợi khi **mọi** control có nội dung đúng, ngắn, nhất quán, có ví dụ trực quan và dẫn tới đúng bài hướng dẫn. Hiện trạng: 159 mục catalog Markdown song song với `locales/*.json` (hai nguồn dễ lệch), nhiều `guide_anchor` trỏ sai bài (14 key về `#can-bang-trang`), file guide đề xuất bởi P06/P09/P10 không tồn tại, chưa có media, chưa có cách đo "100 % control có tooltip" (NFR-056) trên UI thật. Mục tiêu: (1) ba tầng hiển thị hoàn chỉnh với nội dung có cấu trúc và media; (2) **registry trợ giúp** biết mọi control đang mount để đo phủ; (3) **lint catalog nội dung** chạy trong CI (độ dài, thiếu vi/en, anchor gãy, media, đồng bộ catalog); (4) quy trình nội dung để đạt 100 % phủ ở S8.
@@ -40,19 +40,19 @@ F05 cung cấp "đường ống" tooltip (trễ 400 ms, tầng 1→2, phát `hel
 |---|---|---|---|
 | REQ-U05-01 | Ubiquitous | Mọi control tương tác (theo phạm vi ESLint `require-help-key` của F05) SHALL tham chiếu một tool-leaf có đủ 4 trường `label`, `tooltip_short`, `tooltip_long`, `guide_anchor` ở **mọi** locale phát hành (vi, en). | FR-164, FR-165, NFR-056, DEC-007, BR-023 |
 | REQ-U05-02 | Ubiquitous | Nguồn sự thật nội dung tooltip SHALL là `locales/<locale>.json`; `docs/05-ux/04_TOOLTIP_CONTENT_CATALOG.md` SHALL được sinh từ locales bằng `pnpm help:catalog` và CI SHALL fail khi tệp catalog lệch với bản sinh. | DEC-012 (tinh thần một nguồn), FR-156 |
-| REQ-U05-03 | Event | WHEN tầng 1 hiện, hệ thống SHALL hiển thị `label` (đậm), `tooltip_short`, và nếu có: phím tắt lấy từ `ShortcutRegistry` theo locale/bàn phím hiện tại, với slider dòng "Mặc định: {value} · Nhấp đúp để đặt lại" (`value` định dạng `Intl`), với control bị khóa dòng lý do từ `disabledReasonKey`. | FR-164, TT-06, TT-07, REQ-U01-10 |
+| REQ-U05-03 | Event | WHEN tầng 1 hiện, hệ thống SHALL hiển thị `label` (đậm), `tooltip_short`, và nếu có: phím tắt lấy từ `ShortcutRegistry` theo locale/bàn phím hiện tại, với slider dòng "Mặc định: {value} · Nhấp đúp để đặt lại" (`value` định dạng `Intl`), với control bị khóa dòng lý do từ `disabledReasonKey` (bọc bằng `common.tooltip.disabled_reason`, ICU `{reason}`). | FR-164, TT-06, TT-07, REQ-U01-10 |
 | REQ-U05-04 | Ubiquitous | `tooltip_long` SHALL theo cấu trúc *Là gì → Khi nào dùng → Giá trị thường dùng → Lưu ý*; ba phần sau SHALL bắt đầu bằng nhãn phần chuẩn của locale (`common.tooltip.when`, `common.tooltip.typical`, `common.tooltip.pitfall` + dấu `:`) để UI tách và trình bày thành 4 khối có tiêu đề. | FR-165, TT §6.12 |
 | REQ-U05-05 | Event | WHEN tầng 2 hiện, hệ thống SHALL hiển thị văn bản ngay (≤ 100 ms sau trigger, F05) và, nếu `help-media.json` có mục cho key, tải media cục bộ không chặn văn bản, giữ chỗ khung 240×150 CSS px để không dịch bố cục. | FR-168, TT-08, NFR-054 |
 | REQ-U05-06 | State | WHILE người dùng bật "Giảm chuyển động" (OS hoặc cài đặt), media động SHALL hiển thị khung đầu tĩnh với nút phát; ngược lại SHALL tự phát đúng 2 vòng rồi dừng ở khung cuối. | TT-08, WCAG 2.2.2, NFR-051 |
-| REQ-U05-07 | Ubiquitous | Mỗi media SHALL là WebP (tĩnh hoặc động) 240×150 px (hoặc 480×300 cho DPI cao), ≤ 80 KB, ≤ 3 s, số vòng lặp mã hóa = 2, nằm trong gói cài đặt, không tải mạng; tổng media ≤ 8 MB. | FR-168, NFR-046, TT §7 |
+| REQ-U05-07 | Ubiquitous | Mỗi media SHALL là WebP (tĩnh hoặc động) 240×150 px (hoặc 480×300 cho DPI cao), ≤ 80 KB, ≤ 3 s, số vòng lặp mã hóa = 2, nằm trong gói cài đặt, không tải mạng; tổng media ≤ 8 MB; mỗi media SHALL có mục nguồn trong `tools/help-media/sources.json` với license `CC0-1.0` hoặc `internal-model-release` (ảnh nội bộ có giấy đồng ý chân dung). | FR-168, NFR-046, TT §7, DEC-101, Hiến chương 8.1 |
 | REQ-U05-08 | Ubiquitous | Media SHALL có văn bản thay thế sinh từ `common.tooltip.example_alt` (ICU `{label}`) và SHALL không là kênh thông tin duy nhất (văn bản tầng 2 tự đủ nghĩa). | NFR-051, WCAG 1.1.1 |
-| REQ-U05-09 | Event | WHEN người dùng chọn "Xem hướng dẫn" ở tầng 2, hoặc nhấn F1 lần nữa khi tầng 2 của control đang focus đang hiện, hệ thống SHALL phát `help:open-guide{anchor: guide_anchor, sourceKey}` (tầng 3) và đóng tooltip. | FR-167, REQ-F05-14 |
+| REQ-U05-09 | Event | WHEN người dùng chọn "Xem hướng dẫn" ở tầng 2, hoặc nhấn F1 lần nữa khi tầng 2 đang hiện (DEC-101), hệ thống SHALL phát `help:open-guide{anchor: guide_anchor, sourceKey}` (tầng 3) và đóng tooltip. | FR-167, REQ-F05-14 |
 | REQ-U05-10 | Ubiquitous | `guide_anchor` SHALL có dạng `<file-không-đuôi>#<anchor>` và SHALL trỏ tới heading có `{#anchor}` tồn tại trong `docs/05-ux/user-guide/vi/<file>.md`; tệp và anchor SHALL giống nhau giữa vi và en (cùng tên tệp, cùng anchor). | FR-167, Q-F05-06, AC-GD-02 |
 | REQ-U05-11 | Ubiquitous | Ánh xạ control → bài hướng dẫn SHALL đúng ngữ nghĩa: anchor của một tool-leaf SHALL thuộc mục có tiêu đề hoặc từ khóa chứa nhãn của control (kiểm bằng lint mức cảnh báo + duyệt nội dung); tỷ lệ đúng ≥ 95 %. | FR-167 |
 | REQ-U05-12 | Ubiquitous | `HelpRegistry` SHALL ghi nhận mọi phần tử mang `data-help-key` khi mount/unmount (qua `use:help`/`HelpTip`), và ở bản dev SHALL hiển thị cảnh báo console + viền đỏ (tùy chọn overlay `Ctrl+Alt+H`) cho key không tồn tại hoặc thiếu trường ở locale hiện tại. | AC-TT-01, NFR-056 |
-| REQ-U05-13 | Ubiquitous | CI SHALL chạy `pnpm i18n:check` gồm nhóm rule `HELP-*` (`contracts/help-lint-rules.md`); rule mức E SHALL fail PR: key UI không có trong locale, thiếu vi/en, `tooltip_short` > 80 grapheme (F05 LEN), anchor vi gãy, anchor en gãy (từ string freeze S8), media vi phạm REQ-U05-07, catalog Markdown lệch. | FR-164, NFR-056, AC-TT-01, DEC-010 |
+| REQ-U05-13 | Ubiquitous | CI SHALL chạy `pnpm i18n:check` gồm nhóm rule `HELP-*` (`contracts/help-lint-rules.md`); rule mức E SHALL fail PR: key UI không có trong locale, thiếu vi/en, `tooltip_short` > 80 grapheme (F05 LEN), anchor vi gãy, anchor en gãy (từ string freeze S8), media vi phạm REQ-U05-07 (kể cả thiếu nguồn/license), catalog Markdown lệch. | FR-164, NFR-056, AC-TT-01, DEC-010 |
 | REQ-U05-14 | Ubiquitous | Tập key UI tĩnh SHALL được trích bởi ESLint `require-help-key` (chế độ xuất `--emit-help-keys`) cùng `PanelRegistry`/`ShortcutRegistry`/`ParamMeta.i18n` vào `build/help-keys.json`; `help-lint` SHALL dùng tệp này làm tập "control phải có nội dung". | NFR-056, REQ-U03-02 |
-| REQ-U05-15 | Ubiquitous | Phím tắt nhắc trong `tooltip_short`/`tooltip_long` (mẫu `Phím: X`, `Key: X`, `Phím tắt: X`) SHALL khớp phím đăng ký trong `ShortcutRegistry` cho cùng `helpKey`; nếu lệch, lint SHALL cảnh báo (W) và UI SHALL ưu tiên dòng phím tắt từ registry. | FR-171, TT §6.10 |
+| REQ-U05-15 | Ubiquitous | Phím tắt nhắc trong `tooltip_short`/`tooltip_long` (mẫu `Phím: X`, `Key: X`, `Phím tắt: X`) SHALL khớp phím của action trong `ShortcutRegistry` có `toolKey` = key của tooltip (U01 `ShortcutAction.toolKey`); nếu lệch, lint SHALL cảnh báo (W) và UI SHALL ưu tiên dòng phím tắt từ registry. | FR-171, TT §6.10 |
 | REQ-U05-16 | Event | WHEN đổi ngôn ngữ trong khi tooltip đang hiện, nội dung tầng 1/2 kể cả nhãn phần và alt media SHALL cập nhật tại chỗ, không đóng tooltip. | TT-11, AC-TT-04, FR-156 |
 | REQ-U05-17 | If…then | IF `guide_anchor` không tồn tại ở locale hiện tại lúc chạy (bản dev hoặc guide en chưa đủ), THEN hệ thống SHALL vẫn mở U06 với bài vi tương ứng kèm nhãn "Chưa dịch" (U06) và SHALL không hiển thị lỗi kỹ thuật. | AC-GD-04, Điều 12.1 |
 | REQ-U05-18 | If…then | IF media lỗi giải mã hoặc thiếu tệp, THEN tầng 2 SHALL ẩn khung media (không chừa ô trống) và SHALL ghi log `warn` một lần cho key đó. | Điều 12.1 |
@@ -74,7 +74,7 @@ F05 cung cấp "đường ống" tooltip (trễ 400 ms, tầng 1→2, phát `hel
   - Kiểm chứng: TC-UNIT-HELP-005
 - **AC-U05-06** (REQ-U05-05, -06, -08) — Given key có media 60 KB, When tầng 2 hiện, Then văn bản hiện ≤ 100 ms sau trigger, khung 240×150 giữ chỗ (CLS = 0), media phát 2 vòng rồi dừng; với `prefers-reduced-motion: reduce` → khung đầu tĩnh + nút phát có nhãn; `img.alt` = `t('common.tooltip.example_alt', {label})`.
   - Kiểm chứng: TC-UNIT-HELP-006, TC-E2E-HELP-003, TC-PERF-HELP-001
-- **AC-U05-07** (REQ-U05-07, -13) — Given thư mục `assets/help/` có tệp 95 KB, tệp PNG, tệp 320×200, tệp không có key tương ứng, tệp WebP lặp vô hạn, When `pnpm i18n:check`, Then lần lượt lỗi `HELP-MEDIA-SIZE`, `HELP-MEDIA-FORMAT`, `HELP-MEDIA-DIM`, cảnh báo `HELP-MEDIA-ORPHAN`, lỗi `HELP-MEDIA-LOOP`; tổng > 8 MB → `HELP-MEDIA-BUDGET`.
+- **AC-U05-07** (REQ-U05-07, -13) — Given thư mục `assets/help/` có tệp 95 KB, tệp PNG, tệp 320×200, tệp không có key tương ứng, tệp WebP lặp vô hạn, tệp không có mục trong `tools/help-media/sources.json`, When `pnpm i18n:check`, Then lần lượt lỗi `HELP-MEDIA-SIZE`, `HELP-MEDIA-FORMAT`, `HELP-MEDIA-DIM`, cảnh báo `HELP-MEDIA-ORPHAN`, lỗi `HELP-MEDIA-LOOP`, lỗi `HELP-MEDIA-SOURCE`; tổng > 8 MB → `HELP-MEDIA-BUDGET`.
   - Kiểm chứng: TC-UNIT-HELP-007
 - **AC-U05-08** (REQ-U05-09, -10) — Given tầng 2 của Vùng sáng đang hiện, When bấm "Xem hướng dẫn" (hoặc nhấn F1 lần nữa khi đang focus), Then phát đúng 1 `help:open-guide{anchor:"03-chinh-sua-co-ban#tong", sourceKey:"edit.basic.highlights"}`, tooltip đóng, U06 mở đúng heading.
   - Kiểm chứng: TC-UNIT-HELP-008, TC-E2E-004
@@ -90,7 +90,7 @@ F05 cung cấp "đường ống" tooltip (trễ 400 ms, tầng 1→2, phát `hel
   - Kiểm chứng: TC-E2E-HELP-006, TC-E2E-021
 - **AC-U05-14** (REQ-U05-19, -21) — Given locale có `tooltip_long` chứa `https://example.com` và thuật ngữ cấm theo glossary, When `i18n:check`, Then lỗi `HELP-NO-URL` và cảnh báo `I18N-GLOSSARY` (F05).
   - Kiểm chứng: TC-UNIT-HELP-012
-- **AC-U05-15** (REQ-U05-22) — Given CI chạy trên nhánh main, When job `i18n` xong, Then artifact `help-coverage.{json,md}` có % phủ 4 trường vi/en, % media, % anchor; ngưỡng sprint hiện tại (bảng §3 `help-lint-rules.md`) không đạt → job fail.
+- **AC-U05-15** (REQ-U05-22) — Given CI chạy trên nhánh main, When job `web` của `pr.yml` (bước `pnpm i18n:check`) xong, Then artifact `help-coverage.{json,md}` có % phủ 4 trường vi/en, % media, % anchor; ngưỡng sprint hiện tại (bảng §3 `help-lint-rules.md`) không đạt → job fail.
   - Kiểm chứng: TC-UNIT-HELP-013
 
 ## 5. Ngân sách phi chức năng
@@ -108,10 +108,10 @@ F05 cung cấp "đường ống" tooltip (trễ 400 ms, tầng 1→2, phát `hel
 | Độ chính xác màu | Không áp dụng (media minh họa sRGB, không dùng để đánh giá màu) | — | — |
 
 ## 6. UX, i18n, tooltip, hướng dẫn
-- **Chuỗi thường mới** (`common.tooltip.*`): `when` ("Khi nào dùng" / "When to use"), `what` ("Là gì" / "What it is"), `default_value` (ICU `{value}`: "Mặc định: {value}"), `disabled_reason_prefix` ("Đang khóa:"), `example_alt` (ICU `{label}`: "Ví dụ trước/sau cho {label}"), `example_play`, `example_pause`, `untranslated` (dùng chung với U06 nếu U06 chưa định nghĩa), `dev_missing_key` (chỉ bản dev — vẫn qua i18n). Dùng lại: `common.tooltip.{shortcut,more,typical,pitfall,guide_link,double_click_reset}`.
-- **Đổi nội dung có sẵn (thuộc T-U05-09, không sửa ở spec):** `common.tooltip.typical`/`pitfall` dùng làm nhãn phần trong `tooltip_long` — cần thống nhất chữ en "Typical values"/"Watch out" (hiện en có thể khác, xác minh ở T-U05-09).
+- **Chuỗi thường mới** (`common.tooltip.*`): `when` ("Khi nào dùng" / "When to use"), `what` ("Là gì" / "What it is"), `default_value` (ICU `{value}`: "Mặc định: {value}"), `example_alt` (ICU `{label}`: "Ví dụ trước/sau cho {label}"), `example_play`, `example_pause`, `dev_missing_key` (chỉ bản dev — vẫn qua i18n). Dùng lại: `common.tooltip.{shortcut,more,typical,pitfall,guide_link,double_click_reset,disabled_reason}` (lý do khóa dùng `disabled_reason` ICU `{reason}` sẵn có, không thêm key tiền tố); nhãn "Chưa dịch" là `common.guide.untranslated` của U06.
+- **Nhãn phần có sẵn:** `common.tooltip.typical`/`pitfall` đã là "Giá trị thường dùng"/"Lưu ý" (vi) và "Typical values"/"Watch out" (en) — khớp chữ trong `tooltip_long` hiện có (170/190 tool-leaf vi và en tách được đủ 4 phần lúc duyệt); không đổi chữ.
 - **Không có tool-leaf mới cho chính hệ tooltip** ngoài overlay dev (không hiển thị cho người dùng cuối).
-- **Sửa anchor** (danh sách đầu vào cho T-U05-10): 14 key `edit.basic.*`/tone trỏ `#can-bang-trang` → `#tong`/`#hien-dien`; key P06/P09/P10 trỏ tệp không tồn tại → `04-mau-sac-hsl-color-grading#duong-cong`, `03-chinh-sua-co-ban#chi-tiet-quang-hoc`, `03-chinh-sua-co-ban#crop` (chờ Q-U03-05).
+- **Sửa anchor** (danh sách đầu vào cho T-U05-10; chỉ dùng anchor đã có theo Q-U03-05/CHG-0022): 11 key `edit.basic.{exposure,contrast,highlights,shadows,whites,blacks,texture,clarity,dehaze,vibrance,saturation}` đang trỏ `#can-bang-trang` → `03-chinh-sua-co-ban#tong`; `edit.basic.auto` → `03-chinh-sua-co-ban#phoi-sang-va-tone`; key WB (`edit.basic.{temperature,tint,wb_mode}`, `edit.wb.*`) giữ `#can-bang-trang`. Anchor tệp không tồn tại của P06/P09/P10 đã được T-F05-05 sửa (`I18N-ANCHOR` vi xanh); U05 chỉ rà ngữ nghĩa (`HELP-ANCHOR-SEMANTIC`).
 - **Hướng dẫn:** mục mới đề xuất `00-gioi-thieu#goi-y-va-tro-giup` (cách dùng 3 tầng tooltip, F1, tắt gợi ý) — U06 viết bài.
 - **A11y:** REQ-U05-20; media không tự phát khi giảm chuyển động; nhãn phần là `<h4>` trong tầng 2 để trình đọc màn hình điều hướng.
 - **Văn phong:** TT §6; lint chỉ kiểm điều đo được (độ dài, URL, glossary, cấu trúc); phần còn lại qua duyệt nội dung (checklist T-U05-11).
@@ -121,7 +121,7 @@ F05 cung cấp "đường ống" tooltip (trễ 400 ms, tầng 1→2, phát `hel
 - `contracts/help-lint-rules.md` — nhóm rule `HELP-*` (mức, kiểm tra, TC) + ngưỡng phủ theo sprint + định dạng báo cáo.
 - `contracts/help-media.schema.json` — schema `help-media.json` sinh lúc build.
 - `contracts/content-workflow.md` — quy trình viết/duyệt/dịch nội dung và media (định dạng nguồn, công cụ mã hóa, checklist).
-- IPC: **không** dùng `tooltip_get` (05_API_CONTRACTS §11) — nội dung đã đóng gói trong UI qua Paraglide; đề xuất đánh dấu deprecated (Q-U05-04).
+- IPC: **không** dùng `tooltip_get` (05_API_CONTRACTS §11) — nội dung đã đóng gói trong UI qua Paraglide; `tooltip_get` bị bỏ theo DEC-104 (đồng bộ 05_API_CONTRACTS thuộc đợt sync tài liệu, không thuộc task U05).
 - Không đổi sidecar/schema dữ liệu người dùng.
 
 ## 8. Rủi ro & phụ thuộc
@@ -131,11 +131,11 @@ F05 cung cấp "đường ống" tooltip (trễ 400 ms, tầng 1→2, phát `hel
 - **Rủi ro:** anchor sai ngữ nghĩa khó lint tự động → rule W + duyệt; RISK-012 (nội dung trend không chính xác) áp dụng cho "Giá trị thường dùng".
 
 ## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q-U05-01 — Giới hạn media: TT §7 ≤ 80 KB, FR-168 ≤ 150 KB, IMP-TIP-006 ≤ 40 KB. Spec chọn ≤ 80 KB/tệp + tổng ≤ 8 MB; đề xuất DEC. — UX Lead + PM — S4
-- [ ] Q-U05-02 — FR-165 nói tooltip dài cho Tier 1–2; DEC-007 yêu cầu 4 trường cho mọi tool-leaf. Spec theo DEC-007 (mọi tool-leaf), cấu trúc 4 phần bắt buộc (E) chỉ cho Tier 1–2, còn lại W. — UX Lead — S4
-- [ ] Q-U05-03 — BR-023 ghi tooltip ngắn ≤ 90 ký tự; DEC-010 ≤ 80. Spec theo DEC-010; đề xuất cập nhật BR-023 qua CHG. — BA — S4
-- [ ] Q-U05-04 — `tooltip_get`/`onboarding_*` trong 05_API_CONTRACTS §11 trả trường kiểu cũ (`title/body`); spec không dùng `tooltip_get` (nội dung đóng gói UI). Đề xuất đánh dấu deprecated. — Tech Lead — S4
-- [ ] Q-U05-05 — F1: F05 định nghĩa F1 → tầng 2; FR-167 "F1 mở đúng bài hướng dẫn". Spec: F1 lần 1 → tầng 2, F1 lần 2 (khi tầng 2 đang hiện) → tầng 3. Cần UX xác nhận hoặc đổi thành `Shift+F1` → tầng 3. — UX Lead — S4
-- [ ] Q-U05-06 — `04_TOOLTIP_CONTENT_CATALOG.md` hiện là tài liệu viết tay (Draft, "nguồn nội dung duy nhất"). Spec đảo chiều: locales là nguồn, catalog sinh tự động (giữ cột "nguồn trend/ghi chú" ở tệp phụ `_notes`). Cần PM/UX đồng ý; đề xuất DEC. — PM + UX Lead — S4
-- [ ] Q-U05-07 — Quy ước nhãn phần trong `tooltip_long` (`Khi nào dùng:`…) vs lưu 4 trường con (`tooltip_long.what/when/...`) — đổi schema DEC-007. Spec giữ 4 trường DEC-007 và tách theo nhãn; cần Content xác nhận có viết lại toàn bộ 159 mục cho đúng nhãn. — Content Lead — S4
-- [ ] Q-U05-08 — Chủ sở hữu media (ai quay/tạo ảnh minh họa trước/sau, license ảnh nguồn CC0/ảnh nội bộ có model release). — PM + Legal — S5
+- [x] Q-U05-01 — Giới hạn media: TT §7 ≤ 80 KB, FR-168 ≤ 150 KB, IMP-TIP-006 ≤ 40 KB. — UX Lead + PM — S4 → **Chốt 2026-12-20 (CHG-0030):** ≤ 80 KB/tệp (81 920 byte), tổng ≤ 8 MiB — đã là DEC-101; không cần DEC mới. FR-168/IMP-TIP-006 cập nhật ở đợt sync tài liệu.
+- [x] Q-U05-02 — FR-165 nói tooltip dài cho Tier 1–2; DEC-007 yêu cầu 4 trường cho mọi tool-leaf. — UX Lead — S4 → **Chốt 2026-12-20 (CHG-0030):** theo đề xuất và DEC-101 ("đủ 4 trường cho mọi control lá"): `HELP-UI-KEY` (E) cho mọi tool-leaf; cấu trúc 4 phần `HELP-LONG-STRUCT` là W, chuyển E từ S8 chỉ cho tool-leaf hiện ở `oneclick`/`basic` (Tier 1–2).
+- [x] Q-U05-03 — BR-023 ghi tooltip ngắn ≤ 90 ký tự; DEC-010 ≤ 80. — BA — S4 → **Chốt 2026-12-20 (CHG-0030):** ≤ 80 grapheme (DEC-010, DEC-101 đã ghi "sửa BR-023"); rule `I18N-LEN` của F05 (đã merge) giữ nguyên; sửa chữ BR-023 thuộc đợt sync tài liệu.
+- [x] Q-U05-04 — `tooltip_get`/`onboarding_*` trong 05_API_CONTRACTS §11 trả trường kiểu cũ (`title/body`). — Tech Lead — S4 → **Chốt 2026-12-20 (CHG-0030):** DEC-104 đã bỏ `tooltip_get` (và `guide_*`); U05 không thêm IPC; payload `onboarding_*` thuộc U07.
+- [x] Q-U05-05 — F1 lần 2 → tầng 3 hay `Shift+F1`. — UX Lead — S4 → **Chốt 2026-12-20 (CHG-0030):** theo DEC-101: F1 lần 1 = tầng 2, F1 khi tầng 2 đang hiện = tầng 3 (không có `Shift+F1`, không cờ cấu hình). Cài trong `controller.ts` của F05 (`keyDown("F1")` ở `l2` → `openGuide()`), giữ nguyên hành vi F1 ở các trạng thái khác (T-U05-05).
+- [x] Q-U05-06 — Đảo chiều catalog: locales là nguồn, catalog sinh tự động (ghi chú ở `_notes`). — PM + UX Lead — S4 → **Chốt 2026-12-20 (CHG-0030):** theo đề xuất, đã là DEC-101 (`locales/*.json` là nguồn; `04_TOOLTIP_CONTENT_CATALOG.md` sinh, CI kiểm đồng bộ). Ghi chú nguồn trend ở `locales/_notes/vi.notes.json` (không đóng gói). T-U05-09 không còn điều kiện chờ.
+- [x] Q-U05-07 — Nhãn phần trong `tooltip_long` vs 4 trường con `tooltip_long.what/when/...`. — Content Lead — S4 → **Chốt 2026-12-20 (CHG-0030):** giữ schema 4 trường DEC-007 và tách theo nhãn phần (phương án không đổi schema/`ToolKey`/rule F05). Không viết lại toàn bộ catalog: lúc duyệt 170/190 tool-leaf vi và en đã đúng mẫu nhãn; T-U05-10 chỉ sửa mục `HELP-LONG-STRUCT` báo.
+- [x] Q-U05-08 — Chủ sở hữu media và license ảnh nguồn. — PM + Legal — S5 → **Chốt 2026-12-20 (CHG-0030):** PM chịu trách nhiệm (A), Content/Trend Curator tạo (R), UX Lead duyệt. Nguồn chỉ được: ảnh CC0-1.0 hoặc ảnh nội bộ có giấy đồng ý chân dung (model release) lưu ngoài repo; cấm ảnh khách hàng/người dùng và ảnh tải từ web không rõ license. Mỗi tệp có mục `{source, license, releaseRef?}` trong `tools/help-media/sources.json`; rule `HELP-MEDIA-SOURCE` (E) chặn tệp thiếu mục (Hiến chương 8.1).
