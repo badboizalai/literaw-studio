@@ -1,5 +1,7 @@
 //! SPEC-P06 — PCHIP (REQ-P06-03) và kiểm tra `curve.*` (REQ-P06-04).
 
+#![allow(clippy::unwrap_used, clippy::cast_precision_loss)]
+
 use literaw_core::nodes::curve::pchip::{CurveError, Pchip, check_points};
 use literaw_core::params::{CurvePoints, DevelopParams, ParamError};
 use proptest::prelude::*;
