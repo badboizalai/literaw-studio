@@ -159,7 +159,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-CURVE-012 (sat −100 ⇒ C = 0, L ± 1e-4), TC-UNIT-CURVE-015 (vibrance: da tăng ít hơn ngoài band — chuyển thang Oklab, Q-P05-09), TC-GOLD-TONE-005 (vib +50 da ≤ 8%, sat +50 = 50%, hue ≤ 1°)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #150) — TC-GOLD-TONE-005 một phần: chờ duyệt gate ≤ 8% ở mép band (verification.md §6)
 
 ## T-P05-16 — N10 texture + clarity CPU (DoG có suy giảm biên, clarity guided + midtone, skin_protect dương)
 - **Refs:** REQ-P05-13, -16, -17, AC-P05-10, plan §5.2–5.3
