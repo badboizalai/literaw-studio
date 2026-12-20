@@ -21,5 +21,6 @@ export default {
   rules: {
     "no-literal-ui-string": await loadTsRule("./rules/no-literal-ui-string.ts"),
     "require-help-key": await loadTsRule("./rules/require-help-key.ts"),
+    "no-param-literal": await loadTsRule("./rules/no-param-literal.ts"),
   },
 };

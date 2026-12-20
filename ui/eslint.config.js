@@ -24,4 +24,10 @@ export default [
       "literaw/require-help-key": "error",
     },
   },
+  {
+    files: ["src/lib/develop/**/*.{svelte,ts}"],
+    ignores: ["**/*.test.*", "**/*.spec.*", "**/*.stories.*"],
+    plugins: { literaw },
+    rules: { "literaw/no-param-literal": "error" },
+  },
 ];
