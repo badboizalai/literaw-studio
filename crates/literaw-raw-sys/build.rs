@@ -256,7 +256,16 @@ fn select_bindings(
     let committed_ok = fs::read_to_string(&committed)
         .is_ok_and(|text| text.lines().next() == Some(marker.as_str()));
     if committed_ok && var("LIBRAW_REGEN_BINDINGS").as_deref() != Some("1") {
-        return committed;
+        // Copy into OUT_DIR: a shared CARGO_TARGET_DIR (several worktrees) reuses this build
+        // script output, so an absolute path into one worktree breaks once it is removed.
+        let copy = out_dir.join("bindings.rs");
+        if let Err(e) = fs::copy(&committed, &copy) {
+            panic!(
+                "literaw-raw-sys: copy {} to OUT_DIR: {e}",
+                committed.display()
+            );
+        }
+        return copy;
     }
     regen_bindings(out_dir, target, found, &marker, &committed)
 }
