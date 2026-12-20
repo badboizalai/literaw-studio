@@ -9,17 +9,17 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P07-01 | REQ-P07-01, -02 | TC-UNIT-HSL-001 | Một phần: tâm dải pass; thứ tự vibsat → HSL thuộc task sau | `cargo test -p literaw-core --lib hsl` (T-P07-02) |
+| AC-P07-01 | REQ-P07-01, -02 | TC-UNIT-HSL-001, thứ tự vibsat → HSL | Đạt (CPU N11; khớp bước CPU ±1e-6) | `cargo test -p literaw-core --lib nodes::hsl` (T-P07-04) |
 | AC-P07-02 | REQ-P07-03 | TC-UNIT-CURVE-008, -009 | Đạt | `cargo test -p literaw-core --lib hsl` (T-P07-02) |
 | AC-P07-03 | REQ-P07-04, -06, -07 | TC-UNIT-HSL-002 | Đạt (CPU) | `cargo test -p literaw-core --lib hsl` (T-P07-03) |
 | AC-P07-04 | REQ-P07-05 | TC-UNIT-HSL-003 | Đạt (CPU) | `cargo test -p literaw-core --lib hsl` (T-P07-03) |
-| AC-P07-05 | REQ-P07-08 | TC-UNIT-CURVE-011, TC-INT-HSL-001 | Chưa chạy | |
+| AC-P07-05 | REQ-P07-08 | TC-UNIT-CURVE-011, TC-INT-HSL-001 | Một phần: TC-UNIT-CURVE-011 đạt (N11 mặc định bit-identical); TC-INT-HSL-001 (skipped) chờ pipeline | `cargo test -p literaw-core --lib nodes::hsl::node` (T-P07-04) |
 | AC-P07-06 | REQ-P07-09 | TC-UNIT-CURVE-010, TC-GOLD-HSL-001 | Một phần: TC-UNIT-CURVE-010 pass; TC-GOLD-HSL-001 chưa chạy | `cargo test -p literaw-core --lib hsl` (T-P07-02) |
 | AC-P07-07 | REQ-P07-10, -11 | TC-INT-HSL-002, TC-UNIT-HSL-004 | Chưa chạy | |
 | AC-P07-08 | REQ-P07-12 | TC-UNIT-CURVE-013 | Chưa chạy | |
 | AC-P07-09 | REQ-P07-13 | TC-UNIT-CG-001 | Chưa chạy | |
 | AC-P07-10 | REQ-P07-14 | TC-UNIT-CG-002, TC-GOLD-CG-001 | Chưa chạy | |
-| AC-P07-11 | REQ-P07-15 | TC-INT-PIPE-019 | Chưa chạy | |
+| AC-P07-11 | REQ-P07-15 | TC-INT-PIPE-019 | Một phần: CPU N11 hữu hạn với NaN/±Inf/±2¹⁶/laser; N12 và GPU chưa có | `cargo test -p literaw-core --lib nodes::hsl::node` (T-P07-04) |
 | AC-P07-12 | REQ-P07-16 | TC-UNIT-HSL-005 | Chưa chạy | |
 | AC-P07-13 | REQ-P07-17 | TC-INT-PIPE-004, TC-GOLD-HSL-002, TC-GOLD-CG-002 | Chưa chạy | |
 | AC-P07-14 | REQ-P07-18 | TC-PERF-HSL-001 | Chưa chạy | |
