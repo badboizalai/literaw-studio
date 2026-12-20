@@ -1,8 +1,22 @@
 //! N04N à trous trên GPU (SPEC-P09 plan §2.9): mỗi thang 1 pass ngang + 1 pass dọc (dilation,
 //! shared memory tile 16×16 có halo), rồi 1 pass co + tái tạo. Tham chiếu CPU:
 //! `literaw_core::nodes::denoise::DenoiseResolved::apply_cpu`.
+//!
+//! N10D (plan §2.7): Gauss tách được 2 pass + 1 pass áp (Sobel, mask, gain). Tham chiếu CPU:
+//! `literaw_core::nodes::sharpen::SharpenResolved::apply_cpu_with`.
 
+use literaw_color::drt::{DRT_V1, gpu_params};
 use wgpu::util::DeviceExt;
+
+const SHARPEN_WGSL: &str = concat!(
+    include_str!("../../shaders/detail/uniforms.wgsl"),
+    include_str!("../../shaders/color/common.wgsl"),
+    include_str!("../../shaders/detail/sharpen.wgsl"),
+);
+/// `size_of::<SharpenParamsGpu>()`.
+const SHARPEN_PARAMS_SIZE: usize = 32;
+/// Halo tối đa của `sharpen.wgsl` (16×48 ô shared memory).
+const MAX_RADIUS: u32 = 16;
 
 const WGSL: &str = concat!(
     include_str!("../../shaders/detail/uniforms.wgsl"),
@@ -20,6 +34,10 @@ pub enum DetailGpuError {
     BadSize { len: usize, width: u32, height: u32 },
     #[error("uniform {0} B, cần {PARAMS_SIZE} B (DenoiseParamsGpu)")]
     ParamsSize(usize),
+    #[error("uniform {0} B, cần {SHARPEN_PARAMS_SIZE} B (SharpenParamsGpu)")]
+    SharpenParamsSize(usize),
+    #[error("bán kính làm nét {0} px vượt {MAX_RADIUS} px")]
+    Radius(u32),
     #[error("đọc kết quả GPU thất bại: {0}")]
     Readback(#[from] wgpu::BufferAsyncError),
     #[error("chờ GPU thất bại: {0}")]
@@ -213,22 +231,202 @@ impl AtrousDenoise {
             run(&self.rec_pass, &bind(&uniform, &src, &c2, &out));
         }
         enc.copy_buffer_to_buffer(&out, 0, &readback, 0, px * 16);
-        queue.submit([enc.finish()]);
-        let (tx, rx) = std::sync::mpsc::channel();
-        readback.slice(..).map_async(wgpu::MapMode::Read, move |r| {
-            let _ = tx.send(r);
+        read_rgb(device, queue, enc, &readback, img)
+    }
+}
+
+/// Gửi `enc`, chờ GPU rồi chép rgb của `readback` (vec4/px) vào `img`.
+fn read_rgb(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    enc: wgpu::CommandEncoder,
+    readback: &wgpu::Buffer,
+    img: &mut [[f32; 3]],
+) -> Result<(), DetailGpuError> {
+    queue.submit([enc.finish()]);
+    let (tx, rx) = std::sync::mpsc::channel();
+    readback.slice(..).map_async(wgpu::MapMode::Read, move |r| {
+        let _ = tx.send(r);
+    });
+    device.poll(wgpu::PollType::wait_indefinitely())?;
+    rx.recv().map_err(|_| wgpu::BufferAsyncError)??;
+    {
+        let bytes = readback.slice(..).get_mapped_range()?;
+        let data: &[[f32; 4]] = bytemuck::cast_slice(&bytes);
+        for (x, &[r, g, b, _]) in img.iter_mut().zip(data) {
+            *x = [r, g, b];
+        }
+    }
+    readback.unmap();
+    Ok(())
+}
+
+/// Đầu ra của pass cuối N10D.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SharpenView {
+    /// Ảnh đã làm nét.
+    Sharpened,
+    /// Mặt nạ `m` xám (đen = không làm nét) — giữ Alt khi kéo Masking.
+    Mask,
+}
+
+/// Pipeline N10D đã biên dịch cho một `wgpu::Device`.
+pub struct Sharpen {
+    layout: wgpu::BindGroupLayout,
+    h_pass: wgpu::ComputePipeline,
+    v_pass: wgpu::ComputePipeline,
+    apply_pass: wgpu::ComputePipeline,
+    mask_pass: wgpu::ComputePipeline,
+}
+
+impl Sharpen {
+    #[must_use]
+    pub fn new(device: &wgpu::Device) -> Self {
+        let buffer = |binding, ty| wgpu::BindGroupLayoutEntry {
+            binding,
+            visibility: wgpu::ShaderStages::COMPUTE,
+            ty: wgpu::BindingType::Buffer {
+                ty,
+                has_dynamic_offset: false,
+                min_binding_size: None,
+            },
+            count: None,
+        };
+        let storage = |read_only| wgpu::BufferBindingType::Storage { read_only };
+        let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("sharpen"),
+            entries: &[
+                buffer(0, wgpu::BufferBindingType::Uniform),
+                buffer(1, storage(true)),
+                buffer(2, storage(true)),
+                buffer(3, storage(false)),
+                buffer(4, wgpu::BufferBindingType::Uniform),
+                buffer(5, wgpu::BufferBindingType::Uniform),
+            ],
         });
-        device.poll(wgpu::PollType::wait_indefinitely())?;
-        rx.recv().map_err(|_| wgpu::BufferAsyncError)??;
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("sharpen"),
+            source: wgpu::ShaderSource::Wgsl(SHARPEN_WGSL.into()),
+        });
+        let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("sharpen"),
+            bind_group_layouts: &[Some(&layout)],
+            immediate_size: 0,
+        });
+        let pipeline = |entry| {
+            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some(entry),
+                layout: Some(&pl),
+                module: &module,
+                entry_point: Some(entry),
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+                cache: None,
+            })
+        };
+        Self {
+            h_pass: pipeline("h_pass"),
+            v_pass: pipeline("v_pass"),
+            apply_pass: pipeline("apply_pass"),
+            mask_pass: pipeline("mask_pass"),
+            layout,
+        }
+    }
+
+    /// Làm nét (hoặc xem mask) ảnh working tuyến tính tại chỗ.
+    ///
+    /// `params` là `SharpenParamsGpu` (literaw-core); `enabled = 0` ⇒ giữ nguyên ảnh.
+    ///
+    /// # Errors
+    /// Kích thước ảnh/uniform sai, bán kính quá lớn, hoặc GPU không trả kết quả.
+    pub fn run<P: bytemuck::Pod>(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        img: &mut [[f32; 3]],
+        (width, height): (u32, u32),
+        params: &P,
+        view: SharpenView,
+    ) -> Result<(), DetailGpuError> {
+        use wgpu::BufferUsages as U;
+        let n = img.len();
+        if (width as usize).checked_mul(height as usize) != Some(n) {
+            return Err(DetailGpuError::BadSize {
+                len: n,
+                width,
+                height,
+            });
+        }
+        let bytes = bytemuck::bytes_of(params);
+        let Ok(words) = bytemuck::try_pod_read_unaligned::<[u32; 8]>(bytes) else {
+            return Err(DetailGpuError::SharpenParamsSize(bytes.len()));
+        };
+        let [.., radius_px, enabled, _] = words;
+        if radius_px > MAX_RADIUS {
+            return Err(DetailGpuError::Radius(radius_px));
+        }
+        if n == 0 || enabled == 0 {
+            return Ok(());
+        }
+        let px = n as u64;
+        // shortcut: cả ảnh trong 1 storage buffer như `AtrousDenoise`; tile ở T-P09-08.
+        let init = |contents: &[u8], usage| {
+            device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: None,
+                contents,
+                usage,
+            })
+        };
+        let plane = |usage| {
+            device.create_buffer(&wgpu::BufferDescriptor {
+                label: None,
+                size: px * 16,
+                usage,
+                mapped_at_creation: false,
+            })
+        };
+        let rgba: Vec<[f32; 4]> = img.iter().map(|&[r, g, b]| [r, g, b, 0.0]).collect();
+        let src = init(bytemuck::cast_slice(&rgba), U::STORAGE);
+        let uniform = init(bytes, U::UNIFORM);
+        let size = init(bytemuck::cast_slice(&[width, height, 0, 0]), U::UNIFORM);
+        let drt = init(bytemuck::cast_slice(&gpu_params(&DRT_V1)), U::UNIFORM);
+        let (tmp, low) = (plane(U::STORAGE), plane(U::STORAGE));
+        let out = plane(U::STORAGE | U::COPY_SRC);
+        let readback = plane(U::COPY_DST | U::MAP_READ);
+        // h_pass không đọc `aux` nhưng layout cần đủ; buffer ghi không được trùng buffer đọc.
+        let bind = |aux: &wgpu::Buffer, cout: &wgpu::Buffer| {
+            let entries: Vec<_> = [&uniform, &src, aux, cout, &size, &drt]
+                .into_iter()
+                .zip(0..)
+                .map(|(buf, binding)| wgpu::BindGroupEntry {
+                    binding,
+                    resource: buf.as_entire_binding(),
+                })
+                .collect();
+            device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: None,
+                layout: &self.layout,
+                entries: &entries,
+            })
+        };
+        let last = match view {
+            SharpenView::Sharpened => &self.apply_pass,
+            SharpenView::Mask => &self.mask_pass,
+        };
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         {
-            let bytes = readback.slice(..).get_mapped_range()?;
-            let data: &[[f32; 4]] = bytemuck::cast_slice(&bytes);
-            for (x, &[r, g, b, _]) in img.iter_mut().zip(data) {
-                *x = [r, g, b];
+            let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
+            for (pipeline, group) in [
+                (&self.h_pass, bind(&src, &tmp)),
+                (&self.v_pass, bind(&tmp, &low)),
+                (last, bind(&low, &out)),
+            ] {
+                pass.set_pipeline(pipeline);
+                pass.set_bind_group(0, &group, &[]);
+                pass.dispatch_workgroups(width.div_ceil(WG), height.div_ceil(WG), 1);
             }
         }
-        readback.unmap();
-        Ok(())
+        enc.copy_buffer_to_buffer(&out, 0, &readback, 0, px * 16);
+        read_rgb(device, queue, enc, &readback, img)
     }
 }
 
@@ -237,13 +435,16 @@ impl AtrousDenoise {
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
     clippy::many_single_char_names
 )]
 mod tests {
     use super::*;
+    use literaw_color::transfer::Transfer;
     use literaw_core::nodes::denoise::{
         DENOISE_IMPL, DenoiseConsts, DenoiseParamsGpu, DenoiseResolved, NoiseModel,
     };
+    use literaw_core::nodes::sharpen::{SharpenParamsGpu, SharpenResolved};
     use literaw_core::params::Denoise;
     use std::future::Future;
     use std::task::{Context, Poll, Waker};
@@ -443,6 +644,144 @@ mod tests {
             let err = max_err(&cpu, &gpu);
             assert!(err <= 1e-4, "{w}×{h}: max |Δ| {err}");
         }
+    }
+
+    fn psi(x: [f32; 3]) -> f32 {
+        let y = 0.2627 * x[0] + 0.6780 * x[1] + 0.0593 * x[2];
+        let y = f64::from(y).max(1e-20).powf(DRT_V1.c);
+        Transfer::Srgb.encode(y / (y + DRT_V1.k_pow_c())) as f32
+    }
+
+    fn psi_inv(p: f32) -> f32 {
+        let t = Transfer::Srgb.decode(f64::from(p)).clamp(0.0, DRT_V1.y_max);
+        let k = DRT_V1.k_pow_c().powf(1.0 / DRT_V1.c);
+        (k * (t / (1.0 - t)).powf(1.0 / DRT_V1.c)) as f32
+    }
+
+    fn sharpen_params(amount: u32, radius: f32, detail: u32, mask: u32) -> SharpenResolved {
+        SharpenResolved::from_params(amount, radius, detail, mask, 0).expect("enabled")
+    }
+
+    fn sharpen_uniform(s: &SharpenResolved) -> SharpenParamsGpu {
+        SharpenParamsGpu {
+            sigma: s.sigma,
+            k: s.k,
+            tau: s.tau,
+            mask_t: s.mask_t,
+            mask_mu: s.mask_mu,
+            radius_px: (3.0 * s.sigma).ceil() as u32,
+            enabled: 1,
+            _pad: 0,
+        }
+    }
+
+    // Kiểm WGSL cả khi CI không có adapter.
+    #[test]
+    fn sharpen_wgsl_validates() {
+        use naga::valid::{Capabilities, ValidationFlags, Validator};
+        let module = naga::front::wgsl::parse_str(SHARPEN_WGSL).expect("WGSL parse");
+        Validator::new(ValidationFlags::all(), Capabilities::empty())
+            .validate(&module)
+            .expect("WGSL validate");
+    }
+
+    // TC-INT-PIPE-005 (phần N10D): GPU vs CPU MT-1 với Ψ = DRT v1 + OETF sRGB.
+    #[test]
+    fn sharpen_matches_cpu_reference() {
+        let Some(dev) = gpu() else {
+            eprintln!("SKIP sharpen_matches_cpu_reference: không có adapter wgpu");
+            return;
+        };
+        let sharpen = Sharpen::new(&dev.0);
+        // (amount, radius, detail, mask); ảnh nhỏ hơn bán kính kiểm mirror lặp.
+        let cases = [(40, 1.0, 25, 0), (150, 3.0, 100, 3), (60, 0.5, 0, 100)];
+        for (w, h) in [(100, 70), (5, 3), (1, 7)] {
+            let input = noisy(w, h, &model());
+            for (amount, radius, detail, mask) in cases {
+                let r = sharpen_params(amount, radius, detail, mask);
+                let mut cpu = input.clone();
+                r.apply_cpu_with(&mut cpu, w, h, psi, psi_inv);
+                let mut out = input.clone();
+                let size = (w as u32, h as u32);
+                let params = sharpen_uniform(&r);
+                sharpen
+                    .run(
+                        &dev.0,
+                        &dev.1,
+                        &mut out,
+                        size,
+                        &params,
+                        SharpenView::Sharpened,
+                    )
+                    .expect("gpu run");
+                assert!(out.iter().flatten().all(|v| v.is_finite()));
+                let err = max_err(&cpu, &out);
+                eprintln!("{w}×{h} σ={radius} mask={mask}: max |Δ| {err:.2e}");
+                assert!(err <= 2e-3, "{w}×{h} σ={radius}: max |Δ| {err}");
+                if w >= 8 {
+                    for c in 0..3 {
+                        let s = ssim(&cpu, &out, w, h, c);
+                        assert!(s >= 0.995, "σ={radius} c={c}: SSIM {s}");
+                    }
+                    // Test không rỗng: làm nét thực sự đổi ảnh.
+                    let moved = max_err(&cpu, &input);
+                    assert!(moved > 1e-2, "CPU gần như không đổi ({moved})");
+                }
+            }
+        }
+    }
+
+    // REQ-P09-08, xem mask (Alt): mask 0 ⇒ m ≡ 1; mask 100 ⇒ vùng phẳng đen, cạnh trắng.
+    #[test]
+    fn mask_view_shows_m() {
+        let Some(dev) = gpu() else {
+            eprintln!("SKIP mask_view_shows_m: không có adapter wgpu");
+            return;
+        };
+        let sharpen = Sharpen::new(&dev.0);
+        let (w, h) = (40, 20);
+        let step: Vec<[f32; 3]> = (0..w * h)
+            .map(|i| [if i % w < w / 2 { 0.05 } else { 0.6 }; 3])
+            .collect();
+        for (mask, flat) in [(0, 1.0), (100, 0.0)] {
+            let params = sharpen_uniform(&sharpen_params(40, 1.0, 25, mask));
+            let mut out = step.clone();
+            let size = (w as u32, h as u32);
+            sharpen
+                .run(&dev.0, &dev.1, &mut out, size, &params, SharpenView::Mask)
+                .expect("gpu run");
+            let row = &out[w * 10..w * 11];
+            assert!((row[w / 2][0] - 1.0).abs() < 1e-6, "cạnh: {:?}", row[w / 2]);
+            assert!((row[3][0] - flat).abs() < 1e-6, "phẳng: {:?}", row[3]);
+        }
+    }
+
+    #[test]
+    fn sharpen_rejects_bad_input() {
+        let Some(dev) = gpu() else {
+            return;
+        };
+        let sharpen = Sharpen::new(&dev.0);
+        let ok = sharpen_uniform(&sharpen_params(40, 1.0, 25, 0));
+        let mut img = vec![[0.5; 3]; 6];
+        let mut run = |size, p: &SharpenParamsGpu| {
+            sharpen.run(&dev.0, &dev.1, &mut img, size, p, SharpenView::Sharpened)
+        };
+        assert!(matches!(
+            run((4, 2), &ok),
+            Err(DetailGpuError::BadSize { .. })
+        ));
+        let wide = SharpenParamsGpu {
+            radius_px: 17,
+            ..ok
+        };
+        assert!(matches!(
+            run((3, 2), &wide),
+            Err(DetailGpuError::Radius(17))
+        ));
+        let off = SharpenParamsGpu { enabled: 0, ..ok };
+        run((3, 2), &off).expect("skipped");
+        assert_eq!(img, vec![[0.5; 3]; 6]);
     }
 
     #[test]
