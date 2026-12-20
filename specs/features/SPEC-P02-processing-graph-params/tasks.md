@@ -117,7 +117,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust (đồng thời/hủy — rủi ro race)
 - **Test trước:** TC-UNIT-PIPE-010, TC-UNIT-PIPE-011, TC-INT-IPC-007
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #TBD)
 
 ## T-P02-12 — Golden harness dùng CPU reference executor (cho P03–P10)
 - **Refs:** REQ-P02-18
