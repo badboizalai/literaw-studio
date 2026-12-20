@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://literaw.example/schemas/mask.v1.json",
-  "title": "LiteRAW Mask (SPEC-M01) — thay $defs/mask_envelope của SPEC-P02",
-  "description": "DRAFT. Sinh từ Rust (mask_types.rs) bằng schemars; file này là hợp đồng mục tiêu. Toạ độ ở khung O chuẩn hóa [0,1]^2 (REQ-M01-02).",
+  "title": "LiteRAW Mask (SPEC-M01) — tinh chỉnh tương thích $defs/mask_envelope của SPEC-P02 (không thay, CHG-0028)",
+  "description": "Approved (CHG-0028). Sinh từ Rust (mask_types.rs) bằng schemars; file này là hợp đồng mục tiêu. Mọi mask hợp lệ ở đây hợp lệ theo mask_envelope (type ∈ brush|linear|radial|luminance|color|ai). Toạ độ ở khung O chuẩn hóa [0,1]^2 (REQ-M01-02).",
   "$ref": "#/$defs/mask",
   "$defs": {
     "uv": { "type": "array", "items": { "type": "number", "minimum": -1, "maximum": 2 }, "minItems": 2, "maxItems": 2 },
@@ -10,8 +10,7 @@
     "pct": { "type": "integer", "minimum": 0, "maximum": 100 },
     "shape": {
       "oneOf": [
-        { "type": "object", "required": ["type", "strokes"], "properties": { "type": { "const": "brush" }, "strokes": { "type": "array", "maxItems": 2000, "items": { "$ref": "#/$defs/stroke" } } } },
-        { "type": "object", "required": ["type", "raster"], "properties": { "type": { "const": "raster" }, "raster": { "$ref": "#/$defs/raster" } } },
+        { "type": "object", "required": ["type"], "properties": { "type": { "const": "brush" }, "strokes": { "type": "array", "maxItems": 2000, "items": { "$ref": "#/$defs/stroke" }, "default": [] }, "raster": { "$ref": "#/$defs/raster", "description": "Sau Gộp nét (REQ-M01-18): α khởi đầu A₀ của thành phần brush" } } },
         { "type": "object", "required": ["type", "p0", "p1"], "properties": { "type": { "const": "linear" }, "p0": { "$ref": "#/$defs/uv" }, "p1": { "$ref": "#/$defs/uv" } } },
         { "type": "object", "required": ["type", "c", "rx", "ry"], "properties": { "type": { "const": "radial" }, "c": { "$ref": "#/$defs/uv" }, "rx": { "type": "number", "exclusiveMinimum": 0, "maximum": 2 }, "ry": { "type": "number", "exclusiveMinimum": 0, "maximum": 2 }, "angle_deg": { "type": "number", "minimum": -180, "maximum": 180, "default": 0 }, "feather": { "$ref": "#/$defs/unit", "default": 0.5 } } },
         { "type": "object", "required": ["type", "lo", "hi"], "properties": { "type": { "const": "luminance" }, "lo": { "$ref": "#/$defs/unit" }, "hi": { "$ref": "#/$defs/unit" }, "smooth": { "$ref": "#/$defs/unit", "default": 0.2 } } },
