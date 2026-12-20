@@ -55,7 +55,7 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Test trước:** TC-UNIT-DEVUI-002 (case lint: `<Slider min={-5}>` lỗi; `<Slider {...desc}>` pass)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #164)
 
 ## T-U03-05 — `Slider.svelte` + `NumericField.svelte` + `Toggle`/`Segmented`/`Select` (CMP-01/02)
 - **Refs:** REQ-U03-04, REQ-U03-06, REQ-U03-07, REQ-U03-08, REQ-U03-10, REQ-U03-11, REQ-U03-28, REQ-U03-29, REQ-U03-30, AC-U03-05, AC-U03-06, AC-U03-08, AC-U03-20, `contracts/control-mapping.md` §3
