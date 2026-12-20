@@ -53,7 +53,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Test trước:** TC-UNIT-IO-002, TC-UNIT-EXP-004, TC-INT-IO-011
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #138)
 
 ## T-P12-05 — `MetadataWriter`: EXIF/XMP theo chính sách
 - **Refs:** REQ-P12-10, REQ-P12-11, REQ-P12-22, AC-P12-08, AC-P12-09, BR-021, `contracts/metadata-mapping.md`
@@ -65,7 +65,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **DoD:**
   - [ ] DoD chung
   - [ ] Danh sách cho phép: không trường ngoài bảng
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #143)
 
 ## T-P12-06 — Preset xuất dựng sẵn + lưu/tải preset người dùng
 - **Refs:** REQ-P12-24, REQ-P12-27, AC-P12-20, FR-144, `contracts/export-presets.default.json`
@@ -76,7 +76,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Test trước:** TC-UNIT-EXP-005
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #146)
 
 ## T-P12-07 — Ghi nguyên tử + dọn tệp tạm
 - **Refs:** REQ-P12-03, REQ-P12-04, AC-P12-03, AC-P12-04, NFR-029

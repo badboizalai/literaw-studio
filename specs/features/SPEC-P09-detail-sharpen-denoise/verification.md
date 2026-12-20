@@ -10,12 +10,12 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-P09-01 | REQ-P09-01, -02 | TC-UNIT-DET-001 | Đạt (Linux, `cargo test -p literaw-core`) | `crates/literaw-core/src/nodes/denoise/atrous.rs` |
-| AC-P09-02 | REQ-P09-03 | TC-UNIT-DET-002 | Chưa chạy | |
+| AC-P09-02 | REQ-P09-03 | TC-UNIT-DET-002 | Đạt một phần (Linux, `cargo test -p literaw-core noise_model`): SYN-NOISE tổng hợp 5 mức ISO (a, b) đã biết, σ(μ) lệch tối đa ≈ 6,5 % (ngưỡng 15 %) tại μ ∈ {0,05; 0,2; 0,4; 0,6; 0,85}, σ đơn điệu theo ISO; phẳng/clip toàn phần/NaN/ảnh nhỏ ⇒ fallback không lỗi; NNLS a, b ≥ 0; cache theo (source hash, impl). **Chưa chạy:** ảnh thật G2 ISO 100/3200/6400/12800 (cần dataset G2). Ghi chú: loại clip xét trên c₂ mọi kênh thay vì giá trị pixel nhiễu (loại theo giá trị nhiễu làm lệch 21 % ở ISO 12800) — chờ duyệt diễn giải REQ-P09-03 | `crates/literaw-core/src/nodes/denoise/noise_model.rs`, `tools/dev/syn_noise.py` |
 | AC-P09-03 | REQ-P09-04, -05 | TC-GOLD-DET-001 | Chưa chạy | |
 | AC-P09-04 | REQ-P09-06, -10 | TC-INT-DET-001 | Chưa chạy | |
-| AC-P09-05 | REQ-P09-07, -08, -09 | TC-UNIT-DET-003 | Chưa chạy | |
-| AC-P09-06 | REQ-P09-11 | TC-UNIT-DET-004 | Chưa chạy | |
-| AC-P09-07 | REQ-P09-12 | TC-INT-DET-002 | Chưa chạy | |
+| AC-P09-05 | REQ-P09-07, -08, -09 | TC-UNIT-DET-003 | **Chưa đạt** (Linux, `cargo test -p literaw-core --lib sharpen`), đo với Ψ thay thế = OETF sRGB, chưa có DRT v1 (chờ T-P05-03, T-P06-02). Đạt: overshoot ≈ 0,4 ΔL*, mask 100 vùng phẳng ≤ +2 %, g ∈ [¼, 4], NaN an toàn. **Không đạt:** acutance ×1,10 (yêu cầu ×1,25; thử detail = 100 được ×1,22) — test để `#[ignore]` | `crates/literaw-core/src/nodes/sharpen.rs` |
+| AC-P09-06 | REQ-P09-11 | TC-UNIT-DET-004 | Đạt (Linux, `cargo test -p literaw-core --test detail_defaults`: RAW 40/1,0/25/0 + chroma 25, N10D chạy; JPEG amount 0 + chroma 0; σ/2^L < 0,5 ⇒ skipped) | `crates/literaw-core/tests/detail_defaults.rs` |
+| AC-P09-07 | REQ-P09-12 | TC-INT-DET-002 | Đạt một phần (Linux, `cargo test -p literaw-core --test denoise_resolved`): `mode = ai` không có model hoặc backend lỗi ⇒ bit-identical với classic + cờ `DenoiseFallback::AiUnavailable`. **Chưa làm:** phát đúng 1 event `dev://degraded{reason:"ai_unavailable"}` (cần CHG `SPEC-F04`, Q-P09-06) | `crates/literaw-core/tests/denoise_resolved.rs` |
 | AC-P09-08 | REQ-P09-13, -14, -15 | TC-INT-PIPE-005, TC-INT-PIPE-009, TC-INT-PIPE-019, TC-GOLD-DET-002 | Chưa chạy | |
 | AC-P09-09 | REQ-P09-16 | TC-PERF-DET-001 | Chưa chạy | |
 | (contract) | uniform layout | TC-UNIT-DET-005 | Đạt (Linux: naga layout test + scratch-crate unit tests; literaw-core chưa build được trên host do thiếu cmake) | `crates/literaw-gpu/tests/detail_layout.rs` |

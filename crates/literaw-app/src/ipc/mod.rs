@@ -14,7 +14,13 @@ use tauri_specta::{
 /// Single source of truth for the command list (used by the app and `gen-contracts`).
 #[must_use]
 pub fn commands() -> Commands<tauri::Wry> {
-    collect_commands![commands::app_ping, commands::job_cancel]
+    collect_commands![
+        commands::app_ping,
+        commands::job_cancel,
+        commands::exp_preset_list,
+        commands::exp_preset_save,
+        commands::exp_preset_delete
+    ]
 }
 
 /// Single source of truth for registered typed IPC events (SPEC-F04).

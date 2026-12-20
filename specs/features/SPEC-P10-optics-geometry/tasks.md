@@ -49,7 +49,7 @@ status: Active
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-GEO-002 (đường dọc hội tụ được làm song song với v phù hợp; H·H⁻¹ = I ≤ 1e-9)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #137)
 
 ## T-P10-05 — Parser DB lensfun XML (quick-xml, không DTD/entity) + fuzz
 - **Refs:** REQ-P10-01, AC-P10-01, NFR-032
@@ -59,7 +59,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-OPT-001
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #140)
 
 ## T-P10-06 — Matcher EXIF → profile (điểm, ngưỡng, hòa)
 - **Refs:** REQ-P10-02, plan §2.3
@@ -69,7 +69,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-OPT-001 (phần đơn vị trên bảng EXIF tổng hợp 200 dòng)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #142)
 
 ## T-P10-07 — Mô hình distortion/TCA/vignette + nội suy + chuẩn hóa bán kính
 - **Refs:** REQ-P10-03, REQ-P10-04, REQ-P10-05, AC-P10-03, plan §2.2, §2.4

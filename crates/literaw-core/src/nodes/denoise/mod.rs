@@ -1,7 +1,12 @@
 //! N04N denoise (SPEC-P09) — khung kiểu theo contract `detail_types.rs` (DEC-012).
-//! Thuật toán à trous / ước lượng nhiễu nằm ở các task sau (T-P09-02, T-P09-03).
+//! Tham chiếu CPU theo level pyramid + `DenoiseBackend` (plan §2.6, §2.8).
 
 pub mod atrous;
+pub mod noise_model;
+
+use crate::ops::pyramid::Plane;
+use crate::params::{Denoise, DenoiseMode};
+use atrous::{decompose, from_opp, reconstruct, shrink, to_opp};
 
 pub const DENOISE_IMPL: &str = "dn-v1.0";
 
@@ -39,6 +44,155 @@ pub struct NoiseModel {
     pub valid_bins: [u8; 3],
     pub fallback: bool,
     pub impl_version: String,
+}
+
+/// Tham số N04N đã giải cho một mức pyramid.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DenoiseResolved {
+    /// 3·luma/100
+    pub k_y: f32,
+    /// 4·chroma/100
+    pub k_c: f32,
+    /// 0,5·`luma_detail`/100
+    pub retain: f32,
+    pub level: u32,
+    /// Mô hình nhiễu tại L0.
+    pub model: NoiseModel,
+}
+
+impl DenoiseResolved {
+    #[must_use]
+    pub fn from_params(p: &Denoise, level: u32, model: NoiseModel) -> Self {
+        Self {
+            k_y: DenoiseConsts::K_Y * f32::from(p.luma) / 100.0,
+            k_c: DenoiseConsts::K_C * f32::from(p.chroma) / 100.0,
+            retain: DenoiseConsts::R_DETAIL_MAX * f32::from(p.luma_detail) / 100.0,
+            level,
+            model,
+        }
+    }
+
+    /// `luma = chroma = 0` ⇒ N04N skipped (REQ-P09-04).
+    #[must_use]
+    pub fn is_identity(&self) -> bool {
+        self.k_y == 0.0 && self.k_c == 0.0
+    }
+
+    /// Khử nhiễu ảnh camera RGB ở mức `level` tại chỗ. Kích thước không khớp ⇒ giữ nguyên.
+    #[allow(clippy::many_single_char_names)] // w, h, d, r, g, b: ký hiệu theo plan §2.3
+    pub fn apply_cpu(&self, img: &mut [[f32; 3]], w: u32, h: u32) {
+        let (w, h) = (w as usize, h as usize);
+        if self.is_identity() || img.len() != w * h {
+            return;
+        }
+        let level = self.level as usize;
+        let scales = DenoiseConsts::SCALES.saturating_sub(level).max(1);
+        let d = self
+            .model
+            .wb
+            .map(|d| if d.is_finite() && d > 0.0 { d } else { 1.0 });
+        let opp: Vec<[f32; 3]> = img.iter().map(|&x| to_opp(x, d)).collect();
+        // Cần ít nhất 2 thang để có c₂ (trung bình cục bộ cho σ(μ)).
+        let dec: [(Vec<Plane>, Plane); 3] = std::array::from_fn(|c| {
+            let plane = Plane::from_fn(w, h, |x, y| opp[y * w + x][c]);
+            decompose(&plane, scales.max(2))
+        });
+        let c2: [Plane; 3] = std::array::from_fn(|c| reconstruct(&dec[c].0[2..], &dec[c].1));
+        let noise =
+            DenoiseConsts::LEVEL_NOISE_FACTOR.powi(i32::try_from(self.level).unwrap_or(i32::MAX));
+        // σ của Y, C1, C2 tại mỗi pixel.
+        let sigma: Vec<[f32; 3]> = (0..w * h)
+            .map(|i| {
+                let mu = from_opp(std::array::from_fn(|c| c2[c].data[i]), d);
+                let [r, g, b]: [f32; 3] = std::array::from_fn(|c| {
+                    let var = self.model.a[c] * mu[c].max(0.0) + self.model.b[c];
+                    d[c] * d[c] * var.max(0.0) // NaN ⇒ 0
+                });
+                [
+                    (r + g + b) / 3.0,
+                    f32::midpoint(r, b),
+                    (r + 4.0 * g + b) / 6.0,
+                ]
+                .map(|v| v.sqrt() * noise)
+            })
+            .collect();
+        // Chỉ tích lũy phần bị co rồi cộng vào đầu vào: kênh có k = 0 không đổi.
+        let mut delta = vec![[0.0_f32; 3]; w * h];
+        for (c, (details, _)) in dec.iter().enumerate() {
+            let (k, gains, retain) = if c == 0 {
+                (self.k_y, DenoiseConsts::G_LUMA, self.retain)
+            } else {
+                (self.k_c, DenoiseConsts::H_CHROMA, 0.0)
+            };
+            for (j, plane) in details.iter().take(scales).enumerate() {
+                // Thang j ở mức L ứng với thang j + L ở L0; vượt thang 4 ⇒ không co.
+                let Some(&gain) = gains.get(j.saturating_add(level)) else {
+                    break;
+                };
+                let kt = k * gain * DenoiseConsts::ETA[j];
+                for ((out, &v), s) in delta.iter_mut().zip(&plane.data).zip(&sigma) {
+                    out[c] += shrink(v, kt * s[c], retain) - v;
+                }
+            }
+        }
+        for (x, delta) in img.iter_mut().zip(delta) {
+            let add = from_opp(delta, d);
+            for (v, add) in x.iter_mut().zip(add) {
+                *v = if v.is_finite() { *v } else { 0.0 } + add;
+            }
+        }
+    }
+}
+
+/// Backend AI chưa có model hoặc không chạy được.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("AI denoise backend unavailable")]
+pub struct AiUnavailable;
+
+/// Backend khử nhiễu thay cho classic (AI: M-spec).
+pub trait DenoiseBackend {
+    /// # Errors
+    /// Trả [`AiUnavailable`] khi không chạy được; `img` khi đó bị bỏ.
+    fn run(
+        &self,
+        resolved: &DenoiseResolved,
+        ai_strength: i16,
+        img: &mut [[f32; 3]],
+        w: u32,
+        h: u32,
+    ) -> Result<(), AiUnavailable>;
+}
+
+/// Cờ để `literaw-app` phát `dev://degraded` một lần/session (REQ-P09-12).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DenoiseFallback {
+    AiUnavailable,
+}
+
+/// Chạy N04N theo `mode`; `ai` thiếu hoặc lỗi ⇒ classic cùng `luma/chroma` và trả cờ fallback.
+pub fn run_denoise(
+    mode: DenoiseMode,
+    ai: Option<&dyn DenoiseBackend>,
+    resolved: &DenoiseResolved,
+    ai_strength: i16,
+    img: &mut [[f32; 3]],
+    w: u32,
+    h: u32,
+) -> Option<DenoiseFallback> {
+    let mut fallback = None;
+    if mode == DenoiseMode::Ai {
+        if let Some(ai) = ai {
+            // Bản sao: backend lỗi giữa chừng không được làm bẩn đầu vào của classic.
+            let mut out = img.to_vec();
+            if ai.run(resolved, ai_strength, &mut out, w, h).is_ok() {
+                img.copy_from_slice(&out);
+                return None;
+            }
+        }
+        fallback = Some(DenoiseFallback::AiUnavailable);
+    }
+    resolved.apply_cpu(img, w, h);
+    fallback
 }
 
 #[repr(C)]

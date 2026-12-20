@@ -9,13 +9,13 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P10-01 | REQ-P10-01 | TC-UNIT-OPT-001 | Chưa chạy | |
-| AC-P10-02 | REQ-P10-02 | TC-INT-OPT-001 | Chưa chạy | |
+| AC-P10-01 | REQ-P10-01 | TC-UNIT-OPT-001 | Một phần (parser + tệp độc xanh; chưa có DB chính thức để đối chiếu số lens, chưa fuzz đủ 1 h, chưa đo ≤ 300 ms) | `cargo test -p literaw-core --test lensdb` (6 pass, Linux, DB tổng hợp); `cargo +nightly fuzz run lensdb_parse` 2 × 300 s, không crash |
+| AC-P10-02 | REQ-P10-02 | TC-INT-OPT-001 | Một phần (bảng EXIF tổng hợp 200 dòng xanh; LENS-SET thật chờ T-P10-14) | `cargo test -p literaw-core --test lens_matcher` (5 pass, Linux); `cargo test -p literaw-app` (`lens_list_filters_by_mount_and_query`) |
 | AC-P10-03 | REQ-P10-03, -04, -05 | TC-UNIT-OPT-002 | Chưa chạy | |
 | AC-P10-04 | REQ-P10-06 | TC-GOLD-OPT-001 | Chưa chạy | |
 | AC-P10-05 | REQ-P10-07 | TC-UNIT-OPT-003 | Chưa chạy | |
 | AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Pass (CPU/tham số; chưa kiểm render) | `cargo test -p literaw-core --test geom_orientation --test geom_crop`; `cargo test -p literaw-app` (`geom_rotate`: 1 entry History mỗi lần) |
-| AC-P10-07 | REQ-P10-10, -11, -12, -17 | TC-UNIT-GEO-002, TC-GOLD-GEO-001 | Một phần (tỉ lệ REQ-12 xanh; SYN-GRID/GPU chờ task sau) | `cargo test -p literaw-core --test geom_crop` (TC-UNIT-GEO-002) |
+| AC-P10-07 | REQ-P10-10, -11, -12, -17 | TC-UNIT-GEO-002, TC-GOLD-GEO-001 | Một phần (tỉ lệ REQ-12 và H/H⁻¹ REQ-10 xanh; SYN-GRID/GPU chờ task sau) | `cargo test -p literaw-core --test geom_crop --test geom_frames` (TC-UNIT-GEO-002); `H[2][2] = 1` chuẩn hóa ở tọa độ gốc tâm, trước `T_c` |
 | AC-P10-08 | REQ-P10-13, -14 | TC-UNIT-GEO-003 | Chưa chạy | |
 | AC-P10-09 | REQ-P10-15, -16 | TC-UNIT-GEO-004 | Chưa chạy | |
 | AC-P10-10 | REQ-P10-18 | TC-UNIT-GEO-005 | Chưa chạy | |
@@ -27,6 +27,11 @@ Ghi chú T-P10-03 (câu hỏi mở):
 - REQ-P10-09 chỉ nêu đổi dấu phối cảnh khi lật; khi quay 90° `geom_rotate` đổi `(v, h) → (−h, v)` để giữ nội dung (chính xác khi v hoặc h bằng 0; gần đúng khi cả hai khác 0 vì `R_x`, `R_y` không giao hoán).
 - Quay 90° cũng chuyển vị `crop.aspect` (3:2 ↔ 2:3…).
 - `geom_rotate` chưa đăng ký thành command Tauri: core chưa có kho phiên giữ `SidecarDoc`.
+
+Ghi chú T-P10-06 (câu hỏi mở):
+- `lens_list_profiles` chưa đăng ký thành command Tauri: chưa có state nạp `LensDb` và kho phiên (suy mount từ `sessionId`).
+- Điểm theo đúng công thức plan §2.3 nên tên chỉ khác một token (vd. `IS II` so với `IS III` khi DB thiếu bản đúng) vẫn đạt ≈ 0,83 ≥ 0,8; cần đo tỉ lệ khớp sai ở T-P10-14.
+- `EXIF LensModel` rỗng: nhận diện máy ống liền theo quy ước mount DB lensfun bắt đầu bằng chữ thường; cần đối chiếu với DB chính thức.
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |

@@ -39,7 +39,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-DET-002
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #139)
 
 ## T-P09-04 — N04N CPU hoàn chỉnh (`DenoiseResolved`, theo level, `DenoiseBackend`, fallback AI)
 - **Refs:** REQ-P09-04, REQ-P09-06, REQ-P09-12, plan §2.6, §2.8
@@ -49,7 +49,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-DET-002 (AI fallback bit-identical với classic)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #141)
 
 ## T-P09-05 — N10D CPU (USM luma cảm nhận, Detail, Masking, gain)
 - **Refs:** REQ-P09-07, REQ-P09-08, REQ-P09-10, AC-P09-05, plan §2.7
@@ -59,7 +59,7 @@ status: Draft
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-DET-003 (halo ≤ 3 ΔL*, rộng ≤ 3 px, acutance +25 %; mask 100 phẳng ≤ +2 %)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #144) — chờ T-P05-03/T-P06-02 (Ψ) và quyết định ngưỡng acutance (đo ×1,10)
 
 ## T-P09-06 — Mặc định RAW/non-RAW + `SharpenResolved::from_params` theo level
 - **Refs:** REQ-P09-10, REQ-P09-11, AC-P09-06
@@ -69,7 +69,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-UNIT-DET-004
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #145)
 
 ## T-P09-07 — WGSL à trous (tách được, dilation, shared mem) + parity
 - **Refs:** REQ-P09-02, REQ-P09-14, plan §2.9

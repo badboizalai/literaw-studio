@@ -18,19 +18,19 @@ date:
 | AC-P12-05 | REQ-P12-05, -06 | TC-INT-IO-009, TC-INT-EXP-003 | Chưa chạy | |
 | AC-P12-06 | REQ-P12-07 | TC-INT-EXP-004 | Chưa chạy | |
 | AC-P12-07 | REQ-P12-08, -09 | TC-GOLD-EXP-001, TC-INT-IO-009 | Chưa chạy | |
-| AC-P12-08 | REQ-P12-10 | TC-UNIT-EXP-002, TC-INT-IO-009 | Chưa chạy | |
-| AC-P12-09 | REQ-P12-11 | TC-INT-EXP-005 | Chưa chạy | |
+| AC-P12-08 | REQ-P12-10 | TC-UNIT-EXP-002, TC-INT-IO-009 | Một phần: TC-UNIT-EXP-002 đạt (blob EXIF/XMP của `MetadataWriter`, 4 chính sách, đọc lại bằng kamadak-exif; bảng Rust khớp `metadata-mapping.md` §1–§2). Nhúng vào tệp thật + exiftool (TC-INT-IO-009) chờ encoder T-P12-07/08 | `cargo test -p literaw-io --test export_metadata` |
+| AC-P12-09 | REQ-P12-11 | TC-INT-EXP-005 | Một phần: byte EXIF/XMP mọi chính sách không chứa đường dẫn/"Hạnh"/"HANH-PC"/MakerNote/IFD1. Quét tệp xuất và log/event của job chờ T-P12-10 | `cargo test -p literaw-io --test export_metadata` |
 | AC-P12-10 | REQ-P12-12, -13 | TC-UNIT-EXP-003, TC-GOLD-EXP-002 | Một phần: TC-UNIT-EXP-003 đạt (bảng 65 dòng + 3 proptest); TC-GOLD-EXP-002 chưa làm | `cargo test -p literaw-io --test export_size_table` |
 | AC-P12-11 | REQ-P12-14 | TC-GOLD-EXP-003 | Chưa chạy | |
-| AC-P12-12 | REQ-P12-15 | TC-UNIT-IO-002, TC-UNIT-EXP-004 | Chưa chạy | |
-| AC-P12-13 | REQ-P12-16 | TC-INT-IO-011, TC-E2E-EXP-001 | Chưa chạy | |
+| AC-P12-12 | REQ-P12-15 | TC-UNIT-IO-002, TC-UNIT-EXP-004 | Đạt ở `literaw-io` (bảng > 80 trường hợp, giới hạn 240 đơn vị UTF-16, NFC); chạy trên Linux | `cargo test -p literaw-io --test export_naming` |
+| AC-P12-13 | REQ-P12-16 | TC-INT-IO-011, TC-E2E-EXP-001 | Một phần: TC-INT-IO-011 đạt (`rename`/`skip`/`ask`/ghi đè); tạm dừng job và TC-E2E-EXP-001 chưa làm | `cargo test -p literaw-io --test export_naming` |
 | AC-P12-14 | REQ-P12-17 | TC-INT-EXP-006 | Chưa chạy | |
 | AC-P12-15 | REQ-P12-18 | TC-INT-IO-010, TC-INT-EXP-007 | Chưa chạy | |
 | AC-P12-16 | REQ-P12-19 | TC-INT-EXP-008 | Chưa chạy | |
 | AC-P12-17 | REQ-P12-20, -21 | TC-PERF-EXP-001, TC-PERF-EXP-002 | Chưa chạy | |
 | AC-P12-18 | REQ-P12-22 | TC-GOLD-EXP-004 | Chưa chạy | |
 | AC-P12-19 | REQ-P12-23 | TC-GOLD-EXP-005 | Chưa chạy | |
-| AC-P12-20 | REQ-P12-24, -27 | TC-UNIT-EXP-005, TC-E2E-EXP-002 | Chưa chạy | |
+| AC-P12-20 | REQ-P12-24, -27 | TC-UNIT-EXP-005, TC-E2E-EXP-002 | Một phần: TC-UNIT-EXP-005 đạt (10 test: built-in 5 preset, CRUD, ghi nguyên tử, `E_PRESET_INVALID`, id an toàn, migration `strip_gps`, settings lần cuối); TC-E2E-EXP-002 chưa làm | `cargo test -p literaw-app --test export_presets` |
 | AC-P12-21 | REQ-P12-25, -26 | TC-E2E-EXP-003, TC-INT-EXP-009 | Chưa chạy | |
 | AC-P12-22 | REQ-P12-28 | TC-UNIT-UI-003, TC-E2E-EXP-004 | Chưa chạy | |
 | AC-P12-23 | REQ-P12-29 | TC-INT-EXP-010 (đề xuất) | Chưa chạy | |
