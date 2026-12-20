@@ -38,16 +38,19 @@ pub enum AiError {
 - `load` SHALL kiểm sha256 với `models.lock.json` trước khi tạo session (NFR-045) → `AiError::Integrity` (map `E_MODEL_INTEGRITY`).
 - Panic trong runtime được bắt bằng `catch_unwind` ở biên `InferenceService` (01_ARCH §6.4); crash driver → v1.1 worker process.
 
-## 2. Thứ tự fallback (mặc định đề xuất — chốt bởi ADR-013 (đề xuất))
-`DirectMl(dGPU VRAM lớn nhất) → DirectMl(iGPU) → OrtCpu → Tract` ; mỗi lần rơi xuống ghi `fallback_reason` (event `dev://degraded {reason:'cpu_fallback'}` ở sản phẩm, 05_API_CONTRACTS §5).
+## 2. Thứ tự fallback (đề xuất trong ADR-013 / `report.md` §5)
+`DirectMl(dGPU VRAM lớn nhất) → DirectMl(iGPU) → OrtCpu → Tract (tùy chọn, không bật mặc định)` ; mỗi lần rơi xuống ghi `fallback_reason` (event `dev://degraded {reason:'cpu_fallback'}` ở sản phẩm, 05_API_CONTRACTS §5).
+- Precision mặc định **fp32** cho mọi provider (fp16 DirectML trượt IoU lớp `others` 0,94 < 0,97; fp16 CPU chậm hơn và lệch hơn).
+- Adapter WARP / Microsoft Basic Render bị DirectML từ chối (`C0262002`) → bỏ qua DML, xuống `OrtCpu`.
+- iGPU yếu có thể chậm hơn CPU (AMD 2-CU: selfie DML 44 ms vs CPU 4 luồng 22 ms) → SPEC-M02 chọn iGPU/CPU bằng đo warm-up, không ưu tiên cứng.
+- Cho tới khi ADR-013 hết điều kiện (DEC-052, V-Q8), sản phẩm khởi đầu ở `OrtCpu` fp32.
 
-## 3. I/O MediaPipe (giá trị dự kiến — xác minh và cập nhật trong T-F03-02)
+## 3. I/O MediaPipe (đã xác minh ở T-F03-02/03, `spikes/ai-bench/src/mp.rs`)
 | Model | Input | Chuẩn hóa | Output | Hậu xử lý |
 |---|---|---|---|---|
-| face_detector (short-range) | `[1,128,128,3]` f32 NHWC | ghi theo metadata TFLite | regressors `[1,896,16]`, scores `[1,896,1]` | sigmoid score; giải box + 6 keypoint theo 896 anchor SSD; NMS (IoU 0,3); ngưỡng score 0,5 |
-| face_landmarks | `[1,256,256,3]` f32 NHWC, ROI xoay theo đường hai mắt, mở rộng 1,5× | ghi theo metadata | landmarks `[1,1,1,1434]` (478×3), face flag | đưa về toạ độ ảnh bằng ma trận affine nghịch |
-| selfie_multiclass_256 | `[1,256,256,3]` f32 NHWC, letterbox | ghi theo metadata | `[1,256,256,6]` | softmax/argmax; lớp: 0 bg, 1 hair, 2 body-skin, 3 face-skin, 4 clothes, 5 others |
-Bảng này là **giả định cần kiểm** (đọc từ metadata model khi chuyển đổi); mọi sai khác ghi vào verification và sửa hợp đồng.
+| face_detector (short-range) | `[1,128,128,3]` f32 NHWC, letterbox (giữ tỉ lệ, nền đen) | `[-1,1]` = (v − 127,5)/127,5 | regressors `[1,896,16]`, scores `[1,896,1]` (logit) | sigmoid score; giải box + 6 keypoint theo 896 anchor SSD (stride 8×2, 16×6); NMS (IoU 0,3); ngưỡng score 0,5; chỉ mặt lớn (mặt ≈ 10% khung → bỏ sót) |
+| face_landmarks | `[1,256,256,3]` f32 NHWC, ROI vuông xoay theo đường hai mắt, mở rộng 1,5× | `[0,1]` = v/255 | 3 output: landmarks `[1,1,1,1434]` (478×3) + 2 flag; batch tf2onnx `0` phải ghim thành 1 | đưa về toạ độ ảnh bằng ma trận affine nghịch |
+| selfie_multiclass_256 | `[1,256,256,3]` f32 NHWC, **stretch** 256² (không letterbox, như task MediaPipe) | `[0,1]` = v/255 | `[1,256,256,6]` **xác suất đã softmax** (softmax nằm trong model) | argmax; lớp: 0 bg, 1 hair, 2 body-skin, 3 face-skin, 4 clothes, 5 others |
 
 ## 4. Bất biến test
 1. Cùng input → cùng output giữa lần chạy (CPU: bit-exact; GPU: sai khác ≤ ngưỡng parity).

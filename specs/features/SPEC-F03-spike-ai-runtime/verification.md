@@ -2,7 +2,7 @@
 id: VER-F03
 spec: SPEC-F03
 status: Draft            # Linux/CPU + Windows DirectML & O2 WinML (RTX 5070 Ti dGPU & AMD Radeon iGPU, Win11 26H2) đã đo; M-I/M-B/M-10 (Win10 22H2) CHƯA CHẠY
-date: 2026-12-19
+date: 2026-12-20
 ---
 # Báo cáo kiểm chứng — SPEC-F03 (Spike AI runtime)
 
@@ -22,7 +22,7 @@ date: 2026-12-19
 | SQ4 ORT CPU vs tract | tract **chạy đủ 3 model fp32, parity y hệt ORT** (không op thiếu) nhưng **chậm hơn 1,8–2,8×** (pipeline p50 29,7 vs 14,2–17,1 ms; selfie 218 vs 78–89 ms), ít RAM hơn (+91 vs +156 MB), không DLL ngoài; fp16 trên tract không dùng được (không xong sau >8 phút, ORT fp32 xong cả bộ trong ~40 s → đã kill) | §2.3, §2.4 |
 | SQ5 Kích thước gói vs NFR-021 | Runtime Windows ORT-DML 1.24.4 + DirectML 1.15.4 = **35,9 MB** (24% của 150 MB); model fp16 10,6 MiB / fp32 20,8 MiB (không tính vào installer, tải lazy) | §2.5 |
 | SQ6 Crash / fp16 sai / blocklist | **0 crash, 0 NaN trên cả RTX 5070 Ti và AMD Radeon iGPU** (fp32 và fp16). **Phát hiện quan trọng về fp16 DirectML:** trên cả 2 GPU, fp16 đẩy `face_detector` max-abs logit lên **14,80** (RTX 5070 Ti) và **64,80** (AMD iGPU), đồng thời kéo IoU lớp `others` của selfie xuống **0,9465** (RTX) / **0,9396** (AMD) **< 0,97** (không đạt AC-F03-04 cho lớp này); trong khi fp32 đạt IoU ≥ 0,99994 và NME ≤ 7,44e-7 IOD với latency RTX chỉ 2,30–3,08 ms ⇒ **mặc định fp32 trên DirectML**. Fallback hoạt động trên Windows thật: cả `SPIKE_FORCE_GPU_FAIL=1` và lỗi DirectML thật trên WARP (`C0262002`) đều tự rơi về `CPUExecutionProvider`, `fallback:true`, parity y hệt, 0 crash. M-I/M-B/M-10 chưa đo | §2.1, §2.3, §6 |
-| **Quyết định (ĐỀ XUẤT, chưa chốt)** | mặc định **O1 ORT+DML (tạm, chưa qua Gate)** · fallback 1 **O3 ORT CPU fp32** · fallback 2 (tùy chọn) O4 tract · precision: GPU fp16 chỉ sau khi parity DML đạt, CPU luôn fp32 · luật §2.6 áp dụng: 1 (mặc định = GPU điểm cao nhất qua Gate — Gate chưa đo được), O4 không nhanh hơn O3 ≥20% nên không thay O3; luật 3 chưa kích hoạt | ADR-013 (đề xuất) |
+| **Quyết định (ĐỀ XUẤT, T-F03-08)** | Ma trận có điểm (`report.md` §2): **O1 360 · O2 320 · O3 425 · O4 395**/500. Ứng viên mặc định GPU **O1 ORT+DML fp32** — chưa qua đủ Gate (parity/Win10/latency Tier B = KKL do BLK-007) ⇒ mặc định sản phẩm **O3 ORT CPU fp32** tới khi V-Q8 xong (DEC-052) · fallback 1 **O3** · fallback 2 (tùy chọn) O4 · **fp32 mọi tier**, chặn fp16 trên DML · blocklist driver rỗng (2 GPU đã đo) · O2 WinML không dùng ở 1.0 · ghim `ort =2.0.0-rc.15` `api-24` + ORT 1.24.4 + DirectML 1.15.4 · luật §2.6: 1 (O1 ứng viên, O3 fallback), 2 (O2 sau flag Win11), 3/4 không kích hoạt | `report.md`, ADR-013 |
 
 ## 0b. Kết quả CI GitHub Actions (2026-12-16/17, run 49927213786; số liệu lấy từ log job)
 Runner: `windows-latest` (không GPU) và `ubuntu-24.04` (AMD EPYC 7763). ORT 1.24.4 (NuGet DirectML), `ort =2.0.0-rc.15`. Ảnh parity: 8 biến thể ảnh NASA public-domain, so với tensor tham chiếu TFLite tạo trong CI.
@@ -48,7 +48,7 @@ Kết luận từ CI:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-F03-01 | REQ-F03-01, 11 | TC-INT-SPKAI-001 | **Một phần**: ADR-013 (đề xuất) + ma trận có điểm, nhưng Gate Windows/GPU chưa đo; không có commit nào vào `main` | file này, `docs/04-architecture/adr/ADR-013-ai-inference-backend.md` |
+| AC-F03-01 | REQ-F03-01, 11 | TC-INT-SPKAI-001 | **Đạt (T-F03-08)**: `report.md` + ma trận có điểm (mọi ô Gate có số hoặc KKL + lý do), SQ1–SQ6 trả lời, ADR-013 có backend mặc định + thứ tự fallback; PR tài liệu không chứa mã spike/model/ảnh. Gate GPU trên M-I/M-B/M-A/M-10 vẫn KKL (BLK-007) | `report.md`, `docs/04-architecture/adr/ADR-013-ai-inference-backend.md` |
 | AC-F03-02 | REQ-F03-02 | TC-INT-SPKAI-002 | **Đạt** (2 entry hợp lệ, `dev_only`, `ship:false`, sha256 khớp file thật; harness tự kiểm sha256 ONNX với lock) | `cargo run -p speclint -- models --profile dev` → 0 lỗi, 2 cảnh báo `MODEL_UNAPPROVED` (đúng dự kiến) |
 | AC-F03-03 | REQ-F03-03 | TC-INT-SPKAI-003 | **Đạt** (6/6 ONNX, checker OK, không op tùy biến). Lệnh dùng `export_onnx.py --models-dir … --out … --all --fp16` (không có cờ `-I` trong script, chạy `python -I script`) | `models.lock.json` `files[].conversion` |
 | AC-F03-04 | REQ-F03-04 | TC-GOLD-SPKAI-001/002 | **Một phần**: đạt trên 8 biến thể của 1 ảnh; thiếu 60 ảnh & nhóm tông da | §2.1 |
@@ -146,19 +146,19 @@ Các lượt lặp khác trên Linux (ORT 1.24.4 vs 1.31.0 cùng cấu hình 1 l
 | **Tổng runtime Windows (không model)** | **35 877 968 (≈ 34,2 MiB)** | ≈ 24% của 150 MB (NFR-021) |
 | Model 3 file fp16 / fp32 | 11 147 320 / 21 794 002 | tải lazy, không nằm trong installer |
 
-## 3. Ma trận quyết định (từ plan §2.6) — **điểm tạm, 0–5 mỗi tiêu chí, tổng tối đa 500**
-Điểm O1/O2 là **ước lượng trước khi đo** (đánh dấu *); không dùng để chốt. O3/O4 dựa số đo Linux.
+## 3. Ma trận quyết định (từ plan §2.6) — **điểm theo số đo, 0–5 mỗi tiêu chí, tổng tối đa 500** (T-F03-08)
+Chi tiết từng ô (số đo + Gate ✔/✘/KKL + lý do): `report.md` §2. Bảng điểm ước lượng (dấu *) trước đây đã thay bằng điểm theo số đo Windows thật.
 | Tiêu chí | Trọng số | O1 ORT+DML | O2 WinML | O3 ORT CPU | O4 tract |
 |---|---|---|---|---|---|
-| Parity mọi máy (Gate) | 25 | 3* (CPU parity đã có, GPU chưa) | 2* | 5 | 5 |
-| Win10 22H2 (Gate mặc định) | 15 | 4* (DML hỗ trợ Win10; chưa chạy) | 3* (nuspec ≥18362; chưa chạy) | 4 (chưa chạy trên Win) | 4 |
-| Latency Tier B (Gate mặc định) | 20 | 3* (chưa đo) | 3* | 3 (pipeline ✔, selfie sát ngưỡng) | 2 (selfie 218 ms ≫ 100) |
-| VRAM/RAM | 10 | 3* | 3* | 4 (+156 MB) | 5 (+91 MB) |
-| Kích thước | 10 | 3 (36 MB) | 3* | 4 | 5 (không DLL) |
-| Rủi ro dài hạn | 10 | 2 (DML bảo trì; NuGet ORT-DML dừng ở 1.24.4) | 4* (hướng của Microsoft) | 5 | 3 (một nhà bảo trì, không fp16, op coverage hẹp) |
-| Độ phức tạp tích hợp Rust | 10 | 4 (cùng API `ort`) | 1* (WinRT/App SDK, chưa có đường Rust) | 5 | 4 |
-| **Tổng (tối đa 500)** | 100 | **315*** | **265*** | **425** | **395** |
-Gate: O1/O2 chưa thể "qua Gate" (không có số đo Windows) → **không đủ cơ sở chốt mặc định**; ADR-013 ở trạng thái `proposed`. Nếu M-B đo ra O1 đạt Gate latency/parity → O1 mặc định (luật 1); nếu O1 trượt → luật 3 (CPU-only cho Track A, face pipeline CPU đã đạt, selfie cần xác nhận trên CPU Tier B).
+| Parity mọi máy (Gate) | 25 | 4 (KKL) | 4 (KKL) | 5 (✔) | 5 (✔) |
+| Win10 22H2 (Gate mặc định) | 15 | 4 (KKL) | 2 (KKL) | 4 (KKL) | 4 (KKL) |
+| Latency Tier B (Gate mặc định) | 20 | 4 (KKL) | 4 (KKL) | 3 (KKL) | 2 (✘) |
+| VRAM/RAM | 10 | 3 | 3 | 4 | 5 |
+| Kích thước | 10 | 3 | 3 | 4 | 5 |
+| Rủi ro dài hạn | 10 | 2 | 3 | 5 | 3 |
+| Độ phức tạp tích hợp Rust | 10 | 4 | 2 | 5 | 4 |
+| **Tổng (tối đa 500)** | 100 | **360** | **320** | **425** | **395** |
+Gate: không backend GPU nào qua đủ Gate (KKL do BLK-007) → O1 là ứng viên mặc định, chưa chốt; mặc định sản phẩm O3 CPU fp32 (DEC-052). Nếu M-B đo ra O1 đạt Gate → O1 mặc định (luật 1); nếu O1 trượt → luật 3 (CPU-only cho Track A; selfie CPU chạy nền).
 
 ## 4. i18n / Tooltip / Guide / A11y
 - n/a. Khuyến nghị UX: thông báo "Đang dùng CPU (chậm hơn)" khi `fallback` (dev://degraded {reason:'cpu_fallback'}); selfie CPU ~80–130 ms/ảnh nên chạy nền, không chặn UI.
