@@ -107,7 +107,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PIPE-001, TC-UNIT-PIPE-002, TC-INT-PIPE-013, TC-INT-PIPE-012
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #149)
 
 ## T-P02-11 — `RenderScheduler`: generation, latest-wins, cancel token ở biên tile/pass
 - **Refs:** REQ-P02-14, REQ-P02-15, AC-P02-11, AC-P02-12
