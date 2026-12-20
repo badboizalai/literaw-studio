@@ -3,12 +3,34 @@
 //! ([`crate::graph::NodeInput::cancel`]); the scheduler only decides which generation runs.
 
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tokio_util::sync::CancellationToken;
 
 use crate::graph::cache::{Quality, Roi};
 use crate::graph::registry::NodeId;
+
+/// Quiet time after the last patch before the settled render (REQ-P02-16).
+pub const SETTLE: Duration = Duration::from_millis(120);
+
+/// Coarsest preview pyramid level (L4).
+const MAX_LEVEL: u8 = 4;
+
+/// The drag-time variant of `req`: one pyramid level coarser, `roi` rescaled to it.
+fn interactive(mut req: RenderRequest) -> RenderRequest {
+    req.quality = Quality::Interactive;
+    if req.level < MAX_LEVEL {
+        let Roi { x, y, w, h } = req.roi;
+        req.level += 1;
+        req.roi = Roi {
+            x: x / 2,
+            y: y / 2,
+            w: (x + w).div_ceil(2) - x / 2,
+            h: (y + h).div_ceil(2) - y / 2,
+        };
+    }
+    req
+}
 
 /// One render the session asks for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,6 +57,23 @@ struct State {
     generation: u64,
     running: Option<CancellationToken>,
     pending: Option<Job>,
+    /// Armed by a patch: when to submit which settled request.
+    settle: Option<(Instant, RenderRequest)>,
+}
+
+impl State {
+    fn start(&mut self, req: RenderRequest) -> u64 {
+        self.generation += 1;
+        if let Some(token) = self.running.take() {
+            token.cancel();
+        }
+        self.pending = Some(Job {
+            generation: self.generation,
+            req,
+            cancel: CancellationToken::new(),
+        });
+        self.generation
+    }
 }
 
 #[derive(Default)]
@@ -54,22 +93,46 @@ impl RenderScheduler {
     }
 
     /// Starts a new generation: cancels the running one and replaces any request still waiting,
-    /// so the worker only ever starts the latest. Returns the new generation.
+    /// so the worker only ever starts the latest. Disarms the settle timer. Returns the new
+    /// generation.
     pub fn submit(&self, req: RenderRequest) -> u64 {
         let mut s = self.state();
-        s.generation += 1;
-        if let Some(token) = s.running.take() {
-            token.cancel();
-        }
-        s.pending = Some(Job {
-            generation: s.generation,
-            req,
-            cancel: CancellationToken::new(),
-        });
-        let generation = s.generation;
+        s.settle = None;
+        let generation = s.start(req);
         drop(s);
         self.ready.notify_one();
         generation
+    }
+
+    /// A parameter patch arrived at `now`: submits an interactive render and (re)arms the settle
+    /// timer. `req` describes the settled view (level for the zoom, `roi` at that level).
+    pub fn on_patch(&self, req: RenderRequest, now: Instant) -> u64 {
+        let mut settled = req.clone();
+        settled.quality = Quality::Settled;
+        // The settled pass covers every coalesced patch, so one patch's hint does not apply.
+        settled.first_dirty = None;
+        let mut s = self.state();
+        s.settle = Some((now + SETTLE, settled));
+        let generation = s.start(interactive(req));
+        drop(s);
+        self.ready.notify_one();
+        generation
+    }
+
+    /// When [`Self::poll_settle`] is next due; `None` if no timer is armed.
+    #[must_use]
+    pub fn settle_deadline(&self) -> Option<Instant> {
+        self.state().settle.as_ref().map(|(at, _)| *at)
+    }
+
+    /// Submits the settled render if no patch arrived for [`SETTLE`] as of `now`.
+    pub fn poll_settle(&self, now: Instant) -> Option<u64> {
+        let mut s = self.state();
+        let (_, req) = s.settle.take_if(|(at, _)| now >= *at)?;
+        let generation = s.start(req);
+        drop(s);
+        self.ready.notify_one();
+        Some(generation)
     }
 
     /// Takes the latest waiting request, waiting up to `timeout` for one. Its token becomes the
@@ -96,6 +159,7 @@ impl RenderScheduler {
         // Bump so a render finishing after the cancel is not presented.
         s.generation += 1;
         s.pending = None;
+        s.settle = None;
         if let Some(token) = s.running.take() {
             token.cancel();
         }
@@ -162,6 +226,58 @@ mod tests {
         assert!(running.cancel.is_cancelled());
         assert!(s.next(Duration::ZERO).is_none());
         assert!(!s.is_latest(running.generation));
+    }
+
+    // TC-UNIT-PIPE-012: patches 30 ms apart render interactive (level + 1); exactly one settled
+    // render follows 120 ms after the last one (fake clock).
+    #[test]
+    fn settled_render_follows_120ms_after_last_patch() {
+        let s = RenderScheduler::new();
+        let t0 = Instant::now();
+        let mut last = t0;
+        for r in 0..5 {
+            last = t0 + Duration::from_millis(30) * r;
+            assert_eq!(s.poll_settle(last), None, "drag still going");
+            s.on_patch(req(r), last);
+            let job = s.next(Duration::ZERO).expect("job");
+            assert_eq!(job.req.quality, Quality::Interactive);
+            assert_eq!((job.req.level, job.req.roi.w, job.req.roi.h), (2, 32, 32));
+        }
+        assert_eq!(s.settle_deadline(), Some(last + SETTLE));
+        assert_eq!(s.poll_settle(last + Duration::from_millis(119)), None);
+        let generation = s.poll_settle(last + SETTLE).expect("settled");
+        let job = s.next(Duration::ZERO).expect("job");
+        assert_eq!(job.generation, generation);
+        assert_eq!((job.req.rev, job.req.quality), (4, Quality::Settled));
+        assert_eq!((job.req.level, job.req.roi.w), (1, 64));
+        assert_eq!(s.poll_settle(last + SETTLE * 2), None, "fires once");
+    }
+
+    #[test]
+    fn submit_and_cancel_all_disarm_the_settle_timer() {
+        let s = RenderScheduler::new();
+        s.on_patch(req(1), Instant::now());
+        s.submit(req(2));
+        assert_eq!(s.settle_deadline(), None);
+        s.on_patch(req(3), Instant::now());
+        s.cancel_all();
+        assert_eq!(s.settle_deadline(), None);
+    }
+
+    #[test]
+    fn interactive_roi_covers_odd_edges_and_stops_at_the_coarsest_level() {
+        let mut r = req(1);
+        r.roi = Roi {
+            x: 3,
+            y: 5,
+            w: 4,
+            h: 3,
+        };
+        let i = interactive(r.clone());
+        assert_eq!((i.roi.x, i.roi.y, i.roi.w, i.roi.h), (1, 2, 3, 2));
+        r.level = MAX_LEVEL;
+        let i = interactive(r.clone());
+        assert_eq!((i.level, i.roi), (MAX_LEVEL, r.roi));
     }
 
     // TC-UNIT-PIPE-010: 1 000 patches in ~1 s against a worker rendering 16 ms passes:

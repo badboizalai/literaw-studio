@@ -51,6 +51,7 @@ export const events = {
 	appLocaleChanged: makeEvent<AppLocaleChanged, AppLocaleChanged>("app://locale-changed"),
 	devDegraded: makeEvent<DevDegraded, DevDegraded>("dev://degraded"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
+	devRenderState: makeEvent<DevRenderState, DevRenderState>("dev://render-state"),
 	jobCancelled: makeEvent<JobCancelled, JobCancelled>("job://cancelled"),
 	jobDone: makeEvent<JobDone, JobDone>("job://done"),
 	jobFailed: makeEvent<JobFailed_Serialize, JobFailed_Deserialize>("job://failed"),
@@ -131,6 +132,18 @@ export type DevParamsChanged = {
 	sessionId: string,
 	version: number,
 	source: ChangeSource,
+};
+
+/**  Emitted as a develop session renders (`dev://render-state`, REQ-P02-16). */
+export type DevRenderState = {
+	sessionId: string,
+	state: RenderPhase,
+	quality: RenderQuality,
+	gen: number,
+	/**  `paramsVersion` the frame reflects. */
+	version: number,
+	/**  Render time; `0` until the frame is done. */
+	ms: number,
 };
 
 /**  Closed set of IPC error codes. Adding one needs vi+en `common.error.*` keys (REQ-F04-05). */
@@ -356,6 +369,16 @@ export type QueuedJob_Serialize = {
 	etaS: number | null,
 	errors: ([string, string])[],
 };
+
+/**  What the render loop of a develop session is doing. */
+export type RenderPhase = "idle" | 
+/**  Rendering an interactive frame. */
+"rendering" | 
+/**  Rendering the settled frame. */
+"refining";
+
+/**  Quality of the frame a `dev://render-state` event is about. */
+export type RenderQuality = "interactive" | "settled";
 
 export type ResizeMode = { kind: "none" } | { kind: "longEdge"; px: number } | { kind: "shortEdge"; px: number } | 
 /**  Fit inside the box, keep the aspect ratio. */
