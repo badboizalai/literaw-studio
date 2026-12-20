@@ -189,4 +189,4 @@ status: Active
 - **Routing:** model=opus · effort=high · agent=reviewer
 - **Test trước:** TC-UNIT-OPT-002 (kịch bản đối chiếu công thức trên 5 ống kính FF/APS-C/MFT, `V-P10-Q01`)
 - **DoD:** DoD chung; kết luận `V-P10-Q01` ghi vào `verification.md` và được Imaging + Legal ký.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #165: công cụ + selftest tổng hợp xanh; chờ ảnh lưới/flat-field thật 5 ống kính, chạy `check`, Imaging + Legal ký)
