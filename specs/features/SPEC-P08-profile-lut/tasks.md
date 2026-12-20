@@ -39,7 +39,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-UNIT-PRF-001 (chạy fuzz 10 phút trong PR, không crash/OOM)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** In progress — `cube_parse` xong (fuzz 571 s, 0 crash); `hald_parse` chờ T-P08-11 (Todo)
 
 ## T-P08-04 — Tetrahedral + 1D + resample (CPU)
 - **Refs:** REQ-P08-04, REQ-P08-05, AC-P08-03, plan §2.5
