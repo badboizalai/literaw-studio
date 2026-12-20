@@ -10,7 +10,7 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-P01-01 | REQ-P01-01, -02, -03 | TC-INT-RAW-001, -002, -004, -005, -006, -008, -009 | Chưa chạy | |
-| AC-P01-02 | REQ-P01-02 | TC-UNIT-RAW-005 | Chưa chạy | |
+| AC-P01-02 | REQ-P01-02 | TC-UNIT-RAW-005 | Pass (T-P01-04; CFA dựng từ hàm kiểu `libraw_COLOR` mô phỏng — nối `LibRawHandle` thật ở T-P01-03/13) | `cargo test -p literaw-raw --test cfa` → 7 passed |
 | AC-P01-03 | REQ-P01-04, -05 | TC-INT-RAW-010, TC-PERF-RAW-002 | Chưa chạy | |
 | AC-P01-04 | REQ-P01-06, -07 | TC-UNIT-RAW-003, TC-INT-RAW-014, TC-INT-RAW-003 | Chưa chạy | |
 | AC-P01-05 | REQ-P01-08 | TC-INT-RAW-012, TC-INT-RAW-017, TC-UNIT-RAW-014 | Một phần (TC-UNIT-RAW-014 Pass, T-P01-02) | `cargo test -p literaw-raw` → `tc_unit_raw_014_*` |

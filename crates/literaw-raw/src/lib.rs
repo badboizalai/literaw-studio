@@ -1,7 +1,9 @@
 //! `literaw-raw` — Safe RAW decoding API over literaw-raw-sys.
 
+pub mod cfa;
 pub mod source;
 
+pub use cfa::{Cfa, copy_active};
 pub use source::{
     DecodeLimits, FastHash, FileKind, RawError, RawSource, ReadStrategy, SourceInfo, fast_hash,
     normalize_windows_long_path, sniff,

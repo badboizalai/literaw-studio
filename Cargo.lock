@@ -2524,8 +2524,12 @@ dependencies = [
 name = "literaw-gpu"
 version = "0.1.0"
 dependencies = [
+ "bytemuck",
  "literaw-color",
+ "literaw-core",
  "naga",
+ "thiserror 2.0.21",
+ "wgpu",
 ]
 
 [[package]]
@@ -2568,6 +2572,7 @@ dependencies = [
  "libc",
  "literaw-raw-sys",
  "memmap2",
+ "proptest",
  "tempfile",
  "thiserror 2.0.21",
  "tokio-util",
