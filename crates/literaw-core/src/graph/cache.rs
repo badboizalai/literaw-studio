@@ -267,6 +267,9 @@ pub trait NodeCache: Send + Sync {
     fn insert(&self, key: CacheKey, entry: CacheEntry) -> Result<Arc<CacheEntry>, CacheError>;
     /// Evicts until each pool (GPU, CPU) holds at most `target_bytes`.
     fn evict_to(&self, target_bytes: u64);
+    /// Evicts until each pool holds at most half of its own budget, after a failed allocation
+    /// (REQ-P02-17).
+    fn relieve(&self);
     fn stats(&self) -> CacheStats;
     fn clear_session(&self, session: &str);
 }
@@ -394,6 +397,12 @@ impl NodeCache for MemoryNodeCache {
         let mut state = self.state();
         state.evict(true, target_bytes);
         state.evict(false, target_bytes);
+    }
+
+    fn relieve(&self) {
+        let mut state = self.state();
+        state.evict(true, self.budget.gpu_bytes / 2);
+        state.evict(false, self.budget.cpu_bytes / 2);
     }
 
     fn stats(&self) -> CacheStats {
@@ -739,6 +748,16 @@ mod tests {
         assert_eq!(used(), (40, 0));
         cache.evict_to(10);
         assert_eq!(used(), (0, 0));
+    }
+
+    #[test]
+    fn relieve_halves_each_pool_against_its_own_budget() {
+        let cache = cache_of(40, 0);
+        for i in 0..4 {
+            cache.insert(key(i), entry("N07", 0, 10)).expect("fits");
+        }
+        cache.relieve();
+        assert_eq!(cache.stats().gpu_bytes, 20);
     }
 
     #[test]
