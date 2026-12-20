@@ -46,7 +46,7 @@ Ghi chú T-P10-06 (câu hỏi mở):
 
 ## 3. Golden/Ảnh
 - TC-GOLD-GEO-001, TC-GOLD-OPT-001 — người duyệt Imaging: ___
-- **V-P10-Q01** (Spike S-P10-1 / `T-P10-18`, chuẩn hóa bán kính `R_n`/`R_n_vig` trên 5 ống kính FF/APS-C/MFT): kết luận ___ ; người duyệt Imaging + Legal: ___
+- **V-P10-Q01** (Spike S-P10-1 / `T-P10-18`, chuẩn hóa bán kính `R_n`/`R_n_vig` trên 5 ống kính FF/APS-C/MFT): kết luận **chưa chốt — thiếu ảnh lưới thật**. Công cụ `tools/ref/lens_grid_verify.py` (stdlib, clean-room) đã sẵn sàng: `check lenses.json` khử méo góc lưới đo được bằng `R_n` rồi khớp homography (RMS < 0,3 px), chia flat-field cho V(r) bằng `R_n_vig` (lệch ≤ 1 %), so với 2 quy ước sai (nửa cạnh ngắn / nửa đường chéo khung camera). TC-UNIT-OPT-002 kịch bản tổng hợp 5 ống kính (FF ×2, APS-C ×2 gồm 1 hiệu chuẩn FF, MFT 4:3) `selftest` **PASS**: công thức spec RMS 0,067–0,077 px, vignette 0,27–0,33 %; mỗi quy ước sai FAIL (4,5–40 px hoặc 26–911 %). Kịch bản tổng hợp chỉ chứng minh công cụ phân biệt được; xác minh hộp đen cần chạy `check` trên 5 ảnh lưới + flat-field thật. Người duyệt Imaging + Legal: ___
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en `edit.crop.*`, `edit.optics.*` mới  - [ ] tooltip  - [ ] guide `07-ong-kinh-va-cat`  - [ ] ghi công lensfun DB trong About (Legal, `V-P10-Q03`)  - [ ] crop điều khiển được bằng bàn phím (U-spec)
