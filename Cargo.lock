@@ -2623,6 +2623,9 @@ name = "literaw-testkit"
 version = "0.1.0"
 dependencies = [
  "literaw-color",
+ "literaw-core",
+ "thiserror 2.0.21",
+ "tokio-util",
 ]
 
 [[package]]
