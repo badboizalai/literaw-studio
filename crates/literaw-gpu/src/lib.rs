@@ -8,3 +8,8 @@
 /// assert_eq!(literaw_gpu::CRATE_NAME, "literaw-gpu");
 /// ```
 pub const CRATE_NAME: &str = "literaw-gpu";
+
+/// Host GPU cho các node pipeline.
+pub mod nodes {
+    pub mod detail;
+}

@@ -9,9 +9,14 @@ publish.workspace = true
 
 [dependencies]
 literaw-color = { workspace = true }
+bytemuck = "1"
+thiserror = { workspace = true }
+wgpu = "31"
 
 [dev-dependencies]
 naga = { version = "31", features = ["wgsl-in"] }
+# Tham chiếu CPU cho test parity (T-P09-07); vòng dev-dep được cargo cho phép.
+literaw-core = { workspace = true }
 
 [lints]
 workspace = true

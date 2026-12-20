@@ -79,7 +79,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-005 (phần N04N: GPU vs CPU MT-1, SSIM ≥ 0,995)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #152)
 
 ## T-P09-08 — Gắn executor N04N/N10D vào đồ thị (CHG-005) + tile halo
 - **Refs:** REQ-P09-01, REQ-P09-06, REQ-P09-13, plan §2.2, §5
