@@ -137,7 +137,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PIPE-012
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #162)
 
 ## T-P02-14 — Nối IPC slider → scheduler: throttle/latest-wins end-to-end
 - **Refs:** REQ-P02-06, REQ-P02-14, AC-P02-11

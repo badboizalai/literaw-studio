@@ -21,7 +21,7 @@ date:
 | AC-P02-10 | REQ-P02-13 | TC-UNIT-PIPE-003 | Đạt (T-P02-09: 256 MB, chèn ≥ 1 GB, tổng luôn ≤ ngân sách, base N04–N06 L2 còn; xem Q-P02-14) | `cargo test -p literaw-core graph::cache` |
 | AC-P02-11 | REQ-P02-14 | TC-INT-IPC-006, TC-UNIT-PIPE-010 | Một phần (T-P02-11): TC-UNIT-PIPE-010 xanh (`RenderScheduler` gộp 1 000 submit chờ thành 1 render, submit mới hủy token generation đang chạy, flood 1 000 patch/~1 s với render 16 pass: số render bắt đầu ≤ số patch, chỉ generation mới nhất được present, frame cuối = rev cuối); TC-INT-IPC-006 (throttle UI → ≤ 61 render) thuộc T-P02-14 | `cargo test -p literaw-core --lib graph::scheduler` |
 | AC-P02-12 | REQ-P02-15 | TC-INT-IPC-007, TC-UNIT-PIPE-011 | Đạt (T-P02-11): TC-UNIT-PIPE-011 render settled L3 (750×500) CPU executor + node mock bị submit mới hủy giữa chừng → `Cancelled` ≤ 16 ms, generation mới được present; TC-INT-IPC-007 job export mô phỏng 24MP (pass toàn ảnh, kiểm token mỗi tile 256²) `cancel_all` → dừng ≤ 200 ms | `cargo test -p literaw-core --test scheduler` |
-| AC-P02-13 | REQ-P02-16 | TC-UNIT-PIPE-012 | Chưa chạy | |
+| AC-P02-13 | REQ-P02-16 | TC-UNIT-PIPE-012 | Đạt (T-P02-13, clock giả): patch cách 30 ms → interactive (level +1); settled đúng sau 120 ms kể từ patch cuối, `dev://render-state` phát tương ứng. Actor `EditSession` thật gọi `render_step` ở T-P02-05/-14 | `cargo test -p literaw-core --lib graph::scheduler`; `cargo test -p literaw-app --lib session::edit_session` |
 | AC-P02-14 | REQ-P02-17 | TC-INT-PIPE-015 | Chưa chạy | |
 | AC-P02-15 | REQ-P02-18 | TC-INT-PIPE-012 | Đạt (T-P02-10: node mock trên CPU executor, output bit-identical với rayon 1 và 8 luồng) | `cargo test -p literaw-core --test exec_cpu` |
 | AC-P02-16 | REQ-P02-20 | TC-PERF-PIPE-003 | Chưa chạy | |
