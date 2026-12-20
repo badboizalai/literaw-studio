@@ -1,7 +1,8 @@
 ---
 id: CHG-014
 title: Code spike nằm trên main trong spikes/<name>/ (thay cho nhánh spike/* không merge)
-spec: SPEC-F02 (+F03, U02, P05, P11, P12, F04 plan; đồng bộ thêm F01, F04, U01, U04, P04, P06, P07, R05, R07, L05 và constitution 13.1)
+spec: SPEC-F02
+related: SPEC-F01, SPEC-F03, SPEC-U02, SPEC-P05, SPEC-P11, SPEC-P12, SPEC-F04, constitution 13.1 (xem CHG-014-spikes-on-main-f01, -f03)
 status: Approved            # Draft|Review|Approved|Merged|Rejected
 owner: Tech Lead
 ---
