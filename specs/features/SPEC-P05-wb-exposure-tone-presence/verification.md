@@ -19,7 +19,7 @@ date: 2026-12-19
 | AC-P05-08 | REQ-P05-15 | TC-GOLD-TONE-003 | Một phần | llf CPU (T-P05-13, PR #85): `cargo test -p literaw-core tc_gold_tone_003_llf_cpu_halo` — biên −4/+2 EV, H −100/S +100, halo ≤ 3 L\* mỗi phía (proxy L\* từ Y tuyến tính, chưa qua DRT/MT-1/SYN-EDGE testkit); guided + GPU L0/L2 chờ T-P05-02/-12/-14 |
 | AC-P05-09 | REQ-P05-12..14 | TC-INT-PIPE-009, TC-INT-TONE-002 | Một phần | llf CPU (T-P05-13, PR #85): tile 128 + halo 48 (mức ≥ 3 toàn ảnh) vs full ≤ 1e-5 EV, Δ = 0 ⇒ identity ≤ 1e-5 EV, ảnh phẳng = guided pointwise; ΔE00 24MP + guided chờ T-P05-11/-12 |
 | AC-P05-10 | REQ-P05-16, -17 | TC-INT-PIPE-005, TC-GOLD-TONE-004 | Chưa chạy | |
-| AC-P05-11 | REQ-P05-17b | TC-UNIT-CURVE-012, -015, TC-GOLD-TONE-005 | Chưa chạy | |
+| AC-P05-11 | REQ-P05-17b | TC-UNIT-CURVE-012, -015, TC-GOLD-TONE-005 | Một phần | `cargo test -p literaw-core --test vibsat` (T-P05-15, CPU): 012, 015 đạt; 005: sat +50 = 50 %, hue ≤ 1°, vib +50 da lõi 44–72° ≤ 8 % (đo 7,7 %); **toàn set h 40–76° đo tối đa 10,9 %** (xem §6); `skin_dC_max` (so ảnh tham chiếu) và GPU chờ T-P05-19 |
 | AC-P05-12 | REQ-P05-18 | TC-UNIT-TONE-003 | Một phần | CPU (T-P05-03): `cargo test -p literaw-color drt` 5/5 — round-trip 33³ hai chiều < 1e-5, F(grey) = grey ± 1e-6, ramp xám 2⁻¹⁶…2⁸ đơn điệu ∈ [0,1), bảng §7.1 ± 1 LSB, không NaN/Inf; parity GPU chờ T-P05-04 |
 | AC-P05-13 | REQ-P05-19 | TC-INT-TONE-003 (M) | Chưa chạy | |
 | AC-P05-14 | REQ-P05-20, -21 | TC-INT-PIPE-003, -019, TC-INT-TONE-004 | Chưa chạy | |
@@ -62,6 +62,7 @@ date: 2026-12-19
 - [ ] 4.1–4.4  - [ ] 8.1/9 clean-room (mục "Nguồn tham khảo" mọi PR; không mã GPL)  - [ ] Legal: bằng sáng chế (Q-P05-06), dataset (Q-P05-07)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
+- **Câu hỏi mở (T-P05-15):** công thức REQ-P05-17b + `SkinBand` v1 cho vib +50 tăng chroma da tới 10,9 % ở mép h = 40°/76° (C = 0,04, `w_skin` < 1), vượt `vib50_skin_rel_chroma_gain_max = 0,08` nếu áp cho toàn bộ da SYN-SKIN (h 40–76°). Code theo đúng công thức; test chỉ gate lõi band 44–72°. Cần Imaging chọn: nới band (`h_core`), thu hẹp dải da SYN-SKIN, hoặc định nghĩa gate là trung bình.
 - Q-P05-01…17 đã chốt 2026-12-17; đề xuất đồng bộ tài liệu kiến trúc & danh mục TC được ghi tại `specs/changes/CHG-013-tone-pipeline-alignment.md` (status: `Draft`, T-P05-27 — chờ PM/Tech Lead/Imaging/QA/UX duyệt; ghi nhận `CHG-003` cho HL → N04 và `CHG-007` cho `lerp_mired` đã `Merged`; `02_IMAGE_PIPELINE` N09, `03_COLOR_SCIENCE` §5 dòng đầu và `02_UNIT_TEST_PLAN` TC-UNIT-CURVE-010/015 đã đồng bộ trước đó, còn lại N07/N08/N11/N18 của `02_IMAGE_PIPELINE`, §4.1/§5 của `03_COLOR_SCIENCE` và danh mục TC QA).
 - Tiến độ task SPEC-P05 tại thời điểm lập báo cáo (2026-12-19): đã hoàn tất T-P05-23 (PR #33 — i18n/tooltip/guide, đánh dấu tại §4) và T-P05-27 (CHG-013 + Verification + RTM); các task T-P05-01…22 và T-P05-24…26 đang `Todo` → các hàng AC (§1), ngân sách (§2) và golden (§3) giữ trạng thái `Chưa chạy` và sẽ được cập nhật khi từng task hoàn tất.
 - Mục kiểm chứng thủ công/bên ngoài còn chờ: Legal xác nhận bằng sáng chế guided filter/dark channel/LLF (Q-P05-06 — tới lúc đó dùng phương án dự phòng không dính bằng sáng chế); QA xác nhận Q-P05-14/-15; bảng chuyển XMP `Tint` LR với L02 (Q-P05-05); Spike S-P05-1/2 (T-P05-26) và đóng băng DRT + `process_version` trong sidecar P13 trước Beta (Q-P05-13).
