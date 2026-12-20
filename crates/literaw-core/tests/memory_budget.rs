@@ -256,3 +256,20 @@ fn block_on<F: std::future::Future>(future: F) -> F::Output {
         }
     }
 }
+
+// TC-UNIT-PYR-003: the real OS queries answer (DXGI and GlobalMemoryStatusEx on Windows).
+#[test]
+fn detect_reads_this_machine() {
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let info = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
+        .ok()
+        .map(|a| a.get_info());
+    let (vendor, device, integrated) = info.as_ref().map_or((0, 0, false), |i| {
+        let integrated = i.device_type != wgpu::DeviceType::DiscreteGpu;
+        (i.vendor, i.device, integrated)
+    });
+    let m = MachineInfo::detect(vendor, device, integrated, GpuTier::B);
+    eprintln!("{info:?}\n{m:?}");
+    assert!(m.ram_available > 0 && m.ram_available <= m.ram_total);
+    assert_eq!(m.uma, m.vram_dedicated == 0);
+}
