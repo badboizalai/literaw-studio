@@ -29,7 +29,7 @@ status: Active
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-CRV-001 (round-trip lưới 33³ log-spaced [−2⁻⁴, 2¹⁶] ≤ 1e-5; xám → 0,4667 ± 1e-4; s > 1 khôi phục; NaN/Inf → hữu hạn; `perceptual_luma` / `perceptual_luma_inv` round-trip ≤ 1e-5)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Blocked (chờ duyệt CHG-0026)
 
 ## T-P06-03 — PCHIP + `check_points` (validate P02)
 - **Refs:** REQ-P06-03, REQ-P06-04, AC-P06-02, AC-P06-03, plan §2.4
