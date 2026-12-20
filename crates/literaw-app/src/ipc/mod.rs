@@ -29,6 +29,7 @@ pub fn events() -> Events {
     collect_events![
         events::DevParamsChanged,
         events::DevDegraded,
+        events::DevRenderState,
         events::SettingsChanged,
         events::AppLocaleChanged,
         jobs::JobProgress,
