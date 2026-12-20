@@ -5,7 +5,7 @@ status: Draft
 ---
 # Tasks — SPEC-F02 (Spike, time-box 3 ngày)
 
-Mọi task trên nhánh `spike/f02-preview-sink` (không merge `main`). Routing theo SDD §7.2: GPU/concurrency/COM interop = Sonnet high (Opus nếu fail 2 lần); phân tích hiệu năng & quyết định = Opus high; đo trên máy thật = human. **DoD chung:** không `unwrap` ngoài test; `// SAFETY:` cho mọi `unsafe` (COM/Win32); JSON kết quả validate `contracts/bench-result.schema.json`; số đo ghi `verification.md`.
+Mọi task trong `spikes/preview-sink/` trên `main` (CHG-014). Routing theo SDD §7.2: GPU/concurrency/COM interop = Sonnet high (Opus nếu fail 2 lần); phân tích hiệu năng & quyết định = Opus high; đo trên máy thật = human. **DoD chung:** không `unwrap` ngoài test; `// SAFETY:` cho mọi `unsafe` (COM/Win32); JSON kết quả validate `contracts/bench-result.schema.json`; số đo ghi `verification.md`.
 
 ```mermaid
 flowchart LR

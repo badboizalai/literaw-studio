@@ -154,7 +154,7 @@ status: Active
 ## T-P07-15 — i18n + tooltip + guide (`edit.hsl.tat`, `edit.grading.link_preview`) + Spike S-P07-1
 - **Refs:** spec §6, Q-P07-04, Q-P07-05
 - **Depends:** T-P07-13, T-P07-14, T-F05-02
-- **Files:** `locales/vi.json`, `locales/en.json`, `docs/05-ux/user-guide/{vi,en}/04-mau-sac-hsl-color-grading.md` (`#hsl`, `#color-grading`), `spikes/hsl-tuning/**` (không merge)
+- **Files:** `locales/vi.json`, `locales/en.json`, `docs/05-ux/user-guide/{vi,en}/04-mau-sac-hsl-color-grading.md` (`#hsl`, `#color-grading`), `spikes/hsl-tuning/**` (trên main, CHG-014)
 - **Mô tả:** Key mới vi/en (`edit.hsl.tat`, `edit.grading.link_preview`; trục wheel giữ `i18n = null` dùng key cha theo Q-P07-05); spike tinh chỉnh hằng (Trend Curator + Imaging chấm mù 31 preset), chỉ ghi số liệu.
 - **Routing:** model=opus · effort=high · agent=spec-writer + i18n-translator (Imaging/Trend Curator duyệt)
 - **Test trước:** `pnpm i18n:check` (đủ 4 trường vi/en cho `edit.hsl.tat`, `edit.grading.link_preview`, anchor `#hsl`/`#color-grading`); kịch bản chấm spike `S-P07-1`

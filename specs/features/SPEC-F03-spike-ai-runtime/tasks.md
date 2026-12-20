@@ -5,7 +5,7 @@ status: Draft
 ---
 # Tasks — SPEC-F03 (Spike, time-box 3 ngày)
 
-Mọi task trên nhánh `spike/f03-ai-runtime` (không merge `main`). Routing theo SDD §7.2: chuyển đổi model/hậu xử lý/FFI runtime = Sonnet high (Opus nếu fail 2 lần); tổng hợp số = Haiku; quyết định & ADR = Opus high; chạy máy thật, license = human. **DoD chung:** không `unwrap` ngoài test; `// SAFETY:` cho `unsafe` (COM/WinRT/DXGI); không ghi ảnh khuôn mặt ra ngoài thư mục kết quả cục bộ (`.gitignore`); Python chạy `python -I` trong venv riêng; số đo ghi `verification.md`.
+Mọi task trong `spikes/f03-ai-runtime/` trên `main` (CHG-014). Routing theo SDD §7.2: chuyển đổi model/hậu xử lý/FFI runtime = Sonnet high (Opus nếu fail 2 lần); tổng hợp số = Haiku; quyết định & ADR = Opus high; chạy máy thật, license = human. **DoD chung:** không `unwrap` ngoài test; `// SAFETY:` cho `unsafe` (COM/WinRT/DXGI); không ghi ảnh khuôn mặt ra ngoài thư mục kết quả cục bộ (`.gitignore`); Python chạy `python -I` trong venv riêng; số đo ghi `verification.md`.
 
 ```mermaid
 flowchart LR

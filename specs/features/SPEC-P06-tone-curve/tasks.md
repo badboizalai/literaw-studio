@@ -144,7 +144,7 @@ status: Active
 ## T-P06-14 — Spike S-P06-1 (timebox 0,5 ngày): tinh chỉnh λ, b và xác nhận thứ tự hợp thành trên G7 + preset VN/CN
 - **Refs:** Q-P06-04, Q-P06-05, plan §6
 - **Depends:** T-P06-11, T-P06-12
-- **Files:** `spikes/curve-tuning/**` (không merge main), `specs/features/SPEC-P06-tone-curve/verification.md` (§3 báo cáo spike)
+- **Files:** `spikes/curve-tuning/**` (trên main, CHG-014), `specs/features/SPEC-P06-tone-curve/verification.md` (§3 báo cáo spike)
 - **Mô tả:** Đo hành vi λ/b và xác nhận cảm nhận thứ tự `C_c ∘ F ∘ C_rgb ∘ P` trước mốc đóng băng Beta (S8); chỉ ghi số liệu, không chép đường cong sản phẩm khác.
 - **Routing:** model=opus · effort=high · agent=spec-writer + reviewer (Imaging duyệt thẩm mỹ)
 - **Test trước:** kịch bản đo (10 ảnh G7 + preset `presets_vn.json`/`presets_cn.json`, 3 người chấm mù)

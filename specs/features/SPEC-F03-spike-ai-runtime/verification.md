@@ -164,7 +164,7 @@ Gate: O1/O2 chưa thể "qua Gate" (không có số đo Windows) → **không đ
 - n/a. Khuyến nghị UX: thông báo "Đang dùng CPU (chậm hơn)" khi `fallback` (dev://degraded {reason:'cpu_fallback'}); selfie CPU ~80–130 ms/ảnh nên chạy nền, không chặn UI.
 
 ## 5. Hiến chương
-- [x] 1 offline: chạy được trong namespace không mạng (`unshare -rn`)  - [x] 1.3/1.4 không ảnh/đường dẫn rời máy (JSON chỉ chứa số liệu; overlay ra `/tmp`)  - [ ] 7.4 bộ parity đa tông da **KHÔNG đạt** (1 tông da)  - [x] 8.3 lock gate, `dev_only`, `ship:false`  - [x] 12.1 lỗi EP giả lập không crash (NaN thật chưa gặp)  - [x] 13.1 nhánh spike, không merge `main` (không push)
+- [x] 1 offline: chạy được trong namespace không mạng (`unshare -rn`)  - [x] 1.3/1.4 không ảnh/đường dẫn rời máy (JSON chỉ chứa số liệu; overlay ra `/tmp`)  - [ ] 7.4 bộ parity đa tông da **KHÔNG đạt** (1 tông da)  - [x] 8.3 lock gate, `dev_only`, `ship:false`  - [x] 12.1 lỗi EP giả lập không crash (NaN thật chưa gặp)  - [x] 13.1 spike trên `main` trong `spikes/` (CHG-014) (không push)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - **Q1** ADR: bản nháp là `ADR-013-ai-inference-backend.md` (README + DEC-003 gán số ADR cho F01, F02, F03 theo thứ tự 011, 012, 013; yêu cầu giao việc ghi số của F02 cho F03 nên đã theo repo — PM xác nhận đánh số).

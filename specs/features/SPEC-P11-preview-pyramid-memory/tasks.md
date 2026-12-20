@@ -15,7 +15,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 ## T-P11-01 — Spike đo chuỗi mở ảnh + upload + Iris Xe
 - **Refs:** REQ-P11-03, REQ-P11-13, AC-P11-02, AC-P11-11, NFR-001, NFR-002
 - **Depends:** T-F01-04, T-P01-04, T-F02-06, T-P02-11
-- **Files:** `spike/p11-open/**` (không merge `main`), `specs/features/SPEC-P11-preview-pyramid-memory/verification.md` (§2)
+- **Files:** `spikes/p11-open/**` (trên `main`, CHG-014), `specs/features/SPEC-P11-preview-pyramid-memory/verification.md` (§2)
 - **Mô tả:** Timebox 0,5 ngày. Đo unpack (route B), upload mosaic, binning, đồ thị L2 giả (5 kernel), present qua sink F02 cho 24MP/61MP/X-T5 40MP trên Tier B và Iris Xe. Kết luận phân rã plan §2.2 và đề xuất ngưỡng Q-P11-01.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** n/a (spike) — bench nháp JSON

@@ -84,7 +84,7 @@ status: Draft
 ## T-P04-08 — Spike moxcms (1 ngày, timebox): đọc ICC matrix/LUT, transform f32, ghi ICC, so lcms2
 - **Refs:** Q-P04-05, REQ-P04-13, -21
 - **Depends:** T-P04-01
-- **Files:** `spikes/moxcms-eval/**` (không merge vào main, Hiến chương 13.1), báo cáo trong `verification.md` §3
+- **Files:** `spikes/moxcms-eval/**` (trên main, Hiến chương 13.1, CHG-014), báo cáo trong `verification.md` §3
 - **Mô tả:** Spike moxcms (1 ngày, timebox): đọc ICC matrix/LUT, transform f32, ghi ICC, so lcms2.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Opus đọc báo cáo → cập nhật Q-P04-05)
 - **Test trước:** kịch bản đo: 17³ lưới, sRGB/P3/AdobeRGB/Rec.2020 + 1 LUT profile; ΔE moxcms vs lcms2

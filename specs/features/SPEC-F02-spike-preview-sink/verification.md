@@ -90,7 +90,7 @@ Validation 300 input: C1 62 khung hiển thị, 0 sai/xé/lùi (checksum vùng 2
 - n/a (harness). Khuyến nghị UX (½ res khi kéo): S2 chưa đo nên không bắt buộc; giữ `level`/`is_final` trong hợp đồng để bật luật 3 nếu B trượt G1 trên M-B (`report.md` §5).
 
 ## 5. Hiến chương
-- [x] 3.1/3.2 số đo so với NFR-004/005 (C1/C2 trượt NFR-004; B/C3 KKL; NFR-005 chưa đo)  - [x] 4.3 không chuyển màu ngầm (bit-exact B, C1)  - [x] 12.1 không crash khi mất thiết bị  - [ ] 13.1 nhánh spike không merge  - [ ] NFR-044 CSP chặt
+- [x] 3.1/3.2 số đo so với NFR-004/005 (C1/C2 trượt NFR-004; B/C3 KKL; NFR-005 chưa đo)  - [x] 4.3 không chuyển màu ngầm (bit-exact B, C1)  - [x] 12.1 không crash khi mất thiết bị  - [x] 13.1 spike trên `main` trong `spikes/` (CHG-014)  - [ ] NFR-044 CSP chặt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Câu hỏi mở Q1–Q7 → kết luận: Q1 kết quả ghi ADR-012, không sửa ADR-005 · Q2 renderer tổng hợp, IMP-UI-002 coi là xong qua SPEC-F02 (sửa 04_IMPLEMENTATION_PLAN ở PR riêng) · Q3 M-B/M-C không có → G1–G3 KKL; ADR-012 thay mặc định "Mode C" bằng B + C3 vì C1/C2 trượt G1 trên M-A (cần người duyệt chấp nhận) · Q4 giữ tên `05_API_CONTRACTS` · Q5 giữ G5 ≤ 80 MB và luật 1%, chưa có số để xem lại · Q6 `webview2-com`/`windows` vào BOM (B được chọn), `qoi` không vào BOM · Q7 đã chạy trên 159.0.4402.55, chưa xác minh bản tối thiểu/Win10 22H2
