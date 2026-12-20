@@ -49,7 +49,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-TONE-003 (phần GPU: max |Δ| ≤ 2e-6 dgpu, ≤ 4e-6 software), 0 NaN với đầu vào âm/0/2¹⁶
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #159)
 
 ## T-P05-05 — WB resolve: temp/tint ↔ multipliers, as_shot (+ fallback D65), lerp mired
 - **Refs:** REQ-P05-01..04, -22, -23, AC-P05-01, AC-P05-02, AC-P05-16, plan §2.2–2.3
