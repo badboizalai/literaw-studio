@@ -157,7 +157,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-015
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #166)
 
 ## T-P02-16 — Benchmark patch path/hash/cache + soak 500 session
 - **Refs:** REQ-P02-20, AC-P02-16, AC-P02-18, spec §5
