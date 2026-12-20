@@ -39,7 +39,7 @@ status: Draft
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-TONE-003 (round-trip lưới 33³ < 1e-5; F(grey) = grey ± 1e-6; đơn điệu xám 2⁻¹⁶…2⁸; F trung tính ∈ [0,1); bảng giá trị tham chiếu plan §7.1 ± 1 LSB 8-bit)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #147)
 
 ## T-P05-04 — DRT WGSL (`color/drt.wgsl`) + parity GPU vs CPU
 - **Refs:** REQ-P05-18, AC-P05-12, P04 REQ-P04-12

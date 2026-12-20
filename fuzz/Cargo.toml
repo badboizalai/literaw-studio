@@ -14,6 +14,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 literaw-color = { path = "../crates/literaw-color" }
+literaw-io = { path = "../crates/literaw-io" }
 literaw-core = { path = "../crates/literaw-core" }
 
 [[bin]]
@@ -26,6 +27,13 @@ bench = false
 [[bin]]
 name = "dcp_parse"
 path = "fuzz_targets/dcp_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cube_parse"
+path = "fuzz_targets/cube_parse.rs"
 test = false
 doc = false
 bench = false

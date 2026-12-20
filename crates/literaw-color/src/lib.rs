@@ -13,6 +13,7 @@ pub mod cat;
 pub mod cct;
 pub mod dcp;
 pub mod dng;
+pub mod drt;
 pub mod gamut;
 pub mod lut;
 pub mod measure;
