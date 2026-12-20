@@ -49,7 +49,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-CURVE-011 (identity ΔE00 < 0,01), TC-INT-HSL-001 (skipped), TC-INT-PIPE-019 (CPU)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #158)
 
 ## T-P07-05 — WGSL `hsl.wgsl` + lắp `vibsat_apply` vào Mega-Pass + parity
 - **Refs:** REQ-P07-01, REQ-P07-17, AC-P07-13, IMP-GPU-008

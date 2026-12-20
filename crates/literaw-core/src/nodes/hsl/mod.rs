@@ -7,6 +7,7 @@ use literaw_color::primaries::Vec3;
 use crate::params::Hsl;
 
 pub mod bands;
+pub mod node;
 
 use bands::{BandCenters, HSL_CONSTS, band_weights, chroma_gate};
 
@@ -94,6 +95,16 @@ impl HslResolved {
             vibrance: f64::from(vibrance),
             saturation: f64::from(saturation),
         }
+    }
+
+    /// `true` nếu có ít nhất một slider h/s/l khác 0 (không tính vibrance/saturation).
+    #[must_use]
+    pub fn has_bands(&self) -> bool {
+        self.h
+            .iter()
+            .chain(&self.s)
+            .chain(&self.l)
+            .any(|v| *v != 0.0)
     }
 
     #[must_use]
