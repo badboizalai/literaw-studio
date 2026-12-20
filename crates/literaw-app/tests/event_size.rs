@@ -2,9 +2,9 @@
 //! Covers TC-UNIT-IPC-006 (event size ≤ 16 KB) and TC-UNIT-IPC-005 (monotonic session version).
 
 use literaw_app::ipc::events::{
-    AppLocaleChanged, ChangeSource, DegradeReason, DevDegraded, DevParamsChanged,
-    MAX_EVENT_PAYLOAD, ParamsVersion, REGISTERED_EVENT_NAMES, SessionVersions, SettingsChanged,
-    check_event_size, serialized_event_size,
+    AppLocaleChanged, ChangeSource, DegradeReason, DevDegraded, DevParamsChanged, DevRenderState,
+    MAX_EVENT_PAYLOAD, ParamsVersion, REGISTERED_EVENT_NAMES, RenderPhase, RenderQuality,
+    SessionVersions, SettingsChanged, check_event_size, serialized_event_size,
 };
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -26,6 +26,23 @@ fn registered_events_fit_within_16kb_limit() {
         serialized_event_size(&dev_params_max).expect("size"),
         serde_json::to_vec(&dev_params_max).expect("vec").len()
     );
+    let render_max = DevRenderState {
+        session_id: max_session_id.clone(),
+        state: RenderPhase::Rendering,
+        quality: RenderQuality::Interactive,
+        generation: u32::MAX,
+        version: u32::MAX,
+        ms: u32::MAX,
+    };
+    let wire = serde_json::to_value(&render_max).expect("serialize DevRenderState");
+    assert_eq!(
+        (&wire["state"], &wire["quality"]),
+        (&"rendering".into(), &"interactive".into())
+    );
+    assert_eq!(
+        (&wire["gen"], DevRenderState::NAME),
+        (&u32::MAX.into(), "dev://render-state")
+    );
     let dev_degraded_max = DevDegraded {
         session_id: max_session_id,
         reason: DegradeReason::CpuFallback,
@@ -42,6 +59,10 @@ fn registered_events_fit_within_16kb_limit() {
     };
 
     let sizes = [
+        (
+            DevRenderState::NAME,
+            check_event_size(&render_max).expect("serialize DevRenderState"),
+        ),
         (
             DevParamsChanged::NAME,
             check_event_size(&dev_params_max).expect("serialize DevParamsChanged"),
