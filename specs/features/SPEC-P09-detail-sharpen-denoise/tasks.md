@@ -99,7 +99,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-005 (phần N10D)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #154)
 
 ## T-P09-10 — Preview theo pyramid vs export
 - **Refs:** REQ-P09-06, REQ-P09-10, AC-P09-04
