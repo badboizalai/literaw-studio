@@ -16,6 +16,7 @@ pub const MAX_EVENT_PAYLOAD: usize = 16 * 1024;
 pub const REGISTERED_EVENT_NAMES: &[&str] = &[
     DevParamsChanged::NAME,
     DevDegraded::NAME,
+    DevRenderState::NAME,
     SettingsChanged::NAME,
     AppLocaleChanged::NAME,
 ];
@@ -87,6 +88,41 @@ pub struct SettingsChanged {
 #[serde(rename_all = "camelCase")]
 pub struct AppLocaleChanged {
     pub locale: String,
+}
+
+/// What the render loop of a develop session is doing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum RenderPhase {
+    Idle,
+    /// Rendering an interactive frame.
+    Rendering,
+    /// Rendering the settled frame.
+    Refining,
+}
+
+/// Quality of the frame a `dev://render-state` event is about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum RenderQuality {
+    Interactive,
+    Settled,
+}
+
+/// Emitted as a develop session renders (`dev://render-state`, REQ-P02-16).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "dev://render-state")]
+#[serde(rename_all = "camelCase")]
+pub struct DevRenderState {
+    pub session_id: String,
+    pub state: RenderPhase,
+    pub quality: RenderQuality,
+    #[serde(rename = "gen")]
+    pub generation: u32,
+    /// `paramsVersion` the frame reflects.
+    pub version: u32,
+    /// Render time; `0` until the frame is done.
+    pub ms: u32,
 }
 
 /// Tracks monotonically increasing `paramsVersion` counters per open edit session (REQ-F04-07).
