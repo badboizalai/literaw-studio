@@ -2,8 +2,8 @@
 id: CHG-0026
 title: Nới dung sai round-trip Π gần v_max (giới hạn f32 của q)
 spec: SPEC-P06
-status: Draft
-owner:
+status: Approved
+owner: Imaging Lead (duyệt theo ủy quyền chủ dự án, 2026-12-20)
 ---
 # CHG-0026 — REQ-P06-02 / AC-P06-01 không đạt được với `q` kiểu f32
 
@@ -23,7 +23,7 @@ Kiểm chứng nguyên nhân (2026-12-20, probe tạm, không commit; ramp xám 
 ## Ảnh hưởng
 REQ-P06-02, AC-P06-01, TC-UNIT-CRV-001, T-P06-02. Không đổi API, công thức Π hay golden.
 
-## Delta yêu cầu (đề xuất, chờ duyệt)
+## Delta yêu cầu (đã duyệt 2026-12-20)
 ### MODIFIED
 - REQ-P06-02 và AC-P06-01: sai số tương đối **so với `max_c|x_c|`** ≤ 1e-5 khi `max_c (M_in·x)_c ≤ 16`; ≤ 1e-4 cho phần còn lại của [−2⁻⁴, 2¹⁶]³ (gồm s > 1). Xám 0,4667 ± 1e-4 giữ nguyên.
 

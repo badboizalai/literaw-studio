@@ -110,6 +110,16 @@ mod tests {
         if scale == 0.0 { err } else { err / scale }
     }
 
+    /// CHG-0026: 1e-5 while `max_c (M_in·x)_c <= 16`, 1e-4 above (f32 rounding of `q` near `v_max`).
+    fn tolerance(x: [f32; 3]) -> f32 {
+        let v = mat_vec(&DRT_V1.m_in(), x.map(finite));
+        if v[0].max(v[1]).max(v[2]) <= 16.0 {
+            1e-5
+        } else {
+            1e-4
+        }
+    }
+
     // TC-UNIT-CRV-001: identity round-trip on the 33³ log-spaced grid
     #[test]
     fn round_trip_33_cubed() {
@@ -120,15 +130,15 @@ mod tests {
         for &r in &a {
             for &g in &a {
                 for &b in &a {
-                    let err = round_trip_error([r, g, b]);
-                    over += u32::from(err > 1e-5);
+                    let err = round_trip_error([r, g, b]) / tolerance([r, g, b]);
+                    over += u32::from(err > 1.0);
                     if err > worst.0 || err.is_nan() {
                         worst = (err, [r, g, b]);
                     }
                 }
             }
         }
-        assert!(worst.0 <= 1e-5, "{over} over; worst {worst:?}");
+        assert!(worst.0 <= 1.0, "{over} over; worst (err/tol) {worst:?}");
     }
 
     // TC-UNIT-CRV-001: identity round-trip on the grey ramp
@@ -137,12 +147,12 @@ mod tests {
         let mut worst = (0.0, 0.0);
         for i in 0..=32 * 64 {
             let x = (-16.0 + i as f32 / 64.0).exp2();
-            let err = round_trip_error([x; 3]);
+            let err = round_trip_error([x; 3]) / tolerance([x; 3]);
             if err > worst.0 {
                 worst = (err, x);
             }
         }
-        assert!(worst.0 <= 1e-5, "grey ramp worst {worst:?}");
+        assert!(worst.0 <= 1.0, "grey ramp worst (err/tol) {worst:?}");
     }
 
     // TC-UNIT-CRV-001: fixed grey value, s > 1 recovery
@@ -153,7 +163,7 @@ mod tests {
         assert_eq!(res.r, [0.0; 3]);
         let (_, res) = encode(&DRT_V1, [1000.0, 10.0, 1.0]);
         assert!(res.s > 1.0);
-        assert!(round_trip_error([1000.0, 10.0, 1.0]) <= 1e-5);
+        assert!(round_trip_error([1000.0, 10.0, 1.0]) <= tolerance([1000.0, 10.0, 1.0]));
     }
 
     // TC-UNIT-CRV-001: NaN / ±Inf act as 0 and everything stays finite (REQ-P06-14)
