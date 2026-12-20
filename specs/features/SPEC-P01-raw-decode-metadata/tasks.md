@@ -47,7 +47,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-RAW-005 (proptest tuần hoàn + shift; ảnh mảng màu mỗi hãng)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #148)
 
 ## T-P01-05 — `ColorData`: black/cblack pattern, white, WB as-shot, cam_xyz, DNG tags
 - **Refs:** REQ-P01-02
