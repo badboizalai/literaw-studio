@@ -1,6 +1,7 @@
 //! `literaw-raw` — Safe RAW decoding API over literaw-raw-sys.
 
 pub mod cfa;
+pub mod orientation;
 pub mod source;
 
 pub use cfa::{Cfa, copy_active};
