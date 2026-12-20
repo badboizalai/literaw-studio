@@ -16,14 +16,14 @@ date:
 | AC-P02-05 | REQ-P02-06, -07 | TC-UNIT-PARAM-004, TC-INT-IPC-003 | Một phần: TC-UNIT-PARAM-004 phần validate xanh (T-P02-01); phần apply/diff + TC-INT-IPC-003 chưa chạy | `cargo test -p literaw-core params::validate` |
 | AC-P02-06 | REQ-P02-08 | TC-UNIT-PARAM-005 | Chưa chạy | |
 | AC-P02-07 | REQ-P02-09, -10, -23, -24 | TC-UNIT-PIPE-006, TC-UNIT-PIPE-008 | Đạt: TC-UNIT-PIPE-006 (T-P02-07) + TC-UNIT-PIPE-008 (T-P02-08: PathToNodeMap mọi lá schema có node, `/lens/distortion`→N17, `/exposure/hl_reconstruct`→N04, `first_dirty` topo) xanh | `cargo test -p literaw-core graph` |
-| AC-P02-08 | REQ-P02-11, -12, -19, -34, -36 | TC-UNIT-PIPE-001, TC-UNIT-PIPE-002, TC-INT-PIPE-013, TC-INT-PIPE-021 | Một phần (T-P02-21): TC-UNIT-PIPE-001/-002 và TC-INT-PIPE-021 (mock pipeline RAW: `exposure.ev` → N04 hit, `exposure.hl_reconstruct` → N04 miss + hạ nguồn, N07 `params_hash` loại `hl_reconstruct`, crop/tone → N04 hit) xanh; TC-INT-PIPE-013 (đếm span thật) chờ T-P02-10 | `cargo test -p literaw-core --test stage_h_n04` |
+| AC-P02-08 | REQ-P02-11, -12, -19, -34, -36 | TC-UNIT-PIPE-001, TC-UNIT-PIPE-002, TC-INT-PIPE-013, TC-INT-PIPE-021 | Một phần (T-P02-21): TC-UNIT-PIPE-001/-002 và TC-INT-PIPE-021 (mock pipeline RAW: `exposure.ev` → N04 hit, `exposure.hl_reconstruct` → N04 miss + hạ nguồn, N07 `params_hash` loại `hl_reconstruct`, crop/tone → N04 hit) xanh; TC-INT-PIPE-013 (T-P02-10: CPU executor + node mock, đếm span `node{cache}`: đổi `tone.shadows` → chỉ N08…N18 miss, `exposure.ev` → N07…N18, crop → N17…N18; A01–A05 chưa chạy trong executor này) xanh | `cargo test -p literaw-core --test stage_h_n04 --test exec_cpu` |
 | AC-P02-09 | REQ-P02-12 | TC-UNIT-PIPE-009 | Đạt (T-P02-09: proptest `cache_key` bằng nhau khi và chỉ khi đầu vào bằng nhau; A→B→A trên `MemoryNodeCache` 0 miss; key A*/N04 từ T-P02-18/21) | `cargo test -p literaw-core` |
 | AC-P02-10 | REQ-P02-13 | TC-UNIT-PIPE-003 | Đạt (T-P02-09: 256 MB, chèn ≥ 1 GB, tổng luôn ≤ ngân sách, base N04–N06 L2 còn; xem Q-P02-14) | `cargo test -p literaw-core graph::cache` |
 | AC-P02-11 | REQ-P02-14 | TC-INT-IPC-006, TC-UNIT-PIPE-010 | Chưa chạy | |
 | AC-P02-12 | REQ-P02-15 | TC-INT-IPC-007, TC-UNIT-PIPE-011 | Chưa chạy | |
 | AC-P02-13 | REQ-P02-16 | TC-UNIT-PIPE-012 | Chưa chạy | |
 | AC-P02-14 | REQ-P02-17 | TC-INT-PIPE-015 | Chưa chạy | |
-| AC-P02-15 | REQ-P02-18 | TC-INT-PIPE-012 | Chưa chạy | |
+| AC-P02-15 | REQ-P02-18 | TC-INT-PIPE-012 | Đạt (T-P02-10: node mock trên CPU executor, output bit-identical với rayon 1 và 8 luồng) | `cargo test -p literaw-core --test exec_cpu` |
 | AC-P02-16 | REQ-P02-20 | TC-PERF-PIPE-003 | Chưa chạy | |
 | AC-P02-17 | REQ-P02-21 | TC-UNIT-PARAM-006 | Chưa chạy | |
 | AC-P02-18 | REQ-P02-06 | TC-PERF-PIPE-001 | Chưa chạy | |

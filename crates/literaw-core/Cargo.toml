@@ -23,6 +23,8 @@ specta = { workspace = true }
 thiserror = { workspace = true }
 # T-P10-05: parser DB lensfun (MIT, 01_OSS_CATALOG §11)
 quick-xml = "0.42"
+tokio-util = "0.7"
+tracing = "0.1"
 
 [[bench]]
 name = "cache"
@@ -36,6 +38,7 @@ jsonschema = "0.66.1"
 proptest = "1"
 naga = { version = "31", features = ["wgsl-in"] }
 wgpu = "31"
+tracing-subscriber = { version = "0.3", features = ["registry"] }
 
 [lints]
 workspace = true
