@@ -26,6 +26,10 @@ quick-xml = "0.42"
 tokio-util = "0.7"
 tracing = "0.1"
 
+[target.'cfg(windows)'.dependencies]
+# T-P11-06, DEC-053: VRAM (DXGI) and RAM queries
+windows = { version = "0.62", features = ["Win32_Graphics_Dxgi", "Win32_System_SystemInformation"] }
+
 [[bench]]
 name = "cache"
 harness = false

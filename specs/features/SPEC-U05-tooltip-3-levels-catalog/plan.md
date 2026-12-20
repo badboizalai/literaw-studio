@@ -1,8 +1,8 @@
 ---
 id: PLAN-U05
 spec: SPEC-U05
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-U05
 
@@ -28,7 +28,7 @@ ui/src/lib/help/
   HelpTipBody.svelte      # thân tầng 1/2 (F05 HelpTip render slot này)
   HelpMedia.svelte        # <img> lazy + poster + play/pause + loop control
   DevHelpOverlay.svelte   # chỉ import.meta.env.DEV — viền đỏ key thiếu (Ctrl+Alt+H)
-ui/static/assets/help/*.webp
+ui/public/assets/help/*.webp   # Vite publicDir → URL assets/help/…
 build/help-keys.json      # sinh: eslint --emit-help-keys + registries
 build/help-media.json     # sinh: pnpm help:media
 tools/i18n-check/src/rules/help/*.ts   # HELP-* (TS, cùng runtime với F05 i18n-check)
@@ -36,17 +36,18 @@ tools/help-catalog/       # pnpm help:catalog (locales → 04_TOOLTIP_CONTENT_CA
 tools/help-media/         # encode.sh + manifest builder (đọc header WebP: VP8X/ANIM/ANMF)
 ```
 ### 2.2 Luồng tầng 1→2→3
-F05 controller quyết định *khi nào* (delay, warmup, level); U05 cung cấp *cái gì*: `HelpTip` của F05 gọi `HelpTipBody` với `{key, level, target}`. `content.ts` dựng `HelpEntry` (memo theo `(key, locale)`, xóa memo khi `setLocale`). Phím tắt lấy `ShortcutRegistry.chordFor(helpKey)` (U01) thay vì từ chữ. Tầng 3: nút gọi `emit('help:open-guide', {anchor, sourceKey})`; F1 lần hai: controller F05 đã ở level 2 → `HelpTipBody` lắng nghe `keydown F1` khi `level===2 && focused` → emit + đóng.
+F05 controller quyết định *khi nào* (delay, warmup, level); U05 cung cấp *cái gì*: `HelpTip` của F05 gọi `HelpTipBody` với `{key, level, target}`. `content.ts` dựng `HelpEntry` (memo theo `(key, locale)`, xóa memo khi `setLocale`). Phím tắt lấy từ `ShortcutRegistry.listActions()` (U01) — action có `toolKey === key` → `keys` — thay vì từ chữ. Tầng 3: nút gọi `emit('help:open-guide', {anchor, sourceKey})`; F1 lần hai (DEC-101, CHG-0030): `controller.ts` (F05) `keyDown("F1")` khi `phase === "l2"` → `openGuide()` (emit + đóng); F1 ở các trạng thái khác giữ hành vi F05 (→ tầng 2).
 ### 2.3 Media
 `help-media.json` import tĩnh (vài KB) → biết trước có media → giữ chỗ 240×150 (CLS 0). `<img loading="lazy" decoding="async">` + `img.decode()`; vòng lặp do chính WebP (loop=2) quyết định, không JS timer; reduced-motion → hiển thị `.poster.webp`, nút phát đổi `src` sang tệp động. Đóng tooltip → gỡ `<img>` (giải phóng bộ nhớ giải mã).
 ### 2.4 Trích key UI tĩnh
-ESLint `require-help-key` (F05) thêm tùy chọn `emitHelpKeys: path` để ghi mọi literal key gặp được (`data-help-key="…"`, `use:help={'…'}`, prop `helpKey="…"`). Key động (từ `ParamMeta.i18n`, `PanelDescriptor.toolKey`, `ShortcutDescriptor.helpKey`) lấy từ dump registry khi chạy `pnpm build:registries` (chạy module đăng ký ở Node với mock IPC catalog từ fixture `catalog.raw.json`). Hợp nhất → `help-keys.json`.
+ESLint `require-help-key` (F05) thêm tùy chọn `emitHelpKeys: path` để ghi mọi literal key gặp được (`data-help-key="…"`, `use:help={'…'}`, prop `helpKey="…"`). Key động (từ `ParamMeta.i18n`, `PanelDescriptor.toolKey`, `ShortcutAction.toolKey` — U01 `shell_types.ts`) lấy từ dump registry khi chạy `pnpm build:registries` (chạy module đăng ký ở Node với mock IPC catalog từ fixture `catalog.raw.json`). Hợp nhất → `help-keys.json`.
 ### 2.5 Phủ runtime
 `HelpRegistry.snapshot()` + DOM walker (`button, input, select, textarea, [role=slider|menuitem|tab|switch|checkbox]` không `aria-hidden`) → `interactiveWithoutKey`. E2E đi qua ma trận route × UiLevel (U01) và gom kết quả.
 
 ## 3. Contracts
 - `contracts/help_types.ts`, `contracts/help-media.schema.json`, `contracts/help-lint-rules.md`, `contracts/content-workflow.md`.
-- Thay đổi F05 cần thiết (thêm tùy chọn, không đổi hành vi): ESLint `emitHelpKeys`; slot thân `HelpTip`. Nếu F05 đã Approved → CHG nhỏ (T-U05-02).
+- Thay đổi F05 cần thiết (thêm tùy chọn, không đổi hành vi): ESLint `emitHelpKeys`; slot thân `HelpTip`. F05 đã Approved → CHG cộng thêm do T-U05-02 tạo, chờ duyệt trước khi sửa mã F05 tương ứng.
+- Nguồn/license media: `tools/help-media/sources.json` (`{file: {source, license: "CC0-1.0" | "internal-model-release", releaseRef?}}`), kiểm bởi `HELP-MEDIA-SOURCE`.
 - Không IPC mới.
 
 ## 4. Chiến lược kiểm thử
@@ -59,7 +60,7 @@ ESLint `require-help-key` (F05) thêm tùy chọn `emitHelpKeys: path` để ghi
 | Golden | Không áp dụng | — |
 
 ## 5. Rollout
-- S4: binding + lint chạy ở mức theo bảng §3 `help-lint-rules.md`; sửa anchor sai; catalog sinh tự động (sau Q-U05-06).
+- S4: binding + lint chạy ở mức theo bảng §3 `help-lint-rules.md`; sửa anchor sai; catalog sinh tự động (DEC-101).
 - S5–S7: nội dung theo module khi module Done; media ưu tiên 20 control Tier 1 (WB, Phơi sáng, Vùng sáng/tối, Độ rõ, Làm mịn da…).
 - S8 (string freeze): rule "→E@S8" chuyển lỗi; 100 % phủ; en anchor đủ.
 - Không migration dữ liệu người dùng.

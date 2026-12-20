@@ -7,7 +7,8 @@ use std::time::{Duration, Instant};
 
 use tokio_util::sync::CancellationToken;
 
-use crate::graph::cache::{Quality, Roi};
+use crate::graph::cache::{AdapterClass, NodeCache, Quality, Roi};
+use crate::graph::exec_cpu::ExecError;
 use crate::graph::registry::NodeId;
 
 /// Quiet time after the last patch before the settled render (REQ-P02-16).
@@ -16,9 +17,11 @@ pub const SETTLE: Duration = Duration::from_millis(120);
 /// Coarsest preview pyramid level (L4).
 const MAX_LEVEL: u8 = 4;
 
-/// The drag-time variant of `req`: one pyramid level coarser, `roi` rescaled to it.
-fn interactive(mut req: RenderRequest) -> RenderRequest {
-    req.quality = Quality::Interactive;
+/// `reason` of `dev://degraded` when a frame needed a fallback for lack of memory.
+pub const LOW_MEMORY: &str = "low_memory";
+
+/// `req` one pyramid level coarser (up to L4), `roi` rescaled to it.
+fn coarser(mut req: RenderRequest) -> RenderRequest {
     if req.level < MAX_LEVEL {
         let Roi { x, y, w, h } = req.roi;
         req.level += 1;
@@ -30,6 +33,44 @@ fn interactive(mut req: RenderRequest) -> RenderRequest {
         };
     }
     req
+}
+
+/// The drag-time variant of `req`.
+fn interactive(mut req: RenderRequest) -> RenderRequest {
+    req.quality = Quality::Interactive;
+    coarser(req)
+}
+
+/// Renders one generation, degrading on [`ExecError::Oom`] (REQ-P02-17): evict and retry, then
+/// one level coarser, then [`AdapterClass::Cpu`]. Returns the frame and, if it took more than the
+/// retry, the `dev://degraded` reason. The fallback lasts for this call only.
+///
+/// # Errors
+/// [`ExecError::Oom`] if every step fails (keep the previous frame and report [`LOW_MEMORY`]);
+/// any other error of `attempt` at once.
+pub fn render_degrading<T>(
+    cache: &dyn NodeCache,
+    req: &RenderRequest,
+    adapter: AdapterClass,
+    mut attempt: impl FnMut(&RenderRequest, AdapterClass) -> Result<T, ExecError>,
+) -> Result<(T, Option<&'static str>), ExecError> {
+    match attempt(req, adapter) {
+        Err(ExecError::Oom) => cache.relieve(),
+        out => return out.map(|frame| (frame, None)),
+    }
+    match attempt(req, adapter) {
+        Err(ExecError::Oom) => {}
+        out => return out.map(|frame| (frame, None)),
+    }
+    tracing::warn!(session = %req.session_id, level = req.level, "out of memory, degrading");
+    let low = coarser(req.clone());
+    if low.level != req.level {
+        match attempt(&low, adapter) {
+            Err(ExecError::Oom) => {}
+            out => return out.map(|frame| (frame, Some(LOW_MEMORY))),
+        }
+    }
+    attempt(&low, AdapterClass::Cpu).map(|frame| (frame, Some(LOW_MEMORY)))
 }
 
 /// One render the session asks for.

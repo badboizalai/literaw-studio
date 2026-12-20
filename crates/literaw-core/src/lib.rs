@@ -1,12 +1,15 @@
 //! `literaw-core` — ParamStore, History, PipelineGraph, NodeCache, RenderScheduler, errors; backend traits.
 //!
 //! Skeleton crate (SPEC-F00 T-F00-02). Real API lands in later specs.
-#![forbid(unsafe_code)]
+// `deny` on Windows only: `memory::machine` calls DXGI and `GlobalMemoryStatusEx`.
+#![cfg_attr(not(windows), forbid(unsafe_code))]
+#![cfg_attr(windows, deny(unsafe_code))]
 
 pub mod error;
 pub mod exec;
 pub mod geom;
 pub mod graph;
+pub mod memory;
 pub mod nodes;
 pub mod ops;
 pub mod optics;

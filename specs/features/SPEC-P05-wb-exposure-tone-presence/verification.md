@@ -20,7 +20,7 @@ date: 2026-12-19
 | AC-P05-09 | REQ-P05-12..14 | TC-INT-PIPE-009, TC-INT-TONE-002 | Một phần | llf CPU (T-P05-13, PR #85): tile 128 + halo 48 (mức ≥ 3 toàn ảnh) vs full ≤ 1e-5 EV, Δ = 0 ⇒ identity ≤ 1e-5 EV, ảnh phẳng = guided pointwise; ΔE00 24MP + guided chờ T-P05-11/-12 |
 | AC-P05-10 | REQ-P05-16, -17 | TC-INT-PIPE-005, TC-GOLD-TONE-004 | Chưa chạy | |
 | AC-P05-11 | REQ-P05-17b | TC-UNIT-CURVE-012, -015, TC-GOLD-TONE-005 | Một phần | `cargo test -p literaw-core --test vibsat` (T-P05-15, CPU): 012, 015 đạt; 005: sat +50 = 50 %, hue ≤ 1°, vib +50 da lõi 44–72° ≤ 8 % (đo 7,7 %); **toàn set h 40–76° đo tối đa 10,9 %** (xem §6); `skin_dC_max` (so ảnh tham chiếu) và GPU chờ T-P05-19 |
-| AC-P05-12 | REQ-P05-18 | TC-UNIT-TONE-003 | Một phần | CPU (T-P05-03): `cargo test -p literaw-color drt` 5/5 — round-trip 33³ hai chiều < 1e-5, F(grey) = grey ± 1e-6, ramp xám 2⁻¹⁶…2⁸ đơn điệu ∈ [0,1), bảng §7.1 ± 1 LSB, không NaN/Inf; parity GPU chờ T-P05-04 |
+| AC-P05-12 | REQ-P05-18 | TC-UNIT-TONE-003 | Một phần | CPU (T-P05-03): `cargo test -p literaw-color drt` 5/5 — round-trip 33³ hai chiều < 1e-5, F(grey) = grey ± 1e-6, ramp xám 2⁻¹⁶…2⁸ đơn điệu ∈ [0,1), bảng §7.1 ± 1 LSB, không NaN/Inf; GPU (T-P05-04): `cargo test -p literaw-gpu --test drt_parity` 4/4 — forward max \|Δ\| 2,4e-7 (≤ 4e-6 software), đầu vào âm/0/2¹⁶ không NaN/Inf; inverse chỉ sai tương đối 1,5e-4 (f32 tại y → y_max, ngưỡng 2e-4, inverse chưa có node dùng) |
 | AC-P05-13 | REQ-P05-19 | TC-INT-TONE-003 (M) | Chưa chạy | |
 | AC-P05-14 | REQ-P05-20, -21 | TC-INT-PIPE-003, -019, TC-INT-TONE-004 | Chưa chạy | |
 | AC-P05-15 | §5 | TC-PERF-TONE-001, -002, -003 | Chưa chạy | |
