@@ -1,9 +1,12 @@
-# T-P13-16: nightly fuzzing, 10 minutes per target (SPEC-P13 AC-P13-20).
-name: Nightly Fuzz
+# T-P08-03 + T-P13-16: cargo-fuzz (REQ-P08-02, NFR-032, IMP-SEC-003, SPEC-P13 AC-P13-20).
+# PR: chỉ cube_parse 10 phút. Nightly/dispatch: mọi target (cube_parse 1 giờ, còn lại 10 phút). RSS ≤ 512 MB. Target `hald_parse` thêm khi T-P08-11 xong.
+name: Fuzz
 on:
-  workflow_dispatch:
+  pull_request:
+    branches: [main]
   schedule:
     - cron: "0 3 * * *"
+  workflow_dispatch:
 permissions:
   contents: read
 env:
@@ -16,19 +19,42 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: sidecar_load, seeds: tests/fixtures/sidecars }
-          - { target: apply_ops, seeds: fuzz/seeds/apply_ops }
+          - target: cube_parse
+            dir: fuzz
+            corpus: corpus/cube_parse
+            seeds: ""
+            pr: true
+          - target: sidecar_load
+            dir: crates/literaw-io
+            corpus: fuzz/corpus/sidecar_load
+            seeds: tests/fixtures/sidecars
+            pr: false
+          - target: apply_ops
+            dir: crates/literaw-io
+            corpus: fuzz/corpus/apply_ops
+            seeds: fuzz/seeds/apply_ops
+            pr: false
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true # third_party/libraw for literaw-raw-sys build (T-F01-04)
+      - if: matrix.pr || github.event_name != 'pull_request'
+        run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libjpeg-dev # LibRaw USE_ZLIB/USE_JPEG (contract §4)
       # cargo-fuzz needs nightly; `+nightly` overrides the pinned rust-toolchain.toml.
-      - run: rustup toolchain install nightly --profile minimal
-      - run: cargo +nightly install cargo-fuzz --locked
-      - working-directory: crates/literaw-io
+      - if: matrix.pr || github.event_name != 'pull_request'
+        run: rustup toolchain install nightly --profile minimal
+      - if: matrix.pr || github.event_name != 'pull_request'
+        run: cargo +nightly install cargo-fuzz --locked
+      - name: Fuzz ${{ matrix.target }}
+        if: matrix.pr || github.event_name != 'pull_request'
+        working-directory: ${{ matrix.dir }}
         run: |
-          mkdir -p fuzz/corpus/${{ matrix.target }}
-          cargo +nightly fuzz run ${{ matrix.target }} fuzz/corpus/${{ matrix.target }} ${{ matrix.seeds }} -- -max_total_time=600 -timeout=10 -max_len=65536
+          mkdir -p ${{ matrix.corpus }}
+          cargo +nightly fuzz run ${{ matrix.target }} ${{ matrix.corpus }} ${{ matrix.seeds }} -- \
+            -max_total_time=${{ github.event_name == 'schedule' && 3600 || 600 }} \
+            -rss_limit_mb=512 -timeout=10 -max_len=65536
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: fuzz-${{ matrix.target }}
-          path: crates/literaw-io/fuzz/artifacts/
+          path: ${{ matrix.dir }}/fuzz/artifacts/
