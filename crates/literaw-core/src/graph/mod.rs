@@ -8,6 +8,7 @@ pub mod graph;
 pub mod mock_nodes;
 pub mod path_map;
 pub mod registry;
+pub mod scheduler;
 
 pub use cache::{
     ANALYSIS_LONG_EDGE, AdapterClass, AiCachePort, CacheBudget, CacheEntry, CacheError, CacheKey,
@@ -21,3 +22,4 @@ pub use path_map::PathToNodeMap;
 pub use registry::{
     CacheClass, NODE_REGISTRY, NodeDesc, NodeId, NodeKind, NodeRegistry, default_registry,
 };
+pub use scheduler::{Job, RenderRequest, RenderScheduler};
