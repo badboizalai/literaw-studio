@@ -13,8 +13,8 @@ date:
 |---|---|---|---|---|
 | AC-P12-01 | REQ-P12-01 | TC-UNIT-EXP-001 | Một phần: validate + schema đạt (4/4); trả `E_INVALID_ARG`/không tạo job chờ `exp_start` | `cargo test -p literaw-io --test export_validate` |
 | AC-P12-02 | REQ-P12-02 | TC-INT-EXP-001 | Chưa chạy | |
-| AC-P12-03 | REQ-P12-03 | TC-E2E-007, TC-INT-EXP-002 | Chưa chạy | |
-| AC-P12-04 | REQ-P12-04 | TC-INT-IO-003, TC-UNIT-IO-003 | Chưa chạy | |
+| AC-P12-03 | REQ-P12-03 | TC-E2E-007, TC-INT-EXP-002 | Một phần: TC-INT-EXP-002 đạt ở lớp `AtomicFile` (kill 10 điểm, Linux + Windows); giải mã tệp TIFF 61MP thật và TC-E2E-007 chờ encoder/job | `cargo test -p literaw-io --test export_atomic` |
+| AC-P12-04 | REQ-P12-04 | TC-INT-IO-003, TC-UNIT-IO-003 | Một phần: đạt ở lớp ghi (hash + mtime ảnh/sidecar không đổi; nguồn mở chỉ-đọc); xuất 20 ảnh mọi định dạng chờ encoder/job | `cargo test -p literaw-io --test export_atomic` |
 | AC-P12-05 | REQ-P12-05, -06 | TC-INT-IO-009, TC-INT-EXP-003 | Chưa chạy | |
 | AC-P12-06 | REQ-P12-07 | TC-INT-EXP-004 | Chưa chạy | |
 | AC-P12-07 | REQ-P12-08, -09 | TC-GOLD-EXP-001, TC-INT-IO-009 | Chưa chạy | |

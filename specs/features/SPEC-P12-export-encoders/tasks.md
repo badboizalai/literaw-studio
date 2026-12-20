@@ -86,8 +86,8 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-EXP-002, TC-INT-IO-003, TC-UNIT-IO-003
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #151)
 
 ## T-P12-08 — Encoder JPEG (turbojpeg) + ICC APP2 chia đoạn
 - **Refs:** REQ-P12-05, REQ-P12-08, AC-P12-05, AC-P12-07, FR-140, FR-145
