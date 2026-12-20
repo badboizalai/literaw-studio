@@ -127,7 +127,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=test-writer
 - **Test trước:** self-test harness với node mock (ảnh nhỏ 64², hash + ΔE tolerance API)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #163)
 
 ## T-P02-13 — Chất lượng interactive/settled + settle timer 120 ms + `dev://render-state` mở rộng
 - **Refs:** REQ-P02-16, AC-P02-13

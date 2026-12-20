@@ -49,7 +49,7 @@ date:
 | Soak 500 session | RSS < +5% | | Tier B | |
 
 ## 3. Golden/Ảnh
-- Không có golden ảnh. Harness golden (T-P02-12) self-test: ___. Determinism rayon 1 vs 8: ___.
+- Không có golden ảnh. Harness golden (T-P02-12) self-test: xanh 4/4 (`cargo test -p literaw-testkit --lib golden`: render mock 2 lần bit-exact, fingerprint phát hiện lệch 1 ulp, ΔE2000 chấp nhận/từ chối đúng ngưỡng, lệch kích thước). Determinism rayon 1 vs 8: xem T-P02-10 (`cargo test -p literaw-core --test exec_cpu`).
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] Mọi `x-literaw.i18n` tồn tại vi/en  - [ ] Key chờ (path-to-node §3) đã bổ sung hoặc có ticket  - [ ] Catalog dùng đúng đơn vị/format theo locale
