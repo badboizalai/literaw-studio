@@ -82,7 +82,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
   - [x] DoD chung
   - [x] DXGI qua crate `windows` (DEC-053, Q-P11-05) + `cargo deny check` xanh; Linux/lỗi truy vấn → fallback theo tier
   - [x] `max_sessions` hiệu lực = 1 khi RAM tổng < 12 GiB (Q-P11-06)
-- **Trạng thái:** In Progress
+- **Trạng thái:** Done (PR #161) — ledger chưa có nơi gọi trong pipeline; AC-P11-08 đạt một phần (verification)
 
 ## T-P11-07 — Thang suy giảm + `dev://degraded{reason:'low_memory'}`
 - **Refs:** REQ-P11-11, AC-P11-09
