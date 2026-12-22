@@ -56,8 +56,8 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Test trước:** TC-INT-PYR-001, TC-PERF-PYR-001
 - **DoD:**
   - [ ] DoD chung
-  - [ ] Phân rã span ghi verification
-- **Trạng thái:** Todo
+  - [ ] Phân rã span ghi verification — mới có phần mosaic → L4 (§2.3)
+- **Trạng thái:** Partial (PR #253) — `open_image`, half-size → L1…L4, L3 → L2 và TC-INT-PYR-001 xanh; còn `'loading'` (chờ CHG-0038), command `dev_open_image` (chờ T-U02-03/04), decode LibRaw thật và TC-PERF-PYR-001 trên tệp RAW
 
 ## T-P11-05 — Crossfade ảnh nhúng → render (UI canvas)
 - **Refs:** REQ-P11-05, AC-P11-04

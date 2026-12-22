@@ -12,8 +12,8 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-P11-01 | REQ-P11-01 | TC-UNIT-PYR-001 | Đạt | PR #130: `cargo test -p literaw-core --test pyramid` 4/4 (llvmpipe; RTX 5070 Ti Vulkan). Sai số GPU ≤ 1e-3 × max(1, giá trị): RGBA16F ulp 1/512 ở [2,4). DX12 chưa chạy |
-| AC-P11-02 | REQ-P11-02, -03 | TC-PERF-PYR-001, TC-PERF-PYR-002 | Chưa chạy | |
-| AC-P11-03 | REQ-P11-04 | TC-INT-PYR-001 | Chưa chạy | |
+| AC-P11-02 | REQ-P11-02, -03 | TC-PERF-PYR-001, TC-PERF-PYR-002 | Chưa đạt: mới đo phần mosaic → khung đầu trên mosaic tổng hợp (§2.3); chưa có unpack, đồ thị node, sink, ảnh nhúng, tệp RAW thật | `cargo test --release -p literaw-app --test open_nonblocking open_to_first_frame -- --nocapture` |
+| AC-P11-03 | REQ-P11-04 | TC-INT-PYR-001 | Đạt một phần (T-P11-04): decode giả 2 s, 10 patch mỗi lệnh ≤ 50 ms, khung đầu ở version 10, chuỗi `rendering → idle → refining → idle`. **Chưa có:** `loading` (chờ CHG-0038); `lib_list_images` (T-U02-04, thay bằng đọc danh sách session) | `cargo test -p literaw-app --test open_nonblocking` 4/4; `cargo test -p literaw-core --lib pyramid` |
 | AC-P11-04 | REQ-P11-05 | TC-E2E-PYR-001 | Chưa chạy | |
 | AC-P11-05 | REQ-P11-06 | TC-UNIT-PIPE-005, TC-UNIT-PYR-002 | Đạt | T-P11-03: `cargo test -p literaw-core --test level_table` 4/4 (bảng 99 hàng lưới + bảng tay; WSL, llvmpipe không dùng) |
 | AC-P11-06 | REQ-P11-07, -08 | TC-PERF-PYR-003, TC-INT-PYR-002 | Chưa chạy | |
@@ -88,6 +88,19 @@ p95 đáng chú ý: unpack 24MP 339; unpack 61MP nén 269; upload X-T5 trên iGP
 - Sau khi đo lại trên máy Tier B mới xét hạ ngưỡng X-T5 về 1,5 s. `OMP_NUM_THREADS=4` trên 9950X3D không mô phỏng được CPU Tier B.
 - Bin của OpenMP không đổi tổng thể các ảnh khác (24MP 321 so với 288, trong mức nhiễu; 61MP nhanh hơn 8–30 %). Chưa so bit mosaic giữa hai bản build.
 
+### 2.3 Chuỗi mở ảnh T-P11-04 (2026-12-22)
+WSL trên máy M-A, bản release, n=10, mosaic Bayer tổng hợp, `render` rỗng. Không phải Tier B.
+
+| Bước (span `open{session, step, ms}`) | 24MP (6000×4000) | 61MP (9600×6376) |
+|---|---|---|
+| `open_image` trả về | 0,17 ms | 0,17 ms |
+| Mosaic → L1…L4 trên CPU (thuộc `step=decode`) | 267 ms | 683 ms |
+| Mở → khung đầu, trung vị / max | 267 / 299 ms | 683 / 704 ms |
+| Unpack LibRaw, đồ thị L3/L2, sink, IPC | chưa đo | chưa đo |
+
+- Half-size chạy CPU (`halfsize_cpu`) nên **vượt xa** ngân sách 20 ms của plan §2.2 (tính cho GPU). App chưa có `wgpu::Device` và `halfsize.wgsl` chưa có host.
+- Span `step=first_frame` / `final_frame` đã có, nhưng số chỉ có nghĩa khi `render` là đồ thị thật.
+
 ## 3. Golden/Ảnh
 | Bộ | Tiêu chí | Kết quả |
 |---|---|---|
@@ -106,6 +119,12 @@ p95 đáng chú ý: unpack 24MP 339; unpack 61MP nén 269; upload X-T5 trên iGP
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-P11-01…09 đã chốt ở CHG-0020 (spec §9). Theo dõi: CHG cộng thêm `'loading'` vào `SPEC-F04` trước T-P11-04 (Q-P11-03); đồng bộ NFR-001/FR-006/`02_IMAGE_PIPELINE` §3 ở đợt sync tài liệu.
+- T-P11-04 còn thiếu, vì phần phụ thuộc chưa có:
+  - Command `dev_open_image` chưa đăng ký: chưa có ánh xạ `imageId` → đường dẫn (T-U02-03/04). `open_image` là thân lệnh để nối sau.
+  - `LibRawDecoder::decode` (hợp đồng P01 `raw_types.rs`) chưa được hiện thực và không task P01 nào ghi rõ là chủ sở hữu, nên `decode` là tham số truyền vào.
+  - `literaw://preview` chưa có handler (T-U02-07); `render` thật chờ đồ thị node và `PreviewSink` (T-P11-15).
+  - `render-state 'loading'` và event báo lỗi decode: chờ duyệt CHG-0038.
+- X-Trans: L2 dựng từ half-size 1/3 là 1/6 cảm biến (§2.1), nên khung `final` ở L2 nhỏ hơn viewport 2560 px. Theo REQ-P11-03 vẫn phát L2; cần quyết định có dùng L1 cho X-Trans không.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Image Scientist: ___  PM: ___
