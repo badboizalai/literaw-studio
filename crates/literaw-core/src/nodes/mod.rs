@@ -3,6 +3,7 @@ pub mod curve;
 pub mod demosaic;
 pub mod denoise;
 pub mod exposure;
+pub mod geometry;
 pub mod grading;
 pub mod hsl;
 pub mod look;
