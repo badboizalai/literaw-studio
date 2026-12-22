@@ -14,7 +14,7 @@ date:
 | AC-F04-03 | REQ-F04-04 | TC-UNIT-IPC-002 | Đạt (panic async/sync → `E_UNKNOWN`, `app_ping` ≤ 50 ms, log `panic` và `IpcError.detail` che PII qua `literaw-telemetry`) | `crates/literaw-app/src/ipc/guard.rs`, `crates/literaw-app/tests/ipc_guard.rs` |
 | AC-F04-04 | REQ-F04-05 | TC-UNIT-IPC-004, TC-UNIT-RAW-004 | Một phần (TC-UNIT-IPC-004 xong: Rust + i18n-check; TC-UNIT-RAW-004 chuyển T-P01-01) | ipc::error::tests, tools/i18n-check/tests/error-keys.test.ts |
 | AC-F04-05 | REQ-F04-06 | TC-UNIT-IPC-003 | Đạt (CI `contracts`) | `tools/gen-contracts/src/main.rs` |
-| AC-F04-06 | REQ-F04-07 | TC-UNIT-UI-004, TC-UNIT-IPC-005 | Một phần (TC-UNIT-IPC-005 đã viết; chờ chạy Docker/CI do host thiếu pkg-config/webkit; TC-UNIT-UI-004 ở T-F04-08) | `crates/literaw-app/tests/event_size.rs` |
+| AC-F04-06 | REQ-F04-07 | TC-UNIT-UI-004, TC-UNIT-IPC-005 | Một phần (TC-UNIT-IPC-005 đã viết; chờ chạy Docker/CI do host thiếu pkg-config/webkit; TC-UNIT-UI-004 xong ở T-F04-08: `VersionGate`) | `crates/literaw-app/tests/event_size.rs`, `ui/src/lib/ipc/client.test.ts` |
 | AC-F04-07 | REQ-F04-08, -09, -12 | TC-INT-IPC-008, TC-UNIT-IPC-006 | Một phần (TC-UNIT-IPC-006: event size + khung nhị phân Rust/TS xanh trên CI, PR #39; TC-INT-IPC-008 chưa chạy. Câu hỏi mở: binary-frames.md §3 ghi histogram 4 124 B nhưng layout §2 cho 4 120 B; đã theo §2) | `crates/literaw-app/tests/event_size.rs`, `crates/literaw-app/src/ipc/frames.rs`, `ui/src/lib/ipc/frames.test.ts` |
 | AC-F04-08 | REQ-F04-10 | TC-INT-IPC-005 | Đạt (100 job ngẫu nhiên + panic async: đúng 1 terminal, `start` p95 ≤ 20 ms) | `crates/literaw-app/tests/jobs.rs` |
 | AC-F04-09 | REQ-F04-11 | TC-INT-IPC-007 | Đạt (hủy tile giả lập 50 ms ≤ 200 ms, xóa `.tmp`) | `crates/literaw-app/tests/jobs.rs` |
@@ -22,7 +22,7 @@ date:
 | AC-F04-11 | REQ-F04-14 | TC-INT-IPC-009 | Đạt (cargo test -p capability-audit; audit chạy trên tệp, không link Tauri) | tools/capability-audit/tests/audit.rs |
 | AC-F04-12 | REQ-F04-15 | TC-INT-IPC-010 | Chưa chạy | |
 | AC-F04-13 | REQ-F04-17 | TC-INT-IPC-004 | Chưa chạy | |
-| AC-F04-14 | REQ-F04-18 | TC-UNIT-UI-002, TC-INT-IPC-006 | Chưa chạy | |
+| AC-F04-14 | REQ-F04-18 | TC-UNIT-UI-002, TC-INT-IPC-006 | Một phần (TC-UNIT-UI-002 xanh: `throttleLatest`; TC-INT-IPC-006 chưa chạy) | `ui/src/lib/ipc/client.test.ts` |
 | AC-F04-16 | REQ-F04-21 | TC-INT-IPC-013 | Đạt (chuỗi queued/running/paused/resumed, throttle ≤ 10/s, 14 `JobKind`, `bindings.ts` + `ipc-schema.json` sinh qua `gen-contracts`) | `crates/literaw-app/tests/jobs.rs`, `tools/gen-contracts/src/main.rs` |
 | AC-F04-15 | REQ-F04-19, -20 | TC-UNIT-IPC-007 | Một phần (span `ipc.command` ghi `name`/`ms`/`req_bytes`/`resp_bytes`/`ok`; bump check `apiVersion` ở T-F04-10) | `crates/literaw-app/src/ipc/guard.rs`, `crates/literaw-app/tests/ipc_guard.rs` |
 | (liên spec) | — | TC-INT-IPC-012 (model-based undo/redo — SPEC-P13 T-P13-17) | Chưa chạy | |
