@@ -6,6 +6,7 @@ pub mod frames;
 pub mod geom;
 pub mod guard;
 pub mod jobs;
+pub mod look;
 
 use tauri_specta::{
     Builder, Commands, ErrorHandlingMode, Events, collect_commands, collect_events,
@@ -19,7 +20,12 @@ pub fn commands() -> Commands<tauri::Wry> {
         commands::job_cancel,
         commands::exp_preset_list,
         commands::exp_preset_save,
-        commands::exp_preset_delete
+        commands::exp_preset_delete,
+        commands::look_import_lut,
+        commands::look_import_lut_bytes,
+        commands::look_list,
+        commands::look_remove,
+        commands::look_export_cube
     ]
 }
 
