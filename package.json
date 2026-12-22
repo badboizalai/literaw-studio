@@ -12,6 +12,7 @@
     "test": "pnpm -r --if-present test",
     "build:registries": "node tools/help-keys/build.mjs",
     "help:media": "node tools/help-media/build.ts",
+    "help:catalog": "node tools/help-catalog/build.ts",
     "i18n:check":"pnpm -C tools/i18n-check check",
     "i18n:gen": "pnpm -C tools/gen-i18n-types gen",
     "i18n:gen:check": "pnpm -C tools/gen-i18n-types check",
