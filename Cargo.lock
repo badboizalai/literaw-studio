@@ -1499,6 +1499,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "gen-landmark-regions"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "png",
+ "serde_json",
+]
+
+[[package]]
 name = "generator"
 version = "0.8.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"

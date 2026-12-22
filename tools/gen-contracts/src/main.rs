@@ -1,5 +1,6 @@
 //! `cargo run -p gen-contracts [-- <repo-root>]` regenerates the IPC contracts; CI then runs
 //! `git diff --exit-code` (REQ-F04-02, REQ-P02-01).
+mod mask;
 mod params;
 
 use literaw_app::ipc::{self, error::ErrorCode};
@@ -34,6 +35,7 @@ fn export_to_root(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
     ipc::builder().export(Typescript::default().header(HEADER), &bindings)?;
     fs::write(&schema, schema_json())?;
     params::export(root)?;
+    mask::export(root)?;
     fs::write(
         root.join("specs/features/SPEC-P12-export-encoders/contracts/export-settings.schema.json"),
         literaw_io::export::export_settings_schema_json(),
