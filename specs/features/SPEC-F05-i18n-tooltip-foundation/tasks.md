@@ -137,7 +137,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-ui
 - **Test trước:** TC-UNIT-TIP-009, TC-UNIT-TIP-004
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #238)
 
 ## T-F05-14 — Rust `Catalog` cho chuỗi native + lắng nghe đổi locale
 - **Refs:** REQ-F05-22
