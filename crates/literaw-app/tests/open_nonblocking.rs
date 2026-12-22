@@ -1,0 +1,251 @@
+//! T-P11-04 — opening an image does not wait for the RAW (REQ-P11-02, -03, -04; AC-P11-03).
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use std::path::PathBuf;
+use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use literaw_app::ipc::error::{ErrorCode, IpcError};
+use literaw_app::ipc::events::{DevRenderState, RenderPhase};
+use literaw_app::ipc::version::SessionRegistry;
+use literaw_app::session::close::close_session;
+use literaw_app::session::open::{ImageLoad, OpenRequest, OpenedImage, open_image};
+use literaw_core::graph::{Quality, Roi};
+use literaw_core::nodes::demosaic::normalize::RawMosaic;
+use literaw_core::nodes::demosaic::pad::Cfa;
+use literaw_core::params::SourceKind;
+use literaw_core::pyramid::PreviewPyramid;
+use literaw_core::pyramid::build::build_from_mosaic;
+use literaw_io::sidecar::{SidecarWriter, SourceInfo};
+use serde_json::json;
+use tokio_util::sync::CancellationToken;
+
+const WAIT: Duration = Duration::from_secs(10);
+
+/// What the render callback saw: `(level, final, rev, roi)`.
+type Frame = (u8, bool, u32, (u32, u32));
+
+struct Fixture {
+    dir: PathBuf,
+    sessions: SessionRegistry,
+    writer: Arc<SidecarWriter>,
+    opened: OpenedImage,
+    frames: Receiver<Frame>,
+    failed: Receiver<IpcError>,
+    states: Arc<Mutex<Vec<DevRenderState>>>,
+}
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+fn open(
+    name: &str,
+    decode: impl FnOnce(&CancellationToken) -> Result<PreviewPyramid, IpcError> + Send + 'static,
+) -> Fixture {
+    let dir = std::env::temp_dir().join(format!("literaw-p11-04-{}-{name}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let sessions = SessionRegistry::default();
+    let writer = Arc::new(SidecarWriter::start());
+    let states = Arc::new(Mutex::new(Vec::new()));
+    let (frame_tx, frames) = channel();
+    let (failed_tx, failed) = channel();
+    let state_sink = states.clone();
+    let view = Roi {
+        x: 0,
+        y: 0,
+        w: 16,
+        h: 12,
+    };
+    let opened = open_image(
+        &sessions,
+        &writer,
+        OpenRequest {
+            session_id: "s1".into(),
+            image_id: "img1".into(),
+            image: &dir.join("IMG_0001.RAF"),
+            source: SourceInfo {
+                filename: "IMG_0001.RAF".into(),
+                size: 4,
+                fast_hash: "blake3:abcd".into(),
+                kind: SourceKind::Raw,
+                camera: None,
+                orientation: None,
+                extra: serde_json::Map::new(),
+            },
+            view: (view, 2),
+            stamp: "20261222T000000",
+        },
+        |_| {},
+        |_| {},
+        |_| {},
+        ImageLoad {
+            decode,
+            render: move |pyramid: &PreviewPyramid, job: &literaw_core::graph::Job| {
+                assert!(pyramid.has_level(job.req.level));
+                let last = job.req.quality == Quality::Settled;
+                let roi = (job.req.roi.w, job.req.roi.h);
+                let _ = frame_tx.send((job.req.level, last, job.req.rev, roi));
+                Ok(())
+            },
+            on_render_state: move |e| state_sink.lock().unwrap().push(e),
+            on_failed: move |e| {
+                let _ = failed_tx.send(e);
+            },
+        },
+    )
+    .unwrap();
+    Fixture {
+        dir,
+        sessions,
+        writer,
+        opened,
+        frames,
+        failed,
+        states,
+    }
+}
+
+/// A 14-bit RGGB mosaic through the real half-size path.
+fn bayer(width: u32, height: u32) -> PreviewPyramid {
+    let mosaic = vec![4096; width as usize * height as usize];
+    build_from_mosaic(&RawMosaic {
+        mosaic: &mosaic,
+        width,
+        height,
+        cfa: &Cfa::Bayer([[0, 1], [1, 2]]),
+        black_per_cfa: &[512.0; 4],
+        white: 16383.0,
+        wb_ref: [2.0, 1.0, 1.5],
+    })
+    .unwrap()
+}
+
+// TC-INT-PYR-001: a decoder that takes 2 s delays neither patches nor other calls, and the first
+// frame already has all 10 patches.
+#[test]
+fn slow_decode_blocks_nothing_and_first_frame_has_every_patch() {
+    let (go, wait_for_go) = channel::<()>();
+    let started = Instant::now();
+    let f = open("slow", move |_| {
+        // Ends 2 s after the open, or earlier if the test fails and drops `go`.
+        let _ = wait_for_go.recv_timeout(Duration::from_secs(2));
+        Ok(bayer(64, 48))
+    });
+    assert!(started.elapsed() < Duration::from_secs(1), "open waited");
+    assert_eq!(f.opened.embedded_jpeg_url, "literaw://preview/img1/2560");
+
+    for i in 1..=10 {
+        let call = Instant::now();
+        let session = f.sessions.get("s1").unwrap();
+        let v = session
+            .set_params(&json!({"tone": {"shadows": i}}), None, None)
+            .unwrap();
+        // `lib_list_images` does not exist yet; this reads the same registry the UI lists.
+        assert_eq!(f.sessions.briefs()[0].params_version, i);
+        assert!(call.elapsed() <= Duration::from_millis(50), "patch {i}");
+        assert_eq!(v.params_version, i);
+    }
+    assert!(f.frames.try_recv().is_err(), "nothing to render yet");
+    assert!(f.states.lock().unwrap().is_empty());
+
+    assert_eq!(f.frames.recv_timeout(WAIT).unwrap(), (3, false, 10, (8, 6)));
+    assert_eq!(
+        f.frames.recv_timeout(WAIT).unwrap(),
+        (2, true, 10, (16, 12))
+    );
+    drop(go);
+    let deadline = Instant::now() + WAIT;
+    while f.states.lock().unwrap().len() < 4 && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let states = f.states.lock().unwrap();
+    // `loading` before these waits for CHG-0038 (SPEC-F04).
+    let phases: Vec<_> = states.iter().map(|s| s.state).collect();
+    assert_eq!(
+        phases,
+        [
+            RenderPhase::Rendering,
+            RenderPhase::Idle,
+            RenderPhase::Refining,
+            RenderPhase::Idle
+        ]
+    );
+    assert!(states.iter().all(|s| s.version == 10));
+}
+
+// REQ-P11-04: once open, the same thread keeps rendering patches (interactive, then settled).
+#[test]
+fn patches_after_the_open_are_rendered() {
+    let f = open("patch", |_| Ok(bayer(64, 48)));
+    for _ in 0..2 {
+        f.frames.recv_timeout(WAIT).unwrap();
+    }
+    let session = f.sessions.get("s1").unwrap();
+    session
+        .set_params(&json!({"vibrance": 5}), None, None)
+        .unwrap();
+    assert_eq!(f.frames.recv_timeout(WAIT).unwrap(), (3, false, 1, (8, 6)));
+    assert_eq!(f.frames.recv_timeout(WAIT).unwrap(), (2, true, 1, (16, 12)));
+}
+
+// Closing the image cancels a running decode; nothing is rendered or reported for it.
+#[test]
+fn close_cancels_the_decode() {
+    let (cancelled_tx, cancelled) = channel();
+    let f = open("close", move |cancel| {
+        let deadline = Instant::now() + WAIT;
+        while !cancel.is_cancelled() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let _ = cancelled_tx.send(cancel.is_cancelled());
+        Err(IpcError::new(ErrorCode::Cancelled))
+    });
+    close_session(&f.sessions, &f.writer, "s1").unwrap();
+    assert!(cancelled.recv_timeout(WAIT).unwrap());
+    // Both callbacks are dropped with the thread, so this waits for its end, not for a timeout.
+    assert!(f.frames.recv_timeout(WAIT).is_err());
+    assert!(f.failed.recv_timeout(WAIT).is_err());
+}
+
+#[test]
+fn failed_decode_is_reported_and_the_session_stays_open() {
+    let f = open("fail", |_| Err(IpcError::new(ErrorCode::DecodeCorrupt)));
+    let error = f.failed.recv_timeout(WAIT).unwrap();
+    assert_eq!(error.code, ErrorCode::DecodeCorrupt);
+    assert!(f.sessions.get("s1").is_ok());
+    assert!(f.frames.recv_timeout(WAIT).is_err());
+}
+
+// TC-PERF-PYR-001 (part): open → first frame without LibRaw unpack and without the node graph,
+// neither of which can be called from here yet. Prints the numbers for verification.md §2.
+#[test]
+#[cfg_attr(debug_assertions, ignore = "timing: run with --release")]
+fn open_to_first_frame_on_synthetic_mosaics() {
+    for (name, w, h, limit_ms) in [("24MP", 6000, 4000, 1500), ("61MP", 9600, 6376, 2500)] {
+        let mut runs: Vec<(Duration, Duration, Duration)> = (0..10)
+            .map(|_| {
+                let (built_tx, built) = channel();
+                let start = Instant::now();
+                let f = open(name, move |_| {
+                    let start = Instant::now();
+                    let pyramid = bayer(w, h);
+                    let _ = built_tx.send(start.elapsed());
+                    Ok(pyramid)
+                });
+                let returned = start.elapsed();
+                f.frames.recv_timeout(WAIT).unwrap();
+                (start.elapsed(), returned, built.recv().unwrap())
+            })
+            .collect();
+        runs.sort();
+        println!(
+            "{name}: first frame median {:?} max {:?}; open returned {:?}; mosaic -> L4 {:?}",
+            runs[5].0, runs[9].0, runs[5].1, runs[5].2
+        );
+        assert!(runs[9].0 < Duration::from_millis(limit_ms), "{name}");
+    }
+}

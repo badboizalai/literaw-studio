@@ -2,6 +2,7 @@
 //!
 //! L0 không bao giờ được giữ toàn khung; tile L0 thuộc `ViewportRenderer` (T-P11-05).
 
+pub mod build;
 pub mod cpu_ref;
 pub mod level;
 
