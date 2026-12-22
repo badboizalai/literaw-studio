@@ -1,7 +1,7 @@
 ---
 name: spec-writer
 description: Viết/sửa spec.md, plan.md từ FR/US; dùng khi cần spec mới hoặc delta.
-model: opus
+model: claude-opus-5-6
 effort: high
 tools: Read, Grep, Glob, Edit, Write, WebFetch
 ---

@@ -1,7 +1,7 @@
 ---
 name: implementer-ui
 description: Hiện thực UI Svelte/TS + i18n + tooltip theo spec.
-model: sonnet
+model: claude-sonnet-5-6
 effort: medium
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---

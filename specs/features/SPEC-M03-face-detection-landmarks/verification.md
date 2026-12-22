@@ -12,7 +12,7 @@ date:
 | Mục | Giá trị |
 |---|---|
 | Model (id@ver, sha256 rút gọn) | detector … · landmarks … · full-range (nếu có) … |
-| Provider/precision | CPU fp32 … · GPU fp16 … (ADR-013 (đề xuất)) |
+| Provider/precision | CPU fp32 (mặc định) … · GPU DirectML (precision theo entry lock, chỉ khi `providers ∋ directml`) … (ADR-013 Accepted có điều kiện; spec REQ-M03-12) |
 | Bộ eval (phiên bản manifest, số ảnh/người/mặt) | portrait … · group … · hard … · negative … |
 
 ## 1. Ma trận AC
@@ -26,10 +26,10 @@ date:
 | AC-M03-06 | 05, 09 | TC-GOLD-FACE-004, TC-INT-FACE-004 | … | … |
 | AC-M03-07 | 10 | TC-INT-FACE-005 | … | … |
 | AC-M03-08 | 11 | TC-INT-FACE-006 | … | … |
-| AC-M03-09 | 08, 12 | TC-UNIT-FACE-002, TC-INT-FACE-007 | … | … |
+| AC-M03-09 | 08, 12 | TC-UNIT-FACE-005, TC-INT-FACE-007 | … | … |
 | AC-M03-10 | 15 | TC-INT-FACE-008 | … | … |
 | AC-M03-11 | 03 | TC-INT-FACE-009, TC-PERF-FACE-001 | … | … |
-| (unit/e2e) | — | TC-UNIT-FACE-003…007, TC-E2E-FACE-001 | … | … |
+| (unit/e2e) | — | TC-UNIT-FACE-002…004, TC-UNIT-FACE-006…007, TC-E2E-FACE-001 | … | … |
 
 ## 2. Ngân sách hiệu năng (p95, ms)
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
@@ -44,13 +44,13 @@ date:
 | VRAM resident / RAM tạm | … / ≤60 MB · … / ≤32 MB | | | | … |
 
 ## 3. Chính xác
-| Chỉ số | Ngưỡng | CPU fp32 | GPU fp16 | Đạt |
+| Chỉ số | Ngưỡng | CPU fp32 | GPU (DML) | Đạt |
 |---|---|---|---|---|
 | Recall IOD ≥ 40 px | ≥ 0,98 | … | … | … |
 | Recall IOD 20–40 px (P3) | ≥ 0,95 | … | … | … |
 | FP / 100 negative | ≤ 2 | … | … | … |
 | NME 34 điểm mean / p95 | ≤ 3,5% / ≤ 7% | … | … | … |
-| NME mắt / môi | ≤ 3% / ≤ 3,5% | … | … | … |
+| NME mắt (8) / môi (6) | ≤ 3% / ≤ 3,5% | … | … | … |
 | Tâm mống mắt | ≤ 2% IOD | … | … | … |
 | 24 vs 61MP | ≤ 0,5% IOD | … | … | … |
 
@@ -61,17 +61,18 @@ date:
 | 4–5 | … | … | … | … |
 | 6–7 | … | … | … | … |
 | 8–10 | … | … | … | "không đủ dữ liệu" nếu n < 30 |
-| **Chênh max** | | ≤ 2 điểm % → … | ≤ 0,5% IOD → … | |
+| **Chênh max — gate (DEC-031)** | | ≤ 5 điểm % → … | — | |
+| **Chênh max — mục tiêu thiết kế** | | ≤ 2 điểm % → … | ≤ 0,5% IOD → … | vượt → issue + QA/PM ký |
 Lát cắt bổ sung (báo cáo, không gate): ngược sáng, đèn tungsten, kính, khẩu trang, nón lá, trẻ em, > 60 tuổi.
 
 ## 5. i18n / Tooltip / Guide / A11y
-- [ ] `retouch.face.*` vi/en  - [ ] tooltip ≤ 80  - [ ] guide `07-retouch-chan-dung#phan-tich-khuon-mat`  - [ ] chọn mặt bằng bàn phím, overlay không chỉ dựa vào màu
+- [ ] `retouch.face.*` vi/en  - [ ] tooltip ≤ 80  - [ ] guide `06-retouch-da#phan-tich-khuon-mat`  - [ ] chọn mặt bằng bàn phím, overlay không chỉ dựa vào màu
 
 ## 6. Hiến chương
 - [ ] 1.3/1.4 không landmark ra mạng/log  - [ ] 4.2 CPU tham chiếu  - [ ] 7.4 bias gate  - [ ] 8 approval Legal  - [ ] 9 attribution MediaPipe  - [ ] 12 không crash khi không mặt/thiếu model
 
 ## 7. Vấn đề tồn đọng & ngoại lệ
-- Q1–Q12 → kết luận: …
+- Q1–Q12 đã đóng ở CHG-0032 (xem spec §9). Hạng mục đo còn mở: ngân sách GPU §2 (Q2), bias Monk cực trị (Q9), approval Legal (Q11).
 
 ## 8. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  AI Eng: ___  Imaging: ___  Legal: ___
