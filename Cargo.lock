@@ -2539,6 +2539,7 @@ name = "literaw-gpu"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "golden-gen",
  "literaw-color",
  "literaw-core",
  "naga",
