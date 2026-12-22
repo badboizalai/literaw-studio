@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Review diff theo spec + constitution; kiểm tra traceability, hiệu năng, an toàn dữ liệu.
-model: opus
+model: claude-opus-5-6
 effort: high
 tools: Read, Grep, Glob, Bash
 ---
