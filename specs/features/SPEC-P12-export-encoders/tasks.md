@@ -213,4 +213,4 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Routing:** model=sonnet · effort=medium · agent=docs
 - **Test trước:** n/a
 - **DoD:** speclint 0 lỗi; mọi mục "Sau" trong CHG có mặt trong tài liệu đích, không đổi gì ngoài CHG.
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #275)
