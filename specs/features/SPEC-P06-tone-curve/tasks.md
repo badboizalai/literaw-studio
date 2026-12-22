@@ -49,7 +49,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Opus review chứng minh đơn điệu)
 - **Test trước:** TC-UNIT-CRV-003 (proptest 10⁴: P(0)=0, P(1)=1, tăng nghiêm ngặt lưới 4096; Shadows +100 ⇒ P(0,125) = 0,175)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #210)
 
 ## T-P06-05 — `CurveResolved`: Fade, hợp thành, bake 3×4096, `lut_lookup`
 - **Refs:** REQ-P06-06, REQ-P06-07, REQ-P06-08, REQ-P06-10, AC-P06-05, AC-P06-06, plan §2.6–2.7
