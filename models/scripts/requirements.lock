@@ -1,0 +1,8 @@
+# Dev/tooling only — không ship trong installer (xem docs/13-open-source/01_OSS_CATALOG.md §16.1).
+# Phiên bản lấy từ PyPI (2026-12-22); chưa có hash — thêm --hash khi build CI (TODO T-M02-02 follow-up).
+tf2onnx==1.17.0          # Apache-2.0
+onnx==1.24.0             # Apache-2.0
+onnxsim==0.9.0           # Apache-2.0
+onnxconverter-common==1.16.0  # MIT
+onnxruntime==1.24.4      # MIT (khớp ORT 1.24.x của ADR-013)
+ai-edge-litert==2.5.0    # Apache-2.0
