@@ -11,60 +11,13 @@
 
 mod demosaic_util;
 
-use demosaic_util::{XTRANS, gpu, params, readback};
+use demosaic_util::{ALGO, XTRANS, full, gpu, params, raw, readback, tint, to_mosaic};
 use literaw_color::measure::{Mt0, image_stats};
-use literaw_core::nodes::demosaic::AlgoParams;
 use literaw_core::nodes::demosaic::markesteijn::{HALO_M1, markesteijn1_cpu, xtrans_tables};
 use literaw_core::nodes::demosaic::normalize::{NormMosaic, RawMosaic, normalize_cpu};
 use literaw_core::nodes::demosaic::pad::Cfa;
-use literaw_core::nodes::demosaic::tile::{Roi, TilePlan};
+use literaw_core::nodes::demosaic::tile::TilePlan;
 use literaw_gpu::nodes::demosaic::{DemosaicGpuError, Markesteijn, Normalize};
-
-const BLACK: [f32; 36] = [1024.0; 36];
-const WHITE: f32 = 16383.0;
-const WB: [f32; 3] = [1.9, 1.0, 1.6];
-/// Hằng số contract `demosaic_uniforms.wgsl`, M1.
-const ALGO: AlgoParams = AlgoParams {
-    eps: 1e-5,
-    clip_frac: 0.995,
-    green_clamp: 0.25,
-    decide_tau: 0.1,
-    homog_k: 8.0,
-    select_frac: 0.875,
-    n_dirs: 4,
-    pass_index: 0,
-};
-
-fn raw<'a>(mosaic: &'a [u16], n: u32, cfa: &'a Cfa) -> RawMosaic<'a> {
-    RawMosaic {
-        mosaic,
-        width: n,
-        height: n,
-        cfa,
-        black_per_cfa: &BLACK,
-        white: WHITE,
-        wb_ref: WB,
-    }
-}
-
-/// Re-mosaic ảnh RGB (đã cân bằng trắng) thành mức cảm biến u16.
-fn to_mosaic(rgb: &[[f32; 3]], n: u32, cfa: &Cfa) -> Vec<u16> {
-    (0..n * n)
-        .map(|i| {
-            let c = usize::from(cfa.color_at(i / n, i % n));
-            (rgb[i as usize][c] / WB[c] * (WHITE - BLACK[0]) + BLACK[0]).round() as u16
-        })
-        .collect()
-}
-
-fn full(n: u32) -> Roi {
-    Roi {
-        x: 0,
-        y: 0,
-        w: n,
-        h: n,
-    }
-}
 
 fn cpu_m1(raw: &RawMosaic<'_>) -> Vec<[f32; 3]> {
     let data = normalize_cpu(raw, full(raw.width)).expect("n01 cpu");
@@ -109,16 +62,6 @@ fn gpu_m1(device: &wgpu::Device, queue: &wgpu::Queue, raw: &RawMosaic<'_>) -> Ve
             [px[at], px[at + 1], px[at + 2]]
         })
         .collect()
-}
-
-/// Chart màu hoá (chroma theo vị trí) để parity không chỉ đo trên ảnh xám.
-fn tint(mut img: Vec<[f32; 3]>, n: u32) -> Vec<[f32; 3]> {
-    for (i, p) in img.iter_mut().enumerate() {
-        let x = (i as u32 % n) as f32 / n as f32;
-        let y = (i as u32 / n) as f32 / n as f32;
-        *p = [p[0] * (0.4 + 0.6 * x), p[1] * 0.8, p[2] * (1.0 - 0.7 * y)];
-    }
-    img
 }
 
 // TC-INT-PIPE-002 (M1, AC-P03-05): GPU vs CPU qua MT-1, X-Trans pha 0/3:
