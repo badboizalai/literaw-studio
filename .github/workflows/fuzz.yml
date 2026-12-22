@@ -1,4 +1,5 @@
 # T-P08-03 + T-P13-16: cargo-fuzz (REQ-P08-02, NFR-032, IMP-SEC-003, SPEC-P13 AC-P13-20).
+# T-P01-14: job `raw` = 4 target SPEC-P01 (PR replay không sanitizer; nightly ASan 10 phút; weekly ASan 1 giờ).
 # PR: chỉ cube_parse 10 phút. Nightly/dispatch: mọi target (cube_parse 1 giờ, còn lại 10 phút). RSS ≤ 512 MB. Target `hald_parse` thêm khi T-P08-11 xong.
 name: Fuzz
 on:
@@ -10,9 +11,12 @@ on:
       - "crates/literaw-io/src/sidecar/**"
       - "crates/literaw-io/fuzz/**"
       - "fuzz/**"
+      - "crates/literaw-raw/**"
+      - "crates/literaw-raw-sys/**"
       - ".github/workflows/fuzz.yml"
   schedule:
-    - cron: "0 3 * * *"
+    - cron: "0 3 * * *" # nightly
+    - cron: "0 4 * * 0" # weekly, job `raw` only
   workflow_dispatch:
 concurrency:
   group: fuzz-${{ github.ref }}
@@ -24,6 +28,7 @@ env:
 
 jobs:
   fuzz:
+    if: github.event.schedule != '0 4 * * 0'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -68,3 +73,49 @@ jobs:
         with:
           name: fuzz-${{ matrix.target }}
           path: ${{ matrix.dir }}/fuzz/artifacts/
+
+  raw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [decode_full, decode_meta_only, embedded_preview, exif_iptc_xmp]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true # third_party/libraw (T-F01-04)
+      - run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libjpeg-dev clang
+      - run: rustup toolchain install nightly --profile minimal
+      - run: cargo +nightly install cargo-fuzz --locked
+      # Corpus grows across scheduled runs; PRs replay what nightly found.
+      - uses: actions/cache@v4
+        with:
+          path: crates/literaw-raw/fuzz/corpus/${{ matrix.target }}
+          key: fuzz-raw-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-raw-${{ matrix.target }}-
+      - name: Fuzz ${{ matrix.target }}
+        working-directory: crates/literaw-raw
+        env:
+          TARGET: ${{ matrix.target }}
+          MODE: ${{ github.event_name == 'pull_request' && 'replay' || (github.event.schedule == '0 4 * * 0' && 'weekly' || 'nightly') }}
+        run: |
+          case $MODE in
+            replay)  san=none;    budget="-runs=3000 -seed=1" ;; # 4 targets x 3000 >= 10000 (NFR-032)
+            nightly) san=address; budget=-max_total_time=600 ;;
+            weekly)  san=address; budget=-max_total_time=3600 ;;
+          esac
+          if [ $san = address ]; then
+            # Instrument LibRaw too (CHG-0039 proposes LIBRAW_SANITIZE for this).
+            export CC=clang CXX=clang++
+            export CFLAGS=-fsanitize=address,fuzzer-no-link CXXFLAGS=-fsanitize=address,fuzzer-no-link
+          fi
+          mkdir -p fuzz/corpus/$TARGET fuzz/regressions/$TARGET
+          cargo +nightly fuzz run -s $san $TARGET \
+            fuzz/corpus/$TARGET fuzz/seeds fuzz/regressions/$TARGET -- \
+            -dict=fuzz/raw.dict -timeout=10 -rss_limit_mb=2048 -max_len=2097152 $budget
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-raw-${{ matrix.target }}
+          path: crates/literaw-raw/fuzz/artifacts/

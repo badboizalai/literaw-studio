@@ -20,7 +20,7 @@ date:
 | AC-P01-09 | REQ-P01-12, -13, -14 | TC-INT-IO-005, TC-INT-IO-003, TC-INT-IO-004, TC-UNIT-IO-003 | Một phần (TC-UNIT-IO-003 Pass, T-P01-02) | `cargo test -p literaw-raw` → `tc_unit_io_003_*` |
 | AC-P01-10 | REQ-P01-15 | TC-INT-RAW-015 | Chưa chạy | |
 | AC-P01-11 | REQ-P01-16 | TC-UNIT-RAW-008 | Chưa chạy | |
-| AC-P01-12 | REQ-P01-18 | TC-UNIT-RAW-010, -011, -012, -013 | Chưa chạy | |
+| AC-P01-12 | REQ-P01-18 | TC-UNIT-RAW-010, -011, -012, -013 | Một phần (T-P01-14: 4 target + job CI; replay 4 × 3000 lượt đột biến từ seed Pass; ASan 60 s/target cục bộ, không instrument LibRaw: 010, 012, 013 sạch, **011 lỗi** schema `/dims/width` → T-P01-15; nightly/weekly trên CI, corpus ≥ 10 000 tệp và XMP còn chờ) | `cargo +nightly fuzz run --fuzz-dir crates/literaw-raw/fuzz <target>` |
 | AC-P01-13 | REQ-P01-19 | TC-INT-RAW-013, TC-INT-RAW-011 | Chưa chạy | |
 | AC-P01-14 | REQ-P01-01 | TC-PERF-RAW-001 | Chưa chạy | |
 | AC-P01-15 | REQ-P01-17 | TC-UNIT-RAW-009 | Chưa chạy | |
