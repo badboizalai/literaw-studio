@@ -12,7 +12,7 @@ date:
 | AC-P08-01 | REQ-P08-01, -02 | TC-UNIT-PRESET-016, TC-UNIT-PRESET-017, TC-UNIT-PRF-001 | Đạt một phần (6/6 `cube`, Linux cục bộ; fuzz `cube_parse` T-P08-03: 571 s, 63 185 045 lần chạy, 0 crash/OOM (Linux, RSS ≤ 512 MB); `hald_parse` chờ T-P08-11; mã `E_INVALID_ARG` qua IPC ở T-P08-12) | `cargo test -p literaw-io --test cube` |
 | AC-P08-02 | REQ-P08-03, -14 | TC-UNIT-PRF-002 | Chưa chạy | |
 | AC-P08-03 | REQ-P08-04, -05 | TC-UNIT-PRESET-018, TC-UNIT-PRF-003 | Đạt một phần (CPU: 6/6 `lut_tetra`, Linux cục bộ; CPU vs GPU ≤ 1e-5 chờ T-P08-08) | `cargo test -p literaw-color --test lut_tetra` |
-| AC-P08-04 | REQ-P08-06, -07 | TC-UNIT-PRF-004 | Chưa chạy | |
+| AC-P08-04 | REQ-P08-06, -07 | TC-UNIT-PRF-004 | Đạt (4/4 `look_encode`, Linux cục bộ) | `cargo test -p literaw-core --test look_encode` |
 | AC-P08-05 | REQ-P08-08 | TC-UNIT-PRF-005 | Chưa chạy | |
 | AC-P08-06 | REQ-P08-09 | TC-UNIT-PRF-006 | Đạt (5/5 `skin_protect`, Linux cục bộ; GPU parity ≤ 1e-5 chạy khi có adapter wgpu) | `cargo test -p literaw-color --test skin_protect` |
 | AC-P08-07 | REQ-P08-10 | TC-GOLD-PRF-001 | Chưa chạy | |
