@@ -117,7 +117,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-RAW-003 (tiếng Việt), proptest không panic (TC-UNIT-RAW-013 phần IPTC)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #248)
 
 ## T-P01-12 — XMP nhúng an toàn (quick-xml, không DTD): rating/label/subject/location
 - **Refs:** REQ-P01-06

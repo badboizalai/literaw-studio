@@ -10,4 +10,5 @@
 pub const CRATE_NAME: &str = "literaw-ai";
 
 pub mod face;
+pub mod registry;
 pub mod runtime;

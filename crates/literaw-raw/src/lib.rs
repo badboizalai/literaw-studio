@@ -3,6 +3,7 @@
 pub mod cfa;
 pub mod color;
 pub mod handle;
+pub mod iptc;
 pub mod limits;
 pub mod orientation;
 pub mod preview;

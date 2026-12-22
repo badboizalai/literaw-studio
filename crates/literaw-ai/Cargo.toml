@@ -7,11 +7,25 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+# Lets debug builds run `dev_only` lock entries (REQ-M02-02); release builds always refuse them.
+dev-models = []
+
 [dependencies]
+# T-M02-04: model lock signature (ADR-010) and file hashes, 01_OSS_CATALOG §16.1
+ed25519-dalek = "=3.0.0"
+sha2 = "0.11"
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 tokio-util = "0.7"
+tracing = "0.1"
+
+[build-dependencies]
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"
 
 [lints]
 workspace = true
