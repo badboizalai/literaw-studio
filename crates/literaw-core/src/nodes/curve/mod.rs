@@ -6,7 +6,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::params::Curve;
 
+pub mod bake;
+pub mod node;
+pub mod parametric;
 pub mod pchip;
+
+pub use bake::{CurveResolved, lut_lookup};
 
 pub const CURVE_IMPL_VERSION: &str = "crv-v1.0";
 pub const LUT_SIZE: usize = 4096;

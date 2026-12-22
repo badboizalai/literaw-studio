@@ -1,8 +1,8 @@
 //! Synthetic DNG with embedded JPEG previews, shared by the preview tests and bench.
-#![allow(clippy::unwrap_used)]
+#![allow(clippy::unwrap_used, dead_code)]
 
 /// `(tag, type, count, value bytes)`; types: 1 BYTE, 2 ASCII, 3 SHORT, 4 LONG.
-type Entry = (u16, u16, u32, Vec<u8>);
+pub type Entry = (u16, u16, u32, Vec<u8>);
 
 /// Header-only JPEG (SOI, COM padding, SOF, SOS, EOI) declaring `w`×`h`.
 pub fn jpeg(w: u16, h: u16, sof: u8) -> Vec<u8> {
@@ -57,13 +57,21 @@ fn push_ifd(out: &mut Vec<u8>, mut entries: Vec<Entry>, data: &[u8], last: bool)
 /// Little-endian DNG: a 64×48 Bayer raw in IFD0 (EXIF `orientation`) followed by one IFD per
 /// preview. Each preview is `(tiff width, tiff height, bytes)`.
 pub fn dng(orientation: u16, previews: &[(u16, u16, Vec<u8>)]) -> Vec<u8> {
+    dng_tagged(orientation, previews, vec![])
+}
+
+/// [`dng`] with `extra` tags added to IFD0.
+pub fn dng_tagged(
+    orientation: u16,
+    previews: &[(u16, u16, Vec<u8>)],
+    extra: Vec<Entry>,
+) -> Vec<u8> {
     let (w, h) = (64u32, 48u32);
     let raw: Vec<u8> = (0..w * h)
         .flat_map(|i| u16::try_from(i % 4096).unwrap().to_le_bytes())
         .collect();
     let mut out = b"II*\0\x08\0\0\0".to_vec();
-    push_ifd(
-        &mut out,
+    let mut ifd0 = [
         vec![
             long(254, 0),
             long(256, w),
@@ -84,9 +92,11 @@ pub fn dng(orientation: u16, previews: &[(u16, u16, Vec<u8>)]) -> Vec<u8> {
             (50706, 1, 4, vec![1, 4, 0, 0]),
             (50708, 2, 18, b"Literaw Synthetic\0".to_vec()),
         ],
-        &raw,
-        previews.is_empty(),
-    );
+        extra,
+    ]
+    .concat();
+    ifd0.sort_by_key(|e| e.0);
+    push_ifd(&mut out, ifd0, &raw, previews.is_empty());
     for (i, (pw, ph, bytes)) in previews.iter().enumerate() {
         push_ifd(
             &mut out,

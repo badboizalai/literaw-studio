@@ -69,7 +69,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-DEMOS-008 (X-Trans: chọn pha 3×3 có đúng 5G/2R/2B cho mọi pattern X-Trans hợp lệ; sai pattern → Err), TC-INT-PIPE-010 (half-size vs RCD downscale — bật khi T-P03-08 xong)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #227)
 
 ## T-P03-07 — RCD CPU reference (clean-room) + hiệu chỉnh hằng số + **đóng băng ngưỡng CPSNR**
 - **Refs:** REQ-P03-03, REQ-P03-07, AC-P03-03, AC-P03-04, plan §3.2, Q-P03-02, Q-P03-11
@@ -127,7 +127,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-002 (M1), TC-INT-PIPE-019
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #213)
 
 ## T-P03-12 — False-color median CPU/GPU + Markesteijn-3 CPU reference (lượt 2–3, 8 giả thuyết)
 - **Refs:** REQ-P03-04, REQ-P03-18, plan §3.4–3.5, Q-P03-06
@@ -147,7 +147,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** parity trung gian: buffer giả thuyết GPU vs CPU (max abs ≤ 1e-4) trên SYN-CHART 256²
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #220)
 
 ## T-P03-14 — Markesteijn-3 GPU (phần 2): đạo hàm, homogeneity, chọn hướng + parity + tile
 - **Refs:** REQ-P03-04, REQ-P03-07, REQ-P03-11, AC-P03-05, AC-P03-07
@@ -157,7 +157,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus review nếu parity cạnh > ngưỡng)
 - **Test trước:** TC-INT-PIPE-002 (M3), TC-UNIT-DEMOS-003 (tile lõi M3), TC-INT-PIPE-009 (RAF 40MP)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #235)
 
 ## T-P03-15 — HQ-Bayer CPU reference (Menon 2007 mặc định) — **chặn bởi Q-P03-01**
 - **Refs:** REQ-P03-05, plan §3.3

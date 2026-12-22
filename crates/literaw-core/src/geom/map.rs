@@ -101,7 +101,7 @@ impl GeomMap {
     }
 
     /// (σ_min, σ_max) của Jacobian V → S; `None` nếu một điểm sai phân vượt chân trời.
-    fn singular(&self, v: Pt) -> Option<(f64, f64)> {
+    pub(crate) fn singular(&self, v: Pt) -> Option<(f64, f64)> {
         let e = 0.5;
         let g = |dx: f64, dy: f64| {
             self.view_to_source_raw([v[0] + dx, v[1] + dy])
@@ -117,7 +117,7 @@ impl GeomMap {
     }
 
     /// V → P → O → C → S [R, G, B], chỉ lỗi khi vượt chân trời (`w ≤ 1e-3`).
-    fn view_to_source_raw(&self, v: Pt) -> Option<[Pt; 3]> {
+    pub(crate) fn view_to_source_raw(&self, v: Pt) -> Option<[Pt; 3]> {
         let o = map_point(&self.h_inv, self.view_to_p(v))?;
         Some(self.c_to_s(self.o_to_c(o)))
     }

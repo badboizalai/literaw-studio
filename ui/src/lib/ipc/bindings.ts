@@ -93,6 +93,27 @@ export const commands = {
 	 * `E_NOT_FOUND` for an unknown id; I/O errors.
 	 */
 	lookExportCube: (id: string, path: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("look_export_cube", { id, path }, options)),
+	/**
+	 * Current params of a session.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open.
+	 */
+	devGetParams: (sessionId: string, options?: InvokeOptions) => typedError<GetParamsResp, IpcError_Serialize>(__TAURI_INVOKE("dev_get_params", { sessionId }, options)),
+	/**
+	 * Applies a JSON Merge Patch (RFC 7396) to the params, all or nothing; `null` means default.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open; `E_INVALID_ARG{path, …}` for the first bad path.
+	 */
+	devSetParams: (sessionId: string, patch: ParamsJson, label: string | null, coalesceKey: string | null, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("dev_set_params", { sessionId, patch, label, coalesceKey }, options)),
+	/**
+	 * Puts all params, or the section or leaf at `path`, back to default.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open; `E_INVALID_ARG{path}` for a missing or unknown path.
+	 */
+	devResetParams: (sessionId: string, scope: ResetScopeDto, path: string | null, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("dev_reset_params", { sessionId, scope, path }, options)),
 };
 
 /** Events */
@@ -101,6 +122,7 @@ export const events = {
 	devDegraded: makeEvent<DevDegraded, DevDegraded>("dev://degraded"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
 	devRenderState: makeEvent<DevRenderState, DevRenderState>("dev://render-state"),
+	devSidecarState: makeEvent<DevSidecarState_Serialize, DevSidecarState_Deserialize>("dev://sidecar-state"),
 	jobCancelled: makeEvent<JobCancelled, JobCancelled>("job://cancelled"),
 	jobDone: makeEvent<JobDone, JobDone>("job://done"),
 	jobFailed: makeEvent<JobFailed_Serialize, JobFailed_Deserialize>("job://failed"),
@@ -227,6 +249,27 @@ export type DevRenderState = {
 	ms: number,
 };
 
+/**  Emitted when the sidecar save state of a session changes. */
+export type DevSidecarState = DevSidecarState_Serialize | DevSidecarState_Deserialize;
+
+/**  Emitted when the sidecar save state of a session changes. */
+export type DevSidecarState_Deserialize = {
+	sessionId: string,
+	state: SidecarSaveState,
+	reason?: SidecarReason | null,
+	/**  RFC 3339 UTC time of the last successful write. */
+	savedAt?: string | null,
+};
+
+/**  Emitted when the sidecar save state of a session changes. */
+export type DevSidecarState_Serialize = {
+	sessionId: string,
+	state: SidecarSaveState,
+	reason: SidecarReason | null,
+	/**  RFC 3339 UTC time of the last successful write. */
+	savedAt: string | null,
+};
+
 /**  Closed set of IPC error codes. Adding one needs vi+en `common.error.*` keys (REQ-F04-05). */
 export type ErrorCode = "E_UNKNOWN" | "E_CANCELLED" | "E_INVALID_ARG" | "E_NOT_FOUND" | "E_PERMISSION" | "E_DECODE_UNSUPPORTED_CAMERA" | "E_DECODE_CORRUPT" | "E_DECODE_LIMIT" | "E_GPU_UNAVAILABLE" | "E_GPU_DEVICE_LOST" | "E_OOM" | "E_MODEL_REQUIRED" | "E_MODEL_INTEGRITY" | "E_MODEL_DOWNLOAD" | "E_AI_FAILED" | "E_NO_FACE" | "E_SIDECAR_NEWER" | "E_SIDECAR_CORRUPT" | "E_SIDECAR_LOCKED" | "E_SIDECAR_WRITE" | "E_PRESET_INVALID" | "E_EXPORT_DISK" | "E_LICENSE_INVALID" | "E_LICENSE_EXPIRED" | "E_UPDATE_SIGNATURE" | "E_NETWORK_OFF" | "E_CONSENT_REQUIRED" | "E_INVALID_STATE" | "E_TIMEOUT" | "E_API_VERSION";
 
@@ -271,6 +314,13 @@ export type Format_Deserialize = { kind: "jpeg"; quality: number; subsampling?: 
 export type Format_Serialize = { kind: "jpeg"; quality: number; subsampling: Subsampling; progressive: boolean } | { kind: "tiff"; bits: Bits; compression: TiffCompression } | { kind: "png"; bits: Bits } | 
 /**  Only valid with feature `export-avif` and `colorSpace` ∈ {srgb, displayP3} (REQ-P12-07). */
 { kind: "avif"; quality: number; bits: AvifBits };
+
+/**  Response of `dev_get_params`; `params` is sparse. */
+export type GetParamsResp = {
+	params: ParamsJson,
+	paramsVersion: number,
+	sourceKind: SourceKind,
+};
 
 export type GpuInfo = {
 	name: string,
@@ -464,6 +514,12 @@ export type Overwrite = "rename" | "skip" | "ask";
 
 export type ParamValue = string | number | null;
 
+/**
+ *  Params or a patch of them, with the `snake_case` keys of the sidecar. `unknown` in TypeScript:
+ *  specta refuses `Value` because its numbers may be 64-bit.
+ */
+export type ParamsJson = unknown;
+
 /**  Monotonic parameter version returned by session mutations (REQ-F04-07). */
 export type ParamsVersion = {
 	paramsVersion: number,
@@ -524,6 +580,9 @@ export type RenderPhase = "idle" |
 /**  Quality of the frame a `dev://render-state` event is about. */
 export type RenderQuality = "interactive" | "settled";
 
+/**  `scope` of `dev_reset_params`; `section` needs a `path`. */
+export type ResetScopeDto = "all" | "section";
+
 export type ResizeMode = { kind: "none" } | { kind: "longEdge"; px: number } | { kind: "shortEdge"; px: number } | 
 /**  Fit inside the box, keep the aspect ratio. */
 { kind: "widthHeight"; w: number; h: number } | { kind: "percent"; pct: number | null } | { kind: "megapixels"; mp: number | null };
@@ -574,6 +633,15 @@ export type SharpenSpec_Serialize = {
 	amount: SharpenAmount,
 	skinProtect: boolean,
 };
+
+/**  Why the state is `unsaved` or `readonly`. */
+export type SidecarReason = "newer" | "locked" | "io" | "disk_full" | "permission";
+
+/**  Save state of the sidecar of an open session. */
+export type SidecarSaveState = "saved" | "saving" | "unsaved" | "readonly";
+
+/**  Source kind decides which defaults apply (REQ-P02-22, Q-P02-09). */
+export type SourceKind = "raw" | "rgb";
 
 /**  `auto`: quality ≥ 90 → 4:4:4, otherwise 4:2:0. */
 export type Subsampling = "auto" | "s444" | "s422" | "s420";

@@ -11,20 +11,20 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-U05-01 | REQ-U05-01, -12, -14 | TC-E2E-HELP-001, TC-UNIT-HELP-001 | Chưa chạy | |
+| AC-U05-01 | REQ-U05-01, -12, -14 | TC-E2E-HELP-001, TC-UNIT-HELP-001 | Một phần (`HelpRegistry` + overlay dev đạt; bản release không chứa overlay; E2E: T-U05-12) | `ui/tests/help/registry.test.ts` |
 | AC-U05-02 | REQ-U05-02 | TC-UNIT-HELP-002 | Chưa chạy | |
-| AC-U05-03 | REQ-U05-03, -15 | TC-UNIT-HELP-003, TC-UNIT-HELP-004 | Chưa chạy | |
+| AC-U05-03 | REQ-U05-03, -15 | TC-UNIT-HELP-003, TC-UNIT-HELP-004 | Một phần (lint `HELP-SHORTCUT` đạt ở fixture; UI: T-U05-04) | `tools/i18n-check/tests/help/helpRules.test.ts` |
 | AC-U05-04 | REQ-U05-03 | TC-E2E-HELP-002 | Chưa chạy | |
-| AC-U05-05 | REQ-U05-04 | TC-UNIT-HELP-005 | Chưa chạy | |
+| AC-U05-05 | REQ-U05-04 | TC-UNIT-HELP-005 | Một phần (`parseLong` đạt; lint `HELP-LONG-STRUCT` đạt ở fixture; hiển thị 4 khối: T-U05-04) | `ui/tests/help/parseLong.test.ts`, `tools/i18n-check/tests/help/helpRules.test.ts` |
 | AC-U05-06 | REQ-U05-05, -06, -08 | TC-UNIT-HELP-006, TC-E2E-HELP-003, TC-PERF-HELP-001 | Chưa chạy | |
 | AC-U05-07 | REQ-U05-07, -13 | TC-UNIT-HELP-007 | Chưa chạy | |
 | AC-U05-08 | REQ-U05-09, -10 | TC-UNIT-HELP-008, TC-E2E-004 | Chưa chạy | |
-| AC-U05-09 | REQ-U05-10, -13 | TC-UNIT-I18N-013, TC-UNIT-HELP-009 | Chưa chạy | |
+| AC-U05-09 | REQ-U05-10, -13 | TC-UNIT-I18N-013, TC-UNIT-HELP-009 | Một phần (rule đạt ở fixture; chưa nối vào `pnpm i18n:check`) | `tools/i18n-check/tests/help/helpRules.test.ts` |
 | AC-U05-10 | REQ-U05-11 | TC-UNIT-HELP-010 | Chưa chạy | |
 | AC-U05-11 | REQ-U05-16 | TC-E2E-003, TC-E2E-HELP-004 | Chưa chạy | |
 | AC-U05-12 | REQ-U05-17, -18 | TC-UNIT-HELP-011, TC-E2E-HELP-005 | Chưa chạy | |
 | AC-U05-13 | REQ-U05-20 | TC-E2E-HELP-006, TC-E2E-021 | Chưa chạy | |
-| AC-U05-14 | REQ-U05-19, -21 | TC-UNIT-HELP-012 | Chưa chạy | |
+| AC-U05-14 | REQ-U05-19, -21 | TC-UNIT-HELP-012 | Một phần (rule đạt ở fixture; chưa nối vào `pnpm i18n:check`) | `tools/i18n-check/tests/help/helpRules.test.ts` |
 | AC-U05-15 | REQ-U05-22 | TC-UNIT-HELP-013 | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-HELP-001…013, TC-E2E-HELP-001…006, TC-PERF-HELP-001.

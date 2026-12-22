@@ -77,7 +77,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust + i18n-translator (nội dung vi)
 - **Test trước:** TC-INT-IO-004 (read-only dir, đĩa đầy giả lập, share mất)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #199)
 
 ## T-P13-08 — Nối session: open → load → EditSession; close → flush; trạng thái readonly chặn mutation
 - **Refs:** REQ-P13-06, REQ-P13-12, AC-P13-04, AC-P13-22
@@ -87,7 +87,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-IO-002 (kill -9 khi kéo slider: ≤ 2 s), TC-UNIT-SIDE-003 (mutation → E_SIDECAR_NEWER)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #233)
 
 ## T-P13-09 — `PatchOp` + `apply_ops(verify_old)` + inverse + sinh ops từ `ParamChange`
 - **Refs:** REQ-P13-17, `contracts/sidecar_types.rs`

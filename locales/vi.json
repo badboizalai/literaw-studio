@@ -1300,6 +1300,10 @@
       "learn_more": "Xem hướng dẫn",
       "auto": "Tự động"
     },
+    "canvas": {
+      "aria": "Ảnh đang chỉnh, {zoom} %{mode, select, split {, chia đôi trước/sau} side_by_side {, trước/sau cạnh nhau} other {}}",
+      "loading": "Đang tải…"
+    },
     "dialog": {
       "confirm_reset": {
         "title": "Đặt lại chỉnh sửa?",
@@ -1430,7 +1434,8 @@
       "guide_link": "Xem hướng dẫn",
       "double_click_reset": "Nhấp đúp để đặt lại",
       "disabled_reason": "Tạm khóa: {reason}",
-      "explain": "Giải thích công cụ"
+      "explain": "Giải thích công cụ",
+      "dev_missing_key": "Thiếu nội dung trợ giúp: {key}"
     },
     "guide": {
       "title": "Sổ hướng dẫn",
@@ -1457,6 +1462,19 @@
       "social": "Mạng xã hội",
       "product": "Sản phẩm / Ẩm thực"
     },
+    "sidecar": {
+      "saved": "Đã lưu thiết lập",
+      "saving": "Đang lưu thiết lập...",
+      "unsaved": "Chưa lưu được thiết lập. Ứng dụng sẽ tự thử lại.",
+      "readonly_newer": "Chỉ đọc: thiết lập được tạo bởi phiên bản mới hơn",
+      "readonly_locked": "Chỉ đọc: ảnh đang được mở ở nơi khác",
+      "take_over": "Tiếp quản",
+      "source_changed": "Ảnh gốc đã thay đổi kể từ lần chỉnh trước.",
+      "recovered_from_bak": "Tệp thiết lập bị hỏng, đã khôi phục từ bản sao lưu.",
+      "reset_defaults_notice": "Tệp thiết lập bị hỏng, ảnh đang dùng thiết lập mặc định.",
+      "save_fallback": "Lưu vào thư mục dự phòng",
+      "save_fallback_done": "Đã lưu thiết lập vào thư mục dự phòng."
+    },
     "status": {
       "processing": "Đang xử lý...",
       "loading": "Đang tải...",
@@ -1472,6 +1490,69 @@
         "right": "Panel phải",
         "filmstrip": "Dải ảnh",
         "status": "Thanh trạng thái"
+      },
+      "language": {
+        "label": "Ngôn ngữ",
+        "tooltip_short": "Đổi giao diện giữa tiếng Việt và English.",
+        "tooltip_long": "Đổi ngay toàn bộ chữ trên giao diện. Khi nào dùng: Khi quen thuật ngữ tiếng Anh hoặc hướng dẫn người khác. Giá trị thường dùng: VI cho người Việt, EN khi làm theo tài liệu tiếng Anh. Lưu ý: Không cần khởi động lại ứng dụng.",
+        "guide_anchor": "01-bat-dau-nhanh#doi-ngon-ngu"
+      },
+      "help": {
+        "label": "Trợ giúp",
+        "tooltip_short": "Mở sổ hướng dẫn sử dụng.",
+        "tooltip_long": "Mở sổ hướng dẫn đi kèm ứng dụng. Khi nào dùng: Khi chưa rõ cách dùng một công cụ. Giá trị thường dùng: Nhấn F1 trên một nút hoặc thanh chỉnh để xem giải thích đầy đủ. Lưu ý: Sổ hướng dẫn dùng được khi không có mạng.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "menu": {
+        "label": "Menu",
+        "tooltip_short": "Các lệnh về tệp, chỉnh sửa, hiển thị và trợ giúp.",
+        "tooltip_long": "Gom mọi lệnh của ứng dụng theo nhóm. Khi nào dùng: Khi chưa nhớ phím tắt của một lệnh. Giá trị thường dùng: Phím tắt hiện bên phải mỗi mục. Lưu ý: Mục mờ là tính năng chưa sẵn sàng.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "shortcuts": {
+        "label": "Phím tắt",
+        "tooltip_short": "Mở bảng tra phím tắt.",
+        "tooltip_long": "Liệt kê mọi phím tắt theo phạm vi. Khi nào dùng: Khi chưa nhớ phím của một lệnh. Giá trị thường dùng: Gõ không dấu để tìm, ví dụ 'hoan tac'. Lưu ý: Bảng có thể in ra giấy.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "shortcuts_sheet": {
+        "title": "Bảng phím tắt",
+        "search": "Tìm phím tắt (không cần dấu)",
+        "print": "In",
+        "scope_global": "Toàn cục"
+      },
+      "coming_soon": "Tính năng này chưa sẵn sàng."
+    },
+    "nav": {
+      "library": {
+        "label": "Thư viện",
+        "tooltip_short": "Duyệt, chấm sao và chọn ảnh.",
+        "tooltip_long": "Mở lưới ảnh của thư mục để duyệt và lọc. Khi nào dùng: Đầu buổi làm việc, khi vừa chép ảnh về. Giá trị thường dùng: Chọn nhanh bằng phím 1–5, P, X. Lưu ý: Đổi module không đóng ảnh đang mở.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "edit": {
+        "label": "Chỉnh sửa",
+        "tooltip_short": "Chỉnh sáng, màu và chi tiết của ảnh.",
+        "tooltip_long": "Mở các công cụ chỉnh ảnh RAW. Khi nào dùng: Sau khi đã chọn được ảnh ưng ý. Giá trị thường dùng: Bắt đầu từ Tự động rồi tinh chỉnh. Lưu ý: Mọi chỉnh sửa không làm thay đổi tệp gốc.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "retouch": {
+        "label": "Retouch",
+        "tooltip_short": "Làm đẹp da, khuôn mặt và xóa khuyết điểm.",
+        "tooltip_long": "Mở công cụ retouch chân dung. Khi nào dùng: Ảnh chân dung cần làm mịn da hoặc xóa mụn. Giá trị thường dùng: Làm mịn da mức 30–50 cho tự nhiên. Lưu ý: Nên chỉnh sáng và màu trước khi retouch.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "effects": {
+        "label": "Hiệu ứng",
+        "tooltip_short": "Thêm ánh sáng, hạt phim và look màu.",
+        "tooltip_long": "Mở các hiệu ứng ánh sáng và film. Khi nào dùng: Bước hoàn thiện, khi muốn tạo phong cách. Giá trị thường dùng: Để mức nhẹ, khoảng 20–40. Lưu ý: Lạm dụng hiệu ứng dễ làm ảnh mất chi tiết.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "export": {
+        "label": "Xuất",
+        "tooltip_short": "Xuất ảnh đã chỉnh ra JPEG, PNG hoặc TIFF.",
+        "tooltip_long": "Mở thiết lập xuất ảnh. Khi nào dùng: Khi đã chỉnh xong và cần gửi hoặc in. Giá trị thường dùng: JPEG chất lượng 90, cạnh dài 2048 px cho web. Lưu ý: Ảnh gốc không bị ghi đè.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     }
   }

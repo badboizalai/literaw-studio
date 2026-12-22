@@ -52,8 +52,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-MASK-009 (proptest đại số), TC-UNIT-MASK-010 (độ rộng 10–90 % = 2,563σ ± 5 %; level k vs L0 |Δα| p99 ≤ 2/255)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] fmt/clippy · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [x] fmt/clippy · [x] verification (04_RTM.md không có dòng theo task)
+- **Trạng thái:** Done (PR #208)
 
 ## T-M01-04 — Thành phần analytic: linear, radial, luminance, color + khung O qua `GeomMap`
 - **Refs:** REQ-M01-02, REQ-M01-04, REQ-M01-05, REQ-M01-06, REQ-M01-07, AC-M01-02, AC-M01-03, AC-M01-04, AC-M01-05, IMP-MSK-003, IMP-MSK-004
@@ -63,8 +63,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-MASK-002 (tâm radial qua orientation 6 + méo ≤ 0,5 px), TC-UNIT-MASK-003, TC-UNIT-MASK-004, TC-UNIT-MASK-005
 - **DoD:**
-  - [ ] Code + test xanh · [ ] fmt/clippy · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [x] fmt/clippy · [x] verification (04_RTM.md không có dòng theo task)
+- **Trạng thái:** Done (PR #223; preset zones REQ-M01-22 chưa có bảng nguồn — xem PR)
 
 ## T-M01-05 — `StrokeRasterizer` CPU: dab theo cung, profile cos, flow/density/pressure/erase + spike S-M01-2
 - **Refs:** REQ-M01-08, AC-M01-06, IMP-MSK-002

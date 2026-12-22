@@ -95,7 +95,7 @@ tra(q): nếu q ≤ 0: LUT[0] + (q − 0)·(LUT[1]−LUT[0])·4095
         nếu q ≥ 1: LUT[4095] + (q − 1)·(LUT[4095]−LUT[4094])·4095
         ngược lại: t = q·4095, i = min(floor(t), 4094), f = t − i;  LUT[i] + f·(LUT[i+1] − LUT[i])
 ```
-Sai số nội suy tuyến tính ≤ h²/8·max|L''| = 7,5e-9·max|L''| ⇒ ≤ 2e-4 khi |L''| ≤ 2,6e4 (PCHIP 16 điểm cách nhau ≥ 1e-4 có thể vượt — chấp nhận, test dùng khoảng cách tối thiểu 0,01 như editor).
+Sai số nội suy tuyến tính ≤ h²/8·max|L''| = 7,5e-9·max|L''| ⇒ ≤ 2e-4 khi |L''| ≤ 2,6e4 (đường cong rất dốc, điểm cách nhau cỡ 0,01, vượt — chấp nhận theo CHG-0035; test chỉ đòi 2e-4 ở ô có sup|L''| ≤ 2e4, và ở mọi ô với đường cong thông thường).
 
 ### 2.8 Amount `lerp_points` (REQ-P06-11)
 ```

@@ -440,6 +440,16 @@ pub const AUTOSAVE_DEBOUNCE: Duration = Duration::from_secs(1);
 pub const AUTOSAVE_MAX_WAIT: Duration = Duration::from_secs(2);
 /// Maximum parallel sidecar writes across different paths (REQ-P13-13).
 pub const WRITER_IO_THREADS: usize = 4;
+/// Delays before the first retries of a failed write (REQ-P13-14).
+const RETRY_BACKOFF: [Duration; 5] = [
+    Duration::from_millis(500),
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+    Duration::from_secs(4),
+    Duration::from_secs(8),
+];
+/// Retry period once [`RETRY_BACKOFF`] is used up.
+const RETRY_INTERVAL: Duration = Duration::from_secs(30);
 /// Longest the background scheduler sleeps before re-checking deadlines.
 const SCHEDULER_IDLE: Duration = Duration::from_secs(1);
 
@@ -459,7 +469,48 @@ pub enum SidecarState {
     Saved,
     /// A change is pending or being written.
     Saving,
+    /// The last write failed; the change is kept in memory and retried (REQ-P13-14).
+    Unsaved,
 }
+
+/// Why a sidecar is [`SidecarState::Unsaved`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WriteFailure {
+    /// Lost share, locked file or any other I/O error.
+    Io,
+    /// Disk or quota full.
+    DiskFull,
+    /// Read-only folder or no permission.
+    Permission,
+}
+
+impl From<ErrorKind> for WriteFailure {
+    fn from(kind: ErrorKind) -> Self {
+        match kind {
+            ErrorKind::StorageFull | ErrorKind::QuotaExceeded => Self::DiskFull,
+            ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem => Self::Permission,
+            _ => Self::Io,
+        }
+    }
+}
+
+/// Snapshot passed to a [`StatusListener`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SidecarStatus {
+    pub state: SidecarState,
+    /// Set only when `state` is [`SidecarState::Unsaved`].
+    pub reason: Option<WriteFailure>,
+    /// RFC 3339 UTC time of the last successful write in this process.
+    pub saved_at: Option<String>,
+}
+
+/// Called on every state/reason change. It may call [`SidecarWriter::state`] but not
+/// `submit`, `flush` or `watch`.
+pub type StatusListener = Arc<dyn Fn(&SidecarStatus) + Send + Sync>;
+
+/// The write operation of a [`SidecarWriter`]: `(target, bytes, make_bak)`.
+pub type WriteFn =
+    Arc<dyn Fn(&Path, &[u8], bool) -> Result<WriteReport, SidecarError> + Send + Sync>;
 
 /// Monotonic clock: time elapsed since an arbitrary fixed origin.
 pub type WriterClock = Arc<dyn Fn() -> Duration + Send + Sync>;
@@ -472,6 +523,13 @@ struct Slot {
     last_change: Duration,
     immediate: bool,
     in_flight: bool,
+    /// Consecutive failed writes and the last failure.
+    failures: usize,
+    failure: Option<WriteFailure>,
+    retry_at: Option<Duration>,
+    saved_at: Option<String>,
+    listener: Option<StatusListener>,
+    reported: Option<(SidecarState, Option<WriteFailure>)>,
 }
 
 impl Slot {
@@ -486,6 +544,9 @@ impl Slot {
         if self.immediate {
             return Some(Duration::ZERO);
         }
+        if self.retry_at.is_some() {
+            return self.retry_at;
+        }
         let debounce = self.last_change + AUTOSAVE_DEBOUNCE;
         Some(
             self.first_dirty
@@ -499,8 +560,25 @@ impl Slot {
         self.in_flight = true;
         self.first_dirty = None;
         self.immediate = false;
+        self.retry_at = None;
         // `.bak` only on the first write of this session (REQ-P13-10).
         Some((bytes, self.written.is_none()))
+    }
+
+    fn state(&self) -> SidecarState {
+        if self.failure.is_some() {
+            SidecarState::Unsaved
+        } else if self.dirty() || self.in_flight {
+            SidecarState::Saving
+        } else {
+            SidecarState::Saved
+        }
+    }
+
+    fn clear_failure(&mut self) {
+        self.failures = 0;
+        self.failure = None;
+        self.retry_at = None;
     }
 }
 
@@ -508,6 +586,9 @@ struct Inner {
     clock: WriterClock,
     slots: Mutex<HashMap<PathBuf, Slot>>,
     changed: Condvar,
+    write: WriteFn,
+    /// Keeps listener calls in the order the states happened.
+    publishing: Mutex<()>,
 }
 
 /// One per process (REQ-P13-13): per-path queue, latest-wins, never two concurrent writes
@@ -522,11 +603,19 @@ impl SidecarWriter {
     /// Writer without a background scheduler: autosave happens only when [`Self::tick`] is called.
     #[must_use]
     pub fn new(clock: WriterClock) -> Self {
+        Self::with_write_fn(clock, Arc::new(write_atomic))
+    }
+
+    /// [`Self::new`] with a replaced write operation, to simulate I/O failures.
+    #[must_use]
+    pub fn with_write_fn(clock: WriterClock, write: WriteFn) -> Self {
         Self {
             inner: Arc::new(Inner {
                 clock,
                 slots: Mutex::new(HashMap::new()),
                 changed: Condvar::new(),
+                write,
+                publishing: Mutex::new(()),
             }),
         }
     }
@@ -559,9 +648,22 @@ impl SidecarWriter {
         } else {
             slot.first_dirty = None;
             slot.immediate = false;
+            slot.clear_failure();
         }
         drop(slots);
         self.inner.changed.notify_all();
+        self.inner.publish(image);
+    }
+
+    /// Sets the listener of `image` (replacing any earlier one) and sends it the current state.
+    pub fn watch(&self, image: &Path, listener: StatusListener) {
+        {
+            let mut slots = self.inner.lock();
+            let slot = slots.entry(image.to_path_buf()).or_default();
+            slot.listener = Some(listener);
+            slot.reported = None;
+        }
+        self.inner.publish(image);
     }
 
     /// Writes every due sidecar (debounce/max-wait elapsed or Immediate) and returns when done.
@@ -604,10 +706,10 @@ impl SidecarWriter {
     /// Current save state of `image`.
     #[must_use]
     pub fn state(&self, image: &Path) -> SidecarState {
-        match self.inner.lock().get(image) {
-            Some(s) if s.dirty() || s.in_flight => SidecarState::Saving,
-            _ => SidecarState::Saved,
-        }
+        self.inner
+            .lock()
+            .get(image)
+            .map_or(SidecarState::Saved, Slot::state)
     }
 }
 
@@ -628,7 +730,7 @@ impl Inner {
             std::thread::scope(|scope| {
                 for (image, bytes, bak) in chunk {
                     scope.spawn(move || {
-                        let res = write_atomic(&sidecar_path(image), bytes, *bak);
+                        let res = (self.write)(&sidecar_path(image), bytes, *bak);
                         self.finish(image, bytes, &res);
                     });
                 }
@@ -662,7 +764,7 @@ impl Inner {
                 fallback: false,
             });
         };
-        let res = write_atomic(&sidecar_path(image), &bytes, bak);
+        let res = (self.write)(&sidecar_path(image), &bytes, bak);
         self.finish(image, &bytes, &res);
         res
     }
@@ -673,17 +775,58 @@ impl Inner {
         if let Some(slot) = slots.get_mut(image) {
             slot.in_flight = false;
             match res {
-                Ok(_) => slot.written = Some(bytes.clone()),
+                Ok(_) => {
+                    slot.written = Some(bytes.clone());
+                    slot.saved_at = Some(super::history::now_rfc3339_utc());
+                    slot.clear_failure();
+                }
                 Err(err) => {
-                    // shortcut: plain retry after one debounce; backoff + `unsaved` state come in T-P13-07.
                     tracing::warn!(error = %err, "sidecar write failed; will retry");
-                    slot.first_dirty = Some(now);
-                    slot.last_change = now;
+                    let kind = match err {
+                        SidecarError::Write(kind) => *kind,
+                        _ => ErrorKind::Other,
+                    };
+                    let delay = RETRY_BACKOFF
+                        .get(slot.failures)
+                        .copied()
+                        .unwrap_or(RETRY_INTERVAL);
+                    slot.failures += 1;
+                    slot.failure = Some(kind.into());
+                    slot.retry_at = Some(now + delay);
                 }
             }
         }
         drop(slots);
         self.changed.notify_all();
+        self.publish(image);
+    }
+
+    /// Calls the listener of `image` if its state or reason changed since the last call.
+    fn publish(&self, image: &Path) {
+        let _order = self
+            .publishing
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let (listener, status) = {
+            let mut slots = self.lock();
+            let Some(slot) = slots.get_mut(image) else {
+                return;
+            };
+            let Some(listener) = slot.listener.clone() else {
+                return;
+            };
+            let key = (slot.state(), slot.failure);
+            if slot.reported.replace(key) == Some(key) {
+                return;
+            }
+            let status = SidecarStatus {
+                state: key.0,
+                reason: key.1,
+                saved_at: slot.saved_at.clone(),
+            };
+            (listener, status)
+        };
+        listener(&status);
     }
 }
 

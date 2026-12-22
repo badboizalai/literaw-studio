@@ -57,7 +57,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARAM-004 (proptest apply/diff, nguyên tử), TC-UNIT-PARAM-005, TC-INT-IPC-003
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #222)
 
 ## T-P02-06 — `dev_param_catalog` + store UI theo `paramsVersion`
 - **Refs:** REQ-P02-21, AC-P02-17

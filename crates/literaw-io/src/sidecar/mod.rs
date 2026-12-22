@@ -33,9 +33,9 @@ pub use schema::{SIDECAR_SCHEMA_JSON, SIDECAR_SCHEMA_VERSION};
 pub use snapshot::{MAX_SNAPSHOTS, RESET_ALL_LABEL, SNAPSHOT_RESTORE_LABEL, SnapshotError};
 pub use write::{
     AUTOSAVE_DEBOUNCE, AUTOSAVE_MAX_WAIT, ORPHAN_TMP_AGE, SIDECAR_SUFFIX, SidecarState,
-    SidecarWriter, WRITER_IO_THREADS, WritePolicy, WriteReport, WriterClock, backup_path,
-    fallback_sidecar_path, fallback_sidecar_path_in, sidecar_path, sweep_temp, write_atomic,
-    write_fallback,
+    SidecarStatus, SidecarWriter, StatusListener, WRITER_IO_THREADS, WriteFailure, WriteFn,
+    WritePolicy, WriteReport, WriterClock, backup_path, fallback_sidecar_path,
+    fallback_sidecar_path_in, sidecar_path, sweep_temp, write_atomic, write_fallback,
 };
 
 /// History entry `label_key` recorded for batch paste/sync operations (REQ-P13-41).
