@@ -12,10 +12,10 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-U04-01 | REQ-U04-01 | TC-UNIT-VIEW-001 | Chưa chạy | |
-| AC-U04-02 | REQ-U04-02 | TC-UNIT-VIEW-002, TC-E2E-VIEW-001 | Chưa chạy | |
-| AC-U04-03 | REQ-U04-03, -04 | TC-UNIT-VIEW-003, TC-E2E-VIEW-002 | Chưa chạy | |
+| AC-U04-02 | REQ-U04-02 | TC-UNIT-VIEW-002, TC-E2E-VIEW-001 | Một phần: TC-UNIT-VIEW-002 đạt; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
+| AC-U04-03 | REQ-U04-03, -04 | TC-UNIT-VIEW-003, TC-E2E-VIEW-002 | Một phần: TC-UNIT-VIEW-003 đạt; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
 | AC-U04-04 | REQ-U04-05, -06 | TC-PERF-VIEW-001, TC-PERF-PYR-002, TC-UNIT-VIEW-004 | Chưa chạy | |
-| AC-U04-05 | REQ-U04-07 | TC-UNIT-VIEW-005 | Chưa chạy | |
+| AC-U04-05 | REQ-U04-07 | TC-UNIT-VIEW-005 | Đạt (hàm thuần); sự kiện kéo/phím nối ở T-U04-04 | `pnpm test` (ui/tests/canvas) |
 | AC-U04-06 | REQ-U04-08, -13 | TC-UNIT-VIEW-006, TC-PERF-VIEW-002, TC-E2E-022 | Chưa chạy | |
 | AC-U04-07 | REQ-U04-09, -10 | TC-UNIT-VIEW-007, TC-E2E-VIEW-003 | Chưa chạy | |
 | AC-U04-08 | REQ-U04-11 | TC-UNIT-VIEW-008 | Chưa chạy | |

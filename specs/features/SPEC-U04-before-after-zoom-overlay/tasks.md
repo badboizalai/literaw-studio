@@ -30,8 +30,8 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-VIEW-002 (100 % = 1 px thiết bị), TC-UNIT-VIEW-003 (Z giữ điểm), TC-UNIT-VIEW-005 (kẹp pan)
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #214)
 
 ## T-U04-03 — `ImageCanvas.svelte` WebGL2: nhận khung, lọc gen/session, vẽ theo transform, mất context
 - **Refs:** REQ-U04-01, REQ-U04-03, REQ-U04-20, REQ-U04-21, REQ-U04-23, AC-U04-01, AC-U04-15, AC-U04-16, AC-U04-17
