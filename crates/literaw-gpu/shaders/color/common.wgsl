@@ -55,3 +55,22 @@ fn vibsat_chroma(c: f32, w_skin: f32, p: VibSatParams) -> f32 {
   let c1 = c * (1.0 + v);
   return max(c1 * (1.0 + p.vs.y), 0.0);
 }
+
+// SPEC-P04 contracts/color_uniforms.wgsl — N05+N06 (color_base.wgsl). Khớp byte với
+// `ColorBaseParamsGpu` trong crates/literaw-core/src/nodes/color_base.rs (TC-UNIT-COLOR-024).
+struct ColorBaseParams {                 // offset size
+  wb_mul           : vec4<f32>,          //   0    16  multipliers [R,G,B,_], G = 1
+  cam_to_work      : mat3x3<f32>,        //  16    48  camera đã cân bằng → Rec.2020
+  work_to_prophoto : mat3x3<f32>,        //  64    48  DCP HSM
+  prophoto_to_work : mat3x3<f32>,        // 112    48
+  hsm_dims         : vec4<u32>,          // 160    16  hue, sat, val, encoding
+  look_dims        : vec4<u32>,          // 176    16
+  hsm_blend        : f32,                // 192     4  g(T)
+  intensity        : f32,                // 196     4  profile.intensity / 100
+  gc_t             : f32,                // 200     4  0.80
+  gc_l             : f32,                // 204     4  1.20
+  gc_p             : f32,                // 208     4  1.2
+  gc_s             : f32,                // 212     4  dẫn xuất từ t, L, p
+  flags            : u32,                // 216     4  bit0 HSM, 1 HSM dual, 2 Look, 3 nén gamut (luôn 1), 4 gộp N07
+  exposure_gain    : f32,                // 220     4  2^(ev + base_ev) khi gộp N07, còn lại 1.0
+}                                        // size 224

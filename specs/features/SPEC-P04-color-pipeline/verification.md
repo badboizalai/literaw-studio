@@ -19,12 +19,12 @@ date: 2026-12-19
 | AC-P04-08 | REQ-P04-14 | TC-INT-COLOR-003 (thủ công) | Chưa chạy | |
 | AC-P04-09 | REQ-P04-15 | TC-INT-PIPE-018, TC-GOLD-COLOR-005 | Chưa chạy | |
 | AC-P04-10 | REQ-P04-16 | TC-UNIT-COLOR-010, -011, -022 | -010, -011 (MT-0), -012, -022 (Oklab + MT-1 L* 49.5 ± 1.5, MT-1cam, stats self-test) đạt (`cargo test -p literaw-color`, T-P04-05/06) | PR #46 (T-P04-05); `crates/literaw-color/src/measure.rs` (T-P04-06) |
-| AC-P04-11 | REQ-P04-17, -19 | TC-INT-COLOR-001, TC-INT-PIPE-003, TC-UNIT-COLOR-012, TC-INT-PIPE-019 | Chưa chạy | |
+| AC-P04-11 | REQ-P04-17, -19 | TC-INT-COLOR-001, TC-INT-PIPE-003, TC-UNIT-COLOR-012, TC-INT-PIPE-019 | Một phần (T-P04-07): N05+N06 GPU vs CPU trên G1-RAMP tổng hợp (17³, ramp xám, stress âm/2¹⁶/laser; 9 300 px, 3 bộ tham số), adapter `llvmpipe`: MT-1 mean ≤ 0.0074, p95 ≤ 0.0142, max ≤ 0.0381; 0 NaN/Inf ở CPU và GPU. Chưa có: N18 (T-P04-10), G2/G6 (chưa có trong repo), adapter dgpu, TC-INT-PIPE-003 | `crates/literaw-gpu/tests/color_base.rs`, `crates/literaw-core/tests/color_base.rs` |
 | AC-P04-12 | REQ-P04-18 | TC-GOLD-COLOR-001, -002 | Chưa chạy (002 chờ IMP-COL-006) | |
 | AC-P04-13 | REQ-P04-20 | TC-PERF-COLOR-002 | Chưa chạy | |
 | AC-P04-14 | §5 | TC-PERF-COLOR-001, -003 | Chưa chạy | |
 | AC-P04-15 | REQ-P04-21 | TC-UNIT-COLOR-023 | Chưa chạy | |
-| (contract) | REQ-P04-05, uniform | TC-UNIT-COLOR-024, -025 | Một phần: -025 đạt (`cargo test -p literaw-color`, T-P04-02); -024 chưa chạy | PR #31; `crates/literaw-color/src/cct.rs` |
+| (contract) | REQ-P04-05, uniform | TC-UNIT-COLOR-024, -025 | Đạt: -025 (`cargo test -p literaw-color`, T-P04-02); -024 (`cargo test -p literaw-core --test color_base`, T-P04-07: 224 B, 14 offset khớp naga) | PR #31; `crates/literaw-color/src/cct.rs`; `crates/literaw-core/tests/color_base.rs` |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu (A / B / C) | Thực đo | Máy | Đạt |
@@ -59,6 +59,7 @@ date: 2026-12-19
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-P04-01…12 đã chốt 2026-12-17; đề xuất đồng bộ tài liệu & ngưỡng được ghi tại `specs/changes/CHG-012-color-pipeline-alignment.md` (status: `Draft`, T-P04-21 — chờ PM/Tech Lead/Imaging/QA/Legal duyệt; lưu ý `02_IMAGE_PIPELINE`, `03_COLOR_SCIENCE` §1, `SPEC-P02` `camera_matrix`, `SPEC-P01` `REQ-P01-21` `DngColor` đã cập nhật trước đó, còn lại NFR-035/AC-MVP-N09/FR-045/03_COLOR §2.2–§2.3 và danh mục TC QA).
 - Tiến độ task SPEC-P04 tại thời điểm lập báo cáo (2026-12-19): đã hoàn tất T-P04-01 (PR #18), T-P04-02 (PR #31), T-P04-04 (PR #40), T-P04-05 (PR #46), T-P04-08 (PR #32, spike `moxcms 0.9.3` đạt — giữ mặc định), T-P04-19 (PR #29, i18n/guide); các task còn lại (T-P04-03, 06, 07, 09–18, 20) đang `Todo` → các hàng AC/ngân sách tương ứng giữ trạng thái `Chưa chạy` và sẽ được cập nhật khi từng task hoàn tất.
+- T-P04-07 còn mở: (a) `ColorBaseSource::camera_model_hash` (key ext N06, REQ-P04-22) đã có nhưng `CpuExecutor` chưa nhận key ext (giống N04, SPEC-P03 AC-P03-08); (b) `run_gpu` của N05/N06 chờ executor GPU, kernel hiện gọi qua `literaw_gpu::nodes::color_base::ColorBase`; (c) đầu vào và đầu ra N05+N06 kẹp ở ±65504 (trị lớn nhất của RGBA16F) để 2¹⁶ không thành Inf (REQ-P04-19); (d) `contracts/color_types.rs` ghi trường cuối của uniform là `_pad`, còn `contracts/color_uniforms.wgsl` ghi `exposure_gain` (cùng offset 220): code theo WGSL.
 - Mục kiểm chứng thủ công/bên ngoài còn chờ: V-01 (Imaging duyệt gamut compression CHG-011 trên ảnh thật); đo colorimeter WebView2 trong spike F02 (Q-P04-07); bộ CC-RAW + `vn_neutral` v1 (`IMP-COL-006`); Legal xác nhận tên "AdobeRGB-compatible (1998)" và dữ liệu phổ X-Rite/BabelColor cho test nội bộ (Q-P04-08, Q-P04-12).
 
 ## 7. Ký duyệt
