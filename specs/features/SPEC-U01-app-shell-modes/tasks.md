@@ -32,8 +32,8 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **Test trước:** TC-UNIT-SHELL-001 (landmark + nhãn), TC-UNIT-SHELL-010 (theme/font scale đổi token, không mount lại)
 - **DoD:**
   - [ ] DoD chung
-  - [ ] axe-core trong Vitest (jsdom) 0 lỗi landmark
-- **Trạng thái:** Todo
+  - [x] axe-core trong Vitest (jsdom) 0 lỗi landmark
+- **Trạng thái:** Done (PR #206)
 
 ## T-U01-03 — `PanelRegistry` thuần + luật chế độ + đếm control `oneclick`
 - **Refs:** REQ-U01-04, REQ-U01-05, REQ-U01-06, AC-U01-04, AC-U01-05, `contracts/panel-registry.md`

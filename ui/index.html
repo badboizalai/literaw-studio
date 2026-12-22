@@ -3,10 +3,62 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
     <title>LiteRAW Studio</title>
+    <style>
+      /* Static skeleton: painted before any script, hidden once the app fills #app. */
+      body {
+        margin: 0;
+        background: #1e1e1e;
+      }
+      #skeleton {
+        display: grid;
+        grid-template:
+          "top top top" 3rem
+          "left main right" minmax(0, 1fr)
+          "filmstrip filmstrip filmstrip" 6rem
+          "status status status" 1.5rem
+          / 280px minmax(0, 1fr) 320px;
+        gap: 1px;
+        height: 100vh;
+      }
+      #skeleton i {
+        background: #252525;
+      }
+      #skeleton .top {
+        grid-area: top;
+      }
+      #skeleton .left {
+        grid-area: left;
+      }
+      #skeleton .main {
+        grid-area: main;
+        background: #2b2b2b;
+      }
+      #skeleton .right {
+        grid-area: right;
+      }
+      #skeleton .filmstrip {
+        grid-area: filmstrip;
+      }
+      #skeleton .status {
+        grid-area: status;
+      }
+      #app:not(:empty) + #skeleton {
+        display: none;
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>
+    <div id="skeleton" aria-hidden="true">
+      <i class="top"></i>
+      <i class="left"></i>
+      <i class="main"></i>
+      <i class="right"></i>
+      <i class="filmstrip"></i>
+      <i class="status"></i>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

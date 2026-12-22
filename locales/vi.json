@@ -1478,8 +1478,13 @@
       "memory": "Bộ nhớ: {mb} MB"
     },
     "shell": {
-      "placeholder": {
-        "label": "Khung ứng dụng LiteRAW Studio"
+      "region": {
+        "top": "Thanh trên",
+        "left": "Panel trái",
+        "main": "Vùng làm việc",
+        "right": "Panel phải",
+        "filmstrip": "Dải ảnh",
+        "status": "Thanh trạng thái"
       }
     }
   }

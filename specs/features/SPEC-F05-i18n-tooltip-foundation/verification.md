@@ -9,22 +9,22 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-F05-01 | REQ-F05-01 | TC-UNIT-I18N-005, TC-E2E-I18N-001, TC-PERF-I18N-001, TC-UNIT-TIP-004 | Chưa chạy | |
-| AC-F05-02 | REQ-F05-02 | TC-UNIT-I18N-006 | Chưa chạy | |
+| AC-F05-01 | REQ-F05-01 | TC-UNIT-I18N-005, TC-E2E-I18N-001, TC-PERF-I18N-001, TC-UNIT-TIP-004 | -005 đạt (T-F05-06, `ui/src/lib/i18n/i18n.svelte.test.ts`); TIP-004 đạt (T-F05-12, `ui/src/lib/help/help.test.ts`); E2E, PERF chưa chạy | PR #196 |
+| AC-F05-02 | REQ-F05-02 | TC-UNIT-I18N-006 | Đạt ở mức unit (T-F05-06, -006); lưu thật chờ command `settings_set` | PR #196 |
 | AC-F05-03 | REQ-F05-03, -08 | TC-UNIT-I18N-001, TC-UNIT-I18N-002 | Đạt (T-F05-02, vitest 28/28) | |
 | AC-F05-04 | REQ-F05-04, -05 | TC-UNIT-I18N-011, -012, -013 | -011 đạt (T-F05-02); -012, -013 đạt (T-F05-03, `tools/i18n-check/tests/rules.test.ts`); dữ liệu thật: 0 lỗi length/anchor | |
 | AC-F05-05 | REQ-F05-06 | TC-UNIT-I18N-003 | Đạt (T-F05-05: escape ICU cho 2 key × 2 locale, bật `schema.enforce` và `placeholder.enforce` = `error`, 0 lỗi trên dữ liệu thật, vitest 48/48) | |
-| AC-F05-06 | REQ-F05-07 | TC-UNIT-I18N-007, TC-UNIT-I18N-010 | Chưa chạy | |
+| AC-F05-06 | REQ-F05-07 | TC-UNIT-I18N-007, TC-UNIT-I18N-010 | Đạt (T-F05-06, -007, -010) | PR #196 |
 | AC-F05-07 | REQ-F05-09, -10 | TC-UNIT-I18N-014 | Đạt (ESLint T-F05-09: `no-literal-ui-string.test.ts`; `SRC-DIACRITIC` T-F05-10: `tools/i18n-check/tests/source-diacritic.test.ts`, 64/64 vitest; `pnpm -C ui lint` xanh) | |
 | AC-F05-08 | REQ-F05-11 | TC-UNIT-TIP-001 (cần sửa mô tả theo Q-F05-01), TC-UNIT-I18N-015 | TC-UNIT-I18N-015 đạt (T-F05-10: `tools/eslint-plugin-literaw/tests/require-help-key.test.ts`, 108/108 vitest; `pnpm -C ui lint` xanh); TC-UNIT-TIP-001 chờ T-F05-12 | |
 | AC-F05-09 | REQ-F05-12 | TC-UNIT-TIP-003, TC-E2E-TIP-001 | TC-UNIT-TIP-003 pass; E2E chưa chạy | |
-| AC-F05-10 | REQ-F05-13, -14 | TC-UNIT-TIP-006, TC-UNIT-TIP-007 | Chưa chạy | |
+| AC-F05-10 | REQ-F05-13, -14 | TC-UNIT-TIP-006, TC-UNIT-TIP-007 | TC-UNIT-TIP-006, -007 đạt (T-F05-12, `ui/src/lib/help/help.test.ts`) | |
 | AC-F05-11 | REQ-F05-15 | TC-UNIT-TIP-008 | Pass (unit, TC-UNIT-TIP-008) | |
-| AC-F05-12 | REQ-F05-16, -17 | TC-UNIT-TIP-005, TC-E2E-TIP-002 | Chưa chạy | |
+| AC-F05-12 | REQ-F05-16, -17 | TC-UNIT-TIP-005, TC-E2E-TIP-002 | TC-UNIT-TIP-005 đạt ở mức unit (T-F05-12: role/aria, lý do disabled, chọn phía đặt); axe-core, lật vị trí thật (TC-E2E-TIP-002) chưa chạy | |
 | AC-F05-13 | REQ-F05-18 | TC-UNIT-TIP-009 | Pass (unit, TC-UNIT-TIP-009) | |
 | AC-F05-14 | REQ-F05-19 | TC-UNIT-I18N-004 | Chưa chạy | |
 | AC-F05-15 | REQ-F05-20 | TC-UNIT-I18N-009, TC-E2E-I18N-002 | -009 đạt (T-F05-02); E2E chưa chạy | |
-| AC-F05-16 | REQ-F05-21, -23 | TC-UNIT-I18N-010, TC-E2E-I18N-002 | -010 (phần meta) đạt (T-F05-02); E2E chưa chạy | |
+| AC-F05-16 | REQ-F05-21, -23 | TC-UNIT-I18N-010, TC-E2E-I18N-002 | -010 đạt (meta: T-F05-02; nạp `zh`: T-F05-06); E2E chưa chạy | PR #196 |
 | AC-F05-17 | REQ-F05-22 | TC-INT-I18N-001 | Chưa chạy | |
 | AC-F05-18 | REQ-F05-24 | TC-UNIT-I18N-008, TC-UNIT-I18N-016 | Đạt (T-F05-04, `tools/i18n-check/tests/orphan-glossary.test.ts`, vitest 56/56); `_glossary_rules.json` 27 thuật ngữ từ `05_GLOSSARY.md`, mức warn tới string freeze (12 cảnh báo trên `locales/vi.json`) | |
 

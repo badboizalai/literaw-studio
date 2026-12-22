@@ -1478,8 +1478,13 @@
       "memory": "Memory: {mb} MB"
     },
     "shell": {
-      "placeholder": {
-        "label": "LiteRAW Studio application shell"
+      "region": {
+        "top": "Top bar",
+        "left": "Left panel",
+        "main": "Workspace",
+        "right": "Right panel",
+        "filmstrip": "Filmstrip",
+        "status": "Status bar"
       }
     }
   }

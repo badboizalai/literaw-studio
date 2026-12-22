@@ -17,7 +17,7 @@ date:
 | AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Pass (CPU/tham số; chưa kiểm render) | `cargo test -p literaw-core --test geom_orientation --test geom_crop`; `cargo test -p literaw-app` (`geom_rotate`: 1 entry History mỗi lần) |
 | AC-P10-07 | REQ-P10-10, -11, -12, -17 | TC-UNIT-GEO-002, TC-GOLD-GEO-001 | Một phần (tỉ lệ REQ-12 và H/H⁻¹ REQ-10 xanh; SYN-GRID/GPU chờ task sau) | `cargo test -p literaw-core --test geom_crop --test geom_frames` (TC-UNIT-GEO-002); `H[2][2] = 1` chuẩn hóa ở tọa độ gốc tâm, trước `T_c` |
 | AC-P10-08 | REQ-P10-13, -14 | TC-UNIT-GEO-003 | Chưa chạy | |
-| AC-P10-09 | REQ-P10-15, -16 | TC-UNIT-GEO-004 | Chưa chạy | |
+| AC-P10-09 | REQ-P10-15, -16 | TC-UNIT-GEO-004 | Pass (T-P10-08, Linux, CPU; IPC chưa đăng ký command — chưa có kho phiên) | `cargo test -p literaw-core --test geom_map` (7 pass): 50 cấu hình × 10⁴ điểm V→S→V và S→V→S < 0,01 px; `source_bbox` chứa vết đọc Lanczos-3 (3 kênh, kẹp biên) và ≤ 1,2 × bao tối thiểu; 1 000 điểm mỗi chiều ≤ 1 ms (debug); `cargo test -p literaw-app` (`geom_map_ipc_round_trips_within_1ms`) |
 | AC-P10-10 | REQ-P10-18 | TC-UNIT-GEO-005 | Chưa chạy | |
 | AC-P10-11 | REQ-P10-20 | TC-INT-PIPE-009, TC-INT-GEO-001 | Chưa chạy | |
 | AC-P10-12 | REQ-P10-19 | TC-PERF-GEO-001 | Chưa chạy | |
@@ -27,6 +27,11 @@ Ghi chú T-P10-03 (câu hỏi mở):
 - REQ-P10-09 chỉ nêu đổi dấu phối cảnh khi lật; khi quay 90° `geom_rotate` đổi `(v, h) → (−h, v)` để giữ nội dung (chính xác khi v hoặc h bằng 0; gần đúng khi cả hai khác 0 vì `R_x`, `R_y` không giao hoán).
 - Quay 90° cũng chuyển vị `crop.aspect` (3:2 ↔ 2:3…).
 - `geom_rotate` chưa đăng ký thành command Tauri: core chưa có kho phiên giữ `SidecarDoc`.
+
+Ghi chú T-P10-08 (câu hỏi mở):
+- `source_bbox` trả `[x, y, w, h]` px S (cùng dạng `out_rect`), kẹp trong ảnh nguồn và ≥ 1 px; điểm biên vượt chân trời ⇒ cả ảnh.
+- Lề kernel dùng `3·max(1, σ_max)` của Jacobian V→S (≤ 12 px); plan §2.11 ghi `3·max(1, 1/λ)` với λ = σ_min V→S — cần chốt ở T-P10-11 (λ của V→S hay S→V).
+- `geom_map_view_to_source`/`geom_map_source_to_view` là hàm thuần nhận `GeomMap`; chưa đăng ký command Tauri vì chưa có kho phiên dựng `GeomMap` từ `sessionId`.
 
 Ghi chú T-P10-06 (câu hỏi mở):
 - `lens_list_profiles` chưa đăng ký thành command Tauri: chưa có state nạp `LensDb` và kho phiên (suy mount từ `sessionId`).

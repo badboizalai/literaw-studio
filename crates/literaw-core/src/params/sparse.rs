@@ -156,7 +156,9 @@ mod tests {
     }
 
     fn arb_curve_points() -> impl Strategy<Value = CurvePoints> {
-        prop::collection::btree_set(0u16..=1000u16, 0..=16).prop_flat_map(|xs| {
+        let xs = prop::collection::btree_set(0u16..=1000u16, 0..=16)
+            .prop_filter("single_point", |xs| xs.len() != 1);
+        xs.prop_flat_map(|xs| {
             let len = xs.len();
             let xs_vec: Vec<f32> = xs.into_iter().map(|x| f32::from(x) / 1000.0).collect();
             prop::collection::vec(0u16..=1000u16, len).prop_map(move |ys| {
@@ -287,7 +289,8 @@ mod tests {
                 -100i16..=100,
                 -100i16..=100,
                 -100i16..=100,
-                (5u16..=45, 30u16..=70, 55u16..=95),
+                (5u16..=45, 30u16..=70, 55u16..=95)
+                    .prop_filter("splits", |&(a, b, c)| a < b && b < c),
             ),
             0i16..=100,
         )

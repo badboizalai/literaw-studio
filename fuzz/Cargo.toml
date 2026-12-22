@@ -37,3 +37,10 @@ path = "fuzz_targets/cube_parse.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "stroke_decode"
+path = "fuzz_targets/stroke_decode.rs"
+test = false
+doc = false
+bench = false

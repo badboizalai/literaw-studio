@@ -67,7 +67,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-005, -006, -007, -010
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #196)
 
 ## T-F05-07 — Sinh kiểu `MessageKey`/`ToolKey`
 - **Refs:** REQ-F05-11 (kiểu), §2.3 plan
@@ -127,7 +127,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-TIP-004, -005, -006, -007
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #201)
 
 ## T-F05-13 — Ràng buộc cài đặt tooltip & ngôn ngữ
 - **Refs:** REQ-F05-18, REQ-F05-01 (tooltip đang mở)

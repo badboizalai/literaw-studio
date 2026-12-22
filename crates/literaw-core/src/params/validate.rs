@@ -1,5 +1,6 @@
 //! `DevelopParams::validate` — range, NaN/Inf, curve monotonicity, crop bounds, array limits.
 use super::{Curve, CurvePoints, DevelopParams};
+use crate::nodes::curve::pchip::{CurveError, check_points};
 use thiserror::Error;
 
 /// Validation error; `path` is a JSON Pointer. Maps to IPC `E_INVALID_ARG` (SPEC-F04).
@@ -16,7 +17,7 @@ pub enum ParamError {
     Range { path: String, min: f64, max: f64 },
     #[error("non-finite at {path}")]
     NonFinite { path: String },
-    /// `rule`: `strictly_increasing` | `crop_bounds` | `max_items`.
+    /// `rule`: `strictly_increasing` | `single_point` | `crop_bounds` | `max_items`.
     #[error("constraint {rule} at {path}")]
     Constraint { path: String, rule: &'static str },
 }
@@ -49,18 +50,23 @@ fn max_items(path: &str, len: usize, max: usize) -> R {
     Ok(())
 }
 fn points(path: &str, pts: &CurvePoints) -> R {
-    max_items(path, pts.len(), 16)?;
-    for (i, [x, y]) in pts.iter().enumerate() {
-        range(&format!("{path}/{i}/0"), f64::from(*x), 0.0, 1.0)?;
-        range(&format!("{path}/{i}/1"), f64::from(*y), 0.0, 1.0)?;
-    }
-    if pts.windows(2).any(|w| w[1][0] <= w[0][0]) {
-        return Err(ParamError::Constraint {
-            path: path.into(),
-            rule: "strictly_increasing",
-        });
-    }
-    Ok(())
+    let Err((i, e)) = check_points(pts) else {
+        return Ok(());
+    };
+    let rule = match e {
+        CurveError::TooManyPoints => "max_items",
+        CurveError::SinglePoint => "single_point",
+        CurveError::NotStrictlyIncreasing => "strictly_increasing",
+        CurveError::OutOfRange | CurveError::NonFinite => {
+            let [x, y] = pts[i];
+            range(&format!("{path}/{i}/0"), f64::from(x), 0.0, 1.0)?;
+            return range(&format!("{path}/{i}/1"), f64::from(y), 0.0, 1.0);
+        }
+    };
+    Err(ParamError::Constraint {
+        path: path.into(),
+        rule,
+    })
 }
 fn curve(c: &Curve) -> R {
     points("/curve/rgb", &c.rgb)?;
@@ -82,6 +88,12 @@ fn curve(c: &Curve) -> R {
             lo,
             hi,
         )?;
+    }
+    if p.splits.windows(2).any(|w| w[1] <= w[0]) {
+        return Err(ParamError::Constraint {
+            path: "/curve/parametric/splits".into(),
+            rule: "strictly_increasing",
+        });
     }
     int("/curve/lift_blacks", c.lift_blacks, 0.0, 100.0)
 }

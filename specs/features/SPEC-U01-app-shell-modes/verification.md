@@ -11,7 +11,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-U01-01 | REQ-U01-01, -22 | TC-E2E-021, TC-E2E-013, TC-UNIT-SHELL-001 | Chưa chạy | |
+| AC-U01-01 | REQ-U01-01, -22 | TC-E2E-021, TC-E2E-013, TC-UNIT-SHELL-001 | TC-UNIT-SHELL-001 đạt (jsdom: 6 landmark vi/en, F6, axe; không đo tương phản/focus ring thật); TC-E2E chưa chạy | T-U01-02, `ui/tests/shell/appShell.test.ts` |
 | AC-U01-02 | REQ-U01-02 | TC-E2E-014, TC-E2E-SHELL-001 | Chưa chạy | |
 | AC-U01-03 | REQ-U01-03 | TC-PERF-SHELL-001, TC-E2E-SHELL-002 | Chưa chạy | |
 | AC-U01-04 | REQ-U01-04, -05 | TC-UNIT-UI-003, TC-UNIT-SHELL-002 | Chưa chạy | |
@@ -23,7 +23,7 @@ date:
 | AC-U01-10 | REQ-U01-12 | TC-UNIT-SHELL-008, TC-E2E-SHELL-004 | Chưa chạy | |
 | AC-U01-11 | REQ-U01-13 | TC-UNIT-SHELL-009, TC-UNIT-UI-004 | Chưa chạy | |
 | AC-U01-12 | REQ-U01-14, -15 | TC-E2E-SHELL-005, TC-E2E-018, TC-UNIT-SHELL-014 | Chưa chạy | |
-| AC-U01-13 | REQ-U01-16 | TC-UNIT-SHELL-010, TC-E2E-SHELL-001 | Chưa chạy | |
+| AC-U01-13 | REQ-U01-16 | TC-UNIT-SHELL-010, TC-E2E-SHELL-001 | TC-UNIT-SHELL-010 đạt (áp token; `settings_set` chưa có, E2E chưa chạy) | T-U01-02, `ui/tests/shell/theme.test.ts` |
 | AC-U01-14 | REQ-U01-17 | TC-E2E-002, TC-PERF-I18N-001 | Chưa chạy | |
 | AC-U01-15 | REQ-U01-18, -19 | TC-UNIT-SHELL-011, TC-E2E-012 | Chưa chạy | |
 | AC-U01-16 | REQ-U01-20 | TC-UNIT-SHELL-012 | Chưa chạy | |

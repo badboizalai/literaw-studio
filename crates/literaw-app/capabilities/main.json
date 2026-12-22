@@ -3,5 +3,5 @@
   "identifier": "main",
   "description": "Main window: core events + allowlisted app commands only (no fs/shell).",
   "windows": ["main"],
-  "permissions": ["core:default", "allow-app-ping"]
+  "permissions": ["core:default", "allow-app-ping", "allow-app-get-info", "allow-app-get-state"]
 }

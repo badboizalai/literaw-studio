@@ -55,12 +55,12 @@ interface IpcError { code: ErrorCode; messageKey: string; params?: Record<string
 ## 3. App & Settings
 | Command | Params | Return | Lỗi | Ghi chú |
 |---|---|---|---|---|
-| `app_ping` | – | `{}` | – | round-trip p95 ≤ 1 ms (SPEC-F04; Q-F04-03) |
-| `app_get_state` | – | `{pendingOpen?, safeMode, …}` | – | UI resync sau reload webview (F04 REQ-F04-15; F06) |
+| `app_ping` | – | `"pong"` | – | round-trip p95 ≤ 1 ms (SPEC-F04; Q-F04-03) |
+| `app_get_state` | – | `{openSessions:{sessionId, imageId, paramsVersion}[], runningJobs:JobBrief[], safeMode}` (`pendingOpen`, `portable`: thêm ở SPEC-D01) | – | UI resync sau reload webview (F04 REQ-F04-15; F06) |
 | `job_cancel` | `{jobId}` | `{}` | `E_NOT_FOUND`, `E_INVALID_STATE` | chung cho mọi job; dừng ≤ 200 ms, phát `job://cancelled` (F04 REQ-F04-11) |
 | `app_log_frontend` | `{level, message, stack?}` | `void` | – | ≤ 20 bản ghi/phút, ≤ 4 KB/bản (F06 REQ-F06-15) |
 | `dev_debug_*` | tuỳ lệnh | – | – | **chỉ build test/dev** (`cfg(any(test, feature="debug-commands"))`), không có trong release (Q-F04-03) |
-| `app_get_info` | – | `{version, apiVersion, build, os, gpu:{name, vendor, backend, vramMb, f16}, aiProviders:string[], cpuCores, ramMb}` | – | gọi lúc khởi động |
+| `app_get_info` | – | `{version, apiVersion, build, os, gpu:{name, vendor, backend, vramMb, f16}, aiProviders:string[], cpuCores, ramMb}` | – | gọi đầu tiên lúc khởi động; `gpu` = `null` khi host chưa có adapter; lệch `apiVersion` (major; pre-1.0 cả minor) → `E_API_VERSION` |
 | `settings_get` | – | `Settings` (06 §7, schema v2) | – | báo cáo nạp/migrate qua `settings_load_report` (giữ chữ ký `Settings`, CHG-009 phương án đề xuất) |
 | `settings_set` | `{patch: Partial<Settings>}` | `Settings` | `E_INVALID_ARG` (kèm `pointer` JSON Pointer) | phát `settings://changed {paths[]}` (JSON Pointer) |
 | `settings_load_report` | – | `LoadReport{migrated_from, reset_fields, corrupt_backup}` | – | chỉ có nghĩa lần đầu sau khởi động |
