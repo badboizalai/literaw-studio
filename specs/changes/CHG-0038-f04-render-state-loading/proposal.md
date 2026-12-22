@@ -2,8 +2,8 @@
 id: CHG-0038
 title: SPEC-F04 — cộng thêm trạng thái 'loading' cho dev://render-state
 spec: SPEC-F04
-status: Draft
-owner: Tech Lead (chờ duyệt)
+status: Approved
+owner: Tech Lead
 ---
 # CHG-0038 — `dev://render-state{state:'loading'}`
 
@@ -27,6 +27,6 @@ REQ-P11-04 và AC-P11-03 (SPEC-P11, Approved) yêu cầu trạng thái `loading`
 
 - **Báo lỗi decode:** `dev_open_image` trả về trước khi decode xong, nên `E_DECODE_*` không còn đi qua giá trị trả về của lệnh như `05_API_CONTRACTS` ghi, và F04 chưa có event nào để báo. Hiện `open_image` gọi callback `on_failed(IpcError)`; session vẫn mở. Đề xuất thêm event `dev://open-failed` `{sessionId, error: IpcError}`; cần chốt vì không có nó UI sẽ ở mãi trạng thái `loading`.
 
-## 5. Trạng thái công việc
+## 5. Quyết định (2026-12-23)
 
-Phần event của T-P11-04 dừng tại đây: chưa sửa F04 và chưa phát `loading`.
+Duyệt §2 và event `dev://open-failed {sessionId, error: IpcError}`: phát đúng 1 lần khi decode nền lỗi (không phát khi hủy), sau đó không có `render-state` nào của lần mở đó. Hiện thực ở T-P11-18.
