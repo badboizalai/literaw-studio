@@ -129,7 +129,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-PRF-002 (qua IPC)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress — cube/list/remove/export xong; nhánh Hald (`path:"hald"`) chờ T-P08-11 (Todo).
 
 ## T-P08-13 — Golden skin (G3 × SYN-LOOK) + golden LUT-SET (G7)
 - **Refs:** REQ-P08-10, REQ-P08-15, AC-P08-07, AC-P08-10
