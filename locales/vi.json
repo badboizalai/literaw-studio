@@ -669,6 +669,32 @@
         "tooltip_long": "Mô phỏng cách ảnh hiển thị trong không gian màu đích (sRGB, Adobe RGB, máy in). Khi nào dùng: Trước khi xuất ảnh in hoặc gửi cho studio in. Giá trị thường dùng: sRGB cho web/mạng xã hội; hồ sơ máy in do tiệm cung cấp. Lưu ý: Màn hình chưa hiệu chuẩn có thể cho kết quả sai lệch.",
         "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
       }
+    },
+    "status": {
+      "zoom": {
+        "label": "Mức thu phóng",
+        "tooltip_short": "Mức phóng to hiện tại của ảnh.",
+        "tooltip_long": "Cho biết ảnh đang hiển thị ở tỷ lệ bao nhiêu. Khi nào dùng: Trước khi đánh giá độ nét, nhiễu hay chi tiết da. Giá trị thường dùng: 100% để soi chi tiết, vừa khung để xem bố cục. Lưu ý: Dưới 100% ảnh có thể trông nét hơn thực tế.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "gpu": {
+        "label": "Card đồ họa",
+        "tooltip_short": "Bộ xử lý đang dựng ảnh.",
+        "tooltip_long": "Hiện tên card đồ họa, CPU nếu không có card phù hợp, hoặc suy giảm khi card gặp sự cố. Khi nào dùng: Khi app chạy chậm hơn bình thường. Giá trị thường dùng: Tên card đồ họa của máy. Lưu ý: Ở chế độ CPU hoặc suy giảm, xem trước và xuất ảnh chậm hơn.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+      },
+      "memory": {
+        "label": "Bộ nhớ",
+        "tooltip_short": "Bộ nhớ app đang dùng.",
+        "tooltip_long": "Tổng bộ nhớ của app và các tiến trình con, cập nhật mỗi giây. Khi nào dùng: Khi máy chậm hoặc xử lý nhiều ảnh lớn. Giá trị thường dùng: Tùy kích thước và số ảnh đang mở. Lưu ý: Số cao kéo dài có thể do ảnh lớn; đóng bớt ứng dụng khác nếu máy đầy bộ nhớ.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+      },
+      "jobs": {
+        "label": "Tác vụ nền",
+        "tooltip_short": "Số tác vụ đang chạy và tiến độ.",
+        "tooltip_long": "Đếm các việc chạy nền như xuất ảnh hay quét thư mục, kèm tiến độ của việc cập nhật gần nhất. Khi nào dùng: Khi chờ xuất hàng loạt. Giá trị thường dùng: 0 khi app rảnh. Lưu ý: Đóng app khi tác vụ chưa xong có thể làm việc đó dở dang.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
     }
   },
   "retouch": {
@@ -1480,7 +1506,11 @@
       "loading": "Đang tải...",
       "ready": "Sẵn sàng",
       "gpu": "GPU: {name}",
-      "memory": "Bộ nhớ: {mb} MB"
+      "memory": "Bộ nhớ: {mb} MB",
+      "zoom": "Thu phóng: {value}%",
+      "gpu_degraded": "suy giảm",
+      "jobs": "Tác vụ nền: {count}",
+      "jobs_progress": "Tác vụ nền: {count} · {done}/{total}"
     },
     "shell": {
       "region": {
@@ -1521,7 +1551,16 @@
         "print": "In",
         "scope_global": "Toàn cục"
       },
-      "coming_soon": "Tính năng này chưa sẵn sàng."
+      "coming_soon": "Tính năng này chưa sẵn sàng.",
+      "degraded": {
+        "gpu_lost": "Mất kết nối với card đồ họa. Ứng dụng chuyển sang chế độ suy giảm.",
+        "cpu_fallback": "Đang xử lý bằng CPU nên thao tác sẽ chậm hơn.",
+        "low_memory": "Máy sắp hết bộ nhớ. Ứng dụng giảm chất lượng xem trước.",
+        "gpu_switch": "Đang chuyển sang card đồ họa khác.",
+        "lut_missing": "Thiếu tệp LUT, ảnh đang hiển thị không có LUT đó.",
+        "ai_unavailable": "Khử nhiễu AI chưa dùng được. Ứng dụng dùng cách khử nhiễu thường.",
+        "no_gpu": "Không tìm thấy card đồ họa phù hợp. Ứng dụng chạy bằng CPU."
+      }
     },
     "nav": {
       "library": {

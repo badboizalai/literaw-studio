@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use literaw_core::geom::crop::rotate_crop;
+use literaw_core::geom::crop::{fit_crop, rotate_crop};
 use literaw_core::geom::{CropRect, GeomMap, Orientation};
 use literaw_core::optics::LensMatchReason;
 use literaw_core::optics::db::LensDb;
@@ -134,7 +134,31 @@ pub fn geom_map_source_to_view(map: &GeomMap, req: &GeomMapRequest) -> GeomMapRe
     }
 }
 
-/// REQ-P10-09: quay (`delta`, theo chiều kim đồng hồ) rồi lật ảnh đang hiển thị; `rotate`,
+/// REQ-P10-13 `geom_fit_crop`: khung lớn nhất không lấy mẫu ngoài ảnh nguồn; `aspect` thiếu ⇒ giữ
+/// tỉ lệ crop hiện tại. Không sửa params: UI gộp `geometry.crop` này với tham số nguồn vào một
+/// `dev_set_params` cùng `coalesce_key` (1 bước undo, Q-P10-07).
+///
+/// Chưa đăng ký thành `#[tauri::command]` (như `geom_map_view_to_source`).
+///
+/// # Errors
+/// `E_INVALID_ARG` nếu `aspect` không hữu hạn hoặc ≤ 0.
+pub fn geom_fit_crop(map: &GeomMap, req: &GeomFitCropRequest) -> Result<CropRect, IpcError> {
+    let aspect = req.aspect.unwrap_or_else(|| {
+        let (w, h) = (f64::from(map.src_size.0), f64::from(map.src_size.1));
+        let (wo, ho) = if map.orient.swaps_axes() {
+            (h, w)
+        } else {
+            (w, h)
+        };
+        (map.crop.w * wo) / (map.crop.h * ho)
+    });
+    if !(aspect.is_finite() && aspect > 0.0) {
+        return Err(IpcError::new(ErrorCode::InvalidArg).with_param("path", "aspect"));
+    }
+    Ok(fit_crop(map, aspect))
+}
+
+/// REQ-P10-09: quay (`delta`,theo chiều kim đồng hồ) rồi lật ảnh đang hiển thị; `rotate`,
 /// `flip_h`, crop, θ, tỉ lệ và phối cảnh đổi trong đúng một entry History.
 ///
 /// Chưa đăng ký thành `#[tauri::command]`: core chưa có kho phiên giữ `SidecarDoc`.
@@ -346,6 +370,8 @@ mod rotate_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use literaw_core::geom::frames::{Homography, perspective_homography};
+    use literaw_core::params::{ChangeSource, DevelopParams, ParamStore, SourceKind};
 
     #[test]
     fn lens_list_filters_by_mount_and_query() {
@@ -366,6 +392,64 @@ mod tests {
         assert_eq!(out.profiles[0].profile_id, "lf:A/A 50mm f/2");
         req.query = Some("x".repeat(129));
         assert!(lens_list_profiles(&db, &req).is_err());
+    }
+
+    // TC-UNIT-GEO-003 (AC-P10-08): tỉ lệ mặc định = tỉ lệ hiện tại; phối cảnh + crop đã fit đi
+    // trong một patch ⇒ đúng một thay đổi (một bước undo).
+    #[test]
+    fn tc_unit_geo_003_fit_crop_merges_into_one_change() {
+        let mut params = DevelopParams::defaults_for(SourceKind::Raw);
+        params.geometry.perspective.v = 60;
+        let Homography { h, h_inv } =
+            perspective_homography(&params.geometry.perspective, (600, 400), None, true);
+        let map = GeomMap {
+            src_size: (600, 400),
+            out_size: (600, 400),
+            out_scale: 1.0,
+            lens: None,
+            orient: Orientation::from_exif(1),
+            h,
+            h_inv,
+            crop: CropRect {
+                x: 0.0,
+                y: 0.0,
+                w: 1.0,
+                h: 1.0,
+                angle_deg: 0.0,
+            },
+        };
+        let mut req = GeomFitCropRequest {
+            session_id: "s".into(),
+            aspect: None,
+        };
+        let c = geom_fit_crop(&map, &req).expect("fit");
+        assert!(c.w < 1.0 && (c.w - c.h).abs() < 1e-9, "{c:?}");
+
+        let mut store = ParamStore::new(
+            DevelopParams::defaults_for(SourceKind::Raw),
+            SourceKind::Raw,
+        );
+        let patch = serde_json::json!({"geometry": {
+            "perspective": {"v": 60},
+            "crop": {"x": c.x, "y": c.y, "w": c.w, "h": c.h},
+        }});
+        let change = store
+            .apply_merge_patch(&patch, None, Some("constrain".into()), ChangeSource::Ui)
+            .expect("valid patch")
+            .expect("changed");
+        assert_eq!(change.rev, 1);
+        assert!(
+            change
+                .changed_paths
+                .iter()
+                .any(|p| p.contains("perspective"))
+        );
+        assert!(change.changed_paths.iter().any(|p| p.contains("crop")));
+
+        for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            req.aspect = Some(bad);
+            assert!(geom_fit_crop(&map, &req).is_err(), "{bad}");
+        }
     }
 
     // TC-UNIT-GEO-004: IPC 1 000 điểm ≤ 1 ms, điểm không hợp lệ ⇒ null, cùng thứ tự.

@@ -38,6 +38,14 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 tokio-util = "0.7"
 tracing = "0.1"
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Threading",
+] }
+
 [[bench]]
 name = "ipc_guard"
 harness = false

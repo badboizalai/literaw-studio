@@ -1,5 +1,5 @@
 //! SPEC-M02 — Phác thảo hợp đồng AI runtime. Status: Approved (CHG-0029).
-//! Trait cốt lõi ở `crates/literaw-core/src/ai/` (để mock); hiện thực ở `crates/literaw-ai/`.
+//! Trait cốt lõi ở `crates/literaw-ai/src/runtime/` (để mock), `literaw_core::ai` re-export (CHG-0037).
 //! Chốt từ bản nháp SPEC-F03 `contracts/inference-backend.md` theo ADR-013 (Accepted có điều kiện 2026-12-17):
 //! `ort =2.0.0-rc.15` (`load-dynamic`, `api-24`, `directml` ở Windows) + ONNX Runtime 1.24.4 + DirectML 1.15.4 (DEC-008).
 //! Không phải mã biên dịch được — chỉ chữ ký và bất biến.
@@ -40,7 +40,7 @@ pub struct SessionStats {
     pub nodes_per_provider: Vec<(String, u32)>, pub vram_delta_mb: Option<f32>,
 }
 
-/// Định nghĩa ở literaw-core (REQ-M02-18). Không panic; lỗi = AiError.
+/// Định nghĩa ở literaw-ai::runtime (REQ-M02-18). Không panic; lỗi = AiError.
 pub trait InferenceBackend: Send + Sync {
     fn name(&self) -> &'static str;
     fn probe(&self) -> Result<Vec<Provider>, AiError>;

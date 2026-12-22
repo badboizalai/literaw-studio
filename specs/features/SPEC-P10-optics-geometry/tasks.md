@@ -99,7 +99,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-GEO-003, TC-UNIT-GEO-005
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #237; `geom_fit_crop` là hàm thuần, chưa đăng ký command vì chưa có kho phiên; công cụ đường kẻ trên UI chưa có)
 
 ## T-P10-10 — N02 vignette (CPU + WGSL trên CFA)
 - **Refs:** REQ-P10-07, AC-P10-05, plan §2.6
