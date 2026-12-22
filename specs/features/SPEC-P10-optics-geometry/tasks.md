@@ -119,7 +119,7 @@ status: Active
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-GEO-002 (SYN-GRID < 0,3 px)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #215)
 
 ## T-P10-12 — N17 WGSL + parity + tile
 - **Refs:** REQ-P10-17, REQ-P10-20, AC-P10-11
