@@ -107,7 +107,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-UNIT-HELP-002
 - **DoD:**
   - [ ] DoD chung; báo cáo khác biệt lần đầu đính PR
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #279)
 
 ## T-U05-10 — Nội dung đợt 1: sửa anchor sai/gãy, nhãn phần `tooltip_long`, phủ key U01–U04
 - **Refs:** REQ-U05-01, REQ-U05-04, REQ-U05-10, REQ-U05-11, REQ-U05-19, AC-U05-09, AC-U05-10
