@@ -5,7 +5,7 @@
 #![cfg_attr(not(windows), forbid(unsafe_code))]
 #![cfg_attr(windows, deny(unsafe_code))]
 
-pub mod ai;
+pub use literaw_ai::runtime as ai;
 pub mod analysis;
 pub mod error;
 pub mod exec;

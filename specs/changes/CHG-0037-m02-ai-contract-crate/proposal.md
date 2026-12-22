@@ -2,8 +2,8 @@
 id: CHG-0037
 title: SPEC-M02 — đặt trait và kiểu AI ở literaw-ai (core re-export) để hết phụ thuộc vòng
 spec: SPEC-M02
-status: Draft
-owner: Tech Lead (chờ duyệt)
+status: Approved
+owner: Tech Lead
 ---
 # CHG-0037 — Vị trí crate của hợp đồng AI runtime
 
@@ -56,6 +56,6 @@ Bị chặn: T-M02-06 (`OrtBackend` hiện thực `InferenceBackend`), T-M02-04 
 3. **DoD "`windows-latest` (WARP chỉ test)":** ADR-013 §6 ghi WARP bị DML từ chối (`C0262002`). Đề xuất: trên WARP chỉ kiểm tra việc rơi về CPU.
 4. **`Files` còn thiếu:** `crates/literaw-ai/Cargo.toml`, `crates/literaw-ai/src/lib.rs`, `crates/literaw-ai/src/backend/mod.rs`.
 
-## 5. Trạng thái công việc
+## 5. Quyết định (2026-12-22)
 
-T-M02-06 dừng tại đây: chưa có mã, chưa viết TC-UNIT-AIRT-005. Chờ duyệt.
+Duyệt phương án A và cả bốn đề xuất ở mục 4. Module đã chuyển trong PR này; T-M02-06 mở lại (Todo).
