@@ -109,7 +109,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-HSL-002 (≤ 10 ms; w_Cam ≥ w_Đỏ trên má G3; lỗi out_of_bounds/radius)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** In Progress (chưa có pipeline publish khung N08 và chưa đo trên G3)
+- **Trạng thái:** Done (PR #270; chưa có pipeline publish khung N08 và chưa đo trên G3)
 
 ## T-P07-11 — `hsl_tat_patch` (phân bổ delta theo trọng số) + coalesceKey "tat"
 - **Refs:** REQ-P07-11, AC-P07-07, Q-P07-06
