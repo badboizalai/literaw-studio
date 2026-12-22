@@ -80,7 +80,7 @@
 
 | ID | Yêu cầu | Mục tiêu đo được | Cách đo/kiểm chứng | Ưu tiên | Test |
 |---|---|---|---|---|---|
-| NFR-035 | Chính xác màu so với tham chiếu | ΔE2000 trung bình ≤ 2, p95 ≤ 5 so với Lab tham chiếu của chart trên ColorChecker (darktable chỉ là tham chiếu phụ; Q-P04-02) | Golden-image ΔE2000 | M | TC-GOLD |
+| NFR-035 | Chính xác màu so với tham chiếu | Với ColorChecker 24 (MT-0, Lab tham chiếu chart, D50/D65 & StdA), profile vn_neutral đạt ΔE2000 mean ≤ 3.0, max ≤ 6.0; camera_matrix báo cáo (mục tiêu mean ≤ 4.0, max ≤ 9.0); darktable chỉ là tham chiếu phụ (Q-P04-02, REQ-P04-18) | Golden-image ΔE2000 | M | TC-GOLD |
 | NFR-036 | Độ khớp preset .xmp | ΔE2000 trung bình ≤ 3 so với Lightroom export cùng preset (tham số được hỗ trợ) | Golden test với bộ ảnh tham chiếu | S | TC-GOLD |
 | NFR-037 | Độ chính xác LUT | ΔE2000 ≤ 0,5 so với tham chiếu CPU | Unit test | M | TC-UNIT |
 | NFR-038 | Độ sâu bit | Pipeline float32 (16-bit half cho lưu trữ trung gian); không banding rõ ở gradient | Test gradient | M | TC-GOLD |

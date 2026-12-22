@@ -37,11 +37,11 @@ Giá trị ngoài gamut đích: chuyển sang **Oklab/Okhsl**, giảm chroma gi�
 2. **Ma trận trong DNG / LibRaw (`rgb_cam`, `cam_xyz`)** cho RAW khác. Dựa bảng của dcraw/LibRaw `adobe_coeff`.
 3. **Profile nội bộ "VN Neutral"** (dự án tự xây): chạy trên chart (ColorChecker/SG) chụp bằng các body phổ biến (Sony A7 III/IV, Canon R6, Nikon Z6, Fuji X-T5/X-T30) → tối ưu ma trận 3×3 + LUT hue-sat 36×8×3 nhẹ nhằm cho **tông da châu Á** trung tính, ít ngả vàng/xanh lá. Dữ liệu chart + script tạo profile commit trong `tools/profile-gen/`; dùng dữ liệu thu thập bởi chính dự án, **không** bóc từ Adobe/Camera Raw.
 ### 2.2 Công thức
-Cho illuminant CCT `T` (từ WB): `M(T) = α·M1 + (1−α)·M2`, `α = (1/T − 1/T2)/(1/T1 − 1/T2)` (nội suy theo mired). ForwardMatrix ưu tiên: `CAM→XYZ_D50 = FM(T)·diag(1/(cam_neutral))`. HueSatMap áp trong không gian HSV của **ProPhoto linear → ProPhoto-gamma 1.8** như quy định DNG spec (chỉ nội bộ bước áp DCP; không gian làm việc vẫn là Rec.2020 — DEC-019) (§ "Hue/Sat map").
+Cho illuminant CCT `T` (từ WB): `M(T) = α·M1 + (1−α)·M2`, `α = (1/T − 1/T2)/(1/T1 − 1/T2)` (nội suy theo mired). ForwardMatrix ưu tiên: `CAM→XYZ_D50 = FM(T)·diag(1/(cam_neutral))`. HueSatMap áp trong không gian HSV của **ProPhoto linear** (trục V dùng sRGB OETF nếu tag `ProfileHueSatMapEncoding = 1` theo DNG Spec, REQ-P04-09) như quy định DNG spec (chỉ nội bộ bước áp DCP; không gian làm việc vẫn là Rec.2020 — DEC-019) (§ "Hue/Sat map").
 ### 2.3 Danh sách profile phát hành
 | ID | Mục đích | Nguồn |
 |---|---|---|
-| `camera_matrix` | Gần LR "Adobe Color" (khi không có DCP) | ma trận + tone curve nhẹ tự dựng |
+| `camera_matrix` | Ma trận hiệu chuẩn DNG trực tiếp (mặc định không LUT) | ma trận camera không LUT (DRT v1 xử lý đường cong ở N18; Q-P04-03) |
 | `vn_neutral` | Mặc định chân dung, da châu Á | tự dựng |
 | `vn_portrait_soft` | Tương phản thấp, highlight roll-off mềm | tự dựng |
 | `flat_log` | Cho grade LUT ngoài | linear→log |

@@ -68,7 +68,7 @@ Xem mục 3–5.
 | AC-MVP-N06 | Export 100×24MP JPEG | ≤ 6 phút | NFR-006 |
 | AC-MVP-N07 | Khởi động | < 3 s | NFR-009 |
 | AC-MVP-N08 | Không mất dữ liệu (fault injection 100 lần) | 0 lỗi | NFR-029, NFR-030 |
-| AC-MVP-N09 | ΔE2000 trung bình vs tham chiếu | ≤ 2 (p95 ≤ 5) | NFR-035 |
+| AC-MVP-N09 | ΔE2000 trung bình vs tham chiếu | vn_neutral: mean ≤ 3.0, max ≤ 6.0 (camera_matrix báo cáo ≤ 4.0 / ≤ 9.0) | NFR-035 |
 | AC-MVP-N10 | Offline hoàn toàn (chặn mạng) | Mọi tính năng chỉnh ảnh chạy | NFR-046 |
 
 ### 3.3 Chất lượng

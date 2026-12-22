@@ -173,3 +173,11 @@ Golden đo "không đổi", không đo "đẹp". Bổ sung:
 - TC-GOLD-003: tăng exposure 0.1EV → bị bắt ở Basic nhưng không bắt ở ngưỡng preset nếu < tolerance (ghi nhận độ nhạy).
 - TC-GOLD-004: kiểm công thức ΔE2000 so bảng Sharma (xem `02`).
 - TC-GOLD-005: report HTML tạo đủ cho 600 ảnh < 3 phút.
+
+## 11. Danh mục golden TC SPEC-P04 (CHG-012)
+- TC-GOLD-COLOR-001: SYN-CC, MT-0; luther ΔE00 max ≤ 0.5; non-luther ΔE00 mean ≤ 3.0.
+- TC-GOLD-COLOR-002: CC-RAW, profile `vn_neutral`, MT-0, theo từng body/illuminant: ΔE00 mean ≤ 3.0, max ≤ 6.0; `camera_matrix` chỉ báo cáo (mục tiêu mean ≤ 4.0, max ≤ 9.0). Chạy `report_only` tới khi có CC-RAW + `vn_neutral` v1.
+- TC-GOLD-COLOR-003: DCP-SYN so với `dcp-ref` (MT-1): ΔE00 max ≤ 0.1; DCP hỏng → lỗi có kiểm soát.
+- TC-GOLD-COLOR-004: ICC-SET + G1-RAMP: analytic vs ICC LUT, ICC LUT vs moxcms trực tiếp, moxcms vs lcms2; ΔE00 max ≤ 0.5, mean ≤ 0.1; độ lệch in-gamut do knee ≤ 0.3; lệch hue OOG ≤ 1.0°.
+- TC-GOLD-COLOR-005: G6 params mặc định, xuất cùng không gian so với nguồn: ΔE00 max in-gamut ≤ 0.5; lệch hue da ProPhoto→sRGB ≤ 1.0°.
+- TC-GOLD-COLOR-006: G2 recipe R00_neutral, R10_export_sizes: basic ΔE00 mean ≤ 0.05, p95 ≤ 0.15, SSIM ≥ 0.999; export ICC ΔE00 mean ≤ 0.10, p95 ≤ 0.3, SSIM ≥ 0.998.

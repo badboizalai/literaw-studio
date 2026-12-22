@@ -129,11 +129,11 @@ Tổng **196 FR** trong 31 module. Theo release: MVP 116, v1 72, v2 8. Theo ưu 
 
 | ID | Tên | Mô tả | Ưu tiên | Release | US | Tiêu chí chấp nhận |
 |---|---|---|---|---|---|---|
-| FR-045 | Profile camera | Profile cơ bản (Standard/Neutral/Vivid/Portrait) cho mỗi hãng; áp dụng khi mở RAW. | M | MVP | US-029 | Đổi profile cập nhật preview ≤ 100 ms; ΔE2000 so với tham chiếu ≤ 4 trên ColorChecker. |
+| FR-045 | Profile camera | Profile cơ bản (Standard/Neutral/Vivid/Portrait) cho mỗi hãng; áp dụng khi mở RAW. | M | MVP | US-029 | Đổi profile cập nhật preview ≤ 100 ms; ColorChecker (MT-0): vn_neutral ΔE2000 mean ≤ 3.0 / max ≤ 6.0, camera_matrix báo cáo mục tiêu ≤ 4.0 / ≤ 9.0. |
 | FR-046 | Mô phỏng film Fuji | Profile mô phỏng Provia/Velvia/Astia/Classic Chrome/Classic Neg/Eterna/Acros bằng profile+LUT. | S | v1 | US-030 | Mỗi film sim có ảnh so sánh ΔE trung bình ≤ 6 so với JPEG máy (cùng scene). |
 | FR-047 | Nhập LUT .cube 3D | Đọc .cube 3D (17–65 điểm) và 1D, nội suy tetrahedral trên GPU. | M | MVP | US-044 | LUT 33³ áp dụng ≤ 10 ms/24MP; sai số khớp với tham chiếu ΔE < 0,5. |
 | FR-048 | Amount cho LUT | Slider 0–100 cho LUT độc lập với preset. | S | MVP | US-044 | Amount 0 = ảnh gốc; 100 = LUT đầy đủ. |
-| FR-049 | Quản lý màu & ICC | Working space Rec.2020 linear (Q-P05-03), màn hình ICC, soft-proof sRGB/AdobeRGB/Display P3. | S | v1 | US-045 | Ảnh hiển thị đúng trên màn hình wide-gamut; soft-proof cảnh báo ngoài gam. |
+| FR-049 | Quản lý màu & ICC | Working space Rec.2020 linear (DEC-019, Q-P04-01), màn hình ICC, soft-proof sRGB/AdobeRGB/Display P3. | S | v1 | US-045 | Ảnh hiển thị đúng trên màn hình wide-gamut; soft-proof cảnh báo ngoài gam. |
 
 ## Detail
 
