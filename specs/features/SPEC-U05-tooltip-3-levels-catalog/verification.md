@@ -15,7 +15,7 @@ date:
 | AC-U05-02 | REQ-U05-02 | TC-UNIT-HELP-002 | Chưa chạy | |
 | AC-U05-03 | REQ-U05-03, -15 | TC-UNIT-HELP-003, TC-UNIT-HELP-004 | Chưa chạy | |
 | AC-U05-04 | REQ-U05-03 | TC-E2E-HELP-002 | Chưa chạy | |
-| AC-U05-05 | REQ-U05-04 | TC-UNIT-HELP-005 | Chưa chạy | |
+| AC-U05-05 | REQ-U05-04 | TC-UNIT-HELP-005 | Một phần (`parseLong` đạt; hiển thị 4 khối: T-U05-04, lint: T-U05-03) | `ui/tests/help/parseLong.test.ts` |
 | AC-U05-06 | REQ-U05-05, -06, -08 | TC-UNIT-HELP-006, TC-E2E-HELP-003, TC-PERF-HELP-001 | Chưa chạy | |
 | AC-U05-07 | REQ-U05-07, -13 | TC-UNIT-HELP-007 | Chưa chạy | |
 | AC-U05-08 | REQ-U05-09, -10 | TC-UNIT-HELP-008, TC-E2E-004 | Chưa chạy | |

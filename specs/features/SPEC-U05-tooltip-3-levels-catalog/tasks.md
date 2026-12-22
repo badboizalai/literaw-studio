@@ -19,7 +19,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-UNIT-HELP-005
 - **DoD:**
   - [ ] DoD chung; bảng fixture (chuỗi rỗng, không nhãn, nhãn sai thứ tự, chỉ một nhãn, hoa/thường, NFD) → `unstructured`/phần đúng, không ném lỗi (không thêm dependency fast-check)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #217)
 
 ## T-U05-02 — Mở rộng F05: ESLint `emitHelpKeys` + dump registry → `build/help-keys.json`
 - **Refs:** REQ-U05-14, AC-U05-01
