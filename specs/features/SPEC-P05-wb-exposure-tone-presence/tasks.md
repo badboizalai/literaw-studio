@@ -291,4 +291,4 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=docs
 - **Test trước:** n/a
 - **DoD:** speclint 0 lỗi; mọi mục "Sau" trong CHG có mặt trong tài liệu đích, không đổi gì ngoài CHG.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #269)

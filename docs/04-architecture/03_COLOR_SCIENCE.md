@@ -74,7 +74,7 @@ Preset phim "kiểu Á": **Fuji-like cool-teal shadow, lift đen, lì (Morandi),
 ### 4.1 Skin-aware (bảo vệ tông da)
 Mục tiêu: Look màu mạnh (teal-orange, xanh phim) **không làm da ngả xanh/xám/cam gắt**.
 1. Ước lượng trọng số da `w_skin ∈ [0,1]` mỗi pixel, hai tầng:
-   - **Hue-band (mọi ảnh, rẻ):** trong **Okhsl**, hue h ∈ [15°, 55°] (đỏ-cam→vàng cam), saturation s ∈ [0.15, 0.75], lightness l ∈ [0.15, 0.95]; trọng số = tích smoothstep hai đầu (biên mềm 8° / 0.08). Bao phủ đa số tông da châu Á (vàng-hồng, olive). Có thể bổ sung "skin locus" thống kê trong không gian Cb/Cr.
+   - **Hue-band (mọi ảnh, rẻ):** **band da MVP cho N10/N11** (`SkinBand` v1, SPEC-P05 plan §6, `Q-P05-09`): trong **Oklab/OkLCh**, hue h tâm 58° nửa rộng 22° mềm 10° (lõi 44–72°, bằng 0 ngoài 24–92°), `C` smoothstep `[0,015..0,03]` đến `[0,16..0,22]`, `L` smoothstep `[0,25..0,35]` đến `[1,1..1,3]` (hiệu chỉnh trên 60 ảnh ở `IMP-COL-008`). Ghi rõ: bảo vệ LUT tại N13 (SPEC-P08) dùng `protect_weight` Lab `h_ab` 20–75° đỉnh 48° (`DEC-037`), không cùng định nghĩa với band này. Có thể bổ sung "skin locus" thống kê trong không gian Cb/Cr.
    - **Face-parsing (khi có, chính xác):** class `skin` (+ neck) từ Track A (MediaPipe, DEC-004) nhân với hue-band để loại tường gỗ/áo cam: `w = w_hue · mask_ai`.
 2. Áp dụng: `out = lerp(lut(c), c_graded_neutral, protect · w_skin)` trong đó `c_graded_neutral` = c sau tone/exposure nhưng **chưa** qua hue shift của LUT; thêm tuỳ chọn `skin_hue_clamp`: giới hạn dịch hue da ≤ ±6°, chroma da ∈ [0.8,1.15]× gốc, lightness ≤ ±5%.
 3. UI: slider "Bảo vệ tông da" 0–100 (mặc định 60 cho preset VN; 0 cho creative).
@@ -82,11 +82,11 @@ Mục tiêu: Look màu mạnh (teal-orange, xanh phim) **không làm da ngả xa
 
 ## 5. Tone mapping & scene→display
 - **Scene-referred:** các node exposure/WB/HSL/grade làm việc trên linear; DRT (display rendering transform) **chỉ áp ở N18** (output transform); N09 chỉ encode/decode quanh LUT curve, không tone-map (Q-P05-03):
-  `y = filmic(x)` — tham số: middle grey 0.18→0.18 sRGB-ish, toe, shoulder (rational-spline kiểu darktable "filmic v7" đơn giản hóa 3 tham số: `white_rel_ev`, `black_rel_ev`, `contrast`). Mặc định "Adobe-like" với nhẹ S-curve.
+  **DRT v1** (`REQ-P05-18`, `Q-P05-03`): `F(x) = M_in⁻¹ · T(M_in · x)` với inset luminance `s = 0,12`, log-logistic Naka–Rushton `T(x) = x^c/(x^c + k^c)`, `c = 1,4`, `T(0,1845) = 0,1845`, khả nghịch giải tích trên `[0, 1 − 2⁻¹⁰]³`, không tham số người dùng (c/s đóng băng trước Beta — `Q-P05-13`).
 - **Highlight roll-off mềm** (shoulder) để da sáng không cháy cứng: shoulder bắt đầu 0.80 display.
 - **Chế độ "Basic" của LR (Highlights/Shadows…)** map sang N08 qua bảng chuyển đổi hệ số (06_DATA_MODEL §xmp).
-- Tone mapping **local** cho "Shadows/Highlights": Local Laplacian (σ_r = 0.25·log) hoặc guided filter, hai biến thể thống nhất giao diện.
-- Tránh halo: giới hạn biên độ edge-aware `α=0.8`, kiểm thử ảnh có biên sáng/tối (bầu trời–mái nhà); metric "halo score" (độ vượt trội gradient > 5% quanh biên).
+- Tone mapping **local** cho "Shadows/Highlights": Local N08 dùng guided filter (`auto`) hoặc Fast LLF (`K = 8, σ_r = 1 EV`), hai biến thể thống nhất giao diện.
+- Tránh halo: giới hạn biên độ edge-aware `α=0.8`, kiểm thử ảnh có biên sáng/tối (bầu trời–mái nhà); chỉ tiêu halo = overshoot MT-1 `L*` `≤ ΔL* 3` trong dải 2–64 px quanh biên trên SYN-EDGE (`REQ-P05-15`, `Q-P05-15`).
 
 ## 6. Kiểm thử màu & ΔE2000
 | Test | Phương pháp | Ngưỡng |

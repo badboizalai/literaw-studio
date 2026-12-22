@@ -181,3 +181,12 @@ Golden đo "không đổi", không đo "đẹp". Bổ sung:
 - TC-GOLD-COLOR-004: ICC-SET + G1-RAMP: analytic vs ICC LUT, ICC LUT vs moxcms trực tiếp, moxcms vs lcms2; ΔE00 max ≤ 0.5, mean ≤ 0.1; độ lệch in-gamut do knee ≤ 0.3; lệch hue OOG ≤ 1.0°.
 - TC-GOLD-COLOR-005: G6 params mặc định, xuất cùng không gian so với nguồn: ΔE00 max in-gamut ≤ 0.5; lệch hue da ProPhoto→sRGB ≤ 1.0°.
 - TC-GOLD-COLOR-006: G2 recipe R00_neutral, R10_export_sizes: basic ΔE00 mean ≤ 0.05, p95 ≤ 0.15, SSIM ≥ 0.999; export ICC ΔE00 mean ≤ 0.10, p95 ≤ 0.3, SSIM ≥ 0.998.
+
+## 12. Danh mục golden TC SPEC-P05 (CHG-013)
+Nguồn: `specs/features/SPEC-P05-wb-exposure-tone-presence/contracts/golden-manifest.json`.
+- TC-GOLD-TONE-001: SYN-WB, auto WB: góc median ≤ 3°, max ≤ 8°, lệch da ≤ 2°; deterministic.
+- TC-GOLD-TONE-002: SYN-HL, `hl_reconstruct` clip/opposed: chroma Oklab vùng clip ≤ 0.01, không viền magenta, hue median ≤ 10°.
+- TC-GOLD-TONE-003: SYN-EDGE, R22_tone, `guided` và `llf`, L0 & L2: halo MT-1 ≤ ΔL* 3 (REQ-P05-15).
+- TC-GOLD-TONE-004: G2, R23_presence, MT-1: ΔE00 mean ≤ 0.15, p95 ≤ 0.5, SSIM ≥ 0.995; tỉ lệ năng lượng texture trên da (+100) ≤ 0.55; giá trị âm không đổi.
+- TC-GOLD-TONE-005: SYN-SKIN, R24_vibsat: sat −100 ⇒ chroma ≤ 1e-6, |ΔL| ≤ 1e-4; vib +50 tăng chroma da ≤ 8 %; sat +50 = 50 %; hue shift ≤ 1°; skin dC ≤ 1.5.
+- TC-GOLD-TONE-006: G2+G6, recipe R20_wb, R21_exposure, R22_tone, R25_basic_mix: basic ΔE00 mean ≤ 0.05, p95 ≤ 0.15, SSIM ≥ 0.999; da dH ≤ 1°, dC ≤ 1.5; tổng hợp của TC-GOLD-001…003.

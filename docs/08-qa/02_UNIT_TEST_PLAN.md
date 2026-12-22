@@ -332,6 +332,19 @@ Nguồn chi tiết: `verification.md` của spec tương ứng (cột "Spec"). C
 | TC-UNIT-SHELL-016 | `applyOverrides`: nền ⊕ preset ⊕ ghi đè phím tắt; xung đột/phím dành riêng bị từ chối | bảng hiệu lực đúng | E | H | U01 (CHG-009) |
 | TC-UNIT-LOG-011 | `paths.logs_dir` tùy chọn: log + gói chẩn đoán dùng thư mục đó, đường dẫn vẫn bị che; vắng → mặc định | đúng | E | M | F06 (CHG-009) |
 
+## 5c. Danh mục TC SPEC-P05 (CHG-013)
+
+Nguồn: "Test trước" trong `SPEC-P05` tasks.md và `verification.md`. TC-UNIT-CURVE-010/015 (§2) đã đổi sang band da Oklab.
+
+| ID | Mô tả | Kỳ vọng | Loại | Pri | Spec |
+|---|---|---|---|---|---|
+| TC-UNIT-TONE-001 | Giai đoạn H `clip`: pixel có kênh clip A ≠ 0 ⇒ trung tính; A = 0 bit-identical; `off` = identity | đúng | E | H | P05 (CHG-013) |
+| TC-UNIT-TONE-002 | Tone/Presence đơn điệu & identity trên lưới 5⁵ + 10⁴ ngẫu nhiên; contrast Φ C¹ tại 2 và 6; S +100: ℓ = −4 ⇒ ≥ +1,5 EV, ℓ = +3 ⇒ ≤ 0,1 EV | dốc ≥ 0,1 (tổ hợp) / ≥ 0,4 (riêng lẻ) | P | H | P05 (CHG-013) |
+| TC-UNIT-TONE-003 | DRT v1: round-trip lưới 33³ hai chiều; F(grey) = grey; đơn điệu xám 2⁻¹⁶…2⁸; bảng §7.1 plan | round-trip < 1e-5; F(grey) = grey ± 1e-6; ± 1 LSB 8-bit | P | H | P05 (CHG-013) |
+| TC-UNIT-TONE-004 | `lerp_mired` cho `/wb/temp_k` | đúng | E | M | P05 (CHG-013) |
+| TC-UNIT-TONE-005 | Uniform layout: size_of DrtParams 128, HlParams 64, ToneParams 112, PresenceParams 160, VibSatParams 32; offset khớp naga reflect; `is_identity` mặc định | đúng | E | H | P05 (CHG-013) |
+| TC-UNIT-WB-001 | `as_shot` chuẩn hóa G = 1 (bit); (temp, tint) làm tròn tái tạo m ≤ 0,5 %; hỏng/thiếu → D65 + warn | đúng | E | H | P05 (CHG-013) |
+
 ## 6. Ma trận truy vết (rút gọn)
 
 | Tính năng (Feature Matrix) | Test Unit chính |
