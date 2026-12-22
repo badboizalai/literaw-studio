@@ -9,6 +9,8 @@ publish.workspace = true
 
 [dependencies]
 blake3 = "1"
+# NFC for IPTC strings; already in the lockfile through literaw-io.
+icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 literaw-raw-sys = { workspace = true }
 memmap2 = "0.9"
 thiserror = { workspace = true }
