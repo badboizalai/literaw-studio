@@ -1434,7 +1434,8 @@
       "guide_link": "View guide",
       "double_click_reset": "Double-click to reset",
       "disabled_reason": "Disabled: {reason}",
-      "explain": "Explain tool"
+      "explain": "Explain tool",
+      "dev_missing_key": "Missing help content: {key}"
     },
     "guide": {
       "title": "User guide",
