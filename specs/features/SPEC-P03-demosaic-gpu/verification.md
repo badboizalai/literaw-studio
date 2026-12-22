@@ -13,8 +13,8 @@ date:
 | AC-P03-02 | REQ-P03-02 | TC-UNIT-DEMOS-002 | Chưa chạy | |
 | AC-P03-03 | REQ-P03-03..05, -18 | TC-GOLD-DEMOS-001, -002 | Một phần (002 M1/M3 proxy tổng hợp Đạt) | `cargo test -p literaw-core --test demosaic_markesteijn` (`m1_cpsnr_synthetic`: 35.14 / 35.15 dB; `m3_cpsnr_synthetic`: 42.79 / 42.82 dB, Δ = +7.66 / +7.67 dB ≥ +0.5 dB, X-Trans pha 0/3; GT-24 chờ T-P03-03) |
 | AC-P03-04 | REQ-P03-18 | TC-GOLD-DEMOS-003 | Một phần (M1/M3 maze & false color tổng hợp Đạt) | `cargo test -p literaw-core --test demosaic_markesteijn` (`m1_maze_synthetic`: 1.00–1.10 ≤ 2.0; `m3_maze_synthetic`: 1.01–1.11 ≤ 1.5, ISO 100/3200/12800; `m1_false_color_report` sau median §3.5: edge 0.94–0.95 ≤ 2.0; `m3_false_color_synthetic`: edge 0.22 ≤ 1.5, Siemens star 1.40–1.41 ≤ 1.5; RCD/HQ zipper chờ T-P03-07/-15) |
-| AC-P03-05 | REQ-P03-07, -13 | TC-INT-PIPE-001, TC-INT-PIPE-002 | Chưa chạy | |
-| AC-P03-06 | REQ-P03-13 | TC-INT-PIPE-019, TC-INT-PIPE-012 | Một phần (019 M3 CPU Đạt) | `cargo test -p literaw-core --test demosaic_markesteijn` (`m3_no_nan_on_extremes`: 0 NaN/Inf trên toàn 0 / toàn 1 / checkerboard 10.0; GPU/determinism chờ T-P03-08/-11/-14) |
+| AC-P03-05 | REQ-P03-07, -13 | TC-INT-PIPE-001, TC-INT-PIPE-002 | Một phần (002 M1 Đạt trên SYN-CHART, llvmpipe) | `cargo test -p literaw-gpu --test demosaic_mk1` (`m1_gpu_matches_cpu`, 5 chart 192² × 2 pha X-Trans, mọi pixel, không mask cạnh, không nới adapter: mean ≤ 0.034, p95 ≤ 0.067, p99 ≤ 0.28; max 22.5 ở < 1% pixel, nghi do so ngưỡng đồng nhất lật hướng chọn (plan §9), chưa phân tích; G2 và adapter A/D chưa chạy; 001 chờ T-P03-08) |
+| AC-P03-06 | REQ-P03-13 | TC-INT-PIPE-019, TC-INT-PIPE-012 | Một phần (019 M3 CPU, M1 GPU Đạt) | `cargo test -p literaw-core --test demosaic_markesteijn` (`m3_no_nan_on_extremes`: 0 NaN/Inf trên toàn 0 / toàn 1 / checkerboard 10.0); `cargo test -p literaw-gpu --test demosaic_mk1` (`m1_gpu_extremes_finite_and_deterministic`: 0 NaN/Inf ở đầu ra với toàn 0 / toàn 65535 / checkerboard 0–65535, hai lần chạy bit-identical, llvmpipe); RCD/M3 GPU chờ T-P03-08/-14 |
 | AC-P03-07 | REQ-P03-10, -11 | TC-INT-PIPE-009, TC-UNIT-PIPE-004, TC-UNIT-DEMOS-003 | Một phần (UNIT + M3 CPU tile Đạt) | `cargo test -p literaw-core` (`tile_plan_covers_roi_without_overlap`, `tile_plan_special_cases`, `reflect_preserves_phase_bayer`, `reflect_preserves_phase_xtrans`, `reflect_boundary_examples`; `m3_tile_core_bit_identical` halo=24 bit-identical; tile lõi GPU chờ T-P03-08/-14) |
 | AC-P03-08 | REQ-P03-08, -09 | TC-UNIT-DEMOS-004 | Đạt | `cargo test -p literaw-core` (`resolve_table`, `key_ext_layout`) |
 | AC-P03-09 | REQ-P03-06 | TC-PERF-DEMOS-001, TC-INT-PIPE-010 | Chưa chạy | |
@@ -72,6 +72,7 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-P03-01…12; CHG đề xuất (T-P03-22): HL ở N04, enum `amaze`→`hq`, P01 LinearRaw.
+- **Câu hỏi mở (T-P03-11): halo M1 = 12 px thiếu 1 px so với REQ-P03-11.** Bán kính phụ thuộc M1 = median 1 + chọn 2 + đồng nhất 1 + đạo hàm 1 + R/B 2 + tap green 6 (`same_color_step` tối đa = 6) = **13 px**. Đo trên CPU ref, nhiễu trắng 96², lõi 6², 40 seed: halo 12 lệch 1–20 / 7 056 px ở 34/40 seed; halo 13 lệch 0. Lỗi có sẵn ở `HALO_M1` (T-P03-10) và spec Approved nên không sửa ở task này; cần CHG nâng halo M1 trước khi nối tile ở T-P03-09b.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  PM: ___

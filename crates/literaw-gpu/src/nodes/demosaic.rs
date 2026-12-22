@@ -1,13 +1,27 @@
 //! N01 trên GPU (SPEC-P03 plan §3.1, §4): upload mosaic `R16Uint` + `n01_normalize.wgsl` →
 //! tile `r32float`. Tham chiếu CPU: `literaw_core::nodes::demosaic::normalize::normalize_tile_cpu`.
+//! N04 Markesteijn-1 (plan §3.4–3.5): `markesteijn.wgsl` + `falsecolor.wgsl` → tile `rgba32float`.
 
 const N01_WGSL: &str = concat!(
     include_str!("../../shaders/demosaic/common.wgsl"),
     include_str!("../../shaders/demosaic/n01_normalize.wgsl"),
 );
+const MK_WGSL: &str = concat!(
+    include_str!("../../shaders/demosaic/common.wgsl"),
+    include_str!("../../shaders/demosaic/markesteijn.wgsl"),
+);
+const FALSECOLOR_WGSL: &str = concat!(
+    include_str!("../../shaders/demosaic/common.wgsl"),
+    include_str!("../../shaders/demosaic/falsecolor.wgsl"),
+);
 const WG: u32 = 16;
 /// `size_of::<DemosaicParams>()` (contract `demosaic_uniforms.wgsl`).
 const PARAMS_SIZE: usize = 496;
+/// `size_of::<AlgoParams>()`.
+const ALGO_SIZE: usize = 32;
+/// `XtransTables.taps`: 36 pha × 8 hướng × 6 tap × 16 B.
+const TAPS_SIZE: usize = 36 * 8 * 6 * 16;
+const M1_DIRS: u32 = 4;
 
 #[derive(Debug, thiserror::Error)]
 pub enum DemosaicGpuError {
@@ -17,6 +31,8 @@ pub enum DemosaicGpuError {
     Dimension { width: u32, height: u32, max: u32 },
     #[error("uniform DemosaicParams không hợp lệ (cỡ, chu kỳ CFA hoặc kích thước ảnh)")]
     Params,
+    #[error("bảng XtransTables sai cỡ")]
+    Tables,
 }
 
 fn check_dims(device: &wgpu::Device, width: u32, height: u32) -> Result<(), DemosaicGpuError> {
@@ -29,16 +45,16 @@ fn check_dims(device: &wgpu::Device, width: u32, height: u32) -> Result<(), Demo
 
 fn texture(
     device: &wgpu::Device,
-    (width, height): (u32, u32),
+    (width, height, depth_or_array_layers): (u32, u32, u32),
     format: wgpu::TextureFormat,
     usage: wgpu::TextureUsages,
 ) -> wgpu::Texture {
     device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("n01"),
+        label: Some("demosaic"),
         size: wgpu::Extent3d {
             width,
             height,
-            depth_or_array_layers: 1,
+            depth_or_array_layers,
         },
         mip_level_count: 1,
         sample_count: 1,
@@ -135,7 +151,7 @@ impl Normalize {
         }
         let tex = texture(
             device,
-            (width, height),
+            (width, height, 1),
             wgpu::TextureFormat::R16Uint,
             wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         );
@@ -179,7 +195,7 @@ impl Normalize {
         check_dims(device, tile_w, tile_h)?;
         let out = texture(
             device,
-            (tile_w, tile_h),
+            (tile_w, tile_h, 1),
             wgpu::TextureFormat::R32Float,
             wgpu::TextureUsages::STORAGE_BINDING
                 | wgpu::TextureUsages::TEXTURE_BINDING
@@ -214,6 +230,165 @@ impl Normalize {
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &bind, &[]);
         pass.dispatch_workgroups(tile_w.div_ceil(WG), tile_h.div_ceil(WG), 1);
+        drop(pass);
+        Ok(out)
+    }
+}
+
+/// Pipeline Markesteijn-1 + median chênh màu đã biên dịch cho một `wgpu::Device`.
+///
+/// Mọi pass chỉ ghi storage texture write-only nên không cần feature tuỳ chọn nào của adapter.
+pub struct Markesteijn {
+    green_dirs: wgpu::ComputePipeline,
+    rb_dirs: wgpu::ComputePipeline,
+    deriv: wgpu::ComputePipeline,
+    homog: wgpu::ComputePipeline,
+    select: wgpu::ComputePipeline,
+    median: wgpu::ComputePipeline,
+}
+
+impl Markesteijn {
+    #[must_use]
+    pub fn new(device: &wgpu::Device) -> Self {
+        let module = |source: &'static str| {
+            device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("markesteijn"),
+                source: wgpu::ShaderSource::Wgsl(source.into()),
+            })
+        };
+        let pipeline = |module: &wgpu::ShaderModule, entry: &str| {
+            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some(entry),
+                layout: None,
+                module,
+                entry_point: Some(entry),
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+                cache: None,
+            })
+        };
+        let mk = module(MK_WGSL);
+        Self {
+            green_dirs: pipeline(&mk, "mk_green_dirs"),
+            rb_dirs: pipeline(&mk, "mk_rb_dirs"),
+            deriv: pipeline(&mk, "mk_deriv"),
+            homog: pipeline(&mk, "mk_homog"),
+            select: pipeline(&mk, "mk_select"),
+            median: pipeline(&module(FALSECOLOR_WGSL), "median_chroma"),
+        }
+    }
+
+    /// Upload `XtransTables` (một lần cho mỗi ảnh): `header` = `[n_dirs, halfsize_py, halfsize_px, 0]`,
+    /// `taps` = `XtransTables::taps` của literaw-core.
+    ///
+    /// # Errors
+    /// `Tables` nếu `taps` không đúng 36 × 8 × 6 phần tử 16 byte.
+    pub fn upload_tables<T: bytemuck::Pod>(
+        &self,
+        device: &wgpu::Device,
+        header: [u32; 4],
+        taps: &[T],
+    ) -> Result<wgpu::Buffer, DemosaicGpuError> {
+        use wgpu::util::DeviceExt;
+        let taps: &[u8] = bytemuck::cast_slice(taps);
+        if taps.len() != TAPS_SIZE {
+            return Err(DemosaicGpuError::Tables);
+        }
+        Ok(
+            device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("xtrans tables"),
+                contents: &[bytemuck::bytes_of(&header), taps].concat(),
+                usage: wgpu::BufferUsages::STORAGE,
+            }),
+        )
+    }
+
+    /// Ghi các pass M1 cho một tile N01 (`r32float`, gồm halo) vào `enc`; trả texture
+    /// `rgba32float` cùng cỡ tile, cùng miền `×wb_ref`. Chỉ vùng lõi (bỏ halo) là hợp lệ.
+    ///
+    /// `params`/`algo` là `DemosaicParams`/`AlgoParams` (literaw-core).
+    ///
+    /// # Errors
+    /// `Params` nếu uniform sai cỡ, CFA không phải X-Trans, cỡ tile khác `mosaic` hoặc `n_dirs != 4`.
+    pub fn encode_m1<P: bytemuck::Pod, A: bytemuck::Pod>(
+        &self,
+        device: &wgpu::Device,
+        enc: &mut wgpu::CommandEncoder,
+        mosaic: &wgpu::Texture,
+        params: &P,
+        algo: &A,
+        tables: &wgpu::Buffer,
+    ) -> Result<wgpu::Texture, DemosaicGpuError> {
+        use wgpu::TextureFormat as F;
+        use wgpu::util::DeviceExt;
+        let (params, algo) = (bytemuck::bytes_of(params), bytemuck::bytes_of(algo));
+        if params.len() != PARAMS_SIZE || algo.len() != ALGO_SIZE {
+            return Err(DemosaicGpuError::Params);
+        }
+        // Offset trong uniform: tile_size 8, cfa_period 40; n_dirs 24 (AlgoParams).
+        let word =
+            |b: &[u8], offset: usize| bytemuck::pod_read_unaligned::<u32>(&b[offset..offset + 4]);
+        let (w, h) = (mosaic.width(), mosaic.height());
+        if (word(params, 8), word(params, 12)) != (w, h)
+            || word(params, 40) != 6
+            || word(algo, 24) != M1_DIRS
+        {
+            return Err(DemosaicGpuError::Params);
+        }
+        let uniform = |contents| {
+            device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("markesteijn uniform"),
+                contents,
+                usage: wgpu::BufferUsages::UNIFORM,
+            })
+        };
+        let (u, a) = (uniform(params), uniform(algo));
+        let usage = wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING;
+        let tmp = |format, layers| texture(device, (w, h, layers), format, usage);
+        let green = tmp(F::R32Float, M1_DIRS);
+        let dirs = tmp(F::Rgba16Float, M1_DIRS);
+        let (flags, homog) = (tmp(F::R32Uint, 1), tmp(F::R32Uint, 1));
+        let rgb = tmp(F::Rgba32Float, 1);
+        let out = texture(
+            device,
+            (w, h, 1),
+            F::Rgba32Float,
+            usage | wgpu::TextureUsages::COPY_SRC,
+        );
+        let [mosaic, green, dirs, flags, homog, rgb, dst] =
+            [mosaic, &green, &dirs, &flags, &homog, &rgb, &out]
+                .map(|t| t.create_view(&wgpu::TextureViewDescriptor::default()));
+        let tex = wgpu::BindingResource::TextureView;
+        let (u, a) = ((0, u.as_entire_binding()), (1, a.as_entire_binding()));
+        let taps = (3, tables.as_entire_binding());
+
+        let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
+        let mut run = |pipeline: &wgpu::ComputePipeline,
+                       wg: u32,
+                       bindings: &[&(u32, wgpu::BindingResource<'_>)]| {
+            let entries: Vec<_> = bindings
+                .iter()
+                .map(|(binding, resource)| wgpu::BindGroupEntry {
+                    binding: *binding,
+                    resource: resource.clone(),
+                })
+                .collect();
+            let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("markesteijn"),
+                layout: &pipeline.get_bind_group_layout(0),
+                entries: &entries,
+            });
+            pass.set_pipeline(pipeline);
+            pass.set_bind_group(0, &bind, &[]);
+            pass.dispatch_workgroups(w.div_ceil(wg), h.div_ceil(wg), 1);
+        };
+        let (mosaic, green, dirs) = ((2, tex(&mosaic)), (4, tex(&green)), (5, tex(&dirs)));
+        let (flags, homog) = ((6, tex(&flags)), (7, tex(&homog)));
+        run(&self.green_dirs, WG, &[&u, &a, &mosaic, &taps, &green]);
+        run(&self.rb_dirs, WG, &[&u, &a, &mosaic, &green, &dirs]);
+        run(&self.deriv, WG, &[&u, &a, &dirs, &flags]);
+        run(&self.homog, WG, &[&u, &flags, &homog]);
+        run(&self.select, WG, &[&u, &a, &dirs, &homog, &(8, tex(&rgb))]);
+        run(&self.median, 8, &[&u, &(2, tex(&rgb)), &(3, tex(&dst))]);
         drop(pass);
         Ok(out)
     }
