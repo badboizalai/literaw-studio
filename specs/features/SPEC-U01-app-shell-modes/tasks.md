@@ -100,7 +100,7 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **Test trước:** TC-UNIT-SHELL-012
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #218)
 
 ## T-U01-09 — Định tuyến Undo/Redo toàn cục
 - **Refs:** REQ-U01-13, AC-U01-11, FR-150
