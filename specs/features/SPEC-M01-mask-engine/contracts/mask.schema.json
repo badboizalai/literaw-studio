@@ -1,106 +1,762 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://literaw.example/schemas/mask.v1.json",
-  "title": "LiteRAW Mask (SPEC-M01) — tinh chỉnh tương thích $defs/mask_envelope của SPEC-P02 (không thay, CHG-0028)",
-  "description": "Approved (CHG-0028). Sinh từ Rust (mask_types.rs) bằng schemars; file này là hợp đồng mục tiêu. Mọi mask hợp lệ ở đây hợp lệ theo mask_envelope (type ∈ brush|linear|radial|luminance|color|ai). Toạ độ ở khung O chuẩn hóa [0,1]^2 (REQ-M01-02).",
-  "$ref": "#/$defs/mask",
-  "$defs": {
-    "uv": { "type": "array", "items": { "type": "number", "minimum": -1, "maximum": 2 }, "minItems": 2, "maxItems": 2 },
-    "unit": { "type": "number", "minimum": 0, "maximum": 1 },
-    "pct": { "type": "integer", "minimum": 0, "maximum": 100 },
-    "shape": {
-      "oneOf": [
-        { "type": "object", "required": ["type"], "properties": { "type": { "const": "brush" }, "strokes": { "type": "array", "maxItems": 2000, "items": { "$ref": "#/$defs/stroke" }, "default": [] }, "raster": { "$ref": "#/$defs/raster", "description": "Sau Gộp nét (REQ-M01-18): α khởi đầu A₀ của thành phần brush" } } },
-        { "type": "object", "required": ["type", "p0", "p1"], "properties": { "type": { "const": "linear" }, "p0": { "$ref": "#/$defs/uv" }, "p1": { "$ref": "#/$defs/uv" } } },
-        { "type": "object", "required": ["type", "c", "rx", "ry"], "properties": { "type": { "const": "radial" }, "c": { "$ref": "#/$defs/uv" }, "rx": { "type": "number", "exclusiveMinimum": 0, "maximum": 2 }, "ry": { "type": "number", "exclusiveMinimum": 0, "maximum": 2 }, "angle_deg": { "type": "number", "minimum": -180, "maximum": 180, "default": 0 }, "feather": { "$ref": "#/$defs/unit", "default": 0.5 } } },
-        { "type": "object", "required": ["type", "lo", "hi"], "properties": { "type": { "const": "luminance" }, "lo": { "$ref": "#/$defs/unit" }, "hi": { "$ref": "#/$defs/unit" }, "smooth": { "$ref": "#/$defs/unit", "default": 0.2 } } },
-        { "type": "object", "required": ["type", "samples"], "properties": { "type": { "const": "color" }, "samples": { "type": "array", "minItems": 1, "maxItems": 5, "items": { "type": "object", "required": ["l", "a", "b"], "properties": { "l": { "type": "number" }, "a": { "type": "number" }, "b": { "type": "number" } }, "additionalProperties": false } }, "range": { "$ref": "#/$defs/unit", "default": 0.3 }, "smooth": { "$ref": "#/$defs/unit", "default": 0.3 } } },
-        { "type": "object", "required": ["type", "ai"], "properties": { "type": { "const": "ai" }, "ai": { "$ref": "#/$defs/ai_ref" }, "face_ref": { "type": "object", "description": "Cấp mask, anh em ai (DEC-151, REQ-P13-28)" } } }
-      ]
-    },
-    "stroke": {
-      "type": "object",
-      "required": ["r", "feather", "flow", "density", "pts"],
-      "additionalProperties": false,
-      "properties": {
-        "r": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.25 },
-        "feather": { "$ref": "#/$defs/unit" },
-        "flow": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-        "density": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-        "erase": { "type": "boolean", "default": false },
-        "auto_mask": { "type": "boolean", "default": false },
-        "pressure": { "enum": ["none", "size", "flow", "size_flow"], "default": "none" },
-        "pts": { "type": "string", "pattern": "^lrs1:[A-Za-z0-9_-]+$", "maxLength": 32768 }
-      }
-    },
-    "raster": {
-      "type": "object", "required": ["w", "h", "fmt", "data"], "additionalProperties": false,
-      "properties": { "w": { "type": "integer", "minimum": 1, "maximum": 2048 }, "h": { "type": "integer", "minimum": 1, "maximum": 2048 }, "fmt": { "const": "r8" }, "data": { "type": "string", "pattern": "^zst1:[A-Za-z0-9_-]+$" } }
-    },
-    "ai_ref": {
-      "type": "object", "required": ["task", "classes", "model"],
-      "properties": {
-        "task": { "enum": ["face_parts", "person", "subject", "sky", "person_seg"] },
-        "classes": { "type": "array", "items": { "type": "string", "pattern": "^[a-z_]{2,32}$" }, "maxItems": 16 },
-        "model": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,63}@[0-9A-Za-z.+-]+$" },
-        "maskset_hash": { "type": "string", "pattern": "^blake3:[0-9a-f]{16,64}$" },
-        "capability": { "type": "string" }
-      },
-      "additionalProperties": true
-    },
-    "component": {
-      "allOf": [
-        { "$ref": "#/$defs/shape" },
-        { "type": "object", "required": ["cid", "op"], "properties": { "cid": { "type": "string", "pattern": "^c[0-9a-z]{1,15}$" }, "op": { "enum": ["add", "subtract", "intersect"] }, "invert": { "type": "boolean", "default": false }, "opacity": { "$ref": "#/$defs/pct", "default": 100 } } }
-      ]
-    },
+  "title": "Mask",
+  "type": "object",
+  "properties": {
     "adjust": {
-      "type": "object", "additionalProperties": false, "default": {},
-      "properties": {
-        "exposure": { "type": "number", "minimum": -4, "maximum": 4, "default": 0 },
-        "contrast": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
-        "highlights": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
-        "shadows": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
-        "whites": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
-        "blacks": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
-        "temp": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
-        "tint": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
-        "saturation": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
-        "texture": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
-        "clarity": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
-        "dehaze": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
-        "sharpness": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 },
-        "noise": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 },
-        "color": { "type": "object", "required": ["h", "s"], "properties": { "h": { "type": "number", "minimum": 0, "maximum": 360 }, "s": { "$ref": "#/$defs/unit" } }, "additionalProperties": false }
+      "$ref": "#/$defs/LocalAdjust",
+      "default": {
+        "blacks": 0,
+        "clarity": 0,
+        "color": null,
+        "contrast": 0,
+        "dehaze": 0,
+        "exposure": 0.0,
+        "highlights": 0,
+        "noise": 0,
+        "saturation": 0,
+        "shadows": 0,
+        "sharpness": 0,
+        "temp": 0,
+        "texture": 0,
+        "tint": 0,
+        "whites": 0
       }
     },
-    "mask": {
-      "allOf": [
-        { "$ref": "#/$defs/shape" },
+    "components": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Component"
+      }
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "feather": {
+      "description": "0..=100 → σ = 0,02·(f/100)² ℓ (REQ-M01-12).",
+      "type": "integer",
+      "format": "uint8",
+      "default": 0,
+      "maximum": 255,
+      "minimum": 0
+    },
+    "id": {
+      "description": "`^m[0-9a-z]{1,15}$` (phong bì P02).",
+      "type": "string"
+    },
+    "invert": {
+      "type": "boolean",
+      "default": false
+    },
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "name_key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "opacity": {
+      "description": "0..=100 (density của mask).",
+      "type": "integer",
+      "format": "uint8",
+      "default": 100,
+      "maximum": 255,
+      "minimum": 0
+    },
+    "refine": {
+      "$ref": "#/$defs/Refine",
+      "default": {
+        "contrast": 0.0,
+        "smooth": 0.0
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "description": "`raster` = kết quả \"Gộp nét\" (REQ-M01-18), α khởi đầu A₀ của các nét sau; không phải `type`\nriêng để giữ enum `mask_envelope` P02 (CHG-0028).",
+      "type": "object",
+      "properties": {
+        "raster": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RasterData"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "strokes": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Stroke"
+          }
+        },
+        "type": {
+          "type": "string",
+          "const": "brush"
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "p0": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "p1": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "type": {
+          "type": "string",
+          "const": "linear"
+        }
+      },
+      "required": [
+        "type",
+        "p0",
+        "p1"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "angle_deg": {
+          "type": "number",
+          "format": "float"
+        },
+        "c": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "feather": {
+          "type": "number",
+          "format": "float"
+        },
+        "rx": {
+          "type": "number",
+          "format": "float"
+        },
+        "ry": {
+          "type": "number",
+          "format": "float"
+        },
+        "type": {
+          "type": "string",
+          "const": "radial"
+        }
+      },
+      "required": [
+        "type",
+        "c",
+        "rx",
+        "ry",
+        "angle_deg",
+        "feather"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "hi": {
+          "type": "number",
+          "format": "float"
+        },
+        "lo": {
+          "type": "number",
+          "format": "float"
+        },
+        "smooth": {
+          "type": "number",
+          "format": "float"
+        },
+        "type": {
+          "type": "string",
+          "const": "luminance"
+        }
+      },
+      "required": [
+        "type",
+        "lo",
+        "hi",
+        "smooth"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "range": {
+          "type": "number",
+          "format": "float"
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OklabSample"
+          }
+        },
+        "smooth": {
+          "type": "number",
+          "format": "float"
+        },
+        "type": {
+          "type": "string",
+          "const": "color"
+        }
+      },
+      "required": [
+        "type",
+        "samples",
+        "range",
+        "smooth"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ai": {
+          "$ref": "#/$defs/AiRef"
+        },
+        "face_ref": true,
+        "type": {
+          "type": "string",
+          "const": "ai"
+        }
+      },
+      "required": [
+        "type",
+        "ai"
+      ]
+    }
+  ],
+  "required": [
+    "id"
+  ],
+  "$defs": {
+    "AiRef": {
+      "description": "Tham chiếu mask AI (M04 `mask-format.md` §6, M05 `ipc-seg.md`).",
+      "type": "object",
+      "properties": {
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "maskset_hash": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model": {
+          "description": "`id@version` khớp models.lock (DEC-001); `classic@<impl>` cho đường cổ điển.",
+          "type": "string"
+        },
+        "task": {
+          "description": "'face_parts' | 'person' (M04) | 'subject' | 'sky' | 'person_seg' (M05)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task",
+        "classes",
+        "model"
+      ]
+    },
+    "ColorTint": {
+      "type": "object",
+      "properties": {
+        "h": {
+          "type": "number",
+          "format": "float"
+        },
+        "s": {
+          "type": "number",
+          "format": "float"
+        }
+      },
+      "required": [
+        "h",
+        "s"
+      ]
+    },
+    "CombineOp": {
+      "type": "string",
+      "enum": [
+        "add",
+        "subtract",
+        "intersect"
+      ]
+    },
+    "Component": {
+      "type": "object",
+      "properties": {
+        "cid": {
+          "description": "`^c[0-9a-z]{1,15}$`",
+          "type": "string"
+        },
+        "invert": {
+          "type": "boolean",
+          "default": false
+        },
+        "op": {
+          "$ref": "#/$defs/CombineOp"
+        },
+        "opacity": {
+          "type": "integer",
+          "format": "uint8",
+          "default": 100,
+          "maximum": 255,
+          "minimum": 0
+        }
+      },
+      "oneOf": [
+        {
+          "description": "`raster` = kết quả \"Gộp nét\" (REQ-M01-18), α khởi đầu A₀ của các nét sau; không phải `type`\nriêng để giữ enum `mask_envelope` P02 (CHG-0028).",
+          "type": "object",
+          "properties": {
+            "raster": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/RasterData"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "strokes": {
+              "type": "array",
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/Stroke"
+              }
+            },
+            "type": {
+              "type": "string",
+              "const": "brush"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
         {
           "type": "object",
-          "required": ["id", "type"],
           "properties": {
-            "id": { "type": "string", "pattern": "^m[0-9a-z]{1,15}$" },
-            "name": { "type": "string", "maxLength": 64 },
-            "name_key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$" },
-            "components": { "type": "array", "maxItems": 15, "items": { "$ref": "#/$defs/component" } },
-            "refine": { "type": "object", "properties": { "contrast": { "$ref": "#/$defs/unit", "default": 0 }, "smooth": { "$ref": "#/$defs/unit", "default": 0 } }, "additionalProperties": false },
-            "feather": { "$ref": "#/$defs/pct", "default": 0 },
-            "invert": { "type": "boolean", "default": false },
-            "opacity": { "$ref": "#/$defs/pct", "default": 100 },
-            "enabled": { "type": "boolean", "default": true },
-            "adjust": { "$ref": "#/$defs/adjust" }
-          }
+            "p0": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "float"
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "p1": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "float"
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": {
+              "type": "string",
+              "const": "linear"
+            }
+          },
+          "required": [
+            "type",
+            "p0",
+            "p1"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "angle_deg": {
+              "type": "number",
+              "format": "float"
+            },
+            "c": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "float"
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "feather": {
+              "type": "number",
+              "format": "float"
+            },
+            "rx": {
+              "type": "number",
+              "format": "float"
+            },
+            "ry": {
+              "type": "number",
+              "format": "float"
+            },
+            "type": {
+              "type": "string",
+              "const": "radial"
+            }
+          },
+          "required": [
+            "type",
+            "c",
+            "rx",
+            "ry",
+            "angle_deg",
+            "feather"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "hi": {
+              "type": "number",
+              "format": "float"
+            },
+            "lo": {
+              "type": "number",
+              "format": "float"
+            },
+            "smooth": {
+              "type": "number",
+              "format": "float"
+            },
+            "type": {
+              "type": "string",
+              "const": "luminance"
+            }
+          },
+          "required": [
+            "type",
+            "lo",
+            "hi",
+            "smooth"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "number",
+              "format": "float"
+            },
+            "samples": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/OklabSample"
+              }
+            },
+            "smooth": {
+              "type": "number",
+              "format": "float"
+            },
+            "type": {
+              "type": "string",
+              "const": "color"
+            }
+          },
+          "required": [
+            "type",
+            "samples",
+            "range",
+            "smooth"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ai": {
+              "$ref": "#/$defs/AiRef"
+            },
+            "face_ref": true,
+            "type": {
+              "type": "string",
+              "const": "ai"
+            }
+          },
+          "required": [
+            "type",
+            "ai"
+          ]
         }
+      ],
+      "required": [
+        "cid",
+        "op"
       ]
     },
-    "zones": {
-      "description": "REQ-M01-22: preset Luminosity zones (10 vùng đều theo Oklab L).",
-      "const": {
-        "darks_1": [0.0, 0.1], "darks_2": [0.0, 0.2], "darks_3": [0.0, 0.3], "darks_4": [0.0, 0.4],
-        "lights_1": [0.9, 1.0], "lights_2": [0.8, 1.0], "lights_3": [0.7, 1.0], "lights_4": [0.6, 1.0]
+    "LocalAdjust": {
+      "description": "FR-072. Mọi trường mặc định trung tính (= identity, REQ-M01-14).",
+      "type": "object",
+      "properties": {
+        "blacks": {
+          "type": "integer",
+          "format": "int16",
+          "default": 0,
+          "maximum": 32767,
+          "minimum": -32768
+        },
+        "clarity": {
+          "type": "integer",
+          "format": "int16",
+          "default": 0,
+          "maximum": 32767,
+          "minimum": -32768
+        },
+        "color": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ColorTint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "contrast": {
+          "type": "integer",
+          "format": "int16",
+          "default": 0,
+          "maximum": 32767,
+          "minimum": -32768
+        },
+        "dehaze": {
+          "type": "integer",
+          "format": "int16",
+          "default": 0,
+          "maximum": 32767,
+          "minimum": -32768
+        },
+        "exposure": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "highlights": {
+          "type": "integer",
+          "format": "int16",
+          "default": 0,
+          "maximum": 32767,
+          "minimum": -32768
+        },
+        "noise": {
+          "type": "integer",
+          "format": "uint8",
+          "default": 0,
+          "maximum": 255,
+          "minimum": 0
+        },
+        "saturation": {
+          "type": "integer",
+          "format": "int16",
+          "default": 0,
+          "maximum": 32767,
+          "minimum": -32768
+        },
+        "shadows": {
+          "type": "integer",
+          "format": "int16",
+          "default": 0,
+          "maximum": 32767,
+          "minimum": -32768
+        },
+        "sharpness": {
+          "type": "integer",
+          "format": "uint8",
+          "default": 0,
+          "maximum": 255,
+          "minimum": 0
+        },
+        "temp": {
+          "type": "integer",
+          "format": "int16",
+          "default": 0,
+          "maximum": 32767,
+          "minimum": -32768
+        },
+        "texture": {
+          "type": "integer",
+          "format": "int16",
+          "default": 0,
+          "maximum": 32767,
+          "minimum": -32768
+        },
+        "tint": {
+          "type": "integer",
+          "format": "int16",
+          "default": 0,
+          "maximum": 32767,
+          "minimum": -32768
+        },
+        "whites": {
+          "type": "integer",
+          "format": "int16",
+          "default": 0,
+          "maximum": 32767,
+          "minimum": -32768
+        }
+      },
+      "additionalProperties": false
+    },
+    "OklabSample": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "number",
+          "format": "float"
+        },
+        "b": {
+          "type": "number",
+          "format": "float"
+        },
+        "l": {
+          "type": "number",
+          "format": "float"
+        }
+      },
+      "required": [
+        "l",
+        "a",
+        "b"
+      ]
+    },
+    "PressureMap": {
+      "type": "string",
+      "enum": [
+        "none",
+        "size",
+        "flow",
+        "size_flow"
+      ]
+    },
+    "RasterData": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "string"
+        },
+        "fmt": {
+          "type": "string"
+        },
+        "h": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "w": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "w",
+        "h",
+        "fmt",
+        "data"
+      ]
+    },
+    "Refine": {
+      "type": "object",
+      "properties": {
+        "contrast": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        },
+        "smooth": {
+          "type": "number",
+          "format": "float",
+          "default": 0.0
+        }
       }
+    },
+    "Stroke": {
+      "type": "object",
+      "properties": {
+        "auto_mask": {
+          "type": "boolean",
+          "default": false
+        },
+        "density": {
+          "description": "(0, 1] — trần α trong một nét.",
+          "type": "number",
+          "format": "float"
+        },
+        "erase": {
+          "type": "boolean",
+          "default": false
+        },
+        "feather": {
+          "description": "0..=1: phần vành mềm (REQ-M01-08).",
+          "type": "number",
+          "format": "float"
+        },
+        "flow": {
+          "description": "(0, 1].",
+          "type": "number",
+          "format": "float"
+        },
+        "pressure": {
+          "$ref": "#/$defs/PressureMap",
+          "default": "none"
+        },
+        "pts": {
+          "description": "`lrs1:<base64url>` — contracts/stroke-encoding.md.",
+          "type": "string"
+        },
+        "r": {
+          "description": "Bán kính đơn vị ℓ (theo cạnh dài khung O), (0, 0.25].",
+          "type": "number",
+          "format": "float"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "r",
+        "feather",
+        "flow",
+        "density",
+        "pts"
+      ]
     }
   }
 }

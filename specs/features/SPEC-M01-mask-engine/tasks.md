@@ -31,7 +31,7 @@ flowchart LR
 - **Test trước:** TC-UNIT-MASK-001 (proptest: mọi mask hợp lệ round-trip serde; mọi vi phạm → `InvalidArg` đúng path; 33 mask/16 thành phần bị từ chối)
 - **DoD:**
   - [ ] Code + test xanh · [ ] fmt/clippy · [ ] schema diff = 0 · [ ] RTM + verification cập nhật · [ ] Không sửa spec Approved
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (chặn bởi CHG-0031: va chạm khóa `feather` mask vs radial; đã xong phần còn lại)
 
 ## T-M01-02 — Codec nét `lrs1` + RDP + `zst1` raster + fuzz
 - **Refs:** REQ-M01-17, REQ-M01-18, AC-M01-13, contracts/stroke-encoding.md
