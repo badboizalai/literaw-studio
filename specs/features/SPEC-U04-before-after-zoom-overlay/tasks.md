@@ -52,8 +52,8 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-VIEW-004 (≤ 1 lời gọi/khung, settled sau 120 ms)
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #265)
 
 ## T-U04-05 — `CanvasToolHost` + lớp công cụ + `Space` tạm pan + `wantsUncropped`
 - **Refs:** REQ-U04-17, REQ-U04-18, REQ-U04-19, AC-U04-13, AC-U04-14
