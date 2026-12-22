@@ -1,6 +1,7 @@
-//! SPEC-M02 — Phác thảo hợp đồng AI runtime. Status: Draft.
+//! SPEC-M02 — Phác thảo hợp đồng AI runtime. Status: Approved (CHG-0029).
 //! Trait cốt lõi ở `crates/literaw-core/src/ai/` (để mock); hiện thực ở `crates/literaw-ai/`.
-//! Chốt từ bản nháp SPEC-F03 `contracts/inference-backend.md`; mọi chỗ "ADR-013" chờ kết quả spike.
+//! Chốt từ bản nháp SPEC-F03 `contracts/inference-backend.md` theo ADR-013 (Accepted có điều kiện 2026-12-17):
+//! `ort =2.0.0-rc.15` (`load-dynamic`, `api-24`, `directml` ở Windows) + ONNX Runtime 1.24.4 + DirectML 1.15.4 (DEC-008).
 //! Không phải mã biên dịch được — chỉ chữ ký và bất biến.
 
 use std::{path::{Path, PathBuf}, sync::Arc, time::{Duration, Instant}};
@@ -20,12 +21,11 @@ pub struct TensorOwned { pub name: String, pub shape: Vec<i64>, pub data: Vec<f3
 // ─────────────────────────── Provider ───────────────────────────
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Provider {
-    DirectMl { adapter_luid: u64 },
-    WinMl { adapter_luid: Option<u64> },   // chỉ nếu ADR-013 (đề xuất) chọn
-    OrtCpu { threads: u16 },
-    Tract,                                  // chỉ nếu ADR-013 (đề xuất) chọn
+    DirectMl { adapter_luid: u64 },  // chỉ khi entry `requirements.providers` có "directml" (gate parity GPU — DEC-052)
+    OrtCpu { threads: u16 },         // mặc định; luôn fp32
+    // WinML/tract: không ở 1.0 (ADR-013 §3–4) — thêm biến thể qua CHG.
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)] pub enum ProviderClass { Gpu, Cpu } // vào cache key
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)] pub enum ProviderClass { Gpu, Cpu } // chỉ cache bộ nhớ + log; KHÔNG vào khóa cache đĩa (DEC-033, DEC-069)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)] pub enum Precision { Fp32, Fp16 }
 
 #[derive(Debug, Clone)]
@@ -122,8 +122,10 @@ pub trait ProviderSelector: Send + Sync {
 }
 
 pub trait VramBudgeter: Send + Sync {
-    /// min(0.4·DXGI Budget, 1.2 GB) − phần đã cấp cho preview (Q6). None nếu CPU-only.
+    /// min(0.4·DXGI Budget, 1.2 GB). None nếu CPU-only. Nạp tuần tự + LRU (DEC-035).
     fn ai_budget_mb(&self) -> Option<u32>;
+    /// VRAM AI đang giữ — báo cho SPEC-P11 `MachineInfo.ai_resident_vram` (REQ-P11-10) (Q6).
+    fn resident_mb(&self) -> u32;
     fn try_reserve(&self, model_id: &str, mb: u32) -> bool;
     fn release(&self, model_id: &str);
 }
@@ -149,20 +151,18 @@ pub trait InferenceService: Send + Sync {
 pub struct RuntimeInfo { pub initialized: bool, pub provider: Option<Provider>, pub adapter_name: Option<String>, pub vram_budget_mb: Option<u32>, pub loaded: Vec<String>, pub degraded: bool }
 
 // ─────────────────────────── Result cache ───────────────────────────
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)] pub struct AiCacheKey(pub [u8; 32]);
-pub struct AiCacheKeyParts<'a> {
-    pub source_fast_hash: [u8; 32],      // = ctx.source fast_hash của P02
-    pub analysis_ctx_hash: [u8; 32],     // orientation, lens profile, analysis res — do M03/M04 tính
-    pub model_ref: &'a str,              // "id@version"
-    pub file_sha256: [u8; 32], pub precision: Precision, pub provider_class: ProviderClass,
-    pub task_impl_version: u32, pub options_hash: [u8; 32],
-}
-pub fn ai_cache_key(p: &AiCacheKeyParts<'_>) -> AiCacheKey { unimplemented!() } // blake3, thứ tự cố định
+// Khóa do P02 tính (đã merge): literaw_core::graph::{CacheKey, analysis_key, mask_key, analysis_ctx_hash}
+// — node id + impl_version, params_hash, analysis_ctx_hash, "id@version"; không provider/precision (DEC-069).
+use literaw_core::graph::{AiCachePort, CacheKey};
 
-pub trait AiResultCache: Send + Sync {
-    fn get(&self, key: &AiCacheKey, kind: &'static str) -> Option<Vec<u8>>;
-    fn put(&self, key: &AiCacheKey, kind: &'static str, payload: &[u8]) -> Result<(), AiError>; // zstd, temp+rename, LRU
-    fn purge_all(&self) -> Result<u64, AiError>; // "Xóa dữ liệu phân tích khuôn mặt"
+/// Hiện thực `AiCachePort::{get, put}` (REQ-P02-28): zstd, temp+rename, LRU theo byte; entry hỏng → None.
+pub struct AiResultCache { /* dir, index, max_bytes = cache.ai_max_mb */ }
+impl AiCachePort for AiResultCache {
+    fn get(&self, key: &CacheKey) -> Option<Vec<u8>> { unimplemented!() }
+    fn put(&self, key: CacheKey, bytes: &[u8]) { unimplemented!() } // lỗi I/O → log warn, bỏ qua (cache mất → tính lại)
+}
+impl AiResultCache {
+    pub fn purge_all(&self) -> Result<u64, AiError> { unimplemented!() } // "Xóa dữ liệu phân tích khuôn mặt"
 }
 
 // ─────────────────────────── Errors → IpcError (SPEC-F04, DEC-011) ───────────────────────────
@@ -184,6 +184,6 @@ pub enum AiError {
 
 // Bất biến test:
 // 1. license_gate là hàm thuần; Release + dev_only ⇒ Denied(DevOnlyInRelease) luôn.
-// 2. ai_cache_key không nhận DevelopParams (kiểu không cho phép) ⇒ slider không làm bẩn mask.
+// 2. Khóa cache (P02 analysis_key) không nhận DevelopParams sáng tạo ⇒ slider không làm bẩn mask; đổi provider/precision ⇒ cùng khóa.
 // 3. InferenceService không bao giờ panic ra ngoài; mọi Err map được sang ErrorCode có trong error-codes.json.
 // 4. CPU EP: cùng input ⇒ output bit-identical giữa 2 lần chạy (ORT deterministic compute bật).
