@@ -1504,6 +1504,18 @@
         "tooltip_long": "Gom mọi lệnh của ứng dụng theo nhóm. Khi nào dùng: Khi chưa nhớ phím tắt của một lệnh. Giá trị thường dùng: Phím tắt hiện bên phải mỗi mục. Lưu ý: Mục mờ là tính năng chưa sẵn sàng.",
         "guide_anchor": "00-gioi-thieu#ve-app"
       },
+      "shortcuts": {
+        "label": "Phím tắt",
+        "tooltip_short": "Mở bảng tra phím tắt.",
+        "tooltip_long": "Liệt kê mọi phím tắt theo phạm vi. Khi nào dùng: Khi chưa nhớ phím của một lệnh. Giá trị thường dùng: Gõ không dấu để tìm, ví dụ 'hoan tac'. Lưu ý: Bảng có thể in ra giấy.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "shortcuts_sheet": {
+        "title": "Bảng phím tắt",
+        "search": "Tìm phím tắt (không cần dấu)",
+        "print": "In",
+        "scope_global": "Toàn cục"
+      },
       "coming_soon": "Tính năng này chưa sẵn sàng."
     },
     "nav": {

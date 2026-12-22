@@ -20,7 +20,7 @@ date:
 | AC-U01-07 | REQ-U01-08, -09 | TC-UNIT-SHELL-005, TC-E2E-SHELL-003 | Chưa chạy | |
 | AC-U01-08 | REQ-U01-10 | TC-UNIT-SHELL-006 | Đạt (bảng mặc định 0 xung đột; cặp trùng giả lập bị chỉ rõ `actionId`); bảng sau ghi đè thuộc T-U01-CHG9-01 | T-U01-04, `ui/tests/shell/shortcuts.test.ts` |
 | AC-U01-09 | REQ-U01-11 | TC-UNIT-SHELL-007, TC-E2E-013 | TC-UNIT-SHELL-007 đạt ở mức dispatcher với chuỗi sự kiện mô phỏng (chưa ghi từ Unikey/EVKey/Windows IME thật); listener `keydown` và TC-E2E-013 chưa có | T-U01-04, `ui/tests/shell/shortcuts.test.ts` |
-| AC-U01-10 | REQ-U01-12 | TC-UNIT-SHELL-008, TC-E2E-SHELL-004 | Chưa chạy | |
+| AC-U01-10 | REQ-U01-12 | TC-UNIT-SHELL-008, TC-E2E-SHELL-004 | TC-UNIT-SHELL-008 đạt (`ShortcutSheet` với registry giả: "hoan tac" → "Hoàn tác", đổi locale khi đang mở; `fold` đã kiểm); chưa gắn sổ vào AppShell, in thật và E2E chưa chạy | T-U01-11, `ui/tests/shell/shortcutSheet.test.ts` |
 | AC-U01-11 | REQ-U01-13 | TC-UNIT-SHELL-009, TC-UNIT-UI-004 | Chưa chạy | |
 | AC-U01-12 | REQ-U01-14, -15 | TC-E2E-SHELL-005, TC-E2E-018, TC-UNIT-SHELL-014 | Chưa chạy | |
 | AC-U01-13 | REQ-U01-16 | TC-UNIT-SHELL-010, TC-E2E-SHELL-001 | TC-UNIT-SHELL-010 đạt (áp token; `settings_set` chưa có, E2E chưa chạy) | T-U01-02, `ui/tests/shell/theme.test.ts` |

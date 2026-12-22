@@ -1,0 +1,20 @@
+/* In bảng phím tắt: nền trắng, chỉ in sổ (REQ-U01-12). */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .shortcut-sheet,
+  .shortcut-sheet * {
+    visibility: visible;
+  }
+  .shortcut-sheet {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    color: #000;
+    overflow: visible;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

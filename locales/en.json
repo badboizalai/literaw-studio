@@ -1504,6 +1504,18 @@
         "tooltip_long": "Groups every app command. When to use: When you do not remember a shortcut. Typical values: Shortcuts show at the right of each item. Note: Dimmed items are not available yet.",
         "guide_anchor": "00-gioi-thieu#ve-app"
       },
+      "shortcuts": {
+        "label": "Keyboard shortcuts",
+        "tooltip_short": "Open the keyboard shortcut list.",
+        "tooltip_long": "Lists every shortcut by scope. When to use: When you do not remember a command's key. Typical values: Type without accents to search, for example 'hoan tac'. Note: The list can be printed.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "shortcuts_sheet": {
+        "title": "Keyboard shortcuts",
+        "search": "Search shortcuts (accents optional)",
+        "print": "Print",
+        "scope_global": "Global"
+      },
       "coming_soon": "This feature is not available yet."
     },
     "nav": {
