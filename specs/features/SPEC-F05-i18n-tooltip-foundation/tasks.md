@@ -87,7 +87,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-004
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #211)
 
 ## T-F05-09 — ESLint `no-literal-ui-string`
 - **Refs:** REQ-F05-09, I18N-T01, FR-160
