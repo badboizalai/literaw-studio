@@ -11,11 +11,11 @@ date:
 |---|---|---|---|---|
 | AC-P03-01 | REQ-P03-01 | TC-UNIT-DEMOS-001 | Đạt (GPU trên llvmpipe) | `cargo test -p literaw-core` (`normalize_bayer_and_xtrans_64x64`, `normalize_guards_and_errors`, `normalize_tile_matches_norm_mosaic_sample`); `cargo test -p literaw-gpu --test demosaic_n01` (`n01_gpu_matches_cpu`: 0 ulp Bayer/X-Trans, cả ảnh và tile halo 24; `n01_gpu_degenerate_range_and_tiny_image`) |
 | AC-P03-02 | REQ-P03-02 | TC-UNIT-DEMOS-002 | Chưa chạy | |
-| AC-P03-03 | REQ-P03-03..05, -18 | TC-GOLD-DEMOS-001, -002 | Một phần (002 M1/M3 proxy tổng hợp Đạt) | `cargo test -p literaw-core --test demosaic_markesteijn` (`m1_cpsnr_synthetic`: 35.14 / 35.15 dB; `m3_cpsnr_synthetic`: 42.79 / 42.82 dB, Δ = +7.66 / +7.67 dB ≥ +0.5 dB, X-Trans pha 0/3; GT-24 chờ T-P03-03) |
-| AC-P03-04 | REQ-P03-18 | TC-GOLD-DEMOS-003 | Một phần (M1/M3 maze & false color tổng hợp Đạt) | `cargo test -p literaw-core --test demosaic_markesteijn` (`m1_maze_synthetic`: 1.00–1.10 ≤ 2.0; `m3_maze_synthetic`: 1.01–1.11 ≤ 1.5, ISO 100/3200/12800; `m1_false_color_report` sau median §3.5: edge 0.94–0.95 ≤ 2.0; `m3_false_color_synthetic`: edge 0.22 ≤ 1.5, Siemens star 1.40–1.41 ≤ 1.5; RCD/HQ zipper chờ T-P03-07/-15) |
+| AC-P03-03 | REQ-P03-03..05, -18 | TC-GOLD-DEMOS-001, -002 | Một phần (001 RCD và 002 M1/M3 Đạt trên proxy tổng hợp; GT-24 chưa chạy, ngưỡng chưa đóng băng) | `cargo test -p literaw-core --test demosaic_gt` (`rcd_cpsnr_synthetic`: 52.65–52.71 dB ≥ 38.0 dB, 4 pha Bayer); `cargo test -p literaw-core --test demosaic_markesteijn` (`m1_cpsnr_synthetic`: 35.14 / 35.15 dB; `m3_cpsnr_synthetic`: 42.79 / 42.82 dB, Δ = +7.66 / +7.67 dB ≥ +0.5 dB, X-Trans pha 0/3; GT-24 chờ T-P03-03) |
+| AC-P03-04 | REQ-P03-18 | TC-GOLD-DEMOS-003 | Một phần (M1/M3 maze & false color, RCD zipper và cạnh nghiêng Đạt; **RCD false color Siemens star / zone plate KHÔNG đạt**, §6) | `cargo test -p literaw-core --test demosaic_gt` (`rcd_artefacts_synthetic`, RCD 4 pha: false color edge 1.54–1.57 ≤ 2.0, Siemens star 8.92–8.95 và zone plate 7.87 > 2.0; zipper 0.0000 / 0.0005 / 0.0094 ≤ 0.02); `cargo test -p literaw-core --test demosaic_markesteijn` (`m1_maze_synthetic`: 1.00–1.10 ≤ 2.0; `m3_maze_synthetic`: 1.01–1.11 ≤ 1.5, ISO 100/3200/12800; `m1_false_color_report` sau median §3.5: edge 0.94–0.95 ≤ 2.0; `m3_false_color_synthetic`: edge 0.22 ≤ 1.5, Siemens star 1.40–1.41 ≤ 1.5; HQ zipper chờ T-P03-15) |
 | AC-P03-05 | REQ-P03-07, -13 | TC-INT-PIPE-001, TC-INT-PIPE-002 | Một phần (002 M1 và M3 Đạt trên SYN-CHART, llvmpipe) | `cargo test -p literaw-gpu --test demosaic_mk1` (`m1_gpu_matches_cpu`, 5 chart 192² × 2 pha X-Trans, mọi pixel, không mask cạnh, không nới adapter: mean ≤ 0.034, p95 ≤ 0.067, p99 ≤ 0.28; max 22.5 ở < 1% pixel, nghi do so ngưỡng đồng nhất lật hướng chọn (plan §9), chưa phân tích; G2 và adapter A/D chưa chạy; 001 chờ T-P03-08); `cargo test -p literaw-gpu --test demosaic_mk3` (`m3_hypotheses_match_cpu`, parity trung gian T-P03-13: 8 giả thuyết, green sau từng lượt 1/2/3 và RGB cuối, 4 chart 256², mọi pixel lõi: max abs ≤ 2.4e-7 so với ngưỡng 1e-4, đo với đích `dirs` f32; `m3_gpu_matches_cpu`, T-P03-14: ảnh ra M3 với `dirs` f16, 5 chart 192² × 2 pha X-Trans, mọi pixel, không mask cạnh, không nới adapter: mean ≤ 0.026, p95 ≤ 0.064, p99 ≤ 0.55; max 5.45 ở < 1% pixel, chưa phân tích) |
-| AC-P03-06 | REQ-P03-13 | TC-INT-PIPE-019, TC-INT-PIPE-012 | Một phần (019 M3 CPU, M1/M3 GPU Đạt) | `cargo test -p literaw-core --test demosaic_markesteijn` (`m3_no_nan_on_extremes`: 0 NaN/Inf trên toàn 0 / toàn 1 / checkerboard 10.0); `cargo test -p literaw-gpu --test demosaic_mk1` (`m1_gpu_extremes_finite_and_deterministic`: 0 NaN/Inf ở đầu ra với toàn 0 / toàn 65535 / checkerboard 0–65535, hai lần chạy bit-identical, llvmpipe); `--test demosaic_mk3` (`m3_gpu_extremes_finite_and_deterministic`: như trên cho M3); RCD GPU chờ T-P03-08 |
-| AC-P03-07 | REQ-P03-10, -11 | TC-INT-PIPE-009, TC-UNIT-PIPE-004, TC-UNIT-DEMOS-003 | Một phần (UNIT + M3 CPU/GPU tile Đạt trên mosaic tổng hợp) | `cargo test -p literaw-core` (`tile_plan_covers_roi_without_overlap`, `tile_plan_special_cases`, `reflect_preserves_phase_bayer`, `reflect_preserves_phase_xtrans`, `reflect_boundary_examples`; `m3_tile_core_bit_identical` halo=24 bit-identical); `cargo test -p literaw-gpu --test demosaic_mk3` (`m3_tile_core_bit_identical_40mp`, llvmpipe: mosaic nhiễu trắng 7728×5152, hai vùng 700×600 ở góc trên-trái và dưới-phải, ghép tile 512² halo 24 vs một tile duy nhất: 0 px lệch nên ΔE00 = 0; đối chứng halo 12: 1 036 px lệch); RAF 40MP thật, cả khung 40MP và RCD 61MP chưa chạy (testdata, T-P03-08) |
+| AC-P03-06 | REQ-P03-13 | TC-INT-PIPE-019, TC-INT-PIPE-012 | Một phần (019 RCD/M3 CPU, M1/M3 GPU Đạt) | `cargo test -p literaw-core --test demosaic_gt` (`rcd_no_nan_on_extremes`: 0 NaN/Inf trên toàn 0 / toàn 1 / checkerboard và sọc 1 px biên độ 10.0 / nhiễu trắng, 4 pha, cả ảnh 1×1…36×34); `cargo test -p literaw-core --test demosaic_markesteijn` (`m3_no_nan_on_extremes`: 0 NaN/Inf trên toàn 0 / toàn 1 / checkerboard 10.0); `cargo test -p literaw-gpu --test demosaic_mk1` (`m1_gpu_extremes_finite_and_deterministic`: 0 NaN/Inf ở đầu ra với toàn 0 / toàn 65535 / checkerboard 0–65535, hai lần chạy bit-identical, llvmpipe); `--test demosaic_mk3` (`m3_gpu_extremes_finite_and_deterministic`: như trên cho M3); RCD GPU chờ T-P03-08 |
+| AC-P03-07 | REQ-P03-10, -11 | TC-INT-PIPE-009, TC-UNIT-PIPE-004, TC-UNIT-DEMOS-003 | Một phần (UNIT + RCD CPU, M3 CPU/GPU tile Đạt trên mosaic tổng hợp) | `cargo test -p literaw-core` (`tile_plan_covers_roi_without_overlap`, `tile_plan_special_cases`, `reflect_preserves_phase_bayer`, `reflect_preserves_phase_xtrans`, `reflect_boundary_examples`; `m3_tile_core_bit_identical` halo=24 bit-identical; `rcd_tile_core_bit_identical` halo=8 bit-identical, bán kính phụ thuộc thật 6 px: đối chứng halo 6 khớp, halo 5 lệch); `cargo test -p literaw-gpu --test demosaic_mk3` (`m3_tile_core_bit_identical_40mp`, llvmpipe: mosaic nhiễu trắng 7728×5152, hai vùng 700×600 ở góc trên-trái và dưới-phải, ghép tile 512² halo 24 vs một tile duy nhất: 0 px lệch nên ΔE00 = 0; đối chứng halo 12: 1 036 px lệch); RAF 40MP thật, cả khung 40MP và RCD 61MP chưa chạy (testdata, T-P03-08) |
 | AC-P03-08 | REQ-P03-08, -09 | TC-UNIT-DEMOS-004 | Đạt | `cargo test -p literaw-core` (`resolve_table`, `key_ext_layout`) |
 | AC-P03-09 | REQ-P03-06 | TC-PERF-DEMOS-001, TC-INT-PIPE-010 | Một phần (UNIT-008 CPU + shader Đạt; PERF-001 và INT-010 chưa) | `cargo test -p literaw-core halfsize` (`xtrans_every_phase_has_5g_2r_2b_blocks`, `invalid_pattern_is_err`, `bayer_block_average_and_floor_size`, `short_buffer_is_err`, `halfsize_wgsl_validates_with_naga`); GPU dispatch + parity chưa nối vào `literaw-gpu` (ngoài Files T-P03-06); INT-010 chờ T-P03-08 |
 | AC-P03-10 | REQ-P03-12 | TC-PERF-DEMOS-002 | Chưa chạy | |
@@ -59,8 +59,33 @@ date:
   - CPSNR proxy: M1 35.14 / 35.15 dB → **M3 42.79 / 42.82 dB** (Δ = **+7.66 / +7.67 dB** ≥ +0.5 dB).
   - False color sau median §3.5: M1 edge 0.94–0.95 / star 3.47–3.52; **M3 edge 0.22 / star 1.40–1.41** (cả hai ≤ 1.5).
   - Maze 256² (ISO 100/3200/12800): M3 **1.01–1.11** (≤ 1.5). Tile lõi halo=24 bit-identical (`m3_tile_core_bit_identical`).
-- Artefact: false color M1 0.94–0.95 (edge) / M3 0.22 (edge), 1.40–1.41 (star) · zipper ___ · maze M1 1.00–1.10 (T-P03-10, tổng hợp 256²) / M3 1.01–1.11 (T-P03-12, tổng hợp 256²)
-- Black bias do kẹp âm N01 (Q-P03-11): ___
+- T-P03-07 (RCD CPU, proxy tổng hợp 128² sin band-limited, chưa GT-24; nền 0.40 thay 0.35 của proxy M1/M3 để GT ≥ 0 như đầu ra N01):
+  - CPSNR proxy 4 pha Bayer: ×1 **52.65–52.71 dB** · ×2 43.41–43.46 dB · ×3 38.78–39.11 dB (×k = nhân tần số; ×2, ×3 chỉ báo cáo).
+  - Hiệu chỉnh hằng số plan §3.2 (pha RGGB; mỗi hàng đổi một hằng số):
+
+    | Biến thể | CPSNR ×1 / ×2 / ×3 (dB) | false color edge / star / zone |
+    |---|---|---|
+    | **plan: kẹp green ±25% (min–max), ε = 1e-5, hệ số bậc 2 ¼ (chọn)** | **52.67 / 43.45 / 38.79** | **1.54 / 8.95 / 7.87** |
+    | kẹp ±0% | 52.73 / 43.60 / 38.81 | 1.52 / 8.92 / 8.10 |
+    | kẹp ±50% | 52.66 / 43.42 / 38.83 | 1.54 / 8.95 / 7.75 |
+    | kẹp `[0.75·min, 1.25·max]` | 52.65 / 43.36 / 38.88 | 1.69 / 9.19 / 7.67 |
+    | không kẹp | 52.65 / 43.36 / 38.89 | 1.69 / 9.19 / 7.61 |
+    | hệ số bậc 2 = 0 | 52.39 / 43.17 / 38.77 | 1.52 / 8.84 / 7.88 |
+    | hệ số bậc 2 = 1 | 53.12 / 43.73 / 38.78 | 1.55 / 9.02 / 7.84 |
+    | ε của trọng số = 1e-2 | 52.82 / 43.53 / 38.87 | 1.54 / 8.90 / 7.81 |
+
+    Chênh lệch ≤ 0.45 dB nên giữ nguyên hằng số của plan; proxy không đủ phân biệt, hiệu chỉnh lại trên GT-24.
+- Artefact: false color RCD 1.54–1.57 (edge) / 8.92–8.95 (star) / 7.87 (zone plate, r ≤ n/4), M1 0.94–0.95 (edge) / M3 0.22 (edge), 1.40–1.41 (star) · zipper RCD 0.0000 (edge) / 0.0005 (star) / 0.0094 (zone plate) · maze M1 1.00–1.10 (T-P03-10, tổng hợp 256²) / M3 1.01–1.11 (T-P03-12, tổng hợp 256²)
+- Black bias do kẹp âm N01 (Q-P03-11, T-P03-07, `rcd_black_bias_report`: xám phẳng 256² + nhiễu Poisson-Gauss của `golden-gen`, black 512 / white 16383; đơn vị: phần của full scale, so với mosaic có dấu):
+
+  | Mức xám | ISO 100 N01 | ISO 3200 N01 | ISO 12800 N01 | ISO 12800 sau RCD (R / G / B) |
+  |---|---|---|---|---|
+  | 0 | +0.00002 | +0.00076 | +0.00305 | +0.00322 / +0.00282 / +0.00327 |
+  | 0.002 | 0 | +0.00022 | +0.00228 | +0.00244 / +0.00205 / +0.00251 |
+  | 0.01 | 0 | 0 | +0.00064 | +0.00068 / +0.00050 / +0.00085 |
+  | 0.05 | 0 | 0 | 0 | −0.00007 / −0.00005 / +0.00017 |
+
+  Bias chỉ đáng kể ở vùng gần đen, ISO cao; RCD cộng thêm lệch kênh R/B so với G ≤ 0.0005. Spec chưa định ngưỡng bias nên chưa kết luận đạt/không.
 - Golden G2 mới (danh sách + người duyệt): ___
 - Báo cáo oracle LibRaw (tham khảo): ___
 
@@ -73,6 +98,9 @@ date:
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-P03-01…12; CHG đề xuất (T-P03-22): HL ở N04, enum `amaze`→`hq`, P01 LinearRaw.
 - **Câu hỏi mở (T-P03-11): halo M1 = 12 px thiếu 1 px so với REQ-P03-11.** Bán kính phụ thuộc M1 = median 1 + chọn 2 + đồng nhất 1 + đạo hàm 1 + R/B 2 + tap green 6 (`same_color_step` tối đa = 6) = **13 px**. Đo trên CPU ref, nhiễu trắng 96², lõi 6², 40 seed: halo 12 lệch 1–20 / 7 056 px ở 34/40 seed; halo 13 lệch 0. Lỗi có sẵn ở `HALO_M1` (T-P03-10) và spec Approved nên không sửa ở task này; cần CHG nâng halo M1 trước khi nối tile ở T-P03-09b.
+- **Hạng mục mở (T-P03-07): hiệu chỉnh trên GT-24 và đóng băng ngưỡng CPSNR (AC-P03-03) chờ T-P03-03.** Số ở §3 chỉ là proxy tổng hợp; không ngưỡng nào được đổi hay đóng băng. Khi có GT-24: thêm vòng GT-24 vào `rcd_cpsnr_synthetic`, đo lại bảng hằng số, Imaging duyệt ngưỡng cuối.
+- **Câu hỏi mở (T-P03-07): RCD theo plan §3.2 không đạt false color ≤ 2.0 (AC-P03-04) trên Siemens star (8.92–8.95) và zone plate (7.87).** Không hằng số nào trong bảng §3 đưa về ≤ 2.0. Trên chart xám toàn bộ sai số đến từ green nội suy tại R/B, lớn nhất ở cạnh chéo. Đối chứng thay ước lượng green (đo tạm, không commit, pha RGGB): hiệu chỉnh bậc 2 theo hướng với cùng bản đồ `d` 6.75 / 9.29, song tuyến tính không dùng `d` 15.58 / 23.07 (star / zone). RCD + median §3.5: 5.16 / 5.75; chart nâng nền đen (0.1–0.9): 5.13 / 3.69. Cả hai vẫn > 2.0. AC-P03-04 không nói rõ mask theo tần số/bán kính (đang dùng r ≥ n/4 cho star như M3, r ≤ n/4 cho zone plate). Test giữ mức chặn hồi quy 10.0 cho hai chart này, không phải ngưỡng AC. Cần Imaging chốt: định nghĩa mask/ngưỡng cho RCD, hay sửa thuật toán (qua CHG).
+- **Câu hỏi mở (T-P03-07): cách hiểu "kẹp ±25% biên" (plan §3.2 bước 3).** Đang dùng `[min − ¼(max − min), max + ¼(max − min)]`; cách hiểu khác `[0.75·min, 1.25·max]` chênh ≤ 0.1 dB trên proxy (bảng §3). Cần Imaging xác nhận trước T-P03-08 (GPU phải cùng công thức).
 - **Lưu ý cho T-P03-09b (từ T-P03-14):** `Markesteijn` chưa có đường M3 trong `demosaic.rs` (ngoài `Files` của T-P03-14); thứ tự pass mẫu là `Mk3::run` trong `tests/demosaic_mk3.rs`. Tạo pipeline green/RB cho mỗi lô 2 hướng bằng hằng `dir_base` = 0, 2, 4, 6 và `green` 2 layer (bit-identical với chạy 8 hướng: `m3_direction_batches_are_bit_identical`). VRAM tính tay, chưa đo: 116 B/px ≈ 36.4 MB/tile 560² khi ảnh ra là `rgba16float` (sau `finalize`), 124 B/px ≈ 38.9 MB nếu giữ `rgba32float` như `encode_m1` hiện nay, tức vượt 36 MB (spec §5).
 - **Lưu ý cho T-P03-14 (từ T-P03-13), đã xử lý:**
   - `dirs` là `rgba16float` (plan §4) nên giá trị lưu thật có thêm sai số làm tròn f16 (tới 2.4e-4 ở [0.5, 1)); vì vậy `mk_green_refine` lấy chênh màu từ `green` f32, không đọc `dirs`, và `mk_rb_dirs` chỉ chạy một lần sau lượt cuối.
@@ -85,4 +113,4 @@ QA: ___  Tech Lead: ___  Imaging: ___  PM: ___
 - [ ] Legal ký quy trình clean-room RCD + HQ (Menon 2007); mọi PR thuật toán có "Nguồn tham khảo" (Q-P03-01/-02)
 - [ ] Alias `amaze`→`hq` khi nạp sidecar có test migration (Q-P03-01)
 - [ ] GT-24 chỉ ảnh tự chụp/CC0, license ghi đủ trong testdata (Q-P03-10)
-- [ ] Black bias N01 đo ở T-P03-02, báo trong §3 (Q-P03-11)
+- [x] Black bias N01 đo ở T-P03-07 (T-P03-02 chưa có N01), báo trong §3 (Q-P03-11)
