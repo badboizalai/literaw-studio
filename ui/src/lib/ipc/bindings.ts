@@ -16,6 +16,20 @@ export const commands = {
 	 */
 	appPing: (options?: InvokeOptions) => typedError<string, IpcError_Serialize>(__TAURI_INVOKE("app_ping", undefined, options)),
 	/**
+	 * Version and machine info, the first call of the UI bootstrap.
+	 * 
+	 * # Errors
+	 * Never fails today; the `IpcError` type fixes the wire contract.
+	 */
+	appGetInfo: (options?: InvokeOptions) => typedError<AppInfo_Serialize, IpcError_Serialize>(__TAURI_INVOKE("app_get_info", undefined, options)),
+	/**
+	 * What the core still holds, for resync after a webview reload.
+	 * 
+	 * # Errors
+	 * Never fails today; the `IpcError` type fixes the wire contract.
+	 */
+	appGetState: (options?: InvokeOptions) => typedError<AppState, IpcError_Serialize>(__TAURI_INVOKE("app_get_state", undefined, options)),
+	/**
 	 * Cancels an active or queued job via its `CancellationToken` (REQ-F04-11).
 	 * 
 	 * # Errors
@@ -133,9 +147,41 @@ export const tauriEvents = {
 };
 
 /* Types */
+export type AppInfo = AppInfo_Serialize | AppInfo_Deserialize;
+
+export type AppInfo_Deserialize = {
+	version: string,
+	apiVersion: string,
+	/**  Short git sha, `"dev"` outside CI. */
+	build: string,
+	os: string,
+	gpu?: GpuInfo | null,
+	aiProviders: string[],
+	cpuCores: number,
+	ramMb: number,
+};
+
+export type AppInfo_Serialize = {
+	version: string,
+	apiVersion: string,
+	/**  Short git sha, `"dev"` outside CI. */
+	build: string,
+	os: string,
+	gpu: GpuInfo | null,
+	aiProviders: string[],
+	cpuCores: number,
+	ramMb: number,
+};
+
 /**  Emitted when the active UI locale changes (SPEC-F05). */
 export type AppLocaleChanged = {
 	locale: string,
+};
+
+export type AppState = {
+	openSessions: SessionBrief[],
+	runningJobs: JobBrief[],
+	safeMode: boolean,
 };
 
 export type AvifBits = "8" | "10";
@@ -226,6 +272,14 @@ export type Format_Serialize = { kind: "jpeg"; quality: number; subsampling: Sub
 /**  Only valid with feature `export-avif` and `colorSpace` ∈ {srgb, displayP3} (REQ-P12-07). */
 { kind: "avif"; quality: number; bits: AvifBits };
 
+export type GpuInfo = {
+	name: string,
+	vendor: string,
+	backend: string,
+	vramMb: number,
+	f16: boolean,
+};
+
 export type IpcError = IpcError_Serialize | IpcError_Deserialize;
 
 export type IpcError_Deserialize = {
@@ -246,6 +300,15 @@ export type IpcError_Serialize = {
 	recoverable: boolean,
 	/**  Log/diagnostics only, already scrubbed; the UI must not show it. */
 	detail?: string,
+};
+
+/**  Compact snapshot of an active job (used by `JobRegistry::list` and `AppState`). */
+export type JobBrief = {
+	jobId: JobId,
+	kind: JobKind,
+	state: JobState,
+	done: number,
+	total: number,
 };
 
 /**  Terminal event for a job stopped after cancellation (REQ-F04-11). */
@@ -479,6 +542,12 @@ export type ResizeSpec_Serialize = {
 	/**  BR-022. */
 	allowUpscale: boolean,
 	dpi: number,
+};
+
+export type SessionBrief = {
+	sessionId: string,
+	imageId: string,
+	paramsVersion: number,
 };
 
 /**  Emitted when user settings change; carries only JSON Pointer paths (CHG-009). */

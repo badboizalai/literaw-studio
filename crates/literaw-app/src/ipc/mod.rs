@@ -7,6 +7,7 @@ pub mod geom;
 pub mod guard;
 pub mod jobs;
 pub mod look;
+pub mod version;
 
 use tauri_specta::{
     Builder, Commands, ErrorHandlingMode, Events, collect_commands, collect_events,
@@ -17,6 +18,8 @@ use tauri_specta::{
 pub fn commands() -> Commands<tauri::Wry> {
     collect_commands![
         commands::app_ping,
+        version::app_get_info,
+        version::app_get_state,
         commands::job_cancel,
         commands::exp_preset_list,
         commands::exp_preset_save,

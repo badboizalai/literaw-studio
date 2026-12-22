@@ -113,7 +113,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-INT-IPC-010, TC-INT-IPC-011, TC-UNIT-IPC-007 (bump check)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #198)
 
 ## T-F04-11 — Contract test: mọi ErrorCode có key vi/en
 - **Refs:** REQ-F04-05, AC-F04-04

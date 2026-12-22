@@ -6,8 +6,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use literaw_app::ipc::jobs::JobRegistry;
+use literaw_app::ipc::version::SessionRegistry;
 use literaw_io::sidecar::SidecarWriter;
-use tauri::RunEvent;
+use tauri::{Manager, RunEvent};
 
 use literaw_telemetry::crash::{
     MonitorMode, parse_monitor_arg, resolve_crash_dir, run_crash_monitor,
@@ -50,6 +52,11 @@ fn main() {
     let builder = literaw_app::ipc::builder();
     let app = match tauri::Builder::default()
         .manage(writer.clone())
+        .manage(SessionRegistry::default())
+        .setup(|app| {
+            app.manage(JobRegistry::new(app.handle().clone()));
+            Ok(())
+        })
         .invoke_handler(builder.invoke_handler())
         .build(tauri::generate_context!())
     {
