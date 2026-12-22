@@ -1,6 +1,7 @@
 //! SPEC-P08 T-P08-01: bản ghi thư viện LUT (`luts/index.json`, schema `lut_record.v1`).
 
 pub mod cube;
+pub mod lutbin;
 
 /// Không gian đầu vào của LUT (thuộc bản ghi thư viện, không thuộc DevelopParams).
 #[derive(
