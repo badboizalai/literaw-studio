@@ -79,7 +79,7 @@ status: Active
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-OPT-002
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #177; R_n/R_n_vig theo Q-P10-01, xác minh ảnh thật V-P10-Q01 còn chờ T-P10-18; hằng s_auto 256/30 cục bộ trong interp.rs, chưa vào GeomConsts)
 
 ## T-P10-08 — `GeomMap` V↔S (frames, Newton, TCA kênh), `source_bbox`, IPC `geom_map_view_to_source`/`geom_map_source_to_view`
 - **Refs:** REQ-P10-15, REQ-P10-16, AC-P10-09, plan §2.2, §2.10

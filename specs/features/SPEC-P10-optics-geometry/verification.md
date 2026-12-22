@@ -11,7 +11,7 @@ date:
 |---|---|---|---|---|
 | AC-P10-01 | REQ-P10-01 | TC-UNIT-OPT-001 | Một phần (parser + tệp độc xanh; chưa có DB chính thức để đối chiếu số lens, chưa fuzz đủ 1 h, chưa đo ≤ 300 ms) | `cargo test -p literaw-core --test lensdb` (6 pass, Linux, DB tổng hợp); `cargo +nightly fuzz run lensdb_parse` 2 × 300 s, không crash |
 | AC-P10-02 | REQ-P10-02 | TC-INT-OPT-001 | Một phần (bảng EXIF tổng hợp 200 dòng xanh; LENS-SET thật chờ T-P10-14) | `cargo test -p literaw-core --test lens_matcher` (5 pass, Linux); `cargo test -p literaw-app` (`lens_list_filters_by_mount_and_query`) |
-| AC-P10-03 | REQ-P10-03, -04, -05 | TC-UNIT-OPT-002 | Chưa chạy | |
+| AC-P10-03 | REQ-P10-03, -04, -05 | TC-UNIT-OPT-002 | Pass (T-P10-07, Linux; R_n/R_n_vig theo Q-P10-01 — xác minh ảnh thật V-P10-Q01 còn chờ) | `cargo test -p literaw-core --test optics_models` (8 pass): eval/deriv 3 mô hình × r × s ∈ {0, ½, 1, 2}, nội suy distortion/TCA 2 mốc (+ khác mô hình ⇒ gần nhất), lưới vignette (f, log2 N, 1/d) thiếu chiều, R_n/R_n_vig, `s_auto` — khớp tham chiếu Python độc lập `tools/ref/lens_models.py` ≤ 1e-6; s = 0 đồng nhất, s = 2 = 2× lệch; `TcaModel::None` (ca = false) kênh trùng nhau |
 | AC-P10-04 | REQ-P10-06 | TC-GOLD-OPT-001 | Chưa chạy | |
 | AC-P10-05 | REQ-P10-07 | TC-UNIT-OPT-003 | Chưa chạy | |
 | AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Pass (CPU/tham số; chưa kiểm render) | `cargo test -p literaw-core --test geom_orientation --test geom_crop`; `cargo test -p literaw-app` (`geom_rotate`: 1 entry History mỗi lần) |
