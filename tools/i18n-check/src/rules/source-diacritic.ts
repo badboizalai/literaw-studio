@@ -34,7 +34,7 @@ export const DEFAULT_IGNORE = [
   "**/*.stories.*",
 ];
 
-const SKIP_DIRS = new Set(["node_modules", ".git", "target", "dist", ".svelte-kit", "build"]);
+const SKIP_DIRS = new Set(["node_modules", ".git", "target", "dist", ".svelte-kit", "build", ".i18n-build"]);
 
 function globToRegex(glob: string): RegExp {
   let re = "^";
