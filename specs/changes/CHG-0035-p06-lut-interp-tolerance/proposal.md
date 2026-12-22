@@ -2,8 +2,8 @@
 id: CHG-0035
 title: Dung sai giữa mẫu của LUT 4096 (AC-P06-06) chỉ áp khi độ cong bị chặn
 spec: SPEC-P06
-status: Draft
-owner: Imaging Lead (chờ duyệt)
+status: Approved
+owner: Imaging Lead (duyệt theo ủy quyền chủ dự án, 2026-12-22)
 ---
 # CHG-0035 — REQ-P06-07 / AC-P06-06: ≤ 2e-4 giữa các điểm mẫu không đạt được với LUT 4096
 
@@ -30,12 +30,12 @@ Sai số tại điểm mẫu `q_i` (≤ 1e-5) và ngoại suy ngoài [0, 1] đ�
 ## Ảnh hưởng
 REQ-P06-07, AC-P06-06, plan §2.7, TC-UNIT-CURVE-006, T-P06-05 (và các task phụ thuộc nó). Không đổi API, kích thước LUT, layout GPU.
 
-## Delta đề xuất
+## Delta (đã duyệt 2026-12-22)
 ### MODIFIED
-- REQ-P06-07 / AC-P06-06: LUT khớp đánh giá trực tiếp ≤ 1e-5 tại `q_i`; giữa các mẫu ≤ 2e-4 **trên các ô có sup|L''| ≤ 1e4**. Test ước lượng bằng sai phân bậc hai của LUT quanh ô: chỉ đòi 2e-4 khi `max |L[k−1] − 2L[k] + L[k+1]| ≤ 6e-4` (k = i, i+1).
+- REQ-P06-07 / AC-P06-06: LUT khớp đánh giá trực tiếp ≤ 1e-5 tại `q_i`; giữa các mẫu ≤ 2e-4 **trên các ô có sup|L''| ≤ 2e4**, đo bằng sai phân bậc hai của đánh giá trực tiếp trong ô (bước h/32). Theo h²/8·sup|L''| ≤ 1,5e-4 nên luôn đạt. Tiêu chí ban đầu (sai phân của chính LUT ≤ 6e-4) bị bỏ khi duyệt: đường cong gãy hoặc đổi độ cong trong lòng ô không lộ ra ở điểm mẫu (phản ví dụ 2,56e-4 và 2,40e-4).
+- Bổ sung khi duyệt: đường cong chỉnh ảnh thông thường phải đạt 2e-4 ở mọi ô, không ngoại lệ (`everyday_curves_meet_the_bound_everywhere`).
 - Plan §2.7: bỏ câu "khoảng cách tối thiểu 0,01 đủ đạt 2e-4".
 
-Đã chạy thử tiêu chí này (tạm, không commit): 1000 đường cong × 100 điểm × 3 kênh đạt. Ngưỡng 1,55e-3 (|L''| ≤ 2,6e4) không đạt (2,09e-4) vì sai phân bậc hai ước lượng thấp |L''|.
 
 ## Rủi ro & phương án lui
 - Đường cong rất dốc (đoạn ~0,01) có thể lệch tới vài mức 8-bit (p99 bảng trên) so với công thức; zigzag cực đoan lệch lớn hơn nhiều. Preview và export dùng cùng LUT nên vẫn nhất quán.

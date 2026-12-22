@@ -78,6 +78,46 @@ fn identity_and_extrapolation() {
     }
 }
 
+/// sup|L''| trong ô LUT chứa `q`, đo bằng sai phân bậc hai của đánh giá trực tiếp (bước h/32).
+fn max_curvature(c: &CurveResolved, ch: usize, q: f32) -> f64 {
+    let step = 1.0 / 4095.0 / 32.0;
+    let cell = (f64::from(q) * 4095.0).floor().min(4094.0) / 4095.0;
+    let l = |k: i32| c.eval_channel(ch, cell + f64::from(k) * step);
+    (0..=32)
+        .map(|k| (l(k - 1) - 2.0 * l(k) + l(k + 1)).abs() / (step * step))
+        .fold(0.0, f64::max)
+}
+
+// TC-UNIT-CURVE-006 (CHG-0035): đường cong chỉnh ảnh thông thường đạt 2e-4 ở mọi ô, không ngoại lệ.
+#[test]
+fn everyday_curves_meet_the_bound_everywhere() {
+    let mut full = Curve {
+        rgb: pts255(&[(0, 0), (64, 48), (128, 132), (192, 212), (255, 255)]),
+        r: pts255(&[(0, 8), (128, 136), (255, 250)]),
+        b: pts255(&[(0, 20), (128, 122), (255, 235)]),
+        lift_blacks: 40,
+        ..Curve::default()
+    };
+    full.parametric.highlights = -60;
+    full.parametric.shadows = 60;
+    let cream = Curve {
+        rgb: pts255(&[(0, 15), (64, 70), (192, 200), (255, 250)]),
+        ..Curve::default()
+    };
+    for p in [full, cream] {
+        let c = resolve(&p);
+        let lut = c.bake();
+        for ch in 0..3 {
+            for k in 0..=40_000_u16 {
+                let q = f32::from(k) / 40_000.0;
+                let got = f64::from(lut_lookup(&lut[..], ch, q));
+                let err = (got - c.eval_channel(ch, f64::from(q))).abs();
+                assert!(err <= 2e-4, "ch={ch} q={q} err={err}");
+            }
+        }
+    }
+}
+
 /// Điểm ngẫu nhiên: x cách nhau ≥ 0,01 như editor (plan §2.7); rỗng = đồng nhất.
 fn arb_points() -> impl Strategy<Value = CurvePoints> {
     let pts = prop::collection::btree_map(0u8..=100, 0.0f32..=1.0, 2..=16).prop_map(|m| {
@@ -123,7 +163,11 @@ proptest! {
             for &q in &qs {
                 let got = f64::from(lut_lookup(&lut[..], ch, q));
                 let err = (got - c.eval_channel(ch, f64::from(q))).abs();
-                prop_assert!(err <= 2e-4, "ch={ch} q={q} err={err}");
+                // CHG-0035: err <= h²/8·sup|L''|, so 2e-4 is only required where the curve bends that little.
+                prop_assert!(
+                    err <= 2e-4 || max_curvature(&c, ch, q) > 2e4,
+                    "ch={ch} q={q} err={err}"
+                );
             }
             // Ngoại suy liên tục tại 0 và 1, theo hệ số góc đoạn cuối.
             for (edge, out, n) in [(0.0_f32, -0.1_f32, 0), (1.0, 1.1, LUT_SIZE - 2)] {
