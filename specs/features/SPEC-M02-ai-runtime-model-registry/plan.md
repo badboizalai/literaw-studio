@@ -19,7 +19,7 @@ version: 0.2
 | 13 Quy trình | ✔ | ADR-013 Accepted (có điều kiện) — Q1; schema v2 qua CHG vào SPEC-F00 ở T-M02-01 trước khi sửa schema — Q2 |
 
 ## 2. Thiết kế
-### 2.1 Thành phần (C4 component — crate `literaw-ai`, trait ở `literaw-core`)
+### 2.1 Thành phần (C4 component — crate `literaw-ai`; trait ở `literaw-ai::runtime`, re-export `literaw-core::ai`)
 ```mermaid
 flowchart TD
   subgraph app[literaw-app]
@@ -48,7 +48,7 @@ flowchart TD
   M03[SPEC-M03 FaceAnalyzer] --> SVC
   M04[SPEC-M04 PersonParser] --> SVC
 ```
-- **Trait ở `literaw-core`** để M03/M04 test bằng mock backend (không cần GPU) — 01_REPO_STRUCTURE §3.
+- **Trait ở `literaw-ai::runtime`** (`literaw-core::ai` re-export, CHG-0037) để M03/M04 test bằng mock backend (không cần GPU) — 01_REPO_STRUCTURE §3.
 - **`unsafe`** chỉ trong `literaw-ai::provider::dxgi` (COM DXGI) và nơi `ort` yêu cầu; mỗi chỗ có `// SAFETY:`.
 
 ### 2.2 Luồng nạp model (ensure → session)
@@ -92,6 +92,7 @@ sequenceDiagram
 
 ### 2.5 Chọn provider & fallback
 ```
+// adapter pipeline đã biết hoặc người dùng chọn adapter: [DmlGpu(adapter đó), Cpu] (CHG-0037)
 providers_auto = [DmlGpu(dGPU lớn nhất), DmlGpu(iGPU), Cpu]        // ADR-013; DmlGpu chỉ khi entry.requirements.providers ∋ "directml" (DEC-052)
 filter: bỏ adapter trong blocklist(vendor_id, device_id, driver_range) ; bỏ adapter WARP/"Microsoft Basic Render" (trừ CI test)
 for each (prov, prec) in candidates(model):           // prec: fp16 chỉ cho DmlGpu nếu model có file fp16 & tier ≥ B & !force_fp32 (mặc định true), rồi fp32; Cpu luôn fp32
@@ -102,7 +103,7 @@ for each (prov, prec) in candidates(model):           // prec: fp16 chỉ cho Dm
 error: E_AI_FAILED{reason:'provider'} (không xảy ra với CPU EP trừ lỗi model)
 ```
 - Canary: input cố định sinh xác định từ `io.canary.seed` (PCG32 → tensor), so output với `io.canary.expected_sha256_fp32` (CPU bit-exact) **hoặc** thống kê (`mean`, `max_abs` so CPU tham chiếu tính tại chỗ lần đầu) với `tol` (fp16: max_abs ≤ 1e-2 cho logits, landmark ≤ 0,5 px trên 256²). Đề xuất dùng so-với-CPU-tại-chỗ (không phụ thuộc bản CPU EP).
-- `ai-health.json`: `{driver_version, adapter_luid_hash, model_id@ver, prec, status: pending|ok|bad, at}`; ghi `pending` (fsync) trước khi tạo session GPU/canary, đổi `ok`/`bad` sau; `pending` còn lại lúc khởi động = crash native ⇒ coi là `bad` (Q9); reset khi driver đổi; nút "Thử lại GPU" trong Cài đặt.
+- `ai-health.json`: `{vendor_id, device_id, driver_version, model_id@ver, prec, status: pending|ok|bad, at, adapter}` (khớp theo năm trường đầu; `adapter` chỉ để chẩn đoán — CHG-0037); ghi `pending` (fsync) trước khi tạo session GPU/canary, đổi `ok`/`bad` sau; `pending` còn lại lúc khởi động = crash native ⇒ coi là `bad` (Q9); reset khi driver đổi; nút "Thử lại GPU" trong Cài đặt.
 - Runtime fault (REQ-M02-13): bắt `Err`/NaN (scan output `is_finite`, SIMD) → chạy lại CPU một lần → phát `ai://runtime-changed` → đánh dấu `degraded` cho phiên.
 - `catch_unwind` bao quanh `run` ở `InferenceService` (panic Rust trong binding) → `E_AI_FAILED{reason:'panic'}`; crash native trong driver: chấp nhận rủi ro ở 1.0 (worker process AI = IMP-AI-013, v1.1), giảm bằng CPU mặc định (DEC-052) + blocklist + `pending` trong `ai-health.json` (Q9).
 - Thread: `ai-pool` = 1 luồng điều phối + ORT intra-op; DirectML dùng queue riêng (04_AI §4). Nếu `render-thread` báo frame > 50 ms khi AI chạy → hạ ưu tiên job nền (tín hiệu từ P02 `RenderScheduler`).
@@ -129,7 +130,7 @@ error: E_AI_FAILED{reason:'provider'} (không xảy ra với CPU EP trừ lỗi 
 | Kiểm | `onnx.checker`, `onnxruntime` (Python) | Apache-2.0 / MIT | |
 | Reference | `ai-edge-litert` / `tflite-runtime` | Apache-2.0 **?** | Parity |
 - Môi trường: venv riêng, `requirements.lock` với `--require-hashes`, chạy `python -I`; tooling **không phân phối**.
-- Workflow `model-qa.yml` (DEC-006 bổ sung tên; Q trong tasks): nightly + PR chạm `models/**`: chuyển đổi lại → so số học với file trong lock (parity ngưỡng F03 §5) → canary CPU + WARP → model-qa metrics (accuracy set chỉ chạy trên runner tự host có dữ liệu RESTRICTED — `07_TEST_DATA_MANAGEMENT` §6; CI công khai chỉ dùng ảnh tổng hợp/CC0).
+- Workflow `model-qa.yml` (DEC-006 bổ sung tên; Q trong tasks): nightly + PR chạm `models/**`: chuyển đổi lại → so số học với file trong lock (parity ngưỡng F03 §5) → canary CPU, WARP rơi về CPU → model-qa metrics (accuracy set chỉ chạy trên runner tự host có dữ liệu RESTRICTED — `07_TEST_DATA_MANAGEMENT` §6; CI công khai chỉ dùng ảnh tổng hợp/CC0).
 - Phát hành: job `release.yml` (bước `models`): upload file vào R2 `literaw-models` theo `v1/<id>/<version>/<file>` (bất biến, `Cache-Control: public, max-age=31536000, immutable`), ký `models.lock.json` bằng khóa `MODELS_SIGNING_KEY` (environment `release`, reviewer bắt buộc), tăng `lock_seq`.
 
 ## 3. Contracts

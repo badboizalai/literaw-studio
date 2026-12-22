@@ -73,12 +73,12 @@ flowchart LR
 ## T-M02-06 — `ProviderSelector` (DXGI enum, blocklist, ai-health) + `OrtBackend` (DirectML/CPU) + canary
 - **Refs:** REQ-M02-11, REQ-M02-12, REQ-M02-18, REQ-M02-22, REQ-M02-25, AC-M02-07, AC-M02-08, ADR-013
 - **Depends:** T-M02-03 (ADR-013 Accepted có điều kiện — Q1)
-- **Files:** `crates/literaw-ai/src/provider/{mod,dxgi,blocklist,health}.rs`, `crates/literaw-ai/src/backend/ort_backend.rs`, `crates/literaw-ai/tests/provider.rs`
+- **Files:** `crates/literaw-ai/Cargo.toml`, `crates/literaw-ai/src/lib.rs`, `crates/literaw-ai/src/backend/mod.rs`, `crates/literaw-ai/src/provider/{mod,dxgi,blocklist,health}.rs`, `crates/literaw-ai/src/backend/ort_backend.rs`, `crates/literaw-ai/tests/provider.rs`
 - **Mô tả:** Liệt kê adapter qua DXGI (`windows` crate, `unsafe` có SAFETY), bỏ WARP/Basic Render (trừ cfg test), áp blocklist, đọc/ghi `ai-health.json` (ghi `pending` trước tạo session GPU, `pending` sót lúc khởi động = `bad` — Q9); `ort =2.0.0-rc.15` (`default-features=false`, `std`, `load-dynamic`, `api-24`, `directml` chỉ Windows) + ORT 1.24.4 + DirectML 1.15.4 (ADR-013, DEC-008); DirectML chỉ khi `requirements.providers ∋ directml`, mặc định CPU fp32 (DEC-052); session options: không custom op, threads `clamp(cores−1,1,8)`, optimization `Level3`, deterministic CPU; canary so-với-CPU-tại-chỗ; fp16 (chỉ DML, `force_fp32=false`)→fp32→CPU. Port từ harness F03 (`spikes/ai-bench`) đã review, không copy mã spike chưa review.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-AIRT-005 (mock adapters: dGPU+iGPU, chỉ iGPU, blocklisted, health bad, health `pending` sót, entry chỉ `cpu`, force_fp32, pref cpu → bảng thứ tự kỳ vọng); TC-INT-AIRT-007 (Windows có GPU, nightly self-hosted)
-- **DoD:** [ ] chạy trên WSL (CPU) và `windows-latest` (WARP chỉ test) · [ ] log provider/node-per-EP mức debug
-- **Trạng thái:** Blocked (chờ duyệt CHG-0037)
+- **DoD:** [ ] chạy trên WSL (CPU) và `windows-latest` (WARP: chỉ kiểm tra rơi về CPU) · [ ] log provider/node-per-EP mức debug
+- **Trạng thái:** Todo (CHG-0037 đã duyệt)
 
 ## T-M02-07 — Fault injection + fallback runtime + `catch_unwind` + `ai://runtime-changed`
 - **Refs:** REQ-M02-13, AC-M02-08, TC-INT-AI-007
@@ -114,7 +114,7 @@ flowchart LR
 - **Refs:** REQ-M02-20, AC-M02-12, FR-177, REQ-P02-28, DEC-069
 - **Depends:** T-M02-09, T-P02-18 (`AiCachePort`, `CacheKey`)
 - **Files:** `crates/literaw-ai/src/cache/{mod,index}.rs`, `crates/literaw-ai/tests/cache.rs`
-- **Mô tả:** `impl literaw_core::graph::AiCachePort` — khóa do P02 tính (không tự tính khóa); header 64 byte; zstd 3; index SQLite chung; temp+rename; LRU theo bytes; `purge_all`.
+- **Mô tả:** `impl literaw_core::graph::AiCachePort` (đặt phần `impl` trong `literaw-core`, lưu trữ ở `literaw-ai` — CHG-0037) — khóa do P02 tính (không tự tính khóa); header 64 byte; zstd 3; index SQLite chung; temp+rename; LRU theo bytes; `purge_all`.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-AIRT-003 (khóa P02 độc lập DevelopParams; đổi model version → miss, đổi provider/precision → hit (DEC-069); LRU; file hỏng → miss không panic)
 - **DoD:** [ ] fuzz 5 phút parser header (cargo-fuzz)
