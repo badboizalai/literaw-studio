@@ -1,6 +1,7 @@
 //! Typed IPC events, 16 KB payload check, and per-session monotonic version tracking
 //! (SPEC-F04: REQ-F04-07, REQ-F04-08, REQ-F04-09; CHG-010).
 
+pub use literaw_core::params::ChangeSource;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::HashMap;
@@ -27,19 +28,6 @@ pub const REGISTERED_EVENT_NAMES: &[&str] = &[
 #[serde(rename_all = "camelCase")]
 pub struct ParamsVersion {
     pub params_version: u32,
-}
-
-/// Origin of a develop parameter mutation (`dev://params-changed`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "lowercase")]
-pub enum ChangeSource {
-    Ui,
-    Undo,
-    Redo,
-    Preset,
-    Auto,
-    Snapshot,
-    Reset,
 }
 
 /// Emitted when develop parameters change for an open session (REQ-F04-07).

@@ -1,18 +1,18 @@
 //! `apiVersion` handshake and webview resync (SPEC-F04 REQ-F04-13/15/20).
 
-use super::error::IpcError;
-use super::events::SessionVersions;
+use super::error::{ErrorCode, IpcError};
 use super::jobs::{JobBrief, JobRegistry};
+use crate::session::edit_session::EditSession;
 use literaw_core::memory::MachineInfo;
 use literaw_core::pyramid::level::GpuTier;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::BTreeMap;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// Semver of the IPC contract. Bump the minor when `ipc-schema.json` gains something, the major
 /// on a breaking change (pre-1.0: minor). `UI_API_VERSION` in `client.ts` must match.
-pub const API_VERSION: &str = "0.1.0";
+pub const API_VERSION: &str = "0.2.0";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -55,39 +55,45 @@ pub struct AppState {
 }
 
 /// Open edit sessions, held by the core so they outlive a webview reload.
-#[derive(Debug, Default)]
+#[derive(Default)]
 pub struct SessionRegistry {
-    /// `session_id -> image_id`.
-    open: Mutex<BTreeMap<String, String>>,
-    pub versions: SessionVersions,
+    open: Mutex<BTreeMap<String, Arc<EditSession>>>,
 }
 
 impl SessionRegistry {
-    pub fn open(&self, session_id: impl Into<String>, image_id: impl Into<String>) {
-        self.open
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert(session_id.into(), image_id.into());
+    fn lock(&self) -> MutexGuard<'_, BTreeMap<String, Arc<EditSession>>> {
+        self.open.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    pub fn open(&self, session: EditSession) {
+        self.lock()
+            .insert(session.id().to_owned(), Arc::new(session));
+    }
+
+    /// # Errors
+    /// `E_NOT_FOUND` if no such session is open.
+    pub fn get(&self, session_id: &str) -> Result<Arc<EditSession>, IpcError> {
+        self.lock()
+            .get(session_id)
+            .cloned()
+            .ok_or_else(|| IpcError::new(ErrorCode::NotFound))
+    }
+
+    /// Forgets the session and cancels its renders.
     pub fn close(&self, session_id: &str) {
-        self.open
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .remove(session_id);
-        self.versions.remove(session_id);
+        if let Some(session) = self.lock().remove(session_id) {
+            session.scheduler().cancel_all();
+        }
     }
 
     #[must_use]
     pub fn briefs(&self) -> Vec<SessionBrief> {
-        self.open
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .iter()
-            .map(|(session_id, image_id)| SessionBrief {
-                session_id: session_id.clone(),
-                image_id: image_id.clone(),
-                params_version: self.versions.current(session_id),
+        self.lock()
+            .values()
+            .map(|session| SessionBrief {
+                session_id: session.id().to_owned(),
+                image_id: session.image_id().to_owned(),
+                params_version: session.version(),
             })
             .collect()
     }
@@ -150,7 +156,8 @@ pub fn app_get_state(
 mod tests {
     use super::*;
     use crate::ipc::jobs::{JobEvent, JobEventSink, JobKind};
-    use std::sync::Arc;
+    use literaw_core::graph::Roi;
+    use literaw_core::params::{DevelopParams, ParamStore, SourceKind};
 
     struct NoopSink;
     impl JobEventSink for NoopSink {
@@ -162,9 +169,31 @@ mod tests {
     fn sessions_and_jobs_survive_a_second_read() {
         let sessions = SessionRegistry::default();
         let jobs = JobRegistry::with_sink(Arc::new(NoopSink));
-        sessions.open("s1", "img1");
-        for _ in 0..20 {
-            let _ = sessions.versions.next("s1");
+        let view = Roi {
+            x: 0,
+            y: 0,
+            w: 64,
+            h: 64,
+        };
+        let store = ParamStore::new(DevelopParams::default(), SourceKind::Raw);
+        let (history, _changes) = std::sync::mpsc::channel();
+        sessions.open(EditSession::new(
+            "s1",
+            "img1",
+            store,
+            (view, 1),
+            history,
+            |_| {},
+        ));
+        let session = sessions.get("s1").expect("open");
+        for shadows in 1..=20 {
+            session
+                .set_params(
+                    &serde_json::json!({"tone": {"shadows": shadows}}),
+                    None,
+                    None,
+                )
+                .expect("valid patch");
         }
         let job = jobs.start(JobKind::Scan);
 
@@ -176,7 +205,7 @@ mod tests {
         drop(job);
         sessions.close("s1");
         assert!(app_state(&sessions, &jobs).open_sessions.is_empty());
-        assert_eq!(sessions.versions.current("s1"), 0);
+        assert!(sessions.get("s1").is_err());
     }
 
     #[test]
@@ -189,7 +218,7 @@ mod tests {
     // TC-UNIT-IPC-007 (bump check): the wire surface cannot change silently.
     #[test]
     fn schema_change_requires_api_version_bump() {
-        const SNAPSHOT: (&str, u64) = ("0.1.0", 9_912_417_977_578_473_338);
+        const SNAPSHOT: (&str, u64) = ("0.2.0", 10_786_895_403_272_014_863);
         let schema =
             include_str!("../../../../specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json");
         // FNV-1a, ignoring CR so a Windows checkout hashes the same.
