@@ -23,8 +23,8 @@ date:
 | AC-U04-10 | REQ-U04-14 | TC-UNIT-VIEW-009 | Chưa chạy | |
 | AC-U04-11 | REQ-U04-15 | TC-UNIT-VIEW-010, TC-INT-VIEW-002 | Chưa chạy | |
 | AC-U04-12 | REQ-U04-16, -17 | TC-UNIT-VIEW-011, TC-INT-VIEW-003, TC-E2E-VIEW-004, TC-E2E-011 | Chưa chạy | |
-| AC-U04-13 | REQ-U04-18 | TC-UNIT-VIEW-012 | Chưa chạy | |
-| AC-U04-14 | REQ-U04-19 | TC-UNIT-VIEW-013 | Chưa chạy | |
+| AC-U04-13 | REQ-U04-18 | TC-UNIT-VIEW-012 | Đạt | `pnpm test` (ui/tests/canvas/toolHost) |
+| AC-U04-14 | REQ-U04-19 | TC-UNIT-VIEW-013 | Một phần: canvas (khung P + tối 60 %) đạt; chưa nối `geom_view_map` (T-U04-06) và công cụ Crop (T-U03-14) | `pnpm test` (ui/tests/canvas/toolHost) |
 | AC-U04-15 | REQ-U04-20 | TC-UNIT-VIEW-014, TC-E2E-012 | Một phần: TC-UNIT-VIEW-014 đạt; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
 | AC-U04-16 | REQ-U04-21, -22 | TC-UNIT-VIEW-015, TC-E2E-021, TC-E2E-013 | Một phần: phần canvas của TC-UNIT-VIEW-015 đạt (`role=img`, `aria-label` theo zoom/locale, axe); thanh chia và phím tắt ở T-U04-04/-07; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
 | AC-U04-17 | REQ-U04-23 | TC-PERF-VIEW-003 | Chưa chạy | |
@@ -58,3 +58,5 @@ date:
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___
+- T-U04-05: `CanvasTool` thêm thành viên tùy chọn `deactivate?()` (AC-U04-13 cần; contract U03 `devui_types.ts` chưa có).
+- T-U04-05 (câu hỏi mở): chưa có IPC yêu cầu core render khung P (chưa crop). `ImageCanvas` nhận `uncropped={width,height,crop,angle}` và `source` từ cha; T-U04-06/T-U03-14 phải cấp.
