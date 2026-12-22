@@ -2,8 +2,8 @@
 id: CHG-0036
 title: SPEC-F05 — cộng thêm tùy chọn emitHelpKeys cho require-help-key và điểm cắm thân HelpTip
 spec: SPEC-F05
-status: Draft
-owner: Tech Lead (chờ duyệt)
+status: Approved
+owner: Tech Lead
 ---
 # CHG-0036 — Phần mở rộng F05 cho SPEC-U05
 
@@ -34,6 +34,6 @@ SPEC-U05 (REQ-U05-14, plan §2; CHG-0030) cần hai điểm mở rộng mà F05 
 - Trong `ui/src` chưa có module nào đăng ký panel hay shortcut (`createPanelRegistry`/`createShortcutRegistry` chưa được gọi), nên dump registry của T-U05-02 chưa có gì để nạp. Đề xuất: `build/shortcuts.json` lấy từ `shortcuts.default.json` (`DEFAULT_SHORTCUTS`); phần `PanelDescriptor.toolKey` để rỗng tới khi có panel đăng ký.
 - `Files` của T-U05-02 thiếu `tools/eslint-plugin-literaw/tests/require-help-key.test.ts`, `pnpm-workspace.yaml` (nếu `tools/help-keys` là package) và contract ở §3; đề xuất bổ sung.
 
-## 5. Trạng thái công việc
+## 5. Quyết định (2026-12-23)
 
-T-U05-02 dừng tại đây: chưa sửa mã F05, chưa viết TC-UNIT-HELP-001. Chờ duyệt.
+Duyệt §2, §3 và cả hai đề xuất ở §4. T-U05-02 mở lại (Todo), làm cả phần thân HelpTip nếu T-U05-04 chưa làm.

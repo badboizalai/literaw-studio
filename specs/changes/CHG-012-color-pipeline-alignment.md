@@ -2,7 +2,7 @@
 id: CHG-012
 title: Đồng bộ tài liệu working space Rec.2020, đổi tên `adobe_standard` → `camera_matrix`, ngưỡng NFR-035/FR-045 và hợp đồng P01 ColorData
 spec: SPEC-P04
-status: Draft            # Draft|Review|Approved|Merged|Rejected
+status: Approved            # Draft|Review|Approved|Merged|Rejected
 owner: Imaging/Color Scientist (A/R) · Tech Lead (C) · QA (C) · BA (C) · Legal (C)
 ---
 # CHG-012 — Đồng bộ tài liệu & hợp đồng liên quan SPEC-P04
@@ -64,4 +64,4 @@ Khi chốt Q-P04-01..03 và Q-P04-09 (2026-12-17), phần lớn tài liệu ki�
 - Follow-up (v0.3 / sau 1.0): tiêu thụ `DngColor.analog_balance` và `DngColor.camera_calibration` trong `crates/literaw-color/src/dng.rs`.
 
 ## Duyệt
-PM: ___  Tech Lead: ___  Imaging Lead: ___  QA: ___  Legal: ___
+Tech Lead (chủ dự án ủy quyền), 2026-12-23. Áp dụng ở T-P04-CHG12-01.
