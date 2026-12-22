@@ -1,7 +1,7 @@
 # T-U01-01 spike: đo RAM idle + thời gian tương tác đầu của shell rỗng (WebView2 trên Windows).
 # Cách dùng (PowerShell, máy Windows):  .\idle_ram.ps1 -Exe <đường dẫn literaw-app.exe release> [-Runs 3] [-IdleSeconds 60]
 # Cold = xóa thư mục user-data WebView2 trước khi chạy; warm = chạy lại với cache còn nguyên.
-# Đo: thời gian từ Start-Process đến Process.WaitForInputIdle (proxy cho "tương tác được"),
+# Đo: thời gian từ Start-Process đến khi cửa sổ chính có tiêu đề "LiteRAW Studio" (proxy, KHÔNG phải tương tác thật),
 #     working set tổng (literaw-app + msedgewebview2 thuộc app.literaw.studio) sau IdleSeconds giây không thao tác.
 # Không đo CPU idle và không đo cold thật (cần reboot); ghi rõ trong verification.md.
 param(
@@ -36,7 +36,13 @@ function Invoke-Run([string]$Kind) {
 
   $sw = [System.Diagnostics.Stopwatch]::StartNew()
   $p = Start-Process -FilePath $Exe -PassThru
-  $interactive = $p.WaitForInputIdle(30000)
+  # WaitForInputIdle trả về gần như tức thì khi chưa có cửa sổ nên không dùng làm mốc; mốc = cửa sổ có tiêu đề app.
+  $interactive = $false
+  while ($sw.ElapsedMilliseconds -lt 30000) {
+    $p.Refresh()
+    if ($p.MainWindowTitle -eq 'LiteRAW Studio') { $interactive = $true; break }
+    Start-Sleep -Milliseconds 10
+  }
   $firstMs = $sw.ElapsedMilliseconds
 
   Start-Sleep -Seconds $IdleSeconds
@@ -45,8 +51,8 @@ function Invoke-Run([string]$Kind) {
 
   $result = [ordered]@{
     kind                  = $Kind
-    first_interactive_ms  = $firstMs
-    wait_input_idle_ok    = $interactive
+    window_visible_ms     = $firstMs
+    window_visible_ok     = $interactive
     idle_seconds          = $IdleSeconds
     working_set_total_mb  = $wsMb
     process_count         = $procs.Count
