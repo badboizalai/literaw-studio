@@ -98,7 +98,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-AI-008 (DLL chưa nạp khi idle; unload sau 60 s — dùng clock giả), TC-PERF-AIRT-001 (VRAM/RAM)
 - **DoD:** [ ] RAM idle không đổi (đo ở `win-smoke`)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #259)
 
 ## T-M02-09 — `InferenceService`: hàng đợi ưu tiên, latest-wins, hủy, ai-pool
 - **Refs:** REQ-M02-16, AC-M02-10
