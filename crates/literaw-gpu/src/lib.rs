@@ -11,5 +11,6 @@ pub const CRATE_NAME: &str = "literaw-gpu";
 
 /// Host GPU cho các node pipeline.
 pub mod nodes {
+    pub mod demosaic;
     pub mod detail;
 }
