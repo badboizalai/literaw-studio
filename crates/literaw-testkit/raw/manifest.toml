@@ -1,0 +1,9 @@
+# P01-core download manifest (SPEC-P01 AC-P01-01). Read by tools/fetch-testdata/fetch.py.
+# Only CC0 files: raw.pixls.us `data-unique` (BOM #18) or self-shot.
+# No entries yet: URL and sha256 must be copied from the real source, never typed by hand.
+#
+# [[file]]
+# path = "fuji/x-t4/name.RAF"   # relative to the download directory
+# url = "https://raw.pixls.us/data-unique/..."
+# sha256 = "<64 hex>"
+# license = "CC0-1.0"
