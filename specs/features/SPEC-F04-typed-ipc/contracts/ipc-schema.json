@@ -22,6 +22,16 @@
     },
     {
       "args": [
+        "sessionId",
+        "x",
+        "y",
+        "radius"
+      ],
+      "name": "dev_color_sample",
+      "returns": true
+    },
+    {
+      "args": [
         "sessionId"
       ],
       "name": "dev_get_params",

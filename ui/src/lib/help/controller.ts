@@ -55,6 +55,12 @@ export function createHelpController(opts: HelpOptions = {}) {
     set("l1", key);
     timer = setTimeout(() => showL2(key), o.longMs);
   };
+  const openGuide = () => {
+    if (state.phase !== "l2" || !state.key) return;
+    const key = state.key;
+    close();
+    o.onOpenGuide?.(key);
+  };
   const begin = (key: string) => {
     if (suppressed() || mode !== "on") return;
     if (state.key === key && state.phase !== "idle") return;
@@ -106,7 +112,8 @@ export function createHelpController(opts: HelpOptions = {}) {
       if (k === "Escape") return close();
       const key = state.key ?? hover ?? focused;
       if (!key) return;
-      if (k === "F1") return showL2(key);
+      // DEC-101: second F1 while L2 is showing opens the guide (tier 3).
+      if (k === "F1") return state.phase === "l2" ? openGuide() : showL2(key);
       if (mode === "off") return;
       if (state.phase === "l1" || state.phase === "pending1" || mode === "on") showL2(key);
       else showL1(key); // mode=shift, nothing shown yet
@@ -120,12 +127,7 @@ export function createHelpController(opts: HelpOptions = {}) {
     pressEnd() {
       clearTimeout(pressTimer);
     },
-    openGuide() {
-      if (state.phase !== "l2" || !state.key) return;
-      const key = state.key;
-      close();
-      o.onOpenGuide?.(key);
-    },
+    openGuide,
     close,
     setDragging(v: boolean) {
       dragging = v;
