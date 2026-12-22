@@ -74,8 +74,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-MASK-006 (α tâm nét theo công thức ± 1/1024; L2 vs L0 p99 ≤ 2/255), TC-UNIT-MASK-007 (erase, thứ tự nét, tất định)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] bench báo cáo cho spike · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [x] bench báo cáo cho spike · [x] verification (04_RTM.md không có dòng theo task)
+- **Trạng thái:** Done (PR #266)
 
 ## T-M01-06 — Auto Mask bám biên (guide trung tính)
 - **Refs:** REQ-M01-09, AC-M01-07
