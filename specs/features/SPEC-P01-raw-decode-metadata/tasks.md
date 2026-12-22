@@ -87,7 +87,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-RAW-010, TC-PERF-RAW-002, TC-PERF-RAW-003
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #204)
 
 ## T-P01-09 — Preview bitmap → JPEG q90 (turbojpeg)
 - **Refs:** REQ-P01-04
