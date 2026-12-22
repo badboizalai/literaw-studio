@@ -21,8 +21,13 @@ impl Pchip {
         }
         let xs: Vec<f64> = pts.iter().map(|p| f64::from(p[0])).collect();
         let ys: Vec<f64> = pts.iter().map(|p| f64::from(p[1])).collect();
+        Some(Self::from_knots(xs, ys))
+    }
+
+    /// Nút f64 (x tăng nghiêm ngặt, ≥ 2): parametric cần, f32 làm trùng nút ở vùng rất hẹp.
+    pub(super) fn from_knots(xs: Vec<f64>, ys: Vec<f64>) -> Self {
         let ds = slopes(&xs, &ys);
-        Some(Self { xs, ys, ds })
+        Self { xs, ys, ds }
     }
 
     /// NaN → NaN.

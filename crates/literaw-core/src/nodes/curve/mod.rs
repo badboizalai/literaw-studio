@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::params::Curve;
 
+pub mod parametric;
 pub mod pchip;
 
 pub const CURVE_IMPL_VERSION: &str = "crv-v1.0";
