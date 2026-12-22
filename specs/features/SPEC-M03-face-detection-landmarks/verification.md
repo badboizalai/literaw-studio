@@ -30,6 +30,7 @@ date:
 | AC-M03-10 | 15 | TC-INT-FACE-008 | … | … |
 | AC-M03-11 | 03 | TC-INT-FACE-009, TC-PERF-FACE-001 | … | … |
 | (unit/e2e) | — | TC-UNIT-FACE-002…004, TC-UNIT-FACE-006…007, TC-E2E-FACE-001 | … | … |
+| (T-M03-03) | 07 | TC-UNIT-FACE-006 | Đạt trên canonical model; chờ Imaging duyệt overlay. Chưa đo `iris` < `eye` và `lip_upper ∩ lip_lower` trên 50 mặt eval | `cargo test -p literaw-ai -p gen-landmark-regions`; `testdata/face/regions_overlay.png` |
 
 ## 2. Ngân sách hiệu năng (p95, ms)
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |

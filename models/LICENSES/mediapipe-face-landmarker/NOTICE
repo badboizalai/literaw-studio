@@ -8,3 +8,9 @@ Model cards (Google, "LICENSED UNDER Apache License, Version 2.0"):
 
 LiteRAW status: dev_only (SPEC-F03 spike). Converted to ONNX with tf2onnx (modified form of the original weights).
 Training-dataset licence is not disclosed by Google. Not for redistribution until Legal approval (models.lock.json).
+
+Landmark region tables (crates/literaw-ai/src/face/regions.rs, testdata/face/regions.json)
+Derived from MediaPipe face_mesh_connections.py and canonical_face_model.obj,
+Copyright The MediaPipe Authors, Apache License, Version 2.0 (see LICENSE in this directory).
+Source: https://github.com/google-ai-edge/mediapipe at commit 4cf89a70942ca3252e46ace7e4552f53be9bef2e (v0.10.14);
+unmodified copies in tools/gen-landmark-regions/data/. The derived tables are a modified form.

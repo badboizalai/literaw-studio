@@ -1,0 +1,16 @@
+[package]
+name = "gen-landmark-regions"
+description = "Sinh bảng vùng landmark MediaPipe (SPEC-M03 T-M03-03)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+png = "0.18"
+serde_json = { workspace = true }
+
+[lints]
+workspace = true
