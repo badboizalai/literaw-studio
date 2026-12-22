@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mục đích | Hợp đồng giữa app (`ModelDownloader`, `ModelRegistry`) và hạ tầng phát hành model (R2 `literaw-models`, Terraform 09-devops/04) |
-| Trạng thái | Draft. `{MODELS_HOST}` chờ chốt domain (spec Q3: `models.literaw.app` vs `models.literaw.vn`) |
+| Trạng thái | Approved (CHG-0029). `{MODELS_HOST}` = `models.<var.domain>` lấy từ allowlist `config/<env>.toml` (DEC-029, DEC-141); test/tài liệu dùng `models.literaw.example` tới khi chốt tên (BLK-003) |
 
 ## 1. Layout URL (bất biến, chỉ thêm)
 ```

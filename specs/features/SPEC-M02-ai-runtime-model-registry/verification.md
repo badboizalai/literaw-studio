@@ -6,13 +6,13 @@ date:
 ---
 # Báo cáo kiểm chứng — SPEC-M02 (AI runtime)
 
-> Skeleton. Ô `…` = chưa đo; không điền ước lượng. Backend/phiên bản ghi theo ADR-013 (đề xuất).
+> Skeleton. Ô `…` = chưa đo; không điền ước lượng. Backend/phiên bản ghi theo ADR-013.
 
 ## 0. Cấu hình đã kiểm
 | Thành phần | Giá trị |
 |---|---|
 | `ort` / ONNX Runtime / DirectML (DEC-008) | … / … / … |
-| Backend mặc định & thứ tự fallback (ADR-013 (đề xuất)) | … |
+| Backend mặc định & thứ tự fallback (ADR-013) | … |
 | Lock `schema_version` / `lock_seq` | … / … |
 | `{MODELS_HOST}` (Q3) | … |
 
@@ -33,8 +33,9 @@ date:
 | AC-M02-12 | 20 | TC-UNIT-AIRT-003 | … | … |
 | AC-M02-13 | 21, 23 | TC-E2E-AIRT-003, TC-UNIT-AIRT-004 | … | … |
 | AC-M02-14 | 24 | TC-INT-AIRT-011 | … | … |
-| AC-M02-15 | 26 | TC-UNIT-AIRT-005 | … | … |
+| AC-M02-15 | 26 | TC-UNIT-AIRT-009 | … | … |
 | (unit) | — | TC-UNIT-AIRT-005…008 | … | … |
+| (perf) | — | TC-PERF-AIRT-001…004 (§2) | … | … |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
@@ -62,13 +63,13 @@ date:
 | CI (WARP/CPU) | … | … | … | … | ci-smoke |
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ key (`common.settings.ai.*`, `common.dialog.model_download.*`, `common.status.ai.*`, `app.about.models.*`)  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `12-ai-va-quyen-rieng-tu`  - [ ] dialog bàn phím/aria/tương phản
+- [ ] vi/en đủ key (`common.settings.ai.*`, `common.dialog.model_download.*`, `common.status.ai.*`, `common.settings.about.models.*`)  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `13-ai-va-quyen-rieng-tu`  - [ ] dialog bàn phím/aria/tương phản
 
 ## 5. Hiến chương
-- [ ] 1 offline/không gửi dữ liệu khuôn mặt  - [ ] 2 thu hồi không phá dữ liệu  - [ ] 3 RAM idle/VRAM  - [ ] 8 gate CI + runtime, notices  - [ ] 12 ký lock, sha256, không panic  - [ ] 13 ADR-013 (đề xuất) tham chiếu, CHG schema v2 duyệt
+- [ ] 1 offline/không gửi dữ liệu khuôn mặt  - [ ] 2 thu hồi không phá dữ liệu  - [ ] 3 RAM idle/VRAM  - [ ] 8 gate CI + runtime, notices  - [ ] 12 ký lock, sha256, không panic  - [ ] 13 ADR-013 tham chiếu, CHG schema v2 duyệt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q1–Q14 → kết luận: …
+- Q1–Q14 → đã đóng ở CHG-0029 (spec §9); hạng mục đo (Q5, gate DirectML — DEC-052) ghi ở §2–3.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  AI Eng: ___  Legal: ___
