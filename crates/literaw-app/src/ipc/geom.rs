@@ -3,7 +3,7 @@
 use std::time::Instant;
 
 use literaw_core::geom::crop::rotate_crop;
-use literaw_core::geom::{CropRect, Orientation};
+use literaw_core::geom::{CropRect, GeomMap, Orientation};
 use literaw_core::optics::LensMatchReason;
 use literaw_core::optics::db::LensDb;
 use literaw_core::params::Aspect;
@@ -112,6 +112,26 @@ pub fn lens_list_profiles(
         })
         .collect();
     Ok(LensListResponse { profiles })
+}
+
+/// REQ-P10-15 `geom_map_view_to_source`: điểm V (px liên tục) → S kênh G; `null` nếu không hợp lệ.
+///
+/// Chưa đăng ký thành `#[tauri::command]`: core chưa có kho phiên dựng `GeomMap` từ `session_id`.
+#[must_use]
+pub fn geom_map_view_to_source(map: &GeomMap, req: &GeomMapRequest) -> GeomMapResponse {
+    GeomMapResponse {
+        points: req.points.iter().map(|&p| map.view_to_source(p)).collect(),
+    }
+}
+
+/// REQ-P10-15 `geom_map_source_to_view`: điểm S → V (nghịch Newton); `null` nếu không hợp lệ.
+///
+/// Chưa đăng ký thành `#[tauri::command]` (như `geom_map_view_to_source`).
+#[must_use]
+pub fn geom_map_source_to_view(map: &GeomMap, req: &GeomMapRequest) -> GeomMapResponse {
+    GeomMapResponse {
+        points: req.points.iter().map(|&p| map.source_to_view(p)).collect(),
+    }
 }
 
 /// REQ-P10-09: quay (`delta`, theo chiều kim đồng hồ) rồi lật ảnh đang hiển thị; `rotate`,
@@ -346,6 +366,66 @@ mod tests {
         assert_eq!(out.profiles[0].profile_id, "lf:A/A 50mm f/2");
         req.query = Some("x".repeat(129));
         assert!(lens_list_profiles(&db, &req).is_err());
+    }
+
+    // TC-UNIT-GEO-004: IPC 1 000 điểm ≤ 1 ms, điểm không hợp lệ ⇒ null, cùng thứ tự.
+    #[test]
+    fn geom_map_ipc_round_trips_within_1ms() {
+        let i = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+        let map = GeomMap {
+            src_size: (600, 400),
+            out_size: (300, 200),
+            out_scale: 0.5,
+            lens: None,
+            orient: Orientation::from_exif(6),
+            h: i,
+            h_inv: i,
+            crop: CropRect {
+                x: 0.0,
+                y: 0.0,
+                w: 1.0,
+                h: 1.0,
+                angle_deg: 10.0,
+            },
+        };
+        #[allow(clippy::cast_precision_loss)]
+        let points: Vec<[f64; 2]> = (0..1_000)
+            .map(|k| [f64::from(k % 30) * 10.0, f64::from(k / 30) * 6.0])
+            .chain([[-1e6, 0.0]])
+            .collect();
+        let req = GeomMapRequest {
+            session_id: "s".into(),
+            points,
+        };
+        let t = Instant::now();
+        let s = geom_map_view_to_source(&map, &req);
+        let v = geom_map_source_to_view(
+            &map,
+            &GeomMapRequest {
+                session_id: "s".into(),
+                points: s.points.iter().flatten().copied().collect(),
+            },
+        );
+        let elapsed = t.elapsed();
+        assert!(
+            elapsed.as_secs_f64() <= 2e-3,
+            "{elapsed:?} cho 2 × 1 000 điểm"
+        );
+        assert_eq!(s.points.len(), 1_001);
+        assert_eq!(s.points[1_000], None);
+        let valid: Vec<_> = req
+            .points
+            .iter()
+            .zip(&s.points)
+            .filter(|(_, s)| s.is_some())
+            .collect();
+        assert!(valid.len() > 500);
+        for ((p, _), back) in valid.iter().zip(&v.points) {
+            let back = back.expect("valid");
+            assert!((back[0] - p[0]).hypot(back[1] - p[1]) < 0.01);
+        }
+        let json = serde_json::to_value(&s).expect("serialize");
+        assert!(json["points"][1_000].is_null());
     }
 
     #[test]
