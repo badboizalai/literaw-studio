@@ -20,8 +20,8 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
 | AC-M02-01 | 01, 02, 03 | TC-UNIT-AIRT-001, TC-INT-AIRT-001 | Một phần: UNIT-001 đạt; INT-001 chưa làm | `cargo test -p literaw-core --test ai_gate` (T-M02-03) |
-| AC-M02-02 | 04 | TC-INT-AI-009, TC-INT-AIRT-002 | … | … |
-| AC-M02-03 | 05 | TC-UNIT-AIRT-002 | … | … |
+| AC-M02-02 | 04 | TC-INT-AI-009, TC-INT-AIRT-002 | Một phần: registry đạt; `ai_model_ensure` chưa làm | `cargo test -p literaw-ai --test registry` (T-M02-04) |
+| AC-M02-03 | 05 | TC-UNIT-AIRT-002 | Đạt (khóa test; khóa thật chưa nhúng) | `cargo test -p literaw-ai --test registry` (T-M02-04) |
 | AC-M02-04 | 06, 07 | TC-E2E-AIRT-001, TC-INT-AIRT-003 | … | … |
 | AC-M02-05 | 07, 08 | TC-INT-AIRT-004, TC-INT-AIRT-005 | … | … |
 | AC-M02-06 | 09, 10, 17 | TC-E2E-AIRT-002, TC-INT-AIRT-006 | … | … |
@@ -29,11 +29,11 @@ date:
 | AC-M02-08 | 12, 13 | TC-INT-AI-007, TC-INT-AIRT-008 | … | … |
 | AC-M02-09 | 14, 15 | TC-INT-AI-008, TC-PERF-AIRT-001 | … | … |
 | AC-M02-10 | 16 | TC-INT-AIRT-009 | … | … |
-| AC-M02-11 | 19 | TC-INT-AIRT-010 | … | … |
+| AC-M02-11 | 19 | TC-INT-AIRT-010 | Một phần: chặn chạy mới, không đụng file mask; mở/export với `AiResultCache` chờ T-M02-10 | `cargo test -p literaw-ai --test registry` (T-M02-04) |
 | AC-M02-12 | 20 | TC-UNIT-AIRT-003 | … | … |
 | AC-M02-13 | 21, 23 | TC-E2E-AIRT-003, TC-UNIT-AIRT-004 | Một phần: UNIT-004 đạt; E2E-003 chưa làm | `cargo test -p literaw-core --test ai_gate` (T-M02-03) |
 | AC-M02-14 | 24 | TC-INT-AIRT-011 | … | … |
-| AC-M02-15 | 26 | TC-UNIT-AIRT-009 | … | … |
+| AC-M02-15 | 26 | TC-UNIT-AIRT-009 | Một phần: `ModelState` ≠ `Ready`; cờ `batch-face-group` chưa làm | `cargo test -p literaw-ai --test registry` (T-M02-04) |
 | (unit) | — | TC-UNIT-AIRT-005…008 | … | … |
 | (perf) | — | TC-PERF-AIRT-001…004 (§2) | … | … |
 
@@ -70,8 +70,8 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q1–Q14 → đã đóng ở CHG-0029 (spec §9); hạng mục đo (Q5, gate DirectML — DEC-052) ghi ở §2–3.
-- **Câu hỏi mở (T-M02-03):** theo đúng chữ REQ-M02-02, entry YELLOW không có `approval` bị chặn cả khi `dev_only` + `dev-models`. Hai entry F03 trong `models/models.lock.json` thuộc dạng này, nên build dev sẽ không nạp được chúng. Cần quyết: nới gate cho `dev_only`, hay thêm `approval`.
-- **Câu hỏi mở (T-M02-03):** `literaw-core` đang phụ thuộc `literaw-ai` (chưa dùng), còn T-M02-04 cần `literaw-ai` dùng kiểu của `literaw-core::ai`. Phải gỡ cạnh `core → ai` (và kiểm `retouch → ai`) trước T-M02-04, nếu không sẽ thành vòng.
+- **Câu hỏi mở (T-M02-03):** theo đúng chữ REQ-M02-02, entry YELLOW không có `approval` bị chặn cả khi `dev_only` + `dev-models`. Hai entry F03 trong `models/models.lock.json` thuộc dạng này, nên build dev sẽ không nạp được chúng. → Quyết định 2026-12-22: giữ nguyên REQ-M02-02, không miễn trừ `dev_only`; test dùng lock giả.
+- **Câu hỏi mở (T-M02-03):** `literaw-core` đang phụ thuộc `literaw-ai` (chưa dùng), còn T-M02-04 cần `literaw-ai` dùng kiểu của `literaw-core::ai`. Phải gỡ cạnh `core → ai` (và kiểm `retouch → ai`) trước T-M02-04, nếu không sẽ thành vòng. → Đã giải quyết bằng CHG-0037: kiểu nằm ở `literaw-ai::runtime`, `literaw-ai` không phụ thuộc `literaw-core`.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  AI Eng: ___  Legal: ___

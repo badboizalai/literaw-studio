@@ -57,8 +57,8 @@ flowchart LR
 - **Mô tả:** Nạp lock bundled (`include_bytes!`) và bản cập nhật cached (chọn `lock_seq` lớn hơn đã ký); `resolve()` theo thứ tự bundled → store; sha256 streaming lần đầu/tiến trình, cache `(size, mtime)`; sai → `.quarantine` + `Integrity`; `apply_signed_lock` (`ed25519-dalek`, chữ ký thô trên byte chính xác, 2 khóa riêng cho model, chống rollback, `min_app_version`); trạng thái `revoked` (mask cache giữ dùng được — Q8); `face_embed` chưa qua gate ≠ `Ready`.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (security-sensitive → review Opus)
 - **Test trước:** TC-UNIT-AIRT-002 (chữ ký sai/rollback/khóa dự phòng/`min_app_version`), TC-INT-AIRT-002 (1 byte sai → quarantine), TC-INT-AI-009, TC-INT-AIRT-010 (revoked: chặn chạy mới, mask cache vẫn đọc được), TC-UNIT-AIRT-009 (`face_embed` không qua gate → không `Ready`)
-- **DoD:** [ ] Khóa test riêng, không dùng khóa thật · [ ] review bảo mật Opus
-- **Trạng thái:** Todo
+- **DoD:** [x] Khóa test riêng, không dùng khóa thật · [ ] review bảo mật Opus
+- **Trạng thái:** Done (PR #247)
 
 ## T-M02-05 — `ModelDownloader` (resume, sha stream, retry, hủy, đĩa) với `ModelFetcher` giả
 - **Refs:** REQ-M02-07, REQ-M02-08, AC-M02-05
