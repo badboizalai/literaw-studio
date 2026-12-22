@@ -175,3 +175,8 @@ Với mỗi GPU: chạy bộ smoke (golden fast), parity, perf; ghi lại driver
 - TC-PERF-COLOR-001: N06/N18 ở L2/L0, đo thời gian xử lý (AC-P04-14, §5 SPEC-P04).
 - TC-PERF-COLOR-002: đổi `profile.id` (vd. sang `dcp:<hash>`) → frame mới ≤ 100 ms, Tier B, ảnh 24MP (AC-P04-13; REQ-P04-20; FR-045).
 - TC-PERF-COLOR-003: dựng transform moxcms + bake LUT 33³ / 65³ (CPU) ≤ 30 ms / ≤ 150 ms (AC-P04-14; SPEC-P04 tasks T-P04-09).
+
+## 11. Danh mục TC perf SPEC-P05 (CHG-013)
+- TC-PERF-TONE-001: criterion theo node, @L2 / @L0, ngưỡng Tier A/B/C: tổng N05–N10 guided @L2 ≤ 6/12/25 ms; N08 guided @L2 ≤ 1.5/4/12 ms, llf @L2 ≤ 6/15/50 ms; N10 @L2 ≤ 3/8/25 ms; giai đoạn H `opposed` @L0 24MP ≤ 4/10/40 ms; VRAM tạm N08 ≤ 24 MB (guided) / ≤ 48 MB (llf) (AC-P05-15, §5 SPEC-P05).
+- TC-PERF-TONE-002: slider Basic → frame present, 24MP fit: p95 ≤ 16/33/60 ms (Tier A/B/C) (NFR-004, FR-021).
+- TC-PERF-TONE-003: auto WB / auto tone (L3, CPU + readback) ≤ 20/20/40 ms; eyedropper → patch ≤ 10 ms (FR-021, FR-026).
