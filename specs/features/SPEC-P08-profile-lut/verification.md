@@ -14,7 +14,7 @@ date:
 | AC-P08-03 | REQ-P08-04, -05 | TC-UNIT-PRESET-018, TC-UNIT-PRF-003 | Đạt một phần (CPU: 6/6 `lut_tetra`, Linux cục bộ; CPU vs GPU ≤ 1e-5 chờ T-P08-08) | `cargo test -p literaw-color --test lut_tetra` |
 | AC-P08-04 | REQ-P08-06, -07 | TC-UNIT-PRF-004 | Chưa chạy | |
 | AC-P08-05 | REQ-P08-08 | TC-UNIT-PRF-005 | Chưa chạy | |
-| AC-P08-06 | REQ-P08-09 | TC-UNIT-PRF-006 | Chưa chạy | |
+| AC-P08-06 | REQ-P08-09 | TC-UNIT-PRF-006 | Đạt (5/5 `skin_protect`, Linux cục bộ; GPU parity ≤ 1e-5 chạy khi có adapter wgpu) | `cargo test -p literaw-color --test skin_protect` |
 | AC-P08-07 | REQ-P08-10 | TC-GOLD-PRF-001 | Chưa chạy | |
 | AC-P08-08 | REQ-P08-11, -12 | TC-INT-PRF-001 | Chưa chạy | |
 | AC-P08-09 | REQ-P08-13 | TC-INT-PRF-002 | Đạt (thư viện, T-P08-09); IPC cube đạt (T-P08-12); Hald chờ T-P08-11 | `cargo test -p literaw-core --test lut_library` 2/2; `cargo test -p literaw-app --test look_ipc` 3/3 |

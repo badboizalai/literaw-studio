@@ -260,3 +260,27 @@ Môi trường rà soát **không truy cập được GitHub GraphQL/REST API, H
 7. Dữ liệu phổ ColorChecker (X-Rite/BabelColor): xác minh quyền dùng/tái phân phối trước khi đưa vào `testdata/`; ưu tiên số liệu công bố tự do.
 8. Bằng sáng chế: rà soát guided filter, dark channel (haze), local Laplacian (LLF) — LLF đặt sau feature flag cho đến khi Legal duyệt.
 9. SPEC-D07: kiểm tra license npm (license-checker) song song `cargo deny`/`cargo-about`.
+
+### 16.1 Bổ sung license gate cho SPEC-M02 (T-M02-02, 2026-12-22)
+Nguồn: crates.io API (trường `license` của phiên bản), PyPI JSON, LICENSE trên GitHub. `cargo deny check licenses` chạy với `deny.toml` hiện có trên project probe (`ort`, `reqwest`/rustls, `sha2`, `ed25519-dalek`, `zstd`, `wiremock`) → **licenses ok**, không cần đổi allow-list.
+
+| Thành phần | Phiên bản đã kiểm | License | Nguồn | Kết quả |
+|---|---|---|---|---|
+| reqwest (rustls) | 0.13.5 | MIT OR Apache-2.0 ✔ | github.com/seanmonstar/reqwest | Dùng |
+| rustls / aws-lc-rs (kéo theo bởi reqwest) | 0.23.49 / 1.20.0 | Apache/ISC/MIT-0 ✔ (cargo-deny pass) | github.com/rustls | Dùng; Notice |
+| sha2 | 0.11.3 | MIT OR Apache-2.0 ✔ | github.com/RustCrypto/hashes | Dùng |
+| ed25519-dalek | 3.0.0 (stable) | BSD-3-Clause ✔ | github.com/dalek-cryptography | Dùng (BOM, ADR-010); pin phiên bản ở T-M02-04 |
+| zstd (+ zstd-sys) | 0.14.5 | BSD-3-Clause ✔ (zstd-sys: BSD-2) | github.com/gyscos/zstd-rs | Dùng; Notice |
+| ort (+ ort-sys) | =2.0.0-rc.15 (chỉ có bản RC) | MIT OR Apache-2.0 ✔ | github.com/pykeio/ort | Dùng (ADR-013); ONNX Runtime 1.24.x là MIT ✔ |
+| DirectML (runtime Windows) | — | Điều khoản Microsoft (không phải OSS) ⚠ | — | **Chờ Legal** (mục 2 "Điểm cần xử lý") trước khi tái phân phối |
+| wiremock (dev) | 0.6.5 | MIT/Apache-2.0 ✔ | github.com/LukeMathWalker/wiremock-rs | Dev-only |
+| windows | 0.62.2 (đã trong Cargo.lock) | MIT OR Apache-2.0 ✔ | github.com/microsoft/windows-rs | Dùng |
+| minisign-verify | — | Không dùng (Q11) | — | Loại |
+| tf2onnx | 1.17.0 | Apache-2.0 ✔ (LICENSE repo; metadata PyPI trống) | github.com/onnx/tensorflow-onnx | Dev/tool, không ship |
+| onnx | 1.24.0 | Apache-2.0 ✔ (LICENSE repo) | github.com/onnx/onnx | Dev/tool, không ship |
+| onnx-simplifier (onnxsim) | 0.9.0 | Apache-2.0 ✔ (LICENSE repo; metadata PyPI trống) | github.com/daquexian/onnx-simplifier | Dev/tool, không ship |
+| onnxconverter-common | 1.16.0 | MIT ✔ | github.com/microsoft/onnxconverter-common | Dev/tool |
+| onnxruntime (Python) | 1.24.4 (khớp ORT ADR-013) | MIT ✔ | onnxruntime.ai / PyPI | Dev/tool |
+| ai-edge-litert | 2.5.0 | Apache-2.0 ✔ (classifier PyPI) | developers.google.com/edge/litert | Dev/tool, không ship |
+
+Đề xuất cập nhật BOM (DEC-027, chờ Tech Lead + Legal duyệt): thêm dòng 24 "AI license gate/tooling" với các crate runtime ở trên (MIT/Apache/BSD ✔) và các công cụ Python ở trạng thái dev-only. Không có thành phần GPL/LGPL/AGPL/CC-BY-NC mới.
