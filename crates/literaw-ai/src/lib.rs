@@ -12,6 +12,7 @@ pub const CRATE_NAME: &str = "literaw-ai";
 pub mod face;
 #[cfg(any(test, feature = "fault-injection"))]
 pub mod fault;
+pub mod pool;
 pub mod registry;
 pub mod runtime;
 pub mod service;

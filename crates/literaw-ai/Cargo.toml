@@ -23,6 +23,10 @@ thiserror = { workspace = true }
 tokio-util = "0.7"
 tracing = "0.1"
 
+[target.'cfg(windows)'.dependencies]
+# T-M02-08, REQ-M02-14: video memory budget (DXGI)
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dxgi"] }
+
 [build-dependencies]
 serde_json = { workspace = true }
 
