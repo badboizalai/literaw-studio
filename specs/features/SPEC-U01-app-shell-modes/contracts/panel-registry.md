@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mục đích | Một nguồn duy nhất quyết định panel nào hiện ở chế độ nào; luật đếm "≤ 8 control" (FR-030) |
-| Trạng thái | Draft — bảng §2 là **đề xuất** từ `01_UX_PRINCIPLES_IA.md` §2–§3, UX Lead duyệt (Q-U01-03) |
+| Trạng thái | Approved (CHG-0027) — bảng §2 theo `01_UX_PRINCIPLES_IA.md` §2–§3; luật đếm §3 chốt ở Q-U01-03. Đổi ⇒ CHG |
 | Liên quan | `shell_types.ts` (`PanelDescriptor`), SPEC-U03 (panel Develop), R0x, L0x, P12 |
 
 ## 1. Luật hiển thị
@@ -13,7 +13,7 @@
 4. Trong 1 panel có thể có control con với `minLevel` riêng (vd. panel Tông ở `basic` hiện 4 thanh, ở `advanced` thêm "phương pháp"); control con khai báo qua cùng cơ chế (`PanelDescriptor` lồng hoặc thuộc tính `data-min-level`).
 5. "Chỉnh sửa ẩn": panel bị ẩn có ít nhất một path trong `paramPaths` xuất hiện trong params sparse (P02: trường có mặt = khác mặc định) → góp 1 nhóm vào số đếm; `revealLevel` = `minLevel` của panel.
 
-## 2. Phân bổ đề xuất (module Chỉnh sửa / Retouch / Hiệu ứng / Xuất)
+## 2. Phân bổ (module Chỉnh sửa / Retouch / Hiệu ứng / Xuất)
 | Panel (id) | Module | Vùng | minLevel | Ghi chú |
 |---|---|---|---|---|
 | `edit.oneclick` (Tự động + Mức độ + Retouch nhanh) | edit | right | oneclick | chỉ hiện ở `oneclick` (`maxLevel = oneclick`); ở `basic`/`advanced` nút Tự động nằm trong panel Cơ bản |
@@ -37,7 +37,7 @@
 | `export.presets` (Web/In) | export | right | basic | |
 | `export.full` (tùy chọn đầy đủ) | export | right | advanced | P12 |
 
-Bổ sung vào `PanelDescriptor` (khi hiện thực): trường tùy chọn `maxLevel` cho panel chỉ dành cho `oneclick`.
+`PanelDescriptor.maxLevel` (tùy chọn, `shell_types.ts`) dùng cho panel chỉ dành cho `oneclick`.
 
 ## 3. Luật đếm control `oneclick` (REQ-U01-06)
 Đếm trong **panel phải + panel trái** của module Chỉnh sửa ở chế độ `oneclick`:
