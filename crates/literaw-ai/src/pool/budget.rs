@@ -122,9 +122,8 @@ pub fn dxgi_video_memory(adapter_luid: u64) -> Option<VideoMemory> {
         },
     };
 
-    /// Less dedicated memory than this means an integrated GPU, as in `literaw-core::memory`.
-    const INTEGRATED_BELOW: usize = 512 << 20;
-
+    let mut adapters = crate::provider::dxgi::adapters().into_iter();
+    let integrated = adapters.find(|a| a.luid == adapter_luid)?.is_integrated;
     let luid = LUID {
         LowPart: u32::try_from(adapter_luid & 0xffff_ffff).ok()?,
         HighPart: u32::try_from(adapter_luid >> 32).ok()?.cast_signed(),
@@ -133,15 +132,13 @@ pub fn dxgi_video_memory(adapter_luid: u64) -> Option<VideoMemory> {
     let factory: IDXGIFactory4 = unsafe { CreateDXGIFactory1() }.ok()?;
     // SAFETY: `factory` is live; an unknown LUID gives an error.
     let adapter: IDXGIAdapter3 = unsafe { factory.EnumAdapterByLuid(luid) }.ok()?;
-    // SAFETY: `adapter` is a live interface.
-    let desc = unsafe { adapter.GetDesc1() }.ok()?;
     let mut info = DXGI_QUERY_VIDEO_MEMORY_INFO::default();
     // SAFETY: node 0 always exists and `info` is a live, writable out-parameter.
     unsafe { adapter.QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &raw mut info) }
         .ok()?;
     Some(VideoMemory {
         budget: info.Budget,
-        integrated: desc.DedicatedVideoMemory < INTEGRATED_BELOW,
+        integrated,
     })
 }
 
@@ -155,20 +152,19 @@ pub fn dxgi_video_memory(_adapter_luid: u64) -> Option<VideoMemory> {
 #[cfg(all(test, windows))]
 mod tests {
     use super::*;
-    use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
+    use crate::provider::dxgi;
 
-    // TC-INT-AI-008: the real query, on whatever adapter the machine has.
+    // TC-INT-AI-008: the real query, on every adapter the machine has.
     #[test]
     #[allow(clippy::unwrap_used)]
     fn dxgi_reports_a_budget() {
-        // SAFETY: plain COM calls on live interfaces.
-        let luid = unsafe {
-            let factory: IDXGIFactory1 = CreateDXGIFactory1().unwrap();
-            let adapter = factory.EnumAdapters1(0).unwrap();
-            adapter.GetDesc1().unwrap().AdapterLuid
-        };
-        let luid = (u64::from(luid.HighPart.cast_unsigned()) << 32) | u64::from(luid.LowPart);
-        assert!(dxgi_video_memory(luid).unwrap().budget > 0);
+        let adapters = dxgi::adapters();
+        assert!(!adapters.is_empty());
+        for adapter in adapters {
+            let memory = dxgi_video_memory(adapter.luid).unwrap();
+            assert!(memory.budget > 0, "{adapter:?}");
+            assert_eq!(memory.integrated, adapter.is_integrated);
+        }
         assert_eq!(dxgi_video_memory(u64::MAX), None);
     }
 }
