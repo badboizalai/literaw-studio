@@ -1,7 +1,7 @@
 //! Tiện ích chung cho test GPU demosaic: device, uniform, readback, SYN-CHART → mosaic.
 
 // Mỗi tệp test chỉ dùng một phần.
-#![allow(dead_code)]
+#![allow(dead_code, clippy::cast_sign_loss)]
 
 use literaw_core::nodes::demosaic::normalize::RawMosaic;
 use literaw_core::nodes::demosaic::pad::Cfa;
