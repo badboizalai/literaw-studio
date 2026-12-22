@@ -35,6 +35,10 @@ windows = { version = "0.62", features = ["Win32_Graphics_Dxgi", "Win32_System_S
 name = "cache"
 harness = false
 
+[[bench]]
+name = "mask_stroke"
+harness = false
+
 [dev-dependencies]
 golden-gen = { path = "../../tools/golden-gen" }
 literaw-testkit = { path = "../literaw-testkit" }
