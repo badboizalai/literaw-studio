@@ -98,7 +98,7 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Test trước:** TC-UNIT-VIEW-010, TC-INT-VIEW-002
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (lớp cháy/tối + `toggleClipping` xong, TC-UNIT-VIEW-010 đạt; còn TC-INT-VIEW-002 và nút/`J` nối vào shell)
 
 ## T-U04-09 — Ghép overlay mask (red/bw/color_on_bw) thẳng hàng qua `geom_view_map`
 - **Refs:** REQ-U04-16, REQ-U04-17, AC-U04-12
