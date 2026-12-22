@@ -3,8 +3,9 @@
   import { t, tTool } from "../i18n";
   import { events } from "../ipc/bindings";
   import { FrameHolder, FrameRenderer, type FrameSource } from "./frames";
+  import clippingGlsl from "./layers/clipping.glsl?raw";
   import type { CanvasTool, CanvasToolHost } from "./tools/CanvasToolHost";
-  import { zoomPercent, type ViewTransform } from "./transform";
+  import { imageToCss, zoomPercent, type ViewTransform } from "./transform";
   import { fitView, isFit, zoomAt } from "./zoom";
 
   interface Props {
@@ -17,14 +18,25 @@
     tools?: CanvasToolHost;
     /** Khung P cho công cụ `wantsUncropped`; crop chuẩn hóa (geom_view_map), angle theo độ (REQ-P10-11). */
     uncropped?: { width: number; height: number; crop: { x: number; y: number; w: number; h: number }; angle?: number };
+    /** Cảnh báo cháy/tối (REQ-U04-15); `J` và nút gọi `toggleClipping`. */
+    clipping?: boolean;
   }
-  let { sessionId, source, imageW, imageH, view = $bindable(), tools, uncropped }: Props = $props();
+  let { sessionId, source, imageW, imageH, view = $bindable(), tools, uncropped, clipping = $bindable(false) }: Props = $props();
 
   const FRAME_TIMEOUT_MS = 1000;
 
   let canvas: HTMLCanvasElement;
   let renderer: FrameRenderer | undefined;
   let frames: FrameHolder | undefined;
+  // Lớp 2 (REQ-U04-17): canvas WebGL2 riêng nằm giữa ảnh và công cụ, lấy mẫu khung CPU đã giữ.
+  let clipCanvas: HTMLCanvasElement;
+  let clipGl: WebGL2RenderingContext | null = null;
+  let clipProgram: WebGLProgram | null = null;
+  let clipColors = { hi: [0, 0, 0], shadow: [0, 0, 0] };
+  let clipShown = false;
+  const clipTex: (WebGLTexture | null)[] = [null, null];
+  let clipUploaded: (object | null)[] = [null, null];
+  let clipRect: WebGLUniformLocation | null = null;
   let raf = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let device = $state.raw<{ w: number; h: number; dpr: number }>();
@@ -39,7 +51,91 @@
     if (gl) renderer = new FrameRenderer(gl);
     else console.error("canvas: WebGL2 unavailable");
     glReady = gl !== null;
+    initClipping();
     requestDraw();
+  }
+
+  function initClipping() {
+    const gl = clipCanvas.getContext("webgl2", { antialias: false, depth: false, premultipliedAlpha: false });
+    clipGl = gl;
+    if (!gl) return;
+    const program = gl.createProgram()!;
+    for (const stage of ["VERTEX", "FRAGMENT"] as const) {
+      const shader = gl.createShader(gl[`${stage}_SHADER`])!;
+      gl.shaderSource(shader, `#version 300 es\n#define ${stage}\n${clippingGlsl}`);
+      gl.compileShader(shader);
+      gl.attachShader(program, shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) {
+      console.error(`canvas clipping shader: ${gl.getProgramInfoLog(program)}`);
+      clipGl = null;
+      return;
+    }
+    gl.useProgram(program);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1i(gl.getUniformLocation(program, "u_tex"), 0);
+    // Màu từ token CSS (`--clip-highlight`, `--clip-shadow`); thiếu token thì dùng đen.
+    const style = getComputedStyle(clipCanvas);
+    const rgb = (name: string): [number, number, number] => {
+      const n = parseInt(style.getPropertyValue(name).trim().slice(1), 16) || 0;
+      return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+    };
+    gl.uniform3f(gl.getUniformLocation(program, "u_hi"), ...rgb("--clip-highlight"));
+    gl.uniform3f(gl.getUniformLocation(program, "u_shadow"), ...rgb("--clip-shadow"));
+    clipProgram = program;
+    clipRect = gl.getUniformLocation(program, "u_rect");
+    clipUploaded = [null, null];
+    for (let i = 0; i < 2; i++) {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      // Lấy mẫu NEAREST để ngưỡng 255/0 đọc đúng texel (không trộn với láng giềng).
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      clipTex[i] = tex;
+    }
+  }
+
+  /** Lớp cảnh báo: vẽ sọc/chấm trên các khung đang giữ (full, detail); tắt thì xóa một lần. */
+  function drawClipping(v: ViewTransform) {
+    const gl = clipGl;
+    if (!gl || !clipProgram || !frames || (!clipping && !clipShown)) return;
+    const w = Math.round(v.canvasCssW * v.dpr);
+    const h = Math.round(v.canvasCssH * v.dpr);
+    if (clipCanvas.width !== w) clipCanvas.width = w;
+    if (clipCanvas.height !== h) clipCanvas.height = h;
+    clipShown = clipping;
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (!clipping) return;
+    // Cùng quy tắc canh pixel với FrameRenderer để viền khớp lớp ảnh.
+    const nearest = v.scale * v.dpr >= 1 - 1e-6;
+    const snap = (css: number) => (nearest ? Math.round(css * v.dpr) / v.dpr : css);
+    const t = { ...v, tx: snap(v.tx), ty: snap(v.ty) };
+    gl.useProgram(clipProgram);
+    for (const [i, f] of [frames.full, frames.detail].entries()) {
+      const tex = clipTex[i];
+      if (!f || !tex) continue;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      if (clipUploaded[i] !== f) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, f.meta.w, f.meta.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, f.px);
+        clipUploaded[i] = f;
+      }
+      const r = f.meta.roi ?? { x: 0, y: 0, w: v.imageW, h: v.imageH };
+      const [x0, y0] = imageToCss(t, r.x, r.y);
+      const [x1, y1] = imageToCss(t, r.x + r.w, r.y + r.h);
+      gl.uniform4f(clipRect, x0 / t.canvasCssW, y0 / t.canvasCssH, x1 / t.canvasCssW, y1 / t.canvasCssH);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  }
+
+  /** Bật/tắt cảnh báo cháy/tối; gọi từ phím `J` và nút (REQ-U04-15). */
+  export function toggleClipping() {
+    clipping = !clipping;
   }
 
   function requestDraw() {
@@ -54,6 +150,7 @@
       if (canvas.width !== w) canvas.width = w;
       if (canvas.height !== h) canvas.height = h;
       renderer.draw(view, frames);
+      drawClipping(view);
     });
   }
 
@@ -155,6 +252,7 @@
 
   $effect(() => {
     void full; // đổi crop/angle thì vẽ lại vùng tối
+    void clipping;
     if (view) requestDraw();
   });
 
@@ -194,6 +292,7 @@
     role="img"
     aria-label={t("common.canvas.aria", { zoom: Math.round(view ? zoomPercent(view) : 100), mode: "off" })}
   ></canvas>
+  <canvas bind:this={clipCanvas} class="clip" aria-hidden="true"></canvas>
   {#if tools}
     <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role (bề mặt công cụ nhận phím, REQ-U04-18) -->
     <canvas
@@ -225,6 +324,7 @@
     width: 100%;
     height: 100%;
   }
+  .clip,
   .tools {
     pointer-events: none;
     touch-action: none;
