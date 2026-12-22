@@ -20,7 +20,7 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **DoD:**
   - [ ] Số đo vào verification §2
   - [ ] Không merge vào `main`
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (harness `spikes/u04-present` xong; chờ số đo thật trên máy Tier B/C, BLK-007)
 
 ## T-U04-02 — `transform.ts` + `zoom.ts` thuần (zoom quanh điểm, preset, bậc, kẹp pan, round-trip)
 - **Refs:** REQ-U04-02, REQ-U04-03, REQ-U04-04, REQ-U04-07, AC-U04-02, AC-U04-03, AC-U04-05
