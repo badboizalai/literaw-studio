@@ -1,12 +1,149 @@
-//! Render side of one edit session (SPEC-P02 REQ-P02-16): settle timer + `dev://render-state`.
+//! One edit session: params, their revision and render requests (SPEC-P02 REQ-P02-06), and the
+//! render side: settle timer + `dev://render-state` (REQ-P02-16).
 //!
-//! shortcut: the `EditSession` actor is T-P02-05; its render thread will loop on [`render_step`].
+//! shortcut: no render thread looping on [`render_step`] yet, T-P02-14 adds it.
 
+use std::sync::mpsc::Sender;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use literaw_core::graph::{ExecError, Job, Quality, RenderScheduler};
+use literaw_core::graph::{ExecError, Job, Quality, RenderRequest, RenderScheduler, Roi};
+use literaw_core::params::{ChangeSource, ParamChange, ParamError, ParamStore, ResetScope};
+use serde_json::Value;
 
-use crate::ipc::events::{DevRenderState, RenderPhase, RenderQuality};
+use super::commands::{GetParamsResp, ParamsJson};
+use crate::ipc::events::{
+    DevParamsChanged, DevRenderState, ParamsVersion, RenderPhase, RenderQuality,
+};
+
+/// Owner of the params of an open image. Changes run one at a time under the store lock (about
+/// 0.1 ms per patch, 1 ms with 1000 heal ops), so History, events and renders all see them in
+/// `paramsVersion` order.
+pub struct EditSession {
+    id: String,
+    image_id: String,
+    store: Mutex<ParamStore>,
+    /// Settled view: region and pyramid level.
+    view: (Roi, u8),
+    scheduler: RenderScheduler,
+    history: Sender<ParamChange>,
+    emit: Box<dyn Fn(DevParamsChanged) + Send + Sync>,
+}
+
+impl EditSession {
+    /// `emit` sends `dev://params-changed`; it runs under the store lock and must not call back
+    /// into the session.
+    #[must_use]
+    pub fn new(
+        id: impl Into<String>,
+        image_id: impl Into<String>,
+        store: ParamStore,
+        view: (Roi, u8),
+        history: Sender<ParamChange>,
+        emit: impl Fn(DevParamsChanged) + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            image_id: image_id.into(),
+            store: Mutex::new(store),
+            view,
+            scheduler: RenderScheduler::new(),
+            history,
+            emit: Box::new(emit),
+        }
+    }
+
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    #[must_use]
+    pub fn image_id(&self) -> &str {
+        &self.image_id
+    }
+
+    #[must_use]
+    pub fn scheduler(&self) -> &RenderScheduler {
+        &self.scheduler
+    }
+
+    fn store(&self) -> MutexGuard<'_, ParamStore> {
+        self.store.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Current `paramsVersion`.
+    #[must_use]
+    pub fn version(&self) -> u32 {
+        self.store().rev()
+    }
+
+    /// Sparse params with the version they belong to.
+    #[must_use]
+    pub fn params(&self) -> GetParamsResp {
+        let store = self.store();
+        GetParamsResp {
+            params: ParamsJson(store.get().to_sparse_json(store.kind())),
+            params_version: store.rev(),
+            source_kind: store.kind(),
+        }
+    }
+
+    /// Applies a user patch (REQ-P02-06).
+    ///
+    /// # Errors
+    /// [`ParamError`] for the first bad path; nothing changes then (REQ-P02-07).
+    pub fn set_params(
+        &self,
+        patch: &Value,
+        label: Option<String>,
+        coalesce_key: Option<String>,
+    ) -> Result<ParamsVersion, ParamError> {
+        self.change(|store| store.apply_merge_patch(patch, label, coalesce_key, ChangeSource::Ui))
+    }
+
+    /// Puts `scope` back to default (REQ-P02-08).
+    ///
+    /// # Errors
+    /// [`ParamError`] if the path does not exist.
+    pub fn reset_params(&self, scope: &ResetScope) -> Result<ParamsVersion, ParamError> {
+        self.change(|store| store.reset(scope))
+    }
+
+    /// Runs `edit` and publishes what it changed: History, `dev://params-changed`, render.
+    fn change(
+        &self,
+        edit: impl FnOnce(&mut ParamStore) -> Result<Option<ParamChange>, ParamError>,
+    ) -> Result<ParamsVersion, ParamError> {
+        let mut store = self.store();
+        if let Some(change) = edit(&mut store)? {
+            let (version, source) = (change.rev, change.source);
+            if self.history.send(change).is_err() {
+                tracing::warn!(session = %self.id, "history is gone, change not recorded");
+            }
+            (self.emit)(DevParamsChanged {
+                session_id: self.id.clone(),
+                version,
+                source,
+            });
+            let (roi, level) = self.view;
+            self.scheduler.on_patch(
+                RenderRequest {
+                    session_id: self.id.clone(),
+                    rev: version,
+                    roi,
+                    level,
+                    quality: Quality::Settled,
+                    first_dirty: None,
+                },
+                Instant::now(),
+            );
+        }
+        Ok(ParamsVersion {
+            params_version: store.rev(),
+        })
+    }
+}
 
 /// Fires the settle timer if due, then renders at most one job, waiting up to `max_wait` (less if
 /// the timer is due sooner). Emits `rendering`/`refining` at the start and `idle` when the frame
@@ -60,7 +197,6 @@ pub fn render_step(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use literaw_core::graph::{RenderRequest, Roi};
 
     fn req(rev: u32) -> RenderRequest {
         RenderRequest {

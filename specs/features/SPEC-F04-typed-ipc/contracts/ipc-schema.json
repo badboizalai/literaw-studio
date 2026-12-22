@@ -17,6 +17,32 @@
     },
     {
       "args": [
+        "sessionId"
+      ],
+      "name": "dev_get_params",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "scope",
+        "path"
+      ],
+      "name": "dev_reset_params",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "patch",
+        "label",
+        "coalesceKey"
+      ],
+      "name": "dev_set_params",
+      "returns": true
+    },
+    {
+      "args": [
         "id"
       ],
       "name": "exp_preset_delete",
