@@ -1,8 +1,8 @@
 ---
 id: PLAN-M02
 spec: SPEC-M02
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-M02 (AI runtime, registry, tải lười, license gate, provider)
 
@@ -16,7 +16,7 @@ version: 0.1
 | 8 License gate | ✔ | 3 license + verdict + approval kiểm ở CI (F00) **và** runtime (`LicenseGate`) |
 | 9 Clean-room | ✔ | Chỉ dùng ORT/`ort`/DirectML (MIT) + tài liệu công khai; không đọc mã GPL (darktable-ai) |
 | 12 Ổn định & ký | ✔ | Canary + fallback + `catch_unwind`; lock ký ed25519, chống rollback; file model sha256 |
-| 13 Quy trình | ⚠ | Phụ thuộc ADR-013 (đề xuất) từ F03 — Q1; schema v2 cần CHG F00 — Q2 |
+| 13 Quy trình | ✔ | ADR-013 Accepted (có điều kiện) — Q1; schema v2 qua CHG vào SPEC-F00 ở T-M02-01 trước khi sửa schema — Q2 |
 
 ## 2. Thiết kế
 ### 2.1 Thành phần (C4 component — crate `literaw-ai`, trait ở `literaw-core`)
@@ -25,11 +25,11 @@ flowchart TD
   subgraph app[literaw-app]
     CMD[commands ai_*] --> SVC
     NET[net::HttpModelFetcher<br/>allowlist host, proxy, timeout 10s] 
-    SET[Settings: ai.provider, ai.adapter (follow_pipeline), ai.force_fp32, air_gapped]
+    SET[Settings: ai.provider, ai.adapter (follow_pipeline), ai.force_fp32, privacy.air_gapped]
   end
   subgraph ai[literaw-ai]
     SVC[InferenceService<br/>priority queue, cancel, catch_unwind] --> POOL[SessionPool<br/>≤2 resident, idle 60s]
-    SVC --> RC[AiResultCache<br/>blake3 key, zstd, 2GB LRU]
+    SVC --> RC[AiResultCache<br/>impl AiCachePort, khóa P02, zstd, 2GB LRU]
     POOL --> SEL[ProviderSelector<br/>DXGI enum, blocklist, canary, ai-health.json]
     POOL --> BUD[VramBudgeter<br/>DXGI QueryVideoMemoryInfo 5s]
     POOL --> REG[ModelRegistry]
@@ -41,7 +41,6 @@ flowchart TD
     SEL --> BK{{InferenceBackend}}
     BK --> ORT_DML[OrtBackend DirectML]
     BK --> ORT_CPU[OrtBackend CPU]
-    BK -.chờ ADR-013.-> WINML[WinMlBackend]
   end
   subgraph core[literaw-core]
     TR[trait InferenceBackend, Session, TensorView]
@@ -80,7 +79,7 @@ sequenceDiagram
 
 ### 2.3 Lock v2 & chữ ký
 - Bundled: `models/models.lock.json` (lọc `ship: true` bởi `license-models --profile release`, REQ-F00-16) nhúng `include_bytes!` vào `literaw-ai` → toàn vẹn nhờ Authenticode của exe (không cần chữ ký riêng cho bản bundled).
-- Cập nhật từ mạng (tùy chọn, cùng lịch update check): `GET {MODELS_HOST}/v1/models.lock.json` + `.sig` (ed25519 trên **byte chính xác** của file, không canonical hóa lại). Kiểm: chữ ký với `MODELS_PUBKEYS` (2 khóa: hiện tại + dự phòng, như updater 07_SEC §4) → `lock_seq` tăng nghiêm ngặt → `schema_version` hỗ trợ → mọi entry mới qua `LicenseGate` (bản cập nhật không thể nới quyền: entry không có trong bundled chỉ được thêm nếu `ship: true` và qua gate). Lưu `%LOCALAPPDATA%/LiteRAW/models/models.lock.json` + `.sig`; khi khởi động chọn bản có `lock_seq` lớn hơn trong {bundled, cached-đã-ký}.
+- Cập nhật từ mạng (tùy chọn, cùng lịch update check): `GET {MODELS_HOST}/v1/models.lock.json` + `.sig` (ed25519 trên **byte chính xác** của file, không canonical hóa lại; xác minh bằng `ed25519-dalek` — ADR-010, đã có trong BOM; không dùng định dạng minisign — Q11). Kiểm: chữ ký với `MODELS_PUBKEYS` (2 khóa: hiện tại + dự phòng, như updater 07_SEC §4) → `lock_seq` tăng nghiêm ngặt → `schema_version` hỗ trợ → mọi entry mới qua `LicenseGate` (bản cập nhật không thể nới quyền: entry không có trong bundled chỉ được thêm nếu `ship: true` và qua gate). Lưu `%LOCALAPPDATA%/LiteRAW/models/models.lock.json` + `.sig`; khi khởi động chọn bản có `lock_seq` lớn hơn trong {bundled, cached-đã-ký}.
 - Thu hồi: `revoked: true` + `revoked_reason_key` (i18n) trong entry; kill-switch chỉ chặn **chạy mới** (REQ-M02-19).
 - Trường v2 (chi tiết `contracts/models.lock.v2.schema.delta.json`): `lock_seq`, `files[].url_path`, `files[].bundled`, `io{inputs,outputs,norm,layout,canary}`, `requirements{min_vram_mb, ort_min, opset, providers, est_ms}`, `revoked`, `classes`, `pre_post_impl` (tên adapter Rust ở M03/M04, để kiểm tương thích).
 
@@ -93,9 +92,9 @@ sequenceDiagram
 
 ### 2.5 Chọn provider & fallback
 ```
-providers_auto = [DmlGpu(dGPU lớn nhất), DmlGpu(iGPU), Cpu]        // tạm; ADR-013 (đề xuất) có thể thay bằng WinML hoặc thêm Tract
+providers_auto = [DmlGpu(dGPU lớn nhất), DmlGpu(iGPU), Cpu]        // ADR-013; DmlGpu chỉ khi entry.requirements.providers ∋ "directml" (DEC-052)
 filter: bỏ adapter trong blocklist(vendor_id, device_id, driver_range) ; bỏ adapter WARP/"Microsoft Basic Render" (trừ CI test)
-for each (prov, prec) in candidates(model):           // prec: fp16 nếu model có & tier ≥ B & !force_fp32, rồi fp32
+for each (prov, prec) in candidates(model):           // prec: fp16 chỉ cho DmlGpu nếu model có file fp16 & tier ≥ B & !force_fp32 (mặc định true), rồi fp32; Cpu luôn fp32
     if ai_health.is_bad(model, prov.adapter, driver, prec): continue
     sess = try create(prov, prec)            // lỗi → health.mark_bad, continue
     if !canary_ok(sess): health.mark_bad; continue
@@ -103,24 +102,24 @@ for each (prov, prec) in candidates(model):           // prec: fp16 nếu model 
 error: E_AI_FAILED{reason:'provider'} (không xảy ra với CPU EP trừ lỗi model)
 ```
 - Canary: input cố định sinh xác định từ `io.canary.seed` (PCG32 → tensor), so output với `io.canary.expected_sha256_fp32` (CPU bit-exact) **hoặc** thống kê (`mean`, `max_abs` so CPU tham chiếu tính tại chỗ lần đầu) với `tol` (fp16: max_abs ≤ 1e-2 cho logits, landmark ≤ 0,5 px trên 256²). Đề xuất dùng so-với-CPU-tại-chỗ (không phụ thuộc bản CPU EP).
-- `ai-health.json`: `{driver_version, adapter_luid_hash, model_id@ver, prec, status, at}`; reset khi driver đổi; nút "Thử lại GPU" trong Cài đặt.
+- `ai-health.json`: `{driver_version, adapter_luid_hash, model_id@ver, prec, status: pending|ok|bad, at}`; ghi `pending` (fsync) trước khi tạo session GPU/canary, đổi `ok`/`bad` sau; `pending` còn lại lúc khởi động = crash native ⇒ coi là `bad` (Q9); reset khi driver đổi; nút "Thử lại GPU" trong Cài đặt.
 - Runtime fault (REQ-M02-13): bắt `Err`/NaN (scan output `is_finite`, SIMD) → chạy lại CPU một lần → phát `ai://runtime-changed` → đánh dấu `degraded` cho phiên.
-- `catch_unwind` bao quanh `run` ở `InferenceService` (panic Rust trong binding) → `E_AI_FAILED{reason:'panic'}`; crash native → Q9.
+- `catch_unwind` bao quanh `run` ở `InferenceService` (panic Rust trong binding) → `E_AI_FAILED{reason:'panic'}`; crash native trong driver: chấp nhận rủi ro ở 1.0 (worker process AI = IMP-AI-013, v1.1), giảm bằng CPU mặc định (DEC-052) + blocklist + `pending` trong `ai-health.json` (Q9).
 - Thread: `ai-pool` = 1 luồng điều phối + ORT intra-op; DirectML dùng queue riêng (04_AI §4). Nếu `render-thread` báo frame > 50 ms khi AI chạy → hạ ưu tiên job nền (tín hiệu từ P02 `RenderScheduler`).
 
 ### 2.6 VRAM/RAM
-- `VramBudgeter` đọc DXGI `QueryVideoMemoryInfo(LOCAL)` mỗi 5 s **chỉ khi runtime đã khởi tạo**; `ai_budget = min(0.4·Budget, 1.2 GB)` trừ phần `GpuMemoryArbiter` cấp cho preview (Q6).
+- `VramBudgeter` đọc DXGI `QueryVideoMemoryInfo(LOCAL)` mỗi 5 s **chỉ khi runtime đã khởi tạo**; `ai_budget = min(0.4·Budget, 1.2 GB)`; nạp tuần tự + LRU, model kém ưu tiên quá ngân sách → CPU (DEC-035); báo VRAM AI đang giữ cho P11 (`MachineInfo.ai_resident_vram`) để `MemoryBudget` trừ khỏi preview — không có `GpuMemoryArbiter` riêng (Q6, REQ-P11-10).
 - Ước lượng VRAM model = `requirements.min_vram_mb` (đo ở F03/model-qa) — ORT không báo chính xác; sau khi tạo đo delta `CurrentUsage` để hiệu chỉnh.
 - `SessionPool`: LRU theo `last_used`; tối đa 2 resident (04_AI §1); idle > 60 s → drop; áp lực (Budget giảm, `DXGI_ERROR_DEVICE_REMOVED`) → drop toàn bộ session GPU.
 
 ### 2.7 AiResultCache (khung chung)
-- Khóa REQ-M02-20. `analysis_ctx_hash` do spec tiêu thụ cung cấp (M03/M04: orientation, lens-distortion profile hash, analysis resolution) — **không** gồm `DevelopParams` sáng tạo → kéo slider không làm bẩn mask.
+- Khóa REQ-M02-20: `CacheKey` do P02 tính (`analysis_key`/`mask_key`, đã merge ở `literaw-core::graph::cache`); `analysis_ctx_hash` (orientation, lens profile hash, cạnh dài 2048, `impl_version` A01) — **không** gồm `DevelopParams` sáng tạo, provider hay precision (DEC-033, DEC-069) → kéo slider không làm bẩn mask. M02 chỉ lưu/đọc theo khóa (`AiCachePort`).
 - Bản ghi: header 64 byte (`magic`, version, key, task, payload_kind, bytes, created_at) + payload zstd (level 3). Định dạng payload: M03 `FaceSet` (bincode/serde, ≤ 64 KB/ảnh), M04 `MaskSet` (`SPEC-M04/contracts/mask-format.md`).
 - Thư mục `cache/ai/<key[0..2]>/<key>.lrai`; index SQLite chung với thumbnail cache (`ai_cache(key, bytes, last_used)`); LRU 2 GB (FR-177 cho chỉnh). Ghi temp+rename.
 - Không chứa ảnh gốc; mask/landmark là dữ liệu nhạy cảm (sinh trắc) → chỉ local, xóa được trong Cài đặt → "Xóa dữ liệu phân tích khuôn mặt" (BLK-011, Luật 91/2025 + NĐ 356/2025 — DEC-026).
 
 ### 2.8 Pipeline chuyển đổi & phát hành model (chung cho M03/M04/M05…)
-| Bước | Công cụ | License (theo hiểu biết — xác minh ở T-M02-01, dev-only) | Ghi chú |
+| Bước | Công cụ | License (theo hiểu biết — xác minh ở T-M02-02, dev-only) | Ghi chú |
 |---|---|---|---|
 | Tải upstream ghim (URL + sha256) | `models/scripts/fetch_upstream.py` | — | Chỉ nguồn chính thức (02_AI_MODEL_LICENSE_MATRIX §2: không dùng mirror) |
 | Giải nén `.task` (zip) | Python `zipfile` | PSF | |
@@ -143,7 +142,7 @@ error: E_AI_FAILED{reason:'provider'} (không xảy ra với CPU EP trừ lỗi 
 ## 4. Chiến lược kiểm thử
 | Lớp | Nội dung | TC |
 |---|---|---|
-| Unit | `LicenseGate` bảng quyết định (verdict × ship × dev_only × approval hạn × revoked × profile) — proptest; verify chữ ký + `lock_seq`; cache key (độc lập DevelopParams, phụ thuộc model/prec/provider); i18n key lỗi | TC-UNIT-AIRT-001…004 |
+| Unit | `LicenseGate` bảng quyết định (verdict × ship × dev_only × approval hạn × revoked × profile) — proptest; verify chữ ký + `lock_seq`; cache key (độc lập DevelopParams và provider/precision, phụ thuộc model@version — DEC-069); i18n key lỗi | TC-UNIT-AIRT-001…004 |
 | Unit | Provider selection với DXGI giả (mock adapters, blocklist, health) — bảng kỳ vọng | TC-UNIT-AIRT-005 |
 | Unit | Downloader với `ModelFetcher` giả: resume, cắt kết nối, sai sha, 404, hủy, đĩa đầy | TC-UNIT-AIRT-006 |
 | Integration | lock gate thực với file; sha256 sai → quarantine; tải từ mock CDN (`wiremock`/`axum` test server — dev-dep, license gate); Air-gapped; import offline; provider auto/cpu; fault-injection fallback; ưu tiên & hủy; thu hồi; model-qa | TC-INT-AIRT-001…011, TC-INT-AI-007/008/009 |
@@ -162,7 +161,7 @@ error: E_AI_FAILED{reason:'provider'} (không xảy ra với CPU EP trừ lỗi 
 ## 6. Rủi ro & spike
 | Rủi ro | Giảm thiểu |
 |---|---|
-| F03 chọn WinML hoặc kết luận khác mặc định tạm | Trait `InferenceBackend` cho phép thêm `WinMlBackend` không đổi M03/M04; T-M02-08 làm sau ADR-013 (đề xuất) |
+| DirectML không qua gate parity / cần WinML sau này | CPU fp32 mặc định (DEC-052); trait `InferenceBackend` cho phép thêm `WinMlBackend` qua CHG không đổi M03/M04 (ADR-013 §4) |
 | DXGI budget sai trên iGPU (shared memory) | Dùng `NON_LOCAL` + giới hạn cứng 512 MB cho iGPU; đo ở M-I |
 | `ort` RC đổi API | Ghim `=`; một module adapter `ort_backend.rs` cô lập |
 | Driver crash native | Blocklist + health file + Q9 |
