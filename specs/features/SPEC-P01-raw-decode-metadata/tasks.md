@@ -147,7 +147,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-RAW-010…013
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #261)
 
 ## T-P01-15 — Sửa lỗi fuzz vòng 1 + regression corpus
 - **Refs:** REQ-P01-08, NFR-032
