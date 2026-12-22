@@ -26,7 +26,7 @@ date:
 | AC-U01-13 | REQ-U01-16 | TC-UNIT-SHELL-010, TC-E2E-SHELL-001 | TC-UNIT-SHELL-010 đạt (áp token; `settings_set` chưa có, E2E chưa chạy) | T-U01-02, `ui/tests/shell/theme.test.ts` |
 | AC-U01-14 | REQ-U01-17 | TC-E2E-002, TC-PERF-I18N-001 | Chưa chạy | |
 | AC-U01-15 | REQ-U01-18, -19 | TC-UNIT-SHELL-011, TC-E2E-012 | Chưa chạy | |
-| AC-U01-16 | REQ-U01-20 | TC-UNIT-SHELL-012 | Chưa chạy | |
+| AC-U01-16 | REQ-U01-20 | TC-UNIT-SHELL-012 | TC-UNIT-SHELL-012 đạt (jsdom, fake timers); host chưa mount trong `AppShell` | T-U01-08 (PR #218), `ui/tests/shell/hosts.test.ts` |
 | AC-U01-17 | REQ-U01-21 | TC-UNIT-SHELL-013, TC-E2E-003 | Chưa chạy | |
 | AC-U01-18 | REQ-U01-23, -26 | TC-PERF-SHELL-002, TC-PERF-SHELL-003 | Chưa chạy | |
 | AC-U01-19 | REQ-U01-24 | TC-E2E-006, TC-E2E-SHELL-006, TC-UNIT-SHELL-015 | Chưa chạy | |
