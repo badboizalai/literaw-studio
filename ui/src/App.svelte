@@ -1,16 +1,10 @@
 <script lang="ts">
-  import { t } from "./lib/i18n";
+  import AppShell from "./lib/shell/AppShell.svelte";
+  import { applyTheme } from "./lib/shell/theme/apply";
+  import "./lib/shell/theme/tokens.css";
+
+  // Defaults until the settings store (T-U01-05) reads settings.ui.
+  applyTheme();
 </script>
 
-<main>
-  <h1>{t("common.shell.placeholder.label")}</h1>
-</main>
-
-<style>
-  main {
-    display: grid;
-    place-items: center;
-    min-height: 100vh;
-    font-family: system-ui, sans-serif;
-  }
-</style>
+<AppShell />
