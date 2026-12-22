@@ -78,7 +78,7 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **Test trước:** TC-UNIT-SHELL-013 (mọi control có help key), TC-PERF-SHELL-001 (khung đo chuyển module trong Vitest browser mode — ngưỡng chính thức đo ở T-U01-14)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #226)
 
 ## T-U01-07 — Panel trái/phải/filmstrip: thu gọn, kéo rộng [240, 480], `Tab`
 - **Refs:** REQ-U01-02, REQ-U01-09, AC-U01-07
@@ -134,7 +134,7 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **Test trước:** TC-UNIT-SHELL-008 ("hoan tac" → "Hoàn tác"; đổi locale khi đang mở)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #228)
 
 ## T-U01-12 — Kéo-thả, đối số dòng lệnh, single-instance → `app://open-paths`
 - **Refs:** REQ-U01-14, REQ-U01-15, AC-U01-12, FR-004
