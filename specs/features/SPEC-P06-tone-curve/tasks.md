@@ -69,7 +69,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-CURVE-007 (kênh khác bit-identical trong Π), TC-INT-CRV-001 (trung tính ⇒ skipped, key passthrough)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #TBD)
 
 ## T-P06-07 — WGSL `curve.wgsl` trong Mega-Pass / pass riêng trước N10 + parity GPU vs CPU
 - **Refs:** REQ-P06-13, REQ-P06-14, AC-P06-11, IMP-GPU-008
