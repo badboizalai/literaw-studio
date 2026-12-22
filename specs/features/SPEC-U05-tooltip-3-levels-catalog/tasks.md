@@ -30,7 +30,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-UNIT-HELP-001 (fixture Svelte → tập key mong đợi)
 - **DoD:**
   - [ ] DoD chung; output xác định (chạy 2 lần cùng byte)
-- **Trạng thái:** Todo
+- **Trạng thái:** Blocked (chờ duyệt CHG-0036)
 
 ## T-U05-03 — Rule `HELP-*` văn bản: UI-KEY, LONG-STRUCT, ANCHOR-EN/FORMAT, NO-URL, SHORTCUT
 - **Refs:** REQ-U05-01, REQ-U05-04, REQ-U05-10, REQ-U05-13, REQ-U05-15, REQ-U05-21, AC-U05-03, AC-U05-09, AC-U05-14
