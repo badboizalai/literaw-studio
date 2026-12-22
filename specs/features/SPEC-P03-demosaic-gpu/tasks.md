@@ -89,7 +89,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-001 (RCD), TC-INT-PIPE-012, TC-INT-PIPE-019, TC-UNIT-DEMOS-003 (tile lõi bit-identical GPU)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #256)
 
 ## T-P03-09 — `finalize` (gỡ wb_ref, clip bitmask A) + hook giai đoạn H + `DemosaicNode` NodeExec (auto, span, cancel, OOM)
 - **Refs:** REQ-P03-02, REQ-P03-08, REQ-P03-14, REQ-P03-15, REQ-P03-16, REQ-P03-17, AC-P03-02, AC-P03-08, AC-P03-11, AC-P03-12
