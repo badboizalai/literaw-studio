@@ -3,6 +3,7 @@
 //!
 //! shortcut: no render thread looping on [`render_step`] yet, T-P02-14 adds it.
 
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -12,6 +13,7 @@ use literaw_core::params::{ChangeSource, ParamChange, ParamError, ParamStore, Re
 use serde_json::Value;
 
 use super::commands::{GetParamsResp, ParamsJson};
+use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
     DevParamsChanged, DevRenderState, ParamsVersion, RenderPhase, RenderQuality,
 };
@@ -28,6 +30,10 @@ pub struct EditSession {
     scheduler: RenderScheduler,
     history: Sender<ParamChange>,
     emit: Box<dyn Fn(DevParamsChanged) + Send + Sync>,
+    /// Image whose sidecar holds these params.
+    image: Option<PathBuf>,
+    /// Why mutations are refused (REQ-P13-06).
+    readonly: Option<ErrorCode>,
 }
 
 impl EditSession {
@@ -50,7 +56,22 @@ impl EditSession {
             scheduler: RenderScheduler::new(),
             history,
             emit: Box::new(emit),
+            image: None,
+            readonly: None,
         }
+    }
+
+    /// Ties the session to the sidecar of `image`; with `readonly`, every mutation fails with it.
+    #[must_use]
+    pub fn bind_sidecar(mut self, image: PathBuf, readonly: Option<ErrorCode>) -> Self {
+        self.image = Some(image);
+        self.readonly = readonly;
+        self
+    }
+
+    #[must_use]
+    pub fn image_path(&self) -> Option<&Path> {
+        self.image.as_deref()
     }
 
     #[must_use]
@@ -92,21 +113,22 @@ impl EditSession {
     /// Applies a user patch (REQ-P02-06).
     ///
     /// # Errors
-    /// [`ParamError`] for the first bad path; nothing changes then (REQ-P02-07).
+    /// `E_INVALID_ARG` for the first bad path (REQ-P02-07), or the read-only code of the session;
+    /// nothing changes then.
     pub fn set_params(
         &self,
         patch: &Value,
         label: Option<String>,
         coalesce_key: Option<String>,
-    ) -> Result<ParamsVersion, ParamError> {
+    ) -> Result<ParamsVersion, IpcError> {
         self.change(|store| store.apply_merge_patch(patch, label, coalesce_key, ChangeSource::Ui))
     }
 
     /// Puts `scope` back to default (REQ-P02-08).
     ///
     /// # Errors
-    /// [`ParamError`] if the path does not exist.
-    pub fn reset_params(&self, scope: &ResetScope) -> Result<ParamsVersion, ParamError> {
+    /// `E_INVALID_ARG` if the path does not exist, or the read-only code of the session.
+    pub fn reset_params(&self, scope: &ResetScope) -> Result<ParamsVersion, IpcError> {
         self.change(|store| store.reset(scope))
     }
 
@@ -114,7 +136,10 @@ impl EditSession {
     fn change(
         &self,
         edit: impl FnOnce(&mut ParamStore) -> Result<Option<ParamChange>, ParamError>,
-    ) -> Result<ParamsVersion, ParamError> {
+    ) -> Result<ParamsVersion, IpcError> {
+        if let Some(code) = self.readonly {
+            return Err(IpcError::new(code));
+        }
         let mut store = self.store();
         if let Some(change) = edit(&mut store)? {
             let (version, source) = (change.rev, change.source);

@@ -87,7 +87,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-IO-002 (kill -9 khi kéo slider: ≤ 2 s), TC-UNIT-SIDE-003 (mutation → E_SIDECAR_NEWER)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #233)
 
 ## T-P13-09 — `PatchOp` + `apply_ops(verify_old)` + inverse + sinh ops từ `ParamChange`
 - **Refs:** REQ-P13-17, `contracts/sidecar_types.rs`

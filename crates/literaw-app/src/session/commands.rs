@@ -97,7 +97,7 @@ pub async fn dev_set_params(
 ) -> Result<ParamsVersion, IpcError> {
     ipc_guard_with_request("dev_set_params", &patch, || async {
         let session = sessions.get(&session_id)?;
-        Ok::<_, IpcError>(session.set_params(&patch.0, label, coalesce_key)?)
+        session.set_params(&patch.0, label, coalesce_key)
     })
     .await
 }
@@ -115,7 +115,7 @@ pub async fn dev_reset_params(
 ) -> Result<ParamsVersion, IpcError> {
     ipc_guard("dev_reset_params", || async {
         let scope = scope.with_path(path.as_deref())?;
-        Ok::<_, IpcError>(sessions.get(&session_id)?.reset_params(&scope)?)
+        sessions.get(&session_id)?.reset_params(&scope)
     })
     .await
 }
