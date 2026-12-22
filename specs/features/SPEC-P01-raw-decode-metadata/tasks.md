@@ -57,7 +57,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-RAW-015 (cblack 4 + pattern 6×6 tổng hợp; DNG ColorMatrix/ForwardMatrix đọc đúng từ fixture DNG nhỏ)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #232)
 
 ## T-P01-06 — Giới hạn tài nguyên + ước tính bộ nhớ + timeout
 - **Refs:** REQ-P01-10, AC-P01-07
