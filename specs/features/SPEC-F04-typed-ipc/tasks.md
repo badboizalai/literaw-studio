@@ -93,7 +93,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-UI-002 (rAF giả: 1000 lời gọi → ≤ số frame, giá trị cuối được gửi), TC-UNIT-UI-004 (VersionGate), TC-UNIT-IPC-005
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #TBD)
 
 ## T-F04-09 — Capability allowlist + audit
 - **Refs:** REQ-F04-14, AC-F04-11, IMP-SEC-001
