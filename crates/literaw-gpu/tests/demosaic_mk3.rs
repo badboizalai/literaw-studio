@@ -479,9 +479,11 @@ fn m3_tile_core_bit_identical_40mp() {
         let whole = mk.render((&device, &queue), &raw, roi, 0);
         let tiled = mk.render((&device, &queue), &raw, roi, 512);
         assert!(whole.iter().flatten().all(|v| v.is_finite()), "NaN/Inf");
-        let diff = whole.iter().zip(&tiled).filter(|(a, b)| a != b).count();
-        eprintln!("TC-INT-PIPE-009 M3 roi ({x}, {y}): {diff} px lệch");
-        assert!(bits(&whole) == bits(&tiled), "({x}, {y}): {diff} px lệch");
+        let pairs = whole.iter().zip(&tiled);
+        let diff = pairs
+            .filter(|(a, b)| a.map(f32::to_bits) != b.map(f32::to_bits))
+            .count();
+        assert_eq!(diff, 0, "roi ({x}, {y}): số px lệch");
     }
 }
 

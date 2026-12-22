@@ -1,6 +1,7 @@
-// SPEC-P03 T-P03-11/-13 — Markesteijn X-Trans (REQ-P03-04, plan §3.4). Ghép sau `demosaic/common.wgsl`.
+// SPEC-P03 T-P03-11/-13/-14 — Markesteijn X-Trans (REQ-P03-04, plan §3.4). Ghép sau `demosaic/common.wgsl`.
 // Tham chiếu CPU: `literaw_core::nodes::demosaic::markesteijn` (`markesteijn1_cpu`, `markesteijn3_cpu`).
-// M3 (`n_dirs` = 8): `mk_green_dirs` → `mk_green_refine` ×2 (đổi vai `green`/`green_next`) → `mk_rb_dirs`.
+// M3 (`n_dirs` = 8): với mỗi lô hướng, `mk_green_dirs` → `mk_green_refine` ×2 (đổi vai `green`/`green_next`)
+// → `mk_rb_dirs`; rồi một lần `mk_deriv` → `mk_homog` → `mk_select` trên đủ 8 hướng của `dirs`.
 // Mỗi pass đọc texture của pass trước và chỉ ghi write-only (nhánh ping-pong của contract), nên không
 // cần `rgba16float` read_write và không có tranh chấp đọc/ghi khi lấy lân cận (REQ-P03-13).
 // Bước 7 (median chênh màu §3.5) là `falsecolor.wgsl`.
@@ -19,7 +20,12 @@ struct XtransTables {
 @group(0) @binding(2) var m : texture_2d<f32>;
 @group(0) @binding(3) var<storage, read> X : XtransTables;
 
-// Kết quả tạm: binding là input ở pass sau, output ở pass sinh ra nó. Layer = hướng.
+// Hướng đầu của lô ở các bước green/RB; cỡ lô = số layer của `green`. Chạy M3 theo lô 2 hướng để
+// `green` chỉ cần 2 × 2 layer thay vì 2 × 8 (VRAM tạm/tile, plan §4.1).
+override dir_base : u32 = 0u;
+
+// Kết quả tạm: binding là input ở pass sau, output ở pass sinh ra nó. Layer = hướng
+// (`green*`: hướng − `dir_base`).
 @group(0) @binding(4) var green : texture_2d_array<f32>;
 @group(0) @binding(4) var green_out : texture_storage_2d_array<r32float, write>;
 @group(0) @binding(5) var dirs : texture_2d_array<f32>;
@@ -65,6 +71,11 @@ fn green_bounds(p: vec2<i32>) -> vec2<f32> {
   return b;
 }
 
+// Hướng cuối (không gồm) của lô có `layers` layer green.
+fn dir_end(layers: u32) -> u32 {
+  return min(dir_base + layers, A.n_dirs);
+}
+
 // Vị trí tap đầu của pha CFA tại p, hướng d trong `X.taps`.
 fn tap_base(p: vec2<i32>, d: u32) -> u32 {
   let g6 = ((U.tile_origin + p) % 6 + 6) % 6;
@@ -78,7 +89,7 @@ fn mk_green_dirs(@builtin(global_invocation_id) id: vec3<u32>) {
   let p = vec2<i32>(id.xy);
   let is_green = cfa_color(p) == 1u;
   let b = green_bounds(p);
-  for (var d = 0u; d < A.n_dirs; d++) {
+  for (var d = dir_base; d < dir_end(textureNumLayers(green_out)); d++) {
     var g = mos(p);
     if !is_green {
       g = 0.0;
@@ -89,7 +100,7 @@ fn mk_green_dirs(@builtin(global_invocation_id) id: vec3<u32>) {
       }
       g = clamp(g, b.x, b.y);
     }
-    textureStore(green_out, p, d, vec4<f32>(g, 0.0, 0.0, 0.0));
+    textureStore(green_out, p, d - dir_base,vec4<f32>(g, 0.0, 0.0, 0.0));
   }
 }
 
@@ -110,7 +121,7 @@ fn chroma(p: vec2<i32>, d: u32) -> vec2<f32> {
       let along = proj * proj / norm;
       let perp = f32(dot(o, o)) - along;
       let w = 1.0 / (along + 4.0 * perp);
-      sum[cq / 2u] += w * (mos(p + o) - textureLoad(green, at(p + o), d, 0).x);
+      sum[cq / 2u] += w * (mos(p + o) - textureLoad(green, at(p + o), d - dir_base, 0).x);
       wsum[cq / 2u] += w;
     }
   }
@@ -124,8 +135,8 @@ fn mk_rb_dirs(@builtin(global_invocation_id) id: vec3<u32>) {
   if any(id.xy >= U.tile_size) { return; }
   let p = vec2<i32>(id.xy);
   let c = cfa_color(p);
-  for (var d = 0u; d < A.n_dirs; d++) {
-    let g = textureLoad(green, p, d, 0).x;
+  for (var d = dir_base; d < dir_end(textureNumLayers(green)); d++) {
+    let g = textureLoad(green, p, d - dir_base, 0).x;
     var rb = g + chroma(p, d);
     if c != 1u { rb[c / 2u] = mos(p); }
     textureStore(dirs_out, p, d, vec4<f32>(rb.x, g, rb.y, 0.0));
@@ -141,7 +152,7 @@ fn mk_green_refine(@builtin(global_invocation_id) id: vec3<u32>) {
   let p = vec2<i32>(id.xy);
   let c = cfa_color(p);
   let b = green_bounds(p);
-  for (var d = 0u; d < A.n_dirs; d++) {
+  for (var d = dir_base; d < dir_end(textureNumLayers(green)); d++) {
     var g = mos(p);
     if c != 1u {
       // Hai tap đầu của hướng gần (d % 4) là green −a1/+b1, tổng trọng số 1.
@@ -152,7 +163,7 @@ fn mk_green_refine(@builtin(global_invocation_id) id: vec3<u32>) {
         + t1.w * chroma(p + vec2<i32>(t1.dx, t1.dy), d)[c / 2u];
       g = clamp(g - diff, b.x, b.y);
     }
-    textureStore(green_next, p, d, vec4<f32>(g, 0.0, 0.0, 0.0));
+    textureStore(green_next, p, d - dir_base,vec4<f32>(g, 0.0, 0.0, 0.0));
   }
 }
 
