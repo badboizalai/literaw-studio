@@ -20,8 +20,11 @@ use crate::source::{DecodeLimits, RawError, sniff};
 // allowlist is the lowercase `libraw_.*`.
 const LIBRAW_SUCCESS: c_int = 0;
 const LIBRAW_FILE_UNSUPPORTED: c_int = -2;
+const LIBRAW_NO_THUMBNAIL: c_int = -5;
+const LIBRAW_UNSUPPORTED_THUMBNAIL: c_int = -6;
 const LIBRAW_INPUT_CLOSED: c_int = -7;
 const LIBRAW_NOT_IMPLEMENTED: c_int = -8;
+const LIBRAW_NONEXISTENT_THUMBNAIL: c_int = -9;
 const LIBRAW_UNSUFFICIENT_MEMORY: c_int = -100_007;
 const LIBRAW_DATA_ERROR: c_int = -100_008;
 const LIBRAW_IO_ERROR: c_int = -100_009;
@@ -121,6 +124,31 @@ impl<'buf> LibRawHandle<'buf> {
         // SAFETY: live handle; LibRaw rejects an `unpack` before `open_*` with an error code.
         let rc = unsafe { sys::libraw_unpack(self.raw.as_ptr()) };
         self.check(rc)
+    }
+
+    /// `libraw_unpack_thumb_ex(idx)`: the bytes of JPEG preview `idx` of `thumbs_list`; `None`
+    /// when LibRaw has no such preview or it is not a JPEG.
+    pub(crate) fn unpack_thumb(&mut self, idx: c_int) -> Result<Option<&[u8]>, RawError> {
+        // SAFETY: live handle; LibRaw bounds-checks `idx` and returns an error code.
+        let rc = unsafe { sys::libraw_unpack_thumb_ex(self.raw.as_ptr(), idx) };
+        if matches!(
+            rc,
+            LIBRAW_NO_THUMBNAIL | LIBRAW_UNSUPPORTED_THUMBNAIL | LIBRAW_NONEXISTENT_THUMBNAIL
+        ) {
+            return Ok(None);
+        }
+        self.check(rc)?;
+        let thumb = &self.data().thumbnail;
+        if thumb.tformat != sys::LibRaw_thumbnail_formats_LIBRAW_THUMBNAIL_JPEG
+            || thumb.thumb.is_null()
+        {
+            return Ok(None);
+        }
+        // SAFETY: for a JPEG thumbnail LibRaw allocated `tlength` bytes at `thumb`; they stay
+        // valid until the next `&mut self` call, which the returned borrow forbids.
+        Ok(Some(unsafe {
+            std::slice::from_raw_parts(thumb.thumb.cast::<u8>(), thumb.tlength as usize)
+        }))
     }
 
     /// `libraw_recycle`: free decoded data and stop referencing the input buffer.

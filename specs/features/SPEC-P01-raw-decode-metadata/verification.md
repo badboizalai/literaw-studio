@@ -11,7 +11,7 @@ date:
 |---|---|---|---|---|
 | AC-P01-01 | REQ-P01-01, -02, -03 | TC-INT-RAW-001, -002, -004, -005, -006, -008, -009 | Chưa chạy | |
 | AC-P01-02 | REQ-P01-02 | TC-UNIT-RAW-005 | Pass (T-P01-04; CFA dựng từ hàm kiểu `libraw_COLOR` mô phỏng — nối `LibRawHandle` thật ở T-P01-03/13) | `cargo test -p literaw-raw --test cfa` → 7 passed |
-| AC-P01-03 | REQ-P01-04, -05 | TC-INT-RAW-010, TC-PERF-RAW-002 | Chưa chạy | |
+| AC-P01-03 | REQ-P01-04, -05 | TC-INT-RAW-010, TC-PERF-RAW-002 | Pass một phần (T-P01-08; DNG tổng hợp: chọn preview, orientation, hỏng/không có → `Ok(None)`; bitmap chờ T-P01-09; bộ 20 tệp 24MP của 7 hãng, Tier B và peak RAM chưa đo) | `cargo test -p literaw-raw --test preview` → 6 passed |
 | AC-P01-04 | REQ-P01-06, -07 | TC-UNIT-RAW-003, TC-INT-RAW-014, TC-INT-RAW-003 | Chưa chạy | |
 | AC-P01-05 | REQ-P01-08 | TC-INT-RAW-012, TC-INT-RAW-017, TC-UNIT-RAW-014 | Một phần (TC-UNIT-RAW-014 Pass, T-P01-02) | `cargo test -p literaw-raw` → `tc_unit_raw_014_*` |
 | AC-P01-06 | REQ-P01-09 | TC-UNIT-RAW-004 | Pass (T-P01-01) | `cargo test` → `ipc::error::tests::raw_error_mapping` |
@@ -35,8 +35,8 @@ date:
 | Decode 24MP p95 | ≤ 300 ms | | Tier B | |
 | Decode RAF X-Trans 26MP p95 | ≤ 400 ms | | Tier B | |
 | Decode 61MP p95 | ≤ 700 ms | | Tier B | |
-| Embedded preview 24MP p95 | ≤ 120 ms | | Tier B | |
-| Throughput preview 8 luồng | ≥ 150 ảnh/s | | Tier B | |
+| Embedded preview 24MP p95 | ≤ 120 ms | 0,15 ms trung bình (không phải p95; DNG tổng hợp 30 MB, preview 1 MB, cache ấm) | WSL dev, không phải Tier B | Chưa kết luận |
+| Throughput preview 8 luồng | ≥ 150 ảnh/s | ~15 000 ảnh/s (TC-PERF-RAW-003, DNG tổng hợp, cache ấm) | WSL dev, không phải Tier B | Chưa kết luận |
 | Metadata-only p95 | ≤ 15 ms | | Tier B | |
 | Peak RAM decode 102MP | ≤ 1,2 GB | | Tier B | |
 | Hủy | ≤ 100 ms | | CI | |
@@ -55,7 +55,7 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-P01-01…09; danh sách máy ảnh không hỗ trợ đã biết (vd. NEF HE* nếu có).
-- V-P01-Q02: kết quả đo/xác nhận từ Q-P01-02 phải ghi vào báo cáo xác minh trước khi Release (xem spec §9).
+- V-P01-Q02: kết quả đo/xác nhận từ Q-P01-02 phải ghi vào báo cáo xác minh trước khi Release (xem spec §9). **Đo sớm (T-P01-08, Linux, DNG tổng hợp 64 MB, đã đẩy khỏi page cache, `MADV_RANDOM`, `mincore`):** `open_buffer` chỉ nạp 8 KB → không đọc toàn buffer với TIFF/DNG; chưa đo CR3/RAF/RW2/ORF và Windows.
 - V-P01-Q08: kết quả đo/xác nhận từ Q-P01-08 phải ghi vào báo cáo xác minh trước khi Release (xem spec §9).
 - V-P01-Q09: kết quả đo/xác nhận từ Q-P01-09 phải ghi vào báo cáo xác minh trước khi Release (xem spec §9).
 
