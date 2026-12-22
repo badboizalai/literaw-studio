@@ -48,8 +48,8 @@ flowchart LR
 - **Mô tả:** Đọc bảng kết nối/canonical model MediaPipe (Apache-2.0, ghi nguồn + commit) → vòng kín có thứ tự; dựng `lip_upper/lower`, `under_eye_*`, `nostrils`, `skin_sample_patches`, `cheek_*`, tập điểm `nme34`/`nme_eye`/`nme_lips` (spec Q3); xuất Rust const.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-FACE-006 (bất biến §3 landmark-regions; đối xứng < 1% face_w; trái/phải theo chủ thể trên ảnh tổng hợp đánh dấu)
-- **DoD:** [ ] overlay PNG golden được Imaging duyệt · [ ] NOTICE attribution
-- **Trạng thái:** Todo
+- **DoD:** [ ] overlay PNG golden được Imaging duyệt · [x] NOTICE attribution
+- **Trạng thái:** Done (PR #195)
 
 ## T-M03-04 — Analysis image A01 (auto-exposure, sRGB8, ctx hash) + `AnalysisSource` từ pyramid
 - **Refs:** REQ-M03-02, REQ-M03-08, AC-M03-02, plan §2.2, Q8
