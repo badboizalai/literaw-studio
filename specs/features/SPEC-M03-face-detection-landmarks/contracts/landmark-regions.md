@@ -4,7 +4,7 @@
 |---|---|
 | Mục đích | Định nghĩa **tên vùng** ổn định trên 478 landmark MediaPipe để M04 raster polygon (mắt/mày/môi/miệng) và R0x dùng thước đo (`face_w`, `iod`) — tách code tiêu thụ khỏi chỉ số thô |
 | Nguồn chỉ số | Tập kết nối công khai của MediaPipe Face Mesh (`face_mesh_connections`: `FACEMESH_LIPS`, `FACEMESH_LEFT_EYE`, `FACEMESH_RIGHT_EYE`, `FACEMESH_LEFT_EYEBROW`, `FACEMESH_RIGHT_EYEBROW`, `FACEMESH_LEFT_IRIS`, `FACEMESH_RIGHT_IRIS`, `FACEMESH_FACE_OVAL`) và canonical face model — **Apache-2.0**, ghi attribution trong NOTICE |
-| Trạng thái | Draft. **Bảng chỉ số thực sinh tự động** trong T-M03-03 (`tools/gen-landmark-regions`) từ nguồn trên, commit thành `crates/literaw-ai/src/face/regions.rs` + snapshot `regions.json`; tài liệu này chỉ quy định tên, ngữ nghĩa, cách dựng polygon và cách kiểm |
+| Trạng thái | Approved (CHG-0032). **Bảng chỉ số thực sinh tự động** trong T-M03-03 (`tools/gen-landmark-regions`) từ nguồn trên, commit thành `crates/literaw-ai/src/face/regions.rs` + snapshot `regions.json`; tài liệu này chỉ quy định tên, ngữ nghĩa, cách dựng polygon và cách kiểm |
 
 ## 1. Quy ước
 - "Trái/phải" theo **chủ thể** (left = bên trái của người trong ảnh), giống MediaPipe. Kiểm bằng ảnh tổng hợp có đánh dấu (TC-UNIT-FACE-006).
@@ -27,6 +27,7 @@
 | `cheek_left/right` | điểm rộng nhất của `face_oval` ngang tầm gò má | 2 điểm | `face_w` |
 | `skin_sample_patches` | dựng: má trái/phải (giữa mắt–khóe miệng, cách `face_oval` 0,1·face_w) + giữa trán | 3 polygon nhỏ | M04 skin cổ điển (mẫu màu da) |
 | `eye_corner_outer_left/right` | điểm ngoài cùng `eye_*` | 2 điểm | ROI lần 2 (góc roll) |
+| `nme34` | tập 34 điểm chấm NME (spec Q3): khóe mắt ×4, giữa mí ×4, tâm mống mắt ×2, mày ×6, khóe miệng ×2, giữa môi ×4, đỉnh + cánh mũi ×3, nasion ×1, subnasale ×1, cằm ×1, gò má/viền hàm ×6; kèm tập con `nme_eye` (8) và `nme_lips` (6) | danh sách điểm có tên | harness eval T-M03-12; Imaging duyệt bằng overlay |
 
 ## 3. Kiểm chứng
 1. Generator chạy trên `canonical_face_model` (mặt chuẩn) → vẽ overlay → snapshot `insta` của `regions.json` + ảnh overlay PNG (golden người duyệt — Constitution 4.4).
