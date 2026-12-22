@@ -206,4 +206,4 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** DNG tổng hợp Bayer và X-Trans → mosaic đúng từng mẫu; cắt cụt, 0 byte, không phải RAW → `RawError` đúng loại, không panic; vượt giới hạn → `Limit`; hủy → `Cancelled`; decode song song = tuần tự
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #267)
