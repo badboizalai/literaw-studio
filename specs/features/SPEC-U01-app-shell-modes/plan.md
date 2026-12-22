@@ -1,8 +1,8 @@
 ---
 id: PLAN-U01
 spec: SPEC-U01
-status: Draft
-version: 0.2
+status: Approved
+version: 0.3
 ---
 # Kế hoạch kỹ thuật — SPEC-U01
 
@@ -32,8 +32,10 @@ ui/src/lib/shell/
   stores/shell.svelte.ts   # $state: module, level, panels, hiddenEdits (derived)
   hosts/ToastHost.svelte  DialogHost.svelte  ShortcutSheet.svelte  RestoreSessionDialog.svelte
   theme/tokens.css  theme/apply.ts
-ui/src/routes/{library,develop,retouch,effects,export}/+page.svelte  # route giữ trong bộ nhớ (keep-alive)
-crates/literaw-app/src/shell/{single_instance.rs, open_paths.rs, session_flag.rs}
+ui/src/routes/{library,develop,retouch,effects,export}/+page.svelte  # component Svelte thường, AppShell mount lười + giữ trong bộ nhớ (keep-alive); KHÔNG SvelteKit router (ADR-003)
+ui/src/App.svelte                     # gốc SPA Vite, render AppShell
+crates/literaw-app/src/shell/{single_instance.rs, open_paths.rs, session_flag.rs, app_memory.rs}  # command/event đăng ký ở src/ipc/mod.rs
+crates/literaw-core/src/settings/ui.rs   # UiSettings, cạnh Settings v2 của SPEC-U09 (Q-U01-09)
 ```
 
 ### 2.2 Điều hướng & giữ trạng thái
@@ -49,11 +51,12 @@ flowchart LR
   HID --> DOT["ModeSwitch: chấm + số nhóm"]
 ```
 - `UiLevel` có thứ tự `oneclick < basic < advanced`. Hàm `visible` thuần → unit test bảng (TC-UNIT-SHELL-002).
-- `hiddenEdits` dựa trên danh sách path khác mặc định do core trả (sparse params của P02 — trường có mặt = khác mặc định), không tự so sánh số thực ở UI.
+- `paramPaths` là tiền tố JSON Pointer theo `params.schema.json` P02 / manifest U03 (vd `/curve`, `/hsl`). `hiddenEdits` dựa trên danh sách path khác mặc định do core trả (sparse params của P02 — trường có mặt = khác mặc định), không tự so sánh số thực ở UI.
 - Đếm control `oneclick` (REQ-U01-06) chạy trong test trên registry thật: `count = Σ desc.controls` theo luật `contracts/panel-registry.md` §3.
 
 ### 2.4 ShortcutRegistry
 - Một listener `keydown` ở `window` (capture = false). Bỏ qua khi `event.isComposing`, `keyCode 229`, hoặc `document.activeElement` là `input/textarea/[contenteditable]` (trừ tổ hợp có Ctrl/Alt, `Esc`, `F1`). Chuẩn hóa phím bằng `event.code` cho phím chữ (không phụ thuộc layout) và `event.key` cho ký hiệu (`?`, `\`).
+- Redo: `Ctrl+Y` và `Ctrl+Shift+Z`, menu/tooltip hiển thị phím đầu `Ctrl+Y` (DEC-041). Chuyển module: `Ctrl+Alt+1…5` (Q-U01-02; `Ctrl+0`/`Ctrl+1` là zoom của U04).
 - Phạm vi: action `global` luôn xét; action module chỉ khi module hiện tại khớp. Xung đột kiểm bằng test tĩnh trên JSON + registry runtime (dev assert).
 - Bảng phím tắt: render từ registry; tìm kiếm không dấu bằng chuẩn hóa NFD + bỏ dấu + `đ→d` (dùng chung hàm với guide U06/TC-UNIT-UI-005).
 
@@ -70,7 +73,7 @@ flowchart LR
 - Core giữ `settings.ui.session = {clean_exit: bool, open_images: [imageId], module}`; `dev_open_image`/`dev_close_image` cập nhật (debounce 1 s); thoát sạch → `clean_exit=true`. Khởi động thấy `clean_exit=false` + `open_images` không rỗng → dialog. Basename lấy qua `lib_get_summary` (U02) — không lưu tên tệp trong settings (giảm PII).
 
 ### 2.8 Thanh trạng thái & bộ nhớ
-- Bộ nhớ: command mới `app_get_memory` → `{workingSetMb, webviewMb?}` (Rust: `GetProcessMemoryInfo` + tổng tiến trình con WebView2 qua Job Object/Toolhelp; Linux: `/proc`); UI poll 1 Hz **chỉ khi cửa sổ hiển thị** (Page Visibility); idle không poll nhanh hơn (REQ-U01-26).
+- Bộ nhớ: command mới `app_get_memory` (`crates/literaw-app/src/shell/app_memory.rs`) → `{workingSetMb, webviewMb?}` (Rust: `GetProcessMemoryInfo` + tổng tiến trình con WebView2 qua Job Object/Toolhelp; Linux: `/proc`); UI poll 1 Hz **chỉ khi cửa sổ hiển thị** (Page Visibility); idle không poll nhanh hơn (REQ-U01-26).
 - GPU: từ `app_get_info.gpu` + `dev://degraded`.
 
 ### 2.9 Phương án đã cân nhắc
@@ -84,7 +87,7 @@ flowchart LR
 - JSON Schema: `contracts/ui-state.schema.json` (sẽ được sinh từ Rust `UiSettings` theo DEC-012; file này là bản phác thảo để review).
 - TS: `contracts/shell_types.ts`.
 - Luật: `contracts/panel-registry.md`; dữ liệu: `contracts/shortcuts.default.json`.
-- IPC (tauri-specta, F04): mới `lib_open_path` (U02), `app_get_memory`, event `app://open-paths`; dùng lại `settings_*`, `app_get_*`, `dev_undo/redo`.
+- IPC (tauri-specta, F04): mới `lib_open_path` (U02, T-U02-04), `app_get_memory`, event `app://open-paths` — đăng ký ở `crates/literaw-app/src/ipc/mod.rs`, ghi `05_API_CONTRACTS` cùng PR (§15, Q-U01-10); dùng lại `settings_*`, `app_get_*`, `dev_undo/redo`.
 - i18n keys: spec §6.
 
 ## 4. Chiến lược kiểm thử

@@ -32,7 +32,7 @@ date:
 | AC-U01-19 | REQ-U01-24 | TC-E2E-006, TC-E2E-SHELL-006, TC-UNIT-SHELL-015 | Chưa chạy | |
 | AC-U01-20 | REQ-U01-25 | TC-INT-IPC-010, TC-E2E-SHELL-007 | Chưa chạy | |
 | AC-U01-21 | REQ-U01-27 | TC-E2E-016, TC-INT-IPC-009 | Chưa chạy | |
-| AC-U01-22 | REQ-U01-10, -28, -29 | TC-UNIT-SHELL-016 (đề xuất, `applyOverrides`) | Chưa chạy | |
+| AC-U01-22 | REQ-U01-10, -28, -29 | TC-UNIT-SHELL-016 (`applyOverrides`) | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-SHELL-001…015, TC-E2E-SHELL-001…007, TC-PERF-SHELL-001…004.
 

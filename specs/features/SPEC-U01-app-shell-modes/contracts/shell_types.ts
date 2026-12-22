@@ -14,11 +14,12 @@ export interface PanelDescriptor {
   module: ModuleId;
   region: "left" | "right";
   minLevel: UiLevel;               // hiển thị khi level ≥ minLevel
+  maxLevel?: UiLevel;              // ẩn khi level > maxLevel (vd edit.oneclick, panel-registry.md §2)
   order: number;                   // thứ tự trong vùng
   toolKey: ToolKey;                // tiêu đề panel + tooltip (DEC-007)
   /** Số control tương tác panel đóng góp khi hiển thị ở oneclick (luật panel-registry.md §3). */
   oneclickControls?: number;
-  /** Tiền tố path tham số (P02) mà panel điều khiển — dùng tính "chỉnh sửa ẩn". vd ["curve", "hsl"] */
+  /** Tiền tố JSON Pointer theo params.schema.json (P02) mà panel điều khiển — dùng tính "chỉnh sửa ẩn". vd ["/curve", "/hsl"] */
   paramPaths: string[];
   component: () => Promise<unknown>; // dynamic import (Svelte component)
   disabledReasonKey?: MessageKey;  // panel chưa sẵn sàng / thiếu model AI …
