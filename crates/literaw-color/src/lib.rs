@@ -20,6 +20,7 @@ pub mod lut;
 pub mod measure;
 pub mod oklab;
 pub mod primaries;
+pub mod skin;
 pub mod transfer;
 
 /// Errors from colour-math helpers.
