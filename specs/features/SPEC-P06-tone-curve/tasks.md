@@ -59,7 +59,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-CURVE-006 (bake vs trực tiếp), TC-UNIT-CRV-004 (Fade b, L(0), L(1); preset `vn-kem-01` không giảm)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (CHG-0035)
 
 ## T-P06-06 — N09 CPU NodeExec (áp trên ảnh, kênh độc lập, skip trung tính)
 - **Refs:** REQ-P06-09, REQ-P06-10, REQ-P06-14, AC-P06-07, AC-P06-08
