@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::params::Curve;
 
+pub mod pchip;
+
 pub const CURVE_IMPL_VERSION: &str = "crv-v1.0";
 pub const LUT_SIZE: usize = 4096;
 pub const MAX_POINTS: usize = 16;

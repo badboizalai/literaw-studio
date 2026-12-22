@@ -39,7 +39,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-CURVE-001, -002, -003, -004 (proptest 10⁴), TC-UNIT-CURVE-005, TC-UNIT-CRV-002 (patch lỗi `max_items`/`single_point`/`strictly_increasing`/`Range`/`NonFinite` + `splits` không tăng ⇒ `E_INVALID_ARG` + JSON Pointer; y giảm hợp lệ)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #167)
 
 ## T-P06-04 — Parametric curve (9 nút, λ, clamp Δ_s)
 - **Refs:** REQ-P06-05, AC-P06-04, plan §2.5
