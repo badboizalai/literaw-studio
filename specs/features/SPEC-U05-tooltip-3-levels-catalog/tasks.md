@@ -63,7 +63,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-UNIT-HELP-008, TC-UNIT-HELP-011
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #271)
 
 ## T-U05-06 — `HelpMedia.svelte` + `help-media.json` loader (giữ chỗ, decode, loop, reduced motion, alt, lỗi)
 - **Refs:** REQ-U05-05, REQ-U05-06, REQ-U05-08, REQ-U05-18, AC-U05-06, AC-U05-12
