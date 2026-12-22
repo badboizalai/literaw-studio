@@ -2,8 +2,8 @@
 id: CHG-0034
 title: Nâng schema models.lock lên v2 (SPEC-M02 Q2) và speclint models hỗ trợ v2
 spec: SPEC-F00
-status: Review
-owner: Tech Lead + AI Eng (chờ duyệt)
+status: Approved
+owner: Tech Lead + AI Eng (duyệt theo ủy quyền chủ dự án, 2026-12-22)
 ---
 # CHG-0034 — `models.lock.schema.json` schema_version 2
 
