@@ -2,6 +2,9 @@
 //! cùng layout uniform `DrtParamsGpu`/`VibSatParamsGpu` khớp `literaw-gpu/shaders/color/common.wgsl`.
 use crate::params::{Wb, WbMode};
 use bytemuck::{Pod, Zeroable};
+use literaw_color::cct::{cct_duv_from_xy, xy_from_cct_duv};
+use literaw_color::dng::CameraColorModel;
+use literaw_color::primaries::{D65_XY, Xy};
 use serde::{Deserialize, Serialize};
 
 /// Hệ số chuyển đổi tint sang Duv: tint > 0 = magenta (Duv < 0) — Q-P05-05.
@@ -40,6 +43,95 @@ impl WbResolved {
 #[must_use]
 pub fn wb_is_identity(p: &Wb) -> bool {
     p.mode == WbMode::AsShot
+}
+
+/// Sàn cho thành phần neutral: (temp, tint) cực trị có thể cho neutral ≤ 0 (màu không thực).
+const MIN_NEUTRAL: f64 = 0.01;
+
+#[allow(clippy::cast_possible_truncation)] // multiplier ≤ 100
+fn neutral_mul(model: &CameraColorModel, xy: Xy) -> Option<[f32; 3]> {
+    let cn = model.neutral_for_xy(xy).ok()?;
+    Some(cn.map(|c| (1.0 / c.max(MIN_NEUTRAL)) as f32))
+}
+
+/// Temp/tint → multipliers camera (G = 1), REQ-P05-02. Mỗi multiplier ≤ 100.
+/// Model camera không cho được neutral ⇒ (1,1,1) + warn.
+#[must_use]
+pub fn multipliers_from_temp_tint(model: &CameraColorModel, temp_k: f64, tint: f64) -> [f32; 3] {
+    neutral_mul(model, xy_from_cct_duv(temp_k, tint * TINT_TO_DUV)).unwrap_or_else(|| {
+        tracing::warn!(temp_k, tint, "wb_neutral_invalid");
+        [1.0; 3]
+    })
+}
+
+/// Multipliers → (temp, tint, converged), REQ-P05-03. Không kẹp/làm tròn — caller lo.
+#[must_use]
+pub fn temp_tint_from_multipliers(model: &CameraColorModel, mul: [f32; 3]) -> (f64, f64, bool) {
+    let [r, g, b] = mul.map(f64::from);
+    let (xy, converged) = model
+        .xy_for_neutral([g / r, 1.0, g / b])
+        .unwrap_or((D65_XY, false));
+    let (temp_k, duv) = cct_duv_from_xy(xy);
+    (temp_k, duv / TINT_TO_DUV, converged)
+}
+
+/// `wb_mul` cho 1 ảnh (REQ-P05-01..04, -23). `auto` là kết quả Auto WB đã cache (T-P05-20);
+/// chưa có ⇒ dùng as-shot.
+#[must_use]
+pub fn resolve(
+    p: &Wb,
+    as_shot: Option<[f32; 3]>,
+    model: &CameraColorModel,
+    auto: Option<WbResolved>,
+) -> WbResolved {
+    let source = match p.mode {
+        WbMode::Custom => WbSource::Custom,
+        WbMode::Picker => WbSource::Picker,
+        WbMode::Auto => match auto {
+            Some(r) => return r,
+            None => return resolve_as_shot(as_shot, model),
+        },
+        WbMode::AsShot => return resolve_as_shot(as_shot, model),
+    };
+    let temp_k = f64::from(p.temp_k.clamp(TEMP_RANGE.0, TEMP_RANGE.1));
+    let tint = f64::from(p.tint.clamp(TINT_RANGE.0, TINT_RANGE.1));
+    WbResolved {
+        mul: multipliers_from_temp_tint(model, temp_k, tint),
+        temp_k,
+        tint,
+        source,
+    }
+}
+
+fn resolve_as_shot(as_shot: Option<[f32; 3]>, model: &CameraColorModel) -> WbResolved {
+    if let Some(m) = as_shot.filter(|m| m.iter().all(|c| c.is_finite() && *c > 0.0)) {
+        let mul = [m[0] / m[1], 1.0, m[2] / m[1]];
+        let (temp_k, tint, _) = temp_tint_from_multipliers(model, mul);
+        return WbResolved {
+            mul,
+            temp_k,
+            tint,
+            source: WbSource::AsShot,
+        };
+    }
+    tracing::warn!(?as_shot, "wb_as_shot_invalid");
+    let (temp_k, duv) = cct_duv_from_xy(D65_XY);
+    WbResolved {
+        mul: neutral_mul(model, D65_XY).unwrap_or([1.0; 3]),
+        temp_k,
+        tint: duv / TINT_TO_DUV,
+        source: WbSource::AsShotFallbackD65,
+    }
+}
+
+/// Trộn `Amount` cho temp theo mired (REQ-P05-22); kết quả kẹp trong `TEMP_RANGE`.
+#[must_use]
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // đã kẹp TEMP_RANGE
+pub fn lerp_temp_mired(t0: u16, t1: u16, a: f32) -> u16 {
+    let mired = |t: u16| 1e6 / f64::from(t.clamp(TEMP_RANGE.0, TEMP_RANGE.1));
+    let m = mired(t0) + f64::from(a) * (mired(t1) - mired(t0));
+    let m = m.clamp(mired(TEMP_RANGE.1), mired(TEMP_RANGE.0));
+    (1e6 / m).round() as u16
 }
 
 /// Hằng số Auto WB (plan §2).
