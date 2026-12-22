@@ -99,7 +99,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PRF-002 (cùng nội dung ⇒ cùng id; kill giữa chừng ⇒ không hỏng)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #178)
 
 ## T-P08-10 — LUT thiếu: passthrough + `dev://degraded{reason:"lut_missing"}`
 - **Refs:** REQ-P08-12, AC-P08-08, DEC-028
