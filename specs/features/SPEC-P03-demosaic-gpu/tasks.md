@@ -69,7 +69,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-DEMOS-008 (X-Trans: chọn pha 3×3 có đúng 5G/2R/2B cho mọi pattern X-Trans hợp lệ; sai pattern → Err), TC-INT-PIPE-010 (half-size vs RCD downscale — bật khi T-P03-08 xong)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #227)
 
 ## T-P03-07 — RCD CPU reference (clean-room) + hiệu chỉnh hằng số + **đóng băng ngưỡng CPSNR**
 - **Refs:** REQ-P03-03, REQ-P03-07, AC-P03-03, AC-P03-04, plan §3.2, Q-P03-02, Q-P03-11
