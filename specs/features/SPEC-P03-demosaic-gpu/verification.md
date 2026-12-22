@@ -17,13 +17,13 @@ date:
 | AC-P03-06 | REQ-P03-13 | TC-INT-PIPE-019, TC-INT-PIPE-012 | Một phần (019 M3 CPU, M1 GPU Đạt) | `cargo test -p literaw-core --test demosaic_markesteijn` (`m3_no_nan_on_extremes`: 0 NaN/Inf trên toàn 0 / toàn 1 / checkerboard 10.0); `cargo test -p literaw-gpu --test demosaic_mk1` (`m1_gpu_extremes_finite_and_deterministic`: 0 NaN/Inf ở đầu ra với toàn 0 / toàn 65535 / checkerboard 0–65535, hai lần chạy bit-identical, llvmpipe); RCD/M3 GPU chờ T-P03-08/-14 |
 | AC-P03-07 | REQ-P03-10, -11 | TC-INT-PIPE-009, TC-UNIT-PIPE-004, TC-UNIT-DEMOS-003 | Một phần (UNIT + M3 CPU tile Đạt) | `cargo test -p literaw-core` (`tile_plan_covers_roi_without_overlap`, `tile_plan_special_cases`, `reflect_preserves_phase_bayer`, `reflect_preserves_phase_xtrans`, `reflect_boundary_examples`; `m3_tile_core_bit_identical` halo=24 bit-identical; tile lõi GPU chờ T-P03-08/-14) |
 | AC-P03-08 | REQ-P03-08, -09 | TC-UNIT-DEMOS-004 | Đạt | `cargo test -p literaw-core` (`resolve_table`, `key_ext_layout`) |
-| AC-P03-09 | REQ-P03-06 | TC-PERF-DEMOS-001, TC-INT-PIPE-010 | Chưa chạy | |
+| AC-P03-09 | REQ-P03-06 | TC-PERF-DEMOS-001, TC-INT-PIPE-010 | Một phần (UNIT-008 CPU + shader Đạt; PERF-001 và INT-010 chưa) | `cargo test -p literaw-core halfsize` (`xtrans_every_phase_has_5g_2r_2b_blocks`, `invalid_pattern_is_err`, `bayer_block_average_and_floor_size`, `short_buffer_is_err`, `halfsize_wgsl_validates_with_naga`); GPU dispatch + parity chưa nối vào `literaw-gpu` (ngoài Files T-P03-06); INT-010 chờ T-P03-08 |
 | AC-P03-10 | REQ-P03-12 | TC-PERF-DEMOS-002 | Chưa chạy | |
 | AC-P03-11 | REQ-P03-14, -15 | TC-UNIT-DEMOS-005, TC-INT-PIPE-015 | Chưa chạy | |
 | AC-P03-12 | REQ-P03-16 | TC-UNIT-DEMOS-006 | Chưa chạy | |
 | AC-P03-13 | REQ-P03-07 | TC-INT-PIPE-016, TC-INT-PIPE-017 | Chưa chạy | |
 | AC-P03-14 | §5 | TC-PERF-DEMOS-003, -004 | Chưa chạy | |
-| (contract) | REQ-P03-08 | TC-UNIT-DEMOS-007…010 | Một phần (007, 009, 010 Đạt) | `cargo test -p literaw-core` (`uniform_sizes`, `uniform_offsets_match_naga`; 009: `tables_taps_point_to_expected_colors`, `tables_m3_taps_point_to_expected_colors`, `tables_reject_invalid`; 010: `median9_matches_sorted_proptest`, `median9_zero_one_principle`, `median_chroma_removes_impulse_and_preserves_green`, `falsecolor_wgsl_validates_with_naga`) |
+| (contract) | REQ-P03-08 | TC-UNIT-DEMOS-007…010 | Một phần (007, 008 (half-size), 009, 010 Đạt) | `cargo test -p literaw-core` (`uniform_sizes`, `uniform_offsets_match_naga`; 008: `xtrans_every_phase_has_5g_2r_2b_blocks`, `invalid_pattern_is_err`; 009: `tables_taps_point_to_expected_colors`, `tables_m3_taps_point_to_expected_colors`, `tables_reject_invalid`; 010: `median9_matches_sorted_proptest`, `median9_zero_one_principle`, `median_chroma_removes_impulse_and_preserves_green`, `falsecolor_wgsl_validates_with_naga`) |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu (A / B / C) | Thực đo | Máy | Đạt |

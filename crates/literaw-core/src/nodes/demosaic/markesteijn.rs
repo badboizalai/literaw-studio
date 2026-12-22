@@ -157,7 +157,7 @@ pub fn xtrans_tables(cfa: &[[u8; 6]; 6], passes: u8) -> Result<XtransTables, Xtr
 }
 
 /// Pha `(py, px)` ∈ {0,1,2}² mà mọi khối 3×3 có đúng 2R/5G/2B; `None` nếu không có.
-fn halfsize_phase(cfa: &[[u8; 6]; 6]) -> Option<(u8, u8)> {
+pub(super) fn halfsize_phase(cfa: &[[u8; 6]; 6]) -> Option<(u8, u8)> {
     (0..9u8).map(|i| (i / 3, i % 3)).find(|&(py, px)| {
         [(0, 0), (0, 3), (3, 0), (3, 3)].iter().all(|&(by, bx)| {
             let mut n = [0u8; 3];
