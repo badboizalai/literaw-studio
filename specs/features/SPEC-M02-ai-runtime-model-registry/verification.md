@@ -19,7 +19,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-M02-01 | 01, 02, 03 | TC-UNIT-AIRT-001, TC-INT-AIRT-001 | … | … |
+| AC-M02-01 | 01, 02, 03 | TC-UNIT-AIRT-001, TC-INT-AIRT-001 | Một phần: UNIT-001 đạt; INT-001 chưa làm | `cargo test -p literaw-core --test ai_gate` (T-M02-03) |
 | AC-M02-02 | 04 | TC-INT-AI-009, TC-INT-AIRT-002 | … | … |
 | AC-M02-03 | 05 | TC-UNIT-AIRT-002 | … | … |
 | AC-M02-04 | 06, 07 | TC-E2E-AIRT-001, TC-INT-AIRT-003 | … | … |
@@ -31,7 +31,7 @@ date:
 | AC-M02-10 | 16 | TC-INT-AIRT-009 | … | … |
 | AC-M02-11 | 19 | TC-INT-AIRT-010 | … | … |
 | AC-M02-12 | 20 | TC-UNIT-AIRT-003 | … | … |
-| AC-M02-13 | 21, 23 | TC-E2E-AIRT-003, TC-UNIT-AIRT-004 | … | … |
+| AC-M02-13 | 21, 23 | TC-E2E-AIRT-003, TC-UNIT-AIRT-004 | Một phần: UNIT-004 đạt; E2E-003 chưa làm | `cargo test -p literaw-core --test ai_gate` (T-M02-03) |
 | AC-M02-14 | 24 | TC-INT-AIRT-011 | … | … |
 | AC-M02-15 | 26 | TC-UNIT-AIRT-009 | … | … |
 | (unit) | — | TC-UNIT-AIRT-005…008 | … | … |
@@ -70,6 +70,8 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q1–Q14 → đã đóng ở CHG-0029 (spec §9); hạng mục đo (Q5, gate DirectML — DEC-052) ghi ở §2–3.
+- **Câu hỏi mở (T-M02-03):** theo đúng chữ REQ-M02-02, entry YELLOW không có `approval` bị chặn cả khi `dev_only` + `dev-models`. Hai entry F03 trong `models/models.lock.json` thuộc dạng này, nên build dev sẽ không nạp được chúng. Cần quyết: nới gate cho `dev_only`, hay thêm `approval`.
+- **Câu hỏi mở (T-M02-03):** `literaw-core` đang phụ thuộc `literaw-ai` (chưa dùng), còn T-M02-04 cần `literaw-ai` dùng kiểu của `literaw-core::ai`. Phải gỡ cạnh `core → ai` (và kiểm `retouch → ai`) trước T-M02-04, nếu không sẽ thành vòng.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  AI Eng: ___  Legal: ___
