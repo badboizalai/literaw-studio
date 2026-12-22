@@ -127,7 +127,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-002 (M1), TC-INT-PIPE-019
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #213)
 
 ## T-P03-12 — False-color median CPU/GPU + Markesteijn-3 CPU reference (lượt 2–3, 8 giả thuyết)
 - **Refs:** REQ-P03-04, REQ-P03-18, plan §3.4–3.5, Q-P03-06
