@@ -19,7 +19,19 @@ const FALSECOLOR_WGSL: &str = concat!(
     include_str!("../../shaders/demosaic/common.wgsl"),
     include_str!("../../shaders/demosaic/falsecolor.wgsl"),
 );
+const FINALIZE_WGSL: &str = concat!(
+    include_str!("../../shaders/demosaic/common.wgsl"),
+    include_str!("../../shaders/demosaic/finalize.wgsl"),
+);
 const WG: u32 = 16;
+/// Cỡ tile nhỏ nhất trước khi chịu thua (REQ-P03-15).
+const MIN_TILE: u32 = 256;
+
+/// Thử `attempt` với tile `start`, rồi giảm nửa tới 256 px mỗi khi nó trả `None` (hết VRAM).
+/// `None` ở cỡ cuối: người gọi trả `ExecError::Oom` để scheduler chuyển sang CPU.
+pub fn tile_ladder<T>(start: u32, mut attempt: impl FnMut(u32) -> Option<T>) -> Option<T> {
+    std::iter::successors(Some(start), |&t| (t > MIN_TILE).then_some(t / 2)).find_map(&mut attempt)
+}
 /// `size_of::<DemosaicParams>()` (contract `demosaic_uniforms.wgsl`).
 const PARAMS_SIZE: usize = 496;
 /// `size_of::<AlgoParams>()`.
@@ -507,5 +519,92 @@ impl Markesteijn {
         run(&self.median, 8, &[&u, &(2, tex(&rgb)), &(3, tex(&dst))]);
         drop(pass);
         Ok(out)
+    }
+}
+
+/// Pipeline finalize của N04: gỡ `wb_ref`, ghi bitmask clip vào alpha.
+pub struct Finalize {
+    pipeline: wgpu::ComputePipeline,
+}
+
+impl Finalize {
+    #[must_use]
+    pub fn new(device: &wgpu::Device) -> Self {
+        let module = shader(device, "finalize", FINALIZE_WGSL);
+        Self {
+            pipeline: pipeline(device, &module, "finalize"),
+        }
+    }
+
+    /// Ghi pass finalize cho một tile: `rgb` (`rgba32float`, miền `×wb_ref`) + `mosaic` N01 cùng cỡ
+    /// → `rgba16float`. Chỉ vùng lõi là hợp lệ.
+    ///
+    /// # Errors
+    /// `Params` nếu uniform sai cỡ hoặc cỡ `rgb`/`mosaic` khác `tile_size`.
+    pub fn encode<P: bytemuck::Pod, A: bytemuck::Pod>(
+        &self,
+        device: &wgpu::Device,
+        enc: &mut wgpu::CommandEncoder,
+        rgb: &wgpu::Texture,
+        mosaic: &wgpu::Texture,
+        params: &P,
+        algo: &A,
+    ) -> Result<wgpu::Texture, DemosaicGpuError> {
+        let (params, algo) = (bytemuck::bytes_of(params), bytemuck::bytes_of(algo));
+        if params.len() != PARAMS_SIZE || algo.len() != ALGO_SIZE {
+            return Err(DemosaicGpuError::Params);
+        }
+        // Offset trong uniform: tile_size 8.
+        let word = |offset: usize| bytemuck::pod_read_unaligned::<u32>(&params[offset..offset + 4]);
+        let (w, h) = (mosaic.width(), mosaic.height());
+        if (word(8), word(12)) != (w, h) || (rgb.width(), rgb.height()) != (w, h) {
+            return Err(DemosaicGpuError::Params);
+        }
+        let (u, a) = (uniform(device, params), uniform(device, algo));
+        let out = texture(
+            device,
+            (w, h, 1),
+            wgpu::TextureFormat::Rgba16Float,
+            wgpu::TextureUsages::STORAGE_BINDING
+                | wgpu::TextureUsages::TEXTURE_BINDING
+                | wgpu::TextureUsages::COPY_SRC,
+        );
+        let [rgb, mosaic, dst] =
+            [rgb, mosaic, &out].map(|t| t.create_view(&wgpu::TextureViewDescriptor::default()));
+        let tex = wgpu::BindingResource::TextureView;
+        let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
+        dispatch(
+            device,
+            &mut pass,
+            &self.pipeline,
+            (w, h, WG),
+            &[
+                &(0, u.as_entire_binding()),
+                &(1, a.as_entire_binding()),
+                &(2, tex(&rgb)),
+                &(3, tex(&mosaic)),
+                &(4, tex(&dst)),
+            ],
+        );
+        drop(pass);
+        Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // TC-UNIT-DEMOS-005: VRAM giả lập lỗi ⇒ tile 1024 → 512 → 256 → hết.
+    #[test]
+    fn tile_ladder_shrinks_then_gives_up() {
+        let mut tried = Vec::new();
+        let none = tile_ladder(1024, |t| {
+            tried.push(t);
+            None::<()>
+        });
+        assert_eq!((none, tried), (None, vec![1024, 512, 256]));
+        assert_eq!(tile_ladder(1024, |t| (t <= 512).then_some(t)), Some(512));
+        assert_eq!(tile_ladder(256, |_| None::<()>), None);
     }
 }
