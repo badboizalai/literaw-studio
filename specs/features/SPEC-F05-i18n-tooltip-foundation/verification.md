@@ -21,7 +21,8 @@ date:
 | AC-F05-10 | REQ-F05-13, -14 | TC-UNIT-TIP-006, TC-UNIT-TIP-007 | TC-UNIT-TIP-006, -007 đạt (T-F05-12, `ui/src/lib/help/help.test.ts`) | |
 | AC-F05-11 | REQ-F05-15 | TC-UNIT-TIP-008 | Pass (unit, TC-UNIT-TIP-008) | |
 | AC-F05-12 | REQ-F05-16, -17 | TC-UNIT-TIP-005, TC-E2E-TIP-002 | TC-UNIT-TIP-005 đạt ở mức unit (T-F05-12: role/aria, lý do disabled, chọn phía đặt); axe-core, lật vị trí thật (TC-E2E-TIP-002) chưa chạy | |
-| AC-F05-13 | REQ-F05-18 | TC-UNIT-TIP-009 | Pass (unit, TC-UNIT-TIP-009) | |
+| AC-F05-13 | REQ-F05-18 | TC-UNIT-TIP-009 | Pass (unit, TC-UNIT-TIP-009; binding cài đặt T-F05-13, `ui/src/lib/help/settings-binding.test.ts`) | |
+| AC-F05-01 (ràng buộc locale) | REQ-F05-01 | TC-UNIT-TIP-004 | Đạt (T-F05-13, `ui/src/lib/i18n/settings-binding.test.ts`: đổi locale từ cài đặt không ghi ngược) | |
 | AC-F05-14 | REQ-F05-19 | TC-UNIT-I18N-004 | Pass (unit, T-F05-08: số, ngày, byte theo vi-VN/en-US) | |
 | AC-F05-15 | REQ-F05-20 | TC-UNIT-I18N-009, TC-E2E-I18N-002 | -009 đạt (T-F05-02); E2E chưa chạy | |
 | AC-F05-16 | REQ-F05-21, -23 | TC-UNIT-I18N-010, TC-E2E-I18N-002 | -010 đạt (meta: T-F05-02; nạp `zh`: T-F05-06); E2E chưa chạy | PR #196 |
