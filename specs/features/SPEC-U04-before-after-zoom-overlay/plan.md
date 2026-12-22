@@ -1,8 +1,8 @@
 ---
 id: PLAN-U04
 spec: SPEC-U04
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-U04
 
@@ -29,8 +29,8 @@ ui/src/lib/canvas/
   layers/{image.glsl, clipping.glsl, mask.glsl}
   tools/CanvasToolHost.ts
   viewportSync.ts               # dev_set_viewport rAF + settle 120 ms
-crates/literaw-app/src/commands/compare.rs   # dev_compare_set (mở rộng), variant trong preview-frame
-crates/literaw-core/src/compare/mod.rs       # CompareRequest → RenderRequest variant Before (params = base(params))
+crates/literaw-app/src/ipc/compare.rs        # dev_compare_set (mở rộng), geom_view_map; khai báo ở ipc/mod.rs (DEC-162)
+crates/literaw-core/src/compare/mod.rs       # CompareRequest → RenderRequest variant Before (params = base(params)); khai báo ở lib.rs
 ```
 ### 2.2 Biến đổi viewport hai tầng
 ```mermaid
@@ -42,18 +42,18 @@ flowchart LR
   CORE --> FR[dev://preview-frame (level, roi)]
   FR --> TEX[texture mới + roi] --> GPUUI
 ```
-- Texture mang kèm `roi` (vùng ảnh tương ứng) và `level`; vẽ bằng ma trận `roi→V→CSS`. Khi T đổi, texture cũ được co giãn ngay (mờ tạm thời), khung mới thay khi tới.
+- Texture mang kèm `roi` (vùng ảnh tương ứng, trường cộng thêm `roi?` của `dev://preview-frame`; vắng = toàn ảnh) và `level`; vẽ bằng ma trận `roi→V→CSS`. Khi T đổi, texture cũ được co giãn ngay (mờ tạm thời), khung mới thay khi tới.
 - Zoom quanh điểm: giữ `p_img = T⁻¹(cursor)` bất biến: `T' = translate(cursor)·scale(z')·translate(−p_img)`.
 - 100 %: `scale = 1/DPR` CSS px mỗi pixel ảnh; sampler `NEAREST` khi zoom ≥ 100 %, `LINEAR` (mipmap tắt; core đã chọn level) khi < 100 %.
 
 ### 2.3 Khung "Trước"
-- Core: `CompareState{mode, base}` trong `EditSession`. `params_before = base == original ? defaults_for(source) ⊕ params.geometry : params ⊕ reset(retouch, heal)`. Render là generation riêng (`variant=Before`) dùng cache node (P02) — node thượng nguồn (decode/demosaic/lens) trùng → rẻ.
-- `prepare`: lập lịch ưu tiên thấp sau 500 ms rảnh; cache 1 khung Trước cho viewport hiện tại; khóa cache = (viewport, level, `params_hash(geometry)`, base, `params_hash(retouch)` khi `pre_retouch`).
-- UI giữ 2 texture (after, before); chia đôi = shader chọn texture theo `x < divider`; cạnh nhau = 2 viewport CSS cùng `ViewTransform` dịch nửa khung.
+- Core: `CompareState{mode, base}` trong `EditSession`. `params_before = base == original ? DevelopParams::defaults_for(source) ⊕ params.geometry : params ⊕ reset(retouch, heal)` (`literaw_core::params`, đã merge). Render là generation riêng (`variant=Before`) dùng cache node (P02) — node thượng nguồn (decode/demosaic/lens) trùng → rẻ.
+- `prepare`: lập lịch ưu tiên thấp sau 500 ms rảnh; cache 1 khung Trước cho viewport hiện tại; khóa cache = (viewport, level, `params_hash(geometry)`, base, `params_hash(mọi section trừ retouch/heal)` khi `pre_retouch`) — khớp `ipc-view.md` §3.
+- UI giữ 2 texture (after, before); chia đôi = shader chọn texture theo `x < divider`; cạnh nhau = 2 viewport CSS cùng `ViewTransform` dịch nửa khung; core chỉ 1 viewport (`canvasPx` = một khung) + generation Before trên cùng lưới tile (Q-U04-08).
 
 ### 2.4 Overlay
 - Cảnh báo cháy/tối: fragment shader trên texture hiển thị: `any(c >= 1.0)` → đỏ + sọc (`mod(gl_FragCoord.x+y, 8) < 3`), `all(c <= 0.0)` → xanh + chấm; không đổi texture gốc.
-- Mask: tải R8 từ `literaw://mask/...` (M01) thành texture `R8`; ánh xạ khung O→V bằng `GeomMap` từ core (ma trận 3×3 + crop gửi kèm `dev://params-changed` hoặc lấy `geom_view_map` của P10 — xem contract); `red`: `mix(img, maskColor, 0.5·α)`; `bw`: thay ảnh bằng α.
+- Mask: tải R8 từ `literaw://mask/...` (M01) thành texture `R8`; ánh xạ khung O→V bằng ma trận 3×3 + crop từ command `geom_view_map` (U04 sở hữu, tính từ `GeomMap` P10; gọi lại khi `paramsVersion` đổi — xem contract); `red`: `mix(img, maskColor, 0.5·α)`; `bw`: thay ảnh bằng α.
 
 ### 2.5 CanvasToolHost
 - Lớp DOM `<canvas>` 2D thứ hai cho tay nắm (dễ vẽ chữ/đường), cùng `ViewTransform`. Sự kiện con trỏ: `pointer capture`, chuyển sang `CanvasPointer{u,v}` (khung V chuẩn hóa) → công cụ; `Space` giữ → pan.
@@ -67,23 +67,23 @@ flowchart LR
 
 ## 3. Contracts
 - `contracts/view_types.ts`, `contracts/ipc-view.md`, `contracts/canvas-layers.md`.
-- IPC thay đổi cộng thêm (chờ Q-U04-01): `dev_compare_set` (chữ ký mới), `variant` trong `dev://preview-frame`; cần `geom_view_map` (P10) cho thẳng hàng overlay nếu chưa có.
+- IPC thay đổi cộng thêm (DEC-100, Q-U04-01 đã chốt): `dev_compare_set` (chữ ký mới), `geom_view_map` (U04); `variant`/`roi?` trong `dev://preview-frame` qua CHG cộng thêm F04 (T-U04-06).
 - i18n: spec §6.
 
 ## 4. Chiến lược kiểm thử
 | Lớp | Nội dung | TC |
 |---|---|---|
-| Unit (Vitest + fast-check) | transform round-trip, zoom quanh điểm, kẹp pan, gen filter, compareStore, tool host | TC-UNIT-VIEW-001…015 |
-| Integration (Rust) | params_before theo base, cache Trước không vô hiệu khi params khác đổi, export không đổi khi overlay | TC-INT-VIEW-001, TC-INT-VIEW-002 |
+| Unit (Vitest; điểm ngẫu nhiên từ PRNG có seed — không thêm `fast-check`) | transform round-trip, zoom quanh điểm, kẹp pan, gen filter, compareStore, tool host | TC-UNIT-VIEW-001…015 |
+| Integration (Rust) | params_before theo base, cache Trước không vô hiệu khi params khác đổi, export không đổi khi overlay, `geom_view_map` khớp P10 | TC-INT-VIEW-001, TC-INT-VIEW-002, TC-INT-VIEW-003 |
 | Golden | khung Trước vs render tham chiếu | TC-GOLD-VIEW-001 |
 | E2E (Windows) | 100 % pixel-exact, `Z`, chia đôi pixel, overlay mask thẳng hàng, `\` | TC-E2E-VIEW-001…004, TC-E2E-022, TC-E2E-011, TC-E2E-012, TC-E2E-013, TC-E2E-021 |
 | Perf | pan/zoom FPS, `\` latency, present cost, VRAM | TC-PERF-VIEW-001…004, TC-PERF-PYR-002 |
 
 ## 5. Rollout
-- Cờ `compare-side-by-side` (REQ-U04-11) có thể tắt nếu Q-U04-08 chưa xong; chia đôi và giữ `\` là bắt buộc.
+- Cờ `compare-side-by-side` (REQ-U04-11) giữ làm đường lùi (Q-U04-08 đã chốt 1 viewport + variant); chia đôi và giữ `\` là bắt buộc.
 - Tier C: không `prepare` tự động (chỉ render khi giữ `\`).
 - Không migration dữ liệu.
 
 ## 6. Rủi ro & spike
-- Spike 0,5 ngày (T-U04-01): đo upload texture 2560×1440 RGBA8 trên WebView2 với cả hai mode sink F02 (SharedBuffer / protocol) + `texSubImage2D` vs `ImageBitmap`.
+- Spike 0,5 ngày (T-U04-01): đo upload texture 2560×1440 RGBA8 trên WebView2 với hai mode sink của ADR-012/DEC-175 (B SharedBuffer / C3 `Channel` thô) + `texSubImage2D` vs `ImageBitmap`.
 - Rủi ro mất WebGL context trên driver cũ → test `WEBGL_lose_context`.

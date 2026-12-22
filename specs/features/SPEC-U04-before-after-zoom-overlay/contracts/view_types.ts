@@ -64,7 +64,8 @@ export interface ViewControlKeys {
   peek: ToolKey; split: ToolKey; sideBySide: ToolKey; divider: ToolKey; base: ToolKey;
   fit: ToolKey; clipping: ToolKey;
 }
+// peek (giữ "\") dùng tool-leaf của hành động U01 `view.before_after` (CHG-0033).
 export const VIEW_KEYS: ViewControlKeys = {
-  peek: "view.compare.peek", split: "view.compare.split", sideBySide: "view.compare.side_by_side",
+  peek: "view.compare.before_after", split: "view.compare.split", sideBySide: "view.compare.side_by_side",
   divider: "view.compare.divider", base: "view.compare.base", fit: "view.zoom.fit", clipping: "view.clipping.warning",
 };
