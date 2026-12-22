@@ -1,11 +1,12 @@
-//! SPEC-M03 — Hợp đồng face detection + landmarks. Status: Draft.
+//! SPEC-M03 — Hợp đồng face detection + landmarks. Status: Approved (CHG-0032).
 //! Vị trí: crates/literaw-ai/src/face/{mod,detector,landmarks,analyzer,anchors,nms,roi}.rs
+//! `AnalysisSource` hiện thực ở crates/literaw-core/src/analysis/ (core → ai; ai không phụ thuộc core).
 //! Dùng InferenceService/ModelRegistry của SPEC-M02 (contracts/ai_runtime.rs). Không phải mã biên dịch được.
 
 use tokio_util::sync::CancellationToken;
 
 // ───────────────────── Không gian toạ độ ─────────────────────
-/// "Analysis space" = ảnh đã áp orientation + hiệu chỉnh méo ống kính, TRƯỚC crop (SPEC-M03 Q8).
+/// "Analysis space" = khung O của GeomMap P10: đã khử méo ống kính + áp orientation, TRƯỚC phối cảnh/crop (SPEC-M03 Q8).
 /// Toạ độ chuẩn hóa: x ∈ [0,1] theo chiều rộng, y ∈ [0,1] theo chiều cao (gốc trên-trái, y xuống).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AnalysisSpace { pub width_px_full: u32, pub height_px_full: u32, pub orientation: u8 /*EXIF 1..8 đã áp*/, pub lens_profile_hash: [u8; 32] }
@@ -15,6 +16,7 @@ pub struct AnalysisSpace { pub width_px_full: u32, pub height_px_full: u32, pub 
 #[derive(Debug, Clone, Copy, PartialEq)] pub struct RectN { pub x: f32, pub y: f32, pub w: f32, pub h: f32 }
 
 /// Ảnh phân tích A01: sRGB 8-bit, RGB interleaved, cạnh dài ≤ L_A (2048). Không phụ thuộc DevelopParams.
+/// `ctx_hash` = literaw_core::graph::analysis_ctx_hash (P02, đã merge).
 pub struct AnalysisImage { pub w: u32, pub h: u32, pub rgb8: Vec<u8>, pub space: AnalysisSpace, pub exposure_gain: f32, pub ctx_hash: [u8; 32] }
 
 /// Nguồn ảnh cho crop độ phân giải cao (pyramid P11) — để landmark lấy mẫu từ mức phù hợp.
@@ -64,6 +66,7 @@ pub struct FaceSet {
     pub timings_ms: FaceTimings,
 }
 #[derive(Debug, Clone, Copy, Default)] pub struct FaceTimings { pub analysis: f32, pub detect: f32, pub landmarks: f32, pub total: f32 }
+// Placeholder — dùng kiểu thật của SPEC-M02 contracts/ai_runtime.rs (Precision, ProviderClass); chỉ metadata, không vào khóa cache (DEC-069).
 mod super_ai { #[derive(Debug, Clone, Copy)] pub enum Precision { Fp32, Fp16 } #[derive(Debug, Clone, Copy)] pub enum ProviderClass { Gpu, Cpu } }
 
 // ───────────────────── Tùy chọn ─────────────────────
@@ -73,8 +76,8 @@ pub struct FaceOptions {
     pub nms_iou: f32,                // 0.3
     pub presence_threshold: f32,     // 0.5
     pub analysis_long_edge: u32,     // 2048
-    pub group_mode: bool,            // P3 + max_landmark_faces=64 (REQ-M03-14)
-    pub max_landmark_faces: u16,     // 16 (Q5)
+    pub group_mode: bool,            // P3 + giới hạn landmark hiệu lực = 32 (REQ-M03-14)
+    pub max_landmark_faces: u8,      // ai.face.max_landmark_faces: 16, 1..=32 (REQ-P02-31, Q5)
     pub min_face_iod_px: f32,        // 12.0 (ảnh gốc)
     pub second_roi_pass: bool,       // true
 }
@@ -82,7 +85,7 @@ pub struct FaceOptions {
 // ───────────────────── Traits ─────────────────────
 pub struct Detection { pub bbox: RectN, pub score: f32, pub keypoints: Keypoints6 }
 
-/// Một lượt detector trên 1 ảnh/tile đã letterbox. Hiện thực: BlazeFaceShort (128²), BlazeFaceFull (192², Q4).
+/// Một lượt detector trên 1 ảnh/tile đã letterbox. Hiện thực: BlazeFaceShort (128², input [-1,1] — F03); BlazeFaceFull (192²) chỉ sau feature `face-full-range`, dev_only (Q4).
 pub trait FaceDetector: Send + Sync {
     fn model_id(&self) -> &'static str;
     fn input_size(&self) -> u32;
@@ -94,7 +97,7 @@ pub struct DetTile<'a> { pub rgb8: &'a [u8], pub to_analysis: Affine2, pub touch
 pub trait LandmarkModel: Send + Sync {
     fn model_id(&self) -> &'static str;
     fn input_size(&self) -> u32; // 256
-    /// `crop`: RGB8 256² lấy qua AnalysisSource::sample_affine; trả 478 điểm theo pixel crop + presence.
+    /// `crop`: RGB8 256² lấy qua AnalysisSource::sample_affine, chuẩn hóa [0,1] (F03); trả 478 điểm theo pixel crop + presence (đã sigmoid).
     fn landmarks(&self, crop: &[u8], cancel: &CancellationToken) -> Result<(Box<[Point3N; LANDMARK_COUNT]>, f32), FaceError>;
 }
 

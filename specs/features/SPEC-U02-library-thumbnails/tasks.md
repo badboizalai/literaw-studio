@@ -18,9 +18,9 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** n/a (spike) — bench nháp in JSON
 - **DoD:**
-  - [ ] Số đo + máy ghi vào verification §2
-  - [ ] Đề xuất cỡ pool decoder mặc định
-- **Trạng thái:** Todo
+  - [x] Số đo + máy ghi vào verification §2 (NTFS/SMB chưa đo — cần Windows Tier B)
+  - [x] Đề xuất cỡ pool decoder mặc định (2 tiến trình)
+- **Trạng thái:** Done (PR #191)
 
 ## T-U02-02 — Schema `index.db` v1 + migrate + tự phục hồi DB hỏng
 - **Refs:** REQ-U02-07, REQ-U02-08, AC-U02-06, `contracts/index.sql`, IMP-IO-003

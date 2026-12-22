@@ -42,7 +42,10 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Spike (T-U02-01): `read_dir` 10k tệp SSD / SMB | (tham khảo) | | Tier B | |
+| Spike (T-U02-01): `read_dir` 10k tệp SSD / SMB | (tham khảo) | ext4/WSL2 warm: 10,9 ms (10 024 tệp + metadata); NTFS/SMB chưa đo (cần máy Windows Tier B) | WSL2, 32 luồng (chưa phải Tier B) | Một phần |
+| Spike (T-U02-01): ảnh nhúng 2560 px → Lanczos3 → turbojpeg q85 (1024+256), qua tiến trình decoder | ≥ 50 ảnh/s (DEC-024) | 1 tiến trình 23,2/s · 2 tiến trình 46,0/s · 4 tiến trình 91,9/s (libjpeg-turbo **không SIMD**, ảnh nhiễu = xấu nhất) | WSL2, 32 luồng | Gần đạt; xem `spikes/u02-thumbs/README.md` |
+
+**Kết luận spike T-U02-01:** thông lượng tỉ lệ tuyến tính theo số tiến trình (IPC không đáng kể). DEC-024 (≥ 50/s) khả thi: 2 tiến trình đạt 46/s ngay cả khi không SIMD và ảnh xấu nhất; với NASM/SIMD trên Windows kỳ vọng vượt 50/s. **Đề xuất pool mặc định = 2 tiến trình** (`min(2, cores/2)`), cho phép tăng tới 4 khi máy nhiều lõi và thư mục mở lần đầu. Chưa cần đổi DEC-024; đo lại trên Tier B Windows (NTFS/SMB, có SIMD) trước khi khoá.
 | Mở thư mục 1.000 tệp → trang đầu / thumbnail đầu | ≤ 300 ms / < 1 s | | Tier B, SSD | |
 | Thumbnail lần đầu (ảnh nhúng) | ≥ 50 ảnh/s | | Tier B, SSD | |
 | Thumbnail từ cache | ≥ 150 ảnh/s | | Tier B | |
