@@ -79,7 +79,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-COLOR-001 (N05+N06), TC-UNIT-COLOR-024 (offset uniform 224 B khớp naga), TC-INT-PIPE-019
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #274)
 
 ## T-P04-08 — Spike moxcms (1 ngày, timebox): đọc ICC matrix/LUT, transform f32, ghi ICC, so lcms2
 - **Refs:** Q-P04-05, REQ-P04-13, -21
