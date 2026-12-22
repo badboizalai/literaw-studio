@@ -6,12 +6,12 @@ import globals from "globals";
 import literaw from "../tools/eslint-plugin-literaw/src/index.mjs";
 
 export default [
-  { ignores: ["dist/**", "node_modules/**"] },
+  { ignores: ["dist/**", "node_modules/**", ".i18n-build/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...svelte.configs["flat/recommended"],
   {
-    files: ["**/*.svelte"],
+    files: ["**/*.svelte", "**/*.svelte.ts"],
     languageOptions: { parser: svelteParser, parserOptions: { parser: tseslint.parser } },
   },
   { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
