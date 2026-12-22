@@ -115,6 +115,52 @@ pub fn params(raw: &RawMosaic<'_>, tile: &TileRect) -> DemosaicParams {
     p
 }
 
+/// binary16 → f32 cho giá trị hữu hạn không âm; Inf, NaN và số âm thành số > 65504.
+fn f16(v: u16) -> f32 {
+    let (e, m) = (i32::from(v >> 10), f32::from(v & 0x3ff));
+    if e == 0 {
+        m * 2f32.powi(-24)
+    } else {
+        (1.0 + m / 1024.0) * 2f32.powi(e - 15)
+    }
+}
+
+/// Đọc texture `rgba16float` không âm về CPU, các kênh xen kẽ.
+pub fn read_f16(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture) -> Vec<f32> {
+    let used = tex.width() * 8;
+    let row = used.next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+    let buf = device.create_buffer(&wgpu::BufferDescriptor {
+        label: None,
+        size: u64::from(row) * u64::from(tex.height()),
+        usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+    enc.copy_texture_to_buffer(
+        tex.as_image_copy(),
+        wgpu::TexelCopyBufferInfo {
+            buffer: &buf,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(row),
+                rows_per_image: None,
+            },
+        },
+        tex.size(),
+    );
+    queue.submit([enc.finish()]);
+    buf.slice(..)
+        .map_async(wgpu::MapMode::Read, |r| r.expect("map"));
+    device
+        .poll(wgpu::PollType::wait_indefinitely())
+        .expect("poll");
+    let view = buf.slice(..).get_mapped_range().expect("mapped");
+    view.chunks_exact(row as usize)
+        .flat_map(|r| bytemuck::cast_slice::<u8, u16>(&r[..used as usize]))
+        .map(|&v| f16(v))
+        .collect()
+}
+
 /// Đọc texture float 32-bit (`r32float`/`rgba32float`) về CPU, các kênh xen kẽ, lần lượt từng layer.
 pub fn readback(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture) -> Vec<f32> {
     let (w, h) = (tex.width(), tex.height());
