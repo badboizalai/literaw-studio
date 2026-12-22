@@ -18,8 +18,8 @@ date:
 | AC-M01-05 | 07 | TC-UNIT-MASK-005, TC-GOLD-MASK-003 | … | … |
 | AC-M01-06 | 08, 17 | TC-UNIT-MASK-006, TC-UNIT-MASK-007 | … | … |
 | AC-M01-07 | 09 | TC-UNIT-MASK-008, TC-INT-MASK-002 | … | … |
-| AC-M01-08 | 10 | TC-UNIT-MASK-009, TC-GOLD-MASK-004 | … | … |
-| AC-M01-09 | 11, 12 | TC-UNIT-MASK-010, TC-GOLD-MASK-005 | … | … |
+| AC-M01-08 | 10 | TC-UNIT-MASK-009, TC-GOLD-MASK-004 | Một phần (T-M01-03): TC-UNIT-MASK-009 ✅ (proptest 10 000 bộ); TC-GOLD-MASK-004 … | `cargo test -p literaw-core --test mask_combine` |
+| AC-M01-09 | 11, 12 | TC-UNIT-MASK-010, TC-GOLD-MASK-005 | Một phần (T-M01-03): TC-UNIT-MASK-010 ✅ (độ rộng 10–90 % trong ± 5 %; preview L1–L3 vs export thu nhỏ p99 ≤ 2/255 trên khung 3000 px); TC-GOLD-MASK-005 … | `cargo test -p literaw-core --test mask_combine` |
 | AC-M01-10 | 13 | TC-INT-MASK-003 | … | … |
 | AC-M01-11 | 14 | TC-GOLD-MASK-006, TC-INT-PIPE-007, TC-UNIT-MASK-011 | … | … |
 | AC-M01-12 | 15 | TC-INT-MASK-004 | … | … |
