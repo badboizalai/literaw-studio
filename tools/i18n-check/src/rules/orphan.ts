@@ -39,7 +39,8 @@ function globToRegex(glob: string): RegExp {
 function walk(dir: string, out: string[] = []): string[] {
   if (!existsSync(dir)) return out;
   for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === ".git" || name === "dist") continue;
+    // .i18n-build is generated output that vitest rewrites in parallel; scanning it races (ENOENT)
+    if (name === "node_modules" || name === ".git" || name === "dist" || name === ".i18n-build") continue;
     const p = join(dir, name);
     if (statSync(p).isDirectory()) walk(p, out);
     else out.push(p);
