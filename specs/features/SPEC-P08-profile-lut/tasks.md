@@ -59,7 +59,7 @@ status: Active
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PRF-006 (w(48°,20,0,5)=1; 0 ngoài dải; liên tục; bất biến phơi sáng; CPU vs WGSL ≤ 1e-5)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #TBD)
 
 ## T-P08-06 — Mã hóa/giải mã input_space (display_srgb, rec709_g24, scene_log)
 - **Refs:** REQ-P08-06, REQ-P08-07, REQ-P08-16, AC-P08-04, plan §2.6
