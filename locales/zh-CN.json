@@ -1,0 +1,28 @@
+{
+  "common": {
+    "module": {
+      "library": "图库",
+      "edit": "编辑",
+      "retouch": "修饰",
+      "effects": "效果",
+      "export": "导出"
+    },
+    "button": {
+      "ok": "确定",
+      "cancel": "取消",
+      "apply": "应用",
+      "reset": "重置",
+      "save": "保存",
+      "delete": "删除",
+      "close": "关闭",
+      "next": "下一步",
+      "back": "返回",
+      "skip": "跳过",
+      "done": "完成",
+      "export": "导出照片",
+      "import": "导入照片",
+      "learn_more": "查看指南",
+      "auto": "自动"
+    }
+  }
+}
