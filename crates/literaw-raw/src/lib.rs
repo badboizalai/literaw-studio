@@ -5,6 +5,7 @@ pub mod color;
 pub mod handle;
 pub mod iptc;
 pub mod limits;
+pub mod meta;
 pub mod orientation;
 pub mod preview;
 pub mod source;
