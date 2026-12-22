@@ -62,7 +62,7 @@
           "ram_mb": { "type": "integer", "minimum": 0 },
           "opset": { "type": "integer", "minimum": 13 },
           "ort_min": { "type": "string" },
-          "providers": { "type": "array", "items": { "enum": ["directml", "winml", "cpu", "tract"] } },
+          "providers": { "type": "array", "items": { "enum": ["directml", "cpu"] }, "description": "ADR-013: không WinML/tract ở 1.0; directml chỉ thêm sau khi model qua gate parity trên GPU thật (DEC-052)" },
           "est_ms": { "type": "object", "additionalProperties": { "type": "number" }, "description": "{tier_a_gpu, tier_b_gpu, tier_c_gpu, cpu} — từ model-qa/F03" }
         }
       },

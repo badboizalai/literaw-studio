@@ -129,7 +129,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=reviewer
 - **Test trước:** TC-GOLD-DET-001 chạy với từng bộ hằng
 - **DoD:** Báo cáo + quyết định Imaging ghi vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #173: công cụ quét + báo cáo trên ảnh tổng hợp; chờ G2/G3/G4 thật và Imaging duyệt hằng số)
 
 ## T-P09-13 — Bench N04N/N10D/ước lượng
 - **Refs:** REQ-P09-16, AC-P09-09
