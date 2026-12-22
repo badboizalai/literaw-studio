@@ -41,8 +41,8 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Routing:** model=sonnet · effort=high · agent=implementer-ui
 - **Test trước:** TC-UNIT-VIEW-001, TC-UNIT-VIEW-014, TC-UNIT-VIEW-015
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #229)
 
 ## T-U04-04 — `viewportSync`: `dev_set_viewport` ≤ 1/khung + settle 120 ms; pan chuột/phím/cuộn; điều khiển zoom + thanh trạng thái
 - **Refs:** REQ-U04-03, REQ-U04-04, REQ-U04-05, REQ-U04-06, REQ-U04-07, REQ-U04-22, AC-U04-03, AC-U04-04
