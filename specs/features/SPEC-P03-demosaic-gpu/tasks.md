@@ -79,7 +79,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust (số học tinh tế; clean-room)
 - **Test trước:** TC-GOLD-DEMOS-001 (RCD), TC-GOLD-DEMOS-003 (RCD), TC-INT-PIPE-019 (CPU: 0 NaN)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #252) — đo trên proxy tổng hợp; còn mở (`verification.md` §6): hiệu chỉnh GT-24 + đóng băng ngưỡng CPSNR chờ T-P03-03, false color RCD trên Siemens star/zone plate > 2.0
 
 ## T-P03-08 — RCD GPU (6 pass) + parity + tile bit-identical
 - **Refs:** REQ-P03-03, REQ-P03-07, REQ-P03-11, REQ-P03-13, AC-P03-05, AC-P03-06, AC-P03-07, IMP-GPU-005

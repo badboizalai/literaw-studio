@@ -8,6 +8,7 @@ pub mod halfsize;
 pub mod markesteijn;
 pub mod normalize;
 pub mod pad;
+pub mod rcd;
 pub mod tile;
 
 /// shortcut: bản tạm của `literaw_core::graph::Quality` (SPEC-P02 graph_types.rs chưa có trong repo);
