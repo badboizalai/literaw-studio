@@ -204,3 +204,13 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **DoD:**
   - [ ] DoD chung
 - **Trạng thái:** Todo
+
+## T-P12-CHG25-01 — Áp CHG-0025 vào SPEC-P12, metadata-mapping và DEC-051
+- **Refs:** CHG-0025
+- **Depends:** T-P12-01
+- **Files:** `specs/features/SPEC-P12-export-encoders/{spec,plan,tasks}.md`, `specs/features/SPEC-P12-export-encoders/contracts/metadata-mapping.md`, `docs/14-spec-driven/06_CONSISTENCY_DECISIONS.md`, `specs/changes/CHG-0025*`
+- **Mô tả:** áp CHG-0025 (REQ-P12-07, REQ-P12-10, AC-P12-06, AC-P12-08, DEC-051; Files và mô tả của T-P12-05, -06, -07). Chuyển CHG-0025 thành thư mục có `proposal.md` để `speclint locked` nhận.
+- **Routing:** model=sonnet · effort=medium · agent=docs
+- **Test trước:** n/a
+- **DoD:** speclint 0 lỗi; mọi mục "Sau" trong CHG có mặt trong tài liệu đích, không đổi gì ngoài CHG.
+- **Trạng thái:** Todo

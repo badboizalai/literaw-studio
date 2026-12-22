@@ -24,13 +24,13 @@ IMP liên quan: IMP-TIP-001…006.
 ## T-U05-02 — Mở rộng F05: ESLint `emitHelpKeys` + dump registry → `build/help-keys.json`
 - **Refs:** REQ-U05-14, AC-U05-01
 - **Depends:** T-U05-01, T-F05-10, T-U01-03, T-U01-04
-- **Files:** `tools/eslint-plugin-literaw/src/rules/require-help-key.ts`, `tools/help-keys/**`, `package.json` (script `build:registries`), `specs/changes/CHG-nnnn-u05-f05-help-extensions.md`
+- **Files:** `tools/eslint-plugin-literaw/src/rules/require-help-key.ts`, `tools/eslint-plugin-literaw/tests/require-help-key.test.ts`, `pnpm-workspace.yaml`, `specs/features/SPEC-F05-i18n-tooltip-foundation/contracts/i18n-check-rules.md`, `ui/src/lib/help/HelpContent.svelte`, `tools/help-keys/**`, `package.json` (script `build:registries`), `specs/changes/CHG-nnnn-u05-f05-help-extensions.md`
 - **Mô tả:** F05 đã Approved → trước tiên tạo CHG cộng thêm (tùy chọn `emitHelpKeys` của `require-help-key`, slot thân `HelpTip` cho `HelpTipBody`) và chờ duyệt rồi mới sửa mã F05. Tùy chọn rule ghi key literal; script Node nạp module đăng ký panel/shortcut (`PanelDescriptor.toolKey`, `ShortcutAction.toolKey`) với mock catalog fixture; dump `build/shortcuts.json` (`actionId, keys, toolKey`) cho `HELP-SHORTCUT`; hợp nhất + sắp xếp ổn định.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-HELP-001 (fixture Svelte → tập key mong đợi)
 - **DoD:**
   - [ ] DoD chung; output xác định (chạy 2 lần cùng byte)
-- **Trạng thái:** Blocked (chờ duyệt CHG-0036)
+- **Trạng thái:** Todo (CHG-0036 đã duyệt)
 
 ## T-U05-03 — Rule `HELP-*` văn bản: UI-KEY, LONG-STRUCT, ANCHOR-EN/FORMAT, NO-URL, SHORTCUT
 - **Refs:** REQ-U05-01, REQ-U05-04, REQ-U05-10, REQ-U05-13, REQ-U05-15, REQ-U05-21, AC-U05-03, AC-U05-09, AC-U05-14

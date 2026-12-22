@@ -222,3 +222,13 @@ status: Draft
 - **Chi phí agent (ghi sau):** tokens/thời gian
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-COLOR-016…025, TC-GOLD-COLOR-001…006, TC-INT-COLOR-001…003, TC-PERF-COLOR-001…003. TC sửa nội dung: TC-UNIT-COLOR-004 (ProPhoto → Rec.2020, DEC-019).
+
+## T-P04-CHG12-01 — Áp CHG-012 vào tài liệu màu, NFR và kế hoạch QA
+- **Refs:** CHG-012
+- **Depends:** T-P04-21
+- **Files:** `docs/03-requirements/{01_SRS_FUNCTIONAL,02_NFR,05_ACCEPTANCE_CRITERIA_MVP}.md`, `docs/04-architecture/03_COLOR_SCIENCE.md`, `docs/08-qa/*.md`
+- **Mô tả:** áp đúng phần Delta và "Tài liệu cần cập nhật" của CHG-012.
+- **Routing:** model=haiku · effort=low · agent=docs
+- **Test trước:** n/a
+- **DoD:** speclint 0 lỗi; mọi mục "Sau" trong CHG có mặt trong tài liệu đích, không đổi gì ngoài CHG.
+- **Trạng thái:** Todo
