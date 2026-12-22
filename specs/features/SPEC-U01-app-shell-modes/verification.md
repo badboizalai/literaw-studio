@@ -18,8 +18,8 @@ date:
 | AC-U01-05 | REQ-U01-06 | TC-UNIT-SHELL-003, TC-E2E-009 | TC-UNIT-SHELL-003 đạt ở mức registry (6 ≤ 8; 9 control được đếm đúng); đếm trên registry thật và E2E chưa chạy | T-U01-03 |
 | AC-U01-06 | REQ-U01-07 | TC-UNIT-SHELL-004, TC-E2E-009 | Chưa chạy | |
 | AC-U01-07 | REQ-U01-08, -09 | TC-UNIT-SHELL-005, TC-E2E-SHELL-003 | Chưa chạy | |
-| AC-U01-08 | REQ-U01-10 | TC-UNIT-SHELL-006 | Chưa chạy | |
-| AC-U01-09 | REQ-U01-11 | TC-UNIT-SHELL-007, TC-E2E-013 | Chưa chạy | |
+| AC-U01-08 | REQ-U01-10 | TC-UNIT-SHELL-006 | Đạt (bảng mặc định 0 xung đột; cặp trùng giả lập bị chỉ rõ `actionId`); bảng sau ghi đè thuộc T-U01-CHG9-01 | T-U01-04, `ui/tests/shell/shortcuts.test.ts` |
+| AC-U01-09 | REQ-U01-11 | TC-UNIT-SHELL-007, TC-E2E-013 | TC-UNIT-SHELL-007 đạt ở mức dispatcher với chuỗi sự kiện mô phỏng (chưa ghi từ Unikey/EVKey/Windows IME thật); listener `keydown` và TC-E2E-013 chưa có | T-U01-04, `ui/tests/shell/shortcuts.test.ts` |
 | AC-U01-10 | REQ-U01-12 | TC-UNIT-SHELL-008, TC-E2E-SHELL-004 | Chưa chạy | |
 | AC-U01-11 | REQ-U01-13 | TC-UNIT-SHELL-009, TC-UNIT-UI-004 | Chưa chạy | |
 | AC-U01-12 | REQ-U01-14, -15 | TC-E2E-SHELL-005, TC-E2E-018, TC-UNIT-SHELL-014 | Chưa chạy | |
