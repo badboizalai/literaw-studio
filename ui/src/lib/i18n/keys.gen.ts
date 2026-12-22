@@ -37,6 +37,8 @@ export type MessageKey =
   | "common.button.reset"
   | "common.button.save"
   | "common.button.skip"
+  | "common.canvas.aria"
+  | "common.canvas.loading"
   | "common.dialog.confirm_delete.body"
   | "common.dialog.confirm_delete.title"
   | "common.dialog.confirm_reset.body"
