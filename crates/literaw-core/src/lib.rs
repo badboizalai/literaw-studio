@@ -9,6 +9,7 @@ pub mod error;
 pub mod exec;
 pub mod geom;
 pub mod graph;
+pub mod library;
 pub mod memory;
 pub mod nodes;
 pub mod ops;
