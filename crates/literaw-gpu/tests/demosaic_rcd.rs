@@ -1,7 +1,11 @@
 //! SPEC-P03 T-P03-08: RCD WGSL (`demosaic/rcd.wgsl`) khớp CPU `rcd_cpu`.
 //! shortcut: G2 (RAW thật) chưa có trong testdata → parity chạy trên SYN-CHART; thêm G2 khi có.
 
-#![allow(clippy::expect_used, clippy::cast_possible_truncation)]
+#![allow(
+    clippy::expect_used,
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss
+)]
 
 mod demosaic_util;
 
@@ -124,7 +128,7 @@ fn rcd_tile_core_bit_identical_61mp() {
         width,
         height,
         cfa: &RGGB,
-        black_per_cfa: &BLACK,
+        black_per_cfa: &BLACK[..4],
         white: WHITE,
         wb_ref: WB,
     };

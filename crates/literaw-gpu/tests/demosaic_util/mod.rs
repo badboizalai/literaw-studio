@@ -40,7 +40,7 @@ pub fn raw<'a>(mosaic: &'a [u16], n: u32, cfa: &'a Cfa) -> RawMosaic<'a> {
         width: n,
         height: n,
         cfa,
-        black_per_cfa: &BLACK,
+        black_per_cfa: &BLACK[..(cfa.period_u32() * cfa.period_u32()) as usize],
         white: WHITE,
         wb_ref: WB,
     }
