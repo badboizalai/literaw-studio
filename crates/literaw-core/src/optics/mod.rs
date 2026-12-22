@@ -3,7 +3,9 @@
 //! Clean-room: công thức từ tài liệu công khai lensfun; DB XML là dữ liệu tách rời.
 
 pub mod db;
+pub mod interp;
 mod matcher;
+pub mod models;
 
 pub const OPTICS_IMPL: &str = "opt-v1.0";
 
