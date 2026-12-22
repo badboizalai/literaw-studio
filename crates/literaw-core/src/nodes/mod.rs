@@ -5,6 +5,7 @@ pub mod denoise;
 pub mod exposure;
 pub mod grading;
 pub mod hsl;
+pub mod lens_vignette;
 pub mod look;
 pub mod presence;
 pub mod sharpen;

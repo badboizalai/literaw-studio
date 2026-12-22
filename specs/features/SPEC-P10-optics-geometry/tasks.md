@@ -109,7 +109,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-OPT-003
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (CPU `lens_vignette.rs` + `vignette.wgsl` parse/validate; parity GPU chưa dispatch)
 
 ## T-P10-11 — N17 CPU: warp tổng hợp, bilinear/Lanczos-3 thích nghi, kẹp biên + cờ
 - **Refs:** REQ-P10-14, REQ-P10-17, AC-P10-07, plan §2.11
