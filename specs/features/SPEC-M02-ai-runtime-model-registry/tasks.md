@@ -38,7 +38,7 @@ flowchart LR
 - **Routing:** model=haiku · effort=low · agent=test-writer (soạn bảng) · human: Legal + Tech Lead duyệt
 - **Test trước:** `cargo deny check licenses` xanh với crate mới (TC-INT-FND hiện có)
 - **DoD:** [ ] Mỗi thành phần có license + link nguồn chính hoặc đánh dấu bị loại
-- **Trạng thái:** Todo
+- **Trạng thái:** Done
 
 ## T-M02-03 — `literaw-core::ai` traits + `LockEntry` serde + `license_gate` thuần
 - **Refs:** REQ-M02-01, REQ-M02-02, REQ-M02-03, AC-M02-01, contracts/ai_runtime.rs
