@@ -25,7 +25,7 @@ date:
 | AC-F04-14 | REQ-F04-18 | TC-UNIT-UI-002, TC-INT-IPC-006 | Một phần (TC-UNIT-UI-002 xanh: `throttleLatest`; TC-INT-IPC-006 chưa chạy) | `ui/src/lib/ipc/client.test.ts` |
 | AC-F04-16 | REQ-F04-21 | TC-INT-IPC-013 | Đạt (chuỗi queued/running/paused/resumed, throttle ≤ 10/s, 14 `JobKind`, `bindings.ts` + `ipc-schema.json` sinh qua `gen-contracts`) | `crates/literaw-app/tests/jobs.rs`, `tools/gen-contracts/src/main.rs` |
 | AC-F04-15 | REQ-F04-19, -20 | TC-UNIT-IPC-007 | Một phần (span `ipc.command` ghi `name`/`ms`/`req_bytes`/`resp_bytes`/`ok`; bump check `apiVersion`: test hash `ipc-schema.json` nhắc bump, không thấy đổi kiểu trường) | `crates/literaw-app/src/ipc/guard.rs`, `crates/literaw-app/tests/ipc_guard.rs`, `crates/literaw-app/src/ipc/version.rs` |
-| (liên spec) | — | TC-INT-IPC-012 (model-based undo/redo — SPEC-P13 T-P13-17) | Chưa chạy | |
+| (liên spec) | — | TC-INT-IPC-012 (model-based undo/redo — SPEC-P13 T-P13-17) | Đạt (PR #249) | `crates/literaw-app/tests/history_ipc.rs`, `ui/tests/contract/history.model.test.ts` |
 
 **TC mới đề xuất bổ sung vào `docs/08-qa/02_UNIT_TEST_PLAN.md` / `06_PERFORMANCE_TEST_PLAN.md`:** TC-UNIT-IPC-001…007, TC-PERF-IPC-001…003.
 
