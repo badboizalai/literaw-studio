@@ -164,16 +164,16 @@ impl ModelRegistry {
             return false;
         };
         self.store
-            .locate(entry, file)
-            .and_then(|path| path.metadata().ok())
-            .is_some_and(|meta| meta.len() == file.size)
+            .copies(entry, file)
+            .iter()
+            .any(|path| path.metadata().is_ok_and(|meta| meta.len() == file.size))
     }
 
     /// Finds a runnable file for `id`: `prefer` if it is installed, else fp32.
     ///
     /// # Errors
-    /// `Gate`, `ModelRequired` if no file is installed, `Integrity` if the file does not match the
-    /// lock (it is then quarantined), `Lock`, or `Runtime` for an unknown id or an I/O error.
+    /// `Gate`, `ModelRequired` if no file is installed, `Integrity` if no copy of the file matches
+    /// the lock (bad ones are quarantined), `Lock`, or `Runtime` for an unknown id or an I/O error.
     pub fn resolve(&self, id: &str, prefer: Precision) -> Result<ResolvedModel, AiError> {
         let (entry, from_update) = {
             let active = self.active();
@@ -187,9 +187,8 @@ impl ModelRegistry {
         }
         for precision in [prefer, Precision::Fp32] {
             if let Some(file) = onnx_file(&entry, precision)?
-                && let Some(path) = self.store.locate(&entry, file)
+                && let Some(path) = self.store.find_verified(&entry, file)?
             {
-                self.store.verify(id, file, &path)?;
                 return Ok(ResolvedModel {
                     file: file.clone(),
                     entry: Arc::new(entry),
@@ -200,7 +199,7 @@ impl ModelRegistry {
         let missing = entry
             .files
             .iter()
-            .filter(|f| f.format == "onnx" && self.store.locate(&entry, f).is_none());
+            .filter(|f| f.format == "onnx" && self.store.copies(&entry, f).is_empty());
         Err(AiError::ModelRequired {
             model_id: id.to_owned(),
             size_bytes: missing.map(|f| f.size).sum(),

@@ -87,8 +87,8 @@ flowchart LR
 - **Mô tả:** `LITERAW_AI_FAULT=canary_mismatch|run_error|nan|device_lost|panic`; NaN scan; chạy lại CPU 1 lần; đánh dấu degraded; phát event đúng 1 lần/model/phiên.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-AIRT-008 (1.000 lỗi ngẫu nhiên → 0 panic, kết quả = CPU parity)
-- **DoD:** [ ] feature `fault-injection` không có trong build release (kiểm bằng `cargo tree -e features` ở CI)
-- **Trạng thái:** Todo
+- **DoD:** [x] feature `fault-injection` không có trong build release (kiểm bằng `cargo tree -e features` ở CI)
+- **Trạng thái:** Done (PR #251)
 
 ## T-M02-08 — `VramBudgeter` + `SessionPool` (≤ 2 resident, idle 60 s, lazy DLL)
 - **Refs:** REQ-M02-14, REQ-M02-15, AC-M02-09, Q6, DEC-035, REQ-P11-10

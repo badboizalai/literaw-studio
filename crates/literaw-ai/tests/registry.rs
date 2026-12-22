@@ -286,6 +286,32 @@ fn one_changed_byte_quarantines_the_file() {
     }
 }
 
+// TC-INT-AIRT-002: a bad bundled copy that cannot be moved away (read-only install folder) must
+// not hide a good copy in the store.
+#[test]
+fn stuck_corrupt_bundled_file_does_not_hide_the_stored_one() {
+    let mut same_size = FP32.to_vec();
+    same_size[3] ^= 1;
+    for bad in [same_size, b"truncated".to_vec()] {
+        let fx = Fixture::new(lock(1, &[entry()]));
+        let bundled = put(&fx.bundled(), "m.fp32.onnx", &bad);
+        // A non-empty folder in the way makes the quarantine rename fail on every OS.
+        fs::create_dir_all(bundled.with_file_name("m.fp32.onnx.quarantine/x")).unwrap();
+        let reg = fx.open();
+        assert!(matches!(
+            reg.resolve(ID, Precision::Fp32),
+            Err(AiError::Integrity { .. })
+        ));
+        assert!(bundled.exists(), "the test needs the quarantine to fail");
+
+        let stored = put(&fx.store(), "m.fp32.onnx", FP32);
+        assert_eq!(state(&reg), ModelState::Ready);
+        for _ in 0..2 {
+            assert_eq!(reg.resolve(ID, Precision::Fp32).unwrap().path, stored);
+        }
+    }
+}
+
 // TC-INT-AI-009: a verified file is checked again once it changes on disk.
 #[test]
 fn a_file_changed_after_verification_is_rejected() {

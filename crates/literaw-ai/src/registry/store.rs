@@ -40,11 +40,30 @@ impl ModelStore {
         }
     }
 
-    pub(super) fn locate(&self, entry: &LockEntry, file: &LockFile) -> Option<PathBuf> {
+    /// Installed copies of `file`, the bundled one first.
+    pub(super) fn copies(&self, entry: &LockEntry, file: &LockFile) -> Vec<PathBuf> {
         [&self.bundled_dir, &self.store_dir]
             .map(|root| root.join(&entry.id).join(&entry.version).join(&file.name))
             .into_iter()
-            .find(|path| path.is_file())
+            .filter(|path| path.is_file())
+            .collect()
+    }
+
+    /// The first copy that passes [`Self::verify`], `None` if there is no copy at all. A bad
+    /// bundled copy may be impossible to move away, so it must not hide a good one in the store.
+    pub(super) fn find_verified(
+        &self,
+        entry: &LockEntry,
+        file: &LockFile,
+    ) -> Result<Option<PathBuf>, AiError> {
+        let mut failed = None;
+        for path in self.copies(entry, file) {
+            match self.verify(&entry.id, file, &path) {
+                Ok(()) => return Ok(Some(path)),
+                Err(error) => failed = failed.or(Some(error)),
+            }
+        }
+        failed.map_or(Ok(None), Err)
     }
 
     /// Whether the store holds a version of this model other than the one in the lock.
@@ -56,12 +75,7 @@ impl ModelStore {
     }
 
     /// Compares size and sha256 with the lock. A mismatch moves the file to `<file>.quarantine`.
-    pub(super) fn verify(
-        &self,
-        model_id: &str,
-        file: &LockFile,
-        path: &Path,
-    ) -> Result<(), AiError> {
+    fn verify(&self, model_id: &str, file: &LockFile, path: &Path) -> Result<(), AiError> {
         if self.matches(file, path).map_err(|e| io_error(&e))? {
             return Ok(());
         }
