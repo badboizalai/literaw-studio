@@ -244,3 +244,8 @@ Nguồn chi tiết: `verification.md` của spec tương ứng (cột "Spec").
 - 100% TC mức H pass; mức M >= 95%; Expected-fail (vd. NEF HE*) được ghi rõ trong release notes.
 - Không có diff schema IPC chưa duyệt.
 - Không rò rỉ: sau test suite, handle/VRAM trở về baseline (kiểm bằng test teardown).
+
+## 9. Danh mục TC SPEC-P04 (CHG-012)
+- TC-INT-COLOR-001: parity GPU vs CPU trên G1-RAMP+G2+G6, nodes N05+N06 và N18, MT-1: ΔE00 mean ≤ 0.1, p95 ≤ 0.5, max ≤ 1.0, NaN/Inf = 0 (REQ-P04-17).
+- TC-INT-COLOR-002: import DCP hợp lệ → id `dcp:<hash>`, chép vào APPDATA; DCP hỏng → `E_INVALID_ARG`; policy 2 không chép vào preset export (REQ-P04-09..11).
+- TC-INT-COLOR-003: đổi profile hiển thị/màn hình (thủ công, colorimeter); ghi kết quả vào verification (REQ-P04-14).

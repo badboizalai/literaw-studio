@@ -170,3 +170,8 @@ Với mỗi GPU: chạy bộ smoke (golden fast), parity, perf; ghi lại driver
 | Phase 5 | Benchmark đầy đủ vs LR trên HW-A..D; tối ưu |
 | Phase 6 | Chạy bench trên máy beta (opt-in) |
 | Phase 7 | Báo cáo hiệu năng cuối, ký baseline release |
+
+## 10. Danh mục TC perf SPEC-P04 (CHG-012)
+- TC-PERF-COLOR-001: N06/N18 ở L2/L0, đo thời gian xử lý (AC-P04-14, §5 SPEC-P04).
+- TC-PERF-COLOR-002: đổi `profile.id` (vd. sang `dcp:<hash>`) → frame mới ≤ 100 ms, Tier B, ảnh 24MP (AC-P04-13; REQ-P04-20; FR-045).
+- TC-PERF-COLOR-003: dựng transform moxcms + bake LUT 33³ / 65³ (CPU) ≤ 30 ms / ≤ 150 ms (AC-P04-14; SPEC-P04 tasks T-P04-09).
