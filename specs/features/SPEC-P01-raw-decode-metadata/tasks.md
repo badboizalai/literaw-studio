@@ -197,3 +197,13 @@ status: Draft
 - **DoD:** DoD chung (đầu tệp).
 - **Trạng thái:** Todo
 - **Chi phí agent (ghi sau):** tokens/thời gian
+
+## T-P01-20 — `LibRawDecoder::decode`: ghép handle, giới hạn, CFA, màu, metadata thành `RawImage`
+- **Refs:** REQ-P01-01, REQ-P01-02, REQ-P01-03, REQ-P01-06, REQ-P01-08, REQ-P01-09, REQ-P01-10, REQ-P01-11, REQ-P01-12, `contracts/raw_types.rs`
+- **Depends:** T-P01-02, T-P01-03, T-P01-04, T-P01-05, T-P01-06, T-P01-08, T-P01-10
+- **Files:** `crates/literaw-raw/src/decoder.rs`, `crates/literaw-raw/src/lib.rs`, `crates/literaw-raw/Cargo.toml`, `crates/literaw-raw/tests/decode.rs`
+- **Mô tả:** hiện thực trait `RawDecoder` (`decode`, `metadata`, `embedded_preview`) bằng các phần đã có, không viết lại chúng. Kiểm giới hạn trước khi cấp phát; hủy dừng ở callback tiến trình kế tiếp; tệp gốc chỉ đọc.
+- **Routing:** model=opus · effort=high · agent=implementer-rust
+- **Test trước:** DNG tổng hợp Bayer và X-Trans → mosaic đúng từng mẫu; cắt cụt, 0 byte, không phải RAW → `RawError` đúng loại, không panic; vượt giới hạn → `Limit`; hủy → `Cancelled`; decode song song = tuần tự
+- **DoD:** DoD chung + test "Test trước" xanh.
+- **Trạng thái:** Todo

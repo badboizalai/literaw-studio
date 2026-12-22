@@ -207,3 +207,14 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **DoD:**
   - [ ] Mọi AC có bằng chứng hoặc lý do hoãn
 - **Trạng thái:** Todo
+
+## T-P11-18 — Event `loading` và `dev://open-failed` khi mở ảnh (CHG-0038)
+- **Refs:** CHG-0038, REQ-P11-04, AC-P11-03, REQ-F04-20
+- **Depends:** T-P11-04
+- **Files:** `crates/literaw-app/src/ipc/events.rs`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/tests/open_nonblocking.rs`, `docs/07-engineering/05_API_CONTRACTS.md`, tệp sinh lại (`ipc-schema.json`, `bindings.ts`), `UI_API_VERSION`
+- **Mô tả:** hiện thực CHG-0038 §2 và §5; tăng minor `apiVersion`. `error` không chứa đường dẫn tệp.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-INT-PYR-001 (chuỗi `loading → rendering → idle`), decode lỗi → đúng 1 `open-failed`, hủy → không phát
+- **DoD:**
+  - [ ] DoD chung
+- **Trạng thái:** Todo
