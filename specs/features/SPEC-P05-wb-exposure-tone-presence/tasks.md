@@ -59,7 +59,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Opus review dấu tint/Duv)
 - **Test trước:** TC-UNIT-COLOR-001, -002, -003, TC-UNIT-WB-001 (as_shot bit, fallback + warn), TC-UNIT-TONE-004 (lerp mired)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #200)
 
 ## T-P05-06 — Exposure resolve + base EV 4 nguồn + fuse `exposure_gain` vào `color_base`
 - **Refs:** REQ-P05-08, -21, AC-P05-05, IMP-GPU-008
