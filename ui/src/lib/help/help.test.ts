@@ -5,9 +5,12 @@ import vi_ from "../../../../locales/vi.json";
 import { setLocale } from "../i18n";
 import HelpTip from "./HelpTip.svelte";
 import { help, helpController, type HelpParams } from "./help.action";
+import { parseLong } from "./parseLong";
 import { preferredPlacement } from "./position";
 
 const viTool = vi_.common.settings.tooltip_delay;
+// HelpTipBody renders tooltip_long as titled blocks, so compare section by section.
+const viSections = Object.values(parseLong(viTool.tooltip_long, vi_.common.tooltip)).filter((v) => typeof v === "string" && v !== viTool.tooltip_long);
 const enTool = en.common.settings.tooltip_delay;
 const KEY = "common.settings.tooltip_delay";
 const ms = (n: number) => {
@@ -78,7 +81,8 @@ describe("HelpTip rendering", () => {
     pointer(el, "pointerenter");
     ms(400);
     expect(tip()?.textContent).toContain(vi_.common.error.no_face);
-    expect(tip()?.textContent).toContain(`${vi_.common.tooltip.double_click_reset}: 400 ms`);
+    expect(tip()?.textContent).toContain(vi_.common.tooltip.default_value.replace("{value}", "400 ms"));
+    expect(tip()?.textContent).toContain(vi_.common.tooltip.double_click_reset);
   });
 
   // TC-UNIT-TIP-005
@@ -93,7 +97,7 @@ describe("HelpTip rendering", () => {
     el.focus();
     press("F1");
     expect(tip()?.querySelector("kbd")?.textContent).toBe("Ctrl+Z");
-    expect(tip()?.textContent).toContain(viTool.tooltip_long);
+    for (const section of viSections) expect(tip()?.textContent).toContain(section);
     expect(tip()?.querySelector("button")?.textContent).toContain(vi_.common.tooltip.guide_link);
   });
 
@@ -157,7 +161,7 @@ describe("HelpTip rendering", () => {
     expect(icon.getAttribute("aria-label")).toBe(vi_.common.tooltip.explain);
     icon.click();
     flushSync();
-    expect(tip()?.textContent).toContain(viTool.tooltip_long);
+    for (const section of viSections) expect(tip()?.textContent).toContain(section);
     expect(inner.getAttribute("aria-describedby")).toBe(tip()?.id);
     unmount(app);
     flushSync();
