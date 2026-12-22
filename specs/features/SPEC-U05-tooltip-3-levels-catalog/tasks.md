@@ -41,7 +41,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-UNIT-HELP-004, TC-UNIT-HELP-009, TC-UNIT-HELP-012
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #236)
 
 ## T-U05-04 — `content.ts` + `HelpTipBody.svelte` (tầng 1, tầng 2 bốn khối, phím từ registry, mặc định slider, lý do khóa)
 - **Refs:** REQ-U05-03, REQ-U05-04, REQ-U05-16, REQ-U05-20, AC-U05-03, AC-U05-04, AC-U05-05, AC-U05-11
