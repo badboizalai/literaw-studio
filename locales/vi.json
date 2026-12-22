@@ -1453,6 +1453,9 @@
       "cache": "Bộ nhớ đệm"
     },
     "tooltip": {
+      "what": "Là gì",
+      "when": "Khi nào dùng",
+      "default_value": "Mặc định: {value}",
       "shortcut": "Phím tắt",
       "more": "Xem thêm (Shift)",
       "typical": "Giá trị thường dùng",

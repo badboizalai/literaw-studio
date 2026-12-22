@@ -1453,6 +1453,9 @@
       "cache": "Cache"
     },
     "tooltip": {
+      "what": "What it is",
+      "when": "When to use",
+      "default_value": "Default: {value}",
       "shortcut": "Shortcut",
       "more": "More (Shift)",
       "typical": "Typical values",
