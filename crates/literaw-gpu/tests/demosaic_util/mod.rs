@@ -1,9 +1,12 @@
-//! Tiện ích chung cho test GPU demosaic: device, uniform, readback.
+//! Tiện ích chung cho test GPU demosaic: device, uniform, readback, SYN-CHART → mosaic.
 
-use literaw_core::nodes::demosaic::DemosaicParams;
+// Mỗi tệp test chỉ dùng một phần.
+#![allow(dead_code, clippy::cast_sign_loss)]
+
 use literaw_core::nodes::demosaic::normalize::RawMosaic;
 use literaw_core::nodes::demosaic::pad::Cfa;
-use literaw_core::nodes::demosaic::tile::TileRect;
+use literaw_core::nodes::demosaic::tile::{Roi, TileRect};
+use literaw_core::nodes::demosaic::{AlgoParams, DemosaicParams};
 use std::future::Future;
 use std::task::{Context, Poll, Waker};
 
@@ -15,6 +18,62 @@ pub const XTRANS: Cfa = Cfa::XTrans([
     [2, 1, 2, 0, 1, 0],
     [1, 0, 1, 1, 2, 1],
 ]);
+
+pub const BLACK: [f32; 36] = [1024.0; 36];
+pub const WHITE: f32 = 16383.0;
+pub const WB: [f32; 3] = [1.9, 1.0, 1.6];
+/// Hằng số contract `demosaic_uniforms.wgsl`, M1.
+pub const ALGO: AlgoParams = AlgoParams {
+    eps: 1e-5,
+    clip_frac: 0.995,
+    green_clamp: 0.25,
+    decide_tau: 0.1,
+    homog_k: 8.0,
+    select_frac: 0.875,
+    n_dirs: 4,
+    pass_index: 0,
+};
+
+pub fn raw<'a>(mosaic: &'a [u16], n: u32, cfa: &'a Cfa) -> RawMosaic<'a> {
+    RawMosaic {
+        mosaic,
+        width: n,
+        height: n,
+        cfa,
+        black_per_cfa: &BLACK,
+        white: WHITE,
+        wb_ref: WB,
+    }
+}
+
+/// Re-mosaic ảnh RGB (đã cân bằng trắng) thành mức cảm biến u16.
+pub fn to_mosaic(rgb: &[[f32; 3]], n: u32, cfa: &Cfa) -> Vec<u16> {
+    (0..n * n)
+        .map(|i| {
+            let c = usize::from(cfa.color_at(i / n, i % n));
+            (rgb[i as usize][c] / WB[c] * (WHITE - BLACK[0]) + BLACK[0]).round() as u16
+        })
+        .collect()
+}
+
+pub fn full(n: u32) -> Roi {
+    Roi {
+        x: 0,
+        y: 0,
+        w: n,
+        h: n,
+    }
+}
+
+/// Chart màu hoá (chroma theo vị trí) để parity không chỉ đo trên ảnh xám.
+pub fn tint(mut img: Vec<[f32; 3]>, n: u32) -> Vec<[f32; 3]> {
+    for (i, p) in img.iter_mut().enumerate() {
+        let x = (i as u32 % n) as f32 / n as f32;
+        let y = (i as u32 / n) as f32 / n as f32;
+        *p = [p[0] * (0.4 + 0.6 * x), p[1] * 0.8, p[2] * (1.0 - 0.7 * y)];
+    }
+    img
+}
 
 fn block_on<F: Future>(f: F) -> F::Output {
     let mut f = std::pin::pin!(f);
@@ -56,14 +115,15 @@ pub fn params(raw: &RawMosaic<'_>, tile: &TileRect) -> DemosaicParams {
     p
 }
 
-/// Đọc texture float 32-bit (`r32float`/`rgba32float`) về CPU, các kênh xen kẽ.
+/// Đọc texture float 32-bit (`r32float`/`rgba32float`) về CPU, các kênh xen kẽ, lần lượt từng layer.
 pub fn readback(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture) -> Vec<f32> {
     let (w, h) = (tex.width(), tex.height());
+    let rows = h * tex.depth_or_array_layers();
     let used = w * tex.format().block_copy_size(None).expect("texel size");
     let row = used.next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
     let buf = device.create_buffer(&wgpu::BufferDescriptor {
         label: None,
-        size: u64::from(row) * u64::from(h),
+        size: u64::from(row) * u64::from(rows),
         usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
@@ -75,7 +135,7 @@ pub fn readback(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture)
             layout: wgpu::TexelCopyBufferLayout {
                 offset: 0,
                 bytes_per_row: Some(row),
-                rows_per_image: None,
+                rows_per_image: Some(h),
             },
         },
         tex.size(),
