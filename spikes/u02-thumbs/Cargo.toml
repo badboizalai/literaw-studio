@@ -1,0 +1,14 @@
+[package]
+name = "u02-thumbs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+license = "LicenseRef-Proprietary"
+publish = false
+description = "SPEC-U02 T-U02-01 timeboxed spike: read_dir 10k files + embedded JPEG -> Lanczos3 -> turbojpeg q85 (256+1024) via 1/2 decoder processes"
+
+[workspace]
+
+[dependencies]
+fast_image_resize = "5"
+turbojpeg = { version = "1", default-features = false, features = ["cmake"] }

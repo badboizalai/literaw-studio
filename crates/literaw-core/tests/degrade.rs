@@ -170,3 +170,96 @@ fn other_errors_are_returned_at_once() {
     assert!(matches!(out, Err(ExecError::Cancelled)));
     assert_eq!(attempts, 1);
 }
+
+mod ladder {
+    use std::time::Duration;
+
+    use literaw_core::memory::{
+        DegradeEvent, DegradeLadder, DegradeStep as S, LedgerSnapshot, MemoryBudget, next_step,
+    };
+
+    const MB: u64 = 1 << 20;
+
+    fn budget() -> MemoryBudget {
+        MemoryBudget {
+            vram_preview: 256 * MB,
+            vram_export_peak: 0,
+            ram_working: 1000 * MB,
+            node_cache_cpu: 0,
+            l0_tile_cache_tiles: 64,
+            max_sessions: 3,
+        }
+    }
+
+    fn snap(vram_mb: u64) -> LedgerSnapshot {
+        LedgerSnapshot {
+            ram_used: 0,
+            vram_used: vram_mb * MB,
+            by_cat: vec![],
+            degrade: S::None,
+        }
+    }
+
+    // TC-INT-PIPE-015: next_step table.
+    #[test]
+    fn next_step_table() {
+        let b = budget();
+        assert_eq!(next_step(S::None, &snap(300), &b), S::EvictOffscreen);
+        assert_eq!(next_step(S::LowerLevel, &snap(300), &b), S::CpuExecutor);
+        assert_eq!(next_step(S::CpuExecutor, &snap(300), &b), S::CpuExecutor);
+        // between 70 % and 100 %: hold
+        assert_eq!(next_step(S::LowerLevel, &snap(200), &b), S::LowerLevel);
+        assert_eq!(next_step(S::LowerLevel, &snap(100), &b), S::ShrinkInactive);
+        assert_eq!(next_step(S::None, &snap(100), &b), S::None);
+    }
+
+    // TC-INT-PYR-005: ordered ladder, one event per episode, hysteresis recovery.
+    #[test]
+    fn ladder_order_events_and_recovery() {
+        let b = budget();
+        let mut l = DegradeLadder::default();
+        let t = Duration::from_secs;
+        let mut evs = vec![];
+        let mut steps = vec![];
+        for i in 0..6 {
+            evs.extend(l.observe(&snap(300), &b, t(i)));
+            steps.push(l.step());
+        }
+        assert_eq!(
+            steps,
+            [
+                S::EvictOffscreen,
+                S::ShrinkInactive,
+                S::LowerLevel,
+                S::CpuExecutor,
+                S::CpuExecutor,
+                S::CpuExecutor
+            ]
+        );
+        // low_memory once (step 2; not again at 3), cpu_fallback once.
+        assert_eq!(evs, [DegradeEvent::LowMemory, DegradeEvent::CpuFallback]);
+
+        // Calm for < 10 s: no change; a 70–100 % reading resets the hold.
+        l.observe(&snap(100), &b, t(10));
+        l.observe(&snap(100), &b, t(19));
+        assert_eq!(l.step(), S::CpuExecutor);
+        l.observe(&snap(200), &b, t(20));
+        l.observe(&snap(100), &b, t(21));
+        l.observe(&snap(100), &b, t(30));
+        assert_eq!(l.step(), S::CpuExecutor);
+        l.observe(&snap(100), &b, t(31));
+        assert_eq!(l.step(), S::LowerLevel);
+
+        // Recover fully, then a new episode re-arms the events.
+        let mut now = 40;
+        while l.step() != S::None {
+            l.observe(&snap(100), &b, t(now));
+            now += 11;
+        }
+        let mut evs = vec![];
+        for i in 0..3 {
+            evs.extend(l.observe(&snap(300), &b, t(now + i)));
+        }
+        assert_eq!(evs, [DegradeEvent::LowMemory]);
+    }
+}
