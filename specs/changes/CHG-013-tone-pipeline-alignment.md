@@ -2,7 +2,7 @@
 id: CHG-013
 title: Đồng bộ tài liệu vị trí & công thức DRT v1 (N18), band da Oklab, thứ tự Vibrance/Saturation ở N11 và danh mục TC SPEC-P05
 spec: SPEC-P05
-status: Draft            # Draft|Review|Approved|Merged|Rejected
+status: Approved            # Draft|Review|Approved|Merged|Rejected
 owner: Imaging Lead (A/R) · Tech Lead (C) · QA (C) · UX/Content (C)
 ---
 # CHG-013 — Đồng bộ tài liệu & kiểm thử liên quan SPEC-P05
@@ -73,4 +73,4 @@ Khi chốt Q-P05-01…17 (2026-12-17) và áp `CHG-003` (HL → N04 giai đoạn
 - T-P05-CHG13-01 (sau khi CHG-013 Approved) — Cập nhật `02_IMAGE_PIPELINE.md` (N04/N07, N08, N11, N18), `03_COLOR_SCIENCE.md` (§4.1, §5) và danh mục TC SPEC-P05 trong `docs/08-qa/` (Haiku, low).
 
 ## Duyệt
-PM: ___  Tech Lead: ___  Imaging Lead: ___  QA: ___  UX/Content: ___
+Tech Lead (chủ dự án ủy quyền), 2026-12-23. Áp dụng ở T-P05-CHG13-01.

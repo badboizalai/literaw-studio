@@ -9,18 +9,18 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P01-01 | REQ-P01-01, -02, -03 | TC-INT-RAW-001, -002, -004, -005, -006, -008, -009 | Chưa chạy | |
-| AC-P01-02 | REQ-P01-02 | TC-UNIT-RAW-005, TC-UNIT-RAW-015 | Pass (T-P01-04; CFA dựng từ hàm kiểu `libraw_COLOR` mô phỏng — nối `LibRawHandle` thật ở T-P01-03/13. T-P01-05: `ColorData` từ `cblack` tổng hợp và DNG tổng hợp qua LibRaw thật; chưa đo trên tệp RAW thật của hãng) | `cargo test -p literaw-raw --test cfa` → 7 passed; `--test color` → 7 passed |
+| AC-P01-01 | REQ-P01-01, -02, -03 | TC-INT-RAW-001, -002, -004, -005, -006, -008, -009 | Một phần (T-P01-20: DNG tổng hợp Bayer/X-Trans → mosaic đúng từng mẫu; bộ P01-core chưa chạy) | `cargo test -p literaw-raw --test decode` → 9 passed |
+| AC-P01-02 | REQ-P01-02 | TC-UNIT-RAW-005, TC-UNIT-RAW-015 | Pass (T-P01-04; CFA dựng từ hàm kiểu `libraw_COLOR` mô phỏng — nối `LibRawHandle` thật ở T-P01-03/13. T-P01-05: `ColorData` từ `cblack` tổng hợp và DNG tổng hợp qua LibRaw thật; chưa đo trên tệp RAW thật của hãng. T-P01-20: nối `libraw_COLOR` thật, DNG `ActiveArea` lề chẵn/lẻ) | `cargo test -p literaw-raw --test cfa` → 7 passed; `--test color` → 7 passed; `--test decode` → 9 passed |
 | AC-P01-03 | REQ-P01-04, -05 | TC-INT-RAW-010, TC-PERF-RAW-002 | Pass một phần (T-P01-08; DNG tổng hợp: chọn preview, orientation, hỏng/không có → `Ok(None)`; bitmap chờ T-P01-09; bộ 20 tệp 24MP của 7 hãng, Tier B và peak RAM chưa đo) | `cargo test -p literaw-raw --test preview` → 6 passed |
-| AC-P01-04 | REQ-P01-06, -07 | TC-UNIT-RAW-003, TC-INT-RAW-014, TC-INT-RAW-003 | Một phần (TC-UNIT-RAW-003 phần IPTC Pass, T-P01-11; phần EXIF chờ T-P01-10) | `cargo test -p literaw-raw --test iptc` |
-| AC-P01-05 | REQ-P01-08 | TC-INT-RAW-012, TC-INT-RAW-017, TC-UNIT-RAW-014 | Một phần (TC-UNIT-RAW-014 Pass, T-P01-02) | `cargo test -p literaw-raw` → `tc_unit_raw_014_*` |
+| AC-P01-04 | REQ-P01-06, -07 | TC-UNIT-RAW-003, TC-INT-RAW-014, TC-INT-RAW-003 | Một phần (TC-UNIT-RAW-003 Pass: IPTC T-P01-11, EXIF/GPS/offset T-P01-10; TC-UNIT-RAW-016 schema Pass trên DNG tổng hợp, 23 trường có giá trị; rating/label chờ T-P01-12; maker-note Fuji, CR3/RAF và TC-INT chờ T-P01-13) | `cargo test -p literaw-raw --test meta` → 6 passed; `--test iptc` |
+| AC-P01-05 | REQ-P01-08 | TC-INT-RAW-012, TC-INT-RAW-017, TC-UNIT-RAW-014 | Một phần (TC-UNIT-RAW-014 Pass, T-P01-02; T-P01-20: `decode` trên DNG cắt cụt/byte rác trả lỗi kiểm soát) | `cargo test -p literaw-raw` → `tc_unit_raw_014_*`; `--test decode` → 9 passed |
 | AC-P01-06 | REQ-P01-09 | TC-UNIT-RAW-004 | Pass (T-P01-01) | `cargo test` → `ipc::error::tests::raw_error_mapping` |
-| AC-P01-07 | REQ-P01-10 | TC-UNIT-RAW-006, TC-INT-RAW-002, TC-INT-RAW-016 | Pass một phần (T-P01-06; DNG khai báo 100k×100k → `Limit{pixels}` ≤ 50 ms từ header TIFF; RSS, GFX100S II thật và việc gọi `check_header`/`check_dimensions` trong đường decode còn chờ) | `cargo test -p literaw-raw --test limits` → 6 passed |
-| AC-P01-08 | REQ-P01-11 | TC-UNIT-RAW-007 | Pass một phần (T-P01-03; DNG tổng hợp 64×48: hủy tại callback open/unpack ≤ 100 ms → `Cancelled`, `max_time` → `Limit{time}`, 200 chu kỳ không rò theo glibc `mallinfo2`; đo CR3 61MP + job ASan còn chờ) | `cargo test -p literaw-raw --test handle` → 5 passed |
-| AC-P01-09 | REQ-P01-12, -13, -14 | TC-INT-IO-005, TC-INT-IO-003, TC-INT-IO-004, TC-UNIT-IO-003 | Một phần (TC-UNIT-IO-003 Pass, T-P01-02) | `cargo test -p literaw-raw` → `tc_unit_io_003_*` |
-| AC-P01-10 | REQ-P01-15 | TC-INT-RAW-015 | Chưa chạy | |
+| AC-P01-07 | REQ-P01-10 | TC-UNIT-RAW-006, TC-INT-RAW-002, TC-INT-RAW-016 | Pass một phần (T-P01-06; DNG khai báo 100k×100k → `Limit{pixels}` ≤ 50 ms từ header TIFF; RSS, GFX100S II thật còn chờ. T-P01-20: đường decode gọi `check_header`/`check_dimensions`, vượt pixel/cạnh/bộ nhớ/thời gian → `Limit`) | `cargo test -p literaw-raw --test limits` → 6 passed; `--test decode` → 9 passed |
+| AC-P01-08 | REQ-P01-11 | TC-UNIT-RAW-007 | Pass một phần (T-P01-03; DNG tổng hợp 64×48: hủy tại callback open/unpack ≤ 100 ms → `Cancelled`, `max_time` → `Limit{time}`, 200 chu kỳ không rò theo glibc `mallinfo2`; đo CR3 61MP + job ASan còn chờ. T-P01-20: token đã hủy → `decode` trả `Cancelled`) | `cargo test -p literaw-raw --test handle` → 5 passed; `--test decode` → 9 passed |
+| AC-P01-09 | REQ-P01-12, -13, -14 | TC-INT-IO-005, TC-INT-IO-003, TC-INT-IO-004, TC-UNIT-IO-003 | Một phần (TC-UNIT-IO-003 Pass, T-P01-02; T-P01-20: `decode` không đổi nội dung/mtime tệp gốc) | `cargo test -p literaw-raw` → `tc_unit_io_003_*`; `--test decode` → 9 passed |
+| AC-P01-10 | REQ-P01-15 | TC-INT-RAW-015 | Một phần (T-P01-20: 4 luồng × 25 lần trên 2 DNG tổng hợp bằng tuần tự; 4 hãng + ASan chưa chạy) | `cargo test -p literaw-raw --test decode` → 9 passed |
 | AC-P01-11 | REQ-P01-16 | TC-UNIT-RAW-008 | Chưa chạy | |
-| AC-P01-12 | REQ-P01-18 | TC-UNIT-RAW-010, -011, -012, -013 | Chưa chạy | |
+| AC-P01-12 | REQ-P01-18 | TC-UNIT-RAW-010, -011, -012, -013 | Một phần (T-P01-14: 4 target + job CI; replay 4 × 3000 lượt đột biến từ seed Pass; ASan 60 s/target cục bộ, không instrument LibRaw: 010, 012, 013 sạch, **011 lỗi** schema `/dims/width` → T-P01-15; nightly/weekly trên CI, corpus ≥ 10 000 tệp và XMP còn chờ) | `cargo +nightly fuzz run --fuzz-dir crates/literaw-raw/fuzz <target>` |
 | AC-P01-13 | REQ-P01-19 | TC-INT-RAW-013, TC-INT-RAW-011 | Chưa chạy | |
 | AC-P01-14 | REQ-P01-01 | TC-PERF-RAW-001 | Chưa chạy | |
 | AC-P01-15 | REQ-P01-17 | TC-UNIT-RAW-009 | Chưa chạy | |

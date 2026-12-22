@@ -141,6 +141,14 @@ export const commands = {
 	 * `E_NOT_FOUND` if the session is not open, else see [`EditSession::history_goto`].
 	 */
 	devHistoryGoto: (sessionId: string, index: number, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("dev_history_goto", { sessionId, index }, options)),
+	/**
+	 * Average colour and HSL/grading weights of the (2r+1)² window at view point `(x, y)`.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open; `E_INVALID_STATE` before its first frame;
+	 * `E_INVALID_ARG{path:"color_sample", reason:"out_of_bounds"|"radius"}`.
+	 */
+	devColorSample: (sessionId: string, x: number | null, y: number | null, radius: number, options?: InvokeOptions) => typedError<ColorSample, IpcError_Serialize>(__TAURI_INVOKE("dev_color_sample", { sessionId, x, y, radius }, options)),
 };
 
 /** Events */
@@ -148,6 +156,7 @@ export const events = {
 	appLocaleChanged: makeEvent<AppLocaleChanged, AppLocaleChanged>("app://locale-changed"),
 	devDegraded: makeEvent<DevDegraded, DevDegraded>("dev://degraded"),
 	devHistoryChanged: makeEvent<DevHistoryChanged, DevHistoryChanged>("dev://history-changed"),
+	devOpenFailed: makeEvent<DevOpenFailed_Serialize, DevOpenFailed_Deserialize>("dev://open-failed"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
 	devRenderState: makeEvent<DevRenderState, DevRenderState>("dev://render-state"),
 	devSidecarState: makeEvent<DevSidecarState_Serialize, DevSidecarState_Deserialize>("dev://sidecar-state"),
@@ -257,6 +266,18 @@ export type Bits = "8" | "16";
 /**  Origin of a develop parameter mutation (`dev://params-changed`). */
 export type ChangeSource = "ui" | "undo" | "redo" | "preset" | "auto" | "snapshot" | "reset";
 
+/**  Response of `dev_color_sample` (contract `hsl_grading.schema.json`). */
+export type ColorSample = {
+	/**  (L, C, h°). */
+	oklch: [(number | null), (number | null), (number | null)],
+	/**  Already multiplied by the chroma gate; band order of `params.hsl`. */
+	bandWeights: [(number | null), (number | null), (number | null), (number | null), (number | null), (number | null), (number | null), (number | null)],
+	/**  Shadows, midtones, highlights. */
+	zoneWeights: [(number | null), (number | null), (number | null)],
+	/**  Full-resolution source pixel under the cursor. */
+	sourceXy: [(number | null), (number | null)],
+};
+
 export type ColorSpace = "srgb" | "displayP3" | "adobeRgb" | "rec2020";
 
 /**  Reason a develop session entered degraded rendering mode (`dev://degraded`). */
@@ -281,6 +302,21 @@ export type DevHistoryChanged = {
 	count: number,
 	canUndo: boolean,
 	canRedo: boolean,
+};
+
+/**  The background decode of an open failed (`dev://open-failed`, CHG-0038). The session stays open. */
+export type DevOpenFailed = DevOpenFailed_Serialize | DevOpenFailed_Deserialize;
+
+/**  The background decode of an open failed (`dev://open-failed`, CHG-0038). The session stays open. */
+export type DevOpenFailed_Deserialize = {
+	sessionId: string,
+	error: IpcError_Deserialize,
+};
+
+/**  The background decode of an open failed (`dev://open-failed`, CHG-0038). The session stays open. */
+export type DevOpenFailed_Serialize = {
+	sessionId: string,
+	error: IpcError_Serialize,
 };
 
 /**  Emitted when develop parameters change for an open session (REQ-F04-07). */
@@ -674,7 +710,9 @@ export type QueuedJob_Serialize = {
 };
 
 /**  What the render loop of a develop session is doing. */
-export type RenderPhase = "idle" | 
+export type RenderPhase = 
+/**  The RAW is not decoded yet (CHG-0038). */
+"loading" | "idle" | 
 /**  Rendering an interactive frame. */
 "rendering" | 
 /**  Rendering the settled frame. */

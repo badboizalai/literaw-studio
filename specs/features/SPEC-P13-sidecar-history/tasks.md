@@ -177,7 +177,7 @@ status: Draft
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** TC-INT-IPC-012, TC-UNIT-UI-004
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #249)
 
 ## T-P13-18 — Verification + RTM + CHG đề xuất (06 §1–2, NFR-030, TC-UNIT-SIDE-004)
 - **Refs:** mọi AC-P13-*, Q-P13-01…10

@@ -16,7 +16,7 @@ date:
 | AC-M01-03 | 03, 04, 05 | TC-UNIT-MASK-003, TC-GOLD-MASK-002 | Một phần (T-M01-04): TC-UNIT-MASK-003 ✅ (proptest 5 000 bộ mỗi hình, ≤ 1e-6); TC-GOLD-MASK-002 … | `cargo test -p literaw-core --test mask_analytic` |
 | AC-M01-04 | 06, 22 | TC-UNIT-MASK-004 | Một phần (T-M01-04): phần `luminance` ✅; preset zones (REQ-M01-22) … | `cargo test -p literaw-core --test mask_analytic` |
 | AC-M01-05 | 07 | TC-UNIT-MASK-005, TC-GOLD-MASK-003 | Một phần (T-M01-04): TC-UNIT-MASK-005 ✅; TC-GOLD-MASK-003 … | `cargo test -p literaw-core --test mask_analytic` |
-| AC-M01-06 | 08, 17 | TC-UNIT-MASK-006, TC-UNIT-MASK-007 | … | … |
+| AC-M01-06 | 08, 17 | TC-UNIT-MASK-006, TC-UNIT-MASK-007 | ✅ (T-M01-05): α tâm nét và profile ngang ± 1/1024; L2 so với L0 thu nhỏ p99 = 0 trên khung 3000×2000; erase, thứ tự nét, serde, ROI bit-identical. Riêng trong bbox nét p99 = 0,064 (xem §6) | `cargo test -p literaw-core --test mask_stroke` |
 | AC-M01-07 | 09 | TC-UNIT-MASK-008, TC-INT-MASK-002 | … | … |
 | AC-M01-08 | 10 | TC-UNIT-MASK-009, TC-GOLD-MASK-004 | Một phần (T-M01-03): TC-UNIT-MASK-009 ✅ (proptest 10 000 bộ); TC-GOLD-MASK-004 … | `cargo test -p literaw-core --test mask_combine` |
 | AC-M01-09 | 11, 12 | TC-UNIT-MASK-010, TC-GOLD-MASK-005 | Một phần (T-M01-03): TC-UNIT-MASK-010 ✅ (độ rộng 10–90 % trong ± 5 %; preview L1–L3 vs export thu nhỏ p99 ≤ 2/255 trên khung 3000 px); TC-GOLD-MASK-005 … | `cargo test -p literaw-core --test mask_combine` |
@@ -56,6 +56,19 @@ date:
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Câu hỏi mở Q1–Q12 → kết luận: …
 - FTO guided filter (RISK-018): …
+
+- **AC-M01-06, vùng tính p99 (cần Imaging Lead xác nhận):** ngưỡng 2/255 đạt khi tính trên toàn khung; mép nét `r = 5 px` ở L2 lấy mẫu một điểm mỗi pixel nên trong bbox nét p99 = 0,064 (lệch trung bình ≤ 2/255). Muốn đạt trong bbox phải siêu lấy mẫu ở level thô, áp cho cả CPU và WGSL (T-M01-08).
+- **Spike S-M01-2 (T-M01-05):** 2 000 nét, 335 509 dab, L2 của 24MP (1500×1000); "64 dab" vẽ lại vùng bẩn 109×77 px. Trung vị (ms), `cargo bench -p literaw-core --bench mask_stroke`, Windows, Ryzen 9 9950X3D, Vulkan. Shader là bản nháp trong bench, S ≡ O (không tính `GeomMap`); đường GPU gồm chia ô trên CPU + upload + dispatch, chưa gồm sinh dab.
+
+| Đường | Toàn khung | 64 dab |
+|---|---|---|
+| CPU 8 luồng (gồm sinh dab 2,1) | 284 | 6,9 |
+| CPU 32 luồng (gồm sinh dab 0,9) | 90,8 | 5,7 |
+| Upload R16: RTX 5070 Ti / AMD iGPU 2 CU | 0,22 / 0,55 | 0,07 / 0,09 |
+| GPU chia ô: RTX 5070 Ti | 10,7 | 1,6 |
+| GPU chia ô: AMD iGPU 2 CU | 244 | 3,0 |
+
+  **Đề xuất:** đường mặc định Tier C là GPU chia ô dab (cùng một đường cho mọi tier); CPU + upload chỉ là fallback khi không có GPU. Trên iGPU, thêm 64 dab nhanh hơn ~2 lần (cộng sinh dab vẫn nhanh hơn); toàn khung gần ngang nhau. Chưa đo trên máy Tier C thật (BLK-007): CPU đo ở đây mạnh hơn Tier C.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  Imaging Lead: ___

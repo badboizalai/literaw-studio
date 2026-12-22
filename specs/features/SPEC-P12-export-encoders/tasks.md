@@ -59,7 +59,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Refs:** REQ-P12-10, REQ-P12-11, REQ-P12-22, AC-P12-08, AC-P12-09, BR-021, `contracts/metadata-mapping.md`
 - **Depends:** T-P12-02, T-P01-10, T-P01-12
 - **Files:** `crates/literaw-io/src/export/metadata/{read.rs,write.rs,xmp.rs,table.rs}`, `crates/literaw-io/tests/export_metadata.rs`, `crates/literaw-io/tests/fixtures/exif/**`
-- **Mô tả:** Bảng trường mã hóa trong Rust, test đối chiếu `metadata-mapping.md`; Orientation/kích thước/Software/ColorSpace; bỏ MakerNote/IFD1; bỏ serial/CameraOwnerName ở mọi chính sách trừ `all` (Q-P12-09, Q-P01-08); XMP tối thiểu tất định.
+- **Mô tả:** Bảng trường mã hóa trong Rust, test đối chiếu `metadata-mapping.md`; Orientation/kích thước/Software/ColorSpace; bỏ MakerNote/IFD1; bỏ serial/CameraOwnerName ở mọi chính sách trừ `all` (Q-P12-09, Q-P01-08); XMP tối thiểu tất định. EXIF dựng bằng writer IFD tối thiểu, không dùng `little_exif` (CHG-0025).
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-EXP-002, TC-INT-EXP-005
 - **DoD:**
@@ -104,8 +104,8 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 ## T-P12-09 — Encoder TIFF 8/16 + PNG 8/16 (theo strip/dòng)
 - **Refs:** REQ-P12-06, REQ-P12-08, AC-P12-05, AC-P12-07, NFR-007
 - **Depends:** T-P12-02, T-P12-07, T-P04-09
-- **Files:** `crates/literaw-io/src/export/encode/{tiff.rs,png.rs}`, `crates/literaw-io/tests/encode_tiff_png.rs`
-- **Mô tả:** TIFF strip + predictor + tag ICC/XMP/Exif; từ chối > 4 GB; PNG `StreamWriter` 16-bit + `iCCP`/`eXIf`/`iTXt`.
+- **Files:** `crates/literaw-io/src/export/encode/{tiff.rs,png.rs}`, `crates/literaw-io/tests/encode_tiff_png.rs`, `crates/literaw-io/Cargo.toml`
+- **Mô tả:** TIFF strip + predictor + tag ICC/XMP/Exif; từ chối > 4 GB; PNG `StreamWriter` 16-bit + `iCCP`/`eXIf`/`iTXt`; `eXIf` ghi bằng crate `png` (`Info::exif_metadata`), không dùng `little_exif` (CHG-0025).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-EXP-003 (phần TIFF/PNG), TC-INT-IO-009
 - **DoD:**
@@ -150,8 +150,8 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 ## T-P12-13 — AVIF (flag `export-avif`)
 - **Refs:** REQ-P12-07, AC-P12-06
 - **Depends:** T-P12-01, T-P12-11
-- **Files:** `crates/literaw-io/src/export/encode/avif.rs`, `crates/literaw-io/tests/encode_avif.rs`, `crates/literaw-io/Cargo.toml`
-- **Mô tả:** `ravif` 8/10-bit, chỉ sRGB/P3: nclx (CICP) + ICC nếu spike xác nhận (Q-P12-03); flag tắt mặc định (DEC-047); ẩn khỏi UI khi flag tắt.
+- **Files:** `crates/literaw-io/src/export/encode/avif.rs`, `crates/literaw-io/tests/encode_avif.rs`, `crates/literaw-io/Cargo.toml`, `crates/literaw-io/src/export/validate.rs`, `crates/literaw-io/tests/export_validate.rs`
+- **Mô tả:** `ravif` 8/10-bit, chỉ sRGB, không ICC/`colr`; `validate` từ chối AVIF + `displayP3` (`avif_color_space`) (CHG-0025); flag tắt mặc định (DEC-047); ẩn khỏi UI khi flag tắt.
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-EXP-004
 - **DoD:**
@@ -204,3 +204,13 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **DoD:**
   - [ ] DoD chung
 - **Trạng thái:** Todo
+
+## T-P12-CHG25-01 — Áp CHG-0025 vào SPEC-P12, metadata-mapping và DEC-051
+- **Refs:** CHG-0025
+- **Depends:** T-P12-01
+- **Files:** `specs/features/SPEC-P12-export-encoders/{spec,plan,tasks}.md`, `specs/features/SPEC-P12-export-encoders/contracts/metadata-mapping.md`, `docs/14-spec-driven/06_CONSISTENCY_DECISIONS.md`, `specs/changes/CHG-0025*`
+- **Mô tả:** áp CHG-0025 (REQ-P12-07, REQ-P12-10, AC-P12-06, AC-P12-08, DEC-051; Files và mô tả của T-P12-05, -06, -07). Chuyển CHG-0025 thành thư mục có `proposal.md` để `speclint locked` nhận.
+- **Routing:** model=sonnet · effort=medium · agent=docs
+- **Test trước:** n/a
+- **DoD:** speclint 0 lỗi; mọi mục "Sau" trong CHG có mặt trong tài liệu đích, không đổi gì ngoài CHG.
+- **Trạng thái:** Done (PR #275)

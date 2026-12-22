@@ -1,26 +1,32 @@
-//! Opening an image: sidecar → [`EditSession`] → autosave (SPEC-P13 REQ-P13-06, -11; T-P13-08).
+//! Opening an image: sidecar → [`EditSession`] → autosave (SPEC-P13 REQ-P13-06, -11; T-P13-08),
+//! then decode and first frames in the background (SPEC-P11 REQ-P11-02…04; T-P11-04).
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
-use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Instant;
+use std::sync::{Arc, Mutex, PoisonError, Weak};
+use std::thread;
+use std::time::{Duration, Instant};
 
-use literaw_core::graph::Roi;
+use literaw_core::graph::{ExecError, Job, Quality, RenderRequest, Roi};
 use literaw_core::params::{ChangeSource, DevelopParams, ParamChange, ParamStore, SourceKind};
+use literaw_core::pyramid::PreviewPyramid;
 use literaw_io::sidecar::{
     HISTORY_PERSIST_DEFAULT, History, LoadWarning, MAX_SIDECAR_BYTES, Meta, ParamChangeLite,
     SIDECAR_SCHEMA_VERSION, SidecarDoc, SidecarError, SidecarWriter, SourceInfo, WritePolicy,
     load_recovering, sidecar_path,
 };
 use serde_json::{Map, Value, json};
+use tokio_util::sync::CancellationToken;
 
 use super::close::FLUSH_TIMEOUT;
-use super::edit_session::EditSession;
+use super::edit_session::{EditSession, render_step};
 use super::events::{DevSidecarState, SidecarReason, SidecarSaveState, watch_sidecar};
 use super::history_commands::DevHistoryChanged;
 use crate::ipc::error::{ErrorCode, IpcError};
-use crate::ipc::events::DevParamsChanged;
+use crate::ipc::events::{
+    DevOpenFailed, DevParamsChanged, DevRenderState, RenderPhase, RenderQuality,
+};
 use crate::ipc::version::SessionRegistry;
 
 /// Highest DRT/tone constant set this build renders (REQ-P13-43).
@@ -140,6 +146,186 @@ pub fn open_session(
     };
     sessions.open(session.bind_sidecar(image.to_path_buf(), readonly));
     Ok(opened)
+}
+
+/// Long edge of the embedded preview shown until the first frame (`thumb-protocol.md` maximum).
+const EMBEDDED_EDGE: u32 = 2560;
+
+/// How long the render thread waits for a job before it checks that the session is still open.
+const RENDER_WAIT: Duration = Duration::from_millis(250);
+
+/// The part of an open that runs on the session's render thread.
+///
+/// shortcut: `decode` and `render` come from the caller; pass `LibRawDecoder` + `build_from_mosaic`
+/// and the node graph + `PreviewSink` (T-P11-15) once those exist.
+pub struct ImageLoad<D, R, E, F> {
+    /// RAW → pyramid. Must stop when the token fires (the image was closed).
+    pub decode: D,
+    /// Renders one job; its frame is final when `job.req.quality` is `Settled`.
+    pub render: R,
+    pub on_render_state: E,
+    /// The decode failed (not called when the image was closed). The session stays open.
+    pub on_failed: F,
+}
+
+/// What the UI gets before the RAW is decoded (REQ-P11-02).
+#[derive(Debug)]
+pub struct OpenedImage {
+    pub opened: Opened,
+    pub embedded_jpeg_url: String,
+}
+
+/// [`open_session`], then decodes and renders on a thread of its own: L3, L2 (final), then every
+/// patch until the session closes. Patches sent during the decode only raise `paramsVersion`; the
+/// first frame has them all (REQ-P11-03, -04).
+///
+/// # Errors
+/// As [`open_session`]; `E_UNKNOWN` if the thread cannot start.
+pub fn open_image<D, R, E, F>(
+    sessions: &SessionRegistry,
+    writer: &Arc<SidecarWriter>,
+    request: OpenRequest<'_>,
+    on_params: impl Fn(DevParamsChanged) + Send + Sync + 'static,
+    on_state: impl Fn(DevSidecarState) + Send + Sync + 'static,
+    on_history: impl Fn(DevHistoryChanged) + Send + Sync + 'static,
+    load: ImageLoad<D, R, E, F>,
+) -> Result<OpenedImage, IpcError>
+where
+    D: FnOnce(&CancellationToken) -> Result<PreviewPyramid, IpcError> + Send + 'static,
+    R: FnMut(&PreviewPyramid, &Job) -> Result<(), ExecError> + Send + 'static,
+    E: FnMut(DevRenderState) + Send + 'static,
+    F: FnOnce(DevOpenFailed) + Send + 'static,
+{
+    let id = request.session_id.clone();
+    let embedded_jpeg_url = format!("literaw://preview/{}/{EMBEDDED_EDGE}", request.image_id);
+    let closed = CancellationToken::new();
+    // The session owns `on_params`, so dropping the session drops the guard and fires `closed`.
+    let guard = closed.clone().drop_guard();
+    let on_params = move |event| {
+        let _owned = &guard;
+        on_params(event);
+    };
+    let opened = open_session(sessions, writer, request, on_params, on_state, on_history)?;
+    let session = Arc::downgrade(&sessions.get(&id)?);
+    let thread_id = id.clone();
+    thread::Builder::new()
+        .name("develop-render".into())
+        .spawn(move || load_and_render(&thread_id, &session, &closed, load))
+        .map_err(|e| {
+            tracing::error!(error = %e, "render thread not started");
+            sessions.close(&id);
+            IpcError::new(ErrorCode::Unknown)
+        })?;
+    Ok(OpenedImage {
+        opened,
+        embedded_jpeg_url,
+    })
+}
+
+/// Holds the session only while a job may run, so closing the image ends the thread.
+fn load_and_render<D, R, E, F>(
+    id: &str,
+    session: &Weak<EditSession>,
+    closed: &CancellationToken,
+    load: ImageLoad<D, R, E, F>,
+) where
+    D: FnOnce(&CancellationToken) -> Result<PreviewPyramid, IpcError>,
+    R: FnMut(&PreviewPyramid, &Job) -> Result<(), ExecError>,
+    E: FnMut(DevRenderState),
+    F: FnOnce(DevOpenFailed),
+{
+    let ImageLoad {
+        decode,
+        mut render,
+        mut on_render_state,
+        on_failed,
+    } = load;
+    if let Some(session) = session.upgrade() {
+        on_render_state(DevRenderState {
+            session_id: id.to_owned(),
+            state: RenderPhase::Loading,
+            quality: RenderQuality::Interactive,
+            generation: 0,
+            version: session.version(),
+            ms: 0,
+        });
+    }
+    let decoded = timed(id, "decode", || decode(closed));
+    if closed.is_cancelled() {
+        return;
+    }
+    let pyramid = match decoded {
+        Ok(pyramid) => pyramid,
+        Err(mut error) => {
+            tracing::warn!(
+                session = id,
+                code = error.code.as_str(),
+                "image not decoded"
+            );
+            // Log-only text that may hold the file path; it does not go to the webview.
+            error.detail = None;
+            on_failed(DevOpenFailed {
+                session_id: id.to_owned(),
+                error,
+            });
+            return;
+        }
+    };
+    let mut step = |session: &EditSession| {
+        let out = render_step(
+            id,
+            session.scheduler(),
+            Instant::now(),
+            RENDER_WAIT,
+            |job| render(&pyramid, job),
+            &mut on_render_state,
+        );
+        if let Err(e) = out {
+            tracing::warn!(session = id, error = %e, "frame not rendered");
+        }
+    };
+    for (level, quality, name) in [
+        (3, Quality::Interactive, "first_frame"),
+        (2, Quality::Settled, "final_frame"),
+    ] {
+        let Some(session) = session.upgrade() else {
+            return;
+        };
+        let (w, h) = pyramid.dims(level);
+        submit_latest(&session, Roi { x: 0, y: 0, w, h }, level, quality);
+        timed(id, name, || step(&session));
+    }
+    while let Some(session) = session.upgrade() {
+        step(&session);
+    }
+}
+
+/// Submits a render of the current params. A patch that lands between reading the version and
+/// submitting would be replaced by the older request, so submit again until none did.
+fn submit_latest(session: &EditSession, roi: Roi, level: u8, quality: Quality) {
+    loop {
+        let rev = session.version();
+        session.scheduler().submit(RenderRequest {
+            session_id: session.id().to_owned(),
+            rev,
+            roi,
+            level,
+            quality,
+            first_dirty: None,
+        });
+        if session.version() == rev {
+            return;
+        }
+    }
+}
+
+/// Runs one step of the open in an `open{session, step, ms}` span (plan §2.2 breakdown).
+fn timed<T>(session: &str, step: &str, run: impl FnOnce() -> T) -> T {
+    let span = tracing::info_span!("open", session, step, ms = tracing::field::Empty);
+    let started = Instant::now();
+    let out = span.in_scope(run);
+    span.record("ms", started.elapsed().as_secs_f64() * 1e3);
+    out
 }
 
 /// The document of an open session and the changes not yet in it.

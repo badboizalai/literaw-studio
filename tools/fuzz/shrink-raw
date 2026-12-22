@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Cut RAW files to at most 2 MiB to seed the fuzz corpus (contracts/fuzz-targets.md).
+# Usage: tools/fuzz/shrink-raw <out-dir> <raw-file>...
+# Use only CC0 samples (raw.pixls.us data-unique); do not commit the output.
+# shortcut: plain head cut, keeps the header and leading IFDs/previews; rewrite the IFDs if a
+# brand stores its preview past 2 MiB.
+set -euo pipefail
+[ $# -ge 2 ] || { echo "usage: $0 <out-dir> <raw-file>..." >&2; exit 2; }
+out=$1
+shift
+mkdir -p "$out"
+for f in "$@"; do
+  # Hashed name: camera file names are not carried into the corpus.
+  head -c 2097152 -- "$f" >"$out/$(sha256sum <"$f" | cut -c1-16)"
+done

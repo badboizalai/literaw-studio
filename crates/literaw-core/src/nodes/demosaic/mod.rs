@@ -1,13 +1,29 @@
 //! SPEC-P03 T-P03-01 — kiểu hợp đồng N04 demosaic: `DemosaicAlgo`, `resolve_algo`, `key_ext`,
 //! và layout uniform `DemosaicParams`/`AlgoParams` khớp `literaw-gpu/shaders/demosaic/common.wgsl`.
-use crate::params::{DemosaicMethod, HlReconstruct};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
+
+use crate::graph::cache::{CacheEntry, CachePayload};
+use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
+use crate::graph::registry::NodeId;
+use crate::params::{DemosaicMethod, DevelopParams, HlReconstruct};
 use bytemuck::{Pod, Zeroable};
+use tracing::{debug_span, field};
+
+use halfsize::halfsize_cpu;
+use markesteijn::{HALO_M1, HALO_M3, halfsize_phase, markesteijn1_cpu, markesteijn3_cpu};
+use normalize::{NormMosaic, RawMosaic, normalize_cpu, normalize_tile_cpu};
+use pad::Cfa;
+use rcd::{HALO_RCD, rcd_cpu};
+use tile::{Roi, TilePlan};
 
 pub mod falsecolor;
 pub mod halfsize;
 pub mod markesteijn;
 pub mod normalize;
 pub mod pad;
+pub mod rcd;
 pub mod tile;
 
 /// shortcut: bản tạm của `literaw_core::graph::Quality` (SPEC-P02 graph_types.rs chưa có trong repo);
@@ -106,6 +122,366 @@ pub fn key_ext(
     ]
 }
 
+/// Giai đoạn H (highlight reconstruction, DEC-036) cuối N04: sau demosaic, trước finalize.
+/// SPEC-P05 hiện thực; [`NoHighlight`] là mặc định.
+pub trait HighlightStage: Send + Sync {
+    /// Đi vào key ext khi `hl_reconstruct ≠ off`.
+    fn impl_version(&self) -> u32;
+    /// Halo cộng thêm (≤ 8 px).
+    fn halo(&self, mode: HlReconstruct) -> u32;
+    /// Sửa tại chỗ `rgb` (cả tile gồm halo, miền `×wb_ref`, cùng cỡ `mosaic`).
+    fn apply(&self, mode: HlReconstruct, mosaic: &NormMosaic<'_>, rgb: &mut [[f32; 3]]);
+}
+
+/// Giai đoạn H rỗng.
+pub struct NoHighlight;
+
+impl HighlightStage for NoHighlight {
+    fn impl_version(&self) -> u32 {
+        0
+    }
+    fn halo(&self, _: HlReconstruct) -> u32 {
+        0
+    }
+    fn apply(&self, _: HlReconstruct, _: &NormMosaic<'_>, _: &mut [[f32; 3]]) {}
+}
+
+/// Ngưỡng clip theo `wb_ref` (REQ-P03-02) — khớp `AlgoParams::clip_frac`.
+pub const CLIP_FRAC: f32 = 0.995;
+
+/// Finalize một pixel (plan §3.7): `rgb / wb_ref`, A = bitmask kênh có mẫu clip trong khối
+/// `side × side` gốc `(x0, y0)` của mosaic N01. Không kẹp trên.
+#[must_use]
+pub fn finalize_px(rgb: [f32; 3], m: &NormMosaic<'_>, x0: i32, y0: i32, side: i32) -> [f32; 4] {
+    let wb = m.wb_ref;
+    let mut bits = 0u8;
+    for y in y0..y0 + side {
+        for x in x0..x0 + side {
+            let c = m.cfa.color_at_signed(y, x);
+            if m.sample(x, y) >= CLIP_FRAC * wb[usize::from(c)] {
+                bits |= 1 << c;
+            }
+        }
+    }
+    [
+        rgb[0] / wb[0],
+        rgb[1] / wb[1],
+        rgb[2] / wb[2],
+        f32::from(bits),
+    ]
+}
+
+/// Dữ liệu RAW mà N04 đọc.
+/// shortcut: N02 chưa có executor nên N04 tự chạy N01 từ đây và bỏ qua `NodeInput::inputs`; đọc
+/// output N02 khi P10 thêm nó.
+#[derive(Debug, Clone)]
+pub struct DemosaicSource {
+    pub mosaic: Arc<[u16]>,
+    pub width: u32,
+    pub height: u32,
+    pub cfa: Cfa,
+    /// len = period².
+    pub black_per_cfa: Vec<f32>,
+    pub white: f32,
+    /// WB as-shot `[R, G, B]`, G = 1.
+    pub wb_ref: [f32; 3],
+    pub partial: bool,
+}
+
+/// Cách một lần chạy N04 được giải quyết.
+struct Plan {
+    /// Theo `resolve_algo` (REQ-P03-08).
+    resolved: DemosaicAlgo,
+    /// Kernel thực sự chạy.
+    kernel: DemosaicAlgo,
+    tile: u32,
+    /// Halo thuật toán + halo giai đoạn H.
+    halo: u32,
+    mismatch: bool,
+}
+
+/// N04 — demosaic + giai đoạn H + finalize. Đầu ra CPU: RGBA f32 `roi.w × roi.h` (half-size:
+/// `⌊w/2⌋×⌊h/2⌋` Bayer, khối 3×3 X-Trans), camera-native linear, A = clip bitmask.
+pub struct DemosaicNode {
+    source: Arc<DemosaicSource>,
+    highlight: Arc<dyn HighlightStage>,
+    first_frame: AtomicBool,
+    warned: AtomicBool,
+}
+
+impl DemosaicNode {
+    /// Lần chạy thành công đầu tiên sau khi tạo (mở ảnh) dùng half-size.
+    #[must_use]
+    pub fn new(source: Arc<DemosaicSource>) -> Self {
+        Self {
+            source,
+            highlight: Arc::new(NoHighlight),
+            first_frame: AtomicBool::new(true),
+            warned: AtomicBool::new(false),
+        }
+    }
+
+    #[must_use]
+    pub fn with_highlight(mut self, stage: Arc<dyn HighlightStage>) -> Self {
+        self.highlight = stage;
+        self
+    }
+
+    fn plan(&self, p: &DevelopParams, quality: Quality, level: u8) -> Plan {
+        let kind = match self.source.cfa {
+            Cfa::XTrans(_) => CfaKind::XTrans,
+            Cfa::Bayer(_) | Cfa::None => CfaKind::Bayer,
+        };
+        let first = self.first_frame.load(Ordering::Relaxed);
+        let (resolved, mismatch) = resolve_algo(p.demosaic.method, kind, quality, level, first);
+        // shortcut: chưa có kernel HQ (Menon) nên `Hq` chạy RCD; bỏ nhánh này khi HQ được thêm
+        // (key ext mang kernel thật nên cache tự miss).
+        let kernel = if resolved == DemosaicAlgo::Hq {
+            DemosaicAlgo::Rcd
+        } else {
+            resolved
+        };
+        let (tile, halo) = match kernel {
+            DemosaicAlgo::HalfSize => (0, 0),
+            DemosaicAlgo::Rcd | DemosaicAlgo::Hq => (1024, HALO_RCD),
+            DemosaicAlgo::Markesteijn1 => (512, HALO_M1),
+            DemosaicAlgo::Markesteijn3 => (512, HALO_M3),
+        };
+        let hl = p.exposure.hl_reconstruct;
+        let extra = if hl == HlReconstruct::Off || kernel == DemosaicAlgo::HalfSize {
+            0
+        } else {
+            self.highlight.halo(hl)
+        };
+        Plan {
+            resolved,
+            kernel,
+            tile,
+            halo: halo + extra,
+            mismatch,
+        }
+    }
+
+    /// Key ext của lần `run_cpu` kế tiếp với cùng tham số (plan §6).
+    #[must_use]
+    pub fn key_ext(&self, p: &DevelopParams, quality: Quality, level: u8) -> [u8; 12] {
+        let plan = self.plan(p, quality, level);
+        key_ext(
+            plan.kernel,
+            plan.tile,
+            plan.halo,
+            p.exposure.hl_reconstruct,
+            self.highlight.impl_version(),
+        )
+    }
+
+    fn check_source(&self) -> Result<(), ExecError> {
+        let s = &*self.source;
+        let cfa_ok = match &s.cfa {
+            Cfa::Bayer(m) => m.as_flattened().iter().all(|&c| c <= 2),
+            Cfa::XTrans(m) => m.as_flattened().iter().all(|&c| c <= 2),
+            Cfa::None => false,
+        };
+        if !cfa_ok || s.width == 0 || s.height == 0 || s.mosaic.is_empty() {
+            return Err(unsupported_cfa());
+        }
+        if !s.wb_ref.iter().all(|w| w.is_finite() && *w > 0.0) {
+            return Err(ExecError::Other("invalid wb_ref".into()));
+        }
+        Ok(())
+    }
+
+    fn raw(&self) -> RawMosaic<'_> {
+        let s = &*self.source;
+        RawMosaic {
+            mosaic: &s.mosaic,
+            width: s.width,
+            height: s.height,
+            cfa: &s.cfa,
+            black_per_cfa: &s.black_per_cfa,
+            white: s.white,
+            wb_ref: s.wb_ref,
+        }
+    }
+
+    /// shortcut: half-size không có mosaic cùng cỡ nên giai đoạn H bị bỏ qua ở khung này;
+    /// SPEC-P05 quyết định cách áp nếu cần.
+    fn run_halfsize(&self, input: &NodeInput<'_>, roi: Roi) -> Result<Vec<f32>, ExecError> {
+        let norm = normalize_cpu(&self.raw(), roi).map_err(other)?;
+        check_cancel(input)?;
+        let cfa = self.source.cfa.shifted(roi.y, roi.x);
+        let m = NormMosaic {
+            data: &norm,
+            width: roi.w,
+            height: roi.h,
+            cfa: &cfa,
+            wb_ref: self.source.wb_ref,
+        };
+        let half = halfsize_cpu(&m).map_err(|_| unsupported_cfa())?;
+        check_cancel(input)?;
+        // Khối của mỗi pixel ra: 2×2 gốc (0,0) (Bayer) / 3×3 gốc theo pha half-size (X-Trans).
+        let (side, (py, px)) = match &cfa {
+            Cfa::XTrans(pat) => (3, halfsize_phase(pat).ok_or_else(unsupported_cfa)?),
+            _ => (2, (0, 0)),
+        };
+        let mut out = alloc(half.rgb.len() * 4)?;
+        for (i, &rgb) in (0u32..).zip(&half.rgb) {
+            let x = i32::from(px) + side * (i % half.width).cast_signed();
+            let y = i32::from(py) + side * (i / half.width).cast_signed();
+            out.extend_from_slice(&finalize_px(rgb, &m, x, y, side));
+        }
+        Ok(out)
+    }
+
+    fn run_tiles(
+        &self,
+        p: &DevelopParams,
+        input: &NodeInput<'_>,
+        kernel: DemosaicAlgo,
+        tiles: &TilePlan,
+        roi: Roi,
+    ) -> Result<Vec<f32>, ExecError> {
+        let s = &*self.source;
+        let hl = p.exposure.hl_reconstruct;
+        let len = (roi.w as usize)
+            .checked_mul(roi.h as usize)
+            .and_then(|n| n.checked_mul(4))
+            .ok_or(ExecError::Oom)?;
+        let mut out = alloc(len)?;
+        out.resize(len, 0.0);
+        let period = s.cfa.period_u32().cast_signed();
+        for tile in &tiles.tiles {
+            check_cancel(input)?;
+            let data = normalize_tile_cpu(&self.raw(), tile).map_err(other)?;
+            let [tw, th] = tile.padded_extent();
+            let [ox, oy] = tile.tile_origin();
+            let cfa = s.cfa.shifted(
+                oy.rem_euclid(period).cast_unsigned(),
+                ox.rem_euclid(period).cast_unsigned(),
+            );
+            let m = NormMosaic {
+                data: &data,
+                width: tw,
+                height: th,
+                cfa: &cfa,
+                wb_ref: s.wb_ref,
+            };
+            check_cancel(input)?;
+            let mut rgb = match kernel {
+                DemosaicAlgo::Rcd => rcd_cpu(&m).map_err(|_| unsupported_cfa())?,
+                DemosaicAlgo::Markesteijn1 => {
+                    markesteijn1_cpu(&m).map_err(|_| unsupported_cfa())?
+                }
+                DemosaicAlgo::Markesteijn3 => {
+                    markesteijn3_cpu(&m).map_err(|_| unsupported_cfa())?
+                }
+                DemosaicAlgo::HalfSize | DemosaicAlgo::Hq => {
+                    return Err(ExecError::Other("no tiled kernel".into()));
+                }
+            };
+            check_cancel(input)?;
+            if hl != HlReconstruct::Off {
+                self.highlight.apply(hl, &m, &mut rgb);
+                check_cancel(input)?;
+            }
+            let core = tile.core;
+            for y in core.y..core.y + core.h {
+                let ty = y.cast_signed() - oy;
+                let row = (y - roi.y) as usize * roi.w as usize;
+                for x in core.x..core.x + core.w {
+                    let tx = x.cast_signed() - ox;
+                    let at = (ty.unsigned_abs() * tw + tx.unsigned_abs()) as usize;
+                    let px = finalize_px(rgb[at], &m, tx - 1, ty - 1, 3);
+                    let o = (row + (x - roi.x) as usize) * 4;
+                    out[o..o + 4].copy_from_slice(&px);
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+fn unsupported_cfa() -> ExecError {
+    ExecError::Other("unsupported_cfa".into())
+}
+
+fn other(e: impl std::fmt::Display) -> ExecError {
+    ExecError::Other(e.to_string())
+}
+
+fn check_cancel(input: &NodeInput<'_>) -> Result<(), ExecError> {
+    if input.cancel.is_cancelled() {
+        return Err(ExecError::Cancelled);
+    }
+    Ok(())
+}
+
+/// Vec đã giữ chỗ; hết bộ nhớ trả `Oom` thay vì abort.
+fn alloc(len: usize) -> Result<Vec<f32>, ExecError> {
+    let mut v = Vec::new();
+    v.try_reserve_exact(len).map_err(|_| ExecError::Oom)?;
+    Ok(v)
+}
+
+impl NodeExec for DemosaicNode {
+    fn id(&self) -> NodeId {
+        NodeId("N04")
+    }
+
+    fn run_cpu(&self, p: &DevelopParams, input: NodeInput<'_>) -> Result<CacheEntry, ExecError> {
+        check_cancel(&input)?;
+        self.check_source()?;
+        let s = &*self.source;
+        let r = input.roi;
+        let inside =
+            |at: u32, len: u32, max: u32| at.checked_add(len).is_some_and(|end| end <= max);
+        if r.w == 0 || r.h == 0 || !inside(r.x, r.w, s.width) || !inside(r.y, r.h, s.height) {
+            return Err(ExecError::Other("roi out of image bounds".into()));
+        }
+        let roi = Roi {
+            x: r.x,
+            y: r.y,
+            w: r.w,
+            h: r.h,
+        };
+        let plan = self.plan(p, input.quality, input.level);
+        if plan.mismatch && !self.warned.swap(true, Ordering::Relaxed) {
+            tracing::warn!(kernel = ?plan.kernel, "demosaic.method không hợp CFA");
+        }
+        // M1 phụ thuộc 13 px, hơn halo hợp đồng 1 px (verification.md, chờ CHG).
+        let halo = plan.halo + u32::from(plan.kernel == DemosaicAlgo::Markesteijn1);
+        let tiles = TilePlan::new(s.width, s.height, roi, plan.tile, halo, &s.cfa);
+        let span = debug_span!(
+            "node",
+            id = "N04",
+            algo = ?plan.resolved,
+            kernel = ?plan.kernel,
+            level = input.level,
+            tiles = tiles.tiles.len(),
+            partial = s.partial,
+            ms = field::Empty
+        );
+        let _entered = span.enter();
+        let start = Instant::now();
+        let (out, level) = if plan.kernel == DemosaicAlgo::HalfSize {
+            (self.run_halfsize(&input, roi)?, input.level.max(1))
+        } else {
+            let out = self.run_tiles(p, &input, plan.kernel, &tiles, roi)?;
+            (out, input.level)
+        };
+        span.record("ms", start.elapsed().as_secs_f64() * 1e3);
+        self.first_frame.store(false, Ordering::Relaxed);
+        let bytes = size_of_val(out.as_slice()) as u64;
+        Ok(CacheEntry::new(
+            CachePayload::Cpu(Arc::from(out)),
+            bytes,
+            self.id(),
+            level,
+            String::new(),
+        ))
+    }
+}
+
 /// Uniform N04/N01 — `#[repr(C)]`, 496 byte (xem common.wgsl).
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
@@ -142,6 +518,7 @@ mod tests {
     use super::*;
     use crate::params::DemosaicMethod as M;
     use std::mem::{offset_of, size_of};
+    use tokio_util::sync::CancellationToken;
 
     // TC-UNIT-DEMOS-004: bảng resolve_algo (REQ-P03-08/09)
     #[test]
@@ -257,6 +634,358 @@ mod tests {
             ("pass_index", offset_of!(AlgoParams, pass_index)),
         ];
         check_struct(&module, "AlgoParams", size_of::<AlgoParams>(), &a);
+    }
+
+    const RGGB: Cfa = Cfa::Bayer([[0, 1], [1, 2]]);
+    const XTRANS: Cfa = Cfa::XTrans([
+        [1, 2, 1, 1, 0, 1],
+        [0, 1, 0, 2, 1, 2],
+        [1, 2, 1, 1, 0, 1],
+        [1, 0, 1, 1, 2, 1],
+        [2, 1, 2, 0, 1, 0],
+        [1, 0, 1, 1, 2, 1],
+    ]);
+    const WB: [f32; 3] = [2.0, 1.0, 1.5];
+
+    /// Xám trung tính sau WB (0,25 ở mọi kênh); `hot` = toạ độ x từ đó kênh R bão hoà.
+    fn source(cfa: Cfa, n: u32, hot: u32) -> Arc<DemosaicSource> {
+        let mosaic: Vec<u16> = (0..n * n)
+            .map(|i| {
+                let (y, x) = (i / n, i % n);
+                let c = usize::from(cfa.color_at(y, x));
+                if c == 0 && x >= hot {
+                    11_000
+                } else {
+                    [2250, 3500, 2667][c]
+                }
+            })
+            .collect();
+        let p = cfa.period();
+        Arc::new(DemosaicSource {
+            mosaic: mosaic.into(),
+            width: n,
+            height: n,
+            cfa,
+            black_per_cfa: vec![1000.0; p * p],
+            white: 11_000.0,
+            wb_ref: WB,
+            partial: false,
+        })
+    }
+
+    fn run(
+        node: &DemosaicNode,
+        p: &DevelopParams,
+        n: u32,
+        q: Quality,
+        level: u8,
+        cancel: &CancellationToken,
+    ) -> Result<Vec<f32>, ExecError> {
+        let entry = node.run_cpu(
+            p,
+            NodeInput {
+                inputs: &[],
+                roi: crate::graph::cache::Roi {
+                    x: 0,
+                    y: 0,
+                    w: n,
+                    h: n,
+                },
+                level,
+                quality: q,
+                cancel,
+            },
+        )?;
+        match &entry.payload {
+            CachePayload::Cpu(d) => Ok(d.to_vec()),
+            _ => unreachable!("N04 trả f32"),
+        }
+    }
+
+    // TC-UNIT-DEMOS-002: xám phẳng ⇒ hằng theo kênh, A = 0; R clip ⇒ bit R, không kẹp ở 1.0.
+    #[test]
+    fn finalize_removes_wb_and_marks_clip() {
+        use DemosaicMethod as Me;
+        let t = CancellationToken::new();
+        let n = 96u32;
+        let cases = [
+            (RGGB, Me::Auto, true),
+            (RGGB, Me::Rcd, false),
+            (XTRANS, Me::Auto, true),
+            (XTRANS, Me::Markesteijn1, false),
+            (XTRANS, Me::Markesteijn3, false),
+        ];
+        for (cfa, method, first) in cases {
+            let mut p = DevelopParams::default();
+            p.demosaic.method = method;
+            let node = DemosaicNode::new(source(cfa.clone(), n, n / 2));
+            node.first_frame.store(first, Ordering::Relaxed);
+            let out = run(&node, &p, n, Quality::Settled, 0, &t).unwrap();
+            let w = (out.len() / 4).isqrt();
+            let (flat, hot) = (w / 4, 3 * w / 4);
+            let px = |x: usize, y: usize| &out[(y * w + x) * 4..(y * w + x) * 4 + 4];
+            for y in w / 4..w / 2 {
+                for (got, want) in px(flat, y).iter().zip([0.125, 0.25, 0.25 / 1.5, 0.0]) {
+                    assert!(
+                        (got - want).abs() < 1e-3,
+                        "{cfa:?} {method:?}: {got} {want}"
+                    );
+                }
+                let clip = px(hot, y);
+                assert_eq!(clip[3].to_bits(), 1.0f32.to_bits(), "{cfa:?} {method:?}");
+                assert!(clip[0] > 0.99, "{cfa:?} {method:?}: {}", clip[0]);
+            }
+        }
+        // Mẫu trên white ⇒ giá trị > 1.0 được giữ nguyên.
+        let mut s = (*source(RGGB, 32, 0)).clone();
+        s.white = 9000.0;
+        let out = run(
+            &DemosaicNode::new(Arc::new(s)),
+            &DevelopParams::default(),
+            32,
+            Quality::Export,
+            0,
+            &t,
+        )
+        .unwrap();
+        assert!(out[0] > 1.2, "{}", out[0]);
+    }
+
+    /// Thu `algo`/`kernel`/`partial` của span `node`.
+    #[derive(Clone, Default)]
+    struct Spans(Arc<std::sync::Mutex<Vec<String>>>);
+
+    impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Spans {
+        fn on_new_span(
+            &self,
+            attrs: &tracing::span::Attributes<'_>,
+            _: &tracing::span::Id,
+            _: tracing_subscriber::layer::Context<'_, S>,
+        ) {
+            struct V(String);
+            impl tracing::field::Visit for V {
+                fn record_debug(&mut self, f: &tracing::field::Field, v: &dyn std::fmt::Debug) {
+                    if ["algo", "kernel", "partial"].contains(&f.name()) {
+                        let _ = std::fmt::Write::write_fmt(
+                            &mut self.0,
+                            format_args!("{}={v:?} ", f.name()),
+                        );
+                    }
+                }
+            }
+            let mut v = V(String::new());
+            attrs.record(&mut v);
+            self.0.lock().unwrap().push(v.0.trim_end().to_owned());
+        }
+    }
+
+    fn spans(f: impl FnOnce()) -> Vec<String> {
+        use tracing_subscriber::layer::SubscriberExt;
+        let seen = Spans::default();
+        tracing::subscriber::with_default(tracing_subscriber::registry().with(seen.clone()), f);
+        seen.0.lock().unwrap().drain(..).collect()
+    }
+
+    // TC-UNIT-DEMOS-004: chuỗi mở → kéo → thả → zoom 100% → export quan sát qua span.
+    #[test]
+    fn auto_chain_over_spans() {
+        let t = CancellationToken::new();
+        let p = DevelopParams::default();
+        let steps = [
+            (Quality::Settled, 1),
+            (Quality::Interactive, 1),
+            (Quality::Settled, 1),
+            (Quality::Settled, 0),
+            (Quality::Export, 0),
+        ];
+        for (cfa, want) in [
+            (
+                RGGB,
+                [
+                    ("HalfSize", "HalfSize"),
+                    ("Rcd", "Rcd"),
+                    ("Rcd", "Rcd"),
+                    ("Hq", "Rcd"),
+                    ("Hq", "Rcd"),
+                ],
+            ),
+            (
+                XTRANS,
+                [
+                    ("HalfSize", "HalfSize"),
+                    ("Markesteijn1", "Markesteijn1"),
+                    ("Markesteijn1", "Markesteijn1"),
+                    ("Markesteijn3", "Markesteijn3"),
+                    ("Markesteijn3", "Markesteijn3"),
+                ],
+            ),
+        ] {
+            let node = DemosaicNode::new(source(cfa, 48, 48));
+            let mut keys = Vec::new();
+            let got = spans(|| {
+                for (q, level) in steps {
+                    keys.push(node.key_ext(&p, q, level));
+                    run(&node, &p, 48, q, level, &t).unwrap();
+                }
+            });
+            let want = want.map(|(a, k)| format!("algo={a} kernel={k} partial=false"));
+            assert_eq!(got, want);
+            assert_ne!(keys[0], keys[1]);
+            assert_eq!(keys[1], keys[2]);
+        }
+    }
+
+    /// Giai đoạn H giả: cộng 1 vào G.
+    struct AddGreen;
+    impl HighlightStage for AddGreen {
+        fn impl_version(&self) -> u32 {
+            7
+        }
+        fn halo(&self, _: HlReconstruct) -> u32 {
+            8
+        }
+        fn apply(&self, _: HlReconstruct, _: &NormMosaic<'_>, rgb: &mut [[f32; 3]]) {
+            for p in rgb {
+                p[1] += 1.0;
+            }
+        }
+    }
+
+    // TC-UNIT-DEMOS-004: hook H chạy trước finalize khi ≠ off; key ext mang hl_mode/version/halo.
+    #[test]
+    fn highlight_hook_and_key() {
+        let t = CancellationToken::new();
+        let node = DemosaicNode::new(source(RGGB, 32, 32)).with_highlight(Arc::new(AddGreen));
+        node.first_frame.store(false, Ordering::Relaxed);
+        let mut p = DevelopParams::default();
+        p.exposure.hl_reconstruct = HlReconstruct::Opposed;
+        let on = run(&node, &p, 32, Quality::Interactive, 0, &t).unwrap();
+        assert!((on[1] - 1.25).abs() < 1e-3);
+        assert_eq!(
+            node.key_ext(&p, Quality::Interactive, 0)[3..9],
+            [16, 2, 7, 0, 0, 0]
+        );
+        p.exposure.hl_reconstruct = HlReconstruct::Off;
+        let off = run(&node, &p, 32, Quality::Interactive, 0, &t).unwrap();
+        assert!((off[1] - 0.25).abs() < 1e-3);
+        assert_eq!(
+            node.key_ext(&p, Quality::Interactive, 0)[3..9],
+            [8, 0, 0, 0, 0, 0]
+        );
+    }
+
+    /// Giai đoạn H giả bấm huỷ ở tile đầu và đếm số tile đã chạy.
+    struct CancelAtH(CancellationToken, std::sync::atomic::AtomicU32);
+    impl HighlightStage for CancelAtH {
+        fn impl_version(&self) -> u32 {
+            1
+        }
+        fn halo(&self, _: HlReconstruct) -> u32 {
+            0
+        }
+        fn apply(&self, _: HlReconstruct, _: &NormMosaic<'_>, _: &mut [[f32; 3]]) {
+            self.1.fetch_add(1, Ordering::Relaxed);
+            self.0.cancel();
+        }
+    }
+
+    // TC-UNIT-DEMOS-005: huỷ giữa các pass ⇒ Cancelled, không chạy tile kế.
+    #[test]
+    fn cancel_stops_within_one_pass() {
+        let t = CancellationToken::new();
+        let stage = Arc::new(CancelAtH(t.clone(), 0.into()));
+        let node = DemosaicNode::new(source(XTRANS, 1100, 1100)).with_highlight(stage.clone());
+        node.first_frame.store(false, Ordering::Relaxed);
+        let p = DevelopParams::default();
+        let err = run(&node, &p, 1100, Quality::Interactive, 0, &t);
+        assert!(matches!(err, Err(ExecError::Cancelled)));
+        assert_eq!(stage.1.load(Ordering::Relaxed), 1);
+    }
+
+    // TC-INT-PIPE-015: hết VRAM cả ở tile 256 ⇒ Oom ⇒ scheduler chạy N04 CPU + lý do degraded.
+    #[test]
+    fn gpu_oom_falls_back_to_cpu() {
+        use crate::graph::cache::{AdapterClass, CacheBudget, MemoryNodeCache, Roi as GraphRoi};
+        use crate::graph::scheduler::{RenderRequest, render_degrading};
+        let node = DemosaicNode::new(source(RGGB, 32, 32));
+        let req = RenderRequest {
+            session_id: "s".into(),
+            rev: 1,
+            roi: GraphRoi {
+                x: 0,
+                y: 0,
+                w: 32,
+                h: 32,
+            },
+            level: 0,
+            quality: Quality::Settled,
+            first_dirty: None,
+        };
+        let cache = MemoryNodeCache::new(CacheBudget {
+            gpu_bytes: 1 << 20,
+            cpu_bytes: 1 << 20,
+        });
+        let mut tried = Vec::new();
+        let (out, degraded) =
+            render_degrading(
+                &cache,
+                &req,
+                AdapterClass::Gpu,
+                |r, adapter| match adapter {
+                    AdapterClass::Gpu => literaw_gpu::nodes::demosaic::tile_ladder(1024, |tile| {
+                        tried.push(tile);
+                        None::<usize>
+                    })
+                    .ok_or(ExecError::Oom),
+                    AdapterClass::Cpu => {
+                        let t = CancellationToken::new();
+                        let n = 32 >> r.level;
+                        run(&node, &DevelopParams::default(), n, r.quality, r.level, &t)
+                            .map(|v| v.len())
+                    }
+                },
+            )
+            .unwrap();
+        assert_eq!(&tried[..3], [1024, 512, 256]);
+        assert!(out > 0 && degraded.is_some());
+    }
+
+    // TC-UNIT-DEMOS-006: X-Trans partial=true ⇒ thành công; CFA không hợp lệ ⇒ Err, không panic.
+    #[test]
+    fn partial_and_unsupported_cfa() {
+        let t = CancellationToken::new();
+        let p = DevelopParams::default();
+        let mut s = (*source(XTRANS, 48, 48)).clone();
+        s.partial = true;
+        let node = DemosaicNode::new(Arc::new(s));
+        let got = spans(|| {
+            run(&node, &p, 48, Quality::Export, 0, &t).unwrap();
+        });
+        assert_eq!(got, ["algo=HalfSize kernel=HalfSize partial=true"]);
+
+        for bad in [
+            Cfa::None,
+            Cfa::Bayer([[1, 1], [1, 1]]),
+            Cfa::Bayer([[0, 7], [1, 2]]),
+            Cfa::XTrans([[1; 6]; 6]),
+        ] {
+            let mut s = (*source(RGGB, 48, 48)).clone();
+            s.cfa = bad.clone();
+            s.black_per_cfa = vec![1000.0; bad.period() * bad.period()];
+            for first in [true, false] {
+                let node = DemosaicNode::new(Arc::new(s.clone()));
+                node.first_frame.store(first, Ordering::Relaxed);
+                let err = run(&node, &p, 48, Quality::Settled, 0, &t);
+                // Half-size Bayer không đọc pha nên nhận mọi pattern 0..=2.
+                if first && matches!(bad, Cfa::Bayer([[1, 1], [1, 1]])) {
+                    continue;
+                }
+                assert!(
+                    matches!(&err, Err(ExecError::Other(m)) if m == "unsupported_cfa"),
+                    "{bad:?} first={first}"
+                );
+            }
+        }
     }
 
     fn check_struct(module: &naga::Module, name: &str, size: usize, expect: &[(&str, usize)]) {

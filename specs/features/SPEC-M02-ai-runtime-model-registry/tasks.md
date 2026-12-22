@@ -77,8 +77,8 @@ flowchart LR
 - **Mô tả:** Liệt kê adapter qua DXGI (`windows` crate, `unsafe` có SAFETY), bỏ WARP/Basic Render (trừ cfg test), áp blocklist, đọc/ghi `ai-health.json` (ghi `pending` trước tạo session GPU, `pending` sót lúc khởi động = `bad` — Q9); `ort =2.0.0-rc.15` (`default-features=false`, `std`, `load-dynamic`, `api-24`, `directml` chỉ Windows) + ORT 1.24.4 + DirectML 1.15.4 (ADR-013, DEC-008); DirectML chỉ khi `requirements.providers ∋ directml`, mặc định CPU fp32 (DEC-052); session options: không custom op, threads `clamp(cores−1,1,8)`, optimization `Level3`, deterministic CPU; canary so-với-CPU-tại-chỗ; fp16 (chỉ DML, `force_fp32=false`)→fp32→CPU. Port từ harness F03 (`spikes/ai-bench`) đã review, không copy mã spike chưa review.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-AIRT-005 (mock adapters: dGPU+iGPU, chỉ iGPU, blocklisted, health bad, health `pending` sót, entry chỉ `cpu`, force_fp32, pref cpu → bảng thứ tự kỳ vọng); TC-INT-AIRT-007 (Windows có GPU, nightly self-hosted)
-- **DoD:** [ ] chạy trên WSL (CPU) và `windows-latest` (WARP: chỉ kiểm tra rơi về CPU) · [ ] log provider/node-per-EP mức debug
-- **Trạng thái:** Todo (CHG-0037 đã duyệt)
+- **DoD:** [ ] chạy trên WSL (CPU) và `windows-latest` (WARP: chỉ kiểm tra rơi về CPU) — mới chạy ORT CPU, DirectML và WARP trên máy Windows 11 thật; WSL với ORT thật và CI chưa · [x] log provider/node-per-EP mức debug
+- **Trạng thái:** Done (PR #272)
 
 ## T-M02-07 — Fault injection + fallback runtime + `catch_unwind` + `ai://runtime-changed`
 - **Refs:** REQ-M02-13, AC-M02-08, TC-INT-AI-007

@@ -244,3 +244,14 @@ Nguồn chi tiết: `verification.md` của spec tương ứng (cột "Spec").
 - 100% TC mức H pass; mức M >= 95%; Expected-fail (vd. NEF HE*) được ghi rõ trong release notes.
 - Không có diff schema IPC chưa duyệt.
 - Không rò rỉ: sau test suite, handle/VRAM trở về baseline (kiểm bằng test teardown).
+
+## 9. Danh mục TC SPEC-P04 (CHG-012)
+- TC-INT-COLOR-001: parity GPU vs CPU trên G1-RAMP+G2+G6, nodes N05+N06 và N18, MT-1: ΔE00 mean ≤ 0.1, p95 ≤ 0.5, max ≤ 1.0, NaN/Inf = 0 (REQ-P04-17).
+- TC-INT-COLOR-002: import DCP hợp lệ → id `dcp:<hash>`, chép vào APPDATA; DCP hỏng → `E_INVALID_ARG`; policy 2 không chép vào preset export (REQ-P04-09..11).
+- TC-INT-COLOR-003: đổi profile hiển thị/màn hình (thủ công, colorimeter); ghi kết quả vào verification (REQ-P04-14).
+
+## 10. Danh mục TC SPEC-P05 (CHG-013)
+- TC-INT-TONE-001: chấm thẻ xám WB ⇒ ΔE00 < 2; vùng clip ⇒ `E_INVALID_ARG`; ngoài biên ⇒ `clamped`; toạ độ ngoài ảnh ⇒ `E_INVALID_ARG{reason:"out_of_bounds"}` (AC-P05-04, REQ-P05-06/-07).
+- TC-INT-TONE-002: tone + presence (G2), preview L2 (upsampled) vs export L0 (downsampled): ΔE00 p95 ≤ 1.0; texture kiểm ở 1:1 (AC-P05-09, REQ-P05-12..14).
+- TC-INT-TONE-003: AUTO-SET trên SYN-EXP: |ℓ_key| ≤ 0.5 EV; ≥ 80 % ảnh thủ công cải thiện; deterministic; ≤ 20 ms; thủ công, mức M (AC-P05-13, REQ-P05-19).
+- TC-INT-TONE-004: parity GPU vs CPU trên G1+G2+G6 (WB, exposure, tone, presence, vibsat) với dgpu/igpu/software: ΔE00 mean ≤ 0.1, p95 ≤ 0.5, max ≤ 1.0, NaN/Inf = 0 (AC-P05-14, REQ-P05-20/-21).

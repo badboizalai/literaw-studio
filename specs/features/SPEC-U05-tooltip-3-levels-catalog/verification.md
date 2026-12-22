@@ -11,18 +11,18 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-U05-01 | REQ-U05-01, -12, -14 | TC-E2E-HELP-001, TC-UNIT-HELP-001 | Một phần (`HelpRegistry` + overlay dev đạt; bản release không chứa overlay; E2E: T-U05-12) | `ui/tests/help/registry.test.ts` |
+| AC-U05-01 | REQ-U05-01, -12, -14 | TC-E2E-HELP-001, TC-UNIT-HELP-001 | Một phần (`HelpRegistry` + overlay dev đạt; bản release không chứa overlay; `emitHelpKeys` + `pnpm build:registries` sinh `build/help-keys.json` xác định; 8 key UI còn thiếu nội dung tool-leaf; E2E: T-U05-12) | `ui/tests/help/registry.test.ts`, `tools/eslint-plugin-literaw/tests/require-help-key.test.ts` |
 | AC-U05-02 | REQ-U05-02 | TC-UNIT-HELP-002 | Chưa chạy | |
-| AC-U05-03 | REQ-U05-03, -15 | TC-UNIT-HELP-003, TC-UNIT-HELP-004 | Một phần (lint `HELP-SHORTCUT` đạt ở fixture; `HelpTipBody` tầng 1 đạt; chưa nối vào app: CHG-0036) | `tools/i18n-check/tests/help/helpRules.test.ts`, `ui/tests/help/helpTipBody.test.ts` |
+| AC-U05-03 | REQ-U05-03, -15 | TC-UNIT-HELP-003, TC-UNIT-HELP-004 | Một phần (lint `HELP-SHORTCUT` đạt ở fixture; `HelpTipBody` tầng 1 đạt; đã nối vào app qua `HelpContent.svelte`) | `tools/i18n-check/tests/help/helpRules.test.ts`, `ui/tests/help/helpTipBody.test.ts` |
 | AC-U05-04 | REQ-U05-03 | TC-E2E-HELP-002 | Chưa chạy | |
-| AC-U05-05 | REQ-U05-04 | TC-UNIT-HELP-005 | Một phần (`parseLong` đạt; lint `HELP-LONG-STRUCT` đạt ở fixture; `HelpTipBody` hiển thị 4 khối đạt; chưa nối vào app: CHG-0036) | `ui/tests/help/parseLong.test.ts`, `ui/tests/help/helpTipBody.test.ts`, `tools/i18n-check/tests/help/helpRules.test.ts` |
+| AC-U05-05 | REQ-U05-04 | TC-UNIT-HELP-005 | Một phần (`parseLong` đạt; lint `HELP-LONG-STRUCT` đạt ở fixture; `HelpTipBody` hiển thị 4 khối đạt; đã nối vào app qua `HelpContent.svelte`) | `ui/tests/help/parseLong.test.ts`, `ui/tests/help/helpTipBody.test.ts`, `tools/i18n-check/tests/help/helpRules.test.ts` |
 | AC-U05-06 | REQ-U05-05, -06, -08 | TC-UNIT-HELP-006, TC-E2E-HELP-003, TC-PERF-HELP-001 | Chưa chạy | |
 | AC-U05-07 | REQ-U05-07, -13 | TC-UNIT-HELP-007 | Chưa chạy | |
-| AC-U05-08 | REQ-U05-09, -10 | TC-UNIT-HELP-008, TC-E2E-004 | Chưa chạy | |
+| AC-U05-08 | REQ-U05-09, -10 | TC-UNIT-HELP-008, TC-E2E-004 | Một phần (TC-UNIT-HELP-008 đạt: F1 lần 2 ở tầng 2 phát đúng 1 `help:open-guide`, đóng tooltip, trả focus; nút "Xem hướng dẫn" đạt; E2E TC-E2E-004 chưa chạy) | `ui/tests/help/tier3.test.ts`, `ui/src/lib/help/controller.test.ts` |
 | AC-U05-09 | REQ-U05-10, -13 | TC-UNIT-I18N-013, TC-UNIT-HELP-009 | Một phần (rule đạt ở fixture; chưa nối vào `pnpm i18n:check`) | `tools/i18n-check/tests/help/helpRules.test.ts` |
 | AC-U05-10 | REQ-U05-11 | TC-UNIT-HELP-010 | Chưa chạy | |
 | AC-U05-11 | REQ-U05-16 | TC-E2E-003, TC-E2E-HELP-004 | Chưa chạy | |
-| AC-U05-12 | REQ-U05-17, -18 | TC-UNIT-HELP-011, TC-E2E-HELP-005 | Chưa chạy | |
+| AC-U05-12 | REQ-U05-17, -18 | TC-UNIT-HELP-011, TC-E2E-HELP-005 | Một phần (TC-UNIT-HELP-011 đạt cho phần anchor ở en: không lỗi kỹ thuật; phần media/log warn thuộc T-U05-06; E2E chưa chạy) | `ui/tests/help/tier3.test.ts` |
 | AC-U05-13 | REQ-U05-20 | TC-E2E-HELP-006, TC-E2E-021 | Chưa chạy | |
 | AC-U05-14 | REQ-U05-19, -21 | TC-UNIT-HELP-012 | Một phần (rule đạt ở fixture; chưa nối vào `pnpm i18n:check`) | `tools/i18n-check/tests/help/helpRules.test.ts` |
 | AC-U05-15 | REQ-U05-22 | TC-UNIT-HELP-013 | Chưa chạy | |
@@ -50,7 +50,9 @@ date:
 - [ ] Điều 1, 3.4, 5, 6.1, 6.2, 11, 12.1
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-U05-01…08 đã đóng ở CHG-0030 (spec §9); còn chờ CHG F05 của T-U05-02 (`emitHelpKeys`, slot `HelpTip`).
+- Q-U05-01…08 đã đóng ở CHG-0030 (spec §9); CHG-0036 (`emitHelpKeys`, slot `HelpTip`) đã duyệt và áp dụng ở T-U05-02.
+- `build/help-keys.json` chưa gồm key dựng động ngoài bảng phím tắt (vd `view.zoom.{fit,actual,in,out}`); chưa có panel/`ParamMeta.i18n` nào đăng ký để dump.
+- 8 key chưa đủ 4 trường vi/en (`HELP-UI-KEY` sẽ báo khi nối vào `i18n:check`): `common.button.close`, `common.button.learn_more`, `common.menu.edit.undo`, `export.action.start`, `library.file.delete`, `library.file.refresh`, `library.view.loupe`, `view.panel.left`.
 
 ## 7. Ký duyệt
 QA: ___  UX Lead: ___  Content: ___  Tech Lead: ___

@@ -1,5 +1,10 @@
 // TC-UNIT-I18N-015: ESLint rule literaw/require-help-key (SPEC-F05 REQ-F05-11, AC-F05-08).
 import { Linter, RuleTester } from "eslint";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import svelte from "eslint-plugin-svelte";
 import svelteParser from "svelte-eslint-parser";
 import tseslint from "typescript-eslint";
@@ -101,5 +106,67 @@ describe("literaw/require-help-key plugin integration", () => {
       "src/Btn.svelte",
     );
     expect(suppressed).toEqual([]);
+  });
+});
+
+// TC-UNIT-HELP-001: `emitHelpKeys` + tools/help-keys (SPEC-U05 REQ-U05-14, CHG-0036).
+describe("emitHelpKeys", () => {
+  const fixture = `
+    <button data-help-key="edit.basic.exposure"></button>
+    <button data-help-key={"edit.basic.contrast"}></button>
+    <span use:help={"view.status.zoom"}></span>
+    <span use:help={{ key: "view.status.gpu", shortcut }}></span>
+    <HelpTip key="edit.basic.wb"><button></button></HelpTip>
+    <Field helpKey="export.file.naming" />
+    <button data-help-key="common.nav.{module}"></button>
+    <button data-help-key={dynamicKey}></button>
+    <span use:help={\`view.zoom.\${action}\`}></span>
+    <span use:help={{ key: other }}></span>
+    <Field key="not.a.tool" />
+  `;
+  const lint = (options: [] | [{ emitHelpKeys: string }]) =>
+    new Linter().verify(
+      fixture,
+      {
+        files: ["**/*.svelte"],
+        languageOptions: { parser: svelteParser, parserOptions: { parser: tseslint.parser } },
+        plugins: { literaw: plugin },
+        rules: { "literaw/require-help-key": ["error", ...options] },
+      },
+      "src/Fixture.svelte",
+    );
+
+  it("appends only literal keys, and leaves the reports unchanged", () => {
+    const dir = mkdtempSync(join(tmpdir(), "help-keys-"));
+    const out = join(dir, "keys.raw");
+    const plain = lint([]);
+    expect(existsSync(out)).toBe(false);
+    expect(lint([{ emitHelpKeys: out }])).toEqual(plain);
+    expect(readFileSync(out, "utf8").trim().split("\n").sort()).toEqual([
+      "edit.basic.contrast",
+      "edit.basic.exposure",
+      "edit.basic.wb",
+      "export.file.naming",
+      "view.status.gpu",
+      "view.status.zoom",
+    ]);
+    rmSync(dir, { recursive: true });
+  });
+
+  it("tools/help-keys writes the same sorted bytes on every run", { timeout: 60_000 }, () => {
+    const dir = mkdtempSync(join(tmpdir(), "help-keys-"));
+    const script = fileURLToPath(new URL("../../help-keys/build.mjs", import.meta.url));
+    const run = () => {
+      execFileSync(process.execPath, [script, dir]);
+      return ["help-keys.json", "shortcuts.json"].map((f) => readFileSync(join(dir, f), "utf8"));
+    };
+    const first = run();
+    expect(run()).toEqual(first);
+    const [keys, shortcuts] = first.map((text) => JSON.parse(text));
+    expect(keys).toEqual([...new Set(keys)].sort());
+    expect(keys).toContain("common.shell.help"); // from markup
+    expect(keys).toContain("batch.copy.paste"); // only from the shortcut table
+    expect(Object.keys(shortcuts[0])).toEqual(["actionId", "keys", "toolKey"]);
+    rmSync(dir, { recursive: true });
   });
 });

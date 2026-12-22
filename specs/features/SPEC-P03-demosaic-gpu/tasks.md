@@ -79,7 +79,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust (số học tinh tế; clean-room)
 - **Test trước:** TC-GOLD-DEMOS-001 (RCD), TC-GOLD-DEMOS-003 (RCD), TC-INT-PIPE-019 (CPU: 0 NaN)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #252) — đo trên proxy tổng hợp; còn mở (`verification.md` §6): hiệu chỉnh GT-24 + đóng băng ngưỡng CPSNR chờ T-P03-03, false color RCD trên Siemens star/zone plate > 2.0
 
 ## T-P03-08 — RCD GPU (6 pass) + parity + tile bit-identical
 - **Refs:** REQ-P03-03, REQ-P03-07, REQ-P03-11, REQ-P03-13, AC-P03-05, AC-P03-06, AC-P03-07, IMP-GPU-005
@@ -89,7 +89,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-001 (RCD), TC-INT-PIPE-012, TC-INT-PIPE-019, TC-UNIT-DEMOS-003 (tile lõi bit-identical GPU)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #256)
 
 ## T-P03-09 — `finalize` (gỡ wb_ref, clip bitmask A) + hook giai đoạn H + `DemosaicNode` NodeExec (auto, span, cancel, OOM)
 - **Refs:** REQ-P03-02, REQ-P03-08, REQ-P03-14, REQ-P03-15, REQ-P03-16, REQ-P03-17, AC-P03-02, AC-P03-08, AC-P03-11, AC-P03-12
@@ -99,7 +99,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-DEMOS-002, TC-UNIT-DEMOS-004 (chuỗi algo qua span), TC-UNIT-DEMOS-005 (hủy ≤ 1 pass, VRAM về pool, OOM 1024→512→256→Oom), TC-UNIT-DEMOS-006, TC-INT-PIPE-015
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #264) — đường CPU; còn mở (`verification.md` AC-P03-08/-11): executor GPU của N04, VRAM pool, nối key ext vào `CpuExecutor`
 
 ## T-P03-09b — Nối M1/M3 vào `DemosaicNode` (X-Trans) + test chuỗi auto X-Trans
 - **Refs:** REQ-P03-08, AC-P03-08

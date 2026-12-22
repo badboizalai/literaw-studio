@@ -17,6 +17,10 @@ fault-injection = []
 # T-M02-04: model lock signature (ADR-010) and file hashes, 01_OSS_CATALOG §16.1
 ed25519-dalek = "=3.0.0"
 sha2 = "0.11"
+# Hashed adapter id in ai-health.json (cdn-layout.md §5)
+blake3 = "1"
+# T-M02-06, ADR-013: pinned pair with ONNX Runtime 1.24.4, loaded at run time (never downloaded by the build)
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-24"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -24,8 +28,13 @@ tokio-util = "0.7"
 tracing = "0.1"
 
 [target.'cfg(windows)'.dependencies]
-# T-M02-08, REQ-M02-14: video memory budget (DXGI)
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dxgi"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["directml"] }
+# Adapters and video memory (DXGI, DXCore), and the physical core count
+windows = { version = "0.62", features = [
+    "Win32_Graphics_DXCore",
+    "Win32_Graphics_Dxgi",
+    "Win32_System_SystemInformation",
+] }
 
 [build-dependencies]
 serde_json = { workspace = true }

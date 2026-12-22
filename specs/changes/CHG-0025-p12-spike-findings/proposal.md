@@ -2,7 +2,7 @@
 id: CHG-0025
 title: Kết quả spike encoder P12 — AVIF P3/ICC, EXIF PNG, quick-xml, DLL JPEG
 spec: SPEC-P12
-status: Draft
+status: Approved
 owner:
 ---
 # CHG-0025 — Kết quả spike T-P12-01 trái giả định của SPEC-P12
@@ -31,5 +31,7 @@ TIFF qua `little_exif` đã đạt, nhưng vẫn bị chặn bởi mục 3. Writ
 ## Tasks (liên kết tasks.md)
 T-P12-05, T-P12-06, T-P12-07: chờ CHG này.
 
+Đính chính khi áp (T-P12-CHG25-01): theo `tasks.md`, PNG là T-P12-09, AVIF là T-P12-13, metadata là T-P12-05 (T-P12-06/07 là preset và ghi nguyên tử, không đổi).
+
 ## Duyệt
-PM: ___  Tech Lead: ___
+Tech Lead (chủ dự án ủy quyền), 2026-12-23. AVIF 1.0 chỉ `srgb`; EXIF của PNG ghi `eXIf` bằng crate `png`; không thêm `little_exif` và không thêm ngoại lệ `deny.toml`, dùng writer IFD tối thiểu; đóng gói `turbojpeg.dll` và `spng.dll`. Áp dụng ở T-P12-CHG25-01.

@@ -1,5 +1,6 @@
 // ESLint rule literaw/require-help-key (SPEC-F05 REQ-F05-11, plan §2.5, contracts/i18n-check-rules.md).
 import type { Rule } from "eslint";
+import { appendFileSync } from "node:fs";
 
 const INTERACTIVE_HTML = new Set(["button", "input", "select", "textarea"]);
 const INTERACTIVE_ROLES = new Set(["slider", "menuitem", "tab", "switch", "checkbox"]);
@@ -64,6 +65,26 @@ function hasNonEmptyAttr(attrs: AstNode[], name: string): boolean {
   return false;
 }
 
+/** Literal tool keys written on one element (SPEC-U05 REQ-U05-14); dynamic ones come from the registry dump. */
+function literalKeys(node: AstNode): string[] {
+  const keys: unknown[] = [];
+  for (const attr of node.startTag?.attributes ?? []) {
+    const name = attrKeyName(attr);
+    if (attr.type === "SvelteAttribute") {
+      const isHelpTipKey = name === "key" && elementName(node) === "HelpTip";
+      if (name === "data-help-key" || name === "helpKey" || isHelpTipKey) keys.push(staticAttrString(attr));
+    } else if (attr.type === "SvelteDirective" && attr.kind === "Action" && name === "help") {
+      let value = attr.expression;
+      if (value?.type === "ObjectExpression") {
+        const props = (value as { properties?: AstNode[] }).properties ?? [];
+        value = props.find((p) => (p.key as { name?: string } | undefined)?.name === "key")?.value as AstNode;
+      }
+      if (value?.type === "Literal") keys.push(value.value);
+    }
+  }
+  return keys.filter((k): k is string => typeof k === "string" && k.trim().length > 0);
+}
+
 function hasUseHelp(attrs: AstNode[]): boolean {
   for (const attr of attrs) {
     if (attr.type === "SvelteDirective" && attr.kind === "Action" && attrKeyName(attr) === "help") {
@@ -111,7 +132,7 @@ const rule: Rule.RuleModule = {
       description:
         "Require interactive UI controls to declare data-help-key, use:help, or be a direct child of <HelpTip key>.",
     },
-    schema: [],
+    schema: [{ type: "object", properties: { emitHelpKeys: { type: "string" } }, additionalProperties: false }],
     messages: {
       missingHelpKey:
         "Interactive control {{control}} must declare data-help-key, use:help, or be a direct child of <HelpTip key>.",
@@ -120,8 +141,15 @@ const rule: Rule.RuleModule = {
   create(context) {
     if (IGNORED_FILE.test(context.filename)) return {};
 
+    // ESLint has no end-of-run hook: append one key per line; tools/help-keys clears, dedupes and sorts.
+    const emit = (context.options[0] as { emitHelpKeys?: string } | undefined)?.emitHelpKeys;
+
     const listeners: Record<string, (node: AstNode) => void> = {
       SvelteElement(node) {
+        if (emit) {
+          const keys = literalKeys(node);
+          if (keys.length) appendFileSync(emit, keys.map((k) => `${k}\n`).join(""));
+        }
         const control = targetLabel(node);
         if (!control) return;
         const attrs = node.startTag?.attributes ?? [];

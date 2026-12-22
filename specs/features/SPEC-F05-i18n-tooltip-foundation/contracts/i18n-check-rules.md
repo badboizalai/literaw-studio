@@ -23,6 +23,7 @@ Mức **E** = fail CI; **W** = cảnh báo (không fail) — chuyển E tại st
 |---|---|---|---|
 | `literaw/no-literal-ui-string` | error | Text node Svelte có chữ cái (`\p{L}`); thuộc tính `title`, `placeholder`, `aria-label`, `alt`, `label` là literal; đối số literal của `toast()`, `confirm()`, `dialog.*`. Allowlist: `EV, px, MP, ms, K, %, ×, →, ·, —`, chuỗi khớp regex key | TC-UNIT-I18N-014 |
 | `literaw/require-help-key` | error | `button`, `input`, `select`, `textarea`, phần tử `role ∈ {slider, menuitem, tab, switch, checkbox}` và component `Slider, IconButton, Toggle, Select, Segmented` phải có `data-help-key`, `use:help`, hoặc là con trực tiếp của `<HelpTip>` | TC-UNIT-I18N-015 |
+`literaw/require-help-key` nhận tùy chọn `{ emitHelpKeys?: string }` (CHG-0036, SPEC-U05): nối mọi key literal vào tệp đó, mỗi dòng một key, không đổi việc báo lỗi; không truyền thì không ghi tệp.
 Miễn trừ: `// eslint-disable-next-line literaw/<rule> -- <lý do>`; thiếu lý do → lỗi (`eslint-comments/require-description`).
 
 ## Ví dụ lỗi dữ liệu đã phát hiện khi viết spec (phải sửa ở T-F05-05)

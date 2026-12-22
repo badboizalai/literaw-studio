@@ -52,8 +52,8 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-VIEW-004 (≤ 1 lời gọi/khung, settled sau 120 ms)
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #265)
 
 ## T-U04-05 — `CanvasToolHost` + lớp công cụ + `Space` tạm pan + `wantsUncropped`
 - **Refs:** REQ-U04-17, REQ-U04-18, REQ-U04-19, AC-U04-13, AC-U04-14
@@ -98,7 +98,7 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Test trước:** TC-UNIT-VIEW-010, TC-INT-VIEW-002
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (lớp cháy/tối + `toggleClipping` xong, TC-UNIT-VIEW-010 đạt; còn TC-INT-VIEW-002 và nút/`J` nối vào shell)
 
 ## T-U04-09 — Ghép overlay mask (red/bw/color_on_bw) thẳng hàng qua `geom_view_map`
 - **Refs:** REQ-U04-16, REQ-U04-17, AC-U04-12

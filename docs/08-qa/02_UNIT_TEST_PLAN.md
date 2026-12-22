@@ -17,7 +17,7 @@ Quy ước: ID `TC-UNIT-<MODULE>-nnn`; Pri: H/M/L; Loại: E (example), P (prope
 | TC-UNIT-COLOR-001 | WB: temp 5500K/tint 0 là identity trên camera D55 | Hệ số = [1,1,1] ± 1e-4 | E | H |
 | TC-UNIT-COLOR-002 | WB: tăng temp làm R/B gain tăng dần đơn điệu | gain_R/gain_B đơn điệu theo temp | P | H |
 | TC-UNIT-COLOR-003 | WB từ multipliers camera as-shot → temp/tint → ngược lại | Round-trip sai số <= 20K, tint <= 1 | P | H |
-| TC-UNIT-COLOR-004 | Chuyển ma trận camera→XYZ(D50)→Rec.2020→sRGB (Q-P05-03) cho D65 white | (1,1,1) ± 1e-4 | E | H |
+| TC-UNIT-COLOR-004 | Chuyển ma trận camera→XYZ(D50)→Rec.2020→sRGB (DEC-019, Q-P04-01) cho D65 white | (1,1,1) ± 1e-4 | E | H |
 | TC-UNIT-COLOR-005 | Ma trận 3x3 khả nghịch: M · M⁻¹ = I | sai số < 1e-5 | P | H |
 | TC-UNIT-COLOR-006 | Bradford adaptation D65→D50→D65 round trip | ΔE2000 < 0.01 | E | M |
 | TC-UNIT-COLOR-007 | sRGB OETF/EOTF round-trip toàn dải [0,1] | sai số < 1e-6 | P | H |
@@ -29,6 +29,16 @@ Quy ước: ID `TC-UNIT-<MODULE>-nnn`; Pri: H/M/L; Loại: E (example), P (prope
 | TC-UNIT-COLOR-013 | Exposure +1EV nhân 2 trong linear | pixel×2 ± 1e-6 | E | H |
 | TC-UNIT-COLOR-014 | Black/white point clamp, không đảo thứ tự | out ∈ [0,1], monotone | P | M |
 | TC-UNIT-COLOR-015 | Ma trận DCP/Adobe DNG ColorMatrix1/2 nội suy theo temp (illuminant interpolation) | giá trị trung gian nằm giữa 2 ma trận | E | M |
+| TC-UNIT-COLOR-016 | Lặp hội tụ cho `cam_to_work`/CCT (≤ 30 vòng), round-trip CN < 1e-6; không hội tụ → warn | hội tụ ≤ 30; sai số < 1e-6; warn khi không hội tụ | P | H |
+| TC-UNIT-COLOR-017 | Ba nguồn ma trận (ForwardMatrix, ColorMatrix, sRGB fallback): trắng → trắng; kiểm thứ tự ưu tiên nguồn | trắng → trắng ± 1e-5; đúng nguồn ưu tiên | E | H |
+| TC-UNIT-COLOR-018 | Nén gamut: identity bit khi d ≤ t; ≥ 0 khi d ≤ L; đơn điệu; C¹ tại t; không kênh nào giảm (CHG-011) | đúng các tính chất đã nêu | P | H |
+| TC-UNIT-COLOR-019 | Parser DCP: 5 tệp hỏng → lỗi kiểm soát; fuzz 10 000 mẫu; đọc đúng tag từ DCP-SYN | lỗi có kiểm soát; 0 crash | F | H |
+| TC-UNIT-COLOR-020 | Knee gamut: trong gamut đổi ≤ ΔE 0.3; chia đôi 8 vòng sai ≤ C_b/256 | ΔE ≤ 0.3; sai ≤ C_b/256 | P | H |
+| TC-UNIT-COLOR-021 | Dither không lỗ histogram; xác định theo toạ độ toàn ảnh (tile = full) | histogram không lỗ; kết quả giống nhau giữa tile và full | P | M |
+| TC-UNIT-COLOR-022 | Oklab round-trip, cbrt âm (sign·abs(x)^(1/3)); MT-1 xám 0.18 → L* 49.5 ± 1.5; self-test stats p95 | sai số đúng ngưỡng; L* 49.5 ± 1.5 | E | H |
+| TC-UNIT-COLOR-023 | ICC nhúng hợp lệ: primaries/TRC ≤ 1e-4; mô tả trung tính | sai số ≤ 1e-4; hợp lệ | E | H |
+| TC-UNIT-COLOR-024 | Offset uniform `ColorBaseParamsGpu` = 224 B, khớp naga reflect | offset/size khớp | E | H |
+| TC-UNIT-COLOR-025 | `planck_xy` khớp CIE 15:2018 ± 1e-4 tại 2000/2856/4000/5000/6504/10000 K; round-trip CCT ≤ 1 K (2000–20000 K); dấu Duv (dương = xanh lá) | sai số ≤ 1e-4; ≤ 1 K; dấu đúng | E | H |
 
 ```rust
 // crates/lr-color/tests/wb.rs
@@ -321,6 +331,19 @@ Nguồn chi tiết: `verification.md` của spec tương ứng (cột "Spec"). C
 | TC-UNIT-SIDE-026 | `meta.last_batch_id`: round-trip, giữ trường lạ, báo `edited_after_batch` | đúng | E | M | P13 (CHG-008) |
 | TC-UNIT-SHELL-016 | `applyOverrides`: nền ⊕ preset ⊕ ghi đè phím tắt; xung đột/phím dành riêng bị từ chối | bảng hiệu lực đúng | E | H | U01 (CHG-009) |
 | TC-UNIT-LOG-011 | `paths.logs_dir` tùy chọn: log + gói chẩn đoán dùng thư mục đó, đường dẫn vẫn bị che; vắng → mặc định | đúng | E | M | F06 (CHG-009) |
+
+## 5c. Danh mục TC SPEC-P05 (CHG-013)
+
+Nguồn: "Test trước" trong `SPEC-P05` tasks.md và `verification.md`. TC-UNIT-CURVE-010/015 (§2) đã đổi sang band da Oklab.
+
+| ID | Mô tả | Kỳ vọng | Loại | Pri | Spec |
+|---|---|---|---|---|---|
+| TC-UNIT-TONE-001 | Giai đoạn H `clip`: pixel có kênh clip A ≠ 0 ⇒ trung tính; A = 0 bit-identical; `off` = identity | đúng | E | H | P05 (CHG-013) |
+| TC-UNIT-TONE-002 | Tone/Presence đơn điệu & identity trên lưới 5⁵ + 10⁴ ngẫu nhiên; contrast Φ C¹ tại 2 và 6; S +100: ℓ = −4 ⇒ ≥ +1,5 EV, ℓ = +3 ⇒ ≤ 0,1 EV | dốc ≥ 0,1 (tổ hợp) / ≥ 0,4 (riêng lẻ) | P | H | P05 (CHG-013) |
+| TC-UNIT-TONE-003 | DRT v1: round-trip lưới 33³ hai chiều; F(grey) = grey; đơn điệu xám 2⁻¹⁶…2⁸; bảng §7.1 plan | round-trip < 1e-5; F(grey) = grey ± 1e-6; ± 1 LSB 8-bit | P | H | P05 (CHG-013) |
+| TC-UNIT-TONE-004 | `lerp_mired` cho `/wb/temp_k` | đúng | E | M | P05 (CHG-013) |
+| TC-UNIT-TONE-005 | Uniform layout: size_of DrtParams 128, HlParams 64, ToneParams 112, PresenceParams 160, VibSatParams 32; offset khớp naga reflect; `is_identity` mặc định | đúng | E | H | P05 (CHG-013) |
+| TC-UNIT-WB-001 | `as_shot` chuẩn hóa G = 1 (bit); (temp, tint) làm tròn tái tạo m ≤ 0,5 %; hỏng/thiếu → D65 + warn | đúng | E | H | P05 (CHG-013) |
 
 ## 6. Ma trận truy vết (rút gọn)
 

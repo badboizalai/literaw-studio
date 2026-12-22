@@ -53,6 +53,8 @@ harness = false
 [dev-dependencies]
 criterion = "0.8"
 proptest = "1"
+# Mock runtime to drive commands over real IPC (tests/history_ipc.rs).
+tauri = { workspace = true, features = ["test"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time", "sync"] }
 tracing-subscriber = { version = "0.3", features = ["registry"] }
 

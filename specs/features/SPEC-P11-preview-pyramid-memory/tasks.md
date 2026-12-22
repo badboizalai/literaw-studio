@@ -56,8 +56,8 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Test trước:** TC-INT-PYR-001, TC-PERF-PYR-001
 - **DoD:**
   - [ ] DoD chung
-  - [ ] Phân rã span ghi verification
-- **Trạng thái:** Todo
+  - [ ] Phân rã span ghi verification — mới có phần mosaic → L4 (§2.3)
+- **Trạng thái:** Partial (PR #253) — `open_image`, half-size → L1…L4, L3 → L2 và TC-INT-PYR-001 xanh; còn `'loading'` (chờ CHG-0038), command `dev_open_image` (chờ T-U02-03/04), decode LibRaw thật và TC-PERF-PYR-001 trên tệp RAW
 
 ## T-P11-05 — Crossfade ảnh nhúng → render (UI canvas)
 - **Refs:** REQ-P11-05, AC-P11-04
@@ -104,7 +104,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Test trước:** TC-INT-PYR-006
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #263)
 
 ## T-P11-09 — `ViewportRenderer`: tile 512² L0, LRU 64, tâm ra, dirty tile
 - **Refs:** REQ-P11-07, REQ-P11-08, REQ-P11-09, AC-P11-06, AC-P11-07, FR-029
@@ -207,3 +207,14 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **DoD:**
   - [ ] Mọi AC có bằng chứng hoặc lý do hoãn
 - **Trạng thái:** Todo
+
+## T-P11-18 — Event `loading` và `dev://open-failed` khi mở ảnh (CHG-0038)
+- **Refs:** CHG-0038, REQ-P11-04, AC-P11-03, REQ-F04-20
+- **Depends:** T-P11-04
+- **Files:** `crates/literaw-app/src/ipc/events.rs`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/tests/open_nonblocking.rs`, `docs/07-engineering/05_API_CONTRACTS.md`, tệp sinh lại (`ipc-schema.json`, `bindings.ts`), `UI_API_VERSION`
+- **Mô tả:** hiện thực CHG-0038 §2 và §5; tăng minor `apiVersion`. `error` không chứa đường dẫn tệp.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-INT-PYR-001 (chuỗi `loading → rendering → idle`), decode lỗi → đúng 1 `open-failed`, hủy → không phát
+- **DoD:**
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #262)

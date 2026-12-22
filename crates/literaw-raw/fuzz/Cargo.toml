@@ -1,0 +1,50 @@
+[package]
+name = "literaw-raw-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "LicenseRef-Proprietary"
+
+[package.metadata]
+cargo-fuzz = true
+
+# Isolated from the root workspace so libfuzzer-sys stays out of the root Cargo.lock.
+[workspace]
+
+[dependencies]
+arbitrary = { version = "1", features = ["derive"] }
+icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
+jsonschema = { version = "0.66", default-features = false }
+kamadak-exif = "0.6"
+libfuzzer-sys = "0.4"
+literaw-raw = { path = ".." }
+serde_json = "1"
+tokio-util = "0.7"
+
+[[bin]]
+name = "decode_full"
+path = "fuzz_targets/decode_full.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "decode_meta_only"
+path = "fuzz_targets/decode_meta_only.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "embedded_preview"
+path = "fuzz_targets/embedded_preview.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "exif_iptc_xmp"
+path = "fuzz_targets/exif_iptc_xmp.rs"
+test = false
+doc = false
+bench = false
