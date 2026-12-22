@@ -69,7 +69,7 @@ status: Active
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PRF-004 (đồng nhất ≤ 1e-4 tương đối trên lưới 33³ + laser Rec.2020; LUT đảo R↔B)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Done (PR #PRNUM)
+- **Trạng thái:** Done (PR #186)
 
 ## T-P08-07 — N13 CPU: `LookResolved::apply` (chuỗi, Amount, skin)
 - **Refs:** REQ-P08-08, REQ-P08-10, REQ-P08-11, AC-P08-05, plan §2.7, §2.8
