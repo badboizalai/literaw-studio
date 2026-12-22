@@ -5,6 +5,7 @@ import type { MessageKey, ToolKey } from "../i18n/keys.gen";
 import { createHelpController, type HelpState } from "./controller";
 import HelpContent from "./HelpContent.svelte";
 import { place } from "./position";
+import { helpRegistry } from "./registry.svelte";
 
 export interface HelpOptions {
   key: ToolKey;
@@ -130,12 +131,17 @@ function listen(method: "addEventListener" | "removeEventListener") {
 
 const normalise = (p: HelpParams): HelpOptions => (typeof p === "string" ? { key: p } : p);
 
+// Coverage tracking is stripped from release builds.
+const track = (node: HTMLElement, key: ToolKey) =>
+  import.meta.env.DEV || import.meta.env.MODE === "test" ? helpRegistry.register(node, key) : undefined;
+
 /** `use:help={key}` or `use:help={{ key, shortcut, … }}`. */
 export function help(node: HTMLElement, params: HelpParams) {
   const id = String(++nextId);
   const entry = { node, options: normalise(params) };
   if (!entries.size) listen("addEventListener");
   entries.set(id, entry);
+  let untrack = track(node, entry.options.key);
 
   const handlers: Record<string, (e: Event) => void> = {
     pointerenter: (e) => (e as PointerEvent).pointerType !== "touch" && helpController.pointerEnter(id),
@@ -158,7 +164,12 @@ export function help(node: HTMLElement, params: HelpParams) {
 
   return {
     update(next: HelpParams) {
+      const previous = entry.options.key;
       entry.options = normalise(next);
+      if (entry.options.key !== previous) {
+        untrack?.();
+        untrack = track(node, entry.options.key);
+      }
       if (open?.id !== id) return;
       const { state } = helpController;
       hide();
@@ -170,6 +181,7 @@ export function help(node: HTMLElement, params: HelpParams) {
       for (const [type, fn] of Object.entries(handlers)) node.removeEventListener(type, fn);
       if (helpController.state.key === id) helpController.close();
       entries.delete(id);
+      untrack?.();
       if (!entries.size) listen("removeEventListener");
     },
   };

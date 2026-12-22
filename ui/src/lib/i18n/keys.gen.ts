@@ -241,6 +241,7 @@ export type MessageKey =
   | "common.toast.preset_applied"
   | "common.toast.saved"
   | "common.toast.undo"
+  | "common.tooltip.dev_missing_key"
   | "common.tooltip.disabled_reason"
   | "common.tooltip.double_click_reset"
   | "common.tooltip.explain"
