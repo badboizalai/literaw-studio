@@ -96,7 +96,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-UNIT-HELP-007
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #277)
 
 ## T-U05-09 — `pnpm help:catalog` + HELP-CATALOG-SYNC + chuyển ghi chú sang `_notes`
 - **Refs:** REQ-U05-02, AC-U05-02
