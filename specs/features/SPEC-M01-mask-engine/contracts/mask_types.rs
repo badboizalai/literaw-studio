@@ -75,7 +75,7 @@ pub enum Shape {
         rx: f32,
         ry: f32,
         angle_deg: f32,
-        feather: f32,
+        edge: f32,
     },
     Luminance {
         lo: f32,
