@@ -1,7 +1,48 @@
 <script lang="ts">
-  import { t } from "../i18n";
+  import { SvelteSet } from "svelte/reactivity";
+  import { locale, setLocale, t, tTool } from "../i18n";
+  import type { ModuleId } from "./registry/panels";
+  import { createShortcutRegistry, DEFAULT_SHORTCUTS, isTextInput, type ShortcutAction } from "./registry/shortcuts";
+  import TopBar from "./TopBar.svelte";
 
   let shell: HTMLDivElement;
+
+  const MODULES: readonly ModuleId[] = ["library", "edit", "retouch", "effects", "export"];
+  // REQ-U01-03: a module mounts on first visit and then stays in the DOM.
+  let active = $state<ModuleId>("library");
+  const visited = new SvelteSet<ModuleId>(["library"]);
+  function select(module: ModuleId) {
+    visited.add(module);
+    active = module;
+  }
+
+  const action = (actionId: string, run: () => unknown): ShortcutAction => ({
+    ...DEFAULT_SHORTCUTS.find((a) => a.actionId === actionId)!,
+    run: () => void run(),
+  });
+  const actions = [
+    ...MODULES.map((m) => action(`shell.module_${m}`, () => select(m))),
+    action("shell.switch_language", () => setLocale(locale.current === "vi" ? "en" : "vi")),
+  ];
+  const registry = createShortcutRegistry((toolKey) => t(`${toolKey}.label`));
+  actions.forEach((a) => registry.register(a));
+
+  function openGuide() {
+    const sourceKey = "common.shell.help";
+    const detail = { anchor: tTool(sourceKey, "guide_anchor"), sourceKey };
+    window.dispatchEvent(new CustomEvent("help:open-guide", { detail }));
+  }
+  // Menu only: F1 belongs to the help system, so it is not registered with the dispatcher.
+  const menuActions = [...actions, action("shell.guide", openGuide)];
+
+  function onkeydown(event: KeyboardEvent) {
+    cycleRegion(event);
+    registry.dispatch(event, {
+      module: active,
+      inTextInput: isTextInput(document.activeElement),
+      composing: event.isComposing,
+    });
+  }
 
   // REQ-U01-22: F6 / Shift+F6 cycle the regions, wrapping.
   function cycleRegion(event: KeyboardEvent) {
@@ -15,12 +56,26 @@
   }
 </script>
 
-<svelte:window onkeydown={cycleRegion} />
+<svelte:window onkeydown={onkeydown} />
 
 <div class="shell" bind:this={shell}>
-  <header data-region="top" tabindex="-1" aria-label={t("common.shell.region.top")}></header>
+  <header data-region="top" tabindex="-1" aria-label={t("common.shell.region.top")}>
+    <TopBar modules={MODULES} {active} {visited} actions={menuActions} onselect={select} onguide={openGuide} />
+  </header>
   <aside data-region="left" tabindex="-1" aria-label={t("common.shell.region.left")}></aside>
-  <main data-region="main" tabindex="-1" aria-label={t("common.shell.region.main")}></main>
+  <main data-region="main" tabindex="-1" aria-label={t("common.shell.region.main")}>
+    {#each [...visited] as module (module)}
+      <div
+        class="module"
+        role="tabpanel"
+        id="module-{module}"
+        aria-labelledby="tab-{module}"
+        data-module={module}
+        hidden={module !== active}
+        inert={module !== active}
+      ></div>
+    {/each}
+  </main>
   <aside data-region="right" tabindex="-1" aria-label={t("common.shell.region.right")}></aside>
   <nav data-region="filmstrip" tabindex="-1" aria-label={t("common.shell.region.filmstrip")}></nav>
   <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}></footer>
@@ -42,6 +97,19 @@
     background: var(--bg-panel);
     overflow: auto;
   }
+  header[data-region] {
+    overflow: visible; /* menus drop below the bar */
+  }
+  .module {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+  }
+  /* display:none would drop scroll positions; visibility keeps them (REQ-U01-03). */
+  .module[hidden] {
+    display: block;
+    visibility: hidden;
+  }
   [data-region]:focus {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
@@ -56,6 +124,7 @@
   }
   main {
     grid-area: main;
+    position: relative;
     background: var(--bg-canvas-dark);
   }
   aside[data-region="right"] {

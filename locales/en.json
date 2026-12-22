@@ -1485,6 +1485,57 @@
         "right": "Right panel",
         "filmstrip": "Filmstrip",
         "status": "Status bar"
+      },
+      "language": {
+        "label": "Language",
+        "tooltip_short": "Switch between Vietnamese and English.",
+        "tooltip_long": "Changes all interface text at once. When to use: When you prefer English terms or teach someone else. Typical values: VI for Vietnamese, EN to follow English material. Note: No restart is needed.",
+        "guide_anchor": "01-bat-dau-nhanh#doi-ngon-ngu"
+      },
+      "help": {
+        "label": "Help",
+        "tooltip_short": "Open the user guide.",
+        "tooltip_long": "Opens the guide shipped with the app. When to use: When you are not sure how a tool works. Typical values: Press F1 on a control for the full explanation. Note: The guide works offline.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "menu": {
+        "label": "Menu",
+        "tooltip_short": "File, edit, view and help commands.",
+        "tooltip_long": "Groups every app command. When to use: When you do not remember a shortcut. Typical values: Shortcuts show at the right of each item. Note: Dimmed items are not available yet.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "coming_soon": "This feature is not available yet."
+    },
+    "nav": {
+      "library": {
+        "label": "Library",
+        "tooltip_short": "Browse, rate and pick photos.",
+        "tooltip_long": "Opens the folder grid to browse and filter. When to use: At the start of a session, after copying photos. Typical values: Cull quickly with 1–5, P and X. Note: Switching modules keeps the open photo.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "edit": {
+        "label": "Edit",
+        "tooltip_short": "Adjust light, color and detail.",
+        "tooltip_long": "Opens the RAW adjustment tools. When to use: Once you have picked your photos. Typical values: Start with Auto, then refine. Note: Edits never change the original file.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "retouch": {
+        "label": "Retouch",
+        "tooltip_short": "Retouch skin and faces, remove blemishes.",
+        "tooltip_long": "Opens the portrait retouching tools. When to use: Portraits that need skin smoothing or blemish removal. Typical values: Skin smoothing 30–50 looks natural. Note: Fix light and color before retouching.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "effects": {
+        "label": "Effects",
+        "tooltip_short": "Add light effects, film grain and looks.",
+        "tooltip_long": "Opens the light and film effects. When to use: As a finishing step, to set a style. Typical values: Keep it light, around 20–40. Note: Too many effects lose detail.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "export": {
+        "label": "Export",
+        "tooltip_short": "Export edited photos as JPEG, PNG or TIFF.",
+        "tooltip_long": "Opens the export settings. When to use: When editing is done and you need to share or print. Typical values: JPEG quality 90, long edge 2048 px for web. Note: Originals are never overwritten.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     }
   }
