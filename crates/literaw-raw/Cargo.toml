@@ -21,8 +21,13 @@ libc = "0.2"
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
+criterion = "0.8"
 proptest = "1"
 tempfile = "3"
+
+[[bench]]
+name = "preview"
+harness = false
 
 [lints]
 workspace = true

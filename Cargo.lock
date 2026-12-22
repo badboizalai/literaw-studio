@@ -2583,6 +2583,7 @@ name = "literaw-raw"
 version = "0.1.0"
 dependencies = [
  "blake3",
+ "criterion",
  "libc",
  "literaw-raw-sys",
  "memmap2",

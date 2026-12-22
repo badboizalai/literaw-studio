@@ -3,9 +3,11 @@
 pub mod cfa;
 pub mod handle;
 pub mod orientation;
+pub mod preview;
 pub mod source;
 
 pub use cfa::{Cfa, copy_active};
+pub use preview::{EmbeddedPreview, embedded_preview};
 pub use source::{
     DecodeLimits, FastHash, FileKind, RawError, RawSource, ReadStrategy, SourceInfo, fast_hash,
     normalize_windows_long_path, sniff,
