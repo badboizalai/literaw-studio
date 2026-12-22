@@ -3,7 +3,8 @@
 #![allow(
     clippy::expect_used,
     clippy::cast_possible_truncation,
-    clippy::cast_precision_loss
+    clippy::cast_precision_loss,
+    clippy::float_cmp
 )]
 
 use literaw_core::nodes::demosaic::DemosaicParams;

@@ -59,7 +59,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-DEMOS-001 (GPU = CPU ±1 ulp trên WARP/llvmpipe CI), TC-PERF-DEMOS-001 (khung bench upload + N01)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #TBD)
 
 ## T-P03-06 — Half-size superpixel CPU + GPU (Bayer 2×2, X-Trans 3×3)
 - **Refs:** REQ-P03-06, AC-P03-09

@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P03-01 | REQ-P03-01 | TC-UNIT-DEMOS-001 | Một phần (CPU Đạt) | `cargo test -p literaw-core` (`normalize_bayer_and_xtrans_64x64`, `normalize_guards_and_errors`, `normalize_tile_matches_norm_mosaic_sample`; GPU chờ T-P03-05) |
+| AC-P03-01 | REQ-P03-01 | TC-UNIT-DEMOS-001 | Đạt (GPU trên llvmpipe) | `cargo test -p literaw-core` (`normalize_bayer_and_xtrans_64x64`, `normalize_guards_and_errors`, `normalize_tile_matches_norm_mosaic_sample`); `cargo test -p literaw-gpu --test demosaic_n01` (`n01_gpu_matches_cpu`: 0 ulp Bayer/X-Trans, cả ảnh và tile halo 24; `n01_gpu_degenerate_range_and_tiny_image`) |
 | AC-P03-02 | REQ-P03-02 | TC-UNIT-DEMOS-002 | Chưa chạy | |
 | AC-P03-03 | REQ-P03-03..05, -18 | TC-GOLD-DEMOS-001, -002 | Một phần (002 M1/M3 proxy tổng hợp Đạt) | `cargo test -p literaw-core --test demosaic_markesteijn` (`m1_cpsnr_synthetic`: 35.14 / 35.15 dB; `m3_cpsnr_synthetic`: 42.79 / 42.82 dB, Δ = +7.66 / +7.67 dB ≥ +0.5 dB, X-Trans pha 0/3; GT-24 chờ T-P03-03) |
 | AC-P03-04 | REQ-P03-18 | TC-GOLD-DEMOS-003 | Một phần (M1/M3 maze & false color tổng hợp Đạt) | `cargo test -p literaw-core --test demosaic_markesteijn` (`m1_maze_synthetic`: 1.00–1.10 ≤ 2.0; `m3_maze_synthetic`: 1.01–1.11 ≤ 1.5, ISO 100/3200/12800; `m1_false_color_report` sau median §3.5: edge 0.94–0.95 ≤ 2.0; `m3_false_color_synthetic`: edge 0.22 ≤ 1.5, Siemens star 1.40–1.41 ≤ 1.5; RCD/HQ zipper chờ T-P03-07/-15) |
@@ -28,10 +28,10 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu (A / B / C) | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| N01 24MP | 0.5 / 1.5 / 6 ms | | | |
+| N01 24MP | 0.5 / 1.5 / 6 ms | p95 41.2 ms (wall-clock, gồm tạo texture + submit) | llvmpipe WSL (không phải Tier A/B/C) | Chưa đánh giá |
 | Half-size Bayer 24MP | 1 / 3 / 10 ms | | | |
 | Half-size X-Trans 26MP | 1.5 / 4 / 15 ms | | | |
-| Upload 24MP | 5 / 8 / 25 ms | | | |
+| Upload 24MP | 5 / 8 / 25 ms | p95 21.8 ms (wall-clock) | llvmpipe WSL (không phải Tier A/B/C) | Chưa đánh giá |
 | RCD 24MP | 8 / 20 / 80 ms | | | |
 | HQ-Bayer 24MP | 25 / 60 / 250 ms | | | |
 | M1 26MP | 25 / 60 / 250 ms | | | |
