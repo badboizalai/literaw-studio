@@ -44,6 +44,41 @@ export const commands = {
 	 * `E_INVALID_ARG` for a built-in, `E_NOT_FOUND` when missing.
 	 */
 	expPresetDelete: (id: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_preset_delete", { id }, options)),
+	/**
+	 * Imports a `.cube` file into the LUT library (SPEC-P08 REQ-P08-13). Runs on a worker thread.
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG{path:"lut", reason, line?}` for a bad `.cube`; `E_NOT_FOUND`; I/O errors.
+	 */
+	lookImportLut: (path: string, inputSpace: LutInputSpace | null, options?: InvokeOptions) => typedError<LutRecord_Serialize, IpcError_Serialize>(__TAURI_INVOKE("look_import_lut", { path, inputSpace }, options)),
+	/**
+	 * Imports raw `.cube` bytes (REQ-F04-12: no base64 on the wire).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG{path:"lut", reason, line?}` for a bad `.cube`; I/O errors.
+	 */
+	lookImportLutBytes: (bytes: number[], name: string, inputSpace: LutInputSpace | null, options?: InvokeOptions) => typedError<LutRecord_Serialize, IpcError_Serialize>(__TAURI_INVOKE("look_import_lut_bytes", { bytes, name, inputSpace }, options)),
+	/**
+	 * Lists LUTs in the library.
+	 * 
+	 * # Errors
+	 * `E_UNKNOWN` without `APPDATA`; I/O errors.
+	 */
+	lookList: (options?: InvokeOptions) => typedError<LutRecord_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("look_list", undefined, options)),
+	/**
+	 * Removes a LUT from the library.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` when the id is unknown.
+	 */
+	lookRemove: (id: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("look_remove", { id }, options)),
+	/**
+	 * Exports a library LUT to a `.cube` file.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown id; I/O errors.
+	 */
+	lookExportCube: (id: string, path: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("look_export_cube", { id, path }, options)),
 };
 
 /** Events */
@@ -308,6 +343,52 @@ export type JobQueueState_Serialize = {
 
 /**  Job lifecycle state (REQ-F04-21). Only `Done`, `Failed`, and `Cancelled` are terminal. */
 export type JobState = "queued" | "running" | "paused" | "done" | "failed" | "cancelled";
+
+/**  Không gian đầu vào của LUT (thuộc bản ghi thư viện, không thuộc DevelopParams). */
+export type LutInputSpace = 
+/**  Mặc định cho `.cube` nhập và Hald. */
+"display_srgb" | "display_rec709_g24" | 
+/**  Nội bộ (film sim/look dựng sẵn). */
+"scene_log_literaw";
+
+export type LutKind = "lut1d" | "lut3d" | "shaper3d";
+
+/**  Bản ghi thư viện. id: `u_<16 hex>` (người dùng) | `b_<tên>` (dựng sẵn). */
+export type LutRecord = LutRecord_Serialize | LutRecord_Deserialize;
+
+/**  Bản ghi thư viện. id: `u_<16 hex>` (người dùng) | `b_<tên>` (dựng sẵn). */
+export type LutRecord_Deserialize = {
+	id: string,
+	name: string,
+	kind: LutKind,
+	size3d?: number | null,
+	size1d?: number | null,
+	inputSpace: LutInputSpace,
+	sourceFormat: LutSourceFormat,
+	builtin: boolean,
+	/**  RFC 3339. */
+	importedAt?: string | null,
+	/**  Bắt buộc với builtin. */
+	licenseNote?: string | null,
+};
+
+/**  Bản ghi thư viện. id: `u_<16 hex>` (người dùng) | `b_<tên>` (dựng sẵn). */
+export type LutRecord_Serialize = {
+	id: string,
+	name: string,
+	kind: LutKind,
+	size3d: number | null,
+	size1d: number | null,
+	inputSpace: LutInputSpace,
+	sourceFormat: LutSourceFormat,
+	builtin: boolean,
+	/**  RFC 3339. */
+	importedAt: string | null,
+	/**  Bắt buộc với builtin. */
+	licenseNote: string | null,
+};
+
+export type LutSourceFormat = "cube" | "hald_png" | "hald_tiff" | "builtin";
 
 /**  `contracts/metadata-mapping.md`. */
 export type MetadataPolicy = "all" | "allExceptGps" | "copyrightOnly" | "none";
