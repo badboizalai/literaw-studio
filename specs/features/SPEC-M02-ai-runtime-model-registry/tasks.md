@@ -48,7 +48,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-AIRT-001 (proptest bảng quyết định gate: verdict × ship × dev_only × approval(hạn) × revoked × profile × feature dev-models), TC-UNIT-AIRT-004 (mọi `AiError` map tới code có trong `error-codes.json` và key tồn tại vi/en)
 - **DoD:** [x] `#![forbid(unsafe_code)]` ở module · [x] 100% nhánh gate được cover
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #203)
 
 ## T-M02-04 — `ModelRegistry` + `ModelStore` + sha256 verify + quarantine + lock bundled/cập nhật đã ký
 - **Refs:** REQ-M02-01, REQ-M02-04, REQ-M02-05, REQ-M02-19, REQ-M02-26, AC-M02-02, AC-M02-03, AC-M02-11, AC-M02-15
