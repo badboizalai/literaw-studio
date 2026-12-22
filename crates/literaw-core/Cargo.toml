@@ -25,6 +25,7 @@ thiserror = { workspace = true }
 quick-xml = "0.42"
 tokio-util = "0.7"
 tracing = "0.1"
+zstd = "0.13"
 
 [target.'cfg(windows)'.dependencies]
 # T-P11-06, DEC-053: VRAM (DXGI) and RAM queries
