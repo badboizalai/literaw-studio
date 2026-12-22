@@ -157,7 +157,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-ui
 - **Test trước:** TC-UNIT-I18N-010
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #246)
 
 ## T-F05-16 — E2E đổi locale + timing + screenshot + tooltip thật
 - **Refs:** AC-F05-01, -09, -12, -15, -16; I18N-T07, I18N-T08
