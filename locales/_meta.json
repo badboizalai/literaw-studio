@@ -14,5 +14,13 @@
     "release": true,
     "fallback": null,
     "font_stack": ["Inter", "Be Vietnam Pro", "Segoe UI", "system-ui"]
+  },
+  "zh-CN": {
+    "name": "中文",
+    "dir": "ltr",
+    "intl": "zh-CN",
+    "release": false,
+    "fallback": "en",
+    "font_stack": ["Noto Sans SC", "Inter"]
   }
 }
