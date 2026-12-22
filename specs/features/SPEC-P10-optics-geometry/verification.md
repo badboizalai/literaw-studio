@@ -16,9 +16,9 @@ date:
 | AC-P10-05 | REQ-P10-07 | TC-UNIT-OPT-003 | Pass (T-P10-10, CPU; shader WGSL chỉ parse/validate bằng naga, chưa dispatch GPU) | `cargo test -p literaw-core --test lens_vignette` (6 pass): v = 0 và enabled = 0 bit-identical; v = 1 phẳng hoá ≤ 1 %; v = 2 g = V^(−2) ± 1e-6; g kẹp [1/8, 8] |
 | AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Pass (CPU/tham số; chưa kiểm render) | `cargo test -p literaw-core --test geom_orientation --test geom_crop`; `cargo test -p literaw-app` (`geom_rotate`: 1 entry History mỗi lần) |
 | AC-P10-07 | REQ-P10-10, -11, -12, -17 | TC-UNIT-GEO-002, TC-GOLD-GEO-001 | Một phần (tỉ lệ REQ-12, H/H⁻¹ REQ-10, SYN-GRID CPU REQ-17 xanh; GPU, golden, SSIM preview/export chờ task sau) | `cargo test -p literaw-core --test geom_crop --test geom_frames --test geom_warp` (TC-UNIT-GEO-002; T-P10-11: SYN-GRID méo + phối cảnh + xoay + crop, bilinear/Lanczos-3, ×1 và ×0,5, sai số < 0,3 px; 6 pass, Linux); `H[2][2] = 1` chuẩn hóa ở tọa độ gốc tâm, trước `T_c` |
-| AC-P10-08 | REQ-P10-13, -14 | TC-UNIT-GEO-003 | Một phần (T-P10-11: kẹp biên + cờ `out_of_bounds` ở CPU xanh; `fit_crop`, undo, event chờ) | `tc_unit_geo_002_outside_source_clamps_and_flags` |
+| AC-P10-08 | REQ-P10-13, -14 | TC-UNIT-GEO-003 | Một phần (T-P10-11: kẹp biên + cờ `out_of_bounds` ở CPU xanh; T-P10-09: `fit_crop` 0 pixel kẹp biên, ≥ 99 % tối ưu, patch gộp 1 thay đổi; nối UI "Giới hạn trong ảnh" và event chờ) | `tc_unit_geo_002_outside_source_clamps_and_flags`; `cargo test -p literaw-core --test geom_fit` (`tc_unit_geo_003_*`); `cargo test -p literaw-app` (`tc_unit_geo_003_fit_crop_merges_into_one_change`) |
 | AC-P10-09 | REQ-P10-15, -16 | TC-UNIT-GEO-004 | Pass (T-P10-08, Linux, CPU; IPC chưa đăng ký command — chưa có kho phiên) | `cargo test -p literaw-core --test geom_map` (7 pass): 50 cấu hình × 10⁴ điểm V→S→V và S→V→S < 0,01 px; `source_bbox` chứa vết đọc Lanczos-3 (3 kênh, kẹp biên) và ≤ 1,2 × bao tối thiểu; 1 000 điểm mỗi chiều ≤ 1 ms (debug); `cargo test -p literaw-app` (`geom_map_ipc_round_trips_within_1ms`) |
-| AC-P10-10 | REQ-P10-18 | TC-UNIT-GEO-005 | Chưa chạy | |
+| AC-P10-10 | REQ-P10-18 | TC-UNIT-GEO-005 | Pass (T-P10-09, Linux, CPU; công cụ UI chưa có) | `cargo test -p literaw-core --test geom_fit` (`tc_unit_geo_005_*`: ±0,05°…±44,9°, ngang/dọc, θ hiện tại 0/−20/45) |
 | AC-P10-11 | REQ-P10-20 | TC-INT-PIPE-009, TC-INT-GEO-001 | Chưa chạy | |
 | AC-P10-12 | REQ-P10-19 | TC-PERF-GEO-001 | Chưa chạy | |
 | (contract) | uniform layout | TC-UNIT-GEO-006 | Pass (T-P10-01, Linux: `cargo test -p literaw-core --test geom_layout`; `cargo test -p literaw-app` pass sau fix import `schemars`/`CropRect`/`LensMatchReason`) | `filter` → `filter_mode` (từ khóa WGSL), cần CHG |
@@ -75,3 +75,9 @@ Ghi chú T-P10-06 (câu hỏi mở):
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  Legal: ___  PM: ___
+
+Ghi chú T-P10-09 (câu hỏi mở):
+- `fit_crop` trả khung lớn nhất đúng tỉ lệ (theo AC-P10-08), kể cả khi crop hiện tại nhỏ hơn; nếu "Giới hạn trong ảnh" chỉ được co crop của người dùng thì cần CHG.
+- `GeomFitCropRequest` chỉ có `sessionId`, `aspect`: để gộp một patch, UI cần crop tính theo tham số nguồn *mới* — chốt khi đăng ký command (thêm patch vào request).
+- `geom_fit_crop` là hàm thuần nhận `GeomMap`, chưa đăng ký command Tauri (chưa có kho phiên dựng `GeomMap`); `straighten_from_line` chưa có IPC trong contract.
+- Dung sai biên của `fit_crop` là 1e-6 px (chặt hơn 0,5 px của plan §2.9) để N17 không bật `out_of_bounds`.
