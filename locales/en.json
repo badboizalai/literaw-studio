@@ -1457,6 +1457,19 @@
       "social": "Social media",
       "product": "Product / Food"
     },
+    "sidecar": {
+      "saved": "Edits saved",
+      "saving": "Saving edits...",
+      "unsaved": "Edits are not saved yet. The app will keep retrying.",
+      "readonly_newer": "Read-only: edits were made by a newer version",
+      "readonly_locked": "Read-only: this photo is open elsewhere",
+      "take_over": "Take over",
+      "source_changed": "The original photo has changed since it was last edited.",
+      "recovered_from_bak": "The edit file was damaged and has been restored from its backup.",
+      "reset_defaults_notice": "The edit file was damaged; default settings are in use.",
+      "save_fallback": "Save to backup folder",
+      "save_fallback_done": "Edits saved to the backup folder."
+    },
     "status": {
       "processing": "Processing...",
       "loading": "Loading...",

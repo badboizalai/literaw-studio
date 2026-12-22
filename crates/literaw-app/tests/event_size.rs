@@ -6,6 +6,7 @@ use literaw_app::ipc::events::{
     MAX_EVENT_PAYLOAD, ParamsVersion, REGISTERED_EVENT_NAMES, RenderPhase, RenderQuality,
     SessionVersions, SettingsChanged, check_event_size, serialized_event_size,
 };
+use literaw_app::session::events::{DevSidecarState, SidecarReason, SidecarSaveState};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::thread;
@@ -58,7 +59,18 @@ fn registered_events_fit_within_16kb_limit() {
         locale: "zh-Hans-CN-x-private-subtag".to_owned(),
     };
 
+    let sidecar_max = DevSidecarState {
+        session_id: dev_degraded_max.session_id.clone(),
+        state: SidecarSaveState::Readonly,
+        reason: Some(SidecarReason::Permission),
+        saved_at: Some("2026-12-31T23:59:59Z".to_owned()),
+    };
+
     let sizes = [
+        (
+            DevSidecarState::NAME,
+            check_event_size(&sidecar_max).expect("serialize DevSidecarState"),
+        ),
         (
             DevRenderState::NAME,
             check_event_size(&render_max).expect("serialize DevRenderState"),

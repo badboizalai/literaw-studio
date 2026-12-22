@@ -39,6 +39,7 @@ pub fn events() -> Events {
         events::DevParamsChanged,
         events::DevDegraded,
         events::DevRenderState,
+        crate::session::events::DevSidecarState,
         events::SettingsChanged,
         events::AppLocaleChanged,
         jobs::JobProgress,

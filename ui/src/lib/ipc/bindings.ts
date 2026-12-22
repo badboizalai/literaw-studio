@@ -101,6 +101,7 @@ export const events = {
 	devDegraded: makeEvent<DevDegraded, DevDegraded>("dev://degraded"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
 	devRenderState: makeEvent<DevRenderState, DevRenderState>("dev://render-state"),
+	devSidecarState: makeEvent<DevSidecarState_Serialize, DevSidecarState_Deserialize>("dev://sidecar-state"),
 	jobCancelled: makeEvent<JobCancelled, JobCancelled>("job://cancelled"),
 	jobDone: makeEvent<JobDone, JobDone>("job://done"),
 	jobFailed: makeEvent<JobFailed_Serialize, JobFailed_Deserialize>("job://failed"),
@@ -225,6 +226,27 @@ export type DevRenderState = {
 	version: number,
 	/**  Render time; `0` until the frame is done. */
 	ms: number,
+};
+
+/**  Emitted when the sidecar save state of a session changes. */
+export type DevSidecarState = DevSidecarState_Serialize | DevSidecarState_Deserialize;
+
+/**  Emitted when the sidecar save state of a session changes. */
+export type DevSidecarState_Deserialize = {
+	sessionId: string,
+	state: SidecarSaveState,
+	reason?: SidecarReason | null,
+	/**  RFC 3339 UTC time of the last successful write. */
+	savedAt?: string | null,
+};
+
+/**  Emitted when the sidecar save state of a session changes. */
+export type DevSidecarState_Serialize = {
+	sessionId: string,
+	state: SidecarSaveState,
+	reason: SidecarReason | null,
+	/**  RFC 3339 UTC time of the last successful write. */
+	savedAt: string | null,
 };
 
 /**  Closed set of IPC error codes. Adding one needs vi+en `common.error.*` keys (REQ-F04-05). */
@@ -574,6 +596,12 @@ export type SharpenSpec_Serialize = {
 	amount: SharpenAmount,
 	skinProtect: boolean,
 };
+
+/**  Why the state is `unsaved` or `readonly`. */
+export type SidecarReason = "newer" | "locked" | "io" | "disk_full" | "permission";
+
+/**  Save state of the sidecar of an open session. */
+export type SidecarSaveState = "saved" | "saving" | "unsaved" | "readonly";
 
 /**  `auto`: quality ≥ 90 → 4:4:4, otherwise 4:2:0. */
 export type Subsampling = "auto" | "s444" | "s422" | "s420";
