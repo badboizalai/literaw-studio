@@ -5,14 +5,15 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use literaw_core::graph::{ExecError, Job, Quality, RenderRequest, RenderScheduler, Roi};
-use literaw_core::params::{ChangeSource, ParamChange, ParamError, ParamStore, ResetScope};
+use literaw_core::params::{ChangeSource, ParamChange, ParamStore, ResetScope};
 use serde_json::Value;
 
 use super::commands::{GetParamsResp, ParamsJson};
+use super::open::Autosave;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
     DevParamsChanged, DevRenderState, ParamsVersion, RenderPhase, RenderQuality,
@@ -34,6 +35,8 @@ pub struct EditSession {
     image: Option<PathBuf>,
     /// Why mutations are refused (REQ-P13-06).
     readonly: Option<ErrorCode>,
+    /// Sidecar document with the History; `None` without a writable sidecar.
+    pub(super) autosave: Option<Arc<Mutex<Autosave>>>,
 }
 
 impl EditSession {
@@ -58,7 +61,13 @@ impl EditSession {
             emit: Box::new(emit),
             image: None,
             readonly: None,
+            autosave: None,
         }
+    }
+
+    pub(super) fn bind_autosave(mut self, autosave: Arc<Mutex<Autosave>>) -> Self {
+        self.autosave = Some(autosave);
+        self
     }
 
     /// Ties the session to the sidecar of `image`; with `readonly`, every mutation fails with it.
@@ -133,10 +142,13 @@ impl EditSession {
     }
 
     /// Runs `edit` and publishes what it changed: History, `dev://params-changed`, render.
-    fn change(
+    pub(super) fn change<E>(
         &self,
-        edit: impl FnOnce(&mut ParamStore) -> Result<Option<ParamChange>, ParamError>,
-    ) -> Result<ParamsVersion, IpcError> {
+        edit: impl FnOnce(&mut ParamStore) -> Result<Option<ParamChange>, E>,
+    ) -> Result<ParamsVersion, IpcError>
+    where
+        IpcError: From<E>,
+    {
         if let Some(code) = self.readonly {
             return Err(IpcError::new(code));
         }

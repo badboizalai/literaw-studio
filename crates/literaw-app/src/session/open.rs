@@ -18,6 +18,7 @@ use serde_json::{Map, Value, json};
 use super::close::FLUSH_TIMEOUT;
 use super::edit_session::EditSession;
 use super::events::{DevSidecarState, SidecarReason, SidecarSaveState, watch_sidecar};
+use super::history_commands::DevHistoryChanged;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::DevParamsChanged;
 use crate::ipc::version::SessionRegistry;
@@ -59,6 +60,7 @@ pub fn open_session(
     request: OpenRequest<'_>,
     on_params: impl Fn(DevParamsChanged) + Send + Sync + 'static,
     on_state: impl Fn(DevSidecarState) + Send + Sync + 'static,
+    on_history: impl Fn(DevHistoryChanged) + Send + Sync + 'static,
 ) -> Result<Opened, IpcError> {
     let OpenRequest {
         session_id,
@@ -109,17 +111,24 @@ pub fn open_session(
     let store = ParamStore::new(params, kind);
     let readonly = opened.readonly.then_some(ErrorCode::SidecarNewer);
     let session = if let Some(doc) = doc.filter(|_| !opened.readonly) {
-        let autosave = Mutex::new(Autosave { changes, doc });
-        let (writer_, image_) = (writer.clone(), image.to_path_buf());
         watch_sidecar(writer, image, session_id.clone(), on_state);
+        let id = session_id.clone();
+        let autosave = Arc::new(Mutex::new(Autosave {
+            changes,
+            doc,
+            writer: writer.clone(),
+            image: image.to_path_buf(),
+            on_history: Box::new(move |doc| {
+                on_history(DevHistoryChanged::new(id.clone(), &doc.history));
+            }),
+        }));
+        let saver = autosave.clone();
         EditSession::new(session_id, image_id, store, view, history, move |event| {
             // The session sends the change to `history` before it emits, under its lock.
-            autosave
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .save(&writer_, &image_);
+            saver.lock().unwrap_or_else(PoisonError::into_inner).save();
             on_params(event);
         })
+        .bind_autosave(autosave)
     } else {
         on_state(DevSidecarState {
             session_id: session_id.clone(),
@@ -134,15 +143,18 @@ pub fn open_session(
 }
 
 /// The document of an open session and the changes not yet in it.
-struct Autosave {
+pub(super) struct Autosave {
     changes: Receiver<ParamChange>,
-    doc: SidecarDoc,
+    pub(super) doc: SidecarDoc,
+    writer: Arc<SidecarWriter>,
+    image: PathBuf,
+    on_history: Box<dyn Fn(&SidecarDoc) + Send>,
 }
 
 impl Autosave {
     // shortcut: serializes the whole document on every patch, under the session lock; move to a
     // thread if a heavy sidecar (1000 heal ops) makes sliders lag.
-    fn save(&mut self, writer: &SidecarWriter, image: &Path) {
+    pub(super) fn save(&mut self) {
         while let Ok(change) = self.changes.try_recv() {
             self.apply(&change);
         }
@@ -156,10 +168,12 @@ impl Autosave {
         match bytes {
             Ok(mut bytes) => {
                 bytes.push(b'\n');
-                writer.submit(image, Arc::new(bytes), WritePolicy::Autosave);
+                self.writer
+                    .submit(&self.image, Arc::new(bytes), WritePolicy::Autosave);
             }
             Err(e) => tracing::error!(error = %e, "sidecar not serialized"),
         }
+        (self.on_history)(&self.doc);
     }
 
     fn apply(&mut self, change: &ParamChange) {
