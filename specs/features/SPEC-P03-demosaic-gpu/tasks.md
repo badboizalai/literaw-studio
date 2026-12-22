@@ -147,7 +147,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** parity trung gian: buffer giả thuyết GPU vs CPU (max abs ≤ 1e-4) trên SYN-CHART 256²
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #220)
 
 ## T-P03-14 — Markesteijn-3 GPU (phần 2): đạo hàm, homogeneity, chọn hướng + parity + tile
 - **Refs:** REQ-P03-04, REQ-P03-07, REQ-P03-11, AC-P03-05, AC-P03-07
