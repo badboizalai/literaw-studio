@@ -29,7 +29,7 @@ class FakeSource implements FrameSource {
     this.send = (gen: number) => cb({ sessionId: "s1", gen, version: 1, w: 2, h: 1, level: 0 }, new Uint8Array(8).fill(gen));
   }
   stop() {}
-  send(_gen: number) {}
+  declare send: (gen: number) => void;
 }
 
 let fake: ReturnType<typeof fakeGl>;

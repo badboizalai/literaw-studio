@@ -32,7 +32,6 @@
   let clipCanvas: HTMLCanvasElement;
   let clipGl: WebGL2RenderingContext | null = null;
   let clipProgram: WebGLProgram | null = null;
-  let clipColors = { hi: [0, 0, 0], shadow: [0, 0, 0] };
   let clipShown = false;
   const clipTex: (WebGLTexture | null)[] = [null, null];
   let clipUploaded: (object | null)[] = [null, null];
