@@ -12,7 +12,7 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
 | AC-U05-01 | REQ-U05-01, -12, -14 | TC-E2E-HELP-001, TC-UNIT-HELP-001 | Một phần (`HelpRegistry` + overlay dev đạt; bản release không chứa overlay; `emitHelpKeys` + `pnpm build:registries` sinh `build/help-keys.json` xác định; 8 key UI còn thiếu nội dung tool-leaf; E2E: T-U05-12) | `ui/tests/help/registry.test.ts`, `tools/eslint-plugin-literaw/tests/require-help-key.test.ts` |
-| AC-U05-02 | REQ-U05-02 | TC-UNIT-HELP-002 | Chưa chạy | |
+| AC-U05-02 | REQ-U05-02 | TC-UNIT-HELP-002 | Đạt (catalog sinh bằng `pnpm help:catalog`; rule `HELP-CATALOG-SYNC` chỉ rõ key; test so tệp đã commit chạy trong `pnpm test`; chưa nối vào `pnpm i18n:check`) | `tools/i18n-check/tests/help/catalogSync.test.ts` |
 | AC-U05-03 | REQ-U05-03, -15 | TC-UNIT-HELP-003, TC-UNIT-HELP-004 | Một phần (lint `HELP-SHORTCUT` đạt ở fixture; `HelpTipBody` tầng 1 đạt; đã nối vào app qua `HelpContent.svelte`) | `tools/i18n-check/tests/help/helpRules.test.ts`, `ui/tests/help/helpTipBody.test.ts` |
 | AC-U05-04 | REQ-U05-03 | TC-E2E-HELP-002 | Chưa chạy | |
 | AC-U05-05 | REQ-U05-04 | TC-UNIT-HELP-005 | Một phần (`parseLong` đạt; lint `HELP-LONG-STRUCT` đạt ở fixture; `HelpTipBody` hiển thị 4 khối đạt; đã nối vào app qua `HelpContent.svelte`) | `ui/tests/help/parseLong.test.ts`, `ui/tests/help/helpTipBody.test.ts`, `tools/i18n-check/tests/help/helpRules.test.ts` |
