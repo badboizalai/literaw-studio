@@ -9,8 +9,8 @@ date: 2026-12-19
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-P05-01 | REQ-P05-02, -03 | TC-UNIT-COLOR-001, -002, -003 | Chưa chạy | |
-| AC-P05-02 | REQ-P05-04, -23 | TC-UNIT-WB-001 | Chưa chạy | |
+| AC-P05-01 | REQ-P05-02, -03 | TC-UNIT-COLOR-001, -002, -003 | Đạt | `cargo test -p literaw-core --test wb_resolve` 7/7 — camera ảo 5500/0 identity ± 1e-4; m_B/m_R giảm đơn điệu 2000–50000 K; proptest round-trip ≤ 20 K, ≤ 1 tint (bỏ tổ hợp màu không thực, multiplier chạm trần 100) |
+| AC-P05-02 | REQ-P05-04, -23 | TC-UNIT-WB-001 | Một phần | `cargo test -p literaw-core --test wb_resolve` 7/7 — as-shot chuẩn hóa G = 1 (bit), (temp, tint) làm tròn tái tạo m ≤ 0,5 %, hỏng/thiếu → D65 + warn; `dev_wb_info` chờ T-P05-21 |
 | AC-P05-03 | REQ-P05-05 | TC-GOLD-TONE-001 | Chưa chạy | |
 | AC-P05-04 | REQ-P05-06, -07 | TC-INT-TONE-001 | Chưa chạy | |
 | AC-P05-05 | REQ-P05-08 | TC-UNIT-COLOR-013 | Chưa chạy | |
@@ -24,7 +24,7 @@ date: 2026-12-19
 | AC-P05-13 | REQ-P05-19 | TC-INT-TONE-003 (M) | Chưa chạy | |
 | AC-P05-14 | REQ-P05-20, -21 | TC-INT-PIPE-003, -019, TC-INT-TONE-004 | Chưa chạy | |
 | AC-P05-15 | §5 | TC-PERF-TONE-001, -002, -003 | Chưa chạy | |
-| AC-P05-16 | REQ-P05-22 | TC-UNIT-TONE-004 | Chưa chạy | |
+| AC-P05-16 | REQ-P05-22 | TC-UNIT-TONE-004 | Một phần | `cargo test -p literaw-core --test wb_resolve` 7/7 — `lerp_temp_mired`; các tham số số khác chờ preset engine |
 | (contract) | uniform layout | TC-UNIT-TONE-005 | Đạt | `cargo test -p literaw-core` (size_of 128/64/112/160/32 + naga reflect + `is_identity`) |
 
 ## 2. Ngân sách
