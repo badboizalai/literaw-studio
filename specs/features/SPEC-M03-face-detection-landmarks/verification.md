@@ -30,6 +30,7 @@ date:
 | AC-M03-10 | 15 | TC-INT-FACE-008 | … | … |
 | AC-M03-11 | 03 | TC-INT-FACE-009, TC-PERF-FACE-001 | … | … |
 | (unit/e2e) | — | TC-UNIT-FACE-002…004, TC-UNIT-FACE-006…007, TC-E2E-FACE-001 | … | … |
+| (T-M03-04) | 02, 08 | TC-UNIT-FACE-001 | Đạt (CPU tham chiếu): `sample_affine` so tham chiếu độc lập ΔE2000 p99 = 0, mean ≤ 0,002, mọi kênh lệch ≤ 1 bậc u8 (một bậc gần trung tính ≈ ΔE 0,8–1,0 nên max không chặn được ở 0,5). Chờ Imaging duyệt; chưa có đường GPU | `cargo test -p literaw-core --test analysis` |
 | (T-M03-03) | 07 | TC-UNIT-FACE-006 | Đạt trên canonical model; chờ Imaging duyệt overlay. Chưa đo `iris` < `eye` và `lip_upper ∩ lip_lower` trên 50 mặt eval | `cargo test -p literaw-ai -p gen-landmark-regions`; `testdata/face/regions_overlay.png` |
 
 ## 2. Ngân sách hiệu năng (p95, ms)

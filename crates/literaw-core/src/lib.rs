@@ -6,6 +6,7 @@
 #![cfg_attr(windows, deny(unsafe_code))]
 
 pub mod ai;
+pub mod analysis;
 pub mod error;
 pub mod exec;
 pub mod geom;
