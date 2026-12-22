@@ -2,7 +2,9 @@
 //! `validate`, `schemars` 2020-12 schema generation, sparse JSON, canonical bytes and `params_hash`.
 mod canonical;
 pub mod mask;
+mod merge_patch;
 mod sparse;
+mod store;
 mod validate;
 
 use schemars::{JsonSchema, Schema, SchemaGenerator, generate::SchemaSettings, json_schema};
@@ -11,13 +13,14 @@ use serde_json::{Value, json};
 use std::borrow::Cow;
 
 pub use canonical::{StepTable, canonical_bytes, canonical_bytes_at, params_hash, params_hash_all};
+pub use store::{ChangeSource, ParamChange, ParamStore, ResetScope};
 pub use validate::ParamError;
 
 /// Schema revision (REQ-P02-03); distinct from the runtime `paramsVersion`.
 pub const PARAMS_SCHEMA_VERSION: u32 = 2;
 
 /// Source kind decides which defaults apply (REQ-P02-22, Q-P02-09).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "lowercase")]
 pub enum SourceKind {
     Raw,

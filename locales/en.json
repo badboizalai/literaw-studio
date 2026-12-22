@@ -1300,6 +1300,10 @@
       "learn_more": "View guide",
       "auto": "Auto"
     },
+    "canvas": {
+      "aria": "Photo being edited, {zoom}%{mode, select, split {, before/after split} side_by_side {, before/after side by side} other {}}",
+      "loading": "Loading…"
+    },
     "dialog": {
       "confirm_reset": {
         "title": "Reset edits?",

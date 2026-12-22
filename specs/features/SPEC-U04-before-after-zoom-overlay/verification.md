@@ -11,7 +11,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-U04-01 | REQ-U04-01 | TC-UNIT-VIEW-001 | Chưa chạy | |
+| AC-U04-01 | REQ-U04-01 | TC-UNIT-VIEW-001 | Đạt | `pnpm test` (ui/tests/canvas) |
 | AC-U04-02 | REQ-U04-02 | TC-UNIT-VIEW-002, TC-E2E-VIEW-001 | Một phần: TC-UNIT-VIEW-002 đạt; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
 | AC-U04-03 | REQ-U04-03, -04 | TC-UNIT-VIEW-003, TC-E2E-VIEW-002 | Một phần: TC-UNIT-VIEW-003 đạt; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
 | AC-U04-04 | REQ-U04-05, -06 | TC-PERF-VIEW-001, TC-PERF-PYR-002, TC-UNIT-VIEW-004 | Chưa chạy | |
@@ -23,10 +23,10 @@ date:
 | AC-U04-10 | REQ-U04-14 | TC-UNIT-VIEW-009 | Chưa chạy | |
 | AC-U04-11 | REQ-U04-15 | TC-UNIT-VIEW-010, TC-INT-VIEW-002 | Chưa chạy | |
 | AC-U04-12 | REQ-U04-16, -17 | TC-UNIT-VIEW-011, TC-INT-VIEW-003, TC-E2E-VIEW-004, TC-E2E-011 | Chưa chạy | |
-| AC-U04-13 | REQ-U04-18 | TC-UNIT-VIEW-012 | Chưa chạy | |
-| AC-U04-14 | REQ-U04-19 | TC-UNIT-VIEW-013 | Chưa chạy | |
-| AC-U04-15 | REQ-U04-20 | TC-UNIT-VIEW-014, TC-E2E-012 | Chưa chạy | |
-| AC-U04-16 | REQ-U04-21, -22 | TC-UNIT-VIEW-015, TC-E2E-021, TC-E2E-013 | Chưa chạy | |
+| AC-U04-13 | REQ-U04-18 | TC-UNIT-VIEW-012 | Đạt | `pnpm test` (ui/tests/canvas/toolHost) |
+| AC-U04-14 | REQ-U04-19 | TC-UNIT-VIEW-013 | Một phần: canvas (khung P + tối 60 %) đạt; chưa nối `geom_view_map` (T-U04-06) và công cụ Crop (T-U03-14) | `pnpm test` (ui/tests/canvas/toolHost) |
+| AC-U04-15 | REQ-U04-20 | TC-UNIT-VIEW-014, TC-E2E-012 | Một phần: TC-UNIT-VIEW-014 đạt; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
+| AC-U04-16 | REQ-U04-21, -22 | TC-UNIT-VIEW-015, TC-E2E-021, TC-E2E-013 | Một phần: phần canvas của TC-UNIT-VIEW-015 đạt (`role=img`, `aria-label` theo zoom/locale, axe); thanh chia và phím tắt ở T-U04-04/-07; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
 | AC-U04-17 | REQ-U04-23 | TC-PERF-VIEW-003 | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-VIEW-001…015, TC-INT-VIEW-001…003, TC-GOLD-VIEW-001, TC-E2E-VIEW-001…004, TC-PERF-VIEW-001…004.
@@ -52,6 +52,11 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-U04-01…08 đã chốt (CHG-0033). Tồn đọng: CHG cộng thêm F04 cho `variant`/`roi?` của `dev://preview-frame` (T-U04-06) chưa tạo/duyệt.
+- T-U04-03 (câu hỏi mở, F04 + P11): `PREVIEW_FRAME_C` (F04 `binary-frames.md` §2) chỉ đăng ký codec QOI/JPEG, trong khi ADR-012/DEC-175 chọn C3 = RGBA8 thô với header 32 B `LRPF`. `parsePreviewFrame` đọc header theo F04 và trả `codec` nguyên trạng; `FrameSource` cho Channel chờ chốt định dạng (T-P11-15).
+- T-U04-03: key `view.canvas.{aria,loading}` đặt là `common.canvas.{aria,loading}` vì `locale.schema.json` (F05) chỉ cho tool-leaf ngoài `common` (tiền lệ CHG-0028 `common.mask.*`). `view.compare.label.*`, `view.compare.mode.*` (T-U04-07) vướng cùng luật.
+- T-U04-03: unit test dùng WebGL giả; shader thật, pixel-exact ở 100 % (TC-E2E-VIEW-001) và chi phí nhận khung → present gồm bản sao CPU mỗi khung (TC-PERF-VIEW-003) chưa đo.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___
+- T-U04-05: `CanvasTool` thêm thành viên tùy chọn `deactivate?()` (AC-U04-13 cần; contract U03 `devui_types.ts` chưa có).
+- T-U04-05 (câu hỏi mở): chưa có IPC yêu cầu core render khung P (chưa crop). `ImageCanvas` nhận `uncropped={width,height,crop,angle}` và `source` từ cha; T-U04-06/T-U03-14 phải cấp.

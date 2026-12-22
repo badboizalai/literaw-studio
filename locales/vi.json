@@ -1300,6 +1300,10 @@
       "learn_more": "Xem hướng dẫn",
       "auto": "Tự động"
     },
+    "canvas": {
+      "aria": "Ảnh đang chỉnh, {zoom} %{mode, select, split {, chia đôi trước/sau} side_by_side {, trước/sau cạnh nhau} other {}}",
+      "loading": "Đang tải…"
+    },
     "dialog": {
       "confirm_reset": {
         "title": "Đặt lại chỉnh sửa?",
