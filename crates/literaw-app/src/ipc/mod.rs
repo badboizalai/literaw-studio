@@ -20,6 +20,7 @@ pub fn commands() -> Commands<tauri::Wry> {
         commands::app_ping,
         version::app_get_info,
         version::app_get_state,
+        crate::shell::app_memory::app_get_memory,
         commands::job_cancel,
         commands::exp_preset_list,
         commands::exp_preset_save,

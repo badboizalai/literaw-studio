@@ -7,6 +7,11 @@
     },
     {
       "args": [],
+      "name": "app_get_memory",
+      "returns": true
+    },
+    {
+      "args": [],
       "name": "app_get_state",
       "returns": true
     },

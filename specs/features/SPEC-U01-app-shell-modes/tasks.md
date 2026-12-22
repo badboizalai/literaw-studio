@@ -123,7 +123,7 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **DoD:**
   - [ ] DoD chung
   - [ ] `unsafe` Windows API (nếu có) có `// SAFETY:`
-- **Trạng thái:** Todo
+- **Trạng thái:** Done
 
 ## T-U01-11 — Bảng tra phím tắt (tìm không dấu, in)
 - **Refs:** REQ-U01-12, AC-U01-10, FR-171
