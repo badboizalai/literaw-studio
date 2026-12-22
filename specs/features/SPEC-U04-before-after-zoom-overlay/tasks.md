@@ -63,8 +63,8 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-VIEW-012 (50 điểm từ PRNG có seed ≤ 0,5 px ảnh; không thêm `fast-check`), TC-UNIT-VIEW-013
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #241)
 
 ## T-U04-06 — Core: `dev_compare_set` (off/prepare/show, base) + generation Before + `geom_view_map` + `variant`/`roi` trong `dev://preview-frame`
 - **Refs:** REQ-U04-12, REQ-U04-13, AC-U04-09, `contracts/ipc-view.md`

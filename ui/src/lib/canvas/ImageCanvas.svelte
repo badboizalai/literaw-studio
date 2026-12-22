@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { untrack } from "svelte";
-  import { t } from "../i18n";
+  import { tick, untrack } from "svelte";
+  import { t, tTool } from "../i18n";
   import { events } from "../ipc/bindings";
   import { FrameHolder, FrameRenderer, type FrameSource } from "./frames";
+  import type { CanvasTool, CanvasToolHost } from "./tools/CanvasToolHost";
   import { zoomPercent, type ViewTransform } from "./transform";
   import { fitView, isFit, zoomAt } from "./zoom";
 
@@ -13,8 +14,11 @@
     imageW: number;
     imageH: number;
     view?: ViewTransform;
+    tools?: CanvasToolHost;
+    /** Khung P cho công cụ `wantsUncropped`; crop chuẩn hóa (geom_view_map), angle theo độ (REQ-P10-11). */
+    uncropped?: { width: number; height: number; crop: { x: number; y: number; w: number; h: number }; angle?: number };
   }
-  let { sessionId, source, imageW, imageH, view = $bindable() }: Props = $props();
+  let { sessionId, source, imageW, imageH, view = $bindable(), tools, uncropped }: Props = $props();
 
   const FRAME_TIMEOUT_MS = 1000;
 
@@ -26,6 +30,9 @@
   let device = $state.raw<{ w: number; h: number; dpr: number }>();
   let waiting = $state(false);
   let glReady = $state(true);
+  let overlay = $state<HTMLCanvasElement>();
+  let tool = $state.raw<CanvasTool | null>(untrack(() => tools?.active ?? null));
+  const full = $derived(tool?.wantsUncropped ? uncropped : undefined);
 
   function initGl() {
     const gl = canvas.getContext("webgl2", { antialias: false, depth: false, premultipliedAlpha: false });
@@ -38,7 +45,9 @@
   function requestDraw() {
     raf ||= requestAnimationFrame(() => {
       raf = 0;
-      if (!renderer || !frames || !view) return;
+      if (!view) return;
+      drawTool(view);
+      if (!renderer || !frames) return;
       const w = Math.round(view.canvasCssW * view.dpr);
       const h = Math.round(view.canvasCssH * view.dpr);
       // Đổi kích thước xóa canvas, nên làm ngay trước khi vẽ.
@@ -46,6 +55,32 @@
       if (canvas.height !== h) canvas.height = h;
       renderer.draw(view, frames);
     });
+  }
+
+  function drawTool(v: ViewTransform) {
+    const ctx = overlay?.getContext("2d");
+    if (!overlay || !ctx || !tools) return;
+    const w = Math.round(v.canvasCssW * v.dpr);
+    const h = Math.round(v.canvasCssH * v.dpr);
+    if (overlay.width !== w) overlay.width = w;
+    if (overlay.height !== h) overlay.height = h;
+    ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+    ctx.clearRect(0, 0, v.canvasCssW, v.canvasCssH);
+    if (full) {
+      const { crop, angle = 0 } = full;
+      const cw = crop.w * v.imageW * v.scale;
+      const ch = crop.h * v.imageH * v.scale;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, v.canvasCssW, v.canvasCssH);
+      ctx.translate(...tools.toCss(crop.x + crop.w / 2, crop.y + crop.h / 2));
+      ctx.rotate((angle * Math.PI) / 180);
+      ctx.rect(-cw / 2, -ch / 2, cw, ch);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+      ctx.fill("evenodd");
+      ctx.restore();
+    }
+    tools.active?.draw(ctx, (u, n) => tools.toCss(u, n));
   }
 
   function expectFrame() {
@@ -85,11 +120,31 @@
   });
 
   $effect(() => {
+    if (!tools || !overlay) return;
+    tool = tools.active;
+    const unsubscribe = tools.subscribe((next) => {
+      tool = next;
+      // Space/Esc là phím cục bộ của canvas nên cần focus (REQ-U04-22).
+      if (next) void tick().then(() => overlay?.focus());
+      else overlay?.blur(); // không giữ focus trên phần tử aria-hidden
+    });
+    const detach = tools.attach(overlay, {
+      view: () => view,
+      setView: (next) => (view = next),
+      redraw: requestDraw,
+    });
+    return () => {
+      unsubscribe();
+      detach();
+    };
+  });
+
+  $effect(() => {
     if (!device) return;
     const { w, h, dpr } = device;
-    const size = { imageW, imageH, canvasCssW: w / dpr, canvasCssH: h / dpr, dpr };
+    const size = { imageW: full?.width ?? imageW, imageH: full?.height ?? imageH, canvasCssW: w / dpr, canvasCssH: h / dpr, dpr };
     const old = untrack(() => view);
-    if (!old || isFit(old)) {
+    if (!old || isFit(old) || old.imageW !== size.imageW || old.imageH !== size.imageH) {
       view = fitView(size);
       return;
     }
@@ -99,6 +154,7 @@
   });
 
   $effect(() => {
+    void full; // đổi crop/angle thì vẽ lại vùng tối
     if (view) requestDraw();
   });
 
@@ -138,6 +194,19 @@
     role="img"
     aria-label={t("common.canvas.aria", { zoom: Math.round(view ? zoomPercent(view) : 100), mode: "off" })}
   ></canvas>
+  {#if tools}
+    <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role (bề mặt công cụ nhận phím, REQ-U04-18) -->
+    <canvas
+      bind:this={overlay}
+      class="tools"
+      class:active={tool}
+      style:cursor={tool?.cursor}
+      role="application"
+      tabindex={tool ? 0 : -1}
+      aria-hidden={!tool}
+      aria-label={tool ? tTool(tool.toolKey, "label") : undefined}
+    ></canvas>
+  {/if}
   <div class="status" aria-live="polite">
     {#if waiting || !glReady}<span>{t("common.canvas.loading")}</span>{/if}
   </div>
@@ -155,6 +224,13 @@
     inset: 0;
     width: 100%;
     height: 100%;
+  }
+  .tools {
+    pointer-events: none;
+    touch-action: none;
+  }
+  .tools.active {
+    pointer-events: auto;
   }
   .status {
     position: absolute;
