@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "lock_seq": 1,
-  "generated_by": "SPEC-M03 — entry đề xuất (lock v2, SPEC-M02 delta). Thay entry dev_only 'mediapipe-face-landmarker' của F03 bằng 2 entry tách detector/landmarks cho ship. sha256/size/io chính xác điền ở T-M03-01 từ kết quả F03 (placeholder KHÔNG hợp lệ). ship=false cho tới khi Legal approval (Q11).",
+  "generated_by": "SPEC-M03 — entry đề xuất (lock v2, SPEC-M02 delta). Thay entry dev_only 'mediapipe-face-landmarker' của F03 bằng 2 entry tách detector/landmarks cho ship. sha256/size/tên tensor điền ở T-M03-01 từ artefact F03 (placeholder KHÔNG hợp lệ); shape/norm theo F03 contracts/inference-backend.md §3. ship=false cho tới khi Legal approval (Q11). providers chỉ [cpu] và fp16 bundled=false cho tới khi qua gate parity GPU thật (SPEC-M02 Q1, F03 SQ6) — thêm bằng dữ liệu lock, không cần CHG (CHG-0032).",
   "models": [
     {
       "id": "mediapipe-face-detector-short",
@@ -17,16 +17,16 @@
       "commercial": "conditional",
       "pre_post_impl": "m03.blazeface_short@1",
       "io": {
-        "inputs":  [ { "name": "TBD-F03", "shape": [-1, 128, 128, 3], "dtype": "f32", "layout": "nhwc" } ],
-        "outputs": [ { "name": "TBD-F03-regressors", "shape": [-1, 896, 16], "dtype": "f32", "layout": "flat" }, { "name": "TBD-F03-classificators", "shape": [-1, 896, 1], "dtype": "f32", "layout": "flat" } ],
-        "norm": "TBD-F03 (dự kiến rgb_m11)",
+        "inputs":  [ { "name": "TBD-T-M03-01", "shape": [1, 128, 128, 3], "dtype": "f32", "layout": "nhwc" } ],
+        "outputs": [ { "name": "TBD-T-M03-01-regressors", "shape": [1, 896, 16], "dtype": "f32", "layout": "flat" }, { "name": "TBD-T-M03-01-classificators", "shape": [1, 896, 1], "dtype": "f32", "layout": "flat" } ],
+        "norm": "rgb_m11",
         "color": "srgb8",
         "canary": { "seed": 3001, "tol_max_abs": 0.01 }
       },
-      "requirements": { "min_vram_mb": 20, "ram_mb": 15, "opset": 17, "ort_min": "TBD-ADR-013", "providers": ["directml", "cpu"], "est_ms": { "tier_b_gpu": 2, "cpu": 5 } },
+      "requirements": { "min_vram_mb": 20, "ram_mb": 15, "opset": 17, "ort_min": "1.24.4", "providers": ["cpu"], "est_ms": { "tier_b_gpu": 2, "cpu": 5 } },
       "files": [
         { "name": "face_landmarker.task", "sha256": "TODO-T-M03-01", "size": 1, "format": "task" },
-        { "name": "face_detector_short.fp16.onnx", "sha256": "TODO-T-M03-01", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "face_landmarker.task", "conversion": "TODO (tf2onnx x.y --opset 17; onnxconverter-common keep_io_types)", "bundled": true },
+        { "name": "face_detector_short.fp16.onnx", "sha256": "TODO-T-M03-01", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "face_landmarker.task", "conversion": "TODO (tf2onnx x.y --opset 17; onnxconverter-common keep_io_types)", "bundled": false },
         { "name": "face_detector_short.fp32.onnx", "sha256": "TODO-T-M03-01", "size": 1, "format": "onnx", "precision": "fp32", "derived_from": "face_landmarker.task", "conversion": "TODO", "bundled": true }
       ],
       "notice_files": ["LICENSE", "NOTICE"],
@@ -51,15 +51,15 @@
       "commercial": "conditional",
       "pre_post_impl": "m03.face_landmarks_478@1",
       "io": {
-        "inputs":  [ { "name": "TBD-F03", "shape": [1, 256, 256, 3], "dtype": "f32", "layout": "nhwc" } ],
-        "outputs": [ { "name": "TBD-F03-landmarks", "shape": [1, 1, 1, 1434], "dtype": "f32", "layout": "flat" }, { "name": "TBD-F03-presence", "shape": [1, 1, 1, 1], "dtype": "f32", "layout": "flat" } ],
-        "norm": "TBD-F03 (dự kiến rgb01)",
+        "inputs":  [ { "name": "TBD-T-M03-01", "shape": [1, 256, 256, 3], "dtype": "f32", "layout": "nhwc" } ],
+        "outputs": [ { "name": "TBD-T-M03-01-landmarks", "shape": [1, 1, 1, 1434], "dtype": "f32", "layout": "flat" }, { "name": "TBD-T-M03-01-presence", "shape": [1, 1, 1, 1], "dtype": "f32", "layout": "flat" }, { "name": "TBD-T-M03-01-flag2", "shape": [1, 1, 1, 1], "dtype": "f32", "layout": "flat" } ],
+        "norm": "rgb01",
         "color": "srgb8",
         "canary": { "seed": 3002, "tol_max_abs": 0.5 }
       },
-      "requirements": { "min_vram_mb": 30, "ram_mb": 25, "opset": 17, "ort_min": "TBD-ADR-013", "providers": ["directml", "cpu"], "est_ms": { "tier_b_gpu": 5, "cpu": 20 } },
+      "requirements": { "min_vram_mb": 30, "ram_mb": 25, "opset": 17, "ort_min": "1.24.4", "providers": ["cpu"], "est_ms": { "tier_b_gpu": 5, "cpu": 20 } },
       "files": [
-        { "name": "face_landmarks_478.fp16.onnx", "sha256": "TODO-T-M03-01", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "face_landmarker.task", "conversion": "TODO", "bundled": true },
+        { "name": "face_landmarks_478.fp16.onnx", "sha256": "TODO-T-M03-01", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "face_landmarker.task", "conversion": "TODO", "bundled": false },
         { "name": "face_landmarks_478.fp32.onnx", "sha256": "TODO-T-M03-01", "size": 1, "format": "onnx", "precision": "fp32", "derived_from": "face_landmarker.task", "conversion": "TODO", "bundled": true }
       ],
       "notice_files": ["LICENSE", "NOTICE"],

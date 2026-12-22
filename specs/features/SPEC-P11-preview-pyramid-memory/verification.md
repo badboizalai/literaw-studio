@@ -19,7 +19,7 @@ date:
 | AC-P11-06 | REQ-P11-07, -08 | TC-PERF-PYR-003, TC-INT-PYR-002 | Chưa chạy | |
 | AC-P11-07 | REQ-P11-09 | TC-INT-PYR-003 | Chưa chạy | |
 | AC-P11-08 | REQ-P11-10 | TC-UNIT-PYR-003, TC-INT-PYR-004 | Đạt một phần | T-P11-06: `cargo test -p literaw-core --test memory_budget` 7/7 + `--lib memory` 2/2 trên WSL và Windows (RTX 5070 Ti: DXGI đọc được VRAM). Allocator report ±5 % mới đo trên 4 buffer thử; cấp phát thật của pipeline chưa đi qua ledger |
-| AC-P11-09 | REQ-P11-11 | TC-INT-PIPE-015, TC-INT-PYR-005 | Chưa chạy | |
+| AC-P11-09 | REQ-P11-11 | TC-INT-PIPE-015, TC-INT-PYR-005 | Đạt một phần (T-P11-07): thang + phục hồi 70 %/10 s + event một lần (core), app ánh xạ sang `DevDegraded`. **Chưa làm:** áp bậc lên cache/tile thật, nối EditSession | `cargo test -p literaw-core --test degrade`; `cargo test -p literaw-app --test low_vram` |
 | AC-P11-10 | REQ-P11-12 | TC-INT-PYR-006 | Chưa chạy | |
 | AC-P11-11 | REQ-P11-13 | TC-PERF-PYR-004, TC-UNIT-PYR-004 | Chưa chạy | |
 | AC-P11-12 | REQ-P11-14 | TC-UNIT-PIPE-004, TC-UNIT-PYR-005 | Chưa chạy | |
