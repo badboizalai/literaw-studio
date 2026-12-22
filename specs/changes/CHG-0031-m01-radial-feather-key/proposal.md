@@ -2,8 +2,8 @@
 id: CHG-0031
 title: SPEC-M01 — đổi tên khóa `feather` của thành phần `radial` để không trùng `feather` cấp mask
 spec: SPEC-M01-mask-engine
-status: Proposed
-owner: Tech Lead
+status: Approved
+owner: Tech Lead, duyệt theo ủy quyền chủ dự án (2026-12-22)
 ---
 # CHG-0031 — Va chạm khóa `feather` giữa mask và `radial`
 

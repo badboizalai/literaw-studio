@@ -38,7 +38,7 @@ fn arb_shape() -> impl Strategy<Value = Value> {
             arb_unit()
         )
             .prop_map(|(c, rx, ry, ang, f)| json!({
-                "type":"radial","c":[c,c],"rx":rx,"ry":ry,"angle_deg":ang,"feather":f
+                "type":"radial","c":[c,c],"rx":rx,"ry":ry,"angle_deg":ang,"edge":f
             })),
         (arb_unit(), arb_unit(), arb_unit()).prop_map(|(a, b, s)| json!({
             "type":"luminance","lo":a.min(b),"hi":a.max(b),"smooth":s
@@ -92,10 +92,9 @@ proptest! {
 
 // Blocked by CHG-0031: `Mask.feather` (u8 %) and `Radial.feather` (0..1) share one JSON key.
 #[test]
-#[ignore = "CHG-0031 pending: radial base mask feather key collision"]
 fn radial_base_mask_parses() {
     let v = json!({"id":"m1","type":"radial","c":[0.5,0.5],"rx":0.3,"ry":0.2,
-        "angle_deg":0,"feather":0.5});
+        "angle_deg":0,"edge":0.5});
     assert!(serde_json::from_value::<Mask>(v).is_ok());
 }
 
@@ -132,7 +131,7 @@ fn violations_report_exact_path() {
         |lo: f64, hi: f64| mask(json!({"id":"m1","type":"luminance","lo":lo,"hi":hi,"smooth":0.2}));
     assert_eq!(path_of(lum(0.8, 0.2).validate()), "/lo");
     let mut m = lin();
-    m["components"] = json!([{"cid":"c1","op":"add","type":"radial","c":[0.5,0.5],"rx":0.0,"ry":0.1,"angle_deg":0,"feather":0.5}]);
+    m["components"] = json!([{"cid":"c1","op":"add","type":"radial","c":[0.5,0.5],"rx":0.0,"ry":0.1,"angle_deg":0,"edge":0.5}]);
     assert_eq!(path_of(mask(m).validate()), "/components/0/rx");
     let mut m = lin();
     m["components"] = json!([{"cid":"bad","op":"add","type":"linear","p0":[0,0],"p1":[1,1]}]);

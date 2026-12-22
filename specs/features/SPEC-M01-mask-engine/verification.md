@@ -11,7 +11,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-M01-01 | 01, 16 | TC-UNIT-MASK-001, TC-INT-MASK-001 | Một phần (T-M01-01): TC-UNIT-MASK-001 xanh trừ radial gốc (`#[ignore]`, CHG-0031) | `crates/literaw-core/tests/mask_params.rs` |
+| AC-M01-01 | 01, 16 | TC-UNIT-MASK-001, TC-INT-MASK-001 | Một phần (T-M01-01): TC-UNIT-MASK-001 xanh (radial dùng khóa `edge`, CHG-0031) | `crates/literaw-core/tests/mask_params.rs` |
 | AC-M01-02 | 02 | TC-UNIT-MASK-002, TC-GOLD-MASK-001 | … | … |
 | AC-M01-03 | 03, 04, 05 | TC-UNIT-MASK-003, TC-GOLD-MASK-002 | … | … |
 | AC-M01-04 | 06, 22 | TC-UNIT-MASK-004 | … | … |

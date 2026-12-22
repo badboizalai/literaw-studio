@@ -72,7 +72,7 @@ pub enum Shape {
         rx: f32,
         ry: f32,
         angle_deg: f32,
-        feather: f32,
+        edge: f32,
     },
     Luminance {
         lo: f32,
@@ -320,13 +320,13 @@ fn shape(path: &str, s: &Shape) -> R {
             rx,
             ry,
             angle_deg,
-            feather,
+            edge,
         } => {
             uv(&f("c"), *c)?;
             rng(&f("rx"), *rx, 0.0, 2.0, true)?;
             rng(&f("ry"), *ry, 0.0, 2.0, true)?;
             rng(&f("angle_deg"), *angle_deg, -180.0, 180.0, false)?;
-            rng(&f("feather"), *feather, 0.0, 1.0, false)?;
+            rng(&f("edge"), *edge, 0.0, 1.0, false)?;
         }
         Shape::Luminance { lo, hi, smooth } => {
             rng(&f("lo"), *lo, 0.0, 1.0, false)?;

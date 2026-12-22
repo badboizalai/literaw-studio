@@ -156,7 +156,7 @@
           "maxItems": 2,
           "minItems": 2
         },
-        "feather": {
+        "edge": {
           "type": "number",
           "format": "float"
         },
@@ -179,7 +179,7 @@
         "rx",
         "ry",
         "angle_deg",
-        "feather"
+        "edge"
       ]
     },
     {
@@ -417,7 +417,7 @@
               "maxItems": 2,
               "minItems": 2
             },
-            "feather": {
+            "edge": {
               "type": "number",
               "format": "float"
             },
@@ -440,7 +440,7 @@
             "rx",
             "ry",
             "angle_deg",
-            "feather"
+            "edge"
           ]
         },
         {
