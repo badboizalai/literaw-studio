@@ -59,7 +59,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (toán màu — Imaging review)
 - **Test trước:** TC-UNIT-FACE-001 (ctx hash không đổi khi đổi DevelopParams; đổi orientation/lens → đổi; gain kẹp [0,25; 8]; affine sample so tham chiếu CPU ΔE ≤ 0,5)
 - **DoD:** [x] tham chiếu CPU; GPU (nếu có) khớp · [ ] Imaging duyệt
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #216)
 
 ## T-M03-05 — Đa tỉ lệ P1/P2/P3 + ghép tile + batch
 - **Refs:** REQ-M03-03, REQ-M03-14, AC-M03-03
