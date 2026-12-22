@@ -85,7 +85,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-UNIT-HELP-001
 - **DoD:**
   - [ ] DoD chung; bundle release không chứa overlay (kiểm bằng grep build)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #240)
 
 ## T-U05-08 — Công cụ media: `encode.sh`, `pnpm help:media`, rule HELP-MEDIA-*
 - **Refs:** REQ-U05-07, REQ-U05-13, AC-U05-07
