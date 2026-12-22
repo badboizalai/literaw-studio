@@ -28,7 +28,7 @@ flowchart LR
 - **Routing:** CHG: model=opus · effort=high · agent=spec-writer; code: model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-AIRT-007 (fixture v1 hợp lệ, v2 hợp lệ, v2 ship thiếu `io` → `MODEL_IO_MISSING`, `lock_seq` thiếu → fail)
 - **DoD:** [ ] CHG Approved trước khi sửa schema · [ ] speclint xanh với lock F03 (v1 dev) và ví dụ v2
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (CHG-0034 chờ duyệt)
 
 ## T-M02-02 — Xác minh license công cụ & crate ngoài BOM (license gate dev/runtime)
 - **Refs:** Q11, Q12, plan §2.8, Constitution 8.1, ADR-010
