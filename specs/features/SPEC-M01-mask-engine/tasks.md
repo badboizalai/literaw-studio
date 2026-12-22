@@ -42,7 +42,7 @@ flowchart LR
 - **Test trước:** TC-UNIT-MASK-012 (round-trip byte-identical, sai số ≤ 1/65535, 200×150 điểm ≤ 100 KiB, đầu vào hỏng → lỗi không panic)
 - **DoD:**
   - [x] Code + test xanh · [x] fuzz 10 phút 0 panic · [x] `#![forbid(unsafe_code)]` · [x] RTM + verification
-- **Trạng thái:** In Progress (PR chờ số)
+- **Trạng thái:** Done (PR #185)
 
 ## T-M01-03 — Đại số kết hợp + chuỗi refine/feather/invert/opacity (CPU tham chiếu)
 - **Refs:** REQ-M01-10, REQ-M01-11, REQ-M01-12, AC-M01-08, AC-M01-09
