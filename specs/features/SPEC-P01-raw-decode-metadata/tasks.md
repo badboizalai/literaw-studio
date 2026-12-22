@@ -97,7 +97,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** unit với fixture bitmap thumbnail tổng hợp
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #221)
 
 ## T-P01-10 — `metadata()`: gộp LibRaw + kamadak-exif, thời gian/offset, GPS, serial gating
 - **Refs:** REQ-P01-06, REQ-P01-07, AC-P01-04
