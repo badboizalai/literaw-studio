@@ -3,8 +3,8 @@
 | Mục | Nội dung |
 |---|---|
 | Liên quan | FR-146, BR-021, NFR-048, REQ-P12-10, REQ-P12-11, REQ-P12-22, `export_types.rs` (`MetadataWriter`) |
-| Thư viện | đọc: kamadak-exif, quick-xml (BOM #2, #16); ghi: little_exif (BOM #2), XMP tự sinh (quick-xml) |
-| Trạng thái | Approved (CHG-0021) |
+| Thư viện | đọc: kamadak-exif, quick-xml (BOM #2, #16); ghi: writer IFD tối thiểu (BOM #2 fallback; PNG `eXIf` qua crate `png`), XMP tự sinh (quick-xml) |
+| Trạng thái | Approved (CHG-0021, CHG-0025) |
 
 Ký hiệu: **G** = giữ từ nguồn, **V** = viết lại giá trị mới, **—** = bỏ.
 
@@ -43,8 +43,8 @@ Ký hiệu: **G** = giữ từ nguồn, **V** = viết lại giá trị mới, *
 |---|---|---|---|
 | JPEG | APP1 `Exif\0\0` (≤ 64 KB; vượt → bỏ UserComment trước) | APP1 `http://ns.adobe.com/xap/1.0/\0` | APP2 `ICC_PROFILE\0` chia đoạn ≤ 65 519 byte, đánh số 1..n |
 | TIFF | IFD0 + ExifIFD (+GPS IFD) | tag 700 | tag 34675 |
-| PNG | chunk `eXIf` | chunk `iTXt` `XML:com.adobe.xmp` | chunk `iCCP` (zlib) |
-| AVIF | item `Exif` | item `mime` XMP | chỉ sRGB/Display P3 ở 1.0: `nclx` (CICP) + `colr` `prof` nếu `ravif` hỗ trợ (Q-P12-03) |
+| PNG | chunk `eXIf` (crate `png`, `Info::exif_metadata`) | chunk `iTXt` `XML:com.adobe.xmp` | chunk `iCCP` (zlib) |
+| AVIF | item `Exif` | item `mime` XMP | chỉ sRGB ở 1.0: không ICC, không box `colr` (sRGB ngầm định, CHG-0025) |
 
 ## 4. Quy tắc chung
 - Thứ tự ghi cố định, không trường thời gian sinh lúc xuất → tệp tất định (REQ-P12-22).

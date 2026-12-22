@@ -70,7 +70,7 @@ Ghi các mâu thuẫn phát hiện khi viết spec và quyết định của Tec
 | DEC-048 | Token tên file | **BR-018 là bộ chuẩn**; chấp nhận alias `{name}`, `{seq:N}`; token tự do tiếng Việt hoãn sang v1.x |
 | DEC-049 | Event tạm dừng/xung đột export | Dùng **`job://paused`, `job://prompt`** (nối DEC-030); không tạo namespace `exp://` |
 | DEC-050 | Ranh giới P12 vs U08 | **P12**: job export lõi (`exp_start/cancel/estimate`), hộp thoại, encoder, metadata/ICC, tên file, ghi nguyên tử. **U08**: hàng đợi, pause/resume, batch, sync |
-| DEC-051 | libjpeg-turbo xuất hiện 2 lần (LibRaw + turbojpeg) | **Một bản `jpeg62.dll`/turbojpeg dùng chung**, ghim 1 phiên bản; installer (D01) đóng gói `libraw.dll`, `libz.dll`, `jpeg62.dll` (phát hiện F01-W1) |
+| DEC-051 | libjpeg-turbo xuất hiện 2 lần (LibRaw + turbojpeg) | **Một phiên bản libjpeg-turbo ghim (3.2.1) dùng chung** (`jpeg62.dll` cho LibRaw, `turbojpeg.dll` — hai DLL); installer (D01) đóng gói `libraw.dll`, `libz.dll`, `jpeg62.dll`, `turbojpeg.dll`, `spng.dll` (phát hiện F01-W1; CHG-0025) |
 | DEC-052 | DirectML chưa đo; fp16 trên CPU sai lệch lớn (F03 CI) | **Mặc định fp32** ở mọi provider cho tới khi có số đo GPU thật; fp16 chỉ bật cho DirectML sau khi parity trên GPU đạt; Selfie Multiclass trên CPU chạy nền + cache (DEC-033), không chặn tương tác |
 | DEC-053 | Bổ sung BOM §16 | Thêm `trash`, `notify` (U02), `windows` (truy vấn VRAM DXGI, P11), `ravif` (P12, sau cờ) — đều MIT/Apache; chạy `cargo deny check` khi thêm |
 | DEC-054 | Vị trí NR cổ điển N03 (trước demosaic) | **Chuyển NR cổ điển ra sau demosaic N04**, trên camera RGB trước WB, theo từng tầng pyramid (kéo slider NR không chạy lại demosaic; ảnh không RAW cũng dùng được). Thực hiện bằng **CHG-005 (P02, P03)**; T-P09-08 Blocked tới khi CHG-005 duyệt |
