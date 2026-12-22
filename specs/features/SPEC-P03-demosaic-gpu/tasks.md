@@ -157,7 +157,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus review nếu parity cạnh > ngưỡng)
 - **Test trước:** TC-INT-PIPE-002 (M3), TC-UNIT-DEMOS-003 (tile lõi M3), TC-INT-PIPE-009 (RAF 40MP)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #235)
 
 ## T-P03-15 — HQ-Bayer CPU reference (Menon 2007 mặc định) — **chặn bởi Q-P03-01**
 - **Refs:** REQ-P03-05, plan §3.3
