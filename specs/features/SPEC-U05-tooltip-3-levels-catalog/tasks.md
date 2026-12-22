@@ -30,7 +30,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-UNIT-HELP-001 (fixture Svelte → tập key mong đợi)
 - **DoD:**
   - [ ] DoD chung; output xác định (chạy 2 lần cùng byte)
-- **Trạng thái:** Todo (CHG-0036 đã duyệt)
+- **Trạng thái:** Done (PR #268)
 
 ## T-U05-03 — Rule `HELP-*` văn bản: UI-KEY, LONG-STRUCT, ANCHOR-EN/FORMAT, NO-URL, SHORTCUT
 - **Refs:** REQ-U05-01, REQ-U05-04, REQ-U05-10, REQ-U05-13, REQ-U05-15, REQ-U05-21, AC-U05-03, AC-U05-09, AC-U05-14
@@ -52,7 +52,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-UNIT-HELP-003, TC-UNIT-HELP-005
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Một phần (PR #250; `content.ts` + `HelpTipBody` xong; nối vào `HelpContent.svelte` chờ duyệt CHG-0036)
+- **Trạng thái:** Done (PR #250; nối vào `HelpContent.svelte` ở PR #268)
 
 ## T-U05-05 — Tầng 3: nút "Xem hướng dẫn", F1 lần hai, fallback anchor
 - **Refs:** REQ-U05-09, REQ-U05-17, AC-U05-08, AC-U05-12
