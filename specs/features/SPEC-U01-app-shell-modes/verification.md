@@ -14,8 +14,8 @@ date:
 | AC-U01-01 | REQ-U01-01, -22 | TC-E2E-021, TC-E2E-013, TC-UNIT-SHELL-001 | TC-UNIT-SHELL-001 đạt (jsdom: 6 landmark vi/en, F6, axe; không đo tương phản/focus ring thật); TC-E2E chưa chạy | T-U01-02, `ui/tests/shell/appShell.test.ts` |
 | AC-U01-02 | REQ-U01-02 | TC-E2E-014, TC-E2E-SHELL-001 | Chưa chạy | |
 | AC-U01-03 | REQ-U01-03 | TC-PERF-SHELL-001, TC-E2E-SHELL-002 | Chưa chạy | |
-| AC-U01-04 | REQ-U01-04, -05 | TC-UNIT-UI-003, TC-UNIT-SHELL-002 | Chưa chạy | |
-| AC-U01-05 | REQ-U01-06 | TC-UNIT-SHELL-003, TC-E2E-009 | Chưa chạy | |
+| AC-U01-04 | REQ-U01-04, -05 | TC-UNIT-UI-003, TC-UNIT-SHELL-002 | Một phần: bảng hiển thị 3 chế độ đạt (vitest, `ui/tests/shell/panels.test.ts`); mock IPC 0 command/0 event và đo ≤ 100 ms chưa chạy | T-U01-03 |
+| AC-U01-05 | REQ-U01-06 | TC-UNIT-SHELL-003, TC-E2E-009 | TC-UNIT-SHELL-003 đạt ở mức registry (6 ≤ 8; 9 control được đếm đúng); đếm trên registry thật và E2E chưa chạy | T-U01-03 |
 | AC-U01-06 | REQ-U01-07 | TC-UNIT-SHELL-004, TC-E2E-009 | Chưa chạy | |
 | AC-U01-07 | REQ-U01-08, -09 | TC-UNIT-SHELL-005, TC-E2E-SHELL-003 | Chưa chạy | |
 | AC-U01-08 | REQ-U01-10 | TC-UNIT-SHELL-006 | Chưa chạy | |
