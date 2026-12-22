@@ -31,7 +31,11 @@ pub fn commands() -> Commands<tauri::Wry> {
         commands::look_export_cube,
         crate::session::commands::dev_get_params,
         crate::session::commands::dev_set_params,
-        crate::session::commands::dev_reset_params
+        crate::session::commands::dev_reset_params,
+        crate::session::history_commands::dev_undo,
+        crate::session::history_commands::dev_redo,
+        crate::session::history_commands::dev_history_list,
+        crate::session::history_commands::dev_history_goto
     ]
 }
 
@@ -43,6 +47,7 @@ pub fn events() -> Events {
         events::DevDegraded,
         events::DevRenderState,
         crate::session::events::DevSidecarState,
+        crate::session::history_commands::DevHistoryChanged,
         events::SettingsChanged,
         events::AppLocaleChanged,
         jobs::JobProgress,

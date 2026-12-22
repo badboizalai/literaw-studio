@@ -25,6 +25,28 @@
     {
       "args": [
         "sessionId",
+        "index"
+      ],
+      "name": "dev_history_goto",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId"
+      ],
+      "name": "dev_history_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId"
+      ],
+      "name": "dev_redo",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
         "scope",
         "path"
       ],
@@ -39,6 +61,13 @@
         "coalesceKey"
       ],
       "name": "dev_set_params",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId"
+      ],
+      "name": "dev_undo",
       "returns": true
     },
     {

@@ -71,6 +71,7 @@ fn open(
         request,
         |_| {},
         move |e| sink.lock().unwrap().push(e),
+        |_| {},
     )
     .unwrap()
 }

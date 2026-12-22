@@ -114,12 +114,33 @@ export const commands = {
 	 * `E_NOT_FOUND` if the session is not open; `E_INVALID_ARG{path}` for a missing or unknown path.
 	 */
 	devResetParams: (sessionId: string, scope: ResetScopeDto, path: string | null, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("dev_reset_params", { sessionId, scope, path }, options)),
+	/**
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open, else see [`EditSession::undo`].
+	 */
+	devUndo: (sessionId: string, options?: InvokeOptions) => typedError<HistoryStepResult_Serialize, IpcError_Serialize>(__TAURI_INVOKE("dev_undo", { sessionId }, options)),
+	/**
+	 * # Errors
+	 * As [`dev_undo`].
+	 */
+	devRedo: (sessionId: string, options?: InvokeOptions) => typedError<HistoryStepResult_Serialize, IpcError_Serialize>(__TAURI_INVOKE("dev_redo", { sessionId }, options)),
+	/**
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open.
+	 */
+	devHistoryList: (sessionId: string, options?: InvokeOptions) => typedError<HistoryList_Serialize, IpcError_Serialize>(__TAURI_INVOKE("dev_history_list", { sessionId }, options)),
+	/**
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open, else see [`EditSession::history_goto`].
+	 */
+	devHistoryGoto: (sessionId: string, index: number, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("dev_history_goto", { sessionId, index }, options)),
 };
 
 /** Events */
 export const events = {
 	appLocaleChanged: makeEvent<AppLocaleChanged, AppLocaleChanged>("app://locale-changed"),
 	devDegraded: makeEvent<DevDegraded, DevDegraded>("dev://degraded"),
+	devHistoryChanged: makeEvent<DevHistoryChanged, DevHistoryChanged>("dev://history-changed"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
 	devRenderState: makeEvent<DevRenderState, DevRenderState>("dev://render-state"),
 	devSidecarState: makeEvent<DevSidecarState_Serialize, DevSidecarState_Deserialize>("dev://sidecar-state"),
@@ -230,6 +251,15 @@ export type DevDegraded = {
 	reason: DegradeReason,
 };
 
+/**  Emitted after every History record, undo, redo and goto. */
+export type DevHistoryChanged = {
+	sessionId: string,
+	head: number,
+	count: number,
+	canUndo: boolean,
+	canRedo: boolean,
+};
+
 /**  Emitted when develop parameters change for an open session (REQ-F04-07). */
 export type DevParamsChanged = {
 	sessionId: string,
@@ -328,6 +358,56 @@ export type GpuInfo = {
 	backend: string,
 	vramMb: number,
 	f16: boolean,
+};
+
+export type HistoryEntrySummary = HistoryEntrySummary_Serialize | HistoryEntrySummary_Deserialize;
+
+export type HistoryEntrySummary_Deserialize = {
+	/**  Stable id of the entry; not the index `dev_history_goto` takes. */
+	i: number,
+	labelKey: string,
+	labelParams?: ParamsJson | null,
+	t: string,
+	source: string,
+};
+
+export type HistoryEntrySummary_Serialize = {
+	/**  Stable id of the entry; not the index `dev_history_goto` takes. */
+	i: number,
+	labelKey: string,
+	labelParams: ParamsJson | null,
+	t: string,
+	source: string,
+};
+
+/**  Response of `dev_history_list`; `entries[..head]` are applied. */
+export type HistoryList = HistoryList_Serialize | HistoryList_Deserialize;
+
+/**  Response of `dev_history_list`; `entries[..head]` are applied. */
+export type HistoryList_Deserialize = {
+	entries: HistoryEntrySummary_Deserialize[],
+	head: number,
+};
+
+/**  Response of `dev_history_list`; `entries[..head]` are applied. */
+export type HistoryList_Serialize = {
+	entries: HistoryEntrySummary_Serialize[],
+	head: number,
+};
+
+/**  Response of `dev_undo`/`dev_redo`; `label_key` is `None` when there was nothing to do. */
+export type HistoryStepResult = HistoryStepResult_Serialize | HistoryStepResult_Deserialize;
+
+/**  Response of `dev_undo`/`dev_redo`; `label_key` is `None` when there was nothing to do. */
+export type HistoryStepResult_Deserialize = {
+	paramsVersion: number,
+	labelKey?: string | null,
+};
+
+/**  Response of `dev_undo`/`dev_redo`; `label_key` is `None` when there was nothing to do. */
+export type HistoryStepResult_Serialize = {
+	paramsVersion: number,
+	labelKey: string | null,
 };
 
 export type IpcError = IpcError_Serialize | IpcError_Deserialize;
