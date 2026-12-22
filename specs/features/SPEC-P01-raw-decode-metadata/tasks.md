@@ -67,7 +67,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-RAW-006
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #245)
 
 ## T-P01-07 — Orientation (`flip` → EXIF 1–8) + bảng ngoại lệ preview theo hãng
 - **Refs:** REQ-P01-04, REQ-P01-02

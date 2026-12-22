@@ -15,7 +15,7 @@ date:
 | AC-P01-04 | REQ-P01-06, -07 | TC-UNIT-RAW-003, TC-INT-RAW-014, TC-INT-RAW-003 | Chưa chạy | |
 | AC-P01-05 | REQ-P01-08 | TC-INT-RAW-012, TC-INT-RAW-017, TC-UNIT-RAW-014 | Một phần (TC-UNIT-RAW-014 Pass, T-P01-02) | `cargo test -p literaw-raw` → `tc_unit_raw_014_*` |
 | AC-P01-06 | REQ-P01-09 | TC-UNIT-RAW-004 | Pass (T-P01-01) | `cargo test` → `ipc::error::tests::raw_error_mapping` |
-| AC-P01-07 | REQ-P01-10 | TC-UNIT-RAW-006, TC-INT-RAW-002, TC-INT-RAW-016 | Chưa chạy | |
+| AC-P01-07 | REQ-P01-10 | TC-UNIT-RAW-006, TC-INT-RAW-002, TC-INT-RAW-016 | Pass một phần (T-P01-06; DNG khai báo 100k×100k → `Limit{pixels}` ≤ 50 ms từ header TIFF; RSS, GFX100S II thật và việc gọi `check_header`/`check_dimensions` trong đường decode còn chờ) | `cargo test -p literaw-raw --test limits` → 6 passed |
 | AC-P01-08 | REQ-P01-11 | TC-UNIT-RAW-007 | Pass một phần (T-P01-03; DNG tổng hợp 64×48: hủy tại callback open/unpack ≤ 100 ms → `Cancelled`, `max_time` → `Limit{time}`, 200 chu kỳ không rò theo glibc `mallinfo2`; đo CR3 61MP + job ASan còn chờ) | `cargo test -p literaw-raw --test handle` → 5 passed |
 | AC-P01-09 | REQ-P01-12, -13, -14 | TC-INT-IO-005, TC-INT-IO-003, TC-INT-IO-004, TC-UNIT-IO-003 | Một phần (TC-UNIT-IO-003 Pass, T-P01-02) | `cargo test -p literaw-raw` → `tc_unit_io_003_*` |
 | AC-P01-10 | REQ-P01-15 | TC-INT-RAW-015 | Chưa chạy | |
