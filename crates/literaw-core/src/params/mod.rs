@@ -1,6 +1,7 @@
 //! SPEC-P02 T-P02-01/-02/-04 — `DevelopParams` (params/2): typed sections, `defaults_for`,
 //! `validate`, `schemars` 2020-12 schema generation, sparse JSON, canonical bytes and `params_hash`.
 mod canonical;
+pub mod mask;
 mod sparse;
 mod validate;
 

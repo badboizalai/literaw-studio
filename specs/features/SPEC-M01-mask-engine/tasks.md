@@ -30,8 +30,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-MASK-001 (proptest: mọi mask hợp lệ round-trip serde; mọi vi phạm → `InvalidArg` đúng path; 33 mask/16 thành phần bị từ chối)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] fmt/clippy · [ ] schema diff = 0 · [ ] RTM + verification cập nhật · [ ] Không sửa spec Approved
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [x] fmt/clippy · [x] schema diff = 0 · [x] RTM + verification cập nhật · [x] Spec Approved chỉ sửa qua CHG-0031
+- **Trạng thái:** Done (PR #176)
 
 ## T-M01-02 — Codec nét `lrs1` + RDP + `zst1` raster + fuzz
 - **Refs:** REQ-M01-17, REQ-M01-18, AC-M01-13, contracts/stroke-encoding.md
