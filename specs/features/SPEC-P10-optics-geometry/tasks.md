@@ -89,7 +89,7 @@ status: Active
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-GEO-004 (round-trip < 0,01 px; bbox chứa vết đọc; 1 000 điểm ≤ 1 ms)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #184; IPC `geom_map_*` là hàm thuần, chưa đăng ký command vì chưa có kho phiên)
 
 ## T-P10-09 — `fit_crop` + công cụ đường kẻ straighten + IPC `geom_fit_crop`
 - **Refs:** REQ-P10-13, REQ-P10-18, AC-P10-08, AC-P10-10, plan §2.9
