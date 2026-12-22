@@ -44,7 +44,7 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **Test trước:** TC-UNIT-UI-003, TC-UNIT-SHELL-002, TC-UNIT-SHELL-003 (bảng 12 panel × 3 chế độ; registry giả 9 control oneclick → fail)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #209)
 
 ## T-U01-04 — `ShortcutRegistry` + dispatcher IME-safe + kiểm xung đột + JSON mặc định
 - **Refs:** REQ-U01-10, REQ-U01-11, AC-U01-08, AC-U01-09, `contracts/shortcuts.default.json`, IMP-UI-020
