@@ -18,7 +18,7 @@ date: 2026-12-19
 | AC-P04-07 | REQ-P04-12 | TC-UNIT-COLOR-007, -008, -021 | Một phần: -007, -008 đạt (T-P04-01); -021 chưa chạy (chờ T-P04-10) | PR #18; `crates/literaw-color/src/transfer.rs` |
 | AC-P04-08 | REQ-P04-14 | TC-INT-COLOR-003 (thủ công) | Chưa chạy | |
 | AC-P04-09 | REQ-P04-15 | TC-INT-PIPE-018, TC-GOLD-COLOR-005 | Chưa chạy | |
-| AC-P04-10 | REQ-P04-16 | TC-UNIT-COLOR-010, -011, -022 | Một phần: -010, -011 (phần Oklab/MT-0), -012, -022 (Oklab) đạt (`cargo test -p literaw-color`, T-P04-05); -022 phần MT-1 chờ T-P04-06 | PR #46; `crates/literaw-color/src/{oklab,measure}.rs` |
+| AC-P04-10 | REQ-P04-16 | TC-UNIT-COLOR-010, -011, -022 | -010, -011 (MT-0), -012, -022 (Oklab + MT-1 L* 49.5 ± 1.5, MT-1cam, stats self-test) đạt (`cargo test -p literaw-color`, T-P04-05/06) | PR #46 (T-P04-05); `crates/literaw-color/src/measure.rs` (T-P04-06) |
 | AC-P04-11 | REQ-P04-17, -19 | TC-INT-COLOR-001, TC-INT-PIPE-003, TC-UNIT-COLOR-012, TC-INT-PIPE-019 | Chưa chạy | |
 | AC-P04-12 | REQ-P04-18 | TC-GOLD-COLOR-001, -002 | Chưa chạy (002 chờ IMP-COL-006) | |
 | AC-P04-13 | REQ-P04-20 | TC-PERF-COLOR-002 | Chưa chạy | |

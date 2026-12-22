@@ -69,7 +69,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-COLOR-022 (MT-1 xám 0.18 → L* 49.5 ± 1.5), self-test stats (p95 trên dữ liệu biết trước)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #192)
 
 ## T-P04-07 — N05+N06 fused: CPU ref + `color_base.wgsl` (không DCP) + parity
 - **Refs:** REQ-P04-06, -08, -17, -19, -22, AC-P04-11, IMP-GPU-008
