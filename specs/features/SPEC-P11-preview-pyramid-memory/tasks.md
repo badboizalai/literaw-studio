@@ -93,7 +93,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Test trước:** TC-INT-PIPE-015, TC-INT-PYR-005
 - **DoD:**
   - [x] DoD chung
-- **Trạng thái:** Done (PR #PRN)
+- **Trạng thái:** Done (PR #175)
 
 ## T-P11-08 — `SessionResidency` + idle trim
 - **Refs:** REQ-P11-12, REQ-P11-26, AC-P11-10, AC-P11-22, IMP-PIPE-009
