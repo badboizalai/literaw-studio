@@ -4,9 +4,19 @@ name: Fuzz
 on:
   pull_request:
     branches: [main]
+    # PR fuzz (10 min) only when the fuzzed parsers or targets change; nightly still runs everything.
+    paths:
+      - "crates/literaw-io/src/lut/**"
+      - "crates/literaw-io/src/sidecar/**"
+      - "crates/literaw-io/fuzz/**"
+      - "fuzz/**"
+      - ".github/workflows/fuzz.yml"
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 env:
