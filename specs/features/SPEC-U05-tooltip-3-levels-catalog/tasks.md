@@ -1,13 +1,13 @@
 ---
 id: TASKS-U05
 spec: SPEC-U05
-status: Draft
+status: Active
 ---
 # Tasks — SPEC-U05
 
 1 task = 1 PR ≤ 1 ngày agent, ≤ ~400 dòng diff. **DoD chung:** test viết trước và xanh (`pnpm test`); ESLint (`no-literal-ui-string`, `require-help-key`), `svelte-check` sạch; key i18n vi + en cùng PR; `pnpm i18n:check` xanh; RTM + `verification.md` cập nhật; chỉ sửa file trong `Files`; không sửa spec Approved (cần → CHG).
 
-Đồ thị: `01 → {02, 03}`; `02 → 04 → {05, 06}`; `03 → {07, 08}`; `{04, 07} → 09 → 10`; `{05, 06, 08} → 11`; `{10, 11} → 12 → 13`.
+Đồ thị (khớp `Depends`): `01 → {02, 03, 07}`; `02 → 04 → 05`; `03 → 08`; `{04, 08} → 06`; `{03, 07} → 09 → 10`; `{06, 08, 10} → 11`; `{05, 07, 11} → 12 → 13`.
 IMP liên quan: IMP-TIP-001…006.
 
 ## T-U05-01 — `parseLong` thuần + fixture vi/en
@@ -18,14 +18,14 @@ IMP liên quan: IMP-TIP-001…006.
 - **Routing:** model=haiku · effort=medium · agent=test-writer (test) → model=sonnet · effort=low · agent=implementer-ui (code)
 - **Test trước:** TC-UNIT-HELP-005
 - **DoD:**
-  - [ ] DoD chung; fast-check: chuỗi không nhãn → `unstructured`, không ném lỗi
+  - [ ] DoD chung; bảng fixture (chuỗi rỗng, không nhãn, nhãn sai thứ tự, chỉ một nhãn, hoa/thường, NFD) → `unstructured`/phần đúng, không ném lỗi (không thêm dependency fast-check)
 - **Trạng thái:** Todo
 
 ## T-U05-02 — Mở rộng F05: ESLint `emitHelpKeys` + dump registry → `build/help-keys.json`
 - **Refs:** REQ-U05-14, AC-U05-01
 - **Depends:** T-U05-01, T-F05-10, T-U01-03, T-U01-04
-- **Files:** `tools/eslint-plugin-literaw/src/rules/require-help-key.ts`, `tools/help-keys/**`, `package.json` (script `build:registries`), `specs/changes/CHG-*-u05-emit-help-keys.md` (nếu F05 đã Approved)
-- **Mô tả:** Tùy chọn rule ghi key literal; script Node nạp module đăng ký panel/shortcut với mock catalog fixture; hợp nhất + sắp xếp ổn định.
+- **Files:** `tools/eslint-plugin-literaw/src/rules/require-help-key.ts`, `tools/help-keys/**`, `package.json` (script `build:registries`), `specs/changes/CHG-nnnn-u05-f05-help-extensions.md`
+- **Mô tả:** F05 đã Approved → trước tiên tạo CHG cộng thêm (tùy chọn `emitHelpKeys` của `require-help-key`, slot thân `HelpTip` cho `HelpTipBody`) và chờ duyệt rồi mới sửa mã F05. Tùy chọn rule ghi key literal; script Node nạp module đăng ký panel/shortcut (`PanelDescriptor.toolKey`, `ShortcutAction.toolKey`) với mock catalog fixture; dump `build/shortcuts.json` (`actionId, keys, toolKey`) cho `HELP-SHORTCUT`; hợp nhất + sắp xếp ổn định.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-HELP-001 (fixture Svelte → tập key mong đợi)
 - **DoD:**
@@ -46,7 +46,7 @@ IMP liên quan: IMP-TIP-001…006.
 ## T-U05-04 — `content.ts` + `HelpTipBody.svelte` (tầng 1, tầng 2 bốn khối, phím từ registry, mặc định slider, lý do khóa)
 - **Refs:** REQ-U05-03, REQ-U05-04, REQ-U05-16, REQ-U05-20, AC-U05-03, AC-U05-04, AC-U05-05, AC-U05-11
 - **Depends:** T-U05-02, T-F05-12
-- **Files:** `ui/src/lib/help/{content.ts,HelpTipBody.svelte}`, `ui/tests/help/helpTipBody.test.ts`, `locales/vi.json`, `locales/en.json` (`common.tooltip.{what,when,default_value,disabled_reason_prefix}`)
+- **Files:** `ui/src/lib/help/{content.ts,HelpTipBody.svelte}`, `ui/tests/help/helpTipBody.test.ts`, `locales/vi.json`, `locales/en.json` (`common.tooltip.{what,when,default_value}`; lý do khóa dùng `common.tooltip.disabled_reason` sẵn có)
 - **Mô tả:** Memo theo `(key, locale)`; `<h4>` cho nhãn phần; giá trị mặc định định dạng `Intl` qua `HelpTarget.slider.format`.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-HELP-003, TC-UNIT-HELP-005
@@ -57,8 +57,8 @@ IMP liên quan: IMP-TIP-001…006.
 ## T-U05-05 — Tầng 3: nút "Xem hướng dẫn", F1 lần hai, fallback anchor
 - **Refs:** REQ-U05-09, REQ-U05-17, AC-U05-08, AC-U05-12
 - **Depends:** T-U05-04
-- **Files:** `ui/src/lib/help/HelpTipBody.svelte`, `ui/tests/help/tier3.test.ts`
-- **Mô tả:** Emit `help:open-guide{anchor, sourceKey}` đúng 1 lần, đóng tooltip, trả focus; chờ Q-U05-05 (F1 lần hai vs Shift+F1) — cài theo cờ cấu hình.
+- **Files:** `ui/src/lib/help/HelpTipBody.svelte`, `ui/src/lib/help/controller.ts`, `ui/src/lib/help/controller.test.ts`, `ui/tests/help/tier3.test.ts`
+- **Mô tả:** Emit `help:open-guide{anchor, sourceKey}` đúng 1 lần, đóng tooltip, trả focus. F1 theo DEC-101 (CHG-0030): `keyDown("F1")` khi `phase === "l2"` → `openGuide()`; F1 ở trạng thái khác giữ hành vi F05 (test hồi quy `controller.test.ts` hiện có phải xanh). Không `Shift+F1`, không cờ cấu hình.
 - **Routing:** model=sonnet · effort=low · agent=implementer-ui
 - **Test trước:** TC-UNIT-HELP-008, TC-UNIT-HELP-011
 - **DoD:**
@@ -91,7 +91,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Refs:** REQ-U05-07, REQ-U05-13, AC-U05-07
 - **Depends:** T-U05-03
 - **Files:** `tools/help-media/**`, `tools/i18n-check/src/rules/help/media*.ts`, `tools/i18n-check/tests/help/media/**`, `package.json`
-- **Mô tả:** Đọc header WebP (RIFF/VP8X/ANIM/ANMF) không cần thư viện native; schema `help-media.schema.json`; `cargo deny`/license libwebp (BSD) ghi vào THIRD_PARTY nếu đóng gói công cụ.
+- **Mô tả:** Đọc header WebP (RIFF/VP8X/ANIM/ANMF) không cần thư viện native; `tools/help-media/sources.json` + rule `HELP-MEDIA-SOURCE` (E: tệp thiếu mục hoặc license ∉ {`CC0-1.0`, `internal-model-release`}); schema `help-media.schema.json`; `cargo deny`/license libwebp (BSD) ghi vào THIRD_PARTY nếu đóng gói công cụ.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-HELP-007
 - **DoD:**
@@ -102,7 +102,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Refs:** REQ-U05-02, AC-U05-02
 - **Depends:** T-U05-03, T-U05-07
 - **Files:** `tools/help-catalog/**`, `locales/_notes/vi.notes.json`, `docs/05-ux/04_TOOLTIP_CONTENT_CATALOG.md` (sinh lại), `tools/i18n-check/src/rules/help/catalogSync.ts`
-- **Mô tả:** Chỉ chạy sau khi Q-U05-06 được duyệt. Lần đầu: đối chiếu catalog cũ ↔ locales, liệt kê khác biệt cho Content quyết định trước khi ghi đè.
+- **Mô tả:** Theo DEC-101 (locales là nguồn; Q-U05-06 đã đóng ở CHG-0030). Lần đầu: đối chiếu catalog cũ ↔ locales, liệt kê khác biệt cho Content quyết định trước khi ghi đè.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-HELP-002
 - **DoD:**
@@ -123,8 +123,8 @@ IMP liên quan: IMP-TIP-001…006.
 ## T-U05-11 — Media đợt 1 (≥ 20 control Tier 1) + nội dung đợt 2 (module S5–S7)
 - **Refs:** REQ-U05-07, REQ-U05-19, REQ-U05-22
 - **Depends:** T-U05-06, T-U05-08, T-U05-10
-- **Files:** `ui/static/assets/help/**`, `locales/vi.json`, `locales/en.json`
-- **Mô tả:** Lặp theo module khi module Done; nguồn ảnh theo Q-U05-08.
+- **Files:** `ui/public/assets/help/**`, `tools/help-media/sources.json`, `locales/vi.json`, `locales/en.json`
+- **Mô tả:** Lặp theo module khi module Done; nguồn ảnh chỉ CC0-1.0 hoặc ảnh nội bộ có model release (giấy lưu ngoài repo), mỗi tệp một mục `sources.json`; PM (A), Content/Trend Curator (R), UX Lead duyệt.
 - **Routing:** model=human · effort=high · agent=reviewer (UX/Content) + model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** TC-UNIT-HELP-007, TC-UNIT-HELP-013
 - **DoD:**
@@ -134,7 +134,7 @@ IMP liên quan: IMP-TIP-001…006.
 ## T-U05-12 — E2E phủ runtime + a11y + đổi locale + media perf; gắn CI báo cáo phủ
 - **Refs:** AC-U05-01, AC-U05-04, AC-U05-06, AC-U05-11, AC-U05-12, AC-U05-13, AC-U05-15
 - **Depends:** T-U05-05, T-U05-07, T-U05-11
-- **Files:** `e2e/help/*.spec.ts`, `.github/workflows/ci.yml` (job `i18n`: artifact + ngưỡng), `tools/i18n-check/src/report.ts`
+- **Files:** `e2e/help/*.spec.ts`, `.github/workflows/pr.yml` (job `web`, sau bước `pnpm i18n:check`: artifact + ngưỡng), `tools/i18n-check/src/report.ts`
 - **Mô tả:** Ma trận route × UiLevel; NVDA script (Windows runner); PerformanceObserver CLS; heap.
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** TC-E2E-HELP-001…006, TC-PERF-HELP-001, TC-UNIT-HELP-013
@@ -143,7 +143,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Trạng thái:** Todo
 
 ## T-U05-13 — String freeze S8: bật "→E@S8", review, verification, RTM
-- **Refs:** REQ-U05-13, REQ-U05-22, Q-U05-01…08
+- **Refs:** REQ-U05-13, REQ-U05-22, DEC-101 (CHG-0030)
 - **Depends:** T-U05-12
 - **Files:** `tools/i18n-check/config.json`, `specs/features/SPEC-U05-tooltip-3-levels-catalog/verification.md`, `docs/03-requirements/04_RTM.md`
 - **Mô tả:** Opus review toàn bộ; chuyển mức rule; ký duyệt nội dung.

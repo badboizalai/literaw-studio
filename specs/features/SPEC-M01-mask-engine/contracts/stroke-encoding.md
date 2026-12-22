@@ -29,5 +29,6 @@ n varint (LEB128)   số điểm, 1 ≤ n ≤ 4096
 Nét 3 điểm (0,5;0,5,p=1) → (0,5005;0,5,p=0,9) → (0,501;0,5002,p=0,8):
 `x0=32768,y0=32768,p=255; dx=33,dy=0,p=230; dx=33,dy=13,p=204` → payload 1+1+5+3+3 = 13 B → `"lrs1:AQOAAIAA_0IA5kIazA"` (minh họa; giá trị thật sinh bởi test vector T-M01-02).
 
-## 5. Thành phần `raster` (sau Gộp nét)
+## 5. Trường `raster` của thành phần `brush` (sau Gộp nét)
+Không phải `type` riêng (giữ enum `mask_envelope` P02 — CHG-0028): Gộp nét đặt `raster` vào chính thành phần `brush` và làm rỗng `strokes`; nét vẽ sau đó tích lũy lên `A₀ = raster` (REQ-M01-18).
 `"raster": {"w": W, "h": H, "fmt": "r8", "data": "zst1:" + base64url(zstd(level 9, R8 hàng-trước))}`; cạnh dài ≤ 2048, cùng tỉ lệ khung O; giải nén có giới hạn W·H ≤ 4 194 304 và tỉ lệ nén ≤ 1:1000.
