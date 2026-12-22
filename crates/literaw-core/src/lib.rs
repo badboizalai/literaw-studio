@@ -5,6 +5,7 @@
 #![cfg_attr(not(windows), forbid(unsafe_code))]
 #![cfg_attr(windows, deny(unsafe_code))]
 
+pub mod ai;
 pub mod error;
 pub mod exec;
 pub mod geom;
