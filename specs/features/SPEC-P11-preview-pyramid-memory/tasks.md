@@ -104,7 +104,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Test trước:** TC-INT-PYR-006
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #263)
 
 ## T-P11-09 — `ViewportRenderer`: tile 512² L0, LRU 64, tâm ra, dirty tile
 - **Refs:** REQ-P11-07, REQ-P11-08, REQ-P11-09, AC-P11-06, AC-P11-07, FR-029
