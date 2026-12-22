@@ -60,9 +60,9 @@ $wv2 = try { (Get-ItemProperty $wv2Key -ErrorAction Stop).pv } catch { 'unknown'
 $os = Get-CimInstance Win32_OperatingSystem
 $cs = Get-CimInstance Win32_ComputerSystem
 
-$runs = @()
-for ($i = 0; $i -lt $Runs; $i++) { $runs += Invoke-Run 'cold' }
-for ($i = 0; $i -lt $Runs; $i++) { $runs += Invoke-Run 'warm' }
+$results = @()
+for ($i = 0; $i -lt $Runs; $i++) { $results += Invoke-Run 'cold' }
+for ($i = 0; $i -lt $Runs; $i++) { $results += Invoke-Run 'warm' }
 
 $report = [ordered]@{
   tc            = 'TC-PERF-SHELL-BASELINE'
@@ -73,7 +73,7 @@ $report = [ordered]@{
   cpu           = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name
   ram_gb        = [math]::Round($cs.TotalPhysicalMemory / 1GB, 1)
   webview2_ver  = $wv2
-  runs          = $runs
+  runs          = $results
 }
 $report | ConvertTo-Json -Depth 5 | Set-Content -Path $Out -Encoding utf8
 $report | ConvertTo-Json -Depth 5
