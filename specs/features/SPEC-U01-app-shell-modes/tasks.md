@@ -193,4 +193,4 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **DoD:**
   - [ ] DoD chung
   - [ ] Hiện thực theo `contracts/shell_types.ts` (Approved); không sửa contract
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #231)

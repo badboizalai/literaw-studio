@@ -18,7 +18,7 @@ date:
 | AC-U01-05 | REQ-U01-06 | TC-UNIT-SHELL-003, TC-E2E-009 | TC-UNIT-SHELL-003 đạt ở mức registry (6 ≤ 8; 9 control được đếm đúng); đếm trên registry thật và E2E chưa chạy | T-U01-03 |
 | AC-U01-06 | REQ-U01-07 | TC-UNIT-SHELL-004, TC-E2E-009 | Chưa chạy | |
 | AC-U01-07 | REQ-U01-08, -09 | TC-UNIT-SHELL-005, TC-E2E-SHELL-003 | Chưa chạy | |
-| AC-U01-08 | REQ-U01-10 | TC-UNIT-SHELL-006 | Đạt (bảng mặc định 0 xung đột; cặp trùng giả lập bị chỉ rõ `actionId`); bảng sau ghi đè thuộc T-U01-CHG9-01 | T-U01-04, `ui/tests/shell/shortcuts.test.ts` |
+| AC-U01-08 | REQ-U01-10 | TC-UNIT-SHELL-006 | Đạt (bảng mặc định 0 xung đột; cặp trùng giả lập bị chỉ rõ `actionId`); bảng sau ghi đè 0 cặp trùng (TC-UNIT-SHELL-016) | T-U01-04, `ui/tests/shell/shortcuts.test.ts`; T-U01-CHG9-01, `ui/tests/shell/shortcutOverrides.test.ts` |
 | AC-U01-09 | REQ-U01-11 | TC-UNIT-SHELL-007, TC-E2E-013 | TC-UNIT-SHELL-007 đạt ở mức dispatcher với chuỗi sự kiện mô phỏng (chưa ghi từ Unikey/EVKey/Windows IME thật); listener `keydown` và TC-E2E-013 chưa có | T-U01-04, `ui/tests/shell/shortcuts.test.ts` |
 | AC-U01-10 | REQ-U01-12 | TC-UNIT-SHELL-008, TC-E2E-SHELL-004 | TC-UNIT-SHELL-008 đạt (`ShortcutSheet` với registry giả: "hoan tac" → "Hoàn tác", đổi locale khi đang mở; `fold` đã kiểm); chưa gắn sổ vào AppShell, in thật và E2E chưa chạy | T-U01-11, `ui/tests/shell/shortcutSheet.test.ts` |
 | AC-U01-11 | REQ-U01-13 | TC-UNIT-SHELL-009, TC-UNIT-UI-004 | Chưa chạy | |
@@ -32,7 +32,7 @@ date:
 | AC-U01-19 | REQ-U01-24 | TC-E2E-006, TC-E2E-SHELL-006, TC-UNIT-SHELL-015 | Chưa chạy | |
 | AC-U01-20 | REQ-U01-25 | TC-INT-IPC-010, TC-E2E-SHELL-007 | Chưa chạy | |
 | AC-U01-21 | REQ-U01-27 | TC-E2E-016, TC-INT-IPC-009 | Chưa chạy | |
-| AC-U01-22 | REQ-U01-10, -28, -29 | TC-UNIT-SHELL-016 (`applyOverrides`) | Chưa chạy | |
+| AC-U01-22 | REQ-U01-10, -28, -29 | TC-UNIT-SHELL-016 (`applyOverrides`) | TC-UNIT-SHELL-016 đạt (vitest, mức registry). Bộ ghi phím thật (U09 `KeyCapture`) chưa có, mới kiểm `recordCombo`; menu chưa đọc bảng sau ghi đè | T-U01-CHG9-01, `ui/tests/shell/shortcutOverrides.test.ts` |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-SHELL-001…015, TC-E2E-SHELL-001…007, TC-PERF-SHELL-001…004.
 
@@ -58,6 +58,8 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-U01-01…10 (spec §9).
+- T-U01-CHG9-01, câu hỏi mở (REQ-U01-28): API không phân biệt được "phím mặc định mới" với ghi đè trùng phím sẵn có. Hiện tại: `applyOverrides` từ chối ghi đè trùng (AC-U01-22); chỉ hành động **đăng ký sau** mới mất phím trước ghi đè; chưa có thông báo cho người dùng.
+- T-U01-CHG9-01: `actionId` trong `shortcuts.lightroom.json` (U09) lệch với `shortcuts.default.json` (U01), vd `batch.sync`/`edit.sync`, `library.flag_none`/`library.flag_clear`, `batch.auto_sync_toggle`/`batch.autosync.toggle` → mục lệch chưa có tác dụng; cần thống nhất ID (CHG).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___
