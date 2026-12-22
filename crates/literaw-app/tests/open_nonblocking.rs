@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use literaw_app::ipc::error::{ErrorCode, IpcError};
-use literaw_app::ipc::events::{DevRenderState, RenderPhase};
+use literaw_app::ipc::events::{DevOpenFailed, DevRenderState, RenderPhase, RenderQuality};
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::session::close::close_session;
 use literaw_app::session::open::{ImageLoad, OpenRequest, OpenedImage, open_image};
@@ -32,7 +32,7 @@ struct Fixture {
     writer: Arc<SidecarWriter>,
     opened: OpenedImage,
     frames: Receiver<Frame>,
-    failed: Receiver<IpcError>,
+    failed: Receiver<DevOpenFailed>,
     states: Arc<Mutex<Vec<DevRenderState>>>,
 }
 
@@ -138,6 +138,23 @@ fn slow_decode_blocks_nothing_and_first_frame_has_every_patch() {
     assert!(started.elapsed() < Duration::from_secs(1), "open waited");
     assert_eq!(f.opened.embedded_jpeg_url, "literaw://preview/img1/2560");
 
+    // AC-P11-03: `loading` is reported while the decode still runs.
+    let deadline = Instant::now() + WAIT;
+    while f.states.lock().unwrap().is_empty() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(
+        *f.states.lock().unwrap(),
+        [DevRenderState {
+            session_id: "s1".into(),
+            state: RenderPhase::Loading,
+            quality: RenderQuality::Interactive,
+            generation: 0,
+            version: 0,
+            ms: 0,
+        }]
+    );
+
     for i in 1..=10 {
         let call = Instant::now();
         let session = f.sessions.get("s1").unwrap();
@@ -150,7 +167,6 @@ fn slow_decode_blocks_nothing_and_first_frame_has_every_patch() {
         assert_eq!(v.params_version, i);
     }
     assert!(f.frames.try_recv().is_err(), "nothing to render yet");
-    assert!(f.states.lock().unwrap().is_empty());
 
     assert_eq!(f.frames.recv_timeout(WAIT).unwrap(), (3, false, 10, (8, 6)));
     assert_eq!(
@@ -159,22 +175,22 @@ fn slow_decode_blocks_nothing_and_first_frame_has_every_patch() {
     );
     drop(go);
     let deadline = Instant::now() + WAIT;
-    while f.states.lock().unwrap().len() < 4 && Instant::now() < deadline {
+    while f.states.lock().unwrap().len() < 5 && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(5));
     }
     let states = f.states.lock().unwrap();
-    // `loading` before these waits for CHG-0038 (SPEC-F04).
     let phases: Vec<_> = states.iter().map(|s| s.state).collect();
     assert_eq!(
         phases,
         [
+            RenderPhase::Loading,
             RenderPhase::Rendering,
             RenderPhase::Idle,
             RenderPhase::Refining,
             RenderPhase::Idle
         ]
     );
-    assert!(states.iter().all(|s| s.version == 10));
+    assert!(states[1..].iter().all(|s| s.version == 10));
 }
 
 // REQ-P11-04: once open, the same thread keeps rendering patches (interactive, then settled).
@@ -209,15 +225,29 @@ fn close_cancels_the_decode() {
     // Both callbacks are dropped with the thread, so this waits for its end, not for a timeout.
     assert!(f.frames.recv_timeout(WAIT).is_err());
     assert!(f.failed.recv_timeout(WAIT).is_err());
+    let states = f.states.lock().unwrap();
+    assert!(states.iter().all(|s| s.state == RenderPhase::Loading));
 }
 
+// CHG-0038: one `dev://open-failed`, without the log detail (it may hold a path), and no
+// `render-state` after it.
 #[test]
 fn failed_decode_is_reported_and_the_session_stays_open() {
-    let f = open("fail", |_| Err(IpcError::new(ErrorCode::DecodeCorrupt)));
-    let error = f.failed.recv_timeout(WAIT).unwrap();
-    assert_eq!(error.code, ErrorCode::DecodeCorrupt);
+    let f = open("fail", |_| {
+        let mut error = IpcError::new(ErrorCode::DecodeCorrupt);
+        error.detail = Some("/home/u/IMG_0001.RAF: bad header".into());
+        Err(error)
+    });
+    let failed = f.failed.recv_timeout(WAIT).unwrap();
+    assert_eq!(failed.session_id, "s1");
+    assert_eq!(failed.error, IpcError::new(ErrorCode::DecodeCorrupt));
     assert!(f.sessions.get("s1").is_ok());
     assert!(f.frames.recv_timeout(WAIT).is_err());
+    // The thread has ended, so the callback is gone: nothing more can arrive.
+    assert!(f.failed.try_recv().is_err());
+    let states = f.states.lock().unwrap();
+    let phases: Vec<_> = states.iter().map(|s| s.state).collect();
+    assert_eq!(phases, [RenderPhase::Loading]);
 }
 
 // TC-PERF-PYR-001 (part): open → first frame without LibRaw unpack and without the node graph,

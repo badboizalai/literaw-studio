@@ -1,6 +1,7 @@
 //! Typed IPC events, 16 KB payload check, and per-session monotonic version tracking
 //! (SPEC-F04: REQ-F04-07, REQ-F04-08, REQ-F04-09; CHG-010).
 
+use super::error::IpcError;
 pub use literaw_core::params::ChangeSource;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -18,6 +19,7 @@ pub const REGISTERED_EVENT_NAMES: &[&str] = &[
     DevParamsChanged::NAME,
     DevDegraded::NAME,
     DevRenderState::NAME,
+    DevOpenFailed::NAME,
     crate::session::events::DevSidecarState::NAME,
     SettingsChanged::NAME,
     AppLocaleChanged::NAME,
@@ -83,6 +85,8 @@ pub struct AppLocaleChanged {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "lowercase")]
 pub enum RenderPhase {
+    /// The RAW is not decoded yet (CHG-0038).
+    Loading,
     Idle,
     /// Rendering an interactive frame.
     Rendering,
@@ -112,6 +116,15 @@ pub struct DevRenderState {
     pub version: u32,
     /// Render time; `0` until the frame is done.
     pub ms: u32,
+}
+
+/// The background decode of an open failed (`dev://open-failed`, CHG-0038). The session stays open.
+#[derive(Debug, Clone, PartialEq, Serialize, Type, Event)]
+#[tauri_specta(event_name = "dev://open-failed")]
+#[serde(rename_all = "camelCase")]
+pub struct DevOpenFailed {
+    pub session_id: String,
+    pub error: IpcError,
 }
 
 /// Tracks monotonically increasing `paramsVersion` counters per open edit session (REQ-F04-07).

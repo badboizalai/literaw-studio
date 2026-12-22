@@ -1,10 +1,11 @@
 //! Event payload size and per-session version monotonicity tests (SPEC-F04, T-F04-05).
 //! Covers TC-UNIT-IPC-006 (event size ≤ 16 KB) and TC-UNIT-IPC-005 (monotonic session version).
 
+use literaw_app::ipc::error::{ErrorCode, IpcError};
 use literaw_app::ipc::events::{
-    AppLocaleChanged, ChangeSource, DegradeReason, DevDegraded, DevParamsChanged, DevRenderState,
-    MAX_EVENT_PAYLOAD, ParamsVersion, REGISTERED_EVENT_NAMES, RenderPhase, RenderQuality,
-    SessionVersions, SettingsChanged, check_event_size, serialized_event_size,
+    AppLocaleChanged, ChangeSource, DegradeReason, DevDegraded, DevOpenFailed, DevParamsChanged,
+    DevRenderState, MAX_EVENT_PAYLOAD, ParamsVersion, REGISTERED_EVENT_NAMES, RenderPhase,
+    RenderQuality, SessionVersions, SettingsChanged, check_event_size, serialized_event_size,
 };
 use literaw_app::session::events::{DevSidecarState, SidecarReason, SidecarSaveState};
 use std::collections::BTreeSet;
@@ -66,7 +67,18 @@ fn registered_events_fit_within_16kb_limit() {
         saved_at: Some("2026-12-31T23:59:59Z".to_owned()),
     };
 
+    let open_failed_max = DevOpenFailed {
+        session_id: dev_degraded_max.session_id.clone(),
+        error: IpcError::new(ErrorCode::DecodeUnsupportedCamera)
+            .with_param("make", "m".repeat(64).as_str())
+            .with_param("model", "m".repeat(64).as_str()),
+    };
+
     let sizes = [
+        (
+            DevOpenFailed::NAME,
+            check_event_size(&open_failed_max).expect("serialize DevOpenFailed"),
+        ),
         (
             DevSidecarState::NAME,
             check_event_size(&sidecar_max).expect("serialize DevSidecarState"),

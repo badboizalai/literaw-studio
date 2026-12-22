@@ -216,5 +216,5 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PYR-001 (chuỗi `loading → rendering → idle`), decode lỗi → đúng 1 `open-failed`, hủy → không phát
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #TBD)

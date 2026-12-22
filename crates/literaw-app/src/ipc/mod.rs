@@ -47,6 +47,7 @@ pub fn events() -> Events {
         events::DevParamsChanged,
         events::DevDegraded,
         events::DevRenderState,
+        events::DevOpenFailed,
         crate::session::events::DevSidecarState,
         crate::session::history_commands::DevHistoryChanged,
         events::SettingsChanged,

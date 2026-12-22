@@ -13,7 +13,7 @@ date:
 |---|---|---|---|---|
 | AC-P11-01 | REQ-P11-01 | TC-UNIT-PYR-001 | Đạt | PR #130: `cargo test -p literaw-core --test pyramid` 4/4 (llvmpipe; RTX 5070 Ti Vulkan). Sai số GPU ≤ 1e-3 × max(1, giá trị): RGBA16F ulp 1/512 ở [2,4). DX12 chưa chạy |
 | AC-P11-02 | REQ-P11-02, -03 | TC-PERF-PYR-001, TC-PERF-PYR-002 | Chưa đạt: mới đo phần mosaic → khung đầu trên mosaic tổng hợp (§2.3); chưa có unpack, đồ thị node, sink, ảnh nhúng, tệp RAW thật | `cargo test --release -p literaw-app --test open_nonblocking open_to_first_frame -- --nocapture` |
-| AC-P11-03 | REQ-P11-04 | TC-INT-PYR-001 | Đạt một phần (T-P11-04): decode giả 2 s, 10 patch mỗi lệnh ≤ 50 ms, khung đầu ở version 10, chuỗi `rendering → idle → refining → idle`. **Chưa có:** `loading` (chờ CHG-0038); `lib_list_images` (T-U02-04, thay bằng đọc danh sách session) | `cargo test -p literaw-app --test open_nonblocking` 4/4; `cargo test -p literaw-core --lib pyramid` |
+| AC-P11-03 | REQ-P11-04 | TC-INT-PYR-001 | Đạt một phần (T-P11-04, T-P11-18): decode giả 2 s, 10 patch mỗi lệnh ≤ 50 ms, khung đầu ở version 10, chuỗi `loading → rendering → idle → refining → idle`; decode lỗi → đúng 1 `dev://open-failed` (không kèm `detail`), không `render-state` sau đó; hủy → không `open-failed`. **Chưa có:** `lib_list_images` (T-U02-04, thay bằng đọc danh sách session) | `cargo test -p literaw-app --test open_nonblocking` 4/4 (1 ignored: timing); `cargo test -p literaw-core --lib pyramid` |
 | AC-P11-04 | REQ-P11-05 | TC-E2E-PYR-001 | Chưa chạy | |
 | AC-P11-05 | REQ-P11-06 | TC-UNIT-PIPE-005, TC-UNIT-PYR-002 | Đạt | T-P11-03: `cargo test -p literaw-core --test level_table` 4/4 (bảng 99 hàng lưới + bảng tay; WSL, llvmpipe không dùng) |
 | AC-P11-06 | REQ-P11-07, -08 | TC-PERF-PYR-003, TC-INT-PYR-002 | Chưa chạy | |
@@ -123,7 +123,7 @@ WSL trên máy M-A, bản release, n=10, mosaic Bayer tổng hợp, `render` r�
   - Command `dev_open_image` chưa đăng ký: chưa có ánh xạ `imageId` → đường dẫn (T-U02-03/04). `open_image` là thân lệnh để nối sau.
   - `LibRawDecoder::decode` (hợp đồng P01 `raw_types.rs`) chưa được hiện thực và không task P01 nào ghi rõ là chủ sở hữu, nên `decode` là tham số truyền vào.
   - `literaw://preview` chưa có handler (T-U02-07); `render` thật chờ đồ thị node và `PreviewSink` (T-P11-15).
-  - `render-state 'loading'` và event báo lỗi decode: chờ duyệt CHG-0038.
+  - `render-state 'loading'` và `dev://open-failed` (CHG-0038): xong ở T-P11-18; việc emit ra webview chờ command `dev_open_image`.
 - X-Trans: L2 dựng từ half-size 1/3 là 1/6 cảm biến (§2.1), nên khung `final` ở L2 nhỏ hơn viewport 2560 px. Theo REQ-P11-03 vẫn phát L2; cần quyết định có dùng L1 cho X-Trans không.
 
 ## 7. Ký duyệt
