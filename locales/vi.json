@@ -660,6 +660,42 @@
         "tooltip_short": "Phóng to 100% để kiểm tra nét và da. Phím: Z",
         "tooltip_long": "Chuyển giữa vừa màn hình, 100% và các mức phóng to khác. Khi nào dùng: Khi kiểm tra độ nét mắt, hạt nhiễu hoặc chi tiết retouch da. Giá trị thường dùng: Kiểm tra mắt và tóc ở 100%, bố cục ở Vừa khung. Lưu ý: Retouch da chỉ nhìn ở 100% sẽ dễ làm quá; hãy lùi ra xem toàn cảnh.",
         "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "menu": {
+        "label": "Mức thu phóng",
+        "tooltip_short": "Chọn mức thu phóng ảnh.",
+        "tooltip_long": "Đổi nhanh giữa vừa khung, lấp đầy, 100% và 200%. Khi nào dùng: Khi muốn nhảy tới một mức cố định. Giá trị thường dùng: Vừa khung để xem bố cục, 100% để soi chi tiết. Lưu ý: Chỉ đổi cách xem, không đổi ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "fill": {
+        "label": "Lấp đầy",
+        "tooltip_short": "Phóng để ảnh phủ kín vùng xem.",
+        "tooltip_long": "Phóng ảnh đến khi không còn viền trống. Khi nào dùng: Khi muốn xem ảnh lớn nhất có thể mà chưa cần tới 100%. Giá trị thường dùng: Ảnh dọc trên màn hình ngang. Lưu ý: Một phần ảnh bị khuất, kéo để xem.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "actual": {
+        "label": "100%",
+        "tooltip_short": "Một pixel ảnh bằng một pixel màn hình. Phím: Ctrl+1",
+        "tooltip_long": "Hiển thị ảnh đúng kích thước pixel. Khi nào dùng: Khi kiểm tra độ nét, hạt nhiễu và chi tiết da. Giá trị thường dùng: Soi mắt và tóc. Lưu ý: Retouch chỉ nhìn ở 100% sẽ dễ làm quá.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "double": {
+        "label": "200%",
+        "tooltip_short": "Phóng gấp đôi kích thước thật.",
+        "tooltip_long": "Hiển thị mỗi pixel ảnh bằng hai pixel màn hình mỗi chiều. Khi nào dùng: Khi sửa chi tiết rất nhỏ. Giá trị thường dùng: Bụi cảm biến, sợi tóc lẻ. Lưu ý: Dễ mất cảm nhận tổng thể, hãy lùi ra xem lại.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "in": {
+        "label": "Phóng to",
+        "tooltip_short": "Phóng to một bậc. Phím: Ctrl++",
+        "tooltip_long": "Tăng mức thu phóng lên bậc kế tiếp. Khi nào dùng: Khi cần nhìn gần hơn. Giá trị thường dùng: Đến 100% để soi chi tiết. Lưu ý: Tối đa 1600%.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "out": {
+        "label": "Thu nhỏ",
+        "tooltip_short": "Thu nhỏ một bậc. Phím: Ctrl+-",
+        "tooltip_long": "Giảm mức thu phóng xuống bậc liền trước. Khi nào dùng: Khi muốn xem rộng hơn. Giá trị thường dùng: Về vừa khung để đánh giá tổng thể. Lưu ý: Dưới 100% ảnh có thể trông nét hơn thực tế.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
       }
     },
     "softproof": {

@@ -1001,10 +1001,34 @@ export type MessageKey =
   | "view.status.zoom.label"
   | "view.status.zoom.tooltip_long"
   | "view.status.zoom.tooltip_short"
+  | "view.zoom.actual.guide_anchor"
+  | "view.zoom.actual.label"
+  | "view.zoom.actual.tooltip_long"
+  | "view.zoom.actual.tooltip_short"
+  | "view.zoom.double.guide_anchor"
+  | "view.zoom.double.label"
+  | "view.zoom.double.tooltip_long"
+  | "view.zoom.double.tooltip_short"
+  | "view.zoom.fill.guide_anchor"
+  | "view.zoom.fill.label"
+  | "view.zoom.fill.tooltip_long"
+  | "view.zoom.fill.tooltip_short"
   | "view.zoom.fit.guide_anchor"
   | "view.zoom.fit.label"
   | "view.zoom.fit.tooltip_long"
-  | "view.zoom.fit.tooltip_short";
+  | "view.zoom.fit.tooltip_short"
+  | "view.zoom.in.guide_anchor"
+  | "view.zoom.in.label"
+  | "view.zoom.in.tooltip_long"
+  | "view.zoom.in.tooltip_short"
+  | "view.zoom.menu.guide_anchor"
+  | "view.zoom.menu.label"
+  | "view.zoom.menu.tooltip_long"
+  | "view.zoom.menu.tooltip_short"
+  | "view.zoom.out.guide_anchor"
+  | "view.zoom.out.label"
+  | "view.zoom.out.tooltip_long"
+  | "view.zoom.out.tooltip_short";
 
 export type ToolKey =
   | "batch.apply.preset_all"
@@ -1209,6 +1233,12 @@ export type ToolKey =
   | "view.status.jobs"
   | "view.status.memory"
   | "view.status.zoom"
-  | "view.zoom.fit";
+  | "view.zoom.actual"
+  | "view.zoom.double"
+  | "view.zoom.fill"
+  | "view.zoom.fit"
+  | "view.zoom.in"
+  | "view.zoom.menu"
+  | "view.zoom.out";
 
 export type ToolField = "label" | "tooltip_short" | "tooltip_long" | "guide_anchor";

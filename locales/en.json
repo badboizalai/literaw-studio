@@ -660,6 +660,42 @@
         "tooltip_short": "Zoom to 100% to check sharpness and skin. Key: Z",
         "tooltip_long": "Switches between Fit, 100% and other zoom levels. When to use: When checking eye sharpness, noise or skin retouching detail. Typical values: Check eyes and hair at 100%, composition at Fit. Watch out: Retouching only at 100% leads to over-editing; zoom out and view the whole.",
         "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "menu": {
+        "label": "Zoom level",
+        "tooltip_short": "Choose a zoom level for the photo.",
+        "tooltip_long": "Jumps between Fit, Fill, 100% and 200%. When to use: When you want a fixed level. Typical values: Fit for composition, 100% for detail. Watch out: It only changes the view, not the photo.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "fill": {
+        "label": "Fill",
+        "tooltip_short": "Zoom until the photo covers the view.",
+        "tooltip_long": "Enlarges the photo until no empty border is left. When to use: When you want it as large as possible without going to 100%. Typical values: Portrait photos on a landscape screen. Watch out: Part of the photo is hidden; drag to see it.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "actual": {
+        "label": "100%",
+        "tooltip_short": "One photo pixel per screen pixel. Key: Ctrl+1",
+        "tooltip_long": "Shows the photo at its true pixel size. When to use: When checking sharpness, noise and skin detail. Typical values: Inspect eyes and hair. Watch out: Retouching only at 100% leads to over-editing.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "double": {
+        "label": "200%",
+        "tooltip_short": "Twice the true pixel size.",
+        "tooltip_long": "Shows each photo pixel as two screen pixels in each direction. When to use: When fixing very small details. Typical values: Sensor dust, stray hairs. Watch out: You lose the overall impression; zoom out and check.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "in": {
+        "label": "Zoom in",
+        "tooltip_short": "Zoom in one step. Key: Ctrl++",
+        "tooltip_long": "Raises the zoom to the next step. When to use: When you need a closer look. Typical values: Up to 100% to inspect detail. Watch out: The maximum is 1600%.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "out": {
+        "label": "Zoom out",
+        "tooltip_short": "Zoom out one step. Key: Ctrl+-",
+        "tooltip_long": "Lowers the zoom to the previous step. When to use: When you want a wider view. Typical values: Back to Fit to judge the whole photo. Watch out: Below 100% a photo can look sharper than it is.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
       }
     },
     "softproof": {
