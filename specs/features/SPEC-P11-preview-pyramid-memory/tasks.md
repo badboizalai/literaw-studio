@@ -217,4 +217,4 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Test trước:** TC-INT-PYR-001 (chuỗi `loading → rendering → idle`), decode lỗi → đúng 1 `open-failed`, hủy → không phát
 - **DoD:**
   - [x] DoD chung
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #262)
