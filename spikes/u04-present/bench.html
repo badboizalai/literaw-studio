@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>u04-present</title>
+<canvas id="c" style="width:320px"></canvas><pre id="out">running…</pre>
+<script type="module">
+import { main } from './bench.js';
+const out = document.getElementById('out');
+try { const r = await main(document.getElementById('c')); out.textContent = JSON.stringify(r, null, 2); window.__result = r; }
+catch (e) { out.textContent = 'ERROR ' + e; }
+</script>

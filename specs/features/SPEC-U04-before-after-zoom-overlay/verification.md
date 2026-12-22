@@ -34,7 +34,7 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Spike T-U04-01: upload + present (B SharedBuffer / C3 Channel — ADR-012) | (tham khảo) | | Tier B/C | |
+| Spike T-U04-01: upload + present (B SharedBuffer / C3 Channel — ADR-012) | (tham khảo) | Chưa đo: harness `spikes/u04-present` sẵn sàng, cần chạy trên WebView2 Tier B/C | Tier B/C | — |
 | Giữ `\` → Trước p95 | ≤ 100 ms (chuẩn bị) / ≤ 300 ms | | Tier B | |
 | Pan/zoom/thanh chia FPS p5 | ≥ 55 | | Tier B | |
 | Tile L0 đầu tiên p95 | ≤ 200 ms | | Tier B | |
