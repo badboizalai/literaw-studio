@@ -129,7 +129,7 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-GEO-001, TC-INT-PIPE-009
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #255)
 
 ## T-P10-13 — TCA tự động (NCC gradient, cache) — CHG-005 đã áp, mở khoá
 - **Refs:** REQ-P10-05, REQ-P10-06, AC-P10-04, plan §2.5

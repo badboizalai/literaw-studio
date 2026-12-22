@@ -13,4 +13,5 @@ pub const CRATE_NAME: &str = "literaw-gpu";
 pub mod nodes {
     pub mod demosaic;
     pub mod detail;
+    pub mod geometry;
 }

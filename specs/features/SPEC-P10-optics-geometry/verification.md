@@ -19,7 +19,7 @@ date:
 | AC-P10-08 | REQ-P10-13, -14 | TC-UNIT-GEO-003 | Một phần (T-P10-11: kẹp biên + cờ `out_of_bounds` ở CPU xanh; T-P10-09: `fit_crop` 0 pixel kẹp biên, ≥ 99 % tối ưu, patch gộp 1 thay đổi; nối UI "Giới hạn trong ảnh" và event chờ) | `tc_unit_geo_002_outside_source_clamps_and_flags`; `cargo test -p literaw-core --test geom_fit` (`tc_unit_geo_003_*`); `cargo test -p literaw-app` (`tc_unit_geo_003_fit_crop_merges_into_one_change`) |
 | AC-P10-09 | REQ-P10-15, -16 | TC-UNIT-GEO-004 | Pass (T-P10-08, Linux, CPU; IPC chưa đăng ký command — chưa có kho phiên) | `cargo test -p literaw-core --test geom_map` (7 pass): 50 cấu hình × 10⁴ điểm V→S→V và S→V→S < 0,01 px; `source_bbox` chứa vết đọc Lanczos-3 (3 kênh, kẹp biên) và ≤ 1,2 × bao tối thiểu; 1 000 điểm mỗi chiều ≤ 1 ms (debug); `cargo test -p literaw-app` (`geom_map_ipc_round_trips_within_1ms`) |
 | AC-P10-10 | REQ-P10-18 | TC-UNIT-GEO-005 | Pass (T-P10-09, Linux, CPU; công cụ UI chưa có) | `cargo test -p literaw-core --test geom_fit` (`tc_unit_geo_005_*`: ±0,05°…±44,9°, ngang/dọc, θ hiện tại 0/−20/45) |
-| AC-P10-11 | REQ-P10-20 | TC-INT-PIPE-009, TC-INT-GEO-001 | Chưa chạy | |
+| AC-P10-11 | REQ-P10-20 | TC-INT-PIPE-009, TC-INT-GEO-001 | Một phần (T-P10-12: N17 xanh trên llvmpipe với ảnh tổng hợp; chưa có 20 ảnh G2/G4, chưa chạy dgpu/igpu, N02 chưa dispatch GPU) | `cargo test -p literaw-gpu --test geometry_warp` (5 pass, Linux, llvmpipe): 90 ca (15 cấu hình × 2 bộ lọc × 3 ảnh) MT-1 max ≤ 0,12, cờ ngoài nguồn trùng CPU, 2 lần chạy bit-identical; tile + `source_bbox` vs toàn khung (900×600, ×1 và ×0,3) và ở tọa độ 9504×6336 (vùng 700×600 hai góc) bit-identical, tọa độ nguồn f32 lệch `GeomMap` ≤ 0,002 px |
 | AC-P10-12 | REQ-P10-19 | TC-PERF-GEO-001 | Chưa chạy | |
 | (contract) | uniform layout | TC-UNIT-GEO-006 | Pass (T-P10-01, Linux: `cargo test -p literaw-core --test geom_layout`; `cargo test -p literaw-app` pass sau fix import `schemars`/`CropRect`/`LensMatchReason`) | `filter` → `filter_mode` (từ khóa WGSL), cần CHG |
 
@@ -39,6 +39,11 @@ Ghi chú T-P10-11 (câu hỏi mở, cần người duyệt):
 - Điểm vượt chân trời (w ≤ 1e-3) không có tọa độ nguồn: CPU lấy tâm ảnh + bật cờ; T-P10-12 phải làm giống để parity.
 - `warp_cpu` trả `out_of_bounds`; chưa nối vào `dev://render-state` (cần CHG F04/P02 như mục 6).
 - `view_to_source_raw`/`singular` trong `geom/map.rs` đổi thành `pub(crate)` (ngoài `Files`).
+
+Ghi chú T-P10-12 (câu hỏi mở):
+- Hàm đóng gói `GeomMap` → `WarpParamsGpu` đang nằm trong test (`geometry_warp.rs`, `params`) vì `literaw-core` ngoài `Files` và `literaw-gpu` không phụ thuộc ngược core được; phải chuyển vào core khi nối N17 thành `NodeExec`. `h_inv` trong uniform lấy gốc tại tâm O (`T_c⁻¹·H⁻¹·T_c`), khác `GeomMap::h_inv` (px).
+- `WarpParams` 192 B không có gốc tile: thêm uniform phụ `WarpTile` 16 B (`out_origin`, `src_origin`) ở binding 1, không đổi contract.
+- Cờ `out_of_bounds` là một `atomic<u32>` chỉ ghi giá trị 1 (tất định); dung sai biên 1e-2 px (f32) so với 1e-6 px của CPU, nên điểm lệch ngoài < 0,01 px chỉ CPU bật cờ.
 
 Ghi chú T-P10-06 (câu hỏi mở):
 - `lens_list_profiles` chưa đăng ký thành command Tauri: chưa có state nạp `LensDb` và kho phiên (suy mount từ `sessionId`).
