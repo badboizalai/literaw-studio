@@ -37,7 +37,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus review `unsafe`)
 - **Test trước:** TC-UNIT-RAW-007 (hủy ≤ 100 ms, không rò — allocator đếm), Miri không áp dụng (FFI) → test leak bằng ASan job
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #193)
 
 ## T-P01-04 — Copy vùng active + chuẩn hóa CFA (Bayer/X-Trans) + `Cfa` API
 - **Refs:** REQ-P01-02, REQ-P01-03, AC-P01-02

@@ -10,6 +10,7 @@ pub mod exec;
 pub mod geom;
 pub mod graph;
 pub mod library;
+pub mod mask;
 pub mod memory;
 pub mod nodes;
 pub mod ops;

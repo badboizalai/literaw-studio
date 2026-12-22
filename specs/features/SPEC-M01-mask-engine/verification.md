@@ -23,7 +23,7 @@ date:
 | AC-M01-10 | 13 | TC-INT-MASK-003 | … | … |
 | AC-M01-11 | 14 | TC-GOLD-MASK-006, TC-INT-PIPE-007, TC-UNIT-MASK-011 | … | … |
 | AC-M01-12 | 15 | TC-INT-MASK-004 | … | … |
-| AC-M01-13 | 17, 18 | TC-UNIT-MASK-012, TC-INT-MASK-005 | … | … |
+| AC-M01-13 | 17, 18 | TC-UNIT-MASK-012, TC-INT-MASK-005 | TC-UNIT-MASK-012 ✅ (10 test xanh, T-M01-02); TC-INT-MASK-005 … | `cargo test -p literaw-core --test stroke_codec`; fuzz `stroke_decode` 600 s, 221 612 753 lần chạy, 0 panic |
 | AC-M01-14 | 19 | TC-INT-MASK-006 | … | … |
 | AC-M01-15 | 20 | TC-INT-MASK-007, TC-GOLD-MASK-007 | … | … |
 | AC-M01-16 | 21 | TC-INT-MASK-008, TC-E2E-MASK-001 | … | … |
