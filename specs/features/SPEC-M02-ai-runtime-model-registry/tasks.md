@@ -78,7 +78,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-AIRT-005 (mock adapters: dGPU+iGPU, chỉ iGPU, blocklisted, health bad, health `pending` sót, entry chỉ `cpu`, force_fp32, pref cpu → bảng thứ tự kỳ vọng); TC-INT-AIRT-007 (Windows có GPU, nightly self-hosted)
 - **DoD:** [ ] chạy trên WSL (CPU) và `windows-latest` (WARP chỉ test) · [ ] log provider/node-per-EP mức debug
-- **Trạng thái:** Todo
+- **Trạng thái:** Blocked (chờ duyệt CHG-0037)
 
 ## T-M02-07 — Fault injection + fallback runtime + `catch_unwind` + `ai://runtime-changed`
 - **Refs:** REQ-M02-13, AC-M02-08, TC-INT-AI-007
