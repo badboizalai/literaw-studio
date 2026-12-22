@@ -1,8 +1,8 @@
 ---
 id: PLAN-M03
 spec: SPEC-M03
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-M03 (Face detection + 478 landmarks)
 
@@ -13,14 +13,14 @@ version: 0.1
 | 3 Hiệu năng | ✔ | Analysis image từ pyramid, cache theo hash ảnh, không tính lại khi kéo slider |
 | 4 Chính xác/tham chiếu CPU | ✔ | Tiền/hậu xử lý Rust thuần là tham chiếu; GPU so CPU (AC-M03-09) |
 | 7.4 Đa dạng da | ✔ | Gate bias Monk (REQ-M03-13); eval có quota tông da |
-| 8 License | ⚠ | GREEN có điều kiện — cần `approval` Legal (Q11), full-range chưa xác minh (Q4) |
+| 8 License | ⚠ | GREEN có điều kiện — cần `approval` Legal (Q11; entry `ship:false` tới khi có); full-range chỉ `dev_only`, không ship 1.0 (Q4) |
 | 9 Clean-room | ✔ | Pipeline hiện thực từ tài liệu + mã/config MediaPipe **Apache-2.0** (được đọc; ghi attribution trong NOTICE nếu chuyển thể hằng số/bảng chỉ số); không dùng mã GPL |
 | 12 Ổn định | ✔ | Không mặt/model thiếu → lỗi có mã; không panic |
 
 ## 2. Thiết kế
 ### 2.1 Vị trí & luồng
-- Crate: `literaw-ai::face` (pre/post, adapter model) — dùng `InferenceService` (M02). Analysis image dựng ở `literaw-pipeline` (CPU/GPU, P11) qua trait `AnalysisSource`.
-- Graph (CHG-001 — spec Q6): node phụ `A01 AnalysisImage` (input: source + orientation + lens profile; sections: `[]`, `geometry.orientation`, `lens.profile`) → `A02 FaceAnalysis` (`NodeKind::Ai`, cache High). N14/N15 và M04 `A03` đọc `A02`. Đổi tham số develop sáng tạo không chạm A01/A02.
+- Crate: `literaw-ai::face` (pre/post, adapter model) — dùng `InferenceService` (M02). Analysis image dựng ở `literaw-core::analysis` (CPU tham chiếu; pyramid P11, `GeomMap` P10), hiện thực trait `AnalysisSource` khai báo trong `literaw-ai::face` — đồ thị crate chỉ cho `literaw-core → literaw-ai` (`tools/check-crate-graph.sh`), nên `literaw-ai::face` không gọi ngược vào core.
+- Graph (P02 Approved, đã merge trong `literaw-core::graph::registry` — spec Q6): node phụ `A01 AnalysisImage` (input: source + orientation + lens profile; sections: `[]`, `geometry.orientation`, `lens.profile`) → `A02 FaceAnalysis` (`NodeKind::Ai`, cache High). N14/N15 và M04 `A03` đọc `A02`. Đổi tham số develop sáng tạo không chạm A01/A02.
 ```mermaid
 flowchart LR
   SRC[Source + pyramid P11] --> A01[A01 AnalysisImage<br/>sRGB8, L_A=2048, auto-exposure]
@@ -37,14 +37,14 @@ flowchart LR
 ```
 
 ### 2.2 Analysis image (A01)
-1. Lấy mức pyramid nhỏ nhất có cạnh dài ≥ `L_A` = 2048 (P11; ảnh nhỏ hơn → dùng nguyên). Không gian: **oriented + lens-corrected, pre-crop** (Q8). Dữ liệu: linear Rec.2020 (DEC-019) với WB as-shot, demosaic chất lượng preview.
+1. Lấy mức pyramid nhỏ nhất có cạnh dài ≥ `L_A` = 2048 (P11; ảnh nhỏ hơn → dùng nguyên). Không gian: **khung O của `GeomMap` P10** = khử méo + orientation, trước phối cảnh/crop (Q8; ánh xạ `oriented_to_source`/`source_to_oriented`, T-P10-08). Dữ liệu: linear Rec.2020 (DEC-019) với WB as-shot, demosaic chất lượng preview.
 2. Phơi sáng tự chuẩn hóa (không đọc slider người dùng): `Y = luminance(rgb)`; `g = clamp(0.18 / median(Y_center), 0.25, 8)` trong đó `median` tính trên vùng trung tâm 60% (bỏ 1% sáng nhất); `rgb' = g·rgb`; highlight nén mềm `x/(1+x)` từ 0,9 để tránh cháy mặt ngược sáng. Lý do: detector nhạy với mặt tối (da ngăm + ngược sáng) — giảm bias.
 3. Rec.2020 → sRGB primaries (ma trận 3×3), gamut clip có chủ đích (Constitution 4.3: chỉ cho ảnh phân tích, ghi rõ), OETF sRGB, lượng tử u8.
-4. `analysis_ctx_hash = blake3(source_fast_hash ‖ orientation ‖ lens_profile_hash ‖ L_A ‖ A01_impl_version)` (độc lập DevelopParams).
+4. `analysis_ctx_hash = blake3(source_fast_hash ‖ orientation ‖ lens_profile_hash ‖ L_A ‖ A01_impl_version)` (độc lập DevelopParams) — dùng nguyên hàm `literaw_core::graph::analysis_ctx_hash` đã merge; khóa A02 = `analysis_key(A02, params_hash(ai.face), ctx, model@version[])` (REQ-P02-26), không chứa provider (DEC-069).
 - Ảnh JPEG/HEIF (không RAW): dùng ảnh decode (đã là display-referred) → chỉ resize + bước 2 nhẹ (gain trên linear hóa sRGB).
 
 ### 2.3 Phát hiện (BlazeFace short-range)
-- **Input** `[1,128,128,3]` NHWC f32 (chuẩn hóa theo metadata — dự kiến [−1,1]; xác minh F03). Letterbox giữ tỉ lệ, pad 0 (đen sau chuẩn hóa), lưu `(scale, pad_x, pad_y)`.
+- **Input** `[1,128,128,3]` NHWC f32, chuẩn hóa [−1,1] = (v − 127,5)/127,5 (F03 đã xác minh). Letterbox giữ tỉ lệ, pad 0 (đen sau chuẩn hóa), lưu `(scale, pad_x, pad_y)`.
 - **Anchors** (SSD, tham số công khai trong graph MediaPipe `face_detection_short_range` — xác minh T-M03-02): `num_layers=4`, `strides=[8,16,16,16]`, `input=128`, `anchor_offset=0.5`, `aspect_ratios=[1.0]`, `fixed_anchor_size=true`, 2 anchor/ô (thêm interpolated scale) → lưới 16×16×2 + 8×8×6 = **896** anchor; anchor `(cx, cy)` ∈ [0,1], w=h=1.
 - **Giải mã** (reg `[1,896,16]`): `cx = reg[0]/128 + a.cx`, `cy = reg[1]/128 + a.cy`, `w = reg[2]/128`, `h = reg[3]/128`; keypoint k (k=0..5): `kx = reg[4+2k]/128 + a.cx`, `ky = reg[5+2k]/128 + a.cy`. Thứ tự keypoint MediaPipe: 0 mắt phải, 1 mắt trái, 2 đỉnh mũi, 3 giữa miệng, 4 tai phải, 5 tai trái (theo góc nhìn chủ thể — xác minh).
 - **Score**: `s = sigmoid(clamp(raw, −100, 100))`; giữ `s ≥ det_threshold` (0,5).
@@ -53,13 +53,13 @@ flowchart LR
   - P1: toàn khung `L_A` → 128² (mặt chiếm ≳ 15% cạnh ngắn).
   - P2: tile 512² trên `L_A`, stride 384 (chồng 25%); ảnh 2048×1365 ⇒ 5×3 = 15 tile. Mặt phát hiện được ≳ 50–60 px trên `L_A` (≈ IOD ≳ 20 px trên `L_A`).
   - P3 (nhóm/không thấy mặt): tile 512² trên mức cạnh 4096 (≈ 10×7 = 70 tile; batch).
-  - **Batch**: export ONNX với batch động (`N`) nếu chuyển đổi cho phép (F03); nếu không, chạy tuần tự. Gộp: ánh xạ hộp về `L_A`, loại hộp có cạnh cách biên tile < 4 px (trừ biên ảnh) khi tồn tại tile khác chứa trọn; NMS toàn cục.
-- Thay thế (Q4): BlazeFace full-range `[1,192,192,3]` (2304 anchor, lưới 48×48) cho P1+P2 nếu được duyệt — giảm số tile.
+  - **Batch**: mặc định chạy tuần tự từng tile (F03 chưa kiểm batch động cho detector); chỉ batch khi `io` của entry lock có chiều batch −1 (T-M03-01). Gộp: ánh xạ hộp về `L_A`, loại hộp có cạnh cách biên tile < 4 px (trừ biên ảnh) khi tồn tại tile khác chứa trọn; NMS toàn cục.
+- Đánh giá (Q4 — `dev_only`, không ship 1.0): BlazeFace full-range `[1,192,192,3]` (2304 anchor, lưới 48×48) cho P1+P2 nếu được duyệt — giảm số tile.
 
 ### 2.4 Landmark (Face Landmarks 478)
 - **ROI** từ phát hiện: tâm = tâm hộp; góc `θ = −atan2(ky1 − ky0, kx1 − kx0)` (đưa đường mắt về nằm ngang; quy ước dấu xác minh); cạnh `s = 1.5·max(w,h)` (pixel `L_A`), vuông.
 - **Lấy mẫu crop 256²**: chọn mức pyramid nhỏ nhất mà `s·(level_scale) ≥ 256` (ảnh 61MP mặt lớn → mức thấp, tránh crop 2000 px rồi thu nhỏ); ma trận affine `M` (xoay + scale + dịch) ánh xạ pixel crop → ảnh; lấy mẫu bilinear sau khi đã chọn mức (hệ số thu nhỏ còn lại ≤ 2× → không cần lọc thêm; > 2× → box prefilter). Biên ngoài ảnh: lặp biên (clamp) — ghi cờ `cut_by_frame` nếu > 10% ROI ngoài ảnh.
-- **Output**: `landmarks [1,1,1,1434]` → 478×(x,y,z) theo pixel crop (z cùng thang x); `presence` logit → sigmoid (REQ-M03-05). (Tên/shape xác minh F03.)
+- **Output** (F03: 3 output): `landmarks [1,1,1,1434]` → 478×(x,y,z) theo pixel crop (z cùng thang x) + 2 flag; flag presence chọn theo tên trong `io` của lock (T-M03-01), áp sigmoid nếu là logit (REQ-M03-05).
 - **Về toạ độ ảnh**: `p_img = M · (x, y, 1)ᵀ`; chuẩn hóa theo kích thước analysis space; `z_img = z · s/256`.
 - **ROI lần 2**: từ landmark: góc theo khóe mắt ngoài hai bên (chỉ số trong `landmark-regions.md`, vd. 33/263 — Q12), tâm = tâm bbox landmark, cạnh = 1.5·max(bbox landmark); nếu tâm lệch > 10% s hoặc |Δθ| > 5° → chạy lại một lần, lấy kết quả lần 2.
 - **Thước đo**: `iod_px` = khoảng cách tâm hai mống mắt (iris center 468 / 473 — Q12) trên **ảnh gốc** (nhân hệ số analysis→gốc); `face_w` = khoảng cách cặp điểm gò má/viền mặt rộng nhất (vùng `cheek_*`); `face_h` = trán (giữa) → cằm.
@@ -94,7 +94,7 @@ flowchart LR
 ## 4. Chiến lược kiểm thử
 | Lớp | Nội dung | TC |
 |---|---|---|
-| Unit | analysis ctx hash độc lập DevelopParams; letterbox/unletterbox nghịch đảo (proptest, lỗi ≤ 1e-4); anchors = reference; decode box/keypoint; weighted NMS (bảng ca); affine ROI ↔ nghịch (proptest); ghép tile (hộp chạm biên); face_id ổn định; pose dấu đúng trên mặt tổng hợp xoay | TC-UNIT-FACE-001…006 |
+| Unit | analysis ctx hash độc lập DevelopParams; letterbox/unletterbox nghịch đảo (proptest, lỗi ≤ 1e-4); anchors = reference; decode box/keypoint; weighted NMS (bảng ca); affine ROI ↔ nghịch (proptest); ghép tile (hộp chạm biên); face_id ổn định; pose dấu đúng trên mặt tổng hợp xoay | TC-UNIT-FACE-001…007 |
 | Golden (accuracy) | NME 34 điểm; recall/FP; nhóm; bias Monk; ổn định độ phân giải | TC-INT-AI-003, TC-GOLD-FACE-001…004 |
 | Integration | model thiếu/bị chặn; cache không tính lại khi kéo slider; xoay → tính lại; ảnh nhóm; không mặt; IPC + kênh nhị phân; riêng tư log/mạng; CPU↔GPU; ghép faceId sau đổi lens; 24 vs 61MP | TC-INT-FACE-001…009 |
 | Perf | §5 theo tier; ảnh nhóm; cache hit | TC-PERF-FACE-001…003 |
@@ -122,11 +122,11 @@ flowchart LR
 1. `cargo run -p literaw-eval -- face --set eval-face-portrait --provider cpu|gpu --precision fp32|fp16` → JSON per-image (hộp, landmark, thời gian) cục bộ.
 2. Chấm: matching hộp–GT bằng IoU ≥ 0,5 (Hungarian); recall/precision theo bucket IOD; NME = mean_i‖p_i − g_i‖ / IOD_gt trên 34 điểm; p95; theo vùng.
 3. Bias: chỉ số theo nhóm Monk; khoảng tin cậy 95% bootstrap (1.000 mẫu, theo người); gate dùng ước lượng điểm, báo CI để quyết định cỡ mẫu.
-4. Báo cáo `reports/bias-m03-<date>.md` + `verification.md`; chặn release nếu vượt ngưỡng (Gate G-AI, `05_IMPLEMENTATION_MASTER_PLAN`).
+4. Báo cáo `reports/bias-m03-<date>.md` + `verification.md`; chặn release nếu chênh recall > 5 điểm % (DEC-031) hoặc một nhóm n ≥ 30 không đạt ngưỡng §5 spec (Gate G-AI, `05_IMPLEMENTATION_MASTER_PLAN`); vượt mục tiêu thiết kế (≤ 2 điểm %, ≤ 0,5% IOD) → issue + QA/PM ký (spec Q10).
 
 ## 6. Rollout
 - Feature flag `face_analysis` đến khi AC-M03-04/05 đạt; trước đó R0x dùng fixture `FaceSet`.
-- Sidecar: không đổi schema cho tới CHG P13 (`face_ref`, Q7); khi có, migration `face_index → face_ref` bằng ghép IoU lúc mở ảnh.
+- Sidecar: v3 (P13 Approved) đã có `face_ref` (Q7); migration `face_index → face_ref` (`legacy:k`) và ghép lúc mở ảnh do P13 (`FaceRefResolver`, T-P13-CHG2-03) dùng `match_faces` của M03.
 - Cache AI version theo `A01/A02 impl_version`; đổi thuật toán → miss có chủ đích.
 
 ## 7. Rủi ro & spike
