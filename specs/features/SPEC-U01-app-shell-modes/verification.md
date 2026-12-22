@@ -13,7 +13,7 @@ date:
 |---|---|---|---|---|
 | AC-U01-01 | REQ-U01-01, -22 | TC-E2E-021, TC-E2E-013, TC-UNIT-SHELL-001 | TC-UNIT-SHELL-001 đạt (jsdom: 6 landmark vi/en, F6, axe; không đo tương phản/focus ring thật); TC-E2E chưa chạy | T-U01-02, `ui/tests/shell/appShell.test.ts` |
 | AC-U01-02 | REQ-U01-02 | TC-E2E-014, TC-E2E-SHELL-001 | Chưa chạy | |
-| AC-U01-03 | REQ-U01-03 | TC-PERF-SHELL-001, TC-E2E-SHELL-002 | Chưa chạy | |
+| AC-U01-03 | REQ-U01-03 | TC-PERF-SHELL-001, TC-E2E-SHELL-002 | Một phần (jsdom): giữ DOM, hidden+inert, khung đo TC-PERF-SHELL-001 đạt; chưa chạy browser mode, chưa đo layout/paint, sessionId và vị trí cuộn thật (T-U01-14) | T-U01-06, `ui/tests/shell/topBar.test.ts` |
 | AC-U01-04 | REQ-U01-04, -05 | TC-UNIT-UI-003, TC-UNIT-SHELL-002 | Một phần: bảng hiển thị 3 chế độ đạt (vitest, `ui/tests/shell/panels.test.ts`); mock IPC 0 command/0 event và đo ≤ 100 ms chưa chạy | T-U01-03 |
 | AC-U01-05 | REQ-U01-06 | TC-UNIT-SHELL-003, TC-E2E-009 | TC-UNIT-SHELL-003 đạt ở mức registry (6 ≤ 8; 9 control được đếm đúng); đếm trên registry thật và E2E chưa chạy | T-U01-03 |
 | AC-U01-06 | REQ-U01-07 | TC-UNIT-SHELL-004, TC-E2E-009 | Chưa chạy | |
@@ -24,10 +24,10 @@ date:
 | AC-U01-11 | REQ-U01-13 | TC-UNIT-SHELL-009, TC-UNIT-UI-004 | Chưa chạy | |
 | AC-U01-12 | REQ-U01-14, -15 | TC-E2E-SHELL-005, TC-E2E-018, TC-UNIT-SHELL-014 | Chưa chạy | |
 | AC-U01-13 | REQ-U01-16 | TC-UNIT-SHELL-010, TC-E2E-SHELL-001 | TC-UNIT-SHELL-010 đạt (áp token; `settings_set` chưa có, E2E chưa chạy) | T-U01-02, `ui/tests/shell/theme.test.ts` |
-| AC-U01-14 | REQ-U01-17 | TC-E2E-002, TC-PERF-I18N-001 | Chưa chạy | |
+| AC-U01-14 | REQ-U01-17 | TC-E2E-002, TC-PERF-I18N-001 | Một phần (jsdom): Ctrl+Alt+L đổi chuỗi thanh trên khi menu đang mở; bảng phím tắt, đo ≤ 200 ms, TC-E2E-002 chưa chạy | T-U01-06, `ui/tests/shell/topBar.test.ts` |
 | AC-U01-15 | REQ-U01-18, -19 | TC-UNIT-SHELL-011, TC-E2E-012 | Chưa chạy | |
 | AC-U01-16 | REQ-U01-20 | TC-UNIT-SHELL-012 | TC-UNIT-SHELL-012 đạt (jsdom, fake timers); host chưa mount trong `AppShell` | T-U01-08 (PR #218), `ui/tests/shell/hosts.test.ts` |
-| AC-U01-17 | REQ-U01-21 | TC-UNIT-SHELL-013, TC-E2E-003 | Chưa chạy | |
+| AC-U01-17 | REQ-U01-21 | TC-UNIT-SHELL-013, TC-E2E-003 | TC-UNIT-SHELL-013 đạt cho thanh trên (help key đủ 4 trường vi/en, i18n:check 0 lỗi, lint require-help-key); TC-E2E-003 chưa chạy | T-U01-06, `ui/tests/shell/topBar.test.ts` |
 | AC-U01-18 | REQ-U01-23, -26 | TC-PERF-SHELL-002, TC-PERF-SHELL-003 | Chưa chạy | |
 | AC-U01-19 | REQ-U01-24 | TC-E2E-006, TC-E2E-SHELL-006, TC-UNIT-SHELL-015 | Chưa chạy | |
 | AC-U01-20 | REQ-U01-25 | TC-INT-IPC-010, TC-E2E-SHELL-007 | Chưa chạy | |
