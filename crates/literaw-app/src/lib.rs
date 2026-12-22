@@ -2,3 +2,4 @@
 pub mod export;
 pub mod ipc;
 pub mod session;
+pub mod shell;

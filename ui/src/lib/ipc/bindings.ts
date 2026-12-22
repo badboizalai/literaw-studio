@@ -30,6 +30,13 @@ export const commands = {
 	 */
 	appGetState: (options?: InvokeOptions) => typedError<AppState, IpcError_Serialize>(__TAURI_INVOKE("app_get_state", undefined, options)),
 	/**
+	 * Memory used by the app, polled by the status bar at most once per second.
+	 * 
+	 * # Errors
+	 * `E_UNKNOWN` when the OS does not report process memory.
+	 */
+	appGetMemory: (options?: InvokeOptions) => typedError<AppMemory_Serialize, IpcError_Serialize>(__TAURI_INVOKE("app_get_memory", undefined, options)),
+	/**
 	 * Cancels an active or queued job via its `CancellationToken` (REQ-F04-11).
 	 * 
 	 * # Errors
@@ -198,6 +205,22 @@ export type AppInfo_Serialize = {
 /**  Emitted when the active UI locale changes (SPEC-F05). */
 export type AppLocaleChanged = {
 	locale: string,
+};
+
+export type AppMemory = AppMemory_Serialize | AppMemory_Deserialize;
+
+export type AppMemory_Deserialize = {
+	/**  Host process. */
+	workingSetMb: number,
+	/**  Sum over child processes; `None` when there is none. */
+	webviewMb?: number | null,
+};
+
+export type AppMemory_Serialize = {
+	/**  Host process. */
+	workingSetMb: number,
+	/**  Sum over child processes; `None` when there is none. */
+	webviewMb: number | null,
 };
 
 export type AppState = {

@@ -669,6 +669,32 @@
         "tooltip_long": "Simulates the photo in the target colour space (sRGB, Adobe RGB, a printer). When to use: Before exporting for print or sending to a lab. Typical values: sRGB for web/social; printer profile supplied by the lab. Watch out: An uncalibrated monitor can mislead you.",
         "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
       }
+    },
+    "status": {
+      "zoom": {
+        "label": "Zoom level",
+        "tooltip_short": "Current magnification of the photo.",
+        "tooltip_long": "Shows the scale the photo is displayed at. When to use: Before judging sharpness, noise or skin detail. Typical values: 100% to inspect detail, fit to check composition. Watch out: Below 100% a photo can look sharper than it is.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "gpu": {
+        "label": "Graphics card",
+        "tooltip_short": "The processor rendering your photo.",
+        "tooltip_long": "Shows the graphics card name, CPU when none is suitable, or degraded after a card problem. When to use: When the app is slower than usual. Typical values: The name of your graphics card. Watch out: In CPU or degraded mode, preview and export are slower.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+      },
+      "memory": {
+        "label": "Memory",
+        "tooltip_short": "Memory the app is using.",
+        "tooltip_long": "Total memory of the app and its child processes, updated every second. When to use: When the computer feels slow or you work on many large photos. Typical values: Depends on the size and number of open photos. Watch out: A persistently high figure may come from large photos; close other apps if memory is full.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+      },
+      "jobs": {
+        "label": "Background tasks",
+        "tooltip_short": "Running tasks and their progress.",
+        "tooltip_long": "Counts background work such as exporting or folder scanning, with the progress of the latest update. When to use: While waiting for a batch export. Typical values: 0 when the app is idle. Watch out: Closing the app before a task ends may leave it unfinished.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
     }
   },
   "retouch": {
@@ -1480,7 +1506,11 @@
       "loading": "Loading...",
       "ready": "Ready",
       "gpu": "GPU: {name}",
-      "memory": "Memory: {mb} MB"
+      "memory": "Memory: {mb} MB",
+      "zoom": "Zoom: {value}%",
+      "gpu_degraded": "degraded",
+      "jobs": "Background tasks: {count}",
+      "jobs_progress": "Background tasks: {count} · {done}/{total}"
     },
     "shell": {
       "region": {
@@ -1521,7 +1551,16 @@
         "print": "Print",
         "scope_global": "Global"
       },
-      "coming_soon": "This feature is not available yet."
+      "coming_soon": "This feature is not available yet.",
+      "degraded": {
+        "gpu_lost": "Lost the graphics card. The app switched to degraded mode.",
+        "cpu_fallback": "Processing on the CPU, so editing will be slower.",
+        "low_memory": "Memory is running low. Preview quality is reduced.",
+        "gpu_switch": "Switching to another graphics card.",
+        "lut_missing": "A LUT file is missing, so the photo is shown without it.",
+        "ai_unavailable": "AI denoise is unavailable. The standard denoise is used.",
+        "no_gpu": "No suitable graphics card found. The app is running on the CPU."
+      }
     },
     "nav": {
       "library": {
