@@ -9,8 +9,10 @@ permissions:
 jobs:
   win-nsis-smoke:
     runs-on: windows-latest
+    env: { LIBRAW_NO_EXTERNAL: "1" }   # no zlib/libjpeg on the runner, same as pr.yml win-smoke
     steps:
       - uses: actions/checkout@v7
+        with: { submodules: true }   # third_party/libraw for literaw-raw-sys vendored build (T-F01-04)
       - run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
       - uses: pnpm/action-setup@v6
