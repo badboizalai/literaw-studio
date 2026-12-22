@@ -2,6 +2,7 @@
 
 use crate::ColorError;
 use crate::cat::bradford_xy;
+use crate::drt::{self, DRT_V1};
 use crate::primaries::{D50_XY, D65_XY, Mat3, REC2020, Vec3, mat_mul, mat_vec};
 
 /// CIEDE2000 (Sharma, Wu, Dalal 2005, kL = kC = kH = 1). Inputs are CIE Lab `[L, a, b]`.
@@ -105,8 +106,70 @@ impl Mt0 {
 
     /// Lab D50 of a linear Rec.2020 working value scaled by exposure factor `k`.
     pub fn lab(&self, x_work: [f32; 3], k: f32) -> Vec3 {
-        let v = x_work.map(|c| f64::from(c) * f64::from(k));
+        self.lab_display(x_work.map(|c| f64::from(c) * f64::from(k)))
+    }
+
+    /// MT-1: `Lab_D50( CAT · M_R2020→XYZ · DRT_v1(x) )`, no sRGB clip.
+    pub fn mt1(&self, x_work: [f32; 3]) -> Vec3 {
+        self.lab_display(drt::forward(x_work, &DRT_V1).map(f64::from))
+    }
+
+    /// MT-1cam: camera-native × `wb_as_shot`, then `cam_to_work`, then MT-1.
+    #[allow(clippy::cast_possible_truncation)] // f32 pixel pipeline, as in drt.rs
+    pub fn mt1_cam(&self, rgb_cam: [f32; 3], wb_as_shot: [f32; 3], cam_to_work: &Mat3) -> Vec3 {
+        let cam = std::array::from_fn(|i| f64::from(rgb_cam[i] * wb_as_shot[i]));
+        let work = mat_vec(cam_to_work, cam).map(|c| c as f32);
+        self.mt1(work)
+    }
+
+    fn lab_display(&self, v: Vec3) -> Vec3 {
         xyz_to_lab(mat_vec(&self.to_xyz_d50, v), self.white_d50)
+    }
+}
+
+/// ΔE2000 distribution over pixel pairs (`image_stats`). `count == 0` means no pixel was compared.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DeStats {
+    pub mean: f64,
+    pub p95: f64,
+    pub p99: f64,
+    pub max: f64,
+    pub count: usize,
+}
+
+/// ΔE2000 stats over `a[i]` vs `b[i]`, only where `mask[i]` is true (all pixels when `None`).
+/// Percentiles are nearest-rank.
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    clippy::cast_possible_truncation
+)] // pixel counts ≪ 2^52
+pub fn image_stats(a: &[Vec3], b: &[Vec3], mask: Option<&[bool]>) -> DeStats {
+    let mut d: Vec<f64> = a
+        .iter()
+        .zip(b)
+        .enumerate()
+        .filter(|(i, _)| mask.is_none_or(|m| m[*i]))
+        .map(|(_, (p, q))| delta_e_2000(*p, *q))
+        .collect();
+    d.sort_by(f64::total_cmp);
+    let n = d.len();
+    if n == 0 {
+        return DeStats {
+            mean: 0.0,
+            p95: 0.0,
+            p99: 0.0,
+            max: 0.0,
+            count: 0,
+        };
+    }
+    let pct = |p: f64| d[((p * n as f64).ceil() as usize).clamp(1, n) - 1];
+    DeStats {
+        mean: d.iter().sum::<f64>() / n as f64,
+        p95: pct(0.95),
+        p99: pct(0.99),
+        max: d[n - 1],
+        count: n,
     }
 }
 
@@ -223,6 +286,59 @@ mod tests {
         ] {
             let lab = m.lab(v, 1.0);
             assert!(lab.iter().all(|c| c.is_finite()), "{v:?} -> {lab:?}");
+            let lab = m.mt1(v);
+            assert!(lab.iter().all(|c| c.is_finite()), "mt1 {v:?} -> {lab:?}");
         }
+    }
+
+    // TC-UNIT-COLOR-022 (MT-1): neutral 0.18 through DRT v1 → L* 49.5 ± 1.5, a*/b* ≈ 0.
+    #[test]
+    fn mt1_grey_018_is_l_49_5() {
+        let m = Mt0::new().unwrap();
+        let lab = m.mt1([0.18; 3]);
+        assert!(
+            (lab[0] - 49.5).abs() < 1.5 && lab[1].abs() < 1e-2 && lab[2].abs() < 1e-2,
+            "{lab:?}"
+        );
+    }
+
+    // TC-UNIT-COLOR-022 (MT-1cam): identity WB and camera matrix reduce to MT-1.
+    #[test]
+    fn mt1_cam_identity_equals_mt1() {
+        let m = Mt0::new().unwrap();
+        let id: Mat3 = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+        let v = [0.2, 0.3, 0.1];
+        let a = m.mt1_cam(v, [1.0; 3], &id);
+        assert!(delta_e_2000(a, m.mt1(v)) < 1e-6);
+    }
+
+    // TC-UNIT-COLOR-022 (stats self-test): percentiles and mean match a directly computed ΔE list.
+    #[test]
+    fn image_stats_self_test() {
+        let a: Vec<Vec3> = (0..100).map(|_| [50.0, 0.0, 0.0]).collect();
+        let b: Vec<Vec3> = (0..100)
+            .map(|i| [50.0 + f64::from(i) * 0.1, 0.0, 0.0])
+            .collect();
+        let mut want: Vec<f64> = a
+            .iter()
+            .zip(&b)
+            .map(|(p, q)| delta_e_2000(*p, *q))
+            .collect();
+        want.sort_by(f64::total_cmp);
+        let s = image_stats(&a, &b, None);
+        assert_eq!(s.count, 100);
+        assert!((s.p95 - want[94]).abs() < 1e-12 && (s.p99 - want[98]).abs() < 1e-12);
+        assert!((s.max - want[99]).abs() < 1e-12);
+        assert!((s.mean - want.iter().sum::<f64>() / 100.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn image_stats_mask_and_empty() {
+        let a = [[50.0, 0.0, 0.0], [50.0, 0.0, 0.0]];
+        let b = [[60.0, 0.0, 0.0], [50.0, 0.0, 0.0]];
+        let s = image_stats(&a, &b, Some(&[false, true]));
+        assert_eq!(s.count, 1);
+        assert!(s.max < 1e-12);
+        assert_eq!(image_stats(&a, &b, Some(&[false; 2])).count, 0);
     }
 }
