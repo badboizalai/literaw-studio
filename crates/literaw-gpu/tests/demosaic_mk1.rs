@@ -84,10 +84,10 @@ fn gpu_m1(device: &wgpu::Device, queue: &wgpu::Queue, raw: &RawMosaic<'_>) -> Ve
         panic!("cần X-Trans");
     };
     let (n01, mk) = (Normalize::new(device), Markesteijn::new(device));
-    let t = xtrans_tables(cfa, 1).expect("tables");
-    let (py, px) = t.halfsize_phase;
+    let table = xtrans_tables(cfa, 1).expect("tables");
+    let (py, px) = table.halfsize_phase;
     let tables = mk
-        .upload_tables(device, [t.n_dirs, py.into(), px.into(), 0], &t.taps)
+        .upload_tables(device, [table.n_dirs, py.into(), px.into(), 0], &table.taps)
         .expect("upload tables");
     let n = raw.width;
     let mosaic = n01
@@ -96,9 +96,9 @@ fn gpu_m1(device: &wgpu::Device, queue: &wgpu::Queue, raw: &RawMosaic<'_>) -> Ve
     let tile = TilePlan::new(n, n, full(n), 0, HALO_M1, raw.cfa).tiles[0];
     let p = params(raw, &tile);
     let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-    let m = n01.encode(device, &mut enc, &mosaic, &p).expect("n01");
+    let norm = n01.encode(device, &mut enc, &mosaic, &p).expect("n01");
     let rgb = mk
-        .encode_m1(device, &mut enc, &m, &p, &ALGO, &tables)
+        .encode_m1(device, &mut enc, &norm, &p, &ALGO, &tables)
         .expect("m1");
     queue.submit([enc.finish()]);
     let px = readback(device, queue, &rgb);
@@ -144,7 +144,8 @@ fn m1_gpu_matches_cpu() {
     ];
     for (name, rgb) in &charts {
         for phase in [0, 3] {
-            let cfa = XTRANS.shifted(phase, phase);
+            // Dịch (0, 3) đổi chỗ R/B; dịch (3, 3) cho lại đúng pattern cũ.
+            let cfa = XTRANS.shifted(0, phase);
             let mosaic = to_mosaic(rgb, n, &cfa);
             let raw = raw(&mosaic, n, &cfa);
             let lab = |v: Vec<[f32; 3]>| v.into_iter().map(|p| mt.mt1(p)).collect::<Vec<_>>();
