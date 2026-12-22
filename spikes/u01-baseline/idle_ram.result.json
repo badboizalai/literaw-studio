@@ -1,0 +1,44 @@
+{
+    "tc":  "TC-PERF-SHELL-BASELINE",
+    "exe":  "C:\\Users\\Admin\\Project\\target-win\\release\\literaw-app.exe",
+    "exe_sha256":  "E4DD092667957981CA67A6630AE1C9E40B5E733F3D086AA9C00902D1A6B63988",
+    "os":  "Microsoft Windows 11 Pro",
+    "os_build":  "26300",
+    "cpu":  "AMD Ryzen 9 9950X3D 16-Core Processor          ",
+    "ram_gb":  31.1,
+    "webview2_ver":  "159.0.4402.72",
+    "runs":  [
+                 {
+                     "kind":  "cold",
+                     "window_visible_ms":  72,
+                     "window_visible_ok":  true,
+                     "idle_seconds":  60,
+                     "working_set_total_mb":  360.3,
+                     "process_count":  7
+                 },
+                 {
+                     "kind":  "cold",
+                     "window_visible_ms":  37,
+                     "window_visible_ok":  true,
+                     "idle_seconds":  60,
+                     "working_set_total_mb":  354.3,
+                     "process_count":  7
+                 },
+                 {
+                     "kind":  "warm",
+                     "window_visible_ms":  35,
+                     "window_visible_ok":  true,
+                     "idle_seconds":  60,
+                     "working_set_total_mb":  360.1,
+                     "process_count":  7
+                 },
+                 {
+                     "kind":  "warm",
+                     "window_visible_ms":  29,
+                     "window_visible_ok":  true,
+                     "idle_seconds":  60,
+                     "working_set_total_mb":  361.5,
+                     "process_count":  7
+                 }
+             ]
+}

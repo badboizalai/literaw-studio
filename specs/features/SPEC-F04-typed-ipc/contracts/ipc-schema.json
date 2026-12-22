@@ -30,6 +30,43 @@
       ],
       "name": "job_cancel",
       "returns": true
+    },
+    {
+      "args": [
+        "id",
+        "path"
+      ],
+      "name": "look_export_cube",
+      "returns": true
+    },
+    {
+      "args": [
+        "path",
+        "inputSpace"
+      ],
+      "name": "look_import_lut",
+      "returns": true
+    },
+    {
+      "args": [
+        "bytes",
+        "name",
+        "inputSpace"
+      ],
+      "name": "look_import_lut_bytes",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "look_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "id"
+      ],
+      "name": "look_remove",
+      "returns": true
     }
   ],
   "errorCodes": [
