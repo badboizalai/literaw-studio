@@ -52,7 +52,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-UNIT-HELP-003, TC-UNIT-HELP-005
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Một phần (PR #250; `content.ts` + `HelpTipBody` xong; nối vào `HelpContent.svelte` chờ duyệt CHG-0036)
 
 ## T-U05-05 — Tầng 3: nút "Xem hướng dẫn", F1 lần hai, fallback anchor
 - **Refs:** REQ-U05-09, REQ-U05-17, AC-U05-08, AC-U05-12
