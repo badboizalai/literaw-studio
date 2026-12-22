@@ -75,7 +75,7 @@ pub fn parse_iim(data: &[u8]) -> IptcFields {
 }
 
 /// `ESC % G` → UTF-8; ngược lại thử UTF-8 rồi Latin-1. Kết quả NFC.
-fn decode(value: &[u8], utf8_charset: bool) -> String {
+pub(crate) fn decode(value: &[u8], utf8_charset: bool) -> String {
     let s = if utf8_charset {
         String::from_utf8_lossy(value).into_owned()
     } else {

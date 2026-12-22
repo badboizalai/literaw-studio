@@ -107,7 +107,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-RAW-003, TC-UNIT-RAW-016 (serialize ↔ `raw-meta.schema.json` validate)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done
 
 ## T-P01-11 — Parser IPTC IIM tối thiểu (charset, giới hạn, NFC)
 - **Refs:** REQ-P01-07

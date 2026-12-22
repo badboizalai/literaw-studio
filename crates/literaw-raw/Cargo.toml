@@ -11,22 +11,26 @@ publish.workspace = true
 blake3 = "1"
 # NFC for IPTC strings; already in the lockfile through literaw-io.
 icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
+# EXIF/GPS of TIFF-based RAW (BOM #2).
+kamadak-exif = "0.6"
+# `fstatfs` (Linux) and `localtime` for LibRaw's capture timestamp.
+libc = "0.2"
 literaw-raw-sys = { workspace = true }
 memmap2 = "0.9"
+serde = { workspace = true }
 thiserror = { workspace = true }
 tokio-util = "0.7"
 # shortcut: SIMD off (no NASM on this box, so default require-simd fails); bitmap previews are rare, enable require-simd once NASM is in CI.
 turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
-
-[target.'cfg(target_os = "linux")'.dependencies]
-libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
 criterion = "0.8"
+jsonschema = { version = "0.66", default-features = false }
 proptest = "1"
+serde_json = { workspace = true }
 tempfile = "3"
 
 [[bench]]
