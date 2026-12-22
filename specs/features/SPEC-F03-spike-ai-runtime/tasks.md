@@ -104,6 +104,6 @@ flowchart LR
 - **Routing:** model=opus · effort=high · agent=spec-writer; duyệt: Tech Lead + AI Eng (human), Legal cho phần license
 - **Test trước:** —
 - **DoD:**
-  - [ ] Mọi ô Gate có số hoặc "không kết luận" + lý do
-  - [ ] PR tài liệu vào `main` không chứa mã spike/model/ảnh
-- **Trạng thái:** Draft: verification.md + ADR-013 (đề xuất); quyết định chưa chốt vì thiếu số Windows/GPU
+  - [x] Mọi ô Gate có số hoặc "không kết luận" + lý do
+  - [x] PR tài liệu vào `main` không chứa mã spike/model/ảnh
+- **Trạng thái:** Done (PR #169) (`report.md` ma trận có điểm O1 360 / O2 320 / O3 425 / O4 395; ADR-013 cập nhật số đo; Gate GPU M-I/M-B/M-A/M-10 KKL do BLK-007 → mặc định O3 CPU fp32 tới V-Q8)
