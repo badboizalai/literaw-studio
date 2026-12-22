@@ -17,6 +17,8 @@ wgpu = "31"
 naga = { version = "31", features = ["wgsl-in"] }
 # Tham chiếu CPU cho test parity (T-P09-07); vòng dev-dep được cargo cho phép.
 literaw-core = { workspace = true }
+# SYN-CHART cho parity demosaic (T-P03-11).
+golden-gen = { path = "../../tools/golden-gen" }
 
 [lints]
 workspace = true
