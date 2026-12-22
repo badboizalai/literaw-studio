@@ -18,7 +18,7 @@ date:
 | AC-P11-05 | REQ-P11-06 | TC-UNIT-PIPE-005, TC-UNIT-PYR-002 | Đạt | T-P11-03: `cargo test -p literaw-core --test level_table` 4/4 (bảng 99 hàng lưới + bảng tay; WSL, llvmpipe không dùng) |
 | AC-P11-06 | REQ-P11-07, -08 | TC-PERF-PYR-003, TC-INT-PYR-002 | Chưa chạy | |
 | AC-P11-07 | REQ-P11-09 | TC-INT-PYR-003 | Chưa chạy | |
-| AC-P11-08 | REQ-P11-10 | TC-UNIT-PYR-003, TC-INT-PYR-004 | Chưa chạy | |
+| AC-P11-08 | REQ-P11-10 | TC-UNIT-PYR-003, TC-INT-PYR-004 | Đạt một phần | T-P11-06: `cargo test -p literaw-core --test memory_budget` 7/7 + `--lib memory` 2/2 trên WSL và Windows (RTX 5070 Ti: DXGI đọc được VRAM). Allocator report ±5 % mới đo trên 4 buffer thử; cấp phát thật của pipeline chưa đi qua ledger |
 | AC-P11-09 | REQ-P11-11 | TC-INT-PIPE-015, TC-INT-PYR-005 | Chưa chạy | |
 | AC-P11-10 | REQ-P11-12 | TC-INT-PYR-006 | Chưa chạy | |
 | AC-P11-11 | REQ-P11-13 | TC-PERF-PYR-004, TC-UNIT-PYR-004 | Chưa chạy | |

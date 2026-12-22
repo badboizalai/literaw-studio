@@ -22,4 +22,4 @@ pub use path_map::PathToNodeMap;
 pub use registry::{
     CacheClass, NODE_REGISTRY, NodeDesc, NodeId, NodeKind, NodeRegistry, default_registry,
 };
-pub use scheduler::{Job, RenderRequest, RenderScheduler};
+pub use scheduler::{Job, LOW_MEMORY, RenderRequest, RenderScheduler, render_degrading};

@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P06-01 | REQ-P06-01, -02 | TC-UNIT-CRV-001 | Chưa chạy | |
+| AC-P06-01 | REQ-P06-01, -02 | TC-UNIT-CRV-001 | Đạt (CHG-0026) | `cargo test -p literaw-color curvespace`: 6 đạt; 1e-5 khi max(M_in·x) ≤ 16, 1e-4 phần còn lại |
 | AC-P06-02 | REQ-P06-03 | TC-UNIT-CURVE-001, -002, -003, -004 | Chưa chạy | |
 | AC-P06-03 | REQ-P06-04 | TC-UNIT-CURVE-005, TC-UNIT-CRV-002 | Chưa chạy | |
 | AC-P06-04 | REQ-P06-05 | TC-UNIT-CRV-003 | Chưa chạy | |

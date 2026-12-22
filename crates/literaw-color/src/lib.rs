@@ -11,6 +11,7 @@
 
 pub mod cat;
 pub mod cct;
+pub mod curvespace;
 pub mod dcp;
 pub mod dng;
 pub mod drt;

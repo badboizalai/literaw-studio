@@ -11,7 +11,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-U03-01 | REQ-U03-01, -02, -03 | TC-UNIT-DEVUI-001, TC-UNIT-DEVUI-002 | Chưa chạy | |
+| AC-U03-01 | REQ-U03-01, -02, -03 | TC-UNIT-DEVUI-001, TC-UNIT-DEVUI-002 | Một phần: TC-UNIT-DEVUI-002 xanh (T-U03-04: `vitest run` plugin 123/123); TC-UNIT-DEVUI-001 chưa (T-U03-01) | `tools/eslint-plugin-literaw/tests/no-param-literal.test.ts` (PR #164) |
 | AC-U03-02 | REQ-U03-01 | TC-UNIT-DEVUI-003 | Chưa chạy | |
 | AC-U03-03 | REQ-U03-04, -05 | TC-UNIT-UI-002, TC-UNIT-DEVUI-004, TC-PERF-DEVUI-001 | Chưa chạy | |
 | AC-U03-04 | REQ-U03-05 | TC-PERF-DEVUI-002, TC-PERF-PIPE-002 | Chưa chạy | |

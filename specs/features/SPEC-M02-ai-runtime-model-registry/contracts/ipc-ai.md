@@ -3,7 +3,7 @@
 | Mục | Nội dung |
 |---|---|
 | Mục đích | Chốt command/event/settings/lỗi của nhóm `ai_*` cho runtime, đối chiếu `07-engineering/05_API_CONTRACTS.md` §9 và SPEC-F04 |
-| Trạng thái | Draft — khác biệt với 05_API_CONTRACTS ghi ở cột "Thay đổi" (CHG đề xuất, spec Q13) |
+| Trạng thái | Approved (CHG-0029) — khác biệt với 05_API_CONTRACTS ghi ở cột "Thay đổi" (đồng bộ tài liệu ở đợt sync sau; spec Q13) |
 | Quy ước | tauri-specta (REQ-F04-01), payload camelCase, command ≤ 64 KB, event ≤ 16 KB (REQ-F04-08), lỗi `IpcError` + `common.error.<code_snake>` (DEC-011) |
 
 ## 1. Commands
@@ -11,11 +11,11 @@
 |---|---|---|---|---|
 | `ai_models_list` | – | `ModelStatusDto[]` = `{id, task, version, sizeBytes, state:'absent'\|'downloading'\|'ready'\|'update'\|'revoked'\|'blocked', precision:('fp32'\|'fp16')[], licenses:{code, weights, dataset}, attribution, bundled}` | – | thêm `revoked`, `blocked`, `licenses` 3 lớp, `bundled` |
 | `ai_model_ensure` | `{modelId}` | `{state}`; nếu absent → event `ai://model-required` | `E_MODEL_REQUIRED`, `E_AI_FAILED{reason:'license_gate'\|'revoked'}` | như cũ |
-| `ai_model_download` | `{modelId}` | `{jobId}` (≤ 20 ms) → `job://progress{kind:'model_download', modelId, done, total, bps}` → terminal `job://done`\|`job://failed`\|`job://cancelled` → `ai://model-ready` | `E_MODEL_DOWNLOAD{reason}`, `E_NETWORK_OFF`, `E_MODEL_INTEGRITY` | tiến trình qua `job://*` thay `ai://download-progress` |
-| `ai_model_cancel` | `{jobId}` | `{}` | – | dùng `job_cancel` chung (F04) — giữ alias |
+| `ai_model_download` | `{modelId}` | `{jobId}` (≤ 20 ms) → `job://progress{kind:'download', done, total, etaS?, current: modelId}` (`done`/`total` = byte; JobKind đóng REQ-F04-21, payload F04 không thêm trường) → terminal `job://done`\|`job://failed`\|`job://cancelled` → `ai://model-ready` | `E_MODEL_DOWNLOAD{reason}`, `E_NETWORK_OFF`, `E_MODEL_INTEGRITY` | tiến trình qua `job://*` thay `ai://download-progress` |
+| ~~`ai_model_cancel`~~ | – | – | – | bỏ: hủy tải dùng `job_cancel{jobId}` chung (REQ-F04-11), không alias |
 | `ai_model_delete` | `{modelId}` | `{freedBytes}` | `E_AI_FAILED{reason:'bundled'}` (không xóa model bundled) | thêm output |
 | `ai_model_import_offline` | `{path}` (đã chọn qua dialog) | `{modelIds[]}` | `E_MODEL_INTEGRITY`, `E_INVALID_ARG` | trả mảng |
-| `ai_get_runtime` | – | `{initialized, provider:'directml'\|'winml'\|'cpu'\|null, adapter:{name, vramMb, integrated}?, vramBudgetMb?, loaded:string[], degraded:boolean, health:{badConfigs:number}}` | – | thêm `initialized`, `degraded`, `winml` |
+| `ai_get_runtime` | – | `{initialized, provider:'directml'\|'cpu'\|null, adapter:{name, vramMb, integrated}?, vramBudgetMb?, loaded:string[], degraded:boolean, health:{badConfigs:number}}` | – | thêm `initialized`, `degraded` (không `winml` — ADR-013) |
 | `ai_list_adapters` | – | `{luidHash, name, vramMb, integrated, blocked:boolean, blockReason?}[]` | – | mới (FR-176) |
 | `ai_reset_health` | – | `{}` (xóa `ai-health.json`, "Thử lại GPU") | – | mới |
 | `ai_cache_purge` | – | `{freedBytes}` ("Xóa dữ liệu phân tích khuôn mặt") | – | mới (BLK-011) |
@@ -28,8 +28,8 @@
 | `ai://model-required` | `{modelId, sizeBytes, license:{code, weights, dataset}, attribution, offline:boolean}` | theo yêu cầu | UI mở dialog đồng ý (REQ-M02-06) |
 | `ai://model-ready` | `{modelId, version}` | 1/lần tải/nhập | |
 | `ai://model-state` | `{modelId, state}` | theo thay đổi | mới — revoked/blocked/update |
-| `ai://runtime-changed` | `{provider, adapterName?, reason:'init'\|'user'\|'cpu_fallback'\|'fp32_fallback'\|'device_lost', modelId?}` | ≤ 1/model/phiên cho fallback | mới; UI hiện toast một lần (REQ-M02-13). Tương đương `dev://degraded{reason:'ai_cpu_fallback'}` cho session — chỉ phát một trong hai (đề xuất `ai://`) |
-| `job://progress` `kind:'model_download'` | F04 + `{modelId, bps}` | ≤ 10/s | thay `ai://download-progress` |
+| `ai://runtime-changed` | `{provider, adapterName?, reason:'init'\|'user'\|'cpu_fallback'\|'fp32_fallback'\|'device_lost', modelId?}` | ≤ 1/model/phiên cho fallback | mới; UI hiện toast một lần (REQ-M02-13). Namespace `ai://*` do F04 `events.md` dành cho M02; tiến trình dài vẫn qua `job://*` (DEC-030). Khác `dev://degraded{reason:'ai_cpu_fallback'}` (theo phiên, do P02 phát khi ủy quyền VRAM — REQ-P02-29): M02 không phát `dev://*` |
+| `job://progress` `kind:'download'` | F04 `{jobId, kind, done, total, etaS?, current: modelId}` | ≤ 10/s | thay `ai://download-progress` (DEC-030); tốc độ do UI suy từ `done` |
 
 ## 3. Mapping lỗi (AiError → IpcError)
 | AiError | ErrorCode | messageKey | params |
