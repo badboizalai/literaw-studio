@@ -117,7 +117,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-SIDE-013 (qua session), TC-PERF-SIDE-002
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #244)
 
 ## T-P13-12 — Khóa mềm `.lock` + heartbeat + tiếp quản
 - **Refs:** REQ-P13-15, AC-P13-12
