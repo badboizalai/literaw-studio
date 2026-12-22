@@ -25,6 +25,7 @@ tauri-specta = { workspace = true }
 specta = { workspace = true }
 specta-typescript = { workspace = true }
 schemars = { workspace = true }
+literaw-color = { workspace = true }
 literaw-core = { workspace = true }
 literaw-io = { workspace = true }
 literaw-preset = { workspace = true }

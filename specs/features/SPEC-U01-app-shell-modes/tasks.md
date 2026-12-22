@@ -21,7 +21,7 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **DoD:**
   - [ ] Số đo ghi vào verification §2 kèm máy/driver/WebView2 build
   - [ ] Không merge vào `main`
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #180)
 
 ## T-U01-02 — `AppShell` 6 vùng + landmark + skeleton + theme token
 - **Refs:** REQ-U01-01, REQ-U01-16, REQ-U01-22, AC-U01-01, AC-U01-13, IMP-UI-001
