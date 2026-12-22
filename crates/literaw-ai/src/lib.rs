@@ -8,3 +8,7 @@
 /// assert_eq!(literaw_ai::CRATE_NAME, "literaw-ai");
 /// ```
 pub const CRATE_NAME: &str = "literaw-ai";
+
+pub mod face {
+    pub mod regions;
+}
