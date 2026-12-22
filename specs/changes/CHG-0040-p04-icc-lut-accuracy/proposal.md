@@ -2,7 +2,7 @@
 id: CHG-0040
 title: Ngưỡng ΔE00 của LUT ICC (REQ-P04-13) không đạt với lưới 33³/65³
 spec: SPEC-P04
-status: Proposed
+status: Review
 owner:
 ---
 # CHG-0040 — Độ chính xác LUT ICC 33³/65³ (T-P04-09)

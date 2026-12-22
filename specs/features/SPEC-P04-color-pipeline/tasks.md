@@ -99,7 +99,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-COLOR-004 (LUT vs moxcms trực tiếp), TC-UNIT-COLOR-023 (ICC nhúng hợp lệ, primaries/TRC ≤ 1e-4, mô tả trung tính), TC-PERF-COLOR-003 (bake ≤ 30/150 ms)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #281): TC-UNIT-COLOR-023 và TC-PERF-COLOR-003 (phần bake) đạt; TC-GOLD-COLOR-004 vượt ngưỡng REQ-P04-13, chờ CHG-0040
 
 ## T-P04-10 — N18 output transform: gamut map Oklab + OETF + dither (CPU ref + `output.wgsl`)
 - **Refs:** REQ-P04-12..14, AC-P04-06, AC-P04-07, IMP-GPU-015
