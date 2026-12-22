@@ -13,6 +13,8 @@ literaw-raw-sys = { workspace = true }
 memmap2 = "0.9"
 thiserror = { workspace = true }
 tokio-util = "0.7"
+# shortcut: SIMD off (no NASM on this box, so default require-simd fails); bitmap previews are rare, enable require-simd once NASM is in CI.
+turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"

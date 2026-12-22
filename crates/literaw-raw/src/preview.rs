@@ -25,7 +25,7 @@ pub struct EmbeddedPreview {
 /// The largest JPEG preview whose long edge is `<= max_edge`, else the largest one.
 /// `Ok(None)` when the file has no usable JPEG preview.
 ///
-/// shortcut: bitmap previews give `None` until T-P01-09 encodes them.
+/// shortcut: bitmap previews give `None` until `handle` exposes bitmap thumbs to `encode_bitmap_jpeg`.
 /// shortcut: no per-brand orientation exceptions; add them once real portrait samples exist.
 ///
 /// # Errors
@@ -75,6 +75,41 @@ pub fn embedded_preview(
     Ok(None)
 }
 
+/// Error encoding a bitmap preview.
+#[derive(Debug, thiserror::Error)]
+pub enum BitmapError {
+    /// `rgb` is not exactly `width × height × 3` bytes, or a dimension is zero.
+    #[error("bitmap {len} bytes does not match {width}x{height} RGB")]
+    Size { len: usize, width: u32, height: u32 },
+    #[error("JPEG encode failed: {0}")]
+    Encode(#[from] turbojpeg::Error),
+}
+
+/// Encodes 8-bit RGB pixels as JPEG quality 90 (REQ-P01-04, BOM #5).
+///
+/// # Errors
+/// [`BitmapError::Size`] on a length or dimension mismatch, [`BitmapError::Encode`] from libjpeg-turbo.
+pub fn encode_bitmap_jpeg(rgb: &[u8], width: u32, height: u32) -> Result<Vec<u8>, BitmapError> {
+    let expected = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|px| px.checked_mul(3));
+    if width == 0 || height == 0 || expected != Some(rgb.len()) {
+        return Err(BitmapError::Size {
+            len: rgb.len(),
+            width,
+            height,
+        });
+    }
+    let image = turbojpeg::Image {
+        pixels: rgb,
+        width: width as usize,
+        pitch: width as usize * 3,
+        height: height as usize,
+        format: turbojpeg::PixelFormat::RGB,
+    };
+    Ok(turbojpeg::compress(image, 90, turbojpeg::Subsamp::Sub2x2)?.to_vec())
+}
+
 /// `(width, height)` of a complete displayable JPEG (baseline/extended/progressive). The first
 /// two bytes are not checked: some cameras damage them and LibRaw restores them.
 fn jpeg_size(data: &[u8]) -> Option<(u32, u32)> {
@@ -96,4 +131,48 @@ fn jpeg_size(data: &[u8]) -> Option<(u32, u32)> {
     // A truncated file has no end marker; search backwards since cameras may pad after it.
     let complete = data.windows(2).rev().any(|m| m == [0xFF, 0xD9]);
     (w > 0 && h > 0 && complete).then_some((w, h))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn gradient(width: u32, height: u32) -> Vec<u8> {
+        (0..width as usize * height as usize)
+            .flat_map(|i| {
+                let byte = |v: usize| u8::try_from(v % 256).unwrap_or(0);
+                [byte(i), byte(i / width as usize), 128]
+            })
+            .collect()
+    }
+
+    #[test]
+    fn bitmap_encodes_to_jpeg_with_same_size() {
+        let (w, h) = (64, 48);
+        let jpeg = encode_bitmap_jpeg(&gradient(w, h), w, h).unwrap();
+        assert_eq!(&jpeg[..2], &[0xFF, 0xD8]);
+        assert_eq!(jpeg_size(&jpeg), Some((w, h)));
+        let decoded = turbojpeg::decompress(&jpeg, turbojpeg::PixelFormat::RGB).unwrap();
+        assert_eq!((decoded.width, decoded.height), (64, 48));
+    }
+
+    #[test]
+    fn bitmap_rejects_length_mismatch() {
+        assert!(matches!(
+            encode_bitmap_jpeg(&[0u8; 10], 4, 4),
+            Err(BitmapError::Size {
+                len: 10,
+                width: 4,
+                height: 4
+            })
+        ));
+    }
+
+    #[test]
+    fn bitmap_rejects_zero_dimension() {
+        assert!(matches!(
+            encode_bitmap_jpeg(&[], 0, 5),
+            Err(BitmapError::Size { .. })
+        ));
+    }
 }
