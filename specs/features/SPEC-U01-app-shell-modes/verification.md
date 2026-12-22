@@ -39,8 +39,8 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Nền (T-U01-01): WebView2 + shell rỗng, RAM idle | (tham khảo) | | windows-latest / Tier B | |
-| Khởi động cold / warm p95 | ≤ 3 s / ≤ 1,5 s | | Tier B | |
+| Nền (T-U01-01): WebView2 + shell rỗng, RAM idle | (tham khảo) | Working set tổng (app + 6 `msedgewebview2`) sau 60 s idle: 354–361 MB (4 lần: cold 360,3 / 354,3; warm 360,1 / 361,5). Số liệu: `spikes/u01-baseline/idle_ram.result.json` | Máy dev Windows: Ryzen 9 9950X3D, 31,1 GB, Win 11 26300, WebView2 159.0.4402.72, `literaw-app` release (sha256 E4DD…3988), LibRaw `LIBRAW_NO_EXTERNAL=1`. Không phải Tier B, không phải `windows-latest`; driver GPU chưa ghi | Tham khảo |
+| Khởi động cold / warm p95 | ≤ 3 s / ≤ 1,5 s | Proxy "cửa sổ có tiêu đề hiện": cold 37–72 ms, warm 29–35 ms (n=2 mỗi loại). **Chưa đo first-interactive/first-paint thật** — cần tín hiệu từ phía UI | Máy dev Windows (như trên); chưa có Tier B | Chưa đo đủ |
 | Đổi module / chế độ p95 | ≤ 100 ms | | Tier B | |
 | Đổi ngôn ngữ (shell) | ≤ 200 ms | | Tier B | |
 | RAM idle toàn app | < 400 MB | | Tier B | |
