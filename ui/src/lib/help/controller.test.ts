@@ -163,3 +163,33 @@ describe("TC-UNIT-TIP-009 modes", () => {
     expect(c.state.phase).toBe("idle");
   });
 });
+
+// TC-UNIT-HELP-008
+describe("TC-UNIT-HELP-008 F1 again on L2 opens the guide", () => {
+  it("F1 while L2 is showing emits once and closes", () => {
+    const open = vi.fn();
+    c = createHelpController({ onOpenGuide: open });
+    c.focus("a");
+    c.keyDown("F1");
+    expect(c.state).toEqual({ phase: "l2", key: "a" });
+    c.keyDown("F1");
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledWith("a");
+    expect(c.state.phase).toBe("idle");
+  });
+
+  it("F1 outside L2 keeps F05 behaviour: goes to L2, never the guide", () => {
+    const open = vi.fn();
+    c = createHelpController({ onOpenGuide: open });
+    c.focus("a");
+    ms(400); // pending1 → L1
+    c.keyDown("F1");
+    expect(c.state).toEqual({ phase: "l2", key: "a" });
+    c.close();
+    c.pointerEnter("b");
+    ms(400); // L1
+    c.keyDown("F1");
+    expect(c.state).toEqual({ phase: "l2", key: "b" });
+    expect(open).not.toHaveBeenCalled();
+  });
+});

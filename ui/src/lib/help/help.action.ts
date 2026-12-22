@@ -32,9 +32,15 @@ let restoringFocus = false;
 export const helpController = createHelpController({
   onChange: render,
   onOpenGuide(id) {
-    const key = entries.get(id)?.options.key;
-    if (!key) return;
-    const detail = { anchor: tTool(key, "guide_anchor"), sourceKey: key };
+    const entry = entries.get(id);
+    if (!entry) return;
+    const { node, options } = entry;
+    // The guide button is removed with the tooltip; put focus back on the control.
+    const control = node.matches(FOCUSABLE) ? node : (node.querySelector<HTMLElement>(FOCUSABLE) ?? node);
+    restoringFocus = true;
+    control.focus();
+    restoringFocus = false;
+    const detail = { anchor: tTool(options.key, "guide_anchor"), sourceKey: options.key };
     window.dispatchEvent(new CustomEvent("help:open-guide", { detail }));
   },
 });
