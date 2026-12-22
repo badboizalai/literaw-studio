@@ -55,7 +55,7 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **Test trước:** TC-UNIT-SHELL-006 (xung đột), TC-UNIT-SHELL-007 (IME: chuỗi sự kiện ghi từ Unikey/EVKey/Windows IME dạng fixture)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #212)
 
 ## T-U01-05 — Store shell + `ModeSwitch` (CMP-15) + chấm "chỉnh sửa ẩn" + lưu `settings.ui`
 - **Refs:** REQ-U01-05, REQ-U01-07, REQ-U01-08, AC-U01-04, AC-U01-06, AC-U01-07, `contracts/ui-state.schema.json`, IMP-UI-011
