@@ -2,6 +2,16 @@
   "commands": [
     {
       "args": [],
+      "name": "app_get_info",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "app_get_state",
+      "returns": true
+    },
+    {
+      "args": [],
       "name": "app_ping",
       "returns": true
     },
