@@ -17,6 +17,7 @@ pub const REGISTERED_EVENT_NAMES: &[&str] = &[
     DevParamsChanged::NAME,
     DevDegraded::NAME,
     DevRenderState::NAME,
+    crate::session::events::DevSidecarState::NAME,
     SettingsChanged::NAME,
     AppLocaleChanged::NAME,
 ];
