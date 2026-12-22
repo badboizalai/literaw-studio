@@ -19,3 +19,6 @@ workspace = true
 
 [dev-dependencies]
 proptest = "1"
+# TC-UNIT-PRF-006: parity CPU / color/skin.wgsl.
+naga = { version = "31", features = ["wgsl-in"] }
+wgpu = "31"

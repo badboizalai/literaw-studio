@@ -22,19 +22,19 @@ date:
 | AC-U04-09 | REQ-U04-12 | TC-GOLD-VIEW-001, TC-INT-VIEW-001 | Chưa chạy | |
 | AC-U04-10 | REQ-U04-14 | TC-UNIT-VIEW-009 | Chưa chạy | |
 | AC-U04-11 | REQ-U04-15 | TC-UNIT-VIEW-010, TC-INT-VIEW-002 | Chưa chạy | |
-| AC-U04-12 | REQ-U04-16, -17 | TC-UNIT-VIEW-011, TC-E2E-VIEW-004, TC-E2E-011 | Chưa chạy | |
+| AC-U04-12 | REQ-U04-16, -17 | TC-UNIT-VIEW-011, TC-INT-VIEW-003, TC-E2E-VIEW-004, TC-E2E-011 | Chưa chạy | |
 | AC-U04-13 | REQ-U04-18 | TC-UNIT-VIEW-012 | Chưa chạy | |
 | AC-U04-14 | REQ-U04-19 | TC-UNIT-VIEW-013 | Chưa chạy | |
 | AC-U04-15 | REQ-U04-20 | TC-UNIT-VIEW-014, TC-E2E-012 | Chưa chạy | |
 | AC-U04-16 | REQ-U04-21, -22 | TC-UNIT-VIEW-015, TC-E2E-021, TC-E2E-013 | Chưa chạy | |
 | AC-U04-17 | REQ-U04-23 | TC-PERF-VIEW-003 | Chưa chạy | |
 
-**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-VIEW-001…015, TC-INT-VIEW-001…002, TC-GOLD-VIEW-001, TC-E2E-VIEW-001…004, TC-PERF-VIEW-001…004.
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-VIEW-001…015, TC-INT-VIEW-001…003, TC-GOLD-VIEW-001, TC-E2E-VIEW-001…004, TC-PERF-VIEW-001…004.
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Spike T-U04-01: upload + present (SharedBuffer / protocol) | (tham khảo) | | Tier B/C | |
+| Spike T-U04-01: upload + present (B SharedBuffer / C3 Channel — ADR-012) | (tham khảo) | | Tier B/C | |
 | Giữ `\` → Trước p95 | ≤ 100 ms (chuẩn bị) / ≤ 300 ms | | Tier B | |
 | Pan/zoom/thanh chia FPS p5 | ≥ 55 | | Tier B | |
 | Tile L0 đầu tiên p95 | ≤ 200 ms | | Tier B | |
@@ -51,7 +51,7 @@ date:
 - [ ] Điều 1, 2, 3.1, 3.4, 4, 7.3, 11, 12.1
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-U04-01…08 (spec §9).
+- Q-U04-01…08 đã chốt (CHG-0033). Tồn đọng: CHG cộng thêm F04 cho `variant`/`roi?` của `dev://preview-frame` (T-U04-06) chưa tạo/duyệt.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___
