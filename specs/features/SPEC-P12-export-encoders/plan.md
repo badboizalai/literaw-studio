@@ -15,7 +15,7 @@ version: 0.3
 | 2.2 Không ghi đè im lặng | Đạt | `rename` mặc định; ghi đè chỉ sau lựa chọn rõ (BR-019). |
 | 3.x Hiệu năng | Đạt | NFR-006/007 có TC-PERF; phân rã dùng số đo F01. |
 | 4 Chất lượng ảnh | Đạt | ΔE vs N18, preview ≈ export, sharpen không halo (golden). |
-| 9 License | Đạt có điều kiện | Chỉ thư viện BOM §16 #2/#5/#16; HEIF ngoài 1.0, WebP hoãn v1.x (DEC-047); libjpeg-turbo một bản ghim chung với LibRaw (DEC-051). |
+| 9 License | Đạt có điều kiện | Chỉ thư viện BOM §16 #2/#5/#16; HEIF ngoài 1.0, WebP hoãn v1.x (DEC-047); libjpeg-turbo một phiên bản ghim chung với LibRaw (DEC-051). |
 | 12.1 Tin cậy | Đạt | Ghi nguyên tử, lỗi từng ảnh không dừng job, hết đĩa tạm dừng hỏi. |
 | 13 SDD | Đạt | Contracts trước code; schema sinh từ Rust. |
 
@@ -41,10 +41,10 @@ Vị trí mã: `crates/literaw-io/src/export/{settings.rs,validate.rs,size.rs,na
 - Lỗi từng ảnh → `FailedItem`; lỗi ghi hệ thống (đĩa/quyền) → `JobHandle::pause(JobPauseReason::{Disk,Permission})` phát `job://paused{jobId, reason}` (F04 đã merge, DEC-049) chờ `exp_resume_after_error`; xung đột `ask` → `JobPauseReason::Conflict`, chi tiết `{imageId, candidateName}` qua `exp_pending_prompt{jobId}` (không đưa tên tệp vào event — REQ-P12-28), trả lời bằng `exp_resolve_conflict`.
 
 ### 2.3 Encoder (REQ-P12-05…-08)
-- JPEG: `turbojpeg` (libjpeg-turbo 3.x — một bản ghim dùng chung với LibRaw, DEC-051) nén từ buffer 8-bit toàn ảnh do encoder gom từ các dải (2048 px ≈ 12 MB; 24MP full ≈ 72 MB; 102MP ≈ 306 MB — vẫn trong giới hạn RAM job, không cần API scanline). ICC: `tj3SetICCProfile` nếu crate hỗ trợ, ngược lại chèn APP2 thủ công sau SOI/APP1.
-- TIFF: crate `tiff` (phụ thuộc của `image`, BOM #5) — ghi strip theo dải, predictor ngang cho LZW/Deflate, tag 34675 ICC, tag 700 XMP, ExifIFD qua little_exif hoặc writer IFD tối thiểu.
-- PNG: crate `png` (phụ thuộc của `image`) — 16-bit big-endian, `iCCP`, `eXIf`, `iTXt`; ghi theo dòng (`StreamWriter`).
-- AVIF: `ravif` cần ảnh đầy đủ RGBA trong RAM; flag `export-avif`; tốc độ 6; 10-bit từ dải 16-bit; chỉ `srgb`/`displayP3` với nclx (CICP) + ICC nếu `ravif` hỗ trợ (Q-P12-03).
+- JPEG: `turbojpeg` (libjpeg-turbo 3.x — một phiên bản ghim chung với LibRaw, DEC-051; `turbojpeg.dll` + `spng.dll` đóng gói kèm, CHG-0025) nén từ buffer 8-bit toàn ảnh do encoder gom từ các dải (2048 px ≈ 12 MB; 24MP full ≈ 72 MB; 102MP ≈ 306 MB — vẫn trong giới hạn RAM job, không cần API scanline). ICC: `tj3SetICCProfile` nếu crate hỗ trợ, ngược lại chèn APP2 thủ công sau SOI/APP1.
+- TIFF: crate `tiff` (phụ thuộc của `image`, BOM #5) — ghi strip theo dải, predictor ngang cho LZW/Deflate, tag 34675 ICC, tag 700 XMP, ExifIFD qua writer IFD tối thiểu (CHG-0025).
+- PNG: crate `png` (phụ thuộc của `image`) — 16-bit big-endian, `iCCP`, `eXIf` (`Info::exif_metadata`, CHG-0025), `iTXt`; ghi theo dòng (`StreamWriter`).
+- AVIF: `ravif` cần ảnh đầy đủ RGBA trong RAM; flag `export-avif`; tốc độ 6; 10-bit từ dải 16-bit; chỉ `srgb`, không ICC/`colr` (CHG-0025).
 - Ghi nguyên tử: `CreateFileW` tệp tạm `FILE_ATTRIBUTE_HIDDEN` → `FlushFileBuffers` → `MoveFileExW(MOVEFILE_WRITE_THROUGH)` (thêm `REPLACE_EXISTING` chỉ khi ghi đè được chấp nhận).
 
 ### 2.4 Resize + sharpen (REQ-P12-12…-14)
@@ -54,7 +54,7 @@ Vị trí mã: `crates/literaw-io/src/export/{settings.rs,validate.rs,size.rs,na
 
 ### 2.5 Metadata (REQ-P12-10, -11, -22)
 - Đọc nguồn một lần (P01 `ImageMeta` + EXIF thô kamadak-exif + XMP quick-xml); dựng danh sách trường theo `metadata-mapping.md` (bảng mã hóa trong Rust, test đối chiếu md).
-- Ghi EXIF qua little_exif; nếu thiếu hỗ trợ tag/định dạng → writer IFD tối thiểu tự viết (BOM #2 fallback).
+- Ghi EXIF bằng writer IFD tối thiểu tự viết (BOM #2 fallback); không dùng `little_exif`, không thêm ngoại lệ `deny.toml` (CHG-0025).
 
 ### 2.6 Hộp thoại xuất (REQ-P12-24…-28)
 - Svelte 5 runes, `bits-ui` Dialog/Select/RadioGroup; trạng thái `ExportSettings` (kiểu TS sinh); `exp_estimate` debounce 250 ms; `exp_preview_name` cho ảnh đầu.
@@ -83,7 +83,7 @@ Vị trí mã: `crates/literaw-io/src/export/{settings.rs,validate.rs,size.rs,na
 Công cụ đọc lại: libjpeg-turbo/libtiff/libpng qua crate tương ứng, WIC qua PowerShell trên runner Windows; exiftool chỉ dùng trong CI làm công cụ kiểm (dev-only, không phân phối).
 
 ## 5. Rollout
-- Feature flag `export-avif` (tắt mặc định 1.0 — DEC-047; khi bật chỉ `srgb`/`displayP3` — Q-P12-03).
+- Feature flag `export-avif` (tắt mặc định 1.0 — DEC-047; khi bật chỉ `srgb` — CHG-0025).
 - Settings `export.*` (06 §7): thêm `metadata_policy` (ánh xạ từ `strip_gps`), `last_settings` (JSON `ExportSettings`); migration: `strip_gps:true` → `allExceptGps`, `false` → `all`.
 - Preset người dùng: `%APPDATA%/LiteRAW/export-presets/<id>.json` (lấy qua `AppPaths`, không bị xóa khi gỡ cài — DEC-132), `version: 1`.
 
