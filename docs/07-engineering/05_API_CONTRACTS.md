@@ -116,7 +116,7 @@ Events: `lib://scan-progress {jobId, scanned, total}`, `lib://changed {folderId}
 | `dev_copy_params` | `{sessionId, groups:string[]}` → `{clipboardId}` / `dev_paste_params {sessionIds[], clipboardId}` | | |
 | `dev_crop_set` | `{sessionId, crop}` | `{paramsVersion}` | |
 | `dev_save_sidecar` | `{sessionId}` | `{path}` | `E_SIDECAR_*` |
-Events: `dev://preview-frame {sessionId, gen, slot, w, h, version, level, final:boolean}` (kèm SharedBuffer/protocol URL), `dev://render-state {sessionId, state:'idle'\|'rendering'\|'refining', ms}`, `dev://histogram {sessionId}` (Channel binary), `dev://params-changed {sessionId, paramsVersion, source:'ui'\|'undo'\|'preset'\|'auto'}`, `dev://degraded {sessionId, reason:'gpu_lost'\|'cpu_fallback'\|'low_memory'\|'gpu_switch'}`.
+Events: `dev://preview-frame {sessionId, gen, slot, w, h, version, level, final:boolean}` (kèm SharedBuffer/protocol URL), `dev://render-state {sessionId, state:'loading'\|'idle'\|'rendering'\|'refining', ms}`, `dev://open-failed {sessionId, error: IpcError}` (decode nền lỗi; không phát khi hủy), `dev://histogram {sessionId}` (Channel binary), `dev://params-changed {sessionId, paramsVersion, source:'ui'\|'undo'\|'preset'\|'auto'}`, `dev://degraded {sessionId, reason:'gpu_lost'\|'cpu_fallback'\|'low_memory'\|'gpu_switch'}`.
 
 ## 6. Mask & Local adjustments
 | Command | Params | Return | Lỗi |
@@ -252,3 +252,4 @@ sequenceDiagram
   - v0.2 (CHG-008): xóa `batch_apply_params`, `batch_auto_group` (chưa phát hành, không cầu nối); thêm bộ `batch_*`/`face_*`/hàng đợi; `exp_start.paramsSnapshot?`; `exp_queue_list` → `JobQueueState`; `job://paused`, `job://queue-changed`; mã lỗi `E_CONSENT_REQUIRED`, `E_INVALID_STATE`.
   - v0.2 (CHG-009): `settings_*` mới (`settings_load_report`, `settings_reset`), `gpu_list_adapters`, `gpu_select`, `cache_stats`, `paths_move`; **`app_clear_cache` đổi kiểu trả về `{freedBytes}` → `{jobId}` (thay đổi chữ ký)**; `kind` job mới; `E_TIMEOUT`; `apiVersion` tăng minor.
   - v0.2 (CHG-0027, T-U01-10): command mới `app_get_memory`; `apiVersion` 0.1.0 → 0.2.0.
+  - v0.5 (CHG-0038, T-P11-18): `dev://render-state` thêm `state:'loading'`; event mới `dev://open-failed` (`error` không kèm `detail`); `apiVersion` 0.4.0 → 0.5.0.

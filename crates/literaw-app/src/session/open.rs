@@ -24,7 +24,9 @@ use super::edit_session::{EditSession, render_step};
 use super::events::{DevSidecarState, SidecarReason, SidecarSaveState, watch_sidecar};
 use super::history_commands::DevHistoryChanged;
 use crate::ipc::error::{ErrorCode, IpcError};
-use crate::ipc::events::{DevParamsChanged, DevRenderState};
+use crate::ipc::events::{
+    DevOpenFailed, DevParamsChanged, DevRenderState, RenderPhase, RenderQuality,
+};
 use crate::ipc::version::SessionRegistry;
 
 /// Highest DRT/tone constant set this build renders (REQ-P13-43).
@@ -162,7 +164,7 @@ pub struct ImageLoad<D, R, E, F> {
     /// Renders one job; its frame is final when `job.req.quality` is `Settled`.
     pub render: R,
     pub on_render_state: E,
-    /// The decode failed. The session stays open.
+    /// The decode failed (not called when the image was closed). The session stays open.
     pub on_failed: F,
 }
 
@@ -192,7 +194,7 @@ where
     D: FnOnce(&CancellationToken) -> Result<PreviewPyramid, IpcError> + Send + 'static,
     R: FnMut(&PreviewPyramid, &Job) -> Result<(), ExecError> + Send + 'static,
     E: FnMut(DevRenderState) + Send + 'static,
-    F: FnOnce(IpcError) + Send + 'static,
+    F: FnOnce(DevOpenFailed) + Send + 'static,
 {
     let id = request.session_id.clone();
     let embedded_jpeg_url = format!("literaw://preview/{}/{EMBEDDED_EDGE}", request.image_id);
@@ -230,7 +232,7 @@ fn load_and_render<D, R, E, F>(
     D: FnOnce(&CancellationToken) -> Result<PreviewPyramid, IpcError>,
     R: FnMut(&PreviewPyramid, &Job) -> Result<(), ExecError>,
     E: FnMut(DevRenderState),
-    F: FnOnce(IpcError),
+    F: FnOnce(DevOpenFailed),
 {
     let ImageLoad {
         decode,
@@ -238,15 +240,34 @@ fn load_and_render<D, R, E, F>(
         mut on_render_state,
         on_failed,
     } = load;
+    if let Some(session) = session.upgrade() {
+        on_render_state(DevRenderState {
+            session_id: id.to_owned(),
+            state: RenderPhase::Loading,
+            quality: RenderQuality::Interactive,
+            generation: 0,
+            version: session.version(),
+            ms: 0,
+        });
+    }
     let decoded = timed(id, "decode", || decode(closed));
     if closed.is_cancelled() {
         return;
     }
     let pyramid = match decoded {
         Ok(pyramid) => pyramid,
-        Err(e) => {
-            tracing::warn!(session = id, code = e.code.as_str(), "image not decoded");
-            on_failed(e);
+        Err(mut error) => {
+            tracing::warn!(
+                session = id,
+                code = error.code.as_str(),
+                "image not decoded"
+            );
+            // Log-only text that may hold the file path; it does not go to the webview.
+            error.detail = None;
+            on_failed(DevOpenFailed {
+                session_id: id.to_owned(),
+                error,
+            });
             return;
         }
     };

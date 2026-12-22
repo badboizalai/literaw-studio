@@ -148,6 +148,7 @@ export const events = {
 	appLocaleChanged: makeEvent<AppLocaleChanged, AppLocaleChanged>("app://locale-changed"),
 	devDegraded: makeEvent<DevDegraded, DevDegraded>("dev://degraded"),
 	devHistoryChanged: makeEvent<DevHistoryChanged, DevHistoryChanged>("dev://history-changed"),
+	devOpenFailed: makeEvent<DevOpenFailed_Serialize, DevOpenFailed_Deserialize>("dev://open-failed"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
 	devRenderState: makeEvent<DevRenderState, DevRenderState>("dev://render-state"),
 	devSidecarState: makeEvent<DevSidecarState_Serialize, DevSidecarState_Deserialize>("dev://sidecar-state"),
@@ -281,6 +282,21 @@ export type DevHistoryChanged = {
 	count: number,
 	canUndo: boolean,
 	canRedo: boolean,
+};
+
+/**  The background decode of an open failed (`dev://open-failed`, CHG-0038). The session stays open. */
+export type DevOpenFailed = DevOpenFailed_Serialize | DevOpenFailed_Deserialize;
+
+/**  The background decode of an open failed (`dev://open-failed`, CHG-0038). The session stays open. */
+export type DevOpenFailed_Deserialize = {
+	sessionId: string,
+	error: IpcError_Deserialize,
+};
+
+/**  The background decode of an open failed (`dev://open-failed`, CHG-0038). The session stays open. */
+export type DevOpenFailed_Serialize = {
+	sessionId: string,
+	error: IpcError_Serialize,
 };
 
 /**  Emitted when develop parameters change for an open session (REQ-F04-07). */
@@ -674,7 +690,9 @@ export type QueuedJob_Serialize = {
 };
 
 /**  What the render loop of a develop session is doing. */
-export type RenderPhase = "idle" | 
+export type RenderPhase = 
+/**  The RAW is not decoded yet (CHG-0038). */
+"loading" | "idle" | 
 /**  Rendering an interactive frame. */
 "rendering" | 
 /**  Rendering the settled frame. */
