@@ -1,4 +1,5 @@
 //! Node pipeline (SPEC-P03, SPEC-P05).
+pub mod color_base;
 pub mod curve;
 pub mod demosaic;
 pub mod denoise;
