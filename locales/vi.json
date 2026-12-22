@@ -707,6 +707,12 @@
       }
     },
     "status": {
+      "loading_raw": {
+        "label": "Đang tải ảnh RAW…",
+        "tooltip_short": "Ảnh xem trước RAW đang được dựng.",
+        "tooltip_long": "Hiện khi ảnh nhúng trong file đã hiển thị nhưng bản dựng RAW chưa xong. Khi nào dùng: Khi mở ảnh RAW lớn và chờ bản đầy đủ. Giá trị thường dùng: Hiện trong vài giây rồi tự ẩn. Lưu ý: Nếu kéo dài, máy có thể đang thiếu bộ nhớ.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
       "zoom": {
         "label": "Mức thu phóng",
         "tooltip_short": "Mức phóng to hiện tại của ảnh.",

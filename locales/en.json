@@ -707,6 +707,12 @@
       }
     },
     "status": {
+      "loading_raw": {
+        "label": "Loading RAW…",
+        "tooltip_short": "The RAW preview is still being rendered.",
+        "tooltip_long": "Shown while the embedded preview of the file is visible but the full RAW render is not ready. When to use: When opening a large RAW file and waiting for the full render. Typical values: Shown for a few seconds, then hidden. Watch out: If it lasts long, the computer may be short on memory.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
       "zoom": {
         "label": "Zoom level",
         "tooltip_short": "Current magnification of the photo.",
