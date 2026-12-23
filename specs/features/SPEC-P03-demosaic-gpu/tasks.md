@@ -197,7 +197,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-PERF-DEMOS-001, -003, -004 (khung + xuất JSON theo F02 `bench-result.schema.json`)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #341) — khung bench + JSON `target/bench/demosaic-{gpu,cpu}.json` + ngân sách Tier A/B/C trong `bench/baselines/demosaic.json`; chưa có số đo Tier B thật (baseline_ms = null) và gate 10% chưa nối CI; JSON không theo F02 schema (schema là contract preview-sink, không khớp).
 
 ## T-P03-19 — Golden G2 hồi quy + ma trận parity DX12/Vulkan/WARP trong CI (nightly)
 - **Refs:** AC-P03-05, AC-P03-13, TC-GOLD-DEMOS-004

@@ -28,6 +28,8 @@ fn main() {
         "hsl_tat_patch",
         "dev_memory_stats",
         "dev_param_catalog",
+        "dev_compare_set",
+        "geom_view_map",
         "lib_pick_folder",
         "lib_open_path",
         "lib_list_folders",

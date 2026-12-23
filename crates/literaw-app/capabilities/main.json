@@ -32,6 +32,8 @@
     "allow-hsl-tat-patch",
     "allow-dev-memory-stats",
     "allow-dev-param-catalog",
+    "allow-dev-compare-set",
+    "allow-geom-view-map",
     "allow-lib-pick-folder",
     "allow-lib-open-path",
     "allow-lib-list-folders",
