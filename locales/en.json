@@ -639,6 +639,26 @@
         "tooltip_long": "Shows 4 dark and 4 light zones usable as masks. When to use: Tune sky, soften highlights, landscape. Typical values: Use Lights 2–3 to soften highlights. Watch out: Wide selections can cause halos.",
         "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
       }
+    },
+    "control": {
+      "numeric_entry": {
+        "label": "Enter a number",
+        "tooltip_short": "Type an exact value for the selected slider.",
+        "tooltip_long": "Opens a field to type a number instead of dragging the slider. When to use: When you need an exact value, or the same one across photos. Typical values: Within the slider range; both \",\" and \".\" work as the decimal mark. Note: Enter confirms, Esc cancels; numbers out of range go to the nearest limit.",
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
+      },
+      "clamped": {
+        "label": "Clamped {min}–{max}: {value}",
+        "tooltip_short": "The number you typed is outside the allowed range.",
+        "tooltip_long": "A value out of range goes to the nearest limit. When to use: Shown after typing a number that is too large or too small. Typical values: A number within the slider range. Note: The photo uses the limit, not the number you typed.",
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
+      },
+      "invalid_number": {
+        "label": "Cannot read this number",
+        "tooltip_short": "Type a number only, for example 0.35 or -1.",
+        "tooltip_long": "The field takes a single number. When to use: Shown when the text has letters or a thousands separator. Typical values: 0.35 or -1. Note: The old value stays until you enter a valid number.",
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
+      }
     }
   },
   "view": {

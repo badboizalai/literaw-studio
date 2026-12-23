@@ -639,6 +639,26 @@
         "tooltip_long": "Hiển thị 4 vùng tối và 4 vùng sáng để dùng làm mask. Khi nào dùng: Chỉnh trời, làm dịu highlight, ảnh phong cảnh. Giá trị thường dùng: Dùng Lights 2–3 để làm dịu highlight. Lưu ý: Khoảng chọn rộng có thể gây viền sáng.",
         "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
       }
+    },
+    "control": {
+      "numeric_entry": {
+        "label": "Nhập số",
+        "tooltip_short": "Gõ giá trị chính xác cho thanh trượt đang chọn.",
+        "tooltip_long": "Mở ô nhập để gõ con số thay vì kéo thanh trượt. Khi nào dùng: Khi cần giá trị chính xác hoặc giống hệt giữa nhiều ảnh. Giá trị thường dùng: Số trong khoảng của thanh trượt; dấu thập phân \",\" hoặc \".\" đều được. Lưu ý: Enter để xác nhận, Esc để hủy; số ngoài khoảng được đưa về biên gần nhất.",
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
+      },
+      "clamped": {
+        "label": "Đã kẹp {min}–{max}: {value}",
+        "tooltip_short": "Số vừa nhập nằm ngoài khoảng cho phép.",
+        "tooltip_long": "Giá trị ngoài khoảng được đưa về biên gần nhất. Khi nào dùng: Hiện sau khi nhập số quá lớn hoặc quá nhỏ. Giá trị thường dùng: Số trong khoảng của thanh trượt. Lưu ý: Ảnh áp giá trị ở biên, không phải số bạn gõ.",
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
+      },
+      "invalid_number": {
+        "label": "Không đọc được số này",
+        "tooltip_short": "Chỉ nhập số, ví dụ 0,35 hoặc -1.",
+        "tooltip_long": "Ô nhập chỉ nhận một con số. Khi nào dùng: Hiện khi nội dung có chữ hoặc dấu phân nhóm hàng nghìn. Giá trị thường dùng: 0,35 hoặc -1. Lưu ý: Giá trị cũ được giữ nguyên cho tới khi bạn nhập số hợp lệ.",
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
+      }
     }
   },
   "view": {

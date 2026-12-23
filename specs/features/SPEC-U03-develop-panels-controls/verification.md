@@ -15,10 +15,10 @@ date:
 | AC-U03-02 | REQ-U03-01 | TC-UNIT-DEVUI-003 | Một phần: TC-UNIT-DEVUI-003 xanh ở mức factory; `aria-*`, nhãn và vạch neutral của component chờ T-U03-05. Catalog thật chưa có `kind`/`options` (§6) | `ui/tests/develop/factory.test.ts` |
 | AC-U03-03 | REQ-U03-04, -05 | TC-UNIT-UI-002, TC-UNIT-DEVUI-004, TC-PERF-DEVUI-001 | Một phần: TC-UNIT-UI-002, TC-UNIT-DEVUI-004 xanh; TC-PERF-DEVUI-001 mới đo input→IPC trên jsdom (§2), long task chưa đo | `ui/tests/develop/commit.test.ts`; `ui/bench/develop/commit.bench.ts` |
 | AC-U03-04 | REQ-U03-05 | TC-PERF-DEVUI-002, TC-PERF-PIPE-002 | Chưa chạy | |
-| AC-U03-05 | REQ-U03-06, -11 | TC-UNIT-UI-001, TC-UNIT-DEVUI-005 | Chưa chạy | |
-| AC-U03-06 | REQ-U03-07 | TC-UNIT-UI-001, TC-UNIT-DEVUI-006 | Chưa chạy | |
-| AC-U03-07 | REQ-U03-08, -09 | TC-UNIT-DEVUI-007 | Một phần: TC-UNIT-DEVUI-007 xanh (parse, kẹp, định dạng); Enter/Esc/`aria-live` chờ T-U03-05 | `ui/tests/develop/numeric.test.ts` |
-| AC-U03-08 | REQ-U03-10 | TC-UNIT-DEVUI-008 | Chưa chạy | |
+| AC-U03-05 | REQ-U03-06, -11 | TC-UNIT-UI-001, TC-UNIT-DEVUI-005 | Một phần: xanh (nhấp đúp/Delete/Backspace gửi `null`, chấm biến mất); `defaultRgb` và nhãn History thật chưa kiểm ở tầng này | `ui/tests/develop/slider.test.ts` |
+| AC-U03-06 | REQ-U03-07 | TC-UNIT-UI-001, TC-UNIT-DEVUI-006 | Xanh (committer mock) | `ui/tests/develop/slider.test.ts` |
+| AC-U03-07 | REQ-U03-08, -09 | TC-UNIT-DEVUI-007 | Xanh (parse, kẹp, định dạng, Enter/Esc/blur, `aria-live`) | `ui/tests/develop/numeric.test.ts`, `numericField.test.ts` |
+| AC-U03-08 | REQ-U03-10 | TC-UNIT-DEVUI-008 | Xanh (jsdom; cuộn panel kiểm qua việc không `preventDefault`) | `ui/tests/develop/slider.test.ts` |
 | AC-U03-09 | REQ-U03-12 | TC-UNIT-DEVUI-009 | Đạt: TC-UNIT-DEVUI-009 xanh (toàn lưới, 80 % = 12000 K, "5.500 K"/"5,500 K"); tiêu chí round-trip theo CHG-0042 | `ui/tests/develop/scales.test.ts`, `numeric.test.ts` |
 | AC-U03-10 | REQ-U03-13 | TC-UNIT-DEVUI-010, TC-E2E-DEVUI-001 | Chưa chạy | |
 | AC-U03-11 | REQ-U03-14, -15 | TC-UNIT-DEVUI-011, TC-UNIT-HIST-001 | Chưa chạy | |
@@ -30,7 +30,7 @@ date:
 | AC-U03-17 | REQ-U03-25, -26 | TC-UNIT-DEVUI-017, TC-E2E-DEVUI-005 | Chưa chạy | |
 | AC-U03-18 | REQ-U03-27 | TC-UNIT-DEVUI-018, TC-E2E-DEVUI-006 | Chưa chạy | |
 | AC-U03-19 | REQ-U03-28, -29 | TC-UNIT-DEVUI-019, TC-E2E-003, TC-E2E-021 | Chưa chạy | |
-| AC-U03-20 | REQ-U03-30 | TC-UNIT-DEVUI-020, TC-UNIT-TIP-008 | Chưa chạy | |
+| AC-U03-20 | REQ-U03-30 | TC-UNIT-DEVUI-020, TC-UNIT-TIP-008 | Một phần: TC-UNIT-DEVUI-020 xanh (ẩn tooltip, phóng to nhãn); toast trong lúc kéo chưa kiểm | `ui/tests/develop/slider.test.ts` |
 | AC-U03-21 | REQ-U03-31 | TC-UNIT-DEVUI-021, TC-PERF-DEVUI-003 | Một phần: TC-UNIT-DEVUI-021 xanh; TC-PERF-DEVUI-003 mới đo trên jsdom (§2) | `ui/tests/develop/paramStore.test.ts`; `ui/bench/develop/commit.bench.ts` |
 | AC-U03-22 | REQ-U03-32 | TC-E2E-DEVUI-007, TC-E2E-014 | Chưa chạy | |
 | AC-U03-23 | REQ-U03-33 | TC-UNIT-DEVUI-022 | Chưa chạy | |
