@@ -25,5 +25,9 @@ golden-gen = { path = "../../tools/golden-gen" }
 name = "demosaic"
 harness = false
 
+[[bench]]
+name = "color"
+harness = false
+
 [lints]
 workspace = true
