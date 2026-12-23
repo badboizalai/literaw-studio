@@ -107,7 +107,7 @@ status: Draft
 - **Files:** `crates/literaw-gpu/src/nodes/demosaic.rs`, tests
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-DEMOS-004 (nhánh X-Trans)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #310)
 
 ## T-P03-10 — `xtrans_tables(cfa)` + Markesteijn-1 CPU reference
 - **Refs:** REQ-P03-04, REQ-P03-18, plan §3.4, Q-P03-03

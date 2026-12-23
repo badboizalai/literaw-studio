@@ -1,6 +1,6 @@
 //! SPEC-P03 T-P03-13/-14: Markesteijn-3 WGSL khớp CPU `markesteijn3_cpu` — parity trung gian của
 //! 8 giả thuyết (max abs ≤ 1e-4), parity ảnh ra qua MT-1, tile lõi bit-identical.
-//! `Markesteijn` chưa có đường M3 (nối vào node là T-P03-09b) nên test tự dựng pass từ WGSL.
+//! Harness tự dựng pass M3 từ WGSL làm mốc; `Markesteijn::encode_m3` (T-P03-09b) phải khớp nó.
 //! shortcut: G2 và RAF 40MP thật chưa có trong testdata → chạy trên SYN-CHART / mosaic tổng hợp
 //! 7728×5152; thêm RAW thật khi có.
 
@@ -444,6 +444,45 @@ fn m3_direction_batches_are_bit_identical() {
     let [batched, whole] = [BATCH, M3.n_dirs]
         .map(|batch| Mk3::new(&device, batch).render((&device, &queue), &raw, full(n), 0));
     assert_eq!(bits(&batched), bits(&whole));
+}
+
+// TC-INT-PIPE-002 (M3, T-P03-09b): nhánh sản phẩm `Markesteijn::encode_m3` bit-identical với chuỗi
+// pass dựng từ WGSL của harness trên cùng một tile X-Trans pha 0 (lô 2 hướng).
+#[test]
+fn m3_product_path_bit_identical_to_harness() {
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP m3_product_path_bit_identical_to_harness: không có adapter wgpu");
+        return;
+    };
+    let n = 96u32;
+    let star = tint(golden_gen::charts::siemens_star(n as usize, 16), n);
+    let mosaic = to_mosaic(&star, n, &XTRANS);
+    let raw = raw(&mosaic, n, &XTRANS);
+    let Cfa::XTrans(cfa) = raw.cfa else {
+        panic!("cần X-Trans");
+    };
+    let mk = Mk3::new(&device, BATCH);
+    let tables = upload_tables(&device, &xtrans_tables(cfa, 3).expect("tables"));
+    let src = mk
+        .n01
+        .upload(&device, &queue, raw.mosaic, (raw.width, raw.height))
+        .expect("upload");
+    let tile = &TilePlan::new(raw.width, raw.height, full(n), 0, HALO_M3, raw.cfa).tiles[0];
+    let want = mk.run((&device, &queue), &raw, &src, &tables, tile).out;
+
+    let p = params(&raw, tile);
+    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+    let norm = mk.n01.encode(&device, &mut enc, &src, &p).expect("n01");
+    let got = Markesteijn::new(&device)
+        .encode_m3(&device, &mut enc, &norm, &p, &M3, &tables)
+        .expect("encode_m3");
+    queue.submit([enc.finish()]);
+    let (got, want) = (
+        readback(&device, &queue, &got),
+        readback(&device, &queue, &want),
+    );
+    let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+    assert_eq!(bits(&got), bits(&want));
 }
 
 // TC-UNIT-DEMOS-003 (M3 GPU), TC-INT-PIPE-009 (AC-P03-07): ảnh 40MP (7728×5152), vùng ở góc
