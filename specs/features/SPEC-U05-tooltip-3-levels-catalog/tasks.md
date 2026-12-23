@@ -118,7 +118,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-UNIT-HELP-010
 - **DoD:**
   - [ ] `help-coverage.json` đạt ngưỡng S4
-- **Trạng thái:** In Progress — phần làm được trong `Files:` đã xong; DoD S4 chưa đạt: 3 key UI còn là chuỗi thường (`common.button.close`, `common.button.learn_more`, `common.menu.edit.undo`, cần sửa `ui/src`) và anchor en hợp lệ 1/32 key UI (cần ≥ 30 %, sổ hướng dẫn en chỉ có bài 01, 03).
+- **Trạng thái:** In Progress (PR #313) — phần làm được trong `Files:` đã xong; DoD S4 chưa đạt: 3 key UI còn là chuỗi thường (`common.button.close`, `common.button.learn_more`, `common.menu.edit.undo`, cần sửa `ui/src`) và anchor en hợp lệ 1/32 key UI (cần ≥ 30 %, sổ hướng dẫn en chỉ có bài 01, 03).
 
 ## T-U05-11 — Media đợt 1 (≥ 20 control Tier 1) + nội dung đợt 2 (module S5–S7)
 - **Refs:** REQ-U05-07, REQ-U05-19, REQ-U05-22
