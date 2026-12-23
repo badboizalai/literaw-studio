@@ -123,7 +123,7 @@ impl RawDecoder for LibRawDecoder {
         let bytes = src.as_bytes();
         check_header(bytes, &opts.limits)?;
         let mut handle = LibRawHandle::new(&opts.limits, cancel.clone())?;
-        handle.open_buffer(bytes)?;
+        handle.open_source(src)?;
         check_sizes(&handle.data().sizes, &opts.limits)?;
         handle.unpack()?;
 
@@ -158,8 +158,11 @@ fn corrupt(reason: &'static str) -> RawError {
     }
 }
 
-/// Limits on what LibRaw is about to allocate.
-fn check_sizes(sizes: &sys::libraw_image_sizes_t, limits: &DecodeLimits) -> Result<(), RawError> {
+/// Limits on the sizes LibRaw reports, before it allocates.
+pub(crate) fn check_sizes(
+    sizes: &sys::libraw_image_sizes_t,
+    limits: &DecodeLimits,
+) -> Result<(), RawError> {
     let raw = (u32::from(sizes.raw_width), u32::from(sizes.raw_height));
     let active = (u32::from(sizes.width), u32::from(sizes.height));
     if [raw.0, raw.1, active.0, active.1].contains(&0) {
