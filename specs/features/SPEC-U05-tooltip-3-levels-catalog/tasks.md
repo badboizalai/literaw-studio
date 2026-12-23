@@ -129,7 +129,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-UNIT-HELP-007, TC-UNIT-HELP-013
 - **DoD:**
   - [ ] Ngưỡng S7 đạt
-- **Trạng thái:** In Progress (PR #PRNUM) — đã có 26 media (ảnh CC0, dựng bằng node CPU của engine); 222/222 tool-leaf đủ 4 trường vi/en. DoD S7 chưa đạt: 3 key UI còn là chuỗi thường và anchor en hợp lệ 1/32 key UI (cần ≥ 85 %, sổ en chỉ có bài 01, 03, 13); media 0/32 key UI vì slider Develop chưa đăng ký `use:help` (14/31 tham số `oneclick`/`basic` có media). Media chưa hiện trong app: `HelpMedia` chưa gắn vào `HelpTipBody`, build chưa chạy `pnpm help:media`. Chờ UX Lead duyệt ảnh.
+- **Trạng thái:** In Progress (PR #325) — đã có 26 media (ảnh CC0, dựng bằng node CPU của engine); 222/222 tool-leaf đủ 4 trường vi/en. DoD S7 chưa đạt: 3 key UI còn là chuỗi thường và anchor en hợp lệ 1/32 key UI (cần ≥ 85 %, sổ en chỉ có bài 01, 03, 13); media 0/32 key UI vì slider Develop chưa đăng ký `use:help` (14/31 tham số `oneclick`/`basic` có media). Media chưa hiện trong app: `HelpMedia` chưa gắn vào `HelpTipBody`, build chưa chạy `pnpm help:media`. Chờ UX Lead duyệt ảnh.
 
 ## T-U05-12 — E2E phủ runtime + a11y + đổi locale + media perf; gắn CI báo cáo phủ
 - **Refs:** AC-U05-01, AC-U05-04, AC-U05-06, AC-U05-11, AC-U05-12, AC-U05-13, AC-U05-15
