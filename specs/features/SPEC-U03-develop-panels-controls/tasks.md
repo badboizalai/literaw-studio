@@ -19,9 +19,9 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-DEVUI-001 (phủ: xóa 1 path → fail chỉ rõ path; thêm path lạ → extra), TC-UNIT-DEVUI-002 (minLevel = tier)
 - **DoD:**
-  - [ ] DoD chung
-  - [ ] Fixture sinh bằng lệnh có trong `package.json` (`pnpm fixtures:catalog`)
-- **Trạng thái:** Todo
+  - [x] DoD chung
+  - [x] Fixture sinh bằng lệnh có trong `package.json` (`pnpm fixtures:catalog`)
+- **Trạng thái:** Done (PR #309)
 
 ## T-U03-02 — `paramStore` theo path + `ParamCommitter` (throttleLatest, coalesceKey, rollback) + spike đo
 - **Refs:** REQ-U03-04, REQ-U03-05, REQ-U03-31, REQ-U03-34, AC-U03-03, AC-U03-21, AC-U03-24
