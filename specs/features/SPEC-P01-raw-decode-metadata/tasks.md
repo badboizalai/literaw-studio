@@ -137,7 +137,7 @@ status: Draft
 - **Routing:** model=haiku · effort=medium · agent=test-writer (duyệt expected: Core Engineer)
 - **Test trước:** TC-INT-RAW-001…009, -012, -014, -017
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Todo (một phần: harness, công cụ tải, TC-INT-RAW-017 và một phần -012; chưa có manifest thật + `expected/*.json`)
 
 ## T-P01-14 — Fuzz targets + corpus + dictionary + job CI (replay PR, nightly, weekly ASan)
 - **Refs:** REQ-P01-18, AC-P01-12, `contracts/fuzz-targets.md`
