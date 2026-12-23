@@ -18,7 +18,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-M03-01 | 01, 16 | TC-INT-FACE-001 | … | … |
+| AC-M03-01 | 01, 16 | TC-INT-FACE-001 | Một phần (T-M03-01): entry lock v2 + NOTICE, ship=false; chưa chạy `speclint models` tại chỗ, chưa kiểm `E_MODEL_REQUIRED` | PR #345 |
 | AC-M03-02 | 02, 08 | TC-UNIT-FACE-001, TC-INT-FACE-002 | … | … |
 | AC-M03-03 | 03, 06, 14 | TC-GOLD-FACE-002, TC-INT-FACE-003 | … | … |
 | AC-M03-04 | 04, 07, 13 | TC-INT-AI-003, TC-GOLD-FACE-001 | … | … |
