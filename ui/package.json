@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "check": "node i18n.compile.mjs && svelte-check --tsconfig ./tsconfig.json",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "fixtures:catalog": "cargo run -p gen-contracts --locked"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
