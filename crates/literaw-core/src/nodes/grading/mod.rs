@@ -4,6 +4,8 @@ use bytemuck::{Pod, Zeroable};
 
 use crate::params::Grading;
 
+pub mod masks;
+
 /// Uniform Color grading (N12) — `#[repr(C)]`, 96 byte.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
