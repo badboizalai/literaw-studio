@@ -17,7 +17,7 @@ date:
 | AC-P06-06 | REQ-P06-07 | TC-UNIT-CURVE-006 | Đạt (CHG-0035) | `cargo test -p literaw-core --test curve_bake`: 1e-5 tại mẫu; 2e-4 ở ô có độ cong bị chặn; đường cong thông thường đạt 2e-4 ở mọi ô |
 | AC-P06-07 | REQ-P06-09 | TC-UNIT-CURVE-007, TC-GOLD-CRV-002 | Một phần (UNIT-CURVE-007 đạt; GOLD chưa chạy) | `cargo test -p literaw-core curve::node`: kênh G/B giữ nguyên trong Π khi chỉ đặt `curve.r` |
 | AC-P06-08 | REQ-P06-10 | TC-INT-CRV-001 | Một phần (node đạt; key_ext đạt; chưa nối vào Mega-Pass) | `cargo test -p literaw-core curve::node`: params trung tính trả cùng payload (`Arc::ptr_eq`); `cargo test -p literaw-core curve::key`: 3 đạt (A→B→A cùng khóa, splits bỏ qua khi parametric = 0, trung tính rỗng) |
-| AC-P06-09 | REQ-P06-11 | TC-UNIT-CRV-005 | Chưa chạy | |
+| AC-P06-09 | REQ-P06-11 | TC-UNIT-CRV-005 | Đạt | `cargo test -p literaw-core --test curve_lerp`: 5 đạt (t=0/0,5/1/2, ≤16 điểm, không giảm) |
 | AC-P06-10 | REQ-P06-12 | TC-UNIT-CRV-006, TC-PERF-CRV-001 | Chưa chạy | |
 | AC-P06-11 | REQ-P06-13, -14 | TC-INT-PIPE-004, TC-INT-PIPE-019, TC-GOLD-CRV-003 | Chưa chạy | |
 | AC-P06-12 | REQ-P06-15 | TC-PERF-CRV-002 | Chưa chạy | |

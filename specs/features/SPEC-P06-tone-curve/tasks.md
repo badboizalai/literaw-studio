@@ -99,7 +99,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-CRV-005 (t = 0/0,5/1/2; ≤ 16 điểm; không giảm)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR pending)
 
 ## T-P06-10 — IPC `curve_sample` (tauri-specta) + bench
 - **Refs:** REQ-P06-12, AC-P06-10
