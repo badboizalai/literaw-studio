@@ -4,8 +4,10 @@
 //! Enforces strict bounds and avoids SubIFD recursion (Constitution 12.2).
 
 use crate::ColorError;
-use crate::dng::{DngMatrices, illuminant_cct};
-use crate::primaries::Mat3;
+use crate::cat::bradford_xy;
+use crate::dng::{DngMatrices, illuminant_cct, mired_weight};
+use crate::primaries::{D50_XY, D65_XY, Mat3, PROPHOTO, REC2020, mat_inv, mat_mul};
+use crate::transfer::Transfer;
 
 const TAG_SUB_IFDS: u16 = 330;
 const TAG_UNIQUE_CAMERA_MODEL: u16 = 50708;
@@ -578,6 +580,213 @@ pub fn parse_dcp(bytes: &[u8], lim: &DcpLimits) -> Result<Dcp, ColorError> {
     parsed.into_dcp(endian, bytes)
 }
 
+/// Largest binary16 value: the working texture is RGBA16F, so the result must stay inside it.
+const F16_MAX: f32 = 65504.0;
+/// Treated as black: GPUs flush subnormals to 0, which would turn `d / v` into 0/0.
+const HSV_MIN_V: f32 = 1e-30;
+
+/// Three columns padded to 16 bytes (WGSL `mat3x3<f32>` in a uniform).
+type GpuMat3 = [[f32; 4]; 3];
+
+/// HSM/LookTable of a [`Dcp`] packed for N06 (REQ-P04-09, plan §3.5). The CPU reference
+/// ([`Self::apply`]) and `color_base.wgsl` (`HAS_DCP`) read the same arrays; field names follow
+/// `ColorBaseParams`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DcpTables {
+    /// `[HSM1 | HSM2 | Look]`, each entry `(ΔH°, Sscale, Vscale, 0)`.
+    pub tables: Vec<[f32; 4]>,
+    /// `(hue, sat, val, encoding)`; zero when the profile has no HueSatMap.
+    pub hsm_dims: [u32; 4],
+    /// `(hue, sat, val, encoding)`; zero when the profile has no LookTable.
+    pub look_dims: [u32; 4],
+    /// `ColorBaseParams.flags` bits 0–2: HSM, second-illuminant HSM, Look.
+    pub flags: u32,
+    /// Rec.2020 D65 → ProPhoto D50.
+    pub work_to_prophoto: GpuMat3,
+    /// Inverse of [`Self::work_to_prophoto`].
+    pub prophoto_to_work: GpuMat3,
+    illum_cct: [Option<f64>; 2],
+}
+
+impl DcpTables {
+    /// `ColorBaseParams.flags` bit 0: HueSatMap present.
+    pub const FLAG_HSM: u32 = 1;
+    /// Bit 1: HueSatMap has a second illuminant.
+    pub const FLAG_HSM_DUAL: u32 = 1 << 1;
+    /// Bit 2: LookTable present.
+    pub const FLAG_LOOK: u32 = 1 << 2;
+
+    /// Pack the tables of `dcp`; `None` when it only carries matrices.
+    pub fn new(dcp: &Dcp) -> Result<Option<Self>, ColorError> {
+        let [hsm1, hsm2] = &dcp.hsm;
+        let mut flags = 0;
+        let mut tables = Vec::new();
+        for (table, bit) in [
+            (hsm1, Self::FLAG_HSM),
+            (hsm2, Self::FLAG_HSM_DUAL),
+            (&dcp.look, Self::FLAG_LOOK),
+        ] {
+            if let Some(t) = table {
+                flags |= bit;
+                // The clamp keeps interpolation finite for absurd values in a user file.
+                tables.extend(t.data.iter().map(|e| {
+                    let [h, s, v] = e.map(|x| x.clamp(-F16_MAX, F16_MAX));
+                    [h, s, v, 0.0]
+                }));
+            }
+        }
+        if flags == 0 {
+            return Ok(None);
+        }
+        let dims = |t: &Option<HsmTable>| {
+            t.as_ref().map_or([0; 4], |t| {
+                [
+                    u32::from(t.hue_divs),
+                    u32::from(t.sat_divs),
+                    u32::from(t.val_divs),
+                    u32::from(t.srgb_gamma_v),
+                ]
+            })
+        };
+        let to_pp = mat_mul(
+            &PROPHOTO.xyz_to_rgb()?,
+            &mat_mul(&bradford_xy(D65_XY, D50_XY)?, &REC2020.rgb_to_xyz()?),
+        );
+        Ok(Some(Self {
+            tables,
+            hsm_dims: dims(hsm1),
+            look_dims: dims(&dcp.look),
+            flags,
+            work_to_prophoto: gpu_mat(&to_pp),
+            prophoto_to_work: gpu_mat(&mat_inv(&to_pp)?),
+            illum_cct: dcp.mats.illum_cct,
+        }))
+    }
+
+    /// Weight `g(T)` of HSM1 for the white-balance temperature (REQ-P04-04); `1` without HSM2.
+    #[allow(clippy::cast_possible_truncation)]
+    pub fn hsm_blend(&self, t_k: f64) -> f32 {
+        match self.illum_cct {
+            [Some(t1), Some(t2)] if self.flags & Self::FLAG_HSM_DUAL != 0 => {
+                mired_weight(t_k, t1, t2) as f32
+            }
+            _ => 1.0,
+        }
+    }
+
+    /// Apply HSM then LookTable to a linear Rec.2020 pixel. `hsm_blend` = [`Self::hsm_blend`],
+    /// `intensity` = `profile.intensity / 100` ∈ `[0, 2]`.
+    #[must_use]
+    pub fn apply(&self, c: [f32; 3], hsm_blend: f32, intensity: f32) -> [f32; 3] {
+        let pp = mul(&self.work_to_prophoto, c);
+        if pp[0].max(pp[1]).max(pp[2]) <= HSV_MIN_V {
+            return c;
+        }
+        let mut hsv = rgb_to_hsv(pp);
+        let mut look_base = 0;
+        if self.flags & Self::FLAG_HSM != 0 {
+            look_base = table_len(self.hsm_dims);
+            let mut e = self.lookup(hsv, 0, self.hsm_dims);
+            if self.flags & Self::FLAG_HSM_DUAL != 0 {
+                e = lerp(self.lookup(hsv, look_base, self.hsm_dims), e, hsm_blend);
+                look_base *= 2;
+            }
+            hsv = adjust(hsv, e);
+        }
+        if self.flags & Self::FLAG_LOOK != 0 {
+            hsv = adjust(hsv, self.lookup(hsv, look_base, self.look_dims));
+        }
+        let dcp = mul(&self.prophoto_to_work, hsv_to_rgb(hsv));
+        [0, 1, 2].map(|i| (c[i] + intensity * (dcp[i] - c[i])).clamp(-F16_MAX, F16_MAX))
+    }
+
+    /// Trilinear lookup, hue wraps, S and V clamp. Order in the file: V outermost, then H, then S.
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss
+    )] // indices ≤ 90
+    fn lookup(&self, [h, s, v]: [f32; 3], base: usize, dims: [u32; 4]) -> [f32; 3] {
+        let [hue_divs, sat_divs, val_divs] = [dims[0], dims[1], dims[2]].map(|d| d as usize);
+        let v = if dims[3] == 1 {
+            Transfer::Srgb.encode(f64::from(v)) as f32
+        } else {
+            v
+        };
+        let fh = h * hue_divs as f32 / 6.0;
+        let fs = s.clamp(0.0, 1.0) * (sat_divs - 1) as f32;
+        let fv = v.clamp(0.0, 1.0) * (val_divs - 1) as f32;
+        let (h0, s0, v0) = (fh as usize % hue_divs, fs as usize, fv as usize);
+        let h1 = (h0 + 1) % hue_divs;
+        let s1 = (s0 + 1).min(sat_divs - 1);
+        let v1 = (v0 + 1).min(val_divs - 1);
+        let at = |h: usize, s: usize, v: usize| {
+            let [dh, ds, dv, _] = self.tables[base + (v * hue_divs + h) * sat_divs + s];
+            [dh, ds, dv]
+        };
+        let plane = |v: usize| {
+            let row = |h: usize| lerp(at(h, s0, v), at(h, s1, v), fs.fract());
+            lerp(row(h0), row(h1), fh.fract())
+        };
+        lerp(plane(v0), plane(v1), fv.fract())
+    }
+}
+
+fn table_len(dims: [u32; 4]) -> usize {
+    dims[..3].iter().map(|&d| d as usize).product()
+}
+
+#[allow(clippy::cast_possible_truncation)]
+fn gpu_mat(m: &Mat3) -> GpuMat3 {
+    [0, 1, 2].map(|col| [m[0][col] as f32, m[1][col] as f32, m[2][col] as f32, 0.0])
+}
+
+fn mul(m: &GpuMat3, c: [f32; 3]) -> [f32; 3] {
+    [0, 1, 2].map(|r| m[0][r] * c[0] + m[1][r] * c[1] + m[2][r] * c[2])
+}
+
+fn lerp(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
+    [0, 1, 2].map(|i| a[i] + (b[i] - a[i]) * t)
+}
+
+/// Hue in `[0, 6)`. Requires `max(rgb) > 0`; a negative channel gives `s > 1`.
+#[allow(clippy::float_cmp, clippy::many_single_char_names)] // v is one of the channels
+fn rgb_to_hsv([r, g, b]: [f32; 3]) -> [f32; 3] {
+    let v = r.max(g).max(b);
+    let d = v - r.min(g).min(b);
+    if d <= 0.0 {
+        return [0.0, 0.0, v];
+    }
+    let h = if v == r {
+        (g - b) / d
+    } else if v == g {
+        2.0 + (b - r) / d
+    } else {
+        4.0 + (r - g) / d
+    };
+    [wrap6(h), d / v, v]
+}
+
+fn hsv_to_rgb([h, s, v]: [f32; 3]) -> [f32; 3] {
+    [5.0, 3.0, 1.0].map(|n| {
+        let k = wrap6(n + h);
+        v - v * s * k.min(4.0 - k).clamp(0.0, 1.0)
+    })
+}
+
+fn wrap6(h: f32) -> f32 {
+    h - 6.0 * (h / 6.0).floor()
+}
+
+/// `(ΔH°, Sscale, Vscale)` applied to HSV.
+fn adjust([h, s, v]: [f32; 3], [dh, ds, dv]: [f32; 3]) -> [f32; 3] {
+    [
+        wrap6(h + dh / 60.0),
+        (s * ds).clamp(0.0, 1.0),
+        (v * dv).clamp(0.0, F16_MAX),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -938,6 +1147,132 @@ mod tests {
                 buf[0..4].copy_from_slice(b"IIRC");
             }
             let _ = parse_dcp(&buf, &lim);
+        }
+    }
+
+    /// 2 illuminant, ΔH/S/V rise with the hue index, so bin N−1 and bin 0 differ strongly.
+    fn ramp_dcp(srgb_gamma_v: bool) -> Dcp {
+        let table = |k: f32| {
+            let mut data = Vec::new();
+            for _v in 0..2 {
+                for h in 0..6u8 {
+                    for s in 0..2u8 {
+                        let x = k * f32::from(h) * f32::from(s);
+                        data.push([4.0 * x, 1.0 - 0.05 * x, 1.0 + 0.04 * x]);
+                    }
+                }
+            }
+            HsmTable {
+                hue_divs: 6,
+                sat_divs: 2,
+                val_divs: 2,
+                srgb_gamma_v,
+                data,
+            }
+        };
+        let mut dcp = parse_dcp(&build_minimal_le(&[], true), &DcpLimits::default()).unwrap();
+        dcp.mats.illum_cct = [Some(2856.0), Some(6504.0)];
+        dcp.hsm = [Some(table(1.0)), Some(table(0.25))];
+        dcp.look = Some(table(0.5));
+        dcp
+    }
+
+    fn colours() -> impl Iterator<Item = [f32; 3]> {
+        let v = [0.0f32, 1e-4, 0.05, 0.18, 0.9, 4.0, 65504.0];
+        v.into_iter()
+            .flat_map(move |r| v.into_iter().flat_map(move |g| v.map(|b| [r, g, b])))
+    }
+
+    fn max_diff(a: [f32; 3], b: [f32; 3]) -> f32 {
+        (0..3).map(|i| (a[i] - b[i]).abs()).fold(0.0, f32::max)
+    }
+
+    #[test]
+    fn no_tables_means_no_dcp_pass() {
+        let dcp = parse_dcp(&build_minimal_le(&[], true), &DcpLimits::default()).unwrap();
+        assert_eq!(DcpTables::new(&dcp).unwrap(), None);
+    }
+
+    // AC-P04-05: hue 359° → 0° is continuous (bin N−1 blends into bin 0)
+    #[test]
+    fn hue_wraps_continuously() {
+        for enc in [false, true] {
+            let t = DcpTables::new(&ramp_dcp(enc)).unwrap().unwrap();
+            // Hue sweep in ProPhoto through 0°, 0.01° steps.
+            let at = |deg: f32| {
+                let pp = hsv_to_rgb([(deg / 60.0).rem_euclid(6.0), 0.6, 0.5]);
+                t.apply(mul(&t.prophoto_to_work, pp), 1.0, 1.0)
+            };
+            let mut prev = at(-60.0);
+            for i in 1..=12_000u16 {
+                let cur = at(f32::from(i) * 0.01 - 60.0);
+                assert!(max_diff(prev, cur) < 1e-3, "enc {enc}, step {i}");
+                prev = cur;
+            }
+        }
+    }
+
+    // REQ-P04-09: I = 0 is matrix-only (bit), I = 200 extrapolates to twice the DCP delta
+    #[test]
+    fn intensity_zero_is_bit_exact_and_200_extrapolates() {
+        let t = DcpTables::new(&ramp_dcp(true)).unwrap().unwrap();
+        let mut moved = 0;
+        for c in colours() {
+            assert_eq!(t.apply(c, 0.4, 0.0).map(f32::to_bits), c.map(f32::to_bits));
+            let (full, twice) = (t.apply(c, 0.4, 1.0), t.apply(c, 0.4, 2.0));
+            let want: [f32; 3] =
+                std::array::from_fn(|i| (2.0 * full[i] - c[i]).clamp(-F16_MAX, F16_MAX));
+            let scale = c.iter().fold(1e-3, |a: f32, &b| a.max(b));
+            assert!(
+                max_diff(twice, want) <= 2e-6 * scale,
+                "{c:?}: {twice:?} {want:?}"
+            );
+            moved += usize::from(max_diff(full, c) > 1e-3 * scale);
+        }
+        assert!(moved > 200, "tables have no effect: {moved}");
+    }
+
+    // REQ-P04-04: tables blend by mired; T₁ picks HSM₁, T₂ picks HSM₂, also when T₁ > T₂ in the file
+    #[test]
+    fn dual_illuminant_blends_tables() {
+        let mut dcp = ramp_dcp(false);
+        dcp.look = None;
+        let dual = DcpTables::new(&dcp).unwrap().unwrap();
+        let single = |slot: usize| {
+            let mut d = dcp.clone();
+            d.hsm = [dcp.hsm[slot].clone(), None];
+            DcpTables::new(&d).unwrap().unwrap()
+        };
+        let (one, two) = (single(0), single(1));
+        assert_eq!(one.hsm_blend(9000.0).to_bits(), 1.0f32.to_bits());
+        let mid = 2.0 / (1.0 / 2856.0 + 1.0 / 6504.0);
+        assert!((dual.hsm_blend(mid) - 0.5).abs() < 1e-6);
+        for c in colours() {
+            let scale = c.iter().fold(1e-3, |a: f32, &b| a.max(b));
+            for (t, want) in [(2856.0, &one), (6504.0, &two)] {
+                let got = dual.apply(c, dual.hsm_blend(t), 1.0);
+                assert!(max_diff(got, want.apply(c, 1.0, 1.0)) <= 1e-6 * scale);
+            }
+        }
+        dcp.mats.illum_cct = [Some(6504.0), Some(2856.0)];
+        let swapped = DcpTables::new(&dcp).unwrap().unwrap();
+        assert!((swapped.hsm_blend(6504.0) - 1.0).abs() < 1e-6);
+        assert!(swapped.hsm_blend(2856.0).abs() < 1e-6);
+    }
+
+    // REQ-P04-19: extreme but finite table values from a user file never give NaN/Inf
+    #[test]
+    fn extreme_tables_stay_finite() {
+        let mut dcp = ramp_dcp(true);
+        for (i, e) in dcp.hsm[0].as_mut().unwrap().data.iter_mut().enumerate() {
+            *e = [f32::MAX, f32::MIN, f32::MAX].map(|v| if i % 2 == 0 { v } else { -v });
+        }
+        let t = DcpTables::new(&dcp).unwrap().unwrap();
+        for c in colours().chain([[-1.0, 0.5, 0.2], [-1.0; 3]]) {
+            for k in [1.0, 2.0] {
+                let out = t.apply(c, 0.5, k);
+                assert!(out.iter().all(|v| v.abs() <= F16_MAX), "{c:?} -> {out:?}");
+            }
         }
     }
 }
