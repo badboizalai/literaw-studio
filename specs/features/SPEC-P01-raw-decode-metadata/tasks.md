@@ -186,7 +186,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-RAW-013
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #323)
 
 ## T-P01-19 — Bảng máy ảnh hỗ trợ (sinh tự động) + key lỗi i18n + verification + RTM
 - **Refs:** REQ-P01-20, AC-P01-16, mọi AC-P01-*
