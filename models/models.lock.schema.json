@@ -6,8 +6,31 @@
   "type": "object",
   "required": ["schema_version", "generated_by", "models"],
   "additionalProperties": false,
+  "allOf": [
+    { "if": { "properties": { "schema_version": { "const": 2 } }, "required": ["schema_version"] }, "then": { "required": ["lock_seq"] } }
+  ],
   "properties": {
-    "schema_version": { "const": 1 },
+    "schema_version": { "enum": [1, 2] },
+    "lock_seq": { "type": "integer", "minimum": 1, "description": "Strictly increasing per published lock (anti-rollback, REQ-M02-05). Required when schema_version = 2." },
+    "min_app_version": { "type": "string", "description": "semver; older apps ignore this lock" },
+    "blocklist": {
+      "type": "array",
+      "description": "GPU/driver combinations not used for AI on GPU (REQ-M02-11)",
+      "items": {
+        "type": "object",
+        "required": ["vendor_id", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "vendor_id": { "type": "string", "pattern": "^0x[0-9A-Fa-f]{4}$" },
+          "device_ids": { "type": "array", "items": { "type": "string", "pattern": "^0x[0-9A-Fa-f]{4}$" } },
+          "driver_min": { "type": "string" },
+          "driver_max": { "type": "string" },
+          "precision": { "enum": ["fp16", "all"] },
+          "models": { "type": "array", "items": { "type": "string" } },
+          "reason": { "type": "string" }
+        }
+      }
+    },
     "generated_by": { "type": "string", "description": "Human or tool that last edited (e.g. 'AI Eng (manual)')" },
     "models": {
       "type": "array",
@@ -15,6 +38,17 @@
     }
   },
   "$defs": {
+    "tensor": {
+      "type": "object",
+      "required": ["name", "shape", "dtype"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "shape": { "type": "array", "items": { "type": "integer" }, "description": "-1 = dynamic" },
+        "dtype": { "enum": ["f32", "f16", "u8", "i64"] },
+        "layout": { "enum": ["nhwc", "nchw", "flat"] }
+      }
+    },
     "licenseRef": {
       "type": "object",
       "required": ["id", "evidence"],
@@ -54,7 +88,9 @@
         "format": { "enum": ["onnx", "tflite", "task", "other"] },
         "precision": { "enum": ["fp32", "fp16", "int8", "mixed"] },
         "derived_from": { "type": "string", "description": "name of the upstream file this was converted from (e.g. TFLite → ONNX)" },
-        "conversion": { "type": "string", "description": "tool + version + command, e.g. 'tf2onnx 1.x --opset 17'" }
+        "conversion": { "type": "string", "description": "tool + version + command, e.g. 'tf2onnx 1.x --opset 17'" },
+        "url_path": { "type": "string", "pattern": "^v1/[a-z0-9-]+/[0-9A-Za-z.+-]+/[A-Za-z0-9._-]+$", "description": "Path below the models host; absent = not downloadable (bundled only)" },
+        "bundled": { "type": "boolean", "default": false, "description": "true = shipped inside the installer (resources/models/)" }
       }
     },
     "model": {
@@ -104,7 +140,44 @@
         "ship": { "type": "boolean", "description": "true = may be bundled/downloaded by release builds" },
         "dev_only": { "type": "boolean", "description": "true = spikes/tests only, never in release resources" },
         "spec_refs": { "type": "array", "items": { "type": "string", "pattern": "^SPEC-[A-Z]\\d{2}$" } },
-        "notes": { "type": "string" }
+        "notes": { "type": "string" },
+        "revoked": { "type": "boolean", "default": false },
+        "revoked_reason_key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$", "description": "i18n key (DEC-007)" },
+        "classes": { "type": "array", "items": { "type": "string" }, "description": "Output class names in channel order (segmentation)" },
+        "pre_post_impl": { "type": "string", "description": "Rust adapter for this model, e.g. 'm04.selfie_multiclass@1'; unknown adapter = model skipped" },
+        "io": {
+          "type": "object",
+          "required": ["inputs", "outputs", "canary"],
+          "additionalProperties": false,
+          "properties": {
+            "inputs": { "type": "array", "items": { "$ref": "#/$defs/tensor" } },
+            "outputs": { "type": "array", "items": { "$ref": "#/$defs/tensor" } },
+            "norm": { "type": "string", "description": "e.g. 'rgb01', 'rgb_m11', 'imagenet'" },
+            "color": { "enum": ["srgb8", "srgb_linear", "rec2020_linear"] },
+            "canary": {
+              "type": "object",
+              "required": ["seed", "tol_max_abs"],
+              "additionalProperties": false,
+              "properties": {
+                "seed": { "type": "integer", "minimum": 0 },
+                "tol_max_abs": { "type": "number", "exclusiveMinimum": 0 },
+                "expected_sha256_cpu_fp32": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+              }
+            }
+          }
+        },
+        "requirements": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min_vram_mb": { "type": "integer", "minimum": 0 },
+            "ram_mb": { "type": "integer", "minimum": 0 },
+            "opset": { "type": "integer", "minimum": 13 },
+            "ort_min": { "type": "string" },
+            "providers": { "type": "array", "items": { "enum": ["directml", "cpu"] }, "description": "ADR-013: no WinML/tract in 1.0; directml only after the GPU parity gate (DEC-052)" },
+            "est_ms": { "type": "object", "additionalProperties": { "type": "number" }, "description": "{tier_a_gpu, tier_b_gpu, tier_c_gpu, cpu}" }
+          }
+        }
       },
       "allOf": [
         { "if": { "properties": { "verdict": { "const": "RED" } } }, "then": { "properties": { "ship": { "const": false } } } },

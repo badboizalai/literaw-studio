@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "generated_by": "test",
   "models": [
     {
@@ -50,14 +50,29 @@
           "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "size": 10,
           "format": "onnx",
-          "precision": "fp32"
+          "precision": "fp32",
+          "bundled": true
         }
       ],
       "notice_files": [
         "LICENSE"
       ],
       "ship": true,
-      "dev_only": false
+      "dev_only": false,
+      "pre_post_impl": "m03.blazeface_short@1",
+      "requirements": {
+        "providers": [
+          "cpu"
+        ]
+      },
+      "io": {
+        "inputs": [],
+        "outputs": [],
+        "canary": {
+          "seed": 1,
+          "tol_max_abs": 0.01
+        }
+      }
     },
     {
       "id": "dev-model",
@@ -116,5 +131,6 @@
       "ship": false,
       "dev_only": true
     }
-  ]
+  ],
+  "lock_seq": 1
 }
