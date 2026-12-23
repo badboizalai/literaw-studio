@@ -10,10 +10,34 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri_specta::Event;
 
+/// Which of the two images of a session a frame shows (SPEC-U04, CHG-0044).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum FrameVariant {
+    /// The edited image.
+    #[default]
+    After,
+    /// The Before frame of `dev_compare_set`.
+    Before,
+}
+
+/// Region of frame V in L0 pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct FrameRoi {
+    pub x: u32,
+    pub y: u32,
+    pub w: u32,
+    pub h: u32,
+}
+
 /// A tone-mapped frame: RGBA8 sRGB, not premultiplied.
 pub struct FrameHandle<'a> {
     pub session_id: &'a str,
+    /// One counter per session for both variants, so it alone tells frames apart (CHG-0044).
     pub generation: u32,
+    pub variant: FrameVariant,
+    /// What the frame covers; `None` = the whole image.
+    pub roi: Option<FrameRoi>,
     /// `paramsVersion` the frame reflects.
     pub params_version: u32,
     pub level: u8,
@@ -60,13 +84,19 @@ pub struct DevPreviewFrame {
     pub level: u8,
     #[serde(rename = "final")]
     pub is_final: bool,
+    #[serde(default)]
+    pub variant: FrameVariant,
+    /// Region of frame V the frame covers, L0 px; absent = the whole image.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roi: Option<FrameRoi>,
 }
 
-/// Sends the frames of one session in generation order.
+/// Sends the frames of one session, those of each variant in generation order.
 pub struct FrameSender<S, E> {
     sink: S,
     emit: E,
-    sent: u32,
+    /// Last generation sent, indexed by [`FrameVariant`].
+    sent: [u32; 2],
 }
 
 impl<S: PreviewSink, E: FnMut(DevPreviewFrame)> FrameSender<S, E> {
@@ -74,16 +104,17 @@ impl<S: PreviewSink, E: FnMut(DevPreviewFrame)> FrameSender<S, E> {
         Self {
             sink,
             emit,
-            sent: 0,
+            sent: [0; 2],
         }
     }
 
-    /// `false` if the frame is older than one already sent and was dropped.
+    /// `false` if the frame is older than one of its variant already sent and was dropped.
     ///
     /// # Errors
     /// The sink's; no event is emitted then.
     pub fn send(&mut self, frame: FrameHandle<'_>) -> Result<bool, SinkError> {
-        if frame.generation < self.sent {
+        let variant = frame.variant as usize;
+        if frame.generation < self.sent[variant] {
             return Ok(false);
         }
         let mut event = DevPreviewFrame {
@@ -95,9 +126,11 @@ impl<S: PreviewSink, E: FnMut(DevPreviewFrame)> FrameSender<S, E> {
             version: frame.params_version,
             level: frame.level,
             is_final: frame.is_final,
+            variant: frame.variant,
+            roi: frame.roi,
         };
         event.slot = self.sink.present(frame)?;
-        self.sent = event.generation;
+        self.sent[variant] = event.generation;
         (self.emit)(event);
         Ok(true)
     }

@@ -19,10 +19,10 @@ date:
 | AC-U04-06 | REQ-U04-08, -13 | TC-UNIT-VIEW-006, TC-PERF-VIEW-002, TC-E2E-022 | Chưa chạy | |
 | AC-U04-07 | REQ-U04-09, -10 | TC-UNIT-VIEW-007, TC-E2E-VIEW-003 | Chưa chạy | |
 | AC-U04-08 | REQ-U04-11 | TC-UNIT-VIEW-008 | Chưa chạy | |
-| AC-U04-09 | REQ-U04-12 | TC-GOLD-VIEW-001, TC-INT-VIEW-001 | Chưa chạy | |
+| AC-U04-09 | REQ-U04-12 | TC-GOLD-VIEW-001, TC-INT-VIEW-001 | Một phần: TC-INT-VIEW-001 đạt; TC-GOLD-VIEW-001 mới chạy trên chuỗi CPU có N09/N10D/N11 thật, node khác là stub (gồm N17), ảnh tổng hợp; chưa kiểm biên crop/xoay và ảnh RAW | `cargo test -p literaw-core --test compare` |
 | AC-U04-10 | REQ-U04-14 | TC-UNIT-VIEW-009 | Chưa chạy | |
 | AC-U04-11 | REQ-U04-15 | TC-UNIT-VIEW-010, TC-INT-VIEW-002 | Chưa chạy | |
-| AC-U04-12 | REQ-U04-16, -17 | TC-UNIT-VIEW-011, TC-INT-VIEW-003, TC-E2E-VIEW-004, TC-E2E-011 | Chưa chạy | |
+| AC-U04-12 | REQ-U04-16, -17 | TC-UNIT-VIEW-011, TC-INT-VIEW-003, TC-E2E-VIEW-004, TC-E2E-011 | Một phần: TC-INT-VIEW-003 đạt (≤ 0,5 px so với P10, 64 cấu hình crop/xoay/lật/phối cảnh); còn lại chưa chạy | `cargo test -p literaw-core --test compare` |
 | AC-U04-13 | REQ-U04-18 | TC-UNIT-VIEW-012 | Đạt | `pnpm test` (ui/tests/canvas/toolHost) |
 | AC-U04-14 | REQ-U04-19 | TC-UNIT-VIEW-013 | Một phần: canvas (khung P + tối 60 %) đạt; chưa nối `geom_view_map` (T-U04-06) và công cụ Crop (T-U03-14) | `pnpm test` (ui/tests/canvas/toolHost) |
 | AC-U04-15 | REQ-U04-20 | TC-UNIT-VIEW-014, TC-E2E-012 | Một phần: TC-UNIT-VIEW-014 đạt; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
@@ -51,7 +51,9 @@ date:
 - [ ] Điều 1, 2, 3.1, 3.4, 4, 7.3, 11, 12.1
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-U04-01…08 đã chốt (CHG-0033). Tồn đọng: CHG cộng thêm F04 cho `variant`/`roi?` của `dev://preview-frame` (T-U04-06) chưa tạo/duyệt.
+- Q-U04-01…08 đã chốt (CHG-0033). `variant`/`roi?` của `dev://preview-frame`: CHG-0044 (Approved).
+- T-U04-06: luồng render của phiên gọi callback `render` cho khung Trước với tham số riêng và `gen` chung (`cargo test -p literaw-app --test open_nonblocking --test frames_order`). Callback đó chưa có bản thật (node graph + sink C3), nên UI chưa nhận khung Trước nào. `show` có thể chờ tới 50 ms trước khi bắt đầu render; chưa đo với ngân sách 300 ms (TC-PERF-VIEW-002).
+- T-U04-06: `geom_view_map` trả `E_INVALID_STATE` khi ảnh chưa decode xong (CHG-0046). Tiêu cự EXIF chưa được truyền vào nên phối cảnh dùng mặc định 28 mm; phải khớp với `GeomMap` của renderer khi có N17.
 - T-U04-03 (câu hỏi mở, F04 + P11): `PREVIEW_FRAME_C` (F04 `binary-frames.md` §2) chỉ đăng ký codec QOI/JPEG, trong khi ADR-012/DEC-175 chọn C3 = RGBA8 thô với header 32 B `LRPF`. `parsePreviewFrame` đọc header theo F04 và trả `codec` nguyên trạng; `FrameSource` cho Channel chờ chốt định dạng (T-P11-15).
 - T-U04-03: key `view.canvas.{aria,loading}` đặt là `common.canvas.{aria,loading}` vì `locale.schema.json` (F05) chỉ cho tool-leaf ngoài `common` (tiền lệ CHG-0028 `common.mask.*`). `view.compare.label.*`, `view.compare.mode.*` (T-U04-07) vướng cùng luật.
 - T-U04-03: unit test dùng WebGL giả; shader thật, pixel-exact ở 100 % (TC-E2E-VIEW-001) và chi phí nhận khung → present gồm bản sao CPU mỗi khung (TC-PERF-VIEW-003) chưa đo.

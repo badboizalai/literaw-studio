@@ -1,6 +1,7 @@
 //! Typed IPC layer (SPEC-F04). Commands live in [`commands`]; no `#[specta::specta]` (CHG-010).
 pub mod ai;
 pub mod commands;
+pub mod compare;
 pub mod error;
 pub mod events;
 pub mod frames;
@@ -51,7 +52,9 @@ pub fn commands() -> Commands<tauri::Wry> {
         ai::ai_get_runtime,
         ai::ai_list_adapters,
         ai::ai_reset_health,
-        ai::ai_cache_purge
+        ai::ai_cache_purge,
+        compare::dev_compare_set,
+        compare::geom_view_map
     ]
 }
 

@@ -37,6 +37,8 @@ fn main() {
         "ai_list_adapters",
         "ai_reset_health",
         "ai_cache_purge",
+        "dev_compare_set",
+        "geom_view_map",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");

@@ -40,6 +40,8 @@
     "allow-ai-get-runtime",
     "allow-ai-list-adapters",
     "allow-ai-reset-health",
-    "allow-ai-cache-purge"
+    "allow-ai-cache-purge",
+    "allow-dev-compare-set",
+    "allow-geom-view-map"
   ]
 }
