@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ai-list-adapters"
+description = "Enables the ai_list_adapters command without any pre-configured scope."
+commands.allow = ["ai_list_adapters"]
+
+[[permission]]
+identifier = "deny-ai-list-adapters"
+description = "Denies the ai_list_adapters command without any pre-configured scope."
+commands.deny = ["ai_list_adapters"]

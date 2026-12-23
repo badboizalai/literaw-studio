@@ -204,8 +204,8 @@ pub async fn look_export_cube(id: String, path: String) -> Result<(), IpcError> 
     blocking(move || look::export_cube(&lut_library()?, &id, Path::new(&path))).await
 }
 
-/// Runs a blocking LUT task off the UI thread (Hiến chương 3.4).
-async fn blocking<T: Send + 'static>(
+/// Runs a blocking task off the UI thread (Hiến chương 3.4).
+pub(super) async fn blocking<T: Send + 'static>(
     f: impl FnOnce() -> Result<T, IpcError> + Send + 'static,
 ) -> Result<T, IpcError> {
     tauri::async_runtime::spawn_blocking(f)

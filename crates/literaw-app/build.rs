@@ -28,6 +28,15 @@ fn main() {
         "hsl_tat_patch",
         "dev_memory_stats",
         "dev_param_catalog",
+        "ai_models_list",
+        "ai_model_ensure",
+        "ai_model_download",
+        "ai_model_delete",
+        "ai_model_import_offline",
+        "ai_get_runtime",
+        "ai_list_adapters",
+        "ai_reset_health",
+        "ai_cache_purge",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");
