@@ -284,6 +284,18 @@
         "tooltip_short": "Raise the bottom-left curve corner for a faded film look.",
         "tooltip_long": "Turns the darkest black into grey for a classic film feel. When to use: Film, vintage and cream looks. Typical values: Lift 10–25 on a 0–255 scale. Watch out: Too much makes the photo washed out; unsuitable for commercial work needing deep black.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "monotone_lock": {
+        "label": "Monotone lock",
+        "tooltip_short": "Points cannot pass their neighbours, so the curve never inverts tones.",
+        "tooltip_long": "When on, a dragged point cannot pass its neighbour, so tones do not invert. When to use: Keep natural tones and avoid light-dark flips. Typical values: On (default). Watch out: Turn it off for a deliberate inverted curve; the result may invert tones.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "reset_channel": {
+        "label": "Reset channel",
+        "tooltip_short": "Clears all points on the selected channel, back to the diagonal.",
+        "tooltip_long": "Returns the selected channel's curve to its default without touching other channels. When to use: Undo a colour channel edit and start again. Typical values: Use when you want to restart from the diagonal. Watch out: Removes every point set on this channel; double-clicking the curve background also resets the channel.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
       }
     },
     "hsl": {
