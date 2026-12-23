@@ -31,9 +31,9 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Routing:** model=sonnet · effort=high · agent=implementer-ui (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-UI-002, TC-UNIT-DEVUI-004 (1 bước History/lần kéo), TC-UNIT-DEVUI-021 (120 control cập nhật 1 rAF, 0 patch ngược), TC-UNIT-DEVUI-023 (rollback)
 - **DoD:**
-  - [ ] DoD chung
-  - [ ] Bench `commit.bench.ts`: input→IPC p95 ≤ 4 ms (mock)
-- **Trạng thái:** Todo
+  - [x] DoD chung
+  - [x] Bench `commit.bench.ts`: input→IPC p95 ≤ 4 ms (mock)
+- **Trạng thái:** Partial (PR #319) — code, test, bench xong; còn spike 120 slider trên WebView2 Tier C (cần máy Tier C)
 
 ## T-U03-03 — `ControlFactory` + thang (linear/mired/percent/angle) + parse/format số
 - **Refs:** REQ-U03-01, REQ-U03-08, REQ-U03-09, REQ-U03-12, AC-U03-02, AC-U03-07, AC-U03-09, `contracts/control-mapping.md` §1–§2, §4, §7
