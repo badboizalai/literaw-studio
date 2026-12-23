@@ -30,6 +30,7 @@ pub fn commands() -> Commands<tauri::Wry> {
         commands::look_list,
         commands::look_remove,
         commands::look_export_cube,
+        crate::develop::curve_commands::curve_sample,
         crate::session::commands::dev_get_params,
         crate::session::commands::dev_set_params,
         crate::session::commands::dev_reset_params,

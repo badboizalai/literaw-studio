@@ -58,8 +58,8 @@ pub struct CurveParamsGpu {
 }
 const _: () = assert!(core::mem::size_of::<CurveParamsGpu>() == 32);
 
-/// Mẫu đường cong cho UI (IPC `curve_sample`, REQ-P06-12). Derive `specta::Type` thêm ở task IPC.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+/// Mẫu đường cong cho UI (IPC `curve_sample`, REQ-P06-12).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CurveSamples {
     /// 257 giá trị F∘C_rgb∘P tại i/256.
