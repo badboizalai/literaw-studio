@@ -17,6 +17,7 @@ pub mod dng;
 pub mod drt;
 pub mod gamut;
 pub mod icc;
+pub mod lrprofile;
 pub mod lut;
 pub mod measure;
 pub mod oklab;
@@ -42,6 +43,9 @@ pub enum ColorError {
     /// ICC profile unreadable or unsupported, or an invalid LUT request.
     #[error("icc invalid: {0}")]
     IccInvalid(&'static str),
+    /// `.lrprofile.json` failed parsing or validation (field name or "json").
+    #[error("profile invalid: {0}")]
+    ProfileInvalid(&'static str),
 }
 
 /// Name of this crate; used by the skeleton doc test.
