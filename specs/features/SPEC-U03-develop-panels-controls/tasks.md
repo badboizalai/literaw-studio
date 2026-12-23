@@ -99,8 +99,8 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Routing:** model=sonnet · effort=high · agent=implementer-ui
 - **Test trước:** TC-UNIT-CRV-001 (16 điểm, xóa, đầu mút), TC-UNIT-DEVUI-013 (khóa đơn điệu, sai lệch vẽ ≤ 0,5 px), TC-UNIT-DEVUI-014 (bàn phím, valuetext vi/en)
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #350)
 
 ## T-U03-09 — Bánh xe màu (CMP-05) + Blending/Balance
 - **Refs:** REQ-U03-21, REQ-U03-22, AC-U03-15, IMP-UI-008
