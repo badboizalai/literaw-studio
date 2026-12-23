@@ -37,10 +37,16 @@ thiserror = { workspace = true }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 tokio-util = "0.7"
 tracing = "0.1"
+# T-M02-11: model download and offline packs, 01_OSS_CATALOG §16
+literaw-ai = { workspace = true }
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "system-proxy"] }
+sha2 = "0.11"
+zip = { version = "9", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
+    "Win32_Storage_FileSystem",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_ProcessStatus",
     "Win32_System_Threading",
@@ -57,6 +63,7 @@ proptest = "1"
 tauri = { workspace = true, features = ["test"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time", "sync"] }
 tracing-subscriber = { version = "0.3", features = ["registry"] }
+wiremock = "0.6"
 
 [lints]
 workspace = true

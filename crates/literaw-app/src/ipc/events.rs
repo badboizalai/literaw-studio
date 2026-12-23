@@ -1,6 +1,7 @@
 //! Typed IPC events, 16 KB payload check, and per-session monotonic version tracking
 //! (SPEC-F04: REQ-F04-07, REQ-F04-08, REQ-F04-09; CHG-010).
 
+use super::ai::{AiLicenses, AiModelStateDto};
 use super::error::IpcError;
 pub use literaw_core::params::ChangeSource;
 use serde::{Deserialize, Serialize};
@@ -23,6 +24,10 @@ pub const REGISTERED_EVENT_NAMES: &[&str] = &[
     crate::session::events::DevSidecarState::NAME,
     SettingsChanged::NAME,
     AppLocaleChanged::NAME,
+    AiModelRequired::NAME,
+    AiModelReady::NAME,
+    AiModelState::NAME,
+    AiRuntimeChanged::NAME,
 ];
 
 /// Monotonic parameter version returned by session mutations (REQ-F04-07).
@@ -79,6 +84,60 @@ pub struct SettingsChanged {
 #[serde(rename_all = "camelCase")]
 pub struct AppLocaleChanged {
     pub locale: String,
+}
+
+/// A model must be downloaded; the UI asks for consent first (REQ-M02-06).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "ai://model-required")]
+#[serde(rename_all = "camelCase")]
+pub struct AiModelRequired {
+    pub model_id: String,
+    pub size_bytes: u32,
+    pub license: AiLicenses,
+    pub attribution: Option<String>,
+    /// Air-gapped: offer the offline import instead.
+    pub offline: bool,
+}
+
+/// A model was downloaded or imported.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "ai://model-ready")]
+#[serde(rename_all = "camelCase")]
+pub struct AiModelReady {
+    pub model_id: String,
+    pub version: String,
+}
+
+/// The state of a model changed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "ai://model-state")]
+#[serde(rename_all = "camelCase")]
+pub struct AiModelState {
+    pub model_id: String,
+    pub state: AiModelStateDto,
+}
+
+/// Why the AI provider changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum AiChangeReason {
+    Init,
+    User,
+    CpuFallback,
+    Fp32Fallback,
+    DeviceLost,
+}
+
+/// The provider AI runs on changed (REQ-M02-13).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "ai://runtime-changed")]
+#[serde(rename_all = "camelCase")]
+pub struct AiRuntimeChanged {
+    /// `directml` or `cpu`.
+    pub provider: String,
+    pub adapter_name: Option<String>,
+    pub reason: AiChangeReason,
+    pub model_id: Option<String>,
 }
 
 /// What the render loop of a develop session is doing.
