@@ -11,6 +11,8 @@ keywords: [hsl, đường cong, color grading, tone, màu da, point color]
 3. **Chữ S nhẹ**: kéo điểm phần sáng lên 3–5, phần tối xuống 3–5 để thêm tương phản.
 4. **Nâng điểm đen (fade)**: kéo góc dưới trái lên 10–25 để có look phim.
 5. Chỉnh từng kênh Đỏ/Xanh lá/Xanh dương để pha màu vào vùng sáng/tối (ví dụ nâng kênh Blue vùng tối cho tone Hàn).
+6. **Thanh tham số**: Sáng, Sáng vừa, Tối vừa, Tối chỉnh từng vùng bằng thanh trượt; **Điểm chia vùng** đổi ranh giới giữa 4 vùng.
+7. **Khóa đơn điệu** (bật mặc định): điểm không vượt điểm kề, tránh đảo tông. Tắt khi cần đường cong đảo có chủ đích. **Đặt lại kênh** xóa mọi điểm của kênh đang chọn.
 > **Công thức – Look phim mờ:** nâng điểm đen +15; vùng sáng hạ nhẹ 250; kênh Blue vùng tối +5.
 
 ## HSL & Point Color {#hsl}

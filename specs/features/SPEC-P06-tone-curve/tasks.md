@@ -139,7 +139,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** `pnpm i18n:check` có 7 key mới (parity vi/en, `tooltip_short` ≤ 80 ký tự — DEC-010, `guide_anchor` hợp lệ `04-mau-sac-hsl-color-grading#duong-cong`)
 - **DoD:** DoD chung + i18n vi+en.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #320)
 
 ## T-P06-14 — Spike S-P06-1 (timebox 0,5 ngày): tinh chỉnh λ, b và xác nhận thứ tự hợp thành trên G7 + preset VN/CN
 - **Refs:** Q-P06-04, Q-P06-05, plan §6
