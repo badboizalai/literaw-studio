@@ -28,47 +28,57 @@ flowchart TD
 - Thứ tự EP: DirectML (device 0 hoặc GPU rời được chọn theo `DXGI` adapter có VRAM lớn nhất) → CPU. Không dùng CUDA/TensorRT (tránh ràng buộc & kích thước).
 
 ## 2. Model Registry
-`models/models.lock.json` (bundle trong app, ký ed25519; có thể cập nhật qua CDN):
+`models/models.lock.json` là manifest duy nhất (DEC-001), nhúng vào app lúc build (bản release chỉ giữ entry `ship: true`). Bản cập nhật qua CDN phải có chữ ký ed25519 (`models.lock.json.sig`) và `lock_seq` tăng. Schema: `models/models.lock.schema.json`; `schema_version` 1 chỉ dành cho dev, bản release cần v2 (CHG-0034; chuyển bằng `speclint models migrate-v2`).
 ```json
 {
-  "schema": 1,
+  "schema_version": 2,
+  "lock_seq": 1,
+  "generated_by": "…",
+  "blocklist": [],
   "models": [{
-    "id": "mediapipe-selfie-multiclass-256",
-    "version": "1.0.0",
-    "task": "person_parsing",
-    "license": {"spdx": "Apache-2.0", "commercial_ok": true, "source_url": "https://…", "attribution": "MediaPipe Selfie Multiclass (Google), ONNX by …"},
-    "files": [{"name": "model.onnx", "sha256": "…", "size": 44040192, "url": "https://models.literaw.app/face-parsing/1.0.0/model.onnx", "precision": "fp16"}],
-    "io": {"input": [{"name":"input","dtype":"f32","shape":[1,256,256,3],"norm":"rgb01"}],
-           "output": [{"name":"logits","dtype":"f32","shape":[1,256,256,6]}]},
-    "classes": ["background","hair","body_skin","face_skin","clothes","others"],
-    "requirements": {"min_vram_mb": 300, "ort_min": "1.19", "opset": 17},
-    "bundled": false,
-    "runtime": {"providers": ["DirectML","CPU"], "est_ms": {"dml_dgpu": 25, "dml_igpu": 80, "cpu": 220}}
+    "id": "example-segmenter", "version": "1.0.0", "task": "selfie_multiclass",
+    "source": {"url": "https://…", "retrieved_on": "2026-12-16"},
+    "licenses": {
+      "code":    {"id": "Apache-2.0", "evidence": [{"ref": "https://…", "grade": "primary"}]},
+      "weights": {"id": "Apache-2.0", "evidence": [{"ref": "https://…", "grade": "primary"}]},
+      "dataset": {"id": "LicenseRef-Proprietary-Owned", "evidence": [{"ref": "…", "grade": "primary"}]}
+    },
+    "verdict": "GREEN", "commercial": "yes",
+    "pre_post_impl": "example.segmenter@1",
+    "io": {"inputs":  [{"name": "input",  "shape": [1,256,256,3], "dtype": "f32", "layout": "nhwc"}],
+           "outputs": [{"name": "output", "shape": [1,256,256,6], "dtype": "f32", "layout": "nhwc"}],
+           "norm": "rgb01", "color": "srgb8", "canary": {"seed": 42, "tol_max_abs": 0.01}},
+    "requirements": {"min_vram_mb": 64, "opset": 17, "providers": ["directml", "cpu"]},
+    "files": [{"name": "model.fp16.onnx", "sha256": "…", "size": 1, "format": "onnx", "precision": "fp16",
+               "url_path": "v1/example-segmenter/1.0.0/model.fp16.onnx", "bundled": false}],
+    "notice_files": ["LICENSE", "NOTICE"], "ship": true, "dev_only": false
   }]
 }
 ```
-Trường bắt buộc: `id, version, task, license{spdx,commercial_ok,source_url}, files[{sha256,size,url}], io`. Registry validate bằng JSON Schema; thiếu `commercial_ok:true` → **không build** (CI gate).
+- Cổng license (CI `speclint models` và runtime): đủ 3 license `code`/`weights`/`dataset` kèm bằng chứng; `RED` bị cấm; `YELLOW` cần `approval`.
+- Ở v2, entry `ship: true` phải có `io`, `requirements`, `pre_post_impl`, và mỗi file có `url_path` hoặc `bundled: true` (`MODEL_IO_MISSING`).
 
 ## 3. Tải model lười (lazy download)
+Hợp đồng command/event/lỗi: `specs/features/SPEC-M02-ai-runtime-model-registry/contracts/ipc-ai.md`.
 ```mermaid
 sequenceDiagram
   participant UI
   participant AI as InferenceService
   participant DL as Downloader
   participant CDN
-  UI->>AI: ai_model_ensure("mediapipe-selfie-multiclass-256")
-  AI-->>UI: event model://required {size, license, offline?}
+  UI->>AI: ai_model_ensure({modelId})
+  AI-->>UI: ai://model-required {sizeBytes, license, attribution, offline}
   UI->>UI: Dialog xin phép tải (tên, dung lượng, "chạy hoàn toàn trên máy bạn")
-  UI->>DL: ai_model_download
-  DL->>CDN: GET (Range, resume) .../model.onnx.part
-  DL->>DL: sha256 == registry.sha256 ? và (tùy) chữ ký ed25519
-  DL-->>UI: model://progress / model://ready
-  AI->>AI: load Session -> sẵn sàng
+  UI->>DL: ai_model_download({modelId}) → {jobId}
+  DL->>CDN: GET {MODELS_HOST}/url_path (Range, resume) → .part
+  DL->>DL: sha256 == files[].sha256 ?
+  DL-->>UI: job://progress{kind:'download'} → job://done → ai://model-ready
+  AI->>AI: load Session khi cần
 ```
-- Tải từ CDN (Cloudflare R2), HTTPS, `Range` resume, 3 retry exponential; ghi `.part` rồi rename sau khi **sha256 khớp**. Sai hash → xóa, báo lỗi `E_MODEL_INTEGRITY`.
-- Mirror/Offline: người dùng đặt file model vào `%LOCALAPPDATA%/LiteRAW/models/<id>/<ver>/` (gói "offline model pack" tải từ site, cài bằng installer riêng); registry xác minh sha256 như thường.
-- Model **bundled** trong installer: chỉ các model nhỏ ≤ 10 MB (blemish detector int8, landmarks task bundle ~3.7 MB). Còn lại tải lười để installer < 200 MB.
-- Thu hồi (kill-switch): registry có `revoked:true` → app vô hiệu hóa model khi online (vì lý do license/bug).
+- HTTPS, `Range` resume, retry exponential; ghi `.part` rồi rename sau khi **sha256 khớp**. Sai hash → xóa, báo `E_MODEL_INTEGRITY`. Hủy bằng `job_cancel{jobId}`.
+- Offline: `ai_model_import_offline` nhập gói model; file được xác minh sha256 như khi tải.
+- Model đóng gói trong installer đánh dấu `bundled: true`.
+- Thu hồi (kill-switch): `revoked: true` trong lock đã ký → app chặn chạy model đó, không đụng dữ liệu đã tạo.
 
 ## 4. VRAM budgeting & lập lịch
 | Cấu hình GPU | Chính sách |

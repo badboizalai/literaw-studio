@@ -38,7 +38,7 @@ struct OutputParams {                    // offset size
   search_iters     : u32,                // 252     4  8
   out_bits         : u32,                // 256     4  8 | 16 | 32
   dither           : u32,                // 260     4  0 | 1
-  lut_size         : u32,                // 264     4  33 | 65 (transfer = 4)
+  lut_size         : u32,                // 264     4  65 (transfer = 4)
   roi_origin_x     : u32,                // 268     4  toạ độ toàn ảnh cho blue-noise (tile export xác định)
   roi_origin_y     : u32,                // 272     4
   _pad0            : u32,                // 276
