@@ -23,8 +23,8 @@ date:
 | AC-U03-10 | REQ-U03-13 | TC-UNIT-DEVUI-010, TC-E2E-DEVUI-001 | Chưa chạy | |
 | AC-U03-11 | REQ-U03-14, -15 | TC-UNIT-DEVUI-011, TC-UNIT-HIST-001 | Một phần (Vitest xanh trên mock kênh; `dev_get_histogram` chưa có ở core, chưa gắn vào panel/AppShell) | `ui/tests/develop/histogram.test.ts` |
 | AC-U03-12 | REQ-U03-16, -17 | TC-UNIT-DEVUI-012, TC-E2E-DEVUI-002 | Một phần (chỉ readout REQ-U03-17 trên mock; vùng kéo thuộc T-U03-07; E2E chưa chạy) | `ui/tests/develop/histogram.test.ts` |
-| AC-U03-13 | REQ-U03-18, -19 | TC-UNIT-DEVUI-013, TC-UNIT-CRV-001 | Chưa chạy | |
-| AC-U03-14 | REQ-U03-20 | TC-UNIT-DEVUI-014, TC-E2E-DEVUI-003 | Chưa chạy | |
+| AC-U03-13 | REQ-U03-18, -19 | TC-UNIT-DEVUI-013, TC-UNIT-CRV-001 | Một phần: cả hai TC xanh (component, `curve_sample` và committer giả); gắn vào panel thuộc T-U03-12; chuột thật chưa kiểm trên trình duyệt | `ui/tests/develop/curve.test.ts` |
+| AC-U03-14 | REQ-U03-20 | TC-UNIT-DEVUI-014, TC-E2E-DEVUI-003 | Một phần: TC-UNIT-DEVUI-014 xanh (`Tab` mô phỏng bằng focus); E2E và NVDA chưa chạy | `ui/tests/develop/curve.test.ts` |
 | AC-U03-15 | REQ-U03-21, -22 | TC-UNIT-DEVUI-015, TC-E2E-DEVUI-003 | Một phần: TC-UNIT-DEVUI-015 xanh (component, committer giả); gắn vào panel thuộc T-U03-12; E2E và trình đọc màn hình thật chưa chạy | `ui/tests/develop/wheel.test.ts` |
 | AC-U03-16 | REQ-U03-23, -24 | TC-UNIT-DEVUI-016, TC-E2E-DEVUI-004 | Chưa chạy | |
 | AC-U03-17 | REQ-U03-25, -26 | TC-UNIT-DEVUI-017, TC-E2E-DEVUI-005 | Chưa chạy | |
@@ -68,6 +68,9 @@ date:
 - T-U03-03: `ParamMeta` sinh từ core thiếu `kind`, `options`, `defaultRgb` (hợp đồng P02 `params.d.ts` có). `ControlFactory` nhận chúng nếu có và **ném lỗi** với enum chuỗi không có `options` (`/wb/mode`, `/tone/method`, `/demosaic/method`, `/exposure/hl_reconstruct` …). Core cần xuất các trường này trước khi dựng panel (T-U03-05 trở đi).
 - T-U03-03: nhiều lá trong manifest có `i18n = null` (`/wb/mode`, `/geometry/crop/x` …) nên `ControlDescriptor.toolKey` là `ToolKey | null`, lệch hợp đồng `devui_types.ts`.
 - T-U03-03: `formatNumeric` trả chuỗi có đơn vị và dấu phân nhóm ("5.500 K"), còn `parseNumeric` không nhận (control-mapping §4). `NumericField` (T-U03-05) phải điền sẵn ô nhập bằng số trần.
+- T-U03-08: `curve_sample` trả `r/g/b` là đường hợp thành `C_c∘F∘C_rgb∘P`, còn REQ-P06-12 ghi `r/g/b = C_c`. Editor gửi riêng mảng điểm của kênh R/G/B nên đường vẽ đi qua các điểm theo cả hai cách hiểu; chủ P06 cần chốt lại câu chữ hoặc mã. Ở kênh RGB, đường vẽ gồm cả parametric và Fade (đúng REQ-P06-12) nên có thể lệch khỏi các điểm khi hai nhóm này khác 0.
+- T-U03-08: catalog không có `min/max` cho `/curve/parametric/splits`; khoảng của 3 tay nắm chép từ `params/validate.rs` vào `curve/geometry.ts`.
+- T-U03-08: mã `TC-UNIT-CRV-001` trùng với SPEC-P06 (AC-P06-01); QA cần đổi một bên khi đưa vào `docs/08-qa`.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___

@@ -296,6 +296,48 @@
         "tooltip_short": "Clears all points on the selected channel, back to the diagonal.",
         "tooltip_long": "Returns the selected channel's curve to its default without touching other channels. When to use: Undo a colour channel edit and start again. Typical values: Use when you want to restart from the diagonal. Watch out: Removes every point set on this channel; double-clicking the curve background also resets the channel.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_rgb": {
+        "label": "RGB",
+        "tooltip_short": "One curve for all three colour channels.",
+        "tooltip_long": "Shapes light and dark for the whole photo. When to use: Add contrast or set the overall tone before working on single colours. Typical values: A gentle S, points moved by ±5–15. Watch out: Strong contrast also makes colours stronger.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_r": {
+        "label": "Red",
+        "tooltip_short": "The curve of the Red channel only.",
+        "tooltip_long": "Up adds red, down shifts toward cyan. When to use: Warm or cool only the lights or only the darks. Typical values: Move points by ±5–15. Watch out: Skin turns harsh red easily; check it after each change.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_g": {
+        "label": "Green",
+        "tooltip_short": "The curve of the Green channel only.",
+        "tooltip_long": "Up adds green, down shifts toward magenta. When to use: Remove a green cast from lamps or build a film tone. Typical values: Move points by ±3–10. Watch out: The eye is very sensitive to this channel; go in small steps.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_b": {
+        "label": "Blue",
+        "tooltip_short": "The curve of the Blue channel only.",
+        "tooltip_long": "Up adds blue, down shifts toward yellow. When to use: Lift the darks for a Korean tone, lower the lights for golden sun. Typical values: Move points by ±5–15. Watch out: Large moves make skin pale blue or yellow.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "add_point": {
+        "label": "Add point",
+        "tooltip_short": "Adds a point between the selected one and the next. Key: Insert",
+        "tooltip_long": "Splits the segment after the selected point in half. When to use: You need another point to bend the curve without the mouse. Typical values: 3–5 points are enough for most photos. Watch out: Each channel holds up to 16 points; press Delete to remove one.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "max_points": {
+        "label": "Up to 16 points per channel",
+        "tooltip_short": "All 16 points are in use; remove one to add another.",
+        "tooltip_long": "The curve takes no more points. When to use: Shown when you add a 17th point. Typical values: 3–5 points. Watch out: Double-click a point or press Delete to remove it.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "point_valuetext": {
+        "label": "Point {i}: in {x}, out {y}",
+        "tooltip_short": "Position of the point on the 0–255 scale.",
+        "tooltip_long": "Shows the original level and the level after the curve. When to use: Put a point on an exact level. Typical values: 0 is black, 128 is mid grey, 255 is white. Watch out: An out value above the in value means that tone gets brighter.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
       }
     },
     "hsl": {

@@ -296,6 +296,48 @@
         "tooltip_short": "Xóa mọi điểm của kênh đang chọn, đưa về đường chéo.",
         "tooltip_long": "Đưa đường cong của kênh đang chọn về mặc định, không ảnh hưởng kênh khác. Khi nào dùng: Hủy chỉnh một kênh màu rồi làm lại. Giá trị thường dùng: Dùng khi muốn bắt đầu lại từ đường chéo. Lưu ý: Mất mọi điểm đã đặt trên kênh này; nhấp đúp nền đường cong cũng đặt lại kênh.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_rgb": {
+        "label": "RGB",
+        "tooltip_short": "Đường cong chung cho cả ba kênh màu.",
+        "tooltip_long": "Chỉnh sáng-tối của toàn ảnh. Khi nào dùng: Tăng tương phản hoặc tạo tone chung trước khi chỉnh từng màu. Giá trị thường dùng: Chữ S nhẹ, dịch điểm ±5–15. Lưu ý: Tương phản mạnh cũng làm màu đậm hơn.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_r": {
+        "label": "Đỏ",
+        "tooltip_short": "Đường cong riêng của kênh Đỏ.",
+        "tooltip_long": "Kéo lên thêm đỏ, kéo xuống ngả xanh lơ (cyan). Khi nào dùng: Pha ấm hoặc lạnh cho riêng vùng sáng hay vùng tối. Giá trị thường dùng: Dịch điểm ±5–15. Lưu ý: Da rất dễ bị đỏ gắt; xem lại da sau khi chỉnh.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_g": {
+        "label": "Xanh lá",
+        "tooltip_short": "Đường cong riêng của kênh Xanh lá.",
+        "tooltip_long": "Kéo lên thêm xanh lá, kéo xuống ngả hồng tím (magenta). Khi nào dùng: Khử ám xanh của đèn hoặc tạo tone phim. Giá trị thường dùng: Dịch điểm ±3–10. Lưu ý: Mắt rất nhạy với kênh này; chỉnh từng chút một.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_b": {
+        "label": "Xanh dương",
+        "tooltip_short": "Đường cong riêng của kênh Xanh dương.",
+        "tooltip_long": "Kéo lên thêm xanh dương, kéo xuống ngả vàng. Khi nào dùng: Nâng vùng tối để có tone Hàn, hạ vùng sáng để có nắng vàng. Giá trị thường dùng: Dịch điểm ±5–15. Lưu ý: Kéo mạnh làm da xanh xao hoặc vàng.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "add_point": {
+        "label": "Thêm điểm",
+        "tooltip_short": "Thêm một điểm giữa điểm đang chọn và điểm kế. Phím: Insert",
+        "tooltip_long": "Chia đôi đoạn sau điểm đang chọn. Khi nào dùng: Cần thêm chỗ để uốn đường cong mà không dùng chuột. Giá trị thường dùng: 3–5 điểm là đủ cho phần lớn ảnh. Lưu ý: Mỗi kênh có tối đa 16 điểm; nhấn Delete để xóa điểm.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "max_points": {
+        "label": "Tối đa 16 điểm mỗi kênh",
+        "tooltip_short": "Đã đủ 16 điểm; xóa bớt một điểm để thêm điểm mới.",
+        "tooltip_long": "Đường cong không nhận thêm điểm nữa. Khi nào dùng: Hiện khi bạn thêm điểm thứ 17. Giá trị thường dùng: 3–5 điểm. Lưu ý: Nhấp đúp vào một điểm hoặc nhấn Delete để xóa nó.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "point_valuetext": {
+        "label": "Điểm {i}: vào {x}, ra {y}",
+        "tooltip_short": "Vị trí của điểm trên thang 0–255.",
+        "tooltip_long": "Cho biết mức sáng gốc và mức sáng sau khi chỉnh. Khi nào dùng: Đặt điểm đúng một mức sáng. Giá trị thường dùng: 0 là đen, 128 là xám giữa, 255 là trắng. Lưu ý: Số ra lớn hơn số vào nghĩa là vùng đó sáng lên.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
       }
     },
     "hsl": {
