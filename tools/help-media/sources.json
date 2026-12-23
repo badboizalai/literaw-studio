@@ -1,1 +1,106 @@
-{}
+{
+  "edit.basic.contrast.webp": {
+    "source": "https://raw.pixls.us/data-unique/Samsung/NX3000/_3184416.SRW (sha256 b517dbe12d6d25a9b89116663892d0461e11f3160633e707ddc49c94e5469385); left/right = 0 -> +100",
+    "license": "CC0-1.0"
+  },
+  "edit.basic.exposure.webp": {
+    "source": "https://raw.pixls.us/data-unique/Olympus/XZ-1/p1319978.orf (sha256 3f5fb6f36ad4132323cab790e30b0bc10217aa7fb703518005a5800c908ba8a3); left/right = 0 -> +1.0 EV",
+    "license": "CC0-1.0"
+  },
+  "edit.basic.highlights.webp": {
+    "source": "https://raw.pixls.us/data-unique/Olympus/XZ-1/p1319978.orf (sha256 3f5fb6f36ad4132323cab790e30b0bc10217aa7fb703518005a5800c908ba8a3); left/right = 0 -> -80",
+    "license": "CC0-1.0"
+  },
+  "edit.basic.saturation.webp": {
+    "source": "https://raw.pixls.us/data-unique/Olympus/XZ-1/p1319978.orf (sha256 3f5fb6f36ad4132323cab790e30b0bc10217aa7fb703518005a5800c908ba8a3); left/right = 0 -> -60",
+    "license": "CC0-1.0"
+  },
+  "edit.basic.shadows.webp": {
+    "source": "https://raw.pixls.us/data-unique/Olympus/XZ-1/p1319978.orf (sha256 3f5fb6f36ad4132323cab790e30b0bc10217aa7fb703518005a5800c908ba8a3); left/right = 0 -> +100",
+    "license": "CC0-1.0"
+  },
+  "edit.basic.temperature.webp": {
+    "source": "https://raw.pixls.us/data-unique/Samsung/NX3000/_3184416.SRW (sha256 b517dbe12d6d25a9b89116663892d0461e11f3160633e707ddc49c94e5469385); left/right = 5500 K -> 8000 K",
+    "license": "CC0-1.0"
+  },
+  "edit.basic.tint.webp": {
+    "source": "https://raw.pixls.us/data-unique/Canon/EOS%2077D/IMG_4049.CR2 (sha256 811df582d97918987312fa0fceae3ad19a20532a64ebda9782764ac7e629c265); left/right = tint -30 -> 0",
+    "license": "CC0-1.0"
+  },
+  "edit.basic.vibrance.webp": {
+    "source": "https://raw.pixls.us/data-unique/Canon/EOS%2077D/IMG_4049.CR2 (sha256 811df582d97918987312fa0fceae3ad19a20532a64ebda9782764ac7e629c265); left/right = 0 -> +60",
+    "license": "CC0-1.0"
+  },
+  "edit.basic.whites.webp": {
+    "source": "https://raw.pixls.us/data-unique/Olympus/XZ-1/p1319978.orf (sha256 3f5fb6f36ad4132323cab790e30b0bc10217aa7fb703518005a5800c908ba8a3); left/right = 0 -> -100",
+    "license": "CC0-1.0"
+  },
+  "edit.crop.straighten.webp": {
+    "source": "https://raw.pixls.us/data-unique/Samsung/NX3000/_3184416.SRW (sha256 b517dbe12d6d25a9b89116663892d0461e11f3160633e707ddc49c94e5469385); left/right = angle 7 -> 0 degrees",
+    "license": "CC0-1.0"
+  },
+  "edit.curve.lift_blacks.webp": {
+    "source": "https://raw.pixls.us/data-unique/Nikon/D7200/DSC_0977.NEF (sha256 5dea8ff6f95f372e4eb0852f75e728f182d7aa4057b2b76631f0fd3066c6a4b5); left/right = 0 -> 60",
+    "license": "CC0-1.0"
+  },
+  "edit.detail.denoise_color.webp": {
+    "source": "https://raw.pixls.us/data-unique/Nikon/D5600/2018-01-20_01-14_0792.NEF (sha256 4d9b49e6eb8a9e055b10be67f580a9c42538132e3a6e808d2fd08826c644827e); left/right = 0 -> 60, 1:1",
+    "license": "CC0-1.0"
+  },
+  "edit.detail.denoise_luma.webp": {
+    "source": "https://raw.pixls.us/data-unique/Nikon/D5600/2018-01-20_01-14_0792.NEF (sha256 4d9b49e6eb8a9e055b10be67f580a9c42538132e3a6e808d2fd08826c644827e); left/right = 0 -> 35, 1:1",
+    "license": "CC0-1.0"
+  },
+  "edit.detail.sharp_amount.webp": {
+    "source": "https://raw.pixls.us/data-unique/Panasonic/DC-G9/P1000476.RW2 (sha256 7a56babeb19f9bde3eaa532a4c8d1b11637a0f550963a1182ec845722c65583d); left/right = 0 -> 120, 1:1",
+    "license": "CC0-1.0"
+  },
+  "edit.hsl.aqua.webp": {
+    "source": "https://raw.pixls.us/data-unique/Nikon/D7200/DSC_0977.NEF (sha256 5dea8ff6f95f372e4eb0852f75e728f182d7aa4057b2b76631f0fd3066c6a4b5); left/right = saturation 0 -> -80",
+    "license": "CC0-1.0"
+  },
+  "edit.hsl.blue.webp": {
+    "source": "https://raw.pixls.us/data-unique/Nikon/D7200/DSC_0977.NEF (sha256 5dea8ff6f95f372e4eb0852f75e728f182d7aa4057b2b76631f0fd3066c6a4b5); left/right = saturation 0 -> -80",
+    "license": "CC0-1.0"
+  },
+  "edit.hsl.green.webp": {
+    "source": "https://raw.pixls.us/data-unique/Panasonic/DC-G9/P1000476.RW2 (sha256 7a56babeb19f9bde3eaa532a4c8d1b11637a0f550963a1182ec845722c65583d); left/right = hue 0 -> -40, saturation 0 -> -40",
+    "license": "CC0-1.0"
+  },
+  "edit.hsl.hue.webp": {
+    "source": "https://raw.pixls.us/data-unique/Panasonic/DC-G9/P1000476.RW2 (sha256 7a56babeb19f9bde3eaa532a4c8d1b11637a0f550963a1182ec845722c65583d); left/right = green 0 -> -80, yellow 0 -> -40",
+    "license": "CC0-1.0"
+  },
+  "edit.hsl.luminance.webp": {
+    "source": "https://raw.pixls.us/data-unique/Samsung/NX3000/_3184416.SRW (sha256 b517dbe12d6d25a9b89116663892d0461e11f3160633e707ddc49c94e5469385); left/right = aqua and blue 0 -> -60",
+    "license": "CC0-1.0"
+  },
+  "edit.hsl.magenta.webp": {
+    "source": "https://raw.pixls.us/data-unique/Canon/EOS%2077D/IMG_4049.CR2 (sha256 811df582d97918987312fa0fceae3ad19a20532a64ebda9782764ac7e629c265); left/right = saturation 0 -> +80",
+    "license": "CC0-1.0"
+  },
+  "edit.hsl.orange.webp": {
+    "source": "https://raw.pixls.us/data-unique/Nikon/D7200/DSC_0977.NEF (sha256 5dea8ff6f95f372e4eb0852f75e728f182d7aa4057b2b76631f0fd3066c6a4b5); left/right = saturation 0 -> -30, luminance 0 -> +40",
+    "license": "CC0-1.0"
+  },
+  "edit.hsl.red.webp": {
+    "source": "https://raw.pixls.us/data-unique/Olympus/XZ-1/p1319978.orf (sha256 3f5fb6f36ad4132323cab790e30b0bc10217aa7fb703518005a5800c908ba8a3); left/right = saturation 0 -> -80",
+    "license": "CC0-1.0"
+  },
+  "edit.hsl.saturation.webp": {
+    "source": "https://raw.pixls.us/data-unique/Samsung/NX3000/_3184416.SRW (sha256 b517dbe12d6d25a9b89116663892d0461e11f3160633e707ddc49c94e5469385); left/right = aqua and blue 0 -> +60",
+    "license": "CC0-1.0"
+  },
+  "edit.hsl.yellow.webp": {
+    "source": "https://raw.pixls.us/data-unique/Canon/EOS%2077D/IMG_4049.CR2 (sha256 811df582d97918987312fa0fceae3ad19a20532a64ebda9782764ac7e629c265); left/right = saturation 0 -> -80",
+    "license": "CC0-1.0"
+  },
+  "edit.wb.preset_shade.webp": {
+    "source": "https://raw.pixls.us/data-unique/Panasonic/DC-G9/P1000476.RW2 (sha256 7a56babeb19f9bde3eaa532a4c8d1b11637a0f550963a1182ec845722c65583d); left/right = 5500 K -> 7500 K, tint +10",
+    "license": "CC0-1.0"
+  },
+  "edit.wb.preset_tungsten.webp": {
+    "source": "https://raw.pixls.us/data-unique/Nikon/D7200/DSC_0977.NEF (sha256 5dea8ff6f95f372e4eb0852f75e728f182d7aa4057b2b76631f0fd3066c6a4b5); left/right = 5500 K -> 2850 K",
+    "license": "CC0-1.0"
+  }
+}

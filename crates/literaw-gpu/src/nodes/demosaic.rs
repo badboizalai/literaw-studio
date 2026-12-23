@@ -39,6 +39,9 @@ const ALGO_SIZE: usize = 32;
 /// `XtransTables.taps`: 36 pha × 8 hướng × 6 tap × 16 B.
 const TAPS_SIZE: usize = 36 * 8 * 6 * 16;
 const M1_DIRS: u32 = 4;
+const M3_DIRS: u32 = 8;
+/// Số hướng mỗi lô ở bước green M3, để giảm VRAM tạm/tile 512² (ngân sách spec §5).
+const M3_BATCH: u32 = 2;
 
 #[derive(Debug, thiserror::Error)]
 pub enum DemosaicGpuError {
@@ -412,6 +415,10 @@ pub struct Markesteijn {
     homog: wgpu::ComputePipeline,
     select: wgpu::ComputePipeline,
     median: wgpu::ComputePipeline,
+    /// M3: mỗi lô `M3_BATCH` hướng có một bản pipeline với `dir_base` riêng.
+    m3_green_dirs: Vec<wgpu::ComputePipeline>,
+    m3_green_refine: Vec<wgpu::ComputePipeline>,
+    m3_rb_dirs: Vec<wgpu::ComputePipeline>,
 }
 
 impl Markesteijn {
@@ -419,6 +426,24 @@ impl Markesteijn {
     pub fn new(device: &wgpu::Device) -> Self {
         let mk = shader(device, "markesteijn", MK_WGSL);
         let falsecolor = shader(device, "falsecolor", FALSECOLOR_WGSL);
+        let batches = |entry: &str| -> Vec<_> {
+            (0..M3_DIRS)
+                .step_by(M3_BATCH as usize)
+                .map(|d0| {
+                    device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                        label: Some(entry),
+                        layout: None,
+                        module: &mk,
+                        entry_point: Some(entry),
+                        compilation_options: wgpu::PipelineCompilationOptions {
+                            constants: &[("dir_base", f64::from(d0))],
+                            ..Default::default()
+                        },
+                        cache: None,
+                    })
+                })
+                .collect()
+        };
         Self {
             green_dirs: pipeline(device, &mk, "mk_green_dirs"),
             rb_dirs: pipeline(device, &mk, "mk_rb_dirs"),
@@ -426,6 +451,9 @@ impl Markesteijn {
             homog: pipeline(device, &mk, "mk_homog"),
             select: pipeline(device, &mk, "mk_select"),
             median: pipeline(device, &falsecolor, "median_chroma"),
+            m3_green_dirs: batches("mk_green_dirs"),
+            m3_green_refine: batches("mk_green_refine"),
+            m3_rb_dirs: batches("mk_rb_dirs"),
         }
     }
 
@@ -517,6 +545,99 @@ impl Markesteijn {
         run(&self.homog, WG, &[&u, &flags, &homog]);
         run(&self.select, WG, &[&u, &a, &dirs, &homog, &(8, tex(&rgb))]);
         run(&self.median, 8, &[&u, &(2, tex(&rgb)), &(3, tex(&dst))]);
+        drop(pass);
+        Ok(out)
+    }
+
+    /// Ghi các pass M3 cho một tile N01 (`r32float`, gồm halo) vào `enc`; trả `rgba32float` cùng cỡ
+    /// tile. Bước green/RB chạy theo lô `M3_BATCH` hướng (kết quả bit-identical với một lô).
+    /// Chỉ vùng lõi (bỏ halo) là hợp lệ.
+    ///
+    /// # Errors
+    /// `Params` nếu uniform sai cỡ, CFA không phải X-Trans, cỡ tile khác `mosaic` hoặc `n_dirs != 8`.
+    pub fn encode_m3<P: bytemuck::Pod, A: bytemuck::Pod>(
+        &self,
+        device: &wgpu::Device,
+        enc: &mut wgpu::CommandEncoder,
+        mosaic: &wgpu::Texture,
+        params: &P,
+        algo: &A,
+        tables: &wgpu::Buffer,
+    ) -> Result<wgpu::Texture, DemosaicGpuError> {
+        use wgpu::TextureFormat as F;
+        let (params, algo) = (bytemuck::bytes_of(params), bytemuck::bytes_of(algo));
+        if params.len() != PARAMS_SIZE || algo.len() != ALGO_SIZE {
+            return Err(DemosaicGpuError::Params);
+        }
+        // Offset trong uniform: tile_size 8, cfa_period 40; n_dirs 24 (AlgoParams).
+        let word =
+            |b: &[u8], offset: usize| bytemuck::pod_read_unaligned::<u32>(&b[offset..offset + 4]);
+        let (w, h) = (mosaic.width(), mosaic.height());
+        if (word(params, 8), word(params, 12)) != (w, h)
+            || word(params, 40) != 6
+            || word(algo, 24) != M3_DIRS
+        {
+            return Err(DemosaicGpuError::Params);
+        }
+        let (u, a) = (uniform(device, params), uniform(device, algo));
+        let usage = wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING;
+        let tmp = |format, layers| texture(device, (w, h, layers), format, usage);
+        let green = [(); 3].map(|()| tmp(F::R32Float, M3_BATCH));
+        let dirs = tmp(F::Rgba16Float, M3_DIRS);
+        let (flags, homog) = (tmp(F::R32Uint, 1), tmp(F::R32Uint, 1));
+        let rgb = tmp(F::Rgba32Float, 1);
+        let out = texture(
+            device,
+            (w, h, 1),
+            F::Rgba32Float,
+            usage | wgpu::TextureUsages::COPY_SRC,
+        );
+        let [
+            m_v,
+            g1_v,
+            g2_v,
+            g3_v,
+            dirs_v,
+            flags_v,
+            homog_v,
+            rgb_v,
+            dst_v,
+        ] = [
+            mosaic, &green[0], &green[1], &green[2], &dirs, &flags, &homog, &rgb, &out,
+        ]
+        .map(|t| t.create_view(&wgpu::TextureViewDescriptor::default()));
+        let tex = wgpu::BindingResource::TextureView;
+        let (u, a) = ((0, u.as_entire_binding()), (1, a.as_entire_binding()));
+        let taps = (3, tables.as_entire_binding());
+        let mosaic = (2, tex(&m_v));
+        let (dirs, flags, homog) = ((5, tex(&dirs_v)), (6, tex(&flags_v)), (7, tex(&homog_v)));
+        // Binding 4 là `green` (đọc/ghi tuỳ pass); 9 là `green_next` (ghi) của lượt refine.
+        let (g1, g2, g3) = ((4, tex(&g1_v)), (4, tex(&g2_v)), (4, tex(&g3_v)));
+        let (g2_next, g3_next) = ((9, tex(&g2_v)), (9, tex(&g3_v)));
+
+        let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
+        let mut run = |pipeline, wg, bindings: &[&(u32, wgpu::BindingResource<'_>)]| {
+            dispatch(device, &mut pass, pipeline, (w, h, wg), bindings);
+        };
+        for ((first, refine), rb) in self
+            .m3_green_dirs
+            .iter()
+            .zip(&self.m3_green_refine)
+            .zip(&self.m3_rb_dirs)
+        {
+            run(first, WG, &[&u, &a, &taps, &mosaic, &g1]);
+            run(refine, WG, &[&u, &a, &taps, &mosaic, &g1, &g2_next]);
+            run(refine, WG, &[&u, &a, &taps, &mosaic, &g2, &g3_next]);
+            run(rb, WG, &[&u, &a, &mosaic, &g3, &dirs]);
+        }
+        run(&self.deriv, WG, &[&u, &a, &dirs, &flags]);
+        run(&self.homog, WG, &[&u, &flags, &homog]);
+        run(
+            &self.select,
+            WG,
+            &[&u, &a, &dirs, &homog, &(8, tex(&rgb_v))],
+        );
+        run(&self.median, 8, &[&u, &(2, tex(&rgb_v)), &(3, tex(&dst_v))]);
         drop(pass);
         Ok(out)
     }
