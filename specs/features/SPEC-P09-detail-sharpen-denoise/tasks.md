@@ -109,7 +109,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=test-writer
 - **Test trước:** TC-INT-DET-001
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #332)
 
 ## T-P09-11 — Golden SYN-NOISE + R09
 - **Refs:** REQ-P09-05, REQ-P09-14, REQ-P09-15, AC-P09-03, AC-P09-08
