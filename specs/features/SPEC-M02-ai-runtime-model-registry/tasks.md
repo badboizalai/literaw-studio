@@ -68,7 +68,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-AIRT-006 (fetcher giả: cắt ở 40%/80%, ETag đổi → tải lại từ 0, 404, timeout, sha sai 2 lần, đĩa đầy, hủy ≤ 200 ms)
 - **DoD:** [x] Không còn `.part` sau thất bại integrity · [x] tổng byte tải ≤ size × 1,05 khi resume
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #282)
 
 ## T-M02-06 — `ProviderSelector` (DXGI enum, blocklist, ai-health) + `OrtBackend` (DirectML/CPU) + canary
 - **Refs:** REQ-M02-11, REQ-M02-12, REQ-M02-18, REQ-M02-22, REQ-M02-25, AC-M02-07, AC-M02-08, ADR-013
