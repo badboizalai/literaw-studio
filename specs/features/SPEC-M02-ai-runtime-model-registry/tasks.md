@@ -148,7 +148,8 @@ flowchart LR
 - **Routing:** model=haiku · effort=low · agent=i18n-translator; Opus review thuật ngữ
 - **Test trước:** `pnpm i18n:check` (TC-UNIT-I18N hiện có) phải fail trước khi thêm key
 - **DoD:** [ ] parity vi/en · [ ] tooltip ≤ 80 ký tự
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #318)
+- **Câu hỏi mở:** `common.settings.about.models.*` (spec §6) bị schema i18n từ chối (nested too deep); chưa thêm, cần chốt đường dẫn key trước T-M02-14.
 
 ## T-M02-14 — About → Model AI & giấy phép + THIRD_PARTY_NOTICES model
 - **Refs:** REQ-M02-21, AC-M02-13, Constitution 8.4

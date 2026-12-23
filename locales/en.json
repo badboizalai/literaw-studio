@@ -1427,6 +1427,16 @@
         "title": "Export photos",
         "progress": "Exporting {done}/{total} photos...",
         "done": "Exported {total} photos."
+      },
+      "model_download": {
+        "title": "Download AI model?",
+        "body": "This feature needs an AI model. The app will download it to this PC to run.",
+        "privacy": "Your photos are never sent anywhere. All AI processing runs on this PC.",
+        "license": "The model has its own licence. See details in About.",
+        "size": "Size: {size}",
+        "download": "Download",
+        "cancel": "Cancel",
+        "import_offline": "Import from offline pack"
       }
     },
     "toast": {
@@ -1530,7 +1540,39 @@
       "gpu": "Use GPU",
       "telemetry": "Send anonymous usage data",
       "crash_report": "Send crash reports",
-      "cache": "Cache"
+      "cache": "Cache",
+      "ai": {
+        "provider": {
+          "label": "AI device",
+          "tooltip_short": "Choose GPU or CPU to run AI. Auto is usually the best choice.",
+          "tooltip_long": "What it does: picks the hardware that runs AI features such as subject masks and denoise. When to pick CPU: GPU driver errors or an overheating machine. Effect: CPU is slower; quality is nearly unchanged, apart from a very small fp16 difference.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#chon-gpu-cho-ai"
+        },
+        "adapter": {
+          "label": "AI graphics card",
+          "tooltip_short": "Choose the specific graphics card used for AI when the PC has several GPUs.",
+          "tooltip_long": "What it does: picks a GPU when the PC has both an integrated and a discrete GPU. When to change: AI is slow or fails on the current card. Effect: switching cards reloads the model. Tip: if unsure, keep Auto.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#chon-gpu-cho-ai"
+        },
+        "force_fp32": {
+          "label": "Use FP32 (high precision)",
+          "tooltip_short": "Turn off FP16 for exact results, but it is slower and uses more RAM.",
+          "tooltip_long": "What it does: runs the model in FP32 instead of FP16. When to turn on: you need exact comparison, or FP16 fails on your GPU. Effect: slower and uses twice the VRAM. Note: quality differs only very slightly from FP16.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#chon-gpu-cho-ai"
+        },
+        "models": {
+          "label": "Manage AI models",
+          "tooltip_short": "View, download and check the AI models installed on this PC.",
+          "tooltip_long": "What it does: shows downloaded models, their size and status. When to use: when a model is missing or needs re-downloading. Effect: models run entirely on this PC. Note: once downloaded, no network is needed.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#tai-mo-hinh"
+        },
+        "air_gapped": {
+          "label": "Offline mode",
+          "tooltip_short": "Turn off all network access; use only models imported from an offline pack.",
+          "tooltip_long": "What it does: the app makes no network calls, including model downloads. When to turn on: the PC has no Internet or needs stronger security. Effect: models must be imported from an offline pack. Note: features that need a missing model will report an error.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#che-do-ngoai-tuyen"
+        }
+      }
     },
     "tooltip": {
       "what": "What it is",
@@ -1596,7 +1638,14 @@
       "zoom": "Zoom: {value}%",
       "gpu_degraded": "degraded",
       "jobs": "Background tasks: {count}",
-      "jobs_progress": "Background tasks: {count} · {done}/{total}"
+      "jobs_progress": "Background tasks: {count} · {done}/{total}",
+      "ai": {
+        "gpu": "AI: GPU",
+        "cpu": "AI: CPU",
+        "cpu_fallback": "AI is running on CPU (slower)",
+        "downloading": "Downloading AI model... {percent}%",
+        "revoked": "This model was revoked. Please download a new version."
+      }
     },
     "shell": {
       "region": {
