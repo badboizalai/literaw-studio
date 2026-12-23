@@ -41,6 +41,10 @@ name = "mask_stroke"
 harness = false
 
 [[bench]]
+name = "optics_db"
+harness = false
+
+[[bench]]
 name = "params"
 harness = false
 
