@@ -8,7 +8,8 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use literaw_core::graph::{ExecError, Job, Quality, RenderRequest, Roi};
+use literaw_core::compare::{BeforeJob, SourceFrame};
+use literaw_core::graph::{ExecError, Quality, RenderRequest, Roi};
 use literaw_core::params::{ChangeSource, DevelopParams, ParamChange, ParamStore, SourceKind};
 use literaw_core::pyramid::PreviewPyramid;
 use literaw_io::sidecar::{
@@ -22,6 +23,7 @@ use tokio_util::sync::CancellationToken;
 use super::close::FLUSH_TIMEOUT;
 use super::edit_session::{EditSession, render_step};
 use super::events::{DevSidecarState, SidecarReason, SidecarSaveState, watch_sidecar};
+use super::frames::FrameVariant;
 use super::history_commands::DevHistoryChanged;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
@@ -151,8 +153,23 @@ pub fn open_session(
 /// Long edge of the embedded preview shown until the first frame (`thumb-protocol.md` maximum).
 const EMBEDDED_EDGE: u32 = 2560;
 
-/// How long the render thread waits for a job before it checks that the session is still open.
-const RENDER_WAIT: Duration = Duration::from_millis(250);
+/// How long the render thread waits for a job before it checks for a Before frame to render and
+/// that the session is still open.
+///
+/// shortcut: `dev_compare_set` does not wake the thread, so a Before frame starts up to this late;
+/// give the scheduler a wake-up if that shows in the 300 ms budget (AC-U04-06).
+const RENDER_WAIT: Duration = Duration::from_millis(50);
+
+/// One frame to render.
+pub struct FrameJob<'a> {
+    /// `gen` of its `dev://preview-frame`; increases over both variants (CHG-0044).
+    pub generation: u32,
+    pub variant: FrameVariant,
+    /// Params to render; at least as new as `req.rev`.
+    pub params: &'a DevelopParams,
+    pub req: &'a RenderRequest,
+    pub cancel: &'a CancellationToken,
+}
 
 /// The part of an open that runs on the session's render thread.
 ///
@@ -163,6 +180,7 @@ pub struct ImageLoad<D, R, E, F> {
     pub decode: D,
     /// Renders one job; its frame is final when `job.req.quality` is `Settled`.
     pub render: R,
+    /// Follows the edited image only, not the Before frame.
     pub on_render_state: E,
     /// The decode failed (not called when the image was closed). The session stays open.
     pub on_failed: F,
@@ -176,8 +194,8 @@ pub struct OpenedImage {
 }
 
 /// [`open_session`], then decodes and renders on a thread of its own: L3, L2 (final), then every
-/// patch until the session closes. Patches sent during the decode only raise `paramsVersion`; the
-/// first frame has them all (REQ-P11-03, -04).
+/// patch and Before frame until the session closes. Patches sent during the decode only raise
+/// `paramsVersion`; the first frame has them all (REQ-P11-03, -04).
 ///
 /// # Errors
 /// As [`open_session`]; `E_UNKNOWN` if the thread cannot start.
@@ -192,11 +210,12 @@ pub fn open_image<D, R, E, F>(
 ) -> Result<OpenedImage, IpcError>
 where
     D: FnOnce(&CancellationToken) -> Result<PreviewPyramid, IpcError> + Send + 'static,
-    R: FnMut(&PreviewPyramid, &Job) -> Result<(), ExecError> + Send + 'static,
+    R: FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<(), ExecError> + Send + 'static,
     E: FnMut(DevRenderState) + Send + 'static,
     F: FnOnce(DevOpenFailed) + Send + 'static,
 {
     let id = request.session_id.clone();
+    let exif = request.source.orientation.unwrap_or(1);
     let embedded_jpeg_url = format!("literaw://preview/{}/{EMBEDDED_EDGE}", request.image_id);
     let closed = CancellationToken::new();
     // The session owns `on_params`, so dropping the session drops the guard and fires `closed`.
@@ -210,7 +229,7 @@ where
     let thread_id = id.clone();
     thread::Builder::new()
         .name("develop-render".into())
-        .spawn(move || load_and_render(&thread_id, &session, &closed, load))
+        .spawn(move || load_and_render(&thread_id, &session, &closed, exif, load))
         .map_err(|e| {
             tracing::error!(error = %e, "render thread not started");
             sessions.close(&id);
@@ -227,10 +246,11 @@ fn load_and_render<D, R, E, F>(
     id: &str,
     session: &Weak<EditSession>,
     closed: &CancellationToken,
+    exif: u8,
     load: ImageLoad<D, R, E, F>,
 ) where
     D: FnOnce(&CancellationToken) -> Result<PreviewPyramid, IpcError>,
-    R: FnMut(&PreviewPyramid, &Job) -> Result<(), ExecError>,
+    R: FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<(), ExecError>,
     E: FnMut(DevRenderState),
     F: FnOnce(DevOpenFailed),
 {
@@ -271,18 +291,51 @@ fn load_and_render<D, R, E, F>(
             return;
         }
     };
+    if let Some(session) = session.upgrade() {
+        // shortcut: no EXIF focal length at hand, so perspective assumes 28 mm (Q-P10-06); pass it
+        // here once the renderer builds its `GeomMap` with it, or the two disagree.
+        session.set_source_frame(SourceFrame {
+            size: pyramid.dims(0),
+            exif,
+            focal_35mm: None,
+        });
+    }
+    // This thread renders both variants, so its counter is the one `gen` of the session. The
+    // generations of the two schedulers overlap and stay internal.
+    let mut generation = 0;
     let mut step = |session: &EditSession| {
+        generation += 1;
+        let mut rendered = false;
         let out = render_step(
             id,
             session.scheduler(),
             Instant::now(),
             RENDER_WAIT,
-            |job| render(&pyramid, job),
-            &mut on_render_state,
+            |job| {
+                rendered = true;
+                let frame = FrameJob {
+                    generation,
+                    variant: FrameVariant::After,
+                    params: &session.develop_params(),
+                    req: &job.req,
+                    cancel: &job.cancel,
+                };
+                render(&pyramid, &frame)
+            },
+            |state| {
+                on_render_state(DevRenderState {
+                    generation,
+                    ..state
+                });
+            },
         );
         if let Err(e) = out {
             tracing::warn!(session = id, error = %e, "frame not rendered");
         }
+
+        generation += 1;
+        let idle = !rendered && session.scheduler().settle_deadline().is_none();
+        render_before(session, &pyramid, generation, idle, &mut render);
     };
     for (level, quality, name) in [
         (3, Quality::Interactive, "first_frame"),
@@ -297,6 +350,35 @@ fn load_and_render<D, R, E, F>(
     }
     while let Some(session) = session.upgrade() {
         step(&session);
+    }
+}
+
+/// Renders the Before frame if one is wanted; `prepare` waits until the edited image is `idle`.
+fn render_before(
+    session: &EditSession,
+    pyramid: &PreviewPyramid,
+    generation: u32,
+    idle: bool,
+    render: &mut impl FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<(), ExecError>,
+) {
+    // Its own statement, so the lock is not held during the render.
+    let before = session.compare().next_job(idle);
+    let Some(BeforeJob { job, params }) = before else {
+        return;
+    };
+    let frame = FrameJob {
+        generation,
+        variant: FrameVariant::Before,
+        params: &params,
+        req: &job.req,
+        cancel: &job.cancel,
+    };
+    let out = render(pyramid, &frame);
+    session.compare().finish(job.generation, out.is_ok());
+    if let Err(e) = out
+        && !matches!(e, ExecError::Cancelled)
+    {
+        tracing::warn!(session = session.id(), error = %e, "Before frame not rendered");
     }
 }
 

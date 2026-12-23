@@ -59,7 +59,7 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-INT-PIPE-004 (phần HSL), fused vs unfused ΔE00 < 0,05, TC-INT-PIPE-019 (GPU)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #342)
 
 ## T-P07-06 — Grading: `zone_masks`, `wheel_dir` CPU
 - **Refs:** REQ-P07-12, REQ-P07-13, AC-P07-08, AC-P07-09

@@ -75,8 +75,8 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Test trước:** TC-INT-VIEW-001 (params_before đúng cho 2 base; cache `original` không vô hiệu khi đổi tone, cache `pre_retouch` có vô hiệu), TC-INT-VIEW-003 (`geom_view_map` khớp `geom_map_source_to_view` P10 ≤ 0,5 px ở crop + xoay + phối cảnh), TC-GOLD-VIEW-001
 - **DoD:**
   - [ ] DoD chung
-  - [ ] `cargo run -p gen-contracts` cập nhật bindings, diff sạch
-- **Trạng thái:** Todo
+  - [x] `cargo run -p gen-contracts` cập nhật bindings, diff sạch
+- **Trạng thái:** Done (PR #333; CHG-0044, CHG-0046). Còn nợ: TC-GOLD-VIEW-001 mới chạy trên chuỗi CPU một phần, chờ N17 và renderer thật (verification.md §6)
 
 ## T-U04-07 — UI so sánh: giữ `\`, chia đôi `Y`/`Shift+Y`, thanh chia, cạnh nhau (cờ), nhãn, `base`, nhớ theo ảnh
 - **Refs:** REQ-U04-08, REQ-U04-09, REQ-U04-10, REQ-U04-11, REQ-U04-14, REQ-U04-22, AC-U04-06, AC-U04-07, AC-U04-08, AC-U04-10

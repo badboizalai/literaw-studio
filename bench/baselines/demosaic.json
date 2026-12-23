@@ -1,0 +1,16 @@
+{
+  "$comment": "SPEC-P03 §5 ngân sách demosaic (ms, p95 của 30 mẫu). baseline_ms = null cho tới khi đo trên máy Tier B thật. Gate hồi quy > 10% chưa nối vào CI.",
+  "spec": "SPEC-P03",
+  "regression_gate_pct": 10,
+  "measured_on": null,
+  "benches": {
+    "gpu/upload_24mp": { "budget_ms": { "A": 5.0, "B": 8.0, "C": 25.0 }, "baseline_ms": null },
+    "gpu/n01_24mp": { "budget_ms": { "A": 0.5, "B": 1.5, "C": 6.0 }, "baseline_ms": null },
+    "gpu/rcd_24mp": { "budget_ms": { "A": 8.0, "B": 20.0, "C": 80.0 }, "baseline_ms": null },
+    "gpu/hq_24mp": { "budget_ms": { "A": 25.0, "B": 60.0, "C": 250.0 }, "baseline_ms": null },
+    "gpu/m1_26mp": { "budget_ms": { "A": 25.0, "B": 60.0, "C": 250.0 }, "baseline_ms": null },
+    "gpu/m3_26mp": { "budget_ms": { "A": 90.0, "B": 250.0, "C": 1200.0 }, "baseline_ms": null },
+    "cpu/rcd_24mp_8t": { "budget_ms": { "A": null, "B": 1200.0, "C": 3000.0 }, "baseline_ms": null },
+    "cpu/m3_26mp_8t": { "budget_ms": { "A": null, "B": 6000.0, "C": 15000.0 }, "baseline_ms": null }
+  }
+}

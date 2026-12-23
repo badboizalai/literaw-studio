@@ -22,7 +22,7 @@ date:
 | AC-P03-11 | REQ-P03-14, -15 | TC-UNIT-DEMOS-005, TC-INT-PIPE-015 | Một phần (huỷ CPU giữa các pass, thang tile 1024→512→256, scheduler chuyển CPU với allocator giả lập Đạt; chưa có executor GPU N04 nên huỷ GPU, VRAM về pool, đếm byte VRAM và `dev://degraded` thật chưa kiểm) | `cargo test -p literaw-core` (`cancel_stops_within_one_pass`, `gpu_oom_falls_back_to_cpu`); `cargo test -p literaw-gpu` (`tile_ladder_shrinks_then_gives_up`, `tile_ladder_from_768_stops_at_min`: 768→384→256) |
 | AC-P03-12 | REQ-P03-16 | TC-UNIT-DEMOS-006 | Đạt | `cargo test -p literaw-core` (`partial_and_unsupported_cfa`) |
 | AC-P03-13 | REQ-P03-07 | TC-INT-PIPE-016, TC-INT-PIPE-017 | Chưa chạy | |
-| AC-P03-14 | §5 | TC-PERF-DEMOS-003, -004 | Chưa chạy | |
+| AC-P03-14 | §5 | TC-PERF-DEMOS-003, -004 | Một phần (khung bench + ngân sách có; số đo Tier A/B/C và gate 10% chưa) | `cargo bench -p literaw-gpu --bench demosaic -- --test`, `cargo bench -p literaw-core --bench demosaic_cpu -- --test` (smoke 1 mẫu trên llvmpipe: GPU/CPU chạy xong, số không dùng làm baseline); `bench/baselines/demosaic.json` baseline_ms = null |
 | (contract) | REQ-P03-08 | TC-UNIT-DEMOS-007…010 | Một phần (007, 008 (half-size), 009, 010 Đạt) | `cargo test -p literaw-core` (`uniform_sizes`, `uniform_offsets_match_naga`; 008: `xtrans_every_phase_has_5g_2r_2b_blocks`, `invalid_pattern_is_err`; 009: `tables_taps_point_to_expected_colors`, `tables_m3_taps_point_to_expected_colors`, `tables_reject_invalid`; 010: `median9_matches_sorted_proptest`, `median9_zero_one_principle`, `median_chroma_removes_impulse_and_preserves_green`, `falsecolor_wgsl_validates_with_naga`) |
 
 ## 2. Ngân sách

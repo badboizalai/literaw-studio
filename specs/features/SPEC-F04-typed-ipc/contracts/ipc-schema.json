@@ -39,6 +39,15 @@
     },
     {
       "args": [
+        "sessionId",
+        "mode",
+        "base"
+      ],
+      "name": "dev_compare_set",
+      "returns": true
+    },
+    {
+      "args": [
         "sessionId"
       ],
       "name": "dev_get_params",
@@ -137,6 +146,13 @@
         "settings"
       ],
       "name": "exp_preview_name",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId"
+      ],
+      "name": "geom_view_map",
       "returns": true
     },
     {

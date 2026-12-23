@@ -33,6 +33,8 @@
     "allow-dev-color-sample",
     "allow-hsl-tat-patch",
     "allow-dev-memory-stats",
-    "allow-dev-param-catalog"
+    "allow-dev-param-catalog",
+    "allow-dev-compare-set",
+    "allow-geom-view-map"
   ]
 }
