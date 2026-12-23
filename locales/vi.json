@@ -1506,7 +1506,10 @@
       "double_click_reset": "Nhấp đúp để đặt lại",
       "disabled_reason": "Tạm khóa: {reason}",
       "explain": "Giải thích công cụ",
-      "dev_missing_key": "Thiếu nội dung trợ giúp: {key}"
+      "dev_missing_key": "Thiếu nội dung trợ giúp: {key}",
+      "example_alt": "Ví dụ minh họa: {label}",
+      "example_play": "Phát ví dụ",
+      "example_pause": "Dừng ví dụ"
     },
     "guide": {
       "title": "Sổ hướng dẫn",
