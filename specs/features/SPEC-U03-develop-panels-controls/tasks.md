@@ -67,7 +67,7 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **DoD:**
   - [ ] DoD chung
   - [ ] axe (Vitest browser) 0 lỗi cho 3 trạng thái (default, modified, disabled)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #337)
 
 ## T-U03-06 — Histogram: decode Channel, vẽ, chỉ báo cháy, readout pixel
 - **Refs:** REQ-U03-14, REQ-U03-15, REQ-U03-17, AC-U03-11, AC-U03-12, IMP-UI-010
@@ -78,7 +78,7 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Test trước:** TC-UNIT-HIST-001 (decode khung hỏng → null), TC-UNIT-DEVUI-011 (≤ 50 ms sau khung final, ≤ 10 Hz khi kéo, aria)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #334)
 
 ## T-U03-07 — Kéo trực tiếp 5 vùng histogram
 - **Refs:** REQ-U03-16, AC-U03-12
