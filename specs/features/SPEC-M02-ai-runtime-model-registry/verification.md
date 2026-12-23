@@ -23,7 +23,7 @@ date:
 | AC-M02-02 | 04 | TC-INT-AI-009, TC-INT-AIRT-002 | Một phần: registry đạt; `ai_model_ensure` chưa làm | `cargo test -p literaw-ai --test registry` (T-M02-04) |
 | AC-M02-03 | 05 | TC-UNIT-AIRT-002 | Đạt (khóa test; khóa thật chưa nhúng) | `cargo test -p literaw-ai --test registry` (T-M02-04) |
 | AC-M02-04 | 06, 07 | TC-E2E-AIRT-001, TC-INT-AIRT-003 | … | … |
-| AC-M02-05 | 07, 08 | TC-INT-AIRT-004, TC-INT-AIRT-005 | … | … |
+| AC-M02-05 | 07, 08 | TC-INT-AIRT-004, TC-INT-AIRT-005 | Một phần: resume và sai sha đạt với `ModelFetcher` giả (file 1 MB); mock CDN, file 50 MB chờ T-M02-11 | `cargo test -p literaw-ai --test download` (T-M02-05) |
 | AC-M02-06 | 09, 10, 17 | TC-E2E-AIRT-002, TC-INT-AIRT-006 | … | … |
 | AC-M02-07 | 11, 22 | TC-INT-AIRT-007 | Một phần: thứ tự provider và DirectML trên 2 GPU thật đạt (model 2 node tự sinh); `ai_get_runtime` và `gpu.switch` chưa làm | `cargo test -p literaw-ai --test provider -- --ignored` trên Windows (T-M02-06) |
 | AC-M02-08 | 12, 13 | TC-INT-AI-007, TC-INT-AIRT-008 | Một phần: fallback runtime, canary và `ai-health.json` đạt với lỗi giả lập; chưa nối vào `InferenceService` (T-M02-09) | `cargo test -p literaw-ai --test fallback --test provider` (T-M02-07, T-M02-06) |
@@ -35,7 +35,8 @@ date:
 | AC-M02-14 | 24 | TC-INT-AIRT-011 | … | … |
 | AC-M02-15 | 26 | TC-UNIT-AIRT-009 | Một phần: `ModelState` ≠ `Ready`; cờ `batch-face-group` chưa làm | `cargo test -p literaw-ai --test registry` (T-M02-04) |
 | (unit) | — | TC-UNIT-AIRT-005 | Đạt | `cargo test -p literaw-ai --test provider` (T-M02-06) |
-| (unit) | — | TC-UNIT-AIRT-006…008 | … | … |
+| (unit) | — | TC-UNIT-AIRT-006 | Đạt | `cargo test -p literaw-ai --test download` (T-M02-05) |
+| (unit) | — | TC-UNIT-AIRT-007…008 | … | … |
 | (perf) | — | TC-PERF-AIRT-001…004 (§2) | … | … |
 
 ## 2. Ngân sách

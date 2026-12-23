@@ -175,16 +175,8 @@ impl ModelRegistry {
     /// `Gate`, `ModelRequired` if no file is installed, `Integrity` if no copy of the file matches
     /// the lock (bad ones are quarantined), `Lock`, or `Runtime` for an unknown id or an I/O error.
     pub fn resolve(&self, id: &str, prefer: Precision) -> Result<ResolvedModel, AiError> {
-        let (entry, from_update) = {
-            let active = self.active();
-            let entry = active.lock.models.iter().find(|m| m.id == id).cloned();
-            (entry, active.from_update)
-        };
-        let entry = entry.ok_or_else(|| AiError::Runtime(format!("unknown model {id:?}")))?;
-        if let Err(reason) = self.gate(&entry, from_update) {
-            tracing::warn!(model_id = id, ?reason, "model blocked by the license gate");
-            return Err(AiError::Gate(reason));
-        }
+        let (entry, from_update) = self.entry(id)?;
+        self.check_gate(&entry, from_update)?;
         for precision in [prefer, Precision::Fp32] {
             if let Some(file) = onnx_file(&entry, precision)?
                 && let Some(path) = self.store.find_verified(&entry, file)?
@@ -203,6 +195,39 @@ impl ModelRegistry {
         Err(AiError::ModelRequired {
             model_id: id.to_owned(),
             size_bytes: missing.map(|f| f.size).sum(),
+        })
+    }
+
+    /// The files of `id` with no verified copy, each with the store path it belongs to.
+    pub(crate) fn missing_files(&self, id: &str) -> Result<Vec<(LockFile, PathBuf)>, AiError> {
+        let (entry, from_update) = self.entry(id)?;
+        self.check_gate(&entry, from_update)?;
+        let dir = self.store.store_dir.join(&entry.id).join(&entry.version);
+        let mut missing = Vec::new();
+        for file in &entry.files {
+            match self.store.find_verified(&entry, file) {
+                Ok(Some(_)) => {}
+                // A bad copy was quarantined just now.
+                Ok(None) | Err(AiError::Integrity { .. }) => {
+                    missing.push((file.clone(), dir.join(&file.name)));
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(missing)
+    }
+
+    fn entry(&self, id: &str) -> Result<(LockEntry, bool), AiError> {
+        let active = self.active();
+        let entry = active.lock.models.iter().find(|m| m.id == id).cloned();
+        let entry = entry.ok_or_else(|| AiError::Runtime(format!("unknown model {id:?}")))?;
+        Ok((entry, active.from_update))
+    }
+
+    fn check_gate(&self, entry: &LockEntry, from_update: bool) -> Result<(), AiError> {
+        self.gate(entry, from_update).map_err(|reason| {
+            tracing::warn!(model_id = %entry.id, ?reason, "model blocked by the license gate");
+            AiError::Gate(reason)
         })
     }
 

@@ -67,8 +67,8 @@ flowchart LR
 - **Mô tả:** Theo plan §2.4: `.part` + `.part.meta` (ETag, offset), băm lại phần đã có khi resume, `If-Range`, kiểm size+sha256, `fsync` + rename; retry 1/2/4 s cho lỗi mạng/5xx, không retry 4xx; sai sha → tải lại từ đầu 1 lần; hủy giữ `.part`; kiểm dung lượng trống; hàng đợi 1 download.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-AIRT-006 (fetcher giả: cắt ở 40%/80%, ETag đổi → tải lại từ 0, 404, timeout, sha sai 2 lần, đĩa đầy, hủy ≤ 200 ms)
-- **DoD:** [ ] Không còn `.part` sau thất bại integrity · [ ] tổng byte tải ≤ size × 1,05 khi resume
-- **Trạng thái:** Todo
+- **DoD:** [x] Không còn `.part` sau thất bại integrity · [x] tổng byte tải ≤ size × 1,05 khi resume
+- **Trạng thái:** Done
 
 ## T-M02-06 — `ProviderSelector` (DXGI enum, blocklist, ai-health) + `OrtBackend` (DirectML/CPU) + canary
 - **Refs:** REQ-M02-11, REQ-M02-12, REQ-M02-18, REQ-M02-22, REQ-M02-25, AC-M02-07, AC-M02-08, ADR-013
