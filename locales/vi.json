@@ -518,6 +518,24 @@
         "tooltip_short": "Nét nhất cho cảm biến X-Trans (Fujifilm), giữ chi tiết mịn tốt.",
         "tooltip_long": "Thuật toán Markesteijn ba lượt cho cảm biến X-Trans (Fujifilm), cho độ nét và khử lỗi màu giả tốt nhất trên tán lá, tóc và kiến trúc. Khi nào dùng: Ảnh Fujifilm cần chất lượng tối đa khi in hoặc phóng to 100%. Giá trị thường dùng: Ảnh X-Trans xuất bản cuối. Lưu ý: Tốn thời gian xử lý và bộ nhớ GPU hơn bản 1 lượt.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "view_100": {
+        "label": "Xem 100 %",
+        "tooltip_short": "Phóng ảnh đến 100 % để soi độ nét và nhiễu.",
+        "tooltip_long": "Đưa khung xem về tỉ lệ 100 % (một điểm ảnh của ảnh bằng một điểm ảnh màn hình). Khi nào dùng: Trước khi chỉnh làm nét hoặc khử nhiễu. Giá trị thường dùng: Soi vùng mắt, tóc và vùng tối. Lưu ý: Ở mức Vừa khung, hiệu ứng chi tiết khó thấy.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "denoise_luma_detail": {
+        "label": "Khử nhiễu – Giữ chi tiết",
+        "tooltip_short": "Giữ lại chi tiết nhỏ khi khử nhiễu độ sáng.",
+        "tooltip_long": "Đặt ngưỡng phân biệt chi tiết với hạt nhiễu. Khi nào dùng: Ảnh bị mềm sau khi khử nhiễu độ sáng. Giá trị thường dùng: 50 mặc định; 60–70 cho tóc, vải. Lưu ý: Quá cao để lại hạt nhiễu.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "ai_denoise_strength": {
+        "label": "Cường độ khử nhiễu AI",
+        "tooltip_short": "Mức áp dụng của khử nhiễu AI.",
+        "tooltip_long": "Điều chỉnh độ mạnh của mô hình khử nhiễu AI. Khi nào dùng: Sau khi bật Khử nhiễu AI. Giá trị thường dùng: 30–60. Lưu ý: Quá cao có thể làm mất kết cấu da.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       }
     },
     "optics": {
@@ -1597,7 +1615,8 @@
       "masks": {
         "title": "Chưa có mask",
         "body": "Chọn một loại mask để chỉnh riêng từng vùng."
-      }
+      },
+      "no_lens_profile": "Không có hồ sơ cho ống kính này."
     },
     "settings": {
       "title": "Cài đặt",

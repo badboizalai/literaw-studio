@@ -29,7 +29,7 @@ date:
 | AC-U03-16 | REQ-U03-23, -24 | TC-UNIT-DEVUI-016, TC-E2E-DEVUI-004 | Chưa chạy | |
 | AC-U03-17 | REQ-U03-25, -26 | TC-UNIT-DEVUI-017, TC-E2E-DEVUI-005 | Chưa chạy | |
 | AC-U03-18 | REQ-U03-27 | TC-UNIT-DEVUI-018, TC-E2E-DEVUI-006 | Chưa chạy | |
-| AC-U03-19 | REQ-U03-28, -29 | TC-UNIT-DEVUI-019, TC-E2E-003, TC-E2E-021 | Chưa chạy | |
+| AC-U03-19 | REQ-U03-28, -29 | TC-UNIT-DEVUI-019, TC-E2E-003, TC-E2E-021 | Một phần: TC-UNIT-DEVUI-019 xanh cho panel HSL, Chi tiết, Quang học (help key vi/en, lý do khóa, axe jsdom); panel chưa gắn vào AppShell; E2E chưa chạy | `ui/tests/develop/panels.test.ts` (T-U03-11) |
 | AC-U03-20 | REQ-U03-30 | TC-UNIT-DEVUI-020, TC-UNIT-TIP-008 | Một phần: TC-UNIT-DEVUI-020 xanh (ẩn tooltip, phóng to nhãn); toast trong lúc kéo chưa kiểm | `ui/tests/develop/slider.test.ts` |
 | AC-U03-21 | REQ-U03-31 | TC-UNIT-DEVUI-021, TC-PERF-DEVUI-003 | Một phần: TC-UNIT-DEVUI-021 xanh; TC-PERF-DEVUI-003 mới đo trên jsdom (§2) | `ui/tests/develop/paramStore.test.ts`; `ui/bench/develop/commit.bench.ts` |
 | AC-U03-22 | REQ-U03-32 | TC-E2E-DEVUI-007, TC-E2E-014 | Chưa chạy | |
