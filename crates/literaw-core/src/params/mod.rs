@@ -3,6 +3,7 @@
 mod canonical;
 pub mod mask;
 mod merge_patch;
+mod meta;
 mod sparse;
 mod store;
 mod validate;
@@ -13,6 +14,7 @@ use serde_json::{Value, json};
 use std::borrow::Cow;
 
 pub use canonical::{StepTable, canonical_bytes, canonical_bytes_at, params_hash, params_hash_all};
+pub use meta::{ParamMeta, param_catalog};
 pub use store::{ChangeSource, ParamChange, ParamStore, ResetScope};
 pub use validate::{ParamError, validate_curve};
 
@@ -29,7 +31,9 @@ pub enum SourceKind {
 
 /// Preset Amount interpolation rule (`x-literaw.amount`, REQ-P02-42, CHG-007).
 /// Legacy `"none"` deserializes as [`AmountRule::Discrete`] and serializes back as `"discrete"`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema, specta::Type,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum AmountRule {
     Lerp,

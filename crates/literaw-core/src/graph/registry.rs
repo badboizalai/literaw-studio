@@ -1,7 +1,15 @@
 //! Static `NodeRegistry` for N00–N20 (excluding unused N03), N04N, N04R, N10D, and A01–A05
 //! (REQ-P02-09, REQ-P02-22, REQ-P02-23).
 
-use crate::graph::cache::Roi;
+use std::sync::Arc;
+
+use literaw_color::curvespace::{perceptual_luma, perceptual_luma_inv};
+use literaw_color::drt::DRT_V1;
+
+use crate::graph::cache::{CacheEntry, CachePayload, Roi};
+use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
+use crate::nodes::denoise::{DenoiseResolved, NoiseModel, run_denoise};
+use crate::nodes::sharpen::SharpenResolved;
 use crate::params::{DevelopParams, HlReconstruct};
 
 /// Validated node identifier matching `^(N\d{2}[DNR]?|A\d{2})$` (REQ-P02-23).
@@ -553,4 +561,158 @@ pub fn heal_op_keys(upstream: &[u8; 32], ops: &[HealOpKeyInput<'_>]) -> Vec<[u8;
         ));
     }
     keys
+}
+
+// ───────────────────── N04N / N10D CPU executors (SPEC-P09) ─────────────────────
+
+/// Extra cache-key bytes of N04N: the noise model (SPEC-P09 plan §2.10). Params, level and input
+/// are already covered by [`crate::graph::cache::cache_key`].
+#[must_use]
+pub fn denoise_key_ext(m: &NoiseModel) -> Vec<u8> {
+    let mut h = blake3::Hasher::new();
+    for v in m.a.iter().chain(&m.b).chain(&m.wb) {
+        h.update(&v.to_le_bytes());
+    }
+    h.update(&m.valid_bins);
+    h.update(&[u8::from(m.fallback)]);
+    h.update(m.impl_version.as_bytes());
+    h.finalize().as_bytes().to_vec()
+}
+
+/// The single f32 input of a detail node and its pyramid level.
+fn detail_input<'a>(id: NodeId, input: &NodeInput<'a>) -> Result<(&'a Arc<[f32]>, u8), ExecError> {
+    if input.cancel.is_cancelled() {
+        return Err(ExecError::Cancelled);
+    }
+    match input.inputs {
+        [entry] => match &entry.payload {
+            CachePayload::Cpu(data) => Ok((data, entry.level)),
+            _ => Err(ExecError::Other(format!("{} needs f32 input", id.0))),
+        },
+        _ => Err(ExecError::Other(format!(
+            "{} needs exactly one input",
+            id.0
+        ))),
+    }
+}
+
+/// Frame size and channel count of a `len`-float buffer: `roi` itself, or N04's half-size frame
+/// (2×2 Bayer, 3×3 X-Trans with phase 0..3), which is smaller than `roi`.
+// shortcut: entries carry no dimensions, so they are derived from `len`; put them on `CacheEntry`
+// if an X-Trans frame ever turns out ambiguous.
+fn frame_of(len: usize, roi: Roi, channels: &[usize]) -> Result<(u32, u32, usize), ExecError> {
+    let fits = |w: u32, h: u32, c: usize| w as usize * h as usize * c == len;
+    if let Some(&c) = channels.iter().find(|&&c| fits(roi.w, roi.h, c)) {
+        return Ok((roi.w, roi.h, c));
+    }
+    let sides = |n: u32| {
+        [(2, 0), (3, 0), (3, 1), (3, 2)].map(|(step, phase)| (step, n.saturating_sub(phase) / step))
+    };
+    let mut found = None;
+    for &c in channels {
+        for (step_x, w) in sides(roi.w) {
+            for (step_y, h) in sides(roi.h) {
+                if step_x == step_y
+                    && fits(w, h, c)
+                    && found.replace((w, h, c)).is_some_and(|f| f != (w, h, c))
+                {
+                    return Err(ExecError::Other("ambiguous half-size frame".into()));
+                }
+            }
+        }
+    }
+    found.ok_or_else(|| ExecError::Other(format!("{len} floats do not match the roi")))
+}
+
+fn detail_entry(id: NodeId, data: Arc<[f32]>, level: u8) -> CacheEntry {
+    let bytes = size_of_val(&*data) as u64;
+    CacheEntry::new(CachePayload::Cpu(data), bytes, id, level, String::new())
+}
+
+fn rgb_of(src: &[f32], channels: usize) -> Vec<[f32; 3]> {
+    src.chunks_exact(channels)
+        .map(|c| [c[0], c[1], c[2]])
+        .collect()
+}
+
+fn with_rgb(src: &[f32], channels: usize, rgb: &[[f32; 3]]) -> Arc<[f32]> {
+    let mut out = src.to_vec();
+    for (o, v) in out.chunks_exact_mut(channels).zip(rgb) {
+        o[..3].copy_from_slice(v);
+    }
+    out.into()
+}
+
+/// N04N — classic denoise of camera RGB (N04 RGBA keeps its clip mask in A). The noise model is
+/// estimated once per source and injected, never per tile (REQ-P09-13).
+pub struct DenoiseNode {
+    model: NoiseModel,
+}
+
+impl DenoiseNode {
+    #[must_use]
+    pub fn new(model: NoiseModel) -> Self {
+        Self { model }
+    }
+}
+
+impl NodeExec for DenoiseNode {
+    fn id(&self) -> NodeId {
+        NodeId("N04N")
+    }
+
+    fn run_cpu(&self, p: &DevelopParams, input: NodeInput<'_>) -> Result<CacheEntry, ExecError> {
+        let (src, level) = detail_input(self.id(), &input)?;
+        let resolved =
+            DenoiseResolved::from_params(&p.denoise, u32::from(level), self.model.clone());
+        if resolved.is_identity() {
+            return Ok(detail_entry(self.id(), Arc::clone(src), level));
+        }
+        let (w, h, channels) = frame_of(src.len(), input.roi, &[4, 3])?;
+        let mut rgb = rgb_of(src, channels);
+        // No AI backend yet: `mode = ai` runs classic and the fallback flag has no receiver here
+        // (REQ-P09-12).
+        // shortcut: cancel is only checked before the filter; check per scale if it gets slow.
+        run_denoise(p.denoise.mode, None, &resolved, 0, &mut rgb, w, h);
+        Ok(detail_entry(
+            self.id(),
+            with_rgb(src, channels, &rgb),
+            level,
+        ))
+    }
+}
+
+/// N10D — capture sharpening on perceptual luma (working RGB).
+pub struct SharpenNode;
+
+impl NodeExec for SharpenNode {
+    fn id(&self) -> NodeId {
+        NodeId("N10D")
+    }
+
+    fn run_cpu(&self, p: &DevelopParams, input: NodeInput<'_>) -> Result<CacheEntry, ExecError> {
+        let (src, level) = detail_input(self.id(), &input)?;
+        let s = &p.sharpen;
+        // Negative values cannot occur in a validated sidecar; treat them as 0.
+        let int = |v: i16| u32::try_from(v).unwrap_or(0);
+        let Some(resolved) = SharpenResolved::from_params(
+            int(s.amount),
+            s.radius,
+            int(s.detail),
+            int(s.mask),
+            u32::from(level),
+        ) else {
+            return Ok(detail_entry(self.id(), Arc::clone(src), level));
+        };
+        let (w, h, _) = frame_of(src.len(), input.roi, &[3])?;
+        let mut rgb = rgb_of(src, 3);
+        resolved.apply_cpu_with(
+            &mut rgb,
+            w as usize,
+            h as usize,
+            |x| perceptual_luma(&DRT_V1, x),
+            |v| perceptual_luma_inv(&DRT_V1, v),
+        );
+        Ok(detail_entry(self.id(), with_rgb(src, 3, &rgb), level))
+    }
 }

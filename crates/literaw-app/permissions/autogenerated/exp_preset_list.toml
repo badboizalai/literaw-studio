@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-exp-preset-list"
+description = "Enables the exp_preset_list command without any pre-configured scope."
+commands.allow = ["exp_preset_list"]
+
+[[permission]]
+identifier = "deny-exp-preset-list"
+description = "Denies the exp_preset_list command without any pre-configured scope."
+commands.deny = ["exp_preset_list"]

@@ -60,6 +60,18 @@
       "returns": true
     },
     {
+      "args": [],
+      "name": "dev_memory_stats",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId"
+      ],
+      "name": "dev_param_catalog",
+      "returns": true
+    },
+    {
       "args": [
         "sessionId"
       ],
