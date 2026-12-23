@@ -51,3 +51,7 @@ tracing-subscriber = { version = "0.3", features = ["registry"] }
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "curve_sample"
+harness = false

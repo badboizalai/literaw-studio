@@ -101,6 +101,13 @@ export const commands = {
 	 */
 	lookExportCube: (id: string, path: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("look_export_cube", { id, path }, options)),
 	/**
+	 * Samples of a validated curve, computed by the same code as the N09 bake.
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG{path, …}` for an invalid curve (REQ-P06-12).
+	 */
+	curveSample: (curve: Curve_Deserialize, options?: InvokeOptions) => typedError<CurveSamples, IpcError_Serialize>(__TAURI_INVOKE("curve_sample", { curve }, options)),
+	/**
 	 * Current params of a session.
 	 * 
 	 * # Errors
@@ -279,6 +286,38 @@ export type ColorSample = {
 };
 
 export type ColorSpace = "srgb" | "displayP3" | "adobeRgb" | "rec2020";
+
+/**  Tone curve (P06). Mảng rỗng = identity. */
+export type Curve = Curve_Serialize | Curve_Deserialize;
+
+/**  Mẫu đường cong cho UI (IPC `curve_sample`, REQ-P06-12). */
+export type CurveSamples = {
+	/**  257 giá trị F∘C_rgb∘P tại i/256. */
+	rgb: (number | null)[],
+	r: (number | null)[],
+	g: (number | null)[],
+	b: (number | null)[],
+};
+
+/**  Tone curve (P06). Mảng rỗng = identity. */
+export type Curve_Deserialize = {
+	rgb?: ([(number | null), (number | null)])[],
+	r?: ([(number | null), (number | null)])[],
+	g?: ([(number | null), (number | null)])[],
+	b?: ([(number | null), (number | null)])[],
+	parametric?: Parametric_Deserialize,
+	lift_blacks?: number,
+};
+
+/**  Tone curve (P06). Mảng rỗng = identity. */
+export type Curve_Serialize = {
+	rgb: ([(number | null), (number | null)])[],
+	r: ([(number | null), (number | null)])[],
+	g: ([(number | null), (number | null)])[],
+	b: ([(number | null), (number | null)])[],
+	parametric: Parametric_Serialize,
+	lift_blacks: number,
+};
 
 /**  Reason a develop session entered degraded rendering mode (`dev://degraded`). */
 export type DegradeReason = "gpu_lost" | "cpu_fallback" | "low_memory" | "gpu_switch" | "lut_missing" | "ai_unavailable";
@@ -652,6 +691,24 @@ export type MetadataSpec = {
 export type Overwrite = "rename" | "skip" | "ask";
 
 export type ParamValue = string | number | null;
+
+export type Parametric = Parametric_Serialize | Parametric_Deserialize;
+
+export type Parametric_Deserialize = {
+	highlights?: number,
+	lights?: number,
+	darks?: number,
+	shadows?: number,
+	splits?: [(number | null), (number | null), (number | null)],
+};
+
+export type Parametric_Serialize = {
+	highlights: number,
+	lights: number,
+	darks: number,
+	shadows: number,
+	splits: [(number | null), (number | null), (number | null)],
+};
 
 /**
  *  Params or a patch of them, with the `snake_case` keys of the sidecar. `unknown` in TypeScript:

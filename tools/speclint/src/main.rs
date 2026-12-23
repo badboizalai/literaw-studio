@@ -7,6 +7,7 @@ const USAGE: &str = "usage: speclint [--root DIR] [--rules FILE] <command>\n\
   check [PATH...] [--format text|json|github]   (default PATH: specs)\n\
   rtm [--mode warn|enforce] [--emit FILE]\n\
   models [--lock FILE] [--schema FILE] [--licenses DIR] [--profile dev|release] [--emit FILE]\n\
+  models migrate-v2 [--lock FILE] [--out FILE]\n\
   locked --base REF\n\
   ci-lint [DIR]";
 
@@ -142,6 +143,33 @@ fn main() -> ExitCode {
         "models" => {
             let lock = take("--lock", &mut args)
                 .map_or_else(|| root.join("models/models.lock.json"), PathBuf::from);
+            if args.first().is_some_and(|a| a == "migrate-v2") {
+                let out = take("--out", &mut args);
+                let migrated = std::fs::read_to_string(&lock)
+                    .map_err(|e| e.to_string())
+                    .and_then(|raw| speclint::migrate_v2(&lock, &raw));
+                let (text, d) = match migrated {
+                    Ok(x) => x,
+                    Err(e) => {
+                        eprintln!("cannot migrate {}: {e}", lock.display());
+                        return ExitCode::from(2);
+                    }
+                };
+                // Diagnostics go to stderr: stdout carries the migrated lock.
+                for x in &d {
+                    eprintln!("warn[{}] {}", x.code, x.message);
+                }
+                match out {
+                    Some(o) => {
+                        if let Err(err) = std::fs::write(&o, text) {
+                            eprintln!("cannot write {o}: {err}");
+                            return ExitCode::from(2);
+                        }
+                    }
+                    None => print!("{text}"),
+                }
+                return ExitCode::SUCCESS;
+            }
             let schema = take("--schema", &mut args).map_or_else(
                 || root.join("models/models.lock.schema.json"),
                 PathBuf::from,

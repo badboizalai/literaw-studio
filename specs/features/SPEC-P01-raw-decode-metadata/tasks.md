@@ -156,7 +156,7 @@ status: Draft
 - **Mô tả:** Sửa lỗi fuzz vòng 1 + regression corpus.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu crash nằm trong LibRaw → báo upstream + giới hạn phòng vệ)
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #288)
 
 ## T-P01-16 — Song song + xác định + đối chiếu Win/Linux + `fast_hash`
 - **Refs:** REQ-P01-15, REQ-P01-16, AC-P01-10, AC-P01-11
