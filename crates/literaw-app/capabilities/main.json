@@ -28,6 +28,7 @@
     "allow-dev-redo",
     "allow-dev-history-list",
     "allow-dev-history-goto",
-    "allow-dev-color-sample"
+    "allow-dev-color-sample",
+    "allow-dev-memory-stats"
   ]
 }
