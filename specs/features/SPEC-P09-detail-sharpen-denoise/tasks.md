@@ -89,7 +89,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-009 (tile vs full ΔE00 max ≤ 0,1)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #292)
 
 ## T-P09-09 — WGSL sharpen + parity + chế độ xem mask (Alt)
 - **Refs:** REQ-P09-07, REQ-P09-08, REQ-P09-14
