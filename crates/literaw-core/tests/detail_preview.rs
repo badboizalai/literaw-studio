@@ -124,29 +124,6 @@ fn downscale(src: &Image, level: u32) -> Image {
     Image { px, w, h }
 }
 
-/// Song tuyến lên (W, H), tâm pixel.
-fn upscale(img: &Image) -> Image {
-    let (sw, sh) = (img.w, img.h);
-    let (fx, fy) = (sw as f32 / W as f32, sh as f32 / H as f32);
-    let px = (0..W * H)
-        .map(|i| {
-            let (x, y) = (i % W, i / W);
-            let sx = ((x as f32 + 0.5) * fx - 0.5).clamp(0.0, (sw - 1) as f32);
-            let sy = ((y as f32 + 0.5) * fy - 0.5).clamp(0.0, (sh - 1) as f32);
-            let (x0, y0) = (sx.floor() as usize, sy.floor() as usize);
-            let (x1, y1) = ((x0 + 1).min(sw - 1), (y0 + 1).min(sh - 1));
-            let (tx, ty) = (sx - x0 as f32, sy - y0 as f32);
-            let at = |xi: usize, yi: usize| img.px[yi * sw + xi];
-            std::array::from_fn(|k| {
-                let top = at(x0, y0)[k] * (1.0 - tx) + at(x1, y0)[k] * tx;
-                let bot = at(x0, y1)[k] * (1.0 - tx) + at(x1, y1)[k] * tx;
-                top * (1.0 - ty) + bot * ty
-            })
-        })
-        .collect();
-    Image { px, w: W, h: H }
-}
-
 /// SSIM theo docs/08-qa/04 §3: Gauss 11×11 (σ 1,5) trên kênh L*, dải động 1.
 fn ssim(a: &Image, b: &Image) -> f64 {
     const C1: f64 = 0.01 * 0.01;
@@ -191,23 +168,7 @@ fn ssim(a: &Image, b: &Image) -> f64 {
     sum / count
 }
 
-// TC-INT-DET-001: preview L1/L2 phóng về L0 vs export L0, SSIM ≥ 0,98 (nguyên văn AC-P09-04).
-#[test]
-#[ignore = "AC-P09-04 không đạt được ở ISO cao: trần SSIM (chính export thu rồi phóng) đã < 0,98 — chờ CHG-0043"]
-fn preview_upscaled_matches_export() {
-    let (p, src) = (params(), source());
-    let export = render(&src, &p, 0, 0);
-    let scores = [1, 2].map(|level| {
-        let preview = render(&downscale(&src, level), &p, level, level);
-        let s = ssim(&export, &upscale(&preview));
-        let ceiling = ssim(&export, &upscale(&downscale(&export, level)));
-        eprintln!("L{level}: SSIM {s:.4}, trần {ceiling:.4}");
-        s
-    });
-    assert!(scores.iter().all(|&s| s >= SSIM_MIN), "SSIM {scores:?}");
-}
-
-// TC-INT-DET-001: cùng so sánh ở kích thước preview (như REQ-P11-18) + đối chứng sai tỉ lệ level.
+// TC-INT-DET-001: preview L1/L2 vs export thu về kích thước preview (CHG-0043) + đối chứng sai tỉ lệ level.
 #[test]
 fn preview_matches_downscaled_export() {
     let (p, src) = (params(), source());

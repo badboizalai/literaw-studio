@@ -2,8 +2,8 @@
 id: CHG-0043
 title: So preview với export ở kích thước preview (REQ-P09-06, AC-P09-04)
 spec: SPEC-P09
-status: Draft
-owner: Imaging Lead
+status: Approved
+owner: Imaging Lead (duyệt theo ủy quyền chủ dự án, 2026-12-23)
 ---
 # CHG-0043 — SSIM ≥ 0,98 của AC-P09-04 không đạt được khi phóng preview về L0
 
