@@ -140,7 +140,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-E2E-HELP-001…006, TC-PERF-HELP-001, TC-UNIT-HELP-013
 - **DoD:**
   - [ ] DoD chung; job CI fail khi dưới ngưỡng
-- **Trạng thái:** In Progress — có báo cáo phủ, TC-UNIT-HELP-013, E2E cho phần app đã render và bước CI. DoD chưa đạt: gate S4 còn `continue-on-error` (anchor en 3 %, 3 key là chuỗi thường); E2E-002/003 và fallback của 005 là `fixme` (chưa có control khóa, media, U06); NVDA chưa thử.
+- **Trạng thái:** In Progress (PR #336) — có báo cáo phủ, TC-UNIT-HELP-013, E2E cho phần app đã render và bước CI. DoD chưa đạt: gate S4 còn `continue-on-error` (anchor en 3 %, 3 key là chuỗi thường); E2E-002/003 và fallback của 005 là `fixme` (chưa có control khóa, media, U06); NVDA chưa thử.
 
 ## T-U05-13 — String freeze S8: bật "→E@S8", review, verification, RTM
 - **Refs:** REQ-U05-13, REQ-U05-22, DEC-101 (CHG-0030)
