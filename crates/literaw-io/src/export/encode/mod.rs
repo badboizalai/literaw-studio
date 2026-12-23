@@ -1,4 +1,4 @@
-//! Encoders (SPEC-P12): the atomic output file, the row-sink contract and JPEG.
+//! Encoders (SPEC-P12): the atomic output file, the row-sink contract, JPEG, TIFF and PNG.
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -9,6 +9,17 @@ use super::settings::ExportSettings;
 pub mod atomic;
 mod icc_app2;
 pub mod jpeg;
+pub mod png;
+pub mod tiff;
+
+fn sink_io(e: &io::Error) -> SinkErr {
+    match e.kind() {
+        io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded => SinkErr::Disk,
+        io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => SinkErr::Permission,
+        // The kind only: the message of an OS error may carry a path (DEC-025).
+        kind => SinkErr::Io(kind.to_string()),
+    }
+}
 
 /// Shape of the rows a [`RowSink`] receives: interleaved RGB, 16-bit little-endian
 /// (SPEC-P11 `contracts/pyramid_types.rs`).
