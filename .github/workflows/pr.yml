@@ -69,6 +69,7 @@ jobs:
       - run: cargo run -p gen-contracts --locked
       - run: git diff --exit-code   # REQ-F04-02, REQ-P02-01: committed bindings.ts / ipc-schema.json / params.schema.json must match
       - run: cargo test -p literaw-app -p gen-contracts --locked
+      - run: cargo run -p capability-audit --locked
 
   test:
     needs: changes
@@ -128,10 +129,52 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --workspace --locked
 
+  # SPEC-P01 T-P01-16 (AC-P01-10/11): decode + fast_hash on both OSes, then compare.
+  raw-determinism:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env: { RUSTC_WRAPPER: "" }
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: true }
+      - run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libjpeg-dev
+      # Windows runners ship no zlib/libjpeg; the synthetic DNGs are uncompressed.
+      - if: runner.os == 'Windows'
+        run: echo "LIBRAW_NO_EXTERNAL=1" >> "$GITHUB_ENV"
+        shell: bash
+      # CMake installs libraw.dll in OUT_DIR/install/bin, which cargo does not put on PATH.
+      - if: runner.os == 'Windows'
+        run: |
+          cargo test -p literaw-raw --test concurrency --locked --no-run
+          (Get-ChildItem target -Recurse -Filter libraw.dll | Where-Object DirectoryName -like '*install*' | Select-Object -First 1).DirectoryName >> $env:GITHUB_PATH
+      - run: cargo test -p literaw-raw --test concurrency --locked
+        env:
+          LITERAW_HASH_OUT: ${{ github.workspace }}/raw-hashes.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-hashes-${{ runner.os }}
+          path: raw-hashes.txt
+          if-no-files-found: error
+
+  raw-compare:
+    needs: raw-determinism
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: raw-hashes-* }
+      - run: diff raw-hashes-Linux/raw-hashes.txt raw-hashes-Windows/raw-hashes.txt
+
   # Aggregator so branch protection needs a single required check even when jobs are skipped by paths-filter
   pr-ok:
     if: always()
-    needs: [fmt, clippy, contracts, test, web, deny, win-smoke]
+    needs: [fmt, clippy, contracts, test, web, deny, win-smoke, raw-determinism, raw-compare]
     runs-on: ubuntu-latest
     steps:
       - run: |

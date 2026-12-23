@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-exp-preset-delete"
+description = "Enables the exp_preset_delete command without any pre-configured scope."
+commands.allow = ["exp_preset_delete"]
+
+[[permission]]
+identifier = "deny-exp-preset-delete"
+description = "Denies the exp_preset_delete command without any pre-configured scope."
+commands.deny = ["exp_preset_delete"]

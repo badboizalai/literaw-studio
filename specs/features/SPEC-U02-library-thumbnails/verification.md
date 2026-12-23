@@ -16,7 +16,7 @@ date:
 | AC-U02-03 | REQ-U02-04 | TC-UNIT-LIB-003, TC-INT-LIB-001 | Chưa chạy | |
 | AC-U02-04 | REQ-U02-05, -06 | TC-PERF-LIB-002, TC-INT-LIB-002 | Chưa chạy | |
 | AC-U02-05 | REQ-U02-07 | TC-UNIT-IO-001, TC-UNIT-LIB-004 | Chưa chạy | |
-| AC-U02-06 | REQ-U02-08 | TC-INT-IO-008, TC-INT-LIB-003 | Chưa chạy | |
+| AC-U02-06 | REQ-U02-08 | TC-INT-IO-008, TC-INT-LIB-003 | Một phần: tầng DB đạt (9/9, ext4/WSL2); quét lại + sao/cờ/nhãn từ sidecar chờ T-U02-03; NTFS chưa đo | `cargo test -p literaw-io --test library_db` |
 | AC-U02-07 | REQ-U02-09 | TC-UNIT-LIB-005 | Chưa chạy | |
 | AC-U02-08 | REQ-U02-10, -11 | TC-PERF-LIB-003, TC-E2E-LIB-001 | Chưa chạy | |
 | AC-U02-09 | REQ-U02-12 | TC-INT-LIB-004, TC-E2E-LIB-002 | Chưa chạy | |

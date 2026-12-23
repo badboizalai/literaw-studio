@@ -1,6 +1,6 @@
 //! speclint — spec-driven gate for LiteRAW Studio (SPEC-F00).
 //!
-//! Subcommands (see `main.rs`): `check`, `rtm`, `models`, `locked`, `ci-lint`.
+//! Subcommands (see `main.rs`): `check`, `rtm`, `models` (and `models migrate-v2`), `locked`, `ci-lint`.
 //! Error codes are stable identifiers defined in `speclint.rules.yaml`.
 #![forbid(unsafe_code)]
 #![allow(
@@ -25,7 +25,7 @@ mod util;
 pub use check::{check, check_text};
 pub use cilint::ci_lint;
 pub use locked::locked;
-pub use models::{Manifest, Profile, Resource, models};
+pub use models::{Manifest, Profile, Resource, migrate_v2, models};
 pub use rtm::{RtmMode, RtmReport, rtm};
 pub use rules::Rules;
 

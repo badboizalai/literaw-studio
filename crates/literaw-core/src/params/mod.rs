@@ -3,6 +3,7 @@
 mod canonical;
 pub mod mask;
 mod merge_patch;
+mod meta;
 mod sparse;
 mod store;
 mod validate;
@@ -13,8 +14,9 @@ use serde_json::{Value, json};
 use std::borrow::Cow;
 
 pub use canonical::{StepTable, canonical_bytes, canonical_bytes_at, params_hash, params_hash_all};
+pub use meta::{ParamMeta, param_catalog};
 pub use store::{ChangeSource, ParamChange, ParamStore, ResetScope};
-pub use validate::ParamError;
+pub use validate::{ParamError, validate_curve};
 
 /// Schema revision (REQ-P02-03); distinct from the runtime `paramsVersion`.
 pub const PARAMS_SCHEMA_VERSION: u32 = 2;
@@ -29,7 +31,9 @@ pub enum SourceKind {
 
 /// Preset Amount interpolation rule (`x-literaw.amount`, REQ-P02-42, CHG-007).
 /// Legacy `"none"` deserializes as [`AmountRule::Discrete`] and serializes back as `"discrete"`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema, specta::Type,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum AmountRule {
     Lerp,
@@ -280,6 +284,7 @@ section!(
 );
 
 section!(
+    #[derive(specta::Type)] // curve_sample IPC argument (REQ-P06-12)
     #[schemars(extend("x-literaw" = {"node": "N09"}))]
     Parametric {
         #[schemars(range(min = -100, max = 100), extend("x-literaw" = {"node": "N09", "neutral": 0, "step": 1, "unit": "", "i18n": "edit.curve.param_highlights", "tier": "advanced", "amount": "lerp"}))]
@@ -297,6 +302,7 @@ section!(
 
 section!(
     /// Tone curve (P06). Mảng rỗng = identity.
+    #[derive(specta::Type)] // curve_sample IPC argument (REQ-P06-12)
     #[schemars(extend("x-literaw" = {"node": "N09"}))]
     Curve {
         #[schemars(with = "CurvePointsDef", extend("x-literaw" = {"node": "N09", "i18n": "edit.curve.point", "tier": "advanced", "amount": "lerp_points"}))]

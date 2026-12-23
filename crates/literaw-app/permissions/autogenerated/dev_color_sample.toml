@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dev-color-sample"
+description = "Enables the dev_color_sample command without any pre-configured scope."
+commands.allow = ["dev_color_sample"]
+
+[[permission]]
+identifier = "deny-dev-color-sample"
+description = "Denies the dev_color_sample command without any pre-configured scope."
+commands.deny = ["dev_color_sample"]

@@ -5,6 +5,7 @@
 #![cfg_attr(windows, deny(unsafe_code))]
 
 pub mod export;
+pub mod library;
 pub mod lut;
 pub mod sidecar;
 

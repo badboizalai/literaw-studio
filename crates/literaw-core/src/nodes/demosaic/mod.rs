@@ -12,6 +12,7 @@ use bytemuck::{Pod, Zeroable};
 use tracing::{debug_span, field};
 
 use halfsize::halfsize_cpu;
+use hq::{HALO_HQ, hq_cpu};
 use markesteijn::{HALO_M1, HALO_M3, halfsize_phase, markesteijn1_cpu, markesteijn3_cpu};
 use normalize::{NormMosaic, RawMosaic, normalize_cpu, normalize_tile_cpu};
 use pad::Cfa;
@@ -20,6 +21,7 @@ use tile::{Roi, TilePlan};
 
 pub mod falsecolor;
 pub mod halfsize;
+pub mod hq;
 pub mod markesteijn;
 pub mod normalize;
 pub mod pad;
@@ -191,9 +193,7 @@ pub struct DemosaicSource {
 /// Cách một lần chạy N04 được giải quyết.
 struct Plan {
     /// Theo `resolve_algo` (REQ-P03-08).
-    resolved: DemosaicAlgo,
-    /// Kernel thực sự chạy.
-    kernel: DemosaicAlgo,
+    algo: DemosaicAlgo,
     tile: u32,
     /// Halo thuật toán + halo giai đoạn H.
     halo: u32,
@@ -233,29 +233,22 @@ impl DemosaicNode {
             Cfa::Bayer(_) | Cfa::None => CfaKind::Bayer,
         };
         let first = self.first_frame.load(Ordering::Relaxed);
-        let (resolved, mismatch) = resolve_algo(p.demosaic.method, kind, quality, level, first);
-        // shortcut: chưa có kernel HQ (Menon) nên `Hq` chạy RCD; bỏ nhánh này khi HQ được thêm
-        // (key ext mang kernel thật nên cache tự miss).
-        let kernel = if resolved == DemosaicAlgo::Hq {
-            DemosaicAlgo::Rcd
-        } else {
-            resolved
-        };
-        let (tile, halo) = match kernel {
+        let (algo, mismatch) = resolve_algo(p.demosaic.method, kind, quality, level, first);
+        let (tile, halo) = match algo {
             DemosaicAlgo::HalfSize => (0, 0),
-            DemosaicAlgo::Rcd | DemosaicAlgo::Hq => (1024, HALO_RCD),
+            DemosaicAlgo::Rcd => (1024, HALO_RCD),
+            DemosaicAlgo::Hq => (1024, HALO_HQ),
             DemosaicAlgo::Markesteijn1 => (512, HALO_M1),
             DemosaicAlgo::Markesteijn3 => (512, HALO_M3),
         };
         let hl = p.exposure.hl_reconstruct;
-        let extra = if hl == HlReconstruct::Off || kernel == DemosaicAlgo::HalfSize {
+        let extra = if hl == HlReconstruct::Off || algo == DemosaicAlgo::HalfSize {
             0
         } else {
             self.highlight.halo(hl)
         };
         Plan {
-            resolved,
-            kernel,
+            algo,
             tile,
             halo: halo + extra,
             mismatch,
@@ -267,7 +260,7 @@ impl DemosaicNode {
     pub fn key_ext(&self, p: &DevelopParams, quality: Quality, level: u8) -> [u8; 12] {
         let plan = self.plan(p, quality, level);
         key_ext(
-            plan.kernel,
+            plan.algo,
             plan.tile,
             plan.halo,
             p.exposure.hl_reconstruct,
@@ -337,7 +330,7 @@ impl DemosaicNode {
         &self,
         p: &DevelopParams,
         input: &NodeInput<'_>,
-        kernel: DemosaicAlgo,
+        algo: DemosaicAlgo,
         tiles: &TilePlan,
         roi: Roi,
     ) -> Result<Vec<f32>, ExecError> {
@@ -367,15 +360,16 @@ impl DemosaicNode {
                 wb_ref: s.wb_ref,
             };
             check_cancel(input)?;
-            let mut rgb = match kernel {
+            let mut rgb = match algo {
                 DemosaicAlgo::Rcd => rcd_cpu(&m).map_err(|_| unsupported_cfa())?,
+                DemosaicAlgo::Hq => hq_cpu(&m).map_err(|_| unsupported_cfa())?,
                 DemosaicAlgo::Markesteijn1 => {
                     markesteijn1_cpu(&m).map_err(|_| unsupported_cfa())?
                 }
                 DemosaicAlgo::Markesteijn3 => {
                     markesteijn3_cpu(&m).map_err(|_| unsupported_cfa())?
                 }
-                DemosaicAlgo::HalfSize | DemosaicAlgo::Hq => {
+                DemosaicAlgo::HalfSize => {
                     return Err(ExecError::Other("no tiled kernel".into()));
                 }
             };
@@ -446,16 +440,15 @@ impl NodeExec for DemosaicNode {
         };
         let plan = self.plan(p, input.quality, input.level);
         if plan.mismatch && !self.warned.swap(true, Ordering::Relaxed) {
-            tracing::warn!(kernel = ?plan.kernel, "demosaic.method không hợp CFA");
+            tracing::warn!(algo = ?plan.algo, "demosaic.method không hợp CFA");
         }
         // M1 phụ thuộc 13 px, hơn halo hợp đồng 1 px (verification.md, chờ CHG).
-        let halo = plan.halo + u32::from(plan.kernel == DemosaicAlgo::Markesteijn1);
+        let halo = plan.halo + u32::from(plan.algo == DemosaicAlgo::Markesteijn1);
         let tiles = TilePlan::new(s.width, s.height, roi, plan.tile, halo, &s.cfa);
         let span = debug_span!(
             "node",
             id = "N04",
-            algo = ?plan.resolved,
-            kernel = ?plan.kernel,
+            algo = ?plan.algo,
             level = input.level,
             tiles = tiles.tiles.len(),
             partial = s.partial,
@@ -463,10 +456,10 @@ impl NodeExec for DemosaicNode {
         );
         let _entered = span.enter();
         let start = Instant::now();
-        let (out, level) = if plan.kernel == DemosaicAlgo::HalfSize {
+        let (out, level) = if plan.algo == DemosaicAlgo::HalfSize {
             (self.run_halfsize(&input, roi)?, input.level.max(1))
         } else {
-            let out = self.run_tiles(p, &input, plan.kernel, &tiles, roi)?;
+            let out = self.run_tiles(p, &input, plan.algo, &tiles, roi)?;
             (out, input.level)
         };
         span.record("ms", start.elapsed().as_secs_f64() * 1e3);
@@ -711,6 +704,7 @@ mod tests {
         let cases = [
             (RGGB, Me::Auto, true),
             (RGGB, Me::Rcd, false),
+            (RGGB, Me::Hq, false),
             (XTRANS, Me::Auto, true),
             (XTRANS, Me::Markesteijn1, false),
             (XTRANS, Me::Markesteijn3, false),
@@ -751,7 +745,7 @@ mod tests {
         assert!(out[0] > 1.2, "{}", out[0]);
     }
 
-    /// Thu `algo`/`kernel`/`partial` của span `node`.
+    /// Thu `algo`/`partial` của span `node`.
     #[derive(Clone, Default)]
     struct Spans(Arc<std::sync::Mutex<Vec<String>>>);
 
@@ -765,7 +759,7 @@ mod tests {
             struct V(String);
             impl tracing::field::Visit for V {
                 fn record_debug(&mut self, f: &tracing::field::Field, v: &dyn std::fmt::Debug) {
-                    if ["algo", "kernel", "partial"].contains(&f.name()) {
+                    if ["algo", "partial"].contains(&f.name()) {
                         let _ = std::fmt::Write::write_fmt(
                             &mut self.0,
                             format_args!("{}={v:?} ", f.name()),
@@ -799,24 +793,15 @@ mod tests {
             (Quality::Export, 0),
         ];
         for (cfa, want) in [
-            (
-                RGGB,
-                [
-                    ("HalfSize", "HalfSize"),
-                    ("Rcd", "Rcd"),
-                    ("Rcd", "Rcd"),
-                    ("Hq", "Rcd"),
-                    ("Hq", "Rcd"),
-                ],
-            ),
+            (RGGB, ["HalfSize", "Rcd", "Rcd", "Hq", "Hq"]),
             (
                 XTRANS,
                 [
-                    ("HalfSize", "HalfSize"),
-                    ("Markesteijn1", "Markesteijn1"),
-                    ("Markesteijn1", "Markesteijn1"),
-                    ("Markesteijn3", "Markesteijn3"),
-                    ("Markesteijn3", "Markesteijn3"),
+                    "HalfSize",
+                    "Markesteijn1",
+                    "Markesteijn1",
+                    "Markesteijn3",
+                    "Markesteijn3",
                 ],
             ),
         ] {
@@ -828,10 +813,11 @@ mod tests {
                     run(&node, &p, 48, q, level, &t).unwrap();
                 }
             });
-            let want = want.map(|(a, k)| format!("algo={a} kernel={k} partial=false"));
+            let want = want.map(|a| format!("algo={a} partial=false"));
             assert_eq!(got, want);
             assert_ne!(keys[0], keys[1]);
             assert_eq!(keys[1], keys[2]);
+            assert_ne!(keys[2], keys[3]);
         }
     }
 
@@ -961,7 +947,7 @@ mod tests {
         let got = spans(|| {
             run(&node, &p, 48, Quality::Export, 0, &t).unwrap();
         });
-        assert_eq!(got, ["algo=HalfSize kernel=HalfSize partial=true"]);
+        assert_eq!(got, ["algo=HalfSize partial=true"]);
 
         for bad in [
             Cfa::None,

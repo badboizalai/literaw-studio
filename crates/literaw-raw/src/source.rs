@@ -1,7 +1,6 @@
 //! Read-only RAW file source (mmap or buffered), long-path normalization, and magic byte sniffing.
 
 use std::borrow::Cow;
-use std::fmt::Write as _;
 use std::fs::{File, OpenOptions};
 use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
@@ -10,12 +9,12 @@ use std::time::Duration;
 
 use tokio_util::sync::CancellationToken;
 
+use crate::hash::{FastHash, fast_hash};
+
 /// Chunk size when buffering from network/removable/cloud storage (plan §2.2).
 const BUFFERED_CHUNK_BYTES: usize = 4 * 1024 * 1024;
 /// Header bytes inspected by [`sniff`].
 const SNIFF_BYTES: usize = 64;
-/// Head/tail window size for [`fast_hash`] (REQ-P01-16).
-const FAST_HASH_WINDOW: usize = 64 * 1024;
 /// Threshold above which Windows paths receive the `\\?\` extended-length prefix (plan §2.2).
 const WINDOWS_LONG_PATH_THRESHOLD: usize = 240;
 
@@ -75,10 +74,6 @@ pub enum RawError {
     #[error("libraw internal code {code}")]
     Internal { code: i32 },
 }
-
-/// `blake3(first 64 KiB || last 64 KiB || len u64 LE)` -> `"b3:<32 lowercase hex>"` (REQ-P01-16).
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct FastHash(pub String);
 
 /// Resource bounds for opening and decoding a RAW file (REQ-P01-10).
 #[derive(Debug, Clone)]
@@ -390,7 +385,7 @@ fn normalize_ext(ext: &str) -> String {
 }
 
 #[cfg(windows)]
-fn prepare_open_path(path: &Path) -> PathBuf {
+pub(crate) fn prepare_open_path(path: &Path) -> PathBuf {
     match path.to_str() {
         Some(s) => PathBuf::from(normalize_windows_long_path(s).into_owned()),
         None => path.to_path_buf(),
@@ -398,7 +393,7 @@ fn prepare_open_path(path: &Path) -> PathBuf {
 }
 
 #[cfg(not(windows))]
-fn prepare_open_path(path: &Path) -> PathBuf {
+pub(crate) fn prepare_open_path(path: &Path) -> PathBuf {
     path.to_path_buf()
 }
 
@@ -515,25 +510,6 @@ fn windows_drive_root(path: &Path) -> Option<String> {
 #[cfg(not(any(target_os = "linux", windows)))]
 fn detect_storage_class(_file: &File, _path: &Path, _meta: &std::fs::Metadata) -> StorageClass {
     StorageClass::RemoteOrRemovable
-}
-
-/// Computes `blake3(first 64 KiB || last 64 KiB || len u64 LE)` -> `"b3:<32 hex>"` (REQ-P01-16).
-#[must_use]
-pub fn fast_hash(bytes: &[u8]) -> FastHash {
-    let mut hasher = blake3::Hasher::new();
-    let head_len = bytes.len().min(FAST_HASH_WINDOW);
-    let tail_start = bytes.len().saturating_sub(FAST_HASH_WINDOW);
-    hasher.update(&bytes[..head_len]);
-    hasher.update(&bytes[tail_start..]);
-    hasher.update(&(bytes.len() as u64).to_le_bytes());
-
-    let digest = hasher.finalize();
-    let mut out = String::with_capacity(3 + 32);
-    out.push_str("b3:");
-    for byte in &digest.as_bytes()[..16] {
-        let _ = write!(out, "{byte:02x}");
-    }
-    FastHash(out)
 }
 
 /// Sniffs file kind from magic header bytes (never trusts file extension, TC-UNIT-RAW-014).

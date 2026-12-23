@@ -67,7 +67,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-ui
 - **Test trước:** TC-UNIT-PARAM-006
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #286)
 
 ## T-P02-07 — `NodeRegistry` N00–N20 (+N10D) + `PipelineGraph` (topo, cycle, raw/export filter)
 - **Refs:** REQ-P02-09, REQ-P02-22, AC-P02-07, AC-P02-19
@@ -167,7 +167,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-PERF-PIPE-001, TC-PERF-PIPE-002, TC-PERF-PIPE-003
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #293)
 
 ## T-P02-17 — Verification + RTM + cập nhật tài liệu mâu thuẫn (CHG đề xuất)
 - **Refs:** mọi AC-P02-*, Q-P02-01…11

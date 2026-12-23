@@ -14,7 +14,12 @@ use std::time::Instant;
 use literaw_raw_sys as sys;
 use tokio_util::sync::CancellationToken;
 
-use crate::source::{DecodeLimits, RawError, sniff};
+use crate::source::{DecodeLimits, FileKind, RawError, RawSource, sniff};
+
+/// Extensions of the supported formats (REQ-P01-01), as normalised in `SourceInfo::ext`.
+const RAW_EXTENSIONS: [&str; 9] = [
+    "raf", "arw", "cr2", "cr3", "nef", "nrw", "rw2", "orf", "dng",
+];
 
 // `LibRaw_errors` (libraw_const.h): the enum is not part of the committed bindings, whose type
 // allowlist is the lowercase `libraw_.*`.
@@ -113,6 +118,23 @@ impl<'buf> LibRawHandle<'buf> {
             });
         }
         self.check(rc)
+    }
+
+    /// [`Self::open_buffer`] on `src`; an unknown header under a RAW extension means a damaged
+    /// file, not another format (AC-P01-05).
+    ///
+    /// # Errors
+    /// `Corrupt` in that case, otherwise see [`Self::open_buffer`].
+    pub(crate) fn open_source(&mut self, src: &'buf RawSource) -> Result<(), RawError> {
+        self.open_buffer(src.as_bytes()).map_err(|e| match e {
+            RawError::NotRaw {
+                detected: FileKind::Unknown,
+            } if RAW_EXTENSIONS.contains(&src.info().ext.as_str()) => RawError::Corrupt {
+                reason: "unknown_header",
+                partial: false,
+            },
+            e => e,
+        })
     }
 
     /// `libraw_unpack`: decode the mosaic into `rawdata`.
