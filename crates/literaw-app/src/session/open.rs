@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use literaw_core::compare::SourceFrame;
 use literaw_core::graph::{ExecError, Job, Quality, RenderRequest, Roi};
 use literaw_core::params::{ChangeSource, DevelopParams, ParamChange, ParamStore, SourceKind};
 use literaw_core::pyramid::PreviewPyramid;
@@ -197,6 +198,7 @@ where
     F: FnOnce(DevOpenFailed) + Send + 'static,
 {
     let id = request.session_id.clone();
+    let exif = request.source.orientation.unwrap_or(1);
     let embedded_jpeg_url = format!("literaw://preview/{}/{EMBEDDED_EDGE}", request.image_id);
     let closed = CancellationToken::new();
     // The session owns `on_params`, so dropping the session drops the guard and fires `closed`.
@@ -210,7 +212,7 @@ where
     let thread_id = id.clone();
     thread::Builder::new()
         .name("develop-render".into())
-        .spawn(move || load_and_render(&thread_id, &session, &closed, load))
+        .spawn(move || load_and_render(&thread_id, &session, &closed, exif, load))
         .map_err(|e| {
             tracing::error!(error = %e, "render thread not started");
             sessions.close(&id);
@@ -227,6 +229,7 @@ fn load_and_render<D, R, E, F>(
     id: &str,
     session: &Weak<EditSession>,
     closed: &CancellationToken,
+    exif: u8,
     load: ImageLoad<D, R, E, F>,
 ) where
     D: FnOnce(&CancellationToken) -> Result<PreviewPyramid, IpcError>,
@@ -271,6 +274,15 @@ fn load_and_render<D, R, E, F>(
             return;
         }
     };
+    if let Some(session) = session.upgrade() {
+        // shortcut: no EXIF focal length at hand, so perspective assumes 28 mm (Q-P10-06); pass it
+        // here once the renderer builds its `GeomMap` with it, or the two disagree.
+        session.set_source_frame(SourceFrame {
+            size: pyramid.dims(0),
+            exif,
+            focal_35mm: None,
+        });
+    }
     let mut step = |session: &EditSession| {
         let out = render_step(
             id,

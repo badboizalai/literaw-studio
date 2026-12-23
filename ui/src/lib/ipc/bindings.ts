@@ -178,6 +178,20 @@ export const commands = {
 	 * Never fails today; the `IpcError` type fixes the wire contract.
 	 */
 	devMemoryStats: (options?: InvokeOptions) => typedError<MemoryStats, IpcError_Serialize>(__TAURI_INVOKE("dev_memory_stats", undefined, options)),
+	/**
+	 * Prepares, shows or drops the Before frame of a session.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open; `E_INVALID_ARG{path:"mode"|"base"}`.
+	 */
+	devCompareSet: (sessionId: string, mode: CompareModeArg, base: CompareBaseArg, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("dev_compare_set", { sessionId, mode, base }, options)),
+	/**
+	 * Matrix that places frame O (masks) on the displayed frame V, and the crop.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open; `E_INVALID_STATE` before its image is decoded.
+	 */
+	geomViewMap: (sessionId: string, options?: InvokeOptions) => typedError<GeomViewMap, IpcError_Serialize>(__TAURI_INVOKE("geom_view_map", { sessionId }, options)),
 };
 
 /** Events */
@@ -327,6 +341,27 @@ export type ColorSample = {
 };
 
 export type ColorSpace = "srgb" | "displayP3" | "adobeRgb" | "rec2020";
+
+/**  What the Before frame shows. */
+export type CompareBase = 
+/**  Source defaults with the current geometry. */
+"original" | 
+/**  Current params without retouch and heal. */
+"pre_retouch";
+
+/**  A [`CompareBase`], checked like [`CompareModeArg`]. */
+export type CompareBaseArg = CompareBase;
+
+export type CompareMode = 
+/**  No Before frame. */
+"off" | 
+/**  Render it while nothing else needs rendering. */
+"prepare" | 
+/**  It is on screen: render it now. */
+"show";
+
+/**  A [`CompareMode`] checked in the command, so a bad one is an `E_INVALID_ARG` with its path. */
+export type CompareModeArg = CompareMode;
 
 /**  Tone curve (P06). Mảng rỗng = identity. */
 export type Curve = Curve_Serialize | Curve_Deserialize;
@@ -510,6 +545,15 @@ export type Format_Deserialize = { kind: "jpeg"; quality: number; subsampling?: 
 export type Format_Serialize = { kind: "jpeg"; quality: number; subsampling: Subsampling; progressive: boolean } | { kind: "tiff"; bits: Bits; compression: TiffCompression } | { kind: "png"; bits: Bits } | 
 /**  Only valid with feature `export-avif` and `colorSpace` ∈ {srgb, displayP3} (REQ-P12-07). */
 { kind: "avif"; quality: number; bits: AvifBits };
+
+/**  Response of `geom_view_map`. */
+export type GeomViewMap = {
+	/**  Row-major 3×3, frame O → frame V, both in 0..1. */
+	oToV: [(number | null), (number | null), (number | null), (number | null), (number | null), (number | null), (number | null), (number | null), (number | null)],
+	crop: ViewCrop,
+	/**  `paramsVersion` of the geometry. */
+	version: number,
+};
 
 /**  Response of `dev_get_params`; `params` is sparse. */
 export type GetParamsResp = {
@@ -967,6 +1011,14 @@ export type SourceKind = "raw" | "rgb";
 export type Subsampling = "auto" | "s444" | "s422" | "s420";
 
 export type TiffCompression = "none" | "lzw" | "deflate";
+
+/**  Crop on frame P, fractions of its size. */
+export type ViewCrop = {
+	x: number | null,
+	y: number | null,
+	w: number | null,
+	h: number | null,
+};
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

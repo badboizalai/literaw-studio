@@ -201,6 +201,7 @@ fn patches_after_the_open_are_rendered() {
         f.frames.recv_timeout(WAIT).unwrap();
     }
     let session = f.sessions.get("s1").unwrap();
+    assert!(session.view_map().is_ok(), "the decode sets the frame size");
     session
         .set_params(&json!({"vibrance": 5}), None, None)
         .unwrap();

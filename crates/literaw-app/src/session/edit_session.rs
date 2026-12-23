@@ -5,9 +5,12 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
+use literaw_core::compare::{
+    CompareBase, CompareInput, CompareMode, CompareState, SourceFrame, ViewCrop, geom_view_map,
+};
 use literaw_core::graph::{ExecError, Job, Quality, RenderRequest, RenderScheduler, Roi};
 use literaw_core::params::{ChangeSource, ParamChange, ParamStore, ResetScope};
 use serde_json::Value;
@@ -29,6 +32,10 @@ pub struct EditSession {
     /// Settled view: region and pyramid level.
     view: (Roi, u8),
     scheduler: RenderScheduler,
+    /// Locked after `store`.
+    compare: Mutex<CompareState>,
+    /// Known once the image is decoded.
+    source: OnceLock<SourceFrame>,
     history: Sender<ParamChange>,
     emit: Box<dyn Fn(DevParamsChanged) + Send + Sync>,
     /// Image whose sidecar holds these params.
@@ -57,6 +64,8 @@ impl EditSession {
             store: Mutex::new(store),
             view,
             scheduler: RenderScheduler::new(),
+            compare: Mutex::default(),
+            source: OnceLock::new(),
             history,
             emit: Box::new(emit),
             image: None,
@@ -96,6 +105,49 @@ impl EditSession {
     #[must_use]
     pub fn scheduler(&self) -> &RenderScheduler {
         &self.scheduler
+    }
+
+    /// Before frame of the session (SPEC-U04).
+    ///
+    /// shortcut: no render thread takes its jobs yet; `dev://preview-frame` cannot say which
+    /// variant a frame is until CHG-0044 is approved.
+    pub fn compare(&self) -> MutexGuard<'_, CompareState> {
+        self.compare.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn compare_input<'a>(&'a self, store: &'a ParamStore) -> CompareInput<'a> {
+        CompareInput {
+            session_id: &self.id,
+            params: store.get(),
+            kind: store.kind(),
+            rev: store.rev(),
+            view: self.view,
+        }
+    }
+
+    /// Chooses the Before frame (REQ-U04-12, -13). Changes neither params nor History.
+    pub fn set_compare(&self, mode: CompareMode, base: CompareBase) {
+        let store = self.store();
+        self.compare().set(mode, base, &self.compare_input(&store));
+    }
+
+    /// Called once, when the decode tells the size of the image.
+    pub fn set_source_frame(&self, source: SourceFrame) {
+        let _ = self.source.set(source);
+    }
+
+    /// O → V matrix, crop and the `paramsVersion` they belong to.
+    ///
+    /// # Errors
+    /// `E_INVALID_STATE` before the image is decoded.
+    pub fn view_map(&self) -> Result<([f32; 9], ViewCrop, u32), IpcError> {
+        let source = self
+            .source
+            .get()
+            .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?;
+        let store = self.store();
+        let (o_to_v, crop) = geom_view_map(&store.get().geometry, source);
+        Ok((o_to_v, crop, store.rev()))
     }
 
     fn store(&self) -> MutexGuard<'_, ParamStore> {
@@ -175,6 +227,7 @@ impl EditSession {
                 },
                 Instant::now(),
             );
+            self.compare().update(&self.compare_input(&store));
         }
         Ok(ParamsVersion {
             params_version: store.rev(),

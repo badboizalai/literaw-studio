@@ -28,6 +28,8 @@ fn main() {
         "hsl_tat_patch",
         "dev_memory_stats",
         "dev_param_catalog",
+        "dev_compare_set",
+        "geom_view_map",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");

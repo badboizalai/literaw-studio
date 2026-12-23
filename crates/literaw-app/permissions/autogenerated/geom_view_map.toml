@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-geom-view-map"
+description = "Enables the geom_view_map command without any pre-configured scope."
+commands.allow = ["geom_view_map"]
+
+[[permission]]
+identifier = "deny-geom-view-map"
+description = "Denies the geom_view_map command without any pre-configured scope."
+commands.deny = ["geom_view_map"]

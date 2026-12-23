@@ -7,6 +7,7 @@
 
 pub use literaw_ai::runtime as ai;
 pub mod analysis;
+pub mod compare;
 pub mod error;
 pub mod exec;
 pub mod geom;
