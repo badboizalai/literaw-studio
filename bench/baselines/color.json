@@ -1,0 +1,14 @@
+{
+  "$comment": "SPEC-P04 §5 ngân sách màu GPU (ms, p95 của 30 mẫu). baseline_ms = null cho tới khi đo trên máy Tier B thật. Gate hồi quy > 10% chưa nối vào CI.",
+  "spec": "SPEC-P04",
+  "regression_gate_pct": 10,
+  "measured_on": null,
+  "benches": {
+    "gpu/n05n06_l2": { "budget_ms": { "A": 0.2, "B": 0.4, "C": 1.5 }, "baseline_ms": null },
+    "gpu/n05n06_l0": { "budget_ms": { "A": 1.5, "B": 4.0, "C": 15.0 }, "baseline_ms": null },
+    "gpu/n06_dcp_l2": { "budget_ms": { "A": 0.4, "B": 1.0, "C": 3.0 }, "baseline_ms": null },
+    "gpu/n06_dcp_l0": { "budget_ms": { "A": 4.0, "B": 10.0, "C": 40.0 }, "baseline_ms": null },
+    "gpu/n18_l2": { "budget_ms": { "A": 0.5, "B": 1.5, "C": 5.0 }, "baseline_ms": null },
+    "gpu/n18_l0": { "budget_ms": { "A": 3.0, "B": 8.0, "C": 30.0 }, "baseline_ms": null }
+  }
+}
