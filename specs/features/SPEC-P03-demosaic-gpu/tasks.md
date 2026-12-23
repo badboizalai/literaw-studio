@@ -177,7 +177,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-001 (HQ), TC-UNIT-DEMOS-003 (HQ tile)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #324)
 
 ## T-P03-17 — Đường ROI zoom 100% (viewport + halo, tile 512, thuật toán settled)
 - **Refs:** REQ-P03-12, AC-P03-10, FR-029
