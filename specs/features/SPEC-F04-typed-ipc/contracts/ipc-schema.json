@@ -125,6 +125,16 @@
     },
     {
       "args": [
+        "sessionId",
+        "sample",
+        "channel",
+        "delta"
+      ],
+      "name": "hsl_tat_patch",
+      "returns": true
+    },
+    {
+      "args": [
         "jobId"
       ],
       "name": "job_cancel",

@@ -127,7 +127,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** payload XXE/entity lồng → bỏ qua XMP, không lỗi decode
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #314)
 
 ## T-P01-13 — Integration theo hãng: bộ P01-core + expected snapshot + manifest tải dữ liệu
 - **Refs:** AC-P01-01, AC-P01-04, AC-P01-05, AC-P01-16

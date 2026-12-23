@@ -15,7 +15,7 @@ date:
 | AC-P07-04 | REQ-P07-05 | TC-UNIT-HSL-003 | Đạt (CPU) | `cargo test -p literaw-core --lib hsl` (T-P07-03) |
 | AC-P07-05 | REQ-P07-08 | TC-UNIT-CURVE-011, TC-INT-HSL-001 | Một phần: TC-UNIT-CURVE-011 đạt (N11 mặc định bit-identical); TC-INT-HSL-001 (skipped) chờ pipeline | `cargo test -p literaw-core --lib nodes::hsl::node` (T-P07-04) |
 | AC-P07-06 | REQ-P07-09 | TC-UNIT-CURVE-010, TC-GOLD-HSL-001 | Một phần: TC-UNIT-CURVE-010 pass; TC-GOLD-HSL-001 chưa chạy | `cargo test -p literaw-core --lib hsl` (T-P07-02) |
-| AC-P07-07 | REQ-P07-10, -11 | TC-INT-HSL-002, TC-UNIT-HSL-004 | Một phần: TC-INT-HSL-002 đạt trên patch da tổng hợp (chưa có G3 và pipeline publish N08); TC-UNIT-HSL-004 chờ T-P07-11 | `cargo test -p literaw-app --test color_sample_ipc` (T-P07-10) |
+| AC-P07-07 | REQ-P07-10, -11 | TC-INT-HSL-002, TC-UNIT-HSL-004 | Một phần: TC-INT-HSL-002 đạt trên patch da tổng hợp (chưa có G3 và pipeline publish N08); TC-UNIT-HSL-004 đạt (T-P07-11) | `cargo test -p literaw-app --test color_sample_ipc` (T-P07-10); `cargo test -p literaw-core nodes::hsl::tat` (T-P07-11) |
 | AC-P07-08 | REQ-P07-12 | TC-UNIT-CURVE-013 | Chưa chạy | |
 | AC-P07-09 | REQ-P07-13 | TC-UNIT-CG-001 | Chưa chạy | |
 | AC-P07-10 | REQ-P07-14 | TC-UNIT-CG-002, TC-GOLD-CG-001 | Chưa chạy | |

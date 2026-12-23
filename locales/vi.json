@@ -284,6 +284,18 @@
         "tooltip_short": "Nâng góc đen trái dưới của đường cong để có hiệu ứng mờ phim.",
         "tooltip_long": "Làm vùng đen nhất thành xám, tạo cảm giác phim cổ điển. Khi nào dùng: Look phim, vintage, tone kem. Giá trị thường dùng: Nâng 10–25 trên thang 0–255. Lưu ý: Nâng nhiều làm ảnh bạc và mất sức nặng; không hợp ảnh thương mại cần đen sâu.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "monotone_lock": {
+        "label": "Khóa đơn điệu",
+        "tooltip_short": "Điểm không được vượt điểm kề, đường cong không bị đảo tông.",
+        "tooltip_long": "Khi bật, kéo điểm không vượt qua điểm kề nên tông không bị đảo. Khi nào dùng: Chỉnh tông tự nhiên, tránh vùng bị đảo sáng-tối. Giá trị thường dùng: Bật (mặc định). Lưu ý: Tắt để tạo đường cong đảo có chủ đích; kết quả có thể đảo tông.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "reset_channel": {
+        "label": "Đặt lại kênh",
+        "tooltip_short": "Xóa mọi điểm của kênh đang chọn, đưa về đường chéo.",
+        "tooltip_long": "Đưa đường cong của kênh đang chọn về mặc định, không ảnh hưởng kênh khác. Khi nào dùng: Hủy chỉnh một kênh màu rồi làm lại. Giá trị thường dùng: Dùng khi muốn bắt đầu lại từ đường chéo. Lưu ý: Mất mọi điểm đã đặt trên kênh này; nhấp đúp nền đường cong cũng đặt lại kênh.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
       }
     },
     "hsl": {

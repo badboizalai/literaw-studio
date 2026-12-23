@@ -25,6 +25,7 @@ fn main() {
         "dev_history_list",
         "dev_history_goto",
         "dev_color_sample",
+        "hsl_tat_patch",
         "dev_memory_stats",
         "dev_param_catalog",
     ]);
