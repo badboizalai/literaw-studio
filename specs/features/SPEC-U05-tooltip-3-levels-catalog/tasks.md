@@ -74,7 +74,7 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** TC-UNIT-HELP-006
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #295)
 
 ## T-U05-07 — `HelpRegistry` + dev overlay `Ctrl+Alt+H` + `window.__literawHelp` (dev/test)
 - **Refs:** REQ-U05-12, AC-U05-01

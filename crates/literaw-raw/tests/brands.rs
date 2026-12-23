@@ -45,9 +45,8 @@ fn damaged_files_return_controlled_errors() {
     assert!(matches!(empty, Err(RawError::Corrupt { .. })), "{empty:?}");
 }
 
-// TC-INT-RAW-012: header case. Fix belongs in `src/`, outside T-P01-13.
+// TC-INT-RAW-012: header case.
 #[test]
-#[ignore = "AC-P01-05 gap: random header returns NotRaw{Unknown}, spec says Corrupt"]
 fn random_header_is_corrupt() {
     let mut broken = common::dng(1, &[]);
     for (i, b) in broken.iter_mut().take(512).enumerate() {

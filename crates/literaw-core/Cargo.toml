@@ -40,6 +40,10 @@ harness = false
 name = "mask_stroke"
 harness = false
 
+[[bench]]
+name = "params"
+harness = false
+
 [dev-dependencies]
 golden-gen = { path = "../../tools/golden-gen" }
 literaw-testkit = { path = "../literaw-testkit" }

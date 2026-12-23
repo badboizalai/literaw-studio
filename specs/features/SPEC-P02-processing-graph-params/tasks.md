@@ -167,7 +167,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-PERF-PIPE-001, TC-PERF-PIPE-002, TC-PERF-PIPE-003
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #293)
 
 ## T-P02-17 — Verification + RTM + cập nhật tài liệu mâu thuẫn (CHG đề xuất)
 - **Refs:** mọi AC-P02-*, Q-P02-01…11

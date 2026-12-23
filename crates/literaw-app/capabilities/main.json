@@ -2,6 +2,34 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
   "description": "Main window: core events + allowlisted app commands only (no fs/shell).",
-  "windows": ["main"],
-  "permissions": ["core:default", "allow-app-ping", "allow-app-get-info", "allow-app-get-state"]
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "allow-app-ping",
+    "allow-app-get-info",
+    "allow-app-get-state",
+    "allow-app-get-memory",
+    "allow-job-cancel",
+    "allow-exp-preset-list",
+    "allow-exp-preset-save",
+    "allow-exp-preset-delete",
+    "allow-look-import-lut",
+    "allow-look-import-lut-bytes",
+    "allow-look-list",
+    "allow-look-remove",
+    "allow-look-export-cube",
+    "allow-curve-sample",
+    "allow-dev-get-params",
+    "allow-dev-set-params",
+    "allow-dev-reset-params",
+    "allow-dev-undo",
+    "allow-dev-redo",
+    "allow-dev-history-list",
+    "allow-dev-history-goto",
+    "allow-dev-color-sample",
+    "allow-dev-memory-stats",
+    "allow-dev-param-catalog"
+  ]
 }

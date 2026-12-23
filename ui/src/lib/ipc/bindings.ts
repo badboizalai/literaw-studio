@@ -163,6 +163,13 @@ export const commands = {
 	 * `E_INVALID_ARG{path:"color_sample", reason:"out_of_bounds"|"radius"}`.
 	 */
 	devColorSample: (sessionId: string, x: number | null, y: number | null, radius: number, options?: InvokeOptions) => typedError<ColorSample, IpcError_Serialize>(__TAURI_INVOKE("dev_color_sample", { sessionId, x, y, radius }, options)),
+	/**
+	 * Memory booked in the ledger, for diagnostics (REQ-P11-28).
+	 * 
+	 * # Errors
+	 * Never fails today; the `IpcError` type fixes the wire contract.
+	 */
+	devMemoryStats: (options?: InvokeOptions) => typedError<MemoryStats, IpcError_Serialize>(__TAURI_INVOKE("dev_memory_stats", undefined, options)),
 };
 
 /** Events */
@@ -172,6 +179,7 @@ export const events = {
 	devHistoryChanged: makeEvent<DevHistoryChanged, DevHistoryChanged>("dev://history-changed"),
 	devOpenFailed: makeEvent<DevOpenFailed_Serialize, DevOpenFailed_Deserialize>("dev://open-failed"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
+	devPreviewFrame: makeEvent<DevPreviewFrame_Serialize, DevPreviewFrame_Deserialize>("dev://preview-frame"),
 	devRenderState: makeEvent<DevRenderState, DevRenderState>("dev://render-state"),
 	devSidecarState: makeEvent<DevSidecarState_Serialize, DevSidecarState_Deserialize>("dev://sidecar-state"),
 	jobCancelled: makeEvent<JobCancelled, JobCancelled>("job://cancelled"),
@@ -388,6 +396,33 @@ export type DevParamsChanged = {
 	sessionId: string,
 	version: number,
 	source: ChangeSource,
+};
+
+/**  `dev://preview-frame` (`SPEC-F04` `contracts/events.md`). */
+export type DevPreviewFrame = DevPreviewFrame_Serialize | DevPreviewFrame_Deserialize;
+
+/**  `dev://preview-frame` (`SPEC-F04` `contracts/events.md`). */
+export type DevPreviewFrame_Deserialize = {
+	sessionId: string,
+	gen: number,
+	slot?: number | null,
+	w: number,
+	h: number,
+	version: number,
+	level: number,
+	final: boolean,
+};
+
+/**  `dev://preview-frame` (`SPEC-F04` `contracts/events.md`). */
+export type DevPreviewFrame_Serialize = {
+	sessionId: string,
+	gen: number,
+	slot: number | null,
+	w: number,
+	h: number,
+	version: number,
+	level: number,
+	final: boolean,
 };
 
 /**  Emitted as a develop session renders (`dev://render-state`, REQ-P02-16). */
@@ -705,6 +740,22 @@ export type LutRecord_Serialize = {
 };
 
 export type LutSourceFormat = "cube" | "hald_png" | "hald_tiff" | "builtin";
+
+/**  One non-empty ledger category. */
+export type MemoryCategory = {
+	category: string,
+	mb: number,
+	gpu: boolean,
+};
+
+/**  Response of `dev_memory_stats`, in MiB (DEC-162). Holds no paths (REQ-P11-28). */
+export type MemoryStats = {
+	ramUsedMb: number,
+	vramUsedMb: number,
+	byCategory: MemoryCategory[],
+	/**  0 = none, up to 4 = CPU executor (REQ-P11-11). */
+	degradeStep: number,
+};
 
 /**  `contracts/metadata-mapping.md`. */
 export type MetadataPolicy = "all" | "allExceptGps" | "copyrightOnly" | "none";

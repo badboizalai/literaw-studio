@@ -1506,7 +1506,10 @@
       "double_click_reset": "Double-click to reset",
       "disabled_reason": "Disabled: {reason}",
       "explain": "Explain tool",
-      "dev_missing_key": "Missing help content: {key}"
+      "dev_missing_key": "Missing help content: {key}",
+      "example_alt": "Example: {label}",
+      "example_play": "Play example",
+      "example_pause": "Stop example"
     },
     "guide": {
       "title": "User guide",

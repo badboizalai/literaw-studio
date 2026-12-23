@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-look-import-lut-bytes"
+description = "Enables the look_import_lut_bytes command without any pre-configured scope."
+commands.allow = ["look_import_lut_bytes"]
+
+[[permission]]
+identifier = "deny-look-import-lut-bytes"
+description = "Denies the look_import_lut_bytes command without any pre-configured scope."
+commands.deny = ["look_import_lut_bytes"]
