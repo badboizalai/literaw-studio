@@ -1,0 +1,90 @@
+{
+  "$comment": "SPEC-U03 manifest panel Develop (Approved, CHG-0022). Chỉ cấu trúc (thứ tự, nhóm, widget); số (min/max/step/default) lấy từ dev_param_catalog. Path khớp SPEC-P02 params.schema.json (params/2); panel id khớp SPEC-U01 panel-registry.md; key theo locales hiện có + key chờ (Q-U03-01).",
+  "version": 1,
+  "module": "edit",
+  "panels": [
+    { "id": "edit.oneclick", "toolKey": "edit.mode.oneclick", "resetSections": [],
+      "groups": [ { "id": "auto", "items": [ { "action": "auto", "toolKey": "edit.basic.auto" } ] } ] },
+    { "id": "edit.profile", "toolKey": "edit.profile.camera", "resetSections": ["profile", "look"],
+      "groups": [ { "id": "profile", "items": [
+        { "path": "/profile/id", "widget": "resource" },
+        { "path": "/profile/intensity", "scale": "percent" },
+        { "path": "/look/lut_id", "widget": "resource" },
+        { "path": "/look/amount", "scale": "percent" },
+        { "action": "lut_import", "toolKey": "edit.profile.lut_import" } ] } ] },
+    { "id": "edit.basic", "toolKey": "edit.basic.exposure", "resetSections": ["wb", "exposure", "tone", "presence"],
+      "groups": [
+        { "id": "wb", "items": [
+          { "path": "/wb/mode" },
+          { "action": "wb_picker", "toolKey": "edit.wb.picker" },
+          { "path": "/wb/temp_k", "widget": "wb_temp", "scale": "mired" },
+          { "path": "/wb/tint" } ] },
+        { "id": "tone", "items": [
+          { "action": "auto", "toolKey": "edit.basic.auto" },
+          { "path": "/exposure/ev" }, { "path": "/tone/contrast" },
+          { "path": "/tone/highlights" }, { "path": "/tone/shadows" },
+          { "path": "/tone/whites" }, { "path": "/tone/blacks" },
+          { "path": "/tone/method" }, { "path": "/exposure/hl_reconstruct" } ] },
+        { "id": "presence", "items": [
+          { "path": "/presence/texture" }, { "path": "/presence/clarity" }, { "path": "/presence/dehaze" },
+          { "path": "/presence/skin_protect" } ] } ] },
+    { "id": "edit.color", "toolKey": "edit.basic.vibrance", "resetSections": ["vibrance", "saturation"],
+      "groups": [ { "id": "color", "items": [ { "path": "/vibrance" }, { "path": "/saturation" } ] } ] },
+    { "id": "edit.curve", "toolKey": "edit.curve.point", "resetSections": ["curve"],
+      "groups": [
+        { "id": "point", "items": [ { "path": "/curve/rgb", "widget": "curve" }, { "path": "/curve/r", "widget": "curve" }, { "path": "/curve/g", "widget": "curve" }, { "path": "/curve/b", "widget": "curve" } ] },
+        { "id": "parametric", "titleKey": "edit.curve.parametric", "items": [
+          { "path": "/curve/parametric/highlights" }, { "path": "/curve/parametric/lights" },
+          { "path": "/curve/parametric/darks" }, { "path": "/curve/parametric/shadows" },
+          { "path": "/curve/parametric/splits" } ] },
+        { "id": "fade", "items": [ { "path": "/curve/lift_blacks" } ] } ] },
+    { "id": "edit.hsl", "toolKey": "edit.hsl.hue", "resetSections": ["hsl"],
+      "groups": [ { "id": "bands", "items": [
+        { "action": "hsl_tat", "toolKey": "edit.hsl.tat" },
+        { "path": "/hsl/red/h" }, { "path": "/hsl/red/s" }, { "path": "/hsl/red/l" },
+        { "path": "/hsl/orange/h" }, { "path": "/hsl/orange/s" }, { "path": "/hsl/orange/l" },
+        { "path": "/hsl/yellow/h" }, { "path": "/hsl/yellow/s" }, { "path": "/hsl/yellow/l" },
+        { "path": "/hsl/green/h" }, { "path": "/hsl/green/s" }, { "path": "/hsl/green/l" },
+        { "path": "/hsl/aqua/h" }, { "path": "/hsl/aqua/s" }, { "path": "/hsl/aqua/l" },
+        { "path": "/hsl/blue/h" }, { "path": "/hsl/blue/s" }, { "path": "/hsl/blue/l" },
+        { "path": "/hsl/purple/h" }, { "path": "/hsl/purple/s" }, { "path": "/hsl/purple/l" },
+        { "path": "/hsl/magenta/h" }, { "path": "/hsl/magenta/s" }, { "path": "/hsl/magenta/l" } ] } ] },
+    { "id": "edit.grading", "toolKey": "edit.grading.midtones", "resetSections": ["grading"],
+      "groups": [ { "id": "wheels", "items": [
+        { "wheel": "/grading/shadows", "paths": ["/grading/shadows/h", "/grading/shadows/s", "/grading/shadows/l"], "toolKey": "edit.grading.shadows" },
+        { "wheel": "/grading/mids", "paths": ["/grading/mids/h", "/grading/mids/s", "/grading/mids/l"], "toolKey": "edit.grading.midtones" },
+        { "wheel": "/grading/highlights", "paths": ["/grading/highlights/h", "/grading/highlights/s", "/grading/highlights/l"], "toolKey": "edit.grading.highlights" },
+        { "wheel": "/grading/global", "paths": ["/grading/global/h", "/grading/global/s", "/grading/global/l"], "toolKey": "edit.grading.global" },
+        { "path": "/grading/blending" }, { "path": "/grading/balance" } ] } ] },
+    { "id": "edit.detail", "toolKey": "edit.detail.sharp_amount", "resetSections": ["sharpen", "denoise", "demosaic"],
+      "groups": [
+        { "id": "sharpen", "items": [
+          { "action": "view_100", "toolKey": "edit.detail.view_100" },
+          { "path": "/sharpen/amount" }, { "path": "/sharpen/radius" }, { "path": "/sharpen/detail" }, { "path": "/sharpen/mask" } ] },
+        { "id": "denoise", "items": [
+          { "path": "/denoise/luma" }, { "path": "/denoise/luma_detail" }, { "path": "/denoise/chroma" },
+          { "path": "/denoise/mode", "widget": "toggle" }, { "path": "/denoise/ai_strength" } ] },
+        { "id": "demosaic", "items": [ { "path": "/demosaic/method" } ] } ] },
+    { "id": "edit.optics", "toolKey": "edit.optics.lens_profile", "resetSections": ["lens"],
+      "groups": [ { "id": "lens", "items": [
+        { "path": "/lens/enable" }, { "path": "/lens/profile_id", "widget": "resource" }, { "path": "/lens/distortion" },
+        { "path": "/lens/vignette" }, { "path": "/lens/ca" } ] } ] },
+    { "id": "edit.crop", "toolKey": "edit.crop.aspect", "resetSections": ["geometry"],
+      "groups": [ { "id": "crop", "items": [
+        { "action": "crop_tool", "toolKey": "edit.crop.tool" },
+        { "path": "/geometry/crop/aspect" }, { "path": "/geometry/crop/angle", "scale": "angle" },
+        { "path": "/geometry/crop/x" }, { "path": "/geometry/crop/y" }, { "path": "/geometry/crop/w" }, { "path": "/geometry/crop/h" },
+        { "action": "rotate_flip", "toolKey": "edit.crop.rotate_flip", "paths": ["/geometry/rotate", "/geometry/flip_h"] },
+        { "path": "/geometry/perspective/v" }, { "path": "/geometry/perspective/h" },
+        { "path": "/geometry/perspective/rotate" }, { "path": "/geometry/perspective/scale" } ] } ] }
+  ],
+  "ownedElsewhere": [
+    { "prefix": "/masks", "owner": "SPEC-M01" },
+    { "prefix": "/retouch", "owner": "SPEC-R01..R05" },
+    { "prefix": "/heal", "owner": "SPEC-M06" },
+    { "prefix": "/effects", "owner": "SPEC-L03" },
+    { "prefix": "/ai", "owner": "SPEC-M03/M04 (cài đặt AI, không phải control Develop)" },
+    { "prefix": "/look/skin_protect", "owner": "SPEC-L01/P08 (thẻ preset)" },
+    { "prefix": "/look/film_sim", "owner": "SPEC-P08 (FR-046, v1)" }
+  ]
+}
