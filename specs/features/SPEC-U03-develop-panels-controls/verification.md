@@ -12,14 +12,14 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-U03-01 | REQ-U03-01, -02, -03 | TC-UNIT-DEVUI-001, TC-UNIT-DEVUI-002 | Xanh ở chế độ cảnh báo: TC-UNIT-DEVUI-001/002 (`vitest run tests/develop/coverage.test.ts` 7/7); lint literal (T-U03-04: 123/123). Tồn đọng: `/curve/{rgb,r,g,b}` chưa có trong catalog (§6) | `ui/tests/develop/coverage.test.ts`; `tools/eslint-plugin-literaw/tests/no-param-literal.test.ts` (PR #164) |
-| AC-U03-02 | REQ-U03-01 | TC-UNIT-DEVUI-003 | Chưa chạy | |
+| AC-U03-02 | REQ-U03-01 | TC-UNIT-DEVUI-003 | Một phần: TC-UNIT-DEVUI-003 xanh ở mức factory; `aria-*`, nhãn và vạch neutral của component chờ T-U03-05. Catalog thật chưa có `kind`/`options` (§6) | `ui/tests/develop/factory.test.ts` |
 | AC-U03-03 | REQ-U03-04, -05 | TC-UNIT-UI-002, TC-UNIT-DEVUI-004, TC-PERF-DEVUI-001 | Một phần: TC-UNIT-UI-002, TC-UNIT-DEVUI-004 xanh; TC-PERF-DEVUI-001 mới đo input→IPC trên jsdom (§2), long task chưa đo | `ui/tests/develop/commit.test.ts`; `ui/bench/develop/commit.bench.ts` |
 | AC-U03-04 | REQ-U03-05 | TC-PERF-DEVUI-002, TC-PERF-PIPE-002 | Chưa chạy | |
 | AC-U03-05 | REQ-U03-06, -11 | TC-UNIT-UI-001, TC-UNIT-DEVUI-005 | Chưa chạy | |
 | AC-U03-06 | REQ-U03-07 | TC-UNIT-UI-001, TC-UNIT-DEVUI-006 | Chưa chạy | |
-| AC-U03-07 | REQ-U03-08, -09 | TC-UNIT-DEVUI-007 | Chưa chạy | |
+| AC-U03-07 | REQ-U03-08, -09 | TC-UNIT-DEVUI-007 | Một phần: TC-UNIT-DEVUI-007 xanh (parse, kẹp, định dạng); Enter/Esc/`aria-live` chờ T-U03-05 | `ui/tests/develop/numeric.test.ts` |
 | AC-U03-08 | REQ-U03-10 | TC-UNIT-DEVUI-008 | Chưa chạy | |
-| AC-U03-09 | REQ-U03-12 | TC-UNIT-DEVUI-009 | Chưa chạy | |
+| AC-U03-09 | REQ-U03-12 | TC-UNIT-DEVUI-009 | Một phần: TC-UNIT-DEVUI-009 xanh (toàn lưới, 80 % = 12000 K, "5.500 K"/"5,500 K"); vế "pos→K→pos ≤ 1 px" không đạt được, chờ CHG-0042 | `ui/tests/develop/scales.test.ts`, `numeric.test.ts` |
 | AC-U03-10 | REQ-U03-13 | TC-UNIT-DEVUI-010, TC-E2E-DEVUI-001 | Chưa chạy | |
 | AC-U03-11 | REQ-U03-14, -15 | TC-UNIT-DEVUI-011, TC-UNIT-HIST-001 | Chưa chạy | |
 | AC-U03-12 | REQ-U03-16, -17 | TC-UNIT-DEVUI-012, TC-E2E-DEVUI-002 | Chưa chạy | |
@@ -65,6 +65,9 @@ date:
 - Q-U03-01…09 đã đóng bởi CHG-0022 (spec §9). Theo dõi: bật `DEVUI_COVERAGE_STRICT=1` khi P05–P10 Done i18n (T-U03-16); `dev_get_histogram`/`dev_get_pixel_info` chưa có task core (spec §8, chờ P11); `Alt` xem mặt nạ Masking chờ CHG F04 do P09 mở (Q-U03-07); phản hồi beta về cuộn chuột đổi giá trị (Q-U03-04).
 - T-U03-01: kiểm phủ báo `extra` = `/curve/{rgb,r,g,b}` vì schema P02 không có `x-literaw.neutral` cho các lá này nên `param_catalog` bỏ qua; `DEVUI_COVERAGE_STRICT=1` sẽ fail tới khi core bổ sung (trước T-U03-16).
 - T-U03-02: spike 120 slider trên WebView2 Tier C **chưa đo** (không có máy Tier C); số ở §2 là jsdom, không thay cho spike. Core chỉ gộp History khi hai patch cách nhau ≤ 800 ms (`COALESCE_WINDOW`), nên một lần kéo dừng tay lâu hơn sẽ thành 2 bước, lệch REQ-U03-04; cần chủ P13 quyết định.
+- T-U03-03: `ParamMeta` sinh từ core thiếu `kind`, `options`, `defaultRgb` (hợp đồng P02 `params.d.ts` có). `ControlFactory` nhận chúng nếu có và **ném lỗi** với enum chuỗi không có `options` (`/wb/mode`, `/tone/method`, `/demosaic/method`, `/exposure/hl_reconstruct` …). Core cần xuất các trường này trước khi dựng panel (T-U03-05 trở đi).
+- T-U03-03: nhiều lá trong manifest có `i18n = null` (`/wb/mode`, `/geometry/crop/x` …) nên `ControlDescriptor.toolKey` là `ToolKey | null`, lệch hợp đồng `devui_types.ts`.
+- T-U03-03: `formatNumeric` trả chuỗi có đơn vị và dấu phân nhóm ("5.500 K"), còn `parseNumeric` không nhận (control-mapping §4). `NumericField` (T-U03-05) phải điền sẵn ô nhập bằng số trần.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___
