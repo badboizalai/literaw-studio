@@ -16,6 +16,14 @@ libfuzzer-sys = "0.4"
 literaw-color = { path = "../crates/literaw-color" }
 literaw-io = { path = "../crates/literaw-io" }
 literaw-core = { path = "../crates/literaw-core" }
+literaw-ai = { path = "../crates/literaw-ai" }
+
+[[bin]]
+name = "ai_cache_header"
+path = "fuzz_targets/ai_cache_header.rs"
+test = false
+doc = false
+bench = false
 
 [[bin]]
 name = "lensdb_parse"

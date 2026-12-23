@@ -11,8 +11,8 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-U02-01 | REQ-U02-01, -02 | TC-PERF-LIB-001, TC-UNIT-LIB-001 | Chưa chạy | |
-| AC-U02-02 | REQ-U02-03 | TC-UNIT-LIB-002 | Chưa chạy | |
+| AC-U02-01 | REQ-U02-01, -02 | TC-PERF-LIB-001, TC-UNIT-LIB-001 | Một phần: TC-UNIT-LIB-001 đạt (lọc đuôi/ẩn); thuộc tính ẩn/hệ thống Windows chạy trên CI; TC-PERF-LIB-001 chưa chạy | `cargo test -p literaw-io --test library_scan` (8/8, ext4/WSL2) |
+| AC-U02-02 | REQ-U02-03 | TC-UNIT-LIB-002 | Một phần: TC-UNIT-LIB-002 đạt (`imageId` ổn định với `\\?\`, tạo lại DB); đổi tên qua app chưa làm | `cargo test -p literaw-io --test library_scan` |
 | AC-U02-03 | REQ-U02-04 | TC-UNIT-LIB-003, TC-INT-LIB-001 | Chưa chạy | |
 | AC-U02-04 | REQ-U02-05, -06 | TC-PERF-LIB-002, TC-INT-LIB-002 | Chưa chạy | |
 | AC-U02-05 | REQ-U02-07 | TC-UNIT-IO-001, TC-UNIT-LIB-004 | Chưa chạy | |
@@ -29,10 +29,10 @@ date:
 | AC-U02-16 | REQ-U02-19, -20 | TC-INT-LIB-005, TC-INT-IO-003 | Chưa chạy | |
 | AC-U02-17 | REQ-U02-21 | TC-INT-LIB-006 | Chưa chạy | |
 | AC-U02-18 | REQ-U02-22 | TC-INT-IO-004, TC-E2E-LIB-006 | Chưa chạy | |
-| AC-U02-19 | REQ-U02-23, -24 | TC-INT-IO-006, TC-INT-LIB-007 | Chưa chạy | |
+| AC-U02-19 | REQ-U02-23, -24 | TC-INT-IO-006, TC-INT-LIB-007 | Một phần: TC-INT-IO-006 đạt (diff F5); `scan_10k` quét đầu 223 ms, làm mới 24 ms (WSL2); TC-INT-LIB-007 chưa chạy | `cargo test -p literaw-io --test library_scan`; `cargo bench -p literaw-io --bench scan` |
 | AC-U02-20 | REQ-U02-25 | TC-INT-LIB-008 | Chưa chạy | |
 | AC-U02-21 | REQ-U02-26 | TC-INT-LIB-009 | Chưa chạy | |
-| AC-U02-22 | REQ-U02-27 | TC-INT-IO-005, TC-E2E-018 | Chưa chạy | |
+| AC-U02-22 | REQ-U02-27 | TC-INT-IO-005, TC-E2E-018 | Một phần: TC-INT-IO-005 đạt NFD + đường dẫn > 260 (ext4); UNC chỉ ở mức chuẩn hóa chuỗi; NTFS/SMB thật chưa chạy | `cargo test -p literaw-io --test library_scan` |
 | AC-U02-23 | REQ-U02-28 | TC-PERF-LIB-006 | Chưa chạy | |
 | AC-U02-24 | REQ-U02-29 | TC-E2E-013, TC-E2E-LIB-007 | Chưa chạy | |
 | AC-U02-25 | REQ-U02-30 | TC-INT-BAT (U08), TC-INT-LIB-010 (đề xuất) | Chưa chạy | |

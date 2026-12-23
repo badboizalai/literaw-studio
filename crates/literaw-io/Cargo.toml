@@ -8,6 +8,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# `imageId` = blake3 of the normalised path (REQ-U02-03).
+blake3 = "1"
 literaw-color = { workspace = true }
 literaw-core = { workspace = true }
 # NFC for export file names; already in the lockfile through `jsonschema`.
@@ -19,8 +21,14 @@ schemars = { workspace = true }
 serde_json = { workspace = true }
 specta = { workspace = true }
 thiserror = { workspace = true }
+# Same version and features as literaw-raw, so one libjpeg-turbo build (DEC-051).
+turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
 tracing = "0.1"
 kamadak-exif = "0.6"
+# TIFF/PNG export (BOM #5, the codecs behind `image` and `tiff`).
+png = "0.18"
+flate2 = "1"
+weezl = "0.1"
 # `bundled`: no system SQLite on Windows.
 rusqlite = { version = "0.44", features = ["bundled"] }
 
@@ -31,10 +39,20 @@ windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
 name = "sidecar"
 harness = false
 
+[[bench]]
+name = "encode_jpeg"
+harness = false
+
+[[bench]]
+name = "scan"
+harness = false
+
 [dev-dependencies]
 criterion = "0.8"
 insta = { version = "1", features = ["json"] }
 proptest = "1"
+# Independent reader for the TIFF encoder tests.
+tiff = { version = "0.11", default-features = false, features = ["deflate", "lzw"] }
 
 [lints]
 workspace = true

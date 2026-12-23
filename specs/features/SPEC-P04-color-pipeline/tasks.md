@@ -129,7 +129,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-GOLD-COLOR-003 (≤ 0.1 vs dcp-ref), quấn hue 359°→0° liên tục, intensity 0 = matrix-only (bit), 200 = ngoại suy
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #312)
 
 ## T-P04-13 — N06-RGB: nguồn RGB qua ICC → working → DRT⁻¹
 - **Refs:** REQ-P04-15, AC-P04-09, REQ-P02-22
@@ -149,7 +149,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** schema sinh (schemars) = contract (diff rỗng ngữ nghĩa); `vn_neutral` v0 = `camera_matrix` (bit)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #331)
 
 ## T-P04-15 — IPC `dev_list_profiles`, `profile_import_dcp` (+ ErrorCode, specta)
 - **Refs:** REQ-P04-10, -11, §7 spec

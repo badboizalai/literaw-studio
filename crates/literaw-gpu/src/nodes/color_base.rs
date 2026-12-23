@@ -1,6 +1,8 @@
 //! N05+N06 trên GPU (SPEC-P04 plan §4): `color/color_base.wgsl`, một pass camera-native → working.
-//! Tham chiếu CPU: `literaw_core::nodes::color_base::color_base_px`.
+//! Tham chiếu CPU: `literaw_core::nodes::color_base::color_base_px`, rồi
+//! `literaw_color::dcp::DcpTables::apply` khi có DCP.
 
+use literaw_color::dcp::DcpTables;
 use wgpu::util::DeviceExt;
 
 const COLOR_BASE_WGSL: &str = concat!(
@@ -17,7 +19,8 @@ pub struct ColorBaseParamsSize(pub usize);
 
 /// Pipeline N05+N06 đã biên dịch cho một `wgpu::Device`.
 pub struct ColorBase {
-    pipeline: wgpu::ComputePipeline,
+    /// `HAS_DCP` = false, true.
+    pipelines: [wgpu::ComputePipeline; 2],
 }
 
 impl ColorBase {
@@ -27,21 +30,28 @@ impl ColorBase {
             label: Some("color_base"),
             source: wgpu::ShaderSource::Wgsl(COLOR_BASE_WGSL.into()),
         });
-        let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("color_base"),
-            layout: None,
-            module: &module,
-            entry_point: Some("color_base"),
-            compilation_options: wgpu::PipelineCompilationOptions::default(),
-            cache: None,
+        let pipelines = [0.0, 1.0].map(|has_dcp| {
+            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some("color_base"),
+                layout: None,
+                module: &module,
+                entry_point: Some("color_base"),
+                compilation_options: wgpu::PipelineCompilationOptions {
+                    constants: &[("HAS_DCP", has_dcp)],
+                    ..Default::default()
+                },
+                cache: None,
+            })
         });
-        Self { pipeline }
+        Self { pipelines }
     }
 
     /// Ghi pass N05+N06 cho `src` (N04, camera-native) vào `enc`; trả texture `rgba16float` working
     /// cùng cỡ, A = 1.
     ///
     /// `params` là `ColorBaseParamsGpu` (literaw-core; crate này không phụ thuộc core được).
+    /// `dcp` là `DcpTables` khớp với `hsm_dims`, `look_dims` và `flags` của `params`; `None` = chỉ
+    /// ma trận.
     ///
     /// # Errors
     /// Uniform sai cỡ.
@@ -51,6 +61,7 @@ impl ColorBase {
         enc: &mut wgpu::CommandEncoder,
         src: &wgpu::Texture,
         params: &P,
+        dcp: Option<&DcpTables>,
     ) -> Result<wgpu::Texture, ColorBaseParamsSize> {
         let bytes = bytemuck::bytes_of(params);
         if bytes.len() != PARAMS_SIZE {
@@ -74,11 +85,18 @@ impl ColorBase {
             contents: bytes,
             usage: wgpu::BufferUsages::UNIFORM,
         });
+        // Layout tự suy vẫn cần binding 3 khi `HAS_DCP` = false.
+        let tables = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("color_base hsm"),
+            contents: bytemuck::cast_slice(dcp.map_or(&[[0.0; 4]][..], |d| &d.tables)),
+            usage: wgpu::BufferUsages::STORAGE,
+        });
+        let pipeline = &self.pipelines[usize::from(dcp.is_some())];
         let [src_view, dst_view] =
             [src, &out].map(|t| t.create_view(&wgpu::TextureViewDescriptor::default()));
         let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("color_base"),
-            layout: &self.pipeline.get_bind_group_layout(0),
+            layout: &pipeline.get_bind_group_layout(0),
             entries: &[
                 wgpu::BindGroupEntry {
                     binding: 0,
@@ -92,10 +110,14 @@ impl ColorBase {
                     binding: 2,
                     resource: wgpu::BindingResource::TextureView(&dst_view),
                 },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: tables.as_entire_binding(),
+                },
             ],
         });
         let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
-        pass.set_pipeline(&self.pipeline);
+        pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &bind, &[]);
         pass.dispatch_workgroups(src.width().div_ceil(WG), src.height().div_ceil(WG), 1);
         drop(pass);

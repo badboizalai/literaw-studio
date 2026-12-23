@@ -98,8 +98,8 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Test trước:** TC-INT-EXP-003 (phần JPEG), TC-PERF-EXP-003
 - **DoD:**
   - [ ] DoD chung
-  - [ ] `cargo deny check` xanh
-- **Trạng thái:** Todo
+  - [x] `cargo deny check` xanh
+- **Trạng thái:** Done (PR #316)
 
 ## T-P12-09 — Encoder TIFF 8/16 + PNG 8/16 (theo strip/dòng)
 - **Refs:** REQ-P12-06, REQ-P12-08, AC-P12-05, AC-P12-07, NFR-007
@@ -109,8 +109,8 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-EXP-003 (phần TIFF/PNG), TC-INT-IO-009
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #326)
 
 ## T-P12-10 — N19 output sharpening (WGSL + CPU tham chiếu)
 - **Refs:** REQ-P12-13, REQ-P12-14, AC-P12-10, AC-P12-11, FR-142, DEC-020, DEC-037

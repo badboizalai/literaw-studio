@@ -125,7 +125,7 @@ fn f16(v: u16) -> f32 {
     }
 }
 
-/// Đọc texture `rgba16float` không âm về CPU, các kênh xen kẽ.
+/// Đọc texture `rgba16float` về CPU, các kênh xen kẽ.
 pub fn read_f16(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture) -> Vec<f32> {
     let used = tex.width() * 8;
     let row = used.next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
@@ -157,7 +157,13 @@ pub fn read_f16(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture)
     let view = buf.slice(..).get_mapped_range().expect("mapped");
     view.chunks_exact(row as usize)
         .flat_map(|r| bytemuck::cast_slice::<u8, u16>(&r[..used as usize]))
-        .map(|&v| f16(v))
+        .map(|&v| {
+            if v >> 15 == 0 {
+                f16(v)
+            } else {
+                -f16(v & 0x7FFF)
+            }
+        })
         .collect()
 }
 

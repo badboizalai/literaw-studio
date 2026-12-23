@@ -33,6 +33,17 @@ pub trait AiCachePort: Send + Sync {
     fn put(&self, key: CacheKey, bytes: &[u8]);
 }
 
+/// Here and not in `literaw-ai`, which cannot depend on this crate (CHG-0037).
+impl AiCachePort for literaw_ai::cache::AiResultCache {
+    fn get(&self, key: &CacheKey) -> Option<Vec<u8>> {
+        self.load(&key.0)
+    }
+
+    fn put(&self, key: CacheKey, bytes: &[u8]) {
+        self.store(&key.0, bytes);
+    }
+}
+
 /// Context shared by all analysis nodes; independent of creative params and working space.
 #[must_use]
 pub fn analysis_ctx_hash(
