@@ -860,6 +860,25 @@ mod tests {
         );
     }
 
+    // TC-INT-PIPE-022: denoise.* (N04N, sau N04) không đổi key ext hay đầu ra N04.
+    #[test]
+    fn denoise_params_leave_n04_key_and_output() {
+        let t = CancellationToken::new();
+        let node = DemosaicNode::new(source(RGGB, 32, 32));
+        node.first_frame.store(false, Ordering::Relaxed);
+        let p = DevelopParams::default();
+        let mut q = p.clone();
+        q.denoise.luma = 80;
+        assert_eq!(
+            node.key_ext(&p, Quality::Settled, 0),
+            node.key_ext(&q, Quality::Settled, 0)
+        );
+        assert_eq!(
+            run(&node, &p, 32, Quality::Settled, 0, &t).unwrap(),
+            run(&node, &q, 32, Quality::Settled, 0, &t).unwrap()
+        );
+    }
+
     /// Giai đoạn H giả bấm huỷ ở tile đầu và đếm số tile đã chạy.
     struct CancelAtH(CancellationToken, std::sync::atomic::AtomicU32);
     impl HighlightStage for CancelAtH {
