@@ -60,3 +60,7 @@ workspace = true
 [[bench]]
 name = "curve_sample"
 harness = false
+
+[[bench]]
+name = "demosaic_cpu"
+harness = false
