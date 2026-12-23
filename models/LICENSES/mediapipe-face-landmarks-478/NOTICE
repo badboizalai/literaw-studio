@@ -1,0 +1,19 @@
+MediaPipe Face Landmarker: face_landmarks_detector (Face Mesh V2, 478 points)
+Copyright Google LLC. Licensed under the Apache License, Version 2.0 (see LICENSE in this directory).
+
+This NOTICE is written by LiteRAW. The upstream repository root and the .task bundle contain no NOTICE file
+(checked 2026-12-24).
+
+Source (retrieved 2026-12-24): https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+  sha256 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
+Licence text: https://github.com/google-ai-edge/mediapipe/blob/79bd85e94122ffc939227ab138594175151c684a/LICENSE (sha256 8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8, retrieved 2026-12-24)
+Model card: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf 'LICENSED UNDER Apache License, Version 2.0' (pdf sha256 c6add060f4ebfb37b2690136b6c711c7e5fcb7038baa2649ae3338b83979565a, retrieved 2026-12-24)
+
+Modified form: converted from TFLite to ONNX (tf2onnx; fp16 also via onnxconverter-common) by LiteRAW.
+Training-dataset licence is not disclosed. Not for redistribution until Legal approval (models.lock.json).
+
+Landmark region tables (crates/literaw-ai/src/face/regions.rs, testdata/face/regions.json)
+Derived from MediaPipe face_mesh_connections.py and canonical_face_model.obj,
+Copyright The MediaPipe Authors, Apache License, Version 2.0 (see LICENSE in this directory).
+Source: https://github.com/google-ai-edge/mediapipe at commit 4cf89a70942ca3252e46ace7e4552f53be9bef2e (v0.10.14);
+unmodified copies in tools/gen-landmark-regions/data/. The derived tables are a modified form.

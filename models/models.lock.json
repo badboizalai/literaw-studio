@@ -1,15 +1,16 @@
 {
-  "schema_version": 1,
-  "generated_by": "implementer-rust (AI) - SPEC-F03 spike, 2026-12-16 (manual review by AI Eng + Legal required)",
+  "schema_version": 2,
+  "lock_seq": 1,
+  "generated_by": "T-M03-01 (AI, 2026-12-24); face entries need AI Eng review and Legal approval (none recorded)",
   "models": [
     {
-      "id": "mediapipe-face-landmarker",
-      "version": "0.1.0-spike",
-      "task": "face_landmarks",
+      "id": "mediapipe-face-detector-short",
+      "version": "1.0.0",
+      "task": "face_detection",
       "source": {
         "url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
-        "upstream_version": "face_landmarker.task float16 v1 (Last-Modified 2023-05-03; also standalone https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite, identical sha256 to the bundled face_detector.tflite)",
-        "retrieved_on": "2026-12-16"
+        "upstream_version": "face_landmarker.task → face_detector.tflite (BlazeFace short-range); face_landmarker.task float16 v1",
+        "retrieved_on": "2026-12-24"
       },
       "licenses": {
         "code": {
@@ -17,7 +18,7 @@
           "commercial_ok": "yes",
           "evidence": [
             {
-              "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE (sha256 8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8, retrieved 2026-12-16)",
+              "ref": "https://github.com/google-ai-edge/mediapipe/blob/79bd85e94122ffc939227ab138594175151c684a/LICENSE (sha256 8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8, retrieved 2026-12-24)",
               "grade": "primary"
             }
           ]
@@ -27,16 +28,13 @@
           "commercial_ok": "conditional",
           "evidence": [
             {
-              "ref": "Google model card 'MediaPipe BlazeFace Model Card (Short Range)': 'LICENSED UNDER Apache License, Version 2.0' - https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf (pdf sha256 cd335c06fc0de7807cd815a0777a697932598bcdb28fa98adaaabf847485f758)",
+              "ref": "https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf 'LICENSED UNDER Apache License, Version 2.0' (pdf sha256 cd335c06fc0de7807cd815a0777a697932598bcdb28fa98adaaabf847485f758, retrieved 2026-12-24)",
               "grade": "primary"
             },
             {
-              "ref": "Google model card 'Model Card MediaPipe Face Mesh V2': 'LICENSED UNDER Apache License, Version 2.0' - https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf (pdf sha256 c6add060f4ebfb37b2690136b6c711c7e5fcb7038baa2649ae3338b83979565a)",
-              "grade": "primary"
-            },
-            {
-              "ref": "google-ai-edge/mediapipe issue #6425 maintainer reply (02_AI_MODEL_LICENSE_MATRIX section 2) - not re-read in this spike",
-              "grade": "secondary"
+              "ref": "https://github.com/google-ai-edge/mediapipe/issues/6425#issuecomment-7611846029 (2026-12-11, read 2026-12-24)",
+              "grade": "secondary",
+              "note": "Author akashvverma1995 has GitHub author_association NONE: Google affiliation not verified. The issue asks about Selfie Multiclass; the reply is a general statement about MediaPipe weights."
             }
           ]
         },
@@ -45,7 +43,7 @@
           "commercial_ok": "unknown",
           "evidence": [
             {
-              "ref": "Model cards describe the data only qualitatively (smartphone front/back camera images, 17 geographic subregions) and disclose no dataset licence",
+              "ref": "Model card p.2: trained and evaluated on consented images from a mobile AR application; no dataset licence disclosed",
               "grade": "secondary"
             }
           ]
@@ -53,6 +51,63 @@
       },
       "verdict": "YELLOW",
       "commercial": "conditional",
+      "pre_post_impl": "m03.blazeface_short@1",
+      "io": {
+        "inputs": [
+          {
+            "name": "input",
+            "shape": [
+              1,
+              128,
+              128,
+              3
+            ],
+            "dtype": "f32",
+            "layout": "nhwc"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "regressors",
+            "shape": [
+              1,
+              896,
+              16
+            ],
+            "dtype": "f32",
+            "layout": "flat"
+          },
+          {
+            "name": "classificators",
+            "shape": [
+              1,
+              896,
+              1
+            ],
+            "dtype": "f32",
+            "layout": "flat"
+          }
+        ],
+        "norm": "rgb_m11",
+        "color": "srgb8",
+        "canary": {
+          "seed": 3001,
+          "tol_max_abs": 0.01
+        }
+      },
+      "requirements": {
+        "min_vram_mb": 20,
+        "ram_mb": 15,
+        "opset": 17,
+        "ort_min": "1.24.4",
+        "providers": [
+          "cpu"
+        ],
+        "est_ms": {
+          "tier_b_gpu": 2,
+          "cpu": 5
+        }
+      },
       "files": [
         {
           "name": "face_landmarker.task",
@@ -62,71 +117,191 @@
           "precision": "fp16"
         },
         {
-          "name": "face_detector.tflite",
-          "sha256": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
-          "size": 229746,
-          "format": "tflite",
-          "precision": "fp32",
-          "derived_from": "face_landmarker.task",
-          "conversion": "unzip face_landmarker.task (entry face_detector.tflite)"
-        },
-        {
-          "name": "face_landmarks_detector.tflite",
-          "sha256": "c7d54204ce0448474c7f3fa9af494787c0965cbdd6f20fc72867e43046bd43d5",
-          "size": 2553590,
-          "format": "tflite",
-          "precision": "fp32",
-          "derived_from": "face_landmarker.task",
-          "conversion": "unzip face_landmarker.task (entry face_landmarks_detector.tflite)"
-        },
-        {
-          "name": "face_detector.fp32.onnx",
-          "sha256": "64cfed94042e4c194df98c7ecd74b7fde5468f34e92dc83946af447d150f7593",
-          "size": 418485,
-          "format": "onnx",
-          "precision": "fp32",
-          "derived_from": "face_detector.tflite",
-          "conversion": "tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite face_detector.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; batch dim pinned to 1; onnx 1.23.2 checker OK; output is NOT byte-reproducible (embedded names/paths) - pin by this sha256"
-        },
-        {
-          "name": "face_landmarks.fp32.onnx",
-          "sha256": "91ebf26bc2bb8e946b183bb6cc2bf880a52d6117234a21f3ff71d93e0fc03086",
-          "size": 4920990,
-          "format": "onnx",
-          "precision": "fp32",
-          "derived_from": "face_landmarks_detector.tflite",
-          "conversion": "tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite face_landmarks_detector.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; batch dim pinned to 1; onnx 1.23.2 checker OK; output is NOT byte-reproducible (embedded names/paths) - pin by this sha256"
-        },
-        {
-          "name": "face_detector.fp16.onnx",
+          "name": "face_detector_short.fp16.onnx",
           "sha256": "d3bb37c032bbae18d034b3f812bffd3c2a7439ff435ce8bb5d895df627a11ae1",
           "size": 220803,
           "format": "onnx",
           "precision": "fp16",
-          "derived_from": "face_detector.fp32.onnx",
-          "conversion": "onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK"
+          "derived_from": "face_landmarker.task",
+          "conversion": "F03 file face_detector.fp16.onnx (from face_detector.fp32.onnx): onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK",
+          "bundled": false
         },
         {
-          "name": "face_landmarks.fp16.onnx",
-          "sha256": "b934709ac4132aedf48f34aa75e0a2244ce65cfce36ee83cbd84ca0251138822",
-          "size": 2559703,
+          "name": "face_detector_short.fp32.onnx",
+          "sha256": "64cfed94042e4c194df98c7ecd74b7fde5468f34e92dc83946af447d150f7593",
+          "size": 418485,
           "format": "onnx",
-          "precision": "fp16",
-          "derived_from": "face_landmarks.fp32.onnx",
-          "conversion": "onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK"
+          "precision": "fp32",
+          "derived_from": "face_landmarker.task",
+          "conversion": "F03 file face_detector.fp32.onnx (from face_detector.tflite): tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite face_detector.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; batch dim pinned to 1; onnx 1.23.2 checker OK; output is NOT byte-reproducible (embedded names/paths) - pin by this sha256",
+          "bundled": true
         }
       ],
       "notice_files": [
         "LICENSE",
         "NOTICE"
       ],
-      "attribution": "MediaPipe Face Landmarker (BlazeFace short-range + Face Mesh) © Google LLC, Apache License 2.0; ONNX conversion by LiteRAW (tf2onnx)",
+      "attribution": "MediaPipe Face Detector (BlazeFace) © Google LLC, Apache License 2.0; converted to ONNX by LiteRAW (derivative)",
       "ship": false,
-      "dev_only": true,
+      "dev_only": false,
+      "revoked": false,
       "spec_refs": [
+        "SPEC-M03",
         "SPEC-F03"
       ],
-      "notes": "SPEC-F03 spike. BLOCKED for ship: dataset licence unknown (Google does not disclose) and Legal approval absent (BLK-008 8.4). In schema v1 'blocked' is expressed as ship=false + dev_only=true; SPEC-M02 v2 adds 'revoked'. face_blendshapes.tflite in the .task bundle is unused and not listed."
+      "notes": "Bundled trong installer (SPEC-M02 Q4). Ship=true chỉ sau approval Legal (SPEC-M03 Q11). Tensor names/shapes read from the TFLite files; not re-checked against the ONNX files."
+    },
+    {
+      "id": "mediapipe-face-landmarks-478",
+      "version": "1.0.0",
+      "task": "face_landmarks",
+      "source": {
+        "url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        "upstream_version": "face_landmarker.task → face_landmarks_detector.tflite (478 điểm, có iris); face_landmarker.task float16 v1",
+        "retrieved_on": "2026-12-24"
+      },
+      "licenses": {
+        "code": {
+          "id": "Apache-2.0",
+          "commercial_ok": "yes",
+          "evidence": [
+            {
+              "ref": "https://github.com/google-ai-edge/mediapipe/blob/79bd85e94122ffc939227ab138594175151c684a/LICENSE (sha256 8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8, retrieved 2026-12-24)",
+              "grade": "primary"
+            }
+          ]
+        },
+        "weights": {
+          "id": "Apache-2.0",
+          "commercial_ok": "conditional",
+          "evidence": [
+            {
+              "ref": "https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf 'LICENSED UNDER Apache License, Version 2.0' (pdf sha256 c6add060f4ebfb37b2690136b6c711c7e5fcb7038baa2649ae3338b83979565a, retrieved 2026-12-24)",
+              "grade": "primary"
+            },
+            {
+              "ref": "https://github.com/google-ai-edge/mediapipe/issues/6425#issuecomment-7611846029 (2026-12-11, read 2026-12-24)",
+              "grade": "secondary",
+              "note": "Author akashvverma1995 has GitHub author_association NONE: Google affiliation not verified. The issue asks about Selfie Multiclass; the reply is a general statement about MediaPipe weights."
+            }
+          ]
+        },
+        "dataset": {
+          "id": "LicenseRef-Undisclosed",
+          "commercial_ok": "unknown",
+          "evidence": [
+            {
+              "ref": "Model card: real-world smartphone images, 17 geographic subregions; no dataset licence disclosed",
+              "grade": "secondary"
+            }
+          ]
+        }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "pre_post_impl": "m03.face_landmarks_478@1",
+      "io": {
+        "inputs": [
+          {
+            "name": "input_12",
+            "shape": [
+              1,
+              256,
+              256,
+              3
+            ],
+            "dtype": "f32",
+            "layout": "nhwc"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "Identity",
+            "shape": [
+              1,
+              1,
+              1,
+              1434
+            ],
+            "dtype": "f32",
+            "layout": "flat"
+          },
+          {
+            "name": "Identity_1",
+            "shape": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "dtype": "f32",
+            "layout": "flat"
+          },
+          {
+            "name": "Identity_2",
+            "shape": [
+              1,
+              1
+            ],
+            "dtype": "f32",
+            "layout": "flat"
+          }
+        ],
+        "norm": "rgb01",
+        "color": "srgb8",
+        "canary": {
+          "seed": 3002,
+          "tol_max_abs": 0.5
+        }
+      },
+      "requirements": {
+        "min_vram_mb": 30,
+        "ram_mb": 25,
+        "opset": 17,
+        "ort_min": "1.24.4",
+        "providers": [
+          "cpu"
+        ],
+        "est_ms": {
+          "tier_b_gpu": 5,
+          "cpu": 20
+        }
+      },
+      "files": [
+        {
+          "name": "face_landmarks_478.fp16.onnx",
+          "sha256": "b934709ac4132aedf48f34aa75e0a2244ce65cfce36ee83cbd84ca0251138822",
+          "size": 2559703,
+          "format": "onnx",
+          "precision": "fp16",
+          "derived_from": "face_landmarker.task",
+          "conversion": "F03 file face_landmarks.fp16.onnx (from face_landmarks.fp32.onnx): onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK",
+          "bundled": false
+        },
+        {
+          "name": "face_landmarks_478.fp32.onnx",
+          "sha256": "91ebf26bc2bb8e946b183bb6cc2bf880a52d6117234a21f3ff71d93e0fc03086",
+          "size": 4920990,
+          "format": "onnx",
+          "precision": "fp32",
+          "derived_from": "face_landmarker.task",
+          "conversion": "F03 file face_landmarks.fp32.onnx (from face_landmarks_detector.tflite): tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite face_landmarks_detector.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; batch dim pinned to 1; onnx 1.23.2 checker OK; output is NOT byte-reproducible (embedded names/paths) - pin by this sha256",
+          "bundled": true
+        }
+      ],
+      "notice_files": [
+        "LICENSE",
+        "NOTICE"
+      ],
+      "attribution": "MediaPipe Face Landmarker © Google LLC, Apache License 2.0; converted to ONNX by LiteRAW (derivative); landmark region tables adapted from MediaPipe face_mesh_connections (Apache-2.0)",
+      "ship": false,
+      "dev_only": false,
+      "revoked": false,
+      "spec_refs": [
+        "SPEC-M03",
+        "SPEC-F03"
+      ],
+      "notes": "canary.tol_max_abs đơn vị pixel crop 256² (≤ 0,5 px). Identity_1 is the face-presence logit (sigmoid; face_landmarks_detector_graph.cc v0.10.14); Identity_2 unused."
     },
     {
       "id": "mediapipe-selfie-multiclass-256",

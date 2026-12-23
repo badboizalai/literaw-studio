@@ -1,0 +1,13 @@
+MediaPipe Face Detector (BlazeFace short-range)
+Copyright Google LLC. Licensed under the Apache License, Version 2.0 (see LICENSE in this directory).
+
+This NOTICE is written by LiteRAW. The upstream repository root and the .task bundle contain no NOTICE file
+(checked 2026-12-24).
+
+Source (retrieved 2026-12-24): https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+  sha256 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
+Licence text: https://github.com/google-ai-edge/mediapipe/blob/79bd85e94122ffc939227ab138594175151c684a/LICENSE (sha256 8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8, retrieved 2026-12-24)
+Model card: https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf 'LICENSED UNDER Apache License, Version 2.0' (pdf sha256 cd335c06fc0de7807cd815a0777a697932598bcdb28fa98adaaabf847485f758, retrieved 2026-12-24)
+
+Modified form: converted from TFLite to ONNX (tf2onnx; fp16 also via onnxconverter-common) by LiteRAW.
+Training-dataset licence is not disclosed. Not for redistribution until Legal approval (models.lock.json).
