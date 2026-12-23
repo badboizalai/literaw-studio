@@ -26,9 +26,9 @@ date:
 | AC-M02-05 | 07, 08 | TC-INT-AIRT-004, TC-INT-AIRT-005 | Một phần: resume và sai sha đạt với `ModelFetcher` giả (file 1 MB); mock CDN, file 50 MB chờ T-M02-11 | `cargo test -p literaw-ai --test download` (T-M02-05) |
 | AC-M02-06 | 09, 10, 17 | TC-E2E-AIRT-002, TC-INT-AIRT-006 | … | … |
 | AC-M02-07 | 11, 22 | TC-INT-AIRT-007 | Một phần: thứ tự provider và DirectML trên 2 GPU thật đạt (model 2 node tự sinh); `ai_get_runtime` và `gpu.switch` chưa làm | `cargo test -p literaw-ai --test provider -- --ignored` trên Windows (T-M02-06) |
-| AC-M02-08 | 12, 13 | TC-INT-AI-007, TC-INT-AIRT-008 | Một phần: fallback runtime, canary và `ai-health.json` đạt với lỗi giả lập; chưa nối vào `InferenceService` (T-M02-09) | `cargo test -p literaw-ai --test fallback --test provider` (T-M02-07, T-M02-06) |
+| AC-M02-08 | 12, 13 | TC-INT-AI-007, TC-INT-AIRT-008 | Một phần: fallback runtime, canary và `ai-health.json` đạt với lỗi giả lập, cả khi chạy qua `InferenceService`; app chưa phát event (T-M02-11) | `cargo test -p literaw-ai --test fallback --test provider --test service` (T-M02-07, T-M02-06, T-M02-09) |
 | AC-M02-09 | 14, 15 | TC-INT-AI-008, TC-PERF-AIRT-001 | Một phần: INT-008 đạt với backend, đồng hồ và VRAM giả; chưa kiểm danh sách DLL thật với `OrtBackend`, PERF-001 (VRAM/RAM thật) chờ T-M02-16 | `cargo test -p literaw-ai --test pool` (T-M02-08) |
-| AC-M02-10 | 16 | TC-INT-AIRT-009 | … | … |
+| AC-M02-10 | 16 | TC-INT-AIRT-009 | Một phần: thứ tự ưu tiên, latest-wins và hủy đạt với backend giả; `job://cancelled` chờ T-M02-11 | `cargo test -p literaw-ai --test service` (T-M02-09) |
 | AC-M02-11 | 19 | TC-INT-AIRT-010 | Một phần: chặn chạy mới, không đụng file mask; mở/export với `AiResultCache` chờ T-M02-10 | `cargo test -p literaw-ai --test registry` (T-M02-04) |
 | AC-M02-12 | 20 | TC-UNIT-AIRT-003 | … | … |
 | AC-M02-13 | 21, 23 | TC-E2E-AIRT-003, TC-UNIT-AIRT-004 | Một phần: UNIT-004 đạt; E2E-003 chưa làm | `cargo test -p literaw-core --test ai_gate` (T-M02-03) |
@@ -48,10 +48,10 @@ date:
 | Session cold Track A | ≤ 1,5 s GPU B; ≤ 0,8 s CPU | … | M-B | … |
 | Canary | ≤ 50 ms | … | M-B | … |
 | sha256 | ≥ 400 MB/s | … | M-B | … |
-| Overhead run | ≤ 2 ms p95 | … | M-B | … |
+| Overhead run | ≤ 2 ms p95 | 0,075 ms p95 (máy dev, WSL, model rỗng, T-M02-09); M-B chưa đo | M-B | … |
 | VRAM AI / Track A resident | ≤ ai_budget / ≤ 300 MB | … | M-B | … |
 | RAM AI CPU (Track A) | ≤ 250 MB | … | M-B | … |
-| Hủy | ≤ 200 ms | … | CI | … |
+| Hủy | ≤ 200 ms | ≤ 200 ms (ngưỡng trong test, backend giả, T-M02-09) | WSL | ✔ |
 | Kích thước runtime DLL / Track A bundled | installer ≤ 150 MB / ≤ 25 MB | … | CI | … |
 | 0 kết nối khi Air-gapped | 0 | … | M-B | … |
 | 0 panic / 1.000 lỗi giả lập | 0 | 0 (backend giả, T-M02-07) | WSL | ✔ |
@@ -78,7 +78,9 @@ date:
 - Q1–Q14 → đã đóng ở CHG-0029 (spec §9); hạng mục đo (Q5, gate DirectML — DEC-052) ghi ở §2–3.
 - **Câu hỏi mở (T-M02-03):** theo đúng chữ REQ-M02-02, entry YELLOW không có `approval` bị chặn cả khi `dev_only` + `dev-models`. Hai entry F03 trong `models/models.lock.json` thuộc dạng này, nên build dev sẽ không nạp được chúng. → Quyết định 2026-12-22: giữ nguyên REQ-M02-02, không miễn trừ `dev_only`; test dùng lock giả.
 - **Câu hỏi mở (T-M02-03):** `literaw-core` đang phụ thuộc `literaw-ai` (chưa dùng), còn T-M02-04 cần `literaw-ai` dùng kiểu của `literaw-core::ai`. Phải gỡ cạnh `core → ai` (và kiểm `retouch → ai`) trước T-M02-04, nếu không sẽ thành vòng. → Đã giải quyết bằng CHG-0037: kiểu nằm ở `literaw-ai::runtime`, `literaw-ai` không phụ thuộc `literaw-core`.
-- **Câu hỏi mở (T-M02-08):** REQ-M02-14 cho "model kém ưu tiên" chạy CPU, còn plan §2.6 chỉ định nghĩa LRU. `SessionPool` đang theo LRU: giải phóng session không bận cũ nhất rồi mới chuyển model sang CPU, nên job nền có thể đẩy model tương tác đang rảnh khỏi GPU. `Priority` chưa có mã (T-M02-09); cần quyết định ở đó có giữ chỗ cho model tương tác không.
+- **Câu hỏi mở (T-M02-08):** REQ-M02-14 cho "model kém ưu tiên" chạy CPU, còn plan §2.6 chỉ định nghĩa LRU. `SessionPool` đang theo LRU: giải phóng session không bận cũ nhất rồi mới chuyển model sang CPU, nên job nền có thể đẩy model tương tác đang rảnh khỏi GPU. `Priority` chưa có mã (T-M02-09); cần quyết định ở đó có giữ chỗ cho model tương tác không. → T-M02-09 giữ nguyên LRU: giữ chỗ phải sửa `pool/`, ngoài mục Files. Vẫn cần quyết định.
+- **Câu hỏi mở (T-M02-09):** plan §2.5 ghi "hạ ưu tiên job nền" khi frame > 50 ms, nhưng nền đã là mức thấp nhất. Đang hiểu là hoãn: không bắt đầu yêu cầu nền mới trong 250 ms kể từ frame chậm. Con số 250 ms là tạm chọn, cần duyệt.
+- **Tồn đọng (T-M02-09):** `RenderScheduler` chưa gọi `FrameListener::frame_rendered`, app chưa hiện thực `service::Host`, và `ModelRegistry` chưa cho đọc `blocklist` mà `Host::blocklist` cần. `runtime_info` và `unload_idle` của contract chưa có: pool tự giải phóng session sau 60 s, còn `ai_get_runtime` (T-M02-11) cần nhiều trường hơn contract.
 - **Tồn đọng (T-M02-08):** app chưa có `SessionPool`, nên `VramBudgeter::resident_mb()` (MB thập phân) chưa được gán vào `MachineInfo.ai_resident_vram` (byte). Task nối `SessionPool` vào app phải làm việc này.
 - **Tồn đọng bảo mật (review #247, ghi ở T-M02-07):** `ModelStore` băm file rồi trả về đường dẫn; ORT sẽ mở lại đường dẫn đó, nên file có thể bị thay giữa hai bước. Chưa có mã ORT nào dùng `ResolvedModel.path`. T-M02-06 cần đọc file một lần, băm và tạo session từ chính các byte đó; việc này đổi `ResolvedModel` trong `contracts/ai_runtime.rs` nên có thể cần CHG. → Đã xử lý ở T-M02-06: `OrtBackend` đọc file một lần, so với `ResolvedModel.file.sha256` rồi tạo session từ chính các byte đó; contract không đổi.
 
