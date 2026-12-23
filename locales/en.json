@@ -560,6 +560,24 @@
         "tooltip_short": "Sharpest option for Fujifilm X-Trans sensors with clean fine detail.",
         "tooltip_long": "Three-pass Markesteijn algorithm for Fujifilm X-Trans sensors, delivering the best sharpness and false-colour suppression on foliage, hair, and architecture. When to use: Fujifilm photos needing maximum quality for print or 100% inspection. Typical values: Final X-Trans exports. Watch out: Uses more GPU time and memory than 1-pass.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "view_100": {
+        "label": "View 100%",
+        "tooltip_short": "Zooms to 100% to judge sharpness and noise.",
+        "tooltip_long": "Sets the viewer to 100% (one image pixel per screen pixel). When to use: Before adjusting sharpening or noise reduction. Typical values: Check eyes, hair and shadows. Watch out: Detail effects are hard to see at Fit.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "denoise_luma_detail": {
+        "label": "Noise reduction – Detail",
+        "tooltip_short": "Keeps fine detail while reducing luminance noise.",
+        "tooltip_long": "Sets the threshold that separates detail from grain. When to use: The photo looks soft after luminance noise reduction. Typical values: Default 50; 60–70 for hair and fabric. Watch out: Too high leaves grain.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "ai_denoise_strength": {
+        "label": "AI denoise strength",
+        "tooltip_short": "How strongly AI noise removal is applied.",
+        "tooltip_long": "Adjusts the strength of the AI denoise model. When to use: After turning AI denoise on. Typical values: 30–60. Watch out: Too high can erase skin texture.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       }
     },
     "optics": {
@@ -1639,7 +1657,8 @@
       "masks": {
         "title": "No masks yet",
         "body": "Choose a mask type to edit specific areas."
-      }
+      },
+      "no_lens_profile": "No profile for this lens."
     },
     "settings": {
       "title": "Settings",
