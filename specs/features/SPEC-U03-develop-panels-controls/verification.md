@@ -21,8 +21,8 @@ date:
 | AC-U03-08 | REQ-U03-10 | TC-UNIT-DEVUI-008 | Xanh (jsdom; cuộn panel kiểm qua việc không `preventDefault`) | `ui/tests/develop/slider.test.ts` |
 | AC-U03-09 | REQ-U03-12 | TC-UNIT-DEVUI-009 | Đạt: TC-UNIT-DEVUI-009 xanh (toàn lưới, 80 % = 12000 K, "5.500 K"/"5,500 K"); tiêu chí round-trip theo CHG-0042 | `ui/tests/develop/scales.test.ts`, `numeric.test.ts` |
 | AC-U03-10 | REQ-U03-13 | TC-UNIT-DEVUI-010, TC-E2E-DEVUI-001 | Chưa chạy | |
-| AC-U03-11 | REQ-U03-14, -15 | TC-UNIT-DEVUI-011, TC-UNIT-HIST-001 | Chưa chạy | |
-| AC-U03-12 | REQ-U03-16, -17 | TC-UNIT-DEVUI-012, TC-E2E-DEVUI-002 | Chưa chạy | |
+| AC-U03-11 | REQ-U03-14, -15 | TC-UNIT-DEVUI-011, TC-UNIT-HIST-001 | Một phần (Vitest xanh trên mock kênh; `dev_get_histogram` chưa có ở core, chưa gắn vào panel/AppShell) | `ui/tests/develop/histogram.test.ts` |
+| AC-U03-12 | REQ-U03-16, -17 | TC-UNIT-DEVUI-012, TC-E2E-DEVUI-002 | Một phần (chỉ readout REQ-U03-17 trên mock; vùng kéo thuộc T-U03-07; E2E chưa chạy) | `ui/tests/develop/histogram.test.ts` |
 | AC-U03-13 | REQ-U03-18, -19 | TC-UNIT-DEVUI-013, TC-UNIT-CRV-001 | Chưa chạy | |
 | AC-U03-14 | REQ-U03-20 | TC-UNIT-DEVUI-014, TC-E2E-DEVUI-003 | Chưa chạy | |
 | AC-U03-15 | REQ-U03-21, -22 | TC-UNIT-DEVUI-015, TC-E2E-DEVUI-003 | Chưa chạy | |

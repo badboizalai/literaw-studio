@@ -659,6 +659,38 @@
         "tooltip_long": "Ô nhập chỉ nhận một con số. Khi nào dùng: Hiện khi nội dung có chữ hoặc dấu phân nhóm hàng nghìn. Giá trị thường dùng: 0,35 hoặc -1. Lưu ý: Giá trị cũ được giữ nguyên cho tới khi bạn nhập số hợp lệ.",
         "guide_anchor": "03-chinh-sua-co-ban#tong"
       }
+    },
+    "histogram": {
+      "clip_highlights": {
+        "label": "Chỉ báo cháy sáng",
+        "tooltip_short": "Cho biết có vùng bị cháy sáng; bấm để tô vùng đó trên ảnh. Phím: J",
+        "tooltip_long": "Tam giác sáng lên khi có điểm ảnh chạm trắng ở ít nhất một kênh màu. Khi nào dùng: Sau khi tăng Phơi sáng hoặc Điểm trắng. Giá trị thường dùng: Tam giác tắt, hoặc chỉ sáng do đèn và ánh phản chiếu. Lưu ý: Áo cưới trắng rất dễ cháy; hãy bật cảnh báo để xem đúng vị trí.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "clip_shadows": {
+        "label": "Chỉ báo mất tối",
+        "tooltip_short": "Cho biết có thể có vùng đen bệt; bấm để tô vùng đó trên ảnh. Phím: J",
+        "tooltip_long": "Tam giác sáng lên khi cả ba kênh màu đều có điểm ảnh chạm đen. Khi nào dùng: Sau khi giảm Điểm đen hoặc Phơi sáng. Giá trị thường dùng: Tam giác tắt, hoặc chỉ sáng do vài chỗ rất tối. Lưu ý: Ba kênh có thể chạm đen ở những điểm khác nhau; cảnh báo trên ảnh mới cho vị trí chính xác.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "readout": {
+        "label": "Giá trị màu dưới con trỏ",
+        "tooltip_short": "Đỏ, lục, lam (0–255) tại điểm đang trỏ trên ảnh.",
+        "tooltip_long": "Đọc màu của điểm ảnh đang hiển thị ngay dưới con trỏ. Khi nào dùng: Khi kiểm tra vùng trắng, vùng da hoặc ám màu. Giá trị thường dùng: Vùng trung tính có ba số gần bằng nhau. Lưu ý: Số đọc trên ảnh đã chỉnh, không phải dữ liệu RAW gốc.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "has_clipped_highlights": {
+        "label": "Có vùng cháy sáng",
+        "tooltip_short": "Cho biết có vùng bị cháy sáng; bấm để tô vùng đó trên ảnh. Phím: J",
+        "tooltip_long": "Tam giác sáng lên khi có điểm ảnh chạm trắng ở ít nhất một kênh màu. Khi nào dùng: Sau khi tăng Phơi sáng hoặc Điểm trắng. Giá trị thường dùng: Tam giác tắt, hoặc chỉ sáng do đèn và ánh phản chiếu. Lưu ý: Áo cưới trắng rất dễ cháy; hãy bật cảnh báo để xem đúng vị trí.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "has_clipped_shadows": {
+        "label": "Có vùng mất tối",
+        "tooltip_short": "Cho biết có thể có vùng đen bệt; bấm để tô vùng đó trên ảnh. Phím: J",
+        "tooltip_long": "Tam giác sáng lên khi cả ba kênh màu đều có điểm ảnh chạm đen. Khi nào dùng: Sau khi giảm Điểm đen hoặc Phơi sáng. Giá trị thường dùng: Tam giác tắt, hoặc chỉ sáng do vài chỗ rất tối. Lưu ý: Ba kênh có thể chạm đen ở những điểm khác nhau; cảnh báo trên ảnh mới cho vị trí chính xác.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      }
     }
   },
   "view": {

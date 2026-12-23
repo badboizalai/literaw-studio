@@ -659,6 +659,38 @@
         "tooltip_long": "The field takes a single number. When to use: Shown when the text has letters or a thousands separator. Typical values: 0.35 or -1. Note: The old value stays until you enter a valid number.",
         "guide_anchor": "03-chinh-sua-co-ban#tong"
       }
+    },
+    "histogram": {
+      "clip_highlights": {
+        "label": "Highlight clipping indicator",
+        "tooltip_short": "Shows that highlights are blown; click to mark them on the photo. Key: J",
+        "tooltip_long": "The triangle lights up when a pixel reaches white in at least one colour channel. When to use: After raising Exposure or Whites. Typical values: Unlit, or lit only by lamps and glints. Watch out: White dresses clip easily; turn the warning on to see where.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "clip_shadows": {
+        "label": "Shadow clipping indicator",
+        "tooltip_short": "Shows that shadows may be crushed; click to mark them on the photo. Key: J",
+        "tooltip_long": "The triangle lights up when all three colour channels have pixels at black. When to use: After lowering Blacks or Exposure. Typical values: Unlit, or lit only by a few very dark spots. Watch out: The channels may hit black in different pixels; only the overlay on the photo is exact.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "readout": {
+        "label": "Colour under the cursor",
+        "tooltip_short": "Red, green, blue (0–255) at the pointed spot of the photo.",
+        "tooltip_long": "Reads the colour of the displayed pixel right under the cursor. When to use: When checking whites, skin or a colour cast. Typical values: Neutral areas show three similar numbers. Watch out: Values come from the edited preview, not from the RAW data.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "has_clipped_highlights": {
+        "label": "Highlights are clipped",
+        "tooltip_short": "Shows that highlights are blown; click to mark them on the photo. Key: J",
+        "tooltip_long": "The triangle lights up when a pixel reaches white in at least one colour channel. When to use: After raising Exposure or Whites. Typical values: Unlit, or lit only by lamps and glints. Watch out: White dresses clip easily; turn the warning on to see where.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "has_clipped_shadows": {
+        "label": "Shadows are clipped",
+        "tooltip_short": "Shows that shadows may be crushed; click to mark them on the photo. Key: J",
+        "tooltip_long": "The triangle lights up when all three colour channels have pixels at black. When to use: After lowering Blacks or Exposure. Typical values: Unlit, or lit only by a few very dark spots. Watch out: The channels may hit black in different pixels; only the overlay on the photo is exact.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      }
     }
   },
   "view": {
