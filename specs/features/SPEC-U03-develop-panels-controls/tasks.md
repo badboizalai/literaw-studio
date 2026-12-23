@@ -110,8 +110,8 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-DEVUI-015
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #344)
 
 ## T-U03-10 — Panel Hồ sơ/LUT + Cơ bản (WB, Tone, Presence, Tự động, preset WB, nhập LUT) + Màu (Vibrance/Saturation)
 - **Refs:** REQ-U03-12, REQ-U03-13, REQ-U03-25, REQ-U03-26, AC-U03-10, AC-U03-17, IMP-UI-006
