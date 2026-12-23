@@ -133,7 +133,7 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Test trước:** TC-UNIT-DEVUI-019 (help key + disabled reason)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #349)
 
 ## T-U03-12 — Panel Đường cong + Color grading (gắn curve editor & wheel)
 - **Refs:** REQ-U03-18, REQ-U03-21, AC-U03-13, AC-U03-15
