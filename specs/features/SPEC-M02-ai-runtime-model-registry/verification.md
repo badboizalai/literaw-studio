@@ -30,7 +30,7 @@ date:
 | AC-M02-09 | 14, 15 | TC-INT-AI-008, TC-PERF-AIRT-001 | Một phần: INT-008 đạt với backend, đồng hồ và VRAM giả; chưa kiểm danh sách DLL thật với `OrtBackend`, PERF-001 (VRAM/RAM thật) chờ T-M02-16 | `cargo test -p literaw-ai --test pool` (T-M02-08) |
 | AC-M02-10 | 16 | TC-INT-AIRT-009 | Một phần: thứ tự ưu tiên, latest-wins và hủy đạt với backend giả; `job://cancelled` chờ T-M02-11 | `cargo test -p literaw-ai --test service` (T-M02-09) |
 | AC-M02-11 | 19 | TC-INT-AIRT-010 | Một phần: chặn chạy mới, không đụng file mask; mở/export với `AiResultCache` chờ T-M02-10 | `cargo test -p literaw-ai --test registry` (T-M02-04) |
-| AC-M02-12 | 20 | TC-UNIT-AIRT-003 | … | … |
+| AC-M02-12 | 20 | TC-UNIT-AIRT-003 | Đạt ở mức cache (khóa P02, LRU, file hỏng, purge; fuzz header 5 phút ≈ 27,6 triệu lần, 0 crash); app chưa nối `AiResultCache` | `cargo test -p literaw-ai --test cache`; `cargo +nightly fuzz run ai_cache_header` (T-M02-10) |
 | AC-M02-13 | 21, 23 | TC-E2E-AIRT-003, TC-UNIT-AIRT-004 | Một phần: UNIT-004 đạt; E2E-003 chưa làm | `cargo test -p literaw-core --test ai_gate` (T-M02-03) |
 | AC-M02-14 | 24 | TC-INT-AIRT-011 | … | … |
 | AC-M02-15 | 26 | TC-UNIT-AIRT-009 | Một phần: `ModelState` ≠ `Ready`; cờ `batch-face-group` chưa làm | `cargo test -p literaw-ai --test registry` (T-M02-04) |

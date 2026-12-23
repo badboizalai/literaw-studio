@@ -2581,7 +2581,9 @@ dependencies = [
  "criterion",
  "ed25519-dalek",
  "literaw-ai",
+ "literaw-core",
  "ort",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2",
@@ -2590,6 +2592,7 @@ dependencies = [
  "tokio-util",
  "tracing",
  "windows",
+ "zstd",
 ]
 
 [[package]]
