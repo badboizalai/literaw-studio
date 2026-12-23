@@ -2703,6 +2703,7 @@ dependencies = [
  "specta",
  "thiserror 2.0.21",
  "tracing",
+ "turbojpeg",
  "windows-sys 0.61.2",
 ]
 
