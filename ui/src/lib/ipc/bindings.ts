@@ -178,6 +178,47 @@ export const commands = {
 	 * Never fails today; the `IpcError` type fixes the wire contract.
 	 */
 	devMemoryStats: (options?: InvokeOptions) => typedError<MemoryStats, IpcError_Serialize>(__TAURI_INVOKE("dev_memory_stats", undefined, options)),
+	/**
+	 * Native folder dialog; `None` when the user cancels.
+	 * 
+	 * # Errors
+	 * `E_PERMISSION` if the folder cannot be listed.
+	 */
+	libPickFolder: (options?: InvokeOptions) => typedError<PickedFolder | null, IpcError_Serialize>(__TAURI_INVOKE("lib_pick_folder", undefined, options)),
+	/**
+	 * Opens a dropped or command-line path.
+	 * 
+	 * # Errors
+	 * As for [`Library::open_path`].
+	 */
+	libOpenPath: (path: string, options?: InvokeOptions) => typedError<OpenedPath_Serialize, IpcError_Serialize>(__TAURI_INVOKE("lib_open_path", { path }, options)),
+	/**
+	 * # Errors
+	 * As for [`Library::list_folders`].
+	 */
+	libListFolders: (options?: InvokeOptions) => typedError<FolderNode[], IpcError_Serialize>(__TAURI_INVOKE("lib_list_folders", undefined, options)),
+	/**
+	 * Starts a scan job; follow it with `job://*` and `lib://*`.
+	 * 
+	 * # Errors
+	 * Never fails here; scan errors arrive as `job://failed`.
+	 */
+	libScanFolder: (folderId: string, recursive: boolean, options?: InvokeOptions) => typedError<JobId, IpcError_Serialize>(__TAURI_INVOKE("lib_scan_folder", { folderId, recursive }, options)),
+	/**
+	 * # Errors
+	 * As for [`Library::list_images`].
+	 */
+	libListImages: (folderId: string, filter: LibFilter_Deserialize, sort: LibSort, offset: number, limit: number, options?: InvokeOptions) => typedError<ImagePage_Serialize, IpcError_Serialize>(__TAURI_INVOKE("lib_list_images", { folderId, filter, sort, offset, limit }, options)),
+	/**
+	 * # Errors
+	 * As for [`Library::summaries`].
+	 */
+	libGetSummary: (imageIds: string[], options?: InvokeOptions) => typedError<ImageSummary_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("lib_get_summary", { imageIds }, options)),
+	/**
+	 * # Errors
+	 * As for [`Library::refresh`].
+	 */
+	libRefresh: (folderId: string, options?: InvokeOptions) => typedError<RefreshCounts, IpcError_Serialize>(__TAURI_INVOKE("lib_refresh", { folderId }, options)),
 };
 
 /** Events */
@@ -196,6 +237,9 @@ export const events = {
 	jobPaused: makeEvent<JobPaused, JobPaused>("job://paused"),
 	jobProgress: makeEvent<JobProgress_Serialize, JobProgress_Deserialize>("job://progress"),
 	jobQueueChanged: makeEvent<JobQueueChanged_Serialize, JobQueueChanged_Deserialize>("job://queue-changed"),
+	libChanged: makeEvent<LibChanged, LibChanged>("lib://changed"),
+	libScanProgress: makeEvent<LibScanProgress, LibScanProgress>("lib://scan-progress"),
+	libThumbReady: makeEvent<LibThumbReady, LibThumbReady>("lib://thumb-ready"),
 	settingsChanged: makeEvent<SettingsChanged, SettingsChanged>("settings://changed"),
 };
 
@@ -313,6 +357,8 @@ export type Bits = "8" | "16";
 
 /**  Origin of a develop parameter mutation (`dev://params-changed`). */
 export type ChangeSource = "ui" | "undo" | "redo" | "preset" | "auto" | "snapshot" | "reset";
+
+export type ColorLabel = "red" | "yellow" | "green" | "blue" | "purple";
 
 /**  Response of `dev_color_sample` (contract `hsl_grading.schema.json`). */
 export type ColorSample = {
@@ -501,6 +547,17 @@ export type ExportSettings_Serialize = {
 	presetId: string | null,
 };
 
+export type Flag = "pick" | "reject";
+
+export type FolderNode = {
+	folderId: string,
+	path: string,
+	name: string,
+	imageCount: number,
+	offline: boolean,
+	children: FolderNode[],
+};
+
 export type Format = Format_Serialize | Format_Deserialize;
 
 export type Format_Deserialize = { kind: "jpeg"; quality: number; subsampling?: Subsampling; progressive?: boolean } | { kind: "tiff"; bits: Bits; compression?: TiffCompression } | { kind: "png"; bits: Bits } | 
@@ -578,6 +635,62 @@ export type HistoryStepResult_Serialize = {
 
 /**  Kênh TAT: hue, saturation, luminance. */
 export type HslChannel = "h" | "s" | "l";
+
+export type ImageKind = "raw" | "jpeg" | "tiff" | "png";
+
+export type ImagePage = ImagePage_Serialize | ImagePage_Deserialize;
+
+export type ImagePage_Deserialize = {
+	items: ImageSummary_Deserialize[],
+	total: number,
+};
+
+export type ImagePage_Serialize = {
+	items: ImageSummary_Serialize[],
+	total: number,
+};
+
+export type ImageSummary = ImageSummary_Serialize | ImageSummary_Deserialize;
+
+export type ImageSummary_Deserialize = {
+	imageId: string,
+	filename: string,
+	kind: ImageKind,
+	w?: number | null,
+	h?: number | null,
+	rating: number,
+	flag?: Flag | null,
+	label?: ColorLabel | null,
+	hasSidecar: boolean,
+	edited: boolean,
+	/**  Unix milliseconds. */
+	captureTime?: number | null,
+	captureTimeEstimated: boolean,
+	camera?: string | null,
+	iso?: number | null,
+	thumbEtag?: string | null,
+	errorCode?: string | null,
+};
+
+export type ImageSummary_Serialize = {
+	imageId: string,
+	filename: string,
+	kind: ImageKind,
+	w: number | null,
+	h: number | null,
+	rating: number,
+	flag: Flag | null,
+	label: ColorLabel | null,
+	hasSidecar: boolean,
+	edited: boolean,
+	/**  Unix milliseconds. */
+	captureTime: number | null,
+	captureTimeEstimated: boolean,
+	camera: string | null,
+	iso: number | null,
+	thumbEtag: string | null,
+	errorCode: string | null,
+};
 
 export type IpcError = IpcError_Serialize | IpcError_Deserialize;
 
@@ -706,6 +819,61 @@ export type JobQueueState_Serialize = {
 /**  Job lifecycle state (REQ-F04-21). Only `Done`, `Failed`, and `Cancelled` are terminal. */
 export type JobState = "queued" | "running" | "paused" | "done" | "failed" | "cancelled";
 
+export type LibChangeReason = "added" | "removed" | "renamed" | "meta" | "metadata" | "edited" | "offline" | "online" | "bulk";
+
+export type LibChanged = {
+	folderId: string,
+	reason: LibChangeReason,
+	imageIds: string[],
+};
+
+export type LibFilter = LibFilter_Serialize | LibFilter_Deserialize;
+
+export type LibFilter_Deserialize = {
+	minRating?: number | null,
+	exactRating?: number | null,
+	/**  `Some(None)` = no flag. */
+	flag?: Flag | null,
+	labels?: ColorLabel[] | null,
+	edited?: boolean | null,
+	kinds?: ImageKind[] | null,
+	isoMin?: number | null,
+	isoMax?: number | null,
+	camera?: string | null,
+};
+
+export type LibFilter_Serialize = {
+	minRating: number | null,
+	exactRating: number | null,
+	/**  `Some(None)` = no flag. */
+	flag: Flag | null,
+	labels: ColorLabel[] | null,
+	edited: boolean | null,
+	kinds: ImageKind[] | null,
+	isoMin: number | null,
+	isoMax: number | null,
+	camera: string | null,
+};
+
+export type LibScanProgress = {
+	jobId: JobId,
+	folderId: string,
+	scanned: number,
+	total: number,
+};
+
+export type LibSort = {
+	by: SortBy,
+	desc: boolean,
+};
+
+/**  Emitted by the thumbnail service (T-U02-05); declared here so the UI type exists. */
+export type LibThumbReady = {
+	imageId: string,
+	size: ThumbSize,
+	etag: string,
+};
+
 /**  Không gian đầu vào của LUT (thuộc bản ghi thư viện, không thuộc DevelopParams). */
 export type LutInputSpace = 
 /**  Mặc định cho `.cube` nhập và Hald. */
@@ -773,6 +941,18 @@ export type MetadataPolicy = "all" | "allExceptGps" | "copyrightOnly" | "none";
 
 export type MetadataSpec = {
 	policy: MetadataPolicy,
+};
+
+export type OpenedPath = OpenedPath_Serialize | OpenedPath_Deserialize;
+
+export type OpenedPath_Deserialize = {
+	folderId: string,
+	imageId?: string | null,
+};
+
+export type OpenedPath_Serialize = {
+	folderId: string,
+	imageId: string | null,
 };
 
 export type Overwrite = "rename" | "skip" | "ask";
@@ -843,6 +1023,12 @@ export type ParamsVersion = {
 	paramsVersion: number,
 };
 
+/**  Result of `lib_pick_folder`; the only other place a path reaches the UI. */
+export type PickedFolder = {
+	folderId: string,
+	path: string,
+};
+
 export type PresetEntry = PresetEntry_Serialize | PresetEntry_Deserialize;
 
 export type PresetEntry_Deserialize = {
@@ -886,6 +1072,12 @@ export type QueuedJob_Serialize = {
 	total: number,
 	etaS: number | null,
 	errors: ([string, string])[],
+};
+
+export type RefreshCounts = {
+	added: number,
+	removed: number,
+	changed: number,
 };
 
 /**  What the render loop of a develop session is doing. */
@@ -960,11 +1152,15 @@ export type SidecarReason = "newer" | "locked" | "io" | "disk_full" | "permissio
 /**  Save state of the sidecar of an open session. */
 export type SidecarSaveState = "saved" | "saving" | "unsaved" | "readonly";
 
+export type SortBy = "name" | "captureTime" | "modifiedTime";
+
 /**  Source kind decides which defaults apply (REQ-P02-22, Q-P02-09). */
 export type SourceKind = "raw" | "rgb";
 
 /**  `auto`: quality ≥ 90 → 4:4:4, otherwise 4:2:0. */
 export type Subsampling = "auto" | "s444" | "s422" | "s420";
+
+export type ThumbSize = "256" | "1024";
 
 export type TiffCompression = "none" | "lzw" | "deflate";
 
