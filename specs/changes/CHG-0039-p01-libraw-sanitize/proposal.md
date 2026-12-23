@@ -2,7 +2,7 @@
 id: CHG-0039
 title: Biến LIBRAW_SANITIZE cho route build vendored của LibRaw
 spec: SPEC-F01
-status: Draft
+status: Rejected
 owner:
 ---
 # CHG-0039 — `LIBRAW_SANITIZE` cho LibRaw vendored
@@ -21,4 +21,4 @@ SPEC-P01 `contracts/fuzz-targets.md` yêu cầu LibRaw được build với `-fs
 Từ chối CHG: giữ cách đặt `CFLAGS`/`CXXFLAGS` trong CI.
 
 ## Duyệt
-PM: ___  Tech Lead: ___
+**2026-12-23 — Từ chối.** Giữ cách đặt `CFLAGS`/`CXXFLAGS` trong `.github/workflows/fuzz.yml`; không thêm biến `LIBRAW_SANITIZE`.

@@ -106,7 +106,7 @@ jobs:
             weekly)  san=address; budget=-max_total_time=3600 ;;
           esac
           if [ $san = address ]; then
-            # Instrument LibRaw too (CHG-0039 proposes LIBRAW_SANITIZE for this).
+            # Instrument LibRaw too (CHG-0039 rejected: no LIBRAW_SANITIZE).
             export CC=clang CXX=clang++
             export CFLAGS=-fsanitize=address,fuzzer-no-link CXXFLAGS=-fsanitize=address,fuzzer-no-link
           fi
