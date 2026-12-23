@@ -11,6 +11,7 @@ use literaw_raw_sys as sys;
 use serde::{Serialize, Serializer};
 use tokio_util::sync::CancellationToken;
 
+use crate::decoder::check_sizes;
 use crate::handle::LibRawHandle;
 use crate::iptc::{IptcFields, decode, parse_iim};
 use crate::limits::check_header;
@@ -168,7 +169,7 @@ pub fn metadata(
     let bytes = src.as_bytes();
     check_header(bytes, limits)?;
     let mut handle = LibRawHandle::new(limits, CancellationToken::new())?;
-    handle.open_buffer(bytes)?;
+    handle.open_source(src)?;
     let raw = handle.data();
 
     let detected = src.info().detected;
@@ -179,18 +180,13 @@ pub fn metadata(
     let exif = Tags(exif.as_ref());
 
     let sizes = &raw.sizes;
+    check_sizes(sizes, limits)?;
     let dims = Dims {
         raw_width: u32::from(sizes.raw_width),
         raw_height: u32::from(sizes.raw_height),
         width: u32::from(sizes.width),
         height: u32::from(sizes.height),
     };
-    if [dims.raw_width, dims.raw_height, dims.width, dims.height].contains(&0) {
-        return Err(RawError::Corrupt {
-            reason: "no_dimensions",
-            partial: false,
-        });
-    }
 
     let serials = show_serials
         .then(|| Serials {

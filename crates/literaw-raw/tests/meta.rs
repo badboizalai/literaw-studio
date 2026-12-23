@@ -243,6 +243,27 @@ fn serialized_meta_matches_schema() {
     assert_schema(&read(file, false));
 }
 
+// TC-UNIT-RAW-011: replays the minimized fuzz findings (active size above the 32768 px edge).
+#[test]
+fn fuzz_regressions_never_break_the_schema() {
+    let dir = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fuzz/regressions/decode_meta_only"
+    );
+    let mut count = 0;
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let bytes = std::fs::read(entry.unwrap().path()).unwrap();
+        count += 1;
+        let Ok(src) = RawSource::from_bytes(Arc::from(bytes), "dng") else {
+            continue;
+        };
+        if let Ok(meta) = metadata(&src, &DecodeLimits::default(), true) {
+            assert_schema(&meta);
+        }
+    }
+    assert!(count > 0, "no regression inputs in {dir}");
+}
+
 #[test]
 fn garbage_input_is_a_controlled_error() {
     let src = RawSource::from_bytes(Arc::from(&b"II*\0garbage"[..]), "dng").unwrap();

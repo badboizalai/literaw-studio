@@ -151,12 +151,43 @@ fn truncated_empty_and_non_raw_are_controlled_errors() {
             ..
         })
     ));
-    assert!(matches!(
-        decode(vec![0x5A; 4096]),
-        Err(RawError::NotRaw {
-            detected: FileKind::Unknown
-        })
-    ));
+}
+
+// TC-INT-RAW-012: unknown magic is `Corrupt` only when the extension claims RAW (AC-P01-05).
+#[test]
+fn unknown_magic_depends_on_the_claimed_extension() {
+    let limits = DecodeLimits::default();
+    let errors = |ext: &str| {
+        let src = RawSource::from_bytes(Arc::from([0x5A; 4096]), ext).unwrap();
+        let opts = DecodeOptions::default();
+        [
+            LibRawDecoder
+                .decode(&src, &opts, &CancellationToken::new())
+                .unwrap_err(),
+            LibRawDecoder.metadata(&src, &limits).unwrap_err(),
+            LibRawDecoder
+                .embedded_preview(&src, 2560, &limits)
+                .unwrap_err(),
+        ]
+    };
+    for ext in ["dng", ".ARW", "raf"] {
+        for e in errors(ext) {
+            assert!(matches!(e, RawError::Corrupt { .. }), "{ext}: {e:?}");
+        }
+    }
+    for ext in ["", "txt"] {
+        for e in errors(ext) {
+            assert!(
+                matches!(
+                    e,
+                    RawError::NotRaw {
+                        detected: FileKind::Unknown
+                    }
+                ),
+                "{ext}: {e:?}"
+            );
+        }
+    }
 }
 
 // TC-UNIT-RAW-006
