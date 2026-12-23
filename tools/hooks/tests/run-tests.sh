@@ -19,6 +19,21 @@ expect "other file allowed"             0 guard-approved-spec.sh "$(j Edit  "$he
 expect "plan.md of approved allowed"    0 guard-approved-spec.sh "$(j Edit  "$sp/SPEC-T01-a/plan.md")"
 expect "new spec file allowed"          0 guard-approved-spec.sh "$(j Write "$sp/SPEC-T09-new/spec.md")"
 expect "changes dir allowed"            0 guard-approved-spec.sh "$(j Write "$here/fixtures/specs/changes/CHG-0001-x/proposal.md")"
+
+# CHG-0045: an Approved CHG on this branch for the same spec unlocks the edit; anything else stays blocked
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/specs/features/SPEC-T01-a" "$tmp/specs/changes/CHG-0001-x"
+printf -- '---\nid: SPEC-T01\nstatus: Approved\n---\n' > "$tmp/specs/features/SPEC-T01-a/spec.md"
+g() { git -C "$tmp" -c user.name=t -c user.email=t@example.invalid "$@" >/dev/null 2>&1; }
+g init; g add -A; g commit -m base; g update-ref refs/remotes/origin/main HEAD
+chg() { printf -- '---\nid: CHG-0001\nspec: %s\nstatus: %s\n---\n' "$1" "$2" > "$tmp/specs/changes/CHG-0001-x/proposal.md"; }
+locked="$tmp/specs/features/SPEC-T01-a/spec.md"
+expect "no CHG blocked"                 2 guard-approved-spec.sh "$(j Edit "$locked")"
+chg SPEC-T01 Draft;    expect "draft CHG blocked"             2 guard-approved-spec.sh "$(j Edit "$locked")"
+chg SPEC-T02 Approved; expect "CHG of another spec blocked"   2 guard-approved-spec.sh "$(j Edit "$locked")"
+chg SPEC-T01 Approved; expect "approved CHG allowed"          0 guard-approved-spec.sh "$(j Edit "$locked")"
+g add -A; g commit -m chg; expect "committed approved CHG allowed" 0 guard-approved-spec.sh "$(j Edit "$locked")"
+g update-ref refs/remotes/origin/main HEAD; expect "CHG already on main blocked" 2 guard-approved-spec.sh "$(j Edit "$locked")"
 expect "git push --force blocked"       2 guard-bash.sh "$(b 'git push --force origin main')"
 expect "git push -f blocked"            2 guard-bash.sh "$(b 'git push -f')"
 expect "force-with-lease blocked"       2 guard-bash.sh "$(b 'git push --force-with-lease')"

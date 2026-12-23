@@ -118,7 +118,7 @@ pub fn icc_bytes_for(kind: TargetKind) -> Result<Vec<u8>, ColorError> { unimplem
 #[derive(Debug, Clone, Copy)]
 pub struct CompressConsts { pub t: f32 /* 0.80 */, pub l: f32 /* 1.20 */, pub p: f32 /* 1.2 */, pub s: f32 /* dẫn xuất */ }
 pub fn gamut_compress(rgb: [f32; 3], k: &CompressConsts) -> [f32; 3] { unimplemented!() }
-pub fn gamut_map_oklab(y_disp_r2020: [f32; 3], to_target: &Mat3f, knee: f32 /* 0.9 */, iters: u32 /* 8 */) -> [f32; 3] { unimplemented!() }
+pub fn gamut_map_oklab(y_disp_r2020: [f32; 3], to_target: &Mat3f, knee: f32 /* 0.99 */, iters: u32 /* 8 */) -> [f32; 3] { unimplemented!() }
 
 // ───────────────────────────── Đo (REQ-P04-16) ─────────────────────────────
 pub mod measure {

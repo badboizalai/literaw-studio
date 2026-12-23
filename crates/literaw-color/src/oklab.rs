@@ -13,7 +13,7 @@ const M1: Mat3 = [
     [0.0883024619, 0.2817188376, 0.6299787005],
 ];
 /// Ottosson `M2`: LMS' (cube-rooted) → Lab.
-const M2: Mat3 = [
+pub(crate) const M2: Mat3 = [
     [0.2104542553, 0.7936177850, -0.0040720468],
     [1.9779984951, -2.4285922050, 0.4505937099],
     [0.0259040371, 0.7827717662, -0.8086757660],
@@ -47,9 +47,9 @@ fn rgb_from(m1_inv: &Mat3, m2_inv: &Mat3, lab: Vec3) -> Vec3 {
 /// Oklab for the linear Rec.2020 working space (`M1' = M1·M_R2020→sRGB`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OklabWork {
-    m1: Mat3,
-    m1_inv: Mat3,
-    m2_inv: Mat3,
+    pub(crate) m1: Mat3,
+    pub(crate) m1_inv: Mat3,
+    pub(crate) m2_inv: Mat3,
 }
 
 impl OklabWork {
