@@ -10,12 +10,17 @@
     "lint": "pnpm -C ui lint",
     "check": "pnpm -C ui check",
     "test": "pnpm -r --if-present test",
+    "e2e": "playwright test -c e2e/help",
+    "help:coverage": "node tools/i18n-check/src/report.ts",
     "build:registries": "node tools/help-keys/build.mjs",
     "help:media": "node tools/help-media/build.ts",
     "help:catalog": "node tools/help-catalog/build.ts",
-    "i18n:check":"pnpm -C tools/i18n-check check",
+    "i18n:check": "pnpm -C tools/i18n-check check",
     "i18n:gen": "pnpm -C tools/gen-i18n-types gen",
     "i18n:gen:check": "pnpm -C tools/gen-i18n-types check",
     "tauri": "pnpm -C crates/literaw-app tauri"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
   }
 }

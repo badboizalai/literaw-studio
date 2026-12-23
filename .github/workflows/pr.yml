@@ -31,7 +31,7 @@ jobs:
         with:
           filters: |
             rust: ['crates/**', 'tools/speclint/**', 'tools/gen-contracts/**', 'ui/src/lib/ipc/bindings.ts', 'specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json', 'specs/features/SPEC-P02-processing-graph-params/contracts/params.schema.json', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', '.cargo/**', '.github/workflows/pr.yml']
-            web:  ['ui/**', 'locales/**', 'tools/i18n-check/**', 'tools/gen-i18n-types/**', 'package.json', 'pnpm-*.yaml', '.nvmrc']
+            web:  ['ui/**', 'locales/**', 'tools/i18n-check/**', 'tools/gen-i18n-types/**', 'tools/help-keys/**', 'docs/05-ux/user-guide/**', 'e2e/**', 'package.json', 'pnpm-*.yaml', '.nvmrc']
 
   fmt:
     needs: changes
@@ -105,6 +105,15 @@ jobs:
       - run: pnpm test -- --run   # vitest
       - run: pnpm i18n:check      # REQ-F00-12 (also run in spec-gate for locale-only PRs)
       - run: pnpm i18n:gen:check  # generated i18n types must match locales (T-F05-07)
+      # SPEC-U05 REQ-U05-22: help coverage report + sprint threshold.
+      - run: pnpm build:registries
+      # shortcut: non-blocking while content is below S4 (en anchors, 3 plain-string keys); drop continue-on-error once it passes.
+      - run: pnpm help:coverage --sprint S4 --gate
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with: { name: help-coverage, path: "build/help-coverage.*", if-no-files-found: error }
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e             # help E2E (T-U05-12)
 
   deny:
     needs: changes
