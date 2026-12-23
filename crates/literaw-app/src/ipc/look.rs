@@ -89,6 +89,13 @@ pub fn remove(lib: &LutLibrary, id: &str) -> Result<(), IpcError> {
 /// # Errors
 /// `E_NOT_FOUND` khi id không có; I/O errors.
 pub fn export_cube(lib: &LutLibrary, id: &str, dest: &Path) -> Result<(), IpcError> {
+    // The webview chooses `dest`: never let it overwrite anything but a `.cube` (originals are read-only).
+    if !dest
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("cube"))
+    {
+        return Err(invalid_lut("extension", None));
+    }
     if !lib.list().map_err(lib_err)?.iter().any(|r| r["id"] == id) {
         return Err(IpcError::new(ErrorCode::NotFound));
     }

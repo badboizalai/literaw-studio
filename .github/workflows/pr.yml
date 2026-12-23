@@ -69,6 +69,7 @@ jobs:
       - run: cargo run -p gen-contracts --locked
       - run: git diff --exit-code   # REQ-F04-02, REQ-P02-01: committed bindings.ts / ipc-schema.json / params.schema.json must match
       - run: cargo test -p literaw-app -p gen-contracts --locked
+      - run: cargo run -p capability-audit --locked
 
   test:
     needs: changes
