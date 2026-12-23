@@ -25,6 +25,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         commands::exp_preset_list,
         commands::exp_preset_save,
         commands::exp_preset_delete,
+        commands::exp_estimate,
+        commands::exp_preview_name,
         commands::look_import_lut,
         commands::look_import_lut_bytes,
         commands::look_list,

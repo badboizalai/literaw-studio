@@ -106,6 +106,14 @@
     },
     {
       "args": [
+        "imageIds",
+        "settings"
+      ],
+      "name": "exp_estimate",
+      "returns": true
+    },
+    {
+      "args": [
         "id"
       ],
       "name": "exp_preset_delete",
@@ -121,6 +129,14 @@
         "preset"
       ],
       "name": "exp_preset_save",
+      "returns": true
+    },
+    {
+      "args": [
+        "imageId",
+        "settings"
+      ],
+      "name": "exp_preview_name",
       "returns": true
     },
     {

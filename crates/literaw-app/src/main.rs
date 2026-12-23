@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use literaw_app::develop::color_sample_commands::SampleFrames;
+use literaw_app::export::estimate::EstimateSamples;
 use literaw_app::ipc::jobs::JobRegistry;
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_core::graph::{CacheBudget, MemoryNodeCache};
@@ -65,6 +66,7 @@ fn main() {
         .manage(writer.clone())
         .manage(SessionRegistry::default())
         .manage(SampleFrames::default())
+        .manage(EstimateSamples::default())
         .manage(ledger)
         .setup(|app| {
             app.manage(JobRegistry::new(app.handle().clone()));

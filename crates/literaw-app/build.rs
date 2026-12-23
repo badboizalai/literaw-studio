@@ -11,6 +11,8 @@ fn main() {
         "exp_preset_list",
         "exp_preset_save",
         "exp_preset_delete",
+        "exp_estimate",
+        "exp_preview_name",
         "look_import_lut",
         "look_import_lut_bytes",
         "look_list",

@@ -1327,20 +1327,56 @@
     "file": {
       "format": {
         "label": "Định dạng",
-        "tooltip_short": "Chọn JPEG, PNG, TIFF, WebP...",
-        "tooltip_long": "Định dạng file đầu ra. Khi nào dùng: JPEG cho gửi khách; TIFF cho in; WebP cho web. Giá trị thường dùng: JPEG cho 90% trường hợp. Lưu ý: PNG lớn; TIFF rất nặng.",
+        "tooltip_short": "Chọn JPEG, TIFF hoặc PNG.",
+        "tooltip_long": "Định dạng file đầu ra. Khi nào dùng: JPEG cho gửi khách và web; TIFF cho in; PNG cho ảnh có chữ hoặc đồ họa. Giá trị thường dùng: JPEG cho 90% trường hợp. Lưu ý: PNG lớn; TIFF rất nặng.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       },
       "quality": {
         "label": "Chất lượng",
-        "tooltip_short": "Kéo 0–100 để cân giữa dung lượng và chất lượng.",
-        "tooltip_long": "Mức nén JPEG/WebP. Khi nào dùng: Gửi khách hoặc đăng mạng. Giá trị thường dùng: Giao khách 90–95; web 80–85. Lưu ý: Dưới 70 thấy rõ vỡ ảnh.",
+        "tooltip_short": "Kéo 1–100 để cân giữa dung lượng và chất lượng.",
+        "tooltip_long": "Mức nén JPEG. Khi nào dùng: Gửi khách hoặc đăng mạng. Giá trị thường dùng: Giao khách 90–95; web 80–85. Lưu ý: Dưới 70 thấy rõ vỡ ảnh.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       },
       "naming": {
         "label": "Đặt tên file",
         "tooltip_short": "Đặt tên khi xuất theo mẫu.",
         "tooltip_long": "Mẫu tên file đầu ra. Khi nào dùng: Giao ảnh cho khách. Giá trị thường dùng: '{'name'}'_'{'seq:3'}'. Lưu ý: Tránh ký tự đặc biệt.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "subsampling": {
+        "label": "Lấy mẫu màu",
+        "tooltip_short": "Độ chi tiết màu của JPEG. Để Tự động nếu chưa rõ.",
+        "tooltip_long": "Quyết định JPEG giữ bao nhiêu chi tiết màu. Khi nào dùng: Ảnh có chữ hoặc mảng đỏ rực cần 4:4:4. Giá trị thường dùng: Tự động (4:4:4 khi chất lượng từ 90, thấp hơn là 4:2:0). Lưu ý: 4:2:0 cho tệp nhỏ hơn nhưng viền màu kém nét.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "progressive": {
+        "label": "JPEG tải dần",
+        "tooltip_short": "Ảnh hiện mờ rồi rõ dần khi mở trên web.",
+        "tooltip_long": "Lưu JPEG theo nhiều lượt. Khi nào dùng: Ảnh đăng lên website của bạn. Giá trị thường dùng: Tắt khi giao khách hoặc in. Lưu ý: Một số máy in và khung ảnh cũ không đọc được.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "bit_depth": {
+        "label": "Độ sâu bit",
+        "tooltip_short": "Chọn 16 bit để chỉnh tiếp, 8 bit để xem hoặc in.",
+        "tooltip_long": "Số mức sáng lưu cho mỗi kênh màu. Khi nào dùng: 16 bit khi còn chỉnh tiếp ở phần mềm khác. Giá trị thường dùng: 16 bit cho TIFF, 8 bit cho PNG. Lưu ý: 16 bit làm tệp nặng gấp đôi hoặc hơn.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "compression": {
+        "label": "Nén TIFF",
+        "tooltip_short": "Nén không mất dữ liệu để TIFF nhẹ hơn.",
+        "tooltip_long": "Cách nén tệp TIFF, không làm giảm chất lượng. Khi nào dùng: Muốn tiết kiệm ổ đĩa. Giá trị thường dùng: LZW, hầu hết phần mềm đọc được. Lưu ý: Nếu tiệm in không mở được tệp, chọn Không nén.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "destination": {
+        "label": "Nơi lưu",
+        "tooltip_short": "Chọn nơi lưu các tệp xuất ra.",
+        "tooltip_long": "Thư mục chứa tệp xuất. Khi nào dùng: Mọi lần xuất. Giá trị thường dùng: Thư mục con cạnh ảnh gốc, ví dụ Web hoặc In. Lưu ý: Cần quyền ghi và đủ dung lượng trống.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "overwrite": {
+        "label": "Khi trùng tên",
+        "tooltip_short": "Chọn cách xử lý khi đã có tệp cùng tên.",
+        "tooltip_long": "Quyết định việc cần làm khi nơi lưu đã có tệp cùng tên. Khi nào dùng: Xuất lại vào thư mục cũ. Giá trị thường dùng: Đổi tên, tự thêm -1, -2. Lưu ý: Tệp cũ chỉ bị ghi đè khi bạn chọn rõ trong hộp thoại hỏi.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
@@ -1356,13 +1392,37 @@
         "tooltip_short": "Thêm độ nét phù hợp cho màn hình hoặc giấy in.",
         "tooltip_long": "Làm nét sau khi đổi kích thước. Khi nào dùng: Ảnh bị nhỏ lại khi đăng mạng. Giá trị thường dùng: Màn hình: Thấp/Vừa; giấy mờ: Cao. Lưu ý: Làm nét hai lần (đã nét rồi xuất lại) tạo viền.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "allow_upscale": {
+        "label": "Cho phép phóng to",
+        "tooltip_short": "Cho phép ảnh ra lớn hơn ảnh gốc.",
+        "tooltip_long": "Bật để ảnh nhỏ được phóng lên đúng kích thước đã nhập. Khi nào dùng: Nơi nhận bắt buộc một kích thước tối thiểu. Giá trị thường dùng: Tắt. Lưu ý: Phóng to không thêm chi tiết, ảnh sẽ mềm hơn.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "dpi": {
+        "label": "Độ phân giải in (DPI)",
+        "tooltip_short": "Số điểm trên mỗi inch khi in, không đổi số pixel.",
+        "tooltip_long": "Ghi độ phân giải in vào tệp. Khi nào dùng: Tiệm in yêu cầu một mức DPI. Giá trị thường dùng: 300 cho in, 72 cho web. Lưu ý: Giá trị này không thay đổi số pixel của ảnh.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "sharpen_amount": {
+        "label": "Mức làm nét",
+        "tooltip_short": "Chọn độ mạnh khi làm nét ảnh xuất ra.",
+        "tooltip_long": "Độ mạnh của bước làm nét khi xuất. Khi nào dùng: Ảnh xuất trông mềm hoặc gắt. Giá trị thường dùng: Chuẩn. Lưu ý: Mức Cao có thể làm hạt nhiễu rõ hơn.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
     "color": {
       "space": {
         "label": "Không gian màu",
-        "tooltip_short": "Dùng sRGB cho web; Adobe RGB / ProPhoto cho in.",
+        "tooltip_short": "Dùng sRGB cho web; Adobe RGB cho in.",
         "tooltip_long": "Hồ sơ màu nhúng vào file. Khi nào dùng: Mọi lần xuất. Giá trị thường dùng: sRGB cho khách và mạng. Lưu ý: Xuất Adobe RGB cho web làm màu xỉn.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "embed_icc": {
+        "label": "Nhúng hồ sơ màu",
+        "tooltip_short": "Ghi hồ sơ ICC để máy khác hiện đúng màu.",
+        "tooltip_long": "Đính kèm hồ sơ màu vào tệp xuất. Khi nào dùng: Mọi lần xuất. Giá trị thường dùng: Bật. Lưu ý: Nếu tắt, ảnh Adobe RGB hoặc Display P3 sẽ sai màu trên hầu hết phần mềm.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
@@ -1394,6 +1454,36 @@
         "tooltip_short": "Xuất cho in: 300 dpi, quality cao, màu rộng.",
         "tooltip_long": "Bộ thiết lập sẵn cho in ấn. Khi nào dùng: Ảnh in album, phóng lớn. Giá trị thường dùng: 300 dpi, JPEG 95 hoặc TIFF. Lưu ý: Kiểm tra hồ sơ máy in của tiệm.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "zalo": {
+        "label": "Preset xuất Zalo",
+        "tooltip_short": "Xuất cho Zalo: sRGB, 2560px, JPEG 85.",
+        "tooltip_long": "Bộ thiết lập sẵn để gửi ảnh qua Zalo. Khi nào dùng: Gửi ảnh cho khách xem. Giá trị thường dùng: 2560px, sRGB, JPEG 85. Lưu ý: Zalo có thể nén lại ảnh; gửi dạng tệp để giữ chất lượng.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "facebook": {
+        "label": "Preset xuất Facebook",
+        "tooltip_short": "Xuất cho Facebook: sRGB, 2048px, JPEG 85.",
+        "tooltip_long": "Bộ thiết lập sẵn để đăng Facebook. Khi nào dùng: Đăng bài hoặc album. Giá trị thường dùng: 2048px, sRGB, JPEG 85. Lưu ý: Metadata chỉ giữ thông tin bản quyền.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "instagram": {
+        "label": "Preset xuất Instagram",
+        "tooltip_short": "Xuất cho Instagram: vừa khung 1080 × 1350, JPEG 90.",
+        "tooltip_long": "Bộ thiết lập sẵn để đăng Instagram. Khi nào dùng: Đăng ảnh dọc 4:5. Giá trị thường dùng: 1080 × 1350, sRGB, JPEG 90. Lưu ý: Preset không cắt ảnh; hãy cắt tỉ lệ 4:5 trước khi xuất.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "save": {
+        "label": "Lưu preset xuất",
+        "tooltip_short": "Lưu thiết lập đang chọn để dùng lại.",
+        "tooltip_long": "Lưu toàn bộ thiết lập xuất thành preset của bạn. Khi nào dùng: Hay xuất theo một kiểu cho cùng một nơi. Giá trị thường dùng: Tên ngắn như giao-khach. Lưu ý: Trùng tên sẽ thay preset cũ của bạn.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "manage": {
+        "label": "Preset xuất",
+        "tooltip_short": "Chọn bộ thiết lập xuất, hoặc xóa preset của bạn.",
+        "tooltip_long": "Điền nhanh toàn bộ thiết lập xuất. Khi nào dùng: Xuất cho web, in hoặc mạng xã hội. Giá trị thường dùng: Web để đăng mạng, In để đưa tiệm. Lưu ý: Không thể xóa preset có sẵn.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
     "action": {
@@ -1401,6 +1491,12 @@
         "label": "Xuất ảnh",
         "tooltip_short": "Mở bước xuất ảnh đã chỉnh ra tệp mới.",
         "tooltip_long": "Bắt đầu xuất ảnh đã chỉnh sửa thành tệp mới. Khi nào dùng: Khi đã chỉnh xong và cần gửi, đăng hoặc in. Giá trị thường dùng: JPEG chất lượng 90 cho web. Lưu ý: Kiểm tra kích thước và không gian màu trước khi xuất.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "cancel": {
+        "label": "Hủy xuất",
+        "tooltip_short": "Dừng xuất. Các tệp đã xong vẫn được giữ.",
+        "tooltip_long": "Dừng việc xuất đang chạy. Khi nào dùng: Phát hiện chọn sai thiết lập. Giá trị thường dùng: Hủy, sửa thiết lập rồi xuất lại. Lưu ý: Ảnh đang xuất dở sẽ bị bỏ, các tệp đã xong còn nguyên.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     }
@@ -1791,6 +1887,109 @@
         "tooltip_short": "Xuất ảnh đã chỉnh ra JPEG, PNG hoặc TIFF.",
         "tooltip_long": "Mở thiết lập xuất ảnh. Khi nào dùng: Khi đã chỉnh xong và cần gửi hoặc in. Giá trị thường dùng: JPEG chất lượng 90, cạnh dài 2048 px cho web. Lưu ý: Ảnh gốc không bị ghi đè.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      }
+    },
+    "export": {
+      "dialog": {
+        "estimate": "Ước tính: {size}, khoảng {time}",
+        "estimate_none": "Chưa có ước tính",
+        "first_name_preview": "Tệp đầu tiên: {name}",
+        "n_images": "{count, plural, =0 {Chưa mở ảnh nào} other {# ảnh}}",
+        "folder": "Đường dẫn thư mục",
+        "subfolder": "Tên thư mục con",
+        "preset_none": "Tùy chỉnh",
+        "preset_name": "Tên preset mới"
+      },
+      "section": {
+        "format": "Tệp",
+        "size": "Kích thước và độ nét",
+        "meta": "Thông tin kèm theo",
+        "destination": "Nơi lưu và tên tệp"
+      },
+      "format": {
+        "jpeg": "JPEG",
+        "tiff": "TIFF",
+        "png": "PNG",
+        "avif": "AVIF"
+      },
+      "color_space": {
+        "srgb": "sRGB",
+        "display_p3": "Display P3",
+        "adobe_rgb": "Adobe RGB",
+        "rec2020": "Rec. 2020"
+      },
+      "subsampling": {
+        "auto": "Tự động",
+        "s444": "4:4:4",
+        "s422": "4:2:2",
+        "s420": "4:2:0"
+      },
+      "bits": {
+        "b8": "8 bit",
+        "b16": "16 bit"
+      },
+      "compression": {
+        "none": "Không nén",
+        "lzw": "LZW",
+        "deflate": "Deflate"
+      },
+      "meta_policy": {
+        "all": "Giữ tất cả",
+        "all_except_gps": "Giữ tất cả, trừ vị trí GPS",
+        "copyright_only": "Chỉ bản quyền",
+        "none": "Xóa hết"
+      },
+      "size_mode": {
+        "none": "Giữ nguyên",
+        "long_edge": "Cạnh dài",
+        "short_edge": "Cạnh ngắn",
+        "width_height": "Vừa khung rộng × cao",
+        "percent": "Phần trăm",
+        "megapixels": "Megapixel"
+      },
+      "size_value": {
+        "px": "Số pixel",
+        "w": "Rộng (px)",
+        "h": "Cao (px)",
+        "pct": "Tỉ lệ (%)",
+        "mp": "Số megapixel"
+      },
+      "sharpen_for": {
+        "none": "Không",
+        "screen": "Màn hình",
+        "matte": "Giấy mờ",
+        "glossy": "Giấy bóng"
+      },
+      "sharpen_amount": {
+        "low": "Thấp",
+        "standard": "Chuẩn",
+        "high": "Cao"
+      },
+      "destination": {
+        "same_as_source": "Cạnh ảnh gốc",
+        "subfolder": "Thư mục con cạnh ảnh gốc",
+        "folder": "Thư mục khác"
+      },
+      "conflict": {
+        "title": "Đã có tệp cùng tên. Bạn muốn làm gì?",
+        "body": "Tệp {name} đã có ở nơi lưu.",
+        "rename": "Đổi tên",
+        "skip": "Bỏ qua",
+        "overwrite": "Ghi đè",
+        "ask": "Hỏi tôi",
+        "apply_all": "Áp dụng cho tất cả"
+      },
+      "disk": {
+        "low_space_warning": "Ổ đĩa có thể không đủ chỗ: cần khoảng {need}, còn trống {free}.",
+        "full_title": "Không ghi được tệp xuất",
+        "retry": "Thử lại",
+        "change_folder": "Đổi thư mục"
+      },
+      "summary": {
+        "done": "Đã xuất xong.",
+        "ok": "{count, plural, other {Thành công # ảnh}}",
+        "skipped": "{count, plural, other {Bỏ qua # ảnh}}",
+        "failed": "{count, plural, other {Lỗi # ảnh}}"
       }
     }
   }

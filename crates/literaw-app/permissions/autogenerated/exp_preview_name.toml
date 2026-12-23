@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-exp-preview-name"
+description = "Enables the exp_preview_name command without any pre-configured scope."
+commands.allow = ["exp_preview_name"]
+
+[[permission]]
+identifier = "deny-exp-preview-name"
+description = "Denies the exp_preview_name command without any pre-configured scope."
+commands.deny = ["exp_preview_name"]

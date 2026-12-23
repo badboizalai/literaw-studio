@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-exp-estimate"
+description = "Enables the exp_estimate command without any pre-configured scope."
+commands.allow = ["exp_estimate"]
+
+[[permission]]
+identifier = "deny-exp-estimate"
+description = "Denies the exp_estimate command without any pre-configured scope."
+commands.deny = ["exp_estimate"]
