@@ -607,4 +607,15 @@ mod tests {
         assert_eq!(tile_ladder(1024, |t| (t <= 512).then_some(t)), Some(512));
         assert_eq!(tile_ladder(256, |_| None::<()>), None);
     }
+
+    // TC-UNIT-DEMOS-005: tile 768 (HQ trên Tier B/C) cũng dừng ở 256, không xuống 192.
+    #[test]
+    fn tile_ladder_from_768_stops_at_min() {
+        let mut tried = Vec::new();
+        let none = tile_ladder(768, |t| {
+            tried.push(t);
+            None::<()>
+        });
+        assert_eq!((none, tried), (None, vec![768, 384, 256]));
+    }
 }
