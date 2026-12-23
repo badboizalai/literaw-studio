@@ -89,7 +89,7 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Test trước:** TC-UNIT-DEVUI-012
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #351)
 
 ## T-U03-08 — Curve editor (CMP-04): hình học, chuột, bàn phím, `curve_sample`
 - **Refs:** REQ-U03-18, REQ-U03-19, REQ-U03-20, AC-U03-13, AC-U03-14, IMP-UI-007
