@@ -6,6 +6,9 @@ use std::path::Path;
 use crate::rules::Rules;
 use crate::{Diagnostic, Level};
 
+mod migrate;
+pub use migrate::migrate_v2;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Profile {
     Dev,
@@ -35,6 +38,23 @@ fn line_of(raw: &str, id: &str) -> usize {
     raw.lines()
         .position(|l| l.contains(&needle))
         .map_or(1, |i| i + 1)
+}
+
+/// What a shipping v2 entry still lacks (CHG-0034).
+fn v2_missing(m: &Value) -> Vec<&'static str> {
+    let mut out: Vec<_> = ["io", "requirements", "pre_post_impl"]
+        .into_iter()
+        .filter(|k| m.get(k).is_none())
+        .collect();
+    let located =
+        |f: &Value| f.get("url_path").is_some() || f.get("bundled") == Some(&Value::Bool(true));
+    if m.get("files")
+        .and_then(Value::as_array)
+        .is_some_and(|f| !f.iter().all(located))
+    {
+        out.push("files[].url_path or bundled=true");
+    }
+    out
 }
 
 /// Validate a lock file. Returns diagnostics and the (profile-filtered) resources manifest.
@@ -87,6 +107,16 @@ pub fn models(
         .and_then(Value::as_array)
         .unwrap_or(&empty);
     let mut flagged = vec![false; models.len()];
+    let version = doc.get("schema_version").and_then(Value::as_u64);
+    if profile == Profile::Release && version == Some(1) {
+        d.push(Diagnostic::new(
+            &rules,
+            "MODEL_SCHEMA",
+            lock,
+            1,
+            "release profile needs schema_version 2 (run `speclint models migrate-v2`)",
+        ));
+    }
 
     for (i, m) in models.iter().enumerate() {
         let id = m.get("id").and_then(Value::as_str).unwrap_or("?");
@@ -169,6 +199,14 @@ pub fn models(
                     );
                 }
             }
+        }
+        let missing = v2_missing(m);
+        if version == Some(2) && ship && !missing.is_empty() {
+            err(
+                "MODEL_IO_MISSING",
+                format!("ship=true lacks {}", missing.join(", ")),
+                &mut d,
+            );
         }
         // Packaging eligibility.
         let eligible =

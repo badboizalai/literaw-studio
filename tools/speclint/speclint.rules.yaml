@@ -90,6 +90,7 @@ rules:
   MODEL_UNAPPROVED:         { level: error, desc: "YELLOW model with ship=true but without approval{by,on,ref} (dev_only YELLOW → warn only)" }
   MODEL_NOTICE_MISSING:     { level: error, desc: "notice_files not found under models/LICENSES/<id>/" }
   MODEL_SHIP_NOT_ALLOWED:   { level: error, desc: "profile=release and model ship=true but dev_only=true or verdict not GREEN/YELLOW+approval" }
+  MODEL_IO_MISSING:         { level: error, desc: "schema_version 2: ship=true entry lacks io / requirements / pre_post_impl, or a file has neither url_path nor bundled=true" }
 
 rtm:
   mode: warn                         # REQ-F00-11: switch to 'enforce' at Sprint 3 (Tech Lead)

@@ -75,7 +75,11 @@ fn tc_unit_fnd_014_release_rejects_unapproved_ship() {
 fn empty_lock_is_valid() {
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path().join("models.lock.json");
-    std::fs::write(&p, r#"{"schema_version":1,"generated_by":"t","models":[]}"#).unwrap();
+    std::fs::write(
+        &p,
+        r#"{"schema_version":2,"lock_seq":1,"generated_by":"t","models":[]}"#,
+    )
+    .unwrap();
     let (d, m) = speclint::models(&p, &models_schema(), dir.path(), Profile::Release);
     assert!(errors(&d).is_empty() && m.resources.is_empty());
 }
