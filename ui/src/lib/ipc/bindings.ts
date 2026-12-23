@@ -454,6 +454,9 @@ export type DevPreviewFrame_Deserialize = {
 	version: number,
 	level: number,
 	final: boolean,
+	variant?: FrameVariant,
+	/**  Region of frame V the frame covers, L0 px; absent = the whole image. */
+	roi?: FrameRoi | null,
 };
 
 /**  `dev://preview-frame` (`SPEC-F04` `contracts/events.md`). */
@@ -466,6 +469,9 @@ export type DevPreviewFrame_Serialize = {
 	version: number,
 	level: number,
 	final: boolean,
+	variant: FrameVariant,
+	/**  Region of frame V the frame covers, L0 px; absent = the whole image. */
+	roi?: FrameRoi,
 };
 
 /**  Emitted as a develop session renders (`dev://render-state`, REQ-P02-16). */
@@ -545,6 +551,21 @@ export type Format_Deserialize = { kind: "jpeg"; quality: number; subsampling?: 
 export type Format_Serialize = { kind: "jpeg"; quality: number; subsampling: Subsampling; progressive: boolean } | { kind: "tiff"; bits: Bits; compression: TiffCompression } | { kind: "png"; bits: Bits } | 
 /**  Only valid with feature `export-avif` and `colorSpace` ∈ {srgb, displayP3} (REQ-P12-07). */
 { kind: "avif"; quality: number; bits: AvifBits };
+
+/**  Region of frame V in L0 pixels. */
+export type FrameRoi = {
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+};
+
+/**  Which of the two images of a session a frame shows (SPEC-U04, CHG-0044). */
+export type FrameVariant = 
+/**  The edited image. */
+"after" | 
+/**  The Before frame of `dev_compare_set`. */
+"before";
 
 /**  Response of `geom_view_map`. */
 export type GeomViewMap = {

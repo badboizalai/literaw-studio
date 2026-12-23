@@ -51,9 +51,9 @@ date:
 - [ ] Điều 1, 2, 3.1, 3.4, 4, 7.3, 11, 12.1
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-U04-01…08 đã chốt (CHG-0033). Tồn đọng: CHG cộng thêm F04 cho `variant`/`roi?` của `dev://preview-frame` là CHG-0044 (Draft, chờ duyệt).
-- T-U04-06: `dev_compare_set` lưu trạng thái và lập lịch khung Trước (khóa cache, ưu tiên thấp khi `prepare`), nhưng chưa luồng render nào lấy việc, nên UI chưa nhận khung Trước. Phần này chờ CHG-0044.
-- T-U04-06: `geom_view_map` trả `E_INVALID_STATE` khi ảnh chưa decode xong (`ipc-view.md` §1 chỉ ghi `E_NOT_FOUND`). Tiêu cự EXIF chưa được truyền vào nên phối cảnh dùng mặc định 28 mm; phải khớp với `GeomMap` của renderer khi có N17.
+- Q-U04-01…08 đã chốt (CHG-0033). `variant`/`roi?` của `dev://preview-frame`: CHG-0044 (Approved).
+- T-U04-06: luồng render của phiên gọi callback `render` cho khung Trước với tham số riêng và `gen` chung (`cargo test -p literaw-app --test open_nonblocking --test frames_order`). Callback đó chưa có bản thật (node graph + sink C3), nên UI chưa nhận khung Trước nào. `show` có thể chờ tới 50 ms trước khi bắt đầu render; chưa đo với ngân sách 300 ms (TC-PERF-VIEW-002).
+- T-U04-06: `geom_view_map` trả `E_INVALID_STATE` khi ảnh chưa decode xong (CHG-0046). Tiêu cự EXIF chưa được truyền vào nên phối cảnh dùng mặc định 28 mm; phải khớp với `GeomMap` của renderer khi có N17.
 - T-U04-03 (câu hỏi mở, F04 + P11): `PREVIEW_FRAME_C` (F04 `binary-frames.md` §2) chỉ đăng ký codec QOI/JPEG, trong khi ADR-012/DEC-175 chọn C3 = RGBA8 thô với header 32 B `LRPF`. `parsePreviewFrame` đọc header theo F04 và trả `codec` nguyên trạng; `FrameSource` cho Channel chờ chốt định dạng (T-P11-15).
 - T-U04-03: key `view.canvas.{aria,loading}` đặt là `common.canvas.{aria,loading}` vì `locale.schema.json` (F05) chỉ cho tool-leaf ngoài `common` (tiền lệ CHG-0028 `common.mask.*`). `view.compare.label.*`, `view.compare.mode.*` (T-U04-07) vướng cùng luật.
 - T-U04-03: unit test dùng WebGL giả; shader thật, pixel-exact ở 100 % (TC-E2E-VIEW-001) và chi phí nhận khung → present gồm bản sao CPU mỗi khung (TC-PERF-VIEW-003) chưa đo.

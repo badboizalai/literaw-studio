@@ -12,7 +12,7 @@ use literaw_core::compare::{
     CompareBase, CompareInput, CompareMode, CompareState, SourceFrame, ViewCrop, geom_view_map,
 };
 use literaw_core::graph::{ExecError, Job, Quality, RenderRequest, RenderScheduler, Roi};
-use literaw_core::params::{ChangeSource, ParamChange, ParamStore, ResetScope};
+use literaw_core::params::{ChangeSource, DevelopParams, ParamChange, ParamStore, ResetScope};
 use serde_json::Value;
 
 use super::commands::{GetParamsResp, ParamsJson};
@@ -108,9 +108,6 @@ impl EditSession {
     }
 
     /// Before frame of the session (SPEC-U04).
-    ///
-    /// shortcut: no render thread takes its jobs yet; `dev://preview-frame` cannot say which
-    /// variant a frame is until CHG-0044 is approved.
     pub fn compare(&self) -> MutexGuard<'_, CompareState> {
         self.compare.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -158,6 +155,11 @@ impl EditSession {
     #[must_use]
     pub fn version(&self) -> u32 {
         self.store().rev()
+    }
+
+    /// Current params, as the renderer needs them.
+    pub(super) fn develop_params(&self) -> DevelopParams {
+        self.store().get().clone()
     }
 
     /// Sparse params with the version they belong to.
