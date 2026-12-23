@@ -3048,6 +3048,7 @@ dependencies = [
 name = "literaw-io"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "criterion",
  "icu_normalizer",
  "insta",
