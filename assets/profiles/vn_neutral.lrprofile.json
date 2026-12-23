@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "id": "vn_neutral",
+  "name_key": "edit.profile.name.vn_neutral",
+  "source": "builtin",
+  "camera_match": [],
+  "base_ev_offset": 0,
+  "license": "LicenseRef-LiteRAW-Project",
+  "provenance": "v0 = camera_matrix + base_ev_offset 0 (identity); chờ IMP-COL-006 (v1)."
+}

@@ -199,7 +199,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** kernel test bọc fn: GPU vs CPU max |ΔC| ≤ 1e-5, TC-GOLD-TONE-005 (GPU)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #328)
 
 ## T-P05-20 — Auto WB (shades-of-gray p = 6, loại trừ, `AutoWbCache`) + golden SYN-WB
 - **Refs:** REQ-P05-05, AC-P05-03, IMP-PIPE-008, plan §2.4

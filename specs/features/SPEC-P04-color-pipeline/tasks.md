@@ -149,7 +149,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** schema sinh (schemars) = contract (diff rỗng ngữ nghĩa); `vn_neutral` v0 = `camera_matrix` (bit)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #331)
 
 ## T-P04-15 — IPC `dev_list_profiles`, `profile_import_dcp` (+ ErrorCode, specta)
 - **Refs:** REQ-P04-10, -11, §7 spec
