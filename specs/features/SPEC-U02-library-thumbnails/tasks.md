@@ -42,9 +42,9 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIB-001 (lọc đuôi/ẩn), TC-UNIT-LIB-002 (proptest `imageId` ổn định), TC-INT-IO-005 (Unicode/UNC), TC-INT-IO-006 (diff F5)
 - **DoD:**
-  - [ ] DoD chung
-  - [ ] Bench `scan_10k` trong `cargo bench -p literaw-io`
-- **Trạng thái:** Todo
+  - [x] DoD chung
+  - [x] Bench `scan_10k` trong `cargo bench -p literaw-io`
+- **Trạng thái:** Done — bench thêm `benches/scan.rs`; UNC/NTFS thật chưa chạy
 
 ## T-U02-04 — Lệnh IPC `lib_*` cốt lõi + events + che đường dẫn
 - **Refs:** REQ-U02-01, REQ-U02-26, AC-U02-21, `contracts/library_ipc.rs`

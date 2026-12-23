@@ -8,6 +8,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# `imageId` = blake3 of the normalised path (REQ-U02-03).
+blake3 = "1"
 literaw-color = { workspace = true }
 literaw-core = { workspace = true }
 # NFC for export file names; already in the lockfile through `jsonschema`.
@@ -35,6 +37,10 @@ harness = false
 
 [[bench]]
 name = "encode_jpeg"
+harness = false
+
+[[bench]]
+name = "scan"
 harness = false
 
 [dev-dependencies]
