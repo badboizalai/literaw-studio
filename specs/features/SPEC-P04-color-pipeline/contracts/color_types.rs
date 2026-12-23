@@ -105,11 +105,11 @@ pub struct OutputTarget { pub kind: TargetKind, pub icc_hash: Option<[u8; 16]>, 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PreviewTarget { Srgb, DisplayP3, DisplayIcc /* chỉ native surface */ }
 
-pub struct Lut3d { pub size: u32 /* 33 | 65 */, pub data: Vec<[half::f16; 4]> }
-pub struct IccTransformCache { /* LRU 8: (src_hash, dst_hash, intent, size) → Arc<Lut3d> */ }
+pub struct Lut3d { pub size: u32 /* 65 (CHG-0040) */, pub data: Vec<[half::f16; 4]> }
+pub struct IccTransformCache { /* LRU 8: dst_hash → Arc<Lut3d> */ }
 impl IccTransformCache {
     /// moxcms: nguồn = Rec.2020 display-linear (profile tổng hợp), đích = ICC; relcol, BPC tắt; bake lattice mã hóa sRGB-TRC.
-    pub fn get_or_bake(&self, dst_icc: &[u8], size: u32) -> Result<Arc<Lut3d>, ColorError> { unimplemented!() }
+    pub fn get_or_bake(&self, dst_icc: &[u8]) -> Result<Arc<Lut3d>, ColorError> { unimplemented!() }
 }
 /// Bytes ICC nhúng khi export (REQ-P04-21) — sinh bởi dự án.
 pub fn icc_bytes_for(kind: TargetKind) -> Result<Vec<u8>, ColorError> { unimplemented!() }

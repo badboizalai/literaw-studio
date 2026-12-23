@@ -30,15 +30,18 @@ pub fn commands() -> Commands<tauri::Wry> {
         commands::look_list,
         commands::look_remove,
         commands::look_export_cube,
+        crate::develop::curve_commands::curve_sample,
         crate::session::commands::dev_get_params,
         crate::session::commands::dev_set_params,
         crate::session::commands::dev_reset_params,
+        crate::session::commands::dev_param_catalog,
         crate::session::history_commands::dev_undo,
         crate::session::history_commands::dev_redo,
         crate::session::history_commands::dev_history_list,
         crate::session::history_commands::dev_history_goto,
         crate::develop::color_sample_commands::dev_color_sample,
-        crate::develop::color_sample_commands::hsl_tat_patch
+        crate::develop::color_sample_commands::hsl_tat_patch,
+        commands::dev_memory_stats
     ]
 }
 
@@ -50,6 +53,7 @@ pub fn events() -> Events {
         events::DevDegraded,
         events::DevRenderState,
         events::DevOpenFailed,
+        crate::session::frames::DevPreviewFrame,
         crate::session::events::DevSidecarState,
         crate::session::history_commands::DevHistoryChanged,
         events::SettingsChanged,

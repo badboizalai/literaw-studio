@@ -156,7 +156,7 @@ status: Draft
 - **Mô tả:** Sửa lỗi fuzz vòng 1 + regression corpus.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu crash nằm trong LibRaw → báo upstream + giới hạn phòng vệ)
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #288)
 
 ## T-P01-16 — Song song + xác định + đối chiếu Win/Linux + `fast_hash`
 - **Refs:** REQ-P01-15, REQ-P01-16, AC-P01-10, AC-P01-11
@@ -166,7 +166,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-RAW-015, TC-UNIT-RAW-008
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #296)
 
 ## T-P01-17 — Benchmark decode/RAM + span `decode` đã che
 - **Refs:** REQ-P01-17, AC-P01-14, AC-P01-15, spec §5

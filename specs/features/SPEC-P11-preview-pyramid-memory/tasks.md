@@ -183,7 +183,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **DoD:**
   - [ ] DoD chung
   - [ ] `gen-contracts` + `git diff --exit-code` xanh
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #289)
 
 ## T-P11-16 — Golden preview ≈ export, đa adapter + perf/soak + prefetch (flag)
 - **Refs:** REQ-P11-17, REQ-P11-18, REQ-P11-22, REQ-P11-25, REQ-P11-27, AC-P11-13, AC-P11-15, AC-P11-19, AC-P11-22, AC-P11-23

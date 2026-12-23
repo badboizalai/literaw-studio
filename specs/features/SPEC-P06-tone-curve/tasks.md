@@ -109,7 +109,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-CRV-006 (khớp bake ≤ 1e-6; curve lỗi ⇒ `E_INVALID_ARG`), TC-PERF-CRV-001 (≤ 1 ms), `cargo run -p gen-contracts && git diff --exit-code`
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #284)
 
 ## T-P06-11 — Golden: preset fade VN, curve B fade xanh, bộ R30 (G1/G2)
 - **Refs:** AC-P06-05, AC-P06-07, AC-P06-11

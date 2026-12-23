@@ -20,6 +20,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 schemars = { workspace = true }
 specta = { workspace = true }
+specta-typescript = { workspace = true }
 thiserror = { workspace = true }
 # T-P10-05: parser DB lensfun (MIT, 01_OSS_CATALOG §11)
 quick-xml = "0.42"
@@ -39,6 +40,10 @@ harness = false
 name = "mask_stroke"
 harness = false
 
+[[bench]]
+name = "params"
+harness = false
+
 [dev-dependencies]
 golden-gen = { path = "../../tools/golden-gen" }
 literaw-testkit = { path = "../literaw-testkit" }
@@ -51,3 +56,7 @@ tracing-subscriber = { version = "0.3", features = ["registry"] }
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "curve_sample"
+harness = false

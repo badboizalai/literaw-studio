@@ -101,6 +101,13 @@ export const commands = {
 	 */
 	lookExportCube: (id: string, path: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("look_export_cube", { id, path }, options)),
 	/**
+	 * Samples of a validated curve, computed by the same code as the N09 bake.
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG{path, …}` for an invalid curve (REQ-P06-12).
+	 */
+	curveSample: (curve: Curve_Deserialize, options?: InvokeOptions) => typedError<CurveSamples, IpcError_Serialize>(__TAURI_INVOKE("curve_sample", { curve }, options)),
+	/**
 	 * Current params of a session.
 	 * 
 	 * # Errors
@@ -121,6 +128,13 @@ export const commands = {
 	 * `E_NOT_FOUND` if the session is not open; `E_INVALID_ARG{path}` for a missing or unknown path.
 	 */
 	devResetParams: (sessionId: string, scope: ResetScopeDto, path: string | null, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("dev_reset_params", { sessionId, scope, path }, options)),
+	/**
+	 * Slider catalog for the session's source kind (REQ-P02-21).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open.
+	 */
+	devParamCatalog: (sessionId: string, options?: InvokeOptions) => typedError<ParamMeta_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("dev_param_catalog", { sessionId }, options)),
 	/**
 	 * # Errors
 	 * `E_NOT_FOUND` if the session is not open, else see [`EditSession::undo`].
@@ -157,6 +171,13 @@ export const commands = {
 	 * `E_NOT_FOUND` if the session is not open.
 	 */
 	hslTatPatch: (sessionId: string, sample: ColorSample, channel: HslChannel, delta: number, options?: InvokeOptions) => typedError<ParamsJson, IpcError_Serialize>(__TAURI_INVOKE("hsl_tat_patch", { sessionId, sample, channel, delta }, options)),
+	/**
+	 * Memory booked in the ledger, for diagnostics (REQ-P11-28).
+	 * 
+	 * # Errors
+	 * Never fails today; the `IpcError` type fixes the wire contract.
+	 */
+	devMemoryStats: (options?: InvokeOptions) => typedError<MemoryStats, IpcError_Serialize>(__TAURI_INVOKE("dev_memory_stats", undefined, options)),
 };
 
 /** Events */
@@ -166,6 +187,7 @@ export const events = {
 	devHistoryChanged: makeEvent<DevHistoryChanged, DevHistoryChanged>("dev://history-changed"),
 	devOpenFailed: makeEvent<DevOpenFailed_Serialize, DevOpenFailed_Deserialize>("dev://open-failed"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
+	devPreviewFrame: makeEvent<DevPreviewFrame_Serialize, DevPreviewFrame_Deserialize>("dev://preview-frame"),
 	devRenderState: makeEvent<DevRenderState, DevRenderState>("dev://render-state"),
 	devSidecarState: makeEvent<DevSidecarState_Serialize, DevSidecarState_Deserialize>("dev://sidecar-state"),
 	jobCancelled: makeEvent<JobCancelled, JobCancelled>("job://cancelled"),
@@ -214,6 +236,24 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**
+ *  Preset Amount interpolation rule (`x-literaw.amount`, REQ-P02-42, CHG-007).
+ *  Legacy `"none"` deserializes as [`AmountRule::Discrete`] and serializes back as `"discrete"`.
+ */
+export type AmountRule = AmountRule_Serialize | AmountRule_Deserialize;
+
+/**
+ *  Preset Amount interpolation rule (`x-literaw.amount`, REQ-P02-42, CHG-007).
+ *  Legacy `"none"` deserializes as [`AmountRule::Discrete`] and serializes back as `"discrete"`.
+ */
+export type AmountRule_Deserialize = "lerp" | "lerp_mired" | "lerp_points" | "lerp_polar" | "scale" | "discrete" | "none";
+
+/**
+ *  Preset Amount interpolation rule (`x-literaw.amount`, REQ-P02-42, CHG-007).
+ *  Legacy `"none"` deserializes as [`AmountRule::Discrete`] and serializes back as `"discrete"`.
+ */
+export type AmountRule_Serialize = "lerp" | "lerp_mired" | "lerp_points" | "lerp_polar" | "scale" | "discrete";
+
 export type AppInfo = AppInfo_Serialize | AppInfo_Deserialize;
 
 export type AppInfo_Deserialize = {
@@ -288,6 +328,38 @@ export type ColorSample = {
 
 export type ColorSpace = "srgb" | "displayP3" | "adobeRgb" | "rec2020";
 
+/**  Tone curve (P06). Mảng rỗng = identity. */
+export type Curve = Curve_Serialize | Curve_Deserialize;
+
+/**  Mẫu đường cong cho UI (IPC `curve_sample`, REQ-P06-12). */
+export type CurveSamples = {
+	/**  257 giá trị F∘C_rgb∘P tại i/256. */
+	rgb: (number | null)[],
+	r: (number | null)[],
+	g: (number | null)[],
+	b: (number | null)[],
+};
+
+/**  Tone curve (P06). Mảng rỗng = identity. */
+export type Curve_Deserialize = {
+	rgb?: ([(number | null), (number | null)])[],
+	r?: ([(number | null), (number | null)])[],
+	g?: ([(number | null), (number | null)])[],
+	b?: ([(number | null), (number | null)])[],
+	parametric?: Parametric_Deserialize,
+	lift_blacks?: number,
+};
+
+/**  Tone curve (P06). Mảng rỗng = identity. */
+export type Curve_Serialize = {
+	rgb: ([(number | null), (number | null)])[],
+	r: ([(number | null), (number | null)])[],
+	g: ([(number | null), (number | null)])[],
+	b: ([(number | null), (number | null)])[],
+	parametric: Parametric_Serialize,
+	lift_blacks: number,
+};
+
 /**  Reason a develop session entered degraded rendering mode (`dev://degraded`). */
 export type DegradeReason = "gpu_lost" | "cpu_fallback" | "low_memory" | "gpu_switch" | "lut_missing" | "ai_unavailable";
 
@@ -332,6 +404,33 @@ export type DevParamsChanged = {
 	sessionId: string,
 	version: number,
 	source: ChangeSource,
+};
+
+/**  `dev://preview-frame` (`SPEC-F04` `contracts/events.md`). */
+export type DevPreviewFrame = DevPreviewFrame_Serialize | DevPreviewFrame_Deserialize;
+
+/**  `dev://preview-frame` (`SPEC-F04` `contracts/events.md`). */
+export type DevPreviewFrame_Deserialize = {
+	sessionId: string,
+	gen: number,
+	slot?: number | null,
+	w: number,
+	h: number,
+	version: number,
+	level: number,
+	final: boolean,
+};
+
+/**  `dev://preview-frame` (`SPEC-F04` `contracts/events.md`). */
+export type DevPreviewFrame_Serialize = {
+	sessionId: string,
+	gen: number,
+	slot: number | null,
+	w: number,
+	h: number,
+	version: number,
+	level: number,
+	final: boolean,
 };
 
 /**  Emitted as a develop session renders (`dev://render-state`, REQ-P02-16). */
@@ -653,6 +752,22 @@ export type LutRecord_Serialize = {
 
 export type LutSourceFormat = "cube" | "hald_png" | "hald_tiff" | "builtin";
 
+/**  One non-empty ledger category. */
+export type MemoryCategory = {
+	category: string,
+	mb: number,
+	gpu: boolean,
+};
+
+/**  Response of `dev_memory_stats`, in MiB (DEC-162). Holds no paths (REQ-P11-28). */
+export type MemoryStats = {
+	ramUsedMb: number,
+	vramUsedMb: number,
+	byCategory: MemoryCategory[],
+	/**  0 = none, up to 4 = CPU executor (REQ-P11-11). */
+	degradeStep: number,
+};
+
 /**  `contracts/metadata-mapping.md`. */
 export type MetadataPolicy = "all" | "allExceptGps" | "copyrightOnly" | "none";
 
@@ -662,7 +777,60 @@ export type MetadataSpec = {
 
 export type Overwrite = "rename" | "skip" | "ask";
 
+/**  One slider leaf of the catalog (`ParamMeta`). `default` depends on the source kind. */
+export type ParamMeta = ParamMeta_Serialize | ParamMeta_Deserialize;
+
+/**  One slider leaf of the catalog (`ParamMeta`). `default` depends on the source kind. */
+export type ParamMeta_Deserialize = {
+	/**  JSON Pointer, e.g. `/exposure/ev`. */
+	path: string,
+	node: string,
+	default: unknown,
+	neutral: unknown,
+	min?: number | null,
+	max?: number | null,
+	step?: number | null,
+	unit?: string | null,
+	i18n?: string | null,
+	tier: string,
+	amount: AmountRule_Deserialize,
+};
+
+/**  One slider leaf of the catalog (`ParamMeta`). `default` depends on the source kind. */
+export type ParamMeta_Serialize = {
+	/**  JSON Pointer, e.g. `/exposure/ev`. */
+	path: string,
+	node: string,
+	default: unknown,
+	neutral: unknown,
+	min: number | null,
+	max: number | null,
+	step: number | null,
+	unit: string | null,
+	i18n: string | null,
+	tier: string,
+	amount: AmountRule_Serialize,
+};
+
 export type ParamValue = string | number | null;
+
+export type Parametric = Parametric_Serialize | Parametric_Deserialize;
+
+export type Parametric_Deserialize = {
+	highlights?: number,
+	lights?: number,
+	darks?: number,
+	shadows?: number,
+	splits?: [(number | null), (number | null), (number | null)],
+};
+
+export type Parametric_Serialize = {
+	highlights: number,
+	lights: number,
+	darks: number,
+	shadows: number,
+	splits: [(number | null), (number | null), (number | null)],
+};
 
 /**
  *  Params or a patch of them, with the `snake_case` keys of the sidecar. `unknown` in TypeScript:

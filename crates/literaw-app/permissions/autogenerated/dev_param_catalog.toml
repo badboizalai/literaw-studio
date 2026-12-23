@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dev-param-catalog"
+description = "Enables the dev_param_catalog command without any pre-configured scope."
+commands.allow = ["dev_param_catalog"]
+
+[[permission]]
+identifier = "deny-dev-param-catalog"
+description = "Denies the dev_param_catalog command without any pre-configured scope."
+commands.deny = ["dev_param_catalog"]

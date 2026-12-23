@@ -4,6 +4,7 @@ pub mod cfa;
 pub mod color;
 pub mod decoder;
 pub mod handle;
+pub mod hash;
 pub mod iptc;
 pub mod limits;
 pub mod meta;
@@ -14,10 +15,11 @@ pub mod source;
 pub use cfa::{Cfa, copy_active};
 pub use color::{ColorData, DngColor};
 pub use decoder::{DecodeOptions, LibRawDecoder, RawDecoder, RawImage};
+pub use hash::{FastHash, fast_hash, fast_hash_file};
 pub use meta::ImageMeta;
 pub use preview::{EmbeddedPreview, embedded_preview};
 pub use source::{
-    DecodeLimits, FastHash, FileKind, RawError, RawSource, ReadStrategy, SourceInfo, fast_hash,
+    DecodeLimits, FileKind, RawError, RawSource, ReadStrategy, SourceInfo,
     normalize_windows_long_path, sniff,
 };
 

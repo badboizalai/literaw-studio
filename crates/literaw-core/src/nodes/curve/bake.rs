@@ -2,7 +2,7 @@
 
 use super::parametric::ParametricCurve;
 use super::pchip::Pchip;
-use super::{CURVE_CONSTS, CurveConsts, LUT_SIZE};
+use super::{CURVE_CONSTS, CurveConsts, CurveSamples, LUT_SIZE};
 use crate::params::Curve;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -73,6 +73,23 @@ impl CurveResolved {
             }
         }
         lut
+    }
+}
+
+impl CurveResolved {
+    /// 257 mẫu tại i/256 cho UI (REQ-P06-12): cùng `shared`/`channel` với `bake`, không nội suy lại.
+    #[must_use]
+    #[allow(clippy::cast_possible_truncation)]
+    pub fn sample_257(&self) -> CurveSamples {
+        let at = |f: &dyn Fn(f64) -> f64| -> Vec<f32> {
+            (0..=256).map(|i| f(f64::from(i) / 256.0) as f32).collect()
+        };
+        CurveSamples {
+            rgb: at(&|q| self.shared(q)),
+            r: at(&|q| self.eval_channel(0, q)),
+            g: at(&|q| self.eval_channel(1, q)),
+            b: at(&|q| self.eval_channel(2, q)),
+        }
     }
 }
 

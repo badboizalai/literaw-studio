@@ -70,6 +70,15 @@ fn export_cube_roundtrips_and_remove_then_not_found() {
         ErrorCode::NotFound
     );
 
+    // Only `.cube` files may be written: a photo at the chosen path stays untouched.
+    let raw = dir.join("photo.RAF");
+    fs::write(&raw, b"raw").unwrap();
+    assert_eq!(
+        look::export_cube(&lib, &rec.id, &raw).unwrap_err().code,
+        ErrorCode::InvalidArg
+    );
+    assert_eq!(fs::read(&raw).unwrap(), b"raw");
+
     look::remove(&lib, &rec.id).unwrap();
     assert!(look::list(&lib).unwrap().is_empty());
     assert_eq!(

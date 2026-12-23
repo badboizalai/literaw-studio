@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 blake3 = "1"
 bytemuck = { version = "1", features = ["derive"] }
+moxcms = { version = "0.9.3", features = ["options"] }
 serde = { workspace = true }
 thiserror = { workspace = true }
 tracing = "0.1"
@@ -18,7 +19,14 @@ tracing = "0.1"
 workspace = true
 
 [dev-dependencies]
+criterion = "0.8"
+# TC-UNIT-COLOR-023 / TC-GOLD-COLOR-004: independent ICC reference (test only).
+lcms2 = { version = "6.3.0", features = ["static"] }
 proptest = "1"
 # TC-UNIT-PRF-006: parity CPU / color/skin.wgsl.
 naga = { version = "31", features = ["wgsl-in"] }
 wgpu = "31"
+
+[[bench]]
+name = "icc_bake"
+harness = false

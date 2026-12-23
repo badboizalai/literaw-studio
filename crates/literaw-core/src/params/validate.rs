@@ -98,6 +98,14 @@ fn curve(c: &Curve) -> R {
     int("/curve/lift_blacks", c.lift_blacks, 0.0, 100.0)
 }
 
+/// Validates one curve (the `curve` subtree of `DevelopParams`), for `curve_sample` (REQ-P06-12).
+///
+/// # Errors
+/// [`ParamError`] naming the first invalid path.
+pub fn validate_curve(c: &Curve) -> R {
+    curve(c)
+}
+
 impl DevelopParams {
     /// Checks every leaf against `params.schema.json`. Returns the first failing JSON Pointer
     /// (declaration order). Regex `pattern`s and envelope item shapes are not checked here.

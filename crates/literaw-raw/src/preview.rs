@@ -37,7 +37,7 @@ pub fn embedded_preview(
 ) -> Result<Option<EmbeddedPreview>, RawError> {
     let bytes = src.as_bytes();
     let mut handle = LibRawHandle::new(limits, CancellationToken::new())?;
-    handle.open_buffer(bytes)?;
+    handle.open_source(src)?;
     let orientation = flip_to_exif(handle.data().sizes.flip).unwrap_or(1);
 
     // Dimensions come from each JPEG's own header: `thumbs_list` has 0×0 for some formats (CR3).
