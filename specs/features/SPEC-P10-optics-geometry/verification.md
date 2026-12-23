@@ -12,7 +12,7 @@ date:
 | AC-P10-01 | REQ-P10-01 | TC-UNIT-OPT-001 | Một phần (parser + tệp độc xanh; chưa có DB chính thức để đối chiếu số lens, chưa fuzz đủ 1 h, chưa đo ≤ 300 ms) | `cargo test -p literaw-core --test lensdb` (6 pass, Linux, DB tổng hợp); `cargo +nightly fuzz run lensdb_parse` 2 × 300 s, không crash |
 | AC-P10-02 | REQ-P10-02 | TC-INT-OPT-001 | Một phần (bảng EXIF tổng hợp 200 dòng xanh; LENS-SET thật chờ T-P10-14) | `cargo test -p literaw-core --test lens_matcher` (5 pass, Linux); `cargo test -p literaw-app` (`lens_list_filters_by_mount_and_query`) |
 | AC-P10-03 | REQ-P10-03, -04, -05 | TC-UNIT-OPT-002 | Pass (T-P10-07, Linux; R_n/R_n_vig theo Q-P10-01 — xác minh ảnh thật V-P10-Q01 còn chờ) | `cargo test -p literaw-core --test optics_models` (8 pass): eval/deriv 3 mô hình × r × s ∈ {0, ½, 1, 2}, nội suy distortion/TCA 2 mốc (+ khác mô hình ⇒ gần nhất), lưới vignette (f, log2 N, 1/d) thiếu chiều, R_n/R_n_vig, `s_auto` — khớp tham chiếu Python độc lập `tools/ref/lens_models.py` ≤ 1e-6; s = 0 đồng nhất, s = 2 = 2× lệch; `TcaModel::None` (ca = false) kênh trùng nhau |
-| AC-P10-04 | REQ-P10-06 | TC-GOLD-OPT-001 | Chưa chạy | |
+| AC-P10-04 | REQ-P10-06 | TC-GOLD-OPT-001 | Một phần (T-P10-13: SYN-CA tổng hợp ±0,0008, có/không nhiễu, \|k − k_true\| ≤ 1e-4, viền giảm ≥ 70 %; chưa có 10 ảnh G4, chưa nối vào pipeline) | `cargo test -p literaw-core --test autoca` (3 pass, Linux, CPU) |
 | AC-P10-05 | REQ-P10-07 | TC-UNIT-OPT-003 | Pass (T-P10-10, CPU; shader WGSL chỉ parse/validate bằng naga, chưa dispatch GPU) | `cargo test -p literaw-core --test lens_vignette` (6 pass): v = 0 và enabled = 0 bit-identical; v = 1 phẳng hoá ≤ 1 %; v = 2 g = V^(−2) ± 1e-6; g kẹp [1/8, 8] |
 | AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Pass (CPU/tham số; chưa kiểm render) | `cargo test -p literaw-core --test geom_orientation --test geom_crop`; `cargo test -p literaw-app` (`geom_rotate`: 1 entry History mỗi lần) |
 | AC-P10-07 | REQ-P10-10, -11, -12, -17 | TC-UNIT-GEO-002, TC-GOLD-GEO-001 | Một phần (tỉ lệ REQ-12, H/H⁻¹ REQ-10, SYN-GRID CPU REQ-17 xanh; GPU, golden, SSIM preview/export chờ task sau) | `cargo test -p literaw-core --test geom_crop --test geom_frames --test geom_warp` (TC-UNIT-GEO-002; T-P10-11: SYN-GRID méo + phối cảnh + xoay + crop, bilinear/Lanczos-3, ×1 và ×0,5, sai số < 0,3 px; 6 pass, Linux); `H[2][2] = 1` chuẩn hóa ở tọa độ gốc tâm, trước `T_c` |
@@ -39,6 +39,10 @@ Ghi chú T-P10-11 (câu hỏi mở, cần người duyệt):
 - Điểm vượt chân trời (w ≤ 1e-3) không có tọa độ nguồn: CPU lấy tâm ảnh + bật cờ; T-P10-12 phải làm giống để parity.
 - `warp_cpu` trả `out_of_bounds`; chưa nối vào `dev://render-state` (cần CHG F04/P02 như mục 6).
 - `view_to_source_raw`/`singular` trong `geom/map.rs` đổi thành `pub(crate)` (ngoài `Files`).
+
+Ghi chú T-P10-13 (câu hỏi mở):
+- `estimate_tca`/`resolve_tca`/`AutoTcaCache` chưa được gọi từ pipeline: chưa có kho phiên dựng `LensResolved`. Người gọi phải truyền mức clip từng kênh sau WB.
+- "Ưu tiên profile": profile có TCA thì không ước lượng; `lens.ca = false` ⇒ `TcaModel::None`.
 
 Ghi chú T-P10-12 (câu hỏi mở):
 - Hàm đóng gói `GeomMap` → `WarpParamsGpu` đang nằm trong test (`geometry_warp.rs`, `params`) vì `literaw-core` ngoài `Files` và `literaw-gpu` không phụ thuộc ngược core được; phải chuyển vào core khi nối N17 thành `NodeExec`. `h_inv` trong uniform lấy gốc tại tâm O (`T_c⁻¹·H⁻¹·T_c`), khác `GeomMap::h_inv` (px).
