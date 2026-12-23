@@ -69,7 +69,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **DoD:**
   - [ ] DoD chung
   - [ ] `prefers-reduced-motion` → chuyển tức thì
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #280) — component `EmbeddedCrossfade.svelte` + vitest 5/5; TC-E2E-PYR-001 mới ở mức component, E2E trình duyệt thật chưa chạy
 
 ## T-P11-06 — `MemoryBudget` + `MemoryLedger` + `MachineInfo`
 - **Refs:** REQ-P11-10, AC-P11-08, IMP-PIPE-010, NFR-018

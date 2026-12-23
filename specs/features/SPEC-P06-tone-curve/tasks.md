@@ -89,7 +89,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-CRV-001 (A→B→A trúng cache; đổi splits khi parametric = 0 ⇒ cùng khóa)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #278)
 
 ## T-P06-09 — `lerp_points` (Amount) cho SPEC-L01
 - **Refs:** REQ-P06-11, AC-P06-09, plan §2.8, FR-119
@@ -99,7 +99,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-CRV-005 (t = 0/0,5/1/2; ≤ 16 điểm; không giảm)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #283)
 
 ## T-P06-10 — IPC `curve_sample` (tauri-specta) + bench
 - **Refs:** REQ-P06-12, AC-P06-10

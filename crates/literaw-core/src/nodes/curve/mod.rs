@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 use crate::params::Curve;
 
 pub mod bake;
+pub mod key;
+pub mod lerp;
 pub mod node;
 pub mod parametric;
 pub mod pchip;
