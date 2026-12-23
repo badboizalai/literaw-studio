@@ -26,6 +26,7 @@ fn main() {
         "dev_history_goto",
         "dev_color_sample",
         "dev_memory_stats",
+        "dev_param_catalog",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");

@@ -68,6 +68,13 @@
       "args": [
         "sessionId"
       ],
+      "name": "dev_param_catalog",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId"
+      ],
       "name": "dev_redo",
       "returns": true
     },

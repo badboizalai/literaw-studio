@@ -129,6 +129,13 @@ export const commands = {
 	 */
 	devResetParams: (sessionId: string, scope: ResetScopeDto, path: string | null, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("dev_reset_params", { sessionId, scope, path }, options)),
 	/**
+	 * Slider catalog for the session's source kind (REQ-P02-21).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open.
+	 */
+	devParamCatalog: (sessionId: string, options?: InvokeOptions) => typedError<ParamMeta_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("dev_param_catalog", { sessionId }, options)),
+	/**
 	 * # Errors
 	 * `E_NOT_FOUND` if the session is not open, else see [`EditSession::undo`].
 	 */
@@ -221,6 +228,24 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**
+ *  Preset Amount interpolation rule (`x-literaw.amount`, REQ-P02-42, CHG-007).
+ *  Legacy `"none"` deserializes as [`AmountRule::Discrete`] and serializes back as `"discrete"`.
+ */
+export type AmountRule = AmountRule_Serialize | AmountRule_Deserialize;
+
+/**
+ *  Preset Amount interpolation rule (`x-literaw.amount`, REQ-P02-42, CHG-007).
+ *  Legacy `"none"` deserializes as [`AmountRule::Discrete`] and serializes back as `"discrete"`.
+ */
+export type AmountRule_Deserialize = "lerp" | "lerp_mired" | "lerp_points" | "lerp_polar" | "scale" | "discrete" | "none";
+
+/**
+ *  Preset Amount interpolation rule (`x-literaw.amount`, REQ-P02-42, CHG-007).
+ *  Legacy `"none"` deserializes as [`AmountRule::Discrete`] and serializes back as `"discrete"`.
+ */
+export type AmountRule_Serialize = "lerp" | "lerp_mired" | "lerp_points" | "lerp_polar" | "scale" | "discrete";
+
 export type AppInfo = AppInfo_Serialize | AppInfo_Deserialize;
 
 export type AppInfo_Deserialize = {
@@ -740,6 +765,41 @@ export type MetadataSpec = {
 };
 
 export type Overwrite = "rename" | "skip" | "ask";
+
+/**  One slider leaf of the catalog (`ParamMeta`). `default` depends on the source kind. */
+export type ParamMeta = ParamMeta_Serialize | ParamMeta_Deserialize;
+
+/**  One slider leaf of the catalog (`ParamMeta`). `default` depends on the source kind. */
+export type ParamMeta_Deserialize = {
+	/**  JSON Pointer, e.g. `/exposure/ev`. */
+	path: string,
+	node: string,
+	default: unknown,
+	neutral: unknown,
+	min?: number | null,
+	max?: number | null,
+	step?: number | null,
+	unit?: string | null,
+	i18n?: string | null,
+	tier: string,
+	amount: AmountRule_Deserialize,
+};
+
+/**  One slider leaf of the catalog (`ParamMeta`). `default` depends on the source kind. */
+export type ParamMeta_Serialize = {
+	/**  JSON Pointer, e.g. `/exposure/ev`. */
+	path: string,
+	node: string,
+	default: unknown,
+	neutral: unknown,
+	min: number | null,
+	max: number | null,
+	step: number | null,
+	unit: string | null,
+	i18n: string | null,
+	tier: string,
+	amount: AmountRule_Serialize,
+};
 
 export type ParamValue = string | number | null;
 

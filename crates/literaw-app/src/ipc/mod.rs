@@ -34,6 +34,7 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::session::commands::dev_get_params,
         crate::session::commands::dev_set_params,
         crate::session::commands::dev_reset_params,
+        crate::session::commands::dev_param_catalog,
         crate::session::history_commands::dev_undo,
         crate::session::history_commands::dev_redo,
         crate::session::history_commands::dev_history_list,

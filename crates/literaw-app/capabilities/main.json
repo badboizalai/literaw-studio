@@ -29,6 +29,7 @@
     "allow-dev-history-list",
     "allow-dev-history-goto",
     "allow-dev-color-sample",
-    "allow-dev-memory-stats"
+    "allow-dev-memory-stats",
+    "allow-dev-param-catalog"
   ]
 }
