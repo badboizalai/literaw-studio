@@ -119,7 +119,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=test-writer
 - **Test trước:** TC-GOLD-DET-001, TC-GOLD-DET-002, TC-INT-PIPE-019
 - **DoD:** DoD chung + test "Test trước" xanh; baseline Imaging ký.
-- **Trạng thái:** In Progress (một phần: std sắc độ chờ CHG-0047, baseline chờ Imaging ký)
+- **Trạng thái:** In Progress (PR #347; một phần: std sắc độ chờ CHG-0047, baseline chờ Imaging ký)
 
 ## T-P09-12 — Spike S-P09-1: chốt hằng số (k_Y, k_C, g, h, r, τ, t, LEVEL_NOISE_FACTOR)
 - **Refs:** Q-P09-05, plan §6
