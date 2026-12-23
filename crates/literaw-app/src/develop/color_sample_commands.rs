@@ -12,8 +12,9 @@ use literaw_core::graph::{CacheEntry, CachePayload, NodeExec, NodeId, NodeInput,
 use literaw_core::nodes::curve::node::CurveNode;
 use literaw_core::nodes::demosaic::Quality;
 use literaw_core::nodes::hsl::bands::{BandCenters, HSL_CONSTS, band_weights, chroma_gate};
+use literaw_core::nodes::hsl::tat::{HslChannel, hsl_tat_patch as tat_patch};
 use literaw_core::params::DevelopParams;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::State;
 use tokio_util::sync::CancellationToken;
@@ -21,11 +22,12 @@ use tokio_util::sync::CancellationToken;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::guard::ipc_guard_with_request;
 use crate::ipc::version::SessionRegistry;
+use crate::session::commands::ParamsJson;
 
 const MAX_RADIUS: u8 = 8;
 
 /// Response of `dev_color_sample` (contract `hsl_grading.schema.json`).
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ColorSample {
     /// (L, C, h°).
@@ -93,6 +95,32 @@ pub async fn dev_color_sample(
             .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?;
         let params = DevelopParams::from_sparse_json(&resp.params.0, resp.source_kind)?;
         sample(&frame, &params, x, y, radius)
+    })
+    .await
+}
+
+/// `hsl_tat_patch` (REQ-P07-11): JSON Merge Patch for a TAT drag of `delta` on `channel`, weighted by
+/// the sample's band weights and applied to the session's current HSL.
+///
+/// # Errors
+/// `E_NOT_FOUND` if the session is not open.
+#[tauri::command]
+pub async fn hsl_tat_patch(
+    sessions: State<'_, SessionRegistry>,
+    session_id: String,
+    sample: ColorSample,
+    channel: HslChannel,
+    delta: i16,
+) -> Result<ParamsJson, IpcError> {
+    ipc_guard_with_request("hsl_tat_patch", &(&session_id, channel, delta), || async {
+        let resp = sessions.get(&session_id)?.params();
+        let params = DevelopParams::from_sparse_json(&resp.params.0, resp.source_kind)?;
+        Ok::<_, IpcError>(ParamsJson(tat_patch(
+            &sample.band_weights.map(f64::from),
+            channel,
+            delta,
+            &params.hsl,
+        )))
     })
     .await
 }

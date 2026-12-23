@@ -164,6 +164,14 @@ export const commands = {
 	 */
 	devColorSample: (sessionId: string, x: number | null, y: number | null, radius: number, options?: InvokeOptions) => typedError<ColorSample, IpcError_Serialize>(__TAURI_INVOKE("dev_color_sample", { sessionId, x, y, radius }, options)),
 	/**
+	 * `hsl_tat_patch` (REQ-P07-11): JSON Merge Patch for a TAT drag of `delta` on `channel`, weighted by
+	 * the sample's band weights and applied to the session's current HSL.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open.
+	 */
+	hslTatPatch: (sessionId: string, sample: ColorSample, channel: HslChannel, delta: number, options?: InvokeOptions) => typedError<ParamsJson, IpcError_Serialize>(__TAURI_INVOKE("hsl_tat_patch", { sessionId, sample, channel, delta }, options)),
+	/**
 	 * Memory booked in the ledger, for diagnostics (REQ-P11-28).
 	 * 
 	 * # Errors
@@ -567,6 +575,9 @@ export type HistoryStepResult_Serialize = {
 	paramsVersion: number,
 	labelKey: string | null,
 };
+
+/**  Kênh TAT: hue, saturation, luminance. */
+export type HslChannel = "h" | "s" | "l";
 
 export type IpcError = IpcError_Serialize | IpcError_Deserialize;
 

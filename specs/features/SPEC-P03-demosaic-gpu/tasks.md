@@ -167,7 +167,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** so oracle colour-demosaicing Menon2007 trên GT-24 (CPSNR chênh ≤ 0.2 dB — kiểm hiểu đúng bài báo), TC-GOLD-DEMOS-001 (HQ ≥ RCD + 0.3 dB), TC-GOLD-DEMOS-003 (HQ)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Blocked
+- **Trạng thái:** In Progress (PR #311) — kernel CPU và nối N04 xong; còn mở (`verification.md` §6): chưa chạy oracle `colour-demosaicing`, HQ ≥ RCD + 0.3 dB chờ GT-24 (T-P03-03), false color HQ trên Siemens star/zone plate > 1.5
 
 ## T-P03-16 — HQ-Bayer GPU + parity + tile 768/1024
 - **Refs:** REQ-P03-05, REQ-P03-07, REQ-P03-11, IMP-GPU-006

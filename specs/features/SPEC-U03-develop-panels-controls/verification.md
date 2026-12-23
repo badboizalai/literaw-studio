@@ -11,9 +11,9 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-U03-01 | REQ-U03-01, -02, -03 | TC-UNIT-DEVUI-001, TC-UNIT-DEVUI-002 | Một phần: TC-UNIT-DEVUI-002 xanh (T-U03-04: `vitest run` plugin 123/123); TC-UNIT-DEVUI-001 chưa (T-U03-01) | `tools/eslint-plugin-literaw/tests/no-param-literal.test.ts` (PR #164) |
+| AC-U03-01 | REQ-U03-01, -02, -03 | TC-UNIT-DEVUI-001, TC-UNIT-DEVUI-002 | Xanh ở chế độ cảnh báo: TC-UNIT-DEVUI-001/002 (`vitest run tests/develop/coverage.test.ts` 7/7); lint literal (T-U03-04: 123/123). Tồn đọng: `/curve/{rgb,r,g,b}` chưa có trong catalog (§6) | `ui/tests/develop/coverage.test.ts`; `tools/eslint-plugin-literaw/tests/no-param-literal.test.ts` (PR #164) |
 | AC-U03-02 | REQ-U03-01 | TC-UNIT-DEVUI-003 | Chưa chạy | |
-| AC-U03-03 | REQ-U03-04, -05 | TC-UNIT-UI-002, TC-UNIT-DEVUI-004, TC-PERF-DEVUI-001 | Chưa chạy | |
+| AC-U03-03 | REQ-U03-04, -05 | TC-UNIT-UI-002, TC-UNIT-DEVUI-004, TC-PERF-DEVUI-001 | Một phần: TC-UNIT-UI-002, TC-UNIT-DEVUI-004 xanh; TC-PERF-DEVUI-001 mới đo input→IPC trên jsdom (§2), long task chưa đo | `ui/tests/develop/commit.test.ts`; `ui/bench/develop/commit.bench.ts` |
 | AC-U03-04 | REQ-U03-05 | TC-PERF-DEVUI-002, TC-PERF-PIPE-002 | Chưa chạy | |
 | AC-U03-05 | REQ-U03-06, -11 | TC-UNIT-UI-001, TC-UNIT-DEVUI-005 | Chưa chạy | |
 | AC-U03-06 | REQ-U03-07 | TC-UNIT-UI-001, TC-UNIT-DEVUI-006 | Chưa chạy | |
@@ -31,10 +31,10 @@ date:
 | AC-U03-18 | REQ-U03-27 | TC-UNIT-DEVUI-018, TC-E2E-DEVUI-006 | Chưa chạy | |
 | AC-U03-19 | REQ-U03-28, -29 | TC-UNIT-DEVUI-019, TC-E2E-003, TC-E2E-021 | Chưa chạy | |
 | AC-U03-20 | REQ-U03-30 | TC-UNIT-DEVUI-020, TC-UNIT-TIP-008 | Chưa chạy | |
-| AC-U03-21 | REQ-U03-31 | TC-UNIT-DEVUI-021, TC-PERF-DEVUI-003 | Chưa chạy | |
+| AC-U03-21 | REQ-U03-31 | TC-UNIT-DEVUI-021, TC-PERF-DEVUI-003 | Một phần: TC-UNIT-DEVUI-021 xanh; TC-PERF-DEVUI-003 mới đo trên jsdom (§2) | `ui/tests/develop/paramStore.test.ts`; `ui/bench/develop/commit.bench.ts` |
 | AC-U03-22 | REQ-U03-32 | TC-E2E-DEVUI-007, TC-E2E-014 | Chưa chạy | |
 | AC-U03-23 | REQ-U03-33 | TC-UNIT-DEVUI-022 | Chưa chạy | |
-| AC-U03-24 | REQ-U03-34 | TC-UNIT-DEVUI-023 | Chưa chạy | |
+| AC-U03-24 | REQ-U03-34 | TC-UNIT-DEVUI-023 | Một phần: TC-UNIT-DEVUI-023 xanh; long task chưa đo trên WebView2 | `ui/tests/develop/commit.test.ts` |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-DEVUI-001…023, TC-UNIT-HIST-001, TC-UNIT-CRV-001, TC-E2E-DEVUI-001…007, TC-PERF-DEVUI-001…004.
 
@@ -42,6 +42,8 @@ date:
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
 | Spike T-U03-02: 120 slider, input→IPC | (tham khảo) | | Tier C | |
+| Bench T-U03-02 (tham khảo): input → IPC, 120 control, mock IPC | ≤ 4 ms p95 | p50 0,060 / p95 0,110 / max 0,437 ms (n = 1000), không tính chờ rAF | jsdom, WSL2, Ryzen 9 9950X3D | Đạt trên mock |
+| Bench T-U03-02 (tham khảo): undo 30 trường → 120 control | ≤ 16 ms p95 | p50 0,245 / p95 0,419 / max 0,889 ms (n = 100), không layout/paint | jsdom, WSL2, Ryzen 9 9950X3D | Đạt trên mock |
 | Slider → present p95 | ≤ 16 / 33 / 60 ms (A/B/C) | | Tier A/B/C | |
 | Input → IPC p95 | ≤ 4 ms | | Tier B | |
 | Khung nhận → present p95 | ≤ 6 ms | | Tier B | |
@@ -61,6 +63,8 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-U03-01…09 đã đóng bởi CHG-0022 (spec §9). Theo dõi: bật `DEVUI_COVERAGE_STRICT=1` khi P05–P10 Done i18n (T-U03-16); `dev_get_histogram`/`dev_get_pixel_info` chưa có task core (spec §8, chờ P11); `Alt` xem mặt nạ Masking chờ CHG F04 do P09 mở (Q-U03-07); phản hồi beta về cuộn chuột đổi giá trị (Q-U03-04).
+- T-U03-01: kiểm phủ báo `extra` = `/curve/{rgb,r,g,b}` vì schema P02 không có `x-literaw.neutral` cho các lá này nên `param_catalog` bỏ qua; `DEVUI_COVERAGE_STRICT=1` sẽ fail tới khi core bổ sung (trước T-U03-16).
+- T-U03-02: spike 120 slider trên WebView2 Tier C **chưa đo** (không có máy Tier C); số ở §2 là jsdom, không thay cho spike. Core chỉ gộp History khi hai patch cách nhau ≤ 800 ms (`COALESCE_WINDOW`), nên một lần kéo dừng tay lâu hơn sẽ thành 2 bước, lệch REQ-U03-04; cần chủ P13 quyết định.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___

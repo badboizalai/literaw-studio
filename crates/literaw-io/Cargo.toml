@@ -19,6 +19,8 @@ schemars = { workspace = true }
 serde_json = { workspace = true }
 specta = { workspace = true }
 thiserror = { workspace = true }
+# Same version and features as literaw-raw, so one libjpeg-turbo build (DEC-051).
+turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
 tracing = "0.1"
 kamadak-exif = "0.6"
 # `bundled`: no system SQLite on Windows.
@@ -29,6 +31,10 @@ windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
 
 [[bench]]
 name = "sidecar"
+harness = false
+
+[[bench]]
+name = "encode_jpeg"
 harness = false
 
 [dev-dependencies]

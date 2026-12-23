@@ -42,19 +42,19 @@
       "name_camera_matrix": {
         "label": "Ma trận máy ảnh",
         "tooltip_short": "Màu nền trực tiếp từ ma trận hiệu chuẩn DNG của máy ảnh, không áp LUT.",
-        "tooltip_long": "Dùng trực tiếp ma trận hiệu chuẩn màu DNG gốc của thân máy mà không áp thêm bảng màu LUT. Khi nào dùng: Khi muốn màu gốc trung thực nhất để tự chỉnh tay hoặc so sánh trước khi áp hồ sơ màu khác. Lưu ý: Có thể kém nịnh mắt hơn hồ sơ chân dung trên một số thân máy.",
+        "tooltip_long": "Dùng trực tiếp ma trận hiệu chuẩn màu DNG gốc của thân máy mà không áp thêm bảng màu LUT. Khi nào dùng: Khi muốn màu gốc trung thực nhất để tự chỉnh tay hoặc so sánh trước khi áp hồ sơ màu khác. Giá trị thường dùng: Cường độ hồ sơ 100%. Lưu ý: Có thể kém nịnh mắt hơn hồ sơ chân dung trên một số thân máy.",
         "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
       },
       "name_vn_neutral": {
         "label": "Trung tính VN",
         "tooltip_short": "Hồ sơ màu trung tính mặc định cho chân dung, giữ tông da tự nhiên và chuẩn màu.",
-        "tooltip_long": "Hồ sơ màu mặc định tối ưu cho chân dung, giữ tông da tự nhiên, cân bằng màu chính xác và chuyển sáng mượt. Khi nào dùng: Lựa chọn nền cho đa số ảnh chân dung, sự kiện và ảnh hằng ngày. Lưu ý: Có thể điều chỉnh Cường độ hồ sơ (0–200%) nếu muốn màu nhẹ hoặc đậm hơn.",
+        "tooltip_long": "Hồ sơ màu mặc định tối ưu cho chân dung, giữ tông da tự nhiên, cân bằng màu chính xác và chuyển sáng mượt. Khi nào dùng: Lựa chọn nền cho đa số ảnh chân dung, sự kiện và ảnh hằng ngày. Giá trị thường dùng: Cường độ hồ sơ 100%. Lưu ý: Có thể điều chỉnh Cường độ hồ sơ (0–200%) nếu muốn màu nhẹ hoặc đậm hơn.",
         "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
       },
       "name_vn_portrait_soft": {
         "label": "Chân dung dịu VN",
         "tooltip_short": "Hồ sơ chân dung dịu nhẹ, làm mềm chuyển sắc da và giảm gắt ở vùng sáng.",
-        "tooltip_long": "Hồ sơ chân dung làm mềm chuyển sắc da, giảm độ gắt ở vùng sáng mạnh và giữ sắc thái nhẹ nhàng. Khi nào dùng: Chụp chân dung ngoài trời nắng gắt, áo dài, ảnh cưới hoặc khi muốn làn da mịn màng hơn. Lưu ý: Có thể giảm độ tương phản nhẹ ở hậu cảnh.",
+        "tooltip_long": "Hồ sơ chân dung làm mềm chuyển sắc da, giảm độ gắt ở vùng sáng mạnh và giữ sắc thái nhẹ nhàng. Khi nào dùng: Chụp chân dung ngoài trời nắng gắt, áo dài, ảnh cưới hoặc khi muốn làn da mịn màng hơn. Giá trị thường dùng: Cường độ hồ sơ 100%. Lưu ý: Có thể giảm độ tương phản nhẹ ở hậu cảnh.",
         "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
       },
       "lut": {
@@ -87,78 +87,78 @@
         "label": "Phơi sáng",
         "tooltip_short": "Làm cả ảnh sáng hoặc tối hơn. Mỗi 1.0 bằng một stop.",
         "tooltip_long": "Đổi độ sáng tổng thể của ảnh, tính bằng stop (EV). Khi nào dùng: Ảnh chụp thiếu hoặc thừa sáng; làm tone sáng trong trẻo kiểu Hàn/Nhật. Giá trị thường dùng: −1.0 đến +1.0; tone sáng thường +0.3 đến +0.7. Lưu ý: Tăng nhiều dễ cháy vùng sáng; hãy bật cảnh báo cháy và chỉnh cùng Vùng sáng.",
-        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
       },
       "contrast": {
         "label": "Tương phản",
         "tooltip_short": "Tăng làm sáng-tối cách xa nhau, giảm làm ảnh phẳng mềm.",
         "tooltip_long": "Điều chỉnh khoảng cách giữa vùng sáng và vùng tối quanh mức xám trung bình. Khi nào dùng: Muốn ảnh nổi khối hơn, hoặc phẳng mềm kiểu kem/pastel. Giá trị thường dùng: Tone kem/Hàn −10 đến −25; phóng sự +10 đến +25. Lưu ý: Tăng nhiều làm da mất chi tiết và tăng bão hòa giả; dùng Đường cong cho kiểm soát tốt hơn.",
-        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
       },
       "highlights": {
         "label": "Vùng sáng",
         "tooltip_short": "Kéo xuống để lấy lại chi tiết ở vùng sáng như trời, áo trắng.",
         "tooltip_long": "Chỉ điều chỉnh các vùng sáng, ít ảnh hưởng vùng tối. Khi nào dùng: Cứu trời cháy, áo cưới trắng, da bị bóng. Giá trị thường dùng: −20 đến −80 cho ảnh nắng; tone kem −30 đến −45. Lưu ý: Kéo quá thấp làm ảnh xám đục và mất sinh động; cân bằng với Điểm trắng.",
-        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
       },
       "shadows": {
         "label": "Vùng tối",
         "tooltip_short": "Kéo lên để làm sáng vùng tối, lấy lại chi tiết.",
         "tooltip_long": "Chỉ điều chỉnh các vùng tối, ít ảnh hưởng vùng sáng. Khi nào dùng: Mặt bị tối do ngược sáng, ảnh trong nhà thiếu sáng. Giá trị thường dùng: +20 đến +60; tone sáng pastel +30 đến +40. Lưu ý: Kéo cao làm tăng nhiễu và ảnh phẳng; hãy giữ một ít vùng tối thật để có chiều sâu.",
-        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
       },
       "whites": {
         "label": "Điểm trắng",
         "tooltip_short": "Đặt mức sáng nhất của ảnh; kéo lên cho ảnh bừng sáng.",
         "tooltip_long": "Xác định ngưỡng \"trắng nhất\" của ảnh, ảnh hưởng vùng sáng nhất. Khi nào dùng: Làm ảnh bừng sáng hoặc kéo lại phần bị cháy nhẹ. Giá trị thường dùng: −20 đến +30. Tone kem thường −5 đến −15. Lưu ý: Kéo quá cao làm cháy; nhìn Histogram và cảnh báo cháy.",
-        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
       },
       "blacks": {
         "label": "Điểm đen",
         "tooltip_short": "Đặt mức tối nhất; kéo lên tạo hiệu ứng mờ phim (fade).",
         "tooltip_long": "Xác định ngưỡng \"đen nhất\", ảnh hưởng các vùng tối nhất. Khi nào dùng: Muốn đen sâu cho ảnh rõ nét, hoặc nâng đen cho look phim. Giá trị thường dùng: −30 đến +10 cho ảnh bình thường; look phim +15 đến +30. Lưu ý: Kéo thấp làm mất chi tiết tóc, vest đen; kéo cao quá làm ảnh bạc.",
-        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
       },
       "texture": {
         "label": "Kết cấu",
         "tooltip_short": "Làm rõ hoặc làm mềm chi tiết nhỏ như vân da, vải, lá.",
         "tooltip_long": "Tác động lên chi tiết kích thước nhỏ nhưng giữ cạnh lớn. Khi nào dùng: Giảm âm để da mịn tự nhiên; tăng cho phong cảnh, vải, gỗ. Giá trị thường dùng: Da −10 đến −25; phong cảnh +15 đến +30. Lưu ý: Giảm quá thấp làm da như nhựa; không dùng âm cho cả ảnh nếu có tóc, mắt.",
-        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
       },
       "clarity": {
         "label": "Độ rõ",
         "tooltip_short": "Tăng hoặc giảm tương phản vùng giữa, làm ảnh \"chắc\" hoặc mềm.",
         "tooltip_long": "Tương phản cục bộ ở các chi tiết cỡ vừa. Khi nào dùng: Ảnh phong cảnh, street cần chắc; chân dung cần mềm. Giá trị thường dùng: Chân dung −5 đến −15; phong cảnh +10 đến +25. Lưu ý: Tăng mạnh gây viền sáng (halo) quanh vật thể và làm da sần.",
-        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
       },
       "dehaze": {
         "label": "Khử mù",
         "tooltip_short": "Giảm sương mù, hoặc thêm sương để ảnh mơ màng.",
         "tooltip_long": "Loại bỏ hoặc thêm lớp sương, tăng độ tương phản và bão hòa vùng xa. Khi nào dùng: Ảnh núi sương, biển mờ; hoặc kéo âm tạo glow mơ màng. Giá trị thường dùng: +10 đến +30 khử sương; −10 đến −25 tạo mơ màng. Lưu ý: Tăng cao làm tối và nhiễu trời; da dễ bị đậm màu.",
-        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
       },
       "vibrance": {
         "label": "Độ rực",
         "tooltip_short": "Tăng màu nhạt, ít động tới màu da.",
         "tooltip_long": "Tăng bão hòa thông minh: ưu tiên màu nhạt, bảo vệ tông da. Khi nào dùng: Ảnh chân dung cần màu tươi hơn mà da vẫn tự nhiên. Giá trị thường dùng: +10 đến +30. Lưu ý: Khác Bão hòa: ít gây cháy màu da nhưng quá cao vẫn làm ảnh giả.",
-        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
       },
       "saturation": {
         "label": "Bão hòa",
         "tooltip_short": "Tăng/giảm độ đậm của mọi màu như nhau.",
         "tooltip_long": "Đổi cường độ của tất cả màu cùng lúc. Khi nào dùng: Làm ảnh pastel nhạt hoặc ảnh rực rỡ lễ hội. Giá trị thường dùng: Pastel −10 đến −25; Tết/áo dài +10 đến +20. Lưu ý: Tăng làm da ra cam đậm; giảm chung mất hồng hào.",
-        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
       },
       "auto": {
         "label": "Tự động",
         "tooltip_short": "Máy tự đề xuất phơi sáng và tông cho ảnh này.",
         "tooltip_long": "Phân tích ảnh rồi đặt các thanh cơ bản ở mức hợp lý. Khi nào dùng: Bắt đầu nhanh với ảnh bình thường. Giá trị thường dùng: Dùng rồi chỉnh tinh thêm bằng tay. Lưu ý: Có thể làm sáng quá với ảnh cố tình tối.",
-        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
       },
       "wb_mode": {
         "label": "Chế độ cân bằng trắng",
         "tooltip_short": "Chọn cách đặt cân bằng trắng: Theo máy, Tự động, Tùy chỉnh hoặc Ống hút.",
-        "tooltip_long": "Chuyển giữa cân bằng trắng gốc của máy ảnh (Theo máy), ước lượng Tự động, chỉnh tay (Tùy chỉnh) hoặc lấy mẫu trực tiếp từ ảnh (Ống hút). Khi nào dùng: Bắt đầu với Theo máy hoặc Tự động, sau đó tinh chỉnh Nhiệt độ màu và Sắc độ. Lưu ý: Đổi chế độ sẽ cập nhật lại thanh Nhiệt độ màu và Sắc độ.",
+        "tooltip_long": "Chuyển giữa cân bằng trắng gốc của máy ảnh (Theo máy), ước lượng Tự động, chỉnh tay (Tùy chỉnh) hoặc lấy mẫu trực tiếp từ ảnh (Ống hút). Khi nào dùng: Bắt đầu với Theo máy hoặc Tự động, sau đó tinh chỉnh Nhiệt độ màu và Sắc độ. Giá trị thường dùng: Theo máy hoặc Tự động. Lưu ý: Đổi chế độ sẽ cập nhật lại thanh Nhiệt độ màu và Sắc độ.",
         "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
       },
       "highlight_recovery": {
@@ -170,13 +170,13 @@
       "tone_method": {
         "label": "Phương pháp xử lý tông",
         "tooltip_short": "Chọn thuật toán cho Vùng sáng/Vùng tối: Tự động, Dẫn hướng hoặc LLF.",
-        "tooltip_long": "Quyết định cách tính tương phản cục bộ cho thanh Vùng sáng và Vùng tối: Tự động, Bộ lọc dẫn hướng (Guided) hoặc Local Laplacian (LLF). Khi nào dùng: Giữ Tự động cho đa số ảnh; chọn LLF khi cần chuyển sắc cục bộ mượt nhất trên ảnh ngược sáng mạnh. Lưu ý: LLF tốn thời gian xử lý và bộ nhớ GPU hơn Bộ lọc dẫn hướng.",
+        "tooltip_long": "Quyết định cách tính tương phản cục bộ cho thanh Vùng sáng và Vùng tối: Tự động, Bộ lọc dẫn hướng (Guided) hoặc Local Laplacian (LLF). Khi nào dùng: Giữ Tự động cho đa số ảnh; chọn LLF khi cần chuyển sắc cục bộ mượt nhất trên ảnh ngược sáng mạnh. Giá trị thường dùng: Tự động cho đa số ảnh. Lưu ý: LLF tốn thời gian xử lý và bộ nhớ GPU hơn Bộ lọc dẫn hướng.",
         "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
       },
       "texture_skin_protect": {
         "label": "Bảo vệ da khi tăng Kết cấu",
         "tooltip_short": "Giảm một nửa độ sần trên vùng da khi tăng Kết cấu/Độ rõ.",
-        "tooltip_long": "Giảm một nửa độ sần khi tăng Kết cấu/Độ rõ trên vùng da; không ảnh hưởng khi làm mịn. Khi nào dùng: Bật mặc định cho ảnh chân dung để tăng chi tiết quần áo, hậu cảnh mà không làm thô da mặt. Lưu ý: Khi kéo âm Kết cấu hoặc Độ rõ để làm mịn, tùy chọn này không làm giảm tác dụng.",
+        "tooltip_long": "Giảm một nửa độ sần khi tăng Kết cấu/Độ rõ trên vùng da; không ảnh hưởng khi làm mịn. Khi nào dùng: Bật mặc định cho ảnh chân dung để tăng chi tiết quần áo, hậu cảnh mà không làm thô da mặt. Giá trị thường dùng: Bật với ảnh chân dung. Lưu ý: Khi kéo âm Kết cấu hoặc Độ rõ để làm mịn, tùy chọn này không làm giảm tác dụng.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       }
     },
@@ -184,49 +184,49 @@
       "picker": {
         "label": "Ống hút cân bằng trắng",
         "tooltip_short": "Bấm vào vùng trắng hoặc xám trung tính trong ảnh để cân bằng trắng.",
-        "tooltip_long": "Lấy mẫu màu tại điểm bạn bấm trên ảnh để tính lại Nhiệt độ màu và Sắc độ sao cho vùng đó trở thành trung tính. Khi nào dùng: Ảnh bị ám vàng, ám xanh và có vật trắng hoặc xám không bị cháy sáng. Lưu ý: Tránh bấm vào vùng cháy trắng; bấm phím Esc để hủy chế độ ống hút.",
+        "tooltip_long": "Lấy mẫu màu tại điểm bạn bấm trên ảnh để tính lại Nhiệt độ màu và Sắc độ sao cho vùng đó trở thành trung tính. Khi nào dùng: Ảnh bị ám vàng, ám xanh và có vật trắng hoặc xám không bị cháy sáng. Giá trị thường dùng: Một lần bấm vào vùng xám trung tính. Lưu ý: Tránh bấm vào vùng cháy trắng; bấm phím Esc để hủy chế độ ống hút.",
         "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
       },
       "preset_daylight": {
         "label": "Ánh sáng ban ngày",
         "tooltip_short": "Đặt cân bằng trắng cho trời nắng ban ngày (5500 K, Sắc độ 0).",
-        "tooltip_long": "Preset cân bằng trắng chuẩn cho ánh sáng mặt trời trực tiếp ban ngày ở 5500 K và Sắc độ 0. Khi nào dùng: Chụp ngoài trời nắng đẹp hoặc muốn giữ ánh nắng tự nhiên không bị máy tự chỉnh quá lạnh. Lưu ý: Có thể tinh chỉnh thêm Nhiệt độ màu sau khi chọn preset.",
+        "tooltip_long": "Preset cân bằng trắng chuẩn cho ánh sáng mặt trời trực tiếp ban ngày ở 5500 K và Sắc độ 0. Khi nào dùng: Chụp ngoài trời nắng đẹp hoặc muốn giữ ánh nắng tự nhiên không bị máy tự chỉnh quá lạnh. Giá trị thường dùng: 5500 K, Sắc độ 0. Lưu ý: Có thể tinh chỉnh thêm Nhiệt độ màu sau khi chọn preset.",
         "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
       },
       "preset_cloudy": {
         "label": "Trời nhiều mây",
         "tooltip_short": "Làm ấm ảnh chụp dưới trời nhiều mây (6500 K, Sắc độ +10).",
-        "tooltip_long": "Preset cân bằng trắng ở 6500 K và Sắc độ +10 để bù lại ánh sáng hơi xanh của bầu trời nhiều mây. Khi nào dùng: Chụp ngoài trời âm u, râm mát hoặc muốn da ấm áp hơn. Lưu ý: Nếu ảnh vốn đã ấm, preset này có thể làm ảnh ngả vàng quá mức.",
+        "tooltip_long": "Preset cân bằng trắng ở 6500 K và Sắc độ +10 để bù lại ánh sáng hơi xanh của bầu trời nhiều mây. Khi nào dùng: Chụp ngoài trời âm u, râm mát hoặc muốn da ấm áp hơn. Giá trị thường dùng: 6500 K, Sắc độ +10. Lưu ý: Nếu ảnh vốn đã ấm, preset này có thể làm ảnh ngả vàng quá mức.",
         "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
       },
       "preset_shade": {
         "label": "Bóng râm",
         "tooltip_short": "Bù ánh sáng xanh trong bóng râm sâu (7500 K, Sắc độ +10).",
-        "tooltip_long": "Preset cân bằng trắng ở 7500 K và Sắc độ +10 cho chủ thể đứng trong bóng râm dưới bầu trời xanh. Khi nào dùng: Chân dung trong bóng râm bị ám xanh lạnh. Lưu ý: Không nên dùng cho vùng có nắng trực tiếp vì sẽ làm vùng nắng bị vàng gắt.",
+        "tooltip_long": "Preset cân bằng trắng ở 7500 K và Sắc độ +10 cho chủ thể đứng trong bóng râm dưới bầu trời xanh. Khi nào dùng: Chân dung trong bóng râm bị ám xanh lạnh. Giá trị thường dùng: 7500 K, Sắc độ +10. Lưu ý: Không nên dùng cho vùng có nắng trực tiếp vì sẽ làm vùng nắng bị vàng gắt.",
         "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
       },
       "preset_tungsten": {
         "label": "Đèn sợi đốt",
         "tooltip_short": "Khử ám vàng cam của đèn sợi đốt trong nhà (2850 K, Sắc độ 0).",
-        "tooltip_long": "Preset cân bằng trắng ở 2850 K và Sắc độ 0 để trung hòa ánh sáng vàng cam của đèn dây tóc hoặc đèn bàn ấm. Khi nào dùng: Ảnh chụp trong nhà dưới đèn vàng muốn màu trắng trở lại trung tính. Lưu ý: Nếu muốn giữ không khí ấm cúng, hãy kéo Nhiệt độ màu lên khoảng 3200–3600 K.",
+        "tooltip_long": "Preset cân bằng trắng ở 2850 K và Sắc độ 0 để trung hòa ánh sáng vàng cam của đèn dây tóc hoặc đèn bàn ấm. Khi nào dùng: Ảnh chụp trong nhà dưới đèn vàng muốn màu trắng trở lại trung tính. Giá trị thường dùng: 2850 K, Sắc độ 0. Lưu ý: Nếu muốn giữ không khí ấm cúng, hãy kéo Nhiệt độ màu lên khoảng 3200–3600 K.",
         "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
       },
       "preset_fluorescent": {
         "label": "Đèn huỳnh quang",
         "tooltip_short": "Khử ám xanh lá của đèn huỳnh quang (3800 K, Sắc độ +21).",
-        "tooltip_long": "Preset cân bằng trắng ở 3800 K và Sắc độ +21 để cân bằng ánh sáng đèn huỳnh quang văn phòng hoặc cửa hàng thường gây ám xanh lá. Khi nào dùng: Ảnh chụp trong nhà dưới đèn tuýp có tông da hơi xanh. Lưu ý: Tùy loại đèn LED/huỳnh quang, bạn có thể cần tinh chỉnh lại Sắc độ.",
+        "tooltip_long": "Preset cân bằng trắng ở 3800 K và Sắc độ +21 để cân bằng ánh sáng đèn huỳnh quang văn phòng hoặc cửa hàng thường gây ám xanh lá. Khi nào dùng: Ảnh chụp trong nhà dưới đèn tuýp có tông da hơi xanh. Giá trị thường dùng: 3800 K, Sắc độ +21. Lưu ý: Tùy loại đèn LED/huỳnh quang, bạn có thể cần tinh chỉnh lại Sắc độ.",
         "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
       },
       "preset_flash": {
         "label": "Đèn flash",
         "tooltip_short": "Đặt cân bằng trắng chuẩn cho ánh sáng đèn flash (5500 K, Sắc độ 0).",
-        "tooltip_long": "Preset cân bằng trắng ở 5500 K và Sắc độ 0 phù hợp với đèn flash rời hoặc đèn studio tiêu chuẩn. Khi nào dùng: Chụp chân dung, sự kiện hoặc studio dùng đèn flash làm nguồn sáng chính. Lưu ý: Nếu pha trộn flash với đèn nền vàng, hãy cân chỉnh theo tông da chủ thể.",
+        "tooltip_long": "Preset cân bằng trắng ở 5500 K và Sắc độ 0 phù hợp với đèn flash rời hoặc đèn studio tiêu chuẩn. Khi nào dùng: Chụp chân dung, sự kiện hoặc studio dùng đèn flash làm nguồn sáng chính. Giá trị thường dùng: 5500 K, Sắc độ 0. Lưu ý: Nếu pha trộn flash với đèn nền vàng, hãy cân chỉnh theo tông da chủ thể.",
         "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
       },
       "picker_out_of_range": {
         "label": "Điểm mẫu vượt giới hạn WB",
         "tooltip_short": "Vùng lấy mẫu quá lệch màu; giá trị đã được kẹp về giới hạn cho phép.",
-        "tooltip_long": "Điểm bạn chọn bằng ống hút cân bằng trắng tạo ra nhiệt độ màu hoặc sắc độ nằm ngoài phạm vi hỗ trợ (2000–50000 K), nên ứng dụng đã tự kẹp về biên gần nhất. Khi nào dùng: Hãy chọn lại một vùng trắng hoặc xám trung tính hơn trong ảnh. Lưu ý: Vùng có màu rực hoặc ánh đèn màu không phù hợp để lấy mẫu cân bằng trắng.",
+        "tooltip_long": "Điểm bạn chọn bằng ống hút cân bằng trắng tạo ra nhiệt độ màu hoặc sắc độ nằm ngoài phạm vi hỗ trợ (2000–50000 K), nên ứng dụng đã tự kẹp về biên gần nhất. Khi nào dùng: Hãy chọn lại một vùng trắng hoặc xám trung tính hơn trong ảnh. Giá trị thường dùng: Nhiệt độ màu trong khoảng 2000–50000 K. Lưu ý: Vùng có màu rực hoặc ánh đèn màu không phù hợp để lấy mẫu cân bằng trắng.",
         "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
       }
     },
@@ -283,6 +283,18 @@
         "label": "Nâng điểm đen (fade)",
         "tooltip_short": "Nâng góc đen trái dưới của đường cong để có hiệu ứng mờ phim.",
         "tooltip_long": "Làm vùng đen nhất thành xám, tạo cảm giác phim cổ điển. Khi nào dùng: Look phim, vintage, tone kem. Giá trị thường dùng: Nâng 10–25 trên thang 0–255. Lưu ý: Nâng nhiều làm ảnh bạc và mất sức nặng; không hợp ảnh thương mại cần đen sâu.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "monotone_lock": {
+        "label": "Khóa đơn điệu",
+        "tooltip_short": "Điểm không được vượt điểm kề, đường cong không bị đảo tông.",
+        "tooltip_long": "Khi bật, kéo điểm không vượt qua điểm kề nên tông không bị đảo. Khi nào dùng: Chỉnh tông tự nhiên, tránh vùng bị đảo sáng-tối. Giá trị thường dùng: Bật (mặc định). Lưu ý: Tắt để tạo đường cong đảo có chủ đích; kết quả có thể đảo tông.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "reset_channel": {
+        "label": "Đặt lại kênh",
+        "tooltip_short": "Xóa mọi điểm của kênh đang chọn, đưa về đường chéo.",
+        "tooltip_long": "Đưa đường cong của kênh đang chọn về mặc định, không ảnh hưởng kênh khác. Khi nào dùng: Hủy chỉnh một kênh màu rồi làm lại. Giá trị thường dùng: Dùng khi muốn bắt đầu lại từ đường chéo. Lưu ý: Mất mọi điểm đã đặt trên kênh này; nhấp đúp nền đường cong cũng đặt lại kênh.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
       }
     },
@@ -344,7 +356,7 @@
       "purple": {
         "label": "Tím",
         "tooltip_short": "Dải tím: hoa, ánh đèn đêm. Ít ảnh hưởng da.",
-        "tooltip_long": "Nhóm màu tím. Khi nào dùng: Làm hoa tím rực hơn, giảm tím ám bóng đổ. Giá trị thường dùng: Sat ±15. Lưu ý: Hay bị bỏ quên khi ảnh ám tím ở vùng tối.",
+        "tooltip_long": "Nhóm màu tím. Khi nào dùng: Làm hoa tím rực hơn, giảm tím ám bóng đổ. Giá trị thường dùng: Bão hòa (Sat) ±15. Lưu ý: Hay bị bỏ quên khi ảnh ám tím ở vùng tối.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
       },
       "magenta": {
@@ -362,7 +374,7 @@
       "skin_protect": {
         "label": "Bảo vệ da",
         "tooltip_short": "Giữ màu da tự nhiên khi áp preset hoặc LUT.",
-        "tooltip_long": "Tự nhận diện da và giảm mức tác động của preset/LUT lên vùng da. Khi nào dùng: Khi dùng preset mạnh (Douyin, film) nhưng muốn da vẫn đẹp. Giá trị thường dùng: 50–70%. Lưu ý: Đặt 100% làm da không hòa với ảnh; đặt 0% mất tác dụng.",
+        "tooltip_long": "Tự nhận diện da và giảm mức tác động của preset/LUT lên vùng da. Khi nào dùng: Khi dùng preset mạnh (Douyin, film) nhưng muốn da vẫn đẹp. Giá trị thường dùng: Mức bảo vệ 50–70%. Lưu ý: Đặt 100% làm da không hòa với ảnh; đặt 0% mất tác dụng.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
       }
     },
@@ -400,7 +412,7 @@
       "global": {
         "label": "Phối màu toàn ảnh",
         "tooltip_short": "Một bánh xe phủ màu lên cả ảnh.",
-        "tooltip_long": "Phủ cùng một sắc lên mọi vùng sáng. Khi nào dùng: Ảnh cần một sắc chủ đạo như sepia, xanh lạnh. Giá trị thường dùng: Sat 3–10. Lưu ý: Làm mất màu tự nhiên; ít dùng cho da.",
+        "tooltip_long": "Phủ cùng một sắc lên mọi vùng sáng. Khi nào dùng: Ảnh cần một sắc chủ đạo như sepia, xanh lạnh. Giá trị thường dùng: Bão hòa (Sat) 3–10. Lưu ý: Làm mất màu tự nhiên; ít dùng cho da.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
       }
     },
@@ -414,7 +426,7 @@
       "sharp_radius": {
         "label": "Độ nét – Bán kính",
         "tooltip_short": "Độ dày viền sắc nét; nhỏ cho chi tiết mịn, lớn cho cạnh to.",
-        "tooltip_long": "Khoảng cách điểm ảnh bị ảnh hưởng quanh mỗi cạnh. Khi nào dùng: Ảnh độ phân giải cao cần bán kính lớn hơn. Giá trị thường dùng: 0.8–1.2. Lưu ý: Quá lớn tạo viền.",
+        "tooltip_long": "Khoảng cách điểm ảnh bị ảnh hưởng quanh mỗi cạnh. Khi nào dùng: Ảnh độ phân giải cao cần bán kính lớn hơn. Giá trị thường dùng: Bán kính 0.8–1.2. Lưu ý: Quá lớn tạo viền.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       },
       "sharp_detail": {
@@ -432,7 +444,7 @@
       "denoise_luma": {
         "label": "Khử nhiễu – Độ sáng",
         "tooltip_short": "Giảm nhiễu hạt do ISO cao, nhưng làm mềm chi tiết.",
-        "tooltip_long": "Làm mịn nhiễu độ sáng (hạt). Khi nào dùng: Ảnh ISO 3200+ hoặc ảnh tối. Giá trị thường dùng: 10–40. Lưu ý: Cao làm ảnh mềm như vẽ.",
+        "tooltip_long": "Làm mịn nhiễu độ sáng (hạt). Khi nào dùng: Ảnh ISO 3200+ hoặc ảnh tối. Giá trị thường dùng: Trong khoảng 10–40. Lưu ý: Cao làm ảnh mềm như vẽ.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       },
       "denoise_color": {
@@ -450,37 +462,37 @@
       "demosaic_method": {
         "label": "Thuật toán giải màu RAW",
         "tooltip_short": "Thuật toán dựng màu từ cảm biến; Tự động chọn nhanh hoặc nét theo tác vụ.",
-        "tooltip_long": "Thuật toán dựng màu từ cảm biến (demosaic). Tự động: nhanh khi kéo, chất lượng cao khi phóng to 100% và xuất. Khi nào dùng: Giữ Tự động cho đa số ảnh; đổi thủ công khi ảnh có họa tiết sọc nhỏ, vải dệt hoặc cảm biến X-Trans. X-Trans (Fujifilm): Markesteijn 3 lượt nét nhất. Lưu ý: Thuật toán chất lượng cao hơn tốn thời gian xử lý hơn khi phóng to 100% và xuất.",
+        "tooltip_long": "Thuật toán dựng màu từ cảm biến (demosaic). Tự động: nhanh khi kéo, chất lượng cao khi phóng to 100% và xuất. Khi nào dùng: Giữ Tự động cho đa số ảnh; đổi thủ công khi ảnh có họa tiết sọc nhỏ, vải dệt hoặc cảm biến X-Trans. X-Trans (Fujifilm): Markesteijn 3 lượt nét nhất. Giá trị thường dùng: Tự động cho đa số ảnh. Lưu ý: Thuật toán chất lượng cao hơn tốn thời gian xử lý hơn khi phóng to 100% và xuất.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       },
       "demosaic_method_auto": {
         "label": "Tự động",
         "tooltip_short": "Nhanh khi kéo, chất lượng cao khi phóng to 100% và xuất.",
-        "tooltip_long": "Tự chọn thuật toán phù hợp theo loại cảm biến và trạng thái xem: dựng nhanh khi đang kéo thanh, chuyển sang chất lượng cao khi dừng ở 100% hoặc xuất ảnh. Khi nào dùng: Mặc định cho hầu hết mọi ảnh. Lưu ý: Không cần đổi trừ khi muốn ép một thuật toán cố định.",
+        "tooltip_long": "Tự chọn thuật toán phù hợp theo loại cảm biến và trạng thái xem: dựng nhanh khi đang kéo thanh, chuyển sang chất lượng cao khi dừng ở 100% hoặc xuất ảnh. Khi nào dùng: Mặc định cho hầu hết mọi ảnh. Giá trị thường dùng: Giữ làm mặc định. Lưu ý: Không cần đổi trừ khi muốn ép một thuật toán cố định.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       },
       "demosaic_method_rcd": {
         "label": "RCD (Nhanh, cân bằng)",
         "tooltip_short": "Cân bằng tốc độ và độ nét cho cảm biến Bayer, ít nhiễu viền.",
-        "tooltip_long": "Ratio Corrected Demosaicing cho cảm biến Bayer: giữ cạnh sắc nét, ít lỗi màu giả và chạy nhanh trên GPU. Khi nào dùng: Ảnh chân dung, sự kiện, ảnh ISO trung bình đến cao. Lưu ý: Chỉ áp dụng cho cảm biến Bayer; cảm biến X-Trans sẽ tự dùng thuật toán phù hợp.",
+        "tooltip_long": "Ratio Corrected Demosaicing cho cảm biến Bayer: giữ cạnh sắc nét, ít lỗi màu giả và chạy nhanh trên GPU. Khi nào dùng: Ảnh chân dung, sự kiện, ảnh ISO trung bình đến cao. Giá trị thường dùng: Ảnh Bayer chụp hằng ngày. Lưu ý: Chỉ áp dụng cho cảm biến Bayer; cảm biến X-Trans sẽ tự dùng thuật toán phù hợp.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       },
       "demosaic_method_hq": {
         "label": "HQ (Chi tiết cao)",
         "tooltip_short": "Tối ưu chi tiết siêu mịn cho Bayer, giảm lỗi sọc và răng cưa.",
-        "tooltip_long": "Thuật toán chất lượng cao cho cảm biến Bayer, tái tạo chi tiết mảnh tốt và hạn chế lỗi răng cưa hay sọc màu ở vải dệt, kiến trúc. Khi nào dùng: Phong cảnh, kiến trúc, ảnh thương mại cần phóng lớn. Lưu ý: Chậm hơn RCD một chút; tên cũ amaze vẫn tương thích khi mở tệp chỉnh sửa cũ.",
+        "tooltip_long": "Thuật toán chất lượng cao cho cảm biến Bayer, tái tạo chi tiết mảnh tốt và hạn chế lỗi răng cưa hay sọc màu ở vải dệt, kiến trúc. Khi nào dùng: Phong cảnh, kiến trúc, ảnh thương mại cần phóng lớn. Giá trị thường dùng: Ảnh Bayer cần in lớn. Lưu ý: Chậm hơn RCD một chút; tên cũ amaze vẫn tương thích khi mở tệp chỉnh sửa cũ.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       },
       "demosaic_method_markesteijn1": {
         "label": "Markesteijn 1 lượt",
         "tooltip_short": "Dựng màu nhanh cho cảm biến X-Trans (Fujifilm), đủ nét khi xem.",
-        "tooltip_long": "Thuật toán Markesteijn một lượt dành cho cảm biến X-Trans của Fujifilm, ưu tiên tốc độ phản hồi mà vẫn giữ màu chính xác. Khi nào dùng: Xem nhanh hoặc xử lý hàng loạt ảnh Fujifilm. Lưu ý: Với tán lá hoặc chi tiết cực nhỏ, Markesteijn 3 lượt cho độ nét cao hơn.",
+        "tooltip_long": "Thuật toán Markesteijn một lượt dành cho cảm biến X-Trans của Fujifilm, ưu tiên tốc độ phản hồi mà vẫn giữ màu chính xác. Khi nào dùng: Xem nhanh hoặc xử lý hàng loạt ảnh Fujifilm. Giá trị thường dùng: Xử lý nhanh ảnh X-Trans. Lưu ý: Với tán lá hoặc chi tiết cực nhỏ, Markesteijn 3 lượt cho độ nét cao hơn.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       },
       "demosaic_method_markesteijn3": {
         "label": "Markesteijn 3 lượt",
         "tooltip_short": "Nét nhất cho cảm biến X-Trans (Fujifilm), giữ chi tiết mịn tốt.",
-        "tooltip_long": "Thuật toán Markesteijn ba lượt cho cảm biến X-Trans (Fujifilm), cho độ nét và khử lỗi màu giả tốt nhất trên tán lá, tóc và kiến trúc. Khi nào dùng: Ảnh Fujifilm cần chất lượng tối đa khi in hoặc phóng to 100%. Lưu ý: Tốn thời gian xử lý và bộ nhớ GPU hơn bản 1 lượt.",
+        "tooltip_long": "Thuật toán Markesteijn ba lượt cho cảm biến X-Trans (Fujifilm), cho độ nét và khử lỗi màu giả tốt nhất trên tán lá, tóc và kiến trúc. Khi nào dùng: Ảnh Fujifilm cần chất lượng tối đa khi in hoặc phóng to 100%. Giá trị thường dùng: Ảnh X-Trans xuất bản cuối. Lưu ý: Tốn thời gian xử lý và bộ nhớ GPU hơn bản 1 lượt.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       }
     },
@@ -515,25 +527,25 @@
         "label": "Tỉ lệ khung",
         "tooltip_short": "Chọn tỉ lệ 1:1, 4:5, 3:2, 16:9... đúng nền tảng đăng.",
         "tooltip_long": "Khóa tỉ lệ khung khi cắt ảnh. Khi nào dùng: 4:5 cho Instagram, 3:4 ảnh dọc, 16:9 video. Giá trị thường dùng: 4:5 (feed), 9:16 (story), 3:2 (gốc). Lưu ý: Cắt quá sát đầu hoặc chân khi chụp người.",
-        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
       },
       "straighten": {
         "label": "Xoay thẳng",
         "tooltip_short": "Xoay nhẹ để đường chân trời không bị nghiêng.",
         "tooltip_long": "Xoay ảnh vài độ để thẳng. Khi nào dùng: Ảnh biển, kiến trúc. Giá trị thường dùng: −3° đến +3°. Kéo ngang qua đường chân trời. Lưu ý: Xoay nhiều sẽ mất rìa ảnh.",
-        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
       },
       "auto_upright": {
         "label": "Tự cân dọc",
         "tooltip_short": "Tự làm thẳng đường dọc của tòa nhà.",
         "tooltip_long": "Sửa phối cảnh để các đường thẳng đứng song song. Khi nào dùng: Ảnh kiến trúc, nội thất, phố cổ Hội An. Giá trị thường dùng: Chế độ Tự động hoặc Dọc. Lưu ý: Có thể kéo giãn người nếu có trong ảnh.",
-        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
       },
       "rotate_flip": {
         "label": "Xoay & lật",
         "tooltip_short": "Xoay 90° hoặc lật ngang.",
         "tooltip_long": "Xoay hoặc lật ảnh; không mất chất lượng. Khi nào dùng: Ảnh chụp dọc bị xoay sai. Giá trị thường dùng: Phím [ và ]. Lưu ý: Lật ngang làm chữ bị ngược.",
-        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
       }
     },
     "mask": {
@@ -612,7 +624,7 @@
       "density": {
         "label": "Mật độ mask",
         "tooltip_short": "Giảm độ mạnh của toàn bộ mask.",
-        "tooltip_long": "Giống độ trong suốt của mask. Khi nào dùng: Muốn chỉnh nhẹ hơn mà không đổi các thanh. Giá trị thường dùng: 50–80. Lưu ý: Mật độ 0 là tắt mask.",
+        "tooltip_long": "Giống độ trong suốt của mask. Khi nào dùng: Muốn chỉnh nhẹ hơn mà không đổi các thanh. Giá trị thường dùng: Mật độ 50–80. Lưu ý: Mật độ 0 là tắt mask.",
         "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
       },
       "add_subtract": {
@@ -737,6 +749,14 @@
         "tooltip_long": "Đếm các việc chạy nền như xuất ảnh hay quét thư mục, kèm tiến độ của việc cập nhật gần nhất. Khi nào dùng: Khi chờ xuất hàng loạt. Giá trị thường dùng: 0 khi app rảnh. Lưu ý: Đóng app khi tác vụ chưa xong có thể làm việc đó dở dang.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
+    },
+    "panel": {
+      "left": {
+        "label": "Ẩn/hiện bảng",
+        "tooltip_short": "Ẩn hoặc hiện các bảng bên để xem ảnh rộng hơn.",
+        "tooltip_long": "Bật tắt các bảng công cụ ở hai bên khung ảnh. Khi nào dùng: Khi muốn tập trung đánh giá ảnh trên màn hình nhỏ. Giá trị thường dùng: Ẩn khi xem, hiện lại khi chỉnh. Lưu ý: Công cụ trong bảng không dùng được khi bảng đang ẩn.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      }
     }
   },
   "retouch": {
@@ -800,13 +820,13 @@
       "smooth_amount": {
         "label": "Mức độ làm mịn",
         "tooltip_short": "Kéo để tăng hoặc giảm độ mịn.",
-        "tooltip_long": "Điều chỉnh lượng làm mịn trong chế độ đang chọn. Khi nào dùng: Tinh chỉnh sau khi chọn chế độ. Giá trị thường dùng: 30–60. Lưu ý: Trên 70 hầu hết đều trông giả.",
+        "tooltip_long": "Điều chỉnh lượng làm mịn trong chế độ đang chọn. Khi nào dùng: Tinh chỉnh sau khi chọn chế độ. Giá trị thường dùng: Mức làm mịn 30–60. Lưu ý: Trên 70 hầu hết đều trông giả.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "keep_texture": {
         "label": "Giữ kết cấu da",
         "tooltip_short": "Giữ lỗ chân lông và vân da khi làm mịn.",
-        "tooltip_long": "Chồng lại chi tiết tần số cao lên da đã mịn. Khi nào dùng: Muốn da mịn nhưng không bị nhựa. Giá trị thường dùng: 30–60. Lưu ý: Giữ quá nhiều thì làm mịn mất tác dụng.",
+        "tooltip_long": "Chồng lại chi tiết tần số cao lên da đã mịn. Khi nào dùng: Muốn da mịn nhưng không bị nhựa. Giá trị thường dùng: Giữ lại 30–60. Lưu ý: Giữ quá nhiều thì làm mịn mất tác dụng.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "conceal": {
@@ -924,7 +944,7 @@
       "chin": {
         "label": "Cằm",
         "tooltip_short": "Kéo cằm dài hơn hoặc ngắn lại.",
-        "tooltip_long": "Dịch điểm cằm lên xuống. Khi nào dùng: Cằm lẹm hoặc dài. Giá trị thường dùng: ±10. Lưu ý: Cằm sai tỉ lệ so với mũi và trán.",
+        "tooltip_long": "Dịch điểm cằm lên xuống. Khi nào dùng: Cằm lẹm hoặc dài. Giá trị thường dùng: Trong khoảng ±10. Lưu ý: Cằm sai tỉ lệ so với mũi và trán.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "nose_width": {
@@ -936,7 +956,7 @@
       "nose_length": {
         "label": "Độ dài mũi",
         "tooltip_short": "Rút ngắn hoặc kéo dài mũi.",
-        "tooltip_long": "Dịch đầu mũi lên xuống. Khi nào dùng: Mũi chếch do góc chụp thấp. Giá trị thường dùng: ±10. Lưu ý: Dễ làm lệch người nhìn khi so với ảnh gốc.",
+        "tooltip_long": "Dịch đầu mũi lên xuống. Khi nào dùng: Mũi chếch do góc chụp thấp. Giá trị thường dùng: Trong khoảng ±10. Lưu ý: Dễ làm lệch người nhìn khi so với ảnh gốc.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "eye_size": {
@@ -948,13 +968,13 @@
       "eye_distance": {
         "label": "Khoảng cách mắt",
         "tooltip_short": "Đưa hai mắt gần hoặc xa nhau.",
-        "tooltip_long": "Dịch vị trí hai mắt ngang. Khi nào dùng: Mắt hơi xa/gần. Giá trị thường dùng: ±5. Lưu ý: Chỉ cần nhỏ; mắt dễ lệch.",
+        "tooltip_long": "Dịch vị trí hai mắt ngang. Khi nào dùng: Mắt hơi xa/gần. Giá trị thường dùng: Trong khoảng ±5. Lưu ý: Chỉ cần nhỏ; mắt dễ lệch.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "mouth_size": {
         "label": "Kích thước miệng",
         "tooltip_short": "Thu nhỏ hoặc nới miệng.",
-        "tooltip_long": "Co giãn khoảng cách hai khóe miệng. Khi nào dùng: Miệng to khi cười. Giá trị thường dùng: ±10. Lưu ý: Làm hỏng nụ cười tự nhiên.",
+        "tooltip_long": "Co giãn khoảng cách hai khóe miệng. Khi nào dùng: Miệng to khi cười. Giá trị thường dùng: Trong khoảng ±10. Lưu ý: Làm hỏng nụ cười tự nhiên.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "smile": {
@@ -966,7 +986,7 @@
       "forehead": {
         "label": "Trán",
         "tooltip_short": "Nâng hoặc hạ chiều cao trán.",
-        "tooltip_long": "Dịch đường chân tóc lên xuống. Khi nào dùng: Trán cao hoặc thấp. Giá trị thường dùng: ±10. Lưu ý: Làm méo chân tóc.",
+        "tooltip_long": "Dịch đường chân tóc lên xuống. Khi nào dùng: Trán cao hoặc thấp. Giá trị thường dùng: Trong khoảng ±10. Lưu ý: Làm méo chân tóc.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "push_brush": {
@@ -986,7 +1006,7 @@
       "hips": {
         "label": "Hông",
         "tooltip_short": "Điều chỉnh vòng hông.",
-        "tooltip_long": "Co hoặc giãn vùng hông. Khi nào dùng: Cân bằng tỉ lệ với eo. Giá trị thường dùng: ±10. Lưu ý: Làm quần váy méo nếp.",
+        "tooltip_long": "Co hoặc giãn vùng hông. Khi nào dùng: Cân bằng tỉ lệ với eo. Giá trị thường dùng: Trong khoảng ±10. Lưu ý: Làm quần váy méo nếp.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#dang-nguoi"
       },
       "leg_length": {
@@ -998,7 +1018,7 @@
       "shoulder": {
         "label": "Vai",
         "tooltip_short": "Thu hẹp hoặc nới vai.",
-        "tooltip_long": "Dịch vị trí hai vai. Khi nào dùng: Vai hơi gồ do tư thế. Giá trị thường dùng: ±10. Lưu ý: Làm méo dây áo.",
+        "tooltip_long": "Dịch vị trí hai vai. Khi nào dùng: Vai hơi gồ do tư thế. Giá trị thường dùng: Trong khoảng ±10. Lưu ý: Làm méo dây áo.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#dang-nguoi"
       },
       "arm": {
@@ -1020,19 +1040,19 @@
       "amount": {
         "label": "Hạt phim – Lượng",
         "tooltip_short": "Thêm hạt như phim thật.",
-        "tooltip_long": "Rắc nhiễu hạt mô phỏng phim analog. Khi nào dùng: Look phim, vintage, che bớt lỗi nhiễu số. Giá trị thường dùng: 10–30. Lưu ý: Quá cao làm ảnh bẩn khi xem nhỏ trên điện thoại.",
+        "tooltip_long": "Rắc nhiễu hạt mô phỏng phim analog. Khi nào dùng: Look phim, vintage, che bớt lỗi nhiễu số. Giá trị thường dùng: Lượng hạt 10–30. Lưu ý: Quá cao làm ảnh bẩn khi xem nhỏ trên điện thoại.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       },
       "size": {
         "label": "Hạt phim – Kích thước",
         "tooltip_short": "Hạt nhỏ mịn hay hạt to thô.",
-        "tooltip_long": "Điều chỉnh kích cỡ hạt. Khi nào dùng: Phim ISO cao dùng hạt lớn. Giá trị thường dùng: 25–40. Lưu ý: Hạt lớn mất đi sau khi resize xuống nhỏ.",
+        "tooltip_long": "Điều chỉnh kích cỡ hạt. Khi nào dùng: Phim ISO cao dùng hạt lớn. Giá trị thường dùng: Kích thước 25–40. Lưu ý: Hạt lớn mất đi sau khi resize xuống nhỏ.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       },
       "roughness": {
         "label": "Hạt phim – Độ thô",
         "tooltip_short": "Hạt đều hay lốm đốm.",
-        "tooltip_long": "Điều chỉnh sự bất đều của hạt. Khi nào dùng: Hạt tự nhiên hơn. Giá trị thường dùng: 40–60. Lưu ý: Quá cao tạo đốm loang.",
+        "tooltip_long": "Điều chỉnh sự bất đều của hạt. Khi nào dùng: Hạt tự nhiên hơn. Giá trị thường dùng: Độ thô 40–60. Lưu ý: Quá cao tạo đốm loang.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
@@ -1046,7 +1066,7 @@
       "midpoint": {
         "label": "Tối góc – Điểm giữa",
         "tooltip_short": "Quyết định vùng tối bắt đầu từ đâu.",
-        "tooltip_long": "Vùng sáng giữa lớn hay nhỏ. Khi nào dùng: Muốn viền tối chỉ ở góc. Giá trị thường dùng: 50–70. Lưu ý: Điểm giữa quá thấp tối cả mặt.",
+        "tooltip_long": "Vùng sáng giữa lớn hay nhỏ. Khi nào dùng: Muốn viền tối chỉ ở góc. Giá trị thường dùng: Điểm giữa 50–70. Lưu ý: Điểm giữa quá thấp tối cả mặt.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
@@ -1108,7 +1128,7 @@
       "skin_protect": {
         "label": "Giữ da tự nhiên",
         "tooltip_short": "Giữ màu da khi áp preset.",
-        "tooltip_long": "Giảm tác động của preset lên vùng da. Khi nào dùng: Preset màu mạnh như film, Douyin. Giá trị thường dùng: 50–70. Lưu ý: Đặt 100% ảnh dễ lệch da với nền.",
+        "tooltip_long": "Giảm tác động của preset lên vùng da. Khi nào dùng: Preset màu mạnh như film, Douyin. Giá trị thường dùng: Mức bảo vệ 50–70. Lưu ý: Đặt 100% ảnh dễ lệch da với nền.",
         "guide_anchor": "09-preset-va-ngu-canh#preset"
       }
     },
@@ -1183,6 +1203,28 @@
         "label": "Nhập ảnh",
         "tooltip_short": "Nhập ảnh từ thẻ nhớ hoặc thư mục.",
         "tooltip_long": "Sao chép hoặc thêm ảnh vào thư viện. Khi nào dùng: Bắt đầu buổi làm việc. Giá trị thường dùng: Chọn Sao chép sang đĩa cứng + Xuất bản sao lưu. Lưu ý: Nhớ sao lưu sang ổ thứ hai.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    },
+    "file": {
+      "delete": {
+        "label": "Xóa ảnh",
+        "tooltip_short": "Xóa ảnh đang chọn trong Thư viện.",
+        "tooltip_long": "Lệnh xóa áp dụng cho ảnh đang chọn trong Thư viện. Khi nào dùng: Khi cần loại ảnh hỏng hoặc trùng sau khi đã xem lại. Giá trị thường dùng: Gắn cờ loại trước, xóa một lượt sau. Lưu ý: Kiểm tra kỹ vùng chọn trước khi xóa.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "refresh": {
+        "label": "Làm mới",
+        "tooltip_short": "Đọc lại thư mục đang mở.",
+        "tooltip_long": "Quét lại thư mục đang mở để cập nhật danh sách ảnh. Khi nào dùng: Sau khi chép thêm hoặc đổi tên tệp bên ngoài ứng dụng. Giá trị thường dùng: Một lần sau khi chép ảnh xong. Lưu ý: Thư mục nhiều ảnh có thể cần chờ một lúc.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    },
+    "view": {
+      "loupe": {
+        "label": "Xem một ảnh",
+        "tooltip_short": "Phóng ảnh đang chọn ra khung xem lớn.",
+        "tooltip_long": "Chuyển từ lưới ảnh sang xem lớn từng ảnh. Khi nào dùng: Khi cần kiểm tra độ nét, biểu cảm trước khi chọn. Giá trị thường dùng: Xem lớn rồi dùng phím mũi tên để duyệt. Lưu ý: Kiểm tra nét ở 100% trước khi loại ảnh.",
         "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
       }
     }
@@ -1301,6 +1343,14 @@
         "tooltip_long": "Bộ thiết lập sẵn cho in ấn. Khi nào dùng: Ảnh in album, phóng lớn. Giá trị thường dùng: 300 dpi, JPEG 95 hoặc TIFF. Lưu ý: Kiểm tra hồ sơ máy in của tiệm.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
+    },
+    "action": {
+      "start": {
+        "label": "Xuất ảnh",
+        "tooltip_short": "Mở bước xuất ảnh đã chỉnh ra tệp mới.",
+        "tooltip_long": "Bắt đầu xuất ảnh đã chỉnh sửa thành tệp mới. Khi nào dùng: Khi đã chỉnh xong và cần gửi, đăng hoặc in. Giá trị thường dùng: JPEG chất lượng 90 cho web. Lưu ý: Kiểm tra kích thước và không gian màu trước khi xuất.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      }
     }
   },
   "common": {
@@ -1389,6 +1439,16 @@
         "title": "Xuất ảnh",
         "progress": "Đang xuất {done}/{total} ảnh...",
         "done": "Đã xuất xong {total} ảnh."
+      },
+      "model_download": {
+        "title": "Tải model AI?",
+        "body": "Tính năng này cần model AI. Ứng dụng sẽ tải model về máy để chạy.",
+        "privacy": "Ảnh của bạn không được gửi đi đâu. Mọi xử lý AI chạy trên máy.",
+        "license": "Model có giấy phép riêng. Xem chi tiết trong Giới thiệu.",
+        "size": "Dung lượng: {size}",
+        "download": "Tải về",
+        "cancel": "Hủy",
+        "import_offline": "Nhập từ gói offline"
       }
     },
     "toast": {
@@ -1479,20 +1539,52 @@
       "tooltip_mode": {
         "label": "Chế độ gợi ý",
         "tooltip_short": "Chọn cách hiện giải thích công cụ: Bật, Chỉ khi giữ Shift, hoặc Tắt.",
-        "tooltip_long": "Kiểm soát việc hiển thị gợi ý khi di chuột qua công cụ. Khi nào dùng: Mới làm quen chọn Bật; đã quen chọn Chỉ giữ Shift để giao diện gọn. Giá trị thường dùng: Bật. Lưu ý: Nhấn F1 vẫn luôn mở giải thích chi tiết.",
+        "tooltip_long": "Kiểm soát việc hiển thị gợi ý khi di chuột qua công cụ. Khi nào dùng: Mới làm quen chọn Bật; đã quen chọn Chỉ giữ Shift để giao diện gọn. Giá trị thường dùng: Để ở chế độ Bật. Lưu ý: Nhấn F1 vẫn luôn mở giải thích chi tiết.",
         "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
       },
       "tooltip_delay": {
         "label": "Độ trễ gợi ý (ms)",
         "tooltip_short": "Thời gian chờ trước khi hiện gợi ý khi di chuột.",
-        "tooltip_long": "Đặt độ trễ tính bằng mili-giây trước khi hộp gợi ý xuất hiện. Khi nào dùng: Tăng nếu thấy gợi ý hiện quá nhanh khi lướt chuột. Giá trị thường dùng: 400 ms. Lưu ý: Đặt 0 ms sẽ hiện ngay lập tức.",
+        "tooltip_long": "Đặt độ trễ tính bằng mili-giây trước khi hộp gợi ý xuất hiện. Khi nào dùng: Tăng nếu thấy gợi ý hiện quá nhanh khi lướt chuột. Giá trị thường dùng: Khoảng 400 ms. Lưu ý: Đặt 0 ms sẽ hiện ngay lập tức.",
         "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
       },
       "theme": "Giao diện",
       "gpu": "Dùng GPU",
       "telemetry": "Gửi dữ liệu ẩn danh để cải thiện",
       "crash_report": "Gửi báo cáo lỗi",
-      "cache": "Bộ nhớ đệm"
+      "cache": "Bộ nhớ đệm",
+      "ai": {
+        "provider": {
+          "label": "Thiết bị AI",
+          "tooltip_short": "Chọn GPU hoặc CPU để chạy AI. Tự động là lựa chọn tốt nhất.",
+          "tooltip_long": "Tác dụng: quyết định phần cứng chạy các tính năng AI như mask chủ thể và khử nhiễu. Khi nào chọn CPU: driver GPU lỗi hoặc máy quá nóng. Ảnh hưởng: CPU chậm hơn; chất lượng gần như không đổi, chỉ lệch rất nhỏ do fp16.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#chon-gpu-cho-ai"
+        },
+        "adapter": {
+          "label": "Card đồ họa AI",
+          "tooltip_short": "Chọn card đồ họa cụ thể dùng cho AI khi máy có nhiều GPU.",
+          "tooltip_long": "Tác dụng: chọn GPU khi máy có cả GPU tích hợp và GPU rời. Khi nào đổi: AI chạy chậm hoặc lỗi trên card đang dùng. Ảnh hưởng: đổi card sẽ tải lại model. Lưu ý: nếu không chắc, giữ Tự động.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#chon-gpu-cho-ai"
+        },
+        "force_fp32": {
+          "label": "Dùng FP32 (chính xác cao)",
+          "tooltip_short": "Tắt FP16 để kết quả khớp tuyệt đối, nhưng chậm hơn và tốn RAM hơn.",
+          "tooltip_long": "Tác dụng: chạy model ở FP32 thay vì FP16. Khi nào bật: cần so sánh chính xác hoặc GPU lỗi với FP16. Ảnh hưởng: chậm hơn và tốn VRAM gấp đôi. Lưu ý: chất lượng chỉ khác rất nhỏ so với FP16.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#chon-gpu-cho-ai"
+        },
+        "models": {
+          "label": "Quản lý model AI",
+          "tooltip_short": "Xem, tải và kiểm tra các model AI đã cài trên máy.",
+          "tooltip_long": "Tác dụng: hiển thị model đã tải, dung lượng và trạng thái. Khi nào dùng: khi thiếu model hoặc cần tải lại. Ảnh hưởng: model chạy hoàn toàn trên máy. Lưu ý: sau khi đã tải, không cần mạng.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#tai-mo-hinh"
+        },
+        "air_gapped": {
+          "label": "Chế độ ngoại tuyến",
+          "tooltip_short": "Tắt mọi kết nối mạng; chỉ dùng model đã nhập từ gói offline.",
+          "tooltip_long": "Tác dụng: ứng dụng không gọi mạng, kể cả khi tải model. Khi nào bật: máy không có Internet hoặc cần bảo mật. Ảnh hưởng: phải nhập model bằng gói offline. Lưu ý: tính năng cần model chưa có sẽ báo lỗi.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#che-do-ngoai-tuyen"
+        }
+      }
     },
     "tooltip": {
       "what": "Là gì",
@@ -1558,7 +1650,14 @@
       "zoom": "Thu phóng: {value}%",
       "gpu_degraded": "suy giảm",
       "jobs": "Tác vụ nền: {count}",
-      "jobs_progress": "Tác vụ nền: {count} · {done}/{total}"
+      "jobs_progress": "Tác vụ nền: {count} · {done}/{total}",
+      "ai": {
+        "gpu": "AI: GPU",
+        "cpu": "AI: CPU",
+        "cpu_fallback": "AI đang chạy bằng CPU (chậm hơn)",
+        "downloading": "Đang tải model AI... {percent}%",
+        "revoked": "Model đã bị thu hồi. Hãy tải bản mới."
+      }
     },
     "shell": {
       "region": {

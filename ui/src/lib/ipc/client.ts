@@ -70,7 +70,7 @@ export class VersionGate {
 }
 
 /** Handshake (REQ-F04-13). */
-export const UI_API_VERSION = "0.9.0"; // shortcut: constant until build-time generation exists
+export const UI_API_VERSION = "0.10.0"; // shortcut: constant until build-time generation exists
 export function apiCompatible(core: string, ui = UI_API_VERSION): boolean {
   const [cMaj, cMin] = core.split(".");
   const [uMaj, uMin] = ui.split(".");

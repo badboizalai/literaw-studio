@@ -20,7 +20,7 @@ date:
 | AC-U05-07 | REQ-U05-07, -13 | TC-UNIT-HELP-007 | Một phần (rule `HELP-MEDIA-*` đạt ở fixture; `pnpm help:media` fail khi vi phạm; chưa nối vào `pnpm i18n:check`; `encode.sh` chưa chạy với ffmpeg/libwebp thật) | `tools/i18n-check/tests/help/media/media.test.ts` |
 | AC-U05-08 | REQ-U05-09, -10 | TC-UNIT-HELP-008, TC-E2E-004 | Một phần (TC-UNIT-HELP-008 đạt: F1 lần 2 ở tầng 2 phát đúng 1 `help:open-guide`, đóng tooltip, trả focus; nút "Xem hướng dẫn" đạt; E2E TC-E2E-004 chưa chạy) | `ui/tests/help/tier3.test.ts`, `ui/src/lib/help/controller.test.ts` |
 | AC-U05-09 | REQ-U05-10, -13 | TC-UNIT-I18N-013, TC-UNIT-HELP-009 | Một phần (rule đạt ở fixture; chưa nối vào `pnpm i18n:check`) | `tools/i18n-check/tests/help/helpRules.test.ts` |
-| AC-U05-10 | REQ-U05-11 | TC-UNIT-HELP-010 | Chưa chạy | |
+| AC-U05-10 | REQ-U05-11 | TC-UNIT-HELP-010 | Một phần (rule đạt ở fixture, chưa nối vào `pnpm i18n:check`; trên nội dung thật còn 140/215 cảnh báo, mục tiêu ≤ 5 % ở S8; danh sách đã duyệt còn rỗng) | `tools/i18n-check/tests/help/anchorSemantic.test.ts` |
 | AC-U05-11 | REQ-U05-16 | TC-E2E-003, TC-E2E-HELP-004 | Chưa chạy | |
 | AC-U05-12 | REQ-U05-17, -18 | TC-UNIT-HELP-011, TC-E2E-HELP-005 | Một phần (TC-UNIT-HELP-011 đạt cho phần anchor ở en: không lỗi kỹ thuật; phần media đạt ở TC-UNIT-HELP-006: lỗi tải thì gỡ khung, log `warn` 1 lần/key; E2E chưa chạy) | `ui/tests/help/tier3.test.ts`, `ui/tests/help/helpMedia.test.ts` |
 | AC-U05-13 | REQ-U05-20 | TC-E2E-HELP-006, TC-E2E-021 | Chưa chạy | |

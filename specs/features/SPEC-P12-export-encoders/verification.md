@@ -15,9 +15,9 @@ date:
 | AC-P12-02 | REQ-P12-02 | TC-INT-EXP-001 | Chưa chạy | |
 | AC-P12-03 | REQ-P12-03 | TC-E2E-007, TC-INT-EXP-002 | Một phần: TC-INT-EXP-002 đạt ở lớp `AtomicFile` (kill 10 điểm, Linux + Windows); giải mã tệp TIFF 61MP thật và TC-E2E-007 chờ encoder/job | `cargo test -p literaw-io --test export_atomic` |
 | AC-P12-04 | REQ-P12-04 | TC-INT-IO-003, TC-UNIT-IO-003 | Một phần: đạt ở lớp ghi (hash + mtime ảnh/sidecar không đổi; nguồn mở chỉ-đọc); xuất 20 ảnh mọi định dạng chờ encoder/job | `cargo test -p literaw-io --test export_atomic` |
-| AC-P12-05 | REQ-P12-05, -06 | TC-INT-IO-009, TC-INT-EXP-003 | Chưa chạy | |
+| AC-P12-05 | REQ-P12-05, -06 | TC-INT-IO-009, TC-INT-EXP-003 | Một phần: phần JPEG của TC-INT-EXP-003 đạt (q 60/85/92/100 × 4 subsampling × progressive, đọc lại bằng libjpeg-turbo; Linux). Windows Photos (WIC), TIFF/PNG chưa làm | `cargo test -p literaw-io --test encode_jpeg` |
 | AC-P12-06 | REQ-P12-07 | TC-INT-EXP-004 | Chưa chạy | |
-| AC-P12-07 | REQ-P12-08, -09 | TC-GOLD-EXP-001, TC-INT-IO-009 | Chưa chạy | |
+| AC-P12-07 | REQ-P12-08, -09 | TC-GOLD-EXP-001, TC-INT-IO-009 | Một phần: ICC của P04 (4 không gian) trong JPEG giống byte; ICC 150 KB chia 3 đoạn APP2 ghép lại đúng (TC-INT-EXP-003). ΔE00 và TIFF/PNG chưa làm | `cargo test -p literaw-io --test encode_jpeg` |
 | AC-P12-08 | REQ-P12-10 | TC-UNIT-EXP-002, TC-INT-IO-009 | Một phần: TC-UNIT-EXP-002 đạt (blob EXIF/XMP của `MetadataWriter`, 4 chính sách, đọc lại bằng kamadak-exif; bảng Rust khớp `metadata-mapping.md` §1–§2). Nhúng vào tệp thật + exiftool (TC-INT-IO-009) chờ encoder T-P12-07/08 | `cargo test -p literaw-io --test export_metadata` |
 | AC-P12-09 | REQ-P12-11 | TC-INT-EXP-005 | Một phần: byte EXIF/XMP mọi chính sách không chứa đường dẫn/"Hạnh"/"HANH-PC"/MakerNote/IFD1. Quét tệp xuất và log/event của job chờ T-P12-10 | `cargo test -p literaw-io --test export_metadata` |
 | AC-P12-10 | REQ-P12-12, -13 | TC-UNIT-EXP-003, TC-GOLD-EXP-002 | Một phần: TC-UNIT-EXP-003 đạt (bảng 65 dòng + 3 proptest); TC-GOLD-EXP-002 chưa làm | `cargo test -p literaw-io --test export_size_table` |
@@ -45,7 +45,7 @@ date:
 | `exp_start` trả về | ≤ 100 ms | | | |
 | 100 × 24MP JPEG q90 2048 px | ≤ 6 phút Tier B / ≤ 3 phút Tier A | | | |
 | 61MP TIFF 16-bit full | ≤ 8 s Tier B | | | |
-| Encode JPEG 24MP full q92 | ≤ 250 ms | | | |
+| Encode JPEG 24MP full q92 | ≤ 250 ms | TC-PERF-EXP-003: 887 ms (criterion, 4:4:4, Huffman tối ưu; libjpeg-turbo build **không SIMD** vì thiếu NASM) | WSL2 dev, 32 luồng (encode 1 luồng) | **Không** (đo lại khi có NASM) |
 | RAM đỉnh toàn job | ≤ 2,5 GB | | | |
 | Hủy | ≤ 2 s | | | |
 | Ước tính dung lượng | ±25 % JPEG/AVIF; ±5 % không nén | | | |

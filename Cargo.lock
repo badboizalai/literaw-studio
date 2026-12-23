@@ -2703,6 +2703,7 @@ dependencies = [
  "specta",
  "thiserror 2.0.21",
  "tracing",
+ "turbojpeg",
  "windows-sys 0.61.2",
 ]
 
@@ -2730,6 +2731,7 @@ dependencies = [
  "literaw-raw-sys",
  "memmap2",
  "proptest",
+ "quick-xml",
  "serde",
  "serde_json",
  "tempfile",
