@@ -21,7 +21,7 @@ date:
 | AC-P01-10 | REQ-P01-15 | TC-INT-RAW-015 | Một phần (T-P01-16: 4 luồng × 25 lần trên 4 DNG tổng hợp, blake3(mosaic) bằng tuần tự; 4 hãng + ASan chưa chạy) | `cargo test -p literaw-raw --test concurrency` → 1 passed |
 | AC-P01-11 | REQ-P01-16 | TC-UNIT-RAW-008 | Một phần (T-P01-16: đổi tên/di chuyển, sửa byte đầu/cuối, `fast_hash_file` Pass trên Linux; đối chiếu Win/Linux do job `raw-compare`, chờ CI) | `cargo test -p literaw-raw --lib hash` → 3 passed |
 | AC-P01-12 | REQ-P01-18 | TC-UNIT-RAW-010, -011, -012, -013 | Một phần (T-P01-14: 4 target + job CI; replay 4 × 3000 lượt đột biến từ seed Pass; ASan 60 s/target cục bộ, không instrument LibRaw: 010, 012, 013 sạch, 011 lỗi schema `/dims/*` đã sửa ở T-P01-15 (input của CI trong `fuzz/regressions/decode_meta_only`); T-P01-15: ASan 180 s × 4 tiến trình/target cục bộ, không instrument LibRaw: 4 target 0 crash/timeout/OOM (`decode_full` chạy bản cục bộ gọi `LibRawDecoder::decode`, chưa commit); nightly/weekly trên CI, corpus ≥ 10 000 tệp và XMP còn chờ) | `cargo +nightly fuzz run --fuzz-dir crates/literaw-raw/fuzz <target>` |
-| AC-P01-13 | REQ-P01-19 | TC-INT-RAW-013, TC-INT-RAW-011 | Chưa chạy | |
+| AC-P01-13 | REQ-P01-19 | TC-INT-RAW-013, TC-INT-RAW-011 | Một phần (T-P01-18: TC-INT-RAW-013 Pass trên DNG tổng hợp, LibRaw = rawler; cây release `literaw-app` không có `rawler`, bản release bật feature là lỗi biên dịch; chưa chạy trên bộ P01-core, CI chưa có job `--features rawler`; TC-INT-RAW-011 chưa chạy) | `cargo test -p literaw-raw --features rawler --test rawler_ab` → 4 passed |
 | AC-P01-14 | REQ-P01-01 | TC-PERF-RAW-001 | Chưa chạy | |
 | AC-P01-15 | REQ-P01-17 | TC-UNIT-RAW-009 | Chưa chạy | |
 | AC-P01-17 | REQ-P01-21 | TC-UNIT-RAW-016 | Chưa chạy | |
@@ -45,7 +45,7 @@ date:
 
 ## 3. Golden/Ảnh
 - Không có golden pixel. Snapshot: `expected/*.json` (metadata + blake3 mosaic) — Win vs Linux khớp: ___ / ___ tệp.
-- Báo cáo A/B rawler: link `ab-report.json`.
+- Báo cáo A/B rawler: link `ab-report.json` (chưa có trên tệp thật). Tạo: `cargo run -p literaw-raw --features rawler --example ab-report -- ab-report.json <tệp|thư mục>...`
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] Key lỗi `common.error.decode_*` vi/en  - [ ] (nếu có) `common.error.decode_not_raw`  - [ ] guide `12-cau-hoi-thuong-gap#may-anh-khong-ho-tro` + bảng máy ảnh  - [ ] Không áp dụng tooltip/A11y (không có control UI)
