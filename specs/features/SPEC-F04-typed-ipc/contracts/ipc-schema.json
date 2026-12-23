@@ -53,6 +53,11 @@
       "returns": true
     },
     {
+      "args": [],
+      "name": "dev_memory_stats",
+      "returns": true
+    },
+    {
       "args": [
         "sessionId"
       ],

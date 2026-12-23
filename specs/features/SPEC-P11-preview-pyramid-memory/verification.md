@@ -30,11 +30,11 @@ date:
 | AC-P11-17 | REQ-P11-20 | TC-INT-PYR-008 | Chưa chạy | |
 | AC-P11-18 | REQ-P11-21 | TC-INT-PIPE-014, TC-INT-PYR-009 | Chưa chạy | |
 | AC-P11-19 | REQ-P11-22 | TC-INT-PIPE-012, TC-GOLD-PYR-003 | Chưa chạy | |
-| AC-P11-20 | REQ-P11-23 | TC-INT-PYR-010 | Chưa chạy | |
-| AC-P11-21 | REQ-P11-24 | TC-INT-PYR-011 | Chưa chạy | |
+| AC-P11-20 | REQ-P11-23 | TC-INT-PYR-010 | Đạt (sink mock; chưa có sink thật `SharedBuffer`/`ChannelRaw`, chưa nối render thật) | `cargo test -p literaw-app --test frames_order` |
+| AC-P11-21 | REQ-P11-24 | TC-INT-PYR-011 | Một phần: kích thước `edge`, RGBA8 sRGB, nhường ở biên pass; chưa đo p95 slider ≤ 10 % (chưa có render GPU) | `cargo test -p literaw-app --test thumb_priority` |
 | AC-P11-22 | REQ-P11-25, -26 | TC-PERF-PYR-006 | Chưa chạy (T-P11-08 chỉ kiểm logic trim sau 60 s không session bằng đồng hồ giả; chưa đo soak, working set) | `cargo test -p literaw-app --test residency` |
 | AC-P11-23 | REQ-P11-27 | TC-PERF-PYR-007 | Chưa chạy | |
-| AC-P11-24 | REQ-P11-28 | TC-UNIT-UI-003, TC-INT-PYR-012 | Chưa chạy | |
+| AC-P11-24 | REQ-P11-28 | TC-UNIT-UI-003, TC-INT-PYR-012 | Một phần: TC-INT-PYR-012 đạt (`dev_memory_stats` không đường dẫn); TC-UNIT-UI-003 chưa chạy, chưa quét log của TC-PERF-PYR-006 | `cargo test -p literaw-app --test frames_order` |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-PYR-001…005, TC-INT-PYR-001…012, TC-GOLD-PYR-001…003, TC-PERF-PYR-001…007, TC-E2E-PYR-001.
 
