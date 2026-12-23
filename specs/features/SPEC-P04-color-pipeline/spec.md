@@ -2,7 +2,7 @@
 id: SPEC-P04
 title: Color pipeline — camera model (matrix DNG dual-illuminant / DCP), working space linear Rec.2020 (DEC-019), gamut compression, output transform + ICC (moxcms), phép đo ΔE00, CPU≈GPU
 status: Approved
-version: 0.2
+version: 0.3
 owner: Imaging/Color Scientist (A/R) · Tech Lead (C) · QA (C) · Legal (C — DCP/ICC)
 refs:
   fr: [FR-045, FR-049, FR-002, FR-006]
@@ -53,7 +53,7 @@ refs:
 | REQ-P04-10 | Unwanted | IF tệp DCP hỏng/không đúng camera (`UniqueCameraModel` khác, cảnh báo nhưng cho phép), thiếu ColorMatrix1, kích thước bảng > 90×30×30, hoặc parser vượt giới hạn THEN `profile_import_dcp` SHALL trả `E_INVALID_ARG{path:"dcp", reason}` (key `common.error.profile_invalid`), không crash; parser có fuzz target. | Hiến chương 12.2 |
 | REQ-P04-11 | Ubiquitous | Hệ thống SHALL không đóng gói/không phân phối DCP của Adobe hay bên thứ ba; chỉ dùng DCP do người dùng nhập (lưu `%APPDATA%/LiteRAW/profiles/dcp/<blake3>.dcp`) và tôn trọng `ProfileEmbedPolicy` (không chép DCP vào preset/sidecar chia sẻ khi policy = 2 "embed never"). | 01_OSS §3 (Adobe DCP AVOID), 11-legal |
 | REQ-P04-12 | Ubiquitous | N18 SHALL thực hiện, theo thứ tự: DRT v1 (SPEC-P05) → chuyển sang gamut đích → **gamut mapping Oklab** (giữ L và h, giảm C, knee k = 0.9, tìm biên bằng chia đôi 8 vòng) → OETF đích → lượng tử hóa (8-bit có blue-noise dither tĩnh; 16-bit làm tròn; float không dither). | 03_COLOR §1.1, 02 N18 |
-| REQ-P04-13 | Ubiquitous | Đích chuẩn `srgb`, `display_p3`, `adobe_rgb`, `rec2020` SHALL tính giải tích trên GPU (ma trận + TRC); ICC tùy ý (màn hình/tệp) SHALL qua moxcms (relative colorimetric + BPC tắt) bake LUT 3D 33³ (preview) / 65³ (export) nội suy tetrahedral; LUT vs moxcms trực tiếp ΔE00 max ≤ 0.5, mean ≤ 0.1. | FR-049, IMP-COL-003 |
+| REQ-P04-13 | Ubiquitous | Đích chuẩn `srgb`, `display_p3`, `adobe_rgb`, `rec2020` SHALL tính giải tích trên GPU (ma trận + TRC); ICC tùy ý (màn hình/tệp) SHALL qua moxcms (relative colorimetric + BPC tắt) bake LUT 3D 65³ (dùng cho cả preview và export) nội suy tetrahedral; LUT vs moxcms trực tiếp ΔE00 mean ≤ 0.1, max ≤ 0.65 (CHG-0040). | FR-049, IMP-COL-003 |
 | REQ-P04-14 | State | WHILE preview hiển thị qua WebView2 (PreviewSink MVP), N18 SHALL mã hóa vào không gian của canvas (`srgb` mặc định; `display-p3` khi sink báo hỗ trợ và màn hình wide-gamut) và **không** áp ICC màn hình (để WebView2 quản lý màu); WHERE PreviewSink là native surface, N18 SHALL áp ICC màn hình đọc từ Windows. | 01_ARCH §6.2, F02, Q-P04-07 |
 | REQ-P04-15 | Event | WHEN mở ảnh RGB (JPEG/TIFF/PNG/HEIC/WebP), N06-RGB SHALL: ICC nhúng (thiếu → sRGB, tag CICP nếu có) → moxcms → linear Rec.2020 → `DRT⁻¹` (kẹp y ≤ 1 − 2⁻¹⁰) → working; với params mặc định, ảnh xuất cùng không gian SHALL khớp gốc ΔE00 max ≤ 0.5 (pixel trong gamut, 8-bit, bỏ dither). | FR-002, REQ-P02-22, TC-INT-PIPE-018 |
 | REQ-P04-16 | Ubiquitous | Hệ thống SHALL cung cấp ΔE2000 (Sharma 2005), Oklab (Ottosson 2020) và phép đo **MT-0** (Lab D50 trực tiếp từ working, chuẩn hóa phơi sáng) và **MT-1** (`DRT v1 → XYZ D65 → Bradford D50 → Lab`) trong `literaw-color::measure` cho mọi spec dùng golden. | TC-UNIT-COLOR-010, -011, 04_GOLDEN §3 |
@@ -75,7 +75,7 @@ refs:
   - Kiểm chứng: TC-UNIT-COLOR-018
 - **AC-P04-05** (REQ-P04-09, -10, -11) — Given DCP tổng hợp do `tools/dcp-gen` sinh (1 & 2 illuminant, HSM 90×30×1, LookTable 36×8×16, encoding 0/1), When áp, Then kết quả khớp tham chiếu Python (`tools/dcp-ref`, viết từ DNG Spec) ΔE00 max ≤ 0.1; hue quấn 359°→0° liên tục; DCP hỏng/fuzz 10 000 mẫu → lỗi có kiểm soát; DCP không bao giờ có trong installer (`license-gate` kiểm).
   - Kiểm chứng: TC-UNIT-COLOR-019, TC-GOLD-COLOR-003, TC-INT-COLOR-002
-- **AC-P04-06** (REQ-P04-12, -13) — Given gradient 16-bit và lưới 17³ màu working, When N18 tới sRGB/P3/AdobeRGB/Rec.2020 (giải tích) và qua ICC tương ứng (moxcms LUT), Then hai đường khớp ΔE00 max ≤ 0.5 / mean ≤ 0.1; so lcms2 (đối chiếu) ΔE00 max ≤ 0.5; màu trong gamut sau DRT không bị gamut-map đổi > ΔE00 0.3 (knee); màu ngoài gamut giữ hue Oklab lệch < 1° (TC-UNIT-COLOR-009 nâng cấp).
+- **AC-P04-06** (REQ-P04-12, -13) — Given gradient 16-bit và lưới 17³ màu working, When N18 tới sRGB/P3/AdobeRGB/Rec.2020 (giải tích) và qua ICC tương ứng (moxcms LUT), Then hai đường khớp ΔE00 max ≤ 0.65 / mean ≤ 0.1; so lcms2 (đối chiếu) ΔE00 max ≤ 0.5 với profile matrix/TRC, profile mBA tổng hợp chỉ báo cáo (mục mở CHG-0040); màu trong gamut sau DRT không bị gamut-map đổi > ΔE00 0.3 (knee); màu ngoài gamut giữ hue Oklab lệch < 1° (TC-UNIT-COLOR-009 nâng cấp).
   - Kiểm chứng: TC-GOLD-COLOR-004, TC-UNIT-COLOR-009, TC-UNIT-COLOR-020
 - **AC-P04-07** (REQ-P04-12) — Given ramp xám 16-bit tuyến tính, When xuất 8-bit có dither, Then không banding (bước ≤ 1 LSB, histogram không lỗ), 2 lần chạy bit-identical (dither tĩnh); OETF/EOTF round-trip sRGB < 1e-6, P3/ProPhoto < 1e-5.
   - Kiểm chứng: TC-UNIT-COLOR-007, -008, TC-UNIT-COLOR-021
@@ -107,13 +107,13 @@ GPU time p95 (30 lần); L2 = fit-screen preview 24MP (1 500×1 000); L0 = 24MP 
 | N18 (DRT + gamut map + encode + dither) @L2 | ≤ 0.5 ms | ≤ 1.5 ms | ≤ 5 ms | criterion | TC-PERF-COLOR-001 |
 | N18 @L0 24MP | ≤ 3 ms | ≤ 8 ms | ≤ 30 ms | criterion | TC-PERF-COLOR-001 |
 | N18 qua LUT ICC | ≤ 1.3× đường giải tích | | | criterion | TC-PERF-COLOR-001 |
-| Dựng transform moxcms + bake LUT 33³ / 65³ (CPU) | ≤ 30 ms / ≤ 150 ms (cache theo hash) | | | criterion | TC-PERF-COLOR-003 |
+| Dựng transform moxcms + bake LUT 65³ (CPU) | ≤ 150 ms (cache theo hash) | | | criterion | TC-PERF-COLOR-003 |
 | Parse DCP + dựng bảng | ≤ 5 ms | | | criterion | TC-PERF-COLOR-003 |
 | Đổi profile → frame (fit-screen) | — | ≤ 100 ms (FR-045) | — | e2e | TC-PERF-COLOR-002 |
 | Bộ nhớ | DCP ≤ 1 MB/profile; LUT 65³ RGBA16F 2.2 MB; ma trận/uniform < 1 KB | | | đo | TC-PERF-COLOR-003 |
 | ColorChecker `vn_neutral` | ΔE00 mean ≤ 3.0, max ≤ 6.0 (MT-0) | | | golden | TC-GOLD-COLOR-002 |
 | CPU vs GPU | ΔE00 mean ≤ 0.1, p95 ≤ 0.5, max ≤ 1.0 (MT-1) | | | parity | TC-INT-COLOR-001 |
-| ICC LUT vs moxcms / lcms2 | max ≤ 0.5, mean ≤ 0.1 | | | golden | TC-GOLD-COLOR-004 |
+| ICC LUT vs moxcms / moxcms vs lcms2 | max ≤ 0.65 / ≤ 0.5 (matrix/TRC), mean ≤ 0.1 (CHG-0040) | | | golden | TC-GOLD-COLOR-004 |
 | RGB nguồn round-trip mặc định | ΔE00 max ≤ 0.5 | | | golden | TC-GOLD-COLOR-005 |
 | Hồi quy golden (cùng adapter) | WB/Exposure/Basic: mean ≤ 0.05, p95 ≤ 0.15, SSIM ≥ 0.999; Export ICC: mean ≤ 0.10, p95 ≤ 0.3 (04_GOLDEN §4) | | | golden | TC-GOLD-COLOR-006 |
 

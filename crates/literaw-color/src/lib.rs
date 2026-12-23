@@ -16,6 +16,7 @@ pub mod dcp;
 pub mod dng;
 pub mod drt;
 pub mod gamut;
+pub mod icc;
 pub mod lut;
 pub mod measure;
 pub mod oklab;
@@ -38,6 +39,9 @@ pub enum ColorError {
     /// DCP profile failed validation or exceeded parser resource limits.
     #[error("dcp invalid: {0}")]
     DcpInvalid(&'static str),
+    /// ICC profile unreadable or unsupported, or an invalid LUT request.
+    #[error("icc invalid: {0}")]
+    IccInvalid(&'static str),
 }
 
 /// Name of this crate; used by the skeleton doc test.

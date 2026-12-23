@@ -122,7 +122,7 @@ Schema: `contracts/lrprofile.schema.json` — `{id, name_key, camera_match[], so
      C' = C                                   nếu C ≤ k·C_b
      C' = k·C_b + (1−k)·C_b·tanh((C − k·C_b)/((1−k)·C_b))   ngược lại        (k = 0.9)
      t = M_R2020→target · OkLCh⁻¹(L, C', h) ; t ← clamp(t, 0, 1)   (sai số chia đôi ≤ C_b/256)
-4) e = OETF_target(t)   | hoặc LUT3D_icc(enc(y_mapped))  (tetrahedral; lattice trong Rec.2020 mã hóa sRGB-TRC)
+4) e = OETF_target(t)   | hoặc LUT3D_icc(enc(y_mapped))  (tetrahedral; lattice 65³ trong Rec.2020 mã hóa sRGB-TRC, CHG-0040)
 5) 8-bit: q = floor(e·255 + bn(x mod 64, y mod 64)) ; bn = blue-noise 64×64 tĩnh (void-and-cluster, sinh offline, license dự án)
    16-bit: q = round(e·65535) ; f32: không lượng tử
 ```
@@ -148,7 +148,7 @@ Preview target (REQ-P04-14): `PreviewTarget::from_sink(caps)` → `srgb` | `disp
 |---|---|---|---|---|
 | `color/color_base.wgsl` | `color_base` | 16×16 | `rgba16float` N04 → `rgba16float` working | N05 ×wb_mul (P05) + cam_to_work + compress + (DCP HSM/Look qua `override HAS_DCP: bool`) — có thể fuse thêm N07 (P05) |
 | `color/output.wgsl` | `output_transform` | 16×16 | working → `rgba8unorm` (preview) / `rgba16uint`/`rgba32float` (export tile) | DRT (include `drt.wgsl` của P05) + gamut map + encode + dither; `override TARGET_KIND`, `USE_LUT` |
-| `color/lut3d.wgsl` | (fn) `lut3d_tetra` | — | `texture_3d<f32>` 33³/65³ RGBA16F | dùng trong `output_transform` khi `USE_LUT` |
+| `color/lut3d.wgsl` | (fn) `lut3d_tetra` | — | `texture_3d<f32>` 65³ RGBA16F (CHG-0040) | dùng trong `output_transform` khi `USE_LUT` |
 | `color/rgb_input.wgsl` | `rgb_to_working` | 16×16 | `rgba8unorm`/`rgba16unorm` → working | analytic sRGB/P3/AdobeRGB/ProPhoto; ICC khác: CPU moxcms → buffer tuyến tính rồi DRT⁻¹ GPU |
 Uniform/binding: `contracts/color_uniforms.wgsl`. `override` constants (pipeline specialization) thay nhánh động → mỗi tổ hợp là 1 pipeline cache (≤ 12 biến thể).
 
