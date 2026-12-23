@@ -15,4 +15,5 @@ pub mod nodes {
     pub mod demosaic;
     pub mod detail;
     pub mod geometry;
+    pub mod output;
 }

@@ -109,7 +109,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-COLOR-009 (hue < 1°), TC-UNIT-COLOR-020 (knee: trong gamut đổi ≤ ΔE 0.3; chia đôi 8 vòng sai ≤ C_b/256), TC-UNIT-COLOR-021 (dither không lỗ histogram, xác định theo toạ độ toàn ảnh → tile = full), TC-INT-COLOR-001 (N18)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #NNN): TC-UNIT-COLOR-009, -021, TC-INT-COLOR-001 (N18) đạt; TC-UNIT-COLOR-020 đạt phần chia đôi, phần knee ≤ ΔE00 0.3 không đạt với k = 0.9, chờ CHG-0041
 
 ## T-P04-11 — Parser DCP + fuzz target `dcp_parse` + `tools/dcp-gen`
 - **Refs:** REQ-P04-10, AC-P04-05
