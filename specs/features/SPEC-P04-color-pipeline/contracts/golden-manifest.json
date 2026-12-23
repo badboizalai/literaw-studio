@@ -30,7 +30,7 @@
     { "id": "TC-GOLD-COLOR-003", "set": "DCP-SYN", "compare": "literaw_vs_tools/dcp-ref", "measure": "mt1",
       "gate": { "de00_max": 0.1 }, "malformed": "phải trả lỗi có kiểm soát" },
     { "id": "TC-GOLD-COLOR-004", "set": "ICC-SET+G1-RAMP", "compare": ["analytic_vs_icc_lut", "icc_lut_vs_moxcms_direct", "moxcms_vs_lcms2"],
-      "gate": { "de00_max": 0.5, "de00_mean": 0.1, "in_gamut_shift_by_knee_de00_max": 0.3, "oog_hue_shift_deg_max": 1.0 } },
+      "gate": { "de00_max": 0.5, "lut_de00_max": 0.65, "de00_mean": 0.1, "in_gamut_shift_by_knee_de00_max": 0.3, "oog_hue_shift_deg_max": 1.0 } },
     { "id": "TC-GOLD-COLOR-005", "set": "G6", "params": "default", "compare": "export_same_space_vs_source",
       "gate": { "de00_max_in_gamut": 0.5, "skin_hue_shift_deg_max_prophoto_to_srgb": 1.0 } },
     { "id": "TC-GOLD-COLOR-006", "set": "G2", "recipe": ["R00_neutral", "R10_export_sizes"],

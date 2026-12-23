@@ -91,15 +91,15 @@ status: Draft
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Done (PR #32)
 
-## T-P04-09 — `icc.rs`: transform cache + bake LUT 33³/65³ + `icc_bytes_for`
+## T-P04-09 — `icc.rs`: transform cache + bake LUT 65³ + `icc_bytes_for`
 - **Refs:** REQ-P04-13, -21, AC-P04-06, AC-P04-15
 - **Depends:** T-P04-07, T-P04-08
 - **Files:** `crates/literaw-color/src/icc.rs`, `tools/icc-gen/**` (nếu fallback), tests
-- **Mô tả:** `icc.rs`: transform cache + bake LUT 33³/65³ + `icc_bytes_for`.
+- **Mô tả:** `icc.rs`: transform cache + bake LUT 65³ + `icc_bytes_for`.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** TC-GOLD-COLOR-004 (LUT vs moxcms trực tiếp), TC-UNIT-COLOR-023 (ICC nhúng hợp lệ, primaries/TRC ≤ 1e-4, mô tả trung tính), TC-PERF-COLOR-003 (bake ≤ 30/150 ms)
+- **Test trước:** TC-GOLD-COLOR-004 (LUT vs moxcms trực tiếp), TC-UNIT-COLOR-023 (ICC nhúng hợp lệ, primaries/TRC ≤ 1e-4, mô tả trung tính), TC-PERF-COLOR-003 (bake ≤ 150 ms)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Partial (PR #281): TC-UNIT-COLOR-023 và TC-PERF-COLOR-003 (phần bake) đạt; TC-GOLD-COLOR-004 vượt ngưỡng REQ-P04-13, chờ CHG-0040
+- **Trạng thái:** Done (PR #281)
 
 ## T-P04-10 — N18 output transform: gamut map Oklab + OETF + dither (CPU ref + `output.wgsl`)
 - **Refs:** REQ-P04-12..14, AC-P04-06, AC-P04-07, IMP-GPU-015

@@ -26,6 +26,8 @@ pub enum TargetKind {
 }
 
 const CACHE_CAP: usize = 8;
+/// Lattice for preview and export alike: 33³ misses the ΔE00 gate (CHG-0040).
+const LUT_SIZE: u32 = 65;
 const COPYRIGHT: &str = "Copyright LiteRAW Studio. Project-generated ICC profile.";
 
 /// ICC v4 matrix/TRC display profile; `trc` is an ICC parametric curve.
@@ -82,7 +84,7 @@ pub fn icc_bytes_for(kind: TargetKind) -> Result<Vec<u8>, ColorError> {
 }
 
 /// Linear Rec.2020 → `dst_icc`, sampled on a lattice encoded with the sRGB TRC.
-fn bake(dst_icc: &[u8], size: u32) -> Result<Lut3d, ColorError> {
+fn bake(dst_icc: &[u8]) -> Result<Lut3d, ColorError> {
     let src = matrix_profile(REC2020, vec![1.0], "LiteRAW Rec.2020 Linear")?;
     let dst = ColorProfile::new_from_slice(dst_icc)
         .map_err(|_| ColorError::IccInvalid("unreadable profile"))?;
@@ -101,10 +103,10 @@ fn bake(dst_icc: &[u8], size: u32) -> Result<Lut3d, ColorError> {
         .create_transform_f32(Layout::Rgb, &dst, Layout::Rgb, options)
         .map_err(|_| ColorError::IccInvalid("unsupported profile"))?;
 
-    let axis: Vec<f32> = (0..size)
+    let axis: Vec<f32> = (0..LUT_SIZE)
         .map(|i| {
             #[allow(clippy::cast_possible_truncation)]
-            let v = Transfer::Srgb.decode(f64::from(i) / f64::from(size - 1)) as f32;
+            let v = Transfer::Srgb.decode(f64::from(i) / f64::from(LUT_SIZE - 1)) as f32;
             v
         })
         .collect();
@@ -125,17 +127,17 @@ fn bake(dst_icc: &[u8], size: u32) -> Result<Lut3d, ColorError> {
         return Err(ColorError::IccInvalid("non-finite output"));
     }
     Ok(Lut3d {
-        size,
+        size: LUT_SIZE,
         domain_min: [0.0; 3],
         domain_max: [1.0; 3],
         data: out.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect(),
     })
 }
 
-type Key = ([u8; 32], u32);
+type Key = [u8; 32];
 
-/// LRU of 8 baked LUTs keyed by destination profile hash and size. The source
-/// profile and intent are fixed, so they are not part of the key.
+/// LRU of 8 baked LUTs keyed by destination profile hash. The source profile,
+/// intent and size are fixed, so they are not part of the key.
 #[derive(Default)]
 pub struct IccTransformCache {
     /// Most recently used last.
@@ -143,13 +145,10 @@ pub struct IccTransformCache {
 }
 
 impl IccTransformCache {
-    /// LUT for `dst_icc` with `size` 33 (preview) or 65 (export). Input is linear
-    /// Rec.2020 encoded with the sRGB TRC; output is encoded for the destination.
-    pub fn get_or_bake(&self, dst_icc: &[u8], size: u32) -> Result<Arc<Lut3d>, ColorError> {
-        if size != 33 && size != 65 {
-            return Err(ColorError::IccInvalid("lut size must be 33 or 65"));
-        }
-        let key = (*blake3::hash(dst_icc).as_bytes(), size);
+    /// 65³ LUT for `dst_icc`. Input is linear Rec.2020 encoded with the sRGB TRC;
+    /// output is encoded for the destination.
+    pub fn get_or_bake(&self, dst_icc: &[u8]) -> Result<Arc<Lut3d>, ColorError> {
+        let key = *blake3::hash(dst_icc).as_bytes();
         let lock = || self.entries.lock().unwrap_or_else(PoisonError::into_inner);
         {
             let mut entries = lock();
@@ -161,7 +160,7 @@ impl IccTransformCache {
             }
         }
         // Baked outside the lock; two racing callers may both bake, the last one is kept.
-        let lut = Arc::new(bake(dst_icc, size)?);
+        let lut = Arc::new(bake(dst_icc)?);
         let mut entries = lock();
         entries.retain(|(k, _)| *k != key);
         if entries.len() == CACHE_CAP {

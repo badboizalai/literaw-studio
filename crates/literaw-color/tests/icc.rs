@@ -221,36 +221,38 @@ fn de00(a: &[f32], b: &[f32], dst: Primaries, decode: &dyn Fn(usize, f64) -> f64
     )
 }
 
-/// Returns one line per (size, reference) pair that misses the REQ-P04-13 gate.
+/// Returns one line per comparison that misses its gate (REQ-P04-13, AC-P04-06).
+/// `gate_lcms` is off for the mBA profile: open item of CHG-0040, reported only.
 fn check_lut(
     name: &str,
     icc: &[u8],
     dst: Primaries,
     trc: Transfer,
     decode: &dyn Fn(usize, f64) -> f64,
+    gate_lcms: bool,
 ) -> Vec<String> {
     let input = in_gamut(dst, trc);
     let mox = direct_moxcms(icc, &input);
     let lcms = direct_lcms2(icc, &input);
-    let cache = IccTransformCache::default();
+    let lut = IccTransformCache::default().get_or_bake(icc).unwrap();
+    let got: Vec<f32> = input
+        .chunks_exact(3)
+        .flat_map(|p| {
+            let e = [0, 1, 2].map(|c| Transfer::Srgb.encode(f64::from(p[c])) as f32);
+            tetra(&lut, e)
+        })
+        .collect();
     let mut failed = Vec::new();
-    for size in [33, 65] {
-        let lut = cache.get_or_bake(icc, size).unwrap();
-        let got: Vec<f32> = input
-            .chunks_exact(3)
-            .flat_map(|p| {
-                let e = [0, 1, 2].map(|c| Transfer::Srgb.encode(f64::from(p[c])) as f32);
-                tetra(&lut, e)
-            })
-            .collect();
-        // golden-manifest TC-GOLD-COLOR-004: LUT vs moxcms, moxcms vs lcms2.
-        for (a, b, label) in [(&got, &mox, "lut/moxcms"), (&mox, &lcms, "moxcms/lcms2")] {
-            let (mean, max) = de00(a, b, dst, decode);
-            let line = format!("{name} {size} {label}: mean {mean:.4} max {max:.4}");
-            println!("{line}");
-            if mean > 0.1 || max > 0.5 {
-                failed.push(line);
-            }
+    // golden-manifest TC-GOLD-COLOR-004: LUT vs moxcms, moxcms vs lcms2.
+    for (a, b, label, max_gate) in [
+        (&got, &mox, "lut/moxcms", Some(0.65)),
+        (&mox, &lcms, "moxcms/lcms2", gate_lcms.then_some(0.5)),
+    ] {
+        let (mean, max) = de00(a, b, dst, decode);
+        let line = format!("{name} {label}: mean {mean:.4} max {max:.4}");
+        println!("{line}");
+        if max_gate.is_some_and(|gate| mean > 0.1 || max > gate) {
+            failed.push(line);
         }
     }
     failed
@@ -263,9 +265,8 @@ fn baked_lut_matches_direct_transform() {
     for (kind, primaries, trc) in TARGETS {
         let icc = icc_bytes_for(kind).unwrap();
         let name = format!("{kind:?}");
-        failed.extend(check_lut(&name, &icc, primaries, trc, &|_, v| {
-            trc.decode(v)
-        }));
+        let decode = |_, v| trc.decode(v);
+        failed.extend(check_lut(&name, &icc, primaries, trc, &decode, true));
     }
     failed.extend(check_lut(
         "monitor mBA",
@@ -273,6 +274,7 @@ fn baked_lut_matches_direct_transform() {
         DISPLAY_P3,
         Transfer::DISPLAY_P3,
         &|c, v| v.powf([2.2, 2.15, 2.25][c]),
+        false,
     ));
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
@@ -281,10 +283,10 @@ fn baked_lut_matches_direct_transform() {
 #[test]
 fn lattice_nodes_equal_direct_transform() {
     let icc = icc_bytes_for(TargetKind::Rec2020).unwrap();
-    let lut = IccTransformCache::default().get_or_bake(&icc, 33).unwrap();
-    let node = |i: usize| Transfer::Srgb.decode(i as f64 / 32.0) as f32;
-    let input: Vec<f32> = (0..33 * 33 * 33)
-        .flat_map(|i| [node(i % 33), node(i / 33 % 33), node(i / 1089)])
+    let lut = IccTransformCache::default().get_or_bake(&icc).unwrap();
+    let node = |i: usize| Transfer::Srgb.decode(i as f64 / 64.0) as f32;
+    let input: Vec<f32> = (0..65 * 65 * 65)
+        .flat_map(|i| [node(i % 65), node(i / 65 % 65), node(i / 4225)])
         .collect();
     let direct = direct_moxcms(&icc, &input);
     for (got, want) in lut.data.iter().flatten().zip(&direct) {
@@ -305,10 +307,10 @@ fn cache_hits_and_evicts_least_recently_used() {
         b[35] = i;
         b
     };
-    let get = |i: u8| cache.get_or_bake(&variant(i), 33).unwrap();
+    let get = |i: u8| cache.get_or_bake(&variant(i)).unwrap();
     let first = get(0);
-    assert_eq!(first.size, 33);
-    assert_eq!(first.data.len(), 33 * 33 * 33);
+    assert_eq!(first.size, 65);
+    assert_eq!(first.data.len(), 65 * 65 * 65);
     let second = get(1);
     for i in 2..8 {
         get(i);
@@ -323,13 +325,9 @@ fn cache_hits_and_evicts_least_recently_used() {
 fn bad_input_is_an_error() {
     let cache = IccTransformCache::default();
     let srgb = icc_bytes_for(TargetKind::Srgb).unwrap();
-    for (bytes, size) in [
-        (&b"not an icc"[..], 33),
-        (&srgb[..100], 33),
-        (&srgb[..], 17),
-    ] {
+    for bytes in [&b"not an icc"[..], &srgb[..100]] {
         assert!(matches!(
-            cache.get_or_bake(bytes, size),
+            cache.get_or_bake(bytes),
             Err(ColorError::IccInvalid(_))
         ));
     }

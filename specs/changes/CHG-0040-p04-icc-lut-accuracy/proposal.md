@@ -2,8 +2,8 @@
 id: CHG-0040
 title: Ngưỡng ΔE00 của LUT ICC (REQ-P04-13) không đạt với lưới 33³/65³
 spec: SPEC-P04
-status: Review
-owner:
+status: Approved
+owner: Imaging Lead (duyệt theo ủy quyền chủ dự án, 2026-12-23)
 ---
 # CHG-0040 — Độ chính xác LUT ICC 33³/65³ (T-P04-09)
 
@@ -26,17 +26,16 @@ REQ-P04-13 yêu cầu LUT vs moxcms trực tiếp ΔE00 max ≤ 0.5, mean ≤ 0.
 ## Ảnh hưởng
 REQ-P04-13, AC-P04-06, TC-GOLD-COLOR-004; T-P04-09, T-P04-10.
 
-## Delta yêu cầu (đề xuất, chờ duyệt)
+## Quyết định (2026-12-23)
+Duyệt **bản đã đổi** so với đề xuất: lưới 65³ cho **cả export và preview**; bỏ 33³ khỏi đường ICC (không nới ngưỡng cho preview).
+
 ### MODIFIED
-- REQ-P04-13: LUT vs moxcms trực tiếp: 65³ (export) mean ≤ 0.1, max ≤ 0.65; 33³ (preview) mean ≤ 0.15, max ≤ 2.5. Đường giải tích cho 4 đích chuẩn không đổi.
+- REQ-P04-13 / AC-P04-06: LUT 65³ vs moxcms trực tiếp ΔE00 mean ≤ 0.1, max ≤ 0.65. Đường giải tích cho 4 đích chuẩn không đổi.
+- Spec §5, plan §3.8, TC-PERF-COLOR-003: chỉ bake 65³ (≤ 150 ms; 2.2 MB ở RGBA16F).
+- Contracts: `get_or_bake(dst_icc)` bỏ tham số `size`; golden-manifest thêm `lut_de00_max = 0.65`.
 
-## Rủi ro & phương án lui
-Preview qua ICC màn hình (33³) có thể lệch tới ~2 ΔE00 ở vài màu sát biên gamut. Phương án khác: dùng 65³ cho cả preview (bake ~5 ms, ngân sách 150 ms; LUT 2.2 MB) và/hoặc đổi mã hóa lưới, vẫn cần nới max.
-
-## Ghi chú đối chiếu lcms2
-moxcms vs lcms2 đạt với 4 profile matrix/TRC (max ≤ 0.12) nhưng **không đạt** với profile mBA tổng hợp của test này (mean 0.063, max 1.47; spike T-P04-08 đo max 0.058 trên bộ điểm khác). Chưa xác định nguyên nhân.
+## Mục mở
+moxcms vs lcms2 đạt với 4 profile matrix/TRC (max ≤ 0.12) nhưng **không đạt** với profile mBA tổng hợp của test (mean 0.063, max 1.47; spike T-P04-08 đo max 0.058 trên bộ điểm khác). Chưa xác định nguyên nhân. TC-GOLD-COLOR-004 in số đo này nhưng không chặn; gate lcms2 ≤ 0.5 vẫn áp cho profile matrix/TRC.
 
 ## Tasks (liên kết tasks.md)
-T-P04-09: chờ CHG này.
-
-## Duyệt
+T-P04-09 (PR #281); T-P04-10 dùng LUT 65³ cho preview.

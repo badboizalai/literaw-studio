@@ -14,7 +14,7 @@ date: 2026-12-19
 | AC-P04-03 | REQ-P04-06, -07 | TC-UNIT-COLOR-017 | Đạt (`cargo test -p literaw-color`, T-P04-03) | `crates/literaw-color/src/dng.rs` |
 | AC-P04-04 | REQ-P04-08 | TC-UNIT-COLOR-018 | Đạt (`cargo test -p literaw-color`, T-P04-04; CHG-011); V-01 chờ Imaging | PR #40; `crates/literaw-color/src/gamut.rs` |
 | AC-P04-05 | REQ-P04-09..11 | TC-UNIT-COLOR-019, TC-GOLD-COLOR-003, TC-INT-COLOR-002 | Một phần: TC-UNIT-COLOR-019 đạt (`cargo test -p literaw-color -p dcp-gen`, T-P04-11); -003 chờ T-P04-12, -002 chờ T-P04-15 | `crates/literaw-color/src/dcp.rs`, `tools/dcp-gen/`, `fuzz/fuzz_targets/dcp_parse.rs` (6 DCP-SYN hợp lệ, 5 tệp hỏng, 2×10 000 mẫu fuzz đột biến 0 crash) |
-| AC-P04-06 | REQ-P04-12, -13 | TC-GOLD-COLOR-004, TC-UNIT-COLOR-009, -020 | TC-GOLD-COLOR-004 **không đạt** ngưỡng ΔE00 (33³ max 2.10, 65³ max 0.60), chờ CHG-0040; -009, -020 chờ T-P04-10 | PR #281; `crates/literaw-color/tests/icc.rs` |
+| AC-P04-06 | REQ-P04-12, -13 | TC-GOLD-COLOR-004, TC-UNIT-COLOR-009, -020 | Một phần: TC-GOLD-COLOR-004 đạt cho LUT 65³ vs moxcms (mean ≤ 0.059, max ≤ 0.60; gate 0.1 / 0.65, CHG-0040) và moxcms vs lcms2 với 4 profile matrix/TRC (max ≤ 0.12); mục mở: profile mBA tổng hợp moxcms vs lcms2 max 1.47, chỉ báo cáo; -009, -020 và so sánh đường giải tích chờ T-P04-10 | PR #281; `crates/literaw-color/tests/icc.rs` |
 | AC-P04-07 | REQ-P04-12 | TC-UNIT-COLOR-007, -008, -021 | Một phần: -007, -008 đạt (T-P04-01); -021 chưa chạy (chờ T-P04-10) | PR #18; `crates/literaw-color/src/transfer.rs` |
 | AC-P04-08 | REQ-P04-14 | TC-INT-COLOR-003 (thủ công) | Chưa chạy | |
 | AC-P04-09 | REQ-P04-15 | TC-INT-PIPE-018, TC-GOLD-COLOR-005 | Chưa chạy | |
@@ -34,7 +34,7 @@ date: 2026-12-19
 | + DCP @L2 / @L0 | 0.4/4 · 1/10 · 3/40 ms | | | |
 | N18 @L2 | 0.5 / 1.5 / 5 ms | | | |
 | N18 @L0 24MP | 3 / 8 / 30 ms | | | |
-| Bake LUT 33³ / 65³ | ≤ 30 / 150 ms | 1.14 / 5.14 ms (criterion `icc_bake`, Display P3) | WSL2 dev | Đạt |
+| Bake LUT 65³ | ≤ 150 ms | 5.44 ms (criterion `icc_bake`, Display P3) | WSL2 dev | Đạt |
 | Đổi profile → frame | ≤ 100 ms (B) | | | |
 
 ## 3. Golden/Ảnh
