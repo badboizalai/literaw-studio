@@ -98,8 +98,8 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Test trước:** TC-INT-EXP-003 (phần JPEG), TC-PERF-EXP-003
 - **DoD:**
   - [ ] DoD chung
-  - [ ] `cargo deny check` xanh
-- **Trạng thái:** Todo
+  - [x] `cargo deny check` xanh
+- **Trạng thái:** Done (PR #316)
 
 ## T-P12-09 — Encoder TIFF 8/16 + PNG 8/16 (theo strip/dòng)
 - **Refs:** REQ-P12-06, REQ-P12-08, AC-P12-05, AC-P12-07, NFR-007

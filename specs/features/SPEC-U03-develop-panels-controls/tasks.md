@@ -43,8 +43,8 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-DEVUI-003 (bảng kind→control), TC-UNIT-DEVUI-009 (duyệt toàn bộ lưới pos↔value; 80 % ≈ 12000 K), TC-UNIT-DEVUI-007 (parse vi/en, kẹp, invalid)
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #321)
 
 ## T-U03-04 — Lint `literaw/no-param-literal`
 - **Refs:** REQ-U03-01, AC-U03-01, Q-U03-09

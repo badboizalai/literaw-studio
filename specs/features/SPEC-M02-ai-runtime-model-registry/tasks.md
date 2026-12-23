@@ -117,8 +117,8 @@ flowchart LR
 - **Mô tả:** `impl literaw_core::graph::AiCachePort` (đặt phần `impl` trong `literaw-core`, lưu trữ ở `literaw-ai` — CHG-0037) — khóa do P02 tính (không tự tính khóa); header 64 byte; zstd 3; index SQLite chung; temp+rename; LRU theo bytes; `purge_all`.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-AIRT-003 (khóa P02 độc lập DevelopParams; đổi model version → miss, đổi provider/precision → hit (DEC-069); LRU; file hỏng → miss không panic)
-- **DoD:** [ ] fuzz 5 phút parser header (cargo-fuzz)
-- **Trạng thái:** Todo
+- **DoD:** [x] fuzz 5 phút parser header (cargo-fuzz)
+- **Trạng thái:** Done (PR #327)
 
 ## T-M02-11 — `literaw-app`: `net::HttpModelFetcher` + commands `ai_*` + events + Air-gapped + import offline
 - **Refs:** REQ-M02-06, REQ-M02-07, REQ-M02-09, REQ-M02-10, REQ-M02-17, REQ-M02-23, contracts/ipc-ai.md

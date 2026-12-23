@@ -10,6 +10,8 @@ pub mod limits;
 pub mod meta;
 pub mod orientation;
 pub mod preview;
+#[cfg(feature = "rawler")]
+pub mod rawler_ab;
 pub mod source;
 pub mod xmp;
 
