@@ -93,7 +93,7 @@ Module Chỉnh sửa có ~120 tham số (P05–P10). Nếu mỗi slider được
   - Kiểm chứng: TC-UNIT-DEVUI-007
 - **AC-U03-08** (REQ-U03-10) — Given panel Cơ bản cuộn được và con trỏ ở trên slider chưa focus, When cuộn 3 nấc, Then panel cuộn, giá trị không đổi; When slider có focus (hoặc giữ Alt) và cuộn 3 nấc lên, Then +3 `step`, 1 bước History.
   - Kiểm chứng: TC-UNIT-DEVUI-008
-- **AC-U03-09** (REQ-U03-12) — Given catalog Nhiệt độ [2000, 50000] K, When núm ở 80 % hành trình, Then giá trị ≈ 12000 K (± 1 bước); mỗi vị trí ánh xạ hai chiều ổn định (pos→K→pos sai ≤ 1 px); giá trị hiển thị "5.500 K" (vi) / "5,500 K" (en).
+- **AC-U03-09** (REQ-U03-12) — Given catalog Nhiệt độ [2000, 50000] K, When núm ở 80 % hành trình, Then giá trị ≈ 12000 K (± 1 bước); mọi giá trị trên lưới 50 K round-trip chính xác (K→pos→K) và `fromPos(toPos(fromPos(p))) == fromPos(p)` (CHG-0042); giá trị hiển thị "5.500 K" (vi) / "5,500 K" (en).
   - Kiểm chứng: TC-UNIT-DEVUI-009
 - **AC-U03-10** (REQ-U03-13) — Given đã chỉnh 4 tham số tone và 2 tham số HSL, When bấm "Đặt lại" panel Cơ bản, Then đúng 1 lời gọi `dev_set_params{patch:{wb:null, exposure:null, tone:null, presence:null}, label:'reset'}`, chỉ section `wb`, `exposure`, `tone`, `presence` (`resetSections` của `edit.basic`) về default, HSL giữ nguyên, 1 bước History; When "Đặt lại tất cả" → dialog xác nhận; Hủy → không đổi; Đồng ý → `save()` = `{}`, `Ctrl+Z` khôi phục.
   - Kiểm chứng: TC-UNIT-DEVUI-010, TC-E2E-DEVUI-001

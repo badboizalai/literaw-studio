@@ -9,6 +9,7 @@
 mod demosaic_util;
 
 use demosaic_util::{gpu, read_f16};
+use literaw_color::dcp::{Dcp, DcpTables, HsmTable};
 use literaw_color::dng::{CameraColorModel, DngMatrices, MatrixSource};
 use literaw_color::measure::{Mt0, image_stats};
 use literaw_core::nodes::color_base::{ColorBaseParamsGpu, ColorBaseSource, color_base_px};
@@ -83,6 +84,85 @@ fn params() -> Vec<ColorBaseParamsGpu> {
     ]
 }
 
+/// Bảng trơn, Vscale = 1 ở S = 0 như DNG Spec yêu cầu (trắng không phụ thuộc hue).
+fn table(dims: [u16; 3], srgb_gamma_v: bool, phase: f32) -> HsmTable {
+    let [hue_divs, sat_divs, val_divs] = dims;
+    let mut data = Vec::new();
+    for v in 0..val_divs {
+        for h in 0..hue_divs {
+            let a = f32::from(h) / f32::from(hue_divs) * std::f32::consts::TAU + phase;
+            for s in 0..sat_divs {
+                let k = f32::from(s) / f32::from(sat_divs - 1);
+                let dv = 0.1 * k * (a.cos() + f32::from(v) / f32::from(val_divs));
+                data.push([12.0 * k * a.sin(), 1.0 + 0.2 * k * a.cos(), 1.0 + dv]);
+            }
+        }
+    }
+    HsmTable {
+        hue_divs,
+        sat_divs,
+        val_divs,
+        srgb_gamma_v,
+        data,
+    }
+}
+
+/// HSM 2 illuminant + Look, HSM 1 illuminant, chỉ Look: đủ các tổ hợp offset trong buffer.
+fn dcps() -> Vec<DcpTables> {
+    let hsm = |phase| Some(table([90, 30, 1], false, phase));
+    let look = || Some(table([36, 8, 16], true, 1.2));
+    [
+        ([hsm(0.0), hsm(0.7)], look()),
+        ([Some(table([36, 8, 16], true, 0.3)), None], None),
+        ([None, None], look()),
+    ]
+    .into_iter()
+    .map(|(hsm, look)| {
+        let dcp = Dcp {
+            unique_camera_model: String::new(),
+            profile_name: String::new(),
+            copyright: None,
+            mats: DngMatrices {
+                illum_cct: [Some(2856.0), Some(6504.0)],
+                ..DngMatrices::default()
+            },
+            hsm,
+            look,
+            embed_policy: 0,
+            baseline_exposure_offset: 0.0,
+            file_hash: [0; 32],
+        };
+        DcpTables::new(&dcp).expect("matrices").expect("tables")
+    })
+    .collect()
+}
+
+fn with_dcp(p: &ColorBaseParamsGpu, t: &DcpTables, intensity: f32) -> ColorBaseParamsGpu {
+    ColorBaseParamsGpu {
+        work_to_prophoto: t.work_to_prophoto,
+        prophoto_to_work: t.prophoto_to_work,
+        hsm_dims: t.hsm_dims,
+        look_dims: t.look_dims,
+        hsm_blend: t.hsm_blend(4000.0),
+        intensity,
+        flags: p.flags | t.flags,
+        ..*p
+    }
+}
+
+/// Tham chiếu CPU: N05+N06 ma trận → bảng DCP → gain N07.
+fn cpu_px(c: [f32; 3], p: &ColorBaseParamsGpu, dcp: Option<&DcpTables>) -> [f32; 3] {
+    let Some(t) = dcp else {
+        return color_base_px(c, p);
+    };
+    let base = ColorBaseParamsGpu {
+        exposure_gain: 1.0,
+        ..*p
+    };
+    t.apply(color_base_px(c, &base), p.hsm_blend, p.intensity)
+        .map(|v| (v * p.exposure_gain).clamp(-65504.0, 65504.0))
+}
+
 // TC-INT-COLOR-001 (N05+N06), TC-INT-PIPE-019 (GPU): MT-1 mean ≤ 0,1, p95 ≤ 0,5, max ≤ 1,0; 0 NaN/Inf
 #[test]
 fn color_base_gpu_matches_cpu() {
@@ -114,13 +194,31 @@ fn color_base_gpu_matches_cpu() {
     );
     let node = ColorBase::new(&device);
     let mt = Mt0::new().expect("mt");
-    for (i, p) in params().iter().enumerate() {
+    let base = params();
+    let dcps = dcps();
+    let mut cases: Vec<_> = base.iter().map(|p| (*p, None)).collect();
+    for t in &dcps {
+        cases.extend([0.5, 1.0, 2.0].map(|k| (with_dcp(&base[0], t, k), Some(t))));
+    }
+    cases.push((with_dcp(&base[2], &dcps[0], 1.0), Some(&dcps[0])));
+    let run = |p: &ColorBaseParamsGpu, dcp: Option<&DcpTables>| {
         let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        let out = node.encode(&device, &mut enc, &src, p).expect("encode");
+        let out = node
+            .encode(&device, &mut enc, &src, p, dcp)
+            .expect("encode");
         queue.submit([enc.finish()]);
-        let got = read_f16(&device, &queue, &out);
+        read_f16(&device, &queue, &out)
+    };
+    for (i, (p, dcp)) in cases.iter().enumerate() {
+        let got = run(p, *dcp);
         assert_eq!(got.len(), px.len() * 4);
-        assert!(got.iter().all(|&v| v <= 65504.0), "params {i}: NaN/Inf/âm");
+        // Bảng DCP có thể đưa màu ra ngoài Rec.2020; chỉ ma trận thì không âm.
+        let min = if dcp.is_some() { -65504.0 } else { 0.0 };
+        let bad = px
+            .iter()
+            .zip(got.chunks_exact(4))
+            .find(|(_, o)| !o.iter().all(|v| (min..=65504.0).contains(v)));
+        assert!(bad.is_none(), "params {i}: NaN/Inf/âm {bad:?}");
 
         let gpu: Vec<_> = got
             .chunks_exact(4)
@@ -128,7 +226,7 @@ fn color_base_gpu_matches_cpu() {
             .collect();
         let cpu: Vec<_> = px
             .iter()
-            .map(|c| mt.mt1(color_base_px([c[0], c[1], c[2]], p)))
+            .map(|c| mt.mt1(cpu_px([c[0], c[1], c[2]], p, *dcp)))
             .collect();
         let s = image_stats(&gpu, &cpu, None);
         eprintln!("color_base params {i}: {s:?}");
@@ -137,6 +235,14 @@ fn color_base_gpu_matches_cpu() {
             "params {i}: {s:?}"
         );
     }
+    // REQ-P04-09: intensity 0 = chỉ ma trận, đúng bit
+    let off = with_dcp(&base[0], &dcps[0], 0.0);
+    let bits = |v: Vec<f32>| v.into_iter().map(f32::to_bits).collect::<Vec<_>>();
+    assert_eq!(bits(run(&off, Some(&dcps[0]))), bits(run(&base[0], None)));
+
     let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-    assert!(node.encode(&device, &mut enc, &src, &[0u32; 4]).is_err());
+    assert!(
+        node.encode(&device, &mut enc, &src, &[0u32; 4], None)
+            .is_err()
+    );
 }
