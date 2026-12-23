@@ -17,6 +17,8 @@ kamadak-exif = "0.6"
 libc = "0.2"
 literaw-raw-sys = { workspace = true }
 memmap2 = "0.9"
+# XMP nhúng (BOM #16); cùng phiên bản với literaw-core.
+quick-xml = "0.42"
 serde = { workspace = true }
 thiserror = { workspace = true }
 tokio-util = "0.7"
