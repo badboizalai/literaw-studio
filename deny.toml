@@ -28,7 +28,8 @@ allow = [
 # LGPL/GPL/AGPL/CeCILL are NOT in allow → cargo-deny rejects them. LGPL crates (rawler, lensfun) need an ADR
 # + dynamic-linking plan + explicit `exceptions` entry below (Constitution 8.2). None in Sprint 0.
 exceptions = [
-  # { name = "rawler", allow = ["LGPL-2.1"] }   # ONLY with ADR + feature "rawler" built as separate DLL
+  # ADR-004 + REQ-P01-19: dev-only A/B backend, never distributed (release build is a compile error).
+  { name = "rawler", version = "=0.8.0", allow = ["LGPL-2.1"] },
 ]
 private = { ignore = true }       # our own crates are LicenseRef-Proprietary, publish = false
 
@@ -51,6 +52,7 @@ deny = [
   { name = "dssim-core", reason = "AGPL-3.0" },
   { name = "rawloader", reason = "LGPL static link — OSS catalog §1 AVOID" },
   { name = "flip", reason = "unrelated 2017 crate — use NVIDIA FLIP CLI" },
+  { name = "rawler", wrappers = ["literaw-raw"], reason = "LGPL: only the dev-only `rawler` feature of literaw-raw (REQ-P01-19)" },
 ]
 
 [sources]
