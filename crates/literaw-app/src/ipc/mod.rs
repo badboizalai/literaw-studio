@@ -41,7 +41,14 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::session::history_commands::dev_history_goto,
         crate::develop::color_sample_commands::dev_color_sample,
         crate::develop::color_sample_commands::hsl_tat_patch,
-        commands::dev_memory_stats
+        commands::dev_memory_stats,
+        crate::commands::lib::lib_pick_folder,
+        crate::commands::lib::lib_open_path,
+        crate::commands::lib::lib_list_folders,
+        crate::commands::lib::lib_scan_folder,
+        crate::commands::lib::lib_list_images,
+        crate::commands::lib::lib_get_summary,
+        crate::commands::lib::lib_refresh
     ]
 }
 
@@ -58,6 +65,9 @@ pub fn events() -> Events {
         crate::session::history_commands::DevHistoryChanged,
         events::SettingsChanged,
         events::AppLocaleChanged,
+        crate::library::LibScanProgress,
+        crate::library::LibChanged,
+        crate::library::LibThumbReady,
         jobs::JobProgress,
         jobs::JobDone,
         jobs::JobFailed,

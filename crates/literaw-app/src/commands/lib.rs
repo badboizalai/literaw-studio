@@ -1,0 +1,147 @@
+//! `lib_*` IPC commands (SPEC-U02 `contracts/library_ipc.rs`). Thin wrappers over
+//! [`crate::library::Library`]; disk and database work runs off the IPC thread.
+
+use std::path::PathBuf;
+
+use tauri::{AppHandle, State};
+use tauri_plugin_dialog::DialogExt;
+
+use crate::ipc::error::{ErrorCode, IpcError};
+use crate::ipc::guard::{ipc_guard, ipc_guard_with_request};
+use crate::ipc::jobs::{JobId, JobKind, JobRegistry};
+use crate::library::{
+    FolderNode, ImagePage, ImageSummary, LibFilter, LibSort, Library, OpenedPath, PickedFolder,
+    RefreshCounts,
+};
+
+async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, IpcError> + Send + 'static,
+) -> Result<T, IpcError> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|_| IpcError::new(ErrorCode::Unknown))?
+}
+
+/// Native folder dialog; `None` when the user cancels.
+///
+/// # Errors
+/// `E_PERMISSION` if the folder cannot be listed.
+#[tauri::command]
+pub async fn lib_pick_folder(
+    app: AppHandle,
+    library: State<'_, Library>,
+) -> Result<Option<PickedFolder>, IpcError> {
+    let library = library.inner().clone();
+    ipc_guard("lib_pick_folder", || {
+        blocking(move || {
+            app.dialog()
+                .file()
+                .blocking_pick_folder()
+                .map(|picked| {
+                    let dir = picked
+                        .into_path()
+                        .map_err(|_| IpcError::new(ErrorCode::InvalidArg))?;
+                    library.remember(&dir)
+                })
+                .transpose()
+        })
+    })
+    .await
+}
+
+/// Opens a dropped or command-line path.
+///
+/// # Errors
+/// As for [`Library::open_path`].
+#[tauri::command]
+pub async fn lib_open_path(
+    library: State<'_, Library>,
+    path: String,
+) -> Result<OpenedPath, IpcError> {
+    let library = library.inner().clone();
+    ipc_guard_with_request("lib_open_path", &path.clone(), || {
+        blocking(move || library.open_path(&PathBuf::from(path)))
+    })
+    .await
+}
+
+/// # Errors
+/// As for [`Library::list_folders`].
+#[tauri::command]
+pub async fn lib_list_folders(library: State<'_, Library>) -> Result<Vec<FolderNode>, IpcError> {
+    let library = library.inner().clone();
+    ipc_guard("lib_list_folders", || {
+        blocking(move || library.list_folders())
+    })
+    .await
+}
+
+/// Starts a scan job; follow it with `job://*` and `lib://*`.
+///
+/// # Errors
+/// Never fails here; scan errors arrive as `job://failed`.
+#[tauri::command]
+pub async fn lib_scan_folder(
+    library: State<'_, Library>,
+    jobs: State<'_, JobRegistry>,
+    folder_id: String,
+    recursive: bool,
+) -> Result<JobId, IpcError> {
+    let library = library.inner().clone();
+    let jobs = jobs.inner();
+    ipc_guard("lib_scan_folder", || async move {
+        let job = jobs.start(JobKind::Scan);
+        let id = job.id().clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            library.run_scan(job, &folder_id, recursive);
+        });
+        Ok::<_, IpcError>(id)
+    })
+    .await
+}
+
+/// # Errors
+/// As for [`Library::list_images`].
+#[tauri::command]
+pub async fn lib_list_images(
+    library: State<'_, Library>,
+    folder_id: String,
+    filter: LibFilter,
+    sort: LibSort,
+    offset: u32,
+    limit: u32,
+) -> Result<ImagePage, IpcError> {
+    let library = library.inner().clone();
+    ipc_guard("lib_list_images", || {
+        blocking(move || library.list_images(&folder_id, &filter, sort, offset, limit))
+    })
+    .await
+}
+
+/// # Errors
+/// As for [`Library::summaries`].
+#[tauri::command]
+pub async fn lib_get_summary(
+    library: State<'_, Library>,
+    image_ids: Vec<String>,
+) -> Result<Vec<ImageSummary>, IpcError> {
+    let library = library.inner().clone();
+    ipc_guard_with_request("lib_get_summary", &image_ids.clone(), || {
+        blocking(move || library.summaries(&image_ids))
+    })
+    .await
+}
+
+/// # Errors
+/// As for [`Library::refresh`].
+#[tauri::command]
+pub async fn lib_refresh(
+    library: State<'_, Library>,
+    folder_id: String,
+) -> Result<RefreshCounts, IpcError> {
+    let library = library.inner().clone();
+    ipc_guard("lib_refresh", || {
+        blocking(move || library.refresh(&folder_id))
+    })
+    .await
+}

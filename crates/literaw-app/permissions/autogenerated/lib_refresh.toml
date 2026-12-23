@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-refresh"
+description = "Enables the lib_refresh command without any pre-configured scope."
+commands.allow = ["lib_refresh"]
+
+[[permission]]
+identifier = "deny-lib-refresh"
+description = "Denies the lib_refresh command without any pre-configured scope."
+commands.deny = ["lib_refresh"]

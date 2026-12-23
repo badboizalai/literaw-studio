@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-scan-folder"
+description = "Enables the lib_scan_folder command without any pre-configured scope."
+commands.allow = ["lib_scan_folder"]
+
+[[permission]]
+identifier = "deny-lib-scan-folder"
+description = "Denies the lib_scan_folder command without any pre-configured scope."
+commands.deny = ["lib_scan_folder"]

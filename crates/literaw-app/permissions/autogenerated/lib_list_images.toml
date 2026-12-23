@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-list-images"
+description = "Enables the lib_list_images command without any pre-configured scope."
+commands.allow = ["lib_list_images"]
+
+[[permission]]
+identifier = "deny-lib-list-images"
+description = "Denies the lib_list_images command without any pre-configured scope."
+commands.deny = ["lib_list_images"]

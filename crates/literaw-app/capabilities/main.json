@@ -31,6 +31,13 @@
     "allow-dev-color-sample",
     "allow-hsl-tat-patch",
     "allow-dev-memory-stats",
-    "allow-dev-param-catalog"
+    "allow-dev-param-catalog",
+    "allow-lib-pick-folder",
+    "allow-lib-open-path",
+    "allow-lib-list-folders",
+    "allow-lib-scan-folder",
+    "allow-lib-list-images",
+    "allow-lib-get-summary",
+    "allow-lib-refresh"
   ]
 }

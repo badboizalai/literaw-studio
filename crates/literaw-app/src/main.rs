@@ -9,6 +9,7 @@ use std::time::Duration;
 use literaw_app::develop::color_sample_commands::SampleFrames;
 use literaw_app::ipc::jobs::JobRegistry;
 use literaw_app::ipc::version::SessionRegistry;
+use literaw_app::library::Library;
 use literaw_core::graph::{CacheBudget, MemoryNodeCache};
 use literaw_core::memory::{AtomicLedger, MachineInfo, compute_budget};
 use literaw_core::pyramid::level::GpuTier;
@@ -62,11 +63,18 @@ fn main() {
     }));
     let ledger = Arc::new(AtomicLedger::new(&budget, cache));
     let app = match tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(writer.clone())
         .manage(SessionRegistry::default())
         .manage(SampleFrames::default())
         .manage(ledger)
-        .setup(|app| {
+        .setup(move |app| {
+            // REQ-U02-07: `%LOCALAPPDATA%/LiteRAW/cache/index.db`.
+            let cache_dir = local_app_data
+                .unwrap_or_else(std::env::temp_dir)
+                .join("LiteRAW/cache");
+            let sink = Arc::new(app.handle().clone());
+            app.manage(Library::open(cache_dir.join("index.db"), sink)?);
             app.manage(JobRegistry::new(app.handle().clone()));
             Ok(())
         })
