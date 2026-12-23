@@ -44,7 +44,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **DoD:**
   - [x] DoD chung
   - [x] Bench `scan_10k` trong `cargo bench -p literaw-io`
-- **Trạng thái:** Done — bench thêm `benches/scan.rs`; UNC/NTFS thật chưa chạy
+- **Trạng thái:** Done (PR #330) — bench thêm `benches/scan.rs`; UNC/NTFS thật chưa chạy
 
 ## T-U02-04 — Lệnh IPC `lib_*` cốt lõi + events + che đường dẫn
 - **Refs:** REQ-U02-01, REQ-U02-26, AC-U02-21, `contracts/library_ipc.rs`
