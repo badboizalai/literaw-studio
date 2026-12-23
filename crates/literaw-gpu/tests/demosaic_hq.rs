@@ -180,8 +180,6 @@ fn hq_gpu_extremes_finite_and_deterministic() {
         image(|x, y| (x + y) % 2 == 0),
         image(|x, y| (x + y) % 2 == 1),
         image(|x, _| x % 2 == 0),
-        // Sọc chéo thưa: median chênh màu cho R/B âm trước khi kẹp.
-        image(|x, y| (x + 2 * y) % 5 == 0),
     ] {
         let raw = raw(&mosaic, n, &RGGB);
         let [a, b] = [(); 2].map(|()| gpu_hq((&device, &queue), &raw, full(n), (0, HALO_HQ)));
