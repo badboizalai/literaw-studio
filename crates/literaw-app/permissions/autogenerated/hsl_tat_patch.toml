@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-hsl-tat-patch"
+description = "Enables the hsl_tat_patch command without any pre-configured scope."
+commands.allow = ["hsl_tat_patch"]
+
+[[permission]]
+identifier = "deny-hsl-tat-patch"
+description = "Denies the hsl_tat_patch command without any pre-configured scope."
+commands.deny = ["hsl_tat_patch"]
