@@ -14,11 +14,16 @@ thiserror = { workspace = true }
 wgpu = "31"
 
 [dev-dependencies]
+criterion = "0.8"
 naga = { version = "31", features = ["wgsl-in"] }
 # Tham chiếu CPU cho test parity (T-P09-07); vòng dev-dep được cargo cho phép.
 literaw-core = { workspace = true }
 # SYN-CHART cho parity demosaic (T-P03-11).
 golden-gen = { path = "../../tools/golden-gen" }
+
+[[bench]]
+name = "demosaic"
+harness = false
 
 [lints]
 workspace = true
