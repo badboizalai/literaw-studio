@@ -3,8 +3,12 @@
   import { help } from "../../help/help.action";
   import { throttleLatest } from "../../ipc/client";
   import { FrameKind, parseHeader } from "../../ipc/frames";
+  import { controlFactory, type ControlDescriptor, type FactoryMeta } from "../controls/ControlFactory";
+  import { makeScale } from "../controls/scales";
+  import type { ParamCommitter } from "../params/commit";
+  import type { DevelopParamStore } from "../params/paramStore.svelte";
   import { decodeHistogram, type HistogramData } from "./decode";
-  import { clipState } from "./regions";
+  import { clipState, REGIONS, regionAt } from "./regions";
 
   type Rgb = readonly [number, number, number];
   type Point = { u: number; v: number };
@@ -21,9 +25,23 @@
     cursor?: Point | null;
     /** `dev_get_pixel_info`: 8-bit R, G, B of the displayed frame. */
     pixelInfo?: (u: number, v: number) => Promise<Rgb | null>;
+    /** The five regions need these: values and ranges of their parameters. Without them the graph does not drag. */
+    catalog?: readonly FactoryMeta[];
+    store?: Pick<DevelopParamStore, "get">;
+    committer?: Pick<ParamCommitter, "begin" | "push" | "end">;
   }
-  let { sessionId, source, interactive = false, clipping = false, onToggleClipping, cursor = null, pixelInfo }: Props =
-    $props();
+  let {
+    sessionId,
+    source,
+    interactive = false,
+    clipping = false,
+    onToggleClipping,
+    cursor = null,
+    pixelInfo,
+    catalog = [],
+    store,
+    committer,
+  }: Props = $props();
 
   const W = 256;
   const H = 100;
@@ -36,6 +54,54 @@
   let rgb = $state.raw<Rgb | null>(null);
   let drawnAt = 0;
   const clipped = $derived(data ? clipState(data) : { highlights: false, shadows: false });
+
+  // Range of each region's parameter, from the catalog; a missing one leaves its region inert.
+  const descriptors = $derived(
+    REGIONS.map((r) => {
+      const meta = catalog.find((m) => m.path === r.path);
+      return meta ? controlFactory.describe(meta) : null;
+    }),
+  );
+  let graph: HTMLElement;
+  let hover = $state.raw<number>(-1);
+  let drag: { id: string; d: ControlDescriptor; at: number; x: number; last: unknown } | undefined;
+
+  function regionOf(e: PointerEvent): number {
+    const rect = graph.getBoundingClientRect();
+    return regionAt(e.clientX - rect.left, rect.width);
+  }
+
+  // Same px → value rule as the slider of that parameter: the graph width spans its range.
+  function onpointerdown(e: PointerEvent) {
+    if (!committer || !store || e.button !== 0) return;
+    const d = descriptors[regionOf(e)] ?? null;
+    if (!d) return;
+    const value = (store.get(d.path) ?? d.default) as number;
+    const id = committer.begin(d.path);
+    drag = { id, d, at: makeScale(d).toPos(value), x: e.clientX, last: value };
+    graph.setPointerCapture?.(e.pointerId);
+  }
+
+  function onpointermove(e: PointerEvent) {
+    if (!drag || !committer) {
+      hover = regionOf(e);
+      return;
+    }
+    const { d, id } = drag;
+    drag.at += (e.clientX - drag.x) / graph.getBoundingClientRect().width;
+    drag.x = e.clientX;
+    const next = makeScale(d).fromPos(drag.at);
+    if (next === drag.last) return;
+    drag.last = next;
+    committer.push(d.path, next, id);
+  }
+
+  function onpointerup() {
+    if (!drag || !committer) return;
+    const { id } = drag;
+    drag = undefined;
+    void committer.end(id);
+  }
 
   function draw(h: HistogramData | null) {
     const ctx = canvas.getContext("2d");
@@ -104,8 +170,23 @@
 </script>
 
 <div class="histogram">
-  <div class="graph" role="img" aria-label={tTool("view.histogram.main", "label")} use:help={"view.histogram.main"}>
+  <div
+    class="graph"
+    role="img"
+    bind:this={graph}
+    aria-label={tTool("view.histogram.main", "label")}
+    use:help={"view.histogram.main"}
+    onpointerdown={onpointerdown}
+    onpointermove={onpointermove}
+    onpointerup={onpointerup}
+    onpointercancel={onpointerup}
+    onpointerleave={() => !drag && (hover = -1)}
+  >
     <canvas bind:this={canvas} width={W} height={H}></canvas>
+    {#if hover >= 0}
+      <div class="region hover" style:left="{hover * 20}%" style:width="20%"></div>
+      <span class="tip" role="tooltip">{tTool(REGIONS[hover].toolKey, "label")}</span>
+    {/if}
   </div>
   <button
     type="button"
@@ -135,6 +216,27 @@
 <style>
   .histogram {
     position: relative;
+  }
+  .graph {
+    position: relative;
+  }
+  .region {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+  .tip {
+    position: absolute;
+    top: var(--sp-1);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0 var(--sp-1);
+    pointer-events: none;
+    font-size: var(--fs-xs);
+    background: var(--bg-elevated);
+    white-space: nowrap;
   }
   canvas {
     display: block;
