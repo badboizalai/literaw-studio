@@ -8,6 +8,7 @@ ui/.i18n-build/
 .DS_Store
 crates/literaw-app/gen/
 crates/literaw-app/target/
+fuzz/target/
 tools/ci/deny-fixture/target/
 .claude/settings.local.json
 tools/ci/deny-fixture/Cargo.lock
