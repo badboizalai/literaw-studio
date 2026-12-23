@@ -37,7 +37,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::session::history_commands::dev_redo,
         crate::session::history_commands::dev_history_list,
         crate::session::history_commands::dev_history_goto,
-        crate::develop::color_sample_commands::dev_color_sample
+        crate::develop::color_sample_commands::dev_color_sample,
+        crate::develop::color_sample_commands::hsl_tat_patch
     ]
 }
 

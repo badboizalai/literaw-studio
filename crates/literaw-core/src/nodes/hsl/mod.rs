@@ -8,6 +8,7 @@ use crate::params::Hsl;
 
 pub mod bands;
 pub mod node;
+pub mod tat;
 
 use bands::{BandCenters, HSL_CONSTS, band_weights, chroma_gate};
 

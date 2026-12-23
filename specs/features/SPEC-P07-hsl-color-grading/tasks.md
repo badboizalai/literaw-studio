@@ -119,7 +119,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-HSL-004 (kể cả biên xám `max_j w_j < 0,1 ⇒ patch rỗng`)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR_PLACEHOLDER)
 
 ## T-P07-12 — Amount: lerp số + `lerp_wheel` (vector cực)
 - **Refs:** REQ-P07-16, AC-P07-12, REQ-P02-42 (CHG-007)
