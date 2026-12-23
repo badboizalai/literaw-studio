@@ -414,6 +414,30 @@
         "tooltip_short": "Một bánh xe phủ màu lên cả ảnh.",
         "tooltip_long": "Phủ cùng một sắc lên mọi vùng sáng. Khi nào dùng: Ảnh cần một sắc chủ đạo như sepia, xanh lạnh. Giá trị thường dùng: Bão hòa (Sat) 3–10. Lưu ý: Làm mất màu tự nhiên; ít dùng cho da.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "wheel_reset": {
+        "label": "Đặt lại bánh xe",
+        "tooltip_short": "Đưa Sắc, Bão hòa và Độ sáng của bánh xe về 0.",
+        "tooltip_long": "Xóa màu đã phối ở vùng này. Khi nào dùng: Muốn làm lại từ đầu. Giá trị thường dùng: Bấm một lần, hoặc nhấp đúp vào tâm bánh xe. Lưu ý: Cả Độ sáng của vùng cũng về 0.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "axis_hue": {
+        "label": "Sắc",
+        "tooltip_short": "Góc trên bánh xe: chọn màu phủ lên vùng này.",
+        "tooltip_long": "Chọn sắc màu, 0° là đỏ, tăng ngược chiều kim đồng hồ. Khi nào dùng: Cần đúng một màu. Giá trị thường dùng: 40–60 (vàng kem), 180–220 (teal). Lưu ý: Chỉ thấy tác dụng khi Bão hòa lớn hơn 0.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "axis_saturation": {
+        "label": "Bão hòa",
+        "tooltip_short": "Khoảng cách từ tâm: màu phủ đậm hay nhạt.",
+        "tooltip_long": "Độ đậm của màu phủ. Khi nào dùng: Tăng giảm cường độ mà giữ nguyên sắc. Giá trị thường dùng: 3–20. Lưu ý: Giá trị cao dễ làm ám da.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "axis_luminance": {
+        "label": "Độ sáng",
+        "tooltip_short": "Làm vùng này sáng hơn (+) hay tối hơn (−).",
+        "tooltip_long": "Chỉnh độ sáng riêng cho vùng của bánh xe. Khi nào dùng: Nâng vùng tối hoặc dịu vùng sáng khi phối màu. Giá trị thường dùng: −20 đến +20. Lưu ý: Kéo mạnh làm ảnh mất tương phản.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
       }
     },
     "detail": {

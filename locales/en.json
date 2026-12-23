@@ -414,6 +414,30 @@
         "tooltip_short": "One wheel tints the entire photo.",
         "tooltip_long": "Applies one tint to all tones. When to use: Photos needing a dominant tint such as sepia or cool blue. Typical values: Saturation (Sat) 3–10. Watch out: Kills natural colour; rarely good for skin.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "wheel_reset": {
+        "label": "Reset wheel",
+        "tooltip_short": "Sets this wheel's Hue, Saturation and Luminance to 0.",
+        "tooltip_long": "Removes the tint from this range. When to use: Starting over. Typical values: Click once, or double-click the wheel centre. Watch out: The range's Luminance goes back to 0 too.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "axis_hue": {
+        "label": "Hue",
+        "tooltip_short": "Angle on the wheel: the colour tinting this range.",
+        "tooltip_long": "Picks the tint colour; 0° is red, increasing counter-clockwise. When to use: Dialling in an exact colour. Typical values: 40–60 (cream yellow), 180–220 (teal). Watch out: No effect while Saturation is 0.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "axis_saturation": {
+        "label": "Saturation",
+        "tooltip_short": "Distance from the centre: how strong the tint is.",
+        "tooltip_long": "Strength of the tint. When to use: Changing intensity while keeping the hue. Typical values: 3–20. Watch out: High values easily cast skin.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "axis_luminance": {
+        "label": "Luminance",
+        "tooltip_short": "Makes this range brighter (+) or darker (−).",
+        "tooltip_long": "Brightness of the wheel's range only. When to use: Lifting shadows or softening highlights while grading. Typical values: −20 to +20. Watch out: Strong values flatten contrast.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
       }
     },
     "detail": {

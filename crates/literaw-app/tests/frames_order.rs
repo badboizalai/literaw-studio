@@ -8,7 +8,7 @@ use literaw_app::ipc::commands::MemoryStats;
 use literaw_app::ipc::events::check_event_size;
 use literaw_app::session::edit_session::render_step;
 use literaw_app::session::frames::{
-    DevPreviewFrame, FrameHandle, FrameSender, PreviewSink, SinkError,
+    DevPreviewFrame, FrameHandle, FrameRoi, FrameSender, FrameVariant, PreviewSink, SinkError,
 };
 use literaw_core::graph::{
     CacheBudget, MemoryNodeCache, Quality, RenderRequest, RenderScheduler, Roi,
@@ -39,6 +39,8 @@ fn frame(generation: u32) -> FrameHandle<'static> {
     FrameHandle {
         session_id: "s",
         generation,
+        variant: FrameVariant::After,
+        roi: None,
         params_version: generation,
         level: 2,
         is_final: false,
@@ -73,6 +75,83 @@ fn stale_generations_are_dropped() {
         .collect();
     assert_eq!(gens, [2, 2, 3]);
     assert_eq!(events.len(), 3);
+}
+
+// TC-INT-PYR-010, CHG-0044: both variants share one `gen` counter, but only a newer frame of the
+// same variant makes a frame stale.
+#[test]
+fn interleaved_variants_drop_stale_frames_separately() {
+    use FrameVariant::{After, Before};
+    let sink = Sink::default();
+    let mut events = Vec::new();
+    let mut sender = FrameSender::new(sink.clone(), |e| events.push(e));
+    let mut send = |generation, variant| {
+        let mut f = frame(generation);
+        f.variant = variant;
+        sender.send(f)
+    };
+    for (generation, variant, sent) in [
+        (1, After, true),
+        (4, Before, true),
+        (3, After, true),   // older than the Before frame only
+        (2, After, false),  // older than After 3
+        (3, Before, false), // older than Before 4
+        (5, After, true),
+        (4, Before, true), // another tile of the same frame
+        (6, Before, true),
+    ] {
+        let out = send(generation, variant).expect("sink");
+        assert_eq!(out, sent, "{variant:?} {generation}");
+    }
+    // A frame the sink refused does not make older ones stale.
+    *sink.busy.lock().expect("lock") = true;
+    assert_eq!(send(9, Before), Err(SinkError::Busy));
+    *sink.busy.lock().expect("lock") = false;
+    assert!(send(7, After).expect("sent"));
+    assert!(send(8, Before).expect("sent"));
+
+    let got: Vec<_> = events.iter().map(|e| (e.generation, e.variant)).collect();
+    let want = [
+        (1, After),
+        (4, Before),
+        (3, After),
+        (5, After),
+        (4, Before),
+        (6, Before),
+        (7, After),
+        (8, Before),
+    ];
+    assert_eq!(got, want);
+}
+
+// CHG-0044: wire form of `variant` and `roi`; a payload without them is an After frame of the
+// whole image.
+#[test]
+fn event_carries_variant_and_roi() {
+    let mut events = Vec::new();
+    let mut sender = FrameSender::new(Sink::default(), |e| events.push(e));
+    sender.send(frame(1)).expect("sent");
+    let mut part = frame(2);
+    part.variant = FrameVariant::Before;
+    part.roi = Some(FrameRoi {
+        x: 8,
+        y: 4,
+        w: 64,
+        h: 32,
+    });
+    sender.send(part).expect("sent");
+
+    let mut whole = serde_json::to_value(&events[0]).expect("json");
+    assert_eq!(whole["variant"], "after");
+    assert!(whole.get("roi").is_none());
+    whole.as_object_mut().expect("object").remove("variant");
+    let old: DevPreviewFrame = serde_json::from_value(whole).expect("old payload");
+    assert_eq!(old, events[0]);
+
+    let part = serde_json::to_value(&events[1]).expect("json");
+    assert_eq!(part["variant"], "before");
+    let roi = serde_json::json!({"x": 8, "y": 4, "w": 64, "h": 32});
+    assert_eq!(part["roi"], roi);
 }
 
 // TC-INT-PYR-010: 50 quick patches through the scheduler: no generation goes back, the last

@@ -25,7 +25,7 @@ date:
 | AC-U03-12 | REQ-U03-16, -17 | TC-UNIT-DEVUI-012, TC-E2E-DEVUI-002 | Một phần (chỉ readout REQ-U03-17 trên mock; vùng kéo thuộc T-U03-07; E2E chưa chạy) | `ui/tests/develop/histogram.test.ts` |
 | AC-U03-13 | REQ-U03-18, -19 | TC-UNIT-DEVUI-013, TC-UNIT-CRV-001 | Chưa chạy | |
 | AC-U03-14 | REQ-U03-20 | TC-UNIT-DEVUI-014, TC-E2E-DEVUI-003 | Chưa chạy | |
-| AC-U03-15 | REQ-U03-21, -22 | TC-UNIT-DEVUI-015, TC-E2E-DEVUI-003 | Chưa chạy | |
+| AC-U03-15 | REQ-U03-21, -22 | TC-UNIT-DEVUI-015, TC-E2E-DEVUI-003 | Một phần: TC-UNIT-DEVUI-015 xanh (component, committer giả); gắn vào panel thuộc T-U03-12; E2E và trình đọc màn hình thật chưa chạy | `ui/tests/develop/wheel.test.ts` |
 | AC-U03-16 | REQ-U03-23, -24 | TC-UNIT-DEVUI-016, TC-E2E-DEVUI-004 | Chưa chạy | |
 | AC-U03-17 | REQ-U03-25, -26 | TC-UNIT-DEVUI-017, TC-E2E-DEVUI-005 | Chưa chạy | |
 | AC-U03-18 | REQ-U03-27 | TC-UNIT-DEVUI-018, TC-E2E-DEVUI-006 | Chưa chạy | |
