@@ -139,7 +139,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-OPT-001
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #294)
 
 ## T-P10-14 — LENS-SET tích hợp (khớp ≥ 80 %, sai ≤ 2 %)
 - **Refs:** REQ-P10-02, AC-P10-02
