@@ -159,7 +159,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=test-writer
 - **Test trước:** TC-GOLD-GEO-001, TC-GOLD-OPT-001
 - **DoD:** DoD chung + test "Test trước" xanh; baseline Imaging ký.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #338; test ở `crates/literaw-testkit/tests/geometry_golden.rs` theo CHG-0028; baseline chờ Imaging ký; preview bilinear chưa đạt giảm viền 70 %)
 
 ## T-P10-16 — Bench N02/N17/DB/matcher
 - **Refs:** REQ-P10-19, AC-P10-12
