@@ -2578,6 +2578,7 @@ name = "literaw-ai"
 version = "0.1.0"
 dependencies = [
  "blake3",
+ "criterion",
  "ed25519-dalek",
  "literaw-ai",
  "ort",
