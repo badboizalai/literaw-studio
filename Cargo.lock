@@ -1660,6 +1660,7 @@ dependencies = [
 name = "gen-contracts"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "literaw-app",
  "literaw-core",
  "literaw-io",
