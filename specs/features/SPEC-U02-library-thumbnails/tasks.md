@@ -30,9 +30,9 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-IO-008, TC-INT-LIB-003 (ghi rác giữa tệp, khóa bởi tiến trình khác, xóa khi đang chạy)
 - **DoD:**
-  - [ ] DoD chung
-  - [ ] Không panic với mọi DB hỏng trong fixture
-- **Trạng thái:** Todo
+  - [x] DoD chung
+  - [x] Không panic với mọi DB hỏng trong fixture
+- **Trạng thái:** Done (PR #287)
 
 ## T-U02-03 — Scanner: lọc đuôi, `imageId`, upsert lô, diff làm mới
 - **Refs:** REQ-U02-01, REQ-U02-02, REQ-U02-03, REQ-U02-23, REQ-U02-27, AC-U02-01, AC-U02-02, AC-U02-19, AC-U02-22, IMP-IO-004

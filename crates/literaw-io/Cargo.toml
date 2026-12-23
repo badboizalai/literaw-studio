@@ -21,6 +21,8 @@ specta = { workspace = true }
 thiserror = { workspace = true }
 tracing = "0.1"
 kamadak-exif = "0.6"
+# `bundled`: no system SQLite on Windows.
+rusqlite = { version = "0.44", features = ["bundled"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
