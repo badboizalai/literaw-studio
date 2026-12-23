@@ -107,8 +107,8 @@ flowchart LR
 - **Mô tả:** BinaryHeap theo `Priority` + seq; coalesce theo `(session, task)`; `CancellationToken` kiểm giữa stage/tile (dùng `RunOptions::terminate` nếu `ort` ghim hỗ trợ — tùy chọn, không bắt buộc; Q10); tín hiệu hạ ưu tiên từ RenderScheduler (trait callback); đo overhead.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (concurrency)
 - **Test trước:** TC-INT-AIRT-009 (job nền + tương tác; hủy ≤ 200 ms), TC-PERF-AIRT-003 (overhead ≤ 2 ms)
-- **DoD:** [ ] loom/không deadlock (test stress 10k yêu cầu) · [ ] bench trong budget
-- **Trạng thái:** Todo
+- **DoD:** [x] loom/không deadlock (test stress 10k yêu cầu) · [x] bench trong budget
+- **Trạng thái:** Done (PR #290)
 
 ## T-M02-10 — `AiResultCache` (khóa blake3, zstd, LRU 2 GB, purge)
 - **Refs:** REQ-M02-20, AC-M02-12, FR-177, REQ-P02-28, DEC-069
