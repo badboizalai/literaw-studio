@@ -67,7 +67,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-ui
 - **Test trước:** TC-UNIT-PARAM-006
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR pending)
 
 ## T-P02-07 — `NodeRegistry` N00–N20 (+N10D) + `PipelineGraph` (topo, cycle, raw/export filter)
 - **Refs:** REQ-P02-09, REQ-P02-22, AC-P02-07, AC-P02-19

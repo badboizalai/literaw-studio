@@ -1,6 +1,6 @@
 //! `dev_get_params`, `dev_set_params`, `dev_reset_params` (SPEC-P02 REQ-P02-06, -07, -08).
 
-use literaw_core::params::{ParamError, ResetScope, SourceKind};
+use literaw_core::params::{ParamError, ParamMeta, ResetScope, SourceKind, param_catalog};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use specta::Type;
@@ -98,6 +98,22 @@ pub async fn dev_set_params(
     ipc_guard_with_request("dev_set_params", &patch, || async {
         let session = sessions.get(&session_id)?;
         session.set_params(&patch.0, label, coalesce_key)
+    })
+    .await
+}
+
+/// Slider catalog for the session's source kind (REQ-P02-21).
+///
+/// # Errors
+/// `E_NOT_FOUND` if the session is not open.
+#[tauri::command]
+pub async fn dev_param_catalog(
+    sessions: State<'_, SessionRegistry>,
+    session_id: String,
+) -> Result<Vec<ParamMeta>, IpcError> {
+    ipc_guard("dev_param_catalog", || async {
+        let kind = sessions.get(&session_id)?.params().source_kind;
+        Ok::<_, IpcError>(param_catalog(kind))
     })
     .await
 }
