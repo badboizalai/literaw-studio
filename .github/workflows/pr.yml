@@ -148,6 +148,11 @@ jobs:
       - if: runner.os == 'Windows'
         run: echo "LIBRAW_NO_EXTERNAL=1" >> "$GITHUB_ENV"
         shell: bash
+      # CMake installs libraw.dll in OUT_DIR/install/bin, which cargo does not put on PATH.
+      - if: runner.os == 'Windows'
+        run: |
+          cargo test -p literaw-raw --test concurrency --locked --no-run
+          (Get-ChildItem target -Recurse -Filter libraw.dll | Where-Object DirectoryName -like '*install*' | Select-Object -First 1).DirectoryName >> $env:GITHUB_PATH
       - run: cargo test -p literaw-raw --test concurrency --locked
         env:
           LITERAW_HASH_OUT: ${{ github.workspace }}/raw-hashes.txt
