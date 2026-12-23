@@ -2,8 +2,8 @@
 id: CHG-0042
 title: Sửa tiêu chí "pos→K→pos sai ≤ 1 px" của thang mired
 spec: SPEC-U03
-status: Review
-owner: UX Lead (chờ duyệt)
+status: Approved
+owner: UX Lead (duyệt theo ủy quyền chủ dự án, 2026-12-23)
 ---
 # CHG-0042 — AC-U03-09 không đạt được với bước 50 K ở đầu thấp thang mired
 

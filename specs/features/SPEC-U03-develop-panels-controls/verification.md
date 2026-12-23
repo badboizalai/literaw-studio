@@ -19,7 +19,7 @@ date:
 | AC-U03-06 | REQ-U03-07 | TC-UNIT-UI-001, TC-UNIT-DEVUI-006 | Chưa chạy | |
 | AC-U03-07 | REQ-U03-08, -09 | TC-UNIT-DEVUI-007 | Một phần: TC-UNIT-DEVUI-007 xanh (parse, kẹp, định dạng); Enter/Esc/`aria-live` chờ T-U03-05 | `ui/tests/develop/numeric.test.ts` |
 | AC-U03-08 | REQ-U03-10 | TC-UNIT-DEVUI-008 | Chưa chạy | |
-| AC-U03-09 | REQ-U03-12 | TC-UNIT-DEVUI-009 | Một phần: TC-UNIT-DEVUI-009 xanh (toàn lưới, 80 % = 12000 K, "5.500 K"/"5,500 K"); vế "pos→K→pos ≤ 1 px" không đạt được, chờ CHG-0042 | `ui/tests/develop/scales.test.ts`, `numeric.test.ts` |
+| AC-U03-09 | REQ-U03-12 | TC-UNIT-DEVUI-009 | Đạt: TC-UNIT-DEVUI-009 xanh (toàn lưới, 80 % = 12000 K, "5.500 K"/"5,500 K"); tiêu chí round-trip theo CHG-0042 | `ui/tests/develop/scales.test.ts`, `numeric.test.ts` |
 | AC-U03-10 | REQ-U03-13 | TC-UNIT-DEVUI-010, TC-E2E-DEVUI-001 | Chưa chạy | |
 | AC-U03-11 | REQ-U03-14, -15 | TC-UNIT-DEVUI-011, TC-UNIT-HIST-001 | Chưa chạy | |
 | AC-U03-12 | REQ-U03-16, -17 | TC-UNIT-DEVUI-012, TC-E2E-DEVUI-002 | Chưa chạy | |
