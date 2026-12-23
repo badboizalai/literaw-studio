@@ -2694,6 +2694,7 @@ dependencies = [
  "literaw-raw-sys",
  "memmap2",
  "proptest",
+ "quick-xml",
  "serde",
  "serde_json",
  "tempfile",

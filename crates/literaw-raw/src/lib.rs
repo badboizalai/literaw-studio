@@ -10,6 +10,7 @@ pub mod meta;
 pub mod orientation;
 pub mod preview;
 pub mod source;
+pub mod xmp;
 
 pub use cfa::{Cfa, copy_active};
 pub use color::{ColorData, DngColor};
