@@ -2,8 +2,8 @@
 id: CHG-0041
 title: Knee gamut mapping N18 (k = 0.9) mâu thuẫn ngưỡng ΔE00 0.3 của AC-P04-06
 spec: SPEC-P04
-status: Review
-owner:
+status: Approved
+owner: Phiên chính (duyệt theo ủy quyền chủ dự án, 2026-12-23)
 ---
 # CHG-0041 — Knee của gamut mapping N18 (T-P04-10)
 
@@ -34,7 +34,7 @@ Ngoài ra AC-P04-09 (ảnh RGB xuất lại cùng không gian, ΔE00 max ≤ 0.5
 ## Ảnh hưởng
 REQ-P04-12, AC-P04-06 (và AC-P04-09), TC-UNIT-COLOR-020; plan §3.8; `GamutMap::new` (`crates/literaw-color/src/gamut.rs`). Shader không đổi: `knee` nằm trong uniform.
 
-## Delta yêu cầu (đề xuất, chờ duyệt)
+## Delta yêu cầu
 ### MODIFIED
 - REQ-P04-12, plan §3.8: k = **0.99** (thay 0.9). Ngưỡng ΔE00 0.3 giữ nguyên.
 - AC-P04-06: so đường giải tích với LUT ICC trên màu **trong gamut đích** (ngưỡng mean ≤ 0.1, max ≤ 0.65 giữ nguyên). Màu ngoài gamut chỉ yêu cầu giữ hue < 1° ở đường giải tích.
@@ -44,10 +44,11 @@ REQ-P04-12, AC-P04-06 (và AC-P04-09), TC-UNIT-COLOR-020; plan §3.8; `GamutMap:
 - Phương án khác: giữ k = 0.9 và nới ngưỡng knee lên max ≤ 2.4 (mean ≤ 0.25); khi đó ngưỡng giải tích vs ICC và AC-P04-09 cũng phải nới.
 - Phương án khác cho màu ngoài gamut: gamut-map vào primaries của ICC đích trước LUT. Chỉ làm được với profile matrix/TRC, không với profile LUT.
 
-## Trạng thái mã khi chờ duyệt
-Mã theo đúng spec (k = 0.9). Test `knee_changes_in_gamut_colours_by_at_most_0_3` (TC-UNIT-COLOR-020) để `#[ignore]` kèm mã CHG này; test giải tích vs ICC chỉ xét màu dưới knee. Nếu duyệt k = 0.99: đổi hằng số, bỏ `#[ignore]`, mở test ICC ra toàn lưới trong gamut đích.
+## Quyết định (2026-12-23)
+Duyệt **đúng như đề xuất**: k = 0.99, các ngưỡng giữ nguyên. Đã áp vào spec.md (REQ-P04-12, AC-P04-06), plan §3.8, chú thích giá trị `knee` trong contracts, và `GamutMap::new`. Test `knee_changes_in_gamut_colours_by_at_most_0_3` bỏ `#[ignore]`; test giải tích vs ICC chạy trên toàn lưới 17³ trong gamut đích.
+
+## Mục mở
+Chuyển sắc rất bão hòa chưa được đánh giá bằng mắt (ghi ở `verification.md` §6).
 
 ## Tasks (liên kết tasks.md)
-T-P04-10: chờ CHG này.
-
-## Duyệt
+T-P04-10 (PR #317).

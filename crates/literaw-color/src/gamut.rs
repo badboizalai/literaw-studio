@@ -32,7 +32,7 @@ impl GamutMap {
         Ok(Self {
             ok: OklabWork::new()?,
             to_target: mat_mul(&target.xyz_to_rgb()?, &REC2020.rgb_to_xyz()?),
-            knee: 0.9,
+            knee: 0.99,
             iters: 8,
         })
     }
@@ -261,7 +261,6 @@ mod tests {
 
     // TC-UNIT-COLOR-020 (AC-P04-06): in-gamut change ≤ ΔE00 0.3.
     #[test]
-    #[ignore = "CHG-0041: not reachable with knee 0.9, awaiting a decision"]
     fn knee_changes_in_gamut_colours_by_at_most_0_3() {
         let mt = Mt0::new().unwrap();
         let mut failed = Vec::new();

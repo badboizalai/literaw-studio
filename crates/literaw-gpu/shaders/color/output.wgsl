@@ -10,7 +10,7 @@ struct OutputParams {                    // offset size
   oklab_m2_inv     : mat3x3<f32>,        // 192    48
   transfer         : u32,                // 240     4  0 linear | 1 sRGB | 2 gamma | 3 γ2.4 | 4 LUT ICC
   gamma            : f32,                // 244     4  563/256 cho AdobeRGB-compatible
-  knee             : f32,                // 248     4  0.9
+  knee             : f32,                // 248     4  0.99
   search_iters     : u32,                // 252     4  8
   out_bits         : u32,                // 256     4  8 | 16 | 32 (chọn entry point)
   dither           : u32,                // 260     4  0 | 1

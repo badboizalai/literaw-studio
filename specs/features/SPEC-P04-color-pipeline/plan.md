@@ -120,7 +120,7 @@ Schema: `contracts/lrprofile.schema.json` — `{id, name_key, camera_match[], so
 3) nếu ∃ t_c ∉ [0,1]  hoặc  C ≥ k·C_b:
      (L,C,h) = OkLCh(y);  C_b = biên gamut đích tại (L,h): chia đôi 8 vòng trên C ∈ [0, C] (kiểm target RGB ∈ [0,1])
      C' = C                                   nếu C ≤ k·C_b
-     C' = k·C_b + (1−k)·C_b·tanh((C − k·C_b)/((1−k)·C_b))   ngược lại        (k = 0.9)
+     C' = k·C_b + (1−k)·C_b·tanh((C − k·C_b)/((1−k)·C_b))   ngược lại        (k = 0.99, CHG-0041)
      t = M_R2020→target · OkLCh⁻¹(L, C', h) ; t ← clamp(t, 0, 1)   (sai số chia đôi ≤ C_b/256)
 4) e = OETF_target(t)   | hoặc LUT3D_icc(enc(y_mapped))  (tetrahedral; lattice 65³ trong Rec.2020 mã hóa sRGB-TRC, CHG-0040)
 5) 8-bit: q = floor(e·255 + bn(x mod 64, y mod 64)) ; bn = blue-noise 64×64 tĩnh (void-and-cluster, sinh offline, license dự án)

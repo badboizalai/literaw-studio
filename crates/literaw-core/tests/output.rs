@@ -10,8 +10,7 @@ use std::mem::{offset_of, size_of};
 use std::sync::Arc;
 
 use literaw_color::cat::bradford_xy;
-use literaw_color::drt::{DRT_V1, forward, inverse};
-use literaw_color::gamut::GamutMap;
+use literaw_color::drt::{DRT_V1, inverse};
 use literaw_color::icc::{IccTransformCache, TargetKind, icc_bytes_for};
 use literaw_color::measure::{image_stats, xyz_to_lab};
 use literaw_color::primaries::{
@@ -222,21 +221,19 @@ fn quantization_rounds_and_float_passes_through() {
     assert_eq!(codes(&grey, &[[0.1845; 3]], one), [119; 3]);
 }
 
-// AC-P04-06: đường giải tích và đường LUT ICC của cùng đích, trên màu mà knee của cả hai không đụng
-// tới (màu sát biên gamut: CHG-0041)
+// AC-P04-06 (CHG-0041): đường giải tích và đường LUT ICC của cùng đích, trên toàn lưới 17³ trong
+// gamut đích, gồm mặt biên
 #[test]
-fn analytic_and_icc_paths_agree_below_the_knee() {
+fn analytic_and_icc_paths_agree_in_gamut() {
     let cache = IccTransformCache::default();
-    let wide = GamutMap::new(REC2020).unwrap();
     for (kind, primaries, transfer) in TARGETS {
         let direct = transform(kind, BitDepth::F32, false);
         let lut = cache.get_or_bake(&icc_bytes_for(kind).unwrap()).unwrap();
         let icc_target = target(TargetKind::IccLut, BitDepth::F32, false);
         let icc = OutputTransform::new(icc_target, Some(lut)).unwrap();
-        let narrow = GamutMap::new(primaries).unwrap();
-        let to_target = mat_mul(
-            &primaries.xyz_to_rgb().unwrap(),
-            &REC2020.rgb_to_xyz().unwrap(),
+        let to_work = mat_mul(
+            &REC2020.xyz_to_rgb().unwrap(),
+            &primaries.rgb_to_xyz().unwrap(),
         );
         let to_xyz = mat_mul(
             &bradford_xy(D65_XY, D50_XY).unwrap(),
@@ -247,21 +244,17 @@ fn analytic_and_icc_paths_agree_below_the_knee() {
             let lin = e.map(|v| transfer.decode(f64::from(v)));
             xyz_to_lab(mat_vec(&to_xyz, lin), white)
         };
-        let same = |a: [f32; 3], b: [f64; 3]| (0..3).all(|c| (f64::from(a[c]) - b[c]).abs() < 1e-6);
         let (mut a, mut b) = (Vec::new(), Vec::new());
         for i in 0..17 * 17 * 17 {
-            let v = |k: i32| Transfer::Srgb.decode(f64::from(k) / 16.0) as f32;
-            let x = inverse([v(i % 17), v(i / 17 % 17), v(i / 289)], &DRT_V1);
-            let y = forward(x, &DRT_V1);
-            let linear = mat_vec(&to_target, y.map(f64::from));
-            if same(narrow.map(y), linear) && same(wide.map(y), y.map(f64::from)) {
-                a.push(lab(direct.encode(x)));
-                b.push(lab(icc.encode(x)));
-            }
+            let v = |k: i32| Transfer::Srgb.decode(f64::from(k) / 16.0);
+            let y = mat_vec(&to_work, [v(i % 17), v(i / 17 % 17), v(i / 289)]);
+            let x = inverse(y.map(|c| c as f32), &DRT_V1);
+            a.push(lab(direct.encode(x)));
+            b.push(lab(icc.encode(x)));
         }
         let s = image_stats(&a, &b, None);
         println!("{kind:?}: {s:?}");
-        assert!(s.count > 500 && s.mean <= 0.1 && s.max <= 0.65, "{kind:?}");
+        assert!(s.mean <= 0.1 && s.max <= 0.65, "{kind:?}");
     }
 }
 
