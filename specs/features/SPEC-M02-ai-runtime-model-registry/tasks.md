@@ -23,12 +23,12 @@ flowchart LR
 ## T-M02-01 — CHG schema lock v2 vào SPEC-F00 + speclint `models` hỗ trợ v2
 - **Refs:** REQ-M02-01, REQ-M02-05, Q2, Q14, DEC-001
 - **Depends:** — (SPEC-F00 `license-models` đã có)
-- **Files:** `specs/changes/CHG-nnnn-models-lock-v2.md`, `specs/features/SPEC-F00-monorepo-ci/contracts/models.lock.schema.json` (chỉ sau khi CHG duyệt), `tools/speclint/src/models/**`, `tools/speclint/tests/models_v2.rs`, `docs/04-architecture/04_AI_SUBSYSTEM.md` (§2–3: bỏ mẫu `face-parsing-bisenet-r18`/`license{spdx,commercial_ok}`, `model://*` → theo lock v2 + `ipc-ai.md` — Q14)
+- **Files:** `specs/changes/CHG-0034-models-lock-v2/proposal.md`, `specs/features/SPEC-F00-monorepo-ci/contracts/speclint.rules.yaml`, `tools/speclint/speclint.rules.yaml`, `models/models.lock.schema.json`, `tools/speclint/src/{main,lib,models}.rs`, `tools/speclint/tests/{models.rs,gen_fixtures.py,fixtures/models/mixed/**}`, `specs/features/SPEC-F00-monorepo-ci/contracts/models.lock.schema.json` (chỉ sau khi CHG duyệt), `tools/speclint/src/models/**`, `tools/speclint/tests/models_v2.rs`, `docs/04-architecture/04_AI_SUBSYSTEM.md` (§2–3: bỏ mẫu `face-parsing-bisenet-r18`/`license{spdx,commercial_ok}`, `model://*` → theo lock v2 + `ipc-ai.md` — Q14)
 - **Mô tả:** Soạn CHG theo `contracts/models.lock.v2.schema.delta.json`; sau duyệt: cập nhật schema (schema_version 1|2, `lock_seq`, `io`, `requirements`, `files[].url_path/bundled`, `revoked`, `blocklist`), luật "ship:true ở v2 phải có io/requirements/pre_post_impl"; `requirements.providers` ⊆ {`directml`,`cpu`}; subcommand `speclint models migrate-v2`; sửa doc 04_AI theo Q14.
 - **Routing:** CHG: model=opus · effort=high · agent=spec-writer; code: model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-AIRT-007 (fixture v1 hợp lệ, v2 hợp lệ, v2 ship thiếu `io` → `MODEL_IO_MISSING`, `lock_seq` thiếu → fail)
-- **DoD:** [ ] CHG Approved trước khi sửa schema · [ ] speclint xanh với lock F03 (v1 dev) và ví dụ v2
-- **Trạng thái:** In Progress (CHG-0034 chờ duyệt)
+- **DoD:** [x] CHG Approved trước khi sửa schema · [x] speclint xanh với lock F03 (v1 dev) và ví dụ v2
+- **Trạng thái:** Done (PR #TBD)
 
 ## T-M02-02 — Xác minh license công cụ & crate ngoài BOM (license gate dev/runtime)
 - **Refs:** Q11, Q12, plan §2.8, Constitution 8.1, ADR-010

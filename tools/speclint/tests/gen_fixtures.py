@@ -167,7 +167,7 @@ GOOD_MODEL = {
  "notice_files": ["LICENSE"], "ship": True, "dev_only": False,
 }
 import json, copy
-def lock(*models): return json.dumps({"schema_version": 1, "generated_by": "test", "models": list(models)}, indent=2, ensure_ascii=False) + "\n"
+def lock(*models, **top): return json.dumps({"schema_version": 1, "generated_by": "test", "models": list(models), **top}, indent=2, ensure_ascii=False) + "\n"
 def mod(**over):
     m = copy.deepcopy(GOOD_MODEL)
     for k, v in over.items(): m[k] = v
@@ -187,7 +187,11 @@ w("models/schema-bad/models.lock.json", lock(mod(files=[{"name": "m.onnx", "sha2
 w("models/schema-bad/LICENSES/good-model/LICENSE", "x\n")
 # mixed: one shippable + one dev_only for release profile
 dev = mod(id="dev-model", verdict="YELLOW", commercial="conditional", ship=False, dev_only=True)
-w("models/mixed/models.lock.json", lock(GOOD_MODEL, dev))
+# release only accepts v2, where a shipping entry needs I/O, runtime needs and a location
+good = mod(pre_post_impl="m03.blazeface_short@1", requirements={"providers": ["cpu"]},
+    io={"inputs": [], "outputs": [], "canary": {"seed": 1, "tol_max_abs": 0.01}},
+    files=[dict(GOOD_MODEL["files"][0], bundled=True)])
+w("models/mixed/models.lock.json", lock(good, dev, schema_version=2, lock_seq=1))
 w("models/mixed/LICENSES/good-model/LICENSE", "x\n")
 w("models/mixed/LICENSES/dev-model/LICENSE", "x\n")
 
