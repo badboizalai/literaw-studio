@@ -22,7 +22,7 @@ date:
 | AC-U03-09 | REQ-U03-12 | TC-UNIT-DEVUI-009 | Đạt: TC-UNIT-DEVUI-009 xanh (toàn lưới, 80 % = 12000 K, "5.500 K"/"5,500 K"); tiêu chí round-trip theo CHG-0042 | `ui/tests/develop/scales.test.ts`, `numeric.test.ts` |
 | AC-U03-10 | REQ-U03-13 | TC-UNIT-DEVUI-010, TC-E2E-DEVUI-001 | Chưa chạy | |
 | AC-U03-11 | REQ-U03-14, -15 | TC-UNIT-DEVUI-011, TC-UNIT-HIST-001 | Một phần (Vitest xanh trên mock kênh; `dev_get_histogram` chưa có ở core, chưa gắn vào panel/AppShell) | `ui/tests/develop/histogram.test.ts` |
-| AC-U03-12 | REQ-U03-16, -17 | TC-UNIT-DEVUI-012, TC-E2E-DEVUI-002 | Một phần (chỉ readout REQ-U03-17 trên mock; vùng kéo thuộc T-U03-07; E2E chưa chạy) | `ui/tests/develop/histogram.test.ts` |
+| AC-U03-12 | REQ-U03-16, -17 | TC-UNIT-DEVUI-012, TC-E2E-DEVUI-002 | Một phần (vùng hover/kéo và readout REQ-U03-17 trên mock; E2E chưa chạy) | `ui/tests/develop/histogramDrag.test.ts`, `ui/tests/develop/histogram.test.ts` |
 | AC-U03-13 | REQ-U03-18, -19 | TC-UNIT-DEVUI-013, TC-UNIT-CRV-001 | Một phần: cả hai TC xanh (component, `curve_sample` và committer giả); gắn vào panel thuộc T-U03-12; chuột thật chưa kiểm trên trình duyệt | `ui/tests/develop/curve.test.ts` |
 | AC-U03-14 | REQ-U03-20 | TC-UNIT-DEVUI-014, TC-E2E-DEVUI-003 | Một phần: TC-UNIT-DEVUI-014 xanh (`Tab` mô phỏng bằng focus); E2E và NVDA chưa chạy | `ui/tests/develop/curve.test.ts` |
 | AC-U03-15 | REQ-U03-21, -22 | TC-UNIT-DEVUI-015, TC-E2E-DEVUI-003 | Một phần: TC-UNIT-DEVUI-015 xanh (component, committer giả); gắn vào panel thuộc T-U03-12; E2E và trình đọc màn hình thật chưa chạy | `ui/tests/develop/wheel.test.ts` |
