@@ -6,8 +6,12 @@ use super::jobs::{JobId, JobRegistry};
 use super::look;
 use crate::export::presets::{self, PresetEntry};
 use literaw_core::library::luts::LutLibrary;
+use literaw_core::memory::{AtomicLedger, Category, LedgerSnapshot, MemoryLedger};
 use literaw_io::lut::{LutInputSpace, LutRecord};
+use serde::Serialize;
+use specta::Type;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// Liveness check used by UI bootstrap.
 ///
@@ -16,6 +20,67 @@ use std::path::{Path, PathBuf};
 #[tauri::command]
 pub fn app_ping() -> Result<String, IpcError> {
     Ok("pong".to_owned())
+}
+
+/// One non-empty ledger category.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct MemoryCategory {
+    pub category: String,
+    pub mb: u32,
+    pub gpu: bool,
+}
+
+/// Response of `dev_memory_stats`, in MiB (DEC-162). Holds no paths (REQ-P11-28).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryStats {
+    pub ram_used_mb: u32,
+    pub vram_used_mb: u32,
+    pub by_category: Vec<MemoryCategory>,
+    /// 0 = none, up to 4 = CPU executor (REQ-P11-11).
+    pub degrade_step: u8,
+}
+
+impl From<LedgerSnapshot> for MemoryStats {
+    fn from(s: LedgerSnapshot) -> Self {
+        let mb = |bytes: u64| u32::try_from(bytes >> 20).unwrap_or(u32::MAX);
+        let name = |c: Category| match c {
+            Category::Mosaic => "mosaic",
+            Category::Pyramid => "pyramid",
+            Category::L0Tiles => "l0_tiles",
+            Category::NodeCache => "node_cache",
+            Category::Masks => "masks",
+            Category::Export => "export",
+            Category::EmbeddedPrefetch => "embedded_prefetch",
+            Category::Staging => "staging",
+        };
+        Self {
+            ram_used_mb: mb(s.ram_used),
+            vram_used_mb: mb(s.vram_used),
+            by_category: s
+                .by_cat
+                .into_iter()
+                .map(|(cat, bytes, gpu)| MemoryCategory {
+                    category: name(cat).to_owned(),
+                    mb: mb(bytes),
+                    gpu,
+                })
+                .collect(),
+            degrade_step: s.degrade as u8,
+        }
+    }
+}
+
+/// Memory booked in the ledger, for diagnostics (REQ-P11-28).
+///
+/// # Errors
+/// Never fails today; the `IpcError` type fixes the wire contract.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri passes State by value.
+pub fn dev_memory_stats(
+    ledger: tauri::State<'_, Arc<AtomicLedger>>,
+) -> Result<MemoryStats, IpcError> {
+    Ok(ledger.snapshot().into())
 }
 
 /// Cancels an active or queued job via its `CancellationToken` (REQ-F04-11).

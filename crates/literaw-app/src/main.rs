@@ -9,6 +9,9 @@ use std::time::Duration;
 use literaw_app::develop::color_sample_commands::SampleFrames;
 use literaw_app::ipc::jobs::JobRegistry;
 use literaw_app::ipc::version::SessionRegistry;
+use literaw_core::graph::{CacheBudget, MemoryNodeCache};
+use literaw_core::memory::{AtomicLedger, MachineInfo, compute_budget};
+use literaw_core::pyramid::level::GpuTier;
 use literaw_io::sidecar::SidecarWriter;
 use tauri::{Manager, RunEvent};
 
@@ -51,10 +54,18 @@ fn main() {
     // One writer per process (REQ-P13-13); sessions reach it through Tauri state.
     let writer = Arc::new(SidecarWriter::start());
     let builder = literaw_app::ipc::builder();
+    // shortcut: no wgpu adapter yet, so the lowest tier; no image open, so 24 MP and 2 sessions.
+    let budget = compute_budget(&MachineInfo::detect(0, 0, false, GpuTier::C), 24.0, 2);
+    let cache = Arc::new(MemoryNodeCache::new(CacheBudget {
+        gpu_bytes: budget.vram_preview,
+        cpu_bytes: budget.node_cache_cpu,
+    }));
+    let ledger = Arc::new(AtomicLedger::new(&budget, cache));
     let app = match tauri::Builder::default()
         .manage(writer.clone())
         .manage(SessionRegistry::default())
         .manage(SampleFrames::default())
+        .manage(ledger)
         .setup(|app| {
             app.manage(JobRegistry::new(app.handle().clone()));
             Ok(())
