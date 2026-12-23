@@ -76,7 +76,7 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **DoD:**
   - [ ] DoD chung
   - [x] `cargo run -p gen-contracts` cập nhật bindings, diff sạch
-- **Trạng thái:** Partial (PR #PRNUM): core `compare`, `dev_compare_set`, `geom_view_map` xong, TC-INT-VIEW-001 và -003 xanh; còn `variant`/`roi` và render khung Trước (chờ CHG-0044), TC-GOLD-VIEW-001 trên pipeline đầy đủ
+- **Trạng thái:** Partial (PR #333): core `compare`, `dev_compare_set`, `geom_view_map` xong, TC-INT-VIEW-001 và -003 xanh; còn `variant`/`roi` và render khung Trước (chờ CHG-0044), TC-GOLD-VIEW-001 trên pipeline đầy đủ
 
 ## T-U04-07 — UI so sánh: giữ `\`, chia đôi `Y`/`Shift+Y`, thanh chia, cạnh nhau (cờ), nhãn, `base`, nhớ theo ảnh
 - **Refs:** REQ-U04-08, REQ-U04-09, REQ-U04-10, REQ-U04-11, REQ-U04-14, REQ-U04-22, AC-U04-06, AC-U04-07, AC-U04-08, AC-U04-10
