@@ -109,7 +109,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-COLOR-009 (hue < 1°), TC-UNIT-COLOR-020 (knee: trong gamut đổi ≤ ΔE 0.3; chia đôi 8 vòng sai ≤ C_b/256), TC-UNIT-COLOR-021 (dither không lỗ histogram, xác định theo toạ độ toàn ảnh → tile = full), TC-INT-COLOR-001 (N18)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #317)
 
 ## T-P04-11 — Parser DCP + fuzz target `dcp_parse` + `tools/dcp-gen`
 - **Refs:** REQ-P04-10, AC-P04-05
@@ -149,7 +149,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** schema sinh (schemars) = contract (diff rỗng ngữ nghĩa); `vn_neutral` v0 = `camera_matrix` (bit)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #331)
 
 ## T-P04-15 — IPC `dev_list_profiles`, `profile_import_dcp` (+ ErrorCode, specta)
 - **Refs:** REQ-P04-10, -11, §7 spec

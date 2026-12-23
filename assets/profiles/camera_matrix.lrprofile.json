@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "id": "camera_matrix",
+  "name_key": "edit.profile.name.camera_matrix",
+  "source": "builtin",
+  "camera_match": [],
+  "base_ev_offset": 0,
+  "license": "LicenseRef-LiteRAW-Project",
+  "provenance": "Builtin: dùng ma trận của ảnh (DNG hoặc LibRaw cam_xyz), không có bảng."
+}

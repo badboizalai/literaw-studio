@@ -78,7 +78,7 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Test trước:** TC-UNIT-HIST-001 (decode khung hỏng → null), TC-UNIT-DEVUI-011 (≤ 50 ms sau khung final, ≤ 10 Hz khi kéo, aria)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #334)
 
 ## T-U03-07 — Kéo trực tiếp 5 vùng histogram
 - **Refs:** REQ-U03-16, AC-U03-12
