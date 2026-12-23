@@ -10,7 +10,9 @@ use literaw_app::ipc::error::{ErrorCode, IpcError};
 use literaw_app::ipc::events::{DevOpenFailed, DevRenderState, RenderPhase, RenderQuality};
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::session::close::close_session;
-use literaw_app::session::open::{ImageLoad, OpenRequest, OpenedImage, open_image};
+use literaw_app::session::frames::FrameVariant;
+use literaw_app::session::open::{FrameJob, ImageLoad, OpenRequest, OpenedImage, open_image};
+use literaw_core::compare::{CompareBase, CompareMode};
 use literaw_core::graph::{Quality, Roi};
 use literaw_core::nodes::demosaic::normalize::RawMosaic;
 use literaw_core::nodes::demosaic::pad::Cfa;
@@ -26,12 +28,16 @@ const WAIT: Duration = Duration::from_secs(10);
 /// What the render callback saw: `(level, final, rev, roi)`.
 type Frame = (u8, bool, u32, (u32, u32));
 
+/// `(gen, variant, tone.shadows, crop.x)` of a rendered frame.
+type Rendered = (u32, FrameVariant, i16, f32);
+
 struct Fixture {
     dir: PathBuf,
     sessions: SessionRegistry,
     writer: Arc<SidecarWriter>,
     opened: OpenedImage,
     frames: Receiver<Frame>,
+    rendered: Receiver<Rendered>,
     failed: Receiver<DevOpenFailed>,
     states: Arc<Mutex<Vec<DevRenderState>>>,
 }
@@ -52,6 +58,7 @@ fn open(
     let writer = Arc::new(SidecarWriter::start());
     let states = Arc::new(Mutex::new(Vec::new()));
     let (frame_tx, frames) = channel();
+    let (rendered_tx, rendered) = channel();
     let (failed_tx, failed) = channel();
     let state_sink = states.clone();
     let view = Roi {
@@ -84,8 +91,14 @@ fn open(
         |_| {},
         ImageLoad {
             decode,
-            render: move |pyramid: &PreviewPyramid, job: &literaw_core::graph::Job| {
+            render: move |pyramid: &PreviewPyramid, job: &FrameJob<'_>| {
                 assert!(pyramid.has_level(job.req.level));
+                let _ = rendered_tx.send((
+                    job.generation,
+                    job.variant,
+                    job.params.tone.shadows,
+                    job.params.geometry.crop.x,
+                ));
                 let last = job.req.quality == Quality::Settled;
                 let roi = (job.req.roi.w, job.req.roi.h);
                 let _ = frame_tx.send((job.req.level, last, job.req.rev, roi));
@@ -104,6 +117,7 @@ fn open(
         writer,
         opened,
         frames,
+        rendered,
         failed,
         states,
     }
@@ -201,11 +215,56 @@ fn patches_after_the_open_are_rendered() {
         f.frames.recv_timeout(WAIT).unwrap();
     }
     let session = f.sessions.get("s1").unwrap();
+    assert!(session.view_map().is_ok(), "the decode sets the frame size");
     session
         .set_params(&json!({"vibrance": 5}), None, None)
         .unwrap();
     assert_eq!(f.frames.recv_timeout(WAIT).unwrap(), (3, false, 1, (8, 6)));
     assert_eq!(f.frames.recv_timeout(WAIT).unwrap(), (2, true, 1, (16, 12)));
+}
+
+// REQ-U04-12, -13, CHG-0044: the render thread also renders the Before frame, with its own params
+// and the next `gen` of the session, and only when an edit changes it.
+#[test]
+fn before_frame_is_rendered_next_to_the_edited_one() {
+    use FrameVariant::{After, Before};
+    let f = open("before", |_| Ok(bayer(64, 48)));
+    let session = f.sessions.get("s1").unwrap();
+    let mut last = 0;
+    let mut next = || {
+        let (generation, variant, shadows, crop_x) = f.rendered.recv_timeout(WAIT).unwrap();
+        assert!(generation > last, "gen {generation} after {last}");
+        last = generation;
+        (variant, shadows, crop_x)
+    };
+    let patch = |p| session.set_params(&p, None, None).unwrap();
+    assert_eq!([next(), next()], [(After, 0, 0.0); 2]);
+
+    // `prepare` waits for the settled frame of the edit.
+    patch(json!({"tone": {"shadows": 7}}));
+    session.set_compare(CompareMode::Prepare, CompareBase::Original);
+    assert_eq!([next(), next()], [(After, 7, 0.0); 2]);
+    assert_eq!(next(), (Before, 0, 0.0));
+
+    // Showing it and a tone edit keep the `original` frame; a crop makes a new one, which `show`
+    // renders before the settled frame of the edit.
+    session.set_compare(CompareMode::Show, CompareBase::Original);
+    patch(json!({"tone": {"shadows": 9}}));
+    assert_eq!([next(), next()], [(After, 9, 0.0); 2]);
+    patch(json!({"geometry": {"crop": {"x": 0.5, "w": 0.5}}}));
+    assert_eq!(
+        [next(), next(), next()],
+        [(After, 9, 0.5), (Before, 0, 0.5), (After, 9, 0.5)]
+    );
+    session.set_compare(CompareMode::Show, CompareBase::PreRetouch);
+    assert_eq!(next(), (Before, 9, 0.5));
+    assert_eq!(session.version(), 3, "only edits change paramsVersion");
+
+    // `dev://render-state` follows the After frames, with their `gen`.
+    let states = f.states.lock().unwrap();
+    let gens: Vec<_> = states.iter().map(|s| s.generation).collect();
+    assert!(gens.windows(2).all(|w| w[0] <= w[1]), "{gens:?}");
+    assert!(gens.iter().all(|g| *g < last), "{gens:?}");
 }
 
 // Closing the image cancels a running decode; nothing is rendered or reported for it.
