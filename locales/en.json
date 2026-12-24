@@ -616,6 +616,30 @@
         "tooltip_short": "Brightens corners darkened by the lens.",
         "tooltip_long": "Compensates the lens's natural corner falloff. When to use: Wide-aperture or wide-angle shots. Typical values: Automatic via profile. Watch out: Over-compensating adds corner noise.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "profile_none": {
+        "label": "No profile",
+        "tooltip_short": "No profile for this lens; adjust manually.",
+        "tooltip_long": "The lens database has no correction for this lens. When to use: Shown when the lens does not match. Typical values: Adjust distortion and vignetting by hand. Watch out: A different profile may be inaccurate.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "profile_manual": {
+        "label": "Manual",
+        "tooltip_short": "Set distortion and vignetting yourself when there is no profile.",
+        "tooltip_long": "Sets distortion and vignetting by hand. When to use: Lenses without a profile. Typical values: Start at 0 and increase gradually. Watch out: Check against straight lines to judge the result.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "db_attribution": {
+        "label": "Lensfun credit",
+        "tooltip_short": "Lensfun lens data, CC BY-SA 3.0.",
+        "tooltip_long": "Credits the Lensfun lens data, released under CC BY-SA 3.0. When to use: See it in About. Typical values: No change needed. Watch out: You can replace it with your own data in the lens data folder.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "ca_auto": {
+        "label": "Auto chromatic fix",
+        "tooltip_short": "Automatically fixes colour fringing using the lens profile.",
+        "tooltip_long": "Automatically corrects chromatic aberration from the profile. When to use: Lenses with a profile. Typical values: On. Watch out: Lenses without a profile are not corrected.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       }
     },
     "crop": {
@@ -641,6 +665,42 @@
         "label": "Rotate & flip",
         "tooltip_short": "Rotate by 90° or flip horizontally.",
         "tooltip_long": "Rotates or mirrors the photo losslessly. When to use: Vertical shots stored sideways. Typical values: Keys [ and ]. Watch out: Flipping reverses any text.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_v": {
+        "label": "Vertical perspective",
+        "tooltip_short": "Tilts vertical lines so buildings stand upright.",
+        "tooltip_long": "Adjusts vertical lines that converge up or down. When to use: Shooting buildings, columns or doors from below. Typical values: Slight, around 0. Watch out: Tilting too far distorts the image content.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_h": {
+        "label": "Horizontal perspective",
+        "tooltip_short": "Adjusts the horizontal tilt of the plane.",
+        "tooltip_long": "Adjusts perspective along the horizontal axis. When to use: Facades or billboards shot at an angle. Typical values: Slight, around 0. Watch out: Strong values lose the image edges.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_rotate": {
+        "label": "Perspective rotate",
+        "tooltip_short": "Rotates the perspective plane around the image centre.",
+        "tooltip_long": "Rotates the axis of the perspective correction. When to use: Building diagonals are not yet parallel. Typical values: Around 0. Watch out: Large rotations shrink the crop area.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_scale": {
+        "label": "Perspective scale",
+        "tooltip_short": "Zooms in to fill the empty areas after tilting.",
+        "tooltip_long": "Zooms the image to fill empty edges after a perspective correction. When to use: When the edges turn black after tilting. Typical values: 100% to 110%. Watch out: Zooming too far softens the image.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "constrain": {
+        "label": "Constrain to image",
+        "tooltip_short": "Shrinks the crop so no black areas show outside the image.",
+        "tooltip_long": "Shrinks the crop to fit inside the original image after rotation or tilt. When to use: After straightening or perspective correction. Typical values: On. Watch out: Off can show black edges.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "straighten_tool": {
+        "label": "Straighten tool",
+        "tooltip_short": "Draw a line to level the photo along it.",
+        "tooltip_long": "Draw a line on the photo and it rotates so that line becomes level. When to use: Horizons, table edges, water lines. Typical values: Draw along the line that should be straight. Watch out: Short lines are less accurate.",
         "guide_anchor": "03-chinh-sua-co-ban#crop"
       }
     },

@@ -616,6 +616,30 @@
         "tooltip_short": "Làm sáng bốn góc bị tối do ống kính.",
         "tooltip_long": "Bù lại độ tối ở góc ảnh của ống kính. Khi nào dùng: Ảnh mở khẩu lớn, góc rộng. Giá trị thường dùng: Tự động theo profile. Lưu ý: Bù quá làm góc bị nhiễu.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "profile_none": {
+        "label": "Không có profile",
+        "tooltip_short": "Không có profile cho ống kính này; có thể chỉnh tay.",
+        "tooltip_long": "Cơ sở dữ liệu ống kính không có hiệu chỉnh cho ống kính này. Khi nào dùng: Hiện khi ống kính không khớp. Giá trị thường dùng: Chỉnh tay méo và tối góc. Lưu ý: Dùng profile khác có thể sai lệch.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "profile_manual": {
+        "label": "Chỉnh tay",
+        "tooltip_short": "Tự đặt méo và tối góc khi không có profile.",
+        "tooltip_long": "Đặt méo và tối góc bằng tay. Khi nào dùng: Ống kính không có profile. Giá trị thường dùng: Bắt đầu từ 0 rồi tăng dần. Lưu ý: Kiểm tra trên các đường thẳng để đánh giá.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "db_attribution": {
+        "label": "Ghi công Lensfun",
+        "tooltip_short": "Dữ liệu ống kính Lensfun, CC BY-SA 3.0.",
+        "tooltip_long": "Ghi công dữ liệu ống kính Lensfun, phát hành theo CC BY-SA 3.0. Khi nào dùng: Xem trong mục Giới thiệu. Giá trị thường dùng: Không cần chỉnh. Lưu ý: Có thể thay bằng dữ liệu riêng trong thư mục dữ liệu ống kính.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "ca_auto": {
+        "label": "Tự khử viền màu",
+        "tooltip_short": "Tự sửa viền màu theo profile ống kính.",
+        "tooltip_long": "Tự động sửa quang sai màu theo profile. Khi nào dùng: Ống kính có profile. Giá trị thường dùng: Bật. Lưu ý: Ống kính không có profile sẽ không được sửa.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       }
     },
     "crop": {
@@ -641,6 +665,42 @@
         "label": "Xoay & lật",
         "tooltip_short": "Xoay 90° hoặc lật ngang.",
         "tooltip_long": "Xoay hoặc lật ảnh; không mất chất lượng. Khi nào dùng: Ảnh chụp dọc bị xoay sai. Giá trị thường dùng: Phím [ và ]. Lưu ý: Lật ngang làm chữ bị ngược.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_v": {
+        "label": "Phối cảnh dọc",
+        "tooltip_short": "Nghiêng đường dọc để tòa nhà đứng thẳng.",
+        "tooltip_long": "Chỉnh các đường thẳng đứng hội tụ về trên hoặc dưới. Khi nào dùng: Chụp tòa nhà, cột, cửa từ dưới lên. Giá trị thường dùng: Nhẹ, quanh 0. Lưu ý: Nghiêng quá mức làm méo nội dung ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_h": {
+        "label": "Phối cảnh ngang",
+        "tooltip_short": "Chỉnh độ nghiêng ngang của mặt phẳng.",
+        "tooltip_long": "Điều chỉnh phối cảnh theo chiều ngang. Khi nào dùng: Mặt tiền hoặc biển quảng cáo chụp lệch. Giá trị thường dùng: Nhẹ, quanh 0. Lưu ý: Kéo mạnh làm mất rìa ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_rotate": {
+        "label": "Xoay phối cảnh",
+        "tooltip_short": "Xoay mặt phẳng phối cảnh quanh tâm ảnh.",
+        "tooltip_long": "Xoay trục của hiệu chỉnh phối cảnh. Khi nào dùng: Đường chéo của tòa nhà chưa song song. Giá trị thường dùng: Quanh 0. Lưu ý: Xoay lớn làm mất diện tích khung.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_scale": {
+        "label": "Tỉ lệ phối cảnh",
+        "tooltip_short": "Phóng to để lấp vùng trống sau khi nghiêng.",
+        "tooltip_long": "Phóng ảnh để lấp vùng trống ở rìa sau khi chỉnh phối cảnh. Khi nào dùng: Khi rìa ảnh bị đen sau khi nghiêng. Giá trị thường dùng: 100% đến 110%. Lưu ý: Phóng quá làm ảnh mờ.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "constrain": {
+        "label": "Giới hạn trong ảnh",
+        "tooltip_short": "Tự thu khung để không có vùng đen ngoài ảnh.",
+        "tooltip_long": "Thu khung cắt vừa trong ảnh gốc sau khi xoay hoặc nghiêng. Khi nào dùng: Sau khi xoay thẳng hoặc chỉnh phối cảnh. Giá trị thường dùng: Bật. Lưu ý: Tắt thì có thể thấy rìa đen.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "straighten_tool": {
+        "label": "Công cụ xoay thẳng",
+        "tooltip_short": "Vẽ một đường để xoay thẳng theo đường đó.",
+        "tooltip_long": "Kéo một đường trên ảnh để ảnh xoay cho đường đó nằm ngang. Khi nào dùng: Đường chân trời, mép bàn, mặt nước. Giá trị thường dùng: Vẽ dọc theo đường cần thẳng. Lưu ý: Đường ngắn dễ lệch độ.",
         "guide_anchor": "03-chinh-sua-co-ban#crop"
       }
     },
