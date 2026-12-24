@@ -25,6 +25,8 @@ thiserror = { workspace = true }
 turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
 tracing = "0.1"
 kamadak-exif = "0.6"
+# Lightroom XMP sidecar / embedded packet (REQ-U02-14); same version as literaw-core.
+quick-xml = "0.42"
 # TIFF/PNG export (BOM #5, the codecs behind `image` and `tiff`).
 png = "0.18"
 flate2 = "1"

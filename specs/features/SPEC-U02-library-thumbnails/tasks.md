@@ -136,8 +136,8 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Test trước:** TC-INT-IO-015
 - **DoD:**
   - [ ] DoD chung
-  - [ ] Không ghi `.xmp`
-- **Trạng thái:** Todo
+  - [x] Không ghi `.xmp`
+- **Trạng thái:** Done
 
 ## T-U02-12 — Lưới ảo hóa + badge + chọn nhiều + bàn phím
 - **Refs:** REQ-U02-10, REQ-U02-11, REQ-U02-29, AC-U02-08, AC-U02-24, IMP-UI-005
