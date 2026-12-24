@@ -34,3 +34,30 @@ jobs:
             target/criterion/ipc_guard/**/new/estimates.json
             target/criterion/channel_raw/**/new/estimates.json
           retention-days: 30
+
+  # T-P10-14: TC-INT-OPT-001 on real RAW files (AC-P10-02). Red until the match rate reaches the AC.
+  lens-set:
+    runs-on: ubuntu-latest
+    env: { LITERAW_LENS_SET: "${{ github.workspace }}/.cache/lens-set" }
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: true }   # third_party/libraw for literaw-raw-sys vendored build (T-F01-04)
+      - run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libjpeg-dev
+      - run: python3 -m unittest discover -s tools/fetch-testdata
+      # Save right after the download: actions/cache would skip saving when the test fails and
+      # fetch 2.5 GB from raw.pixls.us again every night.
+      - id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/lens-set
+          key: lens-set-${{ hashFiles('testdata/optics/lens_set.csv', 'tools/fetch-testdata/lens_set.py') }}
+          restore-keys: lens-set-
+      - run: python3 -I tools/fetch-testdata/lens_set.py "$LITERAW_LENS_SET"   # checks sha256 of cached files too
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/lens-set
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - run: cargo test -p literaw-core --test lens_set --locked -- --include-ignored --nocapture
