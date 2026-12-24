@@ -457,6 +457,7 @@ mod tests {
     use literaw_core::nodes::sharpen::{SharpenParamsGpu, SharpenResolved};
     use literaw_core::params::Denoise;
     use std::future::Future;
+    use std::sync::OnceLock;
     use std::task::{Context, Poll, Waker};
 
     /// Future của wgpu native hoàn tất ngay, không cần executor.
@@ -470,12 +471,19 @@ mod tests {
         }
     }
 
+    /// Một device cho cả tiến trình test: tạo instance Vulkan song song làm loader SIGSEGV
+    /// (xem `tests/demosaic_util/mod.rs`).
     fn gpu() -> Option<(wgpu::Device, wgpu::Queue)> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-        let adapter =
-            block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
-        eprintln!("adapter: {:?}", adapter.get_info());
-        block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()
+        static GPU: OnceLock<Option<(wgpu::Device, wgpu::Queue)>> = OnceLock::new();
+        GPU.get_or_init(|| {
+            let instance =
+                wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+            let adapter =
+                block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
+            eprintln!("adapter: {:?}", adapter.get_info());
+            block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()
+        })
+        .clone()
     }
 
     /// splitmix64 → [0, 1), tất định.

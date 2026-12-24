@@ -10,6 +10,7 @@
 use literaw_color::drt::{DRT_V1, forward, gpu_params, inverse};
 use naga::valid::{Capabilities, ValidationFlags, Validator};
 use std::future::Future;
+use std::sync::OnceLock;
 use std::task::{Context, Poll, Waker};
 use wgpu::util::DeviceExt;
 
@@ -47,14 +48,20 @@ fn block_on<F: Future>(f: F) -> F::Output {
     }
 }
 
+/// Một device cho cả tiến trình test: tạo instance Vulkan song song làm loader SIGSEGV
+/// (xem `demosaic_util/mod.rs`).
 fn gpu() -> Option<(wgpu::Device, wgpu::Queue, wgpu::DeviceType)> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let adapter =
-        block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
-    let kind = adapter.get_info().device_type;
-    let (device, queue) =
-        block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()?;
-    Some((device, queue, kind))
+    static GPU: OnceLock<Option<(wgpu::Device, wgpu::Queue, wgpu::DeviceType)>> = OnceLock::new();
+    GPU.get_or_init(|| {
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let adapter =
+            block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
+        let kind = adapter.get_info().device_type;
+        let (device, queue) =
+            block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()?;
+        Some((device, queue, kind))
+    })
+    .clone()
 }
 
 /// Chạy `entry` của `drt.wgsl` trên `input` (rgb, a bỏ qua); trả về rgb.
