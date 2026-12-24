@@ -35,7 +35,7 @@ describe("bootstrap", () => {
 
   // TC-INT-IPC-010 (UI half): a reload resyncs sessions and their paramsVersion.
   it("resyncs open sessions on every load", async () => {
-    core("0.13.3");
+    core("0.14.3");
     for (let load = 0; load < 2; load++) {
       const gate = new VersionGate();
       expect((await bootstrap(gate)).state).toEqual(state);
