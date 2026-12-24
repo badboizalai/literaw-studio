@@ -139,7 +139,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=test-writer
 - **Test trước:** TC-GOLD-PRF-001, TC-GOLD-PRF-002, TC-INT-PIPE-019
 - **DoD:** DoD chung + test "Test trước" xanh; baseline được Imaging ký.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress — TC xanh trên dữ liệu tổng hợp (golden ở `literaw-testkit`, `testdata/golden/look/`, theo CHG-0028); chờ Imaging ký baseline, tham chiếu colour-science, bộ G3/G7 thật.
 
 ## T-P08-14 — Bench N13 + nhập + upload
 - **Refs:** REQ-P08-17, AC-P08-11
