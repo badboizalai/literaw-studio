@@ -129,7 +129,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-PERF-CRV-002
 - **DoD:** DoD chung + benchmark trong budget.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #367)
 
 ## T-P06-13 — i18n + tooltip 4 trường + guide: parametric 4 slider, splits, monotone_lock, reset_channel
 - **Refs:** spec §6, Q-P06-03
