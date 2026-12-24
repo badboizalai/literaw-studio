@@ -20,7 +20,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-M04-01 | 01, 09 | TC-INT-PARSE-001 | … | … |
+| AC-M04-01 | 01, 09 | TC-INT-PARSE-001 | Một phần: chỉ phần gate đạt | `crates/literaw-core/tests/ai_gate.rs` `parsing_entries_are_gated_until_approved` (2026-12-24). Cấp Basic/Reduced/Full và UI chưa kiểm; Segmenter chưa có ONNX; chuyển đổi và parity IoU Segmenter CHƯA CHẠY. Quyết định licence của phiên chính (owner uỷ quyền) 2026-12-24: Segmenter duyệt (model card ghi Apache-2.0); Multiclass KHÔNG duyệt (không có tuyên bố văn bản rõ cho file), pending, `ship:false`, tính năng v1 không được phụ thuộc. Pipeline `model-qa/convert` (`fetch_upstream`, `convert`, `parity`, `canary`) đạt sau khi sửa chuỗi `derived_from` (`.task` → `.tflite` → `fp32.onnx` → `fp16.onnx`) cho 2 entry khuôn mặt của T-M03-01 và cập nhật `mediapipe-face-detector-short` `tol_max_abs` 0,01 → 0,1 (đo CPU canary seed 3001: fp32 6,1e-5, fp16 0,0678) |
 | AC-M04-02 | 02, 05, 14 | TC-INT-AI-001, TC-GOLD-PARSE-001 | … | … |
 | AC-M04-03 | 03, 04 | TC-GOLD-PARSE-002 | … | … |
 | AC-M04-04 | 06 | TC-INT-PARSE-002, TC-GOLD-PARSE-003 | … | … |
