@@ -49,14 +49,14 @@ jobs:
       # Save right after the download: actions/cache would skip saving when the test fails and
       # fetch 2.5 GB from raw.pixls.us again every night.
       - id: cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .cache/lens-set
           key: lens-set-${{ hashFiles('testdata/optics/lens_set.csv', 'tools/fetch-testdata/lens_set.py') }}
           restore-keys: lens-set-
       - run: python3 -I tools/fetch-testdata/lens_set.py "$LITERAW_LENS_SET"   # checks sha256 of cached files too
       - if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .cache/lens-set
           key: ${{ steps.cache.outputs.cache-primary-key }}
