@@ -139,7 +139,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-PERF-DET-001
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #376; bench dựng, số đo ngân sách trên GPU thật còn chờ win-run — xem verification.md)
 
 ## T-P09-14 — i18n key mới
 - **Refs:** spec §6, §9
