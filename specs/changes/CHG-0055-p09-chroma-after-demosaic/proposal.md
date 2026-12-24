@@ -7,7 +7,7 @@ owner: Imaging Lead
 ---
 # CHG-0055 — N04N không đạt AC-P09-03 khi nhiễu đi qua demosaic
 
-> **Duyệt 2026-12-24:** phiên chính duyệt theo ủy quyền của chủ dự án. Chọn 6 thang sắc độ: C₂ `h = (1; 1,5; 2; 2,5; 2,5; 2,5)` cho Markesteijn và HQ, C `h = (1; 2; 3; 3; 3; 3)` cho RCD. Mọi số đo dưới đây là ảnh tổng hợp; phiên chính đo lại trên ảnh thật trước khi merge. Halo của SPEC-P02: CHG-0056.
+> **Duyệt 2026-12-24:** phiên chính duyệt theo ủy quyền của chủ dự án. Chọn 6 thang sắc độ: C₂ `h = (1; 1,5; 2; 2,5; 2,5; 2,5)` cho Markesteijn và HQ, C `h = (1; 2; 3; 3; 3; 3)` cho RCD. Mọi số đo dưới đây là ảnh tổng hợp; phiên chính đo lại trên ảnh thật trước khi merge. Halo của SPEC-P02: CHG-0058.
 
 ## Vì sao
 AC-P09-03 yêu cầu std C₁, C₂ trên mảng phẳng còn ≤ 10 % ở chroma 50. Test cũ đạt (6,04 %) vì nhiễu của nó trắng theo từng pixel. Trên 38 ảnh X-T5 thật (công cụ `tests/local_raw.rs`, phiên chính đo, dn-v1.1): chroma 50 còn trung vị 26 %, 3/300 mảng đạt; chroma 100 còn 17,5 %.

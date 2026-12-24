@@ -40,7 +40,7 @@ date:
   - N10D cạnh REQ-P09-09 (amount 60, radius 1, detail 25): **base không đạt acutance** — ×1,085 (Ψ DRT; ×1,100 với Ψ sRGB của T-P09-05), overshoot 0,42 ΔL*. Đạt ≥ ×1,25 khi tăng k và τ₀: (K_PER_100 2,0; τ₀ 0,04) ×1,271, overshoot 1,33 ΔL*, rộng 2 px; (2,5; 0,02) ×1,271, 1,48 ΔL*, 2 px; (2,5; 0,04) ×1,339, 1,95 ΔL*. τ₁ 0,045 → 0,1 chỉ thêm ≤ 0,02×.
   - Masking (mask 100): mọi t₀ ∈ {0,002; 0,004; 0,008}, t₁ ∈ {0,028; 0,056; 0,1} giữ std vùng phẳng ×1,000 (nhiễu σ 0,0012 và 0,0136); t₁ 0,1 làm acutance cạnh tụt ×1,02 ⇒ **giữ t₀ 0,004, t₁ 0,056**.
   - **CHG-0047 (duyệt 2026-12-24):** đã áp `K_C` 4 → 5, `DENOISE_IMPL` = `dn-v1.1`. Phần sharpen (K_PER_100, TAU0) của đề xuất dưới đây vẫn chờ.
-  - **CHG-0055 (duyệt 2026-12-24):** 6 thang sắc độ, `h` theo demosaic, halo 126 px (CHG-0056), `DENOISE_IMPL` = `dn-v1.2`. Số đo trên ảnh thật do phiên chính chạy trước khi merge.
+  - **CHG-0055 (duyệt 2026-12-24):** 6 thang sắc độ, `h` theo demosaic, halo 126 px (CHG-0058), `DENOISE_IMPL` = `dn-v1.2`. Số đo trên ảnh thật do phiên chính chạy trước khi merge.
   - **Đề xuất (ghi tại thời điểm spike T-P09-12):** K_C 4 → 5; K_PER_100 1,5 → 2,0 và TAU0 0,005 → 0,04 (phương án ít halo nhất; thu hẹp dải τ theo detail 0,04–0,085 — nếu muốn giữ dải rộng hơn chọn K_PER_100 2,5, TAU0 0,02); giữ K_Y 3, g = (1; 0,8; 0,5; 0,25), h = (1; 1; 1; 1), R_DETAIL_MAX 0,5, TAU1 0,045, MASK_T0/T1, LEVEL_NOISE_FACTOR 0,5. Các hằng này nằm trong REQ-P09-04/07 (spec Approved) ⇒ khi duyệt cần CHG trên SPEC-P09 + tăng `DENOISE_IMPL`/`SHARPEN_IMPL`, rồi bỏ `#[ignore]` test acutance (T-P09-05).
 
 ## 4. i18n / Tooltip / Guide / A11y

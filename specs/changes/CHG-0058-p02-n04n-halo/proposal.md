@@ -1,11 +1,11 @@
 ---
-id: CHG-0056
+id: CHG-0058
 title: Halo N04N 30 → 126 px (REQ-P02-38)
 spec: SPEC-P02
 status: Approved
 owner: Tech Lead
 ---
-# CHG-0056 — Halo N04N theo 6 thang sắc độ của CHG-0055
+# CHG-0058 — Halo N04N theo 6 thang sắc độ của CHG-0055
 
 > **Duyệt 2026-12-24:** phiên chính duyệt theo ủy quyền của chủ dự án, cùng quyết định với CHG-0055 (6 thang sắc độ; C₂ cho Markesteijn và HQ, C cho RCD). Phiên chính đo trên ảnh thật trước khi merge.
 
