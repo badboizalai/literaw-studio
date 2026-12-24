@@ -7,8 +7,7 @@ Source: https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_s
 sha256 191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b (retrieved 2026-12-24)
 Model card: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Selfie%20Segmentation.pdf
 sha256 ef2e8d350891ba71699ac1e079658e697fc8d48c0f9253922990e907ecdade60 (retrieved 2026-12-24)
-Redistribution statement: https://github.com/google-ai-edge/mediapipe/issues/6404#issuecomment-6984629941
-comment body sha256 33ed7eee75aee2b30daee32e9d044fa81a13a12b97ece682fa8bdaafddd322ed (retrieved 2026-12-24)
 
-LiteRAW status: ship=false. Training-dataset licence is not disclosed; no Legal approval recorded.
-Not converted yet (no ONNX file is pinned).
+LiteRAW status: weights licence (Apache-2.0, per the model card) approved by the main session (owner
+delegation) on 2026-12-24. ship=false: training-dataset licence is not disclosed and no dataset-risk
+approval is recorded; not converted yet (no ONNX file is pinned), parity not run.

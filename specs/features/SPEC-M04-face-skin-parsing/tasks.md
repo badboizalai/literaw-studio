@@ -34,7 +34,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Python tooling); human: AI Eng xác nhận parity
 - **Test trước:** TC-INT-PARSE-001 phần gate (build release chặn cả hai entry khi `ship:false`; thiếu `approval` → bị chặn; có `approval` → qua)
 - **DoD:** [ ] parity Segmenter IoU ≥ 0,98 fp32 so TFLite (Multiclass: dẫn số F03) · [ ] speclint `models` xanh
-- **Trạng thái:** Todo — dở dang (PR nháp #383): entry, NOTICE và test gate xong; còn chuyển đổi + parity Segmenter
+- **Trạng thái:** Todo — dở dang (PR nháp #383): entry, NOTICE và test gate xong; chuyển đổi + parity Segmenter CHƯA CHẠY. Licence 2026-12-24: Segmenter duyệt (model card Apache-2.0); Multiclass pending, không duyệt, `ship:false`, tính năng v1 không được phụ thuộc
 
 ## T-M04-02 — Joint bilateral nhiều plane + lưới 1/4 (CPU tham chiếu)
 - **Refs:** REQ-M04-05, REQ-M04-06, plan §2.6

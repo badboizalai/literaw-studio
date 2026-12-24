@@ -320,10 +320,6 @@
             {
               "ref": "Google model card 'Model Card Multiclass Segmentation': 'LICENSED UNDER Apache License, Version 2.0' - https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Multiclass%20Segmentation.pdf (pdf sha256 59372fce0666d4c75b3877540fa77f80ac4b2a0f75e914711417f85fc490a9e6)",
               "grade": "primary"
-            },
-            {
-              "ref": "https://github.com/google-ai-edge/mediapipe/issues/6425#issuecomment-7611846029 (2026-12-11, author_association NONE; comment body sha256 e9d85866d25216263736cf376c1912a7bb4e1746ae1ea456c97364d798e35a8b, retrieved 2026-12-24): general statement about all MediaPipe weights, posted in the Multiclass float32 issue but not naming the file. Whether it counts as the written confirmation of SPEC-M04 Q1 is for Legal/PO; not decided here.",
-              "grade": "unverified"
             }
           ]
         },
@@ -437,7 +433,7 @@
         "SPEC-M04",
         "SPEC-F03"
       ],
-      "notes": "Chưa có approval: cần xác nhận văn bản của Google cho đúng file này (SPEC-M04 Q1); không có thì phát hành cấp Reduced (hoặc Basic). Output đã softmax trong model. Tên/shape tensor đọc từ file TFLite, chưa kiểm lại trên ONNX. requirements là số ước lượng của contract, canary.tol chưa đo."
+      "notes": "Licence status: PENDING, NOT approved (phiên chính, owner uỷ quyền, 2026-12-24): không có tuyên bố văn bản rõ ràng cho đúng file này (SPEC-M04 Q1). Giữ ship=false; tính năng v1 không được phụ thuộc vào việc ship model này. Output đã softmax trong model. Tên/shape tensor đọc từ file TFLite, chưa kiểm lại trên ONNX. requirements là số ước lượng của contract, canary.tol chưa đo."
     },
     {
       "id": "mediapipe-selfie-segmenter",
@@ -461,16 +457,11 @@
         },
         "weights": {
           "id": "Apache-2.0",
-          "commercial_ok": "conditional",
+          "commercial_ok": "yes",
           "evidence": [
             {
               "ref": "https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Selfie%20Segmentation.pdf 'LICENSED UNDER Apache License, Version 2.0' (pdf sha256 ef2e8d350891ba71699ac1e079658e697fc8d48c0f9253922990e907ecdade60, retrieved 2026-12-24)",
               "grade": "primary"
-            },
-            {
-              "ref": "https://github.com/google-ai-edge/mediapipe/issues/6404#issuecomment-6984629941 (2026-11-18; comment body sha256 33ed7eee75aee2b30daee32e9d044fa81a13a12b97ece682fa8bdaafddd322ed, retrieved 2026-12-24): paid closed-source apps may ship TFLite or ONNX with LICENSE+NOTICE",
-              "grade": "secondary",
-              "note": "SPEC-M04 gọi người trả lời là maintainer; GitHub ghi author_association NONE"
             }
           ]
         },
@@ -559,7 +550,7 @@
       "spec_refs": [
         "SPEC-M04"
       ],
-      "notes": "Chưa có file ONNX: chuyển đổi + parity IoU ≥ 0,98 chưa chạy. Chưa có approval Legal (dataset không công bố, SPEC-M04 REQ-M04-01). Tên/shape tensor đọc từ file TFLite; requirements là số ước lượng của contract."
+      "notes": "Chưa có file ONNX: chuyển đổi + parity IoU ≥ 0,98 chưa chạy. Licence weights Apache-2.0 (theo model card) được phiên chính (owner uỷ quyền) duyệt ngày 2026-12-24. Chưa ghi approval chấp nhận rủi ro dataset (không công bố, SPEC-M04 REQ-M04-01). Giữ ship=false. Tên/shape tensor đọc từ file TFLite; requirements là số ước lượng của contract."
     }
   ]
 }
