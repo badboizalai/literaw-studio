@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://literaw.app/schema/preset/1.json",
   "title": "LiteRAW preset v1 (SPEC-L01)",
-  "description": "Bản đề xuất (Draft). Bản thật sinh từ Rust (schemars, DEC-012) và CI so diff. params là overlay thưa của DevelopParams (SPEC-P02): path vắng = không chạm.",
+  "description": "Hợp đồng Approved (CHG-0051). Bản thật sinh từ Rust (schemars, DEC-012) và CI so diff. params là overlay thưa của DevelopParams (SPEC-P02): path vắng = không chạm.",
   "type": "object",
   "required": ["schema_version", "id", "version", "name", "amount_default", "groups", "params_schema_version", "params"],
   "properties": {
@@ -19,12 +19,12 @@
     "provenance": { "$ref": "#/$defs/provenance" },
     "amount_default": { "type": "integer", "minimum": 0, "maximum": 100 },
     "groups": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["tone", "color", "look", "detail", "effects", "wb", "retouch", "optics", "crop_aspect"] } },
-    "params_schema_version": { "type": "integer", "minimum": 1 },
+    "params_schema_version": { "type": "integer", "minimum": 2 },
     "params": {
       "type": "object",
       "description": "Overlay thưa theo https://literaw.app/schema/params/<params_schema_version>.json; validate bổ sung: chỉ path lớp yes/opt_in (contracts/amount-rules.md); wb có thể dạng {relative:{temp_mired_delta,tint_delta}}."
     },
-    "skin_protect": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 },
+    "skin_protect": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Vắng = không chạm (DEC-091, REQ-L01-10)." },
     "retouch_recipe": {
       "type": "object", "additionalProperties": false, "required": ["level"],
       "properties": {
@@ -35,7 +35,7 @@
     },
     "assets": {
       "type": "object", "additionalProperties": false,
-      "properties": { "lut": { "$ref": "#/$defs/asset" }, "leak_texture": { "$ref": "#/$defs/asset" } }
+      "properties": { "lut": { "$ref": "#/$defs/asset" } }
     },
     "thumbnail": { "type": "string", "pattern": "^[A-Za-z0-9_./-]{1,128}$" }
   },
@@ -45,7 +45,7 @@
       "oneOf": [
         { "type": "object", "required": ["key"], "additionalProperties": false, "properties": { "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$" } } },
         { "type": "object", "required": ["vi"], "additionalProperties": false,
-          "properties": { "vi": { "type": "string", "minLength": 1, "maxLength": 80 }, "en": { "type": "string", "maxLength": 80 }, "zh": { "type": "string", "maxLength": 80 } } }
+          "properties": { "vi": { "type": "string", "minLength": 1, "maxLength": 80 }, "en": { "type": "string", "maxLength": 80 } } }
       ]
     },
     "asset": {
@@ -53,7 +53,7 @@
       "properties": {
         "file": { "type": "string", "pattern": "^[A-Za-z0-9_./-]{1,128}$" },
         "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "input_space": { "enum": ["display_srgb", "display_rec709_g24", "scene_log_literaw"] },
+        "input_space": { "enum": ["display_srgb", "display_rec709_g24", "scene_log_literaw"], "default": "display_srgb" },
         "license": { "type": "string", "minLength": 2, "maxLength": 64 }
       }
     },
@@ -81,7 +81,7 @@
     "category": "portrait", "tags": ["warm", "cream"],
     "context": ["wedding", "prewedding", "graduation"], "avoid_context": ["food"],
     "provenance": { "source": "research", "derived_from": "vn-kem-01", "verified_from_source": false, "confidence": "medium", "experimental": true },
-    "amount_default": 80, "groups": ["tone", "color", "effects", "wb"], "params_schema_version": 1,
+    "amount_default": 80, "groups": ["tone", "color", "effects", "wb"], "params_schema_version": 2,
     "params": {
       "wb": { "relative": { "temp_mired_delta": -24, "tint_delta": 5 } },
       "exposure": { "ev": 0.2 },
