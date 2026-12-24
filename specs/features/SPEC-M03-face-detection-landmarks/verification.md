@@ -20,7 +20,7 @@ date:
 |---|---|---|---|---|
 | AC-M03-01 | 01, 16 | TC-INT-FACE-001 | Một phần (T-M03-01): entry lock v2 + NOTICE, ship=false; `speclint models` dev + release xanh (0 lỗi); chưa kiểm `E_MODEL_REQUIRED` cho 2 id này | PR #345 |
 | AC-M03-02 | 02, 08 | TC-UNIT-FACE-001, TC-INT-FACE-002 | … | … |
-| AC-M03-03 | 03, 06, 14 | TC-GOLD-FACE-002, TC-INT-FACE-003 | … | … |
+| AC-M03-03 | 03, 06, 14 | TC-GOLD-FACE-002, TC-INT-FACE-003 | Một phần (T-M03-05): TC-INT-FACE-003 đạt với model giả trên cảnh tổng hợp 40 mặt 45MP (đủ 40 mặt, không trùng). Chưa đo recall bằng model thật; chưa có giới hạn 32/16 mặt có landmark | `cargo test -p literaw-ai --test face_multiscale` |
 | AC-M03-04 | 04, 07, 13 | TC-INT-AI-003, TC-GOLD-FACE-001 | … | … |
 | AC-M03-05 | 13 | TC-GOLD-FACE-003 | … | … |
 | AC-M03-06 | 05, 09 | TC-GOLD-FACE-004, TC-INT-FACE-004 | … | … |
@@ -33,6 +33,7 @@ date:
 | (T-M03-04) | 02, 08 | TC-UNIT-FACE-001 | Đạt (CPU tham chiếu): `sample_affine` so tham chiếu độc lập ΔE2000 p99 = 0, mean ≤ 0,002, mọi kênh lệch ≤ 1 bậc u8 (một bậc gần trung tính ≈ ΔE 0,8–1,0 nên max không chặn được ở 0,5). Chờ Imaging duyệt; chưa có đường GPU | `cargo test -p literaw-core --test analysis` |
 | (T-M03-03) | 07 | TC-UNIT-FACE-006 | Đạt trên canonical model; chờ Imaging duyệt overlay. Chưa đo `iris` < `eye` và `lip_upper ∩ lip_lower` trên 50 mặt eval | `cargo test -p literaw-ai -p gen-landmark-regions`; `testdata/face/regions_overlay.png` |
 | (T-M03-02) | 03 | TC-UNIT-FACE-002 | Đạt: 896 anchor khớp `anchors_128.bin` ≤ 1e-6; decode (hộp, 6 keypoint, kẹp sigmoid, loại NaN/w,h âm); weighted NMS bảng ca + 2 proptest. Tham số và thứ tự keypoint đã đối chiếu MediaPipe 79bd85e (`face_detection_short_range.pbtxt`, `face_detection.pbtxt`, `face_detection.py`). `anchors_128.bin` (sha256 `7527f7bf…e231`) tính lại theo thuật toán `SsdAnchorsCalculator`, trùng `anchors()` của F03 `parity.py`; **không** phải bản dump từ MediaPipe đang chạy. Chưa so hộp sau decode/NMS với TFLite trên ảnh | `cargo test -p literaw-ai --test face_det_unit` |
+| (T-M03-05) | 03, 14 | TC-UNIT-FACE-003, TC-INT-FACE-003 | Đạt với model giả (không có ảnh mặt thật): lưới phủ kín, chồng ≥ 25%; letterbox nghịch ≤ 1e-4 (proptest); mặt trên biên tile → đúng 1 hộp; P3 chạy khi bật "Ảnh nhóm" hoặc P1+P2 rỗng; batch động trùng từng bit với tuần tự; hủy ≤ 200 ms khi lần chạy đang dở mất 600 ms. Chưa chạy BlazeFace thật, chưa đo ngân sách §2 | `cargo test -p literaw-ai --test face_multiscale` |
 
 ## 2. Ngân sách hiệu năng (p95, ms)
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
@@ -77,6 +78,8 @@ Lát cắt bổ sung (báo cáo, không gate): ngược sáng, đèn tungsten, k
 ## 7. Vấn đề tồn đọng & ngoại lệ
 - Q1–Q12 đã đóng ở CHG-0032 (xem spec §9). Hạng mục đo còn mở: ngân sách GPU §2 (Q2), bias Monk cực trị (Q9), approval Legal (Q11).
 - T-M03-01 (2026-12-24): phiên chính (owner uỷ quyền) duyệt Apache-2.0 của cả 2 model cho phân phối lại, kèm LICENSE, NOTICE, ghi chú sửa đổi và sha256 nguồn. Dữ liệu huấn luyện **không công bố**. Comment google-ai-edge/mediapipe#6425 **không dùng làm bằng chứng**. Giữ `ship:false` tới khi có số canary/requirements đo thật.
+- T-M03-05 (2026-12-24), **câu hỏi mở**: mặt lớn hơn vùng chồng (128 px trên `L_A`) có thể bị mọi ô P2 cắt. REQ-M03-03 chỉ bỏ hộp cắt khi có tile khác chứa trọn, nên các mảnh được giữ và weighted NMS trộn vào hộp trọn của P1. Đo với model giả (mặt 200×240 px, ảnh 1600×1000, 6 mảnh): IoU hộp cuối 0,64. Có nên bỏ mảnh khi P1 đã có hộp trọn chứa nó? Cần CHG nếu đổi; nên đo bằng model thật trước T-M03-06.
+- T-M03-05: ảnh 2048×1365 cần 5×4 = 20 ô P2 (plan §2.3 ghi 15) vì 3 hàng bước 384 bỏ sót 85 px đáy; khung 4096×2731 cần 77 ô P3 (plan ghi ≈ 70). Ngân sách §2 tính theo số ô này.
 
 ## 8. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  AI Eng: ___  Imaging: ___  Legal: ___
