@@ -149,7 +149,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-INT-OPT-001
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** In Progress (PR #TBD: LENS-SET 140 RAW CC0 / 7 nhóm, script tải, test `#[ignore]`, job nightly đã xong; **AC-P10-02 chưa đạt**: đúng 38/105 = 36 %, sai 0/139; RAW không dùng git-lfs mà tải theo sha256; phần sửa ở `literaw-raw` + `matcher.rs` ngoài `Files`, xem verification.md)
+- **Trạng thái:** In Progress (PR #365: LENS-SET 140 RAW CC0 / 7 nhóm, script tải, test `#[ignore]`, job nightly đã xong; **AC-P10-02 chưa đạt**: đúng 38/105 = 36 %, sai 0/139; RAW không dùng git-lfs mà tải theo sha256; phần sửa ở `literaw-raw` + `matcher.rs` ngoài `Files`, xem verification.md)
 
 ## T-P10-15 — Golden SYN-GRID/SYN-CA + preview vs export
 - **Refs:** REQ-P10-06, REQ-P10-17, AC-P10-04, AC-P10-07
