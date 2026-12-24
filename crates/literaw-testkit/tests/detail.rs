@@ -66,7 +66,7 @@ fn denoise(img: &[[f32; 3]], model: NoiseModel, luma: i16, chroma: i16) -> Vec<[
     let mut p = DevelopParams::defaults_for(SourceKind::Raw).denoise;
     (p.luma, p.chroma) = (luma, chroma);
     let mut out = img.to_vec();
-    DenoiseResolved::from_params(&p, 0, model).apply_cpu(&mut out, W as u32, H as u32);
+    DenoiseResolved::from_params(&p, 0, model, None).apply_cpu(&mut out, W as u32, H as u32);
     out
 }
 
@@ -92,7 +92,8 @@ fn psnr(a: &[[f32; 3]], b: &[[f32; 3]]) -> f64 {
     -10.0 * (sum / (3 * a.len()) as f64).log10()
 }
 
-/// Lõi mảng phẳng `k`, chừa 32 px (> halo 30) mỗi cạnh.
+/// Lõi mảng phẳng `k`, chừa 32 px (> bán kính 30 của Y) mỗi cạnh; ảnh xám nên thang 5–6 của C không lẫn
+/// tín hiệu của mảng bên.
 fn patch(img: &[[f32; 3]], k: usize) -> impl Iterator<Item = [f32; 3]> + '_ {
     (H / 2 + 32..H - 32)
         .flat_map(move |y| (k * 128 + 32..k * 128 + 96).map(move |x| img[y * W + x]))
