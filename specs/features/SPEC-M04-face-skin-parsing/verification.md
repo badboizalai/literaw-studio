@@ -33,7 +33,8 @@ date:
 | AC-M04-11 | 16, 17 | TC-INT-PARSE-006 | … | … |
 | AC-M04-12 | 18 | TC-INT-PARSE-007 | … | … |
 | (unit) | 05, 06 | TC-UNIT-PARSE-004 | Đạt (CPU) | T-M04-02, `crates/literaw-core/tests/mask_joint_bilateral.rs`: từng plane ≤ 1e-6 so `JointBilateral`; guide hằng = Gauss; mask hằng giữ nguyên; tile + halo bit-identical; lưới 1/4 so với đầy đủ: xem §8 |
-| (unit/e2e) | — | TC-UNIT-PARSE-003, 005…008, TC-E2E-PARSE-001 | … | … |
+| (unit) | 03, 07 | TC-UNIT-PARSE-005 | Đạt | T-M04-04, `crates/literaw-ai/tests/parsing_polygon.rs`: diện tích hình chuẩn (hình chữ nhật/thoi/tam giác/tròn) ±0,5%, CW = CCW; AA đơn điệu theo khoảng cách; bất biến tỉ lệ 2 độ phân giải IoU ≥ 0,99; plane cục bộ chặn `IOD_local ≤ 256` và round-trip affine; `iris ∩ eye`, `protect`, dẫn xuất `SkinAll`/`Sclera*` |
+| (unit/e2e) | — | TC-UNIT-PARSE-003, 006…008, TC-E2E-PARSE-001 | … | … |
 
 ## 2. Hiệu năng (p95, ms; `A03` không gồm M03)
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
