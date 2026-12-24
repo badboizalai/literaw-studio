@@ -2,8 +2,8 @@
 id: CHG-0057
 title: ParamChange mang label_params (cộng thêm)
 spec: SPEC-P02-processing-graph-params
-status: Review
-owner: Tech Lead
+status: Approved
+owner: Tech Lead (phiên chính duyệt theo ủy quyền chủ dự án, 2026-12-24)
 ---
 # CHG-0057 — `ParamChange.label_params`
 

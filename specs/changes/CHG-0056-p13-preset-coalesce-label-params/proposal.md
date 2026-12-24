@@ -2,8 +2,8 @@
 id: CHG-0056
 title: History gộp 3 s cho entry preset và nhận label_params (cộng thêm)
 spec: SPEC-P13-sidecar-history
-status: Review
-owner: Tech Lead
+status: Approved
+owner: Tech Lead (phiên chính duyệt theo ủy quyền chủ dự án, 2026-12-24)
 ---
 # CHG-0056 — Cửa sổ gộp 3 s cho preset, `ParamChangeLite.label_params`
 
