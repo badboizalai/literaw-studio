@@ -194,6 +194,42 @@ fn reads_exif_gps_and_vietnamese_iptc() {
     assert_eq!(iptc.creator.as_deref(), Some("Hạnh"));
 }
 
+/// DNG of a Canon body whose maker note names the lens (tag 0x0095), as bodies before EXIF 2.3 do.
+fn canon_file(exif_lens: Option<&str>) -> Vec<u8> {
+    let mut file = dng_tagged(1, &[], vec![(34665, 4, 1, vec![0; 4])]);
+    let make = file.windows(8).position(|w| w == b"Literaw\0").unwrap();
+    file[make..make + 8].copy_from_slice(b"Canon\0\0\0");
+    // Offsets in a Canon maker note count from the start of the file.
+    let at = u32::try_from(file.len()).unwrap();
+    let mut name = b"EF-S17-85mm f/4-5.6 IS USM".to_vec();
+    name.resize(64, 0);
+    file.extend_from_slice(&name);
+    let mut note = 1u16.to_le_bytes().to_vec();
+    note.extend_from_slice(&0x95u16.to_le_bytes());
+    note.extend_from_slice(&2u16.to_le_bytes());
+    note.extend_from_slice(&64u32.to_le_bytes());
+    note.extend_from_slice(&at.to_le_bytes());
+    note.extend_from_slice(&[0; 4]);
+    let mut exif = vec![(37500, 7, u32::try_from(note.len()).unwrap(), note)];
+    exif.extend(exif_lens.map(|l| ascii(42036, l)));
+    sub_ifd(&mut file, 34665, exif);
+    file
+}
+
+// TC-UNIT-RAW-003: the maker note names the lens when EXIF does not; EXIF still wins (REQ-P01-06).
+#[test]
+fn lens_name_falls_back_to_the_maker_note() {
+    let model = |file| read(file, false).lens.and_then(|l| l.model);
+    assert_eq!(
+        model(canon_file(None)).as_deref(),
+        Some("EF-S 17-85mm f/4-5.6 IS USM")
+    );
+    assert_eq!(
+        model(canon_file(Some("EF50mm f/1.4 USM"))).as_deref(),
+        Some("EF50mm f/1.4 USM")
+    );
+}
+
 // TC-UNIT-RAW-003: without OffsetTimeOriginal the local time zone is assumed (REQ-P01-07).
 #[test]
 fn missing_or_bad_offset_sets_tz_assumed() {

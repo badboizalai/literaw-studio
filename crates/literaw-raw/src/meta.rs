@@ -5,6 +5,7 @@
 
 use std::ffi::c_char;
 use std::fmt;
+use std::io::Cursor;
 
 use exif::{Exif, In, Reader, Tag, Value};
 use literaw_raw_sys as sys;
@@ -213,7 +214,11 @@ pub fn metadata(
             .text(Tag::Model, 64)
             .or_else(|| c_text(&raw.idata.model, 64))
             .unwrap_or_default(),
-        lens: lens(&exif, &raw.lens),
+        lens: lens(&exif, &raw.lens, || {
+            (detected == FileKind::Rw2)
+                .then(|| panasonic_lens(bytes, &raw.thumbs_list))
+                .flatten()
+        }),
         exposure: exposure(&exif, raw),
         captured_at: capture_time(&exif).or_else(|| libraw_time(raw.other.timestamp)),
         gps: exif_gps(&exif).or_else(|| libraw_gps(&raw.other.parsed_gps)),
@@ -311,7 +316,12 @@ fn positive(v: f32) -> Option<f32> {
     (v.is_finite() && v > 0.0).then_some(v)
 }
 
-fn lens(exif: &Tags, lr: &sys::libraw_lensinfo_t) -> Option<LensInfo> {
+/// `other_name` is asked last, when neither EXIF nor LibRaw has the lens name.
+fn lens(
+    exif: &Tags,
+    lr: &sys::libraw_lensinfo_t,
+    other_name: impl FnOnce() -> Option<String>,
+) -> Option<LensInfo> {
     // EXIF LensSpecification: min focal, max focal, f-number at min focal, at max focal.
     let spec = |i| exif.float(Tag::LensSpecification, i).and_then(positive);
     let info = LensInfo {
@@ -320,12 +330,47 @@ fn lens(exif: &Tags, lr: &sys::libraw_lensinfo_t) -> Option<LensInfo> {
             .or_else(|| c_text(&lr.LensMake, 64)),
         model: exif
             .text(Tag::LensModel, 128)
-            .or_else(|| c_text(&lr.Lens, 128)),
+            .or_else(|| c_text(&lr.Lens, 128))
+            // Bodies before EXIF 2.3 (Canon, Olympus) name the lens in the maker note only.
+            .or_else(|| c_text(&lr.makernotes.Lens, 128))
+            .or_else(other_name),
         min_focal_mm: spec(0).or_else(|| positive(lr.MinFocal)),
         max_focal_mm: spec(1).or_else(|| positive(lr.MaxFocal)),
         max_aperture_at_min_focal: spec(2).or_else(|| positive(lr.MaxAp4MinFocal)),
     };
     (info != LensInfo::default()).then_some(info)
+}
+
+/// An RW2 keeps its maker note in the EXIF of the embedded JPEG; LibRaw skips the name in it.
+fn panasonic_lens(file: &[u8], thumbs: &sys::libraw_thumbnail_list_t) -> Option<String> {
+    let count = usize::try_from(thumbs.thumbcount).unwrap_or(0);
+    thumbs.thumblist.iter().take(count).find_map(|item| {
+        let start = usize::try_from(item.toffset).ok()?;
+        panasonic_jpeg_lens(file.get(start..start.checked_add(item.tlength as usize)?)?)
+    })
+}
+
+/// Text of maker-note tag 0x0051 (`LensType`), e.g. `LUMIX G VARIO 14-140/F3.5-5.6`.
+fn panasonic_jpeg_lens(jpeg: &[u8]) -> Option<String> {
+    let exif = Reader::new()
+        .continue_on_error(true)
+        .read_from_container(&mut Cursor::new(jpeg))
+        .or_else(|e| e.distill_partial_result(|_| {}))
+        .ok()?;
+    let Value::Undefined(note, _) = &exif.get_field(Tag::MakerNote, In::PRIMARY)?.value else {
+        return None;
+    };
+    let ifd = note.strip_prefix(b"Panasonic\0\0\0")?;
+    let count = u16::from_le_bytes(ifd.get(..2)?.try_into().ok()?);
+    let entry = ifd
+        .get(2..)?
+        .chunks_exact(12)
+        .take(count.into())
+        .find(|e| e.starts_with(&[0x51, 0, 2, 0]))?; // tag 0x0051, ASCII
+    let u32_at = |i: usize| Some(u32::from_le_bytes(entry.get(i..i + 4)?.try_into().ok()?));
+    // Offsets count from the TIFF header, not from the note.
+    let (len, at) = (u32_at(4)? as usize, u32_at(8)? as usize);
+    clean(exif.buf().get(at..at.checked_add(len)?)?, 128)
 }
 
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
@@ -616,5 +661,36 @@ mod tests {
         irb.extend_from_slice(b"8BIM\x04\x04\0\0\0\0\0\x03abc");
         assert_eq!(iptc_from_irb(&irb), Some(&b"abc"[..]));
         assert_eq!(iptc_from_irb(b"8BIM\x04\x04\0\0\xff\xff\xff\xff"), None);
+    }
+
+    /// JPEG whose EXIF holds a Panasonic maker note with one entry, `tag` = `name`, at TIFF offset 74.
+    fn panasonic_jpeg(tag: u8, name: &[u8], declared: u32) -> Vec<u8> {
+        let mut tiff = b"II*\0\x08\0\0\0".to_vec();
+        // IFD0 (8..26): the EXIF IFD is at 26; EXIF IFD (26..44): a 30-byte maker note at 44.
+        tiff.extend_from_slice(&[1, 0, 0x69, 0x87, 4, 0, 1, 0, 0, 0, 26, 0, 0, 0, 0, 0, 0, 0]);
+        tiff.extend_from_slice(&[1, 0, 0x7c, 0x92, 7, 0, 30, 0, 0, 0, 44, 0, 0, 0, 0, 0, 0, 0]);
+        tiff.extend_from_slice(b"Panasonic\0\0\0\x01\0");
+        tiff.extend_from_slice(&[tag, 0, 2, 0]);
+        tiff.extend_from_slice(&declared.to_le_bytes());
+        tiff.extend_from_slice(&[74, 0, 0, 0, 0, 0, 0, 0]); // value offset, next IFD
+        tiff.extend_from_slice(name);
+        let len = u16::try_from(tiff.len() + 8).unwrap_or(u16::MAX);
+        let mut jpeg = vec![0xFF, 0xD8, 0xFF, 0xE1];
+        jpeg.extend_from_slice(&len.to_be_bytes());
+        jpeg.extend_from_slice(b"Exif\0\0");
+        jpeg.extend_from_slice(&tiff);
+        jpeg.extend_from_slice(&[0xFF, 0xD9]);
+        jpeg
+    }
+
+    // TC-UNIT-RAW-003: the Panasonic lens name is only in the maker note of the embedded JPEG.
+    #[test]
+    fn panasonic_lens_name_is_read_from_the_maker_note() {
+        let name = b"LUMIX G 25/F1.7   \0";
+        let lens = |tag, len| panasonic_jpeg_lens(&panasonic_jpeg(tag, name, len));
+        assert_eq!(lens(0x51, 19).as_deref(), Some("LUMIX G 25/F1.7"));
+        assert_eq!(lens(0x52, 19), None, "another tag");
+        assert_eq!(lens(0x51, u32::MAX), None, "length past the end");
+        assert_eq!(panasonic_jpeg_lens(b"\xff\xd8\xff\xd9"), None);
     }
 }
