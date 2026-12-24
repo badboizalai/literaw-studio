@@ -2,6 +2,7 @@
 //! frames an opened image renders.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 #![allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // small test image
+#![allow(clippy::format_collect)] // short digests
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -180,7 +181,7 @@ impl Fixture {
         [(); 2].map(|()| self.frames.recv_timeout(WAIT).unwrap())
     }
 
-    fn patch(&self, lens: serde_json::Value) -> [Frame; 2] {
+    fn patch(&self, lens: &serde_json::Value) -> [Frame; 2] {
         let session = self.sessions.get("s1").unwrap();
         session
             .set_params(&json!({ "lens": lens }), None, None)
@@ -231,12 +232,12 @@ fn opened_image_is_corrected_with_the_shipped_profile() {
         assert!(frame.shift > 0.5, "N17: {frame:?}");
     }
 
-    assert_uncorrected(&f.patch(json!({"enable": false})));
-    assert_uncorrected(&f.patch(json!({"enable": true, "profile_id": "none"})));
+    assert_uncorrected(&f.patch(&json!({"enable": false})));
+    assert_uncorrected(&f.patch(&json!({"enable": true, "profile_id": "none"})));
     // The user's own choice does not need a match.
     let id = "lf:Canon/Canon EF 24-105mm f/4L IS USM";
     assert!(
-        f.patch(json!({"profile_id": id}))
+        f.patch(&json!({"profile_id": id}))
             .iter()
             .all(|f| f.has_lens)
     );

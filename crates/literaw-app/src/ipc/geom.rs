@@ -88,8 +88,7 @@ pub struct GeomFitCropResponse {
 
 /// `lens_list_profiles`: lens dùng được trên `mount` (thiếu ⇒ tất cả), lọc theo `query`.
 ///
-/// Chưa đăng ký thành `#[tauri::command]`: core chưa nạp DB lensfun vào state và chưa có kho phiên
-/// để suy mount từ `session_id`.
+/// Chưa đăng ký thành `#[tauri::command]`: chưa suy được mount từ `session_id`.
 ///
 /// # Errors
 /// `E_INVALID_ARG` nếu `query` dài hơn 128 ký tự.

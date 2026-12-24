@@ -257,6 +257,7 @@ where
 }
 
 /// Holds the session only while a job may run, so closing the image ends the thread.
+#[allow(clippy::too_many_lines)] // one linear open: decode, first frames, then the edit loop
 fn load_and_render<D, R, E, F>(
     id: &str,
     session: &Weak<EditSession>,
