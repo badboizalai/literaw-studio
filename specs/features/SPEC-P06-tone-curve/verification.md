@@ -20,7 +20,7 @@ date:
 | AC-P06-09 | REQ-P06-11 | TC-UNIT-CRV-005 | Đạt | `cargo test -p literaw-core --test curve_lerp`: 5 đạt (t=0/0,5/1/2, ≤16 điểm, không giảm) |
 | AC-P06-10 | REQ-P06-12 | TC-UNIT-CRV-006, TC-PERF-CRV-001 | Đạt | `cargo test -p literaw-core --test curve_sample`: 3 đạt (rgb/r/g/b khớp bake ≤ 1e-6; curve lỗi ⇒ `E_INVALID_ARG`); `cargo test -p literaw-app --test curve_sample_ipc`: 1 đạt; `cargo bench -p literaw-core --bench curve_sample`: ~23 µs (≤ 1 ms) |
 | AC-P06-11 | REQ-P06-13, -14 | TC-INT-PIPE-004, TC-INT-PIPE-019, TC-GOLD-CRV-003 | Một phần (T-P06-07, chart tổng hợp, 8 đường cong, llvmpipe: MT-1 mean ≤ 0,023, p95 ≤ 0,17, max 0,54; curve + vibsat mean ≤ 0,007, p95 ≤ 0,017; NaN/±Inf hữu hạn. T-P06-11, bộ R30_curve 11 đường cong, chart G1 16×16, llvmpipe: GPU vs CPU mean ≤ 0,024, p95 ≤ 0,15, max 0,24; golden CPU đạt, preview bit-identical export. Còn thiếu G2, dgpu/igpu, Imaging ký golden; chuỗi có grading chờ T-P07-09) | `cargo test -p literaw-gpu --test curve_parity` 6/6; `cargo test -p literaw-testkit --test curve_golden` 4/4 |
-| AC-P06-12 | REQ-P06-15 | TC-PERF-CRV-002 | Chưa chạy | |
+| AC-P06-12 | REQ-P06-15 | TC-PERF-CRV-002 | Một phần | `cargo bench -p literaw-core --bench curve`: bake 3×4096 ≈ 125 µs (≤ 0,2 ms, WSL). `cargo bench -p literaw-gpu --bench mega_curve` (llvmpipe, không phải phần cứng Tier B): N09 bật/tắt @L2 ≈ +1,6 ms, không đại diện cho ngân sách 0,3 ms. e2e `e2e/perf/curve_drag.spec.ts` chưa chạy (cần app Develop, `LITERAW_E2E_URL`); chưa có baseline hồi quy 10 % |
 | (contract) | uniform layout | TC-UNIT-CRV-007 | Đạt (cục bộ: `cargo test -p literaw-core --test curve_layout` 2/2 xanh; clippy -D warnings + fmt OK) | |
 
 ## 2. Ngân sách

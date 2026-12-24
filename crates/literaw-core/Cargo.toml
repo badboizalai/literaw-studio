@@ -66,5 +66,9 @@ name = "curve_sample"
 harness = false
 
 [[bench]]
+name = "curve"
+harness = false
+
+[[bench]]
 name = "demosaic_cpu"
 harness = false
