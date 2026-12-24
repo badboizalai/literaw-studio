@@ -148,3 +148,16 @@ Bảng đầy đủ cũ/mới: `git diff origin/main -- testdata/golden/detail/b
 - Chưa đo trên GPU thật, DX12/Windows, hay ngân sách §5.
 - Mảng đo 64 px không thấy nhiễu có bước sóng dài hơn nhiều; loang màu rất rộng có thể vẫn còn.
 - Chỉ đo vật xám, một bộ WB, một pha CFA mỗi loại.
+
+## Đo trên ảnh thật (phiên chính, 2026-12-24)
+38 ảnh X-T5 riêng của chủ dự án (chỉ công bố số), Markesteijn-3, công cụ `tests/local_raw.rs`. Trước: 300 mảng phẳng; sau: 282 mảng, vì một ảnh ISO 250 lỗi đọc tệp do máy thiếu bộ nhớ (chạy lại riêng thì giải mã được, không gộp vào bảng).
+
+| chroma | Std còn lại (trung vị) trước → sau | Mảng ≤ 10 % trước → sau |
+|---|---|---|
+| 25 | 42,3 % → 18,3 % | 3/300 → 53/282 |
+| 50 | 26,3 % → 5,2 % | 3/300 → 194/282 |
+| 100 | 17,5 % → 2,9 % | 5/300 → 245/282 |
+
+- ISO 6400 còn yếu ở chroma 50: trung vị 27,6 % → 22,6 %, 8/16 mảng đạt (2 ảnh). Chưa rõ do fallback mô hình nhiễu hay texture thật.
+- Preview so với export, ISO ≥ 2000: 19/19 ảnh SSIM ≥ 0,98 (thấp nhất 0,9897).
+- Mảng ảnh thật có thể chứa texture màu; đây không phải bộ G2 nên không tính là đạt AC-P09-03 trên ảnh thật. Chưa ai đánh giá bằng mắt.
