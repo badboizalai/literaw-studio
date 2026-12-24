@@ -38,8 +38,8 @@ flowchart LR
 - **Mô tả:** Sinh 896 anchor từ tham số; so `anchors_128.bin` (sinh từ pipeline TFLite reference ở F03); decode box + 6 keypoint; sigmoid clamp; weighted NMS.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-FACE-002 (anchors bằng reference ≤ 1e-6; decode bảng ca; NMS gộp trọng số; thứ tự xác định)
-- **DoD:** [ ] `#![forbid(unsafe_code)]` · [ ] proptest NMS bất biến (không tăng số hộp, score cụm = max)
-- **Trạng thái:** Todo
+- **DoD:** [x] `#![forbid(unsafe_code)]` · [x] proptest NMS bất biến (không tăng số hộp, score cụm = max)
+- **Trạng thái:** Done (PR #361)
 
 ## T-M03-03 — Generator vùng landmark + `regions.rs` + overlay golden
 - **Refs:** REQ-M03-07, contracts/landmark-regions.md, Q12

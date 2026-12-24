@@ -3000,6 +3000,7 @@ dependencies = [
  "literaw-ai",
  "literaw-core",
  "ort",
+ "proptest",
  "rusqlite",
  "serde",
  "serde_json",

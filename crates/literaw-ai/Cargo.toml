@@ -47,6 +47,7 @@ criterion = "0.8"
 literaw-ai = { workspace = true, features = ["fault-injection"] }
 # P02 cache keys in tests/cache.rs; a dev edge, so no cycle
 literaw-core = { workspace = true }
+proptest = "1"
 tempfile = "3"
 
 [[bench]]
