@@ -129,7 +129,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-HSL-005 (Amount 50/200; wheel (30°,10)→(190°,8) ⇒ (77,8°; 1,85))
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #366)
 
 ## T-P07-13 — Golden: HSL sweep (G1), da DEC-037 (G3), preset R40 VN/CN, `skin_shift`
 - **Refs:** AC-P07-06, AC-P07-13, plan §2.12
