@@ -10,6 +10,7 @@ use crate::params::Grading;
 use masks::{GradingConsts, wheel_dir, zone_masks};
 
 pub mod masks;
+pub mod node;
 
 /// Uniform Color grading (N12) — `#[repr(C)]`, 96 byte.
 #[repr(C)]
