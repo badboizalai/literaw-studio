@@ -227,6 +227,56 @@
     },
     {
       "args": [
+        "imageIds"
+      ],
+      "name": "lib_get_summary",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "lib_list_folders",
+      "returns": true
+    },
+    {
+      "args": [
+        "folderId",
+        "filter",
+        "sort",
+        "offset",
+        "limit"
+      ],
+      "name": "lib_list_images",
+      "returns": true
+    },
+    {
+      "args": [
+        "path"
+      ],
+      "name": "lib_open_path",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "lib_pick_folder",
+      "returns": true
+    },
+    {
+      "args": [
+        "folderId"
+      ],
+      "name": "lib_refresh",
+      "returns": true
+    },
+    {
+      "args": [
+        "folderId",
+        "recursive"
+      ],
+      "name": "lib_scan_folder",
+      "returns": true
+    },
+    {
+      "args": [
         "id",
         "path"
       ],

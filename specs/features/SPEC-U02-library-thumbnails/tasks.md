@@ -56,7 +56,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **DoD:**
   - [ ] DoD chung
   - [ ] `gen-contracts` + `git diff --exit-code` xanh
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #339)
 
 ## T-U02-05 — `ThumbnailService`: hàng đợi ưu tiên, dedupe, hủy, nguồn ảnh nhúng
 - **Refs:** REQ-U02-04, REQ-U02-05, REQ-U02-06, REQ-U02-21, AC-U02-03, AC-U02-04, AC-U02-17, IMP-IO-005

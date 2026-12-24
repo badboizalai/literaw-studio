@@ -41,6 +41,13 @@ fn main() {
         "ai_cache_purge",
         "dev_compare_set",
         "geom_view_map",
+        "lib_pick_folder",
+        "lib_open_path",
+        "lib_list_folders",
+        "lib_scan_folder",
+        "lib_list_images",
+        "lib_get_summary",
+        "lib_refresh",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");
