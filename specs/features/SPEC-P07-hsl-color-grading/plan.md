@@ -63,11 +63,11 @@ Chi phí: 1 Oklab forward + inverse (đã có cho vibsat — dùng chung kết q
 ### 2.7 Mặt nạ grading (REQ-P07-12)
 ```
 β = balance/100 ;  B = blending/100
-π = 0,5 − 0,25β ;  c_s = 0,6π ;  c_h = π + 0,4(1 − π) ;  τ = 0,1 + 0,2B
+π = 0,5 − 0,25β ;  c_s = 0,6π ;  c_h = π + 0,4(1 − π) ;  τ = 0,22 + 0,2B
 m_s⁰ = 1 − ss(c_s − τ, c_s + τ, L_p) ;  m_h⁰ = ss(c_h − τ, c_h + τ, L_p) ;  m_m⁰ = max(0, 1 − m_s⁰ − m_h⁰)
 Σ = m_s⁰ + m_m⁰ + m_h⁰  (≥ 1 luôn đúng) ;  m_z = m_z⁰ / Σ
 ```
-Mặc định (β = 0, B = 0,5): c_s = 0,30, c_h = 0,70, τ = 0,2 ⇒ shadows đầy ở L_p ≤ 0,10, highlights đầy ở L_p ≥ 0,90. Balance +100 ⇒ π = 0,25, c_h = 0,55 (vùng sáng mở rộng); −100 ⇒ π = 0,75, c_s = 0,45.
+Mặc định (β = 0, B = 0,5): c_s = 0,30, c_h = 0,70, τ = 0,32 ⇒ tại L_p = 0,10 m_s ≈ 0,91, tại L_p = 0,90 m_h ≈ 0,91 (CHG-0048). Balance +100 ⇒ π = 0,25, c_h = 0,55 (vùng sáng mở rộng); −100 ⇒ π = 0,75, c_s = 0,45.
 Ghi chú: `max(0,·)` làm m_m⁰ chỉ C⁰ tại điểm m_s⁰ + m_h⁰ = 1 khi hai dốc chồng nhau (B lớn); chuẩn hóa giữ Σ = 1, đạo hàm bị chặn — đủ cho "không bậc thang" (đo banding AC-P07-10). Nếu golden thấy gợn, thay bằng softplus (Q-P07-04).
 ### 2.8 Tint (REQ-P07-13)
 ```
@@ -77,7 +77,7 @@ T = κ·[ m_s·(s_s/100)·dir_s + m_m·(s_m/100)·dir_m + m_h·(s_h/100)·dir_h 
 ```
 Ví dụ preset CN "Nhật tươi sáng" (Shadows 190°/8): T = 0,012·dir(190°) ⇒ da (C/L ≈ 0,11) vùng tối dịch về cyan ~0,012 L — nhẹ, phù hợp "S 5–15".
 ### 2.9 Lum grading (REQ-P07-14)
-`rgb' = rgb·2^(λ_L·(Σ_z m_z·l_z/100 + l_G/100))`, λ_L = 0,5. Ước lượng đơn điệu: `d log2 Y'/d log2 Y = 1 + λ_L·Σ_z l_z/100·dm_z/dℓ`; với τ ≥ 0,1, `|dm/dL_p| ≤ 7,5`, `dL_p/dℓ ≤ 0,2` (đo trên DRT v1 + sRGB, cực đại quanh ℓ ∈ [−3, 0]) ⇒ cận thô `λ_L·|Σ…| ≤ 0,5·2·7,5·0,2 = 1,5` **không đủ** để chứng minh độ dốc ≥ 0,25 (trường hợp xấu nhất l_s = +100, l_h = −100 dốc cùng chỗ); cận thực tế nhỏ hơn vì m_s, m_h không dốc cùng vùng L_p. Property test (AC-P07-10) là chuẩn; nếu fail ⇒ giảm λ_L hoặc tăng τ_min (ghi trong spike S-P07-1, tăng `impl_version`).
+`rgb' = rgb·2^(λ_L·(Σ_z m_z·l_z/100 + l_G/100))`, λ_L = 0,5. Ước lượng đơn điệu: `d log2 Y'/d log2 Y = 1 + λ_L·Σ_z l_z/100·dm_z/dℓ`; với τ ≥ 0,22, `|dm/dL_p| ≤ 3,41`, `dL_p/dℓ ≤ 0,2` (đo trên DRT v1 + sRGB, cực đại quanh ℓ ∈ [−3, 0]) ⇒ cận thô `λ_L·|Σ…| ≤ 0,5·2·3,41·0,2 = 0,68` **không đủ** để chứng minh độ dốc ≥ 0,25 (trường hợp xấu nhất l_s = +100, l_h = −100 dốc cùng chỗ); cận thực tế nhỏ hơn vì m_s, m_h không dốc cùng vùng L_p. Property test (AC-P07-10) là chuẩn; nếu fail ⇒ giảm λ_L hoặc tăng τ_min (ghi trong spike S-P07-1, tăng `impl_version`).
 ### 2.10 Thứ tự trong N12
 mask (từ x vào N12) → tint (Oklab) → lum (nhân). Mặt nạ tính **trước** khi đổi lum để tránh phụ thuộc vòng.
 
@@ -90,7 +90,7 @@ mask (từ x vào N12) → tint (Oklab) → lum (nhân). Mặt nạ tính **trư
 
 ### 2.13 Uniform & cache
 - `HslParams` 224 B: `centers`, `gap_pos`, `gap_neg`, `hue`, `sat`, `lum` (8 giá trị = 2 × vec4 mỗi mảng) + `consts = (gate_lo, gate_hi, has_hsl, has_vibsat)` + `vibsat` (khi `has_vibsat = 1`, `vibsat_apply` dùng `VibSatParams` 32 B + `SkinBand` trong `color/common.wgsl` của `SPEC-P05`). `GradingParams` 96 B. Chi tiết `contracts/hsl_uniforms.wgsl`.
-- Không cache riêng (fusion). Khóa Mega-Pass ext += `hash(hsl, vibrance, saturation)` khi N11 hoạt động, `hash(grading)` khi N12 hoạt động, `hsl_impl = "hsl-v1.0"`, `cg_impl = "cg-v1.0"`, `drt-v1.0` (L_p).
+- Không cache riêng (fusion). Khóa Mega-Pass ext += `hash(hsl, vibrance, saturation)` khi N11 hoạt động, `hash(grading)` khi N12 hoạt động, `hsl_impl = "hsl-v1.0"`, `cg_impl = "cg-v1.1"`, `drt-v1.0` (L_p).
 
 ## 3. Contracts
 - `contracts/hsl_types.rs` (Rust nguồn — DEC-012), `contracts/hsl_uniforms.wgsl`, `contracts/hsl_grading.schema.json`, IPC `dev_color_sample`/`hsl_tat_patch` (tauri-specta), key i18n §6 spec.

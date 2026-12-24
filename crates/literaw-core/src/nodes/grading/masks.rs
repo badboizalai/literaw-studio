@@ -3,7 +3,7 @@
 use literaw_color::oklab::oklab_from_linear_srgb;
 use literaw_color::transfer::Transfer;
 
-/// Hằng số provisional của grading; đổi ⇒ tăng phiên bản `cg-v1.0`.
+/// Hằng số provisional của grading; đổi ⇒ tăng phiên bản (hiện `cg-v1.1`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GradingConsts {
     pub kappa: f64,
@@ -15,7 +15,7 @@ pub struct GradingConsts {
 pub const GRADING_CONSTS: GradingConsts = GradingConsts {
     kappa: 0.15,
     lum_ev: 0.5,
-    tau_min: 0.1,
+    tau_min: 0.22,
     tau_span: 0.2,
 };
 
@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn masks_partition_unity_with_bounded_slope() {
         for blending in [0, 50, 100] {
-            let bound = 1.5 / (2.0 * (0.1 + 0.2 * f64::from(blending) / 100.0)) + 1e-3;
+            let bound = 1.5 / (2.0 * (0.22 + 0.2 * f64::from(blending) / 100.0)) + 1e-3;
             for balance in [-100, 0, 100] {
                 let mut prev = zone_masks(0.0, blending, balance, K);
                 for i in 0..=10_000 {
@@ -81,11 +81,18 @@ mod tests {
     // TC-UNIT-CURVE-013: giá trị mặc định (plan §2.7) và balance dịch biên mids/highlights
     #[test]
     fn balance_moves_zone_borders() {
-        assert_eq!(zone_masks(0.1, 50, 0, K), [1.0, 0.0, 0.0]);
-        // 0,5 nằm đúng mép hai dốc nên chỉ bằng nhau tới sai số làm tròn
-        let mid = zone_masks(0.5, 50, 0, K);
-        assert!((mid[1] - 1.0).abs() < 1e-12, "{mid:?}");
-        assert_eq!(zone_masks(0.9, 50, 0, K), [0.0, 0.0, 1.0]);
+        // τ = 0,32: ss(0,1875) = 0,09228515625 chia cho vùng kề (CHG-0048)
+        let (near, far) = (0.907_714_843_75, 0.092_285_156_25);
+        for (lp, want) in [
+            (0.1, [near, far, 0.0]),
+            (0.5, [far, 1.0 - 2.0 * far, far]),
+            (0.9, [0.0, far, near]),
+        ] {
+            let got = zone_masks(lp, 50, 0, K);
+            for (g, w) in got.iter().zip(want) {
+                assert!((g - w).abs() < 1e-12, "{lp}: {got:?}");
+            }
+        }
         let border = |balance| {
             (0..=10_000)
                 .map(|i| f64::from(i) * 1e-4)

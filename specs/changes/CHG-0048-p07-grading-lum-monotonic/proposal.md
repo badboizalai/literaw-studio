@@ -2,10 +2,12 @@
 id: CHG-0048
 title: Nâng τ_min của mặt nạ grading từ 0,1 lên 0,22 để lum grading đơn điệu (REQ-P07-12, REQ-P07-14)
 spec: SPEC-P07
-status: Review
+status: Approved
 owner: Imaging Lead
 ---
 # CHG-0048 — λ_L = 0,5 với τ_min = 0,1 làm ramp xám đảo chiều
+
+> **Duyệt 2026-12-24:** phiên chính duyệt theo ủy quyền của chủ dự án. Số đo trên ramp tổng hợp; look của preset chưa được đánh giá bằng mắt.
 
 ## Vì sao
 REQ-P07-14 / AC-P07-10 yêu cầu ramp xám qua N12 có độ dốc log-log ≥ 0,25 với mọi tổ hợp tham số. Với hằng hiện tại độ dốc xuống **−0,356** (ramp đảo chiều). Plan §2.9 đã dự báo cận này chưa chứng minh được.
