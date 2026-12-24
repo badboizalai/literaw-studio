@@ -12,6 +12,7 @@ use literaw_app::export::estimate::EstimateSamples;
 use literaw_app::ipc::ai::{AiConfig, AiState};
 use literaw_app::ipc::jobs::JobRegistry;
 use literaw_app::ipc::version::SessionRegistry;
+use literaw_app::library::Library;
 use literaw_app::net::models::MODELS_HOST;
 use literaw_core::graph::{CacheBudget, MemoryNodeCache};
 use literaw_core::memory::{AtomicLedger, MachineInfo, compute_budget};
@@ -66,12 +67,20 @@ fn main() {
     }));
     let ledger = Arc::new(AtomicLedger::new(&budget, cache));
     let app = match tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(writer.clone())
         .manage(SessionRegistry::default())
         .manage(SampleFrames::default())
         .manage(EstimateSamples::default())
         .manage(ledger)
         .setup(move |app| {
+            // REQ-U02-07: `%LOCALAPPDATA%/LiteRAW/cache/index.db`.
+            let cache_dir = local_app_data
+                .clone()
+                .unwrap_or_else(std::env::temp_dir)
+                .join("LiteRAW/cache");
+            let sink = Arc::new(app.handle().clone());
+            app.manage(Library::open(cache_dir.join("index.db"), sink)?);
             app.manage(JobRegistry::new(app.handle().clone()));
             let data_dir = match &local_app_data {
                 Some(dir) => dir.join("LiteRAW"),

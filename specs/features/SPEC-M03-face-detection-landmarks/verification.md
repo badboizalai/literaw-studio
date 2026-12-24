@@ -32,6 +32,7 @@ date:
 | (unit/e2e) | — | TC-UNIT-FACE-002…004, TC-UNIT-FACE-006…007, TC-E2E-FACE-001 | … | … |
 | (T-M03-04) | 02, 08 | TC-UNIT-FACE-001 | Đạt (CPU tham chiếu): `sample_affine` so tham chiếu độc lập ΔE2000 p99 = 0, mean ≤ 0,002, mọi kênh lệch ≤ 1 bậc u8 (một bậc gần trung tính ≈ ΔE 0,8–1,0 nên max không chặn được ở 0,5). Chờ Imaging duyệt; chưa có đường GPU | `cargo test -p literaw-core --test analysis` |
 | (T-M03-03) | 07 | TC-UNIT-FACE-006 | Đạt trên canonical model; chờ Imaging duyệt overlay. Chưa đo `iris` < `eye` và `lip_upper ∩ lip_lower` trên 50 mặt eval | `cargo test -p literaw-ai -p gen-landmark-regions`; `testdata/face/regions_overlay.png` |
+| (T-M03-02) | 03 | TC-UNIT-FACE-002 | Đạt: 896 anchor khớp `anchors_128.bin` ≤ 1e-6; decode (hộp, 6 keypoint, kẹp sigmoid, loại NaN/w,h âm); weighted NMS bảng ca + 2 proptest. Tham số và thứ tự keypoint đã đối chiếu MediaPipe 79bd85e (`face_detection_short_range.pbtxt`, `face_detection.pbtxt`, `face_detection.py`). `anchors_128.bin` (sha256 `7527f7bf…e231`) tính lại theo thuật toán `SsdAnchorsCalculator`, trùng `anchors()` của F03 `parity.py`; **không** phải bản dump từ MediaPipe đang chạy. Chưa so hộp sau decode/NMS với TFLite trên ảnh | `cargo test -p literaw-ai --test face_det_unit` |
 
 ## 2. Ngân sách hiệu năng (p95, ms)
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |

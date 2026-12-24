@@ -31,7 +31,7 @@ date:
 | AC-U02-18 | REQ-U02-22 | TC-INT-IO-004, TC-E2E-LIB-006 | Chưa chạy | |
 | AC-U02-19 | REQ-U02-23, -24 | TC-INT-IO-006, TC-INT-LIB-007 | Một phần: TC-INT-IO-006 đạt (diff F5); `scan_10k` quét đầu 223 ms, làm mới 24 ms (WSL2); TC-INT-LIB-007 chưa chạy | `cargo test -p literaw-io --test library_scan`; `cargo bench -p literaw-io --bench scan` |
 | AC-U02-20 | REQ-U02-25 | TC-INT-LIB-008 | Chưa chạy | |
-| AC-U02-21 | REQ-U02-26 | TC-INT-LIB-009 | Chưa chạy | |
+| AC-U02-21 | REQ-U02-26 | TC-INT-LIB-009 | Một phần: đạt với log (TRACE), payload event và lỗi IPC; gói chẩn đoán chưa dựng trực tiếp; đường dẫn Windows chưa chạy | `cargo test -p literaw-app --test lib_ipc` (ext4/WSL2) |
 | AC-U02-22 | REQ-U02-27 | TC-INT-IO-005, TC-E2E-018 | Một phần: TC-INT-IO-005 đạt NFD + đường dẫn > 260 (ext4); UNC chỉ ở mức chuẩn hóa chuỗi; NTFS/SMB thật chưa chạy | `cargo test -p literaw-io --test library_scan` |
 | AC-U02-23 | REQ-U02-28 | TC-PERF-LIB-006 | Chưa chạy | |
 | AC-U02-24 | REQ-U02-29 | TC-E2E-013, TC-E2E-LIB-007 | Chưa chạy | |

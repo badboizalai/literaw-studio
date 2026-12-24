@@ -1,5 +1,6 @@
 //! N13 Look/LUT (SPEC-P08).
 pub mod encode;
+pub mod resolve;
 
 use std::sync::{Arc, LazyLock};
 

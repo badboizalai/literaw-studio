@@ -237,7 +237,7 @@ Môi trường rà soát **không truy cập được GitHub GraphQL/REST API, H
 | 9 | Subject mask | MobileSAM / SAM2-tiny; U²-Net/MODNet (sau kiểm dataset) | Apache ✔ | Notice; ghi `models.lock.json` | Mask thủ công/brush |
 | 10 | Inpaint | LaMa big-lama hoặc MI-GAN (sau Legal duyệt dataset Places) | Apache ✔ / MIT ✔ | như trên | Clone/heal cổ điển (PatchMatch tự viết) |
 | 11 | Denoise AI | NAFNet-SIDD (tự convert ONNX từ repo MIT; **không** copy script GPL của darktable-ai) | MIT ✔ ; SIDD MIT ✔² | Notice | Denoise cổ điển (NLM/BM3D tự viết) |
-| 12 | UI | Tauri 2 (2.13.1) + tauri-specta `=2.0.0-rc.30` / specta `=2.0.0-rc.29` / specta-typescript `=0.0.16` + Svelte 5 + Vite + bits-ui + floating-ui + TanStack Virtual + Lucide (CHG-010) | MIT/Apache/ISC ✔ | Notice; ghim `=` cho bộ specta | — |
+| 12 | UI | Tauri 2 (2.13.1) + tauri-specta `=2.0.0-rc.30` / specta `=2.0.0-rc.29` / specta-typescript `=0.0.16` + Svelte 5 + Vite + bits-ui + floating-ui + TanStack Virtual + Lucide (CHG-010) + `tauri-plugin-dialog` 2.x (hộp chọn thư mục/tệp, T-U02-04) | MIT/Apache/ISC ✔ | Notice; ghim `=` cho bộ specta | — |
 | 13 | i18n | Paraglide JS 3.5.1 + `@inlang/plugin-icu1` 1.3.12 (vi/en; npm-pinned, không CDN, cấm `plugin-i18next`; CHG-010) | MIT ✔ | Notice | i18next |
 | 14 | Guide/search | markdown-it + DOMPurify + minisearch | MIT ✔ | Notice | flexsearch |
 | 15 | Font | Be Vietnam Pro + Inter | OFL-1.1 ✔ | Kèm OFL, không bán riêng | Noto Sans |

@@ -44,6 +44,13 @@
     "allow-ai-reset-health",
     "allow-ai-cache-purge",
     "allow-dev-compare-set",
-    "allow-geom-view-map"
+    "allow-geom-view-map",
+    "allow-lib-pick-folder",
+    "allow-lib-open-path",
+    "allow-lib-list-folders",
+    "allow-lib-scan-folder",
+    "allow-lib-list-images",
+    "allow-lib-get-summary",
+    "allow-lib-refresh"
   ]
 }

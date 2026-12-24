@@ -22,6 +22,10 @@ def fetch(dest, manifest):
     entries = tomllib.loads(manifest.read_text("utf-8")).get("file", [])
     if not entries:
         raise ValueError(f"no [[file]] entries in {manifest}")
+    fetch_entries(dest, entries)
+
+
+def fetch_entries(dest, entries):
     dest = dest.resolve()
     for entry in entries:
         out = (dest / entry["path"]).resolve()

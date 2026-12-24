@@ -94,7 +94,9 @@ pub fn scan_folder(index: &LibraryIndex, dir: &Path, recursive: bool) -> Result<
     })
 }
 
-fn kind_of(ext: &str) -> Option<&'static str> {
+/// Index kind of a lower-case extension; `None` if the library ignores it.
+#[must_use]
+pub fn kind_of(ext: &str) -> Option<&'static str> {
     match ext {
         "raf" | "arw" | "sr2" | "cr2" | "cr3" | "nef" | "nrw" | "rw2" | "orf" | "dng" => {
             Some("raw")

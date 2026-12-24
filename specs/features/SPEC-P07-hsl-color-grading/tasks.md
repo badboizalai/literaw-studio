@@ -89,7 +89,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-HSL-001 (phần N12)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #369)
 
 ## T-P07-09 — WGSL `grading.wgsl` trong Mega-Pass + parity + banding gradient
 - **Refs:** REQ-P07-14, REQ-P07-17, AC-P07-10, AC-P07-13

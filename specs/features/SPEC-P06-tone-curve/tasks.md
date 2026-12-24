@@ -119,7 +119,7 @@ status: Active
 - **Routing:** model=haiku · effort=medium · agent=test-writer (người duyệt golden: Imaging)
 - **Test trước:** TC-GOLD-CRV-001, TC-GOLD-CRV-002, TC-GOLD-CRV-003
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #362)
 
 ## T-P06-12 — Benchmark Tier A/B/C + e2e kéo điểm curve → frame
 - **Refs:** REQ-P06-15, AC-P06-12
@@ -129,7 +129,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-PERF-CRV-002
 - **DoD:** DoD chung + benchmark trong budget.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #367)
 
 ## T-P06-13 — i18n + tooltip 4 trường + guide: parametric 4 slider, splits, monotone_lock, reset_channel
 - **Refs:** spec §6, Q-P06-03

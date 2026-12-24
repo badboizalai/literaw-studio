@@ -13,13 +13,13 @@ date:
 | AC-P07-02 | REQ-P07-03 | TC-UNIT-CURVE-008, -009 | Đạt | `cargo test -p literaw-core --lib hsl` (T-P07-02) |
 | AC-P07-03 | REQ-P07-04, -06, -07 | TC-UNIT-HSL-002 | Đạt (CPU) | `cargo test -p literaw-core --lib hsl` (T-P07-03) |
 | AC-P07-04 | REQ-P07-05 | TC-UNIT-HSL-003 | Đạt (CPU) | `cargo test -p literaw-core --lib hsl` (T-P07-03) |
-| AC-P07-05 | REQ-P07-08 | TC-UNIT-CURVE-011, TC-INT-HSL-001 | Một phần: TC-UNIT-CURVE-011 đạt (N11 mặc định bit-identical); TC-INT-HSL-001 (skipped) chờ pipeline | `cargo test -p literaw-core --lib nodes::hsl::node` (T-P07-04) |
+| AC-P07-05 | REQ-P07-08 | TC-UNIT-CURVE-011, TC-INT-HSL-001 | Một phần: TC-UNIT-CURVE-011 đạt (N11 mặc định bit-identical); TC-INT-HSL-001 phần N12 đạt (CPU: mặc định và chỉ blending/balance ⇒ skipped, bit-identical); TC-INT-HSL-001 phần pipeline/fused vs unfused chờ Mega-Pass | `cargo test -p literaw-core --lib nodes::hsl::node` (T-P07-04); `cargo test -p literaw-core --lib nodes::grading::node` (T-P07-08) |
 | AC-P07-06 | REQ-P07-09 | TC-UNIT-CURVE-010, TC-GOLD-HSL-001 | Một phần: TC-UNIT-CURVE-010 pass; TC-GOLD-HSL-001 chưa chạy | `cargo test -p literaw-core --lib hsl` (T-P07-02) |
 | AC-P07-07 | REQ-P07-10, -11 | TC-INT-HSL-002, TC-UNIT-HSL-004 | Một phần: TC-INT-HSL-002 đạt trên patch da tổng hợp (chưa có G3 và pipeline publish N08); TC-UNIT-HSL-004 đạt (T-P07-11) | `cargo test -p literaw-app --test color_sample_ipc` (T-P07-10); `cargo test -p literaw-core nodes::hsl::tat` (T-P07-11) |
 | AC-P07-08 | REQ-P07-12 | TC-UNIT-CURVE-013 | Đạt (CPU) | `cargo test -p literaw-core --lib grading` (T-P07-06) |
 | AC-P07-09 | REQ-P07-13 | TC-UNIT-CG-001 | Đạt (CPU, xám tổng hợp): hướng tint ± 0,5°, bất biến phơi sáng, Global đều mọi L | `cargo test -p literaw-core --lib grading` (T-P07-07) |
 | AC-P07-10 | REQ-P07-14 | TC-UNIT-CG-002, TC-GOLD-CG-001 | Một phần: TC-UNIT-CG-002 đạt (CPU), độ dốc nhỏ nhất ở các góc 0,384 (≥ 0,25, τ_min 0,22 theo CHG-0048); TC-GOLD-CG-001 chưa chạy | `cargo test -p literaw-core --lib grading` (T-P07-07) |
-| AC-P07-11 | REQ-P07-15 | TC-INT-PIPE-019 | Một phần: N11 CPU và GPU hữu hạn với NaN/±Inf/±2¹⁶/laser; N12 chưa có | `cargo test -p literaw-core --lib nodes::hsl::node` (T-P07-04); `cargo test -p literaw-gpu --test hsl_parity` (T-P07-05) |
+| AC-P07-11 | REQ-P07-15 | TC-INT-PIPE-019 | Một phần: N11 CPU và GPU hữu hạn với NaN/±Inf/±2¹⁶/laser; N12 CPU hữu hạn với NaN/±Inf/±2¹⁶ (GPU N12 chưa có) | `cargo test -p literaw-core --lib nodes::hsl::node` (T-P07-04); `cargo test -p literaw-core --lib nodes::grading::node` (T-P07-08); `cargo test -p literaw-gpu --test hsl_parity` (T-P07-05) |
 | AC-P07-12 | REQ-P07-16 | TC-UNIT-HSL-005 | Đạt (CPU: số và wheel) | `cargo test -p literaw-core --lib nodes::grading::lerp` (T-P07-12) |
 | AC-P07-13 | REQ-P07-17 | TC-INT-PIPE-004, TC-GOLD-HSL-002, TC-GOLD-CG-002 | Một phần: TC-INT-PIPE-004 phần HSL (N11) đạt trên chart tổng hợp, llvmpipe và RTX 5070 Ti (Vulkan); G3/G4/R40, curve + grading và golden chưa có | `cargo test -p literaw-gpu --test hsl_parity` (T-P07-05) |
 | AC-P07-14 | REQ-P07-18 | TC-PERF-HSL-001 | Chưa chạy | |
