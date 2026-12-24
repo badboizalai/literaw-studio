@@ -12,8 +12,7 @@ struct DenoiseParams {
     level_noise: f32,      // 92
     scale: u32,            // 96
     dilation: u32,         // 100
-    _pad0: u32,            // 104
-    _pad1: u32,            // 108
+    h_chroma_coarse: vec2<f32>, // 104
 };
 
 struct SharpenParams {
@@ -27,7 +26,7 @@ struct SharpenParams {
     _pad: u32,             // 28
 };
 
-const ETA: array<f32, 4> = array<f32, 4>(0.889, 0.200, 0.086, 0.041);
+const ETA: array<f32, 6> = array<f32, 6>(0.889, 0.200, 0.086, 0.041, 0.0204, 0.0102);
 const INV_SQRT2: f32 = 0.70710678;
 const INV_SQRT3: f32 = 0.57735027;
 const INV_SQRT6: f32 = 0.40824829;
@@ -58,11 +57,17 @@ fn opp_sigma(p: DenoiseParams, mu: vec3<f32>) -> vec3<f32> {
 
 fn shrink(w: f32, t: f32, r: f32) -> f32 { return w - (1.0 - r) * clamp(w, -t, t); }
 
+// Hệ số ngưỡng (Y, C₁, C₂) của thang j (1-based); Y chỉ có 4 thang (CHG-0055).
+fn scale_gain(p: DenoiseParams, j: u32) -> vec3<f32> {
+    if (j <= 4u) { return vec3<f32>(p.k_y * p.g_luma[j - 1u], vec2<f32>(p.k_c * p.h_chroma[j - 1u])); }
+    return vec3<f32>(0.0, vec2<f32>(p.k_c * p.h_chroma_coarse[j - 5u]));
+}
+
 // Áp co cho hệ số chi tiết thang j (1-based) trong không gian đối lập.
 fn shrink_detail(p: DenoiseParams, w: vec3<f32>, sigma: vec3<f32>, j: u32) -> vec3<f32> {
-    let eta = ETA[j - 1u];
-    let ty = p.k_y * p.g_luma[j - 1u] * eta * sigma.x;
-    let tc = p.k_c * p.h_chroma[j - 1u] * eta;
+    let gain = scale_gain(p, j) * ETA[j - 1u];
+    let ty = gain.x * sigma.x;
+    let tc = gain.y;
     return vec3<f32>(shrink(w.x, ty, p.retain), shrink(w.y, tc * sigma.y, 0.0), shrink(w.z, tc * sigma.z, 0.0));
 }
 

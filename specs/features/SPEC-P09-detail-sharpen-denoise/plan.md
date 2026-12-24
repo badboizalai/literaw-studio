@@ -25,7 +25,7 @@ version: 0.2
 ```
 N01 → N02 → N04 demosaic → [pyramid L] → N04N denoise(L) → N04R heal(L) → N05 WB → … → N10 → N10D sharpen(L) → N11 …
 ```
-N04N cache class high (như P02); key gồm `NoiseModel` hash + `denoise.*` + L.
+N04N cache class high (như P02); key gồm `NoiseModel` hash + `denoise.*` + L. Thuật toán demosaic (chọn `h`, CHG-0055) đã được phủ: `demosaic.method` nằm trong key N04 nối vào, quality và level nằm trong key mọi node.
 
 ### 2.3 Biến đổi đối lập (REQ-P09-01)
 `O = [[1/√3, 1/√3, 1/√3], [1/√2, 0, −1/√2], [1/√6, −2/√6, 1/√6]]`, `O·Oᵀ = I`, nghịch = Oᵀ. `d_c` từ `ColorData::wb_as_shot` (từ `cam_mul` của P01, chuẩn hóa `d_G = 1`); thiếu hoặc ≤ 0 ⇒ 1.
@@ -39,10 +39,10 @@ Phương sai: `σ_Y² = (d_R²σ_R² + d_G²σ_G² + d_B²σ_B²)/3`; `σ_{C1}²
 5. < 4 bin hợp lệ ⇒ `a_c = 0`, `b_c = (Q25 toàn cục/(0,3186 η₁))²`. Kết quả + `impl_version` lưu `NoiseModel` (schema).
 
 ### 2.5 Co hệ số (REQ-P09-04)
-`shrink(w, T, r) = w − (1 − r)·clamp(w, −T, T)` — liên tục, |w| ≤ T ⇒ còn r·w; |w| > T ⇒ giảm (1−r)T (soft-threshold khi r = 0). Kênh Y: `T = k_Y g_j η_j σ_Y`; kênh C₁/C₂: `T = k_C h_j η_j σ_{C}` riêng từng kênh. Hằng số trong `DenoiseConsts` (tạm, S-P09-1).
+`shrink(w, T, r) = w − (1 − r)·clamp(w, −T, T)` — liên tục, |w| ≤ T ⇒ còn r·w; |w| > T ⇒ giảm (1−r)T (soft-threshold khi r = 0). Kênh Y: `T = k_Y g_j η_j σ_Y`; kênh C₁/C₂: `T = k_C h_j η_j σ_{C}` riêng từng kênh. Hằng số trong `DenoiseConsts` (tạm, S-P09-1). `h` chọn theo demosaic (CHG-0055): `DenoiseNode` giữ `CfaKind` của nguồn, gọi `resolve_algo` của N04 rồi truyền `Option<DemosaicAlgo>` vào `DenoiseResolved::from_params`; RCD dùng `H_CHROMA_RCD`, còn lại (kể cả RGB) dùng `H_CHROMA`.
 
 ### 2.6 Theo pyramid (REQ-P09-06)
-Level L: `σ_L = σ_{L0}/2^L` (giả định nhiễu trắng, downsample trung bình 2×2 giảm std ×½ mỗi mức — SPEC-P11 dựng pyramid L1–L4 sau N04 bằng box filter 2×2 trong linear theo Q-P03-12/`REQ-P11-01`; nếu bộ lọc đổi, hệ số đo bằng test và lưu `DenoiseConsts::LEVEL_NOISE_FACTOR`). Thang `j` tại L tương ứng `j + L` tại L0: dùng `g_{j+L}, h_{j+L}` (chỉ số > 4 ⇒ 0, tức không co) và `η_j` (η thuộc về thang tại mức đang xử lý). Số thang thực hiện tại L: `J_L = max(1, 4 − L)`.
+Level L: `σ_L = σ_{L0}/2^L` (giả định nhiễu trắng, downsample trung bình 2×2 giảm std ×½ mỗi mức — SPEC-P11 dựng pyramid L1–L4 sau N04 bằng box filter 2×2 trong linear theo Q-P03-12/`REQ-P11-01`; nếu bộ lọc đổi, hệ số đo bằng test và lưu `DenoiseConsts::LEVEL_NOISE_FACTOR`). Thang `j` tại L tương ứng `j + L` tại L0: dùng `g_{j+L}, h_{j+L}` (chỉ số > 4 với `g`, > 6 với `h` ⇒ 0, tức không co) và `η_j` (η thuộc về thang tại mức đang xử lý). Số thang thực hiện tại L: `J_L = max(1, 4 − L)` cho Y, `max(1, 6 − L)` cho C₁, C₂.
 
 ### 2.7 Làm nét (REQ-P09-07…10)
 - `Ψ(x) = perceptual_luma(x)` (P06 T-P06-02): `Y = 0,2627R + 0,6780G + 0,0593B` → T DRT v1 → OETF sRGB. `Ψ⁻¹` trên vô hướng: `Transfer::Srgb.decode` (P04 `literaw-color::transfer`) → `DrtV1::t_inv` (P05) → Y.
@@ -55,12 +55,12 @@ Level L: `σ_L = σ_{L0}/2^L` (giả định nhiễu trắng, downsample trung b
 `trait DenoiseBackend { fn run(&self, …) }` — classic (P09) và ai (M-spec). Thiếu model ⇒ chạy classic và trả cờ fallback có kiểu để `literaw-app` phát `dev://degraded{reason:"ai_unavailable"}` một lần/session (Q-P09-06; cần CHG nhỏ bổ sung `DegradeReason::AiUnavailable` vào `SPEC-F04`). Chưa định nghĩa vị trí AI trong pipeline (M-spec quyết định, có thể trên CFA).
 
 ### 2.9 GPU
-- à trous: 1 pass ngang + 1 pass dọc mỗi thang (tách được, dilation), 4 thang → 8 dispatch + 1 pass reconstruct/shrink gộp (lưu w_j f16 — kiểm tra sai số ≤ golden; nếu vượt, f32).
+- à trous: 1 pass ngang + 1 pass dọc mỗi thang (tách được, dilation), 6 thang → 12 dispatch + 1 pass reconstruct/shrink gộp (lưu w_j f16 — kiểm tra sai số ≤ golden; nếu vượt, f32). Thang 5–6 (dilation 16, 32) đọc thẳng storage buffer vì shared memory cần 36 KiB, vượt 16 KiB mặc định của WebGPU (CHG-0055).
 - Sharpen: Gauss tách được 2 pass + 1 pass áp (Sobel + mask + gain).
 - Workgroup 16×16, shared memory tile có halo.
 
 ### 2.10 Cache key
-N04N: `(input key, NoiseModel hash, luma, luma_detail, chroma, mode, L, impl "dn-v1.1")`. N10D: `(input key, amount, radius, detail, mask, L, impl "sh-v1.0")`.
+N04N: `(input key, NoiseModel hash, luma, luma_detail, chroma, mode, L, impl "dn-v1.2")`. N10D: `(input key, amount, radius, detail, mask, L, impl "sh-v1.0")`.
 
 ## 3. Contracts
 `contracts/detail_types.rs`, `contracts/detail_uniforms.wgsl`, `contracts/noise_model.schema.json`.
@@ -79,5 +79,5 @@ N04N: `(input key, NoiseModel hash, luma, luma_detail, chroma, mode, L, impl "dn
 
 ## 6. Rủi ro & spike
 - S-P09-1 (Opus, 1 ngày): chốt k_Y, k_C, g, h, r, τ, t trên G2 (ISO 100–12800), G3 (da), G4 (lá cây); xác nhận LEVEL_NOISE_FACTOR.
-- Rủi ro: chroma blotch thô > 30 px ở ISO 12800 — nếu AC chroma không đạt, thêm thang 5 cho chroma (halo 62 → CHG P02).
+- Rủi ro: chroma blotch thô hơn 126 px ở ISO 12800 không bị co (CHG-0055 đã thêm thang 5–6); `h` lớn làm mất chi tiết màu nhạt, số đo ở CHG-0055.
 - Rủi ro: hệ số g làm nét gây ám màu khi một kênh gần 0 — g nhân đều 3 kênh nên không đổi tỉ lệ; kẹp [¼, 4].
