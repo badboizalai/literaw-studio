@@ -69,7 +69,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-FACE-003 (proptest letterbox nghịch ≤ 1e-4; mặt tổng hợp đặt trên biên tile → đúng 1 hộp), TC-INT-FACE-003 (ảnh nhóm fixture tổng hợp)
 - **DoD:** [x] hủy ≤ 200 ms giữa tile
-- **Trạng thái:** Đang làm
+- **Trạng thái:** Done (PR #373)
 
 ## T-M03-06 — ROI xoay + landmark 2 lượt + thước đo (iod, face_w, pose) + face_id + quality
 - **Refs:** REQ-M03-04, REQ-M03-05, REQ-M03-06, REQ-M03-07, plan §2.4
