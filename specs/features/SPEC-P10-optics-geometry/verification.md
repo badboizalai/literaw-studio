@@ -10,7 +10,7 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-P10-01 | REQ-P10-01 | TC-UNIT-OPT-001 | Một phần (parser + tệp độc xanh; chưa có DB chính thức để đối chiếu số lens, chưa fuzz đủ 1 h, chưa đo ≤ 300 ms) | `cargo test -p literaw-core --test lensdb` (6 pass, Linux, DB tổng hợp); `cargo +nightly fuzz run lensdb_parse` 2 × 300 s, không crash |
-| AC-P10-02 | REQ-P10-02 | TC-INT-OPT-001 | **Chưa đạt** (T-P10-14, LENS-SET thật 140 RAW CC0 / 7 nhóm, đọc được 139: đúng 38/105 = 36 % < 80 %; sai 0/139 ≤ 2 % đạt; lens không có trong DB ⇒ 0 lần đoán, đạt). Bảng EXIF tổng hợp 200 dòng xanh | `cargo test -p literaw-core --test lens_set -- --include-ignored --nocapture` (đỏ, nightly job `lens-set`); `cargo test -p literaw-core --test lens_matcher` (5 pass, Linux); `cargo test -p literaw-app` (`lens_list_filters_by_mount_and_query`) |
+| AC-P10-02 | REQ-P10-02 | TC-INT-OPT-001 | **Chưa đạt** (T-P10-14, LENS-SET thật 140 RAW CC0 / 7 nhóm, đọc được 139: đúng 39/105 = 37 % < 80 % sau CHG-0054 (trước: 38/105); sai 0/139 ≤ 2 % đạt; lens không có trong DB ⇒ 0 lần đoán, đạt). Bảng EXIF tổng hợp 200 dòng xanh | `cargo test -p literaw-core --test lens_set -- --include-ignored --nocapture` (đỏ, nightly job `lens-set`); `cargo test -p literaw-core --test lens_matcher` (6 pass, Linux); `cargo test -p literaw-app` (`lens_list_filters_by_mount_and_query`) |
 | AC-P10-03 | REQ-P10-03, -04, -05 | TC-UNIT-OPT-002 | Pass (T-P10-07, Linux; R_n/R_n_vig theo Q-P10-01 — xác minh ảnh thật V-P10-Q01 còn chờ) | `cargo test -p literaw-core --test optics_models` (8 pass): eval/deriv 3 mô hình × r × s ∈ {0, ½, 1, 2}, nội suy distortion/TCA 2 mốc (+ khác mô hình ⇒ gần nhất), lưới vignette (f, log2 N, 1/d) thiếu chiều, R_n/R_n_vig, `s_auto` — khớp tham chiếu Python độc lập `tools/ref/lens_models.py` ≤ 1e-6; s = 0 đồng nhất, s = 2 = 2× lệch; `TcaModel::None` (ca = false) kênh trùng nhau |
 | AC-P10-04 | REQ-P10-06 | TC-GOLD-OPT-001 | Một phần (T-P10-13: SYN-CA tổng hợp ±0,0008, có/không nhiễu, \|k − k_true\| ≤ 1e-4, viền giảm ≥ 70 %; chưa có 10 ảnh G4, chưa nối vào pipeline; T-P10-15: warp export Lanczos-3 giảm \|R−G\|+\|B−G\| ≥ 70 %, preview bilinear còn ~38 %; baseline chờ Imaging ký) | `cargo test -p literaw-core --test autoca` (3 pass, Linux, CPU); `cargo test -p literaw-testkit --test geometry_golden` (`tc_gold_opt_001_*`) |
 | AC-P10-05 | REQ-P10-07 | TC-UNIT-OPT-003 | Pass (T-P10-10, CPU; shader WGSL chỉ parse/validate bằng naga, chưa dispatch GPU) | `cargo test -p literaw-core --test lens_vignette` (6 pass): v = 0 và enabled = 0 bit-identical; v = 1 phẳng hoá ≤ 1 %; v = 2 g = V^(−2) ± 1e-6; g kẹp [1/8, 8] |
@@ -54,6 +54,11 @@ Ghi chú T-P10-06 (câu hỏi mở):
 - Điểm theo đúng công thức plan §2.3 nên tên chỉ khác một token (vd. `IS II` so với `IS III` khi DB thiếu bản đúng) vẫn đạt ≈ 0,83 ≥ 0,8; cần đo tỉ lệ khớp sai ở T-P10-14.
 - `EXIF LensModel` rỗng: nhận diện máy ống liền theo quy ước mount DB lensfun bắt đầu bằng chữ thường; cần đối chiếu với DB chính thức.
 
+Ghi chú CHG-0054 (khớp sai lens tên viết tắt; REQ-P10-02 đã yêu cầu nên không đổi spec):
+- 38 RAF X-T5 thật: "AF 56/1.2 XF" bị khớp "AF 56/1.4 XF" (Token 0,80) ở 8/8 tệp. Nguyên nhân: `parse_name` chỉ hiểu `56mm` và `f/1.4`; "56/1.4" thành token thường nên bước so tiêu cự/khẩu độ bị bỏ qua mà vẫn được cộng 0,35 điểm.
+- Đã sửa: đọc thêm `56/1.4`, `20/F1.7`, `1:2.8/24-70`, `2,8/21`, `35mm 1/2.8`; tiêu cự và khẩu độ hai tên phải bằng nhau; tên không ghi đủ cả hai chỉ được nhận khi trùng hẳn.
+- LENS-SET trước → sau: đúng 38/105 → 39/105 (thêm "LUMIX G 20/F1.7" trên E-PL5), sai 0/139 → 0/139. Chưa chạy lại trên 38 RAF X-T5 (ảnh riêng, ngoài repo).
+
 Ghi chú T-P10-14 (LENS-SET):
 - Nguồn: `testdata/optics/lens_set.csv`, 140 tệp (20 × 7 nhóm, ~2,5 GB), mỗi tệp có liên kết CC0 1.0 trong danh mục raw.pixls.us ngày 2026-12-24. Không commit RAW; tải bằng `tools/fetch-testdata/lens_set.py` (kiểm sha256) vào `~/literaw-samples/pixls`. DB lensfun v0.3.4 (CC-BY-SA) cũng chỉ tải về, ghim sha256.
 - Nhãn lens: tag trong bản exiv2 do raw.pixls.us công bố (cột `lens_source`), không qua LibRaw hay matcher. `db_lens` tra tay trong XML và chốt trước lần chạy matcher đầu tiên. Loại nhãn không chỉ đúng một lens (ID Sony/Canon dùng chung, "A Series Lens", 24-70mm…), DNG không ra thẳng từ máy, tệp > 65 MB; mỗi nhãn một tệp, ưu tiên thân máy G2 (P03), rồi máy có trong DB, rồi tệp nhỏ.
@@ -71,7 +76,7 @@ Ghi chú T-P10-14 (LENS-SET):
 | N17 export 24MP Lanczos-3 + TCA | 25 / 60 / 180 ms | | | |
 | Kéo slider → frame p95 | 16 / 33 / 60 ms | | | |
 | Hình học · round-trip | < 0,3 px · < 0,01 px | | | |
-| Khớp lens | ≥ 80 % đúng · ≤ 2 % sai | 36 % (38/105) · 0 % (0/139) | Linux, lensfun DB v0.3.4 | Không · Có |
+| Khớp lens | ≥ 80 % đúng · ≤ 2 % sai | 37 % (39/105) · 0 % (0/139) | Linux, lensfun DB v0.3.4 | Không · Có |
 
 ## 3. Golden/Ảnh
 - TC-GOLD-GEO-001, TC-GOLD-OPT-001 — người duyệt Imaging: ___
