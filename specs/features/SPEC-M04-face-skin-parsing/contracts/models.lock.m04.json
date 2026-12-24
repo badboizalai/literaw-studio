@@ -1,16 +1,16 @@
 {
   "schema_version": 2,
   "lock_seq": 1,
-  "generated_by": "SPEC-M04 — entry đề xuất (lock v2, SPEC-M02 delta). Thay entry dev_only F03 'mediapipe-selfie-multiclass-256'. sha256/size/io chính xác điền ở T-M04-01 từ F03 (placeholder KHÔNG hợp lệ). Multiclass ship=false tới khi có xác nhận văn bản (SPEC-M04 Q1).",
+  "generated_by": "SPEC-M04 — entry đề xuất (lock v2, SPEC-M02 delta). Thay entry dev_only F03 'mediapipe-selfie-multiclass-256'. Multiclass: sha256/size lấy từ models/models.lock.json đã merge (F03); tên tensor + toàn bộ số liệu Segmenter điền ở T-M04-01 (placeholder TODO/TBD KHÔNG hợp lệ). providers chỉ [cpu] và fp16 bundled=false cho tới khi qua gate parity GPU (SPEC-M02 Q1, DEC-052) — thêm bằng dữ liệu lock, không cần CHG. Multiclass ship=false tới khi có xác nhận văn bản (SPEC-M04 Q1); Segmenter ship=false tới khi Legal chấp nhận rủi ro dataset (CHG-0052).",
   "models": [
     {
       "id": "mediapipe-selfie-multiclass-256",
       "version": "1.0.0",
       "task": "selfie_multiclass",
-      "source": { "url": "https://github.com/google-ai-edge/mediapipe", "upstream_version": "selfie_multiclass_256x256.tflite (float32) — ghi bản/ngày tải", "retrieved_on": "2026-12-17" },
+      "source": { "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite", "upstream_version": "selfie_multiclass_256x256 float32 'latest' (path alias; pin by sha256)", "retrieved_on": "2026-12-16" },
       "licenses": {
         "code":    { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE", "grade": "primary" } ] },
-        "weights": { "id": "Apache-2.0", "commercial_ok": "conditional", "evidence": [ { "ref": "google-ai-edge/mediapipe issue #6425 — xác nhận chung 'MediaPipe materials' (2026-12-11); CHƯA trả lời riêng cho Multiclass float32", "grade": "unverified" }, { "ref": "Model card qua mirror (02_AI_MODEL_LICENSE_MATRIX §3 ✔²)", "grade": "secondary" } ] },
+        "weights": { "id": "Apache-2.0", "commercial_ok": "conditional", "evidence": [ { "ref": "google-ai-edge/mediapipe issue #6425 — xác nhận chung 'MediaPipe materials' (2026-12-11); CHƯA trả lời riêng cho Multiclass float32", "grade": "unverified" }, { "ref": "Model card Google 'Model Card Multiclass Segmentation' ghi Apache-2.0 (pdf sha256 59372fce0666d4c75b3877540fa77f80ac4b2a0f75e914711417f85fc490a9e6, F03) — không thay được xác nhận văn bản", "grade": "primary" } ] },
         "dataset": { "id": "LicenseRef-Undisclosed", "commercial_ok": "unknown", "evidence": [ { "ref": "Không công bố; model card Selfie Segmenter chỉ nêu 'consented images … mobile AR application' (issue #6404)", "grade": "secondary" } ] }
       },
       "verdict": "YELLOW",
@@ -18,17 +18,17 @@
       "classes": ["background", "hair", "body_skin", "face_skin", "clothes", "others"],
       "pre_post_impl": "m04.selfie_multiclass@1",
       "io": {
-        "inputs":  [ { "name": "TBD-F03", "shape": [1, 256, 256, 3], "dtype": "f32", "layout": "nhwc" } ],
-        "outputs": [ { "name": "TBD-F03", "shape": [1, 256, 256, 6], "dtype": "f32", "layout": "nhwc" } ],
-        "norm": "TBD-F03 (dự kiến rgb01)",
+        "inputs":  [ { "name": "TBD-T-M04-01", "shape": [1, 256, 256, 3], "dtype": "f32", "layout": "nhwc" } ],
+        "outputs": [ { "name": "TBD-T-M04-01", "shape": [1, 256, 256, 6], "dtype": "f32", "layout": "nhwc" } ],
+        "norm": "rgb01",
         "color": "srgb8",
         "canary": { "seed": 4001, "tol_max_abs": 0.02 }
       },
-      "requirements": { "min_vram_mb": 80, "ram_mb": 60, "opset": 17, "ort_min": "TBD-ADR-013", "providers": ["directml", "cpu"], "est_ms": { "tier_b_gpu": 12, "cpu": 80 } },
+      "requirements": { "min_vram_mb": 200, "ram_mb": 60, "opset": 17, "ort_min": "1.24.4", "providers": ["cpu"], "est_ms": { "tier_b_gpu": 12, "cpu": 130 } },
       "files": [
-        { "name": "selfie_multiclass_256x256.tflite", "sha256": "TODO-T-M04-01", "size": 1, "format": "tflite", "precision": "fp32" },
-        { "name": "selfie_multiclass_256.fp16.onnx", "sha256": "TODO-T-M04-01", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "selfie_multiclass_256x256.tflite", "conversion": "TODO (xử lý op tùy biến nếu có; tf2onnx --opset 17; fp16 keep_io_types)", "bundled": true },
-        { "name": "selfie_multiclass_256.fp32.onnx", "sha256": "TODO-T-M04-01", "size": 1, "format": "onnx", "precision": "fp32", "derived_from": "selfie_multiclass_256x256.tflite", "conversion": "TODO", "bundled": true }
+        { "name": "selfie_multiclass_256x256.tflite", "sha256": "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0", "size": 16371837, "format": "tflite", "precision": "fp32" },
+        { "name": "selfie_multiclass_256x256.fp32.onnx", "sha256": "979c89672fded5a2ae7407a10e42017710b250bd3fd4ece7db9bb10813c10d57", "size": 16454527, "format": "onnx", "precision": "fp32", "derived_from": "selfie_multiclass_256x256.tflite", "conversion": "F03: tf2onnx 1.17.0 --opset 17, batch ghim 1 (chi tiết trong models/models.lock.json)", "bundled": true },
+        { "name": "selfie_multiclass_256x256.fp16.onnx", "sha256": "59832b5b22a7719d32ac062a45de6f3e9c757489cdf7c0006584b561c0885625", "size": 8366814, "format": "onnx", "precision": "fp16", "derived_from": "selfie_multiclass_256x256.fp32.onnx", "conversion": "F03: onnxconverter-common 1.16.0 keep_io_types", "bundled": false }
       ],
       "notice_files": ["LICENSE", "NOTICE"],
       "attribution": "MediaPipe Selfie Multiclass Segmentation © Google LLC, Apache License 2.0; converted to ONNX by LiteRAW (derivative)",
@@ -36,13 +36,13 @@
       "dev_only": false,
       "revoked": false,
       "spec_refs": ["SPEC-M04", "SPEC-F03"],
-      "notes": "approval bắt buộc: link xác nhận văn bản Multiclass (BLK-008 §8.4 #1). Không có trước M-Beta → giữ ship:false, phát hành cấp Reduced."
+      "notes": "approval bắt buộc: link xác nhận văn bản Multiclass (BLK-008 §8.4 #1). Không có trước M-Beta → giữ ship:false, phát hành cấp Reduced (hoặc Basic nếu Segmenter cũng chưa được duyệt). Output đã softmax trong model."
     },
     {
       "id": "mediapipe-selfie-segmenter",
       "version": "1.0.0",
       "task": "subject_seg",
-      "source": { "url": "https://github.com/google-ai-edge/mediapipe", "upstream_version": "selfie_segmenter.tflite (square 256×256; landscape 144×256 tùy chọn)", "retrieved_on": "2026-12-17" },
+      "source": { "url": "https://github.com/google-ai-edge/mediapipe", "upstream_version": "selfie_segmenter.tflite (bản vuông 256×256; không dùng bản landscape) — ghi bản/ngày tải ở T-M04-01", "retrieved_on": "2026-12-17" },
       "licenses": {
         "code":    { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE", "grade": "primary" } ] },
         "weights": { "id": "Apache-2.0", "commercial_ok": "yes", "evidence": [ { "ref": "google-ai-edge/mediapipe issue #6404 (maintainer 2026-11-18, đã đóng): được gói trong app trả phí/đóng, giữ LICENSE+NOTICE+attribution", "grade": "primary" } ] },
@@ -53,16 +53,16 @@
       "classes": ["background", "person"],
       "pre_post_impl": "m04.selfie_segmenter@1",
       "io": {
-        "inputs":  [ { "name": "TBD", "shape": [1, 256, 256, 3], "dtype": "f32", "layout": "nhwc" } ],
-        "outputs": [ { "name": "TBD", "shape": [1, 256, 256, 1], "dtype": "f32", "layout": "nhwc" } ],
-        "norm": "TBD",
+        "inputs":  [ { "name": "TBD-T-M04-01", "shape": [1, 256, 256, 3], "dtype": "f32", "layout": "nhwc" } ],
+        "outputs": [ { "name": "TBD-T-M04-01", "shape": [1, 256, 256, 1], "dtype": "f32", "layout": "nhwc" } ],
+        "norm": "TBD-T-M04-01",
         "color": "srgb8",
         "canary": { "seed": 4002, "tol_max_abs": 0.02 }
       },
-      "requirements": { "min_vram_mb": 20, "ram_mb": 15, "opset": 17, "ort_min": "TBD-ADR-013", "providers": ["directml", "cpu"], "est_ms": { "tier_b_gpu": 3, "cpu": 15 } },
+      "requirements": { "min_vram_mb": 20, "ram_mb": 15, "opset": 17, "ort_min": "1.24.4", "providers": ["cpu"], "est_ms": { "tier_b_gpu": 3, "cpu": 15 } },
       "files": [
         { "name": "selfie_segmenter.tflite", "sha256": "TODO-T-M04-01", "size": 1, "format": "tflite", "precision": "fp32" },
-        { "name": "selfie_segmenter.fp16.onnx", "sha256": "TODO-T-M04-01", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "selfie_segmenter.tflite", "conversion": "TODO", "bundled": true },
+        { "name": "selfie_segmenter.fp16.onnx", "sha256": "TODO-T-M04-01", "size": 1, "format": "onnx", "precision": "fp16", "derived_from": "selfie_segmenter.tflite", "conversion": "TODO", "bundled": false },
         { "name": "selfie_segmenter.fp32.onnx", "sha256": "TODO-T-M04-01", "size": 1, "format": "onnx", "precision": "fp32", "derived_from": "selfie_segmenter.tflite", "conversion": "TODO", "bundled": true }
       ],
       "notice_files": ["LICENSE", "NOTICE"],

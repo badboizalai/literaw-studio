@@ -13,8 +13,8 @@ date:
 |---|---|
 | Model (id@ver, sha256 rút gọn) | Multiclass … · Segmenter … |
 | Xác nhận văn bản Multiclass (Q1) | có/không — link … — ngày … |
-| Cấp phát hành mặc định 1.0 | Full / Reduced — quyết định PO ngày … |
-| Provider/precision | CPU fp32 … · GPU fp16 … (ADR-013 (đề xuất)) |
+| Cấp phát hành mặc định 1.0 | Full / Reduced / Basic — quyết định PO ngày … |
+| Provider/precision | CPU fp32 … · provider GPU được bật … (ADR-013, DEC-052) |
 | Bộ eval (manifest, số ảnh/người) | asian … · monk … · hard … · teeth … |
 
 ## 1. Ma trận AC
@@ -39,14 +39,14 @@ date:
 |---|---|---|---|---|---|
 | Multiclass 2 lượt | … / ≤10 | … / ≤30 | … / ≤70 | … / ≤200 | … |
 | Hợp nhất + polygon | … / ≤25 | … / ≤60 | … / ≤150 | … / ≤400 | … |
-| GF refine @4096 | … / ≤30 | … / ≤80 | … / ≤250 | … / ≤900 | … |
+| Tinh biên (joint bilateral) @4096 | … / ≤30 | … / ≤80 | … / ≤250 | … / ≤900 | … |
 | Tổng A03 24MP | … / ≤80 | … / ≤200 | … / ≤500 | … / ≤1600 | … |
 | Tổng A03 61MP | … / ≤100 | … / ≤250 | … / ≤600 | … / ≤2000 | … |
 | Mỗi mặt thêm | … / +8 | … / +20 | … / +50 | … / +150 | … |
 | A04 preview / tile 1024² | … | … | … | … | … |
 | Cache hit | … / ≤10 | | | | … |
 | M03+M04 vs NFR-011 | | … / < 2000 | | … / < 8000 | … |
-| VRAM resident / đỉnh refine | … / ≤80 MB · … / ≤200 MB | | | | … |
+| VRAM resident / đỉnh refine | … / ≤200 MB · … / ≤200 MB | | | | … |
 
 ## 3. Chất lượng (IoU α ≥ 0,5)
 | Lớp | Mục tiêu / floor | Full CPU | Full GPU | Reduced | Basic | Đạt |
@@ -74,14 +74,15 @@ date:
 | 4–5 | … | … | … | … | … | … | Full |
 | 6–7 | … | … | … | … | … | … | Full |
 | 8–10 | … | … | … | … | … | … | Full |
-| **Chênh max** | | ≤ 3 → … | ≤ 3 → … | ≤ 5 → … | ≤ 5 → … | ≤ 5 → … | |
+| **Chênh max** (gate ≤ 5 mọi lớp; mục tiêu ≤ 3 cho da — DEC-031) | | … | … | … | … | … | |
+| Mỗi nhóm n ≥ 30 đạt ship floor §5 | | … | … | … | … | … | |
 Lặp bảng cho Reduced và Basic nếu ship. Lát cắt báo cáo: ngược sáng, tungsten, neon, makeup cô dâu, kính, râu, tuổi > 60.
 
 ## 5. i18n / Tooltip / Guide / A11y
-- [ ] `edit.mask.person_*`, `edit.mask.ai_capability.*`, `edit.mask.ai_low_confidence` vi/en  - [ ] tooltip ≤ 80  - [ ] guide `05-mask-chinh-cuc-bo#mask-bo-phan-nguoi`  - [ ] bàn phím/AA
+- [ ] `edit.mask.person_*`, `common.mask.ai_capability_*`, `common.mask.ai_low_confidence` vi/en  - [ ] tooltip ≤ 80  - [ ] guide `05-mask-chinh-cuc-bo#mask-bo-phan-nguoi`  - [ ] bàn phím/AA
 
 ## 6. Hiến chương
-- [ ] 1 không mask/polygon ra mạng/log  - [ ] 4.2 GF CPU tham chiếu, GPU parity  - [ ] 7.1 bảo vệ mắt/môi mặc định  - [ ] 7.4 bias mọi cấp ship  - [ ] 8 approval Multiclass/Segmenter  - [ ] 9 clean-room (bài báo GF)  - [ ] 12 hạ cấp thay vì lỗi
+- [ ] 1 không mask/polygon ra mạng/log  - [ ] 4.2 joint bilateral CPU tham chiếu, GPU parity  - [ ] 7.1 bảo vệ mắt/môi mặc định  - [ ] 7.4 bias mọi cấp ship  - [ ] 8 approval Multiclass/Segmenter  - [ ] 9 clean-room, không guided filter; Legal rà joint bilateral (RISK-018)  - [ ] 12 hạ cấp thay vì lỗi
 
 ## 7. BLK-008 (02_AI_MODEL_LICENSE_MATRIX §8.4)
 | Điều kiện | Trạng thái | Bằng chứng |
@@ -89,11 +90,11 @@ Lặp bảng cho Reduced và Basic nếu ship. Lát cắt báo cáo: ngược s�
 | #1 Xác nhận văn bản Multiclass + Landmarker (hoặc chuyển Segmenter) | … | … |
 | #2 face_skin IoU ≥ 0,90 trên 200 ảnh người Á | … | … |
 | #3 lock đủ checklist mọi model | … | … |
-| #4 Kế hoạch Track B có ngân sách + nguồn ảnh (appendix-track-b.md) | … | … |
+| #4 Kế hoạch Track B có ngân sách + nguồn ảnh (appendix-track-b.md) | Hoãn v1.1 (Q12), không chặn đóng BLK-008 | … |
 → BLK-008: Mở / Mitigating / Closed — …
 
 ## 8. Vấn đề tồn đọng & ngoại lệ
-- Q1–Q13 → kết luận: …  · Ngoại lệ NFR-034 (Q8): ADR …
+- Q1–Q13 đã đóng ở spec §9 (CHG-0052). Còn theo dõi: xác nhận Multiclass (Q1), approval dataset Segmenter, số đo GPU/VRAM (Q3), bộ eval (Q6). NFR-034 không áp cho mask AI (DEC-033).
 
 ## 9. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  PO: ___  AI Eng: ___  Imaging: ___  Legal: ___
