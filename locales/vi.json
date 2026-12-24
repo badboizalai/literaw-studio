@@ -2090,6 +2090,12 @@
       },
       "drop": {
         "unsupported": "Không hỗ trợ tệp này."
+      },
+      "restore_session": {
+        "title": "Khôi phục phiên làm việc",
+        "body": "Ứng dụng đã đóng đột ngột trong lần chạy trước. Bạn có muốn mở lại các ảnh đang chỉnh sửa không?",
+        "reopen": "Mở lại",
+        "dismiss": "Bỏ qua"
       }
     },
     "nav": {

@@ -156,9 +156,9 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-SHELL-015 (state machine cờ phiên: mở/đóng/thoát sạch/kill), TC-INT-IPC-010
 - **DoD:**
-  - [ ] DoD chung
-  - [ ] Không ghi tên tệp/đường dẫn vào `settings.json`
-- **Trạng thái:** Todo
+  - [x] DoD chung
+  - [x] Không ghi tên tệp/đường dẫn vào `settings.json`
+- **Trạng thái:** Done
 
 ## T-U01-14 — E2E & perf: ma trận layout, a11y, bàn phím, offline, khởi động, RAM idle
 - **Refs:** AC-U01-01, AC-U01-02, AC-U01-03, AC-U01-12, AC-U01-18, AC-U01-19, AC-U01-21
