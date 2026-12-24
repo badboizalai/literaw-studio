@@ -13,6 +13,8 @@ export interface DevelopPanelProps {
 }
 
 const PANELS: Record<string, { minLevel: UiLevel; component: () => Promise<unknown> }> = {
+  "edit.curve": { minLevel: "advanced", component: () => import("./CurvePanel.svelte") },
+  "edit.grading": { minLevel: "advanced", component: () => import("./GradingPanel.svelte") },
   "edit.hsl": { minLevel: "advanced", component: () => import("./HslPanel.svelte") },
   "edit.detail": { minLevel: "advanced", component: () => import("./DetailPanel.svelte") },
   "edit.optics": { minLevel: "advanced", component: () => import("./OpticsPanel.svelte") },

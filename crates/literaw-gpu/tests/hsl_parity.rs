@@ -193,7 +193,9 @@ impl Mega {
             p.consts[2] = f32::from(u8::from(hsl));
             p.consts[3] = f32::from(u8::from(vibsat));
             let hsl = bytemuck::cast_ref(&p);
-            tex = self.host.encode(device, &mut enc, &tex, Some(hsl), None);
+            tex = self
+                .host
+                .encode(device, &mut enc, &tex, None, Some(hsl), None);
         }
         self.queue.submit([enc.finish()]);
         if tex.format() == wgpu::TextureFormat::Rgba32Float {

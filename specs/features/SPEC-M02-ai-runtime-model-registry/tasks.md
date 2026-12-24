@@ -138,7 +138,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** Vitest + Testing Library: không gọi `ai_model_download` trước khi bấm Tải; focus trap; key i18n tồn tại (TC-UNIT-AIRT-008)
 - **DoD:** [ ] không chuỗi hardcode · [ ] tooltip 4 trường mỗi control · [ ] tương phản AA
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #358)
+- **Tồn đọng:** 3 component chưa được gắn vào app shell (chưa có trang Cài đặt/kho settings U09, chưa có plugin dialog cho `pickFile`); tooltip nút của dialog chỉ có `data-help-key`; toast fallback chưa có link guide (tooltip badge có). `ai.adapter` đang dùng `luidHash`, đổi sau khi khởi động lại Windows — cần id ổn định (CHG-0037).
 
 ## T-M02-13 — i18n vi/en + tooltip + mục sổ hướng dẫn "AI & quyền riêng tư"
 - **Refs:** spec §6, Constitution 5–6, DEC-007, DEC-010, DEC-011
@@ -169,7 +170,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust; ký/khóa: human (QA/Release)
 - **Test trước:** TC-INT-AIRT-011 (đổi 1 trọng số → fail)
 - **DoD:** [ ] `python -I`, `--require-hashes` · [ ] không secret trong log · [ ] dữ liệu RESTRICTED không lên CI công khai
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #356)
 
 ## T-M02-16 — Perf & E2E ma trận GPU + tổng hợp verification
 - **Refs:** spec §5, AC-M02-04, AC-M02-06, AC-M02-09, BLK-007
