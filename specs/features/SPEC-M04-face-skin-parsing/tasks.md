@@ -44,7 +44,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARSE-004 (từng plane = `JointBilateral::smooth` ≤ 1e-6; guide hằng → Gauss thường; mask hằng giữ nguyên; tile + halo = toàn khung bit-identical; lưới 1/4 vs đầy đủ ΔIoU ≤ 0,005)
 - **DoD:** [x] bench mask res 4096×2731 trong ngân sách §5 (CPU ≤ 900 ms mọi lớp) · [x] TC-UNIT-MASK-009/010 vẫn xanh
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #390)
 
 ## T-M04-03 — Suy luận Multiclass: toàn ảnh + ROI mặt xoay + hợp nhất xác suất
 - **Refs:** REQ-M04-02, plan §2.3
