@@ -28,8 +28,8 @@ date:
 | AC-U02-15 | REQ-U02-18 | TC-E2E-LIB-005 | Chưa chạy | |
 | AC-U02-16 | REQ-U02-19, -20 | TC-INT-LIB-005, TC-INT-IO-003 | Chưa chạy | |
 | AC-U02-17 | REQ-U02-21 | TC-INT-LIB-006 | Chưa chạy | |
-| AC-U02-18 | REQ-U02-22 | TC-INT-IO-004, TC-E2E-LIB-006 | Chưa chạy | |
-| AC-U02-19 | REQ-U02-23, -24 | TC-INT-IO-006, TC-INT-LIB-007 | Một phần: TC-INT-IO-006 đạt (diff F5); `scan_10k` quét đầu 223 ms, làm mới 24 ms (WSL2); TC-INT-LIB-007 chưa chạy | `cargo test -p literaw-io --test library_scan`; `cargo bench -p literaw-io --bench scan` |
+| AC-U02-18 | REQ-U02-22 | TC-INT-IO-004, TC-E2E-LIB-006 | Một phần: TC-INT-IO-004 đạt (probe mất thư mục/quyền/timeout, hàng đợi sao/cờ); TC-E2E-LIB-006 mới ở mức component (banner chưa gắn vào app, chưa có lưới); SMB thật và đo frame chưa chạy | `cargo test -p literaw-io --test watch`; `cargo test -p literaw-io --lib`; `pnpm test` (OfflineBanner) |
+| AC-U02-19 | REQ-U02-23, -24 | TC-INT-IO-006, TC-INT-LIB-007 | Một phần: TC-INT-IO-006 đạt (diff F5); `scan_10k` quét đầu 223 ms, làm mới 24 ms (WSL2); TC-INT-LIB-007 đạt ở mức watcher + diff (20 thêm, 5 xóa, < 3 s, ext4); watcher/flag `library-watch` và lưới chưa gắn vào app; NTFS/Explorer chưa chạy | `cargo test -p literaw-io --test library_scan --test watch`; `cargo bench -p literaw-io --bench scan` |
 | AC-U02-20 | REQ-U02-25 | TC-INT-LIB-008 | Chưa chạy | |
 | AC-U02-21 | REQ-U02-26 | TC-INT-LIB-009 | Một phần: đạt với log (TRACE), payload event và lỗi IPC; gói chẩn đoán chưa dựng trực tiếp; đường dẫn Windows chưa chạy | `cargo test -p literaw-app --test lib_ipc` (ext4/WSL2) |
 | AC-U02-22 | REQ-U02-27 | TC-INT-IO-005, TC-E2E-018 | Một phần: TC-INT-IO-005 đạt NFD + đường dẫn > 260 (ext4); UNC chỉ ở mức chuẩn hóa chuỗi; NTFS/SMB thật chưa chạy | `cargo test -p literaw-io --test library_scan` |

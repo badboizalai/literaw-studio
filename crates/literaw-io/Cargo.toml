@@ -24,6 +24,8 @@ thiserror = { workspace = true }
 # Same version and features as literaw-raw, so one libjpeg-turbo build (DEC-051).
 turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
 tracing = "0.1"
+# Folder watcher (REQ-U02-24, BOM §16, Q-U02-02).
+notify = "8"
 kamadak-exif = "0.6"
 # Lightroom XMP sidecar / embedded packet (REQ-U02-14); same version as literaw-core.
 quick-xml = "0.42"
