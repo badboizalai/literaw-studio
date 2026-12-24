@@ -169,7 +169,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-PERF-GEO-001
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #352)
 
 ## T-P10-17 — i18n, ghi công DB CC-BY-SA, ADR clean-room (đề xuất), CHG `outOfBounds`
 - **Refs:** spec §6, §8, REQ-P10-01, REQ-P10-14, 01_OSS §16

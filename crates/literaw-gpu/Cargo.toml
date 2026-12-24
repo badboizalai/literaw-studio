@@ -29,5 +29,9 @@ harness = false
 name = "color"
 harness = false
 
+[[bench]]
+name = "geometry"
+harness = false
+
 [lints]
 workspace = true
