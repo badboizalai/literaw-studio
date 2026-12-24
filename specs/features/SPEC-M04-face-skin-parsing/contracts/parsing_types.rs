@@ -1,7 +1,9 @@
-//! SPEC-M04 — Hợp đồng face/skin parsing Track A. Status: Draft.
-//! Vị trí: crates/literaw-ai/src/parsing/{mod,multiclass,segmenter,fuse,polygon,classic,teeth,confidence}.rs
-//!         crates/literaw-pipeline/src/refine/{guided_cpu,a04}.rs ; crates/literaw-gpu/src/kernels/guided_filter.wgsl
-//! Dùng: SPEC-M02 (InferenceService, AiResultCache), SPEC-M03 (FaceSet, AnalysisSource, regions). Không phải mã biên dịch được.
+//! SPEC-M04 — Hợp đồng face/skin parsing Track A. Status: Approved (CHG-0052).
+//! Vị trí: crates/literaw-ai/src/parsing/{mod,types,format,multiclass,segmenter,fuse,polygon}.rs
+//!         crates/literaw-core/src/analysis/parsing/{mod,classic,teeth,compose,confidence,service,node}.rs
+//!         crates/literaw-core/src/analysis/mask_refine.rs (A04 CPU) ; crates/literaw-gpu/shaders/mask/*.wgsl
+//! Dùng: SPEC-M01 (EdgeAwareSmoother, JointBilateral, RenderRegion), SPEC-M02 (InferenceService, AiResultCache),
+//!       SPEC-M03 (FaceSet, AnalysisSource, Affine2, regions). Không phải mã biên dịch được.
 
 use std::{collections::BTreeMap, sync::Arc};
 use tokio_util::sync::CancellationToken;
@@ -28,6 +30,7 @@ pub enum Capability { None = 0, Basic = 1, Reduced = 2, Full = 3 }
 pub enum MaskSource { Multiclass, Segmenter, Polygon, Classic, Heuristic }
 
 // ───────────────────── Dữ liệu ─────────────────────
+/// Cố ý không có `Debug` trên dữ liệu pixel trong mã thật (REQ-M04-18).
 /// R8 tuyến tính α = v/255; to_analysis: plane px → analysis space chuẩn hóa (pre-crop).
 #[derive(Debug, Clone)]
 pub struct MaskPlane {
@@ -40,6 +43,7 @@ pub struct FaceMasks { pub face_id: FaceId, pub planes: BTreeMap<MaskClass, Mask
 #[derive(Debug, Clone)]
 pub struct MaskSet {
     pub capability: Capability,
+    pub faceset_hash: [u8; 32],                   // khác FaceSet hiện tại ⇒ cache miss (REQ-M04-12)
     pub mask_w: u32, pub mask_h: u32,             // cạnh dài = min(cạnh gốc, 4096)
     pub global: BTreeMap<MaskClass, MaskPlane>,
     pub faces: Vec<FaceMasks>,                    // cùng thứ tự FaceSet (diện tích giảm dần)
@@ -58,14 +62,14 @@ impl MaskSet {
 pub struct ParseOptions {
     pub max_parse_faces: u16,          // mặc định 8, khoảng 1..=16 (DEC-158, REQ-P02-31)
     pub classes: Option<Vec<MaskClass>>, // None = tất cả theo cấp
-    pub force_capability: Option<Capability>, // test/benchmark
+    pub max_capability: Capability,      // param `ai.parsing.capability`: auto|full → Full, lite → Reduced; test ép Basic
     pub global_weight: f32,            // w_G = 0.25
     pub roi_scale_face_h: f32,         // 3.0
     pub mask_long_edge: u32,           // 4096
 }
 
 // ───────────────────── Traits ─────────────────────
-/// Selfie Multiclass (6 lớp). Trả xác suất NHWC 256²×6 (đã softmax nếu model trả logits).
+/// Selfie Multiclass (6 lớp). Trả xác suất NHWC 256²×6 (softmax nằm trong model — F03).
 pub trait FaceParser: Send + Sync {
     fn model_id(&self) -> &'static str;
     fn classes(&self) -> &'static [&'static str]; // ["background","hair","body_skin","face_skin","clothes","others"]
@@ -84,15 +88,9 @@ pub trait PolygonRasterizer {
     fn circle(&self, c: [f32; 2], r: f32, feather: f32, w: u32, h: u32) -> Vec<u8>;
 }
 
-/// Guided filter (He et al.). CPU f32 là tham chiếu; GPU WGSL phải khớp (TC-INT-PARSE-005).
-pub enum Guide<'a> { Luma(&'a [f32]), Rgb(&'a [[f32; 3]]) }
-pub struct GfParams { pub r: u32, pub eps: f32, pub subsample: u32 /*fast GF s; 1 = đầy đủ*/ }
-pub struct GfCoeffs { pub w: u32, pub h: u32, pub a: Vec<f32> /*1 hoặc 3 kênh*/, pub b: Vec<f32> }
-pub trait GuidedFilter {
-    fn filter(&self, guide: &Guide<'_>, p: &[f32], w: u32, h: u32, prm: &GfParams) -> Vec<f32>;
-    /// Hệ số box(a), box(b) ở độ phân giải mask — cache để A04 upsample (q = A·I + B).
-    fn coeffs(&self, guide: &Guide<'_>, p: &[f32], w: u32, h: u32, prm: &GfParams) -> GfCoeffs;
-}
+/// Tinh biên: joint bilateral M01 (không guided filter — RISK-018), chạy nhiều plane chung trọng số (plan §2.6).
+/// Kết quả từng plane phải bằng `JointBilateral::smooth` (TC-UNIT-PARSE-004); GPU WGSL khớp CPU (TC-INT-PARSE-005).
+pub fn joint_bilateral_multi(planes: &mut [&mut [f32]], guide_oklab: &[[f32; 3]], w: u32, h: u32, sigma_s_px: f32) { unimplemented!() }
 
 /// Skin cổ điển (cấp Reduced/Basic) — mẫu từ skin_sample_patches của chính mặt.
 #[derive(Debug, Clone, Copy)]
@@ -108,15 +106,14 @@ pub trait PersonParsingService: Send + Sync {
     fn parse(&self, src: &dyn AnalysisSource, img: &AnalysisImage, faces: &FaceSet, opts: &ParseOptions, cancel: &CancellationToken) -> Result<MaskSet, ParseError>;
 }
 
-/// A04: lấy mask ở level/tile đích bằng fast guided upsampling, halo tự tính, không seam.
-pub struct Roi { pub x: u32, pub y: u32, pub w: u32, pub h: u32 }
+/// A04: lấy mask ở level/tile đích (song tuyến + joint bilateral), halo tự tính, không seam.
+pub struct RenderRegion { pub level: u8, pub x: u32, pub y: u32, pub w: u32, pub h: u32 } // của M01 (`mask::coord`)
 pub trait MaskRefine: Send + Sync {
-    fn mask_at(&self, set: &MaskSet, class: MaskClass, face: Option<&FaceId>, level: u8, roi: Roi, cancel: &CancellationToken) -> Result<Vec<u8>, ParseError>;
+    fn mask_at(&self, set: &MaskSet, class: MaskClass, face: Option<&FaceId>, region: RenderRegion, cancel: &CancellationToken) -> Result<Vec<u8>, ParseError>;
     fn halo_px(&self, level: u8) -> u32;
 }
 
 // ───────────────────── Hàm thuần (test trước) ─────────────────────
-pub fn softmax_channels(x: &mut [f32], c: usize) { unimplemented!() }
 pub fn fuse_probs(global: &[f32], rois: &[(&[f32], &[f32] /*weight map*/)], w_g: f32, c: usize) -> Vec<f32> { unimplemented!() } // Σ_c = 1
 pub fn roi_weight(r_inf: f32) -> f32 { unimplemented!() } // smoothstep(1, 0.8, r)
 pub fn face_skin_compose(p_fs: &[f32], protect: &[f32], p_hair: &[f32]) -> Vec<f32> { unimplemented!() }
