@@ -151,4 +151,4 @@ IMP liên quan: IMP-TIP-001…006.
 - **Test trước:** n/a (review)
 - **DoD:**
   - [ ] Ma trận AC đủ bằng chứng; 100 % phủ
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #364) — đã review, đo phủ và ghi RTM. Chưa bật "→E@S8": mức S8 cho 231 lỗi trên nội dung thật (4 trường 90 %, anchor en 12 %, media 0/60) và rule `HELP-*` chưa nối vào `pnpm i18n:check`. Việc còn lại: `verification.md` §6. Chờ T-U05-10/11/12 xong và UX Lead ký duyệt.

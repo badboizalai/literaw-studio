@@ -167,9 +167,9 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Routing:** model=sonnet · effort=high · agent=implementer-ui
 - **Test trước:** TC-E2E-EXP-003, TC-E2E-EXP-004, TC-INT-EXP-009
 - **DoD:**
-  - [ ] DoD chung
-  - [ ] axe 0 lỗi nghiêm trọng; tooltip ngắn ≤ 80 ký tự
-- **Trạng thái:** Todo
+  - [x] DoD chung
+  - [x] axe 0 lỗi nghiêm trọng; tooltip ngắn ≤ 80 ký tự
+- **Trạng thái:** Done (PR #343)
 
 ## T-P12-15 — Golden + perf + E2E tổng (ΔE/ICC, tất định byte, preview ≈ export, 100 ảnh)
 - **Refs:** REQ-P12-09, REQ-P12-21, REQ-P12-22, REQ-P12-23, AC-P12-07, AC-P12-17, AC-P12-18, AC-P12-19, AC-P12-13, AC-P12-20

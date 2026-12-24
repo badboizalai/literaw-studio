@@ -31,8 +31,8 @@ date:
 | AC-P12-18 | REQ-P12-22 | TC-GOLD-EXP-004 | Chưa chạy | |
 | AC-P12-19 | REQ-P12-23 | TC-GOLD-EXP-005 | Chưa chạy | |
 | AC-P12-20 | REQ-P12-24, -27 | TC-UNIT-EXP-005, TC-E2E-EXP-002 | Một phần: TC-UNIT-EXP-005 đạt (10 test: built-in 5 preset, CRUD, ghi nguyên tử, `E_PRESET_INVALID`, id an toàn, migration `strip_gps`, settings lần cuối); TC-E2E-EXP-002 chưa làm | `cargo test -p literaw-app --test export_presets` |
-| AC-P12-21 | REQ-P12-25, -26 | TC-E2E-EXP-003, TC-INT-EXP-009 | Chưa chạy | |
-| AC-P12-22 | REQ-P12-28 | TC-UNIT-UI-003, TC-E2E-EXP-004 | Chưa chạy | |
+| AC-P12-21 | REQ-P12-25, -26 | TC-E2E-EXP-003, TC-INT-EXP-009 | Một phần: TC-INT-EXP-009 đạt trên 30 ảnh **tổng hợp** (repo chưa có ảnh thật). TC-E2E-EXP-003 đạt ở mức component (jsdom, IPC giả): ẩn/hiện control, tên xem trước và ước tính cập nhật ≤ 300 ms. Chưa làm: ảnh thật qua pipeline có N19, chạy trong WebView | `cargo test -p literaw-app --test export_estimate`; `vitest run tests/export` |
+| AC-P12-22 | REQ-P12-28 | TC-UNIT-UI-003, TC-E2E-EXP-004 | Một phần: lint `require-help-key` + `no-literal-ui-string` sạch; TC-E2E-EXP-004 đạt ở mức component (jsdom): chỉ bàn phím, 4 trường tooltip vi+en ≤ 80 ký tự, axe 0 serious/critical (không gồm tương phản màu). Xuất thật chờ `exp_start` (T-P12-11), chạy trong WebView chờ T-P12-15 | `pnpm lint`; `vitest run tests/export` |
 | AC-P12-23 | REQ-P12-29 | TC-INT-EXP-010 (đề xuất) | Chưa chạy | |
 | AC-P12-24 | REQ-P12-30 | TC-INT-EXP-008, TC-INT-EXP-011 (đề xuất) | Chưa chạy | |
 
@@ -48,7 +48,7 @@ date:
 | Encode JPEG 24MP full q92 | ≤ 250 ms | TC-PERF-EXP-003: 887 ms (criterion, 4:4:4, Huffman tối ưu; libjpeg-turbo build **không SIMD** vì thiếu NASM) | WSL2 dev, 32 luồng (encode 1 luồng) | **Không** (đo lại khi có NASM) |
 | RAM đỉnh toàn job | ≤ 2,5 GB | | | |
 | Hủy | ≤ 2 s | | | |
-| Ước tính dung lượng | ±25 % JPEG/AVIF; ±5 % không nén | | | |
+| Ước tính dung lượng | ±25 % JPEG/AVIF; ±5 % không nén | TC-INT-EXP-009: JPEG q60/80/92 lệch từ 0 % đến +21,7 %; TIFF không nén < 0,1 % (30 ảnh tổng hợp 2304 × 1536, mẫu L3 288 × 192, chưa có EXIF/ICC/sharpen) | WSL2 dev | Đạt trên ảnh tổng hợp; ảnh thật chưa đo |
 
 ### Spike T-P12-01 (`spikes/p12-encoders`, chạy lại: `run-windows.cmd`) — đề xuất xử lý: CHG-0025
 | Kịch bản | Kết quả |
@@ -71,7 +71,7 @@ date:
 | Preview ≈ export (G-PYR) | SSIM ≥ 0,98; ΔE00 p95 ≤ 1,0 | |
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ key `export.*` mới (spec §6)  - [ ] tooltip 4 trường, ngắn ≤ 80 ký tự  - [ ] guide `10-xu-ly-hang-loat-va-xuat-anh#xuat-anh`  - [ ] axe 0 serious/critical, chỉ bàn phím
+- [x] vi/en đủ key `export.*` mới (spec §6; chuỗi thường nằm ở `common.export.*` vì schema locale chỉ cho tool-leaf ngoài `common`)  - [x] tooltip 4 trường, ngắn ≤ 80 ký tự  - [x] guide `10-xu-ly-hang-loat-va-xuat-anh#xuat-anh`  - [x] axe 0 serious/critical, chỉ bàn phím (jsdom; WebView chờ T-P12-15)
 
 ## 5. Hiến chương / License / Riêng tư
 - [ ] Điều 1.1, 1.4, 2.1, 2.2, 3, 4, 9, 12.1, 13
