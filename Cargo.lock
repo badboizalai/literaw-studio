@@ -3218,10 +3218,14 @@ dependencies = [
 name = "literaw-testkit"
 version = "0.1.0"
 dependencies = [
+ "bytemuck",
  "literaw-color",
  "literaw-core",
+ "literaw-gpu",
+ "serde_json",
  "thiserror 2.0.21",
  "tokio-util",
+ "wgpu",
 ]
 
 [[package]]
