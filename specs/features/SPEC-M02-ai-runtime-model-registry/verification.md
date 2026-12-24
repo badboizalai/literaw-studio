@@ -37,7 +37,7 @@ date:
 | (unit) | — | TC-UNIT-AIRT-005 | Đạt | `cargo test -p literaw-ai --test provider` (T-M02-06) |
 | (unit) | — | TC-UNIT-AIRT-006 | Đạt | `cargo test -p literaw-ai --test download` (T-M02-05) |
 | (unit) | — | TC-UNIT-AIRT-007 | Đạt: lock v1 dev và ví dụ v2 (hash placeholder được thay bằng giá trị giả) | `cargo test -p speclint --test models_v2` (T-M02-01) |
-| (unit) | — | TC-UNIT-AIRT-008 | … | … |
+| (unit) | 06, 13, 22 | TC-UNIT-AIRT-008 | Đạt (11 test Vitest, IPC giả lập) | `pnpm -C ui exec vitest run src/lib/ai` (T-M02-12) |
 | (perf) | — | TC-PERF-AIRT-001…004 (§2) | … | … |
 
 ## 2. Ngân sách

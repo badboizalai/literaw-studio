@@ -884,6 +884,12 @@
         "tooltip_short": "Running tasks and their progress.",
         "tooltip_long": "Counts background work such as exporting or folder scanning, with the progress of the latest update. When to use: While waiting for a batch export. Typical values: 0 when the app is idle. Watch out: Closing the app before a task ends may leave it unfinished.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "ai": {
+        "label": "AI status",
+        "tooltip_short": "The device running AI, and model download progress.",
+        "tooltip_long": "What it does: shows whether AI runs on the GPU or the CPU. When to check: AI is slower than usual. Effect: the CPU is slower than the GPU. Note: if the GPU failed, use Retry GPU in Settings.",
+        "guide_anchor": "13-ai-va-quyen-rieng-tu#chon-gpu-cho-ai"
       }
     },
     "panel": {
@@ -1584,7 +1590,14 @@
         "size": "Size: {size}",
         "download": "Download",
         "cancel": "Cancel",
-        "import_offline": "Import from offline pack"
+        "import_offline": "Import from offline pack",
+        "license_code": "Code license",
+        "license_weights": "Weights license",
+        "license_dataset": "Dataset license"
+      },
+      "purge_face_data": {
+        "title": "Delete face data?",
+        "body": "Analysis data stored by AI will be deleted. Original photos and edits are kept."
       }
     },
     "toast": {
@@ -1594,7 +1607,10 @@
       "preset_applied": "Preset {name} applied.",
       "undo": "Undone.",
       "export_done": "Export complete.",
-      "language_changed": "Language changed."
+      "language_changed": "Language changed.",
+      "ai_cpu_fallback": "AI is running on the CPU (slower) because the GPU failed.",
+      "ai_health_reset": "AI will try the GPU again on its next run.",
+      "ai_face_data_purged": "Analysis data deleted ({size})."
     },
     "warning": {
       "highlights_clipped": "Highlights are clipped and hard to recover. Try lowering Exposure or Highlights.",
@@ -1720,7 +1736,27 @@
           "tooltip_short": "Turn off all network access; use only models imported from an offline pack.",
           "tooltip_long": "What it does: the app makes no network calls, including model downloads. When to turn on: the PC has no Internet or needs stronger security. Effect: models must be imported from an offline pack. Note: features that need a missing model will report an error.",
           "guide_anchor": "13-ai-va-quyen-rieng-tu#che-do-ngoai-tuyen"
+        },
+        "retry_gpu": {
+          "label": "Retry GPU",
+          "tooltip_short": "Forget past GPU failures so AI tries the graphics card again.",
+          "tooltip_long": "What it does: forgets GPU setups that failed before. When to use: after a driver update. Effect: the next AI run tests the GPU again. Note: if the GPU still fails, AI runs on the CPU.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#chon-gpu-cho-ai"
+        },
+        "purge_face_data": {
+          "label": "Delete face data",
+          "tooltip_short": "Delete the face analysis data that AI stored on this PC.",
+          "tooltip_long": "What it does: deletes the cached AI results on this PC. When to use: on a shared PC or to free disk space. Effect: AI analyses again when needed. Note: originals and edits are not deleted.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#mo-hinh-ai"
         }
+      },
+      "ai_provider": {
+        "auto": "Auto",
+        "gpu": "GPU",
+        "cpu": "CPU"
+      },
+      "ai_adapter": {
+        "follow_pipeline": "Auto (same GPU as rendering)"
       }
     },
     "tooltip": {
