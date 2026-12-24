@@ -70,6 +70,7 @@ background, face_skin, neck, body_skin, hair, brow_l/r (gộp `brow` khi huấn 
 Rủi ro: thiếu người mẫu đa dạng (đặc biệt Monk cực trị), chi phí gán nhãn, câu hỏi backbone; giảm thiểu: đối tác studio, dữ liệu tổng hợp hỗ trợ (không thay thật), Track C (EasyPortrait chỉ pre-train nếu Legal đọc `license/en_us.pdf` và chấp nhận — 02 §8.2).
 
 ## B8. Câu hỏi mở (Track B)
+> Hoãn cùng Track B sang v1.1 (SPEC-M04 Q12, CHG-0052); xử lý khi mở spec v1.1, không chặn 1.0.
 - [ ] B-Q1 — Ngân sách gán nhãn & thuê GPU (PM) — trước S9
 - [ ] B-Q2 — Backbone init: Legal chấp nhận ImageNet-pretrain hay buộc random/self-supervised — trước B-2
 - [ ] B-Q3 — Trẻ vị thành niên: loại trừ hoàn toàn hay có giám hộ (Legal + PO)

@@ -68,8 +68,8 @@ flowchart LR
 - **Mô tả:** Lưới tile 512/stride 384; letterbox/unletterbox; loại hộp chạm biên tile; NMS toàn cục; batch động nếu model hỗ trợ (cờ từ lock io shape −1); hủy giữa batch.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-FACE-003 (proptest letterbox nghịch ≤ 1e-4; mặt tổng hợp đặt trên biên tile → đúng 1 hộp), TC-INT-FACE-003 (ảnh nhóm fixture tổng hợp)
-- **DoD:** [ ] hủy ≤ 200 ms giữa tile
-- **Trạng thái:** Todo
+- **DoD:** [x] hủy ≤ 200 ms giữa tile
+- **Trạng thái:** Done (PR #373)
 
 ## T-M03-06 — ROI xoay + landmark 2 lượt + thước đo (iod, face_w, pose) + face_id + quality
 - **Refs:** REQ-M03-04, REQ-M03-05, REQ-M03-06, REQ-M03-07, plan §2.4

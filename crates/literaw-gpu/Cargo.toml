@@ -37,5 +37,9 @@ harness = false
 name = "mega_curve"
 harness = false
 
+[[bench]]
+name = "detail"
+harness = false
+
 [lints]
 workspace = true
