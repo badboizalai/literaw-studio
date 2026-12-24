@@ -1,5 +1,6 @@
-//! SPEC-L01 — Phác thảo kiểu preset (Rust là nguồn — DEC-012; schemars sinh contracts/preset.schema.json). Status: Draft.
-//! Vị trí: crates/literaw-io/src/preset/{mod,file,resolve,library,pack,report}.rs
+//! SPEC-L01 — Phác thảo kiểu preset (Rust là nguồn — DEC-012; schemars sinh contracts/preset.schema.json). Status: Approved (CHG-0051).
+//! Vị trí: crates/literaw-preset/src/{file,rules,resolve,skin,library,assets,pack,report}.rs
+//! Loại Amount: `literaw_core::params::AmountRule` (CHG-007) — không định nghĩa lại ở đây.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -10,6 +11,7 @@ pub const PRESET_SCHEMA_VERSION: u32 = 1;
 pub const MAX_PRESET_BYTES: usize = 1 << 20; // 1 MiB (REQ-L01-14)
 pub const MAX_DEPTH: usize = 32;
 pub const MAX_LEAVES: usize = 4096;
+pub const MIN_PARAMS_SCHEMA_VERSION: u32 = 2; // = PARAMS_SCHEMA_VERSION của bản 1.0 (REQ-L01-14)
 
 /// Tệp `.literaw-preset.json` (REQ-L01-01).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -22,7 +24,7 @@ pub struct PresetFile {
     pub name: PresetName,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub description: Option<PresetName>,
     #[serde(default)] pub category: Category,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub tags: Vec<String>,      // snake_case → key preset.tag.<tag>
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub tags: Vec<String>,      // snake_case → key common.preset.tag.<tag>
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub context: Vec<String>,   // id Context Profile (L04)
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub avoid_context: Vec<String>,
     #[serde(default)] pub provenance: Provenance,
@@ -30,19 +32,20 @@ pub struct PresetFile {
     pub groups: Vec<PresetGroup>,                 // nhóm có trong preset (khớp các path của params)
     pub params_schema_version: u32,               // PARAMS_SCHEMA_VERSION (P02) lúc lưu
     pub params: serde_json::Value,                // overlay thưa (REQ-L01-02), validate theo P02 + lớp preset
-    #[serde(default)] pub skin_protect: u8,       // 0..=100 (REQ-L01-10)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skin_protect: Option<u8>,                 // 0..=100; None = không chạm (DEC-091, REQ-L01-10)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub retouch_recipe: Option<RetouchRecipe>,
     #[serde(default, skip_serializing_if = "PresetAssets::is_empty")] pub assets: PresetAssets,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub thumbnail: Option<String>, // đường dẫn tương đối trong pack
     #[serde(flatten)] pub extra: BTreeMap<String, serde_json::Value>, // trường lạ giữ nguyên (TC-UNIT-PRESET-006)
 }
 
-/// Preset hệ thống: `Key` (preset.builtin.<key>); user/pack: `Text` (nội dung người dùng — REQ-L01-23).
+/// Preset hệ thống: `Key` (preset.builtin.<id>); user/pack: `Text` (nội dung người dùng — REQ-L01-23).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, Type)]
 #[serde(untagged)]
 pub enum PresetName {
     Key { key: String },
-    Text { vi: String, #[serde(default)] en: Option<String>, #[serde(default)] zh: Option<String> },
+    Text { vi: String, #[serde(default)] en: Option<String> },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, JsonSchema, Type)]
@@ -58,22 +61,22 @@ impl PresetGroup {
     pub fn opt_in(self) -> bool { matches!(self, Self::Wb | Self::Retouch | Self::Optics | Self::CropAspect) }
 }
 
-/// Lớp preset của một lá (sinh từ `x-literaw.preset`) — REQ-L01-03.
+/// Lớp preset của một lá — bảng `rules.rs` theo contracts/amount-rules.md (REQ-L01-03).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum PresetClass { Yes, OptIn, Never }
 
-/// Loại Amount (mở rộng `AmountRule` của P02 — CHG-007 (REQ-P02-42), spec §9 Q1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum AmountKind { Lerp, LerpMired, LerpPoints, LerpPolar, Scale, Discrete, NoExtrapolate }
+/// Lớp và nhóm của một lá (JSON Pointer); `None` = lá chưa phân lớp (test TC-UNIT-PRESET-021 cấm).
+/// Lá `Never` có nhóm `None`.
+pub fn rule_of(path: &str) -> Option<(PresetClass, Option<PresetGroup>)> { unimplemented!() }
 
-/// WB trong overlay: tuyệt đối hoặc tương đối (REQ-L01-13).
+/// WB trong overlay: tuyệt đối hoặc tương đối (REQ-L01-13). `Relative` đứng trước: `untagged` thử theo thứ tự
+/// và mọi trường của `Absolute` đều tùy chọn.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum WbOverlay {
-    Absolute { #[serde(default)] mode: Option<String>, temp_k: Option<u16>, tint: Option<i16> },
     Relative { relative: WbRelative },
+    Absolute { #[serde(default)] mode: Option<String>, #[serde(default)] temp_k: Option<u16>, #[serde(default)] tint: Option<i16> },
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct WbRelative { pub temp_mired_delta: f32 /* −200..=200 */, pub tint_delta: i16 /* −150..=150 */ }
@@ -87,10 +90,9 @@ pub struct RetouchRecipe {
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, JsonSchema)]
 pub struct PresetAssets {
-    #[serde(default)] pub lut: Option<AssetRef>,           // `.cube`/Hald (P08)
-    #[serde(default)] pub leak_texture: Option<AssetRef>,  // png/jpg (SPEC-L03)
+    #[serde(default)] pub lut: Option<AssetRef>,           // chỉ `.cube` ở v1 (P08)
 }
-impl PresetAssets { pub fn is_empty(&self) -> bool { self.lut.is_none() && self.leak_texture.is_none() } }
+impl PresetAssets { pub fn is_empty(&self) -> bool { self.lut.is_none() } }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct AssetRef { pub file: String, pub sha256: String, #[serde(default)] pub input_space: Option<String>, pub license: String }
 
@@ -121,11 +123,11 @@ pub struct ApplyPlan {
     pub preset_hash: [u8; 32],                     // blake3(canonical preset)
     pub groups: Vec<PresetGroup>,
     pub a: BTreeMap<String /* JSON Pointer */, serde_json::Value>,
-    pub b: BTreeMap<String, serde_json::Value>,
+    pub b: BTreeMap<String, serde_json::Value>,    // WB tương đối đã giải, LUT asset đã đổi sang lut_id
 }
 
-/// P(t) cho mọi path của plan (REQ-L01-05/06). t ∈ [0, 2]. Tất định, không cấp phát theo thời gian/địa chỉ.
-pub fn resolve(plan: &ApplyPlan, t: f32, meta: &ParamMetaTable) -> Result<serde_json::Value /* merge patch */, ResolveError> { unimplemented!() }
+/// P(t) cho mọi path của plan (REQ-L01-05/06). t ∈ [0, 2]. Tất định; loại Amount/min/max/step từ `params_schema()`.
+pub fn resolve(plan: &ApplyPlan, t: f32) -> Result<serde_json::Value /* merge patch */, ResolveError> { unimplemented!() }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -153,9 +155,9 @@ pub struct PackManifest {
 }
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct PackFile { pub path: String, pub sha256: String, pub bytes: u64 }
-pub enum PackTrust { Verified { key_id: String }, Unverified }
+/// `Verified` chỉ khi `pack.sig` khớp khóa công khai của nhà phát hành nhúng trong ứng dụng (REQ-L01-21).
+pub enum PackTrust { Verified, Unverified }
 
-pub struct ParamMetaTable; // từ dev_param_catalog (P02) + lớp preset
 #[derive(Debug, thiserror::Error)]
 pub enum ResolveError { #[error("path {0} không có trong schema")] UnknownPath(String), #[error("kiểu sai tại {0}")] Type(String) }
 // Lỗi nạp/pack → IpcError E_PRESET_INVALID {reason, pointer} (key common.error.preset_invalid — DEC-011).

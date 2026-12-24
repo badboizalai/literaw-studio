@@ -37,7 +37,7 @@ date:
 | Golden preset đủ chuỗi | ΔE00 mean ≤ 0,15 · p95 ≤ 0,5 · SSIM ≥ 0,995 | | | |
 
 ## 3. Golden/Ảnh
-- Golden mới `golden/preset/` (R05_preset × Amount 50/100/150; skin_protect SYN-LOOK; preset kèm LUT) — người duyệt: ___
+- Golden mới `testdata/golden/preset/` (3 preset fixture × Amount 50/100/150; skin_protect SYN-LOOK; preset kèm LUT) — người duyệt: ___
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `09-preset-va-ngu-canh`  - [ ] bàn phím/NVDA/tương phản
@@ -46,8 +46,10 @@ date:
 - [ ] Điều 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12 liên quan đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- CHG-007 (P02 loại Amount, `look.skin_protect_scope`; P08 `color_stack`) và CHG đề xuất P02 `x-literaw.preset/group`: ___
-- DEC đề xuất L-1 (gốc Amount), L-4 (skin_protect scope), L-5 (retouch recipe), L-6 (WB tương đối): ___
+- Q1–Q9 đã chốt (CHG-0051).
+- CHG cộng thêm P02/P13 (cửa sổ gộp 3 s cho `source = preset`, `label_params` trong `ParamChange`/`ParamChangeLite`): chưa tạo — T-L01-01 soạn, phải duyệt trước T-L01-05.
+- `color_stack` ở N13 (T-P08-16) chưa có: AC-L01-06 phần Δh_ab chưa kiểm được.
+- Khóa công khai ký pack: chủ dự án cấp trước phát hành; tới lúc đó mọi pack hiện "không rõ nguồn".
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___
