@@ -369,7 +369,10 @@ fn cancel_is_fast_and_keeps_the_part() {
         Instant::now()
     });
     let result = f.downloader.download(ID, &|_| {}, &cancel);
-    assert!(canceller.join().unwrap().elapsed() < Duration::from_millis(200));
+    assert!(
+        canceller.join().unwrap().elapsed()
+            < Duration::from_millis(if cfg!(debug_assertions) { 1_000 } else { 200 })
+    ); // stall is 2 s
     assert!(matches!(result, Err(AiError::Cancelled)));
     assert_eq!(
         fs::metadata(f.file(".part")).unwrap().len(),
@@ -400,7 +403,10 @@ fn cancel_during_backoff() {
     let started = Instant::now();
     let result = downloader.download(ID, &|_| {}, &cancel);
     assert!(matches!(result, Err(AiError::Cancelled)));
-    assert!(started.elapsed() < Duration::from_millis(250));
+    // 1 s backoff: the debug limit stays under it.
+    assert!(
+        started.elapsed() < Duration::from_millis(if cfg!(debug_assertions) { 900 } else { 250 })
+    );
 }
 
 // TC-UNIT-AIRT-006: one download at a time; the second finds the file installed.

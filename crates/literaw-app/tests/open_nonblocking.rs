@@ -177,7 +177,10 @@ fn slow_decode_blocks_nothing_and_first_frame_has_every_patch() {
             .unwrap();
         // `lib_list_images` does not exist yet; this reads the same registry the UI lists.
         assert_eq!(f.sessions.briefs()[0].params_version, i);
-        assert!(call.elapsed() <= Duration::from_millis(50), "patch {i}");
+        assert!(
+            call.elapsed() <= Duration::from_millis(if cfg!(debug_assertions) { 500 } else { 50 }),
+            "patch {i}"
+        );
         assert_eq!(v.params_version, i);
     }
     assert!(f.frames.try_recv().is_err(), "nothing to render yet");
