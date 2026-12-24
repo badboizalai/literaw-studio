@@ -179,7 +179,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** `pnpm i18n:check` xanh + `cargo run -q -p speclint -- check specs docs` xanh
 - **DoD:** DoD chung; Legal ký ghi công; ADR (Opus review) và CHG gửi duyệt.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #392: key vi/en, tooltip, ADR-015 (đề xuất), CHG-0059/0060 (Review); chờ Legal ký ghi công V-P10-Q03 và Tech Lead duyệt CHG)
 
 ## T-P10-18 — Spike S-P10-1: xác minh hộp đen chuẩn hóa bán kính `R_n`/`R_n_vig` trên 5 ống kính thật
 - **Refs:** REQ-P10-03, REQ-P10-07, plan §2.2, §2.6, §6, DEC-057

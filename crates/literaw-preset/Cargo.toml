@@ -8,7 +8,15 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+literaw-core = { workspace = true }
 literaw-io = { workspace = true }
+schemars = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+specta = { workspace = true }
+
+[dev-dependencies]
+jsonschema = "0.66.1"
 
 [lints]
 workspace = true

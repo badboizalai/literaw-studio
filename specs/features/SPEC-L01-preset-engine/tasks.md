@@ -38,9 +38,9 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **Test trước:** TC-UNIT-PRESET-001 (round-trip Eq), TC-UNIT-PRESET-021 (mọi lá `params_schema()` có lớp + nhóm; path `never` không được ghi khi lưu)
 - **DoD:**
   - [ ] Code + test xanh; `gen-contracts` sạch; `tools/check-crate-graph.sh` xanh
-  - [ ] fmt, clippy -D warnings
-  - [ ] CHG đề xuất đã mở, ghi trong verification §6
-- **Trạng thái:** Todo
+  - [x] fmt, clippy -D warnings
+  - [x] CHG đề xuất đã mở, ghi trong verification §6
+- **Trạng thái:** Done (PR #381)
 
 ## T-L01-02 — Fixture PRESET-SET (40 hợp lệ + 60 hỏng) + test đỏ từ AC
 - **Refs:** AC-L01-01, AC-L01-02, AC-L01-03, AC-L01-05, AC-L01-07, AC-L01-08

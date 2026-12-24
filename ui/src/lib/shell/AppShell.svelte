@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import ExportDialog from "../export/ExportDialog.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
   import { commands } from "../ipc/bindings";
   import { unwrap } from "../ipc/client";
+  import ToastHost from "./hosts/ToastHost.svelte";
+  import { watchOpenPaths } from "./openPaths";
   import type { ModuleId } from "./registry/panels";
   import { createShortcutRegistry, DEFAULT_SHORTCUTS, isTextInput, type ShortcutAction } from "./registry/shortcuts";
   import TopBar from "./TopBar.svelte";
@@ -18,6 +21,8 @@
     visited.add(module);
     active = module;
   }
+
+  onMount(() => watchOpenPaths(select));
 
   // shortcut: exports the open images; use the library selection once it exists (SPEC-U02).
   let exporting = $state.raw<string[] | null>(null);
@@ -91,6 +96,7 @@
   <nav data-region="filmstrip" tabindex="-1" aria-label={t("common.shell.region.filmstrip")}></nav>
   <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}></footer>
 </div>
+<ToastHost />
 {#if exporting}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
 <style>
