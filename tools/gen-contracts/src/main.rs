@@ -40,6 +40,10 @@ fn export_to_root(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
         root.join("specs/features/SPEC-P12-export-encoders/contracts/export-settings.schema.json"),
         literaw_io::export::export_settings_schema_json(),
     )?;
+    fs::write(
+        root.join("specs/features/SPEC-L01-preset-engine/contracts/preset.schema.json"),
+        literaw_preset::preset_schema_json(),
+    )?;
     Ok(())
 }
 

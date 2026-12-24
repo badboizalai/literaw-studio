@@ -1714,6 +1714,7 @@ dependencies = [
  "literaw-app",
  "literaw-core",
  "literaw-io",
+ "literaw-preset",
  "serde",
  "serde_json",
  "specta",
@@ -3170,7 +3171,13 @@ version = "0.1.0"
 name = "literaw-preset"
 version = "0.1.0"
 dependencies = [
+ "jsonschema",
+ "literaw-core",
  "literaw-io",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "specta",
 ]
 
 [[package]]

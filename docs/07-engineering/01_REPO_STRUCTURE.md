@@ -73,6 +73,7 @@ flowchart TD
   gpu --> color
   raw --> rawsys[literaw-raw-sys]
   preset --> io
+  preset --> core
   io --> color
 ```
 - `literaw-core` định nghĩa **trait** `GpuBackend`, `InferenceBackend`, `RawDecoder` để test với mock (không cần GPU thật); implement ở crate tương ứng, lắp ráp ở `literaw-app`.

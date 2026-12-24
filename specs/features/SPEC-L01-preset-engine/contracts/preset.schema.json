@@ -1,97 +1,457 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://literaw.app/schema/preset/1.json",
-  "title": "LiteRAW preset v1 (SPEC-L01)",
-  "description": "Hợp đồng Approved (CHG-0051). Bản thật sinh từ Rust (schemars, DEC-012) và CI so diff. params là overlay thưa của DevelopParams (SPEC-P02): path vắng = không chạm.",
-  "type": "object",
-  "required": ["schema_version", "id", "version", "name", "amount_default", "groups", "params_schema_version", "params"],
-  "properties": {
-    "$schema": { "type": "string", "const": "https://literaw.app/schema/preset/1.json" },
-    "schema_version": { "const": 1 },
-    "id": { "type": "string", "pattern": "^[a-z0-9_]{1,64}$" },
-    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
-    "name": { "$ref": "#/$defs/name" },
-    "description": { "$ref": "#/$defs/name" },
-    "category": { "enum": ["general", "portrait", "wedding", "graduation", "travel", "street", "film", "bw", "food", "product", "night", "traditional"], "default": "general" },
-    "tags": { "type": "array", "maxItems": 16, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" } },
-    "context": { "type": "array", "maxItems": 15, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" } },
-    "avoid_context": { "type": "array", "maxItems": 15, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" } },
-    "provenance": { "$ref": "#/$defs/provenance" },
-    "amount_default": { "type": "integer", "minimum": 0, "maximum": 100 },
-    "groups": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["tone", "color", "look", "detail", "effects", "wb", "retouch", "optics", "crop_aspect"] } },
-    "params_schema_version": { "type": "integer", "minimum": 2 },
-    "params": {
-      "type": "object",
-      "description": "Overlay thưa theo https://literaw.app/schema/params/<params_schema_version>.json; validate bổ sung: chỉ path lớp yes/opt_in (contracts/amount-rules.md); wb có thể dạng {relative:{temp_mired_delta,tint_delta}}."
-    },
-    "skin_protect": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Vắng = không chạm (DEC-091, REQ-L01-10)." },
-    "retouch_recipe": {
-      "type": "object", "additionalProperties": false, "required": ["level"],
-      "properties": {
-        "level": { "type": "integer", "minimum": 0, "maximum": 3 },
-        "skin_tone": { "enum": ["keep", "cool_white", "warm_white", "cream", "honey"] },
-        "skin_tone_amount": { "type": "integer", "minimum": 0, "maximum": 100 }
-      }
-    },
-    "assets": {
-      "type": "object", "additionalProperties": false,
-      "properties": { "lut": { "$ref": "#/$defs/asset" } }
-    },
-    "thumbnail": { "type": "string", "pattern": "^[A-Za-z0-9_./-]{1,128}$" }
-  },
-  "additionalProperties": true,
   "$defs": {
-    "name": {
-      "oneOf": [
-        { "type": "object", "required": ["key"], "additionalProperties": false, "properties": { "key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$" } } },
-        { "type": "object", "required": ["vi"], "additionalProperties": false,
-          "properties": { "vi": { "type": "string", "minLength": 1, "maxLength": 80 }, "en": { "type": "string", "maxLength": 80 } } }
-      ]
-    },
-    "asset": {
-      "type": "object", "required": ["file", "sha256", "license"], "additionalProperties": false,
+    "AssetRef": {
+      "additionalProperties": false,
       "properties": {
-        "file": { "type": "string", "pattern": "^[A-Za-z0-9_./-]{1,128}$" },
-        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "input_space": { "enum": ["display_srgb", "display_rec709_g24", "scene_log_literaw"], "default": "display_srgb" },
-        "license": { "type": "string", "minLength": 2, "maxLength": 64 }
-      }
+        "file": {
+          "pattern": "^[A-Za-z0-9_./-]{1,128}$",
+          "type": "string"
+        },
+        "input_space": {
+          "enum": [
+            "display_srgb",
+            "display_rec709_g24",
+            "scene_log_literaw"
+          ],
+          "type": "string"
+        },
+        "license": {
+          "maxLength": 64,
+          "minLength": 2,
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "sha256",
+        "license"
+      ],
+      "type": "object"
     },
-    "provenance": {
-      "type": "object", "additionalProperties": false,
+    "Category": {
+      "enum": [
+        "general",
+        "portrait",
+        "wedding",
+        "graduation",
+        "travel",
+        "street",
+        "film",
+        "bw",
+        "food",
+        "product",
+        "night",
+        "traditional"
+      ],
+      "type": "string"
+    },
+    "PresetAssets": {
+      "additionalProperties": false,
       "properties": {
-        "source": { "enum": ["user", "internal", "research", "import_xmp", "pack"] },
-        "urls": { "type": "array", "items": { "type": "string", "format": "uri" }, "maxItems": 16 },
-        "collected": { "type": "string", "format": "date" },
-        "derived_from": { "type": "string", "maxLength": 64 },
-        "verified_from_source": { "type": "boolean" },
-        "unsourced_fields": { "type": "array", "items": { "type": "string" } },
-        "dropped_fields": { "type": "array", "items": { "type": "string" } },
-        "confidence": { "enum": ["high", "medium", "low"] },
-        "curator": { "type": "string", "maxLength": 64 },
-        "bap_report": { "type": "string", "maxLength": 64 },
-        "experimental": { "type": "boolean" }
-      }
+        "lut": {
+          "$ref": "#/$defs/AssetRef",
+          "description": "`.cube` only in v1 (SPEC-P08)."
+        }
+      },
+      "type": "object"
+    },
+    "PresetGroup": {
+      "enum": [
+        "tone",
+        "color",
+        "look",
+        "detail",
+        "effects",
+        "wb",
+        "retouch",
+        "optics",
+        "crop_aspect"
+      ],
+      "type": "string"
+    },
+    "PresetName": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "key"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "en": {
+              "maxLength": 80,
+              "type": "string"
+            },
+            "vi": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "vi"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "System presets use `Key` (`preset.builtin.<id>`); user/pack presets use `Text` (REQ-L01-23)."
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "description": "Where a preset comes from (Concept §4.4 (1), BR-036).",
+      "properties": {
+        "bap_report": {
+          "description": "Short BAP report id (SPEC-L04).",
+          "maxLength": 64,
+          "type": "string"
+        },
+        "collected": {
+          "description": "ISO date",
+          "format": "date",
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "type": "string"
+        },
+        "curator": {
+          "maxLength": 64,
+          "type": "string"
+        },
+        "derived_from": {
+          "description": "Id in `presets_vn.json` / `presets_cn.json`.",
+          "maxLength": 64,
+          "type": "string"
+        },
+        "dropped_fields": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "experimental": {
+          "default": false,
+          "description": "Shows the \"Experimental\" label (BR-036).",
+          "type": "boolean"
+        },
+        "source": {
+          "$ref": "#/$defs/ProvenanceSource",
+          "default": "user"
+        },
+        "unsourced_fields": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "urls": {
+          "default": [],
+          "items": {
+            "format": "uri",
+            "type": "string"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "verified_from_source": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "ProvenanceSource": {
+      "enum": [
+        "user",
+        "internal",
+        "research",
+        "import_xmp",
+        "pack"
+      ],
+      "type": "string"
+    },
+    "RetouchRecipe": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "format": "uint8",
+          "maximum": 3,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "skin_tone": {
+          "description": "SPEC-R03",
+          "enum": [
+            "keep",
+            "cool_white",
+            "warm_white",
+            "cream",
+            "honey"
+          ],
+          "type": "string"
+        },
+        "skin_tone_amount": {
+          "format": "uint8",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "level"
+      ],
+      "type": "object"
     }
   },
-  "examples": [{
-    "$schema": "https://literaw.app/schema/preset/1.json",
-    "schema_version": 1, "id": "vn_kem_01", "version": "1.0.0",
-    "name": { "key": "preset.builtin.vn_kem_01" },
-    "category": "portrait", "tags": ["warm", "cream"],
-    "context": ["wedding", "prewedding", "graduation"], "avoid_context": ["food"],
-    "provenance": { "source": "research", "derived_from": "vn-kem-01", "verified_from_source": false, "confidence": "medium", "experimental": true },
-    "amount_default": 80, "groups": ["tone", "color", "effects", "wb"], "params_schema_version": 2,
-    "params": {
-      "wb": { "relative": { "temp_mired_delta": -24, "tint_delta": 5 } },
-      "exposure": { "ev": 0.2 },
-      "tone": { "contrast": -20, "highlights": -40, "shadows": 25, "whites": -10, "blacks": 20 },
-      "curve": { "rgb": [[0, 0.0588], [0.251, 0.2745], [0.7529, 0.7843], [1, 0.9804]] },
-      "hsl": { "orange": { "h": 0, "s": -15, "l": 15 }, "yellow": { "s": -20 } },
-      "grading": { "shadows": { "h": 30, "s": 10 }, "highlights": { "h": 50, "s": 12 }, "balance": 0 },
-      "presence": { "clarity": -10 },
-      "effects": { "grain": { "amount": 10 } }
+  "$id": "https://literaw.app/schema/preset/1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "examples": [
+    {
+      "$schema": "https://literaw.app/schema/preset/1.json",
+      "amount_default": 80,
+      "avoid_context": [
+        "food"
+      ],
+      "category": "portrait",
+      "context": [
+        "wedding",
+        "prewedding",
+        "graduation"
+      ],
+      "groups": [
+        "tone",
+        "color",
+        "effects",
+        "wb"
+      ],
+      "id": "vn_kem_01",
+      "name": {
+        "key": "preset.builtin.vn_kem_01"
+      },
+      "params": {
+        "curve": {
+          "rgb": [
+            [
+              0,
+              0.0588
+            ],
+            [
+              0.251,
+              0.2745
+            ],
+            [
+              0.7529,
+              0.7843
+            ],
+            [
+              1,
+              0.9804
+            ]
+          ]
+        },
+        "effects": {
+          "grain": {
+            "amount": 10
+          }
+        },
+        "exposure": {
+          "ev": 0.2
+        },
+        "grading": {
+          "balance": 0,
+          "highlights": {
+            "h": 50,
+            "s": 12
+          },
+          "shadows": {
+            "h": 30,
+            "s": 10
+          }
+        },
+        "hsl": {
+          "orange": {
+            "h": 0,
+            "l": 15,
+            "s": -15
+          },
+          "yellow": {
+            "s": -20
+          }
+        },
+        "presence": {
+          "clarity": -10
+        },
+        "tone": {
+          "blacks": 20,
+          "contrast": -20,
+          "highlights": -40,
+          "shadows": 25,
+          "whites": -10
+        },
+        "wb": {
+          "relative": {
+            "temp_mired_delta": -24,
+            "tint_delta": 5
+          }
+        }
+      },
+      "params_schema_version": 2,
+      "provenance": {
+        "confidence": "medium",
+        "derived_from": "vn-kem-01",
+        "experimental": true,
+        "source": "research",
+        "verified_from_source": false
+      },
+      "schema_version": 1,
+      "skin_protect": 60,
+      "tags": [
+        "warm",
+        "cream"
+      ],
+      "version": "1.0.0"
+    }
+  ],
+  "properties": {
+    "$schema": {
+      "const": "https://literaw.app/schema/preset/1.json",
+      "type": "string"
     },
-    "skin_protect": 60
-  }]
+    "amount_default": {
+      "format": "uint8",
+      "maximum": 100,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "assets": {
+      "$ref": "#/$defs/PresetAssets"
+    },
+    "avoid_context": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$",
+        "type": "string"
+      },
+      "maxItems": 15,
+      "type": "array"
+    },
+    "category": {
+      "$ref": "#/$defs/Category",
+      "default": "general"
+    },
+    "context": {
+      "description": "Context Profile ids (SPEC-L04).",
+      "items": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$",
+        "type": "string"
+      },
+      "maxItems": 15,
+      "type": "array"
+    },
+    "description": {
+      "$ref": "#/$defs/PresetName"
+    },
+    "groups": {
+      "items": {
+        "$ref": "#/$defs/PresetGroup"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "id": {
+      "description": "system: `vn_kem_01`; user: `u_` + 16 hex; xmp: `x_` + 16 hex.",
+      "pattern": "^[a-z0-9_]{1,64}$",
+      "type": "string"
+    },
+    "name": {
+      "$ref": "#/$defs/PresetName"
+    },
+    "params": {
+      "description": "Sparse overlay of `DevelopParams`: an absent path is not touched (REQ-L01-02).",
+      "type": "object"
+    },
+    "params_schema_version": {
+      "description": "`PARAMS_SCHEMA_VERSION` (SPEC-P02) at save time.",
+      "format": "uint32",
+      "minimum": 2,
+      "type": "integer"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance",
+      "default": {
+        "dropped_fields": [],
+        "experimental": false,
+        "source": "user",
+        "unsourced_fields": [],
+        "urls": [],
+        "verified_from_source": false
+      }
+    },
+    "retouch_recipe": {
+      "$ref": "#/$defs/RetouchRecipe"
+    },
+    "schema_version": {
+      "const": 1,
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "skin_protect": {
+      "description": "Absent = not touched (DEC-091, REQ-L01-10).",
+      "format": "uint8",
+      "maximum": 100,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "tags": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$",
+        "type": "string"
+      },
+      "maxItems": 16,
+      "type": "array"
+    },
+    "thumbnail": {
+      "description": "Path relative to the pack.",
+      "pattern": "^[A-Za-z0-9_./-]{1,128}$",
+      "type": "string"
+    },
+    "version": {
+      "description": "semver",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "version",
+    "name",
+    "amount_default",
+    "groups",
+    "params_schema_version",
+    "params"
+  ],
+  "title": "LiteRAW preset v1 (SPEC-L01)",
+  "type": "object"
 }
