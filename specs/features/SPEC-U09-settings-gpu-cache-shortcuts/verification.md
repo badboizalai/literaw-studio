@@ -11,7 +11,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-U09-01 | REQ-U09-01, -02 | TC-UNIT-SET-001, TC-INT-SET-001 | Chưa chạy | |
+| AC-U09-01 | REQ-U09-01, -02 | TC-UNIT-SET-001, TC-INT-SET-001 | Một phần | TC-UNIT-SET-001 đạt (`cargo test -p literaw-core --test settings_migrate`, 5/5, T-U09-01); TC-INT-SET-001 (kill 200 lần) thuộc T-U09-02 |
 | AC-U09-02 | REQ-U09-03 | TC-UNIT-SET-002 | Chưa chạy | |
 | AC-U09-03 | REQ-U09-04, -05 | TC-E2E-SET-001, TC-E2E-019 | Chưa chạy | |
 | AC-U09-04 | REQ-U09-06 | TC-UNIT-SET-003 | Chưa chạy | |

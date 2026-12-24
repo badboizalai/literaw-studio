@@ -37,6 +37,10 @@ name = "cache"
 harness = false
 
 [[bench]]
+name = "mask_refine"
+harness = false
+
+[[bench]]
 name = "mask_stroke"
 harness = false
 

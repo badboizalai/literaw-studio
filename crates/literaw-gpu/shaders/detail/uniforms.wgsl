@@ -13,8 +13,7 @@ struct DenoiseParams {
     level_noise: f32,      // 92
     scale: u32,            // 96
     dilation: u32,         // 100
-    _pad0: u32,            // 104
-    _pad1: u32,            // 108
+    h_chroma_coarse: vec2<f32>, // 104
 };
 
 struct SharpenParams {

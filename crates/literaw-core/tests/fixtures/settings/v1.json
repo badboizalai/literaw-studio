@@ -1,0 +1,7 @@
+{"schema_version":1,"locale":"vi","theme":"auto","ui_level":"basic",
+ "tooltip":{"enabled":false,"delay_ms":450,"detail_level":"rich"},
+ "paths":{"export_default":"","models_dir":null,"cache_dir":null,"cache_max_gb":5},
+ "performance":{"gpu_adapter":"10de:2684:0","ai_provider":"cpu","max_sessions":2,"preview_quality":"low"},
+ "color":{"work_space":"prophoto","monitor_profile":"auto","default_output":"srgb"},
+ "export":{"quality":92,"sharpen_for":"screen","embed_icc":true,"strip_gps":true},
+ "privacy":{"telemetry":false,"crash_reports":false,"consent_version":null}}

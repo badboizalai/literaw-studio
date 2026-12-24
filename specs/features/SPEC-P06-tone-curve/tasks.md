@@ -149,7 +149,7 @@ status: Active
 - **Routing:** model=opus · effort=high · agent=spec-writer + reviewer (Imaging duyệt thẩm mỹ)
 - **Test trước:** kịch bản đo (10 ảnh G7 + preset `presets_vn.json`/`presets_cn.json`, 3 người chấm mù)
 - **DoD:** DoD chung + báo cáo spike.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #387) — công cụ `spikes/curve-tuning` và báo cáo số liệu xong (`verification.md` §3); còn chấm mù 3 người trên 10 ảnh trung tính (repo chưa có G7) và Imaging ký trước khi đóng băng λ, b, thứ tự.
 
 ## T-P06-15 — CHG đề xuất cho P02 (5 key i18n parametric) + danh mục TC QA + Verification + RTM
 - **Refs:** Q-P06-03, mọi AC-P06-*

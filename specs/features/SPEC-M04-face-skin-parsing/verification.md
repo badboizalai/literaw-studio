@@ -32,7 +32,8 @@ date:
 | AC-M04-10 | 15 | TC-GOLD-PARSE-006 | … | … |
 | AC-M04-11 | 16, 17 | TC-INT-PARSE-006 | … | … |
 | AC-M04-12 | 18 | TC-INT-PARSE-007 | … | … |
-| (unit/e2e) | — | TC-UNIT-PARSE-003…008, TC-E2E-PARSE-001 | … | … |
+| (unit) | 05, 06 | TC-UNIT-PARSE-004 | Đạt (CPU) | T-M04-02, `crates/literaw-core/tests/mask_joint_bilateral.rs`: từng plane ≤ 1e-6 so `JointBilateral`; guide hằng = Gauss; mask hằng giữ nguyên; tile + halo bit-identical; lưới 1/4 so với đầy đủ: xem §8 |
+| (unit/e2e) | — | TC-UNIT-PARSE-003, 005…008, TC-E2E-PARSE-001 | … | … |
 
 ## 2. Hiệu năng (p95, ms; `A03` không gồm M03)
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
@@ -95,6 +96,8 @@ Lặp bảng cho Reduced và Basic nếu ship. Lát cắt báo cáo: ngược s�
 
 ## 8. Vấn đề tồn đọng & ngoại lệ
 - Q1–Q13 đã đóng ở spec §9 (CHG-0052). Còn theo dõi: xác nhận Multiclass (Q1), approval dataset Segmenter, số đo GPU/VRAM (Q3), bộ eval (Q6). NFR-034 không áp cho mask AI (DEC-033).
+- T-M04-02, bench `mask_refine` (5 plane 4096×2731, r = 32/24, 8 luồng, Ryzen 9 9950X3D, WSL2; trung bình Criterion 20 mẫu, máy có tải khác): mask dạng chân dung tổng hợp 315 ms, xấu nhất (không vùng phẳng) 774 ms; ngân sách 900 ms. Chưa đo trên CPU Tier B và chưa có p95 → T-M04-13.
+- **Câu hỏi mở (T-M04-02, Imaging):** ΔIoU ≤ 0,005 giữa lưới 1/4 và tính đầy đủ hiểu hai chiều hay chỉ "không kém hơn"? Ảnh tổng hợp, IoU so biên thật: r = 8 (mặt 400 px) lệch ≤ 0,003; ở sàn r = 4 (mặt 200 px) lưới 1/4 **cao hơn** 0,018 (biên guide yếu) và 0,025 (biên rõ), vì bước nâng của plan §2.6 dùng σ_s = 1 px lưới = 4 px mask, lớn hơn σ_s = 2 px của bản đầy đủ. Test đang kiểm hai chiều ở r = 8 và "không kém hơn" ở r = 4. Muốn hai chiều ở mọi r thì cần CHG cho plan §2.6 (vd. mặt nhỏ chạy thẳng ở mask res).
 
 ## 9. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  PO: ___  AI Eng: ___  Imaging: ___  Legal: ___

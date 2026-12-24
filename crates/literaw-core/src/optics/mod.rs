@@ -7,6 +7,7 @@ pub mod db;
 pub mod interp;
 mod matcher;
 pub mod models;
+pub mod resolve;
 
 pub const OPTICS_IMPL: &str = "opt-v1.0";
 

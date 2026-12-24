@@ -44,6 +44,12 @@ fn export_to_root(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
         root.join("specs/features/SPEC-L01-preset-engine/contracts/preset.schema.json"),
         literaw_preset::preset_schema_json(),
     )?;
+    fs::write(
+        root.join(
+            "specs/features/SPEC-U09-settings-gpu-cache-shortcuts/contracts/settings.schema.json",
+        ),
+        literaw_core::settings::settings_schema_json(),
+    )?;
     Ok(())
 }
 

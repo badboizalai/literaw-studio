@@ -99,7 +99,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-004 (đủ chuỗi curve+HSL+grading), TC-GOLD-CG-001 (banding)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #382)
 
 ## T-P07-10 — IPC `dev_color_sample` (đọc cache N08 + N09 CPU, map view→source)
 - **Refs:** REQ-P07-10, AC-P07-07

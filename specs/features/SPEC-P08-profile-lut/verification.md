@@ -15,10 +15,10 @@ date:
 | AC-P08-04 | REQ-P08-06, -07 | TC-UNIT-PRF-004 | Đạt (4/4 `look_encode`, Linux cục bộ) | `cargo test -p literaw-core --test look_encode` |
 | AC-P08-05 | REQ-P08-08 | TC-UNIT-PRF-005 | Chưa chạy | |
 | AC-P08-06 | REQ-P08-09 | TC-UNIT-PRF-006 | Đạt (5/5 `skin_protect`, Linux cục bộ; GPU parity ≤ 1e-5 chạy khi có adapter wgpu) | `cargo test -p literaw-color --test skin_protect` |
-| AC-P08-07 | REQ-P08-10 | TC-GOLD-PRF-001 | Chưa chạy | |
+| AC-P08-07 | REQ-P08-10 | TC-GOLD-PRF-001 | Đạt một phần (45 mảng da tổng hợp thay G3; SYN-LOOK: Δh trung bình 10,8° → 4,1° @60 → 0,5° @100, mọi mảng ≤ 8° @60, mảng w ≥ 0,99 ≤ 1° @100; nền bit-identical; chưa có G3 + mask da; xem §6) | `cargo test -p literaw-testkit --test look_golden` |
 | AC-P08-08 | REQ-P08-11, -12 | TC-INT-PRF-001 | Đạt một phần (resolver T-P08-10: passthrough + JSON Pointer thiếu; event `path` chờ CHG-0048) | `cargo test -p literaw-core --test look_resolve` 4/4 |
 | AC-P08-09 | REQ-P08-13 | TC-INT-PRF-002 | Đạt (thư viện, T-P08-09); IPC cube đạt (T-P08-12); Hald chờ T-P08-11 | `cargo test -p literaw-core --test lut_library` 2/2; `cargo test -p literaw-app --test look_ipc` 3/3 |
-| AC-P08-10 | REQ-P08-15, -16 | TC-INT-PIPE-006, TC-INT-PIPE-019, TC-GOLD-PRF-002 | Đạt một phần (T-P08-08, chart tổng hợp, llvmpipe: MT-1 mean ≤ 0,021, p95 ≤ 0,095, max 0,71; NaN/±Inf hữu hạn; G1/G2/G4/G7, dgpu/igpu và golden chờ T-P08-13) | `cargo test -p literaw-gpu --test look_parity` 6/6 |
+| AC-P08-10 | REQ-P08-15, -16 | TC-INT-PIPE-006, TC-INT-PIPE-019, TC-GOLD-PRF-002 | Đạt một phần (T-P08-08, chart tổng hợp, llvmpipe: MT-1 mean ≤ 0,021, p95 ≤ 0,095, max 0,71; NaN/±Inf hữu hạn; T-P08-13: hồi quy golden LUT-SET, đồng nhất ≤ 0,2, không LUT bit-identical, TC-INT-PIPE-019; còn chờ colour-science, G1/G2/G4/G7 thật, dgpu/igpu, SYN-CC so baseline P04) | `cargo test -p literaw-gpu --test look_parity` 6/6; `cargo test -p literaw-testkit --test look_golden` 4/4 (1 ignored) |
 | AC-P08-11 | REQ-P08-17 | TC-PERF-PRF-001 | Chưa chạy | |
 | AC-P08-12 | REQ-P08-30 | TC-GOLD-PRF-001 (mở rộng `color_stack`), TC-UNIT-PARAM-008, TC-UNIT-PRF-008 | Chưa chạy | |
 | (contract) | uniform layout | TC-UNIT-PRF-007 | Đạt (3/3 `look_layout`, Linux cục bộ; schema `LutRecord` chưa so với contract) | `cargo test -p literaw-gpu --test look_layout` |
@@ -48,6 +48,7 @@ date:
 - Theo dõi thực thi / CHG tiếp theo: (1) CHG nhỏ mở rộng `DegradeReason::LutMissing` + `path?: Option<String>` vào SPEC-F04 trước T-P08-10; (2) Spike S-P08-1 đo ΔE resample 129→65 & VRAM; (3) CHG đồng bộ `SkinBand` v1 (P05) → `protect_weight` (DEC-058) sau hiệu chỉnh `IMP-COL-008`, cùng `03_COLOR_SCIENCE` §4 / `IMP-COL-004` / `05_API_CONTRACTS.md` §8 (T-P08-15).
 - Parity N13 (T-P08-08): ngưỡng 1e-5/kênh áp cho phép tra LUT (REQ-P08-05) và cho cả N13 với một LUT, đo ở hiển thị tuyến tính (max 1,5e-6). Chuỗi hai LUT khác `input_space` lệch tới 2,8e-4 ở vài pixel vì mã hóa lại kênh ≈ 0 sang γ 2,4/log khuếch đại sai số làm tròn f32; ở đó cổng là MT-1 (REQ-P08-15), đo max 0,26.
 - Contract `look_uniforms.wgsl` (T-P08-08): bản cũ gọi `look_apply` hai lần, tức Amount áp từng LUT, trái REQ-P08-11 và plan §2.8. Bản mới đặt cả hai LUT trong một bind group và áp Amount/skin một lần cho cả chuỗi; `lut1d` có thêm 6 số đầu là miền của shaper (plan §2.5). `spec.md` không đổi.
+- Golden N13 (T-P08-13): (1) Cổng Δh ≤ 8° @60 phụ thuộc độ mạnh của look; spec không định lượng "teal-orange mạnh". SYN-LOOK hiện tại dịch hue da tối đa 22,5° khi P = 0 (@60: max 7,2°). Cùng công thức, mạnh hơn: max 32° → 9,3° @60; mạnh gấp đôi: max 118° → 21° @60 (không đạt). Imaging cần xác nhận mức này. (2) Test golden đặt ở `literaw-testkit` (không có crate `literaw-golden`, CHG-0028). (3) `tc_gold_prf_002_colour_science` đang `ignore`: `tools/ref/colour_lut.py` chưa chạy lần nào (môi trường worker không cho tải colour-science). (4) Quan sát: LUT HDR ra > 1 đi qua giải mã DRT (kẹp ở không gian inset) có thể cho kênh khác âm (đỏ 1,35 → lục working ≈ −2,5); hữu hạn, cần Imaging xem.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  Legal: ___  PM: ___

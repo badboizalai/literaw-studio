@@ -391,6 +391,12 @@
 | `context.profile.select` | Ngữ cảnh chụp | Chọn loại ảnh: chân dung, cưới, kỷ yếu... để gợi ý đúng tông. | Hồ sơ ngữ cảnh gợi ý preset, mức làm mịn, tỉ lệ cắt phù hợp. Khi nào dùng: Bắt đầu một buổi chụp mới. Giá trị thường dùng: Cưới phóng sự: tự nhiên; kỷ yếu: sáng, mịn; street: film. Lưu ý: Gợi ý chỉ là điểm xuất phát, bạn có thể đổi. | Shooting context | Pick portrait, wedding, yearbook... for suited suggestions. | A context profile suggests presets, smoothing level and crop ratio. When to use: Starting a new shoot. Typical values: Documentary wedding: natural; yearbook: bright, smooth; street: film. Watch out: Suggestions are only starting points; you can change them. | `09-preset-va-ngu-canh#preset` |  |  |
 | `context.profile.auto_detect` | Tự nhận ngữ cảnh | Máy tự đoán loại ảnh từ nội dung. | Phân loại ảnh chân dung, phong cảnh, ẩm thực... Khi nào dùng: Thư viện lẫn nhiều thể loại. Giá trị thường dùng: Bật mặc định. Lưu ý: Có thể đoán sai; chọn lại bằng tay. | Auto-detect context | Guesses the photo type from content. | Classifies portrait, landscape, food, etc. When to use: Mixed-genre libraries. Typical values: On by default. Watch out: Can guess wrong; pick manually. | `09-preset-va-ngu-canh#preset` |  |  |
 
+## library.status
+
+| Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
+|---|---|---|---|---|---|---|---|---|---|
+| `library.status.offline` | Thư mục ngoại tuyến | Mất kết nối hoặc quyền đọc; chỉ xem ảnh đã lưu đệm. | Ứng dụng không đọc được thư mục vì ổ đã rút, mất mạng hoặc hết quyền. Khi nào dùng: Kiểm tra lại ổ, mạng hoặc quyền rồi bấm Làm mới. Giá trị thường dùng: Cắm lại ổ, nhấn F5. Lưu ý: Khi ngoại tuyến không chấm sao hay gắn cờ được. | Folder offline | Drive or permission lost; only cached photos are shown. | The app cannot read this folder: the drive was removed, the network dropped or access was revoked. When to use: Check the cable, network or permission, then press Refresh. Typical values: Reconnect the drive, press F5. Watch out: You cannot rate or flag while offline. | `02-thu-vien-va-chon-anh#thu-vien` |  |  |
+
 ## library.rating
 
 | Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |

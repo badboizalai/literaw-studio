@@ -132,15 +132,7 @@ fn auto_match_rates_on_real_raw() {
                 continue;
             }
         };
-        let query = ExifLensQuery {
-            cam_maker: meta.make,
-            cam_model: meta.model,
-            lens_model: meta.lens.and_then(|l| l.model),
-            focal_mm: meta.exposure.focal_mm.map(f64::from),
-            focal35_mm: meta.exposure.focal_35mm.map(f64::from),
-            aperture: meta.exposure.f_number.map(f64::from),
-            distance_m: None,
-        };
+        let query = ExifLensQuery::from(&meta);
         let got = db.find(&query).map(|m| m.profile_id);
         let right = got.as_ref() == Some(&expected);
         *total += 1;

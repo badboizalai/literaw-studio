@@ -172,17 +172,8 @@ pub struct ViewCrop {
 #[must_use]
 #[allow(clippy::cast_possible_truncation)] // the IPC contract is f32
 pub fn geom_view_map(geometry: &Geometry, source: &SourceFrame) -> ([f32; 9], ViewCrop) {
-    let user = Orientation::rotate_cw(u8::try_from(geometry.rotate / 90).unwrap_or(0));
-    let user = if geometry.flip_h {
-        Orientation::flip_h().compose(user)
-    } else {
-        user
-    };
     let (w, h) = source.size;
-    let o_size = if user
-        .compose(Orientation::from_exif(source.exif))
-        .swaps_axes()
-    {
+    let o_size = if Orientation::of_image(geometry, source.exif).swaps_axes() {
         (h, w)
     } else {
         (w, h)

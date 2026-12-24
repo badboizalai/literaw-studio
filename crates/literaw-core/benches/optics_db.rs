@@ -1,11 +1,11 @@
 //! SPEC-P10 TC-PERF-GEO-001 (REQ-P10-19, AC-P10-12): nạp DB lensfun ≤ 300 ms (lười, nền),
 //! tìm profile ≤ 5 ms sau khi DB đã nạp. Ngân sách SPEC-P10 §5, đo bằng criterion.
-//! shortcut: DB là XML tổng hợp ~400 lens (không có DB lensfun thật trong repo; T-P10-17 mới ghi
-//! công DB); nâng khi có tệp DB thật ở `resources/lensfun-db/`.
+//! Nạp đo cả DB đi kèm app (`resources/lensfun-db/`) lẫn XML tổng hợp ~400 lens.
 #![allow(clippy::expect_used, clippy::cast_precision_loss)] // bench only
 
 use std::fmt::Write as _;
 use std::hint::black_box;
+use std::path::Path;
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use literaw_core::optics::ExifLensQuery;
@@ -45,6 +45,17 @@ fn bench_db(c: &mut Criterion) {
     });
 }
 
+fn bench_load_shipped(c: &mut Criterion) {
+    let dirs = [Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources/lensfun-db")];
+    c.bench_function("optics_db_load_shipped", |b| {
+        b.iter(|| {
+            let (db, errors) = LensDb::load(black_box(&dirs));
+            assert!(errors.is_empty() && !db.profiles().is_empty());
+            db
+        });
+    });
+}
+
 fn bench_find(c: &mut Criterion) {
     let db = LensDb::parse(synthetic_db().as_bytes()).expect("parse");
     let query = ExifLensQuery {
@@ -61,5 +72,5 @@ fn bench_find(c: &mut Criterion) {
     });
 }
 
-criterion_group!(benches, bench_db, bench_find);
+criterion_group!(benches, bench_db, bench_load_shipped, bench_find);
 criterion_main!(benches);

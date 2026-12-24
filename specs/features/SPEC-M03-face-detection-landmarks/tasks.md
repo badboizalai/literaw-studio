@@ -79,7 +79,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-FACE-004 (affine proptest; dấu roll trên mặt tổng hợp xoay ±30°; face_id ổn định; cờ too_small/cut_by_frame)
 - **DoD:** [ ] parity với TFLite reference từng tầng (ROI, landmark) trên bộ parity F03: NME ≤ 0,5% IOD
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #379); DoD parity trên model thật chưa chạy, xem verification.md §7
 
 ## T-M03-07 — `FaceAnalyzer` điều phối + AiResultCache + xác định CPU/GPU
 - **Refs:** REQ-M03-08, REQ-M03-12, REQ-M03-16, AC-M03-09
