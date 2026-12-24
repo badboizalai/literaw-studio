@@ -6,10 +6,13 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use literaw_ai::registry::Policy;
 use literaw_app::develop::color_sample_commands::SampleFrames;
 use literaw_app::export::estimate::EstimateSamples;
+use literaw_app::ipc::ai::{AiConfig, AiState};
 use literaw_app::ipc::jobs::JobRegistry;
 use literaw_app::ipc::version::SessionRegistry;
+use literaw_app::net::models::MODELS_HOST;
 use literaw_core::graph::{CacheBudget, MemoryNodeCache};
 use literaw_core::memory::{AtomicLedger, MachineInfo, compute_budget};
 use literaw_core::pyramid::level::GpuTier;
@@ -68,8 +71,20 @@ fn main() {
         .manage(SampleFrames::default())
         .manage(EstimateSamples::default())
         .manage(ledger)
-        .setup(|app| {
+        .setup(move |app| {
             app.manage(JobRegistry::new(app.handle().clone()));
+            let data_dir = match &local_app_data {
+                Some(dir) => dir.join("LiteRAW"),
+                None => app.path().app_local_data_dir()?,
+            };
+            let ai = AiConfig {
+                data_dir,
+                bundled_dir: app.path().resource_dir()?.join("resources/models"),
+                policy: Policy::production(),
+                base_url: format!("https://{MODELS_HOST}"),
+                backoff: [1, 2, 4].map(Duration::from_secs),
+            };
+            app.manage(Arc::new(AiState::new(ai, Arc::new(app.handle().clone()))?));
             Ok(())
         })
         .invoke_handler(builder.invoke_handler())

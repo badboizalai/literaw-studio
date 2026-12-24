@@ -2,6 +2,59 @@
   "commands": [
     {
       "args": [],
+      "name": "ai_cache_purge",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "ai_get_runtime",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "ai_list_adapters",
+      "returns": true
+    },
+    {
+      "args": [
+        "modelId"
+      ],
+      "name": "ai_model_delete",
+      "returns": true
+    },
+    {
+      "args": [
+        "modelId"
+      ],
+      "name": "ai_model_download",
+      "returns": true
+    },
+    {
+      "args": [
+        "modelId"
+      ],
+      "name": "ai_model_ensure",
+      "returns": true
+    },
+    {
+      "args": [
+        "path"
+      ],
+      "name": "ai_model_import_offline",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "ai_models_list",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "ai_reset_health",
+      "returns": true
+    },
+    {
+      "args": [],
       "name": "app_get_info",
       "returns": true
     },

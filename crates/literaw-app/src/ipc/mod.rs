@@ -1,4 +1,5 @@
 //! Typed IPC layer (SPEC-F04). Commands live in [`commands`]; no `#[specta::specta]` (CHG-010).
+pub mod ai;
 pub mod commands;
 pub mod compare;
 pub mod error;
@@ -45,6 +46,15 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::develop::color_sample_commands::dev_color_sample,
         crate::develop::color_sample_commands::hsl_tat_patch,
         commands::dev_memory_stats,
+        ai::ai_models_list,
+        ai::ai_model_ensure,
+        ai::ai_model_download,
+        ai::ai_model_delete,
+        ai::ai_model_import_offline,
+        ai::ai_get_runtime,
+        ai::ai_list_adapters,
+        ai::ai_reset_health,
+        ai::ai_cache_purge,
         compare::dev_compare_set,
         compare::geom_view_map
     ]
@@ -69,6 +79,10 @@ pub fn events() -> Events {
         jobs::JobCancelled,
         jobs::JobPaused,
         jobs::JobQueueChanged,
+        events::AiModelRequired,
+        events::AiModelReady,
+        events::AiModelState,
+        events::AiRuntimeChanged,
     ]
 }
 

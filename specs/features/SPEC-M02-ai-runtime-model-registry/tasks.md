@@ -127,8 +127,8 @@ flowchart LR
 - **Mô tả:** Fetcher HTTPS allowlist `{MODELS_HOST}` = `models.<domain>` từ `config/<env>.toml` (DEC-141), proxy, timeout; commands theo bảng (hủy qua `job_cancel` chung); `job://progress{kind:'download', current: modelId}`; Air-gapped → `E_NETWORK_OFF`; import `.lrmodels` (zip-slip, ≤ 1 GB, kiểm theo lock).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-AIRT-003 (luồng ensure→required→download→ready, terminal 1 lần), TC-INT-AIRT-004/005 (mock CDN `wiremock`), TC-INT-AIRT-006 (Air-gapped 0 kết nối; gói lạ bị từ chối; zip-slip)
-- **DoD:** [ ] `gen-contracts` diff = 0 · [ ] không thêm permission Tauri `http`/`fs` rộng
-- **Trạng thái:** Todo
+- **DoD:** [x] `gen-contracts` diff = 0 · [x] không thêm permission Tauri `http`/`fs` rộng
+- **Trạng thái:** Done (PR #340)
 
 ## T-M02-12 — UI: dialog tải model, Cài đặt AI, trạng thái/toast fallback (Svelte)
 - **Refs:** REQ-M02-06, REQ-M02-13, REQ-M02-22, AC-M02-04, spec §6
