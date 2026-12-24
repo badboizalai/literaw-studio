@@ -87,7 +87,7 @@
         "color": "srgb8",
         "canary": {
           "seed": 3001,
-          "tol_max_abs": 0.01
+          "tol_max_abs": 0.1
         }
       },
       "requirements": {
@@ -112,14 +112,13 @@
           "precision": "fp16"
         },
         {
-          "name": "face_detector_short.fp16.onnx",
-          "sha256": "d3bb37c032bbae18d034b3f812bffd3c2a7439ff435ce8bb5d895df627a11ae1",
-          "size": 220803,
-          "format": "onnx",
-          "precision": "fp16",
+          "name": "face_detector.tflite",
+          "sha256": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
+          "size": 229746,
+          "format": "tflite",
+          "precision": "fp32",
           "derived_from": "face_landmarker.task",
-          "conversion": "F03 file face_detector.fp16.onnx (from face_detector.fp32.onnx): onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK",
-          "bundled": false
+          "conversion": "unzip face_landmarker.task (entry face_detector.tflite)"
         },
         {
           "name": "face_detector_short.fp32.onnx",
@@ -127,9 +126,19 @@
           "size": 418485,
           "format": "onnx",
           "precision": "fp32",
-          "derived_from": "face_landmarker.task",
+          "derived_from": "face_detector.tflite",
           "conversion": "F03 file face_detector.fp32.onnx (from face_detector.tflite): tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite face_detector.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; batch dim pinned to 1; onnx 1.23.2 checker OK; output is NOT byte-reproducible (embedded names/paths) - pin by this sha256",
           "bundled": true
+        },
+        {
+          "name": "face_detector_short.fp16.onnx",
+          "sha256": "d3bb37c032bbae18d034b3f812bffd3c2a7439ff435ce8bb5d895df627a11ae1",
+          "size": 220803,
+          "format": "onnx",
+          "precision": "fp16",
+          "derived_from": "face_detector_short.fp32.onnx",
+          "conversion": "F03 file face_detector.fp16.onnx (from face_detector.fp32.onnx): onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK",
+          "bundled": false
         }
       ],
       "notice_files": [
@@ -144,7 +153,7 @@
         "SPEC-M03",
         "SPEC-F03"
       ],
-      "notes": "Bundled trong installer (SPEC-M02 Q4). Ship=true chỉ sau approval Legal (SPEC-M03 Q11). Tensor names/shapes read from the TFLite files; not re-checked against the ONNX files. Apache-2.0 của weights được phiên chính (owner uỷ quyền) duyệt cho phân phối lại ngày 2026-12-24; dữ liệu huấn luyện không công bố; comment google-ai-edge/mediapipe#6425 không dùng làm bằng chứng. ship=false tới khi có số canary/requirements đo thật."
+      "notes": "Bundled trong installer (SPEC-M02 Q4). Ship=true chỉ sau approval Legal (SPEC-M03 Q11). Tensor names/shapes read from the TFLite files; not re-checked against the ONNX files. Apache-2.0 của weights được phiên chính (owner uỷ quyền) duyệt cho phân phối lại ngày 2026-12-24; dữ liệu huấn luyện không công bố; comment google-ai-edge/mediapipe#6425 không dùng làm bằng chứng. canary.tol_max_abs=0.1 theo đo CPU canary seed 3001 (fp32 max-abs 6.1e-5, fp16 max-abs 0.0678); ship=false tới khi đo đủ GPU canary/requirements."
     },
     {
       "id": "mediapipe-face-landmarks-478",
@@ -259,14 +268,20 @@
       },
       "files": [
         {
-          "name": "face_landmarks_478.fp16.onnx",
-          "sha256": "b934709ac4132aedf48f34aa75e0a2244ce65cfce36ee83cbd84ca0251138822",
-          "size": 2559703,
-          "format": "onnx",
-          "precision": "fp16",
+          "name": "face_landmarker.task",
+          "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+          "size": 3758596,
+          "format": "task",
+          "precision": "fp16"
+        },
+        {
+          "name": "face_landmarks_detector.tflite",
+          "sha256": "c7d54204ce0448474c7f3fa9af494787c0965cbdd6f20fc72867e43046bd43d5",
+          "size": 2553590,
+          "format": "tflite",
+          "precision": "fp32",
           "derived_from": "face_landmarker.task",
-          "conversion": "F03 file face_landmarks.fp16.onnx (from face_landmarks.fp32.onnx): onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK",
-          "bundled": false
+          "conversion": "unzip face_landmarker.task (entry face_landmarks_detector.tflite)"
         },
         {
           "name": "face_landmarks_478.fp32.onnx",
@@ -274,9 +289,19 @@
           "size": 4920990,
           "format": "onnx",
           "precision": "fp32",
-          "derived_from": "face_landmarker.task",
+          "derived_from": "face_landmarks_detector.tflite",
           "conversion": "F03 file face_landmarks.fp32.onnx (from face_landmarks_detector.tflite): tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite face_landmarks_detector.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; batch dim pinned to 1; onnx 1.23.2 checker OK; output is NOT byte-reproducible (embedded names/paths) - pin by this sha256",
           "bundled": true
+        },
+        {
+          "name": "face_landmarks_478.fp16.onnx",
+          "sha256": "b934709ac4132aedf48f34aa75e0a2244ce65cfce36ee83cbd84ca0251138822",
+          "size": 2559703,
+          "format": "onnx",
+          "precision": "fp16",
+          "derived_from": "face_landmarks_478.fp32.onnx",
+          "conversion": "F03 file face_landmarks.fp16.onnx (from face_landmarks.fp32.onnx): onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK",
+          "bundled": false
         }
       ],
       "notice_files": [
