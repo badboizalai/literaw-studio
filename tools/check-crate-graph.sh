@@ -16,7 +16,7 @@ ALLOWED = {
     "literaw-retouch": {"literaw-ai", "literaw-gpu", "literaw-color"},
     "literaw-gpu": {"literaw-color"},
     "literaw-raw": {"literaw-raw-sys"},
-    "literaw-preset": {"literaw-io"},
+    "literaw-preset": {"literaw-core", "literaw-io"},
     "literaw-io": {"literaw-color"},
     "literaw-testkit": {"literaw-color"},
 }

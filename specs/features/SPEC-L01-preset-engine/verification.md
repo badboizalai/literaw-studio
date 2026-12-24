@@ -10,7 +10,7 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-L01-01 | REQ-L01-01, REQ-L01-14, REQ-L01-15 | TC-UNIT-PRESET-001, TC-UNIT-PRESET-005, TC-UNIT-PRESET-006, TC-UNIT-PRESET-020 | Chưa chạy | |
-| AC-L01-02 | REQ-L01-02, REQ-L01-03 | TC-UNIT-PRESET-021 | Chưa chạy | |
+| AC-L01-02 | REQ-L01-02, REQ-L01-03 | TC-UNIT-PRESET-021 | Một phần: TC-021 đạt phần phân lớp/nhóm lá; chặn ghi path `never` khi lưu chờ task lưu preset | `cargo test -p literaw-preset` (`tests/types.rs`) |
 | AC-L01-03 | REQ-L01-04, REQ-L01-05, REQ-L01-06 | TC-UNIT-PRESET-003, TC-UNIT-PRESET-004, TC-UNIT-PRESET-022 | Chưa chạy | |
 | AC-L01-04 | REQ-L01-07, REQ-L01-08 | TC-INT-PRESET-001, TC-INT-PRESET-002 | Chưa chạy | |
 | AC-L01-05 | REQ-L01-09 | TC-UNIT-PRESET-023, TC-E2E-PRESET-001 | Chưa chạy | |
@@ -47,7 +47,8 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q1–Q9 đã chốt (CHG-0051).
-- CHG cộng thêm P02/P13 (cửa sổ gộp 3 s cho `source = preset`, `label_params` trong `ParamChange`/`ParamChangeLite`): chưa tạo — T-L01-01 soạn, phải duyệt trước T-L01-05.
+- CHG cộng thêm P02/P13 (cửa sổ gộp 3 s cho `source = preset`, `label_params` trong `ParamChange`/`ParamChangeLite`): đã mở CHG-0056 (P13) và CHG-0057 (P02), `status: Review` — phải duyệt trước T-L01-05.
+- TC-UNIT-PRESET-001 (round-trip) đạt ở T-L01-01; AC-L01-01 còn chờ TC-005/006/020.
 - `color_stack` ở N13 (T-P08-16) chưa có: AC-L01-06 phần Δh_ab chưa kiểm được.
 - Khóa công khai ký pack: chủ dự án cấp trước phát hành; tới lúc đó mọi pack hiện "không rõ nguồn".
 
