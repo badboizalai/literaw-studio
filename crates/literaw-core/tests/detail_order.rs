@@ -181,6 +181,28 @@ fn tiles_match_full_frame() {
     }
 }
 
+// CHG-0060 (REQ-P11-14, REQ-P09-13): chroma 50, tile với H = roundup16(halo của node) trùng
+// full-frame từng bit; halo 30 cũ của CHG-005 lộ đường nối.
+#[test]
+fn chroma_50_tiles_equal_full_frame_with_registry_halo() {
+    let mut p = params();
+    (p.denoise.luma, p.denoise.chroma) = (0, 50);
+    let halo = (default_registry()
+        .get(NodeId("N04N"))
+        .unwrap()
+        .halo_px_at_l0)(&p);
+    let src = image(W, H, 4);
+    for method in [DemosaicMethod::Rcd, DemosaicMethod::Hq] {
+        p.demosaic.method = method;
+        let node = DenoiseNode::new(model(), Some(CfaKind::Bayer));
+        let whole = run(&node, &p, full(W, H), 0, src.clone()).unwrap();
+        assert_ne!(whole, src, "{method:?} phải đổi ảnh");
+        let tiles = |halo| tiled(&node, &p, &src, 4, halo);
+        assert!(tiles(halo.next_multiple_of(16)) == whole, "{method:?}");
+        assert!(tiles(30) != whole, "{method:?}: halo 30 phải lộ đường nối");
+    }
+}
+
 #[test]
 fn denoise_keeps_alpha_and_handles_halfsize_frames() {
     let (p, node) = (params(), DenoiseNode::new(model(), Some(CfaKind::Bayer)));
