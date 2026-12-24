@@ -253,7 +253,10 @@ fn estimate_scales_with_the_selection_and_reacts_to_settings() {
     let one = run(1, json!({}));
     let ten = run(10, json!({}));
     assert!((ten.bytes / one.bytes - 10.0).abs() < 1e-6);
-    assert!(one.seconds > 0.0 && ten.seconds > one.seconds);
+    // Uncompressed TIFF has no timed trial encode, so the seconds do not depend on machine load.
+    let tiff = json!({ "format": { "kind": "tiff", "bits": "8", "compression": "none" } });
+    let (a, b) = (run(1, tiff.clone()), run(10, tiff));
+    assert!(a.seconds > 0.0 && (b.seconds / a.seconds - 10.0).abs() < 1e-6);
     let low = run(1, json!({ "format": { "kind": "jpeg", "quality": 40 } }));
     assert!(low.bytes < one.bytes);
     for format in [
