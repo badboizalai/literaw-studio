@@ -43,7 +43,7 @@ flowchart LR
 - **Mô tả:** `joint_bilateral_multi` (contract): nhiều plane dùng chung trọng số `k`, song song theo dải hàng, cùng công thức và `SIGMA_R` với `JointBilateral` đã merge; đường tính trên lưới 1/4 rồi nâng về mask res (plan §2.6). Không đổi hành vi của `JointBilateral`/`run_chain`. Không guided filter (RISK-018).
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARSE-004 (từng plane = `JointBilateral::smooth` ≤ 1e-6; guide hằng → Gauss thường; mask hằng giữ nguyên; tile + halo = toàn khung bit-identical; lưới 1/4 vs đầy đủ ΔIoU ≤ 0,005)
-- **DoD:** [ ] bench mask res 4096×2731 trong ngân sách §5 (CPU ≤ 900 ms mọi lớp) · [ ] TC-UNIT-MASK-009/010 vẫn xanh
+- **DoD:** [x] bench mask res 4096×2731 trong ngân sách §5 (CPU ≤ 900 ms mọi lớp) · [x] TC-UNIT-MASK-009/010 vẫn xanh
 - **Trạng thái:** Todo
 
 ## T-M04-03 — Suy luận Multiclass: toàn ảnh + ROI mặt xoay + hợp nhất xác suất
