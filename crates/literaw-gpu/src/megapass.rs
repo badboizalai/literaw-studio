@@ -1,10 +1,11 @@
 //! Color Mega-Pass (IMP-GPU-008): `color/color_mega.wgsl`, các point-op màu gộp một pass.
-//! Hiện có N11 (SPEC-P07) và N13 (SPEC-P08; tham chiếu CPU `LookResolved::apply` của literaw-core).
+//! Hiện có N09 (SPEC-P06), N11 (SPEC-P07) và N13 (SPEC-P08; tham chiếu CPU `LookResolved::apply` của
+//! literaw-core).
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use literaw_color::drt::{DRT_V1, gpu_params};
+use literaw_color::drt::{DRT_V1, gpu_params, inverse};
 use literaw_color::lut::{CubeFile, LookParamsGpu};
 use wgpu::util::DeviceExt;
 
@@ -16,12 +17,15 @@ pub const MEGA_WGSL: &str = concat!(
     include_str!("../shaders/color/oklab.wgsl"),
     include_str!("../shaders/color/hsl.wgsl"),
     include_str!("../shaders/color/transfer.wgsl"),
+    include_str!("../shaders/color/curve.wgsl"),
     include_str!("../shaders/color/lut3d.wgsl"),
     include_str!("../shaders/color/skin.wgsl"),
     include_str!("../shaders/color/look.wgsl"),
     include_str!("../shaders/color/color_mega.wgsl"),
 );
 const WG: u32 = 16;
+/// Độ dài LUT N09 (`CurveResolved::bake` của literaw-core): 3 kênh × 4096.
+pub const CURVE_LUT_LEN: usize = 3 * 4096;
 /// `size_of::<HslParamsGpu>()` và offset của `consts.z` (`has_hsl`), `consts.w` (`has_vibsat`).
 pub const HSL_PARAMS_SIZE: usize = 224;
 const HAS_HSL_AT: usize = 200;
@@ -60,9 +64,13 @@ impl Look<'_> {
 pub struct MegaPass {
     module: wgpu::ShaderModule,
     store: wgpu::TextureFormat,
-    /// Khóa: (`HAS_VIBSAT`, `HAS_HSL`, `HAS_LOOK`).
-    pipelines: HashMap<[bool; 3], wgpu::ComputePipeline>,
+    /// Khóa: (`HAS_CURVE`, `HAS_VIBSAT`, `HAS_HSL`, `HAS_LOOK`).
+    pipelines: HashMap<[bool; 4], wgpu::ComputePipeline>,
     drt: wgpu::Buffer,
+    /// `CurveParams`: chỉ gồm hằng số của DRT v1.
+    curve: wgpu::Buffer,
+    /// Thế chỗ LUT N09 khi `HAS_CURVE` tắt.
+    no_curve: wgpu::Buffer,
     /// Thế chỗ binding của LUT không dùng.
     no_lut: Arc<GpuLut>,
     no_mask: wgpu::Texture,
@@ -90,6 +98,13 @@ impl MegaPass {
             store,
             pipelines: HashMap::new(),
             drt: uniform(device, bytemuck::cast_slice(&gpu_params(&DRT_V1))),
+            curve: uniform(device, bytemuck::cast_slice(&curve_params())),
+            no_curve: device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("color_mega no curve"),
+                size: size_of::<[f32; CURVE_LUT_LEN]>() as u64,
+                usage: wgpu::BufferUsages::STORAGE,
+                mapped_at_creation: false,
+            }),
             no_lut: Arc::new(GpuLut::upload(device, queue, &empty)),
             no_mask: device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("color_mega no mask"),
@@ -107,6 +122,9 @@ impl MegaPass {
 
     /// Ghi pass cho `src` (working) vào `enc`; trả texture working cùng cỡ, A = 1.
     ///
+    /// `curve` là LUT N09, `None` khi `is_identity` (literaw-core). N10/N10D nằm giữa N09 và N11: khi một
+    /// trong hai bật, gọi riêng với chỉ `curve` trước N10, rồi gọi lại với `curve = None` sau N10D.
+    ///
     /// `hsl` là `HslParamsGpu` (literaw-core; crate này không phụ thuộc core được), nhánh N11 bật theo
     /// `consts.z`, `consts.w` của nó. `None` ⇒ bỏ qua node đó.
     pub fn encode(
@@ -114,22 +132,33 @@ impl MegaPass {
         device: &wgpu::Device,
         enc: &mut wgpu::CommandEncoder,
         src: &wgpu::Texture,
+        curve: Option<&[f32; CURVE_LUT_LEN]>,
         hsl: Option<&[u8; HSL_PARAMS_SIZE]>,
         look: Option<&Look<'_>>,
     ) -> wgpu::Texture {
         let hsl = hsl.unwrap_or(&[0; HSL_PARAMS_SIZE]);
         let flag = |at: usize| bytemuck::pod_read_unaligned::<f32>(&hsl[at..at + 4]) != 0.0;
         let look = look.filter(|l| l.amount != 0.0);
-        let has = [flag(HAS_VIBSAT_AT), flag(HAS_HSL_AT), look.is_some()];
+        let has = [
+            curve.is_some(),
+            flag(HAS_VIBSAT_AT),
+            flag(HAS_HSL_AT),
+            look.is_some(),
+        ];
         let pipeline = self.pipelines.entry(has).or_insert_with(|| {
-            let [vibsat, hsl, look] = has.map(|b| f64::from(u8::from(b)));
+            let [curve, vibsat, hsl, look] = has.map(|b| f64::from(u8::from(b)));
             device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
                 label: Some("color_mega"),
                 layout: None,
                 module: &self.module,
                 entry_point: Some("color_mega"),
                 compilation_options: wgpu::PipelineCompilationOptions {
-                    constants: &[("HAS_VIBSAT", vibsat), ("HAS_HSL", hsl), ("HAS_LOOK", look)],
+                    constants: &[
+                        ("HAS_CURVE", curve),
+                        ("HAS_VIBSAT", vibsat),
+                        ("HAS_HSL", hsl),
+                        ("HAS_LOOK", look),
+                    ],
                     ..Default::default()
                 },
                 cache: None,
@@ -161,6 +190,8 @@ impl MegaPass {
         let second = second.map_or(&self.no_lut, |s| &s.0);
         let mask = look.and_then(|l| l.mask).unwrap_or(&self.no_mask);
         let hsl = uniform(device, hsl);
+        let curve = curve.map(|lut| curve_lut(device, lut));
+        let curve = curve.as_ref().unwrap_or(&self.no_curve);
         let views = [src, &out, &first.lut3d, mask, &second.lut3d]
             .map(|t| t.create_view(&wgpu::TextureViewDescriptor::default()));
         let view = |i: usize| wgpu::BindingResource::TextureView(&views[i]);
@@ -170,6 +201,8 @@ impl MegaPass {
                 1,
                 vec![
                     (0, self.drt.as_entire_binding()),
+                    (2, self.curve.as_entire_binding()),
+                    (3, curve.as_entire_binding()),
                     (4, hsl.as_entire_binding()),
                 ],
             ),
@@ -205,6 +238,24 @@ impl MegaPass {
         drop(pass);
         out
     }
+}
+
+/// `CurveParamsGpu` (literaw-core): (`has_curve`, `clamp_count_enable`, `lut_size`, `impl`), rồi
+/// (`y_max`, `v_max`, 0, 0) dạng bit f32.
+#[allow(clippy::cast_possible_truncation)] // hằng f64 sang f32 của uniform
+fn curve_params() -> [u32; 8] {
+    let y_max = DRT_V1.y_max as f32;
+    // Xám giữ nguyên là xám qua DRT ⇒ nghịch đảo tại xám y_max chính là v_max = T⁻¹(y_max).
+    let v_max = inverse([y_max; 3], &DRT_V1)[0];
+    [1, 0, 4096, 1, y_max.to_bits(), v_max.to_bits(), 0, 0]
+}
+
+fn curve_lut(device: &wgpu::Device, lut: &[f32; CURVE_LUT_LEN]) -> wgpu::Buffer {
+    device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+        label: Some("color_mega curve lut"),
+        contents: bytemuck::cast_slice(lut),
+        usage: wgpu::BufferUsages::STORAGE,
+    })
 }
 
 fn uniform(device: &wgpu::Device, contents: &[u8]) -> wgpu::Buffer {

@@ -273,6 +273,8 @@ fn curve_then_vibsat_matches_cpu() {
 }
 
 // IMP-GPU-008: N09 + N11 gộp một pass so với N09 pass riêng (đường đi khi N10/N10D bật), ΔE00 < 0,05.
+// Trung gian f32: max. Binary16: chỉ mean, vì pass tách làm tròn thêm một lần (như `hsl_parity`, xem
+// verification.md §6).
 #[test]
 fn fused_matches_unfused() {
     let mt = Mt0::new().expect("mt");
@@ -289,7 +291,8 @@ fn fused_matches_unfused() {
             let unfused = mega.run(&px, &[(Some(&lut), None), (None, vibsat)]);
             let s = delta_e(&mt, &fused, &unfused);
             eprintln!("gộp vs tách ({store:?}), {name}: {s:?}");
-            assert!(s.max < 0.05, "{store:?}, {name}: {s:?}");
+            assert!(s.mean < 0.05, "{store:?}, {name}: {s:?}");
+            assert!(store == F16 || s.max < 0.05, "{name}: {s:?}");
         }
     }
 }
@@ -419,12 +422,7 @@ fn probe(@builtin(global_invocation_id) id : vec3<u32>) {
             entries: &entries,
         })
     };
-    let io = bind(
-        0,
-        &views
-            .each_ref()
-            .map(|v| wgpu::BindingResource::TextureView(v)),
-    );
+    let io = bind(0, &views.each_ref().map(wgpu::BindingResource::TextureView));
     let params = bind(1, &[drt.as_entire_binding()]);
     let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
     let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
