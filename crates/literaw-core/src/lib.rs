@@ -21,6 +21,7 @@ pub mod optics;
 pub mod params;
 pub mod pyramid;
 pub mod raw;
+pub mod settings;
 
 /// Name of this crate; used by the skeleton doc test.
 ///

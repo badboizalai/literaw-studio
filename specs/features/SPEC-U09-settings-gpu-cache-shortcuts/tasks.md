@@ -17,8 +17,8 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-SET-001
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done
 
 ## T-U09-02 — `SettingsStore`: load lenient từng trường, ghi nguyên tử, `settings://changed{paths}`, `settings_reset`
 - **Refs:** REQ-U09-01, REQ-U09-03, REQ-U09-05, AC-U09-01, AC-U09-02, `contracts/ipc-settings.md` §1
