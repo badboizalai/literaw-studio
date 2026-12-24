@@ -109,7 +109,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-PRF-001
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress — phân giải thiếu (`resolve_look`, `TC-INT-PRF-001` 4/4) xong; phát `dev://degraded{lut_missing, path}` chờ CHG-0048 (`DevDegraded.path`) được duyệt.
 
 ## T-P08-11 — Hald CLUT nhập (PNG/TIFF 8/16-bit)
 - **Refs:** REQ-P08-03, AC-P08-02, plan §2.4

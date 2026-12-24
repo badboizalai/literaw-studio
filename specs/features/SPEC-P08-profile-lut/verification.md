@@ -16,7 +16,7 @@ date:
 | AC-P08-05 | REQ-P08-08 | TC-UNIT-PRF-005 | Chưa chạy | |
 | AC-P08-06 | REQ-P08-09 | TC-UNIT-PRF-006 | Đạt (5/5 `skin_protect`, Linux cục bộ; GPU parity ≤ 1e-5 chạy khi có adapter wgpu) | `cargo test -p literaw-color --test skin_protect` |
 | AC-P08-07 | REQ-P08-10 | TC-GOLD-PRF-001 | Chưa chạy | |
-| AC-P08-08 | REQ-P08-11, -12 | TC-INT-PRF-001 | Chưa chạy | |
+| AC-P08-08 | REQ-P08-11, -12 | TC-INT-PRF-001 | Đạt một phần (resolver T-P08-10: passthrough + JSON Pointer thiếu; event `path` chờ CHG-0048) | `cargo test -p literaw-core --test look_resolve` 4/4 |
 | AC-P08-09 | REQ-P08-13 | TC-INT-PRF-002 | Đạt (thư viện, T-P08-09); IPC cube đạt (T-P08-12); Hald chờ T-P08-11 | `cargo test -p literaw-core --test lut_library` 2/2; `cargo test -p literaw-app --test look_ipc` 3/3 |
 | AC-P08-10 | REQ-P08-15, -16 | TC-INT-PIPE-006, TC-INT-PIPE-019, TC-GOLD-PRF-002 | Đạt một phần (T-P08-08, chart tổng hợp, llvmpipe: MT-1 mean ≤ 0,021, p95 ≤ 0,095, max 0,71; NaN/±Inf hữu hạn; G1/G2/G4/G7, dgpu/igpu và golden chờ T-P08-13) | `cargo test -p literaw-gpu --test look_parity` 6/6 |
 | AC-P08-11 | REQ-P08-17 | TC-PERF-PRF-001 | Chưa chạy | |
