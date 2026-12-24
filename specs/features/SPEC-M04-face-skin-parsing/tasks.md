@@ -64,7 +64,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARSE-005 (diện tích hình chuẩn ±0,5%; AA đơn điệu theo khoảng cách; bất biến tỉ lệ: cùng polygon ở 2 độ phân giải → IoU ≥ 0,99 sau resample)
 - **DoD:** [x] không `unsafe` trong module `parsing`
-- **Trạng thái:** Done (chờ số PR)
+- **Trạng thái:** Done (PR #395)
 
 ## T-M04-05 — Skin cổ điển (Mahalanobis Oklab theo mẫu landmark) + YCbCr dự phòng + Segmenter (cấp Reduced)
 - **Refs:** REQ-M04-09, REQ-M04-10, plan §2.7, AC-M04-07
