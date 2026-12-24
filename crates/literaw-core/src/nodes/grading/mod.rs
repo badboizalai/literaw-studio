@@ -9,6 +9,7 @@ use literaw_color::primaries::Vec3;
 use crate::params::Grading;
 use masks::{GradingConsts, wheel_dir, zone_masks};
 
+pub mod lerp;
 pub mod masks;
 
 /// Uniform Color grading (N12) — `#[repr(C)]`, 96 byte.
