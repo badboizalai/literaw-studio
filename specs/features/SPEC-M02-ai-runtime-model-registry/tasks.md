@@ -138,7 +138,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** Vitest + Testing Library: không gọi `ai_model_download` trước khi bấm Tải; focus trap; key i18n tồn tại (TC-UNIT-AIRT-008)
 - **DoD:** [ ] không chuỗi hardcode · [ ] tooltip 4 trường mỗi control · [ ] tương phản AA
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #358)
 - **Tồn đọng:** 3 component chưa được gắn vào app shell (chưa có trang Cài đặt/kho settings U09, chưa có plugin dialog cho `pickFile`); tooltip nút của dialog chỉ có `data-help-key`; toast fallback chưa có link guide (tooltip badge có). `ai.adapter` đang dùng `luidHash`, đổi sau khi khởi động lại Windows — cần id ổn định (CHG-0037).
 
 ## T-M02-13 — i18n vi/en + tooltip + mục sổ hướng dẫn "AI & quyền riêng tư"
