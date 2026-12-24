@@ -18,10 +18,10 @@ date:
 | AC-P07-07 | REQ-P07-10, -11 | TC-INT-HSL-002, TC-UNIT-HSL-004 | Một phần: TC-INT-HSL-002 đạt trên patch da tổng hợp (chưa có G3 và pipeline publish N08); TC-UNIT-HSL-004 đạt (T-P07-11) | `cargo test -p literaw-app --test color_sample_ipc` (T-P07-10); `cargo test -p literaw-core nodes::hsl::tat` (T-P07-11) |
 | AC-P07-08 | REQ-P07-12 | TC-UNIT-CURVE-013 | Đạt (CPU) | `cargo test -p literaw-core --lib grading` (T-P07-06) |
 | AC-P07-09 | REQ-P07-13 | TC-UNIT-CG-001 | Đạt (CPU, xám tổng hợp): hướng tint ± 0,5°, bất biến phơi sáng, Global đều mọi L | `cargo test -p literaw-core --lib grading` (T-P07-07) |
-| AC-P07-10 | REQ-P07-14 | TC-UNIT-CG-002, TC-GOLD-CG-001 | Một phần: TC-UNIT-CG-002 đạt (CPU), độ dốc nhỏ nhất ở các góc 0,384 (≥ 0,25, τ_min 0,22 theo CHG-0048); TC-GOLD-CG-001 chưa chạy | `cargo test -p literaw-core --lib grading` (T-P07-07) |
-| AC-P07-11 | REQ-P07-15 | TC-INT-PIPE-019 | Một phần: N11 CPU và GPU hữu hạn với NaN/±Inf/±2¹⁶/laser; N12 CPU hữu hạn với NaN/±Inf/±2¹⁶ (GPU N12 chưa có) | `cargo test -p literaw-core --lib nodes::hsl::node` (T-P07-04); `cargo test -p literaw-core --lib nodes::grading::node` (T-P07-08); `cargo test -p literaw-gpu --test hsl_parity` (T-P07-05) |
+| AC-P07-10 | REQ-P07-14 | TC-UNIT-CG-002, TC-GOLD-CG-001 | Một phần: TC-UNIT-CG-002 đạt (CPU), độ dốc nhỏ nhất ở các góc 0,384 (≥ 0,25, τ_min 0,22 theo CHG-0048); TC-GOLD-CG-001 đạt (GPU, ramp xám 16-bit, blending 0, l = ±100: max ΔL* 0,024 đo sau DRT MT-1, chưa qua N18; llvmpipe) | `cargo test -p literaw-core --lib grading` (T-P07-07); `cargo test -p literaw-gpu --test grading_parity` (T-P07-09) |
+| AC-P07-11 | REQ-P07-15 | TC-INT-PIPE-019 | Một phần: N11 CPU và GPU hữu hạn với NaN/±Inf/±2¹⁶/laser; N12 CPU và GPU hữu hạn với NaN/±Inf/±2¹⁶ | `cargo test -p literaw-gpu --test grading_parity` (T-P07-09); `cargo test -p literaw-core --lib nodes::hsl::node` (T-P07-04); `cargo test -p literaw-core --lib nodes::grading::node` (T-P07-08); `cargo test -p literaw-gpu --test hsl_parity` (T-P07-05) |
 | AC-P07-12 | REQ-P07-16 | TC-UNIT-HSL-005 | Đạt (CPU: số và wheel) | `cargo test -p literaw-core --lib nodes::grading::lerp` (T-P07-12) |
-| AC-P07-13 | REQ-P07-17 | TC-INT-PIPE-004, TC-GOLD-HSL-002, TC-GOLD-CG-002 | Một phần: TC-INT-PIPE-004 phần HSL (N11) đạt trên chart tổng hợp, llvmpipe và RTX 5070 Ti (Vulkan); G3/G4/R40, curve + grading và golden chưa có | `cargo test -p literaw-gpu --test hsl_parity` (T-P07-05) |
+| AC-P07-13 | REQ-P07-17 | TC-INT-PIPE-004, TC-GOLD-HSL-002, TC-GOLD-CG-002 | Một phần: TC-INT-PIPE-004 phần HSL (N11) đạt trên chart tổng hợp, llvmpipe và RTX 5070 Ti (Vulkan); N12 và chuỗi curve + HSL + grading đạt trên chart tổng hợp, llvmpipe (N12 max 0,086; chuỗi mean 0,007, p95 0,017); G3/G4/R40, dgpu/igpu cho N12 và golden chưa có | `cargo test -p literaw-gpu --test hsl_parity` (T-P07-05); `cargo test -p literaw-gpu --test grading_parity` (T-P07-09) |
 | AC-P07-14 | REQ-P07-18 | TC-PERF-HSL-001 | Chưa chạy | |
 | (contract) | uniform layout | TC-UNIT-HSL-006 | Một phần: naga offset 224/96 (`hsl_layout.rs`) pass; unit core `is_identity`/size chưa chạy (cần cmake/libraw ở máy này) | T-P07-01 |
 
@@ -55,6 +55,7 @@ date:
   - Trung gian binary16 như pipeline: AC-P07-01 p95 0,034, max 0,084; vibrance +100 và 8 dải xen kẽ ±100: mean 0,020, p95 0,058, max 0,44 trong gamut (9,2 ngoài gamut). Sai số là của pass tách; bản gộp khớp CPU với max 0,093.
   - Test đang chặn: f32 mean, p95 (mọi màu) và max (trong gamut) < 0,05; binary16 chỉ mean < 0,05. Cần Imaging xác nhận cách đọc này.
 - `HslParamsGpu` chưa có hàm đóng gói từ `HslResolved` và `color_mega.wgsl` chưa có host trong `literaw-gpu` (ngoài Files của T-P07-05); hiện chỉ test đóng gói uniform.
+- `GradingParamsGpu` cũng vậy (T-P07-09): `MegaPass::set_grading` nhận byte đã đóng gói, hàm đóng gói hiện chỉ có trong `grading_parity.rs`. T-P07-09 sửa thêm `literaw-gpu/src/megapass.rs` (ngoài Files) vì shader mới cần host bind `GP`.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  Trend Curator: ___  PM: ___
