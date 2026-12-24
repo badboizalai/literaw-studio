@@ -87,7 +87,7 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Test trước:** TC-UNIT-VIEW-006, TC-UNIT-VIEW-007, TC-UNIT-VIEW-008, TC-UNIT-VIEW-009
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #PRNUM)
 
 ## T-U04-08 — Overlay cảnh báo cháy/tối (`J`) + nút + API `toggleClipping`
 - **Refs:** REQ-U04-15, AC-U04-11

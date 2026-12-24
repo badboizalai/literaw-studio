@@ -784,6 +784,36 @@
         "tooltip_short": "Compare the original with the edited photo. Shortcut: \\",
         "tooltip_long": "Shows the original beside the edit (split, side-by-side or press-and-hold). When to use: After every few steps to make sure you have not gone too far. Typical values: Hold the \\ key to peek at the original, release to return. Watch out: Eyes adapt to colour fast; rest a few seconds and compare again.",
         "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "split": {
+        "label": "Split view",
+        "tooltip_short": "Compare before and after across a divider. Key: Y",
+        "tooltip_long": "Shows the earlier version on one side of the divider and the edit on the other. When to use: To compare directly on the same area. Typical values: Put the divider through the middle of the face. Watch out: It only changes the view, not the photo.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "side_by_side": {
+        "label": "Side by side",
+        "tooltip_short": "Show before and after in two panes.",
+        "tooltip_long": "Splits the workspace into two equal panes that zoom and pan together. When to use: To see both versions whole. Typical values: Judging overall tone and colour. Watch out: Each pane is smaller, so zoom in to inspect detail.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "divider": {
+        "label": "Before/after divider",
+        "tooltip_short": "Drag or use the arrow keys to move the divider.",
+        "tooltip_long": "The boundary between the earlier version and the edit. When to use: To sweep across areas while comparing. Typical values: Arrow keys move 1%, with Shift 10%. Watch out: Focus the divider before using the keys.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "orientation": {
+        "label": "Change split direction",
+        "tooltip_short": "Switch between vertical and horizontal split. Key: Shift+Y",
+        "tooltip_long": "Changes the direction of the divider or how the two panes are stacked. When to use: For landscape photos or areas laid out horizontally. Typical values: Vertical split for portraits. Watch out: It does not change the photo.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "base": {
+        "label": "Compare against",
+        "tooltip_short": "Compare with the original or the pre-retouch photo.",
+        "tooltip_long": "Chooses what the earlier pane shows. When to use: While retouching, to see only what retouching changed. Typical values: Before retouch for skin work, Original to judge everything. Watch out: The earlier pane keeps your crop and rotation.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
       }
     },
     "histogram": {
@@ -1876,6 +1906,13 @@
         "tooltip_short": "Export edited photos as JPEG, PNG or TIFF.",
         "tooltip_long": "Opens the export settings. When to use: When editing is done and you need to share or print. Typical values: JPEG quality 90, long edge 2048 px for web. Watch out: Originals are never overwritten.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      }
+    },
+    "compare": {
+      "label": {
+        "before": "Before",
+        "after": "After",
+        "before_retouch": "Before retouch"
       }
     }
   }
