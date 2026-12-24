@@ -3,6 +3,9 @@
 
 use tokio_util::sync::CancellationToken;
 
+use super::PointN;
+use crate::runtime::AiError;
+
 /// "Analysis space" = khung O của `GeomMap` P10: đã khử méo ống kính + áp orientation, trước
 /// phối cảnh/crop (SPEC-M03 Q8). Tọa độ chuẩn hóa 0..1 theo từng cạnh, gốc trên-trái, y xuống.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,6 +33,14 @@ pub struct AnalysisImage {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Affine2 {
     pub m: [[f32; 3]; 2],
+}
+
+impl Affine2 {
+    #[must_use]
+    pub fn apply(&self, p: PointN) -> PointN {
+        let [x, y] = self.m.map(|r| r[0] * p.x + r[1] * p.y + r[2]);
+        PointN { x, y }
+    }
 }
 
 /// Nguồn ảnh phân tích và crop độ phân giải cao từ pyramid P11.
@@ -60,9 +71,21 @@ pub trait AnalysisSource: Send + Sync {
 
 #[derive(Debug, thiserror::Error)]
 pub enum FaceError {
+    /// `E_MODEL_REQUIRED` / `E_MODEL_INTEGRITY` / `E_AI_FAILED`, xem [`AiError::code`].
+    #[error(transparent)]
+    Ai(AiError),
     #[error("cancelled")]
     Cancelled,
     /// `E_AI_FAILED{reason: 'source'}`.
     #[error("source: {0}")]
     Source(String),
+}
+
+impl From<AiError> for FaceError {
+    fn from(error: AiError) -> Self {
+        match error {
+            AiError::Cancelled => Self::Cancelled,
+            error => Self::Ai(error),
+        }
+    }
 }
