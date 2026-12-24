@@ -46,7 +46,7 @@ fn resolved(luma: i16, chroma: i16, level: u32) -> DenoiseResolved {
         chroma,
         ..Denoise::default()
     };
-    DenoiseResolved::from_params(&p, level, model())
+    DenoiseResolved::from_params(&p, level, model(), None)
 }
 
 fn bits(img: &[[f32; 3]]) -> Vec<[u32; 3]> {
@@ -136,7 +136,8 @@ fn luma_and_chroma_act_on_their_own_planes() {
     }
 }
 
-// REQ-P09-06: mức L dùng σ/2^L, g/h dịch L thang (> 4 bỏ), η theo thang tại mức, J_L = max(1, 4−L).
+// REQ-P09-06: mức L dùng σ/2^L, g/h dịch L thang (Y > 4, C > 6 bỏ), η theo thang tại mức,
+// J_L = max(1, 4−L) cho Y, max(1, 6−L) cho C.
 #[test]
 fn level_shifts_thresholds_and_noise() {
     let src = noisy();
@@ -148,23 +149,30 @@ fn level_shifts_thresholds_and_noise() {
         (vr + 4.0 * vg + vb) / 6.0,
     ]
     .map(f32::sqrt);
-    let eta = [0.889, 0.200, 0.086, 0.041];
+    let eta = [0.889, 0.200, 0.086, 0.041, 0.0204, 0.0102];
     let g = [1.0, 0.8, 0.5, 0.25];
-    let cases = [(0_u32, 4), (1, 3), (2, 2), (3, 1), (4, 1), (5, 1)];
+    let h = [1.0, 1.5, 2.0, 2.5, 2.5, 2.5];
+    let cases = [
+        (0_u32, [4, 6]),
+        (1, [3, 5]),
+        (2, [2, 4]),
+        (3, [1, 3]),
+        (4, [1, 2]),
+        (5, [1, 1]),
+        (6, [1, 1]),
+    ];
     for (level, scales) in cases {
         let planes: [Plane; 3] = std::array::from_fn(|c| {
             let p = Plane::from_fn(N, N, |x, y| opp[y * N + x][c]);
-            let (mut details, residual) = decompose(&p, scales);
+            let (mut details, residual) = decompose(&p, scales[c.min(1)]);
             for (j, w) in details.iter_mut().enumerate() {
                 let i = j + level as usize;
-                if i >= 4 {
-                    continue;
-                }
                 let (k, gain, keep) = if c == 0 {
-                    (3.0, g[i], 0.25)
+                    (3.0, g.get(i), 0.25)
                 } else {
-                    (5.0, 1.0, 0.0)
+                    (5.0, h.get(i), 0.0)
                 };
+                let Some(gain) = gain else { continue };
                 let t = k * gain * eta[j] * sigma[c] * 0.5_f32.powi(level.cast_signed());
                 *w = w.map(|v| shrink(v, t, keep));
             }
@@ -191,7 +199,7 @@ fn bad_input_does_not_panic() {
         luma: 50,
         ..Denoise::default()
     };
-    let r = DenoiseResolved::from_params(&p, 40, m);
+    let r = DenoiseResolved::from_params(&p, 40, m, None);
     assert!(applied(&r, &src).iter().flatten().all(|v| v.is_finite()));
     // Kích thước không khớp dữ liệu ⇒ giữ nguyên.
     let mut short = vec![[0.5; 3]; 3];

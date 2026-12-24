@@ -34,7 +34,8 @@ use Priority::{AutoRetouch, Background, Interactive};
 
 /// Long enough for a spawned thread to have queued its request.
 const QUEUED: Duration = Duration::from_millis(200);
-const CANCEL_LIMIT: Duration = Duration::from_millis(200);
+const CANCEL_LIMIT: Duration =
+    Duration::from_millis(if cfg!(debug_assertions) { 2_000 } else { 200 });
 
 struct World {
     dir: TempDir,

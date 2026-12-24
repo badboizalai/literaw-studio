@@ -30,13 +30,13 @@ use literaw_color::dng::{CameraColorModel, DngMatrices, MatrixSource};
 use literaw_color::drt::DRT_V1;
 use literaw_color::measure::{DeStats, Mt0, image_stats};
 use literaw_core::nodes::color_base::{ColorBaseParamsGpu, ColorBaseSource, color_base_px};
-use literaw_core::nodes::demosaic::AlgoParams;
 use literaw_core::nodes::demosaic::markesteijn::{
     HALO_M1, HALO_M3, markesteijn1_cpu, markesteijn3_cpu, xtrans_tables,
 };
 use literaw_core::nodes::demosaic::normalize::{NormMosaic, RawMosaic, normalize_tile_cpu};
 use literaw_core::nodes::demosaic::pad::Cfa;
 use literaw_core::nodes::demosaic::tile::{Roi, TilePlan};
+use literaw_core::nodes::demosaic::{AlgoParams, DemosaicAlgo};
 use literaw_core::nodes::denoise::atrous::to_opp;
 use literaw_core::nodes::denoise::noise_model::estimate_noise;
 use literaw_core::nodes::denoise::{DenoiseResolved, NoiseModel};
@@ -55,10 +55,12 @@ const TILE: u32 = 512;
 const PARITY: (u32, u32) = (2048, 1024);
 /// Vùng so preview/export.
 const PREVIEW: (u32, u32) = (1536, 1024);
-/// Mảng phẳng `PATCH²`, chừa `MARGIN` (> halo 30 của N04N) mỗi cạnh khi khử nhiễu.
+/// Mảng phẳng `PATCH²`, chừa `MARGIN` (> halo 126 của N04N) mỗi cạnh khi khử nhiễu.
 const PATCH: usize = 64;
-const MARGIN: usize = 64;
+const MARGIN: usize = 128;
 const PATCHES: usize = 8;
+/// Mọi phép đo N04N chạy trên ảnh Markesteijn-3.
+const M3: Option<DemosaicAlgo> = Some(DemosaicAlgo::Markesteijn3);
 const FLAT_MAX: f64 = 0.03;
 /// `k_C` = 5·chroma/100: mặc định RAW, mức của AC-P09-03, tối đa.
 const CHROMA: [i16; 3] = [25, 50, 100];
@@ -400,7 +402,7 @@ fn measure_flat(
             let mut p = DevelopParams::defaults_for(SourceKind::Raw).denoise;
             (p.luma, p.chroma) = (50, chroma);
             let mut px = around.px.clone();
-            DenoiseResolved::from_params(&p, 0, model.clone()).apply_cpu(
+            DenoiseResolved::from_params(&p, 0, model.clone(), M3).apply_cpu(
                 &mut px,
                 side as u32,
                 side as u32,
@@ -429,7 +431,7 @@ fn render(
     level: u32,
 ) -> Image {
     let mut px = src.px.clone();
-    DenoiseResolved::from_params(&p.denoise, level, model.clone()).apply_cpu(
+    DenoiseResolved::from_params(&p.denoise, level, model.clone(), M3).apply_cpu(
         &mut px,
         src.w as u32,
         src.h as u32,

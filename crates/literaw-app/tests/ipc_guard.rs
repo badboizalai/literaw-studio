@@ -183,7 +183,7 @@ async fn async_panic_returns_unknown_redacts_pii_and_app_continues() {
     let t0 = Instant::now();
     assert_eq!(app_ping().expect("app_ping after panic"), "pong");
     assert!(
-        t0.elapsed() <= Duration::from_millis(50),
+        t0.elapsed() <= Duration::from_millis(if cfg!(debug_assertions) { 500 } else { 50 }),
         "app_ping took {:?}",
         t0.elapsed()
     );

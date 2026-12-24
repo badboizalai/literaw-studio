@@ -195,6 +195,25 @@ mod tests {
         }
     }
 
+    // TC-UNIT-DET-001 (CHG-0055): η của 6 thang = chuẩn L2 của đáp ứng xung, không cần ngẫu nhiên.
+    #[test]
+    fn eta_matches_impulse_response() {
+        let m = DenoiseConsts::HALO_PX as usize;
+        let mut p = Plane::new(2 * m + 1, 2 * m + 1, 0.0);
+        p.data[m * p.w + m] = 1.0;
+        let (w, _) = decompose(&p, DenoiseConsts::SCALES_C);
+        for (j, (w, eta)) in w.iter().zip(DenoiseConsts::ETA).enumerate() {
+            let norm = w.data.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>();
+            let rel = norm.sqrt() / f64::from(eta) - 1.0;
+            assert!(
+                rel.abs() <= 0.02,
+                "thang {}: {} vs {eta}",
+                j + 1,
+                norm.sqrt()
+            );
+        }
+    }
+
     // TC-UNIT-DET-001: biên phản xạ không lặp mép, kể cả khi giãn lớn hơn ảnh.
     #[test]
     fn mirror_border() {

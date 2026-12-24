@@ -66,7 +66,7 @@ fn huge_dng_is_a_pixel_limit_before_libraw() {
         kind(check_header(HUGE_DNG, &DecodeLimits::default())),
         Some("pixels")
     );
-    assert!(t.elapsed() <= Duration::from_millis(50));
+    assert!(t.elapsed() <= Duration::from_millis(if cfg!(debug_assertions) { 500 } else { 50 }));
 }
 
 // TC-UNIT-RAW-006

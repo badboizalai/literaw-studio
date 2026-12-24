@@ -1,5 +1,6 @@
 //! T-P09-10: preview theo pyramid (L1/L2) so với export L0 (REQ-P09-06/10, AC-P09-04).
 #![allow(
+    clippy::expect_used,
     clippy::unwrap_used,
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
@@ -7,8 +8,12 @@
     clippy::many_single_char_names
 )]
 
+mod demosaic_synth;
+
 use literaw_color::curvespace::{perceptual_luma, perceptual_luma_inv};
 use literaw_color::drt::DRT_V1;
+use literaw_core::nodes::demosaic::DemosaicAlgo;
+use literaw_core::nodes::denoise::atrous::to_opp;
 use literaw_core::nodes::denoise::{DENOISE_IMPL, DenoiseResolved, NoiseModel};
 use literaw_core::nodes::sharpen::SharpenResolved;
 use literaw_core::params::{DevelopParams, SourceKind};
@@ -78,9 +83,15 @@ fn source() -> Image {
 }
 
 /// N04N rồi N10D (bỏ qua nếu σ/2^L < 0,5), level của từng node truyền riêng để làm đối chứng.
-fn render(src: &Image, p: &DevelopParams, denoise_level: u32, sharpen_level: u32) -> Image {
+fn render(
+    src: &Image,
+    p: &DevelopParams,
+    algo: Option<DemosaicAlgo>,
+    denoise_level: u32,
+    sharpen_level: u32,
+) -> Image {
     let (mut px, w, h) = (src.px.clone(), src.w, src.h);
-    DenoiseResolved::from_params(&p.denoise, denoise_level, model())
+    DenoiseResolved::from_params(&p.denoise, denoise_level, model(), algo)
         .apply_cpu(&mut px, w as u32, h as u32);
     if let Some(s) = sharpen_at(p, sharpen_level) {
         s.apply_cpu_with(
@@ -126,19 +137,19 @@ fn downscale(src: &Image, level: u32) -> Image {
 
 /// SSIM theo docs/08-qa/04 §3: Gauss 11×11 (σ 1,5) trên kênh L*, dải động 1.
 fn ssim(a: &Image, b: &Image) -> f64 {
+    ssim_of(a, b, |p| {
+        let y = 0.2627 * p[0] + 0.6780 * p[1] + 0.0593 * p[2];
+        (116.0 * f64::from(y).max(0.008_856).cbrt() - 16.0) / 100.0
+    })
+}
+
+/// [`ssim`] trên một kênh vô hướng bất kỳ.
+fn ssim_of(a: &Image, b: &Image, value: impl Fn([f32; 3]) -> f64) -> f64 {
     const C1: f64 = 0.01 * 0.01;
     const C2: f64 = 0.03 * 0.03;
     assert_eq!((a.w, a.h), (b.w, b.h));
-    let lstar = |img: &Image| -> Vec<f64> {
-        img.px
-            .iter()
-            .map(|p| {
-                let y = 0.2627 * p[0] + 0.6780 * p[1] + 0.0593 * p[2];
-                (116.0 * f64::from(y).max(0.008_856).cbrt() - 16.0) / 100.0
-            })
-            .collect()
-    };
-    let (la, lb) = (lstar(a), lstar(b));
+    let plane = |img: &Image| -> Vec<f64> { img.px.iter().map(|&p| value(p)).collect() };
+    let (la, lb) = (plane(a), plane(b));
     let mut k: Vec<f64> = (-5i32..=5)
         .map(|o| (-0.5 * (f64::from(o) / 1.5).powi(2)).exp())
         .collect();
@@ -172,10 +183,10 @@ fn ssim(a: &Image, b: &Image) -> f64 {
 #[test]
 fn preview_matches_downscaled_export() {
     let (p, src) = (params(), source());
-    let export = render(&src, &p, 0, 0);
+    let export = render(&src, &p, None, 0, 0);
     for level in [1, 2] {
         let (small, reference) = (downscale(&src, level), downscale(&export, level));
-        let score = |dn, sh| ssim(&reference, &render(&small, &p, dn, sh));
+        let score = |dn, sh| ssim(&reference, &render(&small, &p, None, dn, sh));
         let s = score(level, level);
         eprintln!("L{level}: SSIM {s:.4}");
         assert!(s >= SSIM_MIN, "L{level}: SSIM {s} < {SSIM_MIN}");
@@ -189,6 +200,32 @@ fn preview_matches_downscaled_export() {
                 s > sharpen_l0,
                 "N10D không đổi theo level: {sharpen_l0} ≥ {s}"
             );
+        }
+    }
+}
+
+// TC-INT-DET-001 (CHG-0055): `demosaic.method = auto` dùng RCD/M1 ở preview, HQ/M3 khi export; nhiễu qua demosaic.
+#[test]
+fn preview_matches_export_after_demosaic() {
+    let (p, src) = (params(), source());
+    let through = |algo| Image {
+        px: demosaic_synth::demosaic(algo, &src.px, (W, H), model().wb),
+        ..src
+    };
+    for (fast, best) in [
+        (DemosaicAlgo::Rcd, DemosaicAlgo::Hq),
+        (DemosaicAlgo::Markesteijn1, DemosaicAlgo::Markesteijn3),
+    ] {
+        let (preview, export) = (through(fast), render(&through(best), &p, Some(best), 0, 0));
+        for level in [1, 2] {
+            let small = render(&downscale(&preview, level), &p, Some(fast), level, level);
+            let reference = downscale(&export, level);
+            let s = ssim(&reference, &small);
+            // SSIM chuẩn chỉ xét L*; C₁, C₂ in để theo dõi vì `h` của preview và export khác nhau.
+            let [c1, c2] =
+                [1, 2].map(|c| ssim_of(&reference, &small, |p| to_opp(p, model().wb)[c].into()));
+            eprintln!("{fast:?} / {best:?} L{level}: SSIM {s:.4}, C1 {c1:.4}, C2 {c2:.4}");
+            assert!(s >= SSIM_MIN, "{fast:?} L{level}: SSIM {s} < {SSIM_MIN}");
         }
     }
 }

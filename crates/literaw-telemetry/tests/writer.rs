@@ -166,7 +166,10 @@ fn stalled_disk_never_blocks_callers() {
     assert!(t0.elapsed() < Duration::from_secs(1), "caller was blocked");
     costs.sort();
     let p99 = costs[costs.len() * 99 / 100];
-    assert!(p99 <= Duration::from_micros(5), "p99 = {p99:?}");
+    assert!(
+        p99 <= Duration::from_micros(if cfg!(debug_assertions) { 50 } else { 5 }),
+        "p99 = {p99:?}"
+    );
     assert!(q.dropped_count() > 0);
     drop(q);
     assert!(!written.lock().unwrap().is_empty());

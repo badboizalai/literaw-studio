@@ -2,6 +2,7 @@
 //! Nguồn: đặc tả EXIF/TIFF Orientation (bảng 8 phép biến đổi); không tham khảo mã lensfun/RapidRAW/darktable.
 
 use super::Orientation;
+use crate::params::Geometry;
 
 impl Orientation {
     /// EXIF 1..=8; giá trị khác ⇒ đồng nhất.
@@ -18,6 +19,17 @@ impl Orientation {
             _ => [[1, 0], [0, 1]],
         };
         Self { m }
+    }
+    /// Ω = F^{flip_h} ∘ R_{rotate} ∘ E (REQ-P10-08).
+    #[must_use]
+    pub fn of_image(geometry: &Geometry, exif: u8) -> Self {
+        let user = Self::rotate_cw(u8::try_from(geometry.rotate / 90).unwrap_or(0))
+            .compose(Self::from_exif(exif));
+        if geometry.flip_h {
+            Self::flip_h().compose(user)
+        } else {
+            user
+        }
     }
     /// Quay theo chiều kim đồng hồ `quarters` lần 90° (y hướng xuống).
     #[must_use]

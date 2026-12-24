@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const THRESHOLD: f64 = 0.8;
 const TIE_MARGIN: f64 = 0.02;
-const CROP_TOLERANCE: f64 = 0.96;
+pub(super) const CROP_TOLERANCE: f64 = 0.96;
 
 /// Dải `(đầu, cuối)`; một giá trị đơn ⇒ hai đầu bằng nhau.
 type Span = Option<(f64, f64)>;
@@ -150,10 +150,7 @@ impl LensDb {
     #[must_use]
     pub fn find(&self, exif: &ExifLensQuery) -> Option<LensMatch> {
         let camera = self.camera(&exif.cam_maker, &exif.cam_model);
-        let crop = camera
-            .map(|c| c.crop_factor)
-            .or_else(|| Some(exif.focal35_mm? / exif.focal_mm?))
-            .filter(|c| c.is_finite() && *c > 0.0)?;
+        let crop = self.crop_factor(exif)?;
         let usable = |l: &&LensProfile| {
             // lens không có dữ liệu hiệu chuẩn/thẻ focal ⇒ dải lấy từ tên
             let (lo, hi) = if l.focal_range.1.is_finite() {
@@ -246,6 +243,14 @@ impl LensDb {
         self.cameras().iter().find(|c| {
             any(&c.maker, &c.maker_aliases, &maker) && any(&c.model, &c.model_aliases, &model)
         })
+    }
+
+    /// Crop factor của máy theo DB, thiếu thì từ hai tiêu cự EXIF.
+    pub(super) fn crop_factor(&self, exif: &ExifLensQuery) -> Option<f64> {
+        self.camera(&exif.cam_maker, &exif.cam_model)
+            .map(|c| c.crop_factor)
+            .or_else(|| Some(exif.focal35_mm? / exif.focal_mm?))
+            .filter(|c| c.is_finite() && *c > 0.0)
     }
 
     fn compatible(&self, mounts: &[String]) -> BTreeSet<String> {

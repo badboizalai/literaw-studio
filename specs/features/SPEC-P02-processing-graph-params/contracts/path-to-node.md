@@ -10,7 +10,7 @@ Status: Draft · v0.5 (áp CHG-001/-003/-005/-006/-007, 2026-12-17) · Nguồn: 
 | N02 | Lens vignetting | `lens.*` trừ `distortion`, `ca` | none | 2 | P10 | `lens.ca*` → N17 (CHG-005) |
 | N03 | (bỏ trống) | — | — | — | — | Denoise trước demosaic bị bỏ (DEC-054, CHG-005); mã N03 không tái dùng |
 | N04 | Demosaic + giai đoạn H | `demosaic.*`, `exposure.hl_reconstruct` (+ `quality`) | high | 16–24 (+ halo giai đoạn H theo P05: 0 với off/clip, ≤ 8 với opposed) | P03 / P05 | ★★ pyramid dựng sau N04 **đã gồm giai đoạn H** (pyramid L1–L4 lấy sau H, P11); key ext `hl_mode` + `HighlightStage.impl_version` (REQ-P02-35) |
-| N04N | Denoise cổ điển (sau demosaic) | `denoise.*` | high (theo tầng pyramid) | 30 | P09 / M0x (AI) | ★ sau N04 (và sau pyramid — chạy ở level L với σ_L, DEC-152), trước N04R/N05; nguồn RGB: chạy trên ảnh đã nạp (REQ-P02-39) |
+| N04N | Denoise cổ điển (sau demosaic) | `denoise.*` | high (theo tầng pyramid) | 126 | P09 / M0x (AI) | ★ sau N04 (và sau pyramid — chạy ở level L với σ_L, DEC-152), trước N04R/N05; nguồn RGB: chạy trên ảnh đã nạp (REQ-P02-39) |
 | N04R | Heal / Clone / Remove | `heal.ops[]` | high (theo từng op) | bán kính vùng nguồn tối đa của op (M06; tile planner dùng `source_bbox`) | M06 | sau N04N, trước N05; key nối chuỗi qua op chồng lấn phía trước (REQ-P02-40) |
 | N05 | White balance | `wb.*` | — (fused N05+N06) | 0 | P05 | |
 | N06 | Camera→Working | `profile.*` | high | 0 | P04 | ★ "scene-linear base" |
