@@ -170,7 +170,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust; ký/khóa: human (QA/Release)
 - **Test trước:** TC-INT-AIRT-011 (đổi 1 trọng số → fail)
 - **DoD:** [ ] `python -I`, `--require-hashes` · [ ] không secret trong log · [ ] dữ liệu RESTRICTED không lên CI công khai
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #356)
 
 ## T-M02-16 — Perf & E2E ma trận GPU + tổng hợp verification
 - **Refs:** spec §5, AC-M02-04, AC-M02-06, AC-M02-09, BLK-007
