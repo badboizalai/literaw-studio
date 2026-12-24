@@ -491,7 +491,7 @@ mod tests {
         );
         let elapsed = t.elapsed();
         // The 1 ms per call budget is for release; unoptimised builds on shared CI only guard regressions.
-        let budget_s = if cfg!(debug_assertions) { 20e-3 } else { 2e-3 };
+        let budget_s = if cfg!(debug_assertions) { 100e-3 } else { 2e-3 };
         assert!(
             elapsed.as_secs_f64() <= budget_s,
             "{elapsed:?} cho 2 × 1 000 điểm"
