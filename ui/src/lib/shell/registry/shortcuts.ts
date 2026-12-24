@@ -41,21 +41,8 @@ export const DEFAULT_SHORTCUTS = defaults.actions as ShortcutSpec[];
 export const LIGHTROOM_PRESET: Record<string, KeyCombo[]> = {
   "shell.module_library": ["KeyG"],
   "shell.module_edit": ["KeyD"],
-  "batch.copy": ["Ctrl+Shift+KeyC"],
-  "batch.paste": ["Ctrl+Shift+KeyV"],
-  "batch.sync": ["Ctrl+Shift+KeyS"],
-  "batch.auto_sync_toggle": ["Ctrl+Alt+Shift+KeyA"],
-  "edit.auto_tone": ["Ctrl+KeyU"],
-  "view.zoom_toggle": ["KeyZ", "Space"],
-  "view.compare_split": ["KeyY"],
-  "view.peek_original": ["Backslash"],
-  "view.clipping_toggle": ["KeyJ"],
-  "export.open_dialog": ["Ctrl+Shift+KeyE"],
-  "export.with_previous": ["Ctrl+Alt+Shift+KeyE"],
-  "library.flag_pick": ["KeyP"],
-  "library.flag_reject": ["KeyX"],
-  "library.flag_none": ["KeyU"],
-  "settings.open": ["Ctrl+Comma"],
+  "batch.autosync.toggle": ["Ctrl+Alt+Shift+KeyA"],
+  "file.export": ["Ctrl+Shift+KeyE"],
 };
 
 const overlaps = (a: ShortcutScope, b: ShortcutScope) => a === b || a === "global" || b === "global";
