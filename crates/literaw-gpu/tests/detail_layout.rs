@@ -55,8 +55,7 @@ fn wgsl_uniform_structs_match_contract_layout() {
             ("level_noise", 92),
             ("scale", 96),
             ("dilation", 100),
-            ("_pad0", 104),
-            ("_pad1", 108),
+            ("h_chroma_coarse", 104),
         ],
     );
 

@@ -8,7 +8,8 @@ use literaw_color::drt::DRT_V1;
 
 use crate::graph::cache::{CacheEntry, CachePayload, Roi};
 use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
-use crate::nodes::denoise::{DenoiseResolved, NoiseModel, run_denoise};
+use crate::nodes::demosaic::{CfaKind, resolve_algo};
+use crate::nodes::denoise::{DenoiseConsts, DenoiseResolved, NoiseModel, run_denoise};
 use crate::nodes::sharpen::SharpenResolved;
 use crate::params::{DevelopParams, HlReconstruct};
 
@@ -162,9 +163,9 @@ static DEFAULT_NODES: [NodeDesc; 28] = [
         kind: NodeKind::Mixed,
         inputs: &[NodeId("N04")],
         sections: &["denoise"],
-        impl_version: 1,
+        impl_version: 2,
         cache: CacheClass::High,
-        halo_px_at_l0: halo_const::<30>,
+        halo_px_at_l0: halo_const::<{ DenoiseConsts::HALO_PX }>,
         raw_only: false,
         export_only: false,
     },
@@ -647,12 +648,15 @@ fn with_rgb(src: &[f32], channels: usize, rgb: &[[f32; 3]]) -> Arc<[f32]> {
 /// estimated once per source and injected, never per tile (REQ-P09-13).
 pub struct DenoiseNode {
     model: NoiseModel,
+    cfa: Option<CfaKind>,
 }
 
 impl DenoiseNode {
+    /// `cfa`: sensor pattern of the source, `None` for RGB sources. The demosaic algorithm follows
+    /// from it, so N04's cache key already covers every input of the choice (CHG-0055).
     #[must_use]
-    pub fn new(model: NoiseModel) -> Self {
-        Self { model }
+    pub fn new(model: NoiseModel, cfa: Option<CfaKind>) -> Self {
+        Self { model, cfa }
     }
 }
 
@@ -663,8 +667,13 @@ impl NodeExec for DenoiseNode {
 
     fn run_cpu(&self, p: &DevelopParams, input: NodeInput<'_>) -> Result<CacheEntry, ExecError> {
         let (src, level) = detail_input(self.id(), &input)?;
+        // Same resolution as N04, hence the requested level, not the entry's. The half-size first
+        // frame is not told apart: it only picks the slightly stronger RCD gains for one preview.
+        let algo = self
+            .cfa
+            .map(|cfa| resolve_algo(p.demosaic.method, cfa, input.quality, input.level, false).0);
         let resolved =
-            DenoiseResolved::from_params(&p.denoise, u32::from(level), self.model.clone());
+            DenoiseResolved::from_params(&p.denoise, u32::from(level), self.model.clone(), algo);
         if resolved.is_identity() {
             return Ok(detail_entry(self.id(), Arc::clone(src), level));
         }

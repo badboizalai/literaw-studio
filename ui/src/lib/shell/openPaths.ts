@@ -33,6 +33,8 @@ export function watchOpenPaths(onOpened: (target: Target) => void): () => void {
   };
   const fromHost = events.appOpenPaths.listen(open);
   const dropped = listen("tauri://drag-drop", open);
+  // Without a catch here, a failed subscription stays unhandled until unmount.
+  dropped.catch(console.warn);
   // The host holds the command-line paths until it hears this.
   fromHost.then(() => emit("app://open-paths-ready")).catch(console.warn);
   return () => {

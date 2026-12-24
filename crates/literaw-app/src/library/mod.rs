@@ -20,6 +20,8 @@ use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::emit_checked;
 use crate::ipc::jobs::{JobHandle, JobId};
 
+pub mod undo;
+
 /// Contract maximum of `lib_list_images.limit`.
 pub const MAX_PAGE: u32 = 500;
 const MAX_SUMMARY_IDS: usize = 200;

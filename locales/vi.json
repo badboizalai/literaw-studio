@@ -1330,6 +1330,15 @@
     }
   },
   "library": {
+    "status": {
+      "offline": {
+        "label": "Thư mục ngoại tuyến",
+        "tooltip_short": "Mất kết nối hoặc quyền đọc; chỉ xem ảnh đã lưu đệm.",
+        "tooltip_long": "Ứng dụng không đọc được thư mục vì ổ đã rút, mất mạng hoặc hết quyền. Khi nào dùng: Kiểm tra lại ổ, mạng hoặc quyền rồi bấm Làm mới. Giá trị thường dùng: Cắm lại ổ, nhấn F5. Lưu ý: Khi ngoại tuyến không chấm sao hay gắn cờ được.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien",
+        "disabled_reason": "Không ghi được khi thư mục ngoại tuyến."
+      }
+    },
     "rating": {
       "stars": {
         "label": "Gắn sao",

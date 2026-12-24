@@ -175,6 +175,94 @@ fn reasons_and_scores() {
     assert!(token.score >= 0.8 && token.score < 1.0);
 }
 
+// TC-INT-OPT-001: tên viết tắt "56/1.4" (Viltrox, Zeiss, Leica) không có `mm`/`f` vẫn phải so tiêu cự và khẩu độ.
+#[test]
+fn shorthand_names_never_match_another_aperture_or_focal() {
+    let db = |lens: &str| {
+        LensDb::parse(
+            format!(
+                "<lensdatabase><mount><name>X</name></mount>\
+                 <camera><maker>Fujifilm</maker><model>X-T5</model><mount>X</mount><cropfactor>1.5</cropfactor></camera>\
+                 <lens><maker>M</maker><model>{lens}</model><mount>X</mount><cropfactor>1.5</cropfactor></lens></lensdatabase>"
+            )
+            .as_bytes(),
+        )
+        .expect("db")
+    };
+    // (tên trong DB, tên EXIF, tiêu cự, có khớp)
+    for (lens, exif, focal, matches) in [
+        ("AF 56/1.4 XF", "AF 56/1.2 XF", 56.0, false),
+        ("AF 56/1.4 XF", "AF 56/1.4 XF", 56.0, true),
+        ("AF 56/1.4 XF", "AF 56mm f/1.4 XF", 56.0, true),
+        ("AF 56mm f/1.4 XF", "AF 56/1.2 XF", 56.0, false),
+        ("AF 56/1.4 XF", "AF 55/1.4 XF", 56.0, false),
+        // khẩu độ viết trước, tỉ lệ 1:N, dấu phẩy thập phân
+        (
+            "Elmarit SL 1:2.8/24-70 ASPH",
+            "Elmarit SL 1:2.8/24-90 ASPH",
+            50.0,
+            false,
+        ),
+        (
+            "Elmarit SL 1:2.8/24-70 ASPH",
+            "Elmarit SL 1:2.8/24-70",
+            50.0,
+            true,
+        ),
+        ("Distagon T* 2,8/21 ZE", "Distagon T* 2.8/21 ZE", 21.0, true),
+        (
+            "Distagon T* 2,8/21 ZE",
+            "Distagon T* 1,8/21 ZE",
+            21.0,
+            false,
+        ),
+        (
+            "Flektogon MC II 4/20mm",
+            "Flektogon MC II 2.8/20mm",
+            20.0,
+            false,
+        ),
+        ("MD Rokkor 35mm 1/2.8", "MD Rokkor 35mm f/2.8", 35.0, true),
+        ("MD Rokkor 35mm 1/2.8", "MD Rokkor 35mm 1/1.8", 35.0, false),
+        ("Lumix G 20mm f/1.7", "LUMIX G 20/F1.7", 20.0, true),
+        // "1:1" là tỉ lệ phóng đại, không phải khẩu độ
+        (
+            "Tele Macro 90mm f/2.8 1:1",
+            "Tele Macro 90mm f/3.5 1:1",
+            90.0,
+            false,
+        ),
+        (
+            "Tele Macro 90mm f/2.8 1:1",
+            "Tele Macro 90mm f/2.8",
+            90.0,
+            true,
+        ),
+        // DB không ghi khẩu độ/tiêu cự: chỉ nhận khi tên trùng hẳn
+        (
+            "Super Tele Pro 56mm XF",
+            "Super Tele Pro 56mm f/1.2 XF",
+            56.0,
+            false,
+        ),
+        (
+            "Super Tele Pro Macro XF",
+            "Super Tele Pro Macro XF II",
+            56.0,
+            false,
+        ),
+        (
+            "Super Tele Pro Macro XF",
+            "Super Tele Pro Macro XF",
+            56.0,
+            true,
+        ),
+    ] {
+        let got = db(lens).find(&query("Fujifilm", "X-T5", exif, focal));
+        assert_eq!(got.is_some(), matches, "{lens:?} <- {exif:?}: {got:?}");
+    }
+}
+
 #[test]
 fn compact_camera_matches_fixed_lens_only_when_lens_model_is_empty() {
     let db = db();

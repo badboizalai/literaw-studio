@@ -1330,6 +1330,15 @@
     }
   },
   "library": {
+    "status": {
+      "offline": {
+        "label": "Folder offline",
+        "tooltip_short": "Drive or permission lost; only cached photos are shown.",
+        "tooltip_long": "The app cannot read this folder: the drive was removed, the network dropped or access was revoked. When to use: Check the cable, network or permission, then press Refresh. Typical values: Reconnect the drive, press F5. Watch out: You cannot rate or flag while offline.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien",
+        "disabled_reason": "Cannot write while the folder is offline."
+      }
+    },
     "rating": {
       "stars": {
         "label": "Star rating",

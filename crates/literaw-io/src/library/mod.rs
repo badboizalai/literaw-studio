@@ -2,12 +2,16 @@
 
 mod index;
 mod migrate;
+mod offline;
 mod path_norm;
 mod scan;
+mod watch;
 mod xmp_meta;
 
 pub use index::{IndexError, LibraryIndex};
 pub use migrate::SCHEMA_VERSION;
+pub use offline::{MetaEdit, OfflineQueue, OfflineReason, probe};
 pub use path_norm::{folder_id, image_id, normalize};
 pub use scan::{Scan, ScanDiff, ScanError, kind_of, scan_folder};
+pub use watch::{FolderWatcher, WatchError, watch_folder};
 pub use xmp_meta::{XmpMeta, XmpMetaError, parse_xmp, read_xmp_meta};

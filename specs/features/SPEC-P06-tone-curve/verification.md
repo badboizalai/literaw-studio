@@ -34,7 +34,45 @@ date:
 
 ## 3. Golden/Ảnh
 - Golden mới (TC-GOLD-CRV-001…003, `testdata/golden/curve/manifest.json`, T-P06-11; chỉ G1 tổng hợp, chưa có G2) + người duyệt Imaging: ___
-- Spike S-P06-1 (đóng băng trước Beta S8 đồng bộ Q-P05-13): λ = ___ (v1: 0,2), b = ___ (v1: 0,20), xác nhận thứ tự `C_c ∘ F ∘ C_rgb ∘ P`: ___; người duyệt Imaging: ___
+- Spike S-P06-1 (đóng băng trước Beta S8 đồng bộ Q-P05-13): phần số liệu xong (T-P06-14), **chưa đóng băng**. λ = ___ (v1: 0,2; số liệu không cho lý do đổi), b = ___ (v1: 0,20; như trên), xác nhận thứ tự `C_c ∘ F ∘ C_rgb ∘ P`: ___ (số liệu khớp mục tiêu "fade xanh"); người duyệt Imaging: ___
+
+### Báo cáo spike S-P06-1 (T-P06-14, 2026-12-24)
+Công cụ `spikes/curve-tuning` (`report`), gọi mã sản phẩm `crv-v1.0`/`drt-v1.0`. Chart tổng hợp 161 pixel (97 mức xám −8…+4 EV, 64 mảng màu), 20 preset có `curve` (10 VN, 10 CN), ΔE00 đo theo MT-1. **Không có ảnh G7 trong repo và chưa có người chấm**, nên phần cảm nhận chưa làm.
+
+| λ | Shadows +100 tại q = 0,125 (mức 8 bit) | Độ dốc nhỏ nhất (81 tổ hợp −100/0/+100, splits mặc định) | ΔE00 mean / max, Shadows +100 |
+|---|---|---|---|
+| 0,10 | +6,4 | 0,600 | 0,52 / 2,40 |
+| 0,15 | +9,6 | 0,401 | 0,78 / 3,62 |
+| **0,20** | +12,7 | 0,201 | 1,05 / 4,87 |
+| 0,22 | +14,0 | 0,121 | 1,16 / 5,38 |
+| 0,24 | +15,3 | 0,041 | 1,27 / 5,89 |
+
+| fade_k | Điểm đen ở lift 100 (mức 8 bit) | L* điểm đen | Xám 18 % dịch (mức 8 bit) | Lift để đạt điểm đen cao nhất của preset (22/255) |
+|---|---|---|---|---|
+| 0,10 | 25,5 | 9,0 | +13,6 | 86 |
+| 0,15 | 38,2 | 15,3 | +20,4 | 58 |
+| **0,20** | 51,0 | 21,2 | +27,2 | 43 |
+| 0,25 | 63,8 | 27,0 | +34,0 | 35 |
+| 0,30 | 76,5 | 32,5 | +40,8 | 29 |
+
+Khác biệt so với thứ tự đã chốt (λ, b chuẩn v1; G = C_rgb; mean trung bình trên 20 preset, max là preset xấu nhất). Mọi tổ hợp đã đo đều không giảm.
+
+| Cộng thêm vào curve preset | Thứ tự khác | ΔE00 mean / max | C*ab điểm đen: đã chốt → thứ tự khác |
+|---|---|---|---|
+| không thêm, hoặc lift 50 | cả ba | 0 / 0 | 0 → 0 |
+| lift 50 + B nâng đen (0; 0,1) | F∘C∘G∘P | 0 / 0 | 16,7 → 16,7 |
+| lift 50 + B nâng đen (0; 0,1) | F∘G∘C∘P | 0,61 / 4,32 | 16,7 → 14,4 |
+| lift 50 + B neo (0; 0), (0,25; 0,32) | F∘C∘G∘P | 1,76 / 6,53 | 9,5 → 3,0 |
+| lift 50 + B neo (0; 0), (0,25; 0,32) | F∘G∘C∘P | 2,66 / 9,08 | 9,5 → 0,0 |
+| Shadows +60, Highlights −60 | C∘F∘P∘G | 0,45 / 2,06 | 0 → 0 |
+
+Nhận xét:
+- **Preset không phân biệt được λ, b hay thứ tự:** cả 20 curve chỉ dùng `rgb`, không có parametric, `lift_blacks` hay curve kênh. Các hàng trên phải cộng thêm trường; đây là lựa chọn của người đo, không lấy từ preset.
+- **λ:** độ dốc nhỏ nhất ≈ 1 − 4λ, về 0 tại λ = 0,25. λ = 0,20 còn dư 0,20; tăng lên 0,24 chỉ thêm 2,5 mức nhưng gần như làm phẳng tông ở tổ hợp cực đại.
+- **b:** ở 0,20, mọi điểm đen của preset nằm trong lift 0–43, phần còn lại của thanh trượt mạnh hơn mọi preset hiện có.
+- **Thứ tự:** thứ tự đã chốt giữ sắc xanh ở điểm đen do Fade nâng kể cả khi curve B neo tại (0; 0). Khi curve B là đường thẳng qua (1; 1) thì C và F giao hoán, nên đổi chỗ hai hàm này không khác gì.
+
+Còn lại để đóng băng: 10 ảnh trung tính (bộ G7 trong `docs/08-qa/04` chỉ định 5 ảnh, task yêu cầu 10), chạy `blind` theo `spikes/curve-tuning/README.md`, 3 người chấm, Imaging ký.
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key (`edit.curve.param_*`, `monotone_lock`, `reset_channel`)  - [ ] tooltip (≤ 80 ký tự — DEC-010)  - [ ] guide `04-mau-sac-hsl-color-grading#duong-cong`  - [ ] bàn phím/tương phản (U03)
@@ -45,7 +83,7 @@ date:
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - **Q-P06-01…06 đã chốt (CHG-0015, 2026-12-19).**
 - Ngoại lệ phạm vi FR-036 (Q-P06-01): `curve.luma` hoãn sang v1.x; 1.0 giữ 4 kênh `curve.{rgb,r,g,b}` theo SPEC-P02 `params/2`.
-- Hạng mục đo/duyệt chờ triển khai: Spike S-P06-1 (T-P06-14) xác nhận và đóng băng hằng số λ/b cùng thứ tự hợp thành trước Beta (S8) đồng bộ Q-P05-13.
+- Hạng mục duyệt còn chờ: Spike S-P06-1 (T-P06-14) đã có số liệu (§3), còn chấm mù trên ảnh G7 và chữ ký Imaging để xác nhận và đóng băng hằng số λ/b cùng thứ tự hợp thành trước Beta (S8) đồng bộ Q-P05-13.
 - Câu hỏi mở (T-P06-07, cùng câu hỏi với T-P07-05 trong SPEC-P07 verification §6): "fused vs unfused ΔE00 < 0,05" không nêu thống kê và định dạng texture trung gian. Đo curve + vibsat gộp so với N09 pass riêng: trung gian f32 trùng khớp (max 0); trung gian binary16 mean ≤ 0,012, p95 ≤ 0,037, max 0,29 do pass tách làm tròn thêm một lần. Test chặn: f32 max < 0,05; binary16 chỉ mean < 0,05. Cần Imaging xác nhận.
 - Lệch contract (T-P06-07): `sanitize` trong `curve.wgsl` so bit số mũ thay cho `x != x` của `contracts/curve_uniforms.wgsl`, vì trình dịch shader được phép bỏ `x != x`. Hành vi REQ-P06-14 không đổi; contract chưa sửa, gộp vào CHG ở T-P06-15.
 - Follow-up CHG (T-P06-15): mở CHG cập nhật `x-literaw.i18n` cho 5 lá `curve.parametric.*` trong SPEC-P02 (`params.schema.json`) và đăng ký danh mục TC mới của P06 vào `docs/08-qa/`.

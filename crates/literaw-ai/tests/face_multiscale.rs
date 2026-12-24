@@ -611,7 +611,11 @@ fn cancel_between_tiles_is_fast() {
         (result, end - cancelled)
     });
     assert!(matches!(result, Err(FaceError::Cancelled)));
-    assert!(took <= Duration::from_millis(200), "{took:?}");
+    // The run in flight lasts 600 ms: the debug limit stays under it.
+    assert!(
+        took <= Duration::from_millis(if cfg!(debug_assertions) { 500 } else { 200 }),
+        "{took:?}"
+    );
     assert_eq!(rig.runs().len(), 2);
 }
 

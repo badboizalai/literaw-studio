@@ -85,7 +85,7 @@ fn registry_omits_n03_and_places_n04n_and_n10d() {
     );
     assert!(!denoise_node.export_only);
     let raw_defaults = DevelopParams::defaults_for(SourceKind::Raw);
-    assert_eq!((denoise_node.halo_px_at_l0)(&raw_defaults), 30);
+    assert_eq!((denoise_node.halo_px_at_l0)(&raw_defaults), 126);
 
     // N10D official placement: N10 -> N10D -> N11 (DEC-055, CHG-005).
     let sharpen_node = node("N10D");

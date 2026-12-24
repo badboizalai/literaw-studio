@@ -26,7 +26,7 @@ B3 = (1 / 16, 4 / 16, 6 / 16, 4 / 16, 1 / 16)
 WB = (1 / 0.6, 1.0, 1 / 0.8)  # syn_noise: camera RGB = v·(0,6; 1; 0,8) ⇒ trung tính sau d
 S3, S2, S6 = 1 / math.sqrt(3), 1 / math.sqrt(2), 1 / math.sqrt(6)
 
-# Bộ hằng hiện tại (DenoiseConsts / SharpenConsts, dn-v1.1 / sh-v1.0).
+# Bộ hằng của spike (dn-v1.1 / sh-v1.0); dn-v1.2 thêm thang sắc độ 5–6 (CHG-0055), chưa tái hiện ở đây.
 BASE_DN = {"k_y": 3.0, "k_c": 5.0, "g": (1.0, 0.8, 0.5, 0.25), "h": (1.0, 1.0, 1.0, 1.0),
            "r_max": 0.5}
 BASE_SH = {"k100": 1.5, "tau0": 0.005, "tau1": 0.045, "t0": 0.004, "t1": 0.056, "ramp": 5.0}
