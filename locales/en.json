@@ -1447,20 +1447,56 @@
     "file": {
       "format": {
         "label": "Format",
-        "tooltip_short": "Choose JPEG, PNG, TIFF, WebP...",
-        "tooltip_long": "The output file format. When to use: JPEG for clients; TIFF for print; WebP for web. Typical values: JPEG for 90% of cases. Watch out: PNG is large; TIFF is very heavy.",
+        "tooltip_short": "Choose JPEG, TIFF or PNG.",
+        "tooltip_long": "The output file format. When to use: JPEG for clients and web; TIFF for print; PNG for photos with text or graphics. Typical values: JPEG for 90% of cases. Watch out: PNG is large; TIFF is very heavy.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       },
       "quality": {
         "label": "Quality",
-        "tooltip_short": "Drag 0–100 to balance size and quality.",
-        "tooltip_long": "JPEG/WebP compression level. When to use: Client delivery or posting online. Typical values: Client 90–95; web 80–85. Watch out: Below 70 shows artifacts.",
+        "tooltip_short": "Drag 1–100 to balance size and quality.",
+        "tooltip_long": "JPEG compression level. When to use: Client delivery or posting online. Typical values: Client 90–95; web 80–85. Watch out: Below 70 shows artifacts.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       },
       "naming": {
         "label": "File naming",
         "tooltip_short": "Name exported files by template.",
         "tooltip_long": "Output file name pattern. When to use: Delivering to clients. Typical values: '{'name'}'_'{'seq:3'}'. Watch out: Avoid special characters.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "subsampling": {
+        "label": "Chroma subsampling",
+        "tooltip_short": "JPEG colour detail. Leave on Auto if unsure.",
+        "tooltip_long": "Sets how much colour detail JPEG keeps. When to use: Photos with text or saturated reds need 4:4:4. Typical values: Auto (4:4:4 from quality 90, 4:2:0 below). Watch out: 4:2:0 makes smaller files but softer colour edges.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "progressive": {
+        "label": "Progressive JPEG",
+        "tooltip_short": "The photo appears blurry first, then sharpens on the web.",
+        "tooltip_long": "Stores the JPEG in several passes. When to use: Photos for your own website. Typical values: Off for clients and print. Watch out: Some older printers and photo frames cannot read it.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "bit_depth": {
+        "label": "Bit depth",
+        "tooltip_short": "Use 16-bit for further editing, 8-bit for viewing or print.",
+        "tooltip_long": "Tonal levels stored per colour channel. When to use: 16-bit if you will keep editing in another app. Typical values: 16-bit for TIFF, 8-bit for PNG. Watch out: 16-bit at least doubles the file size.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "compression": {
+        "label": "TIFF compression",
+        "tooltip_short": "Lossless compression for smaller TIFF files.",
+        "tooltip_long": "How the TIFF is compressed, with no quality loss. When to use: Saving disk space. Typical values: LZW, readable by most software. Watch out: If the print lab cannot open the file, choose None.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "destination": {
+        "label": "Save to",
+        "tooltip_short": "Choose where exported files are saved.",
+        "tooltip_long": "The folder for exported files. When to use: Every export. Typical values: A subfolder next to the original, such as Web or Print. Watch out: You need write permission and enough free space.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "overwrite": {
+        "label": "If the name exists",
+        "tooltip_short": "Choose what happens when a file has the same name.",
+        "tooltip_long": "Decides what to do when the folder already has a file with that name. When to use: Exporting to the same folder again. Typical values: Rename, which adds -1, -2. Watch out: An existing file is replaced only after you choose so in the prompt.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
@@ -1476,13 +1512,37 @@
         "tooltip_short": "Adds sharpening suited to screen or print.",
         "tooltip_long": "Sharpens after resizing. When to use: Photos shrunk for social posting. Typical values: Screen: Low/Standard; matte paper: High. Watch out: Double sharpening creates halos.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "allow_upscale": {
+        "label": "Allow upscaling",
+        "tooltip_short": "Let the output be larger than the original.",
+        "tooltip_long": "Enlarges small photos to the size you entered. When to use: The recipient requires a minimum size. Typical values: Off. Watch out: Upscaling adds no detail, so the photo looks softer.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "dpi": {
+        "label": "Print resolution (DPI)",
+        "tooltip_short": "Dots per inch for print; does not change pixels.",
+        "tooltip_long": "Writes the print resolution to the file. When to use: The print lab asks for a DPI value. Typical values: 300 for print, 72 for web. Watch out: It does not change the number of pixels.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "sharpen_amount": {
+        "label": "Sharpening amount",
+        "tooltip_short": "Choose how strong output sharpening is.",
+        "tooltip_long": "Strength of the output sharpening step. When to use: Exports look soft or harsh. Typical values: Standard. Watch out: High can make noise more visible.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
     "color": {
       "space": {
         "label": "Colour space",
-        "tooltip_short": "Use sRGB for web; Adobe RGB / ProPhoto for print.",
+        "tooltip_short": "Use sRGB for web; Adobe RGB for print.",
         "tooltip_long": "The colour profile embedded in the file. When to use: Every export. Typical values: sRGB for clients and social. Watch out: Exporting Adobe RGB for web makes colours dull.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "embed_icc": {
+        "label": "Embed colour profile",
+        "tooltip_short": "Adds the ICC profile so other devices show true colour.",
+        "tooltip_long": "Attaches the colour profile to the exported file. When to use: Every export. Typical values: On. Watch out: Without it, Adobe RGB or Display P3 photos show wrong colours in most software.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
@@ -1514,6 +1574,36 @@
         "tooltip_short": "Print export: 300 dpi, high quality, wide colour.",
         "tooltip_long": "Ready-made settings for printing. When to use: Album prints and enlargements. Typical values: 300 dpi, JPEG 95 or TIFF. Watch out: Check the lab's printer profile.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "zalo": {
+        "label": "Zalo export preset",
+        "tooltip_short": "Export for Zalo: sRGB, 2560px, JPEG 85.",
+        "tooltip_long": "Ready-made settings for sending photos on Zalo. When to use: Sending previews to clients. Typical values: 2560px, sRGB, JPEG 85. Watch out: Zalo may compress photos again; send as a file to keep quality.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "facebook": {
+        "label": "Facebook export preset",
+        "tooltip_short": "Export for Facebook: sRGB, 2048px, JPEG 85.",
+        "tooltip_long": "Ready-made settings for Facebook. When to use: Posts and albums. Typical values: 2048px, sRGB, JPEG 85. Watch out: Only copyright metadata is kept.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "instagram": {
+        "label": "Instagram export preset",
+        "tooltip_short": "Export for Instagram: fits 1080 × 1350, JPEG 90.",
+        "tooltip_long": "Ready-made settings for Instagram. When to use: 4:5 portrait posts. Typical values: 1080 × 1350, sRGB, JPEG 90. Watch out: The preset does not crop; crop to 4:5 before exporting.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "save": {
+        "label": "Save export preset",
+        "tooltip_short": "Save the current settings for reuse.",
+        "tooltip_long": "Saves all export settings as your own preset. When to use: You often export the same way. Typical values: A short name such as client-delivery. Watch out: The same name replaces your earlier preset.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "manage": {
+        "label": "Export preset",
+        "tooltip_short": "Pick a set of export settings, or delete your own.",
+        "tooltip_long": "Fills in all export settings at once. When to use: Exporting for web, print or social media. Typical values: Web for posting, Print for the lab. Watch out: Built-in presets cannot be deleted.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
     "action": {
@@ -1521,6 +1611,12 @@
         "label": "Export",
         "tooltip_short": "Opens export to write the edited photo to a new file.",
         "tooltip_long": "Starts exporting the edited photo to a new file. When to use: When editing is done and you need to send, post or print. Typical values: JPEG quality 90 for the web. Watch out: Check size and colour space before exporting.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "cancel": {
+        "label": "Cancel export",
+        "tooltip_short": "Stop exporting. Finished files are kept.",
+        "tooltip_long": "Stops the running export. When to use: You notice a wrong setting. Typical values: Cancel, fix the setting and export again. Watch out: The photo in progress is dropped; finished files stay.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     }
@@ -1942,6 +2038,109 @@
         "tooltip_short": "Export edited photos as JPEG, PNG or TIFF.",
         "tooltip_long": "Opens the export settings. When to use: When editing is done and you need to share or print. Typical values: JPEG quality 90, long edge 2048 px for web. Watch out: Originals are never overwritten.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      }
+    },
+    "export": {
+      "dialog": {
+        "estimate": "Estimate: {size}, about {time}",
+        "estimate_none": "No estimate yet",
+        "first_name_preview": "First file: {name}",
+        "n_images": "{count, plural, =0 {No photo open} one {# photo} other {# photos}}",
+        "folder": "Folder path",
+        "subfolder": "Subfolder name",
+        "preset_none": "Custom",
+        "preset_name": "New preset name"
+      },
+      "section": {
+        "format": "File",
+        "size": "Size and sharpening",
+        "meta": "Attached information",
+        "destination": "Location and file name"
+      },
+      "format": {
+        "jpeg": "JPEG",
+        "tiff": "TIFF",
+        "png": "PNG",
+        "avif": "AVIF"
+      },
+      "color_space": {
+        "srgb": "sRGB",
+        "display_p3": "Display P3",
+        "adobe_rgb": "Adobe RGB",
+        "rec2020": "Rec. 2020"
+      },
+      "subsampling": {
+        "auto": "Auto",
+        "s444": "4:4:4",
+        "s422": "4:2:2",
+        "s420": "4:2:0"
+      },
+      "bits": {
+        "b8": "8-bit",
+        "b16": "16-bit"
+      },
+      "compression": {
+        "none": "None",
+        "lzw": "LZW",
+        "deflate": "Deflate"
+      },
+      "meta_policy": {
+        "all": "Keep everything",
+        "all_except_gps": "Keep everything except GPS",
+        "copyright_only": "Copyright only",
+        "none": "Remove all"
+      },
+      "size_mode": {
+        "none": "Original size",
+        "long_edge": "Long edge",
+        "short_edge": "Short edge",
+        "width_height": "Fit width × height",
+        "percent": "Percent",
+        "megapixels": "Megapixels"
+      },
+      "size_value": {
+        "px": "Pixels",
+        "w": "Width (px)",
+        "h": "Height (px)",
+        "pct": "Scale (%)",
+        "mp": "Megapixels"
+      },
+      "sharpen_for": {
+        "none": "None",
+        "screen": "Screen",
+        "matte": "Matte paper",
+        "glossy": "Glossy paper"
+      },
+      "sharpen_amount": {
+        "low": "Low",
+        "standard": "Standard",
+        "high": "High"
+      },
+      "destination": {
+        "same_as_source": "Next to the original",
+        "subfolder": "Subfolder next to the original",
+        "folder": "Another folder"
+      },
+      "conflict": {
+        "title": "A file with this name exists. What do you want to do?",
+        "body": "{name} is already in the folder.",
+        "rename": "Rename",
+        "skip": "Skip",
+        "overwrite": "Overwrite",
+        "ask": "Ask me",
+        "apply_all": "Apply to all"
+      },
+      "disk": {
+        "low_space_warning": "The disk may be too small: about {need} needed, {free} free.",
+        "full_title": "Could not write the exported file",
+        "retry": "Try again",
+        "change_folder": "Change folder"
+      },
+      "summary": {
+        "done": "Export finished.",
+        "ok": "{count, plural, one {# photo exported} other {# photos exported}}",
+        "skipped": "{count, plural, one {# photo skipped} other {# photos skipped}}",
+        "failed": "{count, plural, one {# photo failed} other {# photos failed}}"
       }
     },
     "compare": {

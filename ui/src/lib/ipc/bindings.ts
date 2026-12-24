@@ -66,6 +66,23 @@ export const commands = {
 	 */
 	expPresetDelete: (id: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_preset_delete", { id }, options)),
 	/**
+	 * Size and time of exporting `image_ids` with `settings` (REQ-P12-26).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG{path, reason}` for bad settings; `E_INVALID_STATE` if no image has a render yet.
+	 */
+	expEstimate: (imageIds: string[], settings: ExportSettings_Deserialize, options?: InvokeOptions) => typedError<ExportEstimate, IpcError_Serialize>(__TAURI_INVOKE("exp_estimate", { imageIds, settings }, options)),
+	/**
+	 * Name of the file `image_id` would be exported to (REQ-P12-25). Creates nothing.
+	 * 
+	 * shortcut: finds images with an open session only; ask the library index too once it is a Tauri
+	 * state (SPEC-U02).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the image is not open; `E_INVALID_ARG{path, reason}` for bad settings.
+	 */
+	expPreviewName: (imageId: string, settings: ExportSettings_Deserialize, options?: InvokeOptions) => typedError<PreviewName, IpcError_Serialize>(__TAURI_INVOKE("exp_preview_name", { imageId, settings }, options)),
+	/**
 	 * Imports a `.cube` file into the LUT library (SPEC-P08 REQ-P08-13). Runs on a worker thread.
 	 * 
 	 * # Errors
@@ -745,6 +762,12 @@ export type DevSidecarState_Serialize = {
 /**  Closed set of IPC error codes. Adding one needs vi+en `common.error.*` keys (REQ-F04-05). */
 export type ErrorCode = "E_UNKNOWN" | "E_CANCELLED" | "E_INVALID_ARG" | "E_NOT_FOUND" | "E_PERMISSION" | "E_DECODE_UNSUPPORTED_CAMERA" | "E_DECODE_CORRUPT" | "E_DECODE_LIMIT" | "E_GPU_UNAVAILABLE" | "E_GPU_DEVICE_LOST" | "E_OOM" | "E_MODEL_REQUIRED" | "E_MODEL_INTEGRITY" | "E_MODEL_DOWNLOAD" | "E_AI_FAILED" | "E_NO_FACE" | "E_SIDECAR_NEWER" | "E_SIDECAR_CORRUPT" | "E_SIDECAR_LOCKED" | "E_SIDECAR_WRITE" | "E_PRESET_INVALID" | "E_EXPORT_DISK" | "E_LICENSE_INVALID" | "E_LICENSE_EXPIRED" | "E_UPDATE_SIGNATURE" | "E_NETWORK_OFF" | "E_CONSENT_REQUIRED" | "E_INVALID_STATE" | "E_TIMEOUT" | "E_API_VERSION";
 
+/**  Response of `exp_estimate`, for the whole selection. */
+export type ExportEstimate = {
+	bytes: number | null,
+	seconds: number | null,
+};
+
 export type ExportSettings = ExportSettings_Serialize | ExportSettings_Deserialize;
 
 export type ExportSettings_Deserialize = {
@@ -1157,6 +1180,11 @@ export type PresetEntry_Serialize = {
 	builtin: boolean,
 	nameKey?: string,
 	settings: ExportSettings_Serialize,
+};
+
+/**  Response of `exp_preview_name`: a file name, never a path. */
+export type PreviewName = {
+	name: string,
 };
 
 /**  Queue entry snapshot matching `SPEC-U08` `batch_types.rs` (camelCase on the IPC wire). */
