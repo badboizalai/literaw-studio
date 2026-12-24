@@ -24,6 +24,7 @@ pub const REGISTERED_EVENT_NAMES: &[&str] = &[
     crate::session::events::DevSidecarState::NAME,
     SettingsChanged::NAME,
     AppLocaleChanged::NAME,
+    AppOpenPaths::NAME,
     AiModelRequired::NAME,
     AiModelReady::NAME,
     AiModelState::NAME,
@@ -84,6 +85,14 @@ pub struct SettingsChanged {
 #[serde(rename_all = "camelCase")]
 pub struct AppLocaleChanged {
     pub locale: String,
+}
+
+/// Files or folders to open, from the command line or a second instance (REQ-U01-15).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "app://open-paths")]
+#[serde(rename_all = "camelCase")]
+pub struct AppOpenPaths {
+    pub paths: Vec<String>,
 }
 
 /// A model must be downloaded; the UI asks for consent first (REQ-M02-06).

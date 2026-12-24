@@ -2006,6 +2006,9 @@
         "lut_missing": "A LUT file is missing, so the photo is shown without it.",
         "ai_unavailable": "AI denoise is unavailable. The standard denoise is used.",
         "no_gpu": "No suitable graphics card found. The app is running on the CPU."
+      },
+      "drop": {
+        "unsupported": "This file is not supported."
       }
     },
     "nav": {
