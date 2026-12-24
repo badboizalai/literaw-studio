@@ -1,5 +1,5 @@
 //! T-P09-11 — golden chi tiết (CPU): SYN-NOISE, hồi quy R09, NaN.
-//! Baseline: `testdata/golden/detail/baseline.csv` (chờ Imaging ký; không sinh lại để ép xanh).
+//! Baseline: `testdata/golden/detail/baseline.csv` (tạo lại theo CHG-0047, chờ Imaging ký; không sinh lại để ép xanh).
 #![allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,
@@ -147,26 +147,21 @@ fn tc_gold_det_001_syn_noise_iso6400() {
     }
 }
 
-// TC-GOLD-DET-001 (phần chroma std, AC-P09-03): tách riêng vì hằng spec chưa đạt ngưỡng.
+// TC-GOLD-DET-001 (phần chroma std, AC-P09-03).
 #[test]
-#[ignore = "K_C = 4 chưa đạt giảm 90 % std sắc độ; chờ duyệt CHG-0047"]
 fn tc_gold_det_001_chroma_std() {
     let noisy = add_noise(&clean(), 6400);
     let model = estimate_noise(&noisy, W as u32, H as u32, 1.0, WB);
-    // chroma 63 ≈ K_C 5 ở chroma 50 (k_C = K_C·chroma/100): chỉ in để đối chiếu.
-    let worst = [50, 63].map(|chroma| {
-        let out = denoise(&noisy, model.clone(), 50, chroma);
-        let mut worst = 0.0_f64;
-        for k in 0..8 {
-            for c in 1..3 {
-                let std = |img| mean_std(patch(img, k).map(|p| to_opp(p, WB)[c])).1;
-                worst = worst.max(std(&out) / std(&noisy));
-            }
+    let out = denoise(&noisy, model, 50, 50);
+    let mut worst = 0.0_f64;
+    for k in 0..8 {
+        for c in 1..3 {
+            let std = |img| mean_std(patch(img, k).map(|p| to_opp(p, WB)[c])).1;
+            worst = worst.max(std(&out) / std(&noisy));
         }
-        println!("chroma {chroma}: std còn lại tệ nhất {worst}");
-        worst
-    });
-    assert!(worst[0] <= 0.1, "còn {} std", worst[0]);
+    }
+    println!("std còn lại tệ nhất {worst}");
+    assert!(worst <= 0.1, "còn {worst} std");
 }
 
 // TC-GOLD-DET-002: R09 (NR cổ điển luma/chroma 50 + sharpen mặc định RAW) không đổi so baseline.

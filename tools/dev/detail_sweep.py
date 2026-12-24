@@ -26,8 +26,8 @@ B3 = (1 / 16, 4 / 16, 6 / 16, 4 / 16, 1 / 16)
 WB = (1 / 0.6, 1.0, 1 / 0.8)  # syn_noise: camera RGB = v·(0,6; 1; 0,8) ⇒ trung tính sau d
 S3, S2, S6 = 1 / math.sqrt(3), 1 / math.sqrt(2), 1 / math.sqrt(6)
 
-# Bộ hằng hiện tại (DenoiseConsts / SharpenConsts, dn-v1.0 / sh-v1.0).
-BASE_DN = {"k_y": 3.0, "k_c": 4.0, "g": (1.0, 0.8, 0.5, 0.25), "h": (1.0, 1.0, 1.0, 1.0),
+# Bộ hằng hiện tại (DenoiseConsts / SharpenConsts, dn-v1.1 / sh-v1.0).
+BASE_DN = {"k_y": 3.0, "k_c": 5.0, "g": (1.0, 0.8, 0.5, 0.25), "h": (1.0, 1.0, 1.0, 1.0),
            "r_max": 0.5}
 BASE_SH = {"k100": 1.5, "tau0": 0.005, "tau1": 0.045, "t0": 0.004, "t1": 0.056, "ramp": 5.0}
 
@@ -220,7 +220,7 @@ def texture_ratio(clean, out, w, h):
 def dn_combos():
     combos = [("base", {})]
     combos += [(f"k_y={v}", {"k_y": v}) for v in (2.0, 2.5, 3.5, 4.0)]
-    combos += [(f"k_c={v}", {"k_c": v}) for v in (2.0, 3.0, 5.0, 6.0)]
+    combos += [(f"k_c={v}", {"k_c": v}) for v in (2.0, 3.0, 4.0, 6.0)]
     combos += [(f"g={g}", {"g": g}) for g in ((1, 1, 1, 1), (1, .6, .3, .1), (1, .9, .7, .5))]
     combos += [(f"h={h}", {"h": h}) for h in ((1, 1, .8, .6), (1.2, 1.2, 1, 1))]
     combos += [(f"r_max={v}", {"r_max": v}) for v in (0.3, 0.7)]
@@ -229,7 +229,7 @@ def dn_combos():
 
 def sweep_denoise(w, h, clean_g2, seed):
     print("## 1. N04N — TC-GOLD-DET-001 với từng bộ hằng (luma 50, chroma 50, luma_detail 50)\n")
-    print("Một tham số đổi so với `base` (dn-v1.0). ΔPSNR (dB) so ảnh nhiễu; C↓ = giảm std "
+    print("Một tham số đổi so với `base` (dn-v1.1). ΔPSNR (dB) so ảnh nhiễu; C↓ = giảm std "
           "C₁/C₂ nhỏ nhất trên 8 patch phẳng (%); μΔ = lệch trung bình patch lớn nhất (%); "
           "tex = năng lượng chi tiết mịn Y so ảnh sạch (1 = giữ nguyên).\n")
     scenes = [("G2", clean_g2 or scene_g2(w, h, None)),

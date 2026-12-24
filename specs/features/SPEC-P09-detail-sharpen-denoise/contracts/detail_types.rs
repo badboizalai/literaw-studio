@@ -1,7 +1,7 @@
 //! Contract SPEC-P09 — Detail: N04N denoise classic + N10D sharpen. Kiểu Rust là nguồn (DEC-012).
 //! Clean-room: Starck & Murtagh (à trous B3, η_j); Foi et al. 2008 (Poisson-Gauss).
 
-pub const DENOISE_IMPL: &str = "dn-v1.0";
+pub const DENOISE_IMPL: &str = "dn-v1.1";
 pub const SHARPEN_IMPL: &str = "sh-v1.0";
 
 pub struct DenoiseConsts;
@@ -11,7 +11,7 @@ impl DenoiseConsts {
     /// std nhiễu trắng đơn vị qua à trous B3 2D, thang 1..4.
     pub const ETA: [f32; 4] = [0.889, 0.200, 0.086, 0.041];
     pub const K_Y: f32 = 3.0;  // tạm (S-P09-1)
-    pub const K_C: f32 = 4.0;  // tạm
+    pub const K_C: f32 = 5.0;  // tạm (CHG-0047)
     pub const G_LUMA: [f32; 4] = [1.0, 0.8, 0.5, 0.25];
     pub const H_CHROMA: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
     pub const R_DETAIL_MAX: f32 = 0.5;
@@ -58,7 +58,7 @@ pub fn estimate_noise(_rgb_l0_crop: &[[f32; 3]], _w: u32, _h: u32, _white: f32, 
 /// Giá trị đầu vào lấy từ `literaw_core::params::Denoise` (SPEC-P02: `luma/luma_detail/chroma` ∈ 0..=100).
 pub struct DenoiseResolved {
     pub k_y: f32,     // 3·luma/100
-    pub k_c: f32,     // 4·chroma/100
+    pub k_c: f32,     // 5·chroma/100
     pub retain: f32,  // 0,5·luma_detail/100
     pub level: u32,
     pub model: NoiseModel,

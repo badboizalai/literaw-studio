@@ -163,7 +163,7 @@ fn level_shifts_thresholds_and_noise() {
                 let (k, gain, keep) = if c == 0 {
                     (3.0, g[i], 0.25)
                 } else {
-                    (4.0, 1.0, 0.0)
+                    (5.0, 1.0, 0.0)
                 };
                 let t = k * gain * eta[j] * sigma[c] * 0.5_f32.powi(level.cast_signed());
                 *w = w.map(|v| shrink(v, t, keep));

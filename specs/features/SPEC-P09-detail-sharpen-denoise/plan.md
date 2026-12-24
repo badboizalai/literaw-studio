@@ -60,7 +60,7 @@ Level L: `σ_L = σ_{L0}/2^L` (giả định nhiễu trắng, downsample trung b
 - Workgroup 16×16, shared memory tile có halo.
 
 ### 2.10 Cache key
-N04N: `(input key, NoiseModel hash, luma, luma_detail, chroma, mode, L, impl "dn-v1.0")`. N10D: `(input key, amount, radius, detail, mask, L, impl "sh-v1.0")`.
+N04N: `(input key, NoiseModel hash, luma, luma_detail, chroma, mode, L, impl "dn-v1.1")`. N10D: `(input key, amount, radius, detail, mask, L, impl "sh-v1.0")`.
 
 ## 3. Contracts
 `contracts/detail_types.rs`, `contracts/detail_uniforms.wgsl`, `contracts/noise_model.schema.json`.
