@@ -79,7 +79,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-CG-002 (proptest 10⁴: độ dốc log-log ≥ 0,25)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #360)
 
 ## T-P07-08 — N12 NodeExec CPU + skip trung tính
 - **Refs:** REQ-P07-08, REQ-P07-15, AC-P07-05

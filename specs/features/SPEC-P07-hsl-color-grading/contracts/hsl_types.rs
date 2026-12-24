@@ -11,7 +11,7 @@ use specta::Type;
 use literaw_core::params::{Grading, Hsl, HslBand, Wheel}; // SPEC-P02 (params/2)
 
 pub const HSL_IMPL_VERSION: &str = "hsl-v1.0";
-pub const CG_IMPL_VERSION: &str = "cg-v1.0";
+pub const CG_IMPL_VERSION: &str = "cg-v1.1";
 
 /// Thứ tự dải cố định = thứ tự trường schema.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type, JsonSchema)]
@@ -48,8 +48,8 @@ impl HslResolved {
 
 // ───────────── Grading (N12) ─────────────
 #[derive(Debug, Clone, Copy)]
-pub struct GradingConsts { pub kappa: f64 /* 0.15 */, pub lum_ev: f64 /* 0.5 */, pub tau_min: f64 /* 0.1 */, pub tau_span: f64 /* 0.2 */ }
-pub const GRADING_CONSTS: GradingConsts = GradingConsts { kappa: 0.15, lum_ev: 0.5, tau_min: 0.1, tau_span: 0.2 };
+pub struct GradingConsts { pub kappa: f64 /* 0.15 */, pub lum_ev: f64 /* 0.5 */, pub tau_min: f64 /* 0.22 */, pub tau_span: f64 /* 0.2 */ }
+pub const GRADING_CONSTS: GradingConsts = GradingConsts { kappa: 0.15, lum_ev: 0.5, tau_min: 0.22, tau_span: 0.2 };
 
 /// (m_s, m_m, m_h), Σ = 1 (REQ-P07-12).
 pub fn zone_masks(lp: f64, blending: i16, balance: i16, k: &GradingConsts) -> [f64; 3] { unimplemented!() }
