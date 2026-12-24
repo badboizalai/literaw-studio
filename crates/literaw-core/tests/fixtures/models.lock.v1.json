@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "generated_by": "implementer-rust (AI) - SPEC-F03 spike, 2026-12-16 (manual review by AI Eng + Legal required)",
+  "models": [
+    {
+      "id": "mediapipe-face-landmarker",
+      "version": "0.1.0-spike",
+      "task": "face_landmarks",
+      "source": {
+        "url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        "upstream_version": "face_landmarker.task float16 v1 (Last-Modified 2023-05-03; also standalone https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite, identical sha256 to the bundled face_detector.tflite)",
+        "retrieved_on": "2026-12-16"
+      },
+      "licenses": {
+        "code": {
+          "id": "Apache-2.0",
+          "commercial_ok": "yes",
+          "evidence": [
+            {
+              "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE (sha256 8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8, retrieved 2026-12-16)",
+              "grade": "primary"
+            }
+          ]
+        },
+        "weights": {
+          "id": "Apache-2.0",
+          "commercial_ok": "conditional",
+          "evidence": [
+            {
+              "ref": "Google model card 'MediaPipe BlazeFace Model Card (Short Range)': 'LICENSED UNDER Apache License, Version 2.0' - https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf (pdf sha256 cd335c06fc0de7807cd815a0777a697932598bcdb28fa98adaaabf847485f758)",
+              "grade": "primary"
+            },
+            {
+              "ref": "Google model card 'Model Card MediaPipe Face Mesh V2': 'LICENSED UNDER Apache License, Version 2.0' - https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf (pdf sha256 c6add060f4ebfb37b2690136b6c711c7e5fcb7038baa2649ae3338b83979565a)",
+              "grade": "primary"
+            },
+            {
+              "ref": "google-ai-edge/mediapipe issue #6425 maintainer reply (02_AI_MODEL_LICENSE_MATRIX section 2) - not re-read in this spike",
+              "grade": "secondary"
+            }
+          ]
+        },
+        "dataset": {
+          "id": "LicenseRef-Undisclosed",
+          "commercial_ok": "unknown",
+          "evidence": [
+            {
+              "ref": "Model cards describe the data only qualitatively (smartphone front/back camera images, 17 geographic subregions) and disclose no dataset licence",
+              "grade": "secondary"
+            }
+          ]
+        }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "files": [
+        {
+          "name": "face_landmarker.task",
+          "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+          "size": 3758596,
+          "format": "task",
+          "precision": "fp16"
+        },
+        {
+          "name": "face_detector.tflite",
+          "sha256": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
+          "size": 229746,
+          "format": "tflite",
+          "precision": "fp32",
+          "derived_from": "face_landmarker.task",
+          "conversion": "unzip face_landmarker.task (entry face_detector.tflite)"
+        },
+        {
+          "name": "face_landmarks_detector.tflite",
+          "sha256": "c7d54204ce0448474c7f3fa9af494787c0965cbdd6f20fc72867e43046bd43d5",
+          "size": 2553590,
+          "format": "tflite",
+          "precision": "fp32",
+          "derived_from": "face_landmarker.task",
+          "conversion": "unzip face_landmarker.task (entry face_landmarks_detector.tflite)"
+        },
+        {
+          "name": "face_detector.fp32.onnx",
+          "sha256": "64cfed94042e4c194df98c7ecd74b7fde5468f34e92dc83946af447d150f7593",
+          "size": 418485,
+          "format": "onnx",
+          "precision": "fp32",
+          "derived_from": "face_detector.tflite",
+          "conversion": "tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite face_detector.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; batch dim pinned to 1; onnx 1.23.2 checker OK; output is NOT byte-reproducible (embedded names/paths) - pin by this sha256"
+        },
+        {
+          "name": "face_landmarks.fp32.onnx",
+          "sha256": "91ebf26bc2bb8e946b183bb6cc2bf880a52d6117234a21f3ff71d93e0fc03086",
+          "size": 4920990,
+          "format": "onnx",
+          "precision": "fp32",
+          "derived_from": "face_landmarks_detector.tflite",
+          "conversion": "tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite face_landmarks_detector.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; batch dim pinned to 1; onnx 1.23.2 checker OK; output is NOT byte-reproducible (embedded names/paths) - pin by this sha256"
+        },
+        {
+          "name": "face_detector.fp16.onnx",
+          "sha256": "d3bb37c032bbae18d034b3f812bffd3c2a7439ff435ce8bb5d895df627a11ae1",
+          "size": 220803,
+          "format": "onnx",
+          "precision": "fp16",
+          "derived_from": "face_detector.fp32.onnx",
+          "conversion": "onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK"
+        },
+        {
+          "name": "face_landmarks.fp16.onnx",
+          "sha256": "b934709ac4132aedf48f34aa75e0a2244ce65cfce36ee83cbd84ca0251138822",
+          "size": 2559703,
+          "format": "onnx",
+          "precision": "fp16",
+          "derived_from": "face_landmarks.fp32.onnx",
+          "conversion": "onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK"
+        }
+      ],
+      "notice_files": [
+        "LICENSE",
+        "NOTICE"
+      ],
+      "attribution": "MediaPipe Face Landmarker (BlazeFace short-range + Face Mesh) © Google LLC, Apache License 2.0; ONNX conversion by LiteRAW (tf2onnx)",
+      "ship": false,
+      "dev_only": true,
+      "spec_refs": [
+        "SPEC-F03"
+      ],
+      "notes": "SPEC-F03 spike. BLOCKED for ship: dataset licence unknown (Google does not disclose) and Legal approval absent (BLK-008 8.4). In schema v1 'blocked' is expressed as ship=false + dev_only=true; SPEC-M02 v2 adds 'revoked'. face_blendshapes.tflite in the .task bundle is unused and not listed."
+    },
+    {
+      "id": "mediapipe-selfie-multiclass-256",
+      "version": "0.1.0-spike",
+      "task": "selfie_multiclass",
+      "source": {
+        "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
+        "upstream_version": "selfie_multiclass_256x256 float32 'latest' (path alias; pin by sha256)",
+        "retrieved_on": "2026-12-16"
+      },
+      "licenses": {
+        "code": {
+          "id": "Apache-2.0",
+          "commercial_ok": "yes",
+          "evidence": [
+            {
+              "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE (sha256 8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8, retrieved 2026-12-16)",
+              "grade": "primary"
+            }
+          ]
+        },
+        "weights": {
+          "id": "Apache-2.0",
+          "commercial_ok": "conditional",
+          "evidence": [
+            {
+              "ref": "Google model card 'Model Card Multiclass Segmentation': 'LICENSED UNDER Apache License, Version 2.0' - https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Multiclass%20Segmentation.pdf (pdf sha256 59372fce0666d4c75b3877540fa77f80ac4b2a0f75e914711417f85fc490a9e6)",
+              "grade": "primary"
+            },
+            {
+              "ref": "WRITTEN CONFIRMATION FOR THIS MODEL STILL PENDING (DEC-004, SPEC-F03 Q6; issue #6425 unanswered for Multiclass). Model-card text is not a substitute per project rule.",
+              "grade": "unverified"
+            }
+          ]
+        },
+        "dataset": {
+          "id": "LicenseRef-Undisclosed",
+          "commercial_ok": "unknown",
+          "evidence": [
+            {
+              "ref": "Model card discloses only an evaluation set (918 images, 1902 subjects, Monk skin-tone annotated); training-data source and licence not disclosed",
+              "grade": "secondary"
+            }
+          ]
+        }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "files": [
+        {
+          "name": "selfie_multiclass_256x256.tflite",
+          "sha256": "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0",
+          "size": 16371837,
+          "format": "tflite",
+          "precision": "fp32"
+        },
+        {
+          "name": "selfie_multiclass_256x256.fp32.onnx",
+          "sha256": "979c89672fded5a2ae7407a10e42017710b250bd3fd4ece7db9bb10813c10d57",
+          "size": 16454527,
+          "format": "onnx",
+          "precision": "fp32",
+          "derived_from": "selfie_multiclass_256x256.tflite",
+          "conversion": "tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite selfie_multiclass_256x256.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; batch dim pinned to 1; onnx 1.23.2 checker OK; output is NOT byte-reproducible (embedded names/paths) - pin by this sha256"
+        },
+        {
+          "name": "selfie_multiclass_256x256.fp16.onnx",
+          "sha256": "59832b5b22a7719d32ac062a45de6f3e9c757489cdf7c0006584b561c0885625",
+          "size": 8366814,
+          "format": "onnx",
+          "precision": "fp16",
+          "derived_from": "selfie_multiclass_256x256.fp32.onnx",
+          "conversion": "onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK"
+        }
+      ],
+      "notice_files": [
+        "LICENSE",
+        "NOTICE"
+      ],
+      "attribution": "MediaPipe Selfie Multiclass © Google LLC, Apache License 2.0; ONNX conversion by LiteRAW (tf2onnx)",
+      "ship": false,
+      "dev_only": true,
+      "spec_refs": [
+        "SPEC-F03"
+      ],
+      "notes": "SPEC-F03 spike. BLOCKED for ship: written weights-licence confirmation pending (Q6/DEC-004) and dataset licence unknown. Fallback if not confirmed before M-Beta: Selfie Segmenter 2-class (BLK-008 8.4). Classes: 0 background,1 hair,2 body-skin,3 face-skin,4 clothes,5 others."
+    }
+  ]
+}

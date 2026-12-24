@@ -89,7 +89,7 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-006 (parity GPU vs CPU ≤ 1e-5/kênh và MT-1)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #353)
 
 ## T-P08-09 — Thư viện LUT (`.lutbin`, index.json, id blake3, ghi nguyên tử)
 - **Refs:** REQ-P08-13, AC-P08-09, plan §2.9

@@ -32,12 +32,12 @@ date:
 | AC-M02-11 | 19 | TC-INT-AIRT-010 | Một phần: chặn chạy mới, không đụng file mask; mở/export với `AiResultCache` chờ T-M02-10 | `cargo test -p literaw-ai --test registry` (T-M02-04) |
 | AC-M02-12 | 20 | TC-UNIT-AIRT-003 | Đạt ở mức cache (khóa P02, LRU, file hỏng, purge; fuzz header 5 phút ≈ 27,6 triệu lần, 0 crash); app chưa nối `AiResultCache` | `cargo test -p literaw-ai --test cache`; `cargo +nightly fuzz run ai_cache_header` (T-M02-10) |
 | AC-M02-13 | 21, 23 | TC-E2E-AIRT-003, TC-UNIT-AIRT-004 | Một phần: UNIT-004 đạt; E2E-003 chưa làm | `cargo test -p literaw-core --test ai_gate` (T-M02-03) |
-| AC-M02-14 | 24 | TC-INT-AIRT-011 | … | … |
+| AC-M02-14 | 24 | TC-INT-AIRT-011 | Chưa chạy: test và workflow đã viết, máy dev không có pip nên chờ CI `model-qa`. Lock trong repo còn v1 (chưa có `io.canary.tol`, dùng dung sai tạm); phát hành R2 chưa chạy | `python -I models/scripts/parity.py --self-test` trong `model-qa.yml` (T-M02-15) |
 | AC-M02-15 | 26 | TC-UNIT-AIRT-009 | Một phần: `ModelState` ≠ `Ready`; cờ `batch-face-group` chưa làm | `cargo test -p literaw-ai --test registry` (T-M02-04) |
 | (unit) | — | TC-UNIT-AIRT-005 | Đạt | `cargo test -p literaw-ai --test provider` (T-M02-06) |
 | (unit) | — | TC-UNIT-AIRT-006 | Đạt | `cargo test -p literaw-ai --test download` (T-M02-05) |
 | (unit) | — | TC-UNIT-AIRT-007 | Đạt: lock v1 dev và ví dụ v2 (hash placeholder được thay bằng giá trị giả) | `cargo test -p speclint --test models_v2` (T-M02-01) |
-| (unit) | — | TC-UNIT-AIRT-008 | … | … |
+| (unit) | 06, 13, 22 | TC-UNIT-AIRT-008 | Đạt (11 test Vitest, IPC giả lập) | `pnpm -C ui exec vitest run src/lib/ai` (T-M02-12) |
 | (perf) | — | TC-PERF-AIRT-001…004 (§2) | … | … |
 
 ## 2. Ngân sách

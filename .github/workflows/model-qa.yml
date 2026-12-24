@@ -1,0 +1,76 @@
+# SPEC-M02 T-M02-15 (REQ-M02-24, AC-M02-14): rebuild the models from the pinned upstream files and
+# compare them numerically. Only public upstream models and synthetic input; no secrets, and no
+# RESTRICTED data (07_TEST_DATA_MANAGEMENT §6).
+name: model-qa
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 19 * * *"
+  pull_request:
+    paths:
+      - "models/**"
+      - "tools/sign-lock/**"
+      - ".github/workflows/model-qa.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  convert:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate models.lock.json
+        run: cargo run --locked -p speclint -- models --lock models/models.lock.json --profile dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pinned tooling
+        run: |
+          python -I -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -I -m pip install --require-hashes --only-binary=:all: -r models/scripts/requirements.lock
+      - name: Self-tests (canary generator, TC-INT-AIRT-011, lock publishing)
+        run: |
+          py="$RUNNER_TEMP/venv/bin/python"
+          "$py" -I models/scripts/canary.py --self-test
+          "$py" -I models/scripts/parity.py --self-test
+          "$py" -I tools/sign-lock/sign_lock.py --self-test
+      - name: Fetch, convert, compare, canary
+        env:
+          MODELS_CDN: ${{ vars.MODELS_CDN }}
+        run: |
+          py="$RUNNER_TEMP/venv/bin/python"
+          work="$RUNNER_TEMP/models"
+          "$py" -I models/scripts/fetch_upstream.py --lock models/models.lock.json --out "$work" ${MODELS_CDN:+--cdn "$MODELS_CDN"}
+          "$py" -I models/scripts/convert.py --lock models/models.lock.json --work "$work"
+          "$py" -I models/scripts/parity.py --lock models/models.lock.json --work "$work"
+          "$py" -I models/scripts/canary.py --lock models/models.lock.json --work "$work"
+      - name: Keep the converted files (release.yml publishes the bytes pinned by the lock)
+        uses: actions/upload-artifact@v4
+        with:
+          name: models-converted
+          path: ${{ runner.temp }}/models
+          retention-days: 30
+
+  warp:
+    runs-on: windows-latest
+    env:
+      # DEC-008 / ADR-013.
+      ORT_VERSION: "1.24.4"
+      DML_VERSION: "1.15.4"
+      LIBRAW_NO_EXTERNAL: "1" # no zlib/libjpeg on Windows runners
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true # third_party/libraw, built by the literaw-core dev-dependency
+      - run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - name: Fetch ONNX Runtime DirectML and verify sha256
+        shell: pwsh
+        run: ./spikes/ai-bench/scripts/fetch-ort.ps1 -Version $env:ORT_VERSION -DmlVersion $env:DML_VERSION -Out .cache/ort
+      - name: DirectML on WARP ends on the CPU (CHG-0037)
+        shell: pwsh
+        env:
+          ORT_DYLIB_PATH: ${{ github.workspace }}\.cache\ort\onnxruntime.dll
+        run: cargo test --locked -p literaw-ai --test provider -- --ignored warp_ends_on_the_cpu ort_runs_a_model_on_the_cpu

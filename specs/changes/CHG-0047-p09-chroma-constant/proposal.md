@@ -2,10 +2,12 @@
 id: CHG-0047
 title: Nâng hằng co chroma K_C từ 4 lên 5 (REQ-P09-04, AC-P09-03)
 spec: SPEC-P09
-status: Review
+status: Approved
 owner: Imaging Lead
 ---
 # CHG-0047 — K_C = 4 không đạt giảm 90 % std sắc độ của AC-P09-03
+
+> **Duyệt 2026-12-24:** phiên chính duyệt theo ủy quyền của chủ dự án. Số đo là ảnh tổng hợp; chưa đo trên ảnh G2 thật.
 
 ## Vì sao
 REQ-P09-05 / AC-P09-03 yêu cầu std C₁, C₂ trên patch phẳng giảm ≥ 90 % (còn ≤ 10 %) ở SYN-NOISE ISO 6400, luma 50, chroma 50. Với `k_C = 4·chroma/100` hiện tại chỉ đạt 88,7 %.

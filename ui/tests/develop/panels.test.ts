@@ -139,7 +139,9 @@ describe("registerDevelopPanels", () => {
     registerDevelopPanels(registry);
     expect(registry.visible("edit", "basic", "right")).toEqual([]);
     expect(registry.visible("edit", "advanced", "right").map((d) => [d.id, d.paramPaths])).toEqual([
+      ["edit.curve", ["/curve"]],
       ["edit.hsl", ["/hsl"]],
+      ["edit.grading", ["/grading"]],
       ["edit.detail", ["/sharpen", "/denoise", "/demosaic"]],
       ["edit.optics", ["/lens"]],
     ]);

@@ -16,17 +16,17 @@ date:
 | AC-U04-03 | REQ-U04-03, -04 | TC-UNIT-VIEW-003, TC-E2E-VIEW-002 | Một phần: TC-UNIT-VIEW-003 đạt; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
 | AC-U04-04 | REQ-U04-05, -06 | TC-PERF-VIEW-001, TC-PERF-PYR-002, TC-UNIT-VIEW-004 | Một phần: TC-UNIT-VIEW-004 đạt; PERF chưa chạy (chưa có command `dev_set_viewport`) | `pnpm test` (ui/tests/canvas/viewportSync) |
 | AC-U04-05 | REQ-U04-07 | TC-UNIT-VIEW-005 | Đạt (hàm thuần; sự kiện kéo/phím/cuộn trong `attachNavigation`, chưa gắn vào AppShell) | `pnpm test` (ui/tests/canvas) |
-| AC-U04-06 | REQ-U04-08, -13 | TC-UNIT-VIEW-006, TC-PERF-VIEW-002, TC-E2E-022 | Chưa chạy | |
-| AC-U04-07 | REQ-U04-09, -10 | TC-UNIT-VIEW-007, TC-E2E-VIEW-003 | Chưa chạy | |
-| AC-U04-08 | REQ-U04-11 | TC-UNIT-VIEW-008 | Chưa chạy | |
+| AC-U04-06 | REQ-U04-08, -13 | TC-UNIT-VIEW-006, TC-PERF-VIEW-002, TC-E2E-022 | Một phần: TC-UNIT-VIEW-006 đạt (IPC giả); PERF, E2E chưa chạy | `pnpm test` (ui/tests/canvas/compare) |
+| AC-U04-07 | REQ-U04-09, -10 | TC-UNIT-VIEW-007, TC-E2E-VIEW-003 | Một phần: TC-UNIT-VIEW-007 đạt (WebGL giả); pixel-exact và FPS chưa đo | `pnpm test` (ui/tests/canvas/compare) |
+| AC-U04-08 | REQ-U04-11 | TC-UNIT-VIEW-008 | Đạt ở unit (một `ViewTransform` cho hai khung; chưa nối `attachNavigation` thật) | `pnpm test` (ui/tests/canvas/compare) |
 | AC-U04-09 | REQ-U04-12 | TC-GOLD-VIEW-001, TC-INT-VIEW-001 | Một phần: TC-INT-VIEW-001 đạt; TC-GOLD-VIEW-001 mới chạy trên chuỗi CPU có N09/N10D/N11 thật, node khác là stub (gồm N17), ảnh tổng hợp; chưa kiểm biên crop/xoay và ảnh RAW | `cargo test -p literaw-core --test compare` |
-| AC-U04-10 | REQ-U04-14 | TC-UNIT-VIEW-009 | Chưa chạy | |
+| AC-U04-10 | REQ-U04-14 | TC-UNIT-VIEW-009 | Đạt (IPC giả: chỉ có `dev_compare_set`; UI không ghi sidecar) | `pnpm test` (ui/tests/canvas/compare) |
 | AC-U04-11 | REQ-U04-15 | TC-UNIT-VIEW-010, TC-INT-VIEW-002 | Chưa chạy | |
 | AC-U04-12 | REQ-U04-16, -17 | TC-UNIT-VIEW-011, TC-INT-VIEW-003, TC-E2E-VIEW-004, TC-E2E-011 | Một phần: TC-INT-VIEW-003 đạt (≤ 0,5 px so với P10, 64 cấu hình crop/xoay/lật/phối cảnh); còn lại chưa chạy | `cargo test -p literaw-core --test compare` |
 | AC-U04-13 | REQ-U04-18 | TC-UNIT-VIEW-012 | Đạt | `pnpm test` (ui/tests/canvas/toolHost) |
 | AC-U04-14 | REQ-U04-19 | TC-UNIT-VIEW-013 | Một phần: canvas (khung P + tối 60 %) đạt; chưa nối `geom_view_map` (T-U04-06) và công cụ Crop (T-U03-14) | `pnpm test` (ui/tests/canvas/toolHost) |
 | AC-U04-15 | REQ-U04-20 | TC-UNIT-VIEW-014, TC-E2E-012 | Một phần: TC-UNIT-VIEW-014 đạt; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
-| AC-U04-16 | REQ-U04-21, -22 | TC-UNIT-VIEW-015, TC-E2E-021, TC-E2E-013 | Một phần: phần canvas của TC-UNIT-VIEW-015 đạt (`role=img`, `aria-label` theo zoom/locale, axe); thanh chia và phím tắt ở T-U04-04/-07; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
+| AC-U04-16 | REQ-U04-21, -22 | TC-UNIT-VIEW-015, TC-E2E-021, TC-E2E-013 | Một phần: phần canvas của TC-UNIT-VIEW-015 đạt (`role=img`, `aria-label` theo zoom/locale, axe); thanh chia (`separator`, axe) và phím `\`/`Y`/`Shift+Y` đạt; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
 | AC-U04-17 | REQ-U04-23 | TC-PERF-VIEW-003 | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-VIEW-001…015, TC-INT-VIEW-001…003, TC-GOLD-VIEW-001, TC-E2E-VIEW-001…004, TC-PERF-VIEW-001…004.
@@ -57,6 +57,10 @@ date:
 - T-U04-03 (câu hỏi mở, F04 + P11): `PREVIEW_FRAME_C` (F04 `binary-frames.md` §2) chỉ đăng ký codec QOI/JPEG, trong khi ADR-012/DEC-175 chọn C3 = RGBA8 thô với header 32 B `LRPF`. `parsePreviewFrame` đọc header theo F04 và trả `codec` nguyên trạng; `FrameSource` cho Channel chờ chốt định dạng (T-P11-15).
 - T-U04-03: key `view.canvas.{aria,loading}` đặt là `common.canvas.{aria,loading}` vì `locale.schema.json` (F05) chỉ cho tool-leaf ngoài `common` (tiền lệ CHG-0028 `common.mask.*`). `view.compare.label.*`, `view.compare.mode.*` (T-U04-07) vướng cùng luật.
 - T-U04-03: unit test dùng WebGL giả; shader thật, pixel-exact ở 100 % (TC-E2E-VIEW-001) và chi phí nhận khung → present gồm bản sao CPU mỗi khung (TC-PERF-VIEW-003) chưa đo.
+- T-U04-07: nhãn so sánh đặt là `common.compare.label.*` (cùng luật schema F05 như `common.canvas.*`); không thêm `view.compare.mode.*` vì `common.canvas.aria` đã chứa chữ chế độ.
+- T-U04-07: `ImageCanvas` và `compareShortcuts` chưa được shell gắn; chưa có `FrameSource` thật đưa `variant`/`roi` từ `dev://preview-frame`, và render khung Trước chưa có bản thật (mục T-U04-06 ở trên).
+- T-U04-07: ở chế độ cạnh nhau, `attachNavigation` lấy tâm zoom theo cả vùng làm việc nên Ctrl+cuộn/`Z` trên khung phải (dưới) lệch một nửa khung; công cụ canvas chỉ phủ khung Đã chỉnh. Cần sửa khi shell nối canvas.
+- T-U04-07: chưa phát `compare:peek` cho tour U07 (đề xuất trong `ipc-onboarding.md`).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___

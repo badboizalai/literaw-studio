@@ -1,13 +1,18 @@
 // Color Mega-Pass (IMP-GPU-008): các point-op màu gộp một pass, Rec.2020 linear → Rec.2020 linear.
-// Hiện có N11 (SPEC-P07 T-P07-05): vibsat_apply (P05) → hsl_apply, dùng chung một lần đổi Oklab.
-// Ghép sau color/{common,vibsat,oklab,hsl}.wgsl. Tham chiếu CPU: `HslNode` (literaw-core).
+// N09 (SPEC-P06 T-P06-07): curve_apply.
+// N11 (SPEC-P07 T-P07-05): vibsat_apply (P05) → hsl_apply, dùng chung một lần đổi Oklab.
+// N13 (SPEC-P08 T-P08-08): look_apply, sau N11.
+// Host và thứ tự ghép: src/megapass.rs. Tham chiếu CPU: `CurveNode`, `HslNode`, `LookResolved` (literaw-core).
 
 @group(0) @binding(0) var src : texture_2d<f32>;
 @group(0) @binding(1) var dst : texture_storage_2d<rgba16float, write>;
+@group(1) @binding(0) var<uniform> drt : DrtParams;
 
-// Host bật nhánh khi phần đó khác trung tính (REQ-P07-08).
+// Host bật nhánh khi phần đó khác trung tính (REQ-P06-10, REQ-P07-08, REQ-P08-08).
+override HAS_CURVE : bool = false;
 override HAS_VIBSAT : bool = false;
 override HAS_HSL : bool = false;
+override HAS_LOOK : bool = false;
 
 const F16_MAX = 65504.0;
 
@@ -61,8 +66,14 @@ fn color_mega(@builtin(global_invocation_id) id : vec3<u32>) {
     return;
   }
   var rgb = finite_or_zero(textureLoad(src, id.xy, 0).rgb);
+  if (HAS_CURVE) {
+    rgb = curve_apply(rgb, drt);
+  }
   if (HAS_VIBSAT || HAS_HSL) {
     rgb = n11_apply(rgb);
+  }
+  if (HAS_LOOK) {
+    rgb = look_apply(rgb, look_mask(id.xy), drt);
   }
   // Âm và > 1 được giữ; chỉ kẹp theo tầm binary16 của texture ra.
   textureStore(dst, id.xy, vec4<f32>(clamp(rgb, vec3<f32>(-F16_MAX), vec3<f32>(F16_MAX)), 1.0));

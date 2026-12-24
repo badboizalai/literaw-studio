@@ -784,6 +784,36 @@
         "tooltip_short": "So sánh ảnh gốc và ảnh đã chỉnh. Phím tắt: \\",
         "tooltip_long": "Hiển thị ảnh gốc cạnh ảnh đã chỉnh (chia đôi, cạnh nhau hoặc nhấn giữ). Khi nào dùng: Sau mỗi vài bước chỉnh để chắc mình không đi quá xa. Giá trị thường dùng: Bấm giữ phím \\ để xem ảnh gốc, nhả ra để quay lại. Lưu ý: Mắt quen màu rất nhanh; nghỉ vài giây rồi so lại để đánh giá chuẩn hơn.",
         "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "split": {
+        "label": "Chia đôi",
+        "tooltip_short": "So sánh trước/sau hai bên thanh chia. Phím: Y",
+        "tooltip_long": "Hiển thị ảnh trước ở một bên thanh chia và ảnh đã chỉnh ở bên kia. Khi nào dùng: Khi muốn so trực tiếp trên cùng một vùng ảnh. Giá trị thường dùng: Đặt thanh chia qua giữa khuôn mặt. Lưu ý: Chỉ đổi cách xem, không đổi ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "side_by_side": {
+        "label": "Cạnh nhau",
+        "tooltip_short": "Xem ảnh trước và ảnh đã chỉnh ở hai khung.",
+        "tooltip_long": "Chia vùng làm việc thành hai khung bằng nhau, thu phóng và kéo cùng lúc. Khi nào dùng: Khi muốn nhìn trọn cả hai bản. Giá trị thường dùng: Đánh giá tông và màu tổng thể. Lưu ý: Mỗi khung nhỏ hơn, hãy phóng to để soi chi tiết.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "divider": {
+        "label": "Thanh chia trước/sau",
+        "tooltip_short": "Kéo hoặc dùng phím mũi tên để dời thanh chia.",
+        "tooltip_long": "Ranh giới giữa ảnh trước và ảnh đã chỉnh. Khi nào dùng: Khi muốn quét so sánh từng vùng. Giá trị thường dùng: Phím mũi tên dời 1 %, giữ Shift dời 10 %. Lưu ý: Cần bấm chọn thanh chia trước khi dùng phím.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "orientation": {
+        "label": "Đổi hướng chia",
+        "tooltip_short": "Chuyển giữa chia dọc và chia ngang. Phím: Shift+Y",
+        "tooltip_long": "Đổi hướng thanh chia hoặc cách xếp hai khung so sánh. Khi nào dùng: Khi ảnh ngang hoặc vùng cần so nằm theo chiều ngang. Giá trị thường dùng: Chia dọc cho chân dung. Lưu ý: Không đổi ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "base": {
+        "label": "Bản đối chiếu",
+        "tooltip_short": "Chọn so với ảnh gốc hay ảnh trước retouch.",
+        "tooltip_long": "Chọn nội dung của khung trước. Khi nào dùng: Khi retouch và muốn chỉ thấy phần thay đổi do retouch. Giá trị thường dùng: Trước retouch khi làm da, Gốc khi đánh giá toàn bộ. Lưu ý: Khung trước giữ nguyên cắt cúp và xoay.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
       }
     },
     "histogram": {
@@ -884,6 +914,12 @@
         "tooltip_short": "Số tác vụ đang chạy và tiến độ.",
         "tooltip_long": "Đếm các việc chạy nền như xuất ảnh hay quét thư mục, kèm tiến độ của việc cập nhật gần nhất. Khi nào dùng: Khi chờ xuất hàng loạt. Giá trị thường dùng: 0 khi app rảnh. Lưu ý: Đóng app khi tác vụ chưa xong có thể làm việc đó dở dang.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "ai": {
+        "label": "Trạng thái AI",
+        "tooltip_short": "Thiết bị đang chạy AI và tiến trình tải model.",
+        "tooltip_long": "Tác dụng: cho biết AI chạy trên GPU hay CPU. Khi nào xem: AI chạy chậm hơn bình thường. Ảnh hưởng: CPU chậm hơn GPU. Lưu ý: nếu GPU gặp lỗi, hãy thử lại GPU trong Cài đặt.",
+        "guide_anchor": "13-ai-va-quyen-rieng-tu#chon-gpu-cho-ai"
       }
     },
     "panel": {
@@ -1584,7 +1620,14 @@
         "size": "Dung lượng: {size}",
         "download": "Tải về",
         "cancel": "Hủy",
-        "import_offline": "Nhập từ gói offline"
+        "import_offline": "Nhập từ gói offline",
+        "license_code": "Giấy phép mã",
+        "license_weights": "Giấy phép trọng số",
+        "license_dataset": "Giấy phép dữ liệu"
+      },
+      "purge_face_data": {
+        "title": "Xóa dữ liệu khuôn mặt?",
+        "body": "Dữ liệu phân tích do AI lưu sẽ bị xóa. Ảnh gốc và chỉnh sửa được giữ nguyên."
       }
     },
     "toast": {
@@ -1594,7 +1637,10 @@
       "preset_applied": "Đã áp preset {name}.",
       "undo": "Đã hoàn tác.",
       "export_done": "Xuất ảnh hoàn tất.",
-      "language_changed": "Đã đổi ngôn ngữ."
+      "language_changed": "Đã đổi ngôn ngữ.",
+      "ai_cpu_fallback": "AI đang chạy bằng CPU (chậm hơn) do GPU gặp lỗi.",
+      "ai_health_reset": "AI sẽ thử lại GPU ở lần chạy kế tiếp.",
+      "ai_face_data_purged": "Đã xóa dữ liệu phân tích ({size})."
     },
     "warning": {
       "highlights_clipped": "Vùng sáng bị cháy, chi tiết khó khôi phục. Thử giảm Phơi sáng hoặc Vùng sáng.",
@@ -1720,7 +1766,27 @@
           "tooltip_short": "Tắt mọi kết nối mạng; chỉ dùng model đã nhập từ gói offline.",
           "tooltip_long": "Tác dụng: ứng dụng không gọi mạng, kể cả khi tải model. Khi nào bật: máy không có Internet hoặc cần bảo mật. Ảnh hưởng: phải nhập model bằng gói offline. Lưu ý: tính năng cần model chưa có sẽ báo lỗi.",
           "guide_anchor": "13-ai-va-quyen-rieng-tu#che-do-ngoai-tuyen"
+        },
+        "retry_gpu": {
+          "label": "Thử lại GPU",
+          "tooltip_short": "Xóa ghi nhận lỗi GPU để AI thử lại card đồ họa.",
+          "tooltip_long": "Tác dụng: quên các cấu hình GPU từng lỗi. Khi nào dùng: sau khi cập nhật driver. Ảnh hưởng: lần chạy AI kế tiếp kiểm tra lại GPU. Lưu ý: nếu GPU vẫn lỗi, AI sẽ chạy bằng CPU.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#chon-gpu-cho-ai"
+        },
+        "purge_face_data": {
+          "label": "Xóa dữ liệu khuôn mặt",
+          "tooltip_short": "Xóa dữ liệu phân tích khuôn mặt do AI lưu trên máy.",
+          "tooltip_long": "Tác dụng: xóa bộ nhớ đệm kết quả AI trên máy. Khi nào dùng: khi máy dùng chung hoặc cần giải phóng ổ đĩa. Ảnh hưởng: AI phải phân tích lại khi cần. Lưu ý: ảnh gốc và chỉnh sửa không bị xóa.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#mo-hinh-ai"
         }
+      },
+      "ai_provider": {
+        "auto": "Tự động",
+        "gpu": "GPU",
+        "cpu": "CPU"
+      },
+      "ai_adapter": {
+        "follow_pipeline": "Tự động (theo GPU dựng ảnh)"
       }
     },
     "tooltip": {
@@ -1876,6 +1942,13 @@
         "tooltip_short": "Xuất ảnh đã chỉnh ra JPEG, PNG hoặc TIFF.",
         "tooltip_long": "Mở thiết lập xuất ảnh. Khi nào dùng: Khi đã chỉnh xong và cần gửi hoặc in. Giá trị thường dùng: JPEG chất lượng 90, cạnh dài 2048 px cho web. Lưu ý: Ảnh gốc không bị ghi đè.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      }
+    },
+    "compare": {
+      "label": {
+        "before": "Gốc",
+        "after": "Đã chỉnh",
+        "before_retouch": "Trước retouch"
       }
     }
   }

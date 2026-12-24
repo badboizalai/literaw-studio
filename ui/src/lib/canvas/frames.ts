@@ -12,6 +12,8 @@ export interface FrameMeta {
   level: number;
   /** Vùng khung V (px L0) mà khung phủ; vắng = toàn ảnh. */
   roi?: { x: number; y: number; w: number; h: number };
+  /** Vắng = `after` (CHG-0044); `gen` chỉ lọc trong cùng `variant`, mỗi `variant` một `FrameHolder`. */
+  variant?: "after" | "before";
 }
 
 /** `px`: RGBA8 sRGB khít hàng; nguồn được dùng lại vùng nhớ sau khi `cb` trả về (SPEC-F02). */
@@ -74,10 +76,20 @@ interface Layer {
   uploaded: HeldFrame | null;
 }
 
+/** Hình chữ nhật pixel thiết bị, gốc dưới-trái (GL): x, y, w, h. */
+export type Rect = [number, number, number, number];
+
+/** Một khung vẽ vào `box` (viewport), cắt theo `clip` (scissor). */
+export interface Pass {
+  frames: FrameHolder;
+  slot: 0 | 1; // bộ texture riêng cho Đã chỉnh / Gốc, đổi qua lại không upload lại
+  box: Rect;
+  clip: Rect;
+}
+
 export class FrameRenderer {
   private readonly rect: WebGLUniformLocation | null;
-  private readonly full: Layer;
-  private readonly detail: Layer;
+  private readonly layers: Layer[][];
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     const program = gl.createProgram();
@@ -92,8 +104,7 @@ export class FrameRenderer {
       throw new Error(`canvas shader: ${gl.getProgramInfoLog(program)}`);
     gl.useProgram(program);
     this.rect = gl.getUniformLocation(program, "u_rect");
-    this.full = this.layer();
-    this.detail = this.layer();
+    this.layers = [0, 1].map(() => [this.layer(), this.layer()]);
   }
 
   private layer(): Layer {
@@ -105,12 +116,17 @@ export class FrameRenderer {
     return { tex, uploaded: null };
   }
 
-  draw(view: ViewTransform, frames: FrameHolder): void {
+  draw(view: ViewTransform, passes: Pass[]): void {
     const { gl } = this;
-    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.disable(gl.SCISSOR_TEST);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    this.drawLayer(this.full, frames.full, view);
-    this.drawLayer(this.detail, frames.detail, view);
+    gl.enable(gl.SCISSOR_TEST);
+    for (const { frames, slot, box, clip } of passes) {
+      gl.viewport(...box);
+      gl.scissor(...clip);
+      this.drawLayer(this.layers[slot][0], frames.full, view);
+      this.drawLayer(this.layers[slot][1], frames.detail, view);
+    }
   }
 
   private drawLayer(layer: Layer, frame: HeldFrame | null, view: ViewTransform): void {
