@@ -97,7 +97,7 @@ Ghi chú T-P10-14 (LENS-SET):
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Mọi câu hỏi mở Q-P10-01…09 đã đóng (CHG-0019, 2026-12-19). Hạng mục xác minh trước khi phát hành:
   - **V-P10-Q01** (`T-P10-18` / S-P10-1): xác minh hộp đen công thức chuẩn hóa bán kính `R_n`/`R_n_vig` trên ảnh lưới thật 5 ống kính (FF/APS-C/MFT) trước khi chốt `T-P10-07`.
-  - **V-P10-Q03** (`T-P10-17`): ADR clean-room lensfun + DB tách rời (đề xuất) và tệp ghi công CC-BY-SA 3.0 (`resources/lensfun-db/ATTRIBUTION.md` + About) do Legal + Tech Lead ký.
+  - **V-P10-Q03** (`T-P10-17`): ADR clean-room lensfun + DB tách rời (đề xuất) và tệp ghi công CC-BY-SA 3.0 (`resources/lensfun-db/ATTRIBUTION.md` + About) do Legal + Tech Lead ký. Trạng thái (T-P10-17): đã có `ADR-015` (đề xuất), `CHG-0059`/`CHG-0060` (Review), `pnpm i18n:check` 0 lỗi, `pnpm test` 493/493; **chờ Legal + Tech Lead ký**. Người ký: ___
   - **V-P10-Q06**: UX rà soát cảm giác slider phối cảnh (`PERSPECTIVE_MAX_DEG = 30°`, `DEFAULT_F35_MM = 28 mm`) trước khi bật cờ tính năng `geom.perspective`.
   - Follow-up: CHG nhỏ tương thích ngược bổ sung `outOfBounds?: boolean` cho `dev://render-state` (F04/P02); `defringe` dọc trục (FR-055), DNG opcode list và `perspective.aspect` (FR-059) hoãn v1.1.
 
