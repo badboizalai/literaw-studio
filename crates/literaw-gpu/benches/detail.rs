@@ -22,9 +22,7 @@ use std::time::Instant;
 use criterion::{Criterion, criterion_group, criterion_main};
 use demosaic_util::gpu;
 use literaw_core::nodes::denoise::noise_model::estimate_noise;
-use literaw_core::nodes::denoise::{
-    DENOISE_IMPL, DenoiseConsts, DenoiseParamsGpu, DenoiseResolved, NoiseModel,
-};
+use literaw_core::nodes::denoise::{DENOISE_IMPL, DenoiseConsts, DenoiseResolved, NoiseModel};
 use literaw_core::nodes::sharpen::{SharpenParamsGpu, SharpenResolved};
 use literaw_core::params::Denoise;
 use literaw_gpu::nodes::detail::{AtrousDenoise, Sharpen, SharpenView};
@@ -32,11 +30,15 @@ use literaw_gpu::nodes::detail::{AtrousDenoise, Sharpen, SharpenView};
 const L0: (u32, u32) = (6000, 4000);
 const L1: (u32, u32) = (3000, 2000);
 const L2: (u32, u32) = (1500, 1000);
+/// Một tile export 1024² ở L0 (REQ-P11-14) cộng halo N04N mỗi cạnh; vừa giới hạn buffer của llvmpipe.
+const TILE: u32 = 1024 + 2 * DenoiseConsts::HALO_PX;
 
 /// Ngân sách SPEC-P09 §5 (ms) theo Tier A / B / C.
 const BUDGETS: &[(&str, [f64; 3])] = &[
     ("gpu/n04n_l0", [12.0, 30.0, 90.0]),
     ("gpu/n04n_l2", [1.0, 3.0, 9.0]),
+    // Ngân sách 24 MP chia theo diện tích lõi 1024².
+    ("gpu/n04n_l0_tile", [0.52, 1.31, 3.93]),
     ("gpu/n10d_l0", [4.0, 10.0, 30.0]),
     ("gpu/n10d_l1", [1.0, 3.0, 8.0]),
     ("cpu/noise_estimate_l0", [40.0, 40.0, 40.0]),
@@ -85,28 +87,6 @@ fn noise_model() -> NoiseModel {
     }
 }
 
-/// Uniform theo contract cho một pass (cùng cách với test của `detail.rs`).
-fn uniform(r: &DenoiseResolved, scale: u32, dilation: u32) -> DenoiseParamsGpu {
-    let l = r.level as usize;
-    let shift = |t: [f32; 4]| std::array::from_fn(|j| t.get(j + l).copied().unwrap_or(0.0));
-    let pad = |[x, y, z]: [f32; 3]| [x, y, z, 0.0];
-    DenoiseParamsGpu {
-        a: pad(r.model.a),
-        b: pad(r.model.b),
-        wb: pad(r.model.wb),
-        g_luma: shift(DenoiseConsts::G_LUMA),
-        h_chroma: shift(DenoiseConsts::H_CHROMA),
-        k_y: r.k_y,
-        k_c: r.k_c,
-        retain: r.retain,
-        level_noise: DenoiseConsts::LEVEL_NOISE_FACTOR
-            .powi(i32::try_from(r.level).unwrap_or(i32::MAX)),
-        scale,
-        dilation,
-        _pad: [0; 2],
-    }
-}
-
 fn sharpen_uniform(s: &SharpenResolved) -> SharpenParamsGpu {
     SharpenParamsGpu {
         sigma: s.sigma,
@@ -139,14 +119,16 @@ fn bench_all(c: &mut Criterion, rows: &mut Vec<Row>) {
         chroma: 60,
         ..Denoise::default()
     };
-    let r0 = DenoiseResolved::from_params(&p, 0, noise_model());
-    let r2 = DenoiseResolved::from_params(&p, 2, noise_model());
+    let r0 = DenoiseResolved::from_params(&p, 0, noise_model(), None);
+    let r2 = DenoiseResolved::from_params(&p, 2, noise_model(), None);
     let s0 = SharpenResolved::from_params(60, 1.0, 25, 0, 0).expect("enabled");
     let s1 = SharpenResolved::from_params(60, 1.0, 25, 0, 1).expect("enabled");
     let (src0, src1, src2) = (image(L0.0, L0.1), image(L1.0, L1.1), image(L2.0, L2.1));
     let mut img0 = src0.clone();
     let mut img1 = src1.clone();
     let mut img2 = src2.clone();
+    let src_tile = image(TILE, TILE);
+    let mut img_tile = src_tile.clone();
     let noise_crop = image(L1.0, L1.1);
 
     let mut group = c.benchmark_group("gpu_detail");
@@ -184,7 +166,9 @@ fn bench_all(c: &mut Criterion, rows: &mut Vec<Row>) {
             img0.copy_from_slice(&src0);
             let t = Instant::now();
             atrous
-                .run(&device, &queue, &mut img0, L0, 0, |s, d| uniform(&r0, s, d))
+                .run(&device, &queue, &mut img0, L0, 0, |s, d| {
+                    r0.gpu_params(s, d)
+                })
                 .expect("n04n l0");
             t.elapsed().as_secs_f64() * 1e3
         });
@@ -193,8 +177,20 @@ fn bench_all(c: &mut Criterion, rows: &mut Vec<Row>) {
         img2.copy_from_slice(&src2);
         let t = Instant::now();
         atrous
-            .run(&device, &queue, &mut img2, L2, 2, |s, d| uniform(&r2, s, d))
+            .run(&device, &queue, &mut img2, L2, 2, |s, d| {
+                r2.gpu_params(s, d)
+            })
             .expect("n04n l2");
+        t.elapsed().as_secs_f64() * 1e3
+    });
+    run("gpu/n04n_l0_tile", &mut || {
+        img_tile.copy_from_slice(&src_tile);
+        let t = Instant::now();
+        atrous
+            .run(&device, &queue, &mut img_tile, (TILE, TILE), 0, |s, d| {
+                r0.gpu_params(s, d)
+            })
+            .expect("n04n l0 tile");
         t.elapsed().as_secs_f64() * 1e3
     });
     if l0_fits {

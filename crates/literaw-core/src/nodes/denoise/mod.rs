@@ -4,25 +4,32 @@
 pub mod atrous;
 pub mod noise_model;
 
+use crate::nodes::demosaic::DemosaicAlgo;
 use crate::ops::pyramid::Plane;
 use crate::params::{Denoise, DenoiseMode};
 use atrous::{decompose, from_opp, reconstruct, shrink, to_opp};
 
-pub const DENOISE_IMPL: &str = "dn-v1.1";
+pub const DENOISE_IMPL: &str = "dn-v1.2";
 
 pub struct DenoiseConsts;
 impl DenoiseConsts {
+    /// Số thang của Y tại L0.
     pub const SCALES: usize = 4;
+    /// Số thang của C₁, C₂ tại L0: demosaic dồn nhiễu sắc độ về thang thô (CHG-0055).
+    pub const SCALES_C: usize = 6;
     pub const B3: [f32; 5] = [1.0 / 16.0, 4.0 / 16.0, 6.0 / 16.0, 4.0 / 16.0, 1.0 / 16.0];
-    /// std nhiễu trắng đơn vị qua à trous B3 2D, thang 1..4.
-    pub const ETA: [f32; 4] = [0.889, 0.200, 0.086, 0.041];
+    /// std nhiễu trắng đơn vị qua à trous B3 2D, thang 1..6.
+    pub const ETA: [f32; 6] = [0.889, 0.200, 0.086, 0.041, 0.0204, 0.0102];
     pub const K_Y: f32 = 3.0; // tạm (S-P09-1)
     pub const K_C: f32 = 5.0; // tạm (CHG-0047)
     pub const G_LUMA: [f32; 4] = [1.0, 0.8, 0.5, 0.25];
-    pub const H_CHROMA: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
+    /// HQ, Markesteijn và ảnh không qua demosaic (CHG-0055).
+    pub const H_CHROMA: [f32; 6] = [1.0, 1.5, 2.0, 2.5, 2.5, 2.5];
+    /// RCD để lại nhiều nhiễu sắc độ hơn ở thang 2–4 (CHG-0055).
+    pub const H_CHROMA_RCD: [f32; 6] = [1.0, 2.0, 3.0, 3.0, 3.0, 3.0];
     pub const R_DETAIL_MAX: f32 = 0.5;
-    /// tổng bán kính 2+4+8+16 = 30 (khớp SPEC-P02 N04N halo_px_at_l0)
-    pub const HALO_PX: u32 = 30;
+    /// tổng bán kính 2+4+8+16+32+64 = 126 (khớp SPEC-P02 N04N halo_px_at_l0)
+    pub const HALO_PX: u32 = 126;
     /// std ×0,5 mỗi mức pyramid (xác nhận bằng test)
     pub const LEVEL_NOISE_FACTOR: f32 = 0.5;
     // ước lượng
@@ -55,21 +62,60 @@ pub struct DenoiseResolved {
     pub k_c: f32,
     /// 0,5·`luma_detail`/100
     pub retain: f32,
+    /// Hệ số ngưỡng sắc độ theo thang L0, chọn theo demosaic.
+    pub h_chroma: [f32; 6],
     pub level: u32,
     /// Mô hình nhiễu tại L0.
     pub model: NoiseModel,
 }
 
 impl DenoiseResolved {
+    /// `demosaic`: thuật toán N04 đã chạy; `None` = nguồn RGB hoặc chưa qua demosaic.
     #[must_use]
-    pub fn from_params(p: &Denoise, level: u32, model: NoiseModel) -> Self {
+    pub fn from_params(
+        p: &Denoise,
+        level: u32,
+        model: NoiseModel,
+        demosaic: Option<DemosaicAlgo>,
+    ) -> Self {
         Self {
             k_y: DenoiseConsts::K_Y * f32::from(p.luma) / 100.0,
             k_c: DenoiseConsts::K_C * f32::from(p.chroma) / 100.0,
             retain: DenoiseConsts::R_DETAIL_MAX * f32::from(p.luma_detail) / 100.0,
+            h_chroma: if demosaic == Some(DemosaicAlgo::Rcd) {
+                DenoiseConsts::H_CHROMA_RCD
+            } else {
+                DenoiseConsts::H_CHROMA
+            },
             level,
             model,
         }
+    }
+
+    /// Uniform của một pass GPU (`g`, `h` đã dịch theo level).
+    #[must_use]
+    pub fn gpu_params(&self, scale: u32, dilation: u32) -> DenoiseParamsGpu {
+        let level = self.level as usize;
+        let at = |t: &[f32], j: usize| t.get(j.saturating_add(level)).copied().unwrap_or(0.0);
+        let pad = |[x, y, z]: [f32; 3]| [x, y, z, 0.0];
+        DenoiseParamsGpu {
+            a: pad(self.model.a),
+            b: pad(self.model.b),
+            wb: pad(self.model.wb),
+            g_luma: std::array::from_fn(|j| at(&DenoiseConsts::G_LUMA, j)),
+            h_chroma: std::array::from_fn(|j| at(&self.h_chroma, j)),
+            k_y: self.k_y,
+            k_c: self.k_c,
+            retain: self.retain,
+            level_noise: self.level_noise(),
+            scale,
+            dilation,
+            h_chroma_coarse: std::array::from_fn(|j| at(&self.h_chroma, j + 4)),
+        }
+    }
+
+    fn level_noise(&self) -> f32 {
+        DenoiseConsts::LEVEL_NOISE_FACTOR.powi(i32::try_from(self.level).unwrap_or(i32::MAX))
     }
 
     /// `luma = chroma = 0` ⇒ N04N skipped (REQ-P09-04).
@@ -86,7 +132,13 @@ impl DenoiseResolved {
             return;
         }
         let level = self.level as usize;
-        let scales = DenoiseConsts::SCALES.saturating_sub(level).max(1);
+        // Y, C1, C2.
+        let scales = [
+            DenoiseConsts::SCALES,
+            DenoiseConsts::SCALES_C,
+            DenoiseConsts::SCALES_C,
+        ]
+        .map(|n| n.saturating_sub(level).max(1));
         let d = self
             .model
             .wb
@@ -95,11 +147,10 @@ impl DenoiseResolved {
         // Cần ít nhất 2 thang để có c₂ (trung bình cục bộ cho σ(μ)).
         let dec: [(Vec<Plane>, Plane); 3] = std::array::from_fn(|c| {
             let plane = Plane::from_fn(w, h, |x, y| opp[y * w + x][c]);
-            decompose(&plane, scales.max(2))
+            decompose(&plane, scales[c].max(2))
         });
         let c2: [Plane; 3] = std::array::from_fn(|c| reconstruct(&dec[c].0[2..], &dec[c].1));
-        let noise =
-            DenoiseConsts::LEVEL_NOISE_FACTOR.powi(i32::try_from(self.level).unwrap_or(i32::MAX));
+        let noise = self.level_noise();
         // σ của Y, C1, C2 tại mỗi pixel.
         let sigma: Vec<[f32; 3]> = (0..w * h)
             .map(|i| {
@@ -119,13 +170,13 @@ impl DenoiseResolved {
         // Chỉ tích lũy phần bị co rồi cộng vào đầu vào: kênh có k = 0 không đổi.
         let mut delta = vec![[0.0_f32; 3]; w * h];
         for (c, (details, _)) in dec.iter().enumerate() {
-            let (k, gains, retain) = if c == 0 {
-                (self.k_y, DenoiseConsts::G_LUMA, self.retain)
+            let (k, gains, retain): (f32, &[f32], f32) = if c == 0 {
+                (self.k_y, &DenoiseConsts::G_LUMA, self.retain)
             } else {
-                (self.k_c, DenoiseConsts::H_CHROMA, 0.0)
+                (self.k_c, &self.h_chroma, 0.0)
             };
-            for (j, plane) in details.iter().take(scales).enumerate() {
-                // Thang j ở mức L ứng với thang j + L ở L0; vượt thang 4 ⇒ không co.
+            for (j, plane) in details.iter().take(scales[c]).enumerate() {
+                // Thang j ở mức L ứng với thang j + L ở L0; vượt thang cuối ⇒ không co.
                 let Some(&gain) = gains.get(j.saturating_add(level)) else {
                     break;
                 };
@@ -198,20 +249,18 @@ pub fn run_denoise(
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct DenoiseParamsGpu {
-    pub a: [f32; 4],        // 0   (rgb, _)
-    pub b: [f32; 4],        // 16
-    pub wb: [f32; 4],       // 32
-    pub g_luma: [f32; 4],   // 48  (đã dịch theo level)
-    pub h_chroma: [f32; 4], // 64
-    pub k_y: f32,           // 80
-    pub k_c: f32,           // 84
-    pub retain: f32,        // 88
-    pub level_noise: f32,   // 92  (0,5^L)
-    pub scale: u32,         // 96  thang đang xử lý (1..4)
-    pub dilation: u32,      // 100
-    // Tên khớp contract/WGSL (`_pad`), không đổi để giữ layout.
-    #[allow(clippy::pub_underscore_fields)]
-    pub _pad: [u32; 2], // 104
+    pub a: [f32; 4],               // 0   (rgb, _)
+    pub b: [f32; 4],               // 16
+    pub wb: [f32; 4],              // 32
+    pub g_luma: [f32; 4],          // 48  (đã dịch theo level)
+    pub h_chroma: [f32; 4],        // 64
+    pub k_y: f32,                  // 80
+    pub k_c: f32,                  // 84
+    pub retain: f32,               // 88
+    pub level_noise: f32,          // 92  (0,5^L)
+    pub scale: u32,                // 96  thang đang xử lý (1..6)
+    pub dilation: u32,             // 100
+    pub h_chroma_coarse: [f32; 2], // 104 thang 5, 6 (đã dịch theo level)
 }
 const _: () = assert!(core::mem::size_of::<DenoiseParamsGpu>() == 112);
 
@@ -235,7 +284,7 @@ mod tests {
         assert_eq!(offset_of!(DenoiseParamsGpu, level_noise), 92);
         assert_eq!(offset_of!(DenoiseParamsGpu, scale), 96);
         assert_eq!(offset_of!(DenoiseParamsGpu, dilation), 100);
-        assert_eq!(offset_of!(DenoiseParamsGpu, _pad), 104);
+        assert_eq!(offset_of!(DenoiseParamsGpu, h_chroma_coarse), 104);
     }
 
     // TC-UNIT-DET-005: NoiseModel tuần tự hóa khớp schema contract noise_model.schema.json.

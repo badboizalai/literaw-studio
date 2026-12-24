@@ -16,12 +16,14 @@ use literaw_core::graph::{
     AdapterClass, CpuExecutor, ExecError, ExecRequest, MemoryNodeCache, NodeExec, NodeId,
     NodeInput, PipelineGraph, Purpose, Quality, RenderCtx, Roi,
 };
+use literaw_core::nodes::demosaic::CfaKind;
 use literaw_core::nodes::denoise::{DENOISE_IMPL, NoiseModel};
-use literaw_core::params::{DevelopParams, SourceKind};
+use literaw_core::params::{DemosaicMethod, DevelopParams, SourceKind};
 use tokio_util::sync::CancellationToken;
 
-const W: u32 = 160;
-const H: u32 = 128;
+/// Đủ rộng để tile ở giữa có trọn halo 126 px của N04N mà không chạm mép ảnh.
+const W: u32 = 320;
+const H: u32 = 192;
 
 fn model() -> NoiseModel {
     NoiseModel {
@@ -160,7 +162,7 @@ fn max_de00(a: &[f32], b: &[f32], channels: usize) -> f64 {
 fn tiles_match_full_frame() {
     let p = params();
     let reg = default_registry();
-    let denoise = DenoiseNode::new(model());
+    let denoise = DenoiseNode::new(model(), Some(CfaKind::Bayer));
     let cases: [(&dyn NodeExec, usize); 2] = [(&denoise, 4), (&SharpenNode, 3)];
     for (node, channels) in cases {
         let halo = (reg.get(node.id()).unwrap().halo_px_at_l0)(&p);
@@ -181,7 +183,7 @@ fn tiles_match_full_frame() {
 
 #[test]
 fn denoise_keeps_alpha_and_handles_halfsize_frames() {
-    let (p, node) = (params(), DenoiseNode::new(model()));
+    let (p, node) = (params(), DenoiseNode::new(model(), Some(CfaKind::Bayer)));
     let src = image(W / 2, H / 2, 4);
     // N04 half-size: khung nhỏ hơn roi, level 1.
     let out = run(&node, &p, full(W, H), 1, src.clone()).unwrap();
@@ -195,13 +197,51 @@ fn denoise_keeps_alpha_and_handles_halfsize_frames() {
     assert!(run(&node, &p, full(W, H), 0, vec![0.0; 7]).is_err());
 }
 
+// CHG-0055: N04N chọn `h` sắc độ theo đúng thuật toán mà N04 giải ra, chỉ từ tham số và CFA.
+#[test]
+fn denoise_gains_follow_the_demosaic_algorithm() {
+    let src = image(W, H, 4);
+    let out = |cfa, method| {
+        let mut p = params();
+        p.demosaic.method = method;
+        run(
+            &DenoiseNode::new(model(), cfa),
+            &p,
+            full(W, H),
+            0,
+            src.clone(),
+        )
+        .unwrap()
+    };
+
+    let bayer = Some(CfaKind::Bayer);
+    // `run` dùng Quality::Export ⇒ auto = HQ.
+    assert_eq!(
+        out(bayer, DemosaicMethod::Auto),
+        out(bayer, DemosaicMethod::Hq)
+    );
+    assert_ne!(
+        out(bayer, DemosaicMethod::Rcd),
+        out(bayer, DemosaicMethod::Hq)
+    );
+    // X-Trans đổi `rcd` thành M1; nguồn RGB không có demosaic.
+    assert_eq!(
+        out(Some(CfaKind::XTrans), DemosaicMethod::Rcd),
+        out(bayer, DemosaicMethod::Hq)
+    );
+    assert_eq!(
+        out(None, DemosaicMethod::Rcd),
+        out(bayer, DemosaicMethod::Hq)
+    );
+}
+
 #[test]
 fn skipped_nodes_pass_input_through() {
     let mut p = params();
     p.denoise.luma = 0;
     p.denoise.chroma = 0;
     let src = image(W, H, 4);
-    let node = DenoiseNode::new(model());
+    let node = DenoiseNode::new(model(), Some(CfaKind::Bayer));
     assert_eq!(run(&node, &p, full(W, H), 0, src.clone()).unwrap(), src);
     // σ/2^L < 0,5 ⇒ N10D bỏ qua (REQ-P09-10).
     let src = image(W, H, 3);
@@ -283,7 +323,10 @@ fn graph_runs_detail_executors_in_order() {
         .iter()
         .map(|&id| (id, Box::new(Pass(id)) as Box<dyn NodeExec>))
         .collect();
-    nodes.insert(NodeId("N04N"), Box::new(DenoiseNode::new(model())));
+    nodes.insert(
+        NodeId("N04N"),
+        Box::new(DenoiseNode::new(model(), Some(CfaKind::Bayer))),
+    );
     nodes.insert(NodeId("N10D"), Box::new(SharpenNode));
     let cache = MemoryNodeCache::new(CacheBudget {
         gpu_bytes: 0,

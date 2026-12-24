@@ -9,17 +9,14 @@
     clippy::many_single_char_names
 )]
 
-use literaw_core::nodes::demosaic::hq::hq_cpu;
-use literaw_core::nodes::demosaic::markesteijn::{markesteijn1_cpu, markesteijn3_cpu};
-use literaw_core::nodes::demosaic::normalize::NormMosaic;
-use literaw_core::nodes::demosaic::pad::Cfa;
-use literaw_core::nodes::demosaic::rcd::rcd_cpu;
+mod demosaic_synth;
+
+use literaw_core::nodes::demosaic::DemosaicAlgo;
 use literaw_core::nodes::denoise::atrous::{decompose, from_opp, to_opp};
 use literaw_core::nodes::denoise::noise_model::estimate_noise;
 use literaw_core::nodes::denoise::{DenoiseConsts, DenoiseResolved, NoiseModel};
 use literaw_core::ops::pyramid::Plane;
 use literaw_core::params::{DevelopParams, SourceKind};
-use literaw_testkit::mosaic_synth::{Pattern, remosaic};
 use std::f64::consts::TAU;
 
 type Px = [f32; 3];
@@ -38,16 +35,12 @@ const WB: Px = [1.0 / 0.6, 1.0, 1.25];
 /// std nhiễu trắng đơn vị qua à trous B3, thang 1..6 (1..4 = `DenoiseConsts::ETA`).
 const ETA: [f64; 6] = [0.889, 0.200, 0.086, 0.041, 0.0204, 0.0102];
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Algo {
-    /// Không mosaic: nhiễu trắng từng pixel như TC-GOLD-DET-001.
-    White,
-    Rcd,
-    Hq,
-    M1,
-    M3,
-}
-const DEMOSAICED: [Algo; 4] = [Algo::Rcd, Algo::Hq, Algo::M1, Algo::M3];
+const DEMOSAICED: [DemosaicAlgo; 4] = [
+    DemosaicAlgo::Rcd,
+    DemosaicAlgo::Hq,
+    DemosaicAlgo::Markesteijn1,
+    DemosaicAlgo::Markesteijn3,
+];
 
 /// Ô xám phẳng, mức 0,1…0,85 nhân `scale`.
 fn flat(scale: f64) -> Vec<Px> {
@@ -78,43 +71,12 @@ fn add_noise(img: &[Px], (a, b): (f64, f64), mut seed: u64) -> Vec<Px> {
         .collect()
 }
 
-/// Lấy mẫu CFA rồi demosaic; kernel chạy trên dữ liệu đã nhân `wb_ref` như sau N01.
-fn demosaic(algo: Algo, rgb: &[Px]) -> Vec<Px> {
-    if algo == Algo::White {
-        return rgb.to_vec();
-    }
-    let balanced: Vec<Px> = rgb
-        .iter()
-        .map(|p| std::array::from_fn(|c| p[c] * WB[c]))
-        .collect();
-    let bayer = matches!(algo, Algo::Rcd | Algo::Hq);
-    let pattern = if bayer {
-        Pattern::Rggb
-    } else {
-        Pattern::XTrans0
-    };
-    let c = |x, y| pattern.color_at(x, y) as u8;
-    let cfa = if bayer {
-        Cfa::Bayer([[c(0, 0), c(1, 0)], [c(0, 1), c(1, 1)]])
-    } else {
-        Cfa::XTrans(std::array::from_fn(|y| std::array::from_fn(|x| c(x, y))))
-    };
-    let m = NormMosaic {
-        data: &remosaic(&balanced, W, H, pattern),
-        width: W as u32,
-        height: H as u32,
-        cfa: &cfa,
-        wb_ref: WB,
-    };
-    let out = match algo {
-        Algo::Rcd => rcd_cpu(&m).expect("rcd"),
-        Algo::Hq => hq_cpu(&m).expect("hq"),
-        Algo::M1 => markesteijn1_cpu(&m).expect("m1"),
-        _ => markesteijn3_cpu(&m).expect("m3"),
-    };
-    out.iter()
-        .map(|p| std::array::from_fn(|c| p[c] / WB[c]))
-        .collect()
+/// `None` = không mosaic: nhiễu trắng từng pixel như TC-GOLD-DET-001.
+fn demosaic(algo: Option<DemosaicAlgo>, rgb: &[Px]) -> Vec<Px> {
+    algo.map_or_else(
+        || rgb.to_vec(),
+        |a| demosaic_synth::demosaic(a, rgb, (W, H), WB),
+    )
 }
 
 fn estimate(img: &[Px]) -> NoiseModel {
@@ -131,7 +93,7 @@ fn sigma_c(var: [f64; 3]) -> [f64; 2] {
     [f64::midpoint(r, b).sqrt(), ((r + 4.0 * g + b) / 6.0).sqrt()]
 }
 
-/// N04N chỉ phần sắc độ với số thang và hệ số `h` tùy ý; `h` = 1 × 4 thang trùng `apply_cpu`.
+/// N04N chỉ phần sắc độ với số thang và hệ số `h` tùy ý; [`final_h`] trùng `apply_cpu`.
 struct Chroma {
     noisy: [Plane; 2],
     details: [Vec<Plane>; 2],
@@ -241,7 +203,7 @@ fn demosaic_moves_chroma_noise_to_coarse_scales() {
         );
     }
     for algo in DEMOSAICED {
-        for g in scale_gains(&demosaic(algo, &noisy), ISO6400) {
+        for g in scale_gains(&demosaic(Some(algo), &noisy), ISO6400) {
             assert!(g[0] < 0.5 && g[3] > 1.3, "{algo:?}: {g:?}");
         }
     }
@@ -259,34 +221,46 @@ fn four_scales_cannot_reach_target_after_demosaic() {
             &chroma.denoise(&[1.0; DenoiseConsts::SCALES], f64::INFINITY),
         ))
     };
-    let white = floor(Algo::White);
+    let white = floor(None);
     assert!(white <= 0.05, "đối chứng nhiễu trắng {white}");
-    for algo in [Algo::Hq, Algo::M1, Algo::M3] {
-        let left = floor(algo);
+    for algo in [
+        DemosaicAlgo::Hq,
+        DemosaicAlgo::Markesteijn1,
+        DemosaicAlgo::Markesteijn3,
+    ] {
+        let left = floor(Some(algo));
         assert!(left > 0.1, "{algo:?}: {left}");
     }
 }
 
 /// N04N của sản phẩm.
-fn apply_cpu(img: &[Px], model: NoiseModel, luma: i16, chroma: i16) -> [Plane; 2] {
+fn apply_cpu(
+    img: &[Px],
+    model: NoiseModel,
+    algo: Option<DemosaicAlgo>,
+    luma: i16,
+    chroma: i16,
+) -> [Plane; 2] {
     let mut p = DevelopParams::defaults_for(SourceKind::Raw).denoise;
     (p.luma, p.chroma) = (luma, chroma);
     let mut out = img.to_vec();
-    DenoiseResolved::from_params(&p, 0, model).apply_cpu(&mut out, W as u32, H as u32);
+    DenoiseResolved::from_params(&p, 0, model, algo).apply_cpu(&mut out, W as u32, H as u32);
     std::array::from_fn(|c| plane(&out, c + 1))
 }
 
 // TC-GOLD-DET-001 (chroma std, AC-P09-03) trên ảnh đã qua demosaic: còn ≤ 10 % ở mọi mảng.
 #[test]
-#[ignore = "CHG-0055: chưa đạt, chờ duyệt phương án"]
 fn tc_gold_det_001_chroma_std_after_demosaic() {
     let noisy = add_noise(&flat(1.0), ISO6400, 1);
     let worst: Vec<_> = DEMOSAICED
         .into_iter()
         .map(|algo| {
-            let img = demosaic(algo, &noisy);
+            let img = demosaic(Some(algo), &noisy);
             let before = std::array::from_fn(|c| plane(&img, c + 1));
-            let v = residuals(&before, &apply_cpu(&img, estimate(&img), 50, 50));
+            let v = residuals(
+                &before,
+                &apply_cpu(&img, estimate(&img), Some(algo), 50, 50),
+            );
             (algo, median(&v), v[v.len() - 1])
         })
         .collect();
@@ -294,7 +268,7 @@ fn tc_gold_det_001_chroma_std_after_demosaic() {
 }
 
 const CANDIDATES: [(&str, &[f64]); 7] = [
-    ("hiện tại: 4 thang, h = 1", &[1.0; 4]),
+    ("dn-v1.1: 4 thang, h = 1", &[1.0; 4]),
     ("A: 4 thang, h = 1 2 3 3", &[1.0, 2.0, 3.0, 3.0]),
     ("B0: 5 thang, h = 1", &[1.0; 5]),
     ("B: 5 thang, h = 1 2 3 3 3", &[1.0, 2.0, 3.0, 3.0, 3.0]),
@@ -309,6 +283,16 @@ const CANDIDATES: [(&str, &[f64]); 7] = [
     ),
 ];
 const SEEDS: [u64; 3] = [1, 2, 3];
+
+/// `h` đã duyệt cho `algo`: C với RCD, C2 còn lại.
+fn final_h(algo: Option<DemosaicAlgo>) -> &'static [f64] {
+    CANDIDATES[if algo == Some(DemosaicAlgo::Rcd) {
+        6
+    } else {
+        5
+    }]
+    .1
+}
 
 fn summary(mut v: Vec<f64>) -> String {
     v.sort_by(f64::total_cmp);
@@ -325,7 +309,7 @@ fn report_gains() {
     println!("\n## std(w_j)/(η_j·σ_C) thang 1..6 | std cả kênh/σ_C");
     for (iso, noise) in [(400, ISO400), (6400, ISO6400)] {
         let noisy = add_noise(&flat(1.0), noise, 1);
-        for algo in [Algo::White].into_iter().chain(DEMOSAICED) {
+        for algo in [None].into_iter().chain(DEMOSAICED.map(Some)) {
             let [c1, c2] = scale_gains(&demosaic(algo, &noisy), noise);
             println!("ISO {iso} {algo:?}: C1 {c1:.2?} C2 {c2:.2?}");
         }
@@ -336,7 +320,7 @@ fn report_gains() {
 fn report_flat() {
     println!("\n## std sắc độ còn lại (trung vị / xấu nhất / ≤ 0,1)");
     for scale in [1.0, 0.12] {
-        for algo in [Algo::White].into_iter().chain(DEMOSAICED) {
+        for algo in [None].into_iter().chain(DEMOSAICED.map(Some)) {
             let runs: Vec<_> = SEEDS
                 .iter()
                 .map(|&s| {
@@ -353,8 +337,8 @@ fn report_flat() {
                 .collect();
             println!("\nmức × {scale} {algo:?} | bin, fallback {bins:?}");
             for (img, model, _) in &runs {
-                let sim = Chroma::new(img, model).denoise(&[1.0; 4], 2.5);
-                let real = apply_cpu(img, model.clone(), 0, 50);
+                let sim = Chroma::new(img, model).denoise(final_h(algo), 2.5);
+                let real = apply_cpu(img, model.clone(), algo, 0, 50);
                 let max = (sim[0].data.iter().zip(&real[0].data))
                     .map(|(a, b)| (a - b).abs())
                     .fold(0.0, f32::max);
@@ -403,7 +387,13 @@ fn report_texture() {
                     ]
                 })
                 .collect();
-            for algo in [Algo::Rcd, Algo::Hq, Algo::M3] {
+            for algo in [
+                DemosaicAlgo::Rcd,
+                DemosaicAlgo::Hq,
+                DemosaicAlgo::Markesteijn3,
+            ]
+            .map(Some)
+            {
                 let want = plane(&demosaic(algo, &clean), 1);
                 let img = demosaic(algo, &add_noise(&clean, noise, 77));
                 // Mô hình từ biểu đồ phẳng: tách khỏi sai số ước lượng do texture.
