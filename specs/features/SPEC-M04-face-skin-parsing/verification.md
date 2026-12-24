@@ -20,7 +20,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-M04-01 | 01, 09 | TC-INT-PARSE-001 | … | … |
+| AC-M04-01 | 01, 09 | TC-INT-PARSE-001 | Một phần: chỉ phần gate đạt | `crates/literaw-core/tests/ai_gate.rs` `parsing_entries_are_gated_until_approved` (2026-12-24). Cấp Basic/Reduced/Full và UI chưa kiểm; Segmenter chưa có ONNX, parity IoU chưa chạy |
 | AC-M04-02 | 02, 05, 14 | TC-INT-AI-001, TC-GOLD-PARSE-001 | … | … |
 | AC-M04-03 | 03, 04 | TC-GOLD-PARSE-002 | … | … |
 | AC-M04-04 | 06 | TC-INT-PARSE-002, TC-GOLD-PARSE-003 | … | … |

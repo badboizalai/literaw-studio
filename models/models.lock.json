@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "lock_seq": 1,
-  "generated_by": "T-M03-01 (AI, 2026-12-24); face entries need AI Eng review and Legal approval (none recorded)",
+  "generated_by": "T-M03-01 + T-M04-01 (AI, 2026-12-24); face and parsing entries need AI Eng review and Legal approval (none recorded)",
   "models": [
     {
       "id": "mediapipe-face-detector-short",
@@ -295,7 +295,7 @@
     },
     {
       "id": "mediapipe-selfie-multiclass-256",
-      "version": "0.1.0-spike",
+      "version": "1.0.0",
       "task": "selfie_multiclass",
       "source": {
         "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
@@ -308,7 +308,7 @@
           "commercial_ok": "yes",
           "evidence": [
             {
-              "ref": "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE (sha256 8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8, retrieved 2026-12-16)",
+              "ref": "https://github.com/google-ai-edge/mediapipe/blob/79bd85e94122ffc939227ab138594175151c684a/LICENSE (sha256 8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8, retrieved 2026-12-24)",
               "grade": "primary"
             }
           ]
@@ -322,7 +322,7 @@
               "grade": "primary"
             },
             {
-              "ref": "WRITTEN CONFIRMATION FOR THIS MODEL STILL PENDING (DEC-004, SPEC-F03 Q6; issue #6425 unanswered for Multiclass). Model-card text is not a substitute per project rule.",
+              "ref": "https://github.com/google-ai-edge/mediapipe/issues/6425#issuecomment-7611846029 (2026-12-11, author_association NONE; comment body sha256 e9d85866d25216263736cf376c1912a7bb4e1746ae1ea456c97364d798e35a8b, retrieved 2026-12-24): general statement about all MediaPipe weights, posted in the Multiclass float32 issue but not naming the file. Whether it counts as the written confirmation of SPEC-M04 Q1 is for Legal/PO; not decided here.",
               "grade": "unverified"
             }
           ]
@@ -340,6 +340,62 @@
       },
       "verdict": "YELLOW",
       "commercial": "conditional",
+      "classes": [
+        "background",
+        "hair",
+        "body_skin",
+        "face_skin",
+        "clothes",
+        "others"
+      ],
+      "pre_post_impl": "m04.selfie_multiclass@1",
+      "io": {
+        "inputs": [
+          {
+            "name": "input_29",
+            "shape": [
+              1,
+              256,
+              256,
+              3
+            ],
+            "dtype": "f32",
+            "layout": "nhwc"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "Identity",
+            "shape": [
+              1,
+              256,
+              256,
+              6
+            ],
+            "dtype": "f32",
+            "layout": "nhwc"
+          }
+        ],
+        "norm": "rgb01",
+        "color": "srgb8",
+        "canary": {
+          "seed": 4001,
+          "tol_max_abs": 0.02
+        }
+      },
+      "requirements": {
+        "min_vram_mb": 200,
+        "ram_mb": 60,
+        "opset": 17,
+        "ort_min": "1.24.4",
+        "providers": [
+          "cpu"
+        ],
+        "est_ms": {
+          "tier_b_gpu": 12,
+          "cpu": 130
+        }
+      },
       "files": [
         {
           "name": "selfie_multiclass_256x256.tflite",
@@ -355,7 +411,8 @@
           "format": "onnx",
           "precision": "fp32",
           "derived_from": "selfie_multiclass_256x256.tflite",
-          "conversion": "tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite selfie_multiclass_256x256.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; batch dim pinned to 1; onnx 1.23.2 checker OK; output is NOT byte-reproducible (embedded names/paths) - pin by this sha256"
+          "conversion": "tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite selfie_multiclass_256x256.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; batch dim pinned to 1; onnx 1.23.2 checker OK; output is NOT byte-reproducible (embedded names/paths) - pin by this sha256",
+          "bundled": true
         },
         {
           "name": "selfie_multiclass_256x256.fp16.onnx",
@@ -364,20 +421,145 @@
           "format": "onnx",
           "precision": "fp16",
           "derived_from": "selfie_multiclass_256x256.fp32.onnx",
-          "conversion": "onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK"
+          "conversion": "onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK",
+          "bundled": false
         }
       ],
       "notice_files": [
         "LICENSE",
         "NOTICE"
       ],
-      "attribution": "MediaPipe Selfie Multiclass © Google LLC, Apache License 2.0; ONNX conversion by LiteRAW (tf2onnx)",
+      "attribution": "MediaPipe Selfie Multiclass Segmentation © Google LLC, Apache License 2.0; converted to ONNX by LiteRAW (derivative)",
       "ship": false,
-      "dev_only": true,
+      "dev_only": false,
+      "revoked": false,
       "spec_refs": [
+        "SPEC-M04",
         "SPEC-F03"
       ],
-      "notes": "SPEC-F03 spike. BLOCKED for ship: written weights-licence confirmation pending (Q6/DEC-004) and dataset licence unknown. Fallback if not confirmed before M-Beta: Selfie Segmenter 2-class (BLK-008 8.4). Classes: 0 background,1 hair,2 body-skin,3 face-skin,4 clothes,5 others."
+      "notes": "Chưa có approval: cần xác nhận văn bản của Google cho đúng file này (SPEC-M04 Q1); không có thì phát hành cấp Reduced (hoặc Basic). Output đã softmax trong model. Tên/shape tensor đọc từ file TFLite, chưa kiểm lại trên ONNX. requirements là số ước lượng của contract, canary.tol chưa đo."
+    },
+    {
+      "id": "mediapipe-selfie-segmenter",
+      "version": "1.0.0",
+      "task": "subject_seg",
+      "source": {
+        "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite",
+        "upstream_version": "selfie_segmenter float16 v1 (bản vuông 256×256; cùng sha256 với 'latest' ngày 2026-12-24)",
+        "retrieved_on": "2026-12-24"
+      },
+      "licenses": {
+        "code": {
+          "id": "Apache-2.0",
+          "commercial_ok": "yes",
+          "evidence": [
+            {
+              "ref": "https://github.com/google-ai-edge/mediapipe/blob/79bd85e94122ffc939227ab138594175151c684a/LICENSE (sha256 8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8, retrieved 2026-12-24)",
+              "grade": "primary"
+            }
+          ]
+        },
+        "weights": {
+          "id": "Apache-2.0",
+          "commercial_ok": "conditional",
+          "evidence": [
+            {
+              "ref": "https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Selfie%20Segmentation.pdf 'LICENSED UNDER Apache License, Version 2.0' (pdf sha256 ef2e8d350891ba71699ac1e079658e697fc8d48c0f9253922990e907ecdade60, retrieved 2026-12-24)",
+              "grade": "primary"
+            },
+            {
+              "ref": "https://github.com/google-ai-edge/mediapipe/issues/6404#issuecomment-6984629941 (2026-11-18; comment body sha256 33ed7eee75aee2b30daee32e9d044fa81a13a12b97ece682fa8bdaafddd322ed, retrieved 2026-12-24): paid closed-source apps may ship TFLite or ONNX with LICENSE+NOTICE",
+              "grade": "secondary",
+              "note": "SPEC-M04 gọi người trả lời là maintainer; GitHub ghi author_association NONE"
+            }
+          ]
+        },
+        "dataset": {
+          "id": "LicenseRef-Undisclosed",
+          "commercial_ok": "unknown",
+          "evidence": [
+            {
+              "ref": "Model card p.2: trained and evaluated on images including consented images of people using a mobile AR application; the rest of the data is not named, no dataset licence disclosed",
+              "grade": "secondary"
+            }
+          ]
+        }
+      },
+      "verdict": "YELLOW",
+      "commercial": "conditional",
+      "classes": [
+        "background",
+        "person"
+      ],
+      "pre_post_impl": "m04.selfie_segmenter@1",
+      "io": {
+        "inputs": [
+          {
+            "name": "input_1",
+            "shape": [
+              1,
+              256,
+              256,
+              3
+            ],
+            "dtype": "f32",
+            "layout": "nhwc"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "activation_10",
+            "shape": [
+              1,
+              256,
+              256,
+              1
+            ],
+            "dtype": "f32",
+            "layout": "nhwc"
+          }
+        ],
+        "norm": "rgb01",
+        "color": "srgb8",
+        "canary": {
+          "seed": 4002,
+          "tol_max_abs": 0.02
+        }
+      },
+      "requirements": {
+        "min_vram_mb": 20,
+        "ram_mb": 15,
+        "opset": 17,
+        "ort_min": "1.24.4",
+        "providers": [
+          "cpu"
+        ],
+        "est_ms": {
+          "tier_b_gpu": 3,
+          "cpu": 15
+        }
+      },
+      "files": [
+        {
+          "name": "selfie_segmenter.tflite",
+          "sha256": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b",
+          "size": 249537,
+          "format": "tflite",
+          "precision": "fp16"
+        }
+      ],
+      "notice_files": [
+        "LICENSE",
+        "NOTICE"
+      ],
+      "attribution": "MediaPipe Selfie Segmenter © Google LLC, Apache License 2.0; converted to ONNX by LiteRAW (derivative)",
+      "ship": false,
+      "dev_only": false,
+      "revoked": false,
+      "spec_refs": [
+        "SPEC-M04"
+      ],
+      "notes": "Chưa có file ONNX: chuyển đổi + parity IoU ≥ 0,98 chưa chạy. Chưa có approval Legal (dataset không công bố, SPEC-M04 REQ-M04-01). Tên/shape tensor đọc từ file TFLite; requirements là số ước lượng của contract."
     }
   ]
 }

@@ -1,10 +1,13 @@
 MediaPipe Selfie Multiclass Segmentation 256x256 (float32)
 Copyright Google LLC. The Google model card states "LICENSED UNDER Apache License, Version 2.0"
-(see LICENSE in this directory).
+(see LICENSE in this directory, from google-ai-edge/mediapipe commit 79bd85e94122ffc939227ab138594175151c684a,
+sha256 8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8, retrieved 2026-12-24).
 
 Source: https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
-Model card: "Model Card Multiclass Segmentation" sha256 59372fce0666d4c75b3877540fa77f80ac4b2a0f75e914711417f85fc490a9e6
+sha256 c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0 (retrieved 2026-12-24)
+Model card: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Multiclass%20Segmentation.pdf
+sha256 59372fce0666d4c75b3877540fa77f80ac4b2a0f75e914711417f85fc490a9e6 (retrieved 2026-12-24)
 
-LiteRAW status: dev_only (SPEC-F03 spike). Written confirmation of the weights licence for this model is STILL PENDING
+LiteRAW status: ship=false. Written confirmation of the weights licence for this model is STILL PENDING
 (DEC-004, SPEC-F03 Q6, google-ai-edge/mediapipe issue #6425). Training-dataset licence is not disclosed.
 Converted to ONNX with tf2onnx (modified form of the original weights). Not for redistribution until Legal approval.
