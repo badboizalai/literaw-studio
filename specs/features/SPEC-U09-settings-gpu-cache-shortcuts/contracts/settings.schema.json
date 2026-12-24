@@ -1,68 +1,491 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://literaw.example/schemas/settings.schema.json",
-  "$comment": "SPEC-U09 — %APPDATA%\\LiteRAW\\settings.json v2 (hợp đồng duyệt ở CHG-0053; nguồn sự thật khi hiện thực là Rust + schemars, DEC-012). 'x-owner' = spec chịu trách nhiệm ngữ nghĩa trường; U09 sở hữu tệp, migration và validate (DEC-111). Trường lỗi → default riêng trường (REQ-U09-03).",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Settings",
   "type": "object",
-  "required": ["schema_version"],
-  "additionalProperties": true,
   "properties": {
-    "schema_version": { "const": 2 },
-    "locale": { "x-owner": "SPEC-F05", "enum": ["vi", "en"], "default": "vi" },
-    "theme": { "x-owner": "SPEC-U01", "enum": ["dark", "light", "auto"], "default": "dark" },
-    "ui": { "x-owner": "SPEC-U01", "$comment": "xem SPEC-U01 contracts/ui-state.schema.json; U09 thêm canvas_bg", "type": "object",
-      "properties": { "canvas_bg": { "x-owner": "SPEC-U09", "enum": ["dark", "gray18", "light"], "default": "dark" } } },
-    "tooltip": { "x-owner": "SPEC-F05", "type": "object", "additionalProperties": false,
+    "ai": {
+      "$ref": "#/$defs/AiSettings",
+      "default": {
+        "adapter": "follow_pipeline",
+        "force_fp32": true,
+        "provider": "auto"
+      },
+      "x-owner": "SPEC-M02"
+    },
+    "batch": {
+      "type": "object",
+      "additionalProperties": true,
+      "default": {},
+      "x-owner": "SPEC-U08"
+    },
+    "cache": {
+      "$ref": "#/$defs/CacheSettings",
+      "default": {
+        "ai_max_mb": 2048,
+        "thumbs_max_gb": 2.0
+      },
+      "x-owner": "SPEC-U09"
+    },
+    "color": {
+      "$ref": "#/$defs/ColorSettings",
+      "default": {
+        "default_output": "srgb",
+        "monitor_profile": "auto"
+      },
+      "x-owner": "SPEC-P04"
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": true,
+      "default": {},
+      "x-owner": "SPEC-L04"
+    },
+    "export": {
+      "type": "object",
+      "additionalProperties": true,
+      "default": {},
+      "x-owner": "SPEC-P12"
+    },
+    "gpu": {
+      "$ref": "#/$defs/GpuSettings",
+      "default": {
+        "adapter": "auto",
+        "backend": "dx12",
+        "pending_switch": null
+      },
+      "x-owner": "SPEC-U09"
+    },
+    "locale": {
+      "$ref": "#/$defs/Locale",
+      "default": "vi",
+      "x-owner": "SPEC-F05"
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": true,
+      "default": {},
+      "x-owner": "SPEC-F06"
+    },
+    "paths": {
+      "$ref": "#/$defs/PathSettings",
+      "default": {
+        "cache_dir": null,
+        "export_default": "",
+        "logs_dir": null,
+        "models_dir": null,
+        "presets_dir": null,
+        "sidecar_fallback": false
+      },
+      "x-owner": "SPEC-U09"
+    },
+    "performance": {
+      "$ref": "#/$defs/PerformanceSettings",
+      "default": {
+        "max_sessions": 3,
+        "preview_quality": "auto",
+        "threads": 0
+      },
+      "x-owner": "SPEC-P11"
+    },
+    "privacy": {
+      "$ref": "#/$defs/PrivacySettings",
+      "default": {
+        "air_gapped": false
+      },
+      "x-owner": "SPEC-D06"
+    },
+    "retouch": {
+      "type": "object",
+      "additionalProperties": true,
+      "default": {},
+      "x-owner": "SPEC-R06"
+    },
+    "schema_version": {
+      "type": "integer",
+      "format": "uint32",
+      "const": 2,
+      "default": 2,
+      "minimum": 0
+    },
+    "shortcuts": {
+      "$ref": "#/$defs/ShortcutSettings",
+      "default": {
+        "overrides": {},
+        "preset": "literaw"
+      },
+      "x-owner": "SPEC-U09"
+    },
+    "sidecar": {
+      "$ref": "#/$defs/SidecarSettings",
+      "default": {
+        "history_persist": 50
+      },
+      "x-owner": "SPEC-P13"
+    },
+    "theme": {
+      "$ref": "#/$defs/Theme",
+      "default": "dark",
+      "x-owner": "SPEC-U01"
+    },
+    "tooltip": {
+      "$ref": "#/$defs/TooltipSettings",
+      "default": {
+        "delay_ms": 400,
+        "detail_level": "rich",
+        "mode": "on"
+      },
+      "x-owner": "SPEC-F05"
+    },
+    "ui": {
+      "$ref": "#/$defs/UiSettings",
+      "default": {
+        "canvas_bg": "dark"
+      },
+      "x-owner": "SPEC-U01"
+    },
+    "updates": {
+      "type": "object",
+      "additionalProperties": true,
+      "default": {},
+      "x-owner": "SPEC-D03"
+    }
+  },
+  "additionalProperties": true,
+  "required": [
+    "schema_version"
+  ],
+  "$defs": {
+    "AiProvider": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "gpu",
+        "cpu"
+      ]
+    },
+    "AiSettings": {
+      "type": "object",
       "properties": {
-        "mode": { "enum": ["on", "shift", "off"], "default": "on" },
-        "delay_ms": { "type": "integer", "minimum": 0, "maximum": 2000, "default": 400, "$comment": "DEC-010" },
-        "detail_level": { "enum": ["basic", "rich"], "default": "rich" } } },
-    "gpu": { "x-owner": "SPEC-U09", "type": "object", "additionalProperties": false,
+        "adapter": {
+          "description": "`follow_pipeline` or a stable adapter id as in `gpu.adapter`.",
+          "type": "string",
+          "default": "follow_pipeline"
+        },
+        "force_fp32": {
+          "type": "boolean",
+          "default": true
+        },
+        "provider": {
+          "$ref": "#/$defs/AiProvider",
+          "default": "auto"
+        }
+      },
+      "additionalProperties": true
+    },
+    "CacheSettings": {
+      "type": "object",
       "properties": {
-        "adapter": { "type": "string", "default": "auto", "description": "'auto', 'warp' hoặc id ổn định '<vendor hex4>:<device hex4>:<n>' (n = thứ tự trong các adapter trùng vendor+device); không dùng LUID vì LUID đổi sau mỗi lần khởi động Windows. Id không còn trên máy → dùng auto, giữ giá trị đã lưu. Chỉ đổi qua gpu_select" },
-        "backend": { "enum": ["dx12", "vulkan", "warp"], "default": "dx12", "$comment": "vulkan = thử nghiệm, UI chỉ hiện ở chế độ advanced (DEC-112, Q-U09-02)" },
-        "pending_switch": { "type": ["object", "null"], "default": null, "description": "{at_unix, prev_adapter, prev_backend, failed_starts} — REQ-U09-12, ipc-settings.md §3" } } },
-    "performance": { "x-owner": "SPEC-P11", "type": "object",
+        "ai_max_mb": {
+          "type": "integer",
+          "format": "uint32",
+          "default": 2048,
+          "maximum": 20480,
+          "minimum": 512
+        },
+        "thumbs_max_gb": {
+          "type": "number",
+          "format": "float",
+          "default": 2.0,
+          "maximum": 50,
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "CanvasBg": {
+      "type": "string",
+      "enum": [
+        "dark",
+        "gray18",
+        "light"
+      ]
+    },
+    "ColorSettings": {
+      "type": "object",
       "properties": {
-        "preview_quality": { "enum": ["auto", "low", "medium", "high"], "default": "auto" },
-        "threads": { "type": "integer", "minimum": 0, "maximum": 64, "default": 0 },
-        "max_sessions": { "type": "integer", "minimum": 1, "maximum": 3, "default": 3 } } },
-    "ai": { "x-owner": "SPEC-M02", "type": "object",
+        "default_output": {
+          "$ref": "#/$defs/OutputSpace",
+          "default": "srgb"
+        },
+        "monitor_profile": {
+          "type": "string",
+          "default": "auto"
+        }
+      },
+      "additionalProperties": true
+    },
+    "DetailLevel": {
+      "type": "string",
+      "enum": [
+        "rich",
+        "basic"
+      ]
+    },
+    "GpuBackend": {
+      "type": "string",
+      "enum": [
+        "dx12",
+        "vulkan",
+        "warp"
+      ]
+    },
+    "GpuSettings": {
+      "type": "object",
       "properties": {
-        "provider": { "enum": ["auto", "gpu", "cpu"], "default": "auto" },
-        "adapter": { "type": "string", "default": "follow_pipeline", "$comment": "DEC-112; hoặc id ổn định cùng dạng gpu.adapter" },
-        "force_fp32": { "type": "boolean", "default": true } } },
-    "cache": { "x-owner": "SPEC-U09", "type": "object", "additionalProperties": false, "$comment": "DEC-042, DEC-114",
+        "adapter": {
+          "description": "`auto`, `warp` or `<vendor hex4>:<device hex4>:<n>`; only `gpu_select` changes it.",
+          "type": "string",
+          "default": "auto"
+        },
+        "backend": {
+          "$ref": "#/$defs/GpuBackend",
+          "default": "dx12"
+        },
+        "pending_switch": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PendingSwitch"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false
+    },
+    "Locale": {
+      "type": "string",
+      "enum": [
+        "vi",
+        "en"
+      ]
+    },
+    "OutputSpace": {
+      "type": "string",
+      "enum": [
+        "srgb",
+        "adobergb",
+        "displayp3"
+      ]
+    },
+    "PathSettings": {
+      "type": "object",
       "properties": {
-        "thumbs_max_gb": { "type": "number", "minimum": 1, "maximum": 50, "default": 2 },
-        "ai_max_mb": { "type": "integer", "minimum": 512, "maximum": 20480, "default": 2048 } } },
-    "paths": { "x-owner": "SPEC-U09", "type": "object", "additionalProperties": false,
+        "cache_dir": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "export_default": {
+          "type": "string",
+          "default": ""
+        },
+        "logs_dir": {
+          "description": "Read-only in 1.0 (Q-F06-08).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "models_dir": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "presets_dir": {
+          "description": "Root holding `user/` and `packs/`.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "sidecar_fallback": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "PendingSwitch": {
+      "type": "object",
       "properties": {
-        "export_default": { "type": "string", "default": "" },
-        "cache_dir": { "type": ["string", "null"], "default": null },
-        "models_dir": { "type": ["string", "null"], "default": null },
-        "presets_dir": { "type": ["string", "null"], "default": null, "$comment": "gốc chứa user/ và packs/ (REQ-L01-17); luts/ và export-presets/ giữ chỗ mặc định" },
-        "logs_dir": { "type": ["string", "null"], "default": null, "$comment": "khóa ở 1.0: UI chỉ hiển thị, settings_set từ chối (Q-F06-08, Q-U09-06)" },
-        "sidecar_fallback": { "type": "boolean", "default": false, "$comment": "false = hỏi khi thư mục ảnh không ghi được; true = tự lưu dự phòng (REQ-P13-14, -24)" } } },
-    "sidecar": { "x-owner": "SPEC-P13", "type": "object",
-      "properties": { "history_persist": { "type": "integer", "minimum": 0, "maximum": 200, "default": 50, "$comment": "REQ-P13-20" } } },
-    "color": { "x-owner": "SPEC-P04", "type": "object", "$comment": "work_space bị bỏ ở v2 (DEC-019: cố định linear Rec.2020)",
+        "at_unix": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "failed_starts": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "prev_adapter": {
+          "type": "string"
+        },
+        "prev_backend": {
+          "$ref": "#/$defs/GpuBackend"
+        }
+      },
+      "required": [
+        "at_unix",
+        "prev_adapter",
+        "prev_backend",
+        "failed_starts"
+      ]
+    },
+    "PerformanceSettings": {
+      "type": "object",
       "properties": {
-        "monitor_profile": { "type": "string", "default": "auto" },
-        "default_output": { "enum": ["srgb", "adobergb", "displayp3"], "default": "srgb" } } },
-    "export": { "x-owner": "SPEC-P12", "type": "object" },
-    "privacy": { "x-owner": "SPEC-D06", "type": "object",
-      "properties": { "air_gapped": { "type": "boolean", "default": false, "$comment": "REQ-M02-09" } } },
-    "updates": { "x-owner": "SPEC-D03", "type": "object" },
-    "logging": { "x-owner": "SPEC-F06", "type": "object" },
-    "retouch": { "x-owner": "SPEC-R06", "type": "object" },
-    "context": { "x-owner": "SPEC-L04", "type": "object" },
-    "batch": { "x-owner": "SPEC-U08", "type": "object" },
-    "shortcuts": { "x-owner": "SPEC-U09", "type": "object", "additionalProperties": false, "$comment": "DEC-113",
+        "max_sessions": {
+          "type": "integer",
+          "format": "uint32",
+          "default": 3,
+          "maximum": 3,
+          "minimum": 1
+        },
+        "preview_quality": {
+          "$ref": "#/$defs/PreviewQualitySetting",
+          "default": "auto"
+        },
+        "threads": {
+          "description": "0 = automatic.",
+          "type": "integer",
+          "format": "uint32",
+          "default": 0,
+          "maximum": 64,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "PreviewQualitySetting": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    "PrivacySettings": {
+      "type": "object",
       "properties": {
-        "preset": { "enum": ["literaw", "lightroom"], "default": "literaw" },
-        "overrides": { "type": "object", "default": {},
-          "additionalProperties": { "type": "array", "items": { "type": "string" }, "maxItems": 4 },
-          "description": "actionId → keys[] (KeyboardEvent.code, chuẩn U01); [] = bỏ phím" } } }
+        "air_gapped": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": true
+    },
+    "ShortcutPreset": {
+      "type": "string",
+      "enum": [
+        "literaw",
+        "lightroom"
+      ]
+    },
+    "ShortcutSettings": {
+      "type": "object",
+      "properties": {
+        "overrides": {
+          "description": "actionId -> keys (`KeyboardEvent.code`); `[]` removes the binding.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4
+          },
+          "default": {}
+        },
+        "preset": {
+          "$ref": "#/$defs/ShortcutPreset",
+          "default": "literaw"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SidecarSettings": {
+      "type": "object",
+      "properties": {
+        "history_persist": {
+          "type": "integer",
+          "format": "uint32",
+          "default": 50,
+          "maximum": 200,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "Theme": {
+      "type": "string",
+      "enum": [
+        "dark",
+        "light",
+        "auto"
+      ]
+    },
+    "TooltipMode": {
+      "type": "string",
+      "enum": [
+        "on",
+        "shift",
+        "off"
+      ]
+    },
+    "TooltipSettings": {
+      "type": "object",
+      "properties": {
+        "delay_ms": {
+          "type": "integer",
+          "format": "uint32",
+          "default": 400,
+          "maximum": 2000,
+          "minimum": 0
+        },
+        "detail_level": {
+          "$ref": "#/$defs/DetailLevel",
+          "default": "rich"
+        },
+        "mode": {
+          "$ref": "#/$defs/TooltipMode",
+          "default": "on"
+        }
+      },
+      "additionalProperties": false
+    },
+    "UiSettings": {
+      "description": "T-U01-05 adds `UiSettings` fields; until then they round-trip through `extra`.",
+      "type": "object",
+      "properties": {
+        "canvas_bg": {
+          "$ref": "#/$defs/CanvasBg",
+          "default": "dark",
+          "x-owner": "SPEC-U09"
+        }
+      },
+      "additionalProperties": true
+    }
   }
 }
