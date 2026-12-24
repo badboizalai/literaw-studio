@@ -4,7 +4,8 @@
 #![allow(
     clippy::expect_used,
     clippy::cast_precision_loss,
-    clippy::cast_possible_truncation
+    clippy::cast_possible_truncation,
+    clippy::many_single_char_names
 )]
 
 #[path = "../../literaw-gpu/tests/demosaic_util/mod.rs"]
