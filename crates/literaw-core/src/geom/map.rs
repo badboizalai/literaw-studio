@@ -2,12 +2,47 @@
 //! Tọa độ liên tục ở mọi khung: tâm pixel i nằm ở i + ½; mọi khung lấy tâm ảnh làm gốc xoay.
 #![allow(clippy::many_single_char_names)] // ký hiệu tọa độ/ma trận theo spec
 
-use super::frames::map_point;
-use super::{GeomConsts, GeomMap};
+use super::crop::output_size;
+use super::frames::{Homography, map_point, perspective_homography};
+use super::{CropRect, GeomConsts, GeomMap, Orientation};
+use crate::compare::SourceFrame;
+use crate::optics::LensResolved;
+use crate::params::Geometry;
 
 type Pt = [f64; 2];
 
 impl GeomMap {
+    /// Bản đồ của một khung: `source.size` là cỡ ảnh nguồn đang lấy mẫu (một mức pyramid cũng được),
+    /// `lens` phải tính cho đúng cỡ đó. Chưa resize đầu ra P12 (`out_scale = 1`).
+    #[must_use]
+    pub fn of_image(geometry: &Geometry, source: &SourceFrame, lens: Option<LensResolved>) -> Self {
+        let orient = Orientation::of_image(geometry, source.exif);
+        let (w, h) = source.size;
+        let o_size = if orient.swaps_axes() { (h, w) } else { (w, h) };
+        let c = &geometry.crop;
+        let crop = CropRect {
+            x: c.x.into(),
+            y: c.y.into(),
+            w: c.w.into(),
+            h: c.h.into(),
+            angle_deg: c.angle.into(),
+        };
+        // tên serde của enum là chuỗi `output_size` đọc ("3:2", "original", …)
+        let aspect = serde_json::to_value(c.aspect).unwrap_or_default();
+        let Homography { h, h_inv } =
+            perspective_homography(&geometry.perspective, o_size, source.focal_35mm, true);
+        Self {
+            src_size: source.size,
+            out_size: output_size(&crop, aspect.as_str().unwrap_or("free"), o_size),
+            out_scale: 1.0,
+            lens,
+            orient,
+            h,
+            h_inv,
+            crop,
+        }
+    }
+
     /// V → S kênh G; `None` nếu vượt chân trời hoặc ngoài [0, W_S] × [0, H_S].
     #[must_use]
     pub fn view_to_source(&self, v: Pt) -> Option<Pt> {

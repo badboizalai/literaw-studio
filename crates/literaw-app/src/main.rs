@@ -14,6 +14,7 @@ use literaw_app::ipc::jobs::JobRegistry;
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::Library;
 use literaw_app::net::models::MODELS_HOST;
+use literaw_app::session::lens_db::LensDbHandle;
 use literaw_core::graph::{CacheBudget, MemoryNodeCache};
 use literaw_core::memory::{AtomicLedger, MachineInfo, compute_budget};
 use literaw_core::pyramid::level::GpuTier;
@@ -82,6 +83,15 @@ fn main() {
             let sink = Arc::new(app.handle().clone());
             app.manage(Library::open(cache_dir.join("index.db"), sink)?);
             app.manage(JobRegistry::new(app.handle().clone()));
+            // REQ-P10-01: shipped lensfun data, then `%APPDATA%/LiteRAW/lensfun-db`.
+            let user_data = match std::env::var_os("APPDATA") {
+                Some(dir) => PathBuf::from(dir).join("LiteRAW"),
+                None => app.path().app_data_dir()?,
+            };
+            app.manage(LensDbHandle::start(vec![
+                app.path().resource_dir()?.join("lensfun"),
+                user_data.join("lensfun-db"),
+            ]));
             let data_dir = match &local_app_data {
                 Some(dir) => dir.join("LiteRAW"),
                 None => app.path().app_local_data_dir()?,

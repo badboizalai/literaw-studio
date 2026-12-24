@@ -11,11 +11,15 @@ use literaw_app::ipc::events::{DevOpenFailed, DevRenderState, RenderPhase, Rende
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::session::close::close_session;
 use literaw_app::session::frames::FrameVariant;
-use literaw_app::session::open::{FrameJob, ImageLoad, OpenRequest, OpenedImage, open_image};
+use literaw_app::session::lens_db::LensDbHandle;
+use literaw_app::session::open::{
+    Decoded, FrameJob, ImageLoad, OpenRequest, OpenedImage, open_image,
+};
 use literaw_core::compare::{CompareBase, CompareMode};
 use literaw_core::graph::{Quality, Roi};
 use literaw_core::nodes::demosaic::normalize::RawMosaic;
 use literaw_core::nodes::demosaic::pad::Cfa;
+use literaw_core::optics::ExifLensQuery;
 use literaw_core::params::SourceKind;
 use literaw_core::pyramid::PreviewPyramid;
 use literaw_core::pyramid::build::build_from_mosaic;
@@ -90,7 +94,21 @@ fn open(
         |_| {},
         |_| {},
         ImageLoad {
-            decode,
+            lens_db: LensDbHandle::start(Vec::new()),
+            decode: move |cancel: &CancellationToken| {
+                Ok(Decoded {
+                    pyramid: decode(cancel)?,
+                    exif: ExifLensQuery {
+                        cam_maker: String::new(),
+                        cam_model: String::new(),
+                        lens_model: None,
+                        focal_mm: None,
+                        focal35_mm: None,
+                        aperture: None,
+                        distance_m: None,
+                    },
+                })
+            },
             render: move |pyramid: &PreviewPyramid, job: &FrameJob<'_>| {
                 assert!(pyramid.has_level(job.req.level));
                 let _ = rendered_tx.send((
