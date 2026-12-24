@@ -5,6 +5,7 @@ pub mod edit_session;
 pub mod events;
 pub mod frames;
 pub mod history_commands;
+pub mod lens_db;
 pub mod open;
 pub mod residency;
 pub mod thumbnail;

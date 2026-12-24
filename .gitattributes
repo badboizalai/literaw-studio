@@ -1,0 +1,2 @@
+# Third-party data checked against SHA256SUMS: never convert line endings.
+resources/lensfun-db/** -text

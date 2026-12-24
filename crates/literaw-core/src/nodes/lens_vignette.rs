@@ -1,7 +1,25 @@
 //! SPEC-P10 T-P10-10 — N02 vignette trên CFA (REQ-P10-07): nhân mọi photosite với g(r) = clamp(max(V,0,125)^(−v), 1/8, 8).
 //! Tọa độ photosite là (x, y) nguyên trong ảnh S; GPU (`shaders/geom/vignette.wgsl`) dùng cùng quy ước.
 use crate::geom::{GeomConsts, VignetteParamsGpu};
-use crate::optics::VignetteModel;
+use crate::optics::{LensResolved, VignetteModel};
+
+impl VignetteParamsGpu {
+    /// Uniform N02 cho ảnh S cỡ `size` px mà `lens` đã tính theo; không có dữ liệu vignette ⇒ tắt.
+    #[must_use]
+    #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)] // uniform là f32
+    pub fn of_lens(lens: Option<&LensResolved>, size: (u32, u32)) -> Self {
+        let model = lens.and_then(|l| Some((l, l.vignette.as_ref()?)));
+        let [k1, k2, k3] = model.map_or([0.0; 3], |(_, m)| m.k.map(|k| k as f32));
+        Self {
+            center: [(size.0 as f32 - 1.0) / 2.0, (size.1 as f32 - 1.0) / 2.0],
+            r_norm: model.map_or(1.0, |(l, _)| l.r_norm_vig_px as f32),
+            v: model.map_or(0.0, |(l, _)| l.v_vig as f32),
+            k: [k1, k2, k3, 0.0],
+            enabled: u32::from(model.is_some()),
+            _pad: [0; 3],
+        }
+    }
+}
 
 /// Gain g(r) với v = lens.vignette/100 ∈ [0, 2]; `radius` đã chuẩn hóa theo R_n_vig.
 #[must_use]
