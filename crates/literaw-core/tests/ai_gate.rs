@@ -12,7 +12,8 @@ use serde_json::{Value, json};
 const EXAMPLE: &str = include_str!(
     "../../../specs/features/SPEC-M02-ai-runtime-model-registry/contracts/models.lock.m02.example.json"
 );
-const DEV_LOCK: &str = include_str!("../../../models/models.lock.json");
+const V1_LOCK: &str = include_str!("fixtures/models.lock.v1.json");
+const REPO_LOCK: &str = include_str!("../../../models/models.lock.json");
 const CODES: &str =
     include_str!("../../../specs/features/SPEC-F04-typed-ipc/contracts/error-codes.json");
 const VI: &str = include_str!("../../../locales/vi.json");
@@ -121,8 +122,11 @@ fn parses_v2_example_and_v1_dev_lock() {
     assert_eq!(lock.models[0].files[0].sha256, [0xab; 32]);
     assert_eq!(lock.blocklist.len(), 1);
 
-    let dev = ModelLock::parse(DEV_LOCK.as_bytes()).unwrap();
-    assert_eq!((dev.schema_version, dev.lock_seq), (1, None));
+    let v1 = ModelLock::parse(V1_LOCK.as_bytes()).unwrap();
+    assert_eq!((v1.schema_version, v1.lock_seq), (1, None));
+
+    let repo = ModelLock::parse(REPO_LOCK.as_bytes()).unwrap();
+    assert_eq!((repo.schema_version, repo.lock_seq), (2, Some(1)));
 }
 
 type Mutation = fn(&mut Value);

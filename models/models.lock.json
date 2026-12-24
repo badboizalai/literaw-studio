@@ -30,11 +30,6 @@
             {
               "ref": "https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf 'LICENSED UNDER Apache License, Version 2.0' (pdf sha256 cd335c06fc0de7807cd815a0777a697932598bcdb28fa98adaaabf847485f758, retrieved 2026-12-24)",
               "grade": "primary"
-            },
-            {
-              "ref": "https://github.com/google-ai-edge/mediapipe/issues/6425#issuecomment-7611846029 (2026-12-11, read 2026-12-24)",
-              "grade": "secondary",
-              "note": "Author akashvverma1995 has GitHub author_association NONE: Google affiliation not verified. The issue asks about Selfie Multiclass; the reply is a general statement about MediaPipe weights."
             }
           ]
         },
@@ -149,7 +144,7 @@
         "SPEC-M03",
         "SPEC-F03"
       ],
-      "notes": "Bundled trong installer (SPEC-M02 Q4). Ship=true chỉ sau approval Legal (SPEC-M03 Q11). Tensor names/shapes read from the TFLite files; not re-checked against the ONNX files."
+      "notes": "Bundled trong installer (SPEC-M02 Q4). Ship=true chỉ sau approval Legal (SPEC-M03 Q11). Tensor names/shapes read from the TFLite files; not re-checked against the ONNX files. Apache-2.0 của weights được phiên chính (owner uỷ quyền) duyệt cho phân phối lại ngày 2026-12-24; dữ liệu huấn luyện không công bố; comment google-ai-edge/mediapipe#6425 không dùng làm bằng chứng. ship=false tới khi có số canary/requirements đo thật."
     },
     {
       "id": "mediapipe-face-landmarks-478",
@@ -178,11 +173,6 @@
             {
               "ref": "https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf 'LICENSED UNDER Apache License, Version 2.0' (pdf sha256 c6add060f4ebfb37b2690136b6c711c7e5fcb7038baa2649ae3338b83979565a, retrieved 2026-12-24)",
               "grade": "primary"
-            },
-            {
-              "ref": "https://github.com/google-ai-edge/mediapipe/issues/6425#issuecomment-7611846029 (2026-12-11, read 2026-12-24)",
-              "grade": "secondary",
-              "note": "Author akashvverma1995 has GitHub author_association NONE: Google affiliation not verified. The issue asks about Selfie Multiclass; the reply is a general statement about MediaPipe weights."
             }
           ]
         },
@@ -301,7 +291,7 @@
         "SPEC-M03",
         "SPEC-F03"
       ],
-      "notes": "canary.tol_max_abs đơn vị pixel crop 256² (≤ 0,5 px). Identity_1 is the face-presence logit (sigmoid; face_landmarks_detector_graph.cc v0.10.14); Identity_2 unused."
+      "notes": "canary.tol_max_abs đơn vị pixel crop 256² (≤ 0,5 px). Identity_1 is the face-presence logit (sigmoid; face_landmarks_detector_graph.cc v0.10.14); Identity_2 unused. Apache-2.0 của weights được phiên chính (owner uỷ quyền) duyệt cho phân phối lại ngày 2026-12-24; dữ liệu huấn luyện không công bố; comment google-ai-edge/mediapipe#6425 không dùng làm bằng chứng. ship=false tới khi có số canary/requirements đo thật."
     },
     {
       "id": "mediapipe-selfie-multiclass-256",

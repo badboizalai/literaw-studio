@@ -10,7 +10,9 @@ Licence text: https://github.com/google-ai-edge/mediapipe/blob/79bd85e94122ffc93
 Model card: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf 'LICENSED UNDER Apache License, Version 2.0' (pdf sha256 c6add060f4ebfb37b2690136b6c711c7e5fcb7038baa2649ae3338b83979565a, retrieved 2026-12-24)
 
 Modified form: converted from TFLite to ONNX (tf2onnx; fp16 also via onnxconverter-common) by LiteRAW.
-Training-dataset licence is not disclosed. Not for redistribution until Legal approval (models.lock.json).
+Training data is undisclosed. Apache-2.0 redistribution approved 2026-12-24 (project owner delegation);
+not shipped yet (ship=false in models.lock.json) until canary/requirements numbers are measured.
+google-ai-edge/mediapipe issue #6425 is not used as evidence.
 
 Landmark region tables (crates/literaw-ai/src/face/regions.rs, testdata/face/regions.json)
 Derived from MediaPipe face_mesh_connections.py and canonical_face_model.obj,

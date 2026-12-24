@@ -29,7 +29,7 @@ flowchart LR
 - **Routing:** model=haiku · effort=low · agent=test-writer; human: AI Eng xác nhận số
 - **Test trước:** TC-INT-FACE-001 (speclint `models` xanh; model thiếu → `E_MODEL_REQUIRED`)
 - **DoD:** [ ] speclint xanh dev + release (release loại vì ship:false) · [ ] `approval` Legal ghi vào lock trước khi đổi `ship:true` (Q11)
-- **Trạng thái:** In Progress (PR #345)
+- **Trạng thái:** Done (PR #345)
 
 ## T-M03-02 — Anchors SSD + decode BlazeFace + weighted NMS (thuần Rust)
 - **Refs:** REQ-M03-03, plan §2.3
