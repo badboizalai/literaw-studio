@@ -567,6 +567,18 @@
         "tooltip_long": "Sets the viewer to 100% (one image pixel per screen pixel). When to use: Before adjusting sharpening or noise reduction. Typical values: Check eyes, hair and shadows. Watch out: Detail effects are hard to see at Fit.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       },
+      "zoom_hint": {
+        "label": "Zoom hint (100%)",
+        "tooltip_short": "Sharpening is skipped when zoomed out; view 100% to judge.",
+        "tooltip_long": "The image is zoomed out, so sharpening is not applied. When to use: When judging sharpness or noise. Typical values: Switch to View 100%. Watch out: Zoomed-out preview does not show the final result.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "mask_preview": {
+        "label": "Masking preview",
+        "tooltip_short": "Hold Alt while dragging Masking to see the white/black mask.",
+        "tooltip_long": "Shows the black-and-white mask of the selected sharpening area. When to use: To check which areas get sharpened. Typical values: Hold Alt and drag the Masking slider. Watch out: View only, does not change the image.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
       "denoise_luma_detail": {
         "label": "Noise reduction – Detail",
         "tooltip_short": "Keeps fine detail while reducing luminance noise.",

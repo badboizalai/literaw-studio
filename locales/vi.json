@@ -567,6 +567,18 @@
         "tooltip_long": "Đưa khung xem về tỉ lệ 100 % (một điểm ảnh của ảnh bằng một điểm ảnh màn hình). Khi nào dùng: Trước khi chỉnh làm nét hoặc khử nhiễu. Giá trị thường dùng: Soi vùng mắt, tóc và vùng tối. Lưu ý: Ở mức Vừa khung, hiệu ứng chi tiết khó thấy.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       },
+      "zoom_hint": {
+        "label": "Gợi ý xem 100 %",
+        "tooltip_short": "Làm nét bị bỏ qua khi thu nhỏ; xem 100 % để đánh giá.",
+        "tooltip_long": "Ảnh đang thu nhỏ nên hiệu ứng làm nét không được áp. Khi nào dùng: Khi muốn đánh giá độ nét hoặc nhiễu. Giá trị thường dùng: Chuyển sang Xem 100 %. Lưu ý: Ở mức thu nhỏ, không phản ánh kết quả cuối.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "mask_preview": {
+        "label": "Xem mặt nạ Masking",
+        "tooltip_short": "Giữ Alt khi kéo Masking để xem mặt nạ trắng/đen.",
+        "tooltip_long": "Hiển thị mặt nạ đen trắng của vùng làm nét đang chọn. Khi nào dùng: Khi cần kiểm tra vùng nào được làm nét. Giá trị thường dùng: Giữ Alt và kéo thanh Masking. Lưu ý: Chỉ để xem, không đổi ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
       "denoise_luma_detail": {
         "label": "Khử nhiễu – Giữ chi tiết",
         "tooltip_short": "Giữ lại chi tiết nhỏ khi khử nhiễu độ sáng.",
