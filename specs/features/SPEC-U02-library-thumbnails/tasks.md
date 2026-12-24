@@ -112,8 +112,8 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIB-006 (proptest chuỗi thao tác ngẫu nhiên → undo hết = trạng thái đầu)
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done
 
 ## T-U02-10 — Thao tác tệp: xóa qua Thùng rác, đổi tên, di chuyển kèm sidecar
 - **Refs:** REQ-U02-19, REQ-U02-20, AC-U02-16, FR-018, BR-001

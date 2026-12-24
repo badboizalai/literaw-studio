@@ -20,7 +20,7 @@ date:
 | AC-U02-07 | REQ-U02-09 | TC-UNIT-LIB-005 | Chưa chạy | |
 | AC-U02-08 | REQ-U02-10, -11 | TC-PERF-LIB-003, TC-E2E-LIB-001 | Chưa chạy | |
 | AC-U02-09 | REQ-U02-12 | TC-INT-LIB-004, TC-E2E-LIB-002 | Chưa chạy | |
-| AC-U02-10 | REQ-U02-13 | TC-UNIT-LIB-006, TC-E2E-LIB-003 | Chưa chạy | |
+| AC-U02-10 | REQ-U02-13 | TC-UNIT-LIB-006, TC-E2E-LIB-003 | Một phần: TC-UNIT-LIB-006 đạt (4/4: proptest + stack 50 bước + xóa redo; ext4/WSL2); thao tác thật (xóa/đổi tên/di chuyển, Thùng rác) và TC-E2E-LIB-003 chưa làm | `cargo test -p literaw-app --test lib_undo` |
 | AC-U02-11 | REQ-U02-14 | TC-INT-IO-015 | Một phần: TC-INT-IO-015 đạt (7/7 test: sidecar, XMP nhúng, nhãn/sao sai, DOCTYPE, không ghi); chưa nối vào quét/hiển thị | `cargo test -p literaw-io --test xmp_meta` |
 | AC-U02-12 | REQ-U02-15 | TC-UNIT-LIB-007, TC-PERF-LIB-004 | Chưa chạy | |
 | AC-U02-13 | REQ-U02-16 | TC-PERF-LIB-005, TC-E2E-LIB-004 | Chưa chạy | |
