@@ -784,6 +784,36 @@
         "tooltip_short": "So sánh ảnh gốc và ảnh đã chỉnh. Phím tắt: \\",
         "tooltip_long": "Hiển thị ảnh gốc cạnh ảnh đã chỉnh (chia đôi, cạnh nhau hoặc nhấn giữ). Khi nào dùng: Sau mỗi vài bước chỉnh để chắc mình không đi quá xa. Giá trị thường dùng: Bấm giữ phím \\ để xem ảnh gốc, nhả ra để quay lại. Lưu ý: Mắt quen màu rất nhanh; nghỉ vài giây rồi so lại để đánh giá chuẩn hơn.",
         "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "split": {
+        "label": "Chia đôi",
+        "tooltip_short": "So sánh trước/sau hai bên thanh chia. Phím: Y",
+        "tooltip_long": "Hiển thị ảnh trước ở một bên thanh chia và ảnh đã chỉnh ở bên kia. Khi nào dùng: Khi muốn so trực tiếp trên cùng một vùng ảnh. Giá trị thường dùng: Đặt thanh chia qua giữa khuôn mặt. Lưu ý: Chỉ đổi cách xem, không đổi ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "side_by_side": {
+        "label": "Cạnh nhau",
+        "tooltip_short": "Xem ảnh trước và ảnh đã chỉnh ở hai khung.",
+        "tooltip_long": "Chia vùng làm việc thành hai khung bằng nhau, thu phóng và kéo cùng lúc. Khi nào dùng: Khi muốn nhìn trọn cả hai bản. Giá trị thường dùng: Đánh giá tông và màu tổng thể. Lưu ý: Mỗi khung nhỏ hơn, hãy phóng to để soi chi tiết.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "divider": {
+        "label": "Thanh chia trước/sau",
+        "tooltip_short": "Kéo hoặc dùng phím mũi tên để dời thanh chia.",
+        "tooltip_long": "Ranh giới giữa ảnh trước và ảnh đã chỉnh. Khi nào dùng: Khi muốn quét so sánh từng vùng. Giá trị thường dùng: Phím mũi tên dời 1 %, giữ Shift dời 10 %. Lưu ý: Cần bấm chọn thanh chia trước khi dùng phím.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "orientation": {
+        "label": "Đổi hướng chia",
+        "tooltip_short": "Chuyển giữa chia dọc và chia ngang. Phím: Shift+Y",
+        "tooltip_long": "Đổi hướng thanh chia hoặc cách xếp hai khung so sánh. Khi nào dùng: Khi ảnh ngang hoặc vùng cần so nằm theo chiều ngang. Giá trị thường dùng: Chia dọc cho chân dung. Lưu ý: Không đổi ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "base": {
+        "label": "Bản đối chiếu",
+        "tooltip_short": "Chọn so với ảnh gốc hay ảnh trước retouch.",
+        "tooltip_long": "Chọn nội dung của khung trước. Khi nào dùng: Khi retouch và muốn chỉ thấy phần thay đổi do retouch. Giá trị thường dùng: Trước retouch khi làm da, Gốc khi đánh giá toàn bộ. Lưu ý: Khung trước giữ nguyên cắt cúp và xoay.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
       }
     },
     "histogram": {
@@ -1912,6 +1942,13 @@
         "tooltip_short": "Xuất ảnh đã chỉnh ra JPEG, PNG hoặc TIFF.",
         "tooltip_long": "Mở thiết lập xuất ảnh. Khi nào dùng: Khi đã chỉnh xong và cần gửi hoặc in. Giá trị thường dùng: JPEG chất lượng 90, cạnh dài 2048 px cho web. Lưu ý: Ảnh gốc không bị ghi đè.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      }
+    },
+    "compare": {
+      "label": {
+        "before": "Gốc",
+        "after": "Đã chỉnh",
+        "before_retouch": "Trước retouch"
       }
     }
   }
