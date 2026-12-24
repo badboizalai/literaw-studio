@@ -236,7 +236,7 @@ impl Host {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         let out = self
             .mega
-            .encode(&self.device, &mut enc, &src, None, Some(&look));
+            .encode(&self.device, &mut enc, &src, None, None, Some(&look));
         self.queue.submit([enc.finish()]);
         if out.format() == F32 {
             readback(&self.device, &self.queue, &out)

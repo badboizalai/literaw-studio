@@ -79,7 +79,7 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-INT-PIPE-004 (phần curve), TC-INT-PIPE-019 (NaN/Inf stress), fused vs unfused ΔE00 < 0,05
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #359)
 
 ## T-P06-08 — Cache key Mega-Pass (`blake3(lut)`, `crv-v1.0`, `drt-v1.0`)
 - **Refs:** REQ-P06-10, plan §2.10

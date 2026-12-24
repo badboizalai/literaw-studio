@@ -4,7 +4,11 @@ use std::mem::{offset_of, size_of};
 use literaw_core::nodes::curve::{CurveParamsGpu, is_identity};
 use literaw_core::params::Curve;
 
-const CURVE_WGSL: &str = include_str!("../../literaw-gpu/shaders/color/curve.wgsl");
+const CURVE_WGSL: &str = concat!(
+    include_str!("../../literaw-gpu/shaders/color/common.wgsl"),
+    include_str!("../../literaw-gpu/shaders/color/transfer.wgsl"),
+    include_str!("../../literaw-gpu/shaders/color/curve.wgsl"),
+);
 
 // TC-UNIT-CRV-007: size_of CurveParamsGpu = 32 và offset khớp naga reflect từ curve.wgsl
 #[test]
