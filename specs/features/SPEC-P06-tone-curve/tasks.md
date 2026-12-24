@@ -119,7 +119,7 @@ status: Active
 - **Routing:** model=haiku · effort=medium · agent=test-writer (người duyệt golden: Imaging)
 - **Test trước:** TC-GOLD-CRV-001, TC-GOLD-CRV-002, TC-GOLD-CRV-003
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #362)
 
 ## T-P06-12 — Benchmark Tier A/B/C + e2e kéo điểm curve → frame
 - **Refs:** REQ-P06-15, AC-P06-12
