@@ -20,7 +20,7 @@ date:
 | AC-P10-09 | REQ-P10-15, -16 | TC-UNIT-GEO-004 | Pass (T-P10-08, Linux, CPU; IPC chưa đăng ký command — chưa có kho phiên) | `cargo test -p literaw-core --test geom_map` (7 pass): 50 cấu hình × 10⁴ điểm V→S→V và S→V→S < 0,01 px; `source_bbox` chứa vết đọc Lanczos-3 (3 kênh, kẹp biên) và ≤ 1,2 × bao tối thiểu; 1 000 điểm mỗi chiều ≤ 1 ms (debug); `cargo test -p literaw-app` (`geom_map_ipc_round_trips_within_1ms`) |
 | AC-P10-10 | REQ-P10-18 | TC-UNIT-GEO-005 | Pass (T-P10-09, Linux, CPU; công cụ UI chưa có) | `cargo test -p literaw-core --test geom_fit` (`tc_unit_geo_005_*`: ±0,05°…±44,9°, ngang/dọc, θ hiện tại 0/−20/45) |
 | AC-P10-11 | REQ-P10-20 | TC-INT-PIPE-009, TC-INT-GEO-001 | Một phần (T-P10-12: N17 xanh trên llvmpipe với ảnh tổng hợp; chưa có 20 ảnh G2/G4, chưa chạy dgpu/igpu, N02 chưa dispatch GPU) | `cargo test -p literaw-gpu --test geometry_warp` (5 pass, Linux, llvmpipe): 90 ca (15 cấu hình × 2 bộ lọc × 3 ảnh) MT-1 max ≤ 0,12, cờ ngoài nguồn trùng CPU, 2 lần chạy bit-identical; tile + `source_bbox` vs toàn khung (900×600, ×1 và ×0,3) và ở tọa độ 9504×6336 (vùng 700×600 hai góc) bit-identical, tọa độ nguồn f32 lệch `GeomMap` ≤ 0,002 px |
-| AC-P10-12 | REQ-P10-19 | TC-PERF-GEO-001 | Chưa chạy | |
+| AC-P10-12 | REQ-P10-19 | TC-PERF-GEO-001 | Benches build + smoke (`cargo bench -- --test`) OK; ngân sách Tier A/B/C chưa đo | llvmpipe only, không phải GPU thật |
 | (contract) | uniform layout | TC-UNIT-GEO-006 | Pass (T-P10-01, Linux: `cargo test -p literaw-core --test geom_layout`; `cargo test -p literaw-app` pass sau fix import `schemars`/`CropRect`/`LensMatchReason`) | `filter` → `filter_mode` (từ khóa WGSL), cần CHG |
 
 Ghi chú T-P10-03 (câu hỏi mở):

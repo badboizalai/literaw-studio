@@ -59,7 +59,7 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-INT-PIPE-004 (phần HSL), fused vs unfused ΔE00 < 0,05, TC-INT-PIPE-019 (GPU)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #342)
 
 ## T-P07-06 — Grading: `zone_masks`, `wheel_dir` CPU
 - **Refs:** REQ-P07-12, REQ-P07-13, AC-P07-08, AC-P07-09
@@ -69,7 +69,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-CURVE-013 (Σ = 1, đạo hàm bị chặn, balance dịch biên), TC-UNIT-CG-001 (hướng tint ± 0,5°, bất biến phơi sáng)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #348)
 
 ## T-P07-07 — Grading tint + lum CPU + property đơn điệu ramp
 - **Refs:** REQ-P07-13, REQ-P07-14, AC-P07-09, AC-P07-10

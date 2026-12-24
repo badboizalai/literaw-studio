@@ -17,6 +17,7 @@ specta-typescript = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
+flate2 = "1"
 serde = { workspace = true }
 tauri = { workspace = true }
 

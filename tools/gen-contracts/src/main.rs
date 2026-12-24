@@ -111,9 +111,13 @@ mod tests {
             generated, committed,
             "ui/src/lib/ipc/bindings.ts is out of date"
         );
+        // SPEC-F04 §5 budgets the gzip size, not the raw file.
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        std::io::Write::write_all(&mut gz, generated.as_bytes()).expect("gzip");
+        let gz_len = gz.finish().expect("gzip").len();
         assert!(
-            generated.len() <= 40 * 1024,
-            "bindings.ts exceeds 40 KB budget"
+            gz_len <= 40 * 1024,
+            "bindings.ts exceeds 40 KB gzip budget: {gz_len} bytes"
         );
     }
 

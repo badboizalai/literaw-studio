@@ -1,8 +1,10 @@
 //! Event payload size and per-session version monotonicity tests (SPEC-F04, T-F04-05).
 //! Covers TC-UNIT-IPC-006 (event size ≤ 16 KB) and TC-UNIT-IPC-005 (monotonic session version).
 
+use literaw_app::ipc::ai::{AiLicenses, AiModelStateDto};
 use literaw_app::ipc::error::{ErrorCode, IpcError};
 use literaw_app::ipc::events::{
+    AiChangeReason, AiModelReady, AiModelRequired, AiModelState, AiRuntimeChanged,
     AppLocaleChanged, ChangeSource, DegradeReason, DevDegraded, DevOpenFailed, DevParamsChanged,
     DevRenderState, MAX_EVENT_PAYLOAD, ParamsVersion, REGISTERED_EVENT_NAMES, RenderPhase,
     RenderQuality, SessionVersions, SettingsChanged, check_event_size, serialized_event_size,
@@ -16,6 +18,7 @@ use tauri_specta::Event;
 // TC-UNIT-IPC-006: every registered event fits within MAX_EVENT_PAYLOAD (16 KB)
 // even with its largest valid payload, and exposes the exact `<group>://<name>` wire name.
 #[test]
+#[allow(clippy::too_many_lines)] // one literal per registered event
 fn registered_events_fit_within_16kb_limit() {
     let max_session_id = "s_".to_owned() + &"a".repeat(62);
 
@@ -74,7 +77,50 @@ fn registered_events_fit_within_16kb_limit() {
             .with_param("model", "m".repeat(64).as_str()),
     };
 
+    let long = "m".repeat(128);
+    let required_max = AiModelRequired {
+        model_id: long.clone(),
+        size_bytes: u32::MAX,
+        license: AiLicenses {
+            code: Some(long.clone()),
+            weights: Some(long.clone()),
+            dataset: Some(long.clone()),
+        },
+        attribution: Some("a".repeat(1024)),
+        offline: true,
+    };
+    let ready_max = AiModelReady {
+        model_id: long.clone(),
+        version: long.clone(),
+    };
+    let state_max = AiModelState {
+        model_id: long.clone(),
+        state: AiModelStateDto::Downloading,
+    };
+    let runtime_max = AiRuntimeChanged {
+        provider: "directml".to_owned(),
+        adapter_name: Some(long.clone()),
+        reason: AiChangeReason::Fp32Fallback,
+        model_id: Some(long),
+    };
+
     let sizes = [
+        (
+            AiModelRequired::NAME,
+            check_event_size(&required_max).expect("serialize AiModelRequired"),
+        ),
+        (
+            AiModelReady::NAME,
+            check_event_size(&ready_max).expect("serialize AiModelReady"),
+        ),
+        (
+            AiModelState::NAME,
+            check_event_size(&state_max).expect("serialize AiModelState"),
+        ),
+        (
+            AiRuntimeChanged::NAME,
+            check_event_size(&runtime_max).expect("serialize AiRuntimeChanged"),
+        ),
         (
             DevOpenFailed::NAME,
             check_event_size(&open_failed_max).expect("serialize DevOpenFailed"),

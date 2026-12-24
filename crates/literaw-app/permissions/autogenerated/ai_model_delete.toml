@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ai-model-delete"
+description = "Enables the ai_model_delete command without any pre-configured scope."
+commands.allow = ["ai_model_delete"]
+
+[[permission]]
+identifier = "deny-ai-model-delete"
+description = "Denies the ai_model_delete command without any pre-configured scope."
+commands.deny = ["ai_model_delete"]

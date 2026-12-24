@@ -296,6 +296,48 @@
         "tooltip_short": "Xóa mọi điểm của kênh đang chọn, đưa về đường chéo.",
         "tooltip_long": "Đưa đường cong của kênh đang chọn về mặc định, không ảnh hưởng kênh khác. Khi nào dùng: Hủy chỉnh một kênh màu rồi làm lại. Giá trị thường dùng: Dùng khi muốn bắt đầu lại từ đường chéo. Lưu ý: Mất mọi điểm đã đặt trên kênh này; nhấp đúp nền đường cong cũng đặt lại kênh.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_rgb": {
+        "label": "RGB",
+        "tooltip_short": "Đường cong chung cho cả ba kênh màu.",
+        "tooltip_long": "Chỉnh sáng-tối của toàn ảnh. Khi nào dùng: Tăng tương phản hoặc tạo tone chung trước khi chỉnh từng màu. Giá trị thường dùng: Chữ S nhẹ, dịch điểm ±5–15. Lưu ý: Tương phản mạnh cũng làm màu đậm hơn.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_r": {
+        "label": "Đỏ",
+        "tooltip_short": "Đường cong riêng của kênh Đỏ.",
+        "tooltip_long": "Kéo lên thêm đỏ, kéo xuống ngả xanh lơ (cyan). Khi nào dùng: Pha ấm hoặc lạnh cho riêng vùng sáng hay vùng tối. Giá trị thường dùng: Dịch điểm ±5–15. Lưu ý: Da rất dễ bị đỏ gắt; xem lại da sau khi chỉnh.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_g": {
+        "label": "Xanh lá",
+        "tooltip_short": "Đường cong riêng của kênh Xanh lá.",
+        "tooltip_long": "Kéo lên thêm xanh lá, kéo xuống ngả hồng tím (magenta). Khi nào dùng: Khử ám xanh của đèn hoặc tạo tone phim. Giá trị thường dùng: Dịch điểm ±3–10. Lưu ý: Mắt rất nhạy với kênh này; chỉnh từng chút một.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_b": {
+        "label": "Xanh dương",
+        "tooltip_short": "Đường cong riêng của kênh Xanh dương.",
+        "tooltip_long": "Kéo lên thêm xanh dương, kéo xuống ngả vàng. Khi nào dùng: Nâng vùng tối để có tone Hàn, hạ vùng sáng để có nắng vàng. Giá trị thường dùng: Dịch điểm ±5–15. Lưu ý: Kéo mạnh làm da xanh xao hoặc vàng.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "add_point": {
+        "label": "Thêm điểm",
+        "tooltip_short": "Thêm một điểm giữa điểm đang chọn và điểm kế. Phím: Insert",
+        "tooltip_long": "Chia đôi đoạn sau điểm đang chọn. Khi nào dùng: Cần thêm chỗ để uốn đường cong mà không dùng chuột. Giá trị thường dùng: 3–5 điểm là đủ cho phần lớn ảnh. Lưu ý: Mỗi kênh có tối đa 16 điểm; nhấn Delete để xóa điểm.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "max_points": {
+        "label": "Tối đa 16 điểm mỗi kênh",
+        "tooltip_short": "Đã đủ 16 điểm; xóa bớt một điểm để thêm điểm mới.",
+        "tooltip_long": "Đường cong không nhận thêm điểm nữa. Khi nào dùng: Hiện khi bạn thêm điểm thứ 17. Giá trị thường dùng: 3–5 điểm. Lưu ý: Nhấp đúp vào một điểm hoặc nhấn Delete để xóa nó.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "point_valuetext": {
+        "label": "Điểm {i}: vào {x}, ra {y}",
+        "tooltip_short": "Vị trí của điểm trên thang 0–255.",
+        "tooltip_long": "Cho biết mức sáng gốc và mức sáng sau khi chỉnh. Khi nào dùng: Đặt điểm đúng một mức sáng. Giá trị thường dùng: 0 là đen, 128 là xám giữa, 255 là trắng. Lưu ý: Số ra lớn hơn số vào nghĩa là vùng đó sáng lên.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
       }
     },
     "hsl": {
@@ -414,6 +456,30 @@
         "tooltip_short": "Một bánh xe phủ màu lên cả ảnh.",
         "tooltip_long": "Phủ cùng một sắc lên mọi vùng sáng. Khi nào dùng: Ảnh cần một sắc chủ đạo như sepia, xanh lạnh. Giá trị thường dùng: Bão hòa (Sat) 3–10. Lưu ý: Làm mất màu tự nhiên; ít dùng cho da.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "wheel_reset": {
+        "label": "Đặt lại bánh xe",
+        "tooltip_short": "Đưa Sắc, Bão hòa và Độ sáng của bánh xe về 0.",
+        "tooltip_long": "Xóa màu đã phối ở vùng này. Khi nào dùng: Muốn làm lại từ đầu. Giá trị thường dùng: Bấm một lần, hoặc nhấp đúp vào tâm bánh xe. Lưu ý: Cả Độ sáng của vùng cũng về 0.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "axis_hue": {
+        "label": "Sắc",
+        "tooltip_short": "Góc trên bánh xe: chọn màu phủ lên vùng này.",
+        "tooltip_long": "Chọn sắc màu, 0° là đỏ, tăng ngược chiều kim đồng hồ. Khi nào dùng: Cần đúng một màu. Giá trị thường dùng: 40–60 (vàng kem), 180–220 (teal). Lưu ý: Chỉ thấy tác dụng khi Bão hòa lớn hơn 0.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "axis_saturation": {
+        "label": "Bão hòa",
+        "tooltip_short": "Khoảng cách từ tâm: màu phủ đậm hay nhạt.",
+        "tooltip_long": "Độ đậm của màu phủ. Khi nào dùng: Tăng giảm cường độ mà giữ nguyên sắc. Giá trị thường dùng: 3–20. Lưu ý: Giá trị cao dễ làm ám da.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "axis_luminance": {
+        "label": "Độ sáng",
+        "tooltip_short": "Làm vùng này sáng hơn (+) hay tối hơn (−).",
+        "tooltip_long": "Chỉnh độ sáng riêng cho vùng của bánh xe. Khi nào dùng: Nâng vùng tối hoặc dịu vùng sáng khi phối màu. Giá trị thường dùng: −20 đến +20. Lưu ý: Kéo mạnh làm ảnh mất tương phản.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
       }
     },
     "detail": {
@@ -493,6 +559,24 @@
         "label": "Markesteijn 3 lượt",
         "tooltip_short": "Nét nhất cho cảm biến X-Trans (Fujifilm), giữ chi tiết mịn tốt.",
         "tooltip_long": "Thuật toán Markesteijn ba lượt cho cảm biến X-Trans (Fujifilm), cho độ nét và khử lỗi màu giả tốt nhất trên tán lá, tóc và kiến trúc. Khi nào dùng: Ảnh Fujifilm cần chất lượng tối đa khi in hoặc phóng to 100%. Giá trị thường dùng: Ảnh X-Trans xuất bản cuối. Lưu ý: Tốn thời gian xử lý và bộ nhớ GPU hơn bản 1 lượt.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "view_100": {
+        "label": "Xem 100 %",
+        "tooltip_short": "Phóng ảnh đến 100 % để soi độ nét và nhiễu.",
+        "tooltip_long": "Đưa khung xem về tỉ lệ 100 % (một điểm ảnh của ảnh bằng một điểm ảnh màn hình). Khi nào dùng: Trước khi chỉnh làm nét hoặc khử nhiễu. Giá trị thường dùng: Soi vùng mắt, tóc và vùng tối. Lưu ý: Ở mức Vừa khung, hiệu ứng chi tiết khó thấy.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "denoise_luma_detail": {
+        "label": "Khử nhiễu – Giữ chi tiết",
+        "tooltip_short": "Giữ lại chi tiết nhỏ khi khử nhiễu độ sáng.",
+        "tooltip_long": "Đặt ngưỡng phân biệt chi tiết với hạt nhiễu. Khi nào dùng: Ảnh bị mềm sau khi khử nhiễu độ sáng. Giá trị thường dùng: 50 mặc định; 60–70 cho tóc, vải. Lưu ý: Quá cao để lại hạt nhiễu.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "ai_denoise_strength": {
+        "label": "Cường độ khử nhiễu AI",
+        "tooltip_short": "Mức áp dụng của khử nhiễu AI.",
+        "tooltip_long": "Điều chỉnh độ mạnh của mô hình khử nhiễu AI. Khi nào dùng: Sau khi bật Khử nhiễu AI. Giá trị thường dùng: 30–60. Lưu ý: Quá cao có thể làm mất kết cấu da.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       }
     },
@@ -1573,7 +1657,8 @@
       "masks": {
         "title": "Chưa có mask",
         "body": "Chọn một loại mask để chỉnh riêng từng vùng."
-      }
+      },
+      "no_lens_profile": "Không có hồ sơ cho ống kính này."
     },
     "settings": {
       "title": "Cài đặt",

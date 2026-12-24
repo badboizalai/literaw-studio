@@ -3,6 +3,7 @@
 use super::error::{ErrorCode, IpcError};
 use super::jobs::{JobBrief, JobRegistry};
 use crate::session::edit_session::EditSession;
+use literaw_core::compare::{CompareBase, CompareMode};
 use literaw_core::memory::MachineInfo;
 use literaw_core::pyramid::level::GpuTier;
 use serde::{Deserialize, Serialize};
@@ -12,7 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// Semver of the IPC contract. Bump the minor when `ipc-schema.json` gains something, the major
 /// on a breaking change (pre-1.0: minor). `UI_API_VERSION` in `client.ts` must match.
-pub const API_VERSION: &str = "0.10.0";
+pub const API_VERSION: &str = "0.13.0";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -83,6 +84,7 @@ impl SessionRegistry {
     pub fn close(&self, session_id: &str) {
         if let Some(session) = self.lock().remove(session_id) {
             session.scheduler().cancel_all();
+            session.set_compare(CompareMode::Off, CompareBase::Original);
         }
     }
 
@@ -218,7 +220,7 @@ mod tests {
     // TC-UNIT-IPC-007 (bump check): the wire surface cannot change silently.
     #[test]
     fn schema_change_requires_api_version_bump() {
-        const SNAPSHOT: (&str, u64) = ("0.10.0", 4_184_915_033_001_351_366);
+        const SNAPSHOT: (&str, u64) = ("0.13.0", 7_376_543_993_684_085_299);
         let schema =
             include_str!("../../../../specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json");
         // FNV-1a, ignoring CR so a Windows checkout hashes the same.

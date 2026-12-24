@@ -2,6 +2,7 @@
 pub mod develop;
 pub mod export;
 pub mod ipc;
+pub mod net;
 pub mod profiles;
 pub mod session;
 pub mod shell;
