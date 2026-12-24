@@ -56,7 +56,9 @@ date:
 - [ ] Điều 1, 2, 3, 5, 6, 11, 12.1
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-U09-01…08 (spec §9).
+- Q-U09-01…08 đã đóng (CHG-009, CHG-0053).
+- Còn phải đo: Vulkan trên Windows (chưa có số liệu nào), đổi GPU ≤ 5 s trên máy 2 GPU thật, preview Thấp ≥ 30 FPS trên Tier C.
+- SPEC-U01 `verification.md` §6 (T-U01-CHG9-01, `actionId` lệch): đã xử lý ở CHG-0053; ghi chú bên U01 gỡ ở đợt sync.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  UX Lead: ___  PM: ___
