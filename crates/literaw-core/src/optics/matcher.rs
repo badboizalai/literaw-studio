@@ -8,6 +8,18 @@ const THRESHOLD: f64 = 0.8;
 const TIE_MARGIN: f64 = 0.02;
 pub(super) const CROP_TOLERANCE: f64 = 0.96;
 
+/// Từ có trong tên DB nhưng hãng thường bỏ trong EXIF. Không thêm số đời (II, III) hay từ phân biệt
+/// hai lens cùng tiêu cự và khẩu độ (DX, Macro). `sal`: xem `order_code`.
+const OMITTED_IN_EXIF: [(&str, &[&str]); 5] = [
+    ("olympus", &["zuiko", "digital", "ed", "pro", "ez"]),
+    ("panasonic", &["asph", "mega", "power", "ois"]),
+    ("nikon", &["af", "s", "nikkor"]),
+    ("sony", &["sal"]),
+    ("minolta", &["af"]),
+];
+/// Trừ vào J cho mỗi từ bị bỏ; 0,5 · 0,05 > `TIE_MARGIN` nên tên thiếu ít từ hơn thắng.
+const OMITTED_COST: f64 = 0.05;
+
 /// Dải `(đầu, cuối)`; một giá trị đơn ⇒ hai đầu bằng nhau.
 type Span = Option<(f64, f64)>;
 
@@ -39,8 +51,12 @@ fn atoms(s: &str) -> Vec<String> {
                 {
                     last.push(c);
                 }
-                _ if c != '.' => out.push(c.to_string()),
-                _ => {}
+                // "M.Zuiko" là hai từ, như "M.12mm" trong EXIF
+                _ if c == '.' => {
+                    open = false;
+                    continue;
+                }
+                _ => out.push(c.to_string()),
             }
             open = true;
         } else {
@@ -77,9 +93,17 @@ fn aperture(a: &[String], i: usize) -> Option<((f64, f64), usize)> {
     span(a, start).filter(|_| f)
 }
 
+/// Mã đặt hàng Sony "(SAL50F14)" ⇒ một từ `sal`; để nguyên thì "F14" bị đọc thành khẩu độ.
+fn order_code(s: &str) -> String {
+    match s.split_once("(SAL") {
+        Some((head, tail)) => format!("{head} sal {}", tail.split_once(')').map_or("", |t| t.1)),
+        None => s.to_owned(),
+    }
+}
+
 /// Tách tiêu cự và khẩu độ khỏi token tên: `56mm f/1.4`, `56/1.4`, `20/F1.7`, `1:2.8/24-70`, `2.8/21`.
 fn parse_name(s: &str) -> Name {
-    let a = atoms(s);
+    let a = atoms(&order_code(s));
     let mut name = Name::default();
     let mut i = 0;
     while i < a.len() {
@@ -144,6 +168,18 @@ fn jaccard(a: &BTreeSet<String>, b: &BTreeSet<String>) -> f64 {
     }
 }
 
+/// J khi EXIF chỉ thiếu những từ mà `maker` hay bỏ (`OMITTED_IN_EXIF`) và không thừa từ nào.
+fn omitted_words_score(
+    maker: &BTreeSet<String>,
+    exif: &BTreeSet<String>,
+    db: &BTreeSet<String>,
+) -> Option<f64> {
+    let (_, words) = OMITTED_IN_EXIF.iter().find(|(m, _)| maker.contains(*m))?;
+    let missing: Vec<_> = db.difference(exif).collect();
+    let known = exif.is_subset(db) && missing.iter().all(|w| words.contains(&w.as_str()));
+    known.then(|| missing.iter().fold(1.0, |j, _| j - OMITTED_COST))
+}
+
 impl LensDb {
     /// Profile khớp nhất, hoặc `None` khi dưới ngưỡng / hòa (không đoán).
     // shortcut: tách token mọi lens ở mỗi lần gọi; lập chỉ mục khi bench T-P10-16 vượt 5 ms.
@@ -170,6 +206,29 @@ impl LensDb {
         }
 
         let query = parse_name(lens_model);
+        self.by_name(&query, camera, usable).or_else(|| {
+            // Leica Q ghi "28.0 mm f/1.7", DB đặt tên lens theo máy. Tên có thêm từ (bộ chuyển đổi) thì không đoán
+            if !query.tokens.is_empty() {
+                return None;
+            }
+            self.fixed_lens(camera?, |l| {
+                let (lo, hi) = l.focal_range;
+                let aperture = parse_name(&l.model).aperture;
+                usable(l)
+                    && query
+                        .focal
+                        .is_none_or(|q| q.0 >= lo - 1e-3 && q.1 <= hi + 1e-3)
+                    && (aperture.is_none() || aperture == query.aperture)
+            })
+        })
+    }
+
+    fn by_name(
+        &self,
+        query: &Name,
+        camera: Option<&CameraEntry>,
+        usable: impl Fn(&&LensProfile) -> bool,
+    ) -> Option<LensMatch> {
         let mounts = camera
             .map(|c| self.compatible(&c.mounts))
             .unwrap_or_default();
@@ -191,8 +250,11 @@ impl LensDb {
             if !exact && (name.focal.is_none() || name.aperture.is_none()) {
                 continue;
             }
-            let j = jaccard(&query_tokens, &name.tokens);
             let mount = lens.mounts.iter().any(|m| mounts.contains(m.as_str()));
+            let mut j = jaccard(&query_tokens, &name.tokens);
+            if mount && let Some(k) = omitted_words_score(&maker, &query_tokens, &name.tokens) {
+                j = j.max(k);
+            }
             // tiêu cự + khẩu độ đã khớp (hoặc tên trùng hẳn) ⇒ 0,2 + 0,15
             let score = 0.5 * j + 0.35 + if mount { 0.15 } else { 0.0 };
             let entry = best.entry(&lens.id).or_insert((score, exact, lens));
@@ -240,8 +302,11 @@ impl LensDb {
         let any = |main: &str, aliases: &[String], want: &str| {
             norm(main) == want || aliases.iter().any(|a| norm(a) == want)
         };
+        // LibRaw rút gọn tên hãng: "OM Digital" ⇐ "OM Digital Solutions"
+        let short = format!("{maker} ");
         self.cameras().iter().find(|c| {
-            any(&c.maker, &c.maker_aliases, &maker) && any(&c.model, &c.model_aliases, &model)
+            (any(&c.maker, &c.maker_aliases, &maker) || norm(&c.maker).starts_with(&short))
+                && any(&c.model, &c.model_aliases, &model)
         })
     }
 
@@ -258,7 +323,7 @@ impl LensDb {
         mounts.iter().chain(compat).cloned().collect()
     }
 
-    /// EXIF không có `LensModel`: chỉ máy ống liền, và chỉ khi mount có đúng một lens.
+    /// EXIF không có `LensModel`, hoặc tên không khớp lens nào: chỉ máy ống liền, và chỉ khi mount có đúng một lens.
     fn fixed_lens(
         &self,
         camera: &CameraEntry,
