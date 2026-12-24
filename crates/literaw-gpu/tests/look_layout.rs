@@ -2,9 +2,8 @@
 
 // TC-UNIT-PRF-007
 use literaw_color::lut::LookParamsGpu;
+use literaw_gpu::megapass::MEGA_WGSL;
 use std::mem::{offset_of, size_of};
-
-const LOOK_WGSL: &str = include_str!("../shaders/color/look.wgsl");
 
 #[test]
 // TC-UNIT-PRF-007
@@ -30,7 +29,7 @@ fn look_params_rust_offsets_match_contract() {
 #[test]
 // TC-UNIT-PRF-007
 fn look_wgsl_struct_layout_matches_rust_via_naga() {
-    let module = naga::front::wgsl::parse_str(LOOK_WGSL).expect("look.wgsl parses");
+    let module = naga::front::wgsl::parse_str(MEGA_WGSL).expect("MEGA_WGSL parses");
     let (_, var) = module
         .global_variables
         .iter()
