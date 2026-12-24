@@ -9,6 +9,9 @@
 /// ```
 pub const CRATE_NAME: &str = "literaw-gpu";
 
+pub mod lut_cache;
+pub mod megapass;
+
 /// Host GPU cho các node pipeline.
 pub mod nodes {
     pub mod color_base;
