@@ -18,11 +18,16 @@ struct Name {
     aperture: Span,
 }
 
-/// Chữ thường; cụm chữ, cụm số (kèm `.`), và `-` `/` đứng riêng; ký tự khác là dấu ngăn.
+/// Chữ thường; cụm chữ, cụm số (kèm `.`), và `-` `/` `:` đứng riêng; ký tự khác là dấu ngăn.
 fn atoms(s: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut open = false;
-    for c in s.chars().flat_map(char::to_lowercase) {
+    let mut chars = s.chars().flat_map(char::to_lowercase).peekable();
+    while let Some(mut c) = chars.next() {
+        // "2,8/21": dấu phẩy thập phân
+        if c == ',' && open && chars.peek().is_some_and(char::is_ascii_digit) {
+            c = '.';
+        }
         let digit = c.is_ascii_digit() || c == '.';
         if c.is_ascii_lowercase() || digit {
             match out.last_mut() {
@@ -39,7 +44,7 @@ fn atoms(s: &str) -> Vec<String> {
             }
             open = true;
         } else {
-            if c == '-' || c == '/' {
+            if matches!(c, '-' | '/' | ':') {
                 out.push(c.to_string());
             }
             open = false;
@@ -58,28 +63,63 @@ fn span(a: &[String], i: usize) -> Option<((f64, f64), usize)> {
     }
 }
 
-/// Tách tiêu cự `N(-M)mm` và khẩu độ `f/?N(-M)` khỏi token tên.
+fn is(a: &[String], i: usize, want: &str) -> bool {
+    a.get(i).is_some_and(|s| s == want)
+}
+
+/// Khẩu độ ghi rõ tại `i`: `f/?N(-M)`, `1:N(-M)` hoặc `1/N(-M)`.
+fn aperture(a: &[String], i: usize) -> Option<((f64, f64), usize)> {
+    let f = is(a, i, "f");
+    let start = i + usize::from(f) + usize::from(f && is(a, i + 1, "/"));
+    if is(a, start, "1") && (is(a, start + 1, ":") || is(a, start + 1, "/")) {
+        return span(a, start + 2);
+    }
+    span(a, start).filter(|_| f)
+}
+
+/// Tách tiêu cự và khẩu độ khỏi token tên: `56mm f/1.4`, `56/1.4`, `20/F1.7`, `1:2.8/24-70`, `2.8/21`.
 fn parse_name(s: &str) -> Name {
     let a = atoms(s);
     let mut name = Name::default();
     let mut i = 0;
     while i < a.len() {
-        if let Some((v, end)) = span(&a, i)
-            && a.get(end).is_some_and(|s| s == "mm")
-        {
-            name.focal = Some(v);
-            i = end + 1;
-            continue;
-        }
-        let start = i + 1 + usize::from(a.get(i + 1).is_some_and(|s| s == "/"));
-        if a[i] == "f"
-            && let Some((v, end)) = span(&a, start)
-        {
+        // "Macro 1:1" đứng sau khẩu độ là tỉ lệ phóng đại
+        if let Some((v, end)) = aperture(&a, i).filter(|_| a[i] == "f" || name.aperture.is_none()) {
             name.aperture = Some(v);
             i = end;
+            if is(&a, end, "/")
+                && let Some((v, end)) = span(&a, end + 1)
+            {
+                name.focal = Some(v);
+                i = end + usize::from(is(&a, end, "mm"));
+            }
             continue;
         }
-        if a[i] != "-" && a[i] != "/" {
+        if let Some((v, end)) = span(&a, i) {
+            let mm = is(&a, end, "mm");
+            let end = end + usize::from(mm);
+            let slash = is(&a, end, "/");
+            let explicit = slash && aperture(&a, end + 1).is_some();
+            if slash
+                && !explicit
+                && name.focal.is_none()
+                && name.aperture.is_none()
+                && let Some((w, end)) = span(&a, end + 1)
+            {
+                // "56/1.4" hoặc "1.4/56": số lớn hơn là tiêu cự
+                let (focal, n) = if mm || v.0 >= w.0 { (v, w) } else { (w, v) };
+                name.focal = Some(focal);
+                name.aperture = Some(n);
+                i = end + usize::from(is(&a, end, "mm"));
+                continue;
+            }
+            if mm || explicit {
+                name.focal = Some(v);
+                i = end;
+                continue;
+            }
+        }
+        if !matches!(a[i].as_str(), "-" | "/" | ":") {
             name.tokens.insert(a[i].clone());
         }
         i += 1;
@@ -89,7 +129,7 @@ fn parse_name(s: &str) -> Name {
 
 fn norm(s: &str) -> String {
     let mut a = atoms(s);
-    a.retain(|t| t != "-" && t != "/");
+    a.retain(|t| !matches!(t.as_str(), "-" | "/" | ":"));
     a.join(" ")
 }
 
@@ -140,10 +180,7 @@ impl LensDb {
         let mut best: BTreeMap<&str, (f64, bool, &LensProfile)> = BTreeMap::new();
         for lens in self.profiles().iter().filter(usable) {
             let mut name = parse_name(&lens.model);
-            // DB ghi tiêu cự/khẩu độ thì EXIF bắt buộc khớp
-            if name.focal.is_some_and(|f| query.focal != Some(f))
-                || name.aperture.is_some_and(|f| query.aperture != Some(f))
-            {
+            if name.focal != query.focal || name.aperture != query.aperture {
                 continue;
             }
             // tên hãng thường chỉ có ở một phía
@@ -152,11 +189,15 @@ impl LensDb {
             let mut query_tokens = query.tokens.clone();
             query_tokens.retain(|t| !maker.contains(t));
 
+            let exact = query_tokens == name.tokens;
+            // tên không ghi đủ tiêu cự và khẩu độ thì không có gì xác nhận: chỉ nhận tên trùng hẳn
+            if !exact && (name.focal.is_none() || name.aperture.is_none()) {
+                continue;
+            }
             let j = jaccard(&query_tokens, &name.tokens);
             let mount = lens.mounts.iter().any(|m| mounts.contains(m.as_str()));
-            // tiêu cự + khẩu độ đã khớp (hoặc DB không ghi) ⇒ 0,2 + 0,15
+            // tiêu cự + khẩu độ đã khớp (hoặc tên trùng hẳn) ⇒ 0,2 + 0,15
             let score = 0.5 * j + 0.35 + if mount { 0.15 } else { 0.0 };
-            let exact = query_tokens == name.tokens;
             let entry = best.entry(&lens.id).or_insert((score, exact, lens));
             if (score, lens.crop_factor) > (entry.0, entry.2.crop_factor) {
                 *entry = (score, exact, lens);
