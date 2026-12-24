@@ -144,7 +144,7 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Test trước:** TC-UNIT-DEVUI-013 (tích hợp panel)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #n)
 
 ## T-U03-13 — Công cụ trên ảnh: eyedropper WB + TAT HSL
 - **Refs:** REQ-U03-23, REQ-U03-24, AC-U03-16
