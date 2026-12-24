@@ -61,6 +61,7 @@ interface IpcError { code: ErrorCode; messageKey: string; params?: Record<string
 | `app_log_frontend` | `{level, message, stack?}` | `void` | – | ≤ 20 bản ghi/phút, ≤ 4 KB/bản (F06 REQ-F06-15) |
 | `dev_debug_*` | tuỳ lệnh | – | – | **chỉ build test/dev** (`cfg(any(test, feature="debug-commands"))`), không có trong release (Q-F04-03) |
 | `app_get_info` | – | `{version, apiVersion, build, os, gpu:{name, vendor, backend, vramMb, f16}, aiProviders:string[], cpuCores, ramMb}` | – | gọi đầu tiên lúc khởi động; `gpu` = `null` khi host chưa có adapter; lệch `apiVersion` (major; pre-1.0 cả minor) → `E_API_VERSION` |
+| `app://open-paths` (event) | – | `{paths: string[]}` (đường dẫn tồn tại từ argv/instance thứ hai; ≤ 16 KB/event, chia lô) | – | chỉ phát sau khi UI `emit('app://open-paths-ready')`; UI mở bằng `lib_open_path` (SPEC-U01 REQ-U01-15) |
 | `app_get_memory` | – | `{workingSetMb, webviewMb?}` (MB; `workingSetMb` = tiến trình host, `webviewMb` = tổng tiến trình con) | `E_UNKNOWN` | thanh trạng thái poll ≤ 1 Hz, chỉ khi cửa sổ hiển thị (SPEC-U01 REQ-U01-18/26) |
 | `settings_get` | – | `Settings` (06 §7, schema v2) | – | báo cáo nạp/migrate qua `settings_load_report` (giữ chữ ký `Settings`, CHG-009 phương án đề xuất) |
 | `settings_set` | `{patch: Partial<Settings>}` | `Settings` | `E_INVALID_ARG` (kèm `pointer` JSON Pointer) | phát `settings://changed {paths[]}` (JSON Pointer) |
@@ -253,3 +254,4 @@ sequenceDiagram
   - v0.2 (CHG-009): `settings_*` mới (`settings_load_report`, `settings_reset`), `gpu_list_adapters`, `gpu_select`, `cache_stats`, `paths_move`; **`app_clear_cache` đổi kiểu trả về `{freedBytes}` → `{jobId}` (thay đổi chữ ký)**; `kind` job mới; `E_TIMEOUT`; `apiVersion` tăng minor.
   - v0.2 (CHG-0027, T-U01-10): command mới `app_get_memory`; `apiVersion` 0.1.0 → 0.2.0.
   - v0.5 (CHG-0038, T-P11-18): `dev://render-state` thêm `state:'loading'`; event mới `dev://open-failed` (`error` không kèm `detail`); `apiVersion` 0.4.0 → 0.5.0.
+  - v0.16 (CHG-0027, T-U01-12): event mới `app://open-paths` (+ tín hiệu UI `app://open-paths-ready`); `apiVersion` 0.15.0 → 0.16.0.

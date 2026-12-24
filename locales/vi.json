@@ -2087,6 +2087,9 @@
         "lut_missing": "Thiếu tệp LUT, ảnh đang hiển thị không có LUT đó.",
         "ai_unavailable": "Khử nhiễu AI chưa dùng được. Ứng dụng dùng cách khử nhiễu thường.",
         "no_gpu": "Không tìm thấy card đồ họa phù hợp. Ứng dụng chạy bằng CPU."
+      },
+      "drop": {
+        "unsupported": "Không hỗ trợ tệp này."
       }
     },
     "nav": {

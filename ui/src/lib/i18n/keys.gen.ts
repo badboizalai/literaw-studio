@@ -306,6 +306,7 @@ export type MessageKey =
   | "common.shell.degraded.low_memory"
   | "common.shell.degraded.lut_missing"
   | "common.shell.degraded.no_gpu"
+  | "common.shell.drop.unsupported"
   | "common.shell.help.guide_anchor"
   | "common.shell.help.label"
   | "common.shell.help.tooltip_long"

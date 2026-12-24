@@ -146,7 +146,7 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **DoD:**
   - [ ] DoD chung
   - [ ] `cargo deny check` xanh sau khi thêm plugin
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #385)
 
 ## T-U01-13 — Cờ phiên + dialog "Khôi phục phiên" + khôi phục sau reload webview
 - **Refs:** REQ-U01-24, REQ-U01-25, AC-U01-19, AC-U01-20

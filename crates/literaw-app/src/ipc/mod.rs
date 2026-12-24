@@ -80,6 +80,7 @@ pub fn events() -> Events {
         crate::session::history_commands::DevHistoryChanged,
         events::SettingsChanged,
         events::AppLocaleChanged,
+        events::AppOpenPaths,
         crate::library::LibScanProgress,
         crate::library::LibChanged,
         crate::library::LibThumbReady,

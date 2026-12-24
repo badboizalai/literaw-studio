@@ -5,11 +5,13 @@ use literaw_app::ipc::ai::{AiLicenses, AiModelStateDto};
 use literaw_app::ipc::error::{ErrorCode, IpcError};
 use literaw_app::ipc::events::{
     AiChangeReason, AiModelReady, AiModelRequired, AiModelState, AiRuntimeChanged,
-    AppLocaleChanged, ChangeSource, DegradeReason, DevDegraded, DevOpenFailed, DevParamsChanged,
-    DevRenderState, MAX_EVENT_PAYLOAD, ParamsVersion, REGISTERED_EVENT_NAMES, RenderPhase,
-    RenderQuality, SessionVersions, SettingsChanged, check_event_size, serialized_event_size,
+    AppLocaleChanged, AppOpenPaths, ChangeSource, DegradeReason, DevDegraded, DevOpenFailed,
+    DevParamsChanged, DevRenderState, MAX_EVENT_PAYLOAD, ParamsVersion, REGISTERED_EVENT_NAMES,
+    RenderPhase, RenderQuality, SessionVersions, SettingsChanged, check_event_size,
+    serialized_event_size,
 };
 use literaw_app::session::events::{DevSidecarState, SidecarReason, SidecarSaveState};
+use literaw_app::shell::open_paths::batches;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::thread;
@@ -104,7 +106,14 @@ fn registered_events_fit_within_16kb_limit() {
         model_id: Some(long),
     };
 
+    // The largest event is a full batch (see `shell::open_paths::batches`).
+    let open_paths_max: AppOpenPaths = batches(vec!["a".repeat(100); 400]).swap_remove(0);
+
     let sizes = [
+        (
+            AppOpenPaths::NAME,
+            check_event_size(&open_paths_max).expect("serialize AppOpenPaths"),
+        ),
         (
             AiModelRequired::NAME,
             check_event_size(&required_max).expect("serialize AiModelRequired"),

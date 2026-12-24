@@ -15,6 +15,8 @@ use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::Library;
 use literaw_app::net::models::MODELS_HOST;
 use literaw_app::session::lens_db::LensDbHandle;
+use literaw_app::shell::open_paths::PendingPaths;
+use literaw_app::shell::single_instance;
 use literaw_core::graph::{CacheBudget, MemoryNodeCache};
 use literaw_core::memory::{AtomicLedger, MachineInfo, compute_budget};
 use literaw_core::pyramid::level::GpuTier;
@@ -68,7 +70,9 @@ fn main() {
     }));
     let ledger = Arc::new(AtomicLedger::new(&budget, cache));
     let app = match tauri::Builder::default()
+        .plugin(single_instance::plugin())
         .plugin(tauri_plugin_dialog::init())
+        .manage(PendingPaths::default())
         .manage(writer.clone())
         .manage(SessionRegistry::default())
         .manage(SampleFrames::default())
@@ -104,6 +108,7 @@ fn main() {
                 backoff: [1, 2, 4].map(Duration::from_secs),
             };
             app.manage(Arc::new(AiState::new(ai, Arc::new(app.handle().clone()))?));
+            single_instance::start(app.handle());
             Ok(())
         })
         .invoke_handler(builder.invoke_handler())

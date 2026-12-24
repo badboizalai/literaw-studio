@@ -322,6 +322,7 @@ export const events = {
 	aiModelState: makeEvent<AiModelState, AiModelState>("ai://model-state"),
 	aiRuntimeChanged: makeEvent<AiRuntimeChanged_Serialize, AiRuntimeChanged_Deserialize>("ai://runtime-changed"),
 	appLocaleChanged: makeEvent<AppLocaleChanged, AppLocaleChanged>("app://locale-changed"),
+	appOpenPaths: makeEvent<AppOpenPaths, AppOpenPaths>("app://open-paths"),
 	devDegraded: makeEvent<DevDegraded, DevDegraded>("dev://degraded"),
 	devHistoryChanged: makeEvent<DevHistoryChanged, DevHistoryChanged>("dev://history-changed"),
 	devOpenFailed: makeEvent<DevOpenFailed_Serialize, DevOpenFailed_Deserialize>("dev://open-failed"),
@@ -609,6 +610,11 @@ export type AppMemory_Serialize = {
 	workingSetMb: number,
 	/**  Sum over child processes; `None` when there is none. */
 	webviewMb: number | null,
+};
+
+/**  Files or folders to open, from the command line or a second instance (REQ-U01-15). */
+export type AppOpenPaths = {
+	paths: string[],
 };
 
 export type AppState = {
