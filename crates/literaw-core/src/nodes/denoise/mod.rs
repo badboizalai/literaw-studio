@@ -8,7 +8,7 @@ use crate::ops::pyramid::Plane;
 use crate::params::{Denoise, DenoiseMode};
 use atrous::{decompose, from_opp, reconstruct, shrink, to_opp};
 
-pub const DENOISE_IMPL: &str = "dn-v1.0";
+pub const DENOISE_IMPL: &str = "dn-v1.1";
 
 pub struct DenoiseConsts;
 impl DenoiseConsts {
@@ -17,7 +17,7 @@ impl DenoiseConsts {
     /// std nhiễu trắng đơn vị qua à trous B3 2D, thang 1..4.
     pub const ETA: [f32; 4] = [0.889, 0.200, 0.086, 0.041];
     pub const K_Y: f32 = 3.0; // tạm (S-P09-1)
-    pub const K_C: f32 = 4.0; // tạm
+    pub const K_C: f32 = 5.0; // tạm (CHG-0047)
     pub const G_LUMA: [f32; 4] = [1.0, 0.8, 0.5, 0.25];
     pub const H_CHROMA: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
     pub const R_DETAIL_MAX: f32 = 0.5;
@@ -51,7 +51,7 @@ pub struct NoiseModel {
 pub struct DenoiseResolved {
     /// 3·luma/100
     pub k_y: f32,
-    /// 4·chroma/100
+    /// 5·chroma/100
     pub k_c: f32,
     /// 0,5·`luma_detail`/100
     pub retain: f32,

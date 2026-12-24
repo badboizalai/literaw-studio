@@ -18,7 +18,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-M03-01 | 01, 16 | TC-INT-FACE-001 | … | … |
+| AC-M03-01 | 01, 16 | TC-INT-FACE-001 | Một phần (T-M03-01): entry lock v2 + NOTICE, ship=false; `speclint models` dev + release xanh (0 lỗi); chưa kiểm `E_MODEL_REQUIRED` cho 2 id này | PR #345 |
 | AC-M03-02 | 02, 08 | TC-UNIT-FACE-001, TC-INT-FACE-002 | … | … |
 | AC-M03-03 | 03, 06, 14 | TC-GOLD-FACE-002, TC-INT-FACE-003 | … | … |
 | AC-M03-04 | 04, 07, 13 | TC-INT-AI-003, TC-GOLD-FACE-001 | … | … |
@@ -75,6 +75,7 @@ Lát cắt bổ sung (báo cáo, không gate): ngược sáng, đèn tungsten, k
 
 ## 7. Vấn đề tồn đọng & ngoại lệ
 - Q1–Q12 đã đóng ở CHG-0032 (xem spec §9). Hạng mục đo còn mở: ngân sách GPU §2 (Q2), bias Monk cực trị (Q9), approval Legal (Q11).
+- T-M03-01 (2026-12-24): phiên chính (owner uỷ quyền) duyệt Apache-2.0 của cả 2 model cho phân phối lại, kèm LICENSE, NOTICE, ghi chú sửa đổi và sha256 nguồn. Dữ liệu huấn luyện **không công bố**. Comment google-ai-edge/mediapipe#6425 **không dùng làm bằng chứng**. Giữ `ship:false` tới khi có số canary/requirements đo thật.
 
 ## 8. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  AI Eng: ___  Imaging: ___  Legal: ___

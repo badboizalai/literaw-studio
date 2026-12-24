@@ -20,24 +20,24 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
 | AC-M02-01 | 01, 02, 03 | TC-UNIT-AIRT-001, TC-INT-AIRT-001 | Một phần: UNIT-001 đạt; INT-001 chưa làm | `cargo test -p literaw-core --test ai_gate` (T-M02-03) |
-| AC-M02-02 | 04 | TC-INT-AI-009, TC-INT-AIRT-002 | Một phần: registry đạt; `ai_model_ensure` chưa làm | `cargo test -p literaw-ai --test registry` (T-M02-04) |
+| AC-M02-02 | 04 | TC-INT-AI-009, TC-INT-AIRT-002 | Một phần: registry và `ai_model_ensure` đạt; TC-INT-AIRT-002 riêng chưa làm | `cargo test -p literaw-ai --test registry` (T-M02-04); `cargo test -p literaw-app --test ai_ipc` (T-M02-11) |
 | AC-M02-03 | 05 | TC-UNIT-AIRT-002 | Đạt (khóa test; khóa thật chưa nhúng) | `cargo test -p literaw-ai --test registry` (T-M02-04) |
-| AC-M02-04 | 06, 07 | TC-E2E-AIRT-001, TC-INT-AIRT-003 | … | … |
-| AC-M02-05 | 07, 08 | TC-INT-AIRT-004, TC-INT-AIRT-005 | Một phần: resume và sai sha đạt với `ModelFetcher` giả (file 1 MB); mock CDN, file 50 MB chờ T-M02-11 | `cargo test -p literaw-ai --test download` (T-M02-05) |
-| AC-M02-06 | 09, 10, 17 | TC-E2E-AIRT-002, TC-INT-AIRT-006 | … | … |
+| AC-M02-04 | 06, 07 | TC-E2E-AIRT-001, TC-INT-AIRT-003 | Một phần: INT-003 đạt (mock CDN, file 200 KB); E2E-001 chưa làm | `cargo test -p literaw-app --test ai_ipc` (T-M02-11) |
+| AC-M02-05 | 07, 08 | TC-INT-AIRT-004, TC-INT-AIRT-005 | Một phần: resume, sai sha, HTTP lỗi/redirect đạt với mock CDN (file 200 KB, chưa phải 50 MB) | `cargo test -p literaw-ai --test download` (T-M02-05); `cargo test -p literaw-app --test ai_ipc` (T-M02-11) |
+| AC-M02-06 | 09, 10, 17 | TC-E2E-AIRT-002, TC-INT-AIRT-006 | Một phần: INT-006 đạt (Air-gapped 0 request, gói lạ, zip-slip); E2E-002 chưa làm | `cargo test -p literaw-app --test ai_ipc` (T-M02-11) |
 | AC-M02-07 | 11, 22 | TC-INT-AIRT-007 | Một phần: thứ tự provider và DirectML trên 2 GPU thật đạt (model 2 node tự sinh); `ai_get_runtime` và `gpu.switch` chưa làm | `cargo test -p literaw-ai --test provider -- --ignored` trên Windows (T-M02-06) |
-| AC-M02-08 | 12, 13 | TC-INT-AI-007, TC-INT-AIRT-008 | Một phần: fallback runtime, canary và `ai-health.json` đạt với lỗi giả lập, cả khi chạy qua `InferenceService`; app chưa phát event (T-M02-11) | `cargo test -p literaw-ai --test fallback --test provider --test service` (T-M02-07, T-M02-06, T-M02-09) |
+| AC-M02-08 | 12, 13 | TC-INT-AI-007, TC-INT-AIRT-008 | Một phần: fallback runtime, canary và `ai-health.json` đạt với lỗi giả lập, cả khi chạy qua `InferenceService`; app chưa phát `ai://runtime-changed` (chưa có `InferenceService` trong app) | `cargo test -p literaw-ai --test fallback --test provider --test service` (T-M02-07, T-M02-06, T-M02-09) |
 | AC-M02-09 | 14, 15 | TC-INT-AI-008, TC-PERF-AIRT-001 | Một phần: INT-008 đạt với backend, đồng hồ và VRAM giả; chưa kiểm danh sách DLL thật với `OrtBackend`, PERF-001 (VRAM/RAM thật) chờ T-M02-16 | `cargo test -p literaw-ai --test pool` (T-M02-08) |
-| AC-M02-10 | 16 | TC-INT-AIRT-009 | Một phần: thứ tự ưu tiên, latest-wins và hủy đạt với backend giả; `job://cancelled` chờ T-M02-11 | `cargo test -p literaw-ai --test service` (T-M02-09) |
+| AC-M02-10 | 16 | TC-INT-AIRT-009 | Một phần: thứ tự ưu tiên, latest-wins và hủy đạt với backend giả; `job://cancelled` của tải model đã nối, chưa có test riêng | `cargo test -p literaw-ai --test service` (T-M02-09) |
 | AC-M02-11 | 19 | TC-INT-AIRT-010 | Một phần: chặn chạy mới, không đụng file mask; mở/export với `AiResultCache` chờ T-M02-10 | `cargo test -p literaw-ai --test registry` (T-M02-04) |
 | AC-M02-12 | 20 | TC-UNIT-AIRT-003 | Đạt ở mức cache (khóa P02, LRU, file hỏng, purge; fuzz header 5 phút ≈ 27,6 triệu lần, 0 crash); app chưa nối `AiResultCache` | `cargo test -p literaw-ai --test cache`; `cargo +nightly fuzz run ai_cache_header` (T-M02-10) |
 | AC-M02-13 | 21, 23 | TC-E2E-AIRT-003, TC-UNIT-AIRT-004 | Một phần: UNIT-004 đạt; E2E-003 chưa làm | `cargo test -p literaw-core --test ai_gate` (T-M02-03) |
-| AC-M02-14 | 24 | TC-INT-AIRT-011 | … | … |
+| AC-M02-14 | 24 | TC-INT-AIRT-011 | Chưa chạy: test và workflow đã viết, máy dev không có pip nên chờ CI `model-qa`. Lock trong repo còn v1 (chưa có `io.canary.tol`, dùng dung sai tạm); phát hành R2 chưa chạy | `python -I models/scripts/parity.py --self-test` trong `model-qa.yml` (T-M02-15) |
 | AC-M02-15 | 26 | TC-UNIT-AIRT-009 | Một phần: `ModelState` ≠ `Ready`; cờ `batch-face-group` chưa làm | `cargo test -p literaw-ai --test registry` (T-M02-04) |
 | (unit) | — | TC-UNIT-AIRT-005 | Đạt | `cargo test -p literaw-ai --test provider` (T-M02-06) |
 | (unit) | — | TC-UNIT-AIRT-006 | Đạt | `cargo test -p literaw-ai --test download` (T-M02-05) |
 | (unit) | — | TC-UNIT-AIRT-007 | Đạt: lock v1 dev và ví dụ v2 (hash placeholder được thay bằng giá trị giả) | `cargo test -p speclint --test models_v2` (T-M02-01) |
-| (unit) | — | TC-UNIT-AIRT-008 | … | … |
+| (unit) | 06, 13, 22 | TC-UNIT-AIRT-008 | Đạt (11 test Vitest, IPC giả lập) | `pnpm -C ui exec vitest run src/lib/ai` (T-M02-12) |
 | (perf) | — | TC-PERF-AIRT-001…004 (§2) | … | … |
 
 ## 2. Ngân sách

@@ -1,6 +1,9 @@
 <script lang="ts">
   import { SvelteSet } from "svelte/reactivity";
+  import ExportDialog from "../export/ExportDialog.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
+  import { commands } from "../ipc/bindings";
+  import { unwrap } from "../ipc/client";
   import type { ModuleId } from "./registry/panels";
   import { createShortcutRegistry, DEFAULT_SHORTCUTS, isTextInput, type ShortcutAction } from "./registry/shortcuts";
   import TopBar from "./TopBar.svelte";
@@ -16,12 +19,20 @@
     active = module;
   }
 
+  // shortcut: exports the open images; use the library selection once it exists (SPEC-U02).
+  let exporting = $state.raw<string[] | null>(null);
+  async function openExport() {
+    const state = await unwrap(commands.appGetState()).catch(console.warn);
+    exporting = [...new Set(state?.openSessions.map((s) => s.imageId))];
+  }
+
   const action = (actionId: string, run: () => unknown): ShortcutAction => ({
     ...DEFAULT_SHORTCUTS.find((a) => a.actionId === actionId)!,
     run: () => void run(),
   });
   const actions = [
     ...MODULES.map((m) => action(`shell.module_${m}`, () => select(m))),
+    action("file.export", openExport),
     action("shell.switch_language", () => setLocale(locale.current === "vi" ? "en" : "vi")),
   ];
   const registry = createShortcutRegistry((toolKey) => t(`${toolKey}.label`));
@@ -80,6 +91,7 @@
   <nav data-region="filmstrip" tabindex="-1" aria-label={t("common.shell.region.filmstrip")}></nav>
   <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}></footer>
 </div>
+{#if exporting}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
 <style>
   /* index.html's skeleton repeats these tracks */

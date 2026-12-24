@@ -1,0 +1,80 @@
+# SPEC-M02 T-M02-15 (plan §2.8, contracts/cdn-layout.md): publish models to R2 `literaw-models`.
+# Publishes the files of a model-qa run whose bytes match the reviewed lock, then the signed lock.
+# Environment `release` must require a reviewer and hold MODELS_SIGNING_KEY (ed25519 PEM),
+# R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, CF_ACCOUNT_ID. Installer jobs belong to another task.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      qa_run_id:
+        description: "model-qa run id that produced the files pinned in models.lock.json"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-models # lock_seq is read then written
+  cancel-in-progress: false
+
+jobs:
+  models:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: models-converted
+          path: ${{ runner.temp }}/models
+          run-id: ${{ inputs.qa_run_id }}
+          github-token: ${{ github.token }}
+      - name: Publish files and the signed lock
+        env:
+          MODELS_SIGNING_KEY: ${{ secrets.MODELS_SIGNING_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          out="$RUNNER_TEMP/publish"
+          mkdir -p "$out"
+          trap 'rm -f "$RUNNER_TEMP/models.key"' EXIT
+          r2() { aws s3api "$@" --bucket literaw-models --endpoint-url "https://$CF_ACCOUNT_ID.r2.cloudflarestorage.com"; }
+
+          # Only "no lock yet" may start from 0; any other error must not reset lock_seq.
+          previous=()
+          if r2 get-object --key v1/models.lock.json "$out/previous.json" >/dev/null 2>"$out/err"; then
+            previous=(--previous "$out/previous.json")
+          elif ! grep -q NoSuchKey "$out/err"; then
+            cat "$out/err"; exit 1
+          fi
+          python3 -I tools/sign-lock/sign_lock.py --lock models/models.lock.json \
+            --files "$RUNNER_TEMP/models" "${previous[@]}" --out "$out"
+          cargo run --locked -p speclint -- models --lock "$out/models.lock.json" --profile release
+
+          printf '%s\n' "$MODELS_SIGNING_KEY" > "$RUNNER_TEMP/models.key"
+          openssl pkeyutl -sign -rawin -inkey "$RUNNER_TEMP/models.key" \
+            -in "$out/models.lock.json" -out "$out/models.lock.json.sig"
+
+          # Model files are immutable: never overwrite, and an existing key must hold the same bytes.
+          while IFS=$'\t' read -r key path; do
+            if ! r2 put-object --key "$key" --body "$path" --if-none-match '*' \
+                --cache-control "public, max-age=31536000, immutable" >/dev/null 2>"$out/err"; then
+              grep -q PreconditionFailed "$out/err" || { cat "$out/err"; exit 1; }
+              r2 get-object --key "$key" "$out/existing" >/dev/null
+              cmp "$out/existing" "$path" || { echo "$key already holds other bytes"; exit 1; }
+            fi
+          done < "$out/uploads.tsv"
+
+          # Lock last, so it never names a file that is not there yet.
+          for name in models.lock.json.sig models.lock.json; do
+            r2 put-object --key "v1/$name" --body "$out/$name" --cache-control "public, max-age=3600" >/dev/null
+          done

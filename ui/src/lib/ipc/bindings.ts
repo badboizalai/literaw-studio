@@ -66,6 +66,23 @@ export const commands = {
 	 */
 	expPresetDelete: (id: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_preset_delete", { id }, options)),
 	/**
+	 * Size and time of exporting `image_ids` with `settings` (REQ-P12-26).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG{path, reason}` for bad settings; `E_INVALID_STATE` if no image has a render yet.
+	 */
+	expEstimate: (imageIds: string[], settings: ExportSettings_Deserialize, options?: InvokeOptions) => typedError<ExportEstimate, IpcError_Serialize>(__TAURI_INVOKE("exp_estimate", { imageIds, settings }, options)),
+	/**
+	 * Name of the file `image_id` would be exported to (REQ-P12-25). Creates nothing.
+	 * 
+	 * shortcut: finds images with an open session only; ask the library index too once it is a Tauri
+	 * state (SPEC-U02).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the image is not open; `E_INVALID_ARG{path, reason}` for bad settings.
+	 */
+	expPreviewName: (imageId: string, settings: ExportSettings_Deserialize, options?: InvokeOptions) => typedError<PreviewName, IpcError_Serialize>(__TAURI_INVOKE("exp_preview_name", { imageId, settings }, options)),
+	/**
 	 * Imports a `.cube` file into the LUT library (SPEC-P08 REQ-P08-13). Runs on a worker thread.
 	 * 
 	 * # Errors
@@ -179,6 +196,69 @@ export const commands = {
 	 */
 	devMemoryStats: (options?: InvokeOptions) => typedError<MemoryStats, IpcError_Serialize>(__TAURI_INVOKE("dev_memory_stats", undefined, options)),
 	/**
+	 * Models of the active lock.
+	 * 
+	 * # Errors
+	 * `E_UNKNOWN` if the worker dies.
+	 */
+	aiModelsList: (options?: InvokeOptions) => typedError<AiModelDto_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("ai_models_list", undefined, options)),
+	/**
+	 * See [`AiState::ensure`].
+	 * 
+	 * # Errors
+	 * As [`AiState::ensure`].
+	 */
+	aiModelEnsure: (modelId: string, options?: InvokeOptions) => typedError<AiEnsureResult, IpcError_Serialize>(__TAURI_INVOKE("ai_model_ensure", { modelId }, options)),
+	/**
+	 * Starts a download; cancel it with `job_cancel`.
+	 * 
+	 * # Errors
+	 * As [`AiState::download`].
+	 */
+	aiModelDownload: (modelId: string, options?: InvokeOptions) => typedError<JobId, IpcError_Serialize>(__TAURI_INVOKE("ai_model_download", { modelId }, options)),
+	/**
+	 * See [`AiState::delete`].
+	 * 
+	 * # Errors
+	 * As [`AiState::delete`].
+	 */
+	aiModelDelete: (modelId: string, options?: InvokeOptions) => typedError<AiFreed, IpcError_Serialize>(__TAURI_INVOKE("ai_model_delete", { modelId }, options)),
+	/**
+	 * See [`AiState::import_offline`].
+	 * 
+	 * # Errors
+	 * As [`AiState::import_offline`].
+	 */
+	aiModelImportOffline: (path: string, options?: InvokeOptions) => typedError<AiImported, IpcError_Serialize>(__TAURI_INVOKE("ai_model_import_offline", { path }, options)),
+	/**
+	 * See [`AiState::runtime`].
+	 * 
+	 * # Errors
+	 * `E_UNKNOWN` if the worker dies.
+	 */
+	aiGetRuntime: (options?: InvokeOptions) => typedError<AiRuntimeDto_Serialize, IpcError_Serialize>(__TAURI_INVOKE("ai_get_runtime", undefined, options)),
+	/**
+	 * See [`adapters`].
+	 * 
+	 * # Errors
+	 * `E_UNKNOWN` if the worker dies.
+	 */
+	aiListAdapters: (options?: InvokeOptions) => typedError<AiAdapterDto_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("ai_list_adapters", undefined, options)),
+	/**
+	 * See [`AiState::reset_health`].
+	 * 
+	 * # Errors
+	 * As [`AiState::reset_health`].
+	 */
+	aiResetHealth: (options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("ai_reset_health", undefined, options)),
+	/**
+	 * See [`AiState::purge_cache`].
+	 * 
+	 * # Errors
+	 * As [`AiState::purge_cache`].
+	 */
+	aiCachePurge: (options?: InvokeOptions) => typedError<AiFreed, IpcError_Serialize>(__TAURI_INVOKE("ai_cache_purge", undefined, options)),
+	/**
 	 * Prepares, shows or drops the Before frame of a session.
 	 * 
 	 * # Errors
@@ -237,6 +317,10 @@ export const commands = {
 
 /** Events */
 export const events = {
+	aiModelReady: makeEvent<AiModelReady, AiModelReady>("ai://model-ready"),
+	aiModelRequired: makeEvent<AiModelRequired_Serialize, AiModelRequired_Deserialize>("ai://model-required"),
+	aiModelState: makeEvent<AiModelState, AiModelState>("ai://model-state"),
+	aiRuntimeChanged: makeEvent<AiRuntimeChanged_Serialize, AiRuntimeChanged_Deserialize>("ai://runtime-changed"),
 	appLocaleChanged: makeEvent<AppLocaleChanged, AppLocaleChanged>("app://locale-changed"),
 	devDegraded: makeEvent<DevDegraded, DevDegraded>("dev://degraded"),
 	devHistoryChanged: makeEvent<DevHistoryChanged, DevHistoryChanged>("dev://history-changed"),
@@ -294,6 +378,174 @@ export const tauriEvents = {
 };
 
 /* Types */
+export type AiActiveAdapter = {
+	name: string,
+	vramMb: number,
+	integrated: boolean,
+};
+
+export type AiAdapterDto = AiAdapterDto_Serialize | AiAdapterDto_Deserialize;
+
+export type AiAdapterDto_Deserialize = {
+	luidHash: string,
+	name: string,
+	vramMb: number,
+	integrated: boolean,
+	blocked: boolean,
+	blockReason?: string | null,
+};
+
+export type AiAdapterDto_Serialize = {
+	luidHash: string,
+	name: string,
+	vramMb: number,
+	integrated: boolean,
+	blocked: boolean,
+	blockReason: string | null,
+};
+
+/**  Why the AI provider changed. */
+export type AiChangeReason = "init" | "user" | "cpu_fallback" | "fp32_fallback" | "device_lost";
+
+export type AiEnsureResult = {
+	state: AiModelStateDto,
+};
+
+export type AiFreed = {
+	freedBytes: number,
+};
+
+export type AiHealth = {
+	badConfigs: number,
+};
+
+export type AiImported = {
+	modelIds: string[],
+};
+
+/**  The three license ids of a model; `null` if the lock has none. */
+export type AiLicenses = AiLicenses_Serialize | AiLicenses_Deserialize;
+
+/**  The three license ids of a model; `null` if the lock has none. */
+export type AiLicenses_Deserialize = {
+	code?: string | null,
+	weights?: string | null,
+	dataset?: string | null,
+};
+
+/**  The three license ids of a model; `null` if the lock has none. */
+export type AiLicenses_Serialize = {
+	code: string | null,
+	weights: string | null,
+	dataset: string | null,
+};
+
+export type AiModelDto = AiModelDto_Serialize | AiModelDto_Deserialize;
+
+export type AiModelDto_Deserialize = {
+	id: string,
+	task: string,
+	version: string,
+	sizeBytes: number,
+	state: AiModelStateDto,
+	precision: string[],
+	licenses: AiLicenses_Deserialize,
+	attribution?: string | null,
+	bundled: boolean,
+};
+
+export type AiModelDto_Serialize = {
+	id: string,
+	task: string,
+	version: string,
+	sizeBytes: number,
+	state: AiModelStateDto,
+	precision: string[],
+	licenses: AiLicenses_Serialize,
+	attribution: string | null,
+	bundled: boolean,
+};
+
+/**  A model was downloaded or imported. */
+export type AiModelReady = {
+	modelId: string,
+	version: string,
+};
+
+/**  A model must be downloaded; the UI asks for consent first (REQ-M02-06). */
+export type AiModelRequired = AiModelRequired_Serialize | AiModelRequired_Deserialize;
+
+/**  A model must be downloaded; the UI asks for consent first (REQ-M02-06). */
+export type AiModelRequired_Deserialize = {
+	modelId: string,
+	sizeBytes: number,
+	license: AiLicenses_Deserialize,
+	attribution?: string | null,
+	/**  Air-gapped: offer the offline import instead. */
+	offline: boolean,
+};
+
+/**  A model must be downloaded; the UI asks for consent first (REQ-M02-06). */
+export type AiModelRequired_Serialize = {
+	modelId: string,
+	sizeBytes: number,
+	license: AiLicenses_Serialize,
+	attribution: string | null,
+	/**  Air-gapped: offer the offline import instead. */
+	offline: boolean,
+};
+
+/**  The state of a model changed. */
+export type AiModelState = {
+	modelId: string,
+	state: AiModelStateDto,
+};
+
+export type AiModelStateDto = "absent" | "downloading" | "ready" | "update" | "revoked" | "blocked";
+
+/**  The provider AI runs on changed (REQ-M02-13). */
+export type AiRuntimeChanged = AiRuntimeChanged_Serialize | AiRuntimeChanged_Deserialize;
+
+/**  The provider AI runs on changed (REQ-M02-13). */
+export type AiRuntimeChanged_Deserialize = {
+	/**  `directml` or `cpu`. */
+	provider: string,
+	adapterName?: string | null,
+	reason: AiChangeReason,
+	modelId?: string | null,
+};
+
+/**  The provider AI runs on changed (REQ-M02-13). */
+export type AiRuntimeChanged_Serialize = {
+	/**  `directml` or `cpu`. */
+	provider: string,
+	adapterName: string | null,
+	reason: AiChangeReason,
+	modelId: string | null,
+};
+
+export type AiRuntimeDto = AiRuntimeDto_Serialize | AiRuntimeDto_Deserialize;
+
+export type AiRuntimeDto_Deserialize = {
+	initialized: boolean,
+	provider?: string | null,
+	adapter?: AiActiveAdapter | null,
+	vramBudgetMb?: number | null,
+	loaded: string[],
+	degraded: boolean,
+	health: AiHealth,
+};
+
+export type AiRuntimeDto_Serialize = {
+	initialized: boolean,
+	provider: string | null,
+	adapter: AiActiveAdapter | null,
+	vramBudgetMb: number | null,
+	loaded: string[],
+	degraded: boolean,
+	health: AiHealth,
+};
+
 /**
  *  Preset Amount interpolation rule (`x-literaw.amount`, REQ-P02-42, CHG-007).
  *  Legacy `"none"` deserializes as [`AmountRule::Discrete`] and serializes back as `"discrete"`.
@@ -555,6 +807,12 @@ export type DevSidecarState_Serialize = {
 
 /**  Closed set of IPC error codes. Adding one needs vi+en `common.error.*` keys (REQ-F04-05). */
 export type ErrorCode = "E_UNKNOWN" | "E_CANCELLED" | "E_INVALID_ARG" | "E_NOT_FOUND" | "E_PERMISSION" | "E_DECODE_UNSUPPORTED_CAMERA" | "E_DECODE_CORRUPT" | "E_DECODE_LIMIT" | "E_GPU_UNAVAILABLE" | "E_GPU_DEVICE_LOST" | "E_OOM" | "E_MODEL_REQUIRED" | "E_MODEL_INTEGRITY" | "E_MODEL_DOWNLOAD" | "E_AI_FAILED" | "E_NO_FACE" | "E_SIDECAR_NEWER" | "E_SIDECAR_CORRUPT" | "E_SIDECAR_LOCKED" | "E_SIDECAR_WRITE" | "E_PRESET_INVALID" | "E_EXPORT_DISK" | "E_LICENSE_INVALID" | "E_LICENSE_EXPIRED" | "E_UPDATE_SIGNATURE" | "E_NETWORK_OFF" | "E_CONSENT_REQUIRED" | "E_INVALID_STATE" | "E_TIMEOUT" | "E_API_VERSION";
+
+/**  Response of `exp_estimate`, for the whole selection. */
+export type ExportEstimate = {
+	bytes: number | null,
+	seconds: number | null,
+};
 
 export type ExportSettings = ExportSettings_Serialize | ExportSettings_Deserialize;
 
@@ -1108,6 +1366,11 @@ export type PresetEntry_Serialize = {
 	builtin: boolean,
 	nameKey?: string,
 	settings: ExportSettings_Serialize,
+};
+
+/**  Response of `exp_preview_name`: a file name, never a path. */
+export type PreviewName = {
+	name: string,
 };
 
 /**  Queue entry snapshot matching `SPEC-U08` `batch_types.rs` (camelCase on the IPC wire). */

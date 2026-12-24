@@ -101,7 +101,11 @@ fn tc_unit_airt_007_release_rejects_v1() {
 
 #[test]
 fn tc_unit_airt_007_migrate_v2_keeps_layout_and_lists_gaps() {
-    let v1 = std::fs::read_to_string(repo("models/models.lock.json")).unwrap();
+    // The repo lock is v2 since T-M03-01; rebuild its v1 header as the migration input.
+    let v1 = std::fs::read_to_string(repo("models/models.lock.json"))
+        .unwrap()
+        .replacen("\"schema_version\": 2,", "\"schema_version\": 1,", 1)
+        .replacen("\n  \"lock_seq\": 1,", "", 1);
     let (out, d) = speclint::migrate_v2(std::path::Path::new("lock"), &v1).unwrap();
     let doc: Value = serde_json::from_str(&out).unwrap();
     assert_eq!(doc["schema_version"], 2);

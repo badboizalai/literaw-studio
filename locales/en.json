@@ -296,6 +296,48 @@
         "tooltip_short": "Clears all points on the selected channel, back to the diagonal.",
         "tooltip_long": "Returns the selected channel's curve to its default without touching other channels. When to use: Undo a colour channel edit and start again. Typical values: Use when you want to restart from the diagonal. Watch out: Removes every point set on this channel; double-clicking the curve background also resets the channel.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_rgb": {
+        "label": "RGB",
+        "tooltip_short": "One curve for all three colour channels.",
+        "tooltip_long": "Shapes light and dark for the whole photo. When to use: Add contrast or set the overall tone before working on single colours. Typical values: A gentle S, points moved by ±5–15. Watch out: Strong contrast also makes colours stronger.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_r": {
+        "label": "Red",
+        "tooltip_short": "The curve of the Red channel only.",
+        "tooltip_long": "Up adds red, down shifts toward cyan. When to use: Warm or cool only the lights or only the darks. Typical values: Move points by ±5–15. Watch out: Skin turns harsh red easily; check it after each change.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_g": {
+        "label": "Green",
+        "tooltip_short": "The curve of the Green channel only.",
+        "tooltip_long": "Up adds green, down shifts toward magenta. When to use: Remove a green cast from lamps or build a film tone. Typical values: Move points by ±3–10. Watch out: The eye is very sensitive to this channel; go in small steps.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "channel_b": {
+        "label": "Blue",
+        "tooltip_short": "The curve of the Blue channel only.",
+        "tooltip_long": "Up adds blue, down shifts toward yellow. When to use: Lift the darks for a Korean tone, lower the lights for golden sun. Typical values: Move points by ±5–15. Watch out: Large moves make skin pale blue or yellow.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "add_point": {
+        "label": "Add point",
+        "tooltip_short": "Adds a point between the selected one and the next. Key: Insert",
+        "tooltip_long": "Splits the segment after the selected point in half. When to use: You need another point to bend the curve without the mouse. Typical values: 3–5 points are enough for most photos. Watch out: Each channel holds up to 16 points; press Delete to remove one.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "max_points": {
+        "label": "Up to 16 points per channel",
+        "tooltip_short": "All 16 points are in use; remove one to add another.",
+        "tooltip_long": "The curve takes no more points. When to use: Shown when you add a 17th point. Typical values: 3–5 points. Watch out: Double-click a point or press Delete to remove it.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
+      "point_valuetext": {
+        "label": "Point {i}: in {x}, out {y}",
+        "tooltip_short": "Position of the point on the 0–255 scale.",
+        "tooltip_long": "Shows the original level and the level after the curve. When to use: Put a point on an exact level. Typical values: 0 is black, 128 is mid grey, 255 is white. Watch out: An out value above the in value means that tone gets brighter.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
       }
     },
     "hsl": {
@@ -518,6 +560,24 @@
         "tooltip_short": "Sharpest option for Fujifilm X-Trans sensors with clean fine detail.",
         "tooltip_long": "Three-pass Markesteijn algorithm for Fujifilm X-Trans sensors, delivering the best sharpness and false-colour suppression on foliage, hair, and architecture. When to use: Fujifilm photos needing maximum quality for print or 100% inspection. Typical values: Final X-Trans exports. Watch out: Uses more GPU time and memory than 1-pass.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "view_100": {
+        "label": "View 100%",
+        "tooltip_short": "Zooms to 100% to judge sharpness and noise.",
+        "tooltip_long": "Sets the viewer to 100% (one image pixel per screen pixel). When to use: Before adjusting sharpening or noise reduction. Typical values: Check eyes, hair and shadows. Watch out: Detail effects are hard to see at Fit.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "denoise_luma_detail": {
+        "label": "Noise reduction – Detail",
+        "tooltip_short": "Keeps fine detail while reducing luminance noise.",
+        "tooltip_long": "Sets the threshold that separates detail from grain. When to use: The photo looks soft after luminance noise reduction. Typical values: Default 50; 60–70 for hair and fabric. Watch out: Too high leaves grain.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "ai_denoise_strength": {
+        "label": "AI denoise strength",
+        "tooltip_short": "How strongly AI noise removal is applied.",
+        "tooltip_long": "Adjusts the strength of the AI denoise model. When to use: After turning AI denoise on. Typical values: 30–60. Watch out: Too high can erase skin texture.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       }
     },
     "optics": {
@@ -724,6 +784,36 @@
         "tooltip_short": "Compare the original with the edited photo. Shortcut: \\",
         "tooltip_long": "Shows the original beside the edit (split, side-by-side or press-and-hold). When to use: After every few steps to make sure you have not gone too far. Typical values: Hold the \\ key to peek at the original, release to return. Watch out: Eyes adapt to colour fast; rest a few seconds and compare again.",
         "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "split": {
+        "label": "Split view",
+        "tooltip_short": "Compare before and after across a divider. Key: Y",
+        "tooltip_long": "Shows the earlier version on one side of the divider and the edit on the other. When to use: To compare directly on the same area. Typical values: Put the divider through the middle of the face. Watch out: It only changes the view, not the photo.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "side_by_side": {
+        "label": "Side by side",
+        "tooltip_short": "Show before and after in two panes.",
+        "tooltip_long": "Splits the workspace into two equal panes that zoom and pan together. When to use: To see both versions whole. Typical values: Judging overall tone and colour. Watch out: Each pane is smaller, so zoom in to inspect detail.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "divider": {
+        "label": "Before/after divider",
+        "tooltip_short": "Drag or use the arrow keys to move the divider.",
+        "tooltip_long": "The boundary between the earlier version and the edit. When to use: To sweep across areas while comparing. Typical values: Arrow keys move 1%, with Shift 10%. Watch out: Focus the divider before using the keys.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "orientation": {
+        "label": "Change split direction",
+        "tooltip_short": "Switch between vertical and horizontal split. Key: Shift+Y",
+        "tooltip_long": "Changes the direction of the divider or how the two panes are stacked. When to use: For landscape photos or areas laid out horizontally. Typical values: Vertical split for portraits. Watch out: It does not change the photo.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "base": {
+        "label": "Compare against",
+        "tooltip_short": "Compare with the original or the pre-retouch photo.",
+        "tooltip_long": "Chooses what the earlier pane shows. When to use: While retouching, to see only what retouching changed. Typical values: Before retouch for skin work, Original to judge everything. Watch out: The earlier pane keeps your crop and rotation.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
       }
     },
     "histogram": {
@@ -824,6 +914,12 @@
         "tooltip_short": "Running tasks and their progress.",
         "tooltip_long": "Counts background work such as exporting or folder scanning, with the progress of the latest update. When to use: While waiting for a batch export. Typical values: 0 when the app is idle. Watch out: Closing the app before a task ends may leave it unfinished.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "ai": {
+        "label": "AI status",
+        "tooltip_short": "The device running AI, and model download progress.",
+        "tooltip_long": "What it does: shows whether AI runs on the GPU or the CPU. When to check: AI is slower than usual. Effect: the CPU is slower than the GPU. Note: if the GPU failed, use Retry GPU in Settings.",
+        "guide_anchor": "13-ai-va-quyen-rieng-tu#chon-gpu-cho-ai"
       }
     },
     "panel": {
@@ -1351,20 +1447,56 @@
     "file": {
       "format": {
         "label": "Format",
-        "tooltip_short": "Choose JPEG, PNG, TIFF, WebP...",
-        "tooltip_long": "The output file format. When to use: JPEG for clients; TIFF for print; WebP for web. Typical values: JPEG for 90% of cases. Watch out: PNG is large; TIFF is very heavy.",
+        "tooltip_short": "Choose JPEG, TIFF or PNG.",
+        "tooltip_long": "The output file format. When to use: JPEG for clients and web; TIFF for print; PNG for photos with text or graphics. Typical values: JPEG for 90% of cases. Watch out: PNG is large; TIFF is very heavy.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       },
       "quality": {
         "label": "Quality",
-        "tooltip_short": "Drag 0–100 to balance size and quality.",
-        "tooltip_long": "JPEG/WebP compression level. When to use: Client delivery or posting online. Typical values: Client 90–95; web 80–85. Watch out: Below 70 shows artifacts.",
+        "tooltip_short": "Drag 1–100 to balance size and quality.",
+        "tooltip_long": "JPEG compression level. When to use: Client delivery or posting online. Typical values: Client 90–95; web 80–85. Watch out: Below 70 shows artifacts.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       },
       "naming": {
         "label": "File naming",
         "tooltip_short": "Name exported files by template.",
         "tooltip_long": "Output file name pattern. When to use: Delivering to clients. Typical values: '{'name'}'_'{'seq:3'}'. Watch out: Avoid special characters.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "subsampling": {
+        "label": "Chroma subsampling",
+        "tooltip_short": "JPEG colour detail. Leave on Auto if unsure.",
+        "tooltip_long": "Sets how much colour detail JPEG keeps. When to use: Photos with text or saturated reds need 4:4:4. Typical values: Auto (4:4:4 from quality 90, 4:2:0 below). Watch out: 4:2:0 makes smaller files but softer colour edges.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "progressive": {
+        "label": "Progressive JPEG",
+        "tooltip_short": "The photo appears blurry first, then sharpens on the web.",
+        "tooltip_long": "Stores the JPEG in several passes. When to use: Photos for your own website. Typical values: Off for clients and print. Watch out: Some older printers and photo frames cannot read it.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "bit_depth": {
+        "label": "Bit depth",
+        "tooltip_short": "Use 16-bit for further editing, 8-bit for viewing or print.",
+        "tooltip_long": "Tonal levels stored per colour channel. When to use: 16-bit if you will keep editing in another app. Typical values: 16-bit for TIFF, 8-bit for PNG. Watch out: 16-bit at least doubles the file size.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "compression": {
+        "label": "TIFF compression",
+        "tooltip_short": "Lossless compression for smaller TIFF files.",
+        "tooltip_long": "How the TIFF is compressed, with no quality loss. When to use: Saving disk space. Typical values: LZW, readable by most software. Watch out: If the print lab cannot open the file, choose None.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "destination": {
+        "label": "Save to",
+        "tooltip_short": "Choose where exported files are saved.",
+        "tooltip_long": "The folder for exported files. When to use: Every export. Typical values: A subfolder next to the original, such as Web or Print. Watch out: You need write permission and enough free space.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "overwrite": {
+        "label": "If the name exists",
+        "tooltip_short": "Choose what happens when a file has the same name.",
+        "tooltip_long": "Decides what to do when the folder already has a file with that name. When to use: Exporting to the same folder again. Typical values: Rename, which adds -1, -2. Watch out: An existing file is replaced only after you choose so in the prompt.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
@@ -1380,13 +1512,37 @@
         "tooltip_short": "Adds sharpening suited to screen or print.",
         "tooltip_long": "Sharpens after resizing. When to use: Photos shrunk for social posting. Typical values: Screen: Low/Standard; matte paper: High. Watch out: Double sharpening creates halos.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "allow_upscale": {
+        "label": "Allow upscaling",
+        "tooltip_short": "Let the output be larger than the original.",
+        "tooltip_long": "Enlarges small photos to the size you entered. When to use: The recipient requires a minimum size. Typical values: Off. Watch out: Upscaling adds no detail, so the photo looks softer.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "dpi": {
+        "label": "Print resolution (DPI)",
+        "tooltip_short": "Dots per inch for print; does not change pixels.",
+        "tooltip_long": "Writes the print resolution to the file. When to use: The print lab asks for a DPI value. Typical values: 300 for print, 72 for web. Watch out: It does not change the number of pixels.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "sharpen_amount": {
+        "label": "Sharpening amount",
+        "tooltip_short": "Choose how strong output sharpening is.",
+        "tooltip_long": "Strength of the output sharpening step. When to use: Exports look soft or harsh. Typical values: Standard. Watch out: High can make noise more visible.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
     "color": {
       "space": {
         "label": "Colour space",
-        "tooltip_short": "Use sRGB for web; Adobe RGB / ProPhoto for print.",
+        "tooltip_short": "Use sRGB for web; Adobe RGB for print.",
         "tooltip_long": "The colour profile embedded in the file. When to use: Every export. Typical values: sRGB for clients and social. Watch out: Exporting Adobe RGB for web makes colours dull.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "embed_icc": {
+        "label": "Embed colour profile",
+        "tooltip_short": "Adds the ICC profile so other devices show true colour.",
+        "tooltip_long": "Attaches the colour profile to the exported file. When to use: Every export. Typical values: On. Watch out: Without it, Adobe RGB or Display P3 photos show wrong colours in most software.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
@@ -1418,6 +1574,36 @@
         "tooltip_short": "Print export: 300 dpi, high quality, wide colour.",
         "tooltip_long": "Ready-made settings for printing. When to use: Album prints and enlargements. Typical values: 300 dpi, JPEG 95 or TIFF. Watch out: Check the lab's printer profile.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "zalo": {
+        "label": "Zalo export preset",
+        "tooltip_short": "Export for Zalo: sRGB, 2560px, JPEG 85.",
+        "tooltip_long": "Ready-made settings for sending photos on Zalo. When to use: Sending previews to clients. Typical values: 2560px, sRGB, JPEG 85. Watch out: Zalo may compress photos again; send as a file to keep quality.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "facebook": {
+        "label": "Facebook export preset",
+        "tooltip_short": "Export for Facebook: sRGB, 2048px, JPEG 85.",
+        "tooltip_long": "Ready-made settings for Facebook. When to use: Posts and albums. Typical values: 2048px, sRGB, JPEG 85. Watch out: Only copyright metadata is kept.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "instagram": {
+        "label": "Instagram export preset",
+        "tooltip_short": "Export for Instagram: fits 1080 × 1350, JPEG 90.",
+        "tooltip_long": "Ready-made settings for Instagram. When to use: 4:5 portrait posts. Typical values: 1080 × 1350, sRGB, JPEG 90. Watch out: The preset does not crop; crop to 4:5 before exporting.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "save": {
+        "label": "Save export preset",
+        "tooltip_short": "Save the current settings for reuse.",
+        "tooltip_long": "Saves all export settings as your own preset. When to use: You often export the same way. Typical values: A short name such as client-delivery. Watch out: The same name replaces your earlier preset.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "manage": {
+        "label": "Export preset",
+        "tooltip_short": "Pick a set of export settings, or delete your own.",
+        "tooltip_long": "Fills in all export settings at once. When to use: Exporting for web, print or social media. Typical values: Web for posting, Print for the lab. Watch out: Built-in presets cannot be deleted.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     },
     "action": {
@@ -1425,6 +1611,12 @@
         "label": "Export",
         "tooltip_short": "Opens export to write the edited photo to a new file.",
         "tooltip_long": "Starts exporting the edited photo to a new file. When to use: When editing is done and you need to send, post or print. Typical values: JPEG quality 90 for the web. Watch out: Check size and colour space before exporting.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      },
+      "cancel": {
+        "label": "Cancel export",
+        "tooltip_short": "Stop exporting. Finished files are kept.",
+        "tooltip_long": "Stops the running export. When to use: You notice a wrong setting. Typical values: Cancel, fix the setting and export again. Watch out: The photo in progress is dropped; finished files stay.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
       }
     }
@@ -1524,7 +1716,14 @@
         "size": "Size: {size}",
         "download": "Download",
         "cancel": "Cancel",
-        "import_offline": "Import from offline pack"
+        "import_offline": "Import from offline pack",
+        "license_code": "Code license",
+        "license_weights": "Weights license",
+        "license_dataset": "Dataset license"
+      },
+      "purge_face_data": {
+        "title": "Delete face data?",
+        "body": "Analysis data stored by AI will be deleted. Original photos and edits are kept."
       }
     },
     "toast": {
@@ -1534,7 +1733,10 @@
       "preset_applied": "Preset {name} applied.",
       "undo": "Undone.",
       "export_done": "Export complete.",
-      "language_changed": "Language changed."
+      "language_changed": "Language changed.",
+      "ai_cpu_fallback": "AI is running on the CPU (slower) because the GPU failed.",
+      "ai_health_reset": "AI will try the GPU again on its next run.",
+      "ai_face_data_purged": "Analysis data deleted ({size})."
     },
     "warning": {
       "highlights_clipped": "Highlights are clipped and hard to recover. Try lowering Exposure or Highlights.",
@@ -1597,7 +1799,8 @@
       "masks": {
         "title": "No masks yet",
         "body": "Choose a mask type to edit specific areas."
-      }
+      },
+      "no_lens_profile": "No profile for this lens."
     },
     "settings": {
       "title": "Settings",
@@ -1659,7 +1862,27 @@
           "tooltip_short": "Turn off all network access; use only models imported from an offline pack.",
           "tooltip_long": "What it does: the app makes no network calls, including model downloads. When to turn on: the PC has no Internet or needs stronger security. Effect: models must be imported from an offline pack. Note: features that need a missing model will report an error.",
           "guide_anchor": "13-ai-va-quyen-rieng-tu#che-do-ngoai-tuyen"
+        },
+        "retry_gpu": {
+          "label": "Retry GPU",
+          "tooltip_short": "Forget past GPU failures so AI tries the graphics card again.",
+          "tooltip_long": "What it does: forgets GPU setups that failed before. When to use: after a driver update. Effect: the next AI run tests the GPU again. Note: if the GPU still fails, AI runs on the CPU.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#chon-gpu-cho-ai"
+        },
+        "purge_face_data": {
+          "label": "Delete face data",
+          "tooltip_short": "Delete the face analysis data that AI stored on this PC.",
+          "tooltip_long": "What it does: deletes the cached AI results on this PC. When to use: on a shared PC or to free disk space. Effect: AI analyses again when needed. Note: originals and edits are not deleted.",
+          "guide_anchor": "13-ai-va-quyen-rieng-tu#mo-hinh-ai"
         }
+      },
+      "ai_provider": {
+        "auto": "Auto",
+        "gpu": "GPU",
+        "cpu": "CPU"
+      },
+      "ai_adapter": {
+        "follow_pipeline": "Auto (same GPU as rendering)"
       }
     },
     "tooltip": {
@@ -1815,6 +2038,116 @@
         "tooltip_short": "Export edited photos as JPEG, PNG or TIFF.",
         "tooltip_long": "Opens the export settings. When to use: When editing is done and you need to share or print. Typical values: JPEG quality 90, long edge 2048 px for web. Watch out: Originals are never overwritten.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#xuat-anh"
+      }
+    },
+    "export": {
+      "dialog": {
+        "estimate": "Estimate: {size}, about {time}",
+        "estimate_none": "No estimate yet",
+        "first_name_preview": "First file: {name}",
+        "n_images": "{count, plural, =0 {No photo open} one {# photo} other {# photos}}",
+        "folder": "Folder path",
+        "subfolder": "Subfolder name",
+        "preset_none": "Custom",
+        "preset_name": "New preset name"
+      },
+      "section": {
+        "format": "File",
+        "size": "Size and sharpening",
+        "meta": "Attached information",
+        "destination": "Location and file name"
+      },
+      "format": {
+        "jpeg": "JPEG",
+        "tiff": "TIFF",
+        "png": "PNG",
+        "avif": "AVIF"
+      },
+      "color_space": {
+        "srgb": "sRGB",
+        "display_p3": "Display P3",
+        "adobe_rgb": "Adobe RGB",
+        "rec2020": "Rec. 2020"
+      },
+      "subsampling": {
+        "auto": "Auto",
+        "s444": "4:4:4",
+        "s422": "4:2:2",
+        "s420": "4:2:0"
+      },
+      "bits": {
+        "b8": "8-bit",
+        "b16": "16-bit"
+      },
+      "compression": {
+        "none": "None",
+        "lzw": "LZW",
+        "deflate": "Deflate"
+      },
+      "meta_policy": {
+        "all": "Keep everything",
+        "all_except_gps": "Keep everything except GPS",
+        "copyright_only": "Copyright only",
+        "none": "Remove all"
+      },
+      "size_mode": {
+        "none": "Original size",
+        "long_edge": "Long edge",
+        "short_edge": "Short edge",
+        "width_height": "Fit width × height",
+        "percent": "Percent",
+        "megapixels": "Megapixels"
+      },
+      "size_value": {
+        "px": "Pixels",
+        "w": "Width (px)",
+        "h": "Height (px)",
+        "pct": "Scale (%)",
+        "mp": "Megapixels"
+      },
+      "sharpen_for": {
+        "none": "None",
+        "screen": "Screen",
+        "matte": "Matte paper",
+        "glossy": "Glossy paper"
+      },
+      "sharpen_amount": {
+        "low": "Low",
+        "standard": "Standard",
+        "high": "High"
+      },
+      "destination": {
+        "same_as_source": "Next to the original",
+        "subfolder": "Subfolder next to the original",
+        "folder": "Another folder"
+      },
+      "conflict": {
+        "title": "A file with this name exists. What do you want to do?",
+        "body": "{name} is already in the folder.",
+        "rename": "Rename",
+        "skip": "Skip",
+        "overwrite": "Overwrite",
+        "ask": "Ask me",
+        "apply_all": "Apply to all"
+      },
+      "disk": {
+        "low_space_warning": "The disk may be too small: about {need} needed, {free} free.",
+        "full_title": "Could not write the exported file",
+        "retry": "Try again",
+        "change_folder": "Change folder"
+      },
+      "summary": {
+        "done": "Export finished.",
+        "ok": "{count, plural, one {# photo exported} other {# photos exported}}",
+        "skipped": "{count, plural, one {# photo skipped} other {# photos skipped}}",
+        "failed": "{count, plural, one {# photo failed} other {# photos failed}}"
+      }
+    },
+    "compare": {
+      "label": {
+        "before": "Before",
+        "after": "After",
+        "before_retouch": "Before retouch"
       }
     }
   }

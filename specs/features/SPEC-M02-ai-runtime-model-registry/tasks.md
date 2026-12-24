@@ -127,8 +127,8 @@ flowchart LR
 - **Mô tả:** Fetcher HTTPS allowlist `{MODELS_HOST}` = `models.<domain>` từ `config/<env>.toml` (DEC-141), proxy, timeout; commands theo bảng (hủy qua `job_cancel` chung); `job://progress{kind:'download', current: modelId}`; Air-gapped → `E_NETWORK_OFF`; import `.lrmodels` (zip-slip, ≤ 1 GB, kiểm theo lock).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-AIRT-003 (luồng ensure→required→download→ready, terminal 1 lần), TC-INT-AIRT-004/005 (mock CDN `wiremock`), TC-INT-AIRT-006 (Air-gapped 0 kết nối; gói lạ bị từ chối; zip-slip)
-- **DoD:** [ ] `gen-contracts` diff = 0 · [ ] không thêm permission Tauri `http`/`fs` rộng
-- **Trạng thái:** Todo
+- **DoD:** [x] `gen-contracts` diff = 0 · [x] không thêm permission Tauri `http`/`fs` rộng
+- **Trạng thái:** Done (PR #340)
 
 ## T-M02-12 — UI: dialog tải model, Cài đặt AI, trạng thái/toast fallback (Svelte)
 - **Refs:** REQ-M02-06, REQ-M02-13, REQ-M02-22, AC-M02-04, spec §6
@@ -138,7 +138,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** Vitest + Testing Library: không gọi `ai_model_download` trước khi bấm Tải; focus trap; key i18n tồn tại (TC-UNIT-AIRT-008)
 - **DoD:** [ ] không chuỗi hardcode · [ ] tooltip 4 trường mỗi control · [ ] tương phản AA
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #358)
+- **Tồn đọng:** 3 component chưa được gắn vào app shell (chưa có trang Cài đặt/kho settings U09, chưa có plugin dialog cho `pickFile`); tooltip nút của dialog chỉ có `data-help-key`; toast fallback chưa có link guide (tooltip badge có). `ai.adapter` đang dùng `luidHash`, đổi sau khi khởi động lại Windows — cần id ổn định (CHG-0037).
 
 ## T-M02-13 — i18n vi/en + tooltip + mục sổ hướng dẫn "AI & quyền riêng tư"
 - **Refs:** spec §6, Constitution 5–6, DEC-007, DEC-010, DEC-011
@@ -169,7 +170,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust; ký/khóa: human (QA/Release)
 - **Test trước:** TC-INT-AIRT-011 (đổi 1 trọng số → fail)
 - **DoD:** [ ] `python -I`, `--require-hashes` · [ ] không secret trong log · [ ] dữ liệu RESTRICTED không lên CI công khai
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #356)
 
 ## T-M02-16 — Perf & E2E ma trận GPU + tổng hợp verification
 - **Refs:** spec §5, AC-M02-04, AC-M02-06, AC-M02-09, BLK-007

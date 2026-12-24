@@ -15,16 +15,10 @@ use literaw_core::nodes::hsl::bands::{BandCenters, HSL_CONSTS};
 use literaw_core::nodes::hsl::{HslParamsGpu, HslResolved, hsl_apply};
 use literaw_core::ops::skin::SKIN_BAND_V1;
 use literaw_core::ops::vibsat::{VIBSAT_CONSTS_V1, apply};
+use literaw_gpu::megapass::{MEGA_WGSL, MegaPass};
 use naga::valid::{Capabilities, ValidationFlags, Validator};
 use wgpu::util::DeviceExt;
 
-const MEGA_WGSL: &str = concat!(
-    include_str!("../shaders/color/common.wgsl"),
-    include_str!("../shaders/color/vibsat.wgsl"),
-    include_str!("../shaders/color/oklab.wgsl"),
-    include_str!("../shaders/color/hsl.wgsl"),
-    include_str!("../shaders/color/color_mega.wgsl"),
-);
 /// Bề rộng không chia hết cho workgroup 16.
 const W: u32 = 100;
 const F16_MAX: f32 = 65504.0;
@@ -154,118 +148,57 @@ fn cpu_px(work: &OklabWork, centers: &BandCenters, p: &HslResolved, c: &[f32; 4]
 struct Mega {
     device: wgpu::Device,
     queue: wgpu::Queue,
-    module: wgpu::ShaderModule,
-    store: wgpu::TextureFormat,
+    host: MegaPass,
 }
 
 impl Mega {
     /// `store`: `Rgba16Float` như pipeline; `Rgba32Float` để đo riêng sai số phép tính.
     fn new(store: wgpu::TextureFormat) -> Option<Self> {
         let (device, queue) = gpu()?;
-        let mut src = MEGA_WGSL.to_owned();
-        if store == wgpu::TextureFormat::Rgba32Float {
-            src = src.replace("<rgba16float, write>", "<rgba32float, write>");
-        }
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("color_mega"),
-            source: wgpu::ShaderSource::Wgsl(src.into()),
-        });
+        let host = MegaPass::new(&device, &queue, store);
         Some(Self {
             device,
             queue,
-            module,
-            store,
+            host,
         })
     }
 
     /// Chạy lần lượt các pass `(HAS_VIBSAT, HAS_HSL)`; texture trung gian và texture ra là `store`.
-    fn run(&self, px: &[[f32; 4]], p: &HslParamsGpu, passes: &[(bool, bool)]) -> Vec<f32> {
+    fn run(&mut self, px: &[[f32; 4]], p: &HslParamsGpu, passes: &[(bool, bool)]) -> Vec<f32> {
         let device = &self.device;
-        let size = wgpu::Extent3d {
-            width: W,
-            height: px.len() as u32 / W,
-            depth_or_array_layers: 1,
-        };
-        let desc = wgpu::TextureDescriptor {
-            label: None,
-            size,
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            // f32 giữ nguyên bit đầu vào giữa CPU và GPU.
-            format: wgpu::TextureFormat::Rgba32Float,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        };
         let mut tex = device.create_texture_with_data(
             &self.queue,
-            &desc,
+            &wgpu::TextureDescriptor {
+                label: None,
+                size: wgpu::Extent3d {
+                    width: W,
+                    height: px.len() as u32 / W,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                // f32 giữ nguyên bit đầu vào giữa CPU và GPU.
+                format: wgpu::TextureFormat::Rgba32Float,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            },
             wgpu::util::TextureDataOrder::LayerMajor,
             bytemuck::cast_slice(px),
         );
-        let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: None,
-            contents: bytemuck::bytes_of(p),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
         let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         for &(vibsat, hsl) in passes {
-            let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-                label: Some("color_mega"),
-                layout: None,
-                module: &self.module,
-                entry_point: Some("color_mega"),
-                compilation_options: wgpu::PipelineCompilationOptions {
-                    constants: &[
-                        ("HAS_VIBSAT", f64::from(u8::from(vibsat))),
-                        ("HAS_HSL", f64::from(u8::from(hsl))),
-                    ],
-                    ..Default::default()
-                },
-                cache: None,
-            });
-            let out = device.create_texture(&wgpu::TextureDescriptor {
-                format: self.store,
-                usage: wgpu::TextureUsages::STORAGE_BINDING
-                    | wgpu::TextureUsages::TEXTURE_BINDING
-                    | wgpu::TextureUsages::COPY_SRC,
-                ..desc
-            });
-            let [src_view, dst_view] =
-                [&tex, &out].map(|t| t.create_view(&wgpu::TextureViewDescriptor::default()));
-            let io = device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: None,
-                layout: &pipeline.get_bind_group_layout(0),
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: wgpu::BindingResource::TextureView(&src_view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::TextureView(&dst_view),
-                    },
-                ],
-            });
-            let params = device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: None,
-                layout: &pipeline.get_bind_group_layout(1),
-                entries: &[wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: uniform.as_entire_binding(),
-                }],
-            });
-            let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
-            pass.set_pipeline(&pipeline);
-            pass.set_bind_group(0, &io, &[]);
-            pass.set_bind_group(1, &params, &[]);
-            pass.dispatch_workgroups(size.width.div_ceil(16), size.height.div_ceil(16), 1);
-            drop(pass);
-            tex = out;
+            let mut p = *p;
+            p.consts[2] = f32::from(u8::from(hsl));
+            p.consts[3] = f32::from(u8::from(vibsat));
+            let hsl = bytemuck::cast_ref(&p);
+            tex = self
+                .host
+                .encode(device, &mut enc, &tex, None, Some(hsl), None);
         }
         self.queue.submit([enc.finish()]);
-        if self.store == wgpu::TextureFormat::Rgba32Float {
+        if tex.format() == wgpu::TextureFormat::Rgba32Float {
             readback(device, &self.queue, &tex)
         } else {
             read_f16(device, &self.queue, &tex)
@@ -285,7 +218,7 @@ fn delta_e(mt: &Mt0, a: &[f32], b: &[f32], stride_b: usize, mask: Option<&[bool]
 // TC-INT-PIPE-004 (phần HSL), AC-P07-13: MT-1 mean ≤ 0,1, p95 ≤ 0,5, max ≤ 1,0
 #[test]
 fn n11_gpu_matches_cpu() {
-    let Some(mega) = Mega::new(wgpu::TextureFormat::Rgba16Float) else {
+    let Some(mut mega) = Mega::new(wgpu::TextureFormat::Rgba16Float) else {
         eprintln!("SKIP n11_gpu_matches_cpu: không có adapter wgpu");
         return;
     };
@@ -322,7 +255,7 @@ fn fused_matches_unfused() {
         wgpu::TextureFormat::Rgba32Float,
         wgpu::TextureFormat::Rgba16Float,
     ] {
-        let Some(mega) = Mega::new(store) else {
+        let Some(mut mega) = Mega::new(store) else {
             eprintln!("SKIP fused_matches_unfused: không có adapter wgpu");
             return;
         };
@@ -348,7 +281,7 @@ fn fused_matches_unfused() {
 // TC-INT-PIPE-019 (GPU), AC-P07-11: NaN/±Inf coi = 0; ±2¹⁶, laser, subnormal ⇒ đầu ra hữu hạn
 #[test]
 fn stress_inputs_stay_finite() {
-    let Some(mega) = Mega::new(wgpu::TextureFormat::Rgba16Float) else {
+    let Some(mut mega) = Mega::new(wgpu::TextureFormat::Rgba16Float) else {
         eprintln!("SKIP stress_inputs_stay_finite: không có adapter wgpu");
         return;
     };
@@ -392,7 +325,7 @@ fn stress_inputs_stay_finite() {
 // REQ-P07-04: chỉ HSL, C ≤ gate_lo ⇒ giữ nguyên bit (đầu vào biểu diễn đúng bằng binary16)
 #[test]
 fn hsl_keeps_neutrals_bit_exact() {
-    let Some(mega) = Mega::new(wgpu::TextureFormat::Rgba16Float) else {
+    let Some(mut mega) = Mega::new(wgpu::TextureFormat::Rgba16Float) else {
         eprintln!("SKIP hsl_keeps_neutrals_bit_exact: không có adapter wgpu");
         return;
     };

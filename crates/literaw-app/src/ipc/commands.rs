@@ -4,9 +4,12 @@ use super::error::{ErrorCode, IpcError};
 use super::guard::ipc_guard_with_request;
 use super::jobs::{JobId, JobRegistry};
 use super::look;
+use super::version::SessionRegistry;
+use crate::export::estimate::{self, EstimateSamples, ExportEstimate, PreviewName};
 use crate::export::presets::{self, PresetEntry};
 use literaw_core::library::luts::LutLibrary;
 use literaw_core::memory::{AtomicLedger, Category, LedgerSnapshot, MemoryLedger};
+use literaw_io::export::ExportSettings;
 use literaw_io::lut::{LutInputSpace, LutRecord};
 use serde::Serialize;
 use specta::Type;
@@ -127,6 +130,42 @@ pub fn exp_preset_delete(id: String) -> Result<(), IpcError> {
     presets::delete(&preset_dir()?, &id)
 }
 
+/// Size and time of exporting `image_ids` with `settings` (REQ-P12-26).
+///
+/// # Errors
+/// `E_INVALID_ARG{path, reason}` for bad settings; `E_INVALID_STATE` if no image has a render yet.
+#[tauri::command]
+pub async fn exp_estimate(
+    samples: tauri::State<'_, EstimateSamples>,
+    image_ids: Vec<String>,
+    settings: ExportSettings,
+) -> Result<ExportEstimate, IpcError> {
+    let picked = samples.pick(&image_ids)?;
+    blocking(move || estimate::estimate(&picked, image_ids.len(), &settings)).await
+}
+
+/// Name of the file `image_id` would be exported to (REQ-P12-25). Creates nothing.
+///
+/// shortcut: finds images with an open session only; ask the library index too once it is a Tauri
+/// state (SPEC-U02).
+///
+/// # Errors
+/// `E_NOT_FOUND` if the image is not open; `E_INVALID_ARG{path, reason}` for bad settings.
+#[tauri::command]
+pub async fn exp_preview_name(
+    sessions: tauri::State<'_, SessionRegistry>,
+    image_id: String,
+    settings: ExportSettings,
+) -> Result<PreviewName, IpcError> {
+    let image = sessions
+        .briefs()
+        .iter()
+        .filter(|b| b.image_id == image_id)
+        .find_map(|b| Some(sessions.get(&b.session_id).ok()?.image_path()?.to_owned()))
+        .ok_or_else(|| IpcError::new(ErrorCode::NotFound))?;
+    blocking(move || estimate::preview_name(&image, &settings)).await
+}
+
 /// Imports a `.cube` file into the LUT library (SPEC-P08 REQ-P08-13). Runs on a worker thread.
 ///
 /// # Errors
@@ -204,8 +243,8 @@ pub async fn look_export_cube(id: String, path: String) -> Result<(), IpcError> 
     blocking(move || look::export_cube(&lut_library()?, &id, Path::new(&path))).await
 }
 
-/// Runs a blocking LUT task off the UI thread (Hiến chương 3.4).
-async fn blocking<T: Send + 'static>(
+/// Runs a blocking task off the UI thread (Hiến chương 3.4).
+pub(super) async fn blocking<T: Send + 'static>(
     f: impl FnOnce() -> Result<T, IpcError> + Send + 'static,
 ) -> Result<T, IpcError> {
     tauri::async_runtime::spawn_blocking(f)

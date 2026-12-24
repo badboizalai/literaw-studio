@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ai-model-ensure"
+description = "Enables the ai_model_ensure command without any pre-configured scope."
+commands.allow = ["ai_model_ensure"]
+
+[[permission]]
+identifier = "deny-ai-model-ensure"
+description = "Denies the ai_model_ensure command without any pre-configured scope."
+commands.deny = ["ai_model_ensure"]
