@@ -14,14 +14,14 @@ date:
 | AC-P07-03 | REQ-P07-04, -06, -07 | TC-UNIT-HSL-002 | Đạt (CPU) | `cargo test -p literaw-core --lib hsl` (T-P07-03) |
 | AC-P07-04 | REQ-P07-05 | TC-UNIT-HSL-003 | Đạt (CPU) | `cargo test -p literaw-core --lib hsl` (T-P07-03) |
 | AC-P07-05 | REQ-P07-08 | TC-UNIT-CURVE-011, TC-INT-HSL-001 | Một phần: TC-UNIT-CURVE-011 đạt (N11 mặc định bit-identical); TC-INT-HSL-001 phần N12 đạt (CPU: mặc định và chỉ blending/balance ⇒ skipped, bit-identical); TC-INT-HSL-001 phần pipeline/fused vs unfused chờ Mega-Pass | `cargo test -p literaw-core --lib nodes::hsl::node` (T-P07-04); `cargo test -p literaw-core --lib nodes::grading::node` (T-P07-08) |
-| AC-P07-06 | REQ-P07-09 | TC-UNIT-CURVE-010, TC-GOLD-HSL-001 | Một phần: TC-UNIT-CURVE-010 pass; TC-GOLD-HSL-001 chưa chạy | `cargo test -p literaw-core --lib hsl` (T-P07-02) |
+| AC-P07-06 | REQ-P07-09 | TC-UNIT-CURVE-010, TC-GOLD-HSL-001 | Đạt (tổng hợp): TC-UNIT-CURVE-010 pass; TC-GOLD-HSL-001 đạt trên G1 (Cam H ±100 giữ hue ≥ Vàng ΔE00 < 0,5) và G3 tổng hợp (Cam S −20/L +10: nền lục/lam ΔE00 < 0,5, `skin_shift` ΔH 0,17° / ΔC 2,59 / ΔE00 p95 2,94; chỉ Lục/Lam: ΔH 0° / ΔC 0); G3 RAW thực chưa có | `cargo test -p literaw-core --lib hsl` (T-P07-02); `cargo test -p literaw-testkit --test hsl_grading` (T-P07-13) |
 | AC-P07-07 | REQ-P07-10, -11 | TC-INT-HSL-002, TC-UNIT-HSL-004 | Một phần: TC-INT-HSL-002 đạt trên patch da tổng hợp (chưa có G3 và pipeline publish N08); TC-UNIT-HSL-004 đạt (T-P07-11) | `cargo test -p literaw-app --test color_sample_ipc` (T-P07-10); `cargo test -p literaw-core nodes::hsl::tat` (T-P07-11) |
 | AC-P07-08 | REQ-P07-12 | TC-UNIT-CURVE-013 | Đạt (CPU) | `cargo test -p literaw-core --lib grading` (T-P07-06) |
 | AC-P07-09 | REQ-P07-13 | TC-UNIT-CG-001 | Đạt (CPU, xám tổng hợp): hướng tint ± 0,5°, bất biến phơi sáng, Global đều mọi L | `cargo test -p literaw-core --lib grading` (T-P07-07) |
 | AC-P07-10 | REQ-P07-14 | TC-UNIT-CG-002, TC-GOLD-CG-001 | Một phần: TC-UNIT-CG-002 đạt (CPU), độ dốc nhỏ nhất ở các góc 0,384 (≥ 0,25, τ_min 0,22 theo CHG-0048); TC-GOLD-CG-001 đạt (GPU, ramp xám 16-bit, blending 0, l = ±100: max ΔL* 0,024 đo sau DRT MT-1, chưa qua N18; llvmpipe) | `cargo test -p literaw-core --lib grading` (T-P07-07); `cargo test -p literaw-gpu --test grading_parity` (T-P07-09) |
 | AC-P07-11 | REQ-P07-15 | TC-INT-PIPE-019 | Một phần: N11 CPU và GPU hữu hạn với NaN/±Inf/±2¹⁶/laser; N12 CPU và GPU hữu hạn với NaN/±Inf/±2¹⁶ | `cargo test -p literaw-gpu --test grading_parity` (T-P07-09); `cargo test -p literaw-core --lib nodes::hsl::node` (T-P07-04); `cargo test -p literaw-core --lib nodes::grading::node` (T-P07-08); `cargo test -p literaw-gpu --test hsl_parity` (T-P07-05) |
 | AC-P07-12 | REQ-P07-16 | TC-UNIT-HSL-005 | Đạt (CPU: số và wheel) | `cargo test -p literaw-core --lib nodes::grading::lerp` (T-P07-12) |
-| AC-P07-13 | REQ-P07-17 | TC-INT-PIPE-004, TC-GOLD-HSL-002, TC-GOLD-CG-002 | Một phần: TC-INT-PIPE-004 phần HSL (N11) đạt trên chart tổng hợp, llvmpipe và RTX 5070 Ti (Vulkan); N12 và chuỗi curve + HSL + grading đạt trên chart tổng hợp, llvmpipe (N12 max 0,086; chuỗi mean 0,007, p95 0,017); G3/G4/R40, dgpu/igpu cho N12 và golden chưa có | `cargo test -p literaw-gpu --test hsl_parity` (T-P07-05); `cargo test -p literaw-gpu --test grading_parity` (T-P07-09) |
+| AC-P07-13 | REQ-P07-17 | TC-INT-PIPE-004, TC-GOLD-HSL-002, TC-GOLD-CG-002 | Một phần: TC-INT-PIPE-004 phần HSL (N11) đạt trên chart tổng hợp, llvmpipe và RTX 5070 Ti (Vulkan); N12 và chuỗi curve + HSL + grading đạt trên chart tổng hợp, llvmpipe (N12 max 0,086; chuỗi mean 0,007, p95 0,017); TC-GOLD-HSL-002 và TC-GOLD-CG-002 đạt trên G1 + bộ R40 (31 preset VN/CN, baseline chờ Imaging duyệt; GPU vs CPU N11+N12 xấu nhất mean 0,0132, p95 0,0335, max 0,0594 trên llvmpipe); G3/G4 RAW thực và dgpu/igpu cho N12 chưa có | `cargo test -p literaw-gpu --test hsl_parity` (T-P07-05); `cargo test -p literaw-gpu --test grading_parity` (T-P07-09); `cargo test -p literaw-testkit --test hsl_grading` (T-P07-13) |
 | AC-P07-14 | REQ-P07-18 | TC-PERF-HSL-001 | Chưa chạy | |
 | (contract) | uniform layout | TC-UNIT-HSL-006 | Một phần: naga offset 224/96 (`hsl_layout.rs`) pass; unit core `is_identity`/size chưa chạy (cần cmake/libraw ở máy này) | T-P07-01 |
 
@@ -34,8 +34,8 @@ date:
 | Parity MT-1 (N11) | mean ≤ 0,1 · p95 ≤ 0,5 · max ≤ 1,0 | xấu nhất trong 10 bộ tham số: mean 0,010 · p95 0,028 · max 0,110 | llvmpipe; RTX 5070 Ti (Vulkan) | Đạt (synthetic) |
 
 ## 3. Golden/Ảnh
-- Da DEC-037: w_Cam(48°) ___ ; ΔH/ΔC G3 ___
-- Preset R40 (31 preset VN/CN) + người duyệt Imaging/Trend Curator: ___
+- Da DEC-037: w_Cam(48°) ≥ 0,55 (T-P07-02); ΔH/ΔC G3 tổng hợp: Cam S −20/L +10 ⇒ ΔH 0,17° / ΔC 2,59 / ΔE00 p95 2,94; không chỉnh Cam/Đỏ ⇒ ΔH 0° / ΔC 0 (T-P07-13)
+- Preset R40 (31 preset VN/CN, G1 16×16 trong `testdata/golden/hsl/manifest.json`) + người duyệt Imaging/Trend Curator: chờ duyệt (`status: pending-imaging-approval`)
 - Spike S-P07-1: hằng chốt ___
 
 ## 4. i18n / Tooltip / Guide / A11y
