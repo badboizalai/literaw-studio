@@ -58,6 +58,14 @@
     "allow-settings-load-report",
     "allow-settings-set",
     "allow-settings-reset",
-    "allow-gpu-list-adapters"
+    "allow-gpu-list-adapters",
+    "allow-preset-list",
+    "allow-preset-get",
+    "allow-preset-import-file",
+    "allow-preset-rename",
+    "allow-preset-favorite",
+    "allow-preset-move",
+    "allow-preset-reorder",
+    "allow-preset-delete"
   ]
 }

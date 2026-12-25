@@ -368,6 +368,63 @@ export const commands = {
 	 * Returns `E_UNKNOWN` if enumeration panics or its worker is lost.
 	 */
 	gpuListAdapters: (options?: InvokeOptions) => typedError<GpuAdapter_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("gpu_list_adapters", undefined, options)),
+	/**
+	 * Lists presets matching the optional filter criteria (REQ-L01-17).
+	 * 
+	 * # Errors
+	 * Returns `E_UNKNOWN` on an unexpected panic at the IPC boundary.
+	 */
+	presetList: (source: PresetSourceFilter | null, folder: string | null, tag: string | null, context: string | null, text: string | null, favoritesOnly: boolean | null, options?: InvokeOptions) => typedError<PresetSummary_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("preset_list", { source, folder, tag, context, text, favoritesOnly }, options)),
+	/**
+	 * Loads and validates a preset by id (REQ-L01-14).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`, `E_PRESET_INVALID`, or I/O errors.
+	 */
+	presetGet: (presetId: string, options?: InvokeOptions) => typedError<PresetGetResponse_Serialize, IpcError_Serialize>(__TAURI_INVOKE("preset_get", { presetId }, options)),
+	/**
+	 * Imports a `.literaw-preset.json` file into the user preset library (REQ-L01-14, REQ-L01-15).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG`, `E_NOT_FOUND`, `E_PRESET_INVALID`, or I/O errors.
+	 */
+	presetImportFile: (path: string, options?: InvokeOptions) => typedError<PresetImportFileResponse_Serialize, IpcError_Serialize>(__TAURI_INVOKE("preset_import_file", { path }, options)),
+	/**
+	 * Renames a user preset; system and pack presets return `E_PERMISSION` (REQ-L01-17).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`, `E_PERMISSION`, `E_INVALID_ARG`, or I/O errors.
+	 */
+	presetRename: (presetId: string, name: PresetNameText_Deserialize, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("preset_rename", { presetId, name }, options)),
+	/**
+	 * Toggles favorite status for any preset in `order.json` (REQ-L01-17).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` or I/O errors.
+	 */
+	presetFavorite: (presetId: string, favorite: boolean, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("preset_favorite", { presetId, favorite }, options)),
+	/**
+	 * Moves a user preset into a subfolder (or root when `folder` is `None`); system and pack
+	 * presets return `E_PERMISSION` (REQ-L01-17).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`, `E_PERMISSION`, `E_INVALID_ARG`, or I/O errors.
+	 */
+	presetMove: (presetId: string, folder: string | null, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("preset_move", { presetId, folder }, options)),
+	/**
+	 * Persists drag-and-drop ordering in `order.json` (REQ-L01-17).
+	 * 
+	 * # Errors
+	 * I/O errors.
+	 */
+	presetReorder: (presetIds: string[], options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("preset_reorder", { presetIds }, options)),
+	/**
+	 * Moves a user preset to the OS Trash; system and pack presets return `E_PERMISSION` (REQ-L01-17).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`, `E_PERMISSION`, or I/O / Trash errors.
+	 */
+	presetDelete: (presetId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("preset_delete", { presetId }, options)),
 };
 
 /** Events */
@@ -733,6 +790,8 @@ export type CacheSettings_Serialize = {
 };
 
 export type CanvasBg = "dark" | "gray18" | "light";
+
+export type Category = "general" | "portrait" | "wedding" | "graduation" | "travel" | "street" | "film" | "bw" | "food" | "product" | "night" | "traditional";
 
 /**  Origin of a develop parameter mutation (`dev://params-changed`). */
 export type ChangeSource = "ui" | "undo" | "redo" | "preset" | "auto" | "snapshot" | "reset";
@@ -1455,6 +1514,25 @@ export type LibThumbReady = {
 /**  Result of loading the file (REQ-U09-03); `reset_fields` are JSON Pointers. */
 export type LoadReport = LoadReport_Serialize | LoadReport_Deserialize;
 
+/**  Non-blocking load report for IPC (`contracts/ipc-preset.md` §1). */
+export type LoadReportDto = LoadReportDto_Serialize | LoadReportDto_Deserialize;
+
+/**  Non-blocking load report for IPC (`contracts/ipc-preset.md` §1). */
+export type LoadReportDto_Deserialize = {
+	migratedFrom?: number | null,
+	readonlyNewer: boolean,
+	ignoredPaths: string[],
+	clamped: ReportItemDto_Deserialize[],
+};
+
+/**  Non-blocking load report for IPC (`contracts/ipc-preset.md` §1). */
+export type LoadReportDto_Serialize = {
+	migratedFrom: number | null,
+	readonlyNewer: boolean,
+	ignoredPaths: string[],
+	clamped: ReportItemDto_Serialize[],
+};
+
 /**  Result of loading the file (REQ-U09-03); `reset_fields` are JSON Pointers. */
 export type LoadReport_Deserialize = {
 	migratedFrom?: number | null,
@@ -1711,6 +1789,109 @@ export type PresetEntry_Serialize = {
 	settings: ExportSettings_Serialize,
 };
 
+/**  Serialized `PresetFile` JSON for IPC (`contracts/ipc-preset.md` §1). */
+export type PresetFileJson = any;
+
+/**  Response of `preset_get` (`contracts/ipc-preset.md` §1). */
+export type PresetGetResponse = PresetGetResponse_Serialize | PresetGetResponse_Deserialize;
+
+/**  Response of `preset_get` (`contracts/ipc-preset.md` §1). */
+export type PresetGetResponse_Deserialize = {
+	preset: PresetFileJson,
+	report: LoadReportDto_Deserialize,
+};
+
+/**  Response of `preset_get` (`contracts/ipc-preset.md` §1). */
+export type PresetGetResponse_Serialize = {
+	preset: PresetFileJson,
+	report: LoadReportDto_Serialize,
+};
+
+export type PresetGroup = "tone" | "color" | "look" | "detail" | "effects" | "wb" | "retouch" | "optics" | "crop_aspect";
+
+/**  Response of `preset_import_file` (`contracts/ipc-preset.md` §1). */
+export type PresetImportFileResponse = PresetImportFileResponse_Serialize | PresetImportFileResponse_Deserialize;
+
+/**  Response of `preset_import_file` (`contracts/ipc-preset.md` §1). */
+export type PresetImportFileResponse_Deserialize = {
+	presetId: string,
+	report: LoadReportDto_Deserialize,
+};
+
+/**  Response of `preset_import_file` (`contracts/ipc-preset.md` §1). */
+export type PresetImportFileResponse_Serialize = {
+	presetId: string,
+	report: LoadReportDto_Serialize,
+};
+
+/**  Localized free-text name for user/pack presets (REQ-L01-23). */
+export type PresetNameText = PresetNameText_Serialize | PresetNameText_Deserialize;
+
+/**  Localized free-text name for user/pack presets (REQ-L01-23). */
+export type PresetNameText_Deserialize = {
+	vi: string,
+	en?: string | null,
+};
+
+/**  Localized free-text name for user/pack presets (REQ-L01-23). */
+export type PresetNameText_Serialize = {
+	vi: string,
+	en?: string,
+};
+
+/**  Origin of a preset in the library (REQ-L01-17). */
+export type PresetSource = "system" | "user" | "pack";
+
+/**  Source filter for `preset_list` (`contracts/ipc-preset.md` §1). */
+export type PresetSourceFilter = "all" | "system" | "user" | "pack";
+
+/**  Summary row returned by `preset_list` (`contracts/ipc-preset.md` §1). */
+export type PresetSummary = PresetSummary_Serialize | PresetSummary_Deserialize;
+
+/**  Summary row returned by `preset_list` (`contracts/ipc-preset.md` §1). */
+export type PresetSummary_Deserialize = {
+	id: string,
+	hash: string,
+	source: PresetSource,
+	packId?: string | null,
+	folder?: string | null,
+	nameKey?: string | null,
+	nameText?: PresetNameText_Deserialize | null,
+	category: Category,
+	tags: string[],
+	context: string[],
+	avoidContext: string[],
+	amountDefault: number,
+	groups: PresetGroup[],
+	experimental: boolean,
+	verified: boolean,
+	readonly: boolean,
+	favorite: boolean,
+	order: number,
+};
+
+/**  Summary row returned by `preset_list` (`contracts/ipc-preset.md` §1). */
+export type PresetSummary_Serialize = {
+	id: string,
+	hash: string,
+	source: PresetSource,
+	packId?: string,
+	folder?: string,
+	nameKey?: string,
+	nameText?: PresetNameText_Serialize,
+	category: Category,
+	tags: string[],
+	context: string[],
+	avoidContext: string[],
+	amountDefault: number,
+	groups: PresetGroup[],
+	experimental: boolean,
+	verified: boolean,
+	readonly: boolean,
+	favorite: boolean,
+	order: number,
+};
+
 /**  Response of `exp_preview_name`: a file name, never a path. */
 export type PreviewName = {
 	name: string,
@@ -1774,6 +1955,23 @@ export type RenderPhase =
 
 /**  Quality of the frame a `dev://render-state` event is about. */
 export type RenderQuality = "interactive" | "settled";
+
+/**  Non-blocking load finding item for IPC. */
+export type ReportItemDto = ReportItemDto_Serialize | ReportItemDto_Deserialize;
+
+/**  Non-blocking load finding item for IPC. */
+export type ReportItemDto_Deserialize = {
+	path: string,
+	reasonKey: string,
+	value?: any | null,
+};
+
+/**  Non-blocking load finding item for IPC. */
+export type ReportItemDto_Serialize = {
+	path: string,
+	reasonKey: string,
+	value: any | null,
+};
 
 /**  `scope` of `dev_reset_params`; `section` needs a `path`. */
 export type ResetScopeDto = "all" | "section";

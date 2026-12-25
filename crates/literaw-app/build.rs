@@ -55,6 +55,14 @@ fn main() {
         "settings_set",
         "settings_reset",
         "gpu_list_adapters",
+        "preset_list",
+        "preset_get",
+        "preset_import_file",
+        "preset_rename",
+        "preset_favorite",
+        "preset_move",
+        "preset_reorder",
+        "preset_delete",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");

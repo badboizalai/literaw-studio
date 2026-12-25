@@ -4,11 +4,13 @@
 #![forbid(unsafe_code)]
 
 mod file;
+mod library;
 mod report;
 mod resolve;
 mod rules;
 
 pub use file::*;
+pub use library::*;
 pub use literaw_core::params::AmountRule;
 pub use report::*;
 pub use resolve::{ApplyPlan, ResolveError, resolve, resolve_wb, retouch_scale};

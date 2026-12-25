@@ -73,7 +73,15 @@ pub fn commands() -> Commands<tauri::Wry> {
         settings::settings_load_report,
         settings::settings_set,
         settings::settings_reset,
-        gpu::gpu_list_adapters
+        gpu::gpu_list_adapters,
+        crate::preset::library_commands::preset_list,
+        crate::preset::library_commands::preset_get,
+        crate::preset::library_commands::preset_import_file,
+        crate::preset::library_commands::preset_rename,
+        crate::preset::library_commands::preset_favorite,
+        crate::preset::library_commands::preset_move,
+        crate::preset::library_commands::preset_reorder,
+        crate::preset::library_commands::preset_delete
     ]
 }
 
