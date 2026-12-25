@@ -1374,6 +1374,140 @@
         "tooltip_short": "Keeps natural skin when applying a preset.",
         "tooltip_long": "Reduces the preset's effect on skin areas. When to use: Strong colour presets like film or Douyin. Typical values: Protection of 50–70. Watch out: At 100% skin looks detached from the scene.",
         "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "groups": {
+        "label": "Apply groups",
+        "tooltip_short": "Choose which parameter groups to apply from this preset.",
+        "tooltip_long": "Applies a partial preset instead of overwriting every adjustment. When to use: Keep your exposure or crop while applying only colour. Typical values: Keep defaults; tick White balance only when needed. Watch out: Unchecked groups leave the current photo untouched.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "favorite": {
+        "label": "Favourite",
+        "tooltip_short": "Pin frequently used presets to the top.",
+        "tooltip_long": "Marks a preset so you can find it quickly with the Favourites filter. When to use: Your go-to looks for client work. Typical values: Star 5–10 core presets. Watch out: Favourites are stored locally on this device.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "detached": {
+        "label": "Amount detached",
+        "tooltip_short": "You edited sliders manually; Preset amount no longer applies.",
+        "tooltip_long": "The Amount slider only stays active while no manual edit overwrites the preset's groups. When to use: Explains why the Amount slider is disabled. Typical values: Re-apply the preset if you want to adjust Amount again. Watch out: Your manual edits remain intact.",
+        "guide_anchor": "09-preset-va-ngu-canh#amount"
+      }
+    },
+    "browser": {
+      "search": {
+        "label": "Search presets",
+        "tooltip_short": "Search quickly by name (accent-insensitive) or tag.",
+        "tooltip_long": "Filters the preset list by Vietnamese or English name and tags. When to use: Navigating a large library of presets and packs. Typical values: Short keywords like cream, film, wedding. Watch out: Clear the search box to show the full library again.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "sort": {
+        "label": "Sort presets",
+        "tooltip_short": "Change display order or drag to reorder.",
+        "tooltip_long": "Orders presets by custom order, name, or favourites. When to use: Keep your most-used looks at the top. Typical values: Custom order. Watch out: Drag-and-drop order is saved across sessions.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "folder_new": {
+        "label": "New folder",
+        "tooltip_short": "Create a folder to organise user presets by project.",
+        "tooltip_long": "Adds a subfolder inside your user preset library. When to use: Separate wedding, yearbook, and product looks. Typical values: Short names by client or shoot type. Watch out: Applies only to user presets; system folders are read-only.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "source_filter": {
+        "label": "Filter preset source",
+        "tooltip_short": "Filter by System, User, or Installed packs.",
+        "tooltip_long": "Narrows the preset list by where each preset comes from. When to use: Quickly find presets you saved or presets from a newly installed pack. Typical values: All sources. Watch out: Combines with search and Favourites.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      }
+    },
+    "save": {
+      "name": {
+        "label": "Preset name",
+        "tooltip_short": "Give the new preset a clear name.",
+        "tooltip_long": "Display name shown in your user preset library. When to use: Saving current adjustments as a reusable preset. Typical values: Short and descriptive, e.g. Golden Hour Wedding. Watch out: Avoid duplicate names so presets stay easy to tell apart.",
+        "guide_anchor": "09-preset-va-ngu-canh#luu-preset"
+      },
+      "groups": {
+        "label": "Groups to save",
+        "tooltip_short": "Choose which parameter groups to write into the preset file.",
+        "tooltip_long": "Only checked groups are stored in the user preset file. When to use: Save a reusable colour look without White balance or Retouch. Typical values: Tone, Colour, and Look & LUT. Watch out: Crop coordinates and masks are never saved.",
+        "guide_anchor": "09-preset-va-ngu-canh#luu-preset"
+      },
+      "folder": {
+        "label": "Destination folder",
+        "tooltip_short": "Choose a folder for the new preset in your user library.",
+        "tooltip_long": "Sets where the saved preset is placed for easy browsing. When to use: Organise presets right as you create them. Typical values: Pick a folder by genre. Watch out: You can move the preset to another folder later.",
+        "guide_anchor": "09-preset-va-ngu-canh#luu-preset"
+      }
+    },
+    "pack": {
+      "install": {
+        "label": "Install preset pack",
+        "tooltip_short": "Import a .literaw-pack file containing presets and LUTs.",
+        "tooltip_long": "Installs a packaged collection of presets and optional LUTs from disk. When to use: Adding a new look pack from the publisher or community. Typical values: Select a .literaw-pack file. Watch out: Unverified packs require your confirmation before installing.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "uninstall": {
+        "label": "Uninstall preset pack",
+        "tooltip_short": "Remove all presets belonging to this pack from the library.",
+        "tooltip_long": "Uninstalls a previously installed preset pack. When to use: Declutter your library when you no longer need a pack. Typical values: Pick a pack and confirm. Watch out: Your own user presets are never affected.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      }
+    },
+    "group": {
+      "tone": {
+        "label": "Tone",
+        "tooltip_short": "Includes exposure, contrast, highlights, shadows, and tone curves.",
+        "tooltip_long": "Controls brightness, contrast, and tonal curves. When to use: Apply the preset's lighting and contrast style. Typical values: On by default. Watch out: Uncheck if you already balanced exposure per photo.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "color": {
+        "label": "Colour",
+        "tooltip_short": "Includes vibrance, saturation, HSL, and colour grading wheels.",
+        "tooltip_long": "Controls overall colour, per-hue adjustments, and colour grading. When to use: Apply only the preset's colour palette. Typical values: On by default. Watch out: Automatically enables skin protection scope when configured by the preset.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "look": {
+        "label": "Look & LUT",
+        "tooltip_short": "Includes camera profile, film simulation, and 3D LUTs.",
+        "tooltip_long": "Applies the preset's camera profile, film look, and linked LUT. When to use: Reproduce the preset's signature colour response. Typical values: On by default. Watch out: If a referenced LUT is missing, it is skipped with a notice.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "detail": {
+        "label": "Detail",
+        "tooltip_short": "Includes sharpening, noise reduction, clarity, and texture.",
+        "tooltip_long": "Controls sharpness, denoising, and micro-contrast. When to use: Keep the preset's crisp or soft finish. Typical values: On by default. Watch out: Check sharpening on high-ISO photos after applying.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "effects": {
+        "label": "Effects",
+        "tooltip_short": "Includes film grain, vignette, glow, and light effects.",
+        "tooltip_long": "Applies creative finishes such as film grain, vignette, and bloom. When to use: Keep the preset's filmic or atmospheric finish. Typical values: On by default. Watch out: Uncheck if you want a clean, grain-free image.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "wb": {
+        "label": "White balance",
+        "tooltip_short": "Applies temperature and tint from the preset (off by default).",
+        "tooltip_long": "Adjusts temperature and tint using the preset's absolute or relative white balance. When to use: Shift warmth or coolness along with the preset. Typical values: Off by default to preserve per-photo white balance. Watch out: Check skin tones after enabling.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "retouch": {
+        "label": "Retouch",
+        "tooltip_short": "Applies the preset's suggested skin retouch recipe (off by default).",
+        "tooltip_long": "Applies the portrait retouch strength bundled with the preset. When to use: Quickly apply consistent retouch across a portrait set. Typical values: Off by default. Watch out: Retouch intensity never exceeds 100% even when Amount is above 100%.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "optics": {
+        "label": "Optics",
+        "tooltip_short": "Applies chromatic aberration and lens correction toggles (off by default).",
+        "tooltip_long": "Applies optical correction toggles stored in the preset. When to use: Sync lens correction preferences across a shoot. Typical values: Off by default. Watch out: Per-photo lens profiles are never overwritten.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "crop_aspect": {
+        "label": "Crop aspect",
+        "tooltip_short": "Applies a fixed aspect ratio like 4:5 or 16:9 (off by default).",
+        "tooltip_long": "Updates the crop aspect ratio and refits the crop rectangle without distorting the image. When to use: Standardise aspect ratios for social media sets. Typical values: Off by default. Watch out: Only fixed ratios apply; free or custom ratios are skipped.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
       }
     },
     "import": {
@@ -2239,6 +2373,36 @@
         "after": "After",
         "before_retouch": "Before retouch"
       }
+    },
+    "preset": {
+      "pack_verified": "Verified",
+      "pack_unverified": "Unverified source",
+      "pack_confirm_unverified": "Preset pack \"{name}\" does not have a verified signature. Install anyway?",
+      "lut_embed_confirm": "This preset uses user LUT \"{name}\". Embed the LUT file in the exported pack?",
+      "report": {
+        "skipped": "Skipped {count} unsupported or missing items.",
+        "clamped": "Clamped {count} out-of-range values to safe limits.",
+        "migrated": "Automatically upgraded preset from an older version.",
+        "readonly_newer": "Preset was created by a newer version; opened read-only."
+      },
+      "category": {
+        "general": "General",
+        "portrait": "Portrait",
+        "wedding": "Wedding",
+        "graduation": "Graduation",
+        "travel": "Travel",
+        "street": "Street",
+        "film": "Film",
+        "bw": "Black & White",
+        "food": "Food",
+        "product": "Product",
+        "night": "Night",
+        "traditional": "Traditional"
+      }
+    },
+    "history": {
+      "preset_apply": "Apply preset {preset_id} ({amount}%)",
+      "preset_amount": "Preset amount {preset_id} ({amount}%)"
     }
   }
 }

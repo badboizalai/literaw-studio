@@ -22,7 +22,7 @@ date:
 | AC-L01-11 | REQ-L01-18, REQ-L01-19 | TC-PERF-PRESET-002, TC-INT-PRESET-005 | Chưa chạy | |
 | AC-L01-12 | REQ-L01-20, REQ-L01-22 | TC-INT-PRESET-006, TC-GOLD-PRESET-002 | Chưa chạy | |
 | AC-L01-13 | REQ-L01-21 | TC-INT-PRESET-007, TC-UNIT-PRESET-027 | Chưa chạy | |
-| AC-L01-14 | REQ-L01-23, REQ-L01-27 | TC-E2E-PRESET-003, TC-UNIT-PRESET-028 | Chưa chạy | |
+| AC-L01-14 | REQ-L01-23, REQ-L01-27 | TC-E2E-PRESET-003, TC-UNIT-PRESET-028 | Một phần: TC-UNIT-PRESET-028 đạt (`pnpm i18n:check` 0 lỗi, `pnpm i18n:gen:check` xanh, `pnpm test` xanh); TC-E2E-PRESET-003 chờ T-L01-14 | `pnpm i18n:check`, `pnpm i18n:gen:check`, `pnpm test` |
 | AC-L01-15 | REQ-L01-24, REQ-L01-25 | TC-PERF-PRESET-003, TC-UNIT-PRESET-002 | Chưa chạy | |
 
 ## 2. Ngân sách
@@ -40,7 +40,7 @@ date:
 - Golden mới `testdata/golden/preset/` (3 preset fixture × Amount 50/100/150; skin_protect SYN-LOOK; preset kèm LUT) — người duyệt: ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ key  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `09-preset-va-ngu-canh`  - [ ] bàn phím/NVDA/tương phản
+- [x] vi/en đủ key  - [x] tooltip ≤ 80 ký tự  - [x] guide `09-preset-va-ngu-canh`  - [ ] bàn phím/NVDA/tương phản
 
 ## 5. Hiến chương
 - [ ] Điều 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12 liên quan đã đạt

@@ -1374,6 +1374,140 @@
         "tooltip_short": "Giữ màu da khi áp preset.",
         "tooltip_long": "Giảm tác động của preset lên vùng da. Khi nào dùng: Preset màu mạnh như film, Douyin. Giá trị thường dùng: Mức bảo vệ 50–70. Lưu ý: Đặt 100% ảnh dễ lệch da với nền.",
         "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "groups": {
+        "label": "Nhóm áp dụng",
+        "tooltip_short": "Chọn nhóm thanh chỉnh sẽ áp từ preset này.",
+        "tooltip_long": "Cho phép áp preset một phần thay vì ghi đè toàn bộ ảnh. Khi nào dùng: Muốn lấy màu nhưng giữ nguyên ánh sáng hoặc tỉ lệ cắt ảnh. Giá trị thường dùng: Giữ mặc định, chỉ tích thêm Cân bằng trắng khi cần. Lưu ý: Nhóm không chọn giữ nguyên ảnh hiện tại.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "favorite": {
+        "label": "Yêu thích",
+        "tooltip_short": "Ghim preset hay dùng lên đầu danh sách.",
+        "tooltip_long": "Đánh dấu preset để tìm lại nhanh bằng bộ lọc Yêu thích. Khi nào dùng: Bộ tone bạn dùng thường xuyên cho khách. Giá trị thường dùng: Bật cho 5–10 preset chủ lực. Lưu ý: Trạng thái yêu thích được lưu riêng trên máy.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "detached": {
+        "label": "Mức độ đã tách",
+        "tooltip_short": "Bạn đã chỉnh tay các thanh của preset; Mức độ không còn áp dụng.",
+        "tooltip_long": "Thẻ Mức độ chỉ chỉnh được khi chưa có chỉnh sửa tay đè lên nhóm của preset. Khi nào dùng: Quan sát trạng thái để biết vì sao thanh Mức độ bị khóa. Giá trị thường dùng: Áp lại preset nếu muốn kéo Mức độ tiếp. Lưu ý: Mọi chỉnh sửa tay của bạn vẫn được giữ nguyên.",
+        "guide_anchor": "09-preset-va-ngu-canh#amount"
+      }
+    },
+    "browser": {
+      "search": {
+        "label": "Tìm preset",
+        "tooltip_short": "Tìm nhanh theo tên (không cần dấu) hoặc thẻ.",
+        "tooltip_long": "Lọc danh sách preset theo tên tiếng Việt, tiếng Anh hoặc thẻ phân loại. Khi nào dùng: Thư viện có nhiều preset và gói. Giá trị thường dùng: Gõ ngắn như kem, film, cuoi. Lưu ý: Xóa ô tìm kiếm để hiện lại toàn bộ thư viện.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "sort": {
+        "label": "Sắp xếp preset",
+        "tooltip_short": "Đổi thứ tự hiển thị hoặc kéo thả để tự sắp xếp.",
+        "tooltip_long": "Sắp xếp preset theo thứ tự tùy chỉnh, tên hoặc yêu thích. Khi nào dùng: Muốn đưa nhóm tone hay dùng lên đầu. Giá trị thường dùng: Thứ tự tùy chỉnh. Lưu ý: Thứ tự kéo thả được lưu lại giữa các phiên làm việc.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "folder_new": {
+        "label": "Thư mục mới",
+        "tooltip_short": "Tạo thư mục để gom preset cá nhân theo dự án.",
+        "tooltip_long": "Tạo thư mục con trong danh sách preset cá nhân. Khi nào dùng: Tách riêng preset cưới, kỷ yếu, sản phẩm. Giá trị thường dùng: Đặt tên ngắn theo khách hoặc buổi chụp. Lưu ý: Chỉ áp dụng cho preset cá nhân, không sửa thư mục hệ thống.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "source_filter": {
+        "label": "Lọc nguồn preset",
+        "tooltip_short": "Lọc theo Hệ thống, Cá nhân hoặc Gói đã cài.",
+        "tooltip_long": "Thu gọn danh sách preset theo nguồn gốc tệp. Khi nào dùng: Tìm nhanh preset bạn tự lưu hoặc preset thuộc một gói vừa cài. Giá trị thường dùng: Tất cả nguồn. Lưu ý: Bộ lọc kết hợp cùng ô tìm kiếm và Yêu thích.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      }
+    },
+    "save": {
+      "name": {
+        "label": "Tên preset",
+        "tooltip_short": "Đặt tên dễ nhớ cho preset sắp lưu.",
+        "tooltip_long": "Tên hiển thị của preset trong thư viện cá nhân. Khi nào dùng: Khi lưu thiết lập hiện tại thành preset mới. Giá trị thường dùng: Ngắn gọn, kèm ngữ cảnh như Cưới nắng chiều. Lưu ý: Tránh đặt trùng tên để dễ phân biệt.",
+        "guide_anchor": "09-preset-va-ngu-canh#luu-preset"
+      },
+      "groups": {
+        "label": "Nhóm cần lưu",
+        "tooltip_short": "Chọn nhóm thanh chỉnh sẽ ghi vào tệp preset.",
+        "tooltip_long": "Chỉ những nhóm được tích mới được lưu vào tệp preset cá nhân. Khi nào dùng: Lưu tone màu dùng chung mà không kèm Cân bằng trắng hay Retouch. Giá trị thường dùng: Chọn Ánh sáng & Tông, Màu sắc, Look & LUT. Lưu ý: Tọa độ cắt ảnh và mặt nạ không bao giờ được lưu.",
+        "guide_anchor": "09-preset-va-ngu-canh#luu-preset"
+      },
+      "folder": {
+        "label": "Thư mục lưu",
+        "tooltip_short": "Chọn thư mục chứa preset mới trong thư viện cá nhân.",
+        "tooltip_long": "Nơi đặt preset sau khi lưu để dễ quản lý. Khi nào dùng: Phân loại preset ngay lúc tạo. Giá trị thường dùng: Chọn thư mục theo thể loại ảnh. Lưu ý: Bạn có thể di chuyển sang thư mục khác bất cứ lúc nào.",
+        "guide_anchor": "09-preset-va-ngu-canh#luu-preset"
+      }
+    },
+    "pack": {
+      "install": {
+        "label": "Cài gói preset",
+        "tooltip_short": "Nhập tệp .literaw-pack chứa nhiều preset và LUT.",
+        "tooltip_long": "Cài đặt trọn bộ preset đóng gói kèm LUT từ máy tính của bạn. Khi nào dùng: Thêm gói màu mới từ nhà phát hành hoặc cộng đồng. Giá trị thường dùng: Chọn tệp .literaw-pack. Lưu ý: Gói không rõ nguồn cần bạn xác nhận trước khi cài.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "uninstall": {
+        "label": "Gỡ gói preset",
+        "tooltip_short": "Xóa toàn bộ preset thuộc gói này khỏi thư viện.",
+        "tooltip_long": "Gỡ cài đặt một gói preset đã cài trước đó. Khi nào dùng: Dọn thư viện khi không còn dùng gói màu đó. Giá trị thường dùng: Chọn gói cần gỡ rồi xác nhận. Lưu ý: Không ảnh hưởng tới preset cá nhân bạn tự lưu.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      }
+    },
+    "group": {
+      "tone": {
+        "label": "Ánh sáng & Tông",
+        "tooltip_short": "Bao gồm phơi sáng, tương phản, vùng sáng, vùng tối và đường cong.",
+        "tooltip_long": "Nhóm điều chỉnh độ sáng, tương phản và đường cong sáng tối. Khi nào dùng: Muốn giữ hoặc áp sắc độ sáng tối của preset. Giá trị thường dùng: Bật mặc định. Lưu ý: Bỏ chọn nếu bạn đã cân sáng riêng cho từng ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "color": {
+        "label": "Màu sắc",
+        "tooltip_short": "Bao gồm độ rực, độ bão hòa, HSL và phối màu bánh xe.",
+        "tooltip_long": "Nhóm điều chỉnh màu tổng thể, từng dải màu và phối màu vùng sáng tối. Khi nào dùng: Muốn lấy riêng bảng màu của preset. Giá trị thường dùng: Bật mặc định. Lưu ý: Tự động đi kèm phạm vi bảo vệ da nếu preset có bật.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "look": {
+        "label": "Look & LUT",
+        "tooltip_short": "Bao gồm hồ sơ màu, giả lập phim và LUT 3D.",
+        "tooltip_long": "Nhóm áp hồ sơ màu, phong cách phim và bảng màu LUT đi kèm preset. Khi nào dùng: Muốn tái hiện đúng chất màu đặc trưng của preset. Giá trị thường dùng: Bật mặc định. Lưu ý: Nếu thiếu tệp LUT, phần này sẽ được bỏ qua và báo thông báo.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "detail": {
+        "label": "Chi tiết",
+        "tooltip_short": "Bao gồm làm nét, khử nhiễu, độ trong và kết cấu.",
+        "tooltip_long": "Nhóm xử lý độ nét, giảm nhiễu và độ nổi khối bề mặt. Khi nào dùng: Muốn giữ phong cách mềm mại hoặc sắc nét của preset. Giá trị thường dùng: Bật mặc định. Lưu ý: Ảnh ISO cao nên kiểm tra lại mức làm nét sau khi áp.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "effects": {
+        "label": "Hiệu ứng",
+        "tooltip_short": "Bao gồm hạt phim, tối góc, quầng sáng và hiệu ứng ánh sáng.",
+        "tooltip_long": "Nhóm hiệu ứng nghệ thuật như hạt phim, tối góc và ánh sáng mềm. Khi nào dùng: Muốn lấy thêm chất phim hoặc hiệu ứng ánh sáng của preset. Giá trị thường dùng: Bật mặc định. Lưu ý: Tắt nếu bạn muốn ảnh sạch, không hạt.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "wb": {
+        "label": "Cân bằng trắng",
+        "tooltip_short": "Áp nhiệt độ màu và sắc thái từ preset (mặc định tắt).",
+        "tooltip_long": "Điều chỉnh nhiệt độ màu và sắc thái theo thiết lập tuyệt đối hoặc tương đối của preset. Khi nào dùng: Muốn đổi hẳn tông ấm lạnh theo preset. Giá trị thường dùng: Tắt mặc định để giữ cân bằng trắng từng ảnh. Lưu ý: Nên kiểm tra lại màu da sau khi bật.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "retouch": {
+        "label": "Retouch",
+        "tooltip_short": "Áp công thức làm đẹp da gợi ý của preset (mặc định tắt).",
+        "tooltip_long": "Áp mức làm mịn da và retouch tự động đi kèm preset chân dung. Khi nào dùng: Muốn áp nhanh công thức retouch đồng bộ cho bộ ảnh. Giá trị thường dùng: Tắt mặc định. Lưu ý: Không tăng quá mức 100% kể cả khi kéo Mức độ trên 100%.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "optics": {
+        "label": "Quang học",
+        "tooltip_short": "Áp khử viền tím và hiệu chỉnh méo ống kính (mặc định tắt).",
+        "tooltip_long": "Bật hoặc tắt các tùy chọn hiệu chỉnh quang học đi kèm preset. Khi nào dùng: Áp đồng bộ thiết lập xử lý ống kính cho cùng một bộ máy. Giá trị thường dùng: Tắt mặc định. Lưu ý: Hồ sơ ống kính riêng của từng ảnh không bị ghi đè.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "crop_aspect": {
+        "label": "Tỉ lệ cắt ảnh",
+        "tooltip_short": "Áp tỉ lệ khung hình từ preset như 4:5 hoặc 16:9 (mặc định tắt).",
+        "tooltip_long": "Đổi tỉ lệ khung cắt ảnh theo preset và tự canh lại vùng cắt để không méo ảnh. Khi nào dùng: Chuẩn hóa tỉ lệ đăng mạng xã hội cho loạt ảnh. Giá trị thường dùng: Tắt mặc định. Lưu ý: Chỉ áp tỉ lệ cố định; tỉ lệ tự do sẽ bị bỏ qua.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
       }
     },
     "import": {
@@ -2239,6 +2373,36 @@
         "after": "Đã chỉnh",
         "before_retouch": "Trước retouch"
       }
+    },
+    "preset": {
+      "pack_verified": "Đã xác minh",
+      "pack_unverified": "Không rõ nguồn",
+      "pack_confirm_unverified": "Gói preset \"{name}\" không có chữ ký xác minh. Bạn vẫn muốn cài đặt?",
+      "lut_embed_confirm": "Preset sử dụng LUT cá nhân \"{name}\". Bạn có muốn nhúng tệp LUT này vào gói xuất không?",
+      "report": {
+        "skipped": "Đã bỏ qua {count} mục không hỗ trợ hoặc thiếu tài nguyên.",
+        "clamped": "Đã giới hạn {count} giá trị vượt ngưỡng an toàn.",
+        "migrated": "Đã tự động nâng cấp preset từ phiên bản cũ.",
+        "readonly_newer": "Preset tạo bằng phiên bản mới hơn; đang mở ở chế độ chỉ đọc."
+      },
+      "category": {
+        "general": "Tổng hợp",
+        "portrait": "Chân dung",
+        "wedding": "Cưới",
+        "graduation": "Kỷ yếu",
+        "travel": "Du lịch",
+        "street": "Đường phố",
+        "film": "Phim",
+        "bw": "Đen trắng",
+        "food": "Ẩm thực",
+        "product": "Sản phẩm",
+        "night": "Ban đêm",
+        "traditional": "Truyền thống"
+      }
+    },
+    "history": {
+      "preset_apply": "Áp preset {preset_id} ({amount}%)",
+      "preset_amount": "Mức độ preset {preset_id} ({amount}%)"
     }
   }
 }
