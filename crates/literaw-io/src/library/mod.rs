@@ -1,5 +1,6 @@
 //! Library cache (SPEC-U02): `index.db` holds nothing that sidecars cannot rebuild.
 
+mod fsops;
 mod index;
 mod migrate;
 mod offline;
@@ -8,6 +9,9 @@ mod scan;
 mod watch;
 mod xmp_meta;
 
+pub use fsops::{
+    FsOpError, TrashReceipt, image_bundle, move_image, rename_image, restore_trashed, trash_images,
+};
 pub use index::{IndexError, LibraryIndex};
 pub use migrate::SCHEMA_VERSION;
 pub use offline::{MetaEdit, OfflineQueue, OfflineReason, probe};

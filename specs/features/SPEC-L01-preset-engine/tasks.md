@@ -50,9 +50,9 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** chính task này (test biên dịch, đỏ đúng lý do khi chạy `--ignored`)
 - **DoD:**
-  - [ ] Fixture tất định (hash cố định trong manifest)
-  - [ ] Test đỏ đúng lý do, không sửa code sản phẩm
-- **Trạng thái:** Todo
+  - [x] Fixture tất định (hash cố định trong manifest)
+  - [x] Test đỏ đúng lý do, không sửa code sản phẩm
+- **Trạng thái:** Done (PR #397)
 
 ## T-L01-03 — Parser + validate + migrate + giới hạn + fuzz `preset_parse`
 - **Refs:** REQ-L01-02, REQ-L01-14, REQ-L01-15, AC-L01-01, AC-L01-02

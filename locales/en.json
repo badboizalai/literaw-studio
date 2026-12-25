@@ -2090,6 +2090,12 @@
       },
       "drop": {
         "unsupported": "This file is not supported."
+      },
+      "restore_session": {
+        "title": "Restore session",
+        "body": "The app closed unexpectedly last time. Reopen the photos you were editing?",
+        "reopen": "Reopen",
+        "dismiss": "Dismiss"
       }
     },
     "nav": {

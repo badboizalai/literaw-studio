@@ -1,0 +1,29 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "assets": {
+    "lut": {
+      "file": "luts/teal_orange_33.cube",
+      "input_space": "display_srgb",
+      "license": "CC0-1.0",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "groups": [
+    "look"
+  ],
+  "id": "v06_look_lut_cube",
+  "name": {
+    "vi": "Preset v06_look_lut_cube"
+  },
+  "params": {
+    "look": {
+      "amount": 80,
+      "lut_id": "syn_teal_orange"
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "skin_protect": 60,
+  "version": "1.0.0"
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "wb"
+  ],
+  "id": "v14_wb_absolute_custom",
+  "name": {
+    "vi": "Preset v14_wb_absolute_custom"
+  },
+  "params": {
+    "wb": {
+      "mode": "custom",
+      "temp_k": 6000,
+      "tint": -8
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

@@ -26,7 +26,7 @@ date:
 | AC-U02-13 | REQ-U02-16 | TC-PERF-LIB-005, TC-E2E-LIB-004 | Chưa chạy | |
 | AC-U02-14 | REQ-U02-17 | TC-UNIT-LIB-008 | Chưa chạy | |
 | AC-U02-15 | REQ-U02-18 | TC-E2E-LIB-005 | Chưa chạy | |
-| AC-U02-16 | REQ-U02-19, -20 | TC-INT-LIB-005, TC-INT-IO-003 | Chưa chạy | |
+| AC-U02-16 | REQ-U02-19, -20 | TC-INT-LIB-005, TC-INT-IO-003 | Một phần: tầng `literaw-io::library::fsops` đạt (9/9 integration + 3/3 unit: gom ảnh + sidecar + `.bak`, xóa/khôi phục Thùng rác freedesktop/WSL2, chặn UNC, đổi tên/di chuyển không ghi đè, rollback, khác ổ copy+verify+Thùng rác, hash ảnh gốc giữ nguyên, không lộ đường dẫn); Recycle Bin Windows (`IShellItem`) chạy trên CI Windows và gắn lưới chờ IPC/UI | `cargo test -p literaw-io --test fsops`; `cargo test -p literaw-io --lib fsops`; `cargo deny check` |
 | AC-U02-17 | REQ-U02-21 | TC-INT-LIB-006 | Chưa chạy | |
 | AC-U02-18 | REQ-U02-22 | TC-INT-IO-004, TC-E2E-LIB-006 | Một phần: TC-INT-IO-004 đạt (probe mất thư mục/quyền/timeout, hàng đợi sao/cờ); TC-E2E-LIB-006 mới ở mức component (banner chưa gắn vào app, chưa có lưới); SMB thật và đo frame chưa chạy | `cargo test -p literaw-io --test watch`; `cargo test -p literaw-io --lib`; `pnpm test` (OfflineBanner) |
 | AC-U02-19 | REQ-U02-23, -24 | TC-INT-IO-006, TC-INT-LIB-007 | Một phần: TC-INT-IO-006 đạt (diff F5); `scan_10k` quét đầu 223 ms, làm mới 24 ms (WSL2); TC-INT-LIB-007 đạt ở mức watcher + diff (20 thêm, 5 xóa, < 3 s, ext4); watcher/flag `library-watch` và lưới chưa gắn vào app; NTFS/Explorer chưa chạy | `cargo test -p literaw-io --test library_scan --test watch`; `cargo bench -p literaw-io --bench scan` |

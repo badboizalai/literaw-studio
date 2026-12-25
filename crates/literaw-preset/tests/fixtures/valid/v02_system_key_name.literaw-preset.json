@@ -1,0 +1,105 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "avoid_context": [
+    "food"
+  ],
+  "category": "portrait",
+  "context": [
+    "wedding",
+    "prewedding",
+    "graduation"
+  ],
+  "groups": [
+    "tone",
+    "color",
+    "effects",
+    "wb"
+  ],
+  "id": "vn_kem_01",
+  "name": {
+    "key": "preset.builtin.vn_kem_01"
+  },
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0588
+        ],
+        [
+          0.251,
+          0.2745
+        ],
+        [
+          0.7529,
+          0.7843
+        ],
+        [
+          1.0,
+          0.9804
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 10
+      }
+    },
+    "exposure": {
+      "ev": 0.2
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 50,
+        "s": 12
+      },
+      "shadows": {
+        "h": 30,
+        "s": 10
+      }
+    },
+    "hsl": {
+      "orange": {
+        "h": 0,
+        "l": 15,
+        "s": -15
+      },
+      "yellow": {
+        "s": -20
+      }
+    },
+    "presence": {
+      "clarity": -10
+    },
+    "tone": {
+      "blacks": 20,
+      "contrast": -20,
+      "highlights": -40,
+      "shadows": 25,
+      "whites": -10
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -24.0,
+        "tint_delta": 5
+      }
+    }
+  },
+  "params_schema_version": 2,
+  "provenance": {
+    "confidence": "medium",
+    "derived_from": "vn-kem-01",
+    "experimental": true,
+    "source": "research",
+    "verified_from_source": false
+  },
+  "schema_version": 1,
+  "skin_protect": 60,
+  "tags": [
+    "warm",
+    "cream"
+  ],
+  "version": "1.0.0"
+}

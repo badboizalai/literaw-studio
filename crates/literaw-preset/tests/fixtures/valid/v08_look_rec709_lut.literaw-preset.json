@@ -1,0 +1,29 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "assets": {
+    "lut": {
+      "file": "luts/cinema_709.cube",
+      "input_space": "display_rec709_g24",
+      "license": "Apache-2.0",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+  },
+  "groups": [
+    "look"
+  ],
+  "id": "v08_look_rec709_lut",
+  "name": {
+    "vi": "Preset v08_look_rec709_lut"
+  },
+  "params": {
+    "look": {
+      "amount": 90,
+      "lut_id": "cinema_rec709"
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "thumbnail": "thumbs/v08_look_rec709_lut.jpg",
+  "version": "1.0.0"
+}
