@@ -2,7 +2,7 @@
 id: CHG-0069
 title: Đồng bộ tài liệu 03_COLOR_SCIENCE §4, IMP-COL-004 (DEC-060) và 05_API_CONTRACTS §8 (look_*)
 spec: SPEC-P08
-status: Draft
+status: Approved
 owner: Tech Lead
 ---
 # CHG-0069 — Đồng bộ tài liệu `03_COLOR_SCIENCE`, `IMP-COL-004` và `05_API_CONTRACTS` theo SPEC-P08
@@ -21,4 +21,4 @@ Các quyết định đã chốt trong `SPEC-P08` (`CHG-0017`, `DEC-060`) và c�
 - Chỉ đồng bộ tài liệu kiến trúc với đặc tả `SPEC-P08` đã Approved và mã nguồn đã triển khai; không đổi hành vi runtime.
 
 ## Trạng thái
-Bản nháp (Draft) tạo từ `T-P08-15`, chờ Tech Lead và Imaging Lead duyệt.
+Đã duyệt 2026-12-26 (Tech Lead, theo ủy quyền của chủ dự án).
