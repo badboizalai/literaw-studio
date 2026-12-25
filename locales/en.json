@@ -1066,6 +1066,18 @@
         "tooltip_short": "Hides or shows side panels for a wider photo view.",
         "tooltip_long": "Toggles the tool panels beside the photo. When to use: To focus on the photo, especially on a small screen. Typical values: Hide to review, show again to edit. Watch out: Panel tools are unavailable while panels are hidden.",
         "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "resize": {
+        "label": "Resize panel",
+        "tooltip_short": "Drag or use the arrow keys to resize the side panel (240–480 px).",
+        "tooltip_long": "Changes the width of the tool panel beside the photo. When to use: When tool names are clipped or you want a wider photo. Typical values: Between 240 and 480 px. Watch out: The photo area always keeps at least 480 px.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "toggle": {
+        "label": "Collapse/expand panel",
+        "tooltip_short": "Collapses or reopens this panel.",
+        "tooltip_long": "Collapses the panel to a narrow strip or reopens it. When to use: When you need more room for the photo. Typical values: Collapse to browse, open to edit. Watch out: The setting is remembered for next time.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
       }
     }
   },
