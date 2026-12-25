@@ -1213,6 +1213,36 @@
       }
     },
     "face": {
+      "analyze": {
+        "label": "Phân tích khuôn mặt",
+        "tooltip_short": "Tìm khuôn mặt trong ảnh để retouch theo từng người.",
+        "tooltip_long": "Tìm khuôn mặt và điểm mốc ngay trên máy bạn, không nhận dạng danh tính. Khi nào dùng: Trước khi làm mịn da hoặc chỉnh mắt, môi. Giá trị thường dùng: Chạy một lần cho mỗi ảnh. Lưu ý: Ánh sáng yếu, mặt nghiêng quá 60° hoặc bị che có thể không tìm thấy.",
+        "guide_anchor": "06-retouch-da#phan-tich-khuon-mat"
+      },
+      "group_mode": {
+        "label": "Ảnh nhóm",
+        "tooltip_short": "Tìm cả mặt nhỏ trong ảnh đông người. Chậm hơn một chút.",
+        "tooltip_long": "Quét kỹ hơn để thấy cả những khuôn mặt nhỏ ở xa. Khi nào dùng: Kỷ yếu, tiệc cưới đông người. Giá trị thường dùng: Tối đa 32 khuôn mặt có điểm mốc. Lưu ý: Chọn mặt chính trước khi retouch.",
+        "guide_anchor": "06-retouch-da#anh-nhom"
+      },
+      "face_picker": {
+        "label": "Chọn khuôn mặt",
+        "tooltip_short": "Chọn mặt để retouch. Dùng Tab để chuyển, Enter để chọn.",
+        "tooltip_long": "Liệt kê các khuôn mặt đã tìm thấy, lớn nhất trước. Khi nào dùng: Ảnh có nhiều người. Giá trị thường dùng: Chọn mặt chính trước. Lưu ý: Mặt quá nhỏ hoặc nghiêng được đánh dấu để bạn cân nhắc.",
+        "guide_anchor": "06-retouch-da#phan-tich-khuon-mat"
+      },
+      "landmark_overlay": {
+        "label": "Hiện điểm mốc",
+        "tooltip_short": "Vẽ nét và điểm mốc lên mặt (Shift+L).",
+        "tooltip_long": "Vẽ đường nét và điểm mốc khuôn mặt lên ảnh để kiểm tra phân tích. Khi nào dùng: Kiểm tra mặt có bị nhận sai không. Giá trị thường dùng: Bật khi cần, tắt khi chỉnh ảnh. Lưu ý: Chỉ để xem, không đổi pixel ảnh.",
+        "guide_anchor": "06-retouch-da#khi-khong-tim-thay-mat"
+      },
+      "status": {
+        "label": "Kết quả phân tích khuôn mặt",
+        "tooltip_short": "Cho biết đã tìm thấy bao nhiêu khuôn mặt.",
+        "tooltip_long": "Hiện kết quả sau khi phân tích xong. Khi nào dùng: Trước khi chọn mặt để retouch. Lưu ý: Nếu chưa tìm thấy mặt, thử bật Ảnh nhóm hoặc dùng cọ.",
+        "guide_anchor": "06-retouch-da#khi-khong-tim-thay-mat"
+      },
       "eye_brighten": {
         "label": "Sáng mắt",
         "tooltip_short": "Làm sáng tròng đen và lòng trắng nhẹ.",
@@ -1915,6 +1945,18 @@
     }
   },
   "common": {
+    "face": {
+      "status": {
+        "none": "Không tìm thấy khuôn mặt nào. Thử Ảnh nhóm hoặc dùng cọ.",
+        "count": "{count, plural, one {# khuôn mặt} other {# khuôn mặt}}",
+        "too_small": "Mặt quá nhỏ",
+        "profile": "Mặt nghiêng",
+        "item": "Khuôn mặt {index} trên {total}",
+        "privacy": "Phân tích khuôn mặt chạy trên máy bạn và không nhận dạng danh tính.",
+        "analyzing": "Đang phân tích khuôn mặt.",
+        "guide": "Hướng dẫn phân tích khuôn mặt"
+      }
+    },
     "app": {
       "name": "LiteRAW Studio",
       "tagline": "Chỉnh ảnh RAW nhẹ, đẹp chuẩn Á"
@@ -2128,7 +2170,46 @@
         "tooltip_long": "Đặt độ trễ tính bằng mili-giây trước khi hộp gợi ý xuất hiện. Khi nào dùng: Tăng nếu thấy gợi ý hiện quá nhanh khi lướt chuột. Giá trị thường dùng: Khoảng 400 ms. Lưu ý: Đặt 0 ms sẽ hiện ngay lập tức.",
         "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
       },
-      "theme": "Giao diện",
+      "theme": {
+        "label": "Giao diện",
+        "tooltip_short": "Chọn giao diện tối, sáng hoặc theo hệ thống.",
+        "tooltip_long": "Đổi màu nền và chữ của toàn bộ ứng dụng. Khi nào dùng: Làm việc ở nơi quá sáng hoặc quá tối. Giá trị thường dùng: Tối (mặc định) để màu ảnh dễ đánh giá. Lưu ý: Áp dụng ngay, không ảnh hưởng ảnh.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "font_scale": {
+        "label": "Cỡ chữ",
+        "tooltip_short": "Phóng to chữ giao diện: 100%, 125% hoặc 150%.",
+        "tooltip_long": "Tăng kích thước chữ của toàn bộ giao diện. Khi nào dùng: Màn hình độ phân giải cao hoặc chữ khó đọc. Giá trị thường dùng: 100%. Lưu ý: Chữ lớn hơn có thể làm bảng điều khiển chật hơn.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "canvas_bg": {
+        "label": "Nền vùng ảnh",
+        "tooltip_short": "Chọn màu nền xung quanh ảnh đang chỉnh.",
+        "tooltip_long": "Đổi màu nền phía sau ảnh trong vùng chỉnh sửa. Khi nào dùng: Cần nền trung tính để đánh giá độ sáng và màu. Giá trị thường dùng: Xám 18%. Lưu ý: Chỉ đổi màu nền hiển thị, không đổi ảnh xuất.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "reset_section": {
+        "label": "Đặt lại mục này",
+        "tooltip_short": "Khôi phục giá trị mặc định của các tùy chọn trong mục này.",
+        "tooltip_long": "Dùng khi muốn quay về thiết lập ban đầu của mục hiện tại. Ứng dụng sẽ hỏi trước khi đặt lại.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "reset_confirm": "Khôi phục các tùy chọn trong mục này về mặc định?",
+      "theme_option": {
+        "dark": "Tối",
+        "light": "Sáng",
+        "auto": "Theo hệ thống"
+      },
+      "canvas_bg_option": {
+        "dark": "Tối",
+        "gray18": "Xám 18%",
+        "light": "Sáng"
+      },
+      "tooltip_mode_option": {
+        "on": "Bật",
+        "shift": "Chỉ khi giữ Shift",
+        "off": "Tắt"
+      },
       "gpu": "Dùng GPU",
       "telemetry": "Gửi dữ liệu ẩn danh để cải thiện",
       "crash_report": "Gửi báo cáo lỗi",
