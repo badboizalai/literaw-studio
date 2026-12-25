@@ -3,12 +3,14 @@
   import { SvelteSet } from "svelte/reactivity";
   import ExportDialog from "../export/ExportDialog.svelte";
   import { helpController } from "../help/help.action";
+  import { bindShortcutRegistry } from "../help/HelpTipBody.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
   import { commands, type PanelsSettings_Serialize } from "../ipc/bindings";
   import { unwrap } from "../ipc/client";
   import { settings, setSettings } from "../settings/store.svelte";
   import FilmstripSlot from "./FilmstripSlot.svelte";
   import SidePanel from "./SidePanel.svelte";
+  import ShortcutSheet from "./hosts/ShortcutSheet.svelte";
   import ToastHost from "./hosts/ToastHost.svelte";
   import { watchOpenPaths } from "./openPaths";
   import { createPanelRegistry, type ModuleId, type PanelRegistry } from "./registry/panels";
@@ -40,6 +42,7 @@
   // REQ-U09-26: the page is a lazy chunk, fetched on first open.
   let SettingsPage = $state.raw<Component<{ onclose: () => void }> | null>(null);
   let settingsOpen = $state(false);
+  let shortcutSheetOpen = $state(false);
   async function openSettings() {
     SettingsPage ??= (await import("../settings/SettingsPage.svelte")).default;
     settingsOpen = true;
@@ -79,6 +82,7 @@
 
   onDestroy(() => {
     if (panelSaveTimer !== undefined) savePanels();
+    unbindShortcuts();
   });
 
   const toggleSides = () => {
@@ -94,11 +98,18 @@
     ...MODULES.map((m) => action(`shell.module_${m}`, () => select(m))),
     action("file.export", openExport),
     action("settings.open", openSettings),
+    action("shell.shortcut_sheet", () => (shortcutSheetOpen = true)),
     { ...action("shell.toggle_panels", toggleSides), enabledWhen: () => helpController.state.phase !== "l2" },
     action("shell.switch_language", () => setLocale(locale.current === "vi" ? "en" : "vi")),
   ];
   const registry = createShortcutRegistry((toolKey) => t(`${toolKey}.label`));
   actions.forEach((a) => registry.register(a));
+  const unbindShortcuts = bindShortcutRegistry(registry);
+
+  $effect(() => {
+    const sc = settings.value?.shortcuts;
+    if (sc) registry.applyOverrides(sc.preset, sc.overrides);
+  });
 
   function openGuide() {
     const sourceKey = "common.shell.help";
@@ -183,6 +194,7 @@
   <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}></footer>
 </div>
 <ToastHost />
+{#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
 {#if exporting}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
