@@ -140,8 +140,8 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Routing:** model=haiku · effort=medium · agent=i18n-translator + model=human · effort=medium · agent=reviewer
 - **Test trước:** TC-UNIT-GUIDE-008 (parity cho các tệp này)
 - **DoD:**
-  - [ ] `guide:lint` không còn cảnh báo `GUIDE-PARITY` ở 6 tệp
-- **Trạng thái:** Todo
+  - [x] `guide:lint` không còn cảnh báo `GUIDE-PARITY` ở 6 tệp
+- **Trạng thái:** Done (PR #455)
 
 ## T-U06-15 — Bản en đợt 2: tệp 07, 08, 10, 11, 12
 - **Refs:** REQ-U06-21, REQ-U05-10, AC-U06-12

@@ -1,5 +1,6 @@
 ---
 title: Colour
+locale_status: draft
 order: 4
 keywords: [hsl, tone curve, color grading, tone, skin tone, point color, targeted adjustment, preview tone zones]
 ---

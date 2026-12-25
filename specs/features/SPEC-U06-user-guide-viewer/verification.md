@@ -22,7 +22,7 @@ date:
 | AC-U06-09 | REQ-U06-13, -14 | TC-UNIT-GUIDE-006, TC-E2E-GUIDE-006 | Chưa chạy | |
 | AC-U06-10 | REQ-U06-15, -16, -17 | TC-UNIT-GUIDE-007, TC-E2E-GUIDE-007 | Chưa chạy | |
 | AC-U06-11 | REQ-U06-18, -22 | TC-E2E-GUIDE-008, TC-E2E-021 | Chưa chạy | |
-| AC-U06-12 | REQ-U06-20, -21 | TC-UNIT-GUIDE-008 | Đạt (T-U06-02) | TC-UNIT-GUIDE-008: 4/4 xanh (`pnpm -C tools/guide-build test`): `GUIDE-PARITY`/`GUIDE-COUNT`/`GUIDE-TOOLTIP-DEPTH` đổi W→E ở `--sprint S8`, `GUIDE-SIZE` (1 MB index / 15 MB tổng), báo cáo `guide-coverage.{json,md}`, CLI `--json`/`--report`/`--sprint`. T-U06-11: báo cáo S6 ghi 59 bài H2 vi, độ sâu tooltip 289/315 (91,7 %), 13 cảnh báo parity. |
+| AC-U06-12 | REQ-U06-20, -21 | TC-UNIT-GUIDE-008 | Đạt (T-U06-02) | TC-UNIT-GUIDE-008: 4/4 xanh (`pnpm -C tools/guide-build test`): `GUIDE-PARITY`/`GUIDE-COUNT`/`GUIDE-TOOLTIP-DEPTH` đổi W→E ở `--sprint S8`, `GUIDE-SIZE` (1 MB index / 15 MB tổng), báo cáo `guide-coverage.{json,md}`, CLI `--json`/`--report`/`--sprint`. T-U06-11: báo cáo S6 ghi 59 bài H2 vi, độ sâu tooltip 289/315 (91,7 %), 13 cảnh báo parity. T-U06-14: sáu en pages have matching file names and anchors; `pnpm guide:lint --report` reports 0 errors and 5 parity warnings, all for pages 07/08/10/11/12 assigned to T-U06-15. |
 | AC-U06-13 | REQ-U06-23 | TC-UNIT-GUIDE-009 | Chưa chạy | |
 | AC-U06-14 | REQ-U06-24 | TC-UNIT-GUIDE-010 | Đạt (T-U06-05) | TC-UNIT-GUIDE-010 xanh; `pnpm lint` và `pnpm i18n:check` 0 lỗi. Đã sinh lại bảng tooltip và kiểu key từ vi/en. |
 | AC-U06-15 | REQ-U06-25 | TC-UNIT-GUIDE-003, TC-E2E-004 | Một phần (T-U06-05) | TC-UNIT-GUIDE-003 và kiểm nhanh Chromium: F1 ở body mở bài Thư viện; hai lần F1 ở control mở L2 rồi đúng anchor của control. Còn TC-E2E-004. |
