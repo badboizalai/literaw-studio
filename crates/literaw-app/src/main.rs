@@ -53,13 +53,7 @@ fn main() {
 
     // Load settings before logging starts so `paths.logs_dir` can configure the log directory
     // (REQ-U09-01, REQ-F06-19).
-    let settings_path = std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .or_else(|| local_app_data.clone())
-        .unwrap_or_else(std::env::temp_dir)
-        .join("LiteRAW")
-        .join("settings.json");
-    let settings_store = Arc::new(SettingsStore::load(settings_path));
+    let settings_store = load_settings(local_app_data.clone());
     let configured_logs_dir = settings_store.get().paths.logs_dir.map(PathBuf::from);
 
     // shortcut: zero salt until per-install salt storage lands.
@@ -78,14 +72,7 @@ fn main() {
     let writer = Arc::new(SidecarWriter::start());
     let builder = literaw_app::ipc::builder();
     let invoke_handler = builder.invoke_handler();
-    // shortcut: no wgpu adapter yet, so the lowest tier; no image open, so 24 MP.
-    // `performance.max_sessions` is read at startup; nothing re-reads the budget yet.
-    let max_sessions = u8::try_from(settings_store.get().performance.max_sessions).unwrap_or(3);
-    let budget = compute_budget(
-        &MachineInfo::detect(0, 0, false, GpuTier::C),
-        24.0,
-        max_sessions,
-    );
+    let ledger = memory_ledger(&settings_store.get());
     let cpu_pool = match CpuPool::new(settings_store.get().performance.threads as usize) {
         Ok(pool) => Arc::new(Mutex::new(pool)),
         Err(err) => {
@@ -93,11 +80,6 @@ fn main() {
             std::process::exit(1);
         }
     };
-    let cache = Arc::new(MemoryNodeCache::new(CacheBudget {
-        gpu_bytes: budget.vram_preview,
-        cpu_bytes: budget.node_cache_cpu,
-    }));
-    let ledger = Arc::new(AtomicLedger::new(&budget, cache));
     let app = match tauri::Builder::default()
         .plugin(single_instance::plugin())
         .plugin(tauri_plugin_dialog::init())
@@ -140,10 +122,8 @@ fn main() {
                 backoff: [1, 2, 4].map(Duration::from_secs),
             };
             let ai = Arc::new(AiState::new(ai, Arc::new(app.handle().clone()))?);
-            let store = app.state::<Arc<SettingsStore>>().inner().clone();
-            apply_changed(&["/".to_owned()], &store.get(), &ai, &cpu_pool);
-            let (live, ai_hot, pool_hot) = (Arc::clone(&store), Arc::clone(&ai), cpu_pool.clone());
-            store.subscribe(move |paths| apply_changed(paths, &live.get(), &ai_hot, &pool_hot));
+            let store = app.state::<Arc<SettingsStore>>().inner();
+            wire_settings(store, &ai, &cpu_pool);
             app.manage(ai);
             single_instance::start(app.handle());
             Ok(())
@@ -167,6 +147,39 @@ fn main() {
             }
         }
     });
+}
+
+fn load_settings(local_app_data: Option<PathBuf>) -> Arc<SettingsStore> {
+    let path = std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .or(local_app_data)
+        .unwrap_or_else(std::env::temp_dir)
+        .join("LiteRAW")
+        .join("settings.json");
+    Arc::new(SettingsStore::load(path))
+}
+
+fn memory_ledger(s: &Settings) -> Arc<AtomicLedger> {
+    // shortcut: no wgpu adapter yet, so the lowest tier; no image open, so 24 MP.
+    // `performance.max_sessions` is read at startup; nothing re-reads the budget yet.
+    let max_sessions = u8::try_from(s.performance.max_sessions).unwrap_or(3);
+    let budget = compute_budget(
+        &MachineInfo::detect(0, 0, false, GpuTier::C),
+        24.0,
+        max_sessions,
+    );
+    let cache = Arc::new(MemoryNodeCache::new(CacheBudget {
+        gpu_bytes: budget.vram_preview,
+        cpu_bytes: budget.node_cache_cpu,
+    }));
+    Arc::new(AtomicLedger::new(&budget, cache))
+}
+
+/// Applies the current settings, then every later change.
+fn wire_settings(store: &Arc<SettingsStore>, ai: &Arc<AiState>, pool: &Arc<Mutex<CpuPool>>) {
+    apply_changed(&["/".to_owned()], &store.get(), ai, pool);
+    let (live, ai, pool) = (Arc::clone(store), Arc::clone(ai), Arc::clone(pool));
+    store.subscribe(move |paths| apply_changed(paths, &live.get(), &ai, &pool));
 }
 
 /// Applies the settings in `paths` (JSON Pointers; `/` = everything) to what used a constant:

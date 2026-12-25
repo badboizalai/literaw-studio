@@ -34,7 +34,7 @@ fn state(name: &str) -> (AiState, std::path::PathBuf) {
             app_version: "0.1.0".to_owned(),
             bundled_lock: lock,
             pubkeys: Vec::new(),
-            today: "2026-12-23".parse::<Date>().expect("date"),
+            today: || "2026-12-23".parse::<Date>(),
         },
         base_url: "https://example.invalid".to_owned(),
         backoff: [Duration::from_millis(1); 3],
