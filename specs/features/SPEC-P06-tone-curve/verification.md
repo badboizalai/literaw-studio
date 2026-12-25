@@ -2,7 +2,7 @@
 id: VER-P06
 spec: SPEC-P06
 status: Draft
-date:
+date: 2026-12-25
 ---
 # Báo cáo kiểm chứng — SPEC-P06
 
@@ -26,10 +26,10 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Kéo điểm → frame p95 (A/B/C) | 16 / 33 / 60 ms | | | |
-| Bake 3 LUT | ≤ 0,2 ms | | | |
-| N09 Mega-Pass @L2 · @L0 (B) | ≤ 0,3 · 2 ms | | | |
-| `curve_sample` | ≤ 1 ms | | | |
+| Kéo điểm → frame p95 (A/B/C) | 16 / 33 / 60 ms | chưa đo (cần app Develop, `LITERAW_E2E_URL`) | — | Chưa đo |
+| Bake 3 LUT | ≤ 0,2 ms | ~0,125 ms (~125 µs) | WSL (CPU, T-P06-12) | Đạt |
+| N09 Mega-Pass @L2 · @L0 (B) | ≤ 0,3 · 2 ms | +1,6 ms @L2 (software, không đại diện Tier B) | llvmpipe (Vulkan) | Chưa đo phần cứng Tier B |
+| `curve_sample` | ≤ 1 ms | ~0,023 ms (~23 µs) | WSL (CPU, T-P06-10) | Đạt |
 | Parity MT-1 | mean ≤ 0,1 · p95 ≤ 0,5 · max ≤ 1,0 | 0,023 · 0,17 · 0,54 (chart tổng hợp, đường cong xấu nhất) | llvmpipe (Vulkan) | Đạt trên llvmpipe; dgpu/igpu chưa đo |
 
 ## 3. Golden/Ảnh
@@ -75,18 +75,18 @@ Nhận xét:
 Còn lại để đóng băng: 10 ảnh trung tính (bộ G7 trong `docs/08-qa/04` chỉ định 5 ảnh, task yêu cầu 10), chạy `blind` theo `spikes/curve-tuning/README.md`, 3 người chấm, Imaging ký.
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ key (`edit.curve.param_*`, `monotone_lock`, `reset_channel`)  - [ ] tooltip (≤ 80 ký tự — DEC-010)  - [ ] guide `04-mau-sac-hsl-color-grading#duong-cong`  - [ ] bàn phím/tương phản (U03)
+- [x] vi/en đủ key (`edit.curve.param_*` qua CHG-0023 PR #111; `monotone_lock`, `reset_channel` qua T-P06-13 PR #320)  - [x] tooltip (≤ 80 ký tự — DEC-010, `pnpm i18n:check` xanh)  - [x] guide `04-mau-sac-hsl-color-grading#duong-cong` (bản vi; bản en chưa tạo)  - [ ] bàn phím/tương phản (U03)
 
 ## 5. Hiến chương
-- [ ] Điều 4.1–4.4, 9 (clean-room), 10 liên quan đã đạt
+- [ ] Điều 4.1–4.4, 9 (clean-room), 10 liên quan đã đạt (Điều 4.1–4.3, 9, 10 đã đạt; còn Điều 4.4 chờ Imaging ký duyệt golden)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - **Q-P06-01…06 đã chốt (CHG-0015, 2026-12-19).**
 - Ngoại lệ phạm vi FR-036 (Q-P06-01): `curve.luma` hoãn sang v1.x; 1.0 giữ 4 kênh `curve.{rgb,r,g,b}` theo SPEC-P02 `params/2`.
 - Hạng mục duyệt còn chờ: Spike S-P06-1 (T-P06-14) đã có số liệu (§3), còn chấm mù trên ảnh G7 và chữ ký Imaging để xác nhận và đóng băng hằng số λ/b cùng thứ tự hợp thành trước Beta (S8) đồng bộ Q-P05-13.
 - Câu hỏi mở (T-P06-07, cùng câu hỏi với T-P07-05 trong SPEC-P07 verification §6): "fused vs unfused ΔE00 < 0,05" không nêu thống kê và định dạng texture trung gian. Đo curve + vibsat gộp so với N09 pass riêng: trung gian f32 trùng khớp (max 0); trung gian binary16 mean ≤ 0,012, p95 ≤ 0,037, max 0,29 do pass tách làm tròn thêm một lần. Test chặn: f32 max < 0,05; binary16 chỉ mean < 0,05. Cần Imaging xác nhận.
-- Lệch contract (T-P06-07): `sanitize` trong `curve.wgsl` so bit số mũ thay cho `x != x` của `contracts/curve_uniforms.wgsl`, vì trình dịch shader được phép bỏ `x != x`. Hành vi REQ-P06-14 không đổi; contract chưa sửa, gộp vào CHG ở T-P06-15.
-- Follow-up CHG (T-P06-15): mở CHG cập nhật `x-literaw.i18n` cho 5 lá `curve.parametric.*` trong SPEC-P02 (`params.schema.json`) và đăng ký danh mục TC mới của P06 vào `docs/08-qa/`.
+- Q-P06-03 (`SPEC-P02` `params.schema.json`, 5 key `edit.curve.param_*`): đã áp dụng qua `CHG-0023` (PR #111).
+- CHG đã mở ở T-P06-15 (`specs/changes/CHG-0061-p06-curve-qa-contract/proposal.md`, trạng thái `Review`): đồng bộ `fn sanitize` trong `SPEC-P06/contracts/curve_uniforms.wgsl` theo `curve.wgsl` (lệch contract ghi nhận từ T-P06-07) và đăng ký 13 TC mới của SPEC-P06 vào `docs/08-qa/`.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  PM: ___
