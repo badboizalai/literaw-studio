@@ -184,7 +184,7 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **DoD:**
   - [x] i18n:check xanh
   - [x] Review thuật ngữ (Opus) ghi trong PR
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #405)
 
 ## T-L01-14 — Golden preset đủ chuỗi + E2E a11y/NVDA + perf kéo Amount + verification
 - **Refs:** AC-L01-06, AC-L01-14, AC-L01-15, IMP-QA-003
