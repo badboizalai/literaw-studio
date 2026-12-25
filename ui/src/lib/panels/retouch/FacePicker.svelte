@@ -145,7 +145,7 @@
       disabled={!landmarkIds.length}
       aria-pressed={overlay}
       aria-keyshortcuts="Shift+L"
-      data-help-key={OVERLAY_KEY}
+      data-help-key="retouch.face.landmark_overlay"
       {@attach fromAction(help, (): HelpParams => ({ key: OVERLAY_KEY, shortcut: keyParts(OVERLAY_SHORTCUT) }))}
       onclick={toggleOverlay}
     >{tTool(OVERLAY_KEY, "label")}</button>
