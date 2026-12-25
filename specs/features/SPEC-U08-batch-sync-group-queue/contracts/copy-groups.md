@@ -1,22 +1,33 @@
-# Nhóm chép / dán / đồng bộ — SPEC-U08 (DEC-105, đề xuất)
+# Nhóm chép / dán / đồng bộ — SPEC-U08 (DEC-105)
 
-Nguồn phân lớp lá: bảng `amount-rules.md` của SPEC-L01 (mỗi lá `DevelopParams` thuộc đúng 1 nhóm preset). U08 dùng lại 9 nhóm preset và thêm 3 nhóm chỉ dành cho chép/đồng bộ. Giá trị dán là **tuyệt đối** (không nội suy Amount). Test T-U08-01 fail nếu một lá chưa thuộc nhóm nào hoặc thuộc 2 nhóm.
+Status: Approved (CHG-0065). Nguồn phân lớp lá: `literaw_preset::rule_of(path)` (SPEC-L01 `amount-rules.md` §1–§2, đã merge). U08 dùng lại 8 nhóm preset và thêm 4 nhóm chỉ dành cho chép/đồng bộ, phân loại các lá lớp `never`. Giá trị dán là **tuyệt đối** (không nội suy Amount). TC-UNIT-BAT-001 đi qua mọi lá của `params_schema()` và fail nếu một lá không thuộc đúng một nhóm hoặc danh sách "Không bao giờ chép".
 
-| Nhóm (`CopyGroup`) | Nội dung | Mặc định | Ghi chú |
+| Nhóm (`CopyGroup`) | Path (`DevelopParams`) | Mặc định | Ghi chú |
 |---|---|---|---|
-| `tone` | exposure, contrast, highlights/shadows/whites/blacks, tone curve | ✔ | như L01 |
-| `color` | vibrance/saturation, HSL 8 band, color grading | ✔ | như L01 |
-| `look` | profile, LUT (`lut_id`), `look.*`, skin_protect | ✔ | LUT tham chiếu id, không sao chép tệp |
-| `detail` | sharpen, NR | ✔ | |
-| `effects` | grain, vignette, glow, halation, rays, leak | ✔ | seed grain giữ theo ảnh đích (DEC-093: seed từ hash ảnh) |
-| `wb` | temperature, tint, chế độ WB | ✔ | **khác preset** (L01 mặc định không chọn): đồng bộ buổi chụp thường cần WB (guide 10) — Q-U08-01 |
-| `optics` | lens profile bật/tắt, distortion/vignette/CA thủ công | ✔ | `lens.profile_id` không chép (lớp `never`): ảnh đích tự dò profile của nó |
-| `crop_aspect` | tỉ lệ crop | ✘ | như L01 |
-| `crop` *(mới)* | `geometry.crop.{x,y,w,h,angle}`, `rotate`, `flip_*`, `perspective` | ✘ | toạ độ chuẩn hoá; ảnh khác hướng (dọc/ngang) → bỏ qua + báo `orientation_mismatch` |
-| `masks` *(mới)* | mask tuyến tính, tròn, range, mask AI (subject/sky/person/bộ phận mặt) kèm điều chỉnh cục bộ | ✘ | mask AI được **tính lại** trên ảnh đích (M01/M05); mask cọ **không** chép ở 1.0 |
-| `retouch` *(mới)* | tham số retouch không theo pixel: mịn da, khuyết điểm tự động, tông da, mắt/răng/môi (R01–R04 recipe) | ✘ | áp cho mọi mặt hợp lệ của ảnh đích; qua `GuardrailEngine::limit(source='sync')` |
-| `liquify` *(mới)* | lớp `liquify_face` (9 slider mặt) | ✘ | cần xác nhận (REQ-U08-08, REQ-R05-11); gắn theo ghép `faceId`; `liquify_manual` (cọ) không chép |
+| `tone` | `exposure.ev`, `tone.{highlights, shadows, whites, blacks, contrast}`, `curve.*`, `presence.{texture, clarity, dehaze}` | ✔ | như L01 |
+| `color` | `profile.{id, intensity}`, `hsl.*`, `vibrance`, `saturation`, `grading.*`, `presence.skin_protect` | ✔ | như L01 |
+| `look` | `look.{lut_id, amount, film_sim, skin_protect, skin_protect_scope}` | ✔ | LUT tham chiếu id, không sao chép tệp |
+| `detail` | `sharpen.*`, `denoise.*` | ✔ | |
+| `effects` | `effects.{grain, vignette, glow, halation}.*` | ✔ | seed grain không phải tham số: theo hash ảnh đích (DEC-093) |
+| `wb` | `wb.{mode, temp_k, tint}` | ✔ | **khác preset** (L01 mặc định không chọn), Q-U08-01. `as_shot`/`auto` được chép là chế độ: ảnh đích dùng as-shot/auto WB của chính nó; `custom`/`picker` chép số |
+| `optics` | `lens.{enable, ca, vignette, distortion}` | ✔ | `lens.profile_id` không chép: ảnh đích tự dò profile của nó |
+| `crop_aspect` | `geometry.crop.aspect` | ✘ | như L01 (`geom::fit_crop`) |
+| `crop` *(U08)* | `geometry.crop.{x, y, w, h, angle}`, `geometry.{rotate, flip_h}`, `geometry.perspective.*` | ✘ | chọn `crop` thì áp cả `crop_aspect`. Ảnh đích khác hướng (dọc/ngang) ⇒ bỏ nhóm này, báo `orientation_mismatch`, các nhóm khác vẫn áp |
+| `masks` *(U08)* | `masks` | ✘ | xem "Quy tắc mask" |
+| `retouch` *(U08)* | `retouch.layers[]` có `type` thuộc R01–R04, trừ lớp vẽ tay | ✘ | chỉ hiện khi T-U08-08 xong; xem "Quy tắc retouch và liquify" |
+| `liquify` *(U08)* | `retouch.layers[]` có `type = liquify_face` | ✘ | chỉ hiện khi T-U08-18 xong; cần xác nhận (REQ-U08-08, REQ-R05-11) |
 
-**Không bao giờ chép:** `heal.ops[]` (heal/clone/remove theo pixel), mask cọ, `liquify_manual`, `demosaic.method`, `lens.profile_id`, metadata (sao/cờ/nhãn — dùng thao tác thư viện U02), snapshot, history.
+**Không bao giờ chép:** `heal.ops`, mask có cọ, mask gắn `face_ref`, lớp retouch vẽ tay (`dnb_manual`, `liquify_manual`) và `liquify_body`, `demosaic.method`, `tone.method`, `exposure.hl_reconstruct`, `lens.profile_id`, `ai.*`, metadata (sao/cờ/nhãn — thao tác thư viện U02), snapshot, history.
 
-**Ghi nhớ lựa chọn:** `settings.batch.copy_groups_last` lưu tập nhóm gần nhất; "Dán" dùng bản chụp trong bộ nhớ (mất khi đóng app). Tự đồng bộ dùng tập nhóm gần nhất trừ `crop`, `masks`, `liquify`.
+`preset.group.retouch` của L01 là `retouch_recipe` (không nằm trong `DevelopParams`), nên **không** dùng lại cho `CopyGroup::Retouch`.
+
+## Quy tắc mask
+- Chép mask không có thành phần `brush` nào (kể cả trong `components[]`) và không có `face_ref`: tuyến tính, tròn, dải sáng, dải màu, AI `subject`/`sky`/`person`/`person_seg`. Mask khác bị loại lúc Chép; hộp thoại nêu số mask không chép được (`skippedMasks`).
+- Mask AI chép `task`, `classes`, `model`, bỏ `maskset_hash`: khóa cache theo ảnh đích (REQ-P02-26) nên vùng chọn được tính lại trên ảnh đích.
+- Ở ảnh đích, mask chép **thay** các mask thuộc loại chép được; mask có cọ hoặc `face_ref` của ảnh đích được **giữ nguyên**, đứng trước. Trùng `id` thì mask chép nhận `id` trống nhỏ nhất (tất định). Tổng > 32 (`MAX_MASKS`) ⇒ bỏ nhóm này, báo `too_many_masks`.
+
+## Quy tắc retouch và liquify
+- `retouch`: mỗi loại lớp lấy từ **mặt chính** của ảnh chủ (hộp lớn nhất), áp cho mọi mặt hợp lệ của ảnh đích, nhân hệ số `retouchScale`, rồi qua `limit(LimitSource::Sync)` theo ngữ cảnh ảnh đích. Danh sách theo pixel trong lớp (nốt sửa tay) không chép.
+- `liquify`: `faceId` của M03 chỉ có nghĩa trong một ảnh, không cho biết hai ảnh có cùng một người. Ở v1 chỉ áp khi ảnh chủ có đúng một mặt mang `liquify_face` và ảnh đích có **đúng một** mặt hợp lệ. Ảnh đích không có mặt ⇒ `no_face`; từ hai mặt ⇒ `ambiguous_face`.
+
+**Ghi nhớ lựa chọn:** `settings.batch.copy_groups_last` lưu tập nhóm gần nhất; "Dán" dùng bản chụp trong bộ nhớ (mất khi đóng app). Tự đồng bộ dùng tập nhóm gần nhất trừ `crop`, `crop_aspect`, `masks`, `retouch`, `liquify`.
