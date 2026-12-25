@@ -52,8 +52,8 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-ui
 - **Test trước:** TC-UNIT-ONB-001, TC-UNIT-ONB-002, TC-UNIT-ONB-003, TC-UNIT-ONB-006, TC-UNIT-ONB-010
 - **DoD:**
-  - [ ] DoD chung; bundle chính không chứa mã wizard (kiểm rollup stats)
-- **Trạng thái:** Todo
+  - [x] DoD chung; bundle chính không chứa mã wizard (kiểm rollup stats)
+- **Trạng thái:** Done
 
 ## T-U07-05 — `Launcher` "Xem lại hướng dẫn nhanh" + nút "Bật lại gợi ý" trong Cài đặt
 - **Refs:** REQ-U07-14, REQ-U07-20, AC-U07-10
