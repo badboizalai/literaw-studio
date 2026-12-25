@@ -39,8 +39,8 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-SET-003, TC-UNIT-SET-004
 - **DoD:**
-  - [ ] DoD chung; bundle chính không chứa mã trang Cài đặt (chỉ `store.svelte.ts`)
-- **Trạng thái:** Todo
+  - [x] DoD chung; bundle chính không chứa mã trang Cài đặt (chỉ `store.svelte.ts`)
+- **Trạng thái:** Done (PR #416)
 
 ## T-U09-04 — Mục Chung + Gợi ý & hướng dẫn (ngôn ngữ, giao diện, cỡ chữ, nền vùng ảnh, tooltip)
 - **Refs:** REQ-U09-05, REQ-U09-08, REQ-U09-24, AC-U09-03, AC-U09-06

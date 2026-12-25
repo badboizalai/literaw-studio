@@ -453,6 +453,7 @@ mod tests {
     use super::*;
     use literaw_color::transfer::Transfer;
     use literaw_core::nodes::demosaic::DemosaicAlgo;
+    use literaw_core::nodes::denoise::noise_model::estimate_noise;
     use literaw_core::nodes::denoise::{DENOISE_IMPL, DenoiseResolved, NoiseModel};
     use literaw_core::nodes::sharpen::{SharpenParamsGpu, SharpenResolved};
     use literaw_core::params::Denoise;
@@ -626,6 +627,60 @@ mod tests {
             r.apply_cpu(&mut cpu, w as u32, h as u32);
             let moved = max_err(&cpu, &input);
             assert!(moved > 1e-2, "L{level}: CPU gần như không đổi ({moved})");
+        }
+    }
+
+    // TC-INT-PIPE-005 (CHG-0063): mô hình nhiễu ước lượng bằng bin √μ trên ảnh tối ISO 6400
+    // (không fallback) cho kết quả GPU khớp CPU tham chiếu.
+    #[test]
+    fn dark_frame_estimated_model_gpu_matches_cpu() {
+        let Some(dev) = gpu() else {
+            eprintln!("SKIP dark_frame_estimated_model_gpu_matches_cpu: không có adapter wgpu");
+            return;
+        };
+        let (w, h) = (512, 256);
+        let mut seed = 42;
+        let wb = [1.0 / 0.6, 1.0, 1.25];
+        let cam = [0.6_f64, 1.0, 0.8];
+        let input: Vec<[f32; 3]> = (0..w * h)
+            .map(|i| {
+                let x = (i % w) as f64 / (w - 1) as f64;
+                let base = 0.012 + 0.090 * x;
+                std::array::from_fn(|c| {
+                    let mu = base * cam[c];
+                    let var = 3e-3 * mu + 1.6e-5;
+                    let r = (-2.0 * (1.0 - uniform01(&mut seed)).ln()).sqrt();
+                    let n = r * (std::f64::consts::TAU * uniform01(&mut seed)).cos();
+                    ((mu + var.sqrt() * n) as f32).min(1.0)
+                })
+            })
+            .collect();
+        let est = estimate_noise(&input, w as u32, h as u32, 1.0, wb);
+        assert!(!est.fallback, "ảnh tối phải thoát fallback: {est:?}");
+        assert_eq!(est.impl_version, DENOISE_IMPL);
+        let p = Denoise {
+            luma: 50,
+            chroma: 50,
+            ..Denoise::default()
+        };
+        let r = DenoiseResolved::from_params(&p, 0, est, Some(DemosaicAlgo::Rcd));
+        // Kiểm parity trên crop 96×64 để chạy nhanh trên llvmpipe.
+        let (cw, ch) = (96, 64);
+        let crop: Vec<[f32; 3]> = (0..ch)
+            .flat_map(|y| &input[y * w..y * w + cw])
+            .copied()
+            .collect();
+        for f16 in [true, false] {
+            let (cpu, gpu) = both(&dev, f16, &r, &crop, (cw as u32, ch as u32));
+            assert!(gpu.iter().flatten().all(|v| v.is_finite()));
+            let err = max_err(&cpu, &gpu);
+            for c in 0..3 {
+                let s = ssim(&cpu, &gpu, cw, ch, c);
+                assert!(s >= 0.995, "dark f16={f16} c={c}: SSIM {s}");
+            }
+            if !f16 {
+                assert!(err <= 1e-4, "dark f32: max |Δ| {err}");
+            }
         }
     }
 

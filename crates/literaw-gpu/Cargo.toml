@@ -42,6 +42,10 @@ name = "detail"
 harness = false
 
 [[bench]]
+name = "mega_hsl"
+harness = false
+
+[[bench]]
 name = "look"
 harness = false
 

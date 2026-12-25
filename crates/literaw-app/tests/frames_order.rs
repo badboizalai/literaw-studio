@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use literaw_app::ipc::commands::MemoryStats;
 use literaw_app::ipc::events::check_event_size;
-use literaw_app::session::edit_session::render_step;
+use literaw_app::session::edit_session::{RenderOutcome, render_step};
 use literaw_app::session::frames::{
     DevPreviewFrame, FrameHandle, FrameRoi, FrameSender, FrameVariant, PreviewSink, SinkError,
 };
@@ -176,7 +176,7 @@ fn fifty_patches_end_with_the_latest_final_frame() {
                 f.level = job.req.level;
                 f.is_final = job.req.quality == Quality::Settled;
                 sender.send(f).expect("sent");
-                Ok(())
+                Ok(RenderOutcome::default())
             },
             |_| {},
         )

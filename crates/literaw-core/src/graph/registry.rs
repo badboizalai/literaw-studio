@@ -163,7 +163,7 @@ static DEFAULT_NODES: [NodeDesc; 28] = [
         kind: NodeKind::Mixed,
         inputs: &[NodeId("N04")],
         sections: &["denoise"],
-        impl_version: 2,
+        impl_version: 3,
         cache: CacheClass::High,
         halo_px_at_l0: halo_const::<{ DenoiseConsts::HALO_PX }>,
         raw_only: false,

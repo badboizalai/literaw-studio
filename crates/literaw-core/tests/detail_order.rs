@@ -276,6 +276,8 @@ fn skipped_nodes_pass_input_through() {
 #[test]
 fn noise_model_changes_denoise_cache_key() {
     let desc = default_registry().get(NodeId("N04N")).unwrap();
+    // CHG-0063: N04N impl_version nâng từ 2 → 3 để làm mất hiệu lực cache cũ.
+    assert!(desc.impl_version >= 3, "N04N impl_version phải ≥ 3");
     let ctx = ctx();
     let key = |m: &NoiseModel| {
         cache_key(
@@ -293,6 +295,13 @@ fn noise_model_changes_denoise_cache_key() {
     other.b[1] *= 2.0;
     assert_eq!(key(&model()), key(&model()));
     assert_ne!(key(&model()), key(&other));
+    let mut old_ver = model();
+    old_ver.impl_version = "dn-v1.2".to_string();
+    assert_ne!(
+        key(&model()),
+        key(&old_ver),
+        "đổi NoiseModel::impl_version phải đổi cache key N04N"
+    );
 }
 
 fn ctx() -> RenderCtx {

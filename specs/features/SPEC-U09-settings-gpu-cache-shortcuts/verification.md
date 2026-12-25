@@ -14,8 +14,8 @@ date:
 | AC-U09-01 | REQ-U09-01, -02 | TC-UNIT-SET-001, TC-INT-SET-001 | Đạt | TC-UNIT-SET-001 đạt (`cargo test -p literaw-core --test settings_migrate`, 5/5, T-U09-01); TC-INT-SET-001 đạt (`cargo test -p literaw-core --test settings_store`, kill 200 lần, T-U09-02) |
 | AC-U09-02 | REQ-U09-03 | TC-UNIT-SET-002 | Đạt | TC-UNIT-SET-002 đạt (`cargo test -p literaw-core --test settings_store`: load lenient từng trường + log path không lộ giá trị, backup `.corrupt-<ts>`, `schema_version` mới hơn giữ nguyên tệp, T-U09-02) |
 | AC-U09-03 | REQ-U09-04, -05 | TC-E2E-SET-001, TC-E2E-019 | Chưa chạy | |
-| AC-U09-04 | REQ-U09-06 | TC-UNIT-SET-003 | Chưa chạy | |
-| AC-U09-05 | REQ-U09-07 | TC-UNIT-SET-004 | Chưa chạy | |
+| AC-U09-04 | REQ-U09-06 | TC-UNIT-SET-003 | Đạt | TC-UNIT-SET-003 (vitest `tests/settings/search.test.ts`: "bo nho dem", "shortcut", ≤ 100 ms; T-U09-03) |
+| AC-U09-05 | REQ-U09-07 | TC-UNIT-SET-004 | Đạt | TC-UNIT-SET-004 (vitest `tests/settings/{registry,page}.test.ts`; T-U09-03) |
 | AC-U09-06 | REQ-U09-08 | TC-E2E-SET-002, TC-E2E-014 | Chưa chạy | |
 | AC-U09-07 | REQ-U09-09 | TC-INT-SET-002, TC-E2E-SET-003 | Chưa chạy | |
 | AC-U09-08 | REQ-U09-10, -13 | TC-PERF-SET-001, TC-INT-SET-003 | Chưa chạy | |

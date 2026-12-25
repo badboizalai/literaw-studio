@@ -3,4 +3,5 @@ packages:
   - "tools/i18n-check"
   - "tools/gen-i18n-types"
   - "tools/eslint-plugin-literaw"
+  - "tools/guide-build"
   - "crates/literaw-app"

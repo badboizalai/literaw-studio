@@ -66,8 +66,8 @@ fn nnls2(pts: &[(f64, f64, f64)]) -> (f64, f64) {
 }
 
 /// Ước lượng `NoiseModel` trên camera RGB tuyến tính (trước WB) của L0, **đã cắt** crop trung tâm
-/// 50 % × 50 % (plan §2.4 bước 1); lấy mẫu bước 2. Ảnh phẳng / clip toàn phần / quá nhỏ ⇒
-/// fallback `a = 0`, không lỗi. `wb` (= `d_c`) chỉ được lưu kèm mô hình.
+/// 50 % × 50 % (plan §2.4 bước 1); lấy mẫu bước 2, 32 bin đều theo `√μ` (CHG-0063). Ảnh phẳng /
+/// clip toàn phần / quá nhỏ ⇒ fallback `a = 0`, không lỗi. `wb` (= `d_c`) chỉ được lưu kèm mô hình.
 #[must_use]
 #[allow(
     clippy::cast_possible_truncation, // f64 → f32 kết quả; bin ∈ [0, EST_BINS)
@@ -125,7 +125,7 @@ pub fn estimate_noise(
                 }
                 let mu = c2.at(x, y);
                 let s = w1.at(x, y).abs();
-                let bin = ((mu / thr * bins as f32) as usize).min(bins - 1);
+                let bin = (((mu / thr).sqrt() * bins as f32) as usize).min(bins - 1);
                 per_bin[bin].push(s);
                 mu_sum[bin] += f64::from(mu);
                 all.push(s);
@@ -307,27 +307,76 @@ mod tests {
         assert_eq!(nnls2(&[]), (0.0, 0.0));
     }
 
-    // TC-UNIT-DET-002: cache theo (source hash, impl_version) — chỉ ước lượng một lần mỗi nguồn.
+    // TC-UNIT-DET-002 (CHG-0063): ảnh tối và ảnh sáng không bị fallback với bin theo √μ,
+    // σ(μ) lệch ≤ 15 % ở cả 5 mức ISO 400–12800.
+    #[test]
+    fn recovers_poisson_gauss_on_dark_and_bright_frames() {
+        let ramp = |lo: f64, hi: f64, a: f64, b: f64, mut seed: u64| -> Vec<[f32; 3]> {
+            (0..W * H)
+                .map(|i| {
+                    let mu = lo + (hi - lo) * (i % W) as f64 / (W - 1) as f64;
+                    std::array::from_fn(|_| {
+                        ((mu + (a * mu + b).sqrt() * gauss(&mut seed)) as f32).min(1.0)
+                    })
+                })
+                .collect()
+        };
+        let cases: [(&str, f64, f64, [f64; 3]); 3] = [
+            ("dark_004", 0.004, 0.034, [0.006, 0.018, 0.032]),
+            ("dark_012", 0.012, 0.102, [0.015, 0.055, 0.095]),
+            ("bright", 0.50, 0.90, [0.55, 0.70, 0.85]),
+        ];
+        for (name, lo, hi, probes) in cases {
+            for (k, &(a, b)) in ISO_AB.iter().enumerate() {
+                let img = ramp(lo, hi, a, b, 200 + k as u64);
+                let m = estimate_noise(&img, W as u32, H as u32, 1.0, [2.0, 1.0, 1.5]);
+                assert!(!m.fallback, "{name} ISO#{k}: {m:?}");
+                for c in 0..3 {
+                    assert!(
+                        usize::from(m.valid_bins[c]) >= DenoiseConsts::EST_MIN_BINS,
+                        "{name} ISO#{k} c={c}: {m:?}"
+                    );
+                    for mu in probes {
+                        let rel = sigma(&m, c, mu) / (a * mu + b).sqrt() - 1.0;
+                        assert!(
+                            rel.abs() <= 0.15,
+                            "{name} ISO#{k} c={c} μ={mu}: lệch {rel:.3} {m:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    // TC-UNIT-DET-002: cache theo (source hash, impl_version) — chỉ ước lượng một lần mỗi nguồn,
+    // và mục cache của impl_version cũ không khớp sau khi nâng DENOISE_IMPL (CHG-0063).
     #[test]
     fn cache_estimates_once_per_source() {
         let mut cache = NoiseModelCache::default();
         let mut calls = 0;
-        let mk = |b: f32| NoiseModel {
+        let mk = |b: f32, ver: &str| NoiseModel {
             a: [0.0; 3],
             b: [b; 3],
             wb: [1.0; 3],
             valid_bins: [0; 3],
             fallback: true,
-            impl_version: DENOISE_IMPL.to_string(),
+            impl_version: ver.to_string(),
         };
+        // Mục cũ từ dn-v1.2 không được hit khi DENOISE_IMPL đã nâng lên dn-v1.3.
+        assert_eq!(DENOISE_IMPL, "dn-v1.3");
+        cache.0.insert(([1; 32], "dn-v1.2"), mk(9.0, "dn-v1.2"));
         for _ in 0..3 {
             let m = cache.get_or_estimate([1; 32], || {
                 calls += 1;
-                mk(1.0)
+                mk(1.0, DENOISE_IMPL)
             });
             assert_eq!(m.b, [1.0; 3]);
+            assert_eq!(m.impl_version, DENOISE_IMPL);
         }
-        assert_eq!(cache.get_or_estimate([2; 32], || mk(2.0)).b, [2.0; 3]);
+        assert_eq!(
+            cache.get_or_estimate([2; 32], || mk(2.0, DENOISE_IMPL)).b,
+            [2.0; 3]
+        );
         assert_eq!(calls, 1);
     }
 }

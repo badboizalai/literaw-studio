@@ -27,7 +27,7 @@ describe("bootstrap", () => {
         code: "E_API_VERSION",
         messageKey: "common.error.api_version",
         severity: "fatal",
-        params: { uiVersion: "0.17.0", coreVersion: "1.4.0" },
+        params: { uiVersion: "0.18.0", coreVersion: "1.4.0" },
       },
     });
     expect(calls).toEqual(["app_get_info"]);
@@ -35,7 +35,7 @@ describe("bootstrap", () => {
 
   // TC-INT-IPC-010 (UI half): a reload resyncs sessions and their paramsVersion.
   it("resyncs open sessions on every load", async () => {
-    core("0.17.3");
+    core("0.18.3");
     for (let load = 0; load < 2; load++) {
       const gate = new VersionGate();
       expect((await bootstrap(gate)).state).toEqual(state);

@@ -24,7 +24,7 @@ use serde_json::{Map, Value, json};
 use tokio_util::sync::CancellationToken;
 
 use super::close::FLUSH_TIMEOUT;
-use super::edit_session::{EditSession, render_step};
+use super::edit_session::{EditSession, RenderOutcome, render_step};
 use super::events::{DevSidecarState, SidecarReason, SidecarSaveState, watch_sidecar};
 use super::frames::FrameVariant;
 use super::history_commands::DevHistoryChanged;
@@ -225,7 +225,7 @@ pub fn open_image<D, R, E, F>(
 ) -> Result<OpenedImage, IpcError>
 where
     D: FnOnce(&CancellationToken) -> Result<Decoded, IpcError> + Send + 'static,
-    R: FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<(), ExecError> + Send + 'static,
+    R: FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<RenderOutcome, ExecError> + Send + 'static,
     E: FnMut(DevRenderState) + Send + 'static,
     F: FnOnce(DevOpenFailed) + Send + 'static,
 {
@@ -266,7 +266,7 @@ fn load_and_render<D, R, E, F>(
     load: ImageLoad<D, R, E, F>,
 ) where
     D: FnOnce(&CancellationToken) -> Result<Decoded, IpcError>,
-    R: FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<(), ExecError>,
+    R: FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<RenderOutcome, ExecError>,
     E: FnMut(DevRenderState),
     F: FnOnce(DevOpenFailed),
 {
@@ -285,6 +285,7 @@ fn load_and_render<D, R, E, F>(
             generation: 0,
             version: session.version(),
             ms: 0,
+            out_of_bounds: false,
         });
     }
     let decoded = timed(id, "decode", || decode(closed));
@@ -387,7 +388,7 @@ fn render_before(
     geom_map: &impl Fn(&DevelopParams, u8) -> GeomMap,
     generation: u32,
     idle: bool,
-    render: &mut impl FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<(), ExecError>,
+    render: &mut impl FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<RenderOutcome, ExecError>,
 ) {
     // Its own statement, so the lock is not held during the render.
     let before = session.compare().next_job(idle);
