@@ -128,7 +128,7 @@ status: Active
 - **Test trước:** `keycapture.test.ts` (IME, phím dành riêng, `Esc` hủy); TC-E2E-SET-005, TC-E2E-SET-006 chạy ở T-U09-13
 - **DoD:**
   - [x] DoD chung
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #452)
 
 ## T-U09-12 — Nội dung vi/en + tool-leaf 4 trường + anchor guide 11/12
 - **Refs:** REQ-U09-24, AC-U09-19
