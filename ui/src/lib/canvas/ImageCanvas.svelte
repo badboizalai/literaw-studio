@@ -36,6 +36,7 @@
   import { help } from "../help/help.action";
   import { t, tTool } from "../i18n";
   import { commands, events, type CompareMode as IpcCompareMode } from "../ipc/bindings";
+  import { settings } from "../settings/store.svelte";
   import { keyParts } from "../shell/ModuleTabs.svelte";
   import { compareStore, type CompareBase } from "./compare/compareStore.svelte";
   import Divider from "./compare/Divider.svelte";
@@ -460,7 +461,7 @@
   onblur={endPeek}
 />
 
-<div class="viewport">
+<div class="viewport" data-canvas-bg={settings.value?.ui.canvas_bg ?? "dark"}>
   <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role (REQ-U04-21) -->
   <canvas
     bind:this={canvas}
@@ -531,6 +532,7 @@
 
 <style>
   .viewport {
+    background: var(--image-canvas-bg);
     position: relative;
     width: 100%;
     height: 100%;
