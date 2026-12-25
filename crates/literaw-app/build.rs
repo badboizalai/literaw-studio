@@ -39,6 +39,8 @@ fn main() {
         "ai_list_adapters",
         "ai_reset_health",
         "ai_cache_purge",
+        "ret_analyze_faces",
+        "ret_face_landmarks_stream",
         "dev_compare_set",
         "geom_view_map",
         "lib_pick_folder",
