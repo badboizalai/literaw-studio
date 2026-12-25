@@ -18,6 +18,12 @@
         "tooltip_short": "Unlocks every tool: curves, masks, optics and more.",
         "tooltip_long": "Shows all editing panels including curves, Point Color and advanced masks. When to use: When you need full control or are doing commercial work. Typical values: Meant for users familiar with Lightroom/Camera Raw. Watch out: More sliders make over-editing easy; compare before/after often.",
         "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "hidden_edits": {
+        "label": "Hidden edits",
+        "tooltip_short": "Some edits sit in panels this mode hides.",
+        "tooltip_long": "Some non-default parameters belong to panels the current mode hides; they are still applied to the image. When to use: When the photo differs from the sliders you can see. Typical values: The number is how many panels are hidden. Watch out: Click to switch to the lowest mode that shows those panels; no parameter changes.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
       }
     },
     "profile": {
@@ -2081,6 +2087,11 @@
       "no_lens_profile": "No profile for this lens."
     },
     "settings": {
+      "gpu": {
+        "blocked": {
+          "software": "Software renderer, cannot be selected."
+        }
+      },
       "title": "Settings",
       "language": {
         "title": "Language",
@@ -2309,6 +2320,8 @@
         "reopen": "Reopen",
         "dismiss": "Dismiss"
       },
+      "hidden_edits_count": "{count, plural, one {# panel with hidden edits} other {# panels with hidden edits}}",
+      "mode_group": "Usage mode",
       "settings": {
         "label": "Settings",
         "tooltip_short": "Open the Settings screen. Key: Ctrl+,",

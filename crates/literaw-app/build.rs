@@ -52,6 +52,7 @@ fn main() {
         "settings_load_report",
         "settings_set",
         "settings_reset",
+        "gpu_list_adapters",
         "preset_list",
         "preset_get",
         "preset_import_file",

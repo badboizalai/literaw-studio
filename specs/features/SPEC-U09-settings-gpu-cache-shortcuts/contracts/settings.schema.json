@@ -140,7 +140,22 @@
     "ui": {
       "$ref": "#/$defs/UiSettings",
       "default": {
-        "canvas_bg": "dark"
+        "canvas_bg": "dark",
+        "font_scale": 1.0,
+        "last_folder_id": null,
+        "level": "basic",
+        "module": "library",
+        "panels": {
+          "filmstrip_collapsed": false,
+          "left_collapsed": false,
+          "left_width": 280,
+          "right_collapsed": false,
+          "right_width": 320
+        },
+        "session": {
+          "clean_exit": true,
+          "open_images": []
+        }
       },
       "x-owner": "SPEC-U01"
     },
@@ -476,13 +491,126 @@
       "additionalProperties": false
     },
     "UiSettings": {
-      "description": "T-U01-05 adds `UiSettings` fields; until then they round-trip through `extra`.",
       "type": "object",
       "properties": {
         "canvas_bg": {
           "$ref": "#/$defs/CanvasBg",
           "default": "dark",
           "x-owner": "SPEC-U09"
+        },
+        "font_scale": {
+          "type": "number",
+          "format": "float",
+          "default": 1.0,
+          "enum": [
+            1.0,
+            1.25,
+            1.5
+          ]
+        },
+        "last_folder_id": {
+          "description": "U02 folder id, not a path.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "level": {
+          "type": "string",
+          "default": "basic",
+          "enum": [
+            "oneclick",
+            "basic",
+            "advanced"
+          ]
+        },
+        "module": {
+          "type": "string",
+          "default": "library",
+          "enum": [
+            "library",
+            "edit",
+            "retouch",
+            "effects",
+            "export"
+          ]
+        },
+        "panels": {
+          "type": "object",
+          "properties": {
+            "filmstrip_collapsed": {
+              "type": "boolean",
+              "default": false
+            },
+            "left_collapsed": {
+              "type": "boolean",
+              "default": false
+            },
+            "left_width": {
+              "type": "integer",
+              "format": "uint32",
+              "default": 280,
+              "maximum": 480,
+              "minimum": 240
+            },
+            "right_collapsed": {
+              "type": "boolean",
+              "default": false
+            },
+            "right_width": {
+              "type": "integer",
+              "format": "uint32",
+              "default": 320,
+              "maximum": 480,
+              "minimum": 240
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "filmstrip_collapsed": false,
+            "left_collapsed": false,
+            "left_width": 280,
+            "right_collapsed": false,
+            "right_width": 320
+          }
+        },
+        "session": {
+          "description": "Crash-recovery flag (REQ-U01-24); image ids only, never names or paths.",
+          "type": "object",
+          "properties": {
+            "clean_exit": {
+              "type": "boolean",
+              "default": true
+            },
+            "module": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "library",
+                "edit",
+                "retouch",
+                "effects",
+                "export",
+                null
+              ]
+            },
+            "open_images": {
+              "type": "array",
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 3
+            }
+          },
+          "additionalProperties": false,
+          "default": {
+            "clean_exit": true,
+            "open_images": []
+          }
         }
       },
       "additionalProperties": true

@@ -53,8 +53,8 @@ flowchart LR
 - **Mô tả:** Lượt toàn ảnh **stretch** 256² (không letterbox); ROI affine qua `AnalysisSource::sample_affine`; output đã softmax → dùng trực tiếp; warp ngược xác suất về lưới mask (bilinear), trọng số feather, renorm; `ai.parsing.max_parse_faces` (mặc định 8, 1..16).
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARSE-003 (proptest Σ_c = 1, ∈ [0,1]; ROI trọng số 1 trong 80%; warp nghịch ≤ 0,5 px; tổng kênh model = 1 ± 1e-3)
-- **DoD:** [ ] hủy giữa lượt ROI ≤ 200 ms
-- **Trạng thái:** Todo
+- **DoD:** [x] hủy giữa lượt ROI ≤ 200 ms
+- **Trạng thái:** Done (PR #427)
 
 ## T-M04-04 — Kiểu `MaskSet`/`MaskClass` + raster polygon SDF (anti-alias, giãn/feather theo IOD), plane cục bộ theo mặt
 - **Refs:** REQ-M04-03, REQ-M04-07, plan §2.4, contracts/parsing_types.rs, M03 landmark-regions

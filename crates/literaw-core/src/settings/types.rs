@@ -3,6 +3,7 @@
 // `specta_typescript::Unknown` is a ZST marker type used in `#[specta(type = BTreeMap<String, ...>)]`.
 #![allow(clippy::zero_sized_map_values)]
 
+use super::ui::UiSettings;
 use schemars::{JsonSchema, generate::SchemaSettings};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -129,17 +130,6 @@ impl Default for Settings {
             extra: Extra::new(),
         }
     }
-}
-
-/// T-U01-05 adds `UiSettings` fields; until then they round-trip through `extra`.
-#[derive(Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, Default, PartialEq)]
-#[serde(default)]
-pub struct UiSettings {
-    #[schemars(extend("x-owner" = "SPEC-U09"))]
-    pub canvas_bg: CanvasBg,
-    #[serde(flatten)]
-    #[specta(skip)]
-    pub extra: Extra,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, PartialEq, Eq)]

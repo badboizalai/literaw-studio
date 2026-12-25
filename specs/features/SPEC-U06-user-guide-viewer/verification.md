@@ -11,11 +11,11 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-U06-01 | REQ-U06-01, -02 | TC-UNIT-GUIDE-001, TC-E2E-016 | Một phần (T-U06-01) | TC-UNIT-GUIDE-001: 15/15 xanh (`pnpm -C tools/guide-build test`); `pnpm build` có `dist/guide/vi/toc.json`, build 2 lần cùng byte. Còn: `search-index.json` (T-U06-03), lint E (T-U06-02), TC-E2E-016 |
+| AC-U06-01 | REQ-U06-01, -02 | TC-UNIT-GUIDE-001, TC-E2E-016 | Một phần (T-U06-01, -02, -03) | TC-UNIT-GUIDE-001: 15/15 xanh (`pnpm -C tools/guide-build test`); `pnpm build` có `dist/guide/vi/toc.json`, `search-index.json` (T-U06-03), build 2 lần cùng byte; lint E (T-U06-02). Còn: TC-E2E-016 |
 | AC-U06-02 | REQ-U06-03, -19 | TC-UNIT-GUIDE-002 | Đạt (T-U06-02) | TC-UNIT-GUIDE-002: 3/3 xanh (`pnpm -C tools/guide-build test`): 5 lỗi AC-U06-02 đúng mã + `file:line`, kiểm schema front-matter/tên tệp/trùng `order`, link nội bộ + dự phòng en→vi, link ngoài, HTML thô, ảnh > 200 KB |
 | AC-U06-03 | REQ-U06-04 | TC-E2E-004, TC-E2E-GUIDE-001, TC-PERF-GUIDE-001 | Chưa chạy | |
 | AC-U06-04 | REQ-U06-05, -06 | TC-UNIT-GUIDE-003, TC-E2E-GUIDE-002 | Chưa chạy | |
-| AC-U06-05 | REQ-U06-07 | TC-UNIT-UI-005, TC-UNIT-GUIDE-004 | Chưa chạy | |
+| AC-U06-05 | REQ-U06-07 | TC-UNIT-UI-005, TC-UNIT-GUIDE-004 | Đạt (T-U06-03) | TC-UNIT-UI-005, TC-UNIT-GUIDE-004: 8/8 xanh (tổng 30/30 `pnpm -C tools/guide-build test`); dùng chung `fold()` (`ui/src/lib/text/fold.ts`); 35 truy vấn golden `vi` + 14 `en` đạt top-3; `vi/search-index.json` 69 KB, `en/search-index.json` 29 KB |
 | AC-U06-06 | REQ-U06-08, -09 | TC-PERF-GUIDE-002, TC-E2E-GUIDE-003 | Chưa chạy | |
 | AC-U06-07 | REQ-U06-10 | TC-E2E-GUIDE-004 | Chưa chạy | |
 | AC-U06-08 | REQ-U06-11, -12 | TC-UNIT-GUIDE-005, TC-E2E-GUIDE-005 | Chưa chạy | |
@@ -35,7 +35,7 @@ date:
 | Mở guide lần đầu → anchor p95 | ≤ 300 ms | | Tier B | |
 | Trang đã tải p95 | ≤ 100 ms | | Tier B | |
 | Tìm kiếm p95 | ≤ 100 ms | | Tier C | |
-| `search-index.json` | ≤ 1 MB/locale | | | |
+| `search-index.json` | ≤ 1 MB/locale | 69 KB (vi) / 29 KB (en) | WSL | Đạt |
 | Tổng guide | ≤ 15 MB | | | |
 
 ## 3. Nội dung

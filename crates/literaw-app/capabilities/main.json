@@ -56,6 +56,7 @@
     "allow-settings-load-report",
     "allow-settings-set",
     "allow-settings-reset",
+    "allow-gpu-list-adapters",
     "allow-preset-list",
     "allow-preset-get",
     "allow-preset-import-file",

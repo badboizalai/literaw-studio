@@ -3288,6 +3288,7 @@ dependencies = [
  "literaw-ai",
  "literaw-color",
  "literaw-core",
+ "literaw-gpu",
  "literaw-io",
  "literaw-license",
  "literaw-preset",

@@ -347,6 +347,13 @@ export const commands = {
 	 */
 	settingsReset: (section: string, options?: InvokeOptions) => typedError<Settings_Serialize, IpcError_Serialize>(__TAURI_INVOKE("settings_reset", { section }, options)),
 	/**
+	 * Lists every adapter (including the WARP row) and marks the one in use.
+	 * 
+	 * # Errors
+	 * Returns `E_UNKNOWN` if enumeration panics or its worker is lost.
+	 */
+	gpuListAdapters: (options?: InvokeOptions) => typedError<GpuAdapter_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("gpu_list_adapters", undefined, options)),
+	/**
 	 * Lists presets matching the optional filter criteria (REQ-L01-17).
 	 * 
 	 * # Errors
@@ -1080,6 +1087,37 @@ export type GetParamsResp = {
 	sourceKind: SourceKind,
 };
 
+/**  One row of the adapter list (`contracts/settings_types.rs`). */
+export type GpuAdapter = GpuAdapter_Serialize | GpuAdapter_Deserialize;
+
+/**  One row of the adapter list (`contracts/settings_types.rs`). */
+export type GpuAdapter_Deserialize = {
+	id: string,
+	name: string,
+	vendor: string,
+	vramMb: number,
+	integrated: boolean,
+	backends: GpuBackend[],
+	tier?: GpuTier | null,
+	driverVersion?: string | null,
+	blockedReason?: string | null,
+	inUse: boolean,
+};
+
+/**  One row of the adapter list (`contracts/settings_types.rs`). */
+export type GpuAdapter_Serialize = {
+	id: string,
+	name: string,
+	vendor: string,
+	vramMb: number,
+	integrated: boolean,
+	backends: GpuBackend[],
+	tier: GpuTier | null,
+	driverVersion: string | null,
+	blockedReason: string | null,
+	inUse: boolean,
+};
+
 export type GpuBackend = "dx12" | "vulkan" | "warp";
 
 export type GpuInfo = {
@@ -1105,6 +1143,9 @@ export type GpuSettings_Serialize = {
 	backend: GpuBackend,
 	pending_switch: PendingSwitch | null,
 };
+
+/**  NFR-025 tier as sent to the UI. */
+export type GpuTier = "A" | "B" | "C";
 
 export type HistoryEntrySummary = HistoryEntrySummary_Serialize | HistoryEntrySummary_Deserialize;
 
@@ -1521,6 +1562,24 @@ export type OpenedPath_Serialize = {
 export type OutputSpace = "srgb" | "adobergb" | "displayp3";
 
 export type Overwrite = "rename" | "skip" | "ask";
+
+export type PanelsSettings = PanelsSettings_Serialize | PanelsSettings_Deserialize;
+
+export type PanelsSettings_Deserialize = {
+	left_collapsed?: boolean,
+	right_collapsed?: boolean,
+	filmstrip_collapsed?: boolean,
+	left_width?: number,
+	right_width?: number,
+};
+
+export type PanelsSettings_Serialize = {
+	left_collapsed: boolean,
+	right_collapsed: boolean,
+	filmstrip_collapsed: boolean,
+	left_width: number,
+	right_width: number,
+};
 
 /**  One slider leaf of the catalog (`ParamMeta`). `default` depends on the source kind. */
 export type ParamMeta = ParamMeta_Serialize | ParamMeta_Deserialize;
@@ -2008,17 +2067,49 @@ export type TooltipSettings_Serialize = {
 	detail_level: DetailLevel,
 };
 
-/**  T-U01-05 adds `UiSettings` fields; until then they round-trip through `extra`. */
-export type UiSettings = UiSettings_Serialize | UiSettings_Deserialize;
+export type UiLevel = "oneclick" | "basic" | "advanced";
 
-/**  T-U01-05 adds `UiSettings` fields; until then they round-trip through `extra`. */
-export type UiSettings_Deserialize = {
-	canvas_bg?: CanvasBg,
+export type UiModule = "library" | "edit" | "retouch" | "effects" | "export";
+
+/**  Crash-recovery flag (REQ-U01-24); image ids only, never names or paths. */
+export type UiSession = UiSession_Serialize | UiSession_Deserialize;
+
+/**  Crash-recovery flag (REQ-U01-24); image ids only, never names or paths. */
+export type UiSession_Deserialize = {
+	clean_exit?: boolean,
+	open_images?: string[],
+	module?: UiModule | null,
 };
 
-/**  T-U01-05 adds `UiSettings` fields; until then they round-trip through `extra`. */
+/**  Crash-recovery flag (REQ-U01-24); image ids only, never names or paths. */
+export type UiSession_Serialize = {
+	clean_exit: boolean,
+	open_images: string[],
+	module?: UiModule,
+};
+
+export type UiSettings = UiSettings_Serialize | UiSettings_Deserialize;
+
+export type UiSettings_Deserialize = {
+	canvas_bg?: CanvasBg,
+	level?: UiLevel,
+	module?: UiModule,
+	panels?: PanelsSettings_Deserialize,
+	font_scale?: number | null,
+	/**  U02 folder id, not a path. */
+	last_folder_id?: string | null,
+	session?: UiSession_Deserialize,
+};
+
 export type UiSettings_Serialize = {
 	canvas_bg: CanvasBg,
+	level: UiLevel,
+	module: UiModule,
+	panels: PanelsSettings_Serialize,
+	font_scale: number | null,
+	/**  U02 folder id, not a path. */
+	last_folder_id: string | null,
+	session: UiSession_Serialize,
 };
 
 /**  Crop on frame P, fractions of its size. */

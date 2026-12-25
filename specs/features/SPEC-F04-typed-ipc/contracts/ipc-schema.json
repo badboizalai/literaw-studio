@@ -209,6 +209,11 @@
       "returns": true
     },
     {
+      "args": [],
+      "name": "gpu_list_adapters",
+      "returns": true
+    },
+    {
       "args": [
         "sessionId",
         "sample",

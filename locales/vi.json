@@ -18,6 +18,12 @@
         "tooltip_short": "Mở toàn bộ công cụ: đường cong, mask, hiệu chỉnh quang học...",
         "tooltip_long": "Hiển thị mọi bảng chỉnh sửa, kể cả đường cong, Point Color, mask nâng cao. Khi nào dùng: Khi cần kiểm soát từng chi tiết hoặc làm ảnh thương mại. Giá trị thường dùng: Dành cho người đã quen Lightroom/Camera Raw. Lưu ý: Nhiều thanh dễ làm ảnh quá tay; hãy xem trước/sau thường xuyên.",
         "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "hidden_edits": {
+        "label": "Chỉnh sửa ẩn",
+        "tooltip_short": "Có chỉnh sửa nằm trong bảng đang bị ẩn ở chế độ này.",
+        "tooltip_long": "Một số tham số khác mặc định thuộc bảng mà chế độ hiện tại đang ẩn; chúng vẫn được áp vào ảnh. Khi nào dùng: Khi thấy ảnh khác với các thanh đang hiện. Giá trị thường dùng: Số bên cạnh là số bảng bị ẩn. Lưu ý: Bấm để chuyển sang chế độ thấp nhất hiện các bảng đó; không đổi tham số nào.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
       }
     },
     "profile": {
@@ -2081,6 +2087,11 @@
       "no_lens_profile": "Không có hồ sơ cho ống kính này."
     },
     "settings": {
+      "gpu": {
+        "blocked": {
+          "software": "Trình dựng ảnh bằng phần mềm, không chọn riêng được."
+        }
+      },
       "title": "Cài đặt",
       "language": {
         "title": "Ngôn ngữ",
@@ -2309,6 +2320,8 @@
         "reopen": "Mở lại",
         "dismiss": "Bỏ qua"
       },
+      "hidden_edits_count": "{count, plural, other {# bảng có chỉnh sửa ẩn}}",
+      "mode_group": "Chế độ sử dụng",
       "settings": {
         "label": "Cài đặt",
         "tooltip_short": "Mở màn hình Cài đặt. Phím: Ctrl+,",

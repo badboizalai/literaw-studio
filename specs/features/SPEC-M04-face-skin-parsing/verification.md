@@ -32,10 +32,11 @@ date:
 | AC-M04-10 | 15 | TC-GOLD-PARSE-006 | … | … |
 | AC-M04-11 | 16, 17 | TC-INT-PARSE-006 | … | … |
 | AC-M04-12 | 18 | TC-INT-PARSE-007 | … | … |
+| (unit) | 02, 09 | TC-UNIT-PARSE-003 | Đạt (mock/tổng hợp) | T-M04-03, `crates/literaw-ai/tests/parsing_fuse.rs`: proptest `fuse_probs` `Σ_c = 1 ± 1e-5`, `P ∈ [0,1]`; `roi_weight` = 1 trong 80% và giảm đơn điệu tới 0 ở biên; hình học ROI xoay `−roll` và warp nghịch bilinear `≤ 0,5 px`; stretch 256² (không letterbox), dùng trực tiếp tensor softmax tổng hợp và kiểm tổng kênh `= 1 ± 1e-3`; `max_parse_faces` (mặc định 8, kẹp 1..16); streaming fusion khớp `fuse_probs`; hủy giữa lượt ROI `≤ 200 ms`; `LicenseGate` release chặn Multiclass (`ship:false`) và hạ về Reduced/Basic. **Không có phép đo nào chạy trên model Multiclass thật** (chỉ tensor softmax tổng hợp + mock session). |
 | (unit) | 05, 06 | TC-UNIT-PARSE-004 | Đạt (CPU) | T-M04-02, `crates/literaw-core/tests/mask_joint_bilateral.rs`: từng plane ≤ 1e-6 so `JointBilateral`; guide hằng = Gauss; mask hằng giữ nguyên; tile + halo bit-identical; lưới 1/4 so với đầy đủ: xem §8 |
 | (unit) | 03, 07 | TC-UNIT-PARSE-005 | Đạt | T-M04-04, `crates/literaw-ai/tests/parsing_polygon.rs`: diện tích hình chuẩn (hình chữ nhật/thoi/tam giác/tròn) ±0,5%, CW = CCW; AA đơn điệu theo khoảng cách; bất biến tỉ lệ 2 độ phân giải IoU ≥ 0,99; plane cục bộ chặn `IOD_local ≤ 256` và round-trip affine; `iris ∩ eye`, `protect`, dẫn xuất `SkinAll`/`Sclera*` |
 | (unit) | 09, 10 | TC-UNIT-PARSE-006 | Đạt | T-M04-05, `crates/literaw-core/tests/parsing_classic.rs`: khôi phục Gauss tổng hợp biết trước (μ, Σ) kèm loại 10% hai đầu; Monk 1–10 tổng hợp recall ≥ 0,95 và FPR < 0,02; không ngưỡng màu cố định ngoài nhánh YCbCr; neon cast (`det Σ > 2,5e-7`) → `low_confidence`; YCbCr dự phòng chỉ khi `< 200` mẫu (`conf ≤ 0,5`, giới hạn bbox mặt); cấp Reduced `Segmenter × classic` |
-| (unit/e2e) | — | TC-UNIT-PARSE-003, 007, 008, TC-E2E-PARSE-001 | … | … |
+| (unit/e2e) | — | TC-UNIT-PARSE-007, 008, TC-E2E-PARSE-001 | … | … |
 
 ## 2. Hiệu năng (p95, ms; `A03` không gồm M03)
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
@@ -99,6 +100,7 @@ Lặp bảng cho Reduced và Basic nếu ship. Lát cắt báo cáo: ngược s�
 ## 8. Vấn đề tồn đọng & ngoại lệ
 - Q1–Q13 đã đóng ở spec §9 (CHG-0052). Còn theo dõi: xác nhận Multiclass (Q1), approval dataset Segmenter, số đo GPU/VRAM (Q3), bộ eval (Q6). NFR-034 không áp cho mask AI (DEC-033).
 - T-M04-02, bench `mask_refine` (5 plane 4096×2731, r = 32/24, 8 luồng, Ryzen 9 9950X3D, WSL2; trung bình Criterion 20 mẫu, máy có tải khác): mask dạng chân dung tổng hợp 315 ms, xấu nhất (không vùng phẳng) 774 ms; ngân sách 900 ms. Chưa đo trên CPU Tier B và chưa có p95 → T-M04-13.
+- T-M04-03: licence `mediapipe-selfie-multiclass-256` chưa được duyệt nên giữ `ship:false` và không tải/commit model thật; mọi kiểm thử suy luận và hợp nhất ở T-M04-03 chỉ chạy trên tensor softmax tổng hợp và mock session — **chưa có bất kỳ số đo chất lượng hay hiệu năng nào trên model thật**. Đường phát hành (release) luôn đi qua `LicenseGate` và hạ cấp về Reduced/Basic theo REQ-M04-09.
 - **Câu hỏi mở (T-M04-02, Imaging):** ΔIoU ≤ 0,005 giữa lưới 1/4 và tính đầy đủ hiểu hai chiều hay chỉ "không kém hơn"? Ảnh tổng hợp, IoU so biên thật: r = 8 (mặt 400 px) lệch ≤ 0,003; ở sàn r = 4 (mặt 200 px) lưới 1/4 **cao hơn** 0,018 (biên guide yếu) và 0,025 (biên rõ), vì bước nâng của plan §2.6 dùng σ_s = 1 px lưới = 4 px mask, lớn hơn σ_s = 2 px của bản đầy đủ. Test đang kiểm hai chiều ở r = 8 và "không kém hơn" ở r = 4. Muốn hai chiều ở mọi r thì cần CHG cho plan §2.6 (vd. mặt nhỏ chạy thẳng ở mask res).
 
 ## 9. Ký duyệt
