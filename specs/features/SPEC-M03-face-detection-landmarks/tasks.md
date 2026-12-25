@@ -129,7 +129,7 @@ flowchart LR
 - **Routing:** UI model=sonnet · effort=medium · agent=implementer-ui; i18n model=haiku · effort=low · agent=i18n-translator (Opus review)
 - **Test trước:** Vitest (focus Tab qua khung mặt; aria-label); TC-E2E-FACE-001
 - **DoD:** [ ] parity vi/en · [ ] tooltip ≤ 80 ký tự · [ ] AA
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #443)
 
 ## T-M03-12 — Harness đánh giá `literaw-eval face` (matching, NME, recall, bias, bootstrap)
 - **Refs:** REQ-M03-13, plan §5.3, Q3, Q10

@@ -1201,6 +1201,36 @@
       }
     },
     "face": {
+      "analyze": {
+        "label": "Analyse faces",
+        "tooltip_short": "Find faces in the photo to retouch each person.",
+        "tooltip_long": "Finds faces and landmarks on your device and never identifies anyone. When to use: Before skin smoothing or eye and lip edits. Typical values: Run once per photo. Watch out: Low light, faces turned past 60° or covered faces may be missed.",
+        "guide_anchor": "06-retouch-da#phan-tich-khuon-mat"
+      },
+      "group_mode": {
+        "label": "Group photo",
+        "tooltip_short": "Finds small faces in crowded photos. Slightly slower.",
+        "tooltip_long": "Scans more closely to catch small, distant faces. When to use: Yearbooks, crowded weddings. Typical values: Up to 32 faces with landmarks. Watch out: Pick the main face before retouching.",
+        "guide_anchor": "06-retouch-da#anh-nhom"
+      },
+      "face_picker": {
+        "label": "Pick a face",
+        "tooltip_short": "Choose a face to retouch. Tab to move, Enter to pick.",
+        "tooltip_long": "Lists the faces found, largest first. When to use: Photos with several people. Typical values: Pick the main face first. Watch out: Very small or turned faces are flagged so you can decide.",
+        "guide_anchor": "06-retouch-da#phan-tich-khuon-mat"
+      },
+      "landmark_overlay": {
+        "label": "Show landmarks",
+        "tooltip_short": "Draws outlines and points on faces (Shift+L).",
+        "tooltip_long": "Draws face outlines and landmark points on the photo so you can check the analysis. When to use: Checking whether a face was misread. Typical values: On when checking, off when editing. Watch out: This preview leaves photo pixels intact.",
+        "guide_anchor": "06-retouch-da#khi-khong-tim-thay-mat"
+      },
+      "status": {
+        "label": "Face analysis result",
+        "tooltip_short": "Shows how many faces were found.",
+        "tooltip_long": "Shows the result when analysis finishes. When to use: Before choosing a face to retouch. If no faces were found, try Group photo or use a brush.",
+        "guide_anchor": "06-retouch-da#khi-khong-tim-thay-mat"
+      },
       "eye_brighten": {
         "label": "Brighten eyes",
         "tooltip_short": "Lightly brightens iris and whites.",
@@ -1903,6 +1933,18 @@
     }
   },
   "common": {
+    "face": {
+      "status": {
+        "none": "No face found. Try Group photo or use a brush.",
+        "count": "{count, plural, one {# face} other {# faces}}",
+        "too_small": "Face too small",
+        "profile": "Turned face",
+        "item": "Face {index} of {total}",
+        "privacy": "Face analysis runs on your device and never identifies anyone.",
+        "analyzing": "Analysing faces.",
+        "guide": "Face analysis guide"
+      }
+    },
     "app": {
       "name": "LiteRAW Studio",
       "tagline": "Lightweight RAW editing with an Asian aesthetic"
