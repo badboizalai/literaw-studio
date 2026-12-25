@@ -10,6 +10,7 @@ pub mod gpu;
 pub mod guard;
 pub mod jobs;
 pub mod look;
+pub mod retouch_faces;
 pub mod settings;
 pub mod version;
 
@@ -57,6 +58,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         ai::ai_list_adapters,
         ai::ai_reset_health,
         ai::ai_cache_purge,
+        retouch_faces::ret_analyze_faces,
+        retouch_faces::ret_face_landmarks_stream,
         compare::dev_compare_set,
         compare::geom_view_map,
         crate::commands::lib::lib_pick_folder,

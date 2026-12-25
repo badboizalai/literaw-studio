@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ret-analyze-faces"
+description = "Enables the ret_analyze_faces command without any pre-configured scope."
+commands.allow = ["ret_analyze_faces"]
+
+[[permission]]
+identifier = "deny-ret-analyze-faces"
+description = "Denies the ret_analyze_faces command without any pre-configured scope."
+commands.deny = ["ret_analyze_faces"]

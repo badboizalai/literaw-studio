@@ -23,9 +23,9 @@ date:
 | AC-M03-03 | 03, 06, 14 | TC-GOLD-FACE-002, TC-INT-FACE-003 | Một phần (T-M03-05): TC-INT-FACE-003 đạt với model giả trên cảnh tổng hợp 40 mặt 45MP (đủ 40 mặt, không trùng). Chưa đo recall bằng model thật; chưa có giới hạn 32/16 mặt có landmark | `cargo test -p literaw-ai --test face_multiscale` |
 | AC-M03-04 | 04, 07, 13 | TC-INT-AI-003, TC-GOLD-FACE-001 | … | … |
 | AC-M03-05 | 13 | TC-GOLD-FACE-003 | … | … |
-| AC-M03-06 | 05, 09 | TC-GOLD-FACE-004, TC-INT-FACE-004 | … | … |
-| AC-M03-07 | 10 | TC-INT-FACE-005 | … | … |
-| AC-M03-08 | 11 | TC-INT-FACE-006 | … | … |
+| AC-M03-06 | 05, 09 | TC-GOLD-FACE-004, TC-INT-FACE-004 | Một phần (T-M03-10): TC-INT-FACE-004 đạt (`ret_analyze_faces` trả mảng rỗng khi không có mặt, `require_faces` trả `E_NO_FACE` / `common.error.no_face`, ánh xạ đủ `E_MODEL_REQUIRED`/`E_MODEL_INTEGRITY`/`E_AI_FAILED`/`E_CANCELLED` không lọt đường dẫn). TC-GOLD-FACE-004 chờ bộ negative (T-M03-13/14) | `cargo test -p literaw-app --test face_ipc` |
+| AC-M03-07 | 10 | TC-INT-FACE-005 | Một phần (T-M03-10): TC-INT-FACE-005 đạt (tóm tắt 3 mặt đúng thứ tự diện tích & `sizeClass`, 64 mặt JSON ≤ 16 KB gồm cả sự kiện `job://done`, cache hit trực tiếp, `ret_face_landmarks_stream` gửi khung nhị phân `LRAW` `kind=5` `LANDMARKS` khớp từng bit 478×3 f32). Phần vẽ overlay UI ở T-M03-11 | `cargo test -p literaw-app --test face_ipc` |
+| AC-M03-08 | 11 | TC-INT-FACE-006 | Đạt (T-M03-10): TC-INT-FACE-006 qua ở mức log `TRACE` trên 20 ảnh + redaction bundle giả lập: 0 tọa độ hộp/landmark/pose, 0 đường dẫn đầy đủ trong log/lỗi/bundle, 0 byte ra mạng | `cargo test -p literaw-app --test face_ipc` |
 | AC-M03-09 | 08, 12 | TC-UNIT-FACE-005, TC-INT-FACE-007 | Một phần (T-M03-07): TC-UNIT-FACE-005 đạt (CPU 2 lượt giống từng bit; serialize nhị phân có phiên bản round-trip + từ chối payload hỏng; khóa cache khớp P02 `analysis_key`, không chứa provider; cache hit ≤ 5 ms; thiếu/chặn model trả `E_MODEL_REQUIRED`/`E_AI_FAILED`). TC-INT-FACE-007 đạt với mock DirectML (CPU fp32 mặc định khi lock chưa bật `directml`; khi bật `directml` sai lệch ≤ 0,5 px crop 256² và IoU ≥ 0,98). Chưa đo trên GPU DirectML thật (chờ T-M03-14) | `cargo test -p literaw-ai --test face_analyzer` |
 | AC-M03-10 | 15 | TC-INT-FACE-008 | … | … |
 | AC-M03-11 | 03 | TC-INT-FACE-009, TC-PERF-FACE-001 | … | … |
