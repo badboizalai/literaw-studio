@@ -62,7 +62,7 @@ status: Active
 - **Test trước:** TC-INT-SET-002
 - **DoD:**
   - [x] DoD chung
-- **Trạng thái:** Done (PR #0)
+- **Trạng thái:** Done (PR #425)
 
 ## T-U09-06 — Mục Hiệu năng (chất lượng preview, luồng, số ảnh mở) + gợi ý RAM/VRAM
 - **Refs:** REQ-U09-14, AC-U09-11
