@@ -124,7 +124,7 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **DoD:**
   - [x] Test xanh (gồm kill giữa lúc ghi)
   - [x] fmt, clippy
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #460)
 
 ## T-L01-09 — Asset LUT `.cube` trong preset (sha256, nhập P08, ghi lại `lut_id`)
 - **Refs:** REQ-L01-20, REQ-L01-22, AC-L01-12
