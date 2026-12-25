@@ -41,8 +41,8 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-BAT-002, TC-UNIT-BAT-002, TC-PERF-BAT-001
 - **DoD:**
-  - [ ] DoD chung; số đo bench vào verification
-- **Trạng thái:** Todo
+  - [x] DoD chung; số đo bench vào verification
+- **Trạng thái:** Done (PR #448)
 
 ## T-U08-04 — Hoàn tác lô theo `batchId`
 - **Refs:** REQ-U08-06, AC-U08-04

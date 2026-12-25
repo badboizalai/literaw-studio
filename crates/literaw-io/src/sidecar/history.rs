@@ -6,7 +6,10 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use serde_json::{Map, Value};
 
 use super::doc::ROOT_SECTIONS;
-use super::{EntrySource, History, HistoryEntry, PatchOp};
+use super::{
+    BATCH_PASTE_LABEL_KEY, EntrySource, History, HistoryEntry, PatchOp, SidecarDoc, SidecarError,
+    params_as_doc_value, params_from_doc_value, patch_err_to_sidecar,
+};
 
 /// Coalesce window for consecutive edits sharing a key or path set (REQ-P13-18).
 pub const COALESCE_WINDOW: Duration = Duration::from_millis(800);
@@ -346,13 +349,6 @@ impl History {
             return RecordResult::Coalesced;
         }
 
-        // Cut redo branch when recording behind the tip.
-        while self.entries.len() > self.head {
-            if let Some(dropped) = self.entries.pop_back() {
-                self.bytes = self.bytes.saturating_sub(dropped.approx_bytes);
-            }
-        }
-
         let label_key = change
             .label
             .as_deref()
@@ -360,11 +356,8 @@ impl History {
             .unwrap_or_else(|| default_label_key(source))
             .to_owned();
 
-        let id = self.next_i;
-        self.next_i = self.next_i.saturating_add(1);
-
-        let mut entry = HistoryEntry {
-            i: id,
+        self.append(HistoryEntry {
+            i: self.next_i,
             t: now_rfc3339_utc(),
             label_key,
             label_params: label_params.cloned(),
@@ -375,7 +368,19 @@ impl History {
             extra: Map::new(),
             last_update: Some(now),
             approx_bytes: 0,
-        };
+        });
+        RecordResult::Appended
+    }
+
+    fn append(&mut self, mut entry: HistoryEntry) {
+        // Cut redo branch when recording behind the tip.
+        while self.entries.len() > self.head {
+            if let Some(dropped) = self.entries.pop_back() {
+                self.bytes = self.bytes.saturating_sub(dropped.approx_bytes);
+            }
+        }
+
+        self.next_i = self.next_i.saturating_add(1);
         let size = entry_approx_bytes(&entry);
         entry.approx_bytes = size;
         self.entries.push_back(entry);
@@ -383,7 +388,6 @@ impl History {
         self.head = self.entries.len();
 
         self.evict_over_budget();
-        RecordResult::Appended
     }
 
     /// Undoes one entry and returns the inverse ops to apply to the document.
@@ -512,6 +516,44 @@ impl History {
             let prev = self.truncated_before.unwrap_or(0);
             self.truncated_before = Some(prev.saturating_add(1));
         }
+    }
+}
+
+impl SidecarDoc {
+    /// Validates a batch patch and records it as a single, non-coalescing History entry.
+    ///
+    /// # Errors
+    /// Returns a sidecar error for an empty batch ID, a stale or invalid patch, or invalid params.
+    pub fn apply_history_batch(
+        &mut self,
+        patch: Vec<PatchOp>,
+        batch_id: &str,
+    ) -> Result<(), SidecarError> {
+        if batch_id.is_empty() {
+            return Err(SidecarError::Corrupt("empty batch_id"));
+        }
+        if patch.is_empty() {
+            return Ok(());
+        }
+        let mut clean = params_as_doc_value(self);
+        apply_ops(&mut clean, &patch, true).map_err(|e| patch_err_to_sidecar(&e))?;
+        self.params = params_from_doc_value(&clean, self.source.kind)?;
+        self.history.ensure_runtime_state();
+        self.history.append(HistoryEntry {
+            i: self.history.next_i,
+            t: now_rfc3339_utc(),
+            label_key: BATCH_PASTE_LABEL_KEY.to_owned(),
+            label_params: None,
+            source: EntrySource::Ui,
+            coalesce_key: None,
+            batch_id: Some(batch_id.to_owned()),
+            patch,
+            extra: Map::new(),
+            last_update: None,
+            approx_bytes: 0,
+        });
+        self.meta.last_batch_id = Some(batch_id.to_owned());
+        Ok(())
     }
 }
 
