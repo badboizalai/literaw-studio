@@ -14,7 +14,7 @@ date:
 | AC-L01-03 | REQ-L01-04, REQ-L01-05, REQ-L01-06 | TC-UNIT-PRESET-003, TC-UNIT-PRESET-004, TC-UNIT-PRESET-022 | Một phần: TC-003/004/022 đạt cho `resolve()` (proptest 10 000 ca; t = 0 ⇒ `params_hash` = A); phần `preset_apply`/History (REQ-L01-04) chờ T-L01-05 | `cargo test -p literaw-preset` (`tests/resolve.rs`) |
 | AC-L01-04 | REQ-L01-07, REQ-L01-08 | TC-INT-PRESET-001, TC-INT-PRESET-002 | Chưa chạy | |
 | AC-L01-05 | REQ-L01-09 | TC-UNIT-PRESET-023, TC-E2E-PRESET-001 | Chưa chạy | |
-| AC-L01-06 | REQ-L01-10, REQ-L01-11 | TC-GOLD-PRESET-001, TC-UNIT-PRESET-024 | Chưa chạy | |
+| AC-L01-06 | REQ-L01-10, REQ-L01-11 | TC-GOLD-PRESET-001, TC-UNIT-PRESET-024 | Một phần: 3 ca TC-UNIT-PRESET-024 đạt khi nạp trực tiếp mô-đun kiểm thử; đăng ký mô-đun trong crate chờ duyệt phạm vi tệp; TC-GOLD-PRESET-001 chờ T-P08-16 | `cargo test -p literaw-preset --test skin` |
 | AC-L01-07 | REQ-L01-12 | TC-UNIT-PRESET-025, TC-E2E-PRESET-002 | Một phần: TC-025 đạt (hệ số retouch và `skin_protect` dừng ở t = 1; `amount_default = 120` bị từ chối); TC-E2E-PRESET-002 chưa chạy | `cargo test -p literaw-preset` (`tests/resolve.rs`) |
 | AC-L01-08 | REQ-L01-13 | TC-UNIT-PRESET-026 | Đạt | `cargo test -p literaw-preset` (`tests/resolve.rs`) |
 | AC-L01-09 | REQ-L01-16, REQ-L01-26 | TC-INT-PRESET-003 | Chưa chạy | |
