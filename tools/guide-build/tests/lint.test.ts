@@ -325,6 +325,7 @@ describe("TC-UNIT-GUIDE-008 parity, count, tooltip depth, size, report and CLI",
     const res = lintGuide({ srcDir: realGuide, localesDir: realLocales, sprint: "S6" });
     expect(res.metrics.viArticles).toBeGreaterThanOrEqual(40);
     expect(res.metrics.tooltipDepth.total).toBeGreaterThan(0);
-    expect(res.diagnostics.some((d) => d.code === "GUIDE-ANCHOR-MISSING")).toBe(true);
+    expect(res.hasErrors).toBe(false);
+    expect(res.diagnostics.some((d) => d.code === "GUIDE-ANCHOR-MISSING")).toBe(false);
   });
 });
