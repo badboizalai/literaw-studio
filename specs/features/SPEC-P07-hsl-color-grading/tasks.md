@@ -139,7 +139,7 @@ status: Active
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** TC-GOLD-HSL-001, TC-GOLD-HSL-002, TC-GOLD-CG-002
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #401)
 
 ## T-P07-14 — Benchmark Tier A/B/C + e2e slider HSL/wheel → frame
 - **Refs:** REQ-P07-18, AC-P07-14
