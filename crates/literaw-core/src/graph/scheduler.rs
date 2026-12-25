@@ -100,6 +100,8 @@ struct State {
     pending: Option<Job>,
     /// Armed by a patch: when to submit which settled request.
     settle: Option<(Instant, RenderRequest)>,
+    /// N17 `out_of_bounds` flag from the latest completed `Settled` render (CHG-0060).
+    out_of_bounds: bool,
 }
 
 impl State {
@@ -192,6 +194,22 @@ impl RenderScheduler {
     #[must_use]
     pub fn is_latest(&self, generation: u64) -> bool {
         self.state().generation == generation
+    }
+
+    /// N17 `out_of_bounds` flag of the latest completed `Settled` render (CHG-0060).
+    #[must_use]
+    pub fn out_of_bounds(&self) -> bool {
+        self.state().out_of_bounds
+    }
+
+    /// Records the N17 `out_of_bounds` flag of a finished render; only `Settled` updates it
+    /// (`Interactive` preserves the previous settled value, CHG-0060). Returns the current flag.
+    pub fn record_out_of_bounds(&self, quality: Quality, out_of_bounds: bool) -> bool {
+        let mut s = self.state();
+        if quality == Quality::Settled {
+            s.out_of_bounds = out_of_bounds;
+        }
+        s.out_of_bounds
     }
 
     /// Cancels the running generation and drops the waiting one (image closed, export cancelled).

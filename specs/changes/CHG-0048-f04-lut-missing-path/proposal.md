@@ -2,7 +2,7 @@
 id: CHG-0048
 title: Mở rộng SPEC-F04 cho dev://degraded.path (REQ-P08-12, Q-P08-04)
 spec: SPEC-F04
-status: Review
+status: Approved
 owner: Tech Lead
 ---
 # CHG-0048 — `dev://degraded` mang `path` cho `lut_missing`
@@ -20,4 +20,4 @@ CHG-0017 (Q-P08-04) chốt `dev://degraded{sessionId, reason:"lut_missing", path
 `cargo test -p literaw-app --test event_size`; `cargo run -p gen-contracts --locked && git diff --exit-code`; speclint.
 
 ## Trạng thái
-Chờ duyệt. T-P08-10 chưa phát `dev://degraded{lut_missing}` cho đến khi CHG này được duyệt và hiện thực.
+Approved bởi phiên chính (ủy quyền chủ sở hữu / owner delegation, 2026-12-25). Hiện thực trong PR CHG-0062 cùng CHG-0059 và CHG-0060.

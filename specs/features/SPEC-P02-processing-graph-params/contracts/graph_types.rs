@@ -162,7 +162,7 @@ pub struct RenderRequest {
     pub quality: Quality,
     pub first_dirty: Option<NodeId>,
 }
-pub struct RenderResult { pub gen: u64, pub rev: u32, pub level: u8, pub quality: Quality, pub ms: f32, pub output: Arc<CacheEntry>, pub degraded: Option<&'static str> }
+pub struct RenderResult { pub gen: u64, pub rev: u32, pub level: u8, pub quality: Quality, pub ms: f32, pub output: Arc<CacheEntry>, pub degraded: Option<&'static str>, #[serde(default, rename = "outOfBounds", skip_serializing_if = "std::ops::Not::not")] pub out_of_bounds: bool }
 
 /// Mỗi session 1 scheduler (actor). Latest-wins (REQ-P02-14): submit() hủy token generation đang chạy (nếu cũ hơn),
 /// gộp yêu cầu chờ thành 1. Settle timer 120 ms (REQ-P02-16): sau patch cuối → yêu cầu Settled.
@@ -180,4 +180,4 @@ impl RenderScheduler {
 //     e = exec.run_gpu(...).unwrap_or_else(|| exec.run_cpu(...))
 //       on Oom: cache.evict_to(budget/2); retry 1 lần; rồi level+1; rồi AdapterClass::Cpu + emit dev://degraded (REQ-P02-17)
 //     if node.cache != None { cache.insert(key, e) }
-//   emit dev://render-state + present frame (F02) mang {gen, version: rev, level, final: quality==Settled}
+//   emit dev://render-state + present frame (F02) mang {gen, version: rev, level, final: quality==Settled, outOfBounds?}

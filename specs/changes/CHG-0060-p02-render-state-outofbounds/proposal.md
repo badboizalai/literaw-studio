@@ -2,7 +2,7 @@
 id: CHG-0060
 title: "SPEC-P02 — ghi nhận trường tùy chọn outOfBounds trong render-state (REQ-P10-14)"
 spec: SPEC-P02
-status: Review
+status: Approved
 owner: Tech Lead
 ---
 # CHG-0060 — `render-state.outOfBounds` phía P02
@@ -24,4 +24,4 @@ Cờ `outOfBounds` (REQ-P10-14, SPEC-P10) do N17 sinh ra và được scheduler 
 - Test: payload không có cờ ⇒ `false`; có cờ ⇒ `true`.
 
 ## 5. Trạng thái
-Gửi duyệt Tech Lead. Chưa thay đổi spec hay mã.
+Approved bởi phiên chính (ủy quyền chủ sở hữu / owner delegation, 2026-12-25). Hiện thực trong PR CHG-0062 cùng CHG-0048 và CHG-0059.

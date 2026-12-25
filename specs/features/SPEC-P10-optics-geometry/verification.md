@@ -37,7 +37,7 @@ Ghi chú T-P10-11 (câu hỏi mở, cần người duyệt):
 - λ của REQ-P10-17 được hiểu là co giãn S → V nhỏ nhất, tức bán kính `3·max(1, σ_max(V→S))` (khớp `source_bbox`). Câu chữ plan §2.11 ("Jacobian V→S") nếu đọc nguyên văn sẽ nới kernel khi phóng to và không khử alias khi thu nhỏ; cần sửa plan.
 - Trọng số Lanczos tách theo trục nguồn, một hệ số co giãn đẳng hướng cho cả hai trục; thu nhỏ > 4× bị kẹp bán kính 12 px (P12 đọc pyramid level).
 - Điểm vượt chân trời (w ≤ 1e-3) không có tọa độ nguồn: CPU lấy tâm ảnh + bật cờ; T-P10-12 phải làm giống để parity.
-- `warp_cpu` trả `out_of_bounds`; chưa nối vào `dev://render-state` (cần CHG F04/P02 như mục 6).
+- `warp_cpu` trả `out_of_bounds`; đã nối vào `dev://render-state` qua `RenderScheduler` (`settled`, CHG-0059/CHG-0060/CHG-0062).
 - `view_to_source_raw`/`singular` trong `geom/map.rs` đổi thành `pub(crate)` (ngoài `Files`).
 
 Ghi chú T-P10-13 (câu hỏi mở):

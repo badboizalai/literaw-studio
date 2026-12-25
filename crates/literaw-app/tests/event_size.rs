@@ -6,12 +6,14 @@ use literaw_app::ipc::error::{ErrorCode, IpcError};
 use literaw_app::ipc::events::{
     AiChangeReason, AiModelReady, AiModelRequired, AiModelState, AiRuntimeChanged,
     AppLocaleChanged, AppOpenPaths, ChangeSource, DegradeReason, DevDegraded, DevOpenFailed,
-    DevParamsChanged, DevRenderState, MAX_EVENT_PAYLOAD, ParamsVersion, REGISTERED_EVENT_NAMES,
-    RenderPhase, RenderQuality, SessionVersions, SettingsChanged, check_event_size,
-    serialized_event_size,
+    DevParamsChanged, DevRenderState, LutMissingGate, MAX_EVENT_PAYLOAD, ParamsVersion,
+    REGISTERED_EVENT_NAMES, RenderPhase, RenderQuality, SessionVersions, SettingsChanged,
+    check_event_size, serialized_event_size,
 };
 use literaw_app::session::events::{DevSidecarState, SidecarReason, SidecarSaveState};
 use literaw_app::shell::open_paths::batches;
+use literaw_core::nodes::look::resolve::{FILM_SIM_PTR, LUT_ID_PTR};
+use literaw_core::params::Look;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::thread;
@@ -40,6 +42,7 @@ fn registered_events_fit_within_16kb_limit() {
         generation: u32::MAX,
         version: u32::MAX,
         ms: u32::MAX,
+        out_of_bounds: true,
     };
     let wire = serde_json::to_value(&render_max).expect("serialize DevRenderState");
     assert_eq!(
@@ -50,9 +53,11 @@ fn registered_events_fit_within_16kb_limit() {
         (&wire["gen"], DevRenderState::NAME),
         (&u32::MAX.into(), "dev://render-state")
     );
+    assert_eq!(wire["outOfBounds"], true);
     let dev_degraded_max = DevDegraded {
         session_id: max_session_id,
-        reason: DegradeReason::CpuFallback,
+        reason: DegradeReason::LutMissing,
+        path: Some(FILM_SIM_PTR.to_owned()),
     };
     // Realistic upper bound for a single settings update batch: 100 JSON Pointer paths.
     let settings_max = SettingsChanged {
@@ -196,10 +201,12 @@ fn events_serialize_with_contract_wire_format() {
     let degraded_ev = DevDegraded {
         session_id: "sess-1".to_owned(),
         reason: DegradeReason::GpuSwitch,
+        path: None,
     };
     let v = serde_json::to_value(&degraded_ev).expect("serialize DevDegraded");
     assert_eq!(v["sessionId"], "sess-1");
     assert_eq!(v["reason"], "gpu_switch");
+    assert!(v.get("path").is_none());
     assert_eq!(DevDegraded::NAME, "dev://degraded");
 
     let settings_ev = SettingsChanged {
@@ -314,4 +321,108 @@ fn degrade_reason_lut_missing_and_ai_unavailable_wire_values() {
     ] {
         assert_eq!(serde_json::to_value(reason).expect("serialize"), wire);
     }
+}
+
+// CHG-0048, TC-INT-PRF-001: DevDegraded.path carries JSON Pointer only (never an OS path),
+// is omitted when None, and LutMissingGate emits once per (session, lutId).
+#[test]
+fn dev_degraded_path_contract_and_lut_missing_dedupe() {
+    // Reject OS paths and unknown pointers.
+    for bad in [
+        "C:\\Users\\a\\look.cube",
+        "/home/u/look.cube",
+        "look/lut_id",
+        "/look/other",
+    ] {
+        assert!(DevDegraded::lut_missing("s1", bad).is_none(), "{bad}");
+    }
+
+    // Wire round-trip: with path, without path, and old payload lacking path.
+    let ev = DevDegraded::lut_missing("s1", LUT_ID_PTR).expect("valid pointer");
+    let v = serde_json::to_value(&ev).expect("serialize");
+    assert_eq!(v["sessionId"], "s1");
+    assert_eq!(v["reason"], "lut_missing");
+    assert_eq!(v["path"], "/look/lut_id");
+    let old: DevDegraded =
+        serde_json::from_value(serde_json::json!({"sessionId": "s1", "reason": "gpu_lost"}))
+            .expect("old payload");
+    assert_eq!(old.path, None);
+
+    // Deduplication: once per (session, id); new id or new session emits again.
+    let gate = LutMissingGate::new();
+    let mut emitted = Vec::new();
+    let look_with = |film_sim: Option<&str>, lut_id: Option<&str>| Look {
+        film_sim: film_sim.map(str::to_owned),
+        lut_id: lut_id.map(str::to_owned),
+        ..Look::default()
+    };
+    for _ in 0..3 {
+        let resolved = gate.resolve_and_emit(
+            "s1",
+            &look_with(None, Some("u_missing_1")),
+            |_| None,
+            |e| emitted.push(e),
+        );
+        assert!(resolved.is_identity());
+    }
+    assert_eq!(emitted.len(), 1);
+    assert_eq!(emitted[0].path.as_deref(), Some(LUT_ID_PTR));
+
+    // Different missing id in same session emits once; missing film_sim uses FILM_SIM_PTR.
+    gate.resolve_and_emit(
+        "s1",
+        &look_with(Some("b_missing"), Some("u_missing_2")),
+        |_| None,
+        |e| emitted.push(e),
+    );
+    assert_eq!(emitted.len(), 3);
+    assert_eq!(emitted[1].path.as_deref(), Some(FILM_SIM_PTR));
+    assert_eq!(emitted[2].path.as_deref(), Some(LUT_ID_PTR));
+
+    // Separate session with the same missing id emits once; closing resets the session.
+    gate.resolve_and_emit(
+        "s2",
+        &look_with(None, Some("u_missing_1")),
+        |_| None,
+        |e| emitted.push(e),
+    );
+    assert_eq!(emitted.len(), 4);
+    assert_eq!(emitted[3].session_id, "s2");
+
+    gate.remove_session("s1");
+    gate.resolve_and_emit(
+        "s1",
+        &look_with(None, Some("u_missing_1")),
+        |_| None,
+        |e| emitted.push(e),
+    );
+    assert_eq!(emitted.len(), 5);
+}
+
+// CHG-0059, CHG-0060: DevRenderState.outOfBounds is additive, omitted when false,
+// defaults to false when absent on wire, and parses true when present.
+#[test]
+fn dev_render_state_out_of_bounds_contract() {
+    let base = DevRenderState {
+        session_id: "s1".to_owned(),
+        state: RenderPhase::Idle,
+        quality: RenderQuality::Settled,
+        generation: 3,
+        version: 4,
+        ms: 12,
+        out_of_bounds: false,
+    };
+    let wire_false = serde_json::to_value(&base).expect("serialize false");
+    assert!(wire_false.get("outOfBounds").is_none());
+    let parsed_old: DevRenderState = serde_json::from_value(wire_false).expect("parse old");
+    assert!(!parsed_old.out_of_bounds);
+
+    let oob = DevRenderState {
+        out_of_bounds: true,
+        ..base
+    };
+    let wire_true = serde_json::to_value(&oob).expect("serialize true");
+    assert_eq!(wire_true["outOfBounds"], true);
+    let parsed_true: DevRenderState = serde_json::from_value(wire_true).expect("parse true");
+    assert!(parsed_true.out_of_bounds);
 }

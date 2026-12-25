@@ -3,12 +3,17 @@
 
 use super::ai::{AiLicenses, AiModelStateDto};
 use super::error::IpcError;
+use literaw_color::lut::CubeFile;
+use literaw_core::nodes::look::LookResolved;
+use literaw_core::nodes::look::encode::InputSpace;
+use literaw_core::nodes::look::resolve::{FILM_SIM_PTR, LUT_ID_PTR, resolve_look};
 pub use literaw_core::params::ChangeSource;
+use literaw_core::params::Look;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::{Emitter, Manager, Runtime};
 use tauri_specta::Event;
 
@@ -69,6 +74,86 @@ pub enum DegradeReason {
 pub struct DevDegraded {
     pub session_id: String,
     pub reason: DegradeReason,
+    /// Optional JSON Pointer into develop params (never an OS path, Hiến chương 1.4),
+    /// e.g. `"/look/lut_id"` or `"/look/film_sim"` for `lut_missing` (CHG-0048).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+}
+
+impl DevDegraded {
+    /// Builds a `dev://degraded` event for a missing LUT (CHG-0048, Q-P08-04).
+    /// Only accepts the JSON Pointers `"/look/lut_id"` or `"/look/film_sim"`, never an OS path
+    /// (Hiến chương 1.4).
+    #[must_use]
+    pub fn lut_missing(session_id: impl Into<String>, pointer: &str) -> Option<Self> {
+        if !matches!(pointer, FILM_SIM_PTR | LUT_ID_PTR) {
+            return None;
+        }
+        Some(Self {
+            session_id: session_id.into(),
+            reason: DegradeReason::LutMissing,
+            path: Some(pointer.to_owned()),
+        })
+    }
+}
+
+/// Deduplicates `dev://degraded{reason:"lut_missing", path}` to once per `(sessionId, lutId)`
+/// (SPEC-P08 T-P08-10, Q-P08-04, AC-P08-08).
+#[derive(Debug, Default)]
+pub struct LutMissingGate {
+    seen: Mutex<HashSet<(String, String)>>,
+}
+
+impl LutMissingGate {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Resolves `look` via `resolve_look` and calls `emit` at most once per `(session_id, id)`
+    /// for each missing `film_sim` / `lut_id`, carrying only its JSON Pointer (`"/look/film_sim"`
+    /// or `"/look/lut_id"`), never an OS path.
+    pub fn resolve_and_emit(
+        &self,
+        session_id: &str,
+        look: &Look,
+        load: impl Fn(&str) -> Option<(Arc<CubeFile>, InputSpace)>,
+        mut emit: impl FnMut(DevDegraded),
+    ) -> LookResolved {
+        let film_sim = look.film_sim.as_deref();
+        let lut_id = look.lut_id.as_deref();
+        let (resolved, missing) =
+            resolve_look(film_sim, lut_id, look.amount, look.skin_protect, load);
+        if !missing.is_empty() {
+            let mut seen = self
+                .seen
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            for ptr in missing {
+                let id = match ptr {
+                    FILM_SIM_PTR => film_sim,
+                    LUT_ID_PTR => lut_id,
+                    _ => None,
+                };
+                if let Some(id) = id
+                    && seen.insert((session_id.to_owned(), id.to_owned()))
+                    && let Some(ev) = DevDegraded::lut_missing(session_id, ptr)
+                {
+                    emit(ev);
+                }
+            }
+        }
+        resolved
+    }
+
+    /// Clears deduplication state when a session closes.
+    pub fn remove_session(&self, session_id: &str) {
+        let mut seen = self
+            .seen
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        seen.retain(|(sid, _)| sid != session_id);
+    }
 }
 
 /// Emitted when user settings change; carries only JSON Pointer paths (CHG-009).
@@ -184,6 +269,9 @@ pub struct DevRenderState {
     pub version: u32,
     /// Render time; `0` until the frame is done.
     pub ms: u32,
+    /// `true` when N17 clamped out-of-source samples on the latest settled render (CHG-0059/0060).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub out_of_bounds: bool,
 }
 
 /// The background decode of an open failed (`dev://open-failed`, CHG-0038). The session stays open.
