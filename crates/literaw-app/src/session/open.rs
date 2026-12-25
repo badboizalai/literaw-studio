@@ -3,6 +3,7 @@
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::thread;
@@ -16,9 +17,9 @@ use literaw_core::optics::resolve::ImageLens;
 use literaw_core::params::{ChangeSource, DevelopParams, ParamChange, ParamStore, SourceKind};
 use literaw_core::pyramid::PreviewPyramid;
 use literaw_io::sidecar::{
-    HISTORY_PERSIST_DEFAULT, History, LoadWarning, MAX_SIDECAR_BYTES, Meta, ParamChangeLite,
-    SIDECAR_SCHEMA_VERSION, SidecarDoc, SidecarError, SidecarWriter, SourceInfo, WritePolicy,
-    load_recovering, sidecar_path,
+    HISTORY_PERSIST_DEFAULT, HISTORY_PERSIST_MAX, History, LoadWarning, MAX_SIDECAR_BYTES, Meta,
+    ParamChangeLite, SIDECAR_SCHEMA_VERSION, SidecarDoc, SidecarError, SidecarWriter, SourceInfo,
+    WritePolicy, load_recovering, sidecar_path,
 };
 use serde_json::{Map, Value, json};
 use tokio_util::sync::CancellationToken;
@@ -439,6 +440,20 @@ fn timed<T>(session: &str, step: &str, run: impl FnOnce() -> T) -> T {
     out
 }
 
+/// Setting `sidecar.history_persist`; read at each autosave so a change applies to the next one.
+static HISTORY_PERSIST: AtomicUsize = AtomicUsize::new(HISTORY_PERSIST_DEFAULT);
+
+/// Applies `sidecar.history_persist` (REQ-P13-20), capped at [`HISTORY_PERSIST_MAX`].
+pub fn set_history_persist(entries: u32) {
+    let n = usize::try_from(entries).map_or(HISTORY_PERSIST_MAX, |n| n.min(HISTORY_PERSIST_MAX));
+    HISTORY_PERSIST.store(n, Ordering::Relaxed);
+}
+
+#[must_use]
+pub fn history_persist() -> usize {
+    HISTORY_PERSIST.load(Ordering::Relaxed)
+}
+
 /// The document of an open session and the changes not yet in it.
 pub(super) struct Autosave {
     changes: Receiver<ParamChange>,
@@ -456,7 +471,7 @@ impl Autosave {
             self.apply(&change);
         }
         let history = std::mem::take(&mut self.doc.history);
-        self.doc.history = history.persisted_history(HISTORY_PERSIST_DEFAULT);
+        self.doc.history = history.persisted_history(history_persist());
         let bytes = self
             .doc
             .to_value()

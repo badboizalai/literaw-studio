@@ -3,7 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use literaw_ai::registry::Policy;
@@ -15,12 +15,14 @@ use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::Library;
 use literaw_app::net::models::MODELS_HOST;
 use literaw_app::session::lens_db::LensDbHandle;
+use literaw_app::session::open::set_history_persist;
 use literaw_app::shell::open_paths::PendingPaths;
 use literaw_app::shell::single_instance;
+use literaw_core::exec::threads::CpuPool;
 use literaw_core::graph::{CacheBudget, MemoryNodeCache};
 use literaw_core::memory::{AtomicLedger, MachineInfo, compute_budget};
 use literaw_core::pyramid::level::GpuTier;
-use literaw_core::settings::SettingsStore;
+use literaw_core::settings::{Settings, SettingsStore};
 use literaw_io::sidecar::SidecarWriter;
 use tauri::{Manager, RunEvent};
 
@@ -76,8 +78,21 @@ fn main() {
     let writer = Arc::new(SidecarWriter::start());
     let builder = literaw_app::ipc::builder();
     let invoke_handler = builder.invoke_handler();
-    // shortcut: no wgpu adapter yet, so the lowest tier; no image open, so 24 MP and 2 sessions.
-    let budget = compute_budget(&MachineInfo::detect(0, 0, false, GpuTier::C), 24.0, 2);
+    // shortcut: no wgpu adapter yet, so the lowest tier; no image open, so 24 MP.
+    // `performance.max_sessions` is read at startup; nothing re-reads the budget yet.
+    let max_sessions = u8::try_from(settings_store.get().performance.max_sessions).unwrap_or(3);
+    let budget = compute_budget(
+        &MachineInfo::detect(0, 0, false, GpuTier::C),
+        24.0,
+        max_sessions,
+    );
+    let cpu_pool = match CpuPool::new(settings_store.get().performance.threads as usize) {
+        Ok(pool) => Arc::new(Mutex::new(pool)),
+        Err(err) => {
+            eprintln!("LiteRAW Studio failed to start: {err}");
+            std::process::exit(1);
+        }
+    };
     let cache = Arc::new(MemoryNodeCache::new(CacheBudget {
         gpu_bytes: budget.vram_preview,
         cpu_bytes: budget.node_cache_cpu,
@@ -93,6 +108,7 @@ fn main() {
         .manage(SampleFrames::default())
         .manage(EstimateSamples::default())
         .manage(ledger)
+        .manage(cpu_pool.clone())
         .setup(move |app| {
             builder.mount_events(app)?;
             // REQ-U02-07: `%LOCALAPPDATA%/LiteRAW/cache/index.db`.
@@ -123,7 +139,12 @@ fn main() {
                 base_url: format!("https://{MODELS_HOST}"),
                 backoff: [1, 2, 4].map(Duration::from_secs),
             };
-            app.manage(Arc::new(AiState::new(ai, Arc::new(app.handle().clone()))?));
+            let ai = Arc::new(AiState::new(ai, Arc::new(app.handle().clone()))?);
+            let store = app.state::<Arc<SettingsStore>>().inner().clone();
+            apply_changed(&["/".to_owned()], &store.get(), &ai, &cpu_pool);
+            let (live, ai_hot, pool_hot) = (Arc::clone(&store), Arc::clone(&ai), cpu_pool.clone());
+            store.subscribe(move |paths| apply_changed(paths, &live.get(), &ai_hot, &pool_hot));
+            app.manage(ai);
             single_instance::start(app.handle());
             Ok(())
         })
@@ -146,4 +167,42 @@ fn main() {
             }
         }
     });
+}
+
+/// Applies the settings in `paths` (JSON Pointers; `/` = everything) to what used a constant:
+/// `performance.threads`, `cache.ai_max_mb`, `privacy.air_gapped`, `sidecar.history_persist`
+/// (REQ-U09-14, -16). `paths.logs_dir` is read at startup only (REQ-F06-19).
+fn apply_changed(paths: &[String], s: &Settings, ai: &AiState, pool: &Mutex<CpuPool>) {
+    let hit = |prefix: &str| paths.iter().any(|p| p == "/" || p.starts_with(prefix));
+    if hit("/performance") {
+        apply_threads(pool, s);
+    }
+    if hit("/cache") || hit("/privacy") {
+        ai.apply_settings(s);
+    }
+    if hit("/sidecar") {
+        set_history_persist(s.sidecar.history_persist);
+    }
+}
+
+fn apply_threads(pool: &Mutex<CpuPool>, s: &Settings) {
+    let mut pool = pool.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Err(err) = pool.set_threads(s.performance.threads as usize) {
+        tracing::warn!(error = %err, "cpu pool not resized");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // TC-INT-SET-006: changing `performance.threads` resizes the pool without a restart.
+    #[test]
+    fn threads_setting_resizes_pool() {
+        let pool = Mutex::new(CpuPool::new(1).expect("pool"));
+        let mut s = Settings::default();
+        s.performance.threads = 2;
+        apply_threads(&pool, &s);
+        assert_eq!(pool.lock().expect("lock").threads(), 2);
+    }
 }
