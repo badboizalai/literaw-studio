@@ -77,7 +77,7 @@
 | SPEC-U05 | Tooltip system 3 tầng + content catalog binding | F05 | Test: mọi control có key; snapshot | S/H | S4–S8 |
 | SPEC-U06 | In-app user guide viewer (markdown vi/en, search, deep link) | F05 | E2E deep-link | S | S8 |
 | SPEC-U07 | Onboarding (chọn ngôn ngữ, ngữ cảnh, GPU check, tour) | U01 | E2E | S | S8 |
-| SPEC-U08 | Batch: copy/paste/sync, group-by-person (face embedding), batch export queue | P12,M03 | E2E 200 ảnh, bench | S | S8 |
+| SPEC-U08 | Batch: copy/paste/sync, group-by-person (face embedding, hoãn v1.x — CHG-0065), batch export queue | P12,M03 | E2E 200 ảnh, bench | S | S8 |
 | SPEC-U09 | Settings, GPU selection, cache mgmt, shortcuts | U01 | E2E | S/H | S8 |
 
 ## Nhóm D — Distribution & Ops (Sprint 8–11)

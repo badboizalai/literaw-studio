@@ -357,6 +357,49 @@ Nguồn: "Test trước" trong `SPEC-P05` tasks.md và `verification.md`. TC-UNI
 | TC-UNIT-CRV-006 | IPC `curve_sample(curve)`: 4 mảng 257 phần tử khớp bake; curve lỗi ⇒ `E_INVALID_ARG` | sai số ≤ 1e-6 so với bake; lỗi validate trả `E_INVALID_ARG` | E | H | P06 (AC-P06-10) |
 | TC-UNIT-CRV-007 | Uniform layout `CurveParamsGpu` (32 B) khớp `curve.wgsl` qua naga reflect; `is_identity(default) = true` | `size_of = 32`, offset khớp naga | E | H | P06 (contract) |
 
+## 5e. Danh mục TC SPEC-U06 (CHG-0066)
+
+| ID | Mô tả | Kỳ vọng | Loại | Pri | Spec |
+|---|---|---|---|---|---|
+| TC-UNIT-GUIDE-001 | `pnpm guide:build`: biên dịch Markdown → `toc.json`, `pages/*.html` (tắt HTML thô, allowlist, chặn `<script>`/`on*`/`style=`/`javascript:`), `search-index.json`; build lặp cùng byte | đầu ra hợp lệ, không HTML/JS nguy hiểm, tất định | E | H | U06 (AC-U06-01) |
+| TC-UNIT-GUIDE-002 | `pnpm guide:lint`: bắt H2 thiếu `{#id}`, anchor trùng, link nội bộ gãy, ảnh thiếu alt, front-matter thiếu `order` | 5 lỗi E đúng mã rule, kèm `file:line` | E | H | U06 (AC-U06-02) |
+| TC-UNIT-GUIDE-003 | Dự phòng locale (thiếu tệp en → bản vi + `lang="vi"` + nhãn chưa dịch; anchor không có ở cả hai → trang chủ + cảnh báo) và định tuyến `F1` theo module (không ghi đè bài của control) | đúng dự phòng và định tuyến | E | H | U06 (AC-U06-04, -15) |
+| TC-UNIT-GUIDE-004 | Tìm kiếm MiniSearch + `fold()`: không dấu (`mau da`, `duong cong`), tiền tố (`phơi sán`), cụm `"vùng sáng"`, `dd` không khớp `đ`, xếp hạng `title > keywords > body` | kết quả và thứ tự đúng | E | H | U06 (AC-U06-05) |
+| TC-UNIT-GUIDE-005 | Lịch sử điều hướng `Alt+←/→` (≤ 50 mục), `Esc` trả focus, kẹp độ rộng ngăn 320–640 px, ngưỡng 480 px (cạnh vs phủ `inert`), chặn phím đơn của shell khi focus trong ngăn | đúng trạng thái và kẹp biên | E | H | U06 (AC-U06-08) |
+| TC-UNIT-GUIDE-006 | Nút "Dùng thử" (`[[try:<toolKey>]]`): kiểm tra `manifest.develop.json`, trạng thái `aria-disabled` khi thiếu ảnh / ẩn theo chế độ (`try_needs_image`/`try_needs_basic`/`try_needs_advanced`), không đổi `settings.ui.level` | đúng điều kiện kích hoạt/vô hiệu | E | H | U06 (AC-U06-09) |
+| TC-UNIT-GUIDE-007 | Công thức (`recipes/<id>.json`): validate schema + catalog, hiển thị thông số từ `ParamMeta`, bấm Áp dụng gửi đúng 1 `dev_set_params` với `label = common.guide.recipe.<id>` | đúng payload và định dạng | E | H | U06 (AC-U06-10) |
+| TC-UNIT-GUIDE-008 | `pnpm guide:lint --report`: đếm số bài vi (≥ 40 H2 có anchor), % anchor tooltip trỏ bài ≥ 200 ký tự (≥ 90 %), parity vi/en (tệp + anchor), giới hạn kích thước (`search-index.json` ≤ 1 MB, tổng ≤ 15 MB) | báo cáo đúng; `--sprint S8` fail khi dưới ngưỡng | E | H | U06 (AC-U06-12) |
+| TC-UNIT-GUIDE-009 | `[[shortcuts:<scope>]]` dựng bảng phím tắt động từ `ShortcutRegistry.list(locale)` và cập nhật khi `applyOverrides` | khớp registry lúc chạy | E | M | U06 (AC-U06-13) |
+| TC-UNIT-GUIDE-010 | ESLint `no-literal-ui-string` + `i18n:check` trên `ui/src/lib/guide/**` | 0 chuỗi cứng; đủ vi/en | E | H | U06 (AC-U06-14) |
+
+## 5f. Danh mục TC SPEC-U07 (CHG-0067)
+
+| ID | Mô tả | Kỳ vọng | Loại | Pri | Spec |
+|---|---|---|---|---|---|
+| TC-UNIT-ONB-001 | Vòng đời `SetupWizard`: hiện khi `setupVersion = null`, đúng 4 bước, gọi `onboarding_set_state` 1 lần, phát `onboarding_finished` 1 lần, không hiện lại sau nâng cấp | đúng luồng và số lần gọi | E | H | U07 (AC-U07-01) |
+| TC-UNIT-ONB-002 | Bỏ qua thiết lập (nút "Bỏ qua" / `Esc` + xác nhận): giữ lựa chọn đã xác nhận, áp mặc định còn lại (`vi`, `genres=[]`, `level=basic`, `skipped=true`) | ≤ 2 lần bấm, đúng state | E | H | U07 (AC-U07-04) |
+| TC-UNIT-ONB-003 | Bước 1 Ngôn ngữ: `vi` chọn sẵn bất kể OS, nhãn gợi ý trên thẻ English khi OS ≠ vi, đổi ngôn ngữ gọi `setLocale` tại chỗ | đúng mặc định và gợi ý | E | H | U07 (AC-U07-05) |
+| TC-UNIT-ONB-004 | Bước 2 Thể loại (`genre-mapping.json`): chọn 0–3 thể loại, chặn chọn thứ 4 (`common.onboarding.genre_max`), hợp nhất luân phiên tối đa 6 ngữ cảnh, bỏ trùng, không đặt mức retouch | đúng danh sách `suggested_profiles` | E | H | U07 (AC-U07-06) |
+| TC-UNIT-ONB-005 | Bước 3 GPU: phân loại kết quả `app_gpu_selftest` (Tier A/B → Sẵn sàng; Tier C/WARP/>2 s → Chậm; `E_GPU_UNAVAILABLE` → CPU) + `ai_get_runtime`, lưu `onboarding.gpu` | đúng phân loại và hướng dẫn | E | H | U07 (AC-U07-07) |
+| TC-UNIT-ONB-006 | Self-test timeout 5 s / `E_GPU_DEVICE_LOST` → `verdict: 'unknown'`, log 1 dòng `warn`, không chặn; `safeMode = true` → không gọi `app_gpu_selftest` | đúng xử lý lỗi và safe mode | E | H | U07 (AC-U07-08) |
+| TC-UNIT-ONB-007 | Bước 4 Chế độ: ánh xạ trình độ → `oneclick`/`basic`/`advanced`, ghi `settings.ui.level`, nhớ khi mở lại wizard | đúng ánh xạ | E | H | U07 (AC-U07-09) |
+| TC-UNIT-ONB-008 | `GuidedTour` (6 bước, `tour.json`): chuyển bước theo tín hiệu sau khi nhả chuột, tự bỏ qua bước sau 3 s nếu thiếu mục tiêu trong DOM, mục tiêu thay thế bước 4 ở `oneclick`, ẩn lối vào tour khi `samples_list` rỗng | đúng máy trạng thái tour | E | H | U07 (AC-U07-11, -12) |
+| TC-UNIT-ONB-009 | Coach mark CM-01…07 (đồng hồ giả): giãn cách ≥ 2 phút, hàng chờ tối đa 1, không hiện khi đang kéo/tour/dialog, "Đã hiểu" và "Tắt gợi ý" | đúng nhịp và điều kiện | E | M | U07 (AC-U07-14) |
+| TC-UNIT-ONB-010 | ESLint `no-literal-ui-string` + `i18n:check` trên `ui/src/lib/onboarding/**` | 0 chuỗi cứng; đủ vi/en và tool-leaf 4 trường | E | H | U07 (AC-U07-15) |
+| TC-UNIT-ONB-011 | Kiểm tra manifest `resources/samples/`: rỗng hoặc 3–5 RAW, tổng ≤ 40 MB, CC0 + nguồn, `hasFace` có `modelRelease` | hợp lệ; thiếu giấy tờ thì fail | E | H | U07 (AC-U07-17) |
+
+## 5g. Danh mục TC SPEC-U08 (CHG-0065)
+
+| ID | Mô tả | Kỳ vọng | Loại | Pri | Spec |
+|---|---|---|---|---|---|
+| TC-UNIT-BAT-001 | `copy-groups.md`: mặc định tích `tone`/`color`/`look`/`detail`/`effects`/`wb`/`optics`, không tích `crop`/`crop_aspect`/`masks`/`retouch`/`liquify`, không bao giờ chép `heal.ops`/mask cọ/`lens.profile_id`/`tone.method`/`exposure.hl_reconstruct`/`ai.*`; dán giữ mask cọ ảnh đích | bit-identical ngoài nhóm chọn; giữ mask cọ đích | E | H | U08 (AC-U08-01) |
+| TC-UNIT-BAT-002 | Giới hạn payload & `SyncReport`: `MAX_TARGETS = 1 500`, cắt danh sách ở 100 dòng nhưng giữ đủ số đếm; bỏ qua từng nhóm không áp được không làm mất nhóm khác; ảnh đã giống không ghi | đúng giới hạn và đếm | E | H | U08 (AC-U08-02) |
+| TC-UNIT-BAT-003 | Cờ `batch-face-group` tắt ở v1: ẩn mục "Nhóm theo người", không đăng ký command `face_*`, không tạo `faces.db` | ẩn hoàn toàn; không tạo DB | E | H | U08 (AC-U08-09) |
+| TC-UNIT-BAT-004 | *(Hoãn v1.x)* Sửa tay nhóm người (đổi tên, gộp, tách, ẩn) và bảo toàn ràng buộc khi gom lại | giữ sửa tay, không gợi ý danh tính | E | M | U08 (AC-U08-13) |
+| TC-UNIT-BAT-005 | Máy trạng thái `JobQueue`: tối đa 1 `export.batch` chạy, `batch.sync`/`batch.match` chạy ngay, `position` đếm từ 0, sắp xếp lại job `queued`, `job://queue-changed` rỗng `errors` | đúng thứ tự và bất biến hàng đợi | E | H | U08 (AC-U08-15) |
+| TC-UNIT-BAT-006 | ESLint `no-literal-ui-string` + `i18n:check` trên `ui/src/lib/batch/**` | 0 chuỗi cứng; đủ vi/en và ICU plural | E | H | U08 (AC-U08-19) |
+| TC-UNIT-BAT-007 | Thuật toán khớp phơi sáng/WB (DEC-150): mean L\* cắt 5 % trọng số tâm, loại điểm cắt, giải WB trước (Newton ≤ 8 vòng) rồi `ΔEV` (chia đôi 24 vòng), làm tròn theo `step`, bỏ qua không kẹp khi ngoài biên (`clipped`/`extreme`/`no_neutral`), tất định | đúng công thức và biên | P | H | U08 (AC-U08-21) |
+
 ## 6. Ma trận truy vết (rút gọn)
 
 | Tính năng (Feature Matrix) | Test Unit chính |

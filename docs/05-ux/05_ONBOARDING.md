@@ -18,11 +18,11 @@ flowchart TD
 ```
 | Bước | Nội dung | Chi tiết |
 |---|---|---|
-| 1 | Chọn ngôn ngữ | Hai thẻ lớn "Tiếng Việt" / "English"; đổi ngay, không restart. Nhận diện theo ngôn ngữ hệ điều hành. |
-| 2 | Chọn thể loại | Chân dung, Cưới, Kỷ yếu, Ảnh viện, Du lịch, Đường phố, Mạng xã hội, Sản phẩm/Ẩm thực. Kết quả: bộ preset và mặc định retouch gợi ý (ví dụ Kỷ yếu → tone Hàn/kem, làm mịn Vừa). Có thể đổi sau trong Cài đặt. |
-| 3 | Kiểm tra GPU | Phát hiện GPU (DX12/Vulkan); chạy thử shader ~2 giây; báo "GPU sẵn sàng" hoặc "Chạy bằng CPU (chậm hơn)" kèm hướng dẫn cập nhật driver. Thử AI model (DirectML). Tải model AI tùy chọn. |
-| 4 | Chọn chế độ | Gợi ý: "Mới bắt đầu → Một chạm", "Đã dùng Lightroom → Chuyên sâu". |
-| 5 | Tour ảnh mẫu | Ảnh RAW mẫu đi kèm (chân dung nhẹ, ~15 MB). Xem mục 2. |
+| 1 | Chọn ngôn ngữ | Hai thẻ lớn "Tiếng Việt" / "English"; đổi ngay, không restart. **Tiếng Việt chọn sẵn** bất kể ngôn ngữ hệ điều hành; nếu OS không phải tiếng Việt chỉ hiển thị nhãn gợi ý trên thẻ English (DEC-103, CHG-0067). |
+| 2 | Chọn thể loại | Chân dung, Cưới, Kỷ yếu, Ảnh viện, Du lịch, Đường phố, Mạng xã hội, Sản phẩm/Ẩm thực (chọn 0–3). Kết quả: ánh xạ sang danh sách hồ sơ ngữ cảnh gợi ý qua `genre-mapping.json` (hợp nhất luân phiên, tối đa 6, lưu `settings.context.suggested_profiles`). **Không đặt mức retouch** ở bước này (mức retouch thuộc hồ sơ ngữ cảnh L04, vd. Kỷ yếu theo BR-009 — DEC-103, CHG-0067). Có thể đổi sau trong Cài đặt. |
+| 3 | Kiểm tra GPU | Chạy nền `app_gpu_selftest` (≤ 2 s, timeout 5 s; bỏ qua ở safe mode) và `ai_get_runtime`; báo Sẵn sàng / Chậm / Chạy bằng CPU kèm hướng dẫn cập nhật driver. Không tải model AI trong luồng 60 s (chỉ hiện trạng thái khi core đã biết, tải sau trong Cài đặt — CHG-0067). |
+| 4 | Chọn chế độ | Gợi ý theo thể loại (mặc định Cơ bản): "Mới bắt đầu → Một chạm", "Đã chụp ảnh → Cơ bản", "Chuyên nghiệp → Chuyên sâu". |
+| 5 | Tour ảnh mẫu | Màn kết thúc sau 4 bước thiết lập mời chạy tour 6 bước trên ảnh RAW mẫu đi kèm (CC0, ≤ 40 MB tổng, có model release nếu có người) hoặc "Để sau". Nếu chưa có ảnh mẫu (`samples_list` rỗng) thì ẩn lối vào tour (CHG-0067). Xem mục 2. |
 
 ## 2. Tour ảnh mẫu (6 bước, bỏ qua được)
 1. **Mở ảnh** — "Đây là ảnh RAW mẫu."

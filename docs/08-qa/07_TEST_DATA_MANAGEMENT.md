@@ -52,6 +52,12 @@ Cột `DATA_LICENSES.csv`: `path, sha256, source_url, license, attribution, date
 
 Mỗi máy cần: ảnh ánh sáng ban ngày, trong nhà, ISO cao, ngược sáng, chart (nếu có), ảnh chân dung (nếu có release).
 
+### 3.1 Bộ dữ liệu hàng loạt (SPEC-U08, CHG-0065)
+| Mã bộ | Quy mô & nội dung | Phân loại | Dùng cho |
+|---|---|---|---|
+| `BATCH-200` | 200 ảnh RAW 24 MP (nhiều máy trong bảng §3, có thể nhân bản có biến thể từ nguồn CC0/self-owned) | `PUBLIC`/`INTERNAL` | `TC-PERF-BAT-001`, `TC-PERF-BAT-006`, `TC-E2E-005` |
+| `BATCH-MATCH-20` | 20 ảnh RAW chụp cùng buổi với phơi sáng lệch −2…+2 EV và WB lệch 3500–7500 K (cùng cảnh/ánh sáng, có vùng trung tính; nguồn CC0/self-owned) | `PUBLIC`/`INTERNAL` | `TC-INT-BAT-014`, `TC-INT-BAT-015` (FR-136, DEC-150) |
+
 ## 4. Dataset da châu Á đa dạng (cho retouch & AI eval)
 
 ### 4.1 Mục tiêu

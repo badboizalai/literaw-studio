@@ -85,9 +85,9 @@
 | SPEC-U03 | Develop panels + controls (slider reset, numeric, histogram, curve editor, color wheels) | P05–P10 | S3–S4 | S | Component + E2E | Approved | [SPEC-U03-develop-panels-controls](features/SPEC-U03-develop-panels-controls/spec.md) |
 | SPEC-U04 | Before/after, zoom 100%, mask overlay | F02,M01 | S4 | S | E2E | Draft | [SPEC-U04-before-after-zoom-overlay](features/SPEC-U04-before-after-zoom-overlay/spec.md) |
 | SPEC-U05 | Tooltip system 3 tầng + content catalog binding | F05 | S4–S8 | S/H | Test: mọi control có key; snapshot | Draft | [SPEC-U05-tooltip-3-levels-catalog](features/SPEC-U05-tooltip-3-levels-catalog/spec.md) |
-| SPEC-U06 | In-app user guide viewer (markdown vi/en, search, deep link) | F05 | S8 | S | E2E deep-link | Draft | [SPEC-U06-user-guide-viewer](features/SPEC-U06-user-guide-viewer/spec.md) |
-| SPEC-U07 | Onboarding (chọn ngôn ngữ, ngữ cảnh, GPU check, tour) | U01 | S8 | S | E2E | Draft | [SPEC-U07-onboarding](features/SPEC-U07-onboarding/spec.md) |
-| SPEC-U08 | Batch: copy/paste/sync, group-by-person (face embedding), batch export queue | P12,M03 | S8 | S | E2E 200 ảnh, bench | Draft | [SPEC-U08-batch-sync-group-queue](features/SPEC-U08-batch-sync-group-queue/spec.md) |
+| SPEC-U06 | In-app user guide viewer (markdown vi/en, search, deep link) | F05 | S8 | S | E2E deep-link | Approved | [SPEC-U06-user-guide-viewer](features/SPEC-U06-user-guide-viewer/spec.md) |
+| SPEC-U07 | Onboarding (chọn ngôn ngữ, ngữ cảnh, GPU check, tour) | U01 | S8 | S | E2E | Approved | [SPEC-U07-onboarding](features/SPEC-U07-onboarding/spec.md) |
+| SPEC-U08 | Batch: copy/paste/sync, group-by-person (v1.x), batch export queue | P12,M03 | S8 | S | E2E 200 ảnh, bench | Approved | [SPEC-U08-batch-sync-group-queue](features/SPEC-U08-batch-sync-group-queue/spec.md) |
 | SPEC-U09 | Settings, GPU selection, cache mgmt, shortcuts | U01 | S8 | S/H | E2E | Draft | [SPEC-U09-settings-gpu-cache-shortcuts](features/SPEC-U09-settings-gpu-cache-shortcuts/spec.md) |
 
 ## Nhóm D — Distribution & Ops (Sprint 8–11)
@@ -132,6 +132,9 @@ Thư mục `changes/`. Trạng thái theo template `_templates/change-proposal.m
 | [CHG-0022](changes/CHG-0022-approve-SPEC-U03-develop-panels-controls.md) | SPEC-U03 | Duyệt develop panels, đóng Q-U03-01…09 | DEC-172 | Approved |
 | [CHG-0023](changes/CHG-0023-f04-p02-followups.md) | SPEC-F04, SPEC-P02 | `DegradeReason` `lut_missing`/`ai_unavailable`, halo N10D, key `edit.curve.param_*` | DEC-173, DEC-174 | Approved |
 | [CHG-0024](changes/CHG-0024-sync-approvals.md) | SPEC-F02, P06…P12, U03 | Đồng bộ README/DEC, chấp nhận ADR-012, BOM `webview2-com`/`windows` | DEC-175, DEC-176 | Approved |
+| [CHG-0065](changes/CHG-0065-approve-u08-batch-queue/proposal.md) | SPEC-U08 | Duyệt SPEC-U08 v0.3 (đóng Q-U08-01…10, hoãn nhóm theo người v1.x) | DEC-177 | Approved |
+| [CHG-0066](changes/CHG-0066-approve-u06-guide-viewer/proposal.md) | SPEC-U06 | Duyệt SPEC-U06 v0.2 (đóng Q-U06-01…07, đồng bộ build/F1/ngăn kéo) | DEC-178 | Approved |
+| [CHG-0067](changes/CHG-0067-approve-u07-onboarding/proposal.md) | SPEC-U07 | Duyệt SPEC-U07 v0.2 (đóng Q-U07-01…08, 4 bước wizard, 5 command U07) | DEC-179 | Approved |
 
 ## Thứ tự viết đề xuất tiếp theo (theo master plan §3)
 1. Sprint 0: duyệt F00–F06 (Gate S1/S2); chạy spike F01–F03 (D3–D5).
