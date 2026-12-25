@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { onMount, type Component } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import ExportDialog from "../export/ExportDialog.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
   import { commands } from "../ipc/bindings";
   import { unwrap } from "../ipc/client";
+  import ToastHost from "./hosts/ToastHost.svelte";
+  import { watchOpenPaths } from "./openPaths";
   import type { ModuleId } from "./registry/panels";
   import { createShortcutRegistry, DEFAULT_SHORTCUTS, isTextInput, type ShortcutAction } from "./registry/shortcuts";
   import TopBar from "./TopBar.svelte";
@@ -19,11 +22,21 @@
     active = module;
   }
 
+  onMount(() => watchOpenPaths(select));
+
   // shortcut: exports the open images; use the library selection once it exists (SPEC-U02).
   let exporting = $state.raw<string[] | null>(null);
   async function openExport() {
     const state = await unwrap(commands.appGetState()).catch(console.warn);
     exporting = [...new Set(state?.openSessions.map((s) => s.imageId))];
+  }
+
+  // REQ-U09-26: the page is a lazy chunk, fetched on first open.
+  let SettingsPage = $state.raw<Component<{ onclose: () => void }> | null>(null);
+  let settingsOpen = $state(false);
+  async function openSettings() {
+    SettingsPage ??= (await import("../settings/SettingsPage.svelte")).default;
+    settingsOpen = true;
   }
 
   const action = (actionId: string, run: () => unknown): ShortcutAction => ({
@@ -33,6 +46,7 @@
   const actions = [
     ...MODULES.map((m) => action(`shell.module_${m}`, () => select(m))),
     action("file.export", openExport),
+    action("settings.open", openSettings),
     action("shell.switch_language", () => setLocale(locale.current === "vi" ? "en" : "vi")),
   ];
   const registry = createShortcutRegistry((toolKey) => t(`${toolKey}.label`));
@@ -71,7 +85,7 @@
 
 <div class="shell" bind:this={shell}>
   <header data-region="top" tabindex="-1" aria-label={t("common.shell.region.top")}>
-    <TopBar modules={MODULES} {active} {visited} actions={menuActions} onselect={select} onguide={openGuide} />
+    <TopBar modules={MODULES} {active} {visited} actions={menuActions} onselect={select} onguide={openGuide} onsettings={openSettings} />
   </header>
   <aside data-region="left" tabindex="-1" aria-label={t("common.shell.region.left")}></aside>
   <main data-region="main" tabindex="-1" aria-label={t("common.shell.region.main")}>
@@ -91,6 +105,8 @@
   <nav data-region="filmstrip" tabindex="-1" aria-label={t("common.shell.region.filmstrip")}></nav>
   <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}></footer>
 </div>
+<ToastHost />
+{#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
 {#if exporting}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
 <style>

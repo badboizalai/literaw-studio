@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-list-folders"
+description = "Enables the lib_list_folders command without any pre-configured scope."
+commands.allow = ["lib_list_folders"]
+
+[[permission]]
+identifier = "deny-lib-list-folders"
+description = "Denies the lib_list_folders command without any pre-configured scope."
+commands.deny = ["lib_list_folders"]

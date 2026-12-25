@@ -1,0 +1,22 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "tone"
+  ],
+  "id": "v27_newer_params_schema_v3",
+  "name": {
+    "vi": "Preset v27_newer_params_schema_v3"
+  },
+  "params": {
+    "future_node": {
+      "strength": 42
+    },
+    "tone": {
+      "contrast": 10
+    }
+  },
+  "params_schema_version": 3,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

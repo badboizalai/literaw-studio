@@ -68,8 +68,8 @@ flowchart LR
 - **Mô tả:** Lưới tile 512/stride 384; letterbox/unletterbox; loại hộp chạm biên tile; NMS toàn cục; batch động nếu model hỗ trợ (cờ từ lock io shape −1); hủy giữa batch.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-FACE-003 (proptest letterbox nghịch ≤ 1e-4; mặt tổng hợp đặt trên biên tile → đúng 1 hộp), TC-INT-FACE-003 (ảnh nhóm fixture tổng hợp)
-- **DoD:** [ ] hủy ≤ 200 ms giữa tile
-- **Trạng thái:** Todo
+- **DoD:** [x] hủy ≤ 200 ms giữa tile
+- **Trạng thái:** Done (PR #373)
 
 ## T-M03-06 — ROI xoay + landmark 2 lượt + thước đo (iod, face_w, pose) + face_id + quality
 - **Refs:** REQ-M03-04, REQ-M03-05, REQ-M03-06, REQ-M03-07, plan §2.4
@@ -79,7 +79,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-FACE-004 (affine proptest; dấu roll trên mặt tổng hợp xoay ±30°; face_id ổn định; cờ too_small/cut_by_frame)
 - **DoD:** [ ] parity với TFLite reference từng tầng (ROI, landmark) trên bộ parity F03: NME ≤ 0,5% IOD
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #379); DoD parity trên model thật chưa chạy, xem verification.md §7
 
 ## T-M03-07 — `FaceAnalyzer` điều phối + AiResultCache + xác định CPU/GPU
 - **Refs:** REQ-M03-08, REQ-M03-12, REQ-M03-16, AC-M03-09
@@ -88,8 +88,8 @@ flowchart LR
 - **Mô tả:** Ghép pipeline; cache qua `AiCachePort` với khóa `analysis_key(A02, params_hash(ai.face), analysis_ctx_hash, model@version[])` (P02 REQ-P02-26, không chứa provider — DEC-069); provider/precision theo M02 (CPU fp32 mặc định — REQ-M03-12); serialize `FaceSet` (bincode, versioned); lỗi model → `E_MODEL_REQUIRED`/`E_AI_FAILED`.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-FACE-005 (CPU 2 lần bit-identical; serialize round-trip), TC-INT-FACE-007 (GPU vs CPU ≤ 0,5 px — chạy khi entry bật DirectML)
-- **DoD:** [ ] cache hit ≤ 5 ms
-- **Trạng thái:** Todo
+- **DoD:** [x] cache hit ≤ 5 ms
+- **Trạng thái:** Done (PR #402)
 
 ## T-M03-08 — Executor A01/A02 (node đã có trong P02) + vô hiệu khi xoay/lens + `match_faces`
 - **Refs:** REQ-M03-15, AC-M03-02, AC-M03-10, Q6, Q7
@@ -118,8 +118,8 @@ flowchart LR
 - **Mô tả:** Command `ret_analyze_faces` (JobKind `ai` khi chưa cache), `ret_face_landmarks_stream` với `Channel<Bin>` top-level, khung kind 5 `LANDMARKS` theo header 16 B F04 (`contracts/ipc-face.md` §2), scrub log; test grep log/bundle.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-FACE-004/005/006
-- **DoD:** [ ] `gen-contracts` diff = 0 · [ ] JSON ≤ 16 KB với 64 mặt
-- **Trạng thái:** Todo
+- **DoD:** [x] `gen-contracts` diff = 0 · [x] JSON ≤ 16 KB với 64 mặt
+- **Trạng thái:** Done (PR #432)
 
 ## T-M03-11 — UI: nút Phân tích, Ảnh nhóm, chọn mặt (bàn phím), overlay landmark FR-104 + i18n/tooltip/guide
 - **Refs:** spec §6, FR-104, AC-M03-07
@@ -129,7 +129,7 @@ flowchart LR
 - **Routing:** UI model=sonnet · effort=medium · agent=implementer-ui; i18n model=haiku · effort=low · agent=i18n-translator (Opus review)
 - **Test trước:** Vitest (focus Tab qua khung mặt; aria-label); TC-E2E-FACE-001
 - **DoD:** [ ] parity vi/en · [ ] tooltip ≤ 80 ký tự · [ ] AA
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #443)
 
 ## T-M03-12 — Harness đánh giá `literaw-eval face` (matching, NME, recall, bias, bootstrap)
 - **Refs:** REQ-M03-13, plan §5.3, Q3, Q10
@@ -139,7 +139,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust; test: haiku
 - **Test trước:** TC-UNIT-FACE-007 (metric trên dữ liệu tổng hợp có đáp án biết trước)
 - **DoD:** [ ] chạy offline trên runner tự host; output không chứa đường dẫn/ảnh
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #418)
 
 ## T-M03-13 — Bộ eval: thu thập/xác minh release, gán nhãn hộp + 34 điểm + Monk (human)
 - **Refs:** plan §5.1–5.2, Q3, Q9, BLK-002

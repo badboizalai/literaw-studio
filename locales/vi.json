@@ -18,6 +18,12 @@
         "tooltip_short": "Mở toàn bộ công cụ: đường cong, mask, hiệu chỉnh quang học...",
         "tooltip_long": "Hiển thị mọi bảng chỉnh sửa, kể cả đường cong, Point Color, mask nâng cao. Khi nào dùng: Khi cần kiểm soát từng chi tiết hoặc làm ảnh thương mại. Giá trị thường dùng: Dành cho người đã quen Lightroom/Camera Raw. Lưu ý: Nhiều thanh dễ làm ảnh quá tay; hãy xem trước/sau thường xuyên.",
         "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "hidden_edits": {
+        "label": "Chỉnh sửa ẩn",
+        "tooltip_short": "Có chỉnh sửa nằm trong bảng đang bị ẩn ở chế độ này.",
+        "tooltip_long": "Một số tham số khác mặc định thuộc bảng mà chế độ hiện tại đang ẩn; chúng vẫn được áp vào ảnh. Khi nào dùng: Khi thấy ảnh khác với các thanh đang hiện. Giá trị thường dùng: Số bên cạnh là số bảng bị ẩn. Lưu ý: Bấm để chuyển sang chế độ thấp nhất hiện các bảng đó; không đổi tham số nào.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
       }
     },
     "profile": {
@@ -65,8 +71,50 @@
       },
       "lut_amount": {
         "label": "Mức độ LUT",
-        "tooltip_short": "Kéo để giảm hoặc tăng độ mạnh của LUT.",
-        "tooltip_long": "Pha trộn giữa ảnh gốc và ảnh đã áp LUT. Khi nào dùng: Khi LUT đẹp nhưng quá gắt. Giá trị thường dùng: Thường 40–80. Lưu ý: Đặt trên 100 chỉ nên dùng thử nghiệm, dễ vỡ màu.",
+        "tooltip_short": "0 = gốc, 100 = đủ Look/LUT, >100 = đậm hơn. Không đổi chỉnh sửa khác.",
+        "tooltip_long": "Điều khiển cường độ của cả chuỗi Mô phỏng phim và LUT so với ảnh trước lớp Look. Khi nào dùng: Khi Look/LUT đẹp nhưng quá gắt hoặc muốn tăng nhẹ độ đậm. Giá trị thường dùng: Thường 40–80%. Lưu ý: Đặt 0% bỏ qua hoàn toàn lớp Look; đặt trên 100% có giới hạn nhưng dễ vỡ màu.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "film_sim": {
+        "label": "Mô phỏng phim",
+        "tooltip_short": "Áp phong cách màu phim dựng sẵn trước bước LUT người dùng.",
+        "tooltip_long": "Chọn bộ màu mô phỏng phim dựng sẵn áp lên ảnh trước LUT tùy chỉnh; cả hai dùng chung thanh Mức độ LUT và Bảo vệ da. Khi nào dùng: Muốn màu phim cổ điển nhanh gọn mà không cần nhập LUT ngoài. Giá trị thường dùng: Chọn một phong cách rồi chỉnh Mức độ 50–80%. Lưu ý: Đặt Mức độ 0% sẽ tắt cả Mô phỏng phim lẫn LUT.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_import": {
+        "label": "Nhập LUT…",
+        "tooltip_short": "Nhập bảng màu .cube hoặc ảnh Hald CLUT từ máy tính vào thư viện.",
+        "tooltip_long": "Thêm tệp LUT định dạng .cube (1D hoặc 3D tới 129³) hoặc ảnh Hald CLUT (PNG/TIFF 8 hoặc 16-bit) vào thư viện cục bộ của LiteRAW. Khi nào dùng: Khi bạn có bộ LUT tự làm hoặc mua hợp pháp muốn dùng lại nhiều lần. Giá trị thường dùng: Chọn đúng Không gian màu đầu vào phù hợp với LUT. Lưu ý: LUT người dùng không tự động nhúng khi chia sẻ preset.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_remove": {
+        "label": "Xóa LUT",
+        "tooltip_short": "Xóa LUT người dùng khỏi thư viện cục bộ.",
+        "tooltip_long": "Gỡ bản ghi LUT và tệp dữ liệu đã nhập khỏi thư viện cục bộ trên máy. Khi nào dùng: Dọn bớt LUT không còn dùng để danh sách gọn gàng. Giá trị thường dùng: Chỉ áp dụng cho LUT do người dùng nhập. Lưu ý: Ảnh đang tham chiếu LUT đã xóa sẽ hiển thị không có LUT và báo thiếu LUT.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_input_space": {
+        "label": "Không gian đầu vào LUT",
+        "tooltip_short": "Chọn không gian màu mà tệp LUT được thiết kế để nhận vào.",
+        "tooltip_long": "Xác định cách chuyển ảnh hiển thị sang đúng miền màu mà tệp LUT kỳ vọng trước khi tra bảng màu. Khi nào dùng: Chọn lúc nhập LUT mới nếu biết LUT dựng cho màn hình sRGB hay Rec.709 gamma 2.4. Giá trị thường dùng: Mặc định sRGB hiển thị cho đa số LUT ảnh tĩnh. Lưu ý: Chọn sai không gian đầu vào sẽ làm vùng tối quá đậm hoặc nhạt hơn ý tác giả LUT.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_input_space_display_srgb": {
+        "label": "sRGB hiển thị",
+        "tooltip_short": "Dùng cho đa số LUT ảnh tĩnh và web thiết kế theo chuẩn sRGB.",
+        "tooltip_long": "Mã hóa ảnh qua đường truyền sRGB chuẩn trước khi tra LUT. Khi nào dùng: Phù hợp với hầu hết LUT ảnh tĩnh và LUT chỉnh ảnh phổ thông. Giá trị thường dùng: Lựa chọn mặc định khi nhập LUT. Lưu ý: Với LUT dựng cho video Rec.709, vùng tối có thể hơi sáng hơn dự kiến.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_input_space_display_rec709_g24": {
+        "label": "Rec.709 (gamma 2.4)",
+        "tooltip_short": "Dùng cho LUT phim và video thiết kế theo chuẩn Rec.709 gamma 2.4.",
+        "tooltip_long": "Mã hóa ảnh theo đường truyền Rec.709 gamma 2.4 trước khi tra LUT. Khi nào dùng: Khi nhập LUT điện ảnh hoặc LUT video tiêu chuẩn Rec.709. Giá trị thường dùng: Chọn khi tác giả LUT ghi rõ đầu vào Rec.709. Lưu ý: Có thể cho độ tương phản vùng tối sâu hơn sRGB.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_missing": {
+        "label": "Thiếu tệp LUT",
+        "tooltip_short": "Không tìm thấy LUT được tham chiếu; ảnh tạm hiển thị không có LUT.",
+        "tooltip_long": "Thông báo khi ảnh hoặc preset tham chiếu một mã LUT không có trong thư viện cục bộ. Khi nào dùng: Xuất hiện tự động khi mở ảnh dùng LUT đã bị xóa hoặc chuyển từ máy khác sang. Giá trị thường dùng: Nhập lại tệp LUT tương ứng hoặc chọn LUT khác. Lưu ý: Thiết lập gốc trong tệp đi kèm vẫn được giữ nguyên.",
         "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
       }
     },
@@ -415,8 +463,20 @@
       },
       "skin_protect": {
         "label": "Bảo vệ da",
-        "tooltip_short": "Giữ màu da tự nhiên khi áp preset hoặc LUT.",
-        "tooltip_long": "Tự nhận diện da và giảm mức tác động của preset/LUT lên vùng da. Khi nào dùng: Khi dùng preset mạnh (Douyin, film) nhưng muốn da vẫn đẹp. Giá trị thường dùng: Mức bảo vệ 50–70%. Lưu ý: Đặt 100% làm da không hòa với ảnh; đặt 0% mất tác dụng.",
+        "tooltip_short": "Giữ màu da tự nhiên khi áp preset hoặc LUT theo phạm vi đã chọn.",
+        "tooltip_long": "Tự nhận diện vùng da và giảm mức dịch chuyển màu của LUT (hoặc cả chuỗi HSL, Phân màu và LUT khi chọn phạm vi Chuỗi màu). Khi nào dùng: Khi dùng preset hoặc LUT màu mạnh nhưng muốn tông da vẫn tự nhiên. Giá trị thường dùng: Mức bảo vệ 50–70%. Lưu ý: Đặt 100% có thể làm da tách khỏi nền; đặt 0% tắt bảo vệ.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "skin_protect_scope": {
+        "label": "Phạm vi bảo vệ da",
+        "tooltip_short": "Chọn bảo vệ da chỉ với lớp LUT hay gồm cả HSL và Phân màu.",
+        "tooltip_long": "Quyết định điểm gốc để thanh Bảo vệ da giữ màu da: Chỉ LUT (mặc định, giữ nguyên chỉnh HSL/Phân màu) hoặc Chuỗi màu (bảo vệ da khỏi cả HSL, Phân màu và LUT). Khi nào dùng: Chọn Chuỗi màu khi preset kéo mạnh cả HSL và Phân màu. Giá trị thường dùng: Mặc định Chỉ LUT. Lưu ý: Chỉ có tác dụng khi thanh Bảo vệ da lớn hơn 0%.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "tat": {
+        "label": "Chỉnh trực tiếp trên ảnh",
+        "tooltip_short": "Kéo trực tiếp lên vùng màu trong ảnh để chỉnh dải màu tại điểm đó.",
+        "tooltip_long": "Chọn kênh Sắc, Bão hòa hoặc Độ sáng rồi kéo lên xuống trực tiếp trên ảnh để hệ thống tự chỉnh các dải màu tại điểm chọn. Khi nào dùng: Muốn chỉnh nhanh da, lá cây hay bầu trời mà không cần đoán dải màu. Giá trị thường dùng: Kéo nhẹ ±5 đến ±20; kéo trên da sẽ ưu tiên dải Cam. Lưu ý: Vùng xám trung tính không đổi khi kéo để tránh ám màu.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
       }
     },
@@ -479,6 +539,12 @@
         "label": "Độ sáng",
         "tooltip_short": "Làm vùng này sáng hơn (+) hay tối hơn (−).",
         "tooltip_long": "Chỉnh độ sáng riêng cho vùng của bánh xe. Khi nào dùng: Nâng vùng tối hoặc dịu vùng sáng khi phối màu. Giá trị thường dùng: −20 đến +20. Lưu ý: Kéo mạnh làm ảnh mất tương phản.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "link_preview": {
+        "label": "Xem vùng tác động",
+        "tooltip_short": "Hiện lớp phủ xem vùng tối, vùng giữa và vùng sáng mà bánh xe màu tác động.",
+        "tooltip_long": "Hiển thị vùng ảnh đang chịu tác động của bánh xe màu khi bạn chỉnh Hòa trộn hoặc Cân bằng. Khi nào dùng: Kiểm tra ranh giới giữa vùng tối, vùng giữa và vùng sáng để tránh màu tràn lên da. Giá trị thường dùng: Bật tạm lúc kéo Hòa trộn (50–80) hoặc Cân bằng (−30 đến +30). Lưu ý: Chỉ là lớp xem trước, không ảnh hưởng ảnh khi xuất.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
       }
     },
@@ -567,6 +633,18 @@
         "tooltip_long": "Đưa khung xem về tỉ lệ 100 % (một điểm ảnh của ảnh bằng một điểm ảnh màn hình). Khi nào dùng: Trước khi chỉnh làm nét hoặc khử nhiễu. Giá trị thường dùng: Soi vùng mắt, tóc và vùng tối. Lưu ý: Ở mức Vừa khung, hiệu ứng chi tiết khó thấy.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       },
+      "zoom_hint": {
+        "label": "Gợi ý xem 100 %",
+        "tooltip_short": "Làm nét bị bỏ qua khi thu nhỏ; xem 100 % để đánh giá.",
+        "tooltip_long": "Ảnh đang thu nhỏ nên hiệu ứng làm nét không được áp. Khi nào dùng: Khi muốn đánh giá độ nét hoặc nhiễu. Giá trị thường dùng: Chuyển sang Xem 100 %. Lưu ý: Ở mức thu nhỏ, không phản ánh kết quả cuối.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "mask_preview": {
+        "label": "Xem mặt nạ Masking",
+        "tooltip_short": "Giữ Alt khi kéo Masking để xem mặt nạ trắng/đen.",
+        "tooltip_long": "Hiển thị mặt nạ đen trắng của vùng làm nét đang chọn. Khi nào dùng: Khi cần kiểm tra vùng nào được làm nét. Giá trị thường dùng: Giữ Alt và kéo thanh Masking. Lưu ý: Chỉ để xem, không đổi ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
       "denoise_luma_detail": {
         "label": "Khử nhiễu – Giữ chi tiết",
         "tooltip_short": "Giữ lại chi tiết nhỏ khi khử nhiễu độ sáng.",
@@ -604,6 +682,30 @@
         "tooltip_short": "Làm sáng bốn góc bị tối do ống kính.",
         "tooltip_long": "Bù lại độ tối ở góc ảnh của ống kính. Khi nào dùng: Ảnh mở khẩu lớn, góc rộng. Giá trị thường dùng: Tự động theo profile. Lưu ý: Bù quá làm góc bị nhiễu.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "profile_none": {
+        "label": "Không có profile",
+        "tooltip_short": "Không có profile cho ống kính này; có thể chỉnh tay.",
+        "tooltip_long": "Cơ sở dữ liệu ống kính không có hiệu chỉnh cho ống kính này. Khi nào dùng: Hiện khi ống kính không khớp. Giá trị thường dùng: Chỉnh tay méo và tối góc. Lưu ý: Dùng profile khác có thể sai lệch.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "profile_manual": {
+        "label": "Chỉnh tay",
+        "tooltip_short": "Tự đặt méo và tối góc khi không có profile.",
+        "tooltip_long": "Đặt méo và tối góc bằng tay. Khi nào dùng: Ống kính không có profile. Giá trị thường dùng: Bắt đầu từ 0 rồi tăng dần. Lưu ý: Kiểm tra trên các đường thẳng để đánh giá.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "db_attribution": {
+        "label": "Ghi công Lensfun",
+        "tooltip_short": "Dữ liệu ống kính Lensfun, CC BY-SA 3.0.",
+        "tooltip_long": "Ghi công dữ liệu ống kính Lensfun, phát hành theo CC BY-SA 3.0. Khi nào dùng: Xem trong mục Giới thiệu. Giá trị thường dùng: Không cần chỉnh. Lưu ý: Có thể thay bằng dữ liệu riêng trong thư mục dữ liệu ống kính.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "ca_auto": {
+        "label": "Tự khử viền màu",
+        "tooltip_short": "Tự sửa viền màu theo profile ống kính.",
+        "tooltip_long": "Tự động sửa quang sai màu theo profile. Khi nào dùng: Ống kính có profile. Giá trị thường dùng: Bật. Lưu ý: Ống kính không có profile sẽ không được sửa.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       }
     },
     "crop": {
@@ -629,6 +731,42 @@
         "label": "Xoay & lật",
         "tooltip_short": "Xoay 90° hoặc lật ngang.",
         "tooltip_long": "Xoay hoặc lật ảnh; không mất chất lượng. Khi nào dùng: Ảnh chụp dọc bị xoay sai. Giá trị thường dùng: Phím [ và ]. Lưu ý: Lật ngang làm chữ bị ngược.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_v": {
+        "label": "Phối cảnh dọc",
+        "tooltip_short": "Nghiêng đường dọc để tòa nhà đứng thẳng.",
+        "tooltip_long": "Chỉnh các đường thẳng đứng hội tụ về trên hoặc dưới. Khi nào dùng: Chụp tòa nhà, cột, cửa từ dưới lên. Giá trị thường dùng: Nhẹ, quanh 0. Lưu ý: Nghiêng quá mức làm méo nội dung ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_h": {
+        "label": "Phối cảnh ngang",
+        "tooltip_short": "Chỉnh độ nghiêng ngang của mặt phẳng.",
+        "tooltip_long": "Điều chỉnh phối cảnh theo chiều ngang. Khi nào dùng: Mặt tiền hoặc biển quảng cáo chụp lệch. Giá trị thường dùng: Nhẹ, quanh 0. Lưu ý: Kéo mạnh làm mất rìa ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_rotate": {
+        "label": "Xoay phối cảnh",
+        "tooltip_short": "Xoay mặt phẳng phối cảnh quanh tâm ảnh.",
+        "tooltip_long": "Xoay trục của hiệu chỉnh phối cảnh. Khi nào dùng: Đường chéo của tòa nhà chưa song song. Giá trị thường dùng: Quanh 0. Lưu ý: Xoay lớn làm mất diện tích khung.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_scale": {
+        "label": "Tỉ lệ phối cảnh",
+        "tooltip_short": "Phóng to để lấp vùng trống sau khi nghiêng.",
+        "tooltip_long": "Phóng ảnh để lấp vùng trống ở rìa sau khi chỉnh phối cảnh. Khi nào dùng: Khi rìa ảnh bị đen sau khi nghiêng. Giá trị thường dùng: 100% đến 110%. Lưu ý: Phóng quá làm ảnh mờ.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "constrain": {
+        "label": "Giới hạn trong ảnh",
+        "tooltip_short": "Tự thu khung để không có vùng đen ngoài ảnh.",
+        "tooltip_long": "Thu khung cắt vừa trong ảnh gốc sau khi xoay hoặc nghiêng. Khi nào dùng: Sau khi xoay thẳng hoặc chỉnh phối cảnh. Giá trị thường dùng: Bật. Lưu ý: Tắt thì có thể thấy rìa đen.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "straighten_tool": {
+        "label": "Công cụ xoay thẳng",
+        "tooltip_short": "Vẽ một đường để xoay thẳng theo đường đó.",
+        "tooltip_long": "Kéo một đường trên ảnh để ảnh xoay cho đường đó nằm ngang. Khi nào dùng: Đường chân trời, mép bàn, mặt nước. Giá trị thường dùng: Vẽ dọc theo đường cần thẳng. Lưu ý: Đường ngắn dễ lệch độ.",
         "guide_anchor": "03-chinh-sua-co-ban#crop"
       }
     },
@@ -1063,6 +1201,36 @@
       }
     },
     "face": {
+      "analyze": {
+        "label": "Phân tích khuôn mặt",
+        "tooltip_short": "Tìm khuôn mặt trong ảnh để retouch theo từng người.",
+        "tooltip_long": "Tìm khuôn mặt và điểm mốc ngay trên máy bạn, không nhận dạng danh tính. Khi nào dùng: Trước khi làm mịn da hoặc chỉnh mắt, môi. Giá trị thường dùng: Chạy một lần cho mỗi ảnh. Lưu ý: Ánh sáng yếu, mặt nghiêng quá 60° hoặc bị che có thể không tìm thấy.",
+        "guide_anchor": "06-retouch-da#phan-tich-khuon-mat"
+      },
+      "group_mode": {
+        "label": "Ảnh nhóm",
+        "tooltip_short": "Tìm cả mặt nhỏ trong ảnh đông người. Chậm hơn một chút.",
+        "tooltip_long": "Quét kỹ hơn để thấy cả những khuôn mặt nhỏ ở xa. Khi nào dùng: Kỷ yếu, tiệc cưới đông người. Giá trị thường dùng: Tối đa 32 khuôn mặt có điểm mốc. Lưu ý: Chọn mặt chính trước khi retouch.",
+        "guide_anchor": "06-retouch-da#anh-nhom"
+      },
+      "face_picker": {
+        "label": "Chọn khuôn mặt",
+        "tooltip_short": "Chọn mặt để retouch. Dùng Tab để chuyển, Enter để chọn.",
+        "tooltip_long": "Liệt kê các khuôn mặt đã tìm thấy, lớn nhất trước. Khi nào dùng: Ảnh có nhiều người. Giá trị thường dùng: Chọn mặt chính trước. Lưu ý: Mặt quá nhỏ hoặc nghiêng được đánh dấu để bạn cân nhắc.",
+        "guide_anchor": "06-retouch-da#phan-tich-khuon-mat"
+      },
+      "landmark_overlay": {
+        "label": "Hiện điểm mốc",
+        "tooltip_short": "Vẽ nét và điểm mốc lên mặt (Shift+L).",
+        "tooltip_long": "Vẽ đường nét và điểm mốc khuôn mặt lên ảnh để kiểm tra phân tích. Khi nào dùng: Kiểm tra mặt có bị nhận sai không. Giá trị thường dùng: Bật khi cần, tắt khi chỉnh ảnh. Lưu ý: Chỉ để xem, không đổi pixel ảnh.",
+        "guide_anchor": "06-retouch-da#khi-khong-tim-thay-mat"
+      },
+      "status": {
+        "label": "Kết quả phân tích khuôn mặt",
+        "tooltip_short": "Cho biết đã tìm thấy bao nhiêu khuôn mặt.",
+        "tooltip_long": "Hiện kết quả sau khi phân tích xong. Khi nào dùng: Trước khi chọn mặt để retouch. Lưu ý: Nếu chưa tìm thấy mặt, thử bật Ảnh nhóm hoặc dùng cọ.",
+        "guide_anchor": "06-retouch-da#khi-khong-tim-thay-mat"
+      },
       "eye_brighten": {
         "label": "Sáng mắt",
         "tooltip_short": "Làm sáng tròng đen và lòng trắng nhẹ.",
@@ -1302,6 +1470,140 @@
         "tooltip_short": "Giữ màu da khi áp preset.",
         "tooltip_long": "Giảm tác động của preset lên vùng da. Khi nào dùng: Preset màu mạnh như film, Douyin. Giá trị thường dùng: Mức bảo vệ 50–70. Lưu ý: Đặt 100% ảnh dễ lệch da với nền.",
         "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "groups": {
+        "label": "Nhóm áp dụng",
+        "tooltip_short": "Chọn nhóm thanh chỉnh sẽ áp từ preset này.",
+        "tooltip_long": "Cho phép áp preset một phần thay vì ghi đè toàn bộ ảnh. Khi nào dùng: Muốn lấy màu nhưng giữ nguyên ánh sáng hoặc tỉ lệ cắt ảnh. Giá trị thường dùng: Giữ mặc định, chỉ tích thêm Cân bằng trắng khi cần. Lưu ý: Nhóm không chọn giữ nguyên ảnh hiện tại.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "favorite": {
+        "label": "Yêu thích",
+        "tooltip_short": "Ghim preset hay dùng lên đầu danh sách.",
+        "tooltip_long": "Đánh dấu preset để tìm lại nhanh bằng bộ lọc Yêu thích. Khi nào dùng: Bộ tone bạn dùng thường xuyên cho khách. Giá trị thường dùng: Bật cho 5–10 preset chủ lực. Lưu ý: Trạng thái yêu thích được lưu riêng trên máy.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "detached": {
+        "label": "Mức độ đã tách",
+        "tooltip_short": "Bạn đã chỉnh tay các thanh của preset; Mức độ không còn áp dụng.",
+        "tooltip_long": "Thẻ Mức độ chỉ chỉnh được khi chưa có chỉnh sửa tay đè lên nhóm của preset. Khi nào dùng: Quan sát trạng thái để biết vì sao thanh Mức độ bị khóa. Giá trị thường dùng: Áp lại preset nếu muốn kéo Mức độ tiếp. Lưu ý: Mọi chỉnh sửa tay của bạn vẫn được giữ nguyên.",
+        "guide_anchor": "09-preset-va-ngu-canh#amount"
+      }
+    },
+    "browser": {
+      "search": {
+        "label": "Tìm preset",
+        "tooltip_short": "Tìm nhanh theo tên (không cần dấu) hoặc thẻ.",
+        "tooltip_long": "Lọc danh sách preset theo tên tiếng Việt, tiếng Anh hoặc thẻ phân loại. Khi nào dùng: Thư viện có nhiều preset và gói. Giá trị thường dùng: Gõ ngắn như kem, film, cuoi. Lưu ý: Xóa ô tìm kiếm để hiện lại toàn bộ thư viện.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "sort": {
+        "label": "Sắp xếp preset",
+        "tooltip_short": "Đổi thứ tự hiển thị hoặc kéo thả để tự sắp xếp.",
+        "tooltip_long": "Sắp xếp preset theo thứ tự tùy chỉnh, tên hoặc yêu thích. Khi nào dùng: Muốn đưa nhóm tone hay dùng lên đầu. Giá trị thường dùng: Thứ tự tùy chỉnh. Lưu ý: Thứ tự kéo thả được lưu lại giữa các phiên làm việc.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "folder_new": {
+        "label": "Thư mục mới",
+        "tooltip_short": "Tạo thư mục để gom preset cá nhân theo dự án.",
+        "tooltip_long": "Tạo thư mục con trong danh sách preset cá nhân. Khi nào dùng: Tách riêng preset cưới, kỷ yếu, sản phẩm. Giá trị thường dùng: Đặt tên ngắn theo khách hoặc buổi chụp. Lưu ý: Chỉ áp dụng cho preset cá nhân, không sửa thư mục hệ thống.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "source_filter": {
+        "label": "Lọc nguồn preset",
+        "tooltip_short": "Lọc theo Hệ thống, Cá nhân hoặc Gói đã cài.",
+        "tooltip_long": "Thu gọn danh sách preset theo nguồn gốc tệp. Khi nào dùng: Tìm nhanh preset bạn tự lưu hoặc preset thuộc một gói vừa cài. Giá trị thường dùng: Tất cả nguồn. Lưu ý: Bộ lọc kết hợp cùng ô tìm kiếm và Yêu thích.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      }
+    },
+    "save": {
+      "name": {
+        "label": "Tên preset",
+        "tooltip_short": "Đặt tên dễ nhớ cho preset sắp lưu.",
+        "tooltip_long": "Tên hiển thị của preset trong thư viện cá nhân. Khi nào dùng: Khi lưu thiết lập hiện tại thành preset mới. Giá trị thường dùng: Ngắn gọn, kèm ngữ cảnh như Cưới nắng chiều. Lưu ý: Tránh đặt trùng tên để dễ phân biệt.",
+        "guide_anchor": "09-preset-va-ngu-canh#luu-preset"
+      },
+      "groups": {
+        "label": "Nhóm cần lưu",
+        "tooltip_short": "Chọn nhóm thanh chỉnh sẽ ghi vào tệp preset.",
+        "tooltip_long": "Chỉ những nhóm được tích mới được lưu vào tệp preset cá nhân. Khi nào dùng: Lưu tone màu dùng chung mà không kèm Cân bằng trắng hay Retouch. Giá trị thường dùng: Chọn Ánh sáng & Tông, Màu sắc, Look & LUT. Lưu ý: Tọa độ cắt ảnh và mặt nạ không bao giờ được lưu.",
+        "guide_anchor": "09-preset-va-ngu-canh#luu-preset"
+      },
+      "folder": {
+        "label": "Thư mục lưu",
+        "tooltip_short": "Chọn thư mục chứa preset mới trong thư viện cá nhân.",
+        "tooltip_long": "Nơi đặt preset sau khi lưu để dễ quản lý. Khi nào dùng: Phân loại preset ngay lúc tạo. Giá trị thường dùng: Chọn thư mục theo thể loại ảnh. Lưu ý: Bạn có thể di chuyển sang thư mục khác bất cứ lúc nào.",
+        "guide_anchor": "09-preset-va-ngu-canh#luu-preset"
+      }
+    },
+    "pack": {
+      "install": {
+        "label": "Cài gói preset",
+        "tooltip_short": "Nhập tệp .literaw-pack chứa nhiều preset và LUT.",
+        "tooltip_long": "Cài đặt trọn bộ preset đóng gói kèm LUT từ máy tính của bạn. Khi nào dùng: Thêm gói màu mới từ nhà phát hành hoặc cộng đồng. Giá trị thường dùng: Chọn tệp .literaw-pack. Lưu ý: Gói không rõ nguồn cần bạn xác nhận trước khi cài.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "uninstall": {
+        "label": "Gỡ gói preset",
+        "tooltip_short": "Xóa toàn bộ preset thuộc gói này khỏi thư viện.",
+        "tooltip_long": "Gỡ cài đặt một gói preset đã cài trước đó. Khi nào dùng: Dọn thư viện khi không còn dùng gói màu đó. Giá trị thường dùng: Chọn gói cần gỡ rồi xác nhận. Lưu ý: Không ảnh hưởng tới preset cá nhân bạn tự lưu.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      }
+    },
+    "group": {
+      "tone": {
+        "label": "Ánh sáng & Tông",
+        "tooltip_short": "Bao gồm phơi sáng, tương phản, vùng sáng, vùng tối và đường cong.",
+        "tooltip_long": "Nhóm điều chỉnh độ sáng, tương phản và đường cong sáng tối. Khi nào dùng: Muốn giữ hoặc áp sắc độ sáng tối của preset. Giá trị thường dùng: Bật mặc định. Lưu ý: Bỏ chọn nếu bạn đã cân sáng riêng cho từng ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "color": {
+        "label": "Màu sắc",
+        "tooltip_short": "Bao gồm độ rực, độ bão hòa, HSL và phối màu bánh xe.",
+        "tooltip_long": "Nhóm điều chỉnh màu tổng thể, từng dải màu và phối màu vùng sáng tối. Khi nào dùng: Muốn lấy riêng bảng màu của preset. Giá trị thường dùng: Bật mặc định. Lưu ý: Tự động đi kèm phạm vi bảo vệ da nếu preset có bật.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "look": {
+        "label": "Look & LUT",
+        "tooltip_short": "Bao gồm hồ sơ màu, giả lập phim và LUT 3D.",
+        "tooltip_long": "Nhóm áp hồ sơ màu, phong cách phim và bảng màu LUT đi kèm preset. Khi nào dùng: Muốn tái hiện đúng chất màu đặc trưng của preset. Giá trị thường dùng: Bật mặc định. Lưu ý: Nếu thiếu tệp LUT, phần này sẽ được bỏ qua và báo thông báo.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "detail": {
+        "label": "Chi tiết",
+        "tooltip_short": "Bao gồm làm nét, khử nhiễu, độ trong và kết cấu.",
+        "tooltip_long": "Nhóm xử lý độ nét, giảm nhiễu và độ nổi khối bề mặt. Khi nào dùng: Muốn giữ phong cách mềm mại hoặc sắc nét của preset. Giá trị thường dùng: Bật mặc định. Lưu ý: Ảnh ISO cao nên kiểm tra lại mức làm nét sau khi áp.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "effects": {
+        "label": "Hiệu ứng",
+        "tooltip_short": "Bao gồm hạt phim, tối góc, quầng sáng và hiệu ứng ánh sáng.",
+        "tooltip_long": "Nhóm hiệu ứng nghệ thuật như hạt phim, tối góc và ánh sáng mềm. Khi nào dùng: Muốn lấy thêm chất phim hoặc hiệu ứng ánh sáng của preset. Giá trị thường dùng: Bật mặc định. Lưu ý: Tắt nếu bạn muốn ảnh sạch, không hạt.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "wb": {
+        "label": "Cân bằng trắng",
+        "tooltip_short": "Áp nhiệt độ màu và sắc thái từ preset (mặc định tắt).",
+        "tooltip_long": "Điều chỉnh nhiệt độ màu và sắc thái theo thiết lập tuyệt đối hoặc tương đối của preset. Khi nào dùng: Muốn đổi hẳn tông ấm lạnh theo preset. Giá trị thường dùng: Tắt mặc định để giữ cân bằng trắng từng ảnh. Lưu ý: Nên kiểm tra lại màu da sau khi bật.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "retouch": {
+        "label": "Retouch",
+        "tooltip_short": "Áp công thức làm đẹp da gợi ý của preset (mặc định tắt).",
+        "tooltip_long": "Áp mức làm mịn da và retouch tự động đi kèm preset chân dung. Khi nào dùng: Muốn áp nhanh công thức retouch đồng bộ cho bộ ảnh. Giá trị thường dùng: Tắt mặc định. Lưu ý: Không tăng quá mức 100% kể cả khi kéo Mức độ trên 100%.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "optics": {
+        "label": "Quang học",
+        "tooltip_short": "Áp khử viền tím và hiệu chỉnh méo ống kính (mặc định tắt).",
+        "tooltip_long": "Bật hoặc tắt các tùy chọn hiệu chỉnh quang học đi kèm preset. Khi nào dùng: Áp đồng bộ thiết lập xử lý ống kính cho cùng một bộ máy. Giá trị thường dùng: Tắt mặc định. Lưu ý: Hồ sơ ống kính riêng của từng ảnh không bị ghi đè.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "crop_aspect": {
+        "label": "Tỉ lệ cắt ảnh",
+        "tooltip_short": "Áp tỉ lệ khung hình từ preset như 4:5 hoặc 16:9 (mặc định tắt).",
+        "tooltip_long": "Đổi tỉ lệ khung cắt ảnh theo preset và tự canh lại vùng cắt để không méo ảnh. Khi nào dùng: Chuẩn hóa tỉ lệ đăng mạng xã hội cho loạt ảnh. Giá trị thường dùng: Tắt mặc định. Lưu ý: Chỉ áp tỉ lệ cố định; tỉ lệ tự do sẽ bị bỏ qua.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
       }
     },
     "import": {
@@ -1330,6 +1632,15 @@
     }
   },
   "library": {
+    "status": {
+      "offline": {
+        "label": "Thư mục ngoại tuyến",
+        "tooltip_short": "Mất kết nối hoặc quyền đọc; chỉ xem ảnh đã lưu đệm.",
+        "tooltip_long": "Ứng dụng không đọc được thư mục vì ổ đã rút, mất mạng hoặc hết quyền. Khi nào dùng: Kiểm tra lại ổ, mạng hoặc quyền rồi bấm Làm mới. Giá trị thường dùng: Cắm lại ổ, nhấn F5. Lưu ý: Khi ngoại tuyến không chấm sao hay gắn cờ được.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien",
+        "disabled_reason": "Không ghi được khi thư mục ngoại tuyến."
+      }
+    },
     "rating": {
       "stars": {
         "label": "Gắn sao",
@@ -1622,6 +1933,18 @@
     }
   },
   "common": {
+    "face": {
+      "status": {
+        "none": "Không tìm thấy khuôn mặt nào. Thử Ảnh nhóm hoặc dùng cọ.",
+        "count": "{count, plural, one {# khuôn mặt} other {# khuôn mặt}}",
+        "too_small": "Mặt quá nhỏ",
+        "profile": "Mặt nghiêng",
+        "item": "Khuôn mặt {index} trên {total}",
+        "privacy": "Phân tích khuôn mặt chạy trên máy bạn và không nhận dạng danh tính.",
+        "analyzing": "Đang phân tích khuôn mặt.",
+        "guide": "Hướng dẫn phân tích khuôn mặt"
+      }
+    },
     "app": {
       "name": "LiteRAW Studio",
       "tagline": "Chỉnh ảnh RAW nhẹ, đẹp chuẩn Á"
@@ -1641,6 +1964,7 @@
         "import": "Nhập ảnh...",
         "save_sidecar": "Lưu thiết lập",
         "export": "Xuất ảnh...",
+        "settings": "Cài đặt...",
         "quit": "Thoát"
       },
       "edit": {
@@ -1770,6 +2094,8 @@
       "sidecar_locked": "Tệp thiết lập đang được mở ở phiên khác.",
       "sidecar_write": "Không lưu được tệp thiết lập. Kiểm tra quyền ghi hoặc dung lượng đĩa.",
       "preset_invalid": "Preset không hợp lệ hoặc hỏng.",
+      "lut_invalid": "Tệp LUT (.cube) không hợp lệ, bị hỏng hoặc vượt quá kích thước cho phép.",
+      "hald_invalid": "Ảnh Hald CLUT không hợp lệ hoặc không đúng kích thước bậc chuẩn.",
       "profile_invalid": "Hồ sơ màu (.dcp hoặc .lrprofile) không hợp lệ hoặc bị hỏng.",
       "icc_invalid": "Hồ sơ ICC không hợp lệ hoặc không được hỗ trợ.",
       "wb_pick_clipped": "Vùng chọn bị cháy sáng, không thể lấy mẫu cân bằng trắng. Hãy chọn vùng xám hoặc trắng trung tính.",
@@ -1803,6 +2129,11 @@
       "no_lens_profile": "Không có hồ sơ cho ống kính này."
     },
     "settings": {
+      "gpu": {
+        "blocked": {
+          "software": "Trình dựng ảnh bằng phần mềm, không chọn riêng được."
+        }
+      },
       "title": "Cài đặt",
       "language": {
         "title": "Ngôn ngữ",
@@ -1827,7 +2158,46 @@
         "tooltip_long": "Đặt độ trễ tính bằng mili-giây trước khi hộp gợi ý xuất hiện. Khi nào dùng: Tăng nếu thấy gợi ý hiện quá nhanh khi lướt chuột. Giá trị thường dùng: Khoảng 400 ms. Lưu ý: Đặt 0 ms sẽ hiện ngay lập tức.",
         "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
       },
-      "theme": "Giao diện",
+      "theme": {
+        "label": "Giao diện",
+        "tooltip_short": "Chọn giao diện tối, sáng hoặc theo hệ thống.",
+        "tooltip_long": "Đổi màu nền và chữ của toàn bộ ứng dụng. Khi nào dùng: Làm việc ở nơi quá sáng hoặc quá tối. Giá trị thường dùng: Tối (mặc định) để màu ảnh dễ đánh giá. Lưu ý: Áp dụng ngay, không ảnh hưởng ảnh.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "font_scale": {
+        "label": "Cỡ chữ",
+        "tooltip_short": "Phóng to chữ giao diện: 100%, 125% hoặc 150%.",
+        "tooltip_long": "Tăng kích thước chữ của toàn bộ giao diện. Khi nào dùng: Màn hình độ phân giải cao hoặc chữ khó đọc. Giá trị thường dùng: 100%. Lưu ý: Chữ lớn hơn có thể làm bảng điều khiển chật hơn.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "canvas_bg": {
+        "label": "Nền vùng ảnh",
+        "tooltip_short": "Chọn màu nền xung quanh ảnh đang chỉnh.",
+        "tooltip_long": "Đổi màu nền phía sau ảnh trong vùng chỉnh sửa. Khi nào dùng: Cần nền trung tính để đánh giá độ sáng và màu. Giá trị thường dùng: Xám 18%. Lưu ý: Chỉ đổi màu nền hiển thị, không đổi ảnh xuất.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "reset_section": {
+        "label": "Đặt lại mục này",
+        "tooltip_short": "Khôi phục giá trị mặc định của các tùy chọn trong mục này.",
+        "tooltip_long": "Dùng khi muốn quay về thiết lập ban đầu của mục hiện tại. Ứng dụng sẽ hỏi trước khi đặt lại.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "reset_confirm": "Khôi phục các tùy chọn trong mục này về mặc định?",
+      "theme_option": {
+        "dark": "Tối",
+        "light": "Sáng",
+        "auto": "Theo hệ thống"
+      },
+      "canvas_bg_option": {
+        "dark": "Tối",
+        "gray18": "Xám 18%",
+        "light": "Sáng"
+      },
+      "tooltip_mode_option": {
+        "on": "Bật",
+        "shift": "Chỉ khi giữ Shift",
+        "off": "Tắt"
+      },
       "gpu": "Dùng GPU",
       "telemetry": "Gửi dữ liệu ẩn danh để cải thiện",
       "crash_report": "Gửi báo cáo lỗi",
@@ -1883,7 +2253,22 @@
       },
       "ai_adapter": {
         "follow_pipeline": "Tự động (theo GPU dựng ảnh)"
-      }
+      },
+      "section": {
+        "general": "Chung",
+        "hints": "Gợi ý & hướng dẫn",
+        "performance": "Hiệu năng & GPU",
+        "ai": "AI",
+        "storage": "Bộ nhớ đệm & thư mục",
+        "shortcuts": "Phím tắt"
+      },
+      "search": {
+        "label": "Tìm cài đặt",
+        "tooltip_short": "Gõ để tìm cài đặt, có dấu hay không đều được.",
+        "tooltip_long": "Lọc mọi cài đặt theo tên, mô tả và từ khóa tiếng Việt hoặc tiếng Anh. Khi nào dùng: Không nhớ cài đặt nằm ở mục nào. Giá trị thường dùng: Một, hai từ như bo nho dem hoặc shortcut. Lưu ý: Bấm một kết quả để tới đúng mục.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "search_empty": "Không tìm thấy cài đặt phù hợp."
     },
     "tooltip": {
       "what": "Là gì",
@@ -2006,6 +2391,23 @@
         "lut_missing": "Thiếu tệp LUT, ảnh đang hiển thị không có LUT đó.",
         "ai_unavailable": "Khử nhiễu AI chưa dùng được. Ứng dụng dùng cách khử nhiễu thường.",
         "no_gpu": "Không tìm thấy card đồ họa phù hợp. Ứng dụng chạy bằng CPU."
+      },
+      "drop": {
+        "unsupported": "Không hỗ trợ tệp này."
+      },
+      "restore_session": {
+        "title": "Khôi phục phiên làm việc",
+        "body": "Ứng dụng đã đóng đột ngột trong lần chạy trước. Bạn có muốn mở lại các ảnh đang chỉnh sửa không?",
+        "reopen": "Mở lại",
+        "dismiss": "Bỏ qua"
+      },
+      "hidden_edits_count": "{count, plural, other {# bảng có chỉnh sửa ẩn}}",
+      "mode_group": "Chế độ sử dụng",
+      "settings": {
+        "label": "Cài đặt",
+        "tooltip_short": "Mở màn hình Cài đặt. Phím: Ctrl+,",
+        "tooltip_long": "Mở các tùy chọn của ứng dụng; thay đổi áp dụng ngay, không cần bấm Lưu. Khi nào dùng: Muốn đổi ngôn ngữ, gợi ý hoặc các tùy chọn khác. Giá trị thường dùng: Mặc định phù hợp đa số máy. Lưu ý: Nhấn Esc để đóng.",
+        "guide_anchor": "01-bat-dau-nhanh#doi-ngon-ngu"
       }
     },
     "nav": {
@@ -2149,6 +2551,36 @@
         "after": "Đã chỉnh",
         "before_retouch": "Trước retouch"
       }
+    },
+    "preset": {
+      "pack_verified": "Đã xác minh",
+      "pack_unverified": "Không rõ nguồn",
+      "pack_confirm_unverified": "Gói preset \"{name}\" không có chữ ký xác minh. Bạn vẫn muốn cài đặt?",
+      "lut_embed_confirm": "Preset sử dụng LUT cá nhân \"{name}\". Bạn có muốn nhúng tệp LUT này vào gói xuất không?",
+      "report": {
+        "skipped": "Đã bỏ qua {count} mục không hỗ trợ hoặc thiếu tài nguyên.",
+        "clamped": "Đã giới hạn {count} giá trị vượt ngưỡng an toàn.",
+        "migrated": "Đã tự động nâng cấp preset từ phiên bản cũ.",
+        "readonly_newer": "Preset tạo bằng phiên bản mới hơn; đang mở ở chế độ chỉ đọc."
+      },
+      "category": {
+        "general": "Tổng hợp",
+        "portrait": "Chân dung",
+        "wedding": "Cưới",
+        "graduation": "Kỷ yếu",
+        "travel": "Du lịch",
+        "street": "Đường phố",
+        "film": "Phim",
+        "bw": "Đen trắng",
+        "food": "Ẩm thực",
+        "product": "Sản phẩm",
+        "night": "Ban đêm",
+        "traditional": "Truyền thống"
+      }
+    },
+    "history": {
+      "preset_apply": "Áp preset {preset_id} ({amount}%)",
+      "preset_amount": "Mức độ preset {preset_id} ({amount}%)"
     }
   }
 }

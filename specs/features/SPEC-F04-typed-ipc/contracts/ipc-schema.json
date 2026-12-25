@@ -209,6 +209,11 @@
       "returns": true
     },
     {
+      "args": [],
+      "name": "gpu_list_adapters",
+      "returns": true
+    },
+    {
       "args": [
         "sessionId",
         "sample",
@@ -223,6 +228,66 @@
         "jobId"
       ],
       "name": "job_cancel",
+      "returns": true
+    },
+    {
+      "args": [
+        "imageIds"
+      ],
+      "name": "lib_get_summary",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "lib_list_folders",
+      "returns": true
+    },
+    {
+      "args": [
+        "folderId",
+        "filter",
+        "sort",
+        "offset",
+        "limit"
+      ],
+      "name": "lib_list_images",
+      "returns": true
+    },
+    {
+      "args": [
+        "path"
+      ],
+      "name": "lib_open_path",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "lib_pick_folder",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "lib_redo",
+      "returns": true
+    },
+    {
+      "args": [
+        "folderId"
+      ],
+      "name": "lib_refresh",
+      "returns": true
+    },
+    {
+      "args": [
+        "folderId",
+        "recursive"
+      ],
+      "name": "lib_scan_folder",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "lib_undo",
       "returns": true
     },
     {
@@ -260,6 +325,135 @@
         "id"
       ],
       "name": "look_remove",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "onboarding_get_state",
+      "returns": true
+    },
+    {
+      "args": [
+        "state"
+      ],
+      "name": "onboarding_set_state",
+      "returns": true
+    },
+    {
+      "args": [
+        "presetId"
+      ],
+      "name": "preset_delete",
+      "returns": true
+    },
+    {
+      "args": [
+        "presetId",
+        "favorite"
+      ],
+      "name": "preset_favorite",
+      "returns": true
+    },
+    {
+      "args": [
+        "presetId"
+      ],
+      "name": "preset_get",
+      "returns": true
+    },
+    {
+      "args": [
+        "path"
+      ],
+      "name": "preset_import_file",
+      "returns": true
+    },
+    {
+      "args": [
+        "source",
+        "folder",
+        "tag",
+        "context",
+        "text",
+        "favoritesOnly"
+      ],
+      "name": "preset_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "presetId",
+        "folder"
+      ],
+      "name": "preset_move",
+      "returns": true
+    },
+    {
+      "args": [
+        "presetId",
+        "name"
+      ],
+      "name": "preset_rename",
+      "returns": true
+    },
+    {
+      "args": [
+        "presetIds"
+      ],
+      "name": "preset_reorder",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "groupMode"
+      ],
+      "name": "ret_analyze_faces",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "faceIds",
+        "channel"
+      ],
+      "name": "ret_face_landmarks_stream",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "samples_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "id"
+      ],
+      "name": "samples_open",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "settings_get",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "settings_load_report",
+      "returns": true
+    },
+    {
+      "args": [
+        "section"
+      ],
+      "name": "settings_reset",
+      "returns": true
+    },
+    {
+      "args": [
+        "patch"
+      ],
+      "name": "settings_set",
       "returns": true
     }
   ],

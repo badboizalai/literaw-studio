@@ -1,0 +1,19 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "wb"
+  ],
+  "id": "v16_wb_absolute_as_shot",
+  "name": {
+    "vi": "Preset v16_wb_absolute_as_shot"
+  },
+  "params": {
+    "wb": {
+      "mode": "as_shot"
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

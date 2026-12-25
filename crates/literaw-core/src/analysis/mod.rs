@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 
 mod exposure;
+pub mod parsing;
 mod sample;
 
 use std::sync::OnceLock;

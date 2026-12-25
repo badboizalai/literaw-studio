@@ -33,5 +33,21 @@ harness = false
 name = "geometry"
 harness = false
 
+[[bench]]
+name = "mega_curve"
+harness = false
+
+[[bench]]
+name = "detail"
+harness = false
+
+[[bench]]
+name = "mega_hsl"
+harness = false
+
+[[bench]]
+name = "look"
+harness = false
+
 [lints]
 workspace = true

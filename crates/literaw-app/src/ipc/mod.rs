@@ -6,9 +6,12 @@ pub mod error;
 pub mod events;
 pub mod frames;
 pub mod geom;
+pub mod gpu;
 pub mod guard;
 pub mod jobs;
 pub mod look;
+pub mod retouch_faces;
+pub mod settings;
 pub mod version;
 
 use tauri_specta::{
@@ -55,8 +58,36 @@ pub fn commands() -> Commands<tauri::Wry> {
         ai::ai_list_adapters,
         ai::ai_reset_health,
         ai::ai_cache_purge,
+        retouch_faces::ret_analyze_faces,
+        retouch_faces::ret_face_landmarks_stream,
         compare::dev_compare_set,
-        compare::geom_view_map
+        compare::geom_view_map,
+        crate::commands::lib::lib_pick_folder,
+        crate::commands::lib::lib_open_path,
+        crate::commands::lib::lib_list_folders,
+        crate::commands::lib::lib_scan_folder,
+        crate::commands::lib::lib_list_images,
+        crate::commands::lib::lib_get_summary,
+        crate::commands::lib::lib_refresh,
+        crate::commands::lib::lib_undo,
+        crate::commands::lib::lib_redo,
+        settings::settings_get,
+        settings::settings_load_report,
+        settings::settings_set,
+        settings::settings_reset,
+        gpu::gpu_list_adapters,
+        crate::preset::library_commands::preset_list,
+        crate::preset::library_commands::preset_get,
+        crate::preset::library_commands::preset_import_file,
+        crate::preset::library_commands::preset_rename,
+        crate::preset::library_commands::preset_favorite,
+        crate::preset::library_commands::preset_move,
+        crate::preset::library_commands::preset_reorder,
+        crate::preset::library_commands::preset_delete,
+        crate::commands::onboarding::onboarding_get_state,
+        crate::commands::onboarding::onboarding_set_state,
+        crate::commands::onboarding::samples_list,
+        crate::commands::onboarding::samples_open
     ]
 }
 
@@ -73,6 +104,10 @@ pub fn events() -> Events {
         crate::session::history_commands::DevHistoryChanged,
         events::SettingsChanged,
         events::AppLocaleChanged,
+        events::AppOpenPaths,
+        crate::library::LibScanProgress,
+        crate::library::LibChanged,
+        crate::library::LibThumbReady,
         jobs::JobProgress,
         jobs::JobDone,
         jobs::JobFailed,

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 0,
+  "groups": [
+    "tone"
+  ],
+  "id": "v34_amount_default_zero",
+  "name": {
+    "vi": "Preset v34_amount_default_zero"
+  },
+  "params": {
+    "tone": {
+      "contrast": 5
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "skin_protect": 0,
+  "version": "1.0.0"
+}

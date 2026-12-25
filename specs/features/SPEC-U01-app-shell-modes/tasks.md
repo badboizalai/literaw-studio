@@ -67,7 +67,7 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **DoD:**
   - [ ] DoD chung
   - [ ] Schema sinh từ Rust khớp `contracts/ui-state.schema.json` (hoặc cập nhật contract trong cùng PR nếu Opus review đồng ý)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #422)
 
 ## T-U01-06 — Thanh trên: menu HTML, tab module (keep-alive), VI|EN, nút Trợ giúp
 - **Refs:** REQ-U01-03, REQ-U01-17, REQ-U01-21, AC-U01-03, AC-U01-14, AC-U01-17
@@ -146,7 +146,7 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **DoD:**
   - [ ] DoD chung
   - [ ] `cargo deny check` xanh sau khi thêm plugin
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #385)
 
 ## T-U01-13 — Cờ phiên + dialog "Khôi phục phiên" + khôi phục sau reload webview
 - **Refs:** REQ-U01-24, REQ-U01-25, AC-U01-19, AC-U01-20
@@ -156,9 +156,9 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-SHELL-015 (state machine cờ phiên: mở/đóng/thoát sạch/kill), TC-INT-IPC-010
 - **DoD:**
-  - [ ] DoD chung
-  - [ ] Không ghi tên tệp/đường dẫn vào `settings.json`
-- **Trạng thái:** Todo
+  - [x] DoD chung
+  - [x] Không ghi tên tệp/đường dẫn vào `settings.json`
+- **Trạng thái:** Done (PR #396)
 
 ## T-U01-14 — E2E & perf: ma trận layout, a11y, bàn phím, offline, khởi động, RAM idle
 - **Refs:** AC-U01-01, AC-U01-02, AC-U01-03, AC-U01-12, AC-U01-18, AC-U01-19, AC-U01-21

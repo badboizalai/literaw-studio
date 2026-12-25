@@ -1,0 +1,28 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "detail"
+  ],
+  "id": "v09_detail_classic",
+  "name": {
+    "vi": "Preset v09_detail_classic"
+  },
+  "params": {
+    "denoise": {
+      "chroma": 25,
+      "luma": 18,
+      "luma_detail": 55,
+      "mode": "classic"
+    },
+    "sharpen": {
+      "amount": 55,
+      "detail": 30,
+      "mask": 20,
+      "radius": 1.2
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

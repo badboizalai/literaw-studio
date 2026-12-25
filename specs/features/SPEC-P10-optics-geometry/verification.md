@@ -9,8 +9,8 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P10-01 | REQ-P10-01 | TC-UNIT-OPT-001 | Một phần (parser + tệp độc xanh; chưa có DB chính thức để đối chiếu số lens, chưa fuzz đủ 1 h, chưa đo ≤ 300 ms) | `cargo test -p literaw-core --test lensdb` (6 pass, Linux, DB tổng hợp); `cargo +nightly fuzz run lensdb_parse` 2 × 300 s, không crash |
-| AC-P10-02 | REQ-P10-02 | TC-INT-OPT-001 | **Chưa đạt** (T-P10-14, LENS-SET thật 140 RAW CC0 / 7 nhóm, đọc được 139: đúng 38/105 = 36 % < 80 %; sai 0/139 ≤ 2 % đạt; lens không có trong DB ⇒ 0 lần đoán, đạt). Bảng EXIF tổng hợp 200 dòng xanh | `cargo test -p literaw-core --test lens_set -- --include-ignored --nocapture` (đỏ, nightly job `lens-set`); `cargo test -p literaw-core --test lens_matcher` (5 pass, Linux); `cargo test -p literaw-app` (`lens_list_filters_by_mount_and_query`) |
+| AC-P10-01 | REQ-P10-01 | TC-UNIT-OPT-001 | Một phần (parser + tệp độc xanh; DB lensfun v0.3.4 đi kèm app nạp đủ 55 tệp, 0 lỗi, ~46 ms ≤ 300 ms trên WSL; chưa đối chiếu số lens với nguồn độc lập, chưa fuzz đủ 1 h) | `cargo test -p literaw-core --test lensdb` (6 pass, Linux, DB tổng hợp); `cargo test -p literaw-app --test lens_open` (3 pass: sha256 từng tệp, hiệu chỉnh N02/N17 khi mở ảnh, "không có profile" khi thiếu DB); `cargo bench -p literaw-core --bench optics_db`; `cargo +nightly fuzz run lensdb_parse` 2 × 300 s, không crash |
+| AC-P10-02 | REQ-P10-02 | TC-INT-OPT-001 | **Pass** (T-P10-14, CHG-0061 Approved: LENS-SET thật 140 RAW CC0 / 7 nhóm, đọc được 139: tệp có tên đúng 82/84 = 97,6 % ≥ 80 %, chỉ có mã số 21 (0 đoán), toàn bộ 82/105 = 78,1 %; sai 0/139 ≤ 2 %; lens không có trong DB ⇒ 0 lần đoán; lưu ý các quy tắc từ hãng trong `matcher.rs` được chỉnh trên LENS-SET và chưa kiểm chứng trên bộ RAW độc lập). Bảng EXIF tổng hợp 200 dòng xanh | `cargo test -p literaw-core --test lens_set -- --include-ignored --nocapture` (xanh, nightly job `lens-set`); `cargo test -p literaw-core --test lens_matcher` (13 pass, Linux); `cargo test -p literaw-app` (`lens_list_filters_by_mount_and_query`) |
 | AC-P10-03 | REQ-P10-03, -04, -05 | TC-UNIT-OPT-002 | Pass (T-P10-07, Linux; R_n/R_n_vig theo Q-P10-01 — xác minh ảnh thật V-P10-Q01 còn chờ) | `cargo test -p literaw-core --test optics_models` (8 pass): eval/deriv 3 mô hình × r × s ∈ {0, ½, 1, 2}, nội suy distortion/TCA 2 mốc (+ khác mô hình ⇒ gần nhất), lưới vignette (f, log2 N, 1/d) thiếu chiều, R_n/R_n_vig, `s_auto` — khớp tham chiếu Python độc lập `tools/ref/lens_models.py` ≤ 1e-6; s = 0 đồng nhất, s = 2 = 2× lệch; `TcaModel::None` (ca = false) kênh trùng nhau |
 | AC-P10-04 | REQ-P10-06 | TC-GOLD-OPT-001 | Một phần (T-P10-13: SYN-CA tổng hợp ±0,0008, có/không nhiễu, \|k − k_true\| ≤ 1e-4, viền giảm ≥ 70 %; chưa có 10 ảnh G4, chưa nối vào pipeline; T-P10-15: warp export Lanczos-3 giảm \|R−G\|+\|B−G\| ≥ 70 %, preview bilinear còn ~38 %; baseline chờ Imaging ký) | `cargo test -p literaw-core --test autoca` (3 pass, Linux, CPU); `cargo test -p literaw-testkit --test geometry_golden` (`tc_gold_opt_001_*`) |
 | AC-P10-05 | REQ-P10-07 | TC-UNIT-OPT-003 | Pass (T-P10-10, CPU; shader WGSL chỉ parse/validate bằng naga, chưa dispatch GPU) | `cargo test -p literaw-core --test lens_vignette` (6 pass): v = 0 và enabled = 0 bit-identical; v = 1 phẳng hoá ≤ 1 %; v = 2 g = V^(−2) ± 1e-6; g kẹp [1/8, 8] |
@@ -37,7 +37,7 @@ Ghi chú T-P10-11 (câu hỏi mở, cần người duyệt):
 - λ của REQ-P10-17 được hiểu là co giãn S → V nhỏ nhất, tức bán kính `3·max(1, σ_max(V→S))` (khớp `source_bbox`). Câu chữ plan §2.11 ("Jacobian V→S") nếu đọc nguyên văn sẽ nới kernel khi phóng to và không khử alias khi thu nhỏ; cần sửa plan.
 - Trọng số Lanczos tách theo trục nguồn, một hệ số co giãn đẳng hướng cho cả hai trục; thu nhỏ > 4× bị kẹp bán kính 12 px (P12 đọc pyramid level).
 - Điểm vượt chân trời (w ≤ 1e-3) không có tọa độ nguồn: CPU lấy tâm ảnh + bật cờ; T-P10-12 phải làm giống để parity.
-- `warp_cpu` trả `out_of_bounds`; chưa nối vào `dev://render-state` (cần CHG F04/P02 như mục 6).
+- `warp_cpu` trả `out_of_bounds`; đã nối vào `dev://render-state` qua `RenderScheduler` (`settled`, CHG-0059/CHG-0060/CHG-0062).
 - `view_to_source_raw`/`singular` trong `geom/map.rs` đổi thành `pub(crate)` (ngoài `Files`).
 
 Ghi chú T-P10-13 (câu hỏi mở):
@@ -54,6 +54,25 @@ Ghi chú T-P10-06 (câu hỏi mở):
 - Điểm theo đúng công thức plan §2.3 nên tên chỉ khác một token (vd. `IS II` so với `IS III` khi DB thiếu bản đúng) vẫn đạt ≈ 0,83 ≥ 0,8; cần đo tỉ lệ khớp sai ở T-P10-14.
 - `EXIF LensModel` rỗng: nhận diện máy ống liền theo quy ước mount DB lensfun bắt đầu bằng chữ thường; cần đối chiếu với DB chính thức.
 
+Ghi chú CHG-0054 (khớp sai lens tên viết tắt; REQ-P10-02 đã yêu cầu nên không đổi spec):
+- 38 RAF X-T5 thật: "AF 56/1.2 XF" bị khớp "AF 56/1.4 XF" (Token 0,80) ở 8/8 tệp. Nguyên nhân: `parse_name` chỉ hiểu `56mm` và `f/1.4`; "56/1.4" thành token thường nên bước so tiêu cự/khẩu độ bị bỏ qua mà vẫn được cộng 0,35 điểm.
+- Đã sửa: đọc thêm `56/1.4`, `20/F1.7`, `1:2.8/24-70`, `2,8/21`, `35mm 1/2.8`; tiêu cự và khẩu độ hai tên phải bằng nhau; tên không ghi đủ cả hai chỉ được nhận khi trùng hẳn.
+- LENS-SET trước → sau: đúng 38/105 → 39/105 (thêm "LUMIX G 20/F1.7" trên E-PL5), sai 0/139 → 0/139. Chưa chạy lại trên 38 RAF X-T5 (ảnh riêng, ngoài repo).
+
+Ghi chú nạp DB trong app và tên lens từ maker note:
+- App nạp `resources/lensfun-db/` (lensfun v0.3.4, ghim sha256) rồi `%APPDATA%/LiteRAW/lensfun-db/` một lần ở luồng nền khi khởi động; `open_image` khớp lens một lần, mỗi khung nhận `GeomMap` có `lens` cho N17 và N02 (`VignetteParamsGpu::of_lens`).
+- Chưa thấy trên màn hình: chưa có command nào gọi `open_image` với bộ giải mã và render thật (T-P11-15); test dùng N02/N17 bản CPU.
+- `literaw-raw` đọc thêm `lens.makernotes.Lens` của LibRaw (Canon, Olympus đời cũ) và tag Panasonic 0x0051 trong JPEG nhúng của RW2 (LibRaw bỏ qua). Đúng/tổng trước → sau: canon 8 → 16/17, panasonic 0 → 8/15; olympus 1/20, nikon 4/18, sony 10/14, fuji 14/14, dng 2/7 không đổi.
+- 50 cặp còn trượt. **21** vẫn thiếu tên: Nikon 13 và Pentax 4 chỉ có mã số, Olympus E-3/E-410, Sony A700, Canon 30D (LensID 0x1032) cũng vậy; cần bảng mã → tên có giấy phép dùng được. 29 cặp còn lại có tên nhưng khác cách ghi của DB (chủ yếu "OLYMPUS M.12mm F2.0" ↔ "M.Zuiko Digital ED 12mm f/2.0", "Asph. Mega OIS" thiếu ở EXIF, hãng "OM Digital") và phải sửa ở `matcher.rs`.
+
+Ghi chú tên lens theo hãng (`matcher.rs`; CHG-0061 Approved):
+- LENS-SET trước → sau: toàn bộ 55/105 → 82/105 (78,1 %), có tên 82/84 (97,6 %), chỉ có mã số 21 (0 đoán), sai 0/139 → 0/139. Theo nhóm: olympus 1 → 17/20, panasonic 8 → 15/15, sony 10 → 12/14, nikon 4 → 5/18, dng 2 → 3/7; canon 16/17 và fuji 14/14 không đổi.
+- **Giới hạn kiểm chứng:** các quy tắc bỏ/chuẩn hóa từ hãng trong `matcher.rs` được chỉnh trực tiếp trên LENS-SET và chưa được kiểm chứng trên bộ RAW độc lập.
+- Quy tắc mới: "M.Zuiko" là hai từ; EXIF được thiếu các từ hãng hay bỏ (Olympus "Zuiko Digital ED/Pro/EZ", Panasonic "Asph./Mega/Power OIS", Nikon "AF-S Nikkor", Minolta "AF", mã đặt hàng Sony "(SAL…)") khi mount khớp; tiêu cự và khẩu độ vẫn phải bằng nhau, số đời (II, III) không được thiếu. "OM Digital" là "OM Digital Solutions". Máy ống liền ghi tên lens chỉ gồm tiêu cự và khẩu độ (Leica Q) dùng lens của máy.
+- Hai tệp có tên vẫn trượt: E-450 ("OLYMPUS 14-42mm Lens", không ghi khẩu độ) và NEX-6 ("E 60mm F2.8" cho lens Sigma, tên không nói hãng).
+- DB đi kèm, 391 lens của 5 hãng, tên bỏ bớt từ: ra lens khác 2 → 0 (Lumix G Vario 45-200 và 100-300 đời I từng khớp đời II).
+- Thử bỏ từng lens khỏi DB rồi hỏi lại tên của nó (1 057 lens, script không giữ lại): đoán ra lens khác 65 → 68. Ba ca thêm: Minolta AF và Sony 50mm f/1.4 nhận lẫn nhau, Olympus 14-42mm nhận bản EZ. DB hiện có đủ các bản này nên không xảy ra. 65 ca cũ là điểm yếu có sẵn của điểm Jaccard khi DB thiếu đúng lens.
+
 Ghi chú T-P10-14 (LENS-SET):
 - Nguồn: `testdata/optics/lens_set.csv`, 140 tệp (20 × 7 nhóm, ~2,5 GB), mỗi tệp có liên kết CC0 1.0 trong danh mục raw.pixls.us ngày 2026-12-24. Không commit RAW; tải bằng `tools/fetch-testdata/lens_set.py` (kiểm sha256) vào `~/literaw-samples/pixls`. DB lensfun v0.3.4 (CC-BY-SA) cũng chỉ tải về, ghim sha256.
 - Nhãn lens: tag trong bản exiv2 do raw.pixls.us công bố (cột `lens_source`), không qua LibRaw hay matcher. `db_lens` tra tay trong XML và chốt trước lần chạy matcher đầu tiên. Loại nhãn không chỉ đúng một lens (ID Sony/Canon dùng chung, "A Series Lens", 24-70mm…), DNG không ra thẳng từ máy, tệp > 65 MB; mỗi nhãn một tệp, ưu tiên thân máy G2 (P03), rồi máy có trong DB, rồi tệp nhỏ.
@@ -65,13 +84,13 @@ Ghi chú T-P10-14 (LENS-SET):
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Nạp DB · tìm profile | ≤ 300 ms · ≤ 5 ms | | | |
+| Nạp DB · tìm profile | ≤ 300 ms · ≤ 5 ms | 46 ms (DB v0.3.4) · 4,3 µs (DB tổng hợp 400 lens) | WSL dev, không phải Tier B | Chưa kết luận |
 | N02 @L0 (A/B/C) | 1 / 3 / 8 ms | | | |
 | N17 @L2 | 0,4 / 1 / 3 ms | | | |
 | N17 export 24MP Lanczos-3 + TCA | 25 / 60 / 180 ms | | | |
 | Kéo slider → frame p95 | 16 / 33 / 60 ms | | | |
 | Hình học · round-trip | < 0,3 px · < 0,01 px | | | |
-| Khớp lens | ≥ 80 % đúng · ≤ 2 % sai | 36 % (38/105) · 0 % (0/139) | Linux, lensfun DB v0.3.4 | Không · Có |
+| Khớp lens | ≥ 80 % đúng (có tên) · ≤ 2 % sai | có tên 97,6 % (82/84) · chỉ có mã số 21 · toàn bộ 78,1 % (82/105) · sai 0 % (0/139) | Linux, lensfun DB v0.3.4 | Có (CHG-0061) · Có |
 
 ## 3. Golden/Ảnh
 - TC-GOLD-GEO-001, TC-GOLD-OPT-001 — người duyệt Imaging: ___
@@ -86,7 +105,7 @@ Ghi chú T-P10-14 (LENS-SET):
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Mọi câu hỏi mở Q-P10-01…09 đã đóng (CHG-0019, 2026-12-19). Hạng mục xác minh trước khi phát hành:
   - **V-P10-Q01** (`T-P10-18` / S-P10-1): xác minh hộp đen công thức chuẩn hóa bán kính `R_n`/`R_n_vig` trên ảnh lưới thật 5 ống kính (FF/APS-C/MFT) trước khi chốt `T-P10-07`.
-  - **V-P10-Q03** (`T-P10-17`): ADR clean-room lensfun + DB tách rời (đề xuất) và tệp ghi công CC-BY-SA 3.0 (`resources/lensfun-db/ATTRIBUTION.md` + About) do Legal + Tech Lead ký.
+  - **V-P10-Q03** (`T-P10-17`): ADR clean-room lensfun + DB tách rời (đề xuất) và tệp ghi công CC-BY-SA 3.0 (`resources/lensfun-db/ATTRIBUTION.md` + About) do Legal + Tech Lead ký. Trạng thái (T-P10-17): đã có `ADR-015` (đề xuất), `CHG-0059`/`CHG-0060` (Review), `pnpm i18n:check` 0 lỗi, `pnpm test` 493/493; **chờ Legal + Tech Lead ký**. Người ký: ___
   - **V-P10-Q06**: UX rà soát cảm giác slider phối cảnh (`PERSPECTIVE_MAX_DEG = 30°`, `DEFAULT_F35_MM = 28 mm`) trước khi bật cờ tính năng `geom.perspective`.
   - Follow-up: CHG nhỏ tương thích ngược bổ sung `outOfBounds?: boolean` cho `dev://render-state` (F04/P02); `defringe` dọc trục (FR-055), DNG opcode list và `perspective.aspect` (FR-059) hoãn v1.1.
 

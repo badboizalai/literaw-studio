@@ -1,5 +1,5 @@
 //! N04N à trous trên GPU (SPEC-P09 plan §2.9): mỗi thang 1 pass ngang + 1 pass dọc (dilation,
-//! shared memory tile 16×16 có halo), rồi 1 pass co + tái tạo. Tham chiếu CPU:
+//! shared memory tile 16×16 có halo; thang 5–6 đọc thẳng buffer), rồi 1 pass co + tái tạo. Tham chiếu CPU:
 //! `literaw_core::nodes::denoise::DenoiseResolved::apply_cpu`.
 //!
 //! N10D (plan §2.7): Gauss tách được 2 pass + 1 pass áp (Sobel, mask, gain). Tham chiếu CPU:
@@ -23,8 +23,10 @@ const WGSL: &str = concat!(
     include_str!("../../shaders/detail/denoise_atrous.wgsl"),
 );
 const WG: u32 = 16;
-/// Số thang à trous tại L0 (`DenoiseConsts::SCALES`).
-const SCALES: u32 = 4;
+/// Số thang à trous tại L0 (`DenoiseConsts::SCALES_C`; thang > 4 chỉ co sắc độ).
+const SCALES: u32 = 6;
+/// Thang cuối còn vừa shared memory 16×48 ô; từ thang 5 dùng `h_far`/`v_far`.
+const TILE_SCALES: u32 = 4;
 /// `size_of::<DenoiseParamsGpu>()` (contract `detail_uniforms.wgsl`).
 const PARAMS_SIZE: usize = 112;
 
@@ -51,6 +53,8 @@ pub struct AtrousDenoise {
     layout: wgpu::BindGroupLayout,
     h_pass: wgpu::ComputePipeline,
     v_pass: wgpu::ComputePipeline,
+    h_far: wgpu::ComputePipeline,
+    v_far: wgpu::ComputePipeline,
     rec_pass: wgpu::ComputePipeline,
     f16_details: bool,
 }
@@ -107,6 +111,8 @@ impl AtrousDenoise {
         Self {
             h_pass: pipeline("h_pass"),
             v_pass: pipeline("v_pass"),
+            h_far: pipeline("h_far"),
+            v_far: pipeline("v_far"),
             rec_pass: pipeline("rec_pass"),
             layout,
             f16_details,
@@ -116,7 +122,7 @@ impl AtrousDenoise {
     /// Khử nhiễu ảnh camera RGB mức `level` tại chỗ.
     ///
     /// `params(scale, dilation)` trả `DenoiseParamsGpu` (literaw-core) cho từng pass: thang
-    /// `1..=max(J, 2)` với dilation `2^(scale−1)`, rồi pass co với `(J, 0)` — `J = max(1, 4 − L)`.
+    /// `1..=max(J, 2)` với dilation `2^(scale−1)`, rồi pass co với `(J, 0)` — `J = max(1, 6 − L)`.
     ///
     /// # Errors
     /// Kích thước ảnh/uniform sai, hoặc GPU không trả kết quả.
@@ -217,14 +223,19 @@ impl AtrousDenoise {
             let mut prev = &src;
             for j in 1..=decomp {
                 let uniform = init(bytemuck::bytes_of(&params(j, 1 << (j - 1))), U::UNIFORM);
-                // c₂ giữ riêng cho pass co; c_1, c_3, c_4 luân phiên ca/cb.
+                // c₂ giữ riêng cho pass co; các c_j khác luân phiên ca/cb.
                 let next = match j {
                     2 => &c2,
                     _ if std::ptr::eq(prev, &raw const ca) => &cb,
                     _ => &ca,
                 };
-                run(&self.h_pass, &bind(&uniform, prev, prev, &tmp));
-                run(&self.v_pass, &bind(&uniform, prev, &tmp, next));
+                let (horizontal, vertical) = if j <= TILE_SCALES {
+                    (&self.h_pass, &self.v_pass)
+                } else {
+                    (&self.h_far, &self.v_far)
+                };
+                run(horizontal, &bind(&uniform, prev, prev, &tmp));
+                run(vertical, &bind(&uniform, prev, &tmp, next));
                 prev = next;
             }
             let uniform = init(bytemuck::bytes_of(&params(scales, 0)), U::UNIFORM);
@@ -441,12 +452,13 @@ impl Sharpen {
 mod tests {
     use super::*;
     use literaw_color::transfer::Transfer;
-    use literaw_core::nodes::denoise::{
-        DENOISE_IMPL, DenoiseConsts, DenoiseParamsGpu, DenoiseResolved, NoiseModel,
-    };
+    use literaw_core::nodes::demosaic::DemosaicAlgo;
+    use literaw_core::nodes::denoise::noise_model::estimate_noise;
+    use literaw_core::nodes::denoise::{DENOISE_IMPL, DenoiseResolved, NoiseModel};
     use literaw_core::nodes::sharpen::{SharpenParamsGpu, SharpenResolved};
     use literaw_core::params::Denoise;
     use std::future::Future;
+    use std::sync::OnceLock;
     use std::task::{Context, Poll, Waker};
 
     /// Future của wgpu native hoàn tất ngay, không cần executor.
@@ -460,33 +472,19 @@ mod tests {
         }
     }
 
+    /// Một device cho cả tiến trình test: tạo instance Vulkan song song làm loader SIGSEGV
+    /// (xem `tests/demosaic_util/mod.rs`).
     fn gpu() -> Option<(wgpu::Device, wgpu::Queue)> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-        let adapter =
-            block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
-        eprintln!("adapter: {:?}", adapter.get_info());
-        block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()
-    }
-
-    /// Uniform theo contract cho một pass (việc của executor T-P09-08; ở đây cho test).
-    fn uniform(r: &DenoiseResolved, scale: u32, dilation: u32) -> DenoiseParamsGpu {
-        let l = r.level as usize;
-        let shift = |t: [f32; 4]| std::array::from_fn(|j| t.get(j + l).copied().unwrap_or(0.0));
-        let pad = |[x, y, z]: [f32; 3]| [x, y, z, 0.0];
-        DenoiseParamsGpu {
-            a: pad(r.model.a),
-            b: pad(r.model.b),
-            wb: pad(r.model.wb),
-            g_luma: shift(DenoiseConsts::G_LUMA),
-            h_chroma: shift(DenoiseConsts::H_CHROMA),
-            k_y: r.k_y,
-            k_c: r.k_c,
-            retain: r.retain,
-            level_noise: DenoiseConsts::LEVEL_NOISE_FACTOR.powi(r.level as i32),
-            scale,
-            dilation,
-            _pad: [0; 2],
-        }
+        static GPU: OnceLock<Option<(wgpu::Device, wgpu::Queue)>> = OnceLock::new();
+        GPU.get_or_init(|| {
+            let instance =
+                wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+            let adapter =
+                block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
+            eprintln!("adapter: {:?}", adapter.get_info());
+            block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()
+        })
+        .clone()
     }
 
     /// splitmix64 → [0, 1), tất định.
@@ -566,7 +564,8 @@ mod tests {
             chroma: 60,
             ..Denoise::default()
         };
-        DenoiseResolved::from_params(&p, level, model())
+        // RCD: `h` khác nhau nhiều nhất giữa các thang.
+        DenoiseResolved::from_params(&p, level, model(), Some(DemosaicAlgo::Rcd))
     }
 
     /// (CPU, GPU) cho cùng đầu vào.
@@ -582,7 +581,7 @@ mod tests {
         let mut gpu = input.to_vec();
         AtrousDenoise::new(&dev.0, f16)
             .run(&dev.0, &dev.1, &mut gpu, size, r.level, |s, d| {
-                uniform(r, s, d)
+                r.gpu_params(s, d)
             })
             .expect("gpu run");
         (cpu, gpu)
@@ -605,7 +604,7 @@ mod tests {
         };
         let (w, h) = (100, 70); // không chia hết cho 16: kiểm biên workgroup
         let input = noisy(w, h, &model());
-        for level in 0..=3 {
+        for level in 0..=5 {
             let r = resolved(level);
             for f16 in [true, false] {
                 let (cpu, gpu) = both(&dev, f16, &r, &input, (w as u32, h as u32));
@@ -628,6 +627,60 @@ mod tests {
             r.apply_cpu(&mut cpu, w as u32, h as u32);
             let moved = max_err(&cpu, &input);
             assert!(moved > 1e-2, "L{level}: CPU gần như không đổi ({moved})");
+        }
+    }
+
+    // TC-INT-PIPE-005 (CHG-0063): mô hình nhiễu ước lượng bằng bin √μ trên ảnh tối ISO 6400
+    // (không fallback) cho kết quả GPU khớp CPU tham chiếu.
+    #[test]
+    fn dark_frame_estimated_model_gpu_matches_cpu() {
+        let Some(dev) = gpu() else {
+            eprintln!("SKIP dark_frame_estimated_model_gpu_matches_cpu: không có adapter wgpu");
+            return;
+        };
+        let (w, h) = (512, 256);
+        let mut seed = 42;
+        let wb = [1.0 / 0.6, 1.0, 1.25];
+        let cam = [0.6_f64, 1.0, 0.8];
+        let input: Vec<[f32; 3]> = (0..w * h)
+            .map(|i| {
+                let x = (i % w) as f64 / (w - 1) as f64;
+                let base = 0.012 + 0.090 * x;
+                std::array::from_fn(|c| {
+                    let mu = base * cam[c];
+                    let var = 3e-3 * mu + 1.6e-5;
+                    let r = (-2.0 * (1.0 - uniform01(&mut seed)).ln()).sqrt();
+                    let n = r * (std::f64::consts::TAU * uniform01(&mut seed)).cos();
+                    ((mu + var.sqrt() * n) as f32).min(1.0)
+                })
+            })
+            .collect();
+        let est = estimate_noise(&input, w as u32, h as u32, 1.0, wb);
+        assert!(!est.fallback, "ảnh tối phải thoát fallback: {est:?}");
+        assert_eq!(est.impl_version, DENOISE_IMPL);
+        let p = Denoise {
+            luma: 50,
+            chroma: 50,
+            ..Denoise::default()
+        };
+        let r = DenoiseResolved::from_params(&p, 0, est, Some(DemosaicAlgo::Rcd));
+        // Kiểm parity trên crop 96×64 để chạy nhanh trên llvmpipe.
+        let (cw, ch) = (96, 64);
+        let crop: Vec<[f32; 3]> = (0..ch)
+            .flat_map(|y| &input[y * w..y * w + cw])
+            .copied()
+            .collect();
+        for f16 in [true, false] {
+            let (cpu, gpu) = both(&dev, f16, &r, &crop, (cw as u32, ch as u32));
+            assert!(gpu.iter().flatten().all(|v| v.is_finite()));
+            let err = max_err(&cpu, &gpu);
+            for c in 0..3 {
+                let s = ssim(&cpu, &gpu, cw, ch, c);
+                assert!(s >= 0.995, "dark f16={f16} c={c}: SSIM {s}");
+            }
+            if !f16 {
+                assert!(err <= 1e-4, "dark f32: max |Δ| {err}");
+            }
         }
     }
 
@@ -793,7 +846,7 @@ mod tests {
         let mut img = vec![[0.0; 3]; 6];
         let r = resolved(0);
         let bad = dn.run(&dev.0, &dev.1, &mut img, (4, 2), 0, |s, d| {
-            uniform(&r, s, d)
+            r.gpu_params(s, d)
         });
         assert!(matches!(bad, Err(DetailGpuError::BadSize { .. })));
         let bad = dn.run(&dev.0, &dev.1, &mut img, (3, 2), 0, |_, _| [0_u32; 4]);

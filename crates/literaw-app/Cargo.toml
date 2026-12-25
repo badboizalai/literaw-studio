@@ -21,12 +21,16 @@ tauri-build = { workspace = true }
 
 [dependencies]
 tauri = { workspace = true }
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+rusqlite = "0.44"
 tauri-specta = { workspace = true }
 specta = { workspace = true }
 specta-typescript = { workspace = true }
 schemars = { workspace = true }
 literaw-color = { workspace = true }
 literaw-core = { workspace = true }
+literaw-gpu = { workspace = true }
 literaw-io = { workspace = true }
 literaw-preset = { workspace = true }
 literaw-license = { workspace = true }
@@ -59,6 +63,7 @@ harness = false
 [dev-dependencies]
 criterion = "0.8"
 proptest = "1"
+tempfile = "3"
 # Mock runtime to drive commands over real IPC (tests/history_ipc.rs).
 tauri = { workspace = true, features = ["test"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time", "sync"] }

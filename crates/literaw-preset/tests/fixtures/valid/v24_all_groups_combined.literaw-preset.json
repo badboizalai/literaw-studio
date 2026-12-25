@@ -1,0 +1,72 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "look",
+    "detail",
+    "effects",
+    "wb",
+    "retouch",
+    "optics",
+    "crop_aspect"
+  ],
+  "id": "v24_all_groups_combined",
+  "name": {
+    "vi": "Preset v24_all_groups_combined"
+  },
+  "params": {
+    "effects": {
+      "grain": {
+        "amount": 12
+      }
+    },
+    "exposure": {
+      "ev": 0.15
+    },
+    "geometry": {
+      "crop": {
+        "aspect": "4:5"
+      }
+    },
+    "hsl": {
+      "orange": {
+        "l": 8,
+        "s": -10
+      }
+    },
+    "lens": {
+      "ca": true,
+      "enable": true,
+      "vignette": 90
+    },
+    "look": {
+      "amount": 75,
+      "lut_id": "base_warm"
+    },
+    "sharpen": {
+      "amount": 45
+    },
+    "tone": {
+      "contrast": 10,
+      "shadows": 20
+    },
+    "vibrance": 12,
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -15.0,
+        "tint_delta": 3
+      }
+    }
+  },
+  "params_schema_version": 2,
+  "retouch_recipe": {
+    "level": 1,
+    "skin_tone": "warm_white",
+    "skin_tone_amount": 30
+  },
+  "schema_version": 1,
+  "skin_protect": 60,
+  "version": "1.0.0"
+}

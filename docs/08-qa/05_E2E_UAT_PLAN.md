@@ -25,7 +25,7 @@
 | TC-E2E-002 | **Chuyển ngôn ngữ vi↔en tức thì** | 1) App mặc định vi. 2) Mở Cài đặt → Ngôn ngữ → English. 3) Không restart; kiểm menu, panel, nút, dialog, thông báo, tên preset (mô tả). 4) Đổi lại vi. 5) Đóng/mở app: ngôn ngữ được nhớ. | Mọi chuỗi đổi < 300ms không reload; không còn chuỗi vi lẫn trong en (quét DOM theo regex dấu tiếng Việt, loại trừ tên riêng/preset); `lang` đổi; trạng thái chỉnh sửa/zoom/selection giữ nguyên | Có | H |
 | TC-E2E-003 | **Tooltip hiển thị ở cả 2 ngôn ngữ** | Lặp qua toàn bộ tool trong `toolRegistry` (Basic, Curve, HSL, Grading, Mask, Heal, Crop, Smooth, Export…): hover 500ms → tooltip. Làm ở vi, rồi đổi en và lặp lại. | Mỗi tool hiện tooltip có tiêu đề + mô tả (+ phím tắt + liên kết "Xem hướng dẫn"); tooltip không bị cắt khỏi cửa sổ, không che slider đang kéo; tắt khi rời; mở được bằng focus bàn phím | Có | H |
 | TC-E2E-004 | **Sổ hướng dẫn** | Mở bằng F1 / menu Trợ giúp / nút "?" trên tooltip → nhảy đúng mục; tìm "tuong phan" (không dấu); chuyển en; liên kết mục lục | Mở đúng anchor; tìm được; offline (không cần mạng); nội dung đúng ngôn ngữ | Có | H |
-| TC-E2E-005 | **Batch 200 ảnh** | 1) Mở folder 200 ảnh. 2) Chọn tất cả, copy settings từ ảnh #1 (preset Tone kem), dán/sync. 3) Export tất cả JPEG 2048px. 4) Theo dõi RAM, thanh tiến trình, hủy giữa chừng rồi chạy lại. | Hoàn tất 200/200; thumbnail không treo UI (frame > 30fps khi cuộn); peak RAM < 3GB (đặt ngân sách theo `06`); hủy < 2s, file dở được dọn; không lỗi; thời gian trong ngân sách | Có | H |
+| TC-E2E-005 | **Batch 200 ảnh** | 1) Mở folder 200 ảnh (`BATCH-200`). 2) Chọn tất cả, copy settings từ ảnh #1 (preset Tone kem), dán/sync, thử **hoàn tác lô** rồi sync lại. 3) Export tất cả JPEG 2048px. 4) Theo dõi RAM, thanh tiến trình, **tạm dừng/tiếp tục**, hủy giữa chừng rồi chạy lại. | Hoàn tất 200/200; đồng bộ & hoàn tác lô < 3 s; thumbnail không treo UI (frame ≥ 30fps khi cuộn); peak RAM ≤ 2,5 GB (xuất 100×24MP theo `06`); tạm dừng/hủy ≤ 2s, file dở được dọn; không lỗi; thời gian trong ngân sách | Có | H |
 | TC-E2E-006 | **Crash recovery** | 1) Chỉnh 5 ảnh (chưa lưu thủ công). 2) Kill process app giữa lúc kéo slider. 3) Mở lại. | Hộp thoại "Khôi phục phiên"; edit gần nhất (<= 1s trước crash) còn lại; sidecar không hỏng; crash report hỏi opt-in (mặc định không gửi), nếu đồng ý payload không có đường dẫn cá nhân | Có | H |
 | TC-E2E-007 | **Crash recovery khi export** | Kill khi đang export | File JPEG dở không bị để lại như file hợp lệ (ghi tmp+rename); mở lại cho phép "Tiếp tục export" | Có | M |
 | TC-E2E-008 | **Non-destructive & Undo** | Chỉnh nhiều bước, Undo ×N, Redo ×N, đóng/mở lại, "Về ảnh gốc" | Trạng thái đúng; hash RAW không đổi | Có | H |
@@ -40,7 +40,7 @@
 | TC-E2E-017 | **Định dạng**: mở lần lượt RAF/ARW/CR3/NEF/DNG/JPEG/TIFF/PNG/HEIC/WebP | Hiển thị đúng; ảnh không hỗ trợ báo lỗi thân thiện (vi/en) | Có | H |
 | TC-E2E-018 | **Đường dẫn Unicode** `D:\Ảnh cưới\Chị Hạnh & Anh Minh\IMG 001.RAF` | Mở, chỉnh, export | Có | H |
 | TC-E2E-019 | **Cài đặt/Preferences**: đổi đơn vị, thư mục cache, xóa cache, telemetry opt-in/out | Hiệu lực & lưu | Có | M |
-| TC-E2E-020 | **Onboarding lần đầu**: tour 3 bước, ảnh mẫu đi kèm, bỏ qua được | Hiển thị; không bắt buộc mạng | Có | M |
+| TC-E2E-020 | **Onboarding lần đầu**: wizard 4 bước + tour 6 bước (DEC-103, CHG-0067), ảnh mẫu đi kèm, bỏ qua được | Hiển thị ≤ 1 s; không bắt buộc mạng | Có | M |
 | TC-E2E-021 | **A11y scan** (axe) mọi màn hình chính trong vi & en | 0 vi phạm serious/critical | Có | H |
 | TC-E2E-022 | **So sánh trước/sau (before/after)**, split view, phím `\` | Đúng | Có | M |
 | TC-E2E-023 | **Soak 4h**: chỉnh ngẫu nhiên (script) trên 50 ảnh | RAM tăng < 10% so với 30 phút đầu; không crash | Có (weekly) | H |
@@ -173,3 +173,37 @@ Giá trị cốt lõi → E2E: nhẹ (005, 023, perf `06`); dễ dùng (001, 003
 
 ### B9. Rủi ro UAT
 Tester bỏ giữa chừng (dự phòng +30% tuyển), thiên lệch (chủ yếu người dùng LR), máy cấu hình đa dạng ít, ảnh khách hàng nhạy cảm (khuyến cáo dùng ảnh có release), bất đồng thẩm mỹ cá nhân (phân tích theo nhóm thể loại).
+
+---
+
+## Phần C — Danh mục TC E2E bổ sung theo Spec
+
+### C1. SPEC-U06 — Sổ hướng dẫn (CHG-0066)
+- `TC-E2E-GUIDE-001`: Mở mọi `guide_anchor` trong `locales/*.json` qua `help:open-guide` / `guide://` → ngăn mở, cuộn và focus đúng heading (AC-U06-03).
+- `TC-E2E-GUIDE-002`: UI en mở tệp thiếu bản dịch → hiện bản vi kèm `lang="vi"` và nhãn "Not translated yet"; anchor hỏng → trang chủ + thông báo (AC-U06-04).
+- `TC-E2E-GUIDE-003`: Tìm kiếm trong ngăn (`↓/↑`, `Enter`, `Esc`), `aria-live` thông báo số kết quả (AC-U06-06).
+- `TC-E2E-GUIDE-004`: Đổi ngôn ngữ UI khi đang đọc guide → giữ tệp, anchor gần nhất, tỉ lệ cuộn, lịch sử và chạy lại truy vấn tìm kiếm (AC-U06-07).
+- `TC-E2E-GUIDE-005`: Ngăn guide ở 1920 px (đứng cạnh panel phải, kéo slider được) vs 1366×768 (phủ panel phải `inert`, vùng làm việc ≥ 480 px), kéo độ rộng nhớ sau khởi động lại, phím `1` trong ngăn không gắn sao (AC-U06-08).
+- `TC-E2E-GUIDE-006`: Bấm "Dùng thử" `[[try:...]]` → chuyển module Chỉnh sửa, focus & làm nổi bật control 2 s; đóng ngăn nếu đang phủ; vô hiệu khi ẩn theo chế độ hoặc chưa mở ảnh (AC-U06-09).
+- `TC-E2E-GUIDE-007`: Bấm "Áp dụng" trên thẻ công thức → 1 bước History (`common.guide.recipe.<id>`), toast có nút Hoàn tác, `Ctrl+Z` khôi phục (AC-U06-10).
+- `TC-E2E-GUIDE-008`: A11y (axe + NVDA + zoom 200 %, CLS = 0) trên trang có ảnh và bảng (AC-U06-11).
+
+### C2. SPEC-U07 — Onboarding (CHG-0067)
+- `TC-E2E-ONB-001`: Mở app lần đầu bằng đối số tệp (`app://open-paths`) → mở ảnh ngay + thanh mời "Thiết lập nhanh" không chặn (AC-U07-02).
+- `TC-E2E-ONB-002`: Usability người mới (n ≥ 5) hoàn tất wizard 4 bước trung vị ≤ 60 s (AC-U07-03).
+- `TC-E2E-ONB-003`: Đổi ngôn ngữ trong bước 1 wizard (OS tiếng Anh → `vi` chọn sẵn, gợi ý thẻ English → chọn English đổi ≤ 200 ms không reload) (AC-U07-05).
+- `TC-E2E-ONB-004`: Trợ giúp › "Xem lại hướng dẫn nhanh" (Thiết lập lại / Bắt đầu tour / Bật lại gợi ý) và nút "Bật lại gợi ý" trong Cài đặt U09 (AC-U07-10).
+- `TC-E2E-ONB-005`: Chạy đủ tour 6 bước trên ảnh mẫu sao chép vào thư mục dữ liệu, tự chuyển sau nhả chuột, "Bỏ qua bước"/"Thoát tour", usability trung vị ≤ 3 phút (AC-U07-11).
+- `TC-E2E-ONB-006`: Lớp phủ tour ở 1366×768 và 1920×1080 @200 % DPI không che mục tiêu, mục tiêu bấm được, tương phản viền ≥ 3:1 (AC-U07-13).
+- `TC-E2E-ONB-007`: Wizard/tour/coach mark điều khiển hoàn toàn bằng bàn phím + NVDA + axe 0 vi phạm nghiêm trọng (AC-U07-15).
+- `TC-E2E-ONB-008`: Hoàn tất wizard + tour qua proxy ghi mạng: 0 kết nối mạng, 0 đường dẫn người dùng trong log (AC-U07-16).
+
+### C3. SPEC-U08 — Hàng loạt & hàng đợi (CHG-0065)
+- `TC-E2E-BAT-001`: Hộp xác nhận khi đồng bộ nhóm `liquify` (Hủy giữ nguyên; Đồng ý áp ảnh 1 mặt và báo ảnh bỏ qua) (AC-U08-06).
+- `TC-E2E-BAT-002`: Đổi ảnh chủ trong tập chọn 20 ảnh bằng `Alt+Click`/phím mà không mất lựa chọn, viền nổi bật + NVDA đọc "ảnh chủ" (AC-U08-08).
+- `TC-E2E-BAT-003`: Ở v1 (cờ `batch-face-group` tắt), không có mục "Nhóm theo người" trong menu/panel và các tính năng U08 khác chạy bình thường (AC-U08-09).
+- `TC-E2E-BAT-004`: *(Hoãn v1.x)* Luồng đồng ý nhóm theo người (Từ chối không tạo dữ liệu; Đồng ý chạy hoàn toàn offline) (AC-U08-10).
+- `TC-E2E-BAT-005`: Hàng đợi SCR-07: xếp 3 lô xuất + 1 đồng bộ (đồng bộ chạy ngay), đổi thứ tự job `queued`, thanh trạng thái hiển thị số job (AC-U08-15).
+- `TC-E2E-BAT-006`: Khôi phục hàng đợi sau crash: mở lại hiện hộp "Còn N tác vụ chưa xong", không tự chạy; Tiếp tục xuất nốt phần còn lại giữ đúng `{seq}` (AC-U08-17).
+- `TC-E2E-BAT-007`: Điều hướng bàn phím + NVDA + axe (vi/en) cho chép/dán/đồng bộ và hàng đợi (AC-U08-19).
+- `TC-E2E-BAT-008`: Luồng khớp phơi sáng/WB (`batch_match`) trên UI kèm báo cáo `skipped[]` và nút Hoàn tác lô (AC-U08-22).

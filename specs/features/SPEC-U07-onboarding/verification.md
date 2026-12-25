@@ -16,10 +16,10 @@ date:
 | AC-U07-03 | REQ-U07-04 | TC-PERF-ONB-001, TC-E2E-ONB-002 | Chưa chạy | |
 | AC-U07-04 | REQ-U07-05 | TC-UNIT-ONB-002, TC-E2E-020 | Chưa chạy | |
 | AC-U07-05 | REQ-U07-06, -07 | TC-UNIT-ONB-003, TC-E2E-ONB-003 | Chưa chạy | |
-| AC-U07-06 | REQ-U07-08 | TC-UNIT-ONB-004 | Chưa chạy | |
-| AC-U07-07 | REQ-U07-09, -11 | TC-UNIT-ONB-005, TC-INT-ONB-001 | Chưa chạy | |
+| AC-U07-06 | REQ-U07-08 | TC-UNIT-ONB-004 | Đạt | TC-UNIT-ONB-004: chọn tối đa 3 thể loại, hợp nhất luân phiên tối đa 6 hồ sơ và đối chiếu hợp đồng. |
+| AC-U07-07 | REQ-U07-09, -11 | TC-UNIT-ONB-005, TC-INT-ONB-001 | Một phần (GPU thật chưa chạy) | TC-UNIT-ONB-005: phân loại GPU và runtime AI bằng dữ liệu mô phỏng. |
 | AC-U07-08 | REQ-U07-10 | TC-UNIT-ONB-006, TC-E2E-012 | Chưa chạy | |
-| AC-U07-09 | REQ-U07-12 | TC-UNIT-ONB-007 | Chưa chạy | |
+| AC-U07-09 | REQ-U07-12 | TC-UNIT-ONB-007 | Đạt (unit) | TC-UNIT-ONB-007: gợi ý chế độ, lưu và khôi phục trình độ, thử lại khi lưu lỗi. |
 | AC-U07-10 | REQ-U07-14 | TC-E2E-ONB-004 | Chưa chạy | |
 | AC-U07-11 | REQ-U07-15, -16, -24 | TC-E2E-020, TC-E2E-ONB-005, TC-UNIT-ONB-008 | Chưa chạy | |
 | AC-U07-12 | REQ-U07-17 | TC-UNIT-ONB-008, TC-E2E-016 | Chưa chạy | |
@@ -27,9 +27,11 @@ date:
 | AC-U07-14 | REQ-U07-19, -20 | TC-UNIT-ONB-009 | Chưa chạy | |
 | AC-U07-15 | REQ-U07-21, -22 | TC-E2E-ONB-007, TC-E2E-021, TC-UNIT-ONB-010 | Chưa chạy | |
 | AC-U07-16 | REQ-U07-23 | TC-E2E-016, TC-E2E-ONB-008 | Chưa chạy | |
-| AC-U07-17 | REQ-U07-24, -25 | TC-UNIT-ONB-011, TC-PERF-ONB-002 | Chưa chạy | |
+| AC-U07-17 | REQ-U07-24, -25 | TC-UNIT-ONB-011, TC-PERF-ONB-002 | Một phần (PERF chưa chạy) | `cargo test -p literaw-app --test onboarding`: TC-UNIT-ONB-011 pass |
 
-**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-ONB-001…011, TC-INT-ONB-001, TC-E2E-ONB-001…008, TC-PERF-ONB-001…002; cập nhật mô tả TC-E2E-020 ("tour 6 bước", Q-U07-01).
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-ONB-001…011, TC-INT-ONB-001, TC-E2E-ONB-001…008, TC-PERF-ONB-001…002; cập nhật mô tả TC-E2E-020 ("tour 6 bước", DEC-103).
+
+T-U07-01 (2026-12-25): 7/7 test trong `crates/literaw-app/tests/onboarding.rs` pass, gồm TC-INT-ONB-001 (chỉ phần state + samples; phần GPU self-test thuộc T-U07-02) và TC-UNIT-ONB-011.
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
@@ -53,7 +55,10 @@ date:
 - [ ] Điều 1, 2, 3, 5, 6, 9, 11, 12.1
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-U07-01…08 (spec §9).
+- Q-U07-01…08 đã chốt ở CHG-0067 (spec §9).
+- [ ] Ảnh mẫu: nguồn, CC0, model release đã ký (T-U07-12, cần người).
+- [ ] Kích thước bộ cài khi có ảnh mẫu, so với cổng DEC-125 (T-U07-12).
+- [ ] Self-test không chạy ở safe mode, kiểm trên bản có T-F06-08.
 
 ## 7. Ký duyệt
 QA: ___  UX Lead: ___  Tech Lead: ___  PM: ___  Legal (ảnh mẫu): ___

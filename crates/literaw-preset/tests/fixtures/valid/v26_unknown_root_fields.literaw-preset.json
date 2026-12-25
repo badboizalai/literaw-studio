@@ -1,0 +1,29 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "future_flag": true,
+  "groups": [
+    "tone"
+  ],
+  "id": "v26_unknown_root_fields",
+  "name": {
+    "vi": "Preset v26_unknown_root_fields"
+  },
+  "params": {
+    "tone": {
+      "contrast": 5
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "vendor_meta": {
+    "author_id": 42,
+    "nested": [
+      1,
+      2,
+      3
+    ]
+  },
+  "version": "1.0.0",
+  "x_custom_note": "keep me unchanged"
+}

@@ -56,7 +56,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **DoD:**
   - [ ] DoD chung
   - [ ] `gen-contracts` + `git diff --exit-code` xanh
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #339)
 
 ## T-U02-05 — `ThumbnailService`: hàng đợi ưu tiên, dedupe, hủy, nguồn ảnh nhúng
 - **Refs:** REQ-U02-04, REQ-U02-05, REQ-U02-06, REQ-U02-21, AC-U02-03, AC-U02-04, AC-U02-17, IMP-IO-005
@@ -112,8 +112,8 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIB-006 (proptest chuỗi thao tác ngẫu nhiên → undo hết = trạng thái đầu)
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #389, #424)
 
 ## T-U02-10 — Thao tác tệp: xóa qua Thùng rác, đổi tên, di chuyển kèm sidecar
 - **Refs:** REQ-U02-19, REQ-U02-20, AC-U02-16, FR-018, BR-001
@@ -123,9 +123,9 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Routing:** model=opus · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-LIB-005, TC-INT-IO-003 (tệp gốc không bị sửa)
 - **DoD:**
-  - [ ] DoD chung
-  - [ ] `cargo deny check` xanh sau khi thêm crate (chỉ khi DEC duyệt)
-- **Trạng thái:** Todo
+  - [x] DoD chung
+  - [x] `cargo deny check` xanh sau khi thêm crate (chỉ khi DEC duyệt)
+- **Trạng thái:** Done (PR #399)
 
 ## T-U02-11 — Đọc XMP Lightroom (rating/label) chỉ-đọc
 - **Refs:** REQ-U02-14, AC-U02-11, FR-013
@@ -136,8 +136,8 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Test trước:** TC-INT-IO-015
 - **DoD:**
   - [ ] DoD chung
-  - [ ] Không ghi `.xmp`
-- **Trạng thái:** Todo
+  - [x] Không ghi `.xmp`
+- **Trạng thái:** Done (PR #374)
 
 ## T-U02-12 — Lưới ảo hóa + badge + chọn nhiều + bàn phím
 - **Refs:** REQ-U02-10, REQ-U02-11, REQ-U02-29, AC-U02-08, AC-U02-24, IMP-UI-005
@@ -182,7 +182,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Test trước:** TC-INT-IO-004, TC-INT-IO-006, TC-INT-LIB-007, TC-E2E-LIB-006
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #378)
 
 ## T-U02-16 — Thumbnail "đã chỉnh" qua P11 (ưu tiên 4)
 - **Refs:** REQ-U02-25, AC-U02-20, FR-012

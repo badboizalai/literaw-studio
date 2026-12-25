@@ -180,8 +180,8 @@ CREATE TABLE kv (k TEXT PRIMARY KEY, v TEXT);
 
 ### 6.2 Kho cục bộ không phải cache (CHG-008, DEC-114)
 Hai kho dưới đây **không phải cache**: không bị "Xóa cache", không bị dọn LRU, không tính vào giới hạn cache; **không** vào sidecar/preset/xuất/log/mạng.
-- `%LOCALAPPDATA%\LiteRAW\queue\queue.json` — `JobQueue` bền (DEC-110); schema `SPEC-U08/contracts/queue.schema.json` (có `schemaVersion` riêng); ghi nguyên tử; chỉ `imageId` + đường dẫn đích người dùng chọn + bản chụp tham số (sparse); **không** embedding/ảnh. Bản mới hơn ⇒ không chạy, hỏi người dùng; hỏng ⇒ đổi tên `.corrupt-<ts>`, hàng đợi rỗng, thông báo.
-- `%LOCALAPPDATA%\LiteRAW\faces\faces.db` — SQLite, nội dung mã hóa DPAPI (phạm vi người dùng Windows): embedding, ảnh cắt, nhãn nhóm người, đồng ý theo thư mục (DEC-108). Chỉ tạo khi cờ `batch-face-group` bật; gỡ thư mục khỏi thư viện ⇒ xóa dữ liệu thư mục đó (`face_data_delete`).
+- `%LOCALAPPDATA%\LiteRAW\queue\queue.json` — `JobQueue` bền (DEC-110, CHG-0065); chỉ lưu job `export.batch` chưa xong; schema `SPEC-U08/contracts/queue.schema.json` (dùng `schema_version` riêng, thêm `seq` mỗi mục để giữ `{seq}` sau crash); ghi nguyên tử; chỉ `imageId` + đường dẫn đích người dùng chọn + bản chụp tham số (sparse); **không** embedding/ảnh. Bản mới hơn ⇒ không chạy, hỏi người dùng; hỏng ⇒ đổi tên `.corrupt-<ts>`, hàng đợi rỗng, thông báo.
+- `%LOCALAPPDATA%\LiteRAW\faces\faces.db` *(hoãn v1.x — không tạo ở v1, CHG-0065)* — SQLite, nội dung mã hóa DPAPI (phạm vi người dùng Windows): embedding, ảnh cắt, nhãn nhóm người, đồng ý theo thư mục (DEC-108). Chỉ tạo khi cờ `batch-face-group` bật; gỡ thư mục khỏi thư viện ⇒ xóa dữ liệu thư mục đó (`face_data_delete`).
 
 ## 7. Settings (schema v2 — CHG-009, DEC-111)
 `%APPDATA%/LiteRAW/settings.json`. **SPEC-U09 sở hữu tệp**; mỗi khối có chủ (`x-owner` trong `SPEC-U09/contracts/settings.schema.json`; nguồn sự thật Rust `settings_types.rs` + `schemars`, DEC-012). Spec chủ đổi khối ⇒ sửa schema qua CHG; chỉ ghi qua `settings_set`.
@@ -212,7 +212,7 @@ Hai kho dưới đây **không phải cache**: không bị "Xóa cache", không 
 | `cache` | U09 | mới: `thumbs_max_gb` 1–50 (2), `ai_max_mb` 512–20480 (2048) (DEC-114) |
 | `paths` | U09 | `export_default`, `cache_dir`, `models_dir`, `presets_dir`, `logs_dir`, `sidecar_fallback`; **bỏ** `cache_max_gb` |
 | `color` | P04 | **bỏ** `work_space` (không gian làm việc cố định linear Rec.2020, DEC-019) |
-| `export`, `privacy`, `updates`, `logging`, `retouch`, `context`, `batch` | P12, D06, D03, F06, R06, L04, U08 | `batch`: `copy_groups_last`, `face_group_enabled`, `queue_max_concurrent_exports = 1` (CHG-008) |
+| `export`, `privacy`, `updates`, `logging`, `retouch`, `context`, `batch` | P12, D06, D03, F06, R06, L04, U08 | `batch`: `copy_groups_last`, `face_group_enabled`, `queue_max_concurrent_exports = 1` (CHG-008; ở v1 hai khóa `face_group_enabled` và `queue_max_concurrent_exports` không dùng — nhóm theo người hoãn v1.x và số job xuất đồng thời cố định = 1, CHG-0065) |
 | `shortcuts` | U09 | `preset` (literaw\|lightroom), `overrides{actionId: keys[]}`; `[]` = gỡ phím (DEC-113) |
 
 - Trường lỗi/ngoài khoảng → default **riêng trường** + log `warn` path (không giá trị chứa đường dẫn); tệp hỏng → `.corrupt-<ts>` + default; ghi nguyên tử (tạm + fsync + rename); áp ngay, không nút Lưu. License lưu riêng `license.lic` (07).

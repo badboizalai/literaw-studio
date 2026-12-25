@@ -49,6 +49,11 @@ jobs:
             corpus: fuzz/corpus/apply_ops
             seeds: fuzz/seeds/apply_ops
             pr: false
+          - target: preset_parse # SPEC-L01 TC-UNIT-PRESET-020
+            dir: fuzz
+            corpus: corpus/preset_parse
+            seeds: ../crates/literaw-preset/tests/fixtures/valid ../crates/literaw-preset/tests/fixtures/invalid
+            pr: false
     steps:
       - uses: actions/checkout@v7
         with:

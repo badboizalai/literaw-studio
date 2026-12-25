@@ -15,6 +15,7 @@ pub mod download;
 pub mod face;
 #[cfg(any(test, feature = "fault-injection"))]
 pub mod fault;
+pub mod parsing;
 pub mod pool;
 pub mod provider;
 pub mod registry;

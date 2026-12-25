@@ -149,7 +149,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-INT-OPT-001
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** In Progress (PR #365: LENS-SET 140 RAW CC0 / 7 nhóm, script tải, test `#[ignore]`, job nightly đã xong; **AC-P10-02 chưa đạt**: đúng 38/105 = 36 %, sai 0/139; RAW không dùng git-lfs mà tải theo sha256; phần sửa ở `literaw-raw` + `matcher.rs` ngoài `Files`, xem verification.md)
+- **Trạng thái:** Done (PR #365 + PR #393: LENS-SET 140 RAW CC0 / 7 nhóm, script tải, test `#[ignore]`, job nightly; AC-P10-02 đạt theo CHG-0061 Approved: có tên 82/84 = 97,6 %, chỉ có mã số 21, toàn bộ 82/105 = 78,1 %, sai 0/139; cột `has_name` chốt tay trong `lens_set.csv`; RAW tải theo sha256; xem verification.md)
 
 ## T-P10-15 — Golden SYN-GRID/SYN-CA + preview vs export
 - **Refs:** REQ-P10-06, REQ-P10-17, AC-P10-04, AC-P10-07
@@ -179,7 +179,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** `pnpm i18n:check` xanh + `cargo run -q -p speclint -- check specs docs` xanh
 - **DoD:** DoD chung; Legal ký ghi công; ADR (Opus review) và CHG gửi duyệt.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #392: key vi/en, tooltip, ADR-015 (đề xuất), CHG-0059/0060 (Review); chờ Legal ký ghi công V-P10-Q03 và Tech Lead duyệt CHG)
 
 ## T-P10-18 — Spike S-P10-1: xác minh hộp đen chuẩn hóa bán kính `R_n`/`R_n_vig` trên 5 ống kính thật
 - **Refs:** REQ-P10-03, REQ-P10-07, plan §2.2, §2.6, §6, DEC-057

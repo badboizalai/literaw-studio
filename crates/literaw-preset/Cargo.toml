@@ -8,7 +8,30 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+blake3 = "1"
+icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
+literaw-core = { workspace = true }
 literaw-io = { workspace = true }
+schemars = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+specta = { workspace = true }
+thiserror = { workspace = true }
+trash = "5"
+
+[[bench]]
+name = "resolve"
+harness = false
+
+[[bench]]
+name = "search"
+harness = false
+
+[dev-dependencies]
+criterion = "0.8"
+jsonschema = "0.66.1"
+proptest = "1"
+tempfile = "3"
 
 [lints]
 workspace = true

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "assets": {
+    "lut": {
+      "file": "luts/classic_chrome.cube",
+      "input_space": "scene_log_literaw",
+      "license": "MIT",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  },
+  "category": "film",
+  "groups": [
+    "look"
+  ],
+  "id": "v07_look_film_sim",
+  "name": {
+    "vi": "Preset v07_look_film_sim"
+  },
+  "params": {
+    "look": {
+      "amount": 100,
+      "film_sim": "classic_chrome"
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

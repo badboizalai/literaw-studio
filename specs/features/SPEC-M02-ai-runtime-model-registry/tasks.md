@@ -144,7 +144,7 @@ flowchart LR
 ## T-M02-13 — i18n vi/en + tooltip + mục sổ hướng dẫn "AI & quyền riêng tư"
 - **Refs:** spec §6, Constitution 5–6, DEC-007, DEC-010, DEC-011
 - **Depends:** T-M02-03
-- **Files:** `locales/vi.json`, `locales/en.json`, `docs/05-ux/user-guide/vi/13-ai-va-quyen-rieng-tu.md`, `docs/05-ux/user-guide/en/13-ai-and-privacy.md`
+- **Files:** `locales/vi.json`, `locales/en.json`, `docs/05-ux/user-guide/vi/13-ai-va-quyen-rieng-tu.md`, `docs/05-ux/user-guide/en/13-ai-va-quyen-rieng-tu.md`
 - **Mô tả:** Thêm key §6 (vi chuẩn, en cùng PR), tooltip ngắn ≤ 80 ký tự; guide anchors.
 - **Routing:** model=haiku · effort=low · agent=i18n-translator; Opus review thuật ngữ
 - **Test trước:** `pnpm i18n:check` (TC-UNIT-I18N hiện có) phải fail trước khi thêm key

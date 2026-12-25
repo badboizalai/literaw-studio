@@ -35,6 +35,7 @@ fn low_memory_and_cpu_fallback_each_emitted_once() {
                 DegradeEvent::LowMemory => DegradeReason::LowMemory,
                 DegradeEvent::CpuFallback => DegradeReason::CpuFallback,
             },
+            path: None,
         })
         .collect();
     let reasons: Vec<_> = emitted.iter().map(|d| d.reason).collect();

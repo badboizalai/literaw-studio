@@ -255,3 +255,26 @@ Nguồn chi tiết: `verification.md` của spec tương ứng (cột "Spec").
 - TC-INT-TONE-002: tone + presence (G2), preview L2 (upsampled) vs export L0 (downsampled): ΔE00 p95 ≤ 1.0; texture kiểm ở 1:1 (AC-P05-09, REQ-P05-12..14).
 - TC-INT-TONE-003: AUTO-SET trên SYN-EXP: |ℓ_key| ≤ 0.5 EV; ≥ 80 % ảnh thủ công cải thiện; deterministic; ≤ 20 ms; thủ công, mức M (AC-P05-13, REQ-P05-19).
 - TC-INT-TONE-004: parity GPU vs CPU trên G1+G2+G6 (WB, exposure, tone, presence, vibsat) với dgpu/igpu/software: ΔE00 mean ≤ 0.1, p95 ≤ 0.5, max ≤ 1.0, NaN/Inf = 0 (AC-P05-14, REQ-P05-20/-21).
+
+## 11. Danh mục TC SPEC-P06 (CHG-0064)
+- `TC-INT-CRV-001`: N09 trung tính bị bỏ qua (`skipped`, key output = key input, Mega-Pass tắt `HAS_CURVE` giữ nguyên bit); cache key theo nội dung LUT (`A→B→A` trúng cache; đổi `splits` khi `parametric = 0` giữ nguyên khóa) (AC-P06-08, REQ-P06-10).
+
+## 12. Danh mục TC SPEC-U07 (CHG-0067)
+- `TC-INT-ONB-001`: `app_gpu_selftest` trên máy thật Tier B (≤ 2 s, trả `tier` khớp `gpu_list_adapters` NFR-025), `onboarding_get_state`/`onboarding_set_state` ghi nguyên tử + khôi phục `.corrupt-<ts>`, `samples_list`/`samples_open` sao chép idempotent có kiểm SHA-256 (AC-U07-07, REQ-U07-09/-11).
+
+## 13. Danh mục TC SPEC-U08 (CHG-0065)
+- `TC-INT-BAT-001`: `batch_copy` + `batch_paste` nhóm mặc định và nhóm `masks` (giữ mask cọ ảnh đích, lọc mask cọ nguồn, nhớ lựa chọn lần sau) (AC-U08-01).
+- `TC-INT-BAT-002`: Dán 10 ảnh có 1 sidecar chỉ đọc và 1 sidecar `schema_version` mới hơn → 8 ảnh đổi với 1 entry `common.history.paste_settings` cùng `batchId`, 2 ảnh vào `skipped[]`, hash ảnh gốc không đổi, ảnh đang mở cập nhật preview ≤ 100 ms (AC-U08-02).
+- `TC-INT-BAT-003`: `batch_undo` lô 200 ảnh khi ảnh #7 đã chỉnh tiếp → 199 ảnh về tham số trước lô (< 3 s), ảnh #7 giữ nguyên và báo `edited_after_batch` (AC-U08-04).
+- `TC-INT-BAT-004`: Đồng bộ nhóm `retouch` qua `GuardrailEngine::limit(LimitSource::Sync, …)` theo ngữ cảnh ảnh đích → kẹp đúng trần, `SyncReport.limited` liệt kê ảnh bị kẹp (AC-U08-05).
+- `TC-INT-BAT-005`: Đồng bộ có `liquify` khi ảnh chủ 1 mặt và 6 ảnh đích (4 ảnh 1 mặt, 1 không mặt, 1 ba mặt) → đòi `liquifyConfirmed=true`; áp đúng 4 ảnh 1 mặt, bỏ nhóm `liquify` với `no_face`/`ambiguous_face` cho 2 ảnh còn lại mà vẫn áp nhóm khác (AC-U08-06).
+- `TC-INT-BAT-006`: Tự đồng bộ (`batch_auto_sync_set`/`get`) trên 50 ảnh: debounce 300 ms, lan giá trị tuyệt đối, không lan Undo/crop/mask/heal/retouch/liquify, tự tắt khi chọn ≤ 1 ảnh hoặc đổi thư mục (AC-U08-07).
+- `TC-INT-BAT-007`: *(Hoãn v1.x)* Đồng ý nhóm theo người (`face_consent_*`), lưu mã hóa DPAPI trong `faces.db`, 0 vector/ảnh cắt trong sidecar/xuất/log/chẩn đoán (AC-U08-10).
+- `TC-INT-BAT-008`: *(Hoãn v1.x)* `face_data_delete` ≤ 2 s xóa sạch dữ liệu thư mục trong `faces.db`, giữ thiết lập đã áp (AC-U08-11).
+- `TC-INT-BAT-009`: *(Hoãn v1.x)* Gom cụm `FACE-GROUP-300` tất định giữa CPU/GPU, BCubed F1 ≥ 0,90, chênh theo Monk ≤ 0,05 (AC-U08-12).
+- `TC-INT-BAT-010`: Đồng bộ `retouch` với hệ số Amount 0–150 % qua `limit()` cho nhiều tập ảnh rồi xuất (AC-U08-14).
+- `TC-INT-BAT-011`: `exp_pause` (≤ 2 s, xóa `.tmp`, phát `job://paused{reason:'user'}`), `exp_resume` (làm lại ảnh dở), `exp_cancel` (≤ 2 s / p95 ≤ 200 ms, tóm tắt `k/N`) (AC-U08-16).
+- `TC-INT-BAT-012`: Bền vững `queue.json` (`schema_version`, `seq`, bản chụp tham số trong core): kill khi đang xuất → mở lại không tự chạy, Tiếp tục xuất nốt phần còn lại theo bản chụp cũ và giữ nguyên `{seq}` (AC-U08-17).
+- `TC-INT-BAT-013`: Kiểm tra log và gói chẩn đoán U08 với đường dẫn Unicode: 0 đường dẫn đầy đủ, tên tệp nguồn hay tên nhóm người (AC-U08-20).
+- `TC-INT-BAT-014`: `batch_match` trên `BATCH-MATCH-20` (đường CPU): |Δmean L\*| ≤ 2, trung tính ≤ ΔE00 2, 1 entry History `paste_settings` cùng `batchId`, bit-identical giữa 1/8 luồng và có/không GPU (AC-U08-21).
+- `TC-INT-BAT-015`: `batch_match` với ảnh cháy > 40 %, |ΔEV| > 3, đơn sắc không trung tính → vào `skipped[]` (`clipped`/`extreme`/`no_neutral`, không đổi sidecar); tham chiếu cháy > 40 % → `job://failed{E_INVALID_ARG}` trước khi ghi ảnh nào; `batch_undo` khôi phục < 3 s (AC-U08-22).

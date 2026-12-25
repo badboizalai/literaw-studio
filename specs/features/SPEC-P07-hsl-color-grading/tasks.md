@@ -89,7 +89,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-HSL-001 (phần N12)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #369)
 
 ## T-P07-09 — WGSL `grading.wgsl` trong Mega-Pass + parity + banding gradient
 - **Refs:** REQ-P07-14, REQ-P07-17, AC-P07-10, AC-P07-13
@@ -99,7 +99,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-004 (đủ chuỗi curve+HSL+grading), TC-GOLD-CG-001 (banding)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #382)
 
 ## T-P07-10 — IPC `dev_color_sample` (đọc cache N08 + N09 CPU, map view→source)
 - **Refs:** REQ-P07-10, AC-P07-07
@@ -129,7 +129,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-HSL-005 (Amount 50/200; wheel (30°,10)→(190°,8) ⇒ (77,8°; 1,85))
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #366)
 
 ## T-P07-13 — Golden: HSL sweep (G1), da DEC-037 (G3), preset R40 VN/CN, `skin_shift`
 - **Refs:** AC-P07-06, AC-P07-13, plan §2.12
@@ -139,7 +139,7 @@ status: Active
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** TC-GOLD-HSL-001, TC-GOLD-HSL-002, TC-GOLD-CG-002
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #401)
 
 ## T-P07-14 — Benchmark Tier A/B/C + e2e slider HSL/wheel → frame
 - **Refs:** REQ-P07-18, AC-P07-14
@@ -149,7 +149,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-PERF-HSL-001
 - **DoD:** DoD chung + benchmark trong budget.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #414) — bench + e2e đã thêm; số liệu llvmpipe vượt budget, cần đo Tier B (xem verification.md)
 
 ## T-P07-15 — i18n + tooltip + guide (`edit.hsl.tat`, `edit.grading.link_preview`) + Spike S-P07-1
 - **Refs:** spec §6, Q-P07-04, Q-P07-05
@@ -159,7 +159,7 @@ status: Active
 - **Routing:** model=opus · effort=high · agent=spec-writer + i18n-translator (Imaging/Trend Curator duyệt)
 - **Test trước:** `pnpm i18n:check` (đủ 4 trường vi/en cho `edit.hsl.tat`, `edit.grading.link_preview`, anchor `#hsl`/`#color-grading`); kịch bản chấm spike `S-P07-1`
 - **DoD:** DoD chung + i18n vi+en + báo cáo spike.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #429)
 
 ## T-P07-16 — CHG đồng bộ hậu kỳ (danh mục TC `docs/08-qa`, đối chiếu `TC-UNIT-CURVE-010` DEC-037, hằng số từ spike nếu đổi) + Verification + RTM
 - **Refs:** Q-P07-01, Q-P07-04, Q-P07-06, mọi AC-P07-*

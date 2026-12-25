@@ -1,25 +1,12 @@
 {
-  "$comment": "SPEC-U09 — bộ phím 'Kiểu Lightroom' (DEC-113 đề xuất). Overlay lên SPEC-U01 contracts/shortcuts.default.json: chỉ liệt kê hành động có phím khác mặc định; hành động không có ở đây giữ phím mặc định. Chỉ dựa trên phím tắt công khai trong tài liệu người dùng (Hiến chương 9.3); tên hiển thị trong UI chờ Legal (Q-U09-04). keys theo KeyboardEvent.code. Kiểm xung đột bằng cùng luật REQ-U01-10 trong TC-UNIT-SET-006.",
-  "version": "0.1.0",
+  "$comment": "SPEC-U09 — bộ phím `lightroom` (DEC-113, chốt CHG-0053). Overlay lên SPEC-U01 contracts/shortcuts.default.json: chỉ liệt kê hành động có phím KHÁC mặc định; mọi hành động khác giữ phím mặc định (Ctrl+Shift+C/V/S, Ctrl+U, Z, Y, \\, J, P/X/U đã trùng sẵn). actionId phải có trong shortcuts.default.json. Chỉ dựa trên phím tắt công khai trong tài liệu người dùng (Hiến chương 9.3); nhãn UI trung tính, không dùng tên thương hiệu (Q-U09-04). keys theo KeyboardEvent.code. Bản sao trong mã: ui/src/lib/shell/registry/shortcuts.ts (LIGHTROOM_PRESET, so khớp ở TC-UNIT-SHELL-016).",
+  "version": "0.2.0",
   "base": "literaw",
   "actions": [
     {"actionId": "shell.module_library", "keys": ["KeyG"]},
     {"actionId": "shell.module_edit", "keys": ["KeyD"]},
-    {"actionId": "batch.copy", "keys": ["Ctrl+Shift+KeyC"]},
-    {"actionId": "batch.paste", "keys": ["Ctrl+Shift+KeyV"]},
-    {"actionId": "batch.sync", "keys": ["Ctrl+Shift+KeyS"]},
-    {"actionId": "batch.auto_sync_toggle", "keys": ["Ctrl+Alt+Shift+KeyA"]},
-    {"actionId": "edit.auto_tone", "keys": ["Ctrl+KeyU"]},
-    {"actionId": "view.zoom_toggle", "keys": ["KeyZ", "Space"]},
-    {"actionId": "view.compare_split", "keys": ["KeyY"]},
-    {"actionId": "view.peek_original", "keys": ["Backslash"]},
-    {"actionId": "view.clipping_toggle", "keys": ["KeyJ"]},
-    {"actionId": "export.open_dialog", "keys": ["Ctrl+Shift+KeyE"]},
-    {"actionId": "export.with_previous", "keys": ["Ctrl+Alt+Shift+KeyE"]},
-    {"actionId": "library.flag_pick", "keys": ["KeyP"]},
-    {"actionId": "library.flag_reject", "keys": ["KeyX"]},
-    {"actionId": "library.flag_none", "keys": ["KeyU"]},
-    {"actionId": "settings.open", "keys": ["Ctrl+Comma"]}
+    {"actionId": "batch.autosync.toggle", "keys": ["Ctrl+Alt+Shift+KeyA"]},
+    {"actionId": "file.export", "keys": ["Ctrl+Shift+KeyE"]}
   ],
   "reserved": ["Escape", "F1", "F6", "Shift+F6", "Alt+F4", "Ctrl+Alt+Delete", "Ctrl+Comma"]
 }

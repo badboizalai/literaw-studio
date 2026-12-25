@@ -237,11 +237,11 @@ Môi trường rà soát **không truy cập được GitHub GraphQL/REST API, H
 | 9 | Subject mask | MobileSAM / SAM2-tiny; U²-Net/MODNet (sau kiểm dataset) | Apache ✔ | Notice; ghi `models.lock.json` | Mask thủ công/brush |
 | 10 | Inpaint | LaMa big-lama hoặc MI-GAN (sau Legal duyệt dataset Places) | Apache ✔ / MIT ✔ | như trên | Clone/heal cổ điển (PatchMatch tự viết) |
 | 11 | Denoise AI | NAFNet-SIDD (tự convert ONNX từ repo MIT; **không** copy script GPL của darktable-ai) | MIT ✔ ; SIDD MIT ✔² | Notice | Denoise cổ điển (NLM/BM3D tự viết) |
-| 12 | UI | Tauri 2 (2.13.1) + tauri-specta `=2.0.0-rc.30` / specta `=2.0.0-rc.29` / specta-typescript `=0.0.16` + Svelte 5 + Vite + bits-ui + floating-ui + TanStack Virtual + Lucide (CHG-010) | MIT/Apache/ISC ✔ | Notice; ghim `=` cho bộ specta | — |
+| 12 | UI | Tauri 2 (2.13.1) + tauri-specta `=2.0.0-rc.30` / specta `=2.0.0-rc.29` / specta-typescript `=0.0.16` + Svelte 5 + Vite + bits-ui + floating-ui + TanStack Virtual + Lucide (CHG-010) + `tauri-plugin-dialog` 2.x (hộp chọn thư mục/tệp, T-U02-04) | MIT/Apache/ISC ✔ | Notice; ghim `=` cho bộ specta | — |
 | 13 | i18n | Paraglide JS 3.5.1 + `@inlang/plugin-icu1` 1.3.12 (vi/en; npm-pinned, không CDN, cấm `plugin-i18next`; CHG-010) | MIT ✔ | Notice | i18next |
 | 14 | Guide/search | markdown-it + DOMPurify + minisearch | MIT ✔ | Notice | flexsearch |
 | 15 | Font | Be Vietnam Pro + Inter | OFL-1.1 ✔ | Kèm OFL, không bán riêng | Noto Sans |
-| 16 | Storage | rusqlite, serde, serde_json, schemars, jsonschema, quick-xml, blake3, memmap2, trash, notify, tokio-util, rayon, ryu (kiểm tra license từng crate; thêm `cargo deny`) (DEC-018, Q-P01-02, Q-P01-03) | MIT/Apache ✔ | Notice | redb |
+| 16 | Storage | rusqlite, serde, serde_json, schemars, jsonschema, quick-xml, blake3, memmap2, trash (v5, MIT — xóa tệp ảnh/preset qua Thùng rác, DEC-053), notify, tokio-util, rayon, ryu (kiểm tra license từng crate; thêm `cargo deny`) (DEC-018, Q-P01-02, Q-P01-03) | MIT/Apache ✔ | Notice | redb |
 | 17 | Test | nextest, insta, proptest, criterion, cargo-fuzz, llvm-cov, mutants; Vitest, Playwright, tauri-driver; ESLint, eslint-plugin-svelte, typescript-eslint; NVIDIA FLIP; image-compare | MIT/Apache/BSD ✔ | Dev-only | — |
 | 18 | Test data | raw.pixls.us `data-unique` (CC0) | CC0 ✔² | Lưu nguồn | Tự chụp |
 | 19 | Quan sát | tracing, tracing-subscriber, tracing-tracy (dev), minidumper+crash-handler, sentry (opt-in), tracy (dev) | MIT/Apache/BSD ✔ | Notice; opt-in | Log file cục bộ |

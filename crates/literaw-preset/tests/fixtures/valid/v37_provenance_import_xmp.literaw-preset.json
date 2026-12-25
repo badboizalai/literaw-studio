@@ -1,0 +1,31 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "category": "film",
+  "groups": [
+    "tone",
+    "color",
+    "effects"
+  ],
+  "id": "x_abcdef0123456789",
+  "name": {
+    "vi": "Preset x_abcdef0123456789"
+  },
+  "params": {
+    "effects": {
+      "grain": {
+        "amount": 20
+      }
+    },
+    "tone": {
+      "blacks": 15
+    },
+    "vibrance": -10
+  },
+  "params_schema_version": 2,
+  "provenance": {
+    "source": "import_xmp"
+  },
+  "schema_version": 1,
+  "version": "1.0.0"
+}

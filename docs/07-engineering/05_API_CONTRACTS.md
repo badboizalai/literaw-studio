@@ -61,6 +61,7 @@ interface IpcError { code: ErrorCode; messageKey: string; params?: Record<string
 | `app_log_frontend` | `{level, message, stack?}` | `void` | – | ≤ 20 bản ghi/phút, ≤ 4 KB/bản (F06 REQ-F06-15) |
 | `dev_debug_*` | tuỳ lệnh | – | – | **chỉ build test/dev** (`cfg(any(test, feature="debug-commands"))`), không có trong release (Q-F04-03) |
 | `app_get_info` | – | `{version, apiVersion, build, os, gpu:{name, vendor, backend, vramMb, f16}, aiProviders:string[], cpuCores, ramMb}` | – | gọi đầu tiên lúc khởi động; `gpu` = `null` khi host chưa có adapter; lệch `apiVersion` (major; pre-1.0 cả minor) → `E_API_VERSION` |
+| `app://open-paths` (event) | – | `{paths: string[]}` (đường dẫn tồn tại từ argv/instance thứ hai; ≤ 16 KB/event, chia lô) | – | chỉ phát sau khi UI `emit('app://open-paths-ready')`; UI mở bằng `lib_open_path` (SPEC-U01 REQ-U01-15) |
 | `app_get_memory` | – | `{workingSetMb, webviewMb?}` (MB; `workingSetMb` = tiến trình host, `webviewMb` = tổng tiến trình con) | `E_UNKNOWN` | thanh trạng thái poll ≤ 1 Hz, chỉ khi cửa sổ hiển thị (SPEC-U01 REQ-U01-18/26) |
 | `settings_get` | – | `Settings` (06 §7, schema v2) | – | báo cáo nạp/migrate qua `settings_load_report` (giữ chữ ký `Settings`, CHG-009 phương án đề xuất) |
 | `settings_set` | `{patch: Partial<Settings>}` | `Settings` | `E_INVALID_ARG` (kèm `pointer` JSON Pointer) | phát `settings://changed {paths[]}` (JSON Pointer) |
@@ -174,32 +175,35 @@ Events: `ai://model-required {modelId, sizeBytes, license}`, `ai://download-prog
 ## 10. Export & Batch
 | Command | Params | Return | Lỗi |
 |---|---|---|---|
-| `exp_start` | `{imageIds[]\|sessionIds[], settings:{format,quality,subsampling,colorSpace,bitDepth,resize,sharpenFor,metadata,watermark,destination,filenameTemplate,overwrite:'skip'\|'rename'\|'ask'}, paramsSnapshot?: Record<ImageId, ParamsJson>}` | `{jobId, total}` | `E_EXPORT_DISK`, `E_PERMISSION`, `E_INVALID_ARG` (snapshot thiếu khóa ảnh) |
+| `exp_start` | `{imageIds[]\|sessionIds[], settings:{format,quality,subsampling,colorSpace,bitDepth,resize,sharpenFor,metadata,watermark,destination,filenameTemplate,overwrite:'skip'\|'rename'\|'ask'}, paramsSnapshot?: Record<ImageId, ParamsJson>}` (hàng đợi U08 truyền bản chụp nội bộ trong core, không đi qua WebView — CHG-0065) | `{jobId, total}` | `E_EXPORT_DISK`, `E_PERMISSION`, `E_INVALID_ARG` (snapshot thiếu khóa ảnh) |
 | `exp_cancel` | `{jobId}` | `void` | |
 | `exp_queue_list` | | `JobQueueState` (vị trí, ưu tiên, bản chụp; `state` ∈ `queued\|running\|paused\|done\|failed\|cancelled`) | |
 | `exp_pause` / `exp_resume` | `{jobId}` | `void` | `E_NOT_FOUND`, `E_INVALID_STATE` |
-| `exp_queue_reorder` | `{jobId, position}` | `JobQueueState` | `E_INVALID_STATE` (chỉ job `queued`) |
+| `exp_queue_reorder` | `{jobId, position}` (`position` đếm từ 0) | `JobQueueState` | `E_INVALID_STATE` (chỉ job `queued`) |
 | `exp_queue_retry_failed` | `{jobId}` | `{jobId}` (job mới, chỉ ảnh lỗi) | |
 | `exp_queue_discard` | `{jobId}` | `void` | bỏ job chưa xong sau crash |
 | `exp_estimate` | `{imageIds[], settings}` | `{bytes, seconds}` | |
-| `batch_copy` / `batch_paste` / `batch_sync` / `batch_match` | xem `SPEC-U08/contracts/ipc-batch.md` §1 | `{groups[],paths}` / `{jobId}` / `{jobId, batchId}` | `E_INVALID_ARG`, `E_NOT_FOUND` |
-| `batch_undo` | `{batchId}` | `{jobId}` (ảnh đã chỉnh tiếp ⇒ bỏ qua `edited_after_batch`) | `E_NOT_FOUND` |
+| `batch_copy` | `{imageId, groups[]}` (xem `SPEC-U08/contracts/ipc-batch.md` §1) | `CopyResult` | `E_INVALID_ARG`, `E_NOT_FOUND` |
+| `batch_paste` / `batch_sync` / `batch_match` | `PasteRequest` / `SyncRequest` / `MatchRequest` (tối đa 1 500 ảnh đích) | `BatchStarted` | `E_INVALID_ARG`, `E_NOT_FOUND` |
+| `batch_undo` | `{batchId}` | `BatchStarted` (ảnh đã chỉnh tiếp ⇒ bỏ qua `edited_after_batch`) | `E_NOT_FOUND` |
 | `batch_auto_sync_set` / `batch_auto_sync_get` | `{enabled, primary?, targets[]?, groups[]?}` / – | `AutoSyncState` | `E_INVALID_ARG` |
-| `face_consent_get` / `face_consent_set` | `{folderId}` / `{folderId, granted}` | `{granted, at?}` / `void` | (nhóm người, sau cờ `batch-face-group` + model `face_embed` ready) |
-| `face_group_run` | `{folderId, imageIds?[]}` | `{jobId}` (`kind:'batch.face_group'`) | `E_MODEL_REQUIRED`, `E_CONSENT_REQUIRED` |
-| `face_group_list` / `face_group_edit` | `{folderId}` / `{folderId, edit}` | `FaceGroupingResult` | `E_NOT_FOUND` |
-| `face_crop_get` | `{groupId}` | Channel nhị phân (§13), WebP 96 px | |
-| `face_data_delete` | `{folderId?}` | `{deleted}` | ≤ 2 s |
-Events: `job://progress {jobId, kind:'export.single'\|'export.batch'\|'batch.sync'\|'batch.match'\|'batch.autosync'\|'batch.face_group'\|'scan'\|'ai'\|'gpu.switch'\|'cache.scan'\|'cache.clear'\|'paths.move', done, total, etaS, current?}` (≤ 10/s), `job://done {jobId, summary}`, `job://failed {jobId, error:IpcError, imageId?}`, `job://cancelled {jobId}`, `job://paused {jobId, reason:'user'\|'disk'\|'permission'\|'conflict'}`, `job://queue-changed {JobQueueState}`.
+| `face_consent_get` / `face_consent_set` *(hoãn v1.x, không đăng ký ở v1 — CHG-0065)* | `{folderId}` / `{folderId, granted}` | `{granted, at?}` / `void` | (nhóm người, sau cờ `batch-face-group` + model `face_embed` ready) |
+| `face_group_run` *(hoãn v1.x — CHG-0065)* | `{folderId, imageIds?[]}` | `{jobId}` (`kind:'batch.face_group'`) | `E_MODEL_REQUIRED`, `E_CONSENT_REQUIRED` |
+| `face_group_list` / `face_group_edit` *(hoãn v1.x — CHG-0065)* | `{folderId}` / `{folderId, edit}` | `FaceGroupingResult` | `E_NOT_FOUND` |
+| `face_crop_get` *(hoãn v1.x — CHG-0065)* | `{groupId}` | Channel nhị phân (§13), WebP 96 px | |
+| `face_data_delete` *(hoãn v1.x — CHG-0065)* | `{folderId?}` | `{deleted}` | ≤ 2 s |
+Events: `job://progress {jobId, kind:'export.single'\|'export.batch'\|'batch.sync'\|'batch.match'\|'batch.autosync'\|'batch.face_group'\|'scan'\|'ai'\|'gpu.switch'\|'cache.scan'\|'cache.clear'\|'paths.move', done, total, etaS, current?}` (≤ 10/s), `job://done {jobId, summary}`, `job://failed {jobId, error:IpcError, imageId?}`, `job://cancelled {jobId}`, `job://paused {jobId, reason:'user'\|'disk'\|'permission'\|'conflict'}`, `job://queue-changed {JobQueueState}` (`errors` rỗng để giữ event ≤ 16 KB; UI lấy lỗi qua `exp_queue_list` — CHG-0065).
 
-## 11. Guide & Tooltip
-| Command | Params | Return |
-|---|---|---|
-| `guide_index` | `{locale}` | mục lục + từ khóa (từ `guide/index.json`) |
-| `guide_get_page` | `{locale, pageId}` | `{markdown, assets[]}` (fallback sang locale khác nếu thiếu) |
-| `guide_search` | `{locale, query}` | `{pageId, title, snippet}[]` (có thể làm ở UI bằng MiniSearch) |
-| `tooltip_get` | `{toolId, locale}` | `{name, short, detail, tip, range, shortcut, learnMore}` (thường UI đọc thẳng locale; command dự phòng) |
-| `onboarding_get_state` / `onboarding_set_state` | | `{completedSteps[]}` |
+## 11. Guide, Tooltip & Onboarding
+> **Bỏ khỏi API (DEC-104, CHG-0066):** `guide_index`, `guide_get_page`, `guide_search`, `tooltip_get` không dùng (sổ hướng dẫn biên dịch lúc build thành tài sản tĩnh trong UI, tooltip đọc thẳng `locales/*.json`). Năm command dưới đây thuộc SPEC-U07 (`SPEC-U07/contracts/ipc-onboarding.md`, CHG-0067).
+
+| Command | Params | Return | Lỗi |
+|---|---|---|---|
+| `onboarding_get_state` | – | `OnboardingState` (`SPEC-U07/contracts/onboarding-state.schema.json`; bỏ `completedSteps`) | `E_PERMISSION`, `E_UNKNOWN` |
+| `onboarding_set_state` | `{state: OnboardingState}` | `void` (ghi nguyên tử vào `%APPDATA%\LiteRAW\onboarding.json`) | `E_INVALID_ARG`, `E_PERMISSION`, `E_UNKNOWN` |
+| `app_gpu_selftest` | `{budgetMs: u32}` (≤ 3 000) | `{tier:'A'\|'B'\|'C', warp, backend:'dx12'\|'vulkan'\|'warp', adapterName, ms}` | `E_GPU_UNAVAILABLE`, `E_GPU_DEVICE_LOST`, `E_TIMEOUT` |
+| `samples_list` | – | `{id, file, bytes: u32, hasFace, license, source}[]` (`resources/samples/manifest.json`) | – |
+| `samples_open` | `{id}` | `{path}` (bản sao trong `%LOCALAPPDATA%\LiteRAW\samples\`) | `E_NOT_FOUND`, `E_PERMISSION`, `E_EXPORT_DISK`, `E_UNKNOWN` |
 
 ## 12. License, Update, Privacy
 | Command | Params | Return | Lỗi |
@@ -253,3 +257,4 @@ sequenceDiagram
   - v0.2 (CHG-009): `settings_*` mới (`settings_load_report`, `settings_reset`), `gpu_list_adapters`, `gpu_select`, `cache_stats`, `paths_move`; **`app_clear_cache` đổi kiểu trả về `{freedBytes}` → `{jobId}` (thay đổi chữ ký)**; `kind` job mới; `E_TIMEOUT`; `apiVersion` tăng minor.
   - v0.2 (CHG-0027, T-U01-10): command mới `app_get_memory`; `apiVersion` 0.1.0 → 0.2.0.
   - v0.5 (CHG-0038, T-P11-18): `dev://render-state` thêm `state:'loading'`; event mới `dev://open-failed` (`error` không kèm `detail`); `apiVersion` 0.4.0 → 0.5.0.
+  - v0.16 (CHG-0027, T-U01-12): event mới `app://open-paths` (+ tín hiệu UI `app://open-paths-ready`); `apiVersion` 0.15.0 → 0.16.0.

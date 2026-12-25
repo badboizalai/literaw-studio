@@ -3,28 +3,33 @@
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use literaw_core::compare::{BeforeJob, SourceFrame};
+use literaw_core::geom::GeomMap;
 use literaw_core::graph::{ExecError, Quality, RenderRequest, Roi};
+use literaw_core::optics::ExifLensQuery;
+use literaw_core::optics::resolve::ImageLens;
 use literaw_core::params::{ChangeSource, DevelopParams, ParamChange, ParamStore, SourceKind};
 use literaw_core::pyramid::PreviewPyramid;
 use literaw_io::sidecar::{
-    HISTORY_PERSIST_DEFAULT, History, LoadWarning, MAX_SIDECAR_BYTES, Meta, ParamChangeLite,
-    SIDECAR_SCHEMA_VERSION, SidecarDoc, SidecarError, SidecarWriter, SourceInfo, WritePolicy,
-    load_recovering, sidecar_path,
+    HISTORY_PERSIST_DEFAULT, HISTORY_PERSIST_MAX, History, LoadWarning, MAX_SIDECAR_BYTES, Meta,
+    ParamChangeLite, SIDECAR_SCHEMA_VERSION, SidecarDoc, SidecarError, SidecarWriter, SourceInfo,
+    WritePolicy, load_recovering, sidecar_path,
 };
 use serde_json::{Map, Value, json};
 use tokio_util::sync::CancellationToken;
 
 use super::close::FLUSH_TIMEOUT;
-use super::edit_session::{EditSession, render_step};
+use super::edit_session::{EditSession, RenderOutcome, render_step};
 use super::events::{DevSidecarState, SidecarReason, SidecarSaveState, watch_sidecar};
 use super::frames::FrameVariant;
 use super::history_commands::DevHistoryChanged;
+use super::lens_db::LensDbHandle;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
     DevOpenFailed, DevParamsChanged, DevRenderState, RenderPhase, RenderQuality,
@@ -167,8 +172,18 @@ pub struct FrameJob<'a> {
     pub variant: FrameVariant,
     /// Params to render; at least as new as `req.rev`.
     pub params: &'a DevelopParams,
+    /// N17 of this frame on the pyramid level of `req`; `map.lens` also feeds N02
+    /// (`VignetteParamsGpu::of_lens`) and is `None` when the image has no lens profile.
+    pub map: &'a GeomMap,
     pub req: &'a RenderRequest,
     pub cancel: &'a CancellationToken,
+}
+
+/// What a decode gives the render thread.
+pub struct Decoded {
+    pub pyramid: PreviewPyramid,
+    /// Camera, lens and exposure, from `ImageMeta`; picks the lens profile (REQ-P10-02).
+    pub exif: ExifLensQuery,
 }
 
 /// The part of an open that runs on the session's render thread.
@@ -176,6 +191,7 @@ pub struct FrameJob<'a> {
 /// shortcut: `decode` and `render` come from the caller; pass `LibRawDecoder` + `build_from_mosaic`
 /// and the node graph + `PreviewSink` (T-P11-15) once those exist.
 pub struct ImageLoad<D, R, E, F> {
+    pub lens_db: LensDbHandle,
     /// RAW → pyramid. Must stop when the token fires (the image was closed).
     pub decode: D,
     /// Renders one job; its frame is final when `job.req.quality` is `Settled`.
@@ -209,8 +225,8 @@ pub fn open_image<D, R, E, F>(
     load: ImageLoad<D, R, E, F>,
 ) -> Result<OpenedImage, IpcError>
 where
-    D: FnOnce(&CancellationToken) -> Result<PreviewPyramid, IpcError> + Send + 'static,
-    R: FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<(), ExecError> + Send + 'static,
+    D: FnOnce(&CancellationToken) -> Result<Decoded, IpcError> + Send + 'static,
+    R: FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<RenderOutcome, ExecError> + Send + 'static,
     E: FnMut(DevRenderState) + Send + 'static,
     F: FnOnce(DevOpenFailed) + Send + 'static,
 {
@@ -242,6 +258,7 @@ where
 }
 
 /// Holds the session only while a job may run, so closing the image ends the thread.
+#[allow(clippy::too_many_lines)] // one linear open: decode, first frames, then the edit loop
 fn load_and_render<D, R, E, F>(
     id: &str,
     session: &Weak<EditSession>,
@@ -249,12 +266,13 @@ fn load_and_render<D, R, E, F>(
     exif: u8,
     load: ImageLoad<D, R, E, F>,
 ) where
-    D: FnOnce(&CancellationToken) -> Result<PreviewPyramid, IpcError>,
-    R: FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<(), ExecError>,
+    D: FnOnce(&CancellationToken) -> Result<Decoded, IpcError>,
+    R: FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<RenderOutcome, ExecError>,
     E: FnMut(DevRenderState),
     F: FnOnce(DevOpenFailed),
 {
     let ImageLoad {
+        lens_db,
         decode,
         mut render,
         mut on_render_state,
@@ -268,14 +286,18 @@ fn load_and_render<D, R, E, F>(
             generation: 0,
             version: session.version(),
             ms: 0,
+            out_of_bounds: false,
         });
     }
     let decoded = timed(id, "decode", || decode(closed));
     if closed.is_cancelled() {
         return;
     }
-    let pyramid = match decoded {
-        Ok(pyramid) => pyramid,
+    let Decoded {
+        pyramid,
+        exif: shot,
+    } = match decoded {
+        Ok(decoded) => decoded,
         Err(mut error) => {
             tracing::warn!(
                 session = id,
@@ -291,15 +313,20 @@ fn load_and_render<D, R, E, F>(
             return;
         }
     };
+    let source = SourceFrame {
+        size: pyramid.dims(0),
+        exif,
+        focal_35mm: shot.focal35_mm,
+    };
     if let Some(session) = session.upgrade() {
-        // shortcut: no EXIF focal length at hand, so perspective assumes 28 mm (Q-P10-06); pass it
-        // here once the renderer builds its `GeomMap` with it, or the two disagree.
-        session.set_source_frame(SourceFrame {
-            size: pyramid.dims(0),
-            exif,
-            focal_35mm: None,
-        });
+        session.set_source_frame(source);
     }
+    let lens = timed(id, "lens_match", || ImageLens::new(lens_db.get(), shot));
+    let geom_map = |params: &DevelopParams, level: u8| {
+        let size = pyramid.dims(level);
+        let source = SourceFrame { size, ..source };
+        GeomMap::of_image(&params.geometry, &source, lens.resolve(&params.lens, size))
+    };
     // This thread renders both variants, so its counter is the one `gen` of the session. The
     // generations of the two schedulers overlap and stay internal.
     let mut generation = 0;
@@ -313,10 +340,12 @@ fn load_and_render<D, R, E, F>(
             RENDER_WAIT,
             |job| {
                 rendered = true;
+                let params = session.develop_params();
                 let frame = FrameJob {
                     generation,
                     variant: FrameVariant::After,
-                    params: &session.develop_params(),
+                    params: &params,
+                    map: &geom_map(&params, job.req.level),
                     req: &job.req,
                     cancel: &job.cancel,
                 };
@@ -335,7 +364,7 @@ fn load_and_render<D, R, E, F>(
 
         generation += 1;
         let idle = !rendered && session.scheduler().settle_deadline().is_none();
-        render_before(session, &pyramid, generation, idle, &mut render);
+        render_before(session, &pyramid, &geom_map, generation, idle, &mut render);
     };
     for (level, quality, name) in [
         (3, Quality::Interactive, "first_frame"),
@@ -357,9 +386,10 @@ fn load_and_render<D, R, E, F>(
 fn render_before(
     session: &EditSession,
     pyramid: &PreviewPyramid,
+    geom_map: &impl Fn(&DevelopParams, u8) -> GeomMap,
     generation: u32,
     idle: bool,
-    render: &mut impl FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<(), ExecError>,
+    render: &mut impl FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<RenderOutcome, ExecError>,
 ) {
     // Its own statement, so the lock is not held during the render.
     let before = session.compare().next_job(idle);
@@ -370,6 +400,7 @@ fn render_before(
         generation,
         variant: FrameVariant::Before,
         params: &params,
+        map: &geom_map(&params, job.req.level),
         req: &job.req,
         cancel: &job.cancel,
     };
@@ -410,6 +441,20 @@ fn timed<T>(session: &str, step: &str, run: impl FnOnce() -> T) -> T {
     out
 }
 
+/// Setting `sidecar.history_persist`; read at each autosave so a change applies to the next one.
+static HISTORY_PERSIST: AtomicUsize = AtomicUsize::new(HISTORY_PERSIST_DEFAULT);
+
+/// Applies `sidecar.history_persist` (REQ-P13-20), capped at [`HISTORY_PERSIST_MAX`].
+pub fn set_history_persist(entries: u32) {
+    let n = usize::try_from(entries).map_or(HISTORY_PERSIST_MAX, |n| n.min(HISTORY_PERSIST_MAX));
+    HISTORY_PERSIST.store(n, Ordering::Relaxed);
+}
+
+#[must_use]
+pub fn history_persist() -> usize {
+    HISTORY_PERSIST.load(Ordering::Relaxed)
+}
+
 /// The document of an open session and the changes not yet in it.
 pub(super) struct Autosave {
     changes: Receiver<ParamChange>,
@@ -427,7 +472,7 @@ impl Autosave {
             self.apply(&change);
         }
         let history = std::mem::take(&mut self.doc.history);
-        self.doc.history = history.persisted_history(HISTORY_PERSIST_DEFAULT);
+        self.doc.history = history.persisted_history(history_persist());
         let bytes = self
             .doc
             .to_value()

@@ -37,6 +37,10 @@ name = "cache"
 harness = false
 
 [[bench]]
+name = "mask_refine"
+harness = false
+
+[[bench]]
 name = "mask_stroke"
 harness = false
 
@@ -63,6 +67,10 @@ workspace = true
 
 [[bench]]
 name = "curve_sample"
+harness = false
+
+[[bench]]
+name = "curve"
 harness = false
 
 [[bench]]

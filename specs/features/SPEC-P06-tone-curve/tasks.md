@@ -129,7 +129,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-PERF-CRV-002
 - **DoD:** DoD chung + benchmark trong budget.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #367)
 
 ## T-P06-13 — i18n + tooltip 4 trường + guide: parametric 4 slider, splits, monotone_lock, reset_channel
 - **Refs:** spec §6, Q-P06-03
@@ -149,7 +149,7 @@ status: Active
 - **Routing:** model=opus · effort=high · agent=spec-writer + reviewer (Imaging duyệt thẩm mỹ)
 - **Test trước:** kịch bản đo (10 ảnh G7 + preset `presets_vn.json`/`presets_cn.json`, 3 người chấm mù)
 - **DoD:** DoD chung + báo cáo spike.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #387) — công cụ `spikes/curve-tuning` và báo cáo số liệu xong (`verification.md` §3); còn chấm mù 3 người trên 10 ảnh trung tính (repo chưa có G7) và Imaging ký trước khi đóng băng λ, b, thứ tự.
 
 ## T-P06-15 — CHG đề xuất cho P02 (5 key i18n parametric) + danh mục TC QA + Verification + RTM
 - **Refs:** Q-P06-03, mọi AC-P06-*
@@ -159,7 +159,7 @@ status: Active
 - **Routing:** model=opus · effort=medium · agent=spec-writer + reviewer
 - **Test trước:** `cargo run -q -p speclint -- check specs docs` 0 lỗi; `verification.md` có đủ `AC-P06-01..12` và toàn bộ TC mới.
 - **DoD:** DoD chung.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #400)
 - **Chi phí agent (ghi sau):** tokens/thời gian
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-CRV-001…007, TC-INT-CRV-001, TC-GOLD-CRV-001…003, TC-PERF-CRV-001…002. TC dùng lại: TC-UNIT-CURVE-001…007, TC-INT-PIPE-004, TC-INT-PIPE-019.

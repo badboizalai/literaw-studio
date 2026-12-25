@@ -1,6 +1,6 @@
 [package]
 name = "gen-contracts"
-description = "Exports ui/src/lib/ipc/bindings.ts and contracts/ipc-schema.json (SPEC-F04), params.schema.json (SPEC-P02). Links Tauri."
+description = "Exports ui/src/lib/ipc/bindings.ts and contracts/ipc-schema.json (SPEC-F04), params.schema.json (SPEC-P02), preset.schema.json (SPEC-L01). Links Tauri."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,6 +11,7 @@ publish.workspace = true
 literaw-app = { path = "../../crates/literaw-app" }
 literaw-core = { path = "../../crates/literaw-core" }
 literaw-io = { path = "../../crates/literaw-io" }
+literaw-preset = { path = "../../crates/literaw-preset" }
 tauri-specta = { workspace = true }
 specta = { workspace = true }
 specta-typescript = { workspace = true }

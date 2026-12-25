@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-get-summary"
+description = "Enables the lib_get_summary command without any pre-configured scope."
+commands.allow = ["lib_get_summary"]
+
+[[permission]]
+identifier = "deny-lib-get-summary"
+description = "Denies the lib_get_summary command without any pre-configured scope."
+commands.deny = ["lib_get_summary"]

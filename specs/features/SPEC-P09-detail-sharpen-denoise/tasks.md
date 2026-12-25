@@ -119,7 +119,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=test-writer
 - **Test trước:** TC-GOLD-DET-001, TC-GOLD-DET-002, TC-INT-PIPE-019
 - **DoD:** DoD chung + test "Test trước" xanh; baseline Imaging ký.
-- **Trạng thái:** In Progress (PR #347; std sắc độ đạt sau CHG-0047; baseline tạo lại theo CHG-0047, chờ Imaging ký)
+- **Trạng thái:** In Progress (PR #347; std sắc độ đạt sau CHG-0047, và sau demosaic nhờ CHG-0055; baseline tạo lại theo CHG-0055, chờ Imaging ký)
 
 ## T-P09-12 — Spike S-P09-1: chốt hằng số (k_Y, k_C, g, h, r, τ, t, LEVEL_NOISE_FACTOR)
 - **Refs:** Q-P09-05, plan §6
@@ -139,7 +139,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-PERF-DET-001
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #376; bench dựng, số đo ngân sách trên GPU thật còn chờ win-run — xem verification.md)
 
 ## T-P09-14 — i18n key mới
 - **Refs:** spec §6, §9
@@ -149,4 +149,4 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** `pnpm i18n:check` xanh
 - **DoD:** DoD chung.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #391)

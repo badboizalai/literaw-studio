@@ -10,12 +10,17 @@ use literaw_app::ipc::error::{ErrorCode, IpcError};
 use literaw_app::ipc::events::{DevOpenFailed, DevRenderState, RenderPhase, RenderQuality};
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::session::close::close_session;
+use literaw_app::session::edit_session::RenderOutcome;
 use literaw_app::session::frames::FrameVariant;
-use literaw_app::session::open::{FrameJob, ImageLoad, OpenRequest, OpenedImage, open_image};
+use literaw_app::session::lens_db::LensDbHandle;
+use literaw_app::session::open::{
+    Decoded, FrameJob, ImageLoad, OpenRequest, OpenedImage, open_image,
+};
 use literaw_core::compare::{CompareBase, CompareMode};
 use literaw_core::graph::{Quality, Roi};
 use literaw_core::nodes::demosaic::normalize::RawMosaic;
 use literaw_core::nodes::demosaic::pad::Cfa;
+use literaw_core::optics::ExifLensQuery;
 use literaw_core::params::SourceKind;
 use literaw_core::pyramid::PreviewPyramid;
 use literaw_core::pyramid::build::build_from_mosaic;
@@ -90,7 +95,21 @@ fn open(
         |_| {},
         |_| {},
         ImageLoad {
-            decode,
+            lens_db: LensDbHandle::start(Vec::new()),
+            decode: move |cancel: &CancellationToken| {
+                Ok(Decoded {
+                    pyramid: decode(cancel)?,
+                    exif: ExifLensQuery {
+                        cam_maker: String::new(),
+                        cam_model: String::new(),
+                        lens_model: None,
+                        focal_mm: None,
+                        focal35_mm: None,
+                        aperture: None,
+                        distance_m: None,
+                    },
+                })
+            },
             render: move |pyramid: &PreviewPyramid, job: &FrameJob<'_>| {
                 assert!(pyramid.has_level(job.req.level));
                 let _ = rendered_tx.send((
@@ -102,7 +121,7 @@ fn open(
                 let last = job.req.quality == Quality::Settled;
                 let roi = (job.req.roi.w, job.req.roi.h);
                 let _ = frame_tx.send((job.req.level, last, job.req.rev, roi));
-                Ok(())
+                Ok(RenderOutcome::default())
             },
             on_render_state: move |e| state_sink.lock().unwrap().push(e),
             on_failed: move |e| {
@@ -166,6 +185,7 @@ fn slow_decode_blocks_nothing_and_first_frame_has_every_patch() {
             generation: 0,
             version: 0,
             ms: 0,
+            out_of_bounds: false,
         }]
     );
 
@@ -177,7 +197,10 @@ fn slow_decode_blocks_nothing_and_first_frame_has_every_patch() {
             .unwrap();
         // `lib_list_images` does not exist yet; this reads the same registry the UI lists.
         assert_eq!(f.sessions.briefs()[0].params_version, i);
-        assert!(call.elapsed() <= Duration::from_millis(50), "patch {i}");
+        assert!(
+            call.elapsed() <= Duration::from_millis(if cfg!(debug_assertions) { 500 } else { 50 }),
+            "patch {i}"
+        );
         assert_eq!(v.params_version, i);
     }
     assert!(f.frames.try_recv().is_err(), "nothing to render yet");

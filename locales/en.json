@@ -18,6 +18,12 @@
         "tooltip_short": "Unlocks every tool: curves, masks, optics and more.",
         "tooltip_long": "Shows all editing panels including curves, Point Color and advanced masks. When to use: When you need full control or are doing commercial work. Typical values: Meant for users familiar with Lightroom/Camera Raw. Watch out: More sliders make over-editing easy; compare before/after often.",
         "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "hidden_edits": {
+        "label": "Hidden edits",
+        "tooltip_short": "Some edits sit in panels this mode hides.",
+        "tooltip_long": "Some non-default parameters belong to panels the current mode hides; they are still applied to the image. When to use: When the photo differs from the sliders you can see. Typical values: The number is how many panels are hidden. Watch out: Click to switch to the lowest mode that shows those panels; no parameter changes.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
       }
     },
     "profile": {
@@ -65,8 +71,50 @@
       },
       "lut_amount": {
         "label": "LUT amount",
-        "tooltip_short": "Drag to weaken or strengthen the LUT.",
-        "tooltip_long": "Blends between the original and the LUT-applied photo. When to use: When a LUT looks good but too strong. Typical values: Usually 40–80. Watch out: Going above 100 is experimental and can break colours.",
+        "tooltip_short": "0 = original, 100 = full Look/LUT, >100 = stronger. Keeps other edits.",
+        "tooltip_long": "Controls the strength of the combined Film simulation and LUT stage relative to the image before the Look stage. When to use: When a Look/LUT looks good but is too strong, or to push it slightly further. Typical values: Usually 40–80%. Watch out: Setting 0% bypasses the Look stage completely; values above 100% are clamped and can break colours.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "film_sim": {
+        "label": "Film simulation",
+        "tooltip_short": "Apply a built-in film colour style before the user LUT.",
+        "tooltip_long": "Applies a built-in film simulation look before any custom LUT; both share the LUT amount and Skin protect controls. When to use: For a quick classic film palette without importing an external LUT. Typical values: Pick a style and adjust Amount to 50–80%. Watch out: Setting Amount to 0% disables both Film simulation and LUT.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_import": {
+        "label": "Import LUT…",
+        "tooltip_short": "Import a .cube LUT or Hald CLUT image from your computer into the library.",
+        "tooltip_long": "Adds a .cube LUT (1D or 3D up to 129³) or a Hald CLUT image (8-bit or 16-bit PNG/TIFF) to LiteRAW's local library. When to use: When you have your own or licensed LUTs you want to reuse across photos. Typical values: Match the Input colour space to what the LUT expects. Watch out: User LUTs are never embedded automatically when sharing presets.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_remove": {
+        "label": "Remove LUT",
+        "tooltip_short": "Delete a user LUT from the local library.",
+        "tooltip_long": "Removes the imported LUT record and its stored files from your local library. When to use: Keep the LUT list tidy by removing unused imports. Typical values: Applies only to user-imported LUTs. Watch out: Photos referencing a removed LUT will render without it and show a missing-LUT notice.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_input_space": {
+        "label": "LUT input space",
+        "tooltip_short": "Choose the colour space the LUT file expects as its input.",
+        "tooltip_long": "Defines how the display image is encoded before table lookup so it matches what the LUT was authored for. When to use: Set during import if you know the LUT targets display sRGB or Rec.709 gamma 2.4. Typical values: Display sRGB by default for most stills LUTs. Watch out: Picking the wrong input space makes shadows look too dark or washed out.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_input_space_display_srgb": {
+        "label": "Display sRGB",
+        "tooltip_short": "For most still-photo and web LUTs authored in sRGB.",
+        "tooltip_long": "Encodes the image with the standard sRGB transfer function before LUT lookup. When to use: Best fit for most photography and general-purpose LUTs. Typical values: Default choice when importing a LUT. Watch out: Video LUTs authored for Rec.709 may look slightly lifted in shadows.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_input_space_display_rec709_g24": {
+        "label": "Rec.709 (gamma 2.4)",
+        "tooltip_short": "For cinema and video LUTs authored for Rec.709 gamma 2.4.",
+        "tooltip_long": "Encodes the image with a Rec.709 gamma 2.4 transfer curve before LUT lookup. When to use: When importing cinema or video LUTs specified for Rec.709 output. Typical values: Pick when the LUT author specifies Rec.709 input. Watch out: May produce deeper shadow contrast than sRGB.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_missing": {
+        "label": "LUT file missing",
+        "tooltip_short": "The referenced LUT was not found; the photo is shown without it.",
+        "tooltip_long": "Notice shown when a photo or preset references a LUT ID that is not present in the local library. When to use: Appears automatically when opening a photo whose LUT was removed or came from another machine. Typical values: Re-import the matching LUT or choose another one. Watch out: The original reference in the sidecar is preserved.",
         "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
       }
     },
@@ -415,8 +463,20 @@
       },
       "skin_protect": {
         "label": "Skin protect",
-        "tooltip_short": "Keeps skin natural when applying presets or LUTs.",
-        "tooltip_long": "Detects skin and reduces how strongly presets/LUTs affect it. When to use: Strong presets (Douyin, film) when skin must stay lovely. Typical values: Protection of 50–70%. Watch out: At 100% skin stops blending with the scene; at 0% it does nothing.",
+        "tooltip_short": "Keeps skin natural when applying presets or LUTs within the chosen scope.",
+        "tooltip_long": "Detects skin tones and reduces colour shift from LUTs (or the full HSL, Color Grading, and LUT chain when scope is set to Color stack). When to use: Strong presets or LUTs when skin must stay natural. Typical values: Protection of 50–70%. Watch out: At 100% skin may look detached from the scene; at 0% protection is off.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "skin_protect_scope": {
+        "label": "Skin protect scope",
+        "tooltip_short": "Choose whether Skin protect guards only the LUT or also HSL and Color Grading.",
+        "tooltip_long": "Selects the reference point for Skin protect: LUT only (default, keeps your HSL/Color Grading edits) or Color stack (protects skin across HSL, Color Grading, and LUT). When to use: Choose Color stack when a preset pushes both HSL and Color Grading hard. Typical values: LUT only by default. Watch out: Only takes effect when Skin protect is above 0%.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "tat": {
+        "label": "Targeted adjustment",
+        "tooltip_short": "Drag directly on a colour in the photo to adjust the bands at that point.",
+        "tooltip_long": "Pick Hue, Saturation, or Luminance and drag up or down on the photo to adjust the matching colour bands automatically. When to use: Quickly tuning skin, foliage, or sky without guessing which band fits. Typical values: Gentle drags of ±5 to ±20; dragging on skin targets Orange first. Watch out: Neutral grey areas stay unchanged when dragged so greys do not pick up a cast.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
       }
     },
@@ -479,6 +539,12 @@
         "label": "Luminance",
         "tooltip_short": "Makes this range brighter (+) or darker (−).",
         "tooltip_long": "Brightness of the wheel's range only. When to use: Lifting shadows or softening highlights while grading. Typical values: −20 to +20. Watch out: Strong values flatten contrast.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "link_preview": {
+        "label": "Preview tone zones",
+        "tooltip_short": "Overlays which shadows, midtones, and highlights each colour wheel affects.",
+        "tooltip_long": "Shows the image zones affected by each colour wheel while adjusting Blending or Balance. When to use: Checking boundaries between shadows, midtones, and highlights so tints do not spill onto skin. Typical values: Toggle briefly while tuning Blending (50–80) or Balance (−30 to +30). Watch out: Preview overlay only; it never appears in exported photos.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
       }
     },
@@ -567,6 +633,18 @@
         "tooltip_long": "Sets the viewer to 100% (one image pixel per screen pixel). When to use: Before adjusting sharpening or noise reduction. Typical values: Check eyes, hair and shadows. Watch out: Detail effects are hard to see at Fit.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       },
+      "zoom_hint": {
+        "label": "Zoom hint (100%)",
+        "tooltip_short": "Sharpening is skipped when zoomed out; view 100% to judge.",
+        "tooltip_long": "The image is zoomed out, so sharpening is not applied. When to use: When judging sharpness or noise. Typical values: Switch to View 100%. Watch out: Zoomed-out preview does not show the final result.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "mask_preview": {
+        "label": "Masking preview",
+        "tooltip_short": "Hold Alt while dragging Masking to see the white/black mask.",
+        "tooltip_long": "Shows the black-and-white mask of the selected sharpening area. When to use: To check which areas get sharpened. Typical values: Hold Alt and drag the Masking slider. Watch out: View only, does not change the image.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
       "denoise_luma_detail": {
         "label": "Noise reduction – Detail",
         "tooltip_short": "Keeps fine detail while reducing luminance noise.",
@@ -604,6 +682,30 @@
         "tooltip_short": "Brightens corners darkened by the lens.",
         "tooltip_long": "Compensates the lens's natural corner falloff. When to use: Wide-aperture or wide-angle shots. Typical values: Automatic via profile. Watch out: Over-compensating adds corner noise.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "profile_none": {
+        "label": "No profile",
+        "tooltip_short": "No profile for this lens; adjust manually.",
+        "tooltip_long": "The lens database has no correction for this lens. When to use: Shown when the lens does not match. Typical values: Adjust distortion and vignetting by hand. Watch out: A different profile may be inaccurate.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "profile_manual": {
+        "label": "Manual",
+        "tooltip_short": "Set distortion and vignetting yourself when there is no profile.",
+        "tooltip_long": "Sets distortion and vignetting by hand. When to use: Lenses without a profile. Typical values: Start at 0 and increase gradually. Watch out: Check against straight lines to judge the result.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "db_attribution": {
+        "label": "Lensfun credit",
+        "tooltip_short": "Lensfun lens data, CC BY-SA 3.0.",
+        "tooltip_long": "Credits the Lensfun lens data, released under CC BY-SA 3.0. When to use: See it in About. Typical values: No change needed. Watch out: You can replace it with your own data in the lens data folder.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "ca_auto": {
+        "label": "Auto chromatic fix",
+        "tooltip_short": "Automatically fixes colour fringing using the lens profile.",
+        "tooltip_long": "Automatically corrects chromatic aberration from the profile. When to use: Lenses with a profile. Typical values: On. Watch out: Lenses without a profile are not corrected.",
+        "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
       }
     },
     "crop": {
@@ -629,6 +731,42 @@
         "label": "Rotate & flip",
         "tooltip_short": "Rotate by 90° or flip horizontally.",
         "tooltip_long": "Rotates or mirrors the photo losslessly. When to use: Vertical shots stored sideways. Typical values: Keys [ and ]. Watch out: Flipping reverses any text.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_v": {
+        "label": "Vertical perspective",
+        "tooltip_short": "Tilts vertical lines so buildings stand upright.",
+        "tooltip_long": "Adjusts vertical lines that converge up or down. When to use: Shooting buildings, columns or doors from below. Typical values: Slight, around 0. Watch out: Tilting too far distorts the image content.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_h": {
+        "label": "Horizontal perspective",
+        "tooltip_short": "Adjusts the horizontal tilt of the plane.",
+        "tooltip_long": "Adjusts perspective along the horizontal axis. When to use: Facades or billboards shot at an angle. Typical values: Slight, around 0. Watch out: Strong values lose the image edges.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_rotate": {
+        "label": "Perspective rotate",
+        "tooltip_short": "Rotates the perspective plane around the image centre.",
+        "tooltip_long": "Rotates the axis of the perspective correction. When to use: Building diagonals are not yet parallel. Typical values: Around 0. Watch out: Large rotations shrink the crop area.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "perspective_scale": {
+        "label": "Perspective scale",
+        "tooltip_short": "Zooms in to fill the empty areas after tilting.",
+        "tooltip_long": "Zooms the image to fill empty edges after a perspective correction. When to use: When the edges turn black after tilting. Typical values: 100% to 110%. Watch out: Zooming too far softens the image.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "constrain": {
+        "label": "Constrain to image",
+        "tooltip_short": "Shrinks the crop so no black areas show outside the image.",
+        "tooltip_long": "Shrinks the crop to fit inside the original image after rotation or tilt. When to use: After straightening or perspective correction. Typical values: On. Watch out: Off can show black edges.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "straighten_tool": {
+        "label": "Straighten tool",
+        "tooltip_short": "Draw a line to level the photo along it.",
+        "tooltip_long": "Draw a line on the photo and it rotates so that line becomes level. When to use: Horizons, table edges, water lines. Typical values: Draw along the line that should be straight. Watch out: Short lines are less accurate.",
         "guide_anchor": "03-chinh-sua-co-ban#crop"
       }
     },
@@ -1063,6 +1201,36 @@
       }
     },
     "face": {
+      "analyze": {
+        "label": "Analyse faces",
+        "tooltip_short": "Find faces in the photo to retouch each person.",
+        "tooltip_long": "Finds faces and landmarks on your device and never identifies anyone. When to use: Before skin smoothing or eye and lip edits. Typical values: Run once per photo. Watch out: Low light, faces turned past 60° or covered faces may be missed.",
+        "guide_anchor": "06-retouch-da#phan-tich-khuon-mat"
+      },
+      "group_mode": {
+        "label": "Group photo",
+        "tooltip_short": "Finds small faces in crowded photos. Slightly slower.",
+        "tooltip_long": "Scans more closely to catch small, distant faces. When to use: Yearbooks, crowded weddings. Typical values: Up to 32 faces with landmarks. Watch out: Pick the main face before retouching.",
+        "guide_anchor": "06-retouch-da#anh-nhom"
+      },
+      "face_picker": {
+        "label": "Pick a face",
+        "tooltip_short": "Choose a face to retouch. Tab to move, Enter to pick.",
+        "tooltip_long": "Lists the faces found, largest first. When to use: Photos with several people. Typical values: Pick the main face first. Watch out: Very small or turned faces are flagged so you can decide.",
+        "guide_anchor": "06-retouch-da#phan-tich-khuon-mat"
+      },
+      "landmark_overlay": {
+        "label": "Show landmarks",
+        "tooltip_short": "Draws outlines and points on faces (Shift+L).",
+        "tooltip_long": "Draws face outlines and landmark points on the photo so you can check the analysis. When to use: Checking whether a face was misread. Typical values: On when checking, off when editing. Watch out: This preview leaves photo pixels intact.",
+        "guide_anchor": "06-retouch-da#khi-khong-tim-thay-mat"
+      },
+      "status": {
+        "label": "Face analysis result",
+        "tooltip_short": "Shows how many faces were found.",
+        "tooltip_long": "Shows the result when analysis finishes. When to use: Before choosing a face to retouch. If no faces were found, try Group photo or use a brush.",
+        "guide_anchor": "06-retouch-da#khi-khong-tim-thay-mat"
+      },
       "eye_brighten": {
         "label": "Brighten eyes",
         "tooltip_short": "Lightly brightens iris and whites.",
@@ -1302,6 +1470,140 @@
         "tooltip_short": "Keeps natural skin when applying a preset.",
         "tooltip_long": "Reduces the preset's effect on skin areas. When to use: Strong colour presets like film or Douyin. Typical values: Protection of 50–70. Watch out: At 100% skin looks detached from the scene.",
         "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "groups": {
+        "label": "Apply groups",
+        "tooltip_short": "Choose which parameter groups to apply from this preset.",
+        "tooltip_long": "Applies a partial preset instead of overwriting every adjustment. When to use: Keep your exposure or crop while applying only colour. Typical values: Keep defaults; tick White balance only when needed. Watch out: Unchecked groups leave the current photo untouched.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "favorite": {
+        "label": "Favourite",
+        "tooltip_short": "Pin frequently used presets to the top.",
+        "tooltip_long": "Marks a preset so you can find it quickly with the Favourites filter. When to use: Your go-to looks for client work. Typical values: Star 5–10 core presets. Watch out: Favourites are stored locally on this device.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "detached": {
+        "label": "Amount detached",
+        "tooltip_short": "You edited sliders manually; Preset amount no longer applies.",
+        "tooltip_long": "The Amount slider only stays active while no manual edit overwrites the preset's groups. When to use: Explains why the Amount slider is disabled. Typical values: Re-apply the preset if you want to adjust Amount again. Watch out: Your manual edits remain intact.",
+        "guide_anchor": "09-preset-va-ngu-canh#amount"
+      }
+    },
+    "browser": {
+      "search": {
+        "label": "Search presets",
+        "tooltip_short": "Search quickly by name (accent-insensitive) or tag.",
+        "tooltip_long": "Filters the preset list by Vietnamese or English name and tags. When to use: Navigating a large library of presets and packs. Typical values: Short keywords like cream, film, wedding. Watch out: Clear the search box to show the full library again.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "sort": {
+        "label": "Sort presets",
+        "tooltip_short": "Change display order or drag to reorder.",
+        "tooltip_long": "Orders presets by custom order, name, or favourites. When to use: Keep your most-used looks at the top. Typical values: Custom order. Watch out: Drag-and-drop order is saved across sessions.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "folder_new": {
+        "label": "New folder",
+        "tooltip_short": "Create a folder to organise user presets by project.",
+        "tooltip_long": "Adds a subfolder inside your user preset library. When to use: Separate wedding, yearbook, and product looks. Typical values: Short names by client or shoot type. Watch out: Applies only to user presets; system folders are read-only.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "source_filter": {
+        "label": "Filter preset source",
+        "tooltip_short": "Filter by System, User, or Installed packs.",
+        "tooltip_long": "Narrows the preset list by where each preset comes from. When to use: Quickly find presets you saved or presets from a newly installed pack. Typical values: All sources. Watch out: Combines with search and Favourites.",
+        "guide_anchor": "09-preset-va-ngu-canh#preset"
+      }
+    },
+    "save": {
+      "name": {
+        "label": "Preset name",
+        "tooltip_short": "Give the new preset a clear name.",
+        "tooltip_long": "Display name shown in your user preset library. When to use: Saving current adjustments as a reusable preset. Typical values: Short and descriptive, e.g. Golden Hour Wedding. Watch out: Avoid duplicate names so presets stay easy to tell apart.",
+        "guide_anchor": "09-preset-va-ngu-canh#luu-preset"
+      },
+      "groups": {
+        "label": "Groups to save",
+        "tooltip_short": "Choose which parameter groups to write into the preset file.",
+        "tooltip_long": "Only checked groups are stored in the user preset file. When to use: Save a reusable colour look without White balance or Retouch. Typical values: Tone, Colour, and Look & LUT. Watch out: Crop coordinates and masks are never saved.",
+        "guide_anchor": "09-preset-va-ngu-canh#luu-preset"
+      },
+      "folder": {
+        "label": "Destination folder",
+        "tooltip_short": "Choose a folder for the new preset in your user library.",
+        "tooltip_long": "Sets where the saved preset is placed for easy browsing. When to use: Organise presets right as you create them. Typical values: Pick a folder by genre. Watch out: You can move the preset to another folder later.",
+        "guide_anchor": "09-preset-va-ngu-canh#luu-preset"
+      }
+    },
+    "pack": {
+      "install": {
+        "label": "Install preset pack",
+        "tooltip_short": "Import a .literaw-pack file containing presets and LUTs.",
+        "tooltip_long": "Installs a packaged collection of presets and optional LUTs from disk. When to use: Adding a new look pack from the publisher or community. Typical values: Select a .literaw-pack file. Watch out: Unverified packs require your confirmation before installing.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "uninstall": {
+        "label": "Uninstall preset pack",
+        "tooltip_short": "Remove all presets belonging to this pack from the library.",
+        "tooltip_long": "Uninstalls a previously installed preset pack. When to use: Declutter your library when you no longer need a pack. Typical values: Pick a pack and confirm. Watch out: Your own user presets are never affected.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      }
+    },
+    "group": {
+      "tone": {
+        "label": "Tone",
+        "tooltip_short": "Includes exposure, contrast, highlights, shadows, and tone curves.",
+        "tooltip_long": "Controls brightness, contrast, and tonal curves. When to use: Apply the preset's lighting and contrast style. Typical values: On by default. Watch out: Uncheck if you already balanced exposure per photo.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "color": {
+        "label": "Colour",
+        "tooltip_short": "Includes vibrance, saturation, HSL, and colour grading wheels.",
+        "tooltip_long": "Controls overall colour, per-hue adjustments, and colour grading. When to use: Apply only the preset's colour palette. Typical values: On by default. Watch out: Automatically enables skin protection scope when configured by the preset.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "look": {
+        "label": "Look & LUT",
+        "tooltip_short": "Includes camera profile, film simulation, and 3D LUTs.",
+        "tooltip_long": "Applies the preset's camera profile, film look, and linked LUT. When to use: Reproduce the preset's signature colour response. Typical values: On by default. Watch out: If a referenced LUT is missing, it is skipped with a notice.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "detail": {
+        "label": "Detail",
+        "tooltip_short": "Includes sharpening, noise reduction, clarity, and texture.",
+        "tooltip_long": "Controls sharpness, denoising, and micro-contrast. When to use: Keep the preset's crisp or soft finish. Typical values: On by default. Watch out: Check sharpening on high-ISO photos after applying.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "effects": {
+        "label": "Effects",
+        "tooltip_short": "Includes film grain, vignette, glow, and light effects.",
+        "tooltip_long": "Applies creative finishes such as film grain, vignette, and bloom. When to use: Keep the preset's filmic or atmospheric finish. Typical values: On by default. Watch out: Uncheck if you want a clean, grain-free image.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "wb": {
+        "label": "White balance",
+        "tooltip_short": "Applies temperature and tint from the preset (off by default).",
+        "tooltip_long": "Adjusts temperature and tint using the preset's absolute or relative white balance. When to use: Shift warmth or coolness along with the preset. Typical values: Off by default to preserve per-photo white balance. Watch out: Check skin tones after enabling.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "retouch": {
+        "label": "Retouch",
+        "tooltip_short": "Applies the preset's suggested skin retouch recipe (off by default).",
+        "tooltip_long": "Applies the portrait retouch strength bundled with the preset. When to use: Quickly apply consistent retouch across a portrait set. Typical values: Off by default. Watch out: Retouch intensity never exceeds 100% even when Amount is above 100%.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "optics": {
+        "label": "Optics",
+        "tooltip_short": "Applies chromatic aberration and lens correction toggles (off by default).",
+        "tooltip_long": "Applies optical correction toggles stored in the preset. When to use: Sync lens correction preferences across a shoot. Typical values: Off by default. Watch out: Per-photo lens profiles are never overwritten.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
+      },
+      "crop_aspect": {
+        "label": "Crop aspect",
+        "tooltip_short": "Applies a fixed aspect ratio like 4:5 or 16:9 (off by default).",
+        "tooltip_long": "Updates the crop aspect ratio and refits the crop rectangle without distorting the image. When to use: Standardise aspect ratios for social media sets. Typical values: Off by default. Watch out: Only fixed ratios apply; free or custom ratios are skipped.",
+        "guide_anchor": "09-preset-va-ngu-canh#ap-mot-phan"
       }
     },
     "import": {
@@ -1330,6 +1632,15 @@
     }
   },
   "library": {
+    "status": {
+      "offline": {
+        "label": "Folder offline",
+        "tooltip_short": "Drive or permission lost; only cached photos are shown.",
+        "tooltip_long": "The app cannot read this folder: the drive was removed, the network dropped or access was revoked. When to use: Check the cable, network or permission, then press Refresh. Typical values: Reconnect the drive, press F5. Watch out: You cannot rate or flag while offline.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien",
+        "disabled_reason": "Cannot write while the folder is offline."
+      }
+    },
     "rating": {
       "stars": {
         "label": "Star rating",
@@ -1622,6 +1933,18 @@
     }
   },
   "common": {
+    "face": {
+      "status": {
+        "none": "No face found. Try Group photo or use a brush.",
+        "count": "{count, plural, one {# face} other {# faces}}",
+        "too_small": "Face too small",
+        "profile": "Turned face",
+        "item": "Face {index} of {total}",
+        "privacy": "Face analysis runs on your device and never identifies anyone.",
+        "analyzing": "Analysing faces.",
+        "guide": "Face analysis guide"
+      }
+    },
     "app": {
       "name": "LiteRAW Studio",
       "tagline": "Lightweight RAW editing with an Asian aesthetic"
@@ -1641,6 +1964,7 @@
         "import": "Import photos...",
         "save_sidecar": "Save settings",
         "export": "Export photos...",
+        "settings": "Settings...",
         "quit": "Quit"
       },
       "edit": {
@@ -1770,6 +2094,8 @@
       "sidecar_locked": "Settings file is locked by another session.",
       "sidecar_write": "Could not save settings file. Check permissions or disk space.",
       "preset_invalid": "The preset is invalid or corrupted.",
+      "lut_invalid": "The LUT file (.cube) is invalid, corrupted, or exceeds the allowed size.",
+      "hald_invalid": "The Hald CLUT image is invalid or does not have a valid level size.",
       "profile_invalid": "The colour profile (.dcp or .lrprofile) is invalid or corrupted.",
       "icc_invalid": "The ICC profile is invalid or unsupported.",
       "wb_pick_clipped": "The sampled area is clipped and cannot be used for white balance. Pick a neutral grey or white area.",
@@ -1803,6 +2129,11 @@
       "no_lens_profile": "No profile for this lens."
     },
     "settings": {
+      "gpu": {
+        "blocked": {
+          "software": "Software renderer, cannot be selected."
+        }
+      },
       "title": "Settings",
       "language": {
         "title": "Language",
@@ -1827,7 +2158,46 @@
         "tooltip_long": "Sets the delay in milliseconds before a hover tooltip appears. When to use: Increase if tooltips pop up too quickly while moving the pointer. Typical values: About 400 ms. Watch out: Setting 0 ms shows tooltips immediately.",
         "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
       },
-      "theme": "Theme",
+      "theme": {
+        "label": "Theme",
+        "tooltip_short": "Choose a dark, light or system theme.",
+        "tooltip_long": "Changes the background and text colours of the whole app. When to use: Working in a very bright or very dark room. Typical values: Dark (default) so image colours are easy to judge. Watch out: Applies immediately and does not affect images.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "font_scale": {
+        "label": "Text size",
+        "tooltip_short": "Enlarge interface text: 100%, 125% or 150%.",
+        "tooltip_long": "Increases the text size of the whole interface. When to use: High-resolution screens or hard-to-read text. Typical values: 100%. Watch out: Larger text can make panels feel tighter.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "canvas_bg": {
+        "label": "Image area background",
+        "tooltip_short": "Choose the background colour around the photo being edited.",
+        "tooltip_long": "Changes the colour behind the photo in the editing area. When to use: You need a neutral background to judge brightness and colour. Typical values: 18% gray. Watch out: Only changes the on-screen background, not exported images.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "reset_section": {
+        "label": "Reset this section",
+        "tooltip_short": "Restore the default values for this section.",
+        "tooltip_long": "Use this to return the current section to its initial settings. The app asks for confirmation before resetting.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "reset_confirm": "Restore the default settings for this section?",
+      "theme_option": {
+        "dark": "Dark",
+        "light": "Light",
+        "auto": "System"
+      },
+      "canvas_bg_option": {
+        "dark": "Dark",
+        "gray18": "18% gray",
+        "light": "Light"
+      },
+      "tooltip_mode_option": {
+        "on": "On",
+        "shift": "Only while holding Shift",
+        "off": "Off"
+      },
       "gpu": "Use GPU",
       "telemetry": "Send anonymous usage data",
       "crash_report": "Send crash reports",
@@ -1883,7 +2253,22 @@
       },
       "ai_adapter": {
         "follow_pipeline": "Auto (same GPU as rendering)"
-      }
+      },
+      "section": {
+        "general": "General",
+        "hints": "Hints & guidance",
+        "performance": "Performance & GPU",
+        "ai": "AI",
+        "storage": "Cache & folders",
+        "shortcuts": "Shortcuts"
+      },
+      "search": {
+        "label": "Search settings",
+        "tooltip_short": "Type to find a setting, with or without accents.",
+        "tooltip_long": "Filters every setting by name, description and Vietnamese or English keywords. When to use: You do not remember which section holds a setting. Typical value: One or two words such as cache or shortcut. Note: Select a result to jump to its section.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "search_empty": "No matching settings."
     },
     "tooltip": {
       "what": "What it is",
@@ -2006,6 +2391,23 @@
         "lut_missing": "A LUT file is missing, so the photo is shown without it.",
         "ai_unavailable": "AI denoise is unavailable. The standard denoise is used.",
         "no_gpu": "No suitable graphics card found. The app is running on the CPU."
+      },
+      "drop": {
+        "unsupported": "This file is not supported."
+      },
+      "restore_session": {
+        "title": "Restore session",
+        "body": "The app closed unexpectedly last time. Reopen the photos you were editing?",
+        "reopen": "Reopen",
+        "dismiss": "Dismiss"
+      },
+      "hidden_edits_count": "{count, plural, one {# panel with hidden edits} other {# panels with hidden edits}}",
+      "mode_group": "Usage mode",
+      "settings": {
+        "label": "Settings",
+        "tooltip_short": "Open the Settings screen. Key: Ctrl+,",
+        "tooltip_long": "Opens the app options; changes apply immediately, with no Save button. When to use: To change the language, hints or other options. Typical value: The defaults suit most machines. Note: Press Esc to close.",
+        "guide_anchor": "01-bat-dau-nhanh#doi-ngon-ngu"
       }
     },
     "nav": {
@@ -2149,6 +2551,36 @@
         "after": "After",
         "before_retouch": "Before retouch"
       }
+    },
+    "preset": {
+      "pack_verified": "Verified",
+      "pack_unverified": "Unverified source",
+      "pack_confirm_unverified": "Preset pack \"{name}\" does not have a verified signature. Install anyway?",
+      "lut_embed_confirm": "This preset uses user LUT \"{name}\". Embed the LUT file in the exported pack?",
+      "report": {
+        "skipped": "Skipped {count} unsupported or missing items.",
+        "clamped": "Clamped {count} out-of-range values to safe limits.",
+        "migrated": "Automatically upgraded preset from an older version.",
+        "readonly_newer": "Preset was created by a newer version; opened read-only."
+      },
+      "category": {
+        "general": "General",
+        "portrait": "Portrait",
+        "wedding": "Wedding",
+        "graduation": "Graduation",
+        "travel": "Travel",
+        "street": "Street",
+        "film": "Film",
+        "bw": "Black & White",
+        "food": "Food",
+        "product": "Product",
+        "night": "Night",
+        "traditional": "Traditional"
+      }
+    },
+    "history": {
+      "preset_apply": "Apply preset {preset_id} ({amount}%)",
+      "preset_amount": "Preset amount {preset_id} ({amount}%)"
     }
   }
 }

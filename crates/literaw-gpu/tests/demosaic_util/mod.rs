@@ -8,6 +8,7 @@ use literaw_core::nodes::demosaic::pad::Cfa;
 use literaw_core::nodes::demosaic::tile::{Roi, TileRect};
 use literaw_core::nodes::demosaic::{AlgoParams, DemosaicParams};
 use std::future::Future;
+use std::sync::OnceLock;
 use std::task::{Context, Poll, Waker};
 
 pub const XTRANS: Cfa = Cfa::XTrans([
@@ -85,16 +86,22 @@ fn block_on<F: Future>(f: F) -> F::Output {
     }
 }
 
+/// Một device cho cả tiến trình test. Vulkan loader (1.4.341) duyệt danh sách instance toàn cục
+/// không khóa trong `vkSetDebugUtilsObjectNameEXT`: tạo instance ở luồng khác lúc đó ⇒ SIGSEGV.
 pub fn gpu() -> Option<(wgpu::Device, wgpu::Queue)> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let adapter =
-        block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
-    eprintln!("adapter: {:?}", adapter.get_info());
-    block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-        required_limits: adapter.limits(),
-        ..Default::default()
-    }))
-    .ok()
+    static GPU: OnceLock<Option<(wgpu::Device, wgpu::Queue)>> = OnceLock::new();
+    GPU.get_or_init(|| {
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let adapter =
+            block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
+        eprintln!("adapter: {:?}", adapter.get_info());
+        block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            required_limits: adapter.limits(),
+            ..Default::default()
+        }))
+        .ok()
+    })
+    .clone()
 }
 
 pub fn params(raw: &RawMosaic<'_>, tile: &TileRect) -> DemosaicParams {

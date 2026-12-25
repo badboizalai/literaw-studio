@@ -11,24 +11,24 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-U09-01 | REQ-U09-01, -02 | TC-UNIT-SET-001, TC-INT-SET-001 | Chưa chạy | |
-| AC-U09-02 | REQ-U09-03 | TC-UNIT-SET-002 | Chưa chạy | |
-| AC-U09-03 | REQ-U09-04, -05 | TC-E2E-SET-001, TC-E2E-019 | Chưa chạy | |
-| AC-U09-04 | REQ-U09-06 | TC-UNIT-SET-003 | Chưa chạy | |
-| AC-U09-05 | REQ-U09-07 | TC-UNIT-SET-004 | Chưa chạy | |
-| AC-U09-06 | REQ-U09-08 | TC-E2E-SET-002, TC-E2E-014 | Chưa chạy | |
-| AC-U09-07 | REQ-U09-09 | TC-INT-SET-002, TC-E2E-SET-003 | Chưa chạy | |
+| AC-U09-01 | REQ-U09-01, -02 | TC-UNIT-SET-001, TC-INT-SET-001 | Đạt | TC-UNIT-SET-001 đạt (`cargo test -p literaw-core --test settings_migrate`, 5/5, T-U09-01); TC-INT-SET-001 đạt (`cargo test -p literaw-core --test settings_store`, kill 200 lần, T-U09-02) |
+| AC-U09-02 | REQ-U09-03 | TC-UNIT-SET-002 | Đạt | TC-UNIT-SET-002 đạt (`cargo test -p literaw-core --test settings_store`: load lenient từng trường + log path không lộ giá trị, backup `.corrupt-<ts>`, `schema_version` mới hơn giữ nguyên tệp, T-U09-02) |
+| AC-U09-03 | REQ-U09-04, -05 | TC-UNIT-SET-009, TC-E2E-SET-001, TC-E2E-019 | Một phần | TC-UNIT-SET-009 đạt (Vitest `tests/settings/general.test.ts`): đổi giao diện và cài đặt gợi ý qua `settings_set`, áp dụng ngay, xác nhận trước khi đặt lại bằng hộp thoại U01 (T-U09-04). Kiểm thử desktop thuộc T-U09-13. |
+| AC-U09-04 | REQ-U09-06 | TC-UNIT-SET-003 | Đạt | TC-UNIT-SET-003 (vitest `tests/settings/search.test.ts`: "bo nho dem", "shortcut", ≤ 100 ms; T-U09-03) |
+| AC-U09-05 | REQ-U09-07 | TC-UNIT-SET-004 | Đạt | TC-UNIT-SET-004 (vitest `tests/settings/{registry,page}.test.ts`; T-U09-03) |
+| AC-U09-06 | REQ-U09-08 | TC-UNIT-SET-009, TC-E2E-SET-002, TC-E2E-014 | Một phần | TC-UNIT-SET-009 đạt (Vitest `tests/settings/general.test.ts`): đổi ngôn ngữ, nền vùng ảnh và cỡ chữ ngay trên giao diện hiện tại, áp cỡ chữ đã lưu khi khởi động (T-U09-04). Kiểm thử desktop thuộc T-U09-13. |
+| AC-U09-07 | REQ-U09-09 | TC-INT-SET-002, TC-E2E-SET-003 | Một phần | TC-INT-SET-002 đạt (`cargo test -p literaw-gpu --test adapters`, 6/6, máy mock, T-U09-05); chưa thử trên máy 2 GPU thật/DX12; TC-E2E-SET-003 chờ UI |
 | AC-U09-08 | REQ-U09-10, -13 | TC-PERF-SET-001, TC-INT-SET-003 | Chưa chạy | |
 | AC-U09-09 | REQ-U09-11 | TC-INT-SET-004 | Chưa chạy | |
 | AC-U09-10 | REQ-U09-12 | TC-INT-SET-005 | Chưa chạy | |
-| AC-U09-11 | REQ-U09-14 | TC-INT-SET-006, TC-PERF-SET-002 | Chưa chạy | |
+| AC-U09-11 | REQ-U09-14 | TC-INT-SET-006, TC-PERF-SET-002 | Một phần | TC-INT-SET-006 đạt (`cargo test -p literaw-app`: `settings_wiring` 2/2 + `threads_setting_resizes_pool`, T-U09-16); TC-PERF-SET-002 chưa chạy |
 | AC-U09-12 | REQ-U09-15, -16 | TC-INT-SET-007, TC-E2E-SET-004 | Chưa chạy | |
 | AC-U09-13 | REQ-U09-17 | TC-INT-SET-008, TC-E2E-019 | Chưa chạy | |
 | AC-U09-14 | REQ-U09-18 | TC-INT-SET-009, TC-E2E-018 | Chưa chạy | |
 | AC-U09-15 | REQ-U09-19, -25 | TC-UNIT-SET-005, TC-E2E-016 | Chưa chạy | |
-| AC-U09-16 | REQ-U09-20 | TC-UNIT-SET-006, TC-E2E-SET-005 | Chưa chạy | |
-| AC-U09-17 | REQ-U09-21, -22 | TC-UNIT-SET-007, TC-E2E-SET-006 | Chưa chạy | |
-| AC-U09-18 | REQ-U09-23 | TC-UNIT-SET-008 | Chưa chạy | |
+| AC-U09-16 | REQ-U09-20 | TC-UNIT-SET-006, TC-E2E-SET-005 | Một phần | TC-UNIT-SET-006 đạt (vitest `tests/settings/shortcuts.test.ts`: bộ `lightroom` khớp `shortcuts.default.json`, thêm `Ctrl+Alt+KeyZ`, đặt lại một/tất cả, giữ ghi đè chưa đăng ký, T-U09-10); TC-E2E-SET-005 thuộc T-U09-13 |
+| AC-U09-17 | REQ-U09-21, -22 | TC-UNIT-SET-007, TC-E2E-SET-006 | Một phần | TC-UNIT-SET-007 đạt (vitest `tests/settings/shortcuts.test.ts`: xung đột `Ctrl+Shift+KeyS`, Hủy/Thay thế 0 xung đột, từ chối phím dành riêng, bỏ qua IME, T-U09-10); TC-E2E-SET-006 thuộc T-U09-13 |
+| AC-U09-18 | REQ-U09-23 | TC-UNIT-SET-008 | Đạt | TC-UNIT-SET-008 đạt (vitest `tests/settings/shortcuts.test.ts`: bỏ hành động lạ kèm báo cáo, từ chối tệp xung đột/dành riêng/schema lỗi, xuất rồi nhập lại khớp `overrides`, T-U09-10) |
 | AC-U09-19 | REQ-U09-24 | TC-E2E-SET-007, TC-E2E-021, TC-E2E-013 | Chưa chạy | |
 | AC-U09-20 | REQ-U09-26 | TC-PERF-SET-003 | Chưa chạy | |
 
@@ -56,7 +56,9 @@ date:
 - [ ] Điều 1, 2, 3, 5, 6, 11, 12.1
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-U09-01…08 (spec §9).
+- Q-U09-01…08 đã đóng (CHG-009, CHG-0053).
+- Còn phải đo: Vulkan trên Windows (chưa có số liệu nào), đổi GPU ≤ 5 s trên máy 2 GPU thật, preview Thấp ≥ 30 FPS trên Tier C.
+- SPEC-U01 `verification.md` §6 (T-U01-CHG9-01, `actionId` lệch): đã xử lý ở CHG-0053; ghi chú bên U01 gỡ ở đợt sync.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  UX Lead: ___  PM: ___

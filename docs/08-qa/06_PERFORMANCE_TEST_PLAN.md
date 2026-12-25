@@ -180,3 +180,23 @@ Với mỗi GPU: chạy bộ smoke (golden fast), parity, perf; ghi lại driver
 - TC-PERF-TONE-001: criterion theo node, @L2 / @L0, ngưỡng Tier A/B/C: tổng N05–N10 guided @L2 ≤ 6/12/25 ms; N08 guided @L2 ≤ 1.5/4/12 ms, llf @L2 ≤ 6/15/50 ms; N10 @L2 ≤ 3/8/25 ms; giai đoạn H `opposed` @L0 24MP ≤ 4/10/40 ms; VRAM tạm N08 ≤ 24 MB (guided) / ≤ 48 MB (llf) (AC-P05-15, §5 SPEC-P05).
 - TC-PERF-TONE-002: slider Basic → frame present, 24MP fit: p95 ≤ 16/33/60 ms (Tier A/B/C) (NFR-004, FR-021).
 - TC-PERF-TONE-003: auto WB / auto tone (L3, CPU + readback) ≤ 20/20/40 ms; eyedropper → patch ≤ 10 ms (FR-021, FR-026).
+
+## 12. Danh mục TC perf SPEC-P06 (CHG-0064)
+- `TC-PERF-CRV-001`: criterion `curve_sample` ≤ 1 ms CPU (AC-P06-10, REQ-P06-12).
+- `TC-PERF-CRV-002`: criterion bake 3 LUT 4096 ≤ 0,2 ms CPU; N09 trong Mega-Pass @L2/@L0 24MP ≤ 0,1/0,8 ms (Tier A), ≤ 0,3/2 ms (Tier B), ≤ 1/8 ms (Tier C), VRAM LUT 48 KiB; e2e kéo điểm curve → frame p95 ≤ 16/33/60 ms (Tier A/B/C) (AC-P06-12, REQ-P06-15).
+
+## 13. Danh mục TC perf SPEC-U06 (CHG-0066)
+- `TC-PERF-GUIDE-001`: Mở guide lần đầu tới anchor ≤ 300 ms p95 (Tier B), trang đã tải ≤ 100 ms p95, heap JS tăng thêm ≤ 25 MB (AC-U06-03, §5 SPEC-U06).
+- `TC-PERF-GUIDE-002`: Tìm kiếm trên chỉ mục vi đầy đủ (≥ 50 mục) ≤ 100 ms p95 (Tier C) sau debounce 80 ms, 0 long task > 50 ms; nạp lười chỉ mục ≤ 150 ms (AC-U06-06, §5 SPEC-U06).
+
+## 14. Danh mục TC perf SPEC-U07 (CHG-0067)
+- `TC-PERF-ONB-001`: Thời gian hệ thống hoàn tất wizard 4 bước (bỏ chờ người dùng) ≤ 6 s Tier B / ≤ 10 s Tier C (AC-U07-03, DEC-103).
+- `TC-PERF-ONB-002`: Khởi động khi onboarding đã xong không tải chunk onboarding và tăng thời gian khởi động ≤ 5 ms Tier B (AC-U07-17, REQ-U07-25).
+
+## 15. Danh mục TC perf SPEC-U08 (CHG-0065)
+- `TC-PERF-BAT-001`: Đồng bộ nhóm mặc định 200 RAW 24MP (`BATCH-200`, SSD Tier B) → ghi sidecar < 3 s (p95 của 5 lần) (AC-U08-03).
+- `TC-PERF-BAT-002`: Tự đồng bộ 50 ảnh khi kéo slider Exposure 10 s → p95 preview ảnh chủ ≤ 33 ms Tier B và tăng ≤ 2 ms so với khi tắt (AC-U08-07).
+- `TC-PERF-BAT-003`: *(Hoãn v1.x)* Nhóm theo người `FACE-GROUP-300` ≤ 3 phút (Tier B) / ≤ 12 phút (CPU) (AC-U08-12).
+- `TC-PERF-BAT-004`: Retouch hàng loạt 100 ảnh chân dung theo profile mặc định đến khi xuất JPEG 2048 px xong ≤ 15 phút Tier B (AC-U08-14).
+- `TC-PERF-BAT-005`: Xuất 100 × 24MP JPEG q90 2048 px trên Tier B ≤ 6 phút, peak working set ≤ 2,5 GB, cuộn lưới ≥ 30 FPS và p95 slider ảnh đang mở ≤ 40 ms (AC-U08-18).
+- `TC-PERF-BAT-006`: Khớp phơi sáng/WB (`batch_match`, đường CPU) cho 200 RAW 24MP (`BATCH-200`, SSD Tier B, gồm giải mã proxy) ≤ 20 s (AC-U08-22).

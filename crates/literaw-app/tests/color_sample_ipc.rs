@@ -131,7 +131,9 @@ fn cheek_is_mostly_orange_within_budget() {
     let started = Instant::now();
     let out = call(&webview, "s1", 16.0, 32.0, 2).unwrap();
     let elapsed = started.elapsed();
-    assert!(elapsed <= Duration::from_millis(10), "{elapsed:?}");
+    // Spec limit in release; unoptimised builds on slow CI runners get slack.
+    let budget = Duration::from_millis(if cfg!(debug_assertions) { 100 } else { 10 });
+    assert!(elapsed <= budget, "{elapsed:?}");
 
     let bands = floats(&out["bandWeights"]);
     assert!(bands[1] >= bands[0] && bands[1] >= 0.55, "{bands:?}");

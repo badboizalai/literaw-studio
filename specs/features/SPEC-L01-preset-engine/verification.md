@@ -9,45 +9,49 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-L01-01 | REQ-L01-01, REQ-L01-14, REQ-L01-15 | TC-UNIT-PRESET-001, TC-UNIT-PRESET-005, TC-UNIT-PRESET-006, TC-UNIT-PRESET-020 | Chưa chạy | |
-| AC-L01-02 | REQ-L01-02, REQ-L01-03 | TC-UNIT-PRESET-021 | Chưa chạy | |
-| AC-L01-03 | REQ-L01-04, REQ-L01-05, REQ-L01-06 | TC-UNIT-PRESET-003, TC-UNIT-PRESET-004, TC-UNIT-PRESET-022 | Chưa chạy | |
+| AC-L01-01 | REQ-L01-01, REQ-L01-14, REQ-L01-15 | TC-UNIT-PRESET-001, TC-UNIT-PRESET-005, TC-UNIT-PRESET-006, TC-UNIT-PRESET-020 | Một phần: TC-001/005/006/020 đạt (40 tệp hợp lệ, 60 tệp hỏng đúng `reason`/`pointer`); fuzz `preset_parse` 1 giờ chờ job nightly | `cargo test -p literaw-preset` (`tests/types.rs`, `tests/preset_set.rs`); `.github/workflows/fuzz.yml` |
+| AC-L01-02 | REQ-L01-02, REQ-L01-03 | TC-UNIT-PRESET-021 | Một phần: TC-021 đạt phần phân lớp/nhóm lá; chặn ghi path `never` khi lưu chờ task lưu preset | `cargo test -p literaw-preset` (`tests/types.rs`) |
+| AC-L01-03 | REQ-L01-04, REQ-L01-05, REQ-L01-06 | TC-UNIT-PRESET-003, TC-UNIT-PRESET-004, TC-UNIT-PRESET-022 | Một phần: TC-003/004/022 đạt cho `resolve()` (proptest 10 000 ca; t = 0 ⇒ `params_hash` = A); phần `preset_apply`/History (REQ-L01-04) chờ T-L01-05 | `cargo test -p literaw-preset` (`tests/resolve.rs`) |
 | AC-L01-04 | REQ-L01-07, REQ-L01-08 | TC-INT-PRESET-001, TC-INT-PRESET-002 | Chưa chạy | |
 | AC-L01-05 | REQ-L01-09 | TC-UNIT-PRESET-023, TC-E2E-PRESET-001 | Chưa chạy | |
 | AC-L01-06 | REQ-L01-10, REQ-L01-11 | TC-GOLD-PRESET-001, TC-UNIT-PRESET-024 | Chưa chạy | |
-| AC-L01-07 | REQ-L01-12 | TC-UNIT-PRESET-025, TC-E2E-PRESET-002 | Chưa chạy | |
-| AC-L01-08 | REQ-L01-13 | TC-UNIT-PRESET-026 | Chưa chạy | |
+| AC-L01-07 | REQ-L01-12 | TC-UNIT-PRESET-025, TC-E2E-PRESET-002 | Một phần: TC-025 đạt (hệ số retouch và `skin_protect` dừng ở t = 1; `amount_default = 120` bị từ chối); TC-E2E-PRESET-002 chưa chạy | `cargo test -p literaw-preset` (`tests/resolve.rs`) |
+| AC-L01-08 | REQ-L01-13 | TC-UNIT-PRESET-026 | Đạt | `cargo test -p literaw-preset` (`tests/resolve.rs`) |
 | AC-L01-09 | REQ-L01-16, REQ-L01-26 | TC-INT-PRESET-003 | Chưa chạy | |
-| AC-L01-10 | REQ-L01-17 | TC-INT-PRESET-004, TC-PERF-PRESET-001 | Chưa chạy | |
+| AC-L01-10 | REQ-L01-17 | TC-INT-PRESET-004, TC-PERF-PRESET-001 | Đạt | `cargo test -p literaw-preset --test library`, `cargo test -p literaw-app --lib preset::library_commands`, `cargo bench -p literaw-preset --bench search` |
 | AC-L01-11 | REQ-L01-18, REQ-L01-19 | TC-PERF-PRESET-002, TC-INT-PRESET-005 | Chưa chạy | |
 | AC-L01-12 | REQ-L01-20, REQ-L01-22 | TC-INT-PRESET-006, TC-GOLD-PRESET-002 | Chưa chạy | |
 | AC-L01-13 | REQ-L01-21 | TC-INT-PRESET-007, TC-UNIT-PRESET-027 | Chưa chạy | |
-| AC-L01-14 | REQ-L01-23, REQ-L01-27 | TC-E2E-PRESET-003, TC-UNIT-PRESET-028 | Chưa chạy | |
-| AC-L01-15 | REQ-L01-24, REQ-L01-25 | TC-PERF-PRESET-003, TC-UNIT-PRESET-002 | Chưa chạy | |
+| AC-L01-14 | REQ-L01-23, REQ-L01-27 | TC-E2E-PRESET-003, TC-UNIT-PRESET-028 | Một phần: TC-UNIT-PRESET-028 đạt (`pnpm i18n:check` 0 lỗi, `pnpm i18n:gen:check` xanh, `pnpm test` xanh); TC-E2E-PRESET-003 chờ T-L01-14 | `pnpm i18n:check`, `pnpm i18n:gen:check`, `pnpm test` |
+| AC-L01-15 | REQ-L01-24, REQ-L01-25 | TC-PERF-PRESET-003, TC-UNIT-PRESET-002 | Một phần: phần criterion của TC-PERF-PRESET-003 đạt trên máy dev; kéo Amount → frame và TC-UNIT-PRESET-002 chưa chạy | `cargo bench -p literaw-preset --bench resolve` |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| P(t) 200 path | ≤ 0,5 ms | | | |
+| P(t) 200 path | ≤ 0,5 ms | ≈ 0,027 ms (96 path = mọi lá preset của schema, 4 curve × 16 điểm) | Máy dev WSL2 (chưa đo Tier B) | Đạt trên máy dev |
 | Kéo Amount → frame | p95 ≤ 16/33/60 ms (A/B/C) | | | |
 | Hover → frame đầu | ≤ 150 ms p95 Tier B | | | |
 | Thumbnail 256 px | ≤ 150 ms/preset | | | |
-| Tìm 2 000 preset | ≤ 100 ms p95 | | | |
-| Nạp thư viện 2 000 | ≤ 300 ms (nền) | | | |
+| Tìm 2 000 preset | ≤ 100 ms p95 | ≈ 0,010 ms (text), ≈ 0,042 ms (tag) | Máy dev WSL2 | Đạt trên máy dev |
+| Nạp thư viện 2 000 | ≤ 300 ms (nền) | ≈ 65,1 ms (quét song song luồng nền) | Máy dev WSL2 | Đạt trên máy dev |
 | Golden preset đủ chuỗi | ΔE00 mean ≤ 0,15 · p95 ≤ 0,5 · SSIM ≥ 0,995 | | | |
 
 ## 3. Golden/Ảnh
-- Golden mới `golden/preset/` (R05_preset × Amount 50/100/150; skin_protect SYN-LOOK; preset kèm LUT) — người duyệt: ___
+- Golden mới `testdata/golden/preset/` (3 preset fixture × Amount 50/100/150; skin_protect SYN-LOOK; preset kèm LUT) — người duyệt: ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ key  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `09-preset-va-ngu-canh`  - [ ] bàn phím/NVDA/tương phản
+- [x] vi/en đủ key  - [x] tooltip ≤ 80 ký tự  - [x] guide `09-preset-va-ngu-canh`  - [ ] bàn phím/NVDA/tương phản
 
 ## 5. Hiến chương
 - [ ] Điều 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12 liên quan đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- CHG-007 (P02 loại Amount, `look.skin_protect_scope`; P08 `color_stack`) và CHG đề xuất P02 `x-literaw.preset/group`: ___
-- DEC đề xuất L-1 (gốc Amount), L-4 (skin_protect scope), L-5 (retouch recipe), L-6 (WB tương đối): ___
+- Q1–Q9 đã chốt (CHG-0051).
+- CHG cộng thêm P02/P13 (cửa sổ gộp 3 s cho `source = preset`, `label_params` trong `ParamChange`/`ParamChangeLite`): đã mở CHG-0056 (P13) và CHG-0057 (P02), `status: Review` — phải duyệt trước T-L01-05.
+- TC-UNIT-PRESET-001 (round-trip) đạt ở T-L01-01, TC-005/006/020 đạt ở T-L01-03; AC-L01-01 còn chờ fuzz `preset_parse` 1 giờ (nightly).
+- T-L01-02 đã sinh bộ fixture PRESET-SET tất định (`crates/literaw-preset/tests/fixtures/{valid,invalid,manifest.json}`, 40 hợp lệ + 60 hỏng, khóa SHA-256) và viết 10 test đỏ (`#[ignore]`) cho TC-UNIT-PRESET-003…006, 020, 022…026 (`tests/preset_set.rs`, `tests/ac_red_tests.rs`), bật lần lượt: TC-005/006/020 đã bật ở T-L01-03; TC-003/004/022/025/026 đã thay bằng test thật trong `tests/resolve.rs` ở T-L01-04; còn TC-023/024 chờ T-L01-05/07.
+- `color_stack` ở N13 (T-P08-16) chưa có: AC-L01-06 phần Δh_ab chưa kiểm được.
+- Khóa công khai ký pack: chủ dự án cấp trước phát hành; tới lúc đó mọi pack hiện "không rõ nguồn".
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___

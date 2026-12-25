@@ -1,5 +1,5 @@
 // SPEC-P09 T-P09-07 — N04N à trous B3 trên GPU (plan §2.9). Ghép sau uniforms.wgsl (DenoiseParams).
-// Mỗi thang j: h_pass (ngang) + v_pass (dọc, ghi c_j và w_j = c_{j−1} − c_j); cuối cùng rec_pass
+// Mỗi thang j: h_pass (ngang) + v_pass (thang 5–6: h_far, v_far; dọc, ghi c_j và w_j = c_{j−1} − c_j); cuối cùng rec_pass
 // (σ từ c₂, co w_j, cộng phần bị co vào đầu vào). Tham chiếu CPU: literaw-core nodes/denoise.
 // Clean-room: Starck, Murtagh & Bijaoui 1998; Starck & Murtagh 2002.
 
@@ -25,13 +25,13 @@ override DETAIL_F16: bool = true;
 
 // Khớp DenoiseConsts::B3 / ETA (literaw-core); lệch ⇒ test parity đỏ.
 const B3 = array<f32, 5>(0.0625, 0.25, 0.375, 0.25, 0.0625);
-const ETA = array<f32, 4>(0.889, 0.200, 0.086, 0.041);
+const ETA = array<f32, 6>(0.889, 0.200, 0.086, 0.041, 0.0204, 0.0102);
 const INV_SQRT2: f32 = 0.70710677;
 const INV_SQRT3: f32 = 0.57735026;
 const INV_SQRT6: f32 = 0.4082483;
 
 const WG: u32 = 16u;
-// Vệt halo tối đa: dilation 8 (thang 4) ⇒ 16 + 4·8 = 48.
+// Vệt halo tối đa: dilation 8 (thang 4) ⇒ 16 + 4·8 = 48; thang 5–6 dùng h_far/v_far.
 const SPAN_MAX: u32 = 48u;
 var<workgroup> tile: array<vec4<f32>, 768>; // 16 × SPAN_MAX
 
@@ -84,6 +84,14 @@ fn load_c(i: u32) -> vec3<f32> {
         return to_opp(v, gains());
     }
     return v;
+}
+
+/// Hệ số ngưỡng (Y, C₁, C₂) của thang `j` (0-based); Y chỉ có 4 thang.
+fn scale_gain(j: u32) -> vec3<f32> {
+    if j < 4u {
+        return vec3<f32>(p.k_y * p.g_luma[j], vec2<f32>(p.k_c * p.h_chroma[j]));
+    }
+    return vec3<f32>(0.0, vec2<f32>(p.k_c * p.h_chroma_coarse[j - 4u]));
 }
 
 fn detail_base(j: u32) -> u32 {
@@ -167,6 +175,40 @@ fn v_pass(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_id) l:
     }
 }
 
+// Thang 5–6 (dilation 16, 32): shared memory cần 16 × 144 vec4 = 36 KiB, vượt 16 KiB mặc định của
+// WebGPU ⇒ đọc thẳng storage buffer.
+fn far(i: u32, t: u32, n: u32) -> u32 {
+    return u32(mirror(i32(i) + (i32(t) - 2) * i32(p.dilation), i32(n)));
+}
+
+@compute @workgroup_size(16, 16)
+fn h_far(@builtin(global_invocation_id) g: vec3<u32>) {
+    let w = size.width;
+    if g.x >= w || g.y >= size.height {
+        return;
+    }
+    var s = vec3<f32>(0.0);
+    for (var t = 0u; t < 5u; t++) {
+        s += B3[t] * cin[g.y * w + far(g.x, t, w)].xyz;
+    }
+    cout[g.y * w + g.x] = vec4<f32>(s, 0.0);
+}
+
+@compute @workgroup_size(16, 16)
+fn v_far(@builtin(global_invocation_id) g: vec3<u32>) {
+    let w = size.width;
+    if g.x >= w || g.y >= size.height {
+        return;
+    }
+    var c = vec3<f32>(0.0);
+    for (var t = 0u; t < 5u; t++) {
+        c += B3[t] * aux[far(g.y, t, size.height) * w + g.x].xyz;
+    }
+    let i = g.y * w + g.x;
+    cout[i] = vec4<f32>(c, 0.0);
+    store_detail(p.scale - 1u, i, cin[i].xyz - c);
+}
+
 /// `p.scale` = số thang được co (J_L); `aux` = c₂.
 @compute @workgroup_size(16, 16)
 fn rec_pass(@builtin(global_invocation_id) g: vec3<u32>) {
@@ -187,7 +229,7 @@ fn rec_pass(@builtin(global_invocation_id) g: vec3<u32>) {
     var delta = vec3<f32>(0.0);
     for (var j = 0u; j < p.scale; j++) {
         let wj = load_detail(j, i);
-        let t = vec3<f32>(p.k_y * p.g_luma[j], p.k_c * p.h_chroma[j], p.k_c * p.h_chroma[j]) * ETA[j] * sigma;
+        let t = scale_gain(j) * ETA[j] * sigma;
         // shrink(w) − w = −(1 − r)·clamp(w, −T, T)
         delta -= (1.0 - keep) * clamp(wj, -t, t);
     }
