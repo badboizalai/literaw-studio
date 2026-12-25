@@ -78,6 +78,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { submodules: true }   # third_party/libraw for literaw-raw-sys vendored build (T-F01-04)
+      # The workspace is built twice (plain + coverage) and filled the runner's disk.
+      - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup && df -h /
       - run: rustup show active-toolchain
       - uses: mozilla-actions/sccache-action@v0.0.11
       - uses: Swatinem/rust-cache@v2
