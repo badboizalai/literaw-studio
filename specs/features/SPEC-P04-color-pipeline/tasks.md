@@ -179,7 +179,7 @@ status: Draft
 - **Routing:** model=opus · effort=medium · agent=test-writer
 - **Test trước:** TC-GOLD-COLOR-001; TC-GOLD-COLOR-002 chạy ở chế độ `report_only` cho tới khi có CC-RAW + `vn_neutral` v1
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #465)
 
 ## T-P04-18 — Golden hồi quy G2/G6 + parity nightly (dgpu, software, DX12/Vulkan)
 - **Refs:** AC-P04-11, TC-GOLD-COLOR-006
