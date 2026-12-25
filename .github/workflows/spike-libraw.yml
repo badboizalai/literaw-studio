@@ -25,13 +25,13 @@ jobs:
     env:
       VCPKG_BINARY_SOURCES: ${{ inputs.cold && 'clear' || 'clear;x-gha,readwrite' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
 
       - uses: ilammy/msvc-dev-cmd@v1
 
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         with:
           script: |
             core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
@@ -157,7 +157,7 @@ jobs:
           ./tools/ci/with-libraw-path.ps1 -- target\release\examples\decode_report.exe `
              --manifest testdata/spike-f01/MANIFEST.json --out out/report-windows.json --repeat 10
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: libraw-win-x64-${{ matrix.route }}
@@ -168,7 +168,7 @@ jobs:
   linux:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - run: sudo apt-get update && sudo apt-get install -y clang libclang-dev zlib1g-dev libjpeg-turbo8-dev
@@ -179,7 +179,7 @@ jobs:
         run: |
           mkdir -p out
           target/release/examples/decode_report --manifest testdata/spike-f01/MANIFEST.json --out out/report-linux.json --repeat 10
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: libraw-linux-x64
@@ -190,7 +190,7 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - uses: actions/download-artifact@v4
@@ -210,7 +210,7 @@ jobs:
             cargo run -q -p literaw-raw-sys --example compare_decode_report -- "$f" "$linux_report" \
               | tee "compare-$r.txt"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: compare

@@ -425,9 +425,8 @@ fn onboarding_logs_never_contain_user_paths() {
     let state_path = secret_dir.join("onboarding.json");
     fs::write(&state_path, "{ broken").unwrap();
 
-    tracing::subscriber::with_default(subscriber, || {
-        let _ = onboarding_get_state_at(&state_path).unwrap();
-    });
+    tracing::subscriber::set_global_default(subscriber).unwrap();
+    let _ = onboarding_get_state_at(&state_path).unwrap();
 
     let captured = logs.lock().unwrap();
     assert!(!captured.is_empty());

@@ -26,12 +26,12 @@ keywords: [cài đặt, ảnh đầu tiên, ngôn ngữ, bắt đầu]
 - Bấm nút **VI | EN** ở góc trên phải, hoặc **Cài đặt > Ngôn ngữ**, hoặc Ctrl+Alt+L.
 - Giao diện, tooltip và sổ hướng dẫn đổi ngay, không cần khởi động lại.
 
-## Xem giải thích từng công cụ
+## Xem giải thích từng công cụ {#xem-giai-thich-tung-cong-cu}
 - Rê chuột lên một thanh, đợi ~0,4 giây: hiện mô tả ngắn.
 - Giữ chuột thêm ~1 giây hoặc nhấn **Shift**: hiện giải thích đầy đủ (khi nào dùng, giá trị thường dùng, lưu ý).
 - Có thể tắt/bật gợi ý trong **Cài đặt > Hiện gợi ý khi di chuột**.
 
-## Mẹo
+## Mẹo {#meo}
 - Nhấp đúp vào thanh để đặt lại giá trị về 0.
 - Ctrl+Z / Ctrl+Shift+Z để hoàn tác/làm lại.
 - Không thấy GPU? App vẫn chạy bằng CPU nhưng chậm hơn; cập nhật driver card đồ họa.

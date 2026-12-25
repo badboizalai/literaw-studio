@@ -2,7 +2,7 @@
 id: VER-P07
 spec: SPEC-P07
 status: Draft
-date:
+date: 2026-12-26
 ---
 # Báo cáo kiểm chứng — SPEC-P07
 
@@ -97,10 +97,9 @@ Còn lại để đóng băng: ảnh G3/G4 trung tính thật, chạy `blind` th
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Hạng mục đo / theo dõi chuyển từ `CHG-0016` (đóng `Q-P07-01..06`):
-  - `Q-P07-01` / `DEC-058`: N11 gọi `vibsat_apply` của P05 (`SkinBand` v1 Oklab 58° ±22°); theo dõi CHG hậu kỳ trên P05 để hợp nhất `ops::skin` sang `protect_weight` (`SPEC-P08`, Lab D50) sau khi P08 triển khai, và đối chiếu bổ sung DEC-037(1) cho `TC-UNIT-CURVE-010` trong `docs/08-qa` (`T-P07-16`).
-  - `Q-P07-04`: chạy spike `S-P07-1` (`T-P07-15`) chấm 31 preset VN/CN, xác minh cổng đơn điệu `TC-UNIT-CG-002` (`T-P07-07`) và banding `TC-GOLD-CG-001` (`T-P07-09`); đóng băng `HSL_CONSTS`/`GRADING_CONSTS` trước Beta (S8), đổi ⇒ CHG + tăng `HSL_IMPL_VERSION`/`CG_IMPL_VERSION`.
+  - `Q-P07-01` / `DEC-058`: N11 gọi `vibsat_apply` của P05 (`SkinBand` v1 Oklab 58° ±22°); CHG hậu kỳ hợp nhất `ops::skin` sang `protect_weight` (`SPEC-P08`, Lab D50) đã mở tại `specs/changes/CHG-0068-p05-skin-band-protect-weight/proposal.md` (`Draft`, chờ `IMP-COL-008`); đối chiếu bổ sung DEC-037(1) cho `TC-UNIT-CURVE-010` và danh mục 15 TC mới P07 vào `docs/08-qa/` đã lập tại `specs/changes/CHG-0070-p07-hsl-grading-alignment/proposal.md` (`T-P07-16`).
+  - `Q-P07-04`: số liệu spike `S-P07-1` xong (`T-P07-15`, đề xuất giữ nguyên `hsl-v1.0`/`cg-v1.1`, ghi nhận trong `CHG-0070`); đóng băng trước Beta (S8) chờ ảnh G3/G4 RAW thực và chấm mù bởi Trend Curator + Imaging.
   - `Q-P07-06`: UX xác nhận cảm giác kéo TAT (ngưỡng `w ≥ 0,1`) ở bước E2E/UAT cùng `SPEC-U03`.
-  - Bổ sung danh mục TC mới P07 vào `docs/08-qa/` tại `T-P07-16`.
 - Câu hỏi mở (T-P07-05): REQ-P07-08 ghi "fused vs unfused ΔE00 < 0,05" nhưng không nêu thống kê (mean/p95/max) và định dạng texture trung gian. Đo vibsat + HSL gộp so với hai pass:
   - Trung gian f32: p95 ≤ 0,0002; max 0,002 trên màu trong Rec.2020. Màu ngoài gamut max 0,052 (llvmpipe) / 0,091 (RTX 5070 Ti), vì LMS ≈ 0 làm `cbrt` mất chính xác khi pass tách đi vòng qua RGB.
   - Trung gian binary16 như pipeline: AC-P07-01 p95 0,034, max 0,084; vibrance +100 và 8 dải xen kẽ ±100: mean 0,020, p95 0,058, max 0,44 trong gamut (9,2 ngoài gamut). Sai số là của pass tách; bản gộp khớp CPU với max 0,093.

@@ -36,6 +36,6 @@ Thêm màu vào Vùng tối / Vùng giữa / Vùng sáng / Toàn ảnh bằng b�
 > **Công thức – Tone kem:** Vùng tối Sắc 30/Sat 10, Vùng sáng Sắc 50/Sat 12, Cân bằng 0.
 > **Công thức – Tone Hàn (điểm xuất phát):** Nhiệt độ −3, Sắc độ +6, Phơi sáng +0.4, Tương phản −25, Vùng tối +35, nâng kênh Blue vùng sáng.
 
-## Lỗi thường gặp
+## Lỗi thường gặp {#loi-thuong-gap}
 - Da bị ám xanh/tím: kiểm tra Color grading vùng giữa và LUT; bật Bảo vệ da.
 - Màu "bệt": giảm Bão hòa, dùng Độ rực thay Bão hòa.

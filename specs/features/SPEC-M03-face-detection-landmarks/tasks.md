@@ -108,8 +108,8 @@ flowchart LR
 - **Mô tả:** Chuyển đổi + parity; so recall IOD 20–40 px và thời gian với P3 tiling; đề xuất giữ/thay.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust; quyết định: Opus + PO
 - **Test trước:** TC-GOLD-FACE-002 (so 2 phương án)
-- **DoD:** [ ] khuyến nghị có số; entry lock vẫn `dev_only`, không ship 1.0 (Q4); ship cần Legal + CHG
-- **Trạng thái:** Todo
+- **DoD:** [x] khuyến nghị có số; entry lock vẫn `dev_only`, không ship 1.0 (Q4); ship cần Legal + CHG
+- **Trạng thái:** Done (PR #451); chuyển đổi/parity trên file `.tflite` thật và bộ `eval-face-group` thật chờ T-M03-13/14, xem verification.md §7
 
 ## T-M03-10 — IPC `ret_analyze_faces` + kênh nhị phân LANDMARKS + riêng tư log
 - **Refs:** REQ-M03-09, REQ-M03-10, REQ-M03-11, AC-M03-06, AC-M03-07, AC-M03-08, contracts/ipc-face.md
@@ -129,7 +129,7 @@ flowchart LR
 - **Routing:** UI model=sonnet · effort=medium · agent=implementer-ui; i18n model=haiku · effort=low · agent=i18n-translator (Opus review)
 - **Test trước:** Vitest (focus Tab qua khung mặt; aria-label); TC-E2E-FACE-001
 - **DoD:** [ ] parity vi/en · [ ] tooltip ≤ 80 ký tự · [ ] AA
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #443)
 
 ## T-M03-12 — Harness đánh giá `literaw-eval face` (matching, NME, recall, bias, bootstrap)
 - **Refs:** REQ-M03-13, plan §5.3, Q3, Q10

@@ -20,7 +20,7 @@ jobs:
   convert:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate models.lock.json
         run: cargo run --locked -p speclint -- models --lock models/models.lock.json --profile dev
       - uses: actions/setup-python@v5
@@ -47,7 +47,7 @@ jobs:
           "$py" -I models/scripts/parity.py --lock models/models.lock.json --work "$work"
           "$py" -I models/scripts/canary.py --lock models/models.lock.json --work "$work"
       - name: Keep the converted files (release.yml publishes the bytes pinned by the lock)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: models-converted
           path: ${{ runner.temp }}/models
@@ -61,7 +61,7 @@ jobs:
       DML_VERSION: "1.15.4"
       LIBRAW_NO_EXTERNAL: "1" # no zlib/libjpeg on Windows runners
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: true # third_party/libraw, built by the literaw-core dev-dependency
       - run: rustup show active-toolchain

@@ -10,6 +10,8 @@ publish.workspace = true
 [features]
 # Lets debug builds run `dev_only` lock entries (REQ-M02-02); release builds always refuse them.
 dev-models = []
+# SPEC-M03 Q4 / T-M03-09: dev-only BlazeFace full-range (192²) evaluator; never shipped in 1.0.
+face-full-range = []
 # Simulated GPU faults (`LITERAW_AI_FAULT`); only the dev-dependency below may turn this on.
 fault-injection = []
 
@@ -33,7 +35,7 @@ zstd = "0.13"
 [target.'cfg(windows)'.dependencies]
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["directml"] }
 # Adapters and video memory (DXGI, DXCore), and the physical core count
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
     "Win32_Graphics_DXCore",
     "Win32_Graphics_Dxgi",
     "Win32_System_SystemInformation",

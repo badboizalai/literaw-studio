@@ -74,7 +74,7 @@ jobs:
             -max_total_time=${{ github.event_name == 'schedule' && 3600 || 600 }} \
             -rss_limit_mb=512 -timeout=10 -max_len=65536
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fuzz-${{ matrix.target }}
           path: ${{ matrix.dir }}/fuzz/artifacts/
@@ -94,7 +94,7 @@ jobs:
       - run: rustup toolchain install nightly --profile minimal
       - run: cargo +nightly install cargo-fuzz --locked
       # Corpus grows across scheduled runs; PRs replay what nightly found.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: crates/literaw-raw/fuzz/corpus/${{ matrix.target }}
           key: fuzz-raw-${{ matrix.target }}-${{ github.run_id }}
@@ -120,7 +120,7 @@ jobs:
             fuzz/corpus/$TARGET fuzz/seeds fuzz/regressions/$TARGET -- \
             -dict=fuzz/raw.dict -timeout=10 -rss_limit_mb=2048 -max_len=2097152 $budget
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fuzz-raw-${{ matrix.target }}
           path: crates/literaw-raw/fuzz/artifacts/

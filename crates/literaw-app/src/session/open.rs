@@ -5,7 +5,7 @@ use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, channel};
-use std::sync::{Arc, Mutex, PoisonError, Weak};
+use std::sync::{Arc, Mutex, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -37,7 +37,7 @@ use crate::ipc::events::{
 use crate::ipc::version::SessionRegistry;
 
 /// Highest DRT/tone constant set this build renders (REQ-P13-43).
-const PROCESS_VERSION: u32 = 1;
+pub(crate) const PROCESS_VERSION: u32 = 1;
 
 /// What the caller knows about the image being opened.
 pub struct OpenRequest<'a> {
@@ -135,13 +135,8 @@ pub fn open_session(
                 on_history(DevHistoryChanged::new(id.clone(), &doc.history));
             }),
         }));
-        let saver = autosave.clone();
-        EditSession::new(session_id, image_id, store, view, history, move |event| {
-            // The session sends the change to `history` before it emits, under its lock.
-            saver.lock().unwrap_or_else(PoisonError::into_inner).save();
-            on_params(event);
-        })
-        .bind_autosave(autosave)
+        EditSession::new(session_id, image_id, store, view, history, on_params)
+            .bind_autosave(autosave)
     } else {
         on_state(DevSidecarState {
             session_id: session_id.clone(),
@@ -319,6 +314,7 @@ fn load_and_render<D, R, E, F>(
         focal_35mm: shot.focal35_mm,
     };
     if let Some(session) = session.upgrade() {
+        let _ = session.lens.set((lens_db.clone(), shot.clone()));
         session.set_source_frame(source);
     }
     let lens = timed(id, "lens_match", || ImageLens::new(lens_db.get(), shot));
@@ -459,7 +455,7 @@ pub fn history_persist() -> usize {
 pub(super) struct Autosave {
     changes: Receiver<ParamChange>,
     pub(super) doc: SidecarDoc,
-    writer: Arc<SidecarWriter>,
+    pub(super) writer: Arc<SidecarWriter>,
     image: PathBuf,
     on_history: Box<dyn Fn(&SidecarDoc) + Send>,
 }
@@ -486,6 +482,10 @@ impl Autosave {
             }
             Err(e) => tracing::error!(error = %e, "sidecar not serialized"),
         }
+        self.notify_history();
+    }
+
+    pub(super) fn notify_history(&self) {
         (self.on_history)(&self.doc);
     }
 
@@ -504,7 +504,7 @@ impl Autosave {
             Ok(_) => self.doc.params = store.get().clone(),
             Err(e) => tracing::error!(error = %e, "change not applied to the sidecar"),
         }
-        self.doc.history.record(
+        self.doc.history.record_with_label_params(
             &ParamChangeLite {
                 changed_paths: change.changed_paths.clone(),
                 before: change.before.clone(),
@@ -521,6 +521,7 @@ impl Autosave {
                     ChangeSource::Reset => "reset",
                 },
             },
+            change.label_params.as_ref(),
             Instant::now(),
         );
     }

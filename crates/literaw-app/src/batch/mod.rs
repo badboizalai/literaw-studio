@@ -1,12 +1,15 @@
 //! SPEC-U08 batch contract types (contracts/batch_types.rs). People grouping is deferred to v1.x
 //! (CHG-0065); job queue types live in `crate::ipc::jobs`.
 
+mod apply;
 pub mod groups;
 mod masks;
 mod plan;
 
 use serde::{Deserialize, Serialize};
 
+pub(crate) use apply::sidecar_code;
+pub use apply::{BatchTarget, apply_sync};
 pub use groups::{CopyGroup, copy_group_of};
 pub use plan::{PlanError, SyncTarget, plan_sync};
 

@@ -32,11 +32,11 @@ Mỗi mask có **Độ mềm**, **Mật độ**, nút **Thêm/Trừ**, **Đảo 
 > **Da mịn tự nhiên bằng mask:** Mask da (AI), Kết cấu −15, Độ rõ −10; loại mắt, môi bằng Trừ.
 > **Dịu vùng sáng:** Mask theo độ sáng (Lights 2–3), Vùng sáng −30.
 
-## Mask theo độ sáng (zones)
+## Mask theo độ sáng (zones) {#mask-theo-do-sang}
 - Bật xem trước vùng sáng để thấy rõ vùng nào được chọn.
 - Dùng **Độ mượt** 20–40 để tránh viền răng cưa.
 
-## Lỗi thường gặp
+## Lỗi thường gặp {#loi-thuong-gap}
 - Chỉnh lan sang vùng khác: tăng độ chính xác, giảm Độ mềm, thêm Trừ.
 - Quên Đảo ngược: kiểm tra bằng lớp phủ đỏ (`O`).
 - Quá nhiều mask làm app chậm: gộp bớt mask.
