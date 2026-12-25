@@ -318,6 +318,18 @@
       "returns": true
     },
     {
+      "args": [],
+      "name": "onboarding_get_state",
+      "returns": true
+    },
+    {
+      "args": [
+        "state"
+      ],
+      "name": "onboarding_set_state",
+      "returns": true
+    },
+    {
       "args": [
         "presetId"
       ],
@@ -396,6 +408,18 @@
         "channel"
       ],
       "name": "ret_face_landmarks_stream",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "samples_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "id"
+      ],
+      "name": "samples_open",
       "returns": true
     },
     {

@@ -2,10 +2,13 @@
 //! (CHG-0065); job queue types live in `crate::ipc::jobs`.
 
 pub mod groups;
+mod masks;
+mod plan;
 
 use serde::{Deserialize, Serialize};
 
 pub use groups::{CopyGroup, copy_group_of};
+pub use plan::{PlanError, SyncTarget, plan_sync};
 
 pub type ImageId = String; // "i" + 32 hex (`literaw_io::library::image_id`, DEC-044)
 /// = `jobId` of the job that made the batch; written to `meta.last_batch_id` (REQ-P13-41).
