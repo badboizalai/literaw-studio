@@ -261,6 +261,11 @@
       "returns": true
     },
     {
+      "args": [],
+      "name": "lib_redo",
+      "returns": true
+    },
+    {
       "args": [
         "folderId"
       ],
@@ -273,6 +278,11 @@
         "recursive"
       ],
       "name": "lib_scan_folder",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "lib_undo",
       "returns": true
     },
     {

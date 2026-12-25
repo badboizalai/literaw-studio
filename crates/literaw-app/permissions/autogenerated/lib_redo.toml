@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-redo"
+description = "Enables the lib_redo command without any pre-configured scope."
+commands.allow = ["lib_redo"]
+
+[[permission]]
+identifier = "deny-lib-redo"
+description = "Denies the lib_redo command without any pre-configured scope."
+commands.deny = ["lib_redo"]

@@ -65,6 +65,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::lib::lib_list_images,
         crate::commands::lib::lib_get_summary,
         crate::commands::lib::lib_refresh,
+        crate::commands::lib::lib_undo,
+        crate::commands::lib::lib_redo,
         settings::settings_get,
         settings::settings_load_report,
         settings::settings_set,
