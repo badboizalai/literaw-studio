@@ -37,8 +37,9 @@ impl ColorData {
     /// active-area coordinates (0..=3, G2 = 3), as for [`Cfa::from_layout`].
     ///
     /// # Errors
-    /// [`RawError::Corrupt`] when the white level is zero or the black pattern is out of bounds
-    /// or does not repeat with the CFA period.
+    /// [`RawError::Corrupt`] when the white level is not finite and positive, the black pattern is
+    /// out of bounds or does not repeat with the CFA period, or any black level is non-finite or
+    /// greater than or equal to the white level.
     pub fn from_libraw(
         c: &sys::libraw_colordata_t,
         is_dng: bool,
@@ -52,15 +53,15 @@ impl ColorData {
             .filter(|&v| v > 0)
             .min()
             .unwrap_or(c.maximum);
-        if white == 0 {
-            return Err(corrupt("white level"));
-        }
+        #[allow(clippy::cast_precision_loss)] // sensor levels are far below 2^24
+        let white = white as f32;
+        let black_per_cfa = black_per_cfa(c, cfa, color)?;
+        validate_levels(&black_per_cfa, white)?;
         let exposure = c.dng_levels.baseline_exposure;
         let cam_xyz = [c.cam_xyz[0], c.cam_xyz[1], c.cam_xyz[2]];
         Ok(Self {
-            black_per_cfa: black_per_cfa(c, cfa, color)?,
-            #[allow(clippy::cast_precision_loss)] // sensor levels are far below 2^24
-            white: white as f32,
+            black_per_cfa,
+            white,
             wb_as_shot: green_normalized(&c.cam_mul)
                 .or_else(|| green_normalized(&c.pre_mul))
                 .unwrap_or([1.0; 3]),
@@ -74,6 +75,20 @@ impl ColorData {
             },
         })
     }
+}
+
+fn validate_levels(black_per_cfa: &[f32], white: f32) -> Result<(), RawError> {
+    if !white.is_finite() || white <= 0.0 {
+        return Err(corrupt("white level"));
+    }
+    if black_per_cfa.is_empty()
+        || !black_per_cfa
+            .iter()
+            .all(|&b| b.is_finite() && b < white && (white - b).is_finite())
+    {
+        return Err(corrupt("black level"));
+    }
+    Ok(())
 }
 
 fn corrupt(reason: &'static str) -> RawError {
@@ -158,5 +173,45 @@ fn dng_color(c: &sys::libraw_colordata_t) -> DngColor {
             .iter()
             .all(|v| v.is_finite() && *v > 0.0)
             .then_some(neutral),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validate_levels_rejects_non_finite_and_invalid_ranges() {
+        assert!(validate_levels(&[0.0, 512.0, 512.0, 513.0], 16383.0).is_ok());
+
+        for bad_white in [0.0, -1.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            assert!(
+                matches!(
+                    validate_levels(&[0.0; 4], bad_white),
+                    Err(RawError::Corrupt { .. })
+                ),
+                "white = {bad_white}"
+            );
+        }
+
+        assert!(matches!(
+            validate_levels(&[], 16383.0),
+            Err(RawError::Corrupt { .. })
+        ));
+
+        for bad_black in [16383.0, 16384.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            assert!(
+                matches!(
+                    validate_levels(&[0.0, bad_black, 0.0, 0.0], 16383.0),
+                    Err(RawError::Corrupt { .. })
+                ),
+                "black = {bad_black}"
+            );
+        }
+
+        assert!(matches!(
+            validate_levels(&[-f32::MAX, 0.0, 0.0, 0.0], f32::MAX),
+            Err(RawError::Corrupt { .. })
+        ));
     }
 }

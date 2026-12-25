@@ -88,6 +88,30 @@ fn white_prefers_smallest_positive_linear_max() {
     assert!(matches!(convert(&c), Err(RawError::Corrupt { .. })));
 }
 
+// TC-UNIT-RAW-010
+#[test]
+fn black_at_or_above_white_is_corrupt() {
+    let mut c = raw_color();
+    c.black = c.maximum;
+    assert!(matches!(convert(&c), Err(RawError::Corrupt { .. })));
+
+    let mut c = raw_color();
+    c.black = c.maximum + 1;
+    assert!(matches!(convert(&c), Err(RawError::Corrupt { .. })));
+
+    let mut c = raw_color();
+    c.linear_max = [0, 4095, 0, 0];
+    c.black = 4000;
+    c.cblack[0] = 95;
+    assert!(matches!(convert(&c), Err(RawError::Corrupt { .. })));
+
+    // Rounded to the same f32 despite integer black < white.
+    let mut c = raw_color();
+    c.maximum = (1 << 24) + 4;
+    c.black = (1 << 24) + 3;
+    assert!(matches!(convert(&c), Err(RawError::Corrupt { .. })));
+}
+
 #[test]
 fn wb_is_green_normalized_with_pre_mul_fallback() {
     let mut c = raw_color();
