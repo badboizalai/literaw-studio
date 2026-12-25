@@ -34,7 +34,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Python tooling); human: AI Eng xác nhận parity
 - **Test trước:** TC-INT-PARSE-001 phần gate (build release chặn cả hai entry khi `ship:false`; thiếu `approval` → bị chặn; có `approval` → qua)
 - **DoD:** [ ] parity Segmenter IoU ≥ 0,98 fp32 so TFLite (Multiclass: dẫn số F03) · [ ] speclint `models` xanh
-- **Trạng thái:** Todo
+- **Trạng thái:** Todo — dở dang (PR nháp #383): entry, NOTICE và test gate xong; chuyển đổi + parity Segmenter CHƯA CHẠY. Licence 2026-12-24: Segmenter duyệt (model card Apache-2.0); Multiclass pending, không duyệt, `ship:false`, tính năng v1 không được phụ thuộc
 
 ## T-M04-02 — Joint bilateral nhiều plane + lưới 1/4 (CPU tham chiếu)
 - **Refs:** REQ-M04-05, REQ-M04-06, plan §2.6
@@ -63,8 +63,8 @@ flowchart LR
 - **Mô tả:** Kiểu dữ liệu theo contract (không `Debug` trên pixel). SDF tới polygon (khoảng cách có dấu, winding), α = smoothstep; circle iris ∩ eye; lip upper/lower; under_eye; nostrils; protect; plane cục bộ IOD_local ≤ 256.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARSE-005 (diện tích hình chuẩn ±0,5%; AA đơn điệu theo khoảng cách; bất biến tỉ lệ: cùng polygon ở 2 độ phân giải → IoU ≥ 0,99 sau resample)
-- **DoD:** [ ] không `unsafe` trong module `parsing`
-- **Trạng thái:** Todo
+- **DoD:** [x] không `unsafe` trong module `parsing`
+- **Trạng thái:** Done (PR #395)
 
 ## T-M04-05 — Skin cổ điển (Mahalanobis Oklab theo mẫu landmark) + YCbCr dự phòng + Segmenter (cấp Reduced)
 - **Refs:** REQ-M04-09, REQ-M04-10, plan §2.7, AC-M04-07

@@ -227,3 +227,34 @@ fn every_error_maps_to_a_known_code_with_vi_and_en_text() {
         Some("license_gate")
     );
 }
+
+// TC-INT-PARSE-001 (gate part): both parsing entries stay out of release until approved.
+#[test]
+fn parsing_entries_are_gated_until_approved() {
+    let lock = ModelLock::parse(REPO_LOCK.as_bytes()).unwrap();
+    let today = date("2026-12-24");
+    let gate = |e: &LockEntry| license_gate(e, BuildProfile::Release, false, today);
+    for id in [
+        "mediapipe-selfie-multiclass-256",
+        "mediapipe-selfie-segmenter",
+    ] {
+        let mut e = lock.models.iter().find(|m| m.id == id).unwrap().clone();
+        assert!(!e.ship && !e.dev_only && e.approval.is_none(), "{id}");
+        assert_eq!(
+            gate(&e),
+            GateDecision::Denied(GateReason::YellowUnapproved),
+            "{id}"
+        );
+        e.ship = true;
+        assert_eq!(
+            gate(&e),
+            GateDecision::Denied(GateReason::YellowUnapproved),
+            "{id}: ship without approval"
+        );
+        e.approval = Some(
+            serde_json::from_value(json!({"by": "test", "on": "2026-12-24", "ref": "test"}))
+                .unwrap(),
+        );
+        assert_eq!(gate(&e), GateDecision::Allowed, "{id}");
+    }
+}

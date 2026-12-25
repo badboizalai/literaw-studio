@@ -201,11 +201,8 @@ fn concurrent_reservations_stay_within_budget() {
 // TC-INT-PYR-004 (AC-P11-08): ledger total matches the wgpu allocator report within 5 %.
 #[test]
 fn ledger_matches_the_wgpu_allocator_report() {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     let Some((device, _queue)) =
-        block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
-            .ok()
-            .and_then(|a| block_on(a.request_device(&wgpu::DeviceDescriptor::default())).ok())
+        adapter().and_then(|a| block_on(a.request_device(&wgpu::DeviceDescriptor::default())).ok())
     else {
         eprintln!("skip: no wgpu adapter");
         return;
@@ -247,6 +244,19 @@ fn ledger_matches_the_wgpu_allocator_report() {
     );
 }
 
+/// One adapter per test process: creating Vulkan instances in parallel makes the loader SIGSEGV
+/// (see `literaw-gpu/tests/demosaic_util/mod.rs`).
+fn adapter() -> Option<&'static wgpu::Adapter> {
+    static ADAPTER: std::sync::OnceLock<Option<wgpu::Adapter>> = std::sync::OnceLock::new();
+    ADAPTER
+        .get_or_init(|| {
+            let instance =
+                wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+            block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()
+        })
+        .as_ref()
+}
+
 fn block_on<F: std::future::Future>(future: F) -> F::Output {
     let mut future = std::pin::pin!(future);
     let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
@@ -260,10 +270,7 @@ fn block_on<F: std::future::Future>(future: F) -> F::Output {
 // TC-UNIT-PYR-003: the real OS queries answer (DXGI and GlobalMemoryStatusEx on Windows).
 #[test]
 fn detect_reads_this_machine() {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let info = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
-        .ok()
-        .map(|a| a.get_info());
+    let info = adapter().map(wgpu::Adapter::get_info);
     let (vendor, device, integrated) = info.as_ref().map_or((0, 0, false), |i| {
         let integrated = i.device_type != wgpu::DeviceType::DiscreteGpu;
         (i.vendor, i.device, integrated)

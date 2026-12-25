@@ -18,6 +18,7 @@ use literaw_core::nodes::denoise::{DenoiseConsts, DenoiseResolved, NoiseModel};
 use literaw_core::ops::pyramid::Plane;
 use literaw_core::params::{DevelopParams, SourceKind};
 use std::f64::consts::TAU;
+use std::fmt::Write as _;
 
 type Px = [f32; 3];
 
@@ -423,6 +424,67 @@ fn report_texture() {
             }
         }
     }
+}
+
+/// CHG-0060: biểu đồ tối ISO 6400 bị fallback (`a = 0`). In σ_fallback/σ của mô hình đo trên biểu
+/// đồ sáng (cùng nhiễu, cùng demosaic) và std còn lại ở chroma 50, theo từng ô từ tối đến sáng.
+#[test]
+#[ignore = "bảng số của CHG-0060"]
+fn report_fallback() {
+    let by_cell = |before: &[Plane; 2], after: &[Plane; 2]| -> [f64; CELLS] {
+        std::array::from_fn(|cell| {
+            let mut v: Vec<f64> = (0..2)
+                .flat_map(|c| {
+                    let (a, b) = (stds(&after[c], cell), stds(&before[c], cell));
+                    (0..4).map(move |k| a[k] / b[k])
+                })
+                .collect();
+            v.sort_by(f64::total_cmp);
+            median(&v)
+        })
+    };
+    let run = |scale: f64, algo: Option<DemosaicAlgo>| {
+        let dark = demosaic(algo, &add_noise(&flat(scale), ISO6400, 1));
+        let model = estimate(&dark);
+        let bright = estimate(&demosaic(algo, &add_noise(&flat(1.0), ISO6400, 1)));
+        let clean = flat(scale);
+        let ratio: [f64; CELLS] = std::array::from_fn(|cell| {
+            let px = clean[cell / 3 * CELL * W + cell % 3 * CELL];
+            let sigma = |m: &NoiseModel| {
+                sigma_c(std::array::from_fn(|c| {
+                    f64::from(m.a[c]) * f64::from(px[c]) + f64::from(m.b[c])
+                }))[0]
+            };
+            sigma(&model) / sigma(&bright)
+        });
+        let before = std::array::from_fn(|c| plane(&dark, c + 1));
+        let mut out = format!(
+            "mức × {scale} {algo:?}: bin {:?}, fallback {}, σ/σ_sáng {ratio:.2?}",
+            model.valid_bins, model.fallback
+        );
+        for (name, m) in [("mô hình ảnh tối", model), ("mô hình ảnh sáng", bright)] {
+            let after = apply_cpu(&dark, m, algo, 0, 50);
+            let cells = by_cell(&before, &after);
+            let all = summary(residuals(&before, &after));
+            let _ = write!(out, "\n  {name}: {all} | theo ô {cells:.3?}");
+        }
+        out
+    };
+    std::thread::scope(|s| {
+        let jobs: Vec<_> = [0.12, 0.04]
+            .into_iter()
+            .flat_map(|scale| {
+                [None]
+                    .into_iter()
+                    .chain(DEMOSAICED.map(Some))
+                    .map(move |algo| (scale, algo))
+            })
+            .map(|(scale, algo)| s.spawn(move || run(scale, algo)))
+            .collect();
+        for job in jobs {
+            println!("{}", job.join().expect("report"));
+        }
+    });
 }
 
 #[test]

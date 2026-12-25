@@ -20,7 +20,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-M04-01 | 01, 09 | TC-INT-PARSE-001 | … | … |
+| AC-M04-01 | 01, 09 | TC-INT-PARSE-001 | Một phần: chỉ phần gate đạt | `crates/literaw-core/tests/ai_gate.rs` `parsing_entries_are_gated_until_approved` (2026-12-24). Cấp Basic/Reduced/Full và UI chưa kiểm; Segmenter chưa có ONNX; chuyển đổi và parity IoU Segmenter CHƯA CHẠY. Quyết định licence của phiên chính (owner uỷ quyền) 2026-12-24: Segmenter duyệt (model card ghi Apache-2.0); Multiclass KHÔNG duyệt (không có tuyên bố văn bản rõ cho file), pending, `ship:false`, tính năng v1 không được phụ thuộc. Pipeline `model-qa/convert` (`fetch_upstream`, `convert`, `parity`, `canary`) đạt sau khi sửa chuỗi `derived_from` (`.task` → `.tflite` → `fp32.onnx` → `fp16.onnx`) cho 2 entry khuôn mặt của T-M03-01 và cập nhật `mediapipe-face-detector-short` `tol_max_abs` 0,01 → 0,1 (đo CPU canary seed 3001: fp32 6,1e-5, fp16 0,0678) |
 | AC-M04-02 | 02, 05, 14 | TC-INT-AI-001, TC-GOLD-PARSE-001 | … | … |
 | AC-M04-03 | 03, 04 | TC-GOLD-PARSE-002 | … | … |
 | AC-M04-04 | 06 | TC-INT-PARSE-002, TC-GOLD-PARSE-003 | … | … |
@@ -33,7 +33,8 @@ date:
 | AC-M04-11 | 16, 17 | TC-INT-PARSE-006 | … | … |
 | AC-M04-12 | 18 | TC-INT-PARSE-007 | … | … |
 | (unit) | 05, 06 | TC-UNIT-PARSE-004 | Đạt (CPU) | T-M04-02, `crates/literaw-core/tests/mask_joint_bilateral.rs`: từng plane ≤ 1e-6 so `JointBilateral`; guide hằng = Gauss; mask hằng giữ nguyên; tile + halo bit-identical; lưới 1/4 so với đầy đủ: xem §8 |
-| (unit/e2e) | — | TC-UNIT-PARSE-003, 005…008, TC-E2E-PARSE-001 | … | … |
+| (unit) | 03, 07 | TC-UNIT-PARSE-005 | Đạt | T-M04-04, `crates/literaw-ai/tests/parsing_polygon.rs`: diện tích hình chuẩn (hình chữ nhật/thoi/tam giác/tròn) ±0,5%, CW = CCW; AA đơn điệu theo khoảng cách; bất biến tỉ lệ 2 độ phân giải IoU ≥ 0,99; plane cục bộ chặn `IOD_local ≤ 256` và round-trip affine; `iris ∩ eye`, `protect`, dẫn xuất `SkinAll`/`Sclera*` |
+| (unit/e2e) | — | TC-UNIT-PARSE-003, 006…008, TC-E2E-PARSE-001 | … | … |
 
 ## 2. Hiệu năng (p95, ms; `A03` không gồm M03)
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
