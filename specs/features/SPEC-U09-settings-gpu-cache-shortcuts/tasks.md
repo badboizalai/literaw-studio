@@ -183,4 +183,4 @@ status: Active
 - **Test trước:** TC-INT-SET-006
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #421)
