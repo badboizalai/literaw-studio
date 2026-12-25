@@ -74,7 +74,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Imaging review)
 - **Test trước:** TC-UNIT-PARSE-006 (dữ liệu tổng hợp Gauss biết trước μ/Σ; nhiều tông da tổng hợp Monk 1–10 → recall ≥ 0,95 trên vùng da tổng hợp; neon cast → `low_confidence`)
 - **DoD:** [x] không ngưỡng màu cố định nào ngoài nhánh YCbCr dự phòng
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #398)
 
 ## T-M04-06 — Ghép `face_skin`/`body_skin`/`neck`/hair + teeth + confidence + capability → `MaskSet`
 - **Refs:** REQ-M04-04, REQ-M04-07, REQ-M04-08, REQ-M04-09, REQ-M04-11, plan §2.2, §2.5, §2.8, Q10
