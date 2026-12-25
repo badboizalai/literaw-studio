@@ -2,6 +2,7 @@
   import { onDestroy, onMount, type Component } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import ExportDialog from "../export/ExportDialog.svelte";
+  import { helpController } from "../help/help.action";
   import { locale, setLocale, t, tTool } from "../i18n";
   import { commands, type PanelsSettings_Serialize } from "../ipc/bindings";
   import { unwrap } from "../ipc/client";
@@ -93,7 +94,7 @@
     ...MODULES.map((m) => action(`shell.module_${m}`, () => select(m))),
     action("file.export", openExport),
     action("settings.open", openSettings),
-    action("shell.toggle_panels", toggleSides),
+    { ...action("shell.toggle_panels", toggleSides), enabledWhen: () => helpController.state.phase !== "l2" },
     action("shell.switch_language", () => setLocale(locale.current === "vi" ? "en" : "vi")),
   ];
   const registry = createShortcutRegistry((toolKey) => t(`${toolKey}.label`));

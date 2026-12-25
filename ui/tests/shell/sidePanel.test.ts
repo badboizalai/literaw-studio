@@ -114,6 +114,13 @@ it("uses Tab to toggle both side panels but leaves text entry and IME alone", as
   }
 
   expect(await pressTab(region("main"), { isComposing: true })).toBe(true);
+  const viLang = document.querySelector<HTMLElement>('[data-locale="vi"]')!;
+  viLang.focus();
+  await fireEvent.keyDown(window, { key: "F1", code: "F1" });
+  expect(await pressTab(viLang)).toBe(true);
+  expect(sideStates()).toEqual(["true", "true"]);
+  await fireEvent.keyDown(window, { key: "Escape", code: "Escape" });
+
   expect(await pressTab(region("main"))).toBe(false);
   expect(sideStates()).toEqual(["false", "false"]);
   expect(expanded("filmstrip")).toBe("true");
