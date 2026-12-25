@@ -11,16 +11,21 @@ use std::time::{Duration, Instant};
 use literaw_core::compare::{
     CompareBase, CompareInput, CompareMode, CompareState, SourceFrame, ViewCrop, geom_view_map,
 };
+use literaw_core::geom::GeomMap;
 use literaw_core::graph::{ExecError, Job, Quality, RenderRequest, RenderScheduler, Roi};
+use literaw_core::optics::{ExifLensQuery, resolve::ImageLens};
 use literaw_core::params::{ChangeSource, DevelopParams, ParamChange, ParamStore, ResetScope};
 use serde_json::Value;
 
 use super::commands::{GetParamsResp, ParamsJson};
+use super::lens_db::LensDbHandle;
 use super::open::Autosave;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
     DevParamsChanged, DevRenderState, ParamsVersion, RenderPhase, RenderQuality,
 };
+use crate::preset::plan::Active;
+use literaw_io::sidecar::History;
 
 /// Owner of the params of an open image. Changes run one at a time under the store lock (about
 /// 0.1 ms per patch, 1 ms with 1000 heal ops), so History, events and renders all see them in
@@ -36,6 +41,9 @@ pub struct EditSession {
     compare: Mutex<CompareState>,
     /// Known once the image is decoded.
     source: OnceLock<SourceFrame>,
+    pub(super) lens: OnceLock<(LensDbHandle, ExifLensQuery)>,
+    /// Locked after the store. Undo/redo or other edits force a rescan of applied History.
+    preset: Mutex<Option<Active>>,
     history: Sender<ParamChange>,
     emit: Box<dyn Fn(DevParamsChanged) + Send + Sync>,
     /// Image whose sidecar holds these params.
@@ -66,6 +74,8 @@ impl EditSession {
             scheduler: RenderScheduler::new(),
             compare: Mutex::default(),
             source: OnceLock::new(),
+            lens: OnceLock::new(),
+            preset: Mutex::default(),
             history,
             emit: Box::new(emit),
             image: None,
@@ -147,7 +157,33 @@ impl EditSession {
         Ok((o_to_v, crop, store.rev()))
     }
 
-    fn store(&self) -> MutexGuard<'_, ParamStore> {
+    pub(crate) fn preset_map(&self, params: &DevelopParams) -> Option<GeomMap> {
+        let source = self.source.get()?;
+        let lens = self.lens.get().and_then(|(db, shot)| {
+            ImageLens::new(db.get(), shot.clone()).resolve(&params.lens, source.size)
+        });
+        Some(GeomMap::of_image(&params.geometry, source, lens))
+    }
+
+    pub(crate) fn preset(&self) -> MutexGuard<'_, Option<Active>> {
+        self.preset.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn with_history<T>(&self, read: impl FnOnce(&History) -> T) -> T {
+        if let Some(save) = &self.autosave {
+            read(
+                &save
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .doc
+                    .history,
+            )
+        } else {
+            read(&History::default())
+        }
+    }
+
+    pub(crate) fn store(&self) -> MutexGuard<'_, ParamStore> {
         self.store.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -196,7 +232,7 @@ impl EditSession {
     }
 
     /// Runs `edit` and publishes what it changed: History, `dev://params-changed`, render.
-    pub(super) fn change<E>(
+    pub(crate) fn change<E>(
         &self,
         edit: impl FnOnce(&mut ParamStore) -> Result<Option<ParamChange>, E>,
     ) -> Result<ParamsVersion, IpcError>
@@ -209,6 +245,12 @@ impl EditSession {
         let mut store = self.store();
         if let Some(change) = edit(&mut store)? {
             let (version, source) = (change.rev, change.source);
+            if source != ChangeSource::Preset {
+                let mut cache = self.preset();
+                if !cache.as_ref().is_some_and(|a| a.keep_pending(&change)) {
+                    *cache = None;
+                }
+            }
             if self.history.send(change).is_err() {
                 tracing::warn!(session = %self.id, "history is gone, change not recorded");
             }
@@ -217,6 +259,11 @@ impl EditSession {
                 version,
                 source,
             });
+            if source == ChangeSource::Preset
+                && let Some(active) = self.preset().as_mut()
+            {
+                self.with_history(|h| active.after_record(h));
+            }
             let (roi, level) = self.view;
             self.scheduler.on_patch(
                 RenderRequest {

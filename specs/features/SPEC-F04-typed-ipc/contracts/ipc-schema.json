@@ -319,6 +319,23 @@
     },
     {
       "args": [
+        "sessionId"
+      ],
+      "name": "preset_amount_state",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "presetId",
+        "amount",
+        "groups"
+      ],
+      "name": "preset_apply",
+      "returns": true
+    },
+    {
+      "args": [
         "presetId"
       ],
       "name": "preset_delete",
@@ -379,6 +396,14 @@
         "presetIds"
       ],
       "name": "preset_reorder",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "amount"
+      ],
+      "name": "preset_set_amount",
       "returns": true
     },
     {

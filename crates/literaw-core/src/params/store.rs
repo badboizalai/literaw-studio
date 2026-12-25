@@ -33,9 +33,18 @@ pub struct ParamChange {
     pub before: Value,
     pub after: Value,
     pub label: Option<String>,
+    pub label_params: Option<Map<String, Value>>,
     pub coalesce_key: Option<String>,
     pub source: ChangeSource,
     pub at: SystemTime,
+}
+
+impl ParamChange {
+    /// Canonical preset identity used by History label parameters and the coalescing key.
+    #[must_use]
+    pub fn preset_hash(preset: &Value) -> blake3::Hash {
+        blake3::hash(&super::canonical_bytes(preset, super::StepTable::builtin()))
+    }
 }
 
 /// What [`ParamStore::reset`] puts back to default.
@@ -166,6 +175,7 @@ impl ParamStore {
             before: before.unwrap_or_else(empty),
             after: after.unwrap_or_else(empty),
             label,
+            label_params: None,
             coalesce_key,
             source,
             at: SystemTime::now(),
