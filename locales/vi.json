@@ -1856,6 +1856,7 @@
         "import": "Nhập ảnh...",
         "save_sidecar": "Lưu thiết lập",
         "export": "Xuất ảnh...",
+        "settings": "Cài đặt...",
         "quit": "Thoát"
       },
       "edit": {
@@ -2098,7 +2099,22 @@
       },
       "ai_adapter": {
         "follow_pipeline": "Tự động (theo GPU dựng ảnh)"
-      }
+      },
+      "section": {
+        "general": "Chung",
+        "hints": "Gợi ý & hướng dẫn",
+        "performance": "Hiệu năng & GPU",
+        "ai": "AI",
+        "storage": "Bộ nhớ đệm & thư mục",
+        "shortcuts": "Phím tắt"
+      },
+      "search": {
+        "label": "Tìm cài đặt",
+        "tooltip_short": "Gõ để tìm cài đặt, có dấu hay không đều được.",
+        "tooltip_long": "Lọc mọi cài đặt theo tên, mô tả và từ khóa tiếng Việt hoặc tiếng Anh. Khi nào dùng: Không nhớ cài đặt nằm ở mục nào. Giá trị thường dùng: Một, hai từ như bo nho dem hoặc shortcut. Lưu ý: Bấm một kết quả để tới đúng mục.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "search_empty": "Không tìm thấy cài đặt phù hợp."
     },
     "tooltip": {
       "what": "Là gì",
@@ -2230,6 +2246,12 @@
         "body": "Ứng dụng đã đóng đột ngột trong lần chạy trước. Bạn có muốn mở lại các ảnh đang chỉnh sửa không?",
         "reopen": "Mở lại",
         "dismiss": "Bỏ qua"
+      },
+      "settings": {
+        "label": "Cài đặt",
+        "tooltip_short": "Mở màn hình Cài đặt. Phím: Ctrl+,",
+        "tooltip_long": "Mở các tùy chọn của ứng dụng; thay đổi áp dụng ngay, không cần bấm Lưu. Khi nào dùng: Muốn đổi ngôn ngữ, gợi ý hoặc các tùy chọn khác. Giá trị thường dùng: Mặc định phù hợp đa số máy. Lưu ý: Nhấn Esc để đóng.",
+        "guide_anchor": "01-bat-dau-nhanh#doi-ngon-ngu"
       }
     },
     "nav": {

@@ -9,7 +9,7 @@
 
   // item -> actionId; an item stays disabled until an action with that id is passed in.
   const MENUS: Record<string, Record<string, string>> = {
-    file: { open: "", open_folder: "", import: "", save_sidecar: "", export: "file.export", quit: "" },
+    file: { open: "", open_folder: "", import: "", save_sidecar: "", export: "file.export", settings: "settings.open", quit: "" },
     edit: {
       undo: "edit.undo",
       redo: "edit.redo",
@@ -28,7 +28,7 @@
 
   const keys = (actionId: string) => {
     const combo = DEFAULT_SHORTCUTS.find((a) => a.actionId === actionId)?.keys[0];
-    return combo && keyParts(combo).join("+");
+    return combo && keyParts(combo).join("+").replace("Comma", ",");
   };
 
   // TT-05: no tooltips while a menu is open.
