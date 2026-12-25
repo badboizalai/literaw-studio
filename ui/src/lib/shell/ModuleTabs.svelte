@@ -5,9 +5,9 @@
 
 <script lang="ts">
   import { help } from "../help/help.action";
+  import { effectiveShortcuts } from "../help/HelpTipBody.svelte";
   import { tTool } from "../i18n";
   import type { ModuleId } from "./registry/panels";
-  import { DEFAULT_SHORTCUTS } from "./registry/shortcuts";
 
   interface Props {
     modules: readonly ModuleId[];
@@ -17,8 +17,10 @@
   }
   let { modules, active, visited, onselect }: Props = $props();
 
-  const shortcut = (module: ModuleId) =>
-    keyParts(DEFAULT_SHORTCUTS.find((a) => a.actionId === `shell.module_${module}`)!.keys[0]);
+  const shortcut = (module: ModuleId) => {
+    const combo = effectiveShortcuts.actions.find((a) => a.actionId === `shell.module_${module}`)?.keys[0];
+    return combo ? keyParts(combo) : undefined;
+  };
 
   function onkeydown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
     const at = modules.indexOf(active);

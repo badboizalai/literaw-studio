@@ -1,10 +1,13 @@
 <script lang="ts">
   import { help } from "../help/help.action";
+  import { effectiveShortcuts } from "../help/HelpTipBody.svelte";
   import { available, locale, setLocale, tTool } from "../i18n";
   import { keyParts } from "./ModuleTabs.svelte";
-  import { DEFAULT_SHORTCUTS } from "./registry/shortcuts";
 
-  const shortcut = keyParts(DEFAULT_SHORTCUTS.find((a) => a.actionId === "shell.switch_language")!.keys[0]);
+  const shortcut = $derived.by(() => {
+    const combo = effectiveShortcuts.actions.find((a) => a.actionId === "shell.switch_language")?.keys[0];
+    return combo ? keyParts(combo) : undefined;
+  });
 </script>
 
 <div role="group" aria-label={tTool("common.shell.language", "label")}>

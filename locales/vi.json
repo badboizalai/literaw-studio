@@ -2312,7 +2312,66 @@
         "tooltip_long": "Lọc mọi cài đặt theo tên, mô tả và từ khóa tiếng Việt hoặc tiếng Anh. Khi nào dùng: Không nhớ cài đặt nằm ở mục nào. Giá trị thường dùng: Một, hai từ như bo nho dem hoặc shortcut. Lưu ý: Bấm một kết quả để tới đúng mục.",
         "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
       },
-      "search_empty": "Không tìm thấy cài đặt phù hợp."
+      "search_empty": "Không tìm thấy cài đặt phù hợp.",
+      "shortcuts": {
+        "preset": {
+          "label": "Bộ phím tắt",
+          "tooltip_short": "Chọn bộ phím tắt mặc định của LiteRAW hoặc kiểu trình RAW phổ biến.",
+          "tooltip_long": "Đổi bộ phím tắt nền cho các lệnh điều hướng và xuất ảnh. Khi nào dùng: Chọn kiểu trình RAW phổ biến nếu bạn đã quen Lightroom. Giá trị thường dùng: LiteRAW (mặc định). Lưu ý: Áp dụng ngay và giữ lại các ghi đè riêng của bạn.",
+          "guide_anchor": "11-phim-tat#bang-phim-tat"
+        },
+        "assign": {
+          "label": "Gán phím",
+          "tooltip_short": "Nhấn tổ hợp phím mới cho hành động này.",
+          "tooltip_long": "Mở ô ghi phím để gán tổ hợp phím mới cho hành động đã chọn. Khi nào dùng: Muốn đổi hoặc thêm phím tắt thuận tay hơn. Giá trị thường dùng: Tổ hợp có Ctrl hoặc Alt để tránh trùng khi gõ. Lưu ý: Nhấn Esc để hủy; không ghi khi bộ gõ tiếng Việt đang soạn.",
+          "guide_anchor": "11-phim-tat#bang-phim-tat"
+        },
+        "reset_one": {
+          "label": "Đặt lại phím",
+          "tooltip_short": "Khôi phục phím tắt mặc định cho hành động này.",
+          "tooltip_long": "Xóa ghi đè của riêng hành động này để quay về phím của bộ đang chọn. Khi nào dùng: Muốn hoàn tác một phím vừa đổi nhầm. Giá trị thường dùng: Dùng khi chỉ cần sửa một dòng. Lưu ý: Không ảnh hưởng các hành động khác.",
+          "guide_anchor": "11-phim-tat#bang-phim-tat"
+        },
+        "reset_all": {
+          "label": "Đặt lại tất cả",
+          "tooltip_short": "Khôi phục bộ phím LiteRAW và xóa mọi phím tắt tùy chỉnh.",
+          "tooltip_long": "Đưa toàn bộ phím tắt và bộ phím về mặc định ban đầu. Khi nào dùng: Muốn bắt đầu lại từ đầu sau nhiều lần tùy chỉnh. Giá trị thường dùng: Chỉ dùng khi cần xóa sạch ghi đè. Lưu ý: Ứng dụng sẽ hỏi xác nhận trước khi đặt lại.",
+          "guide_anchor": "11-phim-tat#bang-phim-tat"
+        },
+        "import": {
+          "label": "Nhập phím tắt",
+          "tooltip_short": "Nhập bộ phím và các ghi đè từ tệp .literaw-shortcuts.json.",
+          "tooltip_long": "Đọc cấu hình phím tắt đã xuất trước đó để áp dụng trên máy này. Khi nào dùng: Chuyển phím tắt giữa các máy hoặc khôi phục bản sao lưu. Giá trị thường dùng: Tệp .literaw-shortcuts.json. Lưu ý: Tệp có xung đột hoặc phím dành riêng sẽ bị từ chối.",
+          "guide_anchor": "11-phim-tat#bang-phim-tat"
+        },
+        "export": {
+          "label": "Xuất phím tắt",
+          "tooltip_short": "Lưu bộ phím và các ghi đè hiện tại ra tệp .literaw-shortcuts.json.",
+          "tooltip_long": "Xuất cấu hình phím tắt hiện tại thành tệp JSON để sao lưu hoặc chia sẻ. Khi nào dùng: Trước khi cài lại máy hoặc khi muốn dùng cùng bộ phím trên máy khác. Giá trị thường dùng: Lưu vào thư mục tài liệu cá nhân. Lưu ý: Chỉ lưu bộ phím và phần ghi đè.",
+          "guide_anchor": "11-phim-tat#bang-phim-tat"
+        },
+        "conflict_title": "Trùng phím tắt",
+        "conflict_body": "Tổ hợp {combo} đang được dùng cho \"{action}\". Bạn có muốn thay thế và gỡ khỏi hành động đó không?",
+        "replace": "Thay thế",
+        "reserved": "Phím này dành riêng cho hệ thống hoặc chỉ là phím bổ trợ, không thể gán.",
+        "press_keys": "Nhấn tổ hợp phím, Esc để hủy",
+        "default_key_taken": "Phím mặc định đang được dùng bởi ghi đè khác.",
+        "import_report": "Đã nhập phím tắt; bỏ qua {count} hành động không tồn tại: {actions}.",
+        "search_placeholder": "Tìm hành động hoặc phím tắt…",
+        "search_empty": "Không tìm thấy hành động phù hợp.",
+        "add_combo": "Thêm phím",
+        "remove_combo": "Gỡ tổ hợp {combo}",
+        "unassigned": "Chưa gán",
+        "reset_all_confirm": "Đặt lại toàn bộ phím tắt và bộ phím về mặc định?",
+        "import_ok": "Đã nhập phím tắt.",
+        "import_conflict": "Không thể nhập tệp vì có xung đột phím tắt: {details}.",
+        "import_reserved": "Không thể nhập tệp vì chứa phím dành riêng.",
+        "import_invalid": "Tệp phím tắt không hợp lệ."
+      },
+      "shortcuts_preset": {
+        "literaw": "LiteRAW",
+        "lightroom": "Kiểu trình RAW phổ biến"
+      }
     },
     "tooltip": {
       "what": "Là gì",
