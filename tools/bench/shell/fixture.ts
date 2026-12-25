@@ -1,0 +1,98 @@
+import { execFile, spawn } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { promisify } from "node:util";
+import { chromium, expect, test as base, type Page } from "@playwright/test";
+
+const uiRequire = createRequire(resolve("ui/package.json"));
+const axe = uiRequire("axe-core") as { source: string };
+const driverUrl = "http://127.0.0.1:4444";
+const cdpPort = 9222;
+
+export const test = base.extend<{ shell: Page; native: boolean }>({
+  native: !!process.env.SHELL_APP,
+  shell: async ({ native }, use, info) => {
+    const profile = await mkdtemp(join(tmpdir(), "literaw-shell-"));
+    const driver = native ? spawn("tauri-driver", [], {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        APPDATA: profile,
+        LOCALAPPDATA: profile,
+      },
+    }) : undefined;
+    let driverError: Error | undefined;
+    driver?.on("error", (error) => { driverError = error; });
+    let sessionId: string | undefined;
+    let endpoint = `http://127.0.0.1:${cdpPort}`;
+    try {
+      if (native) {
+        await expect.poll(async () => {
+          if (driverError) throw driverError;
+          return fetch(`${driverUrl}/status`).then((response) => response.ok, () => false);
+        }, { timeout: 15_000 }).toBe(true);
+        const response = await fetch(`${driverUrl}/session`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ capabilities: { alwaysMatch: {
+            "tauri:options": {
+              application: resolve(process.env.SHELL_APP!),
+              webviewOptions: {
+                userDataFolder: join(profile, "webview"),
+                additionalBrowserArguments: [`--remote-debugging-port=${cdpPort}`],
+              },
+            },
+          } } }),
+          signal: AbortSignal.timeout(30_000),
+        });
+        const { value } = await response.json();
+        if (!response.ok || !value.sessionId) throw new Error(JSON.stringify(value));
+        sessionId = value.sessionId;
+        const debuggerAddress = value.capabilities?.["ms:edgeOptions"]?.debuggerAddress;
+        if (typeof debuggerAddress === "string" && /^(127\.0\.0\.1|localhost):\d+$/.test(debuggerAddress)) {
+          endpoint = `http://${debuggerAddress}`;
+        }
+      }
+      const browser = native ? await chromium.connectOverCDP(endpoint) : await chromium.launch();
+      try {
+        const shell = native ? browser.contexts()[0]?.pages()[0] :
+          await browser.newPage({ viewport: { width: 1366, height: 768 } });
+        if (!shell) throw new Error("WebView2 page is missing");
+
+        // TC-E2E-016 — deny external web resources before navigation, keep native IPC.
+        const external = /^(?:https?|wss?):\/\/(?!127\.0\.0\.1:4173(?:\/|$)|(?:ipc|tauri|literaw)\.localhost(?:\/|$))/;
+        const requests: string[] = [];
+        await shell.route(external, (route) => {
+          requests.push(new URL(route.request().url()).origin);
+          return route.abort();
+        });
+        await shell.routeWebSocket(external, (socket) => {
+          requests.push(new URL(socket.url()).origin);
+          return socket.close();
+        });
+        if (native) await shell.reload();
+        else await shell.goto("http://127.0.0.1:4173");
+        await expect(shell.locator("#tab-library")).toBeVisible();
+        await shell.evaluate(axe.source);
+        await use(shell);
+        if (requests.length) await info.attach("external-origins", { body: JSON.stringify(requests) });
+        expect(requests, "external resource requests").toEqual([]);
+      } finally {
+        await browser.close();
+      }
+    } finally {
+      if (sessionId) {
+        await fetch(`${driverUrl}/session/${sessionId}`, {
+          method: "DELETE", signal: AbortSignal.timeout(5000),
+        }).catch(() => {});
+      }
+      if (driver?.pid) {
+        // Terminating the proxy on Windows also needs to stop its native driver.
+        await promisify(execFile)("taskkill", ["/PID", String(driver.pid), "/T", "/F"]).catch(() => {});
+      }
+      await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+    }
+  },
+});

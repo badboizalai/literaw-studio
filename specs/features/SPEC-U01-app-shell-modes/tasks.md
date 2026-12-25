@@ -170,7 +170,7 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **DoD:**
   - [ ] DoD chung
   - [ ] Ngân sách §5 đạt hoặc ghi ngoại lệ trong verification §6
-- **Trạng thái:** Todo
+- **Trạng thái:** In progress — còn lỗi tràn ở font 150% + vi-XA; chờ kiểm chứng Windows/Tier B và luồng ảnh thật.
 
 ## T-U01-15 — Review UX: phân bổ panel/chế độ, phím module, luật đếm ≤ 8
 - **Refs:** REQ-U01-06, REQ-U01-10, AC-U01-05, `contracts/panel-registry.md`, CHG-0027 (Q-U01-01/02/03/06/08 đã chốt)
