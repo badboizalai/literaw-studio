@@ -20,7 +20,7 @@ date:
 | AC-L01-09 | REQ-L01-16, REQ-L01-26 | TC-INT-PRESET-003 | Chưa chạy | |
 | AC-L01-10 | REQ-L01-17 | TC-INT-PRESET-004, TC-PERF-PRESET-001 | Đạt | `cargo test -p literaw-preset --test library`, `cargo test -p literaw-app --lib preset::library_commands`, `cargo bench -p literaw-preset --bench search` |
 | AC-L01-11 | REQ-L01-18, REQ-L01-19 | TC-PERF-PRESET-002, TC-INT-PRESET-005 | Chưa chạy | |
-| AC-L01-12 | REQ-L01-20, REQ-L01-22 | TC-INT-PRESET-006, TC-GOLD-PRESET-002 | Đã kiểm tra riêng REQ-L01-22 cho LUT, mô hình, recipe và path thiếu. Hai TC về pack và golden chưa chạy. | `cargo test -p literaw-app --test preset_apply` |
+| AC-L01-12 | REQ-L01-20, REQ-L01-22 | TC-INT-PRESET-006, TC-GOLD-PRESET-002 | Hai ca tích hợp đạt: kiểm SHA-256, từ chối Hald và tệp lỗi, nhập LUT một lần, ghi lại `look.lut_id`. Áp preset bỏ qua LUT thiếu qua `ApplyReport.skipped`. Golden CPU LUT 33³ đạt ΔE00 tối đa 0,000000 (ngưỡng 0,05). Chờ Imaging duyệt riêng. | `cargo test -p literaw-preset --test assets`, `cargo test -p literaw-app --test preset_apply`, `cargo test -p literaw-testkit --test preset_lut_golden -- --nocapture` |
 | AC-L01-13 | REQ-L01-21 | TC-INT-PRESET-007, TC-UNIT-PRESET-027 | Chưa chạy | |
 | AC-L01-14 | REQ-L01-23, REQ-L01-27 | TC-E2E-PRESET-003, TC-UNIT-PRESET-028 | Một phần: TC-UNIT-PRESET-028 đạt (`pnpm i18n:check` 0 lỗi, `pnpm i18n:gen:check` xanh, `pnpm test` xanh); TC-E2E-PRESET-003 chờ T-L01-14 | `pnpm i18n:check`, `pnpm i18n:gen:check`, `pnpm test` |
 | AC-L01-15 | REQ-L01-24, REQ-L01-25 | TC-PERF-PRESET-003, TC-UNIT-PRESET-002 | Một phần: phần criterion của TC-PERF-PRESET-003 đạt trên máy dev; kéo Amount → frame và TC-UNIT-PRESET-002 chưa chạy | `cargo bench -p literaw-preset --bench resolve` |

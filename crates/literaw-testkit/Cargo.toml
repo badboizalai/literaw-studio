@@ -12,6 +12,8 @@ literaw-color = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+literaw-preset = { workspace = true }
+tempfile = "3"
 literaw-core = { path = "../literaw-core" }
 tokio-util = "0.7"
 # Parser .cube cho golden LUT (T-P08-13).
