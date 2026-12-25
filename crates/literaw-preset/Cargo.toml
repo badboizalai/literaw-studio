@@ -16,8 +16,14 @@ serde_json = { workspace = true }
 specta = { workspace = true }
 thiserror = { workspace = true }
 
+[[bench]]
+name = "resolve"
+harness = false
+
 [dev-dependencies]
+criterion = "0.8"
 jsonschema = "0.66.1"
+proptest = "1"
 
 [lints]
 workspace = true

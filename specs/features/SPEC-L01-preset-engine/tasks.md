@@ -74,9 +74,9 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-PRESET-003, TC-UNIT-PRESET-004, TC-UNIT-PRESET-022 (proptest 10 000 ca), TC-UNIT-PRESET-025, TC-UNIT-PRESET-026, TC-PERF-PRESET-003 (phần criterion)
 - **DoD:**
-  - [ ] Proptest xanh; t = 0 ⇒ canonical bytes = A
-  - [ ] Bench trong ngân sách; fmt, clippy
-- **Trạng thái:** Todo
+  - [x] Proptest xanh; t = 0 ⇒ canonical bytes = A
+  - [x] Bench trong ngân sách; fmt, clippy
+- **Trạng thái:** Done (PR #419)
 
 ## T-L01-05 — `preset_apply` / `preset_set_amount` / `preset_amount_state` + gộp History 3 s + tái dựng A
 - **Refs:** REQ-L01-04, REQ-L01-07, REQ-L01-08, REQ-L01-09, REQ-L01-22, AC-L01-04, AC-L01-05
