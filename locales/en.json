@@ -2394,7 +2394,28 @@
       "title": "User guide",
       "search_placeholder": "Search the guide...",
       "no_results": "No matching content.",
-      "toc": "Contents"
+      "toc": "Contents",
+      "untranslated": "Not translated yet",
+      "draft": "Draft",
+      "not_found": "Guide section not found.",
+      "back": {
+        "label": "Back",
+        "tooltip_short": "Open the previous guide section.",
+        "tooltip_long": "Return to the previous section in your reading history. You can also press Alt+←.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "forward": {
+        "label": "Forward",
+        "tooltip_short": "Open the next guide section.",
+        "tooltip_long": "Go to the next section in your reading history. You can also press Alt+→.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "close": {
+        "label": "Close guide",
+        "tooltip_short": "Close the guide drawer.",
+        "tooltip_long": "Close the drawer and return focus to where you opened it. You can also press Esc inside the drawer.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      }
     },
     "onboarding": {
       "welcome": "Welcome to LiteRAW Studio",

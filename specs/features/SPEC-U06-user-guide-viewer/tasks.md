@@ -63,8 +63,8 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Routing:** model=sonnet · effort=high · agent=implementer-ui
 - **Test trước:** TC-UNIT-GUIDE-003, TC-UNIT-GUIDE-005, TC-UNIT-GUIDE-010
 - **DoD:**
-  - [ ] DoD chung; test của F05/U05 (`controller.test.ts`, `tier3.test.ts`) và U01 vẫn xanh, không sửa
-- **Trạng thái:** Todo
+  - [x] DoD chung; test của F05/U05 (`controller.test.ts`, `tier3.test.ts`) và U01 vẫn xanh, không sửa
+- **Trạng thái:** Done (PR #459)
 
 ## T-U06-06 — `GuideSearch.svelte` combobox (bàn phím, aria-live, kết quả + trích)
 - **Refs:** REQ-U06-08, REQ-U06-09, AC-U06-06

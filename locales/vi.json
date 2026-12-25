@@ -2394,7 +2394,28 @@
       "title": "Sổ hướng dẫn",
       "search_placeholder": "Tìm trong hướng dẫn...",
       "no_results": "Không tìm thấy nội dung phù hợp.",
-      "toc": "Mục lục"
+      "toc": "Mục lục",
+      "untranslated": "Chưa dịch",
+      "draft": "Bản nháp",
+      "not_found": "Không tìm thấy mục hướng dẫn.",
+      "back": {
+        "label": "Quay lại",
+        "tooltip_short": "Mở mục hướng dẫn trước.",
+        "tooltip_long": "Quay về mục trước trong lịch sử đọc. Cũng có thể nhấn Alt+←.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "forward": {
+        "label": "Tiến",
+        "tooltip_short": "Mở mục hướng dẫn tiếp theo.",
+        "tooltip_long": "Đi tới mục tiếp theo trong lịch sử đọc. Cũng có thể nhấn Alt+→.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "close": {
+        "label": "Đóng sổ hướng dẫn",
+        "tooltip_short": "Đóng ngăn hướng dẫn.",
+        "tooltip_long": "Đóng ngăn và trả focus về nơi đã mở. Cũng có thể nhấn Esc trong ngăn.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      }
     },
     "onboarding": {
       "welcome": "Chào mừng đến với LiteRAW Studio",

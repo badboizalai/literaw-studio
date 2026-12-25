@@ -2,6 +2,7 @@
   import { onDestroy, onMount, type Component } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import ExportDialog from "../export/ExportDialog.svelte";
+  import GuideDrawer from "../guide/GuideDrawer.svelte";
   import { helpController } from "../help/help.action";
   import { bindShortcutRegistry } from "../help/HelpTipBody.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
@@ -22,6 +23,7 @@
   let { panelRegistry = createPanelRegistry() }: { panelRegistry?: PanelRegistry } = $props();
 
   let shell: HTMLDivElement;
+  let guideSpace = $state(0);
 
   const MODULES: readonly ModuleId[] = ["library", "edit", "retouch", "effects", "export"];
   // REQ-U01-03: a module mounts on first visit and then stays in the DOM.
@@ -48,10 +50,19 @@
 
   onMount(() => {
     onboarding = bootOnboarding({ onChange: syncOnboarding });
-    return watchOpenPaths((target) => {
+    const stop = watchOpenPaths((target) => {
       select(target);
       void onboarding?.onOpenPaths();
     });
+    const sides = [...shell.querySelectorAll<HTMLElement>('aside[data-region="left"], aside[data-region="right"]')];
+    const measure = () => {
+      guideSpace = shell.clientWidth - sides.reduce((total, panel) => total + panel.offsetWidth, 0);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+    observer?.observe(shell);
+    for (const side of sides) observer?.observe(side);
+    return () => { observer?.disconnect(); stop(); };
   });
 
   // shortcut: exports the open images; use the library selection once it exists (SPEC-U02).
@@ -156,10 +167,15 @@
     if (event.key !== "F6" || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();
     const regions = [...shell.querySelectorAll<HTMLElement>("[data-region]")];
-    const at = regions.findIndex((r) => r.contains(document.activeElement));
+    const inGuide = document.activeElement?.closest("[data-guide-drawer]");
+    const at = regions.findIndex((r) => r.contains(document.activeElement) || (inGuide && r.dataset.region === "right"));
     const step = event.shiftKey ? -1 : 1;
     const next = at < 0 ? (event.shiftKey ? -1 : 0) : at + step;
-    regions.at(next % regions.length)?.focus();
+    const region = regions.at(next % regions.length);
+    const destination = region?.closest("[inert]")
+      ? shell.querySelector<HTMLElement>("[data-guide-drawer]")
+      : region;
+    destination?.focus();
   }
 </script>
 
@@ -197,17 +213,21 @@
       ></div>
     {/each}
   </main>
-  <SidePanel
-    side="right"
-    registry={panelRegistry}
-    module={active}
-    {level}
-    label={t("common.shell.region.right")}
-    collapsed={panels.right_collapsed}
-    width={panels.right_width}
-    ontoggle={() => setPanels({ right_collapsed: !panels.right_collapsed })}
-    onresize={(width) => setPanels({ right_width: width })}
-  />
+  <div class="right">
+    <GuideDrawer module={active} space={guideSpace}>
+      <SidePanel
+        side="right"
+        registry={panelRegistry}
+        module={active}
+        {level}
+        label={t("common.shell.region.right")}
+        collapsed={panels.right_collapsed}
+        width={panels.right_width}
+        ontoggle={() => setPanels({ right_collapsed: !panels.right_collapsed })}
+        onresize={(width) => setPanels({ right_width: width })}
+      />
+    </GuideDrawer>
+  </div>
   <FilmstripSlot
     label={t("common.shell.region.filmstrip")}
     collapsed={panels.filmstrip_collapsed}
@@ -270,6 +290,7 @@
     grid-area: top;
     border-bottom: 1px solid var(--border);
   }
+  .right { grid-area: right; min-height: 0; }
   :global(aside[data-region="left"]) {
     grid-area: left;
     border-right: 1px solid var(--border);
@@ -280,7 +301,6 @@
     background: var(--bg-canvas-dark);
   }
   :global(aside[data-region="right"]) {
-    grid-area: right;
     border-left: 1px solid var(--border);
   }
   :global(nav[data-region="filmstrip"]) {
