@@ -1,0 +1,18 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 100,
+  "groups": [
+    "color"
+  ],
+  "id": "v35_amount_default_100",
+  "name": {
+    "vi": "Preset v35_amount_default_100"
+  },
+  "params": {
+    "saturation": 10
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "skin_protect": 100,
+  "version": "1.0.0"
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "wb"
+  ],
+  "id": "v15_wb_absolute_implicit_mode",
+  "name": {
+    "vi": "Preset v15_wb_absolute_implicit_mode"
+  },
+  "params": {
+    "wb": {
+      "temp_k": 4500,
+      "tint": 10
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

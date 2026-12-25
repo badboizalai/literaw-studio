@@ -1,0 +1,23 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color"
+  ],
+  "id": "v28_newer_params_schema_v99",
+  "name": {
+    "vi": "Preset v28_newer_params_schema_v99"
+  },
+  "params": {
+    "tone": {
+      "highlights": -15
+    },
+    "v99_ai_relight": {
+      "angle": 45
+    }
+  },
+  "params_schema_version": 99,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

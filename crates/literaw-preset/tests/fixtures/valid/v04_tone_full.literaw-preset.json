@@ -1,0 +1,101 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "tone"
+  ],
+  "id": "v04_tone_full",
+  "name": {
+    "vi": "Preset v04_tone_full"
+  },
+  "params": {
+    "curve": {
+      "b": [
+        [
+          0.0,
+          0.04
+        ],
+        [
+          0.5,
+          0.48
+        ],
+        [
+          1.0,
+          0.96
+        ]
+      ],
+      "g": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.5,
+          0.5
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "lift_blacks": 12,
+      "parametric": {
+        "darks": -6,
+        "highlights": -10,
+        "lights": 8,
+        "shadows": 12,
+        "splits": [
+          0.22,
+          0.5,
+          0.78
+        ]
+      },
+      "r": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.5,
+          0.52
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "rgb": [
+        [
+          0.0,
+          0.02
+        ],
+        [
+          0.5,
+          0.54
+        ],
+        [
+          1.0,
+          0.98
+        ]
+      ]
+    },
+    "exposure": {
+      "ev": 0.35
+    },
+    "presence": {
+      "clarity": -8,
+      "dehaze": 5,
+      "texture": 10
+    },
+    "tone": {
+      "blacks": -10,
+      "contrast": 18,
+      "highlights": -35,
+      "shadows": 30,
+      "whites": 15
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

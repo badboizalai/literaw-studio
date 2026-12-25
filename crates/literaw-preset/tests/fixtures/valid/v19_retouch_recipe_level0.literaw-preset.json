@@ -1,0 +1,19 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "retouch"
+  ],
+  "id": "v19_retouch_recipe_level0",
+  "name": {
+    "vi": "Preset v19_retouch_recipe_level0"
+  },
+  "params": {},
+  "params_schema_version": 2,
+  "retouch_recipe": {
+    "level": 0,
+    "skin_tone": "keep"
+  },
+  "schema_version": 1,
+  "version": "1.0.0"
+}

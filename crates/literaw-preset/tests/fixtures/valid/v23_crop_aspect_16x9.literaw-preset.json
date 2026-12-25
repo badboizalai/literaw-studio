@@ -1,0 +1,21 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "crop_aspect"
+  ],
+  "id": "v23_crop_aspect_16x9",
+  "name": {
+    "vi": "Preset v23_crop_aspect_16x9"
+  },
+  "params": {
+    "geometry": {
+      "crop": {
+        "aspect": "16:9"
+      }
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

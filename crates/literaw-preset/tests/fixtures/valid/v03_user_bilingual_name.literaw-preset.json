@@ -1,0 +1,35 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "category": "wedding",
+  "description": {
+    "en": "Warm natural tone",
+    "vi": "Tông ấm nhẹ cho ảnh cưới ngoài trời"
+  },
+  "groups": [
+    "tone",
+    "color"
+  ],
+  "id": "u_0123456789abcdef",
+  "name": {
+    "en": "Rustic Wedding",
+    "vi": "Cưới mộc"
+  },
+  "params": {
+    "saturation": -5,
+    "tone": {
+      "contrast": 12
+    },
+    "vibrance": 15
+  },
+  "params_schema_version": 2,
+  "provenance": {
+    "source": "user"
+  },
+  "schema_version": 1,
+  "tags": [
+    "wedding",
+    "natural"
+  ],
+  "version": "1.0.0"
+}
