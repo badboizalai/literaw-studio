@@ -96,6 +96,9 @@ importers:
       '@tauri-apps/api':
         specifier: ^2.13.0
         version: 2.13.0
+      minisearch:
+        specifier: 7.2.0
+        version: 7.2.0
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
