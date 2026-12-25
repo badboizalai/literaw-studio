@@ -34,7 +34,7 @@ Phương sai: `σ_Y² = (d_R²σ_R² + d_G²σ_G² + d_B²σ_B²)/3`; `σ_{C1}²
 ### 2.4 Ước lượng nhiễu (REQ-P09-03)
 1. Ảnh nguồn: pyramid L1 của N04 **không dùng** (nhiễu bị trung bình hóa) → dùng L0 crop trung tâm 50 % × 50 %, bước lấy mẫu 2 (giảm chi phí, giữ thống kê nhiễu).
 2. Mỗi kênh c: `w₁` (thang 1) và `μ = c₂`; loại pixel có kênh bất kỳ ≥ 0,95·white (clip) hoặc `μ < 0`.
-3. 32 bin đều theo `μ ∈ [0; 0,95]`; mỗi bin cần ≥ 500 mẫu. Với nhiễu Gauss, phân vị 25 % của |N(0, σ²)| là `0,3186·σ` (0,3186 = Φ⁻¹(0,625)); dùng phân vị thấp thay median để texture ít làm phồng ước lượng: `σ_bin = Q25(|w₁|)/(0,3186·η₁)`.
+3. 32 bin đều theo `√μ` với `μ ∈ [0; 0,95·white)` (CHG-0063, `bin = min(⌊32·√(μ / (0,95·white))⌋, 31)`); mỗi bin cần ≥ 500 mẫu. Với nhiễu Gauss, phân vị 25 % của |N(0, σ²)| là `0,3186·σ` (0,3186 = Φ⁻¹(0,625)); dùng phân vị thấp thay median để texture ít làm phồng ước lượng: `σ_bin = Q25(|w₁|)/(0,3186·η₁)`.
 4. Hồi quy `σ_bin² = a_c·μ_bin + b_c`, bình phương tối thiểu có trọng số `n_bin`, ràng buộc a, b ≥ 0 (NNLS 2 biến: thử 4 trường hợp biên).
 5. < 4 bin hợp lệ ⇒ `a_c = 0`, `b_c = (Q25 toàn cục/(0,3186 η₁))²`. Kết quả + `impl_version` lưu `NoiseModel` (schema).
 
@@ -60,7 +60,7 @@ Level L: `σ_L = σ_{L0}/2^L` (giả định nhiễu trắng, downsample trung b
 - Workgroup 16×16, shared memory tile có halo.
 
 ### 2.10 Cache key
-N04N: `(input key, NoiseModel hash, luma, luma_detail, chroma, mode, L, impl "dn-v1.2")`. N10D: `(input key, amount, radius, detail, mask, L, impl "sh-v1.0")`.
+N04N: `(input key, NoiseModel hash, luma, luma_detail, chroma, mode, L, impl "dn-v1.3")`. N10D: `(input key, amount, radius, detail, mask, L, impl "sh-v1.0")`.
 
 ## 3. Contracts
 `contracts/detail_types.rs`, `contracts/detail_uniforms.wgsl`, `contracts/noise_model.schema.json`.

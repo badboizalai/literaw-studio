@@ -30,6 +30,13 @@ const CELLS: usize = 6;
 /// SYN-NOISE (khớp `tools/dev/syn_noise.py`).
 const ISO400: (f64, f64) = (1e-4, 2e-7);
 const ISO6400: (f64, f64) = (3e-3, 1.6e-5);
+const ISO_LEVELS: [(u32, (f64, f64)); 5] = [
+    (400, (1e-4, 2e-7)),
+    (1600, (3e-4, 1e-6)),
+    (3200, (1e-3, 4e-6)),
+    (6400, (3e-3, 1.6e-5)),
+    (12800, (8e-3, 6e-5)),
+];
 /// Vật xám; WB đưa về trung tính như `literaw-testkit/tests/detail.rs`.
 const CAM: [f64; 3] = [0.6, 1.0, 0.8];
 const WB: Px = [1.0 / 0.6, 1.0, 1.25];
@@ -268,6 +275,37 @@ fn tc_gold_det_001_chroma_std_after_demosaic() {
     assert!(worst.iter().all(|w| w.2 <= 0.1), "{worst:?}");
 }
 
+// TC-GOLD-DET-001 / CHG-0063: ảnh tối ISO 6400 (mức ×0,12 và ×0,04) với bin theo √μ không bị
+// fallback (≥ 4 bin hợp lệ mỗi kênh, 5–8 bin ở ×0,12) và đạt ≤ 10 % std sắc độ ở mọi demosaic.
+#[test]
+fn tc_gold_det_001_dark_frames_reach_chroma_target_after_demosaic() {
+    for scale in [0.12, 0.04] {
+        let noisy = add_noise(&flat(scale), ISO6400, 1);
+        for algo in [None].into_iter().chain(DEMOSAICED.map(Some)) {
+            let img = demosaic(algo, &noisy);
+            let model = estimate(&img);
+            assert!(
+                !model.fallback,
+                "scale={scale} {algo:?}: không được fallback ({model:?})"
+            );
+            for (c, &bins) in model.valid_bins.iter().enumerate() {
+                let min_bins = if scale > 0.1 { 5 } else { 4 };
+                assert!(
+                    bins >= min_bins,
+                    "scale={scale} {algo:?} c={c}: chỉ có {bins} bin < {min_bins}"
+                );
+            }
+            let before = std::array::from_fn(|c| plane(&img, c + 1));
+            let v = residuals(&before, &apply_cpu(&img, model, algo, 50, 50));
+            let worst = v[v.len() - 1];
+            assert!(
+                worst <= 0.1,
+                "scale={scale} {algo:?}: xấu nhất {worst:.3} > 0,10"
+            );
+        }
+    }
+}
+
 const CANDIDATES: [(&str, &[f64]); 7] = [
     ("dn-v1.1: 4 thang, h = 1", &[1.0; 4]),
     ("A: 4 thang, h = 1 2 3 3", &[1.0, 2.0, 3.0, 3.0]),
@@ -485,6 +523,127 @@ fn report_fallback() {
             println!("{}", job.join().expect("report"));
         }
     });
+}
+
+fn report_noise_bins_row(
+    scene_name: &str,
+    iso: u32,
+    noise: (f64, f64),
+    clean_ref: &[Px],
+    noisy_ref: &[Px],
+    algo: Option<DemosaicAlgo>,
+) -> String {
+    let psnr_y = |a: &Plane, b: &Plane| -> f64 {
+        let mse: f64 = a
+            .data
+            .iter()
+            .zip(&b.data)
+            .map(|(&x, &y)| f64::from(x - y).powi(2))
+            .sum::<f64>()
+            / a.data.len() as f64;
+        -10.0 * mse.log10()
+    };
+    let clean_d = demosaic(algo, clean_ref);
+    let img = demosaic(algo, noisy_ref);
+    let m = estimate(&img);
+    let ref_m = algo.map(|_| estimate(&demosaic(algo, &add_noise(&flat(1.0), noise, 1))));
+    let mut max_rel = 0.0_f64;
+    for cell in 0..CELLS {
+        let px = clean_ref[cell / 3 * CELL * W + cell % 3 * CELL];
+        for (c, &v) in px.iter().enumerate() {
+            let mu = f64::from(v);
+            let got = (f64::from(m.a[c]) * mu + f64::from(m.b[c])).sqrt();
+            let want = if let Some(ref rm) = ref_m {
+                (f64::from(rm.a[c]) * mu + f64::from(rm.b[c])).sqrt()
+            } else {
+                (noise.0 * mu + noise.1).sqrt()
+            };
+            max_rel = max_rel.max((got / want - 1.0).abs());
+        }
+    }
+    let mut p = DevelopParams::defaults_for(SourceKind::Raw).denoise;
+    (p.luma, p.chroma) = (50, 50);
+    let mut out = img.clone();
+    DenoiseResolved::from_params(&p, 0, m.clone(), algo).apply_cpu(&mut out, W as u32, H as u32);
+    let y_clean = plane(&clean_d, 0);
+    let y_before = plane(&img, 0);
+    let y_after = plane(&out, 0);
+    let dpsnr = psnr_y(&y_after, &y_clean) - psnr_y(&y_before, &y_clean);
+    let mut lres: Vec<f64> = (0..CELLS)
+        .flat_map(|cell| {
+            let (a, b) = (stds(&y_after, cell), stds(&y_before, cell));
+            (0..4).map(move |k| a[k] / b[k])
+        })
+        .collect();
+    lres.sort_by(f64::total_cmp);
+    let c_before = std::array::from_fn(|c| plane(&img, c + 1));
+    let c_after = std::array::from_fn(|c| plane(&out, c + 1));
+    let cres = summary(residuals(&c_before, &c_after));
+    let algo_name = match algo {
+        None => "None",
+        Some(DemosaicAlgo::Rcd) => "RCD",
+        Some(DemosaicAlgo::Hq) => "HQ",
+        Some(DemosaicAlgo::Markesteijn1) => "M1",
+        Some(DemosaicAlgo::Markesteijn3) => "M3",
+        Some(_) => "Other",
+    };
+    format!(
+        "| {scene_name} | {iso} | {algo_name} | {:?} | {} | {:.1}% | {:+.2} | {:.3}/{:.3} | {cres} |",
+        m.valid_bins,
+        m.fallback,
+        max_rel * 100.0,
+        dpsnr,
+        median(&lres),
+        lres[lres.len() - 1],
+    )
+}
+
+#[test]
+#[ignore = "bảng số của CHG-0063: chạy bản release"]
+fn report_noise_bins() {
+    let bright_chart = || -> Vec<Px> {
+        (0..W * H)
+            .map(|i| {
+                let cell = i % W / CELL + i / W / CELL * 3;
+                CAM.map(|c| ((0.50 + 0.08 * cell as f64) * c) as f32)
+            })
+            .collect()
+    };
+    let scenes: [(&str, Vec<Px>); 4] = [
+        ("dark_004", flat(0.04)),
+        ("dark_012", flat(0.12)),
+        ("normal", flat(1.0)),
+        ("bright", bright_chart()),
+    ];
+
+    println!(
+        "| scene | ISO | demosaic | bins | fb | sigma_err_max | luma_dPSNR_dB | luma_std_med/max | chroma_std_med/max/ok |"
+    );
+    println!("|---|---|---|---|---|---|---|---|---|");
+    for (scene_name, clean) in &scenes {
+        for &(iso, noise) in &ISO_LEVELS {
+            let noisy_raw = add_noise(clean, noise, 1);
+            let lines: Vec<String> = std::thread::scope(|s| {
+                let jobs: Vec<_> = [None]
+                    .into_iter()
+                    .chain(DEMOSAICED.map(Some))
+                    .map(|algo| {
+                        let clean_ref = clean.as_slice();
+                        let noisy_ref = noisy_raw.as_slice();
+                        s.spawn(move || {
+                            report_noise_bins_row(
+                                scene_name, iso, noise, clean_ref, noisy_ref, algo,
+                            )
+                        })
+                    })
+                    .collect();
+                jobs.into_iter().map(|j| j.join().expect("join")).collect()
+            });
+            for line in lines {
+                println!("{line}");
+            }
+        }
+    }
 }
 
 #[test]
