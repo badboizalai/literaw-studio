@@ -17,7 +17,8 @@ function apply(value: Settings_Serialize) {
   settings.value = value;
   applyLocaleSetting(value.locale);
   applyTooltipSettings(helpController, value);
-  applyTheme(value.theme);
+  const scale = value.ui.font_scale;
+  applyTheme(value.theme, scale === 1.25 || scale === 1.5 ? scale : 1);
 }
 
 export async function setSettings(patch: SettingsPatch) {

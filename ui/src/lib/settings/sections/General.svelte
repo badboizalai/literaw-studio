@@ -4,6 +4,7 @@
   import type { ToolKey } from "../../i18n/keys.gen";
   import type { SettingsPatch } from "../../ipc/bindings";
   import { LiteRawError } from "../../ipc/client";
+  import { dialogs } from "../../shell/hosts/DialogHost.svelte";
   import { settings, setSettings } from "../store.svelte";
 
   const languages = available().filter(({ release }) => release);
@@ -24,9 +25,15 @@
     }
   }
 
-  function reset() {
-    if (window.confirm(t("common.settings.reset_confirm"))) {
-      void save({ locale: "vi", theme: "dark", ui: { font_scale: 1, canvas_bg: "dark" } });
+  async function reset() {
+    if (await dialogs.confirm({
+      titleKey: "common.settings.section.general",
+      bodyKey: "common.settings.reset_confirm",
+      primaryKey: "common.settings.reset_section.label",
+      cancelKey: "common.button.cancel",
+      danger: true,
+    })) {
+      await save({ locale: "vi", theme: "dark", ui: { font_scale: 1, canvas_bg: "dark" } });
     }
   }
 </script>

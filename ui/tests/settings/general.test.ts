@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../locales/en.json";
@@ -9,6 +9,7 @@ import { initI18n, ports } from "../../src/lib/i18n";
 import type { Settings_Serialize } from "../../src/lib/ipc/bindings";
 import SettingsPage from "../../src/lib/settings/SettingsPage.svelte";
 import { settings, watchSettings } from "../../src/lib/settings/store.svelte";
+import DialogHost from "../../src/lib/shell/hosts/DialogHost.svelte";
 
 const defaults = {
   locale: "vi",
@@ -66,6 +67,11 @@ async function open() {
   return render(SettingsPage, { onclose: () => {} });
 }
 
+async function confirmReset() {
+  const dialog = await screen.findByRole("alertdialog");
+  await fireEvent.click(within(dialog).getByRole("button", { name: labels.reset_section.label }));
+}
+
 // TC-UNIT-SET-009: component coverage for REQ-U09-05/08/24 (desktop E2E is T-U09-13).
 describe("General and Hints settings", () => {
   it("persists theme, canvas background and locale and applies them without remounting", async () => {
@@ -102,6 +108,25 @@ describe("General and Hints settings", () => {
     expect(root.lang).toBe("en");
   });
 
+  it("persists and applies font scale and retains it on subsequent changes", async () => {
+    const page = await open();
+    const font = await page.findByRole("combobox", { name: labels.font_scale.label });
+    await fireEvent.change(font, { target: { value: "1.5" } });
+    expect(write).toHaveBeenLastCalledWith({ ui: { font_scale: 1.5 } });
+    await waitFor(() => expect(root.style.getPropertyValue("--font-scale")).toBe("1.5"));
+
+    const theme = page.getByRole("combobox", { name: labels.theme.label });
+    await fireEvent.change(theme, { target: { value: "auto" } });
+    await waitFor(() => expect(root.dataset.theme).toBe("auto"));
+    expect(root.style.getPropertyValue("--font-scale")).toBe("1.5");
+  });
+
+  it("applies the persisted font scale before opening Settings", async () => {
+    saved.ui.font_scale = 1.25;
+    stop = watchSettings();
+    await waitFor(() => expect(root.style.getPropertyValue("--font-scale")).toBe("1.25"));
+  });
+
   it("persists tooltip mode and delay and applies both to the help controller", async () => {
     const setMode = vi.spyOn(helpController, "setMode");
     const setDelay = vi.spyOn(helpController, "setDelay");
@@ -122,23 +147,26 @@ describe("General and Hints settings", () => {
   });
 
   it("asks before either reset and only resets fields shown in that section", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+    render(DialogHost);
     saved.theme = "light";
     saved.ui.font_scale = 1.5;
     saved.tooltip.delay_ms = 750;
     const page = await open();
     const reset = await page.findByRole("button", { name: labels.reset_section.label });
     await fireEvent.click(reset);
-    expect(confirm).toHaveBeenCalledOnce();
+    const dialog = await screen.findByRole("alertdialog");
+    await fireEvent.click(within(dialog).getByRole("button", { name: viMessages.common.button.cancel }));
     expect(write).not.toHaveBeenCalled();
 
     await fireEvent.click(reset);
+    await confirmReset();
     expect(write).toHaveBeenLastCalledWith({ locale: "vi", theme: "dark", ui: { font_scale: 1, canvas_bg: "dark" } });
     expect(saved.ui.level).toBe("advanced");
     expect(saved.tooltip.delay_ms).toBe(750);
 
     await fireEvent.click(page.getByRole("button", { name: labels.section.hints }));
     await fireEvent.click(await page.findByRole("button", { name: labels.reset_section.label }));
+    await confirmReset();
     expect(write).toHaveBeenLastCalledWith({ tooltip: { mode: "on", delay_ms: 400 } });
     expect(saved.tooltip.detail_level).toBe("rich");
   });

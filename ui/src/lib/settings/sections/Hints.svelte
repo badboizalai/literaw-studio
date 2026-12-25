@@ -3,6 +3,7 @@
   import { t, tTool } from "../../i18n";
   import type { SettingsPatch } from "../../ipc/bindings";
   import { LiteRawError } from "../../ipc/client";
+  import { dialogs } from "../../shell/hosts/DialogHost.svelte";
   import { settings, setSettings } from "../store.svelte";
 
   const modes = ["on", "shift", "off"] as const;
@@ -29,9 +30,15 @@
     void save({ tooltip: { delay_ms: input.valueAsNumber } }, input, String(delay));
   }
 
-  function reset() {
-    if (window.confirm(t("common.settings.reset_confirm"))) {
-      void save({ tooltip: { mode: "on", delay_ms: 400 } });
+  async function reset() {
+    if (await dialogs.confirm({
+      titleKey: "common.settings.section.hints",
+      bodyKey: "common.settings.reset_confirm",
+      primaryKey: "common.settings.reset_section.label",
+      cancelKey: "common.button.cancel",
+      danger: true,
+    })) {
+      await save({ tooltip: { mode: "on", delay_ms: 400 } });
     }
   }
 </script>
