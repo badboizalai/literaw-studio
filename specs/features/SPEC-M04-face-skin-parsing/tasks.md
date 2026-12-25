@@ -104,7 +104,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (GPU) — Opus nếu fail 2 lần
 - **Test trước:** TC-INT-PARSE-005 (GPU vs CPU mean |Δα| ≤ 1/255, max ≤ 3/255; WARP trên CI); unit CPU: tile + halo = toàn khung bit-identical
 - **DoD:** [x] VRAM đỉnh ≤ 200 MB ở 4096 · [x] naga offset test struct
-- **Trạng thái:** In Progress
+- **Trạng thái:** Done (PR #462)
 
 ## T-M04-09 — Executor A03/A04 (node đã có trong P02) + tile export không seam
 - **Refs:** REQ-M04-06, REQ-M04-12, AC-M04-04, AC-M04-05, Q7
