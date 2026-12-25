@@ -103,8 +103,8 @@ flowchart LR
 - **Mô tả:** `mask_at(class, face, RenderRegion)`: song tuyến qua `CoordMap`, joint bilateral `σ_s` = 1 px mask chỉ cho plane xác suất khi đích mịn hơn mask, đích thô hơn → mip box; guide trung tính ở level đích (biến đổi A01, dùng lại cho Auto Mask T-M01-06 qua `GuideSource`); halo `⌈2σ_s⌉ + 1`; `bytemuck` struct tham số.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (GPU) — Opus nếu fail 2 lần
 - **Test trước:** TC-INT-PARSE-005 (GPU vs CPU mean |Δα| ≤ 1/255, max ≤ 3/255; WARP trên CI); unit CPU: tile + halo = toàn khung bit-identical
-- **DoD:** [ ] VRAM đỉnh ≤ 200 MB ở 4096 · [ ] naga offset test struct
-- **Trạng thái:** Todo
+- **DoD:** [x] VRAM đỉnh ≤ 200 MB ở 4096 · [x] naga offset test struct
+- **Trạng thái:** In Progress
 
 ## T-M04-09 — Executor A03/A04 (node đã có trong P02) + tile export không seam
 - **Refs:** REQ-M04-06, REQ-M04-12, AC-M04-04, AC-M04-05, Q7
