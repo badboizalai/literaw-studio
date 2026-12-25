@@ -1201,6 +1201,36 @@
       }
     },
     "face": {
+      "analyze": {
+        "label": "Phân tích khuôn mặt",
+        "tooltip_short": "Tìm khuôn mặt trong ảnh để retouch theo từng người.",
+        "tooltip_long": "Tìm khuôn mặt và điểm mốc ngay trên máy bạn, không nhận dạng danh tính. Khi nào dùng: Trước khi làm mịn da hoặc chỉnh mắt, môi. Giá trị thường dùng: Chạy một lần cho mỗi ảnh. Lưu ý: Ánh sáng yếu, mặt nghiêng quá 60° hoặc bị che có thể không tìm thấy.",
+        "guide_anchor": "06-retouch-da#phan-tich-khuon-mat"
+      },
+      "group_mode": {
+        "label": "Ảnh nhóm",
+        "tooltip_short": "Tìm cả mặt nhỏ trong ảnh đông người. Chậm hơn một chút.",
+        "tooltip_long": "Quét kỹ hơn để thấy cả những khuôn mặt nhỏ ở xa. Khi nào dùng: Kỷ yếu, tiệc cưới đông người. Giá trị thường dùng: Tối đa 32 khuôn mặt có điểm mốc. Lưu ý: Chọn mặt chính trước khi retouch.",
+        "guide_anchor": "06-retouch-da#anh-nhom"
+      },
+      "face_picker": {
+        "label": "Chọn khuôn mặt",
+        "tooltip_short": "Chọn mặt để retouch. Dùng Tab để chuyển, Enter để chọn.",
+        "tooltip_long": "Liệt kê các khuôn mặt đã tìm thấy, lớn nhất trước. Khi nào dùng: Ảnh có nhiều người. Giá trị thường dùng: Chọn mặt chính trước. Lưu ý: Mặt quá nhỏ hoặc nghiêng được đánh dấu để bạn cân nhắc.",
+        "guide_anchor": "06-retouch-da#phan-tich-khuon-mat"
+      },
+      "landmark_overlay": {
+        "label": "Hiện điểm mốc",
+        "tooltip_short": "Vẽ nét và điểm mốc lên mặt (Shift+L).",
+        "tooltip_long": "Vẽ đường nét và điểm mốc khuôn mặt lên ảnh để kiểm tra phân tích. Khi nào dùng: Kiểm tra mặt có bị nhận sai không. Giá trị thường dùng: Bật khi cần, tắt khi chỉnh ảnh. Lưu ý: Chỉ để xem, không đổi pixel ảnh.",
+        "guide_anchor": "06-retouch-da#khi-khong-tim-thay-mat"
+      },
+      "status": {
+        "label": "Kết quả phân tích khuôn mặt",
+        "tooltip_short": "Cho biết đã tìm thấy bao nhiêu khuôn mặt.",
+        "tooltip_long": "Hiện kết quả sau khi phân tích xong. Khi nào dùng: Trước khi chọn mặt để retouch. Lưu ý: Nếu chưa tìm thấy mặt, thử bật Ảnh nhóm hoặc dùng cọ.",
+        "guide_anchor": "06-retouch-da#khi-khong-tim-thay-mat"
+      },
       "eye_brighten": {
         "label": "Sáng mắt",
         "tooltip_short": "Làm sáng tròng đen và lòng trắng nhẹ.",
@@ -1903,6 +1933,18 @@
     }
   },
   "common": {
+    "face": {
+      "status": {
+        "none": "Không tìm thấy khuôn mặt nào. Thử Ảnh nhóm hoặc dùng cọ.",
+        "count": "{count, plural, one {# khuôn mặt} other {# khuôn mặt}}",
+        "too_small": "Mặt quá nhỏ",
+        "profile": "Mặt nghiêng",
+        "item": "Khuôn mặt {index} trên {total}",
+        "privacy": "Phân tích khuôn mặt chạy trên máy bạn và không nhận dạng danh tính.",
+        "analyzing": "Đang phân tích khuôn mặt.",
+        "guide": "Hướng dẫn phân tích khuôn mặt"
+      }
+    },
     "app": {
       "name": "LiteRAW Studio",
       "tagline": "Chỉnh ảnh RAW nhẹ, đẹp chuẩn Á"
