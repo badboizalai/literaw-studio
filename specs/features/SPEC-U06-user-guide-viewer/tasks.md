@@ -31,7 +31,7 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Test trước:** TC-UNIT-GUIDE-002, TC-UNIT-GUIDE-008
 - **DoD:**
   - [x] DoD chung
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #428)
 
 ## T-U06-03 — Chỉ mục MiniSearch lúc build + golden truy vấn vi/en
 - **Refs:** REQ-U06-07, AC-U06-05
