@@ -88,7 +88,7 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **DoD:**
   - [ ] Test xanh; contract TS sinh không lệch
   - [ ] fmt, clippy
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #437)
 
 ## T-L01-06 — Thư viện: nguồn system/user/pack, index, tìm kiếm không dấu, thứ tự, yêu thích, xóa qua Thùng rác
 - **Refs:** REQ-L01-14, REQ-L01-15, REQ-L01-17, REQ-L01-23, AC-L01-10
