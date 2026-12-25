@@ -75,6 +75,7 @@
     "allow-onboarding-get-state",
     "allow-onboarding-set-state",
     "allow-samples-list",
-    "allow-samples-open"
+    "allow-samples-open",
+    "allow-app-gpu-selftest"
   ]
 }

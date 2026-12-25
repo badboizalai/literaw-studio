@@ -72,6 +72,7 @@ fn main() {
         "onboarding_set_state",
         "samples_list",
         "samples_open",
+        "app_gpu_selftest",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");

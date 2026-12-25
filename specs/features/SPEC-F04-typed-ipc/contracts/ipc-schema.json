@@ -69,6 +69,13 @@
       "returns": true
     },
     {
+      "args": [
+        "budgetMs"
+      ],
+      "name": "app_gpu_selftest",
+      "returns": true
+    },
+    {
       "args": [],
       "name": "app_ping",
       "returns": true

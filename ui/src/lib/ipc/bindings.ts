@@ -484,6 +484,14 @@ export const commands = {
 	 * `E_NOT_FOUND`, `E_PERMISSION`, `E_EXPORT_DISK`, or `E_UNKNOWN`.
 	 */
 	samplesOpen: (id: string, options?: InvokeOptions) => typedError<SampleOpenResult, IpcError_Serialize>(__TAURI_INVOKE("samples_open", { id }, options)),
+	/**
+	 * Runs the 1 MP × 3-pass GPU self-test on a background thread using the adapter configured in
+	 * `settings.gpu` (`contracts/ipc-onboarding.md` §1–2, REQ-U07-09, REQ-U07-10).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG` (`budgetMs > 3000`), `E_GPU_UNAVAILABLE`, `E_GPU_DEVICE_LOST`, or `E_TIMEOUT`.
+	 */
+	appGpuSelftest: (budgetMs: number, options?: InvokeOptions) => typedError<GpuSelftestResult, IpcError_Serialize>(__TAURI_INVOKE("app_gpu_selftest", { budgetMs }, options)),
 };
 
 /** Events */
@@ -1272,6 +1280,15 @@ export type GpuInfo = {
 	backend: string,
 	vramMb: number,
 	f16: boolean,
+};
+
+/**  Result of `app_gpu_selftest` (`contracts/ipc-onboarding.md` §1). */
+export type GpuSelftestResult = {
+	tier: GpuTier,
+	warp: boolean,
+	backend: GpuBackend,
+	adapterName: string,
+	ms: number,
 };
 
 export type GpuSettings = GpuSettings_Serialize | GpuSettings_Deserialize;
