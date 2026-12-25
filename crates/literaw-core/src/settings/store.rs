@@ -5,7 +5,10 @@ use super::migrate::migrate_v1;
 use super::types::{
     AiSettings, CacheSettings, ColorSettings, Extra, GpuSettings, LoadReport, PathSettings,
     PendingSwitch, PerformanceSettings, PrivacySettings, SETTINGS_SCHEMA_VERSION, Settings,
-    ShortcutSettings, SidecarSettings, TooltipSettings, UiSettings,
+    ShortcutSettings, SidecarSettings, TooltipSettings,
+};
+use super::ui::{
+    FONT_SCALES, MAX_SESSION_IMAGES, PANEL_WIDTH_MAX, PANEL_WIDTH_MIN, PanelsSettings, UiSettings,
 };
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
@@ -528,8 +531,71 @@ fn parse_settings(doc: &Value, mode: &mut Mode<'_>) -> Result<Settings, StoreErr
 fn parse_ui(obj: &Map<String, Value>, mode: &mut Mode<'_>) -> Result<UiSettings, StoreError> {
     let mut u = UiSettings::default();
     u.canvas_bg = parse_enum(obj.get("canvas_bg"), "/ui/canvas_bg", u.canvas_bg, mode)?;
-    collect_extra(obj, &["canvas_bg"], &mut u.extra);
+    u.level = parse_enum(obj.get("level"), "/ui/level", u.level, mode)?;
+    u.module = parse_enum(obj.get("module"), "/ui/module", u.module, mode)?;
+    if let Some(v) = obj.get("font_scale") {
+        #[allow(clippy::float_cmp)] // the three allowed values are exact in binary
+        let found = FONT_SCALES
+            .into_iter()
+            .find(|s| v.as_f64() == Some(f64::from(*s)));
+        match found {
+            Some(scale) => u.font_scale = scale,
+            None => mode.fail("/ui/font_scale".into())?,
+        }
+    }
+    u.last_folder_id = parse_enum(
+        obj.get("last_folder_id"),
+        "/ui/last_folder_id",
+        u.last_folder_id,
+        mode,
+    )?;
+    if let Some(panels) = get_object(obj.get("panels"), "/ui/panels", mode)? {
+        u.panels = parse_panels(panels, mode)?;
+    }
+    u.session = parse_enum(obj.get("session"), "/ui/session", u.session, mode)?;
+    let surplus = u
+        .session
+        .open_images
+        .len()
+        .saturating_sub(MAX_SESSION_IMAGES);
+    u.session.open_images.drain(..surplus);
+    collect_extra(
+        obj,
+        &[
+            "canvas_bg",
+            "level",
+            "module",
+            "panels",
+            "font_scale",
+            "last_folder_id",
+            "session",
+        ],
+        &mut u.extra,
+    );
     Ok(u)
+}
+
+fn parse_panels(
+    obj: &Map<String, Value>,
+    mode: &mut Mode<'_>,
+) -> Result<PanelsSettings, StoreError> {
+    let mut p = PanelsSettings::default();
+    for (key, flag) in [
+        ("left_collapsed", &mut p.left_collapsed),
+        ("right_collapsed", &mut p.right_collapsed),
+        ("filmstrip_collapsed", &mut p.filmstrip_collapsed),
+    ] {
+        *flag = parse_enum(obj.get(key), &pointer(&["ui", "panels", key]), *flag, mode)?;
+    }
+    // Out-of-range widths are clamped, not rejected (REQ-U01-09).
+    for (key, width) in [
+        ("left_width", &mut p.left_width),
+        ("right_width", &mut p.right_width),
+    ] {
+        let px: u32 = parse_enum(obj.get(key), &pointer(&["ui", "panels", key]), *width, mode)?;
+        *width = px.clamp(PANEL_WIDTH_MIN, PANEL_WIDTH_MAX);
+    }
+    Ok(p)
 }
 
 fn parse_tooltip(
