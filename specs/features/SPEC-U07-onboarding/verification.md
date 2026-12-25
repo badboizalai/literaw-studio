@@ -17,7 +17,7 @@ date:
 | AC-U07-04 | REQ-U07-05 | TC-UNIT-ONB-002, TC-E2E-020 | Chưa chạy | |
 | AC-U07-05 | REQ-U07-06, -07 | TC-UNIT-ONB-003, TC-E2E-ONB-003 | Chưa chạy | |
 | AC-U07-06 | REQ-U07-08 | TC-UNIT-ONB-004 | Đạt | TC-UNIT-ONB-004: chọn tối đa 3 thể loại, hợp nhất luân phiên tối đa 6 hồ sơ và đối chiếu hợp đồng. |
-| AC-U07-07 | REQ-U07-09, -11 | TC-UNIT-ONB-005, TC-INT-ONB-001 | Một phần (GPU thật chưa chạy) | TC-UNIT-ONB-005: phân loại GPU và runtime AI bằng dữ liệu mô phỏng. |
+| AC-U07-07 | REQ-U07-09, -11 | TC-UNIT-ONB-005, TC-INT-ONB-001 | Một phần (chờ máy thật Tier B Windows) | TC-UNIT-ONB-005: phân loại GPU và runtime AI bằng dữ liệu mô phỏng. TC-INT-ONB-001: `cargo test -p literaw-gpu --test selftest` (5/5 pass; `llvmpipe` Vulkan Tier C 73–112 ms) và `cargo test -p literaw-app --lib selftest_tests` (4/4 pass, gồm vòng IPC `app_gpu_selftest`). |
 | AC-U07-08 | REQ-U07-10 | TC-UNIT-ONB-006, TC-E2E-012 | Chưa chạy | |
 | AC-U07-09 | REQ-U07-12 | TC-UNIT-ONB-007 | Đạt (unit) | TC-UNIT-ONB-007: gợi ý chế độ, lưu và khôi phục trình độ, thử lại khi lưu lỗi. |
 | AC-U07-10 | REQ-U07-14 | TC-E2E-ONB-004 | Chưa chạy | |
@@ -32,13 +32,14 @@ date:
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-ONB-001…011, TC-INT-ONB-001, TC-E2E-ONB-001…008, TC-PERF-ONB-001…002; cập nhật mô tả TC-E2E-020 ("tour 6 bước", DEC-103).
 
 T-U07-01 (2026-12-25): 7/7 test trong `crates/literaw-app/tests/onboarding.rs` pass, gồm TC-INT-ONB-001 (chỉ phần state + samples; phần GPU self-test thuộc T-U07-02) và TC-UNIT-ONB-011.
+T-U07-02 (2026-12-26): 5/5 test trong `crates/literaw-gpu/tests/selftest.rs` và 4/4 test trong `literaw-app` (`selftest_tests`) pass cho TC-INT-ONB-001 (`app_gpu_selftest`: 1 MP × 3 pass blur/LUT/tone, dùng lại `adapters::classify_tier`, phát hiện WARP, hạn 5 s giữa các pass, `E_GPU_UNAVAILABLE`/`E_GPU_DEVICE_LOST`/`E_TIMEOUT`). Chạy thực tế trên WSL Vulkan `llvmpipe (LLVM 22.1.2, 256 bits)` (Tier C): 73–112 ms; số đo trên máy Windows Tier B thật còn chờ runner Windows.
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
 | Wizard hiện sau shell | ≤ 1 s | | Tier B | |
 | Thời gian hệ thống wizard | ≤ 6 s (B) / ≤ 10 s (C) | | | |
-| GPU self-test | ≤ 2 s | | Tier B | |
+| GPU self-test | ≤ 2 s | 73–112 ms (llvmpipe, WSL; chờ máy thật Tier B) | Tier C (WSL) / chờ Tier B | Một phần |
 | Ảnh hưởng khởi động | ≤ 5 ms | | Tier B | |
 
 ## 3. Usability (n ≥ 5 người mới)
