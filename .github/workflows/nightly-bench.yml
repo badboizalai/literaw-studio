@@ -26,7 +26,7 @@ jobs:
       - run: cargo bench -p literaw-app --bench ipc_guard --locked -- --noplot
       # TC-PERF-IPC-001 (app_ping round-trip) & TC-PERF-IPC-003 (TS frame throughput)
       - run: node --experimental-strip-types ui/bench/ipc-roundtrip.ts --out bench-ipc-ui.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ipc-bench-results
           path: |
@@ -60,14 +60,14 @@ jobs:
       # Save right after the download: actions/cache would skip saving when the test fails and
       # fetch 2.5 GB from raw.pixls.us again every night.
       - id: cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .cache/lens-set
           key: lens-set-${{ hashFiles('testdata/optics/lens_set.csv', 'tools/fetch-testdata/lens_set.py') }}
           restore-keys: lens-set-
       - run: python3 -I tools/fetch-testdata/lens_set.py "$LITERAW_LENS_SET"   # checks sha256 of cached files too
       - if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .cache/lens-set
           key: ${{ steps.cache.outputs.cache-primary-key }}

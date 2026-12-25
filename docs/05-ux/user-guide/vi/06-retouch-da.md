@@ -12,8 +12,24 @@ keywords: [làm mịn da, mụn, nếp nhăn, quầng thâm, da trắng, dodge b
 4. **Tự tìm khuyết điểm**: app liệt kê mụn/vết; bỏ chọn nốt ruồi duyên bạn muốn giữ.
 Kích thước cọ lớn hơn vết 20–30%.
 
+## Phân tích khuôn mặt {#phan-tich-khuon-mat}
+
+1. Trong **Retouch**, bấm **Phân tích khuôn mặt**.
+2. Danh sách xếp khuôn mặt lớn nhất trước. Dùng **Tab** để chuyển giữa các khung mặt, rồi **Enter** để chọn. Nhãn bên cạnh cho biết mặt quá nhỏ hoặc nghiêng.
+3. Bật **Hiện điểm mốc** hoặc nhấn **Shift+L** để kiểm tra đường viền và điểm mốc. Lớp phủ chỉ dùng để xem.
+
+Phân tích khuôn mặt chạy trên máy bạn và không nhận dạng danh tính.
+
+## Ảnh nhóm {#anh-nhom}
+
+Với ảnh kỷ yếu hoặc tiệc cưới đông người, bật **Ảnh nhóm** trước khi bấm **Phân tích khuôn mặt**. Quét kỹ hơn có thể mất thêm thời gian. Tối đa 32 mặt lớn nhất có điểm mốc. Chọn mặt chính trước khi retouch.
+
+## Khi không tìm thấy mặt {#khi-khong-tim-thay-mat}
+
+Thử bật **Ảnh nhóm** nếu mặt nhỏ hoặc ở xa. Ánh sáng yếu, mặt nghiêng quá 60° hoặc bị che có thể làm phân tích bỏ sót khuôn mặt. Dùng cọ để tạo mặt nạ thủ công khi cần.
+
 ## Làm mịn da {#lam-min-da}
-1. Mở **Retouch > Da**. App tự tìm khuôn mặt (nếu không thấy, dùng mask da bằng cọ).
+1. Mở **Retouch > Da**. Bấm **Phân tích khuôn mặt** hoặc dùng cọ để tạo mặt nạ da.
 2. Chọn **Chế độ làm mịn**:
 | Chế độ | Khi nào dùng | Gợi ý |
 |---|---|---|
@@ -41,7 +57,7 @@ Kích thước cọ lớn hơn vết 20–30%.
 > **Công thức – Beauty sạch (Douyin):** Mạnh 60, Giữ kết cấu 40, Da trắng lạnh 25, D&B xám nhẹ.
 > **Công thức – Cô dâu tự nhiên:** Tự nhiên 40, Che khuyết điểm 60, Da trắng ấm 20, Quầng thâm 40.
 
-## Lỗi thường gặp
+## Lỗi thường gặp {#loi-thuong-gap}
 - **Da nhựa**: hạ Mức độ, tăng Giữ kết cấu; thông báo cảnh báo sẽ hiện.
 - **Da khác màu cổ**: dùng Đều màu da hoặc mask kéo xuống cổ.
 - **Ám xanh khi trắng da**: giảm Da trắng lạnh, dùng Da trắng ấm.

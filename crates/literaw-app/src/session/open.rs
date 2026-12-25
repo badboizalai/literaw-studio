@@ -314,6 +314,7 @@ fn load_and_render<D, R, E, F>(
         focal_35mm: shot.focal35_mm,
     };
     if let Some(session) = session.upgrade() {
+        let _ = session.lens.set((lens_db.clone(), shot.clone()));
         session.set_source_frame(source);
     }
     let lens = timed(id, "lens_match", || ImageLens::new(lens_db.get(), shot));
@@ -503,7 +504,7 @@ impl Autosave {
             Ok(_) => self.doc.params = store.get().clone(),
             Err(e) => tracing::error!(error = %e, "change not applied to the sidecar"),
         }
-        self.doc.history.record(
+        self.doc.history.record_with_label_params(
             &ParamChangeLite {
                 changed_paths: change.changed_paths.clone(),
                 before: change.before.clone(),
@@ -520,6 +521,7 @@ impl Autosave {
                     ChangeSource::Reset => "reset",
                 },
             },
+            change.label_params.as_ref(),
             Instant::now(),
         );
     }

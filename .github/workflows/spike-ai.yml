@@ -18,10 +18,10 @@ jobs:
   prepare-models:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Restore cached models by models.lock.json hash
         id: models-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache/models
           key: spike-f03-models-${{ hashFiles('models/models.lock.json', 'spikes/ai-bench/requirements.txt', 'spikes/ai-bench/scripts/export_onnx.py', 'spikes/ai-bench/scripts/parity.py') }}
@@ -61,7 +61,7 @@ jobs:
           /tmp/venv/bin/python -I spikes/ai-bench/scripts/export_onnx.py --models-dir .cache/models --out .cache/models/onnx --all --fp16
           /tmp/venv/bin/python -I -c "import skimage.data as d; from PIL import Image; Image.fromarray(d.astronaut()).save('.cache/models/astronaut_nasa_pd.png')"
           /tmp/venv/bin/python -I spikes/ai-bench/scripts/parity.py --models-dir .cache/models --onnx-dir .cache/models/onnx --image .cache/models/astronaut_nasa_pd.png --ref-out .cache/models/ref
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: spike-f03-models
           path: |
@@ -73,7 +73,7 @@ jobs:
     needs: prepare-models
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
         with:
@@ -162,7 +162,7 @@ jobs:
             -ModelDir .cache/models/onnx `
             -JsonOut out/ci/package-size.json `
             -RequireModels | Tee-Object out/ci/package-size.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: spike-ai-ci-windows
@@ -172,7 +172,7 @@ jobs:
     needs: prepare-models
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
         with:
@@ -213,7 +213,7 @@ jobs:
                           assert iou >= 0.98, (name, cls, iou)
           print("TC-INT-SPKAI-007 PASS (Linux): O3 + O4")
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: spike-ai-ci-linux

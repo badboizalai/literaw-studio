@@ -53,7 +53,7 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Test trước:** TC-UNIT-GUIDE-004, TC-PERF-GUIDE-002
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #439)
 
 ## T-U06-05 — `GuideDrawer` + `GuidePage` + `guideNav` (mở anchor, F1, lịch sử, fallback vi, nhãn "Chưa dịch", bố cục, đóng/focus)
 - **Refs:** REQ-U06-04, REQ-U06-05, REQ-U06-06, REQ-U06-11, REQ-U06-12, REQ-U06-24, REQ-U06-25, AC-U06-03, AC-U06-04, AC-U06-08, AC-U06-14, AC-U06-15
@@ -129,8 +129,8 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Routing:** model=haiku · effort=medium · agent=i18n-translator + model=human · effort=medium · agent=reviewer
 - **Test trước:** TC-UNIT-GUIDE-002, TC-UNIT-GUIDE-008
 - **DoD:**
-  - [ ] `pnpm guide:lint` 0 lỗi E, chạy chặn trong CI
-- **Trạng thái:** Todo
+  - [x] `pnpm guide:lint` 0 lỗi E, chạy chặn trong CI
+- **Trạng thái:** Done (PR #445)
 
 ## T-U06-14 — Bản en đợt 1: tệp 00, 02, 04, 05, 06 và mục còn thiếu của 03
 - **Refs:** REQ-U06-21, REQ-U05-10, AC-U06-12

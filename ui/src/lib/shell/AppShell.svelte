@@ -1,15 +1,23 @@
 <script lang="ts">
-  import { onMount, type Component } from "svelte";
+  import { onDestroy, onMount, type Component } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import ExportDialog from "../export/ExportDialog.svelte";
+  import { helpController } from "../help/help.action";
+  import { bindShortcutRegistry } from "../help/HelpTipBody.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
-  import { commands } from "../ipc/bindings";
+  import { commands, type PanelsSettings_Serialize } from "../ipc/bindings";
   import { unwrap } from "../ipc/client";
+  import { settings, setSettings } from "../settings/store.svelte";
+  import FilmstripSlot from "./FilmstripSlot.svelte";
+  import SidePanel from "./SidePanel.svelte";
+  import ShortcutSheet from "./hosts/ShortcutSheet.svelte";
   import ToastHost from "./hosts/ToastHost.svelte";
   import { watchOpenPaths } from "./openPaths";
-  import type { ModuleId } from "./registry/panels";
+  import { createPanelRegistry, type ModuleId, type PanelRegistry } from "./registry/panels";
   import { createShortcutRegistry, DEFAULT_SHORTCUTS, isTextInput, type ShortcutAction } from "./registry/shortcuts";
   import TopBar from "./TopBar.svelte";
+
+  let { panelRegistry = createPanelRegistry() }: { panelRegistry?: PanelRegistry } = $props();
 
   let shell: HTMLDivElement;
 
@@ -34,10 +42,53 @@
   // REQ-U09-26: the page is a lazy chunk, fetched on first open.
   let SettingsPage = $state.raw<Component<{ onclose: () => void }> | null>(null);
   let settingsOpen = $state(false);
+  let shortcutSheetOpen = $state(false);
   async function openSettings() {
     SettingsPage ??= (await import("../settings/SettingsPage.svelte")).default;
     settingsOpen = true;
   }
+
+  const defaults: PanelsSettings_Serialize = {
+    left_collapsed: false,
+    right_collapsed: false,
+    filmstrip_collapsed: false,
+    left_width: 280,
+    right_width: 320,
+  };
+  let pendingPanels = $state.raw<Partial<PanelsSettings_Serialize>>({});
+  const panels = $derived({ ...defaults, ...settings.value?.ui?.panels, ...pendingPanels });
+  const level = $derived(settings.value?.ui?.level ?? "basic");
+  let panelSaveTimer: ReturnType<typeof setTimeout> | undefined;
+  let panelSave = Promise.resolve();
+
+  function setPanels(patch: Partial<PanelsSettings_Serialize>) {
+    pendingPanels = { ...pendingPanels, ...patch };
+    clearTimeout(panelSaveTimer);
+    panelSaveTimer = setTimeout(savePanels, 500);
+  }
+
+  function savePanels() {
+    clearTimeout(panelSaveTimer);
+    panelSaveTimer = undefined;
+    const patch = pendingPanels;
+    // Keep newer edits visible while settings_set returns the saved settings snapshot.
+    panelSave = panelSave
+      .then(() => setSettings({ ui: { panels: patch } }))
+      .catch(console.warn)
+      .then(() => {
+        if (pendingPanels === patch) pendingPanels = {};
+      });
+  }
+
+  onDestroy(() => {
+    if (panelSaveTimer !== undefined) savePanels();
+    unbindShortcuts();
+  });
+
+  const toggleSides = () => {
+    const collapsed = !(panels.left_collapsed && panels.right_collapsed);
+    setPanels({ left_collapsed: collapsed, right_collapsed: collapsed });
+  };
 
   const action = (actionId: string, run: () => unknown): ShortcutAction => ({
     ...DEFAULT_SHORTCUTS.find((a) => a.actionId === actionId)!,
@@ -47,10 +98,18 @@
     ...MODULES.map((m) => action(`shell.module_${m}`, () => select(m))),
     action("file.export", openExport),
     action("settings.open", openSettings),
+    action("shell.shortcut_sheet", () => (shortcutSheetOpen = true)),
+    { ...action("shell.toggle_panels", toggleSides), enabledWhen: () => helpController.state.phase !== "l2" },
     action("shell.switch_language", () => setLocale(locale.current === "vi" ? "en" : "vi")),
   ];
   const registry = createShortcutRegistry((toolKey) => t(`${toolKey}.label`));
   actions.forEach((a) => registry.register(a));
+  const unbindShortcuts = bindShortcutRegistry(registry);
+
+  $effect(() => {
+    const sc = settings.value?.shortcuts;
+    if (sc) registry.applyOverrides(sc.preset, sc.overrides);
+  });
 
   function openGuide() {
     const sourceKey = "common.shell.help";
@@ -61,6 +120,7 @@
   const menuActions = [...actions, action("shell.guide", openGuide)];
 
   function onkeydown(event: KeyboardEvent) {
+    if (event.defaultPrevented) return;
     cycleRegion(event);
     registry.dispatch(event, {
       module: active,
@@ -83,11 +143,25 @@
 
 <svelte:window onkeydown={onkeydown} />
 
-<div class="shell" bind:this={shell}>
+<div
+  class="shell"
+  bind:this={shell}
+  style:--film-h={panels.filmstrip_collapsed ? "2rem" : "6rem"}
+>
   <header data-region="top" tabindex="-1" aria-label={t("common.shell.region.top")}>
     <TopBar modules={MODULES} {active} {visited} actions={menuActions} onselect={select} onguide={openGuide} onsettings={openSettings} />
   </header>
-  <aside data-region="left" tabindex="-1" aria-label={t("common.shell.region.left")}></aside>
+  <SidePanel
+    side="left"
+    registry={panelRegistry}
+    module={active}
+    {level}
+    label={t("common.shell.region.left")}
+    collapsed={panels.left_collapsed}
+    width={panels.left_width}
+    ontoggle={() => setPanels({ left_collapsed: !panels.left_collapsed })}
+    onresize={(width) => setPanels({ left_width: width })}
+  />
   <main data-region="main" tabindex="-1" aria-label={t("common.shell.region.main")}>
     {#each [...visited] as module (module)}
       <div
@@ -101,11 +175,26 @@
       ></div>
     {/each}
   </main>
-  <aside data-region="right" tabindex="-1" aria-label={t("common.shell.region.right")}></aside>
-  <nav data-region="filmstrip" tabindex="-1" aria-label={t("common.shell.region.filmstrip")}></nav>
+  <SidePanel
+    side="right"
+    registry={panelRegistry}
+    module={active}
+    {level}
+    label={t("common.shell.region.right")}
+    collapsed={panels.right_collapsed}
+    width={panels.right_width}
+    ontoggle={() => setPanels({ right_collapsed: !panels.right_collapsed })}
+    onresize={(width) => setPanels({ right_width: width })}
+  />
+  <FilmstripSlot
+    label={t("common.shell.region.filmstrip")}
+    collapsed={panels.filmstrip_collapsed}
+    ontoggle={() => setPanels({ filmstrip_collapsed: !panels.filmstrip_collapsed })}
+  />
   <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}></footer>
 </div>
 <ToastHost />
+{#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
 {#if exporting}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
@@ -116,9 +205,9 @@
     grid-template:
       "top top top" 3rem
       "left main right" minmax(0, 1fr)
-      "filmstrip filmstrip filmstrip" 6rem
+      "filmstrip filmstrip filmstrip" var(--film-h, 6rem)
       "status status status" 1.5rem
-      / 280px minmax(0, 1fr) 320px;
+      / minmax(0, max-content) minmax(480px, 1fr) minmax(0, max-content);
     height: 100vh;
   }
   [data-region] {
@@ -146,7 +235,7 @@
     grid-area: top;
     border-bottom: 1px solid var(--border);
   }
-  aside[data-region="left"] {
+  :global(aside[data-region="left"]) {
     grid-area: left;
     border-right: 1px solid var(--border);
   }
@@ -155,11 +244,11 @@
     position: relative;
     background: var(--bg-canvas-dark);
   }
-  aside[data-region="right"] {
+  :global(aside[data-region="right"]) {
     grid-area: right;
     border-left: 1px solid var(--border);
   }
-  nav {
+  :global(nav[data-region="filmstrip"]) {
     grid-area: filmstrip;
     border-top: 1px solid var(--border);
   }

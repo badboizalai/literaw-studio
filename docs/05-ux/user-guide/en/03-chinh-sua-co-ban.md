@@ -15,7 +15,7 @@ locale_status: draft
 3. To add a style: pick a **Colour LUT** (`.cube`) and set **LUT amount** to 40–80%.
 4. Do this first, because changing the profile after heavy edits shifts colours significantly.
 
-### Camera profiles, DCP, and wide-gamut monitors
+### Camera profiles, DCP, and wide-gamut monitors {#profile-may-anh-dcp-wide-gamut}
 - **Import DCP…**: load a DNG Camera Profile (`.dcp`) file from your computer for RAW photos. Only use DCP files you calibrated yourself or are licensed to use; LiteRAW does not bundle third-party DCPs. Any embedded `ProfileToneCurve` in a DCP is ignored in favour of LiteRAW's tone mapping (DRT), so results may differ slightly from other RAW editors.
 - **Wide-gamut displays**: LiteRAW processes internally in linear Rec.2020 and adapts output to your display (sRGB, Display P3, or your monitor ICC profile). Export in **sRGB** for web and social media, or choose **Display P3**, **AdobeRGB-compatible (1998)**, or **Rec.2020** for wide-gamut workflows.
 
@@ -46,7 +46,7 @@ locale_status: draft
 - **Noise reduction**: Luminance 10–40; Colour 20–30; for very high ISO use **AI denoise** 30–60%.
 - **Optics**: enable *Lens correction* and *Remove chromatic aberration* (Auto).
 
-### What is demosaicing and when to change it
+### What is demosaicing and when to change it {#demosaic}
 Each pixel on a RAW sensor records only one colour (Red, Green, or Blue). **Demosaicing** reconstructs all three colour channels per pixel before your edits run. In **Advanced** mode, **Demosaic method** lets you choose:
 - **Auto (recommended)**: fast preview while dragging sliders, automatically switching to high quality at 100% zoom and on export.
 - **RCD (Fast, balanced)**: strong all-rounder for Bayer sensors (Sony, Canon, Nikon, etc.) with crisp edges and low colour artefacts.

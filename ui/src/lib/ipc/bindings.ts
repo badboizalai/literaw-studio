@@ -329,6 +329,18 @@ export const commands = {
 	 */
 	libRefresh: (folderId: string, options?: InvokeOptions) => typedError<RefreshCounts, IpcError_Serialize>(__TAURI_INVOKE("lib_refresh", { folderId }, options)),
 	/**
+	 * Reverts the latest library operation of this session.
+	 * 
+	 * # Errors
+	 * As for [`Library::undo`].
+	 */
+	libUndo: (options?: InvokeOptions) => typedError<LibUndoResult_Serialize, IpcError_Serialize>(__TAURI_INVOKE("lib_undo", undefined, options)),
+	/**
+	 * # Errors
+	 * As for [`Library::redo`].
+	 */
+	libRedo: (options?: InvokeOptions) => typedError<LibUndoResult_Serialize, IpcError_Serialize>(__TAURI_INVOKE("lib_redo", undefined, options)),
+	/**
 	 * Returns the current `Settings` snapshot.
 	 * 
 	 * # Errors
@@ -368,6 +380,24 @@ export const commands = {
 	 * Returns `E_UNKNOWN` if enumeration panics or its worker is lost.
 	 */
 	gpuListAdapters: (options?: InvokeOptions) => typedError<GpuAdapter_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("gpu_list_adapters", undefined, options)),
+	/**
+	 * Applies selected preset groups as one undoable edit.
+	 * # Errors
+	 * Invalid amount or preset, missing session or preset, or read-only session.
+	 */
+	presetApply: (sessionId: string, presetId: string, amount: number, groups: PresetGroup[] | null, options?: InvokeOptions) => typedError<PresetApplyResponse_Serialize, IpcError_Serialize>(__TAURI_INVOKE("preset_apply", { sessionId, presetId, amount, groups }, options)),
+	/**
+	 * Re-evaluates the last preset against its original starting values.
+	 * # Errors
+	 * Invalid amount, missing session, read-only or detached preset.
+	 */
+	presetSetAmount: (sessionId: string, amount: number, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("preset_set_amount", { sessionId, amount }, options)),
+	/**
+	 * Checks the applied History prefix and the current preset file.
+	 * # Errors
+	 * Missing session.
+	 */
+	presetAmountState: (sessionId: string, options?: InvokeOptions) => typedError<PresetAmountState_Serialize, IpcError_Serialize>(__TAURI_INVOKE("preset_amount_state", { sessionId }, options)),
 	/**
 	 * Lists presets matching the optional filter criteria (REQ-L01-17).
 	 * 
@@ -799,6 +829,18 @@ export type AppState = {
 	safeMode: boolean,
 };
 
+export type ApplyReport = ApplyReport_Serialize | ApplyReport_Deserialize;
+
+export type ApplyReport_Deserialize = {
+	skipped: ReportItemDto_Deserialize[],
+	clamped: ReportItemDto_Deserialize[],
+};
+
+export type ApplyReport_Serialize = {
+	skipped: ReportItemDto_Serialize[],
+	clamped: ReportItemDto_Serialize[],
+};
+
 export type AvifBits = "8" | "10";
 
 /**  Raw bytes for `Channel<Bin>`; a newtype because `InvokeResponseBody` has no `specta::Type` (CHG-010). */
@@ -914,6 +956,8 @@ export type Destination =
 { kind: "folder"; path: string } | { kind: "sameAsSource" } | 
 /**  Next to the source image. */
 { kind: "subfolder"; name: string };
+
+export type DetachedReason = "edited" | "undone" | "preset_changed" | "truncated";
 
 export type DetailLevel = "rich" | "basic";
 
@@ -1542,6 +1586,19 @@ export type LibThumbReady = {
 	etag: string,
 };
 
+/**  Response of `lib_undo`/`lib_redo`; `op` is `None` when there was nothing to do. */
+export type LibUndoResult = LibUndoResult_Serialize | LibUndoResult_Deserialize;
+
+/**  Response of `lib_undo`/`lib_redo`; `op` is `None` when there was nothing to do. */
+export type LibUndoResult_Deserialize = {
+	op?: string | null,
+};
+
+/**  Response of `lib_undo`/`lib_redo`; `op` is `None` when there was nothing to do. */
+export type LibUndoResult_Serialize = {
+	op: string | null,
+};
+
 /**  Result of loading the file (REQ-U09-03); `reset_fields` are JSON Pointers. */
 export type LoadReport = LoadReport_Serialize | LoadReport_Deserialize;
 
@@ -1879,6 +1936,36 @@ export type PerformanceSettings_Serialize = {
 export type PickedFolder = {
 	folderId: string,
 	path: string,
+};
+
+export type PresetAmountState = PresetAmountState_Serialize | PresetAmountState_Deserialize;
+
+export type PresetAmountState_Deserialize = {
+	active: boolean,
+	presetId?: string | null,
+	amount?: number | null,
+	groups?: PresetGroup[] | null,
+	detachedReason?: DetachedReason | null,
+};
+
+export type PresetAmountState_Serialize = {
+	active: boolean,
+	presetId?: string,
+	amount?: number,
+	groups?: PresetGroup[],
+	detachedReason?: DetachedReason,
+};
+
+export type PresetApplyResponse = PresetApplyResponse_Serialize | PresetApplyResponse_Deserialize;
+
+export type PresetApplyResponse_Deserialize = {
+	paramsVersion: number,
+	report: ApplyReport_Deserialize,
+};
+
+export type PresetApplyResponse_Serialize = {
+	paramsVersion: number,
+	report: ApplyReport_Serialize,
 };
 
 export type PresetEntry = PresetEntry_Serialize | PresetEntry_Deserialize;
