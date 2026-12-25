@@ -7,10 +7,11 @@ use super::events::{AiModelReady, AiModelRequired, AiModelState, emit_checked};
 use super::jobs::{JobHandle, JobId, JobKind, JobRegistry};
 use crate::net::models::{HttpModelFetcher, free_space};
 use literaw_ai::cache::AiResultCache;
-use literaw_ai::download::{DownloadProgress, ModelDownloader};
+use literaw_ai::download::{DownloadProgress, ModelDownloader, ModelFetcher as _};
 use literaw_ai::provider::dxgi;
 use literaw_ai::registry::{ModelRegistry, ModelState, ModelStatus, Policy};
 use literaw_ai::runtime::{AiError, License, LockEntry, LockFile, Precision};
+use literaw_core::settings::Settings;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use specta::Type;
@@ -29,8 +30,7 @@ use zip::ZipArchive;
 const MAX_PACK_BYTES: u64 = 1 << 30;
 const MAX_MANIFEST_BYTES: u64 = 1 << 20;
 const MANIFEST: &str = "manifest.json";
-/// `cache.ai_max_mb` default.
-// shortcut: no settings store yet; read the setting once SPEC-U09 lands.
+/// `cache.ai_max_mb` default, until the settings are applied.
 const CACHE_MAX_BYTES: u64 = 2048 << 20;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -163,6 +163,8 @@ pub struct AiState {
     events: Arc<dyn AiEventSink>,
     /// One entry per running download job.
     downloading: Mutex<Vec<String>>,
+    /// Setting `cache.ai_max_mb`, in bytes.
+    cache_max: AtomicU64,
 }
 
 impl AiState {
@@ -195,12 +197,31 @@ impl AiState {
             data_dir: config.data_dir,
             events,
             downloading: Mutex::default(),
+            cache_max: AtomicU64::new(CACHE_MAX_BYTES),
         })
     }
 
     /// Setting `privacy.air_gapped`.
     pub fn set_air_gapped(&self, on: bool) {
         self.fetcher.set_air_gapped(on);
+    }
+
+    #[must_use]
+    pub fn is_air_gapped(&self) -> bool {
+        self.fetcher.is_offline()
+    }
+
+    /// Applies `privacy.air_gapped` and `cache.ai_max_mb` without a restart (REQ-U09-16).
+    pub fn apply_settings(&self, settings: &Settings) {
+        self.set_air_gapped(settings.privacy.air_gapped);
+        self.cache_max
+            .store(u64::from(settings.cache.ai_max_mb) << 20, Ordering::Relaxed);
+    }
+
+    /// Current `cache.ai_max_mb`, in bytes.
+    #[must_use]
+    pub fn cache_max_bytes(&self) -> u64 {
+        self.cache_max.load(Ordering::Relaxed)
     }
 
     fn downloading(&self) -> MutexGuard<'_, Vec<String>> {
@@ -498,9 +519,13 @@ impl AiState {
     /// The cache folder cannot be opened or emptied.
     pub fn purge_cache(&self) -> Result<AiFreed, IpcError> {
         let cache = self.data_dir.join("cache");
-        let freed = AiResultCache::open(cache.join("ai"), cache.join("index.db"), CACHE_MAX_BYTES)
-            .and_then(|c| c.purge_all())
-            .map_err(|e| ipc_error(&e, ""))?;
+        let freed = AiResultCache::open(
+            cache.join("ai"),
+            cache.join("index.db"),
+            self.cache_max_bytes(),
+        )
+        .and_then(|c| c.purge_all())
+        .map_err(|e| ipc_error(&e, ""))?;
         Ok(AiFreed {
             freed_bytes: size_u32(freed),
         })
