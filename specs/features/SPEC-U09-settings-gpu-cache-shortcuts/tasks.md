@@ -28,8 +28,8 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-SET-002, TC-INT-SET-001
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #403)
 
 ## T-U09-03 — UI khung: `SettingsPage` + registry mục + tìm kiếm không dấu + chunk lười + `Ctrl+,`
 - **Refs:** REQ-U09-04, REQ-U09-06, REQ-U09-07, REQ-U09-26, AC-U09-03, AC-U09-04, AC-U09-05, AC-U09-20, `contracts/settings-sections.md`
