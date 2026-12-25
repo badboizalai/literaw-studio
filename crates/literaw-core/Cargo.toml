@@ -30,7 +30,7 @@ zstd = "0.13"
 
 [target.'cfg(windows)'.dependencies]
 # T-P11-06, DEC-053: VRAM (DXGI) and RAM queries
-windows = { version = "0.62", features = ["Win32_Graphics_Dxgi", "Win32_System_SystemInformation"] }
+windows = { version = "0.101", features = ["Win32_Graphics_Dxgi", "Win32_System_SystemInformation"] }
 
 [[bench]]
 name = "cache"

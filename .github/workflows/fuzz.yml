@@ -94,7 +94,7 @@ jobs:
       - run: rustup toolchain install nightly --profile minimal
       - run: cargo +nightly install cargo-fuzz --locked
       # Corpus grows across scheduled runs; PRs replay what nightly found.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: crates/literaw-raw/fuzz/corpus/${{ matrix.target }}
           key: fuzz-raw-${{ matrix.target }}-${{ github.run_id }}

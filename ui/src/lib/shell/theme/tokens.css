@@ -2,6 +2,7 @@
 :root {
   color-scheme: dark;
   --bg-canvas: #777777;
+  --image-canvas-bg: #2b2b2b;
   --bg-canvas-dark: #2b2b2b;
   --bg-app: #1e1e1e;
   --bg-panel: #252525;
@@ -98,4 +99,12 @@ body {
 
 :focus-visible {
   outline: 2px solid var(--accent);
+}
+
+[data-canvas-bg="gray18"] {
+  --image-canvas-bg: var(--bg-canvas);
+}
+
+[data-canvas-bg="light"] {
+  --image-canvas-bg: #d8d8d8;
 }

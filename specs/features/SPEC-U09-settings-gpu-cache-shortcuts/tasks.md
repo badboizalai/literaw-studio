@@ -50,8 +50,8 @@ status: Active
 - **Routing:** model=haiku · effort=medium · agent=implementer-ui
 - **Test trước:** `general.test.ts` (đổi giá trị → `settings_set` + áp ngay); TC-E2E-SET-001, TC-E2E-SET-002 chạy ở T-U09-13
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #442)
 
 ## T-U09-05 — Core: `gpu_list_adapters` (wgpu, id ổn định, tier, blocklist, WARP)
 - **Refs:** REQ-U09-09, AC-U09-07, `contracts/ipc-settings.md`
