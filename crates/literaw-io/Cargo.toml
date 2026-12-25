@@ -53,6 +53,10 @@ harness = false
 name = "scan"
 harness = false
 
+[[bench]]
+name = "cube"
+harness = false
+
 [dev-dependencies]
 criterion = "0.8"
 insta = { version = "1", features = ["json"] }
