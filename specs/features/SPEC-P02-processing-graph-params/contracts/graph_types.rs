@@ -162,7 +162,7 @@ pub struct RenderRequest {
     pub quality: Quality,
     pub first_dirty: Option<NodeId>,
 }
-pub struct RenderResult { pub gen: u64, pub rev: u32, pub level: u8, pub quality: Quality, pub ms: f32, pub output: Arc<CacheEntry>, pub degraded: Option<&'static str>, #[serde(default, rename = "outOfBounds", skip_serializing_if = "std::ops::Not::not")] pub out_of_bounds: bool }
+pub struct RenderResult { pub gen: u64, pub rev: u32, pub level: u8, pub quality: Quality, pub ms: f32, pub output: Arc<CacheEntry>, pub degraded: Option<&'static str>, /* CHG-0060: wire `outOfBounds?`, thiếu ⇒ false */ pub out_of_bounds: bool }
 
 /// Mỗi session 1 scheduler (actor). Latest-wins (REQ-P02-14): submit() hủy token generation đang chạy (nếu cũ hơn),
 /// gộp yêu cầu chờ thành 1. Settle timer 120 ms (REQ-P02-16): sau patch cuối → yêu cầu Settled.
