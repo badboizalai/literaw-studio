@@ -21,7 +21,7 @@ date:
 | AC-U09-08 | REQ-U09-10, -13 | TC-PERF-SET-001, TC-INT-SET-003 | Chưa chạy | |
 | AC-U09-09 | REQ-U09-11 | TC-INT-SET-004 | Chưa chạy | |
 | AC-U09-10 | REQ-U09-12 | TC-INT-SET-005 | Chưa chạy | |
-| AC-U09-11 | REQ-U09-14 | TC-INT-SET-006, TC-PERF-SET-002 | Một phần | TC-INT-SET-006 đạt (`cargo test -p literaw-app`: `settings_wiring` 2/2 + `threads_setting_resizes_pool`, T-U09-16); TC-PERF-SET-002 chưa chạy |
+| AC-U09-11 | REQ-U09-14 | TC-INT-SET-006, TC-UNIT-SET-010, TC-PERF-SET-002 | Một phần | TC-INT-SET-006 đạt (`cargo test -p literaw-app`: `settings_wiring` 2/2 + `threads_setting_resizes_pool`, T-U09-16); TC-UNIT-SET-010 đạt (Vitest `tests/settings/performance.test.ts`, 4/4: chất lượng preview, kẹp khoảng luồng 0–64 & số ảnh mở 1–3, gợi ý RAM/VRAM và cảnh báo < 12 GB, xác nhận đặt lại, T-U09-06); TC-PERF-SET-002 chưa chạy |
 | AC-U09-12 | REQ-U09-15, -16 | TC-INT-SET-007, TC-E2E-SET-004 | Chưa chạy | |
 | AC-U09-13 | REQ-U09-17 | TC-INT-SET-008, TC-E2E-019 | Chưa chạy | |
 | AC-U09-14 | REQ-U09-18 | TC-INT-SET-009, TC-E2E-018 | Chưa chạy | |

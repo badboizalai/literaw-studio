@@ -1,3 +1,5 @@
 //! Preset engine host glue and IPC commands (SPEC-L01).
 
+pub mod commands;
 pub mod library_commands;
+pub(crate) mod plan;

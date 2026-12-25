@@ -9,8 +9,8 @@
   { "query": "preset amount", "expected": ["09-preset-va-ngu-canh#amount"], "kind": "exact" },
   { "query": "partial presets", "expected": ["09-preset-va-ngu-canh#ap-mot-phan"], "kind": "exact" },
   { "query": "preset packs", "expected": ["09-preset-va-ngu-canh#goi-preset"], "kind": "exact" },
-  { "query": "offline mode", "expected": ["13-ai-and-privacy#che-do-ngoai-tuyen"], "kind": "exact" },
-  { "query": "offlin mode", "expected": ["13-ai-and-privacy#che-do-ngoai-tuyen"], "kind": "fuzzy" },
-  { "query": "install", "expected": ["01-quick-start#install"], "kind": "exact" },
-  { "query": "switch language", "expected": ["01-quick-start#switch-language"], "kind": "exact" }
+  { "query": "offline mode", "expected": ["13-ai-va-quyen-rieng-tu#che-do-ngoai-tuyen"], "kind": "exact" },
+  { "query": "offlin mode", "expected": ["13-ai-va-quyen-rieng-tu#che-do-ngoai-tuyen"], "kind": "fuzzy" },
+  { "query": "install", "expected": ["01-bat-dau-nhanh#cai-dat"], "kind": "exact" },
+  { "query": "switch language", "expected": ["01-bat-dau-nhanh#doi-ngon-ngu"], "kind": "exact" }
 ]

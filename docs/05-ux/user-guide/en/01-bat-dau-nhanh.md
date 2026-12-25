@@ -6,12 +6,12 @@ locale_status: draft
 ---
 # Quick start (5 minutes)
 
-## Install and first launch {#install}
+## Install and first launch {#cai-dat}
 1. Run the `.exe` installer and follow the prompts.
 2. On first launch, choose your **language**, what you **shoot**, and let the app check your **GPU**.
 3. Follow the 6-step sample tour (you can skip it).
 
-## Edit your first photo {#first-photo}
+## Edit your first photo {#anh-dau-tien}
 1. In **Library**, click **Import** or drag and drop photos.
 2. Double-click a photo to open **Edit**.
 3. Choose **One-click** mode and press **Auto**.
@@ -22,15 +22,15 @@ locale_status: draft
 
 > **Recipe:** Quick portrait - Auto, Cream tone preset at 80%, Natural smoothing 40, Keep texture 50.
 
-## Switch language {#switch-language}
+## Switch language {#doi-ngon-ngu}
 Click **VI | EN** at the top right, or use **Settings > Language**, or Ctrl+Alt+L. The interface, tooltips and guide change instantly, with no restart.
 
-## Get help while you work
+## Get help while you work {#xem-giai-thich-tung-cong-cu}
 - Hover any tool for about 0.4 s for a short tip.
 - Hold the mouse longer, or press **Shift**, for the full explanation with typical values and pitfalls.
 - Press **F1** to open the user guide.
 
-## Tips
+## Tips {#meo}
 - Double-click a slider to reset it.
 - Ctrl+Z / Ctrl+Shift+Z to undo/redo.
 - No GPU? The app runs on CPU, only slower; update your graphics driver.

@@ -31,7 +31,7 @@ jobs:
         with:
           filters: |
             rust: ['crates/**', 'tools/speclint/**', 'tools/gen-contracts/**', 'ui/src/lib/ipc/bindings.ts', 'specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json', 'specs/features/SPEC-P02-processing-graph-params/contracts/params.schema.json', 'Cargo.*', 'rust-toolchain.toml', 'deny.toml', '.cargo/**', '.github/workflows/pr.yml']
-            web:  ['ui/**', 'locales/**', 'tools/i18n-check/**', 'tools/gen-i18n-types/**', 'tools/help-keys/**', 'docs/05-ux/user-guide/**', 'e2e/**', 'package.json', 'pnpm-*.yaml', '.nvmrc']
+            web:  ['ui/**', 'locales/**', 'tools/i18n-check/**', 'tools/gen-i18n-types/**', 'tools/help-keys/**', 'tools/guide-build/**', 'docs/05-ux/user-guide/**', 'e2e/**', 'package.json', 'pnpm-*.yaml', '.nvmrc']
 
   fmt:
     needs: changes
@@ -78,6 +78,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { submodules: true }   # third_party/libraw for literaw-raw-sys vendored build (T-F01-04)
+      # The workspace is built twice (plain + coverage) and filled the runner's disk.
+      - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup && df -h /
       - run: rustup show active-toolchain
       - uses: mozilla-actions/sccache-action@v0.0.11
       - uses: Swatinem/rust-cache@v2
@@ -112,6 +114,11 @@ jobs:
         continue-on-error: true
       - uses: actions/upload-artifact@v4
         with: { name: help-coverage, path: "build/help-coverage.*", if-no-files-found: error }
+      - id: guide-lint
+        run: pnpm guide:lint --report
+      - uses: actions/upload-artifact@v4
+        if: always() && (steps.guide-lint.outcome == 'success' || steps.guide-lint.outcome == 'failure')
+        with: { name: guide-coverage, path: "build/guide-coverage.*", if-no-files-found: error }
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e             # help E2E (T-U05-12)
 
