@@ -50,6 +50,8 @@ fn main() {
         "lib_list_images",
         "lib_get_summary",
         "lib_refresh",
+        "lib_undo",
+        "lib_redo",
         "settings_get",
         "settings_load_report",
         "settings_set",
