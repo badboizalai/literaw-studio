@@ -8,7 +8,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use literaw_core::graph::{
     AdapterClass, CacheBudget, CacheEntry, CacheError, CacheKey, CacheStats, CpuExecutor,
     ExecError, ExecRequest, LOW_MEMORY, MemoryNodeCache, NodeCache, PipelineGraph, Purpose,
-    Quality, RenderCtx, RenderRequest, Roi, default_registry, mock_executors, render_degrading,
+    Quality, RenderCtx, RenderRequest, RequestKind, Roi, default_registry, mock_executors,
+    render_degrading,
 };
 use literaw_core::params::{DevelopParams, SourceKind};
 use tokio_util::sync::CancellationToken;
@@ -67,6 +68,7 @@ fn render(failures: u32, level: u8) -> (Result<Option<&'static str>, ExecError>,
     let params = DevelopParams::default();
     let cancel = CancellationToken::new();
     let req = RenderRequest {
+        kind: RequestKind::Render,
         session_id: "s".into(),
         rev: 1,
         roi: Roi {
@@ -150,6 +152,7 @@ fn other_errors_are_returned_at_once() {
         cpu_bytes: 0,
     });
     let req = RenderRequest {
+        kind: RequestKind::Render,
         session_id: "s".into(),
         rev: 1,
         roi: Roi {

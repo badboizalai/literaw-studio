@@ -12,8 +12,9 @@ pub mod scheduler;
 
 pub use cache::{
     ANALYSIS_LONG_EDGE, AdapterClass, AiCachePort, CacheBudget, CacheEntry, CacheError, CacheKey,
-    CachePayload, CacheStats, MemoryNodeCache, NodeCache, Quality, RenderCtx, Roi,
-    analysis_ctx_hash, analysis_key, cache_key, mask_key, run_cached,
+    CachePayload, CacheStats, MaskResolution, MemoryNodeCache, NodeCache, Quality, RenderCtx, Roi,
+    analysis_ctx_hash, analysis_key, cache_key, empty_mask_entry, mask_key, run_analysis_cached,
+    run_cached,
 };
 pub use exec_cpu::{CpuExecutor, ExecError, ExecRequest, NodeExec, NodeInput};
 pub use graph::{GraphError, PipelineGraph, Purpose};
@@ -22,4 +23,7 @@ pub use path_map::PathToNodeMap;
 pub use registry::{
     CacheClass, NODE_REGISTRY, NodeDesc, NodeId, NodeKind, NodeRegistry, default_registry,
 };
-pub use scheduler::{Job, LOW_MEMORY, RenderRequest, RenderScheduler, render_degrading};
+pub use scheduler::{
+    AI_CPU_FALLBACK, AnalysisStatus, Job, LOW_MEMORY, RenderRequest, RenderScheduler, RequestKind,
+    render_degrading, resolve_mask, run_analysis_delegated, sync_ai_vram,
+};
