@@ -203,6 +203,12 @@ fn uv() -> impl Strategy<Value = UvO> {
     [-0.5f32..1.5, -0.5f32..1.5]
 }
 
+fn radius() -> impl Strategy<Value = f32> {
+    const MIN: f32 = 0.001;
+    // Proptest 1.12 can panic when its float sampler overshoots the lower bound.
+    (0.0f32..1.0).prop_map(|t| (2.0 - MIN).mul_add(t, MIN))
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(5_000))]
 
@@ -222,7 +228,7 @@ proptest! {
     // TC-UNIT-MASK-003
     #[test]
     fn radial_matches_reference(
-        c in uv(), u in uv(), rx in 0.001f32..2.0, ry in 0.001f32..2.0,
+        c in uv(), u in uv(), rx in radius(), ry in radius(),
         angle in -180.0f32..=180.0, edge in 0.0f32..=1.0, level in 0u8..=4,
     ) {
         let (p, q) = (ell(c, O), ell(u, O));
