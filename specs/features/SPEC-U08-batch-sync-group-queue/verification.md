@@ -11,7 +11,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-U08-01 | REQ-U08-01, -02 | TC-UNIT-BAT-001, TC-INT-BAT-001 | Chưa chạy | |
+| AC-U08-01 | REQ-U08-01, -02 | TC-UNIT-BAT-001, TC-INT-BAT-001 | Một phần | T-U08-01: TC-UNIT-BAT-001 phân nhóm path đạt (`cargo test -p literaw-app --test batch_groups`, 3/3); TC-INT-BAT-001 chờ T-U08-02 |
 | AC-U08-02 | REQ-U08-03, -05 | TC-INT-BAT-002, TC-UNIT-BAT-002 | Chưa chạy | |
 | AC-U08-03 | REQ-U08-04 | TC-PERF-BAT-001, TC-E2E-005 | Chưa chạy | |
 | AC-U08-04 | REQ-U08-06 | TC-INT-BAT-003 | Chưa chạy | |
