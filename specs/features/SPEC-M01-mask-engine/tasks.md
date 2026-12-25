@@ -168,7 +168,7 @@ flowchart LR
 ## T-M01-14 — i18n vi/en + tooltip 4 trường + mục sổ hướng dẫn mask
 - **Refs:** REQ-M01-23, REQ-M01-22, AC-M01-17
 - **Depends:** T-M01-12
-- **Files (phạm vi được sửa):** `locales/vi.json`, `locales/en.json`, `docs/05-ux/user-guide/vi/05-mask-chinh-cuc-bo.md`, `docs/05-ux/user-guide/en/05-masks.md`
+- **Files (phạm vi được sửa):** `locales/vi.json`, `locales/en.json`, `docs/05-ux/user-guide/vi/05-mask-chinh-cuc-bo.md`, `docs/05-ux/user-guide/en/05-mask-chinh-cuc-bo.md`
 - **Mô tả:** Key ở spec §6 (`edit.mask.*`, `edit.mask_adjust.*` tool-leaf 4 trường; `common.mask.*` chuỗi trạng thái; `common.history.mask_*`); tooltip ≤ 80 ký tự; mục `#cong-thuc-mask`, `#gop-net`, zones.
 - **Routing:** model=haiku · effort=low · agent=i18n-translator (Opus review thuật ngữ)
 - **Test trước:** `pnpm i18n:check` (key-parity), TC-E2E-003 (tooltip vi/en)

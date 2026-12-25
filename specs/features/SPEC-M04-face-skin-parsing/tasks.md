@@ -129,7 +129,7 @@ flowchart LR
 ## T-M04-11 — UI lớp mask người + trạng thái cấp năng lực + low_confidence + i18n/tooltip/guide
 - **Refs:** spec §6, REQ-M04-08, REQ-M04-09
 - **Depends:** T-M04-10, T-M01-12
-- **Files:** `ui/src/lib/develop/mask/{PersonPartsPicker,AiCapabilityNotice}.svelte`, `ui/src/lib/develop/mask/__tests__/PersonPartsPicker.test.ts`, `locales/{vi,en}.json`, `docs/05-ux/user-guide/vi/05-mask-chinh-cuc-bo.md`, `docs/05-ux/user-guide/en/05-masks.md`
+- **Files:** `ui/src/lib/develop/mask/{PersonPartsPicker,AiCapabilityNotice}.svelte`, `ui/src/lib/develop/mask/__tests__/PersonPartsPicker.test.ts`, `locales/{vi,en}.json`, `docs/05-ux/user-guide/vi/05-mask-chinh-cuc-bo.md`, `docs/05-ux/user-guide/en/05-mask-chinh-cuc-bo.md`
 - **Mô tả:** Chọn lớp (bàn phím), nhóm Mắt/Môi, thông báo cấp, nhãn low_confidence; key `edit.mask.person_*` đủ 4 trường; chuỗi trạng thái `common.mask.ai_*`; thêm 3 anchor guide của spec §6.
 - **Routing:** UI model=sonnet · effort=medium · agent=implementer-ui; i18n model=haiku · effort=low · agent=i18n-translator (Opus review thuật ngữ)
 - **Test trước:** Vitest (lớp không có ở cấp hiện tại bị vô hiệu kèm lý do); TC-E2E-PARSE-001
