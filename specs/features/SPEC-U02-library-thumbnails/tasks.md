@@ -125,7 +125,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **DoD:**
   - [x] DoD chung
   - [x] `cargo deny check` xanh sau khi thêm crate (chỉ khi DEC duyệt)
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #399)
 
 ## T-U02-11 — Đọc XMP Lightroom (rating/label) chỉ-đọc
 - **Refs:** REQ-U02-14, AC-U02-11, FR-013
