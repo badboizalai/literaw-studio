@@ -149,7 +149,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-PERF-PRF-001
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #412)
 
 ## T-P08-16 — N13 `skin_protect_scope = color_stack`: công thức, cache key, golden da (CHG-007)
 - **Refs:** REQ-P08-10, REQ-P08-30, AC-P08-12, plan §2.7, §2.11
