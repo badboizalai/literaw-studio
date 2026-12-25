@@ -60,3 +60,10 @@ path = "fuzz_targets/stroke_decode.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "maskset"
+path = "fuzz_targets/maskset.rs"
+test = false
+doc = false
+bench = false

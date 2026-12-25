@@ -94,7 +94,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARSE-001 (round-trip; header sai/độ dài quá → BadCache, không panic; key độc lập DevelopParams; đổi `FaceSet` → miss)
 - **DoD:** [ ] fuzz 10 phút không crash
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #436)
 
 ## T-M04-08 — `MaskRefine` (A04): CPU tham chiếu + WGSL joint bilateral + parity
 - **Refs:** REQ-M04-05, REQ-M04-06, REQ-M04-13, AC-M04-04, AC-M04-09, plan §2.6
