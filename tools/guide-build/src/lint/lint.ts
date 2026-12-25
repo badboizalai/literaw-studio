@@ -6,6 +6,8 @@ import { GUIDE_OUT, GUIDE_SRC } from "../build.ts";
 import { parseFrontMatter } from "../frontmatter.ts";
 import { renderPage, type Section } from "../render/markdown.ts";
 
+import { lintModuleAnchors } from "./moduleAnchor.ts";
+
 export const LOCALES_DIR = fileURLToPath(new URL("../../../../locales", import.meta.url));
 
 const FILE_NAME_RE = /^\d{2}-[a-z0-9-]+\.md$/;
@@ -19,6 +21,7 @@ const MIN_TOOLTIP_RATIO = 0.9;
 
 export type LintLevel = "error" | "warn";
 export type LintCode =
+  | "GUIDE-MODULE-ANCHOR"
   | "GUIDE-FM"
   | "GUIDE-ANCHOR-MISSING"
   | "GUIDE-ANCHOR-DUP"
@@ -277,6 +280,8 @@ export function lintGuide(opts: LintOptions = {}): LintResult {
       });
     }
   }
+
+  if (srcDir === GUIDE_SRC) diagnostics.push(...lintModuleAnchors(pagesByLocale.vi));
 
   // GUIDE-LINK: verify internal link targets exist (en falls back to vi if target file missing in en).
   for (const locale of ["vi", "en"] as const) {

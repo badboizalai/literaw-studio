@@ -653,6 +653,14 @@
 | `common.settings.shortcuts.import` | Nhập phím tắt | Nhập bộ phím và các ghi đè từ tệp .literaw-shortcuts.json. | Đọc cấu hình phím tắt đã xuất trước đó để áp dụng trên máy này. Khi nào dùng: Chuyển phím tắt giữa các máy hoặc khôi phục bản sao lưu. Giá trị thường dùng: Tệp .literaw-shortcuts.json. Lưu ý: Tệp có xung đột hoặc phím dành riêng sẽ bị từ chối. | Import shortcuts | Import a preset and overrides from a .literaw-shortcuts.json file. | Loads a previously exported shortcut configuration onto this PC. When to use: Moving shortcuts between PCs or restoring a backup. Typical values: A .literaw-shortcuts.json file. Watch out: Files with conflicts or reserved keys are rejected. | `11-phim-tat#bang-phim-tat` |  |  |
 | `common.settings.shortcuts.export` | Xuất phím tắt | Lưu bộ phím và các ghi đè hiện tại ra tệp .literaw-shortcuts.json. | Xuất cấu hình phím tắt hiện tại thành tệp JSON để sao lưu hoặc chia sẻ. Khi nào dùng: Trước khi cài lại máy hoặc khi muốn dùng cùng bộ phím trên máy khác. Giá trị thường dùng: Lưu vào thư mục tài liệu cá nhân. Lưu ý: Chỉ lưu bộ phím và phần ghi đè. | Export shortcuts | Save the current preset and overrides to a .literaw-shortcuts.json file. | Exports your current shortcut setup to JSON for backup or sharing. When to use: Before reinstalling or copying shortcuts to another PC. Typical values: Save in your documents folder. Watch out: Stores only the preset and overrides. | `11-phim-tat#bang-phim-tat` |  |  |
 
+## common.guide
+
+| Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
+|---|---|---|---|---|---|---|---|---|---|
+| `common.guide.back` | Quay lại | Mở mục hướng dẫn trước. | Quay về mục trước trong lịch sử đọc. Cũng có thể nhấn Alt+←. | Back | Open the previous guide section. | Return to the previous section in your reading history. You can also press Alt+←. | `00-gioi-thieu#ve-app` |  |  |
+| `common.guide.forward` | Tiến | Mở mục hướng dẫn tiếp theo. | Đi tới mục tiếp theo trong lịch sử đọc. Cũng có thể nhấn Alt+→. | Forward | Open the next guide section. | Go to the next section in your reading history. You can also press Alt+→. | `00-gioi-thieu#ve-app` |  |  |
+| `common.guide.close` | Đóng sổ hướng dẫn | Đóng ngăn hướng dẫn. | Đóng ngăn và trả focus về nơi đã mở. Cũng có thể nhấn Esc trong ngăn. | Close guide | Close the guide drawer. | Close the drawer and return focus to where you opened it. You can also press Esc inside the drawer. | `00-gioi-thieu#ve-app` |  |  |
+
 ## common.shell
 
 | Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
