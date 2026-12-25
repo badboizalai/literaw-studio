@@ -2424,7 +2424,78 @@
       "gpu_check": "Kiểm tra GPU",
       "gpu_ok": "GPU sẵn sàng. Ứng dụng sẽ chạy nhanh.",
       "tour_start": "Làm thử với ảnh mẫu",
-      "tour_skip": "Để sau"
+      "tour_skip": "Để sau",
+      "step_progress": "Bước {n}/{total}",
+      "lang_os_hint": "Gợi ý theo ngôn ngữ hệ điều hành",
+      "genre_max": "Bạn có thể chọn tối đa 3 thể loại.",
+      "genre_hint": "Chọn tối đa 3 thể loại để gợi ý preset phù hợp (có thể bỏ qua).",
+      "gpu_running": "Đang kiểm tra khả năng đồ họa của máy…",
+      "gpu_slow": "Máy của bạn vẫn chạy được, chỉ chậm hơn một chút khi chỉnh ảnh độ phân giải cao.",
+      "gpu_cpu": "Chưa tìm thấy GPU tương thích — ứng dụng sẽ chạy bằng CPU và có thể chậm hơn.",
+      "gpu_unknown": "Không xác định — có thể kiểm tra lại trong Cài đặt.",
+      "gpu_advice_driver": "Cập nhật trình điều khiển (driver) card đồ họa lên bản mới nhất.",
+      "gpu_advice_power": "Nếu dùng laptop, hãy cắm sạc và chọn GPU rời cho ứng dụng.",
+      "ai_directml": "Tăng tốc AI qua GPU (DirectML) đã sẵn sàng.",
+      "ai_cpu": "Tính năng AI sẽ chạy bằng CPU.",
+      "level_question": "Mức độ quen thuộc của bạn khi chỉnh ảnh?",
+      "level_suggested": "Gợi ý",
+      "done_title": "Thiết lập xong! Bạn sẵn sàng chỉnh ảnh.",
+      "skip_confirm": "Bỏ qua các bước còn lại và dùng thiết lập mặc định? Bạn luôn có thể mở lại từ menu Trợ giúp.",
+      "quick_setup_banner": "Thiết lập nhanh (1 phút)",
+      "lang_vi": {
+        "label": "Tiếng Việt",
+        "tooltip_short": "Hiển thị toàn bộ giao diện và hướng dẫn bằng Tiếng Việt.",
+        "tooltip_long": "Chuyển ngay giao diện, gợi ý công cụ và sổ hướng dẫn sang Tiếng Việt mà không cần khởi động lại. Khi nào dùng: Mặc định cho người dùng Việt Nam. Giá trị thường dùng: Tiếng Việt. Lưu ý: Có thể đổi lại bất cứ lúc nào trên thanh trên cùng.",
+        "guide_anchor": "01-bat-dau-nhanh#doi-ngon-ngu"
+      },
+      "lang_en": {
+        "label": "English",
+        "tooltip_short": "Hiển thị toàn bộ giao diện và hướng dẫn bằng English.",
+        "tooltip_long": "Chuyển ngay giao diện, gợi ý công cụ và sổ hướng dẫn sang tiếng Anh mà không cần khởi động lại. Khi nào dùng: Khi bạn quen thuật ngữ tiếng Anh. Giá trị thường dùng: English. Lưu ý: Không làm thay đổi dữ liệu ảnh hay thiết lập chỉnh sửa.",
+        "guide_anchor": "01-bat-dau-nhanh#doi-ngon-ngu"
+      },
+      "genre_card": {
+        "label": "Chọn thể loại chụp",
+        "tooltip_short": "Chọn tối đa 3 thể loại bạn chụp thường xuyên để gợi ý preset phù hợp.",
+        "tooltip_long": "Dùng lựa chọn này để sắp xếp ưu tiên các hồ sơ ngữ cảnh và preset hợp với thể loại bạn chụp. Khi nào dùng: Trong bước thiết lập lần đầu. Giá trị thường dùng: Chọn 1–3 thể loại hoặc bỏ qua nếu chụp đa dạng. Lưu ý: Không giới hạn hay ẩn bất kỳ preset nào.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "gpu_recheck": {
+        "label": "Kiểm tra lại GPU",
+        "tooltip_short": "Chạy lại bài kiểm tra nhanh khả năng xử lý đồ họa của máy.",
+        "tooltip_long": "Chạy thử 3 bước xử lý ngắn trên card đồ họa để đánh giá tốc độ hiển thị. Khi nào dùng: Sau khi cắm sạc laptop hoặc cập nhật driver đồ họa. Giá trị thường dùng: Bấm khi cần đo lại. Lưu ý: Không ảnh hưởng ảnh của bạn và tự dừng sau 5 giây nếu thiết bị phản hồi chậm.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+      },
+      "level_beginner": {
+        "label": "Mới bắt đầu",
+        "tooltip_short": "Giao diện gọn nhẹ ở chế độ Một chạm, dễ ra ảnh đẹp ngay.",
+        "tooltip_long": "Đặt giao diện chỉnh sửa ở chế độ Một chạm với các nút tự động và preset sẵn có. Khi nào dùng: Bạn mới chỉnh ảnh RAW hoặc muốn thao tác nhanh gọn. Giá trị thường dùng: Phù hợp người mới. Lưu ý: Bạn có thể chuyển sang Cơ bản hoặc Chuyên sâu bất cứ lúc nào.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "level_hobbyist": {
+        "label": "Đã chụp ảnh",
+        "tooltip_short": "Giao diện cân bằng ở chế độ Cơ bản với các thanh chỉnh quen thuộc.",
+        "tooltip_long": "Đặt giao diện chỉnh sửa ở chế độ Cơ bản gồm Phơi sáng, Cân bằng trắng, Tông, Màu và Preset. Khi nào dùng: Bạn đã quen chỉnh ảnh hằng ngày. Giá trị thường dùng: Lựa chọn mặc định cho đa số người dùng. Lưu ý: Mọi công cụ nâng cao vẫn mở lại được chỉ bằng một bấm.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "level_pro": {
+        "label": "Chuyên nghiệp",
+        "tooltip_short": "Mở đầy đủ công cụ ở chế độ Chuyên sâu ngay từ đầu.",
+        "tooltip_long": "Đặt giao diện chỉnh sửa ở chế độ Chuyên sâu với đường cong, mask, màu điểm và hiệu chỉnh quang học. Khi nào dùng: Bạn đã quen Lightroom/Camera Raw hoặc làm ảnh thương mại. Giá trị thường dùng: Dành cho người dùng chuyên nghiệp. Lưu ý: Có thể thu gọn lại chế độ Cơ bản bất cứ lúc nào.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "next": {
+        "label": "Tiếp",
+        "tooltip_short": "Xác nhận lựa chọn hiện tại và chuyển sang bước tiếp theo.",
+        "tooltip_long": "Lưu tạm lựa chọn ở bước này và đi tiếp trong trình thiết lập nhanh. Khi nào dùng: Khi bạn đã hài lòng với lựa chọn hoặc muốn dùng mặc định. Giá trị thường dùng: Nhấn Enter để đi tiếp nhanh. Lưu ý: Có thể bấm Quay lại để sửa trước khi hoàn tất.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "skip_setup": {
+        "label": "Bỏ qua thiết lập",
+        "tooltip_short": "Đóng trình thiết lập và dùng giá trị mặc định cho các bước còn lại.",
+        "tooltip_long": "Giữ lại các bước bạn đã xác nhận, áp mặc định cho phần còn lại rồi mở thẳng Thư viện ảnh. Khi nào dùng: Khi bạn muốn vào chỉnh ảnh ngay. Giá trị thường dùng: Nhấn Esc hoặc bấm nút này. Lưu ý: Có thể chạy lại thiết lập bất cứ lúc nào từ menu Trợ giúp.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      }
     },
     "genre": {
       "portrait": "Chân dung",
