@@ -29,8 +29,8 @@ date:
 | AC-U01-16 | REQ-U01-20 | TC-UNIT-SHELL-012 | TC-UNIT-SHELL-012 đạt (jsdom, fake timers); host chưa mount trong `AppShell` | T-U01-08 (PR #218), `ui/tests/shell/hosts.test.ts` |
 | AC-U01-17 | REQ-U01-21 | TC-UNIT-SHELL-013, TC-E2E-003 | TC-UNIT-SHELL-013 đạt cho thanh trên (help key đủ 4 trường vi/en, i18n:check 0 lỗi, lint require-help-key); TC-E2E-003 chưa chạy | T-U01-06, `ui/tests/shell/topBar.test.ts` |
 | AC-U01-18 | REQ-U01-23, -26 | TC-PERF-SHELL-002, TC-PERF-SHELL-003 | Chưa chạy | |
-| AC-U01-19 | REQ-U01-24 | TC-E2E-006, TC-E2E-SHELL-006, TC-UNIT-SHELL-015 | Chưa chạy | |
-| AC-U01-20 | REQ-U01-25 | TC-INT-IPC-010, TC-E2E-SHELL-007 | Chưa chạy | |
+| AC-U01-19 | REQ-U01-24 | TC-E2E-006, TC-E2E-SHELL-006, TC-UNIT-SHELL-015 | TC-UNIT-SHELL-015 đạt (state machine cờ phiên mở/đóng/thoát sạch/kill + từ chối đường dẫn trong `settings.json`; `RestoreSessionDialog` hiển thị basename qua `lib_get_summary`, bẫy focus, mở lại/bỏ qua); chưa gắn vào `AppShell`, chưa có `dev_open_image` để mở lại session thật và TC-E2E chưa chạy | T-U01-13, `crates/literaw-app/tests/session_flag.rs`, `ui/tests/shell/restore.test.ts` |
+| AC-U01-20 | REQ-U01-25 | TC-INT-IPC-010, TC-E2E-SHELL-007 | TC-INT-IPC-010 đạt ở mức đơn vị/tích hợp (core `app_state` giữ session/jobs; UI `resyncAfterReload` khôi phục module, level, `sessionId` và params qua `app_get_state` + `dev_get_params`); reload webview thật (TC-E2E-SHELL-007) chưa chạy | T-U01-13, `crates/literaw-app/src/ipc/version.rs`, `ui/tests/shell/restore.test.ts` |
 | AC-U01-21 | REQ-U01-27 | TC-E2E-016, TC-INT-IPC-009 | Chưa chạy | |
 | AC-U01-22 | REQ-U01-10, -28, -29 | TC-UNIT-SHELL-016 (`applyOverrides`) | TC-UNIT-SHELL-016 đạt (vitest, mức registry). Bộ ghi phím thật (U09 `KeyCapture`) chưa có, mới kiểm `recordCombo`; menu chưa đọc bảng sau ghi đè | T-U01-CHG9-01, `ui/tests/shell/shortcutOverrides.test.ts` |
 
