@@ -329,6 +329,18 @@ export const commands = {
 	 */
 	libRefresh: (folderId: string, options?: InvokeOptions) => typedError<RefreshCounts, IpcError_Serialize>(__TAURI_INVOKE("lib_refresh", { folderId }, options)),
 	/**
+	 * Reverts the latest library operation of this session.
+	 * 
+	 * # Errors
+	 * As for [`Library::undo`].
+	 */
+	libUndo: (options?: InvokeOptions) => typedError<LibUndoResult_Serialize, IpcError_Serialize>(__TAURI_INVOKE("lib_undo", undefined, options)),
+	/**
+	 * # Errors
+	 * As for [`Library::redo`].
+	 */
+	libRedo: (options?: InvokeOptions) => typedError<LibUndoResult_Serialize, IpcError_Serialize>(__TAURI_INVOKE("lib_redo", undefined, options)),
+	/**
 	 * Returns the current `Settings` snapshot.
 	 * 
 	 * # Errors
@@ -1540,6 +1552,19 @@ export type LibThumbReady = {
 	imageId: string,
 	size: ThumbSize,
 	etag: string,
+};
+
+/**  Response of `lib_undo`/`lib_redo`; `op` is `None` when there was nothing to do. */
+export type LibUndoResult = LibUndoResult_Serialize | LibUndoResult_Deserialize;
+
+/**  Response of `lib_undo`/`lib_redo`; `op` is `None` when there was nothing to do. */
+export type LibUndoResult_Deserialize = {
+	op?: string | null,
+};
+
+/**  Response of `lib_undo`/`lib_redo`; `op` is `None` when there was nothing to do. */
+export type LibUndoResult_Serialize = {
+	op: string | null,
 };
 
 /**  Result of loading the file (REQ-U09-03); `reset_fields` are JSON Pointers. */

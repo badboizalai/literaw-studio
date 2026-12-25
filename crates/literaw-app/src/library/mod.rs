@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use literaw_io::library::{
@@ -220,6 +220,8 @@ impl<R: Runtime> LibrarySink for AppHandle<R> {
 pub struct Library {
     index: Arc<LibraryIndex>,
     sink: Arc<dyn LibrarySink>,
+    /// Session-only (REQ-U02-13).
+    undo: Arc<Mutex<undo::UndoStack<Box<dyn undo::LibraryOp>>>>,
 }
 
 fn not_found(what: &str) -> IpcError {
@@ -350,6 +352,7 @@ impl Library {
         Ok(Self {
             index: Arc::new(LibraryIndex::open(db)?),
             sink,
+            undo: Arc::default(),
         })
     }
 

@@ -16,10 +16,10 @@ date:
 | AC-U07-03 | REQ-U07-04 | TC-PERF-ONB-001, TC-E2E-ONB-002 | Chưa chạy | |
 | AC-U07-04 | REQ-U07-05 | TC-UNIT-ONB-002, TC-E2E-020 | Chưa chạy | |
 | AC-U07-05 | REQ-U07-06, -07 | TC-UNIT-ONB-003, TC-E2E-ONB-003 | Chưa chạy | |
-| AC-U07-06 | REQ-U07-08 | TC-UNIT-ONB-004 | Chưa chạy | |
-| AC-U07-07 | REQ-U07-09, -11 | TC-UNIT-ONB-005, TC-INT-ONB-001 | Chưa chạy | |
+| AC-U07-06 | REQ-U07-08 | TC-UNIT-ONB-004 | Đạt | TC-UNIT-ONB-004: chọn tối đa 3 thể loại, hợp nhất luân phiên tối đa 6 hồ sơ và đối chiếu hợp đồng. |
+| AC-U07-07 | REQ-U07-09, -11 | TC-UNIT-ONB-005, TC-INT-ONB-001 | Một phần (GPU thật chưa chạy) | TC-UNIT-ONB-005: phân loại GPU và runtime AI bằng dữ liệu mô phỏng. |
 | AC-U07-08 | REQ-U07-10 | TC-UNIT-ONB-006, TC-E2E-012 | Chưa chạy | |
-| AC-U07-09 | REQ-U07-12 | TC-UNIT-ONB-007 | Chưa chạy | |
+| AC-U07-09 | REQ-U07-12 | TC-UNIT-ONB-007 | Đạt (unit) | TC-UNIT-ONB-007: gợi ý chế độ, lưu và khôi phục trình độ, thử lại khi lưu lỗi. |
 | AC-U07-10 | REQ-U07-14 | TC-E2E-ONB-004 | Chưa chạy | |
 | AC-U07-11 | REQ-U07-15, -16, -24 | TC-E2E-020, TC-E2E-ONB-005, TC-UNIT-ONB-008 | Chưa chạy | |
 | AC-U07-12 | REQ-U07-17 | TC-UNIT-ONB-008, TC-E2E-016 | Chưa chạy | |
