@@ -72,8 +72,8 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=implementer-ui
 - **Test trước:** `performance.test.ts` (kẹp khoảng, gọi `settings_set`)
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done
 
 ## T-U09-07 — Core: đổi GPU nóng — job `gpu.switch`, rollback, cờ `pending_switch`, AI theo pipeline
 - **Refs:** REQ-U09-10, REQ-U09-11, REQ-U09-12, REQ-U09-13, AC-U09-08, AC-U09-09, AC-U09-10, `contracts/ipc-settings.md` §3
