@@ -1,11 +1,11 @@
 ---
-id: CHG-0061
+id: CHG-0064
 title: "SPEC-P06 — đồng bộ sanitize trong curve_uniforms.wgsl và đăng ký 13 TC mới vào docs/08-qa"
 spec: SPEC-P06
-status: Review
+status: Approved
 owner: Imaging Lead
 ---
-# CHG-0061 — Đồng bộ `sanitize` trong `curve_uniforms.wgsl` và đăng ký danh mục TC SPEC-P06 vào `docs/08-qa/`
+# CHG-0064 — Đồng bộ `sanitize` trong `curve_uniforms.wgsl` và đăng ký danh mục TC SPEC-P06 vào `docs/08-qa/`
 
 ## 1. Bối cảnh & trạng thái Q-P06-03
 - **Q-P06-03 (SPEC-P02 `params.schema.json` — 5 key `edit.curve.param_*`):** Đã được áp dụng hoàn tất qua `CHG-0023` (PR #111, `specs/changes/CHG-0023-f04-p02-followups.md`, `status: Approved`) trên `crates/literaw-core/src/params/mod.rs`, `specs/features/SPEC-P02-processing-graph-params/contracts/params.schema.json` và `locales/{vi,en}.json`; 2 key còn lại (`edit.curve.monotone_lock`, `edit.curve.reset_channel`) và mục guide `#duong-cong` đã hoàn tất ở T-P06-13 (PR #320). Không mở CHG trùng lặp cho SPEC-P02.
@@ -57,4 +57,4 @@ Nguồn: `testdata/golden/curve/manifest.json`.
 - `speclint check specs docs` 0 lỗi.
 
 ## 4. Trạng thái
-Gửi duyệt Imaging Lead và QA. Chưa chỉnh sửa `SPEC-P06` (đã Approved) hay `docs/08-qa/`.
+Approved (Tech Lead, theo uỷ quyền của owner). Đã áp dụng §2.1 và §2.2. Đổi số từ CHG-0061 do trùng với `CHG-0061-p10-lens-match-named-files`.
