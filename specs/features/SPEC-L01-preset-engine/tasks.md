@@ -63,8 +63,8 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **Test trước:** TC-UNIT-PRESET-005, TC-UNIT-PRESET-006, TC-UNIT-PRESET-020 (bộ hỏng + fuzz 1 h nightly)
 - **DoD:**
   - [ ] Test xanh; fuzz 1 h không crash/OOM
-  - [ ] fmt, clippy -D warnings; không `unwrap()`
-- **Trạng thái:** Todo
+  - [x] fmt, clippy -D warnings; không `unwrap()`
+- **Trạng thái:** Done (PR #413)
 
 ## T-L01-04 — Amount engine `resolve()` (lerp, mired, points, polar, scale, discrete) + WB tương đối
 - **Refs:** REQ-L01-05, REQ-L01-06, REQ-L01-12, REQ-L01-13, REQ-L01-24, REQ-L01-25, AC-L01-03, AC-L01-07, AC-L01-08

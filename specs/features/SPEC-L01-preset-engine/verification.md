@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-L01-01 | REQ-L01-01, REQ-L01-14, REQ-L01-15 | TC-UNIT-PRESET-001, TC-UNIT-PRESET-005, TC-UNIT-PRESET-006, TC-UNIT-PRESET-020 | Chưa chạy | |
+| AC-L01-01 | REQ-L01-01, REQ-L01-14, REQ-L01-15 | TC-UNIT-PRESET-001, TC-UNIT-PRESET-005, TC-UNIT-PRESET-006, TC-UNIT-PRESET-020 | Một phần: TC-001/005/006/020 đạt (40 tệp hợp lệ, 60 tệp hỏng đúng `reason`/`pointer`); fuzz `preset_parse` 1 giờ chờ job nightly | `cargo test -p literaw-preset` (`tests/types.rs`, `tests/preset_set.rs`); `.github/workflows/fuzz.yml` |
 | AC-L01-02 | REQ-L01-02, REQ-L01-03 | TC-UNIT-PRESET-021 | Một phần: TC-021 đạt phần phân lớp/nhóm lá; chặn ghi path `never` khi lưu chờ task lưu preset | `cargo test -p literaw-preset` (`tests/types.rs`) |
 | AC-L01-03 | REQ-L01-04, REQ-L01-05, REQ-L01-06 | TC-UNIT-PRESET-003, TC-UNIT-PRESET-004, TC-UNIT-PRESET-022 | Chưa chạy | |
 | AC-L01-04 | REQ-L01-07, REQ-L01-08 | TC-INT-PRESET-001, TC-INT-PRESET-002 | Chưa chạy | |
@@ -48,8 +48,8 @@ date:
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q1–Q9 đã chốt (CHG-0051).
 - CHG cộng thêm P02/P13 (cửa sổ gộp 3 s cho `source = preset`, `label_params` trong `ParamChange`/`ParamChangeLite`): đã mở CHG-0056 (P13) và CHG-0057 (P02), `status: Review` — phải duyệt trước T-L01-05.
-- TC-UNIT-PRESET-001 (round-trip) đạt ở T-L01-01; AC-L01-01 còn chờ TC-005/006/020.
-- T-L01-02 đã sinh bộ fixture PRESET-SET tất định (`crates/literaw-preset/tests/fixtures/{valid,invalid,manifest.json}`, 40 hợp lệ + 60 hỏng, khóa SHA-256) và viết 10 test đỏ (`#[ignore]`) cho TC-UNIT-PRESET-003…006, 020, 022…026 (`tests/preset_set.rs`, `tests/ac_red_tests.rs`), chờ bật lần lượt ở T-L01-03/04/05/07.
+- TC-UNIT-PRESET-001 (round-trip) đạt ở T-L01-01, TC-005/006/020 đạt ở T-L01-03; AC-L01-01 còn chờ fuzz `preset_parse` 1 giờ (nightly).
+- T-L01-02 đã sinh bộ fixture PRESET-SET tất định (`crates/literaw-preset/tests/fixtures/{valid,invalid,manifest.json}`, 40 hợp lệ + 60 hỏng, khóa SHA-256) và viết 10 test đỏ (`#[ignore]`) cho TC-UNIT-PRESET-003…006, 020, 022…026 (`tests/preset_set.rs`, `tests/ac_red_tests.rs`), bật lần lượt: TC-005/006/020 đã bật ở T-L01-03, còn lại chờ T-L01-04/05/07.
 - `color_stack` ở N13 (T-P08-16) chưa có: AC-L01-06 phần Δh_ab chưa kiểm được.
 - Khóa công khai ký pack: chủ dự án cấp trước phát hành; tới lúc đó mọi pack hiện "không rõ nguồn".
 
