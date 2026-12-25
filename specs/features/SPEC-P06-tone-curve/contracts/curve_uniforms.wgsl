@@ -29,9 +29,8 @@ fn curve_lookup(c: u32, q: f32) -> f32 {
 }
 
 fn sanitize(x: vec3<f32>) -> vec3<f32> {
-  // NaN/Inf → 0 (REQ-P06-14). x != x phát hiện NaN; abs(x) > 3.4e38 phát hiện Inf.
-  let bad = (x != x) | (abs(x) > vec3<f32>(3.0e38));
-  return select(x, vec3<f32>(0.0), bad);
+  let exp_bits = vec3<u32>(0x7f800000u);
+  return select(x, vec3<f32>(0.0), (bitcast<vec3<u32>>(x) & exp_bits) == exp_bits);
 }
 
 fn ext_oetf(y: vec3<f32>) -> vec3<f32> { return sign(y) * srgb_oetf(abs(y)); }

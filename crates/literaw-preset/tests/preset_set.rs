@@ -1,8 +1,12 @@
 #![allow(clippy::expect_used)]
 
-use literaw_preset::{PresetFile, PresetGroup, preset_schema_json};
+use literaw_io::sidecar::{MigrateError, MigrateFn};
+use literaw_preset::{
+    Category, LoadReport, LoadedPreset, MAX_DEPTH, MAX_LEAVES, MAX_PRESET_BYTES, PresetFile,
+    PresetGroup, Provenance, load_preset, load_preset_with_chain, preset_schema_json,
+};
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -363,57 +367,338 @@ fn preset_set_invalid_fixtures_cover_required_corruption_classes() {
     assert_eq!(oversize.len(), 5 * 1024 * 1024);
 }
 
-// TC-UNIT-PRESET-005 (AC-L01-01, REQ-L01-14): missing optional/required fields, migration chain,
-// newer params_schema_version (readonly_newer), clamping, and never-path reporting.
-#[test]
-#[ignore = "T-L01-03: preset loader (validate/migrate/clamp/LoadReport) not yet implemented"]
-fn tc_unit_preset_005_validate_migrate_clamp_and_readonly_newer() {
-    let root = fixtures_root();
-    let _minimal = fs::read(root.join("valid/v01_minimal_tone.literaw-preset.json")).expect("read");
-    let _newer =
-        fs::read(root.join("valid/v27_newer_params_schema_v3.literaw-preset.json")).expect("read");
-    let _clamped =
-        fs::read(root.join("valid/v30_out_of_range_clamp_tone.literaw-preset.json")).expect("read");
-    let _never =
-        fs::read(root.join("valid/v31_contains_never_path.literaw-preset.json")).expect("read");
-    let _old_ver = fs::read(root.join("invalid/i32_params_schema_version_1.literaw-preset.json"))
-        .expect("read");
-    unimplemented!(
-        "T-L01-03: call preset loader + migrate_with_chain; verify defaults, readonly_newer=true, \
-         LoadReport.clamped, LoadReport.ignored_paths, and E_PRESET_INVALID for params_schema_version < 2"
-    );
+fn read(path: &str) -> Vec<u8> {
+    fs::read(fixtures_root().join(path)).expect("read fixture")
 }
 
-// TC-UNIT-PRESET-006 (AC-L01-01, REQ-L01-14): unknown root fields preserved in `extra` and all
-// 40 valid PRESET-SET files load cleanly without panic.
+fn load(path: &str) -> LoadedPreset {
+    load_preset(&read(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+/// Minimal valid preset with `patch` merged over its root fields.
+fn preset_with(patch: &Value) -> Vec<u8> {
+    let mut doc = json!({
+        "schema_version": 1, "id": "a", "version": "1.0.0", "name": {"vi": "A"},
+        "amount_default": 80, "groups": ["tone"], "params_schema_version": 2, "params": {}
+    });
+    doc.as_object_mut()
+        .expect("object")
+        .extend(patch.as_object().expect("object").clone());
+    serde_json::to_vec(&doc).expect("serialize")
+}
+
+/// `(path, value in the file)` of every clamped item.
+fn clamped(report: &LoadReport) -> Vec<(&str, Value)> {
+    report
+        .clamped
+        .iter()
+        .map(|i| {
+            assert_eq!(i.reason_key, "common.preset.report.clamped");
+            (i.path.as_str(), i.value.clone().expect("original value"))
+        })
+        .collect()
+}
+
+// TC-UNIT-PRESET-005 (AC-L01-01, REQ-L01-14): missing optional fields get defaults.
 #[test]
-#[ignore = "T-L01-03: preset loader preserving unknown root fields in extra not yet implemented"]
-fn tc_unit_preset_006_unknown_root_fields_and_valid_set_load() {
-    let manifest = load_manifest();
-    let root = fixtures_root();
-    assert_eq!(manifest.valid.len(), 40);
-    let _unknown =
-        fs::read(root.join("valid/v26_unknown_root_fields.literaw-preset.json")).expect("read");
-    unimplemented!(
-        "T-L01-03: load all 40 valid PRESET-SET fixtures via loader and verify v26 keeps \
-         future_flag/vendor_meta/x_custom_note unchanged in PresetFile.extra"
+fn tc_unit_preset_005_optional_fields_default() {
+    let loaded = load_preset(&preset_with(&json!({}))).expect("load");
+    assert_eq!(loaded.report, LoadReport::default());
+    assert_eq!(loaded.file.category, Category::General);
+    assert_eq!(loaded.file.provenance, Provenance::default());
+    assert_eq!(loaded.file.skin_protect, None);
+    assert!(loaded.file.assets.is_empty());
+}
+
+// TC-UNIT-PRESET-005 (AC-L01-01, AC-L01-02): out-of-range values are clamped, `never` and unknown
+// paths are dropped, both reported; an explicit default is kept (REQ-L01-02).
+#[test]
+fn tc_unit_preset_005_clamp_and_ignored_paths() {
+    let tone = load("valid/v30_out_of_range_clamp_tone.literaw-preset.json");
+    assert_eq!(
+        tone.file.params,
+        json!({"exposure": {"ev": -5.0}, "tone": {"contrast": 100, "shadows": -100}})
     );
+    assert_eq!(
+        clamped(&tone.report),
+        [
+            ("/exposure/ev", json!(-12.0)),
+            ("/tone/contrast", json!(250)),
+            ("/tone/shadows", json!(-180)),
+        ]
+    );
+
+    let wb = load("valid/v29_out_of_range_clamp_wb.literaw-preset.json");
+    assert_eq!(wb.file.params, json!({"wb": {"temp_k": 50000}}));
+    assert_eq!(clamped(&wb.report), [("/wb/temp_k", json!(60000))]);
+
+    // Beyond the Rust integer/f32 types, inside arrays, and in a relative WB.
+    let wide = load_preset(&preset_with(&json!({"params": {
+        "exposure": {"ev": 1e300},
+        "tone": {"contrast": 9_000_000},
+        "curve": {"rgb": [[0, -0.5], [1, 1.5]]},
+        "wb": {"relative": {"temp_mired_delta": 900, "tint_delta": -99999}}
+    }})))
+    .expect("load");
+    assert_eq!(
+        wide.file.params,
+        json!({
+            "exposure": {"ev": 5.0},
+            "tone": {"contrast": 100},
+            "curve": {"rgb": [[0, 0.0], [1, 1.0]]},
+            "wb": {"relative": {"temp_mired_delta": 200, "tint_delta": -150}}
+        })
+    );
+    assert_eq!(wide.report.clamped.len(), 5);
+
+    let never = load("valid/v31_contains_never_path.literaw-preset.json");
+    assert_eq!(never.file.params, json!({"tone": {"shadows": 15}}));
+    assert_eq!(
+        never.report.ignored_paths,
+        ["/geometry/crop/x", "/geometry/crop/y", "/masks"]
+    );
+    let unknown = load("valid/v11_effects_full.literaw-preset.json");
+    assert_eq!(
+        unknown.report.ignored_paths,
+        ["/effects/halation/threshold"]
+    );
+
+    let minimal = load("valid/v01_minimal_tone.literaw-preset.json");
+    assert_eq!(minimal.file.params, json!({"tone": {"shadows": 0}}));
+    assert_eq!(minimal.report, LoadReport::default());
+}
+
+// TC-UNIT-PRESET-005 (AC-L01-01): a newer `params_schema_version` loads read-only without the
+// paths and values this build does not know.
+#[test]
+fn tc_unit_preset_005_readonly_newer() {
+    let newer = load("valid/v27_newer_params_schema_v3.literaw-preset.json");
+    assert!(newer.report.readonly_newer);
+    assert_eq!(newer.report.migrated_from, None);
+    assert_eq!(newer.report.ignored_paths, ["/future_node"]);
+    assert_eq!(newer.file.params_schema_version, 3);
+    assert_eq!(newer.file.params, json!({"tone": {"contrast": 10}}));
+
+    let values = load_preset(&preset_with(&json!({
+        "params_schema_version": 3,
+        "params": {"tone": {"shadows": "auto", "whites": 5}, "wb": {"kelvin": 5000}}
+    })))
+    .expect("load");
+    assert_eq!(values.file.params, json!({"tone": {"whites": 5}}));
+    assert_eq!(values.report.ignored_paths, ["/tone/shadows", "/wb"]);
+}
+
+#[allow(clippy::unnecessary_wraps)] // signature of `MigrateFn`
+fn fake_v2_to_v3(mut params: Value) -> Result<Value, MigrateError> {
+    let old = params["tone"]["old_contrast"].take();
+    params["tone"] = json!({"contrast": old});
+    Ok(params)
+}
+
+#[allow(clippy::unnecessary_wraps)] // signature of `MigrateFn`
+fn fake_v3_to_v4(mut params: Value) -> Result<Value, MigrateError> {
+    params["vibrance"] = json!(7);
+    Ok(params)
+}
+
+fn failing_step(_: Value) -> Result<Value, MigrateError> {
+    Err(MigrateError {
+        from: 2,
+        path: "/tone".into(),
+        reason: "bad".into(),
+    })
+}
+
+// TC-UNIT-PRESET-005 (AC-L01-01): the migration chain runs in order on `params` and raises
+// `params_schema_version`; a missing or failing step rejects the file.
+#[test]
+fn tc_unit_preset_005_migration_chain() {
+    let old = preset_with(&json!({"params": {"tone": {"old_contrast": 12}}}));
+    let chain: &[(u32, MigrateFn)] = &[(2, fake_v2_to_v3), (3, fake_v3_to_v4)];
+    let loaded = load_preset_with_chain(&old, 4, chain).expect("migrate");
+    assert_eq!(loaded.report.migrated_from, Some(2));
+    assert!(!loaded.report.readonly_newer);
+    assert_eq!(loaded.file.params_schema_version, 4);
+    assert_eq!(
+        loaded.file.params,
+        json!({"tone": {"contrast": 12}, "vibrance": 7})
+    );
+
+    let no_v2: &[(u32, MigrateFn)] = &[(3, fake_v3_to_v4)];
+    let fails: &[(u32, MigrateFn)] = &[(2, failing_step)];
+    for (chain, pointer) in [(no_v2, "/params_schema_version"), (fails, "/params/tone")] {
+        let err = load_preset_with_chain(&old, 4, chain).expect_err("must fail");
+        assert_eq!(
+            (err.reason, err.pointer.as_str()),
+            ("migration_failed", pointer)
+        );
+    }
+}
+
+// TC-UNIT-PRESET-006 (AC-L01-01, REQ-L01-14): every valid PRESET-SET file loads, writes and loads
+// back equal, and unknown root fields survive in `extra`.
+#[test]
+fn tc_unit_preset_006_unknown_root_fields_and_valid_set_load() {
+    for entry in &load_manifest().valid {
+        let first = load(&entry.path);
+        let written = serde_json::to_vec(&first.file).expect("serialize");
+        let second = load_preset(&written).expect("reload");
+        assert_eq!(first.file, second.file, "{}", entry.path);
+        assert!(second.report.clamped.is_empty(), "{}", entry.path);
+        assert!(second.report.ignored_paths.is_empty(), "{}", entry.path);
+    }
+
+    let path = "valid/v26_unknown_root_fields.literaw-preset.json";
+    let on_disk: Value = serde_json::from_slice(&read(path)).expect("json");
+    let written = serde_json::to_value(load(path).file).expect("serialize");
+    for key in ["future_flag", "vendor_meta", "x_custom_note"] {
+        assert!(on_disk.get(key).is_some(), "{key}");
+        assert_eq!(written.get(key), on_disk.get(key), "{key}");
+    }
 }
 
 // TC-UNIT-PRESET-020 (AC-L01-01, REQ-L01-14, REQ-L01-15): all 60 invalid PRESET-SET files return
 // E_PRESET_INVALID { reason, pointer } without panic or OOM.
 #[test]
-#[ignore = "T-L01-03: hardened parser with byte/depth/leaf limits not yet implemented"]
 fn tc_unit_preset_020_corrupt_set_returns_e_preset_invalid() {
-    let manifest = load_manifest();
-    let root = fixtures_root();
-    assert_eq!(manifest.invalid.len(), 60);
-    for entry in &manifest.invalid {
-        let _bytes = fs::read(root.join(&entry.path)).expect("read invalid fixture");
-        let _ = (&entry.expected_reason, &entry.expected_pointer);
+    for entry in &load_manifest().invalid {
+        let err = load_preset(&read(&entry.path)).expect_err(&entry.path);
+        assert_eq!(
+            (err.reason, err.pointer.as_str()),
+            (
+                entry.expected_reason.as_str(),
+                entry.expected_pointer.as_str()
+            ),
+            "{}",
+            entry.path
+        );
     }
-    unimplemented!(
-        "T-L01-03: parse all 60 invalid PRESET-SET fixtures (including 5 MiB, depth 64, 5000 leaves, \
-         NaN string) and assert E_PRESET_INVALID with matching reason/pointer and no panic"
+}
+
+// TC-UNIT-PRESET-020: the byte, depth and leaf limits accept the last allowed value.
+#[test]
+fn tc_unit_preset_020_limits_are_inclusive() {
+    let nested = |depth: usize| {
+        let deep = (0..depth).fold(json!(1), |v, _| json!([v]));
+        load_preset(&preset_with(&json!({"extra": deep})))
+    };
+    assert!(nested(MAX_DEPTH - 1).is_ok(), "the root object is level 1");
+    let err = nested(MAX_DEPTH).expect_err("too deep");
+    assert_eq!(
+        (err.reason, err.pointer.as_str()),
+        ("max_depth_exceeded", "/extra")
     );
+
+    // `preset_with` holds 7 scalars, and its empty `params` counts as a leaf too.
+    let wide = |n: usize| load_preset(&preset_with(&json!({"extra": vec![0; n]})));
+    assert!(wide(MAX_LEAVES - 8).is_ok());
+    let err = wide(MAX_LEAVES - 7).expect_err("too many leaves");
+    assert_eq!(err.reason, "max_leaves_exceeded");
+
+    let mut bytes = preset_with(&json!({}));
+    bytes.resize(MAX_PRESET_BYTES, b' ');
+    assert!(load_preset(&bytes).is_ok());
+    bytes.push(b' ');
+    let err = load_preset(&bytes).expect_err("too big");
+    assert_eq!(err.reason, "max_bytes_exceeded");
+}
+
+// TC-UNIT-PRESET-020: root fields are checked as strictly as the published preset.schema.json.
+#[test]
+fn tc_unit_preset_020_root_is_as_strict_as_the_schema() {
+    let schema: Value = serde_json::from_str(&preset_schema_json()).expect("schema");
+    let validator = jsonschema::draft202012::new(&schema).expect("compile schema");
+    let lut = |file: &str, license: &str| json!({"assets": {"lut": {"file": file, "sha256": "0".repeat(64), "license": license}}});
+    for (patch, pointer) in [
+        (json!({"groups": [{"tone": null}]}), "/groups/0"),
+        (json!({"category": {"film": null}}), "/category"),
+        (json!({"tags": ["ok", "Bad"]}), "/tags/1"),
+        (json!({"context": vec!["a"; 16]}), "/context"),
+        (json!({"avoid_context": "food"}), "/avoid_context"),
+        (json!({"name": {"vi": "A", "en": null}}), "/name/en"),
+        (json!({"description": null}), "/description"),
+        (json!({"thumbnail": "C:\\a.jpg"}), "/thumbnail"),
+        (json!({"amount_default": 80.5}), "/amount_default"),
+        (json!({"retouch_recipe": [1]}), "/retouch_recipe"),
+        (
+            json!({"retouch_recipe": {"level": 1, "skin_tone_amount": 101}}),
+            "/retouch_recipe/skin_tone_amount",
+        ),
+        (json!({"provenance": {"nope": 1}}), "/provenance"),
+        (
+            json!({"provenance": {"confidence": "sure"}}),
+            "/provenance/confidence",
+        ),
+        (
+            json!({"provenance": {"curator": "x".repeat(65)}}),
+            "/provenance/curator",
+        ),
+        (
+            json!({"provenance": {"urls": vec!["https://a.b"; 17]}}),
+            "/provenance/urls",
+        ),
+        (lut("a b", "CC0"), "/assets/lut/file"),
+        (lut("a", "x"), "/assets/lut/license"),
+    ] {
+        let bytes = preset_with(&patch);
+        let doc: Value = serde_json::from_slice(&bytes).expect("json");
+        assert!(!validator.is_valid(&doc), "schema accepts {patch}");
+        let err = load_preset(&bytes).expect_err(&patch.to_string());
+        assert_eq!(err.pointer, pointer, "{patch}");
+    }
+}
+
+// TC-UNIT-PRESET-020: overlay values that clamping cannot repair, incl. the string patterns of
+// params.schema.json.
+#[test]
+fn tc_unit_preset_020_bad_param_values() {
+    for (params, reason, pointer) in [
+        (json!({"tone": 5}), "invalid_param_type", "/tone"),
+        (
+            json!({"tone": {"shadows": 1.5}}),
+            "invalid_param_type",
+            "/tone/shadows",
+        ),
+        (
+            json!({"denoise": {"mode": {"ai": null}}}),
+            "invalid_param_type",
+            "/denoise/mode",
+        ),
+        (
+            json!({"look": {"lut_id": "../evil"}}),
+            "invalid_param_value",
+            "/look/lut_id",
+        ),
+        (
+            json!({"profile": {"id": "dcp:xyz"}}),
+            "invalid_param_value",
+            "/profile/id",
+        ),
+        (
+            json!({"curve": {"rgb": [[0.5, 0], [0.2, 1]]}}),
+            "invalid_param_value",
+            "/curve/rgb",
+        ),
+        (
+            json!({"wb": {"mode": "custom", "relative": {"temp_mired_delta": 1, "tint_delta": 1}}}),
+            "invalid_wb_overlay",
+            "/wb",
+        ),
+        (json!({"wb": []}), "invalid_wb_overlay", "/wb"),
+    ] {
+        let err = load_preset(&preset_with(&json!({"params": params}))).expect_err("must fail");
+        assert_eq!(
+            (err.reason, err.pointer),
+            (reason, format!("/params{pointer}")),
+            "{params}"
+        );
+    }
+    for params in [
+        json!({"look": {"lut_id": "u_0123@1.0.0", "film_sim": null}}),
+        json!({"profile": {"id": "camera_standard"}}),
+        json!({"profile": {"id": "dcp:0123456789abcdef"}}),
+    ] {
+        let loaded = load_preset(&preset_with(&json!({"params": params}))).expect("valid ids");
+        assert_eq!(loaded.file.params, params);
+    }
 }

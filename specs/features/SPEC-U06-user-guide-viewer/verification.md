@@ -25,6 +25,7 @@ date:
 | AC-U06-12 | REQ-U06-20, -21 | TC-UNIT-GUIDE-008 | Chưa chạy | |
 | AC-U06-13 | REQ-U06-23 | TC-UNIT-GUIDE-009 | Chưa chạy | |
 | AC-U06-14 | REQ-U06-24 | TC-UNIT-GUIDE-010 | Chưa chạy | |
+| AC-U06-15 | REQ-U06-25 | TC-UNIT-GUIDE-003, TC-E2E-004 | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-GUIDE-001…010, TC-E2E-GUIDE-001…008, TC-PERF-GUIDE-001…002.
 
@@ -42,7 +43,7 @@ date:
 |---|---|---|
 | Số bài vi (H2) | ≥ 40 | |
 | Anchor tooltip trỏ bài ≥ 200 ký tự | ≥ 90 % | |
-| Parity en (tệp 01, 03, 11, 12) | 100 % | |
+| Parity en (mọi tệp và anchor) | 100 % | |
 
 ## 4. i18n / A11y / Bảo mật
 - [ ] `common.guide.*` vi/en  - [ ] NVDA, zoom 200 %, axe  - [ ] HTML allowlist, CSP, không link ngoài  - [ ] offline
@@ -51,7 +52,7 @@ date:
 - [ ] Điều 1, 2, 3.4, 5, 6.2, 11, 12.1
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-U06-01…07 (spec §9).
+- Q-U06-01…07 đã chốt ở CHG-0066. UX Lead xem lại bố cục ngăn ở 1366×768 (Q-U06-06).
 
 ## 7. Ký duyệt
 QA: ___  UX Lead: ___  Tech Lead: ___

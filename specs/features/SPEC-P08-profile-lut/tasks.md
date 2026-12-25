@@ -109,7 +109,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-PRF-001
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Done (CHG-0048, CHG-0062)
+- **Trạng thái:** Done (CHG-0048, CHG-0062) — `LutMissingGate` chưa có caller; sẽ nối cùng đường render N13.
 
 ## T-P08-11 — Hald CLUT nhập (PNG/TIFF 8/16-bit)
 - **Refs:** REQ-P08-03, AC-P08-02, plan §2.4
@@ -149,7 +149,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-PERF-PRF-001
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #412)
 
 ## T-P08-16 — N13 `skin_protect_scope = color_stack`: công thức, cache key, golden da (CHG-007)
 - **Refs:** REQ-P08-10, REQ-P08-30, AC-P08-12, plan §2.7, §2.11
@@ -159,7 +159,7 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARAM-008, TC-UNIT-PRF-008 (cache key N13 + dirty N11 + `color_stack` blend), TC-GOLD-PRF-001 (mở rộng `color_stack`)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #404)
 
 ## T-P08-15 — i18n key mới + CHG đồng bộ tài liệu & phụ thuộc (F04 `lut_missing`, P05 skin band, 03_COLOR/IMP-COL-004/05_API)
 - **Refs:** spec §6, §9, DEC-037, DEC-058, DEC-060, DEC-096

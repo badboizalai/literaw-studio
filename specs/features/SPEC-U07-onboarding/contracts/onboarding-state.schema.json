@@ -7,8 +7,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": { "const": 1 },
-    "setupVersion": { "type": ["integer", "null"], "minimum": 1, "description": "null = chưa thiết lập; số = phiên bản luồng đã hoàn tất/bỏ qua" },
-    "completedSteps": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Tương thích 05_API_CONTRACTS §11" },
+    "setupVersion": { "type": ["integer", "null"], "minimum": 1, "description": "null = chưa thiết lập; số = phiên bản luồng đã hoàn tất/bỏ qua. v1 không hỏi lại khi số nhỏ hơn bản hiện tại (Q-U07-08)" },
     "skipped": { "type": "boolean" },
     "genres": { "type": "array", "maxItems": 3, "uniqueItems": true, "items": { "enum": ["portrait", "wedding", "yearbook", "studio", "travel", "street", "social", "product"] } },
     "skill": { "enum": ["beginner", "hobbyist", "pro"] },
@@ -37,7 +36,6 @@
       }
     },
     "coachMarksEnabled": { "type": "boolean" },
-    "coachMarksSeen": { "type": "array", "uniqueItems": true, "items": { "pattern": "^cm0[1-7]$" } },
-    "sampleCopied": { "type": "boolean" }
+    "coachMarksSeen": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^cm0[1-7]$" } }
   }
 }

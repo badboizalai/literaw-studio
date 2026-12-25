@@ -8,6 +8,7 @@ use literaw_color::lut::CubeFile;
 
 use super::LookResolved;
 use super::encode::InputSpace;
+use crate::params::SkinProtectScope;
 
 /// JSON Pointer báo `film_sim` thiếu (`dev://degraded.path`).
 pub const FILM_SIM_PTR: &str = "/look/film_sim";
@@ -36,6 +37,7 @@ pub fn resolve_look(
         chain,
         amount: f32::from(amount) / 100.0,
         skin_protect: f32::from(skin_protect) / 100.0,
+        skin_scope: SkinProtectScope::Lut,
     };
     (look, missing)
 }

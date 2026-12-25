@@ -313,6 +313,39 @@ export const commands = {
 	 * As for [`Library::refresh`].
 	 */
 	libRefresh: (folderId: string, options?: InvokeOptions) => typedError<RefreshCounts, IpcError_Serialize>(__TAURI_INVOKE("lib_refresh", { folderId }, options)),
+	/**
+	 * Returns the current `Settings` snapshot.
+	 * 
+	 * # Errors
+	 * Returns `E_UNKNOWN` if an unexpected panic is caught at the IPC boundary.
+	 */
+	settingsGet: (options?: InvokeOptions) => typedError<Settings_Serialize, IpcError_Serialize>(__TAURI_INVOKE("settings_get", undefined, options)),
+	/**
+	 * Returns the startup [`LoadReport`] once after startup (migrate/reset/corrupt/newer version),
+	 * then `None` on subsequent calls.
+	 * 
+	 * # Errors
+	 * Returns `E_UNKNOWN` if an unexpected panic is caught at the IPC boundary.
+	 */
+	settingsLoadReport: (options?: InvokeOptions) => typedError<LoadReport_Serialize | null, IpcError_Serialize>(__TAURI_INVOKE("settings_load_report", undefined, options)),
+	/**
+	 * Applies a JSON merge patch to settings, validating the entire patch before mutating,
+	 * writes atomically, and emits `settings://changed{paths}`.
+	 * 
+	 * # Errors
+	 * Returns `E_INVALID_ARG{path}` on read-only or invalid fields, or `E_PERMISSION`/`E_UNKNOWN`
+	 * on I/O failure.
+	 */
+	settingsSet: (patch: SettingsPatch, options?: InvokeOptions) => typedError<Settings_Serialize, IpcError_Serialize>(__TAURI_INVOKE("settings_set", { patch }, options)),
+	/**
+	 * Resets a top-level settings section to defaults (preserving read-only fields),
+	 * writes atomically, and emits `settings://changed{paths}`.
+	 * 
+	 * # Errors
+	 * Returns `E_INVALID_ARG{path}` for read-only or unknown sections, or `E_PERMISSION`/`E_UNKNOWN`
+	 * on I/O failure.
+	 */
+	settingsReset: (section: string, options?: InvokeOptions) => typedError<Settings_Serialize, IpcError_Serialize>(__TAURI_INVOKE("settings_reset", { section }, options)),
 };
 
 /** Events */
@@ -504,6 +537,8 @@ export type AiModelState = {
 
 export type AiModelStateDto = "absent" | "downloading" | "ready" | "update" | "revoked" | "blocked";
 
+export type AiProvider = "auto" | "gpu" | "cpu";
+
 /**  The provider AI runs on changed (REQ-M02-13). */
 export type AiRuntimeChanged = AiRuntimeChanged_Serialize | AiRuntimeChanged_Deserialize;
 
@@ -545,6 +580,22 @@ export type AiRuntimeDto_Serialize = {
 	loaded: string[],
 	degraded: boolean,
 	health: AiHealth,
+};
+
+export type AiSettings = AiSettings_Serialize | AiSettings_Deserialize;
+
+export type AiSettings_Deserialize = {
+	provider?: AiProvider,
+	/**  `follow_pipeline` or a stable adapter id as in `gpu.adapter`. */
+	adapter?: string,
+	force_fp32?: boolean,
+};
+
+export type AiSettings_Serialize = {
+	provider: AiProvider,
+	/**  `follow_pipeline` or a stable adapter id as in `gpu.adapter`. */
+	adapter: string,
+	force_fp32: boolean,
 };
 
 /**
@@ -627,6 +678,20 @@ export type AvifBits = "8" | "10";
 
 export type Bits = "8" | "16";
 
+export type CacheSettings = CacheSettings_Serialize | CacheSettings_Deserialize;
+
+export type CacheSettings_Deserialize = {
+	thumbs_max_gb?: number | null,
+	ai_max_mb?: number,
+};
+
+export type CacheSettings_Serialize = {
+	thumbs_max_gb: number | null,
+	ai_max_mb: number,
+};
+
+export type CanvasBg = "dark" | "gray18" | "light";
+
 /**  Origin of a develop parameter mutation (`dev://params-changed`). */
 export type ChangeSource = "ui" | "undo" | "redo" | "preset" | "auto" | "snapshot" | "reset";
 
@@ -642,6 +707,18 @@ export type ColorSample = {
 	zoneWeights: [(number | null), (number | null), (number | null)],
 	/**  Full-resolution source pixel under the cursor. */
 	sourceXy: [(number | null), (number | null)],
+};
+
+export type ColorSettings = ColorSettings_Serialize | ColorSettings_Deserialize;
+
+export type ColorSettings_Deserialize = {
+	monitor_profile?: string,
+	default_output?: OutputSpace,
+};
+
+export type ColorSettings_Serialize = {
+	monitor_profile: string,
+	default_output: OutputSpace,
 };
 
 export type ColorSpace = "srgb" | "displayP3" | "adobeRgb" | "rec2020";
@@ -707,6 +784,8 @@ export type Destination =
 { kind: "folder"; path: string } | { kind: "sameAsSource" } | 
 /**  Next to the source image. */
 { kind: "subfolder"; name: string };
+
+export type DetailLevel = "rich" | "basic";
 
 /**  Emitted when a develop session degrades (e.g. GPU lost or CPU fallback). */
 export type DevDegraded = DevDegraded_Serialize | DevDegraded_Deserialize;
@@ -942,12 +1021,30 @@ export type GetParamsResp = {
 	sourceKind: SourceKind,
 };
 
+export type GpuBackend = "dx12" | "vulkan" | "warp";
+
 export type GpuInfo = {
 	name: string,
 	vendor: string,
 	backend: string,
 	vramMb: number,
 	f16: boolean,
+};
+
+export type GpuSettings = GpuSettings_Serialize | GpuSettings_Deserialize;
+
+export type GpuSettings_Deserialize = {
+	/**  `auto`, `warp` or `<vendor hex4>:<device hex4>:<n>`; only `gpu_select` changes it. */
+	adapter?: string,
+	backend?: GpuBackend,
+	pending_switch?: PendingSwitch | null,
+};
+
+export type GpuSettings_Serialize = {
+	/**  `auto`, `warp` or `<vendor hex4>:<device hex4>:<n>`; only `gpu_select` changes it. */
+	adapter: string,
+	backend: GpuBackend,
+	pending_switch: PendingSwitch | null,
 };
 
 export type HistoryEntrySummary = HistoryEntrySummary_Serialize | HistoryEntrySummary_Deserialize;
@@ -1241,6 +1338,27 @@ export type LibThumbReady = {
 	etag: string,
 };
 
+/**  Result of loading the file (REQ-U09-03); `reset_fields` are JSON Pointers. */
+export type LoadReport = LoadReport_Serialize | LoadReport_Deserialize;
+
+/**  Result of loading the file (REQ-U09-03); `reset_fields` are JSON Pointers. */
+export type LoadReport_Deserialize = {
+	migratedFrom?: number | null,
+	resetFields: string[],
+	corruptBackup: boolean,
+	newerVersion: boolean,
+};
+
+/**  Result of loading the file (REQ-U09-03); `reset_fields` are JSON Pointers. */
+export type LoadReport_Serialize = {
+	migratedFrom: number | null,
+	resetFields: string[],
+	corruptBackup: boolean,
+	newerVersion: boolean,
+};
+
+export type Locale = "vi" | "en";
+
 /**  Không gian đầu vào của LUT (thuộc bản ghi thư viện, không thuộc DevelopParams). */
 export type LutInputSpace = 
 /**  Mặc định cho `.cube` nhập và Hald. */
@@ -1322,6 +1440,8 @@ export type OpenedPath_Serialize = {
 	imageId: string | null,
 };
 
+export type OutputSpace = "srgb" | "adobergb" | "displayp3";
+
 export type Overwrite = "rename" | "skip" | "ask";
 
 /**  One slider leaf of the catalog (`ParamMeta`). `default` depends on the source kind. */
@@ -1390,6 +1510,53 @@ export type ParamsVersion = {
 	paramsVersion: number,
 };
 
+export type PathSettings = PathSettings_Serialize | PathSettings_Deserialize;
+
+export type PathSettings_Deserialize = {
+	export_default?: string,
+	cache_dir?: string | null,
+	models_dir?: string | null,
+	/**  Root holding `user/` and `packs/`. */
+	presets_dir?: string | null,
+	/**  Read-only in 1.0 (Q-F06-08). */
+	logs_dir?: string | null,
+	sidecar_fallback?: boolean,
+};
+
+export type PathSettings_Serialize = {
+	export_default: string,
+	cache_dir: string | null,
+	models_dir: string | null,
+	/**  Root holding `user/` and `packs/`. */
+	presets_dir: string | null,
+	/**  Read-only in 1.0 (Q-F06-08). */
+	logs_dir: string | null,
+	sidecar_fallback: boolean,
+};
+
+export type PendingSwitch = {
+	at_unix: number,
+	prev_adapter: string,
+	prev_backend: GpuBackend,
+	failed_starts: number,
+};
+
+export type PerformanceSettings = PerformanceSettings_Serialize | PerformanceSettings_Deserialize;
+
+export type PerformanceSettings_Deserialize = {
+	preview_quality?: PreviewQualitySetting,
+	/**  0 = automatic. */
+	threads?: number,
+	max_sessions?: number,
+};
+
+export type PerformanceSettings_Serialize = {
+	preview_quality: PreviewQualitySetting,
+	/**  0 = automatic. */
+	threads: number,
+	max_sessions: number,
+};
+
 /**  Result of `lib_pick_folder`; the only other place a path reaches the UI. */
 export type PickedFolder = {
 	folderId: string,
@@ -1415,6 +1582,18 @@ export type PresetEntry_Serialize = {
 /**  Response of `exp_preview_name`: a file name, never a path. */
 export type PreviewName = {
 	name: string,
+};
+
+export type PreviewQualitySetting = "auto" | "low" | "medium" | "high";
+
+export type PrivacySettings = PrivacySettings_Serialize | PrivacySettings_Deserialize;
+
+export type PrivacySettings_Deserialize = {
+	air_gapped?: boolean,
+};
+
+export type PrivacySettings_Serialize = {
+	air_gapped: boolean,
 };
 
 /**  Queue entry snapshot matching `SPEC-U08` `batch_types.rs` (camelCase on the IPC wire). */
@@ -1493,9 +1672,60 @@ export type SessionBrief = {
 	paramsVersion: number,
 };
 
+export type Settings = Settings_Serialize | Settings_Deserialize;
+
 /**  Emitted when user settings change; carries only JSON Pointer paths (CHG-009). */
 export type SettingsChanged = {
 	paths: string[],
+};
+
+/**  Partial JSON merge patch for `settings_set` (`contracts/ipc-settings.md` §1). */
+export type SettingsPatch = any;
+
+export type Settings_Deserialize = {
+	schema_version?: number,
+	locale?: Locale,
+	theme?: Theme,
+	ui?: UiSettings_Deserialize,
+	tooltip?: TooltipSettings_Deserialize,
+	gpu?: GpuSettings_Deserialize,
+	performance?: PerformanceSettings_Deserialize,
+	ai?: AiSettings_Deserialize,
+	cache?: CacheSettings_Deserialize,
+	paths?: PathSettings_Deserialize,
+	sidecar?: SidecarSettings_Deserialize,
+	color?: ColorSettings_Deserialize,
+	export?: { [key in string]: unknown },
+	privacy?: PrivacySettings_Deserialize,
+	updates?: { [key in string]: unknown },
+	logging?: { [key in string]: unknown },
+	retouch?: { [key in string]: unknown },
+	context?: { [key in string]: unknown },
+	batch?: { [key in string]: unknown },
+	shortcuts?: ShortcutSettings_Deserialize,
+};
+
+export type Settings_Serialize = {
+	schema_version: number,
+	locale: Locale,
+	theme: Theme,
+	ui: UiSettings_Serialize,
+	tooltip: TooltipSettings_Serialize,
+	gpu: GpuSettings_Serialize,
+	performance: PerformanceSettings_Serialize,
+	ai: AiSettings_Serialize,
+	cache: CacheSettings_Serialize,
+	paths: PathSettings_Serialize,
+	sidecar: SidecarSettings_Serialize,
+	color: ColorSettings_Serialize,
+	export: { [key in string]: unknown },
+	privacy: PrivacySettings_Serialize,
+	updates: { [key in string]: unknown },
+	logging: { [key in string]: unknown },
+	retouch: { [key in string]: unknown },
+	context: { [key in string]: unknown },
+	batch: { [key in string]: unknown },
+	shortcuts: ShortcutSettings_Serialize,
 };
 
 export type Severity = "info" | "warning" | "error" | "fatal";
@@ -1518,11 +1748,37 @@ export type SharpenSpec_Serialize = {
 	skinProtect: boolean,
 };
 
+export type ShortcutPreset = "literaw" | "lightroom";
+
+export type ShortcutSettings = ShortcutSettings_Serialize | ShortcutSettings_Deserialize;
+
+export type ShortcutSettings_Deserialize = {
+	preset?: ShortcutPreset,
+	/**  actionId -> keys (`KeyboardEvent.code`); `[]` removes the binding. */
+	overrides?: { [key in string]: string[] },
+};
+
+export type ShortcutSettings_Serialize = {
+	preset: ShortcutPreset,
+	/**  actionId -> keys (`KeyboardEvent.code`); `[]` removes the binding. */
+	overrides: { [key in string]: string[] },
+};
+
 /**  Why the state is `unsaved` or `readonly`. */
 export type SidecarReason = "newer" | "locked" | "io" | "disk_full" | "permission";
 
 /**  Save state of the sidecar of an open session. */
 export type SidecarSaveState = "saved" | "saving" | "unsaved" | "readonly";
+
+export type SidecarSettings = SidecarSettings_Serialize | SidecarSettings_Deserialize;
+
+export type SidecarSettings_Deserialize = {
+	history_persist?: number,
+};
+
+export type SidecarSettings_Serialize = {
+	history_persist: number,
+};
 
 export type SortBy = "name" | "captureTime" | "modifiedTime";
 
@@ -1532,9 +1788,40 @@ export type SourceKind = "raw" | "rgb";
 /**  `auto`: quality ≥ 90 → 4:4:4, otherwise 4:2:0. */
 export type Subsampling = "auto" | "s444" | "s422" | "s420";
 
+export type Theme = "dark" | "light" | "auto";
+
 export type ThumbSize = "256" | "1024";
 
 export type TiffCompression = "none" | "lzw" | "deflate";
+
+export type TooltipMode = "on" | "shift" | "off";
+
+export type TooltipSettings = TooltipSettings_Serialize | TooltipSettings_Deserialize;
+
+export type TooltipSettings_Deserialize = {
+	mode?: TooltipMode,
+	delay_ms?: number,
+	detail_level?: DetailLevel,
+};
+
+export type TooltipSettings_Serialize = {
+	mode: TooltipMode,
+	delay_ms: number,
+	detail_level: DetailLevel,
+};
+
+/**  T-U01-05 adds `UiSettings` fields; until then they round-trip through `extra`. */
+export type UiSettings = UiSettings_Serialize | UiSettings_Deserialize;
+
+/**  T-U01-05 adds `UiSettings` fields; until then they round-trip through `extra`. */
+export type UiSettings_Deserialize = {
+	canvas_bg?: CanvasBg,
+};
+
+/**  T-U01-05 adds `UiSettings` fields; until then they round-trip through `extra`. */
+export type UiSettings_Serialize = {
+	canvas_bg: CanvasBg,
+};
 
 /**  Crop on frame P, fractions of its size. */
 export type ViewCrop = {

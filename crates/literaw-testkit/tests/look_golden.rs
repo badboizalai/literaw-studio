@@ -15,10 +15,16 @@ use literaw_color::cat::bradford_xy;
 use literaw_color::drt::DRT_V1;
 use literaw_color::lut::CubeFile;
 use literaw_color::measure::{Mt0, image_stats};
+use literaw_color::oklab::OklabWork;
 use literaw_color::primaries::{D50_XY, D65_XY, REC2020, mat_inv, mat_mul, mat_vec};
 use literaw_color::skin::protect_weight;
+use literaw_core::nodes::grading::GradingResolved;
+use literaw_core::nodes::grading::masks::GRADING_CONSTS;
+use literaw_core::nodes::hsl::bands::BandCenters;
+use literaw_core::nodes::hsl::{HslResolved, hsl_apply};
 use literaw_core::nodes::look::LookResolved;
 use literaw_core::nodes::look::encode::{Codec, InputSpace};
+use literaw_core::params::{Grading, Hsl, HslBand, SkinProtectScope, Wheel};
 use serde_json::Value;
 
 /// Cạnh chart (px).
@@ -67,6 +73,7 @@ fn look(lut: &Arc<CubeFile>, amount: f32, skin_protect: f32) -> LookResolved {
         chain: vec![(Arc::clone(lut), SRGB_IN)],
         amount,
         skin_protect,
+        skin_scope: SkinProtectScope::Lut,
     }
 }
 
@@ -200,6 +207,143 @@ fn tc_gold_prf_001_skin_protect_limits_hue_shift() {
     }
 }
 
+/// Preset HSL + Grading teal-orange mạnh ở N11–N12 trước SYN-LOOK (nơi scope `lut` không đỡ được).
+fn color_stack_preset() -> (HslResolved, GradingResolved) {
+    let hsl = HslResolved::from_params(
+        &Hsl {
+            orange: HslBand { h: 10, s: 12, l: 0 },
+            yellow: HslBand { h: 15, s: 10, l: 0 },
+            ..Hsl::default()
+        },
+        0,
+        0,
+    );
+    let grading = GradingResolved::from_params(&Grading {
+        mids: Wheel {
+            h: 195,
+            s: 14,
+            l: 0,
+        },
+        highlights: Wheel {
+            h: 195,
+            s: 25,
+            l: 0,
+        },
+        ..Grading::default()
+    });
+    (hsl, grading)
+}
+
+// TC-GOLD-PRF-001 (mở rộng `color_stack`, AC-P08-12, REQ-P08-30):
+// Preset HSL/grading mạnh + SYN-LOOK, `skin_protect_scope = color_stack`, skin_protect 0 / 60 / 100.
+#[test]
+#[allow(clippy::cast_possible_truncation)]
+fn tc_gold_prf_001_color_stack_limits_hue_shift() {
+    let d = Display::new();
+    let syn = lut("syn-look");
+    let work = OklabWork::new().expect("oklab");
+    let centers = BandCenters::compute();
+    let (hsl, grading) = color_stack_preset();
+    let n11_n12 = |x11: [f32; 3]| -> [f32; 3] {
+        let after_n11 = hsl_apply(&work, &centers, &hsl, x11.map(f64::from));
+        grading
+            .apply(&work, &GRADING_CONSTS, after_n11)
+            .map(|v| v as f32)
+    };
+    let run_scope = |x11: [f32; 3], k: f32, scope: SkinProtectScope| {
+        let x13_in = n11_n12(x11);
+        let mut l = look(&syn, 1.0, k);
+        l.skin_scope = scope;
+        l.apply_with_color_stack(x13_in, x11, None)
+    };
+
+    let px = skin();
+    let mut shift_cs = [Vec::new(), Vec::new(), Vec::new()];
+    let mut shift_lut_60 = Vec::new();
+    let mut core = 0;
+    for &x11 in &px {
+        let before = d.mt.mt1(x11);
+        let w11 = protect_weight(x11, None);
+        for (out, k) in shift_cs.iter_mut().zip([0.0, 0.6, 1.0]) {
+            out.push(hue_shift(
+                d.mt.mt1(run_scope(x11, k, SkinProtectScope::ColorStack)),
+                before,
+            ));
+        }
+        shift_lut_60.push(hue_shift(
+            d.mt.mt1(run_scope(x11, 0.6, SkinProtectScope::Lut)),
+            before,
+        ));
+        if w11 >= 0.99 {
+            core += 1;
+        }
+    }
+    let mean_cs = shift_cs
+        .each_ref()
+        .map(|s| s.iter().sum::<f64>() / s.len() as f64);
+    let max_cs = shift_cs
+        .each_ref()
+        .map(|s| s.iter().copied().fold(0.0_f64, f64::max));
+    let mean_lut_60 = shift_lut_60.iter().sum::<f64>() / shift_lut_60.len() as f64;
+    let max_lut_60 = shift_lut_60.iter().copied().fold(0.0_f64, f64::max);
+    eprintln!(
+        "color_stack Δh_ab mean @0/60/100: {mean_cs:?}, max: {max_cs:?}; lut @60 mean={mean_lut_60:.2}° max={max_lut_60:.2}°; {core}/{} mảng w ≥ 0,99",
+        px.len()
+    );
+    for (i, &x11) in px.iter().enumerate() {
+        let w11 = protect_weight(x11, None);
+        assert!(
+            shift_cs[1][i] <= 8.0,
+            "color_stack {x11:?} @60: {}°",
+            shift_cs[1][i]
+        );
+        if w11 >= 0.99 {
+            assert!(
+                shift_cs[2][i] <= 1.0,
+                "color_stack {x11:?} @100: {}°",
+                shift_cs[2][i]
+            );
+        }
+    }
+    assert!(core > 0);
+    assert!(
+        mean_cs[0] > 8.0,
+        "stack HSL+grading+LUT quá yếu: {mean_cs:?}"
+    );
+    assert!(
+        mean_cs[1] <= 0.5 * mean_cs[0],
+        "color_stack @60 giảm chưa tới 50 %: {mean_cs:?}"
+    );
+    assert!(
+        mean_cs[1] < mean_lut_60,
+        "color_stack ({:.2}°) phải bảo vệ tốt hơn lut ({mean_lut_60:.2}°)",
+        mean_cs[1]
+    );
+
+    // AC-P08-12: scope = lut qua `apply_with_color_stack` bit-identical với `apply` (AC-P08-07).
+    for &x11 in &px {
+        let x13_in = n11_n12(x11);
+        let l = look(&syn, 1.0, 0.6);
+        assert_eq!(
+            l.apply_with_color_stack(x13_in, x11, None)
+                .map(f32::to_bits),
+            l.apply(x13_in, None).map(f32::to_bits)
+        );
+    }
+
+    // Nền (w(x11) = 0) bit-identical giữa các mức 0 / 60 / 100.
+    let background: Vec<_> = chart()
+        .into_iter()
+        .map(|e| d.scene(e))
+        .filter(|&x| protect_weight(x, None) == 0.0)
+        .collect();
+    assert!(background.len() > N * N / 2);
+    for x11 in background {
+        let bits = |k| run_scope(x11, k, SkinProtectScope::ColorStack).map(f32::to_bits);
+        assert!(bits(0.0) == bits(0.6) && bits(0.0) == bits(1.0), "{x11:?}");
+    }
+}
+
 /// SSIM theo docs/08-qa/04 §3: Gauss 11×11 (σ 1,5) trên L*.
 fn ssim(a: &[[f64; 3]], b: &[[f64; 3]]) -> f64 {
     const C1: f64 = 0.01 * 0.01;
@@ -263,6 +407,7 @@ fn tc_gold_prf_002_identity_and_no_lut() {
         chain: Vec::new(),
         amount: 1.0,
         skin_protect: 0.6,
+        skin_scope: SkinProtectScope::Lut,
     };
     for px in [scene, hdr] {
         let out: Vec<_> = px.iter().map(|&x| id.apply(x, None)).collect();

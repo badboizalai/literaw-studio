@@ -51,6 +51,10 @@
     "allow-lib-scan-folder",
     "allow-lib-list-images",
     "allow-lib-get-summary",
-    "allow-lib-refresh"
+    "allow-lib-refresh",
+    "allow-settings-get",
+    "allow-settings-load-report",
+    "allow-settings-set",
+    "allow-settings-reset"
   ]
 }

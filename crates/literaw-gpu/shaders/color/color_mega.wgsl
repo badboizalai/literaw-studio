@@ -83,6 +83,7 @@ fn color_mega(@builtin(global_invocation_id) id : vec3<u32>) {
   if (HAS_CURVE) {
     rgb = curve_apply(rgb, drt);
   }
+  let x11 = rgb;
   if (HAS_VIBSAT || HAS_HSL) {
     rgb = n11_apply(rgb);
   }
@@ -90,7 +91,7 @@ fn color_mega(@builtin(global_invocation_id) id : vec3<u32>) {
     rgb = n12_apply(rgb);
   }
   if (HAS_LOOK) {
-    rgb = look_apply(rgb, look_mask(id.xy), drt);
+    rgb = look_apply_with_color_stack(rgb, x11, look_mask(id.xy), drt);
   }
   // Âm và > 1 được giữ; chỉ kẹp theo tầm binary16 của texture ra.
   textureStore(dst, id.xy, vec4<f32>(clamp(rgb, vec3<f32>(-F16_MAX), vec3<f32>(F16_MAX)), 1.0));

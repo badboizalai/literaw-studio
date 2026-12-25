@@ -255,3 +255,6 @@ Nguồn chi tiết: `verification.md` của spec tương ứng (cột "Spec").
 - TC-INT-TONE-002: tone + presence (G2), preview L2 (upsampled) vs export L0 (downsampled): ΔE00 p95 ≤ 1.0; texture kiểm ở 1:1 (AC-P05-09, REQ-P05-12..14).
 - TC-INT-TONE-003: AUTO-SET trên SYN-EXP: |ℓ_key| ≤ 0.5 EV; ≥ 80 % ảnh thủ công cải thiện; deterministic; ≤ 20 ms; thủ công, mức M (AC-P05-13, REQ-P05-19).
 - TC-INT-TONE-004: parity GPU vs CPU trên G1+G2+G6 (WB, exposure, tone, presence, vibsat) với dgpu/igpu/software: ΔE00 mean ≤ 0.1, p95 ≤ 0.5, max ≤ 1.0, NaN/Inf = 0 (AC-P05-14, REQ-P05-20/-21).
+
+## 11. Danh mục TC SPEC-P06 (CHG-0064)
+- `TC-INT-CRV-001`: N09 trung tính bị bỏ qua (`skipped`, key output = key input, Mega-Pass tắt `HAS_CURVE` giữ nguyên bit); cache key theo nội dung LUT (`A→B→A` trúng cache; đổi `splits` khi `parametric = 0` giữ nguyên khóa) (AC-P06-08, REQ-P06-10).

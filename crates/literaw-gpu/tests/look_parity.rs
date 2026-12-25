@@ -15,11 +15,17 @@ use std::sync::mpsc::channel;
 use std::time::Duration;
 
 use demosaic_util::{gpu, read_f16, readback};
-use literaw_color::drt::{DRT_V1, forward};
+use literaw_color::drt::{DRT_V1, forward, inverse};
 use literaw_color::lut::{CubeFile, LookParamsGpu, Lut1d, Lut3d, LutLimits, lerp1d, tetra};
 use literaw_color::measure::{Mt0, image_stats};
+use literaw_color::oklab::OklabWork;
+use literaw_core::nodes::grading::masks::GRADING_CONSTS;
+use literaw_core::nodes::grading::{GradingParamsGpu, GradingResolved};
+use literaw_core::nodes::hsl::bands::{BandCenters, HSL_CONSTS};
+use literaw_core::nodes::hsl::{HslParamsGpu, HslResolved, hsl_apply};
 use literaw_core::nodes::look::LookResolved;
 use literaw_core::nodes::look::encode::InputSpace;
+use literaw_core::params::{Grading, Hsl, HslBand, SkinProtectScope, Wheel};
 use literaw_gpu::lut_cache::{GpuLut, LutCache, LutRef};
 use literaw_gpu::megapass::{Look, MEGA_WGSL, MegaPass};
 use wgpu::util::DeviceExt;
@@ -144,6 +150,7 @@ fn case(
             chain: chain.iter().map(|(c, s)| (Arc::clone(c), *s)).collect(),
             amount,
             skin_protect,
+            skin_scope: SkinProtectScope::Lut,
         },
         mask,
     }
@@ -224,10 +231,11 @@ impl Host {
             (Arc::new(lut), space as u32)
         });
         let look = Look {
-            first: chain.next().expect("chain"),
+            first: chain.next(),
             second: chain.next(),
             amount: c.look.amount,
             skin_protect: c.look.skin_protect,
+            skin_scope: u32::from(c.look.skin_scope == SkinProtectScope::ColorStack),
             mask: mask.as_ref(),
         };
         drop(chain);
@@ -553,4 +561,172 @@ fn cache_keeps_old_lut_until_uploaded_and_evicts_lru() {
     assert_eq!(cache.len(), LutLimits::GPU_CACHE_LUTS);
     assert!(cache.update(&mut shown, want("a"), None));
     assert!(!cache.update(&mut shown, want("b"), None));
+}
+
+fn hsl_uniform(p: &HslResolved) -> HslParamsGpu {
+    let b = BandCenters::compute();
+    let split = |v: [f64; 8]| std::array::from_fn(|i| std::array::from_fn(|j| v[i * 4 + j] as f32));
+    let hue = std::array::from_fn(|k| {
+        let gap = if p.h[k] >= 0.0 {
+            b.gap_pos[k]
+        } else {
+            b.gap_neg[k]
+        };
+        p.h[k] / 100.0 * HSL_CONSTS.hue_frac * gap
+    });
+    HslParamsGpu {
+        centers: split(b.c),
+        gap_pos: split(b.gap_pos),
+        gap_neg: split(b.gap_neg),
+        hue: split(hue),
+        sat: split(p.s.map(|v| v / 100.0)),
+        lum: split(p.l.map(|v| HSL_CONSTS.lum_ev * v / 100.0)),
+        consts: [
+            HSL_CONSTS.gate_lo as f32,
+            HSL_CONSTS.gate_hi as f32,
+            f32::from(u8::from(p.has_bands())),
+            0.0,
+        ],
+        vibsat: [0.0; 4],
+    }
+}
+
+fn grading_uniform(g: &Grading) -> GradingParamsGpu {
+    let r = GradingResolved::from_params(g);
+    let k = GRADING_CONSTS;
+    let tint = r.tint.map(|t| t.map(|v| (k.kappa * v) as f32));
+    let pivot = 0.5 - 0.25 * f64::from(g.balance) / 100.0;
+    let y_max = DRT_V1.y_max as f32;
+    GradingParamsGpu {
+        tint_sm: [tint[0][0], tint[0][1], tint[1][0], tint[1][1]],
+        tint_hg: [tint[2][0], tint[2][1], tint[3][0], tint[3][1]],
+        lum: r.lum.map(|v| (k.lum_ev * v) as f32),
+        masks: [
+            (0.6 * pivot) as f32,
+            (pivot + 0.4 * (1.0 - pivot)) as f32,
+            (k.tau_min + k.tau_span * f64::from(g.blending) / 100.0) as f32,
+            f32::from(u8::from(!r.is_identity())),
+        ],
+        lp: [y_max, inverse([y_max; 3], &DRT_V1)[0], 0.0, 0.0],
+        pad: [0.0; 4],
+    }
+}
+
+// TC-UNIT-PRF-008 & TC-INT-PIPE-006 (CHG-007, REQ-P08-30):
+// Mega-Pass N11 (HSL) + N12 (Grading) + N13 (`skin_scope = color_stack`, cả có LUT và không LUT)
+// khớp CPU `LookResolved::apply_with_color_stack` theo MT-1.
+#[test]
+fn color_stack_gpu_matches_cpu_mt1() {
+    let Some(mut host) = Host::new(F16) else {
+        eprintln!("SKIP color_stack_gpu_matches_cpu_mt1: không có adapter wgpu");
+        return;
+    };
+    let mt = Mt0::new().expect("mt");
+    let work = OklabWork::new().expect("oklab");
+    let centers = BandCenters::compute();
+    let px = chart();
+    let src = host.texture(F32, bytemuck::cast_slice(&px));
+
+    let hsl = HslResolved::from_params(
+        &Hsl {
+            red: HslBand {
+                h: -20,
+                s: 15,
+                l: 0,
+            },
+            orange: HslBand {
+                h: -35,
+                s: 20,
+                l: 0,
+            },
+            ..Hsl::default()
+        },
+        0,
+        0,
+    );
+    let grading_p = Grading {
+        shadows: Wheel {
+            h: 205,
+            s: 35,
+            l: 0,
+        },
+        mids: Wheel {
+            h: 195,
+            s: 25,
+            l: 0,
+        },
+        ..Grading::default()
+    };
+    let grading = GradingResolved::from_params(&grading_p);
+    let hsl_gpu = hsl_uniform(&hsl);
+    let grading_gpu = grading_uniform(&grading_p);
+    let hsl_bytes: &[u8; 224] = bytemuck::cast_ref(&hsl_gpu);
+    let grading_bytes: &[u8; 96] = bytemuck::cast_ref(&grading_gpu);
+    host.mega.set_grading(Some(grading_bytes));
+
+    let teal_cube = teal();
+    let teal_gpu = Arc::new(GpuLut::upload(&host.device, &host.queue, &teal_cube));
+
+    for (label, with_lut, amount, k, mask_val) in [
+        ("color_stack + LUT @60", true, 1.0, 0.6, None),
+        ("color_stack + LUT @100 mask 0.5", true, 1.0, 1.0, Some(0.5)),
+        ("color_stack không LUT @60", false, 0.0, 0.6, None),
+    ] {
+        let mask_tex = mask_val.map(|m| {
+            let v = vec![m; px.len()];
+            host.texture(wgpu::TextureFormat::R32Float, bytemuck::cast_slice(&v))
+        });
+        let gpu_look = Look {
+            first: with_lut.then(|| (Arc::clone(&teal_gpu), 0)),
+            second: None,
+            amount,
+            skin_protect: k,
+            skin_scope: 1,
+            mask: mask_tex.as_ref(),
+        };
+        let mut enc = host
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        let out = host.mega.encode(
+            &host.device,
+            &mut enc,
+            &src,
+            None,
+            Some(hsl_bytes),
+            Some(&gpu_look),
+        );
+        host.queue.submit([enc.finish()]);
+        let got: Vec<_> = read_f16(&host.device, &host.queue, &out)
+            .chunks_exact(4)
+            .map(|g| mt.mt1(rgb(g)))
+            .collect();
+
+        let cpu_look = LookResolved {
+            chain: if with_lut {
+                vec![(Arc::clone(&teal_cube), InputSpace::DisplaySrgb)]
+            } else {
+                Vec::new()
+            },
+            amount,
+            skin_protect: k,
+            skin_scope: SkinProtectScope::ColorStack,
+        };
+        let cpu: Vec<_> = px
+            .iter()
+            .map(|p| {
+                let x11 = rgb(p);
+                let after_n11 = hsl_apply(&work, &centers, &hsl, x11.map(f64::from));
+                let x13_in = grading
+                    .apply(&work, &GRADING_CONSTS, after_n11)
+                    .map(|v| v as f32);
+                mt.mt1(cpu_look.apply_with_color_stack(x13_in, x11, mask_val))
+            })
+            .collect();
+        let s = image_stats(&got, &cpu, None);
+        eprintln!("{label}: {s:?}");
+        assert!(
+            s.mean <= 0.1 && s.p95 <= 0.5 && s.max <= 1.0,
+            "{label}: {s:?}"
+        );
+    }
 }

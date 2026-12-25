@@ -29,7 +29,7 @@ date:
 | AC-U07-16 | REQ-U07-23 | TC-E2E-016, TC-E2E-ONB-008 | Chưa chạy | |
 | AC-U07-17 | REQ-U07-24, -25 | TC-UNIT-ONB-011, TC-PERF-ONB-002 | Chưa chạy | |
 
-**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-ONB-001…011, TC-INT-ONB-001, TC-E2E-ONB-001…008, TC-PERF-ONB-001…002; cập nhật mô tả TC-E2E-020 ("tour 6 bước", Q-U07-01).
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-ONB-001…011, TC-INT-ONB-001, TC-E2E-ONB-001…008, TC-PERF-ONB-001…002; cập nhật mô tả TC-E2E-020 ("tour 6 bước", DEC-103).
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
@@ -53,7 +53,10 @@ date:
 - [ ] Điều 1, 2, 3, 5, 6, 9, 11, 12.1
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-U07-01…08 (spec §9).
+- Q-U07-01…08 đã chốt ở CHG-0067 (spec §9).
+- [ ] Ảnh mẫu: nguồn, CC0, model release đã ký (T-U07-12, cần người).
+- [ ] Kích thước bộ cài khi có ảnh mẫu, so với cổng DEC-125 (T-U07-12).
+- [ ] Self-test không chạy ở safe mode, kiểm trên bản có T-F06-08.
 
 ## 7. Ký duyệt
 QA: ___  UX Lead: ___  Tech Lead: ___  PM: ___  Legal (ảnh mẫu): ___

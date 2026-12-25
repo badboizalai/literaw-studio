@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-settings-load-report"
+description = "Enables the settings_load_report command without any pre-configured scope."
+commands.allow = ["settings_load_report"]
+
+[[permission]]
+identifier = "deny-settings-load-report"
+description = "Denies the settings_load_report command without any pre-configured scope."
+commands.deny = ["settings_load_report"]
