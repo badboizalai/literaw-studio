@@ -11,7 +11,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-U06-01 | REQ-U06-01, -02 | TC-UNIT-GUIDE-001, TC-E2E-016 | Chưa chạy | |
+| AC-U06-01 | REQ-U06-01, -02 | TC-UNIT-GUIDE-001, TC-E2E-016 | Một phần (T-U06-01) | TC-UNIT-GUIDE-001: 15/15 xanh (`pnpm -C tools/guide-build test`); `pnpm build` có `dist/guide/vi/toc.json`, build 2 lần cùng byte. Còn: `search-index.json` (T-U06-03), lint E (T-U06-02), TC-E2E-016 |
 | AC-U06-02 | REQ-U06-03, -19 | TC-UNIT-GUIDE-002 | Chưa chạy | |
 | AC-U06-03 | REQ-U06-04 | TC-E2E-004, TC-E2E-GUIDE-001, TC-PERF-GUIDE-001 | Chưa chạy | |
 | AC-U06-04 | REQ-U06-05, -06 | TC-UNIT-GUIDE-003, TC-E2E-GUIDE-002 | Chưa chạy | |
@@ -53,6 +53,9 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-U06-01…07 đã chốt ở CHG-0066. UX Lead xem lại bố cục ngăn ở 1366×768 (Q-U06-06).
+- Đầu vào T-U06-11 (`pnpm guide:build` trên bộ guide thật, 18 lỗi `GUIDE-ANCHOR-MISSING`, không có lỗi loại khác; `file:dòng`):
+  - `vi/`: 00:33, 01:29, 01:34, 02:28, 03:20 (H3), 03:64 (H3), 03:79, 04:38, 05:35, 05:39, 06:44, 08:27, 08:32, 10:33
+  - `en/`: 01-quick-start:28, 01-quick-start:33, 03:18 (H3), 03:49 (H3)
 
 ## 7. Ký duyệt
 QA: ___  UX Lead: ___  Tech Lead: ___

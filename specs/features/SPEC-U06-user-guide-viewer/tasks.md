@@ -18,9 +18,9 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-GUIDE-001
 - **DoD:**
-  - [ ] DoD chung; build 2 lần cùng byte; `pnpm build` có `dist/guide/vi/toc.json`
-  - [ ] `pnpm licenses list`: `markdown-it` và phụ thuộc của nó có license cho phép
-- **Trạng thái:** Todo
+  - [x] DoD chung; build 2 lần cùng byte; `pnpm build` có `dist/guide/vi/toc.json`
+  - [x] `pnpm licenses list`: `markdown-it` và phụ thuộc của nó có license cho phép
+- **Trạng thái:** Done (PR #415)
 
 ## T-U06-02 — `pnpm guide:lint`: FM, ANCHOR, LINK, IMG, RAW-HTML, EXTERNAL, SIZE, PARITY, COUNT + báo cáo
 - **Refs:** REQ-U06-03, REQ-U06-19, REQ-U06-20, REQ-U06-21, AC-U06-02, AC-U06-12
