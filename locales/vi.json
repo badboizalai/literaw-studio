@@ -1066,6 +1066,18 @@
         "tooltip_short": "Ẩn hoặc hiện các bảng bên để xem ảnh rộng hơn.",
         "tooltip_long": "Bật tắt các bảng công cụ ở hai bên khung ảnh. Khi nào dùng: Khi muốn tập trung đánh giá ảnh trên màn hình nhỏ. Giá trị thường dùng: Ẩn khi xem, hiện lại khi chỉnh. Lưu ý: Công cụ trong bảng không dùng được khi bảng đang ẩn.",
         "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "resize": {
+        "label": "Kéo rộng bảng",
+        "tooltip_short": "Kéo hoặc dùng phím mũi tên để đổi độ rộng bảng bên (240–480 px).",
+        "tooltip_long": "Đổi độ rộng bảng công cụ bên cạnh khung ảnh. Khi nào dùng: Khi tên công cụ bị cắt hoặc muốn ảnh rộng hơn. Giá trị thường dùng: Giữa 240 và 480 px. Lưu ý: Vùng ảnh luôn giữ tối thiểu 480 px.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "toggle": {
+        "label": "Thu gọn/mở bảng",
+        "tooltip_short": "Thu gọn hoặc mở lại bảng này.",
+        "tooltip_long": "Thu gọn bảng thành một thanh hẹp hoặc mở lại. Khi nào dùng: Khi cần thêm chỗ xem ảnh. Giá trị thường dùng: Thu gọn khi duyệt, mở khi chỉnh. Lưu ý: Cài đặt được nhớ cho lần mở sau.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
       }
     }
   },
