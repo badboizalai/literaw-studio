@@ -6,7 +6,9 @@ use crate::{
     load_preset,
 };
 use icu_normalizer::DecomposingNormalizerBorrowed;
+use literaw_io::export::encode::atomic::AtomicFile;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::collections::{BTreeSet, HashMap};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
@@ -393,6 +395,50 @@ impl PresetLibrary {
         Ok((id, report))
     }
 
+    /// Assigns a user ID and atomically writes and indexes a new preset in the selected folder.
+    ///
+    /// # Errors
+    /// Returns an error if the preset, folder, or write is invalid.
+    pub fn save_user(
+        &self,
+        mut preset: Value,
+        folder: Option<&str>,
+    ) -> Result<String, LibraryError> {
+        let folder = folder
+            .filter(|f| !f.is_empty())
+            .map(validate_folder)
+            .transpose()?;
+        preset.sort_all_objects();
+        let seed = serde_json::to_vec(&preset).map_err(io::Error::other)?;
+        let mut guard = self.lock_ready();
+        let state = guard.as_mut().ok_or(LibraryError::NotFound)?;
+        let id = unique_user_id(&seed, &state.by_id);
+        let fields = preset
+            .as_object_mut()
+            .ok_or(LibraryError::InvalidArg { path: "preset" })?;
+        fields.insert("id".into(), Value::String(id.clone()));
+        preset.sort_all_objects();
+        let bytes = serde_json::to_vec(&preset).map_err(io::Error::other)?;
+        let loaded = load_preset(&bytes)?;
+
+        let dir = prepare_save_folder(&self.dirs.user_dir, folder.as_deref())?;
+        let file_name = format!("{id}{PRESET_SUFFIX}");
+        let mut output = AtomicFile::create(&dir, &file_name)?;
+        output.write_all(&bytes)?;
+        let dest = output.commit(false)?;
+        state.entries.push(build_indexed_entry(
+            dest,
+            &bytes,
+            loaded,
+            PresetSource::User,
+            None,
+            folder,
+            false,
+        ));
+        state.rebuild_indices();
+        Ok(id)
+    }
+
     /// Renames a user preset (system/pack presets are read-only).
     ///
     /// # Errors
@@ -623,6 +669,31 @@ fn validate_folder(folder: &str) -> Result<String, LibraryError> {
         segments.push(seg);
     }
     Ok(segments.join("/"))
+}
+
+fn prepare_save_folder(root: &Path, folder: Option<&str>) -> Result<PathBuf, LibraryError> {
+    let invalid = LibraryError::InvalidArg { path: "folder" };
+    if folder.is_some_and(|f| {
+        let mut segments = f.split('/');
+        segments.clone().count() > MAX_WALK_DEPTH
+            || segments.any(|s| s.starts_with('.') || s.ends_with(['.', ' ']))
+    }) {
+        return Err(invalid);
+    }
+    fs::create_dir_all(root)?;
+    let mut dir = root.canonicalize()?;
+    for segment in folder.into_iter().flat_map(|f| f.split('/')) {
+        let child = dir.join(segment);
+        match fs::create_dir(&child) {
+            Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {}
+            result => result?,
+        }
+        if child.canonicalize()? != child || !child.is_dir() {
+            return Err(invalid);
+        }
+        dir = child;
+    }
+    Ok(folder.map_or_else(|| root.to_path_buf(), |folder| root.join(folder)))
 }
 
 fn read_bounded(path: &Path) -> Result<Vec<u8>, LibraryError> {

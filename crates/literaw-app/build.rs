@@ -68,6 +68,8 @@ fn main() {
         "preset_move",
         "preset_reorder",
         "preset_delete",
+        "preset_save",
+        "preset_export",
         "onboarding_get_state",
         "onboarding_set_state",
         "samples_list",

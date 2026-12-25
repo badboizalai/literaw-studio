@@ -17,13 +17,13 @@ date:
 | AC-L01-06 | REQ-L01-10, REQ-L01-11 | TC-GOLD-PRESET-001, TC-UNIT-PRESET-024 | Một phần: 3 ca TC-UNIT-PRESET-024 đạt (ánh xạ `skin_protect` gốc theo nhóm, bỏ qua path trùng có báo cáo, cảnh báo pack); TC-GOLD-PRESET-001 chờ T-P08-16 | `cargo test -p literaw-preset --test skin` |
 | AC-L01-07 | REQ-L01-12 | TC-UNIT-PRESET-025, TC-E2E-PRESET-002 | Một phần: TC-025 đạt (hệ số retouch và `skin_protect` dừng ở t = 1; `amount_default = 120` bị từ chối); TC-E2E-PRESET-002 chưa chạy | `cargo test -p literaw-preset` (`tests/resolve.rs`) |
 | AC-L01-08 | REQ-L01-13 | TC-UNIT-PRESET-026 | Đạt | `cargo test -p literaw-preset` (`tests/resolve.rs`) |
-| AC-L01-09 | REQ-L01-16, REQ-L01-26 | TC-INT-PRESET-003 | Chưa chạy | |
+| AC-L01-09 | REQ-L01-16, REQ-L01-26 | TC-INT-PRESET-003 | Đạt trên WSL. Lưu đủ lá theo nhóm, gồm mặc định theo loại nguồn và WB opt-in. Lọc dữ liệu ảnh, xuất hiện ngay trong thư viện, từ chối đường dẫn sai. Tiến trình con bị dừng giữa lúc ghi tệp tạm và thư viện không thấy preset dở dang. JSON xuất một preset, giữ ID LUT và không ghi đè tệp đích. | `cargo test -p literaw-app --test preset_save` |
 | AC-L01-10 | REQ-L01-17 | TC-INT-PRESET-004, TC-PERF-PRESET-001 | Đạt | `cargo test -p literaw-preset --test library`, `cargo test -p literaw-app --lib preset::library_commands`, `cargo bench -p literaw-preset --bench search` |
 | AC-L01-11 | REQ-L01-18, REQ-L01-19 | TC-PERF-PRESET-002, TC-INT-PRESET-005 | Chưa chạy | |
 | AC-L01-12 | REQ-L01-20, REQ-L01-22 | TC-INT-PRESET-006, TC-GOLD-PRESET-002 | Hai ca tích hợp đạt: kiểm SHA-256, từ chối Hald và tệp lỗi, nhập LUT một lần, ghi lại `look.lut_id`. Áp preset bỏ qua LUT thiếu qua `ApplyReport.skipped`. Golden CPU LUT 33³ đạt ΔE00 tối đa 0,000000 (ngưỡng 0,05). Chờ Imaging duyệt riêng. | `cargo test -p literaw-preset --test assets`, `cargo test -p literaw-app --test preset_apply`, `cargo test -p literaw-testkit --test preset_lut_golden -- --nocapture` |
 | AC-L01-13 | REQ-L01-21 | TC-INT-PRESET-007, TC-UNIT-PRESET-027 | Chưa chạy | |
 | AC-L01-14 | REQ-L01-23, REQ-L01-27 | TC-E2E-PRESET-003, TC-UNIT-PRESET-028 | Một phần: TC-UNIT-PRESET-028 đạt (`pnpm i18n:check` 0 lỗi, `pnpm i18n:gen:check` xanh, `pnpm test` xanh); TC-E2E-PRESET-003 chờ T-L01-14 | `pnpm i18n:check`, `pnpm i18n:gen:check`, `pnpm test` |
-| AC-L01-15 | REQ-L01-24, REQ-L01-25 | TC-PERF-PRESET-003, TC-UNIT-PRESET-002 | Một phần: phần criterion của TC-PERF-PRESET-003 đạt trên máy dev; kéo Amount → frame và TC-UNIT-PRESET-002 chưa chạy | `cargo bench -p literaw-preset --bench resolve` |
+| AC-L01-15 | REQ-L01-24, REQ-L01-25 | TC-PERF-PRESET-003, TC-UNIT-PRESET-002 | Một phần. Snapshot canonical “Tone kem” đạt trên WSL, gồm thứ tự khóa và EV theo step. Phần criterion của TC-PERF-PRESET-003 đạt trên máy dev. Kéo Amount → frame và đối chiếu Windows/Linux còn chờ. | `cargo test -p literaw-app --test preset_save`, `cargo bench -p literaw-preset --bench resolve` |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
