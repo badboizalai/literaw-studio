@@ -9,7 +9,6 @@
     "title": { "type": "string", "minLength": 1, "maxLength": 60 },
     "order": { "type": "integer", "minimum": 0, "maximum": 99 },
     "keywords": { "type": "array", "items": { "type": "string", "minLength": 2 }, "minItems": 1, "maxItems": 30 },
-    "locale_status": { "enum": ["done", "draft"], "default": "done" },
-    "module": { "enum": ["library", "edit", "retouch", "effects", "export", "general"], "description": "Dùng cho F1 không có control focus (Q-U06-07)" }
+    "locale_status": { "enum": ["done", "draft"], "default": "done" }
   }
 }
