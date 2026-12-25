@@ -54,7 +54,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARSE-003 (proptest Σ_c = 1, ∈ [0,1]; ROI trọng số 1 trong 80%; warp nghịch ≤ 0,5 px; tổng kênh model = 1 ± 1e-3)
 - **DoD:** [x] hủy giữa lượt ROI ≤ 200 ms
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #427)
 
 ## T-M04-04 — Kiểu `MaskSet`/`MaskClass` + raster polygon SDF (anti-alias, giãn/feather theo IOD), plane cục bộ theo mặt
 - **Refs:** REQ-M04-03, REQ-M04-07, plan §2.4, contracts/parsing_types.rs, M03 landmark-regions
