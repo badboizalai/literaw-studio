@@ -31,7 +31,7 @@ status: Active
 - **Test trước:** TC-UNIT-BAT-001, TC-INT-BAT-001
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #435)
 
 ## T-U08-03 — Áp lô: `apply_batch_patch` cho ảnh không mở, `EditSession::apply_batch` cho ảnh đang mở, `SyncReport`
 - **Refs:** REQ-U08-03, REQ-U08-04, REQ-U08-05, AC-U08-02, AC-U08-03
