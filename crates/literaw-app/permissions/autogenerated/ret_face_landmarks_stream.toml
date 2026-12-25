@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ret-face-landmarks-stream"
+description = "Enables the ret_face_landmarks_stream command without any pre-configured scope."
+commands.allow = ["ret_face_landmarks_stream"]
+
+[[permission]]
+identifier = "deny-ret-face-landmarks-stream"
+description = "Denies the ret_face_landmarks_stream command without any pre-configured scope."
+commands.deny = ["ret_face_landmarks_stream"]

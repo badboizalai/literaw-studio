@@ -318,6 +318,23 @@
       "returns": true
     },
     {
+      "args": [
+        "sessionId",
+        "groupMode"
+      ],
+      "name": "ret_analyze_faces",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "faceIds",
+        "channel"
+      ],
+      "name": "ret_face_landmarks_stream",
+      "returns": true
+    },
+    {
       "args": [],
       "name": "settings_get",
       "returns": true

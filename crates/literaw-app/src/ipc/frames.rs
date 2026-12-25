@@ -7,6 +7,7 @@ pub const VERSION: u16 = 1;
 /// Larger payloads go through the `literaw://` protocol instead (contract §3).
 pub const MAX_FRAME_LEN: usize = 32 * 1024 * 1024;
 pub const KIND_HISTOGRAM: u8 = 1;
+pub const KIND_LANDMARKS: u8 = 5;
 pub const FLAG_LAST: u8 = 1;
 
 /// Raw bytes for `Channel<Bin>`; a newtype because `InvokeResponseBody` has no `specta::Type` (CHG-010).
