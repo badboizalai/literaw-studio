@@ -89,7 +89,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-FACE-005 (CPU 2 lần bit-identical; serialize round-trip), TC-INT-FACE-007 (GPU vs CPU ≤ 0,5 px — chạy khi entry bật DirectML)
 - **DoD:** [x] cache hit ≤ 5 ms
-- **Trạng thái:** Doing
+- **Trạng thái:** Done (PR #402)
 
 ## T-M03-08 — Executor A01/A02 (node đã có trong P02) + vô hiệu khi xoay/lens + `match_faces`
 - **Refs:** REQ-M03-15, AC-M03-02, AC-M03-10, Q6, Q7
