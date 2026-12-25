@@ -12,7 +12,7 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
 | AC-U06-01 | REQ-U06-01, -02 | TC-UNIT-GUIDE-001, TC-E2E-016 | Một phần (T-U06-01, -02, -03) | TC-UNIT-GUIDE-001: 15/15 xanh (`pnpm -C tools/guide-build test`); `pnpm build` có `dist/guide/vi/toc.json`, `search-index.json` (T-U06-03), build 2 lần cùng byte; lint E (T-U06-02). Còn: TC-E2E-016 |
-| AC-U06-02 | REQ-U06-03, -19 | TC-UNIT-GUIDE-002 | Đạt (T-U06-02) | TC-UNIT-GUIDE-002: 3/3 xanh (`pnpm -C tools/guide-build test`): 5 lỗi AC-U06-02 đúng mã + `file:line`, kiểm schema front-matter/tên tệp/trùng `order`, link nội bộ + dự phòng en→vi, link ngoài, HTML thô, ảnh > 200 KB |
+| AC-U06-02 | REQ-U06-03, -19 | TC-UNIT-GUIDE-002 | Đạt (T-U06-02) | TC-UNIT-GUIDE-002: 3/3 xanh (`pnpm -C tools/guide-build test`): 5 lỗi AC-U06-02 đúng mã + `file:line`, kiểm schema front-matter/tên tệp/trùng `order`, link nội bộ + dự phòng en→vi, link ngoài, HTML thô, ảnh > 200 KB. T-U06-11: `pnpm guide:lint --report` trên nội dung thật giảm từ 19 lỗi thiếu anchor xuống 0 lỗi. |
 | AC-U06-03 | REQ-U06-04 | TC-E2E-004, TC-E2E-GUIDE-001, TC-PERF-GUIDE-001 | Chưa chạy | |
 | AC-U06-04 | REQ-U06-05, -06 | TC-UNIT-GUIDE-003, TC-E2E-GUIDE-002 | Chưa chạy | |
 | AC-U06-05 | REQ-U06-07 | TC-UNIT-UI-005, TC-UNIT-GUIDE-004 | Đạt (T-U06-03, -04) | TC-UNIT-UI-005, TC-UNIT-GUIDE-004: 8/8 xanh (tổng 30/30 `pnpm -C tools/guide-build test`); dùng chung `fold()` (`ui/src/lib/text/fold.ts`); 35 truy vấn golden `vi` + 14 `en` đạt top-3; `vi/search-index.json` 69 KB, `en/search-index.json` 29 KB. T-U06-04: TC-UNIT-GUIDE-004 8/8 xanh ở UI, gồm lọc cụm theo thân bài, tô sáng NFC/NFD/`đ` sau ký tự ngoài BMP, nạp lười theo locale, thử lại khi lỗi và giới hạn 20 kết quả. |
@@ -22,7 +22,7 @@ date:
 | AC-U06-09 | REQ-U06-13, -14 | TC-UNIT-GUIDE-006, TC-E2E-GUIDE-006 | Chưa chạy | |
 | AC-U06-10 | REQ-U06-15, -16, -17 | TC-UNIT-GUIDE-007, TC-E2E-GUIDE-007 | Chưa chạy | |
 | AC-U06-11 | REQ-U06-18, -22 | TC-E2E-GUIDE-008, TC-E2E-021 | Chưa chạy | |
-| AC-U06-12 | REQ-U06-20, -21 | TC-UNIT-GUIDE-008 | Đạt (T-U06-02) | TC-UNIT-GUIDE-008: 4/4 xanh (`pnpm -C tools/guide-build test`): `GUIDE-PARITY`/`GUIDE-COUNT`/`GUIDE-TOOLTIP-DEPTH` đổi W→E ở `--sprint S8`, `GUIDE-SIZE` (1 MB index / 15 MB tổng), báo cáo `guide-coverage.{json,md}`, CLI `--json`/`--report`/`--sprint` |
+| AC-U06-12 | REQ-U06-20, -21 | TC-UNIT-GUIDE-008 | Đạt (T-U06-02) | TC-UNIT-GUIDE-008: 4/4 xanh (`pnpm -C tools/guide-build test`): `GUIDE-PARITY`/`GUIDE-COUNT`/`GUIDE-TOOLTIP-DEPTH` đổi W→E ở `--sprint S8`, `GUIDE-SIZE` (1 MB index / 15 MB tổng), báo cáo `guide-coverage.{json,md}`, CLI `--json`/`--report`/`--sprint`. T-U06-11: báo cáo S6 ghi 59 bài H2 vi, độ sâu tooltip 289/315 (91,7 %), 13 cảnh báo parity. |
 | AC-U06-13 | REQ-U06-23 | TC-UNIT-GUIDE-009 | Chưa chạy | |
 | AC-U06-14 | REQ-U06-24 | TC-UNIT-GUIDE-010 | Chưa chạy | |
 | AC-U06-15 | REQ-U06-25 | TC-UNIT-GUIDE-003, TC-E2E-004 | Chưa chạy | |

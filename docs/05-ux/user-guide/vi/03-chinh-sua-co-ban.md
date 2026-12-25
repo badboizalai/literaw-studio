@@ -17,7 +17,7 @@ keywords: [phơi sáng, cân bằng trắng, tương phản, vùng sáng, vùng 
 3. Muốn thêm look: chọn **LUT** (.cube) rồi kéo **Mức độ LUT** 40–80%.
 4. Làm bước này đầu tiên, vì đổi profile sau khi chỉnh nhiều sẽ làm lệch màu.
 
-### Profile máy ảnh, DCP, màu trên màn hình wide-gamut
+### Profile máy ảnh, DCP, màu trên màn hình wide-gamut {#profile-may-anh-dcp-wide-gamut}
 - **Nhập DCP…**: cho phép nạp tệp DNG Camera Profile (`.dcp`) từ máy tính cho ảnh RAW. Chỉ sử dụng các tệp DCP bạn tự hiệu chuẩn hoặc có bản quyền hợp pháp; LiteRAW không kèm DCP của hãng thứ ba. Đường cong tông (`ProfileToneCurve`) bên trong DCP được bỏ qua để dùng bộ tái tạo tông (DRT) của LiteRAW, nên kết quả có thể khác nhẹ so với phần mềm khác.
 - **Màu trên màn hình wide-gamut**: LiteRAW xử lý nội bộ trong không gian màu rộng tuyến tính (Rec.2020) và tự chuyển sang không gian hiển thị phù hợp (sRGB, Display P3 hoặc hồ sơ ICC màn hình). Khi xuất ảnh cho web/mạng xã hội hãy chọn **sRGB**; với màn hình/in ấn dải màu rộng có thể chọn **Display P3**, **AdobeRGB-compatible (1998)** hoặc **Rec.2020**.
 
@@ -61,7 +61,7 @@ Làm theo thứ tự:
 - **Khử nhiễu**: Độ sáng 10–40; Màu 20–30; ISO rất cao dùng **Khử nhiễu AI** 30–60%.
 - **Quang học**: bật *Hiệu chỉnh ống kính* và *Khử viền màu* (Tự động).
 
-### Demosaic là gì, khi nào đổi
+### Demosaic là gì, khi nào đổi {#demosaic}
 Mỗi điểm ảnh trên cảm biến RAW chỉ ghi nhận một màu (Đỏ, Xanh lá hoặc Xanh dương). **Demosaic** (giải màu RAW) là bước dựng lại đủ 3 kênh màu cho từng điểm ảnh trước khi chỉnh sửa. Trong chế độ **Chuyên sâu**, mục **Thuật toán giải màu RAW** cho phép chọn:
 - **Tự động (khuyên dùng)**: nhanh khi đang kéo thanh trượt, tự nâng lên chất lượng cao khi phóng to 100% và khi xuất ảnh.
 - **RCD (Nhanh, cân bằng)**: mặc định tốt cho cảm biến Bayer (Sony, Canon, Nikon...), cân bằng tốc độ và độ nét, ít lỗi viền màu.
@@ -76,7 +76,7 @@ Chỉ cần đổi khỏi **Tự động** khi bạn kiểm tra ở mức 100% v
 3. Với ảnh kiến trúc, bấm **Tự cân dọc**.
 Tránh cắt quá sát đầu hoặc chân người.
 
-## Lỗi thường gặp
+## Lỗi thường gặp {#loi-thuong-gap}
 - Ảnh bị cháy: giảm Vùng sáng/Phơi sáng, kiểm tra cảnh báo.
 - Da bị xám khi tăng Tương phản: thử Đường cong thay vì Tương phản.
 - Ảnh phẳng sau khi kéo Vùng tối quá cao: hạ về +20 và nhấn nhẹ Tương phản.

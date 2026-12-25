@@ -25,7 +25,7 @@ keywords: [nhập ảnh, chấm sao, cờ, lọc, so sánh]
 4. Dùng **So sánh** (phím `C`) khi có nhiều ảnh gần giống: giữ 1 ảnh đẹp nhất.
 5. Gán **nhãn màu** (6–9) để phân loại, ví dụ đỏ = cần retouch kỹ, xanh = xong.
 
-## Mẹo
+## Mẹo {#meo}
 - Ảnh bị loại không bị xóa khỏi ổ cứng; chọn **Xóa ảnh loại** khi chắc chắn.
 - Kiểm tra mắt nhắm và nét ở 100% (phím `Z`).
 - Dùng **Sync** (Ctrl+Shift+S) khi cả loạt cùng ánh sáng.
