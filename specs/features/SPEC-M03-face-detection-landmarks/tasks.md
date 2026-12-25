@@ -139,7 +139,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust; test: haiku
 - **Test trước:** TC-UNIT-FACE-007 (metric trên dữ liệu tổng hợp có đáp án biết trước)
 - **DoD:** [ ] chạy offline trên runner tự host; output không chứa đường dẫn/ảnh
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #418)
 
 ## T-M03-13 — Bộ eval: thu thập/xác minh release, gán nhãn hộp + 34 điểm + Monk (human)
 - **Refs:** plan §5.1–5.2, Q3, Q9, BLK-002
