@@ -27,27 +27,27 @@ use literaw_core::params::{DevelopParams, Tone, ToneMethod};
 use tokio_util::sync::CancellationToken;
 
 /// Ảnh RGB Rec.2020 tuyến tính tổng hợp: biên bước lớn, gradient màu và chi tiết mịn.
-fn synth_scene_rgb(w: usize, h: usize) -> Vec<f32> {
-    let mut rgb = Vec::with_capacity(w * h * 3);
-    for y in 0..h {
-        for x in 0..w {
+fn synth_scene_rgb(width: usize, height: usize) -> Vec<f32> {
+    let mut rgb = Vec::with_capacity(width * height * 3);
+    for y in 0..height {
+        for x in 0..width {
             let xf = x as f32;
             let yf = y as f32;
             // Hai vùng chênh ~5 EV + gradient + chi tiết nhỏ
-            let ev = if x * 5 > w * 2 && y * 3 > h {
+            let ev = if x * 5 > width * 2 && y * 3 > height {
                 1.8
             } else {
                 -3.2
-            } + 0.6 * (xf / w as f32 - 0.5)
+            } + 0.6 * (xf / width as f32 - 0.5)
                 + 0.25 * (xf * 0.17).sin() * (yf * 0.13).cos();
             let lum = GREY * ev.exp2();
             // Tỉ lệ màu thay đổi nhẹ theo toạ độ để kiểm tra cả chroma qua MT-1
-            let r = lum * (1.15 - 0.3 * (xf / w as f32));
-            let g = lum * 0.95;
-            let b = lum * (0.75 + 0.4 * (yf / h as f32));
-            rgb.push(r);
-            rgb.push(g);
-            rgb.push(b);
+            let red = lum * (1.15 - 0.3 * (xf / width as f32));
+            let green = lum * 0.95;
+            let blue = lum * (0.75 + 0.4 * (yf / height as f32));
+            rgb.push(red);
+            rgb.push(green);
+            rgb.push(blue);
         }
     }
     rgb
