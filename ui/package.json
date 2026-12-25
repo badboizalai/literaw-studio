@@ -35,6 +35,7 @@
   },
   "dependencies": {
     "@floating-ui/dom": "1.8.1",
-    "@tauri-apps/api": "^2.13.0"
+    "@tauri-apps/api": "^2.13.0",
+    "minisearch": "7.2.0"
   }
 }

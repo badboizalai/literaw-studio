@@ -42,7 +42,7 @@ status: Active
 - **Test trước:** TC-UNIT-ONB-004, TC-UNIT-ONB-005, TC-UNIT-ONB-007
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #440)
 
 ## T-U07-04 — `bootOnboarding` + `SetupWizard` 4 bước + bỏ qua + thanh mời mở-kèm-tệp + chunk lười
 - **Refs:** REQ-U07-01, REQ-U07-02, REQ-U07-03, REQ-U07-05, REQ-U07-06, REQ-U07-07, REQ-U07-10, REQ-U07-13, REQ-U07-21, REQ-U07-22, REQ-U07-25, AC-U07-01, AC-U07-02, AC-U07-04, AC-U07-05, AC-U07-08, AC-U07-15

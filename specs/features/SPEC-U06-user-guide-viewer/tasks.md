@@ -53,7 +53,7 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Test trước:** TC-UNIT-GUIDE-004, TC-PERF-GUIDE-002
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #439)
 
 ## T-U06-05 — `GuideDrawer` + `GuidePage` + `guideNav` (mở anchor, F1, lịch sử, fallback vi, nhãn "Chưa dịch", bố cục, đóng/focus)
 - **Refs:** REQ-U06-04, REQ-U06-05, REQ-U06-06, REQ-U06-11, REQ-U06-12, REQ-U06-24, REQ-U06-25, AC-U06-03, AC-U06-04, AC-U06-08, AC-U06-14, AC-U06-15

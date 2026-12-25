@@ -9,6 +9,7 @@ use tauri_plugin_dialog::DialogExt;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::guard::{ipc_guard, ipc_guard_with_request};
 use crate::ipc::jobs::{JobId, JobKind, JobRegistry};
+use crate::library::undo::LibUndoResult;
 use crate::library::{
     FolderNode, ImagePage, ImageSummary, LibFilter, LibSort, Library, OpenedPath, PickedFolder,
     RefreshCounts,
@@ -144,4 +145,22 @@ pub async fn lib_refresh(
         blocking(move || library.refresh(&folder_id))
     })
     .await
+}
+
+/// Reverts the latest library operation of this session.
+///
+/// # Errors
+/// As for [`Library::undo`].
+#[tauri::command]
+pub async fn lib_undo(library: State<'_, Library>) -> Result<LibUndoResult, IpcError> {
+    let library = library.inner().clone();
+    ipc_guard("lib_undo", || blocking(move || library.undo())).await
+}
+
+/// # Errors
+/// As for [`Library::redo`].
+#[tauri::command]
+pub async fn lib_redo(library: State<'_, Library>) -> Result<LibUndoResult, IpcError> {
+    let library = library.inner().clone();
+    ipc_guard("lib_redo", || blocking(move || library.redo())).await
 }
