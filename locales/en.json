@@ -2210,6 +2210,38 @@
         "shift": "Only while holding Shift",
         "off": "Off"
       },
+      "performance": {
+        "preview_quality": {
+          "label": "Preview quality",
+          "tooltip_short": "Choose the sharpness of the editing preview.",
+          "tooltip_long": "Controls the on-screen preview resolution while editing. When to use: Pick Low or Medium on slower hardware or if sliders stutter. Typical values: Auto. Watch out: Does not affect exported image quality.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "threads": {
+          "label": "CPU threads",
+          "tooltip_short": "Number of CPU threads for image processing (0 = auto, 1–64).",
+          "tooltip_long": "Limits how many CPU threads the app uses for RAW decoding and background work. When to use: Lower it to keep the PC cooler or leave headroom for other apps. Typical values: 0 (automatic). Watch out: Applies immediately without restart.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "max_sessions": {
+          "label": "Simultaneous open photos",
+          "tooltip_short": "Number of photos kept resident in memory for fast switching (1–3).",
+          "tooltip_long": "Controls how many photos stay loaded in RAM/VRAM for instant switching. When to use: Lower to 1 on systems with limited RAM/VRAM. Typical values: 3 (systems under 12 GB RAM are effectively limited to 1). Watch out: Applies immediately.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        }
+      },
+      "preview_quality_option": {
+        "auto": "Auto",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "performance_hint": {
+        "memory_usage": "In use: {ramUsedMb} MB RAM, {vramUsedMb} MB VRAM (system has {ramTotalGb} GB RAM, {cpuCores} CPU threads).",
+        "memory_usage_no_info": "In use: {ramUsedMb} MB RAM, {vramUsedMb} MB VRAM.",
+        "threads_auto": "0 = automatic based on system CPU threads.",
+        "low_ram_limit": "Systems with under 12 GB RAM are effectively limited to 1 open photo at a time."
+      },
       "gpu": "Use GPU",
       "telemetry": "Send anonymous usage data",
       "crash_report": "Send crash reports",
