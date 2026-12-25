@@ -7,9 +7,11 @@
   import { locale, setLocale, t, tTool } from "../i18n";
   import { commands, type PanelsSettings_Serialize } from "../ipc/bindings";
   import { unwrap } from "../ipc/client";
+  import { bootOnboarding, type BannerProps, type OnboardingController, type OnboardingMode, type WizardProps } from "../onboarding";
   import { settings, setSettings } from "../settings/store.svelte";
   import FilmstripSlot from "./FilmstripSlot.svelte";
   import SidePanel from "./SidePanel.svelte";
+  import DialogHost from "./hosts/DialogHost.svelte";
   import ShortcutSheet from "./hosts/ShortcutSheet.svelte";
   import ToastHost from "./hosts/ToastHost.svelte";
   import { watchOpenPaths } from "./openPaths";
@@ -30,7 +32,27 @@
     active = module;
   }
 
-  onMount(() => watchOpenPaths(select));
+  // Lazy onboarding (REQ-U07-01, -02, -25): wizard/banner chunks load only when needed.
+  let onboarding: OnboardingController | undefined;
+  let obMode = $state<OnboardingMode>("idle");
+  let ObWizard = $state.raw<Component<WizardProps> | null>(null);
+  let ObBanner = $state.raw<Component<BannerProps> | null>(null);
+  let obState = $state.raw<OnboardingController["state"]>(null);
+  function syncOnboarding() {
+    if (!onboarding) return;
+    obMode = onboarding.mode;
+    ObWizard = onboarding.Wizard;
+    ObBanner = onboarding.Banner;
+    obState = onboarding.state;
+  }
+
+  onMount(() => {
+    onboarding = bootOnboarding({ onChange: syncOnboarding });
+    return watchOpenPaths((target) => {
+      select(target);
+      void onboarding?.onOpenPaths();
+    });
+  });
 
   // shortcut: exports the open images; use the library selection once it exists (SPEC-U02).
   let exporting = $state.raw<string[] | null>(null);
@@ -194,6 +216,19 @@
   <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}></footer>
 </div>
 <ToastHost />
+<DialogHost />
+{#if obMode === "banner" && ObBanner}
+  <ObBanner onopen={() => void onboarding?.openWizard()} ondismiss={() => onboarding?.dismissBanner()} />
+{/if}
+{#if obMode === "wizard" && ObWizard && obState}
+  <ObWizard
+    initial={obState}
+    onfinish={(next) => {
+      onboarding?.finish(next);
+      select("library");
+    }}
+  />
+{/if}
 {#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
 {#if exporting}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}

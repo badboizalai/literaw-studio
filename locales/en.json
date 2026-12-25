@@ -2403,7 +2403,78 @@
       "gpu_check": "GPU check",
       "gpu_ok": "GPU ready. The app will run fast.",
       "tour_start": "Try it with a sample photo",
-      "tour_skip": "Maybe later"
+      "tour_skip": "Maybe later",
+      "step_progress": "Step {n}/{total}",
+      "lang_os_hint": "Matches your system language",
+      "genre_max": "You can choose up to 3 genres.",
+      "genre_hint": "Pick up to 3 genres so we can suggest matching presets (optional).",
+      "gpu_running": "Checking your graphics hardware…",
+      "gpu_slow": "Your computer can run LiteRAW Studio, just a little slower on high-resolution photos.",
+      "gpu_cpu": "No compatible GPU detected — the app will run on CPU and may be slower.",
+      "gpu_unknown": "Could not determine GPU status — you can recheck later in Settings.",
+      "gpu_advice_driver": "Update your graphics driver to the latest version.",
+      "gpu_advice_power": "On a laptop, plug in power and choose the discrete GPU for this app.",
+      "ai_directml": "GPU AI acceleration (DirectML) is ready.",
+      "ai_cpu": "AI features will run on CPU.",
+      "level_question": "How familiar are you with photo editing?",
+      "level_suggested": "Suggested",
+      "done_title": "All set! You are ready to edit.",
+      "skip_confirm": "Skip the remaining steps and use defaults? You can reopen setup anytime from the Help menu.",
+      "quick_setup_banner": "Quick setup (1 min)",
+      "lang_vi": {
+        "label": "Tiếng Việt",
+        "tooltip_short": "Display the entire interface and guide in Vietnamese.",
+        "tooltip_long": "Immediately switch the interface, tooltips, and user guide to Vietnamese without restarting. When to use: Default for Vietnamese speakers. Typical value: Vietnamese. Note: You can switch anytime from the top bar.",
+        "guide_anchor": "01-bat-dau-nhanh#doi-ngon-ngu"
+      },
+      "lang_en": {
+        "label": "English",
+        "tooltip_short": "Display the entire interface and guide in English.",
+        "tooltip_long": "Immediately switch the interface, tooltips, and user guide to English without restarting. When to use: If you prefer English photography terms. Typical value: English. Note: Does not affect your photos or edits.",
+        "guide_anchor": "01-bat-dau-nhanh#doi-ngon-ngu"
+      },
+      "genre_card": {
+        "label": "Select shooting genre",
+        "tooltip_short": "Pick up to 3 genres you shoot often for tailored preset suggestions.",
+        "tooltip_long": "Prioritizes context profiles and presets suited to the genres you shoot most. When to use: During first-run setup. Typical value: Pick 1–3 genres or skip if you shoot a bit of everything. Note: No presets are hidden or restricted.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "gpu_recheck": {
+        "label": "Recheck GPU",
+        "tooltip_short": "Run the quick graphics performance check again.",
+        "tooltip_long": "Runs 3 short compute passes on your GPU to measure editing responsiveness. When to use: After plugging in a laptop or updating graphics drivers. Typical value: Click whenever you want to retest. Note: Safe for your photos and times out after 5 seconds.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+      },
+      "level_beginner": {
+        "label": "Beginner",
+        "tooltip_short": "Clean One-click mode for fast, great-looking results.",
+        "tooltip_long": "Sets the editor to One-click mode with auto adjustments and curated presets. When to use: If you are new to RAW editing or want quick results. Typical value: Recommended for beginners. Note: You can switch to Basic or Advanced anytime.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "level_hobbyist": {
+        "label": "Photo enthusiast",
+        "tooltip_short": "Balanced Basic mode with the everyday sliders you expect.",
+        "tooltip_long": "Sets the editor to Basic mode with Exposure, White Balance, Tone, Color, and Presets. When to use: If you already enjoy editing photos. Typical value: Default for most photographers. Note: Advanced tools stay one click away.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "level_pro": {
+        "label": "Professional",
+        "tooltip_short": "Full Advanced mode with every tool unlocked from the start.",
+        "tooltip_long": "Sets the editor to Advanced mode including curves, masking, point color, and optics. When to use: If you are used to Lightroom/Camera Raw or commercial workflows. Typical value: Best for pros. Note: You can switch back to Basic anytime.",
+        "guide_anchor": "03-chinh-sua-co-ban#che-do-su-dung"
+      },
+      "next": {
+        "label": "Next",
+        "tooltip_short": "Confirm the current choice and move to the next step.",
+        "tooltip_long": "Keeps your selection on this step and advances the setup wizard. When to use: When ready to proceed or accept the default. Typical value: Press Enter for quick navigation. Note: You can go back before finishing.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "skip_setup": {
+        "label": "Skip setup",
+        "tooltip_short": "Close setup and apply defaults for the remaining steps.",
+        "tooltip_long": "Keeps steps you already confirmed, applies defaults to the rest, and opens the Library. When to use: When you want to start editing right away. Typical value: Press Esc or click here. Note: You can reopen setup anytime from Help.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      }
     },
     "genre": {
       "portrait": "Portrait",
