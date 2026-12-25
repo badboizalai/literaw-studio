@@ -331,6 +331,70 @@
     },
     {
       "args": [
+        "presetId"
+      ],
+      "name": "preset_delete",
+      "returns": true
+    },
+    {
+      "args": [
+        "presetId",
+        "favorite"
+      ],
+      "name": "preset_favorite",
+      "returns": true
+    },
+    {
+      "args": [
+        "presetId"
+      ],
+      "name": "preset_get",
+      "returns": true
+    },
+    {
+      "args": [
+        "path"
+      ],
+      "name": "preset_import_file",
+      "returns": true
+    },
+    {
+      "args": [
+        "source",
+        "folder",
+        "tag",
+        "context",
+        "text",
+        "favoritesOnly"
+      ],
+      "name": "preset_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "presetId",
+        "folder"
+      ],
+      "name": "preset_move",
+      "returns": true
+    },
+    {
+      "args": [
+        "presetId",
+        "name"
+      ],
+      "name": "preset_rename",
+      "returns": true
+    },
+    {
+      "args": [
+        "presetIds"
+      ],
+      "name": "preset_reorder",
+      "returns": true
+    },
+    {
+      "args": [
         "sessionId",
         "groupMode"
       ],

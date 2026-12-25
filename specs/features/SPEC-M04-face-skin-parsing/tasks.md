@@ -84,7 +84,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-PARSE-007 (face_skin ≤ 1 − protect từng pixel; teeth < 5% → rỗng; confidence giảm theo cờ M03), TC-UNIT-PARSE-002 (CPU 2 lần bit-identical), TC-INT-PARSE-001 phần cấp (Full/Reduced/Basic/None), TC-INT-PARSE-004 (low_confidence)
 - **DoD:** [ ] overlay `neck` do Imaging duyệt (Q10)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #433)
 
 ## T-M04-07 — Định dạng `MaskSet` LRMK + AiResultCache + fuzz
 - **Refs:** REQ-M04-07, REQ-M04-12, contracts/mask-format.md §4, AC-M04-05

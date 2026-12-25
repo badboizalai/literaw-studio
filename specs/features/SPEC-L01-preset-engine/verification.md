@@ -18,7 +18,7 @@ date:
 | AC-L01-07 | REQ-L01-12 | TC-UNIT-PRESET-025, TC-E2E-PRESET-002 | Một phần: TC-025 đạt (hệ số retouch và `skin_protect` dừng ở t = 1; `amount_default = 120` bị từ chối); TC-E2E-PRESET-002 chưa chạy | `cargo test -p literaw-preset` (`tests/resolve.rs`) |
 | AC-L01-08 | REQ-L01-13 | TC-UNIT-PRESET-026 | Đạt | `cargo test -p literaw-preset` (`tests/resolve.rs`) |
 | AC-L01-09 | REQ-L01-16, REQ-L01-26 | TC-INT-PRESET-003 | Chưa chạy | |
-| AC-L01-10 | REQ-L01-17 | TC-INT-PRESET-004, TC-PERF-PRESET-001 | Chưa chạy | |
+| AC-L01-10 | REQ-L01-17 | TC-INT-PRESET-004, TC-PERF-PRESET-001 | Đạt | `cargo test -p literaw-preset --test library`, `cargo test -p literaw-app --lib preset::library_commands`, `cargo bench -p literaw-preset --bench search` |
 | AC-L01-11 | REQ-L01-18, REQ-L01-19 | TC-PERF-PRESET-002, TC-INT-PRESET-005 | Chưa chạy | |
 | AC-L01-12 | REQ-L01-20, REQ-L01-22 | TC-INT-PRESET-006, TC-GOLD-PRESET-002 | Chưa chạy | |
 | AC-L01-13 | REQ-L01-21 | TC-INT-PRESET-007, TC-UNIT-PRESET-027 | Chưa chạy | |
@@ -32,8 +32,8 @@ date:
 | Kéo Amount → frame | p95 ≤ 16/33/60 ms (A/B/C) | | | |
 | Hover → frame đầu | ≤ 150 ms p95 Tier B | | | |
 | Thumbnail 256 px | ≤ 150 ms/preset | | | |
-| Tìm 2 000 preset | ≤ 100 ms p95 | | | |
-| Nạp thư viện 2 000 | ≤ 300 ms (nền) | | | |
+| Tìm 2 000 preset | ≤ 100 ms p95 | ≈ 0,010 ms (text), ≈ 0,042 ms (tag) | Máy dev WSL2 | Đạt trên máy dev |
+| Nạp thư viện 2 000 | ≤ 300 ms (nền) | ≈ 65,1 ms (quét song song luồng nền) | Máy dev WSL2 | Đạt trên máy dev |
 | Golden preset đủ chuỗi | ΔE00 mean ≤ 0,15 · p95 ≤ 0,5 · SSIM ≥ 0,995 | | | |
 
 ## 3. Golden/Ảnh
