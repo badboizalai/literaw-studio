@@ -1,0 +1,72 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "avoid_context": [
+    "avoid_01",
+    "avoid_02",
+    "avoid_03",
+    "avoid_04",
+    "avoid_05",
+    "avoid_06",
+    "avoid_07",
+    "avoid_08",
+    "avoid_09",
+    "avoid_10",
+    "avoid_11",
+    "avoid_12",
+    "avoid_13",
+    "avoid_14",
+    "avoid_15"
+  ],
+  "category": "traditional",
+  "context": [
+    "ctx_01",
+    "ctx_02",
+    "ctx_03",
+    "ctx_04",
+    "ctx_05",
+    "ctx_06",
+    "ctx_07",
+    "ctx_08",
+    "ctx_09",
+    "ctx_10",
+    "ctx_11",
+    "ctx_12",
+    "ctx_13",
+    "ctx_14",
+    "ctx_15"
+  ],
+  "groups": [
+    "tone"
+  ],
+  "id": "v39_max_tags_and_context",
+  "name": {
+    "vi": "Preset v39_max_tags_and_context"
+  },
+  "params": {
+    "exposure": {
+      "ev": 0.1
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "tags": [
+    "tag_01",
+    "tag_02",
+    "tag_03",
+    "tag_04",
+    "tag_05",
+    "tag_06",
+    "tag_07",
+    "tag_08",
+    "tag_09",
+    "tag_10",
+    "tag_11",
+    "tag_12",
+    "tag_13",
+    "tag_14",
+    "tag_15",
+    "tag_16"
+  ],
+  "version": "1.0.0"
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "tone"
+  ],
+  "id": "v31_contains_never_path",
+  "name": {
+    "vi": "Preset v31_contains_never_path"
+  },
+  "params": {
+    "geometry": {
+      "crop": {
+        "x": 0.1,
+        "y": 0.1
+      }
+    },
+    "masks": [
+      {
+        "id": "m1",
+        "type": "brush"
+      }
+    ],
+    "tone": {
+      "shadows": 15
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

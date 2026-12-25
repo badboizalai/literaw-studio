@@ -1,0 +1,45 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "category": "street",
+  "groups": [
+    "tone",
+    "color"
+  ],
+  "id": "v36_provenance_research_full",
+  "name": {
+    "vi": "Preset v36_provenance_research_full"
+  },
+  "params": {
+    "hsl": {
+      "yellow": {
+        "s": -15
+      }
+    },
+    "tone": {
+      "contrast": -10
+    }
+  },
+  "params_schema_version": 2,
+  "provenance": {
+    "bap_report": "bap-2026-12-01",
+    "collected": "2026-12-01",
+    "confidence": "high",
+    "curator": "trend_team",
+    "derived_from": "vn-street-01",
+    "dropped_fields": [
+      "effects.date_stamp"
+    ],
+    "experimental": false,
+    "source": "research",
+    "unsourced_fields": [
+      "effects.grain.roughness"
+    ],
+    "urls": [
+      "https://example.org/preset-notes"
+    ],
+    "verified_from_source": true
+  },
+  "schema_version": 1,
+  "version": "1.0.0"
+}

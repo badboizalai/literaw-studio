@@ -1,0 +1,842 @@
+{
+  "counts": {
+    "invalid": 60,
+    "valid": 40
+  },
+  "hash_algorithm": "sha256",
+  "invalid": [
+    {
+      "bytes": 0,
+      "expected_pointer": "",
+      "expected_reason": "invalid_json",
+      "path": "invalid/i01_empty_file.literaw-preset.json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 8,
+      "expected_pointer": "",
+      "expected_reason": "invalid_json",
+      "path": "invalid/i02_whitespace_only.literaw-preset.json",
+      "sha256": "4a5bb29047969e4e5925147f460efeaf73875edd0100aa5b9adc395ebd2e750d"
+    },
+    {
+      "bytes": 34,
+      "expected_pointer": "",
+      "expected_reason": "invalid_json",
+      "path": "invalid/i03_truncated_object.literaw-preset.json",
+      "sha256": "15c534f392c471ca7589f1a301ae9f4c22d1c2607de27120dbaf847079b326e7"
+    },
+    {
+      "bytes": 54,
+      "expected_pointer": "",
+      "expected_reason": "invalid_json",
+      "path": "invalid/i04_trailing_comma.literaw-preset.json",
+      "sha256": "8964bc85a7bef75a6e3b42e9685e5e87dc26ed374c0cbdfc0b9123a5a7496851"
+    },
+    {
+      "bytes": 38,
+      "expected_pointer": "",
+      "expected_reason": "invalid_json",
+      "path": "invalid/i05_single_quotes.literaw-preset.json",
+      "sha256": "cbca4eaa0bf27a1db6d9affd0f80a514b3e42175fac80e7c935bba7fe71bbd7f"
+    },
+    {
+      "bytes": 332,
+      "expected_pointer": "",
+      "expected_reason": "invalid_json",
+      "path": "invalid/i06_trailing_garbage.literaw-preset.json",
+      "sha256": "9a1e2a760d6ebcdacb2635acd3f9be7f9fd93a96ccfbee0b96656824ae0857e4"
+    },
+    {
+      "bytes": 24,
+      "expected_pointer": "",
+      "expected_reason": "invalid_utf8",
+      "path": "invalid/i07_invalid_utf8_bytes.literaw-preset.json",
+      "sha256": "17b5772a1ebc10fe7e6cc9e3efb010dc3306260a7eb1ba4bfef14c08483aba18"
+    },
+    {
+      "bytes": 3,
+      "expected_pointer": "",
+      "expected_reason": "invalid_type",
+      "path": "invalid/i08_root_array.literaw-preset.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "bytes": 5,
+      "expected_pointer": "",
+      "expected_reason": "invalid_type",
+      "path": "invalid/i09_root_null.literaw-preset.json",
+      "sha256": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+    },
+    {
+      "bytes": 3,
+      "expected_pointer": "",
+      "expected_reason": "invalid_type",
+      "path": "invalid/i10_root_number.literaw-preset.json",
+      "sha256": "084c799cd551dd1d8d5c5f9a5d593b2e931f5e36122ee5c793c1d08a19839cc0"
+    },
+    {
+      "bytes": 298,
+      "expected_pointer": "/schema_version",
+      "expected_reason": "missing_field",
+      "path": "invalid/i11_missing_schema_version.literaw-preset.json",
+      "sha256": "3a9e74dc848faf9ac077f1cbb41323bd631952a9f647a149bde32583769ae327"
+    },
+    {
+      "bytes": 297,
+      "expected_pointer": "/id",
+      "expected_reason": "missing_field",
+      "path": "invalid/i12_missing_id.literaw-preset.json",
+      "sha256": "aeda423d280c418c5f04d183855053bcd10ec177e3c7d073b0f401a7afbc2f24"
+    },
+    {
+      "bytes": 299,
+      "expected_pointer": "/version",
+      "expected_reason": "missing_field",
+      "path": "invalid/i13_missing_version.literaw-preset.json",
+      "sha256": "d74de88cb173ebf7e2a572eb3db944319dd96967168b14b5d1776c21ba4d843b"
+    },
+    {
+      "bytes": 272,
+      "expected_pointer": "/name",
+      "expected_reason": "missing_field",
+      "path": "invalid/i14_missing_name.literaw-preset.json",
+      "sha256": "1ff9a75550313b9b30014c9b6fc2df30d9d659cb6c982b85fe7b9ba9118c5d3b"
+    },
+    {
+      "bytes": 297,
+      "expected_pointer": "/amount_default",
+      "expected_reason": "missing_field",
+      "path": "invalid/i15_missing_amount_default.literaw-preset.json",
+      "sha256": "6fedc35a020cf5cdb7ecfc740e7cfb21e9451e3fa70287fc8c7fcf4197854ab2"
+    },
+    {
+      "bytes": 291,
+      "expected_pointer": "/groups",
+      "expected_reason": "missing_field",
+      "path": "invalid/i16_missing_groups.literaw-preset.json",
+      "sha256": "1a1bf79c057cc75549f00e21077a4b79564d567e028e14714dc8bf25d919a260"
+    },
+    {
+      "bytes": 291,
+      "expected_pointer": "/params_schema_version",
+      "expected_reason": "missing_field",
+      "path": "invalid/i17_missing_params_schema_version.literaw-preset.json",
+      "sha256": "4b13f6255429de50d27cca5db9c773181defbd3cdc6b115754866fda531e740c"
+    },
+    {
+      "bytes": 262,
+      "expected_pointer": "/params",
+      "expected_reason": "missing_field",
+      "path": "invalid/i18_missing_params.literaw-preset.json",
+      "sha256": "e17a913d8178e83f3019c0d10fb354e429ee710186cbf9561d1c838800d812a3"
+    },
+    {
+      "bytes": 3,
+      "expected_pointer": "",
+      "expected_reason": "missing_field",
+      "path": "invalid/i19_empty_object.literaw-preset.json",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "bytes": 280,
+      "expected_pointer": "/params",
+      "expected_reason": "invalid_type",
+      "path": "invalid/i20_null_required_params.literaw-preset.json",
+      "sha256": "b481d763edb852536614cc8daa78c50ad09c0e4c2a2caeafba7850f33aed8a2b"
+    },
+    {
+      "bytes": 309,
+      "expected_pointer": "/id",
+      "expected_reason": "invalid_id",
+      "path": "invalid/i21_id_empty.literaw-preset.json",
+      "sha256": "af449a884c22bb7aeaed5a99a6015ae98de2a7891216b6eef36ce43885b3f403"
+    },
+    {
+      "bytes": 314,
+      "expected_pointer": "/id",
+      "expected_reason": "invalid_id",
+      "path": "invalid/i22_id_uppercase.literaw-preset.json",
+      "sha256": "bdbadae983eae47f8c5a8d141cfcac574b05e38f8f1d27af60f8e9b8b7ea595a"
+    },
+    {
+      "bytes": 315,
+      "expected_pointer": "/id",
+      "expected_reason": "invalid_id",
+      "path": "invalid/i23_id_spaces.literaw-preset.json",
+      "sha256": "91b965471864c870ea874aafc75e21ab66f42762a037582fbce934838734a748"
+    },
+    {
+      "bytes": 315,
+      "expected_pointer": "/id",
+      "expected_reason": "invalid_id",
+      "path": "invalid/i24_id_hyphen.literaw-preset.json",
+      "sha256": "3277d0ffef91351949c84360c12f0c06986a00c4d674535fc55704926fb9ece3"
+    },
+    {
+      "bytes": 374,
+      "expected_pointer": "/id",
+      "expected_reason": "invalid_id",
+      "path": "invalid/i25_id_too_long_65.literaw-preset.json",
+      "sha256": "9bc9e003ebd9530dbe1da485e2049ac2382470f5a054cbd4ceede882c72d9cd8"
+    },
+    {
+      "bytes": 316,
+      "expected_pointer": "/id",
+      "expected_reason": "invalid_id",
+      "path": "invalid/i26_id_path_traversal.literaw-preset.json",
+      "sha256": "f9118efeffddb3295ed23baec1d0c034db50a2c7ab1d8108afe784ba0fbed43a"
+    },
+    {
+      "bytes": 319,
+      "expected_pointer": "/version",
+      "expected_reason": "invalid_version",
+      "path": "invalid/i27_version_two_parts.literaw-preset.json",
+      "sha256": "07bc7231b92256c60c551d1885c0d01fc1176ed9a9182a87bb5dda6baa03e194"
+    },
+    {
+      "bytes": 327,
+      "expected_pointer": "/version",
+      "expected_reason": "invalid_version",
+      "path": "invalid/i28_version_prerelease.literaw-preset.json",
+      "sha256": "86b6f8e58e18d9a2f255d0b43d3716ee87eabbe71fc93aa6c2ca1ac3e3c44ae6"
+    },
+    {
+      "bytes": 321,
+      "expected_pointer": "/schema_version",
+      "expected_reason": "unsupported_schema_version",
+      "path": "invalid/i29_schema_version_0.literaw-preset.json",
+      "sha256": "ee11e9add64e518ea6bd3b44502023c11d8c05d49dd153cc190367f3f3606ae8"
+    },
+    {
+      "bytes": 321,
+      "expected_pointer": "/schema_version",
+      "expected_reason": "unsupported_schema_version",
+      "path": "invalid/i30_schema_version_2.literaw-preset.json",
+      "sha256": "ce7373a6cdade42e39d70a5ef7e2e3bc12ba7d042897da25a72bf7e8fc096433"
+    },
+    {
+      "bytes": 321,
+      "expected_pointer": "/params_schema_version",
+      "expected_reason": "unsupported_params_schema_version",
+      "path": "invalid/i31_params_schema_version_0.literaw-preset.json",
+      "sha256": "0f7ecf20dbe00fc4f9c45eec2abf344a898ff3eede9580e895a85f7003e47f7e"
+    },
+    {
+      "bytes": 321,
+      "expected_pointer": "/params_schema_version",
+      "expected_reason": "unsupported_params_schema_version",
+      "path": "invalid/i32_params_schema_version_1.literaw-preset.json",
+      "sha256": "b4389ada707da06644b7c6a2dacbf42d8e824db9a370a90878617f150dedf319"
+    },
+    {
+      "bytes": 322,
+      "expected_pointer": "/params_schema_version",
+      "expected_reason": "unsupported_params_schema_version",
+      "path": "invalid/i33_params_schema_version_negative.literaw-preset.json",
+      "sha256": "96bc5beb0b233f96dca609ea84a4027715b43595b10de8bb0ad7a1f38047c85f"
+    },
+    {
+      "bytes": 322,
+      "expected_pointer": "/amount_default",
+      "expected_reason": "out_of_range",
+      "path": "invalid/i34_amount_default_101.literaw-preset.json",
+      "sha256": "244c18e434f671934b09be5d848de130cdac4f2a3d784d05a14e6163e2d24921"
+    },
+    {
+      "bytes": 321,
+      "expected_pointer": "/amount_default",
+      "expected_reason": "out_of_range",
+      "path": "invalid/i35_amount_default_negative.literaw-preset.json",
+      "sha256": "68390f504fc064c92121d6957080db854a1b0b662331e6b26c7fc12fd2421f02"
+    },
+    {
+      "bytes": 307,
+      "expected_pointer": "/groups",
+      "expected_reason": "invalid_groups",
+      "path": "invalid/i36_groups_empty.literaw-preset.json",
+      "sha256": "76cdc1ef725be4d0221d86c645622f644b82e7c537df2ed2b5cf9edc6c407dd5"
+    },
+    {
+      "bytes": 330,
+      "expected_pointer": "/groups/0",
+      "expected_reason": "invalid_groups",
+      "path": "invalid/i37_groups_unknown_variant.literaw-preset.json",
+      "sha256": "fb6a99775123a181dc12e2611353a47bb1c2a8cea1262901f36912354a5a0feb"
+    },
+    {
+      "bytes": 333,
+      "expected_pointer": "/groups",
+      "expected_reason": "duplicate_groups",
+      "path": "invalid/i38_groups_duplicate.literaw-preset.json",
+      "sha256": "c0ef220dd1a2e988aea8800c83e5dc860e27083daee03e472cd438e9bd9bc147"
+    },
+    {
+      "bytes": 302,
+      "expected_pointer": "/name/vi",
+      "expected_reason": "invalid_name",
+      "path": "invalid/i39_name_empty_vi.literaw-preset.json",
+      "sha256": "b80ca4b54e7ee5275ac77816e3f1777476b8340e91797582ec98573d18ab43c6"
+    },
+    {
+      "bytes": 318,
+      "expected_pointer": "/name",
+      "expected_reason": "invalid_name",
+      "path": "invalid/i40_name_unknown_field.literaw-preset.json",
+      "sha256": "43f2098ed03521a557d601c515146ebca69d3bdeb218193375477f87e2c17bba"
+    },
+    {
+      "bytes": 383,
+      "expected_pointer": "/name/vi",
+      "expected_reason": "invalid_name",
+      "path": "invalid/i41_name_too_long_81.literaw-preset.json",
+      "sha256": "f847ccda16703a4564b38edcbe177f66c41264df8a14dc1c35ed24c0c6830328"
+    },
+    {
+      "bytes": 309,
+      "expected_pointer": "/name/key",
+      "expected_reason": "invalid_name",
+      "path": "invalid/i42_name_bad_key_pattern.literaw-preset.json",
+      "sha256": "c7203adfed23cafe4a57bb771587e700f8e9258631e1bed4cb551f210cc83a6f"
+    },
+    {
+      "bytes": 344,
+      "expected_pointer": "/skin_protect",
+      "expected_reason": "out_of_range",
+      "path": "invalid/i43_skin_protect_101.literaw-preset.json",
+      "sha256": "79cf9348f974fa23d9011213a086df77331e995a6a525e21b830b675ecfb5ad1"
+    },
+    {
+      "bytes": 345,
+      "expected_pointer": "/skin_protect",
+      "expected_reason": "invalid_type",
+      "path": "invalid/i44_skin_protect_null.literaw-preset.json",
+      "sha256": "087b16e083f816a517d12beb2098cdb55a15acad60a8168918517face49c9863"
+    },
+    {
+      "bytes": 363,
+      "expected_pointer": "/retouch_recipe/level",
+      "expected_reason": "out_of_range",
+      "path": "invalid/i45_retouch_level_4.literaw-preset.json",
+      "sha256": "b1090d1b6e9561b6ab066561828d0e81cae8aa4a231d73d1dd901233b02a3886"
+    },
+    {
+      "bytes": 388,
+      "expected_pointer": "/retouch_recipe/skin_tone",
+      "expected_reason": "invalid_enum",
+      "path": "invalid/i46_retouch_bad_skin_tone.literaw-preset.json",
+      "sha256": "643987e8acba24360de17a154a6a09c31cb370b450ce669b012806235cb91901"
+    },
+    {
+      "bytes": 442,
+      "expected_pointer": "/assets/lut/sha256",
+      "expected_reason": "invalid_sha256",
+      "path": "invalid/i47_assets_bad_sha256.literaw-preset.json",
+      "sha256": "066608421c95f27589766d708636179c0759bc60f86b814c25f1d95d132a52f8"
+    },
+    {
+      "bytes": 530,
+      "expected_pointer": "/assets/lut/input_space",
+      "expected_reason": "invalid_enum",
+      "path": "invalid/i48_assets_bad_input_space.literaw-preset.json",
+      "sha256": "d4bd6f031e36df397dfa76106243d3e90d55b58100631ce96596fb84e136efe0"
+    },
+    {
+      "bytes": 344,
+      "expected_pointer": "/category",
+      "expected_reason": "invalid_enum",
+      "path": "invalid/i49_category_unknown.literaw-preset.json",
+      "sha256": "36bf53c01b49821959d0fc8ba2cc1e308352455df7b0e5ab319c83d2d8c14f39"
+    },
+    {
+      "bytes": 514,
+      "expected_pointer": "/tags",
+      "expected_reason": "too_many_items",
+      "path": "invalid/i50_tags_too_many_17.literaw-preset.json",
+      "sha256": "f96f5568e6e453570bc1a05536f08eeb40088ccba37d7c204c92c897549116a8"
+    },
+    {
+      "bytes": 278,
+      "expected_pointer": "/params",
+      "expected_reason": "invalid_type",
+      "path": "invalid/i51_params_array.literaw-preset.json",
+      "sha256": "f70172eaf4687c16bad852581a6c4f100dfa22c430cb3ec4d3cb79ac1967edd2"
+    },
+    {
+      "bytes": 323,
+      "expected_pointer": "/params/exposure/ev",
+      "expected_reason": "invalid_param_type",
+      "path": "invalid/i52_params_nan_string.literaw-preset.json",
+      "sha256": "4d641c3e66eb5f6ff213c70f4d131f7c28e5ad80cf01de6563366b851ab2f104"
+    },
+    {
+      "bytes": 330,
+      "expected_pointer": "/params/tone/contrast",
+      "expected_reason": "invalid_param_type",
+      "path": "invalid/i53_params_inf_string.literaw-preset.json",
+      "sha256": "be0d186d328c3f327cddca2f881896d2fdb82dd4289893011bae00219b011d85"
+    },
+    {
+      "bytes": 323,
+      "expected_pointer": "/params/tone/shadows",
+      "expected_reason": "invalid_param_type",
+      "path": "invalid/i54_params_wrong_type_bool.literaw-preset.json",
+      "sha256": "fef8d1cf8c7f72cc71b05c7402002dee4fb6138c41da9c98403e7331d81b7a7c"
+    },
+    {
+      "bytes": 318,
+      "expected_pointer": "/params/wb",
+      "expected_reason": "invalid_wb_overlay",
+      "path": "invalid/i55_wb_typo_field.literaw-preset.json",
+      "sha256": "c584c04169326c95e89f4fa5dc030cac7cd619be54b9e0b470c49d472d4b0f1f"
+    },
+    {
+      "bytes": 313,
+      "expected_pointer": "/$schema",
+      "expected_reason": "invalid_schema_url",
+      "path": "invalid/i56_schema_url_wrong.literaw-preset.json",
+      "sha256": "8240f08ce582b271cc62473ab024e4b2bd9e98d00fa000885edbb4788b781839"
+    },
+    {
+      "bytes": 604,
+      "expected_pointer": "/params",
+      "expected_reason": "max_depth_exceeded",
+      "path": "invalid/i57_depth_64_nested.literaw-preset.json",
+      "sha256": "77e9973eb891abf18adb840c23066af08b4ed028ab2b4c23c300245c0dc29ab3"
+    },
+    {
+      "bytes": 64113,
+      "expected_pointer": "/params",
+      "expected_reason": "max_leaves_exceeded",
+      "path": "invalid/i58_too_many_leaves_5000.literaw-preset.json",
+      "sha256": "71522522dc4f6df57f68e03f3a9bf9fe4de8100fb5b9f5d8325ec3c41307cf1f"
+    },
+    {
+      "bytes": 5242880,
+      "expected_pointer": "",
+      "expected_reason": "max_bytes_exceeded",
+      "path": "invalid/i59_oversize_5mib.literaw-preset.json",
+      "sha256": "9456a3aa3c9602318a742ece39818c0413d6b7f9821480d489ace74434e7bde3"
+    },
+    {
+      "bytes": 360,
+      "expected_pointer": "/params/deep_arr",
+      "expected_reason": "max_depth_exceeded",
+      "path": "invalid/i60_deep_array_64.literaw-preset.json",
+      "sha256": "71309e94d960800a2fe2d4ffa6a897ed35e023ad7f8dc0f2921af4e2b3f37bca"
+    }
+  ],
+  "spec": "SPEC-L01",
+  "task": "T-L01-02",
+  "valid": [
+    {
+      "bytes": 260,
+      "notes": "Minimal required fields only; omits optional $schema, description, category, tags, provenance.",
+      "path": "valid/v01_minimal_tone.literaw-preset.json",
+      "sha256": "c9d908f94a83bfd3a0112e3a005f560b4c97ee8905330439a1db2947ba0a9104",
+      "tags": [
+        "minimal",
+        "tone"
+      ]
+    },
+    {
+      "bytes": 1649,
+      "notes": "System preset using i18n key name, relative WB, curve, HSL, grading, and skin_protect.",
+      "path": "valid/v02_system_key_name.literaw-preset.json",
+      "sha256": "284ea9b56e7b607f44d55236fd7a1d4f245d336b3b2a882563dc0cbaeb3ee8bd",
+      "tags": [
+        "system",
+        "wb_relative",
+        "skin_protect",
+        "curve",
+        "grading"
+      ]
+    },
+    {
+      "bytes": 636,
+      "notes": "User preset with vi+en text name and description.",
+      "path": "valid/v03_user_bilingual_name.literaw-preset.json",
+      "sha256": "e67f27fb609c4c41f1497a1cfe90256b0f865f5a8b0c921246e0167633756582",
+      "tags": [
+        "user",
+        "bilingual"
+      ]
+    },
+    {
+      "bytes": 1476,
+      "notes": "Covers every leaf of the tone group.",
+      "path": "valid/v04_tone_full.literaw-preset.json",
+      "sha256": "bffc90c7fb4d767f20e5bc3d1fea841c1999539e39ff5f1a1b7c0fc9d1417e9e",
+      "tags": [
+        "tone",
+        "curve",
+        "parametric"
+      ]
+    },
+    {
+      "bytes": 1424,
+      "notes": "Covers every leaf of the color group including all 8 HSL bands and 4 grading wheels.",
+      "path": "valid/v05_color_full.literaw-preset.json",
+      "sha256": "cc1f6a217505f2249968590ed7818ef168a2e1ea263531de6212e297338b4857",
+      "tags": [
+        "color",
+        "hsl",
+        "grading",
+        "skin_protect"
+      ]
+    },
+    {
+      "bytes": 615,
+      "notes": "Look group with .cube LUT asset (display_srgb) and skin_protect=60.",
+      "path": "valid/v06_look_lut_cube.literaw-preset.json",
+      "sha256": "1460f1c684401c930e458add8641af70f8854d864f797e3c4c947cf65299a5aa",
+      "tags": [
+        "look",
+        "lut",
+        "skin_protect"
+      ]
+    },
+    {
+      "bytes": 618,
+      "notes": "Look group with film_sim and scene_log_literaw LUT.",
+      "path": "valid/v07_look_film_sim.literaw-preset.json",
+      "sha256": "257340e3210ad38c856d4b300e83552ff06a1fd7ca94422a2872e4c0cb7d90e8",
+      "tags": [
+        "look",
+        "film_sim",
+        "lut"
+      ]
+    },
+    {
+      "bytes": 649,
+      "notes": "Look group with display_rec709_g24 LUT and relative thumbnail path.",
+      "path": "valid/v08_look_rec709_lut.literaw-preset.json",
+      "sha256": "a2b62ed14d0f971729d0a106ae2597a7907e4814f92a93b352c1c68052ad710d",
+      "tags": [
+        "look",
+        "lut",
+        "thumbnail"
+      ]
+    },
+    {
+      "bytes": 507,
+      "notes": "Detail group with classic denoise and sharpening.",
+      "path": "valid/v09_detail_classic.literaw-preset.json",
+      "sha256": "be40ddd24c353cb01cb436e149e5f57038ff20914f9f2a89f4d11901d9550102",
+      "tags": [
+        "detail"
+      ]
+    },
+    {
+      "bytes": 513,
+      "notes": "Detail group with AI denoise mode.",
+      "path": "valid/v10_detail_ai_denoise.literaw-preset.json",
+      "sha256": "4c7e0f03f1d1401694ffcfff4bb3b44d46394570a2f74a7c9b2258b118925a7e",
+      "tags": [
+        "detail",
+        "ai_denoise"
+      ]
+    },
+    {
+      "bytes": 741,
+      "notes": "Covers every leaf of the effects group.",
+      "path": "valid/v11_effects_full.literaw-preset.json",
+      "sha256": "5128410cb91ec9dfa7e1cc635263e64c67f7a89bc27fee757926b16d9b366f80",
+      "tags": [
+        "effects"
+      ]
+    },
+    {
+      "bytes": 400,
+      "notes": "Relative WB (-24 mired, +5 tint) matching AC-L01-08.",
+      "path": "valid/v12_wb_relative_warm.literaw-preset.json",
+      "sha256": "bf3ad33a590c46ffedee413328927988d00c9148d56dc7f44c414b975bf876f9",
+      "tags": [
+        "wb",
+        "wb_relative",
+        "ac_08"
+      ]
+    },
+    {
+      "bytes": 401,
+      "notes": "Relative WB cool shift (+45.5 mired, -12 tint).",
+      "path": "valid/v13_wb_relative_cool.literaw-preset.json",
+      "sha256": "9cb17c4c1b2ec806c206468688695902bc0823148799b3f4b8c83960aff22b6b",
+      "tags": [
+        "wb",
+        "wb_relative"
+      ]
+    },
+    {
+      "bytes": 380,
+      "notes": "Absolute WB with explicit mode=custom.",
+      "path": "valid/v14_wb_absolute_custom.literaw-preset.json",
+      "sha256": "2569bac71b0da46eac9fb26e58014ab6b98f289e739bfce3cc847dcad1595c0d",
+      "tags": [
+        "wb",
+        "wb_absolute"
+      ]
+    },
+    {
+      "bytes": 370,
+      "notes": "Absolute WB without mode field (implies custom per REQ-L01-13).",
+      "path": "valid/v15_wb_absolute_implicit_mode.literaw-preset.json",
+      "sha256": "191d6a72ff035db4e1f6a0bf796b1155c9d3ddda8c10a0108d0490874fb50d87",
+      "tags": [
+        "wb",
+        "wb_absolute"
+      ]
+    },
+    {
+      "bytes": 343,
+      "notes": "Absolute WB setting mode=as_shot.",
+      "path": "valid/v16_wb_absolute_as_shot.literaw-preset.json",
+      "sha256": "b12973e9416fbd3fbb23e7e6b19a189121c2eafbdf0a2f34ae73138d9b185568",
+      "tags": [
+        "wb",
+        "wb_absolute"
+      ]
+    },
+    {
+      "bytes": 334,
+      "notes": "Absolute WB setting mode=auto.",
+      "path": "valid/v17_wb_absolute_auto.literaw-preset.json",
+      "sha256": "1bb1615b8e7a8f387409ad6f243d474d70a8a288d5d8156ce362f01876543c94",
+      "tags": [
+        "wb",
+        "wb_absolute"
+      ]
+    },
+    {
+      "bytes": 486,
+      "notes": "Retouch recipe level=2 with skin_protect=60 for AC-L01-07 no-extrapolation test.",
+      "path": "valid/v18_retouch_recipe_level2.literaw-preset.json",
+      "sha256": "62f1bbffbe68b4283213d7a45c811c72010bf087c5518262d857dd4f796faf65",
+      "tags": [
+        "retouch",
+        "skin_protect",
+        "ac_07"
+      ]
+    },
+    {
+      "bytes": 374,
+      "notes": "Retouch recipe level=0 with keep skin_tone.",
+      "path": "valid/v19_retouch_recipe_level0.literaw-preset.json",
+      "sha256": "677e5a40f1d93b9c8206d605e953922c31acde093147932916347c34883c7312",
+      "tags": [
+        "retouch"
+      ]
+    },
+    {
+      "bytes": 404,
+      "notes": "Retouch recipe level=3 with honey skin_tone.",
+      "path": "valid/v20_retouch_recipe_level3.literaw-preset.json",
+      "sha256": "6fd0c3b546ab96d9f121ba212148ec6adfdc4d8f4bbb199a6abd894c26ca773b",
+      "tags": [
+        "retouch"
+      ]
+    },
+    {
+      "bytes": 395,
+      "notes": "Covers every presettable leaf of the optics group.",
+      "path": "valid/v21_optics_full.literaw-preset.json",
+      "sha256": "b9e87459f05419436fe113fc86ee5e233a3529a055bf211f4e0e27ca188aa055",
+      "tags": [
+        "optics"
+      ]
+    },
+    {
+      "bytes": 374,
+      "notes": "Crop aspect 4:5 for AC-L01-05 fit_crop test.",
+      "path": "valid/v22_crop_aspect_4x5.literaw-preset.json",
+      "sha256": "11f11a3d7390d4c19e125aeed2c9e011087bf6f5124740d36c30a7bac2f142b8",
+      "tags": [
+        "crop_aspect",
+        "ac_05"
+      ]
+    },
+    {
+      "bytes": 377,
+      "notes": "Crop aspect 16:9.",
+      "path": "valid/v23_crop_aspect_16x9.literaw-preset.json",
+      "sha256": "6e1f0b1305fc4abe820030ea5c588d37e5ce0fb2af0e601fadc43ee75eb2d4f6",
+      "tags": [
+        "crop_aspect"
+      ]
+    },
+    {
+      "bytes": 1184,
+      "notes": "Contains all 9 preset groups for partial-apply and opt-in default tests.",
+      "path": "valid/v24_all_groups_combined.literaw-preset.json",
+      "sha256": "e8f47d8bf1981c39bc146ddc5b0260a7d02c7e0cd4dad60473c797c94b7061c5",
+      "tags": [
+        "all_groups",
+        "ac_05"
+      ]
+    },
+    {
+      "bytes": 420,
+      "notes": "AC-L01-02 fixture: explicitly sets tone.shadows=0 and hsl.orange.s=-15; other paths absent.",
+      "path": "valid/v25_sparse_zero_override.literaw-preset.json",
+      "sha256": "1df70316936fc91e96129756b7d9d98f2355ddf2ee9e2513bd28eccbd0c6d17d",
+      "tags": [
+        "sparse",
+        "ac_02"
+      ]
+    },
+    {
+      "bytes": 499,
+      "notes": "Contains unknown root fields that must be preserved in PresetFile.extra.",
+      "path": "valid/v26_unknown_root_fields.literaw-preset.json",
+      "sha256": "f5b36c86a1b0e331cbcefa64c5f2a569975d5e87dd6711b358b6a10632db02ab",
+      "tags": [
+        "extra_fields",
+        "tc_006"
+      ]
+    },
+    {
+      "bytes": 399,
+      "notes": "params_schema_version=3 (> current 2) with unknown params path; loads read-only + report.",
+      "path": "valid/v27_newer_params_schema_v3.literaw-preset.json",
+      "sha256": "8aa1824f8443c13e988122e09c5687eb52c4c964378cf255985e67c1d7d51f07",
+      "tags": [
+        "newer_schema",
+        "readonly_newer",
+        "tc_005"
+      ]
+    },
+    {
+      "bytes": 418,
+      "notes": "Far-future params_schema_version=99; loads read-only and ignores unknown params path.",
+      "path": "valid/v28_newer_params_schema_v99.literaw-preset.json",
+      "sha256": "394ccc0855285aa01f440902abf6f33cc166b473581dd13b61ff38d9dce71f4b",
+      "tags": [
+        "newer_schema",
+        "readonly_newer"
+      ]
+    },
+    {
+      "bytes": 345,
+      "notes": "WB temp_k=60000 exceeds 50000; loader must clamp to 50000 and record LoadReport.clamped.",
+      "path": "valid/v29_out_of_range_clamp_wb.literaw-preset.json",
+      "sha256": "ba3d2a851682e12080bee2c8da4d69f580dd63287a7996ef724c93636816ecfa",
+      "tags": [
+        "clamp",
+        "wb_absolute",
+        "ac_08"
+      ]
+    },
+    {
+      "bytes": 419,
+      "notes": "Out-of-range numeric params; loader must clamp to schema [min, max] and report.",
+      "path": "valid/v30_out_of_range_clamp_tone.literaw-preset.json",
+      "sha256": "85bdc6a12f7f00dbf79c9c56d86ddda1d3f8bd373c31872a17c871dfbba4de32",
+      "tags": [
+        "clamp",
+        "tc_005"
+      ]
+    },
+    {
+      "bytes": 509,
+      "notes": "Contains never paths (geometry.crop.x/y, masks); loader must ignore them and report.",
+      "path": "valid/v31_contains_never_path.literaw-preset.json",
+      "sha256": "45bbd8f8f86f112efbadd1b8f9e187484f22294fad2d627443be33e934e6151a",
+      "tags": [
+        "never_path",
+        "ac_02"
+      ]
+    },
+    {
+      "bytes": 516,
+      "notes": "Root skin_protect=60 with duplicate params paths; params paths must be ignored + reported.",
+      "path": "valid/v32_duplicate_skin_protect_in_params.literaw-preset.json",
+      "sha256": "07262f8810ecbc04e49768f02fa99ebf6f72ebe45090aa5550adedf789ae971d",
+      "tags": [
+        "skin_protect",
+        "duplicate_params",
+        "tc_024"
+      ]
+    },
+    {
+      "bytes": 393,
+      "notes": "geometry.crop.aspect=free must be ignored with report when applying.",
+      "path": "valid/v33_crop_aspect_free_ignored.literaw-preset.json",
+      "sha256": "322680624f31b1fa578d4bf6d96f974faf4062defef2341a2c4d7ceabcf50c29",
+      "tags": [
+        "crop_aspect",
+        "ignored_aspect"
+      ]
+    },
+    {
+      "bytes": 363,
+      "notes": "Lower boundary values: amount_default=0, skin_protect=0.",
+      "path": "valid/v34_amount_default_zero.literaw-preset.json",
+      "sha256": "3ffe8bc40ee27eadeeba68078e463e4c0ded26308f6a8baa1386650f1607c9c9",
+      "tags": [
+        "boundary"
+      ]
+    },
+    {
+      "bytes": 347,
+      "notes": "Upper boundary values: amount_default=100, skin_protect=100.",
+      "path": "valid/v35_amount_default_100.literaw-preset.json",
+      "sha256": "071e4e0f553a3148c5fc107ded501179bc9385bb068d61cd49b17704d57b85e0",
+      "tags": [
+        "boundary"
+      ]
+    },
+    {
+      "bytes": 907,
+      "notes": "Exercises every field of Provenance.",
+      "path": "valid/v36_provenance_research_full.literaw-preset.json",
+      "sha256": "3bcbcd7041cca1c0f21607680d77a52b758a7d8a6082ff494d08183bf67f7fee",
+      "tags": [
+        "provenance"
+      ]
+    },
+    {
+      "bytes": 523,
+      "notes": "Preset with x_<16hex> id and import_xmp provenance.",
+      "path": "valid/v37_provenance_import_xmp.literaw-preset.json",
+      "sha256": "9499f55a92c8d1bfbb9d9c60c5cc69e016697ef0b608fe26fa71f71b43156a9f",
+      "tags": [
+        "provenance",
+        "import_xmp"
+      ]
+    },
+    {
+      "bytes": 667,
+      "notes": "Pack preset for B&W category.",
+      "path": "valid/v38_provenance_pack_bw.literaw-preset.json",
+      "sha256": "61cdc5931551de4028b88bc583a879c33b54b17dab3bf9013c1fba4ed294b8e2",
+      "tags": [
+        "provenance",
+        "pack",
+        "bw"
+      ]
+    },
+    {
+      "bytes": 1108,
+      "notes": "Max allowed lengths: 16 tags, 15 context, 15 avoid_context.",
+      "path": "valid/v39_max_tags_and_context.literaw-preset.json",
+      "sha256": "f294dcdee0dd9f302cc3609cc71a99e9aa7cff1765d3c2e7f688370db0a7d402",
+      "tags": [
+        "boundary",
+        "tags",
+        "context"
+      ]
+    },
+    {
+      "bytes": 878,
+      "notes": "Vietnamese NFC text with grading wheel values from AC-L01-03.",
+      "path": "valid/v40_unicode_vi_wheel_curve.literaw-preset.json",
+      "sha256": "5a80cd79e8384ded8f8af2eb12c63ca3100dc4a5c2876253daf9146372a29c43",
+      "tags": [
+        "unicode",
+        "grading",
+        "curve",
+        "ac_03"
+      ]
+    }
+  ]
+}

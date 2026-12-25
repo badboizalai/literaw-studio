@@ -1,0 +1,22 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "wb"
+  ],
+  "id": "v13_wb_relative_cool",
+  "name": {
+    "vi": "Preset v13_wb_relative_cool"
+  },
+  "params": {
+    "wb": {
+      "relative": {
+        "temp_mired_delta": 45.5,
+        "tint_delta": -12
+      }
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

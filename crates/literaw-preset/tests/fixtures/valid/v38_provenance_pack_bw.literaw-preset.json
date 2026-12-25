@@ -1,0 +1,40 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "category": "bw",
+  "groups": [
+    "tone",
+    "color",
+    "effects"
+  ],
+  "id": "pack_bw_classic_01",
+  "name": {
+    "vi": "Preset pack_bw_classic_01"
+  },
+  "params": {
+    "effects": {
+      "grain": {
+        "amount": 35,
+        "roughness": 55,
+        "size": 40
+      }
+    },
+    "saturation": -100,
+    "tone": {
+      "blacks": -20,
+      "contrast": 35,
+      "whites": 20
+    }
+  },
+  "params_schema_version": 2,
+  "provenance": {
+    "source": "pack"
+  },
+  "schema_version": 1,
+  "tags": [
+    "bw",
+    "high_contrast",
+    "street"
+  ],
+  "version": "1.0.0"
+}

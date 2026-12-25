@@ -1,0 +1,40 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "category": "film",
+  "groups": [
+    "effects"
+  ],
+  "id": "v11_effects_full",
+  "name": {
+    "vi": "Preset v11_effects_full"
+  },
+  "params": {
+    "effects": {
+      "glow": {
+        "amount": 18,
+        "radius": 35,
+        "threshold": 65
+      },
+      "grain": {
+        "amount": 22,
+        "roughness": 45,
+        "size": 30
+      },
+      "halation": {
+        "amount": 15,
+        "radius": 25,
+        "threshold": 75
+      },
+      "vignette": {
+        "amount": -25,
+        "feather": 60,
+        "midpoint": 45,
+        "roundness": 10
+      }
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

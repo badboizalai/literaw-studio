@@ -1,0 +1,89 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "color"
+  ],
+  "id": "v05_color_full",
+  "name": {
+    "vi": "Preset v05_color_full"
+  },
+  "params": {
+    "grading": {
+      "balance": -10,
+      "blending": 65,
+      "global": {
+        "h": 0,
+        "l": 0,
+        "s": 0
+      },
+      "highlights": {
+        "h": 48,
+        "l": 4,
+        "s": 12
+      },
+      "mids": {
+        "h": 35,
+        "l": 2,
+        "s": 8
+      },
+      "shadows": {
+        "h": 210,
+        "l": -4,
+        "s": 14
+      }
+    },
+    "hsl": {
+      "aqua": {
+        "h": -8,
+        "l": 0,
+        "s": -10
+      },
+      "blue": {
+        "h": -12,
+        "l": -5,
+        "s": -15
+      },
+      "green": {
+        "h": 15,
+        "l": -8,
+        "s": -25
+      },
+      "magenta": {
+        "h": -4,
+        "l": 3,
+        "s": -12
+      },
+      "orange": {
+        "h": -2,
+        "l": 12,
+        "s": -15
+      },
+      "purple": {
+        "h": 5,
+        "l": 0,
+        "s": -18
+      },
+      "red": {
+        "h": 4,
+        "l": 2,
+        "s": -6
+      },
+      "yellow": {
+        "h": -10,
+        "l": 5,
+        "s": -20
+      }
+    },
+    "profile": {
+      "id": "vn_neutral",
+      "intensity": 90
+    },
+    "saturation": -8,
+    "vibrance": 14
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "skin_protect": 50,
+  "version": "1.0.0"
+}
