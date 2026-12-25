@@ -129,8 +129,8 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Routing:** model=haiku · effort=medium · agent=i18n-translator + model=human · effort=medium · agent=reviewer
 - **Test trước:** TC-UNIT-GUIDE-002, TC-UNIT-GUIDE-008
 - **DoD:**
-  - [ ] `pnpm guide:lint` 0 lỗi E, chạy chặn trong CI
-- **Trạng thái:** Todo
+  - [x] `pnpm guide:lint` 0 lỗi E, chạy chặn trong CI
+- **Trạng thái:** Done (PR #445)
 
 ## T-U06-14 — Bản en đợt 1: tệp 00, 02, 04, 05, 06 và mục còn thiếu của 03
 - **Refs:** REQ-U06-21, REQ-U05-10, AC-U06-12
