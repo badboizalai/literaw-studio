@@ -50,9 +50,9 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** chính task này (test biên dịch, đỏ đúng lý do khi chạy `--ignored`)
 - **DoD:**
-  - [ ] Fixture tất định (hash cố định trong manifest)
-  - [ ] Test đỏ đúng lý do, không sửa code sản phẩm
-- **Trạng thái:** Todo
+  - [x] Fixture tất định (hash cố định trong manifest)
+  - [x] Test đỏ đúng lý do, không sửa code sản phẩm
+- **Trạng thái:** Done (PR #397)
 
 ## T-L01-03 — Parser + validate + migrate + giới hạn + fuzz `preset_parse`
 - **Refs:** REQ-L01-02, REQ-L01-14, REQ-L01-15, AC-L01-01, AC-L01-02
@@ -182,9 +182,9 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** TC-UNIT-PRESET-028 (`pnpm i18n:check`: parity, ≤ 80 ký tự, regex DEC-007)
 - **DoD:**
-  - [ ] i18n:check xanh
-  - [ ] Review thuật ngữ (Opus) ghi trong PR
-- **Trạng thái:** Todo
+  - [x] i18n:check xanh
+  - [x] Review thuật ngữ (Opus) ghi trong PR
+- **Trạng thái:** Done (PR #405)
 
 ## T-L01-14 — Golden preset đủ chuỗi + E2E a11y/NVDA + perf kéo Amount + verification
 - **Refs:** AC-L01-06, AC-L01-14, AC-L01-15, IMP-QA-003

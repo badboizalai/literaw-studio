@@ -1,0 +1,26 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "color",
+    "look"
+  ],
+  "id": "v32_duplicate_skin_protect_in_params",
+  "name": {
+    "vi": "Preset v32_duplicate_skin_protect_in_params"
+  },
+  "params": {
+    "look": {
+      "skin_protect": 20,
+      "skin_protect_scope": "lut"
+    },
+    "presence": {
+      "skin_protect": false
+    },
+    "vibrance": 8
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "skin_protect": 60,
+  "version": "1.0.0"
+}

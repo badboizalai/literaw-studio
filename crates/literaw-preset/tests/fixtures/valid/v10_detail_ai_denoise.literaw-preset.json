@@ -1,0 +1,28 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "category": "night",
+  "groups": [
+    "detail"
+  ],
+  "id": "v10_detail_ai_denoise",
+  "name": {
+    "vi": "Preset v10_detail_ai_denoise"
+  },
+  "params": {
+    "denoise": {
+      "ai_strength": 55,
+      "chroma": 20,
+      "mode": "ai"
+    },
+    "sharpen": {
+      "amount": 35,
+      "detail": 20,
+      "mask": 15,
+      "radius": 0.8
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

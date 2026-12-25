@@ -1,0 +1,17 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [],
+  "id": "invalid_case",
+  "name": {
+    "vi": "Preset invalid_case"
+  },
+  "params": {
+    "tone": {
+      "shadows": 10
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

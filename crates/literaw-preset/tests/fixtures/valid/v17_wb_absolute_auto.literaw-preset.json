@@ -1,0 +1,19 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "wb"
+  ],
+  "id": "v17_wb_absolute_auto",
+  "name": {
+    "vi": "Preset v17_wb_absolute_auto"
+  },
+  "params": {
+    "wb": {
+      "mode": "auto"
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}

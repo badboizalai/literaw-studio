@@ -46,7 +46,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev zlib1g-dev libjpeg-dev
       - run: cargo test --release --locked -p literaw-app -p literaw-core -p literaw-raw -p literaw-ai -p literaw-telemetry --no-fail-fast -- --test-threads=1
 
-  # T-P10-14: TC-INT-OPT-001 on real RAW files (AC-P10-02). Red until the match rate reaches the AC.
+  # T-P10-14: TC-INT-OPT-001 on real RAW files (AC-P10-02, CHG-0061): reports named, code-only, and overall match rates.
   lens-set:
     runs-on: ubuntu-latest
     env: { LITERAW_LENS_SET: "${{ github.workspace }}/.cache/lens-set" }

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "category": "portrait",
+  "groups": [
+    "retouch",
+    "color"
+  ],
+  "id": "v18_retouch_recipe_level2",
+  "name": {
+    "vi": "Preset v18_retouch_recipe_level2"
+  },
+  "params": {
+    "vibrance": 10
+  },
+  "params_schema_version": 2,
+  "retouch_recipe": {
+    "level": 2,
+    "skin_tone": "cream",
+    "skin_tone_amount": 40
+  },
+  "schema_version": 1,
+  "skin_protect": 60,
+  "version": "1.0.0"
+}

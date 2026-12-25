@@ -1,0 +1,21 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "amount_default": 80,
+  "groups": [
+    "crop_aspect"
+  ],
+  "id": "v33_crop_aspect_free_ignored",
+  "name": {
+    "vi": "Preset v33_crop_aspect_free_ignored"
+  },
+  "params": {
+    "geometry": {
+      "crop": {
+        "aspect": "free"
+      }
+    }
+  },
+  "params_schema_version": 2,
+  "schema_version": 1,
+  "version": "1.0.0"
+}
