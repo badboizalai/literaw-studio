@@ -89,7 +89,7 @@ jobs:
       - run: cargo nextest run --workspace --exclude literaw-app --exclude gen-contracts --locked --profile ci
       # Coverage collected but NOT gating in F00 (spec Q8)
       - run: cargo llvm-cov nextest --workspace --exclude literaw-app --exclude gen-contracts --lcov --output-path lcov.info
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: lcov, path: lcov.info }
 
   web:
@@ -112,7 +112,7 @@ jobs:
       # shortcut: non-blocking while content is below S4 (en anchors, 3 plain-string keys); drop continue-on-error once it passes.
       - run: pnpm help:coverage --sprint S4 --gate
         continue-on-error: true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: help-coverage, path: "build/help-coverage.*", if-no-files-found: error }
       - id: guide-lint
         run: pnpm guide:lint --report
@@ -173,7 +173,7 @@ jobs:
       - run: cargo test -p literaw-raw --test concurrency --locked
         env:
           LITERAW_HASH_OUT: ${{ github.workspace }}/raw-hashes.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: raw-hashes-${{ runner.os }}
           path: raw-hashes.txt

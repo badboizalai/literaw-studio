@@ -47,7 +47,7 @@ jobs:
           "$py" -I models/scripts/parity.py --lock models/models.lock.json --work "$work"
           "$py" -I models/scripts/canary.py --lock models/models.lock.json --work "$work"
       - name: Keep the converted files (release.yml publishes the bytes pinned by the lock)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: models-converted
           path: ${{ runner.temp }}/models

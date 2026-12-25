@@ -26,7 +26,7 @@ jobs:
       - run: cargo bench -p literaw-app --bench ipc_guard --locked -- --noplot
       # TC-PERF-IPC-001 (app_ping round-trip) & TC-PERF-IPC-003 (TS frame throughput)
       - run: node --experimental-strip-types ui/bench/ipc-roundtrip.ts --out bench-ipc-ui.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ipc-bench-results
           path: |
