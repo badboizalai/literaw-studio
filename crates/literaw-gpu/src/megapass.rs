@@ -35,31 +35,49 @@ const HAS_VIBSAT_AT: usize = 204;
 pub const GRADING_PARAMS_SIZE: usize = 96;
 const HAS_GRADING_AT: usize = 60;
 
-/// Tham số N13. Chuỗi 1–2 LUT: film sim trước, LUT người dùng sau (REQ-P08-11).
+/// Tham số N13. Chuỗi 0–2 LUT: film sim trước, LUT người dùng sau (REQ-P08-11).
+/// `first = None` hợp lệ khi `skin_scope = 1` (`color_stack`) và `skin_protect > 0` (REQ-P08-30).
 pub struct Look<'a> {
-    pub first: SpacedLut,
+    pub first: Option<SpacedLut>,
     pub second: Option<SpacedLut>,
-    /// a = `look.amount`/100 ∈ [0, 2], áp một lần cho cả chuỗi; 0 ⇒ bỏ qua N13.
+    /// a = `look.amount`/100 ∈ [0, 2], áp một lần cho cả chuỗi; 0 ⇒ bỏ qua LUT.
     pub amount: f32,
     /// k = `look.skin_protect`/100 ∈ [0, 1].
     pub skin_protect: f32,
+    /// 0 = `lut` (REQ-P08-10), 1 = `color_stack` (REQ-P08-30).
+    pub skin_scope: u32,
     /// Mask da AI (M04), kênh R, cùng cỡ ảnh vào.
     pub mask: Option<&'a wgpu::Texture>,
 }
 
 impl Look<'_> {
-    fn params(&self, (lut, input_space): &SpacedLut) -> LookParamsGpu {
-        LookParamsGpu {
-            domain_min: lut.domain[0],
-            domain_max: lut.domain[1],
-            amount: self.amount,
-            skin_k: self.skin_protect,
-            size3d: lut.size3d,
-            size1d: lut.size1d,
-            input_space: *input_space,
-            has_mask: u32::from(self.mask.is_some()),
-            enabled: 1,
-            skin_scope: 0,
+    fn is_active(&self) -> bool {
+        (self.first.is_some() && self.amount != 0.0)
+            || (self.skin_scope == 1 && self.skin_protect > 0.0)
+    }
+
+    fn params(&self, lut_entry: Option<&SpacedLut>) -> LookParamsGpu {
+        match lut_entry {
+            Some((lut, input_space)) => LookParamsGpu {
+                domain_min: lut.domain[0],
+                domain_max: lut.domain[1],
+                amount: self.amount,
+                skin_k: self.skin_protect,
+                size3d: lut.size3d,
+                size1d: lut.size1d,
+                input_space: *input_space,
+                has_mask: u32::from(self.mask.is_some()),
+                enabled: 1,
+                skin_scope: self.skin_scope,
+            },
+            None => LookParamsGpu {
+                amount: self.amount,
+                skin_k: self.skin_protect,
+                has_mask: u32::from(self.mask.is_some()),
+                enabled: 0,
+                skin_scope: self.skin_scope,
+                ..bytemuck::Zeroable::zeroed()
+            },
         }
     }
 }
@@ -152,7 +170,7 @@ impl MegaPass {
     ) -> wgpu::Texture {
         let hsl = hsl.unwrap_or(&[0; HSL_PARAMS_SIZE]);
         let flag = |at: usize| bytemuck::pod_read_unaligned::<f32>(&hsl[at..at + 4]) != 0.0;
-        let look = look.filter(|l| l.amount != 0.0);
+        let look = look.filter(|l| l.is_active());
         let has = [
             curve.is_some(),
             flag(HAS_VIBSAT_AT),
@@ -180,14 +198,16 @@ impl MegaPass {
 
         // Layout tự suy cần mọi binding, kể cả của nhánh tắt.
         let off = bytemuck::Zeroable::zeroed();
-        let second = look.and_then(|l| l.second.as_ref());
+        let first_entry = look.and_then(|l| l.first.as_ref());
+        let second_entry = look.and_then(|l| l.second.as_ref());
         let params = [
-            look.map_or(off, |l| l.params(&l.first)),
-            look.zip(second).map_or(off, |(l, s)| l.params(s)),
+            look.map_or(off, |l| l.params(first_entry)),
+            look.zip(second_entry)
+                .map_or(off, |(l, s)| l.params(Some(s))),
         ]
         .map(|p| uniform(device, bytemuck::bytes_of(&p)));
-        let first = look.map_or(&self.no_lut, |l| &l.first.0);
-        let second = second.map_or(&self.no_lut, |s| &s.0);
+        let first = first_entry.map_or(&self.no_lut, |s| &s.0);
+        let second = second_entry.map_or(&self.no_lut, |s| &s.0);
         let mask = look.and_then(|l| l.mask).unwrap_or(&self.no_mask);
         let hsl = uniform(device, hsl);
         let grading = uniform(device, &self.grading);

@@ -164,5 +164,13 @@ fn look_apply(x: vec3<f32>, mask_ai: f32, d: DrtParams) -> vec3<f32> {
 
 // REQ-P08-30 (CHG-007): skin_scope = 1 ⇒ trộn ở working về đầu vào N11; w11 = protect_weight(x11).
 fn look_skin_color_stack(x13: vec3<f32>, x11: vec3<f32>, w11: f32) -> vec3<f32> {
+    if (look.skin_scope == 0u || look.skin_k <= 0.0 || w11 == 0.0) { return x13; }
     return x13 + (x11 - x13) * (look.skin_k * w11);
+}
+
+// REQ-P08-08/10/11/30: N13 đầy đủ cho cả hai phạm vi (`lut` và `color_stack`).
+fn look_apply_with_color_stack(x13_in: vec3<f32>, x11_in: vec3<f32>, mask_ai: f32, d: DrtParams) -> vec3<f32> {
+    let x13 = look_apply(x13_in, mask_ai, d);
+    if (look.skin_scope == 0u || look.skin_k <= 0.0) { return x13; }
+    return look_skin_color_stack(x13, x11_in, protect_weight(x11_in, mask_ai, d));
 }

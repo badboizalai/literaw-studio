@@ -8,7 +8,12 @@ use literaw_color::drt::DRT_V1;
 use literaw_color::lut::{CubeFile, lerp1d, tetra};
 use literaw_color::skin::protect_weight;
 
+use crate::graph::registry::NodeId;
+use crate::params::{Look, SkinProtectScope};
 use encode::{Codec, InputSpace};
+
+/// Phiên bản thuật toán N13 cho khóa cache (`contracts/lut_types.rs`).
+pub const LOOK_IMPL_VERSION: &str = "look-v1.0";
 
 /// `None` không xảy ra với ma trận primaries cố định; nếu có thì N13 passthrough.
 static CODEC: LazyLock<Option<Codec>> = LazyLock::new(|| Codec::new(DRT_V1).ok());
@@ -21,6 +26,65 @@ pub struct LookResolved {
     pub amount: f32,
     /// k = `look.skin_protect`/100 ∈ [0, 1].
     pub skin_protect: f32,
+    /// Phạm vi bảo vệ da (`look.skin_protect_scope`, REQ-P08-10/30, CHG-007).
+    pub skin_scope: SkinProtectScope,
+}
+
+fn finite_or_zero(x: [f32; 3]) -> [f32; 3] {
+    x.map(|v| if v.is_finite() { v } else { 0.0 })
+}
+
+fn hash_opt_str(h: &mut blake3::Hasher, value: Option<&str>) {
+    match value {
+        None => {
+            h.update(&[0]);
+        }
+        Some(s) => {
+            h.update(&[1]);
+            h.update(&(s.len() as u64).to_le_bytes());
+            h.update(s.as_bytes());
+        }
+    }
+}
+
+/// Khóa mở rộng cho N13 (plan §2.11, REQ-P08-30):
+/// `(lut_id, film_sim, amount, skin_protect, skin_protect_scope, mask_gen)`.
+#[must_use]
+pub fn key_ext(look: &Look, mask_gen: u64) -> [u8; 32] {
+    let mut h = blake3::Hasher::new();
+    h.update(LOOK_IMPL_VERSION.as_bytes());
+    hash_opt_str(&mut h, look.lut_id.as_deref());
+    hash_opt_str(&mut h, look.film_sim.as_deref());
+    h.update(&look.amount.to_le_bytes());
+    h.update(&look.skin_protect.to_le_bytes());
+    h.update(&[match look.skin_protect_scope {
+        SkinProtectScope::Lut => 0,
+        SkinProtectScope::ColorStack => 1,
+    }]);
+    h.update(&mask_gen.to_le_bytes());
+    *h.finalize().as_bytes()
+}
+
+/// Các node đầu vào mà N13 phụ thuộc (REQ-P08-30): `lut` chỉ cần N12; `color_stack` cần thêm đầu
+/// vào N11 (đầu ra N10D).
+#[must_use]
+pub fn input_nodes(scope: SkinProtectScope) -> &'static [NodeId] {
+    const LUT_INPUTS: [NodeId; 1] = [NodeId("N12")];
+    const COLOR_STACK_INPUTS: [NodeId; 2] = [NodeId("N12"), NodeId("N10D")];
+    match scope {
+        SkinProtectScope::Lut => &LUT_INPUTS,
+        SkinProtectScope::ColorStack => &COLOR_STACK_INPUTS,
+    }
+}
+
+/// Điều chỉnh `first_dirty` khi `skin_protect_scope = color_stack` (REQ-P08-30, plan §2.11):
+/// thay đổi ở N12 hoặc N13 kéo dirty về N11 để giữ `x₁₁` (đầu vào N11) tới N13.
+#[must_use]
+pub fn effective_dirty(first_dirty: Option<NodeId>, scope: SkinProtectScope) -> Option<NodeId> {
+    match (first_dirty, scope) {
+        (Some(NodeId("N12" | "N13")), SkinProtectScope::ColorStack) => Some(NodeId("N11")),
+        _ => first_dirty,
+    }
 }
 
 fn lookup(lut: &CubeFile, e: [f32; 3]) -> [f32; 3] {
@@ -29,13 +93,35 @@ fn lookup(lut: &CubeFile, e: [f32; 3]) -> [f32; 3] {
 }
 
 impl LookResolved {
-    /// `true` ⇒ DAG bỏ qua N13 (REQ-P08-08).
+    /// Phân giải trực tiếp từ `DevelopParams.look`, giữ nguyên `look.skin_protect_scope`.
+    pub fn from_look(
+        look: &Look,
+        load: impl Fn(&str) -> Option<(Arc<CubeFile>, InputSpace)>,
+    ) -> (Self, Vec<&'static str>) {
+        let (mut resolved, missing) = resolve::resolve_look(
+            look.film_sim.as_deref(),
+            look.lut_id.as_deref(),
+            look.amount,
+            look.skin_protect,
+            load,
+        );
+        resolved.skin_scope = look.skin_protect_scope;
+        (resolved, missing)
+    }
+
+    /// `true` ⇒ DAG bỏ qua N13 (REQ-P08-08, REQ-P08-30).
+    /// Ở `color_stack` với `skin_protect > 0`, N13 vẫn trộn về đầu vào N11 kể cả khi không có LUT.
     #[must_use]
     pub fn is_identity(&self) -> bool {
-        self.chain.is_empty() || self.amount == 0.0
+        let has_lut = !self.chain.is_empty() && self.amount != 0.0;
+        let has_color_stack_skin =
+            self.skin_scope == SkinProtectScope::ColorStack && self.skin_protect > 0.0;
+        !has_lut && !has_color_stack_skin
     }
 
     /// CPU tham chiếu cho `skin_protect_scope = lut` (plan §2.2, §2.7, §2.8).
+    /// Khi `skin_scope = ColorStack`, không áp thêm trộn không gian mã hóa (REQ-P08-30) mà chỉ
+    /// trả kết quả LUT + Amount để [`Self::apply_with_color_stack`] trộn về đầu vào N11.
     #[must_use]
     pub fn apply(&self, x: [f32; 3], mask_ai: Option<f32>) -> [f32; 3] {
         let (Some(codec), Some(((first, s0), rest))) = (CODEC.as_ref(), self.chain.split_first())
@@ -52,7 +138,7 @@ impl LookResolved {
             let (e_next, by_next) = codec.encode(*next, codec.decode(space, o, by_o));
             (o, by_o, space) = (lookup(lut, e_next), by_next, *next);
         }
-        let keep = if self.skin_protect > 0.0 {
+        let keep = if self.skin_protect > 0.0 && self.skin_scope == SkinProtectScope::Lut {
             self.skin_protect * protect_weight(x, mask_ai)
         } else {
             0.0
@@ -79,5 +165,29 @@ impl LookResolved {
         let t = self.amount.min(1.0) * (1.0 - keep);
         let base = codec.decode(*s0, oh, by);
         [0, 1, 2].map(|c| base[c] + (out[c] - base[c]) * t)
+    }
+
+    /// CPU tham chiếu cho cả hai phạm vi; khi `skin_scope = ColorStack` và `skin_protect > 0`,
+    /// trộn ở không gian working về `x11_in` (đầu vào N11) theo REQ-P08-30 (CHG-007):
+    /// `x_out = x₁₃ + (x₁₁ − x₁₃)·(P/100)·w(x₁₁)`.
+    #[must_use]
+    pub fn apply_with_color_stack(
+        &self,
+        x13_in: [f32; 3],
+        x11_in: [f32; 3],
+        mask_ai: Option<f32>,
+    ) -> [f32; 3] {
+        let x13 = self.apply(x13_in, mask_ai);
+        if self.skin_scope != SkinProtectScope::ColorStack || self.skin_protect <= 0.0 {
+            return x13;
+        }
+        let x13 = finite_or_zero(x13);
+        let x11 = finite_or_zero(x11_in);
+        let w11 = protect_weight(x11, mask_ai);
+        if w11 == 0.0 {
+            return x13;
+        }
+        let k = self.skin_protect * w11;
+        [0, 1, 2].map(|c| x13[c] + (x11[c] - x13[c]) * k)
     }
 }

@@ -1,12 +1,20 @@
-//! SPEC-P08 T-P08-07 — TC-UNIT-PRF-005: `LookResolved::apply` (Amount, chuỗi, skin).
+//! SPEC-P08 T-P08-07, T-P08-16 — TC-UNIT-PRF-005 & TC-UNIT-PRF-008: `LookResolved::apply`,
+//! `apply_with_color_stack`, cache key N13 và dirty N11 (`skin_protect_scope = color_stack`).
 #![allow(clippy::unwrap_used, clippy::float_cmp)]
 use std::sync::Arc;
 
 use literaw_color::drt::DRT_V1;
 use literaw_color::lut::{CubeFile, Lut1d, Lut3d, lerp1d, tetra};
 use literaw_color::skin::protect_weight;
-use literaw_core::nodes::look::LookResolved;
+use literaw_core::graph::cache::{AdapterClass, CacheKey, Quality, RenderCtx, Roi, cache_key};
+use literaw_core::graph::graph::{PipelineGraph, Purpose};
+use literaw_core::graph::path_map::PathToNodeMap;
+use literaw_core::graph::registry::{NodeId, default_registry};
 use literaw_core::nodes::look::encode::{Codec, InputSpace};
+use literaw_core::nodes::look::{LookResolved, effective_dirty, input_nodes, key_ext};
+use literaw_core::params::{
+    DevelopParams, SkinProtectScope, SourceKind, params_hash, params_schema,
+};
 
 const SPACES: [InputSpace; 3] = [
     InputSpace::DisplaySrgb,
@@ -60,10 +68,20 @@ fn flat() -> Arc<CubeFile> {
 }
 
 fn look(chain: &[(&Arc<CubeFile>, InputSpace)], amount: f32, skin_protect: f32) -> LookResolved {
+    look_scoped(chain, amount, skin_protect, SkinProtectScope::Lut)
+}
+
+fn look_scoped(
+    chain: &[(&Arc<CubeFile>, InputSpace)],
+    amount: f32,
+    skin_protect: f32,
+    skin_scope: SkinProtectScope,
+) -> LookResolved {
     LookResolved {
         chain: chain.iter().map(|(c, s)| (Arc::clone(c), *s)).collect(),
         amount,
         skin_protect,
+        skin_scope,
     }
 }
 
@@ -207,4 +225,212 @@ fn non_finite_input_gives_finite_output() {
         let got = l.apply([f32::NAN, f32::INFINITY, f32::NEG_INFINITY], None);
         assert!(got.iter().all(|v| v.is_finite()), "{got:?}");
     }
+}
+
+// TC-UNIT-PRF-008: REQ-P08-30 — `color_stack` trộn ở working về đầu vào N11:
+// x_out = x13 + (x11 - x13) * (P/100) * w(x11); không áp thêm trộn không gian mã hóa (REQ-P08-10).
+#[test]
+fn color_stack_blends_toward_n11_input_without_double_protection() {
+    let lut = swap();
+    let x11 = PIXELS[1]; // màu da trong dải DEC-037
+    let x13_in = [0.22, 0.28, 0.24]; // giả lập N11+N12 kéo da lệch sang xanh/lục
+    let w11 = protect_weight(x11, None);
+    assert!(w11 > 0.5, "x11 phải nằm trong dải da: {w11}");
+
+    for space in SPACES {
+        for (a, k, mask) in [
+            (1.0, 0.6, None),
+            (1.0, 1.0, None),
+            (0.5, 0.6, Some(0.5)),
+            (2.0, 0.8, None),
+            (0.0, 0.6, None), // không áp LUT (chỉ HSL/grading), vẫn bảo vệ về x11
+        ] {
+            let cs = look_scoped(&[(&lut, space)], a, k, SkinProtectScope::ColorStack);
+            assert!(
+                !cs.is_identity(),
+                "color_stack k={k} > 0 không thể identity"
+            );
+            let x13_no_skin = look(&[(&lut, space)], a, 0.0).apply(x13_in, mask);
+            let w = protect_weight(x11, mask);
+            let want = [0, 1, 2].map(|c| x13_no_skin[c] + (x11[c] - x13_no_skin[c]) * k * w);
+            let got = cs.apply_with_color_stack(x13_in, x11, mask);
+            close(got, want, 1e-6);
+        }
+    }
+
+    // Chuỗi rỗng + color_stack + k > 0 (preset chỉ có nhóm color, không LUT): vẫn trộn về x11.
+    let no_lut = look_scoped(&[], 0.0, 0.6, SkinProtectScope::ColorStack);
+    assert!(!no_lut.is_identity());
+    let want = [0, 1, 2].map(|c| x13_in[c] + (x11[c] - x13_in[c]) * 0.6 * w11);
+    close(no_lut.apply_with_color_stack(x13_in, x11, None), want, 1e-6);
+
+    // Chuỗi rỗng + color_stack + k = 0 ⇒ identity.
+    assert!(look_scoped(&[], 0.0, 0.0, SkinProtectScope::ColorStack).is_identity());
+}
+
+// TC-UNIT-PRF-008: `lut` giữ bit-identical với `apply`; nền (w = 0 hoặc mask = 0) bit-identical.
+#[test]
+fn lut_scope_and_background_are_bit_identical() {
+    let lut = swap();
+    let x11_skin = PIXELS[1];
+    let x11_bg = PIXELS[0]; // trung tính: w = 0
+    assert_eq!(protect_weight(x11_bg, None), 0.0);
+
+    for space in SPACES {
+        // scope = Lut: apply_with_color_stack bit-identical với apply, bất kể x11.
+        let l_lut = look_scoped(&[(&lut, space)], 1.0, 0.6, SkinProtectScope::Lut);
+        for x in PIXELS {
+            assert_eq!(
+                l_lut
+                    .apply_with_color_stack(x, x11_bg, None)
+                    .map(f32::to_bits),
+                l_lut.apply(x, None).map(f32::to_bits)
+            );
+        }
+
+        // scope = ColorStack: nền (w(x11) = 0) và mask = 0 bit-identical giữa k = 0 / 0.6 / 1.0.
+        let cs = |k| look_scoped(&[(&lut, space)], 1.0, k, SkinProtectScope::ColorStack);
+        for (x13_in, x11, mask) in [(PIXELS[2], x11_bg, None), (PIXELS[2], x11_skin, Some(0.0))] {
+            let b0 = cs(0.0)
+                .apply_with_color_stack(x13_in, x11, mask)
+                .map(f32::to_bits);
+            let b6 = cs(0.6)
+                .apply_with_color_stack(x13_in, x11, mask)
+                .map(f32::to_bits);
+            let b1 = cs(1.0)
+                .apply_with_color_stack(x13_in, x11, mask)
+                .map(f32::to_bits);
+            assert_eq!(b0, b6);
+            assert_eq!(b0, b1);
+        }
+    }
+
+    // REQ-P08-16: NaN/±Inf ở x13_in hoặc x11_in trong color_stack ⇒ đầu ra hữu hạn.
+    let cs = look_scoped(&[], 0.0, 0.6, SkinProtectScope::ColorStack);
+    let got = cs.apply_with_color_stack(
+        [f32::NAN, f32::INFINITY, f32::NEG_INFINITY],
+        [f32::INFINITY, 0.2, f32::NAN],
+        None,
+    );
+    assert!(got.iter().all(|v| v.is_finite()), "{got:?}");
+}
+
+// TC-UNIT-PRF-008: cache key N13 (plan §2.11) gồm `skin_protect_scope` và mọi thành phần N13;
+// ở `color_stack` phụ thuộc đầu vào N11 (N10D) và dirty từ N11 (REQ-P08-30).
+#[test]
+fn cache_key_and_dirty_from_n11_follow_skin_protect_scope() {
+    let reg = default_registry();
+    let n13 = reg.get(NodeId("N13")).unwrap();
+    let ctx = RenderCtx {
+        source_fast_hash: "b3:test".into(),
+        decoder_version: "libraw-0.21".into(),
+        working_space: "rec2020_linear",
+        display_profile: None,
+        adapter: AdapterClass::Gpu,
+    };
+    let roi = Roi {
+        x: 0,
+        y: 0,
+        w: 64,
+        h: 64,
+    };
+    let n12_k = CacheKey([1; 32]);
+    let n10d_a = CacheKey([2; 32]);
+    let n10d_b = CacheKey([3; 32]);
+
+    let make_key = |p: &DevelopParams, mask_gen: u64, n10d_k: CacheKey| {
+        let inputs: Vec<CacheKey> = match p.look.skin_protect_scope {
+            SkinProtectScope::Lut => vec![n12_k],
+            SkinProtectScope::ColorStack => vec![n12_k, n10d_k],
+        };
+        cache_key(
+            n13,
+            &params_hash(p, n13.sections),
+            &inputs,
+            &key_ext(&p.look, mask_gen),
+            roi,
+            0,
+            Quality::Settled,
+            &ctx,
+        )
+    };
+
+    let mut base = DevelopParams::default();
+    base.look.lut_id = Some("u_0123456789abcdef".into());
+    base.look.amount = 80;
+    base.look.skin_protect = 60;
+    base.look.skin_protect_scope = SkinProtectScope::Lut;
+
+    let mut cs = base.clone();
+    cs.look.skin_protect_scope = SkinProtectScope::ColorStack;
+
+    // `LookResolved::from_look` đọc đúng `look.skin_protect_scope` từ `DevelopParams.look`.
+    let lut = swap();
+    let (resolved, missing) = LookResolved::from_look(&cs.look, |_| {
+        Some((Arc::clone(&lut), InputSpace::DisplaySrgb))
+    });
+    assert!(missing.is_empty());
+    assert_eq!(resolved.skin_scope, SkinProtectScope::ColorStack);
+    assert_eq!(resolved.amount, 0.8);
+    assert_eq!(resolved.skin_protect, 0.6);
+
+    // Đổi skin_protect_scope ⇒ key_ext và cache_key N13 khác nhau.
+    assert_ne!(key_ext(&base.look, 0), key_ext(&cs.look, 0));
+    assert_ne!(make_key(&base, 0, n10d_a), make_key(&cs, 0, n10d_a));
+
+    // Các thành phần khác trong plan §2.11: lut_id, film_sim, amount, skin_protect, mask_gen.
+    assert_ne!(key_ext(&base.look, 0), key_ext(&base.look, 1));
+    for mutate in [
+        |p: &mut DevelopParams| p.look.lut_id = Some("u_fedcba9876543210".into()),
+        |p: &mut DevelopParams| p.look.film_sim = Some("b_test_neg".into()),
+        |p: &mut DevelopParams| p.look.amount = 50,
+        |p: &mut DevelopParams| p.look.skin_protect = 40,
+    ] {
+        let mut alt = base.clone();
+        mutate(&mut alt);
+        assert_ne!(key_ext(&base.look, 0), key_ext(&alt.look, 0));
+    }
+
+    // Ở `color_stack`, đổi đầu vào N11 (N10D) đổi khóa N13; ở `lut` chỉ phụ thuộc N12.
+    assert_eq!(input_nodes(SkinProtectScope::Lut), &[NodeId("N12")]);
+    assert_eq!(
+        input_nodes(SkinProtectScope::ColorStack),
+        &[NodeId("N12"), NodeId("N10D")]
+    );
+    assert_ne!(make_key(&cs, 0, n10d_a), make_key(&cs, 0, n10d_b));
+    assert_eq!(make_key(&base, 0, n10d_a), make_key(&base, 0, n10d_b));
+
+    // Dirty từ N11: đổi `/look/*` (hoặc `/grading/*`) khi `color_stack` ⇒ dirty từ N11.
+    let schema = params_schema();
+    let map = PathToNodeMap::from_schema(&schema);
+    let graph = PipelineGraph::build(reg, SourceKind::Raw, Purpose::Preview).unwrap();
+
+    let d_scope = graph.first_dirty(&["/look/skin_protect_scope".into()], &map);
+    assert_eq!(d_scope, Some(NodeId("N13")));
+    assert_eq!(
+        effective_dirty(d_scope, SkinProtectScope::Lut),
+        Some(NodeId("N13"))
+    );
+    assert_eq!(
+        effective_dirty(d_scope, SkinProtectScope::ColorStack),
+        Some(NodeId("N11"))
+    );
+
+    let d_grading = graph.first_dirty(&["/grading/mids/s".into()], &map);
+    assert_eq!(
+        effective_dirty(d_grading, SkinProtectScope::ColorStack),
+        Some(NodeId("N11"))
+    );
+
+    // Node trước N11 hay sau N13 không bị kéo sai.
+    let d_tone = graph.first_dirty(&["/tone/shadows".into()], &map);
+    assert_eq!(
+        effective_dirty(d_tone, SkinProtectScope::ColorStack),
+        Some(NodeId("N08"))
+    );
+    let d_fx = graph.first_dirty(&["/effects/grain/amount".into()], &map);
+    assert_eq!(
+        effective_dirty(d_fx, SkinProtectScope::ColorStack),
+        Some(NodeId("N16"))
+    );
 }
