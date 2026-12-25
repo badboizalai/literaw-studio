@@ -20,7 +20,8 @@ Ràng buộc: `body_len == total_len − 16`; parser SHALL từ chối khung sai
 | 2 | THUMB_BATCH | SPEC-U02 (`lib_thumbs_stream`) | lặp: `u32 image_seq` (index trong yêu cầu; **không** dùng imageId string trong nhị phân), `u16 size_px`, `u8 format` (1=JPEG,2=WebP), `u8 _pad`, `u32 len`, `bytes[len]` |
 | 3 | MASK_PREVIEW | SPEC-M01 | `u32 version`, `u16 w`, `u16 h`, `u8 format` (1=R8), `u8[3] _pad`, `u8[w*h]` |
 | 4 | PREVIEW_FRAME_C | SPEC-F02/P11 (Mode C qua Channel, tùy chọn) | `u32 gen`, `u32 version`, `u16 w`, `u16 h`, `u8 level`, `u8 codec` (1=QOI,2=JPEG), `u16 _pad`, `bytes` |
-| 5–127 | dự phòng | đăng ký bằng PR sửa bảng này | |
+| 5 | LANDMARKS | SPEC-M03 (`ret_face_landmarks_stream`) | `u16 count`, `u16 _pad`, lặp `count` lần: `u64 faceId`, `u16 n (=478)`, `u16 _pad`, `n × (f32 x, f32 y, f32 z)` chuẩn hóa analysis space |
+| 6–127 | dự phòng | đăng ký bằng PR sửa bảng này | |
 | 128–255 | thử nghiệm | chỉ build debug | |
 
 ## 3. Kích thước & tần suất

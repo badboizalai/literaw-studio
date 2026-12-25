@@ -43,6 +43,8 @@
     "allow-ai-list-adapters",
     "allow-ai-reset-health",
     "allow-ai-cache-purge",
+    "allow-ret-analyze-faces",
+    "allow-ret-face-landmarks-stream",
     "allow-dev-compare-set",
     "allow-geom-view-map",
     "allow-lib-pick-folder",
