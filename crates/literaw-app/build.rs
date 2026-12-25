@@ -48,6 +48,10 @@ fn main() {
         "lib_list_images",
         "lib_get_summary",
         "lib_refresh",
+        "settings_get",
+        "settings_load_report",
+        "settings_set",
+        "settings_reset",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");

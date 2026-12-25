@@ -20,6 +20,7 @@ use literaw_app::shell::single_instance;
 use literaw_core::graph::{CacheBudget, MemoryNodeCache};
 use literaw_core::memory::{AtomicLedger, MachineInfo, compute_budget};
 use literaw_core::pyramid::level::GpuTier;
+use literaw_core::settings::SettingsStore;
 use literaw_io::sidecar::SidecarWriter;
 use tauri::{Manager, RunEvent};
 
@@ -48,9 +49,20 @@ fn main() {
         MonitorMode::Normal => {}
     }
 
-    // shortcut: zero salt and no settings-driven logs_dir yet; upgrade when settings load before logging starts.
+    // Load settings before logging starts so `paths.logs_dir` can configure the log directory
+    // (REQ-U09-01, REQ-F06-19).
+    let settings_path = std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .or_else(|| local_app_data.clone())
+        .unwrap_or_else(std::env::temp_dir)
+        .join("LiteRAW")
+        .join("settings.json");
+    let settings_store = Arc::new(SettingsStore::load(settings_path));
+    let configured_logs_dir = settings_store.get().paths.logs_dir.map(PathBuf::from);
+
+    // shortcut: zero salt until per-install salt storage lands.
     let _log = init_logging(LogOptions {
-        logs_dir: resolve_logs_dir(None, local_app_data.as_deref()),
+        logs_dir: resolve_logs_dir(configured_logs_dir.as_deref(), local_app_data.as_deref()),
         directive: std::env::var("LITERAW_LOG").ok(),
         console: cfg!(debug_assertions),
         clock: Arc::new(SystemClock),
@@ -58,10 +70,12 @@ fn main() {
     })
     .inspect_err(|err| eprintln!("logging disabled: {err}"))
     .ok();
+    settings_store.log_load_report();
 
     // One writer per process (REQ-P13-13); sessions reach it through Tauri state.
     let writer = Arc::new(SidecarWriter::start());
     let builder = literaw_app::ipc::builder();
+    let invoke_handler = builder.invoke_handler();
     // shortcut: no wgpu adapter yet, so the lowest tier; no image open, so 24 MP and 2 sessions.
     let budget = compute_budget(&MachineInfo::detect(0, 0, false, GpuTier::C), 24.0, 2);
     let cache = Arc::new(MemoryNodeCache::new(CacheBudget {
@@ -73,12 +87,14 @@ fn main() {
         .plugin(single_instance::plugin())
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingPaths::default())
+        .manage(settings_store)
         .manage(writer.clone())
         .manage(SessionRegistry::default())
         .manage(SampleFrames::default())
         .manage(EstimateSamples::default())
         .manage(ledger)
         .setup(move |app| {
+            builder.mount_events(app)?;
             // REQ-U02-07: `%LOCALAPPDATA%/LiteRAW/cache/index.db`.
             let cache_dir = local_app_data
                 .clone()
@@ -111,7 +127,7 @@ fn main() {
             single_instance::start(app.handle());
             Ok(())
         })
-        .invoke_handler(builder.invoke_handler())
+        .invoke_handler(invoke_handler)
         .build(tauri::generate_context!())
     {
         Ok(app) => app,

@@ -1,5 +1,7 @@
 //! `Settings` v2, the source of truth for `settings.schema.json` (DEC-012).
 //! Blocks owned by other specs keep their unknown fields; U09's strict blocks drop them.
+// `specta_typescript::Unknown` is a ZST marker type used in `#[specta(type = BTreeMap<String, ...>)]`.
+#![allow(clippy::zero_sized_map_values)]
 
 use schemars::{JsonSchema, generate::SchemaSettings};
 use serde::{Deserialize, Serialize};
@@ -13,7 +15,7 @@ pub type Extra = Map<String, Value>;
 
 macro_rules! choice {
     ($name:ident { $first:ident $(, $rest:ident)* }) => {
-        #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, PartialEq, Eq, Debug, Default)]
+        #[derive(Serialize, Deserialize, JsonSchema, specta::Type, Clone, Copy, PartialEq, Eq, Debug, Default)]
         #[serde(rename_all = "snake_case")]
         pub enum $name { #[default] $first $(, $rest)* }
     };
@@ -43,7 +45,7 @@ choice!(OutputSpace {
 });
 choice!(ShortcutPreset { Literaw, Lightroom });
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, PartialEq)]
 #[serde(default)]
 #[schemars(extend(
     "$id" = "https://literaw.example/schemas/settings.schema.json",
@@ -75,22 +77,29 @@ pub struct Settings {
     #[schemars(extend("x-owner" = "SPEC-P04"))]
     pub color: ColorSettings,
     #[schemars(extend("x-owner" = "SPEC-P12"))]
+    #[specta(type = BTreeMap<String, specta_typescript::Unknown>)]
     pub export: Extra,
     #[schemars(extend("x-owner" = "SPEC-D06"))]
     pub privacy: PrivacySettings,
     #[schemars(extend("x-owner" = "SPEC-D03"))]
+    #[specta(type = BTreeMap<String, specta_typescript::Unknown>)]
     pub updates: Extra,
     #[schemars(extend("x-owner" = "SPEC-F06"))]
+    #[specta(type = BTreeMap<String, specta_typescript::Unknown>)]
     pub logging: Extra,
     #[schemars(extend("x-owner" = "SPEC-R06"))]
+    #[specta(type = BTreeMap<String, specta_typescript::Unknown>)]
     pub retouch: Extra,
     #[schemars(extend("x-owner" = "SPEC-L04"))]
+    #[specta(type = BTreeMap<String, specta_typescript::Unknown>)]
     pub context: Extra,
     #[schemars(extend("x-owner" = "SPEC-U08"))]
+    #[specta(type = BTreeMap<String, specta_typescript::Unknown>)]
     pub batch: Extra,
     #[schemars(extend("x-owner" = "SPEC-U09"))]
     pub shortcuts: ShortcutSettings,
     #[serde(flatten)]
+    #[specta(skip)]
     pub extra: Extra,
 }
 
@@ -123,16 +132,17 @@ impl Default for Settings {
 }
 
 /// T-U01-05 adds `UiSettings` fields; until then they round-trip through `extra`.
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, Default, PartialEq)]
 #[serde(default)]
 pub struct UiSettings {
     #[schemars(extend("x-owner" = "SPEC-U09"))]
     pub canvas_bg: CanvasBg,
     #[serde(flatten)]
+    #[specta(skip)]
     pub extra: Extra,
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, PartialEq, Eq)]
 #[serde(default)]
 #[schemars(extend("additionalProperties" = false))]
 pub struct TooltipSettings {
@@ -152,7 +162,7 @@ impl Default for TooltipSettings {
     }
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, PartialEq, Eq)]
 pub struct PendingSwitch {
     pub at_unix: u32,
     pub prev_adapter: String,
@@ -160,7 +170,7 @@ pub struct PendingSwitch {
     pub failed_starts: u32,
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, PartialEq, Eq)]
 #[serde(default)]
 #[schemars(extend("additionalProperties" = false))]
 pub struct GpuSettings {
@@ -180,7 +190,7 @@ impl Default for GpuSettings {
     }
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, PartialEq, Eq)]
 #[serde(default)]
 pub struct PerformanceSettings {
     pub preview_quality: PreviewQualitySetting,
@@ -190,6 +200,7 @@ pub struct PerformanceSettings {
     #[schemars(range(min = 1, max = 3))]
     pub max_sessions: u32,
     #[serde(flatten)]
+    #[specta(skip)]
     pub extra: Extra,
 }
 
@@ -204,7 +215,7 @@ impl Default for PerformanceSettings {
     }
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, PartialEq, Eq)]
 #[serde(default)]
 pub struct AiSettings {
     pub provider: AiProvider,
@@ -212,6 +223,7 @@ pub struct AiSettings {
     pub adapter: String,
     pub force_fp32: bool,
     #[serde(flatten)]
+    #[specta(skip)]
     pub extra: Extra,
 }
 
@@ -226,7 +238,7 @@ impl Default for AiSettings {
     }
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, PartialEq)]
 #[serde(default)]
 #[schemars(extend("additionalProperties" = false))]
 pub struct CacheSettings {
@@ -245,7 +257,9 @@ impl Default for CacheSettings {
     }
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(
+    Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, Default, PartialEq, Eq,
+)]
 #[serde(default)]
 #[schemars(extend("additionalProperties" = false))]
 pub struct PathSettings {
@@ -259,12 +273,13 @@ pub struct PathSettings {
     pub sidecar_fallback: bool,
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, PartialEq, Eq)]
 #[serde(default)]
 pub struct SidecarSettings {
     #[schemars(range(min = 0, max = 200))]
     pub history_persist: u32,
     #[serde(flatten)]
+    #[specta(skip)]
     pub extra: Extra,
 }
 
@@ -277,12 +292,13 @@ impl Default for SidecarSettings {
     }
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, PartialEq, Eq)]
 #[serde(default)]
 pub struct ColorSettings {
     pub monitor_profile: String,
     pub default_output: OutputSpace,
     #[serde(flatten)]
+    #[specta(skip)]
     pub extra: Extra,
 }
 
@@ -296,15 +312,20 @@ impl Default for ColorSettings {
     }
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(
+    Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, Default, PartialEq, Eq,
+)]
 #[serde(default)]
 pub struct PrivacySettings {
     pub air_gapped: bool,
     #[serde(flatten)]
+    #[specta(skip)]
     pub extra: Extra,
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(
+    Serialize, Deserialize, JsonSchema, specta::Type, Clone, Debug, Default, PartialEq, Eq,
+)]
 #[serde(default)]
 #[schemars(extend("additionalProperties" = false))]
 pub struct ShortcutSettings {
@@ -315,7 +336,7 @@ pub struct ShortcutSettings {
 }
 
 /// Result of loading the file (REQ-U09-03); `reset_fields` are JSON Pointers.
-#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, specta::Type, Clone, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LoadReport {
     pub migrated_from: Option<u32>,
