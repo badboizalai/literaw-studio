@@ -10,6 +10,7 @@ use literaw_app::ipc::error::{ErrorCode, IpcError};
 use literaw_app::ipc::events::{DevOpenFailed, DevRenderState, RenderPhase, RenderQuality};
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::session::close::close_session;
+use literaw_app::session::edit_session::RenderOutcome;
 use literaw_app::session::frames::FrameVariant;
 use literaw_app::session::lens_db::LensDbHandle;
 use literaw_app::session::open::{
@@ -120,7 +121,7 @@ fn open(
                 let last = job.req.quality == Quality::Settled;
                 let roi = (job.req.roi.w, job.req.roi.h);
                 let _ = frame_tx.send((job.req.level, last, job.req.rev, roi));
-                Ok(())
+                Ok(RenderOutcome::default())
             },
             on_render_state: move |e| state_sink.lock().unwrap().push(e),
             on_failed: move |e| {
@@ -184,6 +185,7 @@ fn slow_decode_blocks_nothing_and_first_frame_has_every_patch() {
             generation: 0,
             version: 0,
             ms: 0,
+            out_of_bounds: false,
         }]
     );
 

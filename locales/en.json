@@ -1856,6 +1856,7 @@
         "import": "Import photos...",
         "save_sidecar": "Save settings",
         "export": "Export photos...",
+        "settings": "Settings...",
         "quit": "Quit"
       },
       "edit": {
@@ -2098,7 +2099,22 @@
       },
       "ai_adapter": {
         "follow_pipeline": "Auto (same GPU as rendering)"
-      }
+      },
+      "section": {
+        "general": "General",
+        "hints": "Hints & guidance",
+        "performance": "Performance & GPU",
+        "ai": "AI",
+        "storage": "Cache & folders",
+        "shortcuts": "Shortcuts"
+      },
+      "search": {
+        "label": "Search settings",
+        "tooltip_short": "Type to find a setting, with or without accents.",
+        "tooltip_long": "Filters every setting by name, description and Vietnamese or English keywords. When to use: You do not remember which section holds a setting. Typical value: One or two words such as cache or shortcut. Note: Select a result to jump to its section.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "search_empty": "No matching settings."
     },
     "tooltip": {
       "what": "What it is",
@@ -2230,6 +2246,12 @@
         "body": "The app closed unexpectedly last time. Reopen the photos you were editing?",
         "reopen": "Reopen",
         "dismiss": "Dismiss"
+      },
+      "settings": {
+        "label": "Settings",
+        "tooltip_short": "Open the Settings screen. Key: Ctrl+,",
+        "tooltip_long": "Opens the app options; changes apply immediately, with no Save button. When to use: To change the language, hints or other options. Typical value: The defaults suit most machines. Note: Press Esc to close.",
+        "guide_anchor": "01-bat-dau-nhanh#doi-ngon-ngu"
       }
     },
     "nav": {

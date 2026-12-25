@@ -245,7 +245,12 @@ pub struct DevParamsChanged { pub session_id: String, pub version: u32, pub sour
 #[derive(Debug, Clone, Serialize, Deserialize, Type, tauri_specta::Event)]
 #[tauri_specta(event_name = "dev://degraded")]
 #[serde(rename_all = "camelCase")]
-pub struct DevDegraded { pub session_id: String, pub reason: DegradeReason }
+pub struct DevDegraded {
+    pub session_id: String,
+    pub reason: DegradeReason,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+}
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
