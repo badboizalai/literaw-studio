@@ -2116,7 +2116,46 @@
         "tooltip_long": "Sets the delay in milliseconds before a hover tooltip appears. When to use: Increase if tooltips pop up too quickly while moving the pointer. Typical values: About 400 ms. Watch out: Setting 0 ms shows tooltips immediately.",
         "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
       },
-      "theme": "Theme",
+      "theme": {
+        "label": "Theme",
+        "tooltip_short": "Choose a dark, light or system theme.",
+        "tooltip_long": "Changes the background and text colours of the whole app. When to use: Working in a very bright or very dark room. Typical values: Dark (default) so image colours are easy to judge. Watch out: Applies immediately and does not affect images.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "font_scale": {
+        "label": "Text size",
+        "tooltip_short": "Enlarge interface text: 100%, 125% or 150%.",
+        "tooltip_long": "Increases the text size of the whole interface. When to use: High-resolution screens or hard-to-read text. Typical values: 100%. Watch out: Larger text can make panels feel tighter.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "canvas_bg": {
+        "label": "Image area background",
+        "tooltip_short": "Choose the background colour around the photo being edited.",
+        "tooltip_long": "Changes the colour behind the photo in the editing area. When to use: You need a neutral background to judge brightness and colour. Typical values: 18% gray. Watch out: Only changes the on-screen background, not exported images.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "reset_section": {
+        "label": "Reset this section",
+        "tooltip_short": "Restore the default values for this section.",
+        "tooltip_long": "Use this to return the current section to its initial settings. The app asks for confirmation before resetting.",
+        "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
+      },
+      "reset_confirm": "Restore the default settings for this section?",
+      "theme_option": {
+        "dark": "Dark",
+        "light": "Light",
+        "auto": "System"
+      },
+      "canvas_bg_option": {
+        "dark": "Dark",
+        "gray18": "18% gray",
+        "light": "Light"
+      },
+      "tooltip_mode_option": {
+        "on": "On",
+        "shift": "Only while holding Shift",
+        "off": "Off"
+      },
       "gpu": "Use GPU",
       "telemetry": "Send anonymous usage data",
       "crash_report": "Send crash reports",
