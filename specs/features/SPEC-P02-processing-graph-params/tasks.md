@@ -207,7 +207,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PIPE-021, TC-INT-PIPE-015 (mở rộng)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #464)
 
 ## T-P02-21 — Giai đoạn H ở N04: sections con, key ext, dirty (CHG-003)
 - **Refs:** REQ-P02-33, REQ-P02-34, REQ-P02-35, REQ-P02-36, REQ-P02-37, AC-P02-22
