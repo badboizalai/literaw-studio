@@ -159,7 +159,7 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARAM-008, TC-UNIT-PRF-008 (cache key N13 + dirty N11 + `color_stack` blend), TC-GOLD-PRF-001 (mở rộng `color_stack`)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done
 
 ## T-P08-15 — i18n key mới + CHG đồng bộ tài liệu & phụ thuộc (F04 `lut_missing`, P05 skin band, 03_COLOR/IMP-COL-004/05_API)
 - **Refs:** spec §6, §9, DEC-037, DEC-058, DEC-060, DEC-096
