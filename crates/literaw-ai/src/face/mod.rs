@@ -4,6 +4,8 @@ mod analyzer;
 mod anchors;
 mod decode;
 mod detector;
+#[cfg(feature = "face-full-range")]
+mod detector_full;
 mod landmarks;
 mod metrics;
 mod multiscale;
@@ -17,6 +19,8 @@ pub use analyzer::*;
 pub use anchors::*;
 pub use decode::*;
 pub use detector::*;
+#[cfg(feature = "face-full-range")]
+pub use detector_full::*;
 pub use landmarks::*;
 pub use metrics::*;
 pub use multiscale::*;

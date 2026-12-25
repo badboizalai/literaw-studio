@@ -1,6 +1,47 @@
+<script module lang="ts">
+  import { createShortcutRegistry, DEFAULT_SHORTCUTS, type ShortcutSpec } from "../shell/registry/shortcuts";
+
+  export type LiveShortcutRegistry = ReturnType<typeof createShortcutRegistry>;
+
+  const mergeEffective = (registry: LiveShortcutRegistry): readonly ShortcutSpec[] => {
+    const registered = registry.listActions();
+    const ids = new Set(registered.map((a) => a.actionId));
+    return [...registered, ...DEFAULT_SHORTCUTS.filter((d) => !ids.has(d.actionId))];
+  };
+
+  let liveRegistry = $state.raw<LiveShortcutRegistry | null>(null);
+  let liveActions = $state.raw<readonly ShortcutSpec[]>(DEFAULT_SHORTCUTS);
+
+  /** Live effective shortcuts table shared by menus, tabs, toggles, tooltips, and Settings. */
+  export const effectiveShortcuts = {
+    get registry() {
+      return liveRegistry;
+    },
+    get actions() {
+      return liveActions;
+    },
+  };
+
+  export function bindShortcutRegistry(registry: LiveShortcutRegistry): () => void {
+    liveRegistry = registry;
+    liveActions = mergeEffective(registry);
+    const stop = registry.onChange(() => {
+      if (liveRegistry === registry) {
+        liveActions = mergeEffective(registry);
+      }
+    });
+    return () => {
+      stop();
+      if (liveRegistry === registry) {
+        liveRegistry = null;
+        liveActions = DEFAULT_SHORTCUTS;
+      }
+    };
+  }
+</script>
+
 <script lang="ts">
   import { t } from "../i18n";
-  import { DEFAULT_SHORTCUTS, type ShortcutSpec } from "../shell/registry/shortcuts";
   import { getHelpEntry, shortcutText } from "./content";
   import type { HelpOptions } from "./help.action";
 
@@ -12,10 +53,11 @@
     /** Live table (`registry.listActions()`), so user overrides show. */
     actions?: readonly ShortcutSpec[];
   }
-  let { options, level, disabled, onguide, actions = DEFAULT_SHORTCUTS }: Props = $props();
+  let { options, level, disabled, onguide, actions }: Props = $props();
 
+  const activeActions = $derived(actions ?? effectiveShortcuts.actions);
   const entry = $derived(getHelpEntry(options.key));
-  const keys = $derived(shortcutText(options.key, actions) ?? (options.shortcut?.join("+") || undefined));
+  const keys = $derived(shortcutText(options.key, activeActions) ?? (options.shortcut?.join("+") || undefined));
   const blocks = $derived.by(() => {
     const { long } = entry;
     if (long.unstructured) return [{ title: undefined, text: long.raw }];

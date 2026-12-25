@@ -36,6 +36,6 @@ Add colour tints to Shadows, Midtones, Highlights, and Global using the colour w
 > **Recipe – Cream tone:** Shadows Hue 30 / Sat 10, Highlights Hue 50 / Sat 12, Balance 0.
 > **Recipe – Korean tone (starting point):** Temperature −3, Tint +6, Exposure +0.4, Contrast −25, Shadows +35, lift Blue in highlights.
 
-## Common pitfalls
+## Common pitfalls {#loi-thuong-gap}
 - Green or purple cast on skin: check Midtones colour grading and LUTs; enable Skin protect.
 - Flat, muddy colours: lower Saturation and use Vibrance instead.

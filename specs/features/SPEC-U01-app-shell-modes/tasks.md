@@ -110,8 +110,8 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **Routing:** model=haiku · effort=low · agent=implementer-ui
 - **Test trước:** TC-UNIT-SHELL-009, TC-UNIT-UI-004 (đồng bộ store với mock IPC)
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #450)
 
 ## T-U01-10 — Thanh trạng thái + `app_get_memory` + banner suy giảm
 - **Refs:** REQ-U01-18, REQ-U01-19, REQ-U01-26, AC-U01-15, IMP-UI-021

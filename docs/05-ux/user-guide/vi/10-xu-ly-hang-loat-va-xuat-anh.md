@@ -30,7 +30,7 @@ keywords: [sync, hàng loạt, xuất, resize, sRGB, watermark, đặt tên]
 5. **Metadata**: xóa GPS khi đăng công khai.
 6. Chọn thư mục và bấm **Xuất ảnh**. Có thể hủy giữa chừng.
 
-## Lỗi thường gặp
+## Lỗi thường gặp {#loi-thuong-gap}
 - Màu xỉn trên web: xuất nhầm Adobe RGB, chuyển sang sRGB.
 - Ảnh mờ khi phóng quá gốc: không tăng kích thước quá nguyên bản.
 - Không ghi được file: kiểm tra quyền ghi và dung lượng ổ đĩa.

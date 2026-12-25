@@ -2,6 +2,7 @@
 //! Multiclass + hợp nhất xác suất và Segmenter.
 #![forbid(unsafe_code)]
 
+mod format;
 mod fuse;
 mod multiclass;
 mod polygon;

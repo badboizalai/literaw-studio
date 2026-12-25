@@ -12,8 +12,8 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
 | AC-U08-01 | REQ-U08-01, -02 | TC-UNIT-BAT-001, TC-INT-BAT-001 | Đạt (lõi) | T-U08-01 và T-U08-02 đạt 7/7 với `PROPTEST_CASES=1024 cargo test -p literaw-app --test batch_groups --test batch_plan`. Kiểm tra phân nhóm, giữ nguyên byte chuẩn ngoài nhóm, patch rỗng, hoàn tác, trộn mask và bỏ riêng nhóm khi vượt 32 mask hoặc khác hướng. Lưu lựa chọn và hộp thoại thuộc T-U08-05/-06. |
-| AC-U08-02 | REQ-U08-03, -05 | TC-INT-BAT-002, TC-UNIT-BAT-002 | Chưa chạy | |
-| AC-U08-03 | REQ-U08-04 | TC-PERF-BAT-001, TC-E2E-005 | Chưa chạy | |
+| AC-U08-02 | REQ-U08-03, -05 | TC-INT-BAT-002, TC-UNIT-BAT-002 | Đạt (lõi) | T-U08-03 đạt 2/2 với `cargo test -p literaw-app --test batch_apply`: 8 ảnh đổi với đúng 1 entry History cùng `batchId`, 2 ảnh bị bỏ qua (`readonly`, `newer_schema`), hash ảnh gốc không đổi, lỗi ghi ở ảnh đang mở được hoàn lại, báo cáo cắt ở 100 mục. Ảnh đang mở đã xếp yêu cầu render mới; chưa đo mốc ≤ 100 ms trong cửa sổ thật. |
+| AC-U08-03 | REQ-U08-04 | TC-PERF-BAT-001, TC-E2E-005 | Một phần | `cargo bench -p literaw-app --bench batch_sync` (WSL2, không phải Tier B): 5 lần × 200 sidecar, `ok=200` mỗi lần, p95 2,83 s. Còn thiếu đo trên Windows Tier B, job `batch.sync` (T-U08-05), cuộn lưới và TC-E2E-005. |
 | AC-U08-04 | REQ-U08-06 | TC-INT-BAT-003 | Chưa chạy | |
 | AC-U08-05 | REQ-U08-07 | TC-INT-BAT-004 | Chưa chạy | |
 | AC-U08-06 | REQ-U08-08 | TC-INT-BAT-005, TC-E2E-BAT-001 | Chưa chạy | |
@@ -39,7 +39,7 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Đồng bộ 200 sidecar | < 3 s | | Tier B SSD | |
+| Đồng bộ 200 sidecar | < 3 s | 2,73–2,83 s (p95 2,83 s, 5 lần) | WSL2 (chưa đo Tier B SSD) | Chưa kết luận: sát ngưỡng, cần đo Tier B |
 | Hoàn tác lô 200 | < 3 s | | Tier B SSD | |
 | Tự đồng bộ — p95 ảnh chủ | ≤ 33 ms, tăng ≤ 2 ms | | Tier B | |
 | Nhóm theo người 300 ảnh (v1.x) | ≤ 3 phút (B), ≤ 12 phút (CPU) | | | |

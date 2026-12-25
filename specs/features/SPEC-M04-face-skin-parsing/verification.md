@@ -24,7 +24,7 @@ date:
 | AC-M04-02 | 02, 05, 14 | TC-INT-AI-001, TC-GOLD-PARSE-001 | … | … |
 | AC-M04-03 | 03, 04 | TC-GOLD-PARSE-002 | … | … |
 | AC-M04-04 | 06 | TC-INT-PARSE-002, TC-GOLD-PARSE-003 | … | … |
-| AC-M04-05 | 07, 12 | TC-UNIT-PARSE-001, TC-INT-PARSE-003 | … | … |
+| AC-M04-05 | 07, 12 | TC-UNIT-PARSE-001, TC-INT-PARSE-003 | Một phần (`TC-UNIT-PARSE-001` đạt) | T-M04-07, `crates/literaw-ai/tests/parsing_format.rs`: LRMK v1 round-trip bit-identical, payload lỗi hoặc bị cắt trả `BadCache`. `crates/literaw-core/src/analysis/parsing/service.rs` kiểm 50 lần đổi exposure vẫn dùng một kết quả suy luận, đổi `FaceSet` tính lại đúng một lần và ghi đè cùng khóa, payload hỏng được thay thế. `cargo +nightly fuzz run maskset` (AddressSanitizer, `-max_total_time=600 -max_len=4096`): 93.255.048 lượt trong 601 giây, không crash. Đo span A03 ở executor đồ thị (`TC-INT-PARSE-003`) thuộc T-M04-09. |
 | AC-M04-06 | 08 | TC-INT-PARSE-004 | Một phần (pipeline `low_confidence` đạt; `ret_apply_auto` thuộc R0x) | T-M04-06, `crates/literaw-core/tests/parsing_compose.rs` `occluded_or_low_light_face_sets_low_confidence_flag`: mặt bị che (`occluded_partial`) và ánh sáng yếu (`low_light`) đánh dấu `low_confidence = true` (`confidence < 0,6`) trên `face_skin` và plane bộ phận; mặt rõ `low_confidence = false`. |
 | AC-M04-07 | 10, 15 | TC-GOLD-PARSE-004 | … | … |
 | AC-M04-08 | 11 | TC-GOLD-PARSE-005 | … | … |

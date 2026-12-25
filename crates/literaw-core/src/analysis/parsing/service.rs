@@ -19,8 +19,9 @@ use literaw_ai::{
 use tokio_util::sync::CancellationToken;
 
 use crate::{
+    graph::{AiCachePort, NodeDesc, NodeId, analysis_key, default_registry},
     mask::refine::joint_bilateral_quarter,
-    params::{AiParsing, Capability as ParamCapability},
+    params::{AiParsing, Capability as ParamCapability, DevelopParams, params_hash},
 };
 
 use super::{
@@ -179,6 +180,58 @@ pub struct PersonParsingPipeline {
     backend: ParsingBackend,
 }
 
+struct ParsingCache<'a> {
+    port: &'a dyn AiCachePort,
+    node: &'static NodeDesc,
+    params_hash: [u8; 32],
+    ctx_hash: &'a [u8; 32],
+    faceset_hash: [u8; 32],
+    cancel: &'a CancellationToken,
+}
+
+fn run_cached_tier(
+    cache: Option<&ParsingCache<'_>>,
+    capability: Capability,
+    models: &[&str],
+    infer: impl FnOnce() -> Result<MaskSet, ParseError>,
+) -> Result<MaskSet, ParseError> {
+    let Some(cache) = cache else {
+        return infer();
+    };
+    let key = analysis_key(cache.node, &cache.params_hash, cache.ctx_hash, models);
+    let cached = cache
+        .port
+        .get(&key)
+        .and_then(|bytes| MaskSet::from_bytes(&bytes).ok());
+    if cache.cancel.is_cancelled() {
+        return Err(ParseError::Cancelled);
+    }
+    if let Some(set) = cached
+        && set.faceset_hash == cache.faceset_hash
+        && set.impl_version == PARSING_IMPL_VERSION
+        && set.capability == capability
+        && set
+            .models
+            .iter()
+            .map(String::as_str)
+            .eq(models.iter().copied())
+    {
+        return Ok(set);
+    }
+    let set = infer()?;
+    if cache.cancel.is_cancelled() {
+        return Err(ParseError::Cancelled);
+    }
+    let bytes = set.to_bytes();
+    if cache.cancel.is_cancelled() {
+        return Err(ParseError::Cancelled);
+    }
+    if !bytes.is_empty() {
+        cache.port.put(key, &bytes);
+    }
+    Ok(set)
+}
+
 impl PersonParsingPipeline {
     /// Khởi tạo trực tiếp với các adapter model (hữu ích cho kiểm thử hoặc ghép thủ công).
     #[must_use]
@@ -209,6 +262,32 @@ impl PersonParsingPipeline {
                 priority,
             },
         }
+    }
+
+    /// Run A03 with the persistent AI result cache and canonical `ai.parsing` parameters.
+    ///
+    /// # Errors
+    /// As for [`PersonParsingService::parse`]. Corrupt or stale cache entries are recomputed.
+    pub fn parse_cached(
+        &self,
+        src: &dyn AnalysisSource,
+        img: &AnalysisImage,
+        faces: &FaceSet,
+        params: &AiParsing,
+        port: &dyn AiCachePort,
+        cancel: &CancellationToken,
+    ) -> Result<MaskSet, ParseError> {
+        let mut canonical = DevelopParams::default();
+        canonical.ai.parsing = params.clone();
+        let hash = params_hash(&canonical, &["ai.parsing"]);
+        self.parse_impl(
+            src,
+            img,
+            faces,
+            &parse_options_from_params(params),
+            Some((port, hash)),
+            cancel,
+        )
     }
 
     fn resolve_multiclass(&self) -> Option<(Arc<dyn FaceParser>, String)> {
@@ -285,6 +364,20 @@ impl PersonParsingService for PersonParsingPipeline {
         opts: &ParseOptions,
         cancel: &CancellationToken,
     ) -> Result<MaskSet, ParseError> {
+        self.parse_impl(src, img, faces, opts, None, cancel)
+    }
+}
+
+impl PersonParsingPipeline {
+    fn parse_impl(
+        &self,
+        src: &dyn AnalysisSource,
+        img: &AnalysisImage,
+        faces: &FaceSet,
+        opts: &ParseOptions,
+        cache: Option<(&dyn AiCachePort, [u8; 32])>,
+        cancel: &CancellationToken,
+    ) -> Result<MaskSet, ParseError> {
         if cancel.is_cancelled() {
             return Err(ParseError::Cancelled);
         }
@@ -294,24 +387,36 @@ impl PersonParsingService for PersonParsingPipeline {
         }
         let fs_hash = faceset_hash(faces);
         let has_landmarks = faces.faces.iter().any(|f| f.landmarks.is_some());
+        let cache = cache.and_then(|(port, params_hash)| {
+            Some(ParsingCache {
+                port,
+                node: default_registry().get(NodeId("A03"))?,
+                params_hash,
+                ctx_hash: &img.ctx_hash,
+                faceset_hash: fs_hash,
+                cancel,
+            })
+        });
 
         // Thử chạy cấp cao nhất khả dụng, tự hạ cấp Full → Reduced → Basic → None khi model thiếu,
         // bị gate chặn hoặc gặp lỗi runtime không phục hồi (REQ-M04-09). Hủy luôn trả Cancelled.
         let mut set = if opts.max_capability >= Capability::Full
             && let Some((parser, model_label)) = self.resolve_multiclass()
         {
-            match run_full(
-                parser.as_ref(),
-                model_label,
-                src,
-                img,
-                faces,
-                opts,
-                mask_w,
-                mask_h,
-                fs_hash,
-                cancel,
-            ) {
+            match run_cached_tier(cache.as_ref(), Capability::Full, &[&model_label], || {
+                run_full(
+                    parser.as_ref(),
+                    model_label.clone(),
+                    src,
+                    img,
+                    faces,
+                    opts,
+                    mask_w,
+                    mask_h,
+                    fs_hash,
+                    cancel,
+                )
+            }) {
                 Ok(ms) => ms,
                 Err(ParseError::Cancelled) => return Err(ParseError::Cancelled),
                 Err(_) => self.run_reduced_or_below(
@@ -323,6 +428,7 @@ impl PersonParsingService for PersonParsingPipeline {
                     mask_h,
                     fs_hash,
                     has_landmarks,
+                    cache.as_ref(),
                     cancel,
                 )?,
             }
@@ -336,6 +442,7 @@ impl PersonParsingService for PersonParsingPipeline {
                 mask_h,
                 fs_hash,
                 has_landmarks,
+                cache.as_ref(),
                 cancel,
             )?
         };
@@ -345,9 +452,7 @@ impl PersonParsingService for PersonParsingPipeline {
         }
         Ok(set)
     }
-}
 
-impl PersonParsingPipeline {
     #[allow(clippy::too_many_arguments)]
     fn run_reduced_or_below(
         &self,
@@ -359,40 +464,48 @@ impl PersonParsingPipeline {
         mask_h: u32,
         fs_hash: [u8; 32],
         has_landmarks: bool,
+        cache: Option<&ParsingCache<'_>>,
         cancel: &CancellationToken,
     ) -> Result<MaskSet, ParseError> {
         if opts.max_capability >= Capability::Reduced
             && let Some((seg, model_label)) = self.resolve_segmenter()
         {
-            match run_reduced(
-                seg.as_ref(),
-                model_label,
-                src,
-                img,
-                faces,
-                mask_w,
-                mask_h,
-                fs_hash,
-                cancel,
-            ) {
+            match run_cached_tier(cache, Capability::Reduced, &[&model_label], || {
+                run_reduced(
+                    seg.as_ref(),
+                    model_label.clone(),
+                    src,
+                    img,
+                    faces,
+                    mask_w,
+                    mask_h,
+                    fs_hash,
+                    cancel,
+                )
+            }) {
                 Ok(ms) => return Ok(ms),
                 Err(ParseError::Cancelled) => return Err(ParseError::Cancelled),
                 Err(_) => {}
             }
         }
         if opts.max_capability >= Capability::Basic && has_landmarks {
-            return run_basic(src, img, faces, mask_w, mask_h, fs_hash, cancel);
+            let model = format!("classic@{PARSING_IMPL_VERSION}");
+            return run_cached_tier(cache, Capability::Basic, &[&model], || {
+                run_basic(src, img, faces, mask_w, mask_h, fs_hash, cancel)
+            });
         }
-        Ok(MaskSet {
-            capability: Capability::None,
-            faceset_hash: fs_hash,
-            mask_w,
-            mask_h,
-            global: BTreeMap::new(),
-            faces: Vec::new(),
-            face_owner: None,
-            models: Vec::new(),
-            impl_version: PARSING_IMPL_VERSION,
+        run_cached_tier(cache, Capability::None, &[], || {
+            Ok(MaskSet {
+                capability: Capability::None,
+                faceset_hash: fs_hash,
+                mask_w,
+                mask_h,
+                global: BTreeMap::new(),
+                faces: Vec::new(),
+                face_owner: None,
+                models: Vec::new(),
+                impl_version: PARSING_IMPL_VERSION,
+            })
         })
     }
 }
@@ -1173,5 +1286,165 @@ fn filter_maskset_classes(set: &mut MaskSet, requested: &[MaskClass]) {
     }
     for fm in &mut set.faces {
         fm.planes.retain(|&c, _| keep(c));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{
+        collections::HashMap,
+        sync::{
+            Mutex,
+            atomic::{AtomicUsize, Ordering},
+        },
+    };
+
+    use literaw_ai::{
+        face::{AnalysisSpace, FaceError, FaceTimings},
+        parsing::SEGMENTER_INPUT_SIZE,
+        runtime::ProviderClass,
+    };
+
+    use super::*;
+    use crate::{
+        graph::{AiCachePort, CacheKey, NodeId, analysis_key, default_registry},
+        params::{DevelopParams, params_hash},
+    };
+
+    #[derive(Default)]
+    struct MemoryCache(Mutex<HashMap<CacheKey, Vec<u8>>>);
+
+    impl AiCachePort for MemoryCache {
+        fn get(&self, key: &CacheKey) -> Option<Vec<u8>> {
+            self.0.lock().unwrap().get(key).cloned()
+        }
+
+        fn put(&self, key: CacheKey, bytes: &[u8]) {
+            self.0.lock().unwrap().insert(key, bytes.to_vec());
+        }
+    }
+
+    struct InlineImage;
+
+    impl AnalysisSource for InlineImage {
+        fn analysis_image(
+            &self,
+            _: u32,
+            _: &CancellationToken,
+        ) -> Result<AnalysisImage, FaceError> {
+            panic!("A01 image already supplied");
+        }
+
+        fn sample_affine(
+            &self,
+            _: &Affine2,
+            _: u32,
+            _: u32,
+            _: &CancellationToken,
+        ) -> Result<Vec<u8>, FaceError> {
+            panic!("fixture fits at mask resolution");
+        }
+    }
+
+    #[derive(Default)]
+    struct CountingSegmenter(AtomicUsize);
+
+    impl PersonSegmenter for CountingSegmenter {
+        fn model_id(&self) -> &'static str {
+            "segmenter"
+        }
+
+        fn infer(
+            &self,
+            _: &[u8],
+            _: u32,
+            _: u32,
+            _: &CancellationToken,
+        ) -> Result<Vec<f32>, ParseError> {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            Ok(vec![
+                0.8;
+                (SEGMENTER_INPUT_SIZE * SEGMENTER_INPUT_SIZE) as usize
+            ])
+        }
+    }
+
+    // TC-UNIT-PARSE-001
+    #[test]
+    fn a03_cache_ignores_develop_and_replaces_stale_or_corrupt_entries() {
+        let space = AnalysisSpace {
+            width_px_full: 4,
+            height_px_full: 4,
+            orientation: 1,
+            lens_profile_hash: [0; 32],
+        };
+        let img = AnalysisImage {
+            w: 4,
+            h: 4,
+            rgb8: vec![128; 48],
+            space,
+            exposure_gain: 1.0,
+            ctx_hash: [8; 32],
+        };
+        let mut faces = FaceSet {
+            faces: Vec::new(),
+            space,
+            rejected_count: 0,
+            models: Vec::new(),
+            precision: Precision::Fp32,
+            provider_class: ProviderClass::Cpu,
+            impl_version: 1,
+            timings_ms: FaceTimings::default(),
+        };
+        let segmenter = Arc::new(CountingSegmenter::default());
+        let pipe =
+            PersonParsingPipeline::new(None, Some((segmenter.clone(), "segmenter@1".into())));
+        let cache = MemoryCache::default();
+        let cancel = CancellationToken::new();
+        let mut develop = DevelopParams::default();
+        let a03 = default_registry().get(NodeId("A03")).unwrap();
+        let key = analysis_key(
+            a03,
+            &params_hash(&develop, a03.sections),
+            &img.ctx_hash,
+            &["segmenter@1"],
+        );
+        let parse = |faces: &FaceSet, params: &AiParsing| {
+            pipe.parse_cached(&InlineImage, &img, faces, params, &cache, &cancel)
+                .unwrap()
+        };
+
+        let initial = parse(&faces, &develop.ai.parsing);
+        assert_eq!(initial.capability, Capability::Reduced);
+        assert_eq!(cache.get(&key).unwrap(), initial.to_bytes());
+        for step in 1_i16..=50 {
+            develop.exposure.ev = f32::from(step) / 10.0;
+            assert!(parse(&faces, &develop.ai.parsing) == initial);
+        }
+        assert_eq!(segmenter.0.load(Ordering::Relaxed), 1);
+
+        faces.rejected_count += 1;
+        let changed = parse(&faces, &develop.ai.parsing);
+        assert_ne!(changed.faceset_hash, initial.faceset_hash);
+        assert_eq!(cache.get(&key).unwrap(), changed.to_bytes());
+        assert!(parse(&faces, &develop.ai.parsing) == changed);
+        assert_eq!(segmenter.0.load(Ordering::Relaxed), 2);
+
+        cache.put(key, b"LRMK");
+        assert!(parse(&faces, &develop.ai.parsing) == changed);
+        assert_eq!(cache.get(&key).unwrap(), changed.to_bytes());
+        assert_eq!(segmenter.0.load(Ordering::Relaxed), 3);
+        cancel.cancel();
+        assert!(matches!(
+            pipe.parse_cached(
+                &InlineImage,
+                &img,
+                &faces,
+                &develop.ai.parsing,
+                &cache,
+                &cancel
+            ),
+            Err(ParseError::Cancelled)
+        ));
     }
 }

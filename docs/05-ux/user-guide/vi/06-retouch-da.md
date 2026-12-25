@@ -57,7 +57,7 @@ Thử bật **Ảnh nhóm** nếu mặt nhỏ hoặc ở xa. Ánh sáng yếu, m
 > **Công thức – Beauty sạch (Douyin):** Mạnh 60, Giữ kết cấu 40, Da trắng lạnh 25, D&B xám nhẹ.
 > **Công thức – Cô dâu tự nhiên:** Tự nhiên 40, Che khuyết điểm 60, Da trắng ấm 20, Quầng thâm 40.
 
-## Lỗi thường gặp
+## Lỗi thường gặp {#loi-thuong-gap}
 - **Da nhựa**: hạ Mức độ, tăng Giữ kết cấu; thông báo cảnh báo sẽ hiện.
 - **Da khác màu cổ**: dùng Đều màu da hoặc mask kéo xuống cổ.
 - **Ám xanh khi trắng da**: giảm Da trắng lạnh, dùng Da trắng ấm.
