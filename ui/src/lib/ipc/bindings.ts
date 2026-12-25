@@ -329,6 +329,18 @@ export const commands = {
 	 */
 	libRefresh: (folderId: string, options?: InvokeOptions) => typedError<RefreshCounts, IpcError_Serialize>(__TAURI_INVOKE("lib_refresh", { folderId }, options)),
 	/**
+	 * Reverts the latest library operation of this session.
+	 * 
+	 * # Errors
+	 * As for [`Library::undo`].
+	 */
+	libUndo: (options?: InvokeOptions) => typedError<LibUndoResult_Serialize, IpcError_Serialize>(__TAURI_INVOKE("lib_undo", undefined, options)),
+	/**
+	 * # Errors
+	 * As for [`Library::redo`].
+	 */
+	libRedo: (options?: InvokeOptions) => typedError<LibUndoResult_Serialize, IpcError_Serialize>(__TAURI_INVOKE("lib_redo", undefined, options)),
+	/**
 	 * Returns the current `Settings` snapshot.
 	 * 
 	 * # Errors
@@ -425,6 +437,35 @@ export const commands = {
 	 * `E_NOT_FOUND`, `E_PERMISSION`, or I/O / Trash errors.
 	 */
 	presetDelete: (presetId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("preset_delete", { presetId }, options)),
+	/**
+	 * Returns the persisted onboarding state (`%APPDATA%/LiteRAW/onboarding.json`).
+	 * 
+	 * # Errors
+	 * `E_PERMISSION` or `E_UNKNOWN` on I/O read failure.
+	 */
+	onboardingGetState: (options?: InvokeOptions) => typedError<OnboardingState_Serialize, IpcError_Serialize>(__TAURI_INVOKE("onboarding_get_state", undefined, options)),
+	/**
+	 * Validates and atomically persists onboarding state (`%APPDATA%/LiteRAW/onboarding.json`).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG`, `E_PERMISSION`, or `E_UNKNOWN`.
+	 */
+	onboardingSetState: (state: OnboardingState_Deserialize, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("onboarding_set_state", { state }, options)),
+	/**
+	 * Lists bundled sample RAW images from `resources/samples/manifest.json`.
+	 * 
+	 * # Errors
+	 * `E_PERMISSION` or `E_UNKNOWN` if the manifest exists but is unreadable/corrupt.
+	 */
+	samplesList: (options?: InvokeOptions) => typedError<SampleInfo[], IpcError_Serialize>(__TAURI_INVOKE("samples_list", undefined, options)),
+	/**
+	 * Copies a bundled sample RAW image into `%LOCALAPPDATA%/LiteRAW/samples/` (idempotent via
+	 * SHA-256) and returns its path for `lib_open_path`.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`, `E_PERMISSION`, `E_EXPORT_DISK`, or `E_UNKNOWN`.
+	 */
+	samplesOpen: (id: string, options?: InvokeOptions) => typedError<SampleOpenResult, IpcError_Serialize>(__TAURI_INVOKE("samples_open", { id }, options)),
 };
 
 /** Events */
@@ -1220,6 +1261,8 @@ export type GpuSettings_Serialize = {
 /**  NFR-025 tier as sent to the UI. */
 export type GpuTier = "A" | "B" | "C";
 
+export type GpuVerdict = "ready" | "slow" | "cpu" | "unknown";
+
 export type HistoryEntrySummary = HistoryEntrySummary_Serialize | HistoryEntrySummary_Deserialize;
 
 export type HistoryEntrySummary_Deserialize = {
@@ -1511,6 +1554,19 @@ export type LibThumbReady = {
 	etag: string,
 };
 
+/**  Response of `lib_undo`/`lib_redo`; `op` is `None` when there was nothing to do. */
+export type LibUndoResult = LibUndoResult_Serialize | LibUndoResult_Deserialize;
+
+/**  Response of `lib_undo`/`lib_redo`; `op` is `None` when there was nothing to do. */
+export type LibUndoResult_Deserialize = {
+	op?: string | null,
+};
+
+/**  Response of `lib_undo`/`lib_redo`; `op` is `None` when there was nothing to do. */
+export type LibUndoResult_Serialize = {
+	op: string | null,
+};
+
 /**  Result of loading the file (REQ-U09-03); `reset_fields` are JSON Pointers. */
 export type LoadReport = LoadReport_Serialize | LoadReport_Deserialize;
 
@@ -1618,6 +1674,83 @@ export type MetadataPolicy = "all" | "allExceptGps" | "copyrightOnly" | "none";
 
 export type MetadataSpec = {
 	policy: MetadataPolicy,
+};
+
+export type OnboardingAiRuntime = "directml" | "cpu" | "unknown";
+
+export type OnboardingGenre = "portrait" | "wedding" | "yearbook" | "studio" | "travel" | "street" | "social" | "product";
+
+export type OnboardingGpu = OnboardingGpu_Serialize | OnboardingGpu_Deserialize;
+
+export type OnboardingGpuBackend = "dx12" | "vulkan" | "warp" | "cpu";
+
+export type OnboardingGpuTier = "A" | "B" | "C";
+
+export type OnboardingGpu_Deserialize = {
+	verdict: GpuVerdict,
+	tier?: OnboardingGpuTier | null,
+	adapterName?: string | null,
+	backend?: OnboardingGpuBackend | null,
+	warp: boolean,
+	selftestMs?: number | null,
+	ai: OnboardingAiRuntime,
+	checkedAt: string,
+};
+
+export type OnboardingGpu_Serialize = {
+	verdict: GpuVerdict,
+	tier?: OnboardingGpuTier,
+	adapterName?: string,
+	backend?: OnboardingGpuBackend,
+	warp: boolean,
+	selftestMs?: number,
+	ai: OnboardingAiRuntime,
+	checkedAt: string,
+};
+
+export type OnboardingSkill = "beginner" | "hobbyist" | "pro";
+
+/**  Persisted onboarding state (`contracts/onboarding-state.schema.json`). */
+export type OnboardingState = OnboardingState_Serialize | OnboardingState_Deserialize;
+
+/**  Persisted onboarding state (`contracts/onboarding-state.schema.json`). */
+export type OnboardingState_Deserialize = {
+	schema: number,
+	setupVersion?: number | null,
+	skipped: boolean,
+	genres: OnboardingGenre[],
+	skill?: OnboardingSkill | null,
+	gpu?: OnboardingGpu_Deserialize | null,
+	tour?: OnboardingTour_Deserialize | null,
+	coachMarksEnabled: boolean,
+	coachMarksSeen: string[],
+};
+
+/**  Persisted onboarding state (`contracts/onboarding-state.schema.json`). */
+export type OnboardingState_Serialize = {
+	schema: number,
+	setupVersion: number | null,
+	skipped: boolean,
+	genres: OnboardingGenre[],
+	skill?: OnboardingSkill,
+	gpu?: OnboardingGpu_Serialize,
+	tour?: OnboardingTour_Serialize,
+	coachMarksEnabled: boolean,
+	coachMarksSeen: string[],
+};
+
+export type OnboardingTour = OnboardingTour_Serialize | OnboardingTour_Deserialize;
+
+export type OnboardingTour_Deserialize = {
+	status?: TourStatus | null,
+	lastStep?: string | null,
+	skippedSteps?: string[] | null,
+};
+
+export type OnboardingTour_Serialize = {
+	status?: TourStatus,
+	lastStep?: string,
+	skippedSteps?: string[],
 };
 
 export type OpenedPath = OpenedPath_Serialize | OpenedPath_Deserialize;
@@ -1996,6 +2129,21 @@ export type ResizeSpec_Serialize = {
 	dpi: number,
 };
 
+/**  Public sample metadata returned by `samples_list` (`contracts/ipc-onboarding.md` §1). */
+export type SampleInfo = {
+	id: string,
+	file: string,
+	bytes: number,
+	hasFace: boolean,
+	license: string,
+	source: string,
+};
+
+/**  Result of `samples_open` (`contracts/ipc-onboarding.md` §1). */
+export type SampleOpenResult = {
+	path: string,
+};
+
 export type SessionBrief = {
 	sessionId: string,
 	imageId: string,
@@ -2139,6 +2287,8 @@ export type TooltipSettings_Serialize = {
 	delay_ms: number,
 	detail_level: DetailLevel,
 };
+
+export type TourStatus = "never" | "in_progress" | "finished" | "exited";
 
 export type UiLevel = "oneclick" | "basic" | "advanced";
 

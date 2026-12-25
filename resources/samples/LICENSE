@@ -1,0 +1,15 @@
+LiteRAW Studio Bundled Sample RAW Images — License & Attribution
+=================================================================
+
+All bundled sample RAW images listed in `manifest.json` are dedicated to the
+public domain under Creative Commons Zero 1.0 Universal (CC0-1.0):
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Policy (SPEC-U07 REQ-U07-24, 04_IP_CLEAN_ROOM_POLICY §6):
+- Every sample MUST have verified CC0-1.0 licensing and documented source in
+  `manifest.json`.
+- Any sample containing a recognizable person (`hasFace: true`) MUST have a
+  signed model release reference recorded in `manifest.json` (`modelRelease`).
+  Personal data from signed releases is never committed to this repository.
+- Current bundle: empty (sample RAW assets will be added in T-U07-12 once
+  PM/Legal sign-off is complete).

@@ -266,6 +266,11 @@
       "returns": true
     },
     {
+      "args": [],
+      "name": "lib_redo",
+      "returns": true
+    },
+    {
       "args": [
         "folderId"
       ],
@@ -278,6 +283,11 @@
         "recursive"
       ],
       "name": "lib_scan_folder",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "lib_undo",
       "returns": true
     },
     {
@@ -315,6 +325,18 @@
         "id"
       ],
       "name": "look_remove",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "onboarding_get_state",
+      "returns": true
+    },
+    {
+      "args": [
+        "state"
+      ],
+      "name": "onboarding_set_state",
       "returns": true
     },
     {
@@ -396,6 +418,18 @@
         "channel"
       ],
       "name": "ret_face_landmarks_stream",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "samples_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "id"
+      ],
+      "name": "samples_open",
       "returns": true
     },
     {

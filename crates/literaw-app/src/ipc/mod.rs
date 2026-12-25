@@ -69,6 +69,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::lib::lib_list_images,
         crate::commands::lib::lib_get_summary,
         crate::commands::lib::lib_refresh,
+        crate::commands::lib::lib_undo,
+        crate::commands::lib::lib_redo,
         settings::settings_get,
         settings::settings_load_report,
         settings::settings_set,
@@ -81,7 +83,11 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::preset::library_commands::preset_favorite,
         crate::preset::library_commands::preset_move,
         crate::preset::library_commands::preset_reorder,
-        crate::preset::library_commands::preset_delete
+        crate::preset::library_commands::preset_delete,
+        crate::commands::onboarding::onboarding_get_state,
+        crate::commands::onboarding::onboarding_set_state,
+        crate::commands::onboarding::samples_list,
+        crate::commands::onboarding::samples_open
     ]
 }
 
