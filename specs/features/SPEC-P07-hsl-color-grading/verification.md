@@ -36,10 +36,61 @@ date:
 ## 3. Golden/Ảnh
 - Da DEC-037: w_Cam(48°) ≥ 0,55 (T-P07-02); ΔH/ΔC G3 tổng hợp: Cam S −20/L +10 ⇒ ΔH 0,17° / ΔC 2,59 / ΔE00 p95 2,94; không chỉnh Cam/Đỏ ⇒ ΔH 0° / ΔC 0 (T-P07-13)
 - Preset R40 (31 preset VN/CN, G1 16×16 trong `testdata/golden/hsl/manifest.json`) + người duyệt Imaging/Trend Curator: chờ duyệt (`status: pending-imaging-approval`)
-- Spike S-P07-1: hằng chốt ___
+- Spike S-P07-1 (đóng băng trước Beta S8 đồng bộ `Q-P07-04`): phần số liệu xong (`T-P07-15`), **chưa đóng băng**. Hằng đề xuất giữ nguyên `hsl-v1.0` (`hue_frac = 0,30`, `lum_ev = 1,00`, `gate_lo = 0,01`, `gate_hi = 0,04`) và `cg-v1.1` (`kappa = 0,15`, `lum_ev = 0,50`, `tau_min = 0,22`, `tau_span = 0,20`); người duyệt Imaging / Trend Curator: ___
+
+### Báo cáo spike S-P07-1 (T-P07-15, 2026-12-25)
+Công cụ `spikes/hsl-tuning` (`report`), khóa `hsl_apply_with` với `HSL_CONSTS` trùng từng bit với `literaw_core::nodes::hsl::hsl_apply`, gọi thẳng `GradingResolved::apply` (`hsl-v1.0` / `cg-v1.1`). Chart tổng hợp 256 pixel (64 xám, 128 vòng sắc/bão hòa, 45 pixel da DEC-037(1), 19 HDR), 31 preset nghiên cứu VN/CN (22 có HSL, 20 có Grading hoạt động; 9 `vn-src-*` không có HSL/Grading; `vn-cuoi-phongsu-01` có grading s = 0), ΔE00 đo theo MT-1. **Không có ảnh G3/G4 RAW thực trong repo và chưa có người chấm**, nên phần cảm nhận chấm mù chưa làm (đã có lệnh `blind` và kịch bản trong `spikes/hsl-tuning/README.md`).
+
+| `hue_frac` | Cam +100 (°) | Đạo hàm nhỏ nhất (≥ 0,05) | TB ΔE00 (preset H≠0) | Max ΔE00 | Da DEC-037: max ΔH / ΔE00 p95 |
+|---|---|---|---|---|---|
+| 0,20 | +11,4° | 0,372 | 0,95 | 15,72 | 1,12° / 4,45 |
+| 0,25 | +14,2° | 0,215 | 0,96 | 15,75 | 1,40° / 4,47 |
+| **0,30** | +17,1° | 0,058 | 0,97 | 15,77 | 1,67° / 4,50 |
+| 0,35 | +19,9° | −0,100 (không đạt) | 0,98 | 16,01 | 1,95° / 4,53 |
+| 0,40 | +22,8° | −0,257 (không đạt) | 0,99 | 16,68 | 2,22° / 4,57 |
+
+| `HSL lum_ev` | Cam L+15: ΔL* TB da | TB ΔE00 (preset L≠0) | Max ΔE00 | Da DEC-037: max ΔE00 p95 |
+|---|---|---|---|---|
+| 0,50 | +0,64 | 0,83 | 15,77 | 3,65 |
+| 0,75 | +0,96 | 0,88 | 15,77 | 4,05 |
+| **1,00** | +1,28 | 0,93 | 15,77 | 4,50 |
+| 1,25 | +1,60 | 0,98 | 15,77 | 5,31 |
+| 1,50 | +1,92 | 1,04 | 15,77 | 6,09 |
+
+| `gate_lo / gate_hi` | `gate(C=0,015)` | Gate nhỏ nhất trên da DEC-037 | ΔE00 cận trung tính (C=0,015, H+100) |
+|---|---|---|---|
+| 0,005 / 0,02 | 0,741 | 1,000 | 0,81 |
+| **0,010 / 0,04** | 0,074 | 1,000 | 0,08 |
+| 0,020 / 0,06 | 0,000 | 0,680 | 0,00 |
+
+| `kappa` | C*ab xám tối (Shadows S=10) | C*ab xám sáng (Highlights S=12) | TB ΔE00 (20 preset grading) | Max ΔE00 | Da DEC-037: max ΔE00 p95 |
+|---|---|---|---|---|---|
+| 0,10 | 1,00 | 1,59 | 0,54 | 2,67 | 1,40 |
+| 0,12 | 1,20 | 1,91 | 0,65 | 3,16 | 1,67 |
+| **0,15** | 1,50 | 2,41 | 0,81 | 3,88 | 2,09 |
+| 0,18 | 1,81 | 2,91 | 0,97 | 4,58 | 2,50 |
+| 0,22 | 2,21 | 3,58 | 1,18 | 5,47 | 3,05 |
+
+| `tau_min` | `CG lum_ev` | `m_s(0,10) / m_h(0,90)` @B=50 | Độ dốc log-log nhỏ nhất (≥ 0,25) | Banding max ΔL* @B=0 (≤ 0,50) | Đạt cổng |
+|---|---|---|---|---|---|
+| 0,10 | 0,50 | 1,00 / 1,00 | −0,351 | 0,013 | Không |
+| 0,15 | 0,50 | 0,97 / 0,97 | 0,099 | 0,010 | Không |
+| **0,22** | **0,50** | 0,91 / 0,91 | 0,385 | 0,009 | **Đạt** |
+| 0,22 | 0,65 | 0,91 / 0,91 | 0,201 | 0,010 | Không |
+| 0,28 | 0,50 | 0,86 / 0,86 | 0,517 | 0,008 | Đạt |
+
+Nhận xét số liệu:
+- **`hue_frac = 0,30`:** đạt cận trên không gập (`0,058 ≥ 0,05`); tăng lên `0,35` đã gập (`−0,100`).
+- **`HSL lum_ev = 1,00`:** Cam L+15 nâng da `+1,28 L*`; mọi preset có L≠0 giữ da DEC-037 ΔE00 p95 ≤ `4,50` (dưới ngưỡng BR-013 `8,0`).
+- **`gate_lo / gate_hi = 0,01 / 0,04`:** triệt nhiễu cận xám (`ΔE00 = 0,08` ở C = 0,015) trong khi giữ `gate = 1,000` trên toàn bộ da DEC-037; nâng lên `0,02 / 0,06` làm suy hao da sáng (`0,680`).
+- **`kappa = 0,15`:** tạo sắc tinh tế (`C*ab 1,50 / 2,41` ở S 10/12), khớp dải preset VN/CN (S 5–15), da DEC-037 ΔE00 p95 ≤ `2,09`.
+- **`tau_min = 0,22`, `CG lum_ev = 0,50` (`cg-v1.1`, CHG-0048):** xác nhận `tau_min` cũ `0,10` (`−0,351`) và `0,15` (`0,099`) không đạt cổng đơn điệu `TC-UNIT-CG-002`; `0,22 / 0,50` đạt cả đơn điệu (`0,385`) và banding 16-bit (`0,009`). Lưu ý: cả 31 preset nghiên cứu chưa đặt `grading.*.l` hay `blending` khác 50, nên trục `CG lum_ev` và `tau_min` được kiểm qua overlay trong kịch bản `blind`.
+- **Tổng hợp 31 preset (`hsl-v1.0` + `cg-v1.1`):** trên da DEC-037, preset đổi da mạnh nhất là `vn-douyin-01` (ΔE00 p95 `4,90`, chủ đích Cam S −25 / L +20), vẫn dưới ngưỡng BR-013 (`8,0`); preset không chạm Cam/Đỏ (`vn-src-05`) giữ da `ΔH = 0,00°`, `ΔC* = 0,00`.
+
+Còn lại để đóng băng: ảnh G3/G4 trung tính thật, chạy `blind` theo `spikes/hsl-tuning/README.md`, Trend Curator + Imaging chấm mù và ký duyệt.
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ key (`edit.hsl.tat`, `edit.grading.link_preview`; trục wheel giữ `i18n = null` dùng key cha theo Q-P07-05)  - [ ] tooltip  - [ ] guide `04-mau-sac-hsl-color-grading.md` (`#hsl`, `#color-grading`)  - [ ] bàn phím wheel (U03)
+- [x] vi/en đủ key (`edit.hsl.tat`, `edit.grading.link_preview`; trục wheel giữ `i18n = null` dùng key cha theo Q-P07-05 — T-P07-15)  - [x] tooltip (≤ 80 ký tự — DEC-010, `pnpm i18n:check` 0 lỗi, `pnpm help:catalog` & `pnpm i18n:gen` đồng bộ)  - [x] guide `docs/05-ux/user-guide/{vi,en}/04-mau-sac-hsl-color-grading.md` (`#hsl`, `#color-grading`)  - [ ] bàn phím wheel (U03)
 
 ## 5. Hiến chương
 - [ ] Điều 4.1–4.4, 7, 9, 10 liên quan đã đạt

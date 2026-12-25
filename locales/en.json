@@ -466,6 +466,12 @@
         "tooltip_short": "Choose whether Skin protect guards only the LUT or also HSL and Color Grading.",
         "tooltip_long": "Selects the reference point for Skin protect: LUT only (default, keeps your HSL/Color Grading edits) or Color stack (protects skin across HSL, Color Grading, and LUT). When to use: Choose Color stack when a preset pushes both HSL and Color Grading hard. Typical values: LUT only by default. Watch out: Only takes effect when Skin protect is above 0%.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "tat": {
+        "label": "Targeted adjustment",
+        "tooltip_short": "Drag directly on a colour in the photo to adjust the bands at that point.",
+        "tooltip_long": "Pick Hue, Saturation, or Luminance and drag up or down on the photo to adjust the matching colour bands automatically. When to use: Quickly tuning skin, foliage, or sky without guessing which band fits. Typical values: Gentle drags of ±5 to ±20; dragging on skin targets Orange first. Watch out: Neutral grey areas stay unchanged when dragged so greys do not pick up a cast.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
       }
     },
     "grading": {
@@ -527,6 +533,12 @@
         "label": "Luminance",
         "tooltip_short": "Makes this range brighter (+) or darker (−).",
         "tooltip_long": "Brightness of the wheel's range only. When to use: Lifting shadows or softening highlights while grading. Typical values: −20 to +20. Watch out: Strong values flatten contrast.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "link_preview": {
+        "label": "Preview tone zones",
+        "tooltip_short": "Overlays which shadows, midtones, and highlights each colour wheel affects.",
+        "tooltip_long": "Shows the image zones affected by each colour wheel while adjusting Blending or Balance. When to use: Checking boundaries between shadows, midtones, and highlights so tints do not spill onto skin. Typical values: Toggle briefly while tuning Blending (50–80) or Balance (−30 to +30). Watch out: Preview overlay only; it never appears in exported photos.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
       }
     },

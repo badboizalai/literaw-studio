@@ -466,6 +466,12 @@
         "tooltip_short": "Chọn bảo vệ da chỉ với lớp LUT hay gồm cả HSL và Phân màu.",
         "tooltip_long": "Quyết định điểm gốc để thanh Bảo vệ da giữ màu da: Chỉ LUT (mặc định, giữ nguyên chỉnh HSL/Phân màu) hoặc Chuỗi màu (bảo vệ da khỏi cả HSL, Phân màu và LUT). Khi nào dùng: Chọn Chuỗi màu khi preset kéo mạnh cả HSL và Phân màu. Giá trị thường dùng: Mặc định Chỉ LUT. Lưu ý: Chỉ có tác dụng khi thanh Bảo vệ da lớn hơn 0%.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "tat": {
+        "label": "Chỉnh trực tiếp trên ảnh",
+        "tooltip_short": "Kéo trực tiếp lên vùng màu trong ảnh để chỉnh dải màu tại điểm đó.",
+        "tooltip_long": "Chọn kênh Sắc, Bão hòa hoặc Độ sáng rồi kéo lên xuống trực tiếp trên ảnh để hệ thống tự chỉnh các dải màu tại điểm chọn. Khi nào dùng: Muốn chỉnh nhanh da, lá cây hay bầu trời mà không cần đoán dải màu. Giá trị thường dùng: Kéo nhẹ ±5 đến ±20; kéo trên da sẽ ưu tiên dải Cam. Lưu ý: Vùng xám trung tính không đổi khi kéo để tránh ám màu.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
       }
     },
     "grading": {
@@ -527,6 +533,12 @@
         "label": "Độ sáng",
         "tooltip_short": "Làm vùng này sáng hơn (+) hay tối hơn (−).",
         "tooltip_long": "Chỉnh độ sáng riêng cho vùng của bánh xe. Khi nào dùng: Nâng vùng tối hoặc dịu vùng sáng khi phối màu. Giá trị thường dùng: −20 đến +20. Lưu ý: Kéo mạnh làm ảnh mất tương phản.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
+      },
+      "link_preview": {
+        "label": "Xem vùng tác động",
+        "tooltip_short": "Hiện lớp phủ xem vùng tối, vùng giữa và vùng sáng mà bánh xe màu tác động.",
+        "tooltip_long": "Hiển thị vùng ảnh đang chịu tác động của bánh xe màu khi bạn chỉnh Hòa trộn hoặc Cân bằng. Khi nào dùng: Kiểm tra ranh giới giữa vùng tối, vùng giữa và vùng sáng để tránh màu tràn lên da. Giá trị thường dùng: Bật tạm lúc kéo Hòa trộn (50–80) hoặc Cân bằng (−30 đến +30). Lưu ý: Chỉ là lớp xem trước, không ảnh hưởng ảnh khi xuất.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#color-grading"
       }
     },
