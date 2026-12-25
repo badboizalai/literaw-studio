@@ -2081,6 +2081,11 @@
       "no_lens_profile": "Không có hồ sơ cho ống kính này."
     },
     "settings": {
+      "gpu": {
+        "blocked": {
+          "software": "Trình dựng ảnh bằng phần mềm, không chọn riêng được."
+        }
+      },
       "title": "Cài đặt",
       "language": {
         "title": "Ngôn ngữ",

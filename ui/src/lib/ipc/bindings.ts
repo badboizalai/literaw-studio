@@ -346,6 +346,13 @@ export const commands = {
 	 * on I/O failure.
 	 */
 	settingsReset: (section: string, options?: InvokeOptions) => typedError<Settings_Serialize, IpcError_Serialize>(__TAURI_INVOKE("settings_reset", { section }, options)),
+	/**
+	 * Lists every adapter (including the WARP row) and marks the one in use.
+	 * 
+	 * # Errors
+	 * Returns `E_UNKNOWN` if enumeration panics or its worker is lost.
+	 */
+	gpuListAdapters: (options?: InvokeOptions) => typedError<GpuAdapter_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("gpu_list_adapters", undefined, options)),
 };
 
 /** Events */
@@ -1021,6 +1028,37 @@ export type GetParamsResp = {
 	sourceKind: SourceKind,
 };
 
+/**  One row of the adapter list (`contracts/settings_types.rs`). */
+export type GpuAdapter = GpuAdapter_Serialize | GpuAdapter_Deserialize;
+
+/**  One row of the adapter list (`contracts/settings_types.rs`). */
+export type GpuAdapter_Deserialize = {
+	id: string,
+	name: string,
+	vendor: string,
+	vramMb: number,
+	integrated: boolean,
+	backends: GpuBackend[],
+	tier?: GpuTier | null,
+	driverVersion?: string | null,
+	blockedReason?: string | null,
+	inUse: boolean,
+};
+
+/**  One row of the adapter list (`contracts/settings_types.rs`). */
+export type GpuAdapter_Serialize = {
+	id: string,
+	name: string,
+	vendor: string,
+	vramMb: number,
+	integrated: boolean,
+	backends: GpuBackend[],
+	tier: GpuTier | null,
+	driverVersion: string | null,
+	blockedReason: string | null,
+	inUse: boolean,
+};
+
 export type GpuBackend = "dx12" | "vulkan" | "warp";
 
 export type GpuInfo = {
@@ -1046,6 +1084,9 @@ export type GpuSettings_Serialize = {
 	backend: GpuBackend,
 	pending_switch: PendingSwitch | null,
 };
+
+/**  NFR-025 tier as sent to the UI. */
+export type GpuTier = "A" | "B" | "C";
 
 export type HistoryEntrySummary = HistoryEntrySummary_Serialize | HistoryEntrySummary_Deserialize;
 

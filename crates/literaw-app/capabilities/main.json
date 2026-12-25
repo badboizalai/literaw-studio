@@ -55,6 +55,7 @@
     "allow-settings-get",
     "allow-settings-load-report",
     "allow-settings-set",
-    "allow-settings-reset"
+    "allow-settings-reset",
+    "allow-gpu-list-adapters"
   ]
 }

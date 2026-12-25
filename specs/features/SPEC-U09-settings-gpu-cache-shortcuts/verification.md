@@ -17,7 +17,7 @@ date:
 | AC-U09-04 | REQ-U09-06 | TC-UNIT-SET-003 | Đạt | TC-UNIT-SET-003 (vitest `tests/settings/search.test.ts`: "bo nho dem", "shortcut", ≤ 100 ms; T-U09-03) |
 | AC-U09-05 | REQ-U09-07 | TC-UNIT-SET-004 | Đạt | TC-UNIT-SET-004 (vitest `tests/settings/{registry,page}.test.ts`; T-U09-03) |
 | AC-U09-06 | REQ-U09-08 | TC-E2E-SET-002, TC-E2E-014 | Chưa chạy | |
-| AC-U09-07 | REQ-U09-09 | TC-INT-SET-002, TC-E2E-SET-003 | Chưa chạy | |
+| AC-U09-07 | REQ-U09-09 | TC-INT-SET-002, TC-E2E-SET-003 | Một phần | TC-INT-SET-002 đạt (`cargo test -p literaw-gpu --test adapters`, 6/6, máy mock, T-U09-05); chưa thử trên máy 2 GPU thật/DX12; TC-E2E-SET-003 chờ UI |
 | AC-U09-08 | REQ-U09-10, -13 | TC-PERF-SET-001, TC-INT-SET-003 | Chưa chạy | |
 | AC-U09-09 | REQ-U09-11 | TC-INT-SET-004 | Chưa chạy | |
 | AC-U09-10 | REQ-U09-12 | TC-INT-SET-005 | Chưa chạy | |

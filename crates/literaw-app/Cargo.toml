@@ -30,6 +30,7 @@ specta-typescript = { workspace = true }
 schemars = { workspace = true }
 literaw-color = { workspace = true }
 literaw-core = { workspace = true }
+literaw-gpu = { workspace = true }
 literaw-io = { workspace = true }
 literaw-preset = { workspace = true }
 literaw-license = { workspace = true }

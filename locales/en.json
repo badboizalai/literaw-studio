@@ -2081,6 +2081,11 @@
       "no_lens_profile": "No profile for this lens."
     },
     "settings": {
+      "gpu": {
+        "blocked": {
+          "software": "Software renderer, cannot be selected."
+        }
+      },
       "title": "Settings",
       "language": {
         "title": "Language",

@@ -6,6 +6,7 @@ pub mod error;
 pub mod events;
 pub mod frames;
 pub mod geom;
+pub mod gpu;
 pub mod guard;
 pub mod jobs;
 pub mod look;
@@ -68,7 +69,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         settings::settings_get,
         settings::settings_load_report,
         settings::settings_set,
-        settings::settings_reset
+        settings::settings_reset,
+        gpu::gpu_list_adapters
     ]
 }
 
