@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, type Component } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import ExportDialog from "../export/ExportDialog.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
@@ -31,6 +31,14 @@
     exporting = [...new Set(state?.openSessions.map((s) => s.imageId))];
   }
 
+  // REQ-U09-26: the page is a lazy chunk, fetched on first open.
+  let SettingsPage = $state.raw<Component<{ onclose: () => void }> | null>(null);
+  let settingsOpen = $state(false);
+  async function openSettings() {
+    SettingsPage ??= (await import("../settings/SettingsPage.svelte")).default;
+    settingsOpen = true;
+  }
+
   const action = (actionId: string, run: () => unknown): ShortcutAction => ({
     ...DEFAULT_SHORTCUTS.find((a) => a.actionId === actionId)!,
     run: () => void run(),
@@ -38,6 +46,7 @@
   const actions = [
     ...MODULES.map((m) => action(`shell.module_${m}`, () => select(m))),
     action("file.export", openExport),
+    action("settings.open", openSettings),
     action("shell.switch_language", () => setLocale(locale.current === "vi" ? "en" : "vi")),
   ];
   const registry = createShortcutRegistry((toolKey) => t(`${toolKey}.label`));
@@ -76,7 +85,7 @@
 
 <div class="shell" bind:this={shell}>
   <header data-region="top" tabindex="-1" aria-label={t("common.shell.region.top")}>
-    <TopBar modules={MODULES} {active} {visited} actions={menuActions} onselect={select} onguide={openGuide} />
+    <TopBar modules={MODULES} {active} {visited} actions={menuActions} onselect={select} onguide={openGuide} onsettings={openSettings} />
   </header>
   <aside data-region="left" tabindex="-1" aria-label={t("common.shell.region.left")}></aside>
   <main data-region="main" tabindex="-1" aria-label={t("common.shell.region.main")}>
@@ -97,6 +106,7 @@
   <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}></footer>
 </div>
 <ToastHost />
+{#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
 {#if exporting}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
 <style>

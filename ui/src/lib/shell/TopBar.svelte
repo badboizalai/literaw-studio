@@ -14,8 +14,9 @@
     actions: ShortcutAction[];
     onselect: (module: ModuleId) => void;
     onguide: () => void;
+    onsettings: () => void;
   }
-  let { modules, active, visited, actions, onselect, onguide }: Props = $props();
+  let { modules, active, visited, actions, onselect, onguide, onsettings }: Props = $props();
 </script>
 
 <div class="topbar">
@@ -23,6 +24,14 @@
   <ModuleTabs {modules} {active} {visited} {onselect} />
   <div class="end">
     <LangToggle />
+    <button
+      type="button"
+      data-settings
+      aria-label={tTool("common.shell.settings", "label")}
+      data-help-key="common.shell.settings"
+      use:help={"common.shell.settings"}
+      onclick={onsettings}>⚙</button
+    >
     <button type="button" data-guide data-help-key="common.shell.help" use:help={"common.shell.help"} onclick={onguide}
       >{tTool("common.shell.help", "label")}</button
     >
