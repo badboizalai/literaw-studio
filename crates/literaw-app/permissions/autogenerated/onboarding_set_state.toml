@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-onboarding-set-state"
+description = "Enables the onboarding_set_state command without any pre-configured scope."
+commands.allow = ["onboarding_set_state"]
+
+[[permission]]
+identifier = "deny-onboarding-set-state"
+description = "Denies the onboarding_set_state command without any pre-configured scope."
+commands.deny = ["onboarding_set_state"]
