@@ -1,11 +1,11 @@
 // SPEC-U06 — kiểu dữ liệu tài sản guide (sinh lúc build) và API trình xem. Không phải kiểu IPC.
-import type { ToolKey, MessageKey } from "$lib/i18n";
+import type { ToolKey, MessageKey } from "../i18n/keys.gen";      // vị trí mã: ui/src/lib/guide/
 
 export type GuideLocale = "vi" | "en";
 export type GuideFile = string;                       // "03-chinh-sua-co-ban" (không đuôi)
 export type GuideAnchorRef = `${GuideFile}#${string}`;
 
-/** ui/static/guide/<locale>/toc.json */
+/** ui/public/guide/<locale>/toc.json (URL /guide/<locale>/toc.json) */
 export interface GuideToc {
   locale: GuideLocale;
   buildHash: string;                                  // hash nội dung, dùng làm cache-buster
@@ -44,9 +44,9 @@ export type SearchGuide = (query: string, opts?: { limit?: number; locale?: Guid
 /** recipes/<id>.json — xem guide-recipe.schema.json */
 export interface GuideRecipe {
   id: string;                                       // snake_case
-  nameKey: MessageKey;                              // common.guide.recipe.<id>
+  nameKey: MessageKey;                              // common.guide.recipe.<id>; cũng là `label` của dev_set_params
   sourceKinds: ("raw" | "rgb")[];
-  patch: Record<string, unknown>;                   // JsonMergePatch theo path của P02
+  patch: Record<string, unknown>;                   // JSON Merge Patch theo params.schema.json của P02
   note?: "starting_point";
 }
 
@@ -62,5 +62,6 @@ export interface GuideNav {
 
 /** Kết quả phân giải nút "Dùng thử" */
 export type TryResolution =
-  | { ok: true; module: string; panelId: string; revealed: boolean }
+  | { ok: true; module: "edit"; panelId: string }
+  /** common.guide.try_needs_image | common.shell.coming_soon | common.guide.try_needs_basic | common.guide.try_needs_advanced */
   | { ok: false; reasonKey: MessageKey };
