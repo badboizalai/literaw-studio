@@ -110,9 +110,9 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PRESET-024
 - **DoD:**
-  - [ ] Test xanh
-  - [ ] fmt, clippy
-- **Trạng thái:** Todo
+  - [x] Test xanh
+  - [x] fmt, clippy
+- **Trạng thái:** Done (PR #438)
 
 ## T-L01-08 — `preset_save` (snapshot nhóm, lọc never/metadata, ghi nguyên tử) + `preset_export{json}`
 - **Refs:** REQ-L01-16, REQ-L01-20, REQ-L01-25, REQ-L01-26, AC-L01-09, AC-L01-15
