@@ -100,7 +100,7 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **DoD:**
   - [x] Test xanh; tìm 2 000 preset ≤ 100 ms p95; `cargo deny check` xanh
   - [x] fmt, clippy
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #431)
 
 ## T-L01-07 — `skin_protect` gốc → `look.skin_protect` + `presence.skin_protect` + `look.skin_protect_scope`
 - **Refs:** REQ-L01-10, REQ-L01-11, AC-L01-06, spec §9 Q2
