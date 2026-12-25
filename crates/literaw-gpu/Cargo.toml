@@ -45,5 +45,9 @@ harness = false
 name = "mega_hsl"
 harness = false
 
+[[bench]]
+name = "look"
+harness = false
+
 [lints]
 workspace = true
