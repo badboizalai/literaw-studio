@@ -27,9 +27,11 @@ date:
 | AC-U07-14 | REQ-U07-19, -20 | TC-UNIT-ONB-009 | Chưa chạy | |
 | AC-U07-15 | REQ-U07-21, -22 | TC-E2E-ONB-007, TC-E2E-021, TC-UNIT-ONB-010 | Chưa chạy | |
 | AC-U07-16 | REQ-U07-23 | TC-E2E-016, TC-E2E-ONB-008 | Chưa chạy | |
-| AC-U07-17 | REQ-U07-24, -25 | TC-UNIT-ONB-011, TC-PERF-ONB-002 | Chưa chạy | |
+| AC-U07-17 | REQ-U07-24, -25 | TC-UNIT-ONB-011, TC-PERF-ONB-002 | Một phần (PERF chưa chạy) | `cargo test -p literaw-app --test onboarding`: TC-UNIT-ONB-011 pass |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-ONB-001…011, TC-INT-ONB-001, TC-E2E-ONB-001…008, TC-PERF-ONB-001…002; cập nhật mô tả TC-E2E-020 ("tour 6 bước", DEC-103).
+
+T-U07-01 (2026-12-25): 7/7 test trong `crates/literaw-app/tests/onboarding.rs` pass, gồm TC-INT-ONB-001 (chỉ phần state + samples; phần GPU self-test thuộc T-U07-02) và TC-UNIT-ONB-011.
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |

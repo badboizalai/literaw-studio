@@ -20,7 +20,7 @@ status: Active
 - **Test trước:** TC-INT-ONB-001 (phần state + samples), TC-UNIT-ONB-011
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #434)
 
 ## T-U07-02 — Core: `app_gpu_selftest` (shader 1 MP × 3 pass, tier, WARP, hạn 5 s)
 - **Refs:** REQ-U07-09, REQ-U07-10, AC-U07-07, AC-U07-08, `contracts/ipc-onboarding.md` §1–2
