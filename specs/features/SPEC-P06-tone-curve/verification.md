@@ -86,7 +86,7 @@ Còn lại để đóng băng: 10 ảnh trung tính (bộ G7 trong `docs/08-qa/0
 - Hạng mục duyệt còn chờ: Spike S-P06-1 (T-P06-14) đã có số liệu (§3), còn chấm mù trên ảnh G7 và chữ ký Imaging để xác nhận và đóng băng hằng số λ/b cùng thứ tự hợp thành trước Beta (S8) đồng bộ Q-P05-13.
 - Câu hỏi mở (T-P06-07, cùng câu hỏi với T-P07-05 trong SPEC-P07 verification §6): "fused vs unfused ΔE00 < 0,05" không nêu thống kê và định dạng texture trung gian. Đo curve + vibsat gộp so với N09 pass riêng: trung gian f32 trùng khớp (max 0); trung gian binary16 mean ≤ 0,012, p95 ≤ 0,037, max 0,29 do pass tách làm tròn thêm một lần. Test chặn: f32 max < 0,05; binary16 chỉ mean < 0,05. Cần Imaging xác nhận.
 - Q-P06-03 (`SPEC-P02` `params.schema.json`, 5 key `edit.curve.param_*`): đã áp dụng qua `CHG-0023` (PR #111).
-- CHG đã mở ở T-P06-15 (`specs/changes/CHG-0061-p06-curve-qa-contract/proposal.md`, trạng thái `Review`): đồng bộ `fn sanitize` trong `SPEC-P06/contracts/curve_uniforms.wgsl` theo `curve.wgsl` (lệch contract ghi nhận từ T-P06-07) và đăng ký 13 TC mới của SPEC-P06 vào `docs/08-qa/`.
+- CHG đã mở ở T-P06-15 (`specs/changes/CHG-0064-p06-curve-qa-contract/proposal.md`, trạng thái `Approved`, đã áp dụng): đồng bộ `fn sanitize` trong `SPEC-P06/contracts/curve_uniforms.wgsl` theo `curve.wgsl` (lệch contract ghi nhận từ T-P06-07) và đăng ký 13 TC mới của SPEC-P06 vào `docs/08-qa/`.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Imaging: ___  PM: ___

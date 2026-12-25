@@ -180,3 +180,7 @@ Với mỗi GPU: chạy bộ smoke (golden fast), parity, perf; ghi lại driver
 - TC-PERF-TONE-001: criterion theo node, @L2 / @L0, ngưỡng Tier A/B/C: tổng N05–N10 guided @L2 ≤ 6/12/25 ms; N08 guided @L2 ≤ 1.5/4/12 ms, llf @L2 ≤ 6/15/50 ms; N10 @L2 ≤ 3/8/25 ms; giai đoạn H `opposed` @L0 24MP ≤ 4/10/40 ms; VRAM tạm N08 ≤ 24 MB (guided) / ≤ 48 MB (llf) (AC-P05-15, §5 SPEC-P05).
 - TC-PERF-TONE-002: slider Basic → frame present, 24MP fit: p95 ≤ 16/33/60 ms (Tier A/B/C) (NFR-004, FR-021).
 - TC-PERF-TONE-003: auto WB / auto tone (L3, CPU + readback) ≤ 20/20/40 ms; eyedropper → patch ≤ 10 ms (FR-021, FR-026).
+
+## 12. Danh mục TC perf SPEC-P06 (CHG-0064)
+- `TC-PERF-CRV-001`: criterion `curve_sample` ≤ 1 ms CPU (AC-P06-10, REQ-P06-12).
+- `TC-PERF-CRV-002`: criterion bake 3 LUT 4096 ≤ 0,2 ms CPU; N09 trong Mega-Pass @L2/@L0 24MP ≤ 0,1/0,8 ms (Tier A), ≤ 0,3/2 ms (Tier B), ≤ 1/8 ms (Tier C), VRAM LUT 48 KiB; e2e kéo điểm curve → frame p95 ≤ 16/33/60 ms (Tier A/B/C) (AC-P06-12, REQ-P06-15).

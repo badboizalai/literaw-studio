@@ -345,6 +345,18 @@ Nguồn: "Test trước" trong `SPEC-P05` tasks.md và `verification.md`. TC-UNI
 | TC-UNIT-TONE-005 | Uniform layout: size_of DrtParams 128, HlParams 64, ToneParams 112, PresenceParams 160, VibSatParams 32; offset khớp naga reflect; `is_identity` mặc định | đúng | E | H | P05 (CHG-013) |
 | TC-UNIT-WB-001 | `as_shot` chuẩn hóa G = 1 (bit); (temp, tint) làm tròn tái tạo m ≤ 0,5 %; hỏng/thiếu → D65 + warn | đúng | E | H | P05 (CHG-013) |
 
+## 5d. Danh mục TC SPEC-P06 (CHG-0064)
+
+| ID | Mô tả | Kỳ vọng | Loại | Pri | Spec |
+|---|---|---|---|---|---|
+| TC-UNIT-CRV-001 | Không gian đường cong Π / Π⁻¹ (`literaw-color::curvespace`): lưới 33³ log-spaced `[−2⁻⁴, 2¹⁶]` + ramp xám `2⁻¹⁶…2¹⁶`, `s > 1`, NaN/Inf, `perceptual_luma` / `perceptual_luma_inv` | sai số tương đối ≤ 1e-5 khi `max(M_in·x) ≤ 16`, ≤ 1e-4 phần còn lại (CHG-0026); xám 0,1845 ⇒ `q = 0,4667 ± 1e-4`; NaN/Inf hữu hạn | P | H | P06 (AC-P06-01) |
+| TC-UNIT-CRV-002 | Validate `curve.*`: `max_items`, `single_point`, `strictly_increasing`, `Range`, `NonFinite`, `splits` không tăng; chấp nhận `y` giảm | `E_INVALID_ARG` + JSON Pointer đúng quy ước `ParamError`; `y` giảm hợp lệ | E | H | P06 (AC-P06-03) |
+| TC-UNIT-CRV-003 | Parametric curve (proptest 10⁴ tổ hợp `a_r ∈ [−100, 100]` và splits hợp lệ) | `P(0)=0`, `P(1)=1`, tăng nghiêm ngặt trên lưới 4096; mọi `a=0` = identity; Shadows +100 ⇒ `P(0,125) = 0,175 ± 1e-4` | P | H | P06 (AC-P06-04) |
+| TC-UNIT-CRV-004 | Fade `b = 0,20·lift_blacks/100` và hợp thành `L_c = C_c ∘ F ∘ C_rgb ∘ P`; preset `vn-kem-01` | `lift_blacks=25` ⇒ `L(0)=0,05`, `L(1)=1` (±1e-6); `vn-kem-01` không giảm, `L(0)=15/255` | E | H | P06 (AC-P06-05) |
+| TC-UNIT-CRV-005 | `lerp_points` (Amount FR-119) tại `t = 0 / 0,5 / 1 / 2` | `t=0 ⇒ A`, `t=1 ⇒ B` (±1e-6), `t=2 ⇒ y ∈ [0,1]` không giảm; ≤ 16 điểm | E | M | P06 (AC-P06-09) |
+| TC-UNIT-CRV-006 | IPC `curve_sample(curve)`: 4 mảng 257 phần tử khớp bake; curve lỗi ⇒ `E_INVALID_ARG` | sai số ≤ 1e-6 so với bake; lỗi validate trả `E_INVALID_ARG` | E | H | P06 (AC-P06-10) |
+| TC-UNIT-CRV-007 | Uniform layout `CurveParamsGpu` (32 B) khớp `curve.wgsl` qua naga reflect; `is_identity(default) = true` | `size_of = 32`, offset khớp naga | E | H | P06 (contract) |
+
 ## 6. Ma trận truy vết (rút gọn)
 
 | Tính năng (Feature Matrix) | Test Unit chính |

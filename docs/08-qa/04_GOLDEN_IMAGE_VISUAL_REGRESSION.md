@@ -190,3 +190,9 @@ Nguồn: `specs/features/SPEC-P05-wb-exposure-tone-presence/contracts/golden-man
 - TC-GOLD-TONE-004: G2, R23_presence, MT-1: ΔE00 mean ≤ 0.15, p95 ≤ 0.5, SSIM ≥ 0.995; tỉ lệ năng lượng texture trên da (+100) ≤ 0.55; giá trị âm không đổi.
 - TC-GOLD-TONE-005: SYN-SKIN, R24_vibsat: sat −100 ⇒ chroma ≤ 1e-6, |ΔL| ≤ 1e-4; vib +50 tăng chroma da ≤ 8 %; sat +50 = 50 %; hue shift ≤ 1°; skin dC ≤ 1.5.
 - TC-GOLD-TONE-006: G2+G6, recipe R20_wb, R21_exposure, R22_tone, R25_basic_mix: basic ΔE00 mean ≤ 0.05, p95 ≤ 0.15, SSIM ≥ 0.999; da dH ≤ 1°, dC ≤ 1.5; tổng hợp của TC-GOLD-001…003.
+
+## 13. Danh mục golden TC SPEC-P06 (CHG-0064)
+Nguồn: `testdata/golden/curve/manifest.json`.
+- `TC-GOLD-CRV-001`: bộ preset fade VN trên G1 — ramp xám đầu ra N09 không giảm, điểm đen khớp `L(0)` (AC-P06-05, REQ-P06-06/-08).
+- `TC-GOLD-CRV-002`: curve kênh B nâng đen `(0; 0,10)` — pixel xám `q = 0,05` ngả lam Oklab `h ∈ [230°, 290°]`, `C ≥ 0,02` (AC-P06-07, REQ-P06-09).
+- `TC-GOLD-CRV-003`: bộ R30_curve (11 đường cong) trên G1/G2 — hồi quy Curve ΔE00 mean ≤ 0,08, p95 ≤ 0,25, SSIM ≥ 0,998; GPU vs CPU mean ≤ 0,1, p95 ≤ 0,5, max ≤ 1,0; preview bit-identical export cùng level (AC-P06-11, REQ-P06-13/-14).
