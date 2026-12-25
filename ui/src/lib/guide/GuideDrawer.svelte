@@ -44,8 +44,10 @@
   let clearHelpEvent: ReturnType<typeof setTimeout>;
   onMount(() => {
     window.addEventListener("help:open-guide", onHelp);
+    window.addEventListener("keydown", onWindowKey);
     return () => {
       window.removeEventListener("help:open-guide", onHelp);
+      window.removeEventListener("keydown", onWindowKey);
       clearTimeout(clearHelpEvent);
     };
   });
@@ -62,8 +64,17 @@
   function onWindowKey(event: KeyboardEvent) {
     if (event.key !== "F1" || event.repeat) return;
     event.preventDefault();
-    if (!helpEvent && helpController.state.phase !== "l2") void nav.open(moduleAnchors[module]);
-    helpEvent = false;
+    const openModule = () => {
+      if (!helpEvent && helpController.state.phase !== "l2") void nav.open(moduleAnchors[module]);
+      helpEvent = false;
+    };
+    if (helpEvent || helpController.state.phase === "l2") {
+      helpEvent = false;
+      return;
+    }
+    // Synthetic events dispatched directly on window run listeners in registration order (AT_TARGET).
+    if (event.target === window) queueMicrotask(openModule);
+    else openModule();
   }
 
   function close() {
@@ -123,8 +134,6 @@
     if (next !== width) saveWidth(next);
   }
 </script>
-
-<svelte:window onkeydown={onWindowKey} />
 
 <div class="right">
   <div class="panel" inert={overlay}>

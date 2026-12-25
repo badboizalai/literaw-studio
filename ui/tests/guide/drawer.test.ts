@@ -47,6 +47,11 @@ it("opens the module via F1 and lets a control claim both tooltip F1 presses", a
   await press(document.activeElement!, "Escape");
   const button = container.querySelector<HTMLButtonElement>("[data-guide]")!;
   button.focus();
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "F1" }));
+  await Promise.resolve();
+  expect(document.querySelector('[role="tooltip"]')).not.toBeNull();
+  expect(document.querySelector("[data-guide-drawer]")).toBeNull();
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
   await press(button, "F1");
   expect(document.querySelector('[role="tooltip"]')).not.toBeNull();
   expect(document.querySelector(`#${moduleHeading}`)).toBeNull();
