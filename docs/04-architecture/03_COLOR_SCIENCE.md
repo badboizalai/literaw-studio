@@ -69,8 +69,8 @@ flowchart LR
 Preset phim "kiểu Á": **Fuji-like cool-teal shadow, lift đen, lì (Morandi), cream film VN** – tham số cụ thể ở `docs/06-research/presets_vn.json`.
 
 ## 4. LUT `.cube` & skin-aware
-- Parser `.cube` 1D/3D, `DOMAIN_MIN/MAX`, `LUT_3D_SIZE` 2..65; resample trilinear→33³ khi >33; nội suy tetrahedral.
-- **Cảnh báo không gian:** LUT `.cube` thường kỳ vọng sRGB gamma / Rec709 hoặc log (S-Log, F-Log). Preset khai báo `lut.input_space ∈ {srgb, rec709, linear, slog3, flog, ...}`; app chuyển Working→input_space→LUT→Working. Mặc định `srgb`.
+- Parser `.cube` 1D (`LUT_1D_SIZE` 2..65 536) / 3D (`LUT_3D_SIZE` 2..129), `DOMAIN_MIN/MAX`, `LUT_1D/3D_INPUT_RANGE`, giới hạn tệp ≤ 64 MiB, dòng ≤ 1 024 byte (SPEC-P08). Theo `DEC-060` (`CHG-0017`, `CHG-0069`): lưu LUT 3D kích thước gốc tới 65³ dạng `f32` (GPU `rgba32float`, lưu chuẩn hóa `.lutbin` trong thư viện, bỏ cache `.lut33`); chỉ resample tetrahedral về 65³ khi `65 < N ≤ 129`; nội suy 3D tetrahedral, 1D tuyến tính từng kênh.
+- **Cảnh báo không gian:** LUT `.cube` thường kỳ vọng không gian hiển thị (sRGB / Rec.709) hoặc log. Bản ghi thư viện khai báo `input_space ∈ {display_srgb, display_rec709_g24, scene_log_literaw}` (mặc định `display_srgb`; các không gian log hãng như S-Log3/F-Log hoãn sang v1.x theo `Q-P08-03`); app chuyển Working→`input_space`→LUT→Working.
 ### 4.1 Skin-aware (bảo vệ tông da)
 Mục tiêu: Look màu mạnh (teal-orange, xanh phim) **không làm da ngả xanh/xám/cam gắt**.
 1. Ước lượng trọng số da `w_skin ∈ [0,1]` mỗi pixel, hai tầng:

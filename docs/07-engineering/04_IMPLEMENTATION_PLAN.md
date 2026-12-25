@@ -69,7 +69,7 @@
 | IMP-COL-001 | Ma trận, Bradford, ProPhoto/sRGB/P3/Adobe/Rec2020, ΔE2000 (`literaw-color`) | FND-001 | 3 | IMG | P1/S2 | U vs bảng chuẩn; 34 cặp Sharma |
 | IMP-COL-002 | Camera matrix interpolation (DNG) + WB temp/tint → multipliers | RAW-002, 001 | 4 | IMG | P1/S3 | G ColorChecker: mean ΔE00 ≤ 4.0 |
 | IMP-COL-003 | ICC output (lcms2/moxcms) + embed + đọc ICC màn hình Windows | 001 | 4 | IMG | P2/S5 | I; kết quả khớp lcms2 ≤ 0.5; M kiểm màn hình P3 |
-| IMP-COL-004 | `.cube` parser/resampler/tetrahedral CPU ref + cache `.lut33` | 001 | 3 | IMG | P1/S4 | U/F fuzz parser; ΔE ≤ 0.1 |
+| IMP-COL-004 | `.cube` parser (1D ≤ 65 536, 3D ≤ 129) / tetrahedral resampler (> 65 → 65³) / CPU ref, lưu f32 native tới 65³ (bỏ `.lut33`, DEC-060) | 001 | 3 | IMG | P1/S4 | U/F fuzz parser; ΔE ≤ 0.1 |
 | IMP-COL-005 | DCP parser (HueSatMap, LookTable, ForwardMatrix) | 002 | 5 | IMG | P2/S5 | I 5 DCP thật; G profile on/off |
 | IMP-COL-006 | Profile `vn_neutral` + `vn_portrait_soft` (đo chart, script tools/profile-gen) | 002, 005 | 8 | IMG | P4/S8 | ΔE ColorChecker ≤ 3.0; da Á review bởi TC+QA |
 | IMP-COL-007 | Film simulation library 12 look gốc (tên trung tính) + tham số | GPU-012 | 8 | IMG+TC | P4/S8 | review thẩm mỹ; không dùng LUT hãng; legal checked |
