@@ -52,8 +52,8 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-BAT-003
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #458)
 
 ## T-U08-05 — IPC `batch_copy/paste/sync/undo`
 - **Refs:** REQ-U08-01, REQ-U08-03, REQ-U08-04, REQ-U08-06, REQ-U08-27, `contracts/ipc-batch.md`, AC-U08-20
