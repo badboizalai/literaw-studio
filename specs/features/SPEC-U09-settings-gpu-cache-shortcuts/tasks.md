@@ -116,8 +116,8 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-SET-006, TC-UNIT-SET-007, TC-UNIT-SET-008
 - **DoD:**
-  - [ ] DoD chung; mọi `actionId` của bộ `lightroom` có trong `shortcuts.default.json`
-- **Trạng thái:** Todo
+  - [x] DoD chung; mọi `actionId` của bộ `lightroom` có trong `shortcuts.default.json`
+- **Trạng thái:** Done (PR #426)
 
 ## T-U09-11 — UI mục Phím tắt: danh sách + tìm, `KeyCapture` IME-safe, hộp xung đột, chọn bộ, đặt lại
 - **Refs:** REQ-U09-20, REQ-U09-21, REQ-U09-22, REQ-U09-24, AC-U09-16, AC-U09-17, AC-U09-19
