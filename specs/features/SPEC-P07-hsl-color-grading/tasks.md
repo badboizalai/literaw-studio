@@ -169,7 +169,7 @@ status: Active
 - **Routing:** model=opus · effort=medium · agent=spec-writer + reviewer
 - **Test trước:** `cargo run -q -p speclint -- check specs docs` (0 lỗi); kiểm đủ 14 dòng `AC-P07-01..14` + `TC-UNIT-HSL-006` trong `verification.md` và ánh xạ FR-038/039/042/043/044 trong `04_RTM.md`
 - **DoD:** DoD chung.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #453)
 - **Chi phí agent (ghi sau):** tokens/thời gian
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-HSL-001…006, TC-UNIT-CG-001…002, TC-INT-HSL-001…002, TC-GOLD-HSL-001…002, TC-GOLD-CG-001…002, TC-PERF-HSL-001. TC dùng lại: TC-UNIT-CURVE-008…011, TC-UNIT-CURVE-013, TC-INT-PIPE-004, TC-INT-PIPE-019. TC đối chiếu thêm: TC-UNIT-CURVE-010 (đã cập nhật sang Oklab 58° ±22° bởi Q-P05-09; bổ sung đối chiếu DEC-037(1) tại T-P07-16).
