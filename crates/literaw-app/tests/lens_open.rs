@@ -9,7 +9,9 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
+use literaw_app::ipc::events::{DevRenderState, RenderPhase, RenderQuality};
 use literaw_app::ipc::version::SessionRegistry;
+use literaw_app::session::edit_session::RenderOutcome;
 use literaw_app::session::lens_db::LensDbHandle;
 use literaw_app::session::open::{Decoded, FrameJob, ImageLoad, OpenRequest, open_image};
 use literaw_core::geom::VignetteParamsGpu;
@@ -81,6 +83,7 @@ struct Frame {
     corner: f32,
     /// How far N17 moves the middle of the left edge, px of the level.
     shift: f64,
+    out_of_bounds: bool,
 }
 
 /// N02 on the pyramid level, then N17, as a renderer does with `job.map`.
@@ -97,7 +100,7 @@ fn render(pyramid: &PreviewPyramid, job: &FrameJob<'_>) -> Frame {
         }
     }
     let out = warp_cpu(job.map, &image, WarpFilter::Bilinear);
-    assert!(!out.out_of_bounds);
+    let out_of_bounds = out.out_of_bounds;
     let out = out.image;
     let mid = (out.h / 2 * out.w + out.w / 2) as usize;
     let edge = [0.5, f64::from(out.h) / 2.0];
@@ -107,6 +110,7 @@ fn render(pyramid: &PreviewPyramid, job: &FrameJob<'_>) -> Frame {
         has_lens: job.map.lens.is_some(),
         corner: out.data[0][1] / out.data[mid][1],
         shift: (from[0] - edge[0]).hypot(from[1] - edge[1]),
+        out_of_bounds,
     }
 }
 
@@ -114,6 +118,7 @@ struct Fixture {
     _dir: tempfile::TempDir,
     sessions: SessionRegistry,
     frames: Receiver<Frame>,
+    states: Arc<std::sync::Mutex<Vec<DevRenderState>>>,
     _writer: Arc<SidecarWriter>,
 }
 
@@ -122,6 +127,8 @@ fn open(lens_dir: PathBuf, exif: ExifLensQuery) -> Fixture {
     let sessions = SessionRegistry::default();
     let writer = Arc::new(SidecarWriter::start());
     let (tx, frames) = channel();
+    let states = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let state_sink = states.clone();
     let view = Roi {
         x: 0,
         y: 0,
@@ -159,10 +166,12 @@ fn open(lens_dir: PathBuf, exif: ExifLensQuery) -> Fixture {
                 })
             },
             render: move |pyramid: &PreviewPyramid, job: &FrameJob<'_>| {
-                let _ = tx.send(render(pyramid, job));
-                Ok(())
+                let frame = render(pyramid, job);
+                let out_of_bounds = frame.out_of_bounds;
+                let _ = tx.send(frame);
+                Ok(RenderOutcome { out_of_bounds })
             },
-            on_render_state: |_| {},
+            on_render_state: move |e| state_sink.lock().unwrap().push(e),
             on_failed: |e| panic!("{e:?}"),
         },
     )
@@ -171,6 +180,7 @@ fn open(lens_dir: PathBuf, exif: ExifLensQuery) -> Fixture {
         _dir: dir,
         sessions,
         frames,
+        states,
         _writer: writer,
     }
 }
@@ -227,7 +237,7 @@ fn opened_image_is_corrected_with_the_shipped_profile() {
     let frames = f.next_two();
     assert_eq!([frames[0].level, frames[1].level], [3, 2]);
     for frame in &frames {
-        assert!(frame.has_lens, "{frame:?}");
+        assert!(frame.has_lens && !frame.out_of_bounds, "{frame:?}");
         assert!((frame.corner - 1.0).abs() < 0.02, "N02: {frame:?}");
         assert!(frame.shift > 0.5, "N17: {frame:?}");
     }
@@ -251,4 +261,53 @@ fn without_a_database_or_a_match_the_image_opens_uncorrected() {
     let mut unknown = shot();
     unknown.lens_model = Some("Unknown 24mm f/4".into());
     assert_uncorrected(&open(shipped_db(), unknown).next_two());
+}
+
+// CHG-0059 / CHG-0060: N17 out_of_bounds from a settled render flows into `dev://render-state`.
+#[test]
+fn settled_n17_out_of_bounds_flows_to_render_state() {
+    let f = open(PathBuf::from("/nonexistent/lensfun"), shot());
+    let initial = f.next_two();
+    assert!(initial.iter().all(|fr| !fr.out_of_bounds));
+
+    // Rotating 5° with full [0,1] crop samples outside the source image.
+    let session = f.sessions.get("s1").unwrap();
+    session
+        .set_params(
+            &json!({ "geometry": { "perspective": { "rotate": 5.0 } } }),
+            None,
+            None,
+        )
+        .unwrap();
+    let rotated = f.next_two();
+    assert!(rotated.iter().all(|fr| fr.out_of_bounds));
+
+    let deadline = std::time::Instant::now() + WAIT;
+    while !f.states.lock().unwrap().iter().any(|s| {
+        s.version == 1
+            && s.state == RenderPhase::Idle
+            && s.quality == RenderQuality::Settled
+            && s.out_of_bounds
+    }) && std::time::Instant::now() < deadline
+    {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let states = f.states.lock().unwrap();
+    // Interactive Idle for version 1 must still keep the previous settled false.
+    let inter_idle = states
+        .iter()
+        .find(|s| {
+            s.version == 1
+                && s.state == RenderPhase::Idle
+                && s.quality == RenderQuality::Interactive
+        })
+        .expect("interactive idle");
+    assert!(!inter_idle.out_of_bounds);
+    let settled_idle = states
+        .iter()
+        .find(|s| {
+            s.version == 1 && s.state == RenderPhase::Idle && s.quality == RenderQuality::Settled
+        })
+        .expect("settled idle");
+    assert!(settled_idle.out_of_bounds);
 }

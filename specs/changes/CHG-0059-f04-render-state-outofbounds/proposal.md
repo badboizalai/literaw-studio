@@ -2,7 +2,7 @@
 id: CHG-0059
 title: "SPEC-F04 — cộng trường tùy chọn outOfBounds cho dev://render-state (REQ-P10-14)"
 spec: SPEC-F04
-status: Review
+status: Approved
 owner: Tech Lead
 ---
 # CHG-0059 — `dev://render-state{outOfBounds?}`
@@ -25,4 +25,4 @@ SPEC-P10 REQ-P10-14 yêu cầu N17 kẹp biên (clamp-to-edge) khi điểm lấy
 - Có test contract: payload cũ vẫn parse; payload có `outOfBounds` parse đúng.
 
 ## 5. Trạng thái
-Gửi duyệt Tech Lead. Chưa thay đổi `events.md` hay mã.
+Approved bởi phiên chính (ủy quyền chủ sở hữu / owner delegation, 2026-12-25). Hiện thực trong PR CHG-0062 cùng CHG-0048 và CHG-0060.

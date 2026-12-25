@@ -175,7 +175,7 @@ P02 là **khung**; thuật toán từng node thuộc P03–P10, M01, R0x; GPU ex
 - `contracts/graph_types.rs` — `NodeId`, `NodeDesc`, `NodeRegistry`, `PipelineGraph`, `CacheKey`, `AiCachePort`, `NodeCache`, `RenderScheduler`, `RenderRequest`, `Quality`, `NodeExec`.
 - `contracts/path-to-node.md` — bảng section → node (gồm A01–A04, N04N, N04R, N10D), quy tắc dirty, key i18n còn thiếu.
 - Cổng `AiCachePort::{get, put}` (trong `graph_types.rs`) — hiện thực bởi `AiResultCache` của SPEC-M02 (REQ-P02-28). `params.schema.json` hiện hành `$id` `…/params/2.json` (section `ai`, envelope `heal`, `look.skin_protect_scope`). Phong bì `heal` (cùng `masks`, `retouch`) chỉ định nghĩa ở P02 `params/2`; sidecar v3 (P13) lưu chúng ở gốc tài liệu, không lồng trong `params`, và `$ref` `params/2.json#/properties/heal` (DEC-160).
-- IPC (SPEC-F04): `dev_get_params`, `dev_set_params`, `dev_reset_params`, `dev_param_catalog` (mới); event `dev://params-changed`, `dev://render-state` (bổ sung trường `quality`, `gen`, `version` — tương thích cộng thêm), `dev://degraded`.
+- IPC (SPEC-F04): `dev_get_params`, `dev_set_params`, `dev_reset_params`, `dev_param_catalog` (mới); event `dev://params-changed`, `dev://render-state` (bổ sung trường `quality`, `gen`, `version`, `outOfBounds` — tương thích cộng thêm; CHG-0060: `outOfBounds` theo kết quả N17 của lần render `settled` gần nhất, `interactive` không đổi cờ), `dev://degraded`.
 - Quy ước tên trường: struct IPC dùng camelCase (F04) nhưng **nội dung `params` giữ snake_case** như sidecar (một JSON duy nhất cho IPC, sidecar, preset) — cần F04 ghi nhận ngoại lệ (xem Q-P02-07).
 
 ## 8. Rủi ro & phụ thuộc

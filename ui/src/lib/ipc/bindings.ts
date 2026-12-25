@@ -356,12 +356,12 @@ export const events = {
 	aiRuntimeChanged: makeEvent<AiRuntimeChanged_Serialize, AiRuntimeChanged_Deserialize>("ai://runtime-changed"),
 	appLocaleChanged: makeEvent<AppLocaleChanged, AppLocaleChanged>("app://locale-changed"),
 	appOpenPaths: makeEvent<AppOpenPaths, AppOpenPaths>("app://open-paths"),
-	devDegraded: makeEvent<DevDegraded, DevDegraded>("dev://degraded"),
+	devDegraded: makeEvent<DevDegraded_Serialize, DevDegraded_Deserialize>("dev://degraded"),
 	devHistoryChanged: makeEvent<DevHistoryChanged, DevHistoryChanged>("dev://history-changed"),
 	devOpenFailed: makeEvent<DevOpenFailed_Serialize, DevOpenFailed_Deserialize>("dev://open-failed"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
 	devPreviewFrame: makeEvent<DevPreviewFrame_Serialize, DevPreviewFrame_Deserialize>("dev://preview-frame"),
-	devRenderState: makeEvent<DevRenderState, DevRenderState>("dev://render-state"),
+	devRenderState: makeEvent<DevRenderState_Serialize, DevRenderState_Deserialize>("dev://render-state"),
 	devSidecarState: makeEvent<DevSidecarState_Serialize, DevSidecarState_Deserialize>("dev://sidecar-state"),
 	jobCancelled: makeEvent<JobCancelled, JobCancelled>("job://cancelled"),
 	jobDone: makeEvent<JobDone, JobDone>("job://done"),
@@ -788,9 +788,28 @@ export type Destination =
 export type DetailLevel = "rich" | "basic";
 
 /**  Emitted when a develop session degrades (e.g. GPU lost or CPU fallback). */
-export type DevDegraded = {
+export type DevDegraded = DevDegraded_Serialize | DevDegraded_Deserialize;
+
+/**  Emitted when a develop session degrades (e.g. GPU lost or CPU fallback). */
+export type DevDegraded_Deserialize = {
 	sessionId: string,
 	reason: DegradeReason,
+	/**
+	 *  Optional JSON Pointer into develop params (never an OS path, Hiến chương 1.4),
+	 *  e.g. `"/look/lut_id"` or `"/look/film_sim"` for `lut_missing` (CHG-0048).
+	 */
+	path?: string | null,
+};
+
+/**  Emitted when a develop session degrades (e.g. GPU lost or CPU fallback). */
+export type DevDegraded_Serialize = {
+	sessionId: string,
+	reason: DegradeReason,
+	/**
+	 *  Optional JSON Pointer into develop params (never an OS path, Hiến chương 1.4),
+	 *  e.g. `"/look/lut_id"` or `"/look/film_sim"` for `lut_missing` (CHG-0048).
+	 */
+	path?: string,
 };
 
 /**  Emitted after every History record, undo, redo and goto. */
@@ -858,7 +877,10 @@ export type DevPreviewFrame_Serialize = {
 };
 
 /**  Emitted as a develop session renders (`dev://render-state`, REQ-P02-16). */
-export type DevRenderState = {
+export type DevRenderState = DevRenderState_Serialize | DevRenderState_Deserialize;
+
+/**  Emitted as a develop session renders (`dev://render-state`, REQ-P02-16). */
+export type DevRenderState_Deserialize = {
 	sessionId: string,
 	state: RenderPhase,
 	quality: RenderQuality,
@@ -867,6 +889,22 @@ export type DevRenderState = {
 	version: number,
 	/**  Render time; `0` until the frame is done. */
 	ms: number,
+	/**  `true` when N17 clamped out-of-source samples on the latest settled render (CHG-0059/0060). */
+	outOfBounds?: boolean,
+};
+
+/**  Emitted as a develop session renders (`dev://render-state`, REQ-P02-16). */
+export type DevRenderState_Serialize = {
+	sessionId: string,
+	state: RenderPhase,
+	quality: RenderQuality,
+	gen: number,
+	/**  `paramsVersion` the frame reflects. */
+	version: number,
+	/**  Render time; `0` until the frame is done. */
+	ms: number,
+	/**  `true` when N17 clamped out-of-source samples on the latest settled render (CHG-0059/0060). */
+	outOfBounds?: boolean,
 };
 
 /**  Emitted when the sidecar save state of a session changes. */

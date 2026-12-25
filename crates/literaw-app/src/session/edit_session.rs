@@ -237,6 +237,13 @@ impl EditSession {
     }
 }
 
+/// Result of rendering one frame, carrying metadata for `dev://render-state`.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct RenderOutcome {
+    /// `true` when N17 clamped out-of-source samples on this frame (REQ-P10-14, CHG-0060).
+    pub out_of_bounds: bool,
+}
+
 /// Fires the settle timer if due, then renders at most one job, waiting up to `max_wait` (less if
 /// the timer is due sooner). Emits `rendering`/`refining` at the start and `idle` when the frame
 /// is still the latest; a superseded one emits nothing more.
@@ -248,7 +255,7 @@ pub fn render_step(
     scheduler: &RenderScheduler,
     now: Instant,
     max_wait: Duration,
-    render: impl FnOnce(&Job) -> Result<(), ExecError>,
+    render: impl FnOnce(&Job) -> Result<RenderOutcome, ExecError>,
     mut emit: impl FnMut(DevRenderState),
 ) -> Result<(), ExecError> {
     scheduler.poll_settle(now);
@@ -270,6 +277,7 @@ pub fn render_step(
         generation: u32::try_from(job.generation).unwrap_or(u32::MAX),
         version: job.req.rev,
         ms: 0,
+        out_of_bounds: scheduler.out_of_bounds(),
     };
     emit(event.clone());
     let started = Instant::now();
@@ -279,11 +287,15 @@ pub fn render_step(
     }
     // A failed render also returns to idle, so the UI does not stay busy.
     if scheduler.is_latest(job.generation) {
+        if let Ok(outcome) = &out {
+            event.out_of_bounds =
+                scheduler.record_out_of_bounds(job.req.quality, outcome.out_of_bounds);
+        }
         event.state = RenderPhase::Idle;
         event.ms = u32::try_from(started.elapsed().as_millis()).unwrap_or(u32::MAX);
         emit(event);
     }
-    out
+    out.map(|_| ())
 }
 
 #[cfg(test)]
@@ -309,7 +321,7 @@ mod tests {
     fn step(
         s: &RenderScheduler,
         now: Instant,
-        render: impl FnOnce(&Job) -> Result<(), ExecError>,
+        render: impl FnOnce(&Job) -> Result<RenderOutcome, ExecError>,
     ) -> Vec<(RenderPhase, RenderQuality, u32)> {
         let mut seen = Vec::new();
         let _ = render_step("s", s, now, Duration::ZERO, render, |e| {
@@ -331,16 +343,61 @@ mod tests {
             last = t0 + Duration::from_millis(30) * r;
             s.on_patch(req(r), last);
             assert_eq!(
-                step(&s, last, |_| Ok(())),
+                step(&s, last, |_| Ok(RenderOutcome::default())),
                 [(Rendering, Interactive, r), (Idle, Interactive, r)]
             );
         }
         let early = last + Duration::from_millis(119);
-        assert!(step(&s, early, |_| Ok(())).is_empty());
+        assert!(step(&s, early, |_| Ok(RenderOutcome::default())).is_empty());
         assert_eq!(
-            step(&s, last + Duration::from_millis(120), |_| Ok(())),
+            step(&s, last + Duration::from_millis(120), |_| Ok(
+                RenderOutcome::default()
+            )),
             [(Refining, Settled, 2), (Idle, Settled, 2)]
         );
+    }
+
+    // CHG-0060: only settled renders update `outOfBounds`; interactive renders keep the last settled value.
+    #[test]
+    fn render_state_out_of_bounds_tracks_settled_only() {
+        let s = RenderScheduler::new();
+        let t0 = Instant::now();
+        let run = |now, oob| {
+            let mut events = Vec::new();
+            let _ = render_step(
+                "s",
+                &s,
+                now,
+                Duration::ZERO,
+                |_| Ok(RenderOutcome { out_of_bounds: oob }),
+                |e| events.push(e),
+            );
+            events
+        };
+
+        // Interactive render with out_of_bounds=true does not flip the flag from false.
+        s.on_patch(req(1), t0);
+        let interactive = run(t0, true);
+        assert!(interactive.iter().all(|e| !e.out_of_bounds));
+        assert!(!s.out_of_bounds());
+
+        // Settled render sets out_of_bounds=true on its Idle event.
+        let settled = run(t0 + Duration::from_millis(120), true);
+        assert!(!settled[0].out_of_bounds);
+        assert!(settled[1].out_of_bounds);
+        assert!(s.out_of_bounds());
+
+        // Next interactive render with out_of_bounds=false keeps the settled true.
+        let t1 = t0 + Duration::from_millis(200);
+        s.on_patch(req(2), t1);
+        let interactive2 = run(t1, false);
+        assert!(interactive2.iter().all(|e| e.out_of_bounds));
+
+        // Next settled render with out_of_bounds=false clears it.
+        let settled2 = run(t1 + Duration::from_millis(120), false);
+        assert!(settled2[0].out_of_bounds);
+        assert!(!settled2[1].out_of_bounds);
+        assert!(!s.out_of_bounds());
     }
 
     #[test]
