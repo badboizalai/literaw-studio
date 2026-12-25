@@ -26,9 +26,9 @@ date:
 | AC-U09-13 | REQ-U09-17 | TC-INT-SET-008, TC-E2E-019 | Chưa chạy | |
 | AC-U09-14 | REQ-U09-18 | TC-INT-SET-009, TC-E2E-018 | Chưa chạy | |
 | AC-U09-15 | REQ-U09-19, -25 | TC-UNIT-SET-005, TC-E2E-016 | Chưa chạy | |
-| AC-U09-16 | REQ-U09-20 | TC-UNIT-SET-006, TC-E2E-SET-005 | Chưa chạy | |
-| AC-U09-17 | REQ-U09-21, -22 | TC-UNIT-SET-007, TC-E2E-SET-006 | Chưa chạy | |
-| AC-U09-18 | REQ-U09-23 | TC-UNIT-SET-008 | Chưa chạy | |
+| AC-U09-16 | REQ-U09-20 | TC-UNIT-SET-006, TC-E2E-SET-005 | Một phần | TC-UNIT-SET-006 đạt (vitest `tests/settings/shortcuts.test.ts`: bộ `lightroom` khớp `shortcuts.default.json`, thêm `Ctrl+Alt+KeyZ`, đặt lại một/tất cả, giữ ghi đè chưa đăng ký, T-U09-10); TC-E2E-SET-005 thuộc T-U09-13 |
+| AC-U09-17 | REQ-U09-21, -22 | TC-UNIT-SET-007, TC-E2E-SET-006 | Một phần | TC-UNIT-SET-007 đạt (vitest `tests/settings/shortcuts.test.ts`: xung đột `Ctrl+Shift+KeyS`, Hủy/Thay thế 0 xung đột, từ chối phím dành riêng, bỏ qua IME, T-U09-10); TC-E2E-SET-006 thuộc T-U09-13 |
+| AC-U09-18 | REQ-U09-23 | TC-UNIT-SET-008 | Đạt | TC-UNIT-SET-008 đạt (vitest `tests/settings/shortcuts.test.ts`: bỏ hành động lạ kèm báo cáo, từ chối tệp xung đột/dành riêng/schema lỗi, xuất rồi nhập lại khớp `overrides`, T-U09-10) |
 | AC-U09-19 | REQ-U09-24 | TC-E2E-SET-007, TC-E2E-021, TC-E2E-013 | Chưa chạy | |
 | AC-U09-20 | REQ-U09-26 | TC-PERF-SET-003 | Chưa chạy | |
 
