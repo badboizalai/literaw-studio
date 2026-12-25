@@ -21,15 +21,15 @@ date:
 | AC-U09-08 | REQ-U09-10, -13 | TC-PERF-SET-001, TC-INT-SET-003 | Chưa chạy | |
 | AC-U09-09 | REQ-U09-11 | TC-INT-SET-004 | Chưa chạy | |
 | AC-U09-10 | REQ-U09-12 | TC-INT-SET-005 | Chưa chạy | |
-| AC-U09-11 | REQ-U09-14 | TC-INT-SET-006, TC-PERF-SET-002 | Một phần | TC-INT-SET-006 đạt (`cargo test -p literaw-app`: `settings_wiring` 2/2 + `threads_setting_resizes_pool`, T-U09-16); TC-PERF-SET-002 chưa chạy |
+| AC-U09-11 | REQ-U09-14 | TC-INT-SET-006, TC-UNIT-SET-010, TC-PERF-SET-002 | Một phần | TC-INT-SET-006 đạt (`cargo test -p literaw-app`: `settings_wiring` 2/2 + `threads_setting_resizes_pool`, T-U09-16); TC-UNIT-SET-010 đạt (Vitest `tests/settings/performance.test.ts`, 4/4: chất lượng preview, kẹp khoảng luồng 0–64 & số ảnh mở 1–3, gợi ý RAM/VRAM và cảnh báo < 12 GB, xác nhận đặt lại, T-U09-06); TC-PERF-SET-002 chưa chạy |
 | AC-U09-12 | REQ-U09-15, -16 | TC-INT-SET-007, TC-E2E-SET-004 | Chưa chạy | |
 | AC-U09-13 | REQ-U09-17 | TC-INT-SET-008, TC-E2E-019 | Chưa chạy | |
 | AC-U09-14 | REQ-U09-18 | TC-INT-SET-009, TC-E2E-018 | Chưa chạy | |
 | AC-U09-15 | REQ-U09-19, -25 | TC-UNIT-SET-005, TC-E2E-016 | Chưa chạy | |
-| AC-U09-16 | REQ-U09-20 | TC-UNIT-SET-006, TC-E2E-SET-005 | Một phần | TC-UNIT-SET-006 đạt (vitest `tests/settings/shortcuts.test.ts`: bộ `lightroom` khớp `shortcuts.default.json`, thêm `Ctrl+Alt+KeyZ`, đặt lại một/tất cả, giữ ghi đè chưa đăng ký, T-U09-10); TC-E2E-SET-005 thuộc T-U09-13 |
-| AC-U09-17 | REQ-U09-21, -22 | TC-UNIT-SET-007, TC-E2E-SET-006 | Một phần | TC-UNIT-SET-007 đạt (vitest `tests/settings/shortcuts.test.ts`: xung đột `Ctrl+Shift+KeyS`, Hủy/Thay thế 0 xung đột, từ chối phím dành riêng, bỏ qua IME, T-U09-10); TC-E2E-SET-006 thuộc T-U09-13 |
-| AC-U09-18 | REQ-U09-23 | TC-UNIT-SET-008 | Đạt | TC-UNIT-SET-008 đạt (vitest `tests/settings/shortcuts.test.ts`: bỏ hành động lạ kèm báo cáo, từ chối tệp xung đột/dành riêng/schema lỗi, xuất rồi nhập lại khớp `overrides`, T-U09-10) |
-| AC-U09-19 | REQ-U09-24 | TC-E2E-SET-007, TC-E2E-021, TC-E2E-013 | Chưa chạy | |
+| AC-U09-16 | REQ-U09-20 | TC-UNIT-SET-006, TC-E2E-SET-005 | Một phần | TC-UNIT-SET-006 đạt (vitest `tests/settings/shortcuts.test.ts` + `tests/settings/keycapture.test.ts`: bộ `lightroom` nhãn trung tính, tìm không dấu, thêm/xóa/đặt lại phím, cập nhật trực tiếp menu/tab/tooltip qua bảng hiệu lực, ghi chú hành động mất phím mặc định, T-U09-10/T-U09-11); TC-E2E-SET-005 thuộc T-U09-13 |
+| AC-U09-17 | REQ-U09-21, -22 | TC-UNIT-SET-007, TC-E2E-SET-006 | Một phần | TC-UNIT-SET-007 đạt (vitest `tests/settings/shortcuts.test.ts` + `tests/settings/keycapture.test.ts`: `KeyCapture` bỏ qua IME, từ chối phím dành riêng/chỉ bổ trợ, `Esc` hủy không đóng SettingsPage, hộp xung đột `Ctrl+Shift+KeyS` Hủy/Thay thế 0 xung đột, T-U09-10/T-U09-11); TC-E2E-SET-006 thuộc T-U09-13 |
+| AC-U09-18 | REQ-U09-23 | TC-UNIT-SET-008 | Đạt | TC-UNIT-SET-008 đạt (vitest `tests/settings/shortcuts.test.ts` + `tests/settings/keycapture.test.ts`: bỏ hành động lạ kèm báo cáo trên UI, từ chối tệp xung đột/dành riêng/schema lỗi, xuất rồi nhập lại khớp `overrides`, T-U09-10/T-U09-11) |
+| AC-U09-19 | REQ-U09-24 | TC-E2E-SET-007, TC-E2E-021, TC-E2E-013 | Một phần | Mục Phím tắt đạt kiểm tra unit a11y + 4 trường tool-leaf (`tests/settings/keycapture.test.ts`, axe 0 vi phạm nghiêm trọng, ESLint + i18n-check 0 lỗi, T-U09-11); NVDA + 150 % + pseudo-locale thuộc T-U09-13 |
 | AC-U09-20 | REQ-U09-26 | TC-PERF-SET-003 | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-SET-001…008, TC-INT-SET-001…009, TC-PERF-SET-001…003, TC-E2E-SET-001…007; cập nhật TC-E2E-019 (bỏ "đổi đơn vị" — không có cài đặt đơn vị ở 1.0; thêm đổi GPU, phím tắt).

@@ -1,12 +1,15 @@
 //! History patch ops and undo/redo stack (REQ-P13-17, -18, -20): an RFC 6902 subset over the
-//! document `Value` with 800 ms coalescing, no-op dropping, 16 MB RAM budget, and persistence.
+//! document `Value` with 800 ms coalescing (3 s for keyed presets), no-op dropping, 16 MB RAM budget, and persistence.
 
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::{Map, Value};
 
 use super::doc::ROOT_SECTIONS;
-use super::{EntrySource, History, HistoryEntry, PatchOp};
+use super::{
+    BATCH_PASTE_LABEL_KEY, EntrySource, History, HistoryEntry, PatchOp, SidecarDoc, SidecarError,
+    params_as_doc_value, params_from_doc_value, patch_err_to_sidecar,
+};
 
 /// Coalesce window for consecutive edits sharing a key or path set (REQ-P13-18).
 pub const COALESCE_WINDOW: Duration = Duration::from_millis(800);
@@ -67,7 +70,8 @@ impl PatchOp {
         }
     }
 
-    fn path(&self) -> &str {
+    #[must_use]
+    pub fn path(&self) -> &str {
         match self {
             PatchOp::Add { path, .. }
             | PatchOp::Remove { path, .. }
@@ -291,6 +295,16 @@ impl History {
     /// - Cuts the redo branch when recording below the tip.
     /// - Evicts the oldest entries when [`approx_bytes`](Self::approx_bytes) exceeds the RAM budget.
     pub fn record(&mut self, change: &ParamChangeLite, now: Instant) -> RecordResult {
+        self.record_with_label_params(change, None, now)
+    }
+
+    /// Like [`Self::record`], carrying optional History label arguments (CHG-0056).
+    pub fn record_with_label_params(
+        &mut self,
+        change: &ParamChangeLite,
+        label_params: Option<&Map<String, Value>>,
+        now: Instant,
+    ) -> RecordResult {
         let Some(source) = parse_source(change.source) else {
             return RecordResult::Ignored;
         };
@@ -304,6 +318,8 @@ impl History {
         // Coalesce only when at the tip (`head == len`, no redo branch ahead).
         if self.head == self.entries.len()
             && let Some(last) = self.entries.back()
+            // A new explicit application starts its own A/B pair, even for the same preset.
+            && !(source == EntrySource::Preset && change.label.as_deref() == Some("common.history.preset_apply"))
             && can_coalesce(last, source, change.coalesce_key.as_deref(), &new_ops, now)
         {
             let merged = merge_patches(&last.patch, &new_ops);
@@ -317,6 +333,9 @@ impl History {
             if let Some(last_mut) = self.entries.back_mut() {
                 let old_bytes = last_mut.approx_bytes;
                 last_mut.patch = merged;
+                if let Some(params) = label_params {
+                    last_mut.label_params = Some(params.clone());
+                }
                 last_mut.last_update = Some(now);
                 last_mut.t = now_rfc3339_utc();
                 let new_bytes = entry_approx_bytes(last_mut);
@@ -330,13 +349,6 @@ impl History {
             return RecordResult::Coalesced;
         }
 
-        // Cut redo branch when recording behind the tip.
-        while self.entries.len() > self.head {
-            if let Some(dropped) = self.entries.pop_back() {
-                self.bytes = self.bytes.saturating_sub(dropped.approx_bytes);
-            }
-        }
-
         let label_key = change
             .label
             .as_deref()
@@ -344,14 +356,11 @@ impl History {
             .unwrap_or_else(|| default_label_key(source))
             .to_owned();
 
-        let id = self.next_i;
-        self.next_i = self.next_i.saturating_add(1);
-
-        let mut entry = HistoryEntry {
-            i: id,
+        self.append(HistoryEntry {
+            i: self.next_i,
             t: now_rfc3339_utc(),
             label_key,
-            label_params: None,
+            label_params: label_params.cloned(),
             source,
             coalesce_key: change.coalesce_key.clone(),
             batch_id: None,
@@ -359,7 +368,19 @@ impl History {
             extra: Map::new(),
             last_update: Some(now),
             approx_bytes: 0,
-        };
+        });
+        RecordResult::Appended
+    }
+
+    fn append(&mut self, mut entry: HistoryEntry) {
+        // Cut redo branch when recording behind the tip.
+        while self.entries.len() > self.head {
+            if let Some(dropped) = self.entries.pop_back() {
+                self.bytes = self.bytes.saturating_sub(dropped.approx_bytes);
+            }
+        }
+
+        self.next_i = self.next_i.saturating_add(1);
         let size = entry_approx_bytes(&entry);
         entry.approx_bytes = size;
         self.entries.push_back(entry);
@@ -367,7 +388,6 @@ impl History {
         self.head = self.entries.len();
 
         self.evict_over_budget();
-        RecordResult::Appended
     }
 
     /// Undoes one entry and returns the inverse ops to apply to the document.
@@ -499,6 +519,44 @@ impl History {
     }
 }
 
+impl SidecarDoc {
+    /// Validates a batch patch and records it as a single, non-coalescing History entry.
+    ///
+    /// # Errors
+    /// Returns a sidecar error for an empty batch ID, a stale or invalid patch, or invalid params.
+    pub fn apply_history_batch(
+        &mut self,
+        patch: Vec<PatchOp>,
+        batch_id: &str,
+    ) -> Result<(), SidecarError> {
+        if batch_id.is_empty() {
+            return Err(SidecarError::Corrupt("empty batch_id"));
+        }
+        if patch.is_empty() {
+            return Ok(());
+        }
+        let mut clean = params_as_doc_value(self);
+        apply_ops(&mut clean, &patch, true).map_err(|e| patch_err_to_sidecar(&e))?;
+        self.params = params_from_doc_value(&clean, self.source.kind)?;
+        self.history.ensure_runtime_state();
+        self.history.append(HistoryEntry {
+            i: self.history.next_i,
+            t: now_rfc3339_utc(),
+            label_key: BATCH_PASTE_LABEL_KEY.to_owned(),
+            label_params: None,
+            source: EntrySource::Ui,
+            coalesce_key: None,
+            batch_id: Some(batch_id.to_owned()),
+            patch,
+            extra: Map::new(),
+            last_update: None,
+            approx_bytes: 0,
+        });
+        self.meta.last_batch_id = Some(batch_id.to_owned());
+        Ok(())
+    }
+}
+
 fn parse_source(source: &str) -> Option<EntrySource> {
     match source {
         "ui" => Some(EntrySource::Ui),
@@ -530,10 +588,15 @@ fn can_coalesce(
     if last.source != source {
         return false;
     }
+    let window = if source == EntrySource::Preset && coalesce_key.is_some() {
+        Duration::from_secs(3)
+    } else {
+        COALESCE_WINDOW
+    };
     let within_window = last
         .last_update
         .and_then(|prev| now.checked_duration_since(prev))
-        .is_some_and(|dt| dt <= COALESCE_WINDOW);
+        .is_some_and(|dt| dt <= window);
     if !within_window {
         return false;
     }
@@ -675,4 +738,48 @@ pub(super) fn now_rfc3339_utc() -> String {
     let month = if mp < 10 { mp + 3 } else { mp - 9 };
     let year = y + i64::from(month <= 2);
     format!("{year:04}-{month:02}-{day:02}T{hour:02}:{min:02}:{sec:02}Z")
+}
+
+#[cfg(test)]
+mod preset_tests {
+    use super::*;
+    use serde_json::json;
+
+    // TC-INT-PRESET-001 — sliding window, including the exact boundary (CHG-0056).
+    #[test]
+    fn preset_amount_window() {
+        let mut history = History::new();
+        let start = Instant::now();
+        for (ms, a, b, count) in [
+            (0, 0, 80, 1),
+            (1000, 80, 60, 1),
+            (3000, 60, 40, 1),
+            (7000, 40, 30, 2),
+            (10000, 30, 25, 2),
+            (13001, 25, 10, 3),
+        ] {
+            let labels = json!({"amount": b});
+            history.record_with_label_params(
+                &ParamChangeLite {
+                    changed_paths: vec!["/vibrance".into()],
+                    before: json!({"vibrance":a}),
+                    after: json!({"vibrance":b}),
+                    label: None,
+                    coalesce_key: Some("preset:hash".into()),
+                    source: "preset",
+                },
+                labels.as_object(),
+                start + Duration::from_millis(ms),
+            );
+            assert_eq!(history.len(), count, "{ms}");
+            assert_eq!(
+                history.entries[count - 1].label_params.as_ref(),
+                labels.as_object()
+            );
+            if ms == 3000 {
+                assert!(matches!(&history.entries[0].patch[0],
+                    PatchOp::Replace { old, value, .. } if *old == 0 && *value == 40));
+            }
+        }
+    }
 }

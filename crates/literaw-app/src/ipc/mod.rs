@@ -76,6 +76,9 @@ pub fn commands() -> Commands<tauri::Wry> {
         settings::settings_set,
         settings::settings_reset,
         gpu::gpu_list_adapters,
+        crate::preset::commands::preset_apply,
+        crate::preset::commands::preset_set_amount,
+        crate::preset::commands::preset_amount_state,
         crate::preset::library_commands::preset_list,
         crate::preset::library_commands::preset_get,
         crate::preset::library_commands::preset_import_file,
@@ -87,7 +90,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::onboarding::onboarding_get_state,
         crate::commands::onboarding::onboarding_set_state,
         crate::commands::onboarding::samples_list,
-        crate::commands::onboarding::samples_open
+        crate::commands::onboarding::samples_open,
+        crate::commands::onboarding::app_gpu_selftest
     ]
 }
 

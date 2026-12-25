@@ -155,11 +155,16 @@ Events: `ret://metrics {sessionId, …}`, `ai://progress {jobId, phase, pct}`.
 | `preset_save` | `{sessionId, name:{vi,en?}, includes, category, tags}` | `{presetId}` | |
 | `preset_delete` / `preset_rename` / `preset_favorite` | | | |
 | `preset_import_xmp` | `{path}` | `{presetId, report:{mapped[], approximated[], unsupported[], processVersion}}` | `E_PRESET_INVALID` |
-| `preset_import_lut` | `{path, name, inputSpace}` | `{lutId, size}` | `E_PRESET_INVALID` |
 | `preset_import_pack` | `{path}` | `{imported, skipped, errors[]}` | |
 | `preset_export` | `{presetId, format:'json'\|'xmp'\|'pack', path}` | `{path}` | |
-| `lut_list` | | `{lutId,name,size,inputSpace}[]` | |
+| `look_import_lut` | `{path, inputSpace?}` (mặc định `display_srgb`; tên lấy từ `file_stem`) | `LutRecord` | `E_INVALID_ARG` (`params.path = "lut" \| "hald"`, `reason`, `line?`), `E_NOT_FOUND` |
+| `look_import_lut_bytes` | `{bytes: number[], name, inputSpace?}` (nhị phân thô, không base64 — `REQ-F04-12`) | `LutRecord` | `E_INVALID_ARG` (`params.path = "lut" \| "hald"`, `reason`, `line?`) |
+| `look_list` | – | `LutRecord[]` | `E_UNKNOWN` |
+| `look_remove` | `{id}` | `{}` | `E_NOT_FOUND` |
+| `look_export_cube` | `{id, path}` (chỉ ghi đuôi `.cube`) | `{}` | `E_INVALID_ARG` (`params.path = "lut"`, `reason: "extension"`), `E_NOT_FOUND` |
 | `profile_list` | `{cameraMake?, cameraModel?}` | `{id, name, kind}[]` | |
+
+> Ghi chú `look_*` (`SPEC-P08`, `T-P08-12`, `CHG-0069`): thay thế `preset_import_lut`/`lut_list`; không dùng `#[specta::specta]` (đăng ký qua `collect_commands!` theo `DEC-162`/`CHG-010`). Trong mã hiện tại, nhánh đọc Hald CLUT chưa nối vào `look_import_lut` (chờ `T-P08-11`), nhưng hàm ánh xạ lỗi đã chuẩn bị `params.path = "hald"`. `LutRecord`: `{id, name, kind, size3d?, size1d?, inputSpace, sourceFormat, builtin, importedAt?, licenseNote?}`.
 
 ## 9. AI models
 | Command | Params | Return | Lỗi |

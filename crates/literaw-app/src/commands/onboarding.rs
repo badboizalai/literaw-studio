@@ -4,7 +4,11 @@
 //! plus manifest validation (`TC-UNIT-ONB-011`).
 
 use crate::ipc::error::{ErrorCode, IpcError};
+use crate::ipc::gpu::GpuTier;
 use crate::ipc::guard::{IpcResult, ipc_guard, ipc_guard_with_request};
+use literaw_core::settings::{GpuBackend, GpuSettings, SettingsStore};
+use literaw_gpu::adapters::{Api, Tier};
+use literaw_gpu::selftest::{DEFAULT_DEADLINE, SelftestConfig, SelftestError, SelftestReport};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use specta::Type;
@@ -12,12 +16,16 @@ use std::collections::HashSet;
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 
 /// Expected schema version for `onboarding.json` (`contracts/onboarding-state.schema.json`).
 pub const ONBOARDING_SCHEMA_VERSION: u32 = 1;
+
+/// Maximum `budgetMs` accepted by `app_gpu_selftest` (`contracts/ipc-onboarding.md` §1).
+pub const MAX_SELFTEST_BUDGET_MS: u32 = 3_000;
 
 /// Maximum combined size of bundled sample RAW images (40 MiB, REQ-U07-24).
 pub const MAX_SAMPLES_TOTAL_BYTES: u64 = 40 * 1024 * 1024;
@@ -171,6 +179,17 @@ pub struct SampleInfo {
 #[serde(rename_all = "camelCase")]
 pub struct SampleOpenResult {
     pub path: String,
+}
+
+/// Result of `app_gpu_selftest` (`contracts/ipc-onboarding.md` §1).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GpuSelftestResult {
+    pub tier: GpuTier,
+    pub warp: bool,
+    pub backend: GpuBackend,
+    pub adapter_name: String,
+    pub ms: u32,
 }
 
 /// On-disk entry inside `resources/samples/manifest.json`.
@@ -787,4 +806,242 @@ pub async fn samples_open(app: AppHandle, id: String) -> IpcResult<SampleOpenRes
         blocking(move || samples_open_from(&src_dir, &dest_dir, &id)).await
     })
     .await
+}
+
+fn settings_backend_to_api(backend: GpuBackend) -> Api {
+    match backend {
+        GpuBackend::Dx12 => Api::Dx12,
+        GpuBackend::Vulkan => Api::Vulkan,
+        GpuBackend::Warp => Api::Warp,
+    }
+}
+
+fn map_selftest_report(report: SelftestReport) -> GpuSelftestResult {
+    GpuSelftestResult {
+        tier: match report.tier {
+            Tier::A => GpuTier::A,
+            Tier::B => GpuTier::B,
+            Tier::C => GpuTier::C,
+        },
+        warp: report.warp,
+        backend: match report.backend {
+            Api::Dx12 => GpuBackend::Dx12,
+            Api::Vulkan => GpuBackend::Vulkan,
+            Api::Warp => GpuBackend::Warp,
+        },
+        adapter_name: report.adapter_name,
+        ms: report.ms,
+    }
+}
+
+fn map_selftest_error(err: &SelftestError) -> IpcError {
+    match err {
+        SelftestError::GpuUnavailable => IpcError::new(ErrorCode::GpuUnavailable),
+        SelftestError::DeviceLost => IpcError::new(ErrorCode::GpuDeviceLost),
+        SelftestError::Timeout => IpcError::new(ErrorCode::Timeout),
+    }
+}
+
+/// Builds a [`SelftestConfig`] from `settings.gpu` and validates `budget_ms <= 3000`.
+///
+/// # Errors
+/// Returns `E_INVALID_ARG` (`path: "/budgetMs"`) when `budget_ms > 3000`.
+pub fn selftest_config_from_settings(
+    gpu: &GpuSettings,
+    budget_ms: u32,
+) -> Result<SelftestConfig, IpcError> {
+    if budget_ms > MAX_SELFTEST_BUDGET_MS {
+        return Err(IpcError::new(ErrorCode::InvalidArg).with_param("path", "/budgetMs"));
+    }
+    Ok(SelftestConfig {
+        adapter: gpu.adapter.clone(),
+        backend: settings_backend_to_api(gpu.backend),
+        deadline: DEFAULT_DEADLINE,
+    })
+}
+
+/// Runs the 1 MP × 3-pass GPU self-test on a background thread using the adapter configured in
+/// `settings.gpu` (`contracts/ipc-onboarding.md` §1–2, REQ-U07-09, REQ-U07-10).
+///
+/// # Errors
+/// `E_INVALID_ARG` (`budgetMs > 3000`), `E_GPU_UNAVAILABLE`, `E_GPU_DEVICE_LOST`, or `E_TIMEOUT`.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri passes State by value.
+pub async fn app_gpu_selftest(
+    store: tauri::State<'_, Arc<SettingsStore>>,
+    budget_ms: u32,
+) -> IpcResult<GpuSelftestResult> {
+    let gpu = store.get().gpu;
+    ipc_guard_with_request("app_gpu_selftest", &budget_ms, || async move {
+        let cfg = selftest_config_from_settings(&gpu, budget_ms)?;
+        blocking(move || {
+            literaw_gpu::selftest::run_selftest(&cfg)
+                .map(map_selftest_report)
+                .map_err(|err| {
+                    tracing::warn!(error = %err, "gpu self-test failed");
+                    map_selftest_error(&err)
+                })
+        })
+        .await
+    })
+    .await
+}
+
+#[cfg(test)]
+mod selftest_tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+    use super::*;
+    use crate::ipc::error::ParamValue;
+
+    // TC-INT-ONB-001: budgetMs > 3000 is rejected with E_INVALID_ARG; valid budgets inherit settings.gpu.
+    #[test]
+    fn selftest_config_validates_budget_and_uses_gpu_settings() {
+        let gpu = GpuSettings {
+            adapter: "10de:2503:0".into(),
+            backend: GpuBackend::Vulkan,
+            pending_switch: None,
+        };
+        let cfg = selftest_config_from_settings(&gpu, 2_000).expect("2000 ms is valid");
+        assert_eq!(cfg.adapter, "10de:2503:0");
+        assert_eq!(cfg.backend, Api::Vulkan);
+        assert_eq!(cfg.deadline, DEFAULT_DEADLINE);
+
+        assert!(selftest_config_from_settings(&gpu, 3_000).is_ok());
+
+        let err = selftest_config_from_settings(&gpu, 3_001).expect_err("3001 ms must fail");
+        assert_eq!(err.code, ErrorCode::InvalidArg);
+        assert_eq!(
+            err.params.as_ref().and_then(|p| p.get("path")),
+            Some(&ParamValue::Str("/budgetMs".into()))
+        );
+    }
+
+    // TC-INT-ONB-001: selftest errors map to F04 error codes.
+    #[test]
+    fn selftest_errors_map_to_f04_codes() {
+        assert_eq!(
+            map_selftest_error(&SelftestError::GpuUnavailable).code,
+            ErrorCode::GpuUnavailable
+        );
+        assert_eq!(
+            map_selftest_error(&SelftestError::DeviceLost).code,
+            ErrorCode::GpuDeviceLost
+        );
+        assert_eq!(
+            map_selftest_error(&SelftestError::Timeout).code,
+            ErrorCode::Timeout
+        );
+    }
+
+    // TC-INT-ONB-001: GpuSelftestResult serializes camelCase matching ipc-onboarding.md §1.
+    #[test]
+    fn selftest_result_serializes_to_ipc_contract() {
+        let dto = map_selftest_report(SelftestReport {
+            tier: Tier::B,
+            warp: false,
+            backend: Api::Dx12,
+            adapter_name: "Intel(R) Iris(R) Xe Graphics".into(),
+            ms: 412,
+        });
+        let val = serde_json::to_value(&dto).expect("serialize");
+        assert_eq!(
+            val,
+            serde_json::json!({
+                "tier": "B",
+                "warp": false,
+                "backend": "dx12",
+                "adapterName": "Intel(R) Iris(R) Xe Graphics",
+                "ms": 412
+            })
+        );
+
+        let warp_dto = map_selftest_report(SelftestReport {
+            tier: Tier::C,
+            warp: true,
+            backend: Api::Warp,
+            adapter_name: "Microsoft Basic Render Driver".into(),
+            ms: 2850,
+        });
+        let warp_val = serde_json::to_value(&warp_dto).expect("serialize warp");
+        assert_eq!(warp_val["tier"], "C");
+        assert_eq!(warp_val["warp"], true);
+        assert_eq!(warp_val["backend"], "warp");
+    }
+
+    // TC-INT-ONB-001: full Tauri IPC invocation of `app_gpu_selftest` validates `{budgetMs}`
+    // and executes on a background thread using `SettingsStore`.
+    #[test]
+    fn app_gpu_selftest_ipc_roundtrip() {
+        use tauri::http::HeaderMap;
+        use tauri::ipc::{CallbackFn, InvokeBody};
+        use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder, mock_context};
+        use tauri::webview::InvokeRequest;
+        use tauri::{WebviewUrl, WebviewWindowBuilder};
+
+        fn invoke(
+            webview: &tauri::WebviewWindow<MockRuntime>,
+            cmd: &str,
+            body: serde_json::Value,
+        ) -> Result<serde_json::Value, serde_json::Value> {
+            let url = if cfg!(windows) {
+                "http://tauri.localhost"
+            } else {
+                "tauri://localhost"
+            };
+            let req = InvokeRequest {
+                cmd: cmd.into(),
+                callback: CallbackFn(0),
+                error: CallbackFn(1),
+                url: url.parse().unwrap(),
+                body: InvokeBody::Json(body),
+                headers: HeaderMap::new(),
+                invoke_key: INVOKE_KEY.to_owned(),
+            };
+            get_ipc_response(webview, req).map(|b| match b {
+                tauri::ipc::InvokeResponseBody::Json(s) => serde_json::from_str(&s).unwrap(),
+                tauri::ipc::InvokeResponseBody::Raw(raw) => serde_json::from_slice(&raw).unwrap(),
+            })
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let store = Arc::new(SettingsStore::load(dir.path().join("settings.json")));
+        let app = mock_builder()
+            .manage(store)
+            .invoke_handler(tauri::generate_handler![app_gpu_selftest])
+            .build(mock_context(tauri::test::noop_assets()))
+            .unwrap();
+        let webview = WebviewWindowBuilder::new(&app, "main", WebviewUrl::default())
+            .build()
+            .unwrap();
+
+        let bad = invoke(
+            &webview,
+            "app_gpu_selftest",
+            serde_json::json!({ "budgetMs": 3001 }),
+        )
+        .unwrap_err();
+        assert_eq!(bad["code"], "E_INVALID_ARG");
+        assert_eq!(bad["params"]["path"], "/budgetMs");
+
+        match invoke(
+            &webview,
+            "app_gpu_selftest",
+            serde_json::json!({ "budgetMs": 2000 }),
+        ) {
+            Ok(val) => {
+                assert!(matches!(val["tier"].as_str(), Some("A" | "B" | "C")));
+                assert!(val["warp"].is_boolean());
+                assert!(matches!(
+                    val["backend"].as_str(),
+                    Some("dx12" | "vulkan" | "warp")
+                ));
+                assert!(val["adapterName"].as_str().is_some_and(|s| !s.is_empty()));
+                assert!(val["ms"].as_u64().is_some_and(|ms| ms <= 5_000));
+            }
+            Err(err) => {
+                assert_eq!(err["code"], "E_GPU_UNAVAILABLE");
+            }
+        }
+    }
 }

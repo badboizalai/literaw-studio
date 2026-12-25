@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-app-gpu-selftest"
+description = "Enables the app_gpu_selftest command without any pre-configured scope."
+commands.allow = ["app_gpu_selftest"]
+
+[[permission]]
+identifier = "deny-app-gpu-selftest"
+description = "Denies the app_gpu_selftest command without any pre-configured scope."
+commands.deny = ["app_gpu_selftest"]

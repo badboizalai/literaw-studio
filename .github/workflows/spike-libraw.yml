@@ -157,7 +157,7 @@ jobs:
           ./tools/ci/with-libraw-path.ps1 -- target\release\examples\decode_report.exe `
              --manifest testdata/spike-f01/MANIFEST.json --out out/report-windows.json --repeat 10
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: libraw-win-x64-${{ matrix.route }}
@@ -179,7 +179,7 @@ jobs:
         run: |
           mkdir -p out
           target/release/examples/decode_report --manifest testdata/spike-f01/MANIFEST.json --out out/report-linux.json --repeat 10
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: libraw-linux-x64
@@ -210,7 +210,7 @@ jobs:
             cargo run -q -p literaw-raw-sys --example compare_decode_report -- "$f" "$linux_report" \
               | tee "compare-$r.txt"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: compare

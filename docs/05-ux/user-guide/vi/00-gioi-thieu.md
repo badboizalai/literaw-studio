@@ -30,7 +30,7 @@ Chuyển chế độ ở đầu bảng bên phải bất cứ lúc nào. Các ch
 4. **So sánh thường xuyên**: giữ phím `\` để xem ảnh gốc.
 5. Thông số trong sổ hướng dẫn là **điểm xuất phát**, hãy chỉnh theo ảnh của bạn.
 
-## Cách dùng sổ hướng dẫn
+## Cách dùng sổ hướng dẫn {#cach-dung-so-huong-dan}
 - Bấm **F1** hoặc **Trợ giúp > Sổ hướng dẫn**.
 - Gõ từ khóa vào ô tìm kiếm (không cần gõ dấu).
 - Từ tooltip dài, bấm "Xem hướng dẫn" để nhảy đúng mục.

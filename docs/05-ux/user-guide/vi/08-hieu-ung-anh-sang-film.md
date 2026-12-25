@@ -24,12 +24,12 @@ Mở **Hiệu ứng**, bật từng hiệu ứng bằng công tắc, kéo thanh 
 > **Hoàng hôn cưới:** Tia sáng 25, Glow 15, Phơi sáng −0.2.
 > **Street đêm:** Halation 20, Hạt 20, Tối góc −15.
 
-## Mẹo
+## Mẹo {#meo}
 - Xem hiệu ứng ở màn hình điện thoại cỡ nhỏ: hạt và glow bị giảm khi resize, nên thử ở 50%.
 - Dùng hiệu ứng **sau cùng**, sau khi retouch.
 - Ít hiệu ứng thôi, mỗi ảnh 1–2 hiệu ứng chủ lực.
 
-## Lỗi thường gặp
+## Lỗi thường gặp {#loi-thuong-gap}
 - Glow làm mất nét mắt: dùng mask trừ vùng mắt.
 - Hạt quá nhiều: giảm Lượng, giảm Độ thô.
 - Light leak che mặt: chuyển vị trí sang góc.

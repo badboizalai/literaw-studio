@@ -60,6 +60,10 @@ windows-sys = { version = "0.61", features = [
 name = "ipc_guard"
 harness = false
 
+[[bench]]
+name = "batch_sync"
+harness = false
+
 [dev-dependencies]
 criterion = "0.8"
 proptest = "1"

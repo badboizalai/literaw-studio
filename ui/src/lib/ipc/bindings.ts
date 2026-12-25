@@ -381,6 +381,24 @@ export const commands = {
 	 */
 	gpuListAdapters: (options?: InvokeOptions) => typedError<GpuAdapter_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("gpu_list_adapters", undefined, options)),
 	/**
+	 * Applies selected preset groups as one undoable edit.
+	 * # Errors
+	 * Invalid amount or preset, missing session or preset, or read-only session.
+	 */
+	presetApply: (sessionId: string, presetId: string, amount: number, groups: PresetGroup[] | null, options?: InvokeOptions) => typedError<PresetApplyResponse_Serialize, IpcError_Serialize>(__TAURI_INVOKE("preset_apply", { sessionId, presetId, amount, groups }, options)),
+	/**
+	 * Re-evaluates the last preset against its original starting values.
+	 * # Errors
+	 * Invalid amount, missing session, read-only or detached preset.
+	 */
+	presetSetAmount: (sessionId: string, amount: number, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("preset_set_amount", { sessionId, amount }, options)),
+	/**
+	 * Checks the applied History prefix and the current preset file.
+	 * # Errors
+	 * Missing session.
+	 */
+	presetAmountState: (sessionId: string, options?: InvokeOptions) => typedError<PresetAmountState_Serialize, IpcError_Serialize>(__TAURI_INVOKE("preset_amount_state", { sessionId }, options)),
+	/**
 	 * Lists presets matching the optional filter criteria (REQ-L01-17).
 	 * 
 	 * # Errors
@@ -466,6 +484,14 @@ export const commands = {
 	 * `E_NOT_FOUND`, `E_PERMISSION`, `E_EXPORT_DISK`, or `E_UNKNOWN`.
 	 */
 	samplesOpen: (id: string, options?: InvokeOptions) => typedError<SampleOpenResult, IpcError_Serialize>(__TAURI_INVOKE("samples_open", { id }, options)),
+	/**
+	 * Runs the 1 MP × 3-pass GPU self-test on a background thread using the adapter configured in
+	 * `settings.gpu` (`contracts/ipc-onboarding.md` §1–2, REQ-U07-09, REQ-U07-10).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG` (`budgetMs > 3000`), `E_GPU_UNAVAILABLE`, `E_GPU_DEVICE_LOST`, or `E_TIMEOUT`.
+	 */
+	appGpuSelftest: (budgetMs: number, options?: InvokeOptions) => typedError<GpuSelftestResult, IpcError_Serialize>(__TAURI_INVOKE("app_gpu_selftest", { budgetMs }, options)),
 };
 
 /** Events */
@@ -811,6 +837,18 @@ export type AppState = {
 	safeMode: boolean,
 };
 
+export type ApplyReport = ApplyReport_Serialize | ApplyReport_Deserialize;
+
+export type ApplyReport_Deserialize = {
+	skipped: ReportItemDto_Deserialize[],
+	clamped: ReportItemDto_Deserialize[],
+};
+
+export type ApplyReport_Serialize = {
+	skipped: ReportItemDto_Serialize[],
+	clamped: ReportItemDto_Serialize[],
+};
+
 export type AvifBits = "8" | "10";
 
 /**  Raw bytes for `Channel<Bin>`; a newtype because `InvokeResponseBody` has no `specta::Type` (CHG-010). */
@@ -926,6 +964,8 @@ export type Destination =
 { kind: "folder"; path: string } | { kind: "sameAsSource" } | 
 /**  Next to the source image. */
 { kind: "subfolder"; name: string };
+
+export type DetachedReason = "edited" | "undone" | "preset_changed" | "truncated";
 
 export type DetailLevel = "rich" | "basic";
 
@@ -1240,6 +1280,15 @@ export type GpuInfo = {
 	backend: string,
 	vramMb: number,
 	f16: boolean,
+};
+
+/**  Result of `app_gpu_selftest` (`contracts/ipc-onboarding.md` §1). */
+export type GpuSelftestResult = {
+	tier: GpuTier,
+	warp: boolean,
+	backend: GpuBackend,
+	adapterName: string,
+	ms: number,
 };
 
 export type GpuSettings = GpuSettings_Serialize | GpuSettings_Deserialize;
@@ -1904,6 +1953,36 @@ export type PerformanceSettings_Serialize = {
 export type PickedFolder = {
 	folderId: string,
 	path: string,
+};
+
+export type PresetAmountState = PresetAmountState_Serialize | PresetAmountState_Deserialize;
+
+export type PresetAmountState_Deserialize = {
+	active: boolean,
+	presetId?: string | null,
+	amount?: number | null,
+	groups?: PresetGroup[] | null,
+	detachedReason?: DetachedReason | null,
+};
+
+export type PresetAmountState_Serialize = {
+	active: boolean,
+	presetId?: string,
+	amount?: number,
+	groups?: PresetGroup[],
+	detachedReason?: DetachedReason,
+};
+
+export type PresetApplyResponse = PresetApplyResponse_Serialize | PresetApplyResponse_Deserialize;
+
+export type PresetApplyResponse_Deserialize = {
+	paramsVersion: number,
+	report: ApplyReport_Deserialize,
+};
+
+export type PresetApplyResponse_Serialize = {
+	paramsVersion: number,
+	report: ApplyReport_Serialize,
 };
 
 export type PresetEntry = PresetEntry_Serialize | PresetEntry_Deserialize;

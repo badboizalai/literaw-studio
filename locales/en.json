@@ -1066,6 +1066,18 @@
         "tooltip_short": "Hides or shows side panels for a wider photo view.",
         "tooltip_long": "Toggles the tool panels beside the photo. When to use: To focus on the photo, especially on a small screen. Typical values: Hide to review, show again to edit. Watch out: Panel tools are unavailable while panels are hidden.",
         "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "resize": {
+        "label": "Resize panel",
+        "tooltip_short": "Drag or use the arrow keys to resize the side panel (240–480 px).",
+        "tooltip_long": "Changes the width of the tool panel beside the photo. When to use: When tool names are clipped or you want a wider photo. Typical values: Between 240 and 480 px. Watch out: The photo area always keeps at least 480 px.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "toggle": {
+        "label": "Collapse/expand panel",
+        "tooltip_short": "Collapses or reopens this panel.",
+        "tooltip_long": "Collapses the panel to a narrow strip or reopens it. When to use: When you need more room for the photo. Typical values: Collapse to browse, open to edit. Watch out: The setting is remembered for next time.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
       }
     }
   },
@@ -2198,6 +2210,38 @@
         "shift": "Only while holding Shift",
         "off": "Off"
       },
+      "performance": {
+        "preview_quality": {
+          "label": "Preview quality",
+          "tooltip_short": "Choose the sharpness of the editing preview.",
+          "tooltip_long": "Controls the on-screen preview resolution while editing. When to use: Pick Low or Medium on slower hardware or if sliders stutter. Typical values: Auto. Watch out: Does not affect exported image quality.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "threads": {
+          "label": "CPU threads",
+          "tooltip_short": "Number of CPU threads for image processing (0 = auto, 1–64).",
+          "tooltip_long": "Limits how many CPU threads the app uses for RAW decoding and background work. When to use: Lower it to keep the PC cooler or leave headroom for other apps. Typical values: 0 (automatic). Watch out: Applies immediately without restart.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "max_sessions": {
+          "label": "Simultaneous open photos",
+          "tooltip_short": "Number of photos kept resident in memory for fast switching (1–3).",
+          "tooltip_long": "Controls how many photos stay loaded in RAM/VRAM for instant switching. When to use: Lower to 1 on systems with limited RAM/VRAM. Typical values: 3 (systems under 12 GB RAM are effectively limited to 1). Watch out: Applies immediately.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        }
+      },
+      "preview_quality_option": {
+        "auto": "Auto",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "performance_hint": {
+        "memory_usage": "In use: {ramUsedMb} MB RAM, {vramUsedMb} MB VRAM (system has {ramTotalGb} GB RAM, {cpuCores} CPU threads).",
+        "memory_usage_no_info": "In use: {ramUsedMb} MB RAM, {vramUsedMb} MB VRAM.",
+        "threads_auto": "0 = automatic based on system CPU threads.",
+        "low_ram_limit": "Systems with under 12 GB RAM are effectively limited to 1 open photo at a time."
+      },
       "gpu": "Use GPU",
       "telemetry": "Send anonymous usage data",
       "crash_report": "Send crash reports",
@@ -2268,7 +2312,66 @@
         "tooltip_long": "Filters every setting by name, description and Vietnamese or English keywords. When to use: You do not remember which section holds a setting. Typical value: One or two words such as cache or shortcut. Note: Select a result to jump to its section.",
         "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
       },
-      "search_empty": "No matching settings."
+      "search_empty": "No matching settings.",
+      "shortcuts": {
+        "preset": {
+          "label": "Shortcut preset",
+          "tooltip_short": "Choose the default LiteRAW layout or a common RAW editor style.",
+          "tooltip_long": "Changes the base shortcut map for navigation and export commands. When to use: Choose Common RAW editor style if you are used to Lightroom. Typical values: LiteRAW (default). Watch out: Applies immediately and keeps your custom overrides.",
+          "guide_anchor": "11-phim-tat#bang-phim-tat"
+        },
+        "assign": {
+          "label": "Assign key",
+          "tooltip_short": "Press a new key combination for this action.",
+          "tooltip_long": "Opens key capture to bind a new shortcut to the selected action. When to use: When you want a more comfortable key or an extra binding. Typical values: Combos with Ctrl or Alt to avoid typing clashes. Watch out: Press Esc to cancel; IME composition is ignored.",
+          "guide_anchor": "11-phim-tat#bang-phim-tat"
+        },
+        "reset_one": {
+          "label": "Reset key",
+          "tooltip_short": "Restore the default shortcut for this action.",
+          "tooltip_long": "Removes the custom override for this action so it follows the active preset. When to use: To undo a single changed shortcut. Typical values: Use for one-off fixes. Watch out: Does not affect other actions.",
+          "guide_anchor": "11-phim-tat#bang-phim-tat"
+        },
+        "reset_all": {
+          "label": "Reset all",
+          "tooltip_short": "Restore the LiteRAW preset and clear all custom shortcuts.",
+          "tooltip_long": "Resets every shortcut and the preset back to factory defaults. When to use: To start fresh after many edits. Typical values: Use only when clearing all overrides. Watch out: Asks for confirmation before resetting.",
+          "guide_anchor": "11-phim-tat#bang-phim-tat"
+        },
+        "import": {
+          "label": "Import shortcuts",
+          "tooltip_short": "Import a preset and overrides from a .literaw-shortcuts.json file.",
+          "tooltip_long": "Loads a previously exported shortcut configuration onto this PC. When to use: Moving shortcuts between PCs or restoring a backup. Typical values: A .literaw-shortcuts.json file. Watch out: Files with conflicts or reserved keys are rejected.",
+          "guide_anchor": "11-phim-tat#bang-phim-tat"
+        },
+        "export": {
+          "label": "Export shortcuts",
+          "tooltip_short": "Save the current preset and overrides to a .literaw-shortcuts.json file.",
+          "tooltip_long": "Exports your current shortcut setup to JSON for backup or sharing. When to use: Before reinstalling or copying shortcuts to another PC. Typical values: Save in your documents folder. Watch out: Stores only the preset and overrides.",
+          "guide_anchor": "11-phim-tat#bang-phim-tat"
+        },
+        "conflict_title": "Shortcut conflict",
+        "conflict_body": "{combo} is already assigned to \"{action}\". Replace it and remove it from that action?",
+        "replace": "Replace",
+        "reserved": "This key is reserved by the system or is a modifier only and cannot be assigned.",
+        "press_keys": "Press a key combination, Esc to cancel",
+        "default_key_taken": "Default key is currently used by another override.",
+        "import_report": "Imported shortcuts; skipped {count} unknown actions: {actions}.",
+        "search_placeholder": "Search actions or shortcuts…",
+        "search_empty": "No matching actions.",
+        "add_combo": "Add key",
+        "remove_combo": "Remove {combo}",
+        "unassigned": "Unassigned",
+        "reset_all_confirm": "Reset all shortcuts and preset to defaults?",
+        "import_ok": "Shortcuts imported.",
+        "import_conflict": "Cannot import file due to shortcut conflicts: {details}.",
+        "import_reserved": "Cannot import file because it contains reserved keys.",
+        "import_invalid": "Invalid shortcuts file."
+      },
+      "shortcuts_preset": {
+        "literaw": "LiteRAW",
+        "lightroom": "Common RAW editor style"
+      }
     },
     "tooltip": {
       "what": "What it is",

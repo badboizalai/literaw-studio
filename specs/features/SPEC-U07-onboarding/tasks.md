@@ -31,7 +31,7 @@ status: Active
 - **Test trước:** TC-INT-ONB-001
 - **DoD:**
   - [ ] DoD chung; ≤ 2 s trên máy Tier B (ghi số đo vào verification)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #449)
 
 ## T-U07-03 — UI thuần: `classifyGpu`, hợp nhất `genre-mapping`, state store
 - **Refs:** REQ-U07-08, REQ-U07-09, REQ-U07-11, REQ-U07-12, AC-U07-06, AC-U07-07, AC-U07-09, `contracts/onboarding_types.ts`, `contracts/genre-mapping.json`

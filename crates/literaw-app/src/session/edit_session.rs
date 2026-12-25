@@ -11,16 +11,26 @@ use std::time::{Duration, Instant};
 use literaw_core::compare::{
     CompareBase, CompareInput, CompareMode, CompareState, SourceFrame, ViewCrop, geom_view_map,
 };
+use literaw_core::geom::GeomMap;
 use literaw_core::graph::{ExecError, Job, Quality, RenderRequest, RenderScheduler, Roi};
-use literaw_core::params::{ChangeSource, DevelopParams, ParamChange, ParamStore, ResetScope};
+use literaw_core::optics::{ExifLensQuery, resolve::ImageLens};
+use literaw_core::params::{
+    ChangeSource, DevelopParams, ParamChange, ParamStore, ResetScope, SourceKind,
+};
+use literaw_io::sidecar::{PatchOp, WritePolicy};
 use serde_json::Value;
 
+use super::close::FLUSH_TIMEOUT;
 use super::commands::{GetParamsResp, ParamsJson};
-use super::open::Autosave;
+use super::lens_db::LensDbHandle;
+use super::open::{Autosave, history_persist};
+use crate::batch::sidecar_code;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
     DevParamsChanged, DevRenderState, ParamsVersion, RenderPhase, RenderQuality,
 };
+use crate::preset::plan::Active;
+use literaw_io::sidecar::History;
 
 /// Owner of the params of an open image. Changes run one at a time under the store lock (about
 /// 0.1 ms per patch, 1 ms with 1000 heal ops), so History, events and renders all see them in
@@ -36,6 +46,9 @@ pub struct EditSession {
     compare: Mutex<CompareState>,
     /// Known once the image is decoded.
     source: OnceLock<SourceFrame>,
+    pub(super) lens: OnceLock<(LensDbHandle, ExifLensQuery)>,
+    /// Locked after the store. Undo/redo or other edits force a rescan of applied History.
+    preset: Mutex<Option<Active>>,
     history: Sender<ParamChange>,
     emit: Box<dyn Fn(DevParamsChanged) + Send + Sync>,
     /// Image whose sidecar holds these params.
@@ -66,6 +79,8 @@ impl EditSession {
             scheduler: RenderScheduler::new(),
             compare: Mutex::default(),
             source: OnceLock::new(),
+            lens: OnceLock::new(),
+            preset: Mutex::default(),
             history,
             emit: Box::new(emit),
             image: None,
@@ -147,7 +162,33 @@ impl EditSession {
         Ok((o_to_v, crop, store.rev()))
     }
 
-    fn store(&self) -> MutexGuard<'_, ParamStore> {
+    pub(crate) fn preset_map(&self, params: &DevelopParams) -> Option<GeomMap> {
+        let source = self.source.get()?;
+        let lens = self.lens.get().and_then(|(db, shot)| {
+            ImageLens::new(db.get(), shot.clone()).resolve(&params.lens, source.size)
+        });
+        Some(GeomMap::of_image(&params.geometry, source, lens))
+    }
+
+    pub(crate) fn preset(&self) -> MutexGuard<'_, Option<Active>> {
+        self.preset.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn with_history<T>(&self, read: impl FnOnce(&History) -> T) -> T {
+        if let Some(save) = &self.autosave {
+            read(
+                &save
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .doc
+                    .history,
+            )
+        } else {
+            read(&History::default())
+        }
+    }
+
+    pub(crate) fn store(&self) -> MutexGuard<'_, ParamStore> {
         self.store.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -196,7 +237,7 @@ impl EditSession {
     }
 
     /// Runs `edit` and publishes what it changed: History, `dev://params-changed`, render.
-    pub(super) fn change<E>(
+    pub(crate) fn change<E>(
         &self,
         edit: impl FnOnce(&mut ParamStore) -> Result<Option<ParamChange>, E>,
     ) -> Result<ParamsVersion, IpcError>
@@ -209,31 +250,109 @@ impl EditSession {
         let mut store = self.store();
         if let Some(change) = edit(&mut store)? {
             let (version, source) = (change.rev, change.source);
+            if source != ChangeSource::Preset {
+                let mut cache = self.preset();
+                if !cache.as_ref().is_some_and(|a| a.keep_pending(&change)) {
+                    *cache = None;
+                }
+            }
             if self.history.send(change).is_err() {
                 tracing::warn!(session = %self.id, "history is gone, change not recorded");
             }
-            (self.emit)(DevParamsChanged {
-                session_id: self.id.clone(),
-                version,
-                source,
-            });
-            let (roi, level) = self.view;
-            self.scheduler.on_patch(
-                RenderRequest {
-                    session_id: self.id.clone(),
-                    rev: version,
-                    roi,
-                    level,
-                    quality: Quality::Settled,
-                    first_dirty: None,
-                },
-                Instant::now(),
-            );
-            self.compare().update(&self.compare_input(&store));
+            if let Some(autosave) = &self.autosave {
+                autosave
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .save();
+            }
+            if source == ChangeSource::Preset
+                && let Some(active) = self.preset().as_mut()
+            {
+                self.with_history(|h| active.after_record(h));
+            }
+            self.publish_change(&store, version, source);
         }
         Ok(ParamsVersion {
             params_version: store.rev(),
         })
+    }
+
+    pub(crate) fn batch_params(&self) -> Result<(DevelopParams, SourceKind), IpcError> {
+        if let Some(code) = self.readonly {
+            return Err(IpcError::new(code));
+        }
+        let store = self.store();
+        Ok((store.get().clone(), store.kind()))
+    }
+
+    // Hold the store lock from validation through the write so autosave cannot replace the batch
+    // with stale params. Publish the one committed revision through the usual scheduler.
+    pub(crate) fn apply_batch(&self, patch: Vec<PatchOp>, batch_id: &str) -> Result<(), IpcError> {
+        if let Some(code) = self.readonly {
+            return Err(IpcError::new(code));
+        }
+        let image = self
+            .image_path()
+            .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?;
+        let autosave = self
+            .autosave
+            .as_ref()
+            .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?;
+        let mut store = self.store();
+        let mut autosave = autosave.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut doc = autosave.doc.clone();
+        let map_error = |err| IpcError::new(sidecar_code(&err));
+        doc.apply_history_batch(patch, batch_id)
+            .map_err(map_error)?;
+        let mut next = store.clone();
+        let Some(change) = next.replace_all(doc.params.clone(), ChangeSource::Ui)? else {
+            return Ok(());
+        };
+        let history = std::mem::take(&mut doc.history);
+        // REQ-P13-41 requires the batch entry in the same write as params and meta.
+        doc.history = history.persisted_history(history_persist().max(1));
+        let mut bytes = doc
+            .to_value()
+            .and_then(|value| Ok(serde_json::to_vec_pretty(&value)?))
+            .map_err(map_error)?;
+        doc.history = history;
+        bytes.push(b'\n');
+        autosave
+            .writer
+            .submit(image, Arc::new(bytes), WritePolicy::Autosave);
+        if let Err(error) = autosave.writer.flush(image, FLUSH_TIMEOUT) {
+            // Restore the current session bytes before the writer retries the rejected patch.
+            autosave.save();
+            return Err(map_error(error));
+        }
+        *store = next;
+        autosave.doc = doc;
+        autosave.notify_history();
+        drop(autosave);
+        *self.preset() = None;
+        self.publish_change(&store, change.rev, change.source);
+        Ok(())
+    }
+
+    fn publish_change(&self, store: &ParamStore, version: u32, source: ChangeSource) {
+        (self.emit)(DevParamsChanged {
+            session_id: self.id.clone(),
+            version,
+            source,
+        });
+        let (roi, level) = self.view;
+        self.scheduler.on_patch(
+            RenderRequest {
+                session_id: self.id.clone(),
+                rev: version,
+                roi,
+                level,
+                quality: Quality::Settled,
+                first_dirty: None,
+            },
+            Instant::now(),
+        );
+        self.compare().update(&self.compare_input(store));
     }
 }
 

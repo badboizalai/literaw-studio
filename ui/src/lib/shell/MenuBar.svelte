@@ -1,9 +1,10 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { help, helpController } from "../help/help.action";
+  import { effectiveShortcuts } from "../help/HelpTipBody.svelte";
   import { t } from "../i18n";
   import { keyParts } from "./ModuleTabs.svelte";
-  import { DEFAULT_SHORTCUTS, type ShortcutAction } from "./registry/shortcuts";
+  import type { ShortcutAction } from "./registry/shortcuts";
 
   let { actions }: { actions: ShortcutAction[] } = $props();
 
@@ -27,7 +28,7 @@
   let bar: HTMLElement;
 
   const keys = (actionId: string) => {
-    const combo = DEFAULT_SHORTCUTS.find((a) => a.actionId === actionId)?.keys[0];
+    const combo = effectiveShortcuts.actions.find((a) => a.actionId === actionId)?.keys[0];
     return combo && keyParts(combo).join("+").replace("Comma", ",");
   };
 
