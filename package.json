@@ -16,6 +16,7 @@
     "help:media": "node tools/help-media/build.ts",
     "help:catalog": "node tools/help-catalog/build.ts",
     "guide:build": "node tools/guide-build/src/cli.ts",
+    "guide:lint": "node tools/guide-build/src/cli.ts lint",
     "i18n:check": "pnpm -C tools/i18n-check check",
     "i18n:gen": "pnpm -C tools/gen-i18n-types gen",
     "i18n:gen:check": "pnpm -C tools/gen-i18n-types check",
