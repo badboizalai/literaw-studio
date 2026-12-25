@@ -159,7 +159,7 @@ status: Active
 - **Routing:** model=opus · effort=medium · agent=spec-writer + reviewer
 - **Test trước:** `cargo run -q -p speclint -- check specs docs` 0 lỗi; `verification.md` có đủ `AC-P06-01..12` và toàn bộ TC mới.
 - **DoD:** DoD chung.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #400)
 - **Chi phí agent (ghi sau):** tokens/thời gian
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-CRV-001…007, TC-INT-CRV-001, TC-GOLD-CRV-001…003, TC-PERF-CRV-001…002. TC dùng lại: TC-UNIT-CURVE-001…007, TC-INT-PIPE-004, TC-INT-PIPE-019.
