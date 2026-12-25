@@ -2,12 +2,12 @@
 id: CHG-0061
 title: Tỉ lệ khớp lens — báo cáo riêng tệp có tên lens và tệp chỉ có mã số (REQ-P10-02, AC-P10-02)
 spec: SPEC-P10
-status: Draft
+status: Approved
 owner: Imaging Lead
 ---
 # CHG-0061 — AC-P10-02 không đạt được 80 % khi 21/105 tệp chỉ ghi mã số lens
 
-> **Chờ duyệt.** Chưa sửa `spec.md`, `lens_set.rs` hay ngưỡng nào. Job nightly `lens-set` vẫn đỏ cho tới khi có quyết định.
+> **Duyệt 2026-12-25:** phiên chính duyệt theo ủy quyền của chủ dự án theo đúng đề xuất (giữ nguyên ngưỡng 80 % và 2 %; luôn báo cáo kèm con số toàn bộ 82/105).
 
 ## Vì sao
 AC-P10-02 đòi khớp đúng ≥ 80 % trên các cặp có trong DB của LENS-SET (105 cặp). Sau khi sửa cách so tên trong `matcher.rs`:
@@ -59,4 +59,4 @@ Khớp sai: 0/139 trước và sau.
 - Ý chưa đo: maker note của một số máy ghi dải tiêu cự và khẩu độ tối đa dạng số. Nếu trên mount chỉ một lens có đúng dải đó thì có thể khớp mà không cần bảng mã. Cần sửa SPEC-P01 và CHG riêng.
 
 ## Câu hỏi mở
-- [ ] Duyệt tách mẫu số theo `has_name` và giữ ngưỡng 80 % cho tệp có tên?
+- [x] Duyệt tách mẫu số theo `has_name` và giữ ngưỡng 80 % cho tệp có tên? → Đã duyệt 2026-12-25 (phiên chính theo ủy quyền của chủ dự án; giữ ngưỡng 80 % và 2 %, luôn báo cáo kèm con số toàn bộ).
