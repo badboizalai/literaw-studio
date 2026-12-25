@@ -9,7 +9,7 @@ use crate::ops::pyramid::Plane;
 use crate::params::{Denoise, DenoiseMode};
 use atrous::{decompose, from_opp, reconstruct, shrink, to_opp};
 
-pub const DENOISE_IMPL: &str = "dn-v1.2";
+pub const DENOISE_IMPL: &str = "dn-v1.3";
 
 pub struct DenoiseConsts;
 impl DenoiseConsts {
