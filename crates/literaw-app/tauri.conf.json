@@ -21,6 +21,9 @@
     "active": true,
     "targets": ["nsis"],
     "icon": ["icons/icon.png", "icons/icon.ico"],
-    "resources": { "../../resources/lensfun-db/": "lensfun/" }
+    "resources": {
+      "../../resources/lensfun-db/": "lensfun/",
+      "../../resources/samples/": "samples/"
+    }
   }
 }

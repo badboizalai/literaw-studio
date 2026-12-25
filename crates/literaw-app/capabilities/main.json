@@ -58,6 +58,10 @@
     "allow-settings-load-report",
     "allow-settings-set",
     "allow-settings-reset",
-    "allow-gpu-list-adapters"
+    "allow-gpu-list-adapters",
+    "allow-onboarding-get-state",
+    "allow-onboarding-set-state",
+    "allow-samples-list",
+    "allow-samples-open"
   ]
 }

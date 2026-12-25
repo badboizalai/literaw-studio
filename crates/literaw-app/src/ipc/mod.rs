@@ -73,7 +73,11 @@ pub fn commands() -> Commands<tauri::Wry> {
         settings::settings_load_report,
         settings::settings_set,
         settings::settings_reset,
-        gpu::gpu_list_adapters
+        gpu::gpu_list_adapters,
+        crate::commands::onboarding::onboarding_get_state,
+        crate::commands::onboarding::onboarding_set_state,
+        crate::commands::onboarding::samples_list,
+        crate::commands::onboarding::samples_open
     ]
 }
 
