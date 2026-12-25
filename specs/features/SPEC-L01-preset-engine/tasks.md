@@ -74,9 +74,9 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-PRESET-003, TC-UNIT-PRESET-004, TC-UNIT-PRESET-022 (proptest 10 000 ca), TC-UNIT-PRESET-025, TC-UNIT-PRESET-026, TC-PERF-PRESET-003 (phần criterion)
 - **DoD:**
-  - [ ] Proptest xanh; t = 0 ⇒ canonical bytes = A
-  - [ ] Bench trong ngân sách; fmt, clippy
-- **Trạng thái:** Todo
+  - [x] Proptest xanh; t = 0 ⇒ canonical bytes = A
+  - [x] Bench trong ngân sách; fmt, clippy
+- **Trạng thái:** Done (PR #419)
 
 ## T-L01-05 — `preset_apply` / `preset_set_amount` / `preset_amount_state` + gộp History 3 s + tái dựng A
 - **Refs:** REQ-L01-04, REQ-L01-07, REQ-L01-08, REQ-L01-09, REQ-L01-22, AC-L01-04, AC-L01-05
@@ -98,9 +98,9 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PRESET-004, TC-PERF-PRESET-001
 - **DoD:**
-  - [ ] Test xanh; tìm 2 000 preset ≤ 100 ms p95; `cargo deny check` xanh
-  - [ ] fmt, clippy
-- **Trạng thái:** Todo
+  - [x] Test xanh; tìm 2 000 preset ≤ 100 ms p95; `cargo deny check` xanh
+  - [x] fmt, clippy
+- **Trạng thái:** Done (PR #431)
 
 ## T-L01-07 — `skin_protect` gốc → `look.skin_protect` + `presence.skin_protect` + `look.skin_protect_scope`
 - **Refs:** REQ-L01-10, REQ-L01-11, AC-L01-06, spec §9 Q2

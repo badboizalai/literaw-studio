@@ -159,7 +159,7 @@ status: Active
 - **Routing:** model=opus · effort=high · agent=spec-writer + i18n-translator (Imaging/Trend Curator duyệt)
 - **Test trước:** `pnpm i18n:check` (đủ 4 trường vi/en cho `edit.hsl.tat`, `edit.grading.link_preview`, anchor `#hsl`/`#color-grading`); kịch bản chấm spike `S-P07-1`
 - **DoD:** DoD chung + i18n vi+en + báo cáo spike.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #429)
 
 ## T-P07-16 — CHG đồng bộ hậu kỳ (danh mục TC `docs/08-qa`, đối chiếu `TC-UNIT-CURVE-010` DEC-037, hằng số từ spike nếu đổi) + Verification + RTM
 - **Refs:** Q-P07-01, Q-P07-04, Q-P07-06, mọi AC-P07-*

@@ -43,6 +43,8 @@
     "allow-ai-list-adapters",
     "allow-ai-reset-health",
     "allow-ai-cache-purge",
+    "allow-ret-analyze-faces",
+    "allow-ret-face-landmarks-stream",
     "allow-dev-compare-set",
     "allow-geom-view-map",
     "allow-lib-pick-folder",
@@ -57,6 +59,15 @@
     "allow-settings-get",
     "allow-settings-load-report",
     "allow-settings-set",
-    "allow-settings-reset"
+    "allow-settings-reset",
+    "allow-gpu-list-adapters",
+    "allow-preset-list",
+    "allow-preset-get",
+    "allow-preset-import-file",
+    "allow-preset-rename",
+    "allow-preset-favorite",
+    "allow-preset-move",
+    "allow-preset-reorder",
+    "allow-preset-delete"
   ]
 }

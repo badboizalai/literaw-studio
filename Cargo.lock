@@ -3288,6 +3288,7 @@ dependencies = [
  "literaw-ai",
  "literaw-color",
  "literaw-core",
+ "literaw-gpu",
  "literaw-io",
  "literaw-license",
  "literaw-preset",
@@ -3370,6 +3371,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "literaw-eval"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "literaw-gpu"
 version = "0.1.0"
 dependencies = [
@@ -3422,14 +3432,20 @@ version = "0.1.0"
 name = "literaw-preset"
 version = "0.1.0"
 dependencies = [
+ "blake3",
+ "criterion",
+ "icu_normalizer",
  "jsonschema",
  "literaw-core",
  "literaw-io",
+ "proptest",
  "schemars 1.2.3",
  "serde",
  "serde_json",
  "specta",
+ "tempfile",
  "thiserror 2.0.21",
+ "trash",
 ]
 
 [[package]]

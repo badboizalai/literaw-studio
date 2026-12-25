@@ -67,7 +67,7 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **DoD:**
   - [ ] DoD chung
   - [ ] Schema sinh từ Rust khớp `contracts/ui-state.schema.json` (hoặc cập nhật contract trong cùng PR nếu Opus review đồng ý)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #422)
 
 ## T-U01-06 — Thanh trên: menu HTML, tab module (keep-alive), VI|EN, nút Trợ giúp
 - **Refs:** REQ-U01-03, REQ-U01-17, REQ-U01-21, AC-U01-03, AC-U01-14, AC-U01-17

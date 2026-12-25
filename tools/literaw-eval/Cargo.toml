@@ -1,0 +1,25 @@
+[package]
+name = "literaw-eval"
+description = "Harness chấm điểm bộ eval (SPEC-M03 T-M03-12): `literaw-eval face`."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Thư viện nằm trong src/face/ (Files của task chỉ cho phép main.rs, src/face/**) để test tích hợp gọi được.
+[lib]
+name = "literaw_eval"
+path = "src/face/mod.rs"
+
+[[bin]]
+name = "literaw-eval"
+path = "src/main.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

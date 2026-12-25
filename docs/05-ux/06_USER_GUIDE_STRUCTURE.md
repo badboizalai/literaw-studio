@@ -7,29 +7,30 @@
 - **Liên kết**: [03_TOOLTIP_SYSTEM_SPEC](03_TOOLTIP_SYSTEM_SPEC.md), [04_TOOLTIP_CONTENT_CATALOG](04_TOOLTIP_CONTENT_CATALOG.md), [user-guide/vi](user-guide/vi/00-gioi-thieu.md)
 
 ## 1. Kiến trúc
-- Nội dung là các tệp **Markdown** đóng gói theo ngôn ngữ: `guide/vi/*.md`, `guide/en/*.md` (trong repo hiện nằm ở `docs/05-ux/user-guide/{vi,en}/`, bước build sao chép sang `guide/`).
-- Mỗi tệp: đánh số `NN-ten.md`; heading có **anchor tường minh** `## Tiêu đề {#anchor}`.
-- Front-matter mỗi tệp:
+- Nội dung là các tệp **Markdown** đóng gói theo ngôn ngữ: nguồn ở `docs/05-ux/user-guide/{vi,en}/*.md`, bước build (`pnpm guide:build`) biên dịch sang `ui/public/guide/<locale>/{toc.json, pages/<file>.html, search-index.json}` + `ui/public/guide/{media/*.webp, recipes/*.json}` (CHG-0066).
+- Mỗi tệp: đánh số `NN-ten.md` (bản `en/` dùng **cùng tên tệp và cùng anchor** với bản `vi/` — DEC-102, CHG-0066); heading có **anchor tường minh** `## Tiêu đề {#anchor}`.
+- Front-matter mỗi tệp (`locale_status` tùy chọn, mặc định `done`):
 ```yaml
 ---
 title: Chỉnh sửa cơ bản
 order: 3
 keywords: [phơi sáng, cân bằng trắng, tương phản]
+locale_status: done # done | draft
 ---
 ```
-- Build: script biên dịch → `guide/<locale>/index.json` (cây mục lục + từ khóa) + HTML đã render (hoặc render runtime bằng markdown-it, không HTML nguy hiểm, sanitize).
-- Tìm kiếm: **lunr/MiniSearch** chạy offline; bỏ dấu tiếng Việt (không phân biệt "mau sac"/"màu sắc"), hỗ trợ cụm từ; kết quả hiển thị đoạn trích và tô sáng; thời gian < 200 ms.
+- Build: biên dịch lúc build bằng **markdown-it** (`html:false` + allowlist, không parse Markdown và không chạy DOMPurify lúc chạy — DEC-102, CHG-0066) → `toc.json`, `pages/<file>.html`, `search-index.json`.
+- Tìm kiếm: **MiniSearch** tuần tự hóa lúc build, chạy offline; bỏ dấu tiếng Việt qua `fold()` (`đ→d`, không phân biệt "mau sac"/"màu sắc"), hỗ trợ tiền tố và cụm từ; kết quả hiển thị đoạn trích và tô sáng; thời gian ≤ 100 ms p95 (DEC-102).
 - **Liên kết sâu**: `guide://03-chinh-sua-co-ban#can-bang-trang` từ `guide_anchor` trong tooltip; điều hướng trong guide bằng link tương đối; nút Quay lại.
 - **Dùng thử ngay**: cú pháp `[[try:edit.basic.temperature]]` trong Markdown tạo nút nhảy sang tool tương ứng và làm nổi bật.
 - **Đa ngôn ngữ**: theo ngôn ngữ UI, đổi ngay; nếu thiếu bản dịch cho một tệp → hiển thị bản VI kèm nhãn "Chưa dịch".
-- **Công thức (recipe)**: khối đặc biệt `> **Công thức:** ...` hiển thị dạng thẻ có nút **Áp dụng** (áp thông số vào ảnh hiện tại).
+- **Công thức (recipe)**: khối `> **Công thức:** ... {recipe=<id>}` tham chiếu `docs/05-ux/user-guide/recipes/<id>.json` (tên ở key `common.guide.recipe.<id>`, cũng là nhãn History) hiển thị dạng thẻ có nút **Áp dụng** (áp thông số vào ảnh hiện tại — CHG-0066).
 - **Phiên bản**: hướng dẫn gắn với phiên bản app; cập nhật cùng bản cập nhật.
 - **Truy cập**: F1, menu Trợ giúp > Sổ hướng dẫn, icon "?" trên panel, link từ tooltip dài.
 
 ## 2. Quy ước nội dung
 - Tối đa 1500 từ/tệp; mỗi mục: Mục tiêu → Các bước → Mẹo → Lỗi thường gặp.
 - Công thức ghi rõ "điểm xuất phát"; thông số có thể đổi theo ảnh.
-- Ảnh minh họa đặt ở `guide/media/<tên>.webp`; mọi ảnh có alt text.
+- Ảnh minh họa đặt ở `docs/05-ux/user-guide/media/<tên>.webp` (build sao chép sang `ui/public/guide/media/`); mọi ảnh có alt text.
 - Từ vựng thống nhất với tooltip catalog.
 
 ## 3. Mục lục đầy đủ
@@ -48,15 +49,15 @@ keywords: [phơi sáng, cân bằng trắng, tương phản]
 | 10-xu-ly-hang-loat-va-xuat-anh | Hàng loạt & xuất ảnh | `#hang-loat`, `#xuat-anh` |
 | 11-phim-tat | Phím tắt | `#bang-phim-tat` |
 | 12-cau-hoi-thuong-gap | Câu hỏi thường gặp | `#faq-chung`, `#faq-loi` |
-| en/01-quick-start | Quick start (English sample) | `#install`, `#first-photo`, `#switch-language` |
+| 13-ai-va-quyen-rieng-tu | AI và quyền riêng tư | `#mo-hinh-ai`, `#tai-mo-hinh`, `#che-do-ngoai-tuyen`, `#chon-gpu-cho-ai`, `#giay-phep-mo-hinh` |
 
-Các `guide_anchor` trong `locales/*.json` phải khớp bảng trên (CI kiểm tra).
+Bản `en/` dùng **cùng tên tệp và cùng anchor** với bảng `vi/` ở trên (không dùng tên cũ `en/01-quick-start`, `en/13-ai-and-privacy` — DEC-102, CHG-0066). Các `guide_anchor` trong `locales/*.json` phải khớp bảng trên (CI kiểm tra).
 
 ## 4. Quy trình biên tập & dịch
 1. Viết bản VI (nguồn), review bởi Trend Curator + 2 beta tester.
-2. Dịch EN sau khi VI ổn định; mỗi tệp có `locale_status: draft|reviewed`.
+2. Dịch EN sau khi VI ổn định; mỗi tệp có `locale_status: done|draft` (mặc định `done` — CHG-0066).
 3. Cập nhật theo từng phiên bản; changelog hướng dẫn.
-4. Thu thập phản hồi ngay trong guide ("Trang này có hữu ích không?") — opt-in.
+4. Thu thập phản hồi ngay trong guide ("Trang này có hữu ích không?") — opt-in *(hoãn sau v1 — CHG-0066)*.
 5. Kiểm tra link chết, anchor tồn tại, ảnh có alt text (CI).
 
 ## 5. Tiêu chí nghiệm thu

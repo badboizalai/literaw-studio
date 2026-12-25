@@ -39,6 +39,8 @@ fn main() {
         "ai_list_adapters",
         "ai_reset_health",
         "ai_cache_purge",
+        "ret_analyze_faces",
+        "ret_face_landmarks_stream",
         "dev_compare_set",
         "geom_view_map",
         "lib_pick_folder",
@@ -54,6 +56,15 @@ fn main() {
         "settings_load_report",
         "settings_set",
         "settings_reset",
+        "gpu_list_adapters",
+        "preset_list",
+        "preset_get",
+        "preset_import_file",
+        "preset_rename",
+        "preset_favorite",
+        "preset_move",
+        "preset_reorder",
+        "preset_delete",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");

@@ -30,8 +30,8 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-GUIDE-002, TC-UNIT-GUIDE-008
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #428)
 
 ## T-U06-03 — Chỉ mục MiniSearch lúc build + golden truy vấn vi/en
 - **Refs:** REQ-U06-07, AC-U06-05
@@ -41,8 +41,8 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-UI-005, TC-UNIT-GUIDE-004
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #430)
 
 ## T-U06-04 — Worker tìm kiếm + ánh xạ tô sáng + `searchGuide()`
 - **Refs:** REQ-U06-07, REQ-U06-08, AC-U06-05, AC-U06-06

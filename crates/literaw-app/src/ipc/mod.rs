@@ -6,9 +6,11 @@ pub mod error;
 pub mod events;
 pub mod frames;
 pub mod geom;
+pub mod gpu;
 pub mod guard;
 pub mod jobs;
 pub mod look;
+pub mod retouch_faces;
 pub mod settings;
 pub mod version;
 
@@ -56,6 +58,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         ai::ai_list_adapters,
         ai::ai_reset_health,
         ai::ai_cache_purge,
+        retouch_faces::ret_analyze_faces,
+        retouch_faces::ret_face_landmarks_stream,
         compare::dev_compare_set,
         compare::geom_view_map,
         crate::commands::lib::lib_pick_folder,
@@ -70,7 +74,16 @@ pub fn commands() -> Commands<tauri::Wry> {
         settings::settings_get,
         settings::settings_load_report,
         settings::settings_set,
-        settings::settings_reset
+        settings::settings_reset,
+        gpu::gpu_list_adapters,
+        crate::preset::library_commands::preset_list,
+        crate::preset::library_commands::preset_get,
+        crate::preset::library_commands::preset_import_file,
+        crate::preset::library_commands::preset_rename,
+        crate::preset::library_commands::preset_favorite,
+        crate::preset::library_commands::preset_move,
+        crate::preset::library_commands::preset_reorder,
+        crate::preset::library_commands::preset_delete
     ]
 }
 

@@ -53,8 +53,8 @@ flowchart LR
 - **Mô tả:** Lượt toàn ảnh **stretch** 256² (không letterbox); ROI affine qua `AnalysisSource::sample_affine`; output đã softmax → dùng trực tiếp; warp ngược xác suất về lưới mask (bilinear), trọng số feather, renorm; `ai.parsing.max_parse_faces` (mặc định 8, 1..16).
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-PARSE-003 (proptest Σ_c = 1, ∈ [0,1]; ROI trọng số 1 trong 80%; warp nghịch ≤ 0,5 px; tổng kênh model = 1 ± 1e-3)
-- **DoD:** [ ] hủy giữa lượt ROI ≤ 200 ms
-- **Trạng thái:** Todo
+- **DoD:** [x] hủy giữa lượt ROI ≤ 200 ms
+- **Trạng thái:** Done (PR #427)
 
 ## T-M04-04 — Kiểu `MaskSet`/`MaskClass` + raster polygon SDF (anti-alias, giãn/feather theo IOD), plane cục bộ theo mặt
 - **Refs:** REQ-M04-03, REQ-M04-07, plan §2.4, contracts/parsing_types.rs, M03 landmark-regions
@@ -84,7 +84,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-PARSE-007 (face_skin ≤ 1 − protect từng pixel; teeth < 5% → rỗng; confidence giảm theo cờ M03), TC-UNIT-PARSE-002 (CPU 2 lần bit-identical), TC-INT-PARSE-001 phần cấp (Full/Reduced/Basic/None), TC-INT-PARSE-004 (low_confidence)
 - **DoD:** [ ] overlay `neck` do Imaging duyệt (Q10)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #433)
 
 ## T-M04-07 — Định dạng `MaskSet` LRMK + AiResultCache + fuzz
 - **Refs:** REQ-M04-07, REQ-M04-12, contracts/mask-format.md §4, AC-M04-05
@@ -129,7 +129,7 @@ flowchart LR
 ## T-M04-11 — UI lớp mask người + trạng thái cấp năng lực + low_confidence + i18n/tooltip/guide
 - **Refs:** spec §6, REQ-M04-08, REQ-M04-09
 - **Depends:** T-M04-10, T-M01-12
-- **Files:** `ui/src/lib/develop/mask/{PersonPartsPicker,AiCapabilityNotice}.svelte`, `ui/src/lib/develop/mask/__tests__/PersonPartsPicker.test.ts`, `locales/{vi,en}.json`, `docs/05-ux/user-guide/vi/05-mask-chinh-cuc-bo.md`, `docs/05-ux/user-guide/en/05-masks.md`
+- **Files:** `ui/src/lib/develop/mask/{PersonPartsPicker,AiCapabilityNotice}.svelte`, `ui/src/lib/develop/mask/__tests__/PersonPartsPicker.test.ts`, `locales/{vi,en}.json`, `docs/05-ux/user-guide/vi/05-mask-chinh-cuc-bo.md`, `docs/05-ux/user-guide/en/05-mask-chinh-cuc-bo.md`
 - **Mô tả:** Chọn lớp (bàn phím), nhóm Mắt/Môi, thông báo cấp, nhãn low_confidence; key `edit.mask.person_*` đủ 4 trường; chuỗi trạng thái `common.mask.ai_*`; thêm 3 anchor guide của spec §6.
 - **Routing:** UI model=sonnet · effort=medium · agent=implementer-ui; i18n model=haiku · effort=low · agent=i18n-translator (Opus review thuật ngữ)
 - **Test trước:** Vitest (lớp không có ở cấp hiện tại bị vô hiệu kèm lý do); TC-E2E-PARSE-001
