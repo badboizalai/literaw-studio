@@ -20,7 +20,7 @@ status: Active
 - **Test trước:** TC-UNIT-BAT-001
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #417)
 
 ## T-U08-02 — `SettingsClipboard` + `plan_sync` thuần + trộn mask
 - **Refs:** REQ-U08-01, REQ-U08-02, REQ-U08-05, AC-U08-01
