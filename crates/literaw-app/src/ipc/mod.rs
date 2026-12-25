@@ -9,6 +9,7 @@ pub mod geom;
 pub mod guard;
 pub mod jobs;
 pub mod look;
+pub mod settings;
 pub mod version;
 
 use tauri_specta::{
@@ -63,7 +64,11 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::lib::lib_scan_folder,
         crate::commands::lib::lib_list_images,
         crate::commands::lib::lib_get_summary,
-        crate::commands::lib::lib_refresh
+        crate::commands::lib::lib_refresh,
+        settings::settings_get,
+        settings::settings_load_report,
+        settings::settings_set,
+        settings::settings_reset
     ]
 }
 

@@ -311,6 +311,30 @@
       ],
       "name": "look_remove",
       "returns": true
+    },
+    {
+      "args": [],
+      "name": "settings_get",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "settings_load_report",
+      "returns": true
+    },
+    {
+      "args": [
+        "section"
+      ],
+      "name": "settings_reset",
+      "returns": true
+    },
+    {
+      "args": [
+        "patch"
+      ],
+      "name": "settings_set",
+      "returns": true
     }
   ],
   "errorCodes": [
