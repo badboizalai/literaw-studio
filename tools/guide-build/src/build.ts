@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseFrontMatter, type FrontMatter } from "./frontmatter.ts";
+import { extractSearchDocs, serializeSearchIndex, type IndexDoc } from "./index.ts";
 import { checkAllowlist } from "./render/allowlist.ts";
 import { renderPage, type Issue, type Section } from "./render/markdown.ts";
 
@@ -46,6 +47,7 @@ export function buildGuide({ srcDir = GUIDE_SRC, outDir = GUIDE_OUT } = {}): { d
     const pagesDir = join(outDir, locale, "pages");
     mkdirSync(pagesDir, { recursive: true });
     const hash = createHash("sha256").update(assetHash);
+    const searchDocs: IndexDoc[] = [];
     const pages: PageMeta[] = list(join(srcDir, locale), ".md").map((name) => {
       const file = name.slice(0, -3);
       const path = `${locale}/${name}`;
@@ -57,8 +59,12 @@ export function buildGuide({ srcDir = GUIDE_SRC, outDir = GUIDE_OUT } = {}): { d
       if (bad.length) throw new Error(`${path}: HTML ngoài allowlist: ${bad.join(" ")}`);
       writeFileSync(join(pagesDir, `${file}.html`), html);
       hash.update(file).update(html);
+      searchDocs.push(...extractSearchDocs(fm.body, { file, title: fm.meta.title, keywords: fm.meta.keywords }));
       return { file, ...fm.meta, sections, htmlBytes: Buffer.byteLength(html) };
     });
+    const searchIndexJson = serializeSearchIndex(searchDocs, locale);
+    writeFileSync(join(outDir, locale, "search-index.json"), searchIndexJson);
+    hash.update(searchIndexJson);
     if (locale === "vi") viPages = pages;
     else {
       const own = new Set(pages.map((p) => p.file));
