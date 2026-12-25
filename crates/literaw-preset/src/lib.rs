@@ -5,11 +5,13 @@
 
 mod file;
 mod report;
+mod resolve;
 mod rules;
 
 pub use file::*;
 pub use literaw_core::params::AmountRule;
 pub use report::*;
+pub use resolve::{ApplyPlan, ResolveError, resolve, resolve_wb, retouch_scale};
 pub use rules::{PresetClass, PresetGroup, rule_of};
 
 /// Name of this crate; used by the skeleton doc test.

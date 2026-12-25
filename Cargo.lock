@@ -3422,9 +3422,11 @@ version = "0.1.0"
 name = "literaw-preset"
 version = "0.1.0"
 dependencies = [
+ "criterion",
  "jsonschema",
  "literaw-core",
  "literaw-io",
+ "proptest",
  "schemars 1.2.3",
  "serde",
  "serde_json",
