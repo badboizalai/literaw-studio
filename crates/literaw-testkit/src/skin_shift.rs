@@ -39,13 +39,15 @@ pub enum SkinShiftError {
 /// Kiểm tra một điểm CIELAB D50 `[L*, a*, b*]` có thuộc mục tiêu da DEC-037(1) không.
 #[must_use]
 pub fn is_dec037_skin(lab: [f64; 3]) -> bool {
+    // Biên đóng: sin/cos/atan2/hypot làm tròn khác nhau giữa các libm.
+    const EPS: f64 = 1e-9;
     if !lab.iter().all(|v| v.is_finite()) {
         return false;
     }
     let chroma = lab[1].hypot(lab[2]);
     let hue = lab[2].atan2(lab[1]).to_degrees().rem_euclid(360.0);
-    (DEC037_HUE_MIN_DEG..=DEC037_HUE_MAX_DEG).contains(&hue)
-        && (DEC037_CHROMA_MIN..=DEC037_CHROMA_MAX).contains(&chroma)
+    (DEC037_HUE_MIN_DEG - EPS..=DEC037_HUE_MAX_DEG + EPS).contains(&hue)
+        && (DEC037_CHROMA_MIN - EPS..=DEC037_CHROMA_MAX + EPS).contains(&chroma)
 }
 
 /// Khoảng cách góc nhỏ nhất trên vòng tròn `[0°, 180°]`.
