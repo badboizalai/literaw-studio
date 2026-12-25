@@ -61,8 +61,8 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-SET-002
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #0)
 
 ## T-U09-06 — Mục Hiệu năng (chất lượng preview, luồng, số ảnh mở) + gợi ý RAM/VRAM
 - **Refs:** REQ-U09-14, AC-U09-11
