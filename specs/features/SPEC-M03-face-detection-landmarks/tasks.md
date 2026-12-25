@@ -119,7 +119,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-FACE-004/005/006
 - **DoD:** [x] `gen-contracts` diff = 0 · [x] JSON ≤ 16 KB với 64 mặt
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #432)
 
 ## T-M03-11 — UI: nút Phân tích, Ảnh nhóm, chọn mặt (bàn phím), overlay landmark FR-104 + i18n/tooltip/guide
 - **Refs:** spec §6, FR-104, AC-M03-07
