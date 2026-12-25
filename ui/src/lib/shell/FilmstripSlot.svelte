@@ -26,6 +26,10 @@
     min-width: 0;
     overflow: auto;
   }
+  nav:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
   button {
     display: block;
     margin-inline: auto;

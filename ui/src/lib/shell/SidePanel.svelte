@@ -36,7 +36,8 @@
   const grow = $derived(side === "left" ? 1 : -1);
   const clamp = (value: number) => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, value));
   let drag = $state<{ pointerId: number; x: number; start: number; width: number }>();
-  const currentWidth = $derived(drag?.width ?? clamp(width));
+  const savedWidth = $derived(clamp(width));
+  const currentWidth = $derived(drag?.width ?? savedWidth);
 
   $effect(() => {
     if (collapsed) drag = undefined;
@@ -46,8 +47,8 @@
     const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (!direction) return;
     event.preventDefault();
-    const next = clamp(width + direction * grow * STEP);
-    if (next !== width) onresize(next);
+    const next = clamp(savedWidth + direction * grow * STEP);
+    if (next !== savedWidth) onresize(next);
   }
 
   function onpointerdown(event: PointerEvent & { currentTarget: HTMLDivElement }) {
@@ -58,7 +59,7 @@
 
   function onpointermove(event: PointerEvent) {
     if (!drag || drag.pointerId !== event.pointerId) return;
-    drag.width = clamp(drag.start + (event.clientX - drag.x) * grow);
+    drag.width = clamp(Math.round(drag.start + (event.clientX - drag.x) * grow));
   }
 
   function onpointerup(event: PointerEvent) {
@@ -66,7 +67,7 @@
     onpointermove(event);
     const next = drag.width;
     drag = undefined;
-    if (next !== width) onresize(next);
+    if (next !== savedWidth) onresize(next);
   }
 
   function cancelDrag(event: PointerEvent) {
@@ -128,6 +129,10 @@
     min-height: 0;
     position: relative;
     background: var(--bg-panel);
+  }
+  aside:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
   }
   .body {
     flex: 1;
