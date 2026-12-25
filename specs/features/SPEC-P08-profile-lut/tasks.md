@@ -169,4 +169,4 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** `pnpm i18n:check` xanh
 - **DoD:** DoD chung; CHG được người duyệt ghi nhận.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done

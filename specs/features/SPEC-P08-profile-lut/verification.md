@@ -38,14 +38,14 @@ date:
 - Spike S-P08-1 (resample 129→65, Q-P08-01 đã chốt native tới 65³ theo DEC-060): ΔE = ___ ; VRAM đo trên GPU thật = ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en `edit.profile.*` mới, `edit.hsl.skin_protect_scope`, `common.error.lut_invalid/hald_invalid`  - [ ] tooltip (gồm cập nhật `edit.hsl.skin_protect` bỏ tên nền tảng theo DEC-096)  - [ ] guide `05-look-va-lut`  - [ ] danh sách LUT điều hướng bàn phím
+- [x] vi/en `edit.profile.*` mới (`film_sim`, `lut_import`, `lut_remove`, `lut_input_space` + options, `lut_missing`), `edit.hsl.skin_protect_scope`, `common.error.lut_invalid/hald_invalid` (T-P08-15; `pnpm i18n:check` 0 lỗi)  - [x] tooltip (gồm cập nhật `edit.hsl.skin_protect` bỏ tên nền tảng theo DEC-096 và cập nhật `edit.profile.lut_amount`)  - [ ] guide `05-look-va-lut`  - [ ] danh sách LUT điều hướng bàn phím
 
 ## 5. Hiến chương
 - [ ] Điều 2.3, 4.1–4.4, 8.1 (asset), 9 (clean-room), 12.1 đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-P08-01…08 đã đóng ở `CHG-0017` (2026-12-19).
-- Theo dõi thực thi / CHG tiếp theo: (1) CHG nhỏ mở rộng `DegradeReason::LutMissing` + `path?: Option<String>` vào SPEC-F04 trước T-P08-10; (2) Spike S-P08-1 đo ΔE resample 129→65 & VRAM; (3) CHG đồng bộ `SkinBand` v1 (P05) → `protect_weight` (DEC-058) sau hiệu chỉnh `IMP-COL-008`, cùng `03_COLOR_SCIENCE` §4 / `IMP-COL-004` / `05_API_CONTRACTS.md` §8 (T-P08-15).
+- Theo dõi thực thi / CHG tiếp theo: (1) CHG nhỏ mở rộng `DegradeReason::LutMissing` + `path?: Option<String>` vào SPEC-F04 (`CHG-0048`, Review); (2) Spike S-P08-1 đo ΔE resample 129→65 & VRAM; (3) Bản nháp `CHG-0068` (hợp nhất `SkinBand` v1 P05 → `protect_weight`, DEC-058, sau `IMP-COL-008`) và `CHG-0069` (đồng bộ `03_COLOR_SCIENCE` §4 / `IMP-COL-004` / `05_API_CONTRACTS.md` §8) đã tạo ở T-P08-15, chờ duyệt.
 - Parity N13 (T-P08-08): ngưỡng 1e-5/kênh áp cho phép tra LUT (REQ-P08-05) và cho cả N13 với một LUT, đo ở hiển thị tuyến tính (max 1,5e-6). Chuỗi hai LUT khác `input_space` lệch tới 2,8e-4 ở vài pixel vì mã hóa lại kênh ≈ 0 sang γ 2,4/log khuếch đại sai số làm tròn f32; ở đó cổng là MT-1 (REQ-P08-15), đo max 0,26.
 - Contract `look_uniforms.wgsl` (T-P08-08): bản cũ gọi `look_apply` hai lần, tức Amount áp từng LUT, trái REQ-P08-11 và plan §2.8. Bản mới đặt cả hai LUT trong một bind group và áp Amount/skin một lần cho cả chuỗi; `lut1d` có thêm 6 số đầu là miền của shaper (plan §2.5). `spec.md` không đổi.
 - Golden N13 (T-P08-13): (1) Cổng Δh ≤ 8° @60 phụ thuộc độ mạnh của look; spec không định lượng "teal-orange mạnh". SYN-LOOK hiện tại dịch hue da tối đa 22,5° khi P = 0 (@60: max 7,2°). Cùng công thức, mạnh hơn: max 32° → 9,3° @60; mạnh gấp đôi: max 118° → 21° @60 (không đạt). Imaging cần xác nhận mức này. (2) Test golden đặt ở `literaw-testkit` (không có crate `literaw-golden`, CHG-0028). (3) `tc_gold_prf_002_colour_science` đang `ignore`: `tools/ref/colour_lut.py` chưa chạy lần nào (môi trường worker không cho tải colour-science). (4) Quan sát: LUT HDR ra > 1 đi qua giải mã DRT (kẹp ở không gian inset) có thể cho kênh khác âm (đỏ 1,35 → lục working ≈ −2,5); hữu hạn, cần Imaging xem.
