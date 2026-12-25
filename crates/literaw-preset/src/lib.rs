@@ -3,6 +3,7 @@
 //! SPEC-L01: preset file types, generated JSON Schema and the leaf class/group table.
 #![forbid(unsafe_code)]
 
+mod assets;
 mod file;
 mod library;
 mod report;
@@ -11,6 +12,7 @@ mod rules;
 mod skin;
 pub use skin::*;
 
+pub use assets::{LutAssetError, import_lut_asset};
 pub use file::*;
 pub use library::*;
 pub use literaw_core::params::AmountRule;

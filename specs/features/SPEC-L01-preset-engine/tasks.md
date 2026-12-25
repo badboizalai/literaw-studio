@@ -136,7 +136,7 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **DoD:**
   - [ ] Test xanh; golden duyệt bởi Imaging (PR riêng)
   - [ ] fmt, clippy
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #454)
 
 ## T-L01-10 — Hover preview + thumbnail preset (level L3 hoặc thô hơn, ưu tiên thấp, cache)
 - **Refs:** REQ-L01-18, REQ-L01-19, AC-L01-11
