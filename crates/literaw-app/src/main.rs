@@ -34,6 +34,20 @@ use literaw_telemetry::writer::SystemClock;
 /// Total budget for flushing sidecars on exit (REQ-P13-12).
 const SIDECAR_EXIT_FLUSH: Duration = Duration::from_secs(1);
 
+fn init_preset_library(
+    app: &tauri::App,
+    user_data: &std::path::Path,
+) -> tauri::Result<Arc<literaw_preset::PresetLibrary>> {
+    // REQ-L01-17: system/user/pack preset directories scanned on a background thread.
+    Ok(Arc::new(literaw_preset::PresetLibrary::open_background(
+        literaw_preset::LibraryDirs {
+            system_dir: app.path().resource_dir()?.join("presets"),
+            user_dir: user_data.join("presets/user"),
+            packs_dir: user_data.join("presets/packs"),
+        },
+    )))
+}
+
 fn main() {
     let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
     // Run the crash monitor before logging or Tauri start to keep its RSS minimal (REQ-F06-08).
@@ -112,6 +126,7 @@ fn main() {
                 app.path().resource_dir()?.join("lensfun"),
                 user_data.join("lensfun-db"),
             ]));
+            app.manage(init_preset_library(app, &user_data)?);
             let data_dir = match &local_app_data {
                 Some(dir) => dir.join("LiteRAW"),
                 None => app.path().app_local_data_dir()?,

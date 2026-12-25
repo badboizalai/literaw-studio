@@ -55,6 +55,14 @@
     "allow-settings-get",
     "allow-settings-load-report",
     "allow-settings-set",
-    "allow-settings-reset"
+    "allow-settings-reset",
+    "allow-preset-list",
+    "allow-preset-get",
+    "allow-preset-import-file",
+    "allow-preset-rename",
+    "allow-preset-favorite",
+    "allow-preset-move",
+    "allow-preset-reorder",
+    "allow-preset-delete"
   ]
 }

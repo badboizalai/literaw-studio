@@ -98,9 +98,9 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PRESET-004, TC-PERF-PRESET-001
 - **DoD:**
-  - [ ] Test xanh; tìm 2 000 preset ≤ 100 ms p95; `cargo deny check` xanh
-  - [ ] fmt, clippy
-- **Trạng thái:** Todo
+  - [x] Test xanh; tìm 2 000 preset ≤ 100 ms p95; `cargo deny check` xanh
+  - [x] fmt, clippy
+- **Trạng thái:** Done
 
 ## T-L01-07 — `skin_protect` gốc → `look.skin_protect` + `presence.skin_protect` + `look.skin_protect_scope`
 - **Refs:** REQ-L01-10, REQ-L01-11, AC-L01-06, spec §9 Q2

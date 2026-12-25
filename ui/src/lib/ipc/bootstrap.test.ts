@@ -27,7 +27,7 @@ describe("bootstrap", () => {
         code: "E_API_VERSION",
         messageKey: "common.error.api_version",
         severity: "fatal",
-        params: { uiVersion: "0.18.0", coreVersion: "1.4.0" },
+        params: { uiVersion: "0.19.0", coreVersion: "1.4.0" },
       },
     });
     expect(calls).toEqual(["app_get_info"]);

@@ -6,6 +6,7 @@ pub mod export;
 pub mod ipc;
 pub mod library;
 pub mod net;
+pub mod preset;
 pub mod profiles;
 pub mod session;
 pub mod shell;
