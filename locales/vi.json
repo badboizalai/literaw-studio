@@ -65,8 +65,50 @@
       },
       "lut_amount": {
         "label": "Mức độ LUT",
-        "tooltip_short": "Kéo để giảm hoặc tăng độ mạnh của LUT.",
-        "tooltip_long": "Pha trộn giữa ảnh gốc và ảnh đã áp LUT. Khi nào dùng: Khi LUT đẹp nhưng quá gắt. Giá trị thường dùng: Thường 40–80. Lưu ý: Đặt trên 100 chỉ nên dùng thử nghiệm, dễ vỡ màu.",
+        "tooltip_short": "0 = gốc, 100 = đủ Look/LUT, >100 = đậm hơn. Không đổi chỉnh sửa khác.",
+        "tooltip_long": "Điều khiển cường độ của cả chuỗi Mô phỏng phim và LUT so với ảnh trước lớp Look. Khi nào dùng: Khi Look/LUT đẹp nhưng quá gắt hoặc muốn tăng nhẹ độ đậm. Giá trị thường dùng: Thường 40–80%. Lưu ý: Đặt 0% bỏ qua hoàn toàn lớp Look; đặt trên 100% có giới hạn nhưng dễ vỡ màu.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "film_sim": {
+        "label": "Mô phỏng phim",
+        "tooltip_short": "Áp phong cách màu phim dựng sẵn trước bước LUT người dùng.",
+        "tooltip_long": "Chọn bộ màu mô phỏng phim dựng sẵn áp lên ảnh trước LUT tùy chỉnh; cả hai dùng chung thanh Mức độ LUT và Bảo vệ da. Khi nào dùng: Muốn màu phim cổ điển nhanh gọn mà không cần nhập LUT ngoài. Giá trị thường dùng: Chọn một phong cách rồi chỉnh Mức độ 50–80%. Lưu ý: Đặt Mức độ 0% sẽ tắt cả Mô phỏng phim lẫn LUT.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_import": {
+        "label": "Nhập LUT…",
+        "tooltip_short": "Nhập bảng màu .cube hoặc ảnh Hald CLUT từ máy tính vào thư viện.",
+        "tooltip_long": "Thêm tệp LUT định dạng .cube (1D hoặc 3D tới 129³) hoặc ảnh Hald CLUT (PNG/TIFF 8 hoặc 16-bit) vào thư viện cục bộ của LiteRAW. Khi nào dùng: Khi bạn có bộ LUT tự làm hoặc mua hợp pháp muốn dùng lại nhiều lần. Giá trị thường dùng: Chọn đúng Không gian màu đầu vào phù hợp với LUT. Lưu ý: LUT người dùng không tự động nhúng khi chia sẻ preset.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_remove": {
+        "label": "Xóa LUT",
+        "tooltip_short": "Xóa LUT người dùng khỏi thư viện cục bộ.",
+        "tooltip_long": "Gỡ bản ghi LUT và tệp dữ liệu đã nhập khỏi thư viện cục bộ trên máy. Khi nào dùng: Dọn bớt LUT không còn dùng để danh sách gọn gàng. Giá trị thường dùng: Chỉ áp dụng cho LUT do người dùng nhập. Lưu ý: Ảnh đang tham chiếu LUT đã xóa sẽ hiển thị không có LUT và báo thiếu LUT.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_input_space": {
+        "label": "Không gian đầu vào LUT",
+        "tooltip_short": "Chọn không gian màu mà tệp LUT được thiết kế để nhận vào.",
+        "tooltip_long": "Xác định cách chuyển ảnh hiển thị sang đúng miền màu mà tệp LUT kỳ vọng trước khi tra bảng màu. Khi nào dùng: Chọn lúc nhập LUT mới nếu biết LUT dựng cho màn hình sRGB hay Rec.709 gamma 2.4. Giá trị thường dùng: Mặc định sRGB hiển thị cho đa số LUT ảnh tĩnh. Lưu ý: Chọn sai không gian đầu vào sẽ làm vùng tối quá đậm hoặc nhạt hơn ý tác giả LUT.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_input_space_display_srgb": {
+        "label": "sRGB hiển thị",
+        "tooltip_short": "Dùng cho đa số LUT ảnh tĩnh và web thiết kế theo chuẩn sRGB.",
+        "tooltip_long": "Mã hóa ảnh qua đường truyền sRGB chuẩn trước khi tra LUT. Khi nào dùng: Phù hợp với hầu hết LUT ảnh tĩnh và LUT chỉnh ảnh phổ thông. Giá trị thường dùng: Lựa chọn mặc định khi nhập LUT. Lưu ý: Với LUT dựng cho video Rec.709, vùng tối có thể hơi sáng hơn dự kiến.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_input_space_display_rec709_g24": {
+        "label": "Rec.709 (gamma 2.4)",
+        "tooltip_short": "Dùng cho LUT phim và video thiết kế theo chuẩn Rec.709 gamma 2.4.",
+        "tooltip_long": "Mã hóa ảnh theo đường truyền Rec.709 gamma 2.4 trước khi tra LUT. Khi nào dùng: Khi nhập LUT điện ảnh hoặc LUT video tiêu chuẩn Rec.709. Giá trị thường dùng: Chọn khi tác giả LUT ghi rõ đầu vào Rec.709. Lưu ý: Có thể cho độ tương phản vùng tối sâu hơn sRGB.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_missing": {
+        "label": "Thiếu tệp LUT",
+        "tooltip_short": "Không tìm thấy LUT được tham chiếu; ảnh tạm hiển thị không có LUT.",
+        "tooltip_long": "Thông báo khi ảnh hoặc preset tham chiếu một mã LUT không có trong thư viện cục bộ. Khi nào dùng: Xuất hiện tự động khi mở ảnh dùng LUT đã bị xóa hoặc chuyển từ máy khác sang. Giá trị thường dùng: Nhập lại tệp LUT tương ứng hoặc chọn LUT khác. Lưu ý: Thiết lập gốc trong tệp đi kèm vẫn được giữ nguyên.",
         "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
       }
     },
@@ -415,8 +457,14 @@
       },
       "skin_protect": {
         "label": "Bảo vệ da",
-        "tooltip_short": "Giữ màu da tự nhiên khi áp preset hoặc LUT.",
-        "tooltip_long": "Tự nhận diện da và giảm mức tác động của preset/LUT lên vùng da. Khi nào dùng: Khi dùng preset mạnh (Douyin, film) nhưng muốn da vẫn đẹp. Giá trị thường dùng: Mức bảo vệ 50–70%. Lưu ý: Đặt 100% làm da không hòa với ảnh; đặt 0% mất tác dụng.",
+        "tooltip_short": "Giữ màu da tự nhiên khi áp preset hoặc LUT theo phạm vi đã chọn.",
+        "tooltip_long": "Tự nhận diện vùng da và giảm mức dịch chuyển màu của LUT (hoặc cả chuỗi HSL, Phân màu và LUT khi chọn phạm vi Chuỗi màu). Khi nào dùng: Khi dùng preset hoặc LUT màu mạnh nhưng muốn tông da vẫn tự nhiên. Giá trị thường dùng: Mức bảo vệ 50–70%. Lưu ý: Đặt 100% có thể làm da tách khỏi nền; đặt 0% tắt bảo vệ.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "skin_protect_scope": {
+        "label": "Phạm vi bảo vệ da",
+        "tooltip_short": "Chọn bảo vệ da chỉ với lớp LUT hay gồm cả HSL và Phân màu.",
+        "tooltip_long": "Quyết định điểm gốc để thanh Bảo vệ da giữ màu da: Chỉ LUT (mặc định, giữ nguyên chỉnh HSL/Phân màu) hoặc Chuỗi màu (bảo vệ da khỏi cả HSL, Phân màu và LUT). Khi nào dùng: Chọn Chuỗi màu khi preset kéo mạnh cả HSL và Phân màu. Giá trị thường dùng: Mặc định Chỉ LUT. Lưu ý: Chỉ có tác dụng khi thanh Bảo vệ da lớn hơn 0%.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
       }
     },
@@ -1986,6 +2034,8 @@
       "sidecar_locked": "Tệp thiết lập đang được mở ở phiên khác.",
       "sidecar_write": "Không lưu được tệp thiết lập. Kiểm tra quyền ghi hoặc dung lượng đĩa.",
       "preset_invalid": "Preset không hợp lệ hoặc hỏng.",
+      "lut_invalid": "Tệp LUT (.cube) không hợp lệ, bị hỏng hoặc vượt quá kích thước cho phép.",
+      "hald_invalid": "Ảnh Hald CLUT không hợp lệ hoặc không đúng kích thước bậc chuẩn.",
       "profile_invalid": "Hồ sơ màu (.dcp hoặc .lrprofile) không hợp lệ hoặc bị hỏng.",
       "icc_invalid": "Hồ sơ ICC không hợp lệ hoặc không được hỗ trợ.",
       "wb_pick_clipped": "Vùng chọn bị cháy sáng, không thể lấy mẫu cân bằng trắng. Hãy chọn vùng xám hoặc trắng trung tính.",

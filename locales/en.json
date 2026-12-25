@@ -65,8 +65,50 @@
       },
       "lut_amount": {
         "label": "LUT amount",
-        "tooltip_short": "Drag to weaken or strengthen the LUT.",
-        "tooltip_long": "Blends between the original and the LUT-applied photo. When to use: When a LUT looks good but too strong. Typical values: Usually 40–80. Watch out: Going above 100 is experimental and can break colours.",
+        "tooltip_short": "0 = original, 100 = full Look/LUT, >100 = stronger. Keeps other edits.",
+        "tooltip_long": "Controls the strength of the combined Film simulation and LUT stage relative to the image before the Look stage. When to use: When a Look/LUT looks good but is too strong, or to push it slightly further. Typical values: Usually 40–80%. Watch out: Setting 0% bypasses the Look stage completely; values above 100% are clamped and can break colours.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "film_sim": {
+        "label": "Film simulation",
+        "tooltip_short": "Apply a built-in film colour style before the user LUT.",
+        "tooltip_long": "Applies a built-in film simulation look before any custom LUT; both share the LUT amount and Skin protect controls. When to use: For a quick classic film palette without importing an external LUT. Typical values: Pick a style and adjust Amount to 50–80%. Watch out: Setting Amount to 0% disables both Film simulation and LUT.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_import": {
+        "label": "Import LUT…",
+        "tooltip_short": "Import a .cube LUT or Hald CLUT image from your computer into the library.",
+        "tooltip_long": "Adds a .cube LUT (1D or 3D up to 129³) or a Hald CLUT image (8-bit or 16-bit PNG/TIFF) to LiteRAW's local library. When to use: When you have your own or licensed LUTs you want to reuse across photos. Typical values: Match the Input colour space to what the LUT expects. Watch out: User LUTs are never embedded automatically when sharing presets.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_remove": {
+        "label": "Remove LUT",
+        "tooltip_short": "Delete a user LUT from the local library.",
+        "tooltip_long": "Removes the imported LUT record and its stored files from your local library. When to use: Keep the LUT list tidy by removing unused imports. Typical values: Applies only to user-imported LUTs. Watch out: Photos referencing a removed LUT will render without it and show a missing-LUT notice.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_input_space": {
+        "label": "LUT input space",
+        "tooltip_short": "Choose the colour space the LUT file expects as its input.",
+        "tooltip_long": "Defines how the display image is encoded before table lookup so it matches what the LUT was authored for. When to use: Set during import if you know the LUT targets display sRGB or Rec.709 gamma 2.4. Typical values: Display sRGB by default for most stills LUTs. Watch out: Picking the wrong input space makes shadows look too dark or washed out.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_input_space_display_srgb": {
+        "label": "Display sRGB",
+        "tooltip_short": "For most still-photo and web LUTs authored in sRGB.",
+        "tooltip_long": "Encodes the image with the standard sRGB transfer function before LUT lookup. When to use: Best fit for most photography and general-purpose LUTs. Typical values: Default choice when importing a LUT. Watch out: Video LUTs authored for Rec.709 may look slightly lifted in shadows.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_input_space_display_rec709_g24": {
+        "label": "Rec.709 (gamma 2.4)",
+        "tooltip_short": "For cinema and video LUTs authored for Rec.709 gamma 2.4.",
+        "tooltip_long": "Encodes the image with a Rec.709 gamma 2.4 transfer curve before LUT lookup. When to use: When importing cinema or video LUTs specified for Rec.709 output. Typical values: Pick when the LUT author specifies Rec.709 input. Watch out: May produce deeper shadow contrast than sRGB.",
+        "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
+      },
+      "lut_missing": {
+        "label": "LUT file missing",
+        "tooltip_short": "The referenced LUT was not found; the photo is shown without it.",
+        "tooltip_long": "Notice shown when a photo or preset references a LUT ID that is not present in the local library. When to use: Appears automatically when opening a photo whose LUT was removed or came from another machine. Typical values: Re-import the matching LUT or choose another one. Watch out: The original reference in the sidecar is preserved.",
         "guide_anchor": "03-chinh-sua-co-ban#profile-va-lut"
       }
     },
@@ -415,8 +457,14 @@
       },
       "skin_protect": {
         "label": "Skin protect",
-        "tooltip_short": "Keeps skin natural when applying presets or LUTs.",
-        "tooltip_long": "Detects skin and reduces how strongly presets/LUTs affect it. When to use: Strong presets (Douyin, film) when skin must stay lovely. Typical values: Protection of 50–70%. Watch out: At 100% skin stops blending with the scene; at 0% it does nothing.",
+        "tooltip_short": "Keeps skin natural when applying presets or LUTs within the chosen scope.",
+        "tooltip_long": "Detects skin tones and reduces colour shift from LUTs (or the full HSL, Color Grading, and LUT chain when scope is set to Color stack). When to use: Strong presets or LUTs when skin must stay natural. Typical values: Protection of 50–70%. Watch out: At 100% skin may look detached from the scene; at 0% protection is off.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
+      },
+      "skin_protect_scope": {
+        "label": "Skin protect scope",
+        "tooltip_short": "Choose whether Skin protect guards only the LUT or also HSL and Color Grading.",
+        "tooltip_long": "Selects the reference point for Skin protect: LUT only (default, keeps your HSL/Color Grading edits) or Color stack (protects skin across HSL, Color Grading, and LUT). When to use: Choose Color stack when a preset pushes both HSL and Color Grading hard. Typical values: LUT only by default. Watch out: Only takes effect when Skin protect is above 0%.",
         "guide_anchor": "04-mau-sac-hsl-color-grading#hsl"
       }
     },
@@ -1986,6 +2034,8 @@
       "sidecar_locked": "Settings file is locked by another session.",
       "sidecar_write": "Could not save settings file. Check permissions or disk space.",
       "preset_invalid": "The preset is invalid or corrupted.",
+      "lut_invalid": "The LUT file (.cube) is invalid, corrupted, or exceeds the allowed size.",
+      "hald_invalid": "The Hald CLUT image is invalid or does not have a valid level size.",
       "profile_invalid": "The colour profile (.dcp or .lrprofile) is invalid or corrupted.",
       "icc_invalid": "The ICC profile is invalid or unsupported.",
       "wb_pick_clipped": "The sampled area is clipped and cannot be used for white balance. Pick a neutral grey or white area.",
