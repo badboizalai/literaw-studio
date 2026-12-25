@@ -54,6 +54,8 @@
     "allow-lib-list-images",
     "allow-lib-get-summary",
     "allow-lib-refresh",
+    "allow-lib-undo",
+    "allow-lib-redo",
     "allow-settings-get",
     "allow-settings-load-report",
     "allow-settings-set",
