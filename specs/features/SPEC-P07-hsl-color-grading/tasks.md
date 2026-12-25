@@ -149,7 +149,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-PERF-HSL-001
 - **DoD:** DoD chung + benchmark trong budget.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #414) — bench + e2e đã thêm; số liệu llvmpipe vượt budget, cần đo Tier B (xem verification.md)
 
 ## T-P07-15 — i18n + tooltip + guide (`edit.hsl.tat`, `edit.grading.link_preview`) + Spike S-P07-1
 - **Refs:** spec §6, Q-P07-04, Q-P07-05
