@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://literaw.example/schemas/queue.schema.json",
-  "$comment": "SPEC-U08 — %LOCALAPPDATA%\\LiteRAW\\queue\\queue.json (bản phác thảo; nguồn sự thật là Rust + schemars, DEC-012). Ghi nguyên tử (tmp + rename). Không chứa đường dẫn/tên tệp nguồn, embedding hay ảnh (REQ-U08-22).",
+  "$comment": "SPEC-U08 — %LOCALAPPDATA%\\LiteRAW\\queue\\queue.json, Approved (CHG-0065); nguồn sự thật là Rust + schemars (DEC-012). Chỉ lưu job export.batch chưa xong. Ghi nguyên tử (tmp + rename). Không chứa đường dẫn/tên tệp nguồn, embedding hay ảnh (REQ-U08-22).",
   "title": "PersistedJobQueue",
   "type": "object",
   "required": ["schema_version", "jobs"],
@@ -13,23 +13,23 @@
       "maxItems": 64,
       "items": {
         "type": "object",
-        "required": ["job_id", "kind", "state", "created_at", "items"],
+        "required": ["job_id", "kind", "state", "created_at", "export_settings", "items", "params_snapshots"],
         "additionalProperties": false,
         "properties": {
-          "job_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
-          "kind": { "enum": ["export.batch", "batch.sync"] },
+          "job_id": { "type": "string", "pattern": "^j_[0-9a-hjkmnp-tv-z]{16}$" },
+          "kind": { "const": "export.batch" },
           "state": { "enum": ["queued", "running", "paused"] },
           "created_at": { "type": "string", "format": "date-time" },
           "export_settings": { "description": "ExportSettings của P12 (export-settings.schema.json); destination là thư mục người dùng chọn — được phép lưu, không log", "type": "object" },
-          "sync_request": { "description": "SyncRequest (batch_types.rs) khi kind = batch.sync", "type": "object" },
           "items": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["image_id", "status"],
+              "required": ["image_id", "seq", "status", "params_hash"],
               "additionalProperties": false,
               "properties": {
-                "image_id": { "type": "string", "pattern": "^i[0-9a-f]{16,64}$" },
+                "image_id": { "type": "string", "pattern": "^i[0-9a-f]{32}$" },
+                "seq": { "type": "integer", "minimum": 1, "description": "Thứ tự trong job lúc xếp hàng; giữ nguyên khi tiếp tục để {seq} của tên tệp không đổi" },
                 "status": { "enum": ["pending", "done", "failed", "skipped"] },
                 "params_hash": { "type": "string", "description": "blake3 của bản chụp tham số lúc xếp hàng" },
                 "error": { "type": "string", "description": "ErrorCode" }

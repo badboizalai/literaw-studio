@@ -1,7 +1,9 @@
-# Nhóm theo người — pipeline, chỉ số, lưu trữ, riêng tư (SPEC-U08; DEC-108, DEC-109 đề xuất)
+# Nhóm theo người — pipeline, chỉ số, lưu trữ, riêng tư (SPEC-U08; DEC-108, DEC-109)
+
+> **Hoãn v1.x (CHG-0065).** Không hiện thực ở v1: chưa có model `face_embed` qua license gate (REQ-M02-26, Q-15) và chưa có ý kiến Legal (Q-14). Tài liệu giữ làm thiết kế; trước khi làm phải mở CHG xác nhận model và căn cứ pháp lý.
 
 ## 1. Điều kiện bật
-- Cờ build/runtime `batch-face-group` **và** model task `face_embed` trong `models/models.lock.json` có 3 license (code, weights, dataset) cho phép thương mại, verdict GREEN hoặc YELLOW đã duyệt (SPEC-F00/M02 license gate). Chưa có ứng viên → tính năng ẩn (REQ-U08-12; Q-U08-04, Q-15).
+- Cờ build/runtime `batch-face-group` **và** model task `face_embed` trong `models/models.lock.json` có 3 license (code, weights, dataset) cho phép thương mại, verdict GREEN hoặc YELLOW đã duyệt (SPEC-F00/M02 license gate). Chưa có ứng viên → tính năng ẩn (REQ-U08-12; Q-15).
 - Đồng ý theo thư mục (REQ-U08-13), lưu trong `faces.db`.
 
 ## 2. Pipeline
@@ -29,5 +31,5 @@
 - Không bao giờ: sidecar, tệp xuất (EXIF/XMP), preset, `queue.json`, log, gói chẩn đoán (F06 loại trừ thư mục `faces\`), crash report, telemetry, mạng.
 - Xóa: `face_data_delete` (thư mục/toàn bộ), khi rút đồng ý, khi U02 gỡ thư mục; `VACUUM` sau xóa để không còn dữ liệu trong trang tự do.
 
-## 5. Ghi chú pháp lý (cần Legal — Q-U08-05, Q-14)
+## 5. Ghi chú pháp lý (cần Legal trước khi bật — Q-14)
 Embedding khuôn mặt là dữ liệu sinh trắc học, thuộc dữ liệu cá nhân nhạy cảm theo Luật 91/2025/QH15 (BLK-011, RISK-013). Chủ thể dữ liệu là **người trong ảnh**; người dùng app là bên xử lý. Spec đề xuất: đồng ý trong app + điều khoản trong chính sách riêng tư + bài hướng dẫn khuyến nghị nhiếp ảnh gia ghi nhận đồng ý của khách; tính năng mặc định tắt.
