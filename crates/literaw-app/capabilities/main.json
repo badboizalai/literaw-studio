@@ -69,6 +69,10 @@
     "allow-preset-favorite",
     "allow-preset-move",
     "allow-preset-reorder",
-    "allow-preset-delete"
+    "allow-preset-delete",
+    "allow-onboarding-get-state",
+    "allow-onboarding-set-state",
+    "allow-samples-list",
+    "allow-samples-open"
   ]
 }
