@@ -322,6 +322,30 @@
       "returns": true
     },
     {
+      "args": [
+        "imageIds",
+        "flag"
+      ],
+      "name": "lib_set_flag",
+      "returns": true
+    },
+    {
+      "args": [
+        "imageIds",
+        "label"
+      ],
+      "name": "lib_set_label",
+      "returns": true
+    },
+    {
+      "args": [
+        "imageIds",
+        "rating"
+      ],
+      "name": "lib_set_rating",
+      "returns": true
+    },
+    {
       "args": [],
       "name": "lib_undo",
       "returns": true

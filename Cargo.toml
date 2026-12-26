@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "tools/speclint", "tools/gen-contracts", "tools/golden-gen", "tools/capability-audit", "tools/dcp-gen", "tools/cc-synth", "tools/gen-landmark-regions", "tools/literaw-eval"]
+members = ["crates/*", "tools/speclint", "tools/gen-contracts", "tools/golden-gen", "tools/capability-audit", "tools/dcp-gen", "tools/cc-synth", "tools/gen-landmark-regions", "tools/literaw-eval", "tools/libraw-oracle"]
 exclude = ["tools/ci/deny-fixture"]
 
 [workspace.package]
