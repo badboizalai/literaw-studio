@@ -12,6 +12,7 @@ use literaw_color::gamut::{CompressConsts, gamut_compress};
 use rayon::prelude::*;
 use tracing::{debug_span, field};
 
+use super::exposure::{BaseEv, ExposureResolved};
 use super::wb::{self, TINT_TO_DUV};
 use crate::graph::cache::{CacheEntry, CachePayload};
 use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
@@ -24,6 +25,8 @@ pub const F16_MAX: f32 = 65504.0;
 
 /// `flags` bit 3: nén gamut (contract: luôn bật).
 const FLAG_GAMUT_COMPRESS: u32 = 1 << 3;
+/// `flags` bit 4: N07 gộp vào kernel.
+const FLAG_FUSE_EXPOSURE: u32 = 1 << 4;
 
 /// Số pixel giữa hai lần kiểm tra hủy.
 const CHUNK_PX: usize = 4096;
@@ -54,11 +57,13 @@ pub struct ColorBaseParamsGpu {
 pub struct ColorBaseSource {
     pub model: CameraColorModel,
     pub wb_as_shot: Option<[f32; 3]>,
+    pub base_ev: BaseEv,
 }
 
 impl ColorBaseSource {
     /// Uniform cho `p`; ma trận dựng f64 rồi ép f32 một lần, dùng chung CPU và GPU (plan §5).
-    /// Các trường DCP để 0 (T-P04-12), `exposure_gain` = 1 (T-P05-06).
+    /// Các trường DCP để 0 (T-P04-12), N07 gộp sẵn vào `exposure_gain`
+    /// (bit 4 bật khi gain ≠ 1).
     ///
     /// # Errors
     /// Ma trận camera suy biến hoặc white không hợp lệ.
@@ -70,6 +75,12 @@ impl ColorBaseSource {
         let cam_to_work =
             [0, 1, 2].map(|col| [m[0][col] as f32, m[1][col] as f32, m[2][col] as f32, 0.0]);
         let gc = CompressConsts::default();
+        let exposure = ExposureResolved::from_params(&p.exposure, self.base_ev);
+        let fuse = if exposure.is_identity() {
+            0
+        } else {
+            FLAG_FUSE_EXPOSURE
+        };
         Ok(ColorBaseParamsGpu {
             wb_mul: [wb.mul[0], wb.mul[1], wb.mul[2], 0.0],
             cam_to_work,
@@ -77,8 +88,8 @@ impl ColorBaseSource {
             gc_l: gc.l,
             gc_p: gc.p,
             gc_s: gc.s,
-            flags: FLAG_GAMUT_COMPRESS,
-            exposure_gain: 1.0,
+            flags: FLAG_GAMUT_COMPRESS | fuse,
+            exposure_gain: exposure.gain,
             ..Zeroable::zeroed()
         })
     }
@@ -128,7 +139,7 @@ pub fn color_base_px(cam: [f32; 3], u: &ColorBaseParamsGpu) -> [f32; 3] {
 
 /// Áp `f` lên từng pixel `N` kênh, ra RGB. Kích thước theo đầu vào chứ không theo `roi`: khung
 /// half-size của N04 nhỏ hơn `roi`.
-fn map_pixels<const N: usize>(
+pub(super) fn map_pixels<const N: usize>(
     id: NodeId,
     input: &NodeInput<'_>,
     f: impl Fn([f32; 3]) -> [f32; 3] + Sync,
@@ -201,7 +212,10 @@ impl NodeExec for ColorBaseNode {
         let span = debug_span!("node", id = "N06", profile = %p.profile.id, ms = field::Empty);
         let _entered = span.enter();
         let start = Instant::now();
-        let u = resolve(&self.0, p)?;
+        let mut u = resolve(&self.0, p)?;
+        // Chuỗi node không gộp: gain thuộc N07, vì key cache của N06 không chứa exposure.
+        u.exposure_gain = 1.0;
+        u.flags &= !FLAG_FUSE_EXPOSURE;
         let out = map_pixels::<3>(self.id(), &input, |c| to_work(c, &u))?;
         span.record("ms", start.elapsed().as_secs_f64() * 1e3);
         Ok(out)
