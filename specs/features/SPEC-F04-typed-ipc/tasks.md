@@ -133,7 +133,7 @@ status: Draft
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** TC-INT-IPC-003
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #471)
 
 ## T-F04-13 — Benchmark IPC (Windows CI)
 - **Refs:** §5 spec, AC-F04-07
