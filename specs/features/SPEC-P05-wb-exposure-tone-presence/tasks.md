@@ -89,7 +89,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-TONE-001 (kênh chưa clip bit-identical, kênh clip không giảm, ≤ 8·L_c, không có ring ⇒ ĉ = 1), TC-GOLD-TONE-002 (hue median ≤ 10°)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #511)
 
 ## T-P05-09 — HL `opposed` GPU (`hl_ring`, `hl_pull`, `hl_push`, `hl_apply`) + tile + parity + perf
 - **Refs:** REQ-P05-09, -20, §5 spec

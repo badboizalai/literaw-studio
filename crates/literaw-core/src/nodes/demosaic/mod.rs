@@ -132,7 +132,12 @@ pub trait HighlightStage: Send + Sync {
     fn impl_version(&self) -> u32;
     /// Halo cộng thêm (≤ 8 px).
     fn halo(&self, mode: HlReconstruct) -> u32;
-    /// Sửa tại chỗ `rgb` (cả tile gồm halo, miền `×wb_ref`, cùng cỡ `mosaic`).
+    /// Có cần dựng trường trên toàn ảnh trước khi cắt ROI?
+    fn needs_full_frame(&self, _: HlReconstruct) -> bool {
+        false
+    }
+    /// Sửa tại chỗ `rgb` (cùng cỡ `mosaic`, miền `×wb_ref`).
+    /// Đầu vào là tile gồm halo, hoặc toàn ảnh nếu `needs_full_frame`.
     fn apply(&self, mode: HlReconstruct, mosaic: &NormMosaic<'_>, rgb: &mut [[f32; 3]]);
 }
 
@@ -340,6 +345,7 @@ impl DemosaicNode {
         algo: DemosaicAlgo,
         tiles: &TilePlan,
         roi: Roi,
+        full_frame: Option<Roi>,
     ) -> Result<Vec<f32>, ExecError> {
         let s = &*self.source;
         let hl = p.exposure.hl_reconstruct;
@@ -349,6 +355,14 @@ impl DemosaicNode {
             .ok_or(ExecError::Oom)?;
         let mut out = alloc(len)?;
         out.resize(len, 0.0);
+        let mut frame = Vec::new();
+        if let Some(full) = full_frame {
+            let len = (full.w as usize)
+                .checked_mul(full.h as usize)
+                .ok_or(ExecError::Oom)?;
+            frame = alloc(len)?;
+            frame.resize(len, [0.0; 3]);
+        }
         let period = s.cfa.period_u32().cast_signed();
         for tile in &tiles.tiles {
             check_cancel(input)?;
@@ -381,11 +395,23 @@ impl DemosaicNode {
                 }
             };
             check_cancel(input)?;
+            let core = tile.core;
+            if full_frame.is_some() {
+                // Ghép lõi trước H để các tile dùng chung trường sắc độ và bỏ halo ảo.
+                let src_x = (core.x.cast_signed() - ox).unsigned_abs() as usize;
+                let w = core.w as usize;
+                for y in core.y..core.y + core.h {
+                    let src_y = (y.cast_signed() - oy).unsigned_abs() as usize;
+                    let src = src_y * tw as usize + src_x;
+                    let dst = y as usize * s.width as usize + core.x as usize;
+                    frame[dst..dst + w].copy_from_slice(&rgb[src..src + w]);
+                }
+                continue;
+            }
             if hl != HlReconstruct::Off {
                 self.highlight.apply(hl, &m, &mut rgb);
                 check_cancel(input)?;
             }
-            let core = tile.core;
             for y in core.y..core.y + core.h {
                 let ty = y.cast_signed() - oy;
                 let row = (y - roi.y) as usize * roi.w as usize;
@@ -396,6 +422,24 @@ impl DemosaicNode {
                     let o = (row + (x - roi.x) as usize) * 4;
                     out[o..o + 4].copy_from_slice(&px);
                 }
+            }
+        }
+        if let Some(full) = full_frame {
+            let norm = normalize_cpu(&self.raw(), full).map_err(other)?;
+            let mosaic = NormMosaic {
+                data: &norm,
+                width: full.w,
+                height: full.h,
+                cfa: &s.cfa,
+                wb_ref: s.wb_ref,
+            };
+            check_cancel(input)?;
+            self.highlight.apply(hl, &mosaic, &mut frame);
+            check_cancel(input)?;
+            for (i, dst) in (0u32..).zip(out.as_chunks_mut::<4>().0) {
+                let (x, y) = (roi.x + i % roi.w, roi.y + i / roi.w);
+                let px = frame[y as usize * s.width as usize + x as usize];
+                *dst = finalize_px(px, &mosaic, x.cast_signed() - 1, y.cast_signed() - 1, 3);
             }
         }
         Ok(out)
@@ -418,7 +462,7 @@ fn check_cancel(input: &NodeInput<'_>) -> Result<(), ExecError> {
 }
 
 /// Vec đã giữ chỗ; hết bộ nhớ trả `Oom` thay vì abort.
-fn alloc(len: usize) -> Result<Vec<f32>, ExecError> {
+fn alloc<T>(len: usize) -> Result<Vec<T>, ExecError> {
     let mut v = Vec::new();
     v.try_reserve_exact(len).map_err(|_| ExecError::Oom)?;
     Ok(v)
@@ -451,7 +495,22 @@ impl NodeExec for DemosaicNode {
         }
         // M1 phụ thuộc 13 px, hơn halo hợp đồng 1 px (verification.md, chờ CHG).
         let halo = plan.halo + u32::from(plan.algo == DemosaicAlgo::Markesteijn1);
-        let tiles = TilePlan::new(s.width, s.height, roi, plan.tile, halo, &s.cfa);
+        let full_frame = (plan.algo != DemosaicAlgo::HalfSize
+            && self.highlight.needs_full_frame(p.exposure.hl_reconstruct))
+        .then_some(Roi {
+            x: 0,
+            y: 0,
+            w: s.width,
+            h: s.height,
+        });
+        let tiles = TilePlan::new(
+            s.width,
+            s.height,
+            full_frame.unwrap_or(roi),
+            plan.tile,
+            halo,
+            &s.cfa,
+        );
         let span = debug_span!(
             "node",
             id = "N04",
@@ -466,7 +525,7 @@ impl NodeExec for DemosaicNode {
         let (out, level) = if plan.algo == DemosaicAlgo::HalfSize {
             (self.run_halfsize(&input, roi)?, input.level.max(1))
         } else {
-            let out = self.run_tiles(p, &input, plan.algo, &tiles, roi)?;
+            let out = self.run_tiles(p, &input, plan.algo, &tiles, roi, full_frame)?;
             (out, input.level)
         };
         span.record("ms", start.elapsed().as_secs_f64() * 1e3);
