@@ -85,8 +85,8 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Routing:** model=sonnet · effort=low · agent=implementer-ui
 - **Test trước:** TC-E2E-GUIDE-004 (bản component)
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #0)
 
 ## T-U06-08 — "Dùng thử" `[[try:…]]` + render & lint `GUIDE-TRY`
 - **Refs:** REQ-U06-13, REQ-U06-14, AC-U06-09
