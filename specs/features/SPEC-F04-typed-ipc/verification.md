@@ -2,7 +2,7 @@
 id: VER-F04
 spec: SPEC-F04
 status: Draft
-date:
+date: 2026-12-26
 ---
 # Báo cáo kiểm chứng — SPEC-F04
 
@@ -28,6 +28,8 @@ date:
 | (liên spec) | — | TC-INT-IPC-012 (model-based undo/redo — SPEC-P13 T-P13-17) | Đạt (PR #249) | `crates/literaw-app/tests/history_ipc.rs`, `ui/tests/contract/history.model.test.ts` |
 
 **TC mới đề xuất bổ sung vào `docs/08-qa/02_UNIT_TEST_PLAN.md` / `06_PERFORMANCE_TEST_PLAN.md`:** TC-UNIT-IPC-001…007, TC-PERF-IPC-001…003.
+
+**Tổng hợp AC:** 9 đạt, 6 một phần, 1 chưa chạy (theo các trạng thái chi tiết ở bảng trên). TC-INT-IPC-012 được ghi nhận riêng vì thuộc SPEC-P13 T-P13-17. Các hạn chế đo hiệu năng tại §2 vẫn còn mở.
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
