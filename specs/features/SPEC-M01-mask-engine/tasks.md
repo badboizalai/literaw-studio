@@ -108,7 +108,7 @@ flowchart LR
 - **Test trước:** TC-INT-MASK-007 (200 cấu hình proptest: |Δα| ≤ 1/1024 trên dGPU/iGPU/WARP-llvmpipe; bit-identical 2 lần)
 - **DoD:**
   - [ ] Code + test xanh · [ ] naga offset test struct · [ ] RTM + verification
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #526)
 
 ## T-M01-09 — N14: áp tuần tự ≤ 32 mask với `LocalAdjust` (CPU + WGSL)
 - **Refs:** REQ-M01-14, AC-M01-11, IMP-MSK-005

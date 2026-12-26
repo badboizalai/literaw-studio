@@ -63,6 +63,7 @@ fn main() {
         "lib_set_rating",
         "lib_set_flag",
         "lib_set_label",
+        "lib_cache_info",
         "settings_get",
         "settings_load_report",
         "settings_set",

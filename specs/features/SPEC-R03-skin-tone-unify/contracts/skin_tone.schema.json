@@ -1,52 +1,187 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://literaw.app/schema/retouch/skin_tone.v1.json",
-  "title": "SPEC-R03 retouch layers: skin_even, skin_redness, skin_tone",
-  "description": "Lớp R03 chuẩn hóa theo phong bì P02/P13. Đăng ký schema tham chiếu từ repo khi kiểm thử cục bộ. Lớp legacy thiếu binding hoặc params được giữ và render identity.",
   "$defs": {
-    "u100": { "type": "integer", "minimum": 0, "maximum": 100 },
-    "env": {
+    "envelope": {
       "allOf": [
-        { "$ref": "https://literaw.app/schema/params/2.json#/$defs/retouch_layer_envelope" },
-        { "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/retouch_layer" }
+        {
+          "$ref": "https://literaw.app/schema/params/2.json#/$defs/retouch_layer_envelope"
+        },
+        {
+          "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/retouch_layer"
+        }
       ],
-      "type": "object",
-      "required": ["id", "type", "params", "ai", "face_ref"],
-      "properties": {
-        "auto": { "type": "boolean", "default": false },
-        "ai": { "properties": { "task": { "const": "face_parts" } } }
+      "not": {
+        "required": [
+          "mask"
+        ]
       },
-      "not": { "required": ["mask"] }
+      "properties": {
+        "ai": {
+          "properties": {
+            "task": {
+              "const": "face_parts"
+            }
+          }
+        },
+        "auto": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "params",
+        "ai",
+        "face_ref"
+      ],
+      "type": "object"
     },
     "skin_even": {
-      "allOf": [{ "$ref": "#/$defs/env" }],
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
       "properties": {
-        "type": { "const": "skin_even" },
-        "params": { "type": "object", "additionalProperties": false, "required": ["amount"], "properties": {
-          "amount": { "$ref": "#/$defs/u100" },
-          "keep_flush": { "$ref": "#/$defs/u100", "default": 40 },
-          "body_match": { "$ref": "#/$defs/u100", "default": 0 } } }
+        "params": {
+          "additionalProperties": false,
+          "description": "Params of a `skin_even` layer (REQ-R03-02..04).",
+          "properties": {
+            "amount": {
+              "description": "Evening strength.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "body_match": {
+              "default": 0,
+              "description": "Neck and body matched to the face.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "keep_flush": {
+              "default": 40,
+              "description": "Natural flush kept on the cheeks.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "amount"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "skin_even"
+        }
       }
     },
     "skin_redness": {
-      "allOf": [{ "$ref": "#/$defs/env" }],
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
       "properties": {
-        "type": { "const": "skin_redness" },
-        "params": { "type": "object", "additionalProperties": false, "required": ["amount"], "properties": {
-          "amount": { "$ref": "#/$defs/u100" },
-          "keep_flush": { "$ref": "#/$defs/u100", "default": 40 } } }
+        "params": {
+          "additionalProperties": false,
+          "description": "Params of a `skin_redness` layer (REQ-R03-05).",
+          "properties": {
+            "amount": {
+              "description": "Redness reduction strength.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "keep_flush": {
+              "default": 40,
+              "description": "Natural flush kept on the cheeks.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "amount"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "skin_redness"
+        }
       }
     },
     "skin_tone": {
-      "allOf": [{ "$ref": "#/$defs/env" }],
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
       "properties": {
-        "type": { "const": "skin_tone" },
-        "params": { "type": "object", "additionalProperties": false, "required": ["preset", "amount"], "properties": {
-          "preset": { "enum": ["keep", "cool_white", "warm_white", "cream", "honey"] },
-          "amount": { "$ref": "#/$defs/u100" },
-          "apply_to": { "enum": ["all_skin", "face_only"], "default": "all_skin" } } }
+        "params": {
+          "additionalProperties": false,
+          "description": "Params of a `skin_tone` layer (REQ-R03-06..09).",
+          "properties": {
+            "amount": {
+              "description": "Requested strength; caps may lower the effective one.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "apply_to": {
+              "default": "all_skin",
+              "description": "Face only, or face, neck and body.",
+              "enum": [
+                "all_skin",
+                "face_only"
+              ],
+              "type": "string"
+            },
+            "preset": {
+              "description": "Preset id.",
+              "enum": [
+                "keep",
+                "cool_white",
+                "warm_white",
+                "cream",
+                "honey"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "preset",
+            "amount"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "skin_tone"
+        }
       }
     }
   },
-  "oneOf": [{ "$ref": "#/$defs/skin_even" }, { "$ref": "#/$defs/skin_redness" }, { "$ref": "#/$defs/skin_tone" }]
+  "$id": "https://literaw.app/schema/retouch/skin_tone.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Lớp R03 chuẩn hóa theo phong bì P02/P13. Đăng ký schema tham chiếu từ repo khi kiểm thử cục bộ. Lớp legacy thiếu binding hoặc params được giữ và render identity.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/skin_even"
+    },
+    {
+      "$ref": "#/$defs/skin_redness"
+    },
+    {
+      "$ref": "#/$defs/skin_tone"
+    }
+  ],
+  "title": "SPEC-R03 retouch layers: skin_even, skin_redness, skin_tone"
 }

@@ -1,89 +1,91 @@
 ---
 id: PLAN-R02
 spec: SPEC-R02
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 ---
-# Kế hoạch kỹ thuật — SPEC-R02 (Khuyết điểm, nếp nhăn, quầng thâm)
+# Kế hoạch kỹ thuật — SPEC-R02 (Khuyết điểm và quầng thâm)
 
 ## 1. Kiểm tra hiến chương
 | Điều | Đạt? | Ghi chú |
 |---|---|---|
-| 1 Offline/riêng tư | ✔ | Dò/heal cục bộ; không log toạ độ; dữ liệu nhãn chỉ ảnh có release |
-| 2 Không phá hủy | ✔ | Lớp tham số; chỉ điểm đã chọn/bỏ chọn tay lưu sidecar |
-| 3 Hiệu năng | ✔ | Dò nền + hủy; heal theo đĩa, render lại vùng ảnh hưởng |
-| 4 Chính xác | ✔ | CPU tham chiếu LoG/Frangi; tất định (id ổn định, chọn nguồn không ngẫu nhiên) |
-| 7.1 Rào chắn | ✔ | Nốt ruồi/sẹo/tàn nhang không tự chọn; nếp nhăn mặc định giữ 70 %; quầng không sáng hơn má |
-| 7.3 Trước/sau | ✔ | Bật/tắt từng điểm, `amount`, `enabled` |
-| 7.4 Đa dạng da | ✔ | Ngưỡng tương đối vành; gate Monk recall/precision |
-| 8 License | ⚠ | Bộ phân loại tự train (IMP-AI-010) cần dữ liệu release huấn luyện; LaMa qua gate M02 |
-| 9 Clean-room | ✔ | LoG (Lindeberg), Frangi, MAD — bài báo; plugin bên thứ ba chỉ quan sát |
-| 10 Test-first | ✔ | SYN-BLEM, SYN-WRINKLE tất định trước code |
+| 1 Offline/riêng tư | ✔ | Dò/heal cục bộ; không log tọa độ; bộ QA chỉ dùng ảnh có release |
+| 2 Không phá hủy | ✔ | Lớp tham số; chỉ điểm đã áp hoặc bỏ chọn rõ ràng được lưu |
+| 3 Hiệu năng | ✔ | Dò nền, hủy được; heal theo đĩa, render lại vùng ảnh hưởng |
+| 4 Chính xác | ✔ | CPU là tham chiếu LoG; danh sách, ID và nguồn patch tất định |
+| 5–6 i18n/Tooltip | ✔ | Key bốn trường vi/en, tooltip ngắn ≤ 80 ký tự (spec §6.2) |
+| 7.1 Rào chắn | ✔ | Nốt ruồi/sẹo/tàn nhang không tự chọn; quầng không sáng hơn má |
+| 7.3 Trước/sau | ✔ | Bật/tắt từng điểm, `amount`, `enabled`, một bước History |
+| 7.4 Đa dạng da | ✔ | Ngưỡng tương đối với vành; gate Monk recall/precision |
+| 8 License | ✔ | v1 không thêm model; classifier và LaMa hoãn |
+| 9 Clean-room | ✔ | LoG (Lindeberg), MAD từ bài báo; plugin bên thứ ba chỉ quan sát |
+| 10 Test-first | ✔ | SYN-BLEM tất định trước code |
 | 11 A11y | ✔ | Duyệt điểm bằng bàn phím; overlay có hình dạng |
-| 12 Ổn định | ✔ | Model vắng → heuristic; không mặt → `E_NO_FACE` |
+| 12 Ổn định | ✔ | Không mặt → `E_NO_FACE`; thiếu nguồn → bỏ điểm, giữ pixel |
 
 ## 2. Thiết kế
 ### 2.1 Vị trí
-- `literaw-retouch::blemish::{detect, kinds, freckle, source, apply}`, `literaw-retouch::skin::{wrinkle, dark_circle}` (CPU tham chiếu).
-- `literaw-gpu::kernels::blemish::{log_pyramid.wgsl, frangi.wgsl}`; lớp heal gọi `SkinHealPort` → engine M06 (đề xuất).
-- `literaw-ai::blemish_cls` (ORT, int8) — tùy chọn, sau gate.
-- Commands `ret_blemish_detect`, `ret_blemish_apply`, lớp qua `ret_layer_upsert`; UI `BlemishReview.svelte` (overlay + danh sách).
+- `literaw-retouch::blemish::{params,defaults,detect,kinds,freckle,source,apply}` và `literaw-retouch::skin::dark_circle` — CPU tham chiếu, dùng dải `skin::bands` của R01.
+- `crates/literaw-gpu/shaders/retouch/blemish_log.wgsl` và `literaw_gpu::nodes::retouch_blemish` — tháp LoG, đối chiếu CPU.
+- `literaw-core::nodes::retouch::{blemish,dark_circle}` — hai lớp trong N15 (N14 + A04), thứ tự DEC-074, alpha qua `MaskRefine::mask_at`. Heal gọi `HealEngine::heal` của M06 với ROI, alpha đĩa và offset.
+- `crates/literaw-app/src/ipc/retouch_blemish.rs` — `ret_blemish_detect`, `ret_blemish_apply`, phần R02 của `ret_apply_auto`. UI `ui/src/lib/panels/retouch/BlemishReview.svelte`.
+- Chiều phụ thuộc giữ core → retouch/gpu. R02 không thêm node graph, path tham số P02 hay mã lỗi mới.
 
 ```mermaid
 flowchart LR
-  MS[M04 face_skin/protect/under_eye] --> OM[Miền Ω]
-  IN[N15 input → Oklab L, Lab a*] --> LOG[LoG 5 thang × 2 kênh<br/>trên ảnh − B2]
+  MS[A04 face_skin/protect/under_eye] --> OM[Miền Ω]
+  IN[Đầu vào N15 → Oklab L, Lab a*] --> LOG[LoG 5 thang × 2 kênh<br/>trên ảnh − B2]
   OM --> LOG
-  LOG --> FIL[lọc c≥τ, r, độ tròn, Ω]
-  FIL --> KIND[kind + freckle field]
-  KIND --> CLS{bộ phân loại?}
-  CLS -- có --> SC[score kết hợp]
-  CLS -- không --> SC
-  SC --> UI[đề xuất → duyệt]
-  UI --> SRC[chọn nguồn patch]
-  SRC --> HEAL[M06 heal_disk]
+  LOG --> FIL[lọc c ≥ τ, r, độ tròn, Ω]
+  FIL --> KIND[kind + freckle field + score]
+  KIND --> UI[đề xuất → duyệt]
+  UI --> SRC[chọn và lưu nguồn patch]
+  SRC --> HEAL[M06 HealEngine::heal]
   HEAL --> TEX[khớp năng lượng P]
   TEX --> OUT[lớp blemish]
-  IN --> WR[Frangi → wrinkle]
-  IN --> DC[dark_circle theo má]
+  OUT --> DC[lớp dark_circle theo má]
 ```
 
 ### 2.2 Luồng
-- Dò ở mức pyramid có W_f ∈ [512, 1024] (một lần, cache theo khóa đầu vào N15 tại mức đó + mask + sens); kết quả đề xuất tính lại khi đầu vào N15 đổi **đáng kể** (chỉ đổi theo khóa; kéo slider develop → dò lại nền với debounce 500 ms, giữ `selected` theo id).
-- Heal mỗi điểm: kết quả patch cache theo (id, khóa đầu vào, engine); export dùng cùng quyết định nguồn (tính ở mức dò, toạ độ chuẩn hóa) → preview ≈ export.
-- wrinkle/dark_circle: point/area ops trên dải R01 (B0, B1) dùng chung cache `skin-common.md` §4.
+- **Dò:** một lần ở mức pyramid có W_f ∈ [512, 1024], cache phiên theo khóa đầu vào N15 trước lớp da + mask + `sensitivity` + `impl_version`. Đổi Develop làm kết quả dò cũ đi nhưng không tự dò lại; người dùng bấm dò lại.
+- **Áp:** chọn nguồn bằng toàn bộ ứng viên của lần dò, lưu nguồn vào điểm, commit một bước History P13. Render, export và mở lại đọc nguồn đã lưu.
+- **Render:** vá cache theo (id, tâm, r, nguồn, khóa đầu vào lớp, `impl_version`); đổi `amount` chỉ trộn lại. ROI của đĩa nguồn và đích lấy đủ dữ liệu trước khi cắt về tile, không giới hạn bởi halo tile.
+- **dark_circle:** phép tính theo vùng trên B1 và (a, b) dải thấp, dùng cache dải thô `skin-common.md` §4.
 
 ### 2.3 Lựa chọn thiết kế
 | Vấn đề | Quyết định | Lý do |
 |---|---|---|
-| Chọn ngưỡng màu tuyệt đối (vd. a* > 15) | Không — dùng chênh so vành, chuẩn hóa σ̂ | Công bằng tông da (Constitution 7.4) |
-| Thêm nhiễu sau heal (05_RETOUCH §3) | Thay bằng khớp năng lượng P từ patch nguồn | Tất định, không seed; kết cấu thật thay vì nhiễu |
-| Đường đi LaMa cho mụn nhỏ | Chỉ r > 0,02·W_f và khi model có | Chi phí 512² ROI; patch đủ cho đốm nhỏ |
-| Bộ phân loại bắt buộc | Không — tùy chọn sau gate | Chưa có dữ liệu/model (IMP-AI-010); ship heuristic + duyệt tay |
-| Nếp nhăn bằng inpaint | Không — nâng rãnh trên B0 | Giữ P, không mất kết cấu; có `keep` |
+| Ngưỡng màu tuyệt đối (vd. a* > 15) | Không; dùng chênh so với vành, chuẩn hóa σ̂ | Công bằng tông da (Hiến chương 7.4) |
+| Thêm nhiễu sau heal (05_RETOUCH §3) | Thay bằng khớp năng lượng P từ patch nguồn | Tất định, kết cấu thật |
+| Chọn lại nguồn mỗi lần render | Không; lưu `src` theo điểm | Ứng viên thô không được lưu, chọn lại sau khi mở ảnh sẽ cho pixel khác |
+| Cổng heal riêng của R02 | Bỏ; dùng trait `HealEngine` của M06 | Một engine, một bộ test |
+| Classifier, LaMa, nếp nhăn | Hoãn sau v1 | Chưa có model license sạch (DEC-064) và FR-085 là Could |
 
 ## 3. Contracts
-- `contracts/blemish-rules.md`, `contracts/blemish_types.rs`, `contracts/blemish.schema.json`; dùng `SkinMetrics` và thứ tự lớp của SPEC-R01 `contracts/skin-common.md`; IPC theo SPEC-R01 `contracts/ipc-retouch-skin.md` + 05_API_CONTRACTS (`ret_blemish_detect` thêm `keepFreckles`, `faceIds`; kết quả thêm `classifier: 'used'|'unavailable'`).
+- `contracts/blemish-rules.md` · `contracts/blemish_types.rs` · `contracts/blemish.schema.json` (chi tiết bổ sung phong bì P02/P13) · `contracts/ipc-blemish.md`.
+- Dùng của R01: `skin-common.md` (đơn vị, dải, `SkinMetrics`, thứ tự lớp, giao thức Monk) và `ipc-retouch-skin.md`. Dùng của M06: `heal_types.rs`.
 - i18n keys: spec §6.2.
 
 ## 4. Chiến lược kiểm thử
 | Lớp | Nội dung | TC |
 |---|---|---|
-| Unit/Property | dò SYN-BLEM (recall 100 %, 0 trong protect, tất định CPU=GPU); kind + bất biến phơi sáng; chọn nguồn; khớp năng lượng P; wrinkle độ sâu theo keep; dark_circle kẹp | TC-UNIT-BLM-001…004, TC-UNIT-SKIN-040, TC-UNIT-SKIN-041 |
-| Golden | heal G3 (biên, TRS), mặc định level, wrinkle, dark_circle | TC-GOLD-BLM-001, TC-GOLD-BLM-002, TC-GOLD-SKIN-040, TC-GOLD-SKIN-041 |
-| Nhãn | precision/recall bộ ≥ 100 ảnh; bias Monk | TC-GOLD-BLM-003, TC-GOLD-BLM-004 |
-| Integration | phân loại có/vắng; id ổn định + sidecar; ret_apply_auto + ngữ cảnh; mặt che/nghiêng/nhỏ/không mặt; SkinMetrics; riêng tư | TC-INT-BLM-001…006 |
+| Unit/Property | dò SYN-BLEM (recall 100 %, 0 trong protect, CPU = GPU); kind và bất biến phơi sáng; chọn nguồn; năng lượng P; schema; dark_circle kẹp | TC-UNIT-BLM-001…005, TC-UNIT-SKIN-041 |
+| Golden | heal G3 (biên, TRS), mặc định level, dark_circle | TC-GOLD-BLM-001, TC-GOLD-BLM-002, TC-GOLD-SKIN-041 |
+| Nhãn | precision/recall bộ giữ kín; bias Monk | TC-GOLD-BLM-003, TC-GOLD-BLM-004 |
+| Integration | ID và sidecar; `ret_apply_auto` + ngữ cảnh; mặt che/nghiêng/nhỏ/không mặt; SkinMetrics; riêng tư | TC-INT-BLM-002…006 |
 | E2E | duyệt điểm, bàn phím, NVDA | TC-E2E-BLM-001, TC-E2E-BLM-002 |
 | Perf | dò, heal 50 điểm, bật/tắt, export | TC-PERF-BLM-001, TC-PERF-BLM-002 |
-- SYN-BLEM / SYN-WRINKLE sinh tất định trên nền SYN-SKIN (R01); bộ nhãn giữ kín 40 % (blemish-rules §8).
+- Hoãn cùng phạm vi hậu v1: TC-INT-BLM-001, TC-UNIT-SKIN-040, TC-GOLD-SKIN-040.
+- SYN-BLEM sinh tất định trên nền SYN-SKIN (R01) trong `crates/literaw-testkit/tests/fixtures/syn_blem/`. Ảnh người chỉ dùng bộ có release, không commit vào repo.
 
 ## 5. Rollout
-- Cờ `retouch_blemish_v1`; bộ phân loại sau cờ `retouch_blemish_cls` (tắt tới khi model qua gate + REQ-R02-16/17).
-- Sidecar: kiểu lớp mới `blemish`, `wrinkle`, `dark_circle` (CHG-002/P13 cùng R01 Q4).
-- Hệ số heuristic có `impl_version`; đổi hệ số → dò lại, id có thể đổi (giữ `selected` theo khớp vị trí ≤ 0,5r).
+- Luồng dò/heal mở khi T-M06-08 xong, FTO DEC-040/067 cho engine heal được xác nhận và bộ giữ kín đạt REQ-R02-16. Gate Monk (REQ-R02-17) quyết định riêng việc chọn sẵn và quầng thâm tự động.
+- Sidecar v3 đã liệt kê `blemish`, `wrinkle`, `dark_circle`: không bump schema, không migration mới. Lớp `wrinkle` có sẵn trong tệp là identity và được giữ nguyên.
+- Đổi hệ số heuristic tăng `impl_version`; điểm đã lưu giữ vị trí, bán kính, kind và nguồn.
 
-## 6. Rủi ro & spike
-- **Spike 2 ngày (T-R02-02):** chạy heuristic trên 30 ảnh có nhãn sớm để ước lượng recall/precision trước khi cam kết ship floor (Q1).
-- Phụ thuộc M06 chưa có REQ (Q2) → làm `SkinHealPort` với mock patch-copy + blend Gauss để không chặn.
-- Râu/tàn nhang/da mụn dày (nhiều ứng viên) → giới hạn 400/mặt, freckle field.
-- Dữ liệu nhãn nhạy cảm → lưu mã hóa cục bộ, không đưa vào repo công khai.
+## 6. Rủi ro và kiểm chứng
+- **Spike trong T-R02-02:** chạy heuristic trên ảnh có nhãn sớm để biết sớm khả năng đạt floor DEC-075. Trượt floor thì báo cáo và dừng luồng tự động, không hạ ngưỡng.
+- SPEC-M06 còn Draft: nếu chữ ký `HealEngine` đổi khi duyệt M06, T-R02-04 cập nhật theo. Test thuật toán dùng engine giả trong test, không đưa vào sản phẩm.
+- Râu, tàn nhang, da mụn dày: giới hạn 400 ứng viên/mặt và luật freckle field.
+- BLK-002: thiếu ảnh có release ở nhóm Monk nào thì ghi "không đủ dữ liệu"; gate chưa đạt.
+- Dữ liệu nhãn da nhạy cảm: lưu mã hóa cục bộ, repo chỉ giữ metadata và hash.

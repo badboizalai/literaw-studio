@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 pub mod skin;
+pub mod tone;
 
 /// Name of this crate; used by the skeleton doc test.
 ///

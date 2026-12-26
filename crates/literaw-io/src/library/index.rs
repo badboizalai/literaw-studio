@@ -246,7 +246,7 @@ impl LibraryIndex {
         let on_disk = conn.is_some();
         // shortcut: Windows cannot rename a file another process holds open; the
         // cache then stays in memory until restart.
-        let conn = if let Some(conn) = conn {
+        let mut conn = if let Some(conn) = conn {
             conn
         } else {
             let mut conn = Connection::open_in_memory()?;
@@ -256,6 +256,7 @@ impl LibraryIndex {
             }
             conn
         };
+        super::thumb_cache::init_accounting(&mut conn)?;
         Ok(State {
             writer: Writer::spawn(conn)?,
             readers: Mutex::new(Vec::new()),

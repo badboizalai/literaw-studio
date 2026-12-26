@@ -327,6 +327,11 @@
       "returns": true
     },
     {
+      "args": [],
+      "name": "lib_cache_info",
+      "returns": true
+    },
+    {
       "args": [
         "imageIds"
       ],

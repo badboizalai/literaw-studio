@@ -82,6 +82,7 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::lib::lib_set_rating,
         crate::commands::lib::lib_set_flag,
         crate::commands::lib::lib_set_label,
+        crate::commands::lib::lib_cache_info,
         settings::settings_get,
         settings::settings_load_report,
         settings::settings_set,

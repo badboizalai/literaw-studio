@@ -67,6 +67,7 @@
     "allow-lib-set-rating",
     "allow-lib-set-flag",
     "allow-lib-set-label",
+    "allow-lib-cache-info",
     "allow-settings-get",
     "allow-settings-load-report",
     "allow-settings-set",

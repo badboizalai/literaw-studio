@@ -16,7 +16,7 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Test trước:** TC-INT-SEG-001 (gate: thiếu approval/bị thu hồi không được tải hoặc suy luận; `speclint models --profile release` 0 lỗi)
 - **DoD:**
   - [ ] speclint models dev/release xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #521)
 
 ## T-M05-02 — `person`: Segmenter toàn ảnh, ROI thân, hợp nhất và spike S-M05-2
 - **Refs:** REQ-M05-02, REQ-M05-12, AC-M05-02, AC-M05-08

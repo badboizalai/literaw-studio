@@ -16,9 +16,9 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-SKIN-071 (round-trip snapshot/sidecar, trường bắt buộc và 0–100, schema sinh khớp, lớp legacy giữ nguyên, mặc định `keep`)
 - **DoD:**
-  - [ ] Code + test xanh; gen-contracts sạch
-  - [ ] fmt, clippy -D warnings
-- **Trạng thái:** Todo
+  - [x] Code + test xanh; gen-contracts sạch
+  - [x] fmt, clippy -D warnings
+- **Trạng thái:** Done (PR #535)
 
 ## T-R03-02 — Fixture SYN-TONE (4 nhóm Monk) + test từ AC
 - **Refs:** AC-R03-02, AC-R03-03, AC-R03-04, AC-R03-05, AC-R03-06, plan §4

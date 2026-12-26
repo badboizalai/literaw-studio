@@ -163,7 +163,7 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Test trước:** TC-E2E-004, TC-E2E-016, TC-E2E-021, TC-E2E-GUIDE-001…008, TC-PERF-GUIDE-001, TC-PERF-GUIDE-002
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #522)
 
 ## T-U06-13 — Review + verification + RTM
 - **Refs:** AC-U06-12, NFR-056, CHG-0066
