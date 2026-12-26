@@ -75,7 +75,7 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Test trước:** TC-E2E-GUIDE-003 (bản component)
 - **DoD:**
   - [x] DoD chung
-- **Trạng thái:** Done (PR #0)
+- **Trạng thái:** Done (PR #482)
 
 ## T-U06-07 — Đổi locale giữ vị trí đọc + chạy lại tìm kiếm
 - **Refs:** REQ-U06-10, AC-U06-07
