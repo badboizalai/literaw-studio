@@ -130,6 +130,7 @@
       class="disc"
       role="slider"
       tabindex="0"
+      data-help-key={toolKey}
       use:help={{ key: AXIS_KEYS.h, disabledReasonKey }}
       aria-label={tTool(AXIS_KEYS.h, "label")}
       aria-valuemin={axes.h.min}

@@ -1,15 +1,25 @@
 <script lang="ts">
-  import { onMount, untrack, type Snippet } from "svelte";
+  import { onMount, tick, untrack, type Snippet } from "svelte";
   import { help, helpController } from "../help/help.action";
   import { locale, t, tTool } from "../i18n";
   import { settings, setSettings } from "../settings/store.svelte";
-  import type { ModuleId } from "../shell/registry/panels";
+  import type { ModuleId, PanelRegistry, UiLevel } from "../shell/registry/panels";
   import { guideAssets, type GuideToc } from "./guideAssets";
   import { createGuideNav } from "./guideNav.svelte";
   import GuidePage from "./GuidePage.svelte";
+  import { focusTryControl, type TrySession } from "./tryResolver";
   import { moduleAnchors, type GuideRef } from "./moduleAnchors";
 
-  let { module, space, children }: { module: ModuleId; space: number; children: Snippet } = $props();
+  let { module, space, children, registry, level, ontry }: {
+    module: ModuleId;
+    space: number;
+    children: Snippet;
+    registry: PanelRegistry;
+    level: UiLevel;
+    ontry: (session: TrySession) => void;
+  } = $props();
+  let panel: HTMLDivElement;
+  let stopTryFocus: (() => void) | undefined;
   const lang = $derived(locale.current === "en" ? "en" : "vi");
   const nav = createGuideNav(() => lang);
   let toc = $state.raw<GuideToc>();
@@ -49,6 +59,7 @@
       window.removeEventListener("help:open-guide", onHelp);
       window.removeEventListener("keydown", onWindowKey);
       clearTimeout(clearHelpEvent);
+      stopTryFocus?.();
     };
   });
 
@@ -80,6 +91,14 @@
   function close() {
     drag = undefined;
     nav.close();
+  }
+
+  async function tryControl(session: TrySession, panelId: string, key: string) {
+    if (overlay) close();
+    ontry(session);
+    await tick();
+    stopTryFocus?.();
+    if (panel?.isConnected) stopTryFocus = focusTryControl(panel, panelId, key);
   }
 
   function onkeydown(event: KeyboardEvent) {
@@ -136,7 +155,7 @@
 </script>
 
 <div class="right">
-  <div class="panel" inert={overlay}>
+  <div class="panel" inert={overlay} bind:this={panel}>
     {@render children()}
   </div>
   {#if nav.visible}
@@ -184,7 +203,7 @@
           </details>
         {/if}
         {#if nav.current}
-          <GuidePage entry={nav.current} onopen={(ref) => void nav.open(ref)} />
+          <GuidePage entry={nav.current} {registry} {level} ontry={tryControl} onopen={(ref) => void nav.open(ref)} />
         {/if}
       </div>
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (Keyboard-operable separator.) -->

@@ -42,6 +42,7 @@
     aria-checked={on}
     aria-label={label}
     aria-disabled={disabled}
+    data-help-key={toolKey}
     use:help={{ key: toolKey, disabledReasonKey }}
     onclick={() => {
       if (!disabled) committer.push(d.path, values[on ? 0 : 1]);

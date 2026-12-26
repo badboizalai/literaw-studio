@@ -1,6 +1,10 @@
 <script lang="ts">
   import { onDestroy, onMount, type Component } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
+  import { ParamCommitter } from "../develop/params/commit";
+  import { DevelopParamStore } from "../develop/params/paramStore.svelte";
+  import { registerDevelopPanels } from "../develop/panels/register";
+  import type { TrySession } from "../guide/tryResolver";
   import ExportDialog from "../export/ExportDialog.svelte";
   import GuideDrawer from "../guide/GuideDrawer.svelte";
   import { helpController } from "../help/help.action";
@@ -20,7 +24,35 @@
   import { createShortcutRegistry, DEFAULT_SHORTCUTS, isTextInput, type ShortcutAction } from "./registry/shortcuts";
   import TopBar from "./TopBar.svelte";
 
-  let { panelRegistry = createPanelRegistry() }: { panelRegistry?: PanelRegistry } = $props();
+  let { panelRegistry }: { panelRegistry?: PanelRegistry } = $props();
+  const developRegistry = createPanelRegistry();
+  registerDevelopPanels(developRegistry);
+  const guidePanels = $derived(panelRegistry ?? developRegistry);
+  let develop = $state.raw<{ store: DevelopParamStore; catalog: TrySession["catalog"]; committer: ParamCommitter }>();
+
+  $effect(() => {
+    const store = develop?.store;
+    if (!store) return;
+    let cancelled = false;
+    let disconnect: (() => void) | undefined;
+    void store.connect().then((stop) => {
+      if (cancelled) stop();
+      else disconnect = stop;
+    }).catch(console.warn);
+    return () => {
+      cancelled = true;
+      disconnect?.();
+    };
+  });
+
+  function tryDevelop({ id, catalog }: TrySession) {
+    if (develop?.store.sessionId !== id) {
+      const store = new DevelopParamStore(id, catalog);
+      develop = { store, catalog, committer: new ParamCommitter(store) };
+    }
+    if (panels.right_collapsed) setPanels({ right_collapsed: false });
+    select("edit");
+  }
 
   let shell: HTMLDivElement;
   let guideSpace = $state(0);
@@ -214,10 +246,11 @@
     {/each}
   </main>
   <div class="right">
-    <GuideDrawer module={active} space={guideSpace}>
+    <GuideDrawer module={active} space={guideSpace} registry={guidePanels} {level} ontry={tryDevelop}>
       <SidePanel
         side="right"
-        registry={panelRegistry}
+        registry={panelRegistry ?? (develop ? guidePanels : undefined)}
+        panelProps={develop}
         module={active}
         {level}
         label={t("common.shell.region.right")}

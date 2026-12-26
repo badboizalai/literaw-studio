@@ -119,7 +119,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** guided tự dẫn: ảnh hằng ⇒ B = ℓ; bước 6 EV ⇒ a ≥ 0,95 tại biên; tile 512 vs full (ΔE00 mean ≤ 0,02, max ≤ 0,2 — TC-INT-PIPE-009); exposure-only ⇒ B' = B + Δ (≤ 1e-5); slider tone đổi ⇒ lưới hệ số cache hit
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #463)
 
 ## T-P05-12 — N08 guided GPU (`luma`, `box_h/v`, `guided_coef`, `tone_apply`) + parity + halo golden
 - **Refs:** REQ-P05-15, -20, AC-P05-08, AC-P05-14, IMP-GPU-009

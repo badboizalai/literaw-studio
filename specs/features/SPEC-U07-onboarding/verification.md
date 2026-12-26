@@ -24,7 +24,7 @@ date:
 | AC-U07-11 | REQ-U07-15, -16, -24 | TC-E2E-020, TC-E2E-ONB-005, TC-UNIT-ONB-008 | Chưa chạy | |
 | AC-U07-12 | REQ-U07-17 | TC-UNIT-ONB-008, TC-E2E-016 | Chưa chạy | |
 | AC-U07-13 | REQ-U07-18 | TC-E2E-ONB-006, TC-E2E-014 | Chưa chạy | |
-| AC-U07-14 | REQ-U07-19, -20 | TC-UNIT-ONB-009 | Chưa chạy | |
+| AC-U07-14 | REQ-U07-19, -20 | TC-UNIT-ONB-009 | Một phần (unit; kích hoạt thật ở T-U07-08) | TC-UNIT-ONB-009 (`coach.test.ts`): đồng hồ giả, giãn cách 120 s, hàng chờ 1, chờ khi kéo/tour/dialog, "Đã hiểu" và "Tắt gợi ý", component không modal đóng bằng `Esc`, axe-core 0 lỗi. |
 | AC-U07-15 | REQ-U07-21, -22 | TC-E2E-ONB-007, TC-E2E-021, TC-UNIT-ONB-010 | Đạt (unit) | TC-UNIT-ONB-010 (`wizard.test.ts`): axe-core 0 lỗi serious/critical, bẫy focus modal, ẩn nút tour khi `samples_list` rỗng; `i18n-check` 0 lỗi, `eslint` sạch. |
 | AC-U07-16 | REQ-U07-23 | TC-E2E-016, TC-E2E-ONB-008 | Chưa chạy | |
 | AC-U07-17 | REQ-U07-24, -25 | TC-UNIT-ONB-011, TC-PERF-ONB-002 | Một phần (PERF chưa chạy) | `cargo test -p literaw-app --test onboarding`: TC-UNIT-ONB-011 pass; `vite build` tách riêng chunk `SetupWizard` (16.10 kB / 5.74 kB gzip) và `QuickSetupBanner` (0.77 kB / 0.42 kB gzip), bundle chính không chứa mã wizard. |

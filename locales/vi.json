@@ -2391,6 +2391,16 @@
       "example_pause": "Dừng ví dụ"
     },
     "guide": {
+      "try_action": "Dùng thử {tool}",
+      "try_needs_image": "Mở một ảnh để dùng thử.",
+      "try_needs_basic": "Chuyển sang chế độ Cơ bản để dùng thử.",
+      "try_needs_advanced": "Chuyển sang chế độ Nâng cao để dùng thử.",
+      "try": {
+        "label": "Dùng thử",
+        "tooltip_short": "Chuyển tới công cụ được mô tả.",
+        "tooltip_long": "Mở mô-đun Chỉnh sửa, cuộn tới công cụ và đặt tiêu điểm để bạn có thể thao tác bằng bàn phím.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
       "title": "Sổ hướng dẫn",
       "search_placeholder": "Tìm trong hướng dẫn...",
       "no_results": "Không tìm thấy nội dung phù hợp.",
@@ -2494,6 +2504,18 @@
         "label": "Bỏ qua thiết lập",
         "tooltip_short": "Đóng trình thiết lập và dùng giá trị mặc định cho các bước còn lại.",
         "tooltip_long": "Giữ lại các bước bạn đã xác nhận, áp mặc định cho phần còn lại rồi mở thẳng Thư viện ảnh. Khi nào dùng: Khi bạn muốn vào chỉnh ảnh ngay. Giá trị thường dùng: Nhấn Esc hoặc bấm nút này. Lưu ý: Có thể chạy lại thiết lập bất cứ lúc nào từ menu Trợ giúp.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "coach_got_it": {
+        "label": "Đã hiểu",
+        "tooltip_short": "Đóng gợi ý này và không hiện lại.",
+        "tooltip_long": "Đánh dấu gợi ý này là đã xem rồi đóng nó. Khi nào dùng: Khi bạn đã nắm được mẹo đang hiển thị. Giá trị thường dùng: Bấm nút này hoặc nhấn Esc. Lưu ý: Có thể bật lại mọi gợi ý từ menu Trợ giúp.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "coach_disable": {
+        "label": "Tắt gợi ý",
+        "tooltip_short": "Tắt toàn bộ gợi ý nhỏ trong ứng dụng.",
+        "tooltip_long": "Ngừng hiện mọi gợi ý nhỏ khi bạn làm việc. Khi nào dùng: Khi bạn đã quen ứng dụng và không cần nhắc nữa. Giá trị thường dùng: Chỉ bấm nếu gợi ý làm bạn mất tập trung. Lưu ý: Có thể bật lại từ menu Trợ giúp.",
         "guide_anchor": "01-bat-dau-nhanh#cai-dat"
       }
     },
@@ -2776,6 +2798,15 @@
     "history": {
       "preset_apply": "Áp preset {preset_id} ({amount}%)",
       "preset_amount": "Mức độ preset {preset_id} ({amount}%)"
+    },
+    "coach": {
+      "cm01": "Đây là 3 chế độ. Bắt đầu với Một chạm.",
+      "cm02": "Nhấp đúp vào thanh để đặt lại.",
+      "cm03": "Giữ \\ để so sánh với ảnh gốc.",
+      "cm04": "Chọn mức Tự nhiên để da vẫn có kết cấu.",
+      "cm05": "Thử Chọn chủ thể (AI) — một chạm.",
+      "cm06": "Chọn preset Web hoặc In.",
+      "cm07": "Mẹo: giữ Shift trên bất kỳ thanh nào để xem giải thích chi tiết."
     }
   }
 }
