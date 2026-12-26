@@ -95,8 +95,14 @@ export function bootOnboarding(options: BootOnboardingOptions = {}): OnboardingC
       }
     },
     async openWizard() {
-      if (!state) return;
       openedPathsEarly = false;
+      try {
+        // Hints may have been reset since boot; the wizard must not write a stale copy back.
+        state = await getState();
+      } catch (error) {
+        console.warn("onboarding: failed to load state", error);
+        return;
+      }
       Wizard ??= (await loadWizard()).default;
       mode = "wizard";
       notify();
