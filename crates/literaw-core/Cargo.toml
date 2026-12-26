@@ -76,3 +76,7 @@ harness = false
 [[bench]]
 name = "demosaic_cpu"
 harness = false
+
+[[bench]]
+name = "seg_sky"
+harness = false
