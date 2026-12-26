@@ -1,11 +1,13 @@
-//! N10 CPU reference for texture and clarity (SPEC-P05 T-P05-16).
+//! N10 CPU reference for dehaze, clarity, and texture (SPEC-P05 T-P05-16, T-P05-17).
 
 use std::sync::Arc;
 
 use literaw_color::oklab::OklabWork;
 use rayon::prelude::*;
 
-use super::{PRESENCE_CONSTS_V1, PresenceResolved, SKIN_BAND_V1, clarity, texture};
+use super::{
+    DehazeCache, PRESENCE_CONSTS_V1, PresenceResolved, SKIN_BAND_V1, clarity, dehaze, texture,
+};
 use crate::graph::cache::{CacheEntry, CachePayload};
 use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
 use crate::graph::registry::NodeId;
@@ -14,15 +16,32 @@ use crate::ops::{pyramid::Plane, skin::weight_oklch};
 use crate::params::DevelopParams;
 
 /// Full-frame CPU executor for N10. The caller supplies the original image's long edge
-/// before pyramid downsampling. Clarity and texture read their neighborhoods from the frame.
+/// before pyramid downsampling. Dehaze, clarity, and texture read their neighborhoods from the frame.
 pub struct PresenceNode {
     long_edge_l0: u32,
+    dehaze_cache: Arc<DehazeCache>,
 }
 
 impl PresenceNode {
     #[must_use]
     pub fn new(long_edge_l0: u32) -> Self {
-        Self { long_edge_l0 }
+        Self {
+            long_edge_l0,
+            dehaze_cache: Arc::new(DehazeCache::default()),
+        }
+    }
+
+    #[must_use]
+    pub fn with_dehaze_cache(long_edge_l0: u32, dehaze_cache: Arc<DehazeCache>) -> Self {
+        Self {
+            long_edge_l0,
+            dehaze_cache,
+        }
+    }
+
+    #[must_use]
+    pub fn dehaze_cache(&self) -> &Arc<DehazeCache> {
+        &self.dehaze_cache
     }
 }
 
@@ -36,6 +55,7 @@ impl NodeExec for PresenceNode {
     }
 
     #[allow(clippy::cast_possible_truncation)] // the skin-band implementation takes f32
+    #[allow(clippy::too_many_lines)]
     fn run_cpu(&self, p: &DevelopParams, input: NodeInput<'_>) -> Result<CacheEntry, ExecError> {
         let [entry] = input.inputs else {
             return Err(ExecError::Other("N10 needs exactly one input".into()));
@@ -60,9 +80,6 @@ impl NodeExec for PresenceNode {
         };
         let k = &PRESENCE_CONSTS_V1;
         let presence = PresenceResolved::from_params(&p.presence, k);
-        if presence.dehaze != 0.0 {
-            return Err(ExecError::Other("N10 CPU dehaze is unavailable".into()));
-        }
         if presence.is_identity() || src.is_empty() {
             return Ok(output(Arc::clone(src)));
         }
@@ -79,10 +96,40 @@ impl NodeExec for PresenceNode {
         check_cancel()?;
 
         let long_edge_px = f64::from(self.long_edge_l0) / 2.0_f64.powi(i32::from(input.level));
+
+        // Order (plan §5): dehaze (linear RGB) → clarity (ℓ) → texture (ℓ).
+        let dehazed: Option<Vec<f32>> = if presence.dehaze == 0.0 {
+            None
+        } else {
+            let input_hash = *blake3::hash(bytemuck::cast_slice(src)).as_bytes();
+            let rho_px = dehaze::patch_radius_px(long_edge_px, k);
+            let r_refine_px = dehaze::refine_radius_px(long_edge_px, k);
+            let key = dehaze::dehaze_cache_key(&input_hash, input.level, rho_px, r_refine_px);
+            let prepared = self.dehaze_cache.get_or_build(key, || {
+                dehaze::prepare_dehaze(src, width, height, long_edge_px, input.level, k)
+            });
+            check_cancel()?;
+            Some(dehaze::apply_dehaze(
+                src,
+                width,
+                height,
+                presence.dehaze,
+                &prepared,
+                k,
+            ))
+        };
+
+        if presence.k_clar == 0.0 && presence.k_tex == 0.0 {
+            check_cancel()?;
+            let rgb = dehazed.map_or_else(|| Arc::clone(src), Arc::from);
+            return Ok(output(rgb));
+        }
+
+        let base_rgb: &[f32] = dehazed.as_deref().unwrap_or(src);
         let mut ell = Plane {
             w: width,
             h: height,
-            data: src
+            data: base_rgb
                 .par_chunks_exact(3)
                 .map(|px| log_lum(finite_rgb(px)))
                 .collect(),
@@ -128,9 +175,9 @@ impl NodeExec for PresenceNode {
         }
 
         check_cancel()?;
-        let mut out = vec![0.0; src.len()];
+        let mut out = vec![0.0; base_rgb.len()];
         out.par_chunks_exact_mut(3)
-            .zip(src.par_chunks_exact(3))
+            .zip(base_rgb.par_chunks_exact(3))
             .zip(&ell.data)
             .for_each(|((dst, px), &adjusted)| {
                 let rgb = finite_rgb(px);
