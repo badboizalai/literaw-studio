@@ -2090,7 +2090,7 @@
       "invalid_arg": "Invalid value for {path}.",
       "not_found": "File not found. It may have been moved or deleted.",
       "permission": "No permission to write to this folder.",
-      "decode_unsupported_camera": "This camera format is not supported yet.",
+      "decode_unsupported_camera": "The RAW format{make, select, unknown {} other { from {make} {model}}} is not supported yet. Try converting the file to DNG and opening it again.",
       "decode_corrupt": "Could not read this RAW file. Update the app or convert to DNG.",
       "decode_limit": "Image exceeds the maximum supported size.",
       "gpu_unavailable": "No compatible GPU found. Falling back to CPU.",

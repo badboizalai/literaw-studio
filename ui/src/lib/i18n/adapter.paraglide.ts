@@ -14,7 +14,12 @@ export function createAdapter(m: object, gaps: Record<string, string[]>): I18nAd
   return {
     lookup(locale, key) {
       if (!Object.hasOwn(m, key) || absent.get(locale)?.has(key)) return undefined;
-      return (params) => (m as Record<string, Message>)[key](params, { locale });
+      const message = (m as Record<string, Message>)[key];
+      if (key === "common.error.decode_unsupported_camera") {
+        // NotRaw shares this key and may provide no camera metadata.
+        return (params) => message(params?.make && params.model ? params : { make: "unknown" }, { locale });
+      }
+      return (params) => message(params, { locale });
     },
   };
 }

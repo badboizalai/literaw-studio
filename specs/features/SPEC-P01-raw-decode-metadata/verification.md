@@ -25,7 +25,7 @@ date:
 | AC-P01-14 | REQ-P01-01 | TC-PERF-RAW-001 | Pass một phần (T-P01-17: Criterion bench `decode` chạy xanh trên DNG tổng hợp; bộ tệp 24MP/26MP/61MP thật trên Tier B còn chờ) | `cargo bench -p literaw-raw --bench decode -- --test` → 2/2 Success |
 | AC-P01-15 | REQ-P01-17 | TC-UNIT-RAW-009 | Pass (T-P01-17: span `decode{format, ms, mp}` mức DEBUG khi decode DNG có đường dẫn tiếng Việt + Artist + Serial; không rò rỉ PII) | `cargo test -p literaw-raw --test decode_span` → 1 passed |
 | AC-P01-17 | REQ-P01-21 | TC-UNIT-RAW-016 | Chưa chạy | |
-| AC-P01-16 | REQ-P01-20 | TC-INT-RAW-007, TC-INT-RAW-011 | Chưa chạy | |
+| AC-P01-16 | REQ-P01-20 | TC-INT-RAW-007, TC-INT-RAW-011 | Một phần (T-P01-19: bảng LibRaw ghim ghi giới hạn NEF HE/HE*; thông báo vi/en có make, model và gợi ý DNG. Còn chờ mẫu NEF/P01-core và kiểm tra mở ảnh trong UI.) | `node --test tools/camera-matrix/generate.test.mjs` → 2 pass; `node tools/camera-matrix/generate.mjs --check` → bảng cập nhật; `pnpm test` → 661 test UI đạt, gồm thông báo vi/en có và thiếu metadata |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-RAW-005…016 (005 CFA P, 006 limits E, 007 cancel E, 008 fast_hash P, 009 span redaction E, 010–013 fuzz F, 014 sniff E, 015 cblack/DNG E, 016 meta↔schema S), TC-PERF-RAW-001…004.
 
@@ -48,7 +48,9 @@ date:
 - Báo cáo A/B rawler: link `ab-report.json` (chưa có trên tệp thật). Tạo: `cargo run -p literaw-raw --features rawler --example ab-report -- ab-report.json <tệp|thư mục>...`
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] Key lỗi `common.error.decode_*` vi/en  - [ ] (nếu có) `common.error.decode_not_raw`  - [ ] guide `12-cau-hoi-thuong-gap#may-anh-khong-ho-tro` + bảng máy ảnh  - [ ] Không áp dụng tooltip/A11y (không có control UI)
+- [x] Thông báo `common.error.decode_unsupported_camera` vi/en có tên máy ảnh và gợi ý DNG. T-P01-19 dùng mã lỗi hiện hành của F04.
+- [x] [FAQ](../../../docs/09-user-guide/12-cau-hoi-thuong-gap.md#may-anh-khong-ho-tro) và [bảng máy ảnh](../../../docs/09-user-guide/may-anh-ho-tro.md).
+- [x] Không áp dụng tooltip/A11y vì tác vụ không thêm control UI.
 
 ## 5. Hiến chương
 - [ ] Điều 1.1 (chỉ-đọc), 1.4 (log không PII), 8 (LibRaw DLL, rawler không ship), 12.1 (fuzz, không crash)

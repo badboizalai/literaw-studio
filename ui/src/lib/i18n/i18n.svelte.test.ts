@@ -70,6 +70,19 @@ describe("i18n facade", () => {
     expect(available().map((l) => l.id)).toEqual(Object.keys(meta));
   });
 
+  // TC-INT-RAW-011
+  it("renders unsupported RAW guidance with or without camera metadata", async () => {
+    const key = "common.error.decode_unsupported_camera";
+    for (const id of ["vi", "en"]) {
+      await setLocale(id);
+      expect(t(key, { make: "Nikon", model: "Z 8" })).toMatch(/Nikon Z 8.*DNG/);
+      for (const params of [undefined, { detected: "Jpeg" }, { make: "", model: "" }]) {
+        expect(t(key, params)).toContain("DNG");
+        expect(t(key, params)).not.toMatch(/undefined|null|  /);
+      }
+    }
+  });
+
   // TC-UNIT-I18N-007
   it("falls back to en in prod, marks the key in dev, warns once", () => {
     const only = (l: string, key: string) => (l === "en" && key === "a.b" ? () => "from en" : undefined);
