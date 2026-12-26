@@ -597,3 +597,21 @@ fn newer_schema_version_99_is_readonly_and_untouched() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// TC-UNIT-SKIN-071: legacy R03 layers without face binding or params survive migration and save.
+#[test]
+fn legacy_r03_layers_round_trip_through_migration() {
+    let layers = json!([
+        { "id": "r1", "type": "skin_even" },
+        { "id": "r2", "type": "skin_redness", "params": { "amount": 20 } },
+        { "id": "r3", "type": "skin_tone", "params": { "preset": "cream", "amount": 40 }, "x_keep": 1 }
+    ]);
+    let mut v2 = value(V3_MINIMAL);
+    v2["schema_version"] = json!(2);
+    v2["retouch"] = json!({ "layers": layers });
+    let v3 = migrate_v2_to_v3(v2).unwrap();
+    assert_eq!(v3["retouch"]["layers"], layers);
+    assert_valid_v3(&v3);
+    let saved = SidecarDoc::from_value(v3).unwrap().to_value().unwrap();
+    assert_eq!(saved["retouch"]["layers"], layers);
+}

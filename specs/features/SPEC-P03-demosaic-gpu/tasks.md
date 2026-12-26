@@ -99,7 +99,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-DEMOS-002, TC-UNIT-DEMOS-004 (chuỗi algo qua span), TC-UNIT-DEMOS-005 (hủy ≤ 1 pass, VRAM về pool, OOM 1024→512→256→Oom), TC-UNIT-DEMOS-006, TC-INT-PIPE-015
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done (PR #264) — đường CPU; còn mở (`verification.md` AC-P03-08/-11): executor GPU của N04, VRAM pool, nối key ext vào `CpuExecutor`
+- **Trạng thái:** Done (PR #264) — đường CPU; còn mở (`verification.md` AC-P03-08/-11): executor GPU của N04, VRAM pool, nối key ext vào `CpuExecutor`; test span ổn định khi chạy song song (PR #529)
 
 ## T-P03-09b — Nối M1/M3 vào `DemosaicNode` (X-Trans) + test chuỗi auto X-Trans
 - **Refs:** REQ-P03-08, AC-P03-08
