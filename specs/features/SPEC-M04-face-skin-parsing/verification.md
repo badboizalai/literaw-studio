@@ -37,7 +37,8 @@ date:
 | (unit) | 03, 07 | TC-UNIT-PARSE-005 | Đạt | T-M04-04, `crates/literaw-ai/tests/parsing_polygon.rs`: diện tích hình chuẩn (hình chữ nhật/thoi/tam giác/tròn) ±0,5%, CW = CCW; AA đơn điệu theo khoảng cách; bất biến tỉ lệ 2 độ phân giải IoU ≥ 0,99; plane cục bộ chặn `IOD_local ≤ 256` và round-trip affine; `iris ∩ eye`, `protect`, dẫn xuất `SkinAll`/`Sclera*` |
 | (unit) | 09, 10 | TC-UNIT-PARSE-006 | Đạt | T-M04-05, `crates/literaw-core/tests/parsing_classic.rs`: khôi phục Gauss tổng hợp biết trước (μ, Σ) kèm loại 10% hai đầu; Monk 1–10 tổng hợp recall ≥ 0,95 và FPR < 0,02; không ngưỡng màu cố định ngoài nhánh YCbCr; neon cast (`det Σ > 2,5e-7`) → `low_confidence`; YCbCr dự phòng chỉ khi `< 200` mẫu (`conf ≤ 0,5`, giới hạn bbox mặt); cấp Reduced `Segmenter × classic` |
 | (unit) | 04, 08, 11 | TC-UNIT-PARSE-007 | Đạt | T-M04-06, `crates/literaw-core/tests/parsing_compose.rs`: proptest + `MaskSet` `face_skin ≤ 1 − protect` từng pixel (f32 và R8 u8); `teeth < 5%` `mouth_inner` → rỗng, loại lưỡi/lợi đỏ và khoang miệng tối, không vượt `mouth_inner`; `confidence` giảm theo cờ M03 (`0,7` cho `occluded_partial|cut_by_frame|low_light`, `0,5` cho `profile`) và biên bất định `u`; Voronoi trọng số `face_owner`; dải `neck` Q10 thẳng và xoay `roll` (chờ Imaging duyệt overlay). |
-| (unit/e2e) | — | TC-UNIT-PARSE-008, TC-E2E-PARSE-001 | … | … |
+| (unit) | 14, 15 | TC-UNIT-PARSE-008 | Đạt | T-M04-12, `cargo test --offline -p literaw-eval --test parse_metrics` (5 ca tổng hợp). Kiểm IoU 1/3, soft-IoU 382/511, leakage 1/2, Boundary-F tóc 2/3 tại mask res và 1 tại full-res; polygon/brush CVAT và Label Studio; CI95 bootstrap theo người, nhóm dưới 30, chênh 6,67 điểm % chặn gate và chênh 4 điểm % chỉ vượt mục tiêu thiết kế. Kiểm JSON/Markdown tổng hợp. Số liệu trên bộ eval thực thuộc T-M04-14/15. |
+| (e2e) | — | TC-E2E-PARSE-001 | … | … |
 
 ## 2. Hiệu năng (p95, ms; `A03` không gồm M03)
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |

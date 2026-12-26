@@ -1,4 +1,6 @@
-//! `literaw-eval face`: chấm dự đoán khuôn mặt so với nhãn, chạy hoàn toàn offline.
+//! `literaw-eval`: chấm dự đoán so với nhãn, chạy hoàn toàn offline.
+
+mod parse;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -16,6 +18,9 @@ fn run(args: &[String]) -> Result<ExitCode> {
     let [cmd, rest @ ..] = args else {
         return Err(usage());
     };
+    if cmd == "parse" {
+        return parse::run(rest);
+    }
     if cmd != "face" || rest.len() % 2 != 0 {
         return Err(usage());
     }

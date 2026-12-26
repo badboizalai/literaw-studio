@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-batch-sync"
+description = "Enables the batch_sync command without any pre-configured scope."
+commands.allow = ["batch_sync"]
+
+[[permission]]
+identifier = "deny-batch-sync"
+description = "Denies the batch_sync command without any pre-configured scope."
+commands.deny = ["batch_sync"]
