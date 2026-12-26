@@ -364,3 +364,139 @@ fn tiff_over_4_gb_is_refused() {
     })
     .unwrap();
 }
+
+fn write_color_patch<E: Encoder>(
+    dir: &Path,
+    settings: &ExportSettings,
+    icc: &[u8],
+    pixels: [u8; 6],
+) -> Vec<u8> {
+    let mut enc =
+        E::new_temp(dir, "patch.img", settings, icc, &EncodedMetadata::default()).unwrap();
+    enc.begin(RowInfo {
+        width: 1,
+        height: 1,
+        channels: 3,
+        bits: 16,
+    })
+    .unwrap();
+    enc.push_band(0, 1, &pixels).unwrap();
+    enc.finish().unwrap();
+    fs::read(enc.commit(true).unwrap()).unwrap()
+}
+
+// TC-INT-PIPE-018
+#[test]
+fn prophoto_tiff_and_p3_png_export_with_target_profiles() {
+    use literaw_color::cat::bradford_xy;
+    use literaw_color::oklab::OklabWork;
+    use literaw_color::primaries::{DISPLAY_P3, PROPHOTO, REC2020, SRGB, mat_mul, mat_vec};
+    use literaw_color::transfer::Transfer;
+    use literaw_core::nodes::output::{BitDepth, OutputTarget, OutputTransform};
+    use literaw_core::nodes::rgb_input::{RgbEncoding, RgbSource, rgb_to_working};
+
+    let dir = TempDir::new("rgb-color");
+    let tiff = tiff_settings(16, "lzw", true);
+    let png = png_settings(16, true);
+    // Project-generated matrix/TRC profile with the ProPhoto toe and gamma.
+    let prophoto = include_bytes!("fixtures/prophoto-synthetic.icc");
+    let p3 = icc_bytes_for(TargetKind::DisplayP3).unwrap();
+    let srgb = icc_bytes_for(TargetKind::Srgb).unwrap();
+    // The ProPhoto codes encode linear sRGB [0.55, 0.12, -0.01], exercising gamut mapping.
+    let tiff_file = write_color_patch::<TiffEncoder>(
+        &dir.0,
+        &tiff,
+        prophoto,
+        pack_rgb16([35_357, 23_564, 6_296]),
+    );
+    let png_file =
+        write_color_patch::<PngEncoder>(&dir.0, &png, &p3, pack_rgb16([44_564, 28_180, 23_593]));
+
+    let read_tiff = |file: &[u8]| {
+        let mut reader = Decoder::new(Cursor::new(file)).unwrap();
+        let icc = reader
+            .get_tag_u8_vec(Tag::from_u16_exhaustive(ICC_TAG))
+            .unwrap();
+        let DecodingResult::U16(px) = reader.read_image().unwrap() else {
+            panic!("expected 16-bit TIFF");
+        };
+        (icc, <[u16; 3]>::try_from(px).unwrap())
+    };
+    let read_png = |file: &[u8]| {
+        let mut reader = png::Decoder::new(Cursor::new(file)).read_info().unwrap();
+        let mut px = [0; 6];
+        reader.next_frame(&mut px).unwrap();
+        let icc = reader.info().icc_profile.as_deref().unwrap().to_vec();
+        (
+            icc,
+            [0, 2, 4].map(|i| u16::from_be_bytes([px[i], px[i + 1]])),
+        )
+    };
+    let normalize = |px: [u16; 3]| px.map(|v| f32::from(v) / 65535.0);
+    let ok = OklabWork::new().unwrap();
+    let hue = |px, primaries: literaw_color::primaries::Primaries, transfer: Transfer| {
+        let linear = normalize(px).map(|v| transfer.decode(f64::from(v)));
+        let to_d65 = mat_mul(
+            &bradford_xy(primaries.white, REC2020.white).unwrap(),
+            &primaries.rgb_to_xyz().unwrap(),
+        );
+        let to_work = mat_mul(&REC2020.xyz_to_rgb().unwrap(), &to_d65);
+        ok.lch_from_work(mat_vec(&to_work, linear))[2].to_degrees()
+    };
+    for ((icc, samples), source, transfer) in [
+        (read_tiff(&tiff_file), PROPHOTO, Transfer::ProPhoto),
+        (read_png(&png_file), DISPLAY_P3, Transfer::Srgb),
+    ] {
+        let decoded = [normalize(samples)];
+        let work = rgb_to_working(&decoded, RgbSource::Icc(&icc)).unwrap()[0];
+        if source == PROPHOTO {
+            let analytic =
+                rgb_to_working(&decoded, RgbSource::Standard(RgbEncoding::ProPhoto)).unwrap()[0];
+            for (analytic, icc) in analytic.into_iter().zip(work) {
+                assert!((analytic - icc).abs() < 0.0002);
+            }
+        }
+        let expected = hue(samples, source, transfer);
+        for (kind, target, profile) in [
+            (TargetKind::Srgb, SRGB, &srgb),
+            (TargetKind::DisplayP3, DISPLAY_P3, &p3),
+        ] {
+            let output = OutputTransform::new(
+                OutputTarget {
+                    kind,
+                    icc_hash: None,
+                    bits: BitDepth::U16,
+                    dither: false,
+                },
+                None,
+            )
+            .unwrap();
+            #[allow(clippy::cast_sign_loss)]
+            let encoded = output.quantize(output.encode(work), 0, 0).map(|v| v as u16);
+            let bytes = pack_rgb16(encoded);
+            let (embedded, exported) = if kind == TargetKind::Srgb {
+                read_tiff(&write_color_patch::<TiffEncoder>(
+                    &dir.0, &tiff, profile, bytes,
+                ))
+            } else {
+                read_png(&write_color_patch::<PngEncoder>(
+                    &dir.0, &png, profile, bytes,
+                ))
+            };
+            assert_eq!(&embedded, profile);
+            let shift = ((hue(exported, target, Transfer::Srgb) - expected + 180.0)
+                .rem_euclid(360.0)
+                - 180.0)
+                .abs();
+            assert!(shift <= 1.0, "{kind:?}: skin hue shift {shift}°");
+            eprintln!("{kind:?}: embedded ICC matches; skin hue shift {shift:.6}°");
+        }
+    }
+}
+
+fn pack_rgb16([r, g, b]: [u16; 3]) -> [u8; 6] {
+    let [r0, r1] = r.to_le_bytes();
+    let [g0, g1] = g.to_le_bytes();
+    let [b0, b1] = b.to_le_bytes();
+    [r0, r1, g0, g1, b0, b1]
+}

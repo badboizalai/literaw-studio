@@ -4,9 +4,9 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
 use moxcms::{
-    BarycentricWeightScale, ColorDateTime, ColorProfile, DataColorSpace, InterpolationMethod,
-    Layout, LocalizableString, Matrix3d, ProfileClass, ProfileText, RenderingIntent, ToneReprCurve,
-    TransformOptions, Xyzd,
+    BarycentricWeightScale, CicpProfile, ColorDateTime, ColorProfile, DataColorSpace,
+    InterpolationMethod, Layout, LocalizableString, Matrix3d, MatrixCoefficients, ProfileClass,
+    ProfileText, RenderingIntent, ToneReprCurve, TransformOptions, Xyzd,
 };
 
 use crate::ColorError;
@@ -83,6 +83,70 @@ pub fn icc_bytes_for(kind: TargetKind) -> Result<Vec<u8>, ColorError> {
         .map_err(|_| ColorError::IccInvalid("encode failed"))
 }
 
+/// Convert normalized, decoded RGB samples to display-linear Rec.2020 with
+/// relative colorimetry and no black-point compensation. An embedded ICC
+/// takes precedence over CICP primaries and transfer. The decoder handles
+/// the CICP range and YCbCr matrix before passing RGB here.
+pub fn decode_rgb(
+    samples: &[[f32; 3]],
+    icc: Option<&[u8]>,
+    cicp: Option<[u8; 2]>,
+) -> Result<Vec<[f32; 3]>, ColorError> {
+    let source = if let Some(bytes) = icc {
+        ColorProfile::new_from_slice(bytes)
+            .map_err(|_| ColorError::IccInvalid("unreadable profile"))?
+    } else if let Some([primaries, transfer]) = cicp {
+        let invalid = ColorError::IccInvalid("unsupported CICP");
+        let profile = ColorProfile::new_from_cicp(CicpProfile {
+            color_primaries: (if primaries == 2 { 1 } else { primaries })
+                .try_into()
+                .map_err(|_| invalid)?,
+            transfer_characteristics: (if transfer == 2 { 13 } else { transfer })
+                .try_into()
+                .map_err(|_| invalid)?,
+            matrix_coefficients: MatrixCoefficients::Identity,
+            full_range: true,
+        });
+        if profile.red_trc.is_none() {
+            return Err(invalid);
+        }
+        profile
+    } else {
+        ColorProfile::new_srgb()
+    };
+    if source.color_space != DataColorSpace::Rgb {
+        return Err(ColorError::IccInvalid("not an RGB profile"));
+    }
+    let destination = matrix_profile(REC2020, vec![1.0], "LiteRAW Rec.2020 Linear")?;
+    let transform = source
+        .create_transform_f32(
+            Layout::Rgb,
+            &destination,
+            Layout::Rgb,
+            relative_colorimetric(),
+        )
+        .map_err(|_| ColorError::IccInvalid("unsupported profile"))?;
+    let mut linear = vec![[0.0; 3]; samples.len()];
+    transform
+        .transform(samples.as_flattened(), linear.as_flattened_mut())
+        .map_err(|_| ColorError::IccInvalid("transform failed"))?;
+    if linear.iter().flatten().any(|v| !v.is_finite()) {
+        return Err(ColorError::IccInvalid("non-finite output"));
+    }
+    Ok(linear)
+}
+
+fn relative_colorimetric() -> TransformOptions {
+    // moxcms applies no black-point compensation.
+    TransformOptions {
+        rendering_intent: RenderingIntent::RelativeColorimetric,
+        allow_use_cicp_transfer: false,
+        prefer_fixed_point: false,
+        interpolation_method: InterpolationMethod::Tetrahedral,
+        barycentric_weight_scale: BarycentricWeightScale::High,
+    }
+}
+
 /// Linear Rec.2020 → `dst_icc`, sampled on a lattice encoded with the sRGB TRC.
 fn bake(dst_icc: &[u8]) -> Result<Lut3d, ColorError> {
     let src = matrix_profile(REC2020, vec![1.0], "LiteRAW Rec.2020 Linear")?;
@@ -91,16 +155,8 @@ fn bake(dst_icc: &[u8]) -> Result<Lut3d, ColorError> {
     if dst.color_space != DataColorSpace::Rgb {
         return Err(ColorError::IccInvalid("not an RGB profile"));
     }
-    // Relative colorimetric; moxcms applies no black-point compensation.
-    let options = TransformOptions {
-        rendering_intent: RenderingIntent::RelativeColorimetric,
-        allow_use_cicp_transfer: false,
-        prefer_fixed_point: false,
-        interpolation_method: InterpolationMethod::Tetrahedral,
-        barycentric_weight_scale: BarycentricWeightScale::High,
-    };
     let transform = src
-        .create_transform_f32(Layout::Rgb, &dst, Layout::Rgb, options)
+        .create_transform_f32(Layout::Rgb, &dst, Layout::Rgb, relative_colorimetric())
         .map_err(|_| ColorError::IccInvalid("unsupported profile"))?;
 
     let axis: Vec<f32> = (0..LUT_SIZE)
