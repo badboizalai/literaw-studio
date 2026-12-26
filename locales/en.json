@@ -2141,11 +2141,7 @@
       "no_lens_profile": "No profile for this lens."
     },
     "settings": {
-      "gpu": {
-        "blocked": {
-          "software": "Software renderer, cannot be selected."
-        }
-      },
+      "gpu": "Use GPU",
       "title": "Settings",
       "language": {
         "title": "Language",
@@ -2242,7 +2238,6 @@
         "threads_auto": "0 = automatic based on system CPU threads.",
         "low_ram_limit": "Systems with under 12 GB RAM are effectively limited to 1 open photo at a time."
       },
-      "gpu": "Use GPU",
       "telemetry": "Send anonymous usage data",
       "crash_report": "Send crash reports",
       "cache": "Cache",
@@ -2425,6 +2420,20 @@
         "tooltip_short": "Close the guide drawer.",
         "tooltip_long": "Close the drawer and return focus to where you opened it. You can also press Esc inside the drawer.",
         "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "apply_recipe": {
+        "label": "Apply",
+        "tooltip_short": "Set the recipe values on the open photo.",
+        "tooltip_long": "Sets every value of the recipe in one history step. It is a starting point; press Ctrl+Z to undo.",
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
+      },
+      "recipe_title": "Recipe: {name}",
+      "recipe_applied": "Applied recipe {name}.",
+      "recipe_needs_image": "Open a photo to apply the recipe.",
+      "recipe_invalid": "This recipe cannot be used on this photo.",
+      "recipe": {
+        "cream_bright": "Bright cream tone",
+        "portrait_soft_bright": "Soft bright portrait"
       }
     },
     "onboarding": {

@@ -1,0 +1,11 @@
+{
+  "id": "cream_bright",
+  "nameKey": "common.guide.recipe.cream_bright",
+  "sourceKinds": ["raw", "rgb"],
+  "patch": {
+    "exposure": { "ev": 0.3 },
+    "tone": { "contrast": -20, "highlights": -40, "shadows": 25, "whites": -10, "blacks": 20 },
+    "presence": { "clarity": -10 }
+  },
+  "note": "starting_point"
+}

@@ -52,7 +52,10 @@ Work in this order:
 5. Fine-tune **Contrast** last.
 6. Add detail or colour with **Texture, Clarity, Dehaze, Vibrance, and Saturation**. For portraits, try Texture −10 to −20 and Clarity −5 to −15.
 > **Recipe – Bright cream tone:** Exposure +0.3, Contrast −20, Highlights −40, Shadows +25, Whites −10, Blacks +20, Clarity −10.
-> These are starting values based on the Cream Tone preset research.
+> These are starting values based on the Cream Tone preset research. {recipe=cream_bright}
+
+> **Recipe – Soft bright portrait:** Exposure +0.3, Contrast −10, Shadows +25, Clarity −10.
+> These are starting values. {recipe=portrait_soft_bright}
 
 ## Detail and optics {#chi-tiet-quang-hoc}
 - **Texture & Clarity** control fine detail (skin pores, fabric) and midtone local contrast. Enable **Protect skin on Texture** to halve positive Texture/Clarity strength on skin tones; negative smoothing values are unaffected.

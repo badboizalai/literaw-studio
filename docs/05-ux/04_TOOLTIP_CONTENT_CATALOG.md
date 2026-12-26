@@ -661,6 +661,7 @@
 | `common.guide.back` | Quay lại | Mở mục hướng dẫn trước. | Quay về mục trước trong lịch sử đọc. Cũng có thể nhấn Alt+←. | Back | Open the previous guide section. | Return to the previous section in your reading history. You can also press Alt+←. | `00-gioi-thieu#ve-app` |  |  |
 | `common.guide.forward` | Tiến | Mở mục hướng dẫn tiếp theo. | Đi tới mục tiếp theo trong lịch sử đọc. Cũng có thể nhấn Alt+→. | Forward | Open the next guide section. | Go to the next section in your reading history. You can also press Alt+→. | `00-gioi-thieu#ve-app` |  |  |
 | `common.guide.close` | Đóng sổ hướng dẫn | Đóng ngăn hướng dẫn. | Đóng ngăn và trả focus về nơi đã mở. Cũng có thể nhấn Esc trong ngăn. | Close guide | Close the guide drawer. | Close the drawer and return focus to where you opened it. You can also press Esc inside the drawer. | `00-gioi-thieu#ve-app` |  |  |
+| `common.guide.apply_recipe` | Áp dụng | Đặt các thông số của công thức lên ảnh đang mở. | Đặt mọi thông số của công thức trong một bước lịch sử. Đây là điểm xuất phát; nhấn Ctrl+Z để hoàn tác. | Apply | Set the recipe values on the open photo. | Sets every value of the recipe in one history step. It is a starting point; press Ctrl+Z to undo. | `03-chinh-sua-co-ban#tong` |  |  |
 
 ## common.onboarding
 
