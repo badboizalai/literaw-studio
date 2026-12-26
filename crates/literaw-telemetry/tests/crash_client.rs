@@ -52,11 +52,40 @@ fn main() {
         run_victim(&kind, &crash_dir);
     }
 
-    // Test runner role: run TC-INT-LOG-002 (uses global tracing subscriber) then TC-INT-LOG-001.
-    tc_int_log_002_missing_monitor_falls_back_and_warns();
-    tc_int_log_001_four_native_crashes_write_valid_minidumps();
-    println!("crash_client: all T-F06-07 integration tests passed");
+    // Test runner role. `cargo nextest` needs the libtest protocol: `--list` prints `<name>: test`
+    // (nothing for `--ignored`), then each test runs in its own process as `<name> --exact`.
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let has = |flag: &str| args.iter().any(|a| a == flag);
+    if has("--list") {
+        if !has("--ignored") {
+            for (name, _) in TESTS {
+                println!("{name}: test");
+            }
+        }
+        return;
+    }
+    let mut ran = 0;
+    for (name, test) in TESTS {
+        if !has("--exact") || has(name) {
+            test();
+            println!("test {name} ... ok");
+            ran += 1;
+        }
+    }
+    assert!(ran > 0, "no test matches {args:?}");
 }
+
+/// LOG-002 runs first: it installs the global tracing subscriber.
+const TESTS: [(&str, fn()); 2] = [
+    (
+        "tc_int_log_002_missing_monitor_falls_back_and_warns",
+        tc_int_log_002_missing_monitor_falls_back_and_warns,
+    ),
+    (
+        "tc_int_log_001_four_native_crashes_write_valid_minidumps",
+        tc_int_log_001_four_native_crashes_write_valid_minidumps,
+    ),
+];
 
 fn sample_metadata() -> MonitorMetadata {
     MonitorMetadata {
