@@ -27,7 +27,7 @@ use literaw_io::sidecar::SidecarWriter;
 use tauri::{Manager, RunEvent};
 
 use literaw_telemetry::crash::{
-    MonitorMode, parse_monitor_arg, resolve_crash_dir, run_crash_monitor,
+    MonitorMode, attach_crash_handler, parse_monitor_arg, resolve_crash_dir, run_crash_monitor,
 };
 use literaw_telemetry::init::{LogOptions, init_logging, resolve_logs_dir};
 use literaw_telemetry::redact::Redactor;
@@ -52,10 +52,10 @@ fn init_preset_library(
 
 fn main() {
     let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    let crash_dir = resolve_crash_dir(local_app_data.as_deref());
     // Run the crash monitor before logging or Tauri start to keep its RSS minimal (REQ-F06-08).
     match parse_monitor_arg(std::env::args_os().skip(1)) {
         MonitorMode::Monitor(socket) => {
-            let crash_dir = resolve_crash_dir(local_app_data.as_deref());
             std::process::exit(run_crash_monitor(&socket, &crash_dir));
         }
         MonitorMode::MissingSocket => {
@@ -68,19 +68,7 @@ fn main() {
     // Load settings before logging starts so `paths.logs_dir` can configure the log directory
     // (REQ-U09-01, REQ-F06-19).
     let settings_store = load_settings(local_app_data.clone());
-    let configured_logs_dir = settings_store.get().paths.logs_dir.map(PathBuf::from);
-
-    // shortcut: zero salt until per-install salt storage lands.
-    let _log = init_logging(LogOptions {
-        logs_dir: resolve_logs_dir(configured_logs_dir.as_deref(), local_app_data.as_deref()),
-        directive: std::env::var("LITERAW_LOG").ok(),
-        console: cfg!(debug_assertions),
-        clock: Arc::new(SystemClock),
-        redactor: Redactor::new([0; 16], std::env::var("USERNAME").ok()),
-    })
-    .inspect_err(|err| eprintln!("logging disabled: {err}"))
-    .ok();
-    settings_store.log_load_report();
+    let _telemetry = init_telemetry(&settings_store, local_app_data.as_deref(), &crash_dir);
 
     // One writer per process (REQ-P13-13); sessions reach it through Tauri state.
     let writer = Arc::new(SidecarWriter::start());
@@ -162,6 +150,34 @@ fn main() {
             }
         }
     });
+}
+
+fn init_telemetry(
+    settings_store: &SettingsStore,
+    local_app_data: Option<&std::path::Path>,
+    crash_dir: &std::path::Path,
+) -> (
+    Option<literaw_telemetry::init::LogHandle>,
+    Option<literaw_telemetry::crash::CrashGuard>,
+) {
+    let configured_logs_dir = settings_store.get().paths.logs_dir.map(PathBuf::from);
+    // shortcut: zero salt until per-install salt storage lands.
+    let log = init_logging(LogOptions {
+        logs_dir: resolve_logs_dir(configured_logs_dir.as_deref(), local_app_data),
+        directive: std::env::var("LITERAW_LOG").ok(),
+        console: cfg!(debug_assertions),
+        clock: Arc::new(SystemClock),
+        redactor: Redactor::new([0; 16], std::env::var("USERNAME").ok()),
+    })
+    .inspect_err(|err| eprintln!("logging disabled: {err}"))
+    .ok();
+    settings_store.log_load_report();
+    // Spawn out-of-process crash monitor and install crash-handler (falls back in-process on error;
+    // REQ-F06-08, REQ-F06-09).
+    let crash = attach_crash_handler(crash_dir)
+        .inspect_err(|err| tracing::warn!(error = %err, "crash handler disabled"))
+        .ok();
+    (log, crash)
 }
 
 fn load_settings(local_app_data: Option<PathBuf>) -> Arc<SettingsStore> {

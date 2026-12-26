@@ -19,6 +19,10 @@ path = "src/main.rs"
 [build-dependencies]
 tauri-build = { workspace = true }
 
+[features]
+# Test/dev-only crash command (`dev_debug_crash`, SPEC-F06 T-F06-07). Never enabled in release.
+debug-commands = ["dep:literaw-testffi"]
+
 [dependencies]
 tauri = { workspace = true }
 tauri-plugin-dialog = "2"
@@ -35,6 +39,7 @@ literaw-io = { workspace = true }
 literaw-preset = { workspace = true }
 literaw-license = { workspace = true }
 literaw-telemetry = { workspace = true }
+literaw-testffi = { path = "../literaw-testffi", version = "0.1.0", optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -66,6 +71,7 @@ harness = false
 
 [dev-dependencies]
 criterion = "0.8"
+literaw-testffi = { path = "../literaw-testffi", version = "0.1.0" }
 proptest = "1"
 tempfile = "3"
 # Mock runtime to drive commands over real IPC (tests/history_ipc.rs).
