@@ -97,7 +97,7 @@ status: Active
 - **Test trước:** TC-UNIT-ONB-009
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #509)
 
 ## T-U07-09 — Nội dung: rà chuỗi vi/en wizard/tour/coach, tool-leaf 4 trường, anchor guide
 - **Refs:** REQ-U07-22, AC-U07-15
