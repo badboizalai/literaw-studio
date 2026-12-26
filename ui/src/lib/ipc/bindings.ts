@@ -125,6 +125,20 @@ export const commands = {
 	 */
 	curveSample: (curve: Curve_Deserialize, options?: InvokeOptions) => typedError<CurveSamples, IpcError_Serialize>(__TAURI_INVOKE("curve_sample", { curve }, options)),
 	/**
+	 * Builtins, then user `.lrprofile.json`, then imported DCPs.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown session; I/O errors reading the profile folder.
+	 */
+	devListProfiles: (sessionId: string, options?: InvokeOptions) => typedError<ProfileInfo_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("dev_list_profiles", { sessionId }, options)),
+	/**
+	 * Validates the DCP at `path` and copies it into the profile folder.
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG{path:"dcp", reason}` for a bad file; `E_NOT_FOUND`; I/O errors.
+	 */
+	profileImportDcp: (path: string, options?: InvokeOptions) => typedError<ProfileId, IpcError_Serialize>(__TAURI_INVOKE("profile_import_dcp", { path }, options)),
+	/**
 	 * Current params of a session.
 	 * 
 	 * # Errors
@@ -385,6 +399,13 @@ export const commands = {
 	 * As for [`Library::set_meta`].
 	 */
 	libSetLabel: (imageIds: string[], label: ColorLabel | null, options?: InvokeOptions) => typedError<LibUpdated, IpcError_Serialize>(__TAURI_INVOKE("lib_set_label", { imageIds, label }, options)),
+	/**
+	 * Thumbnail cache size, configured limit, and entry count (REQ-U02-09).
+	 * 
+	 * # Errors
+	 * As for [`Library::cache_info`].
+	 */
+	libCacheInfo: (options?: InvokeOptions) => typedError<LibCacheInfo, IpcError_Serialize>(__TAURI_INVOKE("lib_cache_info", undefined, options)),
 	/**
 	 * Returns the current `Settings` snapshot.
 	 * 
@@ -1720,6 +1741,16 @@ export type JobQueueState_Serialize = {
 /**  Job lifecycle state (REQ-F04-21). Only `Done`, `Failed`, and `Cancelled` are terminal. */
 export type JobState = "queued" | "running" | "paused" | "done" | "failed" | "cancelled";
 
+/**  Result of `lib_cache_info` (`contracts/library_ipc.rs`, REQ-U02-09). */
+export type LibCacheInfo = {
+	/**  Cached thumbnail bytes (`f64` exact up to 2^53, REQ-F04-06). */
+	bytes: number | null,
+	/**  Configured cache limit in bytes (default 2 GiB). */
+	limitBytes: number | null,
+	/**  Number of cached thumbnail rows. */
+	thumbs: number,
+};
+
 export type LibChangeReason = "added" | "removed" | "renamed" | "meta" | "metadata" | "edited" | "offline" | "online" | "bulk";
 
 export type LibChanged = {
@@ -2337,6 +2368,35 @@ export type PrivacySettings_Deserialize = {
 
 export type PrivacySettings_Serialize = {
 	air_gapped: boolean,
+};
+
+/**  `camera_matrix | vn_neutral | camera_<x> | dcp:<hex>`. */
+export type ProfileId = string;
+
+export type ProfileInfo = ProfileInfo_Serialize | ProfileInfo_Deserialize;
+
+export type ProfileInfo_Deserialize = {
+	id: ProfileId,
+	nameKey?: string | null,
+	/**  DCP `ProfileName`. */
+	displayName?: string | null,
+	/**  `builtin | dcp | lrprofile`. */
+	source: string,
+	/**  `false` warns that the profile was made for another camera. */
+	cameraMatch: boolean,
+	hasLook: boolean,
+};
+
+export type ProfileInfo_Serialize = {
+	id: ProfileId,
+	nameKey: string | null,
+	/**  DCP `ProfileName`. */
+	displayName: string | null,
+	/**  `builtin | dcp | lrprofile`. */
+	source: string,
+	/**  `false` warns that the profile was made for another camera. */
+	cameraMatch: boolean,
+	hasLook: boolean,
 };
 
 /**  Queue entry snapshot matching `SPEC-U08` `batch_types.rs` (camelCase on the IPC wire). */

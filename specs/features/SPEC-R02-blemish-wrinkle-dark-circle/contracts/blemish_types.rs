@@ -1,78 +1,120 @@
-// DRAFT — SPEC-R02 contract. Rust types là nguồn sự thật (DEC-012); schema/TS sinh bằng gen-contracts.
-// Crate đích: literaw-retouch::blemish (CPU tham chiếu) + literaw-gpu::kernels::blemish (LoG/Frangi WGSL).
+// SPEC-R02 v1. Rust types là nguồn sinh schema/TS khi triển khai (DEC-012).
+// Crate đích: literaw-retouch::{blemish, skin::dark_circle} (CPU tham chiếu) + literaw-gpu/shaders/retouch (LoG WGSL).
+// Heal dùng thẳng trait HealEngine của SPEC-M06 (heal_types.rs, REQ-M06-18), không có cổng riêng của R02.
 #![allow(dead_code, unused_variables)]
 
-use serde::{Deserialize, Serialize};
 use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
-pub enum BlemishKind { Acne, DarkSpot, Mole, Scar, FreckleField, Manual }
+pub enum BlemishKind {
+    Acne,
+    DarkSpot,
+    Mole,
+    Scar,
+    FreckleField,
+}
 
-/// Đề xuất (IPC; chỉ điểm chọn/bỏ chọn thủ công được lưu sidecar).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+/// Đề xuất qua IPC, chỉ ở bộ nhớ phiên. Khi triển khai, Debug phải che tọa độ (REQ-R02-25).
+#[derive(Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct BlemishProposal {
-    pub id: String,          // blake3(faceId ‖ x,y lượng tử 1e-4 ‖ kind)[..12]
-    pub face_id: String,
-    pub x: f32, pub y: f32,  // analysis space chuẩn hóa [0,1]
-    pub r: f32,              // đơn vị W_f
+    pub id: String,      // blemish-rules.md §2
+    pub face_id: String, // 16 hex thường (M03)
+    pub x: f32,
+    pub y: f32, // khung O, chuẩn hóa [0,1]
+    pub r: f32, // đơn vị W_f
     pub kind: BlemishKind,
     pub score: f32,
     pub keep_default: bool,
     pub selected: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-pub struct DetectOptions { pub sensitivity: u8 /*0..=100*/, pub keep_moles: bool, pub keep_freckles: bool, pub face_ids: Option<Vec<String>> }
-
-/// Lớp `type:"blemish"`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-pub struct BlemishLayerParams {
-    pub amount: u8,                   // 0..=100
-    pub sensitivity: u8,
-    pub keep_moles: bool, pub keep_freckles: bool,
-    pub engine: HealEngine,
-    pub spots: Vec<BlemishSpot>,      // chỉ điểm chọn hoặc bỏ chọn thủ công
+#[derive(Debug, Clone, PartialEq)]
+pub struct DetectOptions {
+    pub sensitivity: u8, /*0..=100*/
+    pub keep_moles: bool,
+    pub keep_freckles: bool,
 }
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-pub struct BlemishSpot { pub id: String, pub x: f32, pub y: f32, pub r: f32, pub kind: BlemishKind, pub selected: bool, pub user: bool }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum HealEngine { Patch, Lama }
 
-/// Lớp `type:"wrinkle"`: r_w = amount/100·(1 − keep/100), kẹp 0,9.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-pub struct WrinkleParams { pub amount: u8, pub keep: u8 }
+/// Lớp `type:"blemish"`: một lớp mỗi mặt; `face_ref` và `ai` ở phong bì lớp (DEC-151).
+#[derive(Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct BlemishLayerParams {
+    pub amount: u8,      // 0..=100, mặc định 100
+    pub sensitivity: u8, // 0..=100, mặc định 50
+    pub keep_moles: bool,
+    pub keep_freckles: bool,
+    pub spots: Vec<BlemishSpot>, // tối đa 1000
+}
+/// `selected = true`: đã áp, bắt buộc có `src`. `selected = false`: người dùng bỏ chọn rõ ràng.
+#[derive(Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct BlemishSpot {
+    pub id: String,
+    pub x: f32,
+    pub y: f32,
+    pub r: f32,
+    pub kind: BlemishKind,
+    pub selected: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub src: Option<SpotSource>,
+}
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct SpotSource {
+    pub x: f32,
+    pub y: f32,
+} // tâm nguồn, khung O chuẩn hóa
+
 /// Lớp `type:"dark_circle"`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-pub struct DarkCircleParams { pub amount: u8 }
-
-pub fn wrinkle_factor(p: &WrinkleParams) -> f32 { ((p.amount as f32 / 100.0) * (1.0 - p.keep as f32 / 100.0)).min(0.9) }
-
-// ───────────── Cổng ─────────────
-pub trait BlemishDetector: Send + Sync {
-    fn detect(&self, face: &FaceCtx, opts: &DetectOptions, cancel: &CancellationToken) -> Result<Vec<BlemishProposal>, BlemishError>;
+pub struct DarkCircleParams {
+    pub amount: u8,
 }
-/// Bộ phân loại tùy chọn (IMP-AI-010); chỉ tồn tại khi qua LicenseGate.
-pub trait BlemishClassifier: Send + Sync {
-    fn classify(&self, patches32: &[[f32; 32 * 32 * 3]]) -> Result<Vec<(BlemishKind, f32)>, BlemishError>;
-}
-/// Cổng tới engine heal của SPEC-M06 (đề xuất). Tất định; hỗ trợ tile + halo.
-pub trait SkinHealPort: Send + Sync {
-    fn heal_disk(&self, target: Disk, source: Disk, engine: HealEngine, tile: TileRef) -> Result<HealPatch, BlemishError>;
-}
-#[derive(Debug, Clone, Copy)] pub struct Disk { pub cx: f32, pub cy: f32, pub r: f32 }
-pub struct FaceCtx; pub struct TileRef; pub struct HealPatch; pub struct CancellationToken;
 
-/// Chọn nguồn patch (REQ-R02-10) — hàm thuần, test trước (TC-UNIT-BLM-004).
-pub fn choose_source(target: Disk, skin: &[f32], protect: &[f32], others: &[Disk], w: u32, h: u32) -> Option<Disk> { unimplemented!() }
+/// Mặc định tự động theo level và Context Profile (spec §6.1).
+#[derive(Debug, Clone, PartialEq)]
+pub struct R02Defaults {
+    pub kinds: Vec<BlemishKind>,
+    pub dark_circle: Option<u8>,
+}
+/// None: không tạo lớp R02 (level 0 hoặc `newborn`). `context_id` không biết dùng mặc định level.
+pub fn level_defaults(level: u8, context_id: Option<&str>) -> Option<R02Defaults> {
+    unimplemented!()
+}
+
+// ───────────── Lõi tính toán ─────────────
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Disk {
+    pub cx: f32,
+    pub cy: f32,
+    pub r: f32,
+}
+
+/// Chọn nguồn patch (REQ-R02-10). Hàm thuần, test trước (TC-UNIT-BLM-004).
+/// `others` là mọi ứng viên của mặt trong lần dò, kể cả điểm không được chọn.
+pub fn choose_source(
+    target: Disk,
+    skin: &[f32],
+    protect: &[f32],
+    others: &[Disk],
+    w: u32,
+    h: u32,
+) -> Option<Disk> {
+    unimplemented!()
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum BlemishError {
-    #[error("no face")] NoFace,
-    #[error("face too small")] FaceTooSmall,
-    #[error("no reference patch")] NoReference,
-    #[error("cancelled")] Cancelled,
-    #[error("heal engine: {0}")] Heal(String),
+    #[error("no face")]
+    NoFace,
+    #[error("face too small")]
+    FaceTooSmall,
+    #[error("no reference patch")]
+    NoReference,
+    #[error("cancelled")]
+    Cancelled,
+    #[error("heal engine: {0}")]
+    Heal(String),
 }
+
+// Hoãn sau v1: WrinkleParams (FR-085), BlemishClassifier (IMP-AI-010), engine LaMa, điểm `manual`.

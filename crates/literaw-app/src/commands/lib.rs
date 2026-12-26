@@ -15,8 +15,8 @@ use crate::ipc::jobs::{JobId, JobKind, JobRegistry};
 use crate::library::meta_ops::{LibUpdated, MetaPatch};
 use crate::library::undo::LibUndoResult;
 use crate::library::{
-    ColorLabel, Flag, FolderNode, ImagePage, ImageSummary, LibFilter, LibSort, Library, OpenedPath,
-    PickedFolder, RefreshCounts,
+    ColorLabel, Flag, FolderNode, ImagePage, ImageSummary, LibCacheInfo, LibFilter, LibSort,
+    Library, OpenedPath, PickedFolder, RefreshCounts,
 };
 
 async fn blocking<T: Send + 'static>(
@@ -225,4 +225,14 @@ pub async fn lib_set_label(
         blocking(move || library.set_meta(&writer, &image_ids, MetaPatch::Label(label)))
     })
     .await
+}
+
+/// Thumbnail cache size, configured limit, and entry count (REQ-U02-09).
+///
+/// # Errors
+/// As for [`Library::cache_info`].
+#[tauri::command]
+pub async fn lib_cache_info(library: State<'_, Library>) -> Result<LibCacheInfo, IpcError> {
+    let library = library.inner().clone();
+    ipc_guard("lib_cache_info", || blocking(move || library.cache_info())).await
 }

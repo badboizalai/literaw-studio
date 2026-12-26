@@ -137,7 +137,7 @@ status: Draft
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** TC-INT-LOG-006
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #519)
 
 ## T-F06-14 — Benchmark logging + đo RSS monitor
 - **Refs:** spec §5
@@ -156,5 +156,5 @@ status: Draft
 - **Mô tả:** Verification + RTM.
 - **Routing:** model=sonnet · effort=low
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #534)
 - **Chi phí agent (ghi sau):** tokens/thời gian
