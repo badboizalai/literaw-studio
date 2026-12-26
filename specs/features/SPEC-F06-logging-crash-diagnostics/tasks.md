@@ -107,7 +107,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-LOG-004 (nội dung + PII = 0), TC-INT-LOG-005 (≤ 20 MB, ≤ 5 s)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #492)
 
 ## T-F06-11 — Dialog chẩn đoán/crash (skeleton UI) + key i18n
 - **Refs:** REQ-F06-10, REQ-F06-13, spec §6
