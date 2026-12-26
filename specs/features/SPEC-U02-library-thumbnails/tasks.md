@@ -102,7 +102,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Test trước:** TC-INT-LIB-004 (30 ảnh → 30 sidecar `meta`, thư mục chỉ-đọc)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #TBD)
 
 ## T-U02-09 — `LibraryUndo` + `lib_undo/lib_redo`
 - **Refs:** REQ-U02-13, AC-U02-10

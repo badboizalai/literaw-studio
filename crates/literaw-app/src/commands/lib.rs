@@ -2,17 +2,20 @@
 //! [`crate::library::Library`]; disk and database work runs off the IPC thread.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
+use literaw_io::sidecar::SidecarWriter;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::guard::{ipc_guard, ipc_guard_with_request};
 use crate::ipc::jobs::{JobId, JobKind, JobRegistry};
+use crate::library::meta_ops::{LibUpdated, MetaPatch};
 use crate::library::undo::LibUndoResult;
 use crate::library::{
-    FolderNode, ImagePage, ImageSummary, LibFilter, LibSort, Library, OpenedPath, PickedFolder,
-    RefreshCounts,
+    ColorLabel, Flag, FolderNode, ImagePage, ImageSummary, LibFilter, LibSort, Library, OpenedPath,
+    PickedFolder, RefreshCounts,
 };
 
 async fn blocking<T: Send + 'static>(
@@ -163,4 +166,61 @@ pub async fn lib_undo(library: State<'_, Library>) -> Result<LibUndoResult, IpcE
 pub async fn lib_redo(library: State<'_, Library>) -> Result<LibUndoResult, IpcError> {
     let library = library.inner().clone();
     ipc_guard("lib_redo", || blocking(move || library.redo())).await
+}
+
+/// Stars 0..=5 for every listed image.
+///
+/// # Errors
+/// As for [`Library::set_meta`].
+#[tauri::command]
+pub async fn lib_set_rating(
+    library: State<'_, Library>,
+    writer: State<'_, Arc<SidecarWriter>>,
+    image_ids: Vec<String>,
+    rating: u8,
+) -> Result<LibUpdated, IpcError> {
+    let library = library.inner().clone();
+    let writer = writer.inner().clone();
+    ipc_guard_with_request("lib_set_rating", &image_ids.clone(), || {
+        blocking(move || library.set_meta(&writer, &image_ids, MetaPatch::Rating(rating)))
+    })
+    .await
+}
+
+/// Pick, reject or (`None`) no flag.
+///
+/// # Errors
+/// As for [`Library::set_meta`].
+#[tauri::command]
+pub async fn lib_set_flag(
+    library: State<'_, Library>,
+    writer: State<'_, Arc<SidecarWriter>>,
+    image_ids: Vec<String>,
+    flag: Option<Flag>,
+) -> Result<LibUpdated, IpcError> {
+    let library = library.inner().clone();
+    let writer = writer.inner().clone();
+    ipc_guard_with_request("lib_set_flag", &image_ids.clone(), || {
+        blocking(move || library.set_meta(&writer, &image_ids, MetaPatch::Flag(flag)))
+    })
+    .await
+}
+
+/// Colour label; `None` removes it.
+///
+/// # Errors
+/// As for [`Library::set_meta`].
+#[tauri::command]
+pub async fn lib_set_label(
+    library: State<'_, Library>,
+    writer: State<'_, Arc<SidecarWriter>>,
+    image_ids: Vec<String>,
+    label: Option<ColorLabel>,
+) -> Result<LibUpdated, IpcError> {
+    let library = library.inner().clone();
+    let writer = writer.inner().clone();
+    ipc_guard_with_request("lib_set_label", &image_ids.clone(), || {
+        blocking(move || library.set_meta(&writer, &image_ids, MetaPatch::Label(label)))
+    })
+    .await
 }

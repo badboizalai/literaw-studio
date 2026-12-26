@@ -19,7 +19,7 @@ date:
 | AC-U02-06 | REQ-U02-08 | TC-INT-IO-008, TC-INT-LIB-003 | Một phần: tầng DB đạt (9/9, ext4/WSL2); quét lại + sao/cờ/nhãn từ sidecar chờ T-U02-03; NTFS chưa đo | `cargo test -p literaw-io --test library_db` |
 | AC-U02-07 | REQ-U02-09 | TC-UNIT-LIB-005 | Chưa chạy | |
 | AC-U02-08 | REQ-U02-10, -11 | TC-PERF-LIB-003, TC-E2E-LIB-001 | Chưa chạy | |
-| AC-U02-09 | REQ-U02-12 | TC-INT-LIB-004, TC-E2E-LIB-002 | Chưa chạy | |
+| AC-U02-09 | REQ-U02-12 | TC-INT-LIB-004, TC-E2E-LIB-002 | Một phần: TC-INT-LIB-004 đạt (5/5: 30 sidecar `meta`, không History, thư mục không ghi được mô phỏng bằng lỗi ghi; ext4/WSL2). Badge ≤ 50 ms và TC-E2E-LIB-002 chờ T-U02-12 | `cargo test -p literaw-app --test meta_ops` |
 | AC-U02-10 | REQ-U02-13 | TC-UNIT-LIB-006, TC-E2E-LIB-003 | Một phần: TC-UNIT-LIB-006 đạt (7/7: proptest + stack 50 bước + xóa redo; `lib_undo`/`lib_redo` qua IPC với thao tác giả: thứ tự, ngăn xếp rỗng → `op: null`, thao tác mới xóa redo, undo/redo lỗi không làm hỏng ngăn xếp; ext4/WSL2). Chưa có lệnh thư viện nào đẩy vào ngăn xếp: sao/cờ/nhãn (T-U02-08 còn Todo), xóa/đổi tên/di chuyển (mới có lõi `fsops`, chưa có command). Thùng rác thật và TC-E2E-LIB-003 chưa làm | `cargo test -p literaw-app --test lib_undo` |
 | AC-U02-11 | REQ-U02-14 | TC-INT-IO-015 | Một phần: TC-INT-IO-015 đạt (7/7 test: sidecar, XMP nhúng, nhãn/sao sai, DOCTYPE, không ghi); chưa nối vào quét/hiển thị | `cargo test -p literaw-io --test xmp_meta` |
 | AC-U02-12 | REQ-U02-15 | TC-UNIT-LIB-007, TC-PERF-LIB-004 | Chưa chạy | |

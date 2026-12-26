@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-set-label"
+description = "Enables the lib_set_label command without any pre-configured scope."
+commands.allow = ["lib_set_label"]
+
+[[permission]]
+identifier = "deny-lib-set-label"
+description = "Denies the lib_set_label command without any pre-configured scope."
+commands.deny = ["lib_set_label"]
