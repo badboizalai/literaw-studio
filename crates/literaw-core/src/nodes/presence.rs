@@ -1,10 +1,13 @@
 //! SPEC-P05 T-P05-01 — kiểu hợp đồng Presence (N10), SkinBand và VibSatConsts,
 //! cùng layout uniform `PresenceParamsGpu` khớp `literaw-gpu/shaders/presence/common.wgsl`.
 mod clarity;
+// CHG-0076: dark channel prior + guided filter.
+#[cfg(feature = "patent-review-filters")]
 pub mod dehaze;
 mod node;
 mod texture;
 
+#[cfg(feature = "patent-review-filters")]
 pub use dehaze::{DehazeCache, DehazeCacheStats, DehazePrepared};
 pub use node::PresenceNode;
 

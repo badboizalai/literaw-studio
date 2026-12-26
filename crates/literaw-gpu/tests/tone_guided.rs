@@ -1,4 +1,6 @@
 //! SPEC-P05 T-P05-12: guided tone on a headless wgpu device.
+//! T-P05-28: run with `--features patent-review-filters,literaw-core/patent-review-filters`.
+#![cfg(feature = "patent-review-filters")]
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
@@ -155,7 +157,7 @@ const MIX: Tone = Tone {
     whites: -10,
     blacks: 10,
     contrast: -15,
-    method: literaw_core::params::ToneMethod::Auto,
+    method: literaw_core::params::ToneMethod::Guided,
 };
 
 // TC-INT-PIPE-003: camera WB, exposure, contrast, highlights and shadows.
