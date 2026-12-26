@@ -144,7 +144,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust; test: haiku
 - **Test trước:** TC-UNIT-PARSE-008 (metric trên mask tổng hợp đáp án biết trước)
 - **DoD:** [ ] chạy offline trên runner tự host
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #493)
 
 ## T-M04-13 — Perf ma trận tier + đo VRAM + parity GPU
 - **Refs:** spec §5, REQ-M04-13, Q3
