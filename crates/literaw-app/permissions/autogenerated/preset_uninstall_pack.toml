@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-preset-uninstall-pack"
+description = "Enables the preset_uninstall_pack command without any pre-configured scope."
+commands.allow = ["preset_uninstall_pack"]
+
+[[permission]]
+identifier = "deny-preset-uninstall-pack"
+description = "Denies the preset_uninstall_pack command without any pre-configured scope."
+commands.deny = ["preset_uninstall_pack"]

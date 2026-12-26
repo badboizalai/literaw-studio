@@ -81,10 +81,13 @@
     "allow-preset-delete",
     "allow-preset-save",
     "allow-preset-export",
+    "allow-preset-import-pack",
+    "allow-preset-uninstall-pack",
     "allow-onboarding-get-state",
     "allow-onboarding-set-state",
     "allow-samples-list",
     "allow-samples-open",
-    "allow-app-gpu-selftest"
+    "allow-app-gpu-selftest",
+    "allow-app-log-frontend"
   ]
 }

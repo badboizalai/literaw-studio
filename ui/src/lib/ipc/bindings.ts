@@ -507,12 +507,27 @@ export const commands = {
 	 */
 	presetSave: (sessionId: string, name: PresetNameText_Deserialize, groups: PresetGroup[], category: Category, tags: string[], folder: string | null, options?: InvokeOptions) => typedError<PresetSaveResponse, IpcError_Serialize>(__TAURI_INVOKE("preset_save", { sessionId, name, groups, category, tags, folder }, options)),
 	/**
-	 * Exports one preset as canonical JSON without bundled assets.
+	 * Exports one preset as canonical JSON without bundled assets, or presets as a `.literaw-pack`
+	 * that embeds user LUTs only with `include_user_lut` (REQ-L01-20).
 	 * # Errors
 	 * Returns an IPC error for invalid format, IDs or destination, a missing preset, or a write
 	 * failure. An existing destination is preserved.
 	 */
 	presetExport: (presetIds: string[], format: PresetExportFormat, path: string, includeUserLut: boolean, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("preset_export", { presetIds, format, path, includeUserLut }, options)),
+	/**
+	 * Installs a preset pack completely or not at all (REQ-L01-21).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG` for another file type, `E_PRESET_INVALID`, `E_NOT_FOUND`, or I/O errors.
+	 */
+	presetImportPack: (path: string, acceptUnverified: boolean, options?: InvokeOptions) => typedError<PresetImportPackResponse, IpcError_Serialize>(__TAURI_INVOKE("preset_import_pack", { path, acceptUnverified }, options)),
+	/**
+	 * Removes an installed pack; user presets are not touched (REQ-L01-21).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` or I/O errors.
+	 */
+	presetUninstallPack: (packId: string, options?: InvokeOptions) => typedError<PresetUninstallPackResponse, IpcError_Serialize>(__TAURI_INVOKE("preset_uninstall_pack", { packId }, options)),
 	/**
 	 * Returns the persisted onboarding state (`%APPDATA%/LiteRAW/onboarding.json`).
 	 * 
@@ -550,6 +565,13 @@ export const commands = {
 	 * `E_INVALID_ARG` (`budgetMs > 3000`), `E_GPU_UNAVAILABLE`, `E_GPU_DEVICE_LOST`, or `E_TIMEOUT`.
 	 */
 	appGpuSelftest: (budgetMs: number, options?: InvokeOptions) => typedError<GpuSelftestResult, IpcError_Serialize>(__TAURI_INVOKE("app_gpu_selftest", { budgetMs }, options)),
+	/**
+	 * Writes one webview record to the core log (redacted by the log writer).
+	 * 
+	 * # Errors
+	 * Returns `IpcError` (`ErrorCode::Unknown`) only if logging panics.
+	 */
+	appLogFrontend: (level: FrontendLevel, message: string, stack: string | null, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("app_log_frontend", { level, message, stack }, options)),
 };
 
 /** Events */
@@ -1305,6 +1327,8 @@ export type FrameVariant =
 /**  The Before frame of `dev_compare_set`. */
 "before";
 
+export type FrontendLevel = "error" | "warn" | "info";
+
 /**  Response of `geom_view_map`. */
 export type GeomViewMap = {
 	/**  Row-major 3×3, frame O → frame V, both in 0..1. */
@@ -1909,6 +1933,9 @@ export type OutputSpace = "srgb" | "adobergb" | "displayp3";
 
 export type Overwrite = "rename" | "skip" | "ask";
 
+/**  `Verified` only when `pack.sig` matches a publisher key embedded in the app (REQ-L01-21). */
+export type PackTrust = "verified" | "unverified";
+
 export type PanelsSettings = PanelsSettings_Serialize | PanelsSettings_Deserialize;
 
 export type PanelsSettings_Deserialize = {
@@ -2147,6 +2174,10 @@ export type PresetImportFileResponse_Serialize = {
 	report: LoadReportDto_Serialize,
 };
 
+export type PresetImportPackResponse = { status: "installed"; packId: string; imported: number; trust: PackTrust } | 
+/**  Unknown source: nothing was written. Ask, then call again with `acceptUnverified`. */
+{ status: "needs_confirmation"; packId: string };
+
 /**  Localized free-text name for user/pack presets (REQ-L01-23). */
 export type PresetNameText = PresetNameText_Serialize | PresetNameText_Deserialize;
 
@@ -2217,6 +2248,10 @@ export type PresetSummary_Serialize = {
 	readonly: boolean,
 	favorite: boolean,
 	order: number,
+};
+
+export type PresetUninstallPackResponse = {
+	removed: number,
 };
 
 /**  Response of `exp_preview_name`: a file name, never a path. */

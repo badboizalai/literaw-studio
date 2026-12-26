@@ -30,7 +30,7 @@ date:
 | AC-U08-17 | REQ-U08-22, -23 | TC-INT-BAT-012, TC-E2E-BAT-006 | Chưa chạy | |
 | AC-U08-18 | REQ-U08-24 | TC-PERF-BAT-005, TC-E2E-005 | Chưa chạy | |
 | AC-U08-19 | REQ-U08-26 | TC-E2E-BAT-007, TC-E2E-021, TC-UNIT-BAT-006 | Chưa chạy | |
-| AC-U08-20 | REQ-U08-27 | TC-INT-BAT-013, TC-E2E-018 | Một phần | T-U08-05: `cargo test -p literaw-app --test batch_ipc` đạt 1/1. Chép, dán, đồng bộ và hoàn tác qua Tauri mock; 0 khớp đường dẫn/tên ảnh Unicode trong log và sự kiện, 0 mã ảnh trong log. Gói chẩn đoán và TC-E2E-018 còn chờ. `gen-contracts` sinh lại hợp đồng IPC 0.28.0. |
+| AC-U08-20 | REQ-U08-27 | TC-INT-BAT-013, TC-E2E-018 | Một phần | T-U08-05: `cargo test -p literaw-app --test batch_ipc` đạt 1/1. Chép, dán, đồng bộ và hoàn tác qua Tauri mock; 0 khớp đường dẫn/tên ảnh Unicode trong log và sự kiện, 0 mã ảnh trong log. Gói chẩn đoán và TC-E2E-018 còn chờ. `gen-contracts` sinh lại hợp đồng IPC 0.30.0. |
 | AC-U08-21 | REQ-U08-28, -29, -31 | TC-UNIT-BAT-007, TC-INT-BAT-014 | Chưa chạy | |
 | AC-U08-22 | REQ-U08-30, -31 | TC-INT-BAT-015, TC-PERF-BAT-006, TC-E2E-BAT-008 | Chưa chạy | |
 

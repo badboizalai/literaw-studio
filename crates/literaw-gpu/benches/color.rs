@@ -85,6 +85,7 @@ fn cam_params() -> ColorBaseParamsGpu {
         model: CameraColorModel::new(MatrixSource::LibRawCamXyz, DngMatrices::from_libraw(cm))
             .expect("camera"),
         wb_as_shot: Some([1.9, 1.0, 1.6]),
+        base_ev: literaw_core::nodes::exposure::BaseEv::default(),
     };
     src.resolve(&DevelopParams::default()).expect("as shot")
 }

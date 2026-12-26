@@ -69,7 +69,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-COLOR-013 (×2/×0,5/×32 < 0,5% sau RGBA16F), fused vs unfused ΔE00 < 0,05, ev = 0 + as_shot ⇒ key passthrough N07
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #489)
 
 ## T-P05-07 — `HighlightStage`: trait impl + `off`/`clip` (CPU + `hl_apply.wgsl` nhánh clip) + nối hook P03
 - **Refs:** REQ-P05-09, AC-P05-06 (clip), plan §3

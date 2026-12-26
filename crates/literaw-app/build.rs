@@ -77,11 +77,14 @@ fn main() {
         "preset_delete",
         "preset_save",
         "preset_export",
+        "preset_import_pack",
+        "preset_uninstall_pack",
         "onboarding_get_state",
         "onboarding_set_state",
         "samples_list",
         "samples_open",
         "app_gpu_selftest",
+        "app_log_frontend",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");

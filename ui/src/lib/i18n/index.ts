@@ -64,7 +64,7 @@ export function createI18n(adapter: I18nAdapter, locales: Meta, ports: I18nPorts
   };
 }
 
-// shortcut: in-memory until the settings_set / app_log_frontend commands exist; assign them here at startup.
+// shortcut: in-memory until the settings_set command is wired; diagnostics/frontend-log.ts wraps `report`.
 export const ports: I18nPorts = {
   save: async () => {},
   report: (key, locale) => console.warn(`i18n: missing key ${key} (${locale})`),
