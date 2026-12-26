@@ -43,7 +43,7 @@ fn render(src: &Arc<[f32]>, presence: Presence, level: u8) -> Arc<[f32]> {
                 cancel: &CancellationToken::new(),
             },
         )
-        .expect("N10 CPU");
+        .unwrap_or_else(|err| panic!("N10 CPU: {err}"));
     assert_eq!(frame.level, level);
     assert_eq!(node.id(), NodeId("N10"));
     let CachePayload::Cpu(rgb) = frame.payload else {

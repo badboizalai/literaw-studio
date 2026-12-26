@@ -1,5 +1,11 @@
 //! SPEC-P05 T-P05-01 — kiểu hợp đồng Presence (N10), SkinBand và VibSatConsts,
 //! cùng layout uniform `PresenceParamsGpu` khớp `literaw-gpu/shaders/presence/common.wgsl`.
+mod clarity;
+mod node;
+mod texture;
+
+pub use node::PresenceNode;
+
 use crate::params::Presence;
 use bytemuck::{Pod, Zeroable};
 
