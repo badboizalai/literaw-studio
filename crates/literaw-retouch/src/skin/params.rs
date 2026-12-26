@@ -303,7 +303,7 @@ fn decode_smooth(
     Ok(Some(parsed))
 }
 
-fn params_schema<T: JsonSchema>() -> Value {
+pub(crate) fn params_schema<T: JsonSchema>() -> Value {
     let mut settings = SchemaSettings::draft2020_12();
     settings.inline_subschemas = true;
     let mut schema = settings
