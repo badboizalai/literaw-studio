@@ -2234,6 +2234,12 @@
         "tooltip_long": "Increases the text size of the whole interface. When to use: High-resolution screens or hard-to-read text. Typical values: 100%. Watch out: Larger text can make panels feel tighter.",
         "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
       },
+      "log_level": {
+        "label": "Log level",
+        "tooltip_short": "Choose how detailed local diagnostic logs should be.",
+        "tooltip_long": "Adjusts the verbosity of local diagnostic log files (Info or Debug). When to use: Enable verbose logging when troubleshooting an issue for support. Typical values: Info (default); verbose mode turns off automatically after 24 hours. Watch out: Personal paths and file names are always redacted before writing.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+      },
       "canvas_bg": {
         "label": "Image area background",
         "tooltip_short": "Choose the background colour around the photo being edited.",
@@ -2965,6 +2971,37 @@
       "cm05": "Try Select Subject (AI) — one click.",
       "cm06": "Choose a Web or Print preset.",
       "cm07": "Tip: hold Shift over any slider to see a detailed explanation."
+    },
+    "crash": {
+      "title": "Previous session ended unexpectedly",
+      "body": "LiteRAW closed unexpectedly last time and saved a local report. Your photos are not included in this bundle.",
+      "view": "View details",
+      "create_bundle": "Create diagnostics bundle",
+      "dismiss": "Dismiss",
+      "send": "Send report"
+    },
+    "safe_mode": {
+      "banner": "Running in safe mode after repeated crashes: GPU and AI are paused for stability.",
+      "exit": "Exit safe mode"
+    },
+    "diagnostics": {
+      "title": "Diagnostics bundle",
+      "preview": "Preview the files that will be included. Your photos are not included in this bundle.",
+      "include_minidump": "Include minidump files (.dmp)",
+      "include_minidump_warning": "Warning: Minidump files contain stack memory and cannot be fully redacted automatically; include only when requested by support.",
+      "saved": "Diagnostics bundle saved.",
+      "create_button": {
+        "label": "Create diagnostics bundle",
+        "tooltip_short": "Package redacted logs and system info into a local zip file.",
+        "tooltip_long": "Creates a local diagnostics zip containing redacted logs and system details to share with technical support. When to use: When reporting an issue or crash. Typical values: Click to preview the file list, then pick a destination folder. Watch out: Your photos are not included in this bundle.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+      },
+      "minidump_toggle": {
+        "label": "Include minidump",
+        "tooltip_short": "Optionally include .dmp crash dumps in the bundle (off by default).",
+        "tooltip_long": "Includes native crash minidump files in the diagnostics zip. When to use: Only when support asks to investigate a sudden crash. Typical values: Off (default). Watch out: Minidumps are binary and may contain path strings in stack memory.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+      }
     }
   }
 }
