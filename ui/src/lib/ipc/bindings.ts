@@ -456,6 +456,19 @@ export const commands = {
 	 */
 	presetDelete: (presetId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("preset_delete", { presetId }, options)),
 	/**
+	 * Saves all selected preset leaves from the current session in the user library.
+	 * # Errors
+	 * Returns an IPC error for an invalid request, a missing session, or a library write failure.
+	 */
+	presetSave: (sessionId: string, name: PresetNameText_Deserialize, groups: PresetGroup[], category: Category, tags: string[], folder: string | null, options?: InvokeOptions) => typedError<PresetSaveResponse, IpcError_Serialize>(__TAURI_INVOKE("preset_save", { sessionId, name, groups, category, tags, folder }, options)),
+	/**
+	 * Exports one preset as canonical JSON without bundled assets.
+	 * # Errors
+	 * Returns an IPC error for invalid format, IDs or destination, a missing preset, or a write
+	 * failure. An existing destination is preserved.
+	 */
+	presetExport: (presetIds: string[], format: PresetExportFormat, path: string, includeUserLut: boolean, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("preset_export", { presetIds, format, path, includeUserLut }, options)),
+	/**
 	 * Returns the persisted onboarding state (`%APPDATA%/LiteRAW/onboarding.json`).
 	 * 
 	 * # Errors
@@ -2001,6 +2014,8 @@ export type PresetEntry_Serialize = {
 	settings: ExportSettings_Serialize,
 };
 
+export type PresetExportFormat = "json" | "pack";
+
 /**  Serialized `PresetFile` JSON for IPC (`contracts/ipc-preset.md` §1). */
 export type PresetFileJson = any;
 
@@ -2049,6 +2064,10 @@ export type PresetNameText_Deserialize = {
 export type PresetNameText_Serialize = {
 	vi: string,
 	en?: string,
+};
+
+export type PresetSaveResponse = {
+	presetId: string,
 };
 
 /**  Origin of a preset in the library (REQ-L01-17). */

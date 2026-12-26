@@ -372,6 +372,16 @@
     },
     {
       "args": [
+        "presetIds",
+        "format",
+        "path",
+        "includeUserLut"
+      ],
+      "name": "preset_export",
+      "returns": true
+    },
+    {
+      "args": [
         "presetId",
         "favorite"
       ],
@@ -425,6 +435,18 @@
         "presetIds"
       ],
       "name": "preset_reorder",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "name",
+        "groups",
+        "category",
+        "tags",
+        "folder"
+      ],
+      "name": "preset_save",
       "returns": true
     },
     {

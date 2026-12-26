@@ -87,6 +87,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::preset::library_commands::preset_move,
         crate::preset::library_commands::preset_reorder,
         crate::preset::library_commands::preset_delete,
+        crate::preset::save::preset_save,
+        crate::preset::save::preset_export,
         crate::commands::onboarding::onboarding_get_state,
         crate::commands::onboarding::onboarding_set_state,
         crate::commands::onboarding::samples_list,

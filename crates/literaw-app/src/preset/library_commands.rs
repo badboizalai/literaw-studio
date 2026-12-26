@@ -77,7 +77,7 @@ pub struct PresetImportFileResponse {
     pub report: LoadReportDto,
 }
 
-fn map_err(err: LibraryError) -> IpcError {
+pub(super) fn map_err(err: LibraryError) -> IpcError {
     match err {
         LibraryError::NotFound => IpcError::new(ErrorCode::NotFound),
         LibraryError::ReadOnly => IpcError::new(ErrorCode::Permission),
@@ -92,7 +92,7 @@ fn map_err(err: LibraryError) -> IpcError {
     }
 }
 
-async fn blocking<T: Send + 'static>(
+pub(super) async fn blocking<T: Send + 'static>(
     f: impl FnOnce() -> Result<T, IpcError> + Send + 'static,
 ) -> Result<T, IpcError> {
     tauri::async_runtime::spawn_blocking(f)
