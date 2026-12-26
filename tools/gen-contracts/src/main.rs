@@ -37,6 +37,10 @@ fn export_to_root(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
     params::export(root)?;
     mask::export(root)?;
     fs::write(
+        root.join("specs/features/SPEC-R01-skin-smoothing/contracts/skin_smooth.schema.json"),
+        literaw_retouch::skin::skin_smooth_schema_json(),
+    )?;
+    fs::write(
         root.join("specs/features/SPEC-P12-export-encoders/contracts/export-settings.schema.json"),
         literaw_io::export::export_settings_schema_json(),
     )?;
