@@ -10,7 +10,7 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-F04-01 | REQ-F04-01, -02 | TC-INT-IPC-001, TC-INT-IPC-002 | Đạt (CI `contracts`) | `tools/gen-contracts/src/main.rs`, `.github/workflows/pr.yml` |
-| AC-F04-02 | REQ-F04-03, -16 | TC-INT-IPC-003, TC-UNIT-IPC-001 | Một phần (TC-UNIT-IPC-001 xong) | ipc::error::tests |
+| AC-F04-02 | REQ-F04-03, -16 | TC-INT-IPC-003, TC-UNIT-IPC-001 | Đạt (Tauri MockRuntime gọi `dev_set_params`: patch JSON sinh ngẫu nhiên trả thành công hoặc `E_INVALID_ARG`; `shadows: 500` trả path `/tone/shadows` và biên −100…100; đối số thiếu hoặc sai kiểu bị Tauri từ chối bằng chuỗi, lớp TS ánh xạ chuỗi sang `E_INVALID_ARG` theo Vitest) | `crates/literaw-app/tests/ipc_invalid_args.rs`, `ui/src/lib/ipc/client.test.ts`, `ipc::error::tests` |
 | AC-F04-03 | REQ-F04-04 | TC-UNIT-IPC-002 | Đạt (panic async/sync → `E_UNKNOWN`, `app_ping` ≤ 50 ms, log `panic` và `IpcError.detail` che PII qua `literaw-telemetry`) | `crates/literaw-app/src/ipc/guard.rs`, `crates/literaw-app/tests/ipc_guard.rs` |
 | AC-F04-04 | REQ-F04-05 | TC-UNIT-IPC-004, TC-UNIT-RAW-004 | Một phần (TC-UNIT-IPC-004 xong: Rust + i18n-check; TC-UNIT-RAW-004 chuyển T-P01-01) | ipc::error::tests, tools/i18n-check/tests/error-keys.test.ts |
 | AC-F04-05 | REQ-F04-06 | TC-UNIT-IPC-003 | Đạt (CI `contracts`) | `tools/gen-contracts/src/main.rs` |
