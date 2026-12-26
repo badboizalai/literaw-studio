@@ -79,7 +79,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Test trước:** TC-UNIT-IO-001, TC-UNIT-LIB-004 (ghi đè tệp gốc), TC-UNIT-LIB-005 (LRU 100 MB)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #508)
 
 ## T-U02-07 — Custom protocol `literaw://thumb` và `literaw://preview`
 - **Refs:** REQ-U02-04, REQ-U02-16, `contracts/thumb-protocol.md`
