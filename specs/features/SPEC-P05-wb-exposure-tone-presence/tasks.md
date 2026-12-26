@@ -29,7 +29,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=test-writer
 - **Test trước:** self-test metric: angular(e, e) = 0; halo(bước lý tưởng không xử lý) = 0; halo(bước có overshoot tổng hợp 5 L\*) = 5 ± 0,1; sinh lại cùng seed ⇒ sha256 giống
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #479)
 
 ## T-P05-03 — DRT v1 CPU (`literaw-color::drt`): forward/inverse, M_in từ hằng, `gpu_params`
 - **Refs:** REQ-P05-18, AC-P05-12, plan §7
