@@ -117,7 +117,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-ui (nội dung vi: i18n-translator + BA duyệt)
 - **Test trước:** Vitest: không nút "Gửi" khi consent tắt; xem trước hiển thị danh sách tệp
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done
 
 ## T-F06-12 — Dọn dẹp log/crash khi khởi động
 - **Refs:** REQ-F06-01, REQ-F06-17
