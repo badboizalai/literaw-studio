@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::i18n::folder_dialog_title;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::guard::{ipc_guard, ipc_guard_with_request};
 use crate::ipc::jobs::{JobId, JobKind, JobRegistry};
@@ -37,6 +38,7 @@ pub async fn lib_pick_folder(
         blocking(move || {
             app.dialog()
                 .file()
+                .set_title(folder_dialog_title(&app))
                 .blocking_pick_folder()
                 .map(|picked| {
                     let dir = picked

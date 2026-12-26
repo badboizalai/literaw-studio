@@ -52,7 +52,10 @@ Làm theo thứ tự:
 6. **Kết cấu, Độ rõ, Khử mù, Độ rực, Bão hòa**: thêm chi tiết/màu. Chân dung: Kết cấu −10 đến −20, Độ rõ −5 đến −15.
 
 > **Công thức – Tone kem sáng:** Phơi sáng +0.3, Tương phản −20, Vùng sáng −40, Vùng tối +25, Điểm trắng −10, Điểm đen +20, Độ rõ −10.
-> (Điểm xuất phát, theo preset Tone kem trong research.)
+> (Điểm xuất phát, theo preset Tone kem trong research.) {recipe=cream_bright}
+
+> **Công thức – Chân dung dịu sáng:** Phơi sáng +0.3, Tương phản −10, Vùng tối +25, Độ rõ −10.
+> (Điểm xuất phát.) {recipe=portrait_soft_bright}
 
 ## Chi tiết và quang học {#chi-tiet-quang-hoc}
 - **Kết cấu (Texture) & Độ rõ (Clarity)**: kiểm soát chi tiết nhỏ (vân da, vải) và tương phản cục bộ vùng giữa. Bật **Bảo vệ da khi tăng Kết cấu** để tự động giảm một nửa độ sần trên vùng da khi kéo dương Kết cấu/Độ rõ (không ảnh hưởng khi kéo âm để làm mịn).

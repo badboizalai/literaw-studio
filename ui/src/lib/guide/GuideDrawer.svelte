@@ -7,6 +7,7 @@
   import { guideAssets, type GuideToc } from "./guideAssets";
   import { createGuideNav } from "./guideNav.svelte";
   import GuidePage from "./GuidePage.svelte";
+  import GuideSearch from "./GuideSearch.svelte";
   import { focusTryControl, type TrySession } from "./tryResolver";
   import { moduleAnchors, type GuideRef } from "./moduleAnchors";
 
@@ -20,6 +21,7 @@
   } = $props();
   let panel: HTMLDivElement;
   let stopTryFocus: (() => void) | undefined;
+  let search = $state<ReturnType<typeof GuideSearch>>();
   const lang = $derived(locale.current === "en" ? "en" : "vi");
   const nav = createGuideNav(() => lang);
   let toc = $state.raw<GuideToc>();
@@ -102,7 +104,14 @@
   }
 
   function onkeydown(event: KeyboardEvent) {
-    if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+    const slash = event.key === "/" && !event.ctrlKey && !event.altKey && !event.metaKey &&
+      !(event.target instanceof HTMLInputElement);
+    const find = event.key.toLowerCase() === "f" && event.ctrlKey && !event.altKey && !event.shiftKey;
+    if (slash || find) {
+      event.preventDefault();
+      event.stopPropagation();
+      search?.focus();
+    } else if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
       event.preventDefault();
       event.stopPropagation();
       if (event.key === "ArrowLeft") void nav.back();
@@ -173,6 +182,7 @@
         <button type="button" data-help-key="common.guide.close" {@attach (node) => help(node, "common.guide.close").destroy}
           aria-label={tTool("common.guide.close", "label")} onclick={close}>×</button>
       </header>
+      <GuideSearch bind:this={search} locale={lang} onopen={(ref) => void nav.open(ref)} />
       {#if nav.current?.missing}<p class="notice" role="status">{t("common.guide.not_found")}</p>{/if}
       {#if nav.current?.fallback || nav.current?.draft}
         <p class="notice">{t(nav.current.fallback ? "common.guide.untranslated" : "common.guide.draft")}</p>

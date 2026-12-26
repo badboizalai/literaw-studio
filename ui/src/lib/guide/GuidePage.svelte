@@ -1,11 +1,12 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { help } from "../help/help.action";
-  import { t } from "../i18n";
+  import { locale, t } from "../i18n";
   import type { PanelRegistry, UiLevel } from "../shell/registry/panels";
   import { loadTrySession, resolveTry, type TrySession } from "./tryResolver";
   import type { createGuideNav } from "./guideNav.svelte";
   import type { GuideRef } from "./moduleAnchors";
+  import { applyRecipe, loadRecipe, loadRecipeSession, resolveRecipe, type Recipe, type RecipeSession } from "./recipe";
 
   let { entry, onopen, registry, level, ontry }: {
     entry: NonNullable<ReturnType<typeof createGuideNav>["current"]>;
@@ -44,6 +45,66 @@
       button.title = reason ? t(reason) : "";
       const action = help(button, { key: "common.guide.try", disabledReasonKey: reason });
       return () => action.destroy();
+    });
+    return () => cleanup.forEach((destroy) => destroy());
+  });
+
+  type Card = { section: HTMLElement; recipe?: Recipe };
+  let cards = $state.raw<Card[]>([]);
+  let recipeSession = $state.raw<RecipeSession>();
+  let applying = false;
+
+  $effect(() => {
+    void entry.html;
+    cards = [];
+    recipeSession = undefined;
+    let cancelled = false;
+    void tick().then(async () => {
+      if (cancelled) return;
+      const sections = [...article.querySelectorAll<HTMLElement>("section[data-guide-recipe]")];
+      if (!sections.length) return;
+      const [current, loaded] = await Promise.all([
+        loadRecipeSession().catch(() => undefined),
+        Promise.all(sections.map(async (section) => ({
+          section,
+          recipe: await loadRecipe(section.dataset.guideRecipe ?? "").catch(() => undefined),
+        }))),
+      ]);
+      if (cancelled) return;
+      recipeSession = current;
+      cards = loaded;
+    });
+    return () => { cancelled = true; };
+  });
+
+  // The Markdown text stays as the description; values come from the patch and ParamMeta.
+  $effect(() => {
+    const cleanup = cards.map(({ section, recipe }) => {
+      const state = resolveRecipe(recipe, recipeSession, locale.current);
+      const reason = "reason" in state ? state.reason : undefined;
+      const box = document.createElement("div");
+      if (recipe) {
+        const title = box.appendChild(document.createElement("strong"));
+        title.textContent = t("common.guide.recipe_title", { name: t(recipe.nameKey) });
+      }
+      if ("lines" in state) {
+        const list = box.appendChild(document.createElement("ul"));
+        for (const line of state.lines) list.appendChild(document.createElement("li")).textContent = line;
+      }
+      const button = box.appendChild(document.createElement("button"));
+      button.type = "button";
+      button.textContent = t("common.guide.apply_recipe.label");
+      button.dataset.helpKey = "common.guide.apply_recipe";
+      button.setAttribute("aria-disabled", String(Boolean(reason)));
+      button.title = reason ? t(reason) : "";
+      button.onclick = () => {
+        if (reason || !recipe || applying) return;
+        applying = true;
+        void applyRecipe(recipe, locale.current).finally(() => { applying = false; });
+      };
+      section.append(box);
+      const action = help(button, { key: "common.guide.apply_recipe", disabledReasonKey: reason });
+      return () => { action.destroy(); box.remove(); };
     });
     return () => cleanup.forEach((destroy) => destroy());
   });
@@ -94,7 +155,8 @@
   article { overflow-wrap: anywhere; }
   article :global(img) { max-width: 100%; height: auto; }
   article :global(pre) { overflow: auto; }
-  article :global(button[data-guide-try][aria-disabled="true"]) { cursor: not-allowed; }
+  article :global(button[aria-disabled="true"]) { cursor: not-allowed; }
+  article :global(section[data-guide-recipe]) { border-inline-start: 3px solid var(--accent); padding-inline-start: 0.75rem; }
   :global(.guide-try-highlight) {
     outline: 2px solid var(--accent);
     outline-offset: 2px;

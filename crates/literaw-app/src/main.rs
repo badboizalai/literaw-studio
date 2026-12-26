@@ -50,12 +50,18 @@ fn init_preset_library(
     )))
 }
 
-fn main() {
-    let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+fn maybe_run_child_mode(local_app_data: Option<&std::path::Path>) {
+    // Run the isolated thumbnail decoder child before logging or Tauri start (ADR-014, DEC-018).
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == "--thumb-decoder")
+    {
+        std::process::exit(literaw_app::library::thumb_source::run_decoder_worker_stdio());
+    }
     // Run the crash monitor before logging or Tauri start to keep its RSS minimal (REQ-F06-08).
     match parse_monitor_arg(std::env::args_os().skip(1)) {
         MonitorMode::Monitor(socket) => {
-            let crash_dir = resolve_crash_dir(local_app_data.as_deref());
+            let crash_dir = resolve_crash_dir(local_app_data);
             std::process::exit(run_crash_monitor(&socket, &crash_dir));
         }
         MonitorMode::MissingSocket => {
@@ -64,6 +70,11 @@ fn main() {
         }
         MonitorMode::Normal => {}
     }
+}
+
+fn main() {
+    let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    maybe_run_child_mode(local_app_data.as_deref());
 
     // Load settings before logging starts so `paths.logs_dir` can configure the log directory
     // (REQ-U09-01, REQ-F06-19).
@@ -137,8 +148,7 @@ fn main() {
                 backoff: [1, 2, 4].map(Duration::from_secs),
             };
             let ai = Arc::new(AiState::new(ai, Arc::new(app.handle().clone()))?);
-            let store = app.state::<Arc<SettingsStore>>().inner();
-            wire_settings(store, &ai, &cpu_pool);
+            wire_settings(app, &ai, &cpu_pool);
             app.manage(ai);
             single_instance::start(app.handle());
             Ok(())
@@ -191,7 +201,9 @@ fn memory_ledger(s: &Settings) -> Arc<AtomicLedger> {
 }
 
 /// Applies the current settings, then every later change.
-fn wire_settings(store: &Arc<SettingsStore>, ai: &Arc<AiState>, pool: &Arc<Mutex<CpuPool>>) {
+fn wire_settings(app: &tauri::App, ai: &Arc<AiState>, pool: &Arc<Mutex<CpuPool>>) {
+    literaw_app::i18n::install(app);
+    let store = app.state::<Arc<SettingsStore>>().inner();
     apply_changed(&["/".to_owned()], &store.get(), ai, pool);
     let (live, ai, pool) = (Arc::clone(store), Arc::clone(ai), Arc::clone(pool));
     store.subscribe(move |paths| apply_changed(paths, &live.get(), &ai, &pool));

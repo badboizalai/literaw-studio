@@ -2141,11 +2141,7 @@
       "no_lens_profile": "No profile for this lens."
     },
     "settings": {
-      "gpu": {
-        "blocked": {
-          "software": "Software renderer, cannot be selected."
-        }
-      },
+      "gpu": "Use GPU",
       "title": "Settings",
       "language": {
         "title": "Language",
@@ -2242,7 +2238,6 @@
         "threads_auto": "0 = automatic based on system CPU threads.",
         "low_ram_limit": "Systems with under 12 GB RAM are effectively limited to 1 open photo at a time."
       },
-      "gpu": "Use GPU",
       "telemetry": "Send anonymous usage data",
       "crash_report": "Send crash reports",
       "cache": "Cache",
@@ -2425,6 +2420,27 @@
         "tooltip_short": "Close the guide drawer.",
         "tooltip_long": "Close the drawer and return focus to where you opened it. You can also press Esc inside the drawer.",
         "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "search": {
+        "label": "Search the guide",
+        "tooltip_short": "Find guide sections by keyword.",
+        "tooltip_long": "Accents are optional. Use ↑/↓ to choose and Enter to open. In the drawer, press / or Ctrl+F to reach this box.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "result_count": "{count, plural, one {# result} other {# results}}",
+      "apply_recipe": {
+        "label": "Apply",
+        "tooltip_short": "Set the recipe values on the open photo.",
+        "tooltip_long": "Sets every value of the recipe in one history step. It is a starting point; press Ctrl+Z to undo.",
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
+      },
+      "recipe_title": "Recipe: {name}",
+      "recipe_applied": "Applied recipe {name}.",
+      "recipe_needs_image": "Open a photo to apply the recipe.",
+      "recipe_invalid": "This recipe cannot be used on this photo.",
+      "recipe": {
+        "cream_bright": "Bright cream tone",
+        "portrait_soft_bright": "Soft bright portrait"
       }
     },
     "onboarding": {
@@ -2517,7 +2533,26 @@
         "tooltip_short": "Turn off every small hint in the app.",
         "tooltip_long": "Stops all small hints from appearing while you work. When to use: When you know the app and need no more reminders. Typical value: Use it only if hints distract you. Note: You can turn them back on from the Help menu.",
         "guide_anchor": "01-bat-dau-nhanh#cai-dat"
-      }
+      },
+      "launcher_setup": {
+        "label": "Run setup again",
+        "tooltip_short": "Reopen the 4 first-run setup steps.",
+        "tooltip_long": "Opens the setup wizard with your current choices selected. When to use: When your photo genres, skill level or graphics card change. Typical value: Change only what you need, then click Next. Note: If you click Skip, unconfirmed steps return to their defaults.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "launcher_tour": {
+        "label": "Start the sample photo tour",
+        "tooltip_short": "Try the main actions on a sample photo.",
+        "tooltip_long": "Opens a sample photo and walks you through the basic edits. When to use: When you want to get to know the app again. Typical value: Go through all steps in a few minutes. Note: You can leave the tour at any time.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "launcher_coach_reset": {
+        "label": "Turn hints back on",
+        "tooltip_short": "Show every small hint again, including seen ones.",
+        "tooltip_long": "Turns hints on and clears the list of seen hints. When to use: When you turned hints off or want to see them again. Typical value: Click once. Note: Your photos and other settings stay unchanged.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "coach_reset_done": "Hints are back on."
     },
     "genre": {
       "portrait": "Portrait",

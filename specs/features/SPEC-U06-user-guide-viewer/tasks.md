@@ -74,8 +74,8 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-E2E-GUIDE-003 (bản component)
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #482)
 
 ## T-U06-07 — Đổi locale giữ vị trí đọc + chạy lại tìm kiếm
 - **Refs:** REQ-U06-10, AC-U06-07
@@ -108,7 +108,7 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Test trước:** TC-UNIT-GUIDE-007
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #477)
 
 ## T-U06-10 — `[[shortcuts:scope]]` sống từ ShortcutRegistry + lint scope
 - **Refs:** REQ-U06-23, AC-U06-13

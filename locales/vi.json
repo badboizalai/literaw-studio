@@ -2141,11 +2141,7 @@
       "no_lens_profile": "Không có hồ sơ cho ống kính này."
     },
     "settings": {
-      "gpu": {
-        "blocked": {
-          "software": "Trình dựng ảnh bằng phần mềm, không chọn riêng được."
-        }
-      },
+      "gpu": "Dùng GPU",
       "title": "Cài đặt",
       "language": {
         "title": "Ngôn ngữ",
@@ -2242,7 +2238,6 @@
         "threads_auto": "0 = tự động theo số luồng CPU của máy.",
         "low_ram_limit": "Máy có dưới 12 GB RAM nên hệ thống giới hạn hiệu lực ở 1 ảnh mở đồng thời."
       },
-      "gpu": "Dùng GPU",
       "telemetry": "Gửi dữ liệu ẩn danh để cải thiện",
       "crash_report": "Gửi báo cáo lỗi",
       "cache": "Bộ nhớ đệm",
@@ -2425,6 +2420,27 @@
         "tooltip_short": "Đóng ngăn hướng dẫn.",
         "tooltip_long": "Đóng ngăn và trả focus về nơi đã mở. Cũng có thể nhấn Esc trong ngăn.",
         "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "search": {
+        "label": "Tìm trong hướng dẫn",
+        "tooltip_short": "Tìm mục hướng dẫn theo từ khóa.",
+        "tooltip_long": "Gõ có dấu hay không dấu đều được. Dùng ↑/↓ để chọn, Enter để mở. Trong ngăn, nhấn / hoặc Ctrl+F để tới ô này.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "result_count": "{count, plural, other {# kết quả}}",
+      "apply_recipe": {
+        "label": "Áp dụng",
+        "tooltip_short": "Đặt các thông số của công thức lên ảnh đang mở.",
+        "tooltip_long": "Đặt mọi thông số của công thức trong một bước lịch sử. Đây là điểm xuất phát; nhấn Ctrl+Z để hoàn tác.",
+        "guide_anchor": "03-chinh-sua-co-ban#tong"
+      },
+      "recipe_title": "Công thức: {name}",
+      "recipe_applied": "Đã áp dụng công thức {name}.",
+      "recipe_needs_image": "Mở một ảnh để áp dụng công thức.",
+      "recipe_invalid": "Công thức không dùng được cho ảnh này.",
+      "recipe": {
+        "cream_bright": "Tone kem sáng",
+        "portrait_soft_bright": "Chân dung dịu sáng"
       }
     },
     "onboarding": {
@@ -2517,7 +2533,26 @@
         "tooltip_short": "Tắt toàn bộ gợi ý nhỏ trong ứng dụng.",
         "tooltip_long": "Ngừng hiện mọi gợi ý nhỏ khi bạn làm việc. Khi nào dùng: Khi bạn đã quen ứng dụng và không cần nhắc nữa. Giá trị thường dùng: Chỉ bấm nếu gợi ý làm bạn mất tập trung. Lưu ý: Có thể bật lại từ menu Trợ giúp.",
         "guide_anchor": "01-bat-dau-nhanh#cai-dat"
-      }
+      },
+      "launcher_setup": {
+        "label": "Thiết lập lại",
+        "tooltip_short": "Mở lại 4 bước thiết lập ban đầu.",
+        "tooltip_long": "Mở trình thiết lập với các lựa chọn hiện tại được chọn sẵn. Khi nào dùng: Khi bạn đổi thể loại ảnh, trình độ hoặc card đồ họa. Giá trị thường dùng: Chỉ đổi mục cần thiết rồi bấm Tiếp. Lưu ý: Nếu bấm Bỏ qua, các bước chưa xác nhận trở về mặc định.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "launcher_tour": {
+        "label": "Bắt đầu tour ảnh mẫu",
+        "tooltip_short": "Làm thử các thao tác chính trên ảnh mẫu.",
+        "tooltip_long": "Mở ảnh mẫu và dẫn bạn qua từng bước chỉnh cơ bản. Khi nào dùng: Khi bạn muốn làm quen lại với ứng dụng. Giá trị thường dùng: Đi hết các bước trong vài phút. Lưu ý: Bạn có thể thoát tour bất cứ lúc nào.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "launcher_coach_reset": {
+        "label": "Bật lại gợi ý",
+        "tooltip_short": "Hiện lại mọi gợi ý nhỏ, kể cả gợi ý đã xem.",
+        "tooltip_long": "Bật gợi ý và xóa danh sách gợi ý đã xem. Khi nào dùng: Khi bạn đã tắt gợi ý hoặc muốn xem lại. Giá trị thường dùng: Bấm một lần. Lưu ý: Ảnh và cài đặt khác không thay đổi.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "coach_reset_done": "Đã bật lại gợi ý."
     },
     "genre": {
       "portrait": "Chân dung",

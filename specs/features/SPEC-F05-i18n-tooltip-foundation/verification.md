@@ -26,7 +26,7 @@ date:
 | AC-F05-14 | REQ-F05-19 | TC-UNIT-I18N-004 | Pass (unit, T-F05-08: số, ngày, byte theo vi-VN/en-US) | |
 | AC-F05-15 | REQ-F05-20 | TC-UNIT-I18N-009, TC-E2E-I18N-002 | -009 đạt (T-F05-02); E2E chưa chạy | |
 | AC-F05-16 | REQ-F05-21, -23 | TC-UNIT-I18N-010, TC-E2E-I18N-002 | -010 đạt (meta: T-F05-02; nạp `zh`: T-F05-06; vi-XA `pseudo.test.ts` + demo `zh-CN`: T-F05-15); E2E chưa chạy | PR #196 |
-| AC-F05-17 | REQ-F05-22 | TC-INT-I18N-001 | Chưa chạy | |
+| AC-F05-17 | REQ-F05-22 | TC-INT-I18N-001 | Đạt (2/2, Tauri mock): tiêu đề hộp thoại theo locale đã lưu và đổi qua `settings://changed`; tra key và thay tham số native. | `cargo test -p literaw-app --test i18n_native` |
 | AC-F05-18 | REQ-F05-24 | TC-UNIT-I18N-008, TC-UNIT-I18N-016 | Đạt (T-F05-04, `tools/i18n-check/tests/orphan-glossary.test.ts`, vitest 56/56); `_glossary_rules.json` 27 thuật ngữ từ `05_GLOSSARY.md`, mức warn tới string freeze (12 cảnh báo trên `locales/vi.json`) | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-I18N-011…017 (017: `tooltip.mode` on/shift/off + `delay_ms` mặc định 400, CHG-009), TC-UNIT-TIP-007…009, TC-INT-I18N-001, TC-E2E-I18N-001…002, TC-E2E-TIP-001…002, TC-PERF-I18N-001. Sửa mô tả TC-UNIT-TIP-001 (key `tooltip.<id>.title/.desc` → `<module>.<tool>.<field>.{label,tooltip_short,tooltip_long,guide_anchor}`).
