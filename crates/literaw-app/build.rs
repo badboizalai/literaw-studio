@@ -87,6 +87,8 @@ fn main() {
         "app_log_frontend",
         "app_crash_list",
         "app_crash_dismiss",
+        "app_diagnostics_preview",
+        "app_diagnostics_create",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");
