@@ -329,6 +329,30 @@ export const commands = {
 	 */
 	libRefresh: (folderId: string, options?: InvokeOptions) => typedError<RefreshCounts, IpcError_Serialize>(__TAURI_INVOKE("lib_refresh", { folderId }, options)),
 	/**
+	 * Captures selected settings and persists the group selection.
+	 * # Errors
+	 * Returns an error for invalid groups, missing images or failed reads or settings writes.
+	 */
+	batchCopy: (imageId: string, groups: CopyGroup[], options?: InvokeOptions) => typedError<CopyResult, IpcError_Serialize>(__TAURI_INVOKE("batch_copy", { imageId, groups }, options)),
+	/**
+	 * Queues a paste of the current clipboard.
+	 * # Errors
+	 * Rejects invalid groups or targets and an empty clipboard.
+	 */
+	batchPaste: (request: PasteRequest_Deserialize, options?: InvokeOptions) => typedError<BatchStarted, IpcError_Serialize>(__TAURI_INVOKE("batch_paste", { request }, options)),
+	/**
+	 * Queues a snapshot of the source followed by a sync to the other images.
+	 * # Errors
+	 * Rejects invalid groups or targets and an unknown source.
+	 */
+	batchSync: (request: SyncRequest_Deserialize, options?: InvokeOptions) => typedError<BatchStarted, IpcError_Serialize>(__TAURI_INVOKE("batch_sync", { request }, options)),
+	/**
+	 * Queues undo of a completed batch from this run.
+	 * # Errors
+	 * Returns `E_NOT_FOUND` for an unknown batch.
+	 */
+	batchUndo: (batchId: string, options?: InvokeOptions) => typedError<BatchStarted, IpcError_Serialize>(__TAURI_INVOKE("batch_undo", { batchId }, options)),
+	/**
 	 * Reverts the latest library operation of this session.
 	 * 
 	 * # Errors
@@ -864,6 +888,12 @@ export type ApplyReport_Serialize = {
 
 export type AvifBits = "8" | "10";
 
+/**  Result of `batch_paste`, `batch_sync`, `batch_undo`, `batch_match`. */
+export type BatchStarted = {
+	jobId: string,
+	batchId: string,
+};
+
 /**  Raw bytes for `Channel<Bin>`; a newtype because `InvokeResponseBody` has no `specta::Type` (CHG-010). */
 export type Bin = any;
 
@@ -936,6 +966,16 @@ export type CompareMode =
 
 /**  A [`CompareMode`] checked in the command, so a bad one is an `E_INVALID_ARG` with its path. */
 export type CompareModeArg = CompareMode;
+
+export type CopyGroup = "tone" | "color" | "look" | "detail" | "effects" | "wb" | "optics" | "crop_aspect" | "crop" | "masks" | "retouch" | "liquify";
+
+/**  Result of `batch_copy`. */
+export type CopyResult = {
+	groups: CopyGroup[],
+	paths: number,
+	/**  Brush or `face_ref` masks, which cannot be copied. */
+	skippedMasks: number,
+};
 
 /**  Tone curve (P06). Mảng rỗng = identity. */
 export type Curve = Curve_Serialize | Curve_Deserialize;
@@ -1200,6 +1240,11 @@ export type FaceSummaryDto = {
 	landmarksCount: number,
 	sizeClass: FaceSizeClass,
 	quality: FaceQualityDto,
+};
+
+export type FailItem = {
+	imageId: string,
+	code: string,
 };
 
 export type Flag = "pick" | "reject";
@@ -1915,6 +1960,24 @@ export type ParamsVersion = {
 	paramsVersion: number,
 };
 
+export type PasteRequest = PasteRequest_Serialize | PasteRequest_Deserialize;
+
+export type PasteRequest_Deserialize = {
+	targets: string[],
+	/**  Absent = every group in the clipboard. */
+	groups?: CopyGroup[] | null,
+	liquifyConfirmed: boolean,
+	retouchScale?: number | null,
+};
+
+export type PasteRequest_Serialize = {
+	targets: string[],
+	/**  Absent = every group in the clipboard. */
+	groups: CopyGroup[] | null,
+	liquifyConfirmed: boolean,
+	retouchScale: number | null,
+};
+
 export type PathSettings = PathSettings_Serialize | PathSettings_Deserialize;
 
 export type PathSettings_Deserialize = {
@@ -2356,6 +2419,24 @@ export type SidecarSettings_Serialize = {
 	history_persist: number,
 };
 
+export type SkipItem = SkipItem_Serialize | SkipItem_Deserialize;
+
+export type SkipItem_Deserialize = {
+	imageId: string,
+	reason: SkipReason,
+	/**  Absent = the whole image is unchanged; present = only this group was not applied. */
+	group?: CopyGroup | null,
+};
+
+export type SkipItem_Serialize = {
+	imageId: string,
+	reason: SkipReason,
+	/**  Absent = the whole image is unchanged; present = only this group was not applied. */
+	group: CopyGroup | null,
+};
+
+export type SkipReason = "readonly" | "newer_schema" | "locked" | "edited_after_batch" | "orientation_mismatch" | "too_many_masks" | "no_face" | "ambiguous_face" | "clipped" | "extreme" | "no_neutral";
+
 export type SortBy = "name" | "captureTime" | "modifiedTime";
 
 /**  Source kind decides which defaults apply (REQ-P02-22, Q-P02-09). */
@@ -2363,6 +2444,61 @@ export type SourceKind = "raw" | "rgb";
 
 /**  `auto`: quality ≥ 90 → 4:4:4, otherwise 4:2:0. */
 export type Subsampling = "auto" | "s444" | "s422" | "s420";
+
+/**  `summary` of `job://done`. Counts are complete; lists are cut at `MAX_REPORT_ITEMS`. */
+export type SyncReport = SyncReport_Serialize | SyncReport_Deserialize;
+
+/**  `summary` of `job://done`. Counts are complete; lists are cut at `MAX_REPORT_ITEMS`. */
+export type SyncReport_Deserialize = {
+	batchId: string,
+	/**  Applied images, including already-identical ones (not written, no History entry). */
+	ok: number,
+	skippedCount: number,
+	failedCount: number,
+	limitedCount: number,
+	skipped: SkipItem_Deserialize[],
+	failed: FailItem[],
+	/**  Images whose retouch values were clamped by R06. */
+	limited: string[],
+	ms: number,
+};
+
+/**  `summary` of `job://done`. Counts are complete; lists are cut at `MAX_REPORT_ITEMS`. */
+export type SyncReport_Serialize = {
+	batchId: string,
+	/**  Applied images, including already-identical ones (not written, no History entry). */
+	ok: number,
+	skippedCount: number,
+	failedCount: number,
+	limitedCount: number,
+	skipped: SkipItem_Serialize[],
+	failed: FailItem[],
+	/**  Images whose retouch values were clamped by R06. */
+	limited: string[],
+	ms: number,
+};
+
+export type SyncRequest = SyncRequest_Serialize | SyncRequest_Deserialize;
+
+export type SyncRequest_Deserialize = {
+	source: string,
+	targets: string[],
+	groups: CopyGroup[],
+	/**  Must be true to apply the `liquify` group (REQ-U08-08). */
+	liquifyConfirmed: boolean,
+	/**  Retouch Amount factor for the whole batch (REQ-U08-18); 0.0..=1.5, absent = 1.0. */
+	retouchScale?: number | null,
+};
+
+export type SyncRequest_Serialize = {
+	source: string,
+	targets: string[],
+	groups: CopyGroup[],
+	/**  Must be true to apply the `liquify` group (REQ-U08-08). */
+	liquifyConfirmed: boolean,
+	/**  Retouch Amount factor for the whole batch (REQ-U08-18); 0.0..=1.5, absent = 1.0. */
+	retouchScale: number | null,
+};
 
 export type Theme = "dark" | "light" | "auto";
 

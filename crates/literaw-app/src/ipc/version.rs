@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// Semver of the IPC contract. Bump the minor when `ipc-schema.json` gains something, the major
 /// on a breaking change (pre-1.0: minor). `UI_API_VERSION` in `client.ts` must match.
-pub const API_VERSION: &str = "0.26.0";
+pub const API_VERSION: &str = "0.27.0";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -56,9 +56,9 @@ pub struct AppState {
 }
 
 /// Open edit sessions, held by the core so they outlive a webview reload.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct SessionRegistry {
-    open: Mutex<BTreeMap<String, Arc<EditSession>>>,
+    open: Arc<Mutex<BTreeMap<String, Arc<EditSession>>>>,
 }
 
 impl SessionRegistry {
@@ -220,7 +220,7 @@ mod tests {
     // TC-UNIT-IPC-007 (bump check): the wire surface cannot change silently.
     #[test]
     fn schema_change_requires_api_version_bump() {
-        const SNAPSHOT: (&str, u64) = ("0.26.0", 10_648_196_105_023_125_079);
+        const SNAPSHOT: (&str, u64) = ("0.27.0", 9_268_216_637_289_859_473);
         let schema =
             include_str!("../../../../specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json");
         // FNV-1a, ignoring CR so a Windows checkout hashes the same.
