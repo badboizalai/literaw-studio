@@ -10,7 +10,7 @@
   import { helpController } from "../help/help.action";
   import { bindShortcutRegistry } from "../help/HelpTipBody.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
-  import { commands, type PanelsSettings_Serialize } from "../ipc/bindings";
+  import { commands, events, type PanelsSettings_Serialize } from "../ipc/bindings";
   import { unwrap } from "../ipc/client";
   import { bootOnboarding, type BannerProps, type OnboardingController, type OnboardingMode, type WizardProps } from "../onboarding";
   import { settings, setSettings } from "../settings/store.svelte";
@@ -18,7 +18,7 @@
   import SidePanel from "./SidePanel.svelte";
   import DialogHost from "./hosts/DialogHost.svelte";
   import ShortcutSheet from "./hosts/ShortcutSheet.svelte";
-  import ToastHost from "./hosts/ToastHost.svelte";
+  import ToastHost, { toasts } from "./hosts/ToastHost.svelte";
   import { watchOpenPaths } from "./openPaths";
   import { createPanelRegistry, type ModuleId, type PanelRegistry } from "./registry/panels";
   import { createShortcutRegistry, DEFAULT_SHORTCUTS, isTextInput, type ShortcutAction } from "./registry/shortcuts";
@@ -86,6 +86,9 @@
       select(target);
       void onboarding?.onOpenPaths();
     });
+    const sidecarErrors = events.libSidecarError.listen(({ payload }) =>
+      toasts.show({ messageKey: payload.messageKey, severity: "warning" }));
+    sidecarErrors.catch(console.warn);
     const sides = [...shell.querySelectorAll<HTMLElement>('aside[data-region="left"], aside[data-region="right"]')];
     const measure = () => {
       guideSpace = shell.clientWidth - sides.reduce((total, panel) => total + panel.offsetWidth, 0);
@@ -94,7 +97,11 @@
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
     observer?.observe(shell);
     for (const side of sides) observer?.observe(side);
-    return () => { observer?.disconnect(); stop(); };
+    return () => {
+      observer?.disconnect();
+      stop();
+      sidecarErrors.then((unlisten) => unlisten()).catch(console.warn);
+    };
   });
 
   // shortcut: exports the open images; use the library selection once it exists (SPEC-U02).

@@ -20,6 +20,7 @@ use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::emit_checked;
 use crate::ipc::jobs::{JobHandle, JobId};
 
+pub mod meta_ops;
 pub mod queue;
 pub mod thumb_source;
 pub mod thumbs;
@@ -209,6 +210,7 @@ pub trait LibrarySink: Send + Sync + 'static {
     fn scan_progress(&self, event: LibScanProgress);
     fn changed(&self, event: LibChanged);
     fn thumb_ready(&self, _event: LibThumbReady) {}
+    fn sidecar_error(&self, _event: meta_ops::LibSidecarError) {}
 }
 
 impl<R: Runtime> LibrarySink for AppHandle<R> {
@@ -221,6 +223,9 @@ impl<R: Runtime> LibrarySink for AppHandle<R> {
     fn thumb_ready(&self, event: LibThumbReady) {
         let _ = emit_checked(self, &event);
     }
+    fn sidecar_error(&self, event: meta_ops::LibSidecarError) {
+        let _ = emit_checked(self, &event);
+    }
 }
 
 #[derive(Clone)]
@@ -229,6 +234,7 @@ pub struct Library {
     sink: Arc<dyn LibrarySink>,
     /// Session-only (REQ-U02-13).
     undo: Arc<Mutex<undo::UndoStack<Box<dyn undo::LibraryOp>>>>,
+    meta: Arc<meta_ops::MetaSync>,
 }
 
 fn not_found(what: &str) -> IpcError {
@@ -360,6 +366,7 @@ impl Library {
             index: Arc::new(LibraryIndex::open(db)?),
             sink,
             undo: Arc::default(),
+            meta: Arc::default(),
         })
     }
 
@@ -548,6 +555,8 @@ impl Library {
     /// # Errors
     /// `E_NOT_FOUND` for an unknown or offline folder, `E_PERMISSION`, `E_UNKNOWN`.
     pub fn refresh(&self, folder: &str) -> Result<RefreshCounts, IpcError> {
+        // A folder that was read-only or offline may be writable again.
+        self.sync_later();
         self.scan(folder, None)
     }
 

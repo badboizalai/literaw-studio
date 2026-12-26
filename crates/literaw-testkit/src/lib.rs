@@ -7,6 +7,7 @@ pub mod demosaic_metrics;
 pub mod golden;
 pub mod mosaic_synth;
 pub mod skin_shift;
+pub mod tone_metrics;
 
 /// Name of this crate; used by the skeleton doc test.
 ///

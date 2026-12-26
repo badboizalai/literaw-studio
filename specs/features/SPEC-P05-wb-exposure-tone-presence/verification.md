@@ -43,6 +43,7 @@ date: 2026-12-19
 | VRAM tile 512² @L0 · lưới hệ số | ≤ 16 MB · ≤ 40 MB | | | |
 
 ## 3. Golden/Ảnh
+- T-P05-02 (testkit, chưa phải kết quả gate): `cargo test -p golden-gen -p literaw-testkit` — SYN-WB/HL/EDGE/EXP/SKIN sinh lại cùng seed ⇒ sha256 giống; angular(e, e) = 0; halo(bước lý tưởng) = 0; halo(overshoot 5 L\*) = 5 ± 0,1; texture energy tỉ lệ biên độ². Bảng phổ CIE F2/F11/S0–S2 nhập tay, mới kiểm qua điểm trắng (± 0,002) — cần đối chiếu nguồn CIE trước khi đóng băng golden. Vòng tròn r = 0,1·LE: phía trong không tới d = 0,10·LE nên plateau lấy 1/3 xa nhất (lệch plan §4.4)
 - SYN-WB angular median/max ___ · AWB-REAL (báo cáo) ___
 - SYN-HL hue median (opposed) ___ · viền magenta ___
 - SYN-EDGE halo (guided L0/L2, llf L0/L2) ___ · llf CPU proxy (T-P05-13): ≤ 3 L\* ✓
