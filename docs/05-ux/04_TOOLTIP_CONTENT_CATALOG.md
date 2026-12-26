@@ -657,6 +657,7 @@
 
 | Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
 |---|---|---|---|---|---|---|---|---|---|
+| `common.guide.try` | Dùng thử | Chuyển tới công cụ được mô tả. | Mở mô-đun Chỉnh sửa, cuộn tới công cụ và đặt tiêu điểm để bạn có thể thao tác bằng bàn phím. | Try it | Go to the tool described here. | Open the Edit module, scroll to the tool, and focus it so you can use it with the keyboard. | `04-mau-sac-hsl-color-grading#duong-cong` |  |  |
 | `common.guide.back` | Quay lại | Mở mục hướng dẫn trước. | Quay về mục trước trong lịch sử đọc. Cũng có thể nhấn Alt+←. | Back | Open the previous guide section. | Return to the previous section in your reading history. You can also press Alt+←. | `00-gioi-thieu#ve-app` |  |  |
 | `common.guide.forward` | Tiến | Mở mục hướng dẫn tiếp theo. | Đi tới mục tiếp theo trong lịch sử đọc. Cũng có thể nhấn Alt+→. | Forward | Open the next guide section. | Go to the next section in your reading history. You can also press Alt+→. | `00-gioi-thieu#ve-app` |  |  |
 | `common.guide.close` | Đóng sổ hướng dẫn | Đóng ngăn hướng dẫn. | Đóng ngăn và trả focus về nơi đã mở. Cũng có thể nhấn Esc trong ngăn. | Close guide | Close the guide drawer. | Close the drawer and return focus to where you opened it. You can also press Esc inside the drawer. | `00-gioi-thieu#ve-app` |  |  |

@@ -3,6 +3,8 @@ import { join } from "node:path";
 import MarkdownIt from "markdown-it";
 import { readWebp } from "../../../i18n-check/src/rules/help/mediaWebp.ts";
 
+import { renderTry } from "./try.ts";
+
 export type Code =
   | "GUIDE-FM"
   | "GUIDE-ANCHOR-MISSING"
@@ -37,15 +39,7 @@ const htmlProbe = new MarkdownIt("commonmark", { html: true }).enable("table");
 // Links and images are filtered by the core rule below, so rejected URLs never reach the output as text.
 md.validateLink = () => true;
 
-md.inline.ruler.before("link", "guide_try", (state, silent) => {
-  const re = /\[\[try:([A-Za-z0-9_.]+)\]\]/y;
-  re.lastIndex = state.pos;
-  const m = re.exec(state.src);
-  if (!m) return false;
-  if (!silent) state.push("guide_try", "button", 0).content = m[1];
-  state.pos = re.lastIndex;
-  return true;
-});
+renderTry(md);
 
 md.block.ruler.before(
   "paragraph",
@@ -64,7 +58,6 @@ md.block.ruler.before(
   { alt: ["paragraph"] },
 );
 
-md.renderer.rules.guide_try = (t, i) => `<button type="button" data-guide-try="${t[i].content}"></button>`;
 md.renderer.rules.guide_shortcuts = (t, i) => `<div data-guide-shortcuts="${t[i].content}"></div>\n`;
 // Drop the `language-*` class that fences would add.
 md.renderer.rules.fence = md.renderer.rules.code_block = (t, i) =>

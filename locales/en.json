@@ -2391,6 +2391,16 @@
       "example_pause": "Stop example"
     },
     "guide": {
+      "try_action": "Try {tool}",
+      "try_needs_image": "Open an image to try this tool.",
+      "try_needs_basic": "Switch to Basic mode to try this tool.",
+      "try_needs_advanced": "Switch to Advanced mode to try this tool.",
+      "try": {
+        "label": "Try it",
+        "tooltip_short": "Go to the tool described here.",
+        "tooltip_long": "Open the Edit module, scroll to the tool, and focus it so you can use it with the keyboard.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
       "title": "User guide",
       "search_placeholder": "Search the guide...",
       "no_results": "No matching content.",
