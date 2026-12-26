@@ -8,6 +8,7 @@ import { renderPage, type Section } from "../render/markdown.ts";
 
 import { renderTry } from "../render/try.ts";
 import { lintModuleAnchors } from "./moduleAnchor.ts";
+import { lintRecipes } from "./recipe.ts";
 import { lintTry } from "./try.ts";
 
 export const LOCALES_DIR = fileURLToPath(new URL("../../../../locales", import.meta.url));
@@ -32,6 +33,7 @@ export type LintCode =
   | "GUIDE-RAW-HTML"
   | "GUIDE-IMG"
   | "GUIDE-TRY"
+  | "GUIDE-RECIPE"
   | "GUIDE-PARITY"
   | "GUIDE-COUNT"
   | "GUIDE-TOOLTIP-DEPTH"
@@ -291,6 +293,10 @@ export function lintGuide(opts: LintOptions = {}): LintResult {
   }
 
   if (srcDir === GUIDE_SRC) diagnostics.push(...lintModuleAnchors(pagesByLocale.vi));
+
+  for (const issue of lintRecipes(srcDir, localesDir ?? LOCALES_DIR)) {
+    diagnostics.push({ code: "GUIDE-RECIPE", level: "error", ...issue });
+  }
 
   // GUIDE-LINK: verify internal link targets exist (en falls back to vi if target file missing in en).
   for (const locale of ["vi", "en"] as const) {

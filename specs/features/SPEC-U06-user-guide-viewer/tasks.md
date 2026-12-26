@@ -108,7 +108,7 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Test trước:** TC-UNIT-GUIDE-007
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #477)
 
 ## T-U06-10 — `[[shortcuts:scope]]` sống từ ShortcutRegistry + lint scope
 - **Refs:** REQ-U06-23, AC-U06-13
