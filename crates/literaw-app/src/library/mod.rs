@@ -8,7 +8,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use literaw_io::library::{
-    IndexError, LibraryIndex, ScanError, folder_id, image_id, kind_of, normalize, scan_folder,
+    DEFAULT_CACHE_LIMIT_BYTES, IndexError, LibraryIndex, ScanError, cache_info, clear_thumbs,
+    folder_id, image_id, kind_of, normalize, scan_folder,
 };
 use rusqlite::{OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
@@ -160,6 +161,18 @@ pub struct RefreshCounts {
     pub added: u32,
     pub removed: u32,
     pub changed: u32,
+}
+
+/// Result of `lib_cache_info` (`contracts/library_ipc.rs`, REQ-U02-09).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LibCacheInfo {
+    /// Cached thumbnail bytes (`f64` exact up to 2^53, REQ-F04-06).
+    pub bytes: f64,
+    /// Configured cache limit in bytes (default 2 GiB).
+    pub limit_bytes: f64,
+    /// Number of cached thumbnail rows.
+    pub thumbs: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
@@ -368,6 +381,30 @@ impl Library {
             undo: Arc::default(),
             meta: Arc::default(),
         })
+    }
+
+    /// Current thumbnail cache size, limit, and row count (`lib_cache_info`, REQ-U02-09).
+    ///
+    /// # Errors
+    /// `E_UNKNOWN` if the index fails.
+    pub fn cache_info(&self) -> Result<LibCacheInfo, IpcError> {
+        let info = cache_info(&self.index, DEFAULT_CACHE_LIMIT_BYTES).map_err(|e| db_error(&e))?;
+        #[allow(clippy::cast_precision_loss)] // byte counts up to 50 GiB are exact in f64 (< 2^53).
+        Ok(LibCacheInfo {
+            bytes: info.bytes as f64,
+            limit_bytes: info.limit_bytes as f64,
+            thumbs: u32::try_from(info.thumbs).unwrap_or(u32::MAX),
+        })
+    }
+
+    /// Clears all cached thumbnails without touching sidecars or originals; returns freed bytes
+    /// (backing primitive for `app_clear_cache{kind:'thumbs'}` in T-U09-08, REQ-U02-09).
+    ///
+    /// # Errors
+    /// `E_UNKNOWN` if the index fails.
+    pub fn clear_thumb_cache(&self) -> Result<u64, IpcError> {
+        let report = clear_thumbs(&self.index).map_err(|e| db_error(&e))?;
+        Ok(report.freed_bytes)
     }
 
     /// Records `dir` as recently opened.
