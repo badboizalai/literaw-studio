@@ -33,8 +33,15 @@ literaw-core = { workspace = true }
 literaw-gpu = { workspace = true }
 literaw-io = { workspace = true }
 literaw-preset = { workspace = true }
+literaw-raw = { workspace = true }
 literaw-license = { workspace = true }
 literaw-telemetry = { workspace = true }
+blake3 = "1"
+fast_image_resize = "5"
+kamadak-exif = "0.6"
+png = "0.18"
+tiff = { version = "0.11", default-features = false, features = ["deflate", "lzw"] }
+turbojpeg = { version = "1.6", default-features = false, features = ["cmake"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -56,12 +63,20 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Threading",
 ] }
 
+[features]
+# Dev-only in-process thumbnail decoder (SPEC-U02 plan §6, T-U02-05).
+decoder-inproc = []
+
 [[bench]]
 name = "ipc_guard"
 harness = false
 
 [[bench]]
 name = "batch_sync"
+harness = false
+
+[[bench]]
+name = "thumbs"
 harness = false
 
 [dev-dependencies]
