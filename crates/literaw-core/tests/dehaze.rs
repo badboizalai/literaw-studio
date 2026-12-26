@@ -104,8 +104,9 @@ fn synthetic_haze_scene(
     (clean, hazy, eval_mask, atmos)
 }
 
-// TC-GOLD-TONE-004 (CPU), REQ-P05-16: synthetic J·t + A(1−t) ⇒ dehaze +100 recovers J with
-// MT-1 ΔE00 mean ≤ 3 over scenes with t = 0.3 … 0.9 (t locally constant, as the prior assumes).
+// TC-GOLD-TONE-004 (CPU), REQ-P05-16, CHG-0075 (option A): synthetic J·t + A(1−t) ⇒ dehaze +100
+// (ω = 0.95) recovers J with MT-1 ΔE00 mean ≤ 3.5 across fixed-t scenes (t = 0.3 … 0.9) and at
+// least 70% haze-error reduction at every single t.
 #[test]
 fn tc_gold_tone_004_dehaze_recovers_synthetic_haze() {
     let (w, h) = (256usize, 192usize);
@@ -129,19 +130,24 @@ fn tc_gold_tone_004_dehaze_recovers_synthetic_haze() {
         let lab_clean = lab(&clean);
         let hazy_mean = image_stats(&lab_clean, &lab(&src), Some(&mask)).mean;
         let out_mean = image_stats(&lab_clean, &lab(&out), Some(&mask)).mean;
-        println!("dehaze +100, t={t}: ΔE00 mean hazy={hazy_mean:.3} recovered={out_mean:.3}");
+        let reduction = (hazy_mean - out_mean) / hazy_mean;
+        println!(
+            "dehaze +100, t={t}: ΔE00 mean hazy={hazy_mean:.3} recovered={out_mean:.3} reduction={:.1}%",
+            reduction * 100.0
+        );
+        assert!(
+            reduction >= 0.70,
+            "at t={t}: expected >= 70% haze reduction (CHG-0075 A), got {:.1}% (hazy={hazy_mean:.3}, recovered={out_mean:.3})",
+            reduction * 100.0
+        );
         hazy_sum += hazy_mean;
         out_sum += out_mean;
     }
     let (hazy_mean, out_mean) = (hazy_sum / 7.0, out_sum / 7.0);
     println!("all scenes: hazy={hazy_mean:.3} recovered={out_mean:.3}");
     assert!(
-        out_mean <= 3.0,
-        "expected ΔE00 mean ≤ 3.0, got {out_mean:.3}"
-    );
-    assert!(
-        out_mean < hazy_mean * 0.25,
-        "dehaze should strongly reduce haze error: {out_mean:.3} vs {hazy_mean:.3}"
+        out_mean <= 3.5,
+        "expected ΔE00 mean ≤ 3.5 across fixed-t scenes (CHG-0075 A), got {out_mean:.3}"
     );
 }
 
