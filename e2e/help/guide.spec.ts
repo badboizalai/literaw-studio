@@ -403,25 +403,34 @@ test.fixme("Ctrl+Z undoes an applied recipe in the real History", () => {
   // AppShell does not register edit.undo yet, and the web build has no History.
 });
 
-// TC-E2E-GUIDE-008 (AC-U06-11): the pages with tables. The guide has no images yet.
+// TC-E2E-GUIDE-008 (AC-U06-11): the pages with rendered tables. The guide has no images yet.
+const tableSections = [
+  "00-gioi-thieu#ba-che-do",
+  "05-mask-chinh-cuc-bo#cac-loai-mask",
+  "08-hieu-ung-anh-sang-film#hieu-ung",
+  "09-preset-va-ngu-canh#ngu-canh",
+  "11-phim-tat#bang-phim-tat",
+  "12-cau-hoi-thuong-gap#faq-loi",
+];
+
 for (const locale of ["vi", "en"] as const) {
   test(`table pages pass axe and do not scroll sideways (${locale})`, async ({ page }) => {
     await page.setViewportSize(SMALL);
     await page.goto("/");
     await page.locator(`[data-locale="${locale}"]`).click();
-    for (const file of ["09-preset-va-ngu-canh", "10-xu-ly-hang-loat-va-xuat-anh", "11-phim-tat"]) {
-      await openGuide(page, `${file}#`);
-      await expect(article(page).locator("table").first()).toBeVisible();
+    for (const ref of tableSections) {
+      await openAt(page, ref);
+      await expect(article(page).locator("table").first(), ref).toBeVisible();
       for (const table of await article(page).locator("table").all()) {
-        expect(await table.locator("th").count(), file).toBeGreaterThan(0);
+        expect(await table.locator("th").count(), ref).toBeGreaterThan(0);
       }
-      expect(await article(page).locator("img:not([alt])").count(), file).toBe(0);
+      expect(await article(page).locator("img:not([alt])").count(), ref).toBe(0);
       // The default drawer is 400 px wide.
       const overflow = await drawer(page)
         .locator("#guide-reading")
         .evaluate((node) => node.scrollWidth - node.clientWidth);
-      expect(overflow, file).toBeLessThanOrEqual(0);
-      expect(await seriousViolations(page), file).toEqual([]);
+      expect(overflow, ref).toBeLessThanOrEqual(0);
+      expect(await seriousViolations(page), ref).toEqual([]);
       // Reopen from empty, so the next page's checks cannot pass on this one.
       await drawer(page).locator('[data-help-key="common.guide.close"]').click();
     }
