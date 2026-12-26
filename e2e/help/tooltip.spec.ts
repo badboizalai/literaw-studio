@@ -24,7 +24,8 @@ async function delayUntilTooltip(target: Locator, event: "pointerenter" | "focus
             done(performance.now() - start);
           }).observe(document.body, { childList: true, subtree: true });
         },
-        { once: true },
+        // Capture runs before the help action's listener, which shows a warm tooltip synchronously.
+        { once: true, capture: true },
       ),
     );
   }, event);
@@ -46,16 +47,17 @@ test("tier 1 waits 400 ms, is instant on a neighbour within 600 ms, and follows 
   expect(warm).toBeLessThanOrEqual(16);
 
   await page.mouse.move(0, 400);
-  await second.focus();
-  await page.keyboard.press("Escape");
   await expect(tooltip(page)).toHaveCount(0);
-  await page.waitForTimeout(700); // past the warm-up window
-  // Shift+Tab: plain Tab is bound to "toggle panels" in the shell (SPEC-U01).
-  const byTab = await delayUntilTooltip(first, "focusin", async () => {
-    for (let i = 0; i < 10 && !(await first.evaluate((node) => node === document.activeElement)); i++) {
-      await page.keyboard.press("Shift+Tab");
-    }
+  // Start Shift+Tab from a stand-in with no help: on a real control, pressing Shift opens its tooltip and warms the next.
+  // Shift+Tab because plain Tab is bound to "toggle panels" in the shell (SPEC-U01).
+  await first.evaluate((node) => {
+    const stop = document.createElement("span");
+    stop.tabIndex = 0;
+    node.after(stop);
+    stop.focus();
   });
+  await page.waitForTimeout(700); // past the warm-up window
+  const byTab = await delayUntilTooltip(first, "focusin", () => page.keyboard.press("Shift+Tab"));
   expect(byTab).toBeGreaterThanOrEqual(350);
   expect(byTab).toBeLessThanOrEqual(450);
 });
