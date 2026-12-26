@@ -131,7 +131,14 @@
 
 {#if started}
   {#if target && panel}<Spotlight {target} {panel} />{/if}
-  <div class="tour" role="dialog" aria-labelledby="tour-title" tabindex="-1" bind:this={panel}>
+  <div
+    class="tour"
+    role="dialog"
+    aria-labelledby="tour-title"
+    tabindex="-1"
+    bind:this={panel}
+    onkeydown={(event) => { if (event.key === "Tab") event.stopPropagation(); }}
+  >
     <div aria-live="polite">
       <h2 id="tour-title">{t(step?.titleKey ?? "common.tour.finished")}</h2>
       {#if step}

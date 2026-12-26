@@ -86,6 +86,14 @@ it("handles the alternate Help target, skips missing targets at 3 seconds and su
   const view = render(GuidedTour, { select, onclose });
   try {
     await screen.findByText(t("common.tour.step_2.title"));
+    const shellKeydown = vi.fn();
+    window.addEventListener("keydown", shellKeydown, { once: true });
+    try {
+      await fireEvent.keyDown(screen.getByRole("dialog"), { key: "Tab" });
+      expect(shellKeydown).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("keydown", shellKeydown);
+    }
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const skip = () => fireEvent.click(screen.getByRole("button", {
       name: t("common.onboarding.tour_skip_step.label"),

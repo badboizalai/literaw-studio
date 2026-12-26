@@ -2454,15 +2454,15 @@
       },
       "step_3": {
         "title": "Apply a preset",
-        "body": "Choose a preset, then drag Amount to see how the effect changes."
+        "body": "Choose a preset, then drag Preset amount to see how the effect changes."
       },
       "step_4": {
         "title": "Read the guide",
-        "body": "Point to the highlighted control, press F1, then select Open guide."
+        "body": "Point to the highlighted control, press F1, then select View guide."
       },
       "step_5": {
         "title": "Smooth skin and compare",
-        "body": "Adjust Natural smoothing, then hold \\ to compare with the photo before editing."
+        "body": "Adjust Smooth – Natural, then hold \\ to compare with the photo before editing."
       },
       "step_6": {
         "title": "Export the photo",

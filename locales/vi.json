@@ -2454,7 +2454,7 @@
       },
       "step_3": {
         "title": "Áp dụng preset",
-        "body": "Chọn một preset rồi kéo thanh Mức độ để xem hiệu ứng thay đổi."
+        "body": "Chọn một preset rồi kéo thanh Mức độ preset để xem hiệu ứng thay đổi."
       },
       "step_4": {
         "title": "Xem hướng dẫn",
@@ -2462,7 +2462,7 @@
       },
       "step_5": {
         "title": "Làm mịn da và so sánh",
-        "body": "Chỉnh Làm mịn tự nhiên, rồi giữ phím \\ để so sánh với ảnh trước khi chỉnh."
+        "body": "Chỉnh Làm mịn – Tự nhiên, rồi giữ phím \\ để so sánh với ảnh trước khi chỉnh."
       },
       "step_6": {
         "title": "Xuất ảnh",
