@@ -85,8 +85,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-MASK-008 (biên đỏ/xanh: α phía xanh ≤ 0,05; đổi develop → raster không đổi)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] fmt/clippy · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [x] fmt/clippy · [x] verification (04_RTM.md không có dòng theo task)
+- **Trạng thái:** Done (PR #498)
 
 ## T-M01-07 — Thành phần `ai` qua `MaskSource` + trạng thái pending/unavailable
 - **Refs:** REQ-M01-13, AC-M01-10
