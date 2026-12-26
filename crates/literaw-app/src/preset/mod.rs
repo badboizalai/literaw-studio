@@ -2,5 +2,6 @@
 
 pub mod commands;
 pub mod library_commands;
+pub mod pack_commands;
 pub(crate) mod plan;
 pub mod save;

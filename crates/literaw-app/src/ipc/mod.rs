@@ -94,11 +94,14 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::preset::library_commands::preset_delete,
         crate::preset::save::preset_save,
         crate::preset::save::preset_export,
+        crate::preset::pack_commands::preset_import_pack,
+        crate::preset::pack_commands::preset_uninstall_pack,
         crate::commands::onboarding::onboarding_get_state,
         crate::commands::onboarding::onboarding_set_state,
         crate::commands::onboarding::samples_list,
         crate::commands::onboarding::samples_open,
-        crate::commands::onboarding::app_gpu_selftest
+        crate::commands::onboarding::app_gpu_selftest,
+        crate::commands::diagnostics::app_log_frontend
     ];
     #[cfg(feature = "debug-commands")]
     {

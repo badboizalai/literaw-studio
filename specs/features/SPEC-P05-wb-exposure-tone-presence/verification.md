@@ -13,7 +13,7 @@ date: 2026-12-19
 | AC-P05-02 | REQ-P05-04, -23 | TC-UNIT-WB-001 | Một phần | `cargo test -p literaw-core --test wb_resolve` 7/7 — as-shot chuẩn hóa G = 1 (bit), (temp, tint) làm tròn tái tạo m ≤ 0,5 %, hỏng/thiếu → D65 + warn; `dev_wb_info` chờ T-P05-21 |
 | AC-P05-03 | REQ-P05-05 | TC-GOLD-TONE-001 | Chưa chạy | |
 | AC-P05-04 | REQ-P05-06, -07 | TC-INT-TONE-001 | Chưa chạy | |
-| AC-P05-05 | REQ-P05-08 | TC-UNIT-COLOR-013 | Chưa chạy | |
+| AC-P05-05 | REQ-P05-08 | TC-UNIT-COLOR-013 | Đạt | `cargo test -p literaw-core --test exposure` (T-P05-06) — +1/−1/+5 EV = ×2/×0,5/×32 sai số < 0,5 % sau làm tròn f16; base_ev cộng đủ 4 nguồn; fused = N06→N07 cùng bit; ev = 0 ⇒ N07 bỏ qua (key đầu vào) |
 | AC-P05-06 | REQ-P05-09 | TC-UNIT-TONE-001, TC-GOLD-TONE-002 | Một phần | `off`/`clip` (T-P05-07): `cargo test -p literaw-core --test highlight_clip` — A ≠ 0 ⇒ min(x, L_min), A = 0 bit-identical, dải xám HDR qua N04 C Oklab ≤ 0,01 (off > 0,05); `cargo test -p literaw-gpu --test hl_clip` — `hl_apply.wgsl` khớp công thức; `opposed` chờ T-P05-08/-09 |
 | AC-P05-07 | REQ-P05-10, -11 | TC-UNIT-CURVE-014, TC-UNIT-COLOR-014, TC-UNIT-TONE-002 | Đạt | `cargo test -p literaw-core` (lưới 5⁵ + 10⁴ proptest dốc ≥ 0,1 / riêng lẻ ≥ 0,4, Φ C¹ tại 2 & 6, S+100, H−100, identity, whites/blacks đơn điệu) |
 | AC-P05-08 | REQ-P05-15 | TC-GOLD-TONE-003 | Một phần | llf CPU (T-P05-13, PR #85): `cargo test -p literaw-core tc_gold_tone_003_llf_cpu_halo` — biên −4/+2 EV, H −100/S +100, halo ≤ 3 L\* mỗi phía (proxy L\* từ Y tuyến tính, chưa qua DRT/MT-1/SYN-EDGE testkit); guided + GPU L0/L2 chờ T-P05-02/-12/-14 |

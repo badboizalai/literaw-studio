@@ -6,6 +6,7 @@
 mod assets;
 mod file;
 mod library;
+mod pack;
 mod report;
 mod resolve;
 mod rules;
@@ -16,6 +17,7 @@ pub use assets::{LutAssetError, import_lut_asset};
 pub use file::*;
 pub use library::*;
 pub use literaw_core::params::AmountRule;
+pub use pack::*;
 pub use report::*;
 pub use resolve::{ApplyPlan, ResolveError, resolve, resolve_wb, retouch_scale};
 pub use rules::{PresetClass, PresetGroup, rule_of};

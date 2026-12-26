@@ -25,6 +25,7 @@ fn source(cm: Mat3) -> ColorBaseSource {
         model: CameraColorModel::new(MatrixSource::LibRawCamXyz, DngMatrices::from_libraw(cm))
             .unwrap(),
         wb_as_shot: Some([1.9, 1.0, 1.6]),
+        base_ev: literaw_core::nodes::exposure::BaseEv::default(),
     }
 }
 
