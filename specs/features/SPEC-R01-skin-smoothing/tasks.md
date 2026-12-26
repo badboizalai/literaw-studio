@@ -36,7 +36,7 @@ flowchart LR
   - [ ] fmt, clippy -D warnings
   - [ ] `cargo run -p gen-contracts && git diff --exit-code` sạch
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #520)
 
 ## T-R01-02 — Gaussian chuẩn hóa có mặt nạ + phân rã dải (CPU tham chiếu) + spike sai số
 - **Refs:** REQ-R01-02, REQ-R01-16, skin-common.md §3, plan §6
