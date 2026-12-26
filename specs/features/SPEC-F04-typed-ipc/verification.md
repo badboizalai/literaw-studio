@@ -22,7 +22,7 @@ date:
 | AC-F04-11 | REQ-F04-14 | TC-INT-IPC-009 | Đạt (cargo test -p capability-audit; audit chạy trên tệp, không link Tauri) | tools/capability-audit/tests/audit.rs |
 | AC-F04-12 | REQ-F04-15 | TC-INT-IPC-010 | Một phần (core giữ session/`paramsVersion`/job qua 2 lần đọc; UI resync `VersionGate`. Tham số + History chờ `dev_get_params` và webview thật) | `crates/literaw-app/src/ipc/version.rs`, `ui/src/lib/ipc/bootstrap.test.ts` |
 | AC-F04-13 | REQ-F04-17 | TC-INT-IPC-004 | Chưa chạy | |
-| AC-F04-14 | REQ-F04-18 | TC-UNIT-UI-002, TC-INT-IPC-006 | Một phần (TC-UNIT-UI-002 xanh: `throttleLatest`; TC-INT-IPC-006 chưa chạy) | `ui/src/lib/ipc/client.test.ts` |
+| AC-F04-14 | REQ-F04-18 | TC-UNIT-UI-002, TC-INT-IPC-006 | Đạt (TC-UNIT-UI-002: `throttleLatest`; TC-INT-IPC-006: latest-wins phía core, T-P02-14, khung và renderer giả lập) | `ui/src/lib/ipc/client.test.ts`, `crates/literaw-app/tests/slider_flood.rs` |
 | AC-F04-16 | REQ-F04-21 | TC-INT-IPC-013 | Đạt (chuỗi queued/running/paused/resumed, throttle ≤ 10/s, 14 `JobKind`, `bindings.ts` + `ipc-schema.json` sinh qua `gen-contracts`) | `crates/literaw-app/tests/jobs.rs`, `tools/gen-contracts/src/main.rs` |
 | AC-F04-15 | REQ-F04-19, -20 | TC-UNIT-IPC-007 | Một phần (span `ipc.command` ghi `name`/`ms`/`req_bytes`/`resp_bytes`/`ok`; bump check `apiVersion`: test hash `ipc-schema.json` nhắc bump, không thấy đổi kiểu trường) | `crates/literaw-app/src/ipc/guard.rs`, `crates/literaw-app/tests/ipc_guard.rs`, `crates/literaw-app/src/ipc/version.rs` |
 | (liên spec) | — | TC-INT-IPC-012 (model-based undo/redo — SPEC-P13 T-P13-17) | Đạt (PR #249) | `crates/literaw-app/tests/history_ipc.rs`, `ui/tests/contract/history.model.test.ts` |

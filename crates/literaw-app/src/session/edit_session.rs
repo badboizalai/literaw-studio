@@ -1,7 +1,5 @@
 //! One edit session: params, their revision and render requests (SPEC-P02 REQ-P02-06), and the
 //! render side: settle timer + `dev://render-state` (REQ-P02-16).
-//!
-//! shortcut: no render thread looping on [`render_step`] yet, T-P02-14 adds it.
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
@@ -201,9 +199,11 @@ impl EditSession {
         self.store().rev()
     }
 
-    /// Current params, as the renderer needs them.
-    pub(super) fn develop_params(&self) -> DevelopParams {
-        self.store().get().clone()
+    /// Params of revision `rev`, as the renderer needs them; `None` once a patch superseded it
+    /// (REQ-P02-14). Every new revision submits its own render under the same lock.
+    pub(super) fn params_at(&self, rev: u32) -> Option<DevelopParams> {
+        let store = self.store();
+        (store.rev() == rev).then(|| store.get().clone())
     }
 
     /// Sparse params with the version they belong to.

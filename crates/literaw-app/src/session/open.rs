@@ -165,7 +165,7 @@ pub struct FrameJob<'a> {
     /// `gen` of its `dev://preview-frame`; increases over both variants (CHG-0044).
     pub generation: u32,
     pub variant: FrameVariant,
-    /// Params to render; at least as new as `req.rev`.
+    /// Params to render; those of `req.rev`.
     pub params: &'a DevelopParams,
     /// N17 of this frame on the pyramid level of `req`; `map.lens` also feeds N02
     /// (`VignetteParamsGpu::of_lens`) and is `None` when the image has no lens profile.
@@ -336,7 +336,10 @@ fn load_and_render<D, R, E, F>(
             RENDER_WAIT,
             |job| {
                 rendered = true;
-                let params = session.develop_params();
+                // A patch overtook this job: its own job is already waiting.
+                let Some(params) = session.params_at(job.req.rev) else {
+                    return Err(ExecError::Cancelled);
+                };
                 let frame = FrameJob {
                     generation,
                     variant: FrameVariant::After,
