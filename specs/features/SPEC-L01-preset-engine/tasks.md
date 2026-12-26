@@ -160,7 +160,7 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **DoD:**
   - [ ] Test xanh; fuzz sạch; `cargo deny check` xanh
   - [x] fmt, clippy
-- **Trạng thái:** Done (PR #NNN)
+- **Trạng thái:** Done (PR #486)
 
 ## T-L01-12 — UI: PresetBrowser, PresetCard (Amount, nhóm, đã tách, cảnh báo > 130 %), SavePresetDialog
 - **Refs:** REQ-L01-09, REQ-L01-12, REQ-L01-22, REQ-L01-27, AC-L01-05, AC-L01-07, AC-L01-14, IMP-UI-013
