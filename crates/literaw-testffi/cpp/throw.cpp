@@ -6,17 +6,11 @@ namespace {
 }
 }  // namespace
 
-// On Windows, throwing out of extern "C" raises an unhandled C++ SEH exception (0xE06D7363),
-// which triggers crash-handler's SetUnhandledExceptionFilter in Phase 1 before any unwinding.
-// On non-Windows (Itanium ABI), Rust's lang_start catch_unwind would otherwise unwind and drop
-// CrashGuard before aborting on a foreign exception; marking noexcept makes C++ invoke
-// std::terminate -> SIGABRT directly at the FFI boundary while CrashGuard is still attached.
-#ifdef _WIN32
-extern "C" void literaw_testffi_throw_cpp() {
-    throw_runtime_error();
-}
-#else
+// Marking the `extern "C"` boundary `noexcept` matches Rust's `extern "C"` (nounwind) ABI and
+// standard `/EHsc` C++ libraries: an uncaught C++ exception reaching the FFI boundary triggers
+// `std::terminate` -> `abort()` (`SIGABRT`) immediately while `CrashGuard` is still attached,
+// instead of unwinding into Rust's `lang_start` foreign-exception handler (which calls `__fastfail`
+// on MSVC and bypasses `SetUnhandledExceptionFilter`).
 extern "C" void literaw_testffi_throw_cpp() noexcept {
     throw_runtime_error();
 }
-#endif

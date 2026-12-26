@@ -9,8 +9,8 @@ unsafe extern "C" {
 
 /// Calls into C++ and throws an uncaught `std::runtime_error` to exercise native crash handling.
 ///
-/// This function never returns normally: on Windows it raises an unhandled C++ SEH exception
-/// (`0xE06D7363`) and on Unix it terminates via `std::terminate` (`SIGABRT`).
+/// This function never returns normally: the uncaught C++ exception hits the `noexcept` FFI
+/// boundary and terminates via `std::terminate` (`SIGABRT`) on both Windows and Unix.
 pub fn throw_cpp_exception() -> ! {
     // SAFETY: `literaw_testffi_throw_cpp` is compiled by `build.rs` with no pointer arguments or
     // preconditions; it intentionally throws an uncaught C++ exception for crash-handler tests.
