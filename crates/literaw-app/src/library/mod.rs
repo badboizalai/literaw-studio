@@ -237,6 +237,14 @@ pub struct Library {
     meta: Arc<meta_ops::MetaSync>,
 }
 
+pub(crate) struct BatchImage {
+    pub path: PathBuf,
+    pub filename: String,
+    pub raw: bool,
+    pub dimensions: Option<(u32, u32)>,
+    pub orientation: Option<u8>,
+}
+
 fn not_found(what: &str) -> IpcError {
     IpcError::new(ErrorCode::NotFound).with_param("what", what)
 }
@@ -615,6 +623,36 @@ impl Library {
             .map_err(|e| db_error(&e))?;
         fit(&mut items);
         Ok(ImagePage { items, total })
+    }
+
+    /// Resolves only previously indexed images for commands that write sidecars.
+    pub(crate) fn batch_image(&self, id: &str) -> Result<BatchImage, IpcError> {
+        let id = id.to_owned();
+        self.index
+            .read(move |conn| {
+                conn.query_row(
+                    "SELECT folders.path, filename, kind, width, height, orientation
+                     FROM images JOIN folders ON images.folder_id = folders.id
+                     WHERE images.id = ?1",
+                    [id],
+                    |row| {
+                        let folder: String = row.get(0)?;
+                        let filename: String = row.get(1)?;
+                        let width: Option<u32> = row.get(3)?;
+                        let height: Option<u32> = row.get(4)?;
+                        Ok(BatchImage {
+                            path: Path::new(&folder).join(&filename),
+                            filename,
+                            raw: row.get::<_, String>(2)? == "raw",
+                            dimensions: width.zip(height),
+                            orientation: row.get(5)?,
+                        })
+                    },
+                )
+                .optional()
+            })
+            .map_err(|_| IpcError::new(ErrorCode::Unknown))?
+            .ok_or_else(|| IpcError::new(ErrorCode::NotFound))
     }
 
     /// Summaries in the order asked; unknown ids are left out.
