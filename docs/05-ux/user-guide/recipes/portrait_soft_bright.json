@@ -1,0 +1,11 @@
+{
+  "id": "portrait_soft_bright",
+  "nameKey": "common.guide.recipe.portrait_soft_bright",
+  "sourceKinds": ["raw", "rgb"],
+  "patch": {
+    "exposure": { "ev": 0.3 },
+    "tone": { "contrast": -10, "shadows": 25 },
+    "presence": { "clarity": -10 }
+  },
+  "note": "starting_point"
+}
