@@ -1,5 +1,6 @@
 <script lang="ts">
   import { help } from "../../help/help.action";
+  import CoachReset from "../../onboarding/CoachReset.svelte";
   import { t, tTool } from "../../i18n";
   import type { SettingsPatch } from "../../ipc/bindings";
   import { LiteRawError } from "../../ipc/client";
@@ -80,6 +81,7 @@
     {@attach (node) => help(node, "common.settings.reset_section").destroy}
     onclick={reset}
   >{tTool("common.settings.reset_section", "label")}</button>
+  <CoachReset />
   {#if error}<p role="alert">{error.toMessage(t)}</p>{/if}
 </div>
 

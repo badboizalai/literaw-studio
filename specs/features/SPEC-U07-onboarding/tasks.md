@@ -64,7 +64,7 @@ status: Active
 - **Test trước:** TC-E2E-ONB-004 (bản component)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done
 
 ## T-U07-06 — `tourEngine` thuần + `signals` + `GuidedTour` + `Spotlight` (6 bước, tự bỏ bước thiếu, bỏ qua/thoát, đặt vị trí)
 - **Refs:** REQ-U07-15, REQ-U07-16, REQ-U07-17, REQ-U07-18, AC-U07-11, AC-U07-12, AC-U07-13, `contracts/tour.json`, `contracts/ipc-onboarding.md` §3
