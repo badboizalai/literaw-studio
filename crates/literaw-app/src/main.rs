@@ -148,8 +148,7 @@ fn main() {
                 backoff: [1, 2, 4].map(Duration::from_secs),
             };
             let ai = Arc::new(AiState::new(ai, Arc::new(app.handle().clone()))?);
-            let store = app.state::<Arc<SettingsStore>>().inner();
-            wire_settings(store, &ai, &cpu_pool);
+            wire_settings(app, &ai, &cpu_pool);
             app.manage(ai);
             single_instance::start(app.handle());
             Ok(())
@@ -202,7 +201,9 @@ fn memory_ledger(s: &Settings) -> Arc<AtomicLedger> {
 }
 
 /// Applies the current settings, then every later change.
-fn wire_settings(store: &Arc<SettingsStore>, ai: &Arc<AiState>, pool: &Arc<Mutex<CpuPool>>) {
+fn wire_settings(app: &tauri::App, ai: &Arc<AiState>, pool: &Arc<Mutex<CpuPool>>) {
+    literaw_app::i18n::install(app);
+    let store = app.state::<Arc<SettingsStore>>().inner();
     apply_changed(&["/".to_owned()], &store.get(), ai, pool);
     let (live, ai, pool) = (Arc::clone(store), Arc::clone(ai), Arc::clone(pool));
     store.subscribe(move |paths| apply_changed(paths, &live.get(), &ai, &pool));

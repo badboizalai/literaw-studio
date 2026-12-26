@@ -147,7 +147,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-I18N-001
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #468)
 
 ## T-F05-15 — Pseudo-locale `vi-XA` + demo `zh-CN` (20 key)
 - **Refs:** REQ-F05-21, REQ-F05-23, NFR-058, IMP-I18N-006
