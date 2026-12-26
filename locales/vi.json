@@ -1691,6 +1691,62 @@
         "tooltip_short": "Lọc theo sao, cờ, nhãn màu, máy, ISO...",
         "tooltip_long": "Thanh lọc ảnh nhanh. Khi nào dùng: Tìm ảnh đã chọn hoặc ảnh chưa xử lý. Giá trị thường dùng: Lọc 3 sao trở lên. Lưu ý: Nhớ tắt bộ lọc khi không dùng.",
         "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "rating": {
+        "label": "Lọc theo sao",
+        "tooltip_short": "Chỉ hiện ảnh đạt số sao tối thiểu hoặc đúng số sao.",
+        "tooltip_long": "Lọc danh sách ảnh theo mức sao từ 0 đến 5. Khi nào dùng: Chọn nhanh ảnh tốt sau khi chấm sao. Giá trị thường dùng: Từ 3 sao trở lên để dựng bộ giao khách. Lưu ý: Chế độ Đúng chỉ hiện ảnh có đúng số sao đã chọn.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "flag": {
+        "label": "Lọc theo cờ",
+        "tooltip_short": "Lọc ảnh đã chọn, đã loại hoặc chưa gắn cờ.",
+        "tooltip_long": "Thu hẹp lưới ảnh theo trạng thái cờ chọn hoặc loại. Khi nào dùng: Gom ảnh đã loại để xóa hoặc ảnh đã chọn để chỉnh. Giá trị thường dùng: Đã chọn khi bắt đầu chỉnh sửa. Lưu ý: Chọn Tất cả để xem lại toàn bộ thư mục.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "label": {
+        "label": "Lọc theo nhãn màu",
+        "tooltip_short": "Chọn một hoặc nhiều nhãn màu cần hiển thị.",
+        "tooltip_long": "Chỉ hiện ảnh có nhãn màu thuộc tập đã bật. Khi nào dùng: Tách ảnh theo nhóm khách, cảnh hoặc công đoạn retouch. Giá trị thường dùng: Bật một màu để xử lý theo lô. Lưu ý: Có thể bật nhiều màu cùng lúc.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "edited": {
+        "label": "Lọc trạng thái chỉnh",
+        "tooltip_short": "Lọc ảnh đã chỉnh sửa hoặc chưa chỉnh.",
+        "tooltip_long": "Phân tách ảnh đã có thay đổi trong sidecar với ảnh gốc chưa chỉnh. Khi nào dùng: Kiểm tra còn ảnh nào chưa chỉnh trước khi xuất. Giá trị thường dùng: Chưa chỉnh để tiếp tục công việc dở dang. Lưu ý: Chấm sao hoặc gắn cờ không làm ảnh thành Đã chỉnh.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "file_type": {
+        "label": "Lọc loại tệp",
+        "tooltip_short": "Chọn định dạng RAW, JPEG, TIFF hoặc PNG.",
+        "tooltip_long": "Chỉ hiển thị các tệp ảnh thuộc nhóm định dạng đã bật. Khi nào dùng: Thư mục chụp song song RAW + JPEG và bạn chỉ muốn xem RAW. Giá trị thường dùng: Bật RAW khi chỉnh màu chính. Lưu ý: Tắt hết sẽ hiện lại mọi định dạng.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "iso": {
+        "label": "Lọc theo ISO",
+        "tooltip_short": "Lọc ảnh trong khoảng ISO tối thiểu và tối đa.",
+        "tooltip_long": "Tìm ảnh chụp ở mức ISO thấp hoặc cao để xử lý khử nhiễu theo nhóm. Khi nào dùng: Gom ảnh chụp đêm ISO cao để đồng bộ khử nhiễu. Giá trị thường dùng: Từ 1600 trở lên cho ảnh thiếu sáng. Lưu ý: Ảnh không có thông tin ISO sẽ không khớp khi đặt khoảng.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "camera": {
+        "label": "Lọc theo máy ảnh",
+        "tooltip_short": "Chỉ hiện ảnh chụp từ một thân máy cụ thể.",
+        "tooltip_long": "Lọc theo tên hãng và dòng máy ảnh đọc từ EXIF. Khi nào dùng: Buổi chụp dùng hai thân máy có màu sắc khác nhau. Giá trị thường dùng: Chọn từng máy để áp hồ sơ màu phù hợp. Lưu ý: Chỉ hiện các máy có trong thư mục hiện tại.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "clear": {
+        "label": "Xóa bộ lọc",
+        "tooltip_short": "Tắt mọi điều kiện lọc để hiện toàn bộ thư mục.",
+        "tooltip_long": "Đặt lại tất cả bộ lọc sao, cờ, nhãn, định dạng, ISO và máy ảnh về mặc định. Khi nào dùng: Khi lưới trống hoặc muốn xem lại toàn bộ ảnh. Giá trị thường dùng: Bấm một lần sau khi hoàn tất lượt chọn ảnh. Lưu ý: Không làm thay đổi thứ tự sắp xếp hiện tại.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    },
+    "grid": {
+      "sort": {
+        "label": "Sắp xếp",
+        "tooltip_short": "Sắp xếp theo tên, ngày chụp hoặc ngày sửa; tăng hoặc giảm.",
+        "tooltip_long": "Đổi thứ tự hiển thị ảnh trong lưới và filmstrip. Khi nào dùng: Xem ảnh theo trình tự buổi chụp hoặc tìm nhanh theo tên tệp. Giá trị thường dùng: Ngày chụp tăng dần cho sự kiện nhiều máy. Lưu ý: Ảnh chưa có EXIF dùng tạm ngày sửa tệp.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
       }
     },
     "import": {
@@ -2833,6 +2889,33 @@
     "history": {
       "preset_apply": "Áp preset {preset_id} ({amount}%)",
       "preset_amount": "Mức độ preset {preset_id} ({amount}%)"
+    },
+    "library_filter": {
+      "any": "Tất cả",
+      "rating_mode_gte": "Từ ≥",
+      "rating_mode_eq": "Đúng =",
+      "rating_stars": "{stars} sao",
+      "flag_pick": "Đã chọn",
+      "flag_reject": "Đã loại",
+      "flag_none": "Không cờ",
+      "label_red": "Đỏ",
+      "label_yellow": "Vàng",
+      "label_green": "Xanh lá",
+      "label_blue": "Xanh dương",
+      "label_purple": "Tím",
+      "edited_yes": "Đã chỉnh",
+      "edited_no": "Chưa chỉnh",
+      "kind_raw": "RAW",
+      "kind_jpeg": "JPEG",
+      "kind_tiff": "TIFF",
+      "kind_png": "PNG",
+      "iso_min": "ISO tối thiểu",
+      "iso_max": "ISO tối đa",
+      "sort_name": "Tên tệp",
+      "sort_capture_time": "Ngày chụp",
+      "sort_modified_time": "Ngày sửa",
+      "sort_asc": "Tăng dần",
+      "sort_desc": "Giảm dần"
     },
     "coach": {
       "cm01": "Đây là 3 chế độ. Bắt đầu với Một chạm.",
