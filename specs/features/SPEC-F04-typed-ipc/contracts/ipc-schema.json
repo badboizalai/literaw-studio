@@ -129,6 +129,13 @@
       "returns": true
     },
     {
+      "args": [
+        "sessionId"
+      ],
+      "name": "dev_list_profiles",
+      "returns": true
+    },
+    {
       "args": [],
       "name": "dev_memory_stats",
       "returns": true
@@ -479,6 +486,13 @@
         "amount"
       ],
       "name": "preset_set_amount",
+      "returns": true
+    },
+    {
+      "args": [
+        "path"
+      ],
+      "name": "profile_import_dcp",
       "returns": true
     },
     {

@@ -3328,6 +3328,7 @@ version = "0.1.0"
 dependencies = [
  "blake3",
  "criterion",
+ "dcp-gen",
  "fast_image_resize",
  "futures-util",
  "kamadak-exif",
