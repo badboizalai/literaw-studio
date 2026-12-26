@@ -10,6 +10,7 @@ use literaw_ai::registry::Policy;
 use literaw_app::commands::batch::BatchState;
 use literaw_app::commands::diagnostics::notify_crash_pending;
 use literaw_app::develop::color_sample_commands::SampleFrames;
+use literaw_app::develop::wb_commands::WbFrames;
 use literaw_app::export::estimate::EstimateSamples;
 use literaw_app::ipc::ai::{AiConfig, AiState};
 use literaw_app::ipc::jobs::JobRegistry;
@@ -134,6 +135,7 @@ fn main() {
         .manage(settings_store)
         .manage(writer.clone())
         .manage(SampleFrames::default())
+        .manage(WbFrames::default())
         .manage(EstimateSamples::default())
         .manage(ledger)
         .manage(cpu_pool.clone())
