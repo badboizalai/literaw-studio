@@ -1,71 +1,83 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://literaw.example/schema/retouch/blemish.v1.json",
-  "title": "SPEC-R02 retouch layers: blemish, wrinkle, dark_circle (DRAFT — sinh từ blemish_types.rs)",
-  "description": "Envelope dùng chung theo SPEC-R01 contracts/skin_smooth.schema.json ($defs.envelope). Không lưu danh sách đề xuất thô.",
+  "$id": "https://literaw.app/schema/retouch/blemish.v1.json",
+  "title": "SPEC-R02 retouch layers v1: blemish, dark_circle",
+  "description": "Chi tiết lớp theo phong bì P02 và P13. Không lưu danh sách đề xuất thô. Lớp wrinkle (hoãn sau v1) không có schema chi tiết; P13 vẫn đọc và giữ nguyên.",
   "$defs": {
     "u100": { "type": "integer", "minimum": 0, "maximum": 100 },
-    "kind": { "enum": ["acne", "dark_spot", "mole", "scar", "freckle_field", "manual"] },
-    "blemish": {
+    "unit": { "type": "number", "minimum": 0, "maximum": 1 },
+    "envelope": {
       "type": "object",
-      "required": ["id", "type", "params"],
+      "allOf": [
+        { "$ref": "https://literaw.app/schema/params/2.json#/$defs/retouch_layer_envelope" },
+        { "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/retouch_layer" }
+      ],
+      "required": ["face_ref", "ai"],
       "properties": {
-        "id": { "type": "string", "pattern": "^r[0-9a-z]{1,15}$" },
-        "type": { "const": "blemish" },
-        "enabled": { "type": "boolean", "default": true },
-        "opacity": { "$ref": "#/$defs/u100", "default": 100 },
         "auto": { "type": "boolean", "default": false },
-        "face_ref": { "type": "object" },
+        "mask": false
+      }
+    },
+    "spot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "x", "y", "r", "kind", "selected"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[0-9a-f]{12}$" },
+        "x": { "$ref": "#/$defs/unit" },
+        "y": { "$ref": "#/$defs/unit" },
+        "r": { "type": "number", "minimum": 0.004, "maximum": 0.03, "description": "Đơn vị W_f." },
+        "kind": { "enum": ["acne", "dark_spot", "mole", "scar", "freckle_field"] },
+        "selected": { "type": "boolean", "description": "true = đã áp; false = người dùng bỏ chọn rõ ràng." },
+        "src": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y"],
+          "properties": { "x": { "$ref": "#/$defs/unit" }, "y": { "$ref": "#/$defs/unit" } },
+          "description": "Tâm nguồn patch trong khung O, chốt khi áp để preview, export và lần mở lại dùng cùng nguồn."
+        }
+      },
+      "if": { "properties": { "selected": { "const": true } } },
+      "then": { "required": ["src"] }
+    },
+    "blemish": {
+      "allOf": [{ "$ref": "#/$defs/envelope" }],
+      "required": ["type", "params"],
+      "properties": {
+        "type": { "const": "blemish" },
+        "ai": {
+          "properties": { "task": { "const": "face_parts" }, "classes": { "const": ["face_skin", "protect"] } }
+        },
         "params": {
-          "type": "object", "additionalProperties": false,
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["spots"],
           "properties": {
             "amount": { "$ref": "#/$defs/u100", "default": 100 },
             "sensitivity": { "$ref": "#/$defs/u100", "default": 50 },
             "keep_moles": { "type": "boolean", "default": true },
             "keep_freckles": { "type": "boolean", "default": true },
-            "engine": { "enum": ["patch", "lama"], "default": "patch" },
-            "spots": {
-              "type": "array", "maxItems": 1000,
-              "items": {
-                "type": "object", "additionalProperties": false,
-                "required": ["id", "x", "y", "r", "kind", "selected"],
-                "properties": {
-                  "id": { "type": "string", "pattern": "^[0-9a-f]{12}$" },
-                  "x": { "type": "number", "minimum": 0, "maximum": 1 },
-                  "y": { "type": "number", "minimum": 0, "maximum": 1 },
-                  "r": { "type": "number", "minimum": 0.002, "maximum": 0.08, "description": "đơn vị W_f" },
-                  "kind": { "$ref": "#/$defs/kind" },
-                  "selected": { "type": "boolean" },
-                  "user": { "type": "boolean", "default": false }
-                }
-              }
-            }
+            "spots": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/spot" } }
           }
         }
       }
     },
-    "wrinkle": {
-      "type": "object", "required": ["id", "type", "params"],
-      "properties": {
-        "id": { "type": "string", "pattern": "^r[0-9a-z]{1,15}$" },
-        "type": { "const": "wrinkle" },
-        "enabled": { "type": "boolean", "default": true },
-        "opacity": { "$ref": "#/$defs/u100", "default": 100 },
-        "face_ref": { "type": "object" },
-        "params": { "type": "object", "additionalProperties": false, "properties": { "amount": { "$ref": "#/$defs/u100", "default": 50 }, "keep": { "$ref": "#/$defs/u100", "default": 40 } } }
-      }
-    },
     "dark_circle": {
-      "type": "object", "required": ["id", "type", "params"],
+      "allOf": [{ "$ref": "#/$defs/envelope" }],
+      "required": ["type", "params"],
       "properties": {
-        "id": { "type": "string", "pattern": "^r[0-9a-z]{1,15}$" },
         "type": { "const": "dark_circle" },
-        "enabled": { "type": "boolean", "default": true },
-        "opacity": { "$ref": "#/$defs/u100", "default": 100 },
-        "face_ref": { "type": "object" },
-        "params": { "type": "object", "additionalProperties": false, "properties": { "amount": { "$ref": "#/$defs/u100", "default": 30 } } }
+        "ai": {
+          "properties": { "task": { "const": "face_parts" }, "classes": { "const": ["under_eye_l", "under_eye_r"] } }
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["amount"],
+          "properties": { "amount": { "$ref": "#/$defs/u100", "default": 30 } }
+        }
       }
     }
   },
-  "oneOf": [{ "$ref": "#/$defs/blemish" }, { "$ref": "#/$defs/wrinkle" }, { "$ref": "#/$defs/dark_circle" }]
+  "oneOf": [{ "$ref": "#/$defs/blemish" }, { "$ref": "#/$defs/dark_circle" }]
 }
