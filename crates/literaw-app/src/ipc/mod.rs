@@ -97,7 +97,9 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::onboarding::samples_list,
         crate::commands::onboarding::samples_open,
         crate::commands::onboarding::app_gpu_selftest,
-        crate::commands::diagnostics::app_log_frontend
+        crate::commands::diagnostics::app_log_frontend,
+        crate::commands::diagnostics::app_diagnostics_preview,
+        crate::commands::diagnostics::app_diagnostics_create
     ];
     #[cfg(feature = "debug-commands")]
     {

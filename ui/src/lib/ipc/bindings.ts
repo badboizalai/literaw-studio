@@ -533,6 +533,20 @@ export const commands = {
 	 * Returns `IpcError` (`ErrorCode::Unknown`) only if logging panics.
 	 */
 	appLogFrontend: (level: FrontendLevel, message: string, stack: string | null, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("app_log_frontend", { level, message, stack }, options)),
+	/**
+	 * The file list and redacted text shown before the bundle is made.
+	 * 
+	 * # Errors
+	 * `E_UNKNOWN` if the content cannot be serialised.
+	 */
+	appDiagnosticsPreview: (includeMinidump: boolean, options?: InvokeOptions) => typedError<DiagnosticsItem_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("app_diagnostics_preview", { includeMinidump }, options)),
+	/**
+	 * Creates `literaw-diagnostics-<ts>.zip` in `dest_dir`.
+	 * 
+	 * # Errors
+	 * As for [`create_bundle`].
+	 */
+	appDiagnosticsCreate: (destDir: string, includeMinidump: boolean, options?: InvokeOptions) => typedError<string, IpcError_Serialize>(__TAURI_INVOKE("app_diagnostics_create", { destDir, includeMinidump }, options)),
 };
 
 /** Events */
@@ -1151,6 +1165,29 @@ export type DevSidecarState_Serialize = {
 	/**  RFC 3339 UTC time of the last successful write. */
 	savedAt: string | null,
 };
+
+/**  One file the bundle would hold. */
+export type DiagnosticsItem = DiagnosticsItem_Serialize | DiagnosticsItem_Deserialize;
+
+/**  One file the bundle would hold. */
+export type DiagnosticsItem_Deserialize = {
+	pathInZip: string,
+	kind: DiagnosticsKind,
+	bytes: number,
+	/**  Start of the redacted text; `null` for the minidump. */
+	textPreview?: string | null,
+};
+
+/**  One file the bundle would hold. */
+export type DiagnosticsItem_Serialize = {
+	pathInZip: string,
+	kind: DiagnosticsKind,
+	bytes: number,
+	/**  Start of the redacted text; `null` for the minidump. */
+	textPreview: string | null,
+};
+
+export type DiagnosticsKind = "manifest" | "system" | "settings" | "log" | "panic_report" | "minidump_meta" | "minidump";
 
 /**  Closed set of IPC error codes. Adding one needs vi+en `common.error.*` keys (REQ-F04-05). */
 export type ErrorCode = "E_UNKNOWN" | "E_CANCELLED" | "E_INVALID_ARG" | "E_NOT_FOUND" | "E_PERMISSION" | "E_DECODE_UNSUPPORTED_CAMERA" | "E_DECODE_CORRUPT" | "E_DECODE_LIMIT" | "E_GPU_UNAVAILABLE" | "E_GPU_DEVICE_LOST" | "E_OOM" | "E_MODEL_REQUIRED" | "E_MODEL_INTEGRITY" | "E_MODEL_DOWNLOAD" | "E_AI_FAILED" | "E_NO_FACE" | "E_SIDECAR_NEWER" | "E_SIDECAR_CORRUPT" | "E_SIDECAR_LOCKED" | "E_SIDECAR_WRITE" | "E_PRESET_INVALID" | "E_EXPORT_DISK" | "E_LICENSE_INVALID" | "E_LICENSE_EXPIRED" | "E_UPDATE_SIGNATURE" | "E_NETWORK_OFF" | "E_CONSENT_REQUIRED" | "E_INVALID_STATE" | "E_TIMEOUT" | "E_API_VERSION";
