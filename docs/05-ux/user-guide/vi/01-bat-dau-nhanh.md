@@ -31,6 +31,11 @@ keywords: [cài đặt, ảnh đầu tiên, ngôn ngữ, bắt đầu]
 - Giữ chuột thêm ~1 giây hoặc nhấn **Shift**: hiện giải thích đầy đủ (khi nào dùng, giá trị thường dùng, lưu ý).
 - Có thể tắt/bật gợi ý trong **Cài đặt > Hiện gợi ý khi di chuột**.
 
+## Xem lại hướng dẫn nhanh {#xem-lai-huong-dan-nhanh}
+- Bấm **Thiết lập lại** để mở lại 4 bước thiết lập ban đầu với các lựa chọn hiện tại.
+- Bấm **Bắt đầu tour ảnh mẫu** để làm thử các thao tác chính trên ảnh mẫu. Bạn có thể thoát tour bất cứ lúc nào.
+- Bấm **Bật lại gợi ý** để hiện lại mọi gợi ý nhỏ, kể cả gợi ý đã xem. Ảnh và cài đặt khác không thay đổi.
+
 ## Mẹo {#meo}
 - Nhấp đúp vào thanh để đặt lại giá trị về 0.
 - Ctrl+Z / Ctrl+Shift+Z để hoàn tác/làm lại.

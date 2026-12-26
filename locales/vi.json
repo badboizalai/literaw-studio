@@ -2634,19 +2634,19 @@
         "label": "Thiết lập lại",
         "tooltip_short": "Mở lại 4 bước thiết lập ban đầu.",
         "tooltip_long": "Mở trình thiết lập với các lựa chọn hiện tại được chọn sẵn. Khi nào dùng: Khi bạn đổi thể loại ảnh, trình độ hoặc card đồ họa. Giá trị thường dùng: Chỉ đổi mục cần thiết rồi bấm Tiếp. Lưu ý: Nếu bấm Bỏ qua, các bước chưa xác nhận trở về mặc định.",
-        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+        "guide_anchor": "01-bat-dau-nhanh#xem-lai-huong-dan-nhanh"
       },
       "launcher_tour": {
         "label": "Bắt đầu tour ảnh mẫu",
         "tooltip_short": "Làm thử các thao tác chính trên ảnh mẫu.",
         "tooltip_long": "Mở ảnh mẫu và dẫn bạn qua từng bước chỉnh cơ bản. Khi nào dùng: Khi bạn muốn làm quen lại với ứng dụng. Giá trị thường dùng: Đi hết các bước trong vài phút. Lưu ý: Bạn có thể thoát tour bất cứ lúc nào.",
-        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+        "guide_anchor": "01-bat-dau-nhanh#xem-lai-huong-dan-nhanh"
       },
       "launcher_coach_reset": {
         "label": "Bật lại gợi ý",
         "tooltip_short": "Hiện lại mọi gợi ý nhỏ, kể cả gợi ý đã xem.",
         "tooltip_long": "Bật gợi ý và xóa danh sách gợi ý đã xem. Khi nào dùng: Khi bạn đã tắt gợi ý hoặc muốn xem lại. Giá trị thường dùng: Bấm một lần. Lưu ý: Ảnh và cài đặt khác không thay đổi.",
-        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+        "guide_anchor": "01-bat-dau-nhanh#xem-lai-huong-dan-nhanh"
       },
       "coach_reset_done": "Đã bật lại gợi ý."
     },
