@@ -247,6 +247,23 @@
     },
     {
       "args": [
+        "sessionId"
+      ],
+      "name": "dev_wb_info",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "x",
+        "y",
+        "radius"
+      ],
+      "name": "dev_wb_pick",
+      "returns": true
+    },
+    {
+      "args": [
         "imageIds",
         "settings"
       ],

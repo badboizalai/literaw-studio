@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dev-wb-pick"
+description = "Enables the dev_wb_pick command without any pre-configured scope."
+commands.allow = ["dev_wb_pick"]
+
+[[permission]]
+identifier = "deny-dev-wb-pick"
+description = "Denies the dev_wb_pick command without any pre-configured scope."
+commands.deny = ["dev_wb_pick"]

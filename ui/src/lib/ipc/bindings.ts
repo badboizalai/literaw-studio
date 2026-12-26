@@ -203,6 +203,22 @@ export const commands = {
 	 */
 	hslTatPatch: (sessionId: string, sample: ColorSample, channel: HslChannel, delta: number, options?: InvokeOptions) => typedError<ParamsJson, IpcError_Serialize>(__TAURI_INVOKE("hsl_tat_patch", { sessionId, sample, channel, delta }, options)),
 	/**
+	 * As-shot and auto white balance of the image as slider values.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open; `E_INVALID_STATE` before its first frame.
+	 */
+	devWbInfo: (sessionId: string, options?: InvokeOptions) => typedError<WbInfo_Serialize, IpcError_Serialize>(__TAURI_INVOKE("dev_wb_info", { sessionId }, options)),
+	/**
+	 * Eyedropper at source pixel `(x, y)`: the white balance that makes the (2r+1)² window grey.
+	 * Changes no parameter.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open; `E_INVALID_STATE` before its first frame;
+	 * `E_INVALID_ARG{path:"wb_pick", reason:"out_of_bounds"|"radius"|"clipped_or_dark"}`.
+	 */
+	devWbPick: (sessionId: string, x: number | null, y: number | null, radius: number, options?: InvokeOptions) => typedError<WbPickResponse, IpcError_Serialize>(__TAURI_INVOKE("dev_wb_pick", { sessionId, x, y, radius }, options)),
+	/**
 	 * Memory booked in the ledger, for diagnostics (REQ-P11-28).
 	 * 
 	 * # Errors
@@ -2696,6 +2712,11 @@ export type SyncRequest_Serialize = {
 	retouchScale: number | null,
 };
 
+export type TempTint = {
+	tempK: number,
+	tint: number,
+};
+
 export type Theme = "dark" | "light" | "auto";
 
 export type ThumbSize = "256" | "1024";
@@ -2771,6 +2792,35 @@ export type ViewCrop = {
 	y: number | null,
 	w: number | null,
 	h: number | null,
+};
+
+/**  Response of `dev_wb_info` (contract `tone_types.rs`). */
+export type WbInfo = WbInfo_Serialize | WbInfo_Deserialize;
+
+/**  Response of `dev_wb_info` (contract `tone_types.rs`). */
+export type WbInfo_Deserialize = {
+	asShot: TempTint,
+	/**  `false`: the file has no usable as-shot WB and `as_shot` is D65. */
+	asShotValid: boolean,
+	/**  `None` until Auto WB has been computed for the image. */
+	auto?: TempTint | null,
+};
+
+/**  Response of `dev_wb_info` (contract `tone_types.rs`). */
+export type WbInfo_Serialize = {
+	asShot: TempTint,
+	/**  `false`: the file has no usable as-shot WB and `as_shot` is D65. */
+	asShotValid: boolean,
+	/**  `None` until Auto WB has been computed for the image. */
+	auto: TempTint | null,
+};
+
+/**  Response of `dev_wb_pick`; `patch` is for `dev_set_params`. */
+export type WbPickResponse = {
+	patch: ParamsJson,
+	/**  (temp, tint) was cut to the slider range. */
+	clamped: boolean,
+	validFraction: number | null,
 };
 
 /* Tauri Specta runtime */
