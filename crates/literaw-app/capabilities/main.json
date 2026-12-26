@@ -81,6 +81,7 @@
     "allow-onboarding-set-state",
     "allow-samples-list",
     "allow-samples-open",
-    "allow-app-gpu-selftest"
+    "allow-app-gpu-selftest",
+    "allow-app-log-frontend"
   ]
 }
