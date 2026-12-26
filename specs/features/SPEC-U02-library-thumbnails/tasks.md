@@ -89,9 +89,9 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-LIB-001 (request đồng thời 500 URL, thứ tự phục vụ theo ưu tiên)
 - **DoD:**
-  - [ ] DoD chung
-  - [ ] CSP không có `http:`/`https:`
-- **Trạng thái:** Todo
+  - [x] DoD chung
+  - [x] CSP không có `http:`/`https:`
+- **Trạng thái:** Done
 
 ## T-U02-08 — Sao/cờ/nhãn hàng loạt → DB + sidecar (P13)
 - **Refs:** REQ-U02-12, AC-U02-09, FR-013
