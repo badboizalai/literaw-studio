@@ -1922,6 +1922,7 @@ dependencies = [
  "literaw-core",
  "literaw-io",
  "literaw-preset",
+ "literaw-retouch",
  "serde",
  "serde_json",
  "specta",
@@ -3543,9 +3544,15 @@ dependencies = [
 name = "literaw-retouch"
 version = "0.1.0"
 dependencies = [
+ "jsonschema",
  "literaw-ai",
  "literaw-color",
  "literaw-gpu",
+ "literaw-io",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

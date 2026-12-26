@@ -28,7 +28,7 @@ date:
 | AC-R01-17 | REQ-R01-22, REQ-R01-09 | TC-E2E-SKIN-001, TC-GOLD-SKIN-004 | Chưa chạy | |
 | AC-R01-18 | REQ-R01-24 | TC-E2E-SKIN-002 | Chưa chạy | |
 | AC-R01-19 | REQ-R01-25 | TC-INT-SKIN-007 | Chưa chạy | |
-| (contract) | schema/params | TC-UNIT-SKIN-008 | Chưa chạy | |
+| (contract) | schema/params | TC-UNIT-SKIN-008 | Đạt | `cargo test -p literaw-retouch` (`tests/skin_params.rs`, 8 test) |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |

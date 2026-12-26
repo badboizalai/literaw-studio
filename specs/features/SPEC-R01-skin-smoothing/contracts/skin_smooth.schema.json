@@ -1,96 +1,276 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://literaw.app/schema/retouch/skin_smooth.v1.json",
-  "title": "SPEC-R01 retouch layers: skin_smooth, dnb_manual",
-  "description": "Chi tiết từng lớp đã chuẩn hóa theo phong bì P02 và P13. Đăng ký hai schema tham chiếu từ repo khi kiểm thử cục bộ. Dạng legacy được đọc theo plan §5.",
   "$defs": {
-    "u100": { "type": "integer", "minimum": 0, "maximum": 100 },
-    "envelope": {
-      "type": "object",
+    "dnb_manual": {
       "allOf": [
-        { "$ref": "https://literaw.app/schema/params/2.json#/$defs/retouch_layer_envelope" },
-        { "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/retouch_layer" }
+        {
+          "$ref": "#/$defs/envelope"
+        }
       ],
       "properties": {
-        "auto": { "type": "boolean", "default": false },
-        "mask": {
-          "type": "object",
-          "required": ["ref"],
+        "params": {
+          "additionalProperties": false,
+          "description": "Params of a `dnb_manual` layer.",
           "properties": {
-            "ref": { "type": "string", "pattern": "^m[0-9a-z]{1,15}$" }
+            "skin_only": {
+              "default": true,
+              "description": "Limit strokes to face skin.",
+              "type": "boolean"
+            },
+            "strokes": {
+              "description": "Strokes in paint order.",
+              "items": {
+                "additionalProperties": false,
+                "description": "One manual dodge/burn stroke.",
+                "properties": {
+                  "feather": {
+                    "default": 80,
+                    "description": "Edge feather.",
+                    "format": "uint8",
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "flow_pct": {
+                    "default": 2,
+                    "description": "Flow in percent.",
+                    "format": "float",
+                    "maximum": 10,
+                    "minimum": 0.5,
+                    "type": "number"
+                  },
+                  "pts": {
+                    "description": "M01 stroke codec, decoded within the limits of stroke-encoding.md.",
+                    "pattern": "^lrs1:[A-Za-z0-9_-]+$",
+                    "type": "string"
+                  },
+                  "radius": {
+                    "description": "Radius relative to the long edge of frame O (M01).",
+                    "exclusiveMinimum": 0,
+                    "format": "float",
+                    "maximum": 0.25,
+                    "type": "number"
+                  },
+                  "sign": {
+                    "description": "Dodge or burn.",
+                    "enum": [
+                      "dodge",
+                      "burn"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sign",
+                  "flow_pct",
+                  "radius",
+                  "feather",
+                  "pts"
+                ],
+                "type": "object"
+              },
+              "maxItems": 2000,
+              "type": "array"
+            }
           },
-          "additionalProperties": false
+          "required": [
+            "strokes"
+          ],
+          "type": "object"
         },
-        "ai": {
-          "properties": {
-            "task": { "const": "face_parts" },
-            "classes": { "const": ["face_skin"] }
-          }
+        "type": {
+          "const": "dnb_manual"
         }
       },
-      "not": { "required": ["mask", "ai"] }
+      "required": [
+        "type",
+        "params"
+      ]
+    },
+    "envelope": {
+      "allOf": [
+        {
+          "$ref": "https://literaw.app/schema/params/2.json#/$defs/retouch_layer_envelope"
+        },
+        {
+          "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/retouch_layer"
+        }
+      ],
+      "not": {
+        "required": [
+          "mask",
+          "ai"
+        ]
+      },
+      "properties": {
+        "ai": {
+          "properties": {
+            "classes": {
+              "const": [
+                "face_skin"
+              ]
+            },
+            "task": {
+              "const": "face_parts"
+            }
+          }
+        },
+        "auto": {
+          "default": false,
+          "type": "boolean"
+        },
+        "mask": {
+          "additionalProperties": false,
+          "properties": {
+            "ref": {
+              "pattern": "^m[0-9a-z]{1,15}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "type": "object"
+        }
+      },
+      "type": "object"
     },
     "skin_smooth": {
       "allOf": [
-        { "$ref": "#/$defs/envelope" },
-        { "anyOf": [{ "required": ["ai"] }, { "required": ["mask"] }] }
-      ],
-      "required": ["type", "params"],
-      "properties": {
-        "type": { "const": "skin_smooth" },
-        "params": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["mode", "amount", "texture"],
-          "properties": {
-            "mode": {
-              "enum": ["highpass", "freqsep", "neutral_gray", "ai"],
-              "description": "ai dành cho đọc lớp đã lưu. IPC tạo lớp mới chỉ nhận ba chế độ v1."
+        {
+          "$ref": "#/$defs/envelope"
+        },
+        {
+          "anyOf": [
+            {
+              "required": [
+                "ai"
+              ]
             },
-            "amount": { "$ref": "#/$defs/u100", "default": 35 },
-            "texture": { "$ref": "#/$defs/u100", "default": 70 },
-            "dnb": { "$ref": "#/$defs/u100", "default": 30 },
-            "fs_low": { "$ref": "#/$defs/u100", "default": 80 },
-            "fs_high": { "$ref": "#/$defs/u100", "default": 60 },
-            "fs_radius": { "type": "number", "minimum": 0.5, "maximum": 2.0, "default": 1.0, "description": "Bước 0,05; validate bước sau deserialize với dung sai float." },
-            "dnb_scale": { "enum": ["fine", "medium", "coarse"], "default": "medium" },
-            "dnb_burn": { "$ref": "#/$defs/u100", "default": 70 },
-            "dnb_contour": { "$ref": "#/$defs/u100", "default": 50 }
-          }
-        }
-      }
-    },
-    "dnb_manual": {
-      "allOf": [{ "$ref": "#/$defs/envelope" }],
-      "required": ["type", "params"],
-      "properties": {
-        "type": { "const": "dnb_manual" },
-        "params": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["strokes"],
-          "properties": {
-            "skin_only": { "type": "boolean", "default": true },
-            "strokes": {
-              "type": "array",
-              "maxItems": 2000,
-              "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["sign", "flow_pct", "radius", "feather", "pts"],
-                "properties": {
-                  "sign": { "enum": ["dodge", "burn"] },
-                  "flow_pct": { "type": "number", "minimum": 0.5, "maximum": 10, "default": 2 },
-                  "radius": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.25, "description": "Bán kính theo cạnh dài khung O (M01)." },
-                  "feather": { "$ref": "#/$defs/u100", "default": 80 },
-                  "pts": { "type": "string", "pattern": "^lrs1:[A-Za-z0-9_-]+$", "description": "Codec nét M01, decode theo giới hạn stroke-encoding.md." }
-                }
-              }
+            {
+              "required": [
+                "mask"
+              ]
             }
-          }
+          ]
         }
-      }
+      ],
+      "properties": {
+        "params": {
+          "additionalProperties": false,
+          "description": "Params of a `skin_smooth` layer; percentages are 0–100. `mode`, `amount` and\n`texture` are required, the rest default to level 2.",
+          "properties": {
+            "amount": {
+              "default": 35,
+              "description": "Smoothing strength.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "dnb": {
+              "default": 30,
+              "description": "Neutral-gray dodge & burn strength.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "dnb_burn": {
+              "default": 70,
+              "description": "Burn weight.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "dnb_contour": {
+              "default": 50,
+              "description": "Contour strength.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "dnb_scale": {
+              "default": "medium",
+              "description": "Dodge & burn scale.",
+              "enum": [
+                "fine",
+                "medium",
+                "coarse"
+              ],
+              "type": "string"
+            },
+            "fs_high": {
+              "default": 60,
+              "description": "Frequency separation, high band.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "fs_low": {
+              "default": 80,
+              "description": "Frequency separation, low band.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "fs_radius": {
+              "default": 1.0,
+              "description": "Step 0.05, checked after deserializing with a float tolerance.",
+              "format": "float",
+              "maximum": 2.0,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            "mode": {
+              "description": "`ai` is for reading saved layers; IPC only creates the three v1 modes.",
+              "enum": [
+                "highpass",
+                "freqsep",
+                "neutral_gray",
+                "ai"
+              ],
+              "type": "string"
+            },
+            "texture": {
+              "default": 70,
+              "description": "Kept texture.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "mode",
+            "amount",
+            "texture"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "skin_smooth"
+        }
+      },
+      "required": [
+        "type",
+        "params"
+      ]
     }
   },
-  "oneOf": [{ "$ref": "#/$defs/skin_smooth" }, { "$ref": "#/$defs/dnb_manual" }]
+  "$id": "https://literaw.app/schema/retouch/skin_smooth.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Chi tiết từng lớp đã chuẩn hóa theo phong bì P02 và P13. Đăng ký hai schema tham chiếu từ repo khi kiểm thử cục bộ. Dạng legacy được đọc theo plan §5.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/skin_smooth"
+    },
+    {
+      "$ref": "#/$defs/dnb_manual"
+    }
+  ],
+  "title": "SPEC-R01 retouch layers: skin_smooth, dnb_manual"
 }
