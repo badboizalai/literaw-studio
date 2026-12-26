@@ -5,6 +5,7 @@
 
 use std::ffi::CStr;
 use std::sync::Arc;
+use std::time::Instant;
 
 use literaw_raw_sys as sys;
 use tokio_util::sync::CancellationToken;
@@ -16,7 +17,7 @@ use crate::limits::{check_dimensions, check_header};
 use crate::meta::{ImageMeta, metadata};
 use crate::orientation::flip_to_exif;
 use crate::preview::{EmbeddedPreview, embedded_preview};
-use crate::source::{DecodeLimits, RawError, RawSource};
+use crate::source::{DecodeLimits, FileKind, RawError, RawSource};
 
 const NAME: &str = "libraw";
 
@@ -112,6 +113,16 @@ impl RawDecoder for LibRawDecoder {
         opts: &DecodeOptions,
         cancel: &CancellationToken,
     ) -> Result<RawImage, RawError> {
+        let info = src.info();
+        let format = if info.ext.is_empty() {
+            file_kind_label(info.detected)
+        } else {
+            info.ext.as_str()
+        };
+        let span = crate::decode_span(format);
+        let _entered = span.enter();
+        let started = Instant::now();
+
         let check_cancel = || {
             if cancel.is_cancelled() {
                 Err(RawError::Cancelled)
@@ -134,6 +145,11 @@ impl RawDecoder for LibRawDecoder {
             image.meta = Some(self.metadata(src, &opts.limits)?);
             check_cancel()?;
         }
+        span.record("ms", started.elapsed().as_secs_f64() * 1000.0);
+        span.record(
+            "mp",
+            f64::from(image.width) * f64::from(image.height) / 1_000_000.0,
+        );
         Ok(image)
     }
 
@@ -148,6 +164,23 @@ impl RawDecoder for LibRawDecoder {
         limits: &DecodeLimits,
     ) -> Result<Option<EmbeddedPreview>, RawError> {
         embedded_preview(src, max_edge, limits)
+    }
+}
+
+fn file_kind_label(kind: FileKind) -> &'static str {
+    match kind {
+        FileKind::TiffBasedRaw => "raw",
+        FileKind::Raf => "raf",
+        FileKind::Cr3 => "cr3",
+        FileKind::Orf => "orf",
+        FileKind::Rw2 => "rw2",
+        FileKind::Dng => "dng",
+        FileKind::Jpeg => "jpeg",
+        FileKind::Png => "png",
+        FileKind::Heif => "heif",
+        FileKind::Webp => "webp",
+        FileKind::Tiff => "tiff",
+        FileKind::Unknown => "unknown",
     }
 }
 

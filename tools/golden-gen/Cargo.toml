@@ -7,5 +7,13 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[dependencies]
+cc-synth = { path = "../cc-synth" }
+literaw-color = { workspace = true }
+literaw-testkit = { path = "../../crates/literaw-testkit" }
+
+[dev-dependencies]
+sha2 = "0.11"
+
 [lints]
 workspace = true

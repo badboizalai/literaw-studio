@@ -1,27 +1,39 @@
-//! Out-of-process crash monitor server (SPEC-F06 T-F06-06, REQ-F06-08, REQ-F06-09).
+//! Out-of-process crash monitor server + client crash-handler (SPEC-F06 T-F06-06, T-F06-07;
+//! REQ-F06-08, REQ-F06-09).
 //!
-//! Runs when the host binary is started with `--crash-monitor <socket>`, before logging or Tauri
-//! initialize. It accepts a `minidumper` client, writes `<id>.dmp` plus a redacted `<id>.dmp.json`
-//! sidecar matching `contracts/crash-report.schema.json`, and exits when the parent's stdin pipe
-//! closes, the client disconnects, a dump completes, or no client connects within 10 s.
+//! Server mode runs when the host binary is started with `--crash-monitor <socket>`, before
+//! logging or Tauri initialize. It accepts a `minidumper` client, writes `<id>.dmp` plus a
+//! redacted `<id>.dmp.json` sidecar matching `contracts/crash-report.schema.json`, and exits when
+//! the parent's stdin pipe closes, the client disconnects, a dump completes, or no client connects
+//! within 10 s.
+//!
+//! Client mode (`attach_crash_handler` / `attach_crash_handler_with`) spawns the monitor child
+//! with a keep-alive stdin pipe, connects `minidumper::Client`, sends initial redacted metadata,
+//! and installs `crash_handler::CrashHandler`. If the monitor fails to start or connect, it logs
+//! a `warn` and falls back to best-effort in-process handling so the app keeps running.
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use crash_handler::{CrashEventResult, CrashHandler};
 use crossbeam_channel::{RecvTimeoutError, Sender};
-use minidumper::{LoopAction, MinidumpBinary, Server, ServerHandler, SocketName};
+use minidumper::{Client, LoopAction, MinidumpBinary, Server, ServerHandler, SocketName};
 use serde::{Deserialize, Serialize};
 
 use crate::redact::Redactor;
 
 /// Default maximum time to wait for a client to attach before exiting (REQ-F06-08 / T-F06-06).
 pub const DEFAULT_MONITOR_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// Default maximum time the client waits for the spawned monitor socket to come up.
+pub const DEFAULT_CLIENT_CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
 
 /// Maximum allowed minidump size in bytes (5 MiB; REQ-F06-08 & `crash-report.schema.json`).
 pub const MAX_MINIDUMP_BYTES: u64 = 5 * 1024 * 1024;
@@ -31,6 +43,8 @@ pub const MSG_METADATA: u32 = 1;
 
 const MONITOR_FLAG: &str = "--crash-monitor";
 const MAX_MESSAGE_BYTES: usize = 64 * 1024;
+const CLIENT_CONNECT_POLL: Duration = Duration::from_millis(10);
+const GUARD_EXIT_WAIT: Duration = Duration::from_secs(2);
 const ID_ALPHABET: &[u8; 36] = b"abcdefghijklmnopqrstuvwxyz0123456789";
 
 #[derive(Debug, thiserror::Error)]
@@ -39,6 +53,80 @@ pub enum CrashMonitorError {
     Server(#[from] minidumper::Error),
     #[error("crash monitor io: {0}")]
     Io(#[from] io::Error),
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum CrashClientError {
+    #[error("crash handler attach: {0}")]
+    HandlerAttach(#[from] crash_handler::Error),
+    #[error("crash client io: {0}")]
+    Io(#[from] io::Error),
+}
+
+/// Active crash-handling mode inside a [`CrashGuard`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CrashMode {
+    /// Out-of-process `minidumper` monitor is running and attached (REQ-F06-08).
+    OutOfProcess,
+    /// Monitor was unavailable; best-effort in-process handler is active (REQ-F06-09).
+    InProcessFallback,
+}
+
+/// Configuration for [`attach_crash_handler_with`].
+pub struct CrashClientConfig {
+    pub monitor_exe: PathBuf,
+    pub monitor_args: Vec<OsString>,
+    pub crash_dir: PathBuf,
+    pub socket: Option<PathBuf>,
+    pub connect_timeout: Duration,
+    pub metadata: MonitorMetadata,
+    pub redactor: Redactor,
+}
+
+struct MonitorProcess {
+    stdin: Option<ChildStdin>,
+    child: Child,
+}
+
+impl Drop for MonitorProcess {
+    fn drop(&mut self) {
+        // Close the keep-alive pipe first so the monitor exits cleanly.
+        drop(self.stdin.take());
+        let deadline = Instant::now() + GUARD_EXIT_WAIT;
+        while Instant::now() < deadline {
+            match self.child.try_wait() {
+                Ok(Some(_)) | Err(_) => return,
+                Ok(None) => thread::sleep(CLIENT_CONNECT_POLL),
+            }
+        }
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// Keeps the installed [`CrashHandler`] and optional monitor child process alive.
+///
+/// Detaches the crash handler and shuts down the monitor process cleanly on drop.
+pub struct CrashGuard {
+    // Field order matters: detach CrashHandler before closing the monitor keep-alive pipe.
+    handler: Option<CrashHandler>,
+    _monitor: Option<MonitorProcess>,
+    mode: CrashMode,
+}
+
+impl CrashGuard {
+    /// Returns whether out-of-process monitoring or in-process fallback is active.
+    #[must_use]
+    pub fn mode(&self) -> CrashMode {
+        self.mode
+    }
+}
+
+impl Drop for CrashGuard {
+    fn drop(&mut self) {
+        // Explicitly detach before `_monitor` drops.
+        let _ = self.handler.take();
+    }
 }
 
 /// Result of inspecting process argv for `--crash-monitor <socket>`.
@@ -140,6 +228,292 @@ pub fn resolve_crash_dir(local_app_data: Option<&Path>) -> PathBuf {
     )
 }
 
+/// Spawn the crash monitor (`<current_exe> --crash-monitor <socket>`) and attach `crash-handler`
+/// (REQ-F06-08). If the monitor cannot start or connect, logs a `warn` and falls back to
+/// best-effort in-process handling (REQ-F06-09).
+///
+/// # Errors
+/// Fails only if `current_exe` cannot be resolved or `crash_handler::CrashHandler::attach` itself
+/// returns an error (e.g. a crash handler is already attached in this process).
+pub fn attach_crash_handler(crash_dir: &Path) -> Result<CrashGuard, CrashClientError> {
+    let monitor_exe = std::env::current_exe()?;
+    attach_crash_handler_with(CrashClientConfig {
+        monitor_exe,
+        monitor_args: Vec::new(),
+        crash_dir: crash_dir.to_path_buf(),
+        socket: None,
+        connect_timeout: DEFAULT_CLIENT_CONNECT_TIMEOUT,
+        metadata: MonitorMetadata::default(),
+        redactor: Redactor::new([0; 16], current_username()),
+    })
+}
+
+/// Configurable version of [`attach_crash_handler`] used by tests and custom startup wiring.
+///
+/// # Errors
+/// Fails only if `crash_handler::CrashHandler::attach` returns an error. Monitor launch/connection
+/// failures never fail startup: they log `warn` and switch to [`CrashMode::InProcessFallback`].
+pub fn attach_crash_handler_with(cfg: CrashClientConfig) -> Result<CrashGuard, CrashClientError> {
+    reserve_stack_guarantee();
+
+    match spawn_and_connect_monitor(&cfg) {
+        Ok((client, monitor)) => {
+            #[cfg(any(target_os = "linux", target_os = "android"))]
+            let monitor_pid = monitor.child.id();
+
+            let client = Arc::new(client);
+            // SAFETY: `on_crash` executes in a compromised crash context (signal/SEH handler). It
+            // only writes a fixed-size dump request over the pre-connected `minidumper::Client`
+            // socket and awaits the monitor's ack without allocating heap memory.
+            let event = unsafe {
+                crash_handler::make_crash_event(move |ctx| {
+                    CrashEventResult::Handled(client.request_dump(ctx).is_ok())
+                })
+            };
+            let handler = CrashHandler::attach(event)?;
+            #[cfg(any(target_os = "linux", target_os = "android"))]
+            handler.set_ptracer(Some(monitor_pid));
+
+            Ok(CrashGuard {
+                handler: Some(handler),
+                _monitor: Some(monitor),
+                mode: CrashMode::OutOfProcess,
+            })
+        }
+        Err(reason) => {
+            tracing::warn!(
+                reason = %reason,
+                "crash monitor unavailable; using best-effort in-process fallback"
+            );
+            let crash_dir = cfg.crash_dir;
+            let metadata = cfg.metadata;
+            let redactor = cfg.redactor;
+            // SAFETY: Best-effort in-process fallback when the out-of-process monitor could not
+            // start (REQ-F06-09). On Windows it invokes `MiniDumpWriteDump` directly for the
+            // current process; on other platforms it performs no unsafe heap/ptrace operations.
+            let event = unsafe {
+                crash_handler::make_crash_event(move |ctx| {
+                    CrashEventResult::Handled(write_in_process_fallback(
+                        &crash_dir, &metadata, &redactor, ctx,
+                    ))
+                })
+            };
+            let handler = CrashHandler::attach(event)?;
+            Ok(CrashGuard {
+                handler: Some(handler),
+                _monitor: None,
+                mode: CrashMode::InProcessFallback,
+            })
+        }
+    }
+}
+
+fn spawn_and_connect_monitor(cfg: &CrashClientConfig) -> Result<(Client, MonitorProcess), String> {
+    let socket = cfg.socket.clone().unwrap_or_else(default_socket_path);
+    if let Some(parent) = socket.parent()
+        && !parent.as_os_str().is_empty()
+        && let Err(err) = fs::create_dir_all(parent)
+    {
+        return Err(format!("create socket dir: {err}"));
+    }
+
+    let mut cmd = Command::new(&cfg.monitor_exe);
+    cmd.args(&cfg.monitor_args)
+        .arg(MONITOR_FLAG)
+        .arg(&socket)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+
+    let mut child = cmd
+        .spawn()
+        .map_err(|err| format!("spawn monitor process: {err}"))?;
+    let stdin = child.stdin.take();
+    let mut monitor = MonitorProcess { stdin, child };
+
+    let deadline = Instant::now() + cfg.connect_timeout;
+    let client = loop {
+        match Client::with_name(SocketName::Path(&socket)) {
+            Ok(client) => break client,
+            Err(err) => {
+                if let Ok(Some(status)) = monitor.child.try_wait() {
+                    return Err(format!("monitor exited early with {status}"));
+                }
+                if Instant::now() >= deadline {
+                    return Err(format!("connect to monitor socket timed out: {err}"));
+                }
+                thread::sleep(CLIENT_CONNECT_POLL);
+            }
+        }
+    };
+
+    let redacted_meta = redact_metadata(&cfg.metadata, &cfg.redactor);
+    if let Ok(meta_bytes) = serde_json::to_vec(&redacted_meta) {
+        let _ = client.send_message(MSG_METADATA, &meta_bytes);
+    }
+    client
+        .ping()
+        .map_err(|err| format!("monitor handshake ping failed: {err}"))?;
+
+    Ok((client, monitor))
+}
+
+fn default_socket_path() -> PathBuf {
+    static SOCKET_SEQ: AtomicU64 = AtomicU64::new(0);
+    let seq = SOCKET_SEQ.fetch_add(1, Ordering::Relaxed);
+    std::env::temp_dir().join(format!("literaw-cm-{}-{seq}.sock", std::process::id()))
+}
+
+fn current_username() -> Option<String> {
+    std::env::var("USERNAME")
+        .or_else(|_| std::env::var("USER"))
+        .ok()
+        .filter(|s| !s.is_empty())
+}
+
+fn redact_metadata(meta: &MonitorMetadata, r: &Redactor) -> MonitorMetadata {
+    let opt = |v: &Option<String>| v.as_deref().map(|x| r.redact_text(x));
+    MonitorMetadata {
+        app_version: r.redact_text(&meta.app_version),
+        build: r.redact_text(&meta.build),
+        api_version: r.redact_text(&meta.api_version),
+        safe_mode: meta.safe_mode,
+        os: r.redact_text(&meta.os),
+        cpu: r.redact_text(&meta.cpu),
+        ram_bucket_gb: meta.ram_bucket_gb,
+        gpu: opt(&meta.gpu),
+        gpu_driver: meta.gpu_driver.clone(),
+        backend: opt(&meta.backend),
+        locale: r.redact_text(&meta.locale),
+        exception_code: meta.exception_code,
+        faulting_module: meta
+            .faulting_module
+            .as_deref()
+            .and_then(|m| module_basename(m, r)),
+    }
+}
+
+/// Reserves extra stack space on the calling thread so a `stack_overflow` crash handler has enough
+/// stack to complete minidump IPC without double-faulting.
+///
+/// - Windows: calls `SetThreadStackGuarantee(32 KiB)`.
+/// - Linux/Android: ensures the thread's `sigaltstack` is at least 64 KiB (debug builds can exceed
+///   the 16 KiB default installed by `crash-handler`'s `pthread_create` interposer).
+pub fn reserve_thread_stack_guarantee() {
+    reserve_stack_guarantee();
+}
+
+#[cfg(windows)]
+fn reserve_stack_guarantee() {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn SetThreadStackGuarantee(stack_size_in_bytes: *mut u32) -> i32;
+    }
+    let mut bytes: u32 = 32 * 1024;
+    // SAFETY: `bytes` is a valid aligned `u32` stack variable passed by pointer as required by
+    // Win32 `SetThreadStackGuarantee`, reserving stack space so `STATUS_STACK_OVERFLOW` handlers
+    // can complete the minidump IPC request without double-faulting.
+    unsafe {
+        let _ = SetThreadStackGuarantee(&raw mut bytes);
+    }
+}
+
+#[cfg(any(target_os = "linux", target_os = "android"))]
+fn reserve_stack_guarantee() {
+    const MIN_ALT_STACK_BYTES: usize = 64 * 1024;
+    #[repr(C)]
+    struct StackT {
+        sp: *mut core::ffi::c_void,
+        flags: i32,
+        size: usize,
+    }
+    const SS_DISABLE: i32 = 2;
+    unsafe extern "C" {
+        fn sigaltstack(ss: *const StackT, old_ss: *mut StackT) -> i32;
+    }
+    let mut cur = StackT {
+        sp: core::ptr::null_mut(),
+        flags: 0,
+        size: 0,
+    };
+    // SAFETY: `cur` is a properly initialized `stack_t` out-parameter; passing null `ss` only
+    // queries the current thread's alternate signal stack without modifying state.
+    let queried = unsafe { sigaltstack(core::ptr::null(), &raw mut cur) };
+    if queried == 0 && (cur.flags & SS_DISABLE) == 0 && cur.size >= MIN_ALT_STACK_BYTES {
+        return;
+    }
+    let buf = Box::leak(vec![0u8; MIN_ALT_STACK_BYTES].into_boxed_slice());
+    let next = StackT {
+        sp: buf.as_mut_ptr().cast(),
+        flags: 0,
+        size: MIN_ALT_STACK_BYTES,
+    };
+    // SAFETY: `buf` is a leaked heap allocation of `MIN_ALT_STACK_BYTES` bytes, so it remains
+    // valid for the lifetime of the thread/process while registered as the alternate signal stack.
+    unsafe {
+        let _ = sigaltstack(&raw const next, core::ptr::null_mut());
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "android")))]
+fn reserve_stack_guarantee() {}
+
+#[cfg(windows)]
+fn write_in_process_fallback(
+    crash_dir: &Path,
+    metadata: &MonitorMetadata,
+    redactor: &Redactor,
+    ctx: &crash_handler::CrashContext,
+) -> bool {
+    if fs::create_dir_all(crash_dir).is_err() {
+        return false;
+    }
+    let (id, at) = make_id_and_ts(SystemTime::now());
+    let dmp_name = format!("{id}.dmp");
+    let dmp_path = crash_dir.join(&dmp_name);
+    let Ok(mut file) = File::create(&dmp_path) else {
+        return false;
+    };
+    if minidump_writer::minidump_writer::MinidumpWriter::dump_crash_context(ctx, None, &mut file)
+        .is_err()
+    {
+        drop(file);
+        let _ = fs::remove_file(&dmp_path);
+        return false;
+    }
+    let bytes = file.metadata().map_or(0, |m| m.len());
+    drop(file);
+    if bytes == 0 || bytes > MAX_MINIDUMP_BYTES {
+        let _ = fs::remove_file(&dmp_path);
+        return false;
+    }
+    let mut meta = metadata.clone();
+    meta.exception_code = Some(ctx.exception_code.cast_unsigned());
+    let report = build_sidecar(&id, &at, &dmp_name, bytes, &meta, redactor);
+    let sidecar_path = crash_dir.join(format!("{dmp_name}.json"));
+    let wrote_sidecar = serde_json::to_vec_pretty(&report)
+        .map_err(io::Error::other)
+        .and_then(|json| write_atomic(&sidecar_path, &json))
+        .is_ok();
+    if !wrote_sidecar {
+        let _ = fs::remove_file(&dmp_path);
+        return false;
+    }
+    true
+}
+
+#[cfg(not(windows))]
+fn write_in_process_fallback(
+    _crash_dir: &Path,
+    _metadata: &MonitorMetadata,
+    _redactor: &Redactor,
+    _ctx: &crash_handler::CrashContext,
+) -> bool {
+    // Non-Windows targets cannot safely ptrace themselves inside a signal handler; Windows is
+    // the shipping target where `MiniDumpWriteDump` supports best-effort in-process capture.
+    false
+}
+
 /// Entry point invoked from `main()` before Tauri when `--crash-monitor <socket>` is passed.
 /// Uses `stdin` as the parent keep-alive pipe and returns the process exit code.
 #[must_use]
@@ -149,7 +523,7 @@ pub fn run_crash_monitor(socket: &str, crash_dir: &Path) -> i32 {
         crash_dir: crash_dir.to_path_buf(),
         connect_timeout: DEFAULT_MONITOR_TIMEOUT,
         metadata: MonitorMetadata::default(),
-        redactor: Redactor::new([0; 16], std::env::var("USERNAME").ok()),
+        redactor: Redactor::new([0; 16], current_username()),
     };
     match serve_monitor(cfg, io::stdin()) {
         Ok(MonitorOutcome::DumpFailed) => 1,

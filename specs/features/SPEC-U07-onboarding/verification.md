@@ -20,7 +20,7 @@ date:
 | AC-U07-07 | REQ-U07-09, -11 | TC-UNIT-ONB-005, TC-INT-ONB-001 | Một phần (chờ máy thật Tier B Windows) | TC-UNIT-ONB-005: phân loại GPU và runtime AI bằng dữ liệu mô phỏng. TC-INT-ONB-001: `cargo test -p literaw-gpu --test selftest` (5/5 pass; `llvmpipe` Vulkan Tier C 73–112 ms) và `cargo test -p literaw-app --lib selftest_tests` (4/4 pass, gồm vòng IPC `app_gpu_selftest`). |
 | AC-U07-08 | REQ-U07-10 | TC-UNIT-ONB-006, TC-E2E-012 | Đạt (unit) | TC-UNIT-ONB-006 (`wizard.test.ts`): quá hạn 5 s bỏ kết quả muộn + log `warn`, `E_GPU_DEVICE_LOST` không crash, safe mode không gọi `app_gpu_selftest`, nút Tiếp không bị chặn. |
 | AC-U07-09 | REQ-U07-12 | TC-UNIT-ONB-007 | Đạt (unit) | TC-UNIT-ONB-007: gợi ý chế độ, lưu và khôi phục trình độ, thử lại khi lưu lỗi. |
-| AC-U07-10 | REQ-U07-14 | TC-E2E-ONB-004 | Chưa chạy | |
+| AC-U07-10 | REQ-U07-14 | TC-E2E-ONB-004 | Một phần (component) | `launcher.test.ts`: trình khởi chạy, "Bật lại gợi ý" ở trình khởi chạy và Cài đặt, wizard mở lại bằng trạng thái trên đĩa, mục menu Trợ giúp. Nút tour chờ T-U07-06 nối `onstarttour`; E2E trên Windows chưa chạy. |
 | AC-U07-11 | REQ-U07-15, -16, -24 | TC-E2E-020, TC-E2E-ONB-005, TC-UNIT-ONB-008 | Chưa chạy | |
 | AC-U07-12 | REQ-U07-17 | TC-UNIT-ONB-008, TC-E2E-016 | Chưa chạy | |
 | AC-U07-13 | REQ-U07-18 | TC-E2E-ONB-006, TC-E2E-014 | Chưa chạy | |

@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 blake3 = "1"
+crash-handler = "0.8"
 crossbeam-channel = "0.5"
 minidumper = "0.11"
 regex = "1"
@@ -19,6 +20,9 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "registry"] }
 tracing-tracy = { version = "0.12", optional = true }
 
+[target.'cfg(windows)'.dependencies]
+minidump-writer = "0.13"
+
 [features]
 # Dev-only profiling layer (REQ-F06-18); absent from release builds.
 tracy = ["dep:tracing-tracy"]
@@ -26,8 +30,13 @@ tracy = ["dep:tracing-tracy"]
 [dev-dependencies]
 criterion = "0.8"
 jsonschema = { version = "0.66", default-features = false }
+literaw-testffi = { path = "../literaw-testffi", version = "0.1.0" }
 proptest = "1"
 tempfile = "3"
+
+[[test]]
+name = "crash_client"
+harness = false
 
 [[bench]]
 name = "log"
