@@ -1,13 +1,17 @@
-//! `app_log_frontend` (SPEC-F06 REQ-F06-15): webview errors into the core log, target `ui`.
+//! SPEC-F06 crash notices and frontend logging IPC.
 
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use literaw_telemetry::crash::{CrashEntry, CrashKind, CrashLedger};
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use tauri::{AppHandle, Listener, Manager};
+use tauri_specta::Event;
 
-use crate::ipc::error::IpcError;
-use crate::ipc::guard::{IpcResult, ipc_guard_with_request};
+use crate::ipc::error::{ErrorCode, IpcError};
+use crate::ipc::events::emit_checked;
+use crate::ipc::guard::{IpcResult, ipc_guard, ipc_guard_with_request};
 
 const WINDOW: Duration = Duration::from_mins(1);
 const MAX_RECORDS: u32 = 20;
@@ -136,4 +140,125 @@ pub async fn app_log_frontend(
         },
     )
     .await
+}
+
+/// A crash report summary with an opaque ID and a byte count bounded for TypeScript.
+#[derive(Debug, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CrashReport {
+    id: String,
+    kind: CrashReportKind,
+    at: String,
+    has_minidump: bool,
+    bytes: u32,
+}
+
+#[derive(Debug, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CrashReportKind {
+    Panic,
+    Native,
+}
+
+impl From<CrashEntry> for CrashReport {
+    fn from(report: CrashEntry) -> Self {
+        Self {
+            id: report.id,
+            kind: match report.kind {
+                CrashKind::Panic => CrashReportKind::Panic,
+                CrashKind::Native => CrashReportKind::Native,
+            },
+            at: report.at,
+            has_minidump: report.has_minidump,
+            bytes: u32::try_from(report.bytes).unwrap_or(u32::MAX),
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Type, Event)]
+#[serde(rename_all = "camelCase")]
+#[tauri_specta(event_name = "app://crash-pending")]
+pub struct AppCrashPending {
+    count: u32,
+    last_at: String,
+}
+
+fn crash_pending(ledger: &CrashLedger) -> std::io::Result<Option<AppCrashPending>> {
+    let reports = ledger.pending()?;
+    Ok(reports.first().map(|last| AppCrashPending {
+        count: u32::try_from(reports.len()).unwrap_or(u32::MAX),
+        last_at: last.at.clone(),
+    }))
+}
+
+/// Emits the startup notice once the webview signals that its shell listeners are installed.
+pub fn notify_crash_pending(app: &AppHandle) {
+    let handle = app.clone();
+    app.clone().once_any(
+        crate::shell::open_paths::UI_READY,
+        move |_| match crash_pending(&handle.state::<CrashLedger>()) {
+            Ok(Some(event)) => {
+                if let Err(err) = emit_checked(&handle, &event) {
+                    tracing::warn!(error = %err, "failed to emit pending crash notice");
+                }
+            }
+            Ok(None) => {}
+            Err(err) => tracing::warn!(error = %err, "failed to list pending crash reports"),
+        },
+    );
+}
+
+fn crash_io_error(err: &std::io::Error) -> IpcError {
+    tracing::warn!(error = %err, "crash ledger I/O failed");
+    IpcError::new(ErrorCode::Unknown)
+}
+
+/// Lists pending local crash reports.
+///
+/// # Errors
+/// Returns `E_UNKNOWN` if the crash ledger cannot be read.
+#[tauri::command]
+pub async fn app_crash_list(ledger: tauri::State<'_, CrashLedger>) -> IpcResult<Vec<CrashReport>> {
+    ipc_guard("app_crash_list", || async {
+        let reports = ledger.pending().map_err(|err| crash_io_error(&err))?;
+        Ok::<_, IpcError>(reports.into_iter().map(CrashReport::from).collect())
+    })
+    .await
+}
+
+/// Acknowledges a local crash report by ID.
+///
+/// # Errors
+/// Returns `E_NOT_FOUND` for an unknown ID, or `E_UNKNOWN` if the ledger cannot be updated.
+#[tauri::command]
+pub async fn app_crash_dismiss(ledger: tauri::State<'_, CrashLedger>, id: String) -> IpcResult<()> {
+    ipc_guard_with_request("app_crash_dismiss", &id, || async {
+        if ledger.dismiss(&id).map_err(|err| crash_io_error(&err))? {
+            Ok(())
+        } else {
+            Err(IpcError::new(ErrorCode::NotFound))
+        }
+    })
+    .await
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::*;
+
+    // TC-INT-LOG-003
+    #[test]
+    fn crash_pending_event_contains_only_count_and_latest_timestamp() {
+        let dir = tempfile::tempdir().unwrap();
+        let ledger = CrashLedger::new(dir.path().to_owned());
+        assert!(crash_pending(&ledger).unwrap().is_none());
+        std::fs::write(dir.path().join("20261226T090000Z-abc123.dmp"), b"MDMP").unwrap();
+        let event = crash_pending(&ledger).unwrap().unwrap();
+        assert_eq!(
+            serde_json::to_value(event).unwrap(),
+            serde_json::json!({"count": 1, "lastAt": "2026-12-26T09:00:00Z"})
+        );
+    }
 }
