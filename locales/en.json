@@ -2495,6 +2495,18 @@
         "tooltip_short": "Close setup and apply defaults for the remaining steps.",
         "tooltip_long": "Keeps steps you already confirmed, applies defaults to the rest, and opens the Library. When to use: When you want to start editing right away. Typical value: Press Esc or click here. Note: You can reopen setup anytime from Help.",
         "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "coach_got_it": {
+        "label": "Got it",
+        "tooltip_short": "Close this hint and do not show it again.",
+        "tooltip_long": "Marks this hint as seen and closes it. When to use: Once you have taken in the tip on screen. Typical value: Click this button or press Esc. Note: You can turn all hints back on from the Help menu.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "coach_disable": {
+        "label": "Turn off hints",
+        "tooltip_short": "Turn off every small hint in the app.",
+        "tooltip_long": "Stops all small hints from appearing while you work. When to use: When you know the app and need no more reminders. Typical value: Use it only if hints distract you. Note: You can turn them back on from the Help menu.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
       }
     },
     "genre": {
@@ -2776,6 +2788,15 @@
     "history": {
       "preset_apply": "Apply preset {preset_id} ({amount}%)",
       "preset_amount": "Preset amount {preset_id} ({amount}%)"
+    },
+    "coach": {
+      "cm01": "These are the 3 modes. Start with One-click.",
+      "cm02": "Double-click a slider to reset it.",
+      "cm03": "Hold \\ to compare with the original.",
+      "cm04": "Pick the Natural level to keep skin texture.",
+      "cm05": "Try Select Subject (AI) — one click.",
+      "cm06": "Choose a Web or Print preset.",
+      "cm07": "Tip: hold Shift over any slider to see a detailed explanation."
     }
   }
 }
