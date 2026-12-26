@@ -1,27 +1,29 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://literaw.example/schema/retouch/skin_tone.v1.json",
-  "title": "SPEC-R03 retouch layers: skin_even, skin_redness, skin_tone (DRAFT — sinh từ skin_tone_types.rs)",
-  "description": "Envelope như SPEC-R01 contracts/skin_smooth.schema.json. Preset lưu bằng id, không lưu số bảng.",
+  "$id": "https://literaw.app/schema/retouch/skin_tone.v1.json",
+  "title": "SPEC-R03 retouch layers: skin_even, skin_redness, skin_tone",
+  "description": "Lớp R03 chuẩn hóa theo phong bì P02/P13. Đăng ký schema tham chiếu từ repo khi kiểm thử cục bộ. Lớp legacy thiếu binding hoặc params được giữ và render identity.",
   "$defs": {
     "u100": { "type": "integer", "minimum": 0, "maximum": 100 },
     "env": {
+      "allOf": [
+        { "$ref": "https://literaw.app/schema/params/2.json#/$defs/retouch_layer_envelope" },
+        { "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/retouch_layer" }
+      ],
       "type": "object",
-      "required": ["id", "type", "params"],
+      "required": ["id", "type", "params", "ai", "face_ref"],
       "properties": {
-        "id": { "type": "string", "pattern": "^r[0-9a-z]{1,15}$" },
-        "enabled": { "type": "boolean", "default": true },
-        "opacity": { "$ref": "#/$defs/u100", "default": 100 },
         "auto": { "type": "boolean", "default": false },
-        "face_ref": { "type": "object" }
-      }
+        "ai": { "properties": { "task": { "const": "face_parts" } } }
+      },
+      "not": { "required": ["mask"] }
     },
     "skin_even": {
       "allOf": [{ "$ref": "#/$defs/env" }],
       "properties": {
         "type": { "const": "skin_even" },
-        "params": { "type": "object", "additionalProperties": false, "properties": {
-          "amount": { "$ref": "#/$defs/u100", "default": 30 },
+        "params": { "type": "object", "additionalProperties": false, "required": ["amount"], "properties": {
+          "amount": { "$ref": "#/$defs/u100" },
           "keep_flush": { "$ref": "#/$defs/u100", "default": 40 },
           "body_match": { "$ref": "#/$defs/u100", "default": 0 } } }
       }
@@ -30,8 +32,8 @@
       "allOf": [{ "$ref": "#/$defs/env" }],
       "properties": {
         "type": { "const": "skin_redness" },
-        "params": { "type": "object", "additionalProperties": false, "properties": {
-          "amount": { "$ref": "#/$defs/u100", "default": 20 },
+        "params": { "type": "object", "additionalProperties": false, "required": ["amount"], "properties": {
+          "amount": { "$ref": "#/$defs/u100" },
           "keep_flush": { "$ref": "#/$defs/u100", "default": 40 } } }
       }
     },
@@ -39,9 +41,9 @@
       "allOf": [{ "$ref": "#/$defs/env" }],
       "properties": {
         "type": { "const": "skin_tone" },
-        "params": { "type": "object", "additionalProperties": false, "required": ["preset"], "properties": {
-          "preset": { "enum": ["keep", "cool_white", "warm_white", "cream", "honey"], "default": "keep" },
-          "amount": { "$ref": "#/$defs/u100", "default": 40 },
+        "params": { "type": "object", "additionalProperties": false, "required": ["preset", "amount"], "properties": {
+          "preset": { "enum": ["keep", "cool_white", "warm_white", "cream", "honey"] },
+          "amount": { "$ref": "#/$defs/u100" },
           "apply_to": { "enum": ["all_skin", "face_only"], "default": "all_skin" } } }
       }
     }
