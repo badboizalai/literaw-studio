@@ -209,7 +209,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-TONE-001 (median ≤ 3°, max ≤ 8°, da 40% ≤ 2°, bit-identical 2 lần); readback L3 + tính ≤ 20 ms (TC-PERF-TONE-003)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #503)
 
 ## T-P05-21 — IPC `dev_wb_info`, `dev_wb_pick` (+ lỗi, specta) + eyedropper ΔE xám
 - **Refs:** REQ-P05-04, -06, -07, AC-P05-04, FR-021
