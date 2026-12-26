@@ -20,7 +20,8 @@ sha2 = "0.11"
 specta = { workspace = true }
 thiserror = { workspace = true }
 trash = "5"
-zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+# Not "-zlib-rs": it would switch flate2 for the whole workspace and change golden PNG bytes. literaw-io brings the miniz_oxide backend.
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 
 [[bench]]
 name = "resolve"
