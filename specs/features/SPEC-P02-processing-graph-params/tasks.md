@@ -147,7 +147,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-IPC-006
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done (PR #0)
+- **Trạng thái:** Done (PR #475)
 
 ## T-P02-15 — Degrade khi OOM/alloc fail + `dev://degraded`
 - **Refs:** REQ-P02-17, AC-P02-14
