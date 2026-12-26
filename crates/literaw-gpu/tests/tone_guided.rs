@@ -2,6 +2,7 @@
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
+    clippy::expect_used,
     clippy::unwrap_used
 )]
 
@@ -98,7 +99,7 @@ fn render(
     radius: f32,
     p: &ToneParamsGpu,
 ) -> Vec<f32> {
-    let mut enc = device.create_command_encoder(&Default::default());
+    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
     let grid = node
         .encode_grid(device, &mut enc, src, p, radius, K.guided_eps)
         .unwrap();
@@ -175,7 +176,7 @@ fn wb_exposure_guided_tone_meets_strict_mt1_limit() {
         )
         .unwrap(),
         wb_as_shot: Some([1.9, 1.0, 1.6]),
-        base_ev: Default::default(),
+        base_ev: literaw_core::nodes::exposure::BaseEv::default(),
     };
     let p = camera
         .resolve(&DevelopParams {
@@ -193,7 +194,7 @@ fn wb_exposure_guided_tone_meets_strict_mt1_limit() {
         .unwrap();
     let rgb = chart(w, h);
     let src = upload(gpu, w, h, &rgb);
-    let mut enc = device.create_command_encoder(&Default::default());
+    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
     let working = ColorBase::new(device)
         .encode(device, &mut enc, &src, &p, None)
         .unwrap();
@@ -241,7 +242,7 @@ fn guided_parity_with_and_without_float32_filtering() {
         );
         assert_parity(&got, &want, 1.0);
 
-        let mut enc = device.create_command_encoder(&Default::default());
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         let identity = params(&ToneResolved::from_params(&Tone::default(), &K));
         assert_eq!(
             node.encode_tile(device, &mut enc, &src, &identity, None)
@@ -251,16 +252,16 @@ fn guided_parity_with_and_without_float32_filtering() {
         let grid = node
             .encode_grid(device, &mut enc, &src, &p, radius, K.guided_eps)
             .unwrap();
-        let (x, y, tw, th) = (257, 3, 33, 19);
-        let tile: Vec<_> = (y..y + th)
+        let (left, top, tile_w, tile_h) = (257, 3, 33, 19);
+        let tile: Vec<_> = (top..top + tile_h)
             .flat_map(|row| {
-                let start = (row * w + x) as usize;
-                rgb[start..start + tw as usize].iter().copied()
+                let start = (row * w + left) as usize;
+                rgb[start..start + tile_w as usize].iter().copied()
             })
             .collect();
-        let src_tile = upload(gpu, tw, th, &tile);
+        let src_tile = upload(gpu, tile_w, tile_h, &tile);
         let p = ToneParamsGpu {
-            roi: [x, y, w, h],
+            roi: [left, top, w, h],
             ..p
         };
         let dst_tile = node
@@ -268,8 +269,8 @@ fn guided_parity_with_and_without_float32_filtering() {
             .unwrap();
         queue.submit([enc.finish()]);
         let tile_out = read_f16(device, queue, &dst_tile);
-        for (row, actual) in (y..y + th).zip(tile_out.chunks_exact(tw as usize * 4)) {
-            let start = (row * w + x) as usize * 4;
+        for (row, actual) in (top..top + tile_h).zip(tile_out.chunks_exact(tile_w as usize * 4)) {
+            let start = (row * w + left) as usize * 4;
             assert_eq!(actual, &got[start..start + actual.len()]);
         }
     }
