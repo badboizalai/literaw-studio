@@ -511,6 +511,8 @@ impl NodeExec for DemosaicNode {
             halo,
             &s.cfa,
         );
+        #[cfg(test)]
+        tests::init_span_recorder();
         let span = debug_span!(
             "node",
             id = "N04",
@@ -576,7 +578,9 @@ pub struct AlgoParams {
 mod tests {
     use super::*;
     use crate::params::DemosaicMethod as M;
+    use std::cell::RefCell;
     use std::mem::{offset_of, size_of};
+    use std::sync::Once;
     use tokio_util::sync::CancellationToken;
 
     // TC-UNIT-DEMOS-004: bảng resolve_algo (REQ-P03-08/09)
@@ -811,9 +815,12 @@ mod tests {
         assert!(out[0] > 1.2, "{}", out[0]);
     }
 
-    /// Thu `algo`/`partial` của span `node`.
-    #[derive(Clone, Default)]
-    struct Spans(Arc<std::sync::Mutex<Vec<String>>>);
+    thread_local! {
+        static CAPTURED_SPANS: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
+    }
+
+    /// Thu `algo`/`partial` của span `node` trên luồng đang capture.
+    struct Spans;
 
     impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Spans {
         fn on_new_span(
@@ -833,17 +840,36 @@ mod tests {
                     }
                 }
             }
-            let mut v = V(String::new());
-            attrs.record(&mut v);
-            self.0.lock().unwrap().push(v.0.trim_end().to_owned());
+            CAPTURED_SPANS.with_borrow_mut(|capture| {
+                if let Some(seen) = capture {
+                    let mut v = V(String::new());
+                    attrs.record(&mut v);
+                    seen.push(v.0.trim_end().to_owned());
+                }
+            });
         }
     }
 
+    pub(super) fn init_span_recorder() {
+        use tracing_subscriber::{Layer, filter::filter_fn, layer::SubscriberExt};
+
+        // Every N04 caller must see this subscriber before tracing caches the callsite interest.
+        static INIT: Once = Once::new();
+        INIT.call_once(|| {
+            let layer = Spans.with_filter(filter_fn(|meta| {
+                meta.is_span()
+                    && meta.name() == "node"
+                    && meta.target() == "literaw_core::nodes::demosaic"
+            }));
+            tracing::subscriber::set_global_default(tracing_subscriber::registry().with(layer))
+                .expect("install N04 test span recorder");
+        });
+    }
+
     fn spans(f: impl FnOnce()) -> Vec<String> {
-        use tracing_subscriber::layer::SubscriberExt;
-        let seen = Spans::default();
-        tracing::subscriber::with_default(tracing_subscriber::registry().with(seen.clone()), f);
-        seen.0.lock().unwrap().drain(..).collect()
+        CAPTURED_SPANS.set(Some(Vec::new()));
+        f();
+        CAPTURED_SPANS.take().unwrap()
     }
 
     // TC-UNIT-DEMOS-004: chuỗi mở → kéo → thả → zoom 100% → export quan sát qua span.
@@ -874,6 +900,13 @@ mod tests {
             let node = DemosaicNode::new(source(cfa, 48, 48));
             let mut keys = Vec::new();
             let got = spans(|| {
+                // Another test thread can reach the N04 callsite before this render.
+                std::thread::scope(|scope| {
+                    scope.spawn(|| {
+                        let sibling = DemosaicNode::new(source(RGGB, 48, 0));
+                        run(&sibling, &p, 48, Quality::Settled, 1, &t).unwrap();
+                    });
+                });
                 for (q, level) in steps {
                     keys.push(node.key_ext(&p, q, level));
                     run(&node, &p, 48, q, level, &t).unwrap();

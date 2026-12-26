@@ -137,7 +137,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Test trước:** TC-UNIT-PIPE-004, TC-UNIT-PYR-005
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #528)
 
 ## T-P11-12 — `GlobalPasses` 1/8 dùng chung preview + export
 - **Refs:** REQ-P11-15, AC-P11-13

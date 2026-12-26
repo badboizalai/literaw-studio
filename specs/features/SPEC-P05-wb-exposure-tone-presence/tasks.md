@@ -177,9 +177,9 @@ status: Draft
 - **Files:** `crates/literaw-core/src/nodes/presence/dehaze.rs`, `crates/literaw-core/src/ops/minfilter.rs`, tests
 - **Mô tả:** N10 dehaze CPU (S, A, dark channel min filter, guided(dc) độc lập d, ±).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** cảnh tổng hợp J·t + A(1−t) (t biết trước) ⇒ dehaze +100 khôi phục J (ΔE00 mean ≤ 3 trong vùng t ≥ 0,3); d = 0 identity; d < 0 thêm sương đơn điệu; không âm; cache t̂ không đổi khi đổi d
+- **Test trước:** cảnh tổng hợp J·t + A(1−t) (t cố định từng cảnh 0,3…0,9, ω = 0,95, CHG-0075 A) ⇒ dehaze +100 khôi phục J với trung bình ΔE00 mean ≤ 3,5 và giảm ≥ 70% so với ảnh sương tại từng t; d = 0 identity; d < 0 thêm sương đơn điệu; không âm; cache t̂ không đổi khi đổi d
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #524)
 
 ## T-P05-18 — N10 GPU (`gauss_h/v`, `min_h/v`, `presence_apply` + override) + parity + perf
 - **Refs:** REQ-P05-16, -20, AC-P05-10, AC-P05-14, IMP-GPU-010

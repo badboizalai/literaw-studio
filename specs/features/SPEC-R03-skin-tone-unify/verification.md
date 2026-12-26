@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-R03-01 | REQ-R03-01, REQ-R03-21 | TC-UNIT-SKIN-070, TC-UNIT-SKIN-071, TC-GOLD-SKIN-070 | Chưa chạy | |
+| AC-R03-01 | REQ-R03-01, REQ-R03-21 | TC-UNIT-SKIN-070, TC-UNIT-SKIN-071, TC-GOLD-SKIN-070 | Một phần: TC-UNIT-SKIN-071 đạt (T-R03-01); 070, GOLD-070 chưa chạy | `crates/literaw-retouch/tests/tone_params.rs`, `crates/literaw-io/tests/sidecar_migrate.rs` |
 | AC-R03-02 | REQ-R03-02, REQ-R03-03, REQ-R03-11 | TC-GOLD-SKIN-070, TC-UNIT-SKIN-072 | Chưa chạy | |
 | AC-R03-03 | REQ-R03-04, REQ-R03-09 | TC-GOLD-SKIN-071 | Chưa chạy | |
 | AC-R03-04 | REQ-R03-05, REQ-R03-12 | TC-UNIT-SKIN-073, TC-GOLD-SKIN-072 | Chưa chạy | |

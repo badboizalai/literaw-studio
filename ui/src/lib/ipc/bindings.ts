@@ -400,6 +400,13 @@ export const commands = {
 	 */
 	libSetLabel: (imageIds: string[], label: ColorLabel | null, options?: InvokeOptions) => typedError<LibUpdated, IpcError_Serialize>(__TAURI_INVOKE("lib_set_label", { imageIds, label }, options)),
 	/**
+	 * Thumbnail cache size, configured limit, and entry count (REQ-U02-09).
+	 * 
+	 * # Errors
+	 * As for [`Library::cache_info`].
+	 */
+	libCacheInfo: (options?: InvokeOptions) => typedError<LibCacheInfo, IpcError_Serialize>(__TAURI_INVOKE("lib_cache_info", undefined, options)),
+	/**
 	 * Returns the current `Settings` snapshot.
 	 * 
 	 * # Errors
@@ -1733,6 +1740,16 @@ export type JobQueueState_Serialize = {
 
 /**  Job lifecycle state (REQ-F04-21). Only `Done`, `Failed`, and `Cancelled` are terminal. */
 export type JobState = "queued" | "running" | "paused" | "done" | "failed" | "cancelled";
+
+/**  Result of `lib_cache_info` (`contracts/library_ipc.rs`, REQ-U02-09). */
+export type LibCacheInfo = {
+	/**  Cached thumbnail bytes (`f64` exact up to 2^53, REQ-F04-06). */
+	bytes: number | null,
+	/**  Configured cache limit in bytes (default 2 GiB). */
+	limitBytes: number | null,
+	/**  Number of cached thumbnail rows. */
+	thumbs: number,
+};
 
 export type LibChangeReason = "added" | "removed" | "renamed" | "meta" | "metadata" | "edited" | "offline" | "online" | "bulk";
 
