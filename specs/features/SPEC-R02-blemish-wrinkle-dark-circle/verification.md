@@ -24,7 +24,7 @@ date:
 | AC-R02-13 | REQ-R02-23 | TC-INT-BLM-005 | Chưa chạy | |
 | AC-R02-14 | REQ-R02-24 | TC-E2E-BLM-002 | Chưa chạy | |
 | AC-R02-15 | REQ-R02-25 | TC-INT-BLM-006 | Chưa chạy | |
-| (contract) | schema/params | TC-UNIT-BLM-005 | Chưa chạy | |
+| (contract) | schema/params | TC-UNIT-BLM-005 | Đạt (7 test) | `cargo test -p literaw-retouch --test blemish_params`; `cargo run -p gen-contracts` không đổi thêm |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |

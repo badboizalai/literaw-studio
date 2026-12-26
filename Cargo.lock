@@ -3544,6 +3544,7 @@ dependencies = [
 name = "literaw-retouch"
 version = "0.1.0"
 dependencies = [
+ "blake3",
  "jsonschema",
  "literaw-ai",
  "literaw-color",
