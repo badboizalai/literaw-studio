@@ -90,6 +90,8 @@
     "allow-app-gpu-selftest",
     "allow-app-log-frontend",
     "allow-app-crash-list",
-    "allow-app-crash-dismiss"
+    "allow-app-crash-dismiss",
+    "allow-app-diagnostics-preview",
+    "allow-app-diagnostics-create"
   ]
 }

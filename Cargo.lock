@@ -3555,6 +3555,7 @@ dependencies = [
  "crash-handler",
  "criterion",
  "crossbeam-channel",
+ "flate2",
  "jsonschema",
  "literaw-testffi",
  "minidump-writer",
@@ -3563,11 +3564,13 @@ dependencies = [
  "regex",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
  "thiserror 2.0.21",
  "tracing",
  "tracing-subscriber",
  "tracing-tracy",
+ "zip",
 ]
 
 [[package]]

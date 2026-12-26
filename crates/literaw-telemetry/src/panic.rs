@@ -252,7 +252,7 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
 }
 
 #[allow(clippy::many_single_char_names)] // y/m/d are the conventional names
-fn rfc3339(t: SystemTime) -> String {
+pub(crate) fn rfc3339(t: SystemTime) -> String {
     // shortcut: small copy of writer.rs's formatter to keep this task inside its Files list.
     let s = t
         .duration_since(UNIX_EPOCH)
