@@ -125,8 +125,8 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-PYR-005
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #518)
 
 ## T-P11-11 — `plan_tiles` không gian đầu ra + ánh xạ ngược N17 + halo
 - **Refs:** REQ-P11-14, AC-P11-12, IMP-PIPE-007

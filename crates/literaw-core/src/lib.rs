@@ -22,6 +22,7 @@ pub mod params;
 pub mod pyramid;
 pub mod raw;
 pub mod settings;
+pub mod stats;
 pub mod tiles;
 pub mod viewport;
 

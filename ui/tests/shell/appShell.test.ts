@@ -62,4 +62,29 @@ describe("AppShell", () => {
     );
     expect(bad.map((v) => v.id)).toEqual([]);
   });
+
+  // TC-UNIT-SHELL-009: shell registers edit.undo / edit.redo shortcuts and Edit menu items.
+  it("TC-UNIT-SHELL-009 wires Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z and Edit menu undo/redo in AppShell", async () => {
+    const { getByRole } = render(App);
+
+    for (const init of [
+      { code: "KeyZ", ctrlKey: true },
+      { code: "KeyY", ctrlKey: true },
+      { code: "KeyZ", ctrlKey: true, shiftKey: true },
+    ]) {
+      const event = new KeyboardEvent("keydown", { cancelable: true, ...init });
+      window.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    }
+
+    const editMenu = document.querySelector<HTMLButtonElement>('button[data-menu="edit"]');
+    expect(editMenu).not.toBeNull();
+    await fireEvent.click(editMenu!);
+    await tick();
+
+    const undoItem = getByRole("menuitem", { name: new RegExp(vi.common.menu.edit.undo) });
+    const redoItem = getByRole("menuitem", { name: new RegExp(vi.common.menu.edit.redo) });
+    expect(undoItem.getAttribute("aria-disabled")).toBe("false");
+    expect(redoItem.getAttribute("aria-disabled")).toBe("false");
+  });
 });

@@ -9,11 +9,11 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-R03-01 | REQ-R03-01, REQ-R03-21 | TC-UNIT-SKIN-070, TC-UNIT-SKIN-071 | Chưa chạy | |
+| AC-R03-01 | REQ-R03-01, REQ-R03-21 | TC-UNIT-SKIN-070, TC-UNIT-SKIN-071, TC-GOLD-SKIN-070 | Chưa chạy | |
 | AC-R03-02 | REQ-R03-02, REQ-R03-03, REQ-R03-11 | TC-GOLD-SKIN-070, TC-UNIT-SKIN-072 | Chưa chạy | |
 | AC-R03-03 | REQ-R03-04, REQ-R03-09 | TC-GOLD-SKIN-071 | Chưa chạy | |
 | AC-R03-04 | REQ-R03-05, REQ-R03-12 | TC-UNIT-SKIN-073, TC-GOLD-SKIN-072 | Chưa chạy | |
-| AC-R03-05 | REQ-R03-06, REQ-R03-07 | TC-UNIT-SKIN-074 | Chưa chạy | |
+| AC-R03-05 | REQ-R03-06, REQ-R03-07 | TC-UNIT-SKIN-074, TC-GOLD-SKIN-073 | Chưa chạy | |
 | AC-R03-06 | REQ-R03-08 | TC-GOLD-SKIN-073, TC-UNIT-SKIN-075 | Chưa chạy | |
 | AC-R03-07 | REQ-R03-10 | TC-GOLD-SKIN-074 | Chưa chạy | |
 | AC-R03-08 | REQ-R03-13, REQ-R03-14 | TC-INT-SKIN-070 | Chưa chạy | |
@@ -29,18 +29,20 @@ date:
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
 | Kéo slider R03 → frame | ≤ 16/33/60 ms (A/B/C) | | | |
+| Mức tăng ΔE00 mặt–cổ ở lớp preset all_skin | ≤ +0,5 khi có số đo | | | |
 | Phần R03 trong frame | ≤ 5 ms Tier B | | | |
 | Render 24MP | ≤ 0,5 s Tier B / ≤ 1,2 s CPU | | | |
 | Giảm chênh màu vùng (even 70) | ≥ 30 % | | | |
 | a*-dư sau redness 100 | giảm 50–90 % | | | |
-| Trần preset (Δh, C*, ΔL*) | ≤ 4° · [0,85; 1,10] · ≤ +6 | | | |
+| Trần preset (Δh, C*, ΔL*) | ≤ 4° · [0,85; 1,10] · ≤ +6 / +4 corporate | | | |
 | Hue trong 42–55° sau preset | ≥ 95 % mặt | | | |
 | Bias Monk (Δh / ΔL*/L* / mức giảm) | ≤ 1° / ≤ 5 điểm % / ≤ 5 điểm % | | | |
 
 ## 3. Golden/Ảnh
-- Golden mới `golden/tone/` — người duyệt: ___ · Báo cáo spike bảng preset (T-R03-03): ___
+- Golden tại `testdata/golden/tone/` — người duyệt: ___ · Báo cáo số đo bảng preset (T-R03-03): ___
 
-## 4. BAP rút gọn mỗi preset
+## 4. Monk và BAP rút gọn mỗi preset
+Ghi CI95, số mặt hợp lệ và số bị loại ở bốn nhóm Monk. Yêu cầu n ≥ 30 hợp lệ/nhóm và BAP đạt trước khi bật từng preset. `keep` là identity.
 | Preset | Người xem | Ảnh | "Da đẹp" preset 40 vs gốc | Nhóm Monk thấp nhất vs TB | Phát hành? |
 |---|---|---|---|---|---|
 | cool_white | | | | | |
@@ -55,7 +57,7 @@ date:
 - [ ] Điều 1, 2, 3, 4, 7.1, 7.2, 7.4, 9, 10, 11, 12 đã đạt
 
 ## 7. Vấn đề tồn đọng & ngoại lệ
-- Câu hỏi mở Q1–Q9 (spec §9); DEC đề xuất R-8.
+- Q1–Q9 đã chốt trong CHG-0078. S1/S2 duyệt đặc tả và kế hoạch. Còn chờ golden/BAP/Monk trên ảnh có release (BLK-002), chất lượng mask Reduced, parity/tile và hiệu năng trên Tier A/B/C. Nhãn và tooltip sẽ kiểm cùng T-R03-10.
 
 ## 8. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___
