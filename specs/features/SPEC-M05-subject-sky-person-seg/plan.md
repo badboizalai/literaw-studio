@@ -1,89 +1,78 @@
 ---
 id: PLAN-M05
 spec: SPEC-M05
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-M05 (Mask AI chủ thể / trời / người)
 
 ## 1. Kiểm tra hiến chương
-| Điều | Đạt? | Ghi chú |
-|---|---|---|
-| 1 Offline/riêng tư | ✔ | Suy luận + cổ điển cục bộ; không log toạ độ/thống kê (REQ-M05-16) |
-| 3 Hiệu năng | ✔ | Chạy nền, cache theo DEC-033; CPU ≤ 2,5 s ≪ NFR-011 |
-| 4.2 Tham chiếu | ✔ | CPU fp32 tham chiếu; guided refine dùng lại M04 (CPU + WGSL parity) |
-| 7.4 Đa dạng | ✔ | Gate Monk cho person/subject (DEC-031) |
-| 8 License | ⚠ | Chỉ Segmenter/Multiclass (M04, chờ approval Legal cho dataset); mọi subject/sky model mở = YELLOW/RED → không ship (§8 spec) |
-| 9 Clean-room | ✔ | `classic_sky` từ bài báo công khai (Shen & Wang 2013 phát hiện vùng trời theo đường biên cột; GMM màu); saliency từ định nghĩa công khai (năng lượng Laplacian, tương phản màu, tiên nghiệm trung tâm); không đọc mã GPL |
-| 12 Ổn định | ✔ | Hạ cấp thay vì lỗi; CPU fallback; hủy ≤ 200 ms |
+
+| Điều | Cách đáp ứng |
+|---|---|
+| 1–2 Riêng tư và không phá hủy | Toàn bộ xử lý cục bộ; sidecar v3 lưu tham chiếu; cọ và chỉnh tay giữ nguyên khi tái tạo |
+| 3 Hiệu năng | Worker nền, hủy qua F04/M02, `AiCachePort`; ngân sách §5 spec cần số đo T-M05-10/12 |
+| 4.2 Tham chiếu | A05 CPU fp32; A04 dùng CPU/WGSL joint bilateral đã merge |
+| 7.4 Đa dạng | Gate Monk DEC-031; kết quả chưa đủ bằng chứng chỉ dùng thủ công |
+| 8 License | Segmenter lấy từ lock chính, chờ approval dataset và parity ONNX; Multiclass giữ `ship:false` |
+| 9 Clean-room | Dùng mô tả công khai cho biên trời theo cột/GMM và độ nét/tương phản |
+| 12 Ổn định | Hạ cấp tường minh, CPU fallback qua M02, hủy không để lại mask mới |
 
 ## 2. Thiết kế
-### 2.1 Vị trí
-- `literaw-ai::seg` — `SceneSegmenter` (điều phối task), `person.rs` (đa ROI Segmenter / tái dùng Multiclass), `subject.rs` (chọn người chính, liên thông), `sky_classic.rs`, `saliency_classic.rs`, `confidence.rs`.
-- Dùng lại: `literaw-ai::parsing::fuse` (hợp nhất xác suất ROI — M04 T-M04-03), `literaw-pipeline::refine` + WGSL guided filter (M04 T-M04-02/08), `AiResultCache` (M02), `MaskSet`/LRMK (M04 T-M04-07).
-- Graph: `A01 → A05 SceneSegmentation` (+ A02 khi task cần mặt) → `A04 MaskRefine` → N14 (M01). A05 là `NodeKind::Ai` (task model) hoặc `Mixed` (classic); cùng chính sách nền của A01–A03 (CHG-001).
 
-```mermaid
-flowchart LR
-  A01[A01 analysis 2048] --> P[person_seg: Segmenter toàn ảnh + ROI thân ≤6]
-  A02[A02 FaceSet] --> P
-  MC[(MaskSet M04 cấp Full)] -. person = 1−bg .-> P
-  P --> S{person ≥ 1%?}
-  S -- có --> SUB[subject = người chính]
-  S -- không --> SAL[classic_focus_saliency (gợi ý)]
-  A01 --> SKY{model trời qua gate?}
-  SKY -- có --> SM[model Track B]
-  SKY -- không --> SC[classic_sky]
-  SUB & SAL & SM & SC & P --> GF[guided refine @ mask res]
-  GF --> MS[(MaskSet: person/subject/sky + confidence + source)]
-  MS --> A04[A04 upsample → N14]
-```
+### 2.1 Vị trí và đồ thị
 
-### 2.2 Vòng đời mask AI (chung cho M04/M05 — đề xuất làm mẫu)
-| Trạng thái | Vào khi | Render | UI |
-|---|---|---|---|
-| `pending` | `mask_ai_generate` hoặc mở ảnh cache trống | α = 0 (M01 REQ-M01-13) | spinner + "Đang phân tích" |
-| `ready` | `ai://mask-ready` | plane A04 | bình thường; "gợi ý" nếu `source=classic` + low confidence |
-| `regenerated` | model@version khác sidecar (REQ-M05-10) | plane mới | thông báo một lần |
-| `unavailable` | model vắng/gate/thu hồi và không có cổ điển | α = 0 | nút "Tải mô hình" / giải thích |
-| `failed` | lỗi không phục hồi cả CPU | α = 0 | `common.error.ai_failed` + Thử lại |
-- **Khóa:** node key (RAM) gồm options + faceset hash; khóa đĩa theo DEC-033 (không provider). **Phiên bản:** `impl_version` của A05 tăng khi đổi thuật toán cổ điển hoặc pre/post ⇒ miss có chủ đích. **CPU fallback:** do M02 (REQ-M02-13); A05 không tự chọn provider.
+- `literaw-core::analysis::seg` điều phối A05, chọn chủ thể, trời/saliency Oklab, tinh biên, cache. Dùng `literaw-ai::parsing::{SelfieSegmenter, PersonSegmenter}` và các hàm fuse đã merge, `FaceSet`/`AnalysisSource` của `literaw-ai::face`. AI không phụ thuộc core.
+- Dùng A05 `NodeKind::Ai`, `CacheClass::High`, `sections: &[]` trong `literaw-core::graph::registry`. A01 cấp ảnh analysis sRGB8 cạnh dài ≤ 2048; A02 chỉ cần ở đường người/chủ thể. Cấp plane qua `literaw_core::analysis::mask_refine::MaskRefine::mask_at` của A04 với `face = None`, rồi đến N14.
+- Tinh biên dùng `EdgeAwareSmoother`/joint bilateral của core (`mask::refine`, M01/M04). A05 dùng guide Oklab trung tính; A04 dùng guide trung tính của level đích và halo như REQ-M04-06. Guided filter hoãn theo RISK-018.
+- `analysis_key(A05, params_hash, analysis_ctx_hash, models)` là khóa RAM/đĩa. Hash đầu vào A05 từ tác vụ và tùy chọn nội bộ cố định theo phiên bản, kèm `faceset_hash` nếu dùng A02, phân biệt rõ A02 chưa có và FaceSet rỗng. Danh sách model@version chứa các model thực sự tham gia đường tính, theo thứ tự cố định; với trời cổ điển dùng danh sách rỗng, `A05.impl_version` phân biệt bản thuật toán. Tái dùng `literaw_core::graph::analysis_ctx_hash` cho hash nguồn, định hướng, hash lens đã resolve từ `lens.profile_id`, kích thước analysis và phiên bản A01. `ai.face.*` có thể đổi A02; `ai.parsing.*` thuộc A03, không điều khiển budget 6 ROI của A05. Kết quả A04 dùng `mask_key` từ khóa A05 và tọa độ tile.
+- P02 lưu tham số Developing, P13 lưu mask ở gốc sidecar v3 và M01 sở hữu thao tác mask. T-M04-10 theo dõi CHG đồng bộ `AiRef.capability` cho schema P13; T-M05-06 phụ thuộc việc đó.
 
-### 2.3 Người & chủ thể
-- ROI thân: với mặt i (M03 `face_h`, roll), hộp vuông cạnh `8·face_h`, tâm = tâm mặt + (0, 2,5·face_h) xoay theo roll; letterbox 256² qua `AnalysisSource::sample_affine` (M03). Hợp nhất xác suất bằng `fuse` của M04 (trọng số feather 10 % cạnh ROI).
-- Chọn người chính: liên thông 8-hướng trên α ≥ 0,5 ở mask res/4; gán mặt cho thành phần chứa tâm mặt; quy tắc REQ-M05-03; thành phần bị loại vẫn có trong `person_seg`.
+### 2.2 Vòng đời
 
-### 2.4 Trời & saliency cổ điển
-Xem `contracts/sky-classic.md`. Tất cả tính trên ảnh analysis (A01, sRGB8 → Oklab f32), độc lập develop.
-
-### 2.5 Phương án đã cân nhắc
-| Phương án | Kết luận |
+| Trạng thái | Xử lý và UI |
 |---|---|
-| MODNet/BiRefNet/U²-Net cho subject | Loại khỏi ship (dataset YELLOW/NC); giữ `dev_only` để đo chênh lệch chất lượng làm cơ sở cho Track B |
-| SAM2 + prompt từ saliency | Loại khỏi ship (SA-1B research license); chỉ cân nhắc làm công cụ gán nhãn (Q4) |
-| DeepLab/SegFormer train ADE20K cho trời | ADE20K điều khoản phi thương mại (04_AI §6) → loại |
-| Cổ điển + Track B | **Chọn** — phát hành được ngay, nâng chất lượng khi có dữ liệu sở hữu |
+| Đang tính | M04/F04 trả `jobId`. UI theo dõi job; khi tái tạo tham chiếu đã lưu, dùng cache cũ hợp lệ nếu còn hoặc α = 0 theo M01 |
+| Sẵn sàng | Cache hit trả kết quả ngay, job thành công phát `job://done` (`summary.kind = "ai.mask"`). Mask mới ghi một lần; gợi ý có nhãn |
+| Tạo lại | Tự tái tạo khi mở ảnh/cache miss hoặc ngữ cảnh A01 đổi; giữ cọ/chỉnh tay. Khi model/phiên bản được thay thế hợp lệ, báo một lần và lưu ở lần ghi kế tiếp |
+| Chưa khả dụng | Chỉ đề nghị tải khi file của model hợp lệ bị thiếu. Model bị khóa license hoặc thu hồi hiển thị lý do. Cache cục bộ xử lý theo REQ-M02-19 |
+| Hủy hoặc lỗi | Terminal F04, không ghi mask mới. Bảo toàn tham chiếu cũ khi tái tạo thất bại; lỗi dùng `common.error.*` |
+
+### 2.3 Người và chủ thể
+
+- Dùng một lượt toàn ảnh qua `SelfieSegmenter` (sRGB8 stretch 256² NHWC RGB [0,1]), cùng tối đa 6 ROI vuông thân người theo diện tích mặt A02. Dùng `AnalysisSource::sample_affine` cho ROI xoay và hợp nhất xác suất bằng feather M04. Full/Multiclass hoãn. Đường chuyển đổi, canary và parity Segmenter do T-M04-01 sở hữu.
+- Chọn thành phần chính với liên thông 8 hướng trên α ≥ 0,5 ở 1/4 độ phân giải mask, gán mặt theo tâm; dùng ngưỡng 25 %/60 % của REQ-M05-03. Ảnh có mặt nhưng mask người dưới ngưỡng cho kết quả rỗng, tin cậy thấp. Gợi ý cổ điển chỉ khi A02 chạy được và không có mặt, và Segmenter dưới ngưỡng người hoặc không khả dụng. Chọn nền dùng cùng kết quả chủ thể, đảo ở cấp mask.
+- Dùng `InferenceService` với `Priority::Interactive` khi người dùng chờ, chạy nền khi tái tạo. M02 quản lý provider, fallback và VRAM; khi CPU chạy A05, nhường ở ranh giới stage để bảo vệ render tương tác.
+
+### 2.4 Trời và saliency cổ điển
+
+Xem `contracts/sky-classic.md`. Trời độc lập A02/Segmenter; cả hai thuật toán cổ điển dùng A01 → Oklab. Nguồn, nhãn gợi ý và confidence được giữ nhất quán giữa cache hit/miss.
 
 ## 3. Contracts
-- `contracts/models.lock.m05.json`, `contracts/seg_types.rs`, `contracts/sky-classic.md`, `contracts/ipc-seg.md`.
-- Sidecar: thành phần `ai{task:'subject'|'sky'|'person_seg', classes, model ('mediapipe-selfie-segmenter@1.0.0' hoặc 'classic-sky@1'), maskset_hash}` (M01 `mask.schema.json`).
-- i18n: key ở spec §6.
+
+- `contracts/{models.lock.m05.json,seg_types.rs,sky-classic.md,ipc-seg.md}`; dùng cùng một `mask_ai_generate` với M04. Task `person` chọn mọi người bằng lớp `person`; `background` lưu `task:"subject"` và `invert:true`. Sidecar v3 dùng `capability:"lite"`; từ khóa capability hiển thị giữ nghĩa M04.
+- JobKind `ai`, F04 `job://progress` và một terminal. `job://done` chứa `summary.kind = "ai.mask"`; dùng chung `IpcError` với F04/M02. i18n theo §6 spec.
 
 ## 4. Chiến lược kiểm thử
+
 | Lớp | Nội dung | TC |
 |---|---|---|
-| Unit/Property | tất định CPU; ROI thân; chọn người chính; Otsu/liên thông; mô hình GMM; khóa cache | TC-UNIT-SEG-001…004 |
-| Golden | IoU subject/person/sky/saliency; bias Monk | TC-GOLD-SEG-001…004, TC-INT-AI-005, TC-INT-AI-011 |
-| Integration | gate/hạ cấp; tile seam; cache + tạo lại; job/hủy/fallback; parity provider; riêng tư | TC-INT-SEG-001…006, TC-INT-AI-007, TC-INT-AI-010, TC-INT-AI-014 |
-| E2E | nút + trạng thái vi/en, không mặt/không trời | TC-E2E-SEG-001, TC-E2E-011 |
-| Perf | tổng task theo tier; ảnh hưởng slider; cache hit | TC-PERF-SEG-001…003 |
+| Unit | Tất định CPU; ROI thân; fixture trời; chọn người chính/saliency | TC-UNIT-SEG-001…004 |
+| Golden | IoU subject/người/trời/saliency, Boundary-F, lát cắt và bias Monk | TC-GOLD-SEG-001…004 |
+| Integration | Gate, tile seam, cache, phiên bản, job, hủy, parity provider khi đủ điều kiện, riêng tư | TC-INT-SEG-001…006 |
+| E2E | Bàn phím, trạng thái vi/en, không người/không trời | TC-E2E-SEG-001 |
+| Perf | Một tác vụ theo tier, ảnh hưởng slider, cache hit | TC-PERF-SEG-001…003 |
+
+TC-INT-AI-007/010/014 là kiểm chứng dùng chung. TC-INT-AI-005/011 cần đối chiếu ngưỡng trong đợt sync QA; M05 ghi bằng TC-GOLD-SEG-001/002/004.
 
 ## 5. Rollout
-- Flag `ai_seg` (mặc định bật khi Segmenter qua gate; `classic_sky` luôn có).
-- Bộ eval: 200 chân dung (chung M04, có release), 150 phong cảnh, 50 sản phẩm — manifest trong `testdata/eval/seg/` (chỉ metadata + hash; ảnh ở kho riêng theo 07_TEST_DATA).
-- Track B trời: khi model đạt floor 0,90 + gate license GREEN → thêm entry `literaw-sky-seg` `ship:true`, `impl_version` A05 tăng.
 
-## 6. Rủi ro & spike
-- **Spike S-M05-1 (2 ngày, T-M05-03):** `classic_sky` trên 50 ảnh phong cảnh — nếu IoU < 0,80 → xem lại đặc trưng (thêm kênh độ bão hòa/khoảng cách tới đỉnh ảnh) trước khi viết GPU.
-- **Spike S-M05-2 (1 ngày, T-M05-02):** Segmenter trên toàn thân/nhóm 10+ người với ROI thân — đo IoU; nếu < 0,85 → thêm lượt tile 2×2.
-- Rủi ro license/FTO như spec §8.
+- Gắn nút ảnh người với khả dụng thực tế từ gate M02; chỉ cho tải khi đủ điều kiện. Trời cổ điển có đường phát hành riêng. Áp tự động mặc định tắt tới khi T-M05-11 ghi đủ bằng chứng theo từng tác vụ. Tách kết quả đạt floor v1 của trời khỏi kết quả FR-066.
+- Bộ eval dùng ≥ 200 ảnh chân dung có release chung M04, ≥ 150 phong cảnh có nhãn và 50 ảnh sản phẩm/động vật/hoa. Manifest `testdata/eval/seg/MANIFEST.json` chỉ chứa metadata và hash; ảnh/nhãn lưu ở kho riêng theo 07_TEST_DATA_MANAGEMENT.
+- Track B, bộ ứng viên dev và DirectML chưa đủ điều kiện không thuộc rollout v1. Mọi bổ sung model cho v1.x cần CHG và bằng chứng license/dataset.
+
+## 6. Rủi ro & kiểm chứng sớm
+
+- Rủi ro chính: Segmenter đang `YELLOW`/`ship:false` (thiếu approval dataset và ONNX parity ở T-M04-01); `classic_sky` có thể dưới floor trên cảnh đêm/sương/cành thưa; độ chính xác biên joint bilateral khi nâng từ 256² chưa đo; `AiRef.capability` (M01) chờ CHG của T-M04-10; chưa có số đo DirectML (BLK-007) và bộ eval có release (BLK-002).
+- S-M05-1 (T-M05-03): đo `classic_sky` trên 50 ảnh phong cảnh. Nếu IoU < 0,80, rà đặc trưng và báo Tech Lead trước khi bật đường trời tự động.
+- S-M05-2 (T-M05-02): khi có Segmenter hợp lệ, đo toàn thân và nhóm 10+ người với ROI thân. Nếu IoU < 0,85, báo Tech Lead; thêm lượt tile hay model khác cần CHG.

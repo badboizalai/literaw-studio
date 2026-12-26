@@ -22,7 +22,7 @@ date:
 | AC-U02-09 | REQ-U02-12 | TC-INT-LIB-004, TC-E2E-LIB-002 | Một phần: TC-INT-LIB-004 đạt (5/5: 30 sidecar `meta`, không History, thư mục không ghi được mô phỏng bằng lỗi ghi; ext4/WSL2). Badge ≤ 50 ms và TC-E2E-LIB-002 chờ T-U02-12 | `cargo test -p literaw-app --test meta_ops` |
 | AC-U02-10 | REQ-U02-13 | TC-UNIT-LIB-006, TC-E2E-LIB-003 | Một phần: TC-UNIT-LIB-006 đạt (7/7: proptest + stack 50 bước + xóa redo; `lib_undo`/`lib_redo` qua IPC với thao tác giả: thứ tự, ngăn xếp rỗng → `op: null`, thao tác mới xóa redo, undo/redo lỗi không làm hỏng ngăn xếp; ext4/WSL2). Chưa có lệnh thư viện nào đẩy vào ngăn xếp: sao/cờ/nhãn (T-U02-08 còn Todo), xóa/đổi tên/di chuyển (mới có lõi `fsops`, chưa có command). Thùng rác thật và TC-E2E-LIB-003 chưa làm | `cargo test -p literaw-app --test lib_undo` |
 | AC-U02-11 | REQ-U02-14 | TC-INT-IO-015 | Một phần: TC-INT-IO-015 đạt (7/7 test: sidecar, XMP nhúng, nhãn/sao sai, DOCTYPE, không ghi); chưa nối vào quét/hiển thị | `cargo test -p literaw-io --test xmp_meta` |
-| AC-U02-12 | REQ-U02-15 | TC-UNIT-LIB-007, TC-PERF-LIB-004 | Chưa chạy | |
+| AC-U02-12 | REQ-U02-15 | TC-UNIT-LIB-007, TC-PERF-LIB-004 | Một phần: TC-UNIT-LIB-007 đạt (240 tổ hợp proptest lọc/sắp xếp/phân trang khớp mô hình tham chiếu + JSON `flag: null` + chống SQL injection + 3 test `FilterBar` gồm nhớ bộ lọc theo thư mục và axe 0 lỗi); TC-PERF-LIB-004 đạt trên WSL2 (5.000 ảnh × 200 tổ hợp ≥ 3 điều kiện × 3 kiểu sắp xếp: p50 = 1,13 ms, p95 = 1,70 ms ≤ 200 ms); Tier B Windows chưa đo | `cargo test -p literaw-io --test filter_prop`; `cargo test -p literaw-app --test lib_ipc`; `pnpm -C ui exec vitest run --configLoader runner tests/library/filterBar.test.ts` |
 | AC-U02-13 | REQ-U02-16 | TC-PERF-LIB-005, TC-E2E-LIB-004 | Chưa chạy | |
 | AC-U02-14 | REQ-U02-17 | TC-UNIT-LIB-008 | Chưa chạy | |
 | AC-U02-15 | REQ-U02-18 | TC-E2E-LIB-005 | Chưa chạy | |
@@ -50,7 +50,7 @@ date:
 | Thumbnail lần đầu (ảnh nhúng) | ≥ 50 ảnh/s | 60,8 ảnh/s (200 DNG tổng hợp 2560×1706 → 2 tiến trình decoder → Lanczos3 → turbojpeg q85 không SIMD → SQLite WAL; ~7,1 KB/256 + ~83,2 KB/1024); Tier B Windows chưa đo | WSL2 ext4 (chưa phải Tier B) | Một phần |
 | Thumbnail từ cache | ≥ 150 ảnh/s | 84 431 ảnh/s (256 px) · 36 006 ảnh/s (1024 px) đọc từ `index.db` WAL; Tier B Windows chưa đo | WSL2 ext4 (chưa phải Tier B) | Một phần |
 | Cuộn 5.000 / 10.000 ảnh; RAM thêm | ≥ 55 / ≥ 30 FPS; < 150 MB | | Tier B, 1920×1080 | |
-| Lọc + sắp xếp 5.000 ảnh p95 | ≤ 200 ms | | Tier B | |
+| Lọc + sắp xếp 5.000 ảnh p95 | ≤ 200 ms | 1,70 ms (p50 = 1,13 ms, 600 truy vấn debug trên 5.000 ảnh); Tier B Windows chưa đo | WSL2 ext4 (chưa phải Tier B) | Một phần |
 | Loupe ảnh kế p95 | ≤ 150 ms | | Tier B | |
 | Soak 500 lần mở/đóng thư mục, tăng RAM | < 5 % | | Tier B | |
 

@@ -190,10 +190,11 @@ fn open_list_summary_and_folders() {
         min_rating: Some(1),
         ..LibFilter::default()
     };
-    let err = library
+    let filtered = library
         .list_images(&opened.folder_id, &filter, by_name(), 0, 10)
-        .expect_err("filter not implemented");
-    assert_eq!(err.code, ErrorCode::InvalidArg);
+        .expect("filtered list");
+    assert_eq!(filtered.total, 0);
+    assert!(filtered.items.is_empty());
     let err = library
         .list_images(&opened.folder_id, &LibFilter::default(), by_name(), 0, 501)
         .expect_err("limit");

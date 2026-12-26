@@ -53,6 +53,8 @@ fn embedded_icc_is_valid_with_exact_primaries_trc_and_neutral_names() {
     for ((kind, primaries, trc), name) in TARGETS.into_iter().zip(names) {
         let bytes = icc_bytes_for(kind).unwrap();
         assert_eq!(bytes, icc_bytes_for(kind).unwrap(), "deterministic");
+        // Header date 2026-01-01 00:00:00, never the current time.
+        assert_eq!(bytes[24..36], [0x07, 0xEA, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0]);
         ColorProfile::new_from_slice(&bytes).unwrap();
 
         let p = lcms2::Profile::new_icc(&bytes).unwrap();

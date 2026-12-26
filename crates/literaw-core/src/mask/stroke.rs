@@ -5,6 +5,7 @@
 
 use rayon::prelude::*;
 
+use super::auto_mask::AutoMask;
 use super::coord::{CoordMap, RenderRegion};
 use super::stroke_codec::{decode, decode_raster};
 use crate::params::mask::{MaskError, PressureMap, RasterData, Stroke, UvO};
@@ -27,7 +28,7 @@ pub trait StrokeRasterizer {
     /// Raster R16 (0..=65535) của danh sách nét theo đúng thứ tự (REQ-M01-08).
     ///
     /// # Errors
-    /// Nét không giải mã được hoặc vượt giới hạn.
+    /// Nét không giải mã được, vượt giới hạn, hoặc thiếu guide hợp lệ khi bật Auto Mask.
     fn rasterize(
         &self,
         strokes: &[Stroke],
@@ -158,8 +159,13 @@ pub struct CpuStrokes<'a> {
 /// Một nét đã sinh dab; `bbox` = `[x0, y0, x1, y1]` (ℓ).
 struct Layer<'a> {
     stroke: &'a Stroke,
-    dabs: Vec<Dab>,
+    dabs: Vec<PreparedDab>,
     bbox: [f32; 4],
+}
+
+struct PreparedDab {
+    dab: Dab,
+    reference: Option<[f32; 3]>,
 }
 
 impl StrokeRasterizer for CpuStrokes<'_> {
@@ -168,29 +174,50 @@ impl StrokeRasterizer for CpuStrokes<'_> {
         strokes: &[Stroke],
         region: RenderRegion,
         map: &dyn CoordMap,
-        _guide: Option<&dyn GuideSource>,
+        guide: Option<&dyn GuideSource>,
     ) -> Result<Vec<u16>, MaskError> {
-        // shortcut: báo lỗi thay vì vẽ tràn biên; bỏ khi có trọng số Auto Mask (T-M01-06).
-        if let Some(i) = strokes.iter().position(|s| s.auto_mask) {
-            return Err(MaskError::InvalidArg {
+        let auto = if let Some(i) = strokes.iter().position(|s| s.auto_mask) {
+            let guide = guide.ok_or_else(|| MaskError::InvalidArg {
                 path: format!("/strokes/{i}/auto_mask"),
-                reason: "auto mask not supported yet".into(),
+                reason: "auto mask requires a neutral guide".into(),
                 max: None,
-            });
-        }
+            })?;
+            Some(AutoMask::new(guide, map)?)
+        } else {
+            None
+        };
         let o = map.o_pixel_size();
+        let scale = unit(o)([1.0, 1.0]);
         let layers = strokes
             .par_iter()
             .map(|stroke| {
                 let dabs = dabs(stroke, o)?;
-                let bbox = dabs.iter().fold(EMPTY, |b, d| {
-                    grow(
-                        b,
+                let guide = auto.as_ref().filter(|_| stroke.auto_mask);
+                let mut prepared = Vec::with_capacity(dabs.len());
+                let mut bbox = EMPTY;
+                for d in dabs {
+                    let reference = if let Some(guide) = guide {
+                        // Dab dùng đơn vị ℓ, guide cần tâm chuẩn hóa theo từng cạnh khung O.
+                        let center = std::array::from_fn(|axis| d.c[axis] / scale[axis]);
+                        let Some(color) = guide.reference(center)? else {
+                            continue;
+                        };
+                        Some(color)
+                    } else {
+                        None
+                    };
+                    bbox = grow(
+                        bbox,
                         [d.c[0] - d.r, d.c[1] - d.r],
                         [d.c[0] + d.r, d.c[1] + d.r],
-                    )
-                });
-                Ok(Layer { stroke, dabs, bbox })
+                    );
+                    prepared.push(PreparedDab { dab: d, reference });
+                }
+                Ok(Layer {
+                    stroke,
+                    dabs: prepared,
+                    bbox,
+                })
             })
             .collect::<Result<Vec<_>, MaskError>>()?;
         let base = match self.base {
@@ -206,10 +233,11 @@ impl StrokeRasterizer for CpuStrokes<'_> {
         let mut out = vec![0u16; width * region.h as usize];
         out.par_chunks_mut((width * TILE as usize).max(1))
             .zip(0..region.h.div_ceil(TILE))
-            .for_each(|(rows, j)| {
+            .try_for_each(|(rows, j)| {
                 for i in 0..region.w.div_ceil(TILE) {
                     let tile = tile(region, i, j);
-                    let Some(a) = raster_tile(&layers, base.as_ref(), tile, map) else {
+                    let Some(a) = raster_tile(&layers, base.as_ref(), tile, map, auto.as_ref())?
+                    else {
                         continue;
                     };
                     let x = (i * TILE) as usize;
@@ -222,45 +250,64 @@ impl StrokeRasterizer for CpuStrokes<'_> {
                         }
                     }
                 }
-            });
+                Ok(())
+            })?;
         Ok(out)
     }
 }
 
 /// α của một ô; `None` khi ô không có gì để vẽ (α ≡ 0).
+#[allow(clippy::cast_precision_loss)] // cạnh ảnh < 2^23
 fn raster_tile(
     layers: &[Layer],
     base: Option<&(&RasterData, Vec<u8>)>,
     tile: RenderRegion,
     map: &dyn CoordMap,
-) -> Option<Vec<f32>> {
-    let b = tile_bounds(tile, map);
-    let hits: Vec<(&Stroke, Vec<Dab>)> = layers
+    auto: Option<&AutoMask<'_>>,
+) -> Result<Option<Vec<f32>>, MaskError> {
+    let bounds = tile_bounds(tile, map);
+    let hits: Vec<_> = layers
         .iter()
         .filter(|l| {
-            l.bbox[0] <= b[2] && l.bbox[2] >= b[0] && l.bbox[1] <= b[3] && l.bbox[3] >= b[1]
+            l.bbox[0] <= bounds[2]
+                && l.bbox[2] >= bounds[0]
+                && l.bbox[1] <= bounds[3]
+                && l.bbox[3] >= bounds[1]
         })
-        .map(|l| (l.stroke, reaching(&l.dabs, b)))
+        .map(|l| {
+            let dabs: Vec<_> = l.dabs.iter().filter(|d| reaches(&d.dab, bounds)).collect();
+            (l.stroke, dabs)
+        })
         .filter(|(_, d)| !d.is_empty())
         .collect();
     if hits.is_empty() && base.is_none() {
-        return None;
+        return Ok(None);
     }
+    let guide = auto
+        .filter(|_| hits.iter().any(|(stroke, _)| stroke.auto_mask))
+        .map(|g| g.pixels(tile))
+        .transpose()?;
     let u: Vec<UvO> = pixels(tile).map(|px| map.s_to_o(tile.level, px)).collect();
     let mut a: Vec<f32> = match base {
         Some((r, px)) => u.iter().map(|&u| bilinear(r, px, u)).collect(),
         None => vec![0.0; u.len()],
     };
-    let to_l = unit(map.o_pixel_size());
+    let size = map.o_pixel_size();
+    let to_l = unit(size);
     let pos: Vec<[f32; 2]> = u.iter().map(|&u| to_l(u)).collect();
+    let level_scale = size[0].max(size[1]) as f32 * 2f32.powi(-i32::from(tile.level));
     let mut acc = vec![0.0f32; pos.len()];
     for (stroke, dabs) in hits {
         acc.fill(0.0);
-        for d in &dabs {
-            for (s, &p) in acc.iter_mut().zip(&pos) {
+        for prepared in dabs {
+            let d = prepared.dab;
+            let guidance = prepared.reference.zip(guide.as_deref());
+            let radius_px = d.r * level_scale;
+            for (i, (s, &p)) in acc.iter_mut().zip(&pos).enumerate() {
                 let d2 = dist2(p, d.c);
                 if d2 <= d.r * d.r {
-                    *s += d.flow * weight(d2.sqrt() / d.r, stroke.feather) * (1.0 - *s);
+                    let gate = guidance.map_or(1.0, |(c, px)| px[i].weight(c, radius_px));
+                    *s += d.flow * weight(d2.sqrt() / d.r, stroke.feather) * gate * (1.0 - *s);
                 }
             }
         }
@@ -273,7 +320,7 @@ fn raster_tile(
             };
         }
     }
-    Some(a)
+    Ok(Some(a))
 }
 
 /// Profile cos của dab, `ρ ∈ [0, 1]` (REQ-M01-08).
@@ -393,13 +440,12 @@ fn tile_bounds(t: RenderRegion, map: &dyn CoordMap) -> [f32; 4] {
 
 /// Các dab chạm khung bao `b`, giữ thứ tự.
 fn reaching(dabs: &[Dab], b: [f32; 4]) -> Vec<Dab> {
-    dabs.iter()
-        .filter(|d| {
-            let near = [d.c[0].clamp(b[0], b[2]), d.c[1].clamp(b[1], b[3])];
-            dist2(near, d.c) <= d.r * d.r
-        })
-        .copied()
-        .collect()
+    dabs.iter().filter(|d| reaches(d, b)).copied().collect()
+}
+
+fn reaches(d: &Dab, b: [f32; 4]) -> bool {
+    let near = [d.c[0].clamp(b[0], b[2]), d.c[1].clamp(b[1], b[3])];
+    dist2(near, d.c) <= d.r * d.r
 }
 
 /// A₀ tại `u`: bilinear, tâm texel `(i + ½)/n`, biên kẹp.

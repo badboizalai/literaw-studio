@@ -54,6 +54,33 @@
       "returns": true
     },
     {
+      "args": [
+        "id"
+      ],
+      "name": "app_crash_dismiss",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "app_crash_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "destDir",
+        "includeMinidump"
+      ],
+      "name": "app_diagnostics_create",
+      "returns": true
+    },
+    {
+      "args": [
+        "includeMinidump"
+      ],
+      "name": "app_diagnostics_preview",
+      "returns": true
+    },
+    {
       "args": [],
       "name": "app_get_info",
       "returns": true

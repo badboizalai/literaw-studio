@@ -7,7 +7,7 @@ import viJson from "../../../../locales/vi.json";
 import meta from "../../../../locales/_meta.json";
 import { compileI18n } from "../../../i18n.compile.mjs";
 import { createAdapter } from "./adapter.paraglide";
-import { available, createI18n, has, initI18n, locale, ports, setLocale, t, tTool } from "./index";
+import { available, createI18n, has, initI18n, locale, ports, setLocale, t, tTool, type Params } from "./index";
 
 const cancel = { vi: viJson.common.button.cancel, en: en.common.button.cancel };
 
@@ -68,6 +68,20 @@ describe("i18n facade", () => {
     expect(has("common.button.cancel")).toBe(true);
     expect(has("no.such.key")).toBe(false);
     expect(available().map((l) => l.id)).toEqual(Object.keys(meta));
+  });
+
+  // TC-INT-RAW-011
+  it("renders unsupported RAW guidance with or without camera metadata", async () => {
+    const key = "common.error.decode_unsupported_camera";
+    const withoutCamera: (Params | undefined)[] = [undefined, { detected: "Jpeg" }, { make: "", model: "" }];
+    for (const id of ["vi", "en"]) {
+      await setLocale(id);
+      expect(t(key, { make: "Nikon", model: "Z 8" })).toMatch(/Nikon Z 8.*DNG/);
+      for (const params of withoutCamera) {
+        expect(t(key, params)).toContain("DNG");
+        expect(t(key, params)).not.toMatch(/undefined|null| {2}/);
+      }
+    }
   });
 
   // TC-UNIT-I18N-007

@@ -1,5 +1,6 @@
 //! Library cache (SPEC-U02): `index.db` holds nothing that sidecars cannot rebuild.
 
+mod filter;
 mod fsops;
 mod index;
 mod migrate;
@@ -9,6 +10,10 @@ mod scan;
 mod thumb_cache;
 mod watch;
 mod xmp_meta;
+
+pub use filter::{
+    ColorLabel, Flag, ImageKind, ImageRow, LibFilter, LibSort, SortBy, list_images, query_images,
+};
 
 pub use fsops::{
     FsOpError, TrashReceipt, image_bundle, move_image, rename_image, restore_trashed, trash_images,

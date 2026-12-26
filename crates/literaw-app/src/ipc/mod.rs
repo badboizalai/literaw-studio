@@ -104,7 +104,11 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::onboarding::samples_list,
         crate::commands::onboarding::samples_open,
         crate::commands::onboarding::app_gpu_selftest,
-        crate::commands::diagnostics::app_log_frontend
+        crate::commands::diagnostics::app_log_frontend,
+        crate::commands::diagnostics::app_crash_list,
+        crate::commands::diagnostics::app_crash_dismiss,
+        crate::commands::diagnostics::app_diagnostics_preview,
+        crate::commands::diagnostics::app_diagnostics_create
     ];
     #[cfg(feature = "debug-commands")]
     {
@@ -153,6 +157,7 @@ pub fn events() -> Events {
         events::SettingsChanged,
         events::AppLocaleChanged,
         events::AppOpenPaths,
+        crate::commands::diagnostics::AppCrashPending,
         crate::library::LibScanProgress,
         crate::library::LibChanged,
         crate::library::LibThumbReady,

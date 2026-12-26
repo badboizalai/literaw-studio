@@ -114,8 +114,8 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-PYR-002, TC-INT-PYR-003, TC-PERF-PYR-003
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #499)
 
 ## T-P11-10 — Áp lực ngân sách trên zoom: tile 256² khi suy giảm
 - **Refs:** REQ-P11-11, AC-P11-09

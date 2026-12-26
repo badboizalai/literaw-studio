@@ -195,7 +195,7 @@ status: Draft
 - **Mô tả:** Bảng máy ảnh hỗ trợ (sinh tự động) + key lỗi i18n + verification + RTM.
 - **Routing:** model=haiku · effort=low · agent=i18n-translator + test-writer
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #510)
 - **Chi phí agent (ghi sau):** tokens/thời gian
 
 ## T-P01-20 — `LibRawDecoder::decode`: ghép handle, giới hạn, CFA, màu, metadata thành `RawImage`
