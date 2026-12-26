@@ -89,7 +89,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-TONE-001 (kênh chưa clip bit-identical, kênh clip không giảm, ≤ 8·L_c, không có ring ⇒ ĉ = 1), TC-GOLD-TONE-002 (hue median ≤ 10°)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #511)
 
 ## T-P05-09 — HL `opposed` GPU (`hl_ring`, `hl_pull`, `hl_push`, `hl_apply`) + tile + parity + perf
 - **Refs:** REQ-P05-09, -20, §5 spec
@@ -169,7 +169,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** slider 0 ⇒ identity; texture −100 trên nhiễu dải σ₁–σ₂ giảm năng lượng ≥ 80%; skin_protect: tỉ lệ năng lượng da (+100) ≤ 0,55, âm không đổi (TC-GOLD-TONE-004 phần CPU); σ kẹp 0,5 px ở L2
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #497)
 
 ## T-P05-17 — N10 dehaze CPU (S, A, dark channel min filter, guided(dc) độc lập d, ±)
 - **Refs:** REQ-P05-16, plan §5.1

@@ -48,8 +48,15 @@ fn matrix_profile(p: Primaries, trc: Vec<f32>, name: &str) -> Result<ColorProfil
     profile.color_space = DataColorSpace::Rgb;
     profile.pcs = DataColorSpace::Xyz;
     profile.rendering_intent = RenderingIntent::RelativeColorimetric;
-    // Fixed date: the same target always yields the same bytes.
-    profile.creation_date_time = ColorDateTime::default();
+    // Fixed date: the same target always yields the same bytes (`default()` is the current time).
+    profile.creation_date_time = ColorDateTime {
+        year: 2026,
+        month: 1,
+        day_of_the_month: 1,
+        hours: 0,
+        minutes: 0,
+        seconds: 0,
+    };
     profile.red_colorant = Xyzd::new(m[0][0], m[1][0], m[2][0]);
     profile.green_colorant = Xyzd::new(m[0][1], m[1][1], m[2][1]);
     profile.blue_colorant = Xyzd::new(m[0][2], m[1][2], m[2][2]);

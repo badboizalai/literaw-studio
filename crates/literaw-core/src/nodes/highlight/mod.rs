@@ -1,5 +1,6 @@
 //! SPEC-P05 T-P05-07 — giai đoạn H (highlight reconstruction) cuối N04, hiện thực hook của P03.
 pub mod clip;
+mod opposed;
 
 use super::demosaic::HighlightStage;
 use super::demosaic::normalize::NormMosaic;
@@ -10,7 +11,7 @@ pub struct HighlightRecon;
 
 impl HighlightStage for HighlightRecon {
     fn impl_version(&self) -> u32 {
-        1
+        2
     }
 
     // Mặt nạ clip đọc khối 3×3, nằm trong halo của mọi thuật toán demosaic.
@@ -18,11 +19,15 @@ impl HighlightStage for HighlightRecon {
         0
     }
 
+    fn needs_full_frame(&self, mode: HlReconstruct) -> bool {
+        mode == HlReconstruct::Opposed
+    }
+
     fn apply(&self, mode: HlReconstruct, mosaic: &NormMosaic<'_>, rgb: &mut [[f32; 3]]) {
         match mode {
             HlReconstruct::Clip => clip::apply(mosaic, rgb),
-            // shortcut: `opposed` chưa đổi pixel; T-P05-08 hiện thực và tăng `impl_version`.
-            HlReconstruct::Off | HlReconstruct::Opposed => {}
+            HlReconstruct::Opposed => opposed::apply(mosaic, rgb),
+            HlReconstruct::Off => {}
         }
     }
 }

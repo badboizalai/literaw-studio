@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-app-diagnostics-preview"
+description = "Enables the app_diagnostics_preview command without any pre-configured scope."
+commands.allow = ["app_diagnostics_preview"]
+
+[[permission]]
+identifier = "deny-app-diagnostics-preview"
+description = "Denies the app_diagnostics_preview command without any pre-configured scope."
+commands.deny = ["app_diagnostics_preview"]
