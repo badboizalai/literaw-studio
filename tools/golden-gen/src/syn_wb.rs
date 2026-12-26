@@ -19,10 +19,12 @@ use literaw_color::primaries::{Vec3, mat_inv, mat_vec, xyz_to_xy};
 use literaw_testkit::mosaic_synth::{Pattern, remosaic};
 
 pub const WIDTH: usize = 120;
-pub const HEIGHT: usize = 100;
+pub const HEIGHT: usize = 120;
 /// Rows of the skin region: 40 % of the frame.
-const SKIN_ROWS: usize = 40;
+const SKIN_ROWS: usize = 48;
 const CELL: usize = 20;
+/// Height of each of the 4 non-skin patch rows (`48 + 4 * 18 = 120`, even for Bayer 2×2).
+const ROW_H: usize = 18;
 /// Level of the flat 90 % reflector on the brightest channel.
 const EXPOSURE: f64 = 0.75;
 
@@ -172,9 +174,9 @@ fn band_10nm(fine: &[f64; 71]) -> [f64; N_BANDS] {
 fn scene(patches: &[[f64; N_BANDS]; 24], x: usize, y: usize) -> [f64; N_BANDS] {
     if y < SKIN_ROWS {
         patches[1]
-    } else if y < HEIGHT - CELL {
+    } else if y < HEIGHT - ROW_H {
         // 6 × 2 of the colour patches (indices 0–11), then 0–5 greys (18–23).
-        let (col, row) = (x / CELL, (y - SKIN_ROWS) / CELL);
+        let (col, row) = (x / CELL, (y - SKIN_ROWS) / ROW_H);
         patches[if row < 2 { row * 6 + col } else { 18 + col }]
     } else {
         match x / CELL {

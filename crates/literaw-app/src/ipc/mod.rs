@@ -38,6 +38,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         commands::look_remove,
         commands::look_export_cube,
         crate::develop::curve_commands::curve_sample,
+        crate::profiles::commands::dev_list_profiles,
+        crate::profiles::commands::profile_import_dcp,
         crate::session::commands::dev_get_params,
         crate::session::commands::dev_set_params,
         crate::session::commands::dev_reset_params,
