@@ -121,7 +121,13 @@
   }
 
   // REQ-U07-14: lazy, like the settings page.
-  let Launcher = $state.raw<Component<{ onclose: () => void; onsetup: () => void }> | null>(null);
+  let Launcher = $state.raw<Component<{ onclose: () => void; onsetup: () => void; onstarttour: () => void }> | null>(null);
+  let GuidedTour = $state.raw<Component<{ select: (module: ModuleId) => void; onclose: () => void }> | null>(null);
+  let tourOpen = $state(false);
+  async function startTour() {
+    GuidedTour ??= (await import("../onboarding/tour/GuidedTour.svelte")).default;
+    tourOpen = true;
+  }
   let launcherOpen = $state(false);
   async function openLauncher() {
     Launcher ??= (await import("../onboarding/Launcher.svelte")).default;
@@ -293,6 +299,7 @@
 {#if obMode === "wizard" && ObWizard && obState}
   <ObWizard
     initial={obState}
+    onstarttour={() => void startTour()}
     onfinish={(next) => {
       onboarding?.finish(next);
       select("library");
@@ -300,8 +307,9 @@
   />
 {/if}
 {#if launcherOpen && Launcher}
-  <Launcher onclose={() => (launcherOpen = false)} onsetup={() => void onboarding?.openWizard()} />
+  <Launcher onclose={() => (launcherOpen = false)} onsetup={() => void onboarding?.openWizard()} onstarttour={() => void startTour()} />
 {/if}
+{#if tourOpen && GuidedTour}<GuidedTour {select} onclose={() => (tourOpen = false)} />{/if}
 {#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
 {#if exporting}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}

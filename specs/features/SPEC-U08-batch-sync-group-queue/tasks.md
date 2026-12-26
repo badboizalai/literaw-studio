@@ -63,8 +63,8 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-BAT-013
 - **DoD:**
-  - [ ] DoD chung; `gen-contracts` diff sạch
-- **Trạng thái:** Todo
+  - [x] DoD chung; `gen-contracts` diff sạch
+- **Trạng thái:** Done (PR #481)
 
 ## T-U08-06 — UI: `CopyGroupsDialog`, Dán, Đồng bộ, ảnh chủ, toast báo cáo + hoàn tác lô, phím tắt
 - **Refs:** REQ-U08-01, REQ-U08-02, REQ-U08-04, REQ-U08-06, REQ-U08-11, REQ-U08-12, REQ-U08-26, AC-U08-01, AC-U08-08, AC-U08-09, AC-U08-19
