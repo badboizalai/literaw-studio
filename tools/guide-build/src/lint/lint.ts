@@ -6,9 +6,11 @@ import { GUIDE_OUT, GUIDE_SRC } from "../build.ts";
 import { parseFrontMatter } from "../frontmatter.ts";
 import { renderPage, type Section } from "../render/markdown.ts";
 
+import { renderShortcuts } from "../render/shortcuts.ts";
 import { renderTry } from "../render/try.ts";
 import { lintModuleAnchors } from "./moduleAnchor.ts";
 import { lintRecipes } from "./recipe.ts";
+import { lintShortcutScope } from "./shortcuts.ts";
 import { lintTry } from "./try.ts";
 
 export const LOCALES_DIR = fileURLToPath(new URL("../../../../locales", import.meta.url));
@@ -34,6 +36,7 @@ export type LintCode =
   | "GUIDE-IMG"
   | "GUIDE-TRY"
   | "GUIDE-RECIPE"
+  | "GUIDE-SHORTCUT-SCOPE"
   | "GUIDE-PARITY"
   | "GUIDE-COUNT"
   | "GUIDE-TOOLTIP-DEPTH"
@@ -107,6 +110,7 @@ interface ParsedPage {
 
 const probe = new MarkdownIt("commonmark", { html: false, linkify: false, typographer: false }).enable("table");
 renderTry(probe);
+renderShortcuts(probe);
 type Token = ReturnType<typeof probe.parse>[number];
 
 const listFiles = (dir: string, ext: string): string[] =>
@@ -205,6 +209,17 @@ function scanBodyTokens(
         } else {
           anchors.add(id);
         }
+      }
+    } else if (token.type === "guide_shortcuts") {
+      const message = lintShortcutScope(token.content);
+      if (message) {
+        diagnostics.push({
+          code: "GUIDE-SHORTCUT-SCOPE",
+          level: "error",
+          file: relPath,
+          line: srcLine,
+          message,
+        });
       }
     } else if (token.type === "inline") {
       for (const child of token.children ?? []) {

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { help } from "../help/help.action";
+  import { effectiveShortcuts, type LiveShortcutRegistry } from "../help/HelpTipBody.svelte";
   import { locale, t } from "../i18n";
   import type { PanelRegistry, UiLevel } from "../shell/registry/panels";
   import { loadTrySession, resolveTry, type TrySession } from "./tryResolver";
@@ -8,12 +9,13 @@
   import type { GuideRef } from "./moduleAnchors";
   import { applyRecipe, loadRecipe, loadRecipeSession, resolveRecipe, type Recipe, type RecipeSession } from "./recipe";
 
-  let { entry, onopen, registry, level, ontry }: {
+  let { entry, onopen, registry, level, ontry, shortcuts }: {
     entry: NonNullable<ReturnType<typeof createGuideNav>["current"]>;
     onopen: (ref: GuideRef) => void;
     registry: PanelRegistry;
     level: UiLevel;
     ontry: (session: TrySession, panelId: string, key: string) => void;
+    shortcuts?: LiveShortcutRegistry;
   } = $props();
   let article: HTMLElement;
   let session = $state.raw<TrySession>();
@@ -107,6 +109,64 @@
       return () => { action.destroy(); box.remove(); };
     });
     return () => cleanup.forEach((destroy) => destroy());
+  });
+
+  let shortcutHosts = $state.raw<HTMLElement[]>([]);
+  let shortcutVersion = $state(0);
+
+  $effect(() => {
+    void entry.html;
+    shortcutHosts = [];
+    let cancelled = false;
+    void tick().then(() => {
+      if (cancelled) return;
+      shortcutHosts = [...article.querySelectorAll<HTMLElement>("div[data-guide-shortcuts]")];
+    });
+    return () => { cancelled = true; };
+  });
+
+  const shortcutRegistry = $derived(shortcuts ?? effectiveShortcuts.registry);
+
+  $effect(() => {
+    const reg = shortcutRegistry;
+    if (!reg) return;
+    return reg.onChange(() => { shortcutVersion += 1; });
+  });
+
+  $effect(() => {
+    void shortcutVersion;
+    const reg = shortcutRegistry;
+    const currentLocale = locale.current;
+    if (!reg || !shortcutHosts.length) return;
+    const listed = reg.list(currentLocale);
+    const colAction = t("common.menu.tools");
+    const colKey = t("common.tooltip.shortcut");
+    const tables = shortcutHosts.map((host) => {
+      const scope = host.dataset.guideShortcuts ?? "";
+      const rows = listed.filter((item) => item.scope === scope);
+      const table = document.createElement("table");
+      const thead = table.appendChild(document.createElement("thead"));
+      const headRow = thead.appendChild(document.createElement("tr"));
+      for (const heading of [colAction, colKey]) {
+        const th = headRow.appendChild(document.createElement("th"));
+        th.scope = "col";
+        th.textContent = heading;
+      }
+      const tbody = table.appendChild(document.createElement("tbody"));
+      for (const row of rows) {
+        const tr = tbody.appendChild(document.createElement("tr"));
+        tr.dataset.action = row.actionId;
+        const th = tr.appendChild(document.createElement("th"));
+        th.scope = "row";
+        th.textContent = row.label;
+        const td = tr.appendChild(document.createElement("td"));
+        const kbd = td.appendChild(document.createElement("kbd"));
+        kbd.textContent = row.keys.join(" / ");
+      }
+      host.append(table);
+      return table;
+    });
+    return () => tables.forEach((table) => table.remove());
   });
 
   $effect(() => {
