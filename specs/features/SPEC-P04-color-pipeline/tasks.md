@@ -159,7 +159,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-COLOR-002 (import DCP hợp lệ → id `dcp:<hash>`, chép vào APPDATA; hỏng → `E_INVALID_ARG`; policy 2 không chép vào preset export)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #491)
 
 ## T-P04-16 — PreviewTarget từ PreviewSink (srgb/display-p3) + đường ICC màn hình (native surface, Windows)
 - **Refs:** REQ-P04-14, AC-P04-08, Q-P04-07

@@ -8,12 +8,10 @@ use std::ops::Range;
 use literaw_gpu::nodes::demosaic::wgpu;
 
 use crate::graph::{NodeId, Quality, RenderRequest, RequestKind, Roi};
+use crate::memory::DegradeStep;
 use tile_cache::{Tile, TileCache};
 
 pub use compose::{ViewportComposer, ViewportFrame};
-
-const TILE_SIZE: u16 = 512;
-const TILE: u32 = TILE_SIZE as u32;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Viewport {
@@ -105,6 +103,23 @@ impl ViewportRenderer {
         self.cache.len()
     }
 
+    #[must_use]
+    pub fn tile_size(&self) -> u16 {
+        self.cache.tile_size()
+    }
+
+    #[must_use]
+    pub fn tile_capacity(&self) -> usize {
+        self.cache.capacity()
+    }
+
+    /// Apply a memory degradation step (REQ-P11-11): step 3 (`LowerLevel`) and above shrink
+    /// the L0 zoom grid to 256² and reduce tile cache capacity; recovery restores 512² / 64.
+    pub fn apply_degrade(&mut self, step: DegradeStep) {
+        // Outstanding work keeps its slot; `complete_tile` drops results from the other grid.
+        self.cache.apply_degrade(step);
+    }
+
     /// Visible cache misses, including outstanding work, nearest the viewport center first.
     pub fn plan(&mut self, vp: Viewport) -> Vec<TileKey> {
         let misses = self
@@ -115,6 +130,8 @@ impl ViewportRenderer {
                     .is_none_or(|tile| tile.version != self.version)
             })
             .collect();
+        let [cols, rows] = self.ranges(vp);
+        self.cache.set_visible(cols.len() * rows.len());
         self.prioritize(vp, misses)
     }
 
@@ -130,14 +147,16 @@ impl ViewportRenderer {
             return None;
         }
         let mut ready = self.plan(vp);
-        if ready.is_empty() && idle {
+        // No prefetch under memory pressure: it would evict visible tiles from the small cache.
+        if ready.is_empty() && idle && self.cache.tile_size() == tile_cache::NORMAL_TILE_SIZE {
             let [cols, rows] = self.ranges(vp);
             if !cols.is_empty() && !rows.is_empty() {
+                let tile = u32::from(self.cache.tile_size());
                 let adjacent = rows
                     .start
                     .checked_sub(1)
                     .into_iter()
-                    .chain((rows.end < self.image[1].div_ceil(TILE)).then_some(rows.end));
+                    .chain((rows.end < self.image[1].div_ceil(tile)).then_some(rows.end));
                 let uncached = adjacent
                     .flat_map(|y| cols.clone().map(move |x| [x, y]))
                     .filter(|&pos| !self.cache.contains(pos))
@@ -188,7 +207,9 @@ impl ViewportRenderer {
             return Ok(false);
         };
         self.in_flight.swap_remove(index);
-        let Some(texture) = texture.filter(|_| key.params_version == self.version) else {
+        let Some(texture) = texture
+            .filter(|_| key.params_version == self.version && key.size == self.cache.tile_size())
+        else {
             return Ok(false);
         };
         let pos = [key.tx, key.ty];
@@ -214,13 +235,14 @@ impl ViewportRenderer {
         if !vp.valid() {
             return [0..0, 0..0];
         }
+        let tile = u32::from(self.cache.tile_size());
         let axis = |start: f32, extent: f32, image: u32| {
             let start = f64::from(start);
             let end = start + f64::from(extent);
             let lo = start.floor() as u32;
             let hi = (end.ceil() as u32).min(image);
             if lo < hi {
-                lo / TILE..hi.div_ceil(TILE)
+                lo / tile..hi.div_ceil(tile)
             } else {
                 0..0
             }
@@ -232,16 +254,18 @@ impl ViewportRenderer {
     }
 
     fn roi(&self, [tx, ty]: [u32; 2]) -> Roi {
-        let (x, y) = (tx * TILE, ty * TILE);
+        let tile = u32::from(self.cache.tile_size());
+        let (x, y) = (tx * tile, ty * tile);
         Roi {
             x,
             y,
-            w: TILE.min(self.image[0] - x),
-            h: TILE.min(self.image[1] - y),
+            w: tile.min(self.image[0] - x),
+            h: tile.min(self.image[1] - y),
         }
     }
 
     fn prioritize(&self, vp: Viewport, mut positions: Vec<[u32; 2]>) -> Vec<TileKey> {
+        let tile_size = self.cache.tile_size();
         let distance = |pos| {
             let Roi { x, y, w, h } = self.roi(pos);
             let dx = f64::from(x) - f64::from(vp.x) + 0.5 * (f64::from(w) - f64::from(vp.w));
@@ -255,7 +279,7 @@ impl ViewportRenderer {
                 session: self.session.clone(),
                 tx,
                 ty,
-                size: TILE_SIZE,
+                size: tile_size,
                 params_version: self.version,
             })
             .collect()

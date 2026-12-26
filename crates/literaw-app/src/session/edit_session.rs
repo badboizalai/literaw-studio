@@ -149,6 +149,13 @@ impl EditSession {
         let _ = self.source.set(source);
     }
 
+    /// EXIF make and model, known once the image is decoded.
+    pub(crate) fn camera(&self) -> Option<(&str, &str)> {
+        self.lens
+            .get()
+            .map(|(_, shot)| (shot.cam_maker.as_str(), shot.cam_model.as_str()))
+    }
+
     /// O → V matrix, crop and the `paramsVersion` they belong to.
     ///
     /// # Errors
