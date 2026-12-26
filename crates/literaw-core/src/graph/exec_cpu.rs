@@ -43,6 +43,12 @@ pub trait NodeExec: Send + Sync {
     /// [`ExecError`] on cancellation or failure.
     fn run_cpu(&self, p: &DevelopParams, input: NodeInput<'_>) -> Result<CacheEntry, ExecError>;
 
+    /// `true` khi tham số trung tính: executor bỏ qua node, key và entry là của đầu vào
+    /// (REQ-P05-21). Chỉ xét node có đúng một đầu vào.
+    fn is_identity(&self, _p: &DevelopParams) -> bool {
+        false
+    }
+
     /// GPU path (F02/P11); `None` means the node is CPU only.
     fn run_gpu(
         &self,
@@ -114,6 +120,16 @@ impl<'a> CpuExecutor<'a> {
                 .filter_map(|i| done.get(i))
                 .map(|(k, e)| (*k, Arc::clone(e)))
                 .unzip();
+            if let ([key], [entry]) = (keys.as_slice(), inputs.as_slice())
+                && self
+                    .nodes
+                    .get(&id)
+                    .is_some_and(|n| n.is_identity(req.params))
+            {
+                last = Some(Arc::clone(entry));
+                done.insert(id, (*key, Arc::clone(entry)));
+                continue;
+            }
             let key = cache_key(
                 desc,
                 &params_hash(req.params, desc.sections),

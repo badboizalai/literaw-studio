@@ -1,7 +1,14 @@
 //! SPEC-P05 T-P05-01 — kiểu hợp đồng Exposure (N07) và Highlight Reconstruction (giai đoạn H),
 //! cùng layout uniform `HlParamsGpu` khớp `literaw-gpu/shaders/hl/common.wgsl`.
-use crate::params::Exposure;
+use crate::graph::cache::CacheEntry;
+use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
+use crate::graph::registry::NodeId;
+use crate::params::{DevelopParams, Exposure};
 use bytemuck::{Pod, Zeroable};
+use literaw_color::dcp::Dcp;
+use literaw_color::lrprofile::LrProfile;
+
+use super::color_base::{F16_MAX, map_pixels};
 
 /// Bù EV cơ sở từ 4 nguồn (REQ-P05-08).
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -13,6 +20,18 @@ pub struct BaseEv {
 }
 
 impl BaseEv {
+    /// `dng_baseline` là DNG `BaselineExposure` (0 nếu không có). Bảng theo camera để sau 1.0
+    /// (Q-P05-17) nên `camera_table` = 0.
+    #[must_use]
+    pub fn from_sources(dng_baseline: f32, dcp: Option<&Dcp>, profile: Option<&LrProfile>) -> Self {
+        Self {
+            dng_baseline,
+            dcp_offset: dcp.map_or(0.0, |d| d.baseline_exposure_offset),
+            profile_offset: profile.map_or(0.0, |p| p.base_ev_offset),
+            camera_table: 0.0,
+        }
+    }
+
     #[must_use]
     pub fn total(&self) -> f32 {
         self.dng_baseline + self.dcp_offset + self.profile_offset + self.camera_table
@@ -29,8 +48,15 @@ pub struct ExposureResolved {
 impl ExposureResolved {
     #[must_use]
     pub fn from_params(p: &Exposure, base: BaseEv) -> Self {
+        // base_ev đến từ metadata file: chặn NaN/Inf để gain luôn hữu hạn (REQ-P04-19).
+        let ev = p.ev + base.total();
+        let ev = if ev.is_finite() {
+            ev.clamp(-32.0, 32.0)
+        } else {
+            0.0
+        };
         Self {
-            gain: 2.0_f32.powf(p.ev + base.total()),
+            gain: 2.0_f32.powf(ev),
             base_ev: base,
         }
     }
@@ -39,6 +65,26 @@ impl ExposureResolved {
     #[must_use]
     pub fn is_identity(&self) -> bool {
         self.gain.to_bits() == 1.0_f32.to_bits()
+    }
+}
+
+/// N07 — Exposure không gộp: working × gain, không tone; chỉ kẹp ở dải binary16.
+pub struct ExposureNode(pub BaseEv);
+
+impl NodeExec for ExposureNode {
+    fn id(&self) -> NodeId {
+        NodeId("N07")
+    }
+
+    fn is_identity(&self, p: &DevelopParams) -> bool {
+        ExposureResolved::from_params(&p.exposure, self.0).is_identity()
+    }
+
+    fn run_cpu(&self, p: &DevelopParams, input: NodeInput<'_>) -> Result<CacheEntry, ExecError> {
+        let gain = ExposureResolved::from_params(&p.exposure, self.0).gain;
+        map_pixels::<3>(self.id(), &input, |c| {
+            c.map(|v| (v * gain).clamp(-F16_MAX, F16_MAX))
+        })
     }
 }
 
