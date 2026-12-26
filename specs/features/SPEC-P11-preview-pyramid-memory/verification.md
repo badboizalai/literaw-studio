@@ -22,7 +22,7 @@ date:
 | AC-P11-09 | REQ-P11-11 | TC-INT-PIPE-015, TC-INT-PYR-005 | Đạt một phần (T-P11-07): thang + phục hồi 70 %/10 s + event một lần (core), app ánh xạ sang `DevDegraded`. **Chưa làm:** áp bậc lên cache/tile thật, nối EditSession | `cargo test -p literaw-core --test degrade`; `cargo test -p literaw-app --test low_vram` |
 | AC-P11-10 | REQ-P11-12 | TC-INT-PYR-006 | Đạt một phần (T-P11-08): LRU, autosave trước khi giải phóng (ghi lỗi → giữ lại), giữ params + L4, xoá cache GPU của session. **Chưa có:** đo VRAM thật ≥ 90 %, thời gian quay lại L2; chưa nối vào app (`SessionBuffers` chưa có bản thật) | `cargo test -p literaw-app --test residency` 3/3 |
 | AC-P11-11 | REQ-P11-13 | TC-PERF-PYR-004, TC-UNIT-PYR-004 | Chưa chạy | |
-| AC-P11-12 | REQ-P11-14 | TC-UNIT-PIPE-004, TC-UNIT-PYR-005 | Chưa chạy | |
+| AC-P11-12 | REQ-P11-14 | TC-UNIT-PIPE-004, TC-UNIT-PYR-005 | Đạt | `tile_plan_prop` 6/6 trên WSL. Proptest 1.000 cấu hình kiểm phủ kín, không chồng lấn, thứ tự dải và halo bội 16. Ca cố định gồm 102MP, 61MP, 24MP và 6001×3999. Kiểm thêm 200 cấu hình ánh xạ ngược N17, halo nguồn khi thu nhỏ và vùng nguồn của thao tác heal. |
 | AC-P11-13 | REQ-P11-15, -17 | TC-INT-PIPE-009, TC-GOLD-PYR-001 | Chưa chạy | |
 | AC-P11-14 | REQ-P11-16 | TC-INT-PYR-007, TC-PERF-PYR-005 | Chưa chạy | |
 | AC-P11-15 | REQ-P11-18 | TC-GOLD-PYR-002, TC-INT-PIPE-010 | Chưa chạy | |
