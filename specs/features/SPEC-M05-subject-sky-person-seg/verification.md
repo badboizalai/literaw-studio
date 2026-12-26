@@ -23,11 +23,13 @@ date:
 | AC-M05-01 | 01, 09 | TC-INT-SEG-001 | Đạt phần gate (T-M05-01); phần còn lại của AC chưa kiểm | `cargo test -p literaw-ai --test seg_license`: 4/4; lock chính: YellowUnapproved, không tải/suy luận; `speclint models` dev và release 0 lỗi (2026-12-26). Approval trong test chỉ là fixture |
 | AC-M05-02 | 02, 03, 13 | TC-GOLD-SEG-001 | … | … |
 | AC-M05-03 | 04, 13 | TC-GOLD-SEG-002 | … | … |
+| AC-M05-03 (fixture) | 04 | TC-UNIT-SEG-003 | Đạt | T-M05-03, `cargo test -p literaw-core --test seg_sky -- --include-ignored --nocapture`: cảnh 2048×1536 có chân trời răng cưa và lỗ trời liên thông đạt IoU 0,9767 (≥ 0,97), recall lỗ 88,78 %. Cảnh trong nhà và ảnh hằng cho mask rỗng, confidence 0. |
+| AC-M05-03 (spike) | 04 | S-M05-1 | IoU TB 0,8378 trên 50 cảnh tổng hợp | 10 cảnh mỗi lát cắt: trời xanh 0,9381 · lỗ kín 0,9347 · sương 0,9284 · hoàng hôn 0,9365 · đêm 0,4513. Kết quả đêm dưới 0,80 cần xem lại trước khi bật áp tự động. Phép đo 50 ảnh phong cảnh thật chờ bộ ảnh có quyền sử dụng (T-M05-08 / BLK-002). |
 | AC-M05-04 | 05 | TC-GOLD-SEG-003 | … | … |
 | AC-M05-05 | 06 | TC-INT-SEG-002 | … | … |
 | AC-M05-06 | 07, 10 | TC-INT-SEG-003, TC-INT-AI-010 | … | … |
 | AC-M05-07 | 08, 11 | TC-INT-SEG-004, TC-INT-AI-007, TC-INT-AI-014, TC-PERF-SEG-003 | … | … |
-| AC-M05-08 | 12 | TC-UNIT-SEG-001, TC-INT-SEG-005 | … | … |
+| AC-M05-08 | 12 | TC-UNIT-SEG-001, TC-INT-SEG-005 | Đạt phần unit `classic_sky` | `classic_sky_is_bit_identical_across_1_4_8_threads`: R8 và bit confidence trùng ở 1/4/8 luồng trên fixture 1024×683. Đối chứng 60 ảnh và parity provider còn chờ bộ eval và T-M05-09/T-M05-10. |
 | AC-M05-09 | 14 | TC-GOLD-SEG-004 | … | … |
 | AC-M05-10 | 15, 13 | TC-PERF-SEG-001, TC-PERF-SEG-002 | … | … |
 | AC-M05-11 | 16 | TC-INT-SEG-006 | … | … |
@@ -37,7 +39,7 @@ date:
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
 |---|---|---|---|---|---|
 | person 3 lượt | … / ≤15 ms | … / ≤40 | … / ≤100 | … / ≤450 | … |
-| classic_sky @2048 | … | … / ≤250 | … | … / ≤400 | … |
+| classic_sky @2048 | … | … / ≤250 | … | 284,52 ms / ≤400 | Đạt trên máy đo cục bộ. `cargo bench -p literaw-core --bench seg_sky`, 2048×1365, Ryzen 9 9950X3D, WSL2, 25 mẫu đơn. Pool 8 luồng ghim vào 8 lõi vật lý (`taskset -c 16,18,20,22,24,26,28,30`). Lần không ghim: trung vị 182,89 ms, p95 980,20 ms khi tải máy dao động. Chờ đo Tier B (T-M05-10). |
 | saliency @2048 | … | … / ≤200 | … | … / ≤350 | … |
 | Refine @4096 | … / ≤30 | … / ≤80 | … / ≤250 | … / ≤900 | … |
 | Tổng một task | … / ≤0,2 s | … / ≤0,5 s | … / ≤1,0 s | … / ≤2,5 s | … |

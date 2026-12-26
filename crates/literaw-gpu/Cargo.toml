@@ -53,5 +53,9 @@ harness = false
 name = "look"
 harness = false
 
+[[bench]]
+name = "hl"
+harness = false
+
 [lints]
 workspace = true
