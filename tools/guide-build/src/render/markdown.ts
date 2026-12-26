@@ -3,6 +3,7 @@ import { join } from "node:path";
 import MarkdownIt from "markdown-it";
 import { readWebp } from "../../../i18n-check/src/rules/help/mediaWebp.ts";
 
+import { renderShortcuts } from "./shortcuts.ts";
 import { renderTry } from "./try.ts";
 
 export type Code =
@@ -40,25 +41,7 @@ const htmlProbe = new MarkdownIt("commonmark", { html: true }).enable("table");
 md.validateLink = () => true;
 
 renderTry(md);
-
-md.block.ruler.before(
-  "paragraph",
-  "guide_shortcuts",
-  (state, startLine, _endLine, silent) => {
-    if (state.sCount[startLine] - state.blkIndent >= 4) return false;
-    const line = state.src.slice(state.bMarks[startLine] + state.tShift[startLine], state.eMarks[startLine]);
-    const m = /^\[\[shortcuts:([a-z]+)\]\]\s*$/.exec(line);
-    if (!m) return false;
-    if (!silent) {
-      state.push("guide_shortcuts", "div", 0).content = m[1];
-      state.line = startLine + 1;
-    }
-    return true;
-  },
-  { alt: ["paragraph"] },
-);
-
-md.renderer.rules.guide_shortcuts = (t, i) => `<div data-guide-shortcuts="${t[i].content}"></div>\n`;
+renderShortcuts(md);
 // Drop the `language-*` class that fences would add.
 md.renderer.rules.fence = md.renderer.rules.code_block = (t, i) =>
   `<pre><code>${md.utils.escapeHtml(t[i].content)}</code></pre>\n`;

@@ -76,7 +76,7 @@ pub fn tint(mut img: Vec<[f32; 3]>, n: u32) -> Vec<[f32; 3]> {
     img
 }
 
-fn block_on<F: Future>(f: F) -> F::Output {
+pub fn block_on<F: Future>(f: F) -> F::Output {
     let mut f = std::pin::pin!(f);
     let mut cx = Context::from_waker(Waker::noop());
     loop {

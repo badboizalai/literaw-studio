@@ -176,7 +176,7 @@ status: Draft
 - **Mô tả:** Verification + RTM + cập nhật tài liệu mâu thuẫn (CHG đề xuất).
 - **Routing:** model=sonnet · effort=low
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #504)
 - **Chi phí agent (ghi sau):** tokens/thời gian
 
 ## T-P02-18 — Khung nút phụ A01–A04 + `AiCachePort` + `NodeId` mở rộng + cạnh A04→N14/N15 (CHG-001)

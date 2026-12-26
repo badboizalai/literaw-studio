@@ -129,7 +129,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-GOLD-TONE-003 (guided, L0 + L2, halo ≤ ΔL\* 3), TC-INT-PIPE-003 (WB+exp+contrast+HL/Sh max ΔE00 ≤ 0,5), parity MT-1, fallback bilinear thủ công khi thiếu FLOAT32_FILTERABLE
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #494)
 
 ## T-P05-13 — N08 LLF CPU ref (Fast LLF K = 8, σ_r = 1 EV)
 - **Refs:** REQ-P05-12, plan §4.5

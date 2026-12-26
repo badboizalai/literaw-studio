@@ -22,4 +22,5 @@ pub mod nodes {
     pub mod geometry;
     pub mod mask_refine;
     pub mod output;
+    pub mod tone;
 }
