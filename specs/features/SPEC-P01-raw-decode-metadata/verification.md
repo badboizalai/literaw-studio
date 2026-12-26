@@ -14,7 +14,7 @@ date:
 | AC-P01-03 | REQ-P01-04, -05 | TC-INT-RAW-010, TC-PERF-RAW-002 | Pass một phần (T-P01-08; DNG tổng hợp: chọn preview, orientation, hỏng/không có → `Ok(None)`; bitmap chờ T-P01-09; bộ 20 tệp 24MP của 7 hãng, Tier B và peak RAM chưa đo) | `cargo test -p literaw-raw --test preview` → 6 passed |
 | AC-P01-04 | REQ-P01-06, -07 | TC-UNIT-RAW-003, TC-INT-RAW-014, TC-INT-RAW-003 | Một phần (TC-UNIT-RAW-003 Pass: IPTC T-P01-11, EXIF/GPS/offset T-P01-10; TC-UNIT-RAW-016 schema Pass trên DNG tổng hợp, 23 trường có giá trị; rating/label/subject/location: parser `xmp.rs` Pass (T-P01-12; XXE/entity lồng/DOCTYPE → bỏ qua XMP; chưa nối vào `ImageMeta`); maker-note Fuji, CR3/RAF và TC-INT chờ T-P01-13) | `cargo test -p literaw-raw --test meta` → 8 passed (gồm tên lens từ maker note Canon); `--lib` (`panasonic_lens_name_is_read_from_the_maker_note`); `--test iptc` |
 | AC-P01-05 | REQ-P01-08 | TC-INT-RAW-012, TC-INT-RAW-017, TC-UNIT-RAW-014 | Một phần (TC-UNIT-RAW-014 Pass, T-P01-02; T-P01-20: `decode` trên DNG cắt cụt/byte rác trả lỗi kiểm soát); T-P01-13: TC-INT-RAW-017 Pass, TC-INT-RAW-012 cắt cụt/0 byte Pass trên DNG tổng hợp; T-P01-15: header ngẫu nhiên dưới đuôi RAW → `Corrupt` Pass | `cargo test -p literaw-raw` → `tc_unit_raw_014_*`; `--test decode` → 10 passed; `--test brands` → 3 passed, 1 ignored |
-| AC-P01-06 | REQ-P01-09 | TC-UNIT-RAW-004 | Pass (T-P01-01) | `cargo test` → `ipc::error::tests::raw_error_mapping` |
+| AC-P01-06 | REQ-P01-09 | TC-UNIT-RAW-004 | Pass (T-P01-01, chạy lại ở T-P01-19) | `cargo test -p literaw-app` → `ipc::error::tests::raw_error_mapping` ok |
 | AC-P01-07 | REQ-P01-10 | TC-UNIT-RAW-006, TC-INT-RAW-002, TC-INT-RAW-016 | Pass một phần (T-P01-06; DNG khai báo 100k×100k → `Limit{pixels}` ≤ 50 ms từ header TIFF; T-P01-20: đường decode gọi `check_header`/`check_dimensions`, vượt pixel/cạnh/bộ nhớ/thời gian → `Limit`; T-P01-17: TC-PERF-RAW-004 & TC-INT-RAW-016 Pass trên DNG tổng hợp với allocator đếm ≤ 1,15 × mosaic + 64 MB; GFX100S II 102MP thật và Tier B còn chờ) | `cargo test -p literaw-raw --test limits` → 6 passed; `--test decode` → 10 passed; `--test decode_ram` → 1 passed |
 | AC-P01-08 | REQ-P01-11 | TC-UNIT-RAW-007 | Pass một phần (T-P01-03; DNG tổng hợp 64×48: hủy tại callback open/unpack ≤ 100 ms → `Cancelled`, `max_time` → `Limit{time}`, 200 chu kỳ không rò theo glibc `mallinfo2`; đo CR3 61MP + job ASan còn chờ. T-P01-20: token đã hủy → `decode` trả `Cancelled`) | `cargo test -p literaw-raw --test handle` → 5 passed; `--test decode` → 9 passed |
 | AC-P01-09 | REQ-P01-12, -13, -14 | TC-INT-IO-005, TC-INT-IO-003, TC-INT-IO-004, TC-UNIT-IO-003 | Một phần (TC-UNIT-IO-003 Pass, T-P01-02; T-P01-20: `decode` không đổi nội dung/mtime tệp gốc) | `cargo test -p literaw-raw` → `tc_unit_io_003_*`; `--test decode` → 9 passed |
@@ -25,7 +25,7 @@ date:
 | AC-P01-14 | REQ-P01-01 | TC-PERF-RAW-001 | Pass một phần (T-P01-17: Criterion bench `decode` chạy xanh trên DNG tổng hợp; bộ tệp 24MP/26MP/61MP thật trên Tier B còn chờ) | `cargo bench -p literaw-raw --bench decode -- --test` → 2/2 Success |
 | AC-P01-15 | REQ-P01-17 | TC-UNIT-RAW-009 | Pass (T-P01-17: span `decode{format, ms, mp}` mức DEBUG khi decode DNG có đường dẫn tiếng Việt + Artist + Serial; không rò rỉ PII) | `cargo test -p literaw-raw --test decode_span` → 1 passed |
 | AC-P01-17 | REQ-P01-21 | TC-UNIT-RAW-016 | Chưa chạy | |
-| AC-P01-16 | REQ-P01-20 | TC-INT-RAW-007, TC-INT-RAW-011 | Chưa chạy | |
+| AC-P01-16 | REQ-P01-20 | TC-INT-RAW-007, TC-INT-RAW-011 | Một phần (T-P01-19: bảng LibRaw ghim ghi giới hạn NEF HE/HE*; thông báo vi/en có make, model và gợi ý DNG. Còn chờ mẫu NEF/P01-core và kiểm tra mở ảnh trong UI.) | `node --test tools/camera-matrix/generate.test.mjs` → 2 pass; `node tools/camera-matrix/generate.mjs --check` → bảng cập nhật; `pnpm test` → 661 test UI đạt, gồm thông báo vi/en có và thiếu metadata |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-RAW-005…016 (005 CFA P, 006 limits E, 007 cancel E, 008 fast_hash P, 009 span redaction E, 010–013 fuzz F, 014 sniff E, 015 cblack/DNG E, 016 meta↔schema S), TC-PERF-RAW-001…004.
 
@@ -48,7 +48,9 @@ date:
 - Báo cáo A/B rawler: link `ab-report.json` (chưa có trên tệp thật). Tạo: `cargo run -p literaw-raw --features rawler --example ab-report -- ab-report.json <tệp|thư mục>...`
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] Key lỗi `common.error.decode_*` vi/en  - [ ] (nếu có) `common.error.decode_not_raw`  - [ ] guide `12-cau-hoi-thuong-gap#may-anh-khong-ho-tro` + bảng máy ảnh  - [ ] Không áp dụng tooltip/A11y (không có control UI)
+- [x] Thông báo `common.error.decode_unsupported_camera` vi/en có tên máy ảnh và gợi ý DNG. T-P01-19 dùng mã lỗi hiện hành của F04.
+- [x] [FAQ](../../../docs/09-user-guide/12-cau-hoi-thuong-gap.md#may-anh-khong-ho-tro) và [bảng máy ảnh](../../../docs/09-user-guide/may-anh-ho-tro.md).
+- [x] Không áp dụng tooltip/A11y vì tác vụ không thêm control UI.
 
 ## 5. Hiến chương
 - [ ] Điều 1.1 (chỉ-đọc), 1.4 (log không PII), 8 (LibRaw DLL, rawler không ship), 12.1 (fuzz, không crash)

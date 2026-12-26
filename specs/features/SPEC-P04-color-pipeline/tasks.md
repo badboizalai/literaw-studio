@@ -189,7 +189,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-GOLD-COLOR-006, TC-INT-PIPE-016
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #515)
 
 ## T-P04-19 — i18n: `edit.profile.intensity`, `edit.profile.import_dcp`, `edit.profile.name.*`, `common.error.{profile_invalid,icc_invalid}` + guide
 - **Refs:** spec §6

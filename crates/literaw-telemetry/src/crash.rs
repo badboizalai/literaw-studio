@@ -911,3 +911,269 @@ fn rfc3339(t: SystemTime) -> String {
         r % 60
     )
 }
+
+/// A local crash artifact summary. The ID comes from the report filename.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CrashEntry {
+    pub id: String,
+    pub kind: CrashKind,
+    pub at: String,
+    pub has_minidump: bool,
+    pub bytes: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CrashKind {
+    Panic,
+    Native,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+struct LedgerData {
+    starts: Vec<Launch>,
+    dismissed: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct Launch {
+    ts: u64,
+    clean_exit: bool,
+}
+
+/// Startup history and local report acknowledgements (SPEC-F06 §2.3 of the plan).
+/// The host starts the ledger after the single-instance plugin accepts the launch.
+pub struct CrashLedger(PathBuf);
+
+static LEDGER_LOCK: Mutex<()> = Mutex::new(());
+const CRASH_WINDOW: Duration = Duration::from_mins(10);
+
+impl CrashLedger {
+    #[must_use]
+    pub const fn new(dir: PathBuf) -> Self {
+        Self(dir)
+    }
+
+    /// Cleans retained artifacts and decides safe mode before recording this launch.
+    ///
+    /// # Errors
+    /// Returns an I/O error if the ledger cannot be read or saved.
+    pub fn record_start(&self, now: SystemTime) -> io::Result<bool> {
+        let _guard = lock(&LEDGER_LOCK);
+        let mut data = self.load()?;
+        let policy = crate::retention::RetentionPolicy::default();
+        let _ = crate::retention::cleanup_crashes(
+            &self.0,
+            policy.max_crash_reports,
+            policy.max_crash_age_days,
+            now,
+        );
+        let reports = self.reports()?;
+        data.dismissed
+            .retain(|id| reports.iter().any(|r| &r.id == id));
+        let ts = now.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+        data.starts
+            .retain(|launch| (ts.saturating_sub(CRASH_WINDOW.as_secs())..=ts).contains(&launch.ts));
+        let safe_mode = data
+            .starts
+            .iter()
+            .rev()
+            .take_while(|launch| !launch.clean_exit)
+            .count()
+            >= 3;
+        data.starts.push(Launch {
+            ts,
+            clean_exit: false,
+        });
+        self.save(&data)?;
+        Ok(safe_mode)
+    }
+
+    /// Records a normal process exit. A clean launch breaks the crash streak.
+    ///
+    /// # Errors
+    /// Returns an I/O error if the ledger cannot be read or saved.
+    pub fn record_clean_exit(&self) -> io::Result<()> {
+        let _guard = lock(&LEDGER_LOCK);
+        let mut data = self.load()?;
+        if let Some(launch) = data.starts.last_mut() {
+            launch.clean_exit = true;
+            self.save(&data)?;
+        }
+        Ok(())
+    }
+
+    /// Lists unacknowledged reports, newest first.
+    ///
+    /// # Errors
+    /// Returns an I/O error if the ledger or report directory cannot be read.
+    pub fn pending(&self) -> io::Result<Vec<CrashEntry>> {
+        let _guard = lock(&LEDGER_LOCK);
+        let data = self.load()?;
+        let mut reports = self.reports()?;
+        reports.retain(|r| !data.dismissed.contains(&r.id));
+        Ok(reports)
+    }
+
+    /// Acknowledges an existing report by opaque ID, retaining its files for diagnostics.
+    ///
+    /// # Errors
+    /// Returns an I/O error if the ledger or report directory cannot be read or updated.
+    pub fn dismiss(&self, id: &str) -> io::Result<bool> {
+        let _guard = lock(&LEDGER_LOCK);
+        let mut data = self.load()?;
+        if data.dismissed.iter().any(|known| known == id) {
+            return Ok(true);
+        }
+        if !self.reports()?.iter().any(|r| r.id == id) {
+            return Ok(false);
+        }
+        data.dismissed.push(id.to_owned());
+        self.save(&data)?;
+        Ok(true)
+    }
+
+    fn load(&self) -> io::Result<LedgerData> {
+        match fs::read(self.0.join("ledger.json")) {
+            Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_else(|_| {
+                tracing::warn!("invalid crash ledger, starting with empty history");
+                LedgerData::default()
+            })),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(LedgerData::default()),
+            Err(err) => Err(err),
+        }
+    }
+
+    fn save(&self, data: &LedgerData) -> io::Result<()> {
+        fs::create_dir_all(&self.0)?;
+        write_atomic(&self.0.join("ledger.json"), &serde_json::to_vec(data)?)
+    }
+
+    fn reports(&self) -> io::Result<Vec<CrashEntry>> {
+        static REPORT_NAME: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+            #[allow(clippy::expect_used)]
+            regex::Regex::new(r"^([0-9]{8}T[0-9]{6}Z-[a-z0-9]{6})(-panic\.json|\.dmp(?:\.json)?)$")
+                .expect("constant crash report filename pattern")
+        });
+        let files = match fs::read_dir(&self.0) {
+            Ok(files) => files,
+            Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(err) => return Err(err),
+        };
+        let mut reports = std::collections::BTreeMap::new();
+        for file in files {
+            let file = file?;
+            if !file.file_type()?.is_file() {
+                continue;
+            }
+            let name = file.file_name();
+            let Some(parts) = name.to_str().and_then(|name| REPORT_NAME.captures(name)) else {
+                continue;
+            };
+            let (_, [id, suffix]) = parts.extract();
+            let kind = if suffix == "-panic.json" {
+                CrashKind::Panic
+            } else {
+                CrashKind::Native
+            };
+            let report = reports
+                .entry((id.to_owned(), kind))
+                .or_insert_with(|| CrashEntry {
+                    id: id.to_owned(),
+                    kind,
+                    at: format!(
+                        "{}-{}-{}T{}:{}:{}Z",
+                        &id[..4],
+                        &id[4..6],
+                        &id[6..8],
+                        &id[9..11],
+                        &id[11..13],
+                        &id[13..15]
+                    ),
+                    has_minidump: false,
+                    bytes: 0,
+                });
+            report.has_minidump |= suffix == ".dmp";
+            report.bytes += file.metadata()?.len();
+        }
+        Ok(reports.into_values().rev().collect())
+    }
+}
+
+#[cfg(test)]
+mod ledger_tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::*;
+
+    // TC-INT-LOG-003
+    #[test]
+    fn three_recent_unclean_starts_enter_safe_mode_until_a_clean_exit() {
+        let dir = tempfile::tempdir().unwrap();
+        let ledger = CrashLedger::new(dir.path().to_owned());
+        let t = UNIX_EPOCH + Duration::from_secs(1000);
+        for offset in [0, 5, 10] {
+            assert!(
+                !ledger
+                    .record_start(t + Duration::from_secs(offset))
+                    .unwrap()
+            );
+        }
+        assert!(ledger.record_start(t + Duration::from_mins(10)).unwrap());
+        ledger.record_clean_exit().unwrap();
+        assert!(!ledger.record_start(t + Duration::from_mins(10)).unwrap());
+    }
+
+    // TC-INT-LOG-003
+    #[test]
+    fn pending_groups_native_artifacts_and_dismissal_survives_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let id = "20261226T090000Z-abc123";
+        let dump = dir.path().join(format!("{id}.dmp"));
+        let sidecar = dir.path().join(format!("{id}.dmp.json"));
+        fs::write(&dump, b"MDMP").unwrap();
+        fs::write(&sidecar, b"{}").unwrap();
+        fs::write(dir.path().join("unrelated.json"), b"{}").unwrap();
+        let ledger = CrashLedger::new(dir.path().to_owned());
+        let pending = ledger.pending().unwrap();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].id, id);
+        assert_eq!(pending[0].at, "2026-12-26T09:00:00Z");
+        assert!(pending[0].has_minidump);
+        assert_eq!(pending[0].bytes, 6);
+        assert!(!ledger.dismiss("../unrelated").unwrap());
+        assert!(ledger.dismiss(id).unwrap());
+        assert!(
+            CrashLedger::new(dir.path().to_owned())
+                .pending()
+                .unwrap()
+                .is_empty()
+        );
+        assert!(dump.exists() && sidecar.exists());
+    }
+
+    // TC-UNIT-LOG-007
+    #[test]
+    fn startup_retains_only_ten_recent_reports_and_keeps_the_ledger() {
+        let dir = tempfile::tempdir().unwrap();
+        let ledger = CrashLedger::new(dir.path().to_owned());
+        let now = SystemTime::now();
+        for i in 0..12 {
+            let name = format!("20261226T090000Z-{i:06}-panic.json");
+            fs::write(dir.path().join(name), b"{}").unwrap();
+        }
+        let expired = dir.path().join("20261101T090000Z-abcdef.dmp");
+        File::create(&expired)
+            .unwrap()
+            .set_modified(now - Duration::from_hours(31 * 24))
+            .unwrap();
+        assert!(!ledger.record_start(now).unwrap());
+        let pending = ledger.pending().unwrap();
+        assert_eq!(pending.len(), 10);
+        assert!(pending.iter().all(|entry| !entry.has_minidump));
+        assert!(!expired.exists());
+        assert!(dir.path().join("ledger.json").is_file());
+    }
+}

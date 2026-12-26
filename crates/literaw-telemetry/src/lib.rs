@@ -1,4 +1,5 @@
 //! Telemetry support crate (SPEC-F06): redaction, logging, spans, panic, crash monitor.
+pub mod bundle;
 pub mod crash;
 pub mod init;
 pub mod panic;

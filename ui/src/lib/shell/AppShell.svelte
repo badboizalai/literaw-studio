@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, type Component } from "svelte";
+  import { onDestroy, onMount, tick, type Component } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import { ParamCommitter } from "../develop/params/commit";
   import { DevelopParamStore } from "../develop/params/paramStore.svelte";
@@ -12,7 +12,8 @@
   import { locale, setLocale, t, tTool } from "../i18n";
   import { commands, events, type PanelsSettings_Serialize } from "../ipc/bindings";
   import { unwrap } from "../ipc/client";
-  import { bootOnboarding, type BannerProps, type OnboardingController, type OnboardingMode, type WizardProps } from "../onboarding";
+  import { bootOnboarding, bootCoachMarks, type BannerProps, type OnboardingController, type OnboardingMode, type WizardProps } from "../onboarding";
+  import type { ActiveCoach } from "../onboarding/coach/coachmarks";
   import { settings, setSettings } from "../settings/store.svelte";
   import FilmstripSlot from "./FilmstripSlot.svelte";
   import SidePanel from "./SidePanel.svelte";
@@ -64,6 +65,9 @@
   function select(module: ModuleId) {
     visited.add(module);
     active = module;
+    void tick().then(() => {
+      if (active === module) coaches?.showModule();
+    });
   }
 
   // Lazy onboarding (REQ-U07-01, -02, -25): wizard/banner chunks load only when needed.
@@ -80,8 +84,14 @@
     obState = onboarding.state;
   }
 
+  let coaches: ReturnType<typeof bootCoachMarks> | undefined;
+  let Coach = $state.raw<typeof import("../onboarding/coach/CoachMark.svelte").default>();
+  let coach = $state.raw<ActiveCoach>();
+
   onMount(() => {
     onboarding = bootOnboarding({ onChange: syncOnboarding });
+    coaches = bootCoachMarks(onboarding, () => active, () => tourOpen, (next) => { coach = next; },
+      (component) => { Coach = component; });
     const stop = watchOpenPaths((target) => {
       select(target);
       void onboarding?.onOpenPaths();
@@ -98,6 +108,8 @@
     observer?.observe(shell);
     for (const side of sides) observer?.observe(side);
     return () => {
+      coaches?.stop();
+      coaches = undefined;
       observer?.disconnect();
       stop();
       sidecarErrors.then((unlisten) => unlisten()).catch(console.warn);
@@ -302,12 +314,16 @@
     onstarttour={() => void startTour()}
     onfinish={(next) => {
       onboarding?.finish(next);
+      coaches?.setPrefs(next);
       select("library");
     }}
   />
 {/if}
 {#if launcherOpen && Launcher}
   <Launcher onclose={() => (launcherOpen = false)} onsetup={() => void onboarding?.openWizard()} onstarttour={() => void startTour()} />
+{/if}
+{#if coach && Coach}
+  <Coach mark={coach.mark} target={coach.target} ondismiss={(disableAll) => coaches?.dismiss(disableAll)} />
 {/if}
 {#if tourOpen && GuidedTour}<GuidedTour {select} onclose={() => (tourOpen = false)} />{/if}
 {#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
