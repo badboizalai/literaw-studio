@@ -253,9 +253,13 @@ pub(super) async fn blocking<T: Send + 'static>(
 }
 
 /// `%APPDATA%/LiteRAW/luts` (SPEC-P08 REQ-P08-13; survives uninstall like presets).
-fn lut_library() -> Result<LutLibrary, IpcError> {
+pub(crate) fn lut_dir() -> Result<PathBuf, IpcError> {
     let appdata = std::env::var_os("APPDATA").ok_or_else(|| IpcError::new(ErrorCode::Unknown))?;
-    look::open(PathBuf::from(appdata).join("LiteRAW").join("luts"))
+    Ok(PathBuf::from(appdata).join("LiteRAW").join("luts"))
+}
+
+pub(crate) fn lut_library() -> Result<LutLibrary, IpcError> {
+    look::open(lut_dir()?)
 }
 
 /// `%APPDATA%/LiteRAW/export-presets` (DEC-132; survives uninstall).

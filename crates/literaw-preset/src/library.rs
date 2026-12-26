@@ -2,8 +2,8 @@
 //! persistent order & favorites (`order.json`), and safe delete via OS Trash (REQ-L01-17).
 
 use crate::{
-    Category, LoadReport, LoadedPreset, MAX_PRESET_BYTES, PresetError, PresetGroup, PresetName,
-    load_preset,
+    Category, LoadReport, LoadedPreset, MAX_PRESET_BYTES, PACK_PUBKEYS, PackTrust, PresetError,
+    PresetGroup, PresetName, load_preset, pack,
 };
 use icu_normalizer::DecomposingNormalizerBorrowed;
 use literaw_io::export::encode::atomic::AtomicFile;
@@ -16,10 +16,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
-const PRESET_SUFFIX: &str = ".literaw-preset.json";
+pub(crate) const PRESET_SUFFIX: &str = ".literaw-preset.json";
 const ORDER_FILE_NAME: &str = "order.json";
 const ORDER_SCHEMA_VERSION: u32 = 1;
-const MAX_WALK_DEPTH: usize = 8;
+pub(crate) const MAX_WALK_DEPTH: usize = 8;
 
 static TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -171,22 +171,32 @@ const fn default_order_version() -> u32 {
 }
 
 #[derive(Debug, Clone)]
-struct IndexedPreset {
+pub(crate) struct IndexedPreset {
     path: PathBuf,
-    summary: PresetSummary,
+    pub(crate) summary: PresetSummary,
     /// Pre-folded concatenation of vi/en names, name_key, id, and tags for fast search.
     search_text: String,
     tags_folded: Vec<String>,
 }
 
 #[derive(Debug, Default)]
-struct LibraryState {
-    entries: Vec<IndexedPreset>,
+pub(crate) struct LibraryState {
+    pub(crate) entries: Vec<IndexedPreset>,
     by_id: HashMap<String, usize>,
     order_file: OrderFile,
 }
 
 impl LibraryState {
+    /// Replaces the entries of one pack with what is on disk now.
+    pub(crate) fn reindex_pack(&mut self, packs_dir: &Path, pack_id: &str, keys: &[[u8; 32]]) {
+        self.entries
+            .retain(|e| e.summary.pack_id.as_deref() != Some(pack_id));
+        let mut discovered = Vec::new();
+        discover_pack(&packs_dir.join(pack_id), pack_id, keys, &mut discovered);
+        self.entries.extend(discovered.iter().filter_map(load_one));
+        self.rebuild_indices();
+    }
+
     fn rebuild_indices(&mut self) {
         let order_rank: HashMap<&str, usize> = self
             .order_file
@@ -223,7 +233,8 @@ impl LibraryState {
 
 /// Preset library managing system, user, and pack presets (REQ-L01-17).
 pub struct PresetLibrary {
-    dirs: LibraryDirs,
+    pub(crate) dirs: LibraryDirs,
+    pub(crate) pack_keys: &'static [[u8; 32]],
     inner: Arc<(Mutex<Option<LibraryState>>, Condvar)>,
 }
 
@@ -231,9 +242,18 @@ impl PresetLibrary {
     /// Opens the library and scans all three directories synchronously.
     #[must_use]
     pub fn open(dirs: LibraryDirs) -> Self {
-        let state = scan_all(&dirs);
+        Self::open_with_keys(dirs, PACK_PUBKEYS)
+    }
+
+    /// [`Self::open`] with other pack signing keys, for tests. The app only trusts
+    /// [`PACK_PUBKEYS`] (REQ-L01-21).
+    #[must_use]
+    pub fn open_with_keys(dirs: LibraryDirs, pack_keys: &'static [[u8; 32]]) -> Self {
+        pack::recover(&dirs.packs_dir);
+        let state = scan_all(&dirs, pack_keys);
         Self {
             dirs,
+            pack_keys,
             inner: Arc::new((Mutex::new(Some(state)), Condvar::new())),
         }
     }
@@ -248,22 +268,28 @@ impl PresetLibrary {
         let spawn = std::thread::Builder::new()
             .name("preset-library-scan".to_owned())
             .spawn(move || {
-                let state = scan_all(&bg_dirs);
+                pack::recover(&bg_dirs.packs_dir);
+                let state = scan_all(&bg_dirs, PACK_PUBKEYS);
                 let mut guard = bg_inner.0.lock().unwrap_or_else(PoisonError::into_inner);
                 *guard = Some(state);
                 bg_inner.1.notify_all();
             });
         if spawn.is_err() {
             // Fallback to synchronous scan if OS refuses to spawn a thread.
-            let state = scan_all(&dirs);
+            pack::recover(&dirs.packs_dir);
+            let state = scan_all(&dirs, PACK_PUBKEYS);
             let mut guard = inner.0.lock().unwrap_or_else(PoisonError::into_inner);
             *guard = Some(state);
             inner.1.notify_all();
         }
-        Self { dirs, inner }
+        Self {
+            dirs,
+            pack_keys: PACK_PUBKEYS,
+            inner,
+        }
     }
 
-    fn lock_ready(&self) -> MutexGuard<'_, Option<LibraryState>> {
+    pub(crate) fn lock_ready(&self) -> MutexGuard<'_, Option<LibraryState>> {
         let mut guard = self.inner.0.lock().unwrap_or_else(PoisonError::into_inner);
         while guard.is_none() {
             guard = self
@@ -281,7 +307,7 @@ impl PresetLibrary {
 
     /// Rescans all three directories and reloads `order.json`.
     pub fn refresh(&self) {
-        let state = scan_all(&self.dirs);
+        let state = scan_all(&self.dirs, self.pack_keys);
         let mut guard = self.inner.0.lock().unwrap_or_else(PoisonError::into_inner);
         *guard = Some(state);
         self.inner.1.notify_all();
@@ -696,7 +722,7 @@ fn prepare_save_folder(root: &Path, folder: Option<&str>) -> Result<PathBuf, Lib
     Ok(folder.map_or_else(|| root.to_path_buf(), |folder| root.join(folder)))
 }
 
-fn read_bounded(path: &Path) -> Result<Vec<u8>, LibraryError> {
+pub(crate) fn read_bounded(path: &Path) -> Result<Vec<u8>, LibraryError> {
     let file = File::open(path).map_err(|e| {
         if e.kind() == io::ErrorKind::NotFound {
             LibraryError::NotFound
@@ -750,7 +776,7 @@ fn save_order_file(path: &Path, order: &OrderFile) -> Result<(), io::Error> {
     atomic_write(path, &bytes)
 }
 
-fn unique_user_id(bytes: &[u8], existing: &HashMap<String, usize>) -> String {
+pub(crate) fn unique_user_id(bytes: &[u8], existing: &HashMap<String, usize>) -> String {
     let mut salt: u32 = 0;
     loop {
         let mut hasher = blake3::Hasher::new();
@@ -775,7 +801,7 @@ struct DiscoveredFile {
     verified: bool,
 }
 
-fn scan_all(dirs: &LibraryDirs) -> LibraryState {
+fn scan_all(dirs: &LibraryDirs, pack_keys: &[[u8; 32]]) -> LibraryState {
     let mut state = LibraryState {
         entries: Vec::new(),
         by_id: HashMap::new(),
@@ -792,7 +818,7 @@ fn scan_all(dirs: &LibraryDirs) -> LibraryState {
         0,
         &mut discovered,
     );
-    discover_packs(&dirs.packs_dir, &mut discovered);
+    discover_packs(&dirs.packs_dir, pack_keys, &mut discovered);
     discover_tree(
         &dirs.user_dir,
         &dirs.user_dir,
@@ -852,7 +878,7 @@ fn load_discovered_parallel(items: &[DiscoveredFile]) -> Vec<Option<IndexedPrese
     })
 }
 
-fn discover_packs(packs_dir: &Path, out: &mut Vec<DiscoveredFile>) {
+fn discover_packs(packs_dir: &Path, keys: &[[u8; 32]], out: &mut Vec<DiscoveredFile>) {
     let Ok(read_dir) = fs::read_dir(packs_dir) else {
         return;
     };
@@ -876,16 +902,21 @@ fn discover_packs(packs_dir: &Path, out: &mut Vec<DiscoveredFile>) {
     pack_dirs.sort_by(|a, b| a.0.cmp(&b.0));
 
     for (pack_id, pack_root) in pack_dirs {
-        discover_tree(
-            &pack_root,
-            &pack_root,
-            PresetSource::Pack,
-            Some(&pack_id),
-            false,
-            0,
-            out,
-        );
+        discover_pack(&pack_root, &pack_id, keys, out);
     }
+}
+
+fn discover_pack(root: &Path, pack_id: &str, keys: &[[u8; 32]], out: &mut Vec<DiscoveredFile>) {
+    let verified = pack::installed_trust(root, keys) == PackTrust::Verified;
+    discover_tree(
+        root,
+        root,
+        PresetSource::Pack,
+        Some(pack_id),
+        verified,
+        0,
+        out,
+    );
 }
 
 #[allow(clippy::too_many_arguments)]
