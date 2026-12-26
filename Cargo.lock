@@ -2120,6 +2120,12 @@ dependencies = [
 [[package]]
 name = "golden-gen"
 version = "0.1.0"
+dependencies = [
+ "cc-synth",
+ "literaw-color",
+ "literaw-testkit",
+ "sha2",
+]
 
 [[package]]
 name = "gpu-allocator"
