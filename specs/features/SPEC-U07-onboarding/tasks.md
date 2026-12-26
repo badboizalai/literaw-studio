@@ -86,7 +86,7 @@ status: Active
 - **Test trước:** TC-UNIT-ONB-009
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #473)
 
 ## T-U07-08 — Gắn kích hoạt coach mark qua `signals`
 - **Refs:** REQ-U07-19, `contracts/ipc-onboarding.md` §4
