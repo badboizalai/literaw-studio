@@ -113,6 +113,14 @@
     settingsOpen = true;
   }
 
+  // REQ-U07-14: lazy, like the settings page.
+  let Launcher = $state.raw<Component<{ onclose: () => void; onsetup: () => void }> | null>(null);
+  let launcherOpen = $state(false);
+  async function openLauncher() {
+    Launcher ??= (await import("../onboarding/Launcher.svelte")).default;
+    launcherOpen = true;
+  }
+
   const defaults: PanelsSettings_Serialize = {
     left_collapsed: false,
     right_collapsed: false,
@@ -182,7 +190,9 @@
     window.dispatchEvent(new CustomEvent("help:open-guide", { detail }));
   }
   // Menu only: F1 belongs to the help system, so it is not registered with the dispatcher.
-  const menuActions = [...actions, action("shell.guide", openGuide)];
+  // The tour launcher has no key binding, so it has no DEFAULT_SHORTCUTS entry either.
+  const tour: ShortcutAction = { actionId: "shell.tour", keys: [], scope: "global", toolKey: "common.shell.help", run: () => void openLauncher() };
+  const menuActions = [...actions, action("shell.guide", openGuide), tour];
 
   function onkeydown(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
@@ -281,6 +291,9 @@
       select("library");
     }}
   />
+{/if}
+{#if launcherOpen && Launcher}
+  <Launcher onclose={() => (launcherOpen = false)} onsetup={() => void onboarding?.openWizard()} />
 {/if}
 {#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
