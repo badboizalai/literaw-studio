@@ -110,7 +110,7 @@ date:
 
   Bias chỉ đáng kể ở vùng gần đen, ISO cao; RCD cộng thêm lệch kênh R/B so với G ≤ 0.0005. Spec chưa định ngưỡng bias nên chưa kết luận đạt/không.
 - Golden G2 mới (danh sách + người duyệt): ___
-- Báo cáo oracle LibRaw (tham khảo): ___
+- Báo cáo oracle LibRaw (tham khảo): công cụ `tools/libraw-oracle` (T-P03-20); **chưa chạy trên G2** (bộ G2 chưa có trong `testdata/`, chưa thử file X-Trans). Đã kiểm: `cargo test -p libraw-oracle` 3/3 (`app_tree_has_no_libraw_oracle`, `synthetic_dng_is_compared_and_reported` trên DNG Bayer tổng hợp 64×48, `not_a_raw_file_is_an_error`). Chạy: `cargo run --release -p libraw-oracle -- <thư mục RAW> -o target/libraw-oracle.html`
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [x] `edit.detail.demosaic_method` + option keys vi/en  - [x] tooltip 4 trường  - [x] mục guide `03-chinh-sua-co-ban#chi-tiet-quang-hoc`  - [ ] dropdown bàn phím (U03)

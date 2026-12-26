@@ -1,0 +1,20 @@
+[package]
+name = "libraw-oracle"
+description = "Dev-only report: LibRaw dcraw_process vs LiteRAW demosaic (SPEC-P03 T-P03-20). Never shipped."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+literaw-color = { workspace = true }
+literaw-core = { workspace = true }
+literaw-raw = { workspace = true }
+literaw-raw-sys = { workspace = true }
+literaw-testkit = { path = "../../crates/literaw-testkit" }
+thiserror = { workspace = true }
+tokio-util = "0.7"
+
+[lints]
+workspace = true
