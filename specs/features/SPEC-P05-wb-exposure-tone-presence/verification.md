@@ -14,7 +14,7 @@ date: 2026-12-19
 | AC-P05-03 | REQ-P05-05 | TC-GOLD-TONE-001 | Chưa chạy | |
 | AC-P05-04 | REQ-P05-06, -07 | TC-INT-TONE-001 | Chưa chạy | |
 | AC-P05-05 | REQ-P05-08 | TC-UNIT-COLOR-013 | Chưa chạy | |
-| AC-P05-06 | REQ-P05-09 | TC-UNIT-TONE-001, TC-GOLD-TONE-002 | Chưa chạy | |
+| AC-P05-06 | REQ-P05-09 | TC-UNIT-TONE-001, TC-GOLD-TONE-002 | Một phần | `off`/`clip` (T-P05-07): `cargo test -p literaw-core --test highlight_clip` — A ≠ 0 ⇒ min(x, L_min), A = 0 bit-identical, dải xám HDR qua N04 C Oklab ≤ 0,01 (off > 0,05); `cargo test -p literaw-gpu --test hl_clip` — `hl_apply.wgsl` khớp công thức; `opposed` chờ T-P05-08/-09 |
 | AC-P05-07 | REQ-P05-10, -11 | TC-UNIT-CURVE-014, TC-UNIT-COLOR-014, TC-UNIT-TONE-002 | Đạt | `cargo test -p literaw-core` (lưới 5⁵ + 10⁴ proptest dốc ≥ 0,1 / riêng lẻ ≥ 0,4, Φ C¹ tại 2 & 6, S+100, H−100, identity, whites/blacks đơn điệu) |
 | AC-P05-08 | REQ-P05-15 | TC-GOLD-TONE-003 | Một phần | llf CPU (T-P05-13, PR #85): `cargo test -p literaw-core tc_gold_tone_003_llf_cpu_halo` — biên −4/+2 EV, H −100/S +100, halo ≤ 3 L\* mỗi phía (proxy L\* từ Y tuyến tính, chưa qua DRT/MT-1/SYN-EDGE testkit); guided + GPU L0/L2 chờ T-P05-02/-12/-14 |
 | AC-P05-09 | REQ-P05-12..14 | TC-INT-PIPE-009, TC-INT-TONE-002 | Một phần | llf CPU (T-P05-13, PR #85): tile 128 + halo 48 (mức ≥ 3 toàn ảnh) vs full ≤ 1e-5 EV, Δ = 0 ⇒ identity ≤ 1e-5 EV, ảnh phẳng = guided pointwise; guided CPU (T-P05-11, PR #463): `cargo test -p literaw-core --test tone_guided` 7/7 — hằng ⇒ B = ℓ (≤ 1e-5), bước 6 EV ⇒ a ≥ 0,95, tile 512 vs full (TC-INT-PIPE-009, s = 1 & s = 4) MT-1 ΔE00 mean ≤ 0,02 / max ≤ 0,2, exposure-only ⇒ B' = B + Δ (≤ 1e-5), đổi slider tone & exposure-only cache hit; preview L2 vs export L0 + GPU chờ T-P05-12/-25 |

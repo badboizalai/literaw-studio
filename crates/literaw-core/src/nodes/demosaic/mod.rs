@@ -7,6 +7,7 @@ use std::time::Instant;
 use crate::graph::cache::{CacheEntry, CachePayload};
 use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
 use crate::graph::registry::NodeId;
+use crate::nodes::highlight::HighlightRecon;
 use crate::params::{DemosaicMethod, DevelopParams, HlReconstruct};
 use bytemuck::{Pod, Zeroable};
 use tracing::{debug_span, field};
@@ -125,7 +126,7 @@ pub fn key_ext(
 }
 
 /// Giai đoạn H (highlight reconstruction, DEC-036) cuối N04: sau demosaic, trước finalize.
-/// SPEC-P05 hiện thực; [`NoHighlight`] là mặc định.
+/// `DemosaicNode` mặc định dùng [`HighlightRecon`] (SPEC-P05).
 pub trait HighlightStage: Send + Sync {
     /// Đi vào key ext khi `hl_reconstruct ≠ off`.
     fn impl_version(&self) -> u32;
@@ -151,20 +152,26 @@ impl HighlightStage for NoHighlight {
 /// Ngưỡng clip theo `wb_ref` (REQ-P03-02) — khớp `AlgoParams::clip_frac`.
 pub const CLIP_FRAC: f32 = 0.995;
 
+/// Bitmask kênh (R=1, G=2, B=4) có mẫu clip trong khối `side × side` gốc `(x0, y0)`.
+pub(crate) fn clip_bits(m: &NormMosaic<'_>, x0: i32, y0: i32, side: i32) -> u8 {
+    let mut bits = 0u8;
+    for y in y0..y0 + side {
+        for x in x0..x0 + side {
+            let c = m.cfa.color_at_signed(y, x);
+            if m.sample(x, y) >= CLIP_FRAC * m.wb_ref[usize::from(c)] {
+                bits |= 1 << c;
+            }
+        }
+    }
+    bits
+}
+
 /// Finalize một pixel (plan §3.7): `rgb / wb_ref`, A = bitmask kênh có mẫu clip trong khối
 /// `side × side` gốc `(x0, y0)` của mosaic N01. Không kẹp trên.
 #[must_use]
 pub fn finalize_px(rgb: [f32; 3], m: &NormMosaic<'_>, x0: i32, y0: i32, side: i32) -> [f32; 4] {
     let wb = m.wb_ref;
-    let mut bits = 0u8;
-    for y in y0..y0 + side {
-        for x in x0..x0 + side {
-            let c = m.cfa.color_at_signed(y, x);
-            if m.sample(x, y) >= CLIP_FRAC * wb[usize::from(c)] {
-                bits |= 1 << c;
-            }
-        }
-    }
+    let bits = clip_bits(m, x0, y0, side);
     [
         rgb[0] / wb[0],
         rgb[1] / wb[1],
@@ -215,7 +222,7 @@ impl DemosaicNode {
     pub fn new(source: Arc<DemosaicSource>) -> Self {
         Self {
             source,
-            highlight: Arc::new(NoHighlight),
+            highlight: Arc::new(HighlightRecon),
             first_frame: AtomicBool::new(true),
             warned: AtomicBool::new(false),
         }

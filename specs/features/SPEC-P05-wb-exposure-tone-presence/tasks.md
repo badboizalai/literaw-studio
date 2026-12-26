@@ -79,7 +79,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-TONE-001 (clip: pixel A ≠ 0 ⇒ trung tính, A = 0 bit-identical; off = identity), TC-GOLD-TONE-002 (phần clip, không viền magenta)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #478)
 
 ## T-P05-08 — HL `opposed` CPU ref: trường vòng biên + push-pull + áp
 - **Refs:** REQ-P05-09, AC-P05-06, plan §3
