@@ -17,7 +17,9 @@ use literaw_core::optics::{ExifLensQuery, resolve::ImageLens};
 use literaw_core::params::{
     ChangeSource, DevelopParams, ParamChange, ParamStore, ResetScope, SourceKind,
 };
-use literaw_io::sidecar::{PatchOp, WritePolicy};
+use literaw_io::sidecar::{
+    History, PatchError, PatchOp, SidecarDoc, SnapshotError, UndoBatchOutcome, WritePolicy,
+};
 use serde_json::Value;
 
 use super::close::FLUSH_TIMEOUT;
@@ -30,7 +32,6 @@ use crate::ipc::events::{
     DevParamsChanged, DevRenderState, ParamsVersion, RenderPhase, RenderQuality,
 };
 use crate::preset::plan::Active;
-use literaw_io::sidecar::History;
 
 /// Owner of the params of an open image. Changes run one at a time under the store lock (about
 /// 0.1 ms per patch, 1 ms with 1000 heal ops), so History, events and renders all see them in
@@ -288,6 +289,40 @@ impl EditSession {
     // Hold the store lock from validation through the write so autosave cannot replace the batch
     // with stale params. Publish the one committed revision through the usual scheduler.
     pub(crate) fn apply_batch(&self, patch: Vec<PatchOp>, batch_id: &str) -> Result<(), IpcError> {
+        self.write_batch_change(ChangeSource::Ui, |doc| {
+            doc.apply_history_batch(patch, batch_id)
+                .map_err(|err| IpcError::new(sidecar_code(&err)))?;
+            Ok(UndoBatchOutcome::Restored)
+        })?;
+        Ok(())
+    }
+
+    pub(crate) fn undo_batch(&self, batch_id: &str) -> Result<UndoBatchOutcome, IpcError> {
+        self.write_batch_change(ChangeSource::Undo, |doc| {
+            let Some(last_batch) = doc.meta.last_batch_id.as_deref() else {
+                return Ok(UndoBatchOutcome::NotInBatch);
+            };
+            if last_batch != batch_id || applied_batch_id(doc) != Some(batch_id) {
+                return Ok(UndoBatchOutcome::EditedAfterBatch);
+            }
+            match doc.undo() {
+                Ok(true) => {
+                    doc.meta.last_batch_id = applied_batch_id(doc).map(str::to_owned);
+                    Ok(UndoBatchOutcome::Restored)
+                }
+                Ok(false) | Err(SnapshotError::Patch(PatchError::OldMismatch(_))) => {
+                    Ok(UndoBatchOutcome::EditedAfterBatch)
+                }
+                Err(_) => Err(IpcError::new(ErrorCode::SidecarCorrupt)),
+            }
+        })
+    }
+
+    fn write_batch_change(
+        &self,
+        source: ChangeSource,
+        edit: impl FnOnce(&mut SidecarDoc) -> Result<UndoBatchOutcome, IpcError>,
+    ) -> Result<UndoBatchOutcome, IpcError> {
         if let Some(code) = self.readonly {
             return Err(IpcError::new(code));
         }
@@ -302,14 +337,17 @@ impl EditSession {
         let mut autosave = autosave.lock().unwrap_or_else(PoisonError::into_inner);
         let mut doc = autosave.doc.clone();
         let map_error = |err| IpcError::new(sidecar_code(&err));
-        doc.apply_history_batch(patch, batch_id)
-            .map_err(map_error)?;
+        let outcome = edit(&mut doc)?;
+        if outcome != UndoBatchOutcome::Restored {
+            return Ok(outcome);
+        }
         let mut next = store.clone();
-        let Some(change) = next.replace_all(doc.params.clone(), ChangeSource::Ui)? else {
-            return Ok(());
-        };
+        let change = next.replace_all(doc.params.clone(), source)?;
+        if change.is_none() && source == ChangeSource::Ui {
+            return Ok(outcome);
+        }
         let history = std::mem::take(&mut doc.history);
-        // REQ-P13-41 requires the batch entry in the same write as params and meta.
+        // REQ-P13-41/-42 persist History in the same write as params and meta.
         doc.history = history.persisted_history(history_persist().max(1));
         let mut bytes = doc
             .to_value()
@@ -330,8 +368,10 @@ impl EditSession {
         autosave.notify_history();
         drop(autosave);
         *self.preset() = None;
-        self.publish_change(&store, change.rev, change.source);
-        Ok(())
+        if let Some(change) = change {
+            self.publish_change(&store, change.rev, change.source);
+        }
+        Ok(outcome)
     }
 
     fn publish_change(&self, store: &ParamStore, version: u32, source: ChangeSource) {
@@ -354,6 +394,14 @@ impl EditSession {
         );
         self.compare().update(&self.compare_input(store));
     }
+}
+
+fn applied_batch_id(doc: &SidecarDoc) -> Option<&str> {
+    doc.history
+        .head()
+        .checked_sub(1)
+        .and_then(|idx| doc.history.entries.get(idx))
+        .and_then(|entry| entry.batch_id.as_deref())
 }
 
 /// Result of rendering one frame, carrying metadata for `dev://render-state`.

@@ -9,7 +9,7 @@ mod plan;
 use serde::{Deserialize, Serialize};
 
 pub(crate) use apply::sidecar_code;
-pub use apply::{BatchTarget, apply_sync};
+pub use apply::{BatchHistory, BatchTarget, apply_sync};
 pub use groups::{CopyGroup, copy_group_of};
 pub use plan::{PlanError, SyncTarget, plan_sync};
 
