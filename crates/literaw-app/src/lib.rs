@@ -3,6 +3,7 @@ pub mod batch;
 pub mod commands;
 pub mod develop;
 pub mod export;
+pub mod i18n;
 pub mod ipc;
 pub mod library;
 pub mod net;
