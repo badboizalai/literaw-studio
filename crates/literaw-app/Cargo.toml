@@ -86,6 +86,7 @@ harness = false
 
 [dev-dependencies]
 criterion = "0.8"
+dcp-gen = { path = "../../tools/dcp-gen" }
 literaw-testffi = { path = "../literaw-testffi", version = "0.1.0" }
 proptest = "1"
 tempfile = "3"
