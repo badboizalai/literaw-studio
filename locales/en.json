@@ -1691,6 +1691,62 @@
         "tooltip_short": "Filter by stars, flag, label, camera, ISO...",
         "tooltip_long": "Quick photo filtering bar. When to use: Find picked or unedited photos. Typical values: Filter 3 stars and up. Watch out: Remember to switch filters off when done.",
         "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "rating": {
+        "label": "Filter by stars",
+        "tooltip_short": "Show photos matching a minimum or exact star rating.",
+        "tooltip_long": "Filters the grid by star rating from 0 to 5. When to use: Narrow down keepers after culling. Typical values: 3 stars and up for client selects. Watch out: Exact mode shows only photos with that exact rating.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "flag": {
+        "label": "Filter by flag",
+        "tooltip_short": "Show picked, rejected, or unflagged photos.",
+        "tooltip_long": "Narrows the grid by pick or reject flag state. When to use: Gather rejects to delete or picks to edit. Typical values: Picked when starting to edit. Watch out: Choose All to view the whole folder again.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "label": {
+        "label": "Filter by colour label",
+        "tooltip_short": "Toggle one or more colour labels to show.",
+        "tooltip_long": "Shows only photos whose colour label is enabled. When to use: Separate shots by client, scene, or retouch stage. Typical values: Enable one colour to batch-process a group. Watch out: Multiple colours can be active together.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "edited": {
+        "label": "Filter by edit status",
+        "tooltip_short": "Show edited or unedited photos.",
+        "tooltip_long": "Separates photos with sidecar adjustments from untouched originals. When to use: Check which photos still need editing before export. Typical values: Unedited to resume an unfinished shoot. Watch out: Star ratings and flags do not mark a photo as Edited.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "file_type": {
+        "label": "Filter by file type",
+        "tooltip_short": "Toggle RAW, JPEG, TIFF, or PNG formats.",
+        "tooltip_long": "Shows only photos matching the enabled file formats. When to use: When a folder contains RAW + JPEG pairs and you only want RAW. Typical values: Enable RAW for colour editing. Watch out: Turning all off shows every format again.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "iso": {
+        "label": "Filter by ISO",
+        "tooltip_short": "Filter photos within a minimum and maximum ISO range.",
+        "tooltip_long": "Finds low-ISO or high-ISO shots for batch noise reduction. When to use: Group high-ISO night shots to sync denoise settings. Typical values: 1600 and up for low-light frames. Watch out: Photos without ISO metadata will not match an active range.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "camera": {
+        "label": "Filter by camera",
+        "tooltip_short": "Show photos from a specific camera body.",
+        "tooltip_long": "Filters by camera make and model read from EXIF metadata. When to use: A multi-camera shoot where bodies have different colour response. Typical values: Pick one body to apply matching profiles. Watch out: Only cameras present in the current folder are listed.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "clear": {
+        "label": "Clear filters",
+        "tooltip_short": "Reset all active filters to show the full folder.",
+        "tooltip_long": "Clears star, flag, colour label, edit status, file type, ISO, and camera filters. When to use: When the grid looks empty or you want to see all photos again. Typical values: Click once after finishing a culling pass. Watch out: Keeps the current sort order unchanged.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    },
+    "grid": {
+      "sort": {
+        "label": "Sort",
+        "tooltip_short": "Sort by name, capture date, or modified date; ascending or descending.",
+        "tooltip_long": "Changes the display order of photos in the grid and filmstrip. When to use: Follow shoot chronology or locate files by name. Typical values: Capture date ascending for multi-camera events. Watch out: Photos without EXIF fall back to file modified time.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
       }
     },
     "import": {
@@ -2873,6 +2929,33 @@
     "history": {
       "preset_apply": "Apply preset {preset_id} ({amount}%)",
       "preset_amount": "Preset amount {preset_id} ({amount}%)"
+    },
+    "library_filter": {
+      "any": "All",
+      "rating_mode_gte": "At least ≥",
+      "rating_mode_eq": "Exact =",
+      "rating_stars": "{stars} stars",
+      "flag_pick": "Picked",
+      "flag_reject": "Rejected",
+      "flag_none": "Unflagged",
+      "label_red": "Red",
+      "label_yellow": "Yellow",
+      "label_green": "Green",
+      "label_blue": "Blue",
+      "label_purple": "Purple",
+      "edited_yes": "Edited",
+      "edited_no": "Unedited",
+      "kind_raw": "RAW",
+      "kind_jpeg": "JPEG",
+      "kind_tiff": "TIFF",
+      "kind_png": "PNG",
+      "iso_min": "Min ISO",
+      "iso_max": "Max ISO",
+      "sort_name": "File name",
+      "sort_capture_time": "Capture date",
+      "sort_modified_time": "Modified date",
+      "sort_asc": "Ascending",
+      "sort_desc": "Descending"
     },
     "coach": {
       "cm01": "These are the 3 modes. Start with One-click.",

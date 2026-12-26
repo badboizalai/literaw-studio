@@ -7,8 +7,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+pub use literaw_io::library::{ColorLabel, Flag, ImageKind, LibFilter, LibSort, SortBy};
 use literaw_io::library::{
-    IndexError, LibraryIndex, ScanError, folder_id, image_id, kind_of, normalize, scan_folder,
+    ImageRow, IndexError, LibraryIndex, ScanError, folder_id, image_id, kind_of,
+    list_images as query_filtered_images, normalize, scan_folder,
 };
 use rusqlite::{OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
@@ -34,32 +36,6 @@ const MAX_CHANGED_IDS: usize = 200;
 /// Room left under the 64 KB command limit for the envelope.
 const RESPONSE_BUDGET: usize = 60_000;
 const MAX_RECENT: usize = 20;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub enum ImageKind {
-    Raw,
-    Jpeg,
-    Tiff,
-    Png,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub enum Flag {
-    Pick,
-    Reject,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub enum ColorLabel {
-    Red,
-    Yellow,
-    Green,
-    Blue,
-    Purple,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
 pub enum ThumbSize {
@@ -107,36 +83,6 @@ pub struct FolderNode {
     pub image_count: u32,
     pub offline: bool,
     pub children: Vec<FolderNode>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct LibFilter {
-    pub min_rating: Option<u8>,
-    pub exact_rating: Option<u8>,
-    /// `Some(None)` = no flag.
-    pub flag: Option<Option<Flag>>,
-    pub labels: Option<Vec<ColorLabel>>,
-    pub edited: Option<bool>,
-    pub kinds: Option<Vec<ImageKind>>,
-    pub iso_min: Option<u32>,
-    pub iso_max: Option<u32>,
-    pub camera: Option<String>,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, Serialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub enum SortBy {
-    Name,
-    CaptureTime,
-    ModifiedTime,
-}
-
-#[derive(Debug, Clone, Copy, Deserialize, Serialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct LibSort {
-    pub by: SortBy,
-    pub desc: bool,
 }
 
 /// Result of `lib_pick_folder`; the only other place a path reaches the UI.
@@ -282,6 +228,30 @@ fn fit(items: &mut Vec<ImageSummary>) {
         })
         .count();
     items.truncate(keep);
+}
+
+fn summary_from_row(r: ImageRow) -> ImageSummary {
+    #[allow(clippy::cast_precision_loss)] // unix ms is far below 2^53.
+    let capture_time = r.capture_time.map(|ms| ms as f64);
+    ImageSummary {
+        image_id: r.image_id,
+        filename: r.filename,
+        kind: r.kind,
+        w: r.w,
+        h: r.h,
+        rating: r.rating,
+        flag: r.flag,
+        label: r.label,
+        has_sidecar: r.has_sidecar,
+        edited: r.edited,
+        capture_time,
+        capture_time_estimated: r.capture_time_estimated,
+        camera: r.camera,
+        iso: r.iso,
+        // Set once thumbnails exist (T-U02-05/07).
+        thumb_etag: None,
+        error_code: r.error_code,
+    }
 }
 
 const COLUMNS: &str = "id, filename, kind, width, height, rating, flag, color_label, has_sidecar, \
@@ -585,7 +555,7 @@ impl Library {
     /// page on with `offset + items.len()`.
     ///
     /// # Errors
-    /// `E_INVALID_ARG` for `limit > 500` or any filter (T-U02-13), `E_UNKNOWN`.
+    /// `E_INVALID_ARG` for `limit > 500`, `E_UNKNOWN`.
     pub fn list_images(
         &self,
         folder: &str,
@@ -597,30 +567,9 @@ impl Library {
         if limit > MAX_PAGE {
             return Err(invalid("limit"));
         }
-        // Filtering is T-U02-13; returning unfiltered rows would look like a result.
-        if *filter != LibFilter::default() {
-            return Err(invalid("filter_unsupported"));
-        }
-        let total = self.total(folder)?;
-        let column = match sort.by {
-            SortBy::Name => "filename_nfc",
-            SortBy::CaptureTime => "capture_time",
-            SortBy::ModifiedTime => "src_mtime",
-        };
-        let order = if sort.desc { "DESC" } else { "ASC" };
-        let sql = format!(
-            "SELECT {COLUMNS} FROM images WHERE folder_id = ?1
-             ORDER BY {column} {order}, id {order} LIMIT ?2 OFFSET ?3"
-        );
-        let folder = folder.to_owned();
-        let mut items = self
-            .index
-            .read(move |c| {
-                c.prepare(&sql)?
-                    .query_map(params![folder, limit, offset], summary)?
-                    .collect::<rusqlite::Result<Vec<_>>>()
-            })
+        let (rows, total) = query_filtered_images(&self.index, folder, filter, sort, offset, limit)
             .map_err(|e| db_error(&e))?;
+        let mut items: Vec<ImageSummary> = rows.into_iter().map(summary_from_row).collect();
         fit(&mut items);
         Ok(ImagePage { items, total })
     }
