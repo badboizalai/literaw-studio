@@ -125,6 +125,20 @@ export const commands = {
 	 */
 	curveSample: (curve: Curve_Deserialize, options?: InvokeOptions) => typedError<CurveSamples, IpcError_Serialize>(__TAURI_INVOKE("curve_sample", { curve }, options)),
 	/**
+	 * Builtins, then user `.lrprofile.json`, then imported DCPs.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown session; I/O errors reading the profile folder.
+	 */
+	devListProfiles: (sessionId: string, options?: InvokeOptions) => typedError<ProfileInfo_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("dev_list_profiles", { sessionId }, options)),
+	/**
+	 * Validates the DCP at `path` and copies it into the profile folder.
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG{path:"dcp", reason}` for a bad file; `E_NOT_FOUND`; I/O errors.
+	 */
+	profileImportDcp: (path: string, options?: InvokeOptions) => typedError<ProfileId, IpcError_Serialize>(__TAURI_INVOKE("profile_import_dcp", { path }, options)),
+	/**
 	 * Current params of a session.
 	 * 
 	 * # Errors
@@ -2354,6 +2368,35 @@ export type PrivacySettings_Deserialize = {
 
 export type PrivacySettings_Serialize = {
 	air_gapped: boolean,
+};
+
+/**  `camera_matrix | vn_neutral | camera_<x> | dcp:<hex>`. */
+export type ProfileId = string;
+
+export type ProfileInfo = ProfileInfo_Serialize | ProfileInfo_Deserialize;
+
+export type ProfileInfo_Deserialize = {
+	id: ProfileId,
+	nameKey?: string | null,
+	/**  DCP `ProfileName`. */
+	displayName?: string | null,
+	/**  `builtin | dcp | lrprofile`. */
+	source: string,
+	/**  `false` warns that the profile was made for another camera. */
+	cameraMatch: boolean,
+	hasLook: boolean,
+};
+
+export type ProfileInfo_Serialize = {
+	id: ProfileId,
+	nameKey: string | null,
+	/**  DCP `ProfileName`. */
+	displayName: string | null,
+	/**  `builtin | dcp | lrprofile`. */
+	source: string,
+	/**  `false` warns that the profile was made for another camera. */
+	cameraMatch: boolean,
+	hasLook: boolean,
 };
 
 /**  Queue entry snapshot matching `SPEC-U08` `batch_types.rs` (camelCase on the IPC wire). */

@@ -108,7 +108,7 @@ status: Active
 - **Test trước:** TC-UNIT-ONB-010
 - **DoD:**
   - [ ] DoD chung; `i18n:check` xanh
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #517)
 
 ## T-U07-12 — Ảnh mẫu thật: chọn 3–5 RAW CC0, giấy tờ, kích thước bộ cài (cần người)
 - **Refs:** REQ-U07-24, AC-U07-17, Q-U07-05

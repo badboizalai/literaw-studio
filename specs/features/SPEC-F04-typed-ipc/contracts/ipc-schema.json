@@ -194,6 +194,13 @@
       "returns": true
     },
     {
+      "args": [
+        "sessionId"
+      ],
+      "name": "dev_list_profiles",
+      "returns": true
+    },
+    {
       "args": [],
       "name": "dev_memory_stats",
       "returns": true
@@ -564,6 +571,13 @@
         "packId"
       ],
       "name": "preset_uninstall_pack",
+      "returns": true
+    },
+    {
+      "args": [
+        "path"
+      ],
+      "name": "profile_import_dcp",
       "returns": true
     },
     {

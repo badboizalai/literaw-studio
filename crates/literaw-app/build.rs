@@ -19,6 +19,8 @@ fn main() {
         "look_remove",
         "look_export_cube",
         "curve_sample",
+        "dev_list_profiles",
+        "profile_import_dcp",
         "dev_get_params",
         "dev_set_params",
         "dev_reset_params",

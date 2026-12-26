@@ -25,7 +25,7 @@ date:
 | AC-U07-12 | REQ-U07-17 | TC-UNIT-ONB-008, TC-E2E-016 | Một phần (unit và component) | TC-UNIT-ONB-008: kiểm mục tiêu thay thế của bước hướng dẫn, tự bỏ qua sau 3 giây, bỏ bước Retouch nếu ảnh không có khuôn mặt, hiện danh sách bước đã bỏ qua và đóng tour nếu danh mục ảnh rỗng. Kiểm proxy chờ E2E. |
 | AC-U07-13 | REQ-U07-18 | TC-E2E-ONB-006, TC-E2E-014 | Chưa chạy | |
 | AC-U07-14 | REQ-U07-19, -20 | TC-UNIT-ONB-009 | Đạt (unit và component) | `coach.test.ts`: giãn cách 120 s, hàng chờ 1, chặn khi kéo/tour/dialog, lưu đã thấy/tắt gợi ý, Esc và axe-core. `coachTriggers.test.ts`: 4/4 test cho CM-01…07, tín hiệu một lần mỗi help key, Mask xuất hiện, bỏ mục tiêu thiếu/ẩn hoặc biến mất khi chờ, và bộ đếm 5 phút khi cửa sổ hiển thị. |
-| AC-U07-15 | REQ-U07-21, -22 | TC-E2E-ONB-007, TC-E2E-021, TC-UNIT-ONB-010 | Đạt (unit) | TC-UNIT-ONB-010 (`wizard.test.ts`): axe-core 0 lỗi serious/critical, bẫy focus modal, ẩn nút tour khi `samples_list` rỗng; `i18n-check` 0 lỗi, `eslint` sạch. |
+| AC-U07-15 | REQ-U07-21, -22 | TC-E2E-ONB-007, TC-E2E-021, TC-UNIT-ONB-010 | Đạt (unit) | TC-UNIT-ONB-010 (`wizard.test.ts`): axe-core 0 lỗi serious/critical, bẫy focus modal, ẩn nút tour khi `samples_list` rỗng; `i18n-check` 0 lỗi, `eslint` sạch. Anchor khởi chạy `01-bat-dau-nhanh#xem-lai-huong-dan-nhanh` (T-U07-09): `i18n-check` không cảnh báo ANCHOR. |
 | AC-U07-16 | REQ-U07-23 | TC-E2E-016, TC-E2E-ONB-008 | Chưa chạy | |
 | AC-U07-17 | REQ-U07-24, -25 | TC-UNIT-ONB-011, TC-PERF-ONB-002 | Một phần (PERF chưa chạy) | `cargo test -p literaw-app --test onboarding`: TC-UNIT-ONB-011 pass; `vite build` tách riêng chunk `SetupWizard` (16.10 kB / 5.74 kB gzip) và `QuickSetupBanner` (0.77 kB / 0.42 kB gzip), bundle chính không chứa mã wizard. |
 
