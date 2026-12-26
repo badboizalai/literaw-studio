@@ -217,7 +217,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** test `cargo tree -p literaw-app` không chứa `libraw-oracle`
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #487)
 
 ## T-P03-21 — i18n `edit.detail.demosaic_method` (+ option) vi/en + mục guide
 - **Refs:** spec §6, Hiến chương 5.1, 6.1
