@@ -288,11 +288,3 @@ fn tc_int_log_001_argv_and_crash_dir() {
     );
     assert!(resolve_crash_dir(None).ends_with(Path::new("LiteRAW").join("crash")));
 }
-
-// TC-INT-LOG-001: Windows CI skeleton for the 4 native crash kinds (client + FFI added in T-F06-07).
-#[cfg(windows)]
-#[test]
-#[ignore = "TC-INT-LOG-001: 4 real native crashes (access_violation, stack_overflow, abort, cpp_throw) are wired in T-F06-07"]
-fn tc_int_log_001_windows_four_native_crashes() {
-    let _kinds = ["access_violation", "stack_overflow", "abort", "cpp_throw"];
-}

@@ -36,6 +36,7 @@ literaw-preset = { workspace = true }
 literaw-raw = { workspace = true }
 literaw-license = { workspace = true }
 literaw-telemetry = { workspace = true }
+literaw-testffi = { path = "../literaw-testffi", version = "0.1.0", optional = true }
 blake3 = "1"
 fast_image_resize = "5"
 kamadak-exif = "0.6"
@@ -66,6 +67,8 @@ windows-sys = { version = "0.61", features = [
 [features]
 # Dev-only in-process thumbnail decoder (SPEC-U02 plan §6, T-U02-05).
 decoder-inproc = []
+# Test/dev-only crash command (`dev_debug_crash`, SPEC-F06 T-F06-07). Never enabled in release.
+debug-commands = ["dep:literaw-testffi"]
 
 [[bench]]
 name = "ipc_guard"
@@ -81,6 +84,7 @@ harness = false
 
 [dev-dependencies]
 criterion = "0.8"
+literaw-testffi = { path = "../literaw-testffi", version = "0.1.0" }
 proptest = "1"
 tempfile = "3"
 # Mock runtime to drive commands over real IPC (tests/history_ipc.rs).

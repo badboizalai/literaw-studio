@@ -77,7 +77,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-LOG-001 (4 loại crash), TC-INT-LOG-002 (monitor vắng → app chạy + warn)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #467)
 
 ## T-F06-08 — Crash ledger, crash-pending, safe mode
 - **Refs:** REQ-F06-10, REQ-F06-11, REQ-F06-17, AC-F06-07, AC-F06-08
