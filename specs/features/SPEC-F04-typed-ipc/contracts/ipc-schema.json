@@ -76,6 +76,15 @@
       "returns": true
     },
     {
+      "args": [
+        "level",
+        "message",
+        "stack"
+      ],
+      "name": "app_log_frontend",
+      "returns": true
+    },
+    {
       "args": [],
       "name": "app_ping",
       "returns": true
@@ -290,6 +299,30 @@
         "recursive"
       ],
       "name": "lib_scan_folder",
+      "returns": true
+    },
+    {
+      "args": [
+        "imageIds",
+        "flag"
+      ],
+      "name": "lib_set_flag",
+      "returns": true
+    },
+    {
+      "args": [
+        "imageIds",
+        "label"
+      ],
+      "name": "lib_set_label",
+      "returns": true
+    },
+    {
+      "args": [
+        "imageIds",
+        "rating"
+      ],
+      "name": "lib_set_rating",
       "returns": true
     },
     {

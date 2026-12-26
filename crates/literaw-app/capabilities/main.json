@@ -56,6 +56,9 @@
     "allow-lib-refresh",
     "allow-lib-undo",
     "allow-lib-redo",
+    "allow-lib-set-rating",
+    "allow-lib-set-flag",
+    "allow-lib-set-label",
     "allow-settings-get",
     "allow-settings-load-report",
     "allow-settings-set",
@@ -80,6 +83,7 @@
     "allow-onboarding-set-state",
     "allow-samples-list",
     "allow-samples-open",
-    "allow-app-gpu-selftest"
+    "allow-app-gpu-selftest",
+    "allow-app-log-frontend"
   ]
 }

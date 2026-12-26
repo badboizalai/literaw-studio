@@ -341,6 +341,27 @@ export const commands = {
 	 */
 	libRedo: (options?: InvokeOptions) => typedError<LibUndoResult_Serialize, IpcError_Serialize>(__TAURI_INVOKE("lib_redo", undefined, options)),
 	/**
+	 * Stars 0..=5 for every listed image.
+	 * 
+	 * # Errors
+	 * As for [`Library::set_meta`].
+	 */
+	libSetRating: (imageIds: string[], rating: number, options?: InvokeOptions) => typedError<LibUpdated, IpcError_Serialize>(__TAURI_INVOKE("lib_set_rating", { imageIds, rating }, options)),
+	/**
+	 * Pick, reject or (`None`) no flag.
+	 * 
+	 * # Errors
+	 * As for [`Library::set_meta`].
+	 */
+	libSetFlag: (imageIds: string[], flag: Flag | null, options?: InvokeOptions) => typedError<LibUpdated, IpcError_Serialize>(__TAURI_INVOKE("lib_set_flag", { imageIds, flag }, options)),
+	/**
+	 * Colour label; `None` removes it.
+	 * 
+	 * # Errors
+	 * As for [`Library::set_meta`].
+	 */
+	libSetLabel: (imageIds: string[], label: ColorLabel | null, options?: InvokeOptions) => typedError<LibUpdated, IpcError_Serialize>(__TAURI_INVOKE("lib_set_label", { imageIds, label }, options)),
+	/**
 	 * Returns the current `Settings` snapshot.
 	 * 
 	 * # Errors
@@ -520,6 +541,13 @@ export const commands = {
 	 * `E_INVALID_ARG` (`budgetMs > 3000`), `E_GPU_UNAVAILABLE`, `E_GPU_DEVICE_LOST`, or `E_TIMEOUT`.
 	 */
 	appGpuSelftest: (budgetMs: number, options?: InvokeOptions) => typedError<GpuSelftestResult, IpcError_Serialize>(__TAURI_INVOKE("app_gpu_selftest", { budgetMs }, options)),
+	/**
+	 * Writes one webview record to the core log (redacted by the log writer).
+	 * 
+	 * # Errors
+	 * Returns `IpcError` (`ErrorCode::Unknown`) only if logging panics.
+	 */
+	appLogFrontend: (level: FrontendLevel, message: string, stack: string | null, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("app_log_frontend", { level, message, stack }, options)),
 };
 
 /** Events */
@@ -545,6 +573,7 @@ export const events = {
 	jobQueueChanged: makeEvent<JobQueueChanged_Serialize, JobQueueChanged_Deserialize>("job://queue-changed"),
 	libChanged: makeEvent<LibChanged, LibChanged>("lib://changed"),
 	libScanProgress: makeEvent<LibScanProgress, LibScanProgress>("lib://scan-progress"),
+	libSidecarError: makeEvent<LibSidecarError, LibSidecarError>("lib://sidecar-error"),
 	libThumbReady: makeEvent<LibThumbReady, LibThumbReady>("lib://thumb-ready"),
 	settingsChanged: makeEvent<SettingsChanged, SettingsChanged>("settings://changed"),
 };
@@ -1253,6 +1282,8 @@ export type FrameVariant =
 /**  The Before frame of `dev_compare_set`. */
 "before";
 
+export type FrontendLevel = "error" | "warn" | "info";
+
 /**  Response of `geom_view_map`. */
 export type GeomViewMap = {
 	/**  Row-major 3×3, frame O → frame V, both in 0..1. */
@@ -1619,6 +1650,12 @@ export type LibScanProgress = {
 	total: number,
 };
 
+/**  Sidecars that could not be written; the index keeps the values (plan §2.4). */
+export type LibSidecarError = {
+	messageKey: string,
+	failed: number,
+};
+
 export type LibSort = {
 	by: SortBy,
 	desc: boolean,
@@ -1642,6 +1679,11 @@ export type LibUndoResult_Deserialize = {
 /**  Response of `lib_undo`/`lib_redo`; `op` is `None` when there was nothing to do. */
 export type LibUndoResult_Serialize = {
 	op: string | null,
+};
+
+/**  Response of `lib_set_rating|flag|label`. */
+export type LibUpdated = {
+	updated: number,
 };
 
 /**  Result of loading the file (REQ-U09-03); `reset_fields` are JSON Pointers. */

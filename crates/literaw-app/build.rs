@@ -52,6 +52,9 @@ fn main() {
         "lib_refresh",
         "lib_undo",
         "lib_redo",
+        "lib_set_rating",
+        "lib_set_flag",
+        "lib_set_label",
         "settings_get",
         "settings_load_report",
         "settings_set",
@@ -77,6 +80,7 @@ fn main() {
         "samples_list",
         "samples_open",
         "app_gpu_selftest",
+        "app_log_frontend",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");

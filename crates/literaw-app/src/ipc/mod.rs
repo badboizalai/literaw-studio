@@ -71,6 +71,9 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::lib::lib_refresh,
         crate::commands::lib::lib_undo,
         crate::commands::lib::lib_redo,
+        crate::commands::lib::lib_set_rating,
+        crate::commands::lib::lib_set_flag,
+        crate::commands::lib::lib_set_label,
         settings::settings_get,
         settings::settings_load_report,
         settings::settings_set,
@@ -95,7 +98,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::onboarding::onboarding_set_state,
         crate::commands::onboarding::samples_list,
         crate::commands::onboarding::samples_open,
-        crate::commands::onboarding::app_gpu_selftest
+        crate::commands::onboarding::app_gpu_selftest,
+        crate::commands::diagnostics::app_log_frontend
     ];
     #[cfg(feature = "debug-commands")]
     {
@@ -147,6 +151,7 @@ pub fn events() -> Events {
         crate::library::LibScanProgress,
         crate::library::LibChanged,
         crate::library::LibThumbReady,
+        crate::library::meta_ops::LibSidecarError,
         jobs::JobProgress,
         jobs::JobDone,
         jobs::JobFailed,

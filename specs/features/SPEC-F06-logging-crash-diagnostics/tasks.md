@@ -97,7 +97,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-ui
 - **Test trước:** TC-UNIT-LOG-006
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #490)
 
 ## T-F06-10 — DiagnosticsBundle (preview, create job, giới hạn, PII scan cuối)
 - **Refs:** REQ-F06-13, REQ-F06-14, AC-F06-09, `contracts/diagnostics-manifest.schema.json`
