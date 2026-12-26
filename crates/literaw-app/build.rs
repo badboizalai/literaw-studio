@@ -70,6 +70,8 @@ fn main() {
         "preset_delete",
         "preset_save",
         "preset_export",
+        "preset_import_pack",
+        "preset_uninstall_pack",
         "onboarding_get_state",
         "onboarding_set_state",
         "samples_list",

@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 blake3 = "1"
+ed25519-dalek = "=3.0.0"
 icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 literaw-core = { workspace = true }
 literaw-io = { workspace = true }
@@ -19,6 +20,7 @@ sha2 = "0.11"
 specta = { workspace = true }
 thiserror = { workspace = true }
 trash = "5"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [[bench]]
 name = "resolve"
