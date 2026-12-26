@@ -25,7 +25,7 @@ date:
 | AC-M01-12 | 15 | TC-INT-MASK-004 | … | … |
 | AC-M01-13 | 17, 18 | TC-UNIT-MASK-012, TC-INT-MASK-005 | TC-UNIT-MASK-012 ✅ (10 test xanh, T-M01-02); TC-INT-MASK-005 … | `cargo test -p literaw-core --test stroke_codec`; fuzz `stroke_decode` 600 s, 221 612 753 lần chạy, 0 panic |
 | AC-M01-14 | 19 | TC-INT-MASK-006 | … | … |
-| AC-M01-15 | 20 | TC-INT-MASK-007, TC-GOLD-MASK-007 | … | … |
+| AC-M01-15 | 20 | TC-INT-MASK-007, TC-GOLD-MASK-007 | Một phần (T-M01-08). TC-INT-MASK-007 đạt trên Vulkan/llvmpipe với 200 cấu hình seed cố định, sai số α tuyệt đối lớn nhất 0,000045 (giới hạn 1/1024), cả 200 cặp kết quả giống từng bit. Ba kiểm tra layout Naga đạt. dGPU, iGPU, WARP và TC-GOLD-MASK-007 chưa đo. | `LITERAW_REQUIRE_GPU=1 WGPU_BACKEND=vulkan WGPU_ADAPTER_NAME=llvmpipe cargo test -p literaw-gpu --test mask_layout --test mask_parity -- --nocapture` |
 | AC-M01-16 | 21 | TC-INT-MASK-008, TC-E2E-MASK-001 | … | … |
 | AC-M01-17 | 23, 08 | TC-E2E-MASK-002, TC-PERF-MASK-001 | … | … |
 
@@ -40,7 +40,7 @@ date:
 | Export N14 / tile 1024² | ≤ 8 ms | … | … | … |
 | Gộp nét 2 000 nét | ≤ 300 ms | … | … | … |
 | VRAM mask (32 mask) | ≤ 128 MB | … | … | … |
-| GPU vs CPU |Δα| | ≤ 1/1024 | … | dGPU/iGPU/WARP | … |
+| Sai số α tuyệt đối GPU so với CPU | ≤ 1/1024 | 0,000045 (200 cấu hình) | Vulkan/llvmpipe | Đạt trên cấu hình đã đo |
 | Preview vs export α p99 | ≤ 2/255 | … | … | … |
 
 ## 3. Golden/Ảnh
