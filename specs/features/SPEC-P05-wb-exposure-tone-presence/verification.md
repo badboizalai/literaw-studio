@@ -11,7 +11,7 @@ date: 2026-12-19
 |---|---|---|---|---|
 | AC-P05-01 | REQ-P05-02, -03 | TC-UNIT-COLOR-001, -002, -003 | Đạt | `cargo test -p literaw-core --test wb_resolve` 7/7 — camera ảo 5500/0 identity ± 1e-4; m_B/m_R giảm đơn điệu 2000–50000 K; proptest round-trip ≤ 20 K, ≤ 1 tint (bỏ tổ hợp màu không thực, multiplier chạm trần 100) |
 | AC-P05-02 | REQ-P05-04, -23 | TC-UNIT-WB-001 | Một phần | `cargo test -p literaw-core --test wb_resolve` 7/7 — as-shot chuẩn hóa G = 1 (bit), (temp, tint) làm tròn tái tạo m ≤ 0,5 %, hỏng/thiếu → D65 + warn; `dev_wb_info` chờ T-P05-21 |
-| AC-P05-03 | REQ-P05-05 | TC-GOLD-TONE-001 | Chưa chạy | |
+| AC-P05-03 | REQ-P05-05 | TC-GOLD-TONE-001 | Một phần | `cargo test -p literaw-core --test awb` 4/4 (T-P05-20) — SYN-WB 36 ca (12 illuminant × 3 Duv): sai số góc median 0,09° (≤ 3°), max 0,104° (≤ 8°), da 40% lệch ≤ 2°, bit-identical 2 lần, `AutoWbCache` LRU + `wb::resolve`, loại clip/tối/chroma top 5%/da + kẹp biên slider; AWB-REAL (M) chờ bộ ảnh S5 |
 | AC-P05-04 | REQ-P05-06, -07 | TC-INT-TONE-001 | Chưa chạy | |
 | AC-P05-05 | REQ-P05-08 | TC-UNIT-COLOR-013 | Đạt | `cargo test -p literaw-core --test exposure` (T-P05-06) — +1/−1/+5 EV = ×2/×0,5/×32 sai số < 0,5 % sau làm tròn f16; base_ev cộng đủ 4 nguồn; fused = N06→N07 cùng bit; ev = 0 ⇒ N07 bỏ qua (key đầu vào) |
 | AC-P05-06 | REQ-P05-09 | TC-UNIT-TONE-001, TC-GOLD-TONE-002 | Một phần | `off`/`clip` (T-P05-07): `cargo test -p literaw-core --test highlight_clip` — A ≠ 0 ⇒ min(x, L_min), A = 0 bit-identical, dải xám HDR qua N04 C Oklab ≤ 0,01 (off > 0,05); `cargo test -p literaw-gpu --test hl_clip` — `hl_apply.wgsl` khớp công thức; `opposed` chờ T-P05-08/-09 |
@@ -23,7 +23,7 @@ date: 2026-12-19
 | AC-P05-12 | REQ-P05-18 | TC-UNIT-TONE-003 | Một phần | CPU (T-P05-03): `cargo test -p literaw-color drt` 5/5 — round-trip 33³ hai chiều < 1e-5, F(grey) = grey ± 1e-6, ramp xám 2⁻¹⁶…2⁸ đơn điệu ∈ [0,1), bảng §7.1 ± 1 LSB, không NaN/Inf; GPU (T-P05-04): `cargo test -p literaw-gpu --test drt_parity` 4/4 — forward max \|Δ\| 2,4e-7 (≤ 4e-6 software), đầu vào âm/0/2¹⁶ không NaN/Inf; inverse chỉ sai tương đối 1,5e-4 (f32 tại y → y_max, ngưỡng 2e-4, inverse chưa có node dùng) |
 | AC-P05-13 | REQ-P05-19 | TC-INT-TONE-003 (M) | Chưa chạy | |
 | AC-P05-14 | REQ-P05-20, -21 | TC-INT-PIPE-003, -019, TC-INT-TONE-004 | Một phần | N08 CPU (T-P05-11, PR #463): `tc_int_pipe_019_tone_node_contract_and_safety` — identity passthrough cùng Arc, stress NaN/±Inf/âm/0/2¹⁶ cho 0 NaN/Inf, Auto = Guided mọi Quality, 1 vs 4 luồng rayon bit-identical; parity GPU + chuỗi đầy đủ chờ T-P05-12/-18/-25 |
-| AC-P05-15 | §5 | TC-PERF-TONE-001, -002, -003 | Chưa chạy | |
+| AC-P05-15 | §5 | TC-PERF-TONE-001, -002, -003 | Một phần | `cargo test --release -p literaw-core --test awb` (T-P05-20): TC-PERF-TONE-003 Auto WB L3 24MP (750×500) ≤ 20 ms (CPU compute; GPU readback + benchmark Tier A/B/C chờ T-P05-24) |
 | AC-P05-16 | REQ-P05-22 | TC-UNIT-TONE-004 | Một phần | `cargo test -p literaw-core --test wb_resolve` 7/7 — `lerp_temp_mired`; các tham số số khác chờ preset engine |
 | (contract) | uniform layout | TC-UNIT-TONE-005 | Đạt | `cargo test -p literaw-core` (size_of 128/64/112/160/32 + naga reflect + `is_identity`) |
 
@@ -44,7 +44,7 @@ date: 2026-12-19
 
 ## 3. Golden/Ảnh
 - T-P05-02 (testkit, chưa phải kết quả gate): `cargo test -p golden-gen -p literaw-testkit` — SYN-WB/HL/EDGE/EXP/SKIN sinh lại cùng seed ⇒ sha256 giống; angular(e, e) = 0; halo(bước lý tưởng) = 0; halo(overshoot 5 L\*) = 5 ± 0,1; texture energy tỉ lệ biên độ². Bảng phổ CIE F2/F11/S0–S2 nhập tay, mới kiểm qua điểm trắng (± 0,002) — cần đối chiếu nguồn CIE trước khi đóng băng golden. Vòng tròn r = 0,1·LE: phía trong không tới d = 0,10·LE nên plateau lấy 1/3 xa nhất (lệch plan §4.4)
-- SYN-WB angular median/max ___ · AWB-REAL (báo cáo) ___
+- SYN-WB angular median/max: 0,09° / 0,104° (T-P05-20, sau sửa bug hàng xám 18–23 không tới được trong `tools/golden-gen/src/syn_wb.rs`) · AWB-REAL (báo cáo) ___
 - SYN-HL hue median (opposed) ___ · viền magenta ___
 - SYN-EDGE halo (guided L0/L2, llf L0/L2) ___ · llf CPU proxy (T-P05-13): ≤ 3 L\* ✓
 - Skin: vib +50 ΔC/C ___ · skin_protect energy ratio ___ · ΔH/ΔC G2 ___
