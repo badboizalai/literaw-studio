@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use literaw_core::compare::{BeforeJob, SourceFrame};
 use literaw_core::geom::GeomMap;
-use literaw_core::graph::{ExecError, Quality, RenderRequest, Roi};
+use literaw_core::graph::{ExecError, Quality, RenderRequest, RequestKind, Roi};
 use literaw_core::optics::ExifLensQuery;
 use literaw_core::optics::resolve::ImageLens;
 use literaw_core::params::{ChangeSource, DevelopParams, ParamChange, ParamStore, SourceKind};
@@ -415,6 +415,7 @@ fn submit_latest(session: &EditSession, roi: Roi, level: u8, quality: Quality) {
     loop {
         let rev = session.version();
         session.scheduler().submit(RenderRequest {
+            kind: RequestKind::Render,
             session_id: session.id().to_owned(),
             rev,
             roi,

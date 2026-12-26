@@ -1,0 +1,18 @@
+[package]
+name = "cc-synth"
+description = "Sinh bộ ColorChecker tổng hợp SYN-CC (camera ảo Luther/phi-Luther + phổ CIE + Bayer mosaic) cho SPEC-P04."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+blake3 = "1"
+literaw-color = { workspace = true }
+literaw-testkit = { path = "../../crates/literaw-testkit" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

@@ -20,7 +20,7 @@ date: 2026-12-19
 | AC-P04-09 | REQ-P04-15 | TC-INT-PIPE-018, TC-GOLD-COLOR-005 | Chưa chạy | |
 | AC-P04-10 | REQ-P04-16 | TC-UNIT-COLOR-010, -011, -022 | -010, -011 (MT-0), -012, -022 (Oklab + MT-1 L* 49.5 ± 1.5, MT-1cam, stats self-test) đạt (`cargo test -p literaw-color`, T-P04-05/06) | PR #46 (T-P04-05); `crates/literaw-color/src/measure.rs` (T-P04-06) |
 | AC-P04-11 | REQ-P04-17, -19 | TC-INT-COLOR-001, TC-INT-PIPE-003, TC-UNIT-COLOR-012, TC-INT-PIPE-019 | Một phần. T-P04-10: N18 GPU vs CPU, 14 200 px (17³ ở 2 mức sáng, ramp xám, stress), adapter `llvmpipe`, ΔE00 trên màu đích đã giải mã: 4 đích giải tích max ≤ 0.0002, LUT ICC mean 0.010 / max 0.075; 0 NaN/Inf. T-P04-07: N05+N06 GPU vs CPU trên G1-RAMP tổng hợp (17³, ramp xám, stress âm/2¹⁶/laser; 9 300 px, 3 bộ tham số), adapter `llvmpipe`: MT-1 mean ≤ 0.0074, p95 ≤ 0.0142, max ≤ 0.0381; 0 NaN/Inf ở CPU và GPU. Nhánh `HAS_DCP` (T-P04-12; 10 bộ tham số DCP, cùng 9 300 px, `llvmpipe`): mean ≤ 0.0068, p95 ≤ 0.0137, max ≤ 0.0465. Chưa có: G2/G6 (chưa có trong repo), adapter dgpu, TC-INT-PIPE-003 | `crates/literaw-gpu/tests/color_base.rs`, `crates/literaw-core/tests/color_base.rs`; PR #317; `crates/literaw-gpu/tests/output.rs` |
-| AC-P04-12 | REQ-P04-18 | TC-GOLD-COLOR-001, -002 | Chưa chạy (002 chờ IMP-COL-006) | |
+| AC-P04-12 | REQ-P04-18 | TC-GOLD-COLOR-001, -002 | Một phần: TC-GOLD-COLOR-001 đạt (`cargo test -p literaw-testkit --test colorchecker`, T-P04-17): SYN-CC (D65 & StdA, CM & FM, chuỗi N04 HQ → WB ô 20–23 → N05+N06 → MT-0) Luther ΔE00 max `0.0040` (≤ 0.5), phi-Luther Gauss mean `0.412–0.571` (≤ 3.0); TC-GOLD-COLOR-002 chạy `report_only` (chờ CC-RAW + `vn_neutral` v1, IMP-COL-006) | `tools/cc-synth/`, `testdata/color/syn-cc/`, `crates/literaw-testkit/tests/colorchecker.rs` |
 | AC-P04-13 | REQ-P04-20 | TC-PERF-COLOR-002 | Chưa chạy | |
 | AC-P04-14 | §5 | TC-PERF-COLOR-001, -003 | Chưa chạy | |
 | AC-P04-15 | REQ-P04-21 | TC-UNIT-COLOR-023 | Đạt (`cargo test -p literaw-color --test icc`, đọc bằng lcms2 + moxcms) | PR #281; `crates/literaw-color/src/icc.rs` |
@@ -44,8 +44,8 @@ date: 2026-12-19
   - **LUT profile (`mAB `/`mBA `):** Đọc và biến đổi 2 chiều tốt trên profile màn hình LUT v4 tổng hợp 17³ (`A2B1 = mAB `, `B2A1 = mBA `, `lcms2.is_clut = true`), dùng `features = ["options"]`, `prefer_fixed_point: false`, `InterpolationMethod::Tetrahedral`, `BarycentricWeightScale::High`.
   - **Độ chính xác ΔE2000 vs `lcms2` (lưới 17³ = 4 913 điểm, f32, RelativeColorimetric, BPC tắt):** Matrix/TRC (sRGB v4/v2.4, Display P3, AdobeRGB-compat, Rec.2020 γ2.4, cả 2 chiều) mean `0.0026–0.0032`, p95 `≤ 0.0080`, max `≤ 0.0569`; LUT monitor `mBA`/`mAB` mean `0.0022–0.0025`, p95 `≤ 0.0065`, max `≤ 0.0579` — tất cả đạt ngưỡng REQ-P04-13 / AC-P04-06 (`mean ≤ 0.1`, `max ≤ 0.5`). Thời gian bake LUT f32 CPU (release): 33³ `0.84–1.89 ms` (ngân sách `≤ 30 ms`), 65³ `3.10–4.15 ms` (ngân sách `≤ 150 ms`).
   - **Quyết định Q-P04-05:** **Đạt — giữ phương án mặc định ship `moxcms 0.9.3`** cho T-P04-09 (bật feature `options`, `Tetrahedral` + `BarycentricWeightScale::High`, xuất ICC v4.4; không cần fallback `lcms2` runtime hay `tools/icc-gen` trừ khi cần xuất ICC v2 cũ).
-- ColorChecker SYN-CC: Luther max ___ · phi-Luther mean ___
-- ColorChecker CC-RAW (`vn_neutral` v1 / `camera_matrix` báo cáo): bảng body × illuminant ___; ô da 1–2 (hue Lab, C*) ___
+- ColorChecker SYN-CC: Luther max `0.0040` (≤ 0.5) · phi-Luther mean `0.5705` (≤ 3.0) — D65 & StdA, CM & FM (`tools/cc-synth`, T-P04-17)
+- ColorChecker CC-RAW (`vn_neutral` v1 / `camera_matrix` báo cáo): khung `report_only` sẵn sàng (`TC-GOLD-COLOR-002`); ô da 1–2 trên SYN-CC: hue Lab `42.8°–46.7°`, C* `24.0–33.3`; chờ ảnh CC-RAW + `vn_neutral` v1 (`IMP-COL-006`)
 - WebView2 color management (Q-P04-07, colorimeter): ___
 - Golden mới + người duyệt (Imaging): ___
 - [ ] **V-01 (CHG-011, người thực hiện — đang chờ):** Imaging duyệt trên ảnh thật: màu bão hòa sau gamut compression không sáng gắt

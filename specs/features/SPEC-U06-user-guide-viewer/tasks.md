@@ -63,8 +63,8 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Routing:** model=sonnet · effort=high · agent=implementer-ui
 - **Test trước:** TC-UNIT-GUIDE-003, TC-UNIT-GUIDE-005, TC-UNIT-GUIDE-010
 - **DoD:**
-  - [ ] DoD chung; test của F05/U05 (`controller.test.ts`, `tier3.test.ts`) và U01 vẫn xanh, không sửa
-- **Trạng thái:** Todo
+  - [x] DoD chung; test của F05/U05 (`controller.test.ts`, `tier3.test.ts`) và U01 vẫn xanh, không sửa
+- **Trạng thái:** Done (PR #459)
 
 ## T-U06-06 — `GuideSearch.svelte` combobox (bàn phím, aria-live, kết quả + trích)
 - **Refs:** REQ-U06-08, REQ-U06-09, AC-U06-06
@@ -97,7 +97,7 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Test trước:** TC-UNIT-GUIDE-006
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #472)
 
 ## T-U06-09 — Công thức: schema, lint `GUIDE-RECIPE`, thẻ + "Áp dụng" + Hoàn tác
 - **Refs:** REQ-U06-15, REQ-U06-16, REQ-U06-17, AC-U06-10
@@ -140,8 +140,8 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Routing:** model=haiku · effort=medium · agent=i18n-translator + model=human · effort=medium · agent=reviewer
 - **Test trước:** TC-UNIT-GUIDE-008 (parity cho các tệp này)
 - **DoD:**
-  - [ ] `guide:lint` không còn cảnh báo `GUIDE-PARITY` ở 6 tệp
-- **Trạng thái:** Todo
+  - [x] `guide:lint` không còn cảnh báo `GUIDE-PARITY` ở 6 tệp
+- **Trạng thái:** Done (PR #455)
 
 ## T-U06-15 — Bản en đợt 2: tệp 07, 08, 10, 11, 12
 - **Refs:** REQ-U06-21, REQ-U05-10, AC-U06-12

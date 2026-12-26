@@ -11,23 +11,23 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-U07-01 | REQ-U07-01, -03, -13 | TC-E2E-020, TC-UNIT-ONB-001 | Chưa chạy | |
-| AC-U07-02 | REQ-U07-02 | TC-E2E-ONB-001 | Chưa chạy | |
+| AC-U07-01 | REQ-U07-01, -03, -13 | TC-E2E-020, TC-UNIT-ONB-001 | Đạt (unit) | TC-UNIT-ONB-001 (`boot.test.ts`, `wizard.test.ts`): nạp lười khi `setupVersion==null`, 4 lần Enter hoàn tất, ghi `settings_set` trước `onboarding_set_state`, phát `onboarding_finished`. |
+| AC-U07-02 | REQ-U07-02 | TC-E2E-ONB-001 | Một phần (unit) | `boot.test.ts` (TC-UNIT-ONB-001): `app://open-paths` thu wizard về `QuickSetupBanner`, giữ `setupVersion=null`, bấm thanh mời mở lại wizard. |
 | AC-U07-03 | REQ-U07-04 | TC-PERF-ONB-001, TC-E2E-ONB-002 | Chưa chạy | |
-| AC-U07-04 | REQ-U07-05 | TC-UNIT-ONB-002, TC-E2E-020 | Chưa chạy | |
-| AC-U07-05 | REQ-U07-06, -07 | TC-UNIT-ONB-003, TC-E2E-ONB-003 | Chưa chạy | |
+| AC-U07-04 | REQ-U07-05 | TC-UNIT-ONB-002, TC-E2E-020 | Đạt (unit) | TC-UNIT-ONB-002 (`wizard.test.ts`): nút Bỏ qua / `Esc` mở `DialogHost` xác nhận, ≤ 2 lần bấm, giữ bước đã xác nhận và áp mặc định cho bước còn lại (`skipped=true`). |
+| AC-U07-05 | REQ-U07-06, -07 | TC-UNIT-ONB-003, TC-E2E-ONB-003 | Đạt (unit) | TC-UNIT-ONB-003 (`wizard.test.ts`): mặc định vi trên OS en kèm nhãn gợi ý English, đổi ngôn ngữ tại chỗ không reload. |
 | AC-U07-06 | REQ-U07-08 | TC-UNIT-ONB-004 | Đạt | TC-UNIT-ONB-004: chọn tối đa 3 thể loại, hợp nhất luân phiên tối đa 6 hồ sơ và đối chiếu hợp đồng. |
 | AC-U07-07 | REQ-U07-09, -11 | TC-UNIT-ONB-005, TC-INT-ONB-001 | Một phần (chờ máy thật Tier B Windows) | TC-UNIT-ONB-005: phân loại GPU và runtime AI bằng dữ liệu mô phỏng. TC-INT-ONB-001: `cargo test -p literaw-gpu --test selftest` (5/5 pass; `llvmpipe` Vulkan Tier C 73–112 ms) và `cargo test -p literaw-app --lib selftest_tests` (4/4 pass, gồm vòng IPC `app_gpu_selftest`). |
-| AC-U07-08 | REQ-U07-10 | TC-UNIT-ONB-006, TC-E2E-012 | Chưa chạy | |
+| AC-U07-08 | REQ-U07-10 | TC-UNIT-ONB-006, TC-E2E-012 | Đạt (unit) | TC-UNIT-ONB-006 (`wizard.test.ts`): quá hạn 5 s bỏ kết quả muộn + log `warn`, `E_GPU_DEVICE_LOST` không crash, safe mode không gọi `app_gpu_selftest`, nút Tiếp không bị chặn. |
 | AC-U07-09 | REQ-U07-12 | TC-UNIT-ONB-007 | Đạt (unit) | TC-UNIT-ONB-007: gợi ý chế độ, lưu và khôi phục trình độ, thử lại khi lưu lỗi. |
 | AC-U07-10 | REQ-U07-14 | TC-E2E-ONB-004 | Chưa chạy | |
 | AC-U07-11 | REQ-U07-15, -16, -24 | TC-E2E-020, TC-E2E-ONB-005, TC-UNIT-ONB-008 | Chưa chạy | |
 | AC-U07-12 | REQ-U07-17 | TC-UNIT-ONB-008, TC-E2E-016 | Chưa chạy | |
 | AC-U07-13 | REQ-U07-18 | TC-E2E-ONB-006, TC-E2E-014 | Chưa chạy | |
-| AC-U07-14 | REQ-U07-19, -20 | TC-UNIT-ONB-009 | Chưa chạy | |
-| AC-U07-15 | REQ-U07-21, -22 | TC-E2E-ONB-007, TC-E2E-021, TC-UNIT-ONB-010 | Chưa chạy | |
+| AC-U07-14 | REQ-U07-19, -20 | TC-UNIT-ONB-009 | Một phần (unit; kích hoạt thật ở T-U07-08) | TC-UNIT-ONB-009 (`coach.test.ts`): đồng hồ giả, giãn cách 120 s, hàng chờ 1, chờ khi kéo/tour/dialog, "Đã hiểu" và "Tắt gợi ý", component không modal đóng bằng `Esc`, axe-core 0 lỗi. |
+| AC-U07-15 | REQ-U07-21, -22 | TC-E2E-ONB-007, TC-E2E-021, TC-UNIT-ONB-010 | Đạt (unit) | TC-UNIT-ONB-010 (`wizard.test.ts`): axe-core 0 lỗi serious/critical, bẫy focus modal, ẩn nút tour khi `samples_list` rỗng; `i18n-check` 0 lỗi, `eslint` sạch. |
 | AC-U07-16 | REQ-U07-23 | TC-E2E-016, TC-E2E-ONB-008 | Chưa chạy | |
-| AC-U07-17 | REQ-U07-24, -25 | TC-UNIT-ONB-011, TC-PERF-ONB-002 | Một phần (PERF chưa chạy) | `cargo test -p literaw-app --test onboarding`: TC-UNIT-ONB-011 pass |
+| AC-U07-17 | REQ-U07-24, -25 | TC-UNIT-ONB-011, TC-PERF-ONB-002 | Một phần (PERF chưa chạy) | `cargo test -p literaw-app --test onboarding`: TC-UNIT-ONB-011 pass; `vite build` tách riêng chunk `SetupWizard` (16.10 kB / 5.74 kB gzip) và `QuickSetupBanner` (0.77 kB / 0.42 kB gzip), bundle chính không chứa mã wizard. |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-ONB-001…011, TC-INT-ONB-001, TC-E2E-ONB-001…008, TC-PERF-ONB-001…002; cập nhật mô tả TC-E2E-020 ("tour 6 bước", DEC-103).
 

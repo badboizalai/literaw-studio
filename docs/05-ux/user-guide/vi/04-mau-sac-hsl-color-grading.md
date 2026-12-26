@@ -6,6 +6,9 @@ keywords: [hsl, đường cong, color grading, tone, màu da, point color, chỉ
 # Màu sắc: Đường cong, HSL, Color grading
 
 ## Đường cong {#duong-cong}
+
+[[try:edit.curve.point]]
+
 1. Mở bảng **Đường cong**. Đường chéo là ảnh gốc.
 2. Bấm vào đường để thêm điểm; kéo lên = sáng hơn, kéo xuống = tối hơn. Nhấp đúp điểm để xóa.
 3. **Chữ S nhẹ**: kéo điểm phần sáng lên 3–5, phần tối xuống 3–5 để thêm tương phản.

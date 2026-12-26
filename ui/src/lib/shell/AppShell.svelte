@@ -1,15 +1,22 @@
 <script lang="ts">
   import { onDestroy, onMount, type Component } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
+  import { ParamCommitter } from "../develop/params/commit";
+  import { DevelopParamStore } from "../develop/params/paramStore.svelte";
+  import { registerDevelopPanels } from "../develop/panels/register";
+  import type { TrySession } from "../guide/tryResolver";
   import ExportDialog from "../export/ExportDialog.svelte";
+  import GuideDrawer from "../guide/GuideDrawer.svelte";
   import { helpController } from "../help/help.action";
   import { bindShortcutRegistry } from "../help/HelpTipBody.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
   import { commands, type PanelsSettings_Serialize } from "../ipc/bindings";
   import { unwrap } from "../ipc/client";
+  import { bootOnboarding, type BannerProps, type OnboardingController, type OnboardingMode, type WizardProps } from "../onboarding";
   import { settings, setSettings } from "../settings/store.svelte";
   import FilmstripSlot from "./FilmstripSlot.svelte";
   import SidePanel from "./SidePanel.svelte";
+  import DialogHost from "./hosts/DialogHost.svelte";
   import ShortcutSheet from "./hosts/ShortcutSheet.svelte";
   import ToastHost from "./hosts/ToastHost.svelte";
   import { watchOpenPaths } from "./openPaths";
@@ -17,9 +24,38 @@
   import { createShortcutRegistry, DEFAULT_SHORTCUTS, isTextInput, type ShortcutAction } from "./registry/shortcuts";
   import TopBar from "./TopBar.svelte";
 
-  let { panelRegistry = createPanelRegistry() }: { panelRegistry?: PanelRegistry } = $props();
+  let { panelRegistry }: { panelRegistry?: PanelRegistry } = $props();
+  const developRegistry = createPanelRegistry();
+  registerDevelopPanels(developRegistry);
+  const guidePanels = $derived(panelRegistry ?? developRegistry);
+  let develop = $state.raw<{ store: DevelopParamStore; catalog: TrySession["catalog"]; committer: ParamCommitter }>();
+
+  $effect(() => {
+    const store = develop?.store;
+    if (!store) return;
+    let cancelled = false;
+    let disconnect: (() => void) | undefined;
+    void store.connect().then((stop) => {
+      if (cancelled) stop();
+      else disconnect = stop;
+    }).catch(console.warn);
+    return () => {
+      cancelled = true;
+      disconnect?.();
+    };
+  });
+
+  function tryDevelop({ id, catalog }: TrySession) {
+    if (develop?.store.sessionId !== id) {
+      const store = new DevelopParamStore(id, catalog);
+      develop = { store, catalog, committer: new ParamCommitter(store) };
+    }
+    if (panels.right_collapsed) setPanels({ right_collapsed: false });
+    select("edit");
+  }
 
   let shell: HTMLDivElement;
+  let guideSpace = $state(0);
 
   const MODULES: readonly ModuleId[] = ["library", "edit", "retouch", "effects", "export"];
   // REQ-U01-03: a module mounts on first visit and then stays in the DOM.
@@ -30,7 +66,36 @@
     active = module;
   }
 
-  onMount(() => watchOpenPaths(select));
+  // Lazy onboarding (REQ-U07-01, -02, -25): wizard/banner chunks load only when needed.
+  let onboarding: OnboardingController | undefined;
+  let obMode = $state<OnboardingMode>("idle");
+  let ObWizard = $state.raw<Component<WizardProps> | null>(null);
+  let ObBanner = $state.raw<Component<BannerProps> | null>(null);
+  let obState = $state.raw<OnboardingController["state"]>(null);
+  function syncOnboarding() {
+    if (!onboarding) return;
+    obMode = onboarding.mode;
+    ObWizard = onboarding.Wizard;
+    ObBanner = onboarding.Banner;
+    obState = onboarding.state;
+  }
+
+  onMount(() => {
+    onboarding = bootOnboarding({ onChange: syncOnboarding });
+    const stop = watchOpenPaths((target) => {
+      select(target);
+      void onboarding?.onOpenPaths();
+    });
+    const sides = [...shell.querySelectorAll<HTMLElement>('aside[data-region="left"], aside[data-region="right"]')];
+    const measure = () => {
+      guideSpace = shell.clientWidth - sides.reduce((total, panel) => total + panel.offsetWidth, 0);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+    observer?.observe(shell);
+    for (const side of sides) observer?.observe(side);
+    return () => { observer?.disconnect(); stop(); };
+  });
 
   // shortcut: exports the open images; use the library selection once it exists (SPEC-U02).
   let exporting = $state.raw<string[] | null>(null);
@@ -134,10 +199,15 @@
     if (event.key !== "F6" || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();
     const regions = [...shell.querySelectorAll<HTMLElement>("[data-region]")];
-    const at = regions.findIndex((r) => r.contains(document.activeElement));
+    const inGuide = document.activeElement?.closest("[data-guide-drawer]");
+    const at = regions.findIndex((r) => r.contains(document.activeElement) || (inGuide && r.dataset.region === "right"));
     const step = event.shiftKey ? -1 : 1;
     const next = at < 0 ? (event.shiftKey ? -1 : 0) : at + step;
-    regions.at(next % regions.length)?.focus();
+    const region = regions.at(next % regions.length);
+    const destination = region?.closest("[inert]")
+      ? shell.querySelector<HTMLElement>("[data-guide-drawer]")
+      : region;
+    destination?.focus();
   }
 </script>
 
@@ -175,17 +245,22 @@
       ></div>
     {/each}
   </main>
-  <SidePanel
-    side="right"
-    registry={panelRegistry}
-    module={active}
-    {level}
-    label={t("common.shell.region.right")}
-    collapsed={panels.right_collapsed}
-    width={panels.right_width}
-    ontoggle={() => setPanels({ right_collapsed: !panels.right_collapsed })}
-    onresize={(width) => setPanels({ right_width: width })}
-  />
+  <div class="right">
+    <GuideDrawer module={active} space={guideSpace} registry={guidePanels} {level} ontry={tryDevelop}>
+      <SidePanel
+        side="right"
+        registry={panelRegistry ?? (develop ? guidePanels : undefined)}
+        panelProps={develop}
+        module={active}
+        {level}
+        label={t("common.shell.region.right")}
+        collapsed={panels.right_collapsed}
+        width={panels.right_width}
+        ontoggle={() => setPanels({ right_collapsed: !panels.right_collapsed })}
+        onresize={(width) => setPanels({ right_width: width })}
+      />
+    </GuideDrawer>
+  </div>
   <FilmstripSlot
     label={t("common.shell.region.filmstrip")}
     collapsed={panels.filmstrip_collapsed}
@@ -194,6 +269,19 @@
   <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}></footer>
 </div>
 <ToastHost />
+<DialogHost />
+{#if obMode === "banner" && ObBanner}
+  <ObBanner onopen={() => void onboarding?.openWizard()} ondismiss={() => onboarding?.dismissBanner()} />
+{/if}
+{#if obMode === "wizard" && ObWizard && obState}
+  <ObWizard
+    initial={obState}
+    onfinish={(next) => {
+      onboarding?.finish(next);
+      select("library");
+    }}
+  />
+{/if}
 {#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
 {#if exporting}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
@@ -235,6 +323,7 @@
     grid-area: top;
     border-bottom: 1px solid var(--border);
   }
+  .right { grid-area: right; min-height: 0; }
   :global(aside[data-region="left"]) {
     grid-area: left;
     border-right: 1px solid var(--border);
@@ -245,7 +334,6 @@
     background: var(--bg-canvas-dark);
   }
   :global(aside[data-region="right"]) {
-    grid-area: right;
     border-left: 1px solid var(--border);
   }
   :global(nav[data-region="filmstrip"]) {

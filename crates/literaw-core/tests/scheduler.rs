@@ -8,13 +8,14 @@ use std::time::{Duration, Instant};
 use literaw_core::graph::{
     AdapterClass, CacheBudget, CacheEntry, CpuExecutor, ExecError, ExecRequest, MemoryNodeCache,
     MockNode, NodeCache, NodeExec, NodeId, NodeInput, PipelineGraph, Purpose, Quality, RenderCtx,
-    RenderRequest, RenderScheduler, Roi, default_registry, mock_executors,
+    RenderRequest, RenderScheduler, RequestKind, Roi, default_registry, mock_executors,
 };
 use literaw_core::params::{DevelopParams, SourceKind};
 use std::sync::Arc;
 
 fn req(rev: u32, roi: Roi, level: u8, quality: Quality) -> RenderRequest {
     RenderRequest {
+        kind: RequestKind::Render,
         session_id: "s".into(),
         rev,
         roi,

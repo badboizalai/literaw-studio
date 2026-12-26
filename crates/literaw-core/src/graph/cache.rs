@@ -5,6 +5,9 @@ use std::any::Any;
 use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Instant;
+
+use tracing::{debug_span, field};
 
 use crate::graph::registry::{NodeDesc, NodeId};
 pub use crate::nodes::demosaic::Quality;
@@ -129,6 +132,68 @@ pub fn run_cached<E>(
     let bytes = infer()?;
     port.put(key, &bytes);
     Ok(bytes)
+}
+
+/// Runs an analysis node (`A01`–`A05`) against `port`, emitting a `node` span with
+/// `{id, level, cache = hit|miss, ms}` and optional `model` for A02/A03 (REQ-P02-32).
+///
+/// # Errors
+/// Propagates the error of `infer`; nothing is stored in that case.
+pub fn run_analysis_cached<E>(
+    node: NodeId,
+    level: u8,
+    model: Option<&str>,
+    port: &dyn AiCachePort,
+    key: CacheKey,
+    infer: impl FnOnce() -> Result<Vec<u8>, E>,
+) -> Result<Vec<u8>, E> {
+    let cached = port.get(&key);
+    let span = debug_span!(
+        "node",
+        id = node.0,
+        level,
+        cache = if cached.is_some() { "hit" } else { "miss" },
+        ms = field::Empty,
+        model = field::Empty
+    );
+    if let Some(m) = model {
+        span.record("model", m);
+    }
+    let _entered = span.enter();
+    let start = Instant::now();
+    let result = if let Some(bytes) = cached {
+        Ok(bytes)
+    } else {
+        let bytes = infer()?;
+        port.put(key, &bytes);
+        Ok(bytes)
+    };
+    span.record("ms", start.elapsed().as_secs_f64() * 1e3);
+    result
+}
+
+/// Result of resolving an `A04` mask input for `N14`/`N15` without blocking the frame
+/// (REQ-P02-30).
+#[derive(Debug, Clone)]
+pub struct MaskResolution {
+    pub entry: Arc<CacheEntry>,
+    /// `true` when background analysis is still running and an all-zero mask was substituted.
+    pub analyzing: bool,
+}
+
+/// All-zero mask entry for `A04` covering `roi` at `level` (REQ-P02-30).
+#[must_use]
+pub fn empty_mask_entry(roi: Roi, level: u8, session: impl Into<String>) -> CacheEntry {
+    let pixels = roi.w as usize * roi.h as usize;
+    let data: Arc<[f32]> = vec![0.0f32; pixels].into();
+    let bytes = size_of_val(&*data) as u64;
+    CacheEntry::new(
+        CachePayload::Cpu(data),
+        bytes,
+        NodeId("A04"),
+        level,
+        session.into(),
+    )
 }
 
 /// Context that affects every pixel node (REQ-P02-12).
@@ -281,6 +346,9 @@ pub trait NodeCache: Send + Sync {
     /// Evicts until each pool holds at most half of its own budget, after a failed allocation
     /// (REQ-P02-17).
     fn relieve(&self);
+    /// Reduces the GPU cache budget by `ai_bytes` currently held by M02 AI models and evicts
+    /// excess GPU entries so node cache + AI VRAM never stack (REQ-P02-29).
+    fn set_ai_vram_reserved(&self, _ai_bytes: u64) {}
     fn stats(&self) -> CacheStats;
     fn clear_session(&self, session: &str);
 }
@@ -309,6 +377,7 @@ struct State {
     slots: HashMap<CacheKey, Slot>,
     tick: u64,
     stats: CacheStats,
+    ai_reserved_gpu_bytes: u64,
 }
 
 impl State {
@@ -360,6 +429,15 @@ impl MemoryNodeCache {
     fn state(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
+
+    /// Effective GPU cache budget after subtracting VRAM reserved by M02 AI models (REQ-P02-29).
+    #[must_use]
+    pub fn effective_gpu_budget(&self) -> u64 {
+        let state = self.state();
+        self.budget
+            .gpu_bytes
+            .saturating_sub(state.ai_reserved_gpu_bytes)
+    }
 }
 
 impl NodeCache for MemoryNodeCache {
@@ -381,16 +459,18 @@ impl NodeCache for MemoryNodeCache {
 
     fn insert(&self, key: CacheKey, entry: CacheEntry) -> Result<Arc<CacheEntry>, CacheError> {
         let gpu = is_gpu(&entry);
+        let entry = Arc::new(entry);
+        let mut state = self.state();
         let budget = if gpu {
-            self.budget.gpu_bytes
+            self.budget
+                .gpu_bytes
+                .saturating_sub(state.ai_reserved_gpu_bytes)
         } else {
             self.budget.cpu_bytes
         };
         if entry.bytes > budget {
             return Err(CacheError::OverBudget);
         }
-        let entry = Arc::new(entry);
-        let mut state = self.state();
         state.remove(&key);
         // Make room first so the new entry is never its own victim.
         state.evict(gpu, budget - entry.bytes);
@@ -412,8 +492,19 @@ impl NodeCache for MemoryNodeCache {
 
     fn relieve(&self) {
         let mut state = self.state();
-        state.evict(true, self.budget.gpu_bytes / 2);
+        let gpu_budget = self
+            .budget
+            .gpu_bytes
+            .saturating_sub(state.ai_reserved_gpu_bytes);
+        state.evict(true, gpu_budget / 2);
         state.evict(false, self.budget.cpu_bytes / 2);
+    }
+
+    fn set_ai_vram_reserved(&self, ai_bytes: u64) {
+        let mut state = self.state();
+        state.ai_reserved_gpu_bytes = ai_bytes;
+        let gpu_budget = self.budget.gpu_bytes.saturating_sub(ai_bytes);
+        state.evict(true, gpu_budget);
     }
 
     fn stats(&self) -> CacheStats {

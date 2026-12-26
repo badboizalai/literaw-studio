@@ -911,9 +911,10 @@ mod tests {
     #[test]
     fn gpu_oom_falls_back_to_cpu() {
         use crate::graph::cache::{AdapterClass, CacheBudget, MemoryNodeCache, Roi as GraphRoi};
-        use crate::graph::scheduler::{RenderRequest, render_degrading};
+        use crate::graph::scheduler::{RenderRequest, RequestKind, render_degrading};
         let node = DemosaicNode::new(source(RGGB, 32, 32));
         let req = RenderRequest {
+            kind: RequestKind::Render,
             session_id: "s".into(),
             rev: 1,
             roi: GraphRoi {
