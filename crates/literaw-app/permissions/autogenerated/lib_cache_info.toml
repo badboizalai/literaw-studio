@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lib-cache-info"
+description = "Enables the lib_cache_info command without any pre-configured scope."
+commands.allow = ["lib_cache_info"]
+
+[[permission]]
+identifier = "deny-lib-cache-info"
+description = "Denies the lib_cache_info command without any pre-configured scope."
+commands.deny = ["lib_cache_info"]

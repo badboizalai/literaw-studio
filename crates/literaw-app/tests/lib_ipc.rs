@@ -225,3 +225,17 @@ fn large_folder_fits_payload_limits() {
     assert!(page.items.len() >= 100);
     assert!(serde_json::to_vec(&page).expect("json").len() <= MAX_COMMAND_PAYLOAD);
 }
+
+// TC-UNIT-LIB-005: Library cache info serializes the IPC fields with the default limit.
+#[test]
+fn cache_info_and_clear_thumb_cache() {
+    let tmp = tempfile::tempdir().expect("tmp");
+    let (library, _sink, _jobs) = setup(tmp.path());
+
+    let info = library.cache_info().expect("initial cache_info");
+    assert_eq!(
+        serde_json::to_value(info).expect("serialize cache info"),
+        serde_json::json!({"bytes": 0.0, "limitBytes": 2_147_483_648.0, "thumbs": 0})
+    );
+    assert_eq!(library.clear_thumb_cache().expect("clear empty"), 0);
+}

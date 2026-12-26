@@ -21,6 +21,7 @@ pub mod nodes {
     pub mod detail;
     pub mod geometry;
     pub mod highlight;
+    pub mod mask;
     pub mod mask_refine;
     pub mod output;
     pub mod tone;
