@@ -39,13 +39,24 @@
 </div>
 
 <style>
+  /* AppShell's header track must grow with the wrapped controls. */
+  :global(.shell:has(> header > .topbar)) {
+    grid-template-rows: minmax(3rem, auto) minmax(0, 1fr) var(--film-h, 6rem) 1.5rem;
+  }
   .topbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 1rem;
-    height: 100%;
+    gap: 0.25rem 1rem;
+    min-height: calc(3rem - 1px);
     padding: 0 0.5rem;
-    white-space: nowrap;
+  }
+  .topbar > :global([role="menubar"]),
+  .topbar > :global([role="tablist"]),
+  .end,
+  .end > :global([role="group"]) {
+    flex-wrap: wrap;
+    min-width: 0;
   }
   .end {
     display: flex;
@@ -58,5 +69,6 @@
     background: none;
     color: var(--text-primary);
     font: inherit;
+    overflow-wrap: anywhere;
   }
 </style>

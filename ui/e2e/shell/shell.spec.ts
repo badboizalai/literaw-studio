@@ -48,6 +48,54 @@ for (const dpi of [1, 1.5, 2]) {
   }
 }
 
+// TC-E2E-SHELL-001
+// TC-E2E-014
+test("top bar fits and stays keyboard reachable at 150% font in vi-XA", async ({ shell }) => {
+  const cdp = await shell.context().newCDPSession(shell);
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: 1366, height: 768, deviceScaleFactor: 1, mobile: false,
+  });
+  await shell.locator('[data-locale="vi"]').click();
+  await shell.locator("html").evaluate((root) => root.style.setProperty("--font-scale", "1.5"));
+  const top = shell.locator('[data-region="top"]');
+  for (const label of await top.locator("button:not([data-locale], [data-settings])").all()) {
+    await label.evaluate((button, text) => { button.textContent = text; }, pseudo(await label.innerText()));
+  }
+  await shell.evaluate(() => document.fonts.ready.then(() => undefined));
+  const { scrollWidth, clientWidth } = await top.evaluate((header) => ({
+    scrollWidth: header.scrollWidth, clientWidth: header.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+
+  await shell.keyboard.press("F6");
+  await expect(shell.locator('[data-region="left"]')).toBeFocused();
+  // Tab toggles the panels. Shift+Tab follows the browser's reverse focus order.
+  const tabStops = [
+    "[data-guide]", "[data-settings]", '[data-locale="zh-CN"]', '[data-locale="en"]', '[data-locale="vi"]', "#tab-library",
+  ];
+  for (const selector of tabStops) {
+    await shell.keyboard.press("Shift+Tab");
+    await expect(top.locator(selector)).toBeFocused();
+  }
+  for (const module of [...modules.slice(1), modules[0]]) {
+    await shell.keyboard.press("ArrowRight");
+    await expect(top.locator(`#tab-${module}`)).toBeFocused();
+  }
+  await shell.keyboard.press("Shift+Tab");
+  await expect(top.locator('[data-menu="file"]')).toBeFocused();
+  for (const menu of ["edit", "view", "help"]) {
+    await shell.keyboard.press("ArrowRight");
+    await expect(top.locator(`[data-menu="${menu}"]`)).toBeFocused();
+  }
+
+  const controls = top.getByRole("menuitem").or(top.getByRole("tab")).or(top.getByRole("button"));
+  await expect(controls).toHaveCount(14);
+  for (const control of await controls.all()) {
+    await expect(control).toHaveAccessibleName(/\S/);
+    await expect(control).toBeInViewport({ ratio: 1 });
+  }
+});
+
 // TC-E2E-021
 // TC-E2E-013
 for (const locale of ["vi", "en"]) {
