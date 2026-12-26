@@ -151,8 +151,8 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Routing:** model=haiku · effort=medium · agent=i18n-translator + model=human · effort=medium · agent=reviewer
 - **Test trước:** TC-UNIT-GUIDE-008 (parity cho các tệp này)
 - **DoD:**
-  - [ ] `guide:lint --sprint S8` không còn lỗi `GUIDE-PARITY`
-- **Trạng thái:** Todo
+  - [x] `guide:lint --sprint S8` không còn lỗi `GUIDE-PARITY`
+- **Trạng thái:** Done (PR #505)
 
 ## T-U06-12 — E2E: mọi `guide_anchor`, F1, fallback, tìm, locale, try, recipe, a11y, offline, perf
 - **Refs:** AC-U06-01, AC-U06-03, AC-U06-04, AC-U06-06, AC-U06-07, AC-U06-08, AC-U06-09, AC-U06-10, AC-U06-11, AC-U06-15

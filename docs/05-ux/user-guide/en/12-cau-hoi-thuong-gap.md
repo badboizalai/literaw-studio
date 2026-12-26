@@ -1,0 +1,37 @@
+---
+title: Frequently asked questions
+order: 12
+keywords: [faq, errors, slow, gpu, raw, questions]
+locale_status: draft
+---
+# Frequently asked questions
+
+## General {#faq-chung}
+**Does the app need internet access?** No. It runs entirely offline; connections are only used for updates, licence activation, or optionally downloading AI models.
+
+**Where are edits saved? Is the original photo changed?** Edits are saved in a `.literaw.json` file next to the photo; the original is not changed.
+
+**Can I use Lightroom presets?** Yes, import an `.xmp` file (see Presets & context).
+
+**How do I switch to English?** Click VI | EN in the upper-right corner or press Ctrl+Alt+L.
+
+**How do I turn off tooltips?** Settings > Show hints on hover.
+
+**Does the skin look plastic?** Lower Smoothing Amount, increase Texture preservation, and use Natural mode.
+
+**What is the difference between Vibrance and Saturation?** Vibrance prioritizes muted colours and affects skin less; Saturation increases all colours evenly.
+
+**Why does a photo look different on my phone and computer?** Displays differ and may not be calibrated; export to sRGB and check with Soft proof.
+
+## Problems {#faq-loi}
+| Symptom | What to try |
+|---|---|
+| Cannot open a RAW file from a new camera | Update the app or convert the file to DNG |
+| The app is slow | Enable the GPU (update its driver), lower preview quality, or close some photos |
+| GPU not found | Install a newer driver; the app can still run on the CPU |
+| AI mask is inaccurate | Refine it with the Add/Subtract brush |
+| AI feature is disabled | Download the AI model in Settings |
+| Export failed | Check write permissions and available disk space |
+| Printed colour differs from the screen | Use Soft proof and the print shop’s printer profile |
+| Edits are missing | Check that the `.literaw.json` file is still next to the photo |
+If the problem persists, open **Help > Send a bug report** (optional).
