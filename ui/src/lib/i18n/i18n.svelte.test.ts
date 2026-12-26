@@ -79,7 +79,7 @@ describe("i18n facade", () => {
       expect(t(key, { make: "Nikon", model: "Z 8" })).toMatch(/Nikon Z 8.*DNG/);
       for (const params of withoutCamera) {
         expect(t(key, params)).toContain("DNG");
-        expect(t(key, params)).not.toMatch(/undefined|null|  /);
+        expect(t(key, params)).not.toMatch(/undefined|null| {2}/);
       }
     }
   });
