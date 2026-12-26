@@ -233,7 +233,10 @@ fn build(input: &BundleInput, now: SystemTime) -> Result<Vec<Entry>, BundleError
 
     let mut dumps = if input.include_minidump {
         newest(&input.crash_dir, MAX_CRASH_FILES, |n| {
-            n.ends_with(".dmp").then(|| n.to_owned())
+            Path::new(n)
+                .extension()
+                .is_some_and(|e| e == "dmp")
+                .then(|| n.to_owned())
         })
     } else {
         Vec::new()

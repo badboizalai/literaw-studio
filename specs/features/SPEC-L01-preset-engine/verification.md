@@ -21,7 +21,7 @@ date:
 | AC-L01-10 | REQ-L01-17 | TC-INT-PRESET-004, TC-PERF-PRESET-001 | Đạt | `cargo test -p literaw-preset --test library`, `cargo test -p literaw-app --lib preset::library_commands`, `cargo bench -p literaw-preset --bench search` |
 | AC-L01-11 | REQ-L01-18, REQ-L01-19 | TC-PERF-PRESET-002, TC-INT-PRESET-005 | Chưa chạy | |
 | AC-L01-12 | REQ-L01-20, REQ-L01-22 | TC-INT-PRESET-006, TC-GOLD-PRESET-002 | Hai ca tích hợp đạt: kiểm SHA-256, từ chối Hald và tệp lỗi, nhập LUT một lần, ghi lại `look.lut_id`. Áp preset bỏ qua LUT thiếu qua `ApplyReport.skipped`. Golden CPU LUT 33³ đạt ΔE00 tối đa 0,000000 (ngưỡng 0,05). Chờ Imaging duyệt riêng. | `cargo test -p literaw-preset --test assets`, `cargo test -p literaw-app --test preset_apply`, `cargo test -p literaw-testkit --test preset_lut_golden -- --nocapture` |
-| AC-L01-13 | REQ-L01-21 | TC-INT-PRESET-007, TC-UNIT-PRESET-027 | Chưa chạy | |
+| AC-L01-13 | REQ-L01-21 | TC-INT-PRESET-007, TC-UNIT-PRESET-027 | Một phần. TC-INT-PRESET-007 đạt trên WSL: pack ký bằng khóa test là “đã xác minh”, pack không ký hoặc ký bằng khóa lạ cần xác nhận và chưa ghi gì; cài, thay thế, gỡ, phục hồi khi bị dừng giữa chừng; LUT lỗi thì hoàn tác cả lần cài; preset user giữ nguyên. TC-UNIT-PRESET-027: 25 pack độc bị từ chối, không để lại tệp. Fuzz `pack_parse` 61 giây (1 035 667 lượt) không lỗi; lượt 1 giờ chờ job nightly. | `cargo test -p literaw-preset --test pack`, `cargo test -p literaw-app --lib preset::pack_commands`, `.github/workflows/fuzz.yml` |
 | AC-L01-14 | REQ-L01-23, REQ-L01-27 | TC-E2E-PRESET-003, TC-UNIT-PRESET-028 | Một phần: TC-UNIT-PRESET-028 đạt (`pnpm i18n:check` 0 lỗi, `pnpm i18n:gen:check` xanh, `pnpm test` xanh); TC-E2E-PRESET-003 chờ T-L01-14 | `pnpm i18n:check`, `pnpm i18n:gen:check`, `pnpm test` |
 | AC-L01-15 | REQ-L01-24, REQ-L01-25 | TC-PERF-PRESET-003, TC-UNIT-PRESET-002 | Một phần. Snapshot canonical “Tone kem” đạt trên WSL, gồm thứ tự khóa và EV theo step. Phần criterion của TC-PERF-PRESET-003 đạt trên máy dev. Kéo Amount → frame và đối chiếu Windows/Linux còn chờ. | `cargo test -p literaw-app --test preset_save`, `cargo bench -p literaw-preset --bench resolve` |
 
@@ -51,7 +51,9 @@ date:
 - TC-UNIT-PRESET-001 (round-trip) đạt ở T-L01-01, TC-005/006/020 đạt ở T-L01-03; AC-L01-01 còn chờ fuzz `preset_parse` 1 giờ (nightly).
 - T-L01-02 đã sinh bộ fixture PRESET-SET tất định (`crates/literaw-preset/tests/fixtures/{valid,invalid,manifest.json}`, 40 hợp lệ + 60 hỏng, khóa SHA-256) và viết 10 test đỏ (`#[ignore]`) cho TC-UNIT-PRESET-003…006, 020, 022…026 (`tests/preset_set.rs`, `tests/ac_red_tests.rs`), bật lần lượt: TC-005/006/020 đã bật ở T-L01-03; TC-003/004/022/025/026 đã thay bằng test thật trong `tests/resolve.rs` ở T-L01-04; TC-023 đã có test thật trong `literaw-app/tests/preset_apply.rs` ở T-L01-05 (khung cũ vẫn bỏ qua); TC-024 đã có test thật trong `crates/literaw-preset/tests/skin.rs` ở T-L01-07 (khung cũ vẫn bỏ qua).
 - `color_stack` ở N13 (T-P08-16) chưa có: AC-L01-06 phần Δh_ab chưa kiểm được.
-- Khóa công khai ký pack: chủ dự án cấp trước phát hành; tới lúc đó mọi pack hiện "không rõ nguồn".
+- Khóa công khai ký pack: chủ dự án cấp trước phát hành (`PACK_PUBKEYS` đang rỗng); tới lúc đó mọi pack hiện "không rõ nguồn".
+- Pack (T-L01-11): preset trùng id với preset ngoài pack được đổi id khi cài để không che preset của người dùng. Gỡ pack giữ LUT đã nhập vì ảnh đã chỉnh có thể còn dùng. `min_app_version` được đọc nhưng chưa có REQ nên chưa chặn.
+- REQ-L01-10 (cảnh báo khi lưu preset color/look không có P > 0 vào pack): hiện chỉ ghi log, vì contract `preset_export` trả `null`. Muốn hiện trên UI cần CHG hoặc T-L01-12 tự kiểm từ `preset_get`.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___

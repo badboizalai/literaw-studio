@@ -16,8 +16,10 @@ regex = "1"
 serde = { workspace = true }
 serde_json = { workspace = true }
 # T-F06-10: diagnostics zip, 01_OSS_CATALOG §16
+# miniz_oxide backend for zip; not "-zlib-rs" (changes golden PNG bytes workspace-wide)
+flate2 = "1"
 sha2 = "0.11"
-zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 thiserror = { workspace = true }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "registry"] }

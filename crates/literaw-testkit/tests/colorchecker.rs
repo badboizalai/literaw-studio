@@ -225,6 +225,7 @@ fn evaluate_colorchecker_case(c: &EvalCase<'_>) -> (CcReportRow, Vec<Vec3>) {
     let src = ColorBaseSource {
         model: *c.model,
         wb_as_shot: Some(wb_as_shot),
+        base_ev: literaw_core::nodes::exposure::BaseEv::default(),
     };
     let uniform = src.resolve(&params).expect("ColorBaseSource::resolve");
     let working: Vec<[f32; 3]> = demosaiced

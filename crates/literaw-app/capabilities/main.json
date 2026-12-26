@@ -77,6 +77,8 @@
     "allow-preset-delete",
     "allow-preset-save",
     "allow-preset-export",
+    "allow-preset-import-pack",
+    "allow-preset-uninstall-pack",
     "allow-onboarding-get-state",
     "allow-onboarding-set-state",
     "allow-samples-list",

@@ -452,6 +452,14 @@
     },
     {
       "args": [
+        "path",
+        "acceptUnverified"
+      ],
+      "name": "preset_import_pack",
+      "returns": true
+    },
+    {
+      "args": [
         "source",
         "folder",
         "tag",
@@ -503,6 +511,13 @@
         "amount"
       ],
       "name": "preset_set_amount",
+      "returns": true
+    },
+    {
+      "args": [
+        "packId"
+      ],
+      "name": "preset_uninstall_pack",
       "returns": true
     },
     {

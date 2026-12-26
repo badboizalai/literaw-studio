@@ -1,4 +1,5 @@
 //! `DiagnosticsBundle` (SPEC-F06 T-F06-10, REQ-F06-13/14, AC-F06-09): TC-INT-LOG-004, -005.
+#![allow(clippy::case_sensitive_file_extension_comparisons, clippy::unwrap_used)] // tests: exact-case names
 use std::fs;
 use std::io::Read;
 use std::path::Path;

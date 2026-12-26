@@ -3485,6 +3485,7 @@ version = "0.1.0"
 dependencies = [
  "blake3",
  "criterion",
+ "ed25519-dalek",
  "icu_normalizer",
  "jsonschema",
  "literaw-core",
@@ -3498,6 +3499,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "trash",
+ "zip",
 ]
 
 [[package]]
@@ -3553,6 +3555,7 @@ dependencies = [
  "crash-handler",
  "criterion",
  "crossbeam-channel",
+ "flate2",
  "jsonschema",
  "literaw-testffi",
  "minidump-writer",

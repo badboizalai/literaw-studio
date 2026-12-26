@@ -17,6 +17,8 @@ use specta::Type;
 use tauri::State;
 
 use super::library_commands::{blocking, map_err};
+use super::pack_commands::PACK_SUFFIX;
+use crate::ipc::commands::lut_library;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::guard::{IpcResult, ipc_guard};
 use crate::ipc::version::SessionRegistry;
@@ -154,7 +156,8 @@ pub async fn preset_save(
     .await
 }
 
-/// Exports one preset as canonical JSON without bundled assets.
+/// Exports one preset as canonical JSON without bundled assets, or presets as a `.literaw-pack`
+/// that embeds user LUTs only with `include_user_lut` (REQ-L01-20).
 /// # Errors
 /// Returns an IPC error for invalid format, IDs or destination, a missing preset, or a write
 /// failure. An existing destination is preserved.
@@ -169,19 +172,15 @@ pub async fn preset_export(
     let library = Arc::clone(library.inner());
     ipc_guard("preset_export", move || {
         blocking(move || {
-            if !matches!(format, PresetExportFormat::Json) {
-                return Err(invalid_arg("format"));
-            }
-            let [id] = preset_ids.as_slice() else {
-                return Err(invalid_arg("presetIds"));
+            let suffix = match format {
+                PresetExportFormat::Json => JSON_SUFFIX,
+                PresetExportFormat::Pack => PACK_SUFFIX,
             };
-            // The LUT flag is for pack export. Standalone JSON always keeps only the LUT ID.
-            let _ = include_user_lut;
             let path = Path::new(&path);
             let name = path
                 .file_name()
                 .and_then(|name| name.to_str())
-                .filter(|name| name.to_ascii_lowercase().ends_with(JSON_SUFFIX))
+                .filter(|name| name.to_ascii_lowercase().ends_with(suffix))
                 .ok_or_else(|| invalid_arg("extension"))?;
             if !path.is_absolute()
                 || name.contains([':', '\0'])
@@ -196,6 +195,27 @@ pub async fn preset_export(
                 return Err(invalid_arg("path"));
             }
             let parent = path.parent().ok_or_else(|| invalid_arg("path"))?;
+            if matches!(format, PresetExportFormat::Pack) {
+                let luts = include_user_lut.then(lut_library).transpose()?;
+                let unprotected = library
+                    .export_pack(&preset_ids, luts.as_ref(), parent, name)
+                    .map_err(|err| match err {
+                        LibraryError::Io(err) => io_error(err),
+                        err => map_err(err),
+                    })?;
+                if !unprotected.is_empty() {
+                    // REQ-L01-10. The contract returns `null`, so the UI cannot show it yet.
+                    tracing::warn!(
+                        presets = unprotected.len(),
+                        "exported pack has color/look presets without skin protection"
+                    );
+                }
+                return Ok(());
+            }
+            // The LUT flag is for pack export. Standalone JSON always keeps only the LUT ID.
+            let [id] = preset_ids.as_slice() else {
+                return Err(invalid_arg("presetIds"));
+            };
             let loaded = library.get(id).map_err(map_err)?;
             let mut preset = loaded.file;
             if preset.id != *id {

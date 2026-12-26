@@ -650,6 +650,7 @@ fn analyse(
         )
         .map_err(|e| e.to_string())?,
         wb_as_shot: Some(raw.wb_ref),
+        base_ev: literaw_core::nodes::exposure::BaseEv::default(),
     }
     .resolve(&DevelopParams::defaults_for(SourceKind::Raw))
     .map_err(|e| e.to_string())?;
