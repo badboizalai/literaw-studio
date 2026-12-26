@@ -6,9 +6,12 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
-use literaw_io::library::{IndexError, LibraryIndex};
+use literaw_io::library::{
+    DEFAULT_CACHE_LIMIT_BYTES, IndexError, LibraryIndex, ThumbCache, ThumbKey, ThumbSizePx,
+    ThumbSourceKind, ThumbWrite,
+};
 use rusqlite::{OptionalExtension, params};
 
 use crate::ipc::error::ErrorCode;
@@ -86,6 +89,7 @@ struct ImageRow {
 
 struct WorkerCtx {
     index: Arc<LibraryIndex>,
+    cache: Arc<ThumbCache>,
     queue: Arc<ThumbQueue>,
     source: Arc<dyn ThumbSource>,
     fallback: Option<Arc<dyn HalfSizeFallback>>,
@@ -127,10 +131,26 @@ pub fn compute_etag(
     hex[..16].to_owned()
 }
 
-const fn size_px(size: ThumbSize) -> i64 {
+const fn to_size_px(size: ThumbSize) -> ThumbSizePx {
     match size {
-        ThumbSize::S256 => 256,
-        ThumbSize::S1024 => 1024,
+        ThumbSize::S256 => ThumbSizePx::S256,
+        ThumbSize::S1024 => ThumbSizePx::S1024,
+    }
+}
+
+const fn to_source_kind(origin: ThumbOrigin) -> ThumbSourceKind {
+    match origin {
+        ThumbOrigin::Embedded => ThumbSourceKind::Embedded,
+        ThumbOrigin::HalfSize => ThumbSourceKind::HalfSize,
+        ThumbOrigin::Edited => ThumbSourceKind::Edited,
+    }
+}
+
+const fn from_source_kind(kind: ThumbSourceKind) -> ThumbOrigin {
+    match kind {
+        ThumbSourceKind::Embedded => ThumbOrigin::Embedded,
+        ThumbSourceKind::HalfSize => ThumbOrigin::HalfSize,
+        ThumbSourceKind::Edited => ThumbOrigin::Edited,
     }
 }
 
@@ -139,12 +159,6 @@ const fn sibling_size(size: ThumbSize) -> ThumbSize {
         ThumbSize::S256 => ThumbSize::S1024,
         ThumbSize::S1024 => ThumbSize::S256,
     }
-}
-
-fn now_ms() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
 fn parse_kind(kind: &str) -> ImageKind {
@@ -159,6 +173,7 @@ fn parse_kind(kind: &str) -> ImageKind {
 /// Background thumbnail scheduling and caching service.
 pub struct ThumbnailService {
     index: Arc<LibraryIndex>,
+    cache: Arc<ThumbCache>,
     queue: Arc<ThumbQueue>,
     source: Arc<dyn ThumbSource>,
     counters: Arc<Counters>,
@@ -197,10 +212,15 @@ impl ThumbnailService {
             tracing::warn!(error = %err, "failed to reset crash_marked on startup");
         }
 
+        let cache = Arc::new(ThumbCache::new(
+            Arc::clone(&index),
+            DEFAULT_CACHE_LIMIT_BYTES,
+        ));
         let queue = Arc::new(ThumbQueue::new());
         let counters = Arc::new(Counters::default());
         let shared = Arc::new(WorkerCtx {
             index: Arc::clone(&index),
+            cache: Arc::clone(&cache),
             queue: Arc::clone(&queue),
             source: Arc::clone(&source),
             fallback,
@@ -225,6 +245,7 @@ impl ThumbnailService {
 
         Self {
             index,
+            cache,
             queue,
             source,
             counters,
@@ -302,46 +323,35 @@ impl ThumbnailService {
         size: ThumbSize,
     ) -> Result<Option<CachedThumb>, ThumbServiceError> {
         let id = image_id.to_owned();
-        let px = size_px(size);
-        let row = self.index.read(move |c| {
+        let stamp = self.index.read(move |c| {
             c.query_row(
-                "SELECT t.data, t.width, t.height, t.source, t.src_size, t.src_mtime, t.sidecar_hash
-                   FROM thumbs t
-                   JOIN images i ON i.id = t.image_id
-                  WHERE t.image_id = ?1
-                    AND t.size_px = ?2
-                    AND t.src_size = i.src_size
-                    AND t.src_mtime = i.src_mtime
-                    AND t.sidecar_hash IS NULL",
-                params![id, px],
-                |r| {
-                    Ok((
-                        r.get::<_, Vec<u8>>(0)?,
-                        r.get::<_, u32>(1)?,
-                        r.get::<_, u32>(2)?,
-                        r.get::<_, String>(3)?,
-                        r.get::<_, i64>(4)?,
-                        r.get::<_, i64>(5)?,
-                        r.get::<_, Option<Vec<u8>>>(6)?,
-                    ))
-                },
+                "SELECT src_size, src_mtime FROM images WHERE id = ?1",
+                [id],
+                |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
             )
             .optional()
         })?;
-
-        Ok(row.map(
-            |(jpeg, width, height, source_str, src_size, src_mtime, sidecar_hash)| {
-                let origin = ThumbOrigin::from_db_str(&source_str).unwrap_or(ThumbOrigin::Embedded);
-                let etag = compute_etag(src_size, src_mtime, sidecar_hash.as_deref(), origin);
-                CachedThumb {
-                    jpeg,
-                    width,
-                    height,
-                    etag,
-                    origin,
-                }
-            },
-        ))
+        let Some((src_size, src_mtime)) = stamp else {
+            return Ok(None);
+        };
+        let key = ThumbKey::embedded(src_size, src_mtime);
+        let Some(row) = self.cache.get(image_id, to_size_px(size), &key)? else {
+            return Ok(None);
+        };
+        let origin = from_source_kind(row.source);
+        let etag = compute_etag(
+            row.src_size,
+            row.src_mtime,
+            row.sidecar_hash.as_deref(),
+            origin,
+        );
+        Ok(Some(CachedThumb {
+            jpeg: row.data,
+            width: row.width,
+            height: row.height,
+            etag,
+            origin,
+        }))
     }
 
     /// Waits up to `timeout` until all queued and in-flight jobs finish.
@@ -408,7 +418,7 @@ fn process_job(ctx: &WorkerCtx, job: &QueuedJob) {
         return;
     }
 
-    if let Some(etag) = check_cache_hit(&ctx.index, &job.key.image_id, job.key.size, &row) {
+    if let Some(etag) = check_cache_hit(&ctx.cache, &job.key.image_id, job.key.size, &row) {
         ctx.counters.cache_hits.fetch_add(1, Ordering::Relaxed);
         ctx.sink.thumb_ready(LibThumbReady {
             image_id: job.key.image_id.clone(),
@@ -442,7 +452,7 @@ fn process_job(ctx: &WorkerCtx, job: &QueuedJob) {
             if job.token.is_cancelled() {
                 return;
             }
-            if store_thumbs(&ctx.index, &job.key.image_id, &row, &thumbs).is_err() {
+            if store_thumbs(&ctx.cache, &job.key.image_id, &row, &thumbs).is_err() {
                 return;
             }
             // Both 256 and 1024 were produced in one pass, so drop any pending sibling request.
@@ -523,110 +533,68 @@ fn load_image_row(index: &LibraryIndex, image_id: &str) -> Option<ImageRow> {
 }
 
 fn check_cache_hit(
-    index: &LibraryIndex,
+    cache: &ThumbCache,
     image_id: &str,
     size: ThumbSize,
     row: &ImageRow,
 ) -> Option<String> {
-    let id = image_id.to_owned();
-    let px = size_px(size);
-    let (src_size, src_mtime) = (row.src_size, row.src_mtime);
-    let res = index.read(move |c| {
-        c.query_row(
-            "SELECT source FROM thumbs
-              WHERE image_id = ?1 AND size_px = ?2
-                AND src_size = ?3 AND src_mtime = ?4
-                AND sidecar_hash IS NULL",
-            params![id, px, src_size, src_mtime],
-            |r| r.get::<_, String>(0),
-        )
-        .optional()
-    });
-    match res {
-        Ok(Some(source_str)) => {
-            let origin = ThumbOrigin::from_db_str(&source_str).unwrap_or(ThumbOrigin::Embedded);
-            Some(compute_etag(src_size, src_mtime, None, origin))
-        }
+    let key = ThumbKey::embedded(row.src_size, row.src_mtime);
+    match cache.has_valid(image_id, to_size_px(size), &key) {
+        Ok(Some(kind)) => Some(compute_etag(
+            row.src_size,
+            row.src_mtime,
+            None,
+            from_source_kind(kind),
+        )),
         _ => None,
     }
 }
 
 fn store_thumbs(
-    index: &LibraryIndex,
+    cache: &ThumbCache,
     image_id: &str,
     row: &ImageRow,
     thumbs: &GeneratedThumbs,
 ) -> Result<(), IndexError> {
+    let key = ThumbKey::embedded(row.src_size, row.src_mtime);
+    let source = to_source_kind(thumbs.origin);
     let id = image_id.to_owned();
-    let src_size = row.src_size;
-    let src_mtime = row.src_mtime;
-    let origin = thumbs.origin.as_str();
-    let now = now_ms();
-    let small_bytes = i64::try_from(thumbs.small.jpeg.len()).unwrap_or(i64::MAX);
-    let large_bytes = i64::try_from(thumbs.large.jpeg.len()).unwrap_or(i64::MAX);
-    let small_w = thumbs.small.width;
-    let small_h = thumbs.small.height;
-    let large_w = thumbs.large.width;
-    let large_h = thumbs.large.height;
-    let small_jpeg = thumbs.small.jpeg.clone();
-    let large_jpeg = thumbs.large.jpeg.clone();
     let src_w = thumbs.source_width;
     let src_h = thumbs.source_height;
     let orientation = i64::from(thumbs.orientation);
-
-    index.write(move |c| {
-        let tx = c.transaction()?;
-        {
-            let mut stmt = tx.prepare_cached(
-                "INSERT INTO thumbs
-                   (image_id, size_px, src_size, src_mtime, sidecar_hash, source, format,
-                    width, height, bytes, data, last_access)
-                 VALUES (?1, ?2, ?3, ?4, NULL, ?5, 'jpeg', ?6, ?7, ?8, ?9, ?10)
-                 ON CONFLICT(image_id, size_px) DO UPDATE SET
-                   src_size = excluded.src_size,
-                   src_mtime = excluded.src_mtime,
-                   sidecar_hash = excluded.sidecar_hash,
-                   source = excluded.source,
-                   format = excluded.format,
-                   width = excluded.width,
-                   height = excluded.height,
-                   bytes = excluded.bytes,
-                   data = excluded.data,
-                   last_access = excluded.last_access",
-            )?;
-            stmt.execute(params![
-                id,
-                256i64,
-                src_size,
-                src_mtime,
-                origin,
-                small_w,
-                small_h,
-                small_bytes,
-                small_jpeg,
-                now
-            ])?;
-            stmt.execute(params![
-                id,
-                1024i64,
-                src_size,
-                src_mtime,
-                origin,
-                large_w,
-                large_h,
-                large_bytes,
-                large_jpeg,
-                now
-            ])?;
-        }
-        tx.execute(
-            "UPDATE images
+    let (src_size, src_mtime) = (row.src_size, row.src_mtime);
+    cache.put_batch_with(
+        &[
+            ThumbWrite {
+                image_id,
+                size: ThumbSizePx::S256,
+                key: &key,
+                source,
+                width: thumbs.small.width,
+                height: thumbs.small.height,
+                jpeg: &thumbs.small.jpeg,
+            },
+            ThumbWrite {
+                image_id,
+                size: ThumbSizePx::S1024,
+                key: &key,
+                source,
+                width: thumbs.large.width,
+                height: thumbs.large.height,
+                jpeg: &thumbs.large.jpeg,
+            },
+        ],
+        move |c| {
+            c.execute(
+                "UPDATE images
                 SET width = ?2, height = ?3, orientation = ?4, error_code = NULL
-              WHERE id = ?1",
-            params![id, src_w, src_h, orientation],
-        )?;
-        tx.commit()
-    })
+              WHERE id = ?1 AND src_size = ?5 AND src_mtime = ?6",
+                params![id, src_w, src_h, orientation, src_size, src_mtime],
+            )?;
+            Ok(())
+        },
+    )?;
+    Ok(())
 }
 
 fn mark_error(index: &LibraryIndex, image_id: &str, code: ErrorCode, crash_marked: bool) {
