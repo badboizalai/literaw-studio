@@ -118,8 +118,8 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Routing:** model=haiku · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-GUIDE-009
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done
 
 ## T-U06-11 — Nội dung: sửa lỗi lint hiện có, anchor tường minh, đổi tên tệp en, bật lint trong CI
 - **Refs:** REQ-U06-03, REQ-U06-19, REQ-U06-20, REQ-U06-21, AC-U06-02, AC-U06-12
