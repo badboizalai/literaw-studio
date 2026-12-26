@@ -4,6 +4,7 @@ title: Tiêu chí khôi phục của dehaze CPU (T-P05-17) không đạt đượ
 spec: SPEC-P05
 status: Draft
 date: 2026-12-26
+owner: Imaging Lead
 ---
 
 ## Vấn đề
