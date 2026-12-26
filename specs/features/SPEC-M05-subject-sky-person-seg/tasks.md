@@ -38,7 +38,7 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Test trước:** TC-UNIT-SEG-003 (fixture tổng hợp: IoU ≥ 0,97; cây có lỗ; không trời → rỗng; bit-identical với 1/4/8 luồng)
 - **DoD:**
   - [ ] Code + test xanh · [ ] bench ≤ 400 ms CPU @2048 · [ ] RTM + verification
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #532)
 
 ## T-M05-04 — `subject`: chọn người chính + `classic_focus_saliency`
 - **Refs:** REQ-M05-03, REQ-M05-05, AC-M05-02, AC-M05-04
