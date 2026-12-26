@@ -572,6 +572,20 @@ export const commands = {
 	 * Returns `IpcError` (`ErrorCode::Unknown`) only if logging panics.
 	 */
 	appLogFrontend: (level: FrontendLevel, message: string, stack: string | null, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("app_log_frontend", { level, message, stack }, options)),
+	/**
+	 * Lists pending local crash reports.
+	 * 
+	 * # Errors
+	 * Returns `E_UNKNOWN` if the crash ledger cannot be read.
+	 */
+	appCrashList: (options?: InvokeOptions) => typedError<CrashReport[], IpcError_Serialize>(__TAURI_INVOKE("app_crash_list", undefined, options)),
+	/**
+	 * Acknowledges a local crash report by ID.
+	 * 
+	 * # Errors
+	 * Returns `E_NOT_FOUND` for an unknown ID, or `E_UNKNOWN` if the ledger cannot be updated.
+	 */
+	appCrashDismiss: (id: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("app_crash_dismiss", { id }, options)),
 };
 
 /** Events */
@@ -580,6 +594,7 @@ export const events = {
 	aiModelRequired: makeEvent<AiModelRequired_Serialize, AiModelRequired_Deserialize>("ai://model-required"),
 	aiModelState: makeEvent<AiModelState, AiModelState>("ai://model-state"),
 	aiRuntimeChanged: makeEvent<AiRuntimeChanged_Serialize, AiRuntimeChanged_Deserialize>("ai://runtime-changed"),
+	appCrashPending: makeEvent<AppCrashPending, AppCrashPending>("app://crash-pending"),
 	appLocaleChanged: makeEvent<AppLocaleChanged, AppLocaleChanged>("app://locale-changed"),
 	appOpenPaths: makeEvent<AppOpenPaths, AppOpenPaths>("app://open-paths"),
 	devDegraded: makeEvent<DevDegraded_Serialize, DevDegraded_Deserialize>("dev://degraded"),
@@ -860,6 +875,11 @@ export type AnalyzeFacesSummary = {
 	ms: number | null,
 };
 
+export type AppCrashPending = {
+	count: number,
+	lastAt: string,
+};
+
 export type AppInfo = AppInfo_Serialize | AppInfo_Deserialize;
 
 export type AppInfo_Deserialize = {
@@ -1020,6 +1040,17 @@ export type CopyResult = {
 	/**  Brush or `face_ref` masks, which cannot be copied. */
 	skippedMasks: number,
 };
+
+/**  A crash report summary with an opaque ID and a byte count bounded for TypeScript. */
+export type CrashReport = {
+	id: string,
+	kind: CrashReportKind,
+	at: string,
+	hasMinidump: boolean,
+	bytes: number,
+};
+
+export type CrashReportKind = "panic" | "native";
 
 /**  Tone curve (P06). Mảng rỗng = identity. */
 export type Curve = Curve_Serialize | Curve_Deserialize;

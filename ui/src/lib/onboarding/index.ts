@@ -3,6 +3,8 @@
 import type { Component } from "svelte";
 import { commands, type OnboardingState_Serialize } from "../ipc/bindings";
 import { unwrap } from "../ipc/client";
+import type { ActiveCoach } from "./coach/coachmarks";
+import type { CoachPrefs } from "./coach/scheduler";
 
 export type OnboardingMode = "idle" | "wizard" | "banner";
 
@@ -117,6 +119,80 @@ export function bootOnboarding(options: BootOnboardingOptions = {}): OnboardingC
         mode = "idle";
         notify();
       }
+    },
+  };
+}
+
+
+// Load coaches after onboarding state is available and the shell has mounted.
+export function bootCoachMarks(
+  onboarding: OnboardingController,
+  module: () => string,
+  tourActive: () => boolean,
+  show: (coach: ActiveCoach | undefined) => void,
+  load: (component: typeof import("./coach/CoachMark.svelte").default) => void,
+) {
+  let stopped = false;
+  let prefs: CoachPrefs | undefined;
+  let runtime: ReturnType<typeof import("./coach/coachmarks").watchCoachMarks> | undefined;
+  const refresh = () => {
+    void unwrap(commands.onboardingGetState()).then((next) => {
+      if (stopped) return;
+      prefs = next;
+      if (runtime) runtime.update();
+      else void start().catch(console.warn);
+    }).catch(console.warn);
+  };
+
+  async function start() {
+    await onboarding.ready;
+    prefs ??= onboarding.state ?? undefined;
+    if (stopped || !prefs?.coachMarksEnabled) return;
+    const [{ watchCoachMarks }, component] = await Promise.all([
+      import("./coach/coachmarks"),
+      import("./coach/CoachMark.svelte"),
+    ]);
+    if (stopped || runtime || !prefs.coachMarksEnabled) return;
+    const initial = prefs;
+    load(component.default);
+    runtime = watchCoachMarks(
+      () => prefs ?? initial,
+      (next) => {
+        prefs = next;
+        void unwrap(commands.onboardingGetState()).then((latest) =>
+          unwrap(commands.onboardingSetState({ ...latest, ...next })),
+        ).catch(console.warn);
+      },
+      tourActive,
+      show,
+    );
+    runtime.showModule(module());
+  }
+
+  const run = () => void start().catch(console.warn);
+  const cancelIdle = typeof window.requestIdleCallback === "function"
+    ? (() => {
+      const idle = window.requestIdleCallback(run, { timeout: 1000 });
+      return () => window.cancelIdleCallback(idle);
+    })()
+    : (() => {
+      const timer = setTimeout(run, 0);
+      return () => clearTimeout(timer);
+    })();
+  window.addEventListener("onboarding:coach-reset", refresh);
+  return {
+    showModule() { runtime?.showModule(module()); },
+    setPrefs(next: CoachPrefs) {
+      prefs = next;
+      if (runtime) runtime.update();
+      else void start().catch(console.warn);
+    },
+    dismiss(disableAll: boolean) { runtime?.dismiss(disableAll); },
+    stop() {
+      stopped = true;
+      cancelIdle();
+      window.removeEventListener("onboarding:coach-reset", refresh);
+      runtime?.stop();
     },
   };
 }

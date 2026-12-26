@@ -17,8 +17,24 @@ export function watchTourSignals(
   const send = (event: string, payload?: Record<string, unknown>) => {
     if (active) signal({ event, payload });
   };
+  const adjusted = new SvelteSet<string>();
+  let helpKey: string | undefined;
+  function rememberInput(event: Event) {
+    helpKey = event.target instanceof Element
+      ? event.target.closest<HTMLElement>("[data-help-key]")?.dataset.helpKey
+      : undefined;
+  }
+  function keydown(event: KeyboardEvent) {
+    if (event.key === "Tab" || event.key === "Escape") helpKey = undefined;
+    else if (!event.ctrlKey && !event.metaKey && !event.altKey) rememberInput(event);
+  }
   const listeners = [
-    events.devParamsChanged.listen(({ payload }) => send("dev://params-changed", payload)),
+    events.devParamsChanged.listen(({ payload }) => {
+      send("dev://params-changed", payload);
+      if (payload.source !== "ui" || !helpKey || adjusted.has(helpKey)) return;
+      adjusted.add(helpKey);
+      send("ui:adjusted", { helpKey });
+    }),
     events.jobProgress.listen(({ payload }) => {
       if (payload.kind === "export.single" || payload.kind === "export.batch") exports.add(payload.jobId);
     }),
@@ -31,6 +47,7 @@ export function watchTourSignals(
 
   const pointers = new SvelteSet<number>();
   function down(event: PointerEvent) {
+    rememberInput(event);
     pointers.add(event.pointerId);
     setDragging(true);
   }
@@ -38,11 +55,13 @@ export function watchTourSignals(
     if (pointers.delete(event.pointerId) && !pointers.size) setDragging(false);
   }
   function blur() {
+    helpKey = undefined;
     if (!pointers.size) return;
     pointers.clear();
     setDragging(false);
   }
   const help = (event: Event) => send("help:open-guide", (event as CustomEvent<TourSignal["payload"]>).detail);
+  window.addEventListener("keydown", keydown, true);
   window.addEventListener("pointerdown", down, true);
   window.addEventListener("pointerup", up, true);
   window.addEventListener("pointercancel", up, true);
@@ -63,6 +82,7 @@ export function watchTourSignals(
     active = false;
     stopPeek();
     for (const listener of listeners) void listener.then((stop) => stop?.());
+    window.removeEventListener("keydown", keydown, true);
     window.removeEventListener("pointerdown", down, true);
     window.removeEventListener("pointerup", up, true);
     window.removeEventListener("pointercancel", up, true);
@@ -72,6 +92,10 @@ export function watchTourSignals(
 
   return {
     stop,
+    showModule(module: string) {
+      helpKey = undefined;
+      send("module:shown", { module });
+    },
     watchImage(imageId: string) {
       comparison = compareStore.get(imageId);
     },

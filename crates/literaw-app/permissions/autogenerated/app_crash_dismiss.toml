@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-app-crash-dismiss"
+description = "Enables the app_crash_dismiss command without any pre-configured scope."
+commands.allow = ["app_crash_dismiss"]
+
+[[permission]]
+identifier = "deny-app-crash-dismiss"
+description = "Denies the app_crash_dismiss command without any pre-configured scope."
+commands.deny = ["app_crash_dismiss"]
