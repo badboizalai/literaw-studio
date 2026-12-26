@@ -169,7 +169,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** unit chọn target theo caps; đổi màn hình → `ctx.display_profile` đổi → key N18 đổi; TC-INT-COLOR-003 (thủ công, colorimeter, ghi verification)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #488)
 
 ## T-P04-17 — `tools/cc-synth` (SYN-CC) + golden ColorChecker (SYN-CC gate; CC-RAW khung báo cáo)
 - **Refs:** REQ-P04-18, AC-P04-12, plan §3.11, Q-P04-12
