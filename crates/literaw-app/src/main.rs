@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use literaw_ai::registry::Policy;
+use literaw_app::commands::batch::BatchState;
 use literaw_app::develop::color_sample_commands::SampleFrames;
 use literaw_app::export::estimate::EstimateSamples;
 use literaw_app::ipc::ai::{AiConfig, AiState};
@@ -48,6 +49,21 @@ fn init_preset_library(
             packs_dir: user_data.join("presets/packs"),
         },
     )))
+}
+
+fn mount_library(
+    app: &tauri::App,
+    local_app_data: Option<PathBuf>,
+) -> Result<(), literaw_io::library::IndexError> {
+    // REQ-U02-07: `%LOCALAPPDATA%/LiteRAW/cache/index.db`.
+    let cache_dir = local_app_data
+        .unwrap_or_else(std::env::temp_dir)
+        .join("LiteRAW/cache");
+    let sink = Arc::new(app.handle().clone());
+    app.manage(Library::open(cache_dir.join("index.db"), sink)?);
+    app.manage(JobRegistry::new(app.handle().clone()));
+    app.manage(BatchState::default());
+    Ok(())
 }
 
 fn maybe_run_child_mode(local_app_data: Option<&std::path::Path>) {
@@ -107,14 +123,7 @@ fn main() {
         .manage(cpu_pool.clone())
         .setup(move |app| {
             builder.mount_events(app)?;
-            // REQ-U02-07: `%LOCALAPPDATA%/LiteRAW/cache/index.db`.
-            let cache_dir = local_app_data
-                .clone()
-                .unwrap_or_else(std::env::temp_dir)
-                .join("LiteRAW/cache");
-            let sink = Arc::new(app.handle().clone());
-            app.manage(Library::open(cache_dir.join("index.db"), sink)?);
-            app.manage(JobRegistry::new(app.handle().clone()));
+            mount_library(app, local_app_data.clone())?;
             // REQ-P10-01: shipped lensfun data, then `%APPDATA%/LiteRAW/lensfun-db`.
             let user_data = match std::env::var_os("APPDATA") {
                 Some(dir) => PathBuf::from(dir).join("LiteRAW"),

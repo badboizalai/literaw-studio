@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-batch-undo"
+description = "Enables the batch_undo command without any pre-configured scope."
+commands.allow = ["batch_undo"]
+
+[[permission]]
+identifier = "deny-batch-undo"
+description = "Denies the batch_undo command without any pre-configured scope."
+commands.deny = ["batch_undo"]
