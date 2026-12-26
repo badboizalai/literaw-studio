@@ -139,7 +139,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-COLOR-005, TC-INT-PIPE-018
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #476)
 
 ## T-P04-14 — `ProfileStore` + `.lrprofile.json` + profile builtin `camera_matrix`, `vn_neutral` v0
 - **Refs:** REQ-P04-07, plan §3.6, `contracts/lrprofile.schema.json`, Q-P04-03
