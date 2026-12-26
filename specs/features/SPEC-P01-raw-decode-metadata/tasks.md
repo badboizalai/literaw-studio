@@ -176,7 +176,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-PERF-RAW-001, TC-PERF-RAW-004, TC-UNIT-RAW-009, TC-INT-RAW-016
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #469)
 
 ## T-P01-18 — Feature `rawler` (dev-only) + báo cáo A/B + chặn release
 - **Refs:** REQ-P01-19, AC-P01-13
