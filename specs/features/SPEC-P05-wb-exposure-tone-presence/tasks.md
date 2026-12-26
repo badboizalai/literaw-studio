@@ -301,7 +301,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** build & test xanh cả khi tắt cờ mặc định lẫn khi bật `--features patent-review-filters`; `resolve_method(Auto)` luôn trả `BilateralGrid`; khi tắt cờ `resolve_method(Guided | Llf)` hạ cấp về `BilateralGrid` và phát `warn`; khóa cache phân biệt thuật toán.
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh ở cả hai cấu hình cờ (tắt/bật).
-- **Trạng thái:** Done (PR #n)
+- **Trạng thái:** Done (PR #536)
 
 ## T-P05-29 — N08 bilateral grid CPU (`ToneNode` mặc định 1.0) + tile = full + halo gate
 - **Refs:** Q-P05-06, RISK-018, CHG-0076, REQ-P05-10, REQ-P05-11, REQ-P05-14, REQ-P05-15, AC-P05-08, AC-P05-09
