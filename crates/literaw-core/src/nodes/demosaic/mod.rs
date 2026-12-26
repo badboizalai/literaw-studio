@@ -874,6 +874,13 @@ mod tests {
             let node = DemosaicNode::new(source(cfa, 48, 48));
             let mut keys = Vec::new();
             let got = spans(|| {
+                // Another test thread can reach the N04 callsite before this render.
+                std::thread::scope(|scope| {
+                    scope.spawn(|| {
+                        let sibling = DemosaicNode::new(source(RGGB, 48, 0));
+                        run(&sibling, &p, 48, Quality::Settled, 1, &t).unwrap();
+                    });
+                });
                 for (q, level) in steps {
                     keys.push(node.key_ext(&p, q, level));
                     run(&node, &p, 48, q, level, &t).unwrap();
