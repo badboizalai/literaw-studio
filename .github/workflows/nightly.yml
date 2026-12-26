@@ -1,6 +1,11 @@
 name: Nightly Shell
 on:
   workflow_dispatch:
+    inputs:
+      run_dgpu:
+        description: "Run self-hosted Windows dGPU DX12/Vulkan parity job"
+        type: boolean
+        default: false
   schedule:
     - cron: "0 4 * * *"
 
@@ -51,3 +56,50 @@ jobs:
           name: shell-windows-${{ github.run_id }}
           path: build/e2e-shell
           retention-days: 30
+
+  # SPEC-P04 T-P04-18: Golden hồi quy G2/G6 (TC-GOLD-COLOR-006) + parity software GPU/CPU
+  # (AC-P04-11, TC-INT-COLOR-001) trên Vulkan (llvmpipe) và DX12 (WARP).
+  color-parity-software:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            backend: vulkan
+          - os: windows-latest
+            backend: dx12
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      CARGO_TERM_COLOR: always
+      LIBRAW_NO_EXTERNAL: "1"
+      LITERAW_GPU_ADAPTER: software
+      LITERAW_GPU_BACKEND: ${{ matrix.backend }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: true }
+      - run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libjpeg-dev mesa-vulkan-drivers
+      - run: cargo test -p literaw-testkit --test color_g2 --locked -- --nocapture --test-threads=1
+      - run: cargo test -p literaw-gpu --test color_base --test output --locked -- --nocapture
+
+  # SPEC-P04 T-P04-18: Parity dGPU + DX12 vs Vulkan (TC-INT-PIPE-016, AC-P04-11).
+  # Chỉ chạy khi có runner self-hosted GPU (biến repo ENABLE_DGPU_RUNNER=true hoặc dispatch thủ công).
+  color-parity-dgpu:
+    if: ${{ vars.ENABLE_DGPU_RUNNER == 'true' || inputs.run_dgpu == true }}
+    runs-on: [self-hosted, windows, gpu]
+    timeout-minutes: 30
+    env:
+      CARGO_TERM_COLOR: always
+      LIBRAW_NO_EXTERNAL: "1"
+      LITERAW_GPU_ADAPTER: dgpu
+      LITERAW_REQUIRE_DX12_VULKAN: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: true }
+      - run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test -p literaw-testkit --test color_g2 --locked -- --nocapture --test-threads=1
+      - run: cargo test -p literaw-gpu --test color_base --test output --locked -- --nocapture
