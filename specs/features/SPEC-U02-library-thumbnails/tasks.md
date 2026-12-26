@@ -160,7 +160,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Test trước:** TC-UNIT-LIB-007 (200 tổ hợp ngẫu nhiên), TC-PERF-LIB-004
 - **DoD:**
   - [x] DoD chung
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #506)
 
 ## T-U02-14 — Loupe + filmstrip + prefetch + panel Thông tin
 - **Refs:** REQ-U02-16, REQ-U02-17, AC-U02-13, AC-U02-14, FR-015, FR-007
