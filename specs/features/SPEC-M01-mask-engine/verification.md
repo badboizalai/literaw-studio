@@ -17,7 +17,7 @@ date:
 | AC-M01-04 | 06, 22 | TC-UNIT-MASK-004 | Một phần (T-M01-04): phần `luminance` ✅; preset zones (REQ-M01-22) … | `cargo test -p literaw-core --test mask_analytic` |
 | AC-M01-05 | 07 | TC-UNIT-MASK-005, TC-GOLD-MASK-003 | Một phần (T-M01-04): TC-UNIT-MASK-005 ✅; TC-GOLD-MASK-003 … | `cargo test -p literaw-core --test mask_analytic` |
 | AC-M01-06 | 08, 17 | TC-UNIT-MASK-006, TC-UNIT-MASK-007 | ✅ (T-M01-05): α tâm nét và profile ngang ± 1/1024; L2 so với L0 thu nhỏ p99 = 0 trên khung 3000×2000; erase, thứ tự nét, serde, ROI bit-identical. Riêng trong bbox nét p99 = 0,064 (xem §6) | `cargo test -p literaw-core --test mask_stroke` |
-| AC-M01-07 | 09 | TC-UNIT-MASK-008, TC-INT-MASK-002 | … | … |
+| AC-M01-07 | 09 | TC-UNIT-MASK-008, TC-INT-MASK-002 | Một phần (T-M01-06): TC-UNIT-MASK-008 ✅ (2 test, α phía xanh ≤ 0,05, raster R16 giống từng bit khi đổi exposure/WB, ROI 1 px khớp toàn khung); TC-INT-MASK-002 … | `cargo test -p literaw-core --test mask_auto` |
 | AC-M01-08 | 10 | TC-UNIT-MASK-009, TC-GOLD-MASK-004 | Một phần (T-M01-03): TC-UNIT-MASK-009 ✅ (proptest 10 000 bộ); TC-GOLD-MASK-004 … | `cargo test -p literaw-core --test mask_combine` |
 | AC-M01-09 | 11, 12 | TC-UNIT-MASK-010, TC-GOLD-MASK-005 | Một phần (T-M01-03): TC-UNIT-MASK-010 ✅ (độ rộng 10–90 % trong ± 5 %; preview L1–L3 vs export thu nhỏ p99 ≤ 2/255 trên khung 3000 px); TC-GOLD-MASK-005 … | `cargo test -p literaw-core --test mask_combine` |
 | AC-M01-10 | 13 | TC-INT-MASK-003 | … | … |

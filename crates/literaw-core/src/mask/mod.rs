@@ -4,6 +4,7 @@
 //! T-M01-05: raster nét cọ (dab) CPU.
 
 pub mod analytic;
+mod auto_mask;
 pub mod combine;
 pub mod coord;
 pub mod feather;
