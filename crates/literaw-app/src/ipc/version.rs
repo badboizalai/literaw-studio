@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// Semver of the IPC contract. Bump the minor when `ipc-schema.json` gains something, the major
 /// on a breaking change (pre-1.0: minor). `UI_API_VERSION` in `client.ts` must match.
-pub const API_VERSION: &str = "0.29.0";
+pub const API_VERSION: &str = "0.30.0";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -58,10 +58,19 @@ pub struct AppState {
 /// Open edit sessions, held by the core so they outlive a webview reload.
 #[derive(Default)]
 pub struct SessionRegistry {
+    safe_mode: bool,
     open: Mutex<BTreeMap<String, Arc<EditSession>>>,
 }
 
 impl SessionRegistry {
+    #[must_use]
+    pub fn new(safe_mode: bool) -> Self {
+        Self {
+            safe_mode,
+            ..Self::default()
+        }
+    }
+
     fn lock(&self) -> MutexGuard<'_, BTreeMap<String, Arc<EditSession>>> {
         self.open.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -127,8 +136,7 @@ pub fn app_state(sessions: &SessionRegistry, jobs: &JobRegistry) -> AppState {
     AppState {
         open_sessions: sessions.briefs(),
         running_jobs: jobs.list(),
-        // shortcut: safe mode does not exist yet (SPEC-F06).
-        safe_mode: false,
+        safe_mode: sessions.safe_mode,
     }
 }
 
@@ -164,6 +172,16 @@ mod tests {
     struct NoopSink;
     impl JobEventSink for NoopSink {
         fn emit(&self, _: JobEvent) {}
+    }
+
+    // TC-INT-LOG-003: the next webview bootstrap receives the safe-mode decision.
+    #[test]
+    fn safe_mode_is_exposed_in_app_state() {
+        let sessions = SessionRegistry::new(true);
+        let jobs = JobRegistry::with_sink(Arc::new(NoopSink));
+        let state = serde_json::to_value(app_state(&sessions, &jobs)).expect("serialize AppState");
+        assert_eq!(state["safeMode"], true);
+        assert_eq!(state["openSessions"], serde_json::json!([]));
     }
 
     // TC-INT-IPC-010 (core half): the state a reloaded webview reads is unchanged.
@@ -220,7 +238,7 @@ mod tests {
     // TC-UNIT-IPC-007 (bump check): the wire surface cannot change silently.
     #[test]
     fn schema_change_requires_api_version_bump() {
-        const SNAPSHOT: (&str, u64) = ("0.29.0", 11_594_380_760_724_060_796);
+        const SNAPSHOT: (&str, u64) = ("0.30.0", 4_463_376_234_682_597_649);
         let schema =
             include_str!("../../../../specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json");
         // FNV-1a, ignoring CR so a Windows checkout hashes the same.

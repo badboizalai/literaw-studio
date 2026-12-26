@@ -84,6 +84,8 @@
     "allow-samples-list",
     "allow-samples-open",
     "allow-app-gpu-selftest",
-    "allow-app-log-frontend"
+    "allow-app-log-frontend",
+    "allow-app-crash-list",
+    "allow-app-crash-dismiss"
   ]
 }
