@@ -2234,6 +2234,12 @@
         "tooltip_long": "Tăng kích thước chữ của toàn bộ giao diện. Khi nào dùng: Màn hình độ phân giải cao hoặc chữ khó đọc. Giá trị thường dùng: 100%. Lưu ý: Chữ lớn hơn có thể làm bảng điều khiển chật hơn.",
         "guide_anchor": "01-bat-dau-nhanh#xem-giai-thich-tung-cong-cu"
       },
+      "log_level": {
+        "label": "Mức ghi nhật ký",
+        "tooltip_short": "Chọn độ chi tiết của tệp nhật ký chẩn đoán cục bộ.",
+        "tooltip_long": "Điều chỉnh mức ghi nhận sự kiện vào tệp nhật ký cục bộ (Thông tin hoặc Chi tiết). Khi nào dùng: Bật chế độ chi tiết khi cần tìm nguyên nhân lỗi để gửi hỗ trợ. Giá trị thường dùng: Thông tin (mặc định); chế độ chi tiết tự tắt sau 24 giờ. Lưu ý: Đường dẫn và tên tệp cá nhân luôn được che trước khi ghi.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+      },
       "canvas_bg": {
         "label": "Nền vùng ảnh",
         "tooltip_short": "Chọn màu nền xung quanh ảnh đang chỉnh.",
@@ -2634,19 +2640,19 @@
         "label": "Thiết lập lại",
         "tooltip_short": "Mở lại 4 bước thiết lập ban đầu.",
         "tooltip_long": "Mở trình thiết lập với các lựa chọn hiện tại được chọn sẵn. Khi nào dùng: Khi bạn đổi thể loại ảnh, trình độ hoặc card đồ họa. Giá trị thường dùng: Chỉ đổi mục cần thiết rồi bấm Tiếp. Lưu ý: Nếu bấm Bỏ qua, các bước chưa xác nhận trở về mặc định.",
-        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+        "guide_anchor": "01-bat-dau-nhanh#xem-lai-huong-dan-nhanh"
       },
       "launcher_tour": {
         "label": "Bắt đầu tour ảnh mẫu",
         "tooltip_short": "Làm thử các thao tác chính trên ảnh mẫu.",
         "tooltip_long": "Mở ảnh mẫu và dẫn bạn qua từng bước chỉnh cơ bản. Khi nào dùng: Khi bạn muốn làm quen lại với ứng dụng. Giá trị thường dùng: Đi hết các bước trong vài phút. Lưu ý: Bạn có thể thoát tour bất cứ lúc nào.",
-        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+        "guide_anchor": "01-bat-dau-nhanh#xem-lai-huong-dan-nhanh"
       },
       "launcher_coach_reset": {
         "label": "Bật lại gợi ý",
         "tooltip_short": "Hiện lại mọi gợi ý nhỏ, kể cả gợi ý đã xem.",
         "tooltip_long": "Bật gợi ý và xóa danh sách gợi ý đã xem. Khi nào dùng: Khi bạn đã tắt gợi ý hoặc muốn xem lại. Giá trị thường dùng: Bấm một lần. Lưu ý: Ảnh và cài đặt khác không thay đổi.",
-        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+        "guide_anchor": "01-bat-dau-nhanh#xem-lai-huong-dan-nhanh"
       },
       "coach_reset_done": "Đã bật lại gợi ý."
     },
@@ -2965,6 +2971,37 @@
       "cm05": "Thử Chọn chủ thể (AI) — một chạm.",
       "cm06": "Chọn preset Web hoặc In.",
       "cm07": "Mẹo: giữ Shift trên bất kỳ thanh nào để xem giải thích chi tiết."
+    },
+    "crash": {
+      "title": "Phát hiện sự cố ở phiên trước",
+      "body": "LiteRAW đã đóng đột ngột ở lần chạy trước và lưu báo cáo cục bộ. Ảnh của bạn không nằm trong gói này.",
+      "view": "Xem nội dung",
+      "create_bundle": "Tạo gói chẩn đoán",
+      "dismiss": "Bỏ qua",
+      "send": "Gửi báo cáo"
+    },
+    "safe_mode": {
+      "banner": "Đang chạy ở chế độ an toàn do sự cố lặp lại: GPU và AI tạm tắt để ổn định.",
+      "exit": "Thoát chế độ an toàn"
+    },
+    "diagnostics": {
+      "title": "Gói chẩn đoán",
+      "preview": "Xem trước các tệp sẽ đưa vào gói. Ảnh của bạn không nằm trong gói này.",
+      "include_minidump": "Đính kèm tệp minidump (.dmp)",
+      "include_minidump_warning": "Cảnh báo: Tệp minidump chứa bộ nhớ ngăn xếp và không thể che tự động hoàn toàn; chỉ chọn khi hỗ trợ yêu cầu.",
+      "saved": "Đã lưu gói chẩn đoán.",
+      "create_button": {
+        "label": "Tạo gói chẩn đoán",
+        "tooltip_short": "Đóng gói nhật ký và thông tin hệ thống đã che thành tệp zip cục bộ.",
+        "tooltip_long": "Tạo tệp zip chẩn đoán gồm nhật ký đã che đường dẫn và cấu hình hệ thống để gửi hỗ trợ kỹ thuật. Khi nào dùng: Khi gặp lỗi hoặc sự cố và cần chia sẻ thông tin kỹ thuật. Giá trị thường dùng: Bấm để xem trước danh sách tệp rồi chọn thư mục lưu. Lưu ý: Ảnh của bạn không nằm trong gói này.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+      },
+      "minidump_toggle": {
+        "label": "Đính kèm minidump",
+        "tooltip_short": "Tùy chọn đưa tệp .dmp vào gói chẩn đoán (mặc định tắt).",
+        "tooltip_long": "Cho phép kèm tệp minidump sự cố native vào gói zip chẩn đoán. Khi nào dùng: Chỉ bật khi đội ngũ hỗ trợ yêu cầu điều tra sự cố đóng ứng dụng đột ngột. Giá trị thường dùng: Tắt (mặc định). Lưu ý: Minidump là dữ liệu nhị phân, có thể chứa chuỗi đường dẫn trong bộ nhớ ngăn xếp.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+      }
     }
   }
 }
