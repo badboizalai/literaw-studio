@@ -75,6 +75,7 @@ fn main() {
         "samples_list",
         "samples_open",
         "app_gpu_selftest",
+        "app_log_frontend",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");

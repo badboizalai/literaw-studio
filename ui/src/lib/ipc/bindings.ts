@@ -505,6 +505,13 @@ export const commands = {
 	 * `E_INVALID_ARG` (`budgetMs > 3000`), `E_GPU_UNAVAILABLE`, `E_GPU_DEVICE_LOST`, or `E_TIMEOUT`.
 	 */
 	appGpuSelftest: (budgetMs: number, options?: InvokeOptions) => typedError<GpuSelftestResult, IpcError_Serialize>(__TAURI_INVOKE("app_gpu_selftest", { budgetMs }, options)),
+	/**
+	 * Writes one webview record to the core log (redacted by the log writer).
+	 * 
+	 * # Errors
+	 * Returns `IpcError` (`ErrorCode::Unknown`) only if logging panics.
+	 */
+	appLogFrontend: (level: FrontendLevel, message: string, stack: string | null, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("app_log_frontend", { level, message, stack }, options)),
 };
 
 /** Events */
@@ -1237,6 +1244,8 @@ export type FrameVariant =
 "after" | 
 /**  The Before frame of `dev_compare_set`. */
 "before";
+
+export type FrontendLevel = "error" | "warn" | "info";
 
 /**  Response of `geom_view_map`. */
 export type GeomViewMap = {
