@@ -9,7 +9,7 @@ status: Draft
 
 **Routing:** Opus = toán/thiết kế số học, spike thẩm mỹ, review; Sonnet = cài đặt CPU/GPU; Haiku = dữ liệu test, bench, i18n. Fail 2 lần → nâng model.
 
-Đồ thị phụ thuộc: `01 → {03, 05, 10}`; `02 → {08, 12, 16, 17, 20, 22}`; `03 → 04`; `05 → {06, 20, 21}`; `01 → 07 → 08 → 09`; `10 → 11 → 12`; `10 → 13 → 14`; `15 → {16, 19}`; `{11, 15} → 16 → 18`; `{11} → 17 → 18`; `{20} → 22`; `{12, 18} → 24`; `{09, 12, 14, 18, 19} → 25`; `{02, 12, 14} → 26`; `— → 23`; tất cả → 27. Liên spec: **T-P05-03 → T-P04-06, T-P04-13**; **T-P05-04 → T-P04-10**; **T-P05-05 → T-P04-07 (wb_mul thật)**; **T-P05-07 → T-P03-09 (trait)**; **T-P05-19 → SPEC-P07 (N11)**. IMP: IMP-GPU-008 (phần N05/N07), IMP-GPU-009, IMP-GPU-010, IMP-PIPE-008, IMP-COL-008 (dùng skin band).
+Đồ thị phụ thuộc: `01 → {03, 05, 10}`; `02 → {08, 12, 16, 17, 20, 22, 29}`; `03 → 04`; `05 → {06, 20, 21}`; `01 → 07 → 08 → 09`; `10 → 11 → 12`; `10 → 13 → 14 (Deferred)`; `15 → {16, 19}`; `{11, 15} → 16 → 18`; `{11} → 17 → 18`; `{11, 12, 13, 16} → 28 → {29, 33}`; `{10, 02, 28} → 29 → {30, 31}`; `{29, 04} → 30 → 32`; `{29, 15, 16} → 31 → 32`; `{20} → 22`; `{12, 18, 30, 32} → 24`; `{09, 12, 18, 19, 30, 32} → 25`; `{02, 12, 30} → 26`; `— → 23`; tất cả → 27. Liên spec: **T-P05-03 → T-P04-06, T-P04-13**; **T-P05-04 → T-P04-10**; **T-P05-05 → T-P04-07 (wb_mul thật)**; **T-P05-07 → T-P03-09 (trait)**; **T-P05-19 → SPEC-P07 (N11)**. IMP: IMP-GPU-008 (phần N05/N07), IMP-GPU-009, IMP-GPU-010, IMP-PIPE-008, IMP-COL-008 (dùng skin band).
 
 ## T-P05-01 — Contracts: `*Resolved`, `*Consts`, struct GPU (bytemuck) + test offset naga
 - **Refs:** `contracts/tone_types.rs`, `contracts/tone_uniforms.wgsl`, REQ-P05-21
@@ -142,14 +142,14 @@ status: Draft
 - **Trạng thái:** Done (PR #85)
 
 ## T-P05-14 — N08 LLF GPU (`llf_gauss_down`, `llf_remap_lap`, `llf_accum`, `llf_collapse`) + tile + perf
-- **Refs:** REQ-P05-12, -20, §5 spec, IMP-GPU-009
-- **Depends:** T-P05-13, T-P05-12
+- **Refs:** REQ-P05-12, -20, §5 spec, IMP-GPU-009, RISK-018, CHG-0076
+- **Depends:** T-P05-13, T-P05-12, xác nhận bằng văn bản của Legal (RISK-018 / Q-P05-06)
 - **Files:** `crates/literaw-gpu/shaders/tone/llf_*.wgsl`, `crates/literaw-gpu/src/nodes/tone_llf.rs`, `crates/literaw-gpu/benches/tone.rs`, tests
-- **Mô tả:** N08 LLF GPU (`llf_gauss_down`, `llf_remap_lap`, `llf_accum`, `llf_collapse`) + tile + perf.
+- **Mô tả:** N08 LLF GPU (`llf_gauss_down`, `llf_remap_lap`, `llf_accum`, `llf_collapse`) + tile + perf (sau cờ `patent-review-filters` theo CHG-0076; hoãn cho tới khi Legal xác nhận cho RISK-018).
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** parity MT-1 vs CPU; VRAM @L2 ≤ 48 MB; TC-PERF-TONE-001 (llf @L2 ≤ 6/15/50 ms, @L0 ≤ 60/150/600 ms); vượt ngân sách Tier C ⇒ fallback guided + cảnh báo
+- **Test trước:** parity MT-1 vs CPU; VRAM @L2 ≤ 48 MB; TC-PERF-TONE-001 (llf @L2 ≤ 6/15/50 ms, @L0 ≤ 60/150/600 ms); vượt ngân sách Tier C ⇒ fallback mặc định + cảnh báo
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Deferred (chờ xác nhận Legal cho RISK-018 / Q-P05-06 — CHG-0076)
 
 ## T-P05-15 — `ops::skin` (SkinBand v1) + `ops::vibsat` CPU
 - **Refs:** REQ-P05-17, -17b, AC-P05-11, plan §6
@@ -292,3 +292,63 @@ status: Draft
 - **Test trước:** n/a
 - **DoD:** speclint 0 lỗi; mọi mục "Sau" trong CHG có mặt trong tài liệu đích, không đổi gì ngoài CHG.
 - **Trạng thái:** Done (PR #269)
+
+## T-P05-28 — Cờ Cargo `patent-review-filters`: bọc guided/LLF sau feature gate và fallback mặc định
+- **Refs:** Q-P05-06, RISK-018, CHG-0076, REQ-P05-12
+- **Depends:** T-P05-11, T-P05-12, T-P05-13, T-P05-16
+- **Files:** `crates/literaw-core/Cargo.toml`, `crates/literaw-gpu/Cargo.toml`, `crates/literaw-core/src/ops/mod.rs`, `crates/literaw-core/src/nodes/tone.rs`, `crates/literaw-core/src/nodes/tone/node.rs`, `crates/literaw-gpu/src/nodes/mod.rs`, `crates/literaw-gpu/src/nodes/tone.rs`, `crates/literaw-core/tests/tone_guided.rs`, `crates/literaw-gpu/tests/tone_guided.rs`
+- **Mô tả:** Thêm cờ Cargo `patent-review-filters` (tắt mặc định) cho `literaw-core` và `literaw-gpu`; bọc `ops::guided`, `nodes::tone::{guided, llf}`, `GuidedTone` và test đặc thù sau `#[cfg(feature = "patent-review-filters")]`; thêm biến thể `ToneMethodResolved::BilateralGrid` làm mặc định cho `Auto` và hạ cấp `Guided`/`Llf` về `BilateralGrid` kèm `tracing::warn!` khi cờ tắt; cập nhật khóa cache chứa nhãn thuật toán.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** build & test xanh cả khi tắt cờ mặc định lẫn khi bật `--features patent-review-filters`; `resolve_method(Auto)` luôn trả `BilateralGrid`; khi tắt cờ `resolve_method(Guided | Llf)` hạ cấp về `BilateralGrid` và phát `warn`; khóa cache phân biệt thuật toán.
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh ở cả hai cấu hình cờ (tắt/bật).
+- **Trạng thái:** Todo
+
+## T-P05-29 — N08 bilateral grid CPU (`ToneNode` mặc định 1.0) + tile = full + halo gate
+- **Refs:** Q-P05-06, RISK-018, CHG-0076, REQ-P05-10, REQ-P05-11, REQ-P05-14, REQ-P05-15, AC-P05-08, AC-P05-09
+- **Depends:** T-P05-10, T-P05-02, T-P05-28
+- **Files:** `crates/literaw-core/src/ops/bilateral_grid.rs`, `crates/literaw-core/src/ops/mod.rs`, `crates/literaw-core/src/nodes/tone/bilateral.rs`, `crates/literaw-core/src/nodes/tone.rs`, `crates/literaw-core/src/nodes/tone/node.rs`, `crates/literaw-core/tests/tone_bilateral.rs`
+- **Mô tả:** Hiện thực Bilateral Grid 3D (splat → blur 3D tách trục → trilinear slice) trên log-luminance `ℓ` (tái dùng `EdgeAwareSmoother` / `JointBilateral` ở trường hợp bán kính nhỏ đạt ngân sách) và nối vào `ToneNode` làm đường mặc định 1.0 cho N08; hỗ trợ dựng lưới toàn ảnh + cắt lát theo tile 512² và cache lưới theo khóa đầu vào.
+- **Routing:** model=opus · effort=high · agent=implementer-rust
+- **Test trước:** ảnh hằng ⇒ `B = ℓ`; TC-GOLD-TONE-003 (SYN-EDGE L0 + L2, `shadows +100`/`highlights -100` ⇒ halo ≤ `ΔL* 3`); TC-INT-PIPE-009 (tile 512 vs full-frame ΔE00 mean ≤ 0,02, max ≤ 0,2); `ToneMethod::Auto` bit-identical mọi Quality; đổi slider tone ⇒ cache lưới hit; 0 NaN/Inf stress.
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh (không nới lỏng ngưỡng).
+- **Trạng thái:** Todo
+
+## T-P05-30 — N08 bilateral grid GPU (WGSL splat/blur/slice + `tone_apply`) + parity + perf
+- **Refs:** Q-P05-06, RISK-018, CHG-0076, REQ-P05-15, REQ-P05-20, AC-P05-08, AC-P05-14, IMP-GPU-009
+- **Depends:** T-P05-29, T-P05-04
+- **Files:** `crates/literaw-gpu/shaders/tone/bilateral_splat.wgsl`, `crates/literaw-gpu/shaders/tone/bilateral_blur.wgsl`, `crates/literaw-gpu/shaders/tone/tone_bilateral_apply.wgsl`, `crates/literaw-gpu/src/nodes/tone_bilateral.rs`, `crates/literaw-gpu/src/nodes/mod.rs`, `crates/literaw-gpu/tests/tone_bilateral.rs`
+- **Mô tả:** Hiện thực N08 Bilateral Grid trên GPU (WGSL) làm node GPU mặc định cho N08; kiểm tra naga reflect, parity MT-1 so CPU `T-P05-29`, halo `SYN-EDGE`, và ngân sách hiệu năng/VRAM §5.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** mọi shader WGSL qua naga validate; parity MT-1 GPU vs CPU (mean ≤ 0,1, p95 ≤ 0,5, max ≤ 1,0); TC-INT-PIPE-003 (WB+exp+contrast+HL/Sh max ΔE00 ≤ 0,5); TC-GOLD-TONE-003 (halo ≤ `ΔL* 3` tại L0 & L2); TC-PERF-TONE-001 (N08 `@L2 ≤ 1,5/4/12 ms`, VRAM ≤ 24 MB); fallback khi thiếu `FLOAT32_FILTERABLE`.
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
+- **Trạng thái:** Todo
+
+## T-P05-31 — N10 clarity mặc định (bilateral grid) + dehaze mặc định (luminance-percentile veil) trên CPU
+- **Refs:** Q-P05-06, RISK-018, CHG-0076, REQ-P05-16, REQ-P05-17, AC-P05-10
+- **Depends:** T-P05-29, T-P05-15, T-P05-16
+- **Files:** `crates/literaw-core/src/nodes/presence.rs`, `crates/literaw-core/src/nodes/presence/clarity.rs`, `crates/literaw-core/src/nodes/presence/dehaze.rs`, `crates/literaw-core/src/nodes/presence/node.rs`, `crates/literaw-core/tests/presence.rs`
+- **Mô tả:** Chuyển N10 clarity mặc định sang dùng Bilateral Grid 3D chung từ `T-P05-29` (giữ nhánh `guided_coefs` sau `patent-review-filters`); hiện thực N10 dehaze mặc định bằng luminance-percentile veil (ước lượng `A`/`S` từ phân vị luminance trên L3, làm mượt trường veil lưới thô bằng `EdgeAwareSmoother`/`JointBilateral` hoặc Bilateral Grid, cache độc lập `d`, hỗ trợ `d > 0` và `d < 0`).
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** clarity `0` ⇒ identity, `skin_protect` (+100) giảm năng lượng da ≤ 55% và âm không đổi (TC-GOLD-TONE-004 CPU); dehaze trên cảnh tổng hợp `J·t + A(1-t)` khôi phục `J` (`ΔE00 mean ≤ 3` vùng `t ≥ 0,3`), `d = 0` identity, `d < 0` thêm sương đơn điệu, không âm, đổi `d` cache veil hit, 0 NaN stress.
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh ở cấu hình mặc định (không bật `patent-review-filters`).
+- **Trạng thái:** Todo
+
+## T-P05-32 — N10 GPU mặc định (texture DoG + clarity bilateral grid + dehaze luminance-percentile veil) + parity + perf
+- **Refs:** Q-P05-06, RISK-018, CHG-0076, REQ-P05-16, REQ-P05-20, AC-P05-10, AC-P05-14, IMP-GPU-010
+- **Depends:** T-P05-30, T-P05-31
+- **Files:** `crates/literaw-gpu/shaders/presence/*.wgsl`, `crates/literaw-gpu/src/nodes/presence.rs`, `crates/literaw-gpu/benches/presence.rs`, `crates/literaw-gpu/tests/presence.rs`
+- **Mô tả:** Hiện thực N10 GPU cho đường mặc định 1.0 (texture DoG `gauss_h/v`, clarity tái dùng Bilateral Grid WGSL của `T-P05-30`, dehaze luminance-percentile veil + `presence_apply.wgsl` dùng `override` bỏ nhánh khi slider = 0).
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** naga validate mọi shader; TC-INT-PIPE-005 (SSIM ≥ 0,995 + ΔE00 p95 ≤ 0,5 so CPU `T-P05-31`); TC-GOLD-TONE-004 (skin_protect GPU); TC-PERF-TONE-001 (N10 `@L2 ≤ 3/8/25 ms`); tile 512 = full-frame.
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
+- **Trạng thái:** Todo
+
+## T-P05-33 — Cổng CI chặn bản release bật `patent-review-filters` và ẩn tùy chọn cờ trên UI khi tắt
+- **Refs:** Q-P05-06, RISK-018, CHG-0076
+- **Depends:** T-P05-28
+- **Files:** `.github/workflows/pr.yml`, `.github/workflows/nightly.yml`, `.github/workflows/release.yml`, `.github/workflows/win-nsis-smoke.yml`, `crates/literaw-core/src/lib.rs`, `crates/literaw-gpu/src/lib.rs`, `crates/literaw-core/src/params/catalog.rs`, `ui/src/lib/develop/catalog/manifest.develop.json`, tests
+- **Mô tả:** Bổ sung cổng CI làm **fail CI** nếu bất kỳ bản dựng release nào kích hoạt feature `patent-review-filters` (kiểm đồ thị feature `cargo tree -e features -p literaw-app` trong các workflow release/PR + rào chắn biên dịch cấm `not(debug_assertions)` cùng `feature = "patent-review-filters"` ở cấu hình release); đồng thời ẩn/khóa tùy chọn `guided`/`llf` của `/tone/method` trong `ParamCatalog` khi cờ tắt (vẫn giữ tương thích schema `params.schema.json` và key i18n).
+- **Routing:** model=sonnet · effort=low · agent=implementer-rust
+- **Test trước:** test âm tính chứng minh lệnh kiểm CI thất bại khi cố bật `patent-review-filters` cho bản dựng release và xanh với bản dựng release mặc định; test `ParamCatalog` xác nhận khi tắt cờ không phơi bày lựa chọn `guided`/`llf` không khả dụng nhưng vẫn giải mã được sidecar cũ có `"guided"`/`"llf"`.
+- **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh; `pnpm test` / kiểm tra catalog UI xanh.
+- **Trạng thái:** Todo
