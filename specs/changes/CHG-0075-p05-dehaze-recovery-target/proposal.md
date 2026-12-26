@@ -2,7 +2,7 @@
 id: CHG-0075
 title: Tiêu chí khôi phục của dehaze CPU (T-P05-17) không đạt được với ω = 0,95
 spec: SPEC-P05
-status: Draft
+status: Approved
 date: 2026-12-26
 owner: Imaging Lead
 ---
@@ -26,7 +26,7 @@ Số liệu phụ thuộc cảnh. Bảng màu bão hoà tối hơn (kênh nhỏ 
 Bảng màu sáng với t dốc (trung bình ≈ 0,62): lý tưởng 2,78, cài đặt 3,70 (min filter làm lệch t̂ khoảng −0,004).
 Vì vậy tiêu chí hiện tại không xác định được nếu không cố định cảnh, và với ngưỡng t = 0,3 thì từng cảnh không thể ≤ 3.
 
-## Đề xuất (chờ duyệt)
+## Quyết định (Tech Lead duyệt 2026-12-26: phương án A)
 **A (khuyến nghị):** giữ ω = 0,95 (cố ý để lại chút sương cho tự nhiên), viết lại tiêu chí trong `tasks.md`:
 trung bình các cảnh t cố định 0,3…0,9 (cảnh như trên) **ΔE00 mean ≤ 3,5**, và ở mỗi t giảm ≥ 70% so với ảnh sương
 (đo được: 74% ở t = 0,3).
