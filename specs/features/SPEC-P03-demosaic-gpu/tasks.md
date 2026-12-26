@@ -187,7 +187,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-PERF-DEMOS-002 (tile đầu ≤ 200 ms e2e Tier B; CI chỉ đo GPU time trên WARP như smoke)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #471) — tile GPU + smoke; còn mở (`verification.md` AC-P03-10): đo e2e Tier B, nối cache L0 P11
 
 ## T-P03-18 — Benchmark Tier A/B/C + CPU ref + baseline hồi quy 10%
 - **Refs:** spec §5, AC-P03-14, Hiến chương 3.3
