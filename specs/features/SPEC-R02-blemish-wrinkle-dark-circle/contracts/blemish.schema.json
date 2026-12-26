@@ -1,83 +1,248 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://literaw.app/schema/retouch/blemish.v1.json",
-  "title": "SPEC-R02 retouch layers v1: blemish, dark_circle",
-  "description": "Chi tiết lớp theo phong bì P02 và P13. Không lưu danh sách đề xuất thô. Lớp wrinkle (hoãn sau v1) không có schema chi tiết; P13 vẫn đọc và giữ nguyên.",
   "$defs": {
-    "u100": { "type": "integer", "minimum": 0, "maximum": 100 },
-    "unit": { "type": "number", "minimum": 0, "maximum": 1 },
-    "envelope": {
-      "type": "object",
+    "blemish": {
       "allOf": [
-        { "$ref": "https://literaw.app/schema/params/2.json#/$defs/retouch_layer_envelope" },
-        { "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/retouch_layer" }
+        {
+          "$ref": "#/$defs/envelope"
+        }
       ],
-      "required": ["face_ref", "ai"],
       "properties": {
-        "auto": { "type": "boolean", "default": false },
-        "mask": false
-      }
-    },
-    "spot": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["id", "x", "y", "r", "kind", "selected"],
-      "properties": {
-        "id": { "type": "string", "pattern": "^[0-9a-f]{12}$" },
-        "x": { "$ref": "#/$defs/unit" },
-        "y": { "$ref": "#/$defs/unit" },
-        "r": { "type": "number", "minimum": 0.004, "maximum": 0.03, "description": "Đơn vị W_f." },
-        "kind": { "enum": ["acne", "dark_spot", "mole", "scar", "freckle_field"] },
-        "selected": { "type": "boolean", "description": "true = đã áp; false = người dùng bỏ chọn rõ ràng." },
-        "src": {
-          "type": "object",
+        "ai": {
+          "properties": {
+            "classes": {
+              "const": [
+                "face_skin",
+                "protect"
+              ]
+            },
+            "task": {
+              "const": "face_parts"
+            }
+          }
+        },
+        "params": {
           "additionalProperties": false,
-          "required": ["x", "y"],
-          "properties": { "x": { "$ref": "#/$defs/unit" }, "y": { "$ref": "#/$defs/unit" } },
-          "description": "Tâm nguồn patch trong khung O, chốt khi áp để preview, export và lần mở lại dùng cùng nguồn."
+          "description": "Params of a `blemish` layer, one layer per face.",
+          "properties": {
+            "amount": {
+              "default": 100,
+              "description": "Blend strength.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "keep_freckles": {
+              "default": true,
+              "description": "Keep freckle fields.",
+              "type": "boolean"
+            },
+            "keep_moles": {
+              "default": true,
+              "description": "Keep moles.",
+              "type": "boolean"
+            },
+            "sensitivity": {
+              "default": 50,
+              "description": "Detector sensitivity.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "spots": {
+              "description": "Applied and explicitly deselected spots.",
+              "items": {
+                "additionalProperties": false,
+                "description": "A saved spot: applied (`selected`, has `src`) or explicitly deselected by the user.",
+                "if": {
+                  "properties": {
+                    "selected": {
+                      "const": true
+                    }
+                  }
+                },
+                "properties": {
+                  "id": {
+                    "description": "See [`spot_id`].",
+                    "pattern": "^[0-9a-f]{12}$",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "description": "Heuristic class.",
+                    "enum": [
+                      "acne",
+                      "dark_spot",
+                      "mole",
+                      "scar",
+                      "freckle_field"
+                    ],
+                    "type": "string"
+                  },
+                  "r": {
+                    "description": "Radius in units of `W_f`.",
+                    "format": "float",
+                    "maximum": 0.03,
+                    "minimum": 0.004,
+                    "type": "number"
+                  },
+                  "selected": {
+                    "description": "Applied.",
+                    "type": "boolean"
+                  },
+                  "src": {
+                    "additionalProperties": false,
+                    "description": "Patch source fixed when applied.",
+                    "properties": {
+                      "x": {
+                        "description": "Horizontal position.",
+                        "format": "float",
+                        "maximum": 1,
+                        "minimum": 0,
+                        "type": "number"
+                      },
+                      "y": {
+                        "description": "Vertical position.",
+                        "format": "float",
+                        "maximum": 1,
+                        "minimum": 0,
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y"
+                    ],
+                    "type": "object"
+                  },
+                  "x": {
+                    "description": "Centre in frame O, normalised.",
+                    "format": "float",
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "y": {
+                    "description": "Centre in frame O, normalised.",
+                    "format": "float",
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "id",
+                  "x",
+                  "y",
+                  "r",
+                  "kind",
+                  "selected"
+                ],
+                "then": {
+                  "required": [
+                    "src"
+                  ]
+                },
+                "type": "object"
+              },
+              "maxItems": 1000,
+              "type": "array"
+            }
+          },
+          "required": [
+            "spots"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "blemish"
         }
       },
-      "if": { "properties": { "selected": { "const": true } } },
-      "then": { "required": ["src"] }
-    },
-    "blemish": {
-      "allOf": [{ "$ref": "#/$defs/envelope" }],
-      "required": ["type", "params"],
-      "properties": {
-        "type": { "const": "blemish" },
-        "ai": {
-          "properties": { "task": { "const": "face_parts" }, "classes": { "const": ["face_skin", "protect"] } }
-        },
-        "params": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["spots"],
-          "properties": {
-            "amount": { "$ref": "#/$defs/u100", "default": 100 },
-            "sensitivity": { "$ref": "#/$defs/u100", "default": 50 },
-            "keep_moles": { "type": "boolean", "default": true },
-            "keep_freckles": { "type": "boolean", "default": true },
-            "spots": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/$defs/spot" } }
-          }
-        }
-      }
+      "required": [
+        "type",
+        "params"
+      ]
     },
     "dark_circle": {
-      "allOf": [{ "$ref": "#/$defs/envelope" }],
-      "required": ["type", "params"],
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
       "properties": {
-        "type": { "const": "dark_circle" },
         "ai": {
-          "properties": { "task": { "const": "face_parts" }, "classes": { "const": ["under_eye_l", "under_eye_r"] } }
+          "properties": {
+            "classes": {
+              "const": [
+                "under_eye_l",
+                "under_eye_r"
+              ]
+            },
+            "task": {
+              "const": "face_parts"
+            }
+          }
         },
         "params": {
-          "type": "object",
           "additionalProperties": false,
-          "required": ["amount"],
-          "properties": { "amount": { "$ref": "#/$defs/u100", "default": 30 } }
+          "description": "Params of a `dark_circle` layer.",
+          "properties": {
+            "amount": {
+              "default": 30,
+              "description": "Reduction strength.",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "amount"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "dark_circle"
         }
-      }
+      },
+      "required": [
+        "type",
+        "params"
+      ]
+    },
+    "envelope": {
+      "allOf": [
+        {
+          "$ref": "https://literaw.app/schema/params/2.json#/$defs/retouch_layer_envelope"
+        },
+        {
+          "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/retouch_layer"
+        }
+      ],
+      "properties": {
+        "auto": {
+          "default": false,
+          "type": "boolean"
+        },
+        "mask": false
+      },
+      "required": [
+        "face_ref",
+        "ai"
+      ],
+      "type": "object"
     }
   },
-  "oneOf": [{ "$ref": "#/$defs/blemish" }, { "$ref": "#/$defs/dark_circle" }]
+  "$id": "https://literaw.app/schema/retouch/blemish.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Chi tiết lớp theo phong bì P02 và P13. Không lưu danh sách đề xuất thô. Lớp wrinkle (hoãn sau v1) không có schema chi tiết; P13 vẫn đọc và giữ nguyên.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/blemish"
+    },
+    {
+      "$ref": "#/$defs/dark_circle"
+    }
+  ],
+  "title": "SPEC-R02 retouch layers v1: blemish, dark_circle"
 }
