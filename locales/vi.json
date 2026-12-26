@@ -2090,7 +2090,7 @@
       "invalid_arg": "Giá trị không hợp lệ cho {path}.",
       "not_found": "Không tìm thấy tệp. Có thể đã bị di chuyển hoặc xóa.",
       "permission": "Không có quyền ghi vào thư mục này.",
-      "decode_unsupported_camera": "Định dạng máy ảnh này chưa được hỗ trợ.",
+      "decode_unsupported_camera": "Định dạng RAW{make, select, unknown {} other { của máy ảnh {make} {model}}} chưa được hỗ trợ. Hãy thử chuyển tệp sang DNG rồi mở lại.",
       "decode_corrupt": "Không đọc được tệp RAW. Thử cập nhật ứng dụng hoặc chuyển sang DNG.",
       "decode_limit": "Ảnh vượt quá giới hạn kích thước cho phép.",
       "gpu_unavailable": "Không tìm thấy GPU phù hợp. Ứng dụng sẽ chạy bằng CPU.",
