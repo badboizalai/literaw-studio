@@ -234,7 +234,7 @@ fn cache_info_and_clear_thumb_cache() {
     let info = library.cache_info().expect("initial cache_info");
     assert_eq!(
         serde_json::to_value(info).expect("serialize cache info"),
-        serde_json::json!({"bytes": 0.0, "limitBytes": 2147483648.0, "thumbs": 0})
+        serde_json::json!({"bytes": 0.0, "limitBytes": 2_147_483_648.0, "thumbs": 0})
     );
     assert_eq!(library.clear_thumb_cache().expect("clear empty"), 0);
 }

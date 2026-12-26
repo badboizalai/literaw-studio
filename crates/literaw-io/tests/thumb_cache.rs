@@ -7,11 +7,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, UNIX_EPOCH};
 
 use literaw_io::library::{
     DEFAULT_CACHE_LIMIT_BYTES, LibraryIndex, SCHEMA_VERSION, ThumbCache, ThumbKey, ThumbSizePx,
     ThumbSourceKind, ThumbWrite, cache_info, clear_thumbs, evict_lru, get_thumb, put_thumb,
-    put_thumbs_batch,
+    put_thumbs_batch, scan_folder,
 };
 use rusqlite::params;
 
@@ -103,7 +104,7 @@ fn sum_thumb_bytes(index: &LibraryIndex) -> u64 {
     u64::try_from(sum).expect("non-negative sum")
 }
 
-// TC-UNIT-IO-001: SQLite thumbnail cache insert/get/overwrite/evict/reconcile and schema v1.
+// TC-UNIT-IO-001: SQLite thumbnail cache insert/get/overwrite/evict/cascade and schema v1.
 #[test]
 fn tc_unit_io_001_insert_get_evict_and_kv_accounting() {
     let dir = TempDir::new("io001");
@@ -202,17 +203,32 @@ fn tc_unit_io_001_insert_get_evict_and_kv_accounting() {
 // TC-UNIT-LIB-004 (AC-U02-05): Overwriting source file invalidates cached thumb;
 // changing only sidecar_hash preserves embedded thumb and invalidates only edited thumb.
 #[test]
-fn tc_unit_lib_004_validity_key_source_overwrite_and_sidecar_hash() {
+fn tc_unit_lib_004_source_overwrite_invalidates_thumbnail() {
     let dir = TempDir::new("lib004");
     let index = open_index(dir.path());
-    let ids = seed_folder_and_images(&index, 2);
-
-    let orig_key = ThumbKey::embedded(24_000_000, 1_700_000_000_000);
+    let source = dir.path().join("original.ARW");
+    fs::write(&source, b"first image").expect("initial source");
+    let scan = scan_folder(&index, dir.path(), false).expect("initial scan");
+    assert_eq!(scan.diff.added.len(), 1);
+    let original_id = literaw_io::library::image_id(&source);
+    let source_key = |id: &str| {
+        let id = id.to_owned();
+        index
+            .read(move |c| {
+                c.query_row(
+                    "SELECT src_size, src_mtime FROM images WHERE id = ?1",
+                    [id],
+                    |r| Ok(ThumbKey::embedded(r.get(0)?, r.get(1)?)),
+                )
+            })
+            .expect("read indexed source key")
+    };
+    let orig_key = source_key(&original_id);
     let embedded_jpeg = vec![0x11u8; 4_096];
     put_thumb(
         &index,
         &ThumbWrite {
-            image_id: &ids[0],
+            image_id: &original_id,
             size: ThumbSizePx::S256,
             key: &orig_key,
             source: ThumbSourceKind::Embedded,
@@ -225,46 +241,97 @@ fn tc_unit_lib_004_validity_key_source_overwrite_and_sidecar_hash() {
 
     // Same size + mtime → hit.
     assert!(
-        get_thumb(&index, &ids[0], ThumbSizePx::S256, &orig_key)
+        get_thumb(&index, &original_id, ThumbSizePx::S256, &orig_key)
             .expect("get")
             .is_some()
     );
 
     // Overwrite source file with another image (different size + mtime) → miss!
-    let overwritten_key = ThumbKey::embedded(28_500_000, 1_700_000_060_000);
+    fs::write(&source, b"replacement image").expect("overwrite source");
+    let new_mtime = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    fs::File::options()
+        .write(true)
+        .open(&source)
+        .expect("open overwritten source")
+        .set_modified(new_mtime)
+        .expect("set source mtime");
+    let scan = scan_folder(&index, dir.path(), false).expect("scan after overwrite");
+    assert_eq!(scan.diff.changed, std::slice::from_ref(&original_id));
+    let overwritten_key = source_key(&original_id);
+    assert_ne!(overwritten_key.src_size, orig_key.src_size);
+    assert_ne!(overwritten_key.src_mtime, orig_key.src_mtime);
     assert!(
-        get_thumb(&index, &ids[0], ThumbSizePx::S256, &overwritten_key)
+        get_thumb(&index, &original_id, ThumbSizePx::S256, &overwritten_key)
             .expect("get after overwrite")
             .is_none(),
         "overwriting source file must invalidate cached thumbnail"
     );
 
     // Size-only change → miss; mtime-only change → miss.
-    let size_changed = ThumbKey::embedded(24_000_001, 1_700_000_000_000);
-    let mtime_changed = ThumbKey::embedded(24_000_000, 1_700_000_000_001);
+    let size_changed = ThumbKey::embedded(orig_key.src_size + 1, orig_key.src_mtime);
+    let mtime_changed = ThumbKey::embedded(orig_key.src_size, orig_key.src_mtime + 1);
     assert!(
-        get_thumb(&index, &ids[0], ThumbSizePx::S256, &size_changed)
+        get_thumb(&index, &original_id, ThumbSizePx::S256, &size_changed)
             .expect("size change")
             .is_none()
     );
     assert!(
-        get_thumb(&index, &ids[0], ThumbSizePx::S256, &mtime_changed)
+        get_thumb(&index, &original_id, ThumbSizePx::S256, &mtime_changed)
             .expect("mtime change")
             .is_none()
     );
 
-    // Now test sidecar_hash semantics (AC-U02-05):
-    // Image 0 has an embedded thumb (sidecar_hash = None).
-    // Image 1 has an edited thumb (sidecar_hash = Some(hash_v1)).
+    // Rebuild the embedded thumbnail using the new source stamp.
+    put_thumb(
+        &index,
+        &ThumbWrite {
+            image_id: &original_id,
+            size: ThumbSizePx::S256,
+            key: &overwritten_key,
+            source: ThumbSourceKind::Embedded,
+            width: 256,
+            height: 171,
+            jpeg: b"new thumbnail",
+        },
+    )
+    .expect("rebuild embedded thumbnail");
+    let hit = get_thumb(&index, &original_id, ThumbSizePx::S256, &overwritten_key)
+        .expect("get rebuilt thumbnail")
+        .expect("rebuilt cache hit");
+    assert_eq!(hit.data, b"new thumbnail");
+}
+
+// TC-UNIT-LIB-004: A sidecar edit invalidates only the edited thumbnail.
+#[test]
+fn tc_unit_lib_004_sidecar_hash_invalidates_only_edited_thumbnail() {
+    let dir = TempDir::new("lib004-sidecar");
+    let index = open_index(dir.path());
+    let ids = seed_folder_and_images(&index, 1);
+    let image_id = &ids[0];
+    let src_key = ThumbKey::embedded(24_000_000, 1_700_000_000_000);
+    put_thumb(
+        &index,
+        &ThumbWrite {
+            image_id,
+            size: ThumbSizePx::S256,
+            key: &src_key,
+            source: ThumbSourceKind::Embedded,
+            width: 256,
+            height: 171,
+            jpeg: b"embedded thumbnail",
+        },
+    )
+    .expect("store embedded thumbnail");
+
     let hash_v1 = *blake3::hash(b"exposure=+1.0").as_bytes();
     let hash_v2 = *blake3::hash(b"exposure=+2.0").as_bytes();
-    let edited_key_v1 = ThumbKey::edited(24_000_000, 1_700_000_000_000, hash_v1);
-    let edited_key_v2 = ThumbKey::edited(24_000_000, 1_700_000_000_000, hash_v2);
+    let edited_key_v1 = ThumbKey::edited(src_key.src_size, src_key.src_mtime, hash_v1);
+    let edited_key_v2 = ThumbKey::edited(src_key.src_size, src_key.src_mtime, hash_v2);
     let edited_jpeg = vec![0x22u8; 6_000];
     put_thumb(
         &index,
         &ThumbWrite {
-            image_id: &ids[1],
+            image_id,
             size: ThumbSizePx::S1024,
             key: &edited_key_v1,
             source: ThumbSourceKind::Edited,
@@ -276,22 +343,22 @@ fn tc_unit_lib_004_validity_key_source_overwrite_and_sidecar_hash() {
     .expect("put edited");
 
     // Edited thumb hits with matching sidecar_hash v1.
-    let edited_hit = get_thumb(&index, &ids[1], ThumbSizePx::S1024, &edited_key_v1)
+    let edited_hit = get_thumb(&index, image_id, ThumbSizePx::S1024, &edited_key_v1)
         .expect("get edited v1")
         .expect("edited v1 hit");
     assert_eq!(edited_hit.source, ThumbSourceKind::Edited);
 
     // Changing only sidecar_hash (v1 → v2):
-    // 1. Embedded thumb for image 0 is STILL valid (queried with ThumbKey::embedded).
+    // 1. Embedded thumb is STILL valid (queried with ThumbKey::embedded).
     assert!(
-        get_thumb(&index, &ids[0], ThumbSizePx::S256, &orig_key)
+        get_thumb(&index, image_id, ThumbSizePx::S256, &src_key)
             .expect("embedded still valid")
             .is_some(),
         "sidecar_hash change must not invalidate embedded thumbnail"
     );
-    // 2. Edited thumb for image 1 is invalidated under hash_v2.
+    // 2. Edited thumb is invalidated under hash_v2.
     assert!(
-        get_thumb(&index, &ids[1], ThumbSizePx::S1024, &edited_key_v2)
+        get_thumb(&index, image_id, ThumbSizePx::S1024, &edited_key_v2)
             .expect("edited v2 miss")
             .is_none(),
         "sidecar_hash change must invalidate edited thumbnail"

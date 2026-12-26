@@ -186,30 +186,38 @@ pub struct EvictReport {
     pub remaining_bytes: u64,
 }
 
-// Install on open, including when a v1 database is rebuilt. The triggers also account
-// for thumbnail rows removed by a scan's foreign-key cascades.
+// Install on the single writer connection, including after a database rebuild.
+// The triggers cover scan cascades and keep the persistent v1 schema intact.
 pub(super) fn init_accounting(conn: &mut Connection) -> rusqlite::Result<()> {
     let tx = conn.transaction()?;
     tx.execute_batch(
         "INSERT INTO kv (k, v)
          SELECT 'cache_bytes', (SELECT COALESCE(SUM(bytes), 0) FROM thumbs)
-         WHERE NOT EXISTS (SELECT 1 FROM kv WHERE k = 'cache_bytes');
-         CREATE TRIGGER IF NOT EXISTS thumbs_cache_insert AFTER INSERT ON thumbs BEGIN
-             UPDATE kv SET v = v + NEW.bytes WHERE k = 'cache_bytes';
+         WHERE NOT EXISTS (SELECT 1 FROM kv WHERE k = 'cache_bytes')
+           AND EXISTS (SELECT 1 FROM thumbs);
+         CREATE TEMP TRIGGER thumbs_cache_insert AFTER INSERT ON main.thumbs BEGIN
+             INSERT INTO kv (k, v) VALUES ('cache_bytes', NEW.bytes)
+             ON CONFLICT(k) DO UPDATE SET v = v + NEW.bytes;
          END;
-         CREATE TRIGGER IF NOT EXISTS thumbs_cache_update AFTER UPDATE OF bytes ON thumbs BEGIN
+         CREATE TEMP TRIGGER thumbs_cache_update AFTER UPDATE OF bytes ON main.thumbs BEGIN
              UPDATE kv SET v = v + NEW.bytes - OLD.bytes WHERE k = 'cache_bytes';
          END;
-         CREATE TRIGGER IF NOT EXISTS thumbs_cache_delete AFTER DELETE ON thumbs BEGIN
+         CREATE TEMP TRIGGER thumbs_cache_delete AFTER DELETE ON main.thumbs BEGIN
              UPDATE kv SET v = v - OLD.bytes WHERE k = 'cache_bytes';
          END;",
     )?;
+    let last_access: i64 = tx.query_row(
+        "SELECT COALESCE(MAX(last_access), 0) FROM thumbs",
+        [],
+        |r| r.get(0),
+    )?;
+    LAST_ACCESS_TS.fetch_max(last_access, Ordering::Relaxed);
     tx.commit()
 }
 
 fn read_cache_bytes(conn: &Connection) -> rusqlite::Result<u64> {
     conn.query_row(
-        "SELECT CAST(v AS INTEGER) FROM kv WHERE k = ?1",
+        "SELECT COALESCE((SELECT CAST(v AS INTEGER) FROM kv WHERE k = ?1), 0)",
         [KV_CACHE_BYTES],
         |r| Ok(u64::try_from(r.get::<_, i64>(0)?).unwrap_or(0)),
     )
@@ -355,6 +363,14 @@ pub fn put_thumbs_batch(
         return index.read(read_cache_bytes);
     }
 
+    put_thumbs_and_update(index, entries, |_| Ok(()))
+}
+
+fn put_thumbs_and_update(
+    index: &LibraryIndex,
+    entries: &[ThumbWrite<'_>],
+    update: impl FnOnce(&Connection) -> rusqlite::Result<()> + Send + 'static,
+) -> Result<u64, IndexError> {
     let owned: Vec<OwnedThumbWrite> = entries.iter().map(OwnedThumbWrite::from).collect();
 
     index.write(move |c| {
@@ -399,6 +415,7 @@ pub fn put_thumbs_batch(
             }
         }
 
+        update(&tx)?;
         let total_bytes = read_cache_bytes(&tx)?;
         tx.commit()?;
         Ok(total_bytes)
@@ -494,7 +511,8 @@ pub fn clear_thumbs(index: &LibraryIndex) -> Result<EvictReport, IndexError> {
 pub fn cache_info(index: &LibraryIndex, limit_bytes: u64) -> Result<CacheInfo, IndexError> {
     index.read(move |c| {
         c.query_row(
-            "SELECT CAST(v AS INTEGER), (SELECT COUNT(*) FROM thumbs) FROM kv WHERE k = ?1",
+            "SELECT COALESCE((SELECT CAST(v AS INTEGER) FROM kv WHERE k = ?1), 0),
+                    (SELECT COUNT(*) FROM thumbs)",
             [KV_CACHE_BYTES],
             |r| {
                 Ok(CacheInfo {
@@ -560,7 +578,19 @@ impl ThumbCache {
     /// # Errors
     /// [`IndexError`] if SQLite fails.
     pub fn put_batch(&self, entries: &[ThumbWrite<'_>]) -> Result<u64, IndexError> {
-        let total = put_thumbs_batch(&self.index, entries)?;
+        self.put_batch_with(entries, |_| Ok(()))
+    }
+
+    /// Stores thumbnails and updates their derived image metadata in the same transaction.
+    ///
+    /// # Errors
+    /// Returns an index error if any part of the transaction fails.
+    pub fn put_batch_with(
+        &self,
+        entries: &[ThumbWrite<'_>],
+        update: impl FnOnce(&Connection) -> rusqlite::Result<()> + Send + 'static,
+    ) -> Result<u64, IndexError> {
+        let total = put_thumbs_and_update(&self.index, entries, update)?;
         if total > self.limit_bytes {
             let _ = self.trigger_evict_background();
         }

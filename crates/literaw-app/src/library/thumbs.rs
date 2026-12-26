@@ -452,7 +452,7 @@ fn process_job(ctx: &WorkerCtx, job: &QueuedJob) {
             if job.token.is_cancelled() {
                 return;
             }
-            if store_thumbs(&ctx.index, &ctx.cache, &job.key.image_id, &row, &thumbs).is_err() {
+            if store_thumbs(&ctx.cache, &job.key.image_id, &row, &thumbs).is_err() {
                 return;
             }
             // Both 256 and 1024 were produced in one pass, so drop any pending sibling request.
@@ -551,7 +551,6 @@ fn check_cache_hit(
 }
 
 fn store_thumbs(
-    index: &LibraryIndex,
     cache: &ThumbCache,
     image_id: &str,
     row: &ImageRow,
@@ -559,39 +558,42 @@ fn store_thumbs(
 ) -> Result<(), IndexError> {
     let key = ThumbKey::embedded(row.src_size, row.src_mtime);
     let source = to_source_kind(thumbs.origin);
-    cache.put_batch(&[
-        ThumbWrite {
-            image_id,
-            size: ThumbSizePx::S256,
-            key: &key,
-            source,
-            width: thumbs.small.width,
-            height: thumbs.small.height,
-            jpeg: &thumbs.small.jpeg,
-        },
-        ThumbWrite {
-            image_id,
-            size: ThumbSizePx::S1024,
-            key: &key,
-            source,
-            width: thumbs.large.width,
-            height: thumbs.large.height,
-            jpeg: &thumbs.large.jpeg,
-        },
-    ])?;
-
     let id = image_id.to_owned();
     let src_w = thumbs.source_width;
     let src_h = thumbs.source_height;
     let orientation = i64::from(thumbs.orientation);
-    index.write(move |c| {
-        c.execute(
-            "UPDATE images
+    let (src_size, src_mtime) = (row.src_size, row.src_mtime);
+    cache.put_batch_with(
+        &[
+            ThumbWrite {
+                image_id,
+                size: ThumbSizePx::S256,
+                key: &key,
+                source,
+                width: thumbs.small.width,
+                height: thumbs.small.height,
+                jpeg: &thumbs.small.jpeg,
+            },
+            ThumbWrite {
+                image_id,
+                size: ThumbSizePx::S1024,
+                key: &key,
+                source,
+                width: thumbs.large.width,
+                height: thumbs.large.height,
+                jpeg: &thumbs.large.jpeg,
+            },
+        ],
+        move |c| {
+            c.execute(
+                "UPDATE images
                 SET width = ?2, height = ?3, orientation = ?4, error_code = NULL
-              WHERE id = ?1",
-            params![id, src_w, src_h, orientation],
-        )
-    })?;
+              WHERE id = ?1 AND src_size = ?5 AND src_mtime = ?6",
+                params![id, src_w, src_h, orientation, src_size, src_mtime],
+            )?;
+            Ok(())
+        },
+    )?;
     Ok(())
 }
 
