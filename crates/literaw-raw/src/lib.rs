@@ -26,6 +26,17 @@ pub use source::{
     normalize_windows_long_path, sniff,
 };
 
+/// `decode{format, ms, mp}` span (REQ-P01-17, SPEC-F06). Never includes paths or personal metadata.
+#[must_use]
+pub(crate) fn decode_span(format: &str) -> tracing::Span {
+    tracing::debug_span!(
+        "decode",
+        format,
+        ms = tracing::field::Empty,
+        mp = tracing::field::Empty
+    )
+}
+
 /// Name of this crate; used by the skeleton doc test.
 ///
 /// ```
