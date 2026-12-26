@@ -11,7 +11,7 @@ use literaw_app::session::frames::{
     DevPreviewFrame, FrameHandle, FrameRoi, FrameSender, FrameVariant, PreviewSink, SinkError,
 };
 use literaw_core::graph::{
-    CacheBudget, MemoryNodeCache, Quality, RenderRequest, RenderScheduler, Roi,
+    CacheBudget, MemoryNodeCache, Quality, RenderRequest, RenderScheduler, RequestKind, Roi,
 };
 use literaw_core::memory::{AtomicLedger, Category, MachineInfo, MemoryLedger, compute_budget};
 use literaw_core::pyramid::level::GpuTier;
@@ -185,6 +185,7 @@ fn fifty_patches_end_with_the_latest_final_frame() {
     for rev in 1..=50 {
         scheduler.on_patch(
             RenderRequest {
+                kind: RequestKind::Render,
                 session_id: "s".into(),
                 rev,
                 roi: Roi {

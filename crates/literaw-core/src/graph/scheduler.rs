@@ -2,12 +2,16 @@
 //! cancellation (REQ-P02-14, -15). Nodes check the token at tile/pass boundaries
 //! ([`crate::graph::NodeInput::cancel`]); the scheduler only decides which generation runs.
 
-use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use literaw_ai::pool::VramBudgeter;
+use literaw_ai::runtime::Provider;
 use tokio_util::sync::CancellationToken;
 
-use crate::graph::cache::{AdapterClass, NodeCache, Quality, Roi};
+use crate::graph::cache::{
+    AdapterClass, CacheKey, MaskResolution, NodeCache, Quality, Roi, empty_mask_entry,
+};
 use crate::graph::exec_cpu::ExecError;
 use crate::graph::registry::NodeId;
 
@@ -17,8 +21,15 @@ pub const SETTLE: Duration = Duration::from_millis(120);
 /// Coarsest preview pyramid level (L4).
 const MAX_LEVEL: u8 = 4;
 
+/// Decimal megabytes to bytes, matching `literaw_ai::pool::VramBudgeter`.
+const AI_BYTES_PER_MB: u64 = 1_000_000;
+
 /// `reason` of `dev://degraded` when a frame needed a fallback for lack of memory.
 pub const LOW_MEMORY: &str = "low_memory";
+
+/// `reason` of `dev://degraded` when an AI analysis node fell back to CPU due to VRAM budget
+/// (REQ-P02-29).
+pub const AI_CPU_FALLBACK: &str = "ai_cpu_fallback";
 
 /// `req` one pyramid level coarser (up to L4), `roi` rescaled to it.
 fn coarser(mut req: RenderRequest) -> RenderRequest {
@@ -73,9 +84,84 @@ pub fn render_degrading<T>(
     attempt(&low, AdapterClass::Cpu).map(|frame| (frame, Some(LOW_MEMORY)))
 }
 
-/// One render the session asks for.
+/// Syncs `cache`'s GPU budget with M02's current resident AI VRAM so node cache + AI models never
+/// stack above NFR-018 (REQ-P02-29).
+pub fn sync_ai_vram(cache: &dyn NodeCache, vram: &VramBudgeter) {
+    cache.set_ai_vram_reserved(u64::from(vram.resident_mb()) * AI_BYTES_PER_MB);
+}
+
+/// Delegates an AI analysis step (`A02`/`A03`) to M02's scheduler/pool, shrinking `cache`'s GPU
+/// budget by resident AI VRAM so total VRAM stays within budget (REQ-P02-29).
+///
+/// When `prefer_gpu` is `true` and M02 falls back to [`Provider::OrtCpu`] due to VRAM limits,
+/// returns `Some(AI_CPU_FALLBACK)` (`dev://degraded{reason:"ai_cpu_fallback"}`).
+///
+/// # Errors
+/// Propagates any error from `run`.
+pub fn run_analysis_delegated<T, E>(
+    cache: &dyn NodeCache,
+    vram: &VramBudgeter,
+    prefer_gpu: bool,
+    run: impl FnOnce() -> Result<(T, Provider), E>,
+) -> Result<(T, Option<&'static str>), E> {
+    sync_ai_vram(cache, vram);
+    let result = run();
+    sync_ai_vram(cache, vram);
+    let (out, provider) = result?;
+    let degraded = if prefer_gpu && matches!(provider, Provider::OrtCpu { .. }) {
+        tracing::warn!("AI model fell back to CPU due to VRAM budget");
+        Some(AI_CPU_FALLBACK)
+    } else {
+        None
+    };
+    Ok((out, degraded))
+}
+
+/// Distinguishes pixel renders from background AI analysis `A01`–`A03` (REQ-P02-30).
+/// An [`RequestKind::Analysis`] job is not cancelled by newer [`RequestKind::Render`] generations.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RequestKind {
+    #[default]
+    Render,
+    Analysis,
+}
+
+/// Lifecycle state of the session's background AI analysis lane (REQ-P02-30).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AnalysisStatus {
+    Idle,
+    Analyzing,
+    Ready,
+}
+
+/// Returns the cached `A04` mask for `N14`/`N15` if ready, or an all-zero mask with
+/// `analyzing = true` when background analysis is still running, never blocking the render frame
+/// (REQ-P02-30).
+#[must_use]
+pub fn resolve_mask(
+    cache: &dyn NodeCache,
+    key: &CacheKey,
+    roi: Roi,
+    level: u8,
+    session: &str,
+    status: AnalysisStatus,
+) -> MaskResolution {
+    if let Some(entry) = cache.get(key) {
+        return MaskResolution {
+            entry,
+            analyzing: false,
+        };
+    }
+    MaskResolution {
+        entry: Arc::new(empty_mask_entry(roi, level, session)),
+        analyzing: status == AnalysisStatus::Analyzing,
+    }
+}
+
+/// One render or background analysis request the session asks for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenderRequest {
+    pub kind: RequestKind,
     pub session_id: String,
     /// `paramsVersion` the frame must reflect.
     pub rev: u32,
@@ -102,6 +188,12 @@ struct State {
     settle: Option<(Instant, RenderRequest)>,
     /// N17 `out_of_bounds` flag from the latest completed `Settled` render (CHG-0060).
     out_of_bounds: bool,
+    /// Independent background analysis lane for A01–A03 (REQ-P02-30).
+    analysis_generation: u64,
+    analysis_running: Option<CancellationToken>,
+    analysis_pending: Option<Job>,
+    analysis_ctx: Option<[u8; 32]>,
+    analysis_ready: bool,
 }
 
 impl State {
@@ -117,12 +209,28 @@ impl State {
         });
         self.generation
     }
+
+    fn start_analysis(&mut self, mut req: RenderRequest) -> u64 {
+        req.kind = RequestKind::Analysis;
+        self.analysis_generation += 1;
+        self.analysis_ready = false;
+        if let Some(token) = self.analysis_running.take() {
+            token.cancel();
+        }
+        self.analysis_pending = Some(Job {
+            generation: self.analysis_generation,
+            req,
+            cancel: CancellationToken::new(),
+        });
+        self.analysis_generation
+    }
 }
 
 #[derive(Default)]
 pub struct RenderScheduler {
     state: Mutex<State>,
     ready: Condvar,
+    analysis_wakeup: Condvar,
 }
 
 impl RenderScheduler {
@@ -135,16 +243,102 @@ impl RenderScheduler {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Starts a new generation: cancels the running one and replaces any request still waiting,
-    /// so the worker only ever starts the latest. Disarms the settle timer. Returns the new
-    /// generation.
+    /// Starts a new generation on the lane selected by `req.kind` (`Render` or `Analysis`).
+    ///
+    /// For `Render`, cancels only the running pixel render and disarms the settle timer; any
+    /// background `Analysis` job continues uninterrupted (REQ-P02-30). For `Analysis`, cancels
+    /// only the running analysis job and leaves pixel renders untouched.
     pub fn submit(&self, req: RenderRequest) -> u64 {
         let mut s = self.state();
-        s.settle = None;
-        let generation = s.start(req);
+        match req.kind {
+            RequestKind::Render => {
+                s.settle = None;
+                let generation = s.start(req);
+                drop(s);
+                self.ready.notify_one();
+                generation
+            }
+            RequestKind::Analysis => {
+                s.analysis_ctx = None;
+                let generation = s.start_analysis(req);
+                drop(s);
+                self.analysis_wakeup.notify_one();
+                generation
+            }
+        }
+    }
+
+    /// Submits a background `Analysis` job for `ctx_hash` (REQ-P02-30).
+    ///
+    /// If analysis for the same `ctx_hash` is already pending, running, or ready, returns `None`
+    /// without cancelling it. When `ctx_hash` changes (e.g. orientation or lens profile), cancels
+    /// the previous analysis job and queues a new one.
+    pub fn submit_analysis(&self, req: RenderRequest, ctx_hash: [u8; 32]) -> Option<u64> {
+        let mut s = self.state();
+        if s.analysis_ctx == Some(ctx_hash)
+            && (s.analysis_running.is_some() || s.analysis_pending.is_some() || s.analysis_ready)
+        {
+            return None;
+        }
+        s.analysis_ctx = Some(ctx_hash);
+        let generation = s.start_analysis(req);
         drop(s);
-        self.ready.notify_one();
-        generation
+        self.analysis_wakeup.notify_one();
+        Some(generation)
+    }
+
+    /// Takes the latest waiting `Analysis` job, waiting up to `timeout` for one.
+    pub fn next_analysis(&self, timeout: Duration) -> Option<Job> {
+        let (mut s, _) = self
+            .analysis_wakeup
+            .wait_timeout_while(self.state(), timeout, |s| s.analysis_pending.is_none())
+            .unwrap_or_else(PoisonError::into_inner);
+        let job = s.analysis_pending.take()?;
+        s.analysis_running = Some(job.cancel.clone());
+        Some(job)
+    }
+
+    /// Whether an analysis generation is still the latest (REQ-P02-30).
+    #[must_use]
+    pub fn is_latest_analysis(&self, generation: u64) -> bool {
+        self.state().analysis_generation == generation
+    }
+
+    /// Marks `generation` as ready if it is still the latest analysis generation.
+    pub fn mark_analysis_ready(&self, generation: u64) -> bool {
+        let mut s = self.state();
+        if s.analysis_generation == generation {
+            s.analysis_ready = true;
+            s.analysis_running = None;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Current status of the background analysis lane (`Idle`, `Analyzing`, or `Ready`).
+    #[must_use]
+    pub fn analysis_status(&self) -> AnalysisStatus {
+        let s = self.state();
+        if s.analysis_ready {
+            AnalysisStatus::Ready
+        } else if s.analysis_running.is_some() || s.analysis_pending.is_some() {
+            AnalysisStatus::Analyzing
+        } else {
+            AnalysisStatus::Idle
+        }
+    }
+
+    /// Cancels only the background analysis lane (e.g. when `analysis_ctx_hash` is invalidated).
+    pub fn cancel_analysis(&self) {
+        let mut s = self.state();
+        s.analysis_generation += 1;
+        s.analysis_pending = None;
+        s.analysis_ctx = None;
+        s.analysis_ready = false;
+        if let Some(token) = s.analysis_running.take() {
+            token.cancel();
+        }
     }
 
     /// A parameter patch arrived at `now`: submits an interactive render and (re)arms the settle
@@ -212,7 +406,8 @@ impl RenderScheduler {
         s.out_of_bounds
     }
 
-    /// Cancels the running generation and drops the waiting one (image closed, export cancelled).
+    /// Cancels the running generation and drops the waiting one across both render and analysis
+    /// lanes (image closed, export cancelled).
     pub fn cancel_all(&self) {
         let mut s = self.state();
         // Bump so a render finishing after the cancel is not presented.
@@ -220,6 +415,13 @@ impl RenderScheduler {
         s.pending = None;
         s.settle = None;
         if let Some(token) = s.running.take() {
+            token.cancel();
+        }
+        s.analysis_generation += 1;
+        s.analysis_pending = None;
+        s.analysis_ctx = None;
+        s.analysis_ready = false;
+        if let Some(token) = s.analysis_running.take() {
             token.cancel();
         }
     }
@@ -235,6 +437,7 @@ mod tests {
 
     fn req(rev: u32) -> RenderRequest {
         RenderRequest {
+            kind: RequestKind::Render,
             session_id: "s".into(),
             rev,
             roi: Roi {
@@ -373,5 +576,31 @@ mod tests {
         assert!(started.load(Ordering::Relaxed) <= PATCHES);
         assert_eq!(presented.last(), Some(&(PATCHES - 1)));
         assert!(presented.windows(2).all(|w| w[0] < w[1]));
+    }
+
+    // TC-INT-PIPE-020: direct submit(Analysis) and cancel_analysis stay isolated from Render.
+    #[test]
+    fn analysis_lane_does_not_cancel_render_lane() {
+        let s = RenderScheduler::new();
+        s.submit(req(1));
+        let render_job = s.next(Duration::ZERO).expect("render job");
+
+        let mut a1 = req(1);
+        a1.kind = RequestKind::Analysis;
+        let g1 = s.submit(a1.clone());
+        let analysis_job = s.next_analysis(Duration::ZERO).expect("analysis job");
+        assert_eq!(analysis_job.generation, g1);
+        assert!(!render_job.cancel.is_cancelled());
+
+        // Newer Analysis cancels older Analysis only.
+        let g2 = s.submit(a1);
+        assert!(g2 > g1);
+        assert!(analysis_job.cancel.is_cancelled());
+        assert!(!render_job.cancel.is_cancelled());
+
+        let analysis_job2 = s.next_analysis(Duration::ZERO).expect("analysis job 2");
+        s.cancel_analysis();
+        assert!(analysis_job2.cancel.is_cancelled());
+        assert!(!render_job.cancel.is_cancelled());
     }
 }

@@ -12,7 +12,9 @@ use literaw_core::compare::{
     CompareBase, CompareInput, CompareMode, CompareState, SourceFrame, ViewCrop, geom_view_map,
 };
 use literaw_core::geom::GeomMap;
-use literaw_core::graph::{ExecError, Job, Quality, RenderRequest, RenderScheduler, Roi};
+use literaw_core::graph::{
+    ExecError, Job, Quality, RenderRequest, RenderScheduler, RequestKind, Roi,
+};
 use literaw_core::optics::{ExifLensQuery, resolve::ImageLens};
 use literaw_core::params::{
     ChangeSource, DevelopParams, ParamChange, ParamStore, ResetScope, SourceKind,
@@ -383,6 +385,7 @@ impl EditSession {
         let (roi, level) = self.view;
         self.scheduler.on_patch(
             RenderRequest {
+                kind: RequestKind::Render,
                 session_id: self.id.clone(),
                 rev: version,
                 roi,
@@ -471,6 +474,7 @@ mod tests {
 
     fn req(rev: u32) -> RenderRequest {
         RenderRequest {
+            kind: RequestKind::Render,
             session_id: "s".into(),
             rev,
             roi: Roi {
