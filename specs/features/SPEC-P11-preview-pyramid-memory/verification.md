@@ -16,8 +16,8 @@ date:
 | AC-P11-03 | REQ-P11-04 | TC-INT-PYR-001 | Đạt một phần (T-P11-04, T-P11-18): decode giả 2 s, 10 patch mỗi lệnh ≤ 50 ms, khung đầu ở version 10, chuỗi `loading → rendering → idle → refining → idle`; decode lỗi → đúng 1 `dev://open-failed` (không kèm `detail`), không `render-state` sau đó; hủy → không `open-failed`. **Chưa có:** `lib_list_images` (T-U02-04, thay bằng đọc danh sách session) | `cargo test -p literaw-app --test open_nonblocking` 4/4 (1 ignored: timing); `cargo test -p literaw-core --lib pyramid` |
 | AC-P11-04 | REQ-P11-05 | TC-E2E-PYR-001 | Partial: vitest component 5/5 xanh (`ui/tests/develop/crossfade.test.ts`); E2E trình duyệt thật, trace canvas và ΔE00 30 ảnh chưa chạy | |
 | AC-P11-05 | REQ-P11-06 | TC-UNIT-PIPE-005, TC-UNIT-PYR-002 | Đạt | T-P11-03: `cargo test -p literaw-core --test level_table` 4/4 (bảng 99 hàng lưới + bảng tay; WSL, llvmpipe không dùng) |
-| AC-P11-06 | REQ-P11-07, -08 | TC-PERF-PYR-003, TC-INT-PYR-002 | Chưa chạy | |
-| AC-P11-07 | REQ-P11-09 | TC-INT-PYR-003 | Chưa chạy | |
+| AC-P11-06 | REQ-P11-07, -08 | TC-PERF-PYR-003, TC-INT-PYR-002 | Đạt phần core: lưới cố định 512², tối đa 2 tile đang xử lý, LRU 64 tile, đọc lại khung GPU xác nhận L1 lấp vùng thiếu và `is_final` khi đủ L0. Smoke 61MP đo ở §2. Còn thiếu đo từ thao tác đến hiển thị trên Tier B. | `cargo test -p literaw-core --test viewport`; `cargo test -p literaw-core --test viewport -- --ignored --nocapture` |
+| AC-P11-07 | REQ-P11-09 | TC-INT-PYR-003 | Đạt phần core: 12/40 tile trong viewport được yêu cầu render trước, 28 tile cũ chờ pan vào viewport. Bỏ kết quả trả về từ version cũ và chuyển node bẩn N08 cho tile từ revision liền trước. | `cargo test -p literaw-core --test viewport refreshes_only_twelve_visible_tiles_and_discards_late_results` |
 | AC-P11-08 | REQ-P11-10 | TC-UNIT-PYR-003, TC-INT-PYR-004 | Đạt một phần | T-P11-06: `cargo test -p literaw-core --test memory_budget` 7/7 + `--lib memory` 2/2 trên WSL và Windows (RTX 5070 Ti: DXGI đọc được VRAM). Allocator report ±5 % mới đo trên 4 buffer thử; cấp phát thật của pipeline chưa đi qua ledger |
 | AC-P11-09 | REQ-P11-11 | TC-INT-PIPE-015, TC-INT-PYR-005 | Đạt một phần (T-P11-07): thang + phục hồi 70 %/10 s + event một lần (core), app ánh xạ sang `DevDegraded`. **Chưa làm:** áp bậc lên cache/tile thật, nối EditSession | `cargo test -p literaw-core --test degrade`; `cargo test -p literaw-app --test low_vram` |
 | AC-P11-10 | REQ-P11-12 | TC-INT-PYR-006 | Đạt một phần (T-P11-08): LRU, autosave trước khi giải phóng (ghi lỗi → giữ lại), giữ params + L4, xoá cache GPU của session. **Chưa có:** đo VRAM thật ≥ 90 %, thời gian quay lại L2; chưa nối vào app (`SessionBuffers` chưa có bản thật) | `cargo test -p literaw-app --test residency` 3/3 |
@@ -45,7 +45,7 @@ date:
 | Ảnh nhúng hiển thị p95 | ≤ 300 ms | | Tier B | |
 | Mở RAW → khung đầu 24MP / 61MP p95 | < 1,5 s / < 2,5 s | | Tier B, SSD | |
 | RAF X-Trans 40MP nén (X-T5) | ≤ 3,0 s p95 (Q-P11-01) | | Tier B | |
-| Zoom 1:1 tile đầu / pan | ≤ 200 ms / ≥ 55 FPS | | Tier B | |
+| Zoom 1:1 tile đầu / pan | ≤ 200 ms / ≥ 55 FPS | 29,5 ms p95 / 316,7 FPS p5 (30 lần tile đầu, 1.660 khung pan trong 5 s; Bayer 61MP tổng hợp, HQ + ghép GPU) | Tier B | WSL Vulkan llvmpipe, dừng ở GPU hoàn tất; chờ đo trong app Tier B |
 | Slider Low trên iGPU p95 | ≤ 33 ms | chưa đo (spike chỉ có kernel giả trên iGPU AMD, §2.1) | Iris Xe | |
 | VRAM preview 24MP / 61MP | ≤ 1,5 GB / ≤ 3 GB | | Tier B | |
 | RAM edit 24MP / 61MP / 102MP | ≤ 800 MB / ≤ 1,5 GB / ≤ 1,8 GB | | Tier B | |
