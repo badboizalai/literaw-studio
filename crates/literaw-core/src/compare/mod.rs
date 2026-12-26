@@ -8,7 +8,7 @@ use specta::Type;
 
 use crate::geom::Orientation;
 use crate::geom::frames::perspective_homography;
-use crate::graph::{Job, Quality, RenderRequest, RenderScheduler, Roi};
+use crate::graph::{Job, Quality, RenderRequest, RenderScheduler, RequestKind, Roi};
 use crate::params::{
     DevelopParams, Geometry, HealEnvelope, RetouchEnvelope, SourceKind, params_hash_all,
 };
@@ -112,6 +112,7 @@ impl CompareState {
         self.wanted = Some((key, params));
         self.rendered = false;
         self.scheduler.submit(RenderRequest {
+            kind: RequestKind::Render,
             session_id: input.session_id.to_owned(),
             rev: input.rev,
             roi,
