@@ -6,7 +6,9 @@ import { GUIDE_OUT, GUIDE_SRC } from "../build.ts";
 import { parseFrontMatter } from "../frontmatter.ts";
 import { renderPage, type Section } from "../render/markdown.ts";
 
+import { renderTry } from "../render/try.ts";
 import { lintModuleAnchors } from "./moduleAnchor.ts";
+import { lintTry } from "./try.ts";
 
 export const LOCALES_DIR = fileURLToPath(new URL("../../../../locales", import.meta.url));
 
@@ -29,6 +31,7 @@ export type LintCode =
   | "GUIDE-LINK-EXTERNAL"
   | "GUIDE-RAW-HTML"
   | "GUIDE-IMG"
+  | "GUIDE-TRY"
   | "GUIDE-PARITY"
   | "GUIDE-COUNT"
   | "GUIDE-TOOLTIP-DEPTH"
@@ -101,6 +104,7 @@ interface ParsedPage {
 }
 
 const probe = new MarkdownIt("commonmark", { html: false, linkify: false, typographer: false }).enable("table");
+renderTry(probe);
 type Token = ReturnType<typeof probe.parse>[number];
 
 const listFiles = (dir: string, ext: string): string[] =>
@@ -202,7 +206,12 @@ function scanBodyTokens(
       }
     } else if (token.type === "inline") {
       for (const child of token.children ?? []) {
-        if (child.type === "link_open") {
+        if (child.type === "guide_try") {
+          const message = lintTry(child.content);
+          if (message) diagnostics.push({
+            code: "GUIDE-TRY", level: "error", file: relPath, line: srcLine + Number(child.meta?.lineOffset), message,
+          });
+        } else if (child.type === "link_open") {
           const raw = String(child.attrGet("href") ?? "");
           const parsed = parseInternalHref(raw);
           if (parsed) links.push({ raw, ...parsed, line: srcLine });

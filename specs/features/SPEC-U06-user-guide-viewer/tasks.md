@@ -97,7 +97,7 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Test trước:** TC-UNIT-GUIDE-006
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #472)
 
 ## T-U06-09 — Công thức: schema, lint `GUIDE-RECIPE`, thẻ + "Áp dụng" + Hoàn tác
 - **Refs:** REQ-U06-15, REQ-U06-16, REQ-U06-17, AC-U06-10

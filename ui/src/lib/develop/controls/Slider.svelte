@@ -162,6 +162,7 @@
     aria-valuetext={format(value)}
     aria-disabled={disabled}
     data-gradient={GRADIENTS[toolKey]}
+    data-help-key={toolKey}
     use:help={options}
     {onkeydown}
     {onwheel}

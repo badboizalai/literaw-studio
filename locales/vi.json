@@ -2391,6 +2391,16 @@
       "example_pause": "Dừng ví dụ"
     },
     "guide": {
+      "try_action": "Dùng thử {tool}",
+      "try_needs_image": "Mở một ảnh để dùng thử.",
+      "try_needs_basic": "Chuyển sang chế độ Cơ bản để dùng thử.",
+      "try_needs_advanced": "Chuyển sang chế độ Nâng cao để dùng thử.",
+      "try": {
+        "label": "Dùng thử",
+        "tooltip_short": "Chuyển tới công cụ được mô tả.",
+        "tooltip_long": "Mở mô-đun Chỉnh sửa, cuộn tới công cụ và đặt tiêu điểm để bạn có thể thao tác bằng bàn phím.",
+        "guide_anchor": "04-mau-sac-hsl-color-grading#duong-cong"
+      },
       "title": "Sổ hướng dẫn",
       "search_placeholder": "Tìm trong hướng dẫn...",
       "no_results": "Không tìm thấy nội dung phù hợp.",
