@@ -2421,6 +2421,13 @@
         "tooltip_long": "Đóng ngăn và trả focus về nơi đã mở. Cũng có thể nhấn Esc trong ngăn.",
         "guide_anchor": "00-gioi-thieu#ve-app"
       },
+      "search": {
+        "label": "Tìm trong hướng dẫn",
+        "tooltip_short": "Tìm mục hướng dẫn theo từ khóa.",
+        "tooltip_long": "Gõ có dấu hay không dấu đều được. Dùng ↑/↓ để chọn, Enter để mở. Trong ngăn, nhấn / hoặc Ctrl+F để tới ô này.",
+        "guide_anchor": "00-gioi-thieu#ve-app"
+      },
+      "result_count": "{count, plural, other {# kết quả}}",
       "apply_recipe": {
         "label": "Áp dụng",
         "tooltip_short": "Đặt các thông số của công thức lên ảnh đang mở.",
