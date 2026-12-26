@@ -106,6 +106,35 @@
     },
     {
       "args": [
+        "imageId",
+        "groups"
+      ],
+      "name": "batch_copy",
+      "returns": true
+    },
+    {
+      "args": [
+        "request"
+      ],
+      "name": "batch_paste",
+      "returns": true
+    },
+    {
+      "args": [
+        "request"
+      ],
+      "name": "batch_sync",
+      "returns": true
+    },
+    {
+      "args": [
+        "batchId"
+      ],
+      "name": "batch_undo",
+      "returns": true
+    },
+    {
+      "args": [
         "curve"
       ],
       "name": "curve_sample",

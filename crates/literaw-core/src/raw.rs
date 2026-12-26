@@ -1,6 +1,10 @@
 //! RAW decode types independent of FFI (SPEC-P01 contracts/raw_types.rs). T-P01-01 adds only the
 //! error side; the `RawDecoder` trait and image types land in later P01 tasks.
 
+pub use literaw_raw::{
+    DecodeLimits, RawSource, fast_hash_file, meta::metadata as read_raw_metadata,
+};
+
 /// Detected by magic bytes, never by extension (TC-INT-RAW-017).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FileKind {
