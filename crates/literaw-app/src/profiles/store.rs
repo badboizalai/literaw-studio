@@ -65,6 +65,11 @@ impl ProfileStore {
         Ok(failed)
     }
 
+    /// All profiles, ordered by id.
+    pub fn iter(&self) -> impl Iterator<Item = &Arc<LrProfile>> {
+        self.by_id.values()
+    }
+
     #[must_use]
     pub fn get(&self, id: &str) -> Option<&Arc<LrProfile>> {
         self.by_id.get(id)
