@@ -99,7 +99,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** parity MT-1 vs CPU (mean ≤ 0,1, max ≤ 1,0), tile = full (bit, trường ĉ dùng chung), TC-PERF-TONE-001 (H @L0 ≤ 4/10/40 ms)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #531)
 
 ## T-P05-10 — Tone mapping slider CPU: `delta_hs`, `pointwise`, `contrast_phi`, gain — property tests
 - **Refs:** REQ-P05-10, -11, AC-P05-07, plan §4.1, §4.3

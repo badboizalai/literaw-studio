@@ -23,7 +23,7 @@ date: 2026-12-19
 | AC-P05-12 | REQ-P05-18 | TC-UNIT-TONE-003 | Một phần | CPU (T-P05-03): `cargo test -p literaw-color drt` 5/5 — round-trip 33³ hai chiều < 1e-5, F(grey) = grey ± 1e-6, ramp xám 2⁻¹⁶…2⁸ đơn điệu ∈ [0,1), bảng §7.1 ± 1 LSB, không NaN/Inf; GPU (T-P05-04): `cargo test -p literaw-gpu --test drt_parity` 4/4 — forward max \|Δ\| 2,4e-7 (≤ 4e-6 software), đầu vào âm/0/2¹⁶ không NaN/Inf; inverse chỉ sai tương đối 1,5e-4 (f32 tại y → y_max, ngưỡng 2e-4, inverse chưa có node dùng) |
 | AC-P05-13 | REQ-P05-19 | TC-INT-TONE-003 (M) | Chưa chạy | |
 | AC-P05-14 | REQ-P05-20, -21 | TC-INT-PIPE-003, -019, TC-INT-TONE-004 | Một phần | N08 CPU (T-P05-11, PR #463): `tc_int_pipe_019_tone_node_contract_and_safety` — identity passthrough cùng Arc, stress NaN/±Inf/âm/0/2¹⁶ cho 0 NaN/Inf, Auto = Guided mọi Quality, 1 vs 4 luồng rayon bit-identical; N08 GPU (T-P05-12, Vulkan llvmpipe): MT-1 mean 0,01077 / p95 0,02448 / max 0,06012 trên ramp tổng hợp, đạt với và không có `FLOAT32_FILTERABLE`. Trung tính trả texture đầu vào, 0 NaN/Inf ở stress. WB+exposure+contrast+HL/Sh với camera ảo theo R25: max ΔE00 0,03840 (ngưỡng 0,5). Giai đoạn H `opposed` GPU (T-P05-09, Vulkan llvmpipe): MT-1 vs CPU trên SYN-HL + ảnh kích thước lẻ wb_ref=[2,1,1.5] đạt mean ≤ 0,01213 / p95 ≤ 0,02204 / max ≤ 0,05389, stress 0 NaN/Inf, `off` trả lại texture đầu vào. G2/G6, GPU vật lý và chuỗi đầy đủ chờ kiểm chứng |
-| AC-P05-15 | §5 | TC-PERF-TONE-001, -002, -003 | Một phần | T-P05-09: Criterion dùng timestamp thiết bị, 30 lần mỗi kích thước. Vulkan llvmpipe đo p95 65,994 ms L0 và 23,538 ms half-size (kiểm tra bộ đo; chờ thiết bị Tier A/B/C). `cargo test --release -p literaw-core --test awb` (T-P05-20): TC-PERF-TONE-003 Auto WB L3 24MP (750×500) ≤ 20 ms (CPU compute; GPU readback + benchmark Tier A/B/C chờ T-P05-24) |
+| AC-P05-15 | §5 | TC-PERF-TONE-001, -002, -003 | Một phần | T-P05-09: Criterion dùng timestamp thiết bị, 30 lần mỗi kích thước. Tier A (RTX 5070 Ti, Windows, Vulkan): p95 0,754 ms L0 (≤ 4) và 0,285 ms half-size (≤ 1). Tier B/C chưa đo; llvmpipe 65,994 / 23,538 ms chỉ để kiểm tra bộ đo. `cargo test --release -p literaw-core --test awb` (T-P05-20): TC-PERF-TONE-003 Auto WB L3 24MP (750×500) ≤ 20 ms (CPU compute; GPU readback + benchmark Tier A/B/C chờ T-P05-24) |
 | AC-P05-16 | REQ-P05-22 | TC-UNIT-TONE-004 | Một phần | `cargo test -p literaw-core --test wb_resolve` 7/7 — `lerp_temp_mired`; các tham số số khác chờ preset engine |
 | (contract) | uniform layout | TC-UNIT-TONE-005 | Đạt | `cargo test -p literaw-core` (size_of 128/64/112/160/32 + naga reflect + `is_identity`) |
 
@@ -35,7 +35,7 @@ date: 2026-12-19
 | N08 guided @L2 · @L0 | 1,5/10 · 4/30 · 12/120 ms | | | |
 | N08 llf @L2 · @L0 | 6/60 · 15/150 · 50/600 ms | | | |
 | N10 @L2 · @L0 | 3/25 · 8/60 · 25/250 ms | | | |
-| H opposed @L0 · half-size | 4/1 · 10/3 · 40/10 ms | llvmpipe (kiểm tra bộ đo): 65,994 / 23,538 ms p95 sau 30 mẫu; pyramid RGBA32F dùng chung 32.003.024 B ở L0 | | |
+| H opposed @L0 · half-size | 4/1 · 10/3 · 40/10 ms | Tier A: 0,754 / 0,285 ms p95 sau 30 mẫu; pyramid RGBA32F dùng chung 32.003.024 B ở L0 | RTX 5070 Ti (Windows, Vulkan) | A đạt; B, C chưa đo |
 | Vib/Sat @L2 | 0,1 / 0,3 / 1 ms | | | |
 | Auto WB / Auto tone | ≤ 20 / 20 / 40 ms | | | |
 | Eyedropper | ≤ 10 ms | | | |
@@ -45,7 +45,7 @@ date: 2026-12-19
 ## 3. Golden/Ảnh
 - T-P05-02 (testkit, chưa phải kết quả gate): `cargo test -p golden-gen -p literaw-testkit` — SYN-WB/HL/EDGE/EXP/SKIN sinh lại cùng seed ⇒ sha256 giống; angular(e, e) = 0; halo(bước lý tưởng) = 0; halo(overshoot 5 L\*) = 5 ± 0,1; texture energy tỉ lệ biên độ². Bảng phổ CIE F2/F11/S0–S2 nhập tay, mới kiểm qua điểm trắng (± 0,002) — cần đối chiếu nguồn CIE trước khi đóng băng golden. Vòng tròn r = 0,1·LE: phía trong không tới d = 0,10·LE nên plateau lấy 1/3 xa nhất (lệch plan §4.4)
 - SYN-WB angular median/max: 0,09° / 0,104° (T-P05-20, sau sửa bug hàng xám 18–23 không tới được trong `tools/golden-gen/src/syn_wb.rs`) · AWB-REAL (báo cáo) ___
-- SYN-HL seed 1, `opposed` CPU (T-P05-08, camera ảo Rec.2020 với WB đơn vị): median hue Oklab **9,3011°** (ngưỡng 10°) trên 21.998 pixel có 1–2 bit clip A của P03, gộp cả ba biến thể, so với 19,5995° khi H là identity. GT cung cấp hue tham chiếu. Phép đo đối chiếu theo số kênh bão hòa trong GT cho 12,5174°. GPU `opposed` (T-P05-09, Vulkan llvmpipe): median hue Oklab **9,3453°** (≤ 10°), MT-1 vs CPU mean ≤ 0,00965 / max ≤ 0,05389. Viền magenta `clip`: xem AC-P05-06.
+- SYN-HL seed 1, `opposed` CPU (T-P05-08, camera ảo Rec.2020 với WB đơn vị): median hue Oklab **9,3011°** (ngưỡng 10°) trên 21.998 pixel có 1–2 bit clip A của P03, gộp cả ba biến thể, so với 19,5995° khi H là identity. GT cung cấp hue tham chiếu. Phép đo đối chiếu theo số kênh bão hòa trong GT cho 12,5174°. GPU `opposed` (T-P05-09, Vulkan llvmpipe): median hue Oklab **9,3453°** (≤ 10°), MT-1 vs CPU mean ≤ 0,00965 / max ≤ 0,05389; RTX 5070 Ti (Vulkan): 9,3768°, mean ≤ 0,01016 / max ≤ 0,06947. Viền magenta `clip`: xem AC-P05-06.
 - SYN-EDGE guided GPU (T-P05-12), seed 1, nhiễu 0,1 EV, R22: biên thẳng/tròn/chéo 30° tại L0 = 1,5434 / 1,7374 / 1,6107 L\*; L2 = 0,9593 / 1,2509 / 1,2110 L\* · llf CPU proxy (T-P05-13): ≤ 3 L\* ✓
 - Skin: vib +50 ΔC/C ___ · skin_protect energy ratio ___ · ΔH/ΔC G2 ___
 - AUTO-SET: tỉ lệ cải thiện ___ (3 người chấm)
