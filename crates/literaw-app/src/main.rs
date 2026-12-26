@@ -50,12 +50,18 @@ fn init_preset_library(
     )))
 }
 
-fn main() {
-    let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+fn maybe_run_child_mode(local_app_data: Option<&std::path::Path>) {
+    // Run the isolated thumbnail decoder child before logging or Tauri start (ADR-014, DEC-018).
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|arg| arg == "--thumb-decoder")
+    {
+        std::process::exit(literaw_app::library::thumb_source::run_decoder_worker_stdio());
+    }
     // Run the crash monitor before logging or Tauri start to keep its RSS minimal (REQ-F06-08).
     match parse_monitor_arg(std::env::args_os().skip(1)) {
         MonitorMode::Monitor(socket) => {
-            let crash_dir = resolve_crash_dir(local_app_data.as_deref());
+            let crash_dir = resolve_crash_dir(local_app_data);
             std::process::exit(run_crash_monitor(&socket, &crash_dir));
         }
         MonitorMode::MissingSocket => {
@@ -64,6 +70,11 @@ fn main() {
         }
         MonitorMode::Normal => {}
     }
+}
+
+fn main() {
+    let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    maybe_run_child_mode(local_app_data.as_deref());
 
     // Load settings before logging starts so `paths.logs_dir` can configure the log directory
     // (REQ-U09-01, REQ-F06-19).

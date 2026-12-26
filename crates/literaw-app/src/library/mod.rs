@@ -20,6 +20,9 @@ use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::emit_checked;
 use crate::ipc::jobs::{JobHandle, JobId};
 
+pub mod queue;
+pub mod thumb_source;
+pub mod thumbs;
 pub mod undo;
 
 /// Contract maximum of `lib_list_images.limit`.
@@ -57,7 +60,7 @@ pub enum ColorLabel {
     Purple,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
 pub enum ThumbSize {
     #[serde(rename = "256")]
     S256,
@@ -205,6 +208,7 @@ pub struct LibThumbReady {
 pub trait LibrarySink: Send + Sync + 'static {
     fn scan_progress(&self, event: LibScanProgress);
     fn changed(&self, event: LibChanged);
+    fn thumb_ready(&self, _event: LibThumbReady) {}
 }
 
 impl<R: Runtime> LibrarySink for AppHandle<R> {
@@ -212,6 +216,9 @@ impl<R: Runtime> LibrarySink for AppHandle<R> {
         let _ = emit_checked(self, &event);
     }
     fn changed(&self, event: LibChanged) {
+        let _ = emit_checked(self, &event);
+    }
+    fn thumb_ready(&self, event: LibThumbReady) {
         let _ = emit_checked(self, &event);
     }
 }

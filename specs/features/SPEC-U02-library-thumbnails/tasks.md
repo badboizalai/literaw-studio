@@ -66,8 +66,8 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIB-003 (thứ tự ưu tiên/hủy), TC-INT-LIB-001 (cuộn nhanh 2.000 ảnh), TC-INT-LIB-002 (orientation/kích thước 7 nhóm), TC-INT-LIB-006 (tệp hỏng + fuzz crash), TC-PERF-LIB-002
 - **DoD:**
-  - [ ] DoD chung
-  - [ ] Thông lượng ≥ 50/s lần đầu, ≥ 150/s từ cache trên runner Tier B (ghi verification)
+  - [x] DoD chung
+  - [ ] Thông lượng ≥ 50/s lần đầu, ≥ 150/s từ cache trên runner Tier B (ghi verification — đã đo WSL2: 60,8/s & >36k/s; chờ Tier B)
 - **Trạng thái:** Todo
 
 ## T-U02-06 — Khóa hợp lệ cache + dọn LRU + `lib_cache_info`
