@@ -2,7 +2,7 @@
 id: VER-F06
 spec: SPEC-F06
 status: Draft
-date:
+date: 2026-12-26
 ---
 # Báo cáo kiểm chứng — SPEC-F06
 
@@ -11,7 +11,7 @@ date:
 |---|---|---|---|---|
 | AC-F06-01 | REQ-F06-01, -17 | TC-UNIT-LOG-003, TC-UNIT-LOG-007 | Pass (local) | T-F06-02: `cargo test -p literaw-telemetry --test writer` (xoay vòng ≤ 7 tệp, JSON hợp lệ); T-F06-12: `cargo test -p literaw-telemetry --test retention` (dọn log ≤ 7 tệp/7 ngày, crash ≤ 10 báo cáo/30 ngày, giữ `ledger.json`); T-F06-08: `cargo test -p literaw-telemetry --lib crash::ledger_tests` (dọn crash khi khởi động qua `CrashLedger::record_start`) |
 | AC-F06-02 | REQ-F06-02 | TC-UNIT-LOG-008 | Pass (local) | T-F06-03: `cargo test -p literaw-telemetry --test init` (directive `literaw_core=trace`; verbose 24 h với clock giả) |
-| AC-F06-03 | REQ-F06-03, -04 | TC-UNIT-LOG-001, TC-UNIT-LOG-002 | Pass (local) | PR T-F06-01: `cargo test -p literaw-telemetry` (6 test, proptest 10 000 ca) |
+| AC-F06-03 | REQ-F06-03, -04 | TC-UNIT-LOG-001, TC-UNIT-LOG-002 | Pass (local), có ngoại lệ §6 (đường dẫn có khoảng trắng) | PR T-F06-01: `cargo test -p literaw-telemetry` (6 test, proptest 10 000 ca) |
 | AC-F06-04 | REQ-F06-05, -06 | TC-UNIT-LOG-004 | Pass (local) | T-F06-02: `cargo test -p literaw-telemetry --test writer` (p99 ≤ 5 µs với đĩa treo 2 s; tạo lại thư mục ≤ 30 s) |
 | AC-F06-05 | REQ-F06-07 | TC-UNIT-LOG-005 | Pass (local) | T-F06-05: `cargo test -p literaw-telemetry --test panic` (panic luồng phụ → tệp hợp lệ schema, ≤ 64 KB, PII scan = 0); T-F06-07: `cargo test -p literaw-app --features debug-commands --lib commands::debug` (`dev_debug_crash{kind:"panic"}` → `*-panic.json` + `E_UNKNOWN`) |
 | AC-F06-06 | REQ-F06-08, -09 | TC-INT-LOG-001, TC-INT-LOG-002 | Pass (WSL + Windows MSVC) | T-F06-06: `cargo test -p literaw-telemetry --test crash` (6 test server); T-F06-07 (PR #467): `cargo test -p literaw-telemetry --test crash_client` xanh trên cả WSL Linux và Windows MSVC (`win-run`: TC-INT-LOG-001 4 loại crash thật `access_violation`, `stack_overflow`, `abort`, `cpp_throw` qua `literaw-testffi` → MDMP ≤ 5 MB + `.dmp.json` hợp lệ schema, PII = 0; TC-INT-LOG-002 monitor vắng/thoát sớm → `InProcessFallback` + `warn`); `cargo test -p literaw-app --features debug-commands --lib commands::debug` (`dev_debug_crash` chỉ bật theo feature `debug-commands`) |
@@ -22,6 +22,8 @@ date:
 | AC-F06-11 | REQ-F06-16 | TC-UNIT-LOG-009 | Pass (local) | T-F06-04: `cargo test -p literaw-telemetry --test spans` (5 span `node` với trường `cache`) |
 | AC-F06-12 | REQ-F06-18 | TC-UNIT-LOG-010 | Pass (local) | T-F06-04: `cargo tree -p literaw-telemetry -e normal` không có `tracing-tracy` (0 dòng); `--features tracy` có `tracing-tracy v0.11.4` |
 | AC-F06-13 | REQ-F06-19 | TC-UNIT-LOG-011 | Pass (local) | T-F06-03: `cargo test -p literaw-telemetry --test init` (logs_dir tùy chọn; vắng → mặc định). Gói chẩn đoán chưa có. |
+
+**Tổng hợp AC (2026-12-26, T-F06-15):** 13/13 AC có bằng chứng test trong bảng trên. Chạy lại cục bộ trên WSL trong task này: `cargo test -p literaw-telemetry` (mọi suite xanh); `cargo test -p literaw-app --test frontend_log --test diagnostics --test no_network` (xanh). Chưa chạy lại: `win-run`, `vitest`, `pnpm e2e`. Còn mở: AC-F06-03 và -07 có ngoại lệ đường dẫn có khoảng trắng (§6); AC-F06-09 chưa kiểm trên Windows; TC-PERF-LOG-002 (RSS monitor) chưa làm và TC-PERF-LOG-001 vượt ngân sách (xem §2, T-F06-14 Partial).
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-LOG-001…010, TC-INT-LOG-001…006, TC-PERF-LOG-001…002.
 
