@@ -20,7 +20,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-M05-01 | 01, 09 | TC-INT-SEG-001 | … | … |
+| AC-M05-01 | 01, 09 | TC-INT-SEG-001 | Đạt phần gate (T-M05-01); phần còn lại của AC chưa kiểm | `cargo test -p literaw-ai --test seg_license`: 4/4; lock chính: YellowUnapproved, không tải/suy luận; `speclint models` dev và release 0 lỗi (2026-12-26). Approval trong test chỉ là fixture |
 | AC-M05-02 | 02, 03, 13 | TC-GOLD-SEG-001 | … | … |
 | AC-M05-03 | 04, 13 | TC-GOLD-SEG-002 | … | … |
 | AC-M05-04 | 05 | TC-GOLD-SEG-003 | … | … |
