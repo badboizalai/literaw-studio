@@ -73,33 +73,33 @@ fn upload_rgba32f(
 }
 
 /// Round-trip f32 through binary16 (matching Rgba16Float input/output precision).
-fn quantize_f16(v: f32) -> f32 {
-    let bits = v.to_bits();
+fn quantize_f16(val: f32) -> f32 {
+    let bits = val.to_bits();
     let sign = (bits >> 16) & 0x8000;
     let exp = ((bits >> 23) & 0xff) as i32 - 127;
     let man = bits & 0x007f_ffff;
-    let h: u16 = if exp > 15 {
+    let half: u16 = if exp > 15 {
         (sign | 0x7c00) as u16
     } else if exp < -14 {
         let shift = -14 - exp;
         if shift > 10 {
             sign as u16
         } else {
-            let m = (0x0080_0000 | man) >> (13 + shift);
-            (sign | m) as u16
+            let sub = (0x0080_0000 | man) >> (13 + shift);
+            (sign | sub) as u16
         }
     } else {
-        let e = ((exp + 15) as u32) << 10;
+        let exp_bits = ((exp + 15) as u32) << 10;
         let round = (man + 0x0000_1000) >> 13;
-        (sign | (e + round)) as u16
+        (sign | (exp_bits + round)) as u16
     };
-    let s = if h & 0x8000 == 0 { 1.0 } else { -1.0 };
-    let e = i32::from((h >> 10) & 0x1f);
-    let m = f32::from(h & 0x3ff) / 1024.0;
-    if e == 0 {
-        s * m * 2.0_f32.powi(-14)
+    let polarity = if half & 0x8000 == 0 { 1.0 } else { -1.0 };
+    let exp16 = i32::from((half >> 10) & 0x1f);
+    let man16 = f32::from(half & 0x3ff) / 1024.0;
+    if exp16 == 0 {
+        polarity * man16 * 2.0_f32.powi(-14)
     } else {
-        s * (1.0 + m) * 2.0_f32.powi(e - 15)
+        polarity * (1.0 + man16) * 2.0_f32.powi(exp16 - 15)
     }
 }
 
@@ -140,7 +140,10 @@ fn hl_shaders_validate_in_naga() {
         ),
         (
             "hl_pull",
-            include_str!("../shaders/hl/hl_pull.wgsl"),
+            concat!(
+                include_str!("../shaders/hl/common.wgsl"),
+                include_str!("../shaders/hl/hl_pull.wgsl"),
+            ),
             &["hl_pull"][..],
         ),
         (
@@ -149,12 +152,7 @@ fn hl_shaders_validate_in_naga() {
                 include_str!("../shaders/hl/common.wgsl"),
                 include_str!("../shaders/hl/hl_push.wgsl"),
             ),
-            &[
-                "hl_push_base_f32",
-                "hl_push_base_f16",
-                "hl_push_f32",
-                "hl_push_f16",
-            ][..],
+            &["hl_push_f32", "hl_push_f16"][..],
         ),
         (
             "hl_apply",
@@ -284,12 +282,12 @@ fn hl_opposed_syn_hl_parity_and_hue() {
 // with shared ĉ field, including tile wholly inside clipped core), plus stress & empty ring.
 #[test]
 fn hl_opposed_odd_size_wb_ref_and_tile_bit_identical() {
+    const W: usize = 131;
+    const H: usize = 87;
     let Some((device, queue)) = gpu() else {
         eprintln!("SKIP hl_opposed_odd_size_wb_ref_and_tile_bit_identical: no wgpu adapter");
         return;
     };
-    const W: usize = 131;
-    const H: usize = 87;
     let wb_ref = [2.0_f32, 1.0, 1.5];
     let levels = wb_ref.map(|wb| CLIP_FRAC * wb);
 
