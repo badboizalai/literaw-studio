@@ -2443,6 +2443,34 @@
         "portrait_soft_bright": "Chân dung dịu sáng"
       }
     },
+    "tour": {
+      "step_1": {
+        "title": "Mở ảnh mẫu",
+        "body": "Ảnh mẫu sẽ mở trong Chỉnh sửa."
+      },
+      "step_2": {
+        "title": "Chỉnh tự động",
+        "body": "Bấm Tự động để cân bằng ánh sáng và màu của ảnh."
+      },
+      "step_3": {
+        "title": "Áp dụng preset",
+        "body": "Chọn một preset rồi kéo thanh Mức độ để xem hiệu ứng thay đổi."
+      },
+      "step_4": {
+        "title": "Xem hướng dẫn",
+        "body": "Trỏ vào nút được làm nổi bật, nhấn F1 rồi chọn Xem hướng dẫn."
+      },
+      "step_5": {
+        "title": "Làm mịn da và so sánh",
+        "body": "Chỉnh Làm mịn tự nhiên, rồi giữ phím \\ để so sánh với ảnh trước khi chỉnh."
+      },
+      "step_6": {
+        "title": "Xuất ảnh",
+        "body": "Chọn preset Web, rồi xuất ảnh từ hộp thoại Xuất."
+      },
+      "finished": "Đã kết thúc tour",
+      "skipped_steps": "{count, plural, other {Đã bỏ qua # bước:}}"
+    },
     "onboarding": {
       "welcome": "Chào mừng đến với LiteRAW Studio",
       "choose_language": "Chọn ngôn ngữ",
@@ -2532,6 +2560,18 @@
         "label": "Tắt gợi ý",
         "tooltip_short": "Tắt toàn bộ gợi ý nhỏ trong ứng dụng.",
         "tooltip_long": "Ngừng hiện mọi gợi ý nhỏ khi bạn làm việc. Khi nào dùng: Khi bạn đã quen ứng dụng và không cần nhắc nữa. Giá trị thường dùng: Chỉ bấm nếu gợi ý làm bạn mất tập trung. Lưu ý: Có thể bật lại từ menu Trợ giúp.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "tour_skip_step": {
+        "label": "Bỏ qua bước",
+        "tooltip_short": "Chuyển sang bước tiếp theo.",
+        "tooltip_long": "Chuyển sang bước tiếp theo mà không cần hoàn tất bước hiện tại. Dùng khi bạn muốn thử thao tác này sau.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "tour_exit": {
+        "label": "Thoát tour",
+        "tooltip_short": "Đóng phần hướng dẫn ảnh mẫu.",
+        "tooltip_long": "Đóng tour và quay lại ảnh đang mở. Bạn có thể mở lại tour từ menu Trợ giúp hoặc thoát bằng Esc.",
         "guide_anchor": "01-bat-dau-nhanh#cai-dat"
       },
       "launcher_setup": {

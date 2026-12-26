@@ -2443,6 +2443,34 @@
         "portrait_soft_bright": "Soft bright portrait"
       }
     },
+    "tour": {
+      "step_1": {
+        "title": "Open the sample photo",
+        "body": "The sample photo will open in Edit."
+      },
+      "step_2": {
+        "title": "Apply Auto",
+        "body": "Select Auto to balance the light and color in the photo."
+      },
+      "step_3": {
+        "title": "Apply a preset",
+        "body": "Choose a preset, then drag Amount to see how the effect changes."
+      },
+      "step_4": {
+        "title": "Read the guide",
+        "body": "Point to the highlighted control, press F1, then select Open guide."
+      },
+      "step_5": {
+        "title": "Smooth skin and compare",
+        "body": "Adjust Natural smoothing, then hold \\ to compare with the photo before editing."
+      },
+      "step_6": {
+        "title": "Export the photo",
+        "body": "Choose the Web preset, then export the photo from the Export dialog."
+      },
+      "finished": "Tour finished",
+      "skipped_steps": "{count, plural, one {Skipped # step:} other {Skipped # steps:}}"
+    },
     "onboarding": {
       "welcome": "Welcome to LiteRAW Studio",
       "choose_language": "Choose your language",
@@ -2532,6 +2560,18 @@
         "label": "Turn off hints",
         "tooltip_short": "Turn off every small hint in the app.",
         "tooltip_long": "Stops all small hints from appearing while you work. When to use: When you know the app and need no more reminders. Typical value: Use it only if hints distract you. Note: You can turn them back on from the Help menu.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "tour_skip_step": {
+        "label": "Skip step",
+        "tooltip_short": "Go to the next step.",
+        "tooltip_long": "Go to the next step without completing this one. Use this when you want to try the action later.",
+        "guide_anchor": "01-bat-dau-nhanh#cai-dat"
+      },
+      "tour_exit": {
+        "label": "Exit tour",
+        "tooltip_short": "Close the sample photo tour.",
+        "tooltip_long": "Close the tour and return to the open photo. Replay the tour from the Help menu or press Esc to exit.",
         "guide_anchor": "01-bat-dau-nhanh#cai-dat"
       },
       "launcher_setup": {

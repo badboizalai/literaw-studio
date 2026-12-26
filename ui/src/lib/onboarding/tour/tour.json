@@ -1,0 +1,19 @@
+{
+  "$comment": "SPEC-U07 — tour ảnh mẫu 6 bước (DEC-103). Tên trong completeOn là tín hiệu ở ipc-onboarding.md §3. helpKeys: dùng phần tử đầu tiên có trong DOM; không có sau 3 s thì bỏ bước.",
+  "version": 1,
+  "sampleId": "portrait_window_light",
+  "steps": [
+    { "id": "open",   "titleKey": "common.tour.step_1.title", "bodyKey": "common.tour.step_1.body", "module": "edit",
+      "target": { "region": "canvas" }, "completeOn": { "event": "sample:opened" } },
+    { "id": "auto",   "titleKey": "common.tour.step_2.title", "bodyKey": "common.tour.step_2.body", "module": "edit",
+      "target": { "helpKeys": ["edit.basic.auto"] }, "completeOn": { "event": "dev://params-changed", "where": { "source": "auto" } } },
+    { "id": "preset", "titleKey": "common.tour.step_3.title", "bodyKey": "common.tour.step_3.body", "module": "edit",
+      "target": { "helpKeys": ["preset.card.amount", "preset.card.apply"] }, "completeOn": { "event": "dev://params-changed", "where": { "source": "preset" }, "count": 2 } },
+    { "id": "help",   "titleKey": "common.tour.step_4.title", "bodyKey": "common.tour.step_4.body", "module": "edit",
+      "target": { "helpKeys": ["edit.basic.highlights", "edit.basic.auto"] }, "completeOn": { "event": "help:open-guide" } },
+    { "id": "retouch","titleKey": "common.tour.step_5.title", "bodyKey": "common.tour.step_5.body", "module": "retouch",
+      "target": { "helpKeys": ["retouch.skin.smooth_natural"] }, "completeOn": { "event": "compare:peek" }, "requires": { "face": true } },
+    { "id": "export", "titleKey": "common.tour.step_6.title", "bodyKey": "common.tour.step_6.body", "module": "export",
+      "target": { "helpKeys": ["export.preset.web"] }, "completeOn": { "event": "export:done" } }
+  ]
+}
