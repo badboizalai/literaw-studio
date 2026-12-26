@@ -20,6 +20,7 @@
   import DialogHost from "./hosts/DialogHost.svelte";
   import ShortcutSheet from "./hosts/ShortcutSheet.svelte";
   import ToastHost, { toasts } from "./hosts/ToastHost.svelte";
+  import { createUndoRouter, registerUndoActions } from "./actions/undo";
   import { watchOpenPaths } from "./openPaths";
   import { createPanelRegistry, type ModuleId, type PanelRegistry } from "./registry/panels";
   import { createShortcutRegistry, DEFAULT_SHORTCUTS, isTextInput, type ShortcutAction } from "./registry/shortcuts";
@@ -202,6 +203,21 @@
   ];
   const registry = createShortcutRegistry((toolKey) => t(`${toolKey}.label`));
   actions.forEach((a) => registry.register(a));
+  // Library undo (SPEC-U02) has no UI function yet; keep no-op until wired.
+  const undoRouter = createUndoRouter({
+    getModule: () => active,
+    getSessionId: () => develop?.store.sessionId ?? null,
+  });
+  const undoActions: ShortcutAction[] = [];
+  registerUndoActions(
+    {
+      register(a) {
+        registry.register(a);
+        undoActions.push(a);
+      },
+    },
+    undoRouter,
+  );
   const unbindShortcuts = bindShortcutRegistry(registry);
 
   $effect(() => {
@@ -217,7 +233,7 @@
   // Menu only: F1 belongs to the help system, so it is not registered with the dispatcher.
   // The tour launcher has no key binding, so it has no DEFAULT_SHORTCUTS entry either.
   const tour: ShortcutAction = { actionId: "shell.tour", keys: [], scope: "global", toolKey: "common.shell.help", run: () => void openLauncher() };
-  const menuActions = [...actions, action("shell.guide", openGuide), tour];
+  const menuActions = [...actions, ...undoActions, action("shell.guide", openGuide), tour];
 
   function onkeydown(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
