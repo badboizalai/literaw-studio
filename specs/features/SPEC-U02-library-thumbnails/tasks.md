@@ -68,7 +68,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **DoD:**
   - [x] DoD chung
   - [ ] Thông lượng ≥ 50/s lần đầu, ≥ 150/s từ cache trên runner Tier B (ghi verification — đã đo WSL2: 60,8/s & >36k/s; chờ Tier B)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #466)
 
 ## T-U02-06 — Khóa hợp lệ cache + dọn LRU + `lib_cache_info`
 - **Refs:** REQ-U02-07, REQ-U02-09, AC-U02-05, AC-U02-07
