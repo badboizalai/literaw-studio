@@ -7,7 +7,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 use rayon::prelude::*;
 use tokio_util::sync::CancellationToken;
 
-use super::{ToneConsts, ToneMethodResolved, ToneResolved, apply_gain, log_lum, tone_gain};
+pub use super::coef_grid_key;
+use super::{ToneConsts, ToneResolved, apply_gain, log_lum, tone_gain};
 use crate::graph::cache::{CacheKey, Roi};
 use crate::graph::exec_cpu::ExecError;
 pub use crate::ops::guided::{GuidedCoefGrid, guided_coefs, subsample_factor};
@@ -138,31 +139,6 @@ pub fn apply_guided_tile(
         })?;
 
     Ok(out)
-}
-
-/// Khoá cache lưới hệ số N08 (plan §11): `blake3("N08coef" ‖ input_key ‖ level ‖ r_rel ‖ ε ‖ s ‖ method)`.
-/// Không phụ thuộc giá trị các slider tone.
-#[must_use]
-pub fn coef_grid_key(
-    input_key_fullframe: &[u8; 32],
-    level: u8,
-    r_rel: f32,
-    eps: f32,
-    s: u32,
-    method: ToneMethodResolved,
-) -> CacheKey {
-    let mut h = blake3::Hasher::new();
-    h.update(b"N08coef");
-    h.update(input_key_fullframe);
-    h.update(&[level]);
-    h.update(&r_rel.to_le_bytes());
-    h.update(&eps.to_le_bytes());
-    h.update(&s.to_le_bytes());
-    h.update(&[match method {
-        ToneMethodResolved::Guided => 0u8,
-        ToneMethodResolved::Llf => 1u8,
-    }]);
-    CacheKey(*h.finalize().as_bytes())
 }
 
 /// Thống kê cache lưới hệ số.

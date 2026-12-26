@@ -25,7 +25,7 @@ pub(super) fn apply(
 }
 
 #[allow(clippy::cast_possible_truncation)] // kernel radius is bounded by the u32 image edge
-fn gaussian(src: &Plane, sigma: f64) -> Plane {
+pub(super) fn gaussian(src: &Plane, sigma: f64) -> Plane {
     let radius = (KERNEL_STD_DEVS * sigma).ceil() as i32;
     let mut kernel: Vec<_> = (-radius..=radius)
         .map(|offset| (-0.5 * (f64::from(offset) / sigma).powi(2)).exp())
