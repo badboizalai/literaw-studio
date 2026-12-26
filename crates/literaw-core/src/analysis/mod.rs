@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 
 mod exposure;
+pub mod mask_refine;
 pub mod parsing;
 mod sample;
 
