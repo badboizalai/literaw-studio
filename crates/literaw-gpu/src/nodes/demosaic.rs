@@ -4,6 +4,9 @@
 //! N04 HQ-Bayer (plan §3.3, §3.5): `hq_menon.wgsl` + `falsecolor.wgsl` → tile `rgba32float`.
 //! N04 Markesteijn-1 (plan §3.4–3.5): `markesteijn.wgsl` + `falsecolor.wgsl` → tile `rgba32float`.
 
+/// Cùng phiên bản wgpu với các kiểu GPU trong API này.
+pub use wgpu;
+
 const N01_WGSL: &str = concat!(
     include_str!("../../shaders/demosaic/common.wgsl"),
     include_str!("../../shaders/demosaic/n01_normalize.wgsl"),
@@ -819,6 +822,144 @@ impl Finalize {
         );
         drop(pass);
         Ok(out)
+    }
+}
+
+/// Vùng lõi trong tọa độ cảm biến L0.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ZoomRect {
+    pub x: u32,
+    pub y: u32,
+    pub w: u32,
+    pub h: u32,
+}
+
+const ZOOM_TILE: u32 = 512;
+
+/// Chia viewport 100% đã cắt theo biên ảnh. Bên gọi có thể bỏ qua tile đã có trong cache
+/// và submit từng tile để hiển thị ngay khi xong.
+pub fn zoom_tiles(image: [u32; 2], viewport: ZoomRect) -> impl Iterator<Item = ZoomRect> {
+    let x1 = viewport.x.saturating_add(viewport.w).min(image[0]);
+    let y1 = viewport.y.saturating_add(viewport.h).min(image[1]);
+    (viewport.y..y1)
+        .step_by(ZOOM_TILE as usize)
+        .flat_map(move |y| {
+            (viewport.x..x1)
+                .step_by(ZOOM_TILE as usize)
+                .map(move |x| ZoomRect {
+                    x,
+                    y,
+                    w: (x1 - x).min(ZOOM_TILE),
+                    h: (y1 - y).min(ZOOM_TILE),
+                })
+        })
+}
+
+/// Kernel đã giải quyết theo chất lượng Settled L0 (auto: HQ Bayer hoặc Markesteijn-3).
+/// Các biến thể RCD/M1 dành cho lựa chọn tường minh của người dùng.
+pub enum ZoomKernel<'a> {
+    Rcd(&'a Rcd),
+    Hq(&'a Hq),
+    Markesteijn1(&'a Markesteijn, &'a wgpu::Buffer),
+    Markesteijn3(&'a Markesteijn, &'a wgpu::Buffer),
+}
+
+/// Đường N01 → N04 cho một cache miss L0. Tái dùng pipeline và mosaic đã nạp.
+pub struct ZoomDemosaic<'a> {
+    pub normalize: &'a Normalize,
+    pub kernel: ZoomKernel<'a>,
+    pub finalize: &'a Finalize,
+}
+
+impl ZoomDemosaic<'_> {
+    /// Ghi lệnh cho một tile rồi trả texture RGBA16Float chỉ chứa vùng lõi.
+    ///
+    /// `uniforms` là `DemosaicParams` của ảnh và `AlgoParams` của kernel.
+    /// `highlight` cung cấp halo (0…8 px) và bước H, nhận mosaic N01 và RGB đã demosaic.
+    /// Khi H tắt, truyền `(0, |_, _, rgb| Ok(rgb))`.
+    ///
+    /// # Errors
+    /// Tile rỗng, vượt ảnh/512 px, halo H quá lớn, uniform không hợp lệ hoặc bước H thất bại.
+    pub fn encode_tile<P: bytemuck::Pod, A: bytemuck::Pod>(
+        &self,
+        device: &wgpu::Device,
+        enc: &mut wgpu::CommandEncoder,
+        raw: &wgpu::Texture,
+        tile: ZoomRect,
+        (params, algo): (&P, &A),
+        (highlight_halo, highlight): (
+            u32,
+            impl FnOnce(
+                &mut wgpu::CommandEncoder,
+                &wgpu::Texture,
+                wgpu::Texture,
+            ) -> Result<wgpu::Texture, DemosaicGpuError>,
+        ),
+    ) -> Result<wgpu::Texture, DemosaicGpuError> {
+        let ZoomRect { x, y, w, h } = tile;
+        if !(1..=ZOOM_TILE).contains(&w)
+            || !(1..=ZOOM_TILE).contains(&h)
+            || x.saturating_add(w) > raw.width()
+            || y.saturating_add(h) > raw.height()
+            || highlight_halo > 8
+        {
+            return Err(DemosaicGpuError::Params);
+        }
+        let (kernel_id, kernel_halo) = match self.kernel {
+            ZoomKernel::Rcd(_) => (2, 8),
+            ZoomKernel::Hq(_) => (3, 16),
+            ZoomKernel::Markesteijn1(..) => (4, 12),
+            ZoomKernel::Markesteijn3(..) => (5, 24),
+        };
+        let halo = kernel_halo + highlight_halo;
+
+        // DemosaicParams: cập nhật header của tile; bảng CFA vẫn theo gốc ảnh.
+        let mut params = bytemuck::try_pod_read_unaligned::<[[u32; 4]; PARAMS_SIZE / 16]>(
+            bytemuck::bytes_of(params),
+        )
+        .map_err(|_| DemosaicGpuError::Params)?;
+        params[0] = [
+            (x.cast_signed() - halo.cast_signed()).cast_unsigned(),
+            (y.cast_signed() - halo.cast_signed()).cast_unsigned(),
+            w + 2 * halo,
+            h + 2 * halo,
+        ];
+        params[1] = [raw.width(), raw.height(), halo, halo];
+        params[2][..2].copy_from_slice(&[w, h]);
+        params[2][3] = kernel_id;
+
+        let mosaic = self.normalize.encode(device, enc, raw, &params)?;
+        let rgb = match self.kernel {
+            ZoomKernel::Rcd(p) => p.encode(device, enc, &mosaic, &params, algo),
+            ZoomKernel::Hq(p) => p.encode(device, enc, &mosaic, &params, algo),
+            ZoomKernel::Markesteijn1(p, tables) => {
+                p.encode_m1(device, enc, &mosaic, &params, algo, tables)
+            }
+            ZoomKernel::Markesteijn3(p, tables) => {
+                p.encode_m3(device, enc, &mosaic, &params, algo, tables)
+            }
+        }?;
+        let rgb = highlight(enc, &mosaic, rgb)?;
+        let padded = self
+            .finalize
+            .encode(device, enc, &rgb, &mosaic, &params, algo)?;
+
+        let core = texture(
+            device,
+            (w, h, 1),
+            wgpu::TextureFormat::Rgba16Float,
+            wgpu::TextureUsages::TEXTURE_BINDING
+                | wgpu::TextureUsages::COPY_DST
+                | wgpu::TextureUsages::COPY_SRC,
+        );
+        let mut src = padded.as_image_copy();
+        src.origin = wgpu::Origin3d {
+            x: halo,
+            y: halo,
+            z: 0,
+        };
+        enc.copy_texture_to_texture(src, core.as_image_copy(), core.size());
+        Ok(core)
     }
 }
 

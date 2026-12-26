@@ -21,7 +21,7 @@ use tauri_specta::{
 /// Single source of truth for the command list (used by the app and `gen-contracts`).
 #[must_use]
 pub fn commands() -> Commands<tauri::Wry> {
-    collect_commands![
+    let base = collect_commands![
         commands::app_ping,
         version::app_get_info,
         version::app_get_state,
@@ -96,7 +96,38 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::onboarding::samples_list,
         crate::commands::onboarding::samples_open,
         crate::commands::onboarding::app_gpu_selftest
-    ]
+    ];
+    #[cfg(feature = "debug-commands")]
+    {
+        merge_commands(base, debug_commands())
+    }
+    #[cfg(not(feature = "debug-commands"))]
+    base
+}
+
+#[cfg(feature = "debug-commands")]
+fn debug_commands() -> Commands<tauri::Wry> {
+    collect_commands![crate::commands::debug::dev_debug_crash]
+}
+
+#[cfg(feature = "debug-commands")]
+fn merge_commands<R: tauri::Runtime>(first: Commands<R>, second: Commands<R>) -> Commands<R> {
+    let (h1, c1) = tauri_specta::internal::into_parts(first);
+    let (h2, c2) = tauri_specta::internal::into_parts(second);
+    tauri_specta::internal::command(
+        move |invoke| {
+            if invoke.message.command() == "dev_debug_crash" {
+                h2(invoke)
+            } else {
+                h1(invoke)
+            }
+        },
+        move |types| {
+            let mut cmds = c1(types);
+            cmds.extend(c2(types));
+            cmds
+        },
+    )
 }
 
 /// Single source of truth for registered typed IPC events (SPEC-F04).

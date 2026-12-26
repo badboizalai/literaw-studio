@@ -3,6 +3,39 @@ import { guideAssets, type GuidePageAsset } from "./guideAssets";
 import type { GuideLocale } from "./guideSearch.worker";
 import { HOME_ANCHOR, type GuideRef } from "./moduleAnchors";
 
+// The guide article sits directly inside its scroll container.
+const readingArticle = () => document.querySelector<HTMLElement>("#guide-reading > article");
+
+// A section runs from its heading to the next one (the last: to the end of the article).
+function sections(article: HTMLElement) {
+  const headings = [...article.querySelectorAll<HTMLElement>("h1[id], h2[id], h3[id]")];
+  return headings.map((heading, i) => {
+    const top = heading.getBoundingClientRect().top;
+    const end = headings[i + 1]?.getBoundingClientRect().top ?? article.getBoundingClientRect().bottom;
+    return { id: heading.id, top, height: end - top };
+  });
+}
+
+/** The section at the top of the view, and how far into it the reader is. */
+function readingPosition() {
+  const article = readingArticle();
+  if (!article) return;
+  const viewTop = article.parentElement!.getBoundingClientRect().top;
+  const all = sections(article);
+  const section = all.filter((s) => s.top <= viewTop + 1).at(-1) ?? all[0];
+  if (section) {
+    const offsetRatio = section.height > 0 ? Math.min(1, Math.max(0, (viewTop - section.top) / section.height)) : 0;
+    return { anchor: section.id, offsetRatio };
+  }
+}
+
+/** Call after the heading of `anchor` has been scrolled to the top of the view. */
+export function restoreOffset(anchor: string, offsetRatio: number) {
+  const article = readingArticle();
+  const section = article && sections(article).find((s) => s.id === anchor);
+  if (section) article.parentElement!.scrollTop += offsetRatio * section.height;
+}
+
 export function createGuideNav(getLocale: () => GuideLocale, resolve = guideAssets.resolve) {
   let history = $state.raw<GuideRef[]>([]);
   let index = $state(-1);
@@ -14,8 +47,14 @@ export function createGuideNav(getLocale: () => GuideLocale, resolve = guideAsse
   async function reload() {
     const id = ++request;
     const locale = getLocale();
-    const page = await resolve(locale, history[index]);
-    if (id === request) current = { ...page, locale, shownLocale: page.locale, offsetRatio: 0 };
+    let ref = history[index];
+    // A locale switch keeps the reading position; history keeps the refs that were opened.
+    const position = current && current.locale !== locale ? readingPosition() : undefined;
+    if (position) ref = `${ref.split("#")[0]}#${position.anchor}` as GuideRef;
+    const page = await resolve(locale, ref);
+    if (id === request) {
+      current = { ...page, locale, shownLocale: page.locale, offsetRatio: page.missing ? 0 : position?.offsetRatio ?? 0 };
+    }
   }
 
   async function open(ref: GuideRef = HOME_ANCHOR, origin?: { sourceKey?: string; returnFocus?: HTMLElement }) {

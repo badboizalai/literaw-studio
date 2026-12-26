@@ -4,7 +4,7 @@
   import { locale, t } from "../i18n";
   import type { PanelRegistry, UiLevel } from "../shell/registry/panels";
   import { loadTrySession, resolveTry, type TrySession } from "./tryResolver";
-  import type { createGuideNav } from "./guideNav.svelte";
+  import { restoreOffset, type createGuideNav } from "./guideNav.svelte";
   import type { GuideRef } from "./moduleAnchors";
   import { applyRecipe, loadRecipe, loadRecipeSession, resolveRecipe, type Recipe, type RecipeSession } from "./recipe";
 
@@ -121,6 +121,7 @@
         heading.tabIndex = -1;
         heading.scrollIntoView?.({ block: "start" });
         heading.focus({ preventScroll: true });
+        if (entry.offsetRatio) restoreOffset(heading.id, entry.offsetRatio);
       }
     });
     return () => { cancelled = true; };
