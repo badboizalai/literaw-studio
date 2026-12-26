@@ -4,9 +4,11 @@
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use literaw_ai::registry::Policy;
+use literaw_app::commands::batch::BatchState;
+use literaw_app::commands::diagnostics::notify_crash_pending;
 use literaw_app::develop::color_sample_commands::SampleFrames;
 use literaw_app::export::estimate::EstimateSamples;
 use literaw_app::ipc::ai::{AiConfig, AiState};
@@ -27,7 +29,8 @@ use literaw_io::sidecar::SidecarWriter;
 use tauri::{Manager, RunEvent};
 
 use literaw_telemetry::crash::{
-    MonitorMode, attach_crash_handler, parse_monitor_arg, resolve_crash_dir, run_crash_monitor,
+    CrashLedger, MonitorMode, attach_crash_handler, parse_monitor_arg, resolve_crash_dir,
+    run_crash_monitor,
 };
 use literaw_telemetry::init::{LogOptions, init_logging, resolve_logs_dir};
 use literaw_telemetry::redact::Redactor;
@@ -48,6 +51,21 @@ fn init_preset_library(
             packs_dir: user_data.join("presets/packs"),
         },
     )))
+}
+
+fn mount_library(
+    app: &tauri::App,
+    local_app_data: Option<PathBuf>,
+) -> Result<(), literaw_io::library::IndexError> {
+    // REQ-U02-07: `%LOCALAPPDATA%/LiteRAW/cache/index.db`.
+    let cache_dir = local_app_data
+        .unwrap_or_else(std::env::temp_dir)
+        .join("LiteRAW/cache");
+    let sink = Arc::new(app.handle().clone());
+    app.manage(Library::open(cache_dir.join("index.db"), sink)?);
+    app.manage(JobRegistry::new(app.handle().clone()));
+    app.manage(BatchState::default());
+    Ok(())
 }
 
 fn maybe_run_child_mode(local_app_data: Option<&std::path::Path>) {
@@ -96,25 +114,31 @@ fn main() {
     };
     let app = match tauri::Builder::default()
         .plugin(single_instance::plugin())
+        .plugin(
+            tauri::plugin::Builder::<_, ()>::new("crash-ledger")
+                .setup(move |app, _| {
+                    let crashes = CrashLedger::new(crash_dir);
+                    let safe_mode = crashes
+                        .record_start(SystemTime::now())
+                        .inspect_err(|err| tracing::warn!(error = %err, "crash ledger unavailable"))
+                        .unwrap_or(false);
+                    app.manage(SessionRegistry::new(safe_mode));
+                    app.manage(crashes);
+                    Ok(())
+                })
+                .build(),
+        )
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingPaths::default())
         .manage(settings_store)
         .manage(writer.clone())
-        .manage(SessionRegistry::default())
         .manage(SampleFrames::default())
         .manage(EstimateSamples::default())
         .manage(ledger)
         .manage(cpu_pool.clone())
         .setup(move |app| {
             builder.mount_events(app)?;
-            // REQ-U02-07: `%LOCALAPPDATA%/LiteRAW/cache/index.db`.
-            let cache_dir = local_app_data
-                .clone()
-                .unwrap_or_else(std::env::temp_dir)
-                .join("LiteRAW/cache");
-            let sink = Arc::new(app.handle().clone());
-            app.manage(Library::open(cache_dir.join("index.db"), sink)?);
-            app.manage(JobRegistry::new(app.handle().clone()));
+            mount_library(app, local_app_data.clone())?;
             // REQ-P10-01: shipped lensfun data, then `%APPDATA%/LiteRAW/lensfun-db`.
             let user_data = match std::env::var_os("APPDATA") {
                 Some(dir) => PathBuf::from(dir).join("LiteRAW"),
@@ -139,6 +163,7 @@ fn main() {
             let ai = Arc::new(AiState::new(ai, Arc::new(app.handle().clone()))?);
             wire_settings(app, &ai, &cpu_pool);
             app.manage(ai);
+            notify_crash_pending(app.handle());
             single_instance::start(app.handle());
             Ok(())
         })
@@ -151,7 +176,7 @@ fn main() {
             std::process::exit(1);
         }
     };
-    app.run(move |_, event| {
+    app.run(move |app, event| {
         // Flush every unsaved sidecar before the process exits (REQ-P13-12).
         if let RunEvent::ExitRequested { .. } = event {
             for (_, res) in writer.flush_all(SIDECAR_EXIT_FLUSH) {
@@ -159,6 +184,11 @@ fn main() {
                     tracing::error!(error = %err, "sidecar flush on exit failed");
                 }
             }
+        }
+        if let RunEvent::Exit = event
+            && let Err(err) = app.state::<CrashLedger>().record_clean_exit()
+        {
+            tracing::warn!(error = %err, "failed to record clean exit");
         }
     });
 }

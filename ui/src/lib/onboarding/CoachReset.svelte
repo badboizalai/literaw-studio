@@ -14,6 +14,7 @@
     try {
       const state = await unwrap(commands.onboardingGetState());
       await unwrap(commands.onboardingSetState({ ...state, coachMarksEnabled: true, coachMarksSeen: [] }));
+      window.dispatchEvent(new Event("onboarding:coach-reset"));
       done = true;
     } catch (cause) {
       if (!(cause instanceof LiteRawError)) throw cause;

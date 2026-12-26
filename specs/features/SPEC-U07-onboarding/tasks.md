@@ -74,8 +74,8 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-ui
 - **Test trước:** TC-UNIT-ONB-008
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #496)
 
 ## T-U07-07 — Coach mark CM-01…07: scheduler thuần + component
 - **Refs:** REQ-U07-19, REQ-U07-20, AC-U07-14
@@ -97,7 +97,7 @@ status: Active
 - **Test trước:** TC-UNIT-ONB-009
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #509)
 
 ## T-U07-09 — Nội dung: rà chuỗi vi/en wizard/tour/coach, tool-leaf 4 trường, anchor guide
 - **Refs:** REQ-U07-22, AC-U07-15

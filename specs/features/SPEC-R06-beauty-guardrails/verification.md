@@ -6,6 +6,8 @@ date:
 ---
 # Báo cáo kiểm chứng — SPEC-R06 (Engine rào chắn thẩm mỹ + mặc định ngữ cảnh)
 
+> Gate S1/S2 duyệt đặc tả qua CHG-0073. Bảng dưới ghi kế hoạch kiểm chứng triển khai; kết quả và chữ ký sẽ ghi sau khi chạy.
+
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
@@ -45,13 +47,15 @@ date:
 - Spike G-06 vectorscope: ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ key `retouch.guard.*`  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `09-preset-va-ngu-canh#canh-bao-lam-dep`  - [ ] aria-live, bàn phím, không chỉ màu
+- [ ] vi/en đủ tool-leaf `retouch.guard.*` và message `common.warning.guard_*`  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `09-preset-va-ngu-canh#canh-bao-lam-dep`  - [ ] aria-live, bàn phím, không chỉ màu
 
 ## 5. Hiến chương
 - [ ] Điều 1, 2, 3, 4, 5, 6, 7.1, 7.2, 7.3, 7.4, 9, 10, 11, 12 đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Câu hỏi mở Q1–Q11 (spec §9); DEC đề xuất R6-1..R6-4.
+- Q1–Q11 đã chốt. T-R06-10 đo Tier B, kiểm tỉ lệ G-06 trên ảnh gốc cân trắng đúng, chênh Monk và BAP mặc định. Không đủ ảnh có release (BLK-002) hoặc chưa đạt ngưỡng thì chưa qua gate phát hành.
+- T-R06-09 thêm anchor `09-preset-va-ngu-canh#canh-bao-lam-dep` trong cả hai chương vi/en. T-R06-07 kiểm nối producer R01–R05, R05 dùng đơn vị `disp_max_pct` theo DEC-080.
+- Bỏ qua bền vững chờ CHG P13 sau v1. Xem danh sách hoãn ở spec §2.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___

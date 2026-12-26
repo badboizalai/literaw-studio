@@ -50,6 +50,10 @@ fn main() {
         "lib_list_images",
         "lib_get_summary",
         "lib_refresh",
+        "batch_copy",
+        "batch_paste",
+        "batch_sync",
+        "batch_undo",
         "lib_undo",
         "lib_redo",
         "lib_set_rating",
@@ -81,6 +85,8 @@ fn main() {
         "samples_open",
         "app_gpu_selftest",
         "app_log_frontend",
+        "app_crash_list",
+        "app_crash_dismiss",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");

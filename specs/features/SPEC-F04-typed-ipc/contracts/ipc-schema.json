@@ -54,6 +54,18 @@
       "returns": true
     },
     {
+      "args": [
+        "id"
+      ],
+      "name": "app_crash_dismiss",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "app_crash_list",
+      "returns": true
+    },
+    {
       "args": [],
       "name": "app_get_info",
       "returns": true
@@ -87,6 +99,35 @@
     {
       "args": [],
       "name": "app_ping",
+      "returns": true
+    },
+    {
+      "args": [
+        "imageId",
+        "groups"
+      ],
+      "name": "batch_copy",
+      "returns": true
+    },
+    {
+      "args": [
+        "request"
+      ],
+      "name": "batch_paste",
+      "returns": true
+    },
+    {
+      "args": [
+        "request"
+      ],
+      "name": "batch_sync",
+      "returns": true
+    },
+    {
+      "args": [
+        "batchId"
+      ],
+      "name": "batch_undo",
       "returns": true
     },
     {

@@ -2,7 +2,7 @@
 id: VER-P02
 spec: SPEC-P02
 status: Draft
-date:
+date: 2026-12-26
 ---
 # Báo cáo kiểm chứng — SPEC-P02
 
@@ -34,32 +34,35 @@ date:
 | AC-P02-23 | REQ-P02-38…41 | TC-INT-PIPE-022, TC-UNIT-PIPE-023, TC-UNIT-PIPE-024, TC-INT-PIPE-023 | Đạt (T-P02-22 + T-P02-23): TC-INT-PIPE-022 (đổi `denoise.*` → N04 hit, chỉ N04N trở xuống chạy; nguồn RGB chạy N04N trên ảnh đã nạp; N03 bỏ trống; N10D chính thức sau N10 trước N11), TC-UNIT-PIPE-023 (`lens.ca`/`lens.distortion` → N17, cô lập `N02.sections = ["lens", "-lens.distortion", "-lens.ca"]`, bump `impl_version` N02/N17), TC-UNIT-PIPE-024 (N04R, mẫu `NodeId` `[DNR]`, `/heal/*` → N04R, `heal_dirty_ops` + khóa nối chuỗi `heal_op_keys`/`heal_patch_key` đồng bộ M06 `heal_types.rs`), và TC-INT-PIPE-023 (đổi tham số từ N05 trở xuống → N04R hit, đổi N04N/heal → N04R miss; hỗ trợ RGB) xanh | `cargo test -p literaw-core --test denoise_tca_n10d --test heal_n04r` |
 | AC-P02-24 | REQ-P02-42, -43 | TC-UNIT-PARAM-007, TC-UNIT-PARAM-008 | Đạt (T-P02-24: `AmountRule` + alias `none`→`discrete`, `lerp_polar` cho `grading_wheel.{h,s}`, `look.skin_protect_scope` mặc định `lut`/validate/cache key N13 xanh) | `cargo test -p literaw-core params::tests` |
 
-**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-PARAM-001…006 (module mới `PARAM`), TC-UNIT-PIPE-008…013, TC-PERF-PIPE-001…003; từ CHG: TC-UNIT-PIPE-020…024, TC-INT-PIPE-020…023, TC-UNIT-PARAM-007…008.
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-PARAM-001…006 (module mới `PARAM`), TC-UNIT-PIPE-008…013, TC-PERF-PIPE-001…003; từ CHG: TC-UNIT-PIPE-020…024, TC-INT-PIPE-020…023, TC-UNIT-PARAM-007…008 (đã gộp đề xuất vào `specs/changes/CHG-0071-params-source-of-truth/proposal.md`).
+
+**Tổng hợp AC:** 16/24 đạt đầy đủ ở mức unit/int (AC-P02-03…07, -09…13, -15, -17, -20, -22, -23, -24); 8/24 đạt một phần (AC-P02-01, -02, -08, -14, -16, -18, -19, -21 — chủ yếu do chưa đo trên máy Tier B thật, chưa nối `dev://degraded` / `AiCpuFallback` từ `literaw-app`, chưa ẩn `hl_reconstruct` khỏi catalog RGB, và 67 key `x-literaw.i18n` còn thiếu ở `locales/{vi,en}.json` đang là cảnh báo).
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Chi phí core mỗi patch p95 | ≤ 1 ms | | Tier B | |
-| `params_hash` toàn bộ | ≤ 50 µs | | Tier B | |
+| Chi phí core mỗi patch p95 | ≤ 1 ms | patch path ≈ 82 µs (trung bình criterion, chưa p95 trọn đường IPC→enqueue) | WSL2 dev (chưa đo Tier B) | Một phần |
+| `params_hash` toàn bộ | ≤ 50 µs | ≈ 16 µs (trung bình criterion) | WSL2 dev (chưa đo Tier B) | Đạt trên máy dev |
 | Cache lookup/insert | ≤ 10 µs | lookup 27 ns; insert + evict 4,2 µs (1024 entry) | WSL2 dev (chưa đo Tier B) | Đạt trên máy dev |
-| Slider → frame p95 (khi có P05+F02) | ≤ 33 ms | | Tier B | |
-| History click → preview (cache hit) | ≤ 100 ms | | Tier B | |
-| Trễ hủy | ≤ 1 pass (≤ 16 ms L3); job ≤ 200 ms | | CI | |
-| Settle | 120 ± 20 ms | | CI | |
-| Soak 500 session | RSS < +5% | | Tier B | |
+| Slider → frame p95 (khi có P05+F02) | ≤ 33 ms | chưa đo (chờ ghép GPU executor P05+F02) | Tier B | Chưa đo |
+| History click → preview (cache hit) | ≤ 100 ms | chưa đo (chờ ghép GPU executor + P13) | Tier B | Chưa đo |
+| Trễ hủy | ≤ 1 pass (≤ 16 ms L3); job ≤ 200 ms | đạt unit/int (`TC-UNIT-PIPE-011`, `TC-INT-IPC-007`, CPU mock) | WSL2 dev / CI | Đạt (CPU mock) |
+| Settle | 120 ± 20 ms | đạt unit clock giả (`TC-UNIT-PIPE-012`) | WSL2 dev / CI | Đạt (clock giả) |
+| Soak 500 session | RSS < +5% | RSS +0,19%, `ParamStore` 536 B (≤ 1 MB) | WSL2 dev (chưa đo Tier B) | Đạt trên máy dev |
 
 ## 3. Golden/Ảnh
 - Không có golden ảnh. Harness golden (T-P02-12) self-test: xanh 4/4 (`cargo test -p literaw-testkit --lib golden`: render mock 2 lần bit-exact, fingerprint phát hiện lệch 1 ulp, ΔE2000 chấp nhận/từ chối đúng ngưỡng, lệch kích thước). Determinism rayon 1 vs 8: xem T-P02-10 (`cargo test -p literaw-core --test exec_cpu`).
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] Mọi `x-literaw.i18n` tồn tại vi/en  - [ ] Key chờ (path-to-node §3) đã bổ sung hoặc có ticket  - [ ] Catalog dùng đúng đơn vị/format theo locale
+- [ ] Mọi `x-literaw.i18n` tồn tại vi/en (còn 67 key `PARAM_I18N_MISSING` là cảnh báo, chờ nội dung F05/Content)  - [x] Key chờ (path-to-node §3) đã liệt kê và kiểm tự động ở `tools/i18n-check` (T-P02-03)  - [x] Catalog trả đúng đơn vị/range/step/i18n từ schema (`dev_param_catalog`, T-P02-06)
 
 ## 5. Hiến chương
-- [ ] Điều 1.1, 3.x, 6.1, 12.1, 13
+- [x] Điều 1.1, 3.x, 6.1, 12.1, 13 (Rust làm nguồn chân lý, không `unwrap` ngoài test, `thiserror`, hợp đồng sinh từ `gen-contracts`, không gửi dữ liệu ảnh ra mạng)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P02-01…13; CHG đề xuất (nguồn schema, định dạng patch 01_ARCH §6.1, node sharpen, working space).
-- Q-P02-14 (mở, T-P02-09): công thức evict `age × (1+level)/(1+priority)` trong `contracts/graph_types.rs` không thỏa AC-P02-10 (entry khác ở L0 có trọng số thấp hơn base L2). Code làm theo AC: bậc ưu tiên tuyệt đối → level lớn → LRU. Cần Tech Lead xác nhận.
+- Q-P02-01…13 đã chốt trong `spec.md §9`; đề xuất cập nhật tài liệu mâu thuẫn (`01_REPO_STRUCTURE`, `IMP-FND-007`, `01_ARCHITECTURE_OVERVIEW §6.1`, `02_IMAGE_PIPELINE §5`, `PERF-05`, glossary, BOM §16, `docs/08-qa`) được gộp trong `specs/changes/CHG-0071-params-source-of-truth/proposal.md` (`Draft`).
+- Q-P02-14 (mở, T-P02-09): công thức evict `age × (1+level)/(1+priority)` trong `contracts/graph_types.rs` không thỏa AC-P02-10 (entry khác ở L0 có trọng số thấp hơn base L2). Code làm theo AC: bậc ưu tiên tuyệt đối → level lớn → LRU. Đã đưa vào `CHG-0071` chờ Tech Lead xác nhận.
+- Hạng mục nối `literaw-app` còn lại (ngoài phạm vi `Files:` các task lõi trước): phát event `dev://degraded` từ `literaw-app` (T-P02-15), thêm `DegradeReason::AiCpuFallback` vào `literaw-app/src/ipc/events.rs` (T-P02-20), ẩn `exposure.hl_reconstruct` khỏi `dev_param_catalog` cho nguồn RGB (T-P02-06).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___

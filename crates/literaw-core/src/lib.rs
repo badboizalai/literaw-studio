@@ -23,6 +23,7 @@ pub mod pyramid;
 pub mod raw;
 pub mod settings;
 pub mod stats;
+pub mod viewport;
 
 /// Name of this crate; used by the skeleton doc test.
 ///

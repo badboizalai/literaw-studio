@@ -69,6 +69,10 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::lib::lib_list_images,
         crate::commands::lib::lib_get_summary,
         crate::commands::lib::lib_refresh,
+        crate::commands::batch::batch_copy,
+        crate::commands::batch::batch_paste,
+        crate::commands::batch::batch_sync,
+        crate::commands::batch::batch_undo,
         crate::commands::lib::lib_undo,
         crate::commands::lib::lib_redo,
         crate::commands::lib::lib_set_rating,
@@ -99,7 +103,9 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::onboarding::samples_list,
         crate::commands::onboarding::samples_open,
         crate::commands::onboarding::app_gpu_selftest,
-        crate::commands::diagnostics::app_log_frontend
+        crate::commands::diagnostics::app_log_frontend,
+        crate::commands::diagnostics::app_crash_list,
+        crate::commands::diagnostics::app_crash_dismiss
     ];
     #[cfg(feature = "debug-commands")]
     {
@@ -148,6 +154,7 @@ pub fn events() -> Events {
         events::SettingsChanged,
         events::AppLocaleChanged,
         events::AppOpenPaths,
+        crate::commands::diagnostics::AppCrashPending,
         crate::library::LibScanProgress,
         crate::library::LibChanged,
         crate::library::LibThumbReady,
@@ -174,4 +181,5 @@ pub fn builder() -> Builder<tauri::Wry> {
         .commands(commands())
         .events(events())
         .typ::<events::ParamsVersion>()
+        .typ::<crate::batch::SyncReport>()
 }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-batch-paste"
+description = "Enables the batch_paste command without any pre-configured scope."
+commands.allow = ["batch_paste"]
+
+[[permission]]
+identifier = "deny-batch-paste"
+description = "Denies the batch_paste command without any pre-configured scope."
+commands.deny = ["batch_paste"]
