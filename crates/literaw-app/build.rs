@@ -85,6 +85,8 @@ fn main() {
         "samples_open",
         "app_gpu_selftest",
         "app_log_frontend",
+        "app_crash_list",
+        "app_crash_dismiss",
         "app_diagnostics_preview",
         "app_diagnostics_create",
     ]);

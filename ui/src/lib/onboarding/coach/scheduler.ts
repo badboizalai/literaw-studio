@@ -21,7 +21,11 @@ export interface CoachPrefs {
   coachMarksSeen: string[];
 }
 
-export function createCoachScheduler(read: () => CoachPrefs, write: (next: CoachPrefs) => void) {
+export function createCoachScheduler(
+  read: () => CoachPrefs,
+  write: (next: CoachPrefs) => void,
+  hasTarget: (mark: CoachMark) => boolean = () => true,
+) {
   let shown: CoachMark["id"] | null = null;
   let waiting: CoachMark | null = null;
   let lastShownAt = -Infinity;
@@ -33,7 +37,7 @@ export function createCoachScheduler(read: () => CoachPrefs, write: (next: Coach
 
   /** Returns the waiting mark if it may be shown now; call again once the blocker may be gone. */
   function flush(now: number, ctx: CoachContext): CoachMark | null {
-    if (waiting && !wanted(waiting)) waiting = null;
+    if (waiting && (!wanted(waiting) || !hasTarget(waiting))) waiting = null;
     const busy = shown !== null || ctx.dragging || ctx.tourActive || ctx.dialogOpen;
     if (!waiting || busy || now - lastShownAt < COACH_GAP_MS) return null;
     const cm = waiting;
@@ -49,6 +53,7 @@ export function createCoachScheduler(read: () => CoachPrefs, write: (next: Coach
       return flush(now, ctx);
     },
     flush,
+    release(): void { shown = null; },
     dismiss(id: CoachMark["id"], disableAll: boolean): void {
       const prefs = read();
       if (shown === id) shown = null;

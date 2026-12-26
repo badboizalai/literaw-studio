@@ -55,6 +55,18 @@
     },
     {
       "args": [
+        "id"
+      ],
+      "name": "app_crash_dismiss",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "app_crash_list",
+      "returns": true
+    },
+    {
+      "args": [
         "destDir",
         "includeMinidump"
       ],

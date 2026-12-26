@@ -1,31 +1,41 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://literaw.example/schema/retouch/skin_smooth.v1.json",
-  "title": "SPEC-R01 retouch layers: skin_smooth, dnb_manual (DRAFT — sinh từ skin_types.rs bằng gen-contracts)",
-  "description": "Thay phần tử retouch_layer_envelope (SPEC-P02 params.schema.json) bằng oneOf theo type. Tham chiếu mask AI không nhúng pixel (DEC-033, CHG-002).",
+  "$id": "https://literaw.app/schema/retouch/skin_smooth.v1.json",
+  "title": "SPEC-R01 retouch layers: skin_smooth, dnb_manual",
+  "description": "Chi tiết từng lớp đã chuẩn hóa theo phong bì P02 và P13. Đăng ký hai schema tham chiếu từ repo khi kiểm thử cục bộ. Dạng legacy được đọc theo plan §5.",
   "$defs": {
     "u100": { "type": "integer", "minimum": 0, "maximum": 100 },
-    "mask_ref": {
-      "type": "object",
-      "properties": {
-        "ai": { "type": "object", "properties": { "task": { "const": "face_parts" }, "classes": { "type": "array", "items": { "enum": ["face_skin", "body_skin"] } } }, "not": { "required": ["face_ref"] }, "required": ["task", "classes"] },
-        "ref": { "type": "string", "description": "id mask trong masks[] (M01), vd. mask cọ khi không có mặt" }
-      },
-      "minProperties": 1
-    },
     "envelope": {
       "type": "object",
-      "required": ["id", "type"],
+      "allOf": [
+        { "$ref": "https://literaw.app/schema/params/2.json#/$defs/retouch_layer_envelope" },
+        { "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/retouch_layer" }
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^r[0-9a-z]{1,15}$" },
-        "enabled": { "type": "boolean", "default": true },
-        "opacity": { "$ref": "#/$defs/u100", "default": 100 },
-        "face_ref": { "type": "object", "description": "SPEC-M03 face_ref (CHG-002); chỉ ở cấp layer, không trong mask.ai (DEC-151, REQ-P13-28)" },
-        "mask": { "$ref": "#/$defs/mask_ref" }
-      }
+        "auto": { "type": "boolean", "default": false },
+        "mask": {
+          "type": "object",
+          "required": ["ref"],
+          "properties": {
+            "ref": { "type": "string", "pattern": "^m[0-9a-z]{1,15}$" }
+          },
+          "additionalProperties": false
+        },
+        "ai": {
+          "properties": {
+            "task": { "const": "face_parts" },
+            "classes": { "const": ["face_skin"] }
+          }
+        }
+      },
+      "not": { "required": ["mask", "ai"] }
     },
     "skin_smooth": {
-      "allOf": [{ "$ref": "#/$defs/envelope" }],
+      "allOf": [
+        { "$ref": "#/$defs/envelope" },
+        { "anyOf": [{ "required": ["ai"] }, { "required": ["mask"] }] }
+      ],
+      "required": ["type", "params"],
       "properties": {
         "type": { "const": "skin_smooth" },
         "params": {
@@ -33,49 +43,53 @@
           "additionalProperties": false,
           "required": ["mode", "amount", "texture"],
           "properties": {
-            "mode": { "enum": ["highpass", "freqsep", "neutral_gray", "ai"], "default": "highpass" },
+            "mode": {
+              "enum": ["highpass", "freqsep", "neutral_gray", "ai"],
+              "description": "ai dành cho đọc lớp đã lưu. IPC tạo lớp mới chỉ nhận ba chế độ v1."
+            },
             "amount": { "$ref": "#/$defs/u100", "default": 35 },
             "texture": { "$ref": "#/$defs/u100", "default": 70 },
             "dnb": { "$ref": "#/$defs/u100", "default": 30 },
             "fs_low": { "$ref": "#/$defs/u100", "default": 80 },
             "fs_high": { "$ref": "#/$defs/u100", "default": 60 },
-            "fs_radius": { "type": "number", "minimum": 0.5, "maximum": 2.0, "multipleOf": 0.05, "default": 1.0 },
+            "fs_radius": { "type": "number", "minimum": 0.5, "maximum": 2.0, "default": 1.0, "description": "Bước 0,05; validate bước sau deserialize với dung sai float." },
             "dnb_scale": { "enum": ["fine", "medium", "coarse"], "default": "medium" },
             "dnb_burn": { "$ref": "#/$defs/u100", "default": 70 },
-            "dnb_contour": { "$ref": "#/$defs/u100", "default": 50 },
-            "include_body": { "type": "boolean", "default": false }
+            "dnb_contour": { "$ref": "#/$defs/u100", "default": 50 }
           }
         }
-      },
-      "required": ["type", "params"]
+      }
     },
     "dnb_manual": {
       "allOf": [{ "$ref": "#/$defs/envelope" }],
+      "required": ["type", "params"],
       "properties": {
         "type": { "const": "dnb_manual" },
         "params": {
           "type": "object",
           "additionalProperties": false,
+          "required": ["strokes"],
           "properties": {
             "skin_only": { "type": "boolean", "default": true },
             "strokes": {
-              "type": "array", "maxItems": 2000,
+              "type": "array",
+              "maxItems": 2000,
               "items": {
-                "type": "object", "additionalProperties": false,
-                "required": ["sign", "flow_pct", "radius", "pts"],
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["sign", "flow_pct", "radius", "feather", "pts"],
                 "properties": {
                   "sign": { "enum": ["dodge", "burn"] },
                   "flow_pct": { "type": "number", "minimum": 0.5, "maximum": 10, "default": 2 },
-                  "radius": { "type": "number", "exclusiveMinimum": 0 },
+                  "radius": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.25, "description": "Bán kính theo cạnh dài khung O (M01)." },
                   "feather": { "$ref": "#/$defs/u100", "default": 80 },
-                  "pts": { "type": "string", "description": "mã hóa điểm nét theo SPEC-M01" }
+                  "pts": { "type": "string", "pattern": "^lrs1:[A-Za-z0-9_-]+$", "description": "Codec nét M01, decode theo giới hạn stroke-encoding.md." }
                 }
               }
             }
           }
         }
-      },
-      "required": ["type", "params"]
+      }
     }
   },
   "oneOf": [{ "$ref": "#/$defs/skin_smooth" }, { "$ref": "#/$defs/dnb_manual" }]

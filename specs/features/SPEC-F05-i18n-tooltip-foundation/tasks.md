@@ -186,5 +186,5 @@ status: Draft
 - **Mô tả:** Verification + RTM.
 - **Routing:** model=sonnet · effort=low
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #501)
 - **Chi phí agent (ghi sau):** tokens/thời gian
