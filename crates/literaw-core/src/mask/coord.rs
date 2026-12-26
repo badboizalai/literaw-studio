@@ -19,6 +19,16 @@ pub trait CoordMap: Send + Sync {
     fn s_to_o(&self, level: u8, px: [f32; 2]) -> UvO;
     /// `[W_O, H_O]` ở L0.
     fn o_pixel_size(&self) -> [u32; 2];
+
+    /// Kích thước khung S ở L0, cần khi lấy mẫu guide Auto Mask.
+    fn s_pixel_size(&self) -> Option<[u32; 2]> {
+        None
+    }
+
+    /// O chuẩn hóa → S ở L0 để lấy màu tại tâm dab. `None` nếu điểm nằm ngoài ảnh.
+    fn o_to_s_l0(&self, _uv: UvO) -> Option<[f64; 2]> {
+        None
+    }
 }
 
 impl CoordMap for GeomMap {
@@ -46,5 +56,13 @@ impl CoordMap for GeomMap {
         } else {
             [w, h]
         }
+    }
+
+    fn s_pixel_size(&self) -> Option<[u32; 2]> {
+        Some([self.src_size.0, self.src_size.1])
+    }
+
+    fn o_to_s_l0(&self, uv: UvO) -> Option<[f64; 2]> {
+        self.oriented_to_source(uv.map(f64::from))
     }
 }
