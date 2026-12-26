@@ -167,7 +167,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-E2E-I18N-001, TC-E2E-I18N-002, TC-E2E-TIP-001, TC-E2E-TIP-002, TC-PERF-I18N-001
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #483)
 
 ## T-F05-17 — Gắn CI: `i18n:check`, lint, gen types
 - **Refs:** REQ-F05-08, NFR-057
