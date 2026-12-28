@@ -5,6 +5,7 @@
   import { DevelopParamStore } from "../develop/params/paramStore.svelte";
   import { registerDevelopPanels } from "../develop/panels/register";
   import type { TrySession } from "../guide/tryResolver";
+  import LibraryPage from "../../routes/library/+page.svelte";
   import ExportDialog from "../export/ExportDialog.svelte";
   import GuideDrawer from "../guide/GuideDrawer.svelte";
   import { helpController } from "../help/help.action";
@@ -293,7 +294,9 @@
         data-module={module}
         hidden={module !== active}
         inert={module !== active}
-      ></div>
+      >
+        {#if module === "library"}<LibraryPage register={(a) => registry.register(a)} />{/if}
+      </div>
     {/each}
   </main>
   <div class="right">
