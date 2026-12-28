@@ -226,6 +226,48 @@
         "tooltip_short": "Halve roughness on skin when raising Texture or Clarity.",
         "tooltip_long": "Halves added roughness on skin tones when raising Texture or Clarity, without affecting negative smoothing values. When to use: Keep enabled for portraits so clothing and backgrounds gain crispness without making skin look harsh. Typical values: On for portraits. Watch out: Negative Texture/Clarity smoothing is unaffected.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "wb_mode_as_shot": {
+        "label": "As shot",
+        "tooltip_short": "Use the white balance the camera recorded.",
+        "tooltip_long": "Keeps the white balance from capture. When to use: A starting point for photos with correct colour. Typical values: The default. Watch out: Changing Temperature switches to Custom.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "wb_mode_auto": {
+        "label": "Auto",
+        "tooltip_short": "Estimate white balance from the photo.",
+        "tooltip_long": "Estimates the light colour from the image content. When to use: Photos with a clear cast. Typical values: Apply, then fine-tune by hand. Watch out: Scenes dominated by one colour are easy to misjudge.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "wb_mode_custom": {
+        "label": "Custom",
+        "tooltip_short": "Set Temperature and Tint yourself.",
+        "tooltip_long": "Uses exactly the values of the Temperature and Tint sliders. When to use: Matching colour across several photos. Typical values: 5000–5600 K outdoors. Watch out: It does not follow the photo.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "wb_mode_picker": {
+        "label": "Eyedropper",
+        "tooltip_short": "White balance taken from a point on the photo.",
+        "tooltip_long": "Computed from the grey or white area you picked. When to use: A neutral object is in the frame. Typical values: Grey card, unclipped white shirt. Watch out: Clipped or very dark points cannot be used.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "highlight_recovery_off": {
+        "label": "Off",
+        "tooltip_short": "Do not recover clipped highlights.",
+        "tooltip_long": "Keeps highlight data as the sensor recorded it. When to use: No clipping, or a non-RAW photo. Typical values: JPEG files. Watch out: Clipped areas may turn magenta.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "highlight_recovery_clip": {
+        "label": "Clip",
+        "tooltip_short": "Cut all channels at the same white level.",
+        "tooltip_long": "Turns clipped areas neutral white. When to use: Fully blown areas show a colour cast. Typical values: Lamps or the sun in frame. Watch out: Detail left in unclipped channels is lost.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "highlight_recovery_opposed": {
+        "label": "Opposed",
+        "tooltip_short": "Rebuild clipped channels from the others.",
+        "tooltip_long": "Estimates a clipped channel from the other two. When to use: Partly clipped sky or white clothes. Typical values: Default for RAW. Watch out: At least one channel must be unclipped.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
       }
     },
     "wb": {
@@ -911,6 +953,20 @@
         "label": "Shadows are clipped",
         "tooltip_short": "Shows that shadows may be crushed; click to mark them on the photo. Key: J",
         "tooltip_long": "The triangle lights up when all three colour channels have pixels at black. When to use: After lowering Blacks or Exposure. Typical values: Unlit, or lit only by a few very dark spots. Watch out: The channels may hit black in different pixels; only the overlay on the photo is exact.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      }
+    },
+    "panel": {
+      "reset": {
+        "label": "Reset",
+        "tooltip_short": "Return this panel's settings to default.",
+        "tooltip_long": "Resets only the settings of this panel as one History step. When to use: Redoing one group. Typical values: One click. Watch out: Other groups stay as they are; you can undo.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "reset_all": {
+        "label": "Reset all",
+        "tooltip_short": "Return every edit of this photo to default.",
+        "tooltip_long": "Removes all edits of the open photo after you confirm. When to use: Starting over. Typical values: Rarely needed. Watch out: The original file does not change; you can undo.",
         "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
       }
     }
