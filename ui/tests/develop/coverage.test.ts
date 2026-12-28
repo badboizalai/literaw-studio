@@ -45,6 +45,11 @@ describe.each(["raw", "rgb"] as const)("coverage (%s)", (source) => {
     expect(report.duplicate).toEqual(["/exposure/ev", "/look/skin_protect"]);
   });
 
+  // TC-UNIT-TONE-010 (CHG-0076): guided/llf sit behind a Cargo flag no release enables, so no control.
+  it("does not offer /tone/method", () => {
+    expect(items(manifest).some((i) => "path" in i && i.path === "/tone/method")).toBe(false);
+  });
+
   // TC-UNIT-DEVUI-002
   it("gives every control minLevel = tier", () => {
     const levels = controlLevels(manifest, catalog);

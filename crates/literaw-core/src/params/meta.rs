@@ -157,4 +157,21 @@ mod tests {
         assert_eq!(sharpen(&raw), Some(serde_json::json!(40)));
         assert_eq!(sharpen(&rgb), Some(serde_json::json!(0)));
     }
+
+    // TC-UNIT-TONE-010 (CHG-0076): the catalog offers no `guided`/`llf` choice, and sidecars
+    // that saved one still decode.
+    #[test]
+    fn tone_method_offers_no_flagged_choice_but_decodes_old_values() {
+        let catalog = param_catalog(SourceKind::Raw);
+        let leaf = catalog
+            .iter()
+            .find(|m| m.path == "/tone/method")
+            .expect("tone.method");
+        let json = serde_json::to_string(leaf).expect("serialize");
+        assert!(!json.contains("guided") && !json.contains("llf"), "{json}");
+        for old in ["guided", "llf"] {
+            serde_json::from_value::<crate::params::ToneMethod>(serde_json::json!(old))
+                .expect("old value decodes");
+        }
+    }
 }

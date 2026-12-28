@@ -27,6 +27,7 @@ date: 2026-12-19
 | AC-P05-16 | REQ-P05-22 | TC-UNIT-TONE-004 | Một phần | `cargo test -p literaw-core --test wb_resolve` 7/7 — `lerp_temp_mired`; các tham số số khác chờ preset engine |
 | (contract) | uniform layout | TC-UNIT-TONE-005 | Đạt | `cargo test -p literaw-core` (size_of 128/64/112/160/32 + naga reflect + `is_identity`) |
 | (CHG-0076) | Q-P05-06 | TC-UNIT-TONE-009 | Đạt | T-P05-28: `cargo test -p literaw-core -p literaw-gpu` xanh cả khi tắt cờ và khi `--features literaw-core/patent-review-filters,literaw-gpu/patent-review-filters`; Auto/Guided/Llf → `BilateralGrid` + 1 `warn` khi tắt cờ; khoá cache phân biệt thuật toán. Tạm thời tới T-P05-29/-31: N08 tone toàn cục (B = ℓ), clarity dùng nền Gauss, dehaze không khả dụng |
+| (CHG-0076) | RISK-018 | TC-UNIT-TONE-010, `tools/tests/check-release-features.test.sh` | Đạt | T-P05-33: cổng đồ thị feature đạt với bản mặc định, từ chối khi `literaw-core`/`literaw-gpu` bật `patent-review-filters`; `cargo check -p literaw-core --release --features patent-review-filters` dừng ở `compile_error!`; `cargo test -p literaw-core --lib params::meta` 3/3 (tắt và bật cờ); vitest `tests/develop/coverage.test.ts`: manifest không còn `/tone/method`. Bước mới trong workflow Windows/release chưa chạy trên CI |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu (A / B / C) | Thực đo | Máy | Đạt |
