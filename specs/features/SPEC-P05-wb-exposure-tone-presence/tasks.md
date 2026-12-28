@@ -219,7 +219,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-TONE-001 (chấm thẻ xám ⇒ ΔE00 < 2; vùng clip ⇒ `E_INVALID_ARG`; ngoài biên ⇒ `clamped`), toạ độ ngoài ảnh ⇒ `E_INVALID_ARG{reason:"out_of_bounds"}`
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #533)
 
 ## T-P05-22 — Auto tone v0 + IPC `dev_auto_tone` (patch 1 undo)
 - **Refs:** REQ-P05-19, AC-P05-13, FR-026, plan §8
@@ -301,7 +301,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** build & test xanh cả khi tắt cờ mặc định lẫn khi bật `--features patent-review-filters`; `resolve_method(Auto)` luôn trả `BilateralGrid`; khi tắt cờ `resolve_method(Guided | Llf)` hạ cấp về `BilateralGrid` và phát `warn`; khóa cache phân biệt thuật toán.
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh ở cả hai cấu hình cờ (tắt/bật).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #536)
 
 ## T-P05-29 — N08 bilateral grid CPU (`ToneNode` mặc định 1.0) + tile = full + halo gate
 - **Refs:** Q-P05-06, RISK-018, CHG-0076, REQ-P05-10, REQ-P05-11, REQ-P05-14, REQ-P05-15, AC-P05-08, AC-P05-09

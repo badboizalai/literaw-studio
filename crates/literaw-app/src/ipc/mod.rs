@@ -50,6 +50,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::session::history_commands::dev_history_goto,
         crate::develop::color_sample_commands::dev_color_sample,
         crate::develop::color_sample_commands::hsl_tat_patch,
+        crate::develop::wb_commands::dev_wb_info,
+        crate::develop::wb_commands::dev_wb_pick,
         commands::dev_memory_stats,
         ai::ai_models_list,
         ai::ai_model_ensure,

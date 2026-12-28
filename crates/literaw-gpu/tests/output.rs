@@ -53,7 +53,7 @@ fn oklab_constants_match_cpu() {
         let (_, body) = OKLAB_WGSL
             .split_once(&format!("const {name} = mat3x3<f32>("))
             .expect(name);
-        let (body, _) = body.split_once(");\n").expect("kết thúc hằng số");
+        let (body, _) = body.split_once(");").expect("kết thúc hằng số");
         let got: Vec<f32> = body
             .replace("vec3<f32>", "")
             .split(['(', ')', ',', '\n', ' '])

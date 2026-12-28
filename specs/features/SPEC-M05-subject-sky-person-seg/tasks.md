@@ -27,7 +27,7 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Test trước:** TC-UNIT-SEG-002 (hình học ROI, kẹp biên, tối đa 6 ROI, thiếu mặt dùng lượt toàn ảnh), TC-UNIT-SEG-001 (bit-identical CPU)
 - **DoD:**
   - [ ] Code + test xanh · [ ] báo cáo spike toàn thân/nhóm · [ ] RTM + verification
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #545)
 
 ## T-M05-03 — `classic_sky` CPU tham chiếu + spike S-M05-1
 - **Refs:** REQ-M05-04, REQ-M05-12, AC-M05-03, contracts/sky-classic.md

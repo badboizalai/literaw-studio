@@ -1,9 +1,12 @@
 //! SPEC-P05 T-P05-01 — kiểu hợp đồng Tone vùng (N08), Auto Tone v0,
 //! cùng layout uniform `ToneParamsGpu` khớp `literaw-gpu/shaders/tone/common.wgsl`.
+use crate::graph::cache::CacheKey;
 use crate::params::{Tone, ToneMethod};
 use bytemuck::{Pod, Zeroable};
 
+#[cfg(feature = "patent-review-filters")]
 pub mod guided;
+#[cfg(feature = "patent-review-filters")]
 pub mod llf;
 pub mod map;
 pub mod node;
@@ -55,17 +58,58 @@ pub const TONE_CONSTS_V1: ToneConsts = ToneConsts {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToneMethodResolved {
+    BilateralGrid,
+    /// Chỉ chạy với `patent-review-filters`.
     Guided,
+    /// Chỉ chạy với `patent-review-filters`.
     Llf,
 }
 
-/// REQ-P05-12: `auto` ⇒ `Guided` ở mọi Quality (Q-P05-10).
+/// REQ-P05-12 + CHG-0076: `auto` ⇒ `BilateralGrid` ở mọi Quality. Khi `patent-review-filters`
+/// tắt, `guided`/`llf` hạ cấp về `BilateralGrid` và `warn` một lần.
 #[must_use]
 pub fn resolve_method(m: ToneMethod) -> ToneMethodResolved {
     match m {
-        ToneMethod::Auto | ToneMethod::Guided => ToneMethodResolved::Guided,
+        ToneMethod::Auto => ToneMethodResolved::BilateralGrid,
+        #[cfg(feature = "patent-review-filters")]
+        ToneMethod::Guided => ToneMethodResolved::Guided,
+        #[cfg(feature = "patent-review-filters")]
         ToneMethod::Llf => ToneMethodResolved::Llf,
+        #[cfg(not(feature = "patent-review-filters"))]
+        ToneMethod::Guided | ToneMethod::Llf => {
+            static WARNED: std::sync::Once = std::sync::Once::new();
+            WARNED.call_once(|| {
+                tracing::warn!(method = ?m, "tone.method bị tắt, dùng bilateral grid");
+            });
+            ToneMethodResolved::BilateralGrid
+        }
     }
+}
+
+/// Khoá cache lưới hệ số N08 (plan §11): `blake3("N08coef" ‖ input_key ‖ level ‖ r_rel ‖ ε ‖ s ‖ method)`.
+/// Không phụ thuộc giá trị các slider tone.
+#[must_use]
+pub fn coef_grid_key(
+    input_key_fullframe: &[u8; 32],
+    level: u8,
+    r_rel: f32,
+    eps: f32,
+    s: u32,
+    method: ToneMethodResolved,
+) -> CacheKey {
+    let mut h = blake3::Hasher::new();
+    h.update(b"N08coef");
+    h.update(input_key_fullframe);
+    h.update(&[level]);
+    h.update(&r_rel.to_le_bytes());
+    h.update(&eps.to_le_bytes());
+    h.update(&s.to_le_bytes());
+    h.update(&[match method {
+        ToneMethodResolved::Guided => 0u8,
+        ToneMethodResolved::Llf => 1u8,
+        ToneMethodResolved::BilateralGrid => 2u8,
+    }]);
+    CacheKey(*h.finalize().as_bytes())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -178,7 +222,7 @@ mod tests {
     fn default_tone_is_identity() {
         let r = ToneResolved::from_params(&Tone::default(), &TONE_CONSTS_V1);
         assert!(r.is_identity());
-        assert_eq!(r.method, ToneMethodResolved::Guided);
+        assert_eq!(r.method, ToneMethodResolved::BilateralGrid);
 
         let r2 = ToneResolved::from_params(
             &Tone {
@@ -189,7 +233,12 @@ mod tests {
             &TONE_CONSTS_V1,
         );
         assert!(!r2.is_identity());
-        assert_eq!(r2.method, ToneMethodResolved::Llf);
+        let llf = if cfg!(feature = "patent-review-filters") {
+            ToneMethodResolved::Llf
+        } else {
+            ToneMethodResolved::BilateralGrid
+        };
+        assert_eq!(r2.method, llf);
     }
 
     fn check_struct(module: &naga::Module, name: &str, size: usize, expect: &[(&str, usize)]) {

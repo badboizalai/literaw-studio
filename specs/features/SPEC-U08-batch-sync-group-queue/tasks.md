@@ -185,7 +185,7 @@ status: Active
 - **Test trước:** TC-UNIT-BAT-007, TC-INT-BAT-014, TC-INT-BAT-015, TC-PERF-BAT-006
 - **DoD:**
   - [ ] DoD chung; độ chính xác và thời gian vào verification, không đạt → mở CHG
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #547)
 
 ## T-U08-17 — IPC `batch_match` + UI "Khớp phơi sáng/WB…" + i18n/tooltip/guide
 - **Refs:** REQ-U08-26, REQ-U08-27, REQ-U08-28, REQ-U08-30, AC-U08-19, AC-U08-20, AC-U08-22, `contracts/ipc-batch.md`

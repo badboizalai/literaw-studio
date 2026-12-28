@@ -5,20 +5,29 @@
     clippy::float_cmp
 )]
 
+#[cfg(feature = "patent-review-filters")]
 use std::sync::Arc;
 
+#[cfg(feature = "patent-review-filters")]
 use literaw_color::measure::{Mt0, image_stats};
+#[cfg(feature = "patent-review-filters")]
 use literaw_core::graph::cache::{CacheEntry, CachePayload, Quality, Roi};
+#[cfg(feature = "patent-review-filters")]
 use literaw_core::graph::exec_cpu::{NodeExec, NodeInput};
+#[cfg(feature = "patent-review-filters")]
 use literaw_core::graph::registry::NodeId;
+#[cfg(feature = "patent-review-filters")]
 use literaw_core::nodes::presence::{
     PRESENCE_CONSTS_V1, PresenceNode, dehaze::apply_dehaze, dehaze::prepare_dehaze,
 };
 use literaw_core::ops::minfilter::min_filter_plane;
 use literaw_core::ops::pyramid::Plane;
+#[cfg(feature = "patent-review-filters")]
 use literaw_core::params::{DevelopParams, Presence};
+#[cfg(feature = "patent-review-filters")]
 use tokio_util::sync::CancellationToken;
 
+#[cfg(feature = "patent-review-filters")]
 fn run_node(
     node: &PresenceNode,
     src: &Arc<[f32]>,
@@ -60,6 +69,7 @@ fn run_node(
 
 /// Build a synthetic haze scene `H = J * t + A * (1 - t)` with a known `t` per scene.
 /// Top band is dense haze (`t = 0.01`) so `S` and `A` are observable.
+#[cfg(feature = "patent-review-filters")]
 #[allow(clippy::cast_precision_loss)]
 fn synthetic_haze_scene(
     w: usize,
@@ -107,6 +117,7 @@ fn synthetic_haze_scene(
 // TC-GOLD-TONE-004 (CPU), REQ-P05-16, CHG-0075 (option A): synthetic J·t + A(1−t) ⇒ dehaze +100
 // (ω = 0.95) recovers J with MT-1 ΔE00 mean ≤ 3.5 across fixed-t scenes (t = 0.3 … 0.9) and at
 // least 70% haze-error reduction at every single t.
+#[cfg(feature = "patent-review-filters")]
 #[test]
 fn tc_gold_tone_004_dehaze_recovers_synthetic_haze() {
     let (w, h) = (256usize, 192usize);
@@ -152,6 +163,7 @@ fn tc_gold_tone_004_dehaze_recovers_synthetic_haze() {
 }
 
 // TC-GOLD-TONE-004 (CPU), REQ-P05-21: d = 0 is exact identity.
+#[cfg(feature = "patent-review-filters")]
 #[test]
 fn tc_gold_tone_004_dehaze_zero_is_identity() {
     let (w, h) = (64usize, 48usize);
@@ -171,6 +183,7 @@ fn tc_gold_tone_004_dehaze_zero_is_identity() {
 }
 
 // TC-GOLD-TONE-004 (CPU), REQ-P05-16: d < 0 adds uniform atmospheric veil monotonically.
+#[cfg(feature = "patent-review-filters")]
 #[test]
 fn tc_gold_tone_004_dehaze_negative_adds_haze_monotonically() {
     let (w, h) = (64usize, 48usize);
@@ -230,6 +243,7 @@ fn tc_gold_tone_004_dehaze_negative_adds_haze_monotonically() {
 }
 
 // TC-INT-PIPE-019 (CPU), REQ-P05-20: dehaze output is never negative and has 0 NaN/Inf on stress input.
+#[cfg(feature = "patent-review-filters")]
 #[test]
 fn tc_int_pipe_019_dehaze_non_negative_and_stress_safe() {
     let (w, h) = (32usize, 32usize);
@@ -271,6 +285,7 @@ fn tc_int_pipe_019_dehaze_non_negative_and_stress_safe() {
 }
 
 // TC-GOLD-TONE-004 (CPU), plan §5.1 & §11: cache t̂ is independent of slider d.
+#[cfg(feature = "patent-review-filters")]
 #[test]
 fn tc_gold_tone_004_dehaze_cache_reuses_t_hat_across_d() {
     let (w, h) = (64usize, 48usize);
@@ -373,6 +388,7 @@ fn tc_gold_tone_004_minfilter_matches_naive_2d() {
 }
 
 // TC-GOLD-TONE-004 (CPU): combined dehaze + clarity + texture runs cleanly and deterministically.
+#[cfg(feature = "patent-review-filters")]
 #[test]
 fn tc_gold_tone_004_presence_combined_dehaze_clarity_texture() {
     let (w, h) = (64usize, 48usize);
@@ -393,4 +409,39 @@ fn tc_gold_tone_004_presence_combined_dehaze_clarity_texture() {
             .zip(b.iter())
             .all(|(x, y)| x.to_bits() == y.to_bits())
     );
+}
+
+// CHG-0076: default builds have no dehaze until T-P05-31.
+#[cfg(not(feature = "patent-review-filters"))]
+#[test]
+fn tc_unit_tone_009_dehaze_unavailable_without_flag() {
+    let cancel = tokio_util::sync::CancellationToken::new();
+    let src: std::sync::Arc<[f32]> = std::sync::Arc::from([0.5_f32; 12]);
+    let entry = literaw_core::graph::cache::CacheEntry::new(
+        literaw_core::graph::cache::CachePayload::Cpu(src),
+        48,
+        literaw_core::graph::registry::NodeId("N09"),
+        0,
+        String::new(),
+    );
+    let inputs = [std::sync::Arc::new(entry)];
+    let mut params = literaw_core::params::DevelopParams::default();
+    params.presence.dehaze = 50;
+    let got = literaw_core::graph::exec_cpu::NodeExec::run_cpu(
+        &literaw_core::nodes::presence::PresenceNode::new(2),
+        &params,
+        literaw_core::graph::exec_cpu::NodeInput {
+            inputs: &inputs,
+            roi: literaw_core::graph::cache::Roi {
+                x: 0,
+                y: 0,
+                w: 2,
+                h: 2,
+            },
+            level: 0,
+            quality: literaw_core::graph::cache::Quality::Settled,
+            cancel: &cancel,
+        },
+    );
+    assert!(got.is_err());
 }

@@ -1,5 +1,6 @@
 //! SPEC-P05 N08 fast guided tone. Build the full-level coefficient grid once and
 //! reuse it across tiles and slider changes. The caller owns the grid's cache lifetime.
+#![cfg(feature = "patent-review-filters")]
 
 use wgpu::util::DeviceExt;
 use wgpu::{BindingResource, ComputePipeline, Texture, TextureFormat};

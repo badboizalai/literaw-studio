@@ -22,6 +22,8 @@ date:
 |---|---|---|---|---|
 | AC-M05-01 | 01, 09 | TC-INT-SEG-001 | Đạt phần gate (T-M05-01); phần còn lại của AC chưa kiểm | `cargo test -p literaw-ai --test seg_license`: 4/4; lock chính: YellowUnapproved, không tải/suy luận; `speclint models` dev và release 0 lỗi (2026-12-26). Approval trong test chỉ là fixture |
 | AC-M05-02 | 02, 03, 13 | TC-GOLD-SEG-001 | … | … |
+| AC-M05-02 (fixture) | 02 | TC-UNIT-SEG-002 | Đạt | T-M05-02, `cargo test -p literaw-core --test seg_person`: kiểm ROI thân xoay và dịch theo roll, kẹp biên giữ hình vuông, chọn 6 ROI theo diện tích mặt trong nhóm 10 người và chỉ chạy lượt toàn ảnh khi thiếu mặt dùng được. Kiểm warp ngược, feather và plane Person R8. |
+| AC-M05-02 (spike) | 02 | S-M05-2 | Chờ T-M04-01 | Chưa đo IoU trên ảnh toàn thân và nhóm 10+ người. Lock chính chỉ có tệp TFLite fp16, chưa có ONNX fp32 đã xác nhận parity và qua gate. |
 | AC-M05-03 | 04, 13 | TC-GOLD-SEG-002 | … | … |
 | AC-M05-03 (fixture) | 04 | TC-UNIT-SEG-003 | Đạt | T-M05-03, `cargo test -p literaw-core --test seg_sky -- --include-ignored --nocapture`: cảnh 2048×1536 có chân trời răng cưa và lỗ trời liên thông đạt IoU 0,9767 (≥ 0,97), recall lỗ 88,78 %. Cảnh trong nhà và ảnh hằng cho mask rỗng, confidence 0. |
 | AC-M05-03 (spike) | 04 | S-M05-1 | IoU TB 0,8378 trên 50 cảnh tổng hợp | 10 cảnh mỗi lát cắt: trời xanh 0,9381 · lỗ kín 0,9347 · sương 0,9284 · hoàng hôn 0,9365 · đêm 0,4513. Kết quả đêm dưới 0,80 cần xem lại trước khi bật áp tự động. Phép đo 50 ảnh phong cảnh thật chờ bộ ảnh có quyền sử dụng (T-M05-08 / BLK-002). |
@@ -29,7 +31,7 @@ date:
 | AC-M05-05 | 06 | TC-INT-SEG-002 | … | … |
 | AC-M05-06 | 07, 10 | TC-INT-SEG-003, TC-INT-AI-010 | … | … |
 | AC-M05-07 | 08, 11 | TC-INT-SEG-004, TC-INT-AI-007, TC-INT-AI-014, TC-PERF-SEG-003 | … | … |
-| AC-M05-08 | 12 | TC-UNIT-SEG-001, TC-INT-SEG-005 | Đạt phần unit `classic_sky` | `classic_sky_is_bit_identical_across_1_4_8_threads`: R8 và bit confidence trùng ở 1/4/8 luồng trên fixture 1024×683. Đối chứng 60 ảnh và parity provider còn chờ bộ eval và T-M05-09/T-M05-10. |
+| AC-M05-08 | 12 | TC-UNIT-SEG-001, TC-INT-SEG-005 | Đạt phần unit `person` và `classic_sky` | T-M05-02, `cpu_fixture_person_plane_is_bit_identical_across_runs`: R8 và bit confidence trùng ở 1/4/8 luồng với fixture Segmenter và hai ROI xoay giao nhau. `classic_sky_is_bit_identical_across_1_4_8_threads`: R8 và bit confidence trùng ở 1/4/8 luồng trên fixture 1024×683. Đối chứng 60 ảnh và parity provider còn chờ bộ eval và T-M05-09/T-M05-10. |
 | AC-M05-09 | 14 | TC-GOLD-SEG-004 | … | … |
 | AC-M05-10 | 15, 13 | TC-PERF-SEG-001, TC-PERF-SEG-002 | … | … |
 | AC-M05-11 | 16 | TC-INT-SEG-006 | … | … |

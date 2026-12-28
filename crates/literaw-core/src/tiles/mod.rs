@@ -1,6 +1,6 @@
-//! SPEC-P11 T-P11-11 — Output-space tile planning, halo alignment, and N17 inverse mapping
-//! to source ROIs (REQ-P11-14, AC-P11-12).
+//! SPEC-P11 — Output-space tile planning and shared L3 global passes.
 
+pub mod global;
 pub mod inverse_map;
 pub mod plan;
 

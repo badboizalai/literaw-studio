@@ -38,6 +38,11 @@
 - **Luminosity mask** (Lights 1–4, Darks 1–4, Midtones, Zones): chọn vùng theo độ sáng để chỉnh riêng. Panel phổ biến: **Lumenzia** (Greg Benz, có bản LITE miễn phí), **TK8/TK9** (Tony Kuyper, UXP). Rất phổ biến với ảnh phong cảnh. → App: mask "Range luminance" + preview zones, chi phí tính toán rất thấp.
 - **Hiệu ứng ánh sáng (光效/光线/丁达尔 god rays/漏光 light leak/光晕 glow)**: plugin kiểu Oniric Glow, Knoll Light Factory; Trung có "PS光影博士". → App: radial blur từ điểm nguồn sáng trên mask vùng sáng = god rays; bloom (threshold + Gaussian pyramid) = glow; overlay texture light leak.
 
+## Đối chiếu Gaussian dải thô R01
+- Ở σ = 200 px, bộ lọc Young–van Vliet (1995) lệch năng lượng 56,0578 %; tháp trung bình 2×2 sâu bảy tầng lệch 6,2549 % và có năng lượng phần dư phụ thuộc pha xung.
+- [CHG-0079](../../specs/changes/CHG-0079-r01-gaussian-accuracy/proposal.md) chốt bộ lọc CPU Van Vliet–Young–Verbeek (1998) bậc 4, q khớp phương sai σ². Ở σ = 200 px, phép đo phổ cho sai khác năng lượng 0,4644 % và năng lượng phần dư 0,0031 %. Cả hai chỉ số phải ≤ 1 % so với Gaussian rời rạc chuẩn hóa ở mọi σ sử dụng. T-R01-08 đo GPU trên nhiều pha xung trước khi chốt phương án.
+- Nguồn toán học: [bài báo 1998, §3 và bảng 1](https://www.fit.vut.cz/person/ibarina/public/papers/VlietYoungVerbeek1998.pdf) và [Getreuer 2013, phương trình 45–47](https://www.ipol.im/pub/art/2013/87/article.pdf#page=15).
+
 ## Nguồn
 - https://fstoppers.com/photoshop/dodge-and-burn-versus-frequency-separation-which-better-581270
 - https://fstoppers.com/photoshop/common-frequency-separation-mistakes-which-will-ruin-your-retouching-results-30913
