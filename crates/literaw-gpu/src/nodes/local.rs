@@ -117,8 +117,9 @@ impl LocalPass {
             return Err(LocalGpuError::Layers);
         }
         let limits = device.limits();
-        let max_bytes =
-            u64::from(limits.max_storage_buffer_binding_size).min(limits.max_buffer_size);
+        let max_bytes = limits
+            .max_storage_buffer_binding_size
+            .min(limits.max_buffer_size);
         if (pixels as u64) * (layers.len() as u64) * 4 > max_bytes {
             return Err(LocalGpuError::StorageLimit);
         }

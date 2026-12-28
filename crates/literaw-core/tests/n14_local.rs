@@ -83,8 +83,18 @@ fn ordered_blend_and_interactive_heavy_budget() {
         contrast: 100,
         ..LocalAdjust::default()
     });
-    let first = render(&[mask_a.clone()], &src, &[&[0.5; 3]], Quality::Settled);
-    let expected = render(&[mask_b.clone()], &first, &[&full], Quality::Settled);
+    let first = render(
+        std::slice::from_ref(&mask_a),
+        &src,
+        &[&[0.5; 3]],
+        Quality::Settled,
+    );
+    let expected = render(
+        std::slice::from_ref(&mask_b),
+        &first,
+        &[&full],
+        Quality::Settled,
+    );
     let actual = render(
         &[mask_a, mask_b],
         &src,
@@ -272,6 +282,11 @@ fn composed_halo_keeps_both_export_tile_widths_bit_identical() {
     }
 }
 
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::expect_used
+)] // shared GPU test helper
 #[path = "../../literaw-gpu/tests/demosaic_util/mod.rs"]
 mod demosaic_util;
 
@@ -509,4 +524,44 @@ fn every_heavy_kernel_matches_full_frame_across_tiles() {
             }
         }
     }
+}
+// TC-UNIT-MASK-011: local dehaze uses the shared airlight and veil (REQ-M01-14, DEC-045).
+#[test]
+fn dehaze_uses_shared_airlight_and_requires_it() {
+    use literaw_core::nodes::local::LocalError;
+    use literaw_core::nodes::presence::{HazeStats, PRESENCE_CONSTS_V1 as K};
+
+    let src = [[0.5, 0.6, 0.7]; 2];
+    let stats = HazeStats {
+        atmos: [0.8, 0.9, 1.0],
+        norm_s: 1.0,
+    };
+    let run = |amount, haze| {
+        let masks = [mask(LocalAdjust {
+            dehaze: amount,
+            ..LocalAdjust::default()
+        })];
+        LocalPlan::new(&masks, 2, 2, 0, Quality::Export)
+            .unwrap()
+            .render_cpu(
+                &src,
+                [2, 1],
+                &[&[1.0; 2]],
+                LocalSources { haze, noise: None },
+                &CancellationToken::new(),
+            )
+    };
+    // Haze model: out = (in - airlight) * scale + airlight, floored at in / 16.
+    let check = |out: [f32; 3], scale: f32| {
+        for ((out, input), air) in out.into_iter().zip(src[0]).zip(stats.atmos) {
+            let expected = ((input - air) * scale + air).max(input / 16.0);
+            assert!((out - expected).abs() < 1e-5, "{out} != {expected}");
+        }
+    };
+    let clear = run(100, Some((stats, &[0.0, 0.5][..]))).unwrap();
+    check(clear[0], 1.0); // no veil, no change
+    check(clear[1], 1.0 / (1.0 - K.haze_omega * 0.5).max(K.haze_t0));
+    let hazy = run(-100, Some((stats, &[][..]))).unwrap();
+    check(hazy[0], 1.0 - K.haze_neg_veil);
+    assert!(matches!(run(100, None), Err(LocalError::Haze)));
 }

@@ -70,6 +70,9 @@ pub struct LocalPointwise {
     controls: [f32; 4], // exposure gain, tone enabled, WB enabled, unused
 }
 
+/// Shader parameters and alpha plane of one mask.
+pub type GpuLayer<'a> = (LocalPointwise, &'a [f32]);
+
 struct Stage {
     index: usize,
     pointwise: LocalPointwise,
@@ -198,7 +201,7 @@ impl LocalPlan {
     pub fn gpu_layers<'a>(
         &self,
         alpha: &[&'a [f32]],
-    ) -> Result<Option<Vec<(LocalPointwise, &'a [f32])>>, LocalError> {
+    ) -> Result<Option<Vec<GpuLayer<'a>>>, LocalError> {
         if self
             .stages
             .iter()
