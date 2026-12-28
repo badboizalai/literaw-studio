@@ -52,7 +52,7 @@ flowchart LR
 - **DoD:**
   - [ ] Code + test xanh
   - [ ] fmt, clippy -D warnings
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #565)
 
 ## T-R02-04 — Chọn nguồn patch, gọi `HealEngine` và khớp năng lượng P
 - **Refs:** REQ-R02-09, REQ-R02-10, REQ-R02-11, AC-R02-05, contracts/blemish-rules.md §4.1, Q2
