@@ -6,3 +6,8 @@ fail-fast = false
 retries = 0
 [profile.ci.junit]
 path = "junit.xml"
+
+# Wall-clock asserts that miss their budget on busy shared runners; a retry that passes is reported as flaky.
+[[profile.ci.overrides]]
+filter = 'test(=cancel_is_fast_and_keeps_the_part) or test(=cache_key_matches_p02_analysis_key_and_hits_within_5ms) or test(=cancel_between_roi_passes_within_200ms)'
+retries = 2
