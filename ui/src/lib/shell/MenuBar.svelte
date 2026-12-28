@@ -113,7 +113,7 @@
               title={action ? undefined : t("common.shell.coming_soon")}
               data-help-key="common.shell.menu"
               use:help={{ key: "common.shell.menu", disabledReasonKey: "common.shell.coming_soon" }}
-              onclick={() => enabled && run(action)}
+              onclick={() => action && enabled && run(action)}
             >
               <span>{t(`common.menu.${menu}.${item}`)}</span>
               {#if keys(actionId)}<kbd>{keys(actionId)}</kbd>{/if}
