@@ -66,6 +66,14 @@ pub struct NodeDesc {
     pub export_only: bool,
 }
 
+impl NodeDesc {
+    /// This node can prepare whole-image data at L3 (REQ-P11-15).
+    #[must_use]
+    pub fn is_global(&self) -> bool {
+        matches!(self.id.0, "N08" | "N10")
+    }
+}
+
 /// Static registry of processing nodes (REQ-P02-09).
 #[derive(Debug, Clone, Copy)]
 pub struct NodeRegistry {
