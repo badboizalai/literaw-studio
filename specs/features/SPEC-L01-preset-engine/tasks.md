@@ -172,7 +172,7 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **DoD:**
   - [x] Test xanh; không chuỗi hardcode
   - [x] Tooltip key đủ 4 trường; a11y axe sạch
-- **Trạng thái:** Done (PR #PRNUM)
+- **Trạng thái:** Done (PR #573)
 
 ## T-L01-13 — i18n vi/en + tooltip + guide `09-preset-va-ngu-canh`
 - **Refs:** REQ-L01-23, REQ-L01-27, AC-L01-14, spec §6
