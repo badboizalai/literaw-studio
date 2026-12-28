@@ -11,12 +11,14 @@ use literaw_core::settings::{SettingsStore, StoreError};
 use literaw_io::sidecar::{SidecarWriter, SourceInfo, load, sidecar_path};
 use serde_json::json;
 use tauri::State;
-use tauri::async_runtime::{Sender, channel, spawn, spawn_blocking};
+use tauri::async_runtime::{Sender, block_on, channel, spawn, spawn_blocking};
 use tokio_util::sync::CancellationToken;
 
+use crate::batch::autosync::{AutoSync, Scope, Selection};
 use crate::batch::{
-    BatchHistory, BatchStarted, BatchTarget, CopyGroup, CopyResult, FailItem, MAX_REPORT_ITEMS,
-    MAX_TARGETS, PasteRequest, SettingsClipboard, SyncReport, SyncRequest, sidecar_code,
+    AutoSyncState, BatchHistory, BatchStarted, BatchTarget, CopyGroup, CopyResult, FailItem,
+    MAX_REPORT_ITEMS, MAX_TARGETS, PasteRequest, SettingsClipboard, SyncReport, SyncRequest,
+    sidecar_code,
 };
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::guard::{IpcResult, MAX_COMMAND_PAYLOAD, ipc_guard, serialized_command_size};
@@ -39,6 +41,7 @@ pub struct BatchState {
     clipboard: Arc<Mutex<Option<Snapshot>>>,
     completed: Arc<Mutex<HashSet<String>>>,
     queue: Sender<(JobHandle, Run)>,
+    auto_sync: Arc<AutoSync>,
 }
 
 impl Default for BatchState {
@@ -73,6 +76,7 @@ impl Default for BatchState {
             clipboard: Arc::default(),
             completed: Arc::default(),
             queue,
+            auto_sync: Arc::default(),
         }
     }
 }
@@ -95,14 +99,14 @@ fn validate_groups(groups: &[CopyGroup]) -> IpcResult<()> {
     Ok(())
 }
 
+fn valid_image_id(id: &str) -> bool {
+    id.len() == 33 && id.starts_with('i') && id.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
+}
+
 fn validate_targets(targets: &[String], request: &impl serde::Serialize) -> IpcResult<()> {
     if targets.is_empty()
         || targets.len() > MAX_TARGETS
-        || targets.iter().any(|id| {
-            id.len() != 33
-                || !id.starts_with('i')
-                || !id.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
-        })
+        || !targets.iter().all(|id| valid_image_id(id))
         || !serialized_command_size(request).is_ok_and(|size| size <= MAX_COMMAND_PAYLOAD)
     {
         return Err(invalid("targets"));
@@ -214,16 +218,16 @@ fn snapshot(
 }
 
 async fn enqueue(
-    batch: &BatchState,
+    queue: &Sender<(JobHandle, Run)>,
     jobs: &JobRegistry,
+    kind: JobKind,
     run: impl FnOnce(&mut BatchHistory, &mut JobHandle) -> IpcResult<SyncReport> + Send + 'static,
 ) -> IpcResult<BatchStarted> {
-    let slot = batch
-        .queue
+    let slot = queue
         .reserve()
         .await
         .map_err(|_| IpcError::new(ErrorCode::Unknown))?;
-    let job = jobs.enqueue(JobKind::BatchSync);
+    let job = jobs.enqueue(kind);
     let job_id = job.id().0.clone();
     slot.send((job, Box::new(run)));
     Ok(BatchStarted {
@@ -234,7 +238,7 @@ async fn enqueue(
 
 #[derive(Clone)]
 struct ApplyCtx {
-    batch: BatchState,
+    completed: Arc<Mutex<HashSet<String>>>,
     library: Library,
     sessions: SessionRegistry,
     writer: Arc<SidecarWriter>,
@@ -296,7 +300,7 @@ fn apply(
     report.failed_count += failed_count;
     let room = MAX_REPORT_ITEMS.saturating_sub(report.failed.len() + report.skipped.len());
     report.failed.extend(failed.into_iter().take(room));
-    lock(&ctx.batch.completed).insert(report.batch_id.clone());
+    lock(&ctx.completed).insert(report.batch_id.clone());
     job.progress(total, total);
     Ok(report)
 }
@@ -370,7 +374,7 @@ pub async fn batch_paste(
     request: PasteRequest,
 ) -> IpcResult<BatchStarted> {
     let ctx = ApplyCtx {
-        batch: batch.inner().clone(),
+        completed: batch.completed.clone(),
         library: library.inner().clone(),
         sessions: sessions.inner().clone(),
         writer: writer.inner().clone(),
@@ -378,7 +382,7 @@ pub async fn batch_paste(
     let jobs = jobs.inner().clone();
     ipc_guard("batch_paste", || async move {
         validate_targets(&request.targets, &request)?;
-        let snapshot = lock(&ctx.batch.clipboard)
+        let snapshot = lock(&batch.clipboard)
             .clone()
             .ok_or_else(|| invalid("clipboard"))?;
         let mut groups = request
@@ -388,16 +392,21 @@ pub async fn batch_paste(
         groups.retain(|group| snapshot.clipboard.groups.contains(group));
         validate_groups(&groups)?;
         let worker_ctx = ctx.clone();
-        enqueue(&ctx.batch, &jobs, move |history, job| {
-            apply(
-                &worker_ctx,
-                history,
-                job,
-                &snapshot,
-                &groups,
-                &request.targets,
-            )
-        })
+        enqueue(
+            &batch.queue,
+            &jobs,
+            JobKind::BatchSync,
+            move |history, job| {
+                apply(
+                    &worker_ctx,
+                    history,
+                    job,
+                    &snapshot,
+                    &groups,
+                    &request.targets,
+                )
+            },
+        )
         .await
     })
     .await
@@ -416,7 +425,7 @@ pub async fn batch_sync(
     mut request: SyncRequest,
 ) -> IpcResult<BatchStarted> {
     let ctx = ApplyCtx {
-        batch: batch.inner().clone(),
+        completed: batch.completed.clone(),
         library: library.inner().clone(),
         sessions: sessions.inner().clone(),
         writer: writer.inner().clone(),
@@ -435,24 +444,29 @@ pub async fn batch_sync(
             .await
             .map_err(|_| IpcError::new(ErrorCode::Unknown))??;
         let worker_ctx = ctx.clone();
-        enqueue(&ctx.batch, &jobs, move |history, job| {
-            let (snapshot, _) = snapshot(
-                &worker_ctx.sessions,
-                &worker_ctx.writer,
-                request.source,
-                source,
-                &request.groups,
-                job.token(),
-            )?;
-            apply(
-                &worker_ctx,
-                history,
-                job,
-                &snapshot,
-                &request.groups,
-                &request.targets,
-            )
-        })
+        enqueue(
+            &batch.queue,
+            &jobs,
+            JobKind::BatchSync,
+            move |history, job| {
+                let (snapshot, _) = snapshot(
+                    &worker_ctx.sessions,
+                    &worker_ctx.writer,
+                    request.source,
+                    source,
+                    &request.groups,
+                    job.token(),
+                )?;
+                apply(
+                    &worker_ctx,
+                    history,
+                    job,
+                    &snapshot,
+                    &request.groups,
+                    &request.targets,
+                )
+            },
+        )
         .await
     })
     .await
@@ -479,19 +493,141 @@ pub async fn batch_undo(
         if !lock(&batch.completed).contains(&batch_id) {
             return Err(IpcError::new(ErrorCode::NotFound));
         }
-        enqueue(&batch, &jobs, move |history, job| {
-            tracing::info!(job_id = %job.id().0, "batch undo");
-            let report = history.undo(&writer, &sessions, &batch_id, |id| {
-                let image = library.batch_image(id).ok()?;
-                resolve(id.to_owned(), image, false, job.token())
-                    .ok()
-                    .map(|(target, _)| target)
-            })?;
-            let total = report.ok + report.skipped_count + report.failed_count;
-            job.progress(total, total);
-            Ok(report)
-        })
+        enqueue(
+            &batch.queue,
+            &jobs,
+            JobKind::BatchSync,
+            move |history, job| {
+                tracing::info!(job_id = %job.id().0, "batch undo");
+                let report = history.undo(&writer, &sessions, &batch_id, |id| {
+                    let image = library.batch_image(id).ok()?;
+                    resolve(id.to_owned(), image, false, job.token())
+                        .ok()
+                        .map(|(target, _)| target)
+                })?;
+                let total = report.ok + report.skipped_count + report.failed_count;
+                job.progress(total, total);
+                Ok(report)
+            },
+        )
         .await
+    })
+    .await
+}
+
+/// Enables Auto Sync for the selected primary and other images, or clears its pending burst.
+/// # Errors
+/// Returns `E_INVALID_ARG` for invalid IDs, unavailable groups or an oversized request.
+#[allow(clippy::too_many_arguments)] // Tauri injects the app state separately from the wire values.
+#[tauri::command]
+pub async fn batch_auto_sync_set(
+    batch: State<'_, BatchState>,
+    library: State<'_, Library>,
+    jobs: State<'_, JobRegistry>,
+    sessions: State<'_, SessionRegistry>,
+    writer: State<'_, Arc<SidecarWriter>>,
+    settings: State<'_, Arc<SettingsStore>>,
+    enabled: bool,
+    primary: Option<String>,
+    targets: Option<Vec<String>>,
+    groups: Option<Vec<CopyGroup>>,
+) -> IpcResult<AutoSyncState> {
+    ipc_guard("batch_auto_sync_set", || async {
+        if !serialized_command_size(&(&enabled, &primary, &targets, &groups))
+            .is_ok_and(|size| size <= MAX_COMMAND_PAYLOAD)
+        {
+            return Err(invalid("targets"));
+        }
+        if !enabled {
+            return Ok(batch.auto_sync.set(None));
+        }
+        let primary = primary
+            .filter(|id| valid_image_id(id))
+            .ok_or_else(|| invalid("primary"))?;
+        let mut targets = targets.unwrap_or_default();
+        if targets.len() > MAX_TARGETS || !targets.iter().all(|id| valid_image_id(id)) {
+            return Err(invalid("targets"));
+        }
+        let mut seen = HashSet::new();
+        targets.retain(|id| id != &primary && seen.insert(id.clone()));
+        if targets.is_empty() {
+            return Ok(batch.auto_sync.set(None));
+        }
+        if let Some(groups) = &groups {
+            validate_groups(groups)?;
+        }
+        let mut groups = groups.unwrap_or_else(|| {
+            serde_json::from_value::<Vec<CopyGroup>>(
+                settings.get().batch["copy_groups_last"].clone(),
+            )
+            .ok()
+            .filter(|groups| !groups.is_empty())
+            .unwrap_or_else(|| {
+                vec![
+                    CopyGroup::Tone,
+                    CopyGroup::Color,
+                    CopyGroup::Look,
+                    CopyGroup::Detail,
+                    CopyGroup::Effects,
+                    CopyGroup::Wb,
+                    CopyGroup::Optics,
+                ]
+            })
+        });
+        groups.retain(|group| group.selected_by_default());
+        let mut seen = HashSet::new();
+        groups.retain(|group| seen.insert(*group));
+
+        let ctx = ApplyCtx {
+            completed: batch.completed.clone(),
+            library: library.inner().clone(),
+            sessions: sessions.inner().clone(),
+            writer: writer.inner().clone(),
+        };
+        let queue = batch.queue.clone();
+        let jobs = jobs.inner().clone();
+        sessions.bind_auto_sync(&batch.auto_sync);
+        let scope = Scope::new(
+            Selection {
+                primary,
+                targets,
+                groups,
+            },
+            move |clip, targets, cancel| {
+                if ctx.sessions.gate().wait_idle(&cancel).is_err() {
+                    return;
+                }
+                let ctx = ctx.clone();
+                let _ = block_on(enqueue(
+                    &queue,
+                    &jobs,
+                    JobKind::BatchAutosync,
+                    move |history, job| {
+                        if cancel.is_cancelled() {
+                            return Err(IpcError::new(ErrorCode::Cancelled));
+                        }
+                        let groups = clip.groups.clone();
+                        let snapshot = Snapshot {
+                            clipboard: clip,
+                            landscape: None,
+                        };
+                        apply(&ctx, history, job, &snapshot, &groups, &targets)
+                    },
+                ));
+            },
+        );
+        Ok(batch.auto_sync.set(Some(scope)))
+    })
+    .await
+}
+
+/// Reads the current Auto Sync selection.
+/// # Errors
+/// Returns an IPC error if the response cannot be sent.
+#[tauri::command]
+pub async fn batch_auto_sync_get(batch: State<'_, BatchState>) -> IpcResult<AutoSyncState> {
+    ipc_guard("batch_auto_sync_get", || async {
+        Ok::<_, IpcError>(batch.auto_sync.get())
     })
     .await
 }

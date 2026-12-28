@@ -1,5 +1,5 @@
 import { SvelteMap } from "svelte/reactivity";
-import { commands, events, type BatchStarted, type CopyGroup, type JobDone, type JobFailed_Serialize, type SyncReport_Serialize } from "../ipc/bindings";
+import { commands, events, type AutoSyncState_Serialize, type BatchStarted, type CopyGroup, type JobDone, type JobFailed_Serialize, type SyncReport_Serialize } from "../ipc/bindings";
 import { LiteRawError, unwrap } from "../ipc/client";
 
 export const defaultGroups = ["tone", "color", "look", "detail", "effects", "wb", "optics"] as const;
@@ -107,6 +107,73 @@ export function createBatchStore(fail: (error: unknown) => void) {
       if (!id || busy) return false;
       await run(() => commands.batchUndo(id), id);
       return true;
+    },
+  };
+}
+
+type AutoSyncSelection = { folder?: string; primary?: string; targets: string[] };
+
+export function createAutoSyncStore(fail: (error: unknown) => void) {
+  let selection = $state.raw<AutoSyncSelection>({ targets: [] });
+  let state = $state.raw<AutoSyncState_Serialize>();
+  let busy = $state(false);
+  let requested = false;
+  let revision = 0;
+  let queue = Promise.resolve();
+  const canEnable = ({ primary, targets }: AutoSyncSelection) =>
+    !!primary && targets.length > 0 && targets.length <= 1500;
+
+  function set(enabled: boolean) {
+    const { primary, targets } = selection;
+    requested = enabled;
+    busy = true;
+    if (!enabled) state = undefined;
+    const current = ++revision;
+    queue = queue.then(async () => {
+      if (current !== revision) return;
+      try {
+        const reply = await unwrap(commands.batchAutoSyncSet(enabled, enabled ? primary ?? null : null, enabled ? targets : null, null));
+        if (current === revision) {
+          state = reply;
+          requested = reply.enabled;
+        }
+      } catch (error) {
+        if (current === revision) {
+          state = undefined;
+          if (enabled) set(false);
+          else requested = false;
+          fail(error);
+        }
+      } finally {
+        if (current === revision) busy = false;
+      }
+    });
+  }
+
+  return {
+    get state() { return state; },
+    get canToggle() { return !busy && canEnable(selection); },
+    async resetAfterReload() {
+      const current = revision;
+      const active = await unwrap(commands.batchAutoSyncGet());
+      // The Library starts with no selection, even if the core survived a WebView reload.
+      if (current === revision && active.enabled) set(false);
+    },
+    select(next: AutoSyncSelection) {
+      const previous = selection;
+      if (previous.folder === next.folder && previous.primary === next.primary
+        && previous.targets.length === next.targets.length
+        && previous.targets.every((id, index) => id === next.targets[index])) return;
+      selection = next;
+      if (requested) {
+        set(previous.folder === next.folder && canEnable(next));
+      }
+    },
+    toggle() {
+      if (!busy && canEnable(selection)) set(!requested);
+    },
+    stop() {
+      if (requested) set(false);
     },
   };
 }
