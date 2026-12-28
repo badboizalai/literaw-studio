@@ -789,7 +789,8 @@ fn clamped_item(path: &str, original: Value) -> ReportItem {
     }
 }
 
-/// Clamps a number, keeping integers integral; returns the old value if it changed.
+/// Clamps a number, keeping integers integral unless the bound is fractional (truncating it would
+/// leave the value out of range for ever); returns the old value if it changed.
 #[allow(clippy::cast_possible_truncation)] // the bounds of integer leaves are small integers
 fn clamp_number(v: &mut Value, min: f64, max: f64) -> Option<Value> {
     let old = v.as_f64()?;
@@ -797,7 +798,7 @@ fn clamp_number(v: &mut Value, min: f64, max: f64) -> Option<Value> {
         return None;
     }
     let new = old.clamp(min, max);
-    let new = if v.is_f64() {
+    let new = if v.is_f64() || new.fract() != 0.0 {
         Value::from(new)
     } else {
         Value::from(new as i64)
