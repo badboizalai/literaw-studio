@@ -147,8 +147,8 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **Test trước:** TC-INT-PRESET-005, TC-PERF-PRESET-002
 - **DoD:**
   - [ ] Test xanh; hover ≤ 150 ms p95 Tier B
-  - [ ] fmt, clippy
-- **Trạng thái:** Todo
+  - [x] fmt, clippy
+- **Trạng thái:** Done (PR #558)
 
 ## T-L01-11 — Pack `.literaw-pack`: zip an toàn, manifest sha256, ed25519, cài/gỡ nguyên tử, xuất + fuzz `pack_parse`
 - **Refs:** REQ-L01-12, REQ-L01-20, REQ-L01-21, AC-L01-07, AC-L01-13

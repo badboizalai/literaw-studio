@@ -95,6 +95,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         gpu::gpu_list_adapters,
         storage::cache_stats,
         storage::app_clear_cache,
+        crate::preset::preview::preset_preview,
+        crate::preset::preview::preset_preview_end,
         crate::preset::commands::preset_apply,
         crate::preset::commands::preset_set_amount,
         crate::preset::commands::preset_amount_state,

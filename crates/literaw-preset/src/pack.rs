@@ -162,7 +162,7 @@ fn is_device_name(segment: &str) -> bool {
 }
 
 /// Relative, `/`-separated, and the same file on every OS.
-fn is_safe_path(path: &str) -> bool {
+pub(crate) fn is_safe_path(path: &str) -> bool {
     path.len() <= MAX_PATH_BYTES
         && path.split('/').count() <= MAX_WALK_DEPTH
         && path.split('/').all(|segment| {

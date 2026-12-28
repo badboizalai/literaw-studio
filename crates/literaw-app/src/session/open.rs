@@ -1,6 +1,7 @@
 //! Opening an image: sidecar → [`EditSession`] → autosave (SPEC-P13 REQ-P13-06, -11; T-P13-08),
 //! then decode and first frames in the background (SPEC-P11 REQ-P11-02…04; T-P11-04).
 
+use std::cell::Cell;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -25,11 +26,12 @@ use serde_json::{Map, Value, json};
 use tokio_util::sync::CancellationToken;
 
 use super::close::FLUSH_TIMEOUT;
-use super::edit_session::{EditSession, RenderOutcome, render_step};
+use super::edit_session::{EditSession, Pixels, RenderOutcome, render_step};
 use super::events::{DevSidecarState, SidecarReason, SidecarSaveState, watch_sidecar};
 use super::frames::FrameVariant;
 use super::history_commands::DevHistoryChanged;
 use super::lens_db::LensDbHandle;
+use super::thumbnail::PriorityGate;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
     DevOpenFailed, DevParamsChanged, DevRenderState, RenderPhase, RenderQuality,
@@ -238,9 +240,10 @@ where
     let opened = open_session(sessions, writer, request, on_params, on_state, on_history)?;
     let session = Arc::downgrade(&sessions.get(&id)?);
     let thread_id = id.clone();
+    let gate = Arc::clone(sessions.gate());
     thread::Builder::new()
         .name("develop-render".into())
-        .spawn(move || load_and_render(&thread_id, &session, &closed, exif, load))
+        .spawn(move || load_and_render(&thread_id, &session, &closed, exif, &gate, load))
         .map_err(|e| {
             tracing::error!(error = %e, "render thread not started");
             sessions.close(&id);
@@ -259,6 +262,7 @@ fn load_and_render<D, R, E, F>(
     session: &Weak<EditSession>,
     closed: &CancellationToken,
     exif: u8,
+    gate: &PriorityGate,
     load: ImageLoad<D, R, E, F>,
 ) where
     D: FnOnce(&CancellationToken) -> Result<Decoded, IpcError>,
@@ -308,6 +312,7 @@ fn load_and_render<D, R, E, F>(
             return;
         }
     };
+    let pyramid = Arc::new(pyramid);
     let source = SourceFrame {
         size: pyramid.dims(0),
         exif,
@@ -315,6 +320,10 @@ fn load_and_render<D, R, E, F>(
     };
     if let Some(session) = session.upgrade() {
         let _ = session.lens.set((lens_db.clone(), shot.clone()));
+        let _ = session.pixels.set(Pixels {
+            pyramid: Arc::clone(&pyramid),
+            closed: closed.clone(),
+        });
         session.set_source_frame(source);
     }
     let lens = timed(id, "lens_match", || ImageLens::new(lens_db.get(), shot));
@@ -323,11 +332,14 @@ fn load_and_render<D, R, E, F>(
         let source = SourceFrame { size, ..source };
         GeomMap::of_image(&params.geometry, &source, lens.resolve(&params.lens, size))
     };
-    // This thread renders both variants, so its counter is the one `gen` of the session. The
-    // generations of the two schedulers overlap and stay internal.
-    let mut generation = 0;
+    // Preset thumbnails wait while a frame renders (REQ-P11-24).
+    let mut render = |pyramid: &PreviewPyramid, frame: &FrameJob<'_>| {
+        let _busy = gate.interacting();
+        render(pyramid, frame)
+    };
     let mut step = |session: &EditSession| {
-        generation += 1;
+        // The generations of the two schedulers overlap and stay internal: the session counts `gen`.
+        let generation = Cell::new(0);
         let mut rendered = false;
         let out = render_step(
             id,
@@ -337,11 +349,11 @@ fn load_and_render<D, R, E, F>(
             |job| {
                 rendered = true;
                 // A patch overtook this job: its own job is already waiting.
-                let Some(params) = session.params_at(job.req.rev) else {
+                let Some(params) = session.params_of(job) else {
                     return Err(ExecError::Cancelled);
                 };
                 let frame = FrameJob {
-                    generation,
+                    generation: generation.get(),
                     variant: FrameVariant::After,
                     params: &params,
                     map: &geom_map(&params, job.req.level),
@@ -351,8 +363,11 @@ fn load_and_render<D, R, E, F>(
                 render(&pyramid, &frame)
             },
             |state| {
+                if state.state != RenderPhase::Idle {
+                    generation.set(session.generation_of(state.generation));
+                }
                 on_render_state(DevRenderState {
-                    generation,
+                    generation: generation.get(),
                     ..state
                 });
             },
@@ -361,9 +376,8 @@ fn load_and_render<D, R, E, F>(
             tracing::warn!(session = id, error = %e, "frame not rendered");
         }
 
-        generation += 1;
         let idle = !rendered && session.scheduler().settle_deadline().is_none();
-        render_before(session, &pyramid, &geom_map, generation, idle, &mut render);
+        render_before(session, &pyramid, &geom_map, idle, &mut render);
     };
     for (level, quality, name) in [
         (3, Quality::Interactive, "first_frame"),
@@ -386,7 +400,6 @@ fn render_before(
     session: &EditSession,
     pyramid: &PreviewPyramid,
     geom_map: &impl Fn(&DevelopParams, u8) -> GeomMap,
-    generation: u32,
     idle: bool,
     render: &mut impl FnMut(&PreviewPyramid, &FrameJob<'_>) -> Result<RenderOutcome, ExecError>,
 ) {
@@ -396,7 +409,7 @@ fn render_before(
         return;
     };
     let frame = FrameJob {
-        generation,
+        generation: session.next_generation(),
         variant: FrameVariant::Before,
         params: &params,
         map: &geom_map(&params, job.req.level),

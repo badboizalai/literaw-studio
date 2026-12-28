@@ -75,6 +75,8 @@ fn main() {
         "gpu_list_adapters",
         "cache_stats",
         "app_clear_cache",
+        "preset_preview",
+        "preset_preview_end",
         "preset_apply",
         "preset_set_amount",
         "preset_amount_state",

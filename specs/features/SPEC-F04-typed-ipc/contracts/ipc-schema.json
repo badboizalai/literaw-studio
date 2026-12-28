@@ -585,6 +585,23 @@
     },
     {
       "args": [
+        "sessionId",
+        "presetId",
+        "amount",
+        "groups"
+      ],
+      "name": "preset_preview",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId"
+      ],
+      "name": "preset_preview_end",
+      "returns": true
+    },
+    {
+      "args": [
         "presetId",
         "name"
       ],

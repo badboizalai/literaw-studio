@@ -17,10 +17,12 @@ use literaw_core::optics::{ExifLensQuery, resolve::ImageLens};
 use literaw_core::params::{
     ChangeSource, DevelopParams, ParamChange, ParamStore, ResetScope, SourceKind,
 };
+use literaw_core::pyramid::PreviewPyramid;
 use literaw_io::sidecar::{
     History, PatchError, PatchOp, SidecarDoc, SnapshotError, UndoBatchOutcome, WritePolicy,
 };
 use serde_json::Value;
+use tokio_util::sync::CancellationToken;
 
 use super::close::FLUSH_TIMEOUT;
 use super::commands::{GetParamsResp, ParamsJson};
@@ -32,6 +34,41 @@ use crate::ipc::events::{
     DevParamsChanged, DevRenderState, ParamsVersion, RenderPhase, RenderQuality,
 };
 use crate::preset::plan::Active;
+
+/// Finest level of a preset preview (REQ-L01-18).
+const PREVIEW_LEVEL: u8 = 3;
+
+/// A frame of params that are not the session's (`preset_preview`).
+struct Preview {
+    /// Generation of its job in the scheduler, and `gen` of its frame.
+    job: u32,
+    generation: u32,
+    params: DevelopParams,
+}
+
+#[derive(Default)]
+struct Frames {
+    /// Last `gen` handed out, over both variants (CHG-0044).
+    generation: u32,
+    /// Counts preview calls and edits: a preview call overtaken by one shows nothing.
+    ticket: u64,
+    preview: Option<Preview>,
+}
+
+impl Frames {
+    fn next(&mut self) -> u32 {
+        self.generation += 1;
+        self.generation
+    }
+}
+
+/// What a decode leaves for the thumbnails of this image.
+#[derive(Clone)]
+pub(crate) struct Pixels {
+    pub(crate) pyramid: Arc<PreviewPyramid>,
+    /// Fires when the session is closed.
+    pub(crate) closed: CancellationToken,
+}
 
 /// Owner of the params of an open image. Changes run one at a time under the store lock (about
 /// 0.1 ms per patch, 1 ms with 1000 heal ops), so History, events and renders all see them in
@@ -48,6 +85,9 @@ pub struct EditSession {
     /// Known once the image is decoded.
     source: OnceLock<SourceFrame>,
     pub(super) lens: OnceLock<(LensDbHandle, ExifLensQuery)>,
+    pub(super) pixels: OnceLock<Pixels>,
+    /// Locked after `store`.
+    frames: Mutex<Frames>,
     /// Locked after the store. Undo/redo or other edits force a rescan of applied History.
     preset: Mutex<Option<Active>>,
     history: Sender<ParamChange>,
@@ -81,6 +121,8 @@ impl EditSession {
             compare: Mutex::default(),
             source: OnceLock::new(),
             lens: OnceLock::new(),
+            pixels: OnceLock::new(),
+            frames: Mutex::default(),
             preset: Mutex::default(),
             history,
             emit: Box::new(emit),
@@ -206,9 +248,108 @@ impl EditSession {
         self.store().rev()
     }
 
+    fn frames(&self) -> MutexGuard<'_, Frames> {
+        self.frames.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn pixels(&self) -> Option<&Pixels> {
+        self.pixels.get()
+    }
+
+    /// A new `gen`.
+    pub(super) fn next_generation(&self) -> u32 {
+        self.frames().next()
+    }
+
+    /// `gen` of the frame of scheduler job `job`: the one `preset_preview` returned, or a new one.
+    pub(super) fn generation_of(&self, job: u32) -> u32 {
+        let mut frames = self.frames();
+        match &frames.preview {
+            Some(preview) if preview.job == job => preview.generation,
+            _ => frames.next(),
+        }
+    }
+
+    /// Params `job` renders; `None` if a newer job overtook it.
+    pub(super) fn params_of(&self, job: &Job) -> Option<DevelopParams> {
+        if !self.scheduler.is_latest(job.generation) {
+            return None;
+        }
+        if let Some(preview) = &self.frames().preview
+            && preview.job == job_id(job.generation)
+        {
+            return Some(preview.params.clone());
+        }
+        self.params_at(job.req.rev)
+    }
+
+    /// Place of a preview call among the others; take it before any slow work.
+    pub(crate) fn preview_ticket(&self) -> u64 {
+        let mut frames = self.frames();
+        frames.ticket += 1;
+        frames.ticket
+    }
+
+    /// Renders the params `build` makes, without touching those of the session (REQ-L01-18).
+    /// Returns the `gen` of the frame, which never comes if a newer call or edit overtook this one.
+    ///
+    /// # Errors
+    /// `E_INVALID_STATE` before the image is decoded; those of `build`.
+    pub(crate) fn preview(
+        &self,
+        ticket: u64,
+        build: impl FnOnce(&ParamStore) -> Result<DevelopParams, IpcError>,
+    ) -> Result<u32, IpcError> {
+        if self.source.get().is_none() {
+            return Err(IpcError::new(ErrorCode::InvalidState));
+        }
+        let store = self.store();
+        if self.frames().ticket != ticket {
+            return Ok(self.next_generation());
+        }
+        let params = build(&store)?;
+        let (Roi { x, y, w, h }, level) = self.view;
+        let shift = PREVIEW_LEVEL.saturating_sub(level);
+        let roi = Roi {
+            x: x >> shift,
+            y: y >> shift,
+            w: (x + w).div_ceil(1 << shift) - (x >> shift),
+            h: (y + h).div_ceil(1 << shift) - (y >> shift),
+        };
+        // Held over the submit, so the render thread finds the preview of the job it takes.
+        let mut frames = self.frames();
+        let generation = frames.next();
+        let job = self.scheduler.submit(RenderRequest {
+            kind: RequestKind::Render,
+            session_id: self.id.clone(),
+            rev: store.rev(),
+            roi,
+            level: level.max(PREVIEW_LEVEL),
+            quality: Quality::Interactive,
+            first_dirty: None,
+        });
+        frames.preview = Some(Preview {
+            job: job_id(job),
+            generation,
+            params,
+        });
+        Ok(generation)
+    }
+
+    /// Renders the params of the session again if a preview is showing.
+    pub(crate) fn end_preview(&self, ticket: u64) {
+        let store = self.store();
+        let mut frames = self.frames();
+        let showing = frames.ticket == ticket && frames.preview.take().is_some();
+        drop(frames);
+        if showing {
+            self.submit_render(store.rev());
+        }
+    }
+
     /// Params of revision `rev`, as the renderer needs them; `None` once a patch superseded it
     /// (REQ-P02-14). Every new revision submits its own render under the same lock.
-    pub(super) fn params_at(&self, rev: u32) -> Option<DevelopParams> {
+    fn params_at(&self, rev: u32) -> Option<DevelopParams> {
         let store = self.store();
         (store.rev() == rev).then(|| store.get().clone())
     }
@@ -389,12 +530,22 @@ impl EditSession {
             version,
             source,
         });
+        let mut frames = self.frames();
+        frames.ticket += 1;
+        frames.preview = None;
+        drop(frames);
+        self.submit_render(version);
+        self.compare().update(&self.compare_input(store));
+    }
+
+    /// Interactive render now, settled one later.
+    fn submit_render(&self, rev: u32) {
         let (roi, level) = self.view;
         self.scheduler.on_patch(
             RenderRequest {
                 kind: RequestKind::Render,
                 session_id: self.id.clone(),
-                rev: version,
+                rev,
                 roi,
                 level,
                 quality: Quality::Settled,
@@ -402,8 +553,12 @@ impl EditSession {
             },
             Instant::now(),
         );
-        self.compare().update(&self.compare_input(store));
     }
+}
+
+/// Scheduler generation as `dev://render-state` carries it.
+fn job_id(generation: u64) -> u32 {
+    u32::try_from(generation).unwrap_or(u32::MAX)
 }
 
 fn applied_batch_id(doc: &SidecarDoc) -> Option<&str> {
@@ -451,7 +606,7 @@ pub fn render_step(
         session_id: session_id.to_owned(),
         state,
         quality,
-        generation: u32::try_from(job.generation).unwrap_or(u32::MAX),
+        generation: job_id(job.generation),
         version: job.req.rev,
         ms: 0,
         out_of_bounds: scheduler.out_of_bounds(),

@@ -74,14 +74,14 @@ pub struct PresetAmountState {
     pub detached_reason: Option<DetachedReason>,
 }
 
-fn checked_amount(amount: i32) -> IpcResult<u8> {
+pub(super) fn checked_amount(amount: i32) -> IpcResult<u8> {
     u8::try_from(amount)
         .ok()
         .filter(|v| *v <= 200)
         .ok_or_else(|| IpcError::new(ErrorCode::InvalidArg).with_param("path", "amount"))
 }
 
-fn load(library: &PresetLibrary, id: &str) -> IpcResult<Preset> {
+pub(super) fn load(library: &PresetLibrary, id: &str) -> IpcResult<Preset> {
     let loaded = library.get(id).map_err(|e| match e {
         LibraryError::InvalidPreset(e) => IpcError::new(ErrorCode::PresetInvalid)
             .with_param("reason", e.reason)
