@@ -1,12 +1,13 @@
-//! SPEC-P05 T-P05-11 — N08 `ToneNode` (`NodeExec` CPU): guided toàn ảnh + áp theo tile + LLF +
-//! bỏ qua khi trung tính + cache lưới hệ số (REQ-P05-12..14, -21).
+//! SPEC-P05 — N08 `ToneNode` CPU: cache lưới bilateral toàn ảnh, áp theo tile và bỏ qua khi trung tính.
 //! CHG-0076: guided/LLF chỉ có khi bật `patent-review-filters`.
 
 use std::sync::Arc;
 
+#[cfg(feature = "patent-review-filters")]
 use rayon::prelude::*;
 use tokio_util::sync::CancellationToken;
 
+use super::bilateral::{BilateralCache, apply_tile, validate_rgb};
 #[cfg(feature = "patent-review-filters")]
 use super::guided::{
     GuidedCoefCache, GuidedCoefGrid, apply_guided_tile, build_tone_coef_grid, coef_grid_key,
@@ -14,19 +15,19 @@ use super::guided::{
 };
 #[cfg(feature = "patent-review-filters")]
 use super::llf::{self, LLF_CONSTS_V1};
-use super::{
-    TONE_CONSTS_V1, ToneConsts, ToneMethodResolved, ToneResolved, apply_gain, log_lum, tone_gain,
-};
+use super::{TONE_CONSTS_V1, ToneConsts, ToneResolved};
 #[cfg(feature = "patent-review-filters")]
-use crate::graph::cache::Roi;
-use crate::graph::cache::{CacheEntry, CachePayload};
+use super::{ToneMethodResolved, apply_gain, tone_gain};
+use crate::graph::cache::{CacheEntry, CachePayload, Roi};
 use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
 use crate::graph::registry::NodeId;
+use crate::ops::bilateral_grid::BilateralGrid;
 use crate::params::DevelopParams;
 
-/// N08 CPU executor — giữ hằng số tone và cache lưới hệ số fast-guided.
+/// N08 CPU executor with cached full-image tone grids.
 pub struct ToneNode {
     consts: ToneConsts,
+    bilateral_cache: BilateralCache,
     #[cfg(feature = "patent-review-filters")]
     coef_cache: Arc<GuidedCoefCache>,
 }
@@ -42,6 +43,7 @@ impl ToneNode {
     pub fn new() -> Self {
         Self {
             consts: TONE_CONSTS_V1,
+            bilateral_cache: BilateralCache::default(),
             #[cfg(feature = "patent-review-filters")]
             coef_cache: Arc::new(GuidedCoefCache::default()),
         }
@@ -50,7 +52,11 @@ impl ToneNode {
     #[cfg(feature = "patent-review-filters")]
     #[must_use]
     pub fn with_consts(consts: ToneConsts, coef_cache: Arc<GuidedCoefCache>) -> Self {
-        Self { consts, coef_cache }
+        Self {
+            consts,
+            coef_cache,
+            bilateral_cache: BilateralCache::default(),
+        }
     }
 
     #[cfg(feature = "patent-review-filters")]
@@ -117,32 +123,45 @@ impl ToneNode {
         )
     }
 
-    /// Lớp nền = `ℓ` (không lọc không gian); với `H = S = 0` đúng bằng phép điểm.
-    fn run_pointwise_only(
+    /// Prepare a shared bilateral grid for a full N07 frame at the given pyramid level.
+    ///
+    /// # Errors
+    /// Returns an error for inconsistent frame dimensions or cancellation.
+    pub fn prepare_bilateral_grid(
         &self,
-        src: &[f32],
-        w: usize,
-        tone: &ToneResolved,
+        rgb: &[f32],
+        width: u32,
+        height: u32,
+        level: u8,
+        cancel: &CancellationToken,
+    ) -> Result<Arc<BilateralGrid>, ExecError> {
+        self.bilateral_cache
+            .prepare(rgb, [width, height], level, cancel)
+    }
+
+    /// Apply default N08 tone using the tile's full-image coordinates and the shared grid.
+    ///
+    /// # Errors
+    /// Returns an error for an out-of-bounds tile, a mismatched buffer or cancellation.
+    pub fn run_bilateral_tile(
+        &self,
+        p: &DevelopParams,
+        tile_rgb: &[f32],
+        roi: Roi,
+        grid: &BilateralGrid,
         cancel: &CancellationToken,
     ) -> Result<Vec<f32>, ExecError> {
-        let mut out = vec![0.0_f32; src.len()];
-        let row_floats = (w * 3).max(1);
-        out.par_chunks_mut(row_floats)
-            .zip(src.par_chunks(row_floats))
-            .try_for_each(|(dst_row, src_row)| {
-                if cancel.is_cancelled() {
-                    return Err(ExecError::Cancelled);
-                }
-                for (dst, px) in dst_row.chunks_exact_mut(3).zip(src_row.chunks_exact(3)) {
-                    let rgb = [px[0], px[1], px[2]].map(|v| if v.is_finite() { v } else { 0.0 });
-                    let l = log_lum(rgb);
-                    let l3 = tone.map_log_lum(l, l, &self.consts);
-                    let g = tone_gain(l, l3, &self.consts);
-                    dst.copy_from_slice(&apply_gain(rgb, g));
-                }
-                Ok(())
-            })?;
-        Ok(out)
+        let [width, height] = grid.size;
+        if roi.x.checked_add(roi.w).is_none_or(|edge| edge > width)
+            || roi.y.checked_add(roi.h).is_none_or(|edge| edge > height)
+        {
+            return Err(ExecError::Other(
+                "N08 tile lies outside the bilateral grid".into(),
+            ));
+        }
+        validate_rgb(tile_rgb, roi.w, roi.h)?;
+        let tone = ToneResolved::from_params(&p.tone, &self.consts);
+        apply_tile(tile_rgb, roi, Some(grid), &tone, &self.consts, cancel)
     }
 
     #[cfg(feature = "patent-review-filters")]
@@ -199,20 +218,12 @@ impl NodeExec for ToneNode {
             },
             _ => return Err(ExecError::Other("N08 needs exactly one input".into())),
         };
-        let w = input.roi.w as usize;
-        let h = input.roi.h as usize;
-        let expected = w
-            .checked_mul(h)
-            .and_then(|n| n.checked_mul(3))
-            .ok_or_else(|| ExecError::Other("N08 roi size overflow".into()))?;
-        if src.len() != expected {
-            return Err(ExecError::Other(format!(
-                "N08 input has {} floats, roi {}x{} needs {expected}",
-                src.len(),
-                input.roi.w,
-                input.roi.h
-            )));
-        }
+        let roi = Roi {
+            x: 0,
+            y: 0,
+            ..input.roi
+        };
+        validate_rgb(src, roi.w, roi.h)?;
 
         let tone = ToneResolved::from_params(&p.tone, &self.consts);
         if tone.is_identity() {
@@ -230,21 +241,12 @@ impl NodeExec for ToneNode {
             return Err(ExecError::Cancelled);
         }
 
-        let out = if expected == 0 {
+        let out = if src.is_empty() {
             Vec::new()
         } else if tone.a_h == 0.0 && tone.a_s == 0.0 {
-            self.run_pointwise_only(src, w, &tone, input.cancel)?
+            apply_tile(src, roi, None, &tone, &self.consts, input.cancel)?
         } else {
             match tone.method {
-                // shortcut: tone toàn cục (B = ℓ), không tách chi tiết cục bộ; T-P05-29 thay
-                // bằng bilateral grid.
-                ToneMethodResolved::BilateralGrid => {
-                    self.run_pointwise_only(src, w, &tone, input.cancel)?
-                }
-                #[cfg(not(feature = "patent-review-filters"))]
-                ToneMethodResolved::Guided | ToneMethodResolved::Llf => {
-                    self.run_pointwise_only(src, w, &tone, input.cancel)?
-                }
                 #[cfg(feature = "patent-review-filters")]
                 ToneMethodResolved::Guided => {
                     let input_hash = *blake3::hash(bytemuck::cast_slice(src)).as_bytes();
@@ -262,17 +264,17 @@ impl NodeExec for ToneNode {
                         ToneMethodResolved::Guided,
                     );
                     let (grid, delta_ev) = self.coef_cache.get_or_build(key, 0.0, || {
-                        build_tone_coef_grid(src, w, h, r_px, &self.consts)
+                        build_tone_coef_grid(
+                            src,
+                            roi.w as usize,
+                            roi.h as usize,
+                            r_px,
+                            &self.consts,
+                        )
                     });
-                    let local_roi = Roi {
-                        x: 0,
-                        y: 0,
-                        w: input.roi.w,
-                        h: input.roi.h,
-                    };
                     apply_guided_tile(
                         src,
-                        local_roi,
+                        roi,
                         &grid,
                         &tone,
                         delta_ev,
@@ -281,7 +283,14 @@ impl NodeExec for ToneNode {
                     )?
                 }
                 #[cfg(feature = "patent-review-filters")]
-                ToneMethodResolved::Llf => self.run_llf_frame(src, w, h, &tone, input.cancel)?,
+                ToneMethodResolved::Llf => {
+                    self.run_llf_frame(src, roi.w as usize, roi.h as usize, &tone, input.cancel)?
+                }
+                _ => {
+                    let grid =
+                        self.prepare_bilateral_grid(src, roi.w, roi.h, input.level, input.cancel)?;
+                    apply_tile(src, roi, Some(&grid), &tone, &self.consts, input.cancel)?
+                }
             }
         };
 

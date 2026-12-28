@@ -4,6 +4,7 @@ use crate::graph::cache::CacheKey;
 use crate::params::{Tone, ToneMethod};
 use bytemuck::{Pod, Zeroable};
 
+mod bilateral;
 #[cfg(feature = "patent-review-filters")]
 pub mod guided;
 #[cfg(feature = "patent-review-filters")]
