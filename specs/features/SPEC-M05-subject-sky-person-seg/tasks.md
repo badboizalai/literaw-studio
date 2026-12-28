@@ -49,7 +49,7 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Test trước:** TC-UNIT-SEG-004 (ảnh tổng hợp 3 người: chọn đúng 2 người chính; ảnh không người → saliency, conf ≤ 0,6)
 - **DoD:**
   - [ ] Code + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #552)
 
 ## T-M05-05 — Node A05 + cache DEC-033 + MaskSet/LRMK lớp mới + A04
 - **Refs:** REQ-M05-06, REQ-M05-07, AC-M05-05, AC-M05-06

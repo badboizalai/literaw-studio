@@ -9,6 +9,7 @@ use std::time::{Duration, SystemTime};
 use literaw_ai::registry::Policy;
 use literaw_app::commands::batch::BatchState;
 use literaw_app::commands::diagnostics::notify_crash_pending;
+use literaw_app::develop::auto_commands::AutoToneFrames;
 use literaw_app::develop::color_sample_commands::SampleFrames;
 use literaw_app::develop::wb_commands::WbFrames;
 use literaw_app::export::estimate::EstimateSamples;
@@ -165,6 +166,7 @@ fn main() {
         .manage(writer.clone())
         .manage(SampleFrames::default())
         .manage(WbFrames::default())
+        .manage(AutoToneFrames::default())
         .manage(EstimateSamples::default())
         .manage(ledger)
         .manage(cpu_pool.clone())
