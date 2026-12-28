@@ -151,31 +151,41 @@ fn main() -> BenchResult<()> {
         vec![path; 200]
     };
     assert_eq!(paths.len(), 200);
-    let start = Instant::now();
-    let reference = read(&paths[0], synthetic)?
-        .reference(&params)
-        .map_err(|reason| format!("invalid reference: {reason:?}"))?;
-    let mut matched = 0;
-    for path in &paths[1..] {
-        if black_box(match_plan(
-            &reference,
-            &read(path, synthetic)?,
-            &params,
-            true,
-            true,
-        ))
-        .is_ok()
-        {
-            matched += 1;
+    // Each worker holds one RAW and one proxy at a time.
+    for workers in [1, 4] {
+        let start = Instant::now();
+        let reference = read(&paths[0], synthetic)?
+            .reference(&params)
+            .map_err(|reason| format!("invalid reference: {reason:?}"))?;
+        let matched = std::thread::scope(|scope| {
+            let handles: Vec<_> = (0..workers)
+                .map(|worker| {
+                    let (reference, params, targets) = (&reference, &params, &paths[1..]);
+                    scope.spawn(move || {
+                        let mut matched = 0;
+                        for path in targets.iter().skip(worker).step_by(workers) {
+                            let proxy = read(path, synthetic).map_err(|e| e.to_string())?;
+                            if black_box(match_plan(reference, &proxy, params, true, true)).is_ok()
+                            {
+                                matched += 1;
+                            }
+                        }
+                        Ok::<_, String>(matched)
+                    })
+                })
+                .collect();
+            handles.into_iter().try_fold(0, |sum, handle| {
+                Ok::<_, String>(sum + handle.join().map_err(|_| "worker panicked")??)
+            })
+        })?;
+        let elapsed = start.elapsed().as_secs_f64();
+        println!(
+            "TC-PERF-BAT-006: 200 RAW decodes and plans, {workers} workers ({matched} matched; synthetic={synthetic}): {elapsed:.3} s"
+        );
+        assert!(matched > 0);
+        if synthetic {
+            assert_eq!(matched, 199);
         }
-    }
-    let elapsed = start.elapsed().as_secs_f64();
-    println!(
-        "TC-PERF-BAT-006: 200 RAW decodes and plans ({matched} matched; synthetic={synthetic}): {elapsed:.3} s"
-    );
-    assert!(matched > 0);
-    if synthetic {
-        assert_eq!(matched, 199);
     }
     Ok(())
 }

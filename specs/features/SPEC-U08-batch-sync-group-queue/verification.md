@@ -31,8 +31,8 @@ date:
 | AC-U08-18 | REQ-U08-24 | TC-PERF-BAT-005, TC-E2E-005 | Chưa chạy | |
 | AC-U08-19 | REQ-U08-26 | TC-E2E-BAT-007, TC-E2E-021, TC-UNIT-BAT-006 | Chưa chạy | |
 | AC-U08-20 | REQ-U08-27 | TC-INT-BAT-013, TC-E2E-018 | Một phần | T-U08-05: `cargo test -p literaw-app --test batch_ipc` đạt 1/1. Chép, dán, đồng bộ và hoàn tác qua Tauri mock; 0 khớp đường dẫn/tên ảnh Unicode trong log và sự kiện, 0 mã ảnh trong log. Gói chẩn đoán và TC-E2E-018 còn chờ. `gen-contracts` sinh lại hợp đồng IPC 0.30.0. |
-| AC-U08-21 | REQ-U08-28, -29, -31 | TC-UNIT-BAT-007, TC-INT-BAT-014 | Chưa chạy | |
-| AC-U08-22 | REQ-U08-30, -31 | TC-INT-BAT-015, TC-PERF-BAT-006, TC-E2E-BAT-008 | Chưa chạy | |
+| AC-U08-21 | REQ-U08-28, -29, -31 | TC-UNIT-BAT-007, TC-INT-BAT-014 | Đạt trên dữ liệu tổng hợp | `cargo test -p literaw-app --test batch_match -- --nocapture` đạt 4/4. Kiểm đơn điệu EV, cắt hai đuôi và trọng số tâm. 20 biến thể RAW tổng hợp cho sai lệch cực đại Δmean L* = 0,0478 và ΔE00 = 0,3992. EV/temp/tint giống từng bit với 1 hoặc 8 luồng xử lý ảnh. BATCH-MATCH-20 và đối chiếu máy có/không GPU còn mở. |
+| AC-U08-22 | REQ-U08-30, -31 | TC-INT-BAT-015, TC-PERF-BAT-006, TC-E2E-BAT-008 | Một phần | TC-INT-BAT-015 kiểm tra ba lý do bỏ qua, sidecar giữ nguyên byte, tham chiếu cháy/đơn sắc bị từ chối, đúng một entry History cùng batchId cho ảnh đã áp và hoàn tác về tham số ban đầu. IPC/job thuộc T-U08-17. TC-PERF-BAT-006 đạt 7,772 s với 4 luồng ảnh trên WSL2 (dữ liệu tổng hợp). TC-E2E-BAT-008 và Windows Tier B còn mở. |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-BAT-001…007, TC-INT-BAT-001…015, TC-PERF-BAT-001…006, TC-E2E-BAT-001…008; cập nhật TC-E2E-005 (thêm bước tạm dừng/tiếp tục và hoàn tác lô).
 
@@ -46,8 +46,8 @@ date:
 | BCubed F1 / chênh Monk (v1.x) | ≥ 0,90 / ≤ 0,05 | | | |
 | Retouch 100 ảnh → xuất | ≤ 15 phút | | Tier B | |
 | Xuất 100 × 24MP + RAM | ≤ 6 phút; ≤ 2,5 GB | | Tier B | |
-| Khớp phơi sáng/WB — chênh mean L\* | ≤ 2 (FR-136) | | BATCH-MATCH-20 | |
-| Khớp phơi sáng/WB 200 ảnh | ≤ 20 s | | Tier B SSD | |
+| Khớp phơi sáng/WB — chênh mean L\* | ≤ 2 (FR-136) | Tối đa 0,0478 | 20 RAW tổng hợp trên WSL2 | Đạt trên bộ tổng hợp. Chờ BATCH-MATCH-20. |
+| Khớp phơi sáng/WB 200 ảnh | ≤ 20 s | 7,772 s (4 luồng ảnh); 25,625 s (1 luồng ảnh) | DNG tổng hợp 24MP không nén, một tệp đọc 200 lần, WSL2 32 luồng CPU | Đạt trên WSL2 khi chạy 4 luồng ảnh; 1 luồng vượt ngân sách, nên job T-U08-17 phải chạy song song theo ảnh. Chờ BATCH-200 trên Tier B SSD. |
 | Tạm dừng / hủy | ≤ 2 s / p95 ≤ 200 ms | | Tier B | |
 
 ## 3. Riêng tư dữ liệu khuôn mặt
@@ -64,7 +64,8 @@ Từ v1.x:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Câu hỏi mở đã đóng ở CHG-0065. Nhóm theo người (FR-137) phát hành ở trạng thái cờ tắt, hoãn v1.x.
-- Chưa đo: độ chính xác và ngân sách `batch.match` (T-U08-16), đồng bộ 200 sidecar qua đường U08 (T-U08-03), chênh p95 khi Tự đồng bộ (T-U08-07).
+- T-U08-16 còn thiếu bộ BATCH-MATCH-20/BATCH-200 trong worktree. Harness nhận danh sách tệp qua `LITERAW_BATCH_MATCH_20` hoặc `LITERAW_BATCH_200`. Chưa chạy trên Windows Tier B.
+- Chưa đo: đồng bộ 200 sidecar qua đường U08 (T-U08-03), chênh p95 khi Tự đồng bộ (T-U08-07).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  UX Lead: ___  AI/Retouch: ___  Legal (dữ liệu khuôn mặt, v1.x): ___
