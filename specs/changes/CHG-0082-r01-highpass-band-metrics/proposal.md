@@ -1,11 +1,11 @@
 ---
-id: CHG-0080
+id: CHG-0082
 title: Chốt phép đo dải và ngưỡng giữ kết cấu của High-pass
 spec: SPEC-R01
-status: Draft
+status: Approved
 owner: Imaging Lead
 ---
-# CHG-0080 — Phép đo dải và ngưỡng giữ kết cấu của High-pass
+# CHG-0082 — Phép đo dải và ngưỡng giữ kết cấu của High-pass
 
 ## Vấn đề
 
@@ -33,3 +33,13 @@ Với alpha bằng 1, cổng ngoại lai mở, amount và texture đều 100%, m
 - Giữ các hệ số High-pass đã chốt trong Q12. Kiểm hệ số của từng số hạng trước khi tái hợp bằng TC đơn vị. Với mẫu không bị cổng ngoại lai giảm tác dụng, hệ số 0,85 tương ứng với giảm 85% biên độ T và 97,75% năng lượng của riêng số hạng T. Ghi rõ đơn vị và vị trí đo trong AC-R01-04.
 - Giữ định nghĩa TRS đo trên ảnh đã tái hợp, cùng các gate theo level và Monk. Để Imaging và QA chốt lại ngưỡng đo đầu ra của TC-UNIT-SKIN-003/004 và TC-GOLD-SKIN-003 sau khi đánh giá fixture và golden. Nếu các ngưỡng hiện tại là bắt buộc trên đầu ra, cần đổi thiết kế phân dải hoặc công thức High-pass.
 - Tiếp tục T-R01-04 sau khi chốt tiêu chí và phạm vi sửa. Giữ ngưỡng hiện hành trong đặc tả và golden trong thời gian chờ.
+
+## Phê duyệt
+
+Imaging Lead (chủ dự án ủy quyền), 2026-12-28. Đổi số từ CHG-0080 vì số đó thuộc P05.
+
+- Giữ công thức và hằng số Q12, định nghĩa TRS, TRS_min theo level, G-01/G-02 và gate Monk. Không nới gate nào áp cho ảnh thật.
+- REQ-R01-03/04/05: phép kiểm chính xác đặt trên **hệ số từng dải trước khi tái hợp**. `texture = 100` ⇒ số hạng P bằng 0 tuyệt đối. Chế độ A, s = 1, cổng mở ⇒ số hạng T = −0,85·T, số hạng M và C bằng 0 (sai số float ≤ 1e-6). Chế độ B kiểm cùng cách với 0,75·M và 0,85·T.
+- AC-R01-03, chế độ A, đo trên ảnh đã tái hợp của SYN-SKIN: `texture = 100` ⇒ TRS ≥ 0,88; `texture = 70` ⇒ TRS ≥ 0,62 ở mọi `amount`; vẫn đơn điệu theo hai trục.
+- AC-R01-04, chế độ A, đo trên ảnh đã tái hợp: năng lượng T giảm ≥ 55 %, M đổi ≤ 15 %, C đổi ≤ 2 %; đốm 8σ̂_T còn ≥ 60 % biên độ (không đổi).
+- Chế độ B và C (T-R01-05, T-R01-06): kiểm hệ số như trên. Với ngưỡng đầu ra bị rò dải, ghi số đo vào verification.md và đặt chặn hồi quy cách số đo tối đa 5 điểm %, không cần CHG mới. Nếu số đo sai chiều, mất đơn điệu, hoặc TRS ở mặc định dưới TRS_min + 0,10 thì dừng và báo.
