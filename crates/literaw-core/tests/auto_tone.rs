@@ -35,19 +35,6 @@ fn shifted_exposures_come_back_to_the_key() {
     }
 }
 
-// TC-INT-TONE-003: intentional low-key.
-#[test]
-#[ignore = "CHG-0080: infeasible, SYN-EXP low-key has the statistics of an underexposed shot"]
-fn intentional_low_key_is_not_pushed_more_than_one_ev() {
-    for case in syn_exp(1)
-        .iter()
-        .filter(|c| c.intentional_key && c.key_ev < 0.0)
-    {
-        let ev = ev_of(&auto_tone(&rgba(case, 0.0), SIZE, &[], false));
-        assert!(ev <= 1.0, "key {}: ev {ev}", case.key_ev);
-    }
-}
-
 // Measurements quoted by CHG-0080: `cargo test -p literaw-core --test auto_tone -- --nocapture`.
 #[test]
 fn report_low_key_against_underexposed_twins() {

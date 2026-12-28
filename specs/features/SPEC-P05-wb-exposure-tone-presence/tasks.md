@@ -227,7 +227,7 @@ status: Draft
 - **Files:** `crates/literaw-core/src/stats/auto_tone.rs`, `crates/literaw-app/src/develop/auto_commands.rs`, tests
 - **Mô tả:** Auto tone v0 + IPC `dev_auto_tone` (patch 1 undo).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** TC-INT-TONE-003 (SYN-EXP |ℓ_key| ≤ 0,5 EV, low-key cố ý không bị kéo > +1 EV, deterministic, ≤ 20 ms); patch chỉ chứa các path cho phép
+- **Test trước:** TC-INT-TONE-003 (SYN-EXP |ℓ_key| ≤ 0,5 EV, deterministic, ≤ 20 ms); patch chỉ chứa các path cho phép
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
