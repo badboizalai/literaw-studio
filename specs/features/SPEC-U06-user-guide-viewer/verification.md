@@ -22,7 +22,7 @@ date:
 | AC-U06-09 | REQ-U06-13, -14 | TC-UNIT-GUIDE-006, TC-E2E-GUIDE-006 | Một phần (T-U06-08) | TC-UNIT-GUIDE-006 xanh (`ui/tests/guide/try.test.ts`, vitest toàn bộ 616/616): nút an toàn, lint `GUIDE-TRY`, lý do `aria-disabled`, focus control Đường cong ở 1366 và 1920 px (jsdom). Còn TC-E2E-GUIDE-006. T-U06-12: TC-E2E-GUIDE-006; đạt trên Chromium cục bộ (`pnpm e2e`, 35 đạt, 5 bỏ qua). |
 | AC-U06-10 | REQ-U06-15, -16, -17 | TC-UNIT-GUIDE-007, TC-E2E-GUIDE-007 | Một phần (T-U06-09) | TC-UNIT-GUIDE-007 xanh (`ui/tests/guide/recipe.test.ts`, vitest toàn bộ 621/621): lint `GUIDE-RECIPE`, "Phơi sáng +0,30 EV", đúng 1 `dev_set_params` với `label` là key i18n, Hoàn tác gọi `dev_undo`, vô hiệu kèm lý do (IPC giả lập). Còn TC-E2E-GUIDE-007 (History thật, `Ctrl+Z`). T-U06-12: TC-E2E-GUIDE-007 với IPC giả lập (1 `dev_set_params`, Hoàn tác trên toast); đạt trên Chromium cục bộ (`pnpm e2e`, 35 đạt, 5 bỏ qua). Chưa kiểm: slider đổi giá trị, History thật và `Ctrl+Z` (`edit.undo` chưa đăng ký ở AppShell; `test.fixme`). |
 | AC-U06-11 | REQ-U06-18, -22 | TC-E2E-GUIDE-008, TC-E2E-021 | Một phần (T-U06-12) | TC-E2E-GUIDE-008 đạt trên Chromium cục bộ: 6 trang có bảng HTML ở mỗi ngôn ngữ, có tiêu đề cột, axe và không cuộn ngang ở ngăn 400 px. TC-E2E-021 đạt cho 5 module ở vi/en. Bảng cài đặt xuất ảnh ở `10-xu-ly-hang-loat-va-xuat-anh#xuat-anh` hiện được render thành văn bản trong danh sách đánh số. Guide chưa có ảnh nên CLS do ảnh không kiểm được. NVDA, zoom 200 %: thủ công, chưa làm. |
-| AC-U06-12 | REQ-U06-20, -21 | TC-UNIT-GUIDE-008 | Đạt (T-U06-02) | TC-UNIT-GUIDE-008: 4/4 xanh (`pnpm -C tools/guide-build test`): `GUIDE-PARITY`/`GUIDE-COUNT`/`GUIDE-TOOLTIP-DEPTH` đổi W→E ở `--sprint S8`, `GUIDE-SIZE` (1 MB index / 15 MB tổng), báo cáo `guide-coverage.{json,md}`, CLI `--json`/`--report`/`--sprint`. T-U06-11: báo cáo S6 ghi 59 bài H2 vi, độ sâu tooltip 289/315 (91,7 %), 13 cảnh báo parity. T-U06-14: sáu en pages have matching file names and anchors; `pnpm guide:lint --report` reports 0 errors and 5 parity warnings, all for pages 07/08/10/11/12 assigned to T-U06-15. T-U06-15: `pnpm guide:lint --sprint S8` reports 0 errors and 0 warnings after adding five translations; TC-UNIT-GUIDE-008 parity is complete. |
+| AC-U06-12 | REQ-U06-20, -21 | TC-UNIT-GUIDE-008 | Một phần (T-U06-13) | `pnpm -C tools/guide-build test`: 30/30 đạt, gồm các ca TC-UNIT-GUIDE-008 về ngưỡng S8, dung lượng, báo cáo và CLI. Trên bộ guide hiện tại, `pnpm guide:lint --sprint S8 --report` trả mã 1 (1 lỗi, 0 cảnh báo): `GUIDE-PARITY` tại `en/01-bat-dau-nhanh.md:1`, thiếu `#xem-lai-huong-dan-nhanh` đã thêm vào bản vi ở PR #517. Số bài và độ sâu đạt ngưỡng; xem §3. |
 | AC-U06-13 | REQ-U06-23 | TC-UNIT-GUIDE-009 | Đạt (T-U06-10) | TC-UNIT-GUIDE-009 xanh (`ui/tests/guide/shortcuts.test.ts`, 5/5; `pnpm -C tools/guide-build test` 30/30; `ui/tests/guide/` 35/35): render an toàn `[[shortcuts:<scope>]]`, lint `GUIDE-SHORTCUT-SCOPE` kèm `file:line`, bảng sống `<th scope="col|row">` + `<kbd>` cập nhật theo `applyOverrides` và đổi locale (cả trực tiếp và qua `AppShell`), `vi/11-phim-tat.md` dùng `[[shortcuts:global|library|edit]]`; `pnpm guide:lint` 0 lỗi, `pnpm lint` và `pnpm i18n:check` sạch. |
 | AC-U06-14 | REQ-U06-24 | TC-UNIT-GUIDE-010 | Đạt (T-U06-05) | TC-UNIT-GUIDE-010 xanh; `pnpm lint` và `pnpm i18n:check` 0 lỗi. Đã sinh lại bảng tooltip và kiểu key từ vi/en. |
 | AC-U06-15 | REQ-U06-25 | TC-UNIT-GUIDE-003, TC-E2E-004 | Một phần (T-U06-05) | TC-UNIT-GUIDE-003 và kiểm nhanh Chromium: F1 ở body mở bài Thư viện; hai lần F1 ở control mở L2 rồi đúng anchor của control. Còn TC-E2E-004. T-U06-12: TC-E2E-004 (F1 module, F1 hai lần, menu, tìm không dấu, en, mục lục); đạt trên Chromium cục bộ (`pnpm e2e`, 35 đạt, 5 bỏ qua). |
@@ -36,15 +36,15 @@ date:
 | Trang đã tải p95 | ≤ 100 ms | | Tier B | |
 | Tìm kiếm p95 | ≤ 100 ms | 2,6 ms (280 lượt, 50 mục) | Chromium headless trên Linux | Đạt khi đo cục bộ, chờ Tier C |
 | Nạp chỉ mục lười (gồm truy vấn đầu) | ≤ 150 ms | 17,9 ms | Chromium headless trên Linux | Đạt khi đo cục bộ, chờ Tier C |
-| `search-index.json` | ≤ 1 MB/locale | 69 KB (vi) / 29 KB (en) | WSL | Đạt |
-| Tổng guide | ≤ 15 MB | | | |
+| `search-index.json` | ≤ 1 MB/locale | 86,7 KB (vi) / 87,6 KB (en) | WSL, build T-U06-13 | Đạt |
+| Tổng guide | ≤ 15 MB | 280,1 KB | WSL, build T-U06-13 | Đạt |
 
 ## 3. Nội dung
 | Chỉ số | Mục tiêu S8 | Thực đo |
 |---|---|---|
-| Số bài vi (H2) | ≥ 40 | |
-| Anchor tooltip trỏ bài ≥ 200 ký tự | ≥ 90 % | |
-| Parity en (mọi tệp và anchor) | 100 % | |
+| Số bài vi (H2) | ≥ 40 | 63 |
+| Anchor tooltip trỏ bài ≥ 200 ký tự | ≥ 90 % | 352/386 (91,2 %) |
+| Parity en (mọi tệp và anchor) | 100 % | Tệp 14/14 (100 %); anchor 64/65 (98,5 %) |
 
 ## 4. i18n / A11y / Bảo mật
 - [ ] `common.guide.*` vi/en  - [ ] NVDA, zoom 200 %, axe  - [ ] HTML allowlist, CSP, không link ngoài  - [ ] offline
@@ -53,7 +53,8 @@ date:
 - [ ] Điều 1, 2, 3.4, 5, 6.2, 11, 12.1
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-U06-01…07 đã chốt ở CHG-0066. UX Lead xem lại bố cục ngăn ở 1366×768 (Q-U06-06).
+- Q-U06-06 (CHG-0066): TC-E2E-GUIDE-005 trong `e2e/help/guide.spec.ts` đặt viewport 1366×768, kiểm panel phải `inert`, vùng làm việc ≥ 480 px, Alt+←, chặn phím đơn và Esc trả focus. Kết quả Chromium ghi ở T-U06-12. Còn chờ UX Lead xem trực tiếp bố cục ở 1366×768 và duyệt.
+- T-U06-13 còn mở: bổ sung bản en của mục `#xem-lai-huong-dan-nhanh` ngoài phạm vi tệp của task, chạy lại gate S8 và lấy ý kiến Opus/UX Lead. Các khoảng trống E2E và đo trên máy chuẩn vẫn ghi ở từng AC.
 - Đầu vào T-U06-11 (`pnpm guide:build` trên bộ guide thật, 18 lỗi `GUIDE-ANCHOR-MISSING`, không có lỗi loại khác; `file:dòng`):
   - `vi/`: 00:33, 01:29, 01:34, 02:28, 03:20 (H3), 03:64 (H3), 03:79, 04:38, 05:35, 05:39, 06:44, 08:27, 08:32, 10:33
   - `en/`: 01-quick-start:28, 01-quick-start:33, 03:18 (H3), 03:49 (H3)
