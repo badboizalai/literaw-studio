@@ -44,6 +44,8 @@ jobs:
           & $edgeDriver --version
           "SHELL_EDGE_DRIVER=$edgeDriver" >> $env:GITHUB_ENV
       - run: pnpm -C ui exec vite build --manifest
+      - run: bash tools/ci/check-release-features.sh --features tauri/custom-protocol   # CHG-0076
+        shell: bash
       - run: cargo build -p literaw-app --release --locked --features tauri/custom-protocol
       - name: Make LibRaw DLL available to the executable
         shell: pwsh
