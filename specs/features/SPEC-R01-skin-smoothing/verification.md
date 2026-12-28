@@ -10,7 +10,7 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-R01-01 | REQ-R01-01, REQ-R01-23 | TC-UNIT-RET-001, TC-UNIT-RET-002, TC-GOLD-SKIN-003 | Chưa chạy | |
-| AC-R01-02 | REQ-R01-02 | TC-UNIT-SKIN-001, TC-UNIT-SKIN-002, TC-GOLD-SKIN-003 | Chưa chạy | |
+| AC-R01-02 | REQ-R01-02 | TC-UNIT-SKIN-001, TC-UNIT-SKIN-002, TC-GOLD-SKIN-003 | Chưa đạt phần sai số Gauss của TC-UNIT-SKIN-002; các kiểm thử còn lại chưa chạy | Spike xung f64 ở σ = 200 px, sai khác năng lượng IIR 56,0578% (ngưỡng ≤ 1%), tháp trung bình 2×2 6,2549%. [CHG-0079](../../changes/CHG-0079-r01-gaussian-accuracy/proposal.md) |
 | AC-R01-03 | REQ-R01-03 | TC-UNIT-SKIN-003, TC-GOLD-SKIN-003 | Chưa chạy | |
 | AC-R01-04 | REQ-R01-04, REQ-R01-05 | TC-UNIT-SKIN-004, TC-UNIT-SKIN-005, TC-GOLD-SKIN-003 | Chưa chạy | |
 | AC-R01-05 | REQ-R01-06, REQ-R01-21 | TC-GOLD-DB-001, TC-UNIT-DB-001 | Chưa chạy | |
@@ -44,7 +44,7 @@ date:
 ## 3. Golden/Ảnh
 - Golden mới: `testdata/golden/skin/` (G3, SYN-SKIN, level 0–3 và các chế độ) — người duyệt: ___
 - Ảnh before/after (chỉ ảnh có release), báo cáo BAP: ___
-- Báo cáo spike sai số Gauss (T-R01-02): ___
+- Spike sai số Gauss T-R01-02 dùng xung đơn vị và mask toàn 1. Năng lượng tham chiếu 1,989436789 × 10⁻⁶, IIR 1995 3,104672212 × 10⁻⁶. [CHG-0079](../../changes/CHG-0079-r01-gaussian-accuracy/proposal.md) chờ duyệt. Chưa đo thời gian ROI 1024² trên CPU Tier B.
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key  - [ ] tooltip  - [ ] guide `06-retouch-da`  - [ ] bàn phím/tương phản
