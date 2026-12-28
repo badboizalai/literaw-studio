@@ -5,6 +5,7 @@ mod defaults;
 pub mod gauss;
 pub mod metrics;
 mod params;
+pub mod smooth;
 pub mod stats;
 
 pub use defaults::*;
