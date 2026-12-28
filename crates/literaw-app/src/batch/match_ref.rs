@@ -101,37 +101,41 @@ impl MatchProxy {
             white: raw.color.white,
             wb_ref: [1.0; 3],
         };
+        let reduced = sample_bayer_blocks(&mosaic);
+        let mosaic = reduced
+            .as_ref()
+            .map_or(mosaic, |(data, width, height)| RawMosaic {
+                mosaic: data,
+                width: *width,
+                height: *height,
+                ..mosaic
+            });
         let norm = normalize_cpu(
             &mosaic,
             Roi {
                 x: 0,
                 y: 0,
-                w: raw.width,
-                h: raw.height,
+                w: mosaic.width,
+                h: mosaic.height,
             },
         )?;
         let half = halfsize_cpu(&NormMosaic {
             data: &norm,
-            width: raw.width,
-            height: raw.height,
+            width: mosaic.width,
+            height: mosaic.height,
             cfa: &cfa,
             wb_ref: [1.0; 3],
         })?;
         if half.width == 0 || half.height == 0 {
             return Err(MatchProxyError::Empty);
         }
-        let mut stride = 1;
-        while half.width.div_ceil(stride) * half.height.div_ceil(stride) > MAX_PROXY_PIXELS {
-            stride += 1;
-        }
-        let width = half.width.div_ceil(stride);
-        let height = half.height.div_ceil(stride);
+        let (width, height, stride) = proxy_grid(half.width, half.height);
         // Sample at the center of each proxy cell so clipping is evaluated on sensor data.
         let mut pixels = Vec::with_capacity((width * height) as usize);
         for y in 0..height {
             for x in 0..width {
-                let sy = (y * stride + stride / 2).min(half.height - 1);
-                let sx = (x * stride + stride / 2).min(half.width - 1);
+                let sy = cell_center(y, stride, half.height);
+                let sx = cell_center(x, stride, half.width);
                 let [r, g, b] = half.rgb[(sy * half.width + sx) as usize];
                 let clipped = [r, g, b].iter().any(|&c| c >= 0.98 || c <= 0.002);
                 pixels.push([r, g, b, f32::from(u8::from(clipped))]);
@@ -230,6 +234,43 @@ impl MatchProxy {
             .collect();
         Lightness { rows, total: sum }
     }
+}
+
+fn proxy_grid(width: u32, height: u32) -> (u32, u32, u32) {
+    let mut stride = 1;
+    while width.div_ceil(stride) * height.div_ceil(stride) > MAX_PROXY_PIXELS {
+        stride += 1;
+    }
+    (width.div_ceil(stride), height.div_ceil(stride), stride)
+}
+
+fn cell_center(cell: u32, stride: u32, extent: u32) -> u32 {
+    (cell * stride + stride / 2).min(extent - 1)
+}
+
+/// Each Bayer half-size pixel depends on its own 2×2 sensor block. Gather the
+/// blocks the proxy will keep first, preserving CFA and black-level phase.
+fn sample_bayer_blocks(raw: &RawMosaic<'_>) -> Option<(Vec<u16>, u32, u32)> {
+    let (full_w, full_h) = (raw.width / 2, raw.height / 2);
+    let (width, height, stride) = proxy_grid(full_w, full_h);
+    let raw_width = raw.width as usize;
+    if !matches!(raw.cfa, Cfa::Bayer(_))
+        || stride == 1
+        || raw.mosaic.len() < raw_width * raw.height as usize
+    {
+        return None;
+    }
+    let mut sampled = Vec::with_capacity((width * height * 4) as usize);
+    for y in 0..height {
+        let first_row = 2 * cell_center(y, stride, full_h) as usize;
+        for row in first_row..first_row + 2 {
+            for x in 0..width {
+                let offset = row * raw_width + 2 * cell_center(x, stride, full_w) as usize;
+                sampled.extend_from_slice(&raw.mosaic[offset..offset + 2]);
+            }
+        }
+    }
+    Some((sampled, 2 * width, 2 * height))
 }
 
 fn luminance([r, g, b]: [f32; 3]) -> f32 {
@@ -343,4 +384,45 @@ pub fn match_plan(
         ev,
         wb: wb.then_some(next.wb),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // TC-PERF-BAT-006: sampling before normalization keeps the same Bayer phase and edge pixels.
+    #[test]
+    fn early_bayer_sampling_preserves_sensor_blocks() {
+        let (width, height) = (2049, 1001);
+        let data: Vec<_> = (0..=u16::MAX)
+            .cycle()
+            .take((width * height) as usize)
+            .collect();
+        let raw = RawMosaic {
+            mosaic: &data,
+            width,
+            height,
+            cfa: &Cfa::Bayer([[0, 1], [1, 2]]),
+            black_per_cfa: &[20.0, 40.0, 60.0, 80.0],
+            white: 65535.0,
+            wb_ref: [1.0; 3],
+        };
+        let Some((sampled, sw, sh)) = sample_bayer_blocks(&raw) else {
+            panic!("512,000 half-size pixels require downsampling");
+        };
+        assert_eq!((sw, sh), (1024, 500));
+        let sensor_width = width as usize;
+        assert_eq!(
+            &sampled[..2],
+            &data[2 * sensor_width + 2..2 * sensor_width + 4]
+        );
+        assert_eq!(
+            &sampled[1024..1026],
+            &data[3 * sensor_width + 2..3 * sensor_width + 4]
+        );
+        assert_eq!(
+            &sampled[sampled.len() - 2..],
+            &data[999 * sensor_width + 2046..999 * sensor_width + 2048],
+        );
+    }
 }
