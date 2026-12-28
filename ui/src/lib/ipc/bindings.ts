@@ -470,6 +470,20 @@ export const commands = {
 	 */
 	gpuListAdapters: (options?: InvokeOptions) => typedError<GpuAdapter_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("gpu_list_adapters", undefined, options)),
 	/**
+	 * Size, limit and item count of each cache (REQ-U09-15).
+	 * 
+	 * # Errors
+	 * `E_UNKNOWN` if the library index fails.
+	 */
+	cacheStats: (options?: InvokeOptions) => typedError<CacheStat_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("cache_stats", undefined, options)),
+	/**
+	 * Clears one cache, or all of them, as a background job (REQ-U09-17).
+	 * 
+	 * # Errors
+	 * Failures arrive as `job://failed`.
+	 */
+	appClearCache: (kind: ClearKind, options?: InvokeOptions) => typedError<JobId, IpcError_Serialize>(__TAURI_INVOKE("app_clear_cache", { kind }, options)),
+	/**
 	 * Applies selected preset groups as one undoable edit.
 	 * # Errors
 	 * Invalid amount or preset, missing session or preset, or read-only session.
@@ -1021,6 +1035,8 @@ export type Bin = any;
 
 export type Bits = "8" | "16";
 
+export type CacheKind = "thumbs" | "ai" | "temp";
+
 export type CacheSettings = CacheSettings_Serialize | CacheSettings_Deserialize;
 
 export type CacheSettings_Deserialize = {
@@ -1033,12 +1049,37 @@ export type CacheSettings_Serialize = {
 	ai_max_mb: number,
 };
 
+export type CacheStat = CacheStat_Serialize | CacheStat_Deserialize;
+
+export type CacheStat_Deserialize = {
+	kind: CacheKind,
+	/**  MiB, rounded up (DEC-162). */
+	usedMb: number,
+	/**  `None` for the temp files. */
+	limitMb?: number | null,
+	items: number,
+	dir: string,
+};
+
+export type CacheStat_Serialize = {
+	kind: CacheKind,
+	/**  MiB, rounded up (DEC-162). */
+	usedMb: number,
+	/**  `None` for the temp files. */
+	limitMb: number | null,
+	items: number,
+	dir: string,
+};
+
 export type CanvasBg = "dark" | "gray18" | "light";
 
 export type Category = "general" | "portrait" | "wedding" | "graduation" | "travel" | "street" | "film" | "bw" | "food" | "product" | "night" | "traditional";
 
 /**  Origin of a develop parameter mutation (`dev://params-changed`). */
 export type ChangeSource = "ui" | "undo" | "redo" | "preset" | "auto" | "snapshot" | "reset";
+
+/**  `app_clear_cache.kind`. */
+export type ClearKind = "thumbs" | "ai" | "temp" | "all";
 
 export type ColorLabel = "red" | "yellow" | "green" | "blue" | "purple";
 
