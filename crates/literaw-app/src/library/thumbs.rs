@@ -13,13 +13,14 @@ use literaw_io::library::{
     ThumbSourceKind, ThumbWrite,
 };
 use rusqlite::{OptionalExtension, params};
+use tokio_util::sync::CancellationToken;
 
 use crate::ipc::error::ErrorCode;
 use crate::library::queue::{
     EnqueueOutcome, QueuedJob, ThumbJobKey, ThumbPriority, ThumbQueue, ThumbRequest,
 };
 use crate::library::thumb_source::{
-    GeneratedThumbs, HalfSizeFallback, ThumbOrigin, ThumbSource, ThumbSourceError,
+    EncodedThumb, GeneratedThumbs, HalfSizeFallback, ThumbOrigin, ThumbSource, ThumbSourceError,
     default_pool_size,
 };
 use crate::library::{ImageKind, LibThumbReady, LibrarySink, ThumbSize};
@@ -59,6 +60,16 @@ pub struct CachedThumb {
     pub origin: ThumbOrigin,
 }
 
+/// What the `literaw://` handler needs to know about a known image.
+#[derive(Debug, Clone)]
+pub struct ImageState {
+    pub folder_id: String,
+    pub kind: ImageKind,
+    pub src_size: i64,
+    pub src_mtime: i64,
+    pub error_code: Option<String>,
+}
+
 /// Runtime counters for diagnostics and tests.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ThumbStats {
@@ -81,6 +92,8 @@ struct Counters {
 
 struct ImageRow {
     path: PathBuf,
+    folder_id: String,
+    error_code: Option<String>,
     kind: ImageKind,
     src_size: i64,
     src_mtime: i64,
@@ -354,6 +367,41 @@ impl ThumbnailService {
         }))
     }
 
+    /// `None` for an unknown `image_id` (or an unreadable index, which is logged).
+    #[must_use]
+    pub fn image_state(&self, image_id: &str) -> Option<ImageState> {
+        load_image_row(&self.index, image_id).map(|row| ImageState {
+            folder_id: row.folder_id,
+            kind: row.kind,
+            src_size: row.src_size,
+            src_mtime: row.src_mtime,
+            error_code: row.error_code,
+        })
+    }
+
+    /// Loupe preview with long edge ≤ `edge`, decoded now by the isolated [`ThumbSource`].
+    /// `None` for an unknown `image_id`. Blocks: call off the main thread.
+    #[must_use]
+    pub fn preview(&self, image_id: &str, edge: u32) -> Option<Result<EncodedThumb, ErrorCode>> {
+        let row = load_image_row(&self.index, image_id)?;
+        // REQ-U02-21: never retry a crash-marked image in the same session.
+        if row.crash_marked {
+            return Some(Err(ErrorCode::DecodeCorrupt));
+        }
+        let cancel = CancellationToken::new();
+        Some(
+            self.source
+                .preview(&row.path, row.kind, edge, &cancel)
+                .map_err(|err| {
+                    if matches!(err, ThumbSourceError::DecoderCrashed) {
+                        self.counters.crashes.fetch_add(1, Ordering::Relaxed);
+                        mark_error(&self.index, image_id, ErrorCode::DecodeCorrupt, true);
+                    }
+                    err.error_code()
+                }),
+        )
+    }
+
     /// Waits up to `timeout` until all queued and in-flight jobs finish.
     #[must_use]
     pub fn wait_idle(&self, timeout: Duration) -> bool {
@@ -503,7 +551,8 @@ fn load_image_row(index: &LibraryIndex, image_id: &str) -> Option<ImageRow> {
     let id = image_id.to_owned();
     let res = index.read(move |c| {
         c.query_row(
-            "SELECT f.path, i.filename, i.kind, i.src_size, i.src_mtime, i.crash_marked
+            "SELECT f.path, i.filename, i.kind, i.src_size, i.src_mtime, i.crash_marked,
+                    i.folder_id, i.error_code
                FROM images i
                JOIN folders f ON f.id = i.folder_id
               WHERE i.id = ?1",
@@ -518,6 +567,8 @@ fn load_image_row(index: &LibraryIndex, image_id: &str) -> Option<ImageRow> {
                     src_size: r.get(3)?,
                     src_mtime: r.get(4)?,
                     crash_marked: r.get::<_, i64>(5)? != 0,
+                    folder_id: r.get(6)?,
+                    error_code: r.get(7)?,
                 })
             },
         )

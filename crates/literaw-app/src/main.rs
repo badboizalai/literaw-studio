@@ -10,11 +10,14 @@ use literaw_ai::registry::Policy;
 use literaw_app::commands::batch::BatchState;
 use literaw_app::commands::diagnostics::notify_crash_pending;
 use literaw_app::develop::color_sample_commands::SampleFrames;
+use literaw_app::develop::wb_commands::WbFrames;
 use literaw_app::export::estimate::EstimateSamples;
 use literaw_app::ipc::ai::{AiConfig, AiState};
 use literaw_app::ipc::jobs::JobRegistry;
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::Library;
+use literaw_app::library::thumb_source::{DecoderProcessConfig, ProcessThumbSource};
+use literaw_app::library::thumbs::{ThumbServiceConfig, ThumbnailService};
 use literaw_app::net::models::MODELS_HOST;
 use literaw_app::profiles::commands::ProfilesDir;
 use literaw_app::session::lens_db::LensDbHandle;
@@ -63,10 +66,28 @@ fn mount_library(
         .unwrap_or_else(std::env::temp_dir)
         .join("LiteRAW/cache");
     let sink = Arc::new(app.handle().clone());
-    app.manage(Library::open(cache_dir.join("index.db"), sink)?);
+    let library = Library::open(cache_dir.join("index.db"), sink)?;
+    mount_thumbnails(app, &library);
+    app.manage(library);
     app.manage(JobRegistry::new(app.handle().clone()));
     app.manage(BatchState::default());
     Ok(())
+}
+
+/// The service behind `literaw://`; without it the protocol answers 404.
+fn mount_thumbnails(app: &tauri::App, library: &Library) {
+    let config = ThumbServiceConfig::default();
+    match DecoderProcessConfig::current_exe(config.workers) {
+        Ok(decoder) => {
+            app.manage(Arc::new(ThumbnailService::new(
+                library.index(),
+                Arc::new(ProcessThumbSource::new(decoder)),
+                Arc::new(app.handle().clone()),
+                config,
+            )));
+        }
+        Err(err) => tracing::error!(error = %err, "thumbnail service disabled"),
+    }
 }
 
 fn maybe_run_child_mode(local_app_data: Option<&std::path::Path>) {
@@ -115,6 +136,7 @@ fn main() {
     };
     let app = match tauri::Builder::default()
         .plugin(single_instance::plugin())
+        .register_asynchronous_uri_scheme_protocol("literaw", literaw_app::protocol::handle)
         .plugin(
             tauri::plugin::Builder::<_, ()>::new("crash-ledger")
                 .setup(move |app, _| {
@@ -134,6 +156,7 @@ fn main() {
         .manage(settings_store)
         .manage(writer.clone())
         .manage(SampleFrames::default())
+        .manage(WbFrames::default())
         .manage(EstimateSamples::default())
         .manage(ledger)
         .manage(cpu_pool.clone())

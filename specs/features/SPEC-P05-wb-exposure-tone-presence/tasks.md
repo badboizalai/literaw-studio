@@ -219,7 +219,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-TONE-001 (chấm thẻ xám ⇒ ΔE00 < 2; vùng clip ⇒ `E_INVALID_ARG`; ngoài biên ⇒ `clamped`), toạ độ ngoài ảnh ⇒ `E_INVALID_ARG{reason:"out_of_bounds"}`
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #533)
 
 ## T-P05-22 — Auto tone v0 + IPC `dev_auto_tone` (patch 1 undo)
 - **Refs:** REQ-P05-19, AC-P05-13, FR-026, plan §8

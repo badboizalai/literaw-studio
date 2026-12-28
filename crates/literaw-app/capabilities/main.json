@@ -34,6 +34,8 @@
     "allow-dev-history-goto",
     "allow-dev-color-sample",
     "allow-hsl-tat-patch",
+    "allow-dev-wb-info",
+    "allow-dev-wb-pick",
     "allow-dev-memory-stats",
     "allow-dev-param-catalog",
     "allow-ai-models-list",

@@ -148,7 +148,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Test trước:** TC-GOLD-PYR-001 (phần b)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #544)
 
 ## T-P11-13 — `TileExporter` 3 giai đoạn + `RowSink` + hủy
 - **Refs:** REQ-P11-16, REQ-P11-19, REQ-P11-20, REQ-P11-22, AC-P11-14, AC-P11-16, AC-P11-17, AC-P11-19

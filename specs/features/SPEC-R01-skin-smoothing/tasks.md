@@ -39,17 +39,17 @@ flowchart LR
 - **Trạng thái:** Done (PR #520)
 
 ## T-R01-02 — Gaussian chuẩn hóa có mặt nạ + phân rã dải (CPU tham chiếu) + spike sai số
-- **Refs:** REQ-R01-02, REQ-R01-16, skin-common.md §3, plan §6
+- **Refs:** REQ-R01-02, REQ-R01-16, skin-common.md §3–4, plan §6, CHG-0079
 - **Depends:** T-R01-01, T-P04-05
 - **Files:** `crates/literaw-retouch/src/skin/{gauss,bands,stats}.rs`, `crates/literaw-retouch/tests/skin_bands.rs`, `crates/literaw-retouch/benches/skin_bands.rs`, `crates/literaw-testkit/tests/fixtures/syn_skin/`
-- **Mô tả:** NG Gaussian (trực tiếp σ ≤ 4, IIR Young–van Vliet σ > 4), phân rã P/T/M/C, MAD bằng histogram, ROI mặt giảm mẫu; sinh SYN-SKIN tất định. Spike: sai số IIR/tháp ở σ = 200 px.
+- **Mô tả:** Gaussian chuẩn hóa có mặt nạ: B0 hữu hạn ở mọi σ; dải thô CPU hữu hạn với σ ≤ 4, IIR Van Vliet–Young–Verbeek (1998) bậc 4 với q khớp phương sai khi σ > 4. Phân rã P/T/M/C, MAD bằng histogram 4096 bin, ROI mặt giảm mẫu; sinh SYN-SKIN tất định. Đo hai chỉ số sai số IIR, gồm σ = 200 px.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-SKIN-001 (tổng dải = L ≤ 1e-6; năng lượng dải theo đa phân giải ≤ 3 %), TC-UNIT-SKIN-002 (đổi giá trị ngoài giá đỡ → B trong da đổi ≤ 1e-5; IIR vs chuẩn ≤ 1 %)
+- **Test trước:** TC-UNIT-SKIN-001 (tổng dải = L ≤ 1e-6; năng lượng dải theo đa phân giải ≤ 3 %), TC-UNIT-SKIN-002 (đổi giá trị ngoài giá đỡ → B trong da đổi ≤ 1e-5; sai khác năng lượng và năng lượng phần dư của IIR so với Gauss chuẩn đều ≤ 1 %)
 - **DoD:**
   - [ ] Code + test xanh; bench ROI 1024² ≤ 60 ms CPU Tier B
   - [ ] fmt, clippy -D warnings
   - [ ] Báo cáo spike trong verification.md
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #540)
 
 ## T-R01-03 — TRS + SkinMetrics (thang 384, ROI má)
 - **Refs:** REQ-R01-10, REQ-R01-11, skin-common.md §5, Q1
@@ -62,7 +62,7 @@ flowchart LR
   - [ ] Code + test xanh; ≤ 20 ms CPU mỗi mặt
   - [ ] fmt, clippy -D warnings
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #548)
 
 ## T-R01-04 — Chế độ A (High-pass) + Giữ kết cấu (CPU)
 - **Refs:** REQ-R01-01, REQ-R01-03, REQ-R01-04, AC-R01-01, AC-R01-03, AC-R01-04, IMP-RET-001
@@ -117,7 +117,7 @@ flowchart LR
 - **Refs:** REQ-R01-15, REQ-R01-16, AC-R01-11
 - **Depends:** T-R01-04, T-R01-05, T-R01-06
 - **Files:** `crates/literaw-gpu/shaders/retouch/{ng_gauss,skin_smooth,dnb}.wgsl`, `crates/literaw-gpu/src/nodes/retouch_skin.rs`, `crates/literaw-gpu/tests/skin_parity.rs`
-- **Mô tả:** Dải thô: tháp Gauss chuẩn hóa (vec2 num/den). Dải mịn B0: Gaussian hữu hạn, tile với halo ≥ ⌈3σ_P⌉. Uniforms ghép 64 B; đo parity trên dữ liệu cố định.
+- **Mô tả:** Dải thô: thử tháp Gauss chuẩn hóa (vec2 num/den), chốt độ sâu giảm mẫu theo cả hai ngưỡng ≤ 1 % trên nhiều pha xung (CHG-0079). Dải mịn B0: Gaussian hữu hạn, tile với halo ≥ ⌈3σ_P⌉. Uniforms ghép 64 B; đo parity trên dữ liệu cố định.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-SKIN-007 (GPU vs CPU |ΔL| p99 ≤ 2e-4 trên 3 adapter-class; 2 lần chạy bit-identical; size_of uniforms = 64)
 - **DoD:**

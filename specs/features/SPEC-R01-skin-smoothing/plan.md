@@ -52,7 +52,7 @@ flowchart LR
 
 ### 2.3 Chi tiết thuật toán
 1. **Thang mặt:** `W_f` từ `Face.face_w_px` (M03); |yaw| > 30° → `max(face_w_px, 0,75·face_h_px)`; kiểm ngưỡng 64 px trước hiệu chỉnh phối cảnh. Với mask cọ không mặt, dùng 0,2·cạnh ngắn ảnh.
-2. **NG Gaussian:** `num = G∗(s·L)`, `den = G∗s`, `B = num/max(den, 1e-4)`; pixel `den < 1e-3` (xa da) → không dùng (α ≈ 0 ở đó). Hai kernel dùng chung pass (vec2).
+2. **NG Gaussian:** `num = G∗(s·L)`, `den = G∗s`, `B = num/max(den, 1e-4)`; pixel `den < 1e-3` (xa da) → không dùng (α ≈ 0 ở đó). Hai kernel dùng chung pass (vec2). B0 hữu hạn ở mọi σ; dải thô CPU dùng Gaussian hữu hạn ở σ_px ≤ 4, Van Vliet–Young–Verbeek (1998) bậc 4 với q khớp phương sai ở σ_px > 4 (CHG-0079).
 3. **Thống kê bền:** MAD qua histogram 4096 bin trên ROI giảm mẫu (xác định, không phụ thuộc thứ tự luồng).
 4. **Chế độ A/B:** cổng ngoại lai bảo vệ biên độ lớn (T ≥ 6σ̂_T, M ≥ 5σ̂_M theo trị tuyệt đối) — mụn/đốm lớn hay cấu trúc thật (viền bóng mũi) không bị làm phẳng; R02 xử lý mụn.
 5. **Chế độ C:** khác công thức Soft Light của 05_RETOUCH §2.3 (`1 − |2L−1|`): trọng số tông `w_t` phẳng ở vùng giữa, chỉ giảm ở gần đen/trắng — để hiệu lực **như nhau** cho da sáng và da ngăm (công thức gốc giảm 60 % hiệu lực ở L = 0,8). Trung hòa theo mặt trước khi nhân cường độ. Tính H_s trên ROI chuẩn và kẹp ở mức đích sau khi nhân `dnb`, với trần tuyệt đối và trần theo B1 của REQ-R01-06.
@@ -95,7 +95,7 @@ flowchart LR
 - Giữ hằng số v1 theo Q12. Nếu BAP/golden đòi đổi, mở CHG, tăng `impl_version` N15 để cache cũ tự miss và xin Imaging duyệt golden riêng.
 
 ## 6. Rủi ro và kiểm chứng
-- T-R01-02 đo sai số Gauss tháp/IIR so chuẩn ở σ_C lớn (61MP, W_f 2500 px ⇒ σ_C = 200 px), T-R01-08 xác nhận chi phí GPU Tier C và parity.
+- T-R01-02 đo cả sai khác năng lượng đáp ứng xung và năng lượng phần dư (mỗi chỉ số ≤ 1 %) của IIR CPU trên dải σ_px > 4, gồm σ_C = 200 px (61MP, W_f = 2500 px), và kiểm xử lý biên. T-R01-08 chốt đường GPU với hai ngưỡng trên qua nhiều pha xung, xác nhận chi phí Tier C và parity.
 - Rủi ro mask: viền `face_skin` sai → giá đỡ chỉ loại được vùng đã nằm ngoài mask. Kiểm leakage/viền qua golden từ mask M04.
 - Hằng số đã chốt làm tham chiếu; mức đạt BAP và hiệu năng còn phải đo. TRS có thể tính cả nhiễu ISO cao.
 - BLK-002: thiếu ảnh có release ở bất kỳ nhóm Monk nào thì ghi “không đủ dữ liệu”; gate chưa đạt.
