@@ -98,6 +98,7 @@ struct ImageRow {
     src_size: i64,
     src_mtime: i64,
     crash_marked: bool,
+    edited_hash: Option<Vec<u8>>,
 }
 
 struct WorkerCtx {
@@ -338,17 +339,24 @@ impl ThumbnailService {
         let id = image_id.to_owned();
         let stamp = self.index.read(move |c| {
             c.query_row(
-                "SELECT src_size, src_mtime FROM images WHERE id = ?1",
+                "SELECT src_size, src_mtime, CASE WHEN edited THEN sidecar_hash END
+                   FROM images WHERE id = ?1",
                 [id],
-                |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
+                |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get(2)?)),
             )
             .optional()
         })?;
-        let Some((src_size, src_mtime)) = stamp else {
+        let Some((src_size, src_mtime, edited_hash)) = stamp else {
             return Ok(None);
         };
-        let key = ThumbKey::embedded(src_size, src_mtime);
-        let Some(row) = self.cache.get(image_id, to_size_px(size), &key)? else {
+        let mut row = None;
+        for key in thumb_keys(src_size, src_mtime, edited_hash) {
+            row = self.cache.get(image_id, to_size_px(size), &key)?;
+            if row.is_some() {
+                break;
+            }
+        }
+        let Some(row) = row else {
             return Ok(None);
         };
         let origin = from_source_kind(row.source);
@@ -500,6 +508,17 @@ fn process_job(ctx: &WorkerCtx, job: &QueuedJob) {
             if job.token.is_cancelled() {
                 return;
             }
+            // An edited render stored while this job decoded must not be overwritten.
+            if let Some(etag) = load_image_row(&ctx.index, &job.key.image_id)
+                .and_then(|now| check_cache_hit(&ctx.cache, &job.key.image_id, job.key.size, &now))
+            {
+                ctx.sink.thumb_ready(LibThumbReady {
+                    image_id: job.key.image_id.clone(),
+                    size: job.key.size,
+                    etag,
+                });
+                return;
+            }
             if store_thumbs(&ctx.cache, &job.key.image_id, &row, &thumbs).is_err() {
                 return;
             }
@@ -552,7 +571,7 @@ fn load_image_row(index: &LibraryIndex, image_id: &str) -> Option<ImageRow> {
     let res = index.read(move |c| {
         c.query_row(
             "SELECT f.path, i.filename, i.kind, i.src_size, i.src_mtime, i.crash_marked,
-                    i.folder_id, i.error_code
+                    i.folder_id, i.error_code, CASE WHEN i.edited THEN i.sidecar_hash END
                FROM images i
                JOIN folders f ON f.id = i.folder_id
               WHERE i.id = ?1",
@@ -569,6 +588,7 @@ fn load_image_row(index: &LibraryIndex, image_id: &str) -> Option<ImageRow> {
                     crash_marked: r.get::<_, i64>(5)? != 0,
                     folder_id: r.get(6)?,
                     error_code: r.get(7)?,
+                    edited_hash: r.get(8)?,
                 })
             },
         )
@@ -589,16 +609,27 @@ fn check_cache_hit(
     size: ThumbSize,
     row: &ImageRow,
 ) -> Option<String> {
-    let key = ThumbKey::embedded(row.src_size, row.src_mtime);
-    match cache.has_valid(image_id, to_size_px(size), &key) {
-        Ok(Some(kind)) => Some(compute_etag(
+    thumb_keys(row.src_size, row.src_mtime, row.edited_hash.clone()).find_map(|key| {
+        let kind = cache.has_valid(image_id, to_size_px(size), &key).ok()??;
+        Some(compute_etag(
             row.src_size,
             row.src_mtime,
-            None,
+            key.sidecar_hash.as_deref(),
             from_source_kind(kind),
-        )),
-        _ => None,
-    }
+        ))
+    })
+}
+
+/// The edited render of the current sidecar wins over the embedded picture (REQ-U02-25).
+fn thumb_keys(
+    src_size: i64,
+    src_mtime: i64,
+    edited_hash: Option<Vec<u8>>,
+) -> impl Iterator<Item = ThumbKey> {
+    edited_hash
+        .map(|hash| ThumbKey::edited(src_size, src_mtime, hash))
+        .into_iter()
+        .chain([ThumbKey::embedded(src_size, src_mtime)])
 }
 
 fn store_thumbs(
