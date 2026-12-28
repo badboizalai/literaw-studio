@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use literaw_io::sidecar::SidecarWriter;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::i18n::folder_dialog_title;
@@ -13,6 +13,8 @@ use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::guard::{ipc_guard, ipc_guard_with_request};
 use crate::ipc::jobs::{JobId, JobKind, JobRegistry};
 use crate::library::meta_ops::{LibUpdated, MetaPatch};
+use crate::library::prefetch::{ImageMetaView, Prefetcher};
+use crate::library::thumbs::ThumbnailService;
 use crate::library::undo::LibUndoResult;
 use crate::library::{
     ColorLabel, Flag, FolderNode, ImagePage, ImageSummary, LibCacheInfo, LibFilter, LibSort,
@@ -120,6 +122,44 @@ pub async fn lib_list_images(
     let library = library.inner().clone();
     ipc_guard("lib_list_images", || {
         blocking(move || library.list_images(&folder_id, &filter, sort, offset, limit))
+    })
+    .await
+}
+
+/// Decodes the loupe previews of the neighbouring images into RAM (REQ-U02-16).
+///
+/// # Errors
+/// `E_INVALID_ARG` for more than three ids.
+#[tauri::command]
+pub async fn lib_prefetch(app: AppHandle, image_ids: Vec<String>) -> Result<(), IpcError> {
+    ipc_guard_with_request("lib_prefetch", &image_ids.clone(), || {
+        // Without the thumbnail service there is nothing to warm.
+        let run = app.try_state::<Prefetcher>().map(|p| p.claim());
+        blocking(
+            move || match (run, app.try_state::<Arc<ThumbnailService>>()) {
+                (Some(run), Some(service)) => {
+                    app.state::<Prefetcher>().run(run, &service, &image_ids)
+                }
+                _ => Ok(()),
+            },
+        )
+    })
+    .await
+}
+
+/// Info panel data; GPS and serials only with `include_location` (REQ-U02-17).
+///
+/// # Errors
+/// As for [`Library::image_metadata`].
+#[tauri::command]
+pub async fn lib_get_metadata(
+    library: State<'_, Library>,
+    image_id: String,
+    include_location: bool,
+) -> Result<ImageMetaView, IpcError> {
+    let library = library.inner().clone();
+    ipc_guard_with_request("lib_get_metadata", &image_id.clone(), || {
+        blocking(move || library.image_metadata(&image_id, include_location))
     })
     .await
 }

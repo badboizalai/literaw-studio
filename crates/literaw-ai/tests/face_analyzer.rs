@@ -641,9 +641,11 @@ fn debug_format_never_leaks_coordinates_and_cancel_returns_cancelled() {
         Err(FaceError::Cancelled)
     ));
 
-    let set = analyzer
+    let mut set = analyzer
         .analyze(&*scene, &FaceOptions::default(), &CancellationToken::new())
         .unwrap();
+    // Timings are printed on purpose; their random digits can contain "1876".
+    set.timings_ms = FaceTimings::default();
     let dbg = format!("{set:?}");
     assert!(dbg.contains("faces: 1"));
     assert!(!dbg.contains("bbox"));

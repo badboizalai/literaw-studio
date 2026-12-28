@@ -19,7 +19,7 @@ date:
 | AC-L01-08 | REQ-L01-13 | TC-UNIT-PRESET-026 | Đạt | `cargo test -p literaw-preset` (`tests/resolve.rs`) |
 | AC-L01-09 | REQ-L01-16, REQ-L01-26 | TC-INT-PRESET-003 | Đạt trên WSL. Lưu đủ lá theo nhóm, gồm mặc định theo loại nguồn và WB opt-in. Lọc dữ liệu ảnh, xuất hiện ngay trong thư viện, từ chối đường dẫn sai. Tiến trình con bị dừng giữa lúc ghi tệp tạm và thư viện không thấy preset dở dang. JSON xuất một preset, giữ ID LUT và không ghi đè tệp đích. | `cargo test -p literaw-app --test preset_save` |
 | AC-L01-10 | REQ-L01-17 | TC-INT-PRESET-004, TC-PERF-PRESET-001 | Đạt | `cargo test -p literaw-preset --test library`, `cargo test -p literaw-app --lib preset::library_commands`, `cargo bench -p literaw-preset --bench search` |
-| AC-L01-11 | REQ-L01-18, REQ-L01-19 | TC-PERF-PRESET-002, TC-INT-PRESET-005 | Chưa chạy | |
+| AC-L01-11 | REQ-L01-18, REQ-L01-19 | TC-PERF-PRESET-002, TC-INT-PRESET-005 | Một phần. TC-INT-PRESET-005 đạt trên WSL với hàm render giả: 20 lần rê chuột ở L3 đúng P(t), params/History/sidecar không đổi, preset sau hủy preset trước, rời chuột trả khung thật; thumbnail JPEG 256 px, cache trúng cả khi mở lại, nhường khung tương tác, thumbnail đóng gói hoặc ô giữ chỗ khi chưa mở ảnh. TC-PERF-PRESET-002 chưa đo trên Tier B: app chưa có bộ dựng ảnh thật và UI duyệt preset. | `cargo test -p literaw-app --test preset_preview`, `cargo test -p literaw-app --lib preset::thumb`, `e2e/perf/preset_hover.spec.ts` (chưa chạy) |
 | AC-L01-12 | REQ-L01-20, REQ-L01-22 | TC-INT-PRESET-006, TC-GOLD-PRESET-002 | Hai ca tích hợp đạt: kiểm SHA-256, từ chối Hald và tệp lỗi, nhập LUT một lần, ghi lại `look.lut_id`. Áp preset bỏ qua LUT thiếu qua `ApplyReport.skipped`. Golden CPU LUT 33³ đạt ΔE00 tối đa 0,000000 (ngưỡng 0,05). Chờ Imaging duyệt riêng. | `cargo test -p literaw-preset --test assets`, `cargo test -p literaw-app --test preset_apply`, `cargo test -p literaw-testkit --test preset_lut_golden -- --nocapture` |
 | AC-L01-13 | REQ-L01-21 | TC-INT-PRESET-007, TC-UNIT-PRESET-027 | Một phần. TC-INT-PRESET-007 đạt trên WSL: pack ký bằng khóa test là “đã xác minh”, pack không ký hoặc ký bằng khóa lạ cần xác nhận và chưa ghi gì; cài, thay thế, gỡ, phục hồi khi bị dừng giữa chừng; LUT lỗi thì hoàn tác cả lần cài; preset user giữ nguyên. TC-UNIT-PRESET-027: 25 pack độc bị từ chối, không để lại tệp. Fuzz `pack_parse` 61 giây (1 035 667 lượt) không lỗi; lượt 1 giờ chờ job nightly. | `cargo test -p literaw-preset --test pack`, `cargo test -p literaw-app --lib preset::pack_commands`, `.github/workflows/fuzz.yml` |
 | AC-L01-14 | REQ-L01-23, REQ-L01-27 | TC-E2E-PRESET-003, TC-UNIT-PRESET-028 | Một phần: TC-UNIT-PRESET-028 đạt (`pnpm i18n:check` 0 lỗi, `pnpm i18n:gen:check` xanh, `pnpm test` xanh); TC-E2E-PRESET-003 chờ T-L01-14 | `pnpm i18n:check`, `pnpm i18n:gen:check`, `pnpm test` |
@@ -30,8 +30,8 @@ date:
 |---|---|---|---|---|
 | P(t) 200 path | ≤ 0,5 ms | ≈ 0,027 ms (96 path = mọi lá preset của schema, 4 curve × 16 điểm) | Máy dev WSL2 (chưa đo Tier B) | Đạt trên máy dev |
 | Kéo Amount → frame | p95 ≤ 16/33/60 ms (A/B/C) | | | |
-| Hover → frame đầu | ≤ 150 ms p95 Tier B | | | |
-| Thumbnail 256 px | ≤ 150 ms/preset | | | |
+| Hover → frame đầu | ≤ 150 ms p95 Tier B | Chưa đo render. Riêng phần host (lệnh → bắt đầu khung): p95 ≈ 2,2 ms, bản debug | Máy dev WSL2 | Chưa kết luận |
+| Thumbnail 256 px | ≤ 150 ms/preset | Chưa đo node graph. Riêng phần host (thu nhỏ, JPEG, ghi cache): p95 ≈ 11 ms, bản debug | Máy dev WSL2 | Chưa kết luận |
 | Tìm 2 000 preset | ≤ 100 ms p95 | ≈ 0,010 ms (text), ≈ 0,042 ms (tag) | Máy dev WSL2 | Đạt trên máy dev |
 | Nạp thư viện 2 000 | ≤ 300 ms (nền) | ≈ 65,1 ms (quét song song luồng nền) | Máy dev WSL2 | Đạt trên máy dev |
 | Golden preset đủ chuỗi | ΔE00 mean ≤ 0,15 · p95 ≤ 0,5 · SSIM ≥ 0,995 | | | |
@@ -54,6 +54,8 @@ date:
 - Khóa công khai ký pack: chủ dự án cấp trước phát hành (`PACK_PUBKEYS` đang rỗng); tới lúc đó mọi pack hiện "không rõ nguồn".
 - Pack (T-L01-11): preset trùng id với preset ngoài pack được đổi id khi cài để không che preset của người dùng. Gỡ pack giữ LUT đã nhập vì ảnh đã chỉnh có thể còn dùng. `min_app_version` được đọc nhưng chưa có REQ nên chưa chặn.
 - REQ-L01-10 (cảnh báo khi lưu preset color/look không có P > 0 vào pack): hiện chỉ ghi log, vì contract `preset_export` trả `null`. Muốn hiện trên UI cần CHG hoặc T-L01-12 tự kiểm từ `preset_get`.
+- T-L01-10: app chưa có node graph để dựng ảnh (`open_image` chưa nối bộ giải mã và bộ dựng thật), nên trong app `preset_preview` trả `E_INVALID_STATE` và `literaw://preset-thumb` trả ô giữ chỗ. Khi nối, truyền các pass của node graph vào `PresetThumbs::new` (`main.rs`); hover dùng sẵn `ImageLoad::render`. Phép đo plan §6 (LUT 65³ + glow, Tier B) làm lúc đó.
+- Khóa cache thumbnail gồm bốn phần của REQ-L01-19, thêm danh tính ảnh (id, kích thước, thời điểm sửa tệp) và hash P(amount), để hai ảnh cùng params không dùng chung thumbnail và LUT mới nhập có hiệu lực.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___

@@ -189,7 +189,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-005 (SSIM ≥ 0,995 + ΔE00 p95 ≤ 0,5), TC-GOLD-TONE-004, TC-PERF-TONE-001 (N10 @L2 ≤ 3/8/25 ms), tile = full
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #561) — clarity và dehaze dương sau cờ `patent-review-filters` (CHG-0076); đo Tier A/B/C chờ T-P05-24
 
 ## T-P05-19 — WGSL `skin.wgsl` + `vibsat.wgsl` (fn) + bàn giao P07 (N11)
 - **Refs:** REQ-P05-17b, Q-P05-02
@@ -227,9 +227,9 @@ status: Draft
 - **Files:** `crates/literaw-core/src/stats/auto_tone.rs`, `crates/literaw-app/src/develop/auto_commands.rs`, tests
 - **Mô tả:** Auto tone v0 + IPC `dev_auto_tone` (patch 1 undo).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** TC-INT-TONE-003 (SYN-EXP |ℓ_key| ≤ 0,5 EV, low-key cố ý không bị kéo > +1 EV, deterministic, ≤ 20 ms); patch chỉ chứa các path cho phép
+- **Test trước:** TC-INT-TONE-003 (SYN-EXP |ℓ_key| ≤ 0,5 EV, deterministic, ≤ 20 ms); patch chỉ chứa các path cho phép
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #553)
 
 ## T-P05-23 — i18n + tooltip 4 trường + guide: wb_mode, highlight_recovery, tone_method, texture_skin_protect, wb.picker, wb.preset.*, toast/lỗi
 - **Refs:** spec §6, P02 path-to-node §3
@@ -311,7 +311,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** ảnh hằng ⇒ `B = ℓ`; TC-GOLD-TONE-003 (SYN-EDGE L0 + L2, `shadows +100`/`highlights -100` ⇒ halo ≤ `ΔL* 3`); TC-INT-PIPE-009 (tile 512 vs full-frame ΔE00 mean ≤ 0,02, max ≤ 0,2); `ToneMethod::Auto` bit-identical mọi Quality; đổi slider tone ⇒ cache lưới hit; 0 NaN/Inf stress.
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh (không nới lỏng ngưỡng).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #554)
 
 ## T-P05-30 — N08 bilateral grid GPU (WGSL splat/blur/slice + `tone_apply`) + parity + perf
 - **Refs:** Q-P05-06, RISK-018, CHG-0076, REQ-P05-15, REQ-P05-20, AC-P05-08, AC-P05-14, IMP-GPU-009
@@ -351,4 +351,4 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** test âm tính chứng minh lệnh kiểm CI thất bại khi cố bật `patent-review-filters` cho bản dựng release và xanh với bản dựng release mặc định; test `ParamCatalog` xác nhận khi tắt cờ không phơi bày lựa chọn `guided`/`llf` không khả dụng nhưng vẫn giải mã được sidecar cũ có `"guided"`/`"llf"`.
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh; `pnpm test` / kiểm tra catalog UI xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #555)

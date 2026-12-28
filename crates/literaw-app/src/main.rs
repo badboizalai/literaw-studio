@@ -9,6 +9,7 @@ use std::time::{Duration, SystemTime};
 use literaw_ai::registry::Policy;
 use literaw_app::commands::batch::BatchState;
 use literaw_app::commands::diagnostics::notify_crash_pending;
+use literaw_app::develop::auto_commands::AutoToneFrames;
 use literaw_app::develop::color_sample_commands::SampleFrames;
 use literaw_app::develop::wb_commands::WbFrames;
 use literaw_app::export::estimate::EstimateSamples;
@@ -16,9 +17,11 @@ use literaw_app::ipc::ai::{AiConfig, AiState};
 use literaw_app::ipc::jobs::JobRegistry;
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::Library;
+use literaw_app::library::prefetch::{Prefetcher, PreviewCache, preview_capacity};
 use literaw_app::library::thumb_source::{DecoderProcessConfig, ProcessThumbSource};
 use literaw_app::library::thumbs::{ThumbServiceConfig, ThumbnailService};
 use literaw_app::net::models::MODELS_HOST;
+use literaw_app::preset::thumb::PresetThumbs;
 use literaw_app::profiles::commands::ProfilesDir;
 use literaw_app::session::lens_db::LensDbHandle;
 use literaw_app::session::open::set_history_persist;
@@ -68,6 +71,9 @@ fn mount_library(
     let sink = Arc::new(app.handle().clone());
     let library = Library::open(cache_dir.join("index.db"), sink)?;
     mount_thumbnails(app, &library);
+    // shortcut: no node graph in the app yet, so every preset shows its placeholder; pass the
+    // graph's passes here when `open_image` gets its real renderer.
+    app.manage(PresetThumbs::new(cache_dir.join("preset-thumbs"), None));
     app.manage(library);
     app.manage(JobRegistry::new(app.handle().clone()));
     app.manage(BatchState::default());
@@ -79,9 +85,16 @@ fn mount_thumbnails(app: &tauri::App, library: &Library) {
     let config = ThumbServiceConfig::default();
     match DecoderProcessConfig::current_exe(config.workers) {
         Ok(decoder) => {
+            let budget =
+                compute_budget(&MachineInfo::detect(0, 0, false, GpuTier::C), 24.0, u8::MAX);
+            let source = PreviewCache::new(
+                Arc::new(ProcessThumbSource::new(decoder)),
+                preview_capacity(&budget),
+            );
+            app.manage(Prefetcher::default());
             app.manage(Arc::new(ThumbnailService::new(
                 library.index(),
-                Arc::new(ProcessThumbSource::new(decoder)),
+                Arc::new(source),
                 Arc::new(app.handle().clone()),
                 config,
             )));
@@ -154,9 +167,11 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingPaths::default())
         .manage(settings_store)
+        .manage(Arc::<literaw_app::ipc::storage::StorageState>::default())
         .manage(writer.clone())
         .manage(SampleFrames::default())
         .manage(WbFrames::default())
+        .manage(AutoToneFrames::default())
         .manage(EstimateSamples::default())
         .manage(ledger)
         .manage(cpu_pool.clone())

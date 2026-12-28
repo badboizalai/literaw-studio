@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - run: bash tools/ci/check-release-features.sh   # CHG-0076
+        shell: bash
       - run: pnpm tauri build --bundles nsis
       - uses: actions/upload-artifact@v7
         with:

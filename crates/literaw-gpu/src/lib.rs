@@ -2,6 +2,10 @@
 //!
 //! Skeleton crate (SPEC-F00 T-F00-02). Real API lands in later specs.
 
+// CHG-0076 (RISK-018): the filters behind this flag wait for Legal and must never ship.
+#[cfg(all(not(debug_assertions), feature = "patent-review-filters"))]
+compile_error!("`patent-review-filters` is for debug builds only (CHG-0076)");
+
 /// Name of this crate; used by the skeleton doc test.
 ///
 /// ```
@@ -21,8 +25,10 @@ pub mod nodes {
     pub mod detail;
     pub mod geometry;
     pub mod highlight;
+    pub mod local;
     pub mod mask;
     pub mod mask_refine;
     pub mod output;
+    pub mod presence;
     pub mod tone;
 }

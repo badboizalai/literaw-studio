@@ -11,15 +11,15 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-U08-01 | REQ-U08-01, -02 | TC-UNIT-BAT-001, TC-INT-BAT-001 | Đạt (lõi) | T-U08-01 và T-U08-02 đạt 7/7 với `PROPTEST_CASES=1024 cargo test -p literaw-app --test batch_groups --test batch_plan`. Kiểm tra phân nhóm, giữ nguyên byte chuẩn ngoài nhóm, patch rỗng, hoàn tác, trộn mask và bỏ riêng nhóm khi vượt 32 mask hoặc khác hướng. Lưu lựa chọn và hộp thoại thuộc T-U08-05/-06. |
+| AC-U08-01 | REQ-U08-01, -02 | TC-UNIT-BAT-001, TC-INT-BAT-001 | Đạt (lõi) | T-U08-01 và T-U08-02 đạt 7/7 với `PROPTEST_CASES=1024 cargo test -p literaw-app --test batch_groups --test batch_plan`. Kiểm tra phân nhóm, giữ nguyên byte chuẩn ngoài nhóm, patch rỗng, hoàn tác, trộn mask và bỏ riêng nhóm khi vượt 32 mask hoặc khác hướng. T-U08-05 kiểm tra lưu lựa chọn qua IPC. T-U08-06 kiểm tra nhóm mặc định, mở từ menu ngữ cảnh, nhớ lựa chọn trong phiên và báo số mặt nạ bị bỏ; xem `ui/tests/batch/library.test.ts`. |
 | AC-U08-02 | REQ-U08-03, -05 | TC-INT-BAT-002, TC-UNIT-BAT-002 | Đạt (lõi) | T-U08-03 đạt 2/2 với `cargo test -p literaw-app --test batch_apply`: 8 ảnh đổi với đúng 1 entry History cùng `batchId`, 2 ảnh bị bỏ qua (`readonly`, `newer_schema`), hash ảnh gốc không đổi, lỗi ghi ở ảnh đang mở được hoàn lại, báo cáo cắt ở 100 mục. Ảnh đang mở đã xếp yêu cầu render mới; chưa đo mốc ≤ 100 ms trong cửa sổ thật. |
 | AC-U08-03 | REQ-U08-04 | TC-PERF-BAT-001, TC-E2E-005 | Một phần | `cargo bench -p literaw-app --bench batch_sync` (WSL2, không phải Tier B): 5 lần × 200 sidecar, `ok=200` mỗi lần, p95 2,83 s. Còn thiếu đo trên Windows Tier B, job `batch.sync` (T-U08-05), cuộn lưới và TC-E2E-005. |
 | AC-U08-04 | REQ-U08-06 | TC-INT-BAT-003 | Đạt (lõi) | `cargo test -p literaw-app --test batch_undo -- --nocapture`: 2/2 đạt. 199/200 ảnh về byte tham số chuẩn trước lô; ảnh #7 giữ chỉnh sửa mới và báo `edited_after_batch`. Ảnh đang mở cập nhật History và yêu cầu render. Ảnh không đổi giữ nguyên; ảnh bị khóa hoàn tác được khi thử lại. |
 | AC-U08-05 | REQ-U08-07 | TC-INT-BAT-004 | Chưa chạy | |
 | AC-U08-06 | REQ-U08-08 | TC-INT-BAT-005, TC-E2E-BAT-001 | Chưa chạy | |
 | AC-U08-07 | REQ-U08-09, -10 | TC-PERF-BAT-002, TC-INT-BAT-006 | Chưa chạy | |
-| AC-U08-08 | REQ-U08-11 | TC-E2E-BAT-002 | Chưa chạy | |
-| AC-U08-09 | REQ-U08-12 | TC-UNIT-BAT-003, TC-E2E-BAT-003 | Chưa chạy (v1: chỉ vế cờ tắt) | |
+| AC-U08-08 | REQ-U08-11 | TC-E2E-BAT-002 | Đạt phần UI (jsdom) | `ui/tests/batch/library.test.ts`: Alt+bấm và Ctrl+phím mũi tên rồi Alt+Enter đổi ảnh chủ trong 20 ảnh đã chọn, giữ đủ lựa chọn và nhãn truy cập của ô. Còn kiểm NVDA và viền trong WebView2. |
+| AC-U08-09 | REQ-U08-12 | TC-UNIT-BAT-003, TC-E2E-BAT-003 | Đạt phần UI và bề mặt IPC (v1) | `ui/tests/batch/library.test.ts`: ẩn mục nhóm người, binding thiếu command nhóm người; chép/dán/đồng bộ và hoàn tác qua IPC giả lập. Còn kiểm tệp faces.db trong phiên bản chạy thật. |
 | AC-U08-10 | REQ-U08-13, -14 | TC-INT-BAT-007, TC-E2E-BAT-004, TC-E2E-016 | Hoãn v1.x | CHG-0065 |
 | AC-U08-11 | REQ-U08-15 | TC-INT-BAT-008 | Hoãn v1.x | CHG-0065 |
 | AC-U08-12 | REQ-U08-16 | TC-INT-BAT-009, TC-PERF-BAT-003 | Hoãn v1.x | CHG-0065 |
@@ -29,7 +29,7 @@ date:
 | AC-U08-16 | REQ-U08-20, -21 | TC-INT-BAT-011, TC-E2E-005 | Chưa chạy | |
 | AC-U08-17 | REQ-U08-22, -23 | TC-INT-BAT-012, TC-E2E-BAT-006 | Chưa chạy | |
 | AC-U08-18 | REQ-U08-24 | TC-PERF-BAT-005, TC-E2E-005 | Chưa chạy | |
-| AC-U08-19 | REQ-U08-26 | TC-E2E-BAT-007, TC-E2E-021, TC-UNIT-BAT-006 | Chưa chạy | |
+| AC-U08-19 | REQ-U08-26 | TC-E2E-BAT-007, TC-E2E-021, TC-UNIT-BAT-006 | Đạt phần UI của T-U08-06 | `ui/tests/batch/library.test.ts`: vi/en, nhóm có ToolKey, axe 0 lỗi serious/critical trong hộp thoại (jsdom), Ctrl+Shift+C/V/S và Ctrl+Z. ESLint phạm vi task và `pnpm i18n:check` không có lỗi. Còn NVDA, tương phản trong WebView2 và luồng hàng đợi của T-U08-14. |
 | AC-U08-20 | REQ-U08-27 | TC-INT-BAT-013, TC-E2E-018 | Một phần | T-U08-05: `cargo test -p literaw-app --test batch_ipc` đạt 1/1. Chép, dán, đồng bộ và hoàn tác qua Tauri mock; 0 khớp đường dẫn/tên ảnh Unicode trong log và sự kiện, 0 mã ảnh trong log. Gói chẩn đoán và TC-E2E-018 còn chờ. `gen-contracts` sinh lại hợp đồng IPC 0.30.0. |
 | AC-U08-21 | REQ-U08-28, -29, -31 | TC-UNIT-BAT-007, TC-INT-BAT-014 | Đạt trên dữ liệu tổng hợp | `cargo test -p literaw-app --test batch_match -- --nocapture` đạt 4/4. Kiểm đơn điệu EV, cắt hai đuôi và trọng số tâm. 20 biến thể RAW tổng hợp cho sai lệch cực đại Δmean L* = 0,0478 và ΔE00 = 0,3992. EV/temp/tint giống từng bit với 1 hoặc 8 luồng xử lý ảnh. BATCH-MATCH-20 và đối chiếu máy có/không GPU còn mở. |
 | AC-U08-22 | REQ-U08-30, -31 | TC-INT-BAT-015, TC-PERF-BAT-006, TC-E2E-BAT-008 | Một phần | TC-INT-BAT-015 kiểm tra ba lý do bỏ qua, sidecar giữ nguyên byte, tham chiếu cháy/đơn sắc bị từ chối, đúng một entry History cùng batchId cho ảnh đã áp và hoàn tác về tham số ban đầu. IPC/job thuộc T-U08-17. TC-PERF-BAT-006 đạt 7,772 s với 4 luồng ảnh trên WSL2 (dữ liệu tổng hợp). TC-E2E-BAT-008 và Windows Tier B còn mở. |

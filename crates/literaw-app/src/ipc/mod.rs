@@ -12,6 +12,7 @@ pub mod jobs;
 pub mod look;
 pub mod retouch_faces;
 pub mod settings;
+pub mod storage;
 pub mod version;
 
 use tauri_specta::{
@@ -20,6 +21,7 @@ use tauri_specta::{
 
 /// Single source of truth for the command list (used by the app and `gen-contracts`).
 #[must_use]
+#[allow(clippy::too_many_lines)] // one line per command
 pub fn commands() -> Commands<tauri::Wry> {
     let base = collect_commands![
         commands::app_ping,
@@ -50,6 +52,7 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::session::history_commands::dev_history_goto,
         crate::develop::color_sample_commands::dev_color_sample,
         crate::develop::color_sample_commands::hsl_tat_patch,
+        crate::develop::auto_commands::dev_auto_tone,
         crate::develop::wb_commands::dev_wb_info,
         crate::develop::wb_commands::dev_wb_pick,
         commands::dev_memory_stats,
@@ -72,6 +75,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::lib::lib_scan_folder,
         crate::commands::lib::lib_list_images,
         crate::commands::lib::lib_get_summary,
+        crate::commands::lib::lib_prefetch,
+        crate::commands::lib::lib_get_metadata,
         crate::commands::lib::lib_refresh,
         crate::commands::batch::batch_copy,
         crate::commands::batch::batch_paste,
@@ -88,6 +93,10 @@ pub fn commands() -> Commands<tauri::Wry> {
         settings::settings_set,
         settings::settings_reset,
         gpu::gpu_list_adapters,
+        storage::cache_stats,
+        storage::app_clear_cache,
+        crate::preset::preview::preset_preview,
+        crate::preset::preview::preset_preview_end,
         crate::preset::commands::preset_apply,
         crate::preset::commands::preset_set_amount,
         crate::preset::commands::preset_amount_state,

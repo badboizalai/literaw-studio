@@ -171,7 +171,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Test trước:** TC-UNIT-LIB-008 (định dạng vi/en, ẩn GPS), TC-PERF-LIB-005, TC-E2E-LIB-004
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #559)
 
 ## T-U02-15 — Ngoại tuyến, F5/focus, watcher (flag `library-watch`)
 - **Refs:** REQ-U02-22, REQ-U02-23, REQ-U02-24, AC-U02-18, AC-U02-19, FR-010
@@ -194,7 +194,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **DoD:**
   - [ ] DoD chung
   - [ ] Không làm chậm slider Develop (TC-PERF-PIPE-001 không suy giảm)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #562) — một phần: chưa gắn vào app, chờ renderer P11 (T-P11-15)
 
 ## T-U02-17 — So sánh 2–4 ảnh (flag `library-compare`) + soak + E2E tổng
 - **Refs:** REQ-U02-18, REQ-U02-28, AC-U02-15, AC-U02-23, FR-016, IMP-UI-022

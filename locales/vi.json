@@ -1789,10 +1789,106 @@
         "tooltip_short": "Phóng ảnh đang chọn ra khung xem lớn.",
         "tooltip_long": "Chuyển từ lưới ảnh sang xem lớn từng ảnh. Khi nào dùng: Khi cần kiểm tra độ nét, biểu cảm trước khi chọn. Giá trị thường dùng: Xem lớn rồi dùng phím mũi tên để duyệt. Lưu ý: Kiểm tra nét ở 100% trước khi loại ảnh.",
         "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "grid": {
+        "label": "Lưới ảnh",
+        "tooltip_short": "Quay lại lưới ảnh thu nhỏ.",
+        "tooltip_long": "Đóng khung xem lớn và trở về lưới. Khi nào dùng: Khi cần xem tổng thể hoặc chọn nhiều ảnh. Giá trị thường dùng: Phím Esc. Lưu ý: Ảnh đang xem vẫn được chọn trong lưới.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "info": {
+        "label": "Thông tin",
+        "tooltip_short": "Hiện thông số chụp của ảnh đang xem.",
+        "tooltip_long": "Mở bảng thông số máy ảnh, ống kính và phơi sáng. Khi nào dùng: Khi so thiết lập giữa các tấm. Giá trị thường dùng: Bật khi cần rồi tắt để ảnh rộng hơn. Lưu ý: Vị trí và số serial được ẩn sẵn.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "filmstrip": {
+        "label": "Dải ảnh",
+        "tooltip_short": "Chọn nhanh ảnh lân cận.",
+        "tooltip_long": "Hàng ảnh nhỏ dưới khung xem lớn, đánh dấu ảnh đang xem. Khi nào dùng: Khi muốn nhảy tới ảnh gần đó. Giá trị thường dùng: Bấm vào ảnh cần xem. Lưu ý: Dùng phím mũi tên để đi từng ảnh.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    },
+    "info": {
+      "show_location": {
+        "label": "Hiện vị trí",
+        "tooltip_short": "Hiện tọa độ GPS và số serial của ảnh.",
+        "tooltip_long": "Cho xem dữ liệu riêng tư ghi trong tệp: tọa độ GPS, số serial máy và ống kính. Khi nào dùng: Khi cần kiểm tra nơi chụp hoặc thiết bị. Giá trị thường dùng: Để tắt. Lưu ý: Tắt lại trước khi chia sẻ màn hình.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
       }
     }
   },
   "batch": {
+    "primary": {
+      "image": {
+        "label": "Ảnh chủ",
+        "tooltip_short": "Ảnh dùng làm nguồn đồng bộ.",
+        "tooltip_long": "Trong tập ảnh đã chọn, dùng Alt+bấm hoặc đưa con trỏ lưới đến ảnh rồi nhấn Alt+Enter để đổi ảnh chủ.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
+    "group": {
+      "tone": {
+        "label": "Tông sáng",
+        "tooltip_short": "Chép phơi sáng, tông, đường cong và độ hiện diện.",
+        "tooltip_long": "Chép phơi sáng, tông, đường cong và độ hiện diện.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "color": {
+        "label": "Màu",
+        "tooltip_short": "Chép profile màu, HSL, độ rực và phân tông màu.",
+        "tooltip_long": "Chép profile màu, HSL, độ rực và phân tông màu.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "look": {
+        "label": "Phong cách",
+        "tooltip_short": "Chép tham chiếu LUT và thiết lập giả lập phim, giữ LUT trên máy.",
+        "tooltip_long": "Chép tham chiếu LUT và thiết lập giả lập phim, giữ LUT trên máy.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "detail": {
+        "label": "Chi tiết",
+        "tooltip_short": "Chép độ sắc nét và mức khử nhiễu.",
+        "tooltip_long": "Chép độ sắc nét và mức khử nhiễu.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "effects": {
+        "label": "Hiệu ứng",
+        "tooltip_short": "Chép hạt phim, tối góc, quầng sáng và halation.",
+        "tooltip_long": "Chép hạt phim, tối góc, quầng sáng và halation.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "wb": {
+        "label": "Cân bằng trắng",
+        "tooltip_short": "Chép chế độ cân bằng trắng và thông số chỉnh tay.",
+        "tooltip_long": "Chép chế độ cân bằng trắng và thông số chỉnh tay. Mỗi ảnh tự tính lại chế độ Tự động hoặc Như khi chụp.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "optics": {
+        "label": "Quang học",
+        "tooltip_short": "Chép tùy chọn sửa méo, viền màu và tối góc.",
+        "tooltip_long": "Chép tùy chọn sửa méo, viền màu và tối góc. Mỗi ảnh giữ hồ sơ ống kính riêng.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "crop_aspect": {
+        "label": "Tỉ lệ cắt ảnh",
+        "tooltip_short": "Chép tỉ lệ khung để các ảnh có cùng tỉ lệ khi xuất.",
+        "tooltip_long": "Chép tỉ lệ khung để các ảnh có cùng tỉ lệ khi xuất.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "crop": {
+        "label": "Cắt và hình học",
+        "tooltip_short": "Chép khung cắt, xoay và phối cảnh.",
+        "tooltip_long": "Bao gồm tỷ lệ khung. Bỏ chọn để giữ bố cục riêng của mỗi ảnh. Ảnh khác hướng sẽ bỏ qua nhóm này.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "masks": {
+        "label": "Mặt nạ",
+        "tooltip_short": "Chép mặt nạ tương thích.",
+        "tooltip_long": "Bỏ qua mặt nạ cọ và mặt nạ gắn với khuôn mặt. Mặt nạ AI được tính lại trên ảnh đích.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
     "sync": {
       "settings": {
         "label": "Đồng bộ chỉnh sửa",
@@ -2013,6 +2109,37 @@
     }
   },
   "common": {
+    "batch": {
+      "primary_description": "{name}, ảnh chủ",
+      "dialog": {
+        "groups": "Nhóm thiết lập",
+        "targets": "{count, plural, other {Đồng bộ sang # ảnh}}",
+        "skipped_masks": "{count, plural, other {Đã chép thiết lập, bỏ qua # mặt nạ cọ hoặc mặt nạ gắn với khuôn mặt.}}",
+        "copied": "Đã chép thiết lập."
+      },
+      "report": {
+        "title": "Kết quả hàng loạt",
+        "ok": "{count, plural, other {Hoàn thành: # ảnh}}",
+        "skipped": "{count, plural, other {Bỏ qua: # mục}}",
+        "failed": "{count, plural, other {Lỗi: # ảnh}}",
+        "limited": "{count, plural, other {Giới hạn chỉnh sửa: # ảnh}}",
+        "details": "Chi tiết",
+        "undo": "Hoàn tác lô"
+      },
+      "reason": {
+        "readonly": "Tệp chỉ đọc",
+        "newer_schema": "Sidecar thuộc phiên bản mới hơn",
+        "locked": "Ảnh đang bị khóa",
+        "edited_after_batch": "Ảnh đã chỉnh tiếp sau lô",
+        "orientation_mismatch": "Hướng ảnh khác ảnh chủ",
+        "too_many_masks": "Vượt giới hạn mặt nạ",
+        "no_face": "Không có khuôn mặt phù hợp",
+        "ambiguous_face": "Có nhiều khuôn mặt",
+        "clipped": "Vùng sáng hoặc tối bị cắt",
+        "extreme": "Thông số vượt giới hạn",
+        "no_neutral": "Không tìm thấy vùng trung tính"
+      }
+    },
     "face": {
       "status": {
         "none": "Không tìm thấy khuôn mặt nào. Thử Ảnh nhóm hoặc dùng cọ.",
@@ -2053,6 +2180,7 @@
         "redo": "Làm lại",
         "copy_settings": "Chép thiết lập",
         "paste_settings": "Dán thiết lập",
+        "sync": "Đồng bộ chỉnh sửa",
         "reset_all": "Đặt lại tất cả"
       },
       "view": {
@@ -2945,6 +3073,7 @@
       }
     },
     "history": {
+      "paste_settings": "Dán thiết lập",
       "preset_apply": "Áp preset {preset_id} ({amount}%)",
       "preset_amount": "Mức độ preset {preset_id} ({amount}%)"
     },
@@ -3019,6 +3148,58 @@
       "region": "Lưới ảnh",
       "empty": "Chưa có ảnh. Bấm Mở thư mục để bắt đầu.",
       "error": "Lỗi hoặc không hỗ trợ"
+    },
+    "library_info": {
+      "region": "Thông tin ảnh",
+      "filename": "Tên tệp",
+      "file_size": "Dung lượng",
+      "captured_at": "Ngày chụp",
+      "make": "Hãng máy",
+      "model": "Máy ảnh",
+      "lens_make": "Hãng ống kính",
+      "lens_model": "Ống kính",
+      "focal_range": "Dải tiêu cự",
+      "iso": "ISO",
+      "shutter": "Tốc độ màn trập",
+      "aperture": "Khẩu độ",
+      "focal": "Tiêu cự",
+      "focal_35mm": "Tiêu cự quy đổi 35 mm",
+      "bias": "Bù sáng",
+      "metering": "Đo sáng",
+      "flash": "Đèn flash",
+      "wb_mode": "Cân bằng trắng",
+      "dimensions": "Kích thước",
+      "orientation": "Hướng ảnh",
+      "rating": "Số sao",
+      "label": "Nhãn màu",
+      "artist": "Tác giả",
+      "copyright": "Bản quyền",
+      "iptc_caption": "Chú thích",
+      "iptc_keywords": "Từ khóa",
+      "iptc_location": "Địa danh",
+      "fuji_dr": "Dải tương phản Fuji",
+      "fuji_film_sim": "Giả lập phim Fuji",
+      "gps": "Tọa độ GPS",
+      "body_serial": "Số serial máy",
+      "lens_serial": "Số serial ống kính"
+    },
+    "library_info_value": {
+      "metering_average": "Trung bình",
+      "metering_center": "Ưu tiên trung tâm",
+      "metering_spot": "Điểm",
+      "metering_multi_spot": "Đa điểm",
+      "metering_matrix": "Ma trận",
+      "metering_partial": "Một phần",
+      "metering_other": "Khác",
+      "flash_fired": "Có đánh đèn",
+      "flash_off": "Không đánh đèn",
+      "wb_auto": "Tự động",
+      "wb_manual": "Thủ công",
+      "label_red": "Đỏ",
+      "label_yellow": "Vàng",
+      "label_green": "Xanh lá",
+      "label_blue": "Xanh dương",
+      "label_purple": "Tím"
     }
   }
 }

@@ -31,7 +31,7 @@ pub(crate) struct Active {
 pub(super) struct Preset {
     loaded: LoadedPreset,
     hash: String,
-    digest: [u8; 32],
+    pub(super) digest: [u8; 32],
     missing_lut: bool,
 }
 
@@ -50,6 +50,20 @@ impl Preset {
             digest: *hash.as_bytes(),
             missing_lut,
         })
+    }
+
+    /// P(amount) over the params of `store`, which stays as it is. Skipped parts are not reported.
+    pub(super) fn params(
+        &self,
+        session: &EditSession,
+        store: &ParamStore,
+        selected: Option<&[PresetGroup]>,
+        amount: u8,
+    ) -> Result<DevelopParams, IpcError> {
+        let (mut active, _) = self.build(session, store.get(), selected)?;
+        let mut store = store.clone();
+        active.apply(&mut store, amount)?;
+        Ok(store.get().clone())
     }
 
     pub(super) fn build(

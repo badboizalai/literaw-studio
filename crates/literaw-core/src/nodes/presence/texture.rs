@@ -8,7 +8,7 @@ use crate::ops::pyramid::Plane;
 const MIN_SIGMA_PX: f64 = 0.5;
 const KERNEL_STD_DEVS: f64 = 3.0;
 
-pub(super) fn apply(
+pub(in crate::nodes) fn apply(
     ell: &mut Plane,
     long_edge_px: f64,
     gain: impl Fn(usize) -> f32 + Sync,
@@ -25,7 +25,7 @@ pub(super) fn apply(
 }
 
 #[allow(clippy::cast_possible_truncation)] // kernel radius is bounded by the u32 image edge
-pub(super) fn gaussian(src: &Plane, sigma: f64) -> Plane {
+pub(in crate::nodes) fn gaussian(src: &Plane, sigma: f64) -> Plane {
     let radius = (KERNEL_STD_DEVS * sigma).ceil() as i32;
     let mut kernel: Vec<_> = (-radius..=radius)
         .map(|offset| (-0.5 * (f64::from(offset) / sigma).powi(2)).exp())

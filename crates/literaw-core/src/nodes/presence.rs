@@ -5,7 +5,7 @@ mod clarity;
 #[cfg(feature = "patent-review-filters")]
 pub mod dehaze;
 mod node;
-mod texture;
+pub(super) mod texture;
 
 #[cfg(feature = "patent-review-filters")]
 pub use dehaze::{DehazeCache, DehazeCacheStats, DehazePrepared};

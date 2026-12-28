@@ -203,6 +203,13 @@ export const commands = {
 	 */
 	hslTatPatch: (sessionId: string, sample: ColorSample, channel: HslChannel, delta: number, options?: InvokeOptions) => typedError<ParamsJson, IpcError_Serialize>(__TAURI_INVOKE("hsl_tat_patch", { sessionId, sample, channel, delta }, options)),
 	/**
+	 * Proposes one merge patch for `dev_set_params`. White balance is opt-in.
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is closed, `E_INVALID_STATE` until an analysis frame exists,
+	 * or `E_UNKNOWN` if the computation worker fails.
+	 */
+	devAutoTone: (sessionId: string, includeWb: boolean | null, options?: InvokeOptions) => typedError<ParamsJson, IpcError_Serialize>(__TAURI_INVOKE("dev_auto_tone", { sessionId, includeWb }, options)),
+	/**
 	 * As-shot and auto white balance of the image as slider values.
 	 * 
 	 * # Errors
@@ -354,6 +361,20 @@ export const commands = {
 	 */
 	libGetSummary: (imageIds: string[], options?: InvokeOptions) => typedError<ImageSummary_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("lib_get_summary", { imageIds }, options)),
 	/**
+	 * Decodes the loupe previews of the neighbouring images into RAM (REQ-U02-16).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG` for more than three ids.
+	 */
+	libPrefetch: (imageIds: string[], options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("lib_prefetch", { imageIds }, options)),
+	/**
+	 * Info panel data; GPS and serials only with `include_location` (REQ-U02-17).
+	 * 
+	 * # Errors
+	 * As for [`Library::image_metadata`].
+	 */
+	libGetMetadata: (imageId: string, includeLocation: boolean, options?: InvokeOptions) => typedError<ImageMetaView_Serialize, IpcError_Serialize>(__TAURI_INVOKE("lib_get_metadata", { imageId, includeLocation }, options)),
+	/**
 	 * # Errors
 	 * As for [`Library::refresh`].
 	 */
@@ -462,6 +483,34 @@ export const commands = {
 	 * Returns `E_UNKNOWN` if enumeration panics or its worker is lost.
 	 */
 	gpuListAdapters: (options?: InvokeOptions) => typedError<GpuAdapter_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("gpu_list_adapters", undefined, options)),
+	/**
+	 * Size, limit and item count of each cache (REQ-U09-15).
+	 * 
+	 * # Errors
+	 * `E_UNKNOWN` if the library index fails.
+	 */
+	cacheStats: (options?: InvokeOptions) => typedError<CacheStat_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("cache_stats", undefined, options)),
+	/**
+	 * Clears one cache, or all of them, as a background job (REQ-U09-17).
+	 * 
+	 * # Errors
+	 * Failures arrive as `job://failed`.
+	 */
+	appClearCache: (kind: ClearKind, options?: InvokeOptions) => typedError<JobId, IpcError_Serialize>(__TAURI_INVOKE("app_clear_cache", { kind }, options)),
+	/**
+	 * Shows a preset on the open image without changing its params. The latest call wins.
+	 * 
+	 * # Errors
+	 * Invalid amount or preset, missing session or preset, or an image that is not decoded.
+	 */
+	presetPreview: (sessionId: string, presetId: string, amount: number, groups: PresetGroup[] | null, options?: InvokeOptions) => typedError<PresetPreviewResponse, IpcError_Serialize>(__TAURI_INVOKE("preset_preview", { sessionId, presetId, amount, groups }, options)),
+	/**
+	 * Ends the preview and shows the edited image again.
+	 * 
+	 * # Errors
+	 * Missing session.
+	 */
+	presetPreviewEnd: (sessionId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("preset_preview_end", { sessionId }, options)),
 	/**
 	 * Applies selected preset groups as one undoable edit.
 	 * # Errors
@@ -1014,6 +1063,8 @@ export type Bin = any;
 
 export type Bits = "8" | "16";
 
+export type CacheKind = "thumbs" | "ai" | "temp";
+
 export type CacheSettings = CacheSettings_Serialize | CacheSettings_Deserialize;
 
 export type CacheSettings_Deserialize = {
@@ -1026,12 +1077,37 @@ export type CacheSettings_Serialize = {
 	ai_max_mb: number,
 };
 
+export type CacheStat = CacheStat_Serialize | CacheStat_Deserialize;
+
+export type CacheStat_Deserialize = {
+	kind: CacheKind,
+	/**  MiB, rounded up (DEC-162). */
+	usedMb: number,
+	/**  `None` for the temp files. */
+	limitMb?: number | null,
+	items: number,
+	dir: string,
+};
+
+export type CacheStat_Serialize = {
+	kind: CacheKind,
+	/**  MiB, rounded up (DEC-162). */
+	usedMb: number,
+	/**  `None` for the temp files. */
+	limitMb: number | null,
+	items: number,
+	dir: string,
+};
+
 export type CanvasBg = "dark" | "gray18" | "light";
 
 export type Category = "general" | "portrait" | "wedding" | "graduation" | "travel" | "street" | "film" | "bw" | "food" | "product" | "night" | "traditional";
 
 /**  Origin of a develop parameter mutation (`dev://params-changed`). */
 export type ChangeSource = "ui" | "undo" | "redo" | "preset" | "auto" | "snapshot" | "reset";
+
+/**  `app_clear_cache.kind`. */
+export type ClearKind = "thumbs" | "ai" | "temp" | "all";
 
 export type ColorLabel = "red" | "yellow" | "green" | "blue" | "purple";
 
@@ -1450,6 +1526,20 @@ export type GetParamsResp = {
 	sourceKind: SourceKind,
 };
 
+export type GpsView = GpsView_Serialize | GpsView_Deserialize;
+
+export type GpsView_Deserialize = {
+	lat: number | null,
+	lon: number | null,
+	altM?: number | null,
+};
+
+export type GpsView_Serialize = {
+	lat: number | null,
+	lon: number | null,
+	altM: number | null,
+};
+
 /**  One row of the adapter list (`contracts/settings_types.rs`). */
 export type GpuAdapter = GpuAdapter_Serialize | GpuAdapter_Deserialize;
 
@@ -1575,6 +1665,102 @@ export type HistoryStepResult_Serialize = {
 export type HslChannel = "h" | "s" | "l";
 
 export type ImageKind = "raw" | "jpeg" | "tiff" | "png";
+
+/**
+ *  One image for the Info panel (`lib_get_metadata`). `gps` and the serials are `None` unless
+ *  the user asked for the location.
+ */
+export type ImageMetaView = ImageMetaView_Serialize | ImageMetaView_Deserialize;
+
+/**
+ *  One image for the Info panel (`lib_get_metadata`). `gps` and the serials are `None` unless
+ *  the user asked for the location.
+ */
+export type ImageMetaView_Deserialize = {
+	filename: string,
+	/**  `f64` is exact up to 2^53 (REQ-F04-06). */
+	sizeBytes?: number | null,
+	make?: string | null,
+	model?: string | null,
+	lensMake?: string | null,
+	lensModel?: string | null,
+	minFocalMm?: number | null,
+	maxFocalMm?: number | null,
+	iso?: number | null,
+	shutterNum?: number | null,
+	shutterDen?: number | null,
+	fNumber?: number | null,
+	focalMm?: number | null,
+	focal35mm?: number | null,
+	biasEv?: number | null,
+	metering?: string | null,
+	flashFired?: boolean | null,
+	wbMode?: string | null,
+	/**  Camera wall-clock time, `YYYY-MM-DDTHH:MM:SS`. */
+	capturedAt?: string | null,
+	tzOffset?: string | null,
+	/**  As displayed (after orientation). */
+	width?: number | null,
+	height?: number | null,
+	orientation?: number | null,
+	artist?: string | null,
+	copyright?: string | null,
+	iptcCaption?: string | null,
+	iptcKeywords: string[],
+	iptcLocation?: string | null,
+	rating: number,
+	label?: string | null,
+	fujiDr?: number | null,
+	fujiFilmSim?: string | null,
+	gps?: GpsView_Deserialize | null,
+	bodySerial?: string | null,
+	lensSerial?: string | null,
+};
+
+/**
+ *  One image for the Info panel (`lib_get_metadata`). `gps` and the serials are `None` unless
+ *  the user asked for the location.
+ */
+export type ImageMetaView_Serialize = {
+	filename: string,
+	/**  `f64` is exact up to 2^53 (REQ-F04-06). */
+	sizeBytes: number | null,
+	make: string | null,
+	model: string | null,
+	lensMake: string | null,
+	lensModel: string | null,
+	minFocalMm: number | null,
+	maxFocalMm: number | null,
+	iso: number | null,
+	shutterNum: number | null,
+	shutterDen: number | null,
+	fNumber: number | null,
+	focalMm: number | null,
+	focal35mm: number | null,
+	biasEv: number | null,
+	metering: string | null,
+	flashFired: boolean | null,
+	wbMode: string | null,
+	/**  Camera wall-clock time, `YYYY-MM-DDTHH:MM:SS`. */
+	capturedAt: string | null,
+	tzOffset: string | null,
+	/**  As displayed (after orientation). */
+	width: number | null,
+	height: number | null,
+	orientation: number | null,
+	artist: string | null,
+	copyright: string | null,
+	iptcCaption: string | null,
+	iptcKeywords: string[],
+	iptcLocation: string | null,
+	rating: number,
+	label: string | null,
+	fujiDr: number | null,
+	fujiFilmSim: string | null,
+	gps: GpsView_Serialize | null,
+	bodySerial: string | null,
+	lensSerial: string | null,
+};
 
 export type ImagePage = ImagePage_Serialize | ImagePage_Deserialize;
 
@@ -2306,6 +2492,11 @@ export type PresetNameText_Deserialize = {
 export type PresetNameText_Serialize = {
 	vi: string,
 	en?: string,
+};
+
+export type PresetPreviewResponse = {
+	/**  `gen` of the `dev://preview-frame` that shows the preset. */
+	gen: number,
 };
 
 export type PresetSaveResponse = {

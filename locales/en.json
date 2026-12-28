@@ -1789,10 +1789,106 @@
         "tooltip_short": "Shows the selected photo large.",
         "tooltip_long": "Switches from the grid to one large photo at a time. When to use: To check focus and expression before picking. Typical values: Open large view, then step with the arrow keys. Watch out: Check focus at 100% before rejecting a shot.",
         "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "grid": {
+        "label": "Grid",
+        "tooltip_short": "Go back to the thumbnail grid.",
+        "tooltip_long": "Closes the large view and returns to the grid. When to use: To get an overview or select several photos. Typical values: The Esc key. Note: The photo you were viewing stays selected.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "info": {
+        "label": "Info",
+        "tooltip_short": "Show the capture settings of this photo.",
+        "tooltip_long": "Opens the camera, lens and exposure details. When to use: To compare settings between shots. Typical values: Open when needed, close for a wider view. Note: Location and serial numbers start hidden.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "filmstrip": {
+        "label": "Filmstrip",
+        "tooltip_short": "Jump to a nearby photo.",
+        "tooltip_long": "A row of small photos below the large view that marks the current one. When to use: To jump to a photo close by. Typical values: Click the photo you want. Note: Use the arrow keys to step one by one.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    },
+    "info": {
+      "show_location": {
+        "label": "Show location",
+        "tooltip_short": "Show the GPS position and serial numbers.",
+        "tooltip_long": "Reveals private data stored in the file: GPS coordinates and the camera and lens serial numbers. When to use: To check where or with what a photo was taken. Typical values: Off. Note: Turn it off before sharing your screen.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
       }
     }
   },
   "batch": {
+    "primary": {
+      "image": {
+        "label": "Primary image",
+        "tooltip_short": "Image used as the sync source.",
+        "tooltip_long": "Alt-click a selected image, or move the grid cursor to it and press Alt+Enter to make it primary.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
+    "group": {
+      "tone": {
+        "label": "Tone",
+        "tooltip_short": "Copy exposure, tone, curves and presence.",
+        "tooltip_long": "Copy exposure, tone, curves and presence.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "color": {
+        "label": "Color",
+        "tooltip_short": "Copy the color profile, HSL, vibrance and color grading.",
+        "tooltip_long": "Copy the color profile, HSL, vibrance and color grading.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "look": {
+        "label": "Look",
+        "tooltip_short": "Copy the LUT reference and film simulation settings.",
+        "tooltip_long": "Copy the LUT reference and film simulation settings.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "detail": {
+        "label": "Detail",
+        "tooltip_short": "Copy sharpening and noise reduction.",
+        "tooltip_long": "Copy sharpening and noise reduction.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "effects": {
+        "label": "Effects",
+        "tooltip_short": "Copy grain, vignette, glow and halation.",
+        "tooltip_long": "Copy grain, vignette, glow and halation.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "wb": {
+        "label": "White balance",
+        "tooltip_short": "Copy the white balance mode and manual values.",
+        "tooltip_long": "Copy the white balance mode and manual values. Auto and As Shot are resolved for each target image.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "optics": {
+        "label": "Optics",
+        "tooltip_short": "Copy distortion, chromatic aberration and vignette options.",
+        "tooltip_long": "Copy distortion, chromatic aberration and vignette options. Each target keeps its own lens profile.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "crop_aspect": {
+        "label": "Crop aspect ratio",
+        "tooltip_short": "Copy the aspect ratio for consistent framing on export.",
+        "tooltip_long": "Copy the aspect ratio for consistent framing on export.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "crop": {
+        "label": "Crop and geometry",
+        "tooltip_short": "Copy crop, rotation and perspective.",
+        "tooltip_long": "Includes the aspect ratio. Clear to keep each photo’s composition. Targets with a different orientation skip this group.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "masks": {
+        "label": "Masks",
+        "tooltip_short": "Copy compatible masks.",
+        "tooltip_long": "Brush masks and face-linked masks are skipped. AI masks are recalculated on each target.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
     "sync": {
       "settings": {
         "label": "Sync settings",
@@ -2013,6 +2109,37 @@
     }
   },
   "common": {
+    "batch": {
+      "primary_description": "{name}, primary image",
+      "dialog": {
+        "groups": "Settings groups",
+        "targets": "{count, plural, one {Sync to # image} other {Sync to # images}}",
+        "skipped_masks": "{count, plural, one {Settings copied. Skipped # brush or face-linked mask.} other {Settings copied. Skipped # brush or face-linked masks.}}",
+        "copied": "Settings copied."
+      },
+      "report": {
+        "title": "Batch results",
+        "ok": "{count, plural, one {Completed: # image} other {Completed: # images}}",
+        "skipped": "{count, plural, one {Skipped: # item} other {Skipped: # items}}",
+        "failed": "{count, plural, one {Failed: # image} other {Failed: # images}}",
+        "limited": "{count, plural, one {Edits limited: # image} other {Edits limited: # images}}",
+        "details": "Details",
+        "undo": "Undo batch"
+      },
+      "reason": {
+        "readonly": "Read-only file",
+        "newer_schema": "Newer sidecar schema",
+        "locked": "Image is locked",
+        "edited_after_batch": "Image edited after the batch",
+        "orientation_mismatch": "Orientation differs from the primary image",
+        "too_many_masks": "Mask limit exceeded",
+        "no_face": "No eligible face",
+        "ambiguous_face": "Multiple faces",
+        "clipped": "Clipped highlights or shadows",
+        "extreme": "Settings exceed the allowed range",
+        "no_neutral": "No neutral area found"
+      }
+    },
     "face": {
       "status": {
         "none": "No face found. Try Group photo or use a brush.",
@@ -2053,6 +2180,7 @@
         "redo": "Redo",
         "copy_settings": "Copy settings",
         "paste_settings": "Paste settings",
+        "sync": "Sync settings",
         "reset_all": "Reset all"
       },
       "view": {
@@ -2945,6 +3073,7 @@
       }
     },
     "history": {
+      "paste_settings": "Paste settings",
       "preset_apply": "Apply preset {preset_id} ({amount}%)",
       "preset_amount": "Preset amount {preset_id} ({amount}%)"
     },
@@ -3019,6 +3148,58 @@
       "region": "Photo grid",
       "empty": "No photos yet. Press Open folder to start.",
       "error": "Error or unsupported"
+    },
+    "library_info": {
+      "region": "Image information",
+      "filename": "File name",
+      "file_size": "File size",
+      "captured_at": "Captured",
+      "make": "Camera make",
+      "model": "Camera model",
+      "lens_make": "Lens make",
+      "lens_model": "Lens",
+      "focal_range": "Focal range",
+      "iso": "ISO",
+      "shutter": "Shutter speed",
+      "aperture": "Aperture",
+      "focal": "Focal length",
+      "focal_35mm": "35 mm equivalent",
+      "bias": "Exposure bias",
+      "metering": "Metering",
+      "flash": "Flash",
+      "wb_mode": "White balance",
+      "dimensions": "Dimensions",
+      "orientation": "Orientation",
+      "rating": "Rating",
+      "label": "Colour label",
+      "artist": "Artist",
+      "copyright": "Copyright",
+      "iptc_caption": "Caption",
+      "iptc_keywords": "Keywords",
+      "iptc_location": "Place",
+      "fuji_dr": "Fuji dynamic range",
+      "fuji_film_sim": "Fuji film simulation",
+      "gps": "GPS coordinates",
+      "body_serial": "Body serial",
+      "lens_serial": "Lens serial"
+    },
+    "library_info_value": {
+      "metering_average": "Average",
+      "metering_center": "Center weighted",
+      "metering_spot": "Spot",
+      "metering_multi_spot": "Multi-spot",
+      "metering_matrix": "Matrix",
+      "metering_partial": "Partial",
+      "metering_other": "Other",
+      "flash_fired": "Fired",
+      "flash_off": "Did not fire",
+      "wb_auto": "Auto",
+      "wb_manual": "Manual",
+      "label_red": "Red",
+      "label_yellow": "Yellow",
+      "label_green": "Green",
+      "label_blue": "Blue",
+      "label_purple": "Purple"
     }
   }
 }
