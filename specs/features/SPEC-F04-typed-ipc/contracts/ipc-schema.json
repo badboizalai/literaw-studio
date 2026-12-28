@@ -167,6 +167,14 @@
     {
       "args": [
         "sessionId",
+        "includeWb"
+      ],
+      "name": "dev_auto_tone",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
         "x",
         "y",
         "radius"

@@ -114,12 +114,12 @@ flowchart LR
 - **Refs:** REQ-M01-14, AC-M01-11, IMP-MSK-005
 - **Depends:** T-M01-08, T-P05-16, T-P02-10
 - **Files (phạm vi được sửa):** `crates/literaw-core/src/nodes/local.rs`, `crates/literaw-core/src/nodes/mod.rs` (khai báo), `crates/literaw-gpu/shaders/local/n14_local.wgsl`, `crates/literaw-gpu/src/nodes/local.rs`, `crates/literaw-core/tests/n14_local.rs`
-- **Mô tả:** `I ← I + α(F(I) − I)` tuần tự; ánh xạ tham số → hàm thuần P05/P07/P09 (Q9; dehaze dùng airlight toàn cục 1/8 — DEC-045); `interactive` chỉ áp đủ điều chỉnh nặng cho 4 mask đầu (REQ-M01-14); halo N14 = max halo kernel + feather tại chỗ; neutral = identity.
+- **Mô tả:** `I ← I + α(F(I) − I)` tuần tự; ánh xạ tham số → hàm thuần P05/P07/P09 (Q9; dehaze dùng airlight toàn cục 1/8 — DEC-045); `interactive` chỉ áp đủ điều chỉnh nặng cho 4 mask đầu (REQ-M01-14); halo N14 = tổng bán kính dọc đường phụ thuộc dài nhất, làm tròn 16 px sau khi cộng (CHG-0081); WGSL chạy chuỗi mask chỉ có điều chỉnh từng pixel, chuỗi có điều chỉnh nặng dùng CPU tham chiếu tới khi đo ở T-M01-15; neutral = identity.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-MASK-011 (adjust trung tính và α ≡ 0 → bit-identical), TC-GOLD-MASK-006
+- **Test trước:** TC-UNIT-MASK-011 (adjust trung tính và α ≡ 0 → bit-identical), TC-GOLD-MASK-006, TC-GOLD-MASK-007 (halo cộng dồn, CHG-0081)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] golden do Imaging Lead duyệt · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [ ] golden do Imaging Lead duyệt (G1/G2, T-M01-15) · [x] RTM + verification
+- **Trạng thái:** Done (PR #542)
 
 ## T-M01-10 — IPC `mask_*` + nét streaming + History + autosave
 - **Refs:** REQ-M01-15, REQ-M01-16, REQ-M01-18, AC-M01-12, AC-M01-13, contracts/ipc-mask.md

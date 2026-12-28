@@ -40,7 +40,7 @@ flowchart LR
 - **DoD:**
   - [ ] Code + test xanh; bench dò trong budget CPU §5
   - [ ] Báo cáo spike trong verification.md
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #550)
 
 ## T-R02-03 — Kind + freckle field
 - **Refs:** REQ-R02-04, REQ-R02-05, AC-R02-02, contracts/blemish-rules.md §3–4
