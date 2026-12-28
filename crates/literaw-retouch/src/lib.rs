@@ -3,6 +3,7 @@
 //! Skeleton crate (SPEC-F00 T-F00-02). Real API lands in later specs.
 #![forbid(unsafe_code)]
 
+pub mod blemish;
 pub mod skin;
 pub mod tone;
 

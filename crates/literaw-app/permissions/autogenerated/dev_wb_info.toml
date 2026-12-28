@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dev-wb-info"
+description = "Enables the dev_wb_info command without any pre-configured scope."
+commands.allow = ["dev_wb_info"]
+
+[[permission]]
+identifier = "deny-dev-wb-info"
+description = "Denies the dev_wb_info command without any pre-configured scope."
+commands.deny = ["dev_wb_info"]

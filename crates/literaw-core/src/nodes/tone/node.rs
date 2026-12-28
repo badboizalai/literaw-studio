@@ -1,20 +1,25 @@
 //! SPEC-P05 T-P05-11 — N08 `ToneNode` (`NodeExec` CPU): guided toàn ảnh + áp theo tile + LLF +
 //! bỏ qua khi trung tính + cache lưới hệ số (REQ-P05-12..14, -21).
+//! CHG-0076: guided/LLF chỉ có khi bật `patent-review-filters`.
 
 use std::sync::Arc;
 
 use rayon::prelude::*;
 use tokio_util::sync::CancellationToken;
 
+#[cfg(feature = "patent-review-filters")]
 use super::guided::{
     GuidedCoefCache, GuidedCoefGrid, apply_guided_tile, build_tone_coef_grid, coef_grid_key,
     extract_log_lum_plane, guided_radius_px, subsample_factor,
 };
+#[cfg(feature = "patent-review-filters")]
 use super::llf::{self, LLF_CONSTS_V1};
 use super::{
     TONE_CONSTS_V1, ToneConsts, ToneMethodResolved, ToneResolved, apply_gain, log_lum, tone_gain,
 };
-use crate::graph::cache::{CacheEntry, CachePayload, Roi};
+#[cfg(feature = "patent-review-filters")]
+use crate::graph::cache::Roi;
+use crate::graph::cache::{CacheEntry, CachePayload};
 use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
 use crate::graph::registry::NodeId;
 use crate::params::DevelopParams;
@@ -22,6 +27,7 @@ use crate::params::DevelopParams;
 /// N08 CPU executor — giữ hằng số tone và cache lưới hệ số fast-guided.
 pub struct ToneNode {
     consts: ToneConsts,
+    #[cfg(feature = "patent-review-filters")]
     coef_cache: Arc<GuidedCoefCache>,
 }
 
@@ -36,20 +42,24 @@ impl ToneNode {
     pub fn new() -> Self {
         Self {
             consts: TONE_CONSTS_V1,
+            #[cfg(feature = "patent-review-filters")]
             coef_cache: Arc::new(GuidedCoefCache::default()),
         }
     }
 
+    #[cfg(feature = "patent-review-filters")]
     #[must_use]
     pub fn with_consts(consts: ToneConsts, coef_cache: Arc<GuidedCoefCache>) -> Self {
         Self { consts, coef_cache }
     }
 
+    #[cfg(feature = "patent-review-filters")]
     #[must_use]
     pub fn coef_cache(&self) -> &Arc<GuidedCoefCache> {
         &self.coef_cache
     }
 
+    #[cfg(feature = "patent-review-filters")]
     /// Dựng hoặc tái sử dụng lưới hệ số toàn ảnh (tối ưu exposure-shift theo `base_input_key`).
     ///
     /// Trả `(grid, delta_ev)` với `delta_ev = current_ev − built_at_ev` để truyền trực tiếp vào
@@ -81,6 +91,7 @@ impl ToneNode {
         })
     }
 
+    #[cfg(feature = "patent-review-filters")]
     /// Áp N08 guided lên một tile bằng lưới hệ số toàn ảnh đã chuẩn bị sẵn.
     ///
     /// # Errors
@@ -106,6 +117,7 @@ impl ToneNode {
         )
     }
 
+    /// Lớp nền = `ℓ` (không lọc không gian); với `H = S = 0` đúng bằng phép điểm.
     fn run_pointwise_only(
         &self,
         src: &[f32],
@@ -124,7 +136,7 @@ impl ToneNode {
                 for (dst, px) in dst_row.chunks_exact_mut(3).zip(src_row.chunks_exact(3)) {
                     let rgb = [px[0], px[1], px[2]].map(|v| if v.is_finite() { v } else { 0.0 });
                     let l = log_lum(rgb);
-                    let l3 = tone.pointwise(l, &self.consts);
+                    let l3 = tone.map_log_lum(l, l, &self.consts);
                     let g = tone_gain(l, l3, &self.consts);
                     dst.copy_from_slice(&apply_gain(rgb, g));
                 }
@@ -133,6 +145,7 @@ impl ToneNode {
         Ok(out)
     }
 
+    #[cfg(feature = "patent-review-filters")]
     fn run_llf_frame(
         &self,
         src: &[f32],
@@ -223,6 +236,16 @@ impl NodeExec for ToneNode {
             self.run_pointwise_only(src, w, &tone, input.cancel)?
         } else {
             match tone.method {
+                // shortcut: tone toàn cục (B = ℓ), không tách chi tiết cục bộ; T-P05-29 thay
+                // bằng bilateral grid.
+                ToneMethodResolved::BilateralGrid => {
+                    self.run_pointwise_only(src, w, &tone, input.cancel)?
+                }
+                #[cfg(not(feature = "patent-review-filters"))]
+                ToneMethodResolved::Guided | ToneMethodResolved::Llf => {
+                    self.run_pointwise_only(src, w, &tone, input.cancel)?
+                }
+                #[cfg(feature = "patent-review-filters")]
                 ToneMethodResolved::Guided => {
                     let input_hash = *blake3::hash(bytemuck::cast_slice(src)).as_bytes();
                     #[allow(clippy::cast_possible_truncation)]
@@ -257,6 +280,7 @@ impl NodeExec for ToneNode {
                         Some(input.cancel),
                     )?
                 }
+                #[cfg(feature = "patent-review-filters")]
                 ToneMethodResolved::Llf => self.run_llf_frame(src, w, h, &tone, input.cancel)?,
             }
         };
@@ -275,9 +299,12 @@ impl NodeExec for ToneNode {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::graph::cache::Roi;
     use crate::nodes::demosaic::Quality;
+    #[cfg(feature = "patent-review-filters")]
     use crate::params::ToneMethod;
 
+    #[cfg(feature = "patent-review-filters")]
     #[test]
     fn tone_node_llf_and_pointwise_fast_path() {
         let (w, h) = (32u32, 32u32);
@@ -353,6 +380,10 @@ mod tests {
         p.tone.highlights = -60;
         p.tone.shadows = 70;
         p.tone.contrast = 15;
+        #[cfg(feature = "patent-review-filters")]
+        {
+            p.tone.method = ToneMethod::Guided;
+        }
 
         let run = |threads| {
             rayon::ThreadPoolBuilder::new()

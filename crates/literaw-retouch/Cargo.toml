@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+blake3 = "1"
 literaw-ai = { workspace = true }
 literaw-gpu = { workspace = true }
 literaw-color = { workspace = true }

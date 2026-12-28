@@ -28,7 +28,7 @@ flowchart LR
 - **DoD:**
   - [ ] Code + test xanh; `cargo run -p gen-contracts && git diff --exit-code` sạch
   - [ ] fmt, clippy -D warnings
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #538)
 
 ## T-R02-02 — Bộ dò heuristic (CPU): miền Ω, LoG đa thang L/a*, lọc, gộp + spike nhãn sớm
 - **Refs:** REQ-R02-01, REQ-R02-02, REQ-R02-03, AC-R02-01, contracts/blemish-rules.md §1–2, Q1

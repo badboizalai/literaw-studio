@@ -30,6 +30,8 @@ fn main() {
         "dev_history_goto",
         "dev_color_sample",
         "hsl_tat_patch",
+        "dev_wb_info",
+        "dev_wb_pick",
         "dev_memory_stats",
         "dev_param_catalog",
         "ai_models_list",
