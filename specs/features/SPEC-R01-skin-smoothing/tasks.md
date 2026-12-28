@@ -62,7 +62,7 @@ flowchart LR
   - [ ] Code + test xanh; ≤ 20 ms CPU mỗi mặt
   - [ ] fmt, clippy -D warnings
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #548)
 
 ## T-R01-04 — Chế độ A (High-pass) + Giữ kết cấu (CPU)
 - **Refs:** REQ-R01-01, REQ-R01-03, REQ-R01-04, AC-R01-01, AC-R01-03, AC-R01-04, IMP-RET-001

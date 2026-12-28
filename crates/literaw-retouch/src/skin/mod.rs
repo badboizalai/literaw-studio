@@ -3,6 +3,7 @@
 pub mod bands;
 mod defaults;
 pub mod gauss;
+pub mod metrics;
 mod params;
 pub mod stats;
 
