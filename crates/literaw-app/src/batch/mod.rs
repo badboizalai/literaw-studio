@@ -4,6 +4,7 @@
 mod apply;
 pub mod groups;
 mod masks;
+mod match_ref;
 mod plan;
 
 use serde::{Deserialize, Serialize};
@@ -11,6 +12,7 @@ use serde::{Deserialize, Serialize};
 pub(crate) use apply::sidecar_code;
 pub use apply::{BatchHistory, BatchTarget, apply_sync};
 pub use groups::{CopyGroup, copy_group_of};
+pub use match_ref::{MatchProxy, MatchProxyError, MatchValues, ReferenceStats, match_plan};
 pub use plan::{PlanError, SyncTarget, plan_sync};
 
 pub type ImageId = String; // "i" + 32 hex (`literaw_io::library::image_id`, DEC-044)
