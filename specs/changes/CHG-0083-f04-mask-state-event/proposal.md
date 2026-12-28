@@ -2,7 +2,7 @@
 id: CHG-0083
 title: "SPEC-F04 — Đăng ký sự kiện dev://mask-state"
 spec: SPEC-F04
-status: Draft
+status: Approved
 owner: Tech Lead
 ---
 # CHG-0083 — Đăng ký sự kiện `dev://mask-state`
@@ -33,3 +33,10 @@ Sau khi duyệt, khai báo sự kiện bằng `tauri_specta::Event` với tên t
 - Tên, kiểu, giá trị enum và giới hạn 4 KB khớp hợp đồng M01. Hợp đồng sinh tự động có sự kiện mới và chạy lại bộ sinh cho kết quả giống hệt.
 - TC-INT-MASK-005 kiểm tra cảnh báo ở 1,6 MiB, từ chối nét mới ở 2,1 MiB với `stroke_budget` và cập nhật ngân sách sau khi gộp hoặc hoàn tác. Các giới hạn hiện hành theo REQ-M01-18.
 - Tech Lead duyệt đăng ký sự kiện trước khi T-M01-10 triển khai IPC và chạy TC-INT-MASK-001, TC-INT-MASK-004, TC-INT-MASK-005.
+
+## Phê duyệt
+
+Tech Lead (chủ dự án ủy quyền), 2026-12-28.
+
+- Duyệt như đề xuất. Payload khớp hợp đồng M01 §2, thay đổi chỉ cộng thêm, không đổi sự kiện hiện có.
+- `apiVersion` = bản trên `main` lúc merge cộng một minor.
