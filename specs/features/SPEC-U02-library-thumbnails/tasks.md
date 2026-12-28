@@ -206,7 +206,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **DoD:**
   - [ ] DoD chung
   - [ ] Kết quả soak ghi verification §2
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #574) — E2E Playwright và soak đã viết nhưng chưa chạy
 
 ## T-U02-18 — Review cuối + điền verification
 - **Refs:** AC-U02-01, AC-U02-24
