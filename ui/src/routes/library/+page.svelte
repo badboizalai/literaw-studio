@@ -1,6 +1,6 @@
 <!-- Library module page, mounted by AppShell (this is a plain Vite app, not SvelteKit). -->
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, type Snippet } from "svelte";
   import { help } from "../../lib/help/help.action";
   import { t } from "../../lib/i18n";
   import { commands, events, type ImageSummary_Serialize, type LibSort } from "../../lib/ipc/bindings";
@@ -13,7 +13,7 @@
   import { showIpcError } from "../../lib/shell/hosts/showIpcError";
   import { DEFAULT_SHORTCUTS, type ShortcutAction } from "../../lib/shell/registry/shortcuts";
 
-  let { register }: { register: (action: ShortcutAction) => void } = $props();
+  let { register, autosyncControl }: { register: (action: ShortcutAction) => void; autosyncControl?: Snippet } = $props();
 
   const PAGE = 500; // lib_list_images limit
   const SORT: LibSort = { by: "name", desc: false };
@@ -53,6 +53,10 @@
 
   export function batchEnabled(action: string) { return batch?.enabled(action) ?? false; }
   export function runBatch(action: string) { void batch?.run(action); }
+  export function autoSyncSelection() {
+    const { primary, ids } = selection;
+    return { folder: folderId, primary, targets: [...ids].filter((id) => id !== primary) };
+  }
   export function undoBatch() { return batch?.undo() ?? false; }
 
   const fail = (e: unknown) => {
@@ -146,6 +150,7 @@
     </button>
     <BatchControls bind:this={batch} {selection} {fail}
       nameOf={(id) => items.find((item) => item?.imageId === id)?.filename} />
+    {@render autosyncControl?.()}
     <input type="range" min="96" max="512" step="16" bind:value={cellSize} data-help-key="library.grid.size" use:help={"library.grid.size"} aria-label={t("library.grid.size.label")} />
   </div>
   <div class="body">

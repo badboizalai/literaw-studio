@@ -1875,6 +1875,14 @@
     }
   },
   "batch": {
+    "autosync": {
+      "toggle": {
+        "label": "Auto Sync",
+        "tooltip_short": "Apply edits from the primary image to the selection. Shortcut: Ctrl+Alt+Shift+S.",
+        "tooltip_long": "Turn on for multiple images that need matching adjustments. Auto Sync applies changes in the last copied groups after 300 ms. Crops, masks and local edits stay with each image. The switch turns off when you change folders or select fewer than two images.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
     "primary": {
       "image": {
         "label": "Primary image",
@@ -2166,6 +2174,7 @@
   },
   "common": {
     "batch": {
+      "autosync_targets": "{count, plural, one {Auto Sync: # image} other {Auto Sync: # images}}",
       "primary_description": "{name}, primary image",
       "dialog": {
         "groups": "Settings groups",

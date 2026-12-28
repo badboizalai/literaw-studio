@@ -4,6 +4,10 @@ export type MessageKey =
   | "batch.apply.preset_all.label"
   | "batch.apply.preset_all.tooltip_long"
   | "batch.apply.preset_all.tooltip_short"
+  | "batch.autosync.toggle.guide_anchor"
+  | "batch.autosync.toggle.label"
+  | "batch.autosync.toggle.tooltip_long"
+  | "batch.autosync.toggle.tooltip_short"
   | "batch.copy.paste.guide_anchor"
   | "batch.copy.paste.label"
   | "batch.copy.paste.tooltip_long"
@@ -66,6 +70,7 @@ export type MessageKey =
   | "batch.sync.settings.tooltip_short"
   | "common.app.name"
   | "common.app.tagline"
+  | "common.batch.autosync_targets"
   | "common.batch.dialog.copied"
   | "common.batch.dialog.groups"
   | "common.batch.dialog.skipped_masks"
@@ -2128,6 +2133,7 @@ export type MessageKey =
 
 export type ToolKey =
   | "batch.apply.preset_all"
+  | "batch.autosync.toggle"
   | "batch.copy.paste"
   | "batch.group.color"
   | "batch.group.crop"

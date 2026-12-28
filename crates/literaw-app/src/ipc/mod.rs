@@ -82,6 +82,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::batch::batch_paste,
         crate::commands::batch::batch_sync,
         crate::commands::batch::batch_undo,
+        crate::commands::batch::batch_auto_sync_set,
+        crate::commands::batch::batch_auto_sync_get,
         crate::commands::lib::lib_undo,
         crate::commands::lib::lib_redo,
         crate::commands::lib::lib_set_rating,

@@ -289,6 +289,7 @@ impl JobMap {
         let mut queued_pos = 0_u32;
         let jobs = ordered
             .into_iter()
+            .filter(|(_, entry)| entry.kind != JobKind::BatchAutosync)
             .map(|(id, entry)| {
                 let position = if entry.state == JobState::Queued {
                     let pos = queued_pos;

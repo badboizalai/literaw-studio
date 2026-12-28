@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Component } from "svelte";
+  import type { Component, Snippet } from "svelte";
   import { help } from "../help/help.action";
   import { tTool } from "../i18n";
   import type { ModuleId, PanelRegistry, Region, UiLevel } from "./registry/panels";
@@ -19,6 +19,7 @@
     module = "library",
     level = "basic",
     panelProps,
+    bottom,
   }: {
     side: Region;
     label: string;
@@ -30,6 +31,7 @@
     module?: ModuleId;
     level?: UiLevel;
     panelProps?: Record<string, unknown>;
+    bottom?: Snippet;
   } = $props();
 
   const visible = $derived(registry?.visible(module, level, side) ?? []);
@@ -95,6 +97,7 @@
         {/await}
       </div>
     {/each}
+    {@render bottom?.()}
   </div>
   {#if !collapsed}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (A movable separator is focusable and supports arrow keys.) -->
