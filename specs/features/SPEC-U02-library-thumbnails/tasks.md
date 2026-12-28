@@ -171,7 +171,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Test trước:** TC-UNIT-LIB-008 (định dạng vi/en, ẩn GPS), TC-PERF-LIB-005, TC-E2E-LIB-004
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #559)
 
 ## T-U02-15 — Ngoại tuyến, F5/focus, watcher (flag `library-watch`)
 - **Refs:** REQ-U02-22, REQ-U02-23, REQ-U02-24, AC-U02-18, AC-U02-19, FR-010
