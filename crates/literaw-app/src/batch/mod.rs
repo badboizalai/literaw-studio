@@ -2,6 +2,7 @@
 //! (CHG-0065); job queue types live in `crate::ipc::jobs`.
 
 mod apply;
+pub(crate) mod autosync;
 pub mod groups;
 mod masks;
 mod match_ref;
@@ -131,7 +132,7 @@ pub struct SyncReport {
     pub ms: u32,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, specta::Type)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct AutoSyncState {
     pub enabled: bool,

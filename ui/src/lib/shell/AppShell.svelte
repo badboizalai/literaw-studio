@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { onDestroy, onMount, tick, type Component } from "svelte";
+  import { onDestroy, onMount, tick, untrack, type Component } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
+  import AutoSyncToggle from "../batch/AutoSyncToggle.svelte";
+  import { createAutoSyncStore } from "../batch/store.svelte";
   import { ParamCommitter } from "../develop/params/commit";
   import { DevelopParamStore } from "../develop/params/paramStore.svelte";
-  import { registerDevelopPanels } from "../develop/panels/register";
+  import { autoTone, registerDevelopPanels, resetAll } from "../develop/panels/register";
   import type { TrySession } from "../guide/tryResolver";
   import LibraryPage from "../../routes/library/+page.svelte";
   import ExportDialog from "../export/ExportDialog.svelte";
@@ -12,9 +14,10 @@
   import { bindShortcutRegistry } from "../help/HelpTipBody.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
   import { commands, events, type PanelsSettings_Serialize } from "../ipc/bindings";
-  import { unwrap } from "../ipc/client";
+  import { LiteRawError, unwrap } from "../ipc/client";
   import { bootOnboarding, bootCoachMarks, type BannerProps, type OnboardingController, type OnboardingMode, type WizardProps } from "../onboarding";
   import type { ActiveCoach } from "../onboarding/coach/coachmarks";
+  import { registerPresetPanel } from "../preset/register";
   import { settings, setSettings } from "../settings/store.svelte";
   import FilmstripSlot from "./FilmstripSlot.svelte";
   import SidePanel from "./SidePanel.svelte";
@@ -22,6 +25,7 @@
   import ShortcutSheet from "./hosts/ShortcutSheet.svelte";
   import ToastHost, { toasts } from "./hosts/ToastHost.svelte";
   import { createUndoRouter, registerUndoActions } from "./actions/undo";
+  import { showIpcError } from "./hosts/showIpcError";
   import { watchOpenPaths } from "./openPaths";
   import { createPanelRegistry, type ModuleId, type PanelRegistry } from "./registry/panels";
   import { createShortcutRegistry, DEFAULT_SHORTCUTS, isTextInput, type ShortcutAction } from "./registry/shortcuts";
@@ -30,6 +34,7 @@
   let { panelRegistry }: { panelRegistry?: PanelRegistry } = $props();
   const developRegistry = createPanelRegistry();
   registerDevelopPanels(developRegistry);
+  registerPresetPanel(developRegistry);
   const guidePanels = $derived(panelRegistry ?? developRegistry);
   let develop = $state.raw<{ store: DevelopParamStore; catalog: TrySession["catalog"]; committer: ParamCommitter }>();
 
@@ -91,6 +96,7 @@
   let coach = $state.raw<ActiveCoach>();
 
   onMount(() => {
+    void autosync.resetAfterReload().catch(console.warn);
     onboarding = bootOnboarding({ onChange: syncOnboarding });
     coaches = bootCoachMarks(onboarding, () => active, () => tourOpen, (next) => { coach = next; },
       (component) => { Coach = component; });
@@ -182,6 +188,7 @@
 
   onDestroy(() => {
     if (panelSaveTimer !== undefined) savePanels();
+    autosync.stop();
     unbindShortcuts();
   });
 
@@ -195,13 +202,27 @@
     run: () => void run(),
   });
   let library = $state.raw<LibraryPage>();
+  const autosync = createAutoSyncStore((error) => {
+    if (error instanceof LiteRawError) showIpcError(error.ipc);
+    else console.warn(error);
+  });
+  $effect(() => {
+    const selection = library?.autoSyncSelection();
+    if (selection) untrack(() => autosync.select(selection));
+  });
+
   const actions = [
+    { ...action("batch.autosync.toggle", autosync.toggle), toolKey: "batch.autosync.toggle", enabledWhen: () => autosync.canToggle },
     ...["edit.copy_settings", "edit.paste_settings", "edit.sync"].map((id) => ({
       ...action(id, () => library?.runBatch(id)),
       enabledWhen: () => active === "library" && (library?.batchEnabled(id) ?? false),
     })),
     ...MODULES.map((m) => action(`shell.module_${m}`, () => select(m))),
     action("file.export", openExport),
+    {
+      ...action("edit.auto", () => develop && autoTone(develop.committer, develop.store.sessionId)),
+      enabledWhen: () => active === "edit" && !!develop,
+    },
     action("settings.open", openSettings),
     action("shell.shortcut_sheet", () => (shortcutSheetOpen = true)),
     { ...action("shell.toggle_panels", toggleSides), enabledWhen: () => helpController.state.phase !== "l2" },
@@ -239,7 +260,16 @@
   // Menu only: F1 belongs to the help system, so it is not registered with the dispatcher.
   // The tour launcher has no key binding, so it has no DEFAULT_SHORTCUTS entry either.
   const tour: ShortcutAction = { actionId: "shell.tour", keys: [], scope: "global", toolKey: "common.shell.help", run: () => void openLauncher() };
-  const menuActions = [...actions, ...undoActions, action("shell.guide", openGuide), tour];
+  // Menu only, like the tour: no key binding.
+  const resetAllEdits: ShortcutAction = {
+    actionId: "edit.reset_all",
+    keys: [],
+    scope: "edit",
+    toolKey: "edit.panel.reset_all",
+    run: () => (develop ? resetAll(develop.committer) : undefined),
+    enabledWhen: () => active === "edit" && !!develop,
+  };
+  const menuActions = [...actions, ...undoActions, action("shell.guide", openGuide), tour, resetAllEdits];
 
   function onkeydown(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
@@ -270,6 +300,10 @@
 
 <svelte:window onkeydown={onkeydown} />
 
+{#snippet autosyncControl()}
+  <AutoSyncToggle {autosync} />
+{/snippet}
+
 <div
   class="shell"
   bind:this={shell}
@@ -280,7 +314,8 @@
   </header>
   <SidePanel
     side="left"
-    registry={panelRegistry}
+    registry={panelRegistry ?? (develop ? guidePanels : undefined)}
+    panelProps={develop}
     module={active}
     {level}
     label={t("common.shell.region.left")}
@@ -300,7 +335,7 @@
         hidden={module !== active}
         inert={module !== active}
       >
-        {#if module === "library"}<LibraryPage bind:this={library} register={(a) => registry.register(a)} />{/if}
+        {#if module === "library"}<LibraryPage bind:this={library} register={(a) => registry.register(a)} {autosyncControl} />{/if}
       </div>
     {/each}
   </main>
@@ -310,6 +345,7 @@
         side="right"
         registry={panelRegistry ?? (develop ? guidePanels : undefined)}
         panelProps={develop}
+        bottom={active === "edit" ? autosyncControl : undefined}
         module={active}
         {level}
         label={t("common.shell.region.right")}
@@ -325,7 +361,10 @@
     collapsed={panels.filmstrip_collapsed}
     ontoggle={() => setPanels({ filmstrip_collapsed: !panels.filmstrip_collapsed })}
   />
-  <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}></footer>
+  <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}>
+    <span aria-live="polite">{autosync.state?.enabled
+      ? t("common.batch.autosync_targets", { count: autosync.state.targets }) : ""}</span>
+  </footer>
 </div>
 <ToastHost />
 <DialogHost />

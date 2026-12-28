@@ -17,7 +17,7 @@
       copy_settings: "edit.copy_settings",
       paste_settings: "edit.paste_settings",
       sync: "edit.sync",
-      reset_all: "",
+      reset_all: "edit.reset_all",
     },
     view: { before_after: "view.before_after", full_screen: "", panels: "shell.toggle_panels", theme: "" },
     help: { guide: "shell.guide", shortcuts: "shell.shortcut_sheet", tour: "shell.tour", about: "", check_update: "" },

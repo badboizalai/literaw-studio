@@ -124,6 +124,21 @@
       "returns": true
     },
     {
+      "args": [],
+      "name": "batch_auto_sync_get",
+      "returns": true
+    },
+    {
+      "args": [
+        "enabled",
+        "primary",
+        "targets",
+        "groups"
+      ],
+      "name": "batch_auto_sync_set",
+      "returns": true
+    },
+    {
       "args": [
         "imageId",
         "groups"
