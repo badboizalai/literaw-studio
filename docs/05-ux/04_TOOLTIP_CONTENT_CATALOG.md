@@ -533,6 +533,27 @@
 |---|---|---|---|---|---|---|---|---|---|
 | `library.view.loupe` | Xem một ảnh | Phóng ảnh đang chọn ra khung xem lớn. | Chuyển từ lưới ảnh sang xem lớn từng ảnh. Khi nào dùng: Khi cần kiểm tra độ nét, biểu cảm trước khi chọn. Giá trị thường dùng: Xem lớn rồi dùng phím mũi tên để duyệt. Lưu ý: Kiểm tra nét ở 100% trước khi loại ảnh. | Loupe view | Shows the selected photo large. | Switches from the grid to one large photo at a time. When to use: To check focus and expression before picking. Typical values: Open large view, then step with the arrow keys. Watch out: Check focus at 100% before rejecting a shot. | `02-thu-vien-va-chon-anh#thu-vien` |  |  |
 
+## batch.primary
+
+| Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
+|---|---|---|---|---|---|---|---|---|---|
+| `batch.primary.image` | Ảnh chủ | Ảnh dùng làm nguồn đồng bộ. | Trong tập ảnh đã chọn, dùng Alt+bấm hoặc đưa con trỏ lưới đến ảnh rồi nhấn Alt+Enter để đổi ảnh chủ. | Primary image | Image used as the sync source. | Alt-click a selected image, or move the grid cursor to it and press Alt+Enter to make it primary. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+
+## batch.group
+
+| Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
+|---|---|---|---|---|---|---|---|---|---|
+| `batch.group.tone` | Tông sáng | Chép phơi sáng, tông, đường cong và độ hiện diện. | Chép phơi sáng, tông, đường cong và độ hiện diện. | Tone | Copy exposure, tone, curves and presence. | Copy exposure, tone, curves and presence. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+| `batch.group.color` | Màu | Chép profile màu, HSL, độ rực và phân tông màu. | Chép profile màu, HSL, độ rực và phân tông màu. | Color | Copy the color profile, HSL, vibrance and color grading. | Copy the color profile, HSL, vibrance and color grading. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+| `batch.group.look` | Phong cách | Chép tham chiếu LUT và thiết lập giả lập phim, giữ LUT trên máy. | Chép tham chiếu LUT và thiết lập giả lập phim, giữ LUT trên máy. | Look | Copy the LUT reference and film simulation settings. | Copy the LUT reference and film simulation settings. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+| `batch.group.detail` | Chi tiết | Chép độ sắc nét và mức khử nhiễu. | Chép độ sắc nét và mức khử nhiễu. | Detail | Copy sharpening and noise reduction. | Copy sharpening and noise reduction. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+| `batch.group.effects` | Hiệu ứng | Chép hạt phim, tối góc, quầng sáng và halation. | Chép hạt phim, tối góc, quầng sáng và halation. | Effects | Copy grain, vignette, glow and halation. | Copy grain, vignette, glow and halation. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+| `batch.group.wb` | Cân bằng trắng | Chép chế độ cân bằng trắng và thông số chỉnh tay. | Chép chế độ cân bằng trắng và thông số chỉnh tay. Mỗi ảnh tự tính lại chế độ Tự động hoặc Như khi chụp. | White balance | Copy the white balance mode and manual values. | Copy the white balance mode and manual values. Auto and As Shot are resolved for each target image. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+| `batch.group.optics` | Quang học | Chép tùy chọn sửa méo, viền màu và tối góc. | Chép tùy chọn sửa méo, viền màu và tối góc. Mỗi ảnh giữ hồ sơ ống kính riêng. | Optics | Copy distortion, chromatic aberration and vignette options. | Copy distortion, chromatic aberration and vignette options. Each target keeps its own lens profile. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+| `batch.group.crop_aspect` | Tỉ lệ cắt ảnh | Chép tỉ lệ khung để các ảnh có cùng tỉ lệ khi xuất. | Chép tỉ lệ khung để các ảnh có cùng tỉ lệ khi xuất. | Crop aspect ratio | Copy the aspect ratio for consistent framing on export. | Copy the aspect ratio for consistent framing on export. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+| `batch.group.crop` | Cắt và hình học | Chép khung cắt, xoay và phối cảnh. | Bao gồm tỷ lệ khung. Bỏ chọn để giữ bố cục riêng của mỗi ảnh. Ảnh khác hướng sẽ bỏ qua nhóm này. | Crop and geometry | Copy crop, rotation and perspective. | Includes the aspect ratio. Clear to keep each photo’s composition. Targets with a different orientation skip this group. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+| `batch.group.masks` | Mặt nạ | Chép mặt nạ tương thích. | Bỏ qua mặt nạ cọ và mặt nạ gắn với khuôn mặt. Mặt nạ AI được tính lại trên ảnh đích. | Masks | Copy compatible masks. | Brush masks and face-linked masks are skipped. AI masks are recalculated on each target. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+
 ## batch.sync
 
 | Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |

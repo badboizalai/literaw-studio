@@ -1793,6 +1793,76 @@
     }
   },
   "batch": {
+    "primary": {
+      "image": {
+        "label": "Primary image",
+        "tooltip_short": "Image used as the sync source.",
+        "tooltip_long": "Alt-click a selected image, or move the grid cursor to it and press Alt+Enter to make it primary.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
+    "group": {
+      "tone": {
+        "label": "Tone",
+        "tooltip_short": "Copy exposure, tone, curves and presence.",
+        "tooltip_long": "Copy exposure, tone, curves and presence.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "color": {
+        "label": "Color",
+        "tooltip_short": "Copy the color profile, HSL, vibrance and color grading.",
+        "tooltip_long": "Copy the color profile, HSL, vibrance and color grading.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "look": {
+        "label": "Look",
+        "tooltip_short": "Copy the LUT reference and film simulation settings.",
+        "tooltip_long": "Copy the LUT reference and film simulation settings.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "detail": {
+        "label": "Detail",
+        "tooltip_short": "Copy sharpening and noise reduction.",
+        "tooltip_long": "Copy sharpening and noise reduction.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "effects": {
+        "label": "Effects",
+        "tooltip_short": "Copy grain, vignette, glow and halation.",
+        "tooltip_long": "Copy grain, vignette, glow and halation.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "wb": {
+        "label": "White balance",
+        "tooltip_short": "Copy the white balance mode and manual values.",
+        "tooltip_long": "Copy the white balance mode and manual values. Auto and As Shot are resolved for each target image.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "optics": {
+        "label": "Optics",
+        "tooltip_short": "Copy distortion, chromatic aberration and vignette options.",
+        "tooltip_long": "Copy distortion, chromatic aberration and vignette options. Each target keeps its own lens profile.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "crop_aspect": {
+        "label": "Crop aspect ratio",
+        "tooltip_short": "Copy the aspect ratio for consistent framing on export.",
+        "tooltip_long": "Copy the aspect ratio for consistent framing on export.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "crop": {
+        "label": "Crop and geometry",
+        "tooltip_short": "Copy crop, rotation and perspective.",
+        "tooltip_long": "Includes the aspect ratio. Clear to keep each photo’s composition. Targets with a different orientation skip this group.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "masks": {
+        "label": "Masks",
+        "tooltip_short": "Copy compatible masks.",
+        "tooltip_long": "Brush masks and face-linked masks are skipped. AI masks are recalculated on each target.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
     "sync": {
       "settings": {
         "label": "Sync settings",
@@ -2013,6 +2083,37 @@
     }
   },
   "common": {
+    "batch": {
+      "primary_description": "{name}, primary image",
+      "dialog": {
+        "groups": "Settings groups",
+        "targets": "{count, plural, one {Sync to # image} other {Sync to # images}}",
+        "skipped_masks": "{count, plural, one {Settings copied. Skipped # brush or face-linked mask.} other {Settings copied. Skipped # brush or face-linked masks.}}",
+        "copied": "Settings copied."
+      },
+      "report": {
+        "title": "Batch results",
+        "ok": "{count, plural, one {Completed: # image} other {Completed: # images}}",
+        "skipped": "{count, plural, one {Skipped: # item} other {Skipped: # items}}",
+        "failed": "{count, plural, one {Failed: # image} other {Failed: # images}}",
+        "limited": "{count, plural, one {Edits limited: # image} other {Edits limited: # images}}",
+        "details": "Details",
+        "undo": "Undo batch"
+      },
+      "reason": {
+        "readonly": "Read-only file",
+        "newer_schema": "Newer sidecar schema",
+        "locked": "Image is locked",
+        "edited_after_batch": "Image edited after the batch",
+        "orientation_mismatch": "Orientation differs from the primary image",
+        "too_many_masks": "Mask limit exceeded",
+        "no_face": "No eligible face",
+        "ambiguous_face": "Multiple faces",
+        "clipped": "Clipped highlights or shadows",
+        "extreme": "Settings exceed the allowed range",
+        "no_neutral": "No neutral area found"
+      }
+    },
     "face": {
       "status": {
         "none": "No face found. Try Group photo or use a brush.",
@@ -2053,6 +2154,7 @@
         "redo": "Redo",
         "copy_settings": "Copy settings",
         "paste_settings": "Paste settings",
+        "sync": "Sync settings",
         "reset_all": "Reset all"
       },
       "view": {
@@ -2945,6 +3047,7 @@
       }
     },
     "history": {
+      "paste_settings": "Paste settings",
       "preset_apply": "Apply preset {preset_id} ({amount}%)",
       "preset_amount": "Preset amount {preset_id} ({amount}%)"
     },

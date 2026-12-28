@@ -16,6 +16,7 @@
       redo: "edit.redo",
       copy_settings: "edit.copy_settings",
       paste_settings: "edit.paste_settings",
+      sync: "edit.sync",
       reset_all: "",
     },
     view: { before_after: "view.before_after", full_screen: "", panels: "shell.toggle_panels", theme: "" },
@@ -103,15 +104,16 @@
         <div role="menu" aria-label={t(`common.menu.${menu}.title`)}>
           {#each Object.entries(MENUS[menu]) as [item, actionId] (item)}
             {@const action = actions.find((a) => a.actionId === actionId)}
+            {const enabled = $derived(action && (action.enabledWhen?.() ?? true))}
             <button
               type="button"
               role="menuitem"
               tabindex="-1"
-              aria-disabled={!action}
+              aria-disabled={!enabled}
               title={action ? undefined : t("common.shell.coming_soon")}
               data-help-key="common.shell.menu"
               use:help={{ key: "common.shell.menu", disabledReasonKey: "common.shell.coming_soon" }}
-              onclick={() => action && run(action)}
+              onclick={() => enabled && run(action)}
             >
               <span>{t(`common.menu.${menu}.${item}`)}</span>
               {#if keys(actionId)}<kbd>{keys(actionId)}</kbd>{/if}
