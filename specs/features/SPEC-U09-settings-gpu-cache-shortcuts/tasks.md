@@ -95,7 +95,7 @@ status: Active
 - **Test trước:** TC-INT-SET-007, TC-INT-SET-008
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #0)
 
 ## T-U09-09 — Core: `paths_move` (copy → verify → switch → delete, hủy, Unicode/ổ mạng)
 - **Refs:** REQ-U09-18, AC-U09-14
