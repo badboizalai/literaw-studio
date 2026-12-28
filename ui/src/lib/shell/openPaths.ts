@@ -2,6 +2,7 @@
 import { emit, listen } from "@tauri-apps/api/event";
 import { commands, events } from "../ipc/bindings";
 import { LiteRawError, unwrap } from "../ipc/client";
+import { presetDropZone } from "../preset/drop";
 import { showIpcError } from "./hosts/showIpcError";
 import { toasts } from "./hosts/ToastHost.svelte";
 
@@ -38,7 +39,7 @@ export async function openPaths(paths: string[]): Promise<Target | "unsupported"
 /** Listens for drops and for paths from the host; returns the cleanup. */
 export function watchOpenPaths(onOpened: (target: Target) => void): () => void {
   const open = async ({ payload }: { payload: Drop }) => {
-    if (lutDropZone(payload)) return;
+    if (lutDropZone(payload) || presetDropZone(payload)) return;
     const target = await openPaths(payload.paths);
     if (target !== "unsupported") onOpened(target);
   };
