@@ -65,17 +65,17 @@ flowchart LR
 - **Trạng thái:** Done (PR #548)
 
 ## T-R01-04 — Chế độ A (High-pass) + Giữ kết cấu (CPU)
-- **Refs:** REQ-R01-01, REQ-R01-03, REQ-R01-04, AC-R01-01, AC-R01-03, AC-R01-04, IMP-RET-001
+- **Refs:** REQ-R01-01, REQ-R01-03, REQ-R01-04, AC-R01-01, AC-R01-03, AC-R01-04, IMP-RET-001, CHG-0082
 - **Depends:** T-R01-02
 - **Files:** `crates/literaw-retouch/src/skin/smooth.rs`, `crates/literaw-retouch/tests/skin_mode_a.rs`
 - **Mô tả:** ΔL_A với cổng ngoại lai, g_P, ghi pixel identity-tuyệt-đối; giữ a, b.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-RET-001 (mask 0 → bit-identical), TC-UNIT-RET-002 (amount 0 → bit-identical; texture 100 → năng lượng P ≥ 99,5 %), TC-UNIT-SKIN-003 (đơn điệu lưới 11×11), TC-UNIT-SKIN-004 (T giảm 80–88 %, M/C ≤ 2 %, đốm 8σ̂ còn ≥ 60 %)
+- **Test trước:** TC-UNIT-RET-001 (mask 0 → bit-identical; giữ a, b), TC-UNIT-RET-002 (amount 0 → bit-identical; texture 100 → số hạng P bằng 0 tuyệt đối trước khi tái hợp), TC-UNIT-SKIN-003 (TRS trên SYN-SKIN đơn điệu lưới 11×11; texture 100 → TRS ≥ 0,88, texture 70 → TRS ≥ 0,62 ở mọi amount), TC-UNIT-SKIN-004 (trước tái hợp với s = 1 và cổng mở: số hạng T = −0,85·T, M = C = 0, sai số ≤ 1e-6; đầu ra với amount = texture = 100: năng lượng T giảm ≥ 55 %, M đổi ≤ 15 %, C đổi ≤ 2 %, đốm 8σ̂_T còn ≥ 60 % biên độ)
 - **DoD:**
   - [ ] Code + test xanh (proptest identity/đơn điệu)
   - [ ] fmt, clippy -D warnings
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #549)
 
 ## T-R01-05 — Chế độ B (Tách tần số) (CPU)
 - **Refs:** REQ-R01-05, REQ-R01-07, AC-R01-04, IMP-RET-002

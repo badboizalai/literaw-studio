@@ -42,7 +42,7 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **DoD:**
   - [ ] Công thức ứng viên ± 1e-5; trần Lab đạt mọi Amount (proptest)
   - [ ] Có báo cáo số đo của Imaging và Trend Curator
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #566) — CPU và SYN-TONE đã kiểm; chờ bộ G3 có quyền sử dụng (BLK-002) và xác nhận Imaging/Trend Curator.
 
 ## T-R03-04 — Áp `skin_tone` với `protect_weight`, `apply_to`, ΔE mặt–cổ
 - **Refs:** REQ-R03-01, REQ-R03-09, REQ-R03-20, AC-R03-01, AC-R03-03

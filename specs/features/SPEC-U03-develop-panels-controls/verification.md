@@ -20,14 +20,14 @@ date:
 | AC-U03-07 | REQ-U03-08, -09 | TC-UNIT-DEVUI-007 | Xanh (parse, kẹp, định dạng, Enter/Esc/blur, `aria-live`) | `ui/tests/develop/numeric.test.ts`, `numericField.test.ts` |
 | AC-U03-08 | REQ-U03-10 | TC-UNIT-DEVUI-008 | Xanh (jsdom; cuộn panel kiểm qua việc không `preventDefault`) | `ui/tests/develop/slider.test.ts` |
 | AC-U03-09 | REQ-U03-12 | TC-UNIT-DEVUI-009 | Đạt: TC-UNIT-DEVUI-009 xanh (toàn lưới, 80 % = 12000 K, "5.500 K"/"5,500 K"); tiêu chí round-trip theo CHG-0042 | `ui/tests/develop/scales.test.ts`, `numeric.test.ts` |
-| AC-U03-10 | REQ-U03-13 | TC-UNIT-DEVUI-010, TC-E2E-DEVUI-001 | Chưa chạy | |
+| AC-U03-10 | REQ-U03-13 | TC-UNIT-DEVUI-010, TC-E2E-DEVUI-001 | Một phần: TC-UNIT-DEVUI-010 xanh (1 patch reset đúng section, hỏi xác nhận trước khi đặt lại tất cả); TC-E2E-DEVUI-001 chưa chạy (gồm `save()` và Ctrl+Z trên core thật) | `ui/tests/develop/basicPanel.test.ts` |
 | AC-U03-11 | REQ-U03-14, -15 | TC-UNIT-DEVUI-011, TC-UNIT-HIST-001 | Một phần (Vitest xanh trên mock kênh; `dev_get_histogram` chưa có ở core, chưa gắn vào panel/AppShell) | `ui/tests/develop/histogram.test.ts` |
 | AC-U03-12 | REQ-U03-16, -17 | TC-UNIT-DEVUI-012, TC-E2E-DEVUI-002 | Một phần (vùng hover/kéo và readout REQ-U03-17 trên mock; E2E chưa chạy) | `ui/tests/develop/histogramDrag.test.ts`, `ui/tests/develop/histogram.test.ts` |
 | AC-U03-13 | REQ-U03-18, -19 | TC-UNIT-DEVUI-013, TC-UNIT-CRV-001 | Một phần: cả hai TC xanh (component, `curve_sample` và committer giả); TC-UNIT-DEVUI-013 xanh cho panel Đường cong + Color grading (`CurvePanel`, `GradingPanel`); chuột thật chưa kiểm trên trình duyệt | `ui/tests/develop/curve.test.ts`, `ui/tests/develop/curvePanel.test.ts` |
 | AC-U03-14 | REQ-U03-20 | TC-UNIT-DEVUI-014, TC-E2E-DEVUI-003 | Một phần: TC-UNIT-DEVUI-014 xanh (`Tab` mô phỏng bằng focus); E2E và NVDA chưa chạy | `ui/tests/develop/curve.test.ts` |
 | AC-U03-15 | REQ-U03-21, -22 | TC-UNIT-DEVUI-015, TC-E2E-DEVUI-003 | Một phần: TC-UNIT-DEVUI-015 xanh (component, committer giả); gắn vào panel thuộc T-U03-12; E2E và trình đọc màn hình thật chưa chạy | `ui/tests/develop/wheel.test.ts` |
 | AC-U03-16 | REQ-U03-23, -24 | TC-UNIT-DEVUI-016, TC-E2E-DEVUI-004 | Chưa chạy | |
-| AC-U03-17 | REQ-U03-25, -26 | TC-UNIT-DEVUI-017, TC-E2E-DEVUI-005 | Chưa chạy | |
+| AC-U03-17 | REQ-U03-25, -26 | TC-UNIT-DEVUI-017, TC-E2E-DEVUI-005 | Một phần: TC-UNIT-DEVUI-017 xanh (Tự động 1 patch `auto`, preset WB, nhập LUT bằng thả/nút, lỗi giữ LUT cũ; core giả lập); TC-E2E-DEVUI-005 và kiểm tra kéo-thả trên cửa sổ Windows chưa chạy | `ui/tests/develop/basicPanel.test.ts`, `profilePanel.test.ts` |
 | AC-U03-18 | REQ-U03-27 | TC-UNIT-DEVUI-018, TC-E2E-DEVUI-006 | Chưa chạy | |
 | AC-U03-19 | REQ-U03-28, -29 | TC-UNIT-DEVUI-019, TC-E2E-003, TC-E2E-021 | Một phần: TC-UNIT-DEVUI-019 xanh cho panel HSL, Chi tiết, Quang học (help key vi/en, lý do khóa, axe jsdom); panel chưa gắn vào AppShell; E2E chưa chạy | `ui/tests/develop/panels.test.ts` (T-U03-11) |
 | AC-U03-20 | REQ-U03-30 | TC-UNIT-DEVUI-020, TC-UNIT-TIP-008 | Một phần: TC-UNIT-DEVUI-020 xanh (ẩn tooltip, phóng to nhãn); toast trong lúc kéo chưa kiểm | `ui/tests/develop/slider.test.ts` |

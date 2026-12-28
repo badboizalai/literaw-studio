@@ -227,10 +227,9 @@ fn eval_chunk(
     cam_to_work: &Mat3,
     oklab: &OklabWork,
     skin_cut: f32,
-) -> (Vec<Candidate>, Vec<f32>) {
+) -> Vec<Candidate> {
     let y_coeff = Y_REC2020.map(f64::from);
-    let mut local_c = Vec::with_capacity(chunk.len());
-    let mut local_y = Vec::with_capacity(chunk.len());
+    let mut candidates = Vec::with_capacity(chunk.len());
     for &[r, g, b, a] in chunk {
         if a != 0.0 || !r.is_finite() || !g.is_finite() || !b.is_finite() {
             continue;
@@ -254,41 +253,14 @@ fn eval_chunk(
         } else {
             false
         };
-        let y_f32 = y_b as f32;
-        local_y.push(y_f32);
-        local_c.push(Candidate {
+        candidates.push(Candidate {
             x_b,
-            y_b: y_f32,
+            y_b: y_b as f32,
             chroma: c,
             is_skin,
         });
     }
-    (local_c, local_y)
-}
-
-fn collect_candidates(
-    l3_rgba: &[[f32; 4]],
-    m_ref: [f32; 3],
-    cam_to_work: &Mat3,
-    oklab: &OklabWork,
-    skin_cut: f32,
-) -> (Vec<Candidate>, Vec<f32>) {
-    if l3_rgba.len() >= 16_384 {
-        let chunks: Vec<_> = l3_rgba
-            .par_chunks(4096)
-            .map(|ch| eval_chunk(ch, m_ref, cam_to_work, oklab, skin_cut))
-            .collect();
-        let total: usize = chunks.iter().map(|(c, _)| c.len()).sum();
-        let mut all_c = Vec::with_capacity(total);
-        let mut all_y = Vec::with_capacity(total);
-        for (mut c, mut y) in chunks {
-            all_c.append(&mut c);
-            all_y.append(&mut y);
-        }
-        (all_c, all_y)
-    } else {
-        eval_chunk(l3_rgba, m_ref, cam_to_work, oklab, skin_cut)
-    }
+    candidates
 }
 
 /// Ước lượng Auto WB bằng shades-of-gray `p = 6` trên ảnh L3 đầu ra N04 (RGBA camera-native,
@@ -314,30 +286,34 @@ pub fn auto_wb(
         return finalize_auto(model, m_as);
     };
 
-    let (candidates, mut y_vals) =
-        collect_candidates(l3_rgba, m_ref, &cam_to_work, oklab, k.skin_cut);
-
-    if candidates.is_empty() {
+    let eval = |chunk| eval_chunk(chunk, m_ref, &cam_to_work, oklab, k.skin_cut);
+    let chunks: Vec<_> = if l3_rgba.len() >= 16_384 {
+        l3_rgba.par_chunks(4096).map(eval).collect()
+    } else {
+        vec![eval(l3_rgba)]
+    };
+    // Traverse the indexed chunks in pixel order without copying candidates.
+    let candidates = || chunks.iter().flatten();
+    let mut percentiles = Vec::with_capacity(chunks.iter().map(Vec::len).sum());
+    percentiles.extend(candidates().map(|c| c.y_b));
+    if percentiles.is_empty() {
         return finalize_auto(model, m_as);
     }
 
-    let p99_y = percentile_f32(&mut y_vals, 0.99);
+    let p99_y = percentile_f32(&mut percentiles, 0.99);
     let y_min = k.dark_frac * p99_y;
 
-    let mut chromas: Vec<f32> = candidates
-        .iter()
-        .filter(|c| c.y_b >= y_min)
-        .map(|c| c.chroma)
-        .collect();
-    if chromas.is_empty() {
+    percentiles.clear();
+    percentiles.extend(candidates().filter(|c| c.y_b >= y_min).map(|c| c.chroma));
+    if percentiles.is_empty() {
         return finalize_auto(model, m_as);
     }
-    let chroma_max = percentile_f32(&mut chromas, 1.0 - f64::from(k.chroma_top));
+    let chroma_max = percentile_f32(&mut percentiles, 1.0 - f64::from(k.chroma_top));
 
     let accumulate = |strict: bool| -> ([f64; 3], u64) {
         let mut sum = [0.0_f64; 3];
         let mut count = 0_u64;
-        for c in &candidates {
+        for c in candidates() {
             if c.y_b < y_min {
                 continue;
             }

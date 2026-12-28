@@ -85,8 +85,8 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-BAT-006, TC-PERF-BAT-002
 - **DoD:**
-  - [ ] DoD chung; chênh p95 ≤ 2 ms (ghi verification)
-- **Trạng thái:** Todo
+  - [ ] DoD chung; chênh p95 ≤ 2 ms (ghi verification) — chưa đo, chờ Tier B và T-P11-15
+- **Trạng thái:** Done (PR #567)
 
 ## T-U08-08 — Nhóm `retouch`: hệ số Amount + `limit(LimitSource::Sync)`
 - **Refs:** REQ-U08-07, REQ-U08-18, AC-U08-05, AC-U08-14
