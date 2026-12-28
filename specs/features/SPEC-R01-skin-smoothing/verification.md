@@ -15,7 +15,7 @@ date:
 | AC-R01-04 | REQ-R01-04, REQ-R01-05 | TC-UNIT-SKIN-004, TC-UNIT-SKIN-005, TC-GOLD-SKIN-003 | Chưa chạy | |
 | AC-R01-05 | REQ-R01-06, REQ-R01-21 | TC-GOLD-DB-001, TC-UNIT-DB-001 | Chưa chạy | |
 | AC-R01-06 | REQ-R01-07, REQ-R01-08, REQ-R01-09 | TC-INT-SKIN-001, TC-GOLD-SKIN-001 | Chưa chạy | |
-| AC-R01-07 | REQ-R01-10, REQ-R01-11 | TC-UNIT-SKIN-006, TC-INT-SKIN-002, TC-GOLD-SKIN-001 | Chưa chạy | |
+| AC-R01-07 | REQ-R01-10, REQ-R01-11 | TC-UNIT-SKIN-006, TC-INT-SKIN-002, TC-GOLD-SKIN-001 | Một phần: TC-UNIT-SKIN-006 đạt (T-R01-03); TC-INT-SKIN-002, TC-GOLD-SKIN-001 chưa chạy | `cargo test -p literaw-retouch --test skin_metrics` (7 test). Nhân kết cấu P với 0,5: TRS = 0,5004 / 0,5007 / 0,5006 ở W_f 384 / 560 / 1000 px; W_f < 384 → `trs_reliable = false` |
 | AC-R01-08 | REQ-R01-12 | TC-INT-SKIN-003, TC-GOLD-SKIN-001 | Chưa chạy | |
 | AC-R01-09 | REQ-R01-13, REQ-R01-14 | TC-INT-SKIN-004, TC-GOLD-SKIN-002 | Chưa chạy | |
 | AC-R01-10 | REQ-R01-15 | TC-INT-SKIN-005, TC-GOLD-SKIN-002 | Chưa chạy | |
@@ -37,7 +37,7 @@ date:
 | Lần đầu thêm lớp 24MP | ≤ 80 ms Tier B | | | |
 | Render đầy đủ 24MP | ≤ 1,0 s Tier B GPU; CPU ≤ 1,5 s (A), ≤ 2,5 s (B+C) | | | |
 | Dải + MAD ở ROI 1024² (CPU, T-R01-02) | ≤ 60 ms Tier B | trung vị 42,6 ms, p95 48,2 ms (30 mẫu, release) | Máy phát triển WSL2, chưa phải máy chuẩn Tier B | Chưa xác nhận trên Tier B |
-| TRS + metrics mỗi mặt | ≤ 5 ms Tier B | | | |
+| TRS + metrics mỗi mặt (T-R01-03) | ≤ 5 ms Tier B; DoD task ≤ 20 ms CPU | trung vị 11,2 ms, p95 13,5 ms (W_f 384); 15,6 / 17,3 ms (W_f 767); 30 mẫu, release, CPU | Máy phát triển WSL2 32 luồng, chưa phải máy chuẩn Tier B | Đạt DoD ≤ 20 ms; chưa đạt mục tiêu 5 ms, chờ TC-PERF-SKIN-003 |
 | VRAM đỉnh R01 @61MP | ≤ 96 MB | | | |
 | TRS mặc định theo level | ≥ TRS_min; TB level 1–3 ≥ TRS_min + 0,10; level 0 = 1,00 | | | |
 | Bias Monk (TRS / uneven) | ≤ 0,05 / ≤ 5 điểm % | | | |
