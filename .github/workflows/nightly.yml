@@ -39,16 +39,21 @@ jobs:
           $archive = "$driver.zip"
           Invoke-WebRequest "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip" -OutFile $archive
           Expand-Archive $archive $driver
-          $driver >> $env:GITHUB_PATH
+          $edgeDriver = (Resolve-Path (Join-Path $driver 'msedgedriver.exe')).Path
+          "WebView2 runtime: $version"
+          & $edgeDriver --version
+          "SHELL_EDGE_DRIVER=$edgeDriver" >> $env:GITHUB_ENV
       - run: pnpm -C ui exec vite build --manifest
       - run: cargo build -p literaw-app --release --locked --features tauri/custom-protocol
       - name: Make LibRaw DLL available to the executable
         shell: pwsh
         run: |
-          $dll = Get-ChildItem target/release/build -Recurse -Filter libraw.dll |
+          $app = Get-Item -LiteralPath $env:SHELL_APP
+          $dll = Get-ChildItem target/release/build/literaw-raw-sys-*/out -Recurse -Filter libraw.dll |
             Where-Object DirectoryName -like '*install*' | Select-Object -First 1
           if (!$dll) { throw 'libraw.dll missing from the release build' }
-          $dll.DirectoryName >> $env:GITHUB_PATH
+          # Resolve the same DLL for the direct launch and the EdgeDriver launch.
+          Copy-Item -LiteralPath $dll.FullName -Destination $app.DirectoryName -Force
       - run: pnpm exec playwright test -c tools/bench/shell/playwright.config.ts --reporter=line,json
       - uses: actions/upload-artifact@v7
         if: always()

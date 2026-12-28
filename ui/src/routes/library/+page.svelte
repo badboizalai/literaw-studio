@@ -1,0 +1,133 @@
+<!-- Library module page, mounted by AppShell (this is a plain Vite app, not SvelteKit). -->
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { help } from "../../lib/help/help.action";
+  import { t } from "../../lib/i18n";
+  import { commands, events, type ImageSummary_Serialize, type LibSort } from "../../lib/ipc/bindings";
+  import { LiteRawError, unwrap } from "../../lib/ipc/client";
+  import Grid from "../../lib/library/Grid.svelte";
+  import { metaActions, type MetaEdit } from "../../lib/library/gridKeys";
+  import { emptySelection } from "../../lib/library/selection";
+  import { showIpcError } from "../../lib/shell/hosts/showIpcError";
+  import type { ShortcutAction } from "../../lib/shell/registry/shortcuts";
+
+  let { register }: { register: (action: ShortcutAction) => void } = $props();
+
+  const PAGE = 500; // lib_list_images limit
+  const SORT: LibSort = { by: "name", desc: false };
+
+  let folderId = $state.raw<string>();
+  let items = $state.raw<(ImageSummary_Serialize | undefined)[]>([]);
+  let selection = $state.raw(emptySelection);
+  let cellSize = $state(160);
+  let generation = 0;
+
+  const fail = (e: unknown) => {
+    if (e instanceof LiteRawError) showIpcError(e.ipc);
+    else console.warn(e);
+  };
+
+  // shortcut: loads every summary of the folder (20 calls for 10k); page on demand if that is slow.
+  async function load() {
+    const folder = folderId;
+    if (!folder) return;
+    const run = ++generation;
+    const next: ImageSummary_Serialize[] = [];
+    for (;;) {
+      const page = await unwrap(commands.libListImages(folder, {}, SORT, next.length, PAGE));
+      if (run !== generation) return;
+      next.push(...page.items);
+      const done = next.length >= page.total || !page.items.length;
+      items = done ? [...next] : [...next, ...new Array<undefined>(page.total - next.length)];
+      if (done) return;
+    }
+  }
+
+  async function openFolder() {
+    const picked = await unwrap(commands.libPickFolder());
+    if (!picked) return;
+    folderId = picked.folderId;
+    items = [];
+    selection = emptySelection;
+    await load(); // what the index already holds
+    await unwrap(commands.libScanFolder(picked.folderId, false));
+  }
+
+  function patch(changes: ReadonlyMap<string, Partial<ImageSummary_Serialize>>) {
+    items = items.map((item) => item && changes.has(item.imageId) ? { ...item, ...changes.get(item.imageId) } : item);
+  }
+
+  async function refresh(imageIds: string[]) {
+    const fresh = (await unwrap(commands.libGetSummary(imageIds))) as ImageSummary_Serialize[];
+    patch(new Map(fresh.map((item) => [item.imageId, item])));
+  }
+
+  async function apply(edit: MetaEdit) {
+    const ids = [...selection.ids];
+    if (!ids.length) return;
+    patch(new Map(ids.map((id) => [id, edit]))); // REQ-U02-12: badges first
+    try {
+      if ("rating" in edit) await unwrap(commands.libSetRating(ids, edit.rating));
+      else if ("flag" in edit) await unwrap(commands.libSetFlag(ids, edit.flag));
+      else await unwrap(commands.libSetLabel(ids, edit.label));
+    } catch (e) {
+      fail(e);
+      await refresh(ids).catch(fail);
+    }
+  }
+
+  // The shell registers once per page: modules stay mounted (REQ-U01-03).
+  // svelte-ignore state_referenced_locally
+  metaActions(apply).forEach(register);
+
+  onMount(() => {
+    const subscriptions = [
+      events.libScanProgress.listen(({ payload }) => {
+        if (payload.folderId === folderId && payload.scanned >= payload.total) void load().catch(fail);
+      }),
+      events.libChanged.listen(({ payload }) => {
+        if (payload.folderId !== folderId) return;
+        const metaOnly = payload.reason === "meta" && payload.imageIds.length;
+        void (metaOnly ? refresh(payload.imageIds) : load()).catch(fail);
+      }),
+      events.libThumbReady.listen(({ payload }) => patch(new Map([[payload.imageId, { thumbEtag: payload.etag }]]))),
+    ];
+    for (const s of subscriptions) s.catch(console.warn);
+    return () => subscriptions.forEach((s) => s.then((stop) => stop()).catch(console.warn));
+  });
+</script>
+
+<div class="library">
+  <div class="bar">
+    <button type="button" data-open-folder data-help-key="library.file.open" use:help={"library.file.open"} onclick={() => void openFolder().catch(fail)}>
+      {t("library.file.open.label")}
+    </button>
+    <input type="range" min="96" max="512" step="16" bind:value={cellSize} data-help-key="library.grid.size" use:help={"library.grid.size"} aria-label={t("library.grid.size.label")} />
+  </div>
+  <div class="body">
+    {#if items.length}
+      <!-- shortcut: no onviewport until the lib_set_viewport command exists (needs the service from T-U02-07). -->
+      <Grid total={items.length} {cellSize} {selection} itemAt={(i) => items[i]} onselect={(next) => (selection = next)} />
+    {:else}
+      <p>{t("common.library_grid.empty")}</p>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .library {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--bg-panel);
+  }
+  .bar {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem;
+  }
+  .body {
+    flex: 1;
+    min-height: 0;
+  }
+</style>

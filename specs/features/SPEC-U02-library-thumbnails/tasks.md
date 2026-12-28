@@ -149,7 +149,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **DoD:**
   - [ ] DoD chung
   - [ ] axe 0 lỗi nghiêm trọng
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #541) — thiếu lệnh `lib_set_viewport`, thumbnail thật (T-U02-07), E2E Playwright và TC-PERF-LIB-003
 
 ## T-U02-13 — Thanh lọc/sắp xếp + `lib_list_images` SQL tham số hóa
 - **Refs:** REQ-U02-15, AC-U02-12, FR-014
