@@ -311,7 +311,7 @@ status: Draft
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** ảnh hằng ⇒ `B = ℓ`; TC-GOLD-TONE-003 (SYN-EDGE L0 + L2, `shadows +100`/`highlights -100` ⇒ halo ≤ `ΔL* 3`); TC-INT-PIPE-009 (tile 512 vs full-frame ΔE00 mean ≤ 0,02, max ≤ 0,2); `ToneMethod::Auto` bit-identical mọi Quality; đổi slider tone ⇒ cache lưới hit; 0 NaN/Inf stress.
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh (không nới lỏng ngưỡng).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #554)
 
 ## T-P05-30 — N08 bilateral grid GPU (WGSL splat/blur/slice + `tone_apply`) + parity + perf
 - **Refs:** Q-P05-06, RISK-018, CHG-0076, REQ-P05-15, REQ-P05-20, AC-P05-08, AC-P05-14, IMP-GPU-009
