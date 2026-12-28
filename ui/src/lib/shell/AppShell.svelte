@@ -15,6 +15,7 @@
   import { unwrap } from "../ipc/client";
   import { bootOnboarding, bootCoachMarks, type BannerProps, type OnboardingController, type OnboardingMode, type WizardProps } from "../onboarding";
   import type { ActiveCoach } from "../onboarding/coach/coachmarks";
+  import { registerPresetPanel } from "../preset/register";
   import { settings, setSettings } from "../settings/store.svelte";
   import FilmstripSlot from "./FilmstripSlot.svelte";
   import SidePanel from "./SidePanel.svelte";
@@ -30,6 +31,7 @@
   let { panelRegistry }: { panelRegistry?: PanelRegistry } = $props();
   const developRegistry = createPanelRegistry();
   registerDevelopPanels(developRegistry);
+  registerPresetPanel(developRegistry);
   const guidePanels = $derived(panelRegistry ?? developRegistry);
   let develop = $state.raw<{ store: DevelopParamStore; catalog: TrySession["catalog"]; committer: ParamCommitter }>();
 
@@ -293,7 +295,8 @@
   </header>
   <SidePanel
     side="left"
-    registry={panelRegistry}
+    registry={panelRegistry ?? (develop ? guidePanels : undefined)}
+    panelProps={develop}
     module={active}
     {level}
     label={t("common.shell.region.left")}
