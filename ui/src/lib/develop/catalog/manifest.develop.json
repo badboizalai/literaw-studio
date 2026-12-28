@@ -24,7 +24,7 @@
           { "path": "/exposure/ev" }, { "path": "/tone/contrast" },
           { "path": "/tone/highlights" }, { "path": "/tone/shadows" },
           { "path": "/tone/whites" }, { "path": "/tone/blacks" },
-          { "path": "/tone/method" }, { "path": "/exposure/hl_reconstruct" } ] },
+          { "path": "/exposure/hl_reconstruct" } ] },
         { "id": "presence", "items": [
           { "path": "/presence/texture" }, { "path": "/presence/clarity" }, { "path": "/presence/dehaze" },
           { "path": "/presence/skin_protect" } ] } ] },
