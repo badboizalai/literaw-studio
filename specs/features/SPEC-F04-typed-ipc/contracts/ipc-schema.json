@@ -353,6 +353,14 @@
     },
     {
       "args": [
+        "imageId",
+        "includeLocation"
+      ],
+      "name": "lib_get_metadata",
+      "returns": true
+    },
+    {
+      "args": [
         "imageIds"
       ],
       "name": "lib_get_summary",
@@ -384,6 +392,13 @@
     {
       "args": [],
       "name": "lib_pick_folder",
+      "returns": true
+    },
+    {
+      "args": [
+        "imageIds"
+      ],
+      "name": "lib_prefetch",
       "returns": true
     },
     {

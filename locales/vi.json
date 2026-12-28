@@ -1789,6 +1789,32 @@
         "tooltip_short": "Phóng ảnh đang chọn ra khung xem lớn.",
         "tooltip_long": "Chuyển từ lưới ảnh sang xem lớn từng ảnh. Khi nào dùng: Khi cần kiểm tra độ nét, biểu cảm trước khi chọn. Giá trị thường dùng: Xem lớn rồi dùng phím mũi tên để duyệt. Lưu ý: Kiểm tra nét ở 100% trước khi loại ảnh.",
         "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "grid": {
+        "label": "Lưới ảnh",
+        "tooltip_short": "Quay lại lưới ảnh thu nhỏ.",
+        "tooltip_long": "Đóng khung xem lớn và trở về lưới. Khi nào dùng: Khi cần xem tổng thể hoặc chọn nhiều ảnh. Giá trị thường dùng: Phím Esc. Lưu ý: Ảnh đang xem vẫn được chọn trong lưới.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "info": {
+        "label": "Thông tin",
+        "tooltip_short": "Hiện thông số chụp của ảnh đang xem.",
+        "tooltip_long": "Mở bảng thông số máy ảnh, ống kính và phơi sáng. Khi nào dùng: Khi so thiết lập giữa các tấm. Giá trị thường dùng: Bật khi cần rồi tắt để ảnh rộng hơn. Lưu ý: Vị trí và số serial được ẩn sẵn.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "filmstrip": {
+        "label": "Dải ảnh",
+        "tooltip_short": "Chọn nhanh ảnh lân cận.",
+        "tooltip_long": "Hàng ảnh nhỏ dưới khung xem lớn, đánh dấu ảnh đang xem. Khi nào dùng: Khi muốn nhảy tới ảnh gần đó. Giá trị thường dùng: Bấm vào ảnh cần xem. Lưu ý: Dùng phím mũi tên để đi từng ảnh.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    },
+    "info": {
+      "show_location": {
+        "label": "Hiện vị trí",
+        "tooltip_short": "Hiện tọa độ GPS và số serial của ảnh.",
+        "tooltip_long": "Cho xem dữ liệu riêng tư ghi trong tệp: tọa độ GPS, số serial máy và ống kính. Khi nào dùng: Khi cần kiểm tra nơi chụp hoặc thiết bị. Giá trị thường dùng: Để tắt. Lưu ý: Tắt lại trước khi chia sẻ màn hình.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
       }
     }
   },
@@ -3122,6 +3148,58 @@
       "region": "Lưới ảnh",
       "empty": "Chưa có ảnh. Bấm Mở thư mục để bắt đầu.",
       "error": "Lỗi hoặc không hỗ trợ"
+    },
+    "library_info": {
+      "region": "Thông tin ảnh",
+      "filename": "Tên tệp",
+      "file_size": "Dung lượng",
+      "captured_at": "Ngày chụp",
+      "make": "Hãng máy",
+      "model": "Máy ảnh",
+      "lens_make": "Hãng ống kính",
+      "lens_model": "Ống kính",
+      "focal_range": "Dải tiêu cự",
+      "iso": "ISO",
+      "shutter": "Tốc độ màn trập",
+      "aperture": "Khẩu độ",
+      "focal": "Tiêu cự",
+      "focal_35mm": "Tiêu cự quy đổi 35 mm",
+      "bias": "Bù sáng",
+      "metering": "Đo sáng",
+      "flash": "Đèn flash",
+      "wb_mode": "Cân bằng trắng",
+      "dimensions": "Kích thước",
+      "orientation": "Hướng ảnh",
+      "rating": "Số sao",
+      "label": "Nhãn màu",
+      "artist": "Tác giả",
+      "copyright": "Bản quyền",
+      "iptc_caption": "Chú thích",
+      "iptc_keywords": "Từ khóa",
+      "iptc_location": "Địa danh",
+      "fuji_dr": "Dải tương phản Fuji",
+      "fuji_film_sim": "Giả lập phim Fuji",
+      "gps": "Tọa độ GPS",
+      "body_serial": "Số serial máy",
+      "lens_serial": "Số serial ống kính"
+    },
+    "library_info_value": {
+      "metering_average": "Trung bình",
+      "metering_center": "Ưu tiên trung tâm",
+      "metering_spot": "Điểm",
+      "metering_multi_spot": "Đa điểm",
+      "metering_matrix": "Ma trận",
+      "metering_partial": "Một phần",
+      "metering_other": "Khác",
+      "flash_fired": "Có đánh đèn",
+      "flash_off": "Không đánh đèn",
+      "wb_auto": "Tự động",
+      "wb_manual": "Thủ công",
+      "label_red": "Đỏ",
+      "label_yellow": "Vàng",
+      "label_green": "Xanh lá",
+      "label_blue": "Xanh dương",
+      "label_purple": "Tím"
     }
   }
 }

@@ -1789,6 +1789,32 @@
         "tooltip_short": "Shows the selected photo large.",
         "tooltip_long": "Switches from the grid to one large photo at a time. When to use: To check focus and expression before picking. Typical values: Open large view, then step with the arrow keys. Watch out: Check focus at 100% before rejecting a shot.",
         "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "grid": {
+        "label": "Grid",
+        "tooltip_short": "Go back to the thumbnail grid.",
+        "tooltip_long": "Closes the large view and returns to the grid. When to use: To get an overview or select several photos. Typical values: The Esc key. Note: The photo you were viewing stays selected.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "info": {
+        "label": "Info",
+        "tooltip_short": "Show the capture settings of this photo.",
+        "tooltip_long": "Opens the camera, lens and exposure details. When to use: To compare settings between shots. Typical values: Open when needed, close for a wider view. Note: Location and serial numbers start hidden.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "filmstrip": {
+        "label": "Filmstrip",
+        "tooltip_short": "Jump to a nearby photo.",
+        "tooltip_long": "A row of small photos below the large view that marks the current one. When to use: To jump to a photo close by. Typical values: Click the photo you want. Note: Use the arrow keys to step one by one.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      }
+    },
+    "info": {
+      "show_location": {
+        "label": "Show location",
+        "tooltip_short": "Show the GPS position and serial numbers.",
+        "tooltip_long": "Reveals private data stored in the file: GPS coordinates and the camera and lens serial numbers. When to use: To check where or with what a photo was taken. Typical values: Off. Note: Turn it off before sharing your screen.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
       }
     }
   },
@@ -3122,6 +3148,58 @@
       "region": "Photo grid",
       "empty": "No photos yet. Press Open folder to start.",
       "error": "Error or unsupported"
+    },
+    "library_info": {
+      "region": "Image information",
+      "filename": "File name",
+      "file_size": "File size",
+      "captured_at": "Captured",
+      "make": "Camera make",
+      "model": "Camera model",
+      "lens_make": "Lens make",
+      "lens_model": "Lens",
+      "focal_range": "Focal range",
+      "iso": "ISO",
+      "shutter": "Shutter speed",
+      "aperture": "Aperture",
+      "focal": "Focal length",
+      "focal_35mm": "35 mm equivalent",
+      "bias": "Exposure bias",
+      "metering": "Metering",
+      "flash": "Flash",
+      "wb_mode": "White balance",
+      "dimensions": "Dimensions",
+      "orientation": "Orientation",
+      "rating": "Rating",
+      "label": "Colour label",
+      "artist": "Artist",
+      "copyright": "Copyright",
+      "iptc_caption": "Caption",
+      "iptc_keywords": "Keywords",
+      "iptc_location": "Place",
+      "fuji_dr": "Fuji dynamic range",
+      "fuji_film_sim": "Fuji film simulation",
+      "gps": "GPS coordinates",
+      "body_serial": "Body serial",
+      "lens_serial": "Lens serial"
+    },
+    "library_info_value": {
+      "metering_average": "Average",
+      "metering_center": "Center weighted",
+      "metering_spot": "Spot",
+      "metering_multi_spot": "Multi-spot",
+      "metering_matrix": "Matrix",
+      "metering_partial": "Partial",
+      "metering_other": "Other",
+      "flash_fired": "Fired",
+      "flash_off": "Did not fire",
+      "wb_auto": "Auto",
+      "wb_manual": "Manual",
+      "label_red": "Red",
+      "label_yellow": "Yellow",
+      "label_green": "Green",
+      "label_blue": "Blue",
+      "label_purple": "Purple"
     }
   }
 }

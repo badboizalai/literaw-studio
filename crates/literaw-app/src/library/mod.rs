@@ -25,6 +25,7 @@ use crate::ipc::jobs::{JobHandle, JobId};
 
 pub mod edited_thumbs;
 pub mod meta_ops;
+pub mod prefetch;
 pub mod queue;
 pub mod thumb_source;
 pub mod thumbs;
