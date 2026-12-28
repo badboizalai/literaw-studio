@@ -159,6 +159,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingPaths::default())
         .manage(settings_store)
+        .manage(Arc::<literaw_app::ipc::storage::StorageState>::default())
         .manage(writer.clone())
         .manage(SampleFrames::default())
         .manage(WbFrames::default())

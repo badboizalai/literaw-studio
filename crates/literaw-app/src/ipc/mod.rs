@@ -12,6 +12,7 @@ pub mod jobs;
 pub mod look;
 pub mod retouch_faces;
 pub mod settings;
+pub mod storage;
 pub mod version;
 
 use tauri_specta::{
@@ -90,6 +91,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         settings::settings_set,
         settings::settings_reset,
         gpu::gpu_list_adapters,
+        storage::cache_stats,
+        storage::app_clear_cache,
         crate::preset::preview::preset_preview,
         crate::preset::preview::preset_preview_end,
         crate::preset::commands::preset_apply,

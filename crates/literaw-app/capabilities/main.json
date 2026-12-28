@@ -74,6 +74,8 @@
     "allow-settings-set",
     "allow-settings-reset",
     "allow-gpu-list-adapters",
+    "allow-cache-stats",
+    "allow-app-clear-cache",
     "allow-preset-preview",
     "allow-preset-preview-end",
     "allow-preset-apply",
