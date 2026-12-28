@@ -28,7 +28,7 @@ date:
 | AC-U01-15 | REQ-U01-18, -19 | TC-UNIT-SHELL-011, TC-E2E-012 | TC-UNIT-SHELL-011 đạt (jsdom, mock IPC/event, fake timers; `app_get_memory` đọc thật trên Linux, nhánh Windows chỉ type-check MSVC); TC-E2E-012 chưa chạy; `StatusBar`/`DegradedBanner` chưa mount trong `AppShell` | T-U01-10 (PR #225), `ui/tests/shell/statusBar.test.ts`, `crates/literaw-app/tests/app_memory.rs` |
 | AC-U01-16 | REQ-U01-20 | TC-UNIT-SHELL-012 | TC-UNIT-SHELL-012 đạt (jsdom, fake timers); host chưa mount trong `AppShell` | T-U01-08 (PR #218), `ui/tests/shell/hosts.test.ts` |
 | AC-U01-17 | REQ-U01-21 | TC-UNIT-SHELL-013, TC-E2E-003 | TC-UNIT-SHELL-013 đạt cho thanh trên (help key đủ 4 trường vi/en, i18n:check 0 lỗi, lint require-help-key); TC-E2E-003 chưa chạy | T-U01-06, `ui/tests/shell/topBar.test.ts` |
-| AC-U01-18 | REQ-U01-23, -26 | TC-PERF-SHELL-002, TC-PERF-SHELL-003 | Chưa chạy T-U01-14: đã thêm phép đo 10 lần khởi động ấm và RAM/CPU idle app + WebView2; chưa chạy Windows. Còn thiếu first-interactive mark và mẫu cold sau reboot trên Tier B. | `ui/e2e/shell/` |
+| AC-U01-18 | REQ-U01-23, -26 | TC-PERF-SHELL-002, TC-PERF-SHELL-003 | Nightly Windows hết thời gian chờ CDP khi mở app trực tiếp, trước phiên WebDriver đầu tiên. Kiểm tra với tiến trình giả lập trên Linux xác nhận benchmark báo ngay mã thoát và đính kèm stderr. Chờ chạy lại trên Windows và đo first-interactive cùng cold launch trên Tier B. | `ui/e2e/shell/perf.spec.ts` |
 | AC-U01-19 | REQ-U01-24 | TC-E2E-006, TC-E2E-SHELL-006, TC-UNIT-SHELL-015 | TC-UNIT-SHELL-015 đạt (state machine cờ phiên mở/đóng/thoát sạch/kill + từ chối đường dẫn trong `settings.json`; `RestoreSessionDialog` hiển thị basename qua `lib_get_summary`, bẫy focus, mở lại/bỏ qua); chưa gắn vào `AppShell`, chưa có `dev_open_image` để mở lại session thật và TC-E2E chưa chạy T-U01-14: TC-E2E-SHELL-006 chờ mở ảnh và dialog khôi phục được nối vào luồng chạy thật. | T-U01-13, `crates/literaw-app/tests/session_flag.rs`, `ui/tests/shell/restore.test.ts` |
 | AC-U01-20 | REQ-U01-25 | TC-INT-IPC-010, TC-E2E-SHELL-007 | TC-INT-IPC-010 đạt ở mức đơn vị/tích hợp (core `app_state` giữ session/jobs; UI `resyncAfterReload` khôi phục module, level, `sessionId` và params qua `app_get_state` + `dev_get_params`); reload webview thật (TC-E2E-SHELL-007) chưa chạy T-U01-14: TC-E2E-SHELL-007 chờ develop session thật qua IPC. | T-U01-13, `crates/literaw-app/src/ipc/version.rs`, `ui/tests/shell/restore.test.ts` |
 | AC-U01-21 | REQ-U01-27 | TC-E2E-016, TC-INT-IPC-009 | Chưa chạy T-U01-14 (Chromium): chặn request HTTP(S)/WS bên ngoài, duyệt 5 tab và mở cài đặt lazy, không lỗi font. Chưa thử tường lửa Windows và luồng vàng. | `ui/e2e/shell/` |
@@ -45,7 +45,7 @@ date:
 | Đổi ngôn ngữ (shell) | ≤ 200 ms | | Tier B | |
 | RAM idle toàn app | < 400 MB | | Tier B | |
 | CPU idle | < 1 % | | Tier B | |
-| Bundle shell gzip | ≤ 250 KB | 181.584 byte gzip cho các chunk JS tải ban đầu (gồm locale nhúng) | Chromium/Linux, Vite production | Đạt TC-PERF-SHELL-004 |
+| Bundle shell gzip | ≤ 250 KB | 213.603 byte gzip cho các chunk JS tải ban đầu (gồm locale nhúng) | Linux, Vite production | Đạt TC-PERF-SHELL-004 |
 
 ## 3. Golden/Ảnh
 - Không áp dụng. Ảnh chụp màn hình 5 module × 3 chế độ × vi/en (Playwright) đính kèm: ___
@@ -59,6 +59,7 @@ date:
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - T-U01-14: lỗi tràn tái hiện ở cỡ chữ 150% với nhãn tab kéo dài 40% bằng hàm pseudo của F05. Thanh trên tràn tới nhóm ngôn ngữ, nút cài đặt và trợ giúp. Giữ assertion và ảnh chụp ở `build/e2e-shell`. Sửa layout cần thay đổi mã sản phẩm ngoài phạm vi task.
 - T-U01-14: job `e2e-shell` chạy bản release trên `windows-latest`. Mẫu ấm là thời gian đến click đầu được xác nhận qua CDP, gồm chi phí kết nối driver; bộ nhớ là working set của cây tiến trình ở mốc idle 60 s, CPU lấy mẫu thêm 5 s. Kết quả runner là dữ liệu CI, chưa có số đo Tier B, chưa duyệt ngoại lệ ngân sách.
+- T-U01-14: log nightly cho thấy 26 phiên hết thời gian chờ ở `POST /session`. Job đặt `libraw.dll` cạnh EXE và truyền đường dẫn EdgeDriver đã tải cho Tauri. Artifact `shell-windows-*` chứa đầu ra driver và nhật ký app nếu app ghi được. Kiểm tra lỗi giả lập trên Linux xác nhận reporter giữ cả hai bản ghi. Chưa xác định được nguyên nhân khởi động Windows từ log cũ.
 - Q-U01-01…10 (spec §9).
 - T-U01-CHG9-01, câu hỏi mở (REQ-U01-28): API không phân biệt được "phím mặc định mới" với ghi đè trùng phím sẵn có. Hiện tại: `applyOverrides` từ chối ghi đè trùng (AC-U01-22); chỉ hành động **đăng ký sau** mới mất phím trước ghi đè; chưa có thông báo cho người dùng.
 - T-U01-CHG9-01: `actionId` trong `shortcuts.lightroom.json` (U09) lệch với `shortcuts.default.json` (U01), vd `batch.sync`/`edit.sync`, `library.flag_none`/`library.flag_clear`, `batch.auto_sync_toggle`/`batch.autosync.toggle` → mục lệch chưa có tác dụng; cần thống nhất ID (CHG).
