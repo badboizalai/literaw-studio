@@ -1,11 +1,11 @@
 ---
-id: CHG-0079
+id: CHG-0081
 title: "SPEC-M01 — Tính halo N14 theo chuỗi mask"
 spec: SPEC-M01
-status: Draft
+status: Approved
 owner: Imaging Lead
 ---
-# CHG-0079 — Tính halo N14 theo chuỗi mask
+# CHG-0081 — Tính halo N14 theo chuỗi mask
 
 ## Vấn đề
 
@@ -108,3 +108,11 @@ fn max_halo_diagnostic() {
 3. Bổ sung vào kiểm thử tile của M01 một cặp ảnh có bước sáng ngoài halo đơn lẻ và nhiều mask chồng lấp. Kiểm tra cả tile 512 và 1024, giới hạn ΔE00 gốc và sự lặp lại bit-identical. Đo tài nguyên và thời gian cho các chuỗi nặng ở T-M01-15 trước khi chọn cách chạy GPU.
 
 Đề xuất thuộc phạm vi SPEC-M01. Giữ giới hạn bốn mask nặng ở interactive và áp đầy đủ theo thứ tự ở settled/export. Phép đo chỉ dùng sharpen, không có pass toàn cục. Chờ Imaging Lead và Tech Lead duyệt trước khi tiếp tục T-M01-09.
+
+## Phê duyệt
+
+Tech Lead (chủ dự án ủy quyền), 2026-12-28.
+
+- Duyệt cả ba thay đổi. Halo N14 = tổng bán kính dọc đường phụ thuộc dài nhất, làm tròn 16 px sau khi cộng; giữ ngưỡng ΔE00 ≤ 0,1.
+- Mask không chạy kernel không gian góp bán kính 0, nên ảnh thường gặp không tốn thêm halo.
+- Bản CPU tham chiếu làm trong T-M01-09; cách chạy GPU cho chuỗi nặng chọn sau phép đo ở T-M01-15.
