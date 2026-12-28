@@ -463,6 +463,20 @@ export const commands = {
 	 */
 	gpuListAdapters: (options?: InvokeOptions) => typedError<GpuAdapter_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("gpu_list_adapters", undefined, options)),
 	/**
+	 * Shows a preset on the open image without changing its params. The latest call wins.
+	 * 
+	 * # Errors
+	 * Invalid amount or preset, missing session or preset, or an image that is not decoded.
+	 */
+	presetPreview: (sessionId: string, presetId: string, amount: number, groups: PresetGroup[] | null, options?: InvokeOptions) => typedError<PresetPreviewResponse, IpcError_Serialize>(__TAURI_INVOKE("preset_preview", { sessionId, presetId, amount, groups }, options)),
+	/**
+	 * Ends the preview and shows the edited image again.
+	 * 
+	 * # Errors
+	 * Missing session.
+	 */
+	presetPreviewEnd: (sessionId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("preset_preview_end", { sessionId }, options)),
+	/**
 	 * Applies selected preset groups as one undoable edit.
 	 * # Errors
 	 * Invalid amount or preset, missing session or preset, or read-only session.
@@ -2306,6 +2320,11 @@ export type PresetNameText_Deserialize = {
 export type PresetNameText_Serialize = {
 	vi: string,
 	en?: string,
+};
+
+export type PresetPreviewResponse = {
+	/**  `gen` of the `dev://preview-frame` that shows the preset. */
+	gen: number,
 };
 
 export type PresetSaveResponse = {

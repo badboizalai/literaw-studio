@@ -380,6 +380,34 @@ impl PresetLibrary {
         Ok(load_preset(&bytes)?)
     }
 
+    /// Bytes of the sample image packaged with a system or pack preset (REQ-L01-19); `None` if it
+    /// has none, or none that can be read.
+    ///
+    /// # Errors
+    /// Same as [`Self::get`].
+    pub fn thumbnail(&self, preset_id: &str) -> Result<Option<Vec<u8>>, LibraryError> {
+        let Some(path) = self.get(preset_id)?.file.thumbnail else {
+            return Ok(None);
+        };
+        let root = {
+            let guard = self.lock_ready();
+            let state = guard.as_ref().ok_or(LibraryError::NotFound)?;
+            let idx = *state.by_id.get(preset_id).ok_or(LibraryError::NotFound)?;
+            let summary = &state.entries[idx].summary;
+            match (summary.source, &summary.pack_id) {
+                (PresetSource::System, _) => self.dirs.system_dir.clone(),
+                (PresetSource::Pack, Some(pack)) => self.dirs.packs_dir.join(pack),
+                _ => return Ok(None),
+            }
+        };
+        if !pack::is_safe_path(&path) {
+            return Ok(None);
+        }
+        Ok(read_bounded(&root.join(path))
+            .ok()
+            .filter(|bytes| bytes.len() <= MAX_PRESET_BYTES))
+    }
+
     /// Validates and imports a `.literaw-preset.json` file into the user directory.
     ///
     /// # Errors

@@ -3,6 +3,7 @@
 use super::error::{ErrorCode, IpcError};
 use super::jobs::{JobBrief, JobRegistry};
 use crate::session::edit_session::EditSession;
+use crate::session::thumbnail::PriorityGate;
 use literaw_core::compare::{CompareBase, CompareMode};
 use literaw_core::memory::MachineInfo;
 use literaw_core::pyramid::level::GpuTier;
@@ -13,7 +14,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// Semver of the IPC contract. Bump the minor when `ipc-schema.json` gains something, the major
 /// on a breaking change (pre-1.0: minor). `UI_API_VERSION` in `client.ts` must match.
-pub const API_VERSION: &str = "0.35.0";
+pub const API_VERSION: &str = "0.36.0";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -60,6 +61,7 @@ pub struct AppState {
 pub struct SessionRegistry {
     safe_mode: bool,
     open: Arc<Mutex<BTreeMap<String, Arc<EditSession>>>>,
+    gate: Arc<PriorityGate>,
 }
 
 impl SessionRegistry {
@@ -73,6 +75,12 @@ impl SessionRegistry {
 
     fn lock(&self) -> MutexGuard<'_, BTreeMap<String, Arc<EditSession>>> {
         self.open.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Shared by the renders of every session and the thumbnails.
+    #[must_use]
+    pub fn gate(&self) -> &Arc<PriorityGate> {
+        &self.gate
     }
 
     pub fn open(&self, session: EditSession) {
@@ -238,7 +246,7 @@ mod tests {
     // TC-UNIT-IPC-007 (bump check): the wire surface cannot change silently.
     #[test]
     fn schema_change_requires_api_version_bump() {
-        const SNAPSHOT: (&str, u64) = ("0.35.0", 2_677_538_209_997_011_898);
+        const SNAPSHOT: (&str, u64) = ("0.36.0", 7_099_925_301_983_444_032);
         let schema =
             include_str!("../../../../specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json");
         // FNV-1a, ignoring CR so a Windows checkout hashes the same.

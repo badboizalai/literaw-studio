@@ -19,6 +19,7 @@ use literaw_app::library::Library;
 use literaw_app::library::thumb_source::{DecoderProcessConfig, ProcessThumbSource};
 use literaw_app::library::thumbs::{ThumbServiceConfig, ThumbnailService};
 use literaw_app::net::models::MODELS_HOST;
+use literaw_app::preset::thumb::PresetThumbs;
 use literaw_app::profiles::commands::ProfilesDir;
 use literaw_app::session::lens_db::LensDbHandle;
 use literaw_app::session::open::set_history_persist;
@@ -68,6 +69,9 @@ fn mount_library(
     let sink = Arc::new(app.handle().clone());
     let library = Library::open(cache_dir.join("index.db"), sink)?;
     mount_thumbnails(app, &library);
+    // shortcut: no node graph in the app yet, so every preset shows its placeholder; pass the
+    // graph's passes here when `open_image` gets its real renderer.
+    app.manage(PresetThumbs::new(cache_dir.join("preset-thumbs"), None));
     app.manage(library);
     app.manage(JobRegistry::new(app.handle().clone()));
     app.manage(BatchState::default());

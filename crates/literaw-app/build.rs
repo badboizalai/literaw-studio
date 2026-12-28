@@ -69,6 +69,8 @@ fn main() {
         "settings_set",
         "settings_reset",
         "gpu_list_adapters",
+        "preset_preview",
+        "preset_preview_end",
         "preset_apply",
         "preset_set_amount",
         "preset_amount_state",
