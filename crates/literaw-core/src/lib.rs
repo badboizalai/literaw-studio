@@ -14,6 +14,7 @@ pub mod analysis;
 pub mod compare;
 pub mod error;
 pub mod exec;
+pub mod export;
 pub mod geom;
 pub mod graph;
 pub mod library;

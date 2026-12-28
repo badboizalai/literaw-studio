@@ -158,9 +158,9 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Routing:** model=opus · effort=xhigh · agent=implementer-rust
 - **Test trước:** TC-INT-PYR-007, TC-INT-PYR-008, TC-INT-PIPE-009, TC-INT-PIPE-012, TC-PERF-PYR-005
 - **DoD:**
-  - [ ] DoD chung
-  - [ ] VRAM đỉnh ≤ 0,45 GB ở 102MP tổng hợp
-- **Trạng thái:** Todo
+  - [x] DoD chung
+  - [x] VRAM đỉnh ≤ 0,45 GB ở 102MP tổng hợp
+- **Trạng thái:** Done (PR #557) — đo trên llvmpipe; dGPU, Iris Xe chưa đo (verification §1, §2)
 
 ## T-P11-14 — Device lost: preview + export restart
 - **Refs:** REQ-P11-21, AC-P11-18, NFR-033
