@@ -28,9 +28,9 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** TC-UNIT-SKIN-070, TC-UNIT-SKIN-072, TC-UNIT-SKIN-073, TC-UNIT-SKIN-074, TC-UNIT-SKIN-075 (identity, giữ ửng, giảm đỏ, preset, trần)
 - **DoD:**
-  - [ ] Fixture tất định (hash cố định)
-  - [ ] Test biên dịch, đỏ đúng lý do
-- **Trạng thái:** Todo
+  - [x] Fixture tất định (hash cố định)
+  - [x] Test biên dịch, đỏ đúng lý do
+- **Trạng thái:** Done (PR #0)
 
 ## T-R03-03 — Preset LCh, trần và Amount hiệu lực (CPU)
 - **Refs:** REQ-R03-06, REQ-R03-07, REQ-R03-08, REQ-R03-10, AC-R03-05, AC-R03-06, Q1, Q8

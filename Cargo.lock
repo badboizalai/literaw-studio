@@ -3549,6 +3549,7 @@ dependencies = [
  "literaw-color",
  "literaw-gpu",
  "literaw-io",
+ "literaw-testkit",
  "schemars 1.2.3",
  "serde",
  "serde_json",
