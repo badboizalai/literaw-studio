@@ -17,6 +17,7 @@ use literaw_app::ipc::ai::{AiConfig, AiState};
 use literaw_app::ipc::jobs::JobRegistry;
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::Library;
+use literaw_app::library::prefetch::{Prefetcher, PreviewCache, preview_capacity};
 use literaw_app::library::thumb_source::{DecoderProcessConfig, ProcessThumbSource};
 use literaw_app::library::thumbs::{ThumbServiceConfig, ThumbnailService};
 use literaw_app::net::models::MODELS_HOST;
@@ -84,9 +85,16 @@ fn mount_thumbnails(app: &tauri::App, library: &Library) {
     let config = ThumbServiceConfig::default();
     match DecoderProcessConfig::current_exe(config.workers) {
         Ok(decoder) => {
+            let budget =
+                compute_budget(&MachineInfo::detect(0, 0, false, GpuTier::C), 24.0, u8::MAX);
+            let source = PreviewCache::new(
+                Arc::new(ProcessThumbSource::new(decoder)),
+                preview_capacity(&budget),
+            );
+            app.manage(Prefetcher::default());
             app.manage(Arc::new(ThumbnailService::new(
                 library.index(),
-                Arc::new(ProcessThumbSource::new(decoder)),
+                Arc::new(source),
                 Arc::new(app.handle().clone()),
                 config,
             )));

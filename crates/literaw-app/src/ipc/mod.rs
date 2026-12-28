@@ -75,6 +75,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::lib::lib_scan_folder,
         crate::commands::lib::lib_list_images,
         crate::commands::lib::lib_get_summary,
+        crate::commands::lib::lib_prefetch,
+        crate::commands::lib::lib_get_metadata,
         crate::commands::lib::lib_refresh,
         crate::commands::batch::batch_copy,
         crate::commands::batch::batch_paste,

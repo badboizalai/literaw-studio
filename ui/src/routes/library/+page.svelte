@@ -1,16 +1,17 @@
 <!-- Library module page, mounted by AppShell (this is a plain Vite app, not SvelteKit). -->
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { help } from "../../lib/help/help.action";
   import { t } from "../../lib/i18n";
   import { commands, events, type ImageSummary_Serialize, type LibSort } from "../../lib/ipc/bindings";
   import { LiteRawError, unwrap } from "../../lib/ipc/client";
   import BatchControls from "../../lib/library/BatchControls.svelte";
   import Grid from "../../lib/library/Grid.svelte";
+  import Loupe from "../../lib/library/Loupe.svelte";
   import { metaActions, type MetaEdit } from "../../lib/library/gridKeys";
-  import { emptySelection } from "../../lib/library/selection";
+  import { emptySelection, select } from "../../lib/library/selection";
   import { showIpcError } from "../../lib/shell/hosts/showIpcError";
-  import type { ShortcutAction } from "../../lib/shell/registry/shortcuts";
+  import { DEFAULT_SHORTCUTS, type ShortcutAction } from "../../lib/shell/registry/shortcuts";
 
   let { register }: { register: (action: ShortcutAction) => void } = $props();
 
@@ -23,6 +24,32 @@
   let cellSize = $state(160);
   let generation = 0;
   let batch = $state.raw<BatchControls>();
+  let loupe = $state(false);
+  let grid = $state<HTMLDivElement>();
+  const current = $derived(Math.min(selection.focus, items.length - 1));
+
+  // The loupe's image is the selection, so rating keys apply to what is on screen.
+  function show(index: number) {
+    if (index < 0 || index >= items.length) return;
+    selection = select(selection, index, {}, (i) => items[i]?.imageId);
+    loupe = true;
+  }
+
+  async function closeLoupe() {
+    loupe = false;
+    await tick();
+    grid?.querySelector<HTMLElement>('[role="grid"]')?.focus();
+  }
+
+  // Enter on a button must press it, and arrows in a field must move in the field.
+  const focused = (selector: string) => !!document.activeElement?.closest(selector);
+  const viewAction = (actionId: string, enabled: () => boolean, run: () => void): ShortcutAction => ({
+    ...DEFAULT_SHORTCUTS.find((a) => a.actionId === actionId)!,
+    enabledWhen: enabled,
+    run,
+  });
+  const canOpen = () => !loupe && items.length > 0 && !focused("button,a,select,dialog,[role=menu]");
+  const canStep = () => loupe && !focused("input,select,dialog,[role=menu]");
 
   export function batchEnabled(action: string) { return batch?.enabled(action) ?? false; }
   export function runBatch(action: string) { void batch?.run(action); }
@@ -55,6 +82,7 @@
     folderId = picked.folderId;
     items = [];
     selection = emptySelection;
+    loupe = false;
     await load(); // what the index already holds
     await unwrap(commands.libScanFolder(picked.folderId, false));
   }
@@ -86,6 +114,13 @@
   // The shell registers once per page: modules stay mounted (REQ-U01-03).
   // svelte-ignore state_referenced_locally
   metaActions(apply).forEach(register);
+  // svelte-ignore state_referenced_locally
+  [
+    viewAction("library.loupe", canOpen, () => show(current)),
+    viewAction("library.fullscreen", canOpen, () => show(current)),
+    viewAction("library.next", canStep, () => show(current + 1)),
+    viewAction("library.prev", canStep, () => show(current - 1)),
+  ].forEach(register);
 
   onMount(() => {
     const subscriptions = [
@@ -116,8 +151,15 @@
   <div class="body">
     {#if items.length}
       <!-- shortcut: no onviewport until the lib_set_viewport command exists (needs the service from T-U02-07). -->
-      <Grid total={items.length} {cellSize} {selection} itemAt={(i) => items[i]}
-        oncontext={(x, y) => void batch?.openContext(x, y)} onselect={(next) => (selection = next)} />
+      <!-- The grid stays laid out behind the loupe, so it keeps its scroll position. -->
+      <div class="grid" class:behind={loupe} inert={loupe} role="presentation" bind:this={grid}
+        ondblclick={(e) => { if ((e.target as Element).closest('[role="gridcell"]')) show(current); }}>
+        <Grid total={items.length} {cellSize} {selection} itemAt={(i) => items[i]}
+          oncontext={(x, y) => void batch?.openContext(x, y)} onselect={(next) => (selection = next)} />
+      </div>
+      {#if loupe}
+        <div class="over"><Loupe {items} index={current} onindex={show} onclose={() => void closeLoupe()} /></div>
+      {/if}
     {:else}
       <p>{t("common.library_grid.empty")}</p>
     {/if}
@@ -140,5 +182,16 @@
   .body {
     flex: 1;
     min-height: 0;
+    position: relative;
+  }
+  .grid {
+    height: 100%;
+  }
+  .behind {
+    visibility: hidden;
+  }
+  .over {
+    position: absolute;
+    inset: 0;
   }
 </style>

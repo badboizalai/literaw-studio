@@ -361,6 +361,20 @@ export const commands = {
 	 */
 	libGetSummary: (imageIds: string[], options?: InvokeOptions) => typedError<ImageSummary_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("lib_get_summary", { imageIds }, options)),
 	/**
+	 * Decodes the loupe previews of the neighbouring images into RAM (REQ-U02-16).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG` for more than three ids.
+	 */
+	libPrefetch: (imageIds: string[], options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("lib_prefetch", { imageIds }, options)),
+	/**
+	 * Info panel data; GPS and serials only with `include_location` (REQ-U02-17).
+	 * 
+	 * # Errors
+	 * As for [`Library::image_metadata`].
+	 */
+	libGetMetadata: (imageId: string, includeLocation: boolean, options?: InvokeOptions) => typedError<ImageMetaView_Serialize, IpcError_Serialize>(__TAURI_INVOKE("lib_get_metadata", { imageId, includeLocation }, options)),
+	/**
 	 * # Errors
 	 * As for [`Library::refresh`].
 	 */
@@ -1512,6 +1526,20 @@ export type GetParamsResp = {
 	sourceKind: SourceKind,
 };
 
+export type GpsView = GpsView_Serialize | GpsView_Deserialize;
+
+export type GpsView_Deserialize = {
+	lat: number | null,
+	lon: number | null,
+	altM?: number | null,
+};
+
+export type GpsView_Serialize = {
+	lat: number | null,
+	lon: number | null,
+	altM: number | null,
+};
+
 /**  One row of the adapter list (`contracts/settings_types.rs`). */
 export type GpuAdapter = GpuAdapter_Serialize | GpuAdapter_Deserialize;
 
@@ -1637,6 +1665,102 @@ export type HistoryStepResult_Serialize = {
 export type HslChannel = "h" | "s" | "l";
 
 export type ImageKind = "raw" | "jpeg" | "tiff" | "png";
+
+/**
+ *  One image for the Info panel (`lib_get_metadata`). `gps` and the serials are `None` unless
+ *  the user asked for the location.
+ */
+export type ImageMetaView = ImageMetaView_Serialize | ImageMetaView_Deserialize;
+
+/**
+ *  One image for the Info panel (`lib_get_metadata`). `gps` and the serials are `None` unless
+ *  the user asked for the location.
+ */
+export type ImageMetaView_Deserialize = {
+	filename: string,
+	/**  `f64` is exact up to 2^53 (REQ-F04-06). */
+	sizeBytes?: number | null,
+	make?: string | null,
+	model?: string | null,
+	lensMake?: string | null,
+	lensModel?: string | null,
+	minFocalMm?: number | null,
+	maxFocalMm?: number | null,
+	iso?: number | null,
+	shutterNum?: number | null,
+	shutterDen?: number | null,
+	fNumber?: number | null,
+	focalMm?: number | null,
+	focal35mm?: number | null,
+	biasEv?: number | null,
+	metering?: string | null,
+	flashFired?: boolean | null,
+	wbMode?: string | null,
+	/**  Camera wall-clock time, `YYYY-MM-DDTHH:MM:SS`. */
+	capturedAt?: string | null,
+	tzOffset?: string | null,
+	/**  As displayed (after orientation). */
+	width?: number | null,
+	height?: number | null,
+	orientation?: number | null,
+	artist?: string | null,
+	copyright?: string | null,
+	iptcCaption?: string | null,
+	iptcKeywords: string[],
+	iptcLocation?: string | null,
+	rating: number,
+	label?: string | null,
+	fujiDr?: number | null,
+	fujiFilmSim?: string | null,
+	gps?: GpsView_Deserialize | null,
+	bodySerial?: string | null,
+	lensSerial?: string | null,
+};
+
+/**
+ *  One image for the Info panel (`lib_get_metadata`). `gps` and the serials are `None` unless
+ *  the user asked for the location.
+ */
+export type ImageMetaView_Serialize = {
+	filename: string,
+	/**  `f64` is exact up to 2^53 (REQ-F04-06). */
+	sizeBytes: number | null,
+	make: string | null,
+	model: string | null,
+	lensMake: string | null,
+	lensModel: string | null,
+	minFocalMm: number | null,
+	maxFocalMm: number | null,
+	iso: number | null,
+	shutterNum: number | null,
+	shutterDen: number | null,
+	fNumber: number | null,
+	focalMm: number | null,
+	focal35mm: number | null,
+	biasEv: number | null,
+	metering: string | null,
+	flashFired: boolean | null,
+	wbMode: string | null,
+	/**  Camera wall-clock time, `YYYY-MM-DDTHH:MM:SS`. */
+	capturedAt: string | null,
+	tzOffset: string | null,
+	/**  As displayed (after orientation). */
+	width: number | null,
+	height: number | null,
+	orientation: number | null,
+	artist: string | null,
+	copyright: string | null,
+	iptcCaption: string | null,
+	iptcKeywords: string[],
+	iptcLocation: string | null,
+	rating: number,
+	label: string | null,
+	fujiDr: number | null,
+	fujiFilmSim: string | null,
+	gps: GpsView_Serialize | null,
+	bodySerial: string | null,
+	lensSerial: string | null,
+};
 
 export type ImagePage = ImagePage_Serialize | ImagePage_Deserialize;
 

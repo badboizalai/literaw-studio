@@ -76,7 +76,7 @@ impl PriorityGate {
         Interacting(self)
     }
 
-    fn wait_idle(&self, cancel: &CancellationToken) -> Result<(), ThumbError> {
+    pub(crate) fn wait_idle(&self, cancel: &CancellationToken) -> Result<(), ThumbError> {
         let mut busy = self.busy();
         loop {
             if cancel.is_cancelled() {
