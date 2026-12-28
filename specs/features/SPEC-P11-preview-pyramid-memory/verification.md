@@ -28,7 +28,7 @@ date:
 | AC-P11-15 | REQ-P11-18 | TC-GOLD-PYR-002, TC-INT-PIPE-010 | Chưa chạy | |
 | AC-P11-16 | REQ-P11-19 | TC-PERF-PYR-005 | Chưa đạt: mới có bench trên mosaic tổng hợp với N01, RCD, N17, N18 (§2). Chưa đo dGPU, Iris Xe, ảnh thật, preset "Cưới sáng" | `cargo bench -p literaw-core --bench export_render` |
 | AC-P11-17 | REQ-P11-20 | TC-INT-PYR-008 | Đạt trên llvmpipe (T-P11-13): 61MP, hủy ở tile 20/70, dừng sau 12 ms, `abort` đúng 1 lần, VRAM về mức trước export. Lỗi trả về là `PyrError::Cancelled`; ánh xạ `E_CANCELLED` ở job P12. Encoder thật chưa đo: hủy phải chờ `push_band` đang chạy | `cargo test -p literaw-core --test tile_export -- --nocapture` |
-| AC-P11-18 | REQ-P11-21 | TC-INT-PIPE-014, TC-INT-PYR-009 | Chưa chạy | |
+| AC-P11-18 | REQ-P11-21 | TC-INT-PIPE-014, TC-INT-PYR-009 | Đạt với lỗi giả lập tại điểm khôi phục. Preview dựng lại L2 từ mosaic RAM, giữ generation và params, phát một sự kiện `gpu_lost`. Export mất GPU sau dải đầu, khởi động lại sink và render từ tile đầu trên device mới. PNG khớp từng byte với lần xuất liền mạch. Mất GPU lần nữa hoặc hủy sẽ xóa tệp tạm. Kiểm thử luồng ứng dụng thật chờ T-P11-15 và T-P12-11. | `cargo test -p literaw-app --test device_lost -- --nocapture` 3/3 (WSL, Vulkan llvmpipe) |
 | AC-P11-19 | REQ-P11-22 | TC-INT-PIPE-012, TC-GOLD-PYR-003 | Đạt một phần (T-P11-13): TC-INT-PIPE-012 cùng adapter, 2 lần chạy và tile 512/1024 cho cùng hash 8-bit trên 2 cấu hình hình học. **Chưa có:** 10 ảnh golden, adapter khác (TC-GOLD-PYR-003) | `cargo test -p literaw-core --test tile_export two_runs` |
 | AC-P11-20 | REQ-P11-23 | TC-INT-PYR-010 | Đạt (sink mock; chưa có sink thật `SharedBuffer`/`ChannelRaw`, chưa nối render thật) | `cargo test -p literaw-app --test frames_order` |
 | AC-P11-21 | REQ-P11-24 | TC-INT-PYR-011 | Một phần: kích thước `edge`, RGBA8 sRGB, nhường ở biên pass; chưa đo p95 slider ≤ 10 % (chưa có render GPU) | `cargo test -p literaw-app --test thumb_priority` |
@@ -52,7 +52,7 @@ date:
 | Export render 24MP / 61MP | ≤ 0,9 / 2,3 s dGPU; ≤ 2,5 / 6,5 s Iris Xe; ≤ 9 / 24 s CPU | 2,97 / 6,42 s (trung vị 5 lần; mới có N01, RCD, N17, N18) | WSL Vulkan llvmpipe | Chờ đo dGPU, Iris Xe |
 | Export VRAM đỉnh (102MP) | ≤ 0,45 GB | 0,238 GB (tổng hợp; N01, RCD, N17, N18) | WSL Vulkan llvmpipe | Đạt; chờ đo Tier B |
 | Hủy export | ≤ 200 ms | 12 ms (sink giả) | WSL Vulkan llvmpipe | Đạt; chờ đo với encoder thật |
-| Device lost phục hồi | < 3 s | | | |
+| Device lost phục hồi | < 3 s | 51,55 µs (mosaic 32×24, giả lập tạo lại device) | WSL | Chờ đo NFR-033 với preview thật và reset trình điều khiển Windows |
 | Soak 500 mở/đóng | RAM +< 5 %, VRAM ±32 MB | | Tier B | |
 | RAM idle sau 60 s không session | < 400 MB | | Tier B | |
 
