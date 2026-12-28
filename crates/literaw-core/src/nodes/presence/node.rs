@@ -5,9 +5,9 @@ use std::sync::Arc;
 use literaw_color::oklab::OklabWork;
 use rayon::prelude::*;
 
-#[cfg(feature = "patent-review-filters")]
-use super::{DehazeCache, dehaze};
-use super::{PRESENCE_CONSTS_V1, PresenceResolved, SKIN_BAND_V1, clarity, texture};
+use super::{
+    DehazeCache, PRESENCE_CONSTS_V1, PresenceResolved, SKIN_BAND_V1, clarity, dehaze, texture,
+};
 use crate::graph::cache::{CacheEntry, CachePayload};
 use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
 use crate::graph::registry::NodeId;
@@ -19,7 +19,6 @@ use crate::params::DevelopParams;
 /// before pyramid downsampling. Dehaze, clarity, and texture read their neighborhoods from the frame.
 pub struct PresenceNode {
     long_edge_l0: u32,
-    #[cfg(feature = "patent-review-filters")]
     dehaze_cache: Arc<DehazeCache>,
 }
 
@@ -28,12 +27,10 @@ impl PresenceNode {
     pub fn new(long_edge_l0: u32) -> Self {
         Self {
             long_edge_l0,
-            #[cfg(feature = "patent-review-filters")]
             dehaze_cache: Arc::new(DehazeCache::default()),
         }
     }
 
-    #[cfg(feature = "patent-review-filters")]
     #[must_use]
     pub fn with_dehaze_cache(long_edge_l0: u32, dehaze_cache: Arc<DehazeCache>) -> Self {
         Self {
@@ -42,7 +39,6 @@ impl PresenceNode {
         }
     }
 
-    #[cfg(feature = "patent-review-filters")]
     #[must_use]
     pub fn dehaze_cache(&self) -> &Arc<DehazeCache> {
         &self.dehaze_cache
@@ -102,11 +98,14 @@ impl NodeExec for PresenceNode {
         let long_edge_px = f64::from(self.long_edge_l0) / 2.0_f64.powi(i32::from(input.level));
 
         // Order (plan §5): dehaze (linear RGB) → clarity (ℓ) → texture (ℓ).
-        #[cfg(feature = "patent-review-filters")]
         let dehazed: Option<Vec<f32>> = if presence.dehaze == 0.0 {
             None
         } else {
-            let input_hash = *blake3::hash(bytemuck::cast_slice(src)).as_bytes();
+            let mut hash = blake3::Hasher::new();
+            hash.update(&input.roi.w.to_le_bytes());
+            hash.update(&input.roi.h.to_le_bytes());
+            hash.update(bytemuck::cast_slice(src));
+            let input_hash = *hash.finalize().as_bytes();
             let rho_px = dehaze::patch_radius_px(long_edge_px, k);
             let r_refine_px = dehaze::refine_radius_px(long_edge_px, k);
             let key = dehaze::dehaze_cache_key(&input_hash, input.level, rho_px, r_refine_px);
@@ -122,13 +121,6 @@ impl NodeExec for PresenceNode {
                 &prepared,
                 k,
             ))
-        };
-        // CHG-0076: no dehaze in default builds until the luminance-percentile veil (T-P05-31).
-        #[cfg(not(feature = "patent-review-filters"))]
-        let dehazed: Option<Vec<f32>> = if presence.dehaze == 0.0 {
-            None
-        } else {
-            return Err(ExecError::Other("N10 CPU dehaze is unavailable".into()));
         };
 
         if presence.k_clar == 0.0 && presence.k_tex == 0.0 {
@@ -179,7 +171,8 @@ impl NodeExec for PresenceNode {
         };
         if presence.k_clar != 0.0 {
             check_cancel()?;
-            clarity::apply(&mut ell, long_edge_px, |i| gain_at(presence.k_clar, i), k);
+            let gain = |i| gain_at(presence.k_clar, i);
+            clarity::apply(&mut ell, long_edge_px, gain, k, input.cancel)?;
         }
         if presence.k_tex != 0.0 {
             check_cancel()?;

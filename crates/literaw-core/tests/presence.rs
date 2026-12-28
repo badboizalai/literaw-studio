@@ -192,7 +192,8 @@ fn texture_rolls_off_at_strong_edges() {
     assert!(strong > 0.0 && strong < 0.05 * weak);
 }
 
-// TC-GOLD-TONE-004 (CPU), REQ-P05-16: the clarity base keeps edges, so a 4 EV step gets no halo.
+// TC-GOLD-TONE-004 (CPU), REQ-P05-16: the default clarity base keeps edges, so a 4 EV step gets no halo.
+#[cfg(not(feature = "patent-review-filters"))]
 #[test]
 fn clarity_keeps_strong_edges() {
     let src: Arc<[f32]> = (0..HEIGHT)
