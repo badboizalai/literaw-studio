@@ -1747,6 +1747,12 @@
         "tooltip_short": "Sort by name, capture date, or modified date; ascending or descending.",
         "tooltip_long": "Changes the display order of photos in the grid and filmstrip. When to use: Follow shoot chronology or locate files by name. Typical values: Capture date ascending for multi-camera events. Watch out: Photos without EXIF fall back to file modified time.",
         "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "size": {
+        "label": "Thumbnail size",
+        "tooltip_short": "Make the grid cells larger or smaller.",
+        "tooltip_long": "Changes the grid cell size from 96 to 512 px. When to use: Shrink for an overview, enlarge to compare expressions. Typical values: 160 px. Note: Larger cells show fewer photos per screen.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
       }
     },
     "import": {
@@ -1768,6 +1774,12 @@
         "label": "Refresh",
         "tooltip_short": "Reads the open folder again.",
         "tooltip_long": "Rescans the open folder to update the photo list. When to use: After copying or renaming files outside the app. Typical values: Once after copying has finished. Watch out: Large folders can take a moment.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "open": {
+        "label": "Open folder",
+        "tooltip_short": "Choose a photo folder to show in the grid.",
+        "tooltip_long": "Opens a photo folder in the Library. When to use: When you start culling a shoot. Typical values: The folder holding the shoot's RAW files. Note: Original files are never changed.",
         "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
       }
     },
@@ -3002,6 +3014,11 @@
         "tooltip_long": "Includes native crash minidump files in the diagnostics zip. When to use: Only when support asks to investigate a sudden crash. Typical values: Off (default). Watch out: Minidumps are binary and may contain path strings in stack memory.",
         "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
       }
+    },
+    "library_grid": {
+      "region": "Photo grid",
+      "empty": "No photos yet. Press Open folder to start.",
+      "error": "Error or unsupported"
     }
   }
 }
