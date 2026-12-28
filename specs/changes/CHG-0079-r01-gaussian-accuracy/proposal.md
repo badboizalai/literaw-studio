@@ -2,7 +2,7 @@
 id: CHG-0079
 title: Chốt sai số và bộ lọc Gaussian dải thô của R01
 spec: SPEC-R01
-status: Draft
+status: Approved
 owner: Imaging Lead
 ---
 # CHG-0079 — Sai số Gaussian dải thô của R01
@@ -33,3 +33,12 @@ Xung đơn vị trên lưới 8192 × 8192, tích lũy f64. Do đáp ứng tách
 - Giữ ngưỡng 1% và ghi công thức sai khác năng lượng trong hợp đồng. Báo thêm năng lượng phần dư trên các pha xung để phát hiện lệch tâm do giảm mẫu.
 - Thử IIR 1998 bậc 4 cho dải thô CPU, kiểm toàn dải σ và biên ảnh. Với đường GPU, thử mức giảm mẫu nông hơn hoặc giữ thông tin vị trí trong ô thô, rồi xác nhận parity và ngân sách ở T-R01-08.
 - Tiếp tục T-R01-02 sau khi chốt thuật toán và chỉ số. Các ngưỡng tái hợp, rò mặt nạ và ổn định dải đa phân giải vẫn theo AC-R01-02.
+
+## Phê duyệt
+
+Tech Lead (chủ dự án ủy quyền), 2026-12-28.
+
+- Dải thô CPU, σ_px > 4: Van Vliet–Young–Verbeek 1998 bậc 4, q khớp phương sai σ². Thay cho Young–van Vliet 1995.
+- Giữ ngưỡng ≤ 1% ở mọi σ dùng tới, cho **cả hai** chỉ số `|E(H)/E(G) − 1|` và `E(H − G)/E(G)`.
+- Đường GPU để T-R01-08 chốt với cùng hai chỉ số, đo trên nhiều pha xung; giảm mẫu nông hơn nếu cần.
+- Đã tính lại độc lập ở σ = 200 px: 1995 lệch 56,058% (σ thực 165,3); 1998 bậc 4 lệch 0,464%, phần dư 0,0031%.
