@@ -84,3 +84,7 @@ harness = false
 [[bench]]
 name = "seg_sky"
 harness = false
+
+[[bench]]
+name = "export_render"
+harness = false
