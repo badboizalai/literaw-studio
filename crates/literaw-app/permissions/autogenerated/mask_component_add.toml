@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mask-component-add"
+description = "Enables the mask_component_add command without any pre-configured scope."
+commands.allow = ["mask_component_add"]
+
+[[permission]]
+identifier = "deny-mask-component-add"
+description = "Denies the mask_component_add command without any pre-configured scope."
+commands.deny = ["mask_component_add"]

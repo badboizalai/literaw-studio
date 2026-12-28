@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mask-set-adjust"
+description = "Enables the mask_set_adjust command without any pre-configured scope."
+commands.allow = ["mask_set_adjust"]
+
+[[permission]]
+identifier = "deny-mask-set-adjust"
+description = "Denies the mask_set_adjust command without any pre-configured scope."
+commands.deny = ["mask_set_adjust"]

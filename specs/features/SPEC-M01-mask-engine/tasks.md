@@ -129,8 +129,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-MASK-001 (nguyên tử), TC-INT-MASK-004 (undo theo nét, coalesce), TC-INT-MASK-005 (ngân sách, gộp nét, IoU ≥ 0,99)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] bindings diff = 0 · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [ ] bindings diff = 0 · [ ] RTM + verification
+- **Trạng thái:** Done (PR #563)
 
 ## T-M01-11 — Cache/invalidation: kéo slider toàn cục không rasterize lại
 - **Refs:** REQ-M01-19, AC-M01-14

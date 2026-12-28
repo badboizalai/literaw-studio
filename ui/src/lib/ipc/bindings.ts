@@ -325,6 +325,91 @@ export const commands = {
 	 */
 	geomViewMap: (sessionId: string, options?: InvokeOptions) => typedError<GeomViewMap, IpcError_Serialize>(__TAURI_INVOKE("geom_view_map", { sessionId }, options)),
 	/**
+	 * # Errors
+	 * See [`EditSession::mask_create`].
+	 */
+	maskCreate: (sessionId: string, mask: ParamsJson, options?: InvokeOptions) => typedError<MaskCreated, IpcError_Serialize>(__TAURI_INVOKE("mask_create", { sessionId, mask }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_update`].
+	 */
+	maskUpdate: (sessionId: string, maskId: string, patch: ParamsJson, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_update", { sessionId, maskId, patch }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_set_adjust`].
+	 */
+	maskSetAdjust: (sessionId: string, maskId: string, adjust: ParamsJson, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_set_adjust", { sessionId, maskId, adjust }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_component_add`].
+	 */
+	maskComponentAdd: (sessionId: string, maskId: string, component: ParamsJson, options?: InvokeOptions) => typedError<ComponentAdded, IpcError_Serialize>(__TAURI_INVOKE("mask_component_add", { sessionId, maskId, component }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_component_update`].
+	 */
+	maskComponentUpdate: (sessionId: string, maskId: string, cid: string, patch: ParamsJson, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_component_update", { sessionId, maskId, cid, patch }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_component_delete`].
+	 */
+	maskComponentDelete: (sessionId: string, maskId: string, cid: string, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_component_delete", { sessionId, maskId, cid }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_component_reorder`].
+	 */
+	maskComponentReorder: (sessionId: string, maskId: string, cid: string, toIndex: number, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_component_reorder", { sessionId, maskId, cid, toIndex }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_delete`].
+	 */
+	maskDelete: (sessionId: string, maskId: string, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_delete", { sessionId, maskId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_duplicate`].
+	 */
+	maskDuplicate: (sessionId: string, maskId: string, options?: InvokeOptions) => typedError<MaskCreated, IpcError_Serialize>(__TAURI_INVOKE("mask_duplicate", { sessionId, maskId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_reorder`].
+	 */
+	maskReorder: (sessionId: string, maskId: string, toIndex: number, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_reorder", { sessionId, maskId, toIndex }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_rename`].
+	 */
+	maskRename: (sessionId: string, maskId: string, name: string, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_rename", { sessionId, maskId, name }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_stroke_begin`].
+	 */
+	maskStrokeBegin: (sessionId: string, maskId: string, cid: string | null, brush: ParamsJson, options?: InvokeOptions) => typedError<StrokeStarted, IpcError_Serialize>(__TAURI_INVOKE("mask_stroke_begin", { sessionId, maskId, cid, brush }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_stroke_append`].
+	 */
+	maskStrokeAppend: (strokeId: string, viewPts: ([(number | null), (number | null), (number | null), (number | null)])[], options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("mask_stroke_append", { strokeId, viewPts }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_stroke_end`].
+	 */
+	maskStrokeEnd: (strokeId: string, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_stroke_end", { strokeId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_stroke_cancel`].
+	 */
+	maskStrokeCancel: (strokeId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("mask_stroke_cancel", { strokeId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_brush_stroke`].
+	 */
+	maskBrushStroke: (sessionId: string, maskId: string, cid: string | null, stroke: ParamsJson, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_brush_stroke", { sessionId, maskId, cid, stroke }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_merge_strokes`].
+	 */
+	maskMergeStrokes: (sessionId: string, maskId: string, cid: string | null, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_merge_strokes", { sessionId, maskId, cid }, options)),
+	/**
 	 * Native folder dialog; `None` when the user cancels.
 	 * 
 	 * # Errors
@@ -699,6 +784,7 @@ export const events = {
 	appOpenPaths: makeEvent<AppOpenPaths, AppOpenPaths>("app://open-paths"),
 	devDegraded: makeEvent<DevDegraded_Serialize, DevDegraded_Deserialize>("dev://degraded"),
 	devHistoryChanged: makeEvent<DevHistoryChanged, DevHistoryChanged>("dev://history-changed"),
+	devMaskState: makeEvent<DevMaskState, DevMaskState>("dev://mask-state"),
 	devOpenFailed: makeEvent<DevOpenFailed_Serialize, DevOpenFailed_Deserialize>("dev://open-failed"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
 	devPreviewFrame: makeEvent<DevPreviewFrame_Serialize, DevPreviewFrame_Deserialize>("dev://preview-frame"),
@@ -1158,6 +1244,11 @@ export type CompareMode =
 /**  A [`CompareMode`] checked in the command, so a bad one is an `E_INVALID_ARG` with its path. */
 export type CompareModeArg = CompareMode;
 
+export type ComponentAdded = {
+	cid: string,
+	paramsVersion: number,
+};
+
 export type CopyGroup = "tone" | "color" | "look" | "detail" | "effects" | "wb" | "optics" | "crop_aspect" | "crop" | "masks" | "retouch" | "liquify";
 
 /**  Result of `batch_copy`. */
@@ -1256,6 +1347,18 @@ export type DevHistoryChanged = {
 	count: number,
 	canUndo: boolean,
 	canRedo: boolean,
+};
+
+/**  A mask or the stroke budget of the image changed (`dev://mask-state`, CHG-0083). */
+export type DevMaskState = {
+	sessionId: string,
+	version: number,
+	maskId: string,
+	state: MaskAiState,
+	/**  Encoded stroke bytes of the whole image. */
+	strokeBytes: number,
+	/**  Over 1.5 MiB (REQ-M01-18). */
+	budgetWarn: boolean,
 };
 
 /**  The background decode of an open failed (`dev://open-failed`, CHG-0038). The session stays open. */
@@ -2118,6 +2221,14 @@ export type LutRecord_Serialize = {
 
 export type LutSourceFormat = "cube" | "hald_png" | "hald_tiff" | "builtin";
 
+/**  Whether the AI part of a mask can be drawn. */
+export type MaskAiState = "ok" | "ai_pending" | "ai_unavailable";
+
+export type MaskCreated = {
+	maskId: string,
+	paramsVersion: number,
+};
+
 /**  One non-empty ledger category. */
 export type MemoryCategory = {
 	category: string,
@@ -2844,6 +2955,10 @@ export type SortBy = "name" | "captureTime" | "modifiedTime";
 
 /**  Source kind decides which defaults apply (REQ-P02-22, Q-P02-09). */
 export type SourceKind = "raw" | "rgb";
+
+export type StrokeStarted = {
+	strokeId: string,
+};
 
 /**  `auto`: quality ≥ 90 → 4:4:4, otherwise 4:2:0. */
 export type Subsampling = "auto" | "s444" | "s422" | "s420";

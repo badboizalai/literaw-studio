@@ -2179,7 +2179,10 @@
         "undo": "Hoàn tác",
         "redo": "Làm lại",
         "copy_settings": "Chép thiết lập",
-        "paste_settings": "Dán thiết lập",
+        "mask_add": "Thêm mặt nạ",
+      "mask_edit": "Sửa mặt nạ",
+      "mask_delete": "Xóa mặt nạ",
+      "paste_settings": "Dán thiết lập",
         "sync": "Đồng bộ chỉnh sửa",
         "reset_all": "Đặt lại tất cả"
       },

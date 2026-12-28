@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mask-delete"
+description = "Enables the mask_delete command without any pre-configured scope."
+commands.allow = ["mask_delete"]
+
+[[permission]]
+identifier = "deny-mask-delete"
+description = "Denies the mask_delete command without any pre-configured scope."
+commands.deny = ["mask_delete"]

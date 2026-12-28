@@ -11,7 +11,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-M01-01 | 01, 16 | TC-UNIT-MASK-001, TC-INT-MASK-001 | Một phần (T-M01-01): TC-UNIT-MASK-001 xanh (radial dùng khóa `edge`, CHG-0031) | `crates/literaw-core/tests/mask_params.rs` |
+| AC-M01-01 | 01, 16 | TC-UNIT-MASK-001, TC-INT-MASK-001 | Một phần (T-M01-01): TC-UNIT-MASK-001 xanh (radial dùng khóa `edge`, CHG-0031); TC-INT-MASK-001 ✅ (T-M01-10) | `crates/literaw-core/tests/mask_params.rs` |
 | AC-M01-02 | 02 | TC-UNIT-MASK-002, TC-GOLD-MASK-001 | Một phần (T-M01-04): TC-UNIT-MASK-002 ✅ (orientation 6 + méo, L0–L2 ≤ 0,5 px L0; lệch trục ≤ 0,5 %); TC-GOLD-MASK-001 … | `cargo test -p literaw-core --test mask_analytic` |
 | AC-M01-03 | 03, 04, 05 | TC-UNIT-MASK-003, TC-GOLD-MASK-002 | Một phần (T-M01-04): TC-UNIT-MASK-003 ✅ (proptest 5 000 bộ mỗi hình, ≤ 1e-6); TC-GOLD-MASK-002 … | `cargo test -p literaw-core --test mask_analytic` |
 | AC-M01-04 | 06, 22 | TC-UNIT-MASK-004 | Một phần (T-M01-04): phần `luminance` ✅; preset zones (REQ-M01-22) … | `cargo test -p literaw-core --test mask_analytic` |
@@ -22,8 +22,8 @@ date:
 | AC-M01-09 | 11, 12 | TC-UNIT-MASK-010, TC-GOLD-MASK-005 | Một phần (T-M01-03): TC-UNIT-MASK-010 ✅ (độ rộng 10–90 % trong ± 5 %; preview L1–L3 vs export thu nhỏ p99 ≤ 2/255 trên khung 3000 px); TC-GOLD-MASK-005 … | `cargo test -p literaw-core --test mask_combine` |
 | AC-M01-10 | 13 | TC-INT-MASK-003 | … | … |
 | AC-M01-11 | 14 | TC-GOLD-MASK-006, TC-INT-PIPE-007, TC-UNIT-MASK-011 | Một phần (T-M01-09). TC-UNIT-MASK-011 ✅ (adjust trung tính, α ≡ 0 và mask tắt giữ nguyên từng bit; thứ tự áp; giới hạn 4 mask nặng ở interactive; dehaze theo airlight và veil dùng chung). TC-GOLD-MASK-006 mới đạt trên dữ liệu tổng hợp: công thức 3 mask khớp tham chiếu độc lập (ΔE00 max 0), WGSL so với CPU với 32 mask từng pixel ΔE00 max 0,00025 trên Vulkan/llvmpipe. Chuỗi có điều chỉnh nặng chưa có đường GPU. Golden G1/G2, SSIM và TC-INT-PIPE-007 chưa đo. | `cargo test -p literaw-core --test n14_local -- --nocapture` |
-| AC-M01-12 | 15 | TC-INT-MASK-004 | … | … |
-| AC-M01-13 | 17, 18 | TC-UNIT-MASK-012, TC-INT-MASK-005 | TC-UNIT-MASK-012 ✅ (10 test xanh, T-M01-02); TC-INT-MASK-005 … | `cargo test -p literaw-core --test stroke_codec`; fuzz `stroke_decode` 600 s, 221 612 753 lần chạy, 0 panic |
+| AC-M01-12 | 15 | TC-INT-MASK-004 | TC-INT-MASK-004 ✅ (T-M01-10: 3 nét, undo 2 còn nét 1; 20 lần kéo radial = 1 entry; lệnh rời không gộp; sidecar lưu masks) | `cargo test -p literaw-app --test ipc_mask` |
+| AC-M01-13 | 17, 18 | TC-UNIT-MASK-012, TC-INT-MASK-005 | TC-UNIT-MASK-012 ✅ (10 test xanh, T-M01-02); TC-INT-MASK-005 ✅ (T-M01-10: cảnh báo ở 1,6 MiB, từ chối `stroke_budget` ở 2,1 MiB; Gộp nét IoU ≥ 0,99 ở L2, undo khôi phục vector). Gộp nét chưa nhận nét Auto Mask | `cargo test -p literaw-core --test stroke_codec`; fuzz `stroke_decode` 600 s, 221 612 753 lần chạy, 0 panic; `cargo test -p literaw-app --test ipc_mask` |
 | AC-M01-14 | 19 | TC-INT-MASK-006 | … | … |
 | AC-M01-15 | 20 | TC-INT-MASK-007, TC-GOLD-MASK-007 | Một phần (T-M01-08). TC-INT-MASK-007 đạt trên Vulkan/llvmpipe với 200 cấu hình seed cố định, sai số α tuyệt đối lớn nhất 0,000045 (giới hạn 1/1024), cả 200 cặp kết quả giống từng bit. Ba kiểm tra layout Naga đạt. TC-GOLD-MASK-007 đạt phần tổng hợp trên CPU (T-M01-09, CHG-0081): 32 mask sharpen với tile 512 và 1024, cùng clarity/texture/noise/sharpness với tile 512, khớp toàn khung từng bit. dGPU, iGPU, WARP và export 61MP chưa đo. | `LITERAW_REQUIRE_GPU=1 WGPU_BACKEND=vulkan WGPU_ADAPTER_NAME=llvmpipe cargo test -p literaw-gpu --test mask_layout --test mask_parity -- --nocapture`; `cargo test -p literaw-core --test n14_local` |
 | AC-M01-16 | 21 | TC-INT-MASK-008, TC-E2E-MASK-001 | … | … |

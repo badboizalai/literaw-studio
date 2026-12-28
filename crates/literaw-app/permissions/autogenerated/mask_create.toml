@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mask-create"
+description = "Enables the mask_create command without any pre-configured scope."
+commands.allow = ["mask_create"]
+
+[[permission]]
+identifier = "deny-mask-create"
+description = "Denies the mask_create command without any pre-configured scope."
+commands.deny = ["mask_create"]

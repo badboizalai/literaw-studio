@@ -488,6 +488,155 @@
       "returns": true
     },
     {
+      "args": [
+        "sessionId",
+        "maskId",
+        "cid",
+        "stroke"
+      ],
+      "name": "mask_brush_stroke",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "maskId",
+        "component"
+      ],
+      "name": "mask_component_add",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "maskId",
+        "cid"
+      ],
+      "name": "mask_component_delete",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "maskId",
+        "cid",
+        "toIndex"
+      ],
+      "name": "mask_component_reorder",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "maskId",
+        "cid",
+        "patch"
+      ],
+      "name": "mask_component_update",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "mask"
+      ],
+      "name": "mask_create",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "maskId"
+      ],
+      "name": "mask_delete",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "maskId"
+      ],
+      "name": "mask_duplicate",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "maskId",
+        "cid"
+      ],
+      "name": "mask_merge_strokes",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "maskId",
+        "name"
+      ],
+      "name": "mask_rename",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "maskId",
+        "toIndex"
+      ],
+      "name": "mask_reorder",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "maskId",
+        "adjust"
+      ],
+      "name": "mask_set_adjust",
+      "returns": true
+    },
+    {
+      "args": [
+        "strokeId",
+        "viewPts"
+      ],
+      "name": "mask_stroke_append",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "maskId",
+        "cid",
+        "brush"
+      ],
+      "name": "mask_stroke_begin",
+      "returns": true
+    },
+    {
+      "args": [
+        "strokeId"
+      ],
+      "name": "mask_stroke_cancel",
+      "returns": true
+    },
+    {
+      "args": [
+        "strokeId"
+      ],
+      "name": "mask_stroke_end",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "maskId",
+        "patch"
+      ],
+      "name": "mask_update",
+      "returns": true
+    },
+    {
       "args": [],
       "name": "onboarding_get_state",
       "returns": true
