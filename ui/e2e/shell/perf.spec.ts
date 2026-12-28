@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
+import { attachAppLogs } from "../../../tools/bench/shell/fixture";
 
 const exec = promisify(execFile);
 
@@ -44,6 +45,7 @@ test.describe("Windows release benchmark", () => {
     const profile = await mkdtemp(join(tmpdir(), "literaw-shell-perf-"));
     const endpoint = "http://127.0.0.1:9222";
     const results = [];
+    const output: Buffer[] = [];
     try {
       for (let run = 0; run <= 10; run++) {
         const start = performance.now();
@@ -53,10 +55,15 @@ test.describe("Windows release benchmark", () => {
             WEBVIEW2_USER_DATA_FOLDER: join(profile, "webview"),
             WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222",
           },
-          stdio: "ignore",
+          stdio: ["ignore", "pipe", "pipe"],
         });
+        app.stdout.on("data", (chunk: Buffer) => output.push(chunk));
+        app.stderr.on("data", (chunk: Buffer) => output.push(chunk));
         let launchError: Error | undefined;
         app.on("error", (error) => { launchError = error; });
+        app.on("exit", (code, signal) => {
+          launchError = new Error(`LiteRAW exited (code ${code}, signal ${signal}) before CDP was ready`);
+        });
         try {
           await expect.poll(async () => {
             if (launchError) throw launchError;
@@ -83,8 +90,13 @@ test.describe("Windows release benchmark", () => {
         }
       }
     } finally {
-      await rm(profile, { recursive: true, force: true, maxRetries: 5 });
-      await info.attach("warm-and-idle", { body: JSON.stringify(results), contentType: "application/json" });
+      try {
+        await info.attach("app-output", { body: Buffer.concat(output), contentType: "text/plain" });
+        await attachAppLogs(info, profile);
+        await info.attach("warm-and-idle", { body: JSON.stringify(results), contentType: "application/json" });
+      } finally {
+        await rm(profile, { recursive: true, force: true, maxRetries: 5 });
+      }
     }
     const clickP95 = Math.max(...results.map(({ firstClickMs }) => firstClickMs));
     expect.soft(clickP95, "warm launch including CDP and click confirmation").toBeLessThanOrEqual(1500);

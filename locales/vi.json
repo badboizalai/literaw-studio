@@ -1747,6 +1747,12 @@
         "tooltip_short": "Sắp xếp theo tên, ngày chụp hoặc ngày sửa; tăng hoặc giảm.",
         "tooltip_long": "Đổi thứ tự hiển thị ảnh trong lưới và filmstrip. Khi nào dùng: Xem ảnh theo trình tự buổi chụp hoặc tìm nhanh theo tên tệp. Giá trị thường dùng: Ngày chụp tăng dần cho sự kiện nhiều máy. Lưu ý: Ảnh chưa có EXIF dùng tạm ngày sửa tệp.",
         "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "size": {
+        "label": "Cỡ ảnh thu nhỏ",
+        "tooltip_short": "Phóng to hoặc thu nhỏ ô trong lưới.",
+        "tooltip_long": "Đổi kích thước ô ảnh trong lưới từ 96 đến 512 px. Khi nào dùng: Thu nhỏ để xem tổng thể, phóng to để so biểu cảm. Giá trị thường dùng: 160 px. Lưu ý: Ô lớn hiện được ít ảnh hơn trên một màn hình.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
       }
     },
     "import": {
@@ -1768,6 +1774,12 @@
         "label": "Làm mới",
         "tooltip_short": "Đọc lại thư mục đang mở.",
         "tooltip_long": "Quét lại thư mục đang mở để cập nhật danh sách ảnh. Khi nào dùng: Sau khi chép thêm hoặc đổi tên tệp bên ngoài ứng dụng. Giá trị thường dùng: Một lần sau khi chép ảnh xong. Lưu ý: Thư mục nhiều ảnh có thể cần chờ một lúc.",
+        "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
+      },
+      "open": {
+        "label": "Mở thư mục",
+        "tooltip_short": "Chọn thư mục ảnh để hiện trong lưới.",
+        "tooltip_long": "Mở một thư mục ảnh trong Thư viện. Khi nào dùng: Bắt đầu chọn ảnh của một buổi chụp. Giá trị thường dùng: Thư mục chứa RAW của buổi chụp. Lưu ý: Ảnh gốc không bị sửa.",
         "guide_anchor": "02-thu-vien-va-chon-anh#thu-vien"
       }
     },
@@ -3002,6 +3014,11 @@
         "tooltip_long": "Cho phép kèm tệp minidump sự cố native vào gói zip chẩn đoán. Khi nào dùng: Chỉ bật khi đội ngũ hỗ trợ yêu cầu điều tra sự cố đóng ứng dụng đột ngột. Giá trị thường dùng: Tắt (mặc định). Lưu ý: Minidump là dữ liệu nhị phân, có thể chứa chuỗi đường dẫn trong bộ nhớ ngăn xếp.",
         "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
       }
+    },
+    "library_grid": {
+      "region": "Lưới ảnh",
+      "empty": "Chưa có ảnh. Bấm Mở thư mục để bắt đầu.",
+      "error": "Lỗi hoặc không hỗ trợ"
     }
   }
 }
