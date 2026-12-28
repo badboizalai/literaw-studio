@@ -148,6 +148,10 @@ struct Scene {
 impl Scene {
     fn new() -> Self {
         let (luminance, alpha) = syn_skin::sample(SIZE, SIZE, FACE, 2026);
+        Self::from_luminance(luminance, alpha)
+    }
+
+    fn from_luminance(luminance: Vec<f32>, alpha: Vec<f32>) -> Self {
         let support: Vec<_> = alpha.iter().map(|&a| smoothstep(0.3, 0.7, a)).collect();
         let bands = decompose(&luminance, &support, SIZE, SIZE, FACE, 1.0);
         let sigma = robust_sigma(&bands.t, &support);
@@ -178,6 +182,15 @@ impl Scene {
             texture,
         );
         pixels
+    }
+
+    fn rendered_bands(&self, amount: u8, texture: u8) -> SkinBands {
+        let luminance: Vec<_> = self
+            .render(amount, texture)
+            .into_iter()
+            .map(|rgb| self.oklab.from_work(rgb.map(f64::from))[0] as f32)
+            .collect();
+        decompose(&luminance, &self.support, SIZE, SIZE, FACE, 1.0)
     }
 }
 
@@ -259,12 +272,7 @@ fn rendered_texture_retention_is_monotone_and_meets_approved_thresholds() {
 #[test]
 fn rendered_band_energies_meet_approved_thresholds() {
     let scene = Scene::new();
-    let luminance: Vec<_> = scene
-        .render(100, 100)
-        .into_iter()
-        .map(|rgb| scene.oklab.from_work(rgb.map(f64::from))[0] as f32)
-        .collect();
-    let after = decompose(&luminance, &scene.support, SIZE, SIZE, FACE, 1.0);
+    let after = scene.rendered_bands(100, 100);
     let energy = |plane: &[f32]| {
         plane
             .iter()
@@ -285,31 +293,29 @@ fn rendered_band_energies_meet_approved_thresholds() {
 
 // TC-UNIT-SKIN-004
 #[test]
-fn eight_sigma_spot_keeps_its_peak_after_recombination() {
-    let oklab = OklabWork::new().unwrap();
-    let sigma = 0.004;
-    // A spot centred on a flat patch, with known amplitude in T.
-    let t = std::array::from_fn::<_, 81, _>(|i| {
-        let x = (i % 9) as f32 - 4.0;
-        let y = (i / 9) as f32 - 4.0;
-        8.0 * sigma * (-0.5 * (x * x + y * y)).exp()
-    });
-    let mut pixels = t.map(|value| {
-        oklab
-            .to_work([0.6 + f64::from(value), 0.04, 0.05])
-            .map(|x| x as f32)
-    });
-    apply_highpass(
-        &oklab,
-        &mut pixels,
-        &[1.0; 81],
-        [&[0.0; 81], &t],
-        sigma,
-        100,
-        100,
-    );
-    let peak = oklab.from_work(pixels[40].map(f64::from))[0] - 0.6;
-    let retention = peak / f64::from(t[40]);
-    println!("Recombined 8σ spot peak retention: {retention:.6}");
-    assert!(retention >= 0.60);
+fn eight_sigma_spot_keeps_its_amplitude_after_recombination() {
+    let (luminance, alpha) = syn_skin::sample(SIZE, SIZE, FACE, 2026);
+    let clean = Scene::from_luminance(luminance.clone(), alpha.clone());
+    // Away from the blemishes already in the fixture.
+    let (cx, cy) = (SIZE / 2 + 20, SIZE / 2 - 60);
+    let centre = (cy * SIZE + cx) as usize;
+    let radius = 0.01 * FACE;
+    let spot: Vec<_> = (0..SIZE * SIZE)
+        .map(|i| {
+            let dx = (i % SIZE) as f32 - cx as f32;
+            let dy = (i / SIZE) as f32 - cy as f32;
+            (-0.5 * (dx * dx + dy * dy) / (radius * radius)).exp()
+        })
+        .collect();
+    let unit_t = decompose(&spot, &clean.support, SIZE, SIZE, FACE, 1.0).t[centre];
+    for sign in [-1.0, 1.0] {
+        let gain = (sign * 8.0 * clean.sigma - clean.bands.t[centre]) / unit_t;
+        let spotted = luminance.iter().zip(&spot).map(|(l, s)| l + gain * s);
+        let scene = Scene::from_luminance(spotted.collect(), alpha.clone());
+        let before = scene.bands.t[centre];
+        assert_near(before / scene.sigma, sign * 8.0, 0.1);
+        let retention = scene.rendered_bands(100, 100).t[centre] / before;
+        println!("Recombined 8σ spot T retention ({sign:+}): {retention:.6}");
+        assert!(retention >= 0.60, "{retention}");
+    }
 }
