@@ -2,6 +2,8 @@
 
 mod defaults;
 pub mod detect;
+mod freckle;
+pub mod kinds;
 mod params;
 
 pub use defaults::*;
