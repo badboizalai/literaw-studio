@@ -361,6 +361,12 @@ impl Library {
         })
     }
 
+    /// The index shared with the thumbnail service.
+    #[must_use]
+    pub fn index(&self) -> Arc<LibraryIndex> {
+        Arc::clone(&self.index)
+    }
+
     /// Current thumbnail cache size, limit, and row count (`lib_cache_info`, REQ-U02-09).
     ///
     /// # Errors

@@ -33,6 +33,8 @@ const THUMB_JPEG_QUALITY: i32 = 85;
 /// Long edge of small and large cached thumbnails (REQ-U02-05).
 const SMALL_EDGE: u32 = 256;
 const LARGE_EDGE: u32 = 1024;
+/// Request kind bit: a `u32` preview edge follows.
+const PREVIEW_FLAG: u8 = 0x80;
 
 const STATUS_OK: u8 = 0;
 const STATUS_NO_EMBEDDED: u8 = 1;
@@ -151,6 +153,20 @@ pub trait ThumbSource: Send + Sync {
         cancel: &CancellationToken,
     ) -> Result<GeneratedThumbs, ThumbSourceError>;
 
+    /// Oriented JPEG with long edge ≤ `edge` for the loupe (`literaw://preview`).
+    ///
+    /// # Errors
+    /// As for [`Self::generate`]; [`ThumbSourceError::NoEmbeddedPreview`] if unsupported.
+    fn preview(
+        &self,
+        _path: &Path,
+        _expected_kind: ImageKind,
+        _edge: u32,
+        _cancel: &CancellationToken,
+    ) -> Result<EncodedThumb, ThumbSourceError> {
+        Err(ThumbSourceError::NoEmbeddedPreview)
+    }
+
     /// Total number of decoder child restarts after crashes in this session.
     fn restart_count(&self) -> u64 {
         0
@@ -234,6 +250,7 @@ impl ChildWorker {
         &mut self,
         path: &Path,
         kind: ImageKind,
+        preview_edge: Option<u32>,
     ) -> io::Result<Result<GeneratedThumbs, ThumbSourceError>> {
         let path_str = path
             .to_str()
@@ -242,7 +259,12 @@ impl ChildWorker {
         let path_len = u32::try_from(path_bytes.len())
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "path too long"))?;
 
-        self.stdin.write_all(&[kind_to_wire(kind)])?;
+        if let Some(edge) = preview_edge {
+            self.stdin.write_all(&[kind_to_wire(kind) | PREVIEW_FLAG])?;
+            self.stdin.write_all(&edge.to_le_bytes())?;
+        } else {
+            self.stdin.write_all(&[kind_to_wire(kind)])?;
+        }
         self.stdin.write_all(&path_len.to_le_bytes())?;
         self.stdin.write_all(path_bytes)?;
         self.stdin.flush()?;
@@ -322,11 +344,12 @@ impl Drop for ProcessThumbSource {
     }
 }
 
-impl ThumbSource for ProcessThumbSource {
-    fn generate(
+impl ProcessThumbSource {
+    fn run(
         &self,
         path: &Path,
         expected_kind: ImageKind,
+        preview_edge: Option<u32>,
         cancel: &CancellationToken,
     ) -> Result<GeneratedThumbs, ThumbSourceError> {
         if cancel.is_cancelled() {
@@ -342,7 +365,7 @@ impl ThumbSource for ProcessThumbSource {
                 }
             };
             let mut worker = worker;
-            if let Ok(res) = worker.request(path, expected_kind) {
+            if let Ok(res) = worker.request(path, expected_kind, preview_edge) {
                 slot = Some(worker);
                 res
             } else {
@@ -355,6 +378,28 @@ impl ThumbSource for ProcessThumbSource {
         })();
         self.checkin(slot);
         result
+    }
+}
+
+impl ThumbSource for ProcessThumbSource {
+    fn generate(
+        &self,
+        path: &Path,
+        expected_kind: ImageKind,
+        cancel: &CancellationToken,
+    ) -> Result<GeneratedThumbs, ThumbSourceError> {
+        self.run(path, expected_kind, None, cancel)
+    }
+
+    fn preview(
+        &self,
+        path: &Path,
+        expected_kind: ImageKind,
+        edge: u32,
+        cancel: &CancellationToken,
+    ) -> Result<EncodedThumb, ThumbSourceError> {
+        self.run(path, expected_kind, Some(edge), cancel)
+            .map(|thumbs| thumbs.large)
     }
 
     fn restart_count(&self) -> u64 {
@@ -376,6 +421,16 @@ impl ThumbSource for InProcThumbSource {
         cancel: &CancellationToken,
     ) -> Result<GeneratedThumbs, ThumbSourceError> {
         decode_and_build_thumbs(path, expected_kind, cancel)
+    }
+
+    fn preview(
+        &self,
+        path: &Path,
+        expected_kind: ImageKind,
+        edge: u32,
+        cancel: &CancellationToken,
+    ) -> Result<EncodedThumb, ThumbSourceError> {
+        decode_and_build(path, expected_kind, edge, cancel).map(|thumbs| thumbs.large)
     }
 }
 
@@ -404,8 +459,16 @@ where
             Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return 0,
             Err(_) => return 1,
         }
-        let Some(kind) = kind_from_wire(kind_buf[0]) else {
+        let Some(kind) = kind_from_wire(kind_buf[0] & !PREVIEW_FLAG) else {
             return 2;
+        };
+        let preview_edge = if kind_buf[0] & PREVIEW_FLAG == 0 {
+            None
+        } else {
+            let Ok(edge) = read_u32(&mut stdin) else {
+                return 1;
+            };
+            Some(edge)
         };
         let Ok(len) = read_u32(&mut stdin) else {
             return 1;
@@ -429,7 +492,11 @@ where
             }
             continue;
         };
-        let res = handler(Path::new(&path_str), kind, &cancel);
+        let path = Path::new(&path_str);
+        let res = match preview_edge {
+            Some(edge) => decode_and_build(path, kind, edge, &cancel),
+            None => handler(path, kind, &cancel),
+        };
         let write_res = match res {
             Ok(thumbs) => write_ok_response(&mut stdout, &thumbs),
             Err(err) => write_error_response(&mut stdout, &err),
@@ -448,6 +515,15 @@ where
 pub fn decode_and_build_thumbs(
     path: &Path,
     expected_kind: ImageKind,
+    cancel: &CancellationToken,
+) -> Result<GeneratedThumbs, ThumbSourceError> {
+    decode_and_build(path, expected_kind, LARGE_EDGE, cancel)
+}
+
+fn decode_and_build(
+    path: &Path,
+    expected_kind: ImageKind,
+    large_edge: u32,
     cancel: &CancellationToken,
 ) -> Result<GeneratedThumbs, ThumbSourceError> {
     if cancel.is_cancelled() {
@@ -470,7 +546,14 @@ pub fn decode_and_build_thumbs(
     }
 
     let (upright_rgb, up_w, up_h) = apply_orientation(rgb, width, height, orientation);
-    resize_and_encode(upright_rgb, up_w, up_h, orientation, ThumbOrigin::Embedded)
+    resize_and_encode_at(
+        upright_rgb,
+        up_w,
+        up_h,
+        orientation,
+        ThumbOrigin::Embedded,
+        large_edge,
+    )
 }
 
 fn decode_raw_embedded(
@@ -658,6 +741,17 @@ pub fn resize_and_encode(
     orientation: u8,
     origin: ThumbOrigin,
 ) -> Result<GeneratedThumbs, ThumbSourceError> {
+    resize_and_encode_at(rgb, w, h, orientation, origin, LARGE_EDGE)
+}
+
+fn resize_and_encode_at(
+    rgb: Vec<u8>,
+    w: u32,
+    h: u32,
+    orientation: u8,
+    origin: ThumbOrigin,
+    large_edge: u32,
+) -> Result<GeneratedThumbs, ThumbSourceError> {
     let src = FirImage::from_vec_u8(w, h, rgb, PixelType::U8x3)
         .map_err(|e| ThumbSourceError::Codec(e.to_string()))?;
     let mut resizer = Resizer::new();
@@ -668,7 +762,7 @@ pub fn resize_and_encode(
     comp.set_subsamp(Subsamp::Sub2x2)
         .map_err(|e| ThumbSourceError::Codec(e.to_string()))?;
 
-    let (lw, lh) = fit_dims(w, h, LARGE_EDGE);
+    let (lw, lh) = fit_dims(w, h, large_edge);
     let large_img = if (lw, lh) == (w, h) {
         None
     } else {
