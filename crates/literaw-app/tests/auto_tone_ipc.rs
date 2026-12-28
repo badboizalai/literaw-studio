@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use literaw_app::develop::auto_commands::{self, AutoToneFrame, AutoToneFrames};
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::session::open::{OpenRequest, open_session};
 use literaw_app::session::{commands, history_commands};
@@ -57,10 +58,22 @@ fn webview(
         |_| {},
     )
     .unwrap();
-    drop(rgba);
+    let frames = AutoToneFrames::default();
+    if let Some(rgba) = rgba {
+        frames.publish(
+            "s1",
+            AutoToneFrame {
+                rgba,
+                width: 8,
+                faces: Vec::new(),
+            },
+        );
+    }
     let app = mock_builder()
         .manage(sessions)
+        .manage(frames)
         .invoke_handler(tauri::generate_handler![
+            auto_commands::dev_auto_tone,
             commands::dev_get_params,
             commands::dev_set_params,
             history_commands::dev_undo,

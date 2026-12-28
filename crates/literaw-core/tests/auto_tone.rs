@@ -50,7 +50,7 @@ fn report_low_key_against_underexposed_twins() {
     }
 }
 
-// TC-INT-TONE-003: deterministic, ≤ 20 ms on a 24 MP L3 (750×500).
+// TC-INT-TONE-003 / TC-PERF-TONE-003: deterministic, ≤ 20 ms on a 24 MP L3 (750×500).
 #[test]
 fn deterministic_and_within_budget() {
     let image: Vec<[f32; 4]> = syn_exp(1)[0]
@@ -71,7 +71,7 @@ fn deterministic_and_within_budget() {
     );
 }
 
-// The patch holds only the paths of REQ-P05-19.
+// TC-INT-TONE-003: the patch holds only the paths of REQ-P05-19.
 #[test]
 fn patch_has_only_the_allowed_paths() {
     let image = rgba(&syn_exp(1)[0], 0.0);
