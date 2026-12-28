@@ -229,7 +229,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-TONE-003 (SYN-EXP |ℓ_key| ≤ 0,5 EV, deterministic, ≤ 20 ms); patch chỉ chứa các path cho phép
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #553)
 
 ## T-P05-23 — i18n + tooltip 4 trường + guide: wb_mode, highlight_recovery, tone_method, texture_skin_protect, wb.picker, wb.preset.*, toast/lỗi
 - **Refs:** spec §6, P02 path-to-node §3
