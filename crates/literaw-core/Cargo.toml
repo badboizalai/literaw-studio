@@ -7,6 +7,10 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+# CHG-0076: filters awaiting patent review (guided, LLF). Off by default, never in releases.
+patent-review-filters = ["literaw-gpu/patent-review-filters"]
+
 [dependencies]
 blake3 = "1"
 rayon = "1.12"
