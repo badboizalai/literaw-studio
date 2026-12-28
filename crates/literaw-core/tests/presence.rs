@@ -191,3 +191,24 @@ fn texture_rolls_off_at_strong_edges() {
     assert!(weak > 0.35);
     assert!(strong > 0.0 && strong < 0.05 * weak);
 }
+
+// TC-GOLD-TONE-004 (CPU), REQ-P05-16: the clarity base keeps edges, so a 4 EV step gets no halo.
+#[test]
+fn clarity_keeps_strong_edges() {
+    let src: Arc<[f32]> = (0..HEIGHT)
+        .flat_map(|_| 0..WIDTH)
+        .flat_map(|x| [GREY * if x < WIDTH / 2 { 0.25 } else { 4.0 }; 3])
+        .collect();
+    let settings = Presence {
+        clarity: 100,
+        ..Presence::default()
+    };
+    let out = render(&src, settings, 0);
+    let worst = src
+        .iter()
+        .zip(out.iter())
+        .map(|(a, b)| (b / a).log2().abs())
+        .fold(0.0, f32::max);
+    println!("Clarity +100 worst change at a 4 EV edge: {worst:.5} EV");
+    assert!(worst < 0.05);
+}
