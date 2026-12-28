@@ -32,6 +32,8 @@ export async function openDevelop(page: Page) {
       dev_wb_info: () => ({ asShot: { tempK: 5500, tint: 0 }, asShotValid: true, auto: null }),
       dev_list_profiles: () => [],
       look_list: () => [],
+      preset_list: () => [],
+      preset_amount_state: () => ({ active: false }),
       exp_preset_list: () => [],
       exp_estimate: () => ({ bytes: null, seconds: null }),
       exp_preview_name: () => ({ name: "e2e.jpg" }),

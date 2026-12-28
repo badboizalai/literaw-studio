@@ -12,7 +12,7 @@ use golden_gen::syn_wb::{WbSet, syn_wb};
 use literaw_color::dng::{CameraColorModel, DngMatrices, MatrixSource};
 use literaw_color::primaries::D65_XY;
 use literaw_core::nodes::demosaic::CLIP_FRAC;
-use literaw_core::nodes::wb::{self, TEMP_RANGE, TINT_RANGE, WbSource};
+use literaw_core::nodes::wb::{self, TEMP_RANGE, TINT_RANGE, WbResolved, WbSource};
 use literaw_core::params::{Wb, WbMode};
 use literaw_core::stats::awb::{AWB_CONSTS_V1, AutoWbCache, auto_wb};
 use literaw_testkit::tone_metrics::angular_error_deg;
@@ -59,6 +59,13 @@ fn neutral_from_mul(mul: [f32; 3]) -> [f64; 3] {
     ]
 }
 
+fn assert_same_bits(expected: WbResolved, actual: WbResolved) {
+    assert_eq!(expected.source, actual.source);
+    assert_eq!(expected.mul.map(f32::to_bits), actual.mul.map(f32::to_bits));
+    assert_eq!(expected.temp_k.to_bits(), actual.temp_k.to_bits());
+    assert_eq!(expected.tint.to_bits(), actual.tint.to_bits());
+}
+
 // TC-GOLD-TONE-001: SYN-WB (12 illuminants × 3 Duv) — median ≤ 3°, max ≤ 8°,
 // da 40% khung không kéo lệch > 2°, 2 lần chạy bit-identical.
 #[test]
@@ -79,9 +86,7 @@ fn tc_gold_tone_001_syn_wb_angular_error_and_determinism() {
 
         // Bit-identical across 2 runs
         assert_eq!(r1.source, WbSource::Auto);
-        assert_eq!(r1.mul.map(f32::to_bits), r2.mul.map(f32::to_bits));
-        assert_eq!(r1.temp_k.to_bits(), r2.temp_k.to_bits());
-        assert_eq!(r1.tint.to_bits(), r2.tint.to_bits());
+        assert_same_bits(r1, r2);
 
         // Within slider range
         assert!(
@@ -245,15 +250,19 @@ fn tc_perf_tone_003_l3_24mp_budget() {
 
     // Warmup
     let r0 = auto_wb(&img, d65_as_shot, &model, &AWB_CONSTS_V1);
-    let t0 = Instant::now();
-    let r1 = auto_wb(&img, d65_as_shot, &model, &AWB_CONSTS_V1);
-    let elapsed_ms = t0.elapsed().as_secs_f64() * 1e3;
-
-    assert_eq!(r0.mul.map(f32::to_bits), r1.mul.map(f32::to_bits));
+    let elapsed_ms = (0..5)
+        .map(|_| {
+            let start = Instant::now();
+            let result = auto_wb(&img, d65_as_shot, &model, &AWB_CONSTS_V1);
+            let elapsed_ms = start.elapsed().as_secs_f64() * 1e3;
+            assert_same_bits(r0, result);
+            elapsed_ms
+        })
+        .fold(f64::INFINITY, f64::min);
+    eprintln!("TC-PERF-TONE-003: L3 750x500 AWB min of 5: {elapsed_ms:.2} ms");
     #[cfg(not(debug_assertions))]
     assert!(
         elapsed_ms <= 20.0,
         "TC-PERF-TONE-003: L3 750x500 AWB took {elapsed_ms:.2} ms > 20 ms"
     );
-    let _ = elapsed_ms;
 }

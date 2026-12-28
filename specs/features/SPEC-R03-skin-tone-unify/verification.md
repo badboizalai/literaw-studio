@@ -13,9 +13,9 @@ date:
 | AC-R03-02 | REQ-R03-02, REQ-R03-03, REQ-R03-11 | TC-GOLD-SKIN-070, TC-UNIT-SKIN-072 | 072 đã viết, đỏ (`ignore`) chờ T-R03-05; GOLD-070 chưa chạy | `crates/literaw-retouch/tests/tone_even.rs` |
 | AC-R03-03 | REQ-R03-04, REQ-R03-09 | TC-GOLD-SKIN-071 | Chưa chạy | |
 | AC-R03-04 | REQ-R03-05, REQ-R03-12 | TC-UNIT-SKIN-073, TC-GOLD-SKIN-072 | 073 đã viết, đỏ (`ignore`) chờ T-R03-06; GOLD-072 chưa chạy | `crates/literaw-retouch/tests/tone_redness.rs` |
-| AC-R03-05 | REQ-R03-06, REQ-R03-07 | TC-UNIT-SKIN-074, TC-GOLD-SKIN-073 | 074 đã viết, đỏ (`ignore`) chờ T-R03-03; GOLD-073 chưa chạy | `crates/literaw-retouch/tests/tone_preset.rs` |
-| AC-R03-06 | REQ-R03-08 | TC-GOLD-SKIN-073, TC-UNIT-SKIN-075 | 075 đã viết, đỏ (`ignore`) chờ T-R03-03; GOLD-073 chưa chạy | `crates/literaw-retouch/tests/tone_caps.rs` |
-| AC-R03-07 | REQ-R03-10 | TC-GOLD-SKIN-074 | Chưa chạy | |
+| AC-R03-05 | REQ-R03-06, REQ-R03-07 | TC-UNIT-SKIN-074, TC-GOLD-SKIN-073 | TC-UNIT-SKIN-074 đạt (5 test, sai số ứng viên ≤ 1e-5); GOLD-073 chờ G3 | `crates/literaw-retouch/tests/tone_preset.rs` |
+| AC-R03-06 | REQ-R03-08 | TC-GOLD-SKIN-073, TC-UNIT-SKIN-075 | TC-UNIT-SKIN-075 đạt (6 test, 101 mức Amount trên ROI sinh và bốn nhóm SYN-TONE); GOLD-073 chờ G3 | `crates/literaw-retouch/tests/tone_caps.rs` |
+| AC-R03-07 | REQ-R03-10 | TC-GOLD-SKIN-074 | Chờ G3; đo thăm dò hue trên SYN-TONE | [Báo cáo preset CPU](../../../docs/08-qa/reports/tone-presets-r03.md) |
 | AC-R03-08 | REQ-R03-13, REQ-R03-14 | TC-INT-SKIN-070 | Chưa chạy | |
 | AC-R03-09 | REQ-R03-15 | TC-INT-SKIN-071 | Chưa chạy | |
 | AC-R03-10 | REQ-R03-16 | TC-GOLD-SKIN-075 | Chưa chạy | |
@@ -34,12 +34,12 @@ date:
 | Render 24MP | ≤ 0,5 s Tier B / ≤ 1,2 s CPU | | | |
 | Giảm chênh màu vùng (even 70) | ≥ 30 % | | | |
 | a*-dư sau redness 100 | giảm 50–90 % | | | |
-| Trần preset (Δh, C*, ΔL*) | ≤ 4° · [0,85; 1,10] · ≤ +6 / +4 corporate | | | |
+| Trần preset (Δh, C*, ΔL*) | ≤ 4° · [0,85; 1,10] · ≤ +6 / +4 corporate | SYN-TONE đạt 4,0000° · [0,8500; 1,1000] · +3,3539 | CPU WSL | Đạt trên SYN-TONE; chờ G3 |
 | Hue trong 42–55° sau preset | ≥ 95 % mặt | | | |
 | Bias Monk (Δh / ΔL*/L* / mức giảm) | ≤ 1° / ≤ 5 điểm % / ≤ 5 điểm % | | | |
 
 ## 3. Golden/Ảnh
-- Golden tại `testdata/golden/tone/` — người duyệt: ___ · Báo cáo số đo bảng preset (T-R03-03): ___
+- Golden tại `testdata/golden/tone/` — người duyệt: ___ · [Báo cáo số đo SYN-TONE (T-R03-03)](../../../docs/08-qa/reports/tone-presets-r03.md) · G3 và xác nhận Imaging/Trend Curator còn chờ BLK-002
 
 ## 4. Monk và BAP rút gọn mỗi preset
 Ghi CI95, số mặt hợp lệ và số bị loại ở bốn nhóm Monk. Yêu cầu n ≥ 30 hợp lệ/nhóm và BAP đạt trước khi bật từng preset. `keep` là identity.
