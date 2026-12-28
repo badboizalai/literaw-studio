@@ -124,7 +124,9 @@ fn selects_two_main_people_by_face_area_and_preserves_diagonal_connections() {
         (4..36, 16..72, 224),
         (36..40, 72..76, 181), // Diagonal contact, including on the quarter grid.
         (60..92, 32..92, 207),
+        (92..99, 32..92, 64),    // Soft edge, two grid cells wide.
         (112..144, 20..84, 239), // Large body with a face below the 25% cutoff.
+        (105..112, 20..84, 64),  // Its soft edge goes with it.
     ]);
     let a02 = faces(vec![
         face(0.125, 0.25, 0.1),
@@ -137,6 +139,7 @@ fn selects_two_main_people_by_face_area_and_preserves_diagonal_connections() {
         (4..36, 16..72, 224),
         (36..40, 72..76, 181),
         (60..92, 32..92, 207),
+        (92..99, 32..92, 64),
     ]);
     assert_eq!(subject.plane.source, MaskSource::Segmenter);
     assert_eq!(subject.plane.to_analysis, person.to_analysis);

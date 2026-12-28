@@ -1,5 +1,7 @@
 //! SPEC-M05 T-M05-04 — chọn chủ thể từ plane Person hoặc gợi ý cổ điển.
 
+use std::collections::VecDeque;
+
 use literaw_ai::{
     face::{AnalysisSource, FaceSet},
     parsing::{MaskPlane, MaskSource, ParseError},
@@ -91,7 +93,7 @@ fn select_people(
                 *on = 2 * sum >= 255 * (x1 - x0) * (y1 - y0);
             }
         });
-    let (labels, areas) = components(&foreground, grid_w, true, cancel)?;
+    let (mut labels, areas) = components(&foreground, grid_w, true, cancel)?;
     let largest = areas.iter().copied().max().unwrap_or(0);
     let (face_areas, largest_face) = assign_faces(person, faces, &labels, areas.len());
     let mut central = vec![false; areas.len()];
@@ -112,6 +114,7 @@ fn select_people(
         };
     }
 
+    extend_to_soft_edges(person, &mut labels, grid_w, cancel)?;
     let mut data = vec![0; person.data.len()];
     data.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
         let grid_offset = y / GRID * grid_w;
@@ -129,6 +132,41 @@ fn select_people(
         0.0
     };
     Ok(person_subject(person, data, confidence))
+}
+
+/// Gán ô biên mềm (α trung bình < 0,5 nhưng còn α > 0) cho thành phần gần nhất,
+/// để mask không bị cắt bậc thang theo lưới 1/4.
+fn extend_to_soft_edges(
+    person: &MaskPlane,
+    labels: &mut [usize],
+    grid_w: usize,
+    cancel: &CancellationToken,
+) -> Result<(), ParseError> {
+    let (w, h) = (person.w as usize, person.h as usize);
+    let grid_h = labels.len() / grid_w;
+    let mut pending: VecDeque<_> = (0..labels.len()).filter(|&i| labels[i] != 0).collect();
+    let mut visited = 0usize;
+    while let Some(cell) = pending.pop_front() {
+        visited += 1;
+        if visited.is_multiple_of(4096) {
+            check_cancel(cancel)?;
+        }
+        let (gx, gy) = (cell % grid_w, cell / grid_w);
+        for ny in gy.saturating_sub(1)..=(gy + 1).min(grid_h - 1) {
+            for nx in gx.saturating_sub(1)..=(gx + 1).min(grid_w - 1) {
+                let next = ny * grid_w + nx;
+                let (x0, x1) = (GRID * nx, (GRID * (nx + 1)).min(w));
+                if labels[next] == 0
+                    && (GRID * ny..(GRID * (ny + 1)).min(h))
+                        .any(|y| person.data[y * w + x0..y * w + x1].iter().any(|&a| a > 0))
+                {
+                    labels[next] = labels[cell];
+                    pending.push_back(next);
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 #[allow(
