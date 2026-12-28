@@ -49,7 +49,7 @@ flowchart LR
   - [ ] Code + test xanh; bench ROI 1024² ≤ 60 ms CPU Tier B
   - [ ] fmt, clippy -D warnings
   - [ ] Báo cáo spike trong verification.md
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #540)
 
 ## T-R01-03 — TRS + SkinMetrics (thang 384, ROI má)
 - **Refs:** REQ-R01-10, REQ-R01-11, skin-common.md §5, Q1
