@@ -21,7 +21,8 @@
 ## 3. Gaussian chuẩn hóa có mặt nạ và dải tần
 - Giá đỡ da của mặt f: `s_f = smoothstep(0,3; 0,7; α_face_skin) · [owner = f]`. Với mask cọ, thay alpha bằng mask cọ và giữ giới hạn owner nếu đã chọn mặt. Thiếu giá đỡ thì bỏ qua ΔL ở vùng đó.
 - `NG_σ(X; s) = (G_σ ∗ (s·X)) / max(G_σ ∗ s, 1e-4)` (normalized convolution — Knutsson & Westin 1993). Pixel ngoài giá đỡ không đóng góp ⇒ không quầng từ tóc/mắt/môi/nền.
-- Hiện thực G_σ: B0 ở tile dùng Gaussian separable hữu hạn (bán kính ⌈3σ_P⌉) ở mọi σ. Với dải thô, σ_px ≤ 4 → separable trực tiếp (bán kính ⌈3σ⌉); σ_px > 4 → lọc Gauss đệ quy bậc 3 (Young & van Vliet 1995) trên CPU, và trên GPU: tháp giảm mẫu tới mức có σ/2^k ∈ [1,5; 3] + Gauss separable + nâng mẫu song tuyến; sai số so Gauss chuẩn (năng lượng đáp ứng xung) ≤ 1 %.
+- Hiện thực G_σ trên CPU theo [CHG-0079](../../../changes/CHG-0079-r01-gaussian-accuracy/proposal.md): B0 dùng Gaussian separable hữu hạn bán kính ⌈3σ_P⌉ ở mọi σ. Với dải thô, σ_px ≤ 4 dùng cùng phép tích chập hữu hạn; σ_px > 4 dùng Van Vliet–Young–Verbeek (1998) bậc 4, chọn q sao cho phương sai đáp ứng bằng σ². Ngoài ảnh, cả tử số và mẫu số được mở rộng bằng 0.
+- Với H là đáp ứng xung của bộ lọc dải thô đệ quy và G là Gaussian rời rạc chuẩn hóa cùng σ, đặt E(X) = ΣX². Cả `|E(H)/E(G) − 1|` lẫn `E(H − G)/E(G)` đều ≤ 1 % ở mọi σ sử dụng. T-R01-08 chốt thuật toán GPU, đo cả hai chỉ số trên nhiều pha xung và kiểm parity với CPU.
 - Dải (R01 REQ-R01-02): `σ_P = 0,006·W_f`, `σ_T = 0,016·W_f·fs_radius` (fs_radius = 1 ngoài chế độ B), `σ_C = 0,08·W_f`.
   - `B0 = NG_σP(L)`, `B1 = NG_σT(L)`, `B2 = NG_σC(L)`.
   - `P = L − B0` (vi kết cấu, lỗ chân lông) · `T = B0 − B1` (loang mịn, mụn nhỏ) · `M = B1 − B2` (loang vừa, mảng) · `C = B2` (khối/ánh sáng). `P + T + M + C = L`.
