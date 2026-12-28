@@ -122,11 +122,11 @@ fn syn_edge_mt1_halo_at_l0_and_l2() {
 // TC-INT-PIPE-009: 512² tiles include right/bottom partial tiles and use global grid coordinates.
 #[test]
 fn full_frame_matches_512_tiles_in_mt1() {
-    let (w, h) = (1059_u32, 773_u32);
+    let (w, h) = (6001_u32, 4001_u32);
     let rgb: Arc<[f32]> = (0..w * h)
         .flat_map(|i| {
             let (x, y) = (i % w, i / w);
-            let base = if x + y / 3 < 623 { -3.0 } else { 1.5 };
+            let base = if x + y / 3 < w * 3 / 5 { -3.0 } else { 1.5 };
             let lum = GREY * (base + 0.3 * (x as f32 * 0.31).sin()).exp2();
             [lum, lum * 0.8, lum * (0.9 + y as f32 / h as f32)]
         })
@@ -165,9 +165,13 @@ fn full_frame_matches_512_tiles_in_mt1() {
                     .chunks_exact(3)
                     .zip(full[row_range(row)].chunks_exact(3))
                 {
-                    let de = delta_e_2000(mt0.mt1([a[0], a[1], a[2]]), mt0.mt1([b[0], b[1], b[2]]));
-                    sum += de;
-                    max = max.max(de);
+                    // Identical RGB has exactly zero MT-1 ΔE00.
+                    if a != b {
+                        let de =
+                            delta_e_2000(mt0.mt1([a[0], a[1], a[2]]), mt0.mt1([b[0], b[1], b[2]]));
+                        sum += de;
+                        max = max.max(de);
+                    }
                 }
             }
         }
