@@ -702,3 +702,22 @@ fn tc_unit_preset_020_bad_param_values() {
         assert_eq!(loaded.file.params, params);
     }
 }
+
+// TC-UNIT-PRESET-020: an integer below a fractional bound (splits[0] >= 0.05) must clamp to the
+// bound. Truncating it back to an integer made the clamp loop spin forever (nightly fuzz timeout).
+#[test]
+fn tc_unit_preset_020_integer_clamped_to_fractional_bound_terminates() {
+    let splits = json!({"curve": {"parametric": {"splits": [0, 0.5, 1]}}});
+    let bytes = preset_with(&json!({ "params": splits }));
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(load_preset(&bytes).ok().map(Box::new)));
+    let loaded = rx
+        .recv_timeout(std::time::Duration::from_secs(30))
+        .expect("load_preset must finish")
+        .expect("clamped, not rejected");
+    assert_eq!(
+        loaded.file.params["curve"]["parametric"]["splits"],
+        json!([0.05, 0.5, 0.95])
+    );
+    assert_eq!(loaded.report.clamped.len(), 1);
+}
