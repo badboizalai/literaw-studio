@@ -232,7 +232,7 @@ fn export_restarts_after_a_band_and_matches_uninterrupted_png() {
     let run = |exporter: &TileExporter, sink: &mut dyn RowSink, lose_at| {
         let mut source = Source { lose_at, tiles: 0 };
         exporter.export(&req, &mut source, sink, &cancel, &|done, _| {
-            completed.set(done)
+            completed.set(done);
         })
     };
     let mut reference = png_sink(dir.path(), "reference.png");
