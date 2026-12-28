@@ -1,6 +1,7 @@
 use tauri_build::{AppManifest, Attributes};
 
 /// Must equal the `collect_commands!` list in `src/ipc/mod.rs` (checked by tools/capability-audit).
+#[allow(clippy::too_many_lines)] // one line per command
 fn main() {
     let manifest = AppManifest::new().commands(&[
         "app_ping",
@@ -72,6 +73,8 @@ fn main() {
         "settings_set",
         "settings_reset",
         "gpu_list_adapters",
+        "cache_stats",
+        "app_clear_cache",
         "preset_apply",
         "preset_set_amount",
         "preset_amount_state",

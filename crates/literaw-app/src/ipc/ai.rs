@@ -518,17 +518,26 @@ impl AiState {
     /// # Errors
     /// The cache folder cannot be opened or emptied.
     pub fn purge_cache(&self) -> Result<AiFreed, IpcError> {
+        Ok(AiFreed {
+            freed_bytes: size_u32(self.purge_cache_bytes()?),
+        })
+    }
+
+    /// `%LOCALAPPDATA%/LiteRAW`: holds `cache/`, `models/` and `temp/`.
+    pub(super) fn data_dir(&self) -> &std::path::Path {
+        &self.data_dir
+    }
+
+    /// [`Self::purge_cache`] without the 32-bit cap of its DTO.
+    pub(super) fn purge_cache_bytes(&self) -> Result<u64, IpcError> {
         let cache = self.data_dir.join("cache");
-        let freed = AiResultCache::open(
+        AiResultCache::open(
             cache.join("ai"),
             cache.join("index.db"),
             self.cache_max_bytes(),
         )
         .and_then(|c| c.purge_all())
-        .map_err(|e| ipc_error(&e, ""))?;
-        Ok(AiFreed {
-            freed_bytes: size_u32(freed),
-        })
+        .map_err(|e| ipc_error(&e, ""))
     }
 }
 

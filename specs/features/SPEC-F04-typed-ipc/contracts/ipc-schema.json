@@ -55,6 +55,13 @@
     },
     {
       "args": [
+        "kind"
+      ],
+      "name": "app_clear_cache",
+      "returns": true
+    },
+    {
+      "args": [
         "id"
       ],
       "name": "app_crash_dismiss",
@@ -143,6 +150,11 @@
         "batchId"
       ],
       "name": "batch_undo",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "cache_stats",
       "returns": true
     },
     {
