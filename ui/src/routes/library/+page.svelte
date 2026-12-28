@@ -5,6 +5,7 @@
   import { t } from "../../lib/i18n";
   import { commands, events, type ImageSummary_Serialize, type LibSort } from "../../lib/ipc/bindings";
   import { LiteRawError, unwrap } from "../../lib/ipc/client";
+  import BatchControls from "../../lib/library/BatchControls.svelte";
   import Grid from "../../lib/library/Grid.svelte";
   import { metaActions, type MetaEdit } from "../../lib/library/gridKeys";
   import { emptySelection } from "../../lib/library/selection";
@@ -21,6 +22,11 @@
   let selection = $state.raw(emptySelection);
   let cellSize = $state(160);
   let generation = 0;
+  let batch = $state.raw<BatchControls>();
+
+  export function batchEnabled(action: string) { return batch?.enabled(action) ?? false; }
+  export function runBatch(action: string) { void batch?.run(action); }
+  export function undoBatch() { return batch?.undo() ?? false; }
 
   const fail = (e: unknown) => {
     if (e instanceof LiteRawError) showIpcError(e.ipc);
@@ -70,6 +76,7 @@
       if ("rating" in edit) await unwrap(commands.libSetRating(ids, edit.rating));
       else if ("flag" in edit) await unwrap(commands.libSetFlag(ids, edit.flag));
       else await unwrap(commands.libSetLabel(ids, edit.label));
+      batch?.metadataEdited();
     } catch (e) {
       fail(e);
       await refresh(ids).catch(fail);
@@ -102,12 +109,15 @@
     <button type="button" data-open-folder data-help-key="library.file.open" use:help={"library.file.open"} onclick={() => void openFolder().catch(fail)}>
       {t("library.file.open.label")}
     </button>
+    <BatchControls bind:this={batch} {selection} {fail}
+      nameOf={(id) => items.find((item) => item?.imageId === id)?.filename} />
     <input type="range" min="96" max="512" step="16" bind:value={cellSize} data-help-key="library.grid.size" use:help={"library.grid.size"} aria-label={t("library.grid.size.label")} />
   </div>
   <div class="body">
     {#if items.length}
       <!-- shortcut: no onviewport until the lib_set_viewport command exists (needs the service from T-U02-07). -->
-      <Grid total={items.length} {cellSize} {selection} itemAt={(i) => items[i]} onselect={(next) => (selection = next)} />
+      <Grid total={items.length} {cellSize} {selection} itemAt={(i) => items[i]}
+        oncontext={(x, y) => void batch?.openContext(x, y)} onselect={(next) => (selection = next)} />
     {:else}
       <p>{t("common.library_grid.empty")}</p>
     {/if}
@@ -124,6 +134,7 @@
   .bar {
     display: flex;
     gap: 0.5rem;
+    flex-wrap: wrap;
     padding: 0.25rem 0.5rem;
   }
   .body {

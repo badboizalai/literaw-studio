@@ -7,6 +7,13 @@ use libfuzzer_sys::fuzz_target;
 use literaw_raw::{DecodeOptions, LibRawDecoder, RawDecoder};
 use tokio_util::sync::CancellationToken;
 
+// Upstream LibRaw leak, on corrupt files only: `kodak_jpeg_load_raw` throws before
+// `jpeg_destroy_decompress`. third_party/libraw is not ours to patch.
+#[unsafe(no_mangle)]
+pub extern "C" fn __lsan_default_suppressions() -> *const std::ffi::c_char {
+    c"leak:LibRaw::kodak_jpeg_load_raw\n".as_ptr()
+}
+
 fuzz_target!(|data: &[u8]| {
     let Some(src) = common::source(data) else {
         return;

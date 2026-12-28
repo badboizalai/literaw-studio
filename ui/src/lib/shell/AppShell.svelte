@@ -194,7 +194,12 @@
     ...DEFAULT_SHORTCUTS.find((a) => a.actionId === actionId)!,
     run: () => void run(),
   });
+  let library = $state.raw<LibraryPage>();
   const actions = [
+    ...["edit.copy_settings", "edit.paste_settings", "edit.sync"].map((id) => ({
+      ...action(id, () => library?.runBatch(id)),
+      enabledWhen: () => active === "library" && (library?.batchEnabled(id) ?? false),
+    })),
     ...MODULES.map((m) => action(`shell.module_${m}`, () => select(m))),
     action("file.export", openExport),
     action("settings.open", openSettings),
@@ -204,9 +209,9 @@
   ];
   const registry = createShortcutRegistry((toolKey) => t(`${toolKey}.label`));
   actions.forEach((a) => registry.register(a));
-  // Library undo (SPEC-U02) has no UI function yet; keep no-op until wired.
   const undoRouter = createUndoRouter({
     getModule: () => active,
+    libraryUndo: { undo: () => library?.undoBatch() ?? false, redo: () => false },
     getSessionId: () => develop?.store.sessionId ?? null,
   });
   const undoActions: ShortcutAction[] = [];
@@ -295,7 +300,7 @@
         hidden={module !== active}
         inert={module !== active}
       >
-        {#if module === "library"}<LibraryPage register={(a) => registry.register(a)} />{/if}
+        {#if module === "library"}<LibraryPage bind:this={library} register={(a) => registry.register(a)} />{/if}
       </div>
     {/each}
   </main>

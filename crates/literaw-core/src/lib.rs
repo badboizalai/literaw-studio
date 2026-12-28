@@ -5,6 +5,10 @@
 #![cfg_attr(not(windows), forbid(unsafe_code))]
 #![cfg_attr(windows, deny(unsafe_code))]
 
+// CHG-0076 (RISK-018): the filters behind this flag wait for Legal and must never ship.
+#[cfg(all(not(debug_assertions), feature = "patent-review-filters"))]
+compile_error!("`patent-review-filters` is for debug builds only (CHG-0076)");
+
 pub use literaw_ai::runtime as ai;
 pub mod analysis;
 pub mod compare;

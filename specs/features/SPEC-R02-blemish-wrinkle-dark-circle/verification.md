@@ -9,7 +9,8 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-R02-01 | REQ-R02-01, REQ-R02-02, REQ-R02-03 | TC-UNIT-BLM-001, TC-UNIT-BLM-002 | Chưa chạy | |
+| AC-R02-01 | REQ-R02-01, REQ-R02-02, REQ-R02-03 | TC-UNIT-BLM-001 | Đạt (3 test CPU). Tìm đủ 25/25 đốm hợp lệ có c ≥ 2,6. Không có đề xuất trong vùng loại trừ. Reduced chạy khi thiếu plane Hair. Hai lần dò cho cùng danh sách và thứ tự. | `cargo test -p literaw-retouch --test blemish_detect` |
+| AC-R02-01 | REQ-R02-01, REQ-R02-02, REQ-R02-03 | TC-UNIT-BLM-002 | Chưa chạy (T-R02-05) | |
 | AC-R02-02 | REQ-R02-04, REQ-R02-05 | TC-UNIT-BLM-003 | Chưa chạy | |
 | AC-R02-03 | REQ-R02-06 | TC-INT-BLM-001 | Hoãn sau v1 | |
 | AC-R02-04 | REQ-R02-07, REQ-R02-08, REQ-R02-22 | TC-INT-BLM-002, TC-E2E-BLM-001 | Chưa chạy | |
@@ -29,7 +30,7 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Dò 1 mặt 24MP | ≤ 400 ms Tier B / ≤ 1,2 s CPU | | | |
+| Dò 1 mặt 24MP | ≤ 400 ms Tier B / ≤ 1,2 s CPU | CPU: p95 388 ms, trung vị 333 ms (20 lần, W_f = 1500 px ở L0, dò ở L1; chưa gồm bước kind của T-R02-03 và dựng pyramid). Tier B: chưa đo. | Ryzen 9 9950X3D, WSL2, bản release | CPU: đạt trong phạm vi đã đo; Tier B: chưa |
 | Heal 50 điểm preview | ≤ 300 ms Tier B | | | |
 | Bật/tắt điểm → frame | ≤ 33 ms Tier B | | | |
 | Recall / precision heuristic | ≥ 0,75 / ≥ 0,80 | | | |
@@ -37,7 +38,8 @@ date:
 | Bias Monk recall/precision | ≤ 5 điểm % | | | |
 
 ## 3. Golden/Ảnh
-- Golden mới `golden/blemish/` — người duyệt: ___ · Báo cáo spike nhãn sớm (T-R02-02): ___
+- Golden mới `golden/blemish/` — người duyệt: ___
+- Spike nhãn sớm (T-R02-02) chưa đo được recall/precision trên ảnh thật vì chưa có bộ nhãn kèm release kiểm thử (BLK-002). Kết quả SYN-BLEM kiểm chứng bộ dò CPU. Cổng chất lượng DEC-075 còn chờ phép đo trên ảnh có nhãn.
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key  - [ ] tooltip  - [ ] guide `06-retouch-da#xoa-vat-the`  - [ ] bàn phím/NVDA

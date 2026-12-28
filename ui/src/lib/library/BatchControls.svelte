@@ -1,0 +1,130 @@
+<script lang="ts">
+  import { onMount, tick } from "svelte";
+  import CopyGroupsDialog from "../batch/CopyGroupsDialog.svelte";
+  import SyncReportToast from "../batch/SyncReportToast.svelte";
+  import { createBatchStore, initialGroups } from "../batch/store.svelte";
+  import { help } from "../help/help.action";
+  import { t } from "../i18n";
+  import type { CopyGroup } from "../ipc/bindings";
+  import { settings } from "../settings/store.svelte";
+  import { toasts } from "../shell/hosts/ToastHost.svelte";
+  import type { Selection } from "./selection";
+
+  let { selection, fail, nameOf }: {
+    selection: Selection;
+    fail: (error: unknown) => void;
+    nameOf: (id: string) => string | undefined;
+  } = $props();
+
+  const store = createBatchStore((error) => fail(error));
+  type Mode = "copy" | "sync";
+  let dialog = $state.raw<{ mode: Mode; source: string; targets: string[]; initial: CopyGroup[] }>();
+  let lastGroups = $state.raw<CopyGroup[]>();
+  let contextMenu: HTMLDivElement;
+  let contextCopy: HTMLButtonElement;
+  const copyTool = "batch.copy.paste";
+  const syncTool = "batch.sync.settings";
+
+  onMount(store.connect);
+
+  export function enabled(action: string) {
+    if (store.busy || dialog) return false;
+    if (action === "edit.copy_settings") return !!selection.primary;
+    if (action === "edit.paste_settings") return !!store.copiedGroups && selection.ids.size > 0;
+    return !!selection.primary && selection.ids.size > 1;
+  }
+
+  export function run(action: string) {
+    if (!enabled(action)) return;
+    if (action === "edit.paste_settings") return store.paste([...selection.ids]);
+    const source = selection.primary;
+    if (!source) return;
+    dialog = {
+      mode: action === "edit.sync" ? "sync" : "copy",
+      source,
+      targets: [...selection.ids].filter((id) => id !== source),
+      initial: initialGroups(lastGroups ?? settings.value?.batch?.copy_groups_last),
+    };
+  }
+
+  export async function openContext(x: number, y: number) {
+    await tick();
+    if (!enabled("edit.copy_settings")) return;
+    contextMenu.showPopover();
+    contextMenu.style.left = `${Math.max(0, Math.min(x, innerWidth - contextMenu.offsetWidth))}px`;
+    contextMenu.style.top = `${Math.max(0, Math.min(y, innerHeight - contextMenu.offsetHeight))}px`;
+    contextCopy.focus();
+  }
+
+  export function undo() {
+    return dialog ? false : store.undo();
+  }
+
+  export function metadataEdited() {
+    store.metadataEdited();
+  }
+
+  async function confirm(groups: CopyGroup[]) {
+    if (!dialog) return 0;
+    const { mode, source, targets } = dialog;
+    if (mode === "sync") {
+      dialog = undefined;
+      await store.sync(source, targets, groups);
+      return 0;
+    }
+    try {
+      const result = await store.copy(source, groups);
+      lastGroups = result.groups;
+      if (!result.skippedMasks) {
+        dialog = undefined;
+        toasts.show({ messageKey: "common.batch.dialog.copied", severity: "info" });
+      }
+      return result.skippedMasks;
+    } catch (e) {
+      dialog = undefined;
+      fail(e);
+      return 0;
+    }
+  }
+</script>
+
+<button type="button" data-help-key={copyTool} {@attach (node) => help(node, copyTool).destroy}
+  aria-disabled={!enabled("edit.copy_settings")} onclick={() => run("edit.copy_settings")}>
+  {t("common.menu.edit.copy_settings")}
+</button>
+<button type="button" data-help-key={copyTool} {@attach (node) => help(node, copyTool).destroy}
+  aria-disabled={!enabled("edit.paste_settings")} onclick={() => run("edit.paste_settings")}>
+  {t("common.menu.edit.paste_settings")}
+</button>
+<button type="button" data-help-key={syncTool} {@attach (node) => help(node, syncTool).destroy}
+  aria-disabled={!enabled("edit.sync")} onclick={() => run("edit.sync")}>
+  {t("batch.sync.settings.label")}
+</button>
+
+<div class="context" popover="auto" bind:this={contextMenu}>
+  <button type="button" data-help-key={copyTool} {@attach (node) => help(node, copyTool).destroy} bind:this={contextCopy}
+    onclick={() => { contextMenu.hidePopover(); run("edit.copy_settings"); }}>
+    {t("common.menu.edit.copy_settings")}
+  </button>
+</div>
+
+{#if dialog}
+  <CopyGroupsDialog mode={dialog.mode} initial={dialog.initial} targets={dialog.targets.length} busy={store.busy}
+    onconfirm={confirm} onclose={() => (dialog = undefined)} />
+{/if}
+<SyncReportToast report={store.report} busy={store.busy} {nameOf}
+  undo={store.undoOffer ? () => void store.undo(store.undoOffer) : undefined} dismiss={store.dismiss} />
+
+<style>
+  button[aria-disabled="true"] { opacity: 0.5; }
+  .context {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: var(--sp-1);
+    color: var(--text-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+  }
+</style>
