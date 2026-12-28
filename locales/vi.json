@@ -1819,6 +1819,14 @@
     }
   },
   "batch": {
+    "autosync": {
+      "toggle": {
+        "label": "Tự đồng bộ",
+        "tooltip_short": "Lan chỉnh sửa từ ảnh chủ sang các ảnh đã chọn. Phím: Ctrl+Alt+Shift+S.",
+        "tooltip_long": "Bật khi chọn nhiều ảnh cần chỉnh cùng tông. Dùng các nhóm chép gần nhất và lan thay đổi sau 300 ms. Cắt ảnh, mặt nạ và các chỉnh sửa cục bộ giữ riêng cho từng ảnh. Công tắc tự tắt khi đổi thư mục hoặc còn dưới hai ảnh.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
     "primary": {
       "image": {
         "label": "Ảnh chủ",
@@ -2110,6 +2118,7 @@
   },
   "common": {
     "batch": {
+      "autosync_targets": "{count, plural, other {Tự đồng bộ: # ảnh}}",
       "primary_description": "{name}, ảnh chủ",
       "dialog": {
         "groups": "Nhóm thiết lập",

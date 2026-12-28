@@ -542,6 +542,12 @@
 |---|---|---|---|---|---|---|---|---|---|
 | `library.info.show_location` | Hiện vị trí | Hiện tọa độ GPS và số serial của ảnh. | Cho xem dữ liệu riêng tư ghi trong tệp: tọa độ GPS, số serial máy và ống kính. Khi nào dùng: Khi cần kiểm tra nơi chụp hoặc thiết bị. Giá trị thường dùng: Để tắt. Lưu ý: Tắt lại trước khi chia sẻ màn hình. | Show location | Show the GPS position and serial numbers. | Reveals private data stored in the file: GPS coordinates and the camera and lens serial numbers. When to use: To check where or with what a photo was taken. Typical values: Off. Note: Turn it off before sharing your screen. | `02-thu-vien-va-chon-anh#thu-vien` |  |  |
 
+## batch.autosync
+
+| Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
+|---|---|---|---|---|---|---|---|---|---|
+| `batch.autosync.toggle` | Tự đồng bộ | Lan chỉnh sửa từ ảnh chủ sang các ảnh đã chọn. Phím: Ctrl+Alt+Shift+S. | Bật khi chọn nhiều ảnh cần chỉnh cùng tông. Dùng các nhóm chép gần nhất và lan thay đổi sau 300 ms. Cắt ảnh, mặt nạ và các chỉnh sửa cục bộ giữ riêng cho từng ảnh. Công tắc tự tắt khi đổi thư mục hoặc còn dưới hai ảnh. | Auto Sync | Apply edits from the primary image to the selection. Shortcut: Ctrl+Alt+Shift+S. | Turn on for multiple images that need matching adjustments. Auto Sync applies changes in the last copied groups after 300 ms. Crops, masks and local edits stay with each image. The switch turns off when you change folders or select fewer than two images. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+
 ## batch.primary
 
 | Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
