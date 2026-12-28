@@ -53,6 +53,8 @@ fn main() {
         "lib_scan_folder",
         "lib_list_images",
         "lib_get_summary",
+        "lib_prefetch",
+        "lib_get_metadata",
         "lib_refresh",
         "batch_copy",
         "batch_paste",

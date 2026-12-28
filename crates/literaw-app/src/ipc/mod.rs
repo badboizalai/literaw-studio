@@ -20,6 +20,7 @@ use tauri_specta::{
 
 /// Single source of truth for the command list (used by the app and `gen-contracts`).
 #[must_use]
+#[allow(clippy::too_many_lines)] // one flat list of commands
 pub fn commands() -> Commands<tauri::Wry> {
     let base = collect_commands![
         commands::app_ping,
@@ -72,6 +73,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::lib::lib_scan_folder,
         crate::commands::lib::lib_list_images,
         crate::commands::lib::lib_get_summary,
+        crate::commands::lib::lib_prefetch,
+        crate::commands::lib::lib_get_metadata,
         crate::commands::lib::lib_refresh,
         crate::commands::batch::batch_copy,
         crate::commands::batch::batch_paste,

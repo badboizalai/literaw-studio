@@ -24,6 +24,7 @@ use crate::ipc::events::emit_checked;
 use crate::ipc::jobs::{JobHandle, JobId};
 
 pub mod meta_ops;
+pub mod prefetch;
 pub mod queue;
 pub mod thumb_source;
 pub mod thumbs;

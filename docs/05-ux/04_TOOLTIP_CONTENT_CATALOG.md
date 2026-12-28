@@ -532,6 +532,15 @@
 | Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
 |---|---|---|---|---|---|---|---|---|---|
 | `library.view.loupe` | Xem một ảnh | Phóng ảnh đang chọn ra khung xem lớn. | Chuyển từ lưới ảnh sang xem lớn từng ảnh. Khi nào dùng: Khi cần kiểm tra độ nét, biểu cảm trước khi chọn. Giá trị thường dùng: Xem lớn rồi dùng phím mũi tên để duyệt. Lưu ý: Kiểm tra nét ở 100% trước khi loại ảnh. | Loupe view | Shows the selected photo large. | Switches from the grid to one large photo at a time. When to use: To check focus and expression before picking. Typical values: Open large view, then step with the arrow keys. Watch out: Check focus at 100% before rejecting a shot. | `02-thu-vien-va-chon-anh#thu-vien` |  |  |
+| `library.view.grid` | Lưới ảnh | Quay lại lưới ảnh thu nhỏ. | Đóng khung xem lớn và trở về lưới. Khi nào dùng: Khi cần xem tổng thể hoặc chọn nhiều ảnh. Giá trị thường dùng: Phím Esc. Lưu ý: Ảnh đang xem vẫn được chọn trong lưới. | Grid | Go back to the thumbnail grid. | Closes the large view and returns to the grid. When to use: To get an overview or select several photos. Typical values: The Esc key. Note: The photo you were viewing stays selected. | `02-thu-vien-va-chon-anh#thu-vien` |  |  |
+| `library.view.info` | Thông tin | Hiện thông số chụp của ảnh đang xem. | Mở bảng thông số máy ảnh, ống kính và phơi sáng. Khi nào dùng: Khi so thiết lập giữa các tấm. Giá trị thường dùng: Bật khi cần rồi tắt để ảnh rộng hơn. Lưu ý: Vị trí và số serial được ẩn sẵn. | Info | Show the capture settings of this photo. | Opens the camera, lens and exposure details. When to use: To compare settings between shots. Typical values: Open when needed, close for a wider view. Note: Location and serial numbers start hidden. | `02-thu-vien-va-chon-anh#thu-vien` |  |  |
+| `library.view.filmstrip` | Dải ảnh | Chọn nhanh ảnh lân cận. | Hàng ảnh nhỏ dưới khung xem lớn, đánh dấu ảnh đang xem. Khi nào dùng: Khi muốn nhảy tới ảnh gần đó. Giá trị thường dùng: Bấm vào ảnh cần xem. Lưu ý: Dùng phím mũi tên để đi từng ảnh. | Filmstrip | Jump to a nearby photo. | A row of small photos below the large view that marks the current one. When to use: To jump to a photo close by. Typical values: Click the photo you want. Note: Use the arrow keys to step one by one. | `02-thu-vien-va-chon-anh#thu-vien` |  |  |
+
+## library.info
+
+| Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
+|---|---|---|---|---|---|---|---|---|---|
+| `library.info.show_location` | Hiện vị trí | Hiện tọa độ GPS và số serial của ảnh. | Cho xem dữ liệu riêng tư ghi trong tệp: tọa độ GPS, số serial máy và ống kính. Khi nào dùng: Khi cần kiểm tra nơi chụp hoặc thiết bị. Giá trị thường dùng: Để tắt. Lưu ý: Tắt lại trước khi chia sẻ màn hình. | Show location | Show the GPS position and serial numbers. | Reveals private data stored in the file: GPS coordinates and the camera and lens serial numbers. When to use: To check where or with what a photo was taken. Typical values: Off. Note: Turn it off before sharing your screen. | `02-thu-vien-va-chon-anh#thu-vien` |  |  |
 
 ## batch.primary
 
@@ -749,3 +758,9 @@
 |---|---|---|---|---|---|---|---|---|---|
 | `common.diagnostics.create_button` | Tạo gói chẩn đoán | Đóng gói nhật ký và thông tin hệ thống đã che thành tệp zip cục bộ. | Tạo tệp zip chẩn đoán gồm nhật ký đã che đường dẫn và cấu hình hệ thống để gửi hỗ trợ kỹ thuật. Khi nào dùng: Khi gặp lỗi hoặc sự cố và cần chia sẻ thông tin kỹ thuật. Giá trị thường dùng: Bấm để xem trước danh sách tệp rồi chọn thư mục lưu. Lưu ý: Ảnh của bạn không nằm trong gói này. | Create diagnostics bundle | Package redacted logs and system info into a local zip file. | Creates a local diagnostics zip containing redacted logs and system details to share with technical support. When to use: When reporting an issue or crash. Typical values: Click to preview the file list, then pick a destination folder. Watch out: Your photos are not included in this bundle. | `12-cau-hoi-thuong-gap#faq-loi` |  |  |
 | `common.diagnostics.minidump_toggle` | Đính kèm minidump | Tùy chọn đưa tệp .dmp vào gói chẩn đoán (mặc định tắt). | Cho phép kèm tệp minidump sự cố native vào gói zip chẩn đoán. Khi nào dùng: Chỉ bật khi đội ngũ hỗ trợ yêu cầu điều tra sự cố đóng ứng dụng đột ngột. Giá trị thường dùng: Tắt (mặc định). Lưu ý: Minidump là dữ liệu nhị phân, có thể chứa chuỗi đường dẫn trong bộ nhớ ngăn xếp. | Include minidump | Optionally include .dmp crash dumps in the bundle (off by default). | Includes native crash minidump files in the diagnostics zip. When to use: Only when support asks to investigate a sudden crash. Typical values: Off (default). Watch out: Minidumps are binary and may contain path strings in stack memory. | `12-cau-hoi-thuong-gap#faq-loi` |  |  |
+
+## common
+
+| Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
+|---|---|---|---|---|---|---|---|---|---|
+| `common.library_info` | Nhãn màu |  |  | Colour label |  |  |  |  |  |

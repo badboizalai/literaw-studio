@@ -57,6 +57,8 @@
     "allow-lib-scan-folder",
     "allow-lib-list-images",
     "allow-lib-get-summary",
+    "allow-lib-prefetch",
+    "allow-lib-get-metadata",
     "allow-lib-refresh",
     "allow-batch-copy",
     "allow-batch-paste",
