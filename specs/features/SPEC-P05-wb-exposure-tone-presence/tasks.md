@@ -189,7 +189,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-PIPE-005 (SSIM ≥ 0,995 + ΔE00 p95 ≤ 0,5), TC-GOLD-TONE-004, TC-PERF-TONE-001 (N10 @L2 ≤ 3/8/25 ms), tile = full
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #561) — clarity và dehaze dương sau cờ `patent-review-filters` (CHG-0076); đo Tier A/B/C chờ T-P05-24
 
 ## T-P05-19 — WGSL `skin.wgsl` + `vibsat.wgsl` (fn) + bàn giao P07 (N11)
 - **Refs:** REQ-P05-17b, Q-P05-02

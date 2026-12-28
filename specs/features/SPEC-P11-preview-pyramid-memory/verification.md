@@ -23,13 +23,13 @@ date:
 | AC-P11-10 | REQ-P11-12 | TC-INT-PYR-006 | Đạt một phần (T-P11-08): LRU, autosave trước khi giải phóng (ghi lỗi → giữ lại), giữ params + L4, xoá cache GPU của session. **Chưa có:** đo VRAM thật ≥ 90 %, thời gian quay lại L2; chưa nối vào app (`SessionBuffers` chưa có bản thật) | `cargo test -p literaw-app --test residency` 3/3 |
 | AC-P11-11 | REQ-P11-13 | TC-PERF-PYR-004, TC-UNIT-PYR-004 | Chưa chạy | |
 | AC-P11-12 | REQ-P11-14 | TC-UNIT-PIPE-004, TC-UNIT-PYR-005 | Đạt | `tile_plan_prop` 6/6 trên WSL. Proptest 1.000 cấu hình kiểm phủ kín, không chồng lấn, thứ tự dải và halo bội 16. Ca cố định gồm 102MP, 61MP, 24MP và 6001×3999. Kiểm thêm 200 cấu hình ánh xạ ngược N17, halo nguồn khi thu nhỏ và vùng nguồn của thao tác heal. |
-| AC-P11-13 | REQ-P11-15, -17 | TC-INT-PIPE-009, TC-GOLD-PYR-001 | Đạt phần lấy mẫu L3 của TC-GOLD-PYR-001(b) trên dữ liệu tổng hợp. Kiểm chứng bộ G-PYR và chuỗi tone LLF + clarity + dehaze thực tế còn mở, cần bộ xuất tile và các bộ lọc theo CHG-0076. | `cargo test -p literaw-core --test global_passes -- --nocapture` 3/3. Lưới 6001×3999 và 9504×6336, 480 và 1268 mẫu tại biên tile 512/1024, ΔE00 p99 lần lượt 0,00000789 và 0,00000805, lệch ≤ 1 LSB 16-bit so với tham chiếu. Preview L0–L4 và export dùng cùng dữ liệu L3; đổi section của node hoặc khóa đầu vào L3 làm mới cache. |
-| AC-P11-14 | REQ-P11-16 | TC-INT-PYR-007, TC-PERF-PYR-005 | Chưa chạy | |
+| AC-P11-13 | REQ-P11-15, -17 | TC-INT-PIPE-009, TC-GOLD-PYR-001 | Đạt phần lấy mẫu L3 của TC-GOLD-PYR-001(b) trên dữ liệu tổng hợp. TC-INT-PIPE-009 (T-P11-13): xuất tile 256/512/1024 qua N01, RCD, N17, N18 khớp toàn khung 0 LSB 16-bit trên mosaic tổng hợp 1500×1301; so với CPU ΔE00 max 0,0035. Kiểm chứng bộ G-PYR và chuỗi tone LLF + clarity + dehaze thực tế còn mở, cần đồ thị GPU N01…N16 và các bộ lọc theo CHG-0076. | `cargo test -p literaw-core --test tile_export tiles_match -- --nocapture` 2/2 (llvmpipe). `cargo test -p literaw-core --test global_passes -- --nocapture` 3/3. Lưới 6001×3999 và 9504×6336, 480 và 1268 mẫu tại biên tile 512/1024, ΔE00 p99 lần lượt 0,00000789 và 0,00000805, lệch ≤ 1 LSB 16-bit so với tham chiếu. Preview L0–L4 và export dùng cùng dữ liệu L3; đổi section của node hoặc khóa đầu vào L3 làm mới cache. |
+| AC-P11-14 | REQ-P11-16 | TC-INT-PYR-007, TC-PERF-PYR-005 | Đạt phần thứ tự và bộ nhớ (T-P11-13): 102MP tổng hợp 16-bit, 108 tile, mỗi hàng đúng 1 lần, VRAM đỉnh 238 MB, RAM thêm 160 MB (N01, RCD, N17, N18, halo 128). **Chưa có:** mức dùng GPU ≥ 70 % trên dGPU, đồ thị node đầy đủ | `cargo test -p literaw-core --test tile_export -- --nocapture` 7/7 (WSL, llvmpipe) |
 | AC-P11-15 | REQ-P11-18 | TC-GOLD-PYR-002, TC-INT-PIPE-010 | Chưa chạy | |
-| AC-P11-16 | REQ-P11-19 | TC-PERF-PYR-005 | Chưa chạy | |
-| AC-P11-17 | REQ-P11-20 | TC-INT-PYR-008 | Chưa chạy | |
+| AC-P11-16 | REQ-P11-19 | TC-PERF-PYR-005 | Chưa đạt: mới có bench trên mosaic tổng hợp với N01, RCD, N17, N18 (§2). Chưa đo dGPU, Iris Xe, ảnh thật, preset "Cưới sáng" | `cargo bench -p literaw-core --bench export_render` |
+| AC-P11-17 | REQ-P11-20 | TC-INT-PYR-008 | Đạt trên llvmpipe (T-P11-13): 61MP, hủy ở tile 20/70, dừng sau 12 ms, `abort` đúng 1 lần, VRAM về mức trước export. Lỗi trả về là `PyrError::Cancelled`; ánh xạ `E_CANCELLED` ở job P12. Encoder thật chưa đo: hủy phải chờ `push_band` đang chạy | `cargo test -p literaw-core --test tile_export -- --nocapture` |
 | AC-P11-18 | REQ-P11-21 | TC-INT-PIPE-014, TC-INT-PYR-009 | Chưa chạy | |
-| AC-P11-19 | REQ-P11-22 | TC-INT-PIPE-012, TC-GOLD-PYR-003 | Chưa chạy | |
+| AC-P11-19 | REQ-P11-22 | TC-INT-PIPE-012, TC-GOLD-PYR-003 | Đạt một phần (T-P11-13): TC-INT-PIPE-012 cùng adapter, 2 lần chạy và tile 512/1024 cho cùng hash 8-bit trên 2 cấu hình hình học. **Chưa có:** 10 ảnh golden, adapter khác (TC-GOLD-PYR-003) | `cargo test -p literaw-core --test tile_export two_runs` |
 | AC-P11-20 | REQ-P11-23 | TC-INT-PYR-010 | Đạt (sink mock; chưa có sink thật `SharedBuffer`/`ChannelRaw`, chưa nối render thật) | `cargo test -p literaw-app --test frames_order` |
 | AC-P11-21 | REQ-P11-24 | TC-INT-PYR-011 | Một phần: kích thước `edge`, RGBA8 sRGB, nhường ở biên pass; chưa đo p95 slider ≤ 10 % (chưa có render GPU) | `cargo test -p literaw-app --test thumb_priority` |
 | AC-P11-22 | REQ-P11-25, -26 | TC-PERF-PYR-006 | Chưa chạy (T-P11-08 chỉ kiểm logic trim sau 60 s không session bằng đồng hồ giả; chưa đo soak, working set) | `cargo test -p literaw-app --test residency` |
@@ -49,9 +49,9 @@ date:
 | Slider Low trên iGPU p95 | ≤ 33 ms | chưa đo (spike chỉ có kernel giả trên iGPU AMD, §2.1) | Iris Xe | |
 | VRAM preview 24MP / 61MP | ≤ 1,5 GB / ≤ 3 GB | | Tier B | |
 | RAM edit 24MP / 61MP / 102MP | ≤ 800 MB / ≤ 1,5 GB / ≤ 1,8 GB | | Tier B | |
-| Export render 24MP / 61MP | ≤ 0,9 / 2,3 s dGPU; ≤ 2,5 / 6,5 s Iris Xe; ≤ 9 / 24 s CPU | | | |
-| Export VRAM đỉnh (102MP) | ≤ 0,45 GB | | Tier B | |
-| Hủy export | ≤ 200 ms | | | |
+| Export render 24MP / 61MP | ≤ 0,9 / 2,3 s dGPU; ≤ 2,5 / 6,5 s Iris Xe; ≤ 9 / 24 s CPU | 2,97 / 6,42 s (trung vị 5 lần; mới có N01, RCD, N17, N18) | WSL Vulkan llvmpipe | Chờ đo dGPU, Iris Xe |
+| Export VRAM đỉnh (102MP) | ≤ 0,45 GB | 0,238 GB (tổng hợp; N01, RCD, N17, N18) | WSL Vulkan llvmpipe | Đạt; chờ đo Tier B |
+| Hủy export | ≤ 200 ms | 12 ms (sink giả) | WSL Vulkan llvmpipe | Đạt; chờ đo với encoder thật |
 | Device lost phục hồi | < 3 s | | | |
 | Soak 500 mở/đóng | RAM +< 5 %, VRAM ±32 MB | | Tier B | |
 | RAM idle sau 60 s không session | < 400 MB | | Tier B | |

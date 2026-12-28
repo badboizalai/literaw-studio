@@ -12,6 +12,7 @@ pub mod jobs;
 pub mod look;
 pub mod retouch_faces;
 pub mod settings;
+pub mod storage;
 pub mod version;
 
 use tauri_specta::{
@@ -20,6 +21,7 @@ use tauri_specta::{
 
 /// Single source of truth for the command list (used by the app and `gen-contracts`).
 #[must_use]
+#[allow(clippy::too_many_lines)] // one line per command
 pub fn commands() -> Commands<tauri::Wry> {
     let base = collect_commands![
         commands::app_ping,
@@ -89,6 +91,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         settings::settings_set,
         settings::settings_reset,
         gpu::gpu_list_adapters,
+        storage::cache_stats,
+        storage::app_clear_cache,
         crate::preset::commands::preset_apply,
         crate::preset::commands::preset_set_amount,
         crate::preset::commands::preset_amount_state,
