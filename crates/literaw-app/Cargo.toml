@@ -81,6 +81,10 @@ name = "batch_sync"
 harness = false
 
 [[bench]]
+name = "batch_match"
+harness = false
+
+[[bench]]
 name = "thumbs"
 harness = false
 
