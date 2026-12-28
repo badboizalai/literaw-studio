@@ -75,7 +75,7 @@ status: Active
 - **Test trước:** TC-UNIT-BAT-003, TC-UNIT-BAT-006, TC-E2E-BAT-002, TC-E2E-BAT-003
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #551)
 
 ## T-U08-07 — Tự đồng bộ: debounce 300 ms + công tắc + chỉ báo
 - **Refs:** REQ-U08-09, REQ-U08-10, AC-U08-07

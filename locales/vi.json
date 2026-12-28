@@ -1793,6 +1793,76 @@
     }
   },
   "batch": {
+    "primary": {
+      "image": {
+        "label": "Ảnh chủ",
+        "tooltip_short": "Ảnh dùng làm nguồn đồng bộ.",
+        "tooltip_long": "Trong tập ảnh đã chọn, dùng Alt+bấm hoặc đưa con trỏ lưới đến ảnh rồi nhấn Alt+Enter để đổi ảnh chủ.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
+    "group": {
+      "tone": {
+        "label": "Tông sáng",
+        "tooltip_short": "Chép phơi sáng, tông, đường cong và độ hiện diện.",
+        "tooltip_long": "Chép phơi sáng, tông, đường cong và độ hiện diện.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "color": {
+        "label": "Màu",
+        "tooltip_short": "Chép profile màu, HSL, độ rực và phân tông màu.",
+        "tooltip_long": "Chép profile màu, HSL, độ rực và phân tông màu.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "look": {
+        "label": "Phong cách",
+        "tooltip_short": "Chép tham chiếu LUT và thiết lập giả lập phim, giữ LUT trên máy.",
+        "tooltip_long": "Chép tham chiếu LUT và thiết lập giả lập phim, giữ LUT trên máy.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "detail": {
+        "label": "Chi tiết",
+        "tooltip_short": "Chép độ sắc nét và mức khử nhiễu.",
+        "tooltip_long": "Chép độ sắc nét và mức khử nhiễu.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "effects": {
+        "label": "Hiệu ứng",
+        "tooltip_short": "Chép hạt phim, tối góc, quầng sáng và halation.",
+        "tooltip_long": "Chép hạt phim, tối góc, quầng sáng và halation.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "wb": {
+        "label": "Cân bằng trắng",
+        "tooltip_short": "Chép chế độ cân bằng trắng và thông số chỉnh tay.",
+        "tooltip_long": "Chép chế độ cân bằng trắng và thông số chỉnh tay. Mỗi ảnh tự tính lại chế độ Tự động hoặc Như khi chụp.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "optics": {
+        "label": "Quang học",
+        "tooltip_short": "Chép tùy chọn sửa méo, viền màu và tối góc.",
+        "tooltip_long": "Chép tùy chọn sửa méo, viền màu và tối góc. Mỗi ảnh giữ hồ sơ ống kính riêng.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "crop_aspect": {
+        "label": "Tỉ lệ cắt ảnh",
+        "tooltip_short": "Chép tỉ lệ khung để các ảnh có cùng tỉ lệ khi xuất.",
+        "tooltip_long": "Chép tỉ lệ khung để các ảnh có cùng tỉ lệ khi xuất.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "crop": {
+        "label": "Cắt và hình học",
+        "tooltip_short": "Chép khung cắt, xoay và phối cảnh.",
+        "tooltip_long": "Bao gồm tỷ lệ khung. Bỏ chọn để giữ bố cục riêng của mỗi ảnh. Ảnh khác hướng sẽ bỏ qua nhóm này.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "masks": {
+        "label": "Mặt nạ",
+        "tooltip_short": "Chép mặt nạ tương thích.",
+        "tooltip_long": "Bỏ qua mặt nạ cọ và mặt nạ gắn với khuôn mặt. Mặt nạ AI được tính lại trên ảnh đích.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
     "sync": {
       "settings": {
         "label": "Đồng bộ chỉnh sửa",
@@ -2013,6 +2083,37 @@
     }
   },
   "common": {
+    "batch": {
+      "primary_description": "{name}, ảnh chủ",
+      "dialog": {
+        "groups": "Nhóm thiết lập",
+        "targets": "{count, plural, other {Đồng bộ sang # ảnh}}",
+        "skipped_masks": "{count, plural, other {Đã chép thiết lập, bỏ qua # mặt nạ cọ hoặc mặt nạ gắn với khuôn mặt.}}",
+        "copied": "Đã chép thiết lập."
+      },
+      "report": {
+        "title": "Kết quả hàng loạt",
+        "ok": "{count, plural, other {Hoàn thành: # ảnh}}",
+        "skipped": "{count, plural, other {Bỏ qua: # mục}}",
+        "failed": "{count, plural, other {Lỗi: # ảnh}}",
+        "limited": "{count, plural, other {Giới hạn chỉnh sửa: # ảnh}}",
+        "details": "Chi tiết",
+        "undo": "Hoàn tác lô"
+      },
+      "reason": {
+        "readonly": "Tệp chỉ đọc",
+        "newer_schema": "Sidecar thuộc phiên bản mới hơn",
+        "locked": "Ảnh đang bị khóa",
+        "edited_after_batch": "Ảnh đã chỉnh tiếp sau lô",
+        "orientation_mismatch": "Hướng ảnh khác ảnh chủ",
+        "too_many_masks": "Vượt giới hạn mặt nạ",
+        "no_face": "Không có khuôn mặt phù hợp",
+        "ambiguous_face": "Có nhiều khuôn mặt",
+        "clipped": "Vùng sáng hoặc tối bị cắt",
+        "extreme": "Thông số vượt giới hạn",
+        "no_neutral": "Không tìm thấy vùng trung tính"
+      }
+    },
     "face": {
       "status": {
         "none": "Không tìm thấy khuôn mặt nào. Thử Ảnh nhóm hoặc dùng cọ.",
@@ -2053,6 +2154,7 @@
         "redo": "Làm lại",
         "copy_settings": "Chép thiết lập",
         "paste_settings": "Dán thiết lập",
+        "sync": "Đồng bộ chỉnh sửa",
         "reset_all": "Đặt lại tất cả"
       },
       "view": {
@@ -2945,6 +3047,7 @@
       }
     },
     "history": {
+      "paste_settings": "Dán thiết lập",
       "preset_apply": "Áp preset {preset_id} ({amount}%)",
       "preset_amount": "Mức độ preset {preset_id} ({amount}%)"
     },

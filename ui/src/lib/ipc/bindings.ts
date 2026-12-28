@@ -203,6 +203,13 @@ export const commands = {
 	 */
 	hslTatPatch: (sessionId: string, sample: ColorSample, channel: HslChannel, delta: number, options?: InvokeOptions) => typedError<ParamsJson, IpcError_Serialize>(__TAURI_INVOKE("hsl_tat_patch", { sessionId, sample, channel, delta }, options)),
 	/**
+	 * Proposes one merge patch for `dev_set_params`. White balance is opt-in.
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is closed, `E_INVALID_STATE` until an analysis frame exists,
+	 * or `E_UNKNOWN` if the computation worker fails.
+	 */
+	devAutoTone: (sessionId: string, includeWb: boolean | null, options?: InvokeOptions) => typedError<ParamsJson, IpcError_Serialize>(__TAURI_INVOKE("dev_auto_tone", { sessionId, includeWb }, options)),
+	/**
 	 * As-shot and auto white balance of the image as slider values.
 	 * 
 	 * # Errors
