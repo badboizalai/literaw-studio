@@ -6,6 +6,16 @@ import { showIpcError } from "./hosts/showIpcError";
 import { toasts } from "./hosts/ToastHost.svelte";
 
 type Target = "library" | "edit";
+type Drop = { paths: string[]; position?: { x: number; y: number } };
+
+export const LUT_FILE = /\.(cube|png|tiff?)$/i;
+
+/** The LUT drop zone under a native drop, if any: those files are imported there, not opened. */
+export function lutDropZone({ paths, position }: Drop): Element | null {
+  if (!position || !paths.some((p) => LUT_FILE.test(p))) return null;
+  const at = document.elementFromPoint?.(position.x / devicePixelRatio, position.y / devicePixelRatio);
+  return at?.closest('[data-drop="lut"]') ?? null;
+}
 
 /** Opens the first path that can be opened and says which module shows it. */
 export async function openPaths(paths: string[]): Promise<Target | "unsupported"> {
@@ -27,7 +37,8 @@ export async function openPaths(paths: string[]): Promise<Target | "unsupported"
 
 /** Listens for drops and for paths from the host; returns the cleanup. */
 export function watchOpenPaths(onOpened: (target: Target) => void): () => void {
-  const open = async ({ payload }: { payload: { paths: string[] } }) => {
+  const open = async ({ payload }: { payload: Drop }) => {
+    if (lutDropZone(payload)) return;
     const target = await openPaths(payload.paths);
     if (target !== "unsupported") onOpened(target);
   };

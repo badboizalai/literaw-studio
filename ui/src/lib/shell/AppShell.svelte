@@ -3,7 +3,7 @@
   import { SvelteSet } from "svelte/reactivity";
   import { ParamCommitter } from "../develop/params/commit";
   import { DevelopParamStore } from "../develop/params/paramStore.svelte";
-  import { registerDevelopPanels } from "../develop/panels/register";
+  import { autoTone, registerDevelopPanels, resetAll } from "../develop/panels/register";
   import type { TrySession } from "../guide/tryResolver";
   import LibraryPage from "../../routes/library/+page.svelte";
   import ExportDialog from "../export/ExportDialog.svelte";
@@ -202,6 +202,10 @@
     })),
     ...MODULES.map((m) => action(`shell.module_${m}`, () => select(m))),
     action("file.export", openExport),
+    {
+      ...action("edit.auto", () => develop && autoTone(develop.committer, develop.store.sessionId)),
+      enabledWhen: () => active === "edit" && !!develop,
+    },
     action("settings.open", openSettings),
     action("shell.shortcut_sheet", () => (shortcutSheetOpen = true)),
     { ...action("shell.toggle_panels", toggleSides), enabledWhen: () => helpController.state.phase !== "l2" },
@@ -239,7 +243,16 @@
   // Menu only: F1 belongs to the help system, so it is not registered with the dispatcher.
   // The tour launcher has no key binding, so it has no DEFAULT_SHORTCUTS entry either.
   const tour: ShortcutAction = { actionId: "shell.tour", keys: [], scope: "global", toolKey: "common.shell.help", run: () => void openLauncher() };
-  const menuActions = [...actions, ...undoActions, action("shell.guide", openGuide), tour];
+  // Menu only, like the tour: no key binding.
+  const resetAllEdits: ShortcutAction = {
+    actionId: "edit.reset_all",
+    keys: [],
+    scope: "edit",
+    toolKey: "edit.panel.reset_all",
+    run: () => (develop ? resetAll(develop.committer) : undefined),
+    enabledWhen: () => active === "edit" && !!develop,
+  };
+  const menuActions = [...actions, ...undoActions, action("shell.guide", openGuide), tour, resetAllEdits];
 
   function onkeydown(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
