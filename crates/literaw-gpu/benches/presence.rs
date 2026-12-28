@@ -1,7 +1,9 @@
 //! TC-PERF-TONE-001: GPU N10 (texture + clarity + dehaze) @L2 (1500×1000) và @L0 (6000×4000).
 //! Gồm cả dựng lưới hệ số lẫn `presence_apply`. Ngân sách SPEC-P05 §5 theo Tier A / B / C; tier chọn
 //! bằng `LITERAW_BENCH_TIER` (mặc định B). Kết quả: `target/bench/presence-gpu.json`.
-//! Cần `--features patent-review-filters` và adapter wgpu hỗ trợ timestamp query.
+//! Cần adapter wgpu hỗ trợ timestamp query. Cờ chỉ dùng được khi bật debug assertion (CHG-0076);
+//! thời gian đo bằng timestamp của thiết bị nên không bị ảnh hưởng:
+//! `cargo --config profile.bench.debug-assertions=true bench -p literaw-gpu --bench presence --features patent-review-filters`
 
 #![allow(
     clippy::expect_used,
