@@ -30,7 +30,7 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **DoD:**
   - [x] Fixture tất định (hash cố định)
   - [x] Test biên dịch, đỏ đúng lý do
-- **Trạng thái:** Done (PR #0)
+- **Trạng thái:** Done (PR #560)
 
 ## T-R03-03 — Preset LCh, trần và Amount hiệu lực (CPU)
 - **Refs:** REQ-R03-06, REQ-R03-07, REQ-R03-08, REQ-R03-10, AC-R03-05, AC-R03-06, Q1, Q8
