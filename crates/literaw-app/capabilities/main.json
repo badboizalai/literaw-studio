@@ -44,6 +44,8 @@
     "allow-mask-stroke-cancel",
     "allow-mask-brush-stroke",
     "allow-mask-merge-strokes",
+    "allow-mask-set-overlay",
+    "allow-mask-get-overlay",
     "allow-dev-reset-params",
     "allow-dev-undo",
     "allow-dev-redo",

@@ -162,8 +162,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-MASK-008 (xám = round(255α) ± 1; export byte-identical khi bật/tắt overlay)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [ ] RTM + verification
+- **Trạng thái:** Done (PR #587)
 
 ## T-M01-14 — i18n vi/en + tooltip 4 trường + mục sổ hướng dẫn mask
 - **Refs:** REQ-M01-23, REQ-M01-22, AC-M01-17

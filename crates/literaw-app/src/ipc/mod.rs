@@ -11,6 +11,7 @@ pub mod guard;
 pub mod jobs;
 pub mod look;
 pub mod mask;
+pub mod mask_overlay;
 pub mod retouch_faces;
 pub mod settings;
 pub mod storage;
@@ -87,6 +88,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         mask::mask_stroke_cancel,
         mask::mask_brush_stroke,
         mask::mask_merge_strokes,
+        mask_overlay::mask_set_overlay,
+        mask_overlay::mask_get_overlay,
         crate::commands::lib::lib_pick_folder,
         crate::commands::lib::lib_open_path,
         crate::commands::lib::lib_list_folders,

@@ -1,5 +1,5 @@
 //! Custom `literaw://` protocol (SPEC-U02, contracts/thumb-protocol.md; `preset-thumb`: SPEC-L01,
-//! contracts/ipc-preset.md §2). On Windows WebView2 the same URLs arrive as `http://literaw.localhost/…`.
+//! contracts/ipc-preset.md §2; `mask`: SPEC-M01). On Windows WebView2 the same URLs arrive as `http://literaw.localhost/…`.
 
 use std::sync::Arc;
 
@@ -39,6 +39,10 @@ fn answer<R: Runtime>(app: &AppHandle<R>, uri: &Uri) -> Option<Response<Vec<u8>>
         return Some(crate::preset::thumb::respond(
             &thumbs, &sessions, &library, uri,
         ));
+    }
+    if uri.host() == Some("mask") || uri.path().starts_with("/mask/") {
+        let sessions = app.try_state::<SessionRegistry>()?;
+        return Some(crate::ipc::mask_overlay::respond(&sessions, uri));
     }
     let service = app.try_state::<Arc<ThumbnailService>>()?;
     Some(thumb::respond(&service, uri))

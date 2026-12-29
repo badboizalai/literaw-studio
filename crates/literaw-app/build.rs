@@ -41,6 +41,8 @@ fn main() {
         "mask_stroke_cancel",
         "mask_brush_stroke",
         "mask_merge_strokes",
+        "mask_set_overlay",
+        "mask_get_overlay",
         "dev_reset_params",
         "dev_undo",
         "dev_redo",
