@@ -29,6 +29,7 @@ pub mod nodes {
     pub mod mask;
     pub mod mask_refine;
     pub mod output;
+    pub mod output_sharpen;
     pub mod presence;
     pub mod tone;
     pub mod tone_bilateral;
