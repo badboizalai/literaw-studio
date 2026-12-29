@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -10,6 +10,21 @@ const uiRequire = createRequire(resolve("ui/package.json"));
 const axe = uiRequire("axe-core") as { source: string };
 const driverUrl = "http://127.0.0.1:4444";
 const cdpPort = 9222;
+const completedOnboarding = JSON.stringify({
+  schema: 1,
+  setupVersion: 1,
+  skipped: false,
+  genres: [],
+  coachMarksEnabled: false,
+  coachMarksSeen: [],
+});
+
+/** Pre-seed completed onboarding so isolated native profiles enter the main shell instead of the first-run wizard. */
+export async function seedCompletedOnboarding(profile: string) {
+  const dir = join(profile, "LiteRAW");
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, "onboarding.json"), completedOnboarding);
+}
 
 export async function attachAppLogs(info: TestInfo, profile: string) {
   const dir = join(profile, "LiteRAW", "logs");
@@ -26,6 +41,7 @@ export const test = base.extend<{ shell: Page; native: boolean }>({
   native: !!process.env.SHELL_APP,
   shell: async ({ native }, use, info) => {
     const profile = await mkdtemp(join(tmpdir(), "literaw-shell-"));
+    if (native) await seedCompletedOnboarding(profile);
     const driverArgs = process.env.SHELL_EDGE_DRIVER ?
       ["--native-driver", process.env.SHELL_EDGE_DRIVER] : [];
     const driver = native ? spawn("tauri-driver", driverArgs, {
