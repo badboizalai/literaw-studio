@@ -1,33 +1,24 @@
-//! SPEC-P05 T-P05-17 — N10 dehaze CPU & separable 2D min filter tests.
+//! SPEC-P05 T-P05-17, T-P05-31 — N10 dehaze CPU & separable 2D min filter tests.
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::float_cmp
 )]
 
-#[cfg(feature = "patent-review-filters")]
 use std::sync::Arc;
 
-#[cfg(feature = "patent-review-filters")]
 use literaw_color::measure::{Mt0, image_stats};
-#[cfg(feature = "patent-review-filters")]
 use literaw_core::graph::cache::{CacheEntry, CachePayload, Quality, Roi};
-#[cfg(feature = "patent-review-filters")]
 use literaw_core::graph::exec_cpu::{NodeExec, NodeInput};
-#[cfg(feature = "patent-review-filters")]
 use literaw_core::graph::registry::NodeId;
-#[cfg(feature = "patent-review-filters")]
 use literaw_core::nodes::presence::{
     PRESENCE_CONSTS_V1, PresenceNode, dehaze::apply_dehaze, dehaze::prepare_dehaze,
 };
 use literaw_core::ops::minfilter::min_filter_plane;
 use literaw_core::ops::pyramid::Plane;
-#[cfg(feature = "patent-review-filters")]
 use literaw_core::params::{DevelopParams, Presence};
-#[cfg(feature = "patent-review-filters")]
 use tokio_util::sync::CancellationToken;
 
-#[cfg(feature = "patent-review-filters")]
 fn run_node(
     node: &PresenceNode,
     src: &Arc<[f32]>,
@@ -69,7 +60,6 @@ fn run_node(
 
 /// Build a synthetic haze scene `H = J * t + A * (1 - t)` with a known `t` per scene.
 /// Top band is dense haze (`t = 0.01`) so `S` and `A` are observable.
-#[cfg(feature = "patent-review-filters")]
 #[allow(clippy::cast_precision_loss)]
 fn synthetic_haze_scene(
     w: usize,
@@ -163,7 +153,6 @@ fn tc_gold_tone_004_dehaze_recovers_synthetic_haze() {
 }
 
 // TC-GOLD-TONE-004 (CPU), REQ-P05-21: d = 0 is exact identity.
-#[cfg(feature = "patent-review-filters")]
 #[test]
 fn tc_gold_tone_004_dehaze_zero_is_identity() {
     let (w, h) = (64usize, 48usize);
@@ -183,7 +172,6 @@ fn tc_gold_tone_004_dehaze_zero_is_identity() {
 }
 
 // TC-GOLD-TONE-004 (CPU), REQ-P05-16: d < 0 adds uniform atmospheric veil monotonically.
-#[cfg(feature = "patent-review-filters")]
 #[test]
 fn tc_gold_tone_004_dehaze_negative_adds_haze_monotonically() {
     let (w, h) = (64usize, 48usize);
@@ -243,7 +231,6 @@ fn tc_gold_tone_004_dehaze_negative_adds_haze_monotonically() {
 }
 
 // TC-INT-PIPE-019 (CPU), REQ-P05-20: dehaze output is never negative and has 0 NaN/Inf on stress input.
-#[cfg(feature = "patent-review-filters")]
 #[test]
 fn tc_int_pipe_019_dehaze_non_negative_and_stress_safe() {
     let (w, h) = (32usize, 32usize);
@@ -285,7 +272,6 @@ fn tc_int_pipe_019_dehaze_non_negative_and_stress_safe() {
 }
 
 // TC-GOLD-TONE-004 (CPU), plan §5.1 & §11: cache t̂ is independent of slider d.
-#[cfg(feature = "patent-review-filters")]
 #[test]
 fn tc_gold_tone_004_dehaze_cache_reuses_t_hat_across_d() {
     let (w, h) = (64usize, 48usize);
@@ -388,7 +374,6 @@ fn tc_gold_tone_004_minfilter_matches_naive_2d() {
 }
 
 // TC-GOLD-TONE-004 (CPU): combined dehaze + clarity + texture runs cleanly and deterministically.
-#[cfg(feature = "patent-review-filters")]
 #[test]
 fn tc_gold_tone_004_presence_combined_dehaze_clarity_texture() {
     let (w, h) = (64usize, 48usize);
@@ -411,37 +396,128 @@ fn tc_gold_tone_004_presence_combined_dehaze_clarity_texture() {
     );
 }
 
-// CHG-0076: default builds have no dehaze until T-P05-31.
+/// Scene at L3 of a 24 MP frame: `H = J·t + A·(1 − t)` with `t = t_at(x, y)` below a pure-haze sky.
+/// One pixel in nine is a shadow gap, so every veil cell holds the darks the percentile relies on.
+/// Returns `(J, H, t)`.
+#[cfg(not(feature = "patent-review-filters"))]
+fn veil_scene(
+    atmos: [f32; 3],
+    t_at: impl Fn(usize, usize) -> f32,
+) -> (Vec<f32>, Vec<f32>, Vec<f32>) {
+    let palette = [
+        [0.65_f32, 0.005, 0.20],
+        [0.20, 0.60, 0.005],
+        [0.005, 0.30, 0.65],
+        [0.65, 0.45, 0.005],
+        [0.005, 0.55, 0.55],
+        [0.55, 0.005, 0.50],
+    ];
+    let (mut clean, mut hazy, mut ts) = (Vec::new(), Vec::new(), Vec::new());
+    for y in 0..VEIL_H {
+        for x in 0..VEIL_W {
+            let (j, t) = if y < VEIL_SKY {
+                ([0.2; 3], 0.0)
+            } else if x % 3 == 0 && y % 3 == 0 {
+                ([0.02; 3], t_at(x, y))
+            } else {
+                let block = x / 32 + (y - VEIL_SKY) / 32 * 3;
+                (palette[block % palette.len()], t_at(x, y))
+            };
+            for c in 0..3 {
+                clean.push(j[c]);
+                hazy.push(j[c] * t + atmos[c] * (1.0 - t));
+            }
+            ts.push(t);
+        }
+    }
+    (clean, hazy, ts)
+}
+
+#[cfg(not(feature = "patent-review-filters"))]
+const VEIL_W: usize = 750;
+#[cfg(not(feature = "patent-review-filters"))]
+const VEIL_H: usize = 500;
+#[cfg(not(feature = "patent-review-filters"))]
+const VEIL_SKY: usize = VEIL_H / 8;
+
+/// MT-1 ΔE00 mean against `J` over `mask`: `[haze, dehaze +100]`.
+#[cfg(not(feature = "patent-review-filters"))]
+fn haze_error(clean: &[f32], hazy: Vec<f32>, mask: &[bool]) -> [f64; 2] {
+    let src: Arc<[f32]> = Arc::from(hazy);
+    let presence = Presence {
+        dehaze: 100,
+        ..Presence::default()
+    };
+    let (w, h) = (VEIL_W as u32, VEIL_H as u32);
+    let out = run_node(&PresenceNode::new(6000), &src, w, h, presence, 3);
+    let Ok(mt) = Mt0::new() else { panic!("MT-0") };
+    let lab = |v: &[f32]| {
+        v.chunks_exact(3)
+            .map(|p| mt.mt1([p[0], p[1], p[2]]))
+            .collect::<Vec<_>>()
+    };
+    let lab_clean = lab(clean);
+    [&src, &out].map(|v| image_stats(&lab_clean, &lab(v), Some(mask)).mean)
+}
+
+// TC-GOLD-TONE-004 (CPU), REQ-P05-16, CHG-0076: the luminance-percentile veil recovers J where
+// t ≥ 0.3 under neutral haze. Tinted haze loses the part of A above S (`A_c ≤ 1`), so it only has
+// to meet the 70% reduction of CHG-0075.
 #[cfg(not(feature = "patent-review-filters"))]
 #[test]
-fn tc_unit_tone_009_dehaze_unavailable_without_flag() {
-    let cancel = tokio_util::sync::CancellationToken::new();
-    let src: std::sync::Arc<[f32]> = std::sync::Arc::from([0.5_f32; 12]);
-    let entry = literaw_core::graph::cache::CacheEntry::new(
-        literaw_core::graph::cache::CachePayload::Cpu(src),
-        48,
-        literaw_core::graph::registry::NodeId("N09"),
-        0,
-        String::new(),
-    );
-    let inputs = [std::sync::Arc::new(entry)];
-    let mut params = literaw_core::params::DevelopParams::default();
-    params.presence.dehaze = 50;
-    let got = literaw_core::graph::exec_cpu::NodeExec::run_cpu(
-        &literaw_core::nodes::presence::PresenceNode::new(2),
-        &params,
-        literaw_core::graph::exec_cpu::NodeInput {
-            inputs: &inputs,
-            roi: literaw_core::graph::cache::Roi {
-                x: 0,
-                y: 0,
-                w: 2,
-                h: 2,
-            },
-            level: 0,
-            quality: literaw_core::graph::cache::Quality::Settled,
-            cancel: &cancel,
-        },
-    );
-    assert!(got.is_err());
+fn tc_gold_tone_004_veil_recovers_synthetic_haze() {
+    let near = |y: usize| (y - VEIL_SKY) as f32 / (VEIL_H - 1 - VEIL_SKY) as f32;
+    for (atmos, limit) in [([0.85_f32; 3], 3.0), ([0.80, 0.85, 0.90], f64::INFINITY)] {
+        let (clean, hazy, ts) = veil_scene(atmos, |_, y| 0.1 + 0.9 * near(y));
+        let mask: Vec<_> = ts.iter().map(|&t| t >= 0.3).collect();
+        let [before, after] = haze_error(&clean, hazy, &mask);
+        println!(
+            "dehaze +100, A={atmos:?}, t ≥ 0.3: ΔE00 mean hazy={before:.3} recovered={after:.3}"
+        );
+        assert!(after <= limit, "ΔE00 mean {after:.3} > {limit}");
+        assert!(after <= 0.3 * before, "less than 70% haze reduction");
+    }
+}
+
+// TC-GOLD-TONE-004 (CPU), CHG-0076: haze next to a dark, near object is still removed, whatever the
+// position of the edge in a veil cell (6 px here).
+#[cfg(not(feature = "patent-review-filters"))]
+#[test]
+fn tc_gold_tone_004_veil_keeps_depth_edges() {
+    let edges = [372, 374, 376];
+    let mut mean = 0.0;
+    for edge in edges {
+        let (mut clean, mut hazy, _) =
+            veil_scene([0.85; 3], |x, _| if x < edge { 0.3 } else { 0.9 });
+        for i in (VEIL_SKY * VEIL_W..VEIL_H * VEIL_W).filter(|i| i % VEIL_W >= edge) {
+            for c in i * 3..i * 3 + 3 {
+                clean[c] *= 0.25;
+                hazy[c] = clean[c] * 0.9 + 0.85 * (1.0 - 0.9);
+            }
+        }
+        // The two cells on the hazy side.
+        let mask: Vec<_> = (0..VEIL_W * VEIL_H)
+            .map(|i| i >= VEIL_SKY * VEIL_W && (edge - 12..edge).contains(&(i % VEIL_W)))
+            .collect();
+        let [before, after] = haze_error(&clean, hazy, &mask);
+        println!(
+            "hazy side of an edge at x={edge}: ΔE00 mean hazy={before:.3} recovered={after:.3}"
+        );
+        mean += after / edges.len() as f64;
+    }
+    assert!(mean <= 12.0, "ΔE00 mean {mean:.3} next to depth edges");
+}
+
+// TC-GOLD-TONE-004 (CPU), plan §11: frames with the same samples but another shape do not share a veil.
+#[test]
+fn tc_gold_tone_004_dehaze_cache_separates_frame_shapes() {
+    let src: Arc<[f32]> = Arc::from(synthetic_haze_scene(64, 32, 0.6).1);
+    let node = PresenceNode::new(64);
+    let presence = Presence {
+        dehaze: 50,
+        ..Presence::default()
+    };
+    let _ = run_node(&node, &src, 64, 32, presence.clone(), 0);
+    let _ = run_node(&node, &src, 32, 64, presence, 0);
+    assert_eq!(node.dehaze_cache().stats().misses, 2);
 }

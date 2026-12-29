@@ -88,7 +88,7 @@ impl TileExporter {
     /// `progress(done, total)` runs after each tile. A cancel takes effect at the next tile, or
     /// after the `push_band` that is running.
     ///
-    /// On every error except [`PyrError::DeviceLost`] the sink has been aborted exactly once.
+    /// Calls [`RowSink::abort`] once on every error, including device loss.
     ///
     /// # Errors
     /// Cancelled, out of memory, device lost, or a failure of the sink, the source or a node.
@@ -113,7 +113,6 @@ impl TileExporter {
                 span.record("tiles", stats.tiles);
                 span.record("ms", stats.render_ms);
             }
-            Err(PyrError::DeviceLost) => {}
             Err(_) => sink.abort(),
         }
         result
@@ -173,9 +172,8 @@ impl TileExporter {
                         break;
                     }
                     out.push_band(y, height, &rows)?;
-                    if recycle.send(rows).is_err() {
-                        break;
-                    }
+                    // Fails once the last tile is rendered; queued bands must still be written.
+                    let _ = recycle.send(rows);
                 }
                 Ok(())
             });

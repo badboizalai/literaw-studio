@@ -38,7 +38,8 @@ export function createBatchStore(fail: (error: unknown) => void) {
     return () => subscriptions.forEach((sub) => void sub.then((stop) => stop(), () => {}));
   }
 
-  async function run(invoke: () => Promise<Result>, undoId?: string) {
+  // `partial`: the job writes while it runs, so a cancelled one can still be undone.
+  async function run(invoke: () => Promise<Result>, undoId?: string, partial = false) {
     if (busy) return;
     busy = true;
     const startedAt = revision;
@@ -49,6 +50,7 @@ export function createBatchStore(fail: (error: unknown) => void) {
       receive = undefined;
       busy = false;
       if ("failed" in event) fail(new LiteRawError(event.failed.error));
+      if ("cancelled" in event && partial && revision === startedAt) lastBatch = started?.batchId;
       if (!("done" in event)) return;
       report = event.done.summary as SyncReport_Serialize;
       if (undoId) {
@@ -103,6 +105,8 @@ export function createBatchStore(fail: (error: unknown) => void) {
     paste: (targets: string[]) => run(() => commands.batchPaste({ targets, liquifyConfirmed: false })),
     sync: (source: string, targets: string[], groups: CopyGroup[]) =>
       run(() => commands.batchSync({ source, targets, groups, liquifyConfirmed: false })),
+    match: (reference: string, targets: string[], exposure: boolean, wb: boolean) =>
+      run(() => commands.batchMatch({ reference, targets, exposure, wb }), undefined, true),
     async undo(id = lastBatch) {
       if (!id || busy) return false;
       await run(() => commands.batchUndo(id), id);
