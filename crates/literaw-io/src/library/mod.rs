@@ -18,7 +18,7 @@ pub use filter::{
 pub use fsops::{
     FsOpError, TrashReceipt, image_bundle, move_image, rename_image, restore_trashed, trash_images,
 };
-pub use index::{IndexError, LibraryIndex};
+pub use index::{IndexError, IndexMoveGuard, LibraryIndex};
 pub use migrate::SCHEMA_VERSION;
 pub use offline::{MetaEdit, OfflineQueue, OfflineReason, probe};
 pub use path_norm::{folder_id, image_id, normalize};
