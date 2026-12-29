@@ -99,7 +99,7 @@ flowchart LR
 - **DoD:**
   - [ ] Code + test xanh
   - [ ] fmt, clippy -D warnings
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #578)
 
 ## T-R01-07 — Lớp D&B bằng tay `dnb_manual`
 - **Refs:** REQ-R01-18, AC-R01-13, Q8
