@@ -58,6 +58,10 @@ name = "hl"
 harness = false
 
 [[bench]]
+name = "tone"
+harness = false
+
+[[bench]]
 name = "presence"
 harness = false
 required-features = ["patent-review-filters"]
