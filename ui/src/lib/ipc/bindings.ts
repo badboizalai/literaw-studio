@@ -410,6 +410,16 @@ export const commands = {
 	 */
 	maskMergeStrokes: (sessionId: string, maskId: string, cid: string | null, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_merge_strokes", { sessionId, maskId, cid }, options)),
 	/**
+	 * # Errors
+	 * See [`MaskOverlays::set`].
+	 */
+	maskSetOverlay: (sessionId: string, maskId: string | null, mode: OverlayMode, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("mask_set_overlay", { sessionId, maskId, mode }, options)),
+	/**
+	 * # Errors
+	 * See [`overlay_url`].
+	 */
+	maskGetOverlay: (sessionId: string, maskId: string, options?: InvokeOptions) => typedError<string, IpcError_Serialize>(__TAURI_INVOKE("mask_get_overlay", { sessionId, maskId }, options)),
+	/**
 	 * Native folder dialog; `None` when the user cancels.
 	 * 
 	 * # Errors
@@ -2384,6 +2394,8 @@ export type OpenedPath_Serialize = {
 };
 
 export type OutputSpace = "srgb" | "adobergb" | "displayp3";
+
+export type OverlayMode = "red" | "bw" | "color_on_bw" | "off";
 
 export type Overwrite = "rename" | "skip" | "ask";
 

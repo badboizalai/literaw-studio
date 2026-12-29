@@ -584,6 +584,14 @@
     {
       "args": [
         "sessionId",
+        "maskId"
+      ],
+      "name": "mask_get_overlay",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
         "maskId",
         "cid"
       ],
@@ -615,6 +623,15 @@
         "adjust"
       ],
       "name": "mask_set_adjust",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "maskId",
+        "mode"
+      ],
+      "name": "mask_set_overlay",
       "returns": true
     },
     {
