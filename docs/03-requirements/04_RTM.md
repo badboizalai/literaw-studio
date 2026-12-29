@@ -473,6 +473,7 @@ Bảng RTM chưa có cột SPEC (DEC-009: `rtm-gen` sẽ sinh). Ánh xạ của 
 | FR-044 | SPEC-P07 | TC-UNIT-CG-001, TC-GOLD-CG-002 |
 | FR-119 (phần P07, `lerp_hsl`/`lerp_grading`) | SPEC-P07 (cạnh P02/L01) | TC-UNIT-HSL-005 |
 | NFR-004, NFR-034, NFR-038, NFR-039 | SPEC-P07 | TC-UNIT-HSL-001…006, TC-UNIT-CG-001…002, TC-INT-HSL-001…002, TC-INT-PIPE-004, TC-INT-PIPE-019, TC-GOLD-HSL-001…002, TC-GOLD-CG-001…002, TC-PERF-HSL-001 |
+| FR-118, FR-119, FR-122…127; NFR-004, NFR-029, NFR-032, NFR-034, NFR-039, NFR-046, NFR-056, NFR-057 | SPEC-L01 | TC-UNIT-PRESET-001…006, TC-UNIT-PRESET-020…028, TC-INT-PRESET-001…007, TC-GOLD-PRESET-001…002, TC-E2E-PRESET-001…003, TC-PERF-PRESET-001…003 ([báo cáo kiểm chứng](../../specs/features/SPEC-L01-preset-engine/verification.md)) |
 
 
 > **DEC-009:** RTM sẽ do `rtm-gen` (SPEC-F00) sinh tự động, bổ sung cột SPEC và TC; CI fail nếu FR Must thiếu SPEC.
