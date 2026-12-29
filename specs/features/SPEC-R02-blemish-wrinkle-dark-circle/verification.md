@@ -11,7 +11,7 @@ date:
 |---|---|---|---|---|
 | AC-R02-01 | REQ-R02-01, REQ-R02-02, REQ-R02-03 | TC-UNIT-BLM-001 | Đạt (3 test CPU). Tìm đủ 25/25 đốm hợp lệ có c ≥ 2,6. Không có đề xuất trong vùng loại trừ. Reduced chạy khi thiếu plane Hair. Hai lần dò cho cùng danh sách và thứ tự. | `cargo test -p literaw-retouch --test blemish_detect` |
 | AC-R02-01 | REQ-R02-01, REQ-R02-02, REQ-R02-03 | TC-UNIT-BLM-002 | Chưa chạy (T-R02-05) | |
-| AC-R02-02 | REQ-R02-04, REQ-R02-05 | TC-UNIT-BLM-003 | Chưa chạy | |
+| AC-R02-02 | REQ-R02-04, REQ-R02-05 | TC-UNIT-BLM-003 | Đạt (4 test CPU). Phân loại đúng ≥ 95 % đốm SYN-BLEM ở ba tông da và cho cùng kết quả tại mức phơi sáng ×0,5, ×1, ×2. Cả 30 chấm trong cụm là `freckle_field`, được giữ mặc định. Đã kiểm tra mật độ, độ đồng đều màu, năng lượng P của sẹo sáng, điểm tin cậy và gợi ý chọn. | `cargo test -p literaw-retouch --test blemish_kinds` |
 | AC-R02-03 | REQ-R02-06 | TC-INT-BLM-001 | Hoãn sau v1 | |
 | AC-R02-04 | REQ-R02-07, REQ-R02-08, REQ-R02-22 | TC-INT-BLM-002, TC-E2E-BLM-001 | Chưa chạy | |
 | AC-R02-05 | REQ-R02-09, REQ-R02-10, REQ-R02-11, REQ-R02-18 | TC-GOLD-BLM-001, TC-UNIT-BLM-004 | Chưa chạy | |

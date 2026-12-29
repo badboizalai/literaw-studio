@@ -226,6 +226,48 @@
         "tooltip_short": "Giảm một nửa độ sần trên vùng da khi tăng Kết cấu/Độ rõ.",
         "tooltip_long": "Giảm một nửa độ sần khi tăng Kết cấu/Độ rõ trên vùng da; không ảnh hưởng khi làm mịn. Khi nào dùng: Bật mặc định cho ảnh chân dung để tăng chi tiết quần áo, hậu cảnh mà không làm thô da mặt. Giá trị thường dùng: Bật với ảnh chân dung. Lưu ý: Khi kéo âm Kết cấu hoặc Độ rõ để làm mịn, tùy chọn này không làm giảm tác dụng.",
         "guide_anchor": "03-chinh-sua-co-ban#chi-tiet-quang-hoc"
+      },
+      "wb_mode_as_shot": {
+        "label": "Theo máy",
+        "tooltip_short": "Dùng cân bằng trắng máy ảnh đã ghi.",
+        "tooltip_long": "Giữ nguyên cân bằng trắng lúc chụp. Khi nào dùng: Điểm bắt đầu cho ảnh chụp đúng màu. Giá trị thường dùng: Mặc định. Lưu ý: Chỉnh Nhiệt độ màu sẽ chuyển sang Tùy chỉnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "wb_mode_auto": {
+        "label": "Tự động",
+        "tooltip_short": "Máy ước lượng cân bằng trắng từ ảnh.",
+        "tooltip_long": "Ước lượng màu nguồn sáng từ nội dung ảnh. Khi nào dùng: Ảnh bị ám màu rõ. Giá trị thường dùng: Dùng rồi tinh chỉnh tay. Lưu ý: Cảnh một màu chủ đạo dễ bị ước lượng sai.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "wb_mode_custom": {
+        "label": "Tùy chỉnh",
+        "tooltip_short": "Tự đặt Nhiệt độ màu và Sắc độ.",
+        "tooltip_long": "Dùng đúng giá trị trên hai thanh Nhiệt độ màu và Sắc độ. Khi nào dùng: Cần màu đồng nhất giữa nhiều ảnh. Giá trị thường dùng: 5000–5600 K ngoài trời. Lưu ý: Không tự đổi theo ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "wb_mode_picker": {
+        "label": "Ống hút",
+        "tooltip_short": "Cân bằng trắng lấy từ một điểm trên ảnh.",
+        "tooltip_long": "Giá trị được tính từ vùng xám hoặc trắng đã chọn. Khi nào dùng: Có vật trung tính trong khung. Giá trị thường dùng: Thẻ xám, áo trắng không cháy. Lưu ý: Điểm cháy hoặc quá tối không dùng được.",
+        "guide_anchor": "03-chinh-sua-co-ban#can-bang-trang"
+      },
+      "highlight_recovery_off": {
+        "label": "Tắt",
+        "tooltip_short": "Không khôi phục vùng cháy.",
+        "tooltip_long": "Giữ dữ liệu vùng sáng như cảm biến ghi. Khi nào dùng: Ảnh không cháy hoặc ảnh không phải RAW. Giá trị thường dùng: Ảnh JPEG. Lưu ý: Vùng cháy có thể ngả hồng tím.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "highlight_recovery_clip": {
+        "label": "Cắt cứng",
+        "tooltip_short": "Cắt mọi kênh về cùng mức trắng.",
+        "tooltip_long": "Đưa vùng cháy về trắng trung tính. Khi nào dùng: Vùng cháy hẳn bị ám màu. Giá trị thường dùng: Đèn, mặt trời trong khung. Lưu ý: Mất chi tiết còn sót ở các kênh chưa cháy.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "highlight_recovery_opposed": {
+        "label": "Tái tạo đối xứng",
+        "tooltip_short": "Dựng lại kênh cháy từ các kênh còn lại.",
+        "tooltip_long": "Ước lượng kênh bị cháy từ hai kênh kia. Khi nào dùng: Trời, áo trắng bị cháy một phần. Giá trị thường dùng: Mặc định cho ảnh RAW. Lưu ý: Cần còn ít nhất một kênh chưa cháy.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
       }
     },
     "wb": {
@@ -911,6 +953,20 @@
         "label": "Có vùng mất tối",
         "tooltip_short": "Cho biết có thể có vùng đen bệt; bấm để tô vùng đó trên ảnh. Phím: J",
         "tooltip_long": "Tam giác sáng lên khi cả ba kênh màu đều có điểm ảnh chạm đen. Khi nào dùng: Sau khi giảm Điểm đen hoặc Phơi sáng. Giá trị thường dùng: Tam giác tắt, hoặc chỉ sáng do vài chỗ rất tối. Lưu ý: Ba kênh có thể chạm đen ở những điểm khác nhau; cảnh báo trên ảnh mới cho vị trí chính xác.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      }
+    },
+    "panel": {
+      "reset": {
+        "label": "Đặt lại",
+        "tooltip_short": "Đưa các thông số của nhóm này về mặc định.",
+        "tooltip_long": "Đặt lại đúng các thông số thuộc bảng này trong một bước Lịch sử. Khi nào dùng: Muốn làm lại riêng một nhóm. Giá trị thường dùng: Bấm một lần. Lưu ý: Các nhóm khác giữ nguyên; hoàn tác được.",
+        "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
+      },
+      "reset_all": {
+        "label": "Đặt lại tất cả",
+        "tooltip_short": "Đưa mọi chỉnh sửa của ảnh về mặc định.",
+        "tooltip_long": "Xóa toàn bộ chỉnh sửa của ảnh đang mở sau khi xác nhận. Khi nào dùng: Muốn bắt đầu lại từ đầu. Giá trị thường dùng: Hiếm khi cần. Lưu ý: Ảnh gốc không đổi; hoàn tác được.",
         "guide_anchor": "03-chinh-sua-co-ban#phoi-sang-va-tone"
       }
     }
@@ -1819,6 +1875,14 @@
     }
   },
   "batch": {
+    "autosync": {
+      "toggle": {
+        "label": "Tự đồng bộ",
+        "tooltip_short": "Lan chỉnh sửa từ ảnh chủ sang các ảnh đã chọn. Phím: Ctrl+Alt+Shift+S.",
+        "tooltip_long": "Bật khi chọn nhiều ảnh cần chỉnh cùng tông. Dùng các nhóm chép gần nhất và lan thay đổi sau 300 ms. Cắt ảnh, mặt nạ và các chỉnh sửa cục bộ giữ riêng cho từng ảnh. Công tắc tự tắt khi đổi thư mục hoặc còn dưới hai ảnh.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
     "primary": {
       "image": {
         "label": "Ảnh chủ",
@@ -2110,6 +2174,7 @@
   },
   "common": {
     "batch": {
+      "autosync_targets": "{count, plural, other {Tự đồng bộ: # ảnh}}",
       "primary_description": "{name}, ảnh chủ",
       "dialog": {
         "groups": "Nhóm thiết lập",
