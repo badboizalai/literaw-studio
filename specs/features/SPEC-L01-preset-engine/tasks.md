@@ -195,5 +195,5 @@ Ngoài spec: T-P02-24 → {01, 07}; T-P13-03 → 03; {T-P05-05, T-P06-09, T-P07-
 - **Test trước:** TC-GOLD-PRESET-001, TC-E2E-PRESET-003, TC-PERF-PRESET-003
 - **DoD:**
   - [ ] Golden duyệt (PR riêng), không regenerate để ép xanh
-  - [ ] verification.md + RTM cập nhật
-- **Trạng thái:** Todo
+  - [x] verification.md + RTM cập nhật
+- **Trạng thái:** Done (PR #582)
