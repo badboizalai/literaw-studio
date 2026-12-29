@@ -150,6 +150,13 @@
       "args": [
         "request"
       ],
+      "name": "batch_match",
+      "returns": true
+    },
+    {
+      "args": [
+        "request"
+      ],
       "name": "batch_paste",
       "returns": true
     },

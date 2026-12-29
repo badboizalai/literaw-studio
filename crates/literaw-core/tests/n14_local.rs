@@ -125,17 +125,40 @@ fn ordered_blend_and_interactive_heavy_budget() {
     assert_ne!(settled, interactive);
 }
 
+/// N14 clarity on a one-row image: Gaussian base (σ = r/2, CHG-0081 halo), not N10's bilateral grid.
+fn gaussian_clarity(row: &[[f32; 3]], clarity: i16) -> Vec<[f32; 3]> {
+    use literaw_core::nodes::presence::PRESENCE_CONSTS_V1 as K;
+    use literaw_core::nodes::tone::log_lum;
+
+    let luma: Vec<_> = row.iter().map(|&rgb| f64::from(log_lum(rgb))).collect();
+    let sigma = f64::from(K.clar_r_rel) * f64::from(u32::try_from(row.len()).unwrap()) / 2.0;
+    row.iter()
+        .enumerate()
+        .map(|(x, rgb)| {
+            let (mut sum, mut norm) = (0.0, 0.0);
+            for (i, l) in luma.iter().enumerate() {
+                let distance = f64::from(u32::try_from(i.abs_diff(x)).unwrap());
+                let weight = (-0.5 * (distance / sigma).powi(2)).exp();
+                sum += weight * l;
+                norm += weight;
+            }
+            let base = sum / norm;
+            let midtone = (-0.5 * (base / f64::from(K.clar_mid_sigma)).powi(2)).exp();
+            let k = f64::from(K.clar_gain) * f64::from(clarity) / 100.0;
+            #[allow(clippy::cast_possible_truncation)]
+            let gain = (k * midtone * (luma[x] - base)).exp2() as f32;
+            rgb.map(|v| v * gain)
+        })
+        .collect()
+}
+
 // TC-GOLD-MASK-006: synthetic reference for the exposure, clarity, and saturation recipe.
 // The approved G1/G2 image set is tracked separately in verification.md.
 #[test]
 fn local_adjust_recipe_matches_independent_synthetic_reference() {
     use literaw_color::oklab::OklabWork;
-    use literaw_core::graph::{CacheEntry, CachePayload, NodeExec, NodeId, NodeInput, Roi};
-    use literaw_core::nodes::presence::PresenceNode;
     use literaw_core::nodes::presence::SKIN_BAND_V1;
     use literaw_core::ops::vibsat::{VIBSAT_CONSTS_V1, apply};
-    use literaw_core::params::DevelopParams;
-    use std::sync::Arc;
 
     let src = [
         [0.1, 0.17, 0.3],
@@ -171,43 +194,17 @@ fn local_adjust_recipe_matches_independent_synthetic_reference() {
         .zip(alpha[0])
         .map(|(&rgb, &a)| blend(rgb, rgb.map(|v| v * (-0.7_f32).exp2()), a))
         .collect();
-    let boosted: Vec<f32> = first.iter().flatten().map(|v| v * 0.4_f32.exp2()).collect();
-    let inputs = [Arc::new(CacheEntry::new(
-        CachePayload::Cpu(boosted.into()),
-        48,
-        NodeId("N13"),
-        0,
-        String::new(),
-    ))];
-    let mut params = DevelopParams::default();
-    params.presence.clarity = 20;
-    params.presence.skin_protect = false;
-    let clarity = PresenceNode::new(4)
-        .run_cpu(
-            &params,
-            NodeInput {
-                inputs: &inputs,
-                roi: Roi {
-                    x: 0,
-                    y: 0,
-                    w: 4,
-                    h: 1,
-                },
-                level: 0,
-                quality: Quality::Export,
-                cancel: &CancellationToken::new(),
-            },
-        )
-        .unwrap();
-    let CachePayload::Cpu(clarity) = clarity.payload else {
-        panic!("expected CPU RGB")
-    };
+    let boosted: Vec<_> = first
+        .iter()
+        .map(|rgb| rgb.map(|v| v * 0.4_f32.exp2()))
+        .collect();
+    let clarity = gaussian_clarity(&boosted, 20);
     let work = OklabWork::new().unwrap();
     let expected: Vec<_> = first
         .iter()
-        .zip(clarity.as_chunks::<3>().0)
+        .zip(clarity)
         .zip(alpha[1].iter().zip(alpha[2]))
-        .map(|((&rgb, &changed), (&radial, &brush))| {
+        .map(|((&rgb, changed), (&radial, &brush))| {
             let rgb = blend(rgb, changed, radial);
             blend(
                 rgb,

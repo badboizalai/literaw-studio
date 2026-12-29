@@ -154,8 +154,8 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-DEVUI-016
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #580)
 
 ## T-U03-14 — Công cụ Crop/Straighten + panel Crop
 - **Refs:** REQ-U03-27, AC-U03-18, IMP-UI-009
