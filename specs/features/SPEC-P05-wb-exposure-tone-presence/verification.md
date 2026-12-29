@@ -32,10 +32,10 @@ date: 2026-12-19
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu (A / B / C) | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Slider Basic → frame p95 (24MP fit) | 16 / 33 / 60 ms | TC-PERF-TONE-002 chờ tích hợp renderer vào PreviewSink trong ứng dụng | Windows Tier A/B/C | Chưa đo |
+| Slider Basic → frame p95 (24MP fit) | 16 / 33 / 60 ms | T-P05-24: `cargo test -p literaw-app --test slider_latency` (TC-PERF-TONE-002, 30 mẫu IPC→worker tổng hợp) đạt; trình chiếu GPU thật chờ tích hợp PreviewSink và máy Windows Tier A/B/C | Windows Tier A/B/C | Chưa đo GPU |
 | Tổng GPU N05–N10 @L2 | 6 / 12 / 25 ms | | | |
 | N08 guided @L2 · @L0 | 1,5/10 · 4/30 · 12/120 ms | | | |
-| N08 bilateral grid (mặc định, CHG-0076) @L2 · @L0 | 1,5/10 · 4/30 · 12/120 ms | Tier A/B/C chưa đo. Bộ đo (T-P05-30): `cargo test --release -p literaw-gpu --test tone_bilateral -- --ignored --nocapture`, chọn tier bằng `LITERAW_BENCH_TIER`; llvmpipe p95 20,2 / 118,3 ms chỉ để kiểm tra bộ đo | llvmpipe | chưa đo |
+| N08 bilateral grid (mặc định, CHG-0076) @L2 · @L0 | 1,5/10 · 4/30 · 12/120 ms | Tier A/B/C chưa đo. Bộ đo (T-P05-24/30): `cargo bench -p literaw-gpu --bench tone -- --test` (ghi `target/bench/tone-gpu.json`, ngân sách `bench/baselines/tone.json`) và `cargo test --release -p literaw-gpu --test tone_bilateral -- --ignored --nocapture`, chọn tier bằng `LITERAW_BENCH_TIER`; llvmpipe p95 20,2 / 118,3 ms chỉ để kiểm tra bộ đo | llvmpipe | chưa đo |
 | N08 llf @L2 · @L0 | 6/60 · 15/150 · 50/600 ms | | | |
 | N10 @L2 · @L0 | 3/25 · 8/60 · 25/250 ms | Tier A/B/C chưa đo (T-P05-24). `benches/presence.rs` chạy được; llvmpipe 61,2 ms p95 @L2 chỉ để kiểm tra bộ đo. VRAM tạm @L2 tính theo kích thước texture (chưa đo): lưới dehaze 21 MB, lưới clarity 7,5 MB, tile 18 MB; ≤ 24 MB khi submit riêng, 46,5 MB nếu gộp một submission. Dựng lưới dehaze @L0 cần 192 MB tạm, vượt ngân sách 48 MB | llvmpipe | chưa đo |
 | H opposed @L0 · half-size | 4/1 · 10/3 · 40/10 ms | Tier A: 0,754 / 0,285 ms p95 sau 30 mẫu; pyramid RGBA32F dùng chung 32.003.024 B ở L0 | RTX 5070 Ti (Windows, Vulkan) | A đạt; B, C chưa đo |

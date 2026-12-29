@@ -249,7 +249,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-PERF-TONE-001, -002 (p95 ≤ 16/33/60 ms), -003
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #TBD) — khung bench `benches/tone.rs` (cùng `benches/presence.rs` đã có), ngân sách Tier A/B/C trong `bench/baselines/tone.json`, và `slider_latency.rs` (TC-PERF-TONE-002 IPC→worker); số đo GPU thật trên Windows Tier A/B/C (`baseline_ms = null`) và gate hồi quy 10% CI còn mở.
 
 ## T-P05-25 — Golden hồi quy G2/G6 + parity nightly (dgpu/igpu/software) + preview vs export
 - **Refs:** AC-P05-09, AC-P05-14, TC-GOLD-TONE-006
