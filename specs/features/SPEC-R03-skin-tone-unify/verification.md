@@ -9,9 +9,9 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-R03-01 | REQ-R03-01, REQ-R03-21 | TC-UNIT-SKIN-070, TC-UNIT-SKIN-071, TC-GOLD-SKIN-070 | Một phần: TC-UNIT-SKIN-071 đạt (T-R03-01); 070 đã viết, đỏ (`ignore`) chờ T-R03-04; GOLD-070 chưa chạy | `crates/literaw-retouch/tests/{tone_params,tone_apply}.rs`, `crates/literaw-io/tests/sidecar_migrate.rs` |
+| AC-R03-01 | REQ-R03-01, REQ-R03-21 | TC-UNIT-SKIN-070, TC-UNIT-SKIN-071, TC-GOLD-SKIN-070 | Một phần: TC-UNIT-SKIN-071 đạt (T-R03-01); TC-UNIT-SKIN-070 đạt trên CPU cho `skin_tone` (3 test: identity, alpha bán trong/opacity, phạm vi mask); GOLD-070 chưa chạy | `crates/literaw-retouch/tests/{tone_params,tone_apply}.rs`, `crates/literaw-io/tests/sidecar_migrate.rs` |
 | AC-R03-02 | REQ-R03-02, REQ-R03-03, REQ-R03-11 | TC-GOLD-SKIN-070, TC-UNIT-SKIN-072 | 072 đã viết, đỏ (`ignore`) chờ T-R03-05; GOLD-070 chưa chạy | `crates/literaw-retouch/tests/tone_even.rs` |
-| AC-R03-03 | REQ-R03-04, REQ-R03-09 | TC-GOLD-SKIN-071 | Chưa chạy | |
+| AC-R03-03 | REQ-R03-04, REQ-R03-09 | TC-GOLD-SKIN-071 | Preset CPU đạt trên SYN-TONE và mẫu buộc hạ Amount (2 test); phần `body_match` chờ T-R03-05 | `crates/literaw-retouch/tests/tone_apply.rs` |
 | AC-R03-04 | REQ-R03-05, REQ-R03-12 | TC-UNIT-SKIN-073, TC-GOLD-SKIN-072 | 073 đã viết, đỏ (`ignore`) chờ T-R03-06; GOLD-072 chưa chạy | `crates/literaw-retouch/tests/tone_redness.rs` |
 | AC-R03-05 | REQ-R03-06, REQ-R03-07 | TC-UNIT-SKIN-074, TC-GOLD-SKIN-073 | TC-UNIT-SKIN-074 đạt (5 test, sai số ứng viên ≤ 1e-5); GOLD-073 chờ G3 | `crates/literaw-retouch/tests/tone_preset.rs` |
 | AC-R03-06 | REQ-R03-08 | TC-GOLD-SKIN-073, TC-UNIT-SKIN-075 | TC-UNIT-SKIN-075 đạt (6 test, 101 mức Amount trên ROI sinh và bốn nhóm SYN-TONE); GOLD-073 chờ G3 | `crates/literaw-retouch/tests/tone_caps.rs` |
@@ -29,7 +29,7 @@ date:
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
 | Kéo slider R03 → frame | ≤ 16/33/60 ms (A/B/C) | | | |
-| Mức tăng ΔE00 mặt–cổ ở lớp preset all_skin | ≤ +0,5 khi có số đo | | | |
+| Mức tăng ΔE00 mặt–cổ ở lớp preset all_skin | ≤ +0,5 khi có số đo | SYN-TONE tối đa +0,499984. Mẫu buộc hạ Amount: +1,801065 tại 100%, còn +0,499501 tại 15,7471%. | CPU WSL, Lab D50 MT-1 | Đạt |
 | Phần R03 trong frame | ≤ 5 ms Tier B | | | |
 | Render 24MP | ≤ 0,5 s Tier B / ≤ 1,2 s CPU | | | |
 | Giảm chênh màu vùng (even 70) | ≥ 30 % | | | |
