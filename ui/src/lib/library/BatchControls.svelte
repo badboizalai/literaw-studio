@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import CopyGroupsDialog from "../batch/CopyGroupsDialog.svelte";
+  import MatchDialog from "../batch/MatchDialog.svelte";
   import SyncReportToast from "../batch/SyncReportToast.svelte";
   import { createBatchStore, initialGroups } from "../batch/store.svelte";
   import { help } from "../help/help.action";
@@ -19,16 +20,18 @@
   const store = createBatchStore((error) => fail(error));
   type Mode = "copy" | "sync";
   let dialog = $state.raw<{ mode: Mode; source: string; targets: string[]; initial: CopyGroup[] }>();
+  let matching = $state.raw<{ primary: string; ids: string[] }>();
   let lastGroups = $state.raw<CopyGroup[]>();
   let contextMenu: HTMLDivElement;
   let contextCopy: HTMLButtonElement;
   const copyTool = "batch.copy.paste";
   const syncTool = "batch.sync.settings";
+  const matchTool = "batch.match.exposure";
 
   onMount(store.connect);
 
   export function enabled(action: string) {
-    if (store.busy || dialog) return false;
+    if (store.busy || dialog || matching) return false;
     if (action === "edit.copy_settings") return !!selection.primary;
     if (action === "edit.paste_settings") return !!store.copiedGroups && selection.ids.size > 0;
     return !!selection.primary && selection.ids.size > 1;
@@ -47,6 +50,18 @@
     };
   }
 
+  function openMatch() {
+    if (!enabled("edit.sync") || !selection.primary) return;
+    matching = { primary: selection.primary, ids: [...selection.ids] };
+  }
+
+  function match(reference: string, exposure: boolean, wb: boolean) {
+    if (!matching) return;
+    const targets = matching.ids.filter((id) => id !== reference);
+    matching = undefined;
+    void store.match(reference, targets, exposure, wb);
+  }
+
   export async function openContext(x: number, y: number) {
     await tick();
     if (!enabled("edit.copy_settings")) return;
@@ -57,7 +72,7 @@
   }
 
   export function undo() {
-    return dialog ? false : store.undo();
+    return dialog || matching ? false : store.undo();
   }
 
   export function metadataEdited() {
@@ -100,6 +115,10 @@
   aria-disabled={!enabled("edit.sync")} onclick={() => run("edit.sync")}>
   {t("batch.sync.settings.label")}
 </button>
+<button type="button" data-help-key={matchTool} {@attach (node) => help(node, matchTool).destroy}
+  aria-disabled={!enabled("edit.sync")} onclick={openMatch}>
+  {t("common.batch.dialog.match_title")}
+</button>
 
 <div class="context" popover="auto" bind:this={contextMenu}>
   <button type="button" data-help-key={copyTool} {@attach (node) => help(node, copyTool).destroy} bind:this={contextCopy}
@@ -111,6 +130,10 @@
 {#if dialog}
   <CopyGroupsDialog mode={dialog.mode} initial={dialog.initial} targets={dialog.targets.length} busy={store.busy}
     onconfirm={confirm} onclose={() => (dialog = undefined)} />
+{/if}
+{#if matching}
+  <MatchDialog primary={matching.primary} ids={matching.ids} {nameOf} onconfirm={match}
+    onclose={() => (matching = undefined)} />
 {/if}
 <SyncReportToast report={store.report} busy={store.busy} {nameOf}
   undo={store.undoOffer ? () => void store.undo(store.undoOffer) : undefined} dismiss={store.dismiss} />

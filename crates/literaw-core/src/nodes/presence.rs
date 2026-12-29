@@ -1,13 +1,10 @@
 //! SPEC-P05 T-P05-01 — kiểu hợp đồng Presence (N10), SkinBand và VibSatConsts,
 //! cùng layout uniform `PresenceParamsGpu` khớp `literaw-gpu/shaders/presence/common.wgsl`.
 mod clarity;
-// CHG-0076: dark channel prior + guided filter.
-#[cfg(feature = "patent-review-filters")]
 pub mod dehaze;
 mod node;
 pub(super) mod texture;
 
-#[cfg(feature = "patent-review-filters")]
 pub use dehaze::{DehazeCache, DehazeCacheStats, DehazePrepared};
 pub use node::PresenceNode;
 
@@ -33,6 +30,8 @@ pub struct PresenceConsts {
     pub haze_neg_veil: f32,
     pub haze_top_frac: f32,
     pub haze_norm_pct: f32,
+    /// Luminance percentile of a coarse cell taken as its veil (CHG-0076 §4.4: p5–p10).
+    pub haze_veil_pct: f32,
     pub skin_protect_factor: f32,
     pub gain_clamp_log2: f32,
 }
@@ -54,6 +53,7 @@ pub const PRESENCE_CONSTS_V1: PresenceConsts = PresenceConsts {
     haze_neg_veil: 0.5,
     haze_top_frac: 0.001,
     haze_norm_pct: 99.5,
+    haze_veil_pct: 5.0,
     skin_protect_factor: 0.5,
     gain_clamp_log2: 4.0,
 };

@@ -196,7 +196,7 @@ status: Active
 - **Test trước:** TC-E2E-BAT-008, TC-INT-BAT-013 (phần log)
 - **DoD:**
   - [ ] DoD chung; `gen-contracts` diff sạch
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #576)
 
 ## T-U08-18 — Nhóm `liquify`: xác nhận + chỉ áp khi đúng một mặt
 - **Refs:** REQ-U08-08, AC-U08-06

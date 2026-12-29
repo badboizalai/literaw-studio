@@ -171,7 +171,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Test trước:** TC-INT-PIPE-014, TC-INT-PYR-009
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #569)
 
 ## T-P11-15 — Khung tới `PreviewSink` + `render_thumbnail` ưu tiên thấp + `dev_memory_stats`
 - **Refs:** REQ-P11-23, REQ-P11-24, REQ-P11-28, AC-P11-20, AC-P11-21, AC-P11-24
