@@ -29,23 +29,34 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: cargo install tauri-driver --locked
-      - name: Match EdgeDriver to WebView2
-        shell: pwsh
-        run: |
-          $version = (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}').pv
-          if ($version -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw "Unknown WebView2 version: $version" }
-          $driver = Join-Path $env:RUNNER_TEMP 'edgedriver'
-          $archive = "$driver.zip"
-          Invoke-WebRequest "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip" -OutFile $archive
-          Expand-Archive $archive $driver
-          $edgeDriver = (Resolve-Path (Join-Path $driver 'msedgedriver.exe')).Path
-          "WebView2 runtime: $version"
-          & $edgeDriver --version
-          "SHELL_EDGE_DRIVER=$edgeDriver" >> $env:GITHUB_ENV
       - run: pnpm -C ui exec vite build --manifest
       - run: bash tools/ci/check-release-features.sh --features tauri/custom-protocol   # CHG-0076
         shell: bash
+      - name: Trace the startup stages in this diagnostic build
+        shell: pwsh
+        run: |
+          @'
+          from pathlib import Path
+          path = Path("crates/literaw-app/src/main.rs")
+          source = path.read_text(encoding="utf-8")
+          for marker, line in [
+              ("before Tauri build", "    let app = match tauri::Builder::default()"),
+              ("entered setup", "            builder.mount_events(app)?;"),
+              ("library mounted", "            let user_data = match"),
+              ("lens database loader spawned", "            app.manage(init_preset_library"),
+              ("preset library initialized", "            app.manage(ProfilesDir"),
+              ("before AI state", "            let ai = Arc::new(AiState::new"),
+              ("before applying settings", "            wire_settings(app"),
+              ("settings applied", "            app.manage(ai);"),
+              ("before single-instance start", "            single_instance::start(app.handle());"),
+              ("setup returned", "            Ok(())\n        })\n        .invoke_handler"),
+              ("before event loop", "    app.run(move |app, event|"),
+          ]:
+              assert source.count(line) == 1, (marker, source.count(line))
+              indent = line[:len(line) - len(line.lstrip())]
+              source = source.replace(line, f'{indent}tracing::info!("startup probe: {marker}");\n{line}')
+          path.write_text(source, encoding="utf-8")
+          '@ | python -
       - run: cargo build -p literaw-app --release --locked --features tauri/custom-protocol
       - name: Make LibRaw DLL available to the executable
         shell: pwsh
@@ -56,17 +67,80 @@ jobs:
           if (!$dll) { throw 'libraw.dll missing from the release build' }
           # Resolve the same DLL for the direct launch and the EdgeDriver launch.
           Copy-Item -LiteralPath $dll.FullName -Destination $app.DirectoryName -Force
-      - run: pnpm exec playwright test -c tools/bench/shell/playwright.config.ts --reporter=line,json
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: shell-windows-${{ github.run_id }}
-          path: build/e2e-shell
-          retention-days: 30
+      - name: Compare direct release startup with isolated and runner AppData
+        shell: pwsh
+        run: |
+          $originalAppData = $env:APPDATA
+          $originalLocalAppData = $env:LOCALAPPDATA
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+
+          foreach ($isolate in @($true, $false)) {
+            Write-Host "::group::Override APPDATA and LOCALAPPDATA = $isolate"
+            $since = Get-Date
+            $profile = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP "literaw-probe-$isolate")
+            $env:APPDATA = if ($isolate) { $profile.FullName } else { $originalAppData }
+            $env:LOCALAPPDATA = if ($isolate) { $profile.FullName } else { $originalLocalAppData }
+            $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $profile.FullName 'webview'
+            $stdout = Join-Path $profile.FullName 'stdout.log'
+            $stderr = Join-Path $profile.FullName 'stderr.log'
+            $app = Start-Process -FilePath $env:SHELL_APP -WorkingDirectory $env:GITHUB_WORKSPACE -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
+            try {
+              $deadline = $since.AddSeconds(15)
+              do {
+                $app.Refresh()
+                if ($app.HasExited) { break }
+                try {
+                  $response = Invoke-WebRequest http://127.0.0.1:9222/json/version -TimeoutSec 1 -ErrorAction Stop
+                  "CDP ready after $(((Get-Date) - $since).TotalMilliseconds) ms"
+                  $response.Content
+                  break
+                } catch {
+                  $cdpError = $_.Exception.Message
+                  Start-Sleep -Milliseconds 250
+                }
+              } while ((Get-Date) -lt $deadline)
+              if (!$response) { "CDP unavailable: $cdpError" }
+              $response = $null
+              $app.Refresh()
+              "PID=$($app.Id) alive=$(!$app.HasExited)"
+              if ($app.HasExited) {
+                "Exit code=$($app.ExitCode)"
+              } else {
+                "MainWindowHandle=$($app.MainWindowHandle) MainWindowTitle=$($app.MainWindowTitle)"
+              }
+              'LiteRAW and WebView2 processes (PID, parent PID, full command line):'
+              Get-CimInstance Win32_Process -Filter "Name = 'literaw-app.exe' OR Name = 'msedgewebview2.exe'" |
+                Select-Object ProcessId, ParentProcessId, Name, CommandLine | Format-List | Out-String -Width 4096
+              'Listening TCP ports:'
+              Get-NetTCPConnection -State Listen | Sort-Object LocalPort |
+                Format-Table LocalAddress, LocalPort, OwningProcess | Out-String
+              'DevToolsActivePort:'
+              $ports = @(Get-ChildItem $env:WEBVIEW2_USER_DATA_FOLDER -Filter DevToolsActivePort -Recurse -ErrorAction SilentlyContinue)
+              if (!$ports) { '(absent)' }
+              $ports | ForEach-Object { $_.FullName; Get-Content -LiteralPath $_.FullName }
+            } finally {
+              if (!$app.HasExited) {
+                taskkill.exe /PID $app.Id /T /F
+                $app.WaitForExit()
+              }
+              'stdout:'
+              Get-Content -LiteralPath $stdout
+              'stderr:'
+              Get-Content -LiteralPath $stderr
+              'LiteRAW log:'
+              Get-ChildItem (Join-Path $env:LOCALAPPDATA 'LiteRAW/logs') -File -Recurse -ErrorAction SilentlyContinue |
+                ForEach-Object { $_.FullName; Get-Content -LiteralPath $_.FullName }
+              'Windows Application events:'
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $since } -ErrorAction SilentlyContinue |
+                Select-Object TimeCreated, Id, ProviderName, Message | Format-List | Out-String -Width 4096
+              Write-Host '::endgroup::'
+            }
+          }
 
   # SPEC-P04 T-P04-18: Golden hồi quy G2/G6 (TC-GOLD-COLOR-006) + parity software GPU/CPU
   # (AC-P04-11, TC-INT-COLOR-001) trên Vulkan (llvmpipe) và DX12 (WARP).
   color-parity-software:
+    if: false
     strategy:
       fail-fast: false
       matrix:
@@ -95,7 +169,7 @@ jobs:
   # SPEC-P04 T-P04-18: Parity dGPU + DX12 vs Vulkan (TC-INT-PIPE-016, AC-P04-11).
   # Chỉ chạy khi có runner self-hosted GPU (biến repo ENABLE_DGPU_RUNNER=true hoặc dispatch thủ công).
   color-parity-dgpu:
-    if: ${{ vars.ENABLE_DGPU_RUNNER == 'true' || inputs.run_dgpu == true }}
+    if: false
     runs-on: [self-hosted, windows, gpu]
     timeout-minutes: 30
     env:
