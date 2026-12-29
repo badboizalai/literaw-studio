@@ -121,8 +121,8 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Test trước:** TC-GOLD-EXP-002, TC-GOLD-EXP-003 (+ unit CPU tham chiếu: `none` bit-identical, overshoot ΔL* ≤ 3)
 - **DoD:**
   - [ ] DoD chung
-  - [ ] GPU vs CPU ΔE00 p95 ≤ 0,5
-- **Trạng thái:** Todo
+  - [x] GPU vs CPU ΔE00 p95 ≤ 0,5
+- **Trạng thái:** Partial (PR #585) — N19 xong, TC-GOLD-EXP-002/003 xanh; `ExportRender.resample` (Mitchell > 8×) chưa nối vào N17, xem `verification.md` §6
 
 ## T-P12-11 — Job xuất: snapshot, pipeline giữa ảnh, song song, lỗi từng ảnh, hủy
 - **Refs:** REQ-P12-02, REQ-P12-17, REQ-P12-19, REQ-P12-20, AC-P12-02, AC-P12-14, AC-P12-16, IMP-EXP-001
