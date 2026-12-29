@@ -105,8 +105,8 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-SET-009
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #584)
 
 ## T-U09-10 — Phím tắt thuần: "Thay thế", đặt lại, nhập/xuất trên `ShortcutRegistry` U01
 - **Refs:** REQ-U09-20, REQ-U09-21, REQ-U09-22, REQ-U09-23, AC-U09-16, AC-U09-17, AC-U09-18, `contracts/shortcuts.lightroom.json`

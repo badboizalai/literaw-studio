@@ -46,28 +46,49 @@ use literaw_telemetry::writer::SystemClock;
 /// Total budget for flushing sidecars on exit (REQ-P13-12).
 const SIDECAR_EXIT_FLUSH: Duration = Duration::from_secs(1);
 
+fn resolve_storage_dirs(
+    app: &tauri::App,
+    local_app_data: Option<&std::path::Path>,
+) -> tauri::Result<(PathBuf, PathBuf, PathBuf, PathBuf)> {
+    let user_data = match std::env::var_os("APPDATA") {
+        Some(dir) => PathBuf::from(dir).join("LiteRAW"),
+        None => app.path().app_data_dir()?,
+    };
+    let data_dir = match local_app_data {
+        Some(dir) => dir.join("LiteRAW"),
+        None => app.path().app_local_data_dir()?,
+    };
+    let storage = app.state::<Arc<literaw_app::ipc::storage::StorageState>>();
+    storage.set_defaults(literaw_app::ipc::storage::StorageDefaults {
+        cache_dir: data_dir.join("cache"),
+        models_dir: data_dir.join("models"),
+        presets_dir: user_data.join("presets"),
+    });
+    let current = app.state::<Arc<SettingsStore>>().get();
+    let cache_dir = storage.resolve_dir(literaw_app::ipc::storage::MovableDir::Cache, &current);
+    let presets_dir = storage.resolve_dir(literaw_app::ipc::storage::MovableDir::Presets, &current);
+    Ok((user_data, data_dir, cache_dir, presets_dir))
+}
+
 fn init_preset_library(
     app: &tauri::App,
-    user_data: &std::path::Path,
+    presets_dir: &std::path::Path,
 ) -> tauri::Result<Arc<literaw_preset::PresetLibrary>> {
     // REQ-L01-17: system/user/pack preset directories scanned on a background thread.
     Ok(Arc::new(literaw_preset::PresetLibrary::open_background(
         literaw_preset::LibraryDirs {
             system_dir: app.path().resource_dir()?.join("presets"),
-            user_dir: user_data.join("presets/user"),
-            packs_dir: user_data.join("presets/packs"),
+            user_dir: presets_dir.join("user"),
+            packs_dir: presets_dir.join("packs"),
         },
     )))
 }
 
 fn mount_library(
     app: &tauri::App,
-    local_app_data: Option<PathBuf>,
+    cache_dir: &std::path::Path,
 ) -> Result<(), literaw_io::library::IndexError> {
-    // REQ-U02-07: `%LOCALAPPDATA%/LiteRAW/cache/index.db`.
-    let cache_dir = local_app_data
-        .unwrap_or_else(std::env::temp_dir)
-        .join("LiteRAW/cache");
+    // REQ-U02-07 / REQ-U09-18: `<cache_dir>/index.db`.
     let sink = Arc::new(app.handle().clone());
     let library = Library::open(cache_dir.join("index.db"), sink)?;
     mount_thumbnails(app, &library);
@@ -178,22 +199,16 @@ fn main() {
         .manage(cpu_pool.clone())
         .setup(move |app| {
             builder.mount_events(app)?;
-            mount_library(app, local_app_data.clone())?;
+            let (user_data, data_dir, cache_dir, presets_dir) =
+                resolve_storage_dirs(app, local_app_data.as_deref())?;
+            mount_library(app, &cache_dir)?;
             // REQ-P10-01: shipped lensfun data, then `%APPDATA%/LiteRAW/lensfun-db`.
-            let user_data = match std::env::var_os("APPDATA") {
-                Some(dir) => PathBuf::from(dir).join("LiteRAW"),
-                None => app.path().app_data_dir()?,
-            };
             app.manage(LensDbHandle::start(vec![
                 app.path().resource_dir()?.join("lensfun"),
                 user_data.join("lensfun-db"),
             ]));
-            app.manage(init_preset_library(app, &user_data)?);
+            app.manage(init_preset_library(app, &presets_dir)?);
             app.manage(ProfilesDir(user_data.join("profiles")));
-            let data_dir = match &local_app_data {
-                Some(dir) => dir.join("LiteRAW"),
-                None => app.path().app_local_data_dir()?,
-            };
             let ai = AiConfig {
                 data_dir,
                 bundled_dir: app.path().resource_dir()?.join("resources/models"),
