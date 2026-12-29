@@ -12,11 +12,8 @@ $principal = [Security.Principal.WindowsPrincipal]::new(
   [Security.Principal.WindowsIdentity]::GetCurrent()
 )
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-  $LASTEXITCODE = 0
   Invoke-Expression $Command
-  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-  if (-not $?) { exit 1 }
-  exit 0
+  exit $LASTEXITCODE
 }
 
 Add-Type -TypeDefinition @'
@@ -153,10 +150,9 @@ public static class MediumIntegrityRunner {
 '@
 
 $childScript = @"
-`$LASTEXITCODE = 0
+`$ErrorActionPreference = 'Stop'
 $Command
-if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }
-if (-not `$?) { exit 1 }
+exit `$LASTEXITCODE
 "@
 $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($childScript))
 $pwsh = (Get-Command pwsh).Source
