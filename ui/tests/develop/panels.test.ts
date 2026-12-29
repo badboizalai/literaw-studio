@@ -134,11 +134,18 @@ describe("OpticsPanel", () => {
 });
 
 describe("registerDevelopPanels", () => {
-  it("registers the three panels at advanced level with their manifest sections", () => {
+  it("registers the panels at their levels with their manifest sections", () => {
     const registry = createPanelRegistry();
     registerDevelopPanels(registry);
-    expect(registry.visible("edit", "basic", "right")).toEqual([]);
+    expect(registry.visible("edit", "basic", "right").map((d) => d.id)).toEqual([
+      "edit.profile",
+      "edit.basic",
+      "edit.color",
+    ]);
     expect(registry.visible("edit", "advanced", "right").map((d) => [d.id, d.paramPaths])).toEqual([
+      ["edit.profile", ["/profile", "/look"]],
+      ["edit.basic", ["/wb", "/exposure", "/tone", "/presence"]],
+      ["edit.color", ["/vibrance", "/saturation"]],
       ["edit.curve", ["/curve"]],
       ["edit.hsl", ["/hsl"]],
       ["edit.grading", ["/grading"]],

@@ -66,6 +66,14 @@ export class ParamCommitter {
     this.#failed.delete(dragId);
   }
 
+  /** A patch computed by the core (Auto tone), as one History step with its own label. */
+  apply(patch: unknown, label: string): Promise<void> {
+    const leaves = new Map(this.store.expand("", patch));
+    this.#queue.push({ group: label, coalesceKey: null, label, patch: patch as Record<string, unknown>, leaves });
+    this.store.edit(leaves);
+    return this.#flush();
+  }
+
   /** `sections` are top-level keys such as `tone`. */
   reset(scope: "section" | "all", sections: string[] = []): Promise<void> {
     if (scope === "all") return this.#resetAll();

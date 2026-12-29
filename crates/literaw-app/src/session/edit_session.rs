@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
 use literaw_core::compare::{
@@ -30,7 +30,7 @@ use super::close::FLUSH_TIMEOUT;
 use super::commands::{GetParamsResp, ParamsJson};
 use super::lens_db::LensDbHandle;
 use super::open::{Autosave, history_persist};
-use crate::batch::sidecar_code;
+use crate::batch::{autosync::AutoSync, sidecar_code};
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
     DevParamsChanged, DevRenderState, ParamsVersion, RenderPhase, RenderQuality,
@@ -99,6 +99,7 @@ pub struct EditSession {
     mask_op: AtomicU32,
     pub(crate) mask_watch: OnceLock<MaskWatch>,
     history: Sender<ParamChange>,
+    pub(crate) auto_sync: Arc<OnceLock<Weak<AutoSync>>>,
     emit: Box<dyn Fn(DevParamsChanged) + Send + Sync>,
     /// Image whose sidecar holds these params.
     image: Option<PathBuf>,
@@ -136,6 +137,7 @@ impl EditSession {
             mask_op: AtomicU32::new(0),
             mask_watch: OnceLock::new(),
             history,
+            auto_sync: Arc::default(),
             emit: Box::new(emit),
             image: None,
             readonly: None,
@@ -431,6 +433,9 @@ impl EditSession {
                 if !cache.as_ref().is_some_and(|a| a.keep_pending(&change)) {
                     *cache = None;
                 }
+            }
+            if let Some(auto_sync) = self.auto_sync.get().and_then(Weak::upgrade) {
+                auto_sync.record(&self.image_id, store.kind(), &change);
             }
             if self.history.send(change).is_err() {
                 tracing::warn!(session = %self.id, "history is gone, change not recorded");

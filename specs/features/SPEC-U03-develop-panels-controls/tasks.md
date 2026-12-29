@@ -122,7 +122,7 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Test trước:** TC-UNIT-DEVUI-010, TC-UNIT-DEVUI-017
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #571)
 
 ## T-U03-11 — Panel HSL, Chi tiết, Quang học (dựng từ manifest)
 - **Refs:** REQ-U03-02, REQ-U03-28, AC-U03-19

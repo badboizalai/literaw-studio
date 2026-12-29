@@ -2,6 +2,7 @@
 
 use super::error::{ErrorCode, IpcError};
 use super::jobs::{JobBrief, JobRegistry};
+use crate::batch::autosync::AutoSync;
 use crate::session::edit_session::EditSession;
 use crate::session::thumbnail::PriorityGate;
 use literaw_core::compare::{CompareBase, CompareMode};
@@ -10,11 +11,11 @@ use literaw_core::pyramid::level::GpuTier;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 
 /// Semver of the IPC contract. Bump the minor when `ipc-schema.json` gains something, the major
 /// on a breaking change (pre-1.0: minor). `UI_API_VERSION` in `client.ts` must match.
-pub const API_VERSION: &str = "0.40.0";
+pub const API_VERSION: &str = "0.41.0";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -62,6 +63,7 @@ pub struct SessionRegistry {
     safe_mode: bool,
     open: Arc<Mutex<BTreeMap<String, Arc<EditSession>>>>,
     gate: Arc<PriorityGate>,
+    auto_sync: Arc<OnceLock<Weak<AutoSync>>>,
 }
 
 impl SessionRegistry {
@@ -83,7 +85,12 @@ impl SessionRegistry {
         &self.gate
     }
 
-    pub fn open(&self, session: EditSession) {
+    pub(crate) fn bind_auto_sync(&self, auto_sync: &Arc<AutoSync>) {
+        let _ = self.auto_sync.set(Arc::downgrade(auto_sync));
+    }
+
+    pub fn open(&self, mut session: EditSession) {
+        session.auto_sync = Arc::clone(&self.auto_sync);
         self.lock()
             .insert(session.id().to_owned(), Arc::new(session));
     }
@@ -246,7 +253,7 @@ mod tests {
     // TC-UNIT-IPC-007 (bump check): the wire surface cannot change silently.
     #[test]
     fn schema_change_requires_api_version_bump() {
-        const SNAPSHOT: (&str, u64) = ("0.40.0", 17_932_173_524_620_045_226);
+        const SNAPSHOT: (&str, u64) = ("0.41.0", 17_347_748_304_208_451_417);
         let schema =
             include_str!("../../../../specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json");
         // FNV-1a, ignoring CR so a Windows checkout hashes the same.

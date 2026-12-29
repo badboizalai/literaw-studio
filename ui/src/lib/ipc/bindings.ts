@@ -489,6 +489,18 @@ export const commands = {
 	 */
 	batchUndo: (batchId: string, options?: InvokeOptions) => typedError<BatchStarted, IpcError_Serialize>(__TAURI_INVOKE("batch_undo", { batchId }, options)),
 	/**
+	 * Enables Auto Sync for the selected primary and other images, or clears its pending burst.
+	 * # Errors
+	 * Returns `E_INVALID_ARG` for invalid IDs, unavailable groups or an oversized request.
+	 */
+	batchAutoSyncSet: (enabled: boolean, primary: string | null, targets: string[] | null, groups: CopyGroup[] | null, options?: InvokeOptions) => typedError<AutoSyncState_Serialize, IpcError_Serialize>(__TAURI_INVOKE("batch_auto_sync_set", { enabled, primary, targets, groups }, options)),
+	/**
+	 * Reads the current Auto Sync selection.
+	 * # Errors
+	 * Returns an IPC error if the response cannot be sent.
+	 */
+	batchAutoSyncGet: (options?: InvokeOptions) => typedError<AutoSyncState_Serialize, IpcError_Serialize>(__TAURI_INVOKE("batch_auto_sync_get", undefined, options)),
+	/**
 	 * Reverts the latest library operation of this session.
 	 * 
 	 * # Errors
@@ -1134,6 +1146,22 @@ export type ApplyReport_Deserialize = {
 export type ApplyReport_Serialize = {
 	skipped: ReportItemDto_Serialize[],
 	clamped: ReportItemDto_Serialize[],
+};
+
+export type AutoSyncState = AutoSyncState_Serialize | AutoSyncState_Deserialize;
+
+export type AutoSyncState_Deserialize = {
+	enabled: boolean,
+	primary?: string | null,
+	targets: number,
+	groups: CopyGroup[],
+};
+
+export type AutoSyncState_Serialize = {
+	enabled: boolean,
+	primary: string | null,
+	targets: number,
+	groups: CopyGroup[],
 };
 
 export type AvifBits = "8" | "10";

@@ -209,7 +209,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-TONE-001 (median ≤ 3°, max ≤ 8°, da 40% ≤ 2°, bit-identical 2 lần); readback L3 + tính ≤ 20 ms (TC-PERF-TONE-003)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done (PR #503)
+- **Trạng thái:** Done (PR #503, #568)
 
 ## T-P05-21 — IPC `dev_wb_info`, `dev_wb_pick` (+ lỗi, specta) + eyedropper ΔE xám
 - **Refs:** REQ-P05-04, -06, -07, AC-P05-04, FR-021
@@ -321,7 +321,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** mọi shader WGSL qua naga validate; parity MT-1 GPU vs CPU (mean ≤ 0,1, p95 ≤ 0,5, max ≤ 1,0); TC-INT-PIPE-003 (WB+exp+contrast+HL/Sh max ΔE00 ≤ 0,5); TC-GOLD-TONE-003 (halo ≤ `ΔL* 3` tại L0 & L2); TC-PERF-TONE-001 (N08 `@L2 ≤ 1,5/4/12 ms`, VRAM ≤ 24 MB); fallback khi thiếu `FLOAT32_FILTERABLE`.
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #570)
 
 ## T-P05-31 — N10 clarity mặc định (bilateral grid) + dehaze mặc định (luminance-percentile veil) trên CPU
 - **Refs:** Q-P05-06, RISK-018, CHG-0076, REQ-P05-16, REQ-P05-17, AC-P05-10

@@ -7,7 +7,7 @@ const out = "--outDir ../build/e2e-ui";
 
 export default defineConfig({
   testDir: "..",
-  testMatch: ["help/*.spec.ts", "i18n/*.spec.ts"],
+  testMatch: ["help/*.spec.ts", "i18n/*.spec.ts", "preset/*.spec.ts"],
   outputDir: "../../build/e2e-results",
   forbidOnly: !!process.env.CI,
   use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:4173", trace: "retain-on-failure" },

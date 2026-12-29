@@ -1,11 +1,12 @@
 <!-- Library module page, mounted by AppShell (this is a plain Vite app, not SvelteKit). -->
 <script lang="ts">
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, type Snippet } from "svelte";
   import { help } from "../../lib/help/help.action";
   import { t } from "../../lib/i18n";
   import { commands, events, type ImageSummary_Serialize, type LibSort } from "../../lib/ipc/bindings";
   import { LiteRawError, unwrap } from "../../lib/ipc/client";
   import BatchControls from "../../lib/library/BatchControls.svelte";
+  import Compare from "../../lib/library/Compare.svelte";
   import Grid from "../../lib/library/Grid.svelte";
   import Loupe from "../../lib/library/Loupe.svelte";
   import { metaActions, type MetaEdit } from "../../lib/library/gridKeys";
@@ -13,10 +14,11 @@
   import { showIpcError } from "../../lib/shell/hosts/showIpcError";
   import { DEFAULT_SHORTCUTS, type ShortcutAction } from "../../lib/shell/registry/shortcuts";
 
-  let { register }: { register: (action: ShortcutAction) => void } = $props();
+  let { register, autosyncControl }: { register: (action: ShortcutAction) => void; autosyncControl?: Snippet } = $props();
 
   const PAGE = 500; // lib_list_images limit
   const SORT: LibSort = { by: "name", desc: false };
+  const COMPARE = () => import.meta.env.VITE_LIBRARY_COMPARE === "1"; // flag `library-compare`, off in the MVP
 
   let folderId = $state.raw<string>();
   let items = $state.raw<(ImageSummary_Serialize | undefined)[]>([]);
@@ -27,6 +29,9 @@
   let loupe = $state(false);
   let grid = $state<HTMLDivElement>();
   const current = $derived(Math.min(selection.focus, items.length - 1));
+  let comparing = $state.raw<ReadonlySet<string>>();
+  let compareFocus = $state(0);
+  const compared = $derived(items.flatMap((item) => (item && comparing?.has(item.imageId) ? [item] : [])));
 
   // The loupe's image is the selection, so rating keys apply to what is on screen.
   function show(index: number) {
@@ -35,8 +40,9 @@
     loupe = true;
   }
 
-  async function closeLoupe() {
+  async function closeView() {
     loupe = false;
+    comparing = undefined;
     await tick();
     grid?.querySelector<HTMLElement>('[role="grid"]')?.focus();
   }
@@ -48,11 +54,15 @@
     enabledWhen: enabled,
     run,
   });
-  const canOpen = () => !loupe && items.length > 0 && !focused("button,a,select,dialog,[role=menu]");
+  const canOpen = () => !loupe && !comparing && items.length > 0 && !focused("button,a,select,dialog,[role=menu]");
   const canStep = () => loupe && !focused("input,select,dialog,[role=menu]");
 
   export function batchEnabled(action: string) { return batch?.enabled(action) ?? false; }
   export function runBatch(action: string) { void batch?.run(action); }
+  export function autoSyncSelection() {
+    const { primary, ids } = selection;
+    return { folder: folderId, primary, targets: [...ids].filter((id) => id !== primary) };
+  }
   export function undoBatch() { return batch?.undo() ?? false; }
 
   const fail = (e: unknown) => {
@@ -83,6 +93,7 @@
     items = [];
     selection = emptySelection;
     loupe = false;
+    comparing = undefined;
     await load(); // what the index already holds
     await unwrap(commands.libScanFolder(picked.folderId, false));
   }
@@ -97,7 +108,8 @@
   }
 
   async function apply(edit: MetaEdit) {
-    const ids = [...selection.ids];
+    // While comparing, the keys act on the focused pane only (REQ-U02-18).
+    const ids = comparing ? compared.slice(compareFocus, compareFocus + 1).map((item) => item.imageId) : [...selection.ids];
     if (!ids.length) return;
     patch(new Map(ids.map((id) => [id, edit]))); // REQ-U02-12: badges first
     try {
@@ -120,6 +132,10 @@
     viewAction("library.fullscreen", canOpen, () => show(current)),
     viewAction("library.next", canStep, () => show(current + 1)),
     viewAction("library.prev", canStep, () => show(current - 1)),
+    viewAction("library.compare", () => COMPARE() && canOpen() && selection.ids.size >= 2 && selection.ids.size <= 4, () => {
+      comparing = selection.ids;
+      compareFocus = 0;
+    }),
   ].forEach(register);
 
   onMount(() => {
@@ -146,19 +162,24 @@
     </button>
     <BatchControls bind:this={batch} {selection} {fail}
       nameOf={(id) => items.find((item) => item?.imageId === id)?.filename} />
+    {@render autosyncControl?.()}
     <input type="range" min="96" max="512" step="16" bind:value={cellSize} data-help-key="library.grid.size" use:help={"library.grid.size"} aria-label={t("library.grid.size.label")} />
   </div>
   <div class="body">
     {#if items.length}
       <!-- shortcut: no onviewport until the lib_set_viewport command exists (needs the service from T-U02-07). -->
       <!-- The grid stays laid out behind the loupe, so it keeps its scroll position. -->
-      <div class="grid" class:behind={loupe} inert={loupe} role="presentation" bind:this={grid}
+      <div class="grid" class:behind={loupe || comparing} inert={loupe || !!comparing} role="presentation" bind:this={grid}
         ondblclick={(e) => { if ((e.target as Element).closest('[role="gridcell"]')) show(current); }}>
         <Grid total={items.length} {cellSize} {selection} itemAt={(i) => items[i]}
           oncontext={(x, y) => void batch?.openContext(x, y)} onselect={(next) => (selection = next)} />
       </div>
       {#if loupe}
-        <div class="over"><Loupe {items} index={current} onindex={show} onclose={() => void closeLoupe()} /></div>
+        <div class="over"><Loupe {items} index={current} onindex={show} onclose={() => void closeView()} /></div>
+      {:else if comparing}
+        <div class="over">
+          <Compare items={compared} focus={compareFocus} onfocus={(i) => (compareFocus = i)} onclose={() => void closeView()} />
+        </div>
       {/if}
     {:else}
       <p>{t("common.library_grid.empty")}</p>

@@ -17,7 +17,7 @@ date:
 | AC-U08-04 | REQ-U08-06 | TC-INT-BAT-003 | Đạt (lõi) | `cargo test -p literaw-app --test batch_undo -- --nocapture`: 2/2 đạt. 199/200 ảnh về byte tham số chuẩn trước lô; ảnh #7 giữ chỉnh sửa mới và báo `edited_after_batch`. Ảnh đang mở cập nhật History và yêu cầu render. Ảnh không đổi giữ nguyên; ảnh bị khóa hoàn tác được khi thử lại. |
 | AC-U08-05 | REQ-U08-07 | TC-INT-BAT-004 | Chưa chạy | |
 | AC-U08-06 | REQ-U08-08 | TC-INT-BAT-005, TC-E2E-BAT-001 | Chưa chạy | |
-| AC-U08-07 | REQ-U08-09, -10 | TC-PERF-BAT-002, TC-INT-BAT-006 | Chưa chạy | |
+| AC-U08-07 | REQ-U08-09, -10 | TC-PERF-BAT-002, TC-INT-BAT-006 | Đạt tích hợp; chờ Tier B | `cargo test -p literaw-app --test autosync -- --nocapture`: 1/1 đạt trên WSL2 với Tauri mock. Một job `batch.autosync` ghi 49 sidecar trong 525 ms từ lần sửa cuối. Kiểm debounce 300 ms, cổng ưu tiên preview, giá trị tuyệt đối theo path, reset về mặc định, giữ crop/mask, Undo/Redo và hủy lô chờ khi chỉ còn ảnh chủ. `ui/tests/batch/autosync.test.ts` kiểm công tắc, chỉ báo, phím tắt, đổi ảnh chủ và tự tắt khi đổi thư mục. |
 | AC-U08-08 | REQ-U08-11 | TC-E2E-BAT-002 | Đạt phần UI (jsdom) | `ui/tests/batch/library.test.ts`: Alt+bấm và Ctrl+phím mũi tên rồi Alt+Enter đổi ảnh chủ trong 20 ảnh đã chọn, giữ đủ lựa chọn và nhãn truy cập của ô. Còn kiểm NVDA và viền trong WebView2. |
 | AC-U08-09 | REQ-U08-12 | TC-UNIT-BAT-003, TC-E2E-BAT-003 | Đạt phần UI và bề mặt IPC (v1) | `ui/tests/batch/library.test.ts`: ẩn mục nhóm người, binding thiếu command nhóm người; chép/dán/đồng bộ và hoàn tác qua IPC giả lập. Còn kiểm tệp faces.db trong phiên bản chạy thật. |
 | AC-U08-10 | REQ-U08-13, -14 | TC-INT-BAT-007, TC-E2E-BAT-004, TC-E2E-016 | Hoãn v1.x | CHG-0065 |
@@ -41,7 +41,7 @@ date:
 |---|---|---|---|---|
 | Đồng bộ 200 sidecar | < 3 s | 2,73–2,83 s (p95 2,83 s, 5 lần) | WSL2 (chưa đo Tier B SSD) | Chưa kết luận: sát ngưỡng, cần đo Tier B |
 | Hoàn tác lô 200 | < 3 s | 93 ms (1 lần, 200 sidecar thử nghiệm) | WSL2 | Chưa đo trên Windows Tier B SSD |
-| Tự đồng bộ — p95 ảnh chủ | ≤ 33 ms, tăng ≤ 2 ms | | Tier B | |
+| Tự đồng bộ — p95 ảnh chủ | ≤ 33 ms, tăng ≤ 2 ms | Chưa có trace input→present | Windows Tier B / WebView2 | Chờ máy đo và luồng preview thực của T-P11-15. `python3 tools/bench/batch/autosync.test.py` đạt với trace tổng hợp, xác nhận phép tính p95 và hai ngưỡng. |
 | Nhóm theo người 300 ảnh (v1.x) | ≤ 3 phút (B), ≤ 12 phút (CPU) | | | |
 | BCubed F1 / chênh Monk (v1.x) | ≥ 0,90 / ≤ 0,05 | | | |
 | Retouch 100 ảnh → xuất | ≤ 15 phút | | Tier B | |
@@ -65,7 +65,7 @@ Từ v1.x:
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Câu hỏi mở đã đóng ở CHG-0065. Nhóm theo người (FR-137) phát hành ở trạng thái cờ tắt, hoãn v1.x.
 - T-U08-16 còn thiếu bộ BATCH-MATCH-20/BATCH-200 trong worktree. Harness nhận danh sách tệp qua `LITERAW_BATCH_MATCH_20` hoặc `LITERAW_BATCH_200`. Chưa chạy trên Windows Tier B.
-- Chưa đo: đồng bộ 200 sidecar qua đường U08 (T-U08-03), chênh p95 khi Tự đồng bộ (T-U08-07).
+- Chưa đo: đồng bộ 200 sidecar qua đường U08 trên Tier B (T-U08-03). T-U08-07 còn cần trace 10 giây kéo Exposure trên 50 ảnh, lần lượt tắt và bật Tự đồng bộ; chấm bằng `python3 tools/bench/batch/autosync.py off.csv on.csv` sau khi T-P11-15 nối preview thực.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  UX Lead: ___  AI/Retouch: ___  Legal (dữ liệu khuôn mặt, v1.x): ___

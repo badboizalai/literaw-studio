@@ -11,7 +11,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-M01-01 | 01, 16 | TC-UNIT-MASK-001, TC-INT-MASK-001 | Một phần (T-M01-01): TC-UNIT-MASK-001 xanh (radial dùng khóa `edge`, CHG-0031); TC-INT-MASK-001 ✅ (T-M01-10) | `crates/literaw-core/tests/mask_params.rs` |
+| AC-M01-01 | 01, 16 | TC-UNIT-MASK-001, TC-INT-MASK-001 | TC-UNIT-MASK-001 ✅ (T-M01-01: radial dùng khóa `edge`, CHG-0031); TC-INT-MASK-001 ✅ (T-M01-10: lệnh không hợp lệ giữ nguyên paramsVersion và History) | `crates/literaw-core/tests/mask_params.rs`; `cargo test -p literaw-app --test ipc_mask` |
 | AC-M01-02 | 02 | TC-UNIT-MASK-002, TC-GOLD-MASK-001 | Một phần (T-M01-04): TC-UNIT-MASK-002 ✅ (orientation 6 + méo, L0–L2 ≤ 0,5 px L0; lệch trục ≤ 0,5 %); TC-GOLD-MASK-001 … | `cargo test -p literaw-core --test mask_analytic` |
 | AC-M01-03 | 03, 04, 05 | TC-UNIT-MASK-003, TC-GOLD-MASK-002 | Một phần (T-M01-04): TC-UNIT-MASK-003 ✅ (proptest 5 000 bộ mỗi hình, ≤ 1e-6); TC-GOLD-MASK-002 … | `cargo test -p literaw-core --test mask_analytic` |
 | AC-M01-04 | 06, 22 | TC-UNIT-MASK-004 | Một phần (T-M01-04): phần `luminance` ✅; preset zones (REQ-M01-22) … | `cargo test -p literaw-core --test mask_analytic` |
