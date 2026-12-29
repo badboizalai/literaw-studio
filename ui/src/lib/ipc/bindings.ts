@@ -601,6 +601,15 @@ export const commands = {
 	 */
 	appClearCache: (kind: ClearKind, options?: InvokeOptions) => typedError<JobId, IpcError_Serialize>(__TAURI_INVOKE("app_clear_cache", { kind }, options)),
 	/**
+	 * Moves `cache`, `models`, or `presets` to a new empty directory as a background job
+	 * (`kind: "paths.move"`, REQ-U09-18).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG{path:'dest'}`, `E_PERMISSION`, `E_EXPORT_DISK`, `E_INVALID_STATE`,
+	 * or `E_UNKNOWN`.
+	 */
+	pathsMove: (dir: MovableDir, dest: string, mode: MoveMode, options?: InvokeOptions) => typedError<JobId, IpcError_Serialize>(__TAURI_INVOKE("paths_move", { dir, dest, mode }, options)),
+	/**
 	 * Shows a preset on the open image without changing its params. The latest call wins.
 	 * 
 	 * # Errors
@@ -2293,6 +2302,12 @@ export type MetadataPolicy = "all" | "allExceptGps" | "copyrightOnly" | "none";
 export type MetadataSpec = {
 	policy: MetadataPolicy,
 };
+
+/**  Directory categories that `paths_move` may relocate (`logs` is locked in 1.0, Q-F06-08). */
+export type MovableDir = "cache" | "models" | "presets";
+
+/**  Whether to move existing files or start fresh at the new location (`ipc-settings.md` §1). */
+export type MoveMode = "move" | "start_fresh";
 
 export type OnboardingAiRuntime = "directml" | "cpu" | "unknown";
 

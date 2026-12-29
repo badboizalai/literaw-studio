@@ -95,6 +95,7 @@ fn main() {
         "gpu_list_adapters",
         "cache_stats",
         "app_clear_cache",
+        "paths_move",
         "preset_preview",
         "preset_preview_end",
         "preset_apply",

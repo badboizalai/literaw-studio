@@ -672,6 +672,15 @@
     },
     {
       "args": [
+        "dir",
+        "dest",
+        "mode"
+      ],
+      "name": "paths_move",
+      "returns": true
+    },
+    {
+      "args": [
         "sessionId"
       ],
       "name": "preset_amount_state",
