@@ -235,8 +235,16 @@ fn export_restarts_after_a_band_and_matches_uninterrupted_png() {
             completed.set(done);
         })
     };
-    let mut reference = png_sink(dir.path(), "reference.png");
     let exporter = TileExporter::new(&device, &queue);
+    let mut partial = png_sink(dir.path(), "partial.png");
+    assert!(matches!(
+        run(&exporter, &mut partial, Some(3)),
+        Err(PyrError::DeviceLost)
+    ));
+    assert_eq!(completed.get(), 1);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+
+    let mut reference = png_sink(dir.path(), "reference.png");
     run(&exporter, &mut reference, None).unwrap();
     let reference = reference.commit(false).unwrap();
 
