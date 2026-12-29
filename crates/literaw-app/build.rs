@@ -79,6 +79,7 @@ fn main() {
         "batch_paste",
         "batch_sync",
         "batch_undo",
+        "batch_match",
         "batch_auto_sync_set",
         "batch_auto_sync_get",
         "lib_undo",

@@ -3,12 +3,17 @@
 use std::collections::HashSet;
 use std::io::ErrorKind;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::thread;
+use std::time::{Duration, Instant};
 
+use literaw_color::dng::{CameraColorModel, DngMatrices, MatrixCandidates, illuminant_cct};
+use literaw_core::nodes::color_base::ColorBaseSource;
+use literaw_core::nodes::exposure::BaseEv;
 use literaw_core::params::{DevelopParams, SourceKind};
 use literaw_core::raw::{DecodeLimits, RawSource, fast_hash_file, read_raw_metadata};
 use literaw_core::settings::{SettingsStore, StoreError};
 use literaw_io::sidecar::{SidecarWriter, SourceInfo, load, sidecar_path};
+use literaw_raw::{DecodeOptions, LibRawDecoder, RawDecoder};
 use serde_json::json;
 use tauri::State;
 use tauri::async_runtime::{Sender, block_on, channel, spawn, spawn_blocking};
@@ -17,8 +22,8 @@ use tokio_util::sync::CancellationToken;
 use crate::batch::autosync::{AutoSync, Scope, Selection};
 use crate::batch::{
     AutoSyncState, BatchHistory, BatchStarted, BatchTarget, CopyGroup, CopyResult, FailItem,
-    MAX_REPORT_ITEMS, MAX_TARGETS, PasteRequest, SettingsClipboard, SyncReport, SyncRequest,
-    sidecar_code,
+    MAX_REPORT_ITEMS, MAX_TARGETS, MatchProxy, MatchRequest, PasteRequest, ReferenceStats,
+    SettingsClipboard, SkipItem, SkipReason, SyncReport, SyncRequest, match_plan, sidecar_code,
 };
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::guard::{IpcResult, MAX_COMMAND_PAYLOAD, ipc_guard, serialized_command_size};
@@ -26,6 +31,9 @@ use crate::ipc::jobs::{JobHandle, JobKind, JobRegistry};
 use crate::ipc::version::SessionRegistry;
 use crate::library::{BatchImage, Library};
 use crate::session::open::PROCESS_VERSION;
+
+/// RAW files decoded at once while matching; each holds one mosaic in memory.
+const MATCH_WORKERS: usize = 4;
 
 type Run = Box<dyn FnOnce(&mut BatchHistory, &mut JobHandle) -> IpcResult<SyncReport> + Send>;
 
@@ -173,6 +181,37 @@ fn resolve(
     ))
 }
 
+/// Parameters of an open session, else of the sidecar, else the defaults.
+fn current_params(
+    sessions: &SessionRegistry,
+    writer: &SidecarWriter,
+    target: &BatchTarget,
+) -> IpcResult<DevelopParams> {
+    let open = sessions
+        .briefs()
+        .into_iter()
+        .find(|brief| brief.image_id == target.image_id);
+    if let Some(session) = open {
+        return Ok(sessions.get(&session.session_id)?.batch_params()?.0);
+    }
+    writer
+        .flush(&target.image, Duration::from_millis(200))
+        .map_err(|error| IpcError::new(sidecar_code(&error)))?;
+    match load(
+        &sidecar_path(&target.image),
+        &target.source.fast_hash,
+        target.source.size,
+    )
+    .map_err(|error| IpcError::new(sidecar_code(&error)))?
+    {
+        Some(loaded) if loaded.doc.process_version > PROCESS_VERSION => {
+            Err(IpcError::new(ErrorCode::SidecarNewer))
+        }
+        Some(loaded) => Ok(loaded.doc.params),
+        None => Ok(DevelopParams::defaults_for(target.source.kind)),
+    }
+}
+
 fn snapshot(
     sessions: &SessionRegistry,
     writer: &SidecarWriter,
@@ -182,30 +221,7 @@ fn snapshot(
     token: &CancellationToken,
 ) -> IpcResult<(Snapshot, CopyResult)> {
     let (target, landscape) = resolve(id, image, groups.contains(&CopyGroup::Crop), token)?;
-    let open = sessions
-        .briefs()
-        .into_iter()
-        .find(|brief| brief.image_id == target.image_id);
-    let params = if let Some(session) = open {
-        sessions.get(&session.session_id)?.batch_params()?.0
-    } else {
-        writer
-            .flush(&target.image, Duration::from_millis(200))
-            .map_err(|error| IpcError::new(sidecar_code(&error)))?;
-        match load(
-            &sidecar_path(&target.image),
-            &target.source.fast_hash,
-            target.source.size,
-        )
-        .map_err(|error| IpcError::new(sidecar_code(&error)))?
-        {
-            Some(loaded) if loaded.doc.process_version > PROCESS_VERSION => {
-                return Err(IpcError::new(ErrorCode::SidecarNewer));
-            }
-            Some(loaded) => loaded.doc.params,
-            None => DevelopParams::defaults_for(target.source.kind),
-        }
-    };
+    let params = current_params(sessions, writer, &target)?;
     let (clipboard, result) = SettingsClipboard::copy(target.image_id, &params, groups)
         .map_err(|_| IpcError::new(ErrorCode::SidecarCorrupt))?;
     Ok((
@@ -302,6 +318,166 @@ fn apply(
     report.failed.extend(failed.into_iter().take(room));
     lock(&ctx.completed).insert(report.batch_id.clone());
     job.progress(total, total);
+    Ok(report)
+}
+
+/// CPU proxy of one RAW, identical on every machine (REQ-U08-28).
+fn proxy(target: &BatchTarget, token: &CancellationToken) -> IpcResult<MatchProxy> {
+    let unsupported = || IpcError::new(ErrorCode::DecodeUnsupportedCamera);
+    let corrupt = || IpcError::new(ErrorCode::DecodeCorrupt);
+    if target.source.kind != SourceKind::Raw {
+        return Err(unsupported());
+    }
+    let options = DecodeOptions {
+        with_meta: false,
+        ..DecodeOptions::default()
+    };
+    let raw = RawSource::open(&target.image, &options.limits, token)
+        .and_then(|source| LibRawDecoder.decode(&source, &options, token))
+        .map_err(|_| corrupt())?;
+    let matrix = |m: [[f32; 3]; 3]| m.map(|row| row.map(f64::from));
+    let model = CameraColorModel::resolve(&MatrixCandidates {
+        dcp: None,
+        dng: raw.color.dng.as_ref().map(|dng| DngMatrices {
+            cm: dng.color_matrix.map(|m| m.map(matrix)),
+            fm: dng.forward_matrix.map(|m| m.map(matrix)),
+            illum_cct: dng.illuminants.map(illuminant_cct),
+        }),
+        libraw_cam_xyz: Some(matrix(raw.color.cam_xyz)),
+    })
+    .map_err(|_| unsupported())?;
+    let source = ColorBaseSource {
+        model,
+        wb_as_shot: Some(raw.color.wb_as_shot),
+        base_ev: BaseEv::from_sources(raw.color.baseline_exposure_ev, None, None),
+    };
+    MatchProxy::from_raw(&raw, source).map_err(|_| corrupt())
+}
+
+/// The target and the values to write, or why it is left unchanged.
+type Solved = Result<(BatchTarget, SettingsClipboard), SkipReason>;
+
+fn solve(
+    ctx: &ApplyCtx,
+    request: &MatchRequest,
+    reference: &ReferenceStats,
+    id: &str,
+    token: &CancellationToken,
+) -> IpcResult<Solved> {
+    let image = ctx.library.batch_image(id)?;
+    let (target, _) = resolve(id.to_owned(), image, false, token)?;
+    let params = current_params(&ctx.sessions, &ctx.writer, &target)?;
+    let proxy = proxy(&target, token)?;
+    Ok(
+        match_plan(reference, &proxy, &params, request.exposure, request.wb)
+            .map(|values| (target, values.clipboard(request.reference.clone()))),
+    )
+}
+
+/// Measures the reference before anything is written, then solves a few targets at a time and
+/// writes them one by one through the sync path, so one batch ID undoes them all.
+fn match_batch(
+    ctx: &ApplyCtx,
+    history: &mut BatchHistory,
+    job: &mut JobHandle,
+    request: &MatchRequest,
+) -> IpcResult<SyncReport> {
+    let started = Instant::now();
+    let token = job.token().clone();
+    let batch_id = job.id().0.clone();
+    let total = u32::try_from(request.targets.len()).unwrap_or(u32::MAX);
+    tracing::info!(job_id = %batch_id, total, "batch match");
+    job.progress(0, total);
+    let reference = {
+        let image = ctx.library.batch_image(&request.reference)?;
+        let (target, _) = resolve(request.reference.clone(), image, false, &token)?;
+        let params = current_params(&ctx.sessions, &ctx.writer, &target)?;
+        proxy(&target, &token)
+            .map_err(|_| invalid("reference"))?
+            .reference(&params)
+            .map_err(|_| invalid("reference"))?
+    };
+    // Recorded before the first write, so a cancelled match can still be undone.
+    lock(&ctx.completed).insert(batch_id.clone());
+    let mut report = SyncReport {
+        batch_id: batch_id.clone(),
+        ok: 0,
+        skipped_count: 0,
+        failed_count: 0,
+        limited_count: 0,
+        skipped: Vec::new(),
+        failed: Vec::new(),
+        limited: Vec::new(),
+        ms: 0,
+    };
+    let mut done = 0;
+    for chunk in request.targets.chunks(MATCH_WORKERS) {
+        if token.is_cancelled() {
+            return Err(IpcError::new(ErrorCode::Cancelled));
+        }
+        let solved: Vec<_> = thread::scope(|scope| {
+            let workers: Vec<_> = chunk
+                .iter()
+                .map(|id| {
+                    let (reference, token) = (&reference, &token);
+                    scope.spawn(move || solve(ctx, request, reference, id, token))
+                })
+                .collect();
+            workers
+                .into_iter()
+                .map(|worker| {
+                    worker
+                        .join()
+                        .unwrap_or_else(|_| Err(IpcError::new(ErrorCode::Unknown)))
+                })
+                .collect()
+        });
+        for (id, solved) in chunk.iter().zip(solved) {
+            if token.is_cancelled() {
+                return Err(IpcError::new(ErrorCode::Cancelled));
+            }
+            let room = MAX_REPORT_ITEMS.saturating_sub(report.skipped.len() + report.failed.len());
+            match solved {
+                Ok(Ok((target, clipboard))) => {
+                    let one = history.apply_sync(
+                        &ctx.writer,
+                        &ctx.sessions,
+                        &batch_id,
+                        &clipboard,
+                        &clipboard.groups,
+                        &[target],
+                    );
+                    report.ok += one.ok;
+                    report.skipped_count += one.skipped_count;
+                    report.failed_count += one.failed_count;
+                    report.skipped.extend(one.skipped.into_iter().take(room));
+                    report.failed.extend(one.failed.into_iter().take(room));
+                }
+                Ok(Err(reason)) => {
+                    report.skipped_count += 1;
+                    if room > 0 {
+                        report.skipped.push(SkipItem {
+                            image_id: id.clone(),
+                            reason,
+                            group: None,
+                        });
+                    }
+                }
+                Err(error) => {
+                    report.failed_count += 1;
+                    if room > 0 {
+                        report.failed.push(FailItem {
+                            image_id: id.clone(),
+                            code: error.code.as_str().into(),
+                        });
+                    }
+                }
+            }
+            done += 1;
+            job.progress(done, total);
+        }
+    }
+    report.ms = u32::try_from(started.elapsed().as_millis()).unwrap_or(u32::MAX);
     Ok(report)
 }
 
@@ -466,6 +642,49 @@ pub async fn batch_sync(
                     &request.targets,
                 )
             },
+        )
+        .await
+    })
+    .await
+}
+
+/// Queues an exposure/WB match of the targets against the reference image.
+/// # Errors
+/// Rejects a request with nothing to solve and invalid or too many IDs.
+#[tauri::command]
+pub async fn batch_match(
+    batch: State<'_, BatchState>,
+    library: State<'_, Library>,
+    jobs: State<'_, JobRegistry>,
+    sessions: State<'_, SessionRegistry>,
+    writer: State<'_, Arc<SidecarWriter>>,
+    mut request: MatchRequest,
+) -> IpcResult<BatchStarted> {
+    let ctx = ApplyCtx {
+        completed: batch.completed.clone(),
+        library: library.inner().clone(),
+        sessions: sessions.inner().clone(),
+        writer: writer.inner().clone(),
+    };
+    let jobs = jobs.inner().clone();
+    ipc_guard("batch_match", || async move {
+        if !request.exposure && !request.wb {
+            return Err(invalid("exposure"));
+        }
+        validate_targets(&request.targets, &request)?;
+        if !valid_image_id(&request.reference) {
+            return Err(invalid("reference"));
+        }
+        let mut seen = HashSet::from([request.reference.clone()]);
+        request.targets.retain(|id| seen.insert(id.clone()));
+        if request.targets.is_empty() {
+            return Err(invalid("targets"));
+        }
+        enqueue(
+            &batch.queue,
+            &jobs,
+            JobKind::BatchMatch,
+            move |history, job| match_batch(&ctx, history, job, &request),
         )
         .await
     })

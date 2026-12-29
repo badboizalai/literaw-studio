@@ -489,6 +489,12 @@ export const commands = {
 	 */
 	batchUndo: (batchId: string, options?: InvokeOptions) => typedError<BatchStarted, IpcError_Serialize>(__TAURI_INVOKE("batch_undo", { batchId }, options)),
 	/**
+	 * Queues an exposure/WB match of the targets against the reference image.
+	 * # Errors
+	 * Rejects a request with nothing to solve and invalid or too many IDs.
+	 */
+	batchMatch: (request: MatchRequest, options?: InvokeOptions) => typedError<BatchStarted, IpcError_Serialize>(__TAURI_INVOKE("batch_match", { request }, options)),
+	/**
 	 * Enables Auto Sync for the selected primary and other images, or clears its pending burst.
 	 * # Errors
 	 * Returns `E_INVALID_ARG` for invalid IDs, unavailable groups or an oversized request.
@@ -2255,6 +2261,14 @@ export type MaskAiState = "ok" | "ai_pending" | "ai_unavailable";
 export type MaskCreated = {
 	maskId: string,
 	paramsVersion: number,
+};
+
+/**  Exposure/WB match against a reference image (REQ-U08-28…31, DEC-150); written values are absolute. */
+export type MatchRequest = {
+	reference: string,
+	targets: string[],
+	exposure: boolean,
+	wb: boolean,
 };
 
 /**  One non-empty ledger category. */

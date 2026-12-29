@@ -82,6 +82,7 @@
     "allow-batch-paste",
     "allow-batch-sync",
     "allow-batch-undo",
+    "allow-batch-match",
     "allow-batch-auto-sync-set",
     "allow-batch-auto-sync-get",
     "allow-lib-undo",
