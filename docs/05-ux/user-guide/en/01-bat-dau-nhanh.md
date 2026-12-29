@@ -30,6 +30,11 @@ Click **VI | EN** at the top right, or use **Settings > Language**, or Ctrl+Alt+
 - Hold the mouse longer, or press **Shift**, for the full explanation with typical values and pitfalls.
 - Press **F1** to open the user guide.
 
+## Revisit the quick start {#xem-lai-huong-dan-nhanh}
+- Click **Run setup again** to reopen the four initial setup steps with your current choices.
+- Click **Start the sample photo tour** to try the main actions on a sample photo. You can exit the tour at any time.
+- Click **Turn hints back on** to see all hints again, including ones you’ve already seen. This affects only hints.
+
 ## Tips {#meo}
 - Double-click a slider to reset it.
 - Ctrl+Z / Ctrl+Shift+Z to undo/redo.
