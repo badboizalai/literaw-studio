@@ -216,8 +216,8 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Routing:** model=human · effort=medium · agent=reviewer
 - **Test trước:** n/a
 - **DoD:**
-  - [ ] Mọi AC có bằng chứng hoặc lý do hoãn
-- **Trạng thái:** Todo
+  - [x] Mọi AC có bằng chứng hoặc lý do hoãn
+- **Trạng thái:** Done
 
 ## T-U02-CHG8-01 — Đọc giới hạn cache từ `cache.thumbs_max_gb`; gỡ thư mục gọi `face_data_delete` (CHG-008/009)
 - **Refs:** REQ-U02-09, REQ-U02-30, AC-U02-07, AC-U02-25
