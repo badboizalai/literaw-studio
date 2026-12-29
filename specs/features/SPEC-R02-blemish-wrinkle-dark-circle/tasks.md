@@ -158,7 +158,7 @@ flowchart LR
 - **Test trước:** TC-INT-BLM-006 phần manifest (từ chối mẫu thiếu release kiểm thử)
 - **DoD:**
   - [ ] QA + Legal duyệt; phần giữ kín đủ cỡ mẫu §8
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #579)
 
 ## Hoãn sau v1
 - **Số 09** — lớp `wrinkle` (REQ-R02-13, AC-R02-07, TC-UNIT-SKIN-040, TC-GOLD-SKIN-040): FR-085 mức Could.
