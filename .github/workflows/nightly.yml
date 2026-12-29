@@ -29,34 +29,23 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - run: cargo install tauri-driver --locked
+      - name: Match EdgeDriver to WebView2
+        shell: pwsh
+        run: |
+          $version = (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}').pv
+          if ($version -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw "Unknown WebView2 version: $version" }
+          $driver = Join-Path $env:RUNNER_TEMP 'edgedriver'
+          $archive = "$driver.zip"
+          Invoke-WebRequest "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip" -OutFile $archive
+          Expand-Archive $archive $driver
+          $edgeDriver = (Resolve-Path (Join-Path $driver 'msedgedriver.exe')).Path
+          "WebView2 runtime: $version"
+          & $edgeDriver --version
+          "SHELL_EDGE_DRIVER=$edgeDriver" >> $env:GITHUB_ENV
       - run: pnpm -C ui exec vite build --manifest
       - run: bash tools/ci/check-release-features.sh --features tauri/custom-protocol   # CHG-0076
         shell: bash
-      - name: Trace the startup stages in this diagnostic build
-        shell: pwsh
-        run: |
-          @'
-          from pathlib import Path
-          path = Path("crates/literaw-app/src/main.rs")
-          source = path.read_text(encoding="utf-8")
-          for marker, line in [
-              ("before Tauri build", "    let app = match tauri::Builder::default()"),
-              ("entered setup", "            builder.mount_events(app)?;"),
-              ("library mounted", "            let user_data = match"),
-              ("lens database loader spawned", "            app.manage(init_preset_library"),
-              ("preset library initialized", "            app.manage(ProfilesDir"),
-              ("before AI state", "            let ai = Arc::new(AiState::new"),
-              ("before applying settings", "            wire_settings(app"),
-              ("settings applied", "            app.manage(ai);"),
-              ("before single-instance start", "            single_instance::start(app.handle());"),
-              ("setup returned", "            Ok(())\n        })\n        .invoke_handler"),
-              ("before event loop", "    app.run(move |app, event|"),
-          ]:
-              assert source.count(line) == 1, (marker, source.count(line))
-              indent = line[:len(line) - len(line.lstrip())]
-              source = source.replace(line, f'{indent}tracing::info!("startup probe: {marker}");\n{line}')
-          path.write_text(source, encoding="utf-8")
-          '@ | python -
       - run: cargo build -p literaw-app --release --locked --features tauri/custom-protocol
       - name: Make LibRaw DLL available to the executable
         shell: pwsh
@@ -67,75 +56,201 @@ jobs:
           if (!$dll) { throw 'libraw.dll missing from the release build' }
           # Resolve the same DLL for the direct launch and the EdgeDriver launch.
           Copy-Item -LiteralPath $dll.FullName -Destination $app.DirectoryName -Force
-      - name: Compare direct release startup with isolated and runner AppData
+      - name: Probe elevation and Medium-integrity WebView2 CDP + tauri-driver
         shell: pwsh
         run: |
-          $originalAppData = $env:APPDATA
-          $originalLocalAppData = $env:LOCALAPPDATA
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          Write-Host '::group::Current runner token'
+          whoami /groups
+          Write-Host '::endgroup::'
 
-          foreach ($isolate in @($true, $false)) {
-            Write-Host "::group::Override APPDATA and LOCALAPPDATA = $isolate"
-            $since = Get-Date
-            $profile = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP "literaw-probe-$isolate")
-            $env:APPDATA = if ($isolate) { $profile.FullName } else { $originalAppData }
-            $env:LOCALAPPDATA = if ($isolate) { $profile.FullName } else { $originalLocalAppData }
-            $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $profile.FullName 'webview'
-            $stdout = Join-Path $profile.FullName 'stdout.log'
-            $stderr = Join-Path $profile.FullName 'stderr.log'
-            $app = Start-Process -FilePath $env:SHELL_APP -WorkingDirectory $env:GITHUB_WORKSPACE -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
-            try {
-              $deadline = $since.AddSeconds(15)
-              do {
-                $app.Refresh()
-                if ($app.HasExited) { break }
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.ComponentModel;
+          using System.Runtime.InteropServices;
+          using System.Text;
+
+          public static class MediumRunner {
+            const uint SAFER_SCOPEID_USER = 2;
+            const uint SAFER_LEVELID_NORMALUSER = 0x20000;
+            const uint SAFER_LEVEL_OPEN = 1;
+            const int TokenIntegrityLevel = 25;
+            const uint SE_GROUP_INTEGRITY = 0x00000020;
+            const uint INFINITE = 0xFFFFFFFF;
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct SID_AND_ATTRIBUTES {
+              public IntPtr Sid;
+              public uint Attributes;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct TOKEN_MANDATORY_LABEL {
+              public SID_AND_ATTRIBUTES Label;
+            }
+
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+            struct STARTUPINFO {
+              public int cb;
+              public string lpReserved;
+              public string lpDesktop;
+              public string lpTitle;
+              public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
+              public short wShowWindow, cbReserved2;
+              public IntPtr lpReserved2, hStdInput, hStdOutput, hStdError;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            struct PROCESS_INFORMATION {
+              public IntPtr hProcess, hThread;
+              public int dwProcessId, dwThreadId;
+            }
+
+            [DllImport("advapi32.dll", SetLastError = true)]
+            static extern bool SaferCreateLevel(uint dwScopeId, uint dwLevelId, uint OpenFlags, out IntPtr pLevelHandle, IntPtr lpReserved);
+
+            [DllImport("advapi32.dll", SetLastError = true)]
+            static extern bool SaferComputeTokenFromLevel(IntPtr LevelHandle, IntPtr InAccessToken, out IntPtr OutAccessToken, uint dwFlags, IntPtr lpReserved);
+
+            [DllImport("advapi32.dll", SetLastError = true)]
+            static extern bool SaferCloseLevel(IntPtr hLevelHandle);
+
+            [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+            static extern bool ConvertStringSidToSid(string StringSid, out IntPtr Sid);
+
+            [DllImport("advapi32.dll", SetLastError = true)]
+            static extern bool SetTokenInformation(IntPtr TokenHandle, int TokenInformationClass, IntPtr TokenInformation, int TokenInformationLength);
+
+            [DllImport("advapi32.dll", SetLastError = true)]
+            static extern uint GetLengthSid(IntPtr pSid);
+
+            [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+            static extern bool CreateProcessAsUser(
+              IntPtr hToken, string lpApplicationName, StringBuilder lpCommandLine,
+              IntPtr lpProcessAttributes, IntPtr lpThreadAttributes, bool bInheritHandles,
+              uint dwCreationFlags, IntPtr lpEnvironment, string lpCurrentDirectory,
+              ref STARTUPINFO lpStartupInfo, out PROCESS_INFORMATION lpProcessInformation);
+
+            [DllImport("kernel32.dll", SetLastError = true)]
+            static extern uint WaitForSingleObject(IntPtr hHandle, uint dwMilliseconds);
+
+            [DllImport("kernel32.dll", SetLastError = true)]
+            static extern bool GetExitCodeProcess(IntPtr hProcess, out uint lpExitCode);
+
+            [DllImport("kernel32.dll", SetLastError = true)]
+            static extern bool CloseHandle(IntPtr hObject);
+
+            [DllImport("kernel32.dll", SetLastError = true)]
+            static extern IntPtr LocalFree(IntPtr hMem);
+
+            [DllImport("kernel32.dll", SetLastError = true)]
+            static extern IntPtr GetStdHandle(int nStdHandle);
+
+            const int STARTF_USESTDHANDLES = 0x00000100;
+
+            public static int Run(string commandLine, string workingDirectory) {
+              IntPtr level = IntPtr.Zero, token = IntPtr.Zero, sid = IntPtr.Zero, buf = IntPtr.Zero;
+              try {
+                if (!SaferCreateLevel(SAFER_SCOPEID_USER, SAFER_LEVELID_NORMALUSER, SAFER_LEVEL_OPEN, out level, IntPtr.Zero))
+                  throw new Win32Exception(Marshal.GetLastWin32Error(), "SaferCreateLevel");
+                if (!SaferComputeTokenFromLevel(level, IntPtr.Zero, out token, 0, IntPtr.Zero))
+                  throw new Win32Exception(Marshal.GetLastWin32Error(), "SaferComputeTokenFromLevel");
+                if (!ConvertStringSidToSid("S-1-16-8192", out sid))
+                  throw new Win32Exception(Marshal.GetLastWin32Error(), "ConvertStringSidToSid");
+                var tml = new TOKEN_MANDATORY_LABEL {
+                  Label = new SID_AND_ATTRIBUTES { Sid = sid, Attributes = SE_GROUP_INTEGRITY }
+                };
+                int len = Marshal.SizeOf<TOKEN_MANDATORY_LABEL>() + (int)GetLengthSid(sid);
+                buf = Marshal.AllocHGlobal(len);
+                Marshal.StructureToPtr(tml, buf, false);
+                if (!SetTokenInformation(token, TokenIntegrityLevel, buf, len))
+                  throw new Win32Exception(Marshal.GetLastWin32Error(), "SetTokenInformation");
+
+                var si = new STARTUPINFO {
+                  cb = Marshal.SizeOf<STARTUPINFO>(),
+                  dwFlags = STARTF_USESTDHANDLES,
+                  hStdInput = GetStdHandle(-10),
+                  hStdOutput = GetStdHandle(-11),
+                  hStdError = GetStdHandle(-12),
+                };
+                PROCESS_INFORMATION pi;
+                var cmd = new StringBuilder(commandLine);
+                if (!CreateProcessAsUser(token, null, cmd, IntPtr.Zero, IntPtr.Zero, true, 0, IntPtr.Zero, workingDirectory, ref si, out pi))
+                  throw new Win32Exception(Marshal.GetLastWin32Error(), "CreateProcessAsUser");
                 try {
-                  $response = Invoke-WebRequest http://127.0.0.1:9222/json/version -TimeoutSec 1 -ErrorAction Stop
-                  "CDP ready after $(((Get-Date) - $since).TotalMilliseconds) ms"
-                  $response.Content
-                  break
-                } catch {
-                  $cdpError = $_.Exception.Message
-                  Start-Sleep -Milliseconds 250
+                  WaitForSingleObject(pi.hProcess, INFINITE);
+                  GetExitCodeProcess(pi.hProcess, out uint exitCode);
+                  return unchecked((int)exitCode);
+                } finally {
+                  CloseHandle(pi.hThread);
+                  CloseHandle(pi.hProcess);
                 }
-              } while ((Get-Date) -lt $deadline)
-              if (!$response) { "CDP unavailable: $cdpError" }
-              $response = $null
-              $app.Refresh()
-              "PID=$($app.Id) alive=$(!$app.HasExited)"
-              if ($app.HasExited) {
-                "Exit code=$($app.ExitCode)"
-              } else {
-                "MainWindowHandle=$($app.MainWindowHandle) MainWindowTitle=$($app.MainWindowTitle)"
+              } finally {
+                if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf);
+                if (sid != IntPtr.Zero) LocalFree(sid);
+                if (token != IntPtr.Zero) CloseHandle(token);
+                if (level != IntPtr.Zero) SaferCloseLevel(level);
               }
-              'LiteRAW and WebView2 processes (PID, parent PID, full command line):'
-              Get-CimInstance Win32_Process -Filter "Name = 'literaw-app.exe' OR Name = 'msedgewebview2.exe'" |
-                Select-Object ProcessId, ParentProcessId, Name, CommandLine | Format-List | Out-String -Width 4096
-              'Listening TCP ports:'
-              Get-NetTCPConnection -State Listen | Sort-Object LocalPort |
-                Format-Table LocalAddress, LocalPort, OwningProcess | Out-String
-              'DevToolsActivePort:'
-              $ports = @(Get-ChildItem $env:WEBVIEW2_USER_DATA_FOLDER -Filter DevToolsActivePort -Recurse -ErrorAction SilentlyContinue)
-              if (!$ports) { '(absent)' }
-              $ports | ForEach-Object { $_.FullName; Get-Content -LiteralPath $_.FullName }
-            } finally {
-              if (!$app.HasExited) {
-                taskkill.exe /PID $app.Id /T /F
-                $app.WaitForExit()
-              }
-              'stdout:'
-              Get-Content -LiteralPath $stdout
-              'stderr:'
-              Get-Content -LiteralPath $stderr
-              'LiteRAW log:'
-              Get-ChildItem (Join-Path $env:LOCALAPPDATA 'LiteRAW/logs') -File -Recurse -ErrorAction SilentlyContinue |
-                ForEach-Object { $_.FullName; Get-Content -LiteralPath $_.FullName }
-              'Windows Application events:'
-              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $since } -ErrorAction SilentlyContinue |
-                Select-Object TimeCreated, Id, ProviderName, Message | Format-List | Out-String -Width 4096
-              Write-Host '::endgroup::'
             }
           }
+          '@
+
+          $probeScript = Join-Path $env:RUNNER_TEMP 'medium-probe.ps1'
+          @'
+          $ErrorActionPreference = 'Continue'
+          Write-Host '::group::Medium child token'
+          whoami /groups
+          Write-Host '::endgroup::'
+
+          Write-Host '::group::Medium direct launch CDP probe'
+          $origAppData = $env:APPDATA
+          $origLocalAppData = $env:LOCALAPPDATA
+          $profile = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'literaw-medium-direct') -Force
+          $env:APPDATA = $profile.FullName
+          $env:LOCALAPPDATA = $profile.FullName
+          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $profile.FullName 'webview'
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          $since = Get-Date
+          $app = Start-Process -FilePath $env:SHELL_APP -WorkingDirectory $env:GITHUB_WORKSPACE -PassThru
+          try {
+            $deadline = $since.AddSeconds(15)
+            $response = $null
+            do {
+              $app.Refresh()
+              if ($app.HasExited) { break }
+              try {
+                $response = Invoke-WebRequest http://127.0.0.1:9222/json/version -TimeoutSec 1 -ErrorAction Stop
+                "CDP ready after $(((Get-Date) - $since).TotalMilliseconds) ms"
+                $response.Content
+                break
+              } catch {
+                $cdpError = $_.Exception.Message
+                Start-Sleep -Milliseconds 250
+              }
+            } while ((Get-Date) -lt $deadline)
+            if (!$response) { "CDP unavailable: $cdpError" }
+            Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" |
+              Select-Object ProcessId, ParentProcessId, CommandLine | Format-List | Out-String -Width 4096
+          } finally {
+            if (!$app.HasExited) { taskkill.exe /PID $app.Id /T /F; $app.WaitForExit() }
+            $env:APPDATA = $origAppData
+            $env:LOCALAPPDATA = $origLocalAppData
+          }
+          Write-Host '::endgroup::'
+
+          Write-Host '::group::Medium Playwright single shell test'
+          Remove-Item Env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS -ErrorAction SilentlyContinue
+          Remove-Item Env:WEBVIEW2_USER_DATA_FOLDER -ErrorAction SilentlyContinue
+          pnpm exec playwright test -c tools/bench/shell/playwright.config.ts -g "shell navigation and lazy settings" --reporter=line
+          $ec = $LASTEXITCODE
+          "Playwright exit code: $ec"
+          Write-Host '::endgroup::'
+          exit $ec
+          '@ | Set-Content -LiteralPath $probeScript -Encoding UTF8
+
+          $pwsh = (Get-Command pwsh).Source
+          $rc = [MediumRunner]::Run("`"$pwsh`" -NoProfile -File `"$probeScript`"", $env:GITHUB_WORKSPACE)
+          "MediumRunner exit code: $rc"
+          if ($rc -ne 0) { exit $rc }
 
   # SPEC-P04 T-P04-18: Golden hồi quy G2/G6 (TC-GOLD-COLOR-006) + parity software GPU/CPU
   # (AC-P04-11, TC-INT-COLOR-001) trên Vulkan (llvmpipe) và DX12 (WARP).
