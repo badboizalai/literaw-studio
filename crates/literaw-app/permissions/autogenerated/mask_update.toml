@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mask-update"
+description = "Enables the mask_update command without any pre-configured scope."
+commands.allow = ["mask_update"]
+
+[[permission]]
+identifier = "deny-mask-update"
+description = "Denies the mask_update command without any pre-configured scope."
+commands.deny = ["mask_update"]
