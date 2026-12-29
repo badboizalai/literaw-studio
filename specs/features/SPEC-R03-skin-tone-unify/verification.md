@@ -10,8 +10,8 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-R03-01 | REQ-R03-01, REQ-R03-21 | TC-UNIT-SKIN-070, TC-UNIT-SKIN-071, TC-GOLD-SKIN-070 | Một phần: TC-UNIT-SKIN-071 đạt (T-R03-01); 070 đã viết, đỏ (`ignore`) chờ T-R03-04; GOLD-070 chưa chạy | `crates/literaw-retouch/tests/{tone_params,tone_apply}.rs`, `crates/literaw-io/tests/sidecar_migrate.rs` |
-| AC-R03-02 | REQ-R03-02, REQ-R03-03, REQ-R03-11 | TC-GOLD-SKIN-070, TC-UNIT-SKIN-072 | 072 đã viết, đỏ (`ignore`) chờ T-R03-05; GOLD-070 chưa chạy | `crates/literaw-retouch/tests/tone_even.rs` |
-| AC-R03-03 | REQ-R03-04, REQ-R03-09 | TC-GOLD-SKIN-071 | Chưa chạy | |
+| AC-R03-02 | REQ-R03-02, REQ-R03-03, REQ-R03-11 | TC-GOLD-SKIN-070, TC-UNIT-SKIN-072 | TC-UNIT-SKIN-072 đạt. Trên SYN-TONE với `protect_weight`, chênh vùng giảm 30,5–31,1 %, dải M giảm 33,0–34,1 %, ửng còn 72,2–72,8 %, ΔL ≤ 1e-6. CPU lấy tâm elip ở trung điểm giữa gò má và `eye_corner_outer_*` của M03. Vị trí này chờ Imaging xác nhận trên G3 | `crates/literaw-retouch/tests/tone_even.rs` |
+| AC-R03-03 | REQ-R03-04, REQ-R03-09 | TC-GOLD-SKIN-071 | Một phần, **chưa đạt** ngưỡng 40 %. `body_match` giảm ΔE00 đơn điệu, ΔL ≤ 0,04 và vùng > 4·face_h giữ nguyên. Ở 100, ΔE00 giảm 36,9/42,8/42,7/22,1 % với `protect_weight` (L* 75/62/48/32). Phép thử ngưỡng thất bại khi chạy riêng với `--ignored`. Phần preset chờ T-R03-04 | `crates/literaw-retouch/tests/tone_even.rs`, [CHG-0084](../../changes/CHG-0084-r03-body-match-target/proposal.md) |
 | AC-R03-04 | REQ-R03-05, REQ-R03-12 | TC-UNIT-SKIN-073, TC-GOLD-SKIN-072 | 073 đã viết, đỏ (`ignore`) chờ T-R03-06; GOLD-072 chưa chạy | `crates/literaw-retouch/tests/tone_redness.rs` |
 | AC-R03-05 | REQ-R03-06, REQ-R03-07 | TC-UNIT-SKIN-074, TC-GOLD-SKIN-073 | TC-UNIT-SKIN-074 đạt (5 test, sai số ứng viên ≤ 1e-5); GOLD-073 chờ G3 | `crates/literaw-retouch/tests/tone_preset.rs` |
 | AC-R03-06 | REQ-R03-08 | TC-GOLD-SKIN-073, TC-UNIT-SKIN-075 | TC-UNIT-SKIN-075 đạt (6 test, 101 mức Amount trên ROI sinh và bốn nhóm SYN-TONE); GOLD-073 chờ G3 | `crates/literaw-retouch/tests/tone_caps.rs` |
@@ -32,7 +32,7 @@ date:
 | Mức tăng ΔE00 mặt–cổ ở lớp preset all_skin | ≤ +0,5 khi có số đo | | | |
 | Phần R03 trong frame | ≤ 5 ms Tier B | | | |
 | Render 24MP | ≤ 0,5 s Tier B / ≤ 1,2 s CPU | | | |
-| Giảm chênh màu vùng (even 70) | ≥ 30 % | | | |
+| Giảm chênh màu vùng (even 70) | ≥ 30 % | 30,5–31,1 % (SYN-TONE, `protect_weight`) | CPU WSL | Đạt trên SYN-TONE; chờ G3 |
 | a*-dư sau redness 100 | giảm 50–90 % | | | |
 | Trần preset (Δh, C*, ΔL*) | ≤ 4° · [0,85; 1,10] · ≤ +6 / +4 corporate | SYN-TONE đạt 4,0000° · [0,8500; 1,1000] · +3,3539 | CPU WSL | Đạt trên SYN-TONE; chờ G3 |
 | Hue trong 42–55° sau preset | ≥ 95 % mặt | | | |
