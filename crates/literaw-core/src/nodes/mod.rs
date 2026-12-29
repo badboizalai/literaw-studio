@@ -12,6 +12,7 @@ pub mod lens_vignette;
 pub mod local;
 pub mod look;
 pub mod output;
+pub mod output_sharpen;
 pub mod presence;
 pub mod rgb_input;
 pub mod sharpen;

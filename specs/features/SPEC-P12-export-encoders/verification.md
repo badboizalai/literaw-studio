@@ -20,8 +20,8 @@ date:
 | AC-P12-07 | REQ-P12-08, -09 | TC-GOLD-EXP-001, TC-INT-IO-009 | Một phần: ICC của P04 (4 không gian) trong JPEG giống byte; ICC 150 KB chia 3 đoạn APP2 ghép lại đúng (TC-INT-EXP-003). TIFF (tag 34675) và PNG (`iCCP`) 8/16 giống byte (TC-INT-IO-009). ΔE00 chưa làm | `cargo test -p literaw-io --test encode_jpeg --test encode_tiff_png` |
 | AC-P12-08 | REQ-P12-10 | TC-UNIT-EXP-002, TC-INT-IO-009 | Một phần: TC-UNIT-EXP-002 đạt (blob EXIF/XMP của `MetadataWriter`, 4 chính sách, đọc lại bằng kamadak-exif; bảng Rust khớp `metadata-mapping.md` §1–§2). TC-INT-IO-009: EXIF/XMP trong TIFF/PNG thật khớp JPEG theo chính sách (đọc bằng kamadak-exif). Đối chiếu exiftool chưa làm | `cargo test -p literaw-io --test export_metadata --test encode_tiff_png` |
 | AC-P12-09 | REQ-P12-11 | TC-INT-EXP-005 | Một phần: byte EXIF/XMP mọi chính sách không chứa đường dẫn/"Hạnh"/"HANH-PC"/MakerNote/IFD1. Quét tệp xuất và log/event của job chờ T-P12-10 | `cargo test -p literaw-io --test export_metadata` |
-| AC-P12-10 | REQ-P12-12, -13 | TC-UNIT-EXP-003, TC-GOLD-EXP-002 | Một phần: TC-UNIT-EXP-003 đạt (bảng 65 dòng + 3 proptest); TC-GOLD-EXP-002 chưa làm | `cargo test -p literaw-io --test export_size_table` |
-| AC-P12-11 | REQ-P12-14 | TC-GOLD-EXP-003 | Chưa chạy | |
+| AC-P12-10 | REQ-P12-12, -13 | TC-UNIT-EXP-003, TC-GOLD-EXP-002 | Một phần: TC-UNIT-EXP-003 đạt (bảng 65 dòng + 3 proptest); TC-GOLD-EXP-002 đạt trên lưới sọc tổng hợp thu 3× (CPU + `TileExporter` trên llvmpipe): alias ≤ 0,007 %. Chưa làm: `ExportRender.resample`/Mitchell trong N17 (§6) | `cargo test -p literaw-io --test export_size_table`; `cargo test -p literaw-testkit --test export_sharpen` |
+| AC-P12-11 | REQ-P12-14 | TC-GOLD-EXP-003 | Đạt trên ảnh **tổng hợp** (3 loại × 3 mức, CPU): overshoot 2,784 ΔL*, MTF50 tăng đơn điệu, da/ngoài da = 0,300; `none` giống từng bit; GPU (llvmpipe) vs CPU ΔE00 p95 < 0,001, max 0,29 (8-bit). Chưa làm: chân dung thật với mask M04, GPU thật | `cargo test -p literaw-testkit --test export_sharpen`; `cargo test -p literaw-core --test output_sharpen` |
 | AC-P12-12 | REQ-P12-15 | TC-UNIT-IO-002, TC-UNIT-EXP-004 | Đạt ở `literaw-io` (bảng > 80 trường hợp, giới hạn 240 đơn vị UTF-16, NFC); chạy trên Linux | `cargo test -p literaw-io --test export_naming` |
 | AC-P12-13 | REQ-P12-16 | TC-INT-IO-011, TC-E2E-EXP-001 | Một phần: TC-INT-IO-011 đạt (`rename`/`skip`/`ask`/ghi đè); tạm dừng job và TC-E2E-EXP-001 chưa làm | `cargo test -p literaw-io --test export_naming` |
 | AC-P12-14 | REQ-P12-17 | TC-INT-EXP-006 | Chưa chạy | |
@@ -65,8 +65,8 @@ date:
 | Bộ | Tiêu chí | Kết quả |
 |---|---|---|
 | ICC nhúng (4 không gian × JPEG/TIFF16/PNG16) | byte giống ICC P04; ΔE00 mean ≤ 0,5, max ≤ 1,0 vs N18 | |
-| Resize alias (lưới sọc, thu 3×) | năng lượng alias ≤ 2 % | |
-| Sharpen 3 loại × 3 mức | overshoot ΔL* ≤ 3; MTF50 đơn điệu; da ≤ 30 % | |
+| Resize alias (lưới sọc, thu 3×) | năng lượng alias ≤ 2 % | CPU ≤ 0,007 %, GPU ≤ 0,006 % (bilinear: 98–100 %) |
+| Sharpen 3 loại × 3 mức | overshoot ΔL* ≤ 3; MTF50 đơn điệu; da ≤ 30 % | 2,784; đơn điệu (gốc 0,187; Screen 0,195/0,209/0,230; Matte 0,225/0,251/0,300; Glossy 0,213/0,238/0,264 cy/px); 30,0 % |
 | Tất định | SHA-256 bằng nhau cùng máy; ±1 LSB khác adapter | |
 | Preview ≈ export (G-PYR) | SSIM ≥ 0,98; ΔE00 p95 ≤ 1,0 | |
 
@@ -83,6 +83,9 @@ date:
   - Spike T-P12-01: một bản libjpeg-turbo 3.x dùng chung LibRaw + `turbojpeg` (DEC-051, build MSVC/NASM); `ravif` nhúng ICC cho sRGB/P3 (Q-P12-03). Kết quả trái quyết định → CHG.
   - Image Scientist duyệt lại resize trong N17 (DEC-046) ở T-P12-16; Legal xác nhận bỏ serial ở mặc định (Q-P12-09).
   - Đồng bộ tài liệu (đợt sau): `02_IMAGE_PIPELINE` §3 (resize N17), `04_SPEC_MAP` (ranh giới P12/U08 — DEC-050), `05_API_CONTRACTS` §10 (`exp_pending_prompt`, `exp_resolve_conflict`, `exp_resume_after_error`, `exp_preset_*`, `exp_preview_name`).
+  - T-P12-10: N17 (`TileExporter`) chỉ có Lanczos-3 với bán kính kẹp 12 px, nên thu nhỏ > 4× chưa khử alias đủ (AC-P12-10 mới đo ở 3×). `ExportRender` chưa có trường `resample` như contract P11; `choose_export_resample` trả Mitchell khi > 8× nhưng chưa nơi nào dùng. Cần sửa `export/` (P11) và `warp.wgsl` (P10), ngoài `Files` của task.
+  - T-P12-10: kẹp overshoot dùng 0,024 Oklab L thay vì 0,03 của plan §2.4, vì 116 × 0,03 = 3,48 ΔL* vượt giới hạn 3 của REQ-P12-14. Cần sửa plan.
+  - T-P12-10: đích `IccLut` được N19 xem như sRGB khi đổi sang Oklab (gần đúng); chưa có test với profile ICC tùy ý.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Image Scientist: ___  Legal: ___  PM: ___
