@@ -325,6 +325,34 @@ fn slow_or_failing_sink_aborts_once() {
     assert_eq!((sink.next, sink.finished, sink.aborted), (256, 0, 1));
 }
 
+// TC-INT-PYR-007: bands still queued when the last tile is rendered must reach the sink.
+#[test]
+fn slow_sink_gets_every_band() {
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP TC-INT-PYR-007 slow sink: no adapter");
+        return;
+    };
+    let size = (128, 1024);
+    let map = identity(size);
+    let output = transform(BitDepth::U8);
+    let mut source = MosaicSource::new(&device, size);
+    let mut sink = Recorder {
+        delay: Duration::from_millis(200),
+        ..Recorder::default()
+    };
+    let never = CancellationToken::new();
+    TileExporter::new(&device, &queue)
+        .export(
+            &request(&map, &output, 128),
+            &mut source,
+            &mut sink,
+            &never,
+            &|_, _| {},
+        )
+        .unwrap();
+    assert_eq!((sink.next, sink.finished, sink.aborted), (1024, 1, 0));
+}
+
 fn srgb_lab() -> impl Fn([f64; 3]) -> [f64; 3] {
     let to_xyz = mat_mul(
         &bradford_xy(D65_XY, D50_XY).unwrap(),
