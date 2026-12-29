@@ -31,4 +31,5 @@ pub mod nodes {
     pub mod output;
     pub mod presence;
     pub mod tone;
+    pub mod tone_bilateral;
 }
