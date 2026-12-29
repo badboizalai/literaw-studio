@@ -10,6 +10,7 @@ pub mod gpu;
 pub mod guard;
 pub mod jobs;
 pub mod look;
+pub mod mask;
 pub mod retouch_faces;
 pub mod settings;
 pub mod storage;
@@ -69,6 +70,23 @@ pub fn commands() -> Commands<tauri::Wry> {
         retouch_faces::ret_face_landmarks_stream,
         compare::dev_compare_set,
         compare::geom_view_map,
+        mask::mask_create,
+        mask::mask_update,
+        mask::mask_set_adjust,
+        mask::mask_component_add,
+        mask::mask_component_update,
+        mask::mask_component_delete,
+        mask::mask_component_reorder,
+        mask::mask_delete,
+        mask::mask_duplicate,
+        mask::mask_reorder,
+        mask::mask_rename,
+        mask::mask_stroke_begin,
+        mask::mask_stroke_append,
+        mask::mask_stroke_end,
+        mask::mask_stroke_cancel,
+        mask::mask_brush_stroke,
+        mask::mask_merge_strokes,
         crate::commands::lib::lib_pick_folder,
         crate::commands::lib::lib_open_path,
         crate::commands::lib::lib_list_folders,
@@ -168,6 +186,7 @@ pub fn events() -> Events {
         events::DevDegraded,
         events::DevRenderState,
         events::DevOpenFailed,
+        events::DevMaskState,
         crate::session::frames::DevPreviewFrame,
         crate::session::events::DevSidecarState,
         crate::session::history_commands::DevHistoryChanged,

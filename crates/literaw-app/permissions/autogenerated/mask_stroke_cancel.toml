@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mask-stroke-cancel"
+description = "Enables the mask_stroke_cancel command without any pre-configured scope."
+commands.allow = ["mask_stroke_cancel"]
+
+[[permission]]
+identifier = "deny-mask-stroke-cancel"
+description = "Denies the mask_stroke_cancel command without any pre-configured scope."
+commands.deny = ["mask_stroke_cancel"]

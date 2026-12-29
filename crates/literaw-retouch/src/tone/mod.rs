@@ -1,10 +1,12 @@
 //! Skin evening, redness reduction and relative skin tone (SPEC-R03).
 
+mod apply;
 mod caps;
 mod defaults;
 mod params;
 pub mod preset;
 
+pub use apply::{ToneApplication, ToneScope};
 pub use caps::*;
 pub use defaults::*;
 pub use params::*;

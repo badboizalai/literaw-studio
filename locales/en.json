@@ -2264,7 +2264,10 @@
         "undo": "Undo",
         "redo": "Redo",
         "copy_settings": "Copy settings",
-        "paste_settings": "Paste settings",
+        "mask_add": "Add mask",
+      "mask_edit": "Edit mask",
+      "mask_delete": "Delete mask",
+      "paste_settings": "Paste settings",
         "sync": "Sync settings",
         "reset_all": "Reset all"
       },

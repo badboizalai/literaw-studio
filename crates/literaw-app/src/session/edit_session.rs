@@ -1,7 +1,9 @@
 //! One edit session: params, their revision and render requests (SPEC-P02 REQ-P02-06), and the
 //! render side: settle timer + `dev://render-state` (REQ-P02-16).
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::{Duration, Instant};
@@ -33,6 +35,7 @@ use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
     DevParamsChanged, DevRenderState, ParamsVersion, RenderPhase, RenderQuality,
 };
+use crate::ipc::mask::{ActiveStroke, MaskWatch};
 use crate::preset::plan::Active;
 
 /// Finest level of a preset preview (REQ-L01-18).
@@ -90,6 +93,11 @@ pub struct EditSession {
     frames: Mutex<Frames>,
     /// Locked after the store. Undo/redo or other edits force a rescan of applied History.
     preset: Mutex<Option<Active>>,
+    /// Open brush strokes by number.
+    strokes: Mutex<BTreeMap<u32, ActiveStroke>>,
+    /// Numbers strokes and History entries that must not coalesce.
+    mask_op: AtomicU32,
+    pub(crate) mask_watch: OnceLock<MaskWatch>,
     history: Sender<ParamChange>,
     pub(crate) auto_sync: Arc<OnceLock<Weak<AutoSync>>>,
     emit: Box<dyn Fn(DevParamsChanged) + Send + Sync>,
@@ -125,6 +133,9 @@ impl EditSession {
             pixels: OnceLock::new(),
             frames: Mutex::default(),
             preset: Mutex::default(),
+            strokes: Mutex::default(),
+            mask_op: AtomicU32::new(0),
+            mask_watch: OnceLock::new(),
             history,
             auto_sync: Arc::default(),
             emit: Box::new(emit),
@@ -242,6 +253,20 @@ impl EditSession {
 
     pub(crate) fn store(&self) -> MutexGuard<'_, ParamStore> {
         self.store.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn mask_strokes(&self) -> MutexGuard<'_, BTreeMap<u32, ActiveStroke>> {
+        self.strokes.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn next_mask_op(&self) -> u32 {
+        self.mask_op.fetch_add(1, Ordering::Relaxed)
+    }
+
+    /// The read-only code of the session, if it has one.
+    pub(crate) fn writable(&self) -> Result<(), IpcError> {
+        self.readonly
+            .map_or(Ok(()), |code| Err(IpcError::new(code)))
     }
 
     /// Current `paramsVersion`.
@@ -539,6 +564,9 @@ impl EditSession {
         frames.ticket += 1;
         frames.preview = None;
         drop(frames);
+        if let Some(watch) = self.mask_watch.get() {
+            watch.publish(&self.id, version, store.get());
+        }
         self.submit_render(version);
         self.compare().update(&self.compare_input(store));
     }
