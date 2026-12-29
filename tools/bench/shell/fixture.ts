@@ -110,8 +110,12 @@ export const test = base.extend<{ shell: Page; native: boolean }>({
           requests.push(new URL(socket.url()).origin);
           return socket.close();
         });
-        if (native) await shell.reload();
-        else await shell.goto("http://127.0.0.1:4173");
+        if (native) {
+          await info.attach("initial-webview-url", { body: shell.url() });
+          // Reloading about:blank would cancel Tauri's pending navigation to the app.
+          await shell.waitForURL(/^https?:\/\/tauri\.localhost\//, { timeout: 15_000 });
+          await shell.reload();
+        } else await shell.goto("http://127.0.0.1:4173");
         await expect(shell.locator("#tab-library")).toBeVisible();
         await shell.evaluate(axe.source);
         await use(shell);
