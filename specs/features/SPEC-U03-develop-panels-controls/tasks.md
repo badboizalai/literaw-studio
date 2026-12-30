@@ -159,7 +159,7 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 
 ## T-U03-14 — Công cụ Crop/Straighten + panel Crop
 - **Refs:** REQ-U03-27, AC-U03-18, IMP-UI-009
-- **Depends:** T-U03-13, T-P10-03, T-P10-09
+- **Depends:** T-U03-13, T-P10-03, T-P10-09, T-U04-13, T-P10-19
 - **Files:** `ui/src/lib/develop/tools/CropTool.ts`, `ui/src/lib/develop/panels/CropPanel.svelte`, `ui/tests/develop/crop.test.ts`, `locales/vi.json`, `locales/en.json` (`edit.crop.tool`, `edit.crop.grid_overlay`)
 - **Mô tả:** Phím `Shift+C` (Q-U03-03); khung + 8 tay nắm + lưới 1/3, khóa tỉ lệ, `fit_crop`/`geom_rotate` của P10 (xoay 90°/lật qua `geom_rotate`, REQ-P10-09), straighten từ đoạn kéo (±0,1°), patch khi thả; tương đương bàn phím bằng ô số trong panel; yêu cầu U04 hiện khung chưa crop (`wantsUncropped`).
 - **Routing:** model=sonnet · effort=high · agent=implementer-ui

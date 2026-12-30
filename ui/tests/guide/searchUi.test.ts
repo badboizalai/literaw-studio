@@ -31,6 +31,7 @@ afterEach(async () => {
 async function openDrawer() {
   const view = render(AppShell);
   window.dispatchEvent(new CustomEvent("help:open-guide", { detail: { anchor: "01-page#s0" } }));
+  await vi.dynamicImportSettled();
   await waitFor(() => expect(document.activeElement?.id).toBe("s0"));
   return { ...view, input: view.getByRole("combobox") as HTMLInputElement };
 }

@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
-import { attachAppLogs } from "../../../tools/bench/shell/fixture";
+import { attachAppLogs, seedCompletedOnboarding } from "../../../tools/bench/shell/fixture";
 
 const exec = promisify(execFile);
 
@@ -43,6 +43,7 @@ test.describe("Windows release benchmark", () => {
     test.setTimeout(15 * 60_000);
     expect(browserName).toBe("chromium");
     const profile = await mkdtemp(join(tmpdir(), "literaw-shell-perf-"));
+    await seedCompletedOnboarding(profile);
     const endpoint = "http://127.0.0.1:9222";
     const results = [];
     const output: Buffer[] = [];
