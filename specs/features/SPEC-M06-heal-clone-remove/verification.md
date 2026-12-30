@@ -22,7 +22,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-M06-01 | 01, 16, 19 | TC-UNIT-HEAL-001, TC-INT-HEAL-001 | … | … |
+| AC-M06-01 | 01, 16, 19 | TC-UNIT-HEAL-001, TC-INT-HEAL-001 | Một phần (`TC-UNIT-HEAL-001` Pass; `TC-INT-HEAL-001` chờ T-M06-11) | `crates/literaw-retouch/tests/heal_types.rs` (4/4), `crates/literaw-core/tests/heal_params.rs` (8/8); chưa có caller sản phẩm (chờ N04R/IPC) |
 | AC-M06-02 | 02, 12 | TC-INT-HEAL-002, TC-GOLD-HEAL-002 | … | … |
 | AC-M06-03 | 02 | TC-UNIT-HEAL-002, TC-GOLD-HEAL-002 | … | … |
 | AC-M06-04 | 03 | TC-UNIT-HEAL-003, TC-GOLD-HEAL-003 | … | … |
