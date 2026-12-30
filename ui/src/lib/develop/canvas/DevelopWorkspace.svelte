@@ -8,10 +8,11 @@
   import { DEFAULT_SHORTCUTS, type ShortcutAction } from "../../shell/registry/shortcuts";
   import { ParamCommitter } from "../params/commit";
   import { DevelopParamStore } from "../params/paramStore.svelte";
+  import type { CropControls } from "../tools/CropTool";
   import DevelopCanvas from "./DevelopCanvas.svelte";
   import { openImage, type OpenedImage } from "./openImage";
 
-  type PanelState = { store: DevelopParamStore; catalog: ParamMeta[]; committer: ParamCommitter };
+  type PanelState = { store: DevelopParamStore; catalog: ParamMeta[]; committer: ParamCommitter; crop: CropControls };
   let { canvasModule, request, visible, register, ondevelop }: {
     canvasModule: typeof import("../../canvas/ImageCanvas.svelte");
     request?: { imageId: string };
@@ -25,6 +26,14 @@
   let canvas = $state.raw<DevelopCanvas>();
   let panel = $state.raw<PanelState>();
   let ready = $state(false);
+  const cropOptions = $state({ grid: true, constrain: true });
+  const crop: CropControls = {
+    get active() { return canvas?.cropState().active ?? null; },
+    get frame() { return canvas?.cropState().frame; },
+    options: cropOptions,
+    setOption: (option, on) => { cropOptions[option] = on; },
+    toggle: (id) => canvas?.toggleCrop(id),
+  };
   let owned: OpenedImage | undefined;
   let work = Promise.resolve();
 
@@ -66,7 +75,7 @@
         if (obsolete) return;
         const store = new DevelopParamStore(next.sessionId, catalog);
         await store.load();
-        if (!obsolete) panel = { store, catalog, committer: new ParamCommitter(store) };
+        if (!obsolete) panel = { store, catalog, committer: new ParamCommitter(store), crop };
       }).catch((error) => { if (!obsolete) report(error); });
     }).catch((error) => failed(error instanceof LiteRawError ? error.ipc : normalizeError(error)));
     return () => { obsolete = true; };
@@ -84,6 +93,8 @@
       { ...clipping, enabledWhen: () => !!canvas, run: () => canvas?.toggleClipping() },
       { actionId: "edit.wb.picker", keys: ["KeyW"], scope: "edit", toolKey: "edit.wb.picker",
         enabledWhen: () => ready && !!panel, run: () => canvas?.toggleWb() },
+      { actionId: "edit.crop.tool", keys: ["Shift+KeyC"], scope: "edit", toolKey: "edit.crop.tool",
+        enabledWhen: () => ready && !!panel, run: () => canvas?.toggleCrop("crop") },
     ]);
   });
 </script>
@@ -93,7 +104,7 @@
 {:else if image && request}
   {#key image.sessionId}
     <DevelopCanvas bind:this={canvas} {image} imageId={request.imageId} {visible}
-      ImageCanvas={canvasModule.default} committer={panel?.committer} onready={() => (ready = true)} />
+      ImageCanvas={canvasModule.default} store={panel?.store} committer={panel?.committer} {cropOptions} onready={() => (ready = true)} />
   {/key}
 {:else if request}
   <p class="message" role="status">{tTool("view.status.loading_raw", "label")}</p>

@@ -59,8 +59,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-HEAL-006 (1 vs 8 luồng bit-identical), TC-GOLD-HEAL-001 (PSNR ≥ 24 dB, tỷ lệ patch dùng hơn 20 lần ≤ 5 %).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #651)
 
 ## T-M06-06 — Khớp nhiễu sau remove
 - **Refs:** REQ-M06-08, AC-M06-07

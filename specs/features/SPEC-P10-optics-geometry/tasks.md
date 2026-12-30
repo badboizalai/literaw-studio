@@ -199,7 +199,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** xoay 4 lần về như cũ; `geom_fit_crop` luôn nằm trong ảnh; khung chưa crop có kích thước khung P; undo một bước
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
-  - [ ] verification.md ghi kết quả và phần còn thiếu
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
+  - [x] verification.md ghi kết quả và phần còn thiếu
+- **Trạng thái:** Done (PR #652)

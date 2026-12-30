@@ -810,6 +810,84 @@
         "tooltip_short": "Vẽ một đường để xoay thẳng theo đường đó.",
         "tooltip_long": "Kéo một đường trên ảnh để ảnh xoay cho đường đó nằm ngang. Khi nào dùng: Đường chân trời, mép bàn, mặt nước. Giá trị thường dùng: Vẽ dọc theo đường cần thẳng. Lưu ý: Đường ngắn dễ lệch độ.",
         "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "tool": {
+        "label": "Cắt ảnh",
+        "tooltip_short": "Kéo khung và 8 tay nắm trên ảnh để cắt. Phím: Shift+C",
+        "tooltip_long": "Hiện toàn bộ ảnh với khung cắt để kéo và đổi cỡ; phần ngoài khung bị làm tối. Khi nào dùng: Muốn bỏ phần thừa hoặc đổi bố cục. Giá trị thường dùng: Chọn tỉ lệ trước rồi kéo góc khung. Lưu ý: Cắt không làm mất ảnh gốc; bấm Esc để thoát công cụ.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "grid_overlay": {
+        "label": "Lưới 1/3",
+        "tooltip_short": "Hiện lưới chia ba trên khung cắt.",
+        "tooltip_long": "Vẽ hai đường ngang và hai đường dọc chia khung cắt thành chín ô. Khi nào dùng: Đặt mắt hoặc đường chân trời theo quy tắc 1/3. Giá trị thường dùng: Bật. Lưu ý: Lưới chỉ để ngắm, không có trong ảnh xuất ra.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "x": {
+        "label": "Lề trái",
+        "tooltip_short": "Vị trí cạnh trái của khung cắt.",
+        "tooltip_long": "Khoảng cách từ mép trái ảnh tới khung cắt, tính theo phần trăm chiều rộng ảnh. Khi nào dùng: Cần đặt khung bằng bàn phím hoặc theo số chính xác. Giá trị thường dùng: 0% đến 50%. Lưu ý: Khung dừng lại khi chạm mép ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "y": {
+        "label": "Lề trên",
+        "tooltip_short": "Vị trí cạnh trên của khung cắt.",
+        "tooltip_long": "Khoảng cách từ mép trên ảnh tới khung cắt, tính theo phần trăm chiều cao ảnh. Khi nào dùng: Cần đặt khung bằng bàn phím hoặc theo số chính xác. Giá trị thường dùng: 0% đến 50%. Lưu ý: Khung dừng lại khi chạm mép ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "w": {
+        "label": "Chiều rộng khung",
+        "tooltip_short": "Chiều rộng khung cắt theo phần trăm ảnh.",
+        "tooltip_long": "Chiều rộng của khung cắt, tính theo phần trăm chiều rộng ảnh. Khi nào dùng: Cần đổi cỡ khung bằng bàn phím hoặc theo số chính xác. Giá trị thường dùng: 50% đến 100%. Lưu ý: Khi tỉ lệ bị khóa, chiều cao đổi theo.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "h": {
+        "label": "Chiều cao khung",
+        "tooltip_short": "Chiều cao khung cắt theo phần trăm ảnh.",
+        "tooltip_long": "Chiều cao của khung cắt, tính theo phần trăm chiều cao ảnh. Khi nào dùng: Cần đổi cỡ khung bằng bàn phím hoặc theo số chính xác. Giá trị thường dùng: 50% đến 100%. Lưu ý: Khi tỉ lệ bị khóa, chiều rộng đổi theo.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "aspect_free": {
+        "label": "Tự do",
+        "tooltip_short": "Không khóa tỉ lệ khung.",
+        "tooltip_long": "Mỗi cạnh của khung cắt đổi độc lập. Khi nào dùng: Không cần tỉ lệ cố định. Giá trị thường dùng: Ảnh đăng web hoặc cắt chi tiết. Lưu ý: Tỉ lệ lạ có thể không vừa khung in.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "aspect_original": {
+        "label": "Gốc",
+        "tooltip_short": "Giữ tỉ lệ của ảnh gốc.",
+        "tooltip_long": "Khóa khung cắt theo tỉ lệ của ảnh khi chụp. Khi nào dùng: Muốn cắt gần hơn mà giữ nguyên dáng khung. Giá trị thường dùng: 3:2 hoặc 4:3 tùy máy ảnh. Lưu ý: Xoay ảnh 90° thì tỉ lệ xoay theo.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "aspect_custom": {
+        "label": "Tùy chỉnh",
+        "tooltip_short": "Tỉ lệ riêng của khung hiện tại.",
+        "tooltip_long": "Khung đang dùng một tỉ lệ không có trong danh sách. Khi nào dùng: Ảnh có sẵn khung cắt từ preset hoặc tệp chỉnh sửa khác. Giá trị thường dùng: Giữ nguyên nếu bố cục đã ổn. Lưu ý: Kéo tay nắm sẽ không khóa tỉ lệ.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "rotate_left": {
+        "label": "Xoay trái 90°",
+        "tooltip_short": "Xoay ảnh 90° ngược chiều kim đồng hồ.",
+        "tooltip_long": "Xoay cả ảnh sang trái; khung cắt đi theo nội dung. Khi nào dùng: Ảnh chụp dọc bị nằm ngang. Giá trị thường dùng: Một lần bấm. Lưu ý: Muốn xoay vài độ, dùng Xoay thẳng.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "rotate_right": {
+        "label": "Xoay phải 90°",
+        "tooltip_short": "Xoay ảnh 90° theo chiều kim đồng hồ.",
+        "tooltip_long": "Xoay cả ảnh sang phải; khung cắt đi theo nội dung. Khi nào dùng: Ảnh chụp dọc bị nằm ngang. Giá trị thường dùng: Một lần bấm. Lưu ý: Muốn xoay vài độ, dùng Xoay thẳng.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "flip_h": {
+        "label": "Lật ngang",
+        "tooltip_short": "Đổi trái thành phải như soi gương.",
+        "tooltip_long": "Lật ảnh theo chiều ngang; khung cắt đi theo nội dung. Khi nào dùng: Muốn đổi hướng nhìn của người trong ảnh. Giá trị thường dùng: Một lần bấm. Lưu ý: Chữ trong ảnh sẽ bị ngược.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "flip_v": {
+        "label": "Lật dọc",
+        "tooltip_short": "Đổi trên thành dưới.",
+        "tooltip_long": "Lật ảnh theo chiều dọc; khung cắt đi theo nội dung. Khi nào dùng: Ảnh phản chiếu hoặc ảnh sáng tạo. Giá trị thường dùng: Một lần bấm. Lưu ý: Người trong ảnh sẽ bị lộn ngược.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
       }
     },
     "mask": {

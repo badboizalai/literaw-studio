@@ -43,9 +43,9 @@ flowchart LR
 - **Routing:** model=opus · effort=high · agent=spec-writer (Sonnet hiện thực mã spike)
 - **Test trước:** Kiểm thử tái lập trên 30 mặt canonical + lưới ô vuông (đo năng lượng uốn, min/max det J, sai số khả nghịch, thời gian p95)
 - **DoD:**
-  - [ ] Báo cáo trong verification.md §3
+  - [x] Báo cáo trong verification.md §3
   - [ ] Cấu hình được Imaging Lead xác nhận (mở CHG nếu đổi khỏi 65² / Similarity / ε)
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #650) — báo cáo xong; cấu hình khóa không đạt, chờ Imaging Lead duyệt CHG-0093
 
 ## T-R05-03 — Hệ mặt, landmark phái sinh, mô hình 9 slider, MLS ngược + falloff (CPU)
 - **Refs:** REQ-R05-02, REQ-R05-03, REQ-R05-04, REQ-R05-05, warp-math.md §1–2, liquify-models.md §2–3
