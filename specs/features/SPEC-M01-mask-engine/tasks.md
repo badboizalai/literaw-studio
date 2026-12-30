@@ -152,7 +152,7 @@ flowchart LR
 - **Test trước:** TC-E2E-MASK-002 (luồng bàn phím), Vitest component cho handle/overlay
 - **DoD:**
   - [ ] Code + test xanh (`pnpm test`) · [ ] i18n vi+en, tooltip · [ ] a11y (focus, aria) · [ ] RTM + verification
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #604)
 
 ## T-M01-13 — Dữ liệu overlay α R8 + chế độ (red/bw/color_on_bw) + `literaw://mask/…`
 - **Refs:** REQ-M01-21, AC-M01-16
