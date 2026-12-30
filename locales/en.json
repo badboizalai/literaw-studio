@@ -2530,7 +2530,94 @@
       },
       "telemetry": "Send anonymous usage data",
       "crash_report": "Send crash reports",
-      "cache": "Cache",
+      "cache": {
+        "thumbs_limit": {
+          "label": "Thumbnail cache limit (GB)",
+          "tooltip_short": "Set a limit from 1 to 50 GB.",
+          "tooltip_long": "The thumbnail cache limit is 1–50 GB and defaults to 2 GB. Lower it to reclaim disk space.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "ai_limit": {
+          "label": "AI cache limit (GB)",
+          "tooltip_short": "Set a limit from 0.5 to 20 GB.",
+          "tooltip_long": "The AI result cache limit is 0.5–20 GB and defaults to 2 GB. This limit applies to computed results.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "clear": {
+          "label": "Clear cache",
+          "tooltip_short": "Clear the selected cache.",
+          "tooltip_long": "Free up disk space. The app rebuilds the cache as needed.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "clear_all": {
+          "label": "Clear all caches",
+          "tooltip_short": "Clear thumbnails, AI results, and temporary files.",
+          "tooltip_long": "Free space from all three caches. Your originals and edits are kept safe.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "thumbs": "Thumbnails",
+        "ai": "AI results",
+        "temp": "Temporary files",
+        "usage": "Using {size}",
+        "limit": "Limit {size}",
+        "items": "{count, plural, one {# item} other {# items}}",
+        "freed": "Freed {size}.",
+        "estimate": "Initial figures may be estimates.",
+        "clear_confirm": "Clear {name}? LiteRAW will rebuild cached data as needed.",
+        "clearing": "Clearing cache…",
+        "thumbs_range": "Enter a thumbnail limit from 1 to 50 GB.",
+        "ai_range": "Enter an AI cache limit from 0.5 to 20 GB."
+      },
+      "paths": {
+        "cache_dir": {
+          "label": "Cache folder",
+          "tooltip_short": "Move data to an empty folder.",
+          "tooltip_long": "Enter the full destination path. LiteRAW verifies the copy before switching to the new location.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "models_dir": {
+          "label": "Model folder",
+          "tooltip_short": "Move data to an empty folder.",
+          "tooltip_long": "Enter the full destination path. LiteRAW verifies the copy before switching to the new location.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "presets_dir": {
+          "label": "Preset folder",
+          "tooltip_short": "Move data to an empty folder.",
+          "tooltip_long": "Enter the full destination path. LiteRAW verifies the copy before switching to the new location.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "logs_dir": {
+          "label": "Log folder",
+          "tooltip_short": "Location of log files.",
+          "tooltip_long": "Find logs for troubleshooting. The path is read-only in this release.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "default_location": "Default app location",
+        "move_action": "Move {folder}",
+        "move_confirm_title": "Move folder",
+        "move_confirm_body": "Move data to {dest}? LiteRAW verifies the copy before deleting the old data.",
+        "moving": "Moving data…",
+        "moved": "Data moved.",
+        "cancel_move": {
+          "label": "Cancel move",
+          "tooltip_short": "Stop moving data.",
+          "tooltip_long": "Cancel while copying to keep data in its original location.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        }
+      },
+      "sidecar": {
+        "kind": ".literaw.json",
+        "kind_label": "Sidecar format",
+        "explain": "LiteRAW saves edits in a .literaw.json file alongside the original image. The file format is read-only in Settings.",
+        "history_range": "Enter a whole number from 0 to 200."
+      },
+      "history_persist": {
+        "label": "History steps saved to sidecar",
+        "tooltip_short": "Save from 0 to 200 edit steps.",
+        "tooltip_long": "Keep the latest edit steps when reopening an image. The default is 50 steps. Choose 0 to disable saving history to the sidecar.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+      },
       "ai": {
         "provider": {
           "label": "AI device",

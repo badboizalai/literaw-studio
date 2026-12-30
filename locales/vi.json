@@ -2530,7 +2530,94 @@
       },
       "telemetry": "Gửi dữ liệu ẩn danh để cải thiện",
       "crash_report": "Gửi báo cáo lỗi",
-      "cache": "Bộ nhớ đệm",
+      "cache": {
+        "thumbs_limit": {
+          "label": "Giới hạn cache thumbnail (GB)",
+          "tooltip_short": "Đặt giới hạn từ 1 đến 50 GB.",
+          "tooltip_long": "Cache ảnh thu nhỏ dùng tối đa 1–50 GB, mặc định 2 GB. Giảm giới hạn khi cần thêm chỗ trống trên ổ đĩa.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "ai_limit": {
+          "label": "Giới hạn cache AI (GB)",
+          "tooltip_short": "Đặt giới hạn từ 0,5 đến 20 GB.",
+          "tooltip_long": "Cache kết quả AI dùng tối đa 0,5–20 GB, mặc định 2 GB. Giới hạn này chỉ áp dụng cho kết quả tính toán.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "clear": {
+          "label": "Xóa cache",
+          "tooltip_short": "Xóa loại cache đã chọn.",
+          "tooltip_long": "Giải phóng dung lượng. Ứng dụng tạo lại cache khi cần.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "clear_all": {
+          "label": "Xóa tất cả cache",
+          "tooltip_short": "Xóa ảnh thu nhỏ, kết quả AI và tệp tạm.",
+          "tooltip_long": "Dọn cả ba loại cache để lấy lại dung lượng. Ảnh gốc và dữ liệu chỉnh sửa được giữ an toàn.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "thumbs": "Ảnh thu nhỏ",
+        "ai": "Kết quả AI",
+        "temp": "Tệp tạm",
+        "usage": "Đang dùng {size}",
+        "limit": "Giới hạn {size}",
+        "items": "{count, plural, other {# mục}}",
+        "freed": "Đã giải phóng {size}.",
+        "estimate": "Số liệu ban đầu có thể là ước tính.",
+        "clear_confirm": "Xóa {name}? LiteRAW sẽ tạo lại dữ liệu đệm khi cần.",
+        "clearing": "Đang xóa cache…",
+        "thumbs_range": "Nhập giới hạn ảnh thu nhỏ từ 1 đến 50 GB.",
+        "ai_range": "Nhập giới hạn cache AI từ 0,5 đến 20 GB."
+      },
+      "paths": {
+        "cache_dir": {
+          "label": "Thư mục cache",
+          "tooltip_short": "Chuyển dữ liệu tới một thư mục trống.",
+          "tooltip_long": "Nhập đường dẫn đầy đủ tới thư mục đích. LiteRAW kiểm tra bản sao trước khi chuyển sang vị trí mới.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "models_dir": {
+          "label": "Thư mục model",
+          "tooltip_short": "Chuyển dữ liệu tới một thư mục trống.",
+          "tooltip_long": "Nhập đường dẫn đầy đủ tới thư mục đích. LiteRAW kiểm tra bản sao trước khi chuyển sang vị trí mới.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "presets_dir": {
+          "label": "Thư mục preset",
+          "tooltip_short": "Chuyển dữ liệu tới một thư mục trống.",
+          "tooltip_long": "Nhập đường dẫn đầy đủ tới thư mục đích. LiteRAW kiểm tra bản sao trước khi chuyển sang vị trí mới.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "logs_dir": {
+          "label": "Thư mục log",
+          "tooltip_short": "Vị trí tệp nhật ký.",
+          "tooltip_long": "Xem đường dẫn nhật ký khi cần chẩn đoán sự cố. Đường dẫn chỉ đọc trong bản này.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        },
+        "default_location": "Vị trí mặc định của ứng dụng",
+        "move_action": "Chuyển {folder}",
+        "move_confirm_title": "Chuyển thư mục",
+        "move_confirm_body": "Chuyển dữ liệu sang {dest}? LiteRAW xác minh bản sao trước khi xóa dữ liệu cũ.",
+        "moving": "Đang chuyển dữ liệu…",
+        "moved": "Đã chuyển dữ liệu.",
+        "cancel_move": {
+          "label": "Hủy chuyển",
+          "tooltip_short": "Dừng chuyển dữ liệu.",
+          "tooltip_long": "Hủy khi đang sao chép để giữ nguyên dữ liệu ở vị trí cũ.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+        }
+      },
+      "sidecar": {
+        "kind": ".literaw.json",
+        "kind_label": "Kiểu sidecar",
+        "explain": "LiteRAW lưu các chỉnh sửa trong tệp .literaw.json cạnh ảnh gốc. Kiểu tệp này chỉ đọc trong Cài đặt.",
+        "history_range": "Nhập số nguyên từ 0 đến 200."
+      },
+      "history_persist": {
+        "label": "Số bước lịch sử lưu vào sidecar",
+        "tooltip_short": "Lưu từ 0 đến 200 bước chỉnh sửa.",
+        "tooltip_long": "Lưu các bước chỉnh sửa gần nhất để dùng khi mở lại ảnh. Mặc định 50 bước. Chọn 0 để tắt lưu lịch sử vào sidecar.",
+        "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+      },
       "ai": {
         "provider": {
           "label": "Thiết bị AI",
