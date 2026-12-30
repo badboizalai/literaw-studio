@@ -51,12 +51,12 @@ flowchart LR
 - **Files:** `crates/literaw-retouch/src/features/{eye,gamut}.rs`, `crates/literaw-retouch/tests/feature_eye.rs`
 - **Mô tả:** Công thức §3.1–3.4, soft-clip, sàn chroma, bảo vệ catchlight/đồng tử, kẹp 5×5, gamut map và kiểm giới hạn Lab D50 sau trộn; trả `cap_hits`.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-EYE-001 (ΔL* đơn điệu, ≤ +12, L*₉₅ ≤ 92 trên lưới 11 × SYN; opacity trung gian; đầu vào vượt trần không bị làm sáng thêm), TC-UNIT-EYE-002 (sàn C*, catchlight bất biến), TC-UNIT-EYE-003 (mống mắt a,b bất biến, đồng tử bất biến, tương phản ≥ 0,85), TC-UNIT-EYE-005 (overshoot ≤ 0,005), TC-UNIT-FEAT-002 (identity từng tham số)
+- **Test trước:** TC-UNIT-EYE-001 (ΔL* đơn điệu, ≤ +12, L*₉₅ ≤ 92 trên lưới 11 × SYN; opacity trung gian; đầu vào vượt trần không bị làm sáng thêm), TC-UNIT-EYE-002 (sàn C*, catchlight bất biến), TC-UNIT-EYE-003 (mống mắt a,b bất biến, đồng tử bất biến, tương phản ≥ 0,85), TC-UNIT-EYE-005 (overshoot ≤ 0,005, năng lượng Laplacian vùng mi theo CHG-0094), TC-UNIT-FEAT-002 (identity từng tham số)
 - **DoD:**
   - [x] Code + test xanh (proptest ≥ 2000 ca)
   - [x] fmt, clippy -D warnings
   - [x] RTM + verification.md cập nhật
-- **Trạng thái:** Done (PR #637)
+- **Trạng thái:** Done (PR #663)
 
 ## T-R04-04 — Lớp `teeth_whiten` CPU
 - **Refs:** REQ-R04-07, REQ-R04-08, REQ-R04-09, feature-color-math.md §3.5
