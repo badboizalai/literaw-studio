@@ -34,7 +34,7 @@ tracy = ["dep:tracing-tracy"]
 
 [dev-dependencies]
 criterion = "0.8"
-jsonschema = { version = "0.66", default-features = false }
+jsonschema = { version = "0.67", default-features = false }
 literaw-testffi = { path = "../literaw-testffi", version = "0.1.0" }
 proptest = "1"
 tempfile = "3"
