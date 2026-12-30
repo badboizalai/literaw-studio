@@ -2,6 +2,8 @@
 //! REQ-P05-04/-06/-07, AC-P05-04. The grey card is synthetic (virtual camera of `wb_resolve`).
 #![allow(clippy::unwrap_used, clippy::cast_possible_truncation)]
 
+use std::sync::Arc;
+
 use literaw_app::develop::wb_commands::{self as wb_ipc, WbFrame, WbFrames};
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::session::edit_session::EditSession;
@@ -14,6 +16,7 @@ use literaw_core::nodes::color_base::ColorBaseSource;
 use literaw_core::nodes::exposure::BaseEv;
 use literaw_core::nodes::wb::{self, multipliers_from_temp_tint};
 use literaw_core::params::{DevelopParams, ParamStore, SourceKind, Wb, WbMode};
+use literaw_core::pyramid::{LinearImage, PreviewPyramid};
 use serde_json::{Value, json};
 use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context};
 use tauri::webview::InvokeRequest;
@@ -48,10 +51,15 @@ fn frame() -> WbFrame {
         px([0.0; 3], 0.0),
         px([0.02, 0.2, 0.6], 0.0),
     ];
+    let l1 = LinearImage {
+        w: 16,
+        h: 16,
+        data: (0..16 * 16).map(|i| columns[i % 16 / 4]).collect(),
+    };
+    let mut pyramid = PreviewPyramid::new(32, 32);
+    pyramid.build_from(1, &l1).unwrap();
     WbFrame {
-        rgba: (0..16 * 16).map(|i| columns[i % 16 / 4]).collect(),
-        width: 16,
-        height: 16,
+        pyramid: Arc::new(pyramid),
         src_size: (64, 64),
         model: camera(),
         as_shot: Some(multipliers_from_temp_tint(&camera(), 4300.0, -5.0)),

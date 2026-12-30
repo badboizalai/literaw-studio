@@ -25,7 +25,7 @@ jobs:
         with:
           path: .cache/models
           key: spike-f03-models-${{ hashFiles('models/models.lock.json', 'spikes/ai-bench/requirements.txt', 'spikes/ai-bench/scripts/export_onnx.py', 'spikes/ai-bench/scripts/parity.py') }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.models-cache.outputs.cache-hit != 'true'
         with:
           python-version: "3.13"
