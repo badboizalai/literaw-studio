@@ -24,8 +24,9 @@ use literaw_core::graph::cache::{CacheEntry, CachePayload, Quality, Roi};
 use literaw_core::graph::exec_cpu::{NodeExec, NodeInput};
 use literaw_core::graph::registry::NodeId;
 use literaw_core::nodes::color_base::F16_MAX;
+use literaw_core::nodes::presence::dehaze::prepare_dehaze;
 #[cfg(feature = "patent-review-filters")]
-use literaw_core::nodes::presence::dehaze::{patch_radius_px, prepare_dehaze, refine_radius_px};
+use literaw_core::nodes::presence::dehaze::{patch_radius_px, refine_radius_px};
 use literaw_core::nodes::presence::{
     HazeStats, PRESENCE_CONSTS_V1 as K, PresenceNode, PresenceResolved,
 };
@@ -77,19 +78,20 @@ fn scene() -> Vec<[f32; 3]> {
     scene_at(W, H)
 }
 
-fn scene_at(w: u32, h: u32) -> Vec<[f32; 3]> {
+fn scene_at(width: u32, height: u32) -> Vec<[f32; 3]> {
     let work = OklabWork::new().unwrap();
     let skin = work
         .work_from_lch([0.57, 0.08, 58.0_f64.to_radians()])
         .map(|v| v as f32);
     let palette = [skin, [0.6, 0.02, 0.2], [0.1, 0.4, 0.05], [0.05, 0.2, 0.6]];
-    (0..h)
-        .flat_map(|y| (0..w).map(move |x| (x, y)))
+    (0..height)
+        .flat_map(|y| (0..width).map(move |x| (x, y)))
         .map(|(x, y)| {
-            let (u, v) = (f64::from(x) / f64::from(w), f64::from(y) / f64::from(h));
+            let u = f64::from(x) / f64::from(width);
+            let v = f64::from(y) / f64::from(height);
             let color = palette[((x / 60 + y / 80 * 3) % 4) as usize];
             let detail = 0.12 * (TAU * f64::from(x) / 6.0).sin() * (TAU * f64::from(y) / 9.0).cos();
-            let edge = if x > w / 2 { 2.0 } else { -2.0 };
+            let edge = if x > width / 2 { 2.0 } else { -2.0 };
             let ev = (detail + edge + 3.0 * (u - 0.5)) as f32;
             let t = (0.3 + 0.7 * v) as f32;
             color.map(|c| c * ev.exp2() * t + 0.8 * (1.0 - t))
@@ -133,29 +135,13 @@ fn upload((device, queue): &Gpu, w: u32, h: u32, rgb: &[[f32; 3]]) -> wgpu::Text
 }
 
 /// `S`, `A` from the CPU reference, as the caller of N10 supplies them (plan §12).
-#[cfg_attr(
-    not(feature = "patent-review-filters"),
-    allow(unused_variables, clippy::missing_const_for_fn)
-)]
 fn haze_stats(rgb: &[[f32; 3]], w: u32, level: u8) -> HazeStats {
-    #[cfg(feature = "patent-review-filters")]
-    {
-        let (w, h) = (w as usize, rgb.len() / w as usize);
-        let edge = f64::from(long_edge(level));
-        prepare_dehaze(rgb.as_flattened(), w, h, edge, level, &K).stats
-    }
-    #[cfg(not(feature = "patent-review-filters"))]
-    HazeStats {
-        norm_s: 1.0,
-        atmos: [1.0; 3],
-    }
+    let (w, h) = (w as usize, rgb.len() / w as usize);
+    let edge = f64::from(long_edge(level));
+    prepare_dehaze(rgb.as_flattened(), w, h, edge, level, &K).stats
 }
 
 /// The full-image grids that `presence` needs: `[dehaze, clarity]`.
-#[cfg_attr(
-    not(feature = "patent-review-filters"),
-    allow(unused_variables, clippy::missing_const_for_fn)
-)]
 fn grids(
     device: &wgpu::Device,
     enc: &mut wgpu::CommandEncoder,
@@ -164,30 +150,28 @@ fn grids(
     p: &literaw_core::nodes::presence::PresenceParamsGpu,
     level: u8,
 ) -> [Option<CoefGrid>; 2] {
-    #[cfg(feature = "patent-review-filters")]
-    {
-        let edge = f64::from(long_edge(level));
-        let haze = (p.k[2] > 0.0).then(|| {
-            node.encode_haze_grid(
-                device,
-                enc,
-                src,
-                p,
-                patch_radius_px(edge, &K) as u32,
-                refine_radius_px(edge, &K),
-                K.haze_eps,
-            )
+    let edge = f64::from(long_edge(level));
+    let haze = (p.k[2] > 0.0).then(|| {
+        #[cfg(feature = "patent-review-filters")]
+        let result = node.encode_haze_grid(
+            device,
+            enc,
+            src,
+            p,
+            patch_radius_px(edge, &K) as u32,
+            refine_radius_px(edge, &K),
+            K.haze_eps,
+        );
+        #[cfg(not(feature = "patent-review-filters"))]
+        let result = node.encode_veil_grid(device, enc, src, p, edge, level);
+        result.unwrap()
+    });
+    let clarity = (p.k[1] != 0.0).then(|| {
+        let radius = f64::from(K.clar_r_rel) * edge;
+        node.encode_clarity_grid(device, enc, src, p, haze.as_ref(), radius, K.clar_eps)
             .unwrap()
-        });
-        let clarity = (p.k[1] != 0.0).then(|| {
-            let radius = K.clar_r_rel * edge as f32;
-            node.encode_clarity_grid(device, enc, src, p, haze.as_ref(), radius, K.clar_eps)
-                .unwrap()
-        });
-        [haze, clarity]
-    }
-    #[cfg(not(feature = "patent-review-filters"))]
-    [None, None]
+    });
+    [haze, clarity]
 }
 
 fn render(
@@ -338,11 +322,11 @@ fn stress_is_finite_and_neutral_is_identity() {
 // REQ-P05-14, TC-INT-PIPE-009: the core of a tile with a 32 px halo equals the full frame.
 #[test]
 fn tile_matches_full_frame() {
+    const TILE: u32 = 512;
     let Some(gpu @ (device, queue)) = &gpu() else {
         return;
     };
     let node = PresenceGpu::new(device);
-    const TILE: u32 = 512;
     let (w, h) = (1089, 577);
     let rgb = scene_at(w, h);
     // The right-hand halo reaches the image boundary, and the veil has partial cells.
@@ -486,8 +470,18 @@ fn rejects_invalid_requests() {
     ));
 }
 
+// TC-UNIT-TONE-005: validate the composed shaders for both grid variants.
 #[test]
 fn shaders_validate_in_naga() {
+    let apply = concat!(
+        include_str!("../shaders/color/common.wgsl"),
+        include_str!("../shaders/color/oklab.wgsl"),
+        include_str!("../shaders/presence/common.wgsl"),
+        include_str!("../shaders/presence/light.wgsl"),
+        include_str!("../shaders/presence/presence_apply.wgsl"),
+    );
+    let default = [apply, include_str!("../shaders/presence/grid_slice.wgsl")].concat();
+    let guided = [apply, include_str!("../shaders/presence/guided_slice.wgsl")].concat();
     for src in [
         include_str!("../shaders/common/min_h.wgsl"),
         include_str!("../shaders/common/min_v.wgsl"),
@@ -501,12 +495,18 @@ fn shaders_validate_in_naga() {
             include_str!("../shaders/presence/haze.wgsl"),
         ),
         concat!(
-            include_str!("../shaders/color/common.wgsl"),
-            include_str!("../shaders/color/oklab.wgsl"),
             include_str!("../shaders/presence/common.wgsl"),
             include_str!("../shaders/presence/light.wgsl"),
-            include_str!("../shaders/presence/presence_apply.wgsl"),
+            include_str!("../shaders/presence/veil_grid.wgsl"),
         ),
+        concat!(
+            include_str!("../shaders/presence/common.wgsl"),
+            include_str!("../shaders/presence/clarity_splat.wgsl"),
+            include_str!("../shaders/tone/bilateral_splat.wgsl"),
+        ),
+        include_str!("../shaders/tone/bilateral_blur.wgsl"),
+        &default,
+        &guided,
     ] {
         let shader = naga::front::wgsl::parse_str(src).unwrap();
         naga::valid::Validator::new(

@@ -1,9 +1,8 @@
 //! TC-PERF-TONE-001: GPU N10 (texture + clarity + dehaze) @L2 (1500×1000) và @L0 (6000×4000).
 //! Gồm cả dựng lưới hệ số lẫn `presence_apply`. Ngân sách SPEC-P05 §5 theo Tier A / B / C; tier chọn
 //! bằng `LITERAW_BENCH_TIER` (mặc định B). Kết quả: `target/bench/presence-gpu.json`.
-//! Cần adapter wgpu hỗ trợ timestamp query. Cờ chỉ dùng được khi bật debug assertion (CHG-0076);
-//! thời gian đo bằng timestamp của thiết bị nên không bị ảnh hưởng:
-//! `cargo --config profile.bench.debug-assertions=true bench -p literaw-gpu --bench presence --features patent-review-filters`
+//! Cần adapter wgpu hỗ trợ timestamp query.
+//! `cargo bench -p literaw-gpu --bench presence`
 
 #![allow(
     clippy::expect_used,
@@ -199,12 +198,13 @@ fn bench_all(c: &mut Criterion) -> (Vec<Row>, Option<wgpu::AdapterInfo>) {
     let mut group = c.benchmark_group("gpu_n10");
     group.sample_size(SAMPLES);
     let mut rows = Vec::new();
-    for ((name, budgets), size) in BUDGETS.iter().zip([L2, L0]) {
+    for (((name, budgets), size), level) in BUDGETS.iter().zip([L2, L0]).zip([2, 0]) {
+        #[cfg(feature = "patent-review-filters")]
+        let _ = level;
         let src = frame_f16(&device, &queue, size);
         let edge = size.0 as f32;
         let p = params(edge);
-        let patch = (K.haze_patch_rel * edge).round() as u32;
-        let (refine, clarity) = (K.haze_refine_r_rel * edge, K.clar_r_rel * edge);
+        let clarity = f64::from(K.clar_r_rel) * f64::from(edge);
         let mut samples = [0.0; SAMPLES];
         let mut count = 0;
         group.bench_function(*name, |b| {
@@ -212,9 +212,20 @@ fn bench_all(c: &mut Criterion) -> (Vec<Row>, Option<wgpu::AdapterInfo>) {
                 let mut total = Duration::ZERO;
                 for _ in 0..iters {
                     let elapsed = timer.measure(&device, &queue, |enc| {
-                        let haze = node
-                            .encode_haze_grid(&device, enc, &src, &p, patch, refine, K.haze_eps)
-                            .expect("haze grid");
+                        #[cfg(feature = "patent-review-filters")]
+                        let haze = node.encode_haze_grid(
+                            &device,
+                            enc,
+                            &src,
+                            &p,
+                            (K.haze_patch_rel * edge).round() as u32,
+                            K.haze_refine_r_rel * edge,
+                            K.haze_eps,
+                        );
+                        #[cfg(not(feature = "patent-review-filters"))]
+                        let haze =
+                            node.encode_veil_grid(&device, enc, &src, &p, f64::from(edge), level);
+                        let haze = haze.expect("haze grid");
                         let haze = Some(&haze);
                         let base = node
                             .encode_clarity_grid(&device, enc, &src, &p, haze, clarity, K.clar_eps)

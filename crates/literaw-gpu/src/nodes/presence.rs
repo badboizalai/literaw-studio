@@ -1,9 +1,7 @@
 //! SPEC-P05 N10 presence: dehaze, clarity, texture (plan §5). The caller computes `S` and `A`
 //! on the CPU, and owns the lifetime of the coefficient grids.
 //!
-//! CHG-0076: only `patent-review-filters` builds can make a grid (guided filter, dark channel
-//! prior). Other builds run texture and negative dehaze; clarity and positive dehaze return
-//! [`PresenceError::MissingGrid`] until T-P05-32.
+//! CHG-0076: default builds use bilateral clarity and luminance-percentile dehaze.
 
 use std::sync::OnceLock;
 
@@ -24,6 +22,33 @@ const HAZE_STEP: usize = 19;
 const CLARITY_STEP: usize = 34;
 const ROI: usize = 36;
 
+#[cfg(not(feature = "patent-review-filters"))]
+const VEIL_SHADER: &str = concat!(
+    include_str!("../../shaders/presence/common.wgsl"),
+    include_str!("../../shaders/presence/light.wgsl"),
+    include_str!("../../shaders/presence/veil_grid.wgsl"),
+);
+
+#[cfg(feature = "patent-review-filters")]
+const GRID_SLICE: &str = include_str!("../../shaders/presence/guided_slice.wgsl");
+#[cfg(not(feature = "patent-review-filters"))]
+const GRID_SLICE: &str = include_str!("../../shaders/presence/grid_slice.wgsl");
+
+#[cfg(not(feature = "patent-review-filters"))]
+struct GridConsts;
+
+#[cfg(not(feature = "patent-review-filters"))]
+impl GridConsts {
+    const RANGE_VERTICES: u32 = 46; // NZ in the N08 splat shader
+    const MIN_CLARITY_STEP: u32 = 2;
+    const HAZE_LEVEL: u8 = 3;
+    const MIN_L3_EDGE: u32 = 16;
+    const MIN_VEIL_CELL: u32 = 4;
+    // Same relative radii as PresenceConsts in literaw-core.
+    const PATCH_REL: f32 = 0.0075;
+    const REFINE_REL: f32 = 0.02;
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum PresenceError {
     #[error("expected a 160-byte PresenceParamsGpu uniform")]
@@ -36,7 +61,7 @@ pub enum PresenceError {
     TileBounds,
 }
 
-/// Smoothed RG32F coefficients and the geometry of their source image level.
+/// A full-level RG32F grid and its source geometry, reusable across tiles.
 pub struct CoefGrid {
     texture: Texture,
     source: wgpu::Extent3d,
@@ -52,8 +77,18 @@ pub struct PresenceGpu {
     ell: [OnceLock<ComputePipeline>; 16],
     gauss_h: ComputePipeline,
     gauss_v: ComputePipeline,
+    empty_clarity: Option<Texture>,
+    #[cfg(not(feature = "patent-review-filters"))]
+    grids: DefaultGrids,
     #[cfg(feature = "patent-review-filters")]
     guided: Guided,
+}
+
+#[cfg(not(feature = "patent-review-filters"))]
+struct DefaultGrids {
+    veil: [ComputePipeline; 3],
+    splat: ComputePipeline,
+    blur: ComputePipeline,
 }
 
 #[cfg(feature = "patent-review-filters")]
@@ -81,21 +116,98 @@ impl PresenceGpu {
         Self {
             module: shader(
                 device,
-                concat!(
-                    include_str!("../../shaders/color/common.wgsl"),
-                    include_str!("../../shaders/color/oklab.wgsl"),
-                    include_str!("../../shaders/presence/common.wgsl"),
-                    include_str!("../../shaders/presence/light.wgsl"),
-                    include_str!("../../shaders/presence/presence_apply.wgsl"),
-                ),
+                &[
+                    concat!(
+                        include_str!("../../shaders/color/common.wgsl"),
+                        include_str!("../../shaders/color/oklab.wgsl"),
+                        include_str!("../../shaders/presence/common.wgsl"),
+                        include_str!("../../shaders/presence/light.wgsl"),
+                        include_str!("../../shaders/presence/presence_apply.wgsl"),
+                    ),
+                    GRID_SLICE,
+                ]
+                .concat(),
             ),
             apply: Default::default(),
             ell: Default::default(),
             gauss_h: compute(include_str!("../../shaders/presence/gauss_h.wgsl")),
             gauss_v: compute(include_str!("../../shaders/presence/gauss_v.wgsl")),
             #[cfg(feature = "patent-review-filters")]
+            empty_clarity: None,
+            #[cfg(not(feature = "patent-review-filters"))]
+            empty_clarity: Some(grid_texture(device, wgpu::Extent3d::default())),
+            #[cfg(feature = "patent-review-filters")]
             guided: Guided::new(device),
+            #[cfg(not(feature = "patent-review-filters"))]
+            grids: DefaultGrids::new(device),
         }
+    }
+
+    /// Build a slider-independent luminance-percentile veil from a full level. The caller supplies
+    /// L3 statistics `S` and `A` in `params` and may reuse the grid at other dehaze settings.
+    ///
+    /// # Errors
+    /// Incorrect uniform size or invalid statistics or long edge.
+    #[cfg(not(feature = "patent-review-filters"))]
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss
+    )]
+    pub fn encode_veil_grid<P: bytemuck::Pod>(
+        &self,
+        device: &wgpu::Device,
+        enc: &mut wgpu::CommandEncoder,
+        src: &Texture,
+        params: &P,
+        long_edge_px: f64,
+        level: u8,
+    ) -> Result<CoefGrid, PresenceError> {
+        let mut words = uniform_words(params)?;
+        if !valid_haze_stats(&words) || !(0.0..=f64::from(u32::MAX)).contains(&long_edge_px) {
+            return Err(PresenceError::Parameters);
+        }
+        let source = src.size();
+        let target_step = 1 << GridConsts::HAZE_LEVEL.saturating_sub(level);
+        let mut step = 1;
+        while step < target_step
+            && source.width.div_ceil(step * 2) >= GridConsts::MIN_L3_EDGE
+            && source.height.div_ceil(step * 2) >= GridConsts::MIN_L3_EDGE
+        {
+            step *= 2;
+        }
+        let l3_edge = long_edge_px / f64::from(step);
+        let cell = ((l3_edge * f64::from(GridConsts::PATCH_REL)).round() as u32)
+            .max(GridConsts::MIN_VEIL_CELL);
+        let sigma = (l3_edge * f64::from(GridConsts::REFINE_REL)) as f32 / (2 * cell) as f32;
+        words[CLARITY_STEP - 2..=CLARITY_STEP]
+            .copy_from_slice(&[step as f32, cell as f32, sigma].map(f32::to_bits));
+        let params = uniform(device, &words);
+        let l3_size = grid_size(source, step);
+        let size = grid_size(l3_size, cell);
+        let [luma, raw, veil] =
+            [l3_size, size, size].map(|size| texture(device, size, TextureFormat::Rg32Float));
+        let [input, luma, raw, output] = [src, &luma, &raw, &veil].map(view);
+        for (pipeline, (size, input, output)) in self.grids.veil.iter().zip([
+            (l3_size, &input, &luma),
+            (size, &luma, &raw),
+            (size, &raw, &output),
+        ]) {
+            filter(
+                device,
+                enc,
+                pipeline,
+                groups(size, 16, 16),
+                &params,
+                input,
+                output,
+            );
+        }
+        Ok(CoefGrid {
+            texture: veil,
+            source,
+            step: cell * step,
+        })
     }
 
     /// Build the slider-independent `t̂` grid (plan §5.1) for a full image level. `S` and `A`
@@ -116,13 +228,10 @@ impl PresenceGpu {
         epsilon: f32,
     ) -> Result<CoefGrid, PresenceError> {
         let mut words = uniform_words(params)?;
-        let atmos_valid = words[HAZE + 4..HAZE + 7]
-            .iter()
-            .all(|&a| positive(f32::from_bits(a)));
-        if !positive(f32::from_bits(words[HAZE])) || !atmos_valid {
+        if !valid_haze_stats(&words) {
             return Err(PresenceError::Parameters);
         }
-        let (step, radius) = box_geometry(refine_px, epsilon)?;
+        let (step, radius) = box_geometry(f64::from(refine_px), epsilon)?;
         words[HAZE_STEP] = (step as f32).to_bits();
         let params = uniform(device, &words);
         let g = &self.guided;
@@ -211,7 +320,6 @@ impl PresenceGpu {
     ///
     /// # Errors
     /// Incorrect uniform size, invalid radius or epsilon, or a missing or mismatched haze grid.
-    #[cfg(feature = "patent-review-filters")]
     #[allow(clippy::too_many_arguments)]
     pub fn encode_clarity_grid<P: bytemuck::Pod>(
         &self,
@@ -220,32 +328,55 @@ impl PresenceGpu {
         src: &Texture,
         params: &P,
         haze: Option<&CoefGrid>,
-        radius_px: f32,
+        radius_px: impl Into<f64>,
         epsilon: f32,
     ) -> Result<CoefGrid, PresenceError> {
-        let stage = Stage::new(device, src, uniform_words(params)?, haze, None, DEHAZE)?;
+        let radius_px = radius_px.into();
+        #[cfg(feature = "patent-review-filters")]
         let (step, radius) = box_geometry(radius_px, epsilon)?;
+        #[cfg(not(feature = "patent-review-filters"))]
+        if !radius_px.is_finite() || radius_px < 0.0 || !positive(epsilon) {
+            return Err(PresenceError::Parameters);
+        }
+        let stage = Stage::new(
+            device,
+            src,
+            uniform_words(params)?,
+            haze,
+            None,
+            DEHAZE,
+            self.empty_clarity.as_ref().unwrap_or(src),
+        )?;
         let source = src.size();
         let ell = view(&texture(device, source, TextureFormat::R32Float));
         self.encode_ell(device, enc, &stage, &ell);
 
-        let g = &self.guided;
-        let size = grid_size(source, step);
-        let grid = texture(device, size, TextureFormat::Rg32Float);
-        let out = view(&grid);
-        let tmp = view(&texture(device, size, TextureFormat::Rg32Float));
-        let square = groups(size, 16, 16);
-        let [step_uniform, radius] = [step, radius].map(|v| uniform(device, &v));
-        let epsilon = uniform(device, &epsilon);
-        filter(device, enc, &g.moments, square, &step_uniform, &ell, &tmp);
-        g.smooth(device, enc, size, &radius, &tmp, &out, &tmp);
-        filter(device, enc, &g.coef, square, &epsilon, &tmp, &out);
-        g.smooth(device, enc, size, &radius, &out, &tmp, &out);
-        Ok(CoefGrid {
-            texture: grid,
-            source,
-            step,
-        })
+        #[cfg(not(feature = "patent-review-filters"))]
+        {
+            Ok(self
+                .grids
+                .encode_clarity(device, enc, source, &ell, radius_px))
+        }
+        #[cfg(feature = "patent-review-filters")]
+        {
+            let g = &self.guided;
+            let size = grid_size(source, step);
+            let grid = texture(device, size, TextureFormat::Rg32Float);
+            let out = view(&grid);
+            let tmp = view(&texture(device, size, TextureFormat::Rg32Float));
+            let square = groups(size, 16, 16);
+            let [step_uniform, radius] = [step, radius].map(|v| uniform(device, &v));
+            let epsilon = uniform(device, &epsilon);
+            filter(device, enc, &g.moments, square, &step_uniform, &ell, &tmp);
+            g.smooth(device, enc, size, &radius, &tmp, &out, &tmp);
+            filter(device, enc, &g.coef, square, &epsilon, &tmp, &out);
+            g.smooth(device, enc, size, &radius, &out, &tmp, &out);
+            Ok(CoefGrid {
+                texture: grid,
+                source,
+                step,
+            })
+        }
     }
 
     /// Apply N10 to a level tile. `roi.xy` in `PresenceParamsGpu` is the origin of `src` at this
@@ -264,7 +395,15 @@ impl PresenceGpu {
         clarity: Option<&CoefGrid>,
     ) -> Result<Texture, PresenceError> {
         let words = uniform_words(params)?;
-        let stage = Stage::new(device, src, words, haze, clarity, usize::MAX)?;
+        let stage = Stage::new(
+            device,
+            src,
+            words,
+            haze,
+            clarity,
+            usize::MAX,
+            self.empty_clarity.as_ref().unwrap_or(src),
+        )?;
         if stage.variant & (DEHAZE | CLARITY | TEXTURE) == 0 {
             return Ok(src.clone());
         }
@@ -326,6 +465,87 @@ impl PresenceGpu {
                 ],
             )
         })
+    }
+}
+
+#[cfg(not(feature = "patent-review-filters"))]
+impl DefaultGrids {
+    fn new(device: &wgpu::Device) -> Self {
+        let veil = shader(device, VEIL_SHADER);
+        let splat = shader(
+            device,
+            concat!(
+                include_str!("../../shaders/presence/common.wgsl"),
+                include_str!("../../shaders/presence/clarity_splat.wgsl"),
+                include_str!("../../shaders/tone/bilateral_splat.wgsl"),
+            ),
+        );
+        let blur = shader(
+            device,
+            include_str!("../../shaders/tone/bilateral_blur.wgsl"),
+        );
+        Self {
+            veil: ["downsample", "percentile", "smooth_veil"]
+                .map(|entry| pipeline(device, &veil, entry, &[])),
+            splat: pipeline(device, &splat, "main", &[]),
+            blur: pipeline(device, &blur, "main", &[]),
+        }
+    }
+
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss
+    )]
+    fn encode_clarity(
+        &self,
+        device: &wgpu::Device,
+        enc: &mut wgpu::CommandEncoder,
+        source: wgpu::Extent3d,
+        ell: &TextureView,
+        radius: f64,
+    ) -> CoefGrid {
+        let step = ((radius / 2.0).ceil() as u32).max(GridConsts::MIN_CLARITY_STEP);
+        let size = wgpu::Extent3d {
+            width: source.width.div_ceil(step) + 1,
+            height: source.height.div_ceil(step) + 1,
+            depth_or_array_layers: GridConsts::RANGE_VERTICES,
+        };
+        let [a, grid] = [(); 2].map(|()| grid_texture(device, size));
+        let [av, gv] = [&a, &grid].map(view);
+        let mut words = [0; 40];
+        words[CLARITY_STEP] = (step as f32).to_bits();
+        let params = uniform(device, &words);
+        filter(
+            device,
+            enc,
+            &self.splat,
+            groups(size, 8, 8),
+            &params,
+            ell,
+            &av,
+        );
+        let cells = [size.width, size.height, size.depth_or_array_layers].map(|n| n.div_ceil(4));
+        for (axis, src, dst) in [
+            ([1_i32, 0, 0, 0], &av, &gv),
+            ([0, 1, 0, 0], &gv, &av),
+            ([0, 0, 1, 0], &av, &gv),
+        ] {
+            filter(
+                device,
+                enc,
+                &self.blur,
+                cells,
+                &uniform(device, &axis),
+                src,
+                dst,
+            );
+        }
+        CoefGrid {
+            texture: grid,
+            source,
+            step,
+        }
     }
 }
 
@@ -406,6 +626,7 @@ impl Stage {
         haze: Option<&CoefGrid>,
         clarity: Option<&CoefGrid>,
         mask: usize,
+        empty_clarity: &Texture,
     ) -> Result<Self, PresenceError> {
         let [k_tex, k_clar, d, skin] = [0, 1, 2, 3].map(|i| f32::from_bits(words[i]));
         let bit = |on, bit| if on { bit } else { 0 };
@@ -418,9 +639,9 @@ impl Stage {
             return Err(PresenceError::Parameters);
         }
         let origin = [words[ROI], words[ROI + 1]];
-        let mut bind = |needed: bool, grid: Option<&CoefGrid>, step: usize| {
+        let mut bind = |needed: bool, grid: Option<&CoefGrid>, step: usize, empty: &Texture| {
             if !needed {
-                return Ok(view(src)); // the binding exists in every variant
+                return Ok(view(empty)); // the binding exists in every variant
             }
             let grid = grid.ok_or(PresenceError::MissingGrid)?;
             if origin[0].saturating_add(src.width()) > grid.source.width
@@ -431,8 +652,8 @@ impl Stage {
             words[step] = (grid.step as f32).to_bits();
             Ok(view(&grid.texture))
         };
-        let haze = bind(variant & DEHAZE != 0 && d > 0.0, haze, HAZE_STEP)?;
-        let clarity = bind(variant & CLARITY != 0, clarity, CLARITY_STEP)?;
+        let haze = bind(variant & DEHAZE != 0 && d > 0.0, haze, HAZE_STEP, src)?;
+        let clarity = bind(variant & CLARITY != 0, clarity, CLARITY_STEP, empty_clarity)?;
         Ok(Self {
             variant,
             params: uniform(device, &words),
@@ -450,6 +671,13 @@ impl Stage {
             (3, tex(&self.clarity)),
         ]
     }
+}
+
+fn valid_haze_stats(words: &[u32; 40]) -> bool {
+    positive(f32::from_bits(words[HAZE]))
+        && words[HAZE + 4..HAZE + 7]
+            .iter()
+            .all(|&a| positive(f32::from_bits(a)))
 }
 
 fn positive(v: f32) -> bool {
@@ -485,16 +713,15 @@ fn gauss_kernel(sigma_bits: [u32; 2]) -> Result<[[u32; 4]; 34], PresenceError> {
 /// Cell size and box radius on the reduced grid (plan §4.2).
 #[cfg(feature = "patent-review-filters")]
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-fn box_geometry(radius_px: f32, epsilon: f32) -> Result<(u32, u32), PresenceError> {
+fn box_geometry(radius_px: f64, epsilon: f32) -> Result<(u32, u32), PresenceError> {
     if !radius_px.is_finite() || radius_px < 0.0 || !positive(epsilon) {
         return Err(PresenceError::Parameters);
     }
-    let (radius, max) = (f64::from(radius_px), f64::from(MAX_RADIUS));
+    let (radius, max) = (radius_px, f64::from(MAX_RADIUS));
     let step = 1u32 << (radius / max).max(1.0).log2().ceil().clamp(0.0, 20.0) as u32;
     Ok((step, (radius / f64::from(step)).round().min(max) as u32))
 }
 
-#[cfg(feature = "patent-review-filters")]
 fn grid_size(source: wgpu::Extent3d, step: u32) -> wgpu::Extent3d {
     wgpu::Extent3d {
         width: source.width.div_ceil(step),
@@ -503,8 +730,8 @@ fn grid_size(source: wgpu::Extent3d, step: u32) -> wgpu::Extent3d {
     }
 }
 
-fn groups(size: wgpu::Extent3d, x: u32, y: u32) -> [u32; 2] {
-    [size.width.div_ceil(x), size.height.div_ceil(y)]
+fn groups(size: wgpu::Extent3d, x: u32, y: u32) -> [u32; 3] {
+    [size.width.div_ceil(x), size.height.div_ceil(y), 1]
 }
 
 fn view(texture: &Texture) -> TextureView {
@@ -524,12 +751,31 @@ fn uniform<T: bytemuck::Pod>(device: &wgpu::Device, value: &T) -> wgpu::Buffer {
 }
 
 fn texture(device: &wgpu::Device, size: wgpu::Extent3d, format: TextureFormat) -> Texture {
+    texture_with_dimension(device, size, format, wgpu::TextureDimension::D2)
+}
+
+#[cfg(not(feature = "patent-review-filters"))]
+fn grid_texture(device: &wgpu::Device, size: wgpu::Extent3d) -> Texture {
+    texture_with_dimension(
+        device,
+        size,
+        TextureFormat::Rg32Float,
+        wgpu::TextureDimension::D3,
+    )
+}
+
+fn texture_with_dimension(
+    device: &wgpu::Device,
+    size: wgpu::Extent3d,
+    format: TextureFormat,
+    dimension: wgpu::TextureDimension,
+) -> Texture {
     device.create_texture(&wgpu::TextureDescriptor {
         label: Some("presence texture"),
         size,
         mip_level_count: 1,
         sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
+        dimension,
         format,
         usage: wgpu::TextureUsages::TEXTURE_BINDING
             | wgpu::TextureUsages::STORAGE_BINDING
@@ -539,7 +785,7 @@ fn texture(device: &wgpu::Device, size: wgpu::Extent3d, format: TextureFormat) -
     })
 }
 
-fn shader(device: &wgpu::Device, source: &'static str) -> wgpu::ShaderModule {
+fn shader(device: &wgpu::Device, source: &str) -> wgpu::ShaderModule {
     device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some("presence"),
         source: wgpu::ShaderSource::Wgsl(source.into()),
@@ -570,7 +816,7 @@ fn filter(
     device: &wgpu::Device,
     enc: &mut wgpu::CommandEncoder,
     pipeline: &ComputePipeline,
-    groups: [u32; 2],
+    groups: [u32; 3],
     params: &wgpu::Buffer,
     src: &TextureView,
     dst: &TextureView,
@@ -587,7 +833,7 @@ fn dispatch(
     device: &wgpu::Device,
     enc: &mut wgpu::CommandEncoder,
     pipeline: &ComputePipeline,
-    groups: [u32; 2],
+    groups: [u32; 3],
     resources: &[(u32, BindingResource<'_>)],
 ) {
     let entries: Vec<_> = resources
@@ -605,5 +851,5 @@ fn dispatch(
     let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
     pass.set_pipeline(pipeline);
     pass.set_bind_group(0, &bind, &[]);
-    pass.dispatch_workgroups(groups[0], groups[1], 1);
+    pass.dispatch_workgroups(groups[0], groups[1], groups[2]);
 }
