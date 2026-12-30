@@ -18,7 +18,7 @@ libc = "0.2"
 literaw-raw-sys = { workspace = true }
 memmap2 = "0.9"
 # XMP nhúng (BOM #16); cùng phiên bản với literaw-core.
-quick-xml = "0.42"
+quick-xml = "0.43"
 # Dev-only A/B backend (REQ-P01-19). LGPL-2.1 and statically linked: never ships.
 rawler = { version = "=0.8.0", optional = true }
 serde = { workspace = true }
