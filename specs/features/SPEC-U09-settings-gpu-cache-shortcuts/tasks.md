@@ -139,7 +139,7 @@ status: Active
 - **Test trước:** `pnpm i18n:check` (anchor, 4 trường)
 - **DoD:**
   - [x] `i18n:check` xanh
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #642)
 
 ## T-U09-13 — E2E + perf + a11y + verification + RTM
 - **Refs:** AC-U09-01…20
