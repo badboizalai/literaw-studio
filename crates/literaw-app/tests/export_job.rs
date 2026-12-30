@@ -1,0 +1,992 @@
+//! SPEC-P12 job integration through F04 events, IPC commands and the file encoders.
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::too_many_lines)]
+
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::time::{Duration, Instant};
+
+use literaw_app::export::job::{DecodedExport, ExportImage, ExportRenderer, ExportRunner, start};
+use literaw_app::export::pipeline::DeferredEncoder;
+use literaw_app::ipc::commands;
+use literaw_app::ipc::error::ErrorCode;
+use literaw_app::ipc::jobs::{JobEvent, JobEventSink, JobKind, JobRegistry};
+use literaw_app::ipc::version::SessionRegistry;
+use literaw_app::library::{LibChanged, LibScanProgress, Library, LibrarySink};
+use literaw_app::session::edit_session::EditSession;
+use literaw_core::graph::Roi;
+use literaw_core::params::{DevelopParams, ParamStore, SourceKind};
+use literaw_io::export::ExportSettings;
+use literaw_io::export::encode::png::PngEncoder;
+use literaw_io::export::encode::{Encoder, RowInfo, RowSink};
+use literaw_io::export::metadata::{EncodedMetadata, SourceMeta};
+use literaw_io::sidecar::{SIDECAR_SCHEMA_VERSION, SourceInfo, sidecar_path};
+use serde_json::{Value, json};
+use tauri::ipc::{CallbackFn, InvokeBody};
+use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
+use tauri::webview::InvokeRequest;
+use tokio_util::sync::CancellationToken;
+
+const WAIT: Duration = Duration::from_secs(5);
+const LOW_RAM: u64 = 2_000_000_000;
+const HIGH_RAM: u64 = 4_000_000_000;
+
+struct Events(Sender<(Instant, JobEvent)>);
+
+impl JobEventSink for Events {
+    fn emit(&self, event: JobEvent) {
+        let _ = self.0.send((Instant::now(), event));
+    }
+}
+
+impl LibrarySink for Events {
+    fn scan_progress(&self, _: LibScanProgress) {}
+    fn changed(&self, _: LibChanged) {}
+}
+
+fn jobs() -> (JobRegistry, Receiver<(Instant, JobEvent)>) {
+    let (tx, rx) = channel();
+    (JobRegistry::with_sink(Arc::new(Events(tx))), rx)
+}
+
+fn images(total: u32) -> Vec<ExportImage> {
+    (0..total)
+        .map(|i| ExportImage::new(i.to_string(), DevelopParams::defaults_for(SourceKind::Raw)))
+        .collect()
+}
+
+fn png_rows(
+    dir: &Path,
+    id: &str,
+    value: u8,
+    height: u32,
+    cancel: &CancellationToken,
+) -> DeferredEncoder<PngEncoder> {
+    let settings: ExportSettings = serde_json::from_value(json!({
+        "format": {"kind": "png", "bits": "8"},
+        "colorSpace": "srgb",
+        "destination": {"kind": "sameAsSource"}
+    }))
+    .unwrap();
+    let enc = PngEncoder::new_temp(
+        dir,
+        &format!("{id}.png"),
+        &settings,
+        &[],
+        &EncodedMetadata::default(),
+    )
+    .unwrap();
+    let mut sink = DeferredEncoder::new(enc, cancel.clone());
+    sink.begin(RowInfo {
+        width: 1,
+        height,
+        channels: 3,
+        bits: 8,
+    })
+    .unwrap();
+    sink.push_band(0, 1, &[value; 3]).unwrap();
+    sink.finish().unwrap();
+    sink
+}
+
+fn pixels(dir: &Path, id: &str) -> [u8; 3] {
+    let file = File::open(dir.join(format!("{id}.png"))).unwrap();
+    let mut reader = png::Decoder::new(std::io::BufReader::new(file))
+        .read_info()
+        .unwrap();
+    let mut rgb = [0; 3];
+    reader.next_frame(&mut rgb).unwrap();
+    rgb
+}
+
+fn first_pixel(dir: &Path, id: &str) -> [u8; 3] {
+    let file = File::open(dir.join(format!("{id}.png"))).unwrap();
+    let mut reader = png::Decoder::new(std::io::BufReader::new(file))
+        .read_info()
+        .unwrap();
+    let mut buf = vec![0; reader.output_buffer_size().unwrap()];
+    let info = reader.next_frame(&mut buf).unwrap();
+    assert!(info.buffer_size() >= 3);
+    [buf[0], buf[1], buf[2]]
+}
+
+fn done(events: &Receiver<(Instant, JobEvent)>) -> serde_json::Value {
+    loop {
+        match events.recv_timeout(WAIT).unwrap().1 {
+            JobEvent::Done(done) => return done.summary,
+            JobEvent::Failed(failed) => panic!("unexpected terminal event {failed:?}"),
+            JobEvent::Cancelled(_) => panic!("unexpected cancellation"),
+            _ => {}
+        }
+    }
+}
+
+// TC-INT-EXP-001
+#[test]
+fn batch_uses_captured_session_and_sidecar_params_after_edits() {
+    let (registry, events) = jobs();
+    let dir = tempfile::tempdir().unwrap();
+    let dest = dir.path().to_owned();
+    let session = EditSession::new(
+        "session",
+        "4",
+        ParamStore::new(
+            DevelopParams::defaults_for(SourceKind::Raw),
+            SourceKind::Raw,
+        ),
+        (
+            Roi {
+                x: 0,
+                y: 0,
+                w: 1,
+                h: 1,
+            },
+            1,
+        ),
+        channel().0,
+        |_| {},
+    );
+    let mut input = images(10);
+    session
+        .set_params(&json!({"vibrance": 12}), None, None)
+        .unwrap();
+    input[4] = ExportImage::from_session(&session);
+    let path = dir.path().join("closed.raw");
+    let source: SourceInfo = serde_json::from_value(json!({
+        "filename": "closed.raw", "size": 1, "fast_hash": "source", "kind": "raw"
+    }))
+    .unwrap();
+    let write_sidecar = |vibrance| {
+        let doc = json!({
+            "schema_version": SIDECAR_SCHEMA_VERSION,
+            "source": source,
+            "params": {"vibrance": vibrance}
+        });
+        fs::write(sidecar_path(&path), doc.to_string()).unwrap();
+    };
+    write_sidecar(12);
+    input[5] = ExportImage::from_sidecar("5".into(), &path, &source).unwrap();
+    let (release, wait) = channel();
+    let started = start(
+        &registry,
+        input,
+        HIGH_RAM,
+        |_, _| Ok(()),
+        move |image, (), cancel| {
+            if image.image_id() == "4" {
+                wait.recv_timeout(WAIT).unwrap();
+            }
+            let value = if image.params().vibrance == 12 {
+                120
+            } else {
+                0
+            };
+            Ok(Some(
+                png_rows(&dest, image.image_id(), value, 1, cancel).pending(),
+            ))
+        },
+    )
+    .unwrap();
+    assert_eq!(started.total, 10);
+    session
+        .set_params(&json!({"vibrance": 24}), None, None)
+        .unwrap();
+    write_sidecar(24);
+    release.send(()).unwrap();
+
+    let mut previous = None;
+    let summary = loop {
+        let (now, event) = events.recv_timeout(WAIT).unwrap();
+        match event {
+            JobEvent::Progress(progress) => {
+                assert_eq!(progress.kind, JobKind::ExportBatch);
+                assert_eq!(progress.job_id, started.job_id);
+                assert_eq!(progress.total, 10);
+                assert!(progress.current.is_some());
+                if let Some(last) = previous {
+                    assert!(now - last >= Duration::from_millis(100));
+                }
+                previous = Some(now);
+            }
+            JobEvent::Done(done) => break done.summary,
+            JobEvent::Failed(failed) => panic!("unexpected terminal event {failed:?}"),
+            _ => {}
+        }
+    };
+    assert!(previous.is_some());
+    assert_eq!(summary["ok"], 10);
+    assert_eq!(pixels(dir.path(), "4"), [120; 3]);
+    assert_eq!(pixels(dir.path(), "5"), [120; 3]);
+}
+
+// TC-INT-EXP-006
+#[test]
+fn decode_and_encoder_errors_keep_other_outputs_and_clean_up_temps() {
+    let (registry, events) = jobs();
+    let dir = tempfile::tempdir().unwrap();
+    let dest = dir.path().to_owned();
+    start(
+        &registry,
+        images(20),
+        HIGH_RAM,
+        |image, _| match image.image_id() {
+            "2" | "5" => Err(ErrorCode::DecodeCorrupt),
+            _ => Ok(()),
+        },
+        move |image, (), cancel| {
+            let height = if image.image_id() == "11" { 2 } else { 1 };
+            Ok(Some(
+                png_rows(&dest, image.image_id(), 65, height, cancel).pending(),
+            ))
+        },
+    )
+    .unwrap();
+    let summary = done(&events);
+    assert_eq!(summary["ok"], 17);
+    assert_eq!(summary["skipped"], json!([]));
+    assert_eq!(
+        summary["failed"],
+        json!([
+            {"imageId": "2", "code": "E_DECODE_CORRUPT"},
+            {"imageId": "5", "code": "E_DECODE_CORRUPT"},
+            {"imageId": "11", "code": "E_UNKNOWN"}
+        ])
+    );
+    assert_eq!(dir.path().read_dir().unwrap().count(), 17);
+    for i in (0..20).filter(|i| ![2, 5, 11].contains(i)) {
+        assert_eq!(pixels(dir.path(), &i.to_string()), [65; 3]);
+    }
+}
+
+// TC-INT-EXP-008
+#[test]
+fn cancel_discards_the_in_flight_file_and_keeps_committed_outputs() {
+    let (registry, events) = jobs();
+    let dir = tempfile::tempdir().unwrap();
+    let dest = dir.path().to_owned();
+    let (entered, active) = channel();
+    let (release, wait) = channel();
+    let response = start(
+        &registry,
+        images(50),
+        LOW_RAM,
+        |_, _| Ok(()),
+        move |image, (), cancel| {
+            let pending = png_rows(&dest, image.image_id(), 79, 1, cancel).pending();
+            if image.image_id() == "6" {
+                entered.send(()).unwrap();
+                wait.recv_timeout(WAIT).unwrap();
+            }
+            Ok(Some(pending))
+        },
+    )
+    .unwrap();
+    active.recv_timeout(WAIT).unwrap();
+    assert!(dir.path().join(".6.png.literaw-tmp").is_file());
+    let before = Instant::now();
+    registry.cancel(&response.job_id).unwrap();
+    release.send(()).unwrap();
+    loop {
+        match events.recv_timeout(Duration::from_secs(2)).unwrap().1 {
+            JobEvent::Cancelled(cancelled) => {
+                assert_eq!(cancelled.job_id, response.job_id);
+                break;
+            }
+            JobEvent::Failed(_) | JobEvent::Done(_) => panic!("expected cancellation"),
+            _ => {}
+        }
+    }
+    assert!(before.elapsed() <= Duration::from_secs(2));
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 6);
+    for i in 0..6 {
+        assert_eq!(pixels(dir.path(), &i.to_string()), [79; 3]);
+    }
+}
+
+struct MockExportApp {
+    _app: tauri::App<tauri::test::MockRuntime>,
+    webview: tauri::WebviewWindow<tauri::test::MockRuntime>,
+    events: Receiver<(Instant, JobEvent)>,
+    jobs: JobRegistry,
+    sessions: SessionRegistry,
+    library: Library,
+}
+
+impl MockExportApp {
+    fn new(tmp: &Path, runner: ExportRunner) -> Self {
+        let (tx, events) = channel();
+        let sink = Arc::new(Events(tx));
+        let library = Library::open(tmp.join("index.db"), sink.clone()).unwrap();
+        let jobs = JobRegistry::with_sink(sink);
+        let sessions = SessionRegistry::default();
+        let app = mock_builder()
+            .manage(sessions.clone())
+            .manage(library.clone())
+            .manage(jobs.clone())
+            .manage(runner)
+            .invoke_handler(tauri::generate_handler![
+                commands::exp_start,
+                commands::exp_cancel
+            ])
+            .build(mock_context(noop_assets()))
+            .unwrap();
+        let webview = tauri::WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
+            .build()
+            .unwrap();
+        Self {
+            _app: app,
+            webview,
+            events,
+            jobs,
+            sessions,
+            library,
+        }
+    }
+
+    fn invoke(&self, cmd: &str, args: Value) -> Result<Value, Value> {
+        let response = get_ipc_response(
+            &self.webview,
+            InvokeRequest {
+                cmd: cmd.into(),
+                callback: CallbackFn(0),
+                error: CallbackFn(1),
+                url: if cfg!(windows) {
+                    "http://tauri.localhost"
+                } else {
+                    "tauri://localhost"
+                }
+                .parse()
+                .unwrap(),
+                body: InvokeBody::Json(args),
+                headers: tauri::http::HeaderMap::new(),
+                invoke_key: INVOKE_KEY.to_owned(),
+            },
+        );
+        match response {
+            Ok(tauri::ipc::InvokeResponseBody::Json(raw)) => {
+                Ok(serde_json::from_str(&raw).unwrap_or(Value::Null))
+            }
+            Ok(tauri::ipc::InvokeResponseBody::Raw(_)) => Ok(Value::Null),
+            Err(body) => Err(body),
+        }
+    }
+
+    fn seed_image(&self, folder: &Path, name: &str) -> (String, PathBuf) {
+        let path = folder.join(name);
+        fs::write(&path, b"fixture-raw").unwrap();
+        let opened = self.library.open_path(&path).unwrap();
+        self.library
+            .run_scan(self.jobs.start(JobKind::Scan), &opened.folder_id, false);
+        while self.events.try_recv().is_ok() {}
+        (opened.image_id.unwrap(), path)
+    }
+}
+
+struct TestRenderer {
+    pause_on: Option<(String, Sender<()>, std::sync::Mutex<Receiver<()>>)>,
+    fail_decode_ids: Vec<String>,
+    fail_render_ids: Vec<String>,
+}
+
+impl TestRenderer {
+    fn plain() -> Arc<Self> {
+        Arc::new(Self {
+            pause_on: None,
+            fail_decode_ids: Vec::new(),
+            fail_render_ids: Vec::new(),
+        })
+    }
+}
+
+impl ExportRenderer for TestRenderer {
+    fn decode(
+        &self,
+        image: &ExportImage,
+        cancel: &CancellationToken,
+    ) -> Result<DecodedExport, ErrorCode> {
+        if cancel.is_cancelled() {
+            return Err(ErrorCode::Cancelled);
+        }
+        if self.fail_decode_ids.iter().any(|id| id == image.image_id()) {
+            return Err(ErrorCode::DecodeCorrupt);
+        }
+        Ok(DecodedExport {
+            src_size: (4, 4),
+            meta: SourceMeta::default(),
+            payload: Box::new(i32::from(image.params().vibrance)),
+        })
+    }
+
+    fn render(
+        &self,
+        image: &ExportImage,
+        decoded: DecodedExport,
+        out_size: (u32, u32),
+        settings: &ExportSettings,
+        sink: &mut dyn RowSink,
+        cancel: &CancellationToken,
+    ) -> Result<(), ErrorCode> {
+        if let Some((target_id, entered, gate)) = &self.pause_on
+            && image.image_id() == target_id
+        {
+            let _ = entered.send(());
+            let _ = gate.lock().unwrap().recv_timeout(WAIT);
+        }
+        if cancel.is_cancelled() {
+            return Err(ErrorCode::Cancelled);
+        }
+        if self.fail_render_ids.iter().any(|id| id == image.image_id()) {
+            return Err(ErrorCode::GpuDeviceLost);
+        }
+        let vibrance = *decoded.payload.downcast::<i32>().unwrap();
+        let val = u8::try_from((vibrance * 5).clamp(0, 255)).unwrap();
+        let (w, h) = out_size;
+        let bits = match settings.format {
+            literaw_io::export::Format::Png {
+                bits: literaw_io::export::Bits::B16,
+            }
+            | literaw_io::export::Format::Tiff {
+                bits: literaw_io::export::Bits::B16,
+                ..
+            } => 16,
+            _ => 8,
+        };
+        sink.begin(RowInfo {
+            width: w,
+            height: h,
+            channels: 3,
+            bits,
+        })
+        .map_err(|_| ErrorCode::Unknown)?;
+        let row = if bits == 16 {
+            let v16 = u16::from(val) * 257;
+            vec![v16.to_le_bytes(); (w as usize) * 3]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<u8>>()
+        } else {
+            vec![val; (w as usize) * 3]
+        };
+        for y in 0..h {
+            if cancel.is_cancelled() {
+                return Err(ErrorCode::Cancelled);
+            }
+            sink.push_band(y, 1, &row).map_err(|_| ErrorCode::Unknown)?;
+        }
+        sink.finish().map_err(|_| ErrorCode::Unknown)?;
+        Ok(())
+    }
+}
+
+// TC-UNIT-EXP-001 (AC-P12-01): exp_start rejects invalid settings/selection without creating a job.
+#[test]
+fn exp_start_rejects_invalid_settings_without_creating_job() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = MockExportApp::new(
+        tmp.path(),
+        ExportRunner::with_renderer(TestRenderer::plain()),
+    );
+    let folder = tmp.path().join("src");
+    fs::create_dir(&folder).unwrap();
+    let (img_id, _) = app.seed_image(&folder, "IMG_0001.ARW");
+
+    let cases: Vec<(Value, &str)> = vec![
+        (
+            json!({
+                "imageIds": [img_id],
+                "settings": {
+                    "format": {"kind": "jpeg", "quality": 0},
+                    "colorSpace": "srgb",
+                    "destination": {"kind": "sameAsSource"}
+                }
+            }),
+            "/format/quality",
+        ),
+        (
+            json!({
+                "imageIds": [img_id],
+                "settings": {
+                    "format": {"kind": "jpeg", "quality": 101},
+                    "colorSpace": "srgb",
+                    "destination": {"kind": "sameAsSource"}
+                }
+            }),
+            "/format/quality",
+        ),
+        (
+            json!({
+                "imageIds": [img_id],
+                "settings": {
+                    "format": {"kind": "jpeg", "quality": 90},
+                    "colorSpace": "srgb",
+                    "destination": {"kind": "sameAsSource"},
+                    "filenameTemplate": "{foo}"
+                }
+            }),
+            "/filenameTemplate",
+        ),
+        (
+            json!({
+                "imageIds": [img_id],
+                "settings": {
+                    "format": {"kind": "avif", "quality": 80, "bits": "8"},
+                    "colorSpace": "srgb",
+                    "destination": {"kind": "sameAsSource"}
+                }
+            }),
+            "/format/kind",
+        ),
+        (
+            json!({
+                "imageIds": [img_id],
+                "settings": {
+                    "format": {"kind": "jpeg", "quality": 90},
+                    "colorSpace": "srgb",
+                    "destination": {"kind": "folder", "path": "relative/path"}
+                }
+            }),
+            "/destination/path",
+        ),
+        (
+            json!({
+                "imageIds": [],
+                "settings": {
+                    "format": {"kind": "jpeg", "quality": 90},
+                    "colorSpace": "srgb",
+                    "destination": {"kind": "sameAsSource"}
+                }
+            }),
+            "/imageIds",
+        ),
+        (
+            json!({
+                "imageIds": [img_id],
+                "sessionIds": ["s1"],
+                "settings": {
+                    "format": {"kind": "jpeg", "quality": 90},
+                    "colorSpace": "srgb",
+                    "destination": {"kind": "sameAsSource"}
+                }
+            }),
+            "/sessionIds",
+        ),
+    ];
+
+    for (payload, expected_path) in cases {
+        let err = app.invoke("exp_start", payload).unwrap_err();
+        assert_eq!(err["code"], "E_INVALID_ARG", "err={err:?}");
+        assert_eq!(err["params"]["path"], expected_path, "err={err:?}");
+    }
+    assert!(app.jobs.list().is_empty());
+    assert!(app.events.try_recv().is_err());
+}
+
+// TC-INT-EXP-001 (IPC): exp_start returns <= 100 ms, snapshots session & sidecar, exports JPEG/PNG/TIFF.
+#[test]
+fn exp_start_ipc_snapshots_session_and_sidecar_and_exports_formats() {
+    let tmp = tempfile::tempdir().unwrap();
+    let src_dir = tmp.path().join("Ảnh khách VIP");
+    let out_dir = tmp.path().join("out");
+    fs::create_dir_all(&src_dir).unwrap();
+    fs::create_dir_all(&out_dir).unwrap();
+
+    let (entered_tx, entered_rx) = channel();
+    let (release_tx, release_rx) = channel();
+    let (id_open_holder, id_closed_holder);
+
+    // Seed with a first app? We can build app with a pause renderer on the second image after seeding,
+    // or use a plain renderer for single-image + a paused renderer for batch.
+    let app_unmounted = MockExportApp::new(tmp.path(), ExportRunner::default());
+    let (id1, path1) = app_unmounted.seed_image(&src_dir, "A.ARW");
+    let (id2, path2) = app_unmounted.seed_image(&src_dir, "B.ARW");
+    id_open_holder = id1.clone();
+    id_closed_holder = id2.clone();
+
+    // Production default (no T-P11-19 renderer mounted yet) must refuse cleanly without creating a job.
+    let unmounted_err = app_unmounted
+        .invoke(
+            "exp_start",
+            json!({
+                "imageIds": [id1],
+                "settings": {
+                    "format": {"kind": "png", "bits": "8"},
+                    "colorSpace": "srgb",
+                    "destination": {"kind": "folder", "path": out_dir}
+                }
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(unmounted_err["code"], "E_INVALID_STATE");
+    assert!(app_unmounted.jobs.list().is_empty());
+
+    let renderer = Arc::new(TestRenderer {
+        pause_on: Some((
+            id_open_holder.clone(),
+            entered_tx,
+            std::sync::Mutex::new(release_rx),
+        )),
+        fail_decode_ids: Vec::new(),
+        fail_render_ids: Vec::new(),
+    });
+    let app = MockExportApp::new(tmp.path(), ExportRunner::with_renderer(renderer));
+    let session = EditSession::new(
+        "s-open",
+        id_open_holder.clone(),
+        ParamStore::new(
+            DevelopParams::defaults_for(SourceKind::Raw),
+            SourceKind::Raw,
+        ),
+        (
+            Roi {
+                x: 0,
+                y: 0,
+                w: 4,
+                h: 4,
+            },
+            1,
+        ),
+        channel().0,
+        |_| {},
+    )
+    .bind_sidecar(path1.clone(), None);
+    session
+        .set_params(&json!({"vibrance": 20}), None, None)
+        .unwrap();
+    app.sessions.open(session);
+
+    let write_sidecar = |path: &Path, vibrance: i32| {
+        let doc = json!({
+            "schema_version": SIDECAR_SCHEMA_VERSION,
+            "source": {
+                "filename": path.file_name().unwrap().to_str().unwrap(),
+                "size": 11,
+                "fast_hash": "fixture",
+                "kind": "raw"
+            },
+            "params": {"vibrance": vibrance}
+        });
+        fs::write(sidecar_path(path), doc.to_string()).unwrap();
+    };
+    write_sidecar(&path2, 30);
+
+    // Plant an orphaned temp file to confirm sweep_temp cleans it (REQ-P12-03).
+    let orphan = out_dir.join(".stale.png.literaw-tmp");
+    fs::write(&orphan, b"orphan").unwrap();
+
+    let t0 = Instant::now();
+    let started = app
+        .invoke(
+            "exp_start",
+            json!({
+                "imageIds": [id_open_holder, id_closed_holder],
+                "settings": {
+                    "format": {"kind": "png", "bits": "8"},
+                    "colorSpace": "srgb",
+                    "embedIcc": true,
+                    "destination": {"kind": "folder", "path": out_dir},
+                    "filenameTemplate": "{original}_{seq:000}"
+                }
+            }),
+        )
+        .unwrap();
+    assert!(
+        t0.elapsed() <= Duration::from_millis(100),
+        "exp_start took {:?}",
+        t0.elapsed()
+    );
+    assert_eq!(started["total"], 2);
+    let job_id = started["jobId"].as_str().unwrap().to_owned();
+
+    // Wait until worker is inside render of image 1, then mutate both session and sidecar.
+    entered_rx.recv_timeout(WAIT).unwrap();
+    app.sessions
+        .get("s-open")
+        .unwrap()
+        .set_params(&json!({"vibrance": 50}), None, None)
+        .unwrap();
+    write_sidecar(&path2, 50);
+    release_tx.send(()).unwrap();
+
+    let mut saw_batch = false;
+    let summary = loop {
+        let (_, event) = app.events.recv_timeout(WAIT).unwrap();
+        // REQ-P12-28: events must never leak filesystem paths or secret folder names.
+        let debug_text = format!("{event:?}");
+        assert!(
+            !debug_text.contains("Ảnh khách VIP"),
+            "path leaked: {debug_text}"
+        );
+        match event {
+            JobEvent::Progress(p) if p.job_id.0 == job_id => {
+                assert_eq!(p.kind, JobKind::ExportBatch);
+                saw_batch = true;
+            }
+            JobEvent::Done(d) if d.job_id.0 == job_id => break d.summary,
+            JobEvent::Failed(f) if f.job_id.0 == job_id => panic!("unexpected failure: {f:?}"),
+            _ => {}
+        }
+    };
+    assert!(saw_batch);
+    assert_eq!(summary["ok"], 2);
+    assert_eq!(summary["skipped"], json!([]));
+    assert_eq!(summary["failed"], json!([]));
+    assert!(!orphan.exists(), "orphan temp file must be swept");
+    assert_eq!(first_pixel(&out_dir, "A_001"), [100; 3]);
+    assert_eq!(first_pixel(&out_dir, "B_002"), [150; 3]);
+
+    // Single-image export via sessionIds uses JobKind::ExportSingle and produces real JPEG with ICC.
+    let single_app = MockExportApp::new(
+        tmp.path(),
+        ExportRunner::with_renderer(TestRenderer::plain()),
+    );
+    let s2 = EditSession::new(
+        "s-single",
+        id_open_holder.clone(),
+        ParamStore::new(
+            DevelopParams::defaults_for(SourceKind::Raw),
+            SourceKind::Raw,
+        ),
+        (
+            Roi {
+                x: 0,
+                y: 0,
+                w: 4,
+                h: 4,
+            },
+            1,
+        ),
+        channel().0,
+        |_| {},
+    )
+    .bind_sidecar(path1, None);
+    single_app.sessions.open(s2);
+    let single = single_app
+        .invoke(
+            "exp_start",
+            json!({
+                "sessionIds": ["s-single"],
+                "settings": {
+                    "format": {"kind": "jpeg", "quality": 92},
+                    "colorSpace": "srgb",
+                    "embedIcc": true,
+                    "destination": {"kind": "folder", "path": out_dir},
+                    "filenameTemplate": "single_{original}"
+                }
+            }),
+        )
+        .unwrap();
+    assert_eq!(single["total"], 1);
+    let single_id = single["jobId"].as_str().unwrap().to_owned();
+    let mut saw_single = false;
+    loop {
+        match single_app.events.recv_timeout(WAIT).unwrap().1 {
+            JobEvent::Progress(p) if p.job_id.0 == single_id => {
+                assert_eq!(p.kind, JobKind::ExportSingle);
+                saw_single = true;
+            }
+            JobEvent::Done(d) if d.job_id.0 == single_id => {
+                assert_eq!(d.summary["ok"], 1);
+                break;
+            }
+            JobEvent::Failed(f) if f.job_id.0 == single_id => panic!("failed: {f:?}"),
+            _ => {}
+        }
+    }
+    assert!(saw_single);
+    let jpg = fs::read(out_dir.join("single_A.jpg")).unwrap();
+    assert_eq!(&jpg[..2], &[0xFF, 0xD8]);
+    assert!(jpg.windows(12).any(|w| w == b"ICC_PROFILE\0"));
+}
+
+// TC-INT-EXP-008 (IPC): exp_cancel stops an in-flight job within <= 2 s and removes temp files.
+#[test]
+fn exp_cancel_ipc_stops_job_and_removes_temp_files() {
+    let tmp = tempfile::tempdir().unwrap();
+    let src_dir = tmp.path().join("src");
+    let out_dir = tmp.path().join("out");
+    fs::create_dir_all(&src_dir).unwrap();
+    fs::create_dir_all(&out_dir).unwrap();
+
+    let (entered_tx, entered_rx) = channel();
+    let (release_tx, release_rx) = channel();
+
+    // Seed images first in index.db, then construct app with pause renderer on image 2.
+    let setup = MockExportApp::new(tmp.path(), ExportRunner::default());
+    let (id1, _) = setup.seed_image(&src_dir, "IMG_1.ARW");
+    let (id2, _) = setup.seed_image(&src_dir, "IMG_2.ARW");
+    let (id3, _) = setup.seed_image(&src_dir, "IMG_3.ARW");
+    drop(setup);
+
+    let renderer = Arc::new(TestRenderer {
+        pause_on: Some((id2.clone(), entered_tx, std::sync::Mutex::new(release_rx))),
+        fail_decode_ids: Vec::new(),
+        fail_render_ids: Vec::new(),
+    });
+    let app = MockExportApp::new(
+        tmp.path(),
+        ExportRunner::with_renderer(renderer).with_ram(LOW_RAM),
+    );
+    let started = app
+        .invoke(
+            "exp_start",
+            json!({
+                "imageIds": [id1, id2, id3],
+                "settings": {
+                    "format": {"kind": "png", "bits": "8"},
+                    "colorSpace": "srgb",
+                    "destination": {"kind": "folder", "path": out_dir}
+                }
+            }),
+        )
+        .unwrap();
+    let job_id = started["jobId"].as_str().unwrap().to_owned();
+    entered_rx.recv_timeout(WAIT).unwrap();
+    assert!(out_dir.join(".IMG_2.png.literaw-tmp").is_file());
+
+    let before = Instant::now();
+    app.invoke("exp_cancel", json!({ "jobId": job_id }))
+        .unwrap();
+    release_tx.send(()).unwrap();
+    loop {
+        match app.events.recv_timeout(Duration::from_secs(2)).unwrap().1 {
+            JobEvent::Cancelled(c) if c.job_id.0 == job_id => break,
+            JobEvent::Done(d) if d.job_id.0 == job_id => panic!("expected cancelled"),
+            JobEvent::Failed(f) if f.job_id.0 == job_id => panic!("expected cancelled: {f:?}"),
+            _ => {}
+        }
+    }
+    assert!(before.elapsed() <= Duration::from_secs(2));
+    assert!(out_dir.join("IMG_1.png").is_file());
+    assert!(!out_dir.join(".IMG_2.png.literaw-tmp").exists());
+    assert!(!out_dir.join("IMG_2.png").exists());
+    assert!(!out_dir.join("IMG_3.png").exists());
+}
+
+// REQ-P12-20: render is strictly sequential; encoder concurrency is capped at 2 (>= 3 GB) or 1 (< 3 GB).
+#[test]
+fn pipeline_respects_sequential_render_and_ram_encoder_cap() {
+    for (ram, max_expected_encoders) in [(HIGH_RAM, 2usize), (LOW_RAM, 1usize)] {
+        let (registry, events) = jobs();
+        let active_renders = Arc::new(AtomicUsize::new(0));
+        let max_renders = Arc::new(AtomicUsize::new(0));
+        let active_encoders = Arc::new(AtomicUsize::new(0));
+        let max_encoders = Arc::new(AtomicUsize::new(0));
+
+        let ar = Arc::clone(&active_renders);
+        let mr = Arc::clone(&max_renders);
+        let ae = Arc::clone(&active_encoders);
+        let me = Arc::clone(&max_encoders);
+
+        start(
+            &registry,
+            images(6),
+            ram,
+            |_, _| Ok(()),
+            move |_, (), _| {
+                let r = ar.fetch_add(1, Ordering::SeqCst) + 1;
+                mr.fetch_max(r, Ordering::SeqCst);
+                let e = ae.fetch_add(1, Ordering::SeqCst) + 1;
+                me.fetch_max(e, Ordering::SeqCst);
+                std::thread::sleep(Duration::from_millis(15));
+                ar.fetch_sub(1, Ordering::SeqCst);
+
+                let ae_fin = Arc::clone(&ae);
+                Ok(Some(literaw_app::export::pipeline::PendingOutput::from_fn(
+                    move || {
+                        std::thread::sleep(Duration::from_millis(25));
+                        ae_fin.fetch_sub(1, Ordering::SeqCst);
+                        Ok(())
+                    },
+                )))
+            },
+        )
+        .unwrap();
+        let summary = done(&events);
+        assert_eq!(summary["ok"], 6);
+        assert_eq!(max_renders.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            max_encoders.load(Ordering::SeqCst),
+            max_expected_encoders,
+            "ram={ram}"
+        );
+    }
+}
+
+// TC-INT-EXP-006 (IPC): per-image decode/render errors + Overwrite::Skip + TIFF 16-bit, zero path leaks.
+#[test]
+fn exp_start_ipc_isolates_failures_handles_skip_and_writes_tiff16() {
+    let tmp = tempfile::tempdir().unwrap();
+    let src_dir = tmp.path().join("Thư mục riêng");
+    let out_dir = tmp.path().join("out");
+    fs::create_dir_all(&src_dir).unwrap();
+    fs::create_dir_all(&out_dir).unwrap();
+
+    let setup = MockExportApp::new(tmp.path(), ExportRunner::default());
+    let (id_ok, _) = setup.seed_image(&src_dir, "GOOD.ARW");
+    let (id_skip, _) = setup.seed_image(&src_dir, "SKIP.ARW");
+    let (id_bad_dec, _) = setup.seed_image(&src_dir, "BAD_DEC.ARW");
+    let (id_bad_ren, _) = setup.seed_image(&src_dir, "BAD_REN.ARW");
+    drop(setup);
+
+    // Pre-create SKIP.tif so Overwrite::Skip skips it.
+    fs::write(out_dir.join("SKIP.tif"), b"existing").unwrap();
+
+    let renderer = Arc::new(TestRenderer {
+        pause_on: None,
+        fail_decode_ids: vec![id_bad_dec.clone()],
+        fail_render_ids: vec![id_bad_ren.clone()],
+    });
+    let app = MockExportApp::new(tmp.path(), ExportRunner::with_renderer(renderer));
+    let started = app
+        .invoke(
+            "exp_start",
+            json!({
+                "imageIds": [id_ok, id_skip, id_bad_dec, id_bad_ren],
+                "settings": {
+                    "format": {"kind": "tiff", "bits": "16", "compression": "lzw"},
+                    "colorSpace": "srgb",
+                    "embedIcc": true,
+                    "overwrite": "skip",
+                    "destination": {"kind": "folder", "path": out_dir}
+                }
+            }),
+        )
+        .unwrap();
+    let job_id = started["jobId"].as_str().unwrap().to_owned();
+    let summary = loop {
+        let (_, event) = app.events.recv_timeout(WAIT).unwrap();
+        let text = format!("{event:?}");
+        assert!(!text.contains("Thư mục riêng"), "path leaked: {text}");
+        assert!(!text.contains("GOOD.ARW"), "filename leaked: {text}");
+        match event {
+            JobEvent::Done(d) if d.job_id.0 == job_id => break d.summary,
+            JobEvent::Failed(f) if f.job_id.0 == job_id => panic!("unexpected fail: {f:?}"),
+            _ => {}
+        }
+    };
+    assert_eq!(summary["ok"], 1);
+    assert_eq!(summary["skipped"], json!([id_skip]));
+    assert_eq!(
+        summary["failed"],
+        json!([
+            {"imageId": id_bad_dec, "code": "E_DECODE_CORRUPT"},
+            {"imageId": id_bad_ren, "code": "E_GPU_DEVICE_LOST"}
+        ])
+    );
+    assert!(out_dir.join("GOOD.tif").is_file());
+    assert_eq!(fs::read(out_dir.join("SKIP.tif")).unwrap(), b"existing");
+    assert_eq!(
+        fs::read_dir(&out_dir)
+            .unwrap()
+            .filter(|e| e
+                .as_ref()
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .ends_with(".literaw-tmp"))
+            .count(),
+        0
+    );
+}

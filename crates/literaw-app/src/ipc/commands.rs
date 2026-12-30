@@ -6,7 +6,9 @@ use super::jobs::{JobId, JobRegistry};
 use super::look;
 use super::version::SessionRegistry;
 use crate::export::estimate::{self, EstimateSamples, ExportEstimate, PreviewName};
+use crate::export::job::{ExportRunner, ExportStarted};
 use crate::export::presets::{self, PresetEntry};
+use crate::library::Library;
 use literaw_core::library::luts::LutLibrary;
 use literaw_core::memory::{AtomicLedger, Category, LedgerSnapshot, MemoryLedger};
 use literaw_io::export::ExportSettings;
@@ -99,6 +101,56 @@ pub async fn job_cancel(
 ) -> Result<(), IpcError> {
     let registry = registry.inner();
     ipc_guard_with_request("job_cancel", &job_id, || async { registry.cancel(&job_id) }).await
+}
+
+/// Starts an export job for `image_ids` or `session_ids` with snapshotted parameters (REQ-P12-02).
+///
+/// # Errors
+/// `E_INVALID_ARG{path, reason}` for bad settings or selection; `E_NOT_FOUND` for unknown ids;
+/// `E_INVALID_STATE` until T-P11-19 mounts the Develop renderer.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri passes State/args by value.
+pub async fn exp_start(
+    sessions: tauri::State<'_, SessionRegistry>,
+    library: tauri::State<'_, Library>,
+    jobs: tauri::State<'_, JobRegistry>,
+    runner: tauri::State<'_, ExportRunner>,
+    image_ids: Option<Vec<String>>,
+    session_ids: Option<Vec<String>>,
+    settings: ExportSettings,
+) -> Result<ExportStarted, IpcError> {
+    let sessions = sessions.inner().clone();
+    let library = library.inner().clone();
+    let jobs = jobs.inner().clone();
+    let runner = runner.inner().clone();
+    super::guard::ipc_guard("exp_start", || async move {
+        blocking(move || {
+            runner.start_export(
+                &sessions,
+                &library,
+                &jobs,
+                image_ids.as_deref(),
+                session_ids.as_deref(),
+                settings,
+            )
+        })
+        .await
+    })
+    .await
+}
+
+/// Cancels a running export job and cleans up its temporary files (REQ-P12-19, REQ-F04-11).
+///
+/// # Errors
+/// `E_NOT_FOUND` if the job is unknown or already finished; `E_INVALID_STATE` if already terminal.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri passes State/args by value.
+pub async fn exp_cancel(
+    registry: tauri::State<'_, JobRegistry>,
+    job_id: JobId,
+) -> Result<(), IpcError> {
+    let registry = registry.inner();
+    ipc_guard_with_request("exp_cancel", &job_id, || async { registry.cancel(&job_id) }).await
 }
 
 /// Built-in and user export presets (REQ-P12-24).

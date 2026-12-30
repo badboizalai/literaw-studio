@@ -1,3 +1,5 @@
-//! Export host logic (SPEC-P12): preset store, size estimate and file name preview.
+//! Export host logic (SPEC-P12).
 pub mod estimate;
+pub mod job;
+pub mod pipeline;
 pub mod presets;
