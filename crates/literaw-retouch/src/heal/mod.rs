@@ -2,6 +2,9 @@
 #![forbid(unsafe_code)]
 
 pub mod clone;
+#[cfg(feature = "patent-review-filters")]
+pub mod inpaint_classic;
+pub mod noise_match;
 pub mod poisson;
 pub mod source_pick;
 pub mod types;
