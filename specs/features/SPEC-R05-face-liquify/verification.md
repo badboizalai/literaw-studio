@@ -13,9 +13,9 @@ date:
 | AC-R05-02 | REQ-R05-02, REQ-R05-03 | TC-UNIT-LIQ-002 | Pass (T-R05-03). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_mls.rs` |
 | AC-R05-03 | REQ-R05-04 | TC-UNIT-LIQ-003, TC-GOLD-LIQ-001 | **Không đạt**: 6/9 slider đạt trần; `face_width`, `jaw_vline`, `chin` và tổ hợp mọi slider không đạt (mục 3.2), test giữ nguyên dung sai và đang `#[ignore]` chờ CHG-0093. TC-GOLD-LIQ-001 chưa chạy | `crates/literaw-retouch/tests/liquify_mls.rs` |
 | AC-R05-04 | REQ-R05-05, REQ-R05-06 | TC-UNIT-LIQ-004, TC-UNIT-LIQ-005 | Một phần: TC-UNIT-LIQ-004 Pass (T-R05-03); TC-UNIT-LIQ-005 chưa chạy | `crates/literaw-retouch/tests/liquify_mls.rs` |
-| AC-R05-05 | REQ-R05-07 | TC-UNIT-LIQ-006, TC-E2E-LIQ-001 | Chưa chạy | |
-| AC-R05-06 | REQ-R05-08 | TC-UNIT-LIQ-007 | Chưa chạy | |
-| AC-R05-07 | REQ-R05-09, REQ-R05-10 | TC-UNIT-LIQ-008, TC-INT-LIQ-002 | Chưa chạy | |
+| AC-R05-05 | REQ-R05-07 | TC-UNIT-LIQ-006, TC-E2E-LIQ-001 | Một phần: TC-UNIT-LIQ-006 Pass tại nút lưới (T-R05-04, mục 3.3); gập giữa các nút chưa được kiểm (CHG-0093); TC-E2E-LIQ-001 chưa chạy. Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
+| AC-R05-06 | REQ-R05-08 | TC-UNIT-LIQ-007 | Pass (T-R05-04). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
+| AC-R05-07 | REQ-R05-09, REQ-R05-10 | TC-UNIT-LIQ-008, TC-INT-LIQ-002 | Một phần: TC-UNIT-LIQ-008 Pass (T-R05-04) với số đo dựng trong test; `LiquifyMetrics` thật và TC-INT-LIQ-002 thuộc T-R05-08 | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-08 | REQ-R05-11 | TC-INT-LIQ-003, TC-E2E-LIQ-002 | Chưa chạy | |
 | AC-R05-09 | REQ-R05-12, REQ-R05-13, REQ-R05-14 | TC-UNIT-LIQ-009, TC-GOLD-LIQ-002 | Chưa chạy | |
 | AC-R05-10 | REQ-R05-15 | TC-INT-LIQ-004 | Chưa chạy | |
@@ -38,14 +38,14 @@ date:
 | Phát hiện đoạn thẳng | ≤ 40 ms/ảnh | | | |
 | VRAM đỉnh R05 @61MP | ≤ 64 MB | | | |
 | Trần tuyệt đối (9 slider) | ± 5 % tương đối | | | |
-| id_drift sau giới hạn | ≤ 0,05 | | | |
+| id_drift sau giới hạn | ≤ 0,05 | ≤ 0,05 trên 1000 tổ hợp ngẫu nhiên, dịch tới 4 lần trần | WSL, SYN-FACE | Đạt trên mặt tổng hợp |
 | Độ cong đường nền (protect_lines) | ≤ 1 px | | | |
 | Bias Monk (% đổi bộ phận, tỉ lệ limited) | ≤ 5 điểm % | | | |
 
 ## 3. Golden/Ảnh
 - Golden mới: `crates/literaw-testkit/tests/fixtures/{syn_face,syn_lines}/` và bộ golden `liquify` (50 mặt, SYN-LINES, G3 level 3) — người duyệt: ___
 - Báo cáo spike T-R05-02 (similarity vs rigid vs TPS, lưới, ε): xem mục 3.1. Cấu hình khóa **không đạt**; [CHG-0093](../../changes/CHG-0093-r05-warp-field/proposal.md) (Draft) chờ Imaging Lead duyệt.
-- Báo cáo đánh giá ngưỡng nhận diện T-R05-04 (`id_drift`): ___
+- Báo cáo đánh giá ngưỡng nhận diện T-R05-04 (`id_drift`): xem mục 3.3. **Chưa kiểm chứng được** tương quan với đánh giá "nhận ra người".
 - Báo cáo bias Monk T-R05-10 (`docs/08-qa/reports/monk-r05.md`): ___
 - Báo cáo BAP T-R05-11 (`docs/08-qa/reports/bap-r05.md`, tự nhiên, nhận ra người, theo nhóm Monk): ___
 
@@ -102,6 +102,33 @@ Slider đơn, hệ số theo contract. "Gập" là số trường hợp có det 
 - Tổ hợp mọi slider +100: `mouth_size` lên 11,92 % (giới hạn 11 %), vì `smile` cũng kéo hai khóe ra ngoài 0,01·m_w mỗi bên. CHG-0093 chưa nêu điểm này.
 - `f` không phải nghịch đảo của trường áp lên ảnh (mục 3.1), nên thay đổi thấy trên ảnh nhỏ hơn các số trên, ví dụ `eye_size` 12,5 %.
 
+### 3.3 Bộ giữ hình học và ngưỡng `id_drift` T-R05-04
+Lệnh: `cargo test --release -p literaw-retouch --test liquify_guard -- --ignored --nocapture`. 50 mặt SYN-FACE như mục 3.2, `f` thuận theo contract, chưa có liquify tay. Mỗi ô là trung vị / lớn nhất.
+
+| Trường hợp | `id_drift` | `disp_max_pct` (% IOD) |
+|---|---:|---:|
+| `eye_size` +100 | 0,0078 / 0,0090 | 0,00 / 0,00 |
+| `eye_distance` +100 | 0,0121 / 0,0124 | 0,00 / 0,01 |
+| `face_width` +100 | 0,0187 / 0,0195 | 11,24 / 11,81 |
+| `jaw_vline` +100 | 0,0191 / 0,0202 | 11,71 / 12,21 |
+| `chin` +100 | 0,0098 / 0,0107 | 8,65 / 9,24 |
+| `nose_width` +100 | 0,0060 / 0,0067 | 3,12 / 3,71 |
+| `nose_length` +100 | 0,0121 / 0,0160 | 5,09 / 5,96 |
+| `mouth_size` +100 | 0,0103 / 0,0121 | 3,79 / 4,60 |
+| `smile` +100 | 0,0052 / 0,0060 | 3,11 / 3,78 |
+| `face_width` −100, `jaw_vline` +100, `chin` −100 | 0,0348 / 0,0362 | 19,97 / 20,95 |
+| Mọi slider +100 | 0,0291 / 0,0312 | 10,60 / 11,02 |
+| Góc ±100 có trung vị `id_drift` lớn nhất trong 512 góc | 0,0446 / 0,0471 | 19,97 / 20,95 |
+
+Không trường hợp nào trong bảng bị giới hạn bởi fold hay identity.
+
+- **Phần chưa làm được:** task yêu cầu tương quan giữa `id_drift` và đánh giá "nhận ra người". Chưa có ảnh người có model release (BLK-002), người đánh giá, hay model embedding đã qua `LicenseGate`. Ngưỡng 0,05 và trần level 0 / 0,015 / 0,025 / 0,035 vì vậy vẫn là giá trị khởi đầu; T-R05-11 (BAP) phải kiểm.
+- **Trần tuyệt đối 0,05 gần như không chạm bằng slider:** góc xấu nhất ở bảng đạt 0,0471. λ_id chủ yếu bảo vệ khi có thêm liquify tay hoặc mặt nghiêng hơn 15° (chưa đo).
+- **Trần level của `id_drift` hiếm khi là trần quyết định với slider viền mặt:** quy tuyến tính, `face_width` ở trần level 3 (`disp_max_pct` 5 %) chỉ có `id_drift` khoảng 0,008.
+- **`eye_distance` lọt trần level 1–3:** nó không đổi `disp_max_pct` (không gồm mắt) hay `eye_pct`, và `id_drift` ở +100 là 0,012, dưới trần level 1. `scale_to_caps` chỉ chặn được khi người gọi đặt trần riêng `part_pct["eye_distance"]`. Cần Trend Curator quyết định ở R06.
+- **det J không đơn điệu theo λ:** có tổ hợp gập ở λ_id dù không gập ở λ lớn hơn. Vì vậy λ_fold được tìm từ λ_id trở xuống, không lấy min của hai lần tìm riêng.
+- **AC-R05-05:** riêng ba slider cực đoan không gập tại nút ở cả 50 mặt. Thêm Pucker mạnh ở cằm (16 dab, bán kính 0,25·W) thì 3/50 mặt cần λ_fold, và trường tổng sau giới hạn đạt det J ∈ [0,25; 4].
+- **Thời gian** (một luồng, WSL đang tải khoảng 8, không phải Tier B): bộ giữ gồm cả giải lưới 1,2 ms/mặt khi không giới hạn, 10,8 ms/mặt khi phải tìm λ_fold. Trường hợp sau vượt ngân sách 3 ms; T-R05-07 cần đo lại trên Tier B.
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key (khớp `locale.schema.json` F05)  - [ ] tooltip (thang mới Q6)  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#liquify-mat` (9 slider v1)  - [ ] bàn phím/tương phản
