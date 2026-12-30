@@ -196,4 +196,4 @@ flowchart LR
 - **Test trước:** — (tổng hợp; kiểm `speclint check` xanh)
 - **DoD:**
   - [ ] verification đầy đủ · [ ] RTM cập nhật · [ ] speclint 0 lỗi
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #640)
