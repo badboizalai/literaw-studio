@@ -2,7 +2,7 @@
 id: CHG-0088
 title: Đánh giá lại phép khử đỏ mạch mảnh trong SPEC-R03
 spec: SPEC-R03
-status: Draft
+status: Approved
 owner: Imaging Lead
 ---
 # CHG-0088 — Giới hạn khử đỏ mạch mảnh
@@ -34,3 +34,11 @@ Mạch ở `W_f = 96` được raster ít nhất 1 px trong fixture, nên phép 
 ## Đề xuất chờ duyệt
 
 Đề nghị Imaging đo một nhánh lấy biên độ riêng cho mạch mảnh, dùng cùng nền, cổng hue, `keep_flush` và P08. Đánh giá nhánh này với ngưỡng 50 % trên SYN-TONE ở nhiều tỉ lệ, rồi đo lại ΔL* và hue trên G3. Đo chênh lệch Monk trên bộ ảnh có đủ mẫu theo giao thức của SPEC-R01. Dùng kết quả để chốt công thức và điều kiện kiểm trong AC-R03-04 trước khi tiếp tục T-R03-06. Đồng thời chốt cách tính ΔL* (tối đa hay trung bình vùng đỏ).
+
+## Quyết định (Tech Lead, 2026-12-30)
+
+1. **Giữ nguyên** AC-R03-04 và khoảng 50–90 % của REQ-R03-12. Không hạ ngưỡng.
+2. REQ-R03-05 (2) thêm một chi tiết hẹp: `(a_v, b_v) = NG_{0,001·W_f}(a, b; s_f)`. Tại mỗi pixel, `(a_d, b_d)` là cặp có `a` lớn hơn giữa mức `0,004·W_f` và mức `0,001·W_f`. Các bước (3)–(5) không đổi. Ước lượng cho mạch rộng `3σ`: Gaussian giữ khoảng 87 % biên độ, nhân 0,85 còn khoảng 74 % khi trọng số lý tưởng. Số đo thật quyết định, không phải ước lượng này.
+3. ΔL* ≤ 0,5 là giá trị **tối đa** trên vùng đỏ, tính bằng L* Lab D50. Sau khi đổi `(a, b)`, nhân RGB tuyến tính với `Y_trước/Y_sau` để giữ nguyên độ chói. Câu "L không đổi" trong REQ-R03-05 (5) được hiểu là L* Lab D50, không phải L Oklab. Pixel có ω = 0 không qua bước này và vẫn bit-identical.
+4. Đo mạch ở `W_f ≥ 512`. Fixture ở `W_f = 96` vẽ mạch rộng ít nhất 1 px nên cho số cao hơn thật.
+5. Nếu số đo vẫn dưới 50 %, ghi rõ là chưa đạt kèm số theo từng nhóm L*, không đổi ngưỡng. G3 và đo chênh lệch theo tông da vẫn chờ BLK-002.
