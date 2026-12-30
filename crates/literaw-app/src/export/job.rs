@@ -16,6 +16,7 @@ use serde::Serialize;
 use specta::Type;
 use tokio_util::sync::CancellationToken;
 
+use super::pause::{ExportPrompts, Gate};
 use super::pipeline::{self, PendingOutput};
 use crate::ipc::{
     error::{ErrorCode, IpcError},
@@ -34,6 +35,8 @@ pub struct ExportImage {
     rating: u8,
     label: Option<String>,
     snapshot_error: Option<ErrorCode>,
+    /// Index in the selection, set by the pipeline.
+    pub(super) position: usize,
 }
 
 impl ExportImage {
@@ -47,6 +50,7 @@ impl ExportImage {
             rating: 0,
             label: None,
             snapshot_error: None,
+            position: 0,
         }
     }
 
@@ -71,6 +75,7 @@ impl ExportImage {
             rating: 0,
             label: None,
             snapshot_error: None,
+            position: 0,
         }
     }
 
@@ -105,6 +110,7 @@ impl ExportImage {
             rating,
             label,
             snapshot_error: None,
+            position: 0,
         })
     }
 
@@ -121,6 +127,7 @@ impl ExportImage {
                 rating: loaded.doc.meta.rating.unwrap_or_default(),
                 label: loaded.doc.meta.color_label.map(color_label_name),
                 snapshot_error: None,
+                position: 0,
             },
             Ok(None) => Self {
                 image_id,
@@ -130,6 +137,7 @@ impl ExportImage {
                 rating: 0,
                 label: None,
                 snapshot_error: None,
+                position: 0,
             },
             Err(err) => {
                 let code = match err {
@@ -144,6 +152,7 @@ impl ExportImage {
                     rating: 0,
                     label: None,
                     snapshot_error: Some(code),
+                    position: 0,
                 }
             }
         }
@@ -245,6 +254,7 @@ pub trait ExportRenderer: Send + Sync + 'static {
 pub struct ExportRunner {
     renderer: Option<Arc<dyn ExportRenderer>>,
     ram_override: Option<u64>,
+    prompts: ExportPrompts,
 }
 
 impl ExportRunner {
@@ -252,7 +262,7 @@ impl ExportRunner {
     pub fn with_renderer(renderer: Arc<dyn ExportRenderer>) -> Self {
         Self {
             renderer: Some(renderer),
-            ram_override: None,
+            ..Self::default()
         }
     }
 
@@ -260,6 +270,12 @@ impl ExportRunner {
     pub fn with_ram(mut self, ram_available: u64) -> Self {
         self.ram_override = Some(ram_available);
         self
+    }
+
+    /// Open questions of the jobs started here.
+    #[must_use]
+    pub fn prompts(&self) -> &ExportPrompts {
+        &self.prompts
     }
 
     /// Validates `settings` and the selection, snapshots params from open sessions or P13
@@ -287,7 +303,8 @@ impl ExportRunner {
         let ram_available = self
             .ram_override
             .unwrap_or_else(|| MachineInfo::detect(0, 0, true, GpuTier::C).ram_available);
-        start_with_settings(jobs, images, settings, ram_available, renderer)
+        let prompts = self.prompts.clone();
+        start_with_settings(jobs, images, settings, ram_available, renderer, prompts)
     }
 }
 
@@ -399,6 +416,7 @@ pub struct FailedItem {
 
 /// Starts an export with captured inputs and a low-level decode/render pair.
 /// The render stage returns `Ok(None)` for an image it skips.
+/// Nobody can answer its prompts: a job paused by a write error can only be cancelled.
 ///
 /// # Errors
 /// `E_INVALID_ARG` if the selection is empty or does not fit the total counter,
@@ -408,7 +426,11 @@ pub fn start<D: Send>(
     images: Vec<ExportImage>,
     ram_available: u64,
     decode: impl FnMut(&ExportImage, &CancellationToken) -> Result<D, ErrorCode> + Send + 'static,
-    render: impl FnMut(&ExportImage, D, &CancellationToken) -> Result<Option<PendingOutput>, ErrorCode>
+    mut render: impl FnMut(
+        &ExportImage,
+        D,
+        &CancellationToken,
+    ) -> Result<Option<PendingOutput>, ErrorCode>
     + Send
     + 'static,
 ) -> Result<ExportStarted, IpcError> {
@@ -428,7 +450,17 @@ pub fn start<D: Send>(
     let job_id = job.id().clone();
     thread::Builder::new()
         .name("export-job".into())
-        .spawn(move || pipeline::run(job, images, total, ram_available, decode, render))
+        .spawn(move || {
+            let gate = Gate::new(job, ExportPrompts::default());
+            pipeline::run(
+                gate,
+                images,
+                total,
+                ram_available,
+                decode,
+                |image, data, cancel, _| render(image, data, cancel),
+            );
+        })
         .map_err(|_| IpcError::new(ErrorCode::Unknown))?;
     Ok(ExportStarted { job_id, total })
 }
@@ -444,6 +476,7 @@ pub fn start_with_settings(
     settings: ExportSettings,
     ram_available: u64,
     renderer: Arc<dyn ExportRenderer>,
+    prompts: ExportPrompts,
 ) -> Result<ExportStarted, IpcError> {
     let total = u32::try_from(images.len())
         .ok()
@@ -462,7 +495,8 @@ pub fn start_with_settings(
     thread::Builder::new()
         .name("export-job".into())
         .spawn(move || {
-            pipeline::run_with_settings(job, images, total, settings, ram_available, renderer);
+            let gate = Gate::new(job, prompts);
+            pipeline::run_with_settings(gate, images, total, settings, ram_available, renderer);
         })
         .map_err(|_| IpcError::new(ErrorCode::Unknown))?;
     Ok(ExportStarted { job_id, total })
