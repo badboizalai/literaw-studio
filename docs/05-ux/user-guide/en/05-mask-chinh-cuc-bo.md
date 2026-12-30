@@ -27,6 +27,11 @@ Each mask has **Feather** and **Density**, plus **Add/Subtract** and **Invert** 
 **Note:** tangled hair and crowded photos can produce rough edges; inspect at 100%.
 
 ## Mask recipes {#cong-thuc-mask}
+A mask combines a base component with up to 15 additional components in order from top to bottom:
+- **Add (`a + b − a·b`):** combines two selections; overlapping soft strokes build up smoothly.
+- **Subtract (`a · (1 − b)`):** removes unwanted areas from the mask (for example, subtracting eyes and lips from a skin mask).
+- **Intersect (`a · b`):** keeps only the overlap between two components (for example, Subject ∩ Highlights to edit only the bright side of a person).
+
 > **Brighten a face:** place a radial mask over the face, Feather 80, Exposure +0.3, Shadows +15.
 > **Deepen the sky:** select the sky, Exposure −0.5, Saturation +10, Dehaze +10. Turn on the clipping warning.
 > **Darken the background to make the subject stand out:** select the background, Exposure −0.4, Clarity −5.
@@ -34,8 +39,15 @@ Each mask has **Feather** and **Density**, plus **Add/Subtract** and **Invert** 
 > **Soften highlights:** use a luminance mask (Lights 2–3), Highlights −30.
 
 ## Luminance zone masks {#mask-theo-do-sang}
+- The photo is divided into 4 dark zones (**Darks 1–4**), 4 light zones (**Lights 1–4**), and **Midtones** for one-click selection.
 - Turn on the highlight preview to see which areas are selected.
 - Set **Smoothness** to 20–40 to avoid jagged edges.
+
+## Merge brush strokes {#gop-net}
+Brush strokes are stored as vectors so they stay sharp at any resolution. Painting hundreds of strokes grows the sidecar file:
+- At **1.5 MiB**, the app shows a stroke budget warning; at **2 MiB**, new strokes are paused until you merge.
+- Click **Merge strokes** to flatten existing brush strokes into a compact raster layer (up to 2,048 px on the long edge).
+- Merging is **undoable** in a single History step, and any new strokes painted afterwards remain resolution-independent vectors.
 
 ## Common problems {#loi-thuong-gap}
 - Adjustments spill into nearby areas: refine the selection, reduce Feather, or subtract areas.

@@ -31,6 +31,7 @@ pub mod nodes {
     pub mod output;
     pub mod output_sharpen;
     pub mod presence;
+    pub mod retouch_blemish;
     pub mod retouch_skin;
     pub mod tone;
     pub mod tone_bilateral;

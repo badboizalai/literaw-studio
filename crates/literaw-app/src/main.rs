@@ -171,6 +171,7 @@ fn main() {
     };
     let app = match tauri::Builder::default()
         .plugin(single_instance::plugin())
+        .plugin(literaw_app::gpu_switch::startup_plugin())
         .register_asynchronous_uri_scheme_protocol("literaw", literaw_app::protocol::handle)
         .plugin(
             tauri::plugin::Builder::<_, ()>::new("crash-ledger")
@@ -188,6 +189,7 @@ fn main() {
         )
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingPaths::default())
+        .manage(Arc::<literaw_app::gpu_switch::GpuSwitchState>::default())
         .manage(Arc::<literaw_app::ipc::mask_overlay::MaskOverlays>::default())
         .manage(settings_store)
         .manage(Arc::<literaw_app::ipc::storage::StorageState>::default())

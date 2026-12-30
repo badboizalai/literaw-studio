@@ -1,11 +1,16 @@
 //! GPU IPC commands (SPEC-U09 T-U09-05, `contracts/ipc-settings.md` §1).
 
+use super::ai::AiState;
 use super::error::{ErrorCode, IpcError};
 use super::guard::{IpcResult, ipc_guard};
+use super::jobs::{JobId, JobRegistry};
+use super::version::SessionRegistry;
+use crate::gpu_switch::{GpuSwitchState, SwitchContext, start_switch};
 use literaw_core::memory::MachineInfo;
 use literaw_core::pyramid::level::GpuTier as CoreTier;
 use literaw_core::settings::{GpuBackend, SettingsStore};
 use literaw_gpu::adapters::{self, AdapterEntry, Api, Tier};
+use literaw_io::sidecar::SidecarWriter;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::sync::{Arc, OnceLock};
@@ -44,19 +49,26 @@ fn tier_dto(t: Tier) -> (GpuTier, CoreTier) {
     }
 }
 
+pub(crate) fn core_tier(t: Tier) -> CoreTier {
+    tier_dto(t).1
+}
+
+/// Dedicated VRAM; 0 for WARP and integrated GPUs.
+pub(crate) fn vram_mb(e: &AdapterEntry) -> u32 {
+    if e.id == adapters::WARP_ID {
+        return 0;
+    }
+    let m = MachineInfo::detect(e.vendor_id, e.device_id, e.integrated, core_tier(e.tier));
+    u32::try_from(m.vram_dedicated / MIB).unwrap_or(u32::MAX)
+}
+
 fn to_dto(e: &AdapterEntry) -> GpuAdapter {
-    let (tier, core_tier) = tier_dto(e.tier);
-    let vram_mb = if e.id == adapters::WARP_ID {
-        0
-    } else {
-        let m = MachineInfo::detect(e.vendor_id, e.device_id, e.integrated, core_tier);
-        u32::try_from(m.vram_dedicated / MIB).unwrap_or(u32::MAX)
-    };
+    let (tier, _) = tier_dto(e.tier);
     GpuAdapter {
         id: e.id.clone(),
         name: e.name.clone(),
         vendor: e.vendor.clone(),
-        vram_mb,
+        vram_mb: vram_mb(e),
         integrated: e.integrated,
         backends: e
             .backends
@@ -102,6 +114,40 @@ pub async fn gpu_list_adapters(
         })
         .await
         .map_err(|_| IpcError::new(ErrorCode::Unknown))
+    })
+    .await
+}
+
+/// Moves the pipeline to another adapter or backend without a restart (job `gpu.switch`).
+///
+/// # Errors
+/// As [`start_switch`]; failures of the switch itself arrive as `job://failed`.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value, clippy::too_many_arguments)]
+pub async fn gpu_select(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Arc<GpuSwitchState>>,
+    settings: tauri::State<'_, Arc<SettingsStore>>,
+    sessions: tauri::State<'_, SessionRegistry>,
+    writer: tauri::State<'_, Arc<SidecarWriter>>,
+    ai: tauri::State<'_, Arc<AiState>>,
+    jobs: tauri::State<'_, JobRegistry>,
+    adapter_id: String,
+    backend: GpuBackend,
+) -> IpcResult<JobId> {
+    let ctx = SwitchContext {
+        state: Arc::clone(state.inner()),
+        settings: Arc::clone(settings.inner()),
+        sessions: sessions.inner().clone(),
+        writer: Arc::clone(writer.inner()),
+        ai: Some(Arc::clone(ai.inner())),
+        jobs: jobs.inner().clone(),
+        events: Arc::new(app),
+    };
+    ipc_guard("gpu_select", move || async move {
+        tauri::async_runtime::spawn_blocking(move || start_switch(ctx, adapter_id, backend))
+            .await
+            .map_err(|_| IpcError::new(ErrorCode::Unknown))?
     })
     .await
 }

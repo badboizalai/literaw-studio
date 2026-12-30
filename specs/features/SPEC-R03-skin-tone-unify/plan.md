@@ -41,6 +41,7 @@ version: 0.2
 | Đều màu cả L | Chỉ chroma | L thuộc R01 (khối mặt); tránh "mặt phẳng" (Q4) |
 | Guided filter | Không — normalized Gaussian | DEC-040 / RISK-018 |
 | Khử đỏ triệt để | ≤ 90 % a*-dư + `keep_flush` | Giữ sắc sống, ửng hồng tự nhiên (09_BEAUTY §2.4) |
+| Mạch mảnh trong `skin_redness` | Chi tiết lấy cặp đỏ hơn giữa NG 0,004·W_f và 0,001·W_f; giữ độ chói bằng `Y_trước/Y_sau` | Mức 0,004·W_f chỉ giữ khoảng 29 % biên độ mạch rộng 0,003·W_f; đổi `a, b` ở L Oklab cố định vẫn làm đổi L* (CHG-0088) |
 | Phạm vi preset | Mặc định `all_skin` trên ảnh một mặt có mask đáng tin cậy | Giữ chênh màu mặt–cổ trong trần (DEC-076) |
 | Nhãn tông da | Giữ key/id; nhãn trung tính vi/en theo spec §6.2 | DEC-076 và DEC-007 (Q3) |
 | Tông mật ong | V1 sau gate Monk/BAP, giữ `keep` mặc định | Concept Q-11 (Q5) |
