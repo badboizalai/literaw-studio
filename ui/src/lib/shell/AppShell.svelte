@@ -379,8 +379,7 @@
       ? t("common.batch.autosync_targets", { count: autosync.state.targets }) : ""}</span>
   </footer>
 </div>
-<ToastHost />
-<DialogHost />
+{#if !settingsOpen}<ToastHost />{/if}
 {#if obMode === "banner" && ObBanner}
   <ObBanner onopen={() => void onboarding?.openWizard()} ondismiss={() => onboarding?.dismissBanner()} />
 {/if}
@@ -404,6 +403,7 @@
 {#if tourOpen && GuidedTour}<GuidedTour {select} onclose={() => (tourOpen = false)} />{/if}
 {#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
+<DialogHost />
 {#if exporting && ExportDialog}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
 <style>

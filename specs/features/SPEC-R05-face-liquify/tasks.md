@@ -1,35 +1,33 @@
 ---
 id: TASKS-R05
 spec: SPEC-R05
-status: Draft
+status: Active
 ---
 # Tasks — SPEC-R05 (Liquify theo khuôn mặt)
 
-Routing SDD §7.2: toán warp/MLS/WGSL = Sonnet high (Opus nếu fail 2 lần); spike so sánh thuật toán = Opus high; IPC/sidecar/UI = Sonnet medium; test từ AC, fixture tổng hợp, i18n = Haiku; BAP, duyệt golden, ngưỡng = human. **DoD chung:** test trước (TC-ID trong comment); `cargo fmt`, `clippy -D warnings`; không `unwrap()`; CPU f64/f32 là tham chiếu cho GPU (Constitution 4.2); không log landmark/toạ độ/đường dẫn; không ảnh người chưa release; cập nhật tasks/RTM/verification; không sửa spec Approved. **Chặn bởi:** M03 (`FaceSet`, vùng landmark), P10 (`GeomMap`), M04/M05 (mask `person`), P02 (N15), CHG-002/CHG-006 (sidecar) — làm trước với landmark từ canonical model.
+Routing SDD §7.2: toán warp/MLS/WGSL = Sonnet high (Opus nếu fail 2 lần); spike so sánh thuật toán = Opus high; IPC/sidecar/UI = Sonnet medium; test từ AC, fixture tổng hợp, i18n = Haiku; BAP, duyệt golden, ngưỡng = human. **DoD chung:** test trước (TC-ID trong comment); `cargo fmt`, `clippy -D warnings`; không `unwrap()`; CPU f64/f32 là tham chiếu cho GPU (Constitution 4.2); không log landmark/toạ độ/đường dẫn; không ảnh người chưa release trong repo; cập nhật tasks/RTM/verification; không sửa spec Approved. **Chặn bởi:** M03 (`FaceSet`, `regions.rs`), P10 (`GeomMap::oriented_to_source`), M04/M05 (mask `person` — có fallback), P02/P11 (N15 trong executor chung T-P11-19), P13 (`sidecar/3.json`, `FaceRef`), R01 (IPC retouch nền T-R01-10), R06 (`limit` T-R06-05), U04 (`CanvasToolHost` T-U04-05, canvas T-U04-13). Các task toán lõi bắt đầu ngay với landmark từ `canonical_face_model`.
 
 ```mermaid
 flowchart LR
+  01-->02-->03
   01-->03
-  02-->03
   03-->04
   03-->05
   03-->06
   04-->07
   05-->07
   06-->07
-  07-->08-->09
-  07-->10
-  08-->11
-  09-->11
+  07-->08-->09-->11
+  07-->10-->11
 ```
 
 ## T-R05-01 — Kiểu tham số, schema, trần (contracts → code)
 - **Refs:** REQ-R05-01, REQ-R05-04, REQ-R05-17, contracts/liquify_types.rs, contracts/liquify.schema.json
-- **Depends:** —
-- **Files:** `crates/literaw-retouch/src/liquify/{params,caps}.rs`, `crates/literaw-retouch/tests/liquify_params.rs`, `tools/gen-contracts/`
-- **Mô tả:** `LiquifyFaceParams`, `LiquifyManualParams`, `LiquifyMetrics`, `Caps`, `abs_caps`, `LEVEL_CAPS` (serde + schemars; bytemuck `WarpUniforms`); schema + TS; validate khoảng, `face_ref` bắt buộc, kích thước `data`.
+- **Depends:** T-P02-07, T-R01-01
+- **Files:** `crates/literaw-retouch/src/liquify/{mod,params,caps}.rs`, `crates/literaw-retouch/tests/liquify_params.rs`, `tools/gen-contracts/src/main.rs`, `specs/features/SPEC-R05-face-liquify/contracts/liquify.schema.json` (bản sinh)
+- **Mô tả:** Chuyển `LiquifyFaceParams` (`Default` đặt `protect_lines = true`), `LiquifyManualParams`, `LiquifyMetrics`, `ImageLiquifyMetrics`, `Caps`, `abs_caps`, `LEVEL_CAPS`, `WarpUniforms` (bytemuck 48 B) thành code (serde + schemars); đăng ký `gen-contracts` xuất schema; validate khoảng, `face_ref` (`sidecar/3.json`), kích thước `data` (≤ 1 MiB).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** TC-UNIT-LIQ-001 (round-trip; schema sinh = contract; ngoài khoảng/thiếu face_ref/`data` > 1 MiB bị từ chối; không trường landmark)
+- **Test trước:** TC-UNIT-LIQ-001 (round-trip serde; `Default::default().protect_lines == true`; schema sinh = contract; ngoài khoảng/thiếu `face_ref`/mặt mới `bboxNorm: null`/`data` > 1 MiB bị từ chối; không trường landmark; `size_of::<WarpUniforms>() == 48`)
 - **DoD:**
   - [ ] Code + test xanh
   - [ ] fmt, clippy -D warnings
@@ -39,49 +37,49 @@ flowchart LR
 
 ## T-R05-02 — Spike: MLS similarity vs rigid vs TPS, mật độ lưới, ε
 - **Refs:** REQ-R05-05, REQ-R05-06, plan §6, Q9
-- **Depends:** —
-- **Files:** `spikes/r05-mls/` (trên main, CHG-014), `specs/features/SPEC-R05-face-liquify/verification.md` (chỉ mục báo cáo spike)
-- **Mô tả:** So sánh trên 30 mặt canonical/SYN + 10 ảnh release: năng lượng uốn trường, gợn giữa neo, ảnh lưới, thời gian; đề xuất mode/lưới/ε. Time-box 2 ngày.
+- **Depends:** T-R05-01, T-M03-03
+- **Files:** `spikes/r05-mls/`, `specs/features/SPEC-R05-face-liquify/verification.md` (chỉ mục báo cáo spike)
+- **Mô tả:** So sánh trên 30 mặt canonical/SYN + ảnh có release: năng lượng uốn trường, gợn giữa neo, ảnh lưới không gập, thời gian giải CPU; đánh giá mode (`Similarity`/`Rigid`/TPS), mật độ lưới (33²/65²/129²) và ε; xác nhận cấu hình khởi đầu hoặc đề xuất CHG nếu cần đổi.
 - **Routing:** model=opus · effort=high · agent=spec-writer (Sonnet hiện thực mã spike)
-- **Test trước:** — (spike; kết quả là báo cáo + đề xuất hằng số)
+- **Test trước:** Kiểm thử tái lập trên 30 mặt canonical + lưới ô vuông (đo năng lượng uốn, min/max det J, sai số khả nghịch, thời gian p95)
 - **DoD:**
   - [ ] Báo cáo trong verification.md §3
-  - [ ] Đề xuất hằng số được Imaging Lead duyệt
+  - [ ] Cấu hình được Imaging Lead xác nhận (mở CHG nếu đổi khỏi 65² / Similarity / ε)
 - **Trạng thái:** Todo
 
 ## T-R05-03 — Hệ mặt, landmark phái sinh, mô hình 9 slider, MLS ngược + falloff (CPU)
 - **Refs:** REQ-R05-02, REQ-R05-03, REQ-R05-04, REQ-R05-05, warp-math.md §1–2, liquify-models.md §2–3
-- **Depends:** T-R05-01, T-R05-02
-- **Files:** `crates/literaw-retouch/src/liquify/{frame,models,mls,field}.rs`, `crates/literaw-retouch/tests/liquify_mls.rs`, `crates/literaw-golden/fixtures/syn_face/`
-- **Mô tả:** Hệ mặt + GeomMap⁻¹; quy tắc landmark phái sinh; `d_i(t)` theo bảng; neo tự động + elip; MLS similarity/rigid ngược f64 trên lưới 65²; falloff; MLS thuận cho landmark.
+- **Depends:** T-R05-01, T-R05-02, T-M03-03, T-P10-08
+- **Files:** `crates/literaw-retouch/src/liquify/{frame,models,mls,field}.rs`, `crates/literaw-retouch/tests/liquify_mls.rs`, `crates/literaw-testkit/tests/fixtures/syn_face/`
+- **Mô tả:** Hệ mặt từ `regions.rs` M03 + `GeomMap::oriented_to_source` P10; quy tắc landmark phái sinh đối chiếu `NME34`; `d_i(t)` cho 9 slider; neo tự động + 24 neo elip; MLS similarity/rigid ngược f64 trên lưới 65²; falloff C¹; MLS thuận cho 478 landmark.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-LIQ-002 (hệ mặt roll/GeomMap; tập điểm đúng; tuyến tính), TC-UNIT-LIQ-003 (trần ±5 % trên 50 mặt canonical biến thể), TC-UNIT-LIQ-004 (d = 0 ⇒ u ≡ 0; falloff C¹ tại r = 1)
+- **Test trước:** TC-UNIT-LIQ-002 (hệ mặt roll 0°/25°/−40° + `GeomMap::oriented_to_source`; điểm phái sinh khớp `NME34`; tập điểm đúng; tuyến tính), TC-UNIT-LIQ-003 (trần tuyệt đối ±5 % trên 50 mặt canonical biến thể), TC-UNIT-LIQ-004 (d = 0 ⇒ u ≡ 0; falloff C¹ tại r = 1)
 - **DoD:**
   - [ ] Code + test xanh; bench giải lưới ≤ 3 ms CPU Tier B
   - [ ] fmt, clippy -D warnings
   - [ ] RTM + verification.md cập nhật
 - **Trạng thái:** Todo
 
-## T-R05-04 — Chống gập (Jacobian), Procrustes id_drift, λ, scale_to_caps + spike ngưỡng nhận diện
+## T-R05-04 — Chống gập (Jacobian), Procrustes id_drift, λ, scale_to_caps + kiểm chứng ngưỡng nhận diện
 - **Refs:** REQ-R05-07, REQ-R05-08, REQ-R05-10, warp-math.md §4–5, liquify-models.md §5, Q2
 - **Depends:** T-R05-03
 - **Files:** `crates/literaw-retouch/src/liquify/{fold,identity,caps}.rs`, `crates/literaw-retouch/tests/liquify_guard.rs`
-- **Mô tả:** det J trên lưới; λ_fold, λ_id (nhị phân); `asym_pct`; `scale_to_caps` dạng đóng + kiểm; spike 1 ngày tương quan id_drift ↔ embedding (QA lab) cho đề xuất ngưỡng.
+- **Mô tả:** det J trên lưới; λ_fold, λ_id (nhị phân 10 bước); `asym_pct`; `scale_to_caps` dạng đóng + kiểm nhị phân; chạy đánh giá offline tương quan `id_drift` với đánh giá "nhận ra người" và ghi kết quả kiểm chứng ngưỡng vào `verification.md`.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-LIQ-006 (tổ hợp cực đoan ⇒ det J ∈ [0,25;4], limited ∋ fold), TC-UNIT-LIQ-007 (id_drift ≤ 0,05; bất biến similarity ≤ 1e-4), TC-UNIT-LIQ-008 (scale_to_caps tối đại, tham số trunc về 0)
+- **Test trước:** TC-UNIT-LIQ-006 (tổ hợp cực đoan ⇒ det J ∈ [0,25;4], `limited ∋ fold`), TC-UNIT-LIQ-007 (`id_drift` ≤ 0,05; bất biến similarity ≤ 1e-4), TC-UNIT-LIQ-008 (`scale_to_caps` tối đại với `disp_max_pct` theo IOD, tham số trunc về 0)
 - **DoD:**
   - [ ] Code + test xanh (proptest ≥ 1000 tổ hợp)
   - [ ] fmt, clippy -D warnings
-  - [ ] Báo cáo spike ngưỡng trong verification.md
+  - [ ] Báo cáo đánh giá ngưỡng nhận diện trong verification.md §3
 - **Trạng thái:** Todo
 
 ## T-R05-05 — Đoạn thẳng nền: phát hiện, độ cong, protect_lines
 - **Refs:** REQ-R05-12, REQ-R05-13, REQ-R05-14, warp-math.md §7
-- **Depends:** T-R05-03
-- **Files:** `crates/literaw-retouch/src/liquify/lines.rs`, `crates/literaw-retouch/tests/liquify_lines.rs`, `crates/literaw-golden/fixtures/syn_lines/`
-- **Mô tả:** Canny + Hough xác suất (tự hiện thực hoặc crate license cho phép sau `cargo deny check`; không mã LSD AGPL), loại `person`, gộp cộng tuyến, cache theo ảnh; bend qua MLS thuận; ω và nhân trường.
+- **Depends:** T-R05-03, T-M04-06
+- **Files:** `crates/literaw-retouch/src/liquify/lines.rs`, `crates/literaw-retouch/tests/liquify_lines.rs`, `crates/literaw-testkit/tests/fixtures/syn_lines/`
+- **Mô tả:** Canny + Hough xác suất (clean-room từ bài báo hoặc crate license sạch qua `cargo deny check`; không mã LSD AGPL), loại `MaskClass::Person` (có fallback loại vùng mặt/cổ hình học khi thiếu mask `person`), gộp cộng tuyến, cache theo ảnh; bend qua MLS thuận; ω và nhân trường trước kiểm Jacobian.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-LIQ-009 (SYN-LINES: bend > 2 px khi tắt, ≤ 1 px khi bật; đường trên người bị loại; phát hiện ≤ 40 ms)
+- **Test trước:** TC-UNIT-LIQ-009 (SYN-LINES: bend > 2 px khi tắt, ≤ 1 px khi bật; đường trên người bị loại cả khi có và khi thiếu mask `person`; phát hiện ≤ 40 ms)
 - **DoD:**
   - [ ] Code + test xanh; `cargo deny check` nếu thêm crate
   - [ ] fmt, clippy -D warnings
@@ -92,9 +90,9 @@ flowchart LR
 - **Refs:** REQ-R05-16, REQ-R05-17, REQ-R05-18, warp-math.md §6
 - **Depends:** T-R05-03
 - **Files:** `crates/literaw-retouch/src/liquify/manual.rs`, `crates/literaw-retouch/tests/liquify_manual.rs`
-- **Mô tả:** Push/Pucker/Bloat/Reconstruct trên U_m; kẹp biên độ; kiểm Jacobian cục bộ mỗi dab; codec f16q64+zstd+base64url (≤ 1 MiB, cảnh báo 0,75); kết hợp `b_faces ∘ b_manual`.
+- **Mô tả:** Push/Pucker/Bloat/Reconstruct trên `U_m` (đúng quy ước dấu ngược `b = v + U_m`); kẹp biên độ `0,15·cạnh ngắn`; kiểm Jacobian cục bộ mỗi dab; codec `f16q64+zstd+base64url` (≤ 1 MiB, cảnh báo 0,75 MiB); kết hợp `b_faces ∘ b_manual`.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-LIQ-010 (round-trip ≤ 1/64 px; Reconstruct giảm ≥ 95 %; kẹp; det J)
+- **Test trước:** TC-UNIT-LIQ-010 (round-trip ≤ 1/64 px; dấu Push/Pucker/Bloat đúng; Reconstruct giảm ≥ 95 %; kẹp; det J trong [0,25;4])
 - **DoD:**
   - [ ] Code + test xanh
   - [ ] fmt, clippy -D warnings
@@ -103,9 +101,9 @@ flowchart LR
 
 ## T-R05-07 — WGSL warp (B-spline + Lanczos2 chống ringing) + dab GPU + N15 + tile + parity
 - **Refs:** REQ-R05-06, REQ-R05-18, REQ-R05-19, REQ-R05-20, REQ-R05-21
-- **Depends:** T-R05-04, T-R05-05, T-R05-06
-- **Files:** `crates/literaw-gpu/src/kernels/warp/{warp.wgsl,manual_dab.wgsl,mod.rs}`, `crates/literaw-core/src/nodes/retouch/liquify.rs`, `crates/literaw-gpu/tests/warp_parity.rs`, `crates/literaw-retouch/benches/liquify.rs`
-- **Mô tả:** Prefilter B-spline (CPU), shader lấy mẫu; danh sách mặt theo tile; halo; R05 cuối N15; parity CPU/GPU 3 adapter-class; khả nghịch.
+- **Depends:** T-R05-04, T-R05-05, T-R05-06, T-P11-19
+- **Files:** `crates/literaw-gpu/shaders/retouch/{warp.wgsl,manual_dab.wgsl}`, `crates/literaw-gpu/src/nodes/{retouch_liquify,mod}.rs`, `crates/literaw-core/src/nodes/retouch/liquify.rs`, `crates/literaw-core/src/graph/develop.rs`, `crates/literaw-gpu/tests/warp_parity.rs`, `crates/literaw-retouch/benches/liquify.rs`
+- **Mô tả:** Prefilter B-spline (CPU), shader lấy mẫu Lanczos2 kẹp chống ringing / bilinear; danh sách mặt theo tile (≤ 16/tile); halo `⌈max‖u‖⌉ + 3 px`; gắn R05 cuối N15 trong executor dùng chung; parity CPU/GPU 3 adapter-class; khả nghịch.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-LIQ-005 (24MP vs 61MP ≤ 0,2 điểm %; gradient không nhảy), TC-UNIT-LIQ-011 (trường GPU ≤ 0,02 px; khả nghịch ≤ 0,3 px; bit-identical), TC-PERF-LIQ-001, TC-PERF-LIQ-002
 - **DoD:**
@@ -114,38 +112,38 @@ flowchart LR
   - [ ] RTM + verification.md cập nhật
 - **Trạng thái:** Todo
 
-## T-R05-08 — Số đo + IPC (`ret_layer_upsert`, `ret_get_metrics`, `ret_liquify_brush`), không auto, xác nhận preset/sync, riêng tư
-- **Refs:** REQ-R05-09, REQ-R05-11, REQ-R05-15, REQ-R05-23, REQ-R05-26
-- **Depends:** T-R05-07
-- **Files:** `crates/literaw-retouch/src/liquify/metrics.rs`, `src-tauri/src/commands/retouch.rs`, `src-tauri/src/commands/liquify_brush.rs`, `src-tauri/tests/retouch_liquify_ipc.rs`
-- **Mô tả:** `LiquifyMetrics` đầy đủ; `ret_apply_auto` bỏ qua liquify; cờ `requires_confirmation` cho lớp liquify đến từ preset/sync (L01/U08 gọi); mặt không hợp lệ/unbound; embedding tùy chọn (trait, mock); log chỉ số lượng/thời gian.
+## T-R05-08 — Số đo + IPC (`ret_layer_upsert`, `ret_get_metrics`, `ret_liquify_brush_*`, `ret_liquify_overlay`), không auto, xác nhận sync, riêng tư
+- **Refs:** REQ-R05-09, REQ-R05-11, REQ-R05-15, REQ-R05-22, REQ-R05-23, REQ-R05-26
+- **Depends:** T-R05-07, T-R01-10, T-R06-05, T-M03-10
+- **Files:** `crates/literaw-retouch/src/liquify/metrics.rs`, `crates/literaw-app/src/ipc/{retouch_skin,retouch_liquify,commands,version}.rs`, `crates/literaw-app/src/session/`, `crates/literaw-app/tests/retouch_liquify_ipc.rs`, `crates/literaw-app/capabilities/main.json`, `tools/gen-contracts/`, `specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json`, `ui/src/lib/ipc/{bindings.ts,client.ts,bootstrap.test.ts}`
+- **Mô tả:** `LiquifyMetrics` (với `disp_max_pct` theo IOD, `embed_sim: None` ở v1) + `ImageLiquifyMetrics`; `ret_apply_auto` bỏ qua liquify; hook xác nhận cho sync U08 / nguồn ngoài chỉnh tay; `ret_liquify_brush_{begin,append,end,cancel}` (1 History/nét) và `ret_liquify_overlay` (sau warp, không đổi `paramsVersion`); mặt không hợp lệ/unbound; tăng minor IPC + sinh hợp đồng F04; log chỉ số lượng/thời gian.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** TC-INT-LIQ-001 (sidecar/log/mạng), TC-INT-LIQ-002 (metrics + scale_to_caps qua R06 mock), TC-INT-LIQ-003 (auto không tạo; xác nhận), TC-INT-LIQ-004 (mặt không hợp lệ/unbound), TC-INT-LIQ-006 (embedding tùy chọn, không lưu)
+- **Test trước:** TC-INT-LIQ-001 (sidecar/log/mạng), TC-INT-LIQ-002 (metrics + `scale_to_caps` qua R06 mock), TC-INT-LIQ-003 (auto không tạo; xác nhận), TC-INT-LIQ-004 (mặt không hợp lệ/unbound), TC-INT-LIQ-006 (`embed_sim: None` ở v1 + trait mock không lưu đĩa/log)
 - **DoD:**
-  - [ ] Code + test xanh; contract TS↔Rust sạch
+  - [ ] Code + test xanh; `cargo run -p gen-contracts && git diff --exit-code` và `capability-audit` sạch
   - [ ] fmt, clippy -D warnings
   - [ ] RTM + verification.md cập nhật
 - **Trạng thái:** Todo
 
-## T-R05-09 — UI `LiquifyPanel.svelte` + brush + overlay + i18n vi/en
-- **Refs:** REQ-R05-11, REQ-R05-16, REQ-R05-22, REQ-R05-25, spec §6
-- **Depends:** T-R05-08
-- **Files:** `ui/src/lib/panels/retouch/LiquifyPanel.svelte`, `ui/src/lib/panels/retouch/LiquifyPanel.test.ts`, `ui/src/lib/viewer/LandmarkOverlay.svelte`, `ui/src/lib/dialogs/ConfirmFaceChange.svelte`, `locales/vi.json`, `locales/en.json`
-- **Mô tả:** 9 slider theo mặt chọn, vạch trần ngữ cảnh + "lực cản", nhãn "đã giới hạn" (giá trị hiệu lực), đặt lại; brush 4 chế độ + kích thước/áp lực; overlay; hộp thoại xác nhận; key mới §6.2.
+## T-R05-09 — UI `LiquifyPanel.svelte` + cọ tay + mở rộng `LandmarkOverlay.svelte` + i18n/tooltip/guide vi/en
+- **Refs:** REQ-R05-11, REQ-R05-16, REQ-R05-22, REQ-R05-25, spec §6, Q3, Q6
+- **Depends:** T-R05-08, T-M03-11, T-U04-05, T-U04-13
+- **Files:** `ui/src/lib/panels/retouch/{LiquifyPanel.svelte,LiquifyPanel.test.ts,LandmarkOverlay.svelte,ConfirmFaceChange.svelte}`, `ui/src/lib/canvas/tools/LiquifyBrushTool.ts`, `ui/e2e/retouch/liquify.spec.ts`, `locales/{vi,en}.json`, `docs/05-ux/user-guide/{vi,en}/07-tao-dang-khuon-mat-va-co-the.md`, catalog help và i18n sinh
+- **Mô tả:** 9 slider theo mặt chọn (tái dùng `FacePicker` M03, ẩn `forehead`), vạch trần ngữ cảnh + "lực cản", nhãn "đã giới hạn" (giá trị hiệu lực), đặt lại; công cụ cọ 4 chế độ (`KeyL`, `[`/`]`) + kích thước/áp lực trên `CanvasToolHost`; mở rộng `LandmarkOverlay.svelte` vẽ điểm điều khiển + elip sau warp; hộp thoại xác nhận; thêm tool-leaf mới ở `retouch.liquify.*`, chuỗi ở `common.liquify.*` + `common.history.*`, cập nhật `tooltip_long` thang mới và guide `#liquify-mat` (vi/en).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
-- **Test trước:** TC-E2E-LIQ-002 (xác nhận preset/sync), TC-E2E-LIQ-003 (60 FPS, undo từng nét), TC-E2E-LIQ-004 (overlay), TC-E2E-LIQ-006 (i18n/a11y)
+- **Test trước:** TC-E2E-LIQ-002 (xác nhận sync), TC-E2E-LIQ-003 (60 FPS, undo từng nét), TC-E2E-LIQ-004 (overlay sau warp), TC-E2E-LIQ-006 (i18n/schema F05/a11y)
 - **DoD:**
-  - [ ] `pnpm check`, `pnpm test`, `pnpm e2e` (phần liên quan), `pnpm i18n:check` xanh
-  - [ ] Không chuỗi hardcode
+  - [ ] `pnpm check`, `pnpm test`, `pnpm e2e` (phần liên quan trên CI), `pnpm i18n:check` xanh
+  - [ ] Không chuỗi hardcode; ngân sách JS shell ban đầu giữ ≤ 250 KB gzip (nạp panel lười nếu cần)
   - [ ] RTM + verification.md cập nhật
 - **Trạng thái:** Todo
 
 ## T-R05-10 — Golden (trần, đường nền, warp, tile) + bias Monk
 - **Refs:** REQ-R05-04, REQ-R05-13, REQ-R05-19, REQ-R05-20, REQ-R05-24
-- **Depends:** T-R05-07
-- **Files:** `crates/literaw-golden/tests/liquify.rs`, `crates/literaw-golden/bias/liquify_monk.rs`, `crates/literaw-golden/recipes/R11_liquify.yaml`
+- **Depends:** T-R05-07, T-M04-15
+- **Files:** `crates/literaw-testkit/tests/{liquify_golden,liquify_monk}.rs`, `crates/literaw-testkit/tests/fixtures/{syn_face,syn_lines}/`, `docs/08-qa/reports/monk-r05.md`
 - **Mô tả:** Golden 50 mặt (trần), G3 nền kiến trúc (recall đoạn ≥ 0,9), G3 warp level 3, tile vs full; báo cáo bias 4 nhóm Monk (CI95, "không đủ dữ liệu" khi n < 30). Golden mới qua PR riêng, người duyệt.
-- **Routing:** model=haiku · effort=medium · agent=test-writer
+- **Routing:** model=haiku · effort=medium · agent=test-writer (golden do human duyệt)
 - **Test trước:** TC-GOLD-LIQ-001, TC-GOLD-LIQ-002, TC-GOLD-LIQ-003, TC-GOLD-LIQ-004, TC-GOLD-LIQ-005, TC-INT-LIQ-005, TC-E2E-LIQ-001
 - **DoD:**
   - [ ] Golden duyệt bởi Imaging Lead
@@ -153,13 +151,13 @@ flowchart LR
 - **Trạng thái:** Todo
 
 ## T-R05-11 — BAP (tự nhiên, nhận ra người) + hiệu chỉnh trần level
-- **Refs:** REQ-R05-24, spec §6.1, Q2, Q11
-- **Depends:** T-R05-08, T-R05-09
-- **Files:** `docs/08-qa/reports/bap-r05.md` (báo cáo), `crates/literaw-retouch/src/liquify/caps.rs` (chỉ `LEVEL_CAPS`)
-- **Mô tả:** BAP §4.3 với biến thể mặc định ngữ cảnh / ×1,5 / tham chiếu; câu "nhận ra người"; đề xuất `LEVEL_CAPS`, ngưỡng id_drift level; không đổi trần tuyệt đối (CHG nếu cần).
+- **Refs:** REQ-R05-24, spec §6.1, Q2, Q7, Q11
+- **Depends:** T-R05-08, T-R05-09, T-R05-10
+- **Files:** `docs/08-qa/reports/bap-r05.md` (báo cáo)
+- **Mô tả:** BAP §4.3 với biến thể mặc định ngữ cảnh / ×1,5 / tham chiếu; câu "nhận ra người" (kể cả mặt nghiêng 30–45°); đánh giá `LEVEL_CAPS` và ngưỡng `id_drift` level — ghi kết quả và mở CHG nếu cần thay đổi hằng số/trần đã khóa.
 - **Routing:** model=human · effort=high · agent=Trend Curator + UX + QA
 - **Test trước:** TC-E2E-LIQ-005 (panel ≥ 30 người, tiêu chí Concept §4.3, theo nhóm Monk)
 - **DoD:**
-  - [ ] Báo cáo BAP
-  - [ ] PR hằng số có golden mới được duyệt
+  - [ ] Báo cáo BAP theo nhóm Monk
+  - [ ] Ghi kết quả gate và liên kết golden được duyệt (mở CHG nếu đề xuất sửa `LEVEL_CAPS`)
 - **Trạng thái:** Todo

@@ -45,7 +45,7 @@
   import { help } from "../help/help.action";
   import { locale, t, tTool } from "../i18n";
   import { formatBytes } from "../i18n/format";
-  import { commands, type IpcError, type PresetEntry_Serialize as Preset } from "../ipc/bindings";
+  import { commands, type IpcError, type LowSpace, type PresetEntry_Serialize as Preset } from "../ipc/bindings";
   import { LiteRawError, unwrap } from "../ipc/client";
   import { fold } from "../text/fold";
   import DestinationSection from "./DestinationSection.svelte";
@@ -66,6 +66,7 @@
   let presets = $state.raw<Preset[]>([]);
   let presetName = $state("");
   let estimate = $state.raw<{ bytes: number; seconds: number } | null>(null);
+  let lowSpace = $state.raw<LowSpace | null>(null);
   let firstName = $state("");
   let invalid = $state.raw<IpcError | null>(null);
   let failed = $state.raw<IpcError | null>(null);
@@ -109,6 +110,7 @@
       if (id !== asked) return;
       const { bytes = null, seconds = null } = size.status === "fulfilled" ? size.value : {};
       estimate = bytes !== null && seconds !== null ? { bytes, seconds } : null;
+      lowSpace = size.status === "fulfilled" ? size.value.lowSpace : null;
       firstName = name.status === "fulfilled" ? name.value.name : "";
       // Other errors only mean that there is nothing to show yet (image not rendered or not open).
       const errors = [name, size].flatMap((r) => (r.status === "rejected" ? [ipcOf(r.reason)] : []));
@@ -259,6 +261,14 @@
             })
           : t("common.export.dialog.estimate_none")}
       </p>
+      {#if lowSpace}
+        <p class="problem">
+          {t("common.export.disk.low_space_warning", {
+            need: formatBytes(lowSpace.needBytes ?? 0, intl),
+            free: formatBytes(lowSpace.freeBytes ?? 0, intl),
+          })}
+        </p>
+      {/if}
     </div>
     {#if problem}<p class="problem" role="alert">{message(problem)}</p>{/if}
 
