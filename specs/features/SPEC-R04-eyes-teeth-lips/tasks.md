@@ -146,3 +146,13 @@ flowchart LR
   - [ ] Báo cáo BAP theo nhóm Monk
   - [ ] Ghi kết quả gate và liên kết golden được duyệt
 - **Trạng thái:** Todo
+
+## T-R04-11 — Chạy các lớp mắt, răng và môi trong N15
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P11-17, REQ-P11-18, contracts/feature_types.rs, contracts/feature-color-math.md
+- **Depends:** T-R03-13, T-R04-05, T-R04-06, T-R04-07
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/retouch/**}`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Nối các lớp R04 đã có vào N15. Resolve face_ref, landmark và plane đúng vùng, dùng apply_prepared ở mắt với vesselness cùng ROI, giữ xử lý confidence thấp, bảo vệ catchlight/đồng tử và caps của từng lớp. Dùng cùng dữ liệu chuẩn bị khi xuất ảnh đã đóng.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-INT-FEAT-001, TC-GOLD-EYE-001, TC-GOLD-TEETH-001, TC-GOLD-LIP-001 và TC-INT-PIPE-010 qua executor preview + export. Đo thay đổi cho mỗi lớp trên hai mặt và biên tile, ca confidence răng thấp giữ nguyên; so preview/export qua cùng snapshot có các lớp R01–R03.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Todo
