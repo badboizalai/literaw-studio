@@ -13,7 +13,7 @@ date:
 |---|---|---|---|---|
 | AC-P12-01 | REQ-P12-01 | TC-UNIT-EXP-001 | Đạt: validate + schema (4/4) và `exp_start` từ chối settings/selection sai bằng `E_INVALID_ARG{path, reason}`, không tạo job | `cargo test -p literaw-io --test export_validate`; `cargo test -p literaw-app --test export_job` |
 | AC-P12-02 | REQ-P12-02 | TC-INT-EXP-001 | Một phần: đạt qua IPC giả lập (`mock_app`) và encoder thật (JPEG/PNG/TIFF) với renderer tiêm vào: `exp_start` ≤ 100 ms, chụp params từ phiên mở và sidecar đóng (chỉnh tiếp không ảnh hưởng), `JobKind::{ExportSingle,ExportBatch}`, `job://progress` ≤ 10/s, tóm tắt `ExportJobSummary`. Đường render Develop thật chờ T-P11-19 (`ExportRunner` trả `E_INVALID_STATE` khi chưa gắn) | `cargo test -p literaw-app --test export_job` |
-| AC-P12-03 | REQ-P12-03 | TC-E2E-007, TC-INT-EXP-002 | Một phần: TC-INT-EXP-002 đạt ở lớp `AtomicFile` (kill 10 điểm, Linux + Windows); giải mã tệp TIFF 61MP thật và TC-E2E-007 chờ encoder/job | `cargo test -p literaw-io --test export_atomic` |
+| AC-P12-03 | REQ-P12-03 | TC-E2E-007, TC-INT-EXP-002 | Một phần: TC-INT-EXP-002 đạt ở lớp `AtomicFile` (Linux + Windows). Phần encoder của TC-E2E-007 đạt trên Linux với TIFF RGB16 61,03 MP (9.536 × 6.400): kill tại 10 checkpoint, 9 lần trước commit không lộ tệp đích, lần sau commit giữ nguyên byte so với bản hoàn chỉnh có EXIF đọc được, quét lần sau dọn đủ 9 tệp tạm. Chưa giải mã pixel TIFF và chưa chạy khôi phục qua ứng dụng | `cargo test -p literaw-io --test export_atomic`; `cargo test -p literaw-testkit --test export_tiff_crash -- --nocapture` |
 | AC-P12-04 | REQ-P12-04 | TC-INT-IO-003, TC-UNIT-IO-003 | Một phần: đạt ở lớp ghi (hash + mtime ảnh/sidecar không đổi; nguồn mở chỉ-đọc); xuất 20 ảnh mọi định dạng chờ encoder/job | `cargo test -p literaw-io --test export_atomic` |
 | AC-P12-05 | REQ-P12-05, -06 | TC-INT-IO-009, TC-INT-EXP-003 | Một phần: phần JPEG của TC-INT-EXP-003 đạt (q 60/85/92/100 × 4 subsampling × progressive, đọc lại bằng libjpeg-turbo; Linux). Phần TIFF/PNG đạt (8/16-bit, TIFF none/LZW/Deflate, đọc lại bằng crate `tiff`/`png`; Linux). Windows Photos (WIC) chưa làm | `cargo test -p literaw-io --test encode_jpeg --test encode_tiff_png` |
 | AC-P12-06 | REQ-P12-07 | TC-INT-EXP-004 | Một phần: `AvifEncoder` (`ravif` 0.13, sau flag `export-avif`, tắt mặc định) mã hóa 8-bit và 10-bit sRGB hợp lệ (`ftyp`/`ispe`/`av1C`/`mdat`, EXIF đọc lại bằng kamadak-exif, không box `colr` theo CHG-0025, tất định byte); `validate` từ chối AVIF khi flag tắt và từ chối `displayP3`/`adobeRgb`/`rec2020` (`avif_color_space`); UI `FormatSection.svelte` ẩn AVIF khi flag tắt. Chưa gắn vào `ExportEncoder` của `literaw-app` (flag tắt ở 1.0) và chưa đọc thử bằng libavif/WIC | `cargo test -p literaw-io --features export-avif --test encode_avif --test export_validate`; `cargo deny check` |
@@ -27,9 +27,9 @@ date:
 | AC-P12-14 | REQ-P12-17 | TC-INT-EXP-006 | Một phần: đạt ở mức lõi job + IPC (`mock_app`): 20 ảnh (2 lỗi decode + 1 lỗi encode → 17 tệp hợp lệ, `summary.failed` đúng 3 mục, 0 tệp tạm) và qua `exp_start` (lỗi decode/render + `Skip` + TIFF 16-bit, không rò đường dẫn). Chạy với đường render Develop thật và UI chờ T-P11-19 / T-P12-15 | `cargo test -p literaw-app --test export_job` |
 | AC-P12-15 | REQ-P12-18 | TC-INT-IO-010, TC-INT-EXP-007 | Một phần: đạt ở job qua IPC giả lập với 30 ảnh: hết đĩa (lỗi tiêm vào renderer) dừng hỏi 1 lần, 0 tệp tạm, "Đổi thư mục" ra đủ 30 ảnh; thư mục chỉ-đọc thật (Linux) → `permission`, "Thử lại" ra đủ 30 ảnh. Cảnh báo < ước tính × 1,2 đạt ở hàm `low_space` (50 MB giả lập) và ở hộp thoại (jsdom). Chưa làm: ổ đầy thật, Windows (ACL, `GetDiskFreeSpaceExW`), renderer thật và UI nghe `job://paused` | `cargo test -p literaw-app --test export_pause`; `vitest run tests/export` |
 | AC-P12-16 | REQ-P12-19 | TC-INT-EXP-008 | Một phần: đạt ở mức lõi job + IPC `exp_cancel` (50 ảnh + 3 ảnh qua IPC: hủy tại ảnh dở, `job://cancelled` ≤ 2 s, giữ đủ tệp đã commit, xóa sạch `.literaw-tmp`). Ảnh 61MP TIFF thật và đo VRAM/RAM về ±5 % chờ T-P11-19 / T-P12-15 | `cargo test -p literaw-app --test export_job` |
-| AC-P12-17 | REQ-P12-20, -21 | TC-PERF-EXP-001, TC-PERF-EXP-002 | Chưa chạy | |
-| AC-P12-18 | REQ-P12-22 | TC-GOLD-EXP-004 | Chưa chạy | |
-| AC-P12-19 | REQ-P12-23 | TC-GOLD-EXP-005 | Chưa chạy | |
+| AC-P12-17 | REQ-P12-20, -21 | TC-PERF-EXP-001, TC-PERF-EXP-002 | Chưa đo: app chưa cấu hình renderer cho `ExportRunner`; máy hiện tại chỉ có llvmpipe | |
+| AC-P12-18 | REQ-P12-22 | TC-GOLD-EXP-004 | Một phần: 50/50 cặp tệp giống từng byte (10 ảnh tổng hợp × 5 cấu hình, JPEG/TIFF16/PNG16, ICC + EXIF/XMP, tạo executor/cache mới mỗi lượt) trên llvmpipe. Chưa đo sai lệch pixel và metadata trên adapter thứ hai | `cargo test -p literaw-testkit --test export_determinism -- --nocapture` |
+| AC-P12-19 | REQ-P12-23 | TC-GOLD-EXP-005 | Chưa chạy qua codec: G-PYR hiện kiểm các hàng render trực tiếp và còn đánh dấu ca `pyr-06` sai khác dehaze | |
 | AC-P12-20 | REQ-P12-24, -27 | TC-UNIT-EXP-005, TC-E2E-EXP-002 | Một phần: TC-UNIT-EXP-005 đạt (10 test: built-in 5 preset, CRUD, ghi nguyên tử, `E_PRESET_INVALID`, id an toàn, migration `strip_gps`, settings lần cuối); TC-E2E-EXP-002 chưa làm | `cargo test -p literaw-app --test export_presets` |
 | AC-P12-21 | REQ-P12-25, -26 | TC-E2E-EXP-003, TC-INT-EXP-009 | Một phần: TC-INT-EXP-009 đạt trên 30 ảnh **tổng hợp** (repo chưa có ảnh thật). TC-E2E-EXP-003 đạt ở mức component (jsdom, IPC giả): ẩn/hiện control, tên xem trước và ước tính cập nhật ≤ 300 ms. Chưa làm: ảnh thật qua pipeline có N19, chạy trong WebView | `cargo test -p literaw-app --test export_estimate`; `vitest run tests/export` |
 | AC-P12-22 | REQ-P12-28 | TC-UNIT-UI-003, TC-E2E-EXP-004 | Một phần: lint `require-help-key` + `no-literal-ui-string` sạch; TC-E2E-EXP-004 đạt ở mức component (jsdom): chỉ bàn phím, 4 trường tooltip vi+en ≤ 80 ký tự, axe 0 serious/critical (không gồm tương phản màu). Xuất thật chờ `exp_start` (T-P12-11), chạy trong WebView chờ T-P12-15 | `pnpm lint`; `vitest run tests/export` |
@@ -43,8 +43,8 @@ date:
 |---|---|---|---|---|
 | Spike T-P12-01: encode JPEG 24MP q92 4:4:4 | (tham khảo; ≤ 250 ms) | median 97,3 ms (5 lần: 99,6 / 111,1 / 97,3 / 97,2 / 96,9), ra 17,0 MB | Host Windows dev (không phải Tier B) | Tham khảo |
 | `exp_start` trả về | ≤ 100 ms | | | |
-| 100 × 24MP JPEG q90 2048 px | ≤ 6 phút Tier B / ≤ 3 phút Tier A | | | |
-| 61MP TIFF 16-bit full | ≤ 8 s Tier B | | | |
+| 100 × 24MP JPEG q90 2048 px | ≤ 6 phút Tier B / ≤ 3 phút Tier A | Chưa đo job thật | | |
+| 61MP TIFF 16-bit full | ≤ 8 s Tier B | Chưa đo job thật | | |
 | Encode JPEG 24MP full q92 | ≤ 250 ms | TC-PERF-EXP-003: 887 ms (criterion, 4:4:4, Huffman tối ưu; libjpeg-turbo build **không SIMD** vì thiếu NASM) | WSL2 dev, 32 luồng (encode 1 luồng) | **Không** (đo lại khi có NASM) |
 | RAM đỉnh toàn job | ≤ 2,5 GB | | | |
 | Hủy | ≤ 2 s | | | |
@@ -67,7 +67,7 @@ date:
 | ICC nhúng (4 không gian × JPEG/TIFF16/PNG16) | byte giống ICC P04; ΔE00 mean ≤ 0,5, max ≤ 1,0 vs N18 | |
 | Resize alias (lưới sọc, thu 3×) | năng lượng alias ≤ 2 % | CPU ≤ 0,007 %, GPU ≤ 0,006 % (bilinear: 98–100 %) |
 | Sharpen 3 loại × 3 mức | overshoot ΔL* ≤ 3; MTF50 đơn điệu; da ≤ 30 % | 2,784; đơn điệu (gốc 0,187; Screen 0,195/0,209/0,230; Matte 0,225/0,251/0,300; Glossy 0,213/0,238/0,264 cy/px); 30,0 % |
-| Tất định | SHA-256 bằng nhau cùng máy; ±1 LSB khác adapter | |
+| Tất định | SHA-256 bằng nhau cùng máy; ±1 LSB khác adapter | 50/50 cặp tệp cùng adapter giống từng byte; chưa đo khác adapter |
 | Preview ≈ export (G-PYR) | SSIM ≥ 0,98; ΔE00 p95 ≤ 1,0 | |
 
 ## 4. i18n / Tooltip / Guide / A11y
@@ -89,6 +89,8 @@ date:
   - T-P12-11: lõi job xuất (`exp_start`/`exp_cancel`, snapshot phiên + sidecar P13, pipeline `decode‖render‖encode`, trần 2 encode / 1 khi RAM < 3 GB, đặt tên/ICC/metadata/encoder JPEG-TIFF-PNG, lỗi từng ảnh, hủy ≤ 2 s, `gen-contracts` + `capability-audit`) xong và xanh 8/8 test; `main.rs` giữ `ExportRunner::default()` (trả `E_INVALID_STATE`) cho tới khi T-P11-19 (CHG-0085) cung cấp `TileSource` Develop dùng chung để không xuất ảnh bỏ qua chỉnh sửa.
   - T-P12-12: ảnh dừng vì hết đĩa/không quyền được xuất lại sau khi trả lời nên không nằm trong `summary.failed`; mã lỗi thể hiện qua `reason` + `imageId` của `exp_pending_prompt` (cách hiểu "đánh dấu ảnh" của REQ-P12-18, cần người duyệt xác nhận). `lowSpace` là trường thêm vào kết quả `exp_estimate`; khi xuất cạnh ảnh gốc chỉ xét ổ của ảnh đầu tiên. Chưa code sản phẩm nào nạp `EstimateSamples`, gắn renderer cho `ExportRunner` hay mở `ConflictDialog`.
   - T-P12-CHG8-01: `exp_start` nhận `paramsSnapshot?` (IPC `0.48.0`) và `ExportPause` cung cấp điểm dừng/tiếp tục nội bộ cho hàng đợi U08; chưa có mã sản phẩm nào gọi `start_with_settings` với `ExportPause` hay truyền `paramsSnapshot` (chờ T-U08-13) và `ExportRunner` vẫn chưa gắn renderer Develop thật (chờ T-P11-19).
+
+  - T-P12-15: `literaw-testkit` là crate golden hiện hành. Để đo ΔE từ tệp và so G-PYR qua codec, cần cho phép khai báo dev-dependency đọc codec/ICC trong manifest crate. App hiện dùng `ExportRunner::default()`; shell chưa truyền callback xuất và chưa mở `ConflictDialog`. Đo job thật, E2E preset/xung đột và khôi phục trong app còn chờ tích hợp, gồm hàng đợi bền T-U08-13.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Image Scientist: ___  Legal: ___  PM: ___
