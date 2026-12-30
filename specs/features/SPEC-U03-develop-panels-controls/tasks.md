@@ -166,7 +166,7 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Test trước:** TC-UNIT-DEVUI-018
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #655)
 
 ## T-U03-15 — Banner cảnh báo Develop + E2E + perf
 - **Refs:** REQ-U03-05, REQ-U03-32, REQ-U03-33, AC-U03-04, AC-U03-19, AC-U03-22, AC-U03-23
