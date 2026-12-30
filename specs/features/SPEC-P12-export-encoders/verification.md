@@ -11,8 +11,8 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-P12-01 | REQ-P12-01 | TC-UNIT-EXP-001 | Một phần: validate + schema đạt (4/4); trả `E_INVALID_ARG`/không tạo job chờ `exp_start` | `cargo test -p literaw-io --test export_validate` |
-| AC-P12-02 | REQ-P12-02 | TC-INT-EXP-001 | Chưa chạy | |
+| AC-P12-01 | REQ-P12-01 | TC-UNIT-EXP-001 | Đạt: validate + schema (4/4) và `exp_start` từ chối settings/selection sai bằng `E_INVALID_ARG{path, reason}`, không tạo job | `cargo test -p literaw-io --test export_validate`; `cargo test -p literaw-app --test export_job` |
+| AC-P12-02 | REQ-P12-02 | TC-INT-EXP-001 | Một phần: đạt qua IPC giả lập (`mock_app`) và encoder thật (JPEG/PNG/TIFF) với renderer tiêm vào: `exp_start` ≤ 100 ms, chụp params từ phiên mở và sidecar đóng (chỉnh tiếp không ảnh hưởng), `JobKind::{ExportSingle,ExportBatch}`, `job://progress` ≤ 10/s, tóm tắt `ExportJobSummary`. Đường render Develop thật chờ T-P11-19 (`ExportRunner` trả `E_INVALID_STATE` khi chưa gắn) | `cargo test -p literaw-app --test export_job` |
 | AC-P12-03 | REQ-P12-03 | TC-E2E-007, TC-INT-EXP-002 | Một phần: TC-INT-EXP-002 đạt ở lớp `AtomicFile` (kill 10 điểm, Linux + Windows); giải mã tệp TIFF 61MP thật và TC-E2E-007 chờ encoder/job | `cargo test -p literaw-io --test export_atomic` |
 | AC-P12-04 | REQ-P12-04 | TC-INT-IO-003, TC-UNIT-IO-003 | Một phần: đạt ở lớp ghi (hash + mtime ảnh/sidecar không đổi; nguồn mở chỉ-đọc); xuất 20 ảnh mọi định dạng chờ encoder/job | `cargo test -p literaw-io --test export_atomic` |
 | AC-P12-05 | REQ-P12-05, -06 | TC-INT-IO-009, TC-INT-EXP-003 | Một phần: phần JPEG của TC-INT-EXP-003 đạt (q 60/85/92/100 × 4 subsampling × progressive, đọc lại bằng libjpeg-turbo; Linux). Phần TIFF/PNG đạt (8/16-bit, TIFF none/LZW/Deflate, đọc lại bằng crate `tiff`/`png`; Linux). Windows Photos (WIC) chưa làm | `cargo test -p literaw-io --test encode_jpeg --test encode_tiff_png` |
@@ -24,9 +24,9 @@ date:
 | AC-P12-11 | REQ-P12-14 | TC-GOLD-EXP-003 | Đạt trên ảnh **tổng hợp** (3 loại × 3 mức, CPU): overshoot 2,784 ΔL*, MTF50 tăng đơn điệu, da/ngoài da = 0,300; `none` giống từng bit; GPU (llvmpipe) vs CPU ΔE00 p95 < 0,001, max 0,29 (8-bit). Chưa làm: chân dung thật với mask M04, GPU thật | `cargo test -p literaw-testkit --test export_sharpen`; `cargo test -p literaw-core --test output_sharpen` |
 | AC-P12-12 | REQ-P12-15 | TC-UNIT-IO-002, TC-UNIT-EXP-004 | Đạt ở `literaw-io` (bảng > 80 trường hợp, giới hạn 240 đơn vị UTF-16, NFC); chạy trên Linux | `cargo test -p literaw-io --test export_naming` |
 | AC-P12-13 | REQ-P12-16 | TC-INT-IO-011, TC-E2E-EXP-001 | Một phần: TC-INT-IO-011 đạt (`rename`/`skip`/`ask`/ghi đè); tạm dừng job và TC-E2E-EXP-001 chưa làm | `cargo test -p literaw-io --test export_naming` |
-| AC-P12-14 | REQ-P12-17 | TC-INT-EXP-006 | Chưa chạy | |
+| AC-P12-14 | REQ-P12-17 | TC-INT-EXP-006 | Một phần: đạt ở mức lõi job + IPC (`mock_app`): 20 ảnh (2 lỗi decode + 1 lỗi encode → 17 tệp hợp lệ, `summary.failed` đúng 3 mục, 0 tệp tạm) và qua `exp_start` (lỗi decode/render + `Skip` + TIFF 16-bit, không rò đường dẫn). Chạy với đường render Develop thật và UI chờ T-P11-19 / T-P12-15 | `cargo test -p literaw-app --test export_job` |
 | AC-P12-15 | REQ-P12-18 | TC-INT-IO-010, TC-INT-EXP-007 | Chưa chạy | |
-| AC-P12-16 | REQ-P12-19 | TC-INT-EXP-008 | Chưa chạy | |
+| AC-P12-16 | REQ-P12-19 | TC-INT-EXP-008 | Một phần: đạt ở mức lõi job + IPC `exp_cancel` (50 ảnh + 3 ảnh qua IPC: hủy tại ảnh dở, `job://cancelled` ≤ 2 s, giữ đủ tệp đã commit, xóa sạch `.literaw-tmp`). Ảnh 61MP TIFF thật và đo VRAM/RAM về ±5 % chờ T-P11-19 / T-P12-15 | `cargo test -p literaw-app --test export_job` |
 | AC-P12-17 | REQ-P12-20, -21 | TC-PERF-EXP-001, TC-PERF-EXP-002 | Chưa chạy | |
 | AC-P12-18 | REQ-P12-22 | TC-GOLD-EXP-004 | Chưa chạy | |
 | AC-P12-19 | REQ-P12-23 | TC-GOLD-EXP-005 | Chưa chạy | |
@@ -86,6 +86,7 @@ date:
   - T-P12-10: N17 (`TileExporter`) chỉ có Lanczos-3 với bán kính kẹp 12 px, nên thu nhỏ > 4× chưa khử alias đủ (AC-P12-10 mới đo ở 3×). `ExportRender` chưa có trường `resample` như contract P11; `choose_export_resample` trả Mitchell khi > 8× nhưng chưa nơi nào dùng. Cần sửa `export/` (P11) và `warp.wgsl` (P10), ngoài `Files` của task.
   - T-P12-10: kẹp overshoot dùng 0,024 Oklab L thay vì 0,03 của plan §2.4, vì 116 × 0,03 = 3,48 ΔL* vượt giới hạn 3 của REQ-P12-14. Cần sửa plan.
   - T-P12-10: đích `IccLut` được N19 xem như sRGB khi đổi sang Oklab (gần đúng); chưa có test với profile ICC tùy ý.
+  - T-P12-11: lõi job xuất (`exp_start`/`exp_cancel`, snapshot phiên + sidecar P13, pipeline `decode‖render‖encode`, trần 2 encode / 1 khi RAM < 3 GB, đặt tên/ICC/metadata/encoder JPEG-TIFF-PNG, lỗi từng ảnh, hủy ≤ 2 s, `gen-contracts` + `capability-audit`) xong và xanh 8/8 test; `main.rs` giữ `ExportRunner::default()` (trả `E_INVALID_STATE`) cho tới khi T-P11-19 (CHG-0085) cung cấp `TileSource` Develop dùng chung để không xuất ảnh bỏ qua chỉnh sửa.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Image Scientist: ___  Legal: ___  PM: ___
