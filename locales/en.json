@@ -1333,6 +1333,60 @@
         "tooltip_long": "Copies source pixels directly to the target. When to use: Remove objects on repeating backgrounds like walls or grass. Typical values: Feather 50–80; sample close to the target. Watch out: Easily creates visible repeating patterns.",
         "guide_anchor": "06-retouch-da#xoa-vat-the"
       },
+      "remove": {
+        "label": "Classic object removal",
+        "tooltip_short": "Paint over an object to fill it from nearby pixels. Key: R",
+        "tooltip_long": "Fills the painted area with nearby image patches. When to use: Remove small objects from textured backgrounds. Typical values: Split large areas into several strokes. Watch out: Complex backgrounds may show seams.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "size": {
+        "label": "Brush size",
+        "tooltip_short": "Adjust the radius of the retouch area. Keys: [ and ]",
+        "tooltip_long": "Sets the radius for Heal, Clone or Remove. When to use: Match the area being repaired. Typical values: Brush about 20–30% larger than the flaw. Watch out: Split large Remove areas into strokes.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "feather": {
+        "label": "Feather",
+        "tooltip_short": "Adjust the softness of the repair edge.",
+        "tooltip_long": "Softens the transition between the repair and original image. When to use: Blend the repair into its surroundings. Typical values: 50–80 for a soft edge. Watch out: Low values can leave a visible border.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "opacity": {
+        "label": "Opacity",
+        "tooltip_short": "Adjust how strongly the repair blends with the original.",
+        "tooltip_long": "Sets the strength of Heal or Clone. When to use: Reduce the effect of a repair. Typical values: 100 for the full result. Watch out: Low values may leave the flaw visible.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "pick_again": {
+        "label": "Pick source again",
+        "tooltip_short": "Choose another source point for Heal or Clone.",
+        "tooltip_long": "Resets the sample point for the current repair. When to use: The automatic source does not match. Typical values: Pick an area with similar brightness and texture. Watch out: The source must be inside the image.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "finishing": {
+        "label": "Finishing",
+        "tooltip_short": "Calculating the final repair result.",
+        "tooltip_long": "The app is calculating the full quality result for the repair. When to use: This appears automatically after a stroke. Typical values: Wait for the task to finish. Watch out: You can still cancel the task.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "cancel": {
+        "label": "Cancel task",
+        "tooltip_short": "Stop the current retouch task.",
+        "tooltip_long": "Stops the repair calculation in progress. When to use: The result is not right or you need to change the edit. Typical values: Use while a task is running. Watch out: An unfinished result is discarded.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "clear_all": {
+        "label": "Clear all retouch edits",
+        "tooltip_short": "Remove all Heal, Clone and Remove edits.",
+        "tooltip_long": "Removes every retouch edit from the current photo. When to use: Start retouching again. Typical values: Check before and after before clearing. Watch out: You can undo this in History.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "region_too_large": {
+        "label": "Removal area is too large",
+        "tooltip_short": "Split a large area into several smaller removals.",
+        "tooltip_long": "The Remove area exceeds its allowed size. When to use: The painted area is too large. Typical values: Split the object into smaller areas. Watch out: Smaller areas usually preserve background texture better.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
       "remove_ai": {
         "label": "AI remove",
         "tooltip_short": "Paint over an object and AI fills the background. Key: R",
@@ -3488,7 +3542,8 @@
       "preset_amount": "Preset amount {preset_id} ({amount}%)",
       "mask_add": "Add mask",
       "mask_edit": "Edit mask",
-      "mask_delete": "Delete mask"
+      "mask_delete": "Delete mask",
+      "retouch_apply": "Apply Heal / Clone / Remove"
     },
     "mask": {
       "stroke_budget_warn": "Brush stroke data is near the limit (1.5/2 MiB). Use Merge strokes to free space.",

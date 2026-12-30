@@ -6,11 +6,10 @@ keywords: [làm mịn da, mụn, nếp nhăn, quầng thâm, da trắng, dodge b
 # Retouch da
 
 ## Xóa vật thể và khuyết điểm {#xoa-vat-the}
-1. **Chấm sửa nhanh** (`H`): click lên mụn, bụi.
-2. **Xóa vật thể (AI)** (`R`): tô lên người đi ngang, dây điện; chạy nhiều lần nhỏ.
-3. **Clone** (`C`): Alt+click lấy mẫu, rồi tô; dùng khi AI sai.
-4. **Tự tìm khuyết điểm**: app liệt kê mụn/vết; bỏ chọn nốt ruồi duyên bạn muốn giữ.
-Kích thước cọ lớn hơn vết 20–30%.
+1. **Heal** (`H`): click lên mụn, bụi hoặc vết nhỏ. Nguồn mẫu được chọn tự động; dùng chọn nguồn thủ công nếu vùng lân cận không phù hợp.
+2. **Clone** (`C`): Alt+click để lấy mẫu, rồi tô lên vùng đích. Chọn nguồn có độ sáng và kết cấu gần với vùng đích.
+3. **Xóa vật thể cổ điển** (`R`): tô lên vật thể cần xóa. Chia vùng lớn thành nhiều lần nhỏ; nền phức tạp có thể lộ vết nối.
+Điều chỉnh kích thước cọ bằng `[` và `]`. Dùng độ mềm mép và độ mờ để hòa vùng sửa vào ảnh. Xem trước/sau bằng Backslash; dùng Undo để hoàn tác thao tác retouch.
 
 ## Phân tích khuôn mặt {#phan-tich-khuon-mat}
 

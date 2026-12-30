@@ -1333,6 +1333,60 @@
         "tooltip_long": "Sao chép nguyên pixel nguồn sang đích. Khi nào dùng: Xóa vật thể trên nền lặp như tường, cỏ. Giá trị thường dùng: Độ mềm 50–80; lấy mẫu gần vị trí cần xóa. Lưu ý: Dễ tạo họa tiết lặp rõ.",
         "guide_anchor": "06-retouch-da#xoa-vat-the"
       },
+      "remove": {
+        "label": "Xóa vật thể cổ điển",
+        "tooltip_short": "Tô lên vật thể để lấp bằng vùng ảnh lân cận. Phím: R",
+        "tooltip_long": "Hoàn thiện vùng được tô bằng các mảng ảnh lân cận. Khi nào dùng: Xóa vật thể nhỏ trên nền có kết cấu. Giá trị thường dùng: Chia vùng lớn thành nhiều nét. Lưu ý: Nền phức tạp có thể lộ vết nối.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "size": {
+        "label": "Kích thước cọ",
+        "tooltip_short": "Điều chỉnh bán kính vùng retouch. Phím: [ và ]",
+        "tooltip_long": "Đặt bán kính của vùng Heal, Clone hoặc Remove. Khi nào dùng: Khớp kích thước vùng cần sửa. Giá trị thường dùng: Cọ lớn hơn vết khoảng 20–30%. Lưu ý: Vùng Remove lớn nên chia thành nhiều nét.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "feather": {
+        "label": "Độ mềm mép",
+        "tooltip_short": "Điều chỉnh độ mềm chuyển tiếp ở mép vùng sửa.",
+        "tooltip_long": "Làm mềm chuyển tiếp giữa vùng sửa và ảnh gốc. Khi nào dùng: Hòa vùng sửa vào nền. Giá trị thường dùng: 50–80 cho mép tự nhiên. Lưu ý: Quá thấp dễ lộ viền.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "opacity": {
+        "label": "Độ mờ",
+        "tooltip_short": "Điều chỉnh mức hòa trộn vùng sửa với ảnh gốc.",
+        "tooltip_long": "Điều chỉnh mức áp dụng kết quả Heal hoặc Clone. Khi nào dùng: Giảm độ mạnh của vùng sửa. Giá trị thường dùng: 100 để áp dụng đầy đủ. Lưu ý: Giảm thấp có thể để sót khuyết điểm.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "pick_again": {
+        "label": "Chọn lại nguồn",
+        "tooltip_short": "Chọn điểm nguồn khác cho Heal hoặc Clone.",
+        "tooltip_long": "Đặt lại điểm lấy mẫu cho thao tác hiện tại. Khi nào dùng: Nguồn tự chọn không khớp. Giá trị thường dùng: Chọn vùng cùng sáng và kết cấu. Lưu ý: Nguồn phải nằm trong ảnh.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "finishing": {
+        "label": "Đang hoàn thiện",
+        "tooltip_short": "Đang tính kết quả cuối của vùng sửa.",
+        "tooltip_long": "Ứng dụng đang tính kết quả chất lượng đầy đủ cho vùng sửa. Khi nào dùng: Trạng thái tự động khi hoàn tất nét. Giá trị thường dùng: Chờ tác vụ kết thúc. Lưu ý: Bạn vẫn có thể hủy tác vụ.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "cancel": {
+        "label": "Hủy tác vụ",
+        "tooltip_short": "Dừng tác vụ retouch đang chạy.",
+        "tooltip_long": "Dừng việc tính vùng sửa đang chạy. Khi nào dùng: Kết quả không như ý hoặc cần đổi thao tác. Giá trị thường dùng: Dùng khi tác vụ đang xử lý. Lưu ý: Kết quả chưa hoàn tất sẽ bị bỏ.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "clear_all": {
+        "label": "Xóa tất cả thao tác retouch",
+        "tooltip_short": "Xóa toàn bộ thao tác Heal, Clone và Remove.",
+        "tooltip_long": "Xóa mọi thao tác retouch của ảnh hiện tại. Khi nào dùng: Bắt đầu lại phần retouch. Giá trị thường dùng: Kiểm tra trước/sau trước khi xóa. Lưu ý: Có thể hoàn tác bằng History.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "region_too_large": {
+        "label": "Vùng xóa quá lớn",
+        "tooltip_short": "Hãy chia vùng lớn thành nhiều lần xóa nhỏ.",
+        "tooltip_long": "Vùng Remove vượt giới hạn cho phép. Khi nào dùng: Khi vùng tô quá lớn. Giá trị thường dùng: Chia vật thể thành nhiều vùng nhỏ. Lưu ý: Các vùng nhỏ thường giữ kết cấu nền tốt hơn.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
       "remove_ai": {
         "label": "Xóa vật thể (AI)",
         "tooltip_short": "Tô lên vật thể cần xóa, AI tự điền nền. Phím: R",
@@ -3488,7 +3542,8 @@
       "preset_amount": "Mức độ preset {preset_id} ({amount}%)",
       "mask_add": "Thêm mask",
       "mask_edit": "Chỉnh mask",
-      "mask_delete": "Xóa mask"
+      "mask_delete": "Xóa mask",
+      "retouch_apply": "Áp dụng Heal / Clone / Remove"
     },
     "mask": {
       "stroke_budget_warn": "Dữ liệu nét cọ đã gần giới hạn (1,5/2 MiB). Hãy dùng Gộp nét để giải phóng.",
