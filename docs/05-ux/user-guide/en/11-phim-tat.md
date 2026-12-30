@@ -34,7 +34,7 @@ The tables below come directly from the app’s current shortcut registry and up
 | | Rotate | [ ] |
 | Mask | Brush / Line / Circle | K / M / Shift+M |
 | | Invert | Ctrl+I |
-| Retouch | Spot heal / Clone / AI remove | H / C / R |
+| Retouch | Heal / Clone / Classic object removal | H / C / R |
 | | Liquify | L |
 | | Brush size | [ ] |
 | Slider | Reset | Double-click |

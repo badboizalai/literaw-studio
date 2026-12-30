@@ -34,7 +34,7 @@ Các bảng dưới đây lấy trực tiếp từ bộ phím tắt hiện tại
 | | Xoay | [ ] |
 | Mask | Cọ / Đường thẳng / Hình tròn | K / M / Shift+M |
 | | Đảo ngược | Ctrl+I |
-| Retouch | Chấm sửa / Clone / Xóa AI | H / C / R |
+| Retouch | Heal / Clone / Xóa vật thể cổ điển | H / C / R |
 | | Liquify | L |
 | | Kích thước cọ | [ ] |
 | Slider | Reset | Nhấp đúp |
