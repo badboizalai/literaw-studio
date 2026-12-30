@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mask-brush-stroke"
+description = "Enables the mask_brush_stroke command without any pre-configured scope."
+commands.allow = ["mask_brush_stroke"]
+
+[[permission]]
+identifier = "deny-mask-brush-stroke"
+description = "Denies the mask_brush_stroke command without any pre-configured scope."
+commands.deny = ["mask_brush_stroke"]

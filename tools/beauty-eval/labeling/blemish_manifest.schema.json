@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://literaw.local/schemas/blemish_manifest.schema.json",
+  "title": "LiteRAW SPEC-R02 Blemish QA Labeling Manifest",
+  "description": "Metadata-only manifest for SPEC-R02 QA blemish labeling dataset (no raw image bytes, no full paths, no personal names).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "dataset_version", "purpose", "samples"],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "dataset_version": {
+      "type": "string",
+      "pattern": "^testdata-r02-v[0-9]+\\.[0-9]+$"
+    },
+    "purpose": {
+      "type": "string",
+      "const": "qa_eval_only_no_v1_training"
+    },
+    "samples": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sample"
+      }
+    }
+  },
+  "$defs": {
+    "sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_id",
+        "subject_id",
+        "split",
+        "sha256",
+        "source_type",
+        "release_id",
+        "release_scopes",
+        "release_status",
+        "lighting",
+        "annotators",
+        "had_disagreement",
+        "faces"
+      ],
+      "properties": {
+        "sample_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{4,64}$"
+        },
+        "subject_id": {
+          "type": "string",
+          "description": "Pseudonymous subject identifier; never a real name.",
+          "pattern": "^subj_[a-zA-Z0-9_-]{4,48}$"
+        },
+        "split": {
+          "type": "string",
+          "enum": ["tune_60", "holdout_40"]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source_type": {
+          "type": "string",
+          "enum": ["volunteer_shoot", "partner_photographer", "synthetic"]
+        },
+        "release_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Reference to encrypted releases/ registry entry."
+        },
+        "release_scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["testing", "docs_marketing", "public_demo", "training"]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "release_status": {
+          "type": "string",
+          "enum": ["active", "expired", "revoked"]
+        },
+        "lighting": {
+          "type": "string",
+          "enum": ["studio", "outdoor", "warm_indoor"]
+        },
+        "annotators": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 2,
+          "uniqueItems": true
+        },
+        "had_disagreement": {
+          "type": "boolean"
+        },
+        "adjudicator": {
+          "type": ["string", "null"],
+          "minLength": 1
+        },
+        "faces": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/face"
+          }
+        }
+      }
+    },
+    "face": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["face_id", "monk_score", "monk_group", "valid_metrics", "spots"],
+      "properties": {
+        "face_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "monk_score": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "monk_group": {
+          "type": "string",
+          "enum": ["1-3", "4-5", "6-7", "8-10"]
+        },
+        "valid_metrics": {
+          "type": "boolean"
+        },
+        "spots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/spot"
+          }
+        }
+      }
+    },
+    "spot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "r", "kind"],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "r": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 0.1
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["acne", "dark_spot", "mole", "scar", "freckle_field"]
+        }
+      }
+    }
+  }
+}

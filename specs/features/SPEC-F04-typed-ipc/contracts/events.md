@@ -20,5 +20,6 @@ Mọi event SHALL: (1) khai báo là struct `#[derive(Serialize, Deserialize, Ty
 | `dev://sidecar-state` | `{sessionId, state:'saved'\|'saving'\|'unsaved'\|'readonly', reason?, savedAt?}` | ≤ 2/s | P13 |
 | `dev://history-changed` | `{sessionId, head, count, canUndo, canRedo}` | theo thao tác | P13 |
 | `dev://preview-frame` | `{sessionId, gen, slot, w, h, version, level, final, variant:'after'\|'before', roi?:{x,y,w,h}}` (CHG-0044: thiếu `variant` ⇒ `after`; `roi` = vùng khung V, px L0, vắng ⇒ toàn ảnh; `gen` là một bộ đếm đơn điệu mỗi phiên, chung cho hai `variant`; bên nhận chỉ bỏ khung có `gen` nhỏ hơn `gen` cuối của cùng `variant`) | 60/s | F02/P11 |
+| `dev://mask-state` | `{sessionId, version, maskId, state:'ok'\|'ai_pending'\|'ai_unavailable', strokeBytes, budgetWarn: boolean}` (CHG-0083; ≤ 4 KB) | theo thao tác | M01 |
 | `lib://scan-progress`, `lib://changed`, `lib://thumb-ready` | xem 05_API_CONTRACTS §4 | — | U02 |
 | `ai://*`, `ret://metrics` | xem 05_API_CONTRACTS §6–9 | — | M02, R06 |

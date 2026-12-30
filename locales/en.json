@@ -1975,6 +1975,24 @@
         "tooltip_short": "Even out brightness across a batch.",
         "tooltip_long": "Adjusts each photo's exposure to match a reference. When to use: Slightly uneven brightness in one session. Typical values: Pick a reference, then Match. Watch out: Do not use when lighting is intentionally different.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "reference": {
+        "label": "Reference photo",
+        "tooltip_short": "Choose the photo to match.",
+        "tooltip_long": "The other selected photos are adjusted to this one; the reference stays unchanged. When to use: The primary photo is not your best one. Typical values: A photo with correct exposure and white balance. Watch out: Avoid clipped photos or ones without a neutral area.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "use_exposure": {
+        "label": "Exposure",
+        "tooltip_short": "Match brightness to the reference.",
+        "tooltip_long": "Solves a separate exposure value for each photo so its brightness matches the reference. When to use: Uneven brightness in one session. Typical values: On. Watch out: Photos more than 3 EV away are skipped.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "use_wb": {
+        "label": "White balance",
+        "tooltip_short": "Match temperature and tint to the reference.",
+        "tooltip_long": "Solves a separate temperature and tint for each photo so neutral areas match the reference. When to use: Different color casts in one session. Typical values: On. Watch out: Photos without a neutral area are skipped.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
     },
     "apply": {
@@ -2180,7 +2198,9 @@
         "groups": "Settings groups",
         "targets": "{count, plural, one {Sync to # image} other {Sync to # images}}",
         "skipped_masks": "{count, plural, one {Settings copied. Skipped # brush or face-linked mask.} other {Settings copied. Skipped # brush or face-linked masks.}}",
-        "copied": "Settings copied."
+        "copied": "Settings copied.",
+        "match_title": "Match exposure/WB…",
+        "match_targets": "{count, plural, one {Match # image to the reference} other {Match # images to the reference}}"
       },
       "report": {
         "title": "Batch results",
@@ -2244,7 +2264,10 @@
         "undo": "Undo",
         "redo": "Redo",
         "copy_settings": "Copy settings",
-        "paste_settings": "Paste settings",
+        "mask_add": "Add mask",
+      "mask_edit": "Edit mask",
+      "mask_delete": "Delete mask",
+      "paste_settings": "Paste settings",
         "sync": "Sync settings",
         "reset_all": "Reset all"
       },

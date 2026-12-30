@@ -26,6 +26,7 @@ pub const REGISTERED_EVENT_NAMES: &[&str] = &[
     DevDegraded::NAME,
     DevRenderState::NAME,
     DevOpenFailed::NAME,
+    DevMaskState::NAME,
     crate::session::events::DevSidecarState::NAME,
     SettingsChanged::NAME,
     AppLocaleChanged::NAME,
@@ -281,6 +282,30 @@ pub struct DevRenderState {
 pub struct DevOpenFailed {
     pub session_id: String,
     pub error: IpcError,
+}
+
+/// Whether the AI part of a mask can be drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum MaskAiState {
+    Ok,
+    AiPending,
+    AiUnavailable,
+}
+
+/// A mask or the stroke budget of the image changed (`dev://mask-state`, CHG-0083).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "dev://mask-state")]
+#[serde(rename_all = "camelCase")]
+pub struct DevMaskState {
+    pub session_id: String,
+    pub version: u32,
+    pub mask_id: String,
+    pub state: MaskAiState,
+    /// Encoded stroke bytes of the whole image.
+    pub stroke_bytes: u32,
+    /// Over 1.5 MiB (REQ-M01-18).
+    pub budget_warn: bool,
 }
 
 /// Tracks monotonically increasing `paramsVersion` counters per open edit session (REQ-F04-07).

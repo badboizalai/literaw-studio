@@ -171,7 +171,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Test trước:** TC-INT-PIPE-014, TC-INT-PYR-009
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #569)
 
 ## T-P11-15 — Khung tới `PreviewSink` + `render_thumbnail` ưu tiên thấp + `dev_memory_stats`
 - **Refs:** REQ-P11-23, REQ-P11-24, REQ-P11-28, AC-P11-20, AC-P11-21, AC-P11-24
@@ -187,7 +187,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 
 ## T-P11-16 — Golden preview ≈ export, đa adapter + perf/soak + prefetch (flag)
 - **Refs:** REQ-P11-17, REQ-P11-18, REQ-P11-22, REQ-P11-25, REQ-P11-27, AC-P11-13, AC-P11-15, AC-P11-19, AC-P11-22, AC-P11-23
-- **Depends:** T-P11-10, T-P11-13, T-P11-14, T-P11-15
+- **Depends:** T-P11-10, T-P11-13, T-P11-14, T-P11-15, T-P11-19
 - **Files:** `crates/literaw-golden/tests/pyramid_*.rs`, `crates/literaw-golden/manifests/g-pyr.json`, `tools/bench/p11_soak/**`, `crates/literaw-app/src/session/prefetch.rs`
 - **Mô tả:** Bộ G-PYR, so preview L2 vs export thu nhỏ (ΔE00/SSIM), tile 512 vs 1024, CI dGPU vs WARP; soak 500 lần; prefetch sau flag `preview-prefetch`.
 - **Routing:** model=sonnet · effort=medium · agent=test-writer
@@ -218,3 +218,42 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **DoD:**
   - [x] DoD chung
 - **Trạng thái:** Done (PR #262)
+
+## T-P11-19 — Bộ thực thi Develop đủ chuỗi trên CPU, dùng chung cho preview và export
+- **Refs:** CHG-0085, REQ-P11-03, REQ-P11-17
+- **Depends:** T-P11-10, T-P11-14
+- **Files:** `crates/literaw-core/src/graph/{develop.rs,mod.rs}`, `crates/literaw-core/src/export/mod.rs`, `crates/literaw-core/tests/develop_chain.rs`
+- **Mô tả:** Từ một mức `PreviewPyramid` và `DevelopParams` ra RGBA8 sRGB, chạy các node đã có theo thứ tự của registry, dùng cache và hủy sẵn có. Cùng bộ thực thi cấp `TileSource` cho export. Không viết lại toán của node. Node chưa có hàm chạy được thì bỏ qua khi giá trị là trung tính; khi khác trung tính phải ghi `tracing::warn` một lần và liệt kê trong verification, không im lặng.
+- **Routing:** model=opus · effort=high · agent=implementer-rust
+- **Test trước:** ảnh tổng hợp: params mặc định cho kết quả bằng gọi lần lượt từng node; đổi exposure, HSL, crop đều đổi ảnh đúng hướng; tile khớp toàn khung; preview L2 so với export thu nhỏ trong ngưỡng TC-GOLD-PYR-001; hủy giữa chừng dừng sớm
+- **DoD:**
+  - [ ] Code + test xanh
+  - [ ] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
+  - [ ] verification.md ghi kết quả và phần còn thiếu
+- **Trạng thái:** Todo
+
+## T-P11-20 — `dev_open_image`, `dev_close_image`, `dev_set_viewport` và sink ChannelRaw
+- **Refs:** CHG-0085, REQ-P11-02, REQ-P11-03, REQ-P11-04, REQ-P11-23, ADR-012
+- **Depends:** T-P11-19
+- **Files:** `crates/literaw-app/src/session/{open.rs,frames.rs,close.rs,commands.rs,mod.rs}`, `crates/literaw-app/src/ipc/{mod.rs,frames.rs,events.rs}`, `crates/literaw-app/src/main.rs`, `crates/literaw-app/{build.rs,capabilities/**}`, `crates/literaw-app/tests/open_image_ipc.rs`, `ui/src/lib/ipc/bindings.ts` (sinh lại)
+- **Mô tả:** Đăng ký ba lệnh theo `05_API_CONTRACTS`. Ảnh lấy theo `imageId` của thư viện, decode bằng LibRaw thật và demosaic đã có, gọi `open_image` với bộ thực thi T-P11-19. Khung đi qua `Channel<Bin>` theo ADR-012 (C3) kèm `dev://preview-frame`; giữ tối đa một khung chờ. Nạp `SampleFrames`, `WbFrames`, `AutoToneFrames` từ cùng khung. Đóng ảnh thì hủy việc và giải phóng bộ nhớ.
+- **Routing:** model=opus · effort=high · agent=implementer-rust
+- **Test trước:** mở RAW tổng hợp nhận L3 rồi L2 `final`; `dev_set_params` cho khung mới có `paramsVersion` đúng; tệp hỏng phát sự kiện lỗi và app còn dùng được; đóng khi đang decode không rò luồng
+- **DoD:**
+  - [ ] Code + test xanh
+  - [ ] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
+  - [ ] verification.md ghi kết quả và phần còn thiếu
+- **Trạng thái:** Todo
+
+## T-P11-21 — Chuỗi GPU và sink SharedBuffer cho preview tương tác
+- **Refs:** CHG-0085, REQ-P11-17, REQ-P11-23, ADR-012
+- **Depends:** T-P11-20
+- **Files:** `crates/literaw-gpu/src/{develop.rs,lib.rs}`, `crates/literaw-gpu/tests/develop_parity.rs`, `crates/literaw-app/src/session/{frames.rs,open.rs}`
+- **Mô tả:** Chạy chuỗi bằng node WGSL đã có, readback một lần ở cuối, lùi về CPU khi mất GPU hoặc khi node chưa có WGSL. Thêm sink SharedBuffer (Windows) theo `probe_sink`. Số đo tương tác chỉ lấy trên máy Windows có GPU thật; chưa đo được thì ghi "chưa đo".
+- **Routing:** model=opus · effort=high · agent=implementer-rust
+- **Test trước:** parity GPU và CPU trong ngưỡng TC-INT-PIPE-005; mất thiết bị giữa chừng vẫn có khung CPU
+- **DoD:**
+  - [ ] Code + test xanh
+  - [ ] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
+  - [ ] verification.md ghi kết quả và phần còn thiếu
+- **Trạng thái:** Todo

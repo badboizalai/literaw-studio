@@ -174,4 +174,4 @@ IMP liên quan: IMP-GUIDE-001…005 (006 thuộc U07, 007 hoãn sau v1).
 - **Test trước:** n/a (review)
 - **DoD:**
   - [ ] Ma trận AC đủ bằng chứng
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #564)

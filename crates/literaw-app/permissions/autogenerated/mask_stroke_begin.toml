@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-mask-stroke-begin"
+description = "Enables the mask_stroke_begin command without any pre-configured scope."
+commands.allow = ["mask_stroke_begin"]
+
+[[permission]]
+identifier = "deny-mask-stroke-begin"
+description = "Denies the mask_stroke_begin command without any pre-configured scope."
+commands.deny = ["mask_stroke_begin"]

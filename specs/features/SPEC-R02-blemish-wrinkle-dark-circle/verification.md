@@ -24,7 +24,7 @@ date:
 | AC-R02-12 | REQ-R02-21 | TC-PERF-BLM-001, TC-PERF-BLM-002 | Chưa chạy | |
 | AC-R02-13 | REQ-R02-23 | TC-INT-BLM-005 | Chưa chạy | |
 | AC-R02-14 | REQ-R02-24 | TC-E2E-BLM-002 | Chưa chạy | |
-| AC-R02-15 | REQ-R02-25 | TC-INT-BLM-006 | Chưa chạy | |
+| AC-R02-15 | REQ-R02-25 | TC-INT-BLM-006 | Đạt phần manifest (6 test `beauty-eval`: từ chối thiếu/hết hạn/thu hồi release kiểm thử, từ chối ảnh người dùng và đường dẫn tuyệt đối, chống rò rỉ `subject_id` giữa `tune_60`/`holdout_40`, bắt buộc 2 người gán + người thứ 3 phân xử, kiểm tra cỡ mẫu §8). Phần đếm mạng/log và thu thập ảnh thật có release (BLK-002) còn mở. | `cargo test -p beauty-eval --test blemish_manifest` |
 | (contract) | schema/params | TC-UNIT-BLM-005 | Đạt (7 test) | `cargo test -p literaw-retouch --test blemish_params`; `cargo run -p gen-contracts` không đổi thêm |
 
 ## 2. Ngân sách

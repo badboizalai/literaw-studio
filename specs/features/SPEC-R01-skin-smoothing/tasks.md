@@ -87,7 +87,7 @@ flowchart LR
 - **DoD:**
   - [ ] Code + test xanh
   - [ ] fmt, clippy -D warnings
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #575)
 
 ## T-R01-06 — Chế độ C (Neutral-gray D&B tự động) + lớp quan sát (CPU)
 - **Refs:** REQ-R01-06, REQ-R01-19, REQ-R01-21, AC-R01-05, AC-R01-14, IMP-RET-003
@@ -99,7 +99,7 @@ flowchart LR
 - **DoD:**
   - [ ] Code + test xanh
   - [ ] fmt, clippy -D warnings
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #578)
 
 ## T-R01-07 — Lớp D&B bằng tay `dnb_manual`
 - **Refs:** REQ-R01-18, AC-R01-13, Q8

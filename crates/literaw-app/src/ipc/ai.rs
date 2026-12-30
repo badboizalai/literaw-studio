@@ -530,10 +530,14 @@ impl AiState {
 
     /// [`Self::purge_cache`] without the 32-bit cap of its DTO.
     pub(super) fn purge_cache_bytes(&self) -> Result<u64, IpcError> {
-        let cache = self.data_dir.join("cache");
+        self.purge_cache_bytes_at(&self.data_dir.join("cache"))
+    }
+
+    /// Purges the AI result cache rooted at `cache_dir`.
+    pub(super) fn purge_cache_bytes_at(&self, cache_dir: &Path) -> Result<u64, IpcError> {
         AiResultCache::open(
-            cache.join("ai"),
-            cache.join("index.db"),
+            cache_dir.join("ai"),
+            cache_dir.join("index.db"),
             self.cache_max_bytes(),
         )
         .and_then(|c| c.purge_all())

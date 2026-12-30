@@ -91,6 +91,16 @@ Quy mô đề xuất: **150–300 người** (tối thiểu 30 người/nhóm t�
 ### 4.5 Bias audit
 Báo cáo theo nhóm: IoU/NME (AI), ΔH/ΔC vùng da khi áp preset, tỷ lệ mask lỗi; ngưỡng chênh lệch giữa nhóm <= 3 điểm % IoU; chênh ΔC da <= 1.5 giữa nhóm cho cùng preset. Kết quả lưu `reports/bias-<date>.md`; chặn release nếu vượt.
 
+### 4.6 Bộ nhãn QA khuyết điểm (SPEC-R02, T-R02-14)
+Quy định bổ sung riêng cho bộ nhãn đánh giá bộ dò/heal khuyết điểm (`SPEC-R02`, `contracts/blemish-rules.md` §8); **chỉ bổ sung ràng buộc chặt hơn, không nới lỏng bất kỳ quy định nào ở mục §1–§6**:
+- **Không dùng ảnh mặt thật thiếu release kiểm thử:** mọi ảnh người thật trong bộ nhãn bắt buộc có `release_id` hợp lệ, còn hiệu lực và phạm vi `testing` trong sổ đăng ký `releases/`; mẫu thiếu release, hết hạn hoặc đã rút lại bị từ chối tự động bởi kiểm tra manifest (`TC-INT-BLM-006`).
+- **Không dùng ảnh của người dùng (user photos):** tuyệt đối không thu thập hay đưa ảnh từ người dùng cuối/telemetry/support vào bộ nhãn QA.
+- **Không dùng để huấn luyện ở v1:** bộ dữ liệu này chỉ dùng để hiệu chỉnh hệ số heuristic và đo kiểm thử (precision/recall, bias Monk); nếu huấn luyện classifier ở hậu v1 bắt buộc phải có release ghi rõ quyền huấn luyện.
+- **Phân chia 60/40 theo người (`subject_id`):** 60% hiệu chỉnh tham số heuristic (`tune_60`), 40% kiểm thử giữ kín (`holdout_40`). Cùng một `subject_id` không được xuất hiện ở cả hai tập để giữ độc lập phép đo.
+- **Cỡ mẫu tối thiểu:** riêng phần giữ kín `holdout_40` phải đạt ≥ 100 ảnh và ≥ 30 mặt có số đo hợp lệ cho mỗi nhóm Monk (`1-3`, `4-5`, `6-7`, `8-10`), tương đương tổng bộ ≥ 250 ảnh. Nhóm Monk nào chưa đủ cỡ mẫu phải báo `"không đủ dữ liệu"`, không coi là đạt gate.
+- **Gán nhãn bởi người thật:** hai người gán độc lập (tâm, bán kính, loại thẩm mỹ `acne`/`dark_spot`/`mole`/`scar`/`freckle_field` — không phải chẩn đoán y khoa; thang Monk 1–10), mọi bất đồng do người thứ ba phân xử. Công cụ gán nhãn phải tự host (CVAT/Label Studio qua license gate).
+- **Lưu trữ & riêng tư:** ảnh gốc thuộc mức `RESTRICTED` (lưu mã hóa cục bộ/bucket private); repo chỉ lưu metadata, nhãn và mã băm SHA-256 trong manifest (theo `tools/beauty-eval/labeling/blemish_manifest.schema.json`), không chứa ảnh, đường dẫn đầy đủ hay tên thật.
+
 ## 5. Model Release & đồng ý
 
 ### 5.1 Mẫu Model Release (rút gọn — cần Legal rà soát bản chính thức, song ngữ vi/en)

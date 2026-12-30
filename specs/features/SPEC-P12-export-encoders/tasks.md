@@ -121,12 +121,12 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Test trước:** TC-GOLD-EXP-002, TC-GOLD-EXP-003 (+ unit CPU tham chiếu: `none` bit-identical, overshoot ΔL* ≤ 3)
 - **DoD:**
   - [ ] DoD chung
-  - [ ] GPU vs CPU ΔE00 p95 ≤ 0,5
-- **Trạng thái:** Todo
+  - [x] GPU vs CPU ΔE00 p95 ≤ 0,5
+- **Trạng thái:** Partial (PR #585) — N19 xong, TC-GOLD-EXP-002/003 xanh; `ExportRender.resample` (Mitchell > 8×) chưa nối vào N17, xem `verification.md` §6
 
 ## T-P12-11 — Job xuất: snapshot, pipeline giữa ảnh, song song, lỗi từng ảnh, hủy
 - **Refs:** REQ-P12-02, REQ-P12-17, REQ-P12-19, REQ-P12-20, AC-P12-02, AC-P12-14, AC-P12-16, IMP-EXP-001
-- **Depends:** T-P12-10, T-P12-04, T-P12-05, T-P12-07, T-P12-08, T-P12-09, T-F04-06, T-P11-13, T-P13-02
+- **Depends:** T-P12-10, T-P12-04, T-P12-05, T-P12-07, T-P12-08, T-P12-09, T-F04-06, T-P11-13, T-P13-02, T-P11-19
 - **Files:** `crates/literaw-app/src/export/{mod.rs,job.rs,pipeline.rs}`, `crates/literaw-app/src/ipc/commands.rs`, `crates/literaw-app/tests/export_job.rs`
 - **Mô tả:** `exp_start`/`exp_cancel`; snapshot params (session hoặc sidecar qua P13 loader); decode‖render‖encode; tối đa 2 encode; `job://*` qua `JobRegistry` F04 với `JobKind::{ExportSingle,ExportBatch}`; tóm tắt `ExportJobSummary` trong `job://done`.
 - **Routing:** model=opus · effort=high · agent=implementer-rust

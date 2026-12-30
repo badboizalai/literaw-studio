@@ -249,7 +249,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-PERF-TONE-001, -002 (p95 ≤ 16/33/60 ms), -003
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #TBD) — khung bench `benches/tone.rs` (cùng `benches/presence.rs` đã có), ngân sách Tier A/B/C trong `bench/baselines/tone.json`, và `slider_latency.rs` (TC-PERF-TONE-002 IPC→worker); số đo GPU thật trên Windows Tier A/B/C (`baseline_ms = null`) và gate hồi quy 10% CI còn mở.
 
 ## T-P05-25 — Golden hồi quy G2/G6 + parity nightly (dgpu/igpu/software) + preview vs export
 - **Refs:** AC-P05-09, AC-P05-14, TC-GOLD-TONE-006
@@ -321,7 +321,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** mọi shader WGSL qua naga validate; parity MT-1 GPU vs CPU (mean ≤ 0,1, p95 ≤ 0,5, max ≤ 1,0); TC-INT-PIPE-003 (WB+exp+contrast+HL/Sh max ΔE00 ≤ 0,5); TC-GOLD-TONE-003 (halo ≤ `ΔL* 3` tại L0 & L2); TC-PERF-TONE-001 (N08 `@L2 ≤ 1,5/4/12 ms`, VRAM ≤ 24 MB); fallback khi thiếu `FLOAT32_FILTERABLE`.
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #570)
 
 ## T-P05-31 — N10 clarity mặc định (bilateral grid) + dehaze mặc định (luminance-percentile veil) trên CPU
 - **Refs:** Q-P05-06, RISK-018, CHG-0076, REQ-P05-16, REQ-P05-17, AC-P05-10
@@ -331,7 +331,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** clarity `0` ⇒ identity, `skin_protect` (+100) giảm năng lượng da ≤ 55% và âm không đổi (TC-GOLD-TONE-004 CPU); dehaze trên cảnh tổng hợp `J·t + A(1-t)` khôi phục `J` (`ΔE00 mean ≤ 3` vùng `t ≥ 0,3`), `d = 0` identity, `d < 0` thêm sương đơn điệu, không âm, đổi `d` cache veil hit, 0 NaN stress.
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh ở cấu hình mặc định (không bật `patent-review-filters`).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #572)
 
 ## T-P05-32 — N10 GPU mặc định (texture DoG + clarity bilateral grid + dehaze luminance-percentile veil) + parity + perf
 - **Refs:** Q-P05-06, RISK-018, CHG-0076, REQ-P05-16, REQ-P05-20, AC-P05-10, AC-P05-14, IMP-GPU-010

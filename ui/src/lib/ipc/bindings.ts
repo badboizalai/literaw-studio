@@ -325,6 +325,101 @@ export const commands = {
 	 */
 	geomViewMap: (sessionId: string, options?: InvokeOptions) => typedError<GeomViewMap, IpcError_Serialize>(__TAURI_INVOKE("geom_view_map", { sessionId }, options)),
 	/**
+	 * # Errors
+	 * See [`EditSession::mask_create`].
+	 */
+	maskCreate: (sessionId: string, mask: ParamsJson, options?: InvokeOptions) => typedError<MaskCreated, IpcError_Serialize>(__TAURI_INVOKE("mask_create", { sessionId, mask }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_update`].
+	 */
+	maskUpdate: (sessionId: string, maskId: string, patch: ParamsJson, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_update", { sessionId, maskId, patch }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_set_adjust`].
+	 */
+	maskSetAdjust: (sessionId: string, maskId: string, adjust: ParamsJson, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_set_adjust", { sessionId, maskId, adjust }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_component_add`].
+	 */
+	maskComponentAdd: (sessionId: string, maskId: string, component: ParamsJson, options?: InvokeOptions) => typedError<ComponentAdded, IpcError_Serialize>(__TAURI_INVOKE("mask_component_add", { sessionId, maskId, component }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_component_update`].
+	 */
+	maskComponentUpdate: (sessionId: string, maskId: string, cid: string, patch: ParamsJson, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_component_update", { sessionId, maskId, cid, patch }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_component_delete`].
+	 */
+	maskComponentDelete: (sessionId: string, maskId: string, cid: string, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_component_delete", { sessionId, maskId, cid }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_component_reorder`].
+	 */
+	maskComponentReorder: (sessionId: string, maskId: string, cid: string, toIndex: number, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_component_reorder", { sessionId, maskId, cid, toIndex }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_delete`].
+	 */
+	maskDelete: (sessionId: string, maskId: string, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_delete", { sessionId, maskId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_duplicate`].
+	 */
+	maskDuplicate: (sessionId: string, maskId: string, options?: InvokeOptions) => typedError<MaskCreated, IpcError_Serialize>(__TAURI_INVOKE("mask_duplicate", { sessionId, maskId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_reorder`].
+	 */
+	maskReorder: (sessionId: string, maskId: string, toIndex: number, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_reorder", { sessionId, maskId, toIndex }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_rename`].
+	 */
+	maskRename: (sessionId: string, maskId: string, name: string, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_rename", { sessionId, maskId, name }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_stroke_begin`].
+	 */
+	maskStrokeBegin: (sessionId: string, maskId: string, cid: string | null, brush: ParamsJson, options?: InvokeOptions) => typedError<StrokeStarted, IpcError_Serialize>(__TAURI_INVOKE("mask_stroke_begin", { sessionId, maskId, cid, brush }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_stroke_append`].
+	 */
+	maskStrokeAppend: (strokeId: string, viewPts: ([(number | null), (number | null), (number | null), (number | null)])[], options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("mask_stroke_append", { strokeId, viewPts }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_stroke_end`].
+	 */
+	maskStrokeEnd: (strokeId: string, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_stroke_end", { strokeId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_stroke_cancel`].
+	 */
+	maskStrokeCancel: (strokeId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("mask_stroke_cancel", { strokeId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_brush_stroke`].
+	 */
+	maskBrushStroke: (sessionId: string, maskId: string, cid: string | null, stroke: ParamsJson, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_brush_stroke", { sessionId, maskId, cid, stroke }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::mask_merge_strokes`].
+	 */
+	maskMergeStrokes: (sessionId: string, maskId: string, cid: string | null, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_merge_strokes", { sessionId, maskId, cid }, options)),
+	/**
+	 * # Errors
+	 * See [`MaskOverlays::set`].
+	 */
+	maskSetOverlay: (sessionId: string, maskId: string | null, mode: OverlayMode, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("mask_set_overlay", { sessionId, maskId, mode }, options)),
+	/**
+	 * # Errors
+	 * See [`overlay_url`].
+	 */
+	maskGetOverlay: (sessionId: string, maskId: string, options?: InvokeOptions) => typedError<string, IpcError_Serialize>(__TAURI_INVOKE("mask_get_overlay", { sessionId, maskId }, options)),
+	/**
 	 * Native folder dialog; `None` when the user cancels.
 	 * 
 	 * # Errors
@@ -403,6 +498,12 @@ export const commands = {
 	 * Returns `E_NOT_FOUND` for an unknown batch.
 	 */
 	batchUndo: (batchId: string, options?: InvokeOptions) => typedError<BatchStarted, IpcError_Serialize>(__TAURI_INVOKE("batch_undo", { batchId }, options)),
+	/**
+	 * Queues an exposure/WB match of the targets against the reference image.
+	 * # Errors
+	 * Rejects a request with nothing to solve and invalid or too many IDs.
+	 */
+	batchMatch: (request: MatchRequest, options?: InvokeOptions) => typedError<BatchStarted, IpcError_Serialize>(__TAURI_INVOKE("batch_match", { request }, options)),
 	/**
 	 * Enables Auto Sync for the selected primary and other images, or clears its pending burst.
 	 * # Errors
@@ -509,6 +610,15 @@ export const commands = {
 	 * Failures arrive as `job://failed`.
 	 */
 	appClearCache: (kind: ClearKind, options?: InvokeOptions) => typedError<JobId, IpcError_Serialize>(__TAURI_INVOKE("app_clear_cache", { kind }, options)),
+	/**
+	 * Moves `cache`, `models`, or `presets` to a new empty directory as a background job
+	 * (`kind: "paths.move"`, REQ-U09-18).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG{path:'dest'}`, `E_PERMISSION`, `E_EXPORT_DISK`, `E_INVALID_STATE`,
+	 * or `E_UNKNOWN`.
+	 */
+	pathsMove: (dir: MovableDir, dest: string, mode: MoveMode, options?: InvokeOptions) => typedError<JobId, IpcError_Serialize>(__TAURI_INVOKE("paths_move", { dir, dest, mode }, options)),
 	/**
 	 * Shows a preset on the open image without changing its params. The latest call wins.
 	 * 
@@ -711,6 +821,7 @@ export const events = {
 	appOpenPaths: makeEvent<AppOpenPaths, AppOpenPaths>("app://open-paths"),
 	devDegraded: makeEvent<DevDegraded_Serialize, DevDegraded_Deserialize>("dev://degraded"),
 	devHistoryChanged: makeEvent<DevHistoryChanged, DevHistoryChanged>("dev://history-changed"),
+	devMaskState: makeEvent<DevMaskState, DevMaskState>("dev://mask-state"),
 	devOpenFailed: makeEvent<DevOpenFailed_Serialize, DevOpenFailed_Deserialize>("dev://open-failed"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
 	devPreviewFrame: makeEvent<DevPreviewFrame_Serialize, DevPreviewFrame_Deserialize>("dev://preview-frame"),
@@ -1186,6 +1297,11 @@ export type CompareMode =
 /**  A [`CompareMode`] checked in the command, so a bad one is an `E_INVALID_ARG` with its path. */
 export type CompareModeArg = CompareMode;
 
+export type ComponentAdded = {
+	cid: string,
+	paramsVersion: number,
+};
+
 export type CopyGroup = "tone" | "color" | "look" | "detail" | "effects" | "wb" | "optics" | "crop_aspect" | "crop" | "masks" | "retouch" | "liquify";
 
 /**  Result of `batch_copy`. */
@@ -1284,6 +1400,18 @@ export type DevHistoryChanged = {
 	count: number,
 	canUndo: boolean,
 	canRedo: boolean,
+};
+
+/**  A mask or the stroke budget of the image changed (`dev://mask-state`, CHG-0083). */
+export type DevMaskState = {
+	sessionId: string,
+	version: number,
+	maskId: string,
+	state: MaskAiState,
+	/**  Encoded stroke bytes of the whole image. */
+	strokeBytes: number,
+	/**  Over 1.5 MiB (REQ-M01-18). */
+	budgetWarn: boolean,
 };
 
 /**  The background decode of an open failed (`dev://open-failed`, CHG-0038). The session stays open. */
@@ -2146,6 +2274,22 @@ export type LutRecord_Serialize = {
 
 export type LutSourceFormat = "cube" | "hald_png" | "hald_tiff" | "builtin";
 
+/**  Whether the AI part of a mask can be drawn. */
+export type MaskAiState = "ok" | "ai_pending" | "ai_unavailable";
+
+export type MaskCreated = {
+	maskId: string,
+	paramsVersion: number,
+};
+
+/**  Exposure/WB match against a reference image (REQ-U08-28…31, DEC-150); written values are absolute. */
+export type MatchRequest = {
+	reference: string,
+	targets: string[],
+	exposure: boolean,
+	wb: boolean,
+};
+
 /**  One non-empty ledger category. */
 export type MemoryCategory = {
 	category: string,
@@ -2168,6 +2312,12 @@ export type MetadataPolicy = "all" | "allExceptGps" | "copyrightOnly" | "none";
 export type MetadataSpec = {
 	policy: MetadataPolicy,
 };
+
+/**  Directory categories that `paths_move` may relocate (`logs` is locked in 1.0, Q-F06-08). */
+export type MovableDir = "cache" | "models" | "presets";
+
+/**  Whether to move existing files or start fresh at the new location (`ipc-settings.md` §1). */
+export type MoveMode = "move" | "start_fresh";
 
 export type OnboardingAiRuntime = "directml" | "cpu" | "unknown";
 
@@ -2259,6 +2409,8 @@ export type OpenedPath_Serialize = {
 };
 
 export type OutputSpace = "srgb" | "adobergb" | "displayp3";
+
+export type OverlayMode = "red" | "bw" | "color_on_bw" | "off";
 
 export type Overwrite = "rename" | "skip" | "ask";
 
@@ -2872,6 +3024,10 @@ export type SortBy = "name" | "captureTime" | "modifiedTime";
 
 /**  Source kind decides which defaults apply (REQ-P02-22, Q-P02-09). */
 export type SourceKind = "raw" | "rgb";
+
+export type StrokeStarted = {
+	strokeId: string,
+};
 
 /**  `auto`: quality ≥ 90 → 4:4:4, otherwise 4:2:0. */
 export type Subsampling = "auto" | "s444" | "s422" | "s420";

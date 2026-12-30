@@ -206,7 +206,7 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **DoD:**
   - [ ] DoD chung
   - [ ] Kết quả soak ghi verification §2
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #574) — E2E Playwright và soak đã viết nhưng chưa chạy
 
 ## T-U02-18 — Review cuối + điền verification
 - **Refs:** AC-U02-01, AC-U02-24
@@ -216,8 +216,8 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Routing:** model=human · effort=medium · agent=reviewer
 - **Test trước:** n/a
 - **DoD:**
-  - [ ] Mọi AC có bằng chứng hoặc lý do hoãn
-- **Trạng thái:** Todo
+  - [x] Mọi AC có bằng chứng hoặc lý do hoãn
+- **Trạng thái:** Done (PR #583)
 
 ## T-U02-CHG8-01 — Đọc giới hạn cache từ `cache.thumbs_max_gb`; gỡ thư mục gọi `face_data_delete` (CHG-008/009)
 - **Refs:** REQ-U02-09, REQ-U02-30, AC-U02-07, AC-U02-25

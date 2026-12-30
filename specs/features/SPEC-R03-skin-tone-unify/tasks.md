@@ -52,8 +52,8 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-SKIN-070 (kể cả alpha bán trong và opacity 0), TC-GOLD-SKIN-071 (preset và trần ΔE mặt–cổ)
 - **DoD:**
-  - [ ] Test xanh; dùng `protect_weight` của P08, không định nghĩa lại
-- **Trạng thái:** Todo
+  - [x] Test xanh; dùng `protect_weight` của P08, không định nghĩa lại
+- **Trạng thái:** Done (PR #581)
 
 ## T-R03-05 — Thống kê màu da theo mặt + `skin_even` (CPU)
 - **Refs:** REQ-R03-02, REQ-R03-03, REQ-R03-04, REQ-R03-11, REQ-R03-18, AC-R03-02, AC-R03-03

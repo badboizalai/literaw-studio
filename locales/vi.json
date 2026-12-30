@@ -1975,6 +1975,24 @@
         "tooltip_short": "Cân độ sáng của cả loạt ảnh cho đều.",
         "tooltip_long": "Điều chỉnh phơi sáng từng ảnh để khớp ảnh mẫu. Khi nào dùng: Ảnh trong một buổi bị lệch sáng nhẹ. Giá trị thường dùng: Chọn ảnh chuẩn rồi Cân bằng. Lưu ý: Không dùng khi ánh sáng cố tình khác.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "reference": {
+        "label": "Ảnh tham chiếu",
+        "tooltip_short": "Chọn ảnh làm chuẩn để khớp.",
+        "tooltip_long": "Các ảnh còn lại trong vùng chọn được chỉnh theo ảnh này; ảnh tham chiếu không đổi. Khi nào dùng: Ảnh chủ chưa phải ảnh đẹp nhất. Giá trị thường dùng: Ảnh đã chỉnh sáng và cân bằng trắng đúng. Lưu ý: Tránh ảnh cháy sáng hoặc không có vùng trung tính.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "use_exposure": {
+        "label": "Phơi sáng",
+        "tooltip_short": "Khớp độ sáng với ảnh tham chiếu.",
+        "tooltip_long": "Tính giá trị phơi sáng riêng cho từng ảnh để độ sáng khớp ảnh tham chiếu. Khi nào dùng: Ảnh cùng buổi bị lệch sáng. Giá trị thường dùng: Bật. Lưu ý: Ảnh lệch quá 3 EV được bỏ qua.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "use_wb": {
+        "label": "Cân bằng trắng",
+        "tooltip_short": "Khớp nhiệt độ màu và sắc thái với ảnh tham chiếu.",
+        "tooltip_long": "Tính nhiệt độ màu và sắc thái riêng cho từng ảnh để vùng trung tính khớp ảnh tham chiếu. Khi nào dùng: Ảnh cùng buổi bị ám màu khác nhau. Giá trị thường dùng: Bật. Lưu ý: Ảnh không có vùng trung tính được bỏ qua.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
     },
     "apply": {
@@ -2180,7 +2198,9 @@
         "groups": "Nhóm thiết lập",
         "targets": "{count, plural, other {Đồng bộ sang # ảnh}}",
         "skipped_masks": "{count, plural, other {Đã chép thiết lập, bỏ qua # mặt nạ cọ hoặc mặt nạ gắn với khuôn mặt.}}",
-        "copied": "Đã chép thiết lập."
+        "copied": "Đã chép thiết lập.",
+        "match_title": "Khớp phơi sáng/WB…",
+        "match_targets": "{count, plural, other {Khớp # ảnh theo ảnh tham chiếu}}"
       },
       "report": {
         "title": "Kết quả hàng loạt",
@@ -2244,7 +2264,10 @@
         "undo": "Hoàn tác",
         "redo": "Làm lại",
         "copy_settings": "Chép thiết lập",
-        "paste_settings": "Dán thiết lập",
+        "mask_add": "Thêm mặt nạ",
+      "mask_edit": "Sửa mặt nạ",
+      "mask_delete": "Xóa mặt nạ",
+      "paste_settings": "Dán thiết lập",
         "sync": "Đồng bộ chỉnh sửa",
         "reset_all": "Đặt lại tất cả"
       },

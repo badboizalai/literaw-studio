@@ -1,0 +1,24 @@
+{
+  "$comment": "Ngân sách thời gian SPEC-P05 §5 (ms, p95 của 30 mẫu). baseline_ms dành cho Tier B và để null cho tới khi đo trên phần cứng Tier B. Ngưỡng hồi quy 10% chưa nối vào CI.",
+  "spec": "SPEC-P05",
+  "regression_gate_pct": 10,
+  "measured_on": null,
+  "benches": {
+    "e2e/slider_to_present_24mp_fit": {"budget_ms": {"A": 16, "B": 33, "C": 60}, "baseline_ms": null},
+    "gpu/n05_n10_l2": {"budget_ms": {"A": 6, "B": 12, "C": 25}, "baseline_ms": null},
+    "gpu/n08_guided_l2": {"budget_ms": {"A": 1.5, "B": 4, "C": 12}, "baseline_ms": null},
+    "gpu/n08_guided_l0": {"budget_ms": {"A": 10, "B": 30, "C": 120}, "baseline_ms": null},
+    "gpu/n08_bilateral_l2": {"budget_ms": {"A": 1.5, "B": 4, "C": 12}, "baseline_ms": null},
+    "gpu/n08_bilateral_l0": {"budget_ms": {"A": 10, "B": 30, "C": 120}, "baseline_ms": null},
+    "gpu/n08_llf_l2": {"budget_ms": {"A": 6, "B": 15, "C": 50}, "baseline_ms": null},
+    "gpu/n08_llf_l0": {"budget_ms": {"A": 60, "B": 150, "C": 600}, "baseline_ms": null},
+    "gpu/n10_l2": {"budget_ms": {"A": 3, "B": 8, "C": 25}, "baseline_ms": null},
+    "gpu/n10_l0": {"budget_ms": {"A": 25, "B": 60, "C": 250}, "baseline_ms": null},
+    "gpu/hl_opposed_l0": {"budget_ms": {"A": 4, "B": 10, "C": 40}, "baseline_ms": null},
+    "gpu/hl_opposed_half": {"budget_ms": {"A": 1, "B": 3, "C": 10}, "baseline_ms": null},
+    "gpu/vibrance_saturation_l2": {"budget_ms": {"A": 0.1, "B": 0.3, "C": 1}, "baseline_ms": null},
+    "auto/wb_l3_readback": {"budget_ms": {"A": 20, "B": 20, "C": 40}, "baseline_ms": null},
+    "auto/tone_l3_readback": {"budget_ms": {"A": 20, "B": 20, "C": 40}, "baseline_ms": null},
+    "e2e/eyedropper_to_patch": {"budget_ms": {"A": 10, "B": null, "C": null}, "baseline_ms": null}
+  }
+}
