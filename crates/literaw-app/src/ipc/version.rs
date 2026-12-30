@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 
 /// Semver of the IPC contract. Bump the minor when `ipc-schema.json` gains something, the major
 /// on a breaking change (pre-1.0: minor). `UI_API_VERSION` in `client.ts` must match.
-pub const API_VERSION: &str = "0.45.0";
+pub const API_VERSION: &str = "0.46.0";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -104,9 +104,10 @@ impl SessionRegistry {
             .ok_or_else(|| IpcError::new(ErrorCode::NotFound))
     }
 
-    /// Forgets the session and cancels its renders.
+    /// Forgets the session, cancels its decode and renders and ends its render thread.
     pub fn close(&self, session_id: &str) {
         if let Some(session) = self.lock().remove(session_id) {
+            session.end();
             session.scheduler().cancel_all();
             session.set_compare(CompareMode::Off, CompareBase::Original);
         }
@@ -253,7 +254,7 @@ mod tests {
     // TC-UNIT-IPC-007 (bump check): the wire surface cannot change silently.
     #[test]
     fn schema_change_requires_api_version_bump() {
-        const SNAPSHOT: (&str, u64) = ("0.45.0", 903_748_702_042_533_103);
+        const SNAPSHOT: (&str, u64) = ("0.46.0", 17_669_829_787_584_936_186);
         let schema =
             include_str!("../../../../specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json");
         // FNV-1a, ignoring CR so a Windows checkout hashes the same.

@@ -196,6 +196,13 @@
     },
     {
       "args": [
+        "sessionId"
+      ],
+      "name": "dev_close_image",
+      "returns": true
+    },
+    {
+      "args": [
         "sessionId",
         "x",
         "y",
@@ -249,6 +256,14 @@
     },
     {
       "args": [
+        "imageId",
+        "channel"
+      ],
+      "name": "dev_open_image",
+      "returns": true
+    },
+    {
+      "args": [
         "sessionId"
       ],
       "name": "dev_param_catalog",
@@ -278,6 +293,20 @@
         "coalesceKey"
       ],
       "name": "dev_set_params",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "x",
+        "y",
+        "w",
+        "h",
+        "zoom",
+        "canvasPx",
+        "quality"
+      ],
+      "name": "dev_set_viewport",
       "returns": true
     },
     {

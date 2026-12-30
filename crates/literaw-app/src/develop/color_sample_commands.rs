@@ -48,13 +48,10 @@ pub struct SampleFrame {
     pub map: GeomMap,
 }
 
-/// Tauri state the renderer publishes into.
-///
-/// shortcut: nothing publishes yet (no node pipeline behind a session, T-P11-15), so the app answers
-/// `E_INVALID_STATE`; the publisher must also `remove` on close and, if the N08 entry is evicted,
-/// render the L3 region instead (plan §2.5).
-#[derive(Default)]
-pub struct SampleFrames(Mutex<BTreeMap<String, Arc<SampleFrame>>>);
+/// Tauri state the render thread publishes into with every settled frame (`session::open`); clones
+/// share it.
+#[derive(Clone, Default)]
+pub struct SampleFrames(Arc<Mutex<BTreeMap<String, Arc<SampleFrame>>>>);
 
 impl SampleFrames {
     fn lock(&self) -> MutexGuard<'_, BTreeMap<String, Arc<SampleFrame>>> {

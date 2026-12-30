@@ -154,6 +154,36 @@ export const commands = {
 	 */
 	profileImportDcp: (path: string, options?: InvokeOptions) => typedError<ProfileId, IpcError_Serialize>(__TAURI_INVOKE("profile_import_dcp", { path }, options)),
 	/**
+	 * Opens an image of the library; returns before the RAW is decoded (REQ-P11-02). Each message of
+	 * `channel` is one frame (`SPEC-F02` `contracts/preview-sink.md` §2) and is followed by its
+	 * `dev://preview-frame`. The UI answers every frame with `dev://preview-frame-consumed`.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown image or a missing file; `E_SIDECAR_CORRUPT`, `E_SIDECAR_WRITE`.
+	 * Decode errors arrive as `dev://open-failed`.
+	 */
+	devOpenImage: (imageId: string, channel: Channel<Bin>, options?: InvokeOptions) => typedError<OpenImageResp_Serialize, IpcError_Serialize>(__TAURI_INVOKE("dev_open_image", { imageId, channel }, options)),
+	/**
+	 * Closes an image: stops its decode and renders, writes its sidecar and frees its memory.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open; `E_SIDECAR_WRITE` if the sidecar is not written yet
+	 * (the image is closed even then, and the write is retried).
+	 */
+	devCloseImage: (sessionId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("dev_close_image", { sessionId }, options)),
+	/**
+	 * Tells which part of frame V (L0 px) the canvas shows and at which `zoom` (1 = 100 % of device
+	 * pixels); picks the pyramid level to render (REQ-P11-06).
+	 * 
+	 * shortcut: a frame is always the whole image, L1 at the finest, so the region is only checked
+	 * and 100 % shows an enlarged L1; use it when L0 tiles are rendered (REQ-P11-07).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open; `E_INVALID_ARG{path}` for an empty region or canvas,
+	 * or a zoom that is not positive.
+	 */
+	devSetViewport: (sessionId: string, x: number, y: number, w: number, h: number, zoom: number | null, canvasPx: CanvasPx, quality: RenderQuality, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("dev_set_viewport", { sessionId, x, y, w, h, zoom, canvasPx, quality }, options)),
+	/**
 	 * Current params of a session.
 	 * 
 	 * # Errors
@@ -840,6 +870,7 @@ export const events = {
 	devOpenFailed: makeEvent<DevOpenFailed_Serialize, DevOpenFailed_Deserialize>("dev://open-failed"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
 	devPreviewFrame: makeEvent<DevPreviewFrame_Serialize, DevPreviewFrame_Deserialize>("dev://preview-frame"),
+	devPreviewFrameConsumed: makeEvent<DevPreviewFrameConsumed, DevPreviewFrameConsumed>("dev://preview-frame-consumed"),
 	devRenderState: makeEvent<DevRenderState_Serialize, DevRenderState_Deserialize>("dev://render-state"),
 	devSidecarState: makeEvent<DevSidecarState_Serialize, DevSidecarState_Deserialize>("dev://sidecar-state"),
 	jobCancelled: makeEvent<JobCancelled, JobCancelled>("job://cancelled"),
@@ -1255,6 +1286,12 @@ export type CacheStat_Serialize = {
 
 export type CanvasBg = "dark" | "gray18" | "light";
 
+/**  Canvas size in device pixels. */
+export type CanvasPx = {
+	w: number,
+	h: number,
+};
+
 export type Category = "general" | "portrait" | "wedding" | "graduation" | "travel" | "street" | "film" | "bw" | "food" | "product" | "night" | "traditional";
 
 /**  Origin of a develop parameter mutation (`dev://params-changed`). */
@@ -1453,6 +1490,15 @@ export type DevParamsChanged = {
 
 /**  `dev://preview-frame` (`SPEC-F04` `contracts/events.md`). */
 export type DevPreviewFrame = DevPreviewFrame_Serialize | DevPreviewFrame_Deserialize;
+
+/**
+ *  The UI is done with a frame of `dev://preview-frame`, drawn or dropped; the next one is sent only
+ *  then (ADR-012 C3, T-P11-20). Sent by the UI.
+ */
+export type DevPreviewFrameConsumed = {
+	sessionId: string,
+	gen: number,
+};
 
 /**  `dev://preview-frame` (`SPEC-F04` `contracts/events.md`). */
 export type DevPreviewFrame_Deserialize = {
@@ -2428,6 +2474,44 @@ export type OnboardingTour_Serialize = {
 	skippedSteps?: string[],
 };
 
+/**
+ *  Response of `dev_open_image`. `params` holds the masks and retouch layers too, as in
+ *  `dev_get_params`.
+ */
+export type OpenImageResp = OpenImageResp_Serialize | OpenImageResp_Deserialize;
+
+/**
+ *  Response of `dev_open_image`. `params` holds the masks and retouch layers too, as in
+ *  `dev_get_params`.
+ */
+export type OpenImageResp_Deserialize = {
+	sessionId: string,
+	params: ParamsJson,
+	paramsVersion: number,
+	sourceKind: SourceKind,
+	/**  The sidecar is from a newer app; edits are refused. */
+	readonly: boolean,
+	history: DevHistoryChanged,
+	meta: ImageMetaView_Deserialize,
+	previewInit: PreviewInit,
+};
+
+/**
+ *  Response of `dev_open_image`. `params` holds the masks and retouch layers too, as in
+ *  `dev_get_params`.
+ */
+export type OpenImageResp_Serialize = {
+	sessionId: string,
+	params: ParamsJson,
+	paramsVersion: number,
+	sourceKind: SourceKind,
+	/**  The sidecar is from a newer app; edits are refused. */
+	readonly: boolean,
+	history: DevHistoryChanged,
+	meta: ImageMetaView_Serialize,
+	previewInit: PreviewInit,
+};
+
 export type OpenedPath = OpenedPath_Serialize | OpenedPath_Deserialize;
 
 export type OpenedPath_Deserialize = {
@@ -2770,6 +2854,12 @@ export type PresetSummary_Serialize = {
 
 export type PresetUninstallPackResponse = {
 	removed: number,
+};
+
+/**  What the UI shows before the first frame. */
+export type PreviewInit = {
+	/**  `literaw://preview/{imageId}/{edge}`. */
+	embeddedJpegUrl: string,
 };
 
 /**  Response of `exp_preview_name`: a file name, never a path. */

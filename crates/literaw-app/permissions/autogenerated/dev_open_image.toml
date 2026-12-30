@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dev-open-image"
+description = "Enables the dev_open_image command without any pre-configured scope."
+commands.allow = ["dev_open_image"]
+
+[[permission]]
+identifier = "deny-dev-open-image"
+description = "Denies the dev_open_image command without any pre-configured scope."
+commands.deny = ["dev_open_image"]

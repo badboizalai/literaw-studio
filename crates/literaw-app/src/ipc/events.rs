@@ -284,6 +284,17 @@ pub struct DevOpenFailed {
     pub error: IpcError,
 }
 
+/// The UI is done with a frame of `dev://preview-frame`, drawn or dropped; the next one is sent only
+/// then (ADR-012 C3, T-P11-20). Sent by the UI.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "dev://preview-frame-consumed")]
+#[serde(rename_all = "camelCase")]
+pub struct DevPreviewFrameConsumed {
+    pub session_id: String,
+    #[serde(rename = "gen")]
+    pub generation: u32,
+}
+
 /// Whether the AI part of a mask can be drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
