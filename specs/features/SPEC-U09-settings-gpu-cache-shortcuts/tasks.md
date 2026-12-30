@@ -160,8 +160,8 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** `gpuPicker.test.ts` (adapter bị chặn, Vulkan theo chế độ, toast rollback); TC-E2E-SET-003 chạy ở T-U09-13
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #632)
 
 ## T-U09-15 — UI mục Bộ nhớ đệm & lưu trữ
 - **Refs:** REQ-U09-15, REQ-U09-16, REQ-U09-17, REQ-U09-18, REQ-U09-19, AC-U09-12, AC-U09-14, AC-U09-15
