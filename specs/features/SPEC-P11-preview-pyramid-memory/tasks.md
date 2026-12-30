@@ -230,7 +230,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
   - [x] Code + test xanh
   - [x] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
   - [x] verification.md ghi kết quả và phần còn thiếu
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #598)
 
 ## T-P11-20 — `dev_open_image`, `dev_close_image`, `dev_set_viewport` và sink ChannelRaw
 - **Refs:** CHG-0085, REQ-P11-02, REQ-P11-03, REQ-P11-04, REQ-P11-23, ADR-012
