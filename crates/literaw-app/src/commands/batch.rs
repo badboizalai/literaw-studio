@@ -13,7 +13,7 @@ use literaw_core::params::{DevelopParams, SourceKind};
 use literaw_core::raw::{DecodeLimits, RawSource, fast_hash_file, read_raw_metadata};
 use literaw_core::settings::{SettingsStore, StoreError};
 use literaw_io::sidecar::{SidecarWriter, SourceInfo, load, sidecar_path};
-use literaw_raw::{DecodeOptions, LibRawDecoder, RawDecoder};
+use literaw_raw::{DecodeOptions, LibRawDecoder, RawDecoder, RawImage};
 use serde_json::json;
 use tauri::State;
 use tauri::async_runtime::{Sender, block_on, channel, spawn, spawn_blocking};
@@ -321,20 +321,11 @@ fn apply(
     Ok(report)
 }
 
-/// CPU proxy of one RAW, identical on every machine (REQ-U08-28).
-fn proxy(target: &BatchTarget, token: &CancellationToken) -> IpcResult<MatchProxy> {
-    let unsupported = || IpcError::new(ErrorCode::DecodeUnsupportedCamera);
-    let corrupt = || IpcError::new(ErrorCode::DecodeCorrupt);
-    if target.source.kind != SourceKind::Raw {
-        return Err(unsupported());
-    }
-    let options = DecodeOptions {
-        with_meta: false,
-        ..DecodeOptions::default()
-    };
-    let raw = RawSource::open(&target.image, &options.limits, token)
-        .and_then(|source| LibRawDecoder.decode(&source, &options, token))
-        .map_err(|_| corrupt())?;
+/// Colour data of a decoded RAW for N05/N06.
+///
+/// # Errors
+/// `E_DECODE_UNSUPPORTED_CAMERA` without a usable camera matrix.
+pub(crate) fn color_source(raw: &RawImage) -> IpcResult<ColorBaseSource> {
     let matrix = |m: [[f32; 3]; 3]| m.map(|row| row.map(f64::from));
     let model = CameraColorModel::resolve(&MatrixCandidates {
         dcp: None,
@@ -345,12 +336,28 @@ fn proxy(target: &BatchTarget, token: &CancellationToken) -> IpcResult<MatchProx
         }),
         libraw_cam_xyz: Some(matrix(raw.color.cam_xyz)),
     })
-    .map_err(|_| unsupported())?;
-    let source = ColorBaseSource {
+    .map_err(|_| IpcError::new(ErrorCode::DecodeUnsupportedCamera))?;
+    Ok(ColorBaseSource {
         model,
         wb_as_shot: Some(raw.color.wb_as_shot),
         base_ev: BaseEv::from_sources(raw.color.baseline_exposure_ev, None, None),
+    })
+}
+
+/// CPU proxy of one RAW, identical on every machine (REQ-U08-28).
+fn proxy(target: &BatchTarget, token: &CancellationToken) -> IpcResult<MatchProxy> {
+    let corrupt = || IpcError::new(ErrorCode::DecodeCorrupt);
+    if target.source.kind != SourceKind::Raw {
+        return Err(IpcError::new(ErrorCode::DecodeUnsupportedCamera));
+    }
+    let options = DecodeOptions {
+        with_meta: false,
+        ..DecodeOptions::default()
     };
+    let raw = RawSource::open(&target.image, &options.limits, token)
+        .and_then(|source| LibRawDecoder.decode(&source, &options, token))
+        .map_err(|_| corrupt())?;
+    let source = color_source(&raw)?;
     MatchProxy::from_raw(&raw, source).map_err(|_| corrupt())
 }
 
