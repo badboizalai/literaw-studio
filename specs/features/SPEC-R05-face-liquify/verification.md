@@ -44,10 +44,45 @@ date:
 
 ## 3. Golden/Ảnh
 - Golden mới: `crates/literaw-testkit/tests/fixtures/{syn_face,syn_lines}/` và bộ golden `liquify` (50 mặt, SYN-LINES, G3 level 3) — người duyệt: ___
-- Báo cáo spike T-R05-02 (similarity vs rigid vs TPS, lưới, ε): ___
+- Báo cáo spike T-R05-02 (similarity vs rigid vs TPS, lưới, ε): xem mục 3.1. Cấu hình khóa **không đạt**; [CHG-0093](../../changes/CHG-0093-r05-warp-field/proposal.md) (Draft) chờ Imaging Lead duyệt.
 - Báo cáo đánh giá ngưỡng nhận diện T-R05-04 (`id_drift`): ___
 - Báo cáo bias Monk T-R05-10 (`docs/08-qa/reports/monk-r05.md`): ___
 - Báo cáo BAP T-R05-11 (`docs/08-qa/reports/bap-r05.md`, tự nhiên, nhận ra người, theo nhóm Monk): ___
+
+### 3.1 Spike T-R05-02
+Mã: `spikes/r05-mls` (`cargo run --release --manifest-path spikes/r05-mls/Cargo.toml -- report`). Dữ liệu: 30 mặt tất định từ `canonical_face_model`, mỗi mặt 17 slider đơn ở ±100 và 3 tổ hợp; px ở `face_w` = 1500. Chưa đo trên ảnh có model release (BLK-002) và chưa đo trên máy Tier B.
+
+Slider đơn, hệ số theo contract. "Gập" là số trường hợp có det J ngoài [0,25; 4] trên 510 trường hợp, kiểm tại nút / giữa các nút. Các cột px và det lấy trên mặt có yaw ≤ 15°.
+
+| Cấu hình | Năng lượng uốn p50 | Gợn giữa neo p95 (px) | det J giữa nút | Gập: nút / giữa nút | Sai lưới p95 (px) | `f∘b` MLS/TPS thuận p95 / max (px) | Giải p50 / p95 (ms) |
+|---|---:|---:|---|---:|---:|---:|---:|
+| Similarity 65², √ε = 0,002·W (khóa) | 2,8 | 5,4 | 0,31…1,97 | 0 / 14 | 9,7 | 15,7 / 23,8 | 1,36 / 1,65 |
+| Rigid 65² | 2,9 | 5,3 | 0,14…2,04 | 0 / 29 | 11,8 | 23,2 / 28,6 | 1,26 / 1,37 |
+| TPS 65² | 0,9 | 1,9 | 0,61…1,58 | 2 / 7 | 1,1 | 15,9 / 26,7 | chưa đo riêng |
+| TPS 65², làm trơn 1e-4·W² | 0,9 | 1,9 | 0,62…1,57 | 1 / 5 | 1,0 | 15,7 / 25,5 | 2,71 / 3,98 |
+| Similarity `w²` 65² | 2,8 | 1,9 | 0,33…2,15 | 0 / 13 | 4,3 | 10,3 / 17,7 | 1,41 / 1,70 |
+| Similarity 33² | 1,1 | 5,0 | 0,42…1,77 | 0 / 1 | 21,6 | 13,6 / 21,2 | 0,34 / 0,48 |
+| Similarity 129² | 5,5 | 5,4 | 0,26…2,15 | 17 / 31 | 3,1 | 16,2 / 25,6 | 5,03 / 5,60 |
+| Similarity 65², √ε = 0,001·W | 2,9 | 5,4 | 0,31…1,98 | 0 / 14 | 9,8 | 15,7 / 23,9 | như dòng khóa |
+| Similarity 65², √ε = 0,008·W | 2,2 | 5,4 | 0,38…1,90 | 0 / 8 | 8,2 | 15,2 / 23,1 | như dòng khóa |
+
+% đổi bộ phận ở +100, trung vị 30 mặt, đo trên trường thật áp lên ảnh:
+
+| Slider | Trần | Mô hình `d` (contract) | Similarity (khóa) | TPS làm trơn | TPS làm trơn, hệ số CHG-0093 |
+|---|---:|---:|---:|---:|---:|
+| `eye_size` | 15 | 15,0 | 12,5 | 14,3 | 14,3 |
+| `eye_distance` | 6 | 6,0 | 5,7 | 6,0 | 6,0 |
+| `face_width` | 10 | 10,5 | 10,1 | 10,5 | 9,8 |
+| `jaw_vline` (thu hẹp) | 10 | 14,9 | 14,1 | 14,9 | 10,0 |
+| `chin` | 9 | 7,3 | 7,1 | 7,3 | 9,0 |
+| `nose_width` | 12 | 11,9 | 10,3 | 11,7 | 11,7 |
+| `nose_length` | 6 | 5,9 | 4,8 | 6,0 | 6,0 |
+| `mouth_size` | 10 | 10,0 | 8,9 | 9,8 | 9,8 |
+| `smile` | 4 | 4,0 | 3,3 | 3,9 | 3,9 |
+
+- `f` thuận theo contract không đạt ≤ 0,3 px với mọi phương pháp. Nghịch đảo số Newton của trường B-spline đạt 0,0000 px trên các trường hợp không gập; 478 landmark mất 0,12 ms (p95).
+- Ảnh bàn cờ (`-- grid <thư-mục>`) của tổ hợp AC-R05-05 trên mặt chuẩn: Similarity có khía dọc hàm; TPS và Similarity `w²` trơn.
+- Thời gian đo một luồng trên WSL khi máy tải 12–17. TPS ở lần đo trước có p95 2,76 ms nên chưa kết luận được với ngân sách 3 ms; T-R05-07 đo lại.
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key (khớp `locale.schema.json` F05)  - [ ] tooltip (thang mới Q6)  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#liquify-mat` (9 slider v1)  - [ ] bàn phím/tương phản
