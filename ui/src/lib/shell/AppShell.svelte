@@ -3,13 +3,12 @@
   import { SvelteSet } from "svelte/reactivity";
   import AutoSyncToggle from "../batch/AutoSyncToggle.svelte";
   import { createAutoSyncStore } from "../batch/store.svelte";
-  import { ParamCommitter } from "../develop/params/commit";
-  import { DevelopParamStore } from "../develop/params/paramStore.svelte";
+  import type { ParamCommitter } from "../develop/params/commit";
+  import type { DevelopParamStore } from "../develop/params/paramStore.svelte";
   import { autoTone, registerDevelopPanels, resetAll } from "../develop/panels/register";
   import type { TrySession } from "../guide/tryResolver";
   import LibraryPage from "../../routes/library/+page.svelte";
-  import ExportDialog from "../export/ExportDialog.svelte";
-  import GuideDrawer from "../guide/GuideDrawer.svelte";
+  import GuideDrawerHost from "../guide/GuideDrawerHost.svelte";
   import { helpController } from "../help/help.action";
   import { bindShortcutRegistry } from "../help/HelpTipBody.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
@@ -22,7 +21,6 @@
   import FilmstripSlot from "./FilmstripSlot.svelte";
   import SidePanel from "./SidePanel.svelte";
   import DialogHost from "./hosts/DialogHost.svelte";
-  import ShortcutSheet from "./hosts/ShortcutSheet.svelte";
   import ToastHost, { toasts } from "./hosts/ToastHost.svelte";
   import { createUndoRouter, registerUndoActions } from "./actions/undo";
   import { showIpcError } from "./hosts/showIpcError";
@@ -53,10 +51,24 @@
     };
   });
 
-  function tryDevelop({ id, catalog }: TrySession) {
+  function failChunk(error: unknown) {
+    console.warn(error);
+    toasts.show({ messageKey: "common.error.unknown", severity: "error" });
+  }
+
+  async function tryDevelop({ id, catalog }: TrySession) {
     if (develop?.store.sessionId !== id) {
-      const store = new DevelopParamStore(id, catalog);
-      develop = { store, catalog, committer: new ParamCommitter(store) };
+      try {
+        const [{ DevelopParamStore }, { ParamCommitter }] = await Promise.all([
+          import("../develop/params/paramStore.svelte"),
+          import("../develop/params/commit"),
+        ]);
+        const store = new DevelopParamStore(id, catalog);
+        develop = { store, catalog, committer: new ParamCommitter(store) };
+      } catch (error) {
+        failChunk(error);
+        return;
+      }
     }
     if (panels.right_collapsed) setPanels({ right_collapsed: false });
     select("edit");
@@ -125,19 +137,41 @@
   });
 
   // shortcut: exports the open images; use the library selection once it exists (SPEC-U02).
+  let ExportDialog = $state.raw<Component<{ imageIds: string[]; onclose: () => void }> | null>(null);
   let exporting = $state.raw<string[] | null>(null);
   async function openExport() {
-    const state = await unwrap(commands.appGetState()).catch(console.warn);
-    exporting = [...new Set(state?.openSessions.map((s) => s.imageId))];
+    try {
+      const [mod, state] = await Promise.all([
+        ExportDialog ? Promise.resolve(null) : import("../export/ExportDialog.svelte"),
+        unwrap(commands.appGetState()).catch(console.warn),
+      ]);
+      if (mod) ExportDialog = mod.default;
+      exporting = [...new Set(state?.openSessions.map((s) => s.imageId))];
+    } catch (error) {
+      failChunk(error);
+    }
   }
 
   // REQ-U09-26: the page is a lazy chunk, fetched on first open.
   let SettingsPage = $state.raw<Component<{ onclose: () => void }> | null>(null);
   let settingsOpen = $state(false);
+  let ShortcutSheet = $state.raw<Component<{ registry: typeof registry; onclose: () => void }> | null>(null);
   let shortcutSheetOpen = $state(false);
+  async function openShortcutSheet() {
+    try {
+      ShortcutSheet ??= (await import("./hosts/ShortcutSheet.svelte")).default;
+      shortcutSheetOpen = true;
+    } catch (error) {
+      failChunk(error);
+    }
+  }
   async function openSettings() {
-    SettingsPage ??= (await import("../settings/SettingsPage.svelte")).default;
-    settingsOpen = true;
+    try {
+      SettingsPage ??= (await import("../settings/SettingsPage.svelte")).default;
+      settingsOpen = true;
+    } catch (error) {
+      failChunk(error);
+    }
   }
 
   // REQ-U07-14: lazy, like the settings page.
@@ -224,7 +258,7 @@
       enabledWhen: () => active === "edit" && !!develop,
     },
     action("settings.open", openSettings),
-    action("shell.shortcut_sheet", () => (shortcutSheetOpen = true)),
+    action("shell.shortcut_sheet", openShortcutSheet),
     { ...action("shell.toggle_panels", toggleSides), enabledWhen: () => helpController.state.phase !== "l2" },
     action("shell.switch_language", () => setLocale(locale.current === "vi" ? "en" : "vi")),
   ];
@@ -340,7 +374,7 @@
     {/each}
   </main>
   <div class="right">
-    <GuideDrawer module={active} space={guideSpace} registry={guidePanels} {level} ontry={tryDevelop}>
+    <GuideDrawerHost module={active} space={guideSpace} registry={guidePanels} {level} ontry={tryDevelop} onerror={failChunk}>
       <SidePanel
         side="right"
         registry={panelRegistry ?? (develop ? guidePanels : undefined)}
@@ -354,7 +388,7 @@
         ontoggle={() => setPanels({ right_collapsed: !panels.right_collapsed })}
         onresize={(width) => setPanels({ right_width: width })}
       />
-    </GuideDrawer>
+    </GuideDrawerHost>
   </div>
   <FilmstripSlot
     label={t("common.shell.region.filmstrip")}
@@ -389,9 +423,9 @@
   <Coach mark={coach.mark} target={coach.target} ondismiss={(disableAll) => coaches?.dismiss(disableAll)} />
 {/if}
 {#if tourOpen && GuidedTour}<GuidedTour {select} onclose={() => (tourOpen = false)} />{/if}
-{#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
+{#if shortcutSheetOpen && ShortcutSheet}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
-{#if exporting}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
+{#if exporting && ExportDialog}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
 <style>
   /* index.html's skeleton repeats these tracks */

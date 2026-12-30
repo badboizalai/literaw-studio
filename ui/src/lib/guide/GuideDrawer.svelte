@@ -1,25 +1,24 @@
 <script lang="ts">
-  import { onMount, tick, untrack, type Snippet } from "svelte";
-  import { help, helpController } from "../help/help.action";
+  import { onDestroy, tick, untrack } from "svelte";
+  import { help } from "../help/help.action";
   import { locale, t, tTool } from "../i18n";
   import { settings, setSettings } from "../settings/store.svelte";
-  import type { ModuleId, PanelRegistry, UiLevel } from "../shell/registry/panels";
+  import type { PanelRegistry, UiLevel } from "../shell/registry/panels";
   import { guideAssets, type GuideToc } from "./guideAssets";
   import { createGuideNav } from "./guideNav.svelte";
   import GuidePage from "./GuidePage.svelte";
   import GuideSearch from "./GuideSearch.svelte";
   import { focusTryControl, type TrySession } from "./tryResolver";
-  import { moduleAnchors, type GuideRef } from "./moduleAnchors";
+  import type { GuideRef } from "./moduleAnchors";
 
-  let { module, space, children, registry, level, ontry }: {
-    module: ModuleId;
+  let { space, registry, level, ontry, panel, overlay = $bindable(false) }: {
     space: number;
-    children: Snippet;
     registry: PanelRegistry;
     level: UiLevel;
-    ontry: (session: TrySession) => void;
+    ontry: (session: TrySession) => void | Promise<void>;
+    panel: HTMLDivElement | undefined;
+    overlay?: boolean;
   } = $props();
-  let panel: HTMLDivElement;
   let stopTryFocus: (() => void) | undefined;
   let search = $state<ReturnType<typeof GuideSearch>>();
   const lang = $derived(locale.current === "en" ? "en" : "vi");
@@ -31,8 +30,20 @@
   const savedWidth = $derived((settings.value?.ui as { guide_width?: unknown } | undefined)?.guide_width);
   const width = $derived(drag?.width ?? pendingWidth ??
     (typeof savedWidth === "number" && Number.isFinite(savedWidth) ? clamp(savedWidth) : 400));
-  const overlay = $derived(nav.visible && space - width < 480);
+  const isOverlay = $derived(nav.visible && space - width < 480);
   let save = Promise.resolve();
+
+  $effect.pre(() => {
+    overlay = isOverlay;
+  });
+
+  export function open(ref?: GuideRef, origin?: { sourceKey?: string; returnFocus?: HTMLElement }) {
+    return nav.open(ref, origin);
+  }
+
+  onDestroy(() => {
+    stopTryFocus?.();
+  });
 
   // Locale changes use the same history entry.
   $effect(() => {
@@ -52,52 +63,14 @@
     return () => { cancelled = true; };
   });
 
-  let helpEvent = false;
-  let clearHelpEvent: ReturnType<typeof setTimeout>;
-  onMount(() => {
-    window.addEventListener("help:open-guide", onHelp);
-    window.addEventListener("keydown", onWindowKey);
-    return () => {
-      window.removeEventListener("help:open-guide", onHelp);
-      window.removeEventListener("keydown", onWindowKey);
-      clearTimeout(clearHelpEvent);
-      stopTryFocus?.();
-    };
-  });
-
-  function onHelp(event: Event) {
-    const detail = (event as CustomEvent<{ anchor?: GuideRef; sourceKey?: string }>).detail;
-    helpEvent = true;
-    clearTimeout(clearHelpEvent);
-    // A native event can run microtasks between F05's capture listener and our bubble listener.
-    clearHelpEvent = setTimeout(() => { helpEvent = false; }, 0);
-    void nav.open(detail?.anchor, { sourceKey: detail?.sourceKey });
-  }
-
-  function onWindowKey(event: KeyboardEvent) {
-    if (event.key !== "F1" || event.repeat) return;
-    event.preventDefault();
-    const openModule = () => {
-      if (!helpEvent && helpController.state.phase !== "l2") void nav.open(moduleAnchors[module]);
-      helpEvent = false;
-    };
-    if (helpEvent || helpController.state.phase === "l2") {
-      helpEvent = false;
-      return;
-    }
-    // Synthetic events dispatched directly on window run listeners in registration order (AT_TARGET).
-    if (event.target === window) queueMicrotask(openModule);
-    else openModule();
-  }
-
   function close() {
     drag = undefined;
     nav.close();
   }
 
   async function tryControl(session: TrySession, panelId: string, key: string) {
-    if (overlay) close();
-    ontry(session);
+    if (isOverlay) close();
+    await ontry(session);
     await tick();
     stopTryFocus?.();
     if (panel?.isConnected) stopTryFocus = focusTryControl(panel, panelId, key);
@@ -163,14 +136,10 @@
   }
 </script>
 
-<div class="right">
-  <div class="panel" inert={overlay} bind:this={panel}>
-    {@render children()}
-  </div>
-  {#if nav.visible}
-    <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Keep local shortcuts in the drawer.) -->
-    <aside data-guide-drawer tabindex="-1" aria-label={t("common.guide.title")} {onkeydown}
-      {@attach (node) => node.focus()} class={{ overlay }} style:width={`${width}px`}>
+{#if nav.visible}
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Keep local shortcuts in the drawer.) -->
+  <aside data-guide-drawer tabindex="-1" aria-label={t("common.guide.title")} {onkeydown}
+    {@attach (node) => node.focus()} class={{ overlay: isOverlay }} style:width={`${width}px`}>
       <header>
         <strong>{t("common.guide.title")}</strong>
         <button type="button" data-help-key="common.guide.back" {@attach (node) => help(node, "common.guide.back").destroy}
@@ -216,20 +185,17 @@
           <GuidePage entry={nav.current} {registry} {level} ontry={tryControl} onopen={(ref) => void nav.open(ref)} />
         {/if}
       </div>
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (Keyboard-operable separator.) -->
-      <div class="splitter" role="separator" tabindex="0" aria-orientation="vertical"
-        data-help-key="view.panel.resize" {@attach (node) => help(node, "view.panel.resize").destroy}
-        aria-label={tTool("view.panel.resize", "label")} aria-controls="guide-reading"
-        aria-valuemin={320} aria-valuemax={640} aria-valuenow={width}
-        onkeydown={resizeWithKey} onpointerdown={startResize} onpointermove={resize} onpointerup={endResize}
-        onpointercancel={cancelResize} onlostpointercapture={cancelResize}></div>
-    </aside>
-  {/if}
-</div>
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (Keyboard-operable separator.) -->
+    <div class="splitter" role="separator" tabindex="0" aria-orientation="vertical"
+      data-help-key="view.panel.resize" {@attach (node) => help(node, "view.panel.resize").destroy}
+      aria-label={tTool("view.panel.resize", "label")} aria-controls="guide-reading"
+      aria-valuemin={320} aria-valuemax={640} aria-valuenow={width}
+      onkeydown={resizeWithKey} onpointerdown={startResize} onpointermove={resize} onpointerup={endResize}
+      onpointercancel={cancelResize} onlostpointercapture={cancelResize}></div>
+  </aside>
+{/if}
 
 <style>
-  .right { display: flex; height: 100%; position: relative; }
-  .panel { display: flex; min-height: 0; }
   aside {
     box-sizing: border-box;
     display: flex;

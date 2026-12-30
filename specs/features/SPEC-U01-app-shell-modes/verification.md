@@ -45,7 +45,7 @@ date:
 | Đổi ngôn ngữ (shell) | ≤ 200 ms | | Tier B | |
 | RAM idle toàn app | < 400 MB | | Tier B | |
 | CPU idle | < 1 % | | Tier B | |
-| Bundle shell gzip | ≤ 250 KB | 213.603 byte gzip cho các chunk JS tải ban đầu (gồm locale nhúng) | Linux, Vite production | Đạt TC-PERF-SHELL-004 |
+| Bundle shell gzip | ≤ 250 KB | 223.472 byte gzip cho các chunk JS tải ban đầu (gồm locale nhúng; giảm từ 249.556 byte sau khi tải trễ `ExportDialog`, `GuideDrawer`, `ShortcutSheet`, `DevelopParamStore`/`ParamCommitter`, `Grid`) | Linux, Vite production | Đạt TC-PERF-SHELL-004 |
 
 ## 3. Golden/Ảnh
 - Không áp dụng. Ảnh chụp màn hình 5 module × 3 chế độ × vi/en (Playwright) đính kèm: ___
