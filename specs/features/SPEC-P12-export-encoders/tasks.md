@@ -181,7 +181,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **DoD:**
   - [ ] DoD chung
   - [ ] Số đo ghi verification §2
-- **Trạng thái:** Partial — đã kiểm tra tất định cùng adapter và ghi TIFF nguyên tử khi kill tiến trình. Còn golden màu/preview, GPU thứ hai, đo Tier A/B và E2E ứng dụng (xem verification).
+- **Trạng thái:** Partial (PR #645) — đã kiểm tra tất định cùng adapter và ghi TIFF nguyên tử khi kill tiến trình. Còn golden màu/preview, GPU thứ hai, đo Tier A/B và E2E ứng dụng (xem verification).
 
 ## T-P12-16 — Review cuối + điền verification
 - **Refs:** AC-P12-01, AC-P12-22
