@@ -1,0 +1,12 @@
+{
+  "set": "G-EXP",
+  "source": "synthetic linear Rec.2020 ramps and texture",
+  "seeds": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  "settings": [
+    {"format": {"kind": "jpeg", "quality": 92}, "colorSpace": "srgb", "destination": {"kind": "sameAsSource"}},
+    {"format": {"kind": "jpeg", "quality": 85, "progressive": true}, "colorSpace": "displayP3", "destination": {"kind": "sameAsSource"}},
+    {"format": {"kind": "tiff", "bits": "16", "compression": "lzw"}, "colorSpace": "adobeRgb", "destination": {"kind": "sameAsSource"}},
+    {"format": {"kind": "tiff", "bits": "16", "compression": "deflate"}, "colorSpace": "rec2020", "destination": {"kind": "sameAsSource"}},
+    {"format": {"kind": "png", "bits": "16"}, "colorSpace": "displayP3", "destination": {"kind": "sameAsSource"}}
+  ]
+}
