@@ -37,7 +37,7 @@ windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }
 [dev-dependencies]
 anyhow = { workspace = true }
 criterion = "0.8"
-jsonschema = { version = "0.66", default-features = false }
+jsonschema = { version = "0.67", default-features = false }
 proptest = "1"
 serde_json = { workspace = true }
 tempfile = "3"
