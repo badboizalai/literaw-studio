@@ -144,8 +144,8 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-IO-010, TC-INT-EXP-007
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #607)
 
 ## T-P12-13 — AVIF (flag `export-avif`)
 - **Refs:** REQ-P12-07, AC-P12-06

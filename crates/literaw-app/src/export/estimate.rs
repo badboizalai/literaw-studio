@@ -21,6 +21,7 @@ use literaw_io::sidecar::{load, sidecar_path};
 use serde::Serialize;
 use specta::Type;
 
+use super::pause::LowSpace;
 use crate::ipc::error::{ErrorCode, IpcError};
 
 /// Trial encodes per request; the rest of a larger selection counts as their average.
@@ -81,9 +82,12 @@ impl EstimateSamples {
 
 /// Response of `exp_estimate`, for the whole selection.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
 pub struct ExportEstimate {
     pub bytes: f64,
     pub seconds: f64,
+    /// Set when the destination may be too small (REQ-P12-18).
+    pub low_space: Option<LowSpace>,
 }
 
 /// Response of `exp_preview_name`: a file name, never a path.
@@ -125,6 +129,7 @@ pub fn estimate(
     Ok(ExportEstimate {
         bytes: bytes * scale,
         seconds: seconds * scale,
+        low_space: None,
     })
 }
 
