@@ -30,7 +30,7 @@ flowchart LR
   - [x] fmt, clippy -D warnings
   - [x] `cargo run -p gen-contracts && git diff --exit-code` sạch
   - [x] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #614)
 
 ## T-R04-02 — Thống kê vùng + Frangi + λ mống mắt (CPU tham chiếu) + spike
 - **Refs:** REQ-R04-04, REQ-R04-05, REQ-R04-15, feature-color-math.md §2, §3.2, §3.3, plan §6
