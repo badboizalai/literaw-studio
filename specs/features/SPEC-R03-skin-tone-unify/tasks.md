@@ -75,7 +75,7 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **Test trước:** TC-UNIT-SKIN-073, TC-GOLD-SKIN-072
 - **DoD:**
   - [ ] Giảm 50–90 % ở 100; ΔL* ≤ 0,5; ω = 0 hoặc a ≤ a_b thì bit-identical
-- **Trạng thái:** Todo
+- **Trạng thái:** Blocked — chờ duyệt [CHG-0088](../../changes/CHG-0088-r03-thin-vessel-redness/proposal.md); ngưỡng giảm đỏ của mạch mảnh không đạt với công thức hiện tại.
 
 ## T-R03-07 — Kernel WGSL (even, redness, tone) + parity CPU
 - **Refs:** REQ-R03-18, REQ-R03-19, AC-R03-12

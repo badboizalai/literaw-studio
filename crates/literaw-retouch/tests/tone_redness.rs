@@ -7,7 +7,8 @@
     unused_variables
 )]
 
-use literaw_retouch::tone::SkinRednessParams;
+use literaw_color::{measure::Mt0, oklab::OklabWork};
+use literaw_retouch::{skin::gauss::fine_gaussian, tone::SkinRednessParams};
 use literaw_testkit::syn_tone::{DEFAULT_FACE_W, DEFAULT_SEED, SynTone, syn_tone};
 
 /// Stand-in for `skin_redness` on the fixture's Oklab planes (`w = face alpha`).
@@ -77,4 +78,42 @@ fn skin_without_red_is_bit_identical() {
     for (after, before) in run(&t, 100).iter().zip(&t.lab) {
         assert_eq!(after.map(f32::to_bits), before.map(f32::to_bits));
     }
+}
+
+// TC-GOLD-SKIN-072 (CHG-0088 counterexample)
+#[test]
+#[allow(clippy::expect_used)]
+fn thin_vessel_detail_bounds_redness_reduction() {
+    let face_w = 1000_u32;
+    let center = face_w as usize / 2;
+    let mut vessel = vec![0.0; face_w as usize];
+    vessel[center - 1..=center + 1].fill(1.0);
+    let support = vec![1.0; vessel.len()];
+    let detail = fine_gaussian(&vessel, &support, face_w, 1, 0.004 * face_w as f32);
+
+    // The row is a cross-section of a straight vessel. The additive redness is
+    // 0.035, and the clean background a ranges from 0.0499 to 0.0501.
+    // A baseline that excludes the vessel is at least 0.0499. The correction
+    // gain is at most 0.85 even with every protection and redness gate at 1.
+    let added = 0.035;
+    let max_cut = 0.85 * (detail[center] * added + 0.0002);
+    let upper_oklab = max_cut / added;
+
+    let ok = OklabWork::new().expect("Oklab");
+    let mt = Mt0::new().expect("Lab D50");
+    let a_star = |a: f32| mt.mt1(ok.to_work([0.67, f64::from(a), 0.06]).map(|c| c as f32))[1];
+    let upper_lab = [0.0499, 0.05, 0.0501]
+        .map(|clean| {
+            let red = clean + added;
+            (a_star(red) - a_star(red - max_cut)) / (a_star(red) - a_star(clean))
+        })
+        .into_iter()
+        .fold(0.0_f64, f64::max);
+
+    eprintln!(
+        "W_f={face_w}, vessel 3 px: ceiling {:.2}% Oklab a, {:.2}% Lab D50 a*",
+        100.0 * upper_oklab,
+        100.0 * upper_lab
+    );
+    assert!(upper_oklab < 0.5 && upper_lab < 0.5);
 }
