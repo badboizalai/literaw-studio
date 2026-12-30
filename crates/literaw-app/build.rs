@@ -30,6 +30,7 @@ fn main() {
         "dev_open_image",
         "dev_close_image",
         "dev_set_viewport",
+        "dev_frame_consumed",
         "dev_get_params",
         "dev_set_params",
         "mask_create",

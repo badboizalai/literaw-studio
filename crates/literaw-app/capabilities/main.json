@@ -33,6 +33,7 @@
     "allow-dev-open-image",
     "allow-dev-close-image",
     "allow-dev-set-viewport",
+    "allow-dev-frame-consumed",
     "allow-dev-get-params",
     "allow-dev-set-params",
     "allow-mask-create",

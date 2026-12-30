@@ -5,6 +5,7 @@
 mod fixture;
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
@@ -97,6 +98,7 @@ impl Fixture {
                 commands::dev_open_image,
                 commands::dev_close_image,
                 commands::dev_set_viewport,
+                commands::dev_frame_consumed,
                 commands::dev_set_params,
                 literaw_app::develop::color_sample_commands::dev_color_sample,
                 literaw_app::develop::wb_commands::dev_wb_info,
@@ -119,6 +121,7 @@ impl Fixture {
                 .send(serde_json::from_str(e.payload()).unwrap())
                 .unwrap();
         });
+        app.listen("test://flush", |_| {});
         let (error_tx, errors) = mpsc::channel();
         app.listen("dev://open-failed", move |e| {
             error_tx
@@ -173,7 +176,16 @@ impl Fixture {
     }
 
     fn next(&self, session: &Value) -> (Value, Vec<u8>) {
-        let event = self.frames.recv_timeout(WAIT).unwrap();
+        // A Rust listener gets an event that met another one only at the next event with a
+        // listener; the webview does not have this delay.
+        let deadline = Instant::now() + WAIT;
+        let event = loop {
+            match self.frames.recv_timeout(Duration::from_millis(50)) {
+                Ok(event) => break event,
+                Err(_) => assert!(Instant::now() < deadline, "no frame"),
+            }
+            self.view.emit("test://flush", ()).unwrap();
+        };
         assert_eq!(&event["sessionId"], session);
         let bytes = self.bytes.recv_timeout(WAIT).unwrap();
         let u32_at = |i| u32::from_le_bytes(bytes[i..i + 4].try_into().unwrap());
@@ -194,15 +206,11 @@ impl Fixture {
     }
 
     fn ack(&self, event: &Value) {
-        self.view
-            .emit(
-                "dev://preview-frame-consumed",
-                json!({
-                    "sessionId": event["sessionId"],
-                    "gen": event["gen"]
-                }),
-            )
-            .unwrap();
+        self.invoke(
+            "dev_frame_consumed",
+            json!({"sessionId": event["sessionId"], "generation": event["gen"]}),
+        )
+        .unwrap();
     }
 
     fn first_final(&self, session: &Value) -> (Value, Vec<u8>) {
@@ -403,6 +411,54 @@ fn a_slow_ui_gets_only_the_newest_frame_and_sampling_follows_the_edit() {
         }
     }
     assert!(fx.frames.recv_timeout(Duration::from_millis(200)).is_err());
+    fx.close(session);
+}
+
+// TC-INT-PYR-010: Tauri drops an event into a list nobody reads when another thread emits at the
+// same moment; a lost answer would stop the preview for good.
+#[test]
+fn frames_keep_coming_while_other_threads_emit_events() {
+    let fx = Fixture::new();
+    let stop = Arc::new(AtomicBool::new(false));
+    let noise: Vec<_> = (0..2)
+        .map(|_| {
+            let (app, stop) = (fx.app.handle().clone(), Arc::clone(&stop));
+            std::thread::spawn(move || {
+                while !stop.load(Ordering::Relaxed) {
+                    app.emit("test://noise", ()).unwrap();
+                }
+            })
+        })
+        .collect();
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let mut frames = 0;
+    for step in 0..20 {
+        if step > 0 {
+            let patch = json!({"exposure": {"ev": f64::from(step) / 10.0}});
+            let args = json!({"sessionId": session, "patch": patch});
+            fx.invoke("dev_set_params", args).unwrap();
+        }
+        // Only the channel is read: the events of the frames can be late here too.
+        loop {
+            let bytes = fx.bytes.recv_timeout(WAIT);
+            let Ok(bytes) = bytes else {
+                stop.store(true, Ordering::Relaxed);
+                panic!("no frame after {frames} frames");
+            };
+            frames += 1;
+            let generation = u32::from_le_bytes(bytes[20..24].try_into().unwrap());
+            let version = u64::from_le_bytes(bytes[24..32].try_into().unwrap());
+            fx.ack(&json!({"sessionId": session, "gen": generation}));
+            if bytes[18] & 1 != 0 && version == u64::try_from(step).unwrap() {
+                break;
+            }
+        }
+    }
+    stop.store(true, Ordering::Relaxed);
+    for thread in noise {
+        thread.join().unwrap();
+    }
     fx.close(session);
 }
 

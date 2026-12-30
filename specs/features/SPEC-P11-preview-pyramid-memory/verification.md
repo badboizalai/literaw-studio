@@ -159,7 +159,7 @@ Các node đã nối đầy đủ trong chuỗi CPU là `N07` (`ExposureNode`), 
 ### 6.2 Mở ảnh trong app (T-P11-20, CHG-0085)
 `dev_open_image`, `dev_close_image`, `dev_set_viewport` đã đăng ký và chạy đường CPU + `ChannelRaw`. Chưa có mã UI nào gọi ba lệnh này; canvas nối ở T-U04-13, nên người dùng chưa thấy ảnh.
 
-- UI phải gửi `dev://preview-frame-consumed` `{sessionId, gen}` cho mọi khung nhận được, kể cả khung bỏ qua. Thiếu sự kiện này thì khung sau không được gửi. Sự kiện chưa có trong `SPEC-F04` `contracts/events.md`.
+- UI phải gọi `dev_frame_consumed` `{sessionId, generation}` (`generation` = `gen` của khung) cho mọi khung nhận được, kể cả khung bỏ qua. Thiếu lệnh này thì khung sau không được gửi. Dùng lệnh thay cho sự kiện vì Tauri có thể làm mất sự kiện khi hai luồng cùng phát; `frames_keep_coming_while_other_threads_emit_events` tái hiện lỗi này.
 - Mỗi khung là toàn ảnh ở một mức L1…L4, tối đa 32 MB; ảnh quá lớn lùi về mức thô hơn. `x, y, w, h` của `dev_set_viewport` mới được kiểm tra hợp lệ; zoom 100 % hiện L1 phóng to cho tới khi có tile L0 (REQ-P11-07).
 - Mở lại ảnh đang mở sẽ đóng phiên cũ trước, để hai phiên không ghi đè sidecar của nhau.
 - `SampleFrames`, `WbFrames`, `AutoToneFrames` được nạp ở mỗi khung settled. Auto WB (`WbFrame.auto`) và khung mặt cho Auto Tone chưa có. Mặt nạ clip luôn bằng 0 vì pyramid half-size chưa có bitmask của N04.

@@ -183,7 +183,7 @@ export const commands = {
 	/**
 	 * Opens an image of the library; returns before the RAW is decoded (REQ-P11-02). Each message of
 	 * `channel` is one frame (`SPEC-F02` `contracts/preview-sink.md` §2) and is followed by its
-	 * `dev://preview-frame`. The UI answers every frame with `dev://preview-frame-consumed`.
+	 * `dev://preview-frame`. The UI answers every frame with `dev_frame_consumed`.
 	 * 
 	 * # Errors
 	 * `E_NOT_FOUND` for an unknown image or a missing file; `E_SIDECAR_CORRUPT`, `E_SIDECAR_WRITE`.
@@ -210,6 +210,16 @@ export const commands = {
 	 * or a zoom that is not positive.
 	 */
 	devSetViewport: (sessionId: string, x: number, y: number, w: number, h: number, zoom: number | null, canvasPx: CanvasPx, quality: RenderQuality, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("dev_set_viewport", { sessionId, x, y, w, h, zoom, canvasPx, quality }, options)),
+	/**
+	 * The UI is done with frame `generation` (`gen` of `dev://preview-frame`), drawn or dropped; the
+	 * next one is sent only then (ADR-012 C3). Ignored for a closed session or an older frame.
+	 * 
+	 * A command, not an event: Tauri can drop an event emitted while another thread emits.
+	 * 
+	 * # Errors
+	 * None of its own.
+	 */
+	devFrameConsumed: (sessionId: string, generation: number, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("dev_frame_consumed", { sessionId, generation }, options)),
 	/**
 	 * Current params of a session.
 	 * 
@@ -905,7 +915,6 @@ export const events = {
 	devOpenFailed: makeEvent<DevOpenFailed_Serialize, DevOpenFailed_Deserialize>("dev://open-failed"),
 	devParamsChanged: makeEvent<DevParamsChanged, DevParamsChanged>("dev://params-changed"),
 	devPreviewFrame: makeEvent<DevPreviewFrame_Serialize, DevPreviewFrame_Deserialize>("dev://preview-frame"),
-	devPreviewFrameConsumed: makeEvent<DevPreviewFrameConsumed, DevPreviewFrameConsumed>("dev://preview-frame-consumed"),
 	devRenderState: makeEvent<DevRenderState_Serialize, DevRenderState_Deserialize>("dev://render-state"),
 	devSidecarState: makeEvent<DevSidecarState_Serialize, DevSidecarState_Deserialize>("dev://sidecar-state"),
 	jobCancelled: makeEvent<JobCancelled, JobCancelled>("job://cancelled"),
@@ -1527,15 +1536,6 @@ export type DevParamsChanged = {
 
 /**  `dev://preview-frame` (`SPEC-F04` `contracts/events.md`). */
 export type DevPreviewFrame = DevPreviewFrame_Serialize | DevPreviewFrame_Deserialize;
-
-/**
- *  The UI is done with a frame of `dev://preview-frame`, drawn or dropped; the next one is sent only
- *  then (ADR-012 C3, T-P11-20). Sent by the UI.
- */
-export type DevPreviewFrameConsumed = {
-	sessionId: string,
-	gen: number,
-};
 
 /**  `dev://preview-frame` (`SPEC-F04` `contracts/events.md`). */
 export type DevPreviewFrame_Deserialize = {

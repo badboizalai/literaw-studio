@@ -13,7 +13,7 @@ use literaw_core::pyramid::PreviewPyramid;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Listener, Manager, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
 use tauri_specta::Event;
 
 use super::events::DevSidecarState;
@@ -21,9 +21,7 @@ use super::history_commands::DevHistoryChanged;
 use crate::develop::auto_commands::AutoToneFrames;
 use crate::develop::color_sample_commands::SampleFrames;
 use crate::develop::wb_commands::WbFrames;
-use crate::ipc::events::{
-    DevOpenFailed, DevParamsChanged, DevPreviewFrameConsumed, DevRenderState, emit_checked,
-};
+use crate::ipc::events::{DevOpenFailed, DevParamsChanged, DevRenderState, emit_checked};
 use crate::ipc::frames::{Bin, MAX_FRAME_LEN};
 
 /// Which of the two images of a session a frame shows (SPEC-U04, CHG-0044).
@@ -358,17 +356,16 @@ impl Previews {
         self.cache.clear_session(session_id);
     }
 
-    fn consumed(&self, event: &DevPreviewFrameConsumed) {
+    pub(super) fn consumed(&self, session_id: &str, generation: u32) {
         // Its own statement, so sending does not hold the lock of every session.
-        let queue = self.queues().get(&event.session_id).cloned();
+        let queue = self.queues().get(session_id).cloned();
         if let Some(queue) = queue {
-            queue.consumed(event.generation);
+            queue.consumed(generation);
         }
     }
 }
 
-/// Puts [`Previews`] and the stores of the sampling commands into the state of `app` and listens
-/// for consumed frames.
+/// Puts [`Previews`] and the stores of the sampling commands into the state of `app`.
 pub fn mount_preview<R: Runtime>(app: &AppHandle<R>, cache: Arc<dyn NodeCache>) {
     let handle = app.clone();
     let previews = Previews {
@@ -394,12 +391,5 @@ pub fn mount_preview<R: Runtime>(app: &AppHandle<R>, cache: Arc<dyn NodeCache>) 
     app.manage(previews.samples.clone());
     app.manage(previews.wb.clone());
     app.manage(previews.auto_tone.clone());
-    app.manage(previews.clone());
-    app.listen_any(
-        DevPreviewFrameConsumed::NAME,
-        move |event| match serde_json::from_str(event.payload()) {
-            Ok(event) => previews.consumed(&event),
-            Err(e) => tracing::warn!(error = %e, "bad consumed event"),
-        },
-    );
+    app.manage(previews);
 }

@@ -222,6 +222,14 @@
     },
     {
       "args": [
+        "sessionId",
+        "generation"
+      ],
+      "name": "dev_frame_consumed",
+      "returns": true
+    },
+    {
+      "args": [
         "sessionId"
       ],
       "name": "dev_get_params",
