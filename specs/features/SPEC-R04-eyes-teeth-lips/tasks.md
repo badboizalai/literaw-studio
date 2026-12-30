@@ -26,11 +26,11 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-FEAT-001 (round-trip serde; schema sinh = file contract; từ chối ngoài khoảng, thiếu params hoặc thiếu face_ref, mặt mới với bboxNorm null; giữ dạng legacy đọc được; sidecar v3 round-trip và History /retouch/layers; `level_defaults(2)` = (20/40/15, 25); `level_defaults(0)` = None)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-  - [ ] `cargo run -p gen-contracts && git diff --exit-code` sạch
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+  - [x] `cargo run -p gen-contracts && git diff --exit-code` sạch
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #614)
 
 ## T-R04-02 — Thống kê vùng + Frangi + λ mống mắt (CPU tham chiếu) + spike
 - **Refs:** REQ-R04-04, REQ-R04-05, REQ-R04-15, feature-color-math.md §2, §3.2, §3.3, plan §6
