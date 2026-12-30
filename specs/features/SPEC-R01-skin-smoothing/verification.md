@@ -19,7 +19,7 @@ date:
 | AC-R01-08 | REQ-R01-12 | TC-INT-SKIN-003, TC-GOLD-SKIN-001 | Chưa chạy | |
 | AC-R01-09 | REQ-R01-13, REQ-R01-14 | TC-INT-SKIN-004, TC-GOLD-SKIN-002 | Chưa chạy | |
 | AC-R01-10 | REQ-R01-15 | TC-INT-SKIN-005, TC-GOLD-SKIN-002 | Chưa chạy | |
-| AC-R01-11 | REQ-R01-16 | TC-GOLD-SKIN-003, TC-UNIT-SKIN-007 | Chưa chạy | |
+| AC-R01-11 | REQ-R01-16 | TC-GOLD-SKIN-003, TC-UNIT-SKIN-007 | Một phần: TC-UNIT-SKIN-007 đạt trên Vulkan llvmpipe. Còn đối chiếu 3 lớp adapter và TC-GOLD-SKIN-003 trên G3. | `cargo test -p literaw-gpu --test skin_parity -- --nocapture` (3 test đạt). SYN-SKIN 321×289, seed 2026: ∣ΔL∣ p99 = 0,00012506 (A), 0,00013386 (A+C), 0,00011620 (B+C), 0,00007716 (C), ngưỡng 0,0002. Kết quả hai lần chạy khớp từng bit. Đầu ra tile có halo khớp đầu ra nguyên khung từng bit. Uniform Rust/WGSL khớp mọi offset, kích thước 64 B. Dùng tháp Gaussian có tâm, lọc tent và bù phương sai khi nội suy; stride 1/2/4/8/16. Trên 16 giá trị σ từ 0,48 đến 200 px, 16 pha trên mỗi trục ở giữa và sát hai biên: sai khác năng lượng lớn nhất 0,69389%, năng lượng phần dư lớn nhất 0,00298% (mỗi ngưỡng 1% theo CHG-0079). Riêng σ = 200 px: 0,10891% / 0,00007%. |
 | AC-R01-12 | REQ-R01-17 | TC-PERF-SKIN-001, TC-PERF-SKIN-002 | Chưa chạy | |
 | AC-R01-13 | REQ-R01-18 | TC-GOLD-DB-002, TC-E2E-DB-001 | Chưa chạy | |
 | AC-R01-14 | REQ-R01-19 | TC-E2E-DB-002, TC-GOLD-DB-001, TC-UNIT-DB-001 | Một phần: hàm CPU đạt (T-R01-06); golden và E2E chưa chạy | `cargo test -p literaw-retouch --test skin_mode_c observation_uses_raw_b0_minus_reference_and_is_neutral_off_skin`: V theo B0 − R với sai số ≤ 1/255, kẹp [0; 1], ngoài da xám 0,5. |
@@ -34,6 +34,7 @@ date:
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
 | Kéo slider frame p95 | ≤ 16/33/60 ms (A/B/C) | | | |
+| Phần R01 trong preview B+C, dải thô đã cache (T-R01-08) | p95 ≤ 8 ms Tier B | 11,257 ms p95 trên tile 640×512, W_f = 480 px, 30 mẫu sau 5 lần làm nóng. Đo lệnh tính L, B0 và ghép đến khi queue hoàn tất. | WSL2, Vulkan llvmpipe | Chờ máy chuẩn Tier B. Chạy `cargo test -p literaw-gpu --test skin_parity cached_preview_budget -- --ignored --nocapture`. |
 | Lần đầu thêm lớp 24MP | ≤ 80 ms Tier B | | | |
 | Render đầy đủ 24MP | ≤ 1,0 s Tier B GPU; CPU ≤ 1,5 s (A), ≤ 2,5 s (B+C) | | | |
 | Dải + MAD ở ROI 1024² (CPU, T-R01-02) | ≤ 60 ms Tier B | trung vị 42,6 ms, p95 48,2 ms (30 mẫu, release) | Máy phát triển WSL2, chưa phải máy chuẩn Tier B | Chưa xác nhận trên Tier B |

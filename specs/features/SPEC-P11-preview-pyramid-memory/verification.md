@@ -127,23 +127,31 @@ WSL trên máy M-A, bản release, n=10, mosaic Bayer tổng hợp, `render` r�
 - X-Trans: L2 dựng từ half-size 1/3 là 1/6 cảm biến (§2.1), nên khung `final` ở L2 nhỏ hơn viewport 2560 px. Theo REQ-P11-03 vẫn phát L2; cần quyết định có dùng L1 cho X-Trans không.
 
 ### 6.1 Trạng thái nối node trong `DevelopExecutor` (T-P11-19, CHG-0085)
-`DevelopExecutor` (`crates/literaw-core/src/graph/develop.rs`) là bộ thực thi CPU dùng chung một thứ tự node từ `NODE_REGISTRY` cho cả preview (`PreviewPyramid` → RGBA8 sRGB) và export (`DevelopTileSource` → `TileExporter`). **Lưu ý:** hiện chỉ mới có kiểm thử đơn vị/tích hợp (`crates/literaw-core/tests/develop_chain.rs`, 7/7 xanh trên WSL llvmpipe); chưa có mã sản phẩm trong `literaw-app` gọi `DevelopExecutor` hay `DevelopTileSource` (chờ T-P11-20 cho preview và T-P12-11 cho export).
+Preview (`PreviewPyramid` → RGBA8 sRGB) và export (`DevelopTileSource` → `TileExporter`) cùng gọi `DevelopExecutor::run_pre_n17`, chạy các node CPU theo thứ tự topo của `NODE_REGISTRY`. `crates/literaw-core/tests/develop_chain.rs` kiểm thử tích hợp 7/7 ca trên WSL llvmpipe. Hai đường gọi trong `literaw-app` chờ T-P11-20 cho preview và T-P12-11 cho export.
 
-Các node đã nối đầy đủ trên đường CPU: `N07` (`ExposureNode`), `N08` (`ToneNode`, lưới bilateral theo CHG-0076; export nhiều tile dùng chung `BilateralGrid` toàn ảnh qua `prepare_bilateral_grid` + `run_bilateral_tile`), `N09` (`CurveNode`), `N10D` (`SharpenNode`), `N11` (`HslNode`), `N12` (`GradingNode`), `N17` (preview: `warp_cpu`; export: `TileExporter` GPU `Warp`), `N18` (preview: `OutputNode`; export: `TileExporter` GPU `Output`).
+| Kiểm thử của T-P11-19 | Kết quả trên dữ liệu tổng hợp |
+|---|---|
+| TC-INT-PYR-013 | Params mặc định cho RGBA8 khớp từng byte khi gọi từng node. Đổi exposure, HSL và crop cho kết quả đúng hướng. |
+| TC-INT-PIPE-009, TC-GOLD-PYR-001, TC-GOLD-PYR-002 | Tile khớp toàn khung và preview L2 khớp export thu nhỏ trong các ngưỡng ở AC-P11-13 và AC-P11-15. |
+| TC-INT-PYR-008 | Hủy giữa chuỗi dừng các node preview phía sau và dừng yêu cầu tile export. |
+
+Các node đã nối đầy đủ trong chuỗi CPU là `N07` (`ExposureNode`), `N08` (`ToneNode`, lưới bilateral theo CHG-0076; export nhiều tile dùng chung `BilateralGrid` toàn ảnh qua `prepare_bilateral_grid` + `run_bilateral_tile`), `N09` (`CurveNode`), `N10D` (`SharpenNode`), `N11` (`HslNode`) và `N12` (`GradingNode`). Preview chạy `N17` và `N18` bằng `warp_cpu` và `OutputNode`. Export chạy hai node này bằng các pass GPU `Warp` và `Output` của `TileExporter`.
 
 **Danh sách mọi node chưa nối (hoặc mới nối một phần) trong `DevelopExecutor`:**
 
 | Node | Trạng thái | Hành vi khi khác trung tính | Phần còn thiếu |
 |---|---|---|---|
-| `N00` Decode, `N01` BlackWhiteCfaNorm, `N04` DemosaicHighlight | Ngoài đường `PreviewPyramid`; export hỗ trợ `ExportSource::Raw` (`DemosaicNode`) hoặc `ExportSource::Linear` | Không áp giai đoạn H (`hl_reconstruct`) khi ảnh đến từ `build_from_mosaic` half-size | Nối LibRaw thật + `DemosaicNode` vào mở ảnh và job xuất (T-P11-20, T-P12-11) |
+| `N00` Decode | Đầu vào mosaic hoặc ảnh tuyến tính do caller cung cấp | N/A | Nối decode LibRaw thật vào mở ảnh và job xuất (T-P11-20, T-P12-11) |
+| `N01` BlackWhiteCfaNorm | Chạy trước chuỗi chung trong `build_from_mosaic` (preview) và `DemosaicNode` (`ExportSource::Raw`); nguồn tuyến tính đã qua bước này nếu là RAW | N/A | Nối các đường lấy đầu vào trong app (T-P11-20, T-P12-11) |
 | `N02` LensVignetting | **Chưa nối** | Bỏ qua khi không có `VignetteModel` trong `GeomMap::lens` hoặc `lens.enable == false` / `lens.vignette == 0`; ghi `tracing::warn!` một lần (`node="N02"`) khi có vignette đang bật | `apply_vignette_cfa` chạy trên CFA trước demosaic, chưa nối vào `build_from_mosaic` và `DemosaicNode` |
+| `N04` DemosaicHighlight | Preview nhận pyramid đã demosaic; `ExportSource::Raw` chạy `DemosaicNode` trước chuỗi chung | `build_from_mosaic` dùng half-size nên bỏ qua giai đoạn H (`hl_reconstruct`); nguồn tuyến tính giữ kết quả demosaic đã nhận | Nối đường demosaic nguồn vào mở ảnh và job xuất (T-P11-20, T-P12-11) |
 | `N04N` Denoise | Nối một phần (`DenoiseNode` classic khi có `NoiseModel`) | Khi `noise_model == None` và `luma > 0 \|\| chroma > 0`: ghi `tracing::warn!` một lần (`node="N04N"`) và bỏ qua. Khi `mode == ai`: ghi `tracing::warn!` một lần và lùi về classic | Ước lượng/nạp `NoiseModel` trong luồng mở ảnh và backend AI denoise |
 | `N04R` HealCloneRemove | **Chưa nối** | Bỏ qua khi `heal.ops` rỗng; ghi `tracing::warn!` một lần (`node="N04R"`) khi khác rỗng | Chưa có bộ thực thi CPU cho các thao tác heal/clone/remove (SPEC-M06) |
 | `N05` WhiteBalance | Nối cho `SourceColor::Raw` (as_shot/custom/picker); một phần cho `Auto` và `WorkingRgb` | `SourceColor::Raw` + `wb.mode == auto`: ghi `tracing::warn!` một lần và dùng as-shot. `SourceColor::WorkingRgb` + `wb.mode != as_shot`: ghi `tracing::warn!` một lần và chỉ bỏ kênh alpha | Nối thống kê Auto WB vào `ColorBaseSource` và WB tương đối cho nguồn RGB |
 | `N06` CameraToWorking | Nối ma trận camera + nén gamut cho `SourceColor::Raw` | Khi `profile.id` khác `vn_neutral`/`camera_matrix` hoặc `profile.intensity != 100`: ghi `tracing::warn!` một lần (`node="N06"`) và vẫn dùng ma trận camera | Áp DCP / `LrProfile` trong `ColorBaseSource::resolve` |
 | `N10` Presence | Nối cho khung đầy đủ (preview mọi mức, export 1 tile); **chưa nối cho tile con** | Trên tile con (`roi != full_size`) khi `texture`/`clarity`/`dehaze` ≠ 0: ghi `tracing::warn!` một lần (`node="N10"`) và bỏ qua | `PresenceNode::run_cpu` chỉ nhận khung đầy đủ; cần biến thể theo tile dùng lưới L3 chung cho export nhiều tile |
 | `N13` LookLut | Nối `LookResolved` (`apply` & `apply_with_color_stack`) khi truyền `lut_loader` | Khi yêu cầu `film_sim`/`lut_id` với `amount != 0` mà không có `lut_loader` hoặc thiếu LUT: ghi `tracing::warn!` một lần (`node="N13"`) và bỏ qua LUT thiếu | Nối thư viện LUT (`LutLibrary`) và mask da AI (`A04`, hiện `mask_ai = None`) |
-| `A01`–`A05` (Analysis/AI) | **Chưa nối** vào luồng Develop | Bỏ qua bởi bộ thực thi chuỗi pixel (REQ-P02-31) | Nối luồng phân tích nền A01–A05 cung cấp mask A04 cho N13/N14/N15 |
+| `A01` AnalysisImage, `A02` FaceAnalysis, `A03` PersonParsing, `A04` MaskRefine, `A05` SceneSegmentation | **Chưa nối** vào luồng Develop | Bỏ qua bởi bộ thực thi chuỗi pixel (REQ-P02-31) | Nối luồng phân tích nền cung cấp mask A04 cho N13/N14/N15 |
 | `N14` LocalAdjustments | **Chưa nối** | Bỏ qua khi `masks` rỗng; ghi `tracing::warn!` một lần (`node="N14"`) khi khác rỗng | Chưa có bộ tổng hợp/raster mask đầu-cuối (brush/analytic/range/AI + L3 haze/noise) cấp cho `LocalNode::prepare` |
 | `N15` RetouchLayers | **Chưa nối** | Bỏ qua khi `retouch.layers` rỗng; ghi `tracing::warn!` một lần (`node="N15"`) khi khác rỗng | Chưa có bộ thực thi lớp retouch hợp nhất đọc `retouch.layers` từ `literaw-retouch` |
 | `N16` Effects | **Chưa nối** | Bỏ qua khi `grain`/`vignette`/`glow`/`halation` đều có `amount == 0`; ghi `tracing::warn!` một lần (`node="N16"`) khi khác 0 | Chưa có hiện thực CPU/GPU cho hiệu ứng grain, vignette, glow, halation |
