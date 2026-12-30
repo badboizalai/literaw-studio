@@ -24,7 +24,7 @@ Chủ dự án ủy quyền duyệt phạm vi v1 theo tiền lệ CHG-0001 (`8dd
 - Cargo dùng đồ thị Windows release của `literaw-app` từ `cargo metadata --locked` và bằng chứng từ `cargo-about`. Chính sách Cargo, npm, tệp khai tay và model áp theo nguồn tương ứng. Gate model lấy lock v2, đúng các trường của `LockEntry`, và tái dùng `speclint models --profile release`. Model tải từ CDN vẫn được ghi theo hash lock.
 - Phân biệt đường dẫn source, stage và payload cuối. DLL vendor dùng hash ghim; DLL tự build dùng hash độc lập từ stage đã ký. Coverage đối chiếu từng payload NSIS/portable cuối, có kiểm tệp thiếu/thừa/trùng. Tất định được đo với cùng byte artefact; Markdown drift không phụ thuộc thời điểm, tag hay hash artefact. Job SBOM thuộc luồng installer, còn workflow `release.yml` đã merge hiện chỉ có job phát hành model thủ công.
 - Giữ màn hình Giấy phép offline theo thiết kế gốc. Tái dùng kiểu asset cùng origin của U06 và menu U01 để tránh mở quyền filesystem. Dùng key `common.menu.help.open_source_licenses` và `common.licenses.*` theo schema F05, tái dùng nhãn license model đã có. P01–P05/P13 không có giao điểm hợp đồng với D07; thiết kế này không cần thêm IPC, mã lỗi, node, đường dẫn params hay sidecar.
-- Hoãn sau v1 job SBOM/OSV nightly, tìm kiếm không dấu, trang tải riêng, ký SBOM, provenance và Scorecard. Các gate F00 tiếp tục áp dụng.
+- Hoãn sau v1 job SBOM/OSV nightly, tìm kiếm không dấu, trang tải riêng, ký SBOM, provenance và Scorecard. Yêu cầu, tiêu chí và test của job nightly đã gỡ khỏi spec v0.2 (bản v0.1 còn trong git); các ID còn lại giữ nguyên số nên dãy số có khoảng trống. Các gate F00 tiếp tục áp dụng.
 
 ## 3. Rủi ro và bằng chứng còn thiếu
 

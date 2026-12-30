@@ -25,6 +25,7 @@ tools/notices/
   src/sources/{cargo.rs,npm.rs,toml.rs,models.rs}
   src/model.rs
   src/policy.rs
+  src/coverage.rs
   src/render/{html.rs,txt.rs,md.rs,json.rs}
   src/cyclonedx.rs
   schema/              # schema CycloneDX 1.6 và các schema $ref, ghim SHA-256
