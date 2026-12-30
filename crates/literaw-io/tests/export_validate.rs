@@ -85,6 +85,7 @@ fn invalid_settings_report_path_and_reason() {
         (tpl("{original"), true, "/filenameTemplate", "unbalanced"),
         (tpl("a}b"), true, "/filenameTemplate", "unbalanced"),
         (avif("srgb"), false, "/format/kind", "avif_disabled"),
+        (avif("displayP3"), true, "/colorSpace", "avif_color_space"),
         (avif("adobeRgb"), true, "/colorSpace", "avif_color_space"),
         (avif("rec2020"), true, "/colorSpace", "avif_color_space"),
     ];
@@ -145,7 +146,7 @@ fn valid_settings_pass_with_defaults() {
         );
     }
     let avif = with(
-        json!({ "format": { "kind": "avif", "quality": 80, "bits": "8" }, "colorSpace": "displayP3" }),
+        json!({ "format": { "kind": "avif", "quality": 80, "bits": "8" }, "colorSpace": "srgb" }),
     );
     assert_eq!(violations(&avif, true), vec![]);
 

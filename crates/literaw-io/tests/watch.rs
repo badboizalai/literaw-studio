@@ -109,7 +109,7 @@ fn burst_is_coalesced_and_refresh_sees_it() {
     let index = LibraryIndex::open(tmp.join("index.db")).unwrap();
     scan_folder(&index, &dir, false).unwrap();
 
-    let (_watcher, rx) = watched(&dir);
+    let (watcher, rx) = watched(&dir);
     let start = Instant::now();
     for i in 0..20 {
         fs::write(dir.join(format!("new{i}.raf")), b"x").unwrap();
@@ -128,6 +128,8 @@ fn burst_is_coalesced_and_refresh_sees_it() {
     assert_eq!((diff.added.len(), diff.removed.len()), (20, 5));
     // Reading the folder must not wake the watcher again (refresh loop).
     assert!(rx.recv_timeout(Duration::from_secs(1)).is_err());
+    // Windows cannot delete files that are still open.
+    drop((watcher, index));
     fs::remove_dir_all(&tmp).unwrap();
 }
 
@@ -136,9 +138,10 @@ fn burst_is_coalesced_and_refresh_sees_it() {
 fn rename_is_reported() {
     let tmp = tempfile_dir("rename");
     fs::write(tmp.join("a.raf"), b"x").unwrap();
-    let (_watcher, rx) = watched(&tmp);
+    let (watcher, rx) = watched(&tmp);
     fs::rename(tmp.join("a.raf"), tmp.join("b.raf")).unwrap();
     rx.recv_timeout(Duration::from_secs(3)).unwrap();
+    drop(watcher);
     fs::remove_dir_all(&tmp).unwrap();
 }
 

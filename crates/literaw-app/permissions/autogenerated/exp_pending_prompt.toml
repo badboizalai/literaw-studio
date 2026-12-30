@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-exp-pending-prompt"
+description = "Enables the exp_pending_prompt command without any pre-configured scope."
+commands.allow = ["exp_pending_prompt"]
+
+[[permission]]
+identifier = "deny-exp-pending-prompt"
+description = "Denies the exp_pending_prompt command without any pre-configured scope."
+commands.deny = ["exp_pending_prompt"]
