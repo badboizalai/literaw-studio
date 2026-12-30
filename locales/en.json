@@ -902,6 +902,188 @@
         "tooltip_short": "Preview the photo in brightness zones to pick quickly.",
         "tooltip_long": "Shows 4 dark and 4 light zones usable as masks. When to use: Tune sky, soften highlights, landscape. Typical values: Use Lights 2–3 to soften highlights. Watch out: Wide selections can cause halos.",
         "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_size": {
+        "label": "Brush size",
+        "tooltip_short": "Change the mask brush diameter. Keys: [ and ]",
+        "tooltip_long": "Adjusts the brush radius when painting a mask. When to use: Large brush for sky or background, small brush for facial details or edges. Typical values: Press [ or ] to resize quickly. Watch out: An oversized brush easily spills into nearby areas.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_flow": {
+        "label": "Brush flow",
+        "tooltip_short": "How much coverage builds up with each overlapping stroke.",
+        "tooltip_long": "Controls how quickly mask strength accumulates as you paint over the same area. When to use: Build smooth transitions on faces or highlights. Typical values: 20–40 for gradual blending, 100 for full coverage in one pass. Watch out: High flow is harder to feather subtly.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_feather": {
+        "label": "Brush feather",
+        "tooltip_short": "Soften the outer brush edge. Keys: Shift+[ and Shift+]",
+        "tooltip_long": "Sets the width of the soft falloff from the brush centre to its edge. When to use: Increase for seamless blends, decrease along crisp edges. Typical values: 60–100 for portraits and skies. Watch out: Zero feather leaves a harsh, visible edge.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_density": {
+        "label": "Brush density",
+        "tooltip_short": "Caps the maximum coverage a brush stroke can reach.",
+        "tooltip_long": "Limits the peak opacity of a stroke even after multiple passes. When to use: Apply a uniform partial edit without exceeding a ceiling. Typical values: 50–80 for subtle tweaks, 100 for full strength. Watch out: Density at 0 paints no visible effect.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_erase": {
+        "label": "Erase brush",
+        "tooltip_short": "Remove painted areas from the mask. Hold Alt while painting.",
+        "tooltip_long": "Switches the brush to erase mode to clean up overspill. When to use: Tidy mask edges or exclude eyes and lips from a skin edit. Typical values: Hold Alt while painting for temporary erasing. Watch out: Leaving Erase on removes areas you meant to paint.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_auto_mask": {
+        "label": "Auto mask",
+        "tooltip_short": "Paints only similar colours and stops at clear edges.",
+        "tooltip_long": "Restricts the brush to colours near the brush centre so strokes do not cross strong edges. When to use: Painting faces, or skies around trees and hairlines. Typical values: Turn on near high-contrast boundaries. Watch out: Soft colour transitions may be missed — turn off and paint over.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_pressure": {
+        "label": "Pen pressure",
+        "tooltip_short": "Map stylus pressure to brush size or flow.",
+        "tooltip_long": "Uses Windows Ink stylus pressure to vary brush size or flow dynamically. When to use: Detailed masking with a pressure-sensitive pen tablet. Typical values: Enable with supported pen hardware. Watch out: Standard mice always report full pressure.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "intersect": {
+        "label": "Intersect mask",
+        "tooltip_short": "Keep only the overlap between the mask and a new component.",
+        "tooltip_long": "Multiplies two mask components so only their shared region stays selected. When to use: Constrain an AI mask to a brightness range or radial area. Typical values: Combine Subject with Luminance or Radial. Watch out: Non-overlapping regions produce an empty mask.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "refine_contrast": {
+        "label": "Refine edge contrast",
+        "tooltip_short": "Make the mask boundary sharper and cleaner.",
+        "tooltip_long": "Steepens the transition across semi-transparent pixels along the mask edge. When to use: Tighten soft edges or remove faint background spill. Typical values: 10–40 depending on subject sharpness. Watch out: High values can introduce jagged edges.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "refine_smooth": {
+        "label": "Refine edge smoothness",
+        "tooltip_short": "Smooth mask edges while still hugging image boundaries.",
+        "tooltip_long": "Applies edge-aware smoothing to reduce jaggedness without bleeding across object borders. When to use: Clean up luminance, colour, or AI masks. Typical values: 20–40 for natural borders. Watch out: Very high values can blur fine detail like hair.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-theo-do-sang"
+      },
+      "overlay_mode": {
+        "label": "Overlay mode",
+        "tooltip_short": "Switch mask overlay style (red, black-and-white). Key: O",
+        "tooltip_long": "Toggles and cycles the mask preview overlay: red tint, black-and-white matte, or colour on B&W. When to use: Inspect selections for spill or missed spots. Typical values: Press O to toggle quickly. Watch out: Overlays are preview-only and never appear in exports.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "rename": {
+        "label": "Rename mask",
+        "tooltip_short": "Give the selected mask a descriptive name.",
+        "tooltip_long": "Changes the mask label shown in the mask list. When to use: Keep complex edits organised across face, sky, and background masks. Typical values: Use short, clear names. Watch out: Renaming does not alter the selection or its adjustments.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "duplicate": {
+        "label": "Duplicate mask",
+        "tooltip_short": "Create an independent copy of the selected mask.",
+        "tooltip_long": "Copies all components and local adjustments into a new mask. When to use: Invert the copy to edit the complementary background. Typical values: Duplicate then press Ctrl+I to invert. Watch out: Identical overlapping masks double the effect until you edit one.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "delete": {
+        "label": "Delete mask",
+        "tooltip_short": "Remove the selected mask from the photo.",
+        "tooltip_long": "Deletes the mask and all local adjustments attached to it. When to use: Discard a local edit you no longer need. Typical values: Undoable with Ctrl+Z. Watch out: Removes every component inside the mask.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "merge_strokes": {
+        "label": "Merge strokes",
+        "tooltip_short": "Flatten brush strokes into a compact raster to save space.",
+        "tooltip_long": "Combines existing brush strokes into a single raster layer to free up the sidecar stroke budget. When to use: When the stroke budget warning appears or after hundreds of strokes. Typical values: Merge once the painted region looks right. Watch out: Undoable in one History step; new strokes stay vector.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#gop-net"
+      }
+    },
+    "mask_adjust": {
+      "exposure": {
+        "label": "Local exposure",
+        "tooltip_short": "Brighten or darken only the masked area.",
+        "tooltip_long": "Adjusts exposure strictly inside the mask. When to use: Lift a face, deepen a sky, or tone down a bright background. Typical values: +0.2 to +0.5 for faces; −0.3 to −0.8 for skies. Watch out: Extreme values expose mask edges.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "contrast": {
+        "label": "Local contrast",
+        "tooltip_short": "Increase or reduce contrast inside the masked area.",
+        "tooltip_long": "Changes the tonal separation only within the selection. When to use: Add punch to the subject or soften a busy background. Typical values: +10 to +25 for subjects; −10 to −20 for backgrounds. Watch out: High contrast can crush shadows.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "highlights": {
+        "label": "Local highlights",
+        "tooltip_short": "Recover bright detail or boost highlights in the mask.",
+        "tooltip_long": "Targets only the brightest tones inside the mask. When to use: Bring back cloud detail or tame specular shine on skin. Typical values: −20 to −50 to soften harsh highlights. Watch out: Pulling too far can make highlights look muddy.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "shadows": {
+        "label": "Local shadows",
+        "tooltip_short": "Lift dark detail inside the masked area.",
+        "tooltip_long": "Brightens or deepens shadow tones within the selection. When to use: Open up a backlit face or deepen a distracting background. Typical values: +15 to +40 to reveal shadow detail. Watch out: Lifting too much increases noise.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "whites": {
+        "label": "Local whites",
+        "tooltip_short": "Raise or lower the white point inside the mask.",
+        "tooltip_long": "Adjusts the brightest highlight ceiling within the selection. When to use: Add crispness to a subject or tame glare. Typical values: +5 to +20 for extra pop. Watch out: Check the clipping warning when pushing high.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "blacks": {
+        "label": "Local blacks",
+        "tooltip_short": "Deepen or lift the black point inside the mask.",
+        "tooltip_long": "Controls the darkest shadow floor within the selection. When to use: Add depth to hair or backgrounds, or soften harsh darks. Typical values: −10 to +15 depending on mood. Watch out: Strong negative values lose shadow detail.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "temp": {
+        "label": "Local temperature",
+        "tooltip_short": "Warm up or cool down only the masked area.",
+        "tooltip_long": "Shifts the blue–yellow balance inside the mask. When to use: Warm sunlit skin or keep a sky cool and crisp. Typical values: ±5 to ±20 for natural balance. Watch out: Large shifts can look artificial against the rest of the frame.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "tint": {
+        "label": "Local tint",
+        "tooltip_short": "Remove green or magenta casts inside the mask.",
+        "tooltip_long": "Adjusts the green–magenta axis within the selection. When to use: Neutralise green foliage cast on skin. Typical values: ±5 to ±15. Watch out: Strong shifts distort natural colours.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "saturation": {
+        "label": "Local saturation",
+        "tooltip_short": "Boost or mute colour intensity inside the mask.",
+        "tooltip_long": "Changes colour vibrancy strictly inside the selection. When to use: Enrich a sky or mute distracting background colours. Typical values: +10 to +20 for skies; −15 to −30 for backgrounds. Watch out: High saturation on skin looks unnatural.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "texture": {
+        "label": "Local texture",
+        "tooltip_short": "Smooth or enhance fine surface detail in the mask.",
+        "tooltip_long": "Modulates medium-fine detail without blurring major edges. When to use: Negative values smooth skin naturally; positive values crisp up fabric and hair. Typical values: −15 to −25 for skin; +10 to +20 for detail. Watch out: Going too negative makes skin look plastic.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "clarity": {
+        "label": "Local clarity",
+        "tooltip_short": "Add midtone punch or softness inside the mask.",
+        "tooltip_long": "Adjusts local midtone contrast within the selection. When to use: Add structure to clouds or architecture, or gently soften skin and backgrounds. Typical values: −10 for skin; +10 to +25 for scenery. Watch out: High values can create halos along edges.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "dehaze": {
+        "label": "Local dehaze",
+        "tooltip_short": "Cut through haze or add a dreamy glow inside the mask.",
+        "tooltip_long": "Restores local contrast and depth in hazy regions. When to use: Clear distant skies and mountains, or go negative for a soft backlit glow. Typical values: +10 to +30 for skies. Watch out: Strong dehaze darkens shadows and boosts saturation.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "sharpness": {
+        "label": "Local sharpness",
+        "tooltip_short": "Sharpen fine detail only inside the masked area.",
+        "tooltip_long": "Enhances edge acutance strictly within the selection. When to use: Emphasise eyes, hair, or the main subject without sharpening background noise. Typical values: +15 to +35 for eyes and detail. Watch out: Over-sharpening causes bright halos and grain.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "noise": {
+        "label": "Local noise reduction",
+        "tooltip_short": "Reduce grain only in noisy areas inside the mask.",
+        "tooltip_long": "Smooths luminance noise within the selection while keeping the rest of the photo crisp. When to use: Clean up night skies or lifted shadows. Typical values: +20 to +50 for dark backgrounds. Watch out: High values soften fine detail.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "color": {
+        "label": "Local colour tint",
+        "tooltip_short": "Apply a subtle colour wash to the masked area.",
+        "tooltip_long": "Tints the selected region with a chosen colour for creative mood. When to use: Add warm golden light or a cool ambient tone to a background. Typical values: Low saturation (10–25%) for a natural look. Watch out: High intensity overrides original surface colours.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
       }
     },
     "control": {
@@ -3251,7 +3433,15 @@
     "history": {
       "paste_settings": "Paste settings",
       "preset_apply": "Apply preset {preset_id} ({amount}%)",
-      "preset_amount": "Preset amount {preset_id} ({amount}%)"
+      "preset_amount": "Preset amount {preset_id} ({amount}%)",
+      "mask_add": "Add mask",
+      "mask_edit": "Edit mask",
+      "mask_delete": "Delete mask"
+    },
+    "mask": {
+      "stroke_budget_warn": "Brush stroke data is near the limit (1.5/2 MiB). Use Merge strokes to free space.",
+      "ai_pending": "Generating AI mask…",
+      "ai_unavailable": "AI masks are currently unavailable on this device."
     },
     "library_filter": {
       "any": "All",
