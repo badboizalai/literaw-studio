@@ -1,0 +1,32 @@
+version = 1
+
+[policy]
+allow = ["LGPL-2.1-only", "MIT", "OFL-1.1"]
+
+[[component]]
+name = "LibRaw"
+version = "0.22.3"
+kind = "native-dll"
+purl = "pkg:github/libraw/libraw@0.22.3"
+spdx = "LGPL-2.1-only"
+copyright = "Copyright 2008-2026 LibRaw LLC"
+source_url = "https://github.com/LibRaw/LibRaw"
+files = [{ path = "libraw.dll", hash_source = "signed-stage" }]
+linking = "dynamic"
+source_offer = "licenses/LibRaw/SOURCE-OFFER.txt"
+obligations = ["include-license-text", "include-copyright", "source-offer", "allow-replace-dll"]
+approved_by = "Legal Fixture"
+approved_on = "2026-12-30"
+
+[[component]]
+name = "Be Vietnam Pro"
+version = "1.0.0"
+kind = "font"
+spdx = "OFL-1.1"
+copyright = "Copyright 2019 The Be Vietnam Pro Project Authors"
+source_url = "https://github.com/bettergui/BeVietnamPro"
+files = [{ path = "fonts/BeVietnamPro-Regular.woff2" }]
+linking = "not-linked"
+obligations = ["include-license-text", "include-copyright"]
+approved_by = "Tech Lead Fixture"
+approved_on = "2026-12-30"

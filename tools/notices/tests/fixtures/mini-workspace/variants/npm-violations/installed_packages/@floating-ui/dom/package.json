@@ -1,0 +1,10 @@
+{
+  "name": "@floating-ui/dom",
+  "version": "1.8.1",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/floating-ui/floating-ui.git",
+    "directory": "packages/dom"
+  }
+}
