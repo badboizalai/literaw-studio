@@ -170,6 +170,7 @@ fn main() {
     };
     let app = match tauri::Builder::default()
         .plugin(single_instance::plugin())
+        .plugin(literaw_app::gpu_switch::startup_plugin())
         .register_asynchronous_uri_scheme_protocol("literaw", literaw_app::protocol::handle)
         .plugin(
             tauri::plugin::Builder::<_, ()>::new("crash-ledger")
