@@ -60,6 +60,29 @@ export const commands = {
 	 */
 	expCancel: (jobId: JobId, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_cancel", { jobId }, options)),
 	/**
+	 * What a paused export job asks (REQ-P12-16, -18). The only way a file name leaves the job.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the job is unknown or over; `E_INVALID_STATE` if it is not waiting.
+	 */
+	expPendingPrompt: (jobId: JobId, options?: InvokeOptions) => typedError<PendingPrompt_Serialize, IpcError_Serialize>(__TAURI_INVOKE("exp_pending_prompt", { jobId }, options)),
+	/**
+	 * Answers a `conflict` pause (REQ-P12-16); `apply_all` also covers the later conflicts of the job.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the job is unknown or over; `E_INVALID_STATE` if it waits for something else.
+	 */
+	expResolveConflict: (jobId: JobId, choice: ConflictChoice, applyAll: boolean, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_resolve_conflict", { jobId, choice, applyAll }, options)),
+	/**
+	 * Answers a `disk` or `permission` pause (REQ-P12-18). The stopped image is exported again;
+	 * `folder` replaces the destination of the rest of the job.
+	 * 
+	 * # Errors
+	 * As [`exp_resolve_conflict`]; `E_INVALID_ARG{path, reason}` if `changeFolder` comes without an
+	 * absolute `folder`.
+	 */
+	expResumeAfterError: (jobId: JobId, action: ResumeAction, folder: string | null, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_resume_after_error", { jobId, action, folder }, options)),
+	/**
 	 * Built-in and user export presets (REQ-P12-24).
 	 * 
 	 * # Errors
@@ -81,12 +104,16 @@ export const commands = {
 	 */
 	expPresetDelete: (id: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_preset_delete", { id }, options)),
 	/**
-	 * Size and time of exporting `image_ids` with `settings` (REQ-P12-26).
+	 * Size and time of exporting `image_ids` with `settings` (REQ-P12-26), with a warning when the
+	 * destination may be too small (REQ-P12-18).
+	 * 
+	 * shortcut: a selection written next to its sources is checked against the drive of the first
+	 * image; sum per drive if selections across drives become common.
 	 * 
 	 * # Errors
 	 * `E_INVALID_ARG{path, reason}` for bad settings; `E_INVALID_STATE` if no image has a render yet.
 	 */
-	expEstimate: (imageIds: string[], settings: ExportSettings_Deserialize, options?: InvokeOptions) => typedError<ExportEstimate, IpcError_Serialize>(__TAURI_INVOKE("exp_estimate", { imageIds, settings }, options)),
+	expEstimate: (imageIds: string[], settings: ExportSettings_Deserialize, options?: InvokeOptions) => typedError<ExportEstimate_Serialize, IpcError_Serialize>(__TAURI_INVOKE("exp_estimate", { imageIds, settings }, options)),
 	/**
 	 * Name of the file `image_id` would be exported to (REQ-P12-25). Creates nothing.
 	 * 
@@ -1362,6 +1389,8 @@ export type ComponentAdded = {
 	paramsVersion: number,
 };
 
+export type ConflictChoice = "rename" | "skip" | "overwrite";
+
 export type CopyGroup = "tone" | "color" | "look" | "detail" | "effects" | "wb" | "optics" | "crop_aspect" | "crop" | "masks" | "retouch" | "liquify";
 
 /**  Result of `batch_copy`. */
@@ -1617,9 +1646,22 @@ export type DiagnosticsKind = "manifest" | "system" | "settings" | "log" | "pani
 export type ErrorCode = "E_UNKNOWN" | "E_CANCELLED" | "E_INVALID_ARG" | "E_NOT_FOUND" | "E_PERMISSION" | "E_DECODE_UNSUPPORTED_CAMERA" | "E_DECODE_CORRUPT" | "E_DECODE_LIMIT" | "E_GPU_UNAVAILABLE" | "E_GPU_DEVICE_LOST" | "E_OOM" | "E_MODEL_REQUIRED" | "E_MODEL_INTEGRITY" | "E_MODEL_DOWNLOAD" | "E_AI_FAILED" | "E_NO_FACE" | "E_SIDECAR_NEWER" | "E_SIDECAR_CORRUPT" | "E_SIDECAR_LOCKED" | "E_SIDECAR_WRITE" | "E_PRESET_INVALID" | "E_EXPORT_DISK" | "E_LICENSE_INVALID" | "E_LICENSE_EXPIRED" | "E_UPDATE_SIGNATURE" | "E_NETWORK_OFF" | "E_CONSENT_REQUIRED" | "E_INVALID_STATE" | "E_TIMEOUT" | "E_API_VERSION";
 
 /**  Response of `exp_estimate`, for the whole selection. */
-export type ExportEstimate = {
+export type ExportEstimate = ExportEstimate_Serialize | ExportEstimate_Deserialize;
+
+/**  Response of `exp_estimate`, for the whole selection. */
+export type ExportEstimate_Deserialize = {
 	bytes: number | null,
 	seconds: number | null,
+	/**  Set when the destination may be too small (REQ-P12-18). */
+	lowSpace?: LowSpace | null,
+};
+
+/**  Response of `exp_estimate`, for the whole selection. */
+export type ExportEstimate_Serialize = {
+	bytes: number | null,
+	seconds: number | null,
+	/**  Set when the destination may be too small (REQ-P12-18). */
+	lowSpace: LowSpace | null,
 };
 
 export type ExportJobSummary = {
@@ -2314,6 +2356,12 @@ export type LoadReport_Serialize = {
 
 export type Locale = "vi" | "en";
 
+/**  Free space below the estimate x 1.2 (REQ-P12-18), in `exp_estimate`. */
+export type LowSpace = {
+	needBytes: number | null,
+	freeBytes: number | null,
+};
+
 /**  Không gian đầu vào của LUT (thuộc bản ghi thư viện, không thuộc DevelopParams). */
 export type LutInputSpace = 
 /**  Mặc định cho `.cube` nhập và Hald. */
@@ -2667,6 +2715,25 @@ export type PathSettings_Serialize = {
 	sidecar_fallback: boolean,
 };
 
+/**  Response of `exp_pending_prompt`. Has no `Debug`, so the file name cannot slip into a log. */
+export type PendingPrompt = PendingPrompt_Serialize | PendingPrompt_Deserialize;
+
+/**  Response of `exp_pending_prompt`. Has no `Debug`, so the file name cannot slip into a log. */
+export type PendingPrompt_Deserialize = {
+	imageId: string,
+	/**  File name without a folder; only for `conflict`. */
+	candidateName?: string | null,
+	reason: JobPauseReason,
+};
+
+/**  Response of `exp_pending_prompt`. Has no `Debug`, so the file name cannot slip into a log. */
+export type PendingPrompt_Serialize = {
+	imageId: string,
+	/**  File name without a folder; only for `conflict`. */
+	candidateName: string | null,
+	reason: JobPauseReason,
+};
+
 export type PendingSwitch = {
 	at_unix: number,
 	prev_adapter: string,
@@ -3002,6 +3069,8 @@ export type ResizeSpec_Serialize = {
 	allowUpscale: boolean,
 	dpi: number,
 };
+
+export type ResumeAction = "retry" | "changeFolder" | "cancel";
 
 /**  Public sample metadata returned by `samples_list` (`contracts/ipc-onboarding.md` §1). */
 export type SampleInfo = {

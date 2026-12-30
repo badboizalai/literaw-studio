@@ -350,6 +350,13 @@
     },
     {
       "args": [
+        "jobId"
+      ],
+      "name": "exp_pending_prompt",
+      "returns": true
+    },
+    {
+      "args": [
         "id"
       ],
       "name": "exp_preset_delete",
@@ -373,6 +380,24 @@
         "settings"
       ],
       "name": "exp_preview_name",
+      "returns": true
+    },
+    {
+      "args": [
+        "jobId",
+        "choice",
+        "applyAll"
+      ],
+      "name": "exp_resolve_conflict",
+      "returns": true
+    },
+    {
+      "args": [
+        "jobId",
+        "action",
+        "folder"
+      ],
+      "name": "exp_resume_after_error",
       "returns": true
     },
     {

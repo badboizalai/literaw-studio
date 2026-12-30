@@ -37,6 +37,12 @@ flate2 = "1"
 weezl = "0.1"
 # `bundled`: no system SQLite on Windows.
 rusqlite = { version = "0.44", features = ["bundled"] }
+# Optional AVIF 8/10-bit sRGB encoder (BOM §16 #5, REQ-P12-07, CHG-0025).
+ravif = { version = "0.13", optional = true, default-features = false, features = ["threading"] }
+
+[features]
+# Off by default in 1.0 (DEC-047); enables `export::encode::avif`.
+export-avif = ["dep:ravif"]
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }

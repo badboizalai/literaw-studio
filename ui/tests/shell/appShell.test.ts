@@ -99,7 +99,7 @@ describe("AppShell", () => {
       data: { openSessions: [{ sessionId: "s1", imageId: "img1", paramsVersion: 0 }], runningJobs: [], safeMode: false },
     });
     vi.spyOn(commands, "expPresetList").mockResolvedValue({ status: "ok", data: [] });
-    vi.spyOn(commands, "expEstimate").mockResolvedValue({ status: "ok", data: { bytes: null, seconds: null } });
+    vi.spyOn(commands, "expEstimate").mockResolvedValue({ status: "ok", data: { bytes: null, seconds: null, lowSpace: null } });
     vi.spyOn(commands, "expPreviewName").mockResolvedValue({ status: "ok", data: { name: "img1.jpg" } });
 
     const { getByRole, queryByRole } = render(App);
