@@ -24,6 +24,7 @@ const PANELS: Record<string, { minLevel: UiLevel; component: () => Promise<unkno
   "edit.hsl": { minLevel: "advanced", component: () => import("./HslPanel.svelte") },
   "edit.detail": { minLevel: "advanced", component: () => import("./DetailPanel.svelte") },
   "edit.optics": { minLevel: "advanced", component: () => import("./OpticsPanel.svelte") },
+  "edit.crop": { minLevel: "basic", component: () => import("./CropPanel.svelte") },
 };
 
 export function registerDevelopPanels(registry: PanelRegistry): void {
