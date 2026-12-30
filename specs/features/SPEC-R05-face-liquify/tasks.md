@@ -58,7 +58,7 @@ flowchart LR
   - [ ] Code + test xanh; bench giải lưới ≤ 3 ms CPU Tier B
   - [ ] fmt, clippy -D warnings
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #654) — TC-UNIT-LIQ-002 và TC-UNIT-LIQ-004 xanh; TC-UNIT-LIQ-003 chưa đạt với `face_width`, `jaw_vline`, `chin` và tổ hợp mọi slider vì hệ số contract, chờ CHG-0093
 
 ## T-R05-04 — Chống gập (Jacobian), Procrustes id_drift, λ, scale_to_caps + kiểm chứng ngưỡng nhận diện
 - **Refs:** REQ-R05-07, REQ-R05-08, REQ-R05-10, warp-math.md §4–5, liquify-models.md §5, Q2
