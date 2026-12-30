@@ -20,7 +20,7 @@ date:
 | AC-R03-09 | REQ-R03-15 | TC-INT-SKIN-071 | Chưa chạy | |
 | AC-R03-10 | REQ-R03-16 | TC-GOLD-SKIN-075 | Chưa chạy | |
 | AC-R03-11 | REQ-R03-17 | TC-E2E-SKIN-070 | Chưa chạy | |
-| AC-R03-12 | REQ-R03-18, REQ-R03-19 | TC-INT-SKIN-072, TC-PERF-SKIN-070 | Chưa chạy | |
+| AC-R03-12 | REQ-R03-18, REQ-R03-19 | TC-INT-SKIN-072, TC-PERF-SKIN-070 | Một phần: TC-INT-SKIN-072 đạt ở cấp kernel (chưa có lời gọi sản phẩm trong N15 cho tới T-R03-08) trên bốn nhóm SYN-TONE. ΔE00 p99 lớn nhất (mục tiêu ≤ 0,05): Windows DX12/Vulkan — NVIDIA RTX 5070 Ti (Tier A) 0,000089 / 0,000092, AMD Radeon iGPU 0,000097 / 0,000097, Microsoft Basic Render Driver (DX12 WARP, Tier C/CI) 0,000375; WSL Vulkan llvmpipe (Tier C) 0,000102. Layout Rust/WGSL khớp cả ba pass, RGBA giữ đúng bit khi hiệu chỉnh bằng 0. Chờ máy chuẩn Tier B rời, tích hợp N15 cùng đối chiếu tile/preview/export (T-R03-08) và TC-PERF-SKIN-070 (T-R03-11) | `cargo test -p literaw-gpu --test tone_parity -- --nocapture` (WSL + Windows DX12/Vulkan/WARP), `crates/literaw-gpu/tests/tone_parity.rs` |
 | AC-R03-13 | REQ-R03-20 | TC-INT-SKIN-073 | Chưa chạy | |
 | AC-R03-14 | REQ-R03-22 | TC-E2E-SKIN-071 | Chưa chạy | |
 | AC-R03-15 | REQ-R03-23 | TC-INT-SKIN-074 | Chưa chạy | |
