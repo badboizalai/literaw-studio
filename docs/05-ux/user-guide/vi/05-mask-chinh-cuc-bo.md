@@ -26,6 +26,11 @@ Mỗi mask có **Độ mềm**, **Mật độ**, nút **Thêm/Trừ**, **Đảo 
 **Lưu ý:** tóc rối, ảnh đông người có thể sai mép; kiểm tra ở 100%.
 
 ## Công thức mask {#cong-thuc-mask}
+Một mask gồm thành phần gốc và tối đa 15 thành phần kết hợp theo thứ tự từ trên xuống:
+- **Thêm (`a + b − a·b`):** gộp hai vùng chọn; hai nét mềm chồng lên nhau sẽ cộng dồn độ phủ.
+- **Trừ (`a · (1 − b)`):** khoét bỏ phần thừa khỏi mask (ví dụ trừ mắt, môi khỏi mask da).
+- **Giao (`a · b`):** chỉ giữ phần trùng nhau giữa hai thành phần (ví dụ chủ thể ∩ vùng sáng để chỉ chỉnh phần sáng trên người).
+
 > **Làm sáng mặt:** Mask hình tròn trên mặt, Độ mềm 80, Phơi sáng +0.3, Vùng tối +15.
 > **Trời sâu hơn:** Chọn bầu trời, Phơi sáng −0.5, Bão hòa +10, Khử mù +10. Bật cảnh báo cháy.
 > **Tối nền cho chủ thể nổi:** Chọn nền, Phơi sáng −0.4, giảm Độ rõ −5.
@@ -33,8 +38,15 @@ Mỗi mask có **Độ mềm**, **Mật độ**, nút **Thêm/Trừ**, **Đảo 
 > **Dịu vùng sáng:** Mask theo độ sáng (Lights 2–3), Vùng sáng −30.
 
 ## Mask theo độ sáng (zones) {#mask-theo-do-sang}
+- Ảnh được chia thành 4 vùng tối (**Darks 1–4**), 4 vùng sáng (**Lights 1–4**) và vùng trung tính (**Midtones**) để chọn nhanh chỉ bằng một chạm.
 - Bật xem trước vùng sáng để thấy rõ vùng nào được chọn.
 - Dùng **Độ mượt** 20–40 để tránh viền răng cưa.
+
+## Gộp nét cọ {#gop-net}
+Mỗi nét cọ được lưu dạng vector để giữ sắc nét ở mọi độ phân giải. Khi vẽ quá nhiều nét trên một ảnh, tệp sidecar sẽ lớn dần:
+- Ở **1,5 MiB**, ứng dụng hiện cảnh báo ngân sách nét; ở **2 MiB**, không thể thêm nét mới cho tới khi gộp bớt.
+- Bấm **Gộp nét** để nén các nét cọ hiện có thành một lớp raster gọn (tối đa 2 048 px cạnh dài).
+- Thao tác **hoàn tác được** trong 1 bước Lịch sử, và mọi nét vẽ thêm sau khi gộp vẫn là vector độc lập độ phân giải.
 
 ## Lỗi thường gặp {#loi-thuong-gap}
 - Chỉnh lan sang vùng khác: tăng độ chính xác, giảm Độ mềm, thêm Trừ.

@@ -165,6 +165,8 @@ pub struct AiState {
     downloading: Mutex<Vec<String>>,
     /// Setting `cache.ai_max_mb`, in bytes.
     cache_max: AtomicU64,
+    /// GPU of the pipeline while `ai.adapter` is `follow_pipeline` (REQ-M02-25).
+    pipeline_adapter: Mutex<Option<AiActiveAdapter>>,
 }
 
 impl AiState {
@@ -198,6 +200,7 @@ impl AiState {
             events,
             downloading: Mutex::default(),
             cache_max: AtomicU64::new(CACHE_MAX_BYTES),
+            pipeline_adapter: Mutex::default(),
         })
     }
 
@@ -481,14 +484,27 @@ impl AiState {
         Ok((files, models))
     }
 
+    /// The adapter AI has to run on after a `gpu.switch` (REQ-M02-25).
+    pub fn set_pipeline_adapter(&self, adapter: Option<AiActiveAdapter>) {
+        *self
+            .pipeline_adapter
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = adapter;
+    }
+
     #[must_use]
     pub fn runtime(&self) -> AiRuntimeDto {
         // shortcut: no feature runs a model yet, so no `InferenceService` exists; report its
-        // state from here when the first consumer (SPEC-M03) creates it.
+        // state from here when the first consumer (SPEC-M03) creates it. It must take
+        // `pipeline_adapter` and emit `ai://runtime-changed` when that changes its provider.
         AiRuntimeDto {
             initialized: false,
             provider: None,
-            adapter: None,
+            adapter: self
+                .pipeline_adapter
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone(),
             vram_budget_mb: None,
             loaded: Vec::new(),
             degraded: false,

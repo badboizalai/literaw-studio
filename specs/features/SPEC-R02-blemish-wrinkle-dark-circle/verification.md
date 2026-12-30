@@ -10,7 +10,7 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-R02-01 | REQ-R02-01, REQ-R02-02, REQ-R02-03 | TC-UNIT-BLM-001 | Đạt (3 test CPU). Tìm đủ 25/25 đốm hợp lệ có c ≥ 2,6. Không có đề xuất trong vùng loại trừ. Reduced chạy khi thiếu plane Hair. Hai lần dò cho cùng danh sách và thứ tự. | `cargo test -p literaw-retouch --test blemish_detect` |
-| AC-R02-01 | REQ-R02-01, REQ-R02-02, REQ-R02-03 | TC-UNIT-BLM-002 | Chưa chạy (T-R02-05) | |
+| AC-R02-01 | REQ-R02-01, REQ-R02-02, REQ-R02-03 | TC-UNIT-BLM-002 | Đạt (4 test trên Vulkan llvmpipe). Hai lần chạy GPU khớp CPU về 43 ID đề xuất và thứ tự trên SYN-BLEM. Sai số đáp ứng LoG tuyệt đối lớn nhất 6,20 × 10⁻⁶ (giới hạn 10⁻⁴). Đã kiểm tra cực trị bằng nhau và cực trị giáp biên dải ROI. API thư viện dùng Gaussian, độ tròn, tương phản và kind từ CPU. Tích hợp IPC thuộc T-R02-07. | `cargo test -p literaw-gpu --test blemish_parity -- --nocapture` |
 | AC-R02-02 | REQ-R02-04, REQ-R02-05 | TC-UNIT-BLM-003 | Đạt (4 test CPU). Phân loại đúng ≥ 95 % đốm SYN-BLEM ở ba tông da và cho cùng kết quả tại mức phơi sáng ×0,5, ×1, ×2. Cả 30 chấm trong cụm là `freckle_field`, được giữ mặc định. Đã kiểm tra mật độ, độ đồng đều màu, năng lượng P của sẹo sáng, điểm tin cậy và gợi ý chọn. | `cargo test -p literaw-retouch --test blemish_kinds` |
 | AC-R02-03 | REQ-R02-06 | TC-INT-BLM-001 | Hoãn sau v1 | |
 | AC-R02-04 | REQ-R02-07, REQ-R02-08, REQ-R02-22 | TC-INT-BLM-002, TC-E2E-BLM-001 | Chưa chạy | |
@@ -21,7 +21,7 @@ date:
 | AC-R02-09 | REQ-R02-16 | TC-GOLD-BLM-003 | Chưa chạy | |
 | AC-R02-10 | REQ-R02-17 | TC-GOLD-BLM-004 | Chưa chạy | |
 | AC-R02-11 | REQ-R02-19, REQ-R02-20 | TC-INT-BLM-004 | Chưa chạy | |
-| AC-R02-12 | REQ-R02-21 | TC-PERF-BLM-001, TC-PERF-BLM-002 | Chưa chạy | |
+| AC-R02-12 | REQ-R02-21 | TC-PERF-BLM-001, TC-PERF-BLM-002 | Đã đo phần dò của TC-PERF-BLM-001 trên Vulkan llvmpipe. Mỗi kịch bản có 20 mẫu ở bản release, gồm LoG, lọc và kind tại L1 (W_f = 750 px). p95 230,10 ms cho một mặt 24 MP và 1.411,33 ms tổng cho sáu mặt 45 MP. Phép đo bắt đầu từ ROI SYN-BLEM đã dựng. Cổng Tier A/B/C và TC-PERF-BLM-002 còn mở. | `cargo test --release -p literaw-gpu --test blemish_parity benchmark_24mp_one_face_and_45mp_six_faces -- --ignored --nocapture` |
 | AC-R02-13 | REQ-R02-23 | TC-INT-BLM-005 | Chưa chạy | |
 | AC-R02-14 | REQ-R02-24 | TC-E2E-BLM-002 | Chưa chạy | |
 | AC-R02-15 | REQ-R02-25 | TC-INT-BLM-006 | Đạt phần manifest (6 test `beauty-eval`: từ chối thiếu/hết hạn/thu hồi release kiểm thử, từ chối ảnh người dùng và đường dẫn tuyệt đối, chống rò rỉ `subject_id` giữa `tune_60`/`holdout_40`, bắt buộc 2 người gán + người thứ 3 phân xử, kiểm tra cỡ mẫu §8). Phần đếm mạng/log và thu thập ảnh thật có release (BLK-002) còn mở. | `cargo test -p beauty-eval --test blemish_manifest` |
@@ -30,7 +30,7 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Dò 1 mặt 24MP | ≤ 400 ms Tier B / ≤ 1,2 s CPU | CPU: p95 388 ms, trung vị 333 ms (20 lần, W_f = 1500 px ở L0, dò ở L1; chưa gồm bước kind của T-R02-03 và dựng pyramid). Tier B: chưa đo. | Ryzen 9 9950X3D, WSL2, bản release | CPU: đạt trong phạm vi đã đo; Tier B: chưa |
+| Dò 1 mặt 24MP | ≤ 400 ms Tier B / ≤ 1,2 s CPU | CPU tham chiếu p95 388 ms, trung vị 333 ms (20 lần, W_f = 1500 px ở L0, dò ở L1, trước T-R02-03 nên phép đo bỏ qua kind và dựng pyramid). Đường WGSL trên llvmpipe p95 230,10 ms, trung vị 224,10 ms (20 lần, gồm kind). | Ryzen 9 9950X3D, WSL2, bản release | CPU đạt trong phạm vi đã đo. Cổng Tier B còn mở. |
 | Heal 50 điểm preview | ≤ 300 ms Tier B | | | |
 | Bật/tắt điểm → frame | ≤ 33 ms Tier B | | | |
 | Recall / precision heuristic | ≥ 0,75 / ≥ 0,80 | | | |

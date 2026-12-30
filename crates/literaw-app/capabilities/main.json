@@ -103,6 +103,7 @@
     "allow-settings-set",
     "allow-settings-reset",
     "allow-gpu-list-adapters",
+    "allow-gpu-select",
     "allow-cache-stats",
     "allow-app-clear-cache",
     "allow-paths-move",

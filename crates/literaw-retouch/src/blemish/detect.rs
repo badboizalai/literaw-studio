@@ -1,4 +1,4 @@
-//! CPU reference for the SPEC-R02 detector.
+//! SPEC-R02 detector and CPU reference.
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
@@ -8,6 +8,7 @@
 use std::f32::consts::SQRT_2;
 
 use literaw_ai::{face::FaceId, parsing::smoothstep};
+use literaw_gpu::nodes::retouch_blemish::{BlemishLog, LogError};
 
 use crate::skin::gauss::normalized_gaussian;
 
@@ -77,7 +78,7 @@ pub struct BlemishFace<'a> {
     pub hair: Option<&'a [u8]>,
 }
 
-/// Invalid CPU detector input.
+/// Invalid detector input or GPU LoG failure.
 #[derive(Debug, thiserror::Error)]
 pub enum DetectError {
     /// The ROI, planes, face width or owner index is invalid.
@@ -86,6 +87,9 @@ pub enum DetectError {
     /// Sensitivity is outside 0–100.
     #[error("blemish sensitivity out of range")]
     InvalidSensitivity,
+    /// The GPU LoG pass could not complete.
+    #[error(transparent)]
+    Gpu(#[from] LogError),
 }
 
 impl BlemishFace<'_> {
@@ -143,6 +147,28 @@ pub fn detect(
     faces: &[BlemishFace<'_>],
     sensitivity: u8,
 ) -> Result<Vec<BlemishCandidate>, DetectError> {
+    detect_with(faces, sensitivity, None)
+}
+
+/// Detect with WGSL LoG responses and extrema. Uses the same normalized
+/// Gaussian planes and CPU measurements as [detect].
+/// Run on the detection worker, since each face's extrema are read back.
+///
+/// # Errors
+/// Returns an error for invalid input or a failed GPU LoG pass.
+pub fn detect_gpu(
+    faces: &[BlemishFace<'_>],
+    sensitivity: u8,
+    gpu: &BlemishLog,
+) -> Result<Vec<BlemishCandidate>, DetectError> {
+    detect_with(faces, sensitivity, Some(gpu))
+}
+
+fn detect_with(
+    faces: &[BlemishFace<'_>],
+    sensitivity: u8,
+    gpu: Option<&BlemishLog>,
+) -> Result<Vec<BlemishCandidate>, DetectError> {
     if sensitivity > 100 {
         return Err(DetectError::InvalidSensitivity);
     }
@@ -156,8 +182,8 @@ pub fn detect(
         if !domain.allowed.iter().any(|&allowed| allowed) {
             continue;
         }
-        let mut peaks = domain.peaks(face, Channel::Dark, threshold);
-        peaks.extend(domain.peaks(face, Channel::Red, threshold));
+        let mut peaks = domain.peaks(face, Channel::Dark, threshold, gpu)?;
+        peaks.extend(domain.peaks(face, Channel::Red, threshold, gpu)?);
         peaks.sort_by(|a, b| {
             b.contrast
                 .total_cmp(&a.contrast)
@@ -229,7 +255,13 @@ impl Domain {
         }
     }
 
-    fn peaks(&self, face: BlemishFace<'_>, channel: Channel, threshold: f32) -> Vec<Peak> {
+    fn peaks(
+        &self,
+        face: BlemishFace<'_>,
+        channel: Channel,
+        threshold: f32,
+        gpu: Option<&BlemishLog>,
+    ) -> Result<Vec<Peak>, DetectError> {
         let (plane, sign, mad_factor) = match channel {
             Channel::Dark => (face.luminance, 1.0, 1.4826),
             Channel::Red => (face.redness, -1.0, 1.0),
@@ -247,18 +279,15 @@ impl Domain {
         let noise = residual(0.016); // L - B1 = P + T; same NG width for a*.
         let sigmas = SCALES.map(|scale| scale * face.face_width);
         let smooth = sigmas.map(|sigma| normalized_gaussian(&signal, &self.support, w, h, sigma));
-        let response: [Vec<f32>; SCALES.len()] = std::array::from_fn(|k| {
-            let mut log = vec![0.0; plane.len()];
-            let scale = sign * sigmas[k].powi(2);
-            for y in 1..self.h.saturating_sub(1) {
-                for x in 1..self.w.saturating_sub(1) {
-                    let i = y * self.w + x;
-                    let [xx, yy] = second_derivatives(&smooth[k], i, self.w);
-                    log[i] = scale * (xx + yy);
-                }
-            }
-            log
-        });
+        let scales = sigmas.map(|sigma| sign * sigma.powi(2));
+        let extrema = match gpu {
+            Some(gpu) => gpu.extrema(
+                face.size,
+                std::array::from_fn(|k| smooth[k].as_slice()),
+                scales,
+            )?,
+            None => self.cpu_extrema(&smooth, scales),
+        };
 
         let mut peaks = Vec::new();
         let mut deviations = Vec::new();
@@ -267,34 +296,56 @@ impl Domain {
             if !(0.004..=0.03).contains(&(radius / face.face_width)) {
                 continue;
             }
-            for y in 1..self.h.saturating_sub(1) {
-                for x in 1..self.w.saturating_sub(1) {
-                    let i = y * self.w + x;
-                    if !self.allowed[i] || !is_maximum(&response, k, i, self.w) {
-                        continue;
-                    }
-                    let roundness = roundness(smoothed, i, self.w, sign);
-                    if roundness < 0.35 {
-                        continue;
-                    }
-                    let Some(contrast) =
-                        self.contrast([x, y], radius, plane, &noise, mad_factor, &mut deviations)
-                    else {
-                        continue;
-                    };
-                    if contrast >= threshold {
-                        peaks.push(Peak {
-                            index: i,
-                            radius,
-                            contrast,
-                            roundness,
-                            channel,
-                        });
-                    }
+            for &i in &extrema[k] {
+                if !self.allowed[i] {
+                    continue;
+                }
+                let roundness = roundness(smoothed, i, self.w, sign);
+                if roundness < 0.35 {
+                    continue;
+                }
+                let (x, y) = (i % self.w, i / self.w);
+                let Some(contrast) =
+                    self.contrast([x, y], radius, plane, &noise, mad_factor, &mut deviations)
+                else {
+                    continue;
+                };
+                if contrast >= threshold {
+                    peaks.push(Peak {
+                        index: i,
+                        radius,
+                        contrast,
+                        roundness,
+                        channel,
+                    });
                 }
             }
         }
-        peaks
+        Ok(peaks)
+    }
+
+    fn cpu_extrema(
+        &self,
+        smooth: &[Vec<f32>; SCALES.len()],
+        scales: [f32; SCALES.len()],
+    ) -> [Vec<usize>; SCALES.len()] {
+        let interior = || {
+            (1..self.h.saturating_sub(1))
+                .flat_map(|y| (1..self.w.saturating_sub(1)).map(move |x| y * self.w + x))
+        };
+        let response = std::array::from_fn(|k| {
+            let mut log = vec![0.0; self.w * self.h];
+            for i in interior() {
+                let [xx, yy] = second_derivatives(&smooth[k], i, self.w);
+                log[i] = scales[k] * (xx + yy);
+            }
+            log
+        });
+        std::array::from_fn(|k| {
+            interior()
+                .filter(|&i| self.allowed[i] && is_maximum(&response, k, i, self.w))
+                .collect()
+        })
     }
 
     fn contrast(

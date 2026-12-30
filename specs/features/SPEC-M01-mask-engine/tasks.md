@@ -173,8 +173,8 @@ flowchart LR
 - **Routing:** model=haiku · effort=low · agent=i18n-translator (Opus review thuật ngữ)
 - **Test trước:** `pnpm i18n:check` (key-parity), TC-E2E-003 (tooltip vi/en)
 - **DoD:**
-  - [ ] vi+en đủ key · [ ] tooltip ≤ 80 · [ ] guide anchor tồn tại · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] vi+en đủ key · [x] tooltip ≤ 80 · [x] guide anchor tồn tại · [x] verification (RTM tổng hợp ở T-M01-16)
+- **Trạng thái:** Done
 
 ## T-M01-15 — Golden + perf ma trận tier (tile vs toàn khung, preview vs export)
 - **Refs:** REQ-M01-12, REQ-M01-20, AC-M01-09, AC-M01-11, AC-M01-15, AC-M01-17

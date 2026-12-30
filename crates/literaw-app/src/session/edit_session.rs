@@ -618,6 +618,12 @@ impl EditSession {
         self.compare().update(&self.compare_input(store));
     }
 
+    /// Renders the current params again, e.g. after the GPU changed.
+    pub fn request_rerender(&self) {
+        let store = self.store();
+        self.submit_render(store.rev());
+    }
+
     /// Interactive render now, settled one later.
     fn submit_render(&self, rev: u32) {
         self.scheduler

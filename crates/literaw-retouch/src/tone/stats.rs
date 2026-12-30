@@ -139,7 +139,7 @@ impl SkinColorStats {
 }
 
 /// Smallest value whose cumulative weight reaches the share `q`; skips nonfinite values.
-fn weighted_quantile(samples: impl Iterator<Item = (f32, f32)>, q: f64) -> Option<f32> {
+pub(super) fn weighted_quantile(samples: impl Iterator<Item = (f32, f32)>, q: f64) -> Option<f32> {
     let mut samples: Vec<_> = samples.filter(|&(x, w)| x.is_finite() && w > 0.0).collect();
     samples.sort_unstable_by(|x, y| x.0.total_cmp(&y.0));
     let target = q * samples.iter().map(|s| f64::from(s.1)).sum::<f64>();

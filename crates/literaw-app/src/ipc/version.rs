@@ -3,6 +3,7 @@
 use super::error::{ErrorCode, IpcError};
 use super::jobs::{JobBrief, JobRegistry};
 use crate::batch::autosync::AutoSync;
+use crate::gpu_switch::GpuSwitchState;
 use crate::session::edit_session::EditSession;
 use crate::session::thumbnail::PriorityGate;
 use literaw_core::compare::{CompareBase, CompareMode};
@@ -15,7 +16,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 
 /// Semver of the IPC contract. Bump the minor when `ipc-schema.json` gains something, the major
 /// on a breaking change (pre-1.0: minor). `UI_API_VERSION` in `client.ts` must match.
-pub const API_VERSION: &str = "0.46.0";
+pub const API_VERSION: &str = "0.47.0";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -127,7 +128,7 @@ impl SessionRegistry {
 }
 
 #[must_use]
-pub fn app_info() -> AppInfo {
+pub fn app_info_with_gpu(gpu: Option<GpuInfo>) -> AppInfo {
     // Only `ram_total` is read; the GPU arguments do not affect it.
     let ram = MachineInfo::detect(0, 0, true, GpuTier::C).ram_total;
     AppInfo {
@@ -138,8 +139,8 @@ pub fn app_info() -> AppInfo {
             .unwrap_or("dev")
             .to_owned(),
         os: std::env::consts::OS.to_owned(),
-        // shortcut: no adapter or AI runtime in the host yet; fill when `main` creates them.
-        gpu: None,
+        gpu,
+        // shortcut: no AI runtime in the host yet; fill when `main` creates it.
         ai_providers: Vec::new(),
         cpu_cores: std::thread::available_parallelism()
             .map_or(1, |n| u32::try_from(n.get()).unwrap_or(u32::MAX)),
@@ -161,8 +162,9 @@ pub fn app_state(sessions: &SessionRegistry, jobs: &JobRegistry) -> AppState {
 /// # Errors
 /// Never fails today; the `IpcError` type fixes the wire contract.
 #[tauri::command]
-pub fn app_get_info() -> Result<AppInfo, IpcError> {
-    Ok(app_info())
+#[allow(clippy::needless_pass_by_value)] // Tauri passes State by value.
+pub fn app_get_info(gpu: tauri::State<'_, Arc<GpuSwitchState>>) -> Result<AppInfo, IpcError> {
+    Ok(app_info_with_gpu(gpu.active_gpu_info()))
 }
 
 /// What the core still holds, for resync after a webview reload.
@@ -246,7 +248,7 @@ mod tests {
 
     #[test]
     fn app_info_reports_contract_version_and_machine() {
-        let info = app_info();
+        let info = app_info_with_gpu(None);
         assert_eq!(info.api_version, API_VERSION);
         assert!(info.cpu_cores > 0 && info.ram_mb > 0);
     }
@@ -254,7 +256,7 @@ mod tests {
     // TC-UNIT-IPC-007 (bump check): the wire surface cannot change silently.
     #[test]
     fn schema_change_requires_api_version_bump() {
-        const SNAPSHOT: (&str, u64) = ("0.46.0", 17_669_829_787_584_936_186);
+        const SNAPSHOT: (&str, u64) = ("0.47.0", 10_659_963_379_617_479_160);
         let schema =
             include_str!("../../../../specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json");
         // FNV-1a, ignoring CR so a Windows checkout hashes the same.
