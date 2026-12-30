@@ -12,7 +12,7 @@
     space: number;
     registry: PanelRegistry;
     level: UiLevel;
-    ontry: (session: TrySession) => void | Promise<void>;
+    ontry: (session: TrySession) => void;
     panel: HTMLDivElement | undefined;
     overlay?: boolean;
   }
@@ -23,7 +23,7 @@
     children: Snippet;
     registry: PanelRegistry;
     level: UiLevel;
-    ontry: (session: TrySession) => void | Promise<void>;
+    ontry: (session: TrySession) => void;
     onerror?: (error: unknown) => void;
     loadDrawer?: () => Promise<{ default: Component<GuideDrawerProps, GuideDrawerExports> }>;
   } = $props();

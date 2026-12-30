@@ -3,8 +3,8 @@
   import { SvelteSet } from "svelte/reactivity";
   import AutoSyncToggle from "../batch/AutoSyncToggle.svelte";
   import { createAutoSyncStore } from "../batch/store.svelte";
-  import type { ParamCommitter } from "../develop/params/commit";
-  import type { DevelopParamStore } from "../develop/params/paramStore.svelte";
+  import { ParamCommitter } from "../develop/params/commit";
+  import { DevelopParamStore } from "../develop/params/paramStore.svelte";
   import { autoTone, registerDevelopPanels, resetAll } from "../develop/panels/register";
   import type { TrySession } from "../guide/tryResolver";
   import LibraryPage from "../../routes/library/+page.svelte";
@@ -21,6 +21,7 @@
   import FilmstripSlot from "./FilmstripSlot.svelte";
   import SidePanel from "./SidePanel.svelte";
   import DialogHost from "./hosts/DialogHost.svelte";
+  import ShortcutSheet from "./hosts/ShortcutSheet.svelte";
   import ToastHost, { toasts } from "./hosts/ToastHost.svelte";
   import { createUndoRouter, registerUndoActions } from "./actions/undo";
   import { showIpcError } from "./hosts/showIpcError";
@@ -56,19 +57,10 @@
     toasts.show({ messageKey: "common.error.unknown", severity: "error" });
   }
 
-  async function tryDevelop({ id, catalog }: TrySession) {
+  function tryDevelop({ id, catalog }: TrySession) {
     if (develop?.store.sessionId !== id) {
-      try {
-        const [{ DevelopParamStore }, { ParamCommitter }] = await Promise.all([
-          import("../develop/params/paramStore.svelte"),
-          import("../develop/params/commit"),
-        ]);
-        const store = new DevelopParamStore(id, catalog);
-        develop = { store, catalog, committer: new ParamCommitter(store) };
-      } catch (error) {
-        failChunk(error);
-        return;
-      }
+      const store = new DevelopParamStore(id, catalog);
+      develop = { store, catalog, committer: new ParamCommitter(store) };
     }
     if (panels.right_collapsed) setPanels({ right_collapsed: false });
     select("edit");
@@ -155,23 +147,10 @@
   // REQ-U09-26: the page is a lazy chunk, fetched on first open.
   let SettingsPage = $state.raw<Component<{ onclose: () => void }> | null>(null);
   let settingsOpen = $state(false);
-  let ShortcutSheet = $state.raw<Component<{ registry: typeof registry; onclose: () => void }> | null>(null);
   let shortcutSheetOpen = $state(false);
-  async function openShortcutSheet() {
-    try {
-      ShortcutSheet ??= (await import("./hosts/ShortcutSheet.svelte")).default;
-      shortcutSheetOpen = true;
-    } catch (error) {
-      failChunk(error);
-    }
-  }
   async function openSettings() {
-    try {
-      SettingsPage ??= (await import("../settings/SettingsPage.svelte")).default;
-      settingsOpen = true;
-    } catch (error) {
-      failChunk(error);
-    }
+    SettingsPage ??= (await import("../settings/SettingsPage.svelte")).default;
+    settingsOpen = true;
   }
 
   // REQ-U07-14: lazy, like the settings page.
@@ -258,7 +237,7 @@
       enabledWhen: () => active === "edit" && !!develop,
     },
     action("settings.open", openSettings),
-    action("shell.shortcut_sheet", openShortcutSheet),
+    action("shell.shortcut_sheet", () => (shortcutSheetOpen = true)),
     { ...action("shell.toggle_panels", toggleSides), enabledWhen: () => helpController.state.phase !== "l2" },
     action("shell.switch_language", () => setLocale(locale.current === "vi" ? "en" : "vi")),
   ];
@@ -423,7 +402,7 @@
   <Coach mark={coach.mark} target={coach.target} ondismiss={(disableAll) => coaches?.dismiss(disableAll)} />
 {/if}
 {#if tourOpen && GuidedTour}<GuidedTour {select} onclose={() => (tourOpen = false)} />{/if}
-{#if shortcutSheetOpen && ShortcutSheet}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
+{#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
 {#if exporting && ExportDialog}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 

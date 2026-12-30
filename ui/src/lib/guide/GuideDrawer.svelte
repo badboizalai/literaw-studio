@@ -15,7 +15,7 @@
     space: number;
     registry: PanelRegistry;
     level: UiLevel;
-    ontry: (session: TrySession) => void | Promise<void>;
+    ontry: (session: TrySession) => void;
     panel: HTMLDivElement | undefined;
     overlay?: boolean;
   } = $props();
@@ -70,7 +70,7 @@
 
   async function tryControl(session: TrySession, panelId: string, key: string) {
     if (isOverlay) close();
-    await ontry(session);
+    ontry(session);
     await tick();
     stopTryFocus?.();
     if (panel?.isConnected) stopTryFocus = focusTryControl(panel, panelId, key);

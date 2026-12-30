@@ -24,6 +24,7 @@ const regions = () => [...document.querySelectorAll<HTMLElement>("[data-region]"
 afterEach(async () => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   await setLocale("vi");
 });
 
@@ -92,7 +93,7 @@ describe("AppShell", () => {
     expect(redoItem.getAttribute("aria-disabled")).toBe("false");
   });
 
-  it("lazily opens ShortcutSheet on Ctrl+/ and ExportDialog on Ctrl+E", async () => {
+  it("opens ShortcutSheet on Ctrl+/ and loads ExportDialog on Ctrl+E", async () => {
     vi.spyOn(commands, "appGetState").mockResolvedValue({
       status: "ok",
       data: { openSessions: [{ sessionId: "s1", imageId: "img1", paramsVersion: 0 }], runningJobs: [], safeMode: false },
@@ -146,6 +147,5 @@ describe("AppShell", () => {
     window.dispatchEvent(new CustomEvent("help:open-guide", { detail: { anchor: "00-gioi-thieu#ve-app" } }));
     await waitFor(() => expect(getByRole("complementary", { name: viLocale.common.guide.title })).toBeTruthy());
     expect(loadDrawer).toHaveBeenCalledTimes(2);
-    vi.unstubAllGlobals();
   });
 });
