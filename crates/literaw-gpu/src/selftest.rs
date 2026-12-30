@@ -420,7 +420,11 @@ fn candidate_from_adapter(adapter: &wgpu::Adapter) -> Option<AdapterCandidate> {
     })
 }
 
-fn acquire_adapter(
+/// Opens the adapter `config` selects; the export device uses it too.
+///
+/// # Errors
+/// [`SelftestError::GpuUnavailable`] without a DX12 or Vulkan adapter.
+pub fn acquire_adapter(
     config: &SelftestConfig,
 ) -> Result<(wgpu::Adapter, AdapterSummary), SelftestError> {
     let backends = wgpu::Backends::DX12 | wgpu::Backends::VULKAN;

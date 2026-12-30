@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
+use literaw_app::export::develop::mount_export;
 use literaw_app::export::job::{
     DecodedExport, ExportImage, ExportPause, ExportRenderer, ExportRunner, start,
     start_with_settings,
@@ -25,14 +26,17 @@ use literaw_app::ipc::jobs::{JobEvent, JobEventSink, JobKind, JobPauseReason, Jo
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::{LibChanged, LibScanProgress, Library, LibrarySink};
 use literaw_app::session::edit_session::EditSession;
+use literaw_app::session::lens_db::LensDbHandle;
 use literaw_core::graph::Roi;
 use literaw_core::params::{DevelopParams, ParamStore, SourceKind};
+use literaw_core::settings::SettingsStore;
 use literaw_io::export::ExportSettings;
 use literaw_io::export::encode::png::PngEncoder;
 use literaw_io::export::encode::{Encoder, RowInfo, RowSink};
 use literaw_io::export::metadata::{EncodedMetadata, SourceMeta};
 use literaw_io::sidecar::{SIDECAR_SCHEMA_VERSION, SourceInfo, sidecar_path};
 use serde_json::{Value, json};
+use tauri::Manager;
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
 use tauri::webview::InvokeRequest;
@@ -331,6 +335,15 @@ struct MockExportApp {
 
 impl MockExportApp {
     fn new(tmp: &Path, runner: ExportRunner) -> Self {
+        Self::mounted(tmp, |app| {
+            app.manage(runner);
+        })
+    }
+
+    fn mounted(
+        tmp: &Path,
+        mount: impl FnOnce(&tauri::AppHandle<tauri::test::MockRuntime>),
+    ) -> Self {
         let (tx, events) = channel();
         let sink = Arc::new(Events(tx));
         let library = Library::open(tmp.join("index.db"), sink.clone()).unwrap();
@@ -340,7 +353,6 @@ impl MockExportApp {
             .manage(sessions.clone())
             .manage(library.clone())
             .manage(jobs.clone())
-            .manage(runner)
             .invoke_handler(tauri::generate_handler![
                 commands::exp_start,
                 commands::exp_cancel,
@@ -348,6 +360,7 @@ impl MockExportApp {
             ])
             .build(mock_context(noop_assets()))
             .unwrap();
+        mount(app.handle());
         let webview = tauri::WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
             .build()
             .unwrap();
@@ -1467,7 +1480,11 @@ fn write_dng(path: &Path, (width, height): (u32, u32)) {
 }
 
 fn production_app(dir: &Path) -> MockExportApp {
-    MockExportApp::new(dir, ExportRunner::default())
+    MockExportApp::mounted(dir, |app| {
+        app.manage(LensDbHandle::start(Vec::new()));
+        app.manage(Arc::new(SettingsStore::load(dir.join("settings.json"))));
+        mount_export(app);
+    })
 }
 
 fn export_png(app: &MockExportApp, ids: Value, out: &Path) -> Value {
@@ -1486,7 +1503,7 @@ fn export_png(app: &MockExportApp, ids: Value, out: &Path) -> Value {
         .unwrap();
     assert_eq!(started["total"], ids.as_array().unwrap().len());
     loop {
-        match app.events.recv_timeout(Duration::from_secs(90)).unwrap().1 {
+        match app.events.recv_timeout(Duration::from_mins(10)).unwrap().1 {
             JobEvent::Done(event) if event.job_id.0 == started["jobId"] => return event.summary,
             JobEvent::Failed(event) => panic!("unexpected terminal event {event:?}"),
             JobEvent::Cancelled(_) => panic!("unexpected cancellation"),
@@ -1516,11 +1533,12 @@ fn exp_start_production_renders_sidecar_and_open_session_exposure() {
     let src = tmp.path().join("source");
     fs::create_dir(&src).unwrap();
     let raw = src.join("photo.DNG");
-    let dims = if std::env::var_os("LITERAW_EXPORT_TEST_LARGE").is_some() {
-        (2400, 1600)
-    } else {
-        (64, 48)
-    };
+    // `LITERAW_EXPORT_TEST_SIZE=6000x4000` measures the RAM of a camera-sized image.
+    let large = std::env::var("LITERAW_EXPORT_TEST_SIZE").ok();
+    let dims = large.as_deref().map_or((64, 48), |size| {
+        let (w, h) = size.split_once('x').unwrap();
+        (w.parse().unwrap(), h.parse().unwrap())
+    });
     write_dng(&raw, dims);
     let app = production_app(tmp.path());
     let id = app.index_image(&raw);
@@ -1584,6 +1602,13 @@ fn exp_start_production_renders_sidecar_and_open_session_exposure() {
         "{edited_mean} vs {sidecar_mean}"
     );
     assert_eq!(fs::read_to_string(sidecar).unwrap(), doc.to_string());
+    if large.is_some() && cfg!(target_os = "linux") {
+        let status = fs::read_to_string("/proc/self/status").unwrap();
+        eprintln!(
+            "{dims:?} {}",
+            status.lines().find(|l| l.starts_with("VmHWM")).unwrap()
+        );
+    }
 }
 
 // TC-INT-EXP-006
@@ -1600,7 +1625,9 @@ fn exp_start_production_reports_missing_source_and_unsupported_edit_per_image() 
     };
     let (missing, missing_path) = image("missing.DNG");
     let (unsupported, unsupported_path) = image("unsupported.DNG");
+    let (broken, broken_path) = image("broken.DNG");
     let (good, _) = image("good.DNG");
+    fs::write(broken_path, b"II*\0broken").unwrap();
     fs::remove_file(missing_path).unwrap();
     fs::write(sidecar_path(&unsupported_path), json!({
         "schema_version": SIDECAR_SCHEMA_VERSION,
@@ -1612,12 +1639,13 @@ fn exp_start_production_reports_missing_source_and_unsupported_edit_per_image() 
     }).to_string()).unwrap();
 
     let out = tmp.path().join("out");
-    let summary = export_png(&app, json!([missing, unsupported, good]), &out);
+    let summary = export_png(&app, json!([missing, broken, unsupported, good]), &out);
     assert_eq!(summary["ok"], 1, "{summary}");
     assert_eq!(
         summary["failed"],
         json!([
             {"imageId": missing, "code": "E_NOT_FOUND"},
+            {"imageId": broken, "code": "E_DECODE_CORRUPT"},
             {"imageId": unsupported, "code": "E_INVALID_ARG"}
         ])
     );

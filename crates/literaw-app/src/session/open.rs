@@ -789,11 +789,7 @@ fn decode_raw(
         tracing::warn!("RAW has data errors, the image may be incomplete");
     }
     let color = Arc::new(color_source(&raw)?);
-    let (cfa, kind) = match raw.cfa {
-        literaw_raw::Cfa::Bayer(p) => (Cfa::Bayer(p), Some(CfaKind::Bayer)),
-        literaw_raw::Cfa::XTrans(p) => (Cfa::XTrans(p), Some(CfaKind::XTrans)),
-        literaw_raw::Cfa::None => (Cfa::None, None),
-    };
+    let (cfa, kind) = cfa_of(&raw.cfa);
     let pyramid = build_from_mosaic(&RawMosaic {
         mosaic: &raw.mosaic,
         width: raw.width,
@@ -835,8 +831,16 @@ fn decode_raw(
     })
 }
 
+pub(crate) fn cfa_of(cfa: &literaw_raw::Cfa) -> (Cfa, Option<CfaKind>) {
+    match *cfa {
+        literaw_raw::Cfa::Bayer(p) => (Cfa::Bayer(p), Some(CfaKind::Bayer)),
+        literaw_raw::Cfa::XTrans(p) => (Cfa::XTrans(p), Some(CfaKind::XTrans)),
+        literaw_raw::Cfa::None => (Cfa::None, None),
+    }
+}
+
 /// The table of `IpcError: From<literaw_core::raw::RawError>`, for the errors LibRaw calls return.
-fn raw_error(e: RawError) -> IpcError {
+pub(crate) fn raw_error(e: RawError) -> IpcError {
     match e {
         RawError::NotFound => IpcError::new(ErrorCode::NotFound),
         RawError::Permission => IpcError::new(ErrorCode::Permission),
@@ -866,7 +870,7 @@ fn raw_error(e: RawError) -> IpcError {
     }
 }
 
-fn lens_query(meta: Option<ImageMeta>) -> ExifLensQuery {
+pub(crate) fn lens_query(meta: Option<ImageMeta>) -> ExifLensQuery {
     let shot = meta.as_ref().map(|m| &m.exposure);
     ExifLensQuery {
         focal_mm: shot.and_then(|e| e.focal_mm).map(f64::from),
