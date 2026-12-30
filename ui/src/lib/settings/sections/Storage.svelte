@@ -134,7 +134,7 @@
     if (await dialogs.confirm({
       titleKey: `${key}.label`,
       bodyKey: "common.settings.cache.clear_confirm",
-      params: { name: kind === "all" ? t("common.settings.section.storage") : t(`common.settings.cache.${kind}`) },
+      params: { name: t(`common.settings.cache.${kind}`) },
       primaryKey: `${key}.label`,
       cancelKey: "common.button.cancel",
       danger: true,

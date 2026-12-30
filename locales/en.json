@@ -2563,6 +2563,7 @@
         "items": "{count, plural, one {# item} other {# items}}",
         "freed": "Freed {size}.",
         "estimate": "Initial figures may be estimates.",
+        "all": "all caches",
         "clear_confirm": "Clear {name}? LiteRAW will rebuild cached data as needed.",
         "clearing": "Clearing cache…",
         "thumbs_range": "Enter a thumbnail limit from 1 to 50 GB.",
@@ -2613,7 +2614,7 @@
         "history_range": "Enter a whole number from 0 to 200."
       },
       "history_persist": {
-        "label": "History steps saved to sidecar",
+        "label": "Saved History steps",
         "tooltip_short": "Save from 0 to 200 edit steps.",
         "tooltip_long": "Keep the latest edit steps when reopening an image. The default is 50 steps. Choose 0 to disable saving history to the sidecar.",
         "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"

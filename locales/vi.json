@@ -2532,7 +2532,7 @@
       "crash_report": "Gửi báo cáo lỗi",
       "cache": {
         "thumbs_limit": {
-          "label": "Giới hạn cache thumbnail (GB)",
+          "label": "Giới hạn ảnh thu nhỏ (GB)",
           "tooltip_short": "Đặt giới hạn từ 1 đến 50 GB.",
           "tooltip_long": "Cache ảnh thu nhỏ dùng tối đa 1–50 GB, mặc định 2 GB. Giảm giới hạn khi cần thêm chỗ trống trên ổ đĩa.",
           "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
@@ -2563,6 +2563,7 @@
         "items": "{count, plural, other {# mục}}",
         "freed": "Đã giải phóng {size}.",
         "estimate": "Số liệu ban đầu có thể là ước tính.",
+        "all": "tất cả cache",
         "clear_confirm": "Xóa {name}? LiteRAW sẽ tạo lại dữ liệu đệm khi cần.",
         "clearing": "Đang xóa cache…",
         "thumbs_range": "Nhập giới hạn ảnh thu nhỏ từ 1 đến 50 GB.",
@@ -2613,7 +2614,7 @@
         "history_range": "Nhập số nguyên từ 0 đến 200."
       },
       "history_persist": {
-        "label": "Số bước lịch sử lưu vào sidecar",
+        "label": "Số bước lịch sử lưu lại",
         "tooltip_short": "Lưu từ 0 đến 200 bước chỉnh sửa.",
         "tooltip_long": "Lưu các bước chỉnh sửa gần nhất để dùng khi mở lại ảnh. Mặc định 50 bước. Chọn 0 để tắt lưu lịch sử vào sidecar.",
         "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"

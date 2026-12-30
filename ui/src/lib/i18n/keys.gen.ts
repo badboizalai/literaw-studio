@@ -631,6 +631,7 @@ export type MessageKey =
   | "common.settings.cache.ai_limit.tooltip_long"
   | "common.settings.cache.ai_limit.tooltip_short"
   | "common.settings.cache.ai_range"
+  | "common.settings.cache.all"
   | "common.settings.cache.clear.guide_anchor"
   | "common.settings.cache.clear.label"
   | "common.settings.cache.clear.tooltip_long"

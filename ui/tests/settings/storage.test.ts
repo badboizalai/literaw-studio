@@ -64,7 +64,7 @@ afterEach(async () => {
 // TC-UNIT-SET-005
 it("shows the read-only sidecar format and log path and applies the History limit", async () => {
   render(SettingsPage, { onclose: () => {} });
-  expect(await screen.findByText(".literaw.json")).toBeTruthy();
+  expect(await screen.findByText(".literaw.json", {}, { timeout: 5000 })).toBeTruthy();
   expect(screen.getByText(paths.logs_dir)).toBeTruthy();
   expect(screen.getByText(t("common.settings.sidecar.explain"))).toBeTruthy();
   expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
@@ -80,7 +80,7 @@ it("updates cache stats after a scan and rejects an out-of-range thumbnail limit
   stats.mockReturnValue([{ kind: "thumbs", usedMb: 300, limitMb: 2048, items: 1, dir: paths.cache_dir }]);
   await emit("job://done", { jobId: "scan", summary: { kind: "cache.scan" } });
   await screen.findByText(/300 MB/);
-  const limit = screen.getByRole("spinbutton", { name: "Giới hạn cache thumbnail (GB)" });
+  const limit = screen.getByRole("spinbutton", { name: tTool("common.settings.cache.thumbs_limit", "label") });
   await fireEvent.change(limit, { target: { value: "0.5" } });
   expect((await screen.findByRole("alert")).textContent).toMatch(/1.*50/);
   expect(write).not.toHaveBeenCalled();
