@@ -36,7 +36,7 @@ date:
 | AC-M06-12 | 17 | TC-INT-HEAL-006, golden preview/export | Hoãn sau 1.0 | FR-076 |
 | AC-M06-13 | 18 | TC-UNIT-HEAL-007 | … | … |
 | AC-M06-14 | 20 | TC-INT-HEAL-007 | … | … |
-| AC-M06-15 | 21 | TC-E2E-HEAL-001 | … | … |
+| AC-M06-15 | 21 | TC-E2E-HEAL-001 | Chưa chạy E2E (phụ thuộc T-M06-12) | T-M06-13 đã bổ sung nội dung vi/en và anchor hướng dẫn; `ui/e2e/retouch/heal.spec.ts` chưa tồn tại trong worktree. `pnpm i18n:check` có 0 lỗi; `pnpm guide:lint` có 0 lỗi/cảnh báo. |
 | AC-M06-16 | 22 | TC-E2E-HEAL-002, TC-GOLD-HEAL-003 | … | … |
 | AC-M06-17 | 07 | TC-INT-INPT-001, golden vùng lấp | Hoãn sau 1.0 | BLK-012 |
 
@@ -82,3 +82,11 @@ date:
 - Chạy các test M06 khi có triển khai, kiểm tra end-to-end trên Windows/GPU thật và ghi số đo Tier A/B/C.
 - Xác nhận FTO và phê duyệt golden/đánh giá người trước khi bật mặc định.
 - Đợt đồng bộ tài liệu cập nhật FR-075, API cũ và ghi nhận phạm vi hoãn. Xem CHG-0087.
+
+## 7. T-M06-13 — i18n và hướng dẫn
+| Kiểm tra | Kết quả | Bằng chứng |
+|---|---|---|
+| i18n-check | Pass (0 lỗi; 169 cảnh báo có sẵn) | `pnpm i18n:check` |
+| Anchor guide vi/en | Pass (0 lỗi, 0 cảnh báo) | `pnpm guide:lint` |
+| Catalog + key types | Pass | `pnpm help:catalog`, `pnpm i18n:gen`, `pnpm i18n:gen:check` |
+| Test UI/tools | Pass (110 UI files/753 tests; 6 workspace projects) | `pnpm -C ui exec vitest run --configLoader runner`, `pnpm test` |

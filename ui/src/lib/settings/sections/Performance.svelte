@@ -10,6 +10,7 @@
   } from "../../ipc/bindings";
   import { LiteRawError, unwrap } from "../../ipc/client";
   import { dialogs } from "../../shell/hosts/DialogHost.svelte";
+  import GpuPicker from "./GpuPicker.svelte";
   import { settings, setSettings } from "../store.svelte";
 
   const qualities: readonly PreviewQualitySetting[] = ["auto", "low", "medium", "high"];
@@ -22,6 +23,8 @@
   let memStats = $state<MemoryStats>();
   let appInfo = $state<AppInfo_Serialize>();
   let error = $state<LiteRawError>();
+  let gpuPicker: ReturnType<typeof GpuPicker>;
+  let gpuLocked = $state(false);
 
   $effect(() => {
     let active = true;
@@ -79,11 +82,13 @@
       danger: true,
     })) {
       await save({ performance: { preview_quality: "auto", threads: 0, max_sessions: 3 } });
+      if (!error) await gpuPicker.reset();
     }
   }
 </script>
 
 <div class="settings-controls">
+  <GpuPicker bind:this={gpuPicker} bind:locked={gpuLocked} />
   <label>
     {tTool("common.settings.performance.preview_quality", "label")}
     <select
@@ -162,7 +167,7 @@
 
   <button
     type="button"
-    disabled={!settings.value}
+    disabled={!settings.value || gpuLocked}
     data-help-key="common.settings.reset_section"
     {@attach (node) => help(node, "common.settings.reset_section").destroy}
     onclick={reset}

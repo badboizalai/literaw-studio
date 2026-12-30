@@ -45,13 +45,13 @@ export const commands = {
 	 */
 	jobCancel: (jobId: JobId, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("job_cancel", { jobId }, options)),
 	/**
-	 * Starts an export job for `image_ids` or `session_ids` with snapshotted parameters (REQ-P12-02).
+	 * Starts an export job, using the supplied params snapshot when present (REQ-P12-02, -29).
 	 * 
 	 * # Errors
-	 * `E_INVALID_ARG{path, reason}` for bad settings or selection; `E_NOT_FOUND` for unknown ids;
+	 * `E_INVALID_ARG{path}` for bad settings, selection or snapshot; `E_NOT_FOUND` for unknown ids;
 	 * `E_INVALID_STATE` until T-P11-19 mounts the Develop renderer.
 	 */
-	expStart: (imageIds: string[] | null, sessionIds: string[] | null, settings: ExportSettings_Deserialize, options?: InvokeOptions) => typedError<ExportStarted, IpcError_Serialize>(__TAURI_INVOKE("exp_start", { imageIds, sessionIds, settings }, options)),
+	expStart: (imageIds: string[] | null, sessionIds: string[] | null, settings: ExportSettings_Deserialize, paramsSnapshot: { [key in string]: ParamsJson } | null, options?: InvokeOptions) => typedError<ExportStarted, IpcError_Serialize>(__TAURI_INVOKE("exp_start", { imageIds, sessionIds, settings, paramsSnapshot }, options)),
 	/**
 	 * Cancels a running export job and cleans up its temporary files (REQ-P12-19, REQ-F04-11).
 	 * 
@@ -180,6 +180,46 @@ export const commands = {
 	 * `E_INVALID_ARG{path:"dcp", reason}` for a bad file; `E_NOT_FOUND`; I/O errors.
 	 */
 	profileImportDcp: (path: string, options?: InvokeOptions) => typedError<ProfileId, IpcError_Serialize>(__TAURI_INVOKE("profile_import_dcp", { path }, options)),
+	/**
+	 * Opens an image of the library; returns before the RAW is decoded (REQ-P11-02). Each message of
+	 * `channel` is one frame (`SPEC-F02` `contracts/preview-sink.md` §2) and is followed by its
+	 * `dev://preview-frame`. The UI answers every frame with `dev_frame_consumed`.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown image or a missing file; `E_SIDECAR_CORRUPT`, `E_SIDECAR_WRITE`.
+	 * Decode errors arrive as `dev://open-failed`.
+	 */
+	devOpenImage: (imageId: string, channel: Channel<Bin>, options?: InvokeOptions) => typedError<OpenImageResp_Serialize, IpcError_Serialize>(__TAURI_INVOKE("dev_open_image", { imageId, channel }, options)),
+	/**
+	 * Closes an image: stops its decode and renders, writes its sidecar and frees its memory.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open; `E_SIDECAR_WRITE` if the sidecar is not written yet
+	 * (the image is closed even then, and the write is retried).
+	 */
+	devCloseImage: (sessionId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("dev_close_image", { sessionId }, options)),
+	/**
+	 * Tells which part of frame V (L0 px) the canvas shows and at which `zoom` (1 = 100 % of device
+	 * pixels); picks the pyramid level to render (REQ-P11-06).
+	 * 
+	 * shortcut: a frame is always the whole image, L1 at the finest, so the region is only checked
+	 * and 100 % shows an enlarged L1; use it when L0 tiles are rendered (REQ-P11-07).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open; `E_INVALID_ARG{path}` for an empty region or canvas,
+	 * or a zoom that is not positive.
+	 */
+	devSetViewport: (sessionId: string, x: number, y: number, w: number, h: number, zoom: number | null, canvasPx: CanvasPx, quality: RenderQuality, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("dev_set_viewport", { sessionId, x, y, w, h, zoom, canvasPx, quality }, options)),
+	/**
+	 * The UI is done with frame `generation` (`gen` of `dev://preview-frame`), drawn or dropped; the
+	 * next one is sent only then (ADR-012 C3). Ignored for a closed session or an older frame.
+	 * 
+	 * A command, not an event: Tauri can drop an event emitted while another thread emits.
+	 * 
+	 * # Errors
+	 * None of its own.
+	 */
+	devFrameConsumed: (sessionId: string, generation: number, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("dev_frame_consumed", { sessionId, generation }, options)),
 	/**
 	 * Current params of a session.
 	 * 
@@ -1289,6 +1329,12 @@ export type CacheStat_Serialize = {
 };
 
 export type CanvasBg = "dark" | "gray18" | "light";
+
+/**  Canvas size in device pixels. */
+export type CanvasPx = {
+	w: number,
+	h: number,
+};
 
 export type Category = "general" | "portrait" | "wedding" | "graduation" | "travel" | "street" | "film" | "bw" | "food" | "product" | "night" | "traditional";
 
@@ -2484,6 +2530,44 @@ export type OnboardingTour_Serialize = {
 	skippedSteps?: string[],
 };
 
+/**
+ *  Response of `dev_open_image`. `params` holds the masks and retouch layers too, as in
+ *  `dev_get_params`.
+ */
+export type OpenImageResp = OpenImageResp_Serialize | OpenImageResp_Deserialize;
+
+/**
+ *  Response of `dev_open_image`. `params` holds the masks and retouch layers too, as in
+ *  `dev_get_params`.
+ */
+export type OpenImageResp_Deserialize = {
+	sessionId: string,
+	params: ParamsJson,
+	paramsVersion: number,
+	sourceKind: SourceKind,
+	/**  The sidecar is from a newer app; edits are refused. */
+	readonly: boolean,
+	history: DevHistoryChanged,
+	meta: ImageMetaView_Deserialize,
+	previewInit: PreviewInit,
+};
+
+/**
+ *  Response of `dev_open_image`. `params` holds the masks and retouch layers too, as in
+ *  `dev_get_params`.
+ */
+export type OpenImageResp_Serialize = {
+	sessionId: string,
+	params: ParamsJson,
+	paramsVersion: number,
+	sourceKind: SourceKind,
+	/**  The sidecar is from a newer app; edits are refused. */
+	readonly: boolean,
+	history: DevHistoryChanged,
+	meta: ImageMetaView_Serialize,
+	previewInit: PreviewInit,
+};
+
 export type OpenedPath = OpenedPath_Serialize | OpenedPath_Deserialize;
 
 export type OpenedPath_Deserialize = {
@@ -2845,6 +2929,12 @@ export type PresetSummary_Serialize = {
 
 export type PresetUninstallPackResponse = {
 	removed: number,
+};
+
+/**  What the UI shows before the first frame. */
+export type PreviewInit = {
+	/**  `literaw://preview/{imageId}/{edge}`. */
+	embeddedJpegUrl: string,
 };
 
 /**  Response of `exp_preview_name`: a file name, never a path. */

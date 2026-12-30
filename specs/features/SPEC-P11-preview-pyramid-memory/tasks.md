@@ -195,7 +195,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **DoD:**
   - [ ] DoD chung
   - [ ] Golden không regenerate để ép xanh
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #639): G-PYR tổng hợp ở `crates/literaw-testkit/` (không có crate `literaw-golden`); AC-P11-15 chưa đạt ở ca dehaze; AC-P11-19 chưa đạt (WARP lệch 2 LSB ở 3/10 ảnh); soak chưa chạy; TC-PERF-PYR-002, -004 chưa chạy; TC-PERF-PYR-007 mới kiểm phần điều kiện.
 
 ## T-P11-17 — Review cuối + điền verification
 - **Refs:** AC-P11-01, AC-P11-24
@@ -240,10 +240,10 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** mở RAW tổng hợp nhận L3 rồi L2 `final`; `dev_set_params` cho khung mới có `paramsVersion` đúng; tệp hỏng phát sự kiện lỗi và app còn dùng được; đóng khi đang decode không rò luồng
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
-  - [ ] verification.md ghi kết quả và phần còn thiếu
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
+  - [x] verification.md ghi kết quả và phần còn thiếu
+- **Trạng thái:** Done (PR #608)
 
 ## T-P11-21 — Chuỗi GPU và sink SharedBuffer cho preview tương tác
 - **Refs:** CHG-0085, REQ-P11-17, REQ-P11-23, ADR-012

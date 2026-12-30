@@ -1,34 +1,28 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://literaw.example/schema/retouch/liquify.v1.json",
-  "title": "SPEC-R05 retouch layers: liquify_face, liquify_manual (DRAFT — sinh từ liquify_types.rs bằng gen-contracts)",
-  "description": "liquify_face: một lớp/mặt, face_ref bắt buộc (CHG-002), chỉ tham số số nguyên (DEC-078) — không landmark/trường. liquify_manual: lưới dịch nén, toàn ảnh. Luôn là lớp cuối của N15 (DEC-074).",
+  "$id": "https://literaw.app/schema/retouch/liquify.v1.json",
+  "title": "SPEC-R05 retouch layers: liquify_face, liquify_manual",
+  "description": "Lớp R05 trong retouch.layers của SPEC-P02 (params/2) và sidecar v3 của SPEC-P13. liquify_face: một lớp/mặt, face_ref cùng cấp params (DEC-151), tham số số nguyên (DEC-078), không landmark/trường. liquify_manual: lưới dịch nén, toàn ảnh. Luôn là lớp cuối của N15 (DEC-074/117). Sinh từ liquify_types.rs bằng gen-contracts ở T-R05-01.",
   "$defs": {
     "i100": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
     "u100": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 },
     "envelope": {
       "type": "object",
-      "required": ["id", "type"],
-      "properties": {
-        "id": { "type": "string", "pattern": "^r[0-9a-z]{1,15}$" },
-        "enabled": { "type": "boolean", "default": true },
-        "opacity": { "type": "integer", "minimum": 0, "maximum": 100, "default": 100, "description": "nhân λ dịch chuyển" }
-      }
+      "allOf": [
+        { "$ref": "https://literaw.app/schema/params/2.json#/$defs/retouch_layer_envelope" },
+        { "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/retouch_layer" }
+      ],
+      "required": ["params"]
     },
     "liquify_face": {
       "allOf": [{ "$ref": "#/$defs/envelope" }],
       "required": ["face_ref", "params"],
       "properties": {
         "type": { "const": "liquify_face" },
-        "face_ref": {
-          "type": "object", "required": ["faceId"],
-          "properties": {
-            "faceId": { "type": "string" },
-            "bboxNorm": { "type": ["array", "null"], "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 4, "maxItems": 4 }
-          }
-        },
+        "face_ref": { "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/face_ref" },
         "params": {
-          "type": "object", "additionalProperties": false,
+          "type": "object",
+          "additionalProperties": false,
           "properties": {
             "eye_size": { "$ref": "#/$defs/i100" },
             "eye_distance": { "$ref": "#/$defs/i100" },
@@ -50,7 +44,9 @@
       "properties": {
         "type": { "const": "liquify_manual" },
         "params": {
-          "type": "object", "additionalProperties": false, "required": ["grid_w", "grid_h", "codec", "data"],
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["grid_w", "grid_h", "codec", "data"],
           "properties": {
             "grid_w": { "type": "integer", "minimum": 1, "maximum": 2048 },
             "grid_h": { "type": "integer", "minimum": 1, "maximum": 2048 },

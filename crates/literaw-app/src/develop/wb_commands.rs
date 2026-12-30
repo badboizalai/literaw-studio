@@ -9,6 +9,7 @@ use literaw_core::nodes::wb::{
     self, TEMP_RANGE, TINT_RANGE, WbResolved, WbSource, temp_tint_from_multipliers,
 };
 use literaw_core::params::{Wb, WbMode};
+use literaw_core::pyramid::PreviewPyramid;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use specta::Type;
@@ -51,12 +52,10 @@ pub struct WbPickResponse {
     pub valid_fraction: f32,
 }
 
-/// The camera-native N04 output of a session at L0 or L1 and the image's colour data.
+/// The camera-native N04 output of a session and the image's colour data.
 pub struct WbFrame {
-    /// RGBA, A = clip bitmask.
-    pub rgba: Arc<[[f32; 4]]>,
-    pub width: u32,
-    pub height: u32,
+    /// Shared with the session, L1 is read: RGBA, A = clip bitmask.
+    pub pyramid: Arc<PreviewPyramid>,
     /// Full-resolution size, the space of the pick point.
     pub src_size: (u32, u32),
     pub model: CameraColorModel,
@@ -64,12 +63,10 @@ pub struct WbFrame {
     pub auto: Option<WbResolved>,
 }
 
-/// Tauri state the renderer publishes into.
-///
-/// shortcut: nothing publishes yet (no node pipeline behind a session, T-P11-15), so the app answers
-/// `E_INVALID_STATE`; the publisher must also `remove` on close and on N04 eviction.
-#[derive(Default)]
-pub struct WbFrames(Mutex<BTreeMap<String, Arc<WbFrame>>>);
+/// Tauri state the render thread publishes into with every settled frame (`session::open`); clones
+/// share it.
+#[derive(Clone, Default)]
+pub struct WbFrames(Arc<Mutex<BTreeMap<String, Arc<WbFrame>>>>);
 
 impl WbFrames {
     fn lock(&self) -> MutexGuard<'_, BTreeMap<String, Arc<WbFrame>>> {
@@ -182,17 +179,21 @@ fn pick(frame: &WbFrame, x: f64, y: f64, radius: u8) -> Result<WbPickResponse, I
         let r = u32::from(radius);
         at.saturating_sub(r)..(at + r + 1).min(len)
     };
-    let cols = span(x, src_w, frame.width);
-    let rows = span(y, src_h, frame.height);
+    let level = frame
+        .pyramid
+        .level(1)
+        .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?;
+    let cols = span(x, src_w, level.w);
+    let rows = span(y, src_h, level.h);
     let total = cols.len() * rows.len();
 
     let mut sum = [0.0f64; 3];
     let mut valid = 0usize;
     for row in rows {
         for col in cols.clone() {
-            let px = frame
-                .rgba
-                .get(row as usize * frame.width as usize + col as usize)
+            let px = level
+                .data
+                .get(row as usize * level.w as usize + col as usize)
                 .ok_or_else(|| IpcError::new(ErrorCode::Unknown))?;
             let luma: f32 = (0..3).map(|c| Y_REC2020[c] * px[c]).sum();
             // NaN luma fails the comparison and is skipped.

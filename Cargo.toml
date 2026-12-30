@@ -57,5 +57,9 @@ codegen-units = 1
 panic = "unwind"
 strip = "symbols"
 
+# Pixel loops are 50-100x slower unoptimised (one test took 9 min in CI); debug assertions and overflow checks stay on.
+[profile.dev]
+opt-level = 1
+
 [profile.dev.package."*"]
 opt-level = 2
