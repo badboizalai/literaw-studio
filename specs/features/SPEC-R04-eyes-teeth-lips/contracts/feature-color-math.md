@@ -8,7 +8,7 @@
 
 ## 1. Ký hiệu
 - Oklab `(L, a, b)`, `C = √(a² + b²)`, `h = atan2(b, a)`; đo trong CIELAB D50: `L*, a*, b*, C*ab, h_ab`.
-- Quan hệ dùng để đặt trần trong Oklab (chính xác cho màu trung tính, sai số < 0,6 L* với C*ab ≤ 15 — kiểm bằng TC-UNIT-FEAT-004): `L* ≈ 116·L − 16` ⇒ L* 92 ↔ L = 0,931; ΔL* 12 ↔ ΔL = 0,103; ΔL* 10 ↔ 0,086; ΔL* 8 ↔ 0,069. Các hằng Oklab là knee và giá trị ứng viên. Kiểm trần thực trong Lab D50 theo MT-1 của P04 (`literaw_color::measure::Mt0::mt1`) sau trộn và gamut map (DEC-073).
+- Với màu trung tính ở nhánh căn bậc ba của CIELAB (`Y/Y_n > 216/24389`), `L* ≈ 116·L − 16` giải thích các hằng ứng viên Oklab: L* 92 ↔ L = 0,931; ΔL* 12 ↔ ΔL = 0,103; ΔL* 10 ↔ 0,086; ΔL* 8 ↔ 0,069. Kiểm trần thực trong Lab D50 theo MT-1 của P04 (`literaw_color::measure::Mt0::mt1`) sau trộn và gamut map (DEC-073, CHG-0090).
 - `SC(x; k, c) = x` nếu x ≤ k; ngược lại `k + (c − k)·tanh((x − k)/(c − k))` — soft-clip liên tục C¹, luôn < c.
 - `IOD` = khoảng cách tâm hai mống mắt của mặt (px ở mức render ℓ, `IOD(ℓ) = IOD(L0)/2^ℓ`).
 - Thống kê vùng X trên mask α (pixel α ≥ 0,5): `x̃ = median`, `σ̂_x = 1,4826·MAD`, `p_k` = phân vị k (histogram 4096 bin, tất định).
