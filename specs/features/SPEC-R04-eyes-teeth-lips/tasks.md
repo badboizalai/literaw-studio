@@ -79,9 +79,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIP-001 (đo chroma/hue riêng từng slider trên mẫu trong gamut; rò ≤ 1 %, không RGB âm ở pixel đã đổi, ΔL gloss ≤ 0,08)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
 - **Trạng thái:** Todo
 
 ## T-R04-06 — WGSL `features.wgsl` + parity + tích hợp N15 + tile
