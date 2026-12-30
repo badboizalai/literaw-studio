@@ -157,7 +157,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **DoD:**
   - [x] DoD chung
   - [x] `cargo deny check` xanh
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #612)
 
 ## T-P12-14 — Hộp thoại Xuất + ước tính + tên xem trước + i18n/tooltip
 - **Refs:** REQ-P12-25, REQ-P12-26, REQ-P12-28, AC-P12-21, AC-P12-22, IMP-EXP-003, IMP-UI-016
