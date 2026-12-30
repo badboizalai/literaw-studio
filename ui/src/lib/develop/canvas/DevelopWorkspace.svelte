@@ -1,0 +1,113 @@
+<script lang="ts">
+  import { onDestroy, onMount } from "svelte";
+  import { compareShortcuts } from "../../canvas/ImageCanvas.svelte";
+  import { zoomShortcuts } from "../../canvas/ZoomControls.svelte";
+  import { t, tTool } from "../../i18n";
+  import { commands, type IpcError, type ParamMeta } from "../../ipc/bindings";
+  import { LiteRawError, normalizeError, unwrap } from "../../ipc/client";
+  import { showIpcError } from "../../shell/hosts/showIpcError";
+  import { DEFAULT_SHORTCUTS, type ShortcutAction } from "../../shell/registry/shortcuts";
+  import { ParamCommitter } from "../params/commit";
+  import { DevelopParamStore } from "../params/paramStore.svelte";
+  import DevelopCanvas from "./DevelopCanvas.svelte";
+  import { openImage, type OpenedImage } from "./openImage";
+
+  type PanelState = { store: DevelopParamStore; catalog: ParamMeta[]; committer: ParamCommitter };
+  let { request, visible, register, ondevelop }: {
+    request?: { imageId: string };
+    visible: boolean;
+    register: (actions: ShortcutAction[]) => void;
+    ondevelop: (panel: PanelState | undefined) => void;
+  } = $props();
+
+  let image = $state.raw<OpenedImage>();
+  let failure = $state.raw<IpcError>();
+  let canvas = $state.raw<DevelopCanvas>();
+  let panel = $state.raw<PanelState>();
+  let ready = $state(false);
+  let owned: OpenedImage | undefined;
+  let work = Promise.resolve();
+
+  function report(error: unknown) {
+    showIpcError(error instanceof LiteRawError ? error.ipc : normalizeError(error));
+  }
+
+  $effect(() => {
+    const wanted = request;
+    if (!wanted) return;
+    let obsolete = false;
+    image = undefined;
+    failure = undefined;
+    panel = undefined;
+    ready = false;
+    ondevelop(undefined);
+
+    function failed(error: IpcError) {
+      if (obsolete) return;
+      failure = error;
+      image = undefined;
+      ondevelop(undefined);
+    }
+
+    // Serialize opens and closes so a late reply cannot close a newer session of the same image.
+    work = work.then(async () => {
+      if (obsolete) return;
+      const previous = owned;
+      owned = undefined;
+      await previous?.close().catch(report);
+      if (obsolete) return;
+      const next = await openImage(wanted.imageId, failed);
+      if (obsolete) return next.close().catch(report);
+      owned = next;
+      if (failure) return;
+      image = next;
+      if (next.readonly) return;
+      void unwrap(commands.devParamCatalog(next.sessionId)).then(async (catalog) => {
+        if (obsolete) return;
+        const store = new DevelopParamStore(next.sessionId, catalog);
+        await store.load();
+        if (!obsolete) panel = { store, catalog, committer: new ParamCommitter(store) };
+      }).catch((error) => { if (!obsolete) report(error); });
+    }).catch((error) => failed(error instanceof LiteRawError ? error.ipc : normalizeError(error)));
+    return () => { obsolete = true; };
+  });
+
+  $effect(() => { if (ready && panel && !failure) ondevelop(panel); });
+  onDestroy(() => { void work.then(() => owned?.close()).catch(report); });
+
+  onMount(() => {
+    const module = () => visible ? "edit" : "library";
+    const clipping = DEFAULT_SHORTCUTS.find((action) => action.actionId === "view.clipping")!;
+    register([
+      ...compareShortcuts(() => canvas && { act: canvas.compare }, module),
+      ...zoomShortcuts(() => canvas && { act: canvas.changeZoom }, module),
+      { ...clipping, enabledWhen: () => !!canvas, run: () => canvas?.toggleClipping() },
+      { actionId: "edit.wb.picker", keys: ["KeyW"], scope: "edit", toolKey: "edit.wb.picker",
+        enabledWhen: () => ready && !!panel, run: () => canvas?.toggleWb() },
+    ]);
+  });
+</script>
+
+{#if failure}
+  <p class="message" role="alert">{t(failure.messageKey, failure.params ?? undefined)}</p>
+{:else if image && request}
+  {#key image.sessionId}
+    <DevelopCanvas bind:this={canvas} {image} imageId={request.imageId} {visible}
+      committer={panel?.committer} onready={() => (ready = true)} />
+  {/key}
+{:else if request}
+  <p class="message" role="status">{tTool("view.status.loading_raw", "label")}</p>
+{:else}
+  <p class="message">{t("common.canvas.empty")}</p>
+{/if}
+
+<style>
+  .message {
+    display: grid;
+    place-content: center;
+    height: 100%;
+    margin: 0;
+    padding: var(--sp-3);
+    text-align: center;
+  }
+</style>

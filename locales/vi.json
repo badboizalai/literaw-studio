@@ -2489,6 +2489,7 @@
       "auto": "Tự động"
     },
     "canvas": {
+      "empty": "Mở một ảnh từ Thư viện để chỉnh sửa.",
       "aria": "Ảnh đang chỉnh, {zoom} %{mode, select, split {, chia đôi trước/sau} side_by_side {, trước/sau cạnh nhau} other {}}",
       "loading": "Đang tải…"
     },

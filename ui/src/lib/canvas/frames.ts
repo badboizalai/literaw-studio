@@ -10,6 +10,7 @@ export interface FrameMeta {
   w: number;
   h: number;
   level: number;
+  final?: boolean;
   /** Vùng khung V (px L0) mà khung phủ; vắng = toàn ảnh. */
   roi?: { x: number; y: number; w: number; h: number };
   /** Vắng = `after` (CHG-0044); `gen` chỉ lọc trong cùng `variant`, mỗi `variant` một `FrameHolder`. */
@@ -155,4 +156,30 @@ export class FrameRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
+}
+
+/** The 32-byte LRPF header from SPEC-F02, also used by the ChannelRaw sink. */
+export function unpackRawFrame(buf: ArrayBuffer, meta: FrameMeta & { final: boolean }): Uint8Array | null {
+  const headerBytes = 32;
+  if (buf.byteLength < headerBytes) return null;
+  const header = new DataView(buf);
+  const w = header.getUint32(4, true);
+  const h = header.getUint32(8, true);
+  const stride = header.getUint32(12, true);
+  const rowBytes = w * 4;
+  if (
+    header.getUint32(0, true) !== 0x4c525046 ||
+    !w || !h || w !== meta.w || h !== meta.h || stride < rowBytes ||
+    header.getUint16(16, true) !== 1 ||
+    Boolean(header.getUint16(18, true) & 1) !== meta.final ||
+    header.getUint32(20, true) !== meta.gen ||
+    header.getBigUint64(24, true) !== BigInt(meta.version) ||
+    buf.byteLength - headerBytes !== stride * h
+  ) return null;
+
+  const px = new Uint8Array(buf, headerBytes);
+  if (stride === rowBytes) return px;
+  const packed = new Uint8Array(rowBytes * h);
+  for (let y = 0; y < h; y++) packed.set(px.subarray(y * stride, y * stride + rowBytes), y * rowBytes);
+  return packed;
 }

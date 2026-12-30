@@ -124,6 +124,7 @@ export type MessageKey =
   | "common.button.save"
   | "common.button.skip"
   | "common.canvas.aria"
+  | "common.canvas.empty"
   | "common.canvas.loading"
   | "common.coach.cm01"
   | "common.coach.cm02"
