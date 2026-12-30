@@ -18,6 +18,7 @@ type Args = { imageIds: string[]; imageId: string; settings: Settings };
 
 const EXT = { jpeg: "jpg", tiff: "tif", png: "png", avif: "avif" };
 let estimates: Args[] = [];
+let lowSpace: { needBytes: number; freeBytes: number } | null = null;
 let presets: Preset[] = [];
 /** Overrides the reply of both preview commands. */
 let fail: (() => never) | null = null;
@@ -25,6 +26,7 @@ let fail: (() => never) | null = null;
 beforeEach(() => {
   vi.useFakeTimers();
   estimates = [];
+  lowSpace = null;
   fail = null;
   presets = structuredClone(presetFile.presets) as unknown as Preset[];
   mockInvoke({
@@ -37,7 +39,7 @@ beforeEach(() => {
       fail?.();
       estimates.push(a as Args);
       const { format } = (a as Args).settings;
-      return { bytes: format.kind === "jpeg" ? format.quality * 2 ** 20 : 300 * 2 ** 20, seconds: 90 };
+      return { bytes: format.kind === "jpeg" ? format.quality * 2 ** 20 : 300 * 2 ** 20, seconds: 90, lowSpace };
     },
     exp_preview_name: (a) => {
       fail?.();
@@ -158,6 +160,17 @@ describe("TC-E2E-EXP-003 format, name and estimate (AC-P12-21)", () => {
     expect(dialog().querySelector('[role="alert"]')).toBeNull();
     await fireEvent.click(startButton());
     expect(onstart).toHaveBeenCalledTimes(1);
+  });
+
+  // TC-INT-EXP-007 (AC-P12-15): a warning, not a refusal.
+  it("warns about low disk space and still lets the user start", async () => {
+    lowSpace = { needBytes: 60 * 2 ** 20, freeBytes: 50 * 2 ** 20 };
+    const { onstart } = await open();
+    await settle();
+    const warning = viJson.common.export.disk.low_space_warning;
+    expect(text()).toContain(warning.replace("{need}", "60 MB").replace("{free}", "50 MB"));
+    await fireEvent.click(startButton());
+    expect(onstart).toHaveBeenCalled();
   });
 
   it("says that there is no estimate yet instead of failing", async () => {

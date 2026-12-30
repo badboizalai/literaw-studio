@@ -4,6 +4,7 @@
   import { help } from "../help/help.action";
   import { t, tTool } from "../i18n";
   import type { ToolKey } from "../i18n/keys.gen";
+  import ToastHost from "../shell/hosts/ToastHost.svelte";
   import type { UiLevel } from "../shell/registry/panels";
   import { settingsRegistry } from "./registry";
   import type { SearchHit } from "./search";
@@ -105,6 +106,7 @@
       {/key}
     {/if}
   </section>
+  <ToastHost onguide={onclose} />
 </div>
 
 <style>

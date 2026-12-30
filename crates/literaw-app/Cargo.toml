@@ -71,6 +71,8 @@ windows-sys = { version = "0.61", features = [
 decoder-inproc = []
 # Test/dev-only crash command (`dev_debug_crash`, SPEC-F06 T-F06-07). Never enabled in release.
 debug-commands = ["dep:literaw-testffi"]
+# Develop prefetch of the next image (REQ-P11-27); off until TC-PERF-PYR-007 passes.
+preview-prefetch = []
 
 [[bench]]
 name = "ipc_guard"

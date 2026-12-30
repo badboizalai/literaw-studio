@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-exp-resolve-conflict"
+description = "Enables the exp_resolve_conflict command without any pre-configured scope."
+commands.allow = ["exp_resolve_conflict"]
+
+[[permission]]
+identifier = "deny-exp-resolve-conflict"
+description = "Denies the exp_resolve_conflict command without any pre-configured scope."
+commands.deny = ["exp_resolve_conflict"]
