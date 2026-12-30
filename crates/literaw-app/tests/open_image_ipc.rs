@@ -14,6 +14,9 @@ use literaw_app::library::{LibChanged, LibScanProgress, Library, LibrarySink};
 use literaw_app::session::{commands, frames, lens_db::LensDbHandle};
 use literaw_color::primaries::REC2020;
 use literaw_core::graph::{CacheBudget, MemoryNodeCache, NodeCache};
+use literaw_gpu::adapters::Api;
+use literaw_gpu::develop::{DevelopGpu, DevelopHost, GpuChoice};
+use literaw_gpu::nodes::demosaic::wgpu;
 use literaw_io::sidecar::SidecarWriter;
 use serde_json::{Value, json};
 use tauri::ipc::{CallbackFn, InvokeBody, InvokeResponseBody};
@@ -64,10 +67,15 @@ struct Fixture {
     frames: Receiver<Value>,
     bytes: Receiver<Vec<u8>>,
     errors: Receiver<Value>,
+    degraded: Receiver<Value>,
 }
 
 impl Fixture {
     fn new() -> Self {
+        Self::with_gpu(DevelopHost::default())
+    }
+
+    fn with_gpu(gpu: DevelopHost) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let library = Library::open(dir.path().join("index.db"), Arc::new(Silent)).unwrap();
         let index = |name: &str, bytes: &[u8]| {
@@ -111,7 +119,7 @@ impl Fixture {
             .events(literaw_app::ipc::events())
             .mount_events(&app)
             .unwrap();
-        frames::mount_preview(app.handle(), cache.clone());
+        frames::mount_preview_with_gpu(app.handle(), cache.clone(), gpu);
         let view = WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
             .build()
             .unwrap();
@@ -128,6 +136,12 @@ impl Fixture {
                 .send(serde_json::from_str(e.payload()).unwrap())
                 .unwrap();
         });
+        let (degraded_tx, degraded) = mpsc::channel();
+        app.listen("dev://degraded", move |e| {
+            degraded_tx
+                .send(serde_json::from_str(e.payload()).unwrap())
+                .unwrap();
+        });
         Self {
             _dir: dir,
             app,
@@ -138,6 +152,7 @@ impl Fixture {
             frames,
             bytes,
             errors,
+            degraded,
         }
     }
 
@@ -533,5 +548,87 @@ fn a_viewport_set_during_the_decode_is_rendered_after_the_final_frame() {
     fx.first_final(session);
     let (view, _) = fx.next(session);
     assert_eq!((&view["level"], &view["final"]), (&json!(1), &json!(true)));
+    fx.close(session);
+}
+
+// TC-INT-PIPE-005, TC-INT-PIPE-014: real GPU chain renders frames and populates sampling taps,
+// then losing the GPU mid-flight emits `dev://degraded` and falls back to CPU seamlessly.
+#[test]
+fn gpu_preview_renders_and_falls_back_to_cpu_after_device_loss() {
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let Ok(adapter) =
+        rt.block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
+    else {
+        eprintln!("SKIP gpu_preview_renders_and_falls_back_to_cpu_after_device_loss: no adapter");
+        return;
+    };
+    let (device, queue) = rt
+        .block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("open-image-ipc-gpu"),
+            required_limits: adapter.limits(),
+            ..Default::default()
+        }))
+        .unwrap();
+    let choice = GpuChoice {
+        adapter: "auto".into(),
+        backend: Api::Dx12,
+    };
+    let host = DevelopHost::with_ready(choice.clone(), DevelopGpu::new(device.clone(), queue));
+    let fx = Fixture::with_gpu(host);
+
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (l2, before) = fx.first_final(session);
+    assert_eq!((&l2["w"], &l2["h"]), (&json!(12), &json!(16)));
+    assert!(
+        fx.invoke(
+            "dev_color_sample",
+            json!({"sessionId": session, "x": 0.5, "y": 0.5, "radius": 1})
+        )
+        .is_ok()
+    );
+    assert!(
+        fx.invoke("dev_auto_tone", json!({"sessionId": session}))
+            .is_ok()
+    );
+
+    // Destroy the GPU device mid-flight and push a new edit.
+    device.destroy();
+    let update = fx
+        .invoke(
+            "dev_set_params",
+            json!({"sessionId": session, "patch": {"exposure": {"ev": 1.0}}}),
+        )
+        .unwrap();
+    let after_pixels = loop {
+        let (frame, pixels) = fx.next(session);
+        fx.ack(&frame);
+        if frame["version"] == update["paramsVersion"] && frame["final"] == true {
+            break pixels;
+        }
+    };
+    assert_eq!(after_pixels.len(), before.len());
+    assert_ne!(after_pixels, before, "CPU fallback must render the edit");
+
+    // Flush Rust listener queue to pick up the `dev://degraded` event.
+    let deadline = Instant::now() + WAIT;
+    let degraded = loop {
+        match fx.degraded.recv_timeout(Duration::from_millis(50)) {
+            Ok(ev) => break ev,
+            Err(_) => assert!(Instant::now() < deadline, "expected dev://degraded"),
+        }
+        fx.view.emit("test://flush", ()).unwrap();
+    };
+    assert_eq!(degraded["sessionId"], *session);
+    assert!(
+        matches!(
+            degraded["reason"].as_str(),
+            Some("gpu_lost" | "cpu_fallback")
+        ),
+        "unexpected degrade reason: {degraded}"
+    );
     fx.close(session);
 }

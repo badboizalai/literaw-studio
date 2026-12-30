@@ -383,7 +383,7 @@ fn synthetic_lut_f16() -> Vec<[u16; 4]> {
     data
 }
 
-fn block_on<F: std::future::Future>(future: F) -> F::Output {
+pub(crate) fn block_on<F: std::future::Future>(future: F) -> F::Output {
     let mut future = std::pin::pin!(future);
     let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
     loop {
@@ -420,7 +420,7 @@ fn candidate_from_adapter(adapter: &wgpu::Adapter) -> Option<AdapterCandidate> {
     })
 }
 
-fn acquire_adapter(
+pub(crate) fn acquire_adapter(
     config: &SelftestConfig,
 ) -> Result<(wgpu::Adapter, AdapterSummary), SelftestError> {
     let backends = wgpu::Backends::DX12 | wgpu::Backends::VULKAN;
