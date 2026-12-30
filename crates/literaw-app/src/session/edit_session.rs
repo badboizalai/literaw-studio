@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::{Duration, Instant};
@@ -102,6 +102,8 @@ pub struct EditSession {
     pub(super) pixels: OnceLock<Pixels>,
     /// Locked after `store`.
     frames: Mutex<Frames>,
+    /// The Crop tool is open: frames show frame P, before the crop (REQ-U04-19).
+    uncropped: AtomicBool,
     /// Locked after the store. Undo/redo or other edits force a rescan of applied History.
     preset: Mutex<Option<Active>>,
     /// Open brush strokes by number.
@@ -144,6 +146,7 @@ impl EditSession {
             lens: OnceLock::new(),
             pixels: OnceLock::new(),
             frames: Mutex::default(),
+            uncropped: AtomicBool::new(false),
             preset: Mutex::default(),
             strokes: Mutex::default(),
             mask_op: AtomicU32::new(0),
@@ -223,6 +226,16 @@ impl EditSession {
             self.scheduler.submit(self.settled_request(store.rev()));
         }
         self.compare().update(&self.compare_input(&store));
+    }
+
+    pub(crate) fn set_uncropped(&self, uncropped: bool) {
+        if self.uncropped.swap(uncropped, Ordering::SeqCst) != uncropped {
+            self.request_rerender();
+        }
+    }
+
+    pub(super) fn uncropped(&self) -> bool {
+        self.uncropped.load(Ordering::SeqCst)
     }
 
     /// Before frame of the session (SPEC-U04).
