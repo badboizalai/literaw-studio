@@ -195,7 +195,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **DoD:**
   - [ ] DoD chung
   - [ ] Golden không regenerate để ép xanh
-- **Trạng thái:** Partial (PR #0): G-PYR tổng hợp ở `crates/literaw-testkit/` (không có crate `literaw-golden`); AC-P11-15 chưa đạt ở ca dehaze; soak chưa chạy; TC-PERF-PYR-002, -004 chưa chạy; TC-PERF-PYR-007 mới kiểm phần điều kiện.
+- **Trạng thái:** Partial (PR #639): G-PYR tổng hợp ở `crates/literaw-testkit/` (không có crate `literaw-golden`); AC-P11-15 chưa đạt ở ca dehaze; AC-P11-19 chưa đạt (WARP lệch 2 LSB ở 3/10 ảnh); soak chưa chạy; TC-PERF-PYR-002, -004 chưa chạy; TC-PERF-PYR-007 mới kiểm phần điều kiện.
 
 ## T-P11-17 — Review cuối + điền verification
 - **Refs:** AC-P11-01, AC-P11-24
