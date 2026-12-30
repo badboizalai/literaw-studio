@@ -206,7 +206,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Test trước:** n/a
 - **DoD:**
   - [ ] Mọi AC có bằng chứng hoặc lý do hoãn
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #646)
 
 ## T-P11-18 — Event `loading` và `dev://open-failed` khi mở ảnh (CHG-0038)
 - **Refs:** CHG-0038, REQ-P11-04, AC-P11-03, REQ-F04-20
