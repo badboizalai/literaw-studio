@@ -1,110 +1,100 @@
-# Toán học hiệu ứng N16 — SPEC-L03 (tham chiếu CPU)
+# Toán học hiệu ứng N16 — SPEC-L03
 
-Status: Draft · Mọi phép tính f32 trên RGB linear Rec.2020 scene-referred (DEC-019). `Y = 0,2627 R + 0,6780 G + 0,0593 B` (hệ số Rec.2020). `Π`/`Π⁻¹` = `curvespace::{encode, decode}` của SPEC-P06 (REQ-P06-01), mở rộng tuyến tính khi > 1. Hằng đánh dấu **[ƯỚC LƯỢNG]** chờ hiệu chỉnh (spec §9 Q1). Ký hiệu: `D_V` cạnh dài khung V ở L0 (px), `v` tọa độ pixel trong V (px L0), `u ∈ [−1, 1]²` V chuẩn hóa quanh tâm crop, `p` kích thước điểm ảnh render (px L0, = 1 ở L0, = 2^k ở level k, ×1/tỉ lệ khi export resize).
+Hợp đồng v1 (CHG-0092). RGB float linear Rec.2020 scene-referred (DEC-019). `Y = 0,2627 R + 0,6780 G + 0,0593 B`. Dùng `literaw_color::curvespace` với cùng `DRT_V1` P05/P06 cho CPU và GPU. Π/Π⁻¹ là `encode`/`decode` RGB cùng `Residual` (`s`, `r`); Ψ/Ψ⁻¹ là `perceptual_luma`/`perceptual_luma_inv` (khi ghi Ψ(Y), dùng độ sáng tuyến tính vô hướng Y). Đặt `Y_max = Ψ⁻¹(1)` ở đầu miền bão hòa của Ψ.
 
-## 1. Thứ tự & bỏ qua
+## 1. Thứ tự và bỏ qua
+
+```text
+x0 = đầu ra N15
+x1 = glow(x0)
+x2 = halation(x1; trường tính từ x0)
+x3 = vignette(x2)
+x4 = grain(x3)
 ```
-x0 = N15 output
-x1 = glow(x0)        // nếu glow.amount > 0
-x2 = halation(x1)    // nếu halation.amount > 0
-x3 = rays(x2)        // nếu rays.amount > 0
-x4 = leak(x3)        // nếu leak.amount > 0 và texture có
-x5 = vignette(x4)    // nếu vignette.amount ≠ 0
-x6 = grain(x5)       // nếu grain.amount > 0
-```
-Mọi amount = 0 ⇒ N16 không chạy (pass-through, REQ-L03-02). Mặt nạ bright-pass cho glow/halation/rays tính trên **x0** (đầu vào N16), không trên kết quả hiệu ứng trước, để các hiệu ứng ánh sáng độc lập và cộng được (tránh glow-của-halation).
+
+Mỗi amount bằng 0 ⇒ bước tương ứng trả thẳng đầu vào. Khi tất cả bằng 0, trả cùng handle trước khi tạo lưới, chuẩn bị pass hay làm sạch dữ liệu. Khi N16 hoạt động, thành phần RGB NaN/Inf chuyển thành 0 trước xử lý và ở kết quả sinh ra; chỉ đếm nội bộ. Hai trường toàn cục dùng đúng cùng `x0` ở L3, gồm toàn bộ node đã chạy trước N16.
 
 ## 2. Bản đồ tọa độ `ViewCoordMap`
-- Lưới 129 × 129 điểm đều trên miền pixel N16 (khung C/O trước resample), mỗi điểm `GeomMap::map_source_to_view` → (v_x, v_y) px L0 khung V; lưu texture RG32F; tra bilinear. Dựng lại khi `geometry.*`, `lens.distortion`, orientation, kích thước đổi (≈ 17 ms CPU, cache).
-- `u = 2·(v − center_V)/(W_V, H_V)`; điểm ngoài crop có |u| > 1 (vẫn tính, bị N17 cắt).
-- Kiểm: sai số so với ánh xạ chính xác ≤ 0,5 px L0 trên toàn khung với distortion |k1| ≤ 0,1 (TC-UNIT-FX-003).
-- Điểm nguồn rays: `(rays.x, rays.y)` khung O chuẩn hóa theo cạnh dài (DEC-061) → pixel miền N16 qua `GeomMap` (O→C).
 
-## 3. Bright-pass soft-knee (glow, rays)
-```
-Y_t = Π⁻¹(threshold/100);  k = 0,5·Y_t + 1e-6
-soft = clamp(Y − Y_t + k, 0, 2k)² / (4k)
-w = max(soft, Y − Y_t) / max(Y, 1e-6)
-b = x0 · w            // RGB, giữ màu nguồn sáng
+- `v` là tâm pixel trong V ở L0 trước resize xuất; `(W_V, H_V)` lấy từ `GeomMap.out_size` của bản đồ L0 trước resize, `D_V = max(W_V, H_V)`.
+- N16 chạy ở S. Từ tọa độ tile, cộng gốc ROI, đưa tâm pixel về S ở L0 theo tỉ lệ level. Dùng `GeomMap::source_to_view` của P10 (kênh G) trên lưới đều 129 × 129 toàn miền S, lưu RG32F và nội suy bilinear. Lưới và bộ nhớ đệm dùng tọa độ toàn ảnh.
+- Lưới đạt ≤ 0,5 px L0 trên fixture crop lệch tâm/xoay/distortion `|k1| ≤ 0,1` (TC-UNIT-FX-003). Nếu ánh xạ lưới không hợp lệ hoặc không đạt sai số trong miền kiểm tra, dùng ánh xạ chính xác CPU cho phần phụ thuộc V. Nếu chính `source_to_view` trả `None` cho pixel, bỏ qua vignette và grain tại điểm đó.
+- `u = 2·(v − center_V)/(W_V,H_V)`. Điểm hợp lệ ngoài crop vẫn dùng tọa độ này. Key lưới dựa trên kích thước S/V, hướng hiệu lực, crop, phép phối cảnh và distortion thực đã resolve ở L0.
+
+## 3. Bright-pass soft-knee (bloom)
+
+```text
+Y_t = Ψ⁻¹(glow.threshold/100); k = 0,5·Y_t + 1e-6
+soft = clamp(Y(x0) − Y_t + k, 0, 2k)² / (4k)
+w = max(soft, Y(x0) − Y_t) / max(Y(x0), 1e-6)
+b = x0 · w
 ```
 
-## 4. Glow / bloom (pass toàn cục, REQ-P11-15)
-- Tính trên ảnh x0 1/8 res của `GlobalPasses` (cùng dữ liệu cho preview và export).
-- σ_g (px L0) = D_V·(0,002 + 0,05·radius/100); σ ở pass = σ_g/8.
-- Blur Gaussian xấp xỉ bằng pyramid: xuống mẫu ×2 (lọc 13-tap) tới khi σ còn lại ≤ 2 px, Gaussian tách lớp ở mức đó, lên mẫu bilinear cộng dồn có trọng số chuẩn hóa; sai số so với Gaussian chính xác ≤ 2 % năng lượng (TC-UNIT-FX-007).
-- `bloom`: `x1 = x0 + 0,6·(amount/100)·up(blur(b))` [ƯỚC LƯỢNG 0,6].
-- `orton`: `o = up(blur(x0))`; trong Π từng kênh: `y1 = 1 − (1 − y0)(1 − β·Π(o))` với β = 0,5·amount/100; trả về Π⁻¹.
-- `up()` = bilinear từ 1/8 res lên miền N16 theo tọa độ chuẩn hóa (dùng chung preview/export).
+## 4. Glow / bloom / Orton (pass toàn cục, REQ-P11-15)
+
+- Tính trên `x0` L3 toàn khung. σ_g = D_V·(0,002 + 0,05·radius/100) px L0; σ pass = σ_g/8.
+- Gaussian pyramid: xuống mẫu ×2 (lọc 13-tap) tới khi σ còn lại ≤ 2 px, Gaussian tách lớp ở mức đó, rồi lên mẫu bilinear với trọng số chuẩn hóa. Kiểm tổng năng lượng và đuôi quầng trên fixture xung (AC-L03-05).
+- `bloom`: `x1 = x0 + 0,6·(amount/100)·up(blur(b))`.
+- `orton`: `o = up(blur(x0))`; lấy `(q0, residual) = encode(x0)` và `(qo, _) = encode(o)`. Từng kênh dưới 1 dùng `q1 = q0 + (1 − q0)·β·clamp(qo, 0, 1)` với `β = 0,5·amount/100`. Giải mã `q1` cùng residual của `x0` theo P06. Phần q0 tại hoặc trên 1 giữ nguyên. Ghi đếm cờ clamp của P06 khi có; kiểm glow HDR qua AC-L03-01/05.
+- `up()` lấy mẫu bilinear từ L3 vào tọa độ S chuẩn hóa gồm gốc tile. Dùng đúng cùng field cho preview và export.
 
 ## 5. Halation
+
+```text
+Y_h = Ψ⁻¹(0,80)
+e = max(0, Y(x0) − Y_h)                         // vô hướng, L3
+σ_h = D_V·(0,001 + 0,02·radius/100)             // px L0
+E = gauss_trunc3σ(e, σ_h/8)                     // tách lớp; cắt theo trục, tổng trọng số = 1
+c_h = (1,00, 0,35, 0,08) / Y((1,00, 0,35, 0,08))
+x2 = x1 + 1,5·(amount/100)·c_h·up(E)
 ```
-Y_h = Π⁻¹(halation.threshold/100)
-e = max(0, Y(x0) − Y_h)                 // vô hướng, pass 1/8 res
-σ_h = D_V·(0,001 + 0,02·radius/100)      // px L0
-E = gauss_trunc3σ(e, σ_h/8)              // nhân cắt tại 3σ, chuẩn hóa tổng = 1
-c_h = (1,00, 0,35, 0,08) / Y((1,00, 0,35, 0,08))   [ƯỚC LƯỢNG]
-x2 = x1 + 1,5·(amount/100)·c_h·up(E)     [ƯỚC LƯỢNG 1,5]
-```
-Hỗ trợ hữu hạn: `up(E) = 0` chính xác khi pixel cách mọi `e > 0` hơn 3σ_h + 2 px pass (nhân cắt + 1 px bilinear + 1 px làm tròn) ⇒ phép cộng 0 giữ bit (REQ-L03-12). Pass dùng phép cộng float không kết hợp lại thứ tự để đảm bảo 0 chính xác.
+
+Mỗi trục có hỗ trợ hữu hạn. Nếu khoảng cách max hai trục tới mọi texel `e > 0` vượt `3σ_h/8 + 2` texel L3, `up(E)` bằng 0 đúng và trả trực tiếp `x1` (kể cả bit dấu của 0). Biên 2 texel bao gồm nội suy và làm tròn kernel.
 
 ## 6. Grain
+
+```text
+c = D_V·1,5e-4·2^(size/25)              // px L0; size 25 ⇒ 3e-4·D_V
+r = roughness/100
+w_o ∝ (0,25 + 0,75·r)^o, o = 0,1,2
+N_o(v) = valuenoise(v/(c·2^-o), seed XOR (o·0x68E31DA4))
+valuenoise(q, s): i = floor(q), t = fract(q); lấy giá trị tại 4 góc h = gauss(pcg3d(i.x, i.y, s));
+                  nội suy tách theo hai trục với quintic 6t⁵ − 15t⁴ + 10t³
+gauss(h) = (u0 + u1 + u2 + u3 − 2)·√3   // u0..u2 = hx, hy, hz chia 2³²; u3 = (hx XOR hy XOR hz) chia 2³²
+κ = min(1, c/p)
+n = κ·Σ w_o·N_o                         // bỏ octave nếu c·2^-o < p/2
+y = Ψ(Y(x3)); g = clamp(4y(1 − y), 0,15, 1)
+A = 0,10·amount/100; δ = A·g·n
 ```
-c  = D_V · 1,5e-4 · 2^(size/25)          // px L0; size 25 ⇒ 3e-4·D_V
-r  = roughness/100
-w_o ∝ (0,25 + 0,75 r)^o, o = 0,1,2; Σ w_o² = 1      // σ(n) = 1 khi các octave độc lập
-N_o(v) = valuenoise(v / (c·2^-o), seed ⊕ (o·0x68E31DA4))
-valuenoise(q, s): i = floor(q), t = fract(q); 4 góc h = gauss(pcg3d(i.x, i.y, s)); nội suy quintic 6t⁵ − 15t⁴ + 10t³
-gauss(h) = (u0 + u1 + u2 + u3 − 2)·√3   // h = pcg3d(...) = (hx, hy, hz); u0..u2 = h{x,y,z}/2³², u3 = (hx ⊕ hy ⊕ hz)/2³²; Irwin–Hall 4, σ = 1
-// chuẩn hóa thêm hệ số 1/σ_vn bù phương sai giảm do nội suy quintic (σ_vn đo một lần, hằng trong code)
-κ = min(1, c/p);   octave o bỏ nếu c·2^-o < p/2 (trọng số còn lại chuẩn hóa lại để giữ phổ dải thấp)
-n = κ · Σ w_o N_o
-y = Π(Y(x5));  g = clamp(4y(1 − y), 0,15, 1) nếu y ≤ 1, 0,15 nếu y > 1
-A = 0,10 · amount/100    [ƯỚC LƯỢNG]
-y' = y + A·g·n
-x6 = x5 · Π⁻¹(y')/max(Y, ε)   nếu Y ≥ ε = 2^-16
-x6 = x5 + max(0, Π⁻¹(0,15·A·n)) (cả 3 kênh)   nếu Y < ε
-```
-- `pcg3d` (Jarzynski & Olano 2020): `v = v*1664525u + 1013904223u; v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y; v ^= v >> 16u; v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y;` trên u32 (wrapping) — CPU và WGSL cho bit giống nhau.
-- Tọa độ lưới `i` là số nguyên có dấu (i32 → u32 bitcast) để không đối xứng quanh 0; v tính ở px L0 trong V ⇒ cùng hạt ở mọi tile/level (chỉ κ khác).
-- Seed: `effects.grain.seed ≠ 0` ? seed : `low32(fast_hash) ^ 0x9E3779B9`.
+
+- Chuẩn hóa `Σw_o² = 1` trên octave còn lại. Chuẩn hóa value noise theo kỳ vọng phương sai do nội suy: chia cho `∫₀¹ [(1−s(t))² + s(t)²] dt` với s là quintic (hai trục cho bình phương kỳ vọng phương sai một trục). Khóa hằng chuẩn hóa trong CPU và WGSL; TC-UNIT-FX-004 kiểm σ, TC-UNIT-FX-006 kiểm tự tương quan. Khi không còn octave hoặc δ = 0, trả thẳng `x3`.
+- Nếu `Y ≥ ε = 2⁻¹⁶`: `Y' = Ψ⁻¹(clamp(y + δ, 0, 1)) + max(0, Y − Y_max)`, rồi `x4 = x3·Y'/Y`. Nếu `Y < ε`: cộng cùng lượng `Ψ⁻¹(max(0, 0,15·A·n))` vào ba kênh. Ở xám trung tính `y = 0,5`, khi giữ đủ octave, amount 50 cho σ(Ψ) = 0,05.
+- `pcg3d` (Jarzynski & Olano 2020) cập nhật theo thứ tự `v = v*1664525u + 1013904223u; v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y; v ^= v >> 16u; v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y;` trên u32 wrapping. Tọa độ lưới nguyên có dấu chuyển bit i32 → u32, giữ nguyên quanh gốc.
+- Seed mặc định đọc 8 ký tự hex cuối của `b3:<32 hex>` P01 theo thứ tự số hex, XOR `0x9E3779B9`. Seed khác 0 đã lưu thắng giá trị mặc định. Không trộn virtual copy ID hoặc thời gian. Nếu nguồn trùng 32 bit thì có thể trùng field; ngưỡng tương quan chéo đo trên fixture có seed khác.
+- `p = max(1, 2^level, 1/s)` với `s` là tỉ lệ thu nhỏ đích so với kích thước V L0 trước resize (preview thì lấy `s = 1`). Tọa độ field vẫn ở px L0. Renderer biết kích thước đích trước N16 và truyền footprint; N17 chỉ resample.
 
 ## 7. Vignette
-```
+
+```text
 ρ = roundness/100
-nếu ρ ≥ 0: q = 2;  s_x = lerp(1, a_x, ρ), s_y = lerp(1, a_y, ρ) với (a_x, a_y) = (W_V, H_V)/max(W_V, H_V)
-nếu ρ < 0: q = 2 + 6|ρ|; s = (1, 1)
-d = (|u_x s_x|^q + |u_y s_y|^q)^(1/q)
-m = 0,35 + 0,9·midpoint/100;  w = 0,05 + 1,15·feather/100     [ƯỚC LƯỢNG]
-t = clamp((d − m)/w, 0, 1);  f = t³(t(6t − 15) + 10)            // smootherstep
+ρ ≥ 0: q = 2; (s_x,s_y) = lerp((1,1), (W_V,H_V)/D_V, ρ)
+ρ < 0: q = 2 + 6|ρ|; (s_x,s_y) = (1,1)
+d = (|u_x·s_x|^q + |u_y·s_y|^q)^(1/q)
+m = 0,35 + 0,9·midpoint/100; w = 0,05 + 1,15·feather/100
+t = clamp((d − m)/w, 0, 1); f = t³(t(6t − 15) + 10)
 a = amount/100
-exposure: G = 2^(2 a f);  nếu a < 0: G = lerp(G, 1, (highlights/100)·smoothstep(0,6, 1,0, Π(Y)));  x5 = x4·G
-paint:    trong Π từng kênh: y5 = lerp(y4, a<0 ? 0 : 1, 0,8·|a|·f)
+G = 2^(2af); nếu a < 0: G = lerp(G, 1, (highlights/100)·smoothstep(0,6, 1,0, Ψ(Y(x2))))
+x3 = x2·G
 ```
 
-## 8. Light rays (pass toàn cục)
-```
-m = Y-bright-pass(x0, rays.threshold) dạng RGB b (mục 3), 1/8 res
-s = nguồn (miền pass), L = length/100, δ = 0,90 + 0,099·decay/100, N = 48
-R(x) = (1/Z) Σ_{i=0}^{N−1} δ^i · b(s + (x − s)(1 − L·i/N)),  Z = Σ δ^i
-x3 = x2 + (amount/100)·up(R)
-```
-Lấy mẫu b bilinear clamp; N cố định mọi level/Tier (preview ≡ export).
+## 8. Bất biến kiểm thử v1
 
-## 9. Light leak
-```
-uv = V chuẩn hóa [0,1]² → xoay(rotation) → lật(flip) → (uv − 0,5)/scale + 0,5 − offset/2
-T = sample_bilinear_clamp(texture, uv)          // linear Rec.2020
-α = amount/100
-screen: y4 = 1 − (1 − y3)(1 − α·Π(T)) từng kênh trong Π  (y3 > 1 giữ nguyên phần vượt: áp trên min(y3,1) rồi cộng lại phần dư)
-add:    x4 = x3 + α·T
-```
-
-## 10. Bất biến kiểm thử
 | Bất biến | TC |
 |---|---|
-| amount = 0 ⇒ bit-identical | TC-UNIT-FX-001 |
-| Không NaN; không kẹp > 1 | TC-UNIT-FX-002 |
-| σ grain theo công thức ±5 %; tự tương quan < 0,02 | TC-UNIT-FX-004, TC-UNIT-FX-006 |
-| GPU = CPU ±1 LSB cho grain (hàm băm số nguyên) | TC-UNIT-FX-005 |
-| Halation hỗ trợ hữu hạn | TC-UNIT-FX-008 |
-| Pyramid ≈ Gaussian ≤ 2 % năng lượng | TC-UNIT-FX-007 |
+| Bỏ N16 khi neutral, xử lý NaN/Inf khi hoạt động, giữ highlight scene-referred | TC-UNIT-FX-001, TC-UNIT-FX-002 |
+| Crop/đổi distortion, lưới, vignette | TC-UNIT-FX-003, TC-GOLD-FX-001 |
+| σ, tự tương quan, seed/virtual copy, adapter ±1 LSB, phổ preview/export | TC-UNIT-FX-004, TC-UNIT-FX-005, TC-UNIT-FX-006, TC-GOLD-FX-002 |
+| Năng lượng bloom, Orton HDR, 16-bit gradient | TC-UNIT-FX-007, TC-GOLD-FX-003 |
+| Halation có hỗ trợ hữu hạn | TC-UNIT-FX-008, TC-GOLD-FX-004 |
+
+Công thức rays và leak thuộc phạm vi hoãn. DEC-093 giữ vị trí hai bước giữa halation và vignette; chưa cấp phát field hoặc uniform cho chúng ở v1.

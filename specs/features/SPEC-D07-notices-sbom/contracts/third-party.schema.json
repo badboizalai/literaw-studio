@@ -12,7 +12,7 @@
       "additionalProperties": false,
       "required": ["allow"],
       "properties": {
-        "allow": { "type": "array", "items": { "type": "string" }, "description": "SPDX id bổ sung cho thành phần ngoài Cargo/npm (vd OFL-1.1, CC-BY-SA-3.0 cho dữ liệu tách rời, LGPL-2.1 khi linking=dynamic)" },
+        "allow": { "type": "array", "items": { "type": "string" }, "description": "SPDX id bổ sung cho thành phần ngoài Cargo/npm (vd OFL-1.1, CC-BY-SA-3.0 cho dữ liệu tách rời, LGPL-2.1-only khi linking=dynamic)" },
         "deny": { "type": "array", "items": { "type": "string" }, "default": ["GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later", "SSPL-1.0", "CC-BY-NC-4.0", "CC-BY-NC-SA-4.0"] }
       }
     },
@@ -28,7 +28,7 @@
           "kind": { "enum": ["native-dll", "data", "font", "redistributable", "lut-preset", "sample-asset"] },
           "purl": { "type": "string", "pattern": "^pkg:[a-z]+/" },
           "spdx": { "type": "string", "description": "Biểu thức SPDX, ví dụ 'LGPL-2.1-only OR CDDL-1.0'" },
-          "chosen": { "type": "string", "description": "Nhánh đã chọn khi spdx có OR (LibRaw: theo ADR-004/Legal)" },
+          "chosen": { "type": "string", "description": "Nhánh đã chọn khi spdx có OR. LibRaw v1 ghi LGPL-2.1-only trực tiếp trong spdx." },
           "copyright": { "type": "string" },
           "source_url": { "type": "string", "format": "uri" },
           "files": {
@@ -36,13 +36,15 @@
             "items": {
               "type": "object", "additionalProperties": false, "required": ["path"],
               "properties": {
-                "path": { "type": "string", "description": "glob tương đối gốc bundle, vd 'libraw.dll', 'lensfun/**'" },
-                "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "bắt buộc với tệp nhị phân (dll/exe/onnx)" }
-              }
+                "path": { "type": "string", "minLength": 1, "description": "Đường dẫn dùng /, tương đối gốc payload, không có '..'. Chỉ cho glob với nhóm tệp không phải binary." },
+                "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Hash ghim của tệp phân phối; binary bắt buộc có sha256 hoặc hash_source." },
+                "hash_source": { "const": "signed-stage", "description": "Dành cho binary do dự án build/ký. Kiểm hash từ bước stage đã ký trước đóng gói." }
+              },
+              "not": { "required": ["sha256", "hash_source"] }
             }
           },
           "linking": { "enum": ["dynamic", "static", "data-only", "not-linked"] },
-          "source_offer": { "type": "string", "description": "bắt buộc khi spdx chứa LGPL/GPL-exception: link tag nguồn hoặc cam kết cung cấp" },
+          "source_offer": { "type": "string", "minLength": 1, "description": "Đường dẫn trong payload tới thông báo cung cấp nguồn. LibRaw dùng licenses/LibRaw/SOURCE-OFFER.txt trỏ tới gói nguồn tương ứng cùng release." },
           "obligations": { "type": "array", "items": { "enum": ["include-license-text", "include-copyright", "attribution", "source-offer", "allow-replace-dll", "share-alike-separate-dir", "no-endorsement", "redistribution-terms"] } },
           "notes": { "type": "string" },
           "approved_by": { "type": "string", "minLength": 2 },
