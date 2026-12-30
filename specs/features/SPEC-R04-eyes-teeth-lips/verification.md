@@ -16,7 +16,7 @@ date:
 | AC-R04-05 | REQ-R04-05, REQ-R04-09 | TC-UNIT-EYE-004, TC-GOLD-EYE-001 | Một phần: TC-UNIT-EYE-004 đạt (T-R04-02: V > 0,5 trên mạch, < 0,2 trên nền). Khử đỏ đạt trên CPU tham chiếu với mạch tổng hợp (T-R04-03); TC-GOLD-EYE-001 chưa chạy | `crates/literaw-retouch/tests/feature_stats.rs`, `crates/literaw-retouch/tests/feature_eye.rs` |
 | AC-R04-06 | REQ-R04-06 | TC-UNIT-EYE-005, TC-GOLD-EYE-001 | Một phần: TC-UNIT-EYE-005 đạt trên CPU tham chiếu (T-R04-03: kẹp 5×5 overshoot ≤ 0,005, a, b và ngoài dải mắt bất biến; chưa nối N15/GPU/IPC). Mức tăng năng lượng tần cao 40–80 % CHƯA đạt: đo +10 % đến +420 % theo IOD và độ rộng mi (mục 6, [CHG-0094](../../changes/CHG-0094-r04-detail-energy/proposal.md) chờ duyệt); TC-GOLD-EYE-001 chưa chạy | `crates/literaw-retouch/tests/feature_eye.rs` |
 | AC-R04-07 | REQ-R04-07, REQ-R04-13 | TC-INT-FEAT-002 | Chưa chạy | |
-| AC-R04-08 | REQ-R04-08, REQ-R04-09 | TC-UNIT-TEETH-001, TC-GOLD-TEETH-001 | Chưa chạy | |
+| AC-R04-08 | REQ-R04-08, REQ-R04-09 | TC-UNIT-TEETH-001, TC-GOLD-TEETH-001 | Một phần: TC-UNIT-TEETH-001 đạt trên CPU tham chiếu (T-R04-04: lưới 11 bước × SYN-TEETH, opacity 0,5 và 1, trần §5, lợi ΔE00 ≤ 1,0, răng xanh giữ b, bỏ qua kèm lý do, đầu vào vượt trần, proptest 2048 ca; chưa nối N15/GPU/IPC); TC-GOLD-TEETH-001 chưa chạy | `crates/literaw-retouch/tests/feature_teeth.rs` |
 | AC-R04-09 | REQ-R04-10, REQ-R04-11 | TC-UNIT-LIP-001, TC-GOLD-LIP-001 | Chưa chạy | |
 | AC-R04-10 | REQ-R04-12 | TC-INT-FEAT-003 | Chưa chạy | |
 | AC-R04-11 | REQ-R04-14 | TC-INT-FEAT-004 | Chưa chạy | |

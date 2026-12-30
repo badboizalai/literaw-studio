@@ -66,10 +66,10 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-TEETH-001 (L*₉₅ ≤ 92, ΔL* ≤ +10, sàn b*, h_ab ∈ [60°;105°], lợi ΔE00 ≤ 1,0, răng xanh giữ b Oklab, diện tích < 5 % hoặc mask thiếu/tin cậy thấp → skip)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #649)
 
 ## T-R04-05 — Lớp `lip_color` CPU
 - **Refs:** REQ-R04-10, REQ-R04-11, feature-color-math.md §3.6
