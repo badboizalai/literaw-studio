@@ -141,6 +141,7 @@ describe("registerDevelopPanels", () => {
       "edit.profile",
       "edit.basic",
       "edit.color",
+      "edit.crop",
     ]);
     expect(registry.visible("edit", "advanced", "right").map((d) => [d.id, d.paramPaths])).toEqual([
       ["edit.profile", ["/profile", "/look"]],
@@ -151,6 +152,7 @@ describe("registerDevelopPanels", () => {
       ["edit.grading", ["/grading"]],
       ["edit.detail", ["/sharpen", "/denoise", "/demosaic"]],
       ["edit.optics", ["/lens"]],
+      ["edit.crop", ["/geometry"]],
     ]);
   });
 });
