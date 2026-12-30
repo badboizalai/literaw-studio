@@ -140,8 +140,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-MASK-006 (50 lần kéo exposure → span raster = 0; thêm dab → vùng bẩn ≤ bbox + halo)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [ ] RTM + verification
+- **Trạng thái:** Done (PR #590)
 
 ## T-M01-12 — UI bảng Mask + công cụ canvas (handle, cọ, con trỏ) + spike áp lực bút S-M01-1
 - **Refs:** REQ-M01-21, REQ-M01-23, AC-M01-16, AC-M01-17, IMP-MSK-007
