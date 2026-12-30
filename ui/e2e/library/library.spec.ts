@@ -17,7 +17,7 @@ test("TC-E2E-013 opens, selects and rates with the keyboard only", async ({ page
     cmd: "lib_set_rating",
     args: { imageIds: ["f0i0", "f0i1"], rating: 5 },
   });
-  await page.keyboard.press("Enter");
+  await page.keyboard.press("e");
   await expect(page.locator("[data-loupe]")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("grid")).toBeFocused();
@@ -35,6 +35,6 @@ test("TC-E2E-018 lists and opens a folder with a Vietnamese path", async ({ page
   }
   await tabTo(page, '[role="grid"]');
   await page.keyboard.press("End");
-  await page.keyboard.press("Enter");
+  await page.keyboard.press("e");
   await expect(page.locator("[data-loupe] img[data-preview]")).toHaveAttribute("alt", names[2]);
 });

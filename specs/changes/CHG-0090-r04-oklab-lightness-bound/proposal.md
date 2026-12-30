@@ -1,11 +1,11 @@
 ---
-id: CHG-0089
+id: CHG-0090
 title: Phạm vi xấp xỉ độ sáng Oklab trong SPEC-R04
 spec: SPEC-R04
-status: Draft
+status: Approved
 owner: Imaging Lead
 ---
-# CHG-0089 — Phạm vi xấp xỉ độ sáng Oklab
+# CHG-0090 — Phạm vi xấp xỉ độ sáng Oklab
 
 ## Vấn đề
 
@@ -54,8 +54,16 @@ fn oklab_lightness_approximates_lab_d50() {
 }
 ```
 
-## Đề xuất chờ duyệt
+## Đề xuất
 
 - Dùng `116·L − 16` để giải thích các hằng ứng viên cho màu trung tính ở nhánh căn bậc ba của CIELAB (`Y/Y_n > 216/24389`). Bỏ cam kết sai số theo C*ab trong §1. Giữ phép đo MT-1 và toàn bộ giới hạn Lab D50 của §5.
 - Sửa phần kiểm độ sáng của TC-UNIT-FEAT-004 để xác nhận quan hệ trên mẫu trung tính trong miền này và kiểm hai mẫu sắc độ bằng phép đo Lab D50. Giữ các phép thử thống kê tất định và ROI thiếu/rỗng trong cùng TC.
 - Tiếp tục T-R04-02 sau khi duyệt điều kiện kiểm. Phần prepare, Frangi và spike Tier C/ISO 6400 còn chờ.
+
+## Quyết định
+
+Tech Lead duyệt đề xuất ngày 2026-12-30:
+
+- `L* ≈ 116·L − 16` chỉ là cách giải thích các hằng ứng viên cho màu trung tính. Bỏ cam kết sai số theo C*ab ở §1 và trong TC-UNIT-FEAT-004.
+- Mọi trần độ sáng trong §5 và các AC giữ nguyên trị số, tiếp tục kiểm bằng Lab D50 theo MT-1. Không test nào được lấy công thức xấp xỉ làm bằng chứng đạt trần.
+- TC-UNIT-FEAT-004 kiểm quan hệ trên mẫu trung tính với `Y/Y_n > 216/24389`, kiểm hai mẫu sắc độ ở bảng trên bằng số đo Lab D50, và giữ các phép thử thống kê tất định và ROI thiếu hoặc rỗng.

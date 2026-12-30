@@ -26,8 +26,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-HEAL-003 (vành [2r, 6r], tránh protect và đích khác, SSD ≤ 1,2× brute-force, tie-break khi cùng chi phí và hết nguồn).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #638)
 
 ## T-M06-03 — Clone + Poisson multigrid CPU f64
 - **Refs:** REQ-M06-04, REQ-M06-05, AC-M06-05
@@ -37,8 +37,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-HEAL-004 (clone ≤ 1e-6), TC-UNIT-HEAL-005 (nguồn tối đi một hằng số, hồi phục ≤ 1e-3, gồm vùng tối và hội tụ).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #636)
 
 ## T-M06-04 — WGSL clone + smoother Poisson đỏ-đen, parity GPU/CPU
 - **Refs:** REQ-M06-05, REQ-M06-14, REQ-M06-15, AC-M06-05, AC-M06-11
@@ -59,8 +59,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-HEAL-006 (1 vs 8 luồng bit-identical), TC-GOLD-HEAL-001 (PSNR ≥ 24 dB, tỷ lệ patch dùng hơn 20 lần ≤ 5 %).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #651)
 
 ## T-M06-06 — Khớp nhiễu sau remove
 - **Refs:** REQ-M06-08, AC-M06-07
@@ -70,8 +70,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-HEAL-003 (σ vùng lấp trong ±20 % σ vành trên nền nhiễu tổng hợp và seed tất định).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #653)
 
 ## T-M06-07 — Node N04R + HealPatchCache + chuỗi khóa ROI + ghép tile
 - **Refs:** REQ-M06-02, REQ-M06-12, REQ-M06-13, AC-M06-02, AC-M06-03, AC-M06-10
@@ -148,7 +148,7 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Test trước:** i18n-check và kiểm tra anchor guide cho các key dùng ở TC-E2E-HEAL-001.
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #641)
 
 ## T-M06-14 — Bộ đánh giá: lỗ tổng hợp + golden + protocol người
 - **Refs:** REQ-M06-03, REQ-M06-05, REQ-M06-06, REQ-M06-08, REQ-M06-13, REQ-M06-14, REQ-M06-22, AC-M06-06, AC-M06-07, AC-M06-10, AC-M06-16

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-geom-set-uncropped"
+description = "Enables the geom_set_uncropped command without any pre-configured scope."
+commands.allow = ["geom_set_uncropped"]
+
+[[permission]]
+identifier = "deny-geom-set-uncropped"
+description = "Denies the geom_set_uncropped command without any pre-configured scope."
+commands.deny = ["geom_set_uncropped"]

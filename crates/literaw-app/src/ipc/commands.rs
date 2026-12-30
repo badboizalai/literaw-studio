@@ -12,12 +12,14 @@ use crate::export::pipeline::destination_dir;
 use crate::export::presets::{self, PresetEntry};
 use crate::library::Library;
 use crate::net::models::free_space;
+use crate::session::commands::ParamsJson;
 use literaw_core::library::luts::LutLibrary;
 use literaw_core::memory::{AtomicLedger, Category, LedgerSnapshot, MemoryLedger};
 use literaw_io::export::ExportSettings;
 use literaw_io::lut::{LutInputSpace, LutRecord};
 use serde::Serialize;
 use specta::Type;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -106,13 +108,13 @@ pub async fn job_cancel(
     ipc_guard_with_request("job_cancel", &job_id, || async { registry.cancel(&job_id) }).await
 }
 
-/// Starts an export job for `image_ids` or `session_ids` with snapshotted parameters (REQ-P12-02).
+/// Starts an export job, using the supplied params snapshot when present (REQ-P12-02, -29).
 ///
 /// # Errors
-/// `E_INVALID_ARG{path, reason}` for bad settings or selection; `E_NOT_FOUND` for unknown ids;
+/// `E_INVALID_ARG{path}` for bad settings, selection or snapshot; `E_NOT_FOUND` for unknown ids;
 /// `E_INVALID_STATE` until T-P11-19 mounts the Develop renderer.
 #[tauri::command]
-#[allow(clippy::needless_pass_by_value)] // Tauri passes State/args by value.
+#[allow(clippy::needless_pass_by_value, clippy::too_many_arguments)] // Tauri passes State/args by value.
 pub async fn exp_start(
     sessions: tauri::State<'_, SessionRegistry>,
     library: tauri::State<'_, Library>,
@@ -121,6 +123,7 @@ pub async fn exp_start(
     image_ids: Option<Vec<String>>,
     session_ids: Option<Vec<String>>,
     settings: ExportSettings,
+    params_snapshot: Option<BTreeMap<String, ParamsJson>>,
 ) -> Result<ExportStarted, IpcError> {
     let sessions = sessions.inner().clone();
     let library = library.inner().clone();
@@ -135,6 +138,7 @@ pub async fn exp_start(
                 image_ids.as_deref(),
                 session_ids.as_deref(),
                 settings,
+                params_snapshot.as_ref(),
             )
         })
         .await

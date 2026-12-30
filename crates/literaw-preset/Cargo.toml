@@ -33,7 +33,7 @@ harness = false
 
 [dev-dependencies]
 criterion = "0.8"
-jsonschema = "0.66.1"
+jsonschema = "0.67.0"
 proptest = "1"
 tempfile = "3"
 

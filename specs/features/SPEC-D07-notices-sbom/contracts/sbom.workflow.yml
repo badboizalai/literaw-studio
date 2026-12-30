@@ -1,35 +1,36 @@
-# DRAFT — SPEC-D07 contract: các job thêm vào workflow chuẩn (DEC-006). Pin action theo SHA khi hiện thực.
-# ── pr.yml ──
+# SPEC-D07 — phần tích hợp vào workflow hiện có, không phải workflow độc lập.
+# pr.yml: thêm output notices của jobs.changes, gộp kiểm kết quả vào pr-ok.
+# Filter gồm Cargo.lock, Cargo.toml, crates/**/Cargo.toml, deny.toml, pnpm-lock.yaml,
+# pnpm-workspace.yaml, **/package.json, ui/**, third_party/**, models/**,
+# tools/notices/** và THIRD_PARTY_NOTICES.md. Lấy node/pnpm/toolchain theo job web/F00.
 notices:
-  if: contains(github.event.pull_request.changed_files_paths, 'Cargo.lock') || true   # hiện thực: paths-filter cho Cargo.lock, pnpm-lock.yaml, third_party/**, models/models.lock.json
+  needs: changes
+  if: needs.changes.outputs.notices == 'true'
   runs-on: ubuntu-latest
   steps:
-    - uses: actions/checkout@v4
-    - uses: dtolnay/rust-toolchain@stable
-    - run: cargo install --locked cargo-cyclonedx cargo-about      # phiên bản ghim
+    - uses: actions/checkout@v7
+      with: { submodules: recursive }
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with: { node-version-file: .nvmrc, cache: pnpm }
     - run: pnpm install --frozen-lockfile
+    # Cài cargo-about đã ghim; cấu hình graph Cargo Windows release cho notices.
+    - run: pnpm -C ui build  # xuất danh sách module thực tế dùng cho npm gate
     - run: cargo run -p notices --locked -- check
-    - run: SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) cargo run -p notices --locked -- generate --repo-md THIRD_PARTY_NOTICES.md
-    - run: git diff --exit-code THIRD_PARTY_NOTICES.md            # REQ-D07-08
-# ── release.yml (job build, giữa các bước hiện có) ──
-#   ... build Rust/UI ...
-#   - name: Notices vào bundle (trước tauri build)
-#     run: cargo run -p notices --locked -- generate --out src-tauri/licenses
-#   - name: Build + NSIS
-#   - name: Ký Authenticode (SPEC-D02)
-#   - name: Coverage + SBOM (sau Authenticode, trước minisign .sig)
-#     run: |
-#       cargo run -p notices --locked -- coverage --bundle src-tauri/target/release/bundle/nsis
-#       cargo run -p notices --locked -- sbom --bundle src-tauri/target/release/bundle/nsis --out dist/
-#       cargo run -p notices --locked -- validate dist/*.cdx.json
-#   - name: Re-sign updater .sig (SPEC-D03)
-#   publish: files += dist/*.cdx.json, dist/*.cdx.json.sha256          # lỗi ở bước trên => không tới publish
-# ── nightly.yml ──
-sbom-osv:
-  runs-on: ubuntu-latest
-  steps:
-    - uses: actions/checkout@v4
-    - run: cargo run -p notices --locked -- sbom --source-only --out sbom/
-    - run: osv-scanner scan --sbom sbom/*.cdx.json --format json > osv-report.json || true   # REQ-D07-13: không chặn
-    - uses: actions/upload-artifact@v4
-      with: { name: osv-report, path: osv-report.json }
+    - run: cargo run -p notices --locked -- generate --repo-md THIRD_PARTY_NOTICES.md
+    - run: git diff --exit-code HEAD -- THIRD_PARTY_NOTICES.md
+
+# release.yml: áp dụng cho release installer theo tag, phối hợp D01/D02/D03.
+# Giữ job models (workflow_dispatch) riêng.
+#
+# 1. Sau build UI lấy danh sách module, trước build đóng gói Tauri: check và generate với SOURCE_DATE_EPOCH
+#    từ git log -1 --format=%ct của commit tag và version từ tag.
+#    Đầu ra: crates/literaw-app/resources/licenses/ và ui/public/licenses/.
+#    Đối chiếu danh sách module ở lượt đóng gói; chép notices.json/texts vào public assets.
+# 2. Stage/ký DLL do dự án build, ghi manifest hash stage đã ký; đóng gói NSIS
+#    và portable theo D01/D02. Tạo gói nguồn tương ứng LibRaw.
+# 3. Job sbom nhận dist cuối, manifest/hash stage và lock dùng để phát hành.
+#    Chạy coverage cho từng payload cài NSIS trong thư mục sạch và portable giải nén.
+#    Sinh một SBOM từ các byte đã kiểm, gồm hash NSIS/portable cuối; validate bằng schema ghim.
+# 4. Tạo .sha256 và thêm SBOM + gói nguồn vào SHA256SUMS.txt.
+#    Publish GitHub/R2 chỉ sau khi sbom, kiểm ký D02/D03 và gate Legal đều đạt.

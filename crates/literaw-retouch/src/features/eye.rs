@@ -15,6 +15,8 @@ use super::{
     CapHit, EyeEnhanceParams, FeatureError, FeatureMasks, FeatureStats, caps,
     gamut::{fit_iris_lightness_gamut, gamut_map_chroma_work},
     soft_clip,
+    stats::{FeatureRoi, PreparedFeatures},
+    vessel::{vesselness_from_bits, vesselness_to_bits},
 };
 use crate::skin::gauss::{fine_gaussian, normalized_gaussian};
 
@@ -87,65 +89,6 @@ impl<'a> EyeInput<'a> {
 pub struct EyeApplyReport {
     /// Per-[`CapHit`] pixel counts (non-zero entries only).
     pub cap_hits: Vec<(CapHit, u32)>,
-}
-
-/// Decodes IEEE 754 binary16 bits (`FeatureStats::vesselness`) to `f32`.
-#[must_use]
-pub fn f16_to_f32(bits: u16) -> f32 {
-    let sign = u32::from(bits & 0x8000) << 16;
-    let exp = u32::from((bits >> 10) & 0x1f);
-    let mant = u32::from(bits & 0x03ff);
-    let f32_bits = if exp == 0 {
-        if mant == 0 {
-            sign
-        } else {
-            // Subnormal f16 → normalized f32.
-            let mut m = mant;
-            let mut e = 127_u32 - 14;
-            while (m & 0x0400) == 0 {
-                m <<= 1;
-                e -= 1;
-            }
-            m &= 0x03ff;
-            sign | (e << 23) | (m << 13)
-        }
-    } else if exp == 0x1f {
-        sign | 0x7f80_0000 | (mant << 13)
-    } else {
-        sign | ((exp + (127 - 15)) << 23) | (mant << 13)
-    };
-    f32::from_bits(f32_bits)
-}
-
-/// Encodes `f32` to IEEE 754 binary16 bits (round half up) for `FeatureStats::vesselness`.
-#[must_use]
-pub fn f32_to_f16(value: f32) -> u16 {
-    let bits = value.to_bits();
-    let sign = ((bits >> 16) & 0x8000) as u16;
-    let exp = ((bits >> 23) & 0xff).cast_signed();
-    let mant = bits & 0x007f_ffff;
-    if exp == 0xff {
-        return sign | 0x7c00 | if mant != 0 { 0x0200 } else { 0 };
-    }
-    let exp16 = exp - 127 + 15;
-    if exp16 >= 0x1f {
-        return sign | 0x7c00;
-    }
-    if exp16 <= 0 {
-        if exp16 < -10 {
-            return sign;
-        }
-        let shift = (14 - exp16) as u32;
-        let m = mant | 0x0080_0000;
-        let round = (m >> (shift - 1)) & 1;
-        return sign | ((m >> shift) as u16).saturating_add(round as u16);
-    }
-    let half_mant = (mant + 0x0000_1000) >> 13;
-    if half_mant == 0x0400 {
-        sign | (((exp16 as u16) + 1) << 10)
-    } else {
-        sign | ((exp16 as u16) << 10) | (half_mant as u16)
-    }
 }
 
 /// Reusable CPU reference evaluator for `eye_enhance` (holds P04 `OklabWork` and `Mt0`).
@@ -345,7 +288,7 @@ impl EyeEnhancer {
                     continue;
                 }
                 let v_val = if has_v_plane {
-                    let decoded = f16_to_f32(stats.vesselness[idx]);
+                    let decoded = vesselness_from_bits(stats.vesselness[idx]);
                     if decoded.is_finite() {
                         decoded.clamp(0.0, 1.0)
                     } else {
@@ -676,6 +619,39 @@ impl EyeEnhancer {
         Ok(EyeApplyReport { cap_hits })
     }
 
+    /// [`Self::apply`] on the output of [`super::stats::prepare`]. `oklab_pixels` and
+    /// `input` are the source crop given to `prepare`: the reduced-ROI vesselness plane
+    /// is resampled onto it and catchlights use the eye-union p97.
+    ///
+    /// # Errors
+    /// Returns [`FeatureError`] if the crop does not contain the prepared eye ROI or on
+    /// mismatched plane dimensions.
+    pub fn apply_prepared(
+        &self,
+        prepared: &PreparedFeatures,
+        oklab_pixels: &mut [[f32; 3]],
+        input: &EyeInput<'_>,
+        params: &EyeEnhanceParams,
+        opacity: f32,
+    ) -> Result<EyeApplyReport, FeatureError> {
+        let mut stats = prepared.stats.clone();
+        if let Some(p97) = prepared.eye_p97_l {
+            for region in [&mut stats.sclera, &mut stats.iris].into_iter().flatten() {
+                region.p97_l = p97;
+            }
+        }
+        if let Some(roi) = prepared.eye_roi {
+            let crop = [input.width, input.height];
+            if (0..2).any(|i| roi.origin[i] + roi.source_size[i] > crop[i]) {
+                return Err(FeatureError::Gpu(
+                    "eye ROI lies outside the source crop".into(),
+                ));
+            }
+            stats.vesselness = resample_vesselness(&stats.vesselness, roi, crop);
+        }
+        self.apply(&stats, oklab_pixels, input, params, opacity)
+    }
+
     fn lab_mt1(&self, ok: [f32; 3]) -> [f64; 3] {
         let rgb = self.oklab.to_work(ok.map(f64::from)).map(|c| c as f32);
         self.measure.mt1(rgb)
@@ -827,6 +803,35 @@ impl EyeEnhancer {
         }
         CapChecks(bits)
     }
+}
+
+/// Bilinear upsample of the f16 ROI plane onto the source crop (zero outside the ROI).
+/// An absent plane stays empty, which [`EyeEnhancer::apply`] reads as `V = 1`.
+fn resample_vesselness(plane: &[u16], roi: FeatureRoi, crop: [u32; 2]) -> Vec<u16> {
+    let [rw, rh] = roi.size.map(|v| v as usize);
+    if plane.is_empty() || plane.len() != rw * rh {
+        return Vec::new();
+    }
+    let width = crop[0] as usize;
+    let mut out = vec![0_u16; width * crop[1] as usize];
+    // ROI samples (lower index, upper index, fraction) around one source pixel.
+    let sample = |p: u32, axis: usize, n: usize| {
+        let step = roi.source_size[axis] as f32 / roi.size[axis] as f32;
+        let u = (((p - roi.origin[axis]) as f32 + 0.5) / step - 0.5).clamp(0.0, (n - 1) as f32);
+        let lo = u as usize;
+        (lo, (lo + 1).min(n - 1), u - lo as f32)
+    };
+    for y in roi.origin[1]..roi.origin[1] + roi.source_size[1] {
+        let (y0, y1, fy) = sample(y, 1, rh);
+        for x in roi.origin[0]..roi.origin[0] + roi.source_size[0] {
+            let (x0, x1, fx) = sample(x, 0, rw);
+            let v = |ix: usize, iy: usize| vesselness_from_bits(plane[iy * rw + ix]);
+            let top = v(x0, y0) + fx * (v(x1, y0) - v(x0, y0));
+            let bottom = v(x0, y1) + fx * (v(x1, y1) - v(x0, y1));
+            out[y as usize * width + x as usize] = vesselness_to_bits(top + fy * (bottom - top));
+        }
+    }
+    out
 }
 
 /// Convenience one-shot wrapper around [`EyeEnhancer::apply`].

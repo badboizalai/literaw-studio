@@ -4,39 +4,64 @@
 use std::cell::Cell;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, channel};
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use literaw_core::compare::{BeforeJob, SourceFrame};
 use literaw_core::geom::GeomMap;
-use literaw_core::graph::{ExecError, Quality, RenderRequest, RequestKind, Roi};
+use literaw_core::graph::{
+    AdapterClass, CacheEntry, CacheError, CacheKey, CachePayload, CacheStats, DevelopConfig,
+    DevelopExecutor, ExecError, NodeCache, NodeId, PreviewRequest, Quality, RenderCtx,
+    RenderRequest, RequestKind, Roi, SourceColor,
+};
+use literaw_core::nodes::color_base::ColorBaseSource;
+use literaw_core::nodes::demosaic::CfaKind;
+use literaw_core::nodes::demosaic::normalize::RawMosaic;
+use literaw_core::nodes::demosaic::pad::Cfa;
+use literaw_core::nodes::exposure::ExposureResolved;
 use literaw_core::optics::ExifLensQuery;
 use literaw_core::optics::resolve::ImageLens;
-use literaw_core::params::{ChangeSource, DevelopParams, ParamChange, ParamStore, SourceKind};
+use literaw_core::params::{
+    ChangeSource, Crop, DevelopParams, Exposure, ParamChange, ParamStore, SourceKind,
+};
 use literaw_core::pyramid::PreviewPyramid;
+use literaw_core::pyramid::build::build_from_mosaic;
+use literaw_core::raw::{RawSource, fast_hash_file};
 use literaw_io::sidecar::{
     HISTORY_PERSIST_DEFAULT, HISTORY_PERSIST_MAX, History, LoadWarning, MAX_SIDECAR_BYTES, Meta,
     ParamChangeLite, SIDECAR_SCHEMA_VERSION, SidecarDoc, SidecarError, SidecarWriter, SourceInfo,
     WritePolicy, load_recovering, sidecar_path,
 };
+use literaw_raw::{DecodeOptions, ImageMeta, LibRawDecoder, RawDecoder, RawError};
+use serde::Serialize;
 use serde_json::{Map, Value, json};
+use specta::Type;
+use tauri::ipc::Channel;
 use tokio_util::sync::CancellationToken;
 
-use super::close::FLUSH_TIMEOUT;
-use super::edit_session::{EditSession, Pixels, RenderOutcome, render_step};
+use super::close::{FLUSH_TIMEOUT, close_session};
+use super::commands::ParamsJson;
+use super::edit_session::{EditSession, Pixels, RenderOutcome, WHOLE, render_step};
 use super::events::{DevSidecarState, SidecarReason, SidecarSaveState, watch_sidecar};
-use super::frames::FrameVariant;
+use super::frames::{DevEvent, FrameQueue, FrameVariant, OwnedFrame, Previews, level_that_fits};
 use super::history_commands::DevHistoryChanged;
 use super::lens_db::LensDbHandle;
 use super::thumbnail::PriorityGate;
+use crate::commands::batch::color_source;
+use crate::develop::auto_commands::AutoToneFrame;
+use crate::develop::color_sample_commands::SampleFrame;
+use crate::develop::wb_commands::WbFrame;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
     DevOpenFailed, DevParamsChanged, DevRenderState, RenderPhase, RenderQuality,
 };
+use crate::ipc::frames::Bin;
 use crate::ipc::version::SessionRegistry;
+use crate::library::Library;
+use crate::library::prefetch::ImageMetaView;
 
 /// Highest DRT/tone constant set this build renders (REQ-P13-43).
 pub(crate) const PROCESS_VERSION: u32 = 1;
@@ -183,10 +208,8 @@ pub struct Decoded {
     pub exif: ExifLensQuery,
 }
 
-/// The part of an open that runs on the session's render thread.
-///
-/// shortcut: `decode` and `render` come from the caller; pass `LibRawDecoder` + `build_from_mosaic`
-/// and the node graph + `PreviewSink` (T-P11-15) once those exist.
+/// The part of an open that runs on the session's render thread. [`open_library_image`] passes the
+/// real decoder and executor.
 pub struct ImageLoad<D, R, E, F> {
     pub lens_db: LensDbHandle,
     /// RAW → pyramid. Must stop when the token fires (the image was closed).
@@ -230,15 +253,10 @@ where
     let id = request.session_id.clone();
     let exif = request.source.orientation.unwrap_or(1);
     let embedded_jpeg_url = format!("literaw://preview/{}/{EMBEDDED_EDGE}", request.image_id);
-    let closed = CancellationToken::new();
-    // The session owns `on_params`, so dropping the session drops the guard and fires `closed`.
-    let guard = closed.clone().drop_guard();
-    let on_params = move |event| {
-        let _owned = &guard;
-        on_params(event);
-    };
     let opened = open_session(sessions, writer, request, on_params, on_state, on_history)?;
-    let session = Arc::downgrade(&sessions.get(&id)?);
+    let session = sessions.get(&id)?;
+    let closed = session.closed.clone();
+    let session = Arc::downgrade(&session);
     let thread_id = id.clone();
     let gate = Arc::clone(sessions.gate());
     thread::Builder::new()
@@ -318,6 +336,7 @@ fn load_and_render<D, R, E, F>(
         exif,
         focal_35mm: shot.focal35_mm,
     };
+    let mut whole = false;
     if let Some(session) = session.upgrade() {
         let _ = session.lens.set((lens_db.clone(), shot.clone()));
         let _ = session.pixels.set(Pixels {
@@ -325,6 +344,11 @@ fn load_and_render<D, R, E, F>(
             closed: closed.clone(),
         });
         session.set_source_frame(source);
+        whole = session.view().0 == WHOLE;
+        if whole {
+            // Fits the remembered level to the image; it does not change, so nothing renders yet.
+            session.set_level(session.view().1, Quality::Settled);
+        }
     }
     let lens = timed(id, "lens_match", || ImageLens::new(lens_db.get(), shot));
     let geom_map = |params: &DevelopParams, level: u8| {
@@ -349,9 +373,12 @@ fn load_and_render<D, R, E, F>(
             |job| {
                 rendered = true;
                 // A patch overtook this job: its own job is already waiting.
-                let Some(params) = session.params_of(job) else {
+                let Some(mut params) = session.params_of(job) else {
                     return Err(ExecError::Cancelled);
                 };
+                if session.uncropped() {
+                    params.geometry.crop = Crop::default();
+                }
                 let frame = FrameJob {
                     generation: generation.get(),
                     variant: FrameVariant::After,
@@ -379,18 +406,29 @@ fn load_and_render<D, R, E, F>(
         let idle = !rendered && session.scheduler().settle_deadline().is_none();
         render_before(session, &pyramid, &geom_map, idle, &mut render);
     };
+    let last = level_that_fits(&pyramid, 2);
     for (level, quality, name) in [
         (3, Quality::Interactive, "first_frame"),
-        (2, Quality::Settled, "final_frame"),
+        (last, Quality::Settled, "final_frame"),
     ] {
-        let Some(session) = session.upgrade() else {
+        let Some(session) = session.upgrade().filter(|_| !closed.is_cancelled()) else {
             return;
         };
         let (w, h) = pyramid.dims(level);
         submit_latest(&session, Roi { x: 0, y: 0, w, h }, level, quality);
         timed(id, name, || step(&session));
     }
+    // `dev_set_viewport` came before the final frame.
+    if let Some(session) = session.upgrade() {
+        let (roi, level) = session.view();
+        if whole && level != last {
+            submit_latest(&session, roi, level, Quality::Settled);
+        }
+    }
     while let Some(session) = session.upgrade() {
+        if closed.is_cancelled() {
+            return;
+        }
         step(&session);
     }
 }
@@ -595,5 +633,482 @@ fn apply_readable<'a>(store: &mut ParamStore, keys: &mut Vec<&'a str>, v: &'a Va
         keys.push(key);
         apply_readable(store, keys, v);
         keys.pop();
+    }
+}
+/// What the UI shows before the first frame.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PreviewInit {
+    /// `literaw://preview/{imageId}/{edge}`.
+    pub embedded_jpeg_url: String,
+}
+
+/// Response of `dev_open_image`. `params` holds the masks and retouch layers too, as in
+/// `dev_get_params`.
+#[derive(Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenImageResp {
+    pub session_id: String,
+    pub params: ParamsJson,
+    pub params_version: u32,
+    pub source_kind: SourceKind,
+    /// The sidecar is from a newer app; edits are refused.
+    pub readonly: bool,
+    pub history: DevHistoryChanged,
+    pub meta: ImageMetaView,
+    pub preview_init: PreviewInit,
+}
+
+/// Opens `image_id` of the library with the real decoder and the shared Develop executor; frames
+/// go to `channel`. A session that is still open on the same image is closed first, because two
+/// sessions would overwrite each other's sidecar. Blocks on disk reads, not on the decode.
+///
+/// # Errors
+/// `E_NOT_FOUND` for an unknown id or a missing file; as [`open_image`]. A file that cannot be
+/// decoded opens, and `dev://open-failed` follows.
+pub fn open_library_image(
+    sessions: &SessionRegistry,
+    library: &Library,
+    writer: &Arc<SidecarWriter>,
+    lens_db: LensDbHandle,
+    previews: &Previews,
+    image_id: String,
+    channel: Channel<Bin>,
+) -> Result<OpenImageResp, IpcError> {
+    static NEXT: AtomicU32 = AtomicU32::new(1);
+
+    let image = library.batch_image(&image_id)?;
+    let meta = library.image_metadata(&image_id, false)?;
+    let missing = |_| IpcError::new(ErrorCode::NotFound).with_param("what", "image");
+    let size = std::fs::metadata(&image.path).map_err(missing)?.len();
+    let fast_hash = fast_hash_file(&image.path).map_err(missing)?.0;
+    let stamp: String = library
+        .index()
+        .read(|c| c.query_row("SELECT strftime('%Y%m%dT%H%M%S', 'now')", [], |r| r.get(0)))
+        .map_err(|_| IpcError::new(ErrorCode::Unknown))?;
+    for open in sessions.briefs() {
+        // A failed flush shows up again in `open_session`.
+        if open.image_id == image_id
+            && let Err(e) = close_session(sessions, writer, &open.session_id)
+        {
+            tracing::warn!(
+                code = e.code.as_str(),
+                "earlier session closed with an error"
+            );
+        }
+    }
+
+    let id = format!("s{}", NEXT.fetch_add(1, Ordering::Relaxed));
+    let ctx = RenderCtx {
+        source_fast_hash: fast_hash.clone(),
+        decoder_version: LibRawDecoder.version(),
+        working_space: "rec2020_linear",
+        display_profile: None,
+        adapter: AdapterClass::Cpu,
+    };
+    let renderer = Renderer {
+        held: Held {
+            id: id.clone(),
+            previews: previews.clone(),
+        },
+        sessions: sessions.clone(),
+        queue: previews.connect(&id, channel),
+        ctx,
+        chain: Arc::default(),
+    };
+    let chain = Arc::clone(&renderer.chain);
+    let path = image.path.clone();
+    let cache = Arc::clone(&previews.cache);
+    let [on_params, on_state, on_history, on_render_state, on_failed] =
+        std::array::from_fn(|_| Arc::clone(&previews.emit));
+    let opened = open_image(
+        sessions,
+        writer,
+        OpenRequest {
+            session_id: id.clone(),
+            image_id,
+            image: &image.path,
+            source: SourceInfo {
+                filename: image.filename,
+                size,
+                fast_hash,
+                kind: if image.raw {
+                    SourceKind::Raw
+                } else {
+                    SourceKind::Rgb
+                },
+                camera: None,
+                orientation: meta.orientation,
+                extra: Map::new(),
+            },
+            view: (WHOLE, 2),
+            stamp: &stamp,
+        },
+        move |e| on_params(DevEvent::Params(e)),
+        move |e| on_state(DevEvent::Sidecar(e)),
+        move |e| on_history(DevEvent::History(e)),
+        ImageLoad {
+            lens_db,
+            decode: move |cancel: &CancellationToken| decode_raw(&path, cache, &chain, cancel),
+            render: move |pyramid: &PreviewPyramid, job: &FrameJob<'_>| {
+                renderer.render(pyramid, job)
+            },
+            on_render_state: move |e| on_render_state(DevEvent::Render(e)),
+            on_failed: move |e| on_failed(DevEvent::Failed(e)),
+        },
+    )?;
+    let session = sessions.get(&id)?;
+    let params = session.params();
+    let history = session.with_history(|h| DevHistoryChanged::new(id.clone(), h));
+    Ok(OpenImageResp {
+        session_id: id,
+        params: params.params,
+        params_version: params.params_version,
+        source_kind: params.source_kind,
+        readonly: opened.opened.readonly,
+        history,
+        meta,
+        preview_init: PreviewInit {
+            embedded_jpeg_url: opened.embedded_jpeg_url,
+        },
+    })
+}
+
+/// LibRaw decode → pyramid, and the executor for the colour data of the file into `chain`.
+///
+/// shortcut: RAW only, a JPEG or TIFF ends in `dev://open-failed`; add a linear RGB source
+/// (`SourceColor::WorkingRgb`) when Develop must open those.
+fn decode_raw(
+    path: &Path,
+    cache: Arc<dyn NodeCache>,
+    chain: &OnceLock<Chain>,
+    cancel: &CancellationToken,
+) -> Result<Decoded, IpcError> {
+    let options = DecodeOptions::default();
+    let raw = RawSource::open(path, &options.limits, cancel)
+        .and_then(|source| LibRawDecoder.decode(&source, &options, cancel))
+        .map_err(raw_error)?;
+    if raw.partial {
+        tracing::warn!("RAW has data errors, the image may be incomplete");
+    }
+    let color = Arc::new(color_source(&raw)?);
+    let (cfa, kind) = match raw.cfa {
+        literaw_raw::Cfa::Bayer(p) => (Cfa::Bayer(p), Some(CfaKind::Bayer)),
+        literaw_raw::Cfa::XTrans(p) => (Cfa::XTrans(p), Some(CfaKind::XTrans)),
+        literaw_raw::Cfa::None => (Cfa::None, None),
+    };
+    let pyramid = build_from_mosaic(&RawMosaic {
+        mosaic: &raw.mosaic,
+        width: raw.width,
+        height: raw.height,
+        cfa: &cfa,
+        black_per_cfa: &raw.color.black_per_cfa,
+        white: raw.color.white,
+        wb_ref: raw.color.wb_as_shot,
+    })
+    .map_err(|e| {
+        tracing::warn!(error = %e, "no preview pyramid");
+        IpcError::new(ErrorCode::DecodeCorrupt)
+    })?;
+    let (w, h) = pyramid.dims(0);
+    let tap = Arc::new(NodeTap {
+        cache,
+        seen: Mutex::default(),
+    });
+    let config = DevelopConfig {
+        color: SourceColor::Raw(Arc::clone(&color)),
+        long_edge_l0: w.max(h),
+        // Without these N04N and LUTs are skipped with one warning (verification.md §6.1).
+        noise_model: None,
+        cfa: kind,
+        lut_loader: None,
+    };
+    let executor = DevelopExecutor::new(config, Arc::clone(&tap) as _).map_err(|e| {
+        tracing::error!(error = %e, "develop chain not built");
+        IpcError::new(ErrorCode::Unknown)
+    })?;
+    let _ = chain.set(Chain {
+        executor,
+        tap,
+        color,
+    });
+    Ok(Decoded {
+        pyramid,
+        exif: lens_query(raw.meta),
+    })
+}
+
+/// The table of `IpcError: From<literaw_core::raw::RawError>`, for the errors LibRaw calls return.
+fn raw_error(e: RawError) -> IpcError {
+    match e {
+        RawError::NotFound => IpcError::new(ErrorCode::NotFound),
+        RawError::Permission => IpcError::new(ErrorCode::Permission),
+        RawError::Io { .. } => IpcError::new(ErrorCode::DecodeCorrupt).with_param("io", "true"),
+        RawError::NotRaw { detected } => IpcError::new(ErrorCode::DecodeUnsupportedCamera)
+            .with_param("detected", format!("{detected:?}").as_str()),
+        RawError::Unsupported {
+            make,
+            model,
+            reason,
+        } => IpcError::new(ErrorCode::DecodeUnsupportedCamera)
+            .with_param("make", make.as_str())
+            .with_param("model", model.as_str())
+            .with_param("reason", reason),
+        RawError::Corrupt { reason, .. } => {
+            IpcError::new(ErrorCode::DecodeCorrupt).with_param("reason", reason)
+        }
+        RawError::Truncated => {
+            IpcError::new(ErrorCode::DecodeCorrupt).with_param("reason", "truncated")
+        }
+        RawError::Limit { kind } => IpcError::new(ErrorCode::DecodeLimit).with_param("kind", kind),
+        RawError::Oom => IpcError::new(ErrorCode::Oom),
+        RawError::Cancelled => IpcError::new(ErrorCode::Cancelled),
+        RawError::Internal { code } => {
+            IpcError::new(ErrorCode::Unknown).with_param("code", f64::from(code))
+        }
+    }
+}
+
+fn lens_query(meta: Option<ImageMeta>) -> ExifLensQuery {
+    let shot = meta.as_ref().map(|m| &m.exposure);
+    ExifLensQuery {
+        focal_mm: shot.and_then(|e| e.focal_mm).map(f64::from),
+        focal35_mm: shot.and_then(|e| e.focal_35mm).map(f64::from),
+        aperture: shot.and_then(|e| e.f_number).map(f64::from),
+        distance_m: None,
+        lens_model: meta
+            .as_ref()
+            .and_then(|m| m.lens.as_ref())
+            .and_then(|l| l.model.clone()),
+        cam_maker: meta.as_ref().map(|m| m.make.clone()).unwrap_or_default(),
+        cam_model: meta.map(|m| m.model).unwrap_or_default(),
+    }
+}
+
+/// What the decode makes for the renderer.
+struct Chain {
+    executor: DevelopExecutor,
+    tap: Arc<NodeTap>,
+    color: Arc<ColorBaseSource>,
+}
+
+/// Renders the jobs of one session. Lives on its render thread, so dropping it is the last thing
+/// that happens to the image.
+struct Renderer {
+    held: Held,
+    sessions: SessionRegistry,
+    queue: Arc<FrameQueue>,
+    ctx: RenderCtx,
+    chain: Arc<OnceLock<Chain>>,
+}
+
+/// Frees the frames and cache entries of a session once nothing can publish more of them.
+struct Held {
+    id: String,
+    previews: Previews,
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        self.previews.release(&self.id);
+    }
+}
+
+impl Renderer {
+    fn render(
+        &self,
+        pyramid: &PreviewPyramid,
+        job: &FrameJob<'_>,
+    ) -> Result<RenderOutcome, ExecError> {
+        let chain = self
+            .chain
+            .get()
+            .ok_or_else(|| ExecError::Other("image not decoded".into()))?;
+        chain.tap.clear();
+        let is_final = job.req.quality == Quality::Settled;
+        let frame = chain.executor.render_preview(
+            pyramid,
+            &PreviewRequest {
+                params: job.params,
+                map: job.map,
+                ctx: &self.ctx,
+                session: &self.held.id,
+                level: job.req.level,
+                quality: job.req.quality,
+                pyramid_gen: 0,
+                output: None,
+                cancel: job.cancel,
+            },
+        )?;
+        // Closed: neither the UI nor the sampling commands want this frame.
+        let session = self
+            .sessions
+            .get(&self.held.id)
+            .map_err(|_| ExecError::Cancelled)?;
+        // Settled frames show the params of the session; interactive ones may be a preset preview.
+        if is_final && job.variant == FrameVariant::After {
+            self.publish(chain, &session, job);
+        }
+        self.queue.push(OwnedFrame {
+            generation: job.generation,
+            variant: job.variant,
+            params_version: job.req.rev,
+            level: job.req.level,
+            is_final,
+            width: frame.width,
+            height: frame.height,
+            rgba8: frame.rgba8,
+        });
+        Ok(RenderOutcome {
+            out_of_bounds: frame.out_of_bounds,
+        })
+    }
+
+    /// Hands the node outputs of the frame just rendered to the sampling commands.
+    fn publish(&self, chain: &Chain, session: &EditSession, job: &FrameJob<'_>) {
+        let (Some(pixels), Some(map)) = (session.pixels(), session.preset_map(job.params)) else {
+            return;
+        };
+        let (id, previews, pyramid) = (&self.held.id, &self.held.previews, &pixels.pyramid);
+        let level = job.req.level;
+        let (width, height) = pyramid.dims(level);
+        let [n06, n08] = chain.tap.take();
+        if let Some(CachePayload::Cpu(n08)) = n08 {
+            previews.samples.publish(
+                id,
+                SampleFrame {
+                    n08,
+                    width,
+                    height,
+                    map,
+                },
+            );
+        }
+        if let Some(CachePayload::Cpu(n06)) = n06 {
+            let base = Exposure {
+                ev: 0.0,
+                ..job.params.exposure.clone()
+            };
+            let gain = ExposureResolved::from_params(&base, chain.color.base_ev).gain;
+            let rgba = analysis_rgba(&n06, pyramid, level, gain);
+            previews.auto_tone.publish(
+                id,
+                AutoToneFrame {
+                    rgba: rgba.into(),
+                    width: pyramid.dims(level.max(ANALYSIS_LEVEL)).0 as usize,
+                    faces: Vec::new(),
+                },
+            );
+        }
+        previews.wb.publish(
+            id,
+            WbFrame {
+                pyramid: Arc::clone(pyramid),
+                src_size: pyramid.dims(0),
+                model: chain.color.model,
+                as_shot: chain.color.wb_as_shot,
+                auto: None,
+            },
+        );
+    }
+}
+
+/// Level Auto Tone measures (`AutoToneFrame`).
+const ANALYSIS_LEVEL: u8 = 3;
+
+/// N06 RGB of `level` × `gain`, averaged down to [`ANALYSIS_LEVEL`] (a coarser level stays as it
+/// is), with the clip mask of the pyramid in A.
+#[allow(clippy::cast_precision_loss)] // at most 4 × 4 pixels per block
+fn analysis_rgba(n06: &[f32], pyramid: &PreviewPyramid, level: u8, gain: f32) -> Vec<[f32; 4]> {
+    let out_level = level.max(ANALYSIS_LEVEL);
+    let block = 1usize << (out_level - level);
+    let (w, h) = pyramid.dims(level);
+    let (w, h) = (w as usize, h as usize);
+    let clip = pyramid.level(out_level).map(|l| l.data.as_slice());
+    let mut out = Vec::with_capacity(w.div_ceil(block) * h.div_ceil(block));
+    for y in (0..h).step_by(block) {
+        for x in (0..w).step_by(block) {
+            let mut sum = [0.0f32; 3];
+            let mut count = 0usize;
+            for row in y..(y + block).min(h) {
+                let end = (x + block).min(w);
+                for px in n06[(row * w + x) * 3..(row * w + end) * 3].chunks_exact(3) {
+                    for (s, v) in sum.iter_mut().zip(px) {
+                        *s += v;
+                    }
+                    count += 1;
+                }
+            }
+            let mean = sum.map(|s| s / count as f32 * gain);
+            let mask = clip.and_then(|c| c.get(out.len())).map_or(0.0, |p| p[3]);
+            out.push([mean[0], mean[1], mean[2], mask]);
+        }
+    }
+    out
+}
+
+/// The node cache, noting what N06 and N08 gave in the current render. The executor returns only
+/// the finished frame, and running those nodes again would be a second chain (CHG-0085).
+struct NodeTap {
+    cache: Arc<dyn NodeCache>,
+    seen: Mutex<[Option<CachePayload>; 2]>,
+}
+
+impl NodeTap {
+    fn seen(&self) -> MutexGuard<'_, [Option<CachePayload>; 2]> {
+        self.seen.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn clear(&self) {
+        *self.seen() = [None, None];
+    }
+
+    /// Outputs of N06 and N08.
+    fn take(&self) -> [Option<CachePayload>; 2] {
+        std::mem::take(&mut *self.seen())
+    }
+
+    fn note(&self, node: NodeId, payload: &CachePayload) {
+        let mut seen = self.seen();
+        if node.0 == "N06" {
+            seen[0] = Some(payload.clone());
+        }
+        // A neutral N07 or N08 does not run: its output is that of the node before it.
+        if matches!(node.0, "N06" | "N07" | "N08") {
+            seen[1] = Some(payload.clone());
+        }
+    }
+}
+
+impl NodeCache for NodeTap {
+    fn get(&self, key: &CacheKey) -> Option<Arc<CacheEntry>> {
+        let entry = self.cache.get(key)?;
+        self.note(entry.node, &entry.payload);
+        Some(entry)
+    }
+
+    fn insert(&self, key: CacheKey, entry: CacheEntry) -> Result<Arc<CacheEntry>, CacheError> {
+        self.note(entry.node, &entry.payload);
+        self.cache.insert(key, entry)
+    }
+
+    fn evict_to(&self, target_bytes: u64) {
+        self.cache.evict_to(target_bytes);
+    }
+
+    fn relieve(&self) {
+        self.cache.relieve();
+    }
+
+    fn set_ai_vram_reserved(&self, ai_bytes: u64) {
+        self.cache.set_ai_vram_reserved(ai_bytes);
+    }
+
+    fn stats(&self) -> CacheStats {
+        self.cache.stats()
+    }
+
+    fn clear_session(&self, session: &str) {
+        self.cache.clear_session(session);
     }
 }
