@@ -902,6 +902,188 @@
         "tooltip_short": "Xem ảnh chia thành các vùng sáng để chọn nhanh.",
         "tooltip_long": "Hiển thị 4 vùng tối và 4 vùng sáng để dùng làm mask. Khi nào dùng: Chỉnh trời, làm dịu highlight, ảnh phong cảnh. Giá trị thường dùng: Dùng Lights 2–3 để làm dịu highlight. Lưu ý: Khoảng chọn rộng có thể gây viền sáng.",
         "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_size": {
+        "label": "Kích thước cọ",
+        "tooltip_short": "Đổi đường kính đầu cọ mask. Phím: [ và ]",
+        "tooltip_long": "Điều chỉnh bán kính cọ khi tô mask. Khi nào dùng: Cọ lớn cho nền/trời, cọ nhỏ cho chi tiết mặt hoặc mép vật thể. Giá trị thường dùng: Nhấn [ hoặc ] để tăng giảm nhanh. Lưu ý: Cọ quá lớn dễ tô lem sang vùng kế bên.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_flow": {
+        "label": "Lưu lượng cọ",
+        "tooltip_short": "Lượng độ phủ cộng dồn sau mỗi nét tô chồng.",
+        "tooltip_long": "Kiểm soát tốc độ tích lũy độ phủ khi tô nhiều lần qua cùng một vùng. Khi nào dùng: Tô chuyển mượt dần trên khuôn mặt hoặc vùng sáng. Giá trị thường dùng: 20–40 cho chuyển mềm, 100 cho tô kín một lần. Lưu ý: Lưu lượng cao khó chỉnh nhẹ tay.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_feather": {
+        "label": "Độ mềm cọ",
+        "tooltip_short": "Làm mờ viền ngoài đầu cọ. Phím: Shift+[ và Shift+]",
+        "tooltip_long": "Quyết định độ rộng vùng chuyển mờ từ tâm ra mép đầu cọ. Khi nào dùng: Tăng khi cần chuyển mượt, giảm khi tô sát cạnh sắc. Giá trị thường dùng: 60–100 cho chân dung và bầu trời. Lưu ý: Độ mềm 0 tạo viền cứng dễ lộ.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_density": {
+        "label": "Mật độ cọ",
+        "tooltip_short": "Giới hạn độ phủ tối đa mà nét cọ đạt tới.",
+        "tooltip_long": "Đặt trần độ phủ của nét cọ dù bạn tô chồng nhiều lần. Khi nào dùng: Muốn tác động nhẹ đều khắp vùng mà không vượt ngưỡng. Giá trị thường dùng: 50–80 cho chỉnh nhẹ, 100 cho toàn phần. Lưu ý: Mật độ 0 khiến nét cọ không có tác dụng.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_erase": {
+        "label": "Tẩy cọ",
+        "tooltip_short": "Xóa bớt vùng đã tô trên mask. Giữ Alt khi vẽ.",
+        "tooltip_long": "Chuyển đầu cọ sang chế độ xóa để bỏ phần tô thừa. Khi nào dùng: Gọt gọn mép mask hoặc loại bỏ mắt, môi khỏi vùng chỉnh. Giá trị thường dùng: Giữ phím Alt khi đang vẽ để tẩy tạm thời. Lưu ý: Quên tắt Tẩy sẽ làm mất vùng vừa tô.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_auto_mask": {
+        "label": "Tự động bám mép",
+        "tooltip_short": "Cọ chỉ tô trong vùng cùng màu, dừng ở mép rõ.",
+        "tooltip_long": "Hạn chế nét cọ theo màu tại tâm cọ để không tràn qua cạnh rõ. Khi nào dùng: Tô mặt, bầu trời quanh tán cây hoặc mép chủ thể. Giá trị thường dùng: Bật khi vẽ gần đường biên tương phản cao. Lưu ý: Vùng chuyển màu mềm có thể bị bỏ sót — tắt và tô lại.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "brush_pressure": {
+        "label": "Áp lực bút",
+        "tooltip_short": "Điều khiển kích thước hoặc lưu lượng theo lực nhấn bút.",
+        "tooltip_long": "Ánh xạ lực nhấn từ bảng vẽ Windows Ink sang kích thước hoặc lưu lượng cọ. Khi nào dùng: Khi dùng bút cảm ứng lực để tô tinh tế. Giá trị thường dùng: Bật với bảng vẽ hỗ trợ lực nhấn. Lưu ý: Chuột thường luôn giữ mức áp lực tối đa.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "intersect": {
+        "label": "Giao mask",
+        "tooltip_short": "Chỉ giữ phần trùng nhau giữa mask và thành phần mới.",
+        "tooltip_long": "Nhân độ phủ của hai thành phần để thu hẹp vùng chọn vào phần giao nhau. Khi nào dùng: Giới hạn mask AI trong một vùng sáng hoặc một khung hình tròn. Giá trị thường dùng: Kết hợp Chủ thể với Vùng sáng hoặc Hình tròn. Lưu ý: Hai vùng không chồng nhau sẽ tạo mask rỗng.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "refine_contrast": {
+        "label": "Tăng sắc mép mask",
+        "tooltip_short": "Làm ranh giới mask sắc và dứt khoát hơn.",
+        "tooltip_long": "Tăng độ dốc chuyển tiếp ở vùng bán trong suốt quanh mép mask. Khi nào dùng: Khi mép mask bị mờ nhòe hoặc còn vương nền. Giá trị thường dùng: 10–40 tùy độ sắc của chủ thể. Lưu ý: Tăng quá cao dễ tạo viền răng cưa.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "refine_smooth": {
+        "label": "Làm mượt mép mask",
+        "tooltip_short": "Làm mịn mép mask nhưng vẫn bám theo cạnh ảnh.",
+        "tooltip_long": "Lọc mượt đường biên mask có bám cạnh để giảm răng cưa mà không tràn qua biên vật thể. Khi nào dùng: Tinh chỉnh mask theo độ sáng, màu hoặc mask AI. Giá trị thường dùng: 20–40 cho viền tự nhiên. Lưu ý: Giá trị quá cao làm mất chi tiết mảnh như tóc.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-theo-do-sang"
+      },
+      "overlay_mode": {
+        "label": "Chế độ lớp phủ",
+        "tooltip_short": "Đổi kiểu hiển thị vùng mask (đỏ, trắng đen). Phím: O",
+        "tooltip_long": "Bật tắt và chọn kiểu lớp phủ mask: đỏ trong suốt, trắng đen hoặc màu trên nền trắng đen. Khi nào dùng: Kiểm tra vùng chọn có bị lem hay sót không. Giá trị thường dùng: Nhấn O để bật/tắt nhanh lớp phủ. Lưu ý: Lớp phủ chỉ hiển thị xem trước, không ảnh hưởng ảnh xuất.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+      },
+      "rename": {
+        "label": "Đổi tên mask",
+        "tooltip_short": "Đặt tên gợi nhớ cho mask đang chọn.",
+        "tooltip_long": "Đổi nhãn hiển thị của mask trong danh sách. Khi nào dùng: Khi ảnh có nhiều mask cho mặt, trời, nền cần phân biệt rõ. Giá trị thường dùng: Đặt tên ngắn gọn theo đối tượng. Lưu ý: Đổi tên không làm thay đổi vùng chọn hay thông số chỉnh.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "duplicate": {
+        "label": "Nhân bản mask",
+        "tooltip_short": "Tạo bản sao độc lập của mask đang chọn.",
+        "tooltip_long": "Sao chép toàn bộ thành phần và thông số điều chỉnh sang một mask mới. Khi nào dùng: Muốn đảo ngược bản sao để chỉnh phần nền đối xứng. Giá trị thường dùng: Nhân bản rồi nhấn Ctrl+I để đảo vùng chọn. Lưu ý: Hai bản sao chồng thông số sẽ nhân đôi hiệu ứng nếu không chỉnh lại.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "delete": {
+        "label": "Xóa mask",
+        "tooltip_short": "Gỡ bỏ mask đang chọn khỏi ảnh.",
+        "tooltip_long": "Xóa hoàn toàn mask và các điều chỉnh cục bộ gắn với nó. Khi nào dùng: Khi không còn cần vùng chỉnh này nữa. Giá trị thường dùng: Có thể hoàn tác bằng Ctrl+Z. Lưu ý: Thao tác xóa cả mọi thành phần con bên trong mask.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "merge_strokes": {
+        "label": "Gộp nét cọ",
+        "tooltip_short": "Nén các nét cọ thành lớp raster gọn để giảm dung lượng.",
+        "tooltip_long": "Gộp toàn bộ nét cọ hiện có thành một lớp raster để giải phóng ngân sách nét trong tệp sidecar. Khi nào dùng: Khi hiện cảnh báo ngân sách nét hoặc vẽ hàng trăm nét. Giá trị thường dùng: Gộp khi đã ưng ý vùng tô. Lưu ý: Hoàn tác được bằng 1 bước Lịch sử; nét vẽ sau vẫn là vector.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#gop-net"
+      }
+    },
+    "mask_adjust": {
+      "exposure": {
+        "label": "Phơi sáng cục bộ",
+        "tooltip_short": "Tăng hoặc giảm độ sáng riêng trong vùng mask.",
+        "tooltip_long": "Điều chỉnh phơi sáng chỉ áp dụng cho pixel thuộc mask. Khi nào dùng: Làm sáng khuôn mặt, tối bầu trời hoặc làm dịu nền. Giá trị thường dùng: +0.2 đến +0.5 cho mặt; −0.3 đến −0.8 cho trời. Lưu ý: Kéo quá mạnh dễ lộ viền mask.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "contrast": {
+        "label": "Tương phản cục bộ",
+        "tooltip_short": "Tăng hoặc giảm độ tương phản trong vùng mask.",
+        "tooltip_long": "Thay đổi chênh lệch sáng tối riêng trong vùng chọn. Khi nào dùng: Làm nổi chủ thể hoặc làm dịu nền quá gắt. Giá trị thường dùng: +10 đến +25 cho chủ thể; −10 đến −20 cho nền. Lưu ý: Tương phản cao có thể làm bết vùng tối.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "highlights": {
+        "label": "Vùng sáng cục bộ",
+        "tooltip_short": "Cứu chi tiết cháy sáng hoặc làm rực vùng sáng trong mask.",
+        "tooltip_long": "Chỉ tác động lên phần sáng trong vùng mask. Khi nào dùng: Kéo lại chi tiết mây trời hoặc giảm bóng dầu trên da. Giá trị thường dùng: −20 đến −50 để dịu vùng sáng gắt. Lưu ý: Kéo âm sâu có thể làm vùng sáng bị xám.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "shadows": {
+        "label": "Vùng tối cục bộ",
+        "tooltip_short": "Mở sáng chi tiết trong vùng tối của mask.",
+        "tooltip_long": "Nâng hoặc hạ riêng các vùng tối bên trong mask. Khi nào dùng: Cứu chi tiết trên mặt ngược sáng hoặc tối sâu nền. Giá trị thường dùng: +15 đến +40 để mở bóng tối. Lưu ý: Nâng quá cao làm tăng nhiễu hạt.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "whites": {
+        "label": "Điểm trắng cục bộ",
+        "tooltip_short": "Đẩy sáng hơn hoặc hạ điểm trắng trong vùng mask.",
+        "tooltip_long": "Điều chỉnh ngưỡng sáng cao nhất trong vùng chọn. Khi nào dùng: Tạo độ trong cho chủ thể hoặc hạ vùng chói. Giá trị thường dùng: +5 đến +20 để tăng độ nổi. Lưu ý: Kiểm tra cảnh báo cháy sáng khi tăng mạnh.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "blacks": {
+        "label": "Điểm đen cục bộ",
+        "tooltip_short": "Làm sâu hoặc nhấc nhẹ điểm đen trong vùng mask.",
+        "tooltip_long": "Điều chỉnh ngưỡng tối nhất bên trong vùng chọn. Khi nào dùng: Tăng chiều sâu cho tóc, nền hoặc giảm độ gắt vùng tối. Giá trị thường dùng: −10 đến +15 tùy phong cách. Lưu ý: Kéo âm sâu làm mất chi tiết vùng tối.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "temp": {
+        "label": "Nhiệt độ màu cục bộ",
+        "tooltip_short": "Làm ấm hoặc lạnh riêng vùng trong mask.",
+        "tooltip_long": "Chỉnh cân bằng xanh–vàng chỉ trong vùng mask. Khi nào dùng: Làm ấm ánh nắng trên mặt hoặc giữ bầu trời xanh mát. Giá trị thường dùng: ±5 đến ±20 cho chuyển màu tự nhiên. Lưu ý: Chênh lệch quá lớn dễ tạo cảm giác ghép giả.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "tint": {
+        "label": "Sắc độ xanh–hồng cục bộ",
+        "tooltip_short": "Khử ám xanh lá hoặc hồng tím trong vùng mask.",
+        "tooltip_long": "Điều chỉnh trục xanh lá – đỏ tía riêng cho vùng chọn. Khi nào dùng: Khử ám xanh từ tán cây hắt lên da mặt. Giá trị thường dùng: ±5 đến ±15. Lưu ý: Chỉnh mạnh làm sai tông màu tự nhiên.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "saturation": {
+        "label": "Bão hòa cục bộ",
+        "tooltip_short": "Tăng hoặc giảm độ rực màu trong vùng mask.",
+        "tooltip_long": "Thay đổi cường độ màu chỉ trong vùng được chọn. Khi nào dùng: Làm trời đậm hơn hoặc giảm màu nền gây rối mắt. Giá trị thường dùng: +10 đến +20 cho trời; −15 đến −30 cho nền. Lưu ý: Tăng cao trên da dễ gây bệt màu.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "texture": {
+        "label": "Kết cấu cục bộ",
+        "tooltip_short": "Làm mịn hoặc tăng chi tiết mịn trong vùng mask.",
+        "tooltip_long": "Tác động vào chi tiết tần số trung bình nhỏ mà không làm mờ cạnh lớn. Khi nào dùng: Giảm để làm mịn da tự nhiên, tăng để làm rõ vải và tóc. Giá trị thường dùng: −15 đến −25 cho da; +10 đến +20 cho chi tiết. Lưu ý: Giảm quá sâu làm da trông như nhựa.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "clarity": {
+        "label": "Độ rõ cục bộ",
+        "tooltip_short": "Tăng độ khối hoặc làm mềm trung gian trong vùng mask.",
+        "tooltip_long": "Điều chỉnh tương phản cục bộ ở chi tiết trung bình. Khi nào dùng: Tăng khối cho mây, kiến trúc; giảm nhẹ để làm mềm da hoặc nền. Giá trị thường dùng: −10 cho da; +10 đến +25 cho cảnh. Lưu ý: Tăng cao quanh cạnh tạo quầng sáng.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "dehaze": {
+        "label": "Khử mù cục bộ",
+        "tooltip_short": "Giảm sương mù hoặc tạo hiệu ứng mơ màng trong vùng mask.",
+        "tooltip_long": "Tăng độ trong và tương phản vùng bị mù sương trong mask. Khi nào dùng: Làm rõ trời xa, núi đồi hoặc kéo âm để tạo ánh sáng dịu. Giá trị thường dùng: +10 đến +30 cho trời. Lưu ý: Tăng mạnh làm tối vùng tối và đẩy bão hòa.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "sharpness": {
+        "label": "Độ nét cục bộ",
+        "tooltip_short": "Tăng độ sắc nét riêng cho vùng trong mask.",
+        "tooltip_long": "Làm sắc cạnh chi tiết nhỏ chỉ bên trong vùng chọn. Khi nào dùng: Nhấn mắt, tóc hoặc chủ thể chính mà không làm sắc nhiễu nền. Giá trị thường dùng: +15 đến +35 cho mắt và chi tiết. Lưu ý: Tăng quá mức gây viền sáng và lộ hạt.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "noise": {
+        "label": "Khử nhiễu cục bộ",
+        "tooltip_short": "Giảm nhiễu hạt riêng trong vùng tối của mask.",
+        "tooltip_long": "Làm mịn nhiễu hạt chỉ trong vùng chọn mà giữ nguyên độ nét phần còn lại. Khi nào dùng: Khử nhiễu bầu trời đêm hoặc nền tối sau khi nâng sáng. Giá trị thường dùng: +20 đến +50 cho nền tối. Lưu ý: Kéo quá cao làm mất chi tiết mịn.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
+      },
+      "color": {
+        "label": "Ám màu cục bộ",
+        "tooltip_short": "Phủ một tông màu nhẹ lên riêng vùng mask.",
+        "tooltip_long": "Nhuộm một sắc màu tùy chọn lên vùng chọn để tạo không khí. Khi nào dùng: Thêm ánh nắng vàng ấm hoặc tông xanh lạnh cho nền. Giá trị thường dùng: Độ bão hòa thấp 10–25% cho hiệu ứng tự nhiên. Lưu ý: Độ phủ cao sẽ lấn át màu gốc của vật thể.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#cong-thuc-mask"
       }
     },
     "control": {
@@ -3251,7 +3433,15 @@
     "history": {
       "paste_settings": "Dán thiết lập",
       "preset_apply": "Áp preset {preset_id} ({amount}%)",
-      "preset_amount": "Mức độ preset {preset_id} ({amount}%)"
+      "preset_amount": "Mức độ preset {preset_id} ({amount}%)",
+      "mask_add": "Thêm mask",
+      "mask_edit": "Chỉnh mask",
+      "mask_delete": "Xóa mask"
+    },
+    "mask": {
+      "stroke_budget_warn": "Dữ liệu nét cọ đã gần giới hạn (1,5/2 MiB). Hãy dùng Gộp nét để giải phóng.",
+      "ai_pending": "Đang tạo mask AI…",
+      "ai_unavailable": "Mask AI hiện không khả dụng trên thiết bị này."
     },
     "library_filter": {
       "any": "Tất cả",
