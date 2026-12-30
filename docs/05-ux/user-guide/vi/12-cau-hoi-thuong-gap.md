@@ -34,3 +34,9 @@ keywords: [faq, lỗi, chậm, gpu, raw, hỏi đáp]
 | Màu in khác màn hình | Dùng Soft proof và hồ sơ máy in của tiệm |
 | Mất chỉnh sửa | Kiểm tra file `.literaw.json` còn bên cạnh ảnh |
 Nếu vẫn lỗi, mở **Trợ giúp > Gửi báo cáo lỗi** (tùy chọn).
+
+## Bộ nhớ đệm {#bo-nho-dem}
+
+Bộ nhớ đệm giữ ảnh thu nhỏ, kết quả AI và tệp tạm để ứng dụng mở lại dữ liệu nhanh hơn. Trong **Cài đặt > Bộ nhớ đệm & thư mục**, bạn có thể xem dung lượng, đặt giới hạn riêng cho ảnh thu nhỏ và kết quả AI, hoặc xóa từng loại hay toàn bộ. Ứng dụng sẽ tạo lại dữ liệu cần thiết; ảnh gốc, preset và dữ liệu chỉnh sửa không bị xóa.
+
+Bạn cũng có thể chuyển thư mục cache sang một thư mục trống. LiteRAW sao chép và xác minh dữ liệu trước khi chuyển sang vị trí mới rồi mới xóa bản cũ. Thư mục model và preset cũng có thể chuyển theo cách này. Thư mục log chỉ hiển thị đường dẫn, không chỉnh sửa được trong phiên bản này.

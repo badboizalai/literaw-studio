@@ -2823,25 +2823,25 @@
           "label": "Giới hạn ảnh thu nhỏ (GB)",
           "tooltip_short": "Đặt giới hạn từ 1 đến 50 GB.",
           "tooltip_long": "Cache ảnh thu nhỏ dùng tối đa 1–50 GB, mặc định 2 GB. Giảm giới hạn khi cần thêm chỗ trống trên ổ đĩa.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "ai_limit": {
           "label": "Giới hạn cache AI (GB)",
           "tooltip_short": "Đặt giới hạn từ 0,5 đến 20 GB.",
           "tooltip_long": "Cache kết quả AI dùng tối đa 0,5–20 GB, mặc định 2 GB. Giới hạn này chỉ áp dụng cho kết quả tính toán.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "clear": {
           "label": "Xóa cache",
           "tooltip_short": "Xóa loại cache đã chọn.",
           "tooltip_long": "Giải phóng dung lượng. Ứng dụng tạo lại cache khi cần.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "clear_all": {
           "label": "Xóa tất cả cache",
           "tooltip_short": "Xóa ảnh thu nhỏ, kết quả AI và tệp tạm.",
           "tooltip_long": "Dọn cả ba loại cache để lấy lại dung lượng. Ảnh gốc và dữ liệu chỉnh sửa được giữ an toàn.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "thumbs": "Ảnh thu nhỏ",
         "ai": "Kết quả AI",
@@ -2862,25 +2862,25 @@
           "label": "Thư mục cache",
           "tooltip_short": "Chuyển dữ liệu tới một thư mục trống.",
           "tooltip_long": "Nhập đường dẫn đầy đủ tới thư mục đích. LiteRAW kiểm tra bản sao trước khi chuyển sang vị trí mới.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "models_dir": {
           "label": "Thư mục model",
           "tooltip_short": "Chuyển dữ liệu tới một thư mục trống.",
           "tooltip_long": "Nhập đường dẫn đầy đủ tới thư mục đích. LiteRAW kiểm tra bản sao trước khi chuyển sang vị trí mới.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "presets_dir": {
           "label": "Thư mục preset",
           "tooltip_short": "Chuyển dữ liệu tới một thư mục trống.",
           "tooltip_long": "Nhập đường dẫn đầy đủ tới thư mục đích. LiteRAW kiểm tra bản sao trước khi chuyển sang vị trí mới.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "logs_dir": {
           "label": "Thư mục log",
           "tooltip_short": "Vị trí tệp nhật ký.",
           "tooltip_long": "Xem đường dẫn nhật ký khi cần chẩn đoán sự cố. Đường dẫn chỉ đọc trong bản này.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "default_location": "Vị trí mặc định của ứng dụng",
         "move_action": "Chuyển {folder}",
@@ -2892,7 +2892,7 @@
           "label": "Hủy chuyển",
           "tooltip_short": "Dừng chuyển dữ liệu.",
           "tooltip_long": "Hủy khi đang sao chép để giữ nguyên dữ liệu ở vị trí cũ.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         }
       },
       "sidecar": {
@@ -2979,37 +2979,37 @@
           "label": "Bộ phím tắt",
           "tooltip_short": "Chọn bộ phím tắt mặc định của LiteRAW hoặc kiểu trình RAW phổ biến.",
           "tooltip_long": "Đổi bộ phím tắt nền cho các lệnh điều hướng và xuất ảnh. Khi nào dùng: Chọn kiểu trình RAW phổ biến nếu bạn đã quen Lightroom. Giá trị thường dùng: LiteRAW (mặc định). Lưu ý: Áp dụng ngay và giữ lại các ghi đè riêng của bạn.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "assign": {
           "label": "Gán phím",
           "tooltip_short": "Nhấn tổ hợp phím mới cho hành động này.",
           "tooltip_long": "Mở ô ghi phím để gán tổ hợp phím mới cho hành động đã chọn. Khi nào dùng: Muốn đổi hoặc thêm phím tắt thuận tay hơn. Giá trị thường dùng: Tổ hợp có Ctrl hoặc Alt để tránh trùng khi gõ. Lưu ý: Nhấn Esc để hủy; không ghi khi bộ gõ tiếng Việt đang soạn.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "reset_one": {
           "label": "Đặt lại phím",
           "tooltip_short": "Khôi phục phím tắt mặc định cho hành động này.",
           "tooltip_long": "Xóa ghi đè của riêng hành động này để quay về phím của bộ đang chọn. Khi nào dùng: Muốn hoàn tác một phím vừa đổi nhầm. Giá trị thường dùng: Dùng khi chỉ cần sửa một dòng. Lưu ý: Không ảnh hưởng các hành động khác.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "reset_all": {
           "label": "Đặt lại tất cả",
           "tooltip_short": "Khôi phục bộ phím LiteRAW và xóa mọi phím tắt tùy chỉnh.",
           "tooltip_long": "Đưa toàn bộ phím tắt và bộ phím về mặc định ban đầu. Khi nào dùng: Muốn bắt đầu lại từ đầu sau nhiều lần tùy chỉnh. Giá trị thường dùng: Chỉ dùng khi cần xóa sạch ghi đè. Lưu ý: Ứng dụng sẽ hỏi xác nhận trước khi đặt lại.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "import": {
           "label": "Nhập phím tắt",
           "tooltip_short": "Nhập bộ phím và các ghi đè từ tệp .literaw-shortcuts.json.",
           "tooltip_long": "Đọc cấu hình phím tắt đã xuất trước đó để áp dụng trên máy này. Khi nào dùng: Chuyển phím tắt giữa các máy hoặc khôi phục bản sao lưu. Giá trị thường dùng: Tệp .literaw-shortcuts.json. Lưu ý: Tệp có xung đột hoặc phím dành riêng sẽ bị từ chối.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "export": {
           "label": "Xuất phím tắt",
           "tooltip_short": "Lưu bộ phím và các ghi đè hiện tại ra tệp .literaw-shortcuts.json.",
           "tooltip_long": "Xuất cấu hình phím tắt hiện tại thành tệp JSON để sao lưu hoặc chia sẻ. Khi nào dùng: Trước khi cài lại máy hoặc khi muốn dùng cùng bộ phím trên máy khác. Giá trị thường dùng: Lưu vào thư mục tài liệu cá nhân. Lưu ý: Chỉ lưu bộ phím và phần ghi đè.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "conflict_title": "Trùng phím tắt",
         "conflict_body": "Tổ hợp {combo} đang được dùng cho \"{action}\". Bạn có muốn thay thế và gỡ khỏi hành động đó không?",
