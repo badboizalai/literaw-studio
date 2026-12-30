@@ -25,7 +25,7 @@ use literaw_core::nodes::exposure::ExposureResolved;
 use literaw_core::optics::ExifLensQuery;
 use literaw_core::optics::resolve::ImageLens;
 use literaw_core::params::{
-    ChangeSource, DevelopParams, Exposure, ParamChange, ParamStore, SourceKind,
+    ChangeSource, Crop, DevelopParams, Exposure, ParamChange, ParamStore, SourceKind,
 };
 use literaw_core::pyramid::PreviewPyramid;
 use literaw_core::pyramid::build::build_from_mosaic;
@@ -373,9 +373,12 @@ fn load_and_render<D, R, E, F>(
             |job| {
                 rendered = true;
                 // A patch overtook this job: its own job is already waiting.
-                let Some(params) = session.params_of(job) else {
+                let Some(mut params) = session.params_of(job) else {
                     return Err(ExecError::Cancelled);
                 };
+                if session.uncropped() {
+                    params.geometry.crop = Crop::default();
+                }
                 let frame = FrameJob {
                     generation: generation.get(),
                     variant: FrameVariant::After,

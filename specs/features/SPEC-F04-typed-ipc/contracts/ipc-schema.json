@@ -420,6 +420,32 @@
     },
     {
       "args": [
+        "sessionId",
+        "aspect"
+      ],
+      "name": "geom_fit_crop",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "delta",
+        "flipH",
+        "flipV"
+      ],
+      "name": "geom_rotate",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "uncropped"
+      ],
+      "name": "geom_set_uncropped",
+      "returns": true
+    },
+    {
+      "args": [
         "sessionId"
       ],
       "name": "geom_view_map",
