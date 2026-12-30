@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-R04-01 | REQ-R04-01, REQ-R04-19 | TC-UNIT-FEAT-001, TC-UNIT-FEAT-002, TC-GOLD-FEAT-002 | Chưa chạy | |
+| AC-R04-01 | REQ-R04-01, REQ-R04-19 | TC-UNIT-FEAT-001, TC-UNIT-FEAT-002, TC-GOLD-FEAT-002 | Một phần: TC-UNIT-FEAT-001 đạt (T-R04-01, 5 test: serde, schema sinh, validate, legacy/sidecar v3/History, defaults/caps; chưa nối N15/IPC); TC-UNIT-FEAT-002, TC-GOLD-FEAT-002 chưa chạy | `crates/literaw-retouch/tests/feature_params.rs` |
 | AC-R04-02 | REQ-R04-02, REQ-R04-15 | TC-INT-FEAT-001, TC-GOLD-FEAT-001 | Chưa chạy | |
 | AC-R04-03 | REQ-R04-03, REQ-R04-09 | TC-UNIT-EYE-001, TC-UNIT-EYE-002, TC-GOLD-EYE-001 | Chưa chạy | |
 | AC-R04-04 | REQ-R04-04 | TC-UNIT-EYE-003, TC-GOLD-EYE-001 | Chưa chạy | |
