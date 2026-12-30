@@ -43,19 +43,25 @@ date:
 | Bias Monk (% đổi bộ phận, tỉ lệ limited) | ≤ 5 điểm % | | | |
 
 ## 3. Golden/Ảnh
-- Golden mới: `golden/liquify/` (50 mặt, SYN-LINES, G3 level 3) — người duyệt: ___
+- Golden mới: `crates/literaw-testkit/tests/fixtures/{syn_face,syn_lines}/` và bộ golden `liquify` (50 mặt, SYN-LINES, G3 level 3) — người duyệt: ___
 - Báo cáo spike T-R05-02 (similarity vs rigid vs TPS, lưới, ε): ___
-- Báo cáo spike ngưỡng nhận diện T-R05-04 (id_drift ↔ embedding): ___
-- Báo cáo BAP (tự nhiên, nhận ra người, theo nhóm Monk): ___
+- Báo cáo đánh giá ngưỡng nhận diện T-R05-04 (`id_drift`): ___
+- Báo cáo bias Monk T-R05-10 (`docs/08-qa/reports/monk-r05.md`): ___
+- Báo cáo BAP T-R05-11 (`docs/08-qa/reports/bap-r05.md`, tự nhiên, nhận ra người, theo nhóm Monk): ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ key  - [ ] tooltip (thang mới)  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#liquify-mat`  - [ ] bàn phím/tương phản
+- [ ] vi/en đủ key (khớp `locale.schema.json` F05)  - [ ] tooltip (thang mới Q6)  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#liquify-mat` (9 slider v1)  - [ ] bàn phím/tương phản
 
 ## 5. Hiến chương
 - [ ] Điều 1, 2, 3, 4, 5, 6, 7.1, 7.3, 7.4, 8, 9, 10, 11, 12 đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Câu hỏi mở Q1–Q12 (spec §9); DEC đề xuất R5-1, R5-2, R5-3.
+- Đã duyệt Gate S1/S2 tại [CHG-0089](../../changes/CHG-0089-approve-face-liquify/proposal.md) (Q1–Q12 đã đóng).
+- Bằng chứng còn chờ trước khi bật cờ phát hành `retouch_liquify_v1`:
+  1. **FTO RISK-018 (DEC-082):** xác nhận bằng văn bản của Legal cho MLS (Schaefer 2006) và Hough xác suất.
+  2. **Spike T-R05-02 & đo hiệu năng Windows/GPU (T-R05-07):** xác minh cấu hình lưới 65² / Similarity / ε và ngân sách §5 theo tier thật.
+  3. **BLK-002 / Monk / BAP (T-R05-04, T-R05-10, T-R05-11):** đủ ≥ 30 mặt hợp lệ có model release cho mỗi nhóm Monk và đạt gate công bằng + BAP "tự nhiên"/"nhận ra người".
+  4. **Đợt đồng bộ tài liệu sau:** cập nhật `specs/README.md`, `06_CONSISTENCY_DECISIONS.md` và mô tả BR-012 (chuyển mẫu số `disp_max_pct` theo IOD — DEC-080).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___

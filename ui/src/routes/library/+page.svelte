@@ -14,7 +14,11 @@
   import { toasts } from "../../lib/shell/hosts/ToastHost.svelte";
   import { DEFAULT_SHORTCUTS, type ShortcutAction } from "../../lib/shell/registry/shortcuts";
 
-  let { register, autosyncControl }: { register: (action: ShortcutAction) => void; autosyncControl?: Snippet } = $props();
+  let { register, autosyncControl, onopenimage }: {
+    register: (action: ShortcutAction) => void;
+    autosyncControl?: Snippet;
+    onopenimage?: (imageId: string) => void;
+  } = $props();
 
   const PAGE = 500; // lib_list_images limit
   const SORT: LibSort = { by: "name", desc: false };
@@ -65,6 +69,19 @@
     return { folder: folderId, primary, targets: [...ids].filter((id) => id !== primary) };
   }
   export function undoBatch() { return batch?.undo() ?? false; }
+  export function filmstripImages() { return items; }
+
+  function openCurrent() {
+    const item = items[current];
+    if (item) onopenimage?.(item.imageId);
+  }
+
+  function gridKey(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
+      event.ctrlKey || event.altKey || event.shiftKey || event.metaKey || event.code !== "Enter") return;
+    event.preventDefault();
+    if (!event.repeat) openCurrent();
+  }
 
   const fail = (e: unknown) => {
     if (e instanceof LiteRawError) showIpcError(e.ipc);
@@ -138,7 +155,7 @@
   metaActions(apply).forEach(register);
   // svelte-ignore state_referenced_locally
   [
-    viewAction("library.loupe", canOpen, () => show(current)),
+    { ...viewAction("library.loupe", canOpen, () => show(current)), keys: ["KeyE"] },
     viewAction("library.fullscreen", canOpen, () => show(current)),
     viewAction("library.next", canStep, () => show(current + 1)),
     viewAction("library.prev", canStep, () => show(current - 1)),
@@ -180,7 +197,8 @@
       <!-- shortcut: no onviewport until the lib_set_viewport command exists (needs the service from T-U02-07). -->
       <!-- The grid stays laid out behind the loupe, so it keeps its scroll position. -->
       <div class="grid" class:behind={loupe || comparing} inert={loupe || !!comparing} role="presentation" bind:this={grid}
-        ondblclick={(e) => { if ((e.target as Element).closest('[role="gridcell"]')) show(current); }}>
+        onkeydown={gridKey}
+        ondblclick={(e) => { if ((e.target as Element).closest('[role="gridcell"]')) openCurrent(); }}>
         <Grid total={items.length} {cellSize} {selection} itemAt={(i) => items[i]}
           oncontext={(x, y) => void batch?.openContext(x, y)} onselect={(next) => (selection = next)} />
       </div>

@@ -12,6 +12,7 @@
   import { helpController } from "../help/help.action";
   import { bindShortcutRegistry } from "../help/HelpTipBody.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
+  import Filmstrip from "../library/Filmstrip.svelte";
   import { commands, events, type PanelsSettings_Serialize } from "../ipc/bindings";
   import { LiteRawError, unwrap } from "../ipc/client";
   import { bootOnboarding, bootCoachMarks, type BannerProps, type OnboardingController, type OnboardingMode, type WizardProps } from "../onboarding";
@@ -73,7 +74,27 @@
   // REQ-U01-03: a module mounts on first visit and then stays in the DOM.
   let active = $state<ModuleId>("library");
   const visited = new SvelteSet<ModuleId>(["library"]);
+  let DevelopWorkspace = $state.raw<typeof import("../develop/canvas/DevelopWorkspace.svelte").default>();
+  let canvasModule = $state.raw<typeof import("../canvas/ImageCanvas.svelte")>();
+  let developRequest = $state.raw<{ imageId: string }>();
+
+  function openDevelop(imageId: string) {
+    developRequest = { imageId };
+    select("edit");
+  }
+
   function select(module: ModuleId) {
+    if (module === "edit" && !DevelopWorkspace) {
+      void Promise.all([
+        import("../develop/canvas/DevelopWorkspace.svelte"),
+        import("../canvas/ImageCanvas.svelte"),
+      ])
+        .then(([workspace, canvas]) => {
+          canvasModule = canvas;
+          DevelopWorkspace = workspace.default;
+        })
+        .catch(failChunk);
+    }
     visited.add(module);
     active = module;
     void tick().then(() => {
@@ -215,6 +236,8 @@
     run: () => void run(),
   });
   let library = $state.raw<LibraryPage>();
+  const filmstrip = $derived(library?.filmstripImages() ?? []);
+  const filmIndex = $derived(developRequest ? filmstrip.findIndex((item) => item?.imageId === developRequest?.imageId) : -1);
   const autosync = createAutoSyncStore((error) => {
     if (error instanceof LiteRawError) showIpcError(error.ipc);
     else console.warn(error);
@@ -243,6 +266,11 @@
   ];
   const registry = createShortcutRegistry((toolKey) => t(`${toolKey}.label`));
   actions.forEach((a) => registry.register(a));
+  function registerDevelopActions(next: ShortcutAction[]) {
+    next.forEach((a) => registry.register(a));
+    const sc = settings.value?.shortcuts;
+    if (sc) registry.applyOverrides(sc.preset, sc.overrides);
+  }
   const undoRouter = createUndoRouter({
     getModule: () => active,
     libraryUndo: { undo: () => library?.undoBatch() ?? false, redo: () => false },
@@ -348,7 +376,12 @@
         hidden={module !== active}
         inert={module !== active}
       >
-        {#if module === "library"}<LibraryPage bind:this={library} register={(a) => registry.register(a)} {autosyncControl} />{/if}
+        {#if module === "library"}
+          <LibraryPage bind:this={library} register={(a) => registry.register(a)} onopenimage={openDevelop} {autosyncControl} />
+        {:else if module === "edit" && DevelopWorkspace && canvasModule}
+          <DevelopWorkspace {canvasModule} request={developRequest} visible={active === "edit"} register={registerDevelopActions}
+            ondevelop={(next) => { develop = next; }} />
+        {/if}
       </div>
     {/each}
   </main>
@@ -373,14 +406,20 @@
     label={t("common.shell.region.filmstrip")}
     collapsed={panels.filmstrip_collapsed}
     ontoggle={() => setPanels({ filmstrip_collapsed: !panels.filmstrip_collapsed })}
-  />
+  >
+    {#if active === "edit" && filmIndex >= 0}
+      <Filmstrip items={filmstrip} index={filmIndex} onindex={(index) => {
+        const item = filmstrip[index];
+        if (item) openDevelop(item.imageId);
+      }} />
+    {/if}
+  </FilmstripSlot>
   <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}>
     <span aria-live="polite">{autosync.state?.enabled
       ? t("common.batch.autosync_targets", { count: autosync.state.targets }) : ""}</span>
   </footer>
 </div>
-<ToastHost />
-<DialogHost />
+{#if !settingsOpen}<ToastHost />{/if}
 {#if obMode === "banner" && ObBanner}
   <ObBanner onopen={() => void onboarding?.openWizard()} ondismiss={() => onboarding?.dismissBanner()} />
 {/if}
@@ -404,6 +443,7 @@
 {#if tourOpen && GuidedTour}<GuidedTour {select} onclose={() => (tourOpen = false)} />{/if}
 {#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
+<DialogHost />
 {#if exporting && ExportDialog}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
 <style>

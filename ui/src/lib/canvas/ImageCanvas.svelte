@@ -41,7 +41,7 @@
   import { compareStore, type CompareBase } from "./compare/compareStore.svelte";
   import Divider from "./compare/Divider.svelte";
   import { afterLabel, beforeLabel } from "./compare/labels";
-  import { FrameHolder, FrameRenderer, type FrameSource, type Pass, type Rect } from "./frames";
+  import { FrameHolder, FrameRenderer, type FrameMeta, type FrameSource, type Pass, type Rect } from "./frames";
   import clippingGlsl from "./layers/clipping.glsl?raw";
   import { MaskOverlayController, MaskOverlayRenderer, type MaskOverlayState } from "./maskOverlay";
   import type { CanvasTool, CanvasToolHost } from "./tools/CanvasToolHost";
@@ -51,6 +51,7 @@
   interface Props {
     sessionId: string;
     source: FrameSource;
+    onpresent?: (frame: FrameMeta) => void;
     /** Kích thước khung V (sau crop), pixel L0. */
     imageW: number;
     imageH: number;
@@ -74,6 +75,7 @@
   let {
     sessionId,
     source,
+    onpresent,
     imageW,
     imageH,
     view = $bindable(),
@@ -94,6 +96,7 @@
   let renderer: FrameRenderer | undefined;
   let frames: FrameHolder | undefined;
   let beforeFrames: FrameHolder | undefined;
+  let presented: FrameMeta | undefined;
   let hasBefore = $state(false);
   let activity = $state(0); // đổi khi core render lại: khung Trước cần chuẩn bị lại
   // Lớp 2 (REQ-U04-17): canvas WebGL2 riêng nằm giữa ảnh và công cụ, lấy mẫu khung CPU đã giữ.
@@ -263,6 +266,12 @@
       if (canvas.height !== h) canvas.height = h;
       const passes = layout(w, h);
       renderer.draw(view, passes);
+      const shown = passes.find((pass) => pass.slot === 0)?.frames;
+      const meta = shown?.detail?.meta ?? shown?.full?.meta;
+      if (meta && meta !== presented) {
+        presented = meta;
+        onpresent?.(meta);
+      }
       drawClipping(view, w, h, passes);
       if (maskController) {
         maskRenderer?.draw(view, w, h, passes, maskController.mode, maskController.vToO, maskController.mask);

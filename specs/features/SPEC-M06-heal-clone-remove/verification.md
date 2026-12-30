@@ -26,7 +26,7 @@ date:
 | AC-M06-02 | 02, 12 | TC-INT-HEAL-002, TC-GOLD-HEAL-002 | … | … |
 | AC-M06-03 | 02 | TC-UNIT-HEAL-002, TC-GOLD-HEAL-002 | … | … |
 | AC-M06-04 | 03 | TC-UNIT-HEAL-003, TC-GOLD-HEAL-003 | … | … |
-| AC-M06-05 | 04, 05 | TC-UNIT-HEAL-004, TC-UNIT-HEAL-005, TC-GOLD-HEAL-003 | … | … |
+| AC-M06-05 | 04, 05 | TC-UNIT-HEAL-004, TC-UNIT-HEAL-005, TC-GOLD-HEAL-003 | Một phần (TC-UNIT-HEAL-004/005 Pass; chờ golden T-M06-14 và parity GPU T-M06-04) | `crates/literaw-retouch/tests/heal_poisson.rs` (7/7): Clone sai số tuyệt đối 0; Poisson sai số tương đối tối đa 5,468e-4, phần dư tối đa 5,443e-5 trong ≤ 5 V-cycle (gồm vùng tối 1e-5, hình chữ nhật chẵn 128², dải mảnh 1×16 và đĩa feather r=100). Bench release cục bộ WSL (`benches/poisson.rs`, không phải BLK-007): r=50 p95 1,20 ms, r=500 p95 357,65 ms (cột CPU của spec: ≤ 1,0 s). Chưa có caller sản phẩm (chờ N04R ở T-M06-07). |
 | AC-M06-06 | 06, 14 | TC-UNIT-HEAL-006, TC-GOLD-HEAL-001 | … | … |
 | AC-M06-07 | 08 | TC-GOLD-HEAL-003 | … | … |
 | AC-M06-08 | 09, 10 | TC-INT-HEAL-001, model gate release | … | … |
@@ -36,7 +36,7 @@ date:
 | AC-M06-12 | 17 | TC-INT-HEAL-006, golden preview/export | Hoãn sau 1.0 | FR-076 |
 | AC-M06-13 | 18 | TC-UNIT-HEAL-007 | … | … |
 | AC-M06-14 | 20 | TC-INT-HEAL-007 | … | … |
-| AC-M06-15 | 21 | TC-E2E-HEAL-001 | … | … |
+| AC-M06-15 | 21 | TC-E2E-HEAL-001 | Chưa chạy E2E (phụ thuộc T-M06-12) | T-M06-13 đã bổ sung nội dung vi/en và anchor hướng dẫn; `ui/e2e/retouch/heal.spec.ts` chưa tồn tại trong worktree. `pnpm i18n:check` có 0 lỗi; `pnpm guide:lint` có 0 lỗi/cảnh báo. |
 | AC-M06-16 | 22 | TC-E2E-HEAL-002, TC-GOLD-HEAL-003 | … | … |
 | AC-M06-17 | 07 | TC-INT-INPT-001, golden vùng lấp | Hoãn sau 1.0 | BLK-012 |
 
@@ -67,7 +67,7 @@ date:
 ## 4. Tất định & parity
 | Kiểm tra | Kết quả |
 |---|---|
-| CPU 2 lần bit-identical (heal/clone/classic) | … |
+| CPU 2 lần bit-identical (heal/clone/classic) | Một phần (heal/clone CPU bit-identical trong `crates/literaw-retouch/tests/heal_poisson.rs`; chờ classic T-M06-05) |
 | Classic 1 vs 8 luồng bit-identical | … |
 | GPU vs CPU heal/clone ΔE00 max | … |
 
@@ -82,3 +82,11 @@ date:
 - Chạy các test M06 khi có triển khai, kiểm tra end-to-end trên Windows/GPU thật và ghi số đo Tier A/B/C.
 - Xác nhận FTO và phê duyệt golden/đánh giá người trước khi bật mặc định.
 - Đợt đồng bộ tài liệu cập nhật FR-075, API cũ và ghi nhận phạm vi hoãn. Xem CHG-0087.
+
+## 7. T-M06-13 — i18n và hướng dẫn
+| Kiểm tra | Kết quả | Bằng chứng |
+|---|---|---|
+| i18n-check | Pass (0 lỗi; 169 cảnh báo có sẵn) | `pnpm i18n:check` |
+| Anchor guide vi/en | Pass (0 lỗi, 0 cảnh báo) | `pnpm guide:lint` |
+| Catalog + key types | Pass | `pnpm help:catalog`, `pnpm i18n:gen`, `pnpm i18n:gen:check` |
+| Test UI/tools | Pass (110 UI files/753 tests; 6 workspace projects) | `pnpm -C ui exec vitest run --configLoader runner`, `pnpm test` |

@@ -30,7 +30,7 @@ tokio-util = "0.7"
 tracing = "0.1"
 # T-M02-10: result cache, 01_OSS_CATALOG §16
 rusqlite = { version = "0.44", features = ["bundled"] }
-zstd = "0.13"
+zstd = "0.14"
 
 [target.'cfg(windows)'.dependencies]
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["directml"] }

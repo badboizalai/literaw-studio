@@ -9,12 +9,12 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-R04-01 | REQ-R04-01, REQ-R04-19 | TC-UNIT-FEAT-001, TC-UNIT-FEAT-002, TC-GOLD-FEAT-002 | Một phần: TC-UNIT-FEAT-001 đạt (T-R04-01, 5 test); TC-UNIT-FEAT-002 đạt phần `eye_enhance` CPU (T-R04-03, identity/tách tham số; chưa nối N15/GPU/IPC); TC-GOLD-FEAT-002 chưa chạy | `crates/literaw-retouch/tests/feature_params.rs`, `crates/literaw-retouch/tests/feature_eye.rs` |
+| AC-R04-01 | REQ-R04-01, REQ-R04-19 | TC-UNIT-FEAT-001, TC-UNIT-FEAT-002, TC-GOLD-FEAT-002 | Một phần: TC-UNIT-FEAT-001 đạt (T-R04-01, 5 test: serde, schema sinh, validate, legacy/sidecar v3/History, defaults/caps; chưa nối N15/IPC); TC-UNIT-FEAT-002 đạt phần `eye_enhance` CPU (T-R04-03, identity/tách tham số; chưa nối N15/GPU/IPC); TC-GOLD-FEAT-002 chưa chạy | `crates/literaw-retouch/tests/feature_params.rs`, `crates/literaw-retouch/tests/feature_eye.rs` |
 | AC-R04-02 | REQ-R04-02, REQ-R04-15 | TC-INT-FEAT-001, TC-GOLD-FEAT-001 | Chưa chạy | |
 | AC-R04-03 | REQ-R04-03, REQ-R04-09 | TC-UNIT-EYE-001, TC-UNIT-EYE-002, TC-GOLD-EYE-001 | Một phần: TC-UNIT-EYE-001, TC-UNIT-EYE-002 đạt trên CPU tham chiếu (T-R04-03: lưới 11 bước × SYN, opacity 0,5, đầu vào vượt trần, sàn C*, catchlight bất biến, proptest 2048 ca; chưa nối N15/GPU/IPC); TC-GOLD-EYE-001 chưa chạy | `crates/literaw-retouch/tests/feature_eye.rs` |
 | AC-R04-04 | REQ-R04-04 | TC-UNIT-EYE-003, TC-GOLD-EYE-001 | Một phần: TC-UNIT-EYE-003 đạt trên CPU tham chiếu (T-R04-03: mống mắt a,b bất biến, đồng tử bất biến, tương phản ≥ 0,85, proptest 2048 ca; chưa nối N15/GPU/IPC); TC-GOLD-EYE-001 chưa chạy | `crates/literaw-retouch/tests/feature_eye.rs` |
-| AC-R04-05 | REQ-R04-05, REQ-R04-09 | TC-UNIT-EYE-004, TC-GOLD-EYE-001 | Chưa chạy (phần khử mạch CPU đã kiểm trên mạch tổng hợp trong T-R04-03; Frangi TC-UNIT-EYE-004 chờ T-R04-02; TC-GOLD-EYE-001 chưa chạy) | `crates/literaw-retouch/tests/feature_eye.rs` |
-| AC-R04-06 | REQ-R04-06 | TC-UNIT-EYE-005, TC-GOLD-EYE-001 | Một phần: TC-UNIT-EYE-005 đạt trên CPU tham chiếu (T-R04-03: kẹp 5×5 overshoot ≤ 0,005, a, b và ngoài dải mắt bất biến; chưa nối N15/GPU/IPC). Mức tăng năng lượng tần cao 40–80 % CHƯA đạt trên mẫu tổng hợp: đo +22 % ở IOD 80 px; TC-GOLD-EYE-001 chưa chạy | `crates/literaw-retouch/tests/feature_eye.rs` |
+| AC-R04-05 | REQ-R04-05, REQ-R04-09 | TC-UNIT-EYE-004, TC-GOLD-EYE-001 | Một phần: TC-UNIT-EYE-004 đạt (T-R04-02: V > 0,5 trên mạch, < 0,2 trên nền). Khử đỏ đạt trên CPU tham chiếu với mạch tổng hợp (T-R04-03); TC-GOLD-EYE-001 chưa chạy | `crates/literaw-retouch/tests/feature_stats.rs`, `crates/literaw-retouch/tests/feature_eye.rs` |
+| AC-R04-06 | REQ-R04-06 | TC-UNIT-EYE-005, TC-GOLD-EYE-001 | Một phần: TC-UNIT-EYE-005 đạt trên CPU tham chiếu (T-R04-03: kẹp 5×5 overshoot ≤ 0,005, a, b và ngoài dải mắt bất biến; chưa nối N15/GPU/IPC). Mức tăng năng lượng tần cao 40–80 % CHƯA đạt: đo +10 % đến +420 % theo IOD và độ rộng mi (mục 6, [CHG-0094](../../changes/CHG-0094-r04-detail-energy/proposal.md) chờ duyệt); TC-GOLD-EYE-001 chưa chạy | `crates/literaw-retouch/tests/feature_eye.rs` |
 | AC-R04-07 | REQ-R04-07, REQ-R04-13 | TC-INT-FEAT-002 | Chưa chạy | |
 | AC-R04-08 | REQ-R04-08, REQ-R04-09 | TC-UNIT-TEETH-001, TC-GOLD-TEETH-001 | Chưa chạy | |
 | AC-R04-09 | REQ-R04-10, REQ-R04-11 | TC-UNIT-LIP-001, TC-GOLD-LIP-001 | Chưa chạy | |
@@ -25,13 +25,13 @@ date:
 | AC-R04-14 | REQ-R04-18 | TC-GOLD-FEAT-003, TC-E2E-FEAT-001 | Chưa chạy | |
 | AC-R04-15 | REQ-R04-20 | TC-E2E-FEAT-002 | Chưa chạy | |
 | AC-R04-16 | REQ-R04-21 | TC-INT-FEAT-005 | Chưa chạy | |
-| (contract) | L* ↔ L Oklab, thống kê tất định | TC-UNIT-FEAT-004 | Chưa đạt phần xấp xỉ: sai số 0,62439204 tại C*ab 14,96570694 (yêu cầu < 0,6). Thống kê tất định và ROI thiếu/rỗng chờ duyệt | [CHG-0089: số đo và mã tái hiện](../../changes/CHG-0089-r04-oklab-lightness-bound/proposal.md) |
+| (contract) | L* ↔ L Oklab trên màu trung tính (CHG-0090), thống kê tất định | TC-UNIT-FEAT-004 | Đạt (T-R04-02): 7 mẫu trung tính trên nhánh căn bậc ba sai số < 1e-5; hai mẫu sắc độ khớp số đo Lab D50; thống kê trùng bit giữa 2 lần chạy và khi chạy song song; ROI thiếu/rỗng trả None | `crates/literaw-retouch/tests/feature_stats.rs` |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
 | Phần R04 frame preview/mặt | ≤ 2 ms Tier B | | | |
-| Thống kê lần đầu/mặt | ≤ 8 ms Tier B | | | |
+| Thống kê lần đầu/mặt | ≤ 8 ms Tier B GPU; ≤ 30 ms CPU Tier B | CPU p95 10,9 ms (nền sạch), 12,6 ms (mô phỏng ISO 6400) | Máy dev Ryzen 9 9950X3D, WSL; không phải Tier B | Chưa đo Tier B |
 | Export 24MP phần R04 | ≤ 0,15 s Tier B | | | |
 | VRAM đỉnh R04 @61MP | ≤ 32 MB | | | |
 | Trần cứng (bảng §5 contract) | 100 % ca | | | |
@@ -40,7 +40,16 @@ date:
 ## 3. Golden/Ảnh
 - Golden mới: `crates/literaw-testkit/tests/features_golden.rs` (dự kiến) (G3 × level 1–3, SYN) — người duyệt: ___
 - Báo cáo BAP + red-flag checklist (chỉ ảnh có release): ___
-- Báo cáo spike Frangi (T-R04-02): ___
+- Báo cáo spike Frangi (T-R04-02), 2026-12-30: `cargo test --release -p literaw-retouch --bench feature_stats -- --ignored --nocapture`. Cảnh SYN 960×640, IOD 400 px, ROI mắt cạnh dài 512, 3 biến thể × 10 lần đo (30 mẫu mỗi dòng).
+
+| Đầu vào | prepare p95 | Mạch: V trung vị | Mạch: V > 0,5 | Nền: V p95 | Nền: V ≥ 0,2 |
+|---|---:|---:|---:|---:|---:|
+| Nền sạch | 10,9 ms | 0,795 | 700/708 | 0,000 | 0/3180 |
+| Mô phỏng ISO 6400 | 12,6 ms | 0,866 | 688/708 | 0,033 | 0/3180 |
+
+  - Đo trên Ryzen 9 9950X3D qua WSL. Các chặng mắt, miệng và hai thang Frangi chạy trên luồng riêng; bản tuần tự đo được p95 22,3 và 24,8 ms trên cùng máy. Khi máy đang tải nặng, một lần đo bản tuần tự lên tới 108 ms.
+  - Nhiễu ISO 6400 là mô hình tổng hợp (nhiễu hạt theo tín hiệu cộng nhiễu đọc, SNR khoảng 18:1 ở xám 18 %), không phải ảnh chụp.
+  - Giữ đường Frangi. Chưa đo đường `V = 1` vì Frangi chưa trượt ngân sách. Quyết định phát hành chờ số đo CPU Tier B và Tier C.
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key  - [ ] tooltip  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#mat-rang-moi`  - [ ] bàn phím/tương phản
@@ -52,8 +61,9 @@ date:
 - Gate S1/S2 chốt Q1–Q8 qua CHG-0086. Các kết quả ở trên chờ hiện thực và kiểm thử.
 - T-R04-06/09 xác nhận trần Lab D50 trên lớp đã trộn, điểm bảo vệ, parity, tile và ảnh vốn vượt ngưỡng. Cấp Reduced/Basic cần số đo ship floor M04 trên dữ liệu thật.
 - T-R04-09/10 ghi “không đủ dữ liệu” nếu dưới 30 số đo hợp lệ cho bất cứ nhóm Monk/chỉ số tương ứng nào (BLK-002). Khi đó gate phát hành chưa đạt.
+- `EyeEnhancer::apply_prepared` nối `eye_enhance` với `prepare` (T-R04-03); cả hai chưa có mã sản phẩm gọi tới, việc nối vào N15 thuộc T-R04-06.
 - T-R04-02 và TC-PERF-FEAT-001 phải đo thực trên các Tier theo spec; ghi rõ đường Frangi hoặc V = 1 và kết quả golden/Monk trên đường được chọn. Kiểm Windows, WARP và Tier C vẫn mở.
-- AC-R04-06: mô phỏng 1-D công thức §3.4 (mi Gauss σ 0,5–4 px, IOD 80–600 px) cho tỉ lệ năng lượng tần cao ×0,95 đến ×3,65, tức phụ thuộc cỡ mặt và độ dày mi. Trước TC-GOLD-EYE-001 cần chốt IOD, độ dày mi và cách đo; nếu không thì đề xuất CHG.
+- AC-R04-06 còn mở. Đo trên CPU tham chiếu (`detail` = 100, năng lượng Laplacian vùng mi, σ mờ 0,5–1 px): IOD 80 px, mi 1–8 px: +10 % đến +101 %; IOD 200 px: +15 % đến +177 %; IOD 400 px: +20 % đến +351 %; IOD 800 px: +23 % đến +420 %. Mục tiêu 40–80 % không đổi; bảng đầy đủ và đề xuất ở CHG-0094.
 - R04 tích hợp N15 dùng chung qua T-P11-19 và IPC của T-R01-10. G-12 của R06 ở mức vàng theo Gate G0; kích hoạt sản phẩm chờ tích hợp và các gate trên.
 
 ## 7. Ký duyệt

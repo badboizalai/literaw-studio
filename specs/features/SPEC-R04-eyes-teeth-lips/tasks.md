@@ -38,12 +38,12 @@ flowchart LR
 - **Files:** `crates/literaw-retouch/src/features/{stats,vessel}.rs`, `crates/literaw-retouch/tests/feature_stats.rs`, `crates/literaw-retouch/benches/feature_stats.rs`, `crates/literaw-testkit/tests/fixtures/syn_features/`
 - **Mô tả:** ROI mắt/miệng giảm mẫu ≤ 512; median/MAD/p97 bằng histogram 4096 bin (tất định); Frangi 2 thang trên a; LUT λ ứng viên 101 giá trị; sinh SYN-EYE/TEETH/LIP tất định từ seed. Đo Frangi trên Tier C và nhiễu ISO 6400. Nếu cần đo lại đường V = 1; điều kiện phát hành ở plan §6.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-FEAT-004 (quan hệ L*≈116·L−16 sai số < 0,6 với C*ab ≤ 15; thống kê tất định giữa 2 lần/2 số luồng; ROI thiếu/rỗng), TC-UNIT-EYE-004 (V > 0,5 trên mạch tổng hợp, < 0,2 trên nền)
+- **Test trước:** TC-UNIT-FEAT-004 (quan hệ L*≈116·L−16 trên mẫu trung tính với Y/Y_n > 216/24389; đo Lab D50 cho hai mẫu sắc độ trong CHG-0090; thống kê tất định giữa 2 lần/2 số luồng; ROI thiếu/rỗng), TC-UNIT-EYE-004 (V > 0,5 trên mạch tổng hợp, < 0,2 trên nền)
 - **DoD:**
   - [ ] Code + test xanh; bench prepare ≤ 30 ms CPU Tier B/mặt
-  - [ ] fmt, clippy -D warnings
-  - [ ] Báo cáo spike trong verification.md
-- **Trạng thái:** Todo
+  - [x] fmt, clippy -D warnings
+  - [x] Báo cáo spike trong verification.md
+- **Trạng thái:** Done (PR #630) — code và test xanh; bench prepare p95 ≤ 12,6 ms trên máy dev (Ryzen 9 9950X3D, WSL). Chưa đo CPU Tier B và Tier C nên ô DoD đầu còn để mở (xem verification.md §3)
 
 ## T-R04-03 — Lớp `eye_enhance` CPU (lòng trắng, mống mắt, mạch, detail)
 - **Refs:** REQ-R04-01, REQ-R04-03, REQ-R04-04, REQ-R04-05, REQ-R04-06, REQ-R04-09, REQ-R04-11, feature-color-math.md §3.1–3.4, §3.7

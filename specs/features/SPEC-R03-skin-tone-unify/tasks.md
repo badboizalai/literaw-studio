@@ -86,7 +86,7 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **Test trước:** TC-INT-SKIN-072 (GPU vs CPU p99 ≤ 0,05; bỏ qua hiệu chỉnh 0)
 - **DoD:**
   - [ ] Parity đạt trên Tier A/B/C (WARP cho CI)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #616)
 
 ## T-R03-08 — Tích hợp N15: thứ tự lớp, cache thống kê, tile export, SkinMetrics
 - **Refs:** REQ-R03-15, REQ-R03-18, REQ-R03-20, AC-R03-09, AC-R03-12, AC-R03-13
