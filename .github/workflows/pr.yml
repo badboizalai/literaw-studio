@@ -77,23 +77,31 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
+    # Two full runs of the suite; side by side they take half the time.
+    strategy:
+      fail-fast: false
+      matrix: { kind: [plain, coverage] }
     # Full debug info filled the disk in the coverage build (ld: Bus error); backtraces keep line numbers.
     env: { CARGO_PROFILE_DEV_DEBUG: line-tables-only, NEXTEST_PROFILE: ci }
     steps:
       - uses: actions/checkout@v7
         with: { submodules: true }   # third_party/libraw for literaw-raw-sys vendored build (T-F01-04)
-      # The workspace is built twice (plain + coverage) and filled the runner's disk.
+      # The workspace build filled the runner's disk.
       - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup && df -h /
       - run: rustup show active-toolchain
       - uses: mozilla-actions/sccache-action@v0.0.11
       - uses: Swatinem/rust-cache@v2
+        with: { key: '${{ matrix.kind }}' }   # the two builds share no artifacts
       - uses: taiki-e/install-action@v2
         with: { tool: "cargo-nextest,cargo-llvm-cov" }
       - run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libjpeg-dev   # LibRaw USE_ZLIB/USE_JPEG (contract §4)
-      - run: cargo nextest run --workspace --exclude literaw-app --exclude gen-contracts --locked --profile ci
+      - if: matrix.kind == 'plain'
+        run: cargo nextest run --workspace --exclude literaw-app --exclude gen-contracts --locked --profile ci
       # Coverage collected but NOT gating in F00 (spec Q8)
-      - run: cargo llvm-cov nextest --workspace --exclude literaw-app --exclude gen-contracts --lcov --output-path lcov.info
-      - uses: actions/upload-artifact@v7
+      - if: matrix.kind == 'coverage'
+        run: cargo llvm-cov nextest --workspace --exclude literaw-app --exclude gen-contracts --lcov --output-path lcov.info
+      - if: matrix.kind == 'coverage'
+        uses: actions/upload-artifact@v7
         with: { name: lcov, path: lcov.info }
       - if: always()
         run: df -h /
