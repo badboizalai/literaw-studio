@@ -190,3 +190,16 @@ status: Active
 - **Test trước:** TC-UNIT-OPT-002 (kịch bản đối chiếu công thức trên 5 ống kính FF/APS-C/MFT, `V-P10-Q01`)
 - **DoD:** DoD chung; kết luận `V-P10-Q01` ghi vào `verification.md` và được Imaging + Legal ký.
 - **Trạng thái:** In Progress (PR #165: công cụ + selftest tổng hợp xanh; chờ ảnh lưới/flat-field thật 5 ống kính, chạy `check`, Imaging + Legal ký)
+
+## T-P10-19 — Command `geom_rotate`, `geom_fit_crop` theo phiên và khung chưa crop
+- **Refs:** CHG-0085, REQ-P10-09
+- **Depends:** T-P11-20
+- **Files:** `crates/literaw-app/src/ipc/{geom.rs,mod.rs}`, `crates/literaw-app/{build.rs,capabilities/**}`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/tests/geom_ipc.rs`, `ui/src/lib/ipc/bindings.ts` (sinh lại)
+- **Mô tả:** Bọc hai hàm đã có thành command theo `sessionId`; xoay 90° và lật ghi một bước History. Cho phép yêu cầu khung toàn ảnh trước crop (khung P) khi công cụ Crop đang mở.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** xoay 4 lần về như cũ; `geom_fit_crop` luôn nằm trong ảnh; khung chưa crop có kích thước khung P; undo một bước
+- **DoD:**
+  - [ ] Code + test xanh
+  - [ ] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
+  - [ ] verification.md ghi kết quả và phần còn thiếu
+- **Trạng thái:** Todo

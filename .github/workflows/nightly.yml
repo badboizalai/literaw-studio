@@ -56,7 +56,9 @@ jobs:
           if (!$dll) { throw 'libraw.dll missing from the release build' }
           # Resolve the same DLL for the direct launch and the EdgeDriver launch.
           Copy-Item -LiteralPath $dll.FullName -Destination $app.DirectoryName -Force
-      - run: pnpm exec playwright test -c tools/bench/shell/playwright.config.ts --reporter=line,json
+      - name: Run shell E2E at Medium integrity
+        shell: pwsh
+        run: ./tools/bench/shell/run-unelevated.ps1 -Command 'pnpm exec playwright test -c tools/bench/shell/playwright.config.ts --reporter=line,json'
       - uses: actions/upload-artifact@v7
         if: always()
         with:
