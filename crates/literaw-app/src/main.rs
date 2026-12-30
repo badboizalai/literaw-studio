@@ -9,9 +9,6 @@ use std::time::{Duration, SystemTime};
 use literaw_ai::registry::Policy;
 use literaw_app::commands::batch::BatchState;
 use literaw_app::commands::diagnostics::notify_crash_pending;
-use literaw_app::develop::auto_commands::AutoToneFrames;
-use literaw_app::develop::color_sample_commands::SampleFrames;
-use literaw_app::develop::wb_commands::WbFrames;
 use literaw_app::export::estimate::EstimateSamples;
 use literaw_app::export::job::ExportRunner;
 use literaw_app::ipc::ai::{AiConfig, AiState};
@@ -24,6 +21,7 @@ use literaw_app::library::thumbs::{ThumbServiceConfig, ThumbnailService};
 use literaw_app::net::models::MODELS_HOST;
 use literaw_app::preset::thumb::PresetThumbs;
 use literaw_app::profiles::commands::ProfilesDir;
+use literaw_app::session::frames::mount_preview;
 use literaw_app::session::lens_db::LensDbHandle;
 use literaw_app::session::open::set_history_persist;
 use literaw_app::shell::open_paths::PendingPaths;
@@ -161,7 +159,7 @@ fn main() {
     let writer = Arc::new(SidecarWriter::start());
     let builder = literaw_app::ipc::builder();
     let invoke_handler = builder.invoke_handler();
-    let ledger = memory_ledger(&settings_store.get());
+    let (ledger, node_cache) = memory_ledger(&settings_store.get());
     let cpu_pool = match CpuPool::new(settings_store.get().performance.threads as usize) {
         Ok(pool) => Arc::new(Mutex::new(pool)),
         Err(err) => {
@@ -194,9 +192,6 @@ fn main() {
         .manage(settings_store)
         .manage(Arc::<literaw_app::ipc::storage::StorageState>::default())
         .manage(writer.clone())
-        .manage(SampleFrames::default())
-        .manage(WbFrames::default())
-        .manage(AutoToneFrames::default())
         .manage(EstimateSamples::default())
         .manage(ExportRunner::default())
         .manage(ledger)
@@ -206,6 +201,7 @@ fn main() {
             let (user_data, data_dir, cache_dir, presets_dir) =
                 resolve_storage_dirs(app, local_app_data.as_deref())?;
             mount_library(app, &cache_dir)?;
+            mount_preview(app.handle(), node_cache);
             // REQ-P10-01: shipped lensfun data, then `%APPDATA%/LiteRAW/lensfun-db`.
             app.manage(LensDbHandle::start(vec![
                 app.path().resource_dir()?.join("lensfun"),
@@ -291,7 +287,8 @@ fn load_settings(local_app_data: Option<PathBuf>) -> Arc<SettingsStore> {
     Arc::new(SettingsStore::load(path))
 }
 
-fn memory_ledger(s: &Settings) -> Arc<AtomicLedger> {
+/// The memory ledger and the node cache it counts.
+fn memory_ledger(s: &Settings) -> (Arc<AtomicLedger>, Arc<MemoryNodeCache>) {
     // shortcut: no wgpu adapter yet, so the lowest tier; no image open, so 24 MP.
     // `performance.max_sessions` is read at startup; nothing re-reads the budget yet.
     let max_sessions = u8::try_from(s.performance.max_sessions).unwrap_or(3);
@@ -304,7 +301,8 @@ fn memory_ledger(s: &Settings) -> Arc<AtomicLedger> {
         gpu_bytes: budget.vram_preview,
         cpu_bytes: budget.node_cache_cpu,
     }));
-    Arc::new(AtomicLedger::new(&budget, cache))
+    let ledger = AtomicLedger::new(&budget, Arc::clone(&cache) as _);
+    (Arc::new(ledger), cache)
 }
 
 /// Applies the current settings, then every later change.

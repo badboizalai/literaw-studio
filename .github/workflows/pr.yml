@@ -4,15 +4,19 @@ name: PR
 on:
   pull_request:
     branches: [main]
+  push:   # a PR can only read caches of its own ref and of main: this run fills main's
+    branches: [main]
 concurrency:
   group: pr-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 env:
   CARGO_TERM_COLOR: always
   RUSTC_WRAPPER: sccache
   SCCACHE_GHA_ENABLED: "true"
+  # Only main writes caches; per-PR copies used up the 10 GB limit and evicted the shared ones.
+  SCCACHE_GHA_RW_MODE: ${{ github.ref == 'refs/heads/main' && 'READ_WRITE' || 'READ_ONLY' }}
   RUSTFLAGS: "-D warnings"
 
 jobs:
@@ -52,6 +56,7 @@ jobs:
       - run: rustup show active-toolchain
       - uses: mozilla-actions/sccache-action@v0.0.11
       - uses: Swatinem/rust-cache@v2
+        with: { save-if: "${{ github.ref == 'refs/heads/main' }}" }
       - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev zlib1g-dev libjpeg-dev
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
@@ -65,6 +70,7 @@ jobs:
       - run: rustup show active-toolchain
       - uses: mozilla-actions/sccache-action@v0.0.11
       - uses: Swatinem/rust-cache@v2
+        with: { save-if: "${{ github.ref == 'refs/heads/main' }}" }
       - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-3-dev zlib1g-dev libjpeg-dev
       - run: cargo run -p gen-contracts --locked
       - run: git diff --exit-code   # REQ-F04-02, REQ-P02-01: committed bindings.ts / ipc-schema.json / params.schema.json must match
@@ -91,7 +97,7 @@ jobs:
       - run: rustup show active-toolchain
       - uses: mozilla-actions/sccache-action@v0.0.11
       - uses: Swatinem/rust-cache@v2
-        with: { key: '${{ matrix.kind }}' }   # the two builds share no artifacts
+        with: { key: '${{ matrix.kind }}', save-if: "${{ github.ref == 'refs/heads/main' }}" }   # the two builds share no artifacts
       - uses: taiki-e/install-action@v2
         with: { tool: "cargo-nextest,cargo-llvm-cov" }
       - run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libjpeg-dev   # LibRaw USE_ZLIB/USE_JPEG (contract §4)
@@ -130,7 +136,7 @@ jobs:
         with: { name: help-coverage, path: "build/help-coverage.*", if-no-files-found: error }
       - id: guide-lint
         run: pnpm guide:lint --report
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && (steps.guide-lint.outcome == 'success' || steps.guide-lint.outcome == 'failure')
         with: { name: guide-coverage, path: "build/guide-coverage.*", if-no-files-found: error }
       - run: pnpm exec playwright install --with-deps chromium
@@ -157,6 +163,7 @@ jobs:
         with: { submodules: true }   # third_party/libraw for literaw-raw-sys vendored build (T-F01-04)
       - run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
+        with: { save-if: "${{ github.ref == 'refs/heads/main' }}" }
       - run: cargo check --workspace --locked
 
   # SPEC-P01 T-P01-16 (AC-P01-10/11): decode + fast_hash on both OSes, then compare.
@@ -173,6 +180,7 @@ jobs:
         with: { submodules: true }
       - run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
+        with: { save-if: "${{ github.ref == 'refs/heads/main' }}" }
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libjpeg-dev
       # Windows runners ship no zlib/libjpeg; the synthetic DNGs are uncompressed.

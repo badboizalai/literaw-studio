@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://literaw.example/schemas/notices.v1.json",
-  "title": "licenses/notices.json — dữ liệu màn hình Giấy phép mã nguồn mở (SPEC-D07)",
+  "title": "licenses/notices.json — dữ liệu phát hành cho installer/portable và asset Giấy phép cùng origin (SPEC-D07)",
   "type": "object",
   "additionalProperties": false,
   "required": ["v", "app_version", "generated", "components", "licenses"],
@@ -21,18 +21,33 @@
           "group": { "enum": ["library", "dll", "data", "font", "model"] },
           "spdx": { "type": "string" },
           "copyright": { "type": "string" },
+          "text_paths": {
+            "type": "array", "items": { "type": "string", "pattern": "^texts/[A-Za-z0-9.+-]+\\.txt$" }
+          },
           "source_url": { "type": "string", "format": "uri" },
-          "note_key": { "type": "string", "pattern": "^common\\.licenses\\.[a-z_]+$", "description": "chú thích i18n (vd libraw_note, model_note)" },
+          "note_key": { "const": "common.licenses.libraw_note" },
+          "attribution": { "type": "string" },
+          "model_id": { "type": "string" },
+          "model_files": {
+            "type": "array",
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["name", "size"],
+              "properties": { "name": { "type": "string" }, "size": { "type": "integer", "minimum": 1 } }
+            }
+          },
+          "model_revoked": { "type": "boolean" },
           "model_licenses": {
             "type": "object", "additionalProperties": false, "required": ["code", "weights", "dataset"],
             "properties": { "code": { "type": "string" }, "weights": { "type": "string" }, "dataset": { "type": "string" } }
           }
-        }
+        },
+        "if": { "properties": { "group": { "const": "model" } } },
+        "then": { "required": ["model_id", "model_files", "model_revoked", "model_licenses"] }
       }
     },
     "licenses": {
       "type": "object",
-      "description": "SPDX id → đường dẫn tương đối tới văn bản (licenses/texts/<id>.txt)",
+      "description": "ID license → đường dẫn tương đối tới văn bản mặc định. Khi gói có văn bản riêng, component ghi text_paths.",
       "additionalProperties": { "type": "string", "pattern": "^texts/[A-Za-z0-9.+-]+\\.txt$" }
     }
   }

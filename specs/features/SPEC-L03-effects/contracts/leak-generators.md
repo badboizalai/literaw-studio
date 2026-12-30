@@ -1,8 +1,8 @@
 # Texture light leak thủ tục (built-in) — SPEC-L03
 
-Status: Draft · REQ-L03-16. Không dùng ảnh/scan bên thứ ba (Hiến chương 8). Mỗi texture sinh tất định từ hàm thuần (`seed` cố định trong bảng), ở 1024 px cạnh dài tỉ lệ 3:2, linear Rec.2020, giá trị ∈ [0, 1,5]. Hàm cơ sở: `blob(c, r, col)` = Gaussian 2D mềm tâm c bán kính r nhân màu col; `band(θ, w, col)` = dải chéo góc θ rộng w; `fbm(seed, oct)` = noise đa octave (pcg3d như grain) để làm méo biên; màu cho trong sRGB-display rồi chuyển linear Rec.2020 lúc sinh. Thông số dưới đây là **[ƯỚC LƯỢNG] thẩm mỹ** — Trend Curator duyệt bằng mắt (TC-GOLD-FX-006).
+**Hoãn sau v1 (CHG-0092, REQ-L03-16 / FR-115).** Bảng dưới là thiết kế lưu cho đợt duyệt hậu v1. V1 không sinh texture hay đăng ký key tên texture. Không dùng ảnh/scan bên thứ ba (Hiến chương 8). Mỗi texture sinh tất định từ hàm thuần (seed cố định theo id), ở 1024 px cạnh dài tỉ lệ 3:2, linear Rec.2020, giá trị ∈ [0, 1,5]. Hàm cơ sở: `blob(c, r, col)` = Gaussian 2D mềm tâm c bán kính r nhân màu col; `band(θ, w, col)` = dải chéo góc θ rộng w; `fbm(seed, oct)` = noise đa octave (pcg3d như grain) để làm méo biên; màu cho trong sRGB-display rồi chuyển linear Rec.2020 lúc sinh. Thông số dưới đây là **[ƯỚC LƯỢNG] thẩm mỹ** — Trend Curator duyệt bằng mắt (TC-GOLD-FX-006).
 
-| # | id | key i18n (vi gợi ý) | Mô tả sinh | Màu chủ đạo (sRGB) |
+| # | id | key i18n dự kiến (vi gợi ý) | Mô tả sinh | Màu chủ đạo (sRGB) |
 |---|---|---|---|---|
 | 1 | `builtin:warm_edge` | `effects.leak.texture.warm_edge` (Cam mép phải) | blob lớn ở mép phải x = 1,05, r = 0,45, méo fbm 0,15 | #FF7A2E → #FFC15A |
 | 2 | `builtin:red_corner` | `…red_corner` (Đỏ góc trên) | blob góc trên-trái r = 0,35 + vệt mờ ngang | #E8322A |

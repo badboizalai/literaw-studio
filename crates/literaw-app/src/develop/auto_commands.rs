@@ -20,10 +20,10 @@ pub struct AutoToneFrame {
     pub faces: Vec<[f32; 4]>,
 }
 
-/// State for the renderer to publish the analysis frame for each open session.
-/// T-P11-15 supplies the renderer publisher and removes frames on invalidation or close.
-#[derive(Default)]
-pub struct AutoToneFrames(Mutex<BTreeMap<String, Arc<AutoToneFrame>>>);
+/// The analysis frame of each open session, published by the render thread with every settled frame
+/// (`session::open`); clones share it.
+#[derive(Clone, Default)]
+pub struct AutoToneFrames(Arc<Mutex<BTreeMap<String, Arc<AutoToneFrame>>>>);
 
 impl AutoToneFrames {
     fn lock(&self) -> MutexGuard<'_, BTreeMap<String, Arc<AutoToneFrame>>> {

@@ -1,65 +1,168 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://literaw.example/schema/retouch/liquify.v1.json",
-  "title": "SPEC-R05 retouch layers: liquify_face, liquify_manual (DRAFT — sinh từ liquify_types.rs bằng gen-contracts)",
-  "description": "liquify_face: một lớp/mặt, face_ref bắt buộc (CHG-002), chỉ tham số số nguyên (DEC-078) — không landmark/trường. liquify_manual: lưới dịch nén, toàn ảnh. Luôn là lớp cuối của N15 (DEC-074).",
   "$defs": {
-    "i100": { "type": "integer", "minimum": -100, "maximum": 100, "default": 0 },
-    "u100": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 },
     "envelope": {
-      "type": "object",
-      "required": ["id", "type"],
-      "properties": {
-        "id": { "type": "string", "pattern": "^r[0-9a-z]{1,15}$" },
-        "enabled": { "type": "boolean", "default": true },
-        "opacity": { "type": "integer", "minimum": 0, "maximum": 100, "default": 100, "description": "nhân λ dịch chuyển" }
-      }
+      "allOf": [
+        {
+          "$ref": "https://literaw.app/schema/params/2.json#/$defs/retouch_layer_envelope"
+        },
+        {
+          "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/retouch_layer"
+        }
+      ],
+      "required": [
+        "params"
+      ],
+      "type": "object"
     },
     "liquify_face": {
-      "allOf": [{ "$ref": "#/$defs/envelope" }],
-      "required": ["face_ref", "params"],
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
       "properties": {
-        "type": { "const": "liquify_face" },
         "face_ref": {
-          "type": "object", "required": ["faceId"],
-          "properties": {
-            "faceId": { "type": "string" },
-            "bboxNorm": { "type": ["array", "null"], "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 4, "maxItems": 4 }
-          }
+          "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/face_ref"
         },
         "params": {
-          "type": "object", "additionalProperties": false,
+          "additionalProperties": false,
+          "description": "Per-face slider payload with a sibling `face_ref` in the layer envelope.",
           "properties": {
-            "eye_size": { "$ref": "#/$defs/i100" },
-            "eye_distance": { "$ref": "#/$defs/i100" },
-            "face_width": { "$ref": "#/$defs/i100" },
-            "jaw_vline": { "$ref": "#/$defs/i100" },
-            "chin": { "$ref": "#/$defs/i100" },
-            "nose_width": { "$ref": "#/$defs/i100" },
-            "nose_length": { "$ref": "#/$defs/i100" },
-            "mouth_size": { "$ref": "#/$defs/i100" },
-            "smile": { "$ref": "#/$defs/u100" },
-            "protect_lines": { "type": "boolean", "default": true }
-          }
+            "chin": {
+              "default": 0,
+              "format": "int8",
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer"
+            },
+            "eye_distance": {
+              "default": 0,
+              "format": "int8",
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer"
+            },
+            "eye_size": {
+              "default": 0,
+              "format": "int8",
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer"
+            },
+            "face_width": {
+              "default": 0,
+              "format": "int8",
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer"
+            },
+            "jaw_vline": {
+              "default": 0,
+              "format": "int8",
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer"
+            },
+            "mouth_size": {
+              "default": 0,
+              "format": "int8",
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer"
+            },
+            "nose_length": {
+              "default": 0,
+              "format": "int8",
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer"
+            },
+            "nose_width": {
+              "default": 0,
+              "format": "int8",
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer"
+            },
+            "protect_lines": {
+              "default": true,
+              "type": "boolean"
+            },
+            "smile": {
+              "default": 0,
+              "format": "int8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "type": {
+          "const": "liquify_face"
         }
-      }
+      },
+      "required": [
+        "face_ref"
+      ]
     },
     "liquify_manual": {
-      "allOf": [{ "$ref": "#/$defs/envelope" }],
-      "required": ["params"],
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
       "properties": {
-        "type": { "const": "liquify_manual" },
         "params": {
-          "type": "object", "additionalProperties": false, "required": ["grid_w", "grid_h", "codec", "data"],
+          "additionalProperties": false,
+          "description": "Compressed inverse-displacement grid for the whole image.",
           "properties": {
-            "grid_w": { "type": "integer", "minimum": 1, "maximum": 2048 },
-            "grid_h": { "type": "integer", "minimum": 1, "maximum": 2048 },
-            "codec": { "const": "f16q64+zstd+base64url" },
-            "data": { "type": "string", "maxLength": 1398102, "pattern": "^[A-Za-z0-9_-]*$" }
-          }
+            "codec": {
+              "const": "f16q64+zstd+base64url",
+              "type": "string"
+            },
+            "data": {
+              "maxLength": 1398102,
+              "pattern": "^[A-Za-z0-9_-]*$",
+              "type": "string"
+            },
+            "grid_h": {
+              "format": "uint16",
+              "maximum": 2048,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "grid_w": {
+              "format": "uint16",
+              "maximum": 2048,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "grid_w",
+            "grid_h",
+            "codec",
+            "data"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "liquify_manual"
         }
       }
     }
   },
-  "oneOf": [{ "$ref": "#/$defs/liquify_face" }, { "$ref": "#/$defs/liquify_manual" }]
+  "$id": "https://literaw.app/schema/retouch/liquify.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Lớp R05 trong retouch.layers của SPEC-P02 (params/2) và sidecar v3 của SPEC-P13. liquify_face: một lớp/mặt, face_ref cùng cấp params (DEC-151), tham số số nguyên (DEC-078), không landmark/trường. liquify_manual: lưới dịch nén, toàn ảnh. Luôn là lớp cuối của N15 (DEC-074/117). Sinh bằng gen-contracts.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/liquify_face"
+    },
+    {
+      "$ref": "#/$defs/liquify_manual"
+    }
+  ],
+  "title": "SPEC-R05 retouch layers: liquify_face, liquify_manual"
 }

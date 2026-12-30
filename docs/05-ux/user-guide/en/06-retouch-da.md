@@ -7,11 +7,10 @@ locale_status: draft
 # Skin retouching
 
 ## Remove objects and blemishes {#xoa-vat-the}
-1. **Quick heal** (`H`): click a blemish or dust spot.
-2. **AI object removal** (`R`): paint over a passer-by or wire; make several small passes.
-3. **Clone** (`C`): Alt-click to sample, then paint. Use it when AI gives a poor result.
-4. **Find blemishes**: the app lists spots and blemishes; deselect beauty marks you want to keep.
-Set the brush about 20–30% larger than the blemish.
+1. **Heal** (`H`): click a blemish, dust spot or small mark. The source is picked automatically; choose a manual source if nearby pixels do not match.
+2. **Clone** (`C`): Alt-click to sample, then paint over the target. Pick a source with similar brightness and texture.
+3. **Classic object removal** (`R`): paint over the object. Split large areas into several small passes; complex backgrounds may show seams.
+Adjust brush size with `[` and `]`. Use feather and opacity to blend the repair into the image. Compare before and after with Backslash; use Undo to reverse a retouch edit.
 
 ## Face analysis {#phan-tich-khuon-mat}
 1. In **Retouch**, click **Analyse Faces**.

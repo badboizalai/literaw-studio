@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::{Duration, Instant};
@@ -28,6 +28,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::close::FLUSH_TIMEOUT;
 use super::commands::{GetParamsResp, ParamsJson};
+use super::frames::level_that_fits;
 use super::lens_db::LensDbHandle;
 use super::open::{Autosave, history_persist};
 use crate::batch::{autosync::AutoSync, sidecar_code};
@@ -40,6 +41,14 @@ use crate::preset::plan::Active;
 
 /// Finest level of a preset preview (REQ-L01-18).
 const PREVIEW_LEVEL: u8 = 3;
+
+/// View of a session opened before the size of the image is known: all of it.
+pub(super) const WHOLE: Roi = Roi {
+    x: 0,
+    y: 0,
+    w: 0,
+    h: 0,
+};
 
 /// A frame of params that are not the session's (`preset_preview`).
 struct Preview {
@@ -80,8 +89,10 @@ pub struct EditSession {
     id: String,
     image_id: String,
     store: Mutex<ParamStore>,
-    /// Settled view: region and pyramid level.
-    view: (Roi, u8),
+    /// Settled view: region and pyramid level. Locked after `store`.
+    view: Mutex<(Roi, u8)>,
+    /// Fires when the session is closed or dropped.
+    pub(super) closed: CancellationToken,
     scheduler: RenderScheduler,
     /// Locked after `store`.
     compare: Mutex<CompareState>,
@@ -91,6 +102,8 @@ pub struct EditSession {
     pub(super) pixels: OnceLock<Pixels>,
     /// Locked after `store`.
     frames: Mutex<Frames>,
+    /// The Crop tool is open: frames show frame P, before the crop (REQ-U04-19).
+    uncropped: AtomicBool,
     /// Locked after the store. Undo/redo or other edits force a rescan of applied History.
     preset: Mutex<Option<Active>>,
     /// Open brush strokes by number.
@@ -125,13 +138,15 @@ impl EditSession {
             id: id.into(),
             image_id: image_id.into(),
             store: Mutex::new(store),
-            view,
+            view: Mutex::new(view),
+            closed: CancellationToken::new(),
             scheduler: RenderScheduler::new(),
             compare: Mutex::default(),
             source: OnceLock::new(),
             lens: OnceLock::new(),
             pixels: OnceLock::new(),
             frames: Mutex::default(),
+            uncropped: AtomicBool::new(false),
             preset: Mutex::default(),
             strokes: Mutex::default(),
             mask_op: AtomicU32::new(0),
@@ -178,6 +193,51 @@ impl EditSession {
         &self.scheduler
     }
 
+    /// Stops the decode and the render thread, even while a command still holds the session.
+    pub(crate) fn end(&self) {
+        self.closed.cancel();
+    }
+
+    pub(super) fn view(&self) -> (Roi, u8) {
+        *self.view.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Shows the whole image at pyramid `level`, or at the finest coarser one whose frame fits the
+    /// channel. Renders only when the level changes, because a frame covers the whole image.
+    /// Before the decode the level is only remembered.
+    pub(super) fn set_level(&self, level: u8, quality: Quality) {
+        let store = self.store();
+        let pixels = self.pixels.get();
+        let new = pixels.map_or((WHOLE, level), |p| {
+            let level = level_that_fits(&p.pyramid, level);
+            let (w, h) = p.pyramid.dims(level);
+            (Roi { x: 0, y: 0, w, h }, level)
+        });
+        let old = std::mem::replace(
+            &mut *self.view.lock().unwrap_or_else(PoisonError::into_inner),
+            new,
+        );
+        if pixels.is_none() || old.1 == new.1 {
+            return;
+        }
+        if quality == Quality::Interactive {
+            self.submit_render(store.rev());
+        } else {
+            self.scheduler.submit(self.settled_request(store.rev()));
+        }
+        self.compare().update(&self.compare_input(&store));
+    }
+
+    pub(crate) fn set_uncropped(&self, uncropped: bool) {
+        if self.uncropped.swap(uncropped, Ordering::SeqCst) != uncropped {
+            self.request_rerender();
+        }
+    }
+
+    pub(super) fn uncropped(&self) -> bool {
+        self.uncropped.load(Ordering::SeqCst)
+    }
+
     /// Before frame of the session (SPEC-U04).
     pub fn compare(&self) -> MutexGuard<'_, CompareState> {
         self.compare.lock().unwrap_or_else(PoisonError::into_inner)
@@ -189,7 +249,7 @@ impl EditSession {
             params: store.get(),
             kind: store.kind(),
             rev: store.rev(),
-            view: self.view,
+            view: self.view(),
         }
     }
 
@@ -335,7 +395,7 @@ impl EditSession {
             return Ok(self.next_generation());
         }
         let params = build(&store)?;
-        let (Roi { x, y, w, h }, level) = self.view;
+        let (Roi { x, y, w, h }, level) = self.view();
         let shift = PREVIEW_LEVEL.saturating_sub(level);
         let roi = Roi {
             x: x >> shift,
@@ -571,27 +631,35 @@ impl EditSession {
         self.compare().update(&self.compare_input(store));
     }
 
-    /// Interactive render now, settled one later.
     /// Renders the current params again, e.g. after the GPU changed.
     pub fn request_rerender(&self) {
         let store = self.store();
         self.submit_render(store.rev());
     }
 
+    /// Interactive render now, settled one later.
     fn submit_render(&self, rev: u32) {
-        let (roi, level) = self.view;
-        self.scheduler.on_patch(
-            RenderRequest {
-                kind: RequestKind::Render,
-                session_id: self.id.clone(),
-                rev,
-                roi,
-                level,
-                quality: Quality::Settled,
-                first_dirty: None,
-            },
-            Instant::now(),
-        );
+        self.scheduler
+            .on_patch(self.settled_request(rev), Instant::now());
+    }
+
+    fn settled_request(&self, rev: u32) -> RenderRequest {
+        let (roi, level) = self.view();
+        RenderRequest {
+            kind: RequestKind::Render,
+            session_id: self.id.clone(),
+            rev,
+            roi,
+            level,
+            quality: Quality::Settled,
+            first_dirty: None,
+        }
+    }
+}
+
+impl Drop for EditSession {
+    fn drop(&mut self) {
+        self.closed.cancel();
     }
 }
 

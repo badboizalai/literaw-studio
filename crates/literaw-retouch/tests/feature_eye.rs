@@ -13,15 +13,21 @@
     clippy::too_many_lines
 )]
 
+use literaw_ai::face::FaceId;
 use literaw_color::{
     measure::{Mt0, delta_e_2000},
     oklab::OklabWork,
 };
+use literaw_retouch::features::stats::{FeatureStatsKey, PreparedFeatures, prepare};
 use literaw_retouch::features::{
     CapHit, EyeEnhanceParams, EyeEnhancer, EyeInput, FeatureStats, IrisCircle, RegionStats,
-    apply_eye_enhance, f16_to_f32, f32_to_f16, gamut_map_chroma, is_in_work_gamut,
+    apply_eye_enhance, gamut_map_chroma, is_in_work_gamut,
 };
 use proptest::prelude::*;
+
+#[allow(dead_code)]
+#[path = "../../literaw-testkit/tests/fixtures/syn_features/scene.rs"]
+mod syn_features;
 
 /// Constructs an Oklab pixel from Lab D50 `(L*, C*ab, h_deg)` (`Mt0::lab(rgb, 1.0)`,
 /// matching `syn_tone.rs` where neutral `L* = 116·L − 16`), guaranteeing an in-gamut
@@ -190,7 +196,7 @@ fn build_syn_eye(
     let mut sclera = vec![0.0_f32; n];
     let mut iris = vec![0.0_f32; n];
     let mut eye = vec![0.0_f32; n];
-    let mut vesselness = vec![f32_to_f16(0.0); n];
+    let mut vesselness = vec![0_u16; n];
     let mut catchlight_idx = Vec::new();
     let mut pupil_idx = Vec::new();
     let mut vessel_idx = Vec::new();
@@ -240,7 +246,7 @@ fn build_syn_eye(
                         p[0] = (p[0] - 0.03).max(0.05);
                         p[1] += 0.035;
                         pixels[idx] = p;
-                        vesselness[idx] = f32_to_f16(1.0);
+                        vesselness[idx] = 0x3c00 /* f16 1.0 */;
                         vessel_idx.push(idx);
                     } else {
                         pixels[idx] = p;
@@ -1156,11 +1162,6 @@ fn gamut_map_chroma_preserves_in_gamut_and_hue() {
     for px in &oog_pixels {
         assert!(is_in_work_gamut(&oklab, *px));
     }
-
-    // Round-trip sanity for f16 helper used on FeatureStats.vesselness.
-    for v in [0.0_f32, 0.25, 0.5, 0.75, 1.0] {
-        assert!((f16_to_f32(f32_to_f16(v)) - v).abs() < 1e-3);
-    }
 }
 
 // TC-UNIT-EYE-001, TC-UNIT-EYE-002, TC-UNIT-EYE-003, TC-UNIT-EYE-005 (DoD: proptest >= 2000 cases):
@@ -1214,7 +1215,7 @@ proptest! {
         let mut sclera = vec![0.0_f32; n];
         let mut iris = vec![0.0_f32; n];
         let mut eye = vec![0.0_f32; n];
-        let mut vesselness = vec![f32_to_f16(0.0); n];
+        let mut vesselness = vec![0_u16; n];
         let circle = IrisCircle { cx: 6.0, cy: 5.0, radius: 3.0 };
 
         let mut cl_idx = 0_usize;
@@ -1242,7 +1243,7 @@ proptest! {
                             cl_idx = idx;
                         } else if x == 2 && y == 5 {
                             pixels[idx] = clamp_gamut(s_px[0], s_px[1] + 0.03, s_px[2]);
-                            vesselness[idx] = f32_to_f16(1.0);
+                            vesselness[idx] = 0x3c00 /* f16 1.0 */;
                         } else {
                             pixels[idx] = s_px;
                         }
@@ -1324,5 +1325,218 @@ proptest! {
             contrast_a >= min_contrast - 1e-4,
             "contrast_a={contrast_a} < min={min_contrast}"
         );
+    }
+}
+
+// TC-UNIT-FEAT-002: the layer runs on the output of T-R04-02 `prepare` (reduced eye ROI).
+#[test]
+fn apply_prepared_maps_the_roi_vesselness_onto_the_source_crop() {
+    let scene = syn_features::Scene::new([960, 640], 400.0, 42, 1, true);
+    let key = FeatureStatsKey {
+        mask: [1; 32],
+        face_id: FaceId(1),
+        input: [2; 32],
+        impl_version: 1,
+    };
+    let prepared = prepare(
+        key,
+        &scene.oklab,
+        scene.size,
+        scene.masks(),
+        &scene.lips_outer,
+        scene.iod,
+    )
+    .expect("prepare");
+    let roi = prepared.eye_roi.expect("eye ROI");
+    assert_ne!(roi.size, roi.source_size, "the ROI must be downsampled");
+
+    let irises = [-0.5_f32, 0.5].map(|side| IrisCircle {
+        cx: 480.0 + side * scene.iod,
+        cy: 640.0 * 0.27,
+        radius: 0.103 * scene.iod,
+    });
+    let masks = scene.masks();
+    let input = EyeInput::from_feature_masks(&masks, 960, 640, &irises);
+    let params = EyeEnhanceParams {
+        brighten: 0,
+        vessel: 100,
+        detail: 0,
+    };
+    let enhancer = EyeEnhancer::new().expect("enhancer");
+    let a_med = prepared.stats.sclera.expect("sclera").a_med;
+    // Remaining redness on the vessel pixels of the left and right eye.
+    let excess = |out: &[[f32; 3]]| {
+        let mut sum = [0.0_f32; 2];
+        for &[x, y] in &scene.vessel {
+            sum[usize::from(x >= 480)] += out[(y * 960 + x) as usize][1] - a_med;
+        }
+        sum
+    };
+    let run = |prepared: &PreparedFeatures| {
+        let mut out = scene.oklab.clone();
+        enhancer
+            .apply_prepared(prepared, &mut out, &input, &params, 1.0)
+            .expect("apply");
+        out
+    };
+
+    let before = excess(&scene.oklab);
+    let real = excess(&run(&prepared));
+    for side in 0..2 {
+        assert!(real[side] < before[side] && real[side] > 0.2 * before[side]);
+    }
+
+    // Ridge plane set on the left half of the ROI only: the left eye must lose more.
+    let mut split = prepared.clone();
+    for (i, v) in split.stats.vesselness.iter_mut().enumerate() {
+        *v = if i % (roi.size[0] as usize) < roi.size[0] as usize / 2 {
+            0x3c00 // f16 1.0
+        } else {
+            0
+        };
+    }
+    let split = excess(&run(&split));
+    assert!(
+        before[0] - split[0] > 1.5 * (before[1] - split[1]),
+        "{split:?}"
+    );
+
+    // Catchlights (above the eye-union p97) keep their input bits.
+    let mut out = scene.oklab.clone();
+    let all = EyeEnhanceParams {
+        brighten: 100,
+        vessel: 100,
+        detail: 100,
+    };
+    enhancer
+        .apply_prepared(&prepared, &mut out, &input, &all, 1.0)
+        .expect("apply");
+    let p97 = prepared.eye_p97_l.expect("p97");
+    let mut catchlights = 0;
+    for (i, px) in scene.oklab.iter().enumerate() {
+        if scene.masks().eye[i] > 0.0 && px[0] > p97 + 0.02 {
+            catchlights += 1;
+            assert_eq!(out[i].map(f32::to_bits), px.map(f32::to_bits));
+        }
+    }
+    assert!(catchlights > 0);
+
+    // A crop that does not contain the prepared ROI is rejected.
+    let small = vec![0.0; 16];
+    let wrong = EyeInput {
+        width: 4,
+        height: 4,
+        sclera: &small,
+        iris: &small,
+        eye: &small,
+        irises: &[],
+    };
+    let mut px = vec![[0.5, 0.0, 0.0]; 16];
+    assert!(
+        enhancer
+            .apply_prepared(&prepared, &mut px, &wrong, &all, 1.0)
+            .is_err()
+    );
+}
+// AC-R04-06 measurement, not a gate: `cargo test -p literaw-retouch --test feature_eye
+// measure_ac_r04_06 -- --ignored --nocapture`.
+#[test]
+#[ignore = "prints the AC-R04-06 table"]
+fn measure_ac_r04_06_detail_energy() {
+    let enhancer = EyeEnhancer::new().expect("enhancer");
+    let params = EyeEnhanceParams {
+        brighten: 0,
+        vessel: 0,
+        detail: 100,
+    };
+    for iod in [80.0_f32, 200.0, 400.0, 800.0] {
+        for blur in [0.5_f32, 1.0] {
+            for width_px in [1.0_f32, 2.0, 4.0, 8.0] {
+                let (w, h) = (iod as usize, (0.5 * iod) as usize);
+                let (cx, cy) = (0.5 * iod, 0.325 * iod);
+                let lid = (cy - 0.126 * iod) as usize;
+                let rows = (cy - 0.206 * iod) as usize..lid;
+                let cols = (0.35 * iod) as usize..(0.65 * iod) as usize;
+                // Vertical lashes every 4 widths: box coverage, then lens blur.
+                let coverage: Vec<f32> = (0..w)
+                    .map(|x| {
+                        let inside = (0..16_u8).filter(|&k| {
+                            let p = x as f32 + (f32::from(k) + 0.5) / 16.0;
+                            (p % (4.0 * width_px)) < width_px
+                        });
+                        inside.count() as f32 / 16.0
+                    })
+                    .collect();
+                let profile: Vec<f32> = (0..w)
+                    .map(|x| {
+                        let (mut sum, mut norm) = (0.0, 0.0);
+                        for dx in -4_isize..=4 {
+                            let g = (-0.5 * (dx as f32 / blur).powi(2)).exp();
+                            let i = (x.cast_signed() + dx).clamp(0, w.cast_signed() - 1);
+                            sum += g * coverage[i.cast_unsigned()];
+                            norm += g;
+                        }
+                        0.62 - 0.37 * sum / norm
+                    })
+                    .collect();
+                let mut pixels = vec![[0.62_f32, 0.02, 0.02]; w * h];
+                let mut eye = vec![0.0_f32; w * h];
+                for y in 0..h {
+                    for x in 0..w {
+                        if rows.contains(&y) && cols.contains(&x) {
+                            pixels[y * w + x][0] = profile[x];
+                        }
+                        let ex = (x as f32 + 0.5 - cx) / (0.31 * iod);
+                        let ey = (y as f32 + 0.5 - cy) / (0.126 * iod);
+                        if ex * ex + ey * ey <= 1.0 {
+                            eye[y * w + x] = 1.0;
+                        }
+                    }
+                }
+                let stats = FeatureStats {
+                    face_id: String::new(),
+                    iod_px: iod,
+                    sclera: None,
+                    iris: None,
+                    teeth: None,
+                    lips: None,
+                    iris_lambda_lut: [0.0; 101],
+                    vesselness: Vec::new(),
+                };
+                let none = vec![0.0; w * h];
+                let input = EyeInput {
+                    width: w as u32,
+                    height: h as u32,
+                    sclera: &none,
+                    iris: &none,
+                    eye: &eye,
+                    irises: &[],
+                };
+                let mut out = pixels.clone();
+                enhancer
+                    .apply(&stats, &mut out, &input, &params, 1.0)
+                    .expect("detail");
+                let energy = |image: &[[f32; 3]]| {
+                    let mut sum = 0.0_f64;
+                    for y in rows.start + 2..rows.end - 2 {
+                        for x in cols.start + 2..cols.end - 2 {
+                            let i = y * w + x;
+                            let lap = 4.0 * image[i][0]
+                                - image[i - 1][0]
+                                - image[i + 1][0]
+                                - image[i - w][0]
+                                - image[i + w][0];
+                            sum += f64::from(lap).powi(2);
+                        }
+                    }
+                    sum
+                };
+                println!(
+                    "IOD {iod} px, blur {blur} px, lash {width_px} px ({:.4} IOD): gain {:+.0} %",
+                    width_px / iod,
+                    100.0 * (energy(&out) / energy(&pixels) - 1.0)
+                );
+            }
+        }
     }
 }
