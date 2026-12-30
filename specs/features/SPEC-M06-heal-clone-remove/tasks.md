@@ -27,7 +27,7 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Test trước:** TC-UNIT-HEAL-003 (vành [2r, 6r], tránh protect và đích khác, SSD ≤ 1,2× brute-force, tie-break khi cùng chi phí và hết nguồn).
 - **DoD:**
   - [x] Code/tài liệu + test xanh · [x] RTM + verification
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #638)
 
 ## T-M06-03 — Clone + Poisson multigrid CPU f64
 - **Refs:** REQ-M06-04, REQ-M06-05, AC-M06-05
