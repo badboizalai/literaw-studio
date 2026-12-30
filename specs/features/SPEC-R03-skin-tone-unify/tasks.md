@@ -67,15 +67,15 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **Trạng thái:** Done (PR #592) — CPU theo [CHG-0084](../../changes/CHG-0084-r03-body-match-target/proposal.md); AC-R03-03 chưa đạt, chờ `IMP-COL-008` và G3.
 
 ## T-R03-06 — `skin_redness` (CPU)
-- **Refs:** REQ-R03-05, REQ-R03-12, AC-R03-04
+- **Refs:** REQ-R03-05, REQ-R03-12, AC-R03-04, CHG-0088
 - **Depends:** T-R03-05
 - **Files:** `crates/literaw-retouch/src/tone/redness.rs`, `crates/literaw-retouch/tests/tone_redness.rs`
-- **Mô tả:** Nền loại điểm đỏ (ν), chi tiết 0,004·W_f, đỏ dư, cổng hue và `keep_flush`. Giữ nguyên nếu a ≤ a_b; khi giảm, kẹp ở a_b.
+- **Mô tả:** Nền loại điểm đỏ (ν), chi tiết là cặp đỏ hơn giữa 0,004·W_f và 0,001·W_f, đỏ dư, cổng hue và `keep_flush`. Giữ nguyên nếu a ≤ a_b; khi giảm, kẹp ở a_b và giữ độ chói (CHG-0088).
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-SKIN-073, TC-GOLD-SKIN-072
 - **DoD:**
-  - [ ] Giảm 50–90 % ở 100; ΔL* ≤ 0,5; ω = 0 hoặc a ≤ a_b thì bit-identical
-- **Trạng thái:** Blocked — chờ duyệt [CHG-0088](../../changes/CHG-0088-r03-thin-vessel-redness/proposal.md); ngưỡng giảm đỏ của mạch mảnh không đạt với công thức hiện tại.
+  - [x] Giảm 50–90 % ở 100; ΔL* ≤ 0,5; ω = 0 hoặc a ≤ a_b thì bit-identical
+- **Trạng thái:** Done (PR #605) — CPU theo [CHG-0088](../../changes/CHG-0088-r03-thin-vessel-redness/proposal.md); phần mạch mảnh của AC-R03-04 chưa đạt ở nhóm L* 32 (37,8 %, mục tiêu ≥ 50 %), chờ `IMP-COL-008` và G3.
 
 ## T-R03-07 — Kernel WGSL (even, redness, tone) + parity CPU
 - **Refs:** REQ-R03-18, REQ-R03-19, AC-R03-12
