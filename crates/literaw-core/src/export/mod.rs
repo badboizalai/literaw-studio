@@ -12,6 +12,7 @@ use crate::geom::GeomMap;
 use crate::nodes::output::OutputTransform;
 use crate::tiles::{ExportTile, OpSourceRegion};
 
+pub use crate::graph::{DevelopTileSource, ExportSource};
 pub use row_sink::{RowInfo, RowSink, SinkErr};
 pub use stages::TileExporter;
 

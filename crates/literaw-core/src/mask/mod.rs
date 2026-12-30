@@ -5,6 +5,7 @@
 
 pub mod analytic;
 mod auto_mask;
+pub mod cache;
 pub mod combine;
 pub mod coord;
 pub mod feather;

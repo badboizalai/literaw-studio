@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-exp-cancel"
+description = "Enables the exp_cancel command without any pre-configured scope."
+commands.allow = ["exp_cancel"]
+
+[[permission]]
+identifier = "deny-exp-cancel"
+description = "Denies the exp_cancel command without any pre-configured scope."
+commands.deny = ["exp_cancel"]
