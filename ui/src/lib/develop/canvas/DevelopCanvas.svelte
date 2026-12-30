@@ -20,7 +20,7 @@
   import EmbeddedCrossfade from "./EmbeddedCrossfade.svelte";
   import type { OpenedImage } from "./openImage";
 
-  let { ImageCanvas, image, imageId, visible, store, committer, cropOptions, onready }: {
+  let { ImageCanvas, image, imageId, visible, store, committer, cropOptions, onready, onzoom }: {
     ImageCanvas: typeof ImageCanvasComponent;
     image: OpenedImage;
     imageId: string;
@@ -29,6 +29,7 @@
     committer?: ParamCommitter;
     cropOptions: CropControls["options"];
     onready: () => void;
+    onzoom?: (scale: number | undefined) => void;
   } = $props();
 
   const tools = new CanvasToolHost();
@@ -180,7 +181,7 @@
     </EmbeddedCrossfade>
   </div>
   <div class="toolbar">
-    <ZoomControls bind:this={zoom} sessionId={image.sessionId} bind:view {surface} {tools} send={sendViewport} />
+    <ZoomControls bind:this={zoom} sessionId={image.sessionId} bind:view {surface} {tools} send={sendViewport} {onzoom} />
     <button type="button" data-help-key="edit.wb.picker" use:help={{ key: "edit.wb.picker", shortcut: ["W"] }}
       aria-pressed={tool?.id === "wb_picker"} disabled={!settled || !committer} onclick={toggleWb}>
       {tTool("edit.wb.picker", "label")}

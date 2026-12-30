@@ -77,6 +77,12 @@
   let DevelopWorkspace = $state.raw<typeof import("../develop/canvas/DevelopWorkspace.svelte").default>();
   let canvasModule = $state.raw<typeof import("../canvas/ImageCanvas.svelte")>();
   let developRequest = $state.raw<{ imageId: string }>();
+  let zoom = $state<number>();
+  let ShellOverlays = $state.raw<typeof import("./hosts/ShellOverlays.svelte").default>();
+  let StatusFooter = $state.raw<typeof import("./hosts/StatusFooter.svelte").default>();
+  let ModeSwitch = $state.raw<typeof import("./ModeSwitch.svelte").default>();
+  let shellStore = $state.raw<import("./stores/shell.svelte").ShellStore>();
+  let modeLoading = false;
 
   function openDevelop(imageId: string) {
     developRequest = { imageId };
@@ -95,12 +101,53 @@
         })
         .catch(failChunk);
     }
+    if (module !== "library" && !ModeSwitch && !modeLoading) {
+      modeLoading = true;
+      void Promise.all([import("./ModeSwitch.svelte"), import("./stores/shell.svelte")])
+        .then(([modeMod, storeMod]) => {
+          const store = new storeMod.ShellStore(guidePanels, {
+            ...storeMod.ipcShellDeps,
+            save: (ui) => setSettings({ ui }),
+          });
+          const savedLevel = settings.value?.ui?.level;
+          if (savedLevel === "oneclick" || savedLevel === "basic" || savedLevel === "advanced") store.level = savedLevel;
+          store.module = active;
+          shellStore = store;
+          ModeSwitch = modeMod.default;
+        })
+        .catch(failChunk)
+        .finally(() => { modeLoading = false; });
+    }
     visited.add(module);
     active = module;
+    if (shellStore) shellStore.module = module;
     void tick().then(() => {
       if (active === module) coaches?.showModule();
     });
   }
+
+  $effect(() => {
+    const store = shellStore;
+    if (!store) return;
+    const saved = settings.value?.ui?.level;
+    if (saved === "oneclick" || saved === "basic" || saved === "advanced") store.level = saved;
+  });
+
+  $effect(() => {
+    const store = shellStore;
+    const sessionId = develop?.store.sessionId ?? null;
+    if (!store) return;
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    void store.watchParams(sessionId).then((unlisten) => {
+      if (cancelled) unlisten();
+      else stop = unlisten;
+    }).catch(console.warn);
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  });
 
   // Lazy onboarding (REQ-U07-01, -02, -25): wizard/banner chunks load only when needed.
   let onboarding: OnboardingController | undefined;
@@ -121,6 +168,8 @@
   let coach = $state.raw<ActiveCoach>();
 
   onMount(() => {
+    void import("./hosts/ShellOverlays.svelte").then((m) => { ShellOverlays = m.default; }).catch(console.warn);
+    void import("./hosts/StatusFooter.svelte").then((m) => { StatusFooter = m.default; }).catch(console.warn);
     void autosync.resetAfterReload().catch(console.warn);
     onboarding = bootOnboarding({ onChange: syncOnboarding });
     coaches = bootCoachMarks(onboarding, () => active, () => tourOpen, (next) => { coach = next; },
@@ -166,7 +215,7 @@
   }
 
   // REQ-U09-26: the page is a lazy chunk, fetched on first open.
-  let SettingsPage = $state.raw<Component<{ onclose: () => void }> | null>(null);
+  let SettingsPage = $state.raw<Component<{ onclose: () => void; level?: "oneclick" | "basic" | "advanced" }> | null>(null);
   let settingsOpen = $state(false);
   let shortcutSheetOpen = $state(false);
   async function openSettings() {
@@ -197,7 +246,7 @@
   };
   let pendingPanels = $state.raw<Partial<PanelsSettings_Serialize>>({});
   const panels = $derived({ ...defaults, ...settings.value?.ui?.panels, ...pendingPanels });
-  const level = $derived(settings.value?.ui?.level ?? "basic");
+  const level = $derived(shellStore?.level ?? settings.value?.ui?.level ?? "basic");
   let panelSaveTimer: ReturnType<typeof setTimeout> | undefined;
   let panelSave = Promise.resolve();
 
@@ -345,13 +394,19 @@
   <AutoSyncToggle {autosync} />
 {/snippet}
 
+{#snippet modeSwitchControl()}
+  {#if active !== "library" && ModeSwitch && shellStore}
+    <ModeSwitch store={shellStore} onerror={(e) => (e instanceof LiteRawError ? showIpcError(e.ipc) : console.warn(e))} />
+  {/if}
+{/snippet}
+
 <div
   class="shell"
   bind:this={shell}
   style:--film-h={panels.filmstrip_collapsed ? "2rem" : "6rem"}
 >
   <header data-region="top" tabindex="-1" aria-label={t("common.shell.region.top")}>
-    <TopBar modules={MODULES} {active} {visited} actions={menuActions} onselect={select} onguide={openGuide} onsettings={openSettings} />
+    <TopBar modules={MODULES} {active} {visited} actions={menuActions} onselect={select} onguide={openGuide} onsettings={openSettings} modeSwitch={modeSwitchControl} />
   </header>
   <SidePanel
     side="left"
@@ -380,10 +435,11 @@
           <LibraryPage bind:this={library} register={(a) => registry.register(a)} onopenimage={openDevelop} {autosyncControl} />
         {:else if module === "edit" && DevelopWorkspace && canvasModule}
           <DevelopWorkspace {canvasModule} request={developRequest} visible={active === "edit"} register={registerDevelopActions}
-            ondevelop={(next) => { develop = next; }} />
+            ondevelop={(next) => { develop = next; }} onzoom={(scale) => { zoom = scale; }} />
         {/if}
       </div>
     {/each}
+    {#if ShellOverlays}<ShellOverlays />{/if}
   </main>
   <div class="right">
     <GuideDrawerHost module={active} space={guideSpace} registry={guidePanels} {level} ontry={tryDevelop} onerror={failChunk}>
@@ -415,6 +471,7 @@
     {/if}
   </FilmstripSlot>
   <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}>
+    {#if StatusFooter}<StatusFooter zoom={active === "edit" ? zoom : undefined} />{/if}
     <span aria-live="polite">{autosync.state?.enabled
       ? t("common.batch.autosync_targets", { count: autosync.state.targets }) : ""}</span>
   </footer>
@@ -442,7 +499,7 @@
 {/if}
 {#if tourOpen && GuidedTour}<GuidedTour {select} onclose={() => (tourOpen = false)} />{/if}
 {#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
-{#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
+{#if settingsOpen && SettingsPage}<SettingsPage {level} onclose={() => (settingsOpen = false)} />{/if}
 <DialogHost />
 {#if exporting && ExportDialog}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
@@ -503,5 +560,8 @@
   footer {
     grid-area: status;
     border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
 </style>
