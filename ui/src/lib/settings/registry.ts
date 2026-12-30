@@ -56,7 +56,7 @@ const builtin = (id: string, order: number, prefixes: string[], keywords: Messag
 export const builtinSections: SettingsSection[] = [
   builtin("general", 10, ["language_picker", "theme", "font_scale", "canvas_bg"], ["common.settings.language.title"]),
   builtin("hints", 20, ["tooltip_mode", "tooltip_delay"]),
-  builtin("performance", 30, ["performance"]),
+  builtin("performance", 30, ["performance", "gpu"]),
   builtin("ai", 40, ["ai"]),
   builtin("storage", 50, ["cache", "paths", "sidecar", "history_persist"]),
   builtin("shortcuts", 60, ["shortcuts"]),
