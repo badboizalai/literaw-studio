@@ -109,7 +109,7 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Test trước:** TC-UNIT-VIEW-011
 - **DoD:**
   - [x] DoD chung
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #594)
 
 ## T-U04-10 — E2E pixel-exact (100 %, chia đôi), `\`, overlay mask, a11y
 - **Refs:** AC-U04-02, AC-U04-06, AC-U04-07, AC-U04-12, AC-U04-16
