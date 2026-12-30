@@ -20,7 +20,7 @@ date:
 | AC-R03-09 | REQ-R03-15 | TC-INT-SKIN-071 | Chưa chạy | |
 | AC-R03-10 | REQ-R03-16 | TC-GOLD-SKIN-075 | Chưa chạy | |
 | AC-R03-11 | REQ-R03-17 | TC-E2E-SKIN-070 | Chưa chạy | |
-| AC-R03-12 | REQ-R03-18, REQ-R03-19 | TC-INT-SKIN-072, TC-PERF-SKIN-070 | Chưa chạy | |
+| AC-R03-12 | REQ-R03-18, REQ-R03-19 | TC-INT-SKIN-072, TC-PERF-SKIN-070 | Một phần: TC-INT-SKIN-072 đạt ở cấp kernel trên Vulkan llvmpipe (Tier C), bốn nhóm SYN-TONE. ΔE00 p99 lớn nhất khoảng 0,000102 (mục tiêu ≤ 0,05). Layout Rust/WGSL khớp cả ba pass, RGBA giữ đúng bit khi hiệu chỉnh bằng 0. Chờ DX12/WARP và Tier A/B, tích hợp N15 cùng đối chiếu tile/preview/export (T-R03-08) và TC-PERF-SKIN-070 (T-R03-11) | `cargo test -p literaw-gpu --test tone_parity -- --nocapture`, `crates/literaw-gpu/tests/tone_parity.rs` |
 | AC-R03-13 | REQ-R03-20 | TC-INT-SKIN-073 | Chưa chạy | |
 | AC-R03-14 | REQ-R03-22 | TC-E2E-SKIN-071 | Chưa chạy | |
 | AC-R03-15 | REQ-R03-23 | TC-INT-SKIN-074 | Chưa chạy | |
