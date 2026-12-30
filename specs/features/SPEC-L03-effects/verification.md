@@ -6,48 +6,59 @@ date:
 ---
 # Báo cáo kiểm chứng — SPEC-L03 (Hiệu ứng N16)
 
+CHG-0092 duyệt thiết kế. Trên main tại thời điểm duyệt, registry có N16 và params P02 đã có bốn nhóm, còn executor Develop đang chuyền thẳng ở N16. Bảng này chờ test triển khai, golden và đo GPU; trạng thái duyệt spec không xác nhận tính năng đã chạy.
+
 ## 1. Ma trận AC
+
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
 | AC-L03-01 | REQ-L03-01, REQ-L03-02 | TC-UNIT-FX-001, TC-UNIT-FX-002 | Chưa chạy | |
 | AC-L03-02 | REQ-L03-03, 09, 10 | TC-UNIT-FX-003, TC-GOLD-FX-001 | Chưa chạy | |
-| AC-L03-03 | REQ-L03-04…07 | TC-UNIT-FX-004, TC-UNIT-FX-005, TC-UNIT-FX-006 | Chưa chạy | |
+| AC-L03-03 | REQ-L03-04…07 | TC-UNIT-FX-004, TC-UNIT-FX-005, TC-UNIT-FX-006, TC-GOLD-FX-002 | Chưa chạy | |
 | AC-L03-04 | REQ-L03-08, 22 | TC-GOLD-FX-002 | Chưa chạy | |
 | AC-L03-05 | REQ-L03-11, 24 | TC-GOLD-FX-003, TC-UNIT-FX-007 | Chưa chạy | |
 | AC-L03-06 | REQ-L03-12 | TC-UNIT-FX-008, TC-GOLD-FX-004 | Chưa chạy | |
-| AC-L03-07 | REQ-L03-13, 14 | TC-GOLD-FX-005, TC-E2E-FX-001 | Chưa chạy | |
-| AC-L03-08 | REQ-L03-15, 16, 18 | TC-UNIT-FX-009, TC-UNIT-FX-010, TC-GOLD-FX-006 | Chưa chạy | |
-| AC-L03-09 | REQ-L03-17 | TC-INT-FX-001 | Chưa chạy | |
+| AC-L03-07 | REQ-L03-13, 14 | TC-GOLD-FX-005, TC-E2E-FX-001 | Hoãn sau v1 | |
+| AC-L03-08 | REQ-L03-15, 16, 18 | TC-UNIT-FX-009, TC-UNIT-FX-010, TC-GOLD-FX-006 | Hoãn sau v1 | |
+| AC-L03-09 | REQ-L03-17 | TC-INT-FX-001 | Hoãn sau v1 | |
 | AC-L03-10 | REQ-L03-19 | TC-GOLD-FX-007, TC-INT-FX-002 | Chưa chạy | |
 | AC-L03-11 | REQ-L03-20 | TC-PERF-FX-001, TC-PERF-FX-002 | Chưa chạy | |
-| AC-L03-12 | REQ-L03-21 | TC-UNIT-FX-011 | Chưa chạy | |
+| AC-L03-12 | REQ-L03-21 | TC-UNIT-FX-011 | Chờ CHG P02/L01 và test | |
 | AC-L03-13 | REQ-L03-23 | TC-E2E-FX-002, TC-UNIT-FX-012 | Chưa chạy | |
 
 ## 2. Ngân sách
+
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Grain / vignette / leak fit-screen | ≤ 2 / 1 / 1,5 ms | | | |
-| Halation / rays | ≤ 4 / 4 ms | | | |
-| Glow L0 24MP | ≤ 12 ms | | | |
-| N16 đủ 6 | ≤ 20 ms | | | |
-| Slider p95 | 16/33/60 ms | | | |
+| Grain / vignette fit-screen | ≤ 2 / 1 ms | | | |
+| Halation (pass + áp) | ≤ 4 ms | | | |
+| Glow L0 24 MP | ≤ 12 ms | | | |
+| N16 đủ bốn ở L0 24 MP | ≤ 20 ms | | | |
+| Slider p95 (A/B/C) | ≤ 16/33/60 ms | | | |
 | VRAM thêm | ≤ 64 MB | | | |
-| GPU vs CPU | mean ≤ 0,1, p95 ≤ 0,5 | | | |
-| σ grain preview vs export | ±10 % | | | |
+| GPU vs CPU (ΔE00) | mean ≤ 0,1, p95 ≤ 0,5 | | | |
+| Tile vs full (ΔE00) | max ≤ 0,1 (cục bộ), p99 ≤ 0,3 (toàn cục) | | | |
+| Preview vs export | SSIM ≥ 0,98; σ grain ±10 %, phổ ≤ 1,5 dB | | | |
 
 ## 3. Golden
-- `golden/effects/` (G1–G8 × 12 cấu hình; 12 texture leak) — người duyệt Imaging: ___ · Trend Curator: ___
+
+- Dự kiến `testdata/golden/effects/manifest.json`, G1–G8 × 12 cấu hình v1, gồm fixture grain, crop, Orton HDR và halation đèn đêm. Kiểm ở T-L03-08; Imaging/Trend Curator ghi duyệt thẩm mỹ ở T-L03-12.
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] `effects.*` vi/en  - [ ] tooltip 4 trường  - [ ] guide `08-hieu-ung-anh-sang-film`  - [ ] tay nắm bàn phím/NVDA
+
+- [ ] Panel v1 có tool-leaf vi/en, tooltip 4 trường và guide `08-hieu-ung-anh-sang-film#hieu-ung`.
+- [ ] T-L03-11 xác minh bàn phím, reset và NVDA trên đường app.
 
 ## 5. Hiến chương
-- [ ] Điều 3, 4, 8, 9, 10, 11, 12
+
+- [ ] T-L03-08/12 cung cấp bằng chứng hiệu năng, màu và test-first; T-L03-11 cung cấp i18n, tooltip và a11y.
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- CHG đề xuất P02 (`contracts/schema-extension.md`): ___
-- DEC đề xuất L-7 (khung tọa độ), L-8 (seed grain), L-9 (pass toàn cục), L-10 (texture thủ tục), L-11 (schema): ___
-- Hằng [ƯỚC LƯỢNG] (Q1): ___
+
+- T-L03-01 cần CHG liên spec P02/L01 cho schema/catalog, quy tắc dirty/global và lớp preset seed.
+- T-L03-06/07 cần nối N16 vào preview/export và chứng minh prep nhận đầu ra N15 L3. Kết quả chất lượng, parity, thời gian trên Windows/GPU và duyệt thẩm mỹ Q1/Q3/Q7 chưa có.
+- FR-114/115 và các AC tương ứng hoãn sau v1 theo CHG-0092.
 
 ## 7. Ký duyệt
+
 QA: ___  Tech Lead: ___  Imaging Lead: ___  PM: ___
