@@ -24,6 +24,7 @@ jsonschema = { version = "0.67", default-features = false }
 literaw-core = { workspace = true }
 literaw-io = { workspace = true }
 literaw-testkit = { path = "../literaw-testkit" }
+proptest = "1"
 
 [lints]
 workspace = true
