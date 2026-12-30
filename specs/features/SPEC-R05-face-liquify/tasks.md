@@ -45,7 +45,7 @@ flowchart LR
 - **DoD:**
   - [x] Báo cáo trong verification.md §3
   - [ ] Cấu hình được Imaging Lead xác nhận (mở CHG nếu đổi khỏi 65² / Similarity / ε)
-- **Trạng thái:** Partial (PR #PRNUM) — báo cáo xong; cấu hình khóa không đạt, chờ Imaging Lead duyệt CHG-0093
+- **Trạng thái:** Partial (PR #650) — báo cáo xong; cấu hình khóa không đạt, chờ Imaging Lead duyệt CHG-0093
 
 ## T-R05-03 — Hệ mặt, landmark phái sinh, mô hình 9 slider, MLS ngược + falloff (CPU)
 - **Refs:** REQ-R05-02, REQ-R05-03, REQ-R05-04, REQ-R05-05, warp-math.md §1–2, liquify-models.md §2–3
