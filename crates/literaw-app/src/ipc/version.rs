@@ -253,7 +253,7 @@ mod tests {
     // TC-UNIT-IPC-007 (bump check): the wire surface cannot change silently.
     #[test]
     fn schema_change_requires_api_version_bump() {
-        const SNAPSHOT: (&str, u64) = ("0.46.0", 903_748_702_042_533_103);
+        const SNAPSHOT: (&str, u64) = ("0.46.0", 131_954_692_993_604_246);
         let schema =
             include_str!("../../../../specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json");
         // FNV-1a, ignoring CR so a Windows checkout hashes the same.

@@ -233,6 +233,94 @@ struct Target {
     replace: bool,
 }
 
+/// Chooses the output file of every image of a job.
+struct Targets {
+    names: NameGenerator,
+    /// By position in the selection.
+    slots: HashMap<usize, Slot>,
+    conflict_for_all: Option<ConflictChoice>,
+    sources: Vec<PathBuf>,
+}
+
+impl Targets {
+    fn new(images: &mut [ExportImage]) -> Self {
+        for (position, image) in images.iter_mut().enumerate() {
+            image.position = position;
+        }
+        Self {
+            names: NameGenerator::new(|_| 0),
+            slots: HashMap::new(),
+            conflict_for_all: None,
+            sources: images
+                .iter()
+                .filter_map(|image| image.path().map(Path::to_path_buf))
+                .collect(),
+        }
+    }
+
+    /// `None` if the image is skipped. May pause the job to ask.
+    fn pick(
+        &mut self,
+        image: &ExportImage,
+        decoded: &DecodedExport,
+        settings: &ExportSettings,
+        dir: PathBuf,
+        gate: &mut Gate,
+    ) -> Result<Option<Target>, ErrorCode> {
+        let next_seq = u32::try_from(self.slots.len() + 1).unwrap_or(u32::MAX);
+        let slot = self.slots.entry(image.position).or_insert(Slot {
+            seq: next_seq,
+            target: None,
+        });
+        if let Some(kept) = slot.target.as_ref().filter(|t| t.dir == dir) {
+            return Ok(Some(kept.clone()));
+        }
+        let ext = extension(&settings.format);
+        let ctx = build_name_context(image, decoded, settings, slot.seq);
+        let stem = self
+            .names
+            .render(&settings.filename_template, &ctx, &dir, ext)
+            .map_err(|v| name_code(&v))?;
+        let mut resolved = self
+            .names
+            .resolve(&dir, &stem, ext, settings.overwrite)
+            .map_err(|v| name_code(&v))?;
+        let mut replaces = None;
+        if let Resolution::Ask { candidate } = resolved {
+            let choice = if let Some(choice) = self.conflict_for_all {
+                choice
+            } else {
+                let (choice, all) = gate.ask_conflict(image.image_id(), candidate.clone())?;
+                self.conflict_for_all = all.then_some(choice);
+                choice
+            };
+            resolved = match choice {
+                ConflictChoice::Skip => Ok(Resolution::Skip),
+                // REQ-P12-04: a photo being exported is never replaced.
+                ConflictChoice::Overwrite if !is_source(&self.sources, &dir.join(&candidate)) => {
+                    replaces = Some(candidate);
+                    self.names.overwrite(&dir, &stem, ext)
+                }
+                ConflictChoice::Overwrite | ConflictChoice::Rename => {
+                    self.names.resolve(&dir, &stem, ext, Overwrite::Rename)
+                }
+            }
+            .map_err(|v| name_code(&v))?;
+        }
+        let target = match resolved {
+            Resolution::Use(name) => Target {
+                replace: replaces.as_ref() == Some(&name),
+                dir,
+                name,
+            },
+            Resolution::Skip => return Ok(None),
+            Resolution::Ask { .. } => return Err(ErrorCode::InvalidState),
+        };
+        slot.target = Some(target.clone());
+        Ok(Some(target))
+    }
+}
+
 pub(super) fn run_with_settings(
     gate: Gate,
     mut images: Vec<ExportImage>,
@@ -250,19 +338,9 @@ pub(super) fn run_with_settings(
     } else {
         Vec::new()
     };
-    let ext = extension(&settings.format);
     let decode_renderer = Arc::clone(&renderer);
-    let mut names = NameGenerator::new(|_| 0);
+    let mut targets = Targets::new(&mut images);
     let mut swept: HashSet<PathBuf> = HashSet::new();
-    let mut slots: HashMap<usize, Slot> = HashMap::new();
-    let mut conflict_for_all: Option<ConflictChoice> = None;
-    for (position, image) in images.iter_mut().enumerate() {
-        image.position = position;
-    }
-    let sources: Vec<PathBuf> = images
-        .iter()
-        .filter_map(|image| image.path().map(Path::to_path_buf))
-        .collect();
 
     run(
         gate,
@@ -276,11 +354,6 @@ pub(super) fn run_with_settings(
             decode_renderer.decode(image, cancel)
         },
         move |image, mut decoded, cancel, gate| {
-            let next_seq = u32::try_from(slots.len() + 1).unwrap_or(u32::MAX);
-            let slot = slots.entry(image.position).or_insert(Slot {
-                seq: next_seq,
-                target: None,
-            });
             let dest_dir = match &gate.folder {
                 Some(folder) => folder.clone(),
                 None => destination_dir(&settings.destination, image.path())?,
@@ -290,52 +363,9 @@ pub(super) fn run_with_settings(
                 let _ = sweep_temp(&dest_dir);
             }
 
-            let target = if let Some(kept) = slot.target.take().filter(|t| t.dir == dest_dir) {
-                kept
-            } else {
-                let ctx = build_name_context(image, &decoded, &settings, slot.seq);
-                let stem = names
-                    .render(&settings.filename_template, &ctx, &dest_dir, ext)
-                    .map_err(|v| name_code(&v))?;
-                let mut resolved = names
-                    .resolve(&dest_dir, &stem, ext, settings.overwrite)
-                    .map_err(|v| name_code(&v))?;
-                let mut replaces = None;
-                if let Resolution::Ask { candidate } = resolved {
-                    let choice = if let Some(choice) = conflict_for_all {
-                        choice
-                    } else {
-                        let (choice, all) =
-                            gate.ask_conflict(image.image_id(), candidate.clone())?;
-                        conflict_for_all = all.then_some(choice);
-                        choice
-                    };
-                    resolved = match choice {
-                        ConflictChoice::Skip => Ok(Resolution::Skip),
-                        // REQ-P12-04: a photo being exported is never replaced.
-                        ConflictChoice::Overwrite
-                            if !is_source(&sources, &dest_dir.join(&candidate)) =>
-                        {
-                            replaces = Some(candidate);
-                            names.overwrite(&dest_dir, &stem, ext)
-                        }
-                        ConflictChoice::Overwrite | ConflictChoice::Rename => {
-                            names.resolve(&dest_dir, &stem, ext, Overwrite::Rename)
-                        }
-                    }
-                    .map_err(|v| name_code(&v))?;
-                }
-                match resolved {
-                    Resolution::Use(name) => Target {
-                        replace: replaces.as_ref() == Some(&name),
-                        dir: dest_dir,
-                        name,
-                    },
-                    Resolution::Skip => return Ok(None),
-                    Resolution::Ask { .. } => return Err(ErrorCode::InvalidState),
-                }
+            let Some(target) = targets.pick(image, &decoded, &settings, dest_dir, gate)? else {
+                return Ok(None);
             };
-            slot.target = Some(target.clone());
 
             let out_size = output_size(decoded.src_size.0, decoded.src_size.1, &settings.resize);
             if decoded.meta.xmp.rating.is_none() && image.rating() > 0 {
