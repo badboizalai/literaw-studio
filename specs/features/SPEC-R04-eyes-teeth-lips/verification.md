@@ -25,7 +25,7 @@ date:
 | AC-R04-14 | REQ-R04-18 | TC-GOLD-FEAT-003, TC-E2E-FEAT-001 | Chưa chạy | |
 | AC-R04-15 | REQ-R04-20 | TC-E2E-FEAT-002 | Chưa chạy | |
 | AC-R04-16 | REQ-R04-21 | TC-INT-FEAT-005 | Chưa chạy | |
-| (contract) | L* ↔ L Oklab, thống kê tất định | TC-UNIT-FEAT-004 | Chưa đạt phần xấp xỉ: sai số 0,62439204 tại C*ab 14,96570694 (yêu cầu < 0,6). Thống kê tất định và ROI thiếu/rỗng chờ duyệt | [CHG-0089: số đo và mã tái hiện](../../changes/CHG-0089-r04-oklab-lightness-bound/proposal.md) |
+| (contract) | L* ↔ L Oklab, thống kê tất định | TC-UNIT-FEAT-004 | Chưa đạt phần xấp xỉ: sai số 0,62439204 tại C*ab 14,96570694 (yêu cầu < 0,6). Thống kê tất định và ROI thiếu/rỗng chờ duyệt | [CHG-0090: số đo và mã tái hiện](../../changes/CHG-0090-r04-oklab-lightness-bound/proposal.md) |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
