@@ -1333,6 +1333,60 @@
         "tooltip_long": "Copies source pixels directly to the target. When to use: Remove objects on repeating backgrounds like walls or grass. Typical values: Feather 50–80; sample close to the target. Watch out: Easily creates visible repeating patterns.",
         "guide_anchor": "06-retouch-da#xoa-vat-the"
       },
+      "remove": {
+        "label": "Classic object removal",
+        "tooltip_short": "Paint over an object to fill it from nearby pixels. Key: R",
+        "tooltip_long": "Fills the painted area with nearby image patches. When to use: Remove small objects from textured backgrounds. Typical values: Split large areas into several strokes. Watch out: Complex backgrounds may show seams.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "size": {
+        "label": "Brush size",
+        "tooltip_short": "Adjust the radius of the retouch area. Keys: [ and ]",
+        "tooltip_long": "Sets the radius for Heal, Clone or Remove. When to use: Match the area being repaired. Typical values: Brush about 20–30% larger than the flaw. Watch out: Split large Remove areas into strokes.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "feather": {
+        "label": "Feather",
+        "tooltip_short": "Adjust the softness of the repair edge.",
+        "tooltip_long": "Softens the transition between the repair and original image. When to use: Blend the repair into its surroundings. Typical values: 50–80 for a soft edge. Watch out: Low values can leave a visible border.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "opacity": {
+        "label": "Opacity",
+        "tooltip_short": "Adjust how strongly the repair blends with the original.",
+        "tooltip_long": "Sets the strength of Heal or Clone. When to use: Reduce the effect of a repair. Typical values: 100 for the full result. Watch out: Low values may leave the flaw visible.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "pick_again": {
+        "label": "Pick source again",
+        "tooltip_short": "Choose another source point for Heal or Clone.",
+        "tooltip_long": "Resets the sample point for the current repair. When to use: The automatic source does not match. Typical values: Pick an area with similar brightness and texture. Watch out: The source must be inside the image.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "finishing": {
+        "label": "Finishing",
+        "tooltip_short": "Calculating the final repair result.",
+        "tooltip_long": "The app is calculating the full quality result for the repair. When to use: This appears automatically after a stroke. Typical values: Wait for the task to finish. Watch out: You can still cancel the task.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "cancel": {
+        "label": "Cancel task",
+        "tooltip_short": "Stop the current retouch task.",
+        "tooltip_long": "Stops the repair calculation in progress. When to use: The result is not right or you need to change the edit. Typical values: Use while a task is running. Watch out: An unfinished result is discarded.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "clear_all": {
+        "label": "Clear all retouch edits",
+        "tooltip_short": "Remove all Heal, Clone and Remove edits.",
+        "tooltip_long": "Removes every retouch edit from the current photo. When to use: Start retouching again. Typical values: Check before and after before clearing. Watch out: You can undo this in History.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "region_too_large": {
+        "label": "Removal area is too large",
+        "tooltip_short": "Split a large area into several smaller removals.",
+        "tooltip_long": "The Remove area exceeds its allowed size. When to use: The painted area is too large. Typical values: Split the object into smaller areas. Watch out: Smaller areas usually preserve background texture better.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
       "remove_ai": {
         "label": "AI remove",
         "tooltip_short": "Paint over an object and AI fills the background. Key: R",
@@ -2770,25 +2824,25 @@
           "label": "Thumbnail cache limit (GB)",
           "tooltip_short": "Set a limit from 1 to 50 GB.",
           "tooltip_long": "The thumbnail cache limit is 1–50 GB and defaults to 2 GB. Lower it to reclaim disk space.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "ai_limit": {
           "label": "AI cache limit (GB)",
           "tooltip_short": "Set a limit from 0.5 to 20 GB.",
           "tooltip_long": "The AI result cache limit is 0.5–20 GB and defaults to 2 GB. This limit applies to computed results.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "clear": {
           "label": "Clear cache",
           "tooltip_short": "Clear the selected cache.",
           "tooltip_long": "Free up disk space. The app rebuilds the cache as needed.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "clear_all": {
           "label": "Clear all caches",
           "tooltip_short": "Clear thumbnails, AI results, and temporary files.",
           "tooltip_long": "Free space from all three caches. Your originals and edits are kept safe.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "thumbs": "Thumbnails",
         "ai": "AI results",
@@ -2809,25 +2863,25 @@
           "label": "Cache folder",
           "tooltip_short": "Move data to an empty folder.",
           "tooltip_long": "Enter the full destination path. LiteRAW verifies the copy before switching to the new location.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "models_dir": {
           "label": "Model folder",
           "tooltip_short": "Move data to an empty folder.",
           "tooltip_long": "Enter the full destination path. LiteRAW verifies the copy before switching to the new location.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "presets_dir": {
           "label": "Preset folder",
           "tooltip_short": "Move data to an empty folder.",
           "tooltip_long": "Enter the full destination path. LiteRAW verifies the copy before switching to the new location.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "logs_dir": {
           "label": "Log folder",
           "tooltip_short": "Location of log files.",
           "tooltip_long": "Find logs for troubleshooting. The path is read-only in this release.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "default_location": "Default app location",
         "move_action": "Move {folder}",
@@ -2839,7 +2893,7 @@
           "label": "Cancel move",
           "tooltip_short": "Stop moving data.",
           "tooltip_long": "Cancel while copying to keep data in its original location.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         }
       },
       "sidecar": {
@@ -2926,37 +2980,37 @@
           "label": "Shortcut preset",
           "tooltip_short": "Choose the default LiteRAW layout or a common RAW editor style.",
           "tooltip_long": "Changes the base shortcut map for navigation and export commands. When to use: Choose Common RAW editor style if you are used to Lightroom. Typical values: LiteRAW (default). Watch out: Applies immediately and keeps your custom overrides.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "assign": {
           "label": "Assign key",
           "tooltip_short": "Press a new key combination for this action.",
           "tooltip_long": "Opens key capture to bind a new shortcut to the selected action. When to use: When you want a more comfortable key or an extra binding. Typical values: Combos with Ctrl or Alt to avoid typing clashes. Watch out: Press Esc to cancel; IME composition is ignored.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "reset_one": {
           "label": "Reset key",
           "tooltip_short": "Restore the default shortcut for this action.",
           "tooltip_long": "Removes the custom override for this action so it follows the active preset. When to use: To undo a single changed shortcut. Typical values: Use for one-off fixes. Watch out: Does not affect other actions.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "reset_all": {
           "label": "Reset all",
           "tooltip_short": "Restore the LiteRAW preset and clear all custom shortcuts.",
           "tooltip_long": "Resets every shortcut and the preset back to factory defaults. When to use: To start fresh after many edits. Typical values: Use only when clearing all overrides. Watch out: Asks for confirmation before resetting.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "import": {
           "label": "Import shortcuts",
           "tooltip_short": "Import a preset and overrides from a .literaw-shortcuts.json file.",
           "tooltip_long": "Loads a previously exported shortcut configuration onto this PC. When to use: Moving shortcuts between PCs or restoring a backup. Typical values: A .literaw-shortcuts.json file. Watch out: Files with conflicts or reserved keys are rejected.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "export": {
           "label": "Export shortcuts",
           "tooltip_short": "Save the current preset and overrides to a .literaw-shortcuts.json file.",
           "tooltip_long": "Exports your current shortcut setup to JSON for backup or sharing. When to use: Before reinstalling or copying shortcuts to another PC. Typical values: Save in your documents folder. Watch out: Stores only the preset and overrides.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "conflict_title": "Shortcut conflict",
         "conflict_body": "{combo} is already assigned to \"{action}\". Replace it and remove it from that action?",
@@ -3489,7 +3543,8 @@
       "preset_amount": "Preset amount {preset_id} ({amount}%)",
       "mask_add": "Add mask",
       "mask_edit": "Edit mask",
-      "mask_delete": "Delete mask"
+      "mask_delete": "Delete mask",
+      "retouch_apply": "Apply Heal / Clone / Remove"
     },
     "mask": {
       "stroke_budget_warn": "Brush stroke data is near the limit (1.5/2 MiB). Use Merge strokes to free space.",
