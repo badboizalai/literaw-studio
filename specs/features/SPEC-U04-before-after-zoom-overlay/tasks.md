@@ -155,4 +155,4 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
   - [x] Code + test xanh
   - [x] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
   - [x] verification.md ghi kết quả và phần còn thiếu
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #634)
