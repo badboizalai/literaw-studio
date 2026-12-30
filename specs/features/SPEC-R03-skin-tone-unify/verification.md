@@ -58,6 +58,7 @@ Ghi CI95, số mặt hợp lệ và số bị loại ở bốn nhóm Monk. Yêu 
 
 ## 7. Vấn đề tồn đọng & ngoại lệ
 - Q1–Q9 đã chốt trong CHG-0078. S1/S2 duyệt đặc tả và kế hoạch. Còn chờ golden/BAP/Monk trên ảnh có release (BLK-002), chất lượng mask Reduced, parity/tile và hiệu năng trên Tier A/B/C. Nhãn và tooltip sẽ kiểm cùng T-R03-10.
+- [CHG-0084](../../changes/CHG-0084-r03-body-match-target/proposal.md) (duyệt 2026-12-30): giữ nguyên ngưỡng 40 % của AC-R03-03 và công thức P08; AC-R03-03 giữ trạng thái **chưa đạt** với phép thử 40 % P08 ở `ignore`. Chênh 20,7 điểm % giữa các nhóm L* trên SYN-TONE (nhóm L* 32 giảm thấp nhất 22,1 %) là rủi ro công bằng còn mở; `IMP-COL-008` phải đo lại chênh lệch này và đo trên G3 trước khi bỏ `ignore`. Phần CPU của `skin_even` chưa có lời gọi sản phẩm cho tới T-R03-08 (N15).
 
 ## 8. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___

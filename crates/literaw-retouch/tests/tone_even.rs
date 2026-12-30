@@ -253,28 +253,44 @@ fn face_neck_gaps(group: usize, protect: bool) -> [f64; 3] {
     gaps
 }
 
-// TC-GOLD-SKIN-071 (SYN-TONE part, `body_match`)
+/// Per-group P08 reduction baselines recorded in CHG-0084 (L* 75/62/48/32).
+/// Regression floors allow at most 2 percentage points below these numbers and are NOT the
+/// AC-R03-03 pass target (which remains 40 %).
+const CHG_0084_P08_BASELINES: [f64; 4] = [0.369, 0.428, 0.427, 0.221];
+const CHG_0084_REGRESSION_MARGIN: f64 = 0.02;
+
+// TC-GOLD-SKIN-071 (SYN-TONE part, CHG-0084 alpha-control >= 40 % check)
 #[test]
 fn body_match_closes_the_face_neck_gap() {
     for group in 0..4 {
         let gaps = face_neck_gaps(group, false);
         assert!(gaps[0] > gaps[1] && gaps[1] > gaps[2], "{gaps:?}");
-        assert!(gaps[2] <= 0.6 * gaps[0], "{gaps:?}");
+        let reduction = 1.0 - gaps[2] / gaps[0];
+        assert!(
+            reduction >= 0.40,
+            "group {group}: alpha-control reduction {reduction:.4} < 0.40 ({gaps:?})"
+        );
     }
 }
 
-// TC-GOLD-SKIN-071 (SYN-TONE part, with the P08 weights)
+// TC-GOLD-SKIN-071 (SYN-TONE part, CHG-0084 monotonic P08 check + per-group regression floors)
 #[test]
 fn body_match_with_protect_weight_is_monotonic() {
-    for group in 0..4 {
+    for (group, &baseline) in CHG_0084_P08_BASELINES.iter().enumerate() {
         let gaps = face_neck_gaps(group, true);
         assert!(gaps[0] > gaps[1] && gaps[1] > gaps[2], "{gaps:?}");
+        let reduction = 1.0 - gaps[2] / gaps[0];
+        let floor = baseline - CHG_0084_REGRESSION_MARGIN;
+        assert!(
+            reduction >= floor,
+            "group {group}: P08 reduction {reduction:.4} < CHG-0084 regression floor {floor:.3} ({gaps:?})"
+        );
     }
 }
 
 // TC-GOLD-SKIN-071 (SYN-TONE part, the 40 % target with the P08 weights)
 #[test]
-#[ignore = "AC-R03-03: hai nhóm L* 75 và 32 chỉ giảm 36,9 % và 22,1 %, chờ quyết định spec"]
+#[ignore = "CHG-0084 (AC-R03-03 chưa đạt): với P08, nhóm L* 75 và 32 chỉ giảm 36,9 % và 22,1 %; bỏ ignore sau IMP-COL-008 và đo trên G3"]
 fn body_match_with_protect_weight_reaches_the_target() {
     for group in 0..4 {
         let gaps = face_neck_gaps(group, true);
