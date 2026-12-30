@@ -26,7 +26,7 @@ date:
 | AC-M06-02 | 02, 12 | TC-INT-HEAL-002, TC-GOLD-HEAL-002 | … | … |
 | AC-M06-03 | 02 | TC-UNIT-HEAL-002, TC-GOLD-HEAL-002 | … | … |
 | AC-M06-04 | 03 | TC-UNIT-HEAL-003, TC-GOLD-HEAL-003 | … | … |
-| AC-M06-05 | 04, 05 | TC-UNIT-HEAL-004, TC-UNIT-HEAL-005, TC-GOLD-HEAL-003 | … | … |
+| AC-M06-05 | 04, 05 | TC-UNIT-HEAL-004, TC-UNIT-HEAL-005, TC-GOLD-HEAL-003 | Một phần (TC-UNIT-HEAL-004/005 Pass; chờ golden T-M06-14 và parity GPU T-M06-04) | `crates/literaw-retouch/tests/heal_poisson.rs` (7/7): Clone sai số tuyệt đối 0; Poisson sai số tương đối tối đa 5,468e-4, phần dư tối đa 5,443e-5 trong ≤ 5 V-cycle (gồm vùng tối 1e-5, hình chữ nhật chẵn 128², dải mảnh 1×16 và đĩa feather r=100). Bench release cục bộ WSL (`benches/poisson.rs`, không phải BLK-007): r=50 p95 1,20 ms, r=500 p95 357,65 ms (cột CPU của spec: ≤ 1,0 s). Chưa có caller sản phẩm (chờ N04R ở T-M06-07). |
 | AC-M06-06 | 06, 14 | TC-UNIT-HEAL-006, TC-GOLD-HEAL-001 | … | … |
 | AC-M06-07 | 08 | TC-GOLD-HEAL-003 | … | … |
 | AC-M06-08 | 09, 10 | TC-INT-HEAL-001, model gate release | … | … |
@@ -67,7 +67,7 @@ date:
 ## 4. Tất định & parity
 | Kiểm tra | Kết quả |
 |---|---|
-| CPU 2 lần bit-identical (heal/clone/classic) | … |
+| CPU 2 lần bit-identical (heal/clone/classic) | Một phần (heal/clone CPU bit-identical trong `crates/literaw-retouch/tests/heal_poisson.rs`; chờ classic T-M06-05) |
 | Classic 1 vs 8 luồng bit-identical | … |
 | GPU vs CPU heal/clone ΔE00 max | … |
 
