@@ -2543,6 +2543,7 @@
       "auto": "Auto"
     },
     "canvas": {
+      "empty": "Open a photo from the Library to edit it.",
       "aria": "Photo being edited, {zoom}%{mode, select, split {, before/after split} side_by_side {, before/after side by side} other {}}",
       "loading": "Loading…"
     },

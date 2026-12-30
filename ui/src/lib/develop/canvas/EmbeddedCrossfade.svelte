@@ -6,8 +6,8 @@
     /** Ảnh nhúng; giữ tới khi khung `final` đầu tiên về. */
     embedded: string | null;
     ready: boolean;
-    width: number;
-    height: number;
+    width?: number;
+    height?: number;
     children?: Snippet;
   }
   let { embedded, ready, width, height, children }: Props = $props();
@@ -30,7 +30,7 @@
   });
 </script>
 
-<div class="embedded-crossfade" style:width="{width}px" style:height="{height}px">
+<div class="embedded-crossfade" style:width={width === undefined ? "100%" : `${width}px`} style:height={height === undefined ? "100%" : `${height}px`}>
   {@render children?.()}
   {#if showEmbedded && embedded}
     <img class="embedded" class:fading src={embedded} alt="" style:transition-duration="{FADE_MS}ms" />
@@ -48,6 +48,7 @@
   .status {
     position: absolute;
     inset: 0;
+    pointer-events: none;
   }
   .embedded {
     width: 100%;

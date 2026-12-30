@@ -1,8 +1,9 @@
 // ViewTransform → `dev_set_viewport` (≤ 1/khung, settled sau 120 ms) và pan/zoom bằng chuột, phím, cuộn (REQ-U04-06/-07).
+import { commands, type CanvasPx, type RenderQuality } from "../ipc/bindings";
+import { unwrap } from "../ipc/client";
 import { cssToImage, type ViewTransform } from "./transform";
 import { panBy, panByKey, zoomAt, type ArrowKey } from "./zoom";
 
-// shortcut: kiểu viết theo contracts/ipc-view.md §1 vì command chưa có trong bindings; dùng kiểu sinh khi P11 thêm.
 export interface ViewportParams {
   sessionId: string;
   x: number;
@@ -10,10 +11,13 @@ export interface ViewportParams {
   w: number;
   h: number;
   zoom: number;
-  canvasPx: { w: number; h: number };
-  quality: "interactive" | "settled";
+  canvasPx: CanvasPx;
+  quality: RenderQuality;
 }
 export type SendViewport = (params: ViewportParams) => unknown;
+
+export const sendViewport: SendViewport = ({ sessionId, x, y, w, h, zoom, canvasPx, quality }) =>
+  unwrap(commands.devSetViewport(sessionId, x, y, w, h, zoom, canvasPx, quality));
 
 const SETTLE_MS = 120;
 
@@ -43,7 +47,8 @@ export function createViewportSync(sessionId: string, send: SendViewport) {
 
   async function emit(quality: ViewportParams["quality"]) {
     try {
-      await send(viewportParams(sessionId, view, quality));
+      const params = viewportParams(sessionId, view, quality);
+      if (params.w > 0 && params.h > 0 && params.canvasPx.w > 0 && params.canvasPx.h > 0) await send(params);
     } catch (e) {
       console.warn(e);
     }
