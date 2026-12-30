@@ -10,9 +10,9 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-R05-01 | REQ-R05-01, REQ-R05-26 | TC-UNIT-LIQ-001, TC-INT-LIQ-001 | Một phần: TC-UNIT-LIQ-001 Pass (T-R05-01); TC-INT-LIQ-001 chưa chạy. Kiểu tham số chưa được mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_params.rs` |
-| AC-R05-02 | REQ-R05-02, REQ-R05-03 | TC-UNIT-LIQ-002 | Chưa chạy | |
-| AC-R05-03 | REQ-R05-04 | TC-UNIT-LIQ-003, TC-GOLD-LIQ-001 | Chưa chạy | |
-| AC-R05-04 | REQ-R05-05, REQ-R05-06 | TC-UNIT-LIQ-004, TC-UNIT-LIQ-005 | Chưa chạy | |
+| AC-R05-02 | REQ-R05-02, REQ-R05-03 | TC-UNIT-LIQ-002 | Pass (T-R05-03). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_mls.rs` |
+| AC-R05-03 | REQ-R05-04 | TC-UNIT-LIQ-003, TC-GOLD-LIQ-001 | **Không đạt**: 6/9 slider đạt trần; `face_width`, `jaw_vline`, `chin` và tổ hợp mọi slider không đạt (mục 3.2), test giữ nguyên dung sai và đang `#[ignore]` chờ CHG-0093. TC-GOLD-LIQ-001 chưa chạy | `crates/literaw-retouch/tests/liquify_mls.rs` |
+| AC-R05-04 | REQ-R05-05, REQ-R05-06 | TC-UNIT-LIQ-004, TC-UNIT-LIQ-005 | Một phần: TC-UNIT-LIQ-004 Pass (T-R05-03); TC-UNIT-LIQ-005 chưa chạy | `crates/literaw-retouch/tests/liquify_mls.rs` |
 | AC-R05-05 | REQ-R05-07 | TC-UNIT-LIQ-006, TC-E2E-LIQ-001 | Chưa chạy | |
 | AC-R05-06 | REQ-R05-08 | TC-UNIT-LIQ-007 | Chưa chạy | |
 | AC-R05-07 | REQ-R05-09, REQ-R05-10 | TC-UNIT-LIQ-008, TC-INT-LIQ-002 | Chưa chạy | |
@@ -31,7 +31,7 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Giải MLS lưới 65²/mặt | ≤ 3 ms CPU Tier B | | | |
+| Giải MLS lưới 65²/mặt | ≤ 3 ms CPU Tier B | p50 1,37 / p95 1,54 ms (gồm dựng điều khiển, một luồng) | WSL, không phải Tier B | Chưa kết luận |
 | Warp preview fit-screen | ≤ 4 ms Tier B | | | |
 | Liquify tay dab → frame | ≤ 16,7 ms Tier B (≥ 60 FPS) | | | |
 | Export 24MP phần R05 | ≤ 0,12 s Tier B | | | |
@@ -83,6 +83,24 @@ Slider đơn, hệ số theo contract. "Gập" là số trường hợp có det 
 - `f` thuận theo contract không đạt ≤ 0,3 px với mọi phương pháp. Nghịch đảo số Newton của trường B-spline đạt 0,0000 px trên các trường hợp không gập; 478 landmark mất 0,12 ms (p95).
 - Ảnh bàn cờ (`-- grid <thư-mục>`) của tổ hợp AC-R05-05 trên mặt chuẩn: Similarity có khía dọc hàm; TPS và Similarity `w²` trơn.
 - Thời gian đo một luồng trên WSL khi máy tải 12–17. TPS ở lần đo trước có p95 2,76 ms nên chưa kết luận được với ngân sách 3 ms; T-R05-07 đo lại.
+
+### 3.2 Trần tuyệt đối T-R05-03
+Đo trên 478 landmark sau MLS thuận similarity (`f` của contract), 50 mặt SYN-FACE tất định (`crates/literaw-testkit/tests/fixtures/syn_face/faces.rs`, yaw ≤ 15°, pitch ≤ 15°, roll ≤ 40°), hệ số theo contract. Đạt khi trung vị trong trần ±5 % và không mặt nào vượt trần +10 % (tương đối). Mức −100 cho cùng số.
+
+| Slider (+100) | Trần (%) | Trung vị (%) | Lớn nhất (%) | Đạt |
+|---|---:|---:|---:|---|
+| `eye_size` | 15 | 14,77 | 14,81 | Có |
+| `eye_distance` | 6 | 5,98 | 5,98 | Có |
+| `face_width` | 10 | 10,52 | 11,83 | Không |
+| `jaw_vline` | 10 | 14,65 | 18,28 | Không |
+| `chin` | 9 | 7,26 | 8,37 | Không |
+| `nose_width` | 12 | 11,93 | 11,94 | Có |
+| `nose_length` | 6 | 5,95 | 5,97 | Có |
+| `mouth_size` | 10 | 9,92 | 9,94 | Có |
+| `smile` | 4 | 3,95 | 3,97 | Có |
+
+- Tổ hợp mọi slider +100: `mouth_size` lên 11,92 % (giới hạn 11 %), vì `smile` cũng kéo hai khóe ra ngoài 0,01·m_w mỗi bên. CHG-0093 chưa nêu điểm này.
+- `f` không phải nghịch đảo của trường áp lên ảnh (mục 3.1), nên thay đổi thấy trên ảnh nhỏ hơn các số trên, ví dụ `eye_size` 12,5 %.
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key (khớp `locale.schema.json` F05)  - [ ] tooltip (thang mới Q6)  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#liquify-mat` (9 slider v1)  - [ ] bàn phím/tương phản

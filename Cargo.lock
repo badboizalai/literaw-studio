@@ -3699,6 +3699,7 @@ dependencies = [
  "jsonschema",
  "literaw-ai",
  "literaw-color",
+ "literaw-core",
  "literaw-gpu",
  "literaw-io",
  "literaw-testkit",
