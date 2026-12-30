@@ -2,6 +2,7 @@
 //! and `PipelineGraph` (DAG, topological sort, cycle detection, RAW/RGB & Preview/Export filter).
 
 pub mod cache;
+pub mod develop;
 pub mod exec_cpu;
 #[allow(clippy::module_inception)]
 pub mod graph;
@@ -15,6 +16,10 @@ pub use cache::{
     CachePayload, CacheStats, MaskResolution, MemoryNodeCache, NodeCache, Quality, RenderCtx, Roi,
     analysis_ctx_hash, analysis_key, cache_key, empty_mask_entry, mask_key, run_analysis_cached,
     run_cached,
+};
+pub use develop::{
+    DevelopConfig, DevelopExecutor, DevelopTileSource, ExportSource, LutLoader, PreviewFrame,
+    PreviewRequest, SourceColor,
 };
 pub use exec_cpu::{CpuExecutor, ExecError, ExecRequest, NodeExec, NodeInput};
 pub use graph::{GraphError, PipelineGraph, Purpose};

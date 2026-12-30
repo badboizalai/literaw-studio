@@ -227,10 +227,10 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** ảnh tổng hợp: params mặc định cho kết quả bằng gọi lần lượt từng node; đổi exposure, HSL, crop đều đổi ảnh đúng hướng; tile khớp toàn khung; preview L2 so với export thu nhỏ trong ngưỡng TC-GOLD-PYR-001; hủy giữa chừng dừng sớm
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
-  - [ ] verification.md ghi kết quả và phần còn thiếu
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
+  - [x] verification.md ghi kết quả và phần còn thiếu
+- **Trạng thái:** Done
 
 ## T-P11-20 — `dev_open_image`, `dev_close_image`, `dev_set_viewport` và sink ChannelRaw
 - **Refs:** CHG-0085, REQ-P11-02, REQ-P11-03, REQ-P11-04, REQ-P11-23, ADR-012
