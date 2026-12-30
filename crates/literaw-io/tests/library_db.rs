@@ -6,7 +6,7 @@ use std::fs;
 use std::io::{Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
-use literaw_io::library::{LibraryIndex, SCHEMA_VERSION};
+use literaw_io::library::{IndexError, LibraryIndex, SCHEMA_VERSION};
 use rusqlite::Connection;
 use rusqlite::types::Value;
 
@@ -154,26 +154,133 @@ fn unreadable_files_are_recovered() {
     }
 }
 
+fn lock_exclusively(path: &Path) -> Connection {
+    let holder = Connection::open(path).unwrap();
+    holder
+        .execute_batch("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE; DELETE FROM kv;")
+        .unwrap();
+    holder
+}
+
 // TC-INT-LIB-003
+#[cfg(unix)]
 #[test]
 fn locked_by_another_connection_is_replaced() {
     let path = dir("locked").join("index.db");
     filled(&path);
-    let holder = Connection::open(&path).unwrap();
-    holder
-        .execute_batch("PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE; DELETE FROM kv;")
-        .unwrap();
+    let _holder = lock_exclusively(&path);
 
     assert_recovered(&LibraryIndex::open(path).unwrap());
 }
 
+/// The session runs in memory, the cause is reported and no backup was made.
+#[cfg(windows)]
+fn assert_kept_in_place(index: &LibraryIndex, dir: &Path) {
+    assert!(!index.is_persistent());
+    assert_eq!(index.set_aside(), None);
+    let error = index.replace_error().expect("cause reported");
+    assert!(
+        matches!(&*error, IndexError::Io(e) if e.raw_os_error() == Some(32)),
+        "{error:?}"
+    );
+    put(index, "a");
+    assert_eq!(count(index), 1);
+    let moved = fs::read_dir(dir)
+        .unwrap()
+        .filter(|e| {
+            let name = e.as_ref().unwrap().file_name();
+            name.to_string_lossy().contains(".corrupt-")
+        })
+        .count();
+    assert_eq!(moved, 0);
+}
+
+/// Opens `path` the way SQLite does: others may read and write but not rename or delete.
+#[cfg(windows)]
+fn hold(path: &Path) -> fs::File {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_SHARE_READ_WRITE: u32 = 3;
+    fs::OpenOptions::new()
+        .read(true)
+        .share_mode(FILE_SHARE_READ_WRITE)
+        .open(path)
+        .unwrap()
+}
+
+// TC-INT-LIB-003: Windows cannot rename a file while its holder lives; nothing is lost.
+#[cfg(windows)]
+#[test]
+fn locked_by_another_connection_keeps_the_old_file() {
+    let dir = dir("locked");
+    let path = dir.join("index.db");
+    filled(&path);
+    let holder = lock_exclusively(&path);
+
+    let index = LibraryIndex::open(&path).unwrap();
+    assert_kept_in_place(&index, &dir);
+    drop(index);
+    drop(holder);
+    let index = LibraryIndex::open(path).unwrap();
+    assert!(index.is_persistent());
+    assert_eq!(count(&index), 100);
+}
+
+// TC-INT-LIB-003: e.g. an antivirus scan holds the damaged file for a moment.
+#[cfg(windows)]
+#[test]
+fn briefly_held_file_is_replaced() {
+    let path = dir("held").join("index.db");
+    fs::write(&path, [0x5A; 8192]).unwrap();
+    let holder = hold(&path);
+    let release = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        drop(holder);
+    });
+
+    assert_recovered(&LibraryIndex::open(path).unwrap());
+    release.join().unwrap();
+}
+
+// TC-INT-LIB-003: a database is never separated from its WAL.
+#[cfg(windows)]
+#[test]
+fn held_wal_keeps_the_database_in_place() {
+    let dir = dir("held_wal");
+    let path = dir.join("index.db");
+    let wal = dir.join("index.db-wal");
+    fs::write(&path, [0x5A; 8192]).unwrap();
+    fs::write(&wal, [0x5A; 64]).unwrap();
+    let _holder = hold(&wal);
+
+    assert_kept_in_place(&LibraryIndex::open(&path).unwrap(), &dir);
+    assert_eq!(fs::read(&path).unwrap(), [0x5A; 8192]);
+    assert!(wal.exists());
+}
+
 // TC-INT-LIB-003
+#[test]
+fn deleted_while_closed_is_recreated() {
+    let path = dir("deleted_closed").join("index.db");
+    filled(&path);
+    fs::remove_file(&path).unwrap();
+
+    let index = LibraryIndex::open(path).unwrap();
+    assert!(index.is_persistent());
+    assert_eq!(count(&index), 0);
+}
+
+// TC-INT-LIB-003: Windows refuses the delete instead, so nothing needs recreating.
 #[test]
 fn deleted_while_running_is_recreated() {
     let path = dir("deleted").join("index.db");
     let index = LibraryIndex::open(&path).unwrap();
     put(&index, "a");
     assert_eq!(count(&index), 1);
+    if cfg!(windows) {
+        assert_eq!(fs::remove_file(&path).unwrap_err().raw_os_error(), Some(32));
+        assert_eq!(count(&index), 1);
+        return;
+    }
     fs::remove_file(&path).unwrap();
 
     assert_eq!(count(&index), 0);
@@ -198,7 +305,7 @@ fn corrupted_while_running_is_recovered() {
     assert_recovered(&index);
 }
 
-// TC-INT-LIB-003: e.g. Windows refuses to rename a file another process holds.
+// TC-INT-LIB-003: a folder without write permission.
 #[cfg(unix)]
 #[test]
 fn falls_back_to_memory_when_rename_fails() {
@@ -213,6 +320,11 @@ fn falls_back_to_memory_when_rename_fails() {
 
     let index = index.unwrap();
     assert!(!index.is_persistent());
+    let error = index.replace_error().expect("cause reported");
+    assert!(
+        matches!(&*error, IndexError::Io(e) if e.kind() == std::io::ErrorKind::PermissionDenied),
+        "{error:?}"
+    );
     put(&index, "a");
     assert_eq!(count(&index), 1);
 }
