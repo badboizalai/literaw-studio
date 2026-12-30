@@ -22,7 +22,7 @@ date:
 | AC-U04-09 | REQ-U04-12 | TC-GOLD-VIEW-001, TC-INT-VIEW-001 | Một phần: TC-INT-VIEW-001 đạt; TC-GOLD-VIEW-001 mới chạy trên chuỗi CPU có N09/N10D/N11 thật, node khác là stub (gồm N17), ảnh tổng hợp; chưa kiểm biên crop/xoay và ảnh RAW | `cargo test -p literaw-core --test compare` |
 | AC-U04-10 | REQ-U04-14 | TC-UNIT-VIEW-009 | Đạt (IPC giả: chỉ có `dev_compare_set`; UI không ghi sidecar) | `pnpm test` (ui/tests/canvas/compare) |
 | AC-U04-11 | REQ-U04-15 | TC-UNIT-VIEW-010, TC-INT-VIEW-002 | Chưa chạy | |
-| AC-U04-12 | REQ-U04-16, -17 | TC-UNIT-VIEW-011, TC-INT-VIEW-003, TC-E2E-VIEW-004, TC-E2E-011 | Một phần: TC-INT-VIEW-003 đạt (≤ 0,5 px so với P10, 64 cấu hình crop/xoay/lật/phối cảnh); còn lại chưa chạy | `cargo test -p literaw-core --test compare` |
+| AC-U04-12 | REQ-U04-16, -17 | TC-UNIT-VIEW-011, TC-INT-VIEW-003, TC-E2E-VIEW-004, TC-E2E-011 | Một phần: TC-INT-VIEW-003 đạt (≤ 0,5 px so với P10, 64 cấu hình crop/xoay/lật/phối cảnh); TC-UNIT-VIEW-011 đạt (toán `invertMat3`/`mapViewToMask`, ghép `red`/`bw`/`color_on_bw`, WebGL giả, thứ tự lớp trong `ImageCanvas`); E2E chưa chạy | `cargo test -p literaw-core --test compare`, `pnpm test` (ui/tests/canvas/maskOverlay) |
 | AC-U04-13 | REQ-U04-18 | TC-UNIT-VIEW-012 | Đạt | `pnpm test` (ui/tests/canvas/toolHost) |
 | AC-U04-14 | REQ-U04-19 | TC-UNIT-VIEW-013 | Một phần: canvas (khung P + tối 60 %) đạt; chưa nối `geom_view_map` (T-U04-06) và công cụ Crop (T-U03-14) | `pnpm test` (ui/tests/canvas/toolHost) |
 | AC-U04-15 | REQ-U04-20 | TC-UNIT-VIEW-014, TC-E2E-012 | Một phần: TC-UNIT-VIEW-014 đạt; E2E chưa chạy | `pnpm test` (ui/tests/canvas) |
@@ -61,6 +61,7 @@ date:
 - T-U04-07: `ImageCanvas` và `compareShortcuts` chưa được shell gắn; chưa có `FrameSource` thật đưa `variant`/`roi` từ `dev://preview-frame`, và render khung Trước chưa có bản thật (mục T-U04-06 ở trên).
 - T-U04-07: ở chế độ cạnh nhau, `attachNavigation` lấy tâm zoom theo cả vùng làm việc nên Ctrl+cuộn/`Z` trên khung phải (dưới) lệch một nửa khung; công cụ canvas chỉ phủ khung Đã chỉnh. Cần sửa khi shell nối canvas.
 - T-U04-07: chưa phát `compare:peek` cho tour U07 (đề xuất trong `ipc-onboarding.md`).
+- T-U04-09: `maskOverlay.ts` + `mask.glsl` và lớp 3 trên `ImageCanvas.svelte` đã có unit test (`TC-UNIT-VIEW-011`, WebGL giả + loader tiêm vào); chưa có kiểm thử WebGL thật/WebView2 trên Windows (`TC-E2E-VIEW-004`, `TC-E2E-011`). Hai khoảng trống tích hợp còn lại ngoài phạm vi T-U04-09: (1) `crates/literaw-app/src/ipc/mask_overlay.rs` trả PNG qua `literaw://mask/…` chưa gắn `Access-Control-Allow-Origin` nên `img.crossOrigin = "anonymous"` → `texImage2D` trên WebView2 (`http://literaw.localhost`) sẽ cần bổ sung header CORS ở phía protocol M01; (2) bảng/phím `O` của M01 (`T-M01-12`) chưa làm nên hiện chưa có mã sản phẩm nào truyền prop `maskOverlay` vào `ImageCanvas`.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  UX Lead: ___

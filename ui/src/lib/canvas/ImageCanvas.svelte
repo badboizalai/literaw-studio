@@ -43,6 +43,7 @@
   import { afterLabel, beforeLabel } from "./compare/labels";
   import { FrameHolder, FrameRenderer, type FrameSource, type Pass, type Rect } from "./frames";
   import clippingGlsl from "./layers/clipping.glsl?raw";
+  import { MaskOverlayController, MaskOverlayRenderer, type MaskOverlayState } from "./maskOverlay";
   import type { CanvasTool, CanvasToolHost } from "./tools/CanvasToolHost";
   import { imageToCss, zoomPercent, type ViewTransform } from "./transform";
   import { fitView, isFit, zoomAt } from "./zoom";
@@ -59,6 +60,8 @@
     uncropped?: { width: number; height: number; crop: { x: number; y: number; w: number; h: number }; angle?: number };
     /** Cảnh báo cháy/tối (REQ-U04-15); `J` và nút gọi `toggleClipping`. */
     clipping?: boolean;
+    /** Trạng thái overlay mask của M01 (REQ-U04-16); vắng = tắt. */
+    maskOverlay?: MaskOverlayState;
     /** Khóa nhớ trạng thái so sánh (REQ-U04-14); vắng = theo phiên. */
     imageId?: string;
     /** Module Retouch: cho chọn `base: pre_retouch` (REQ-U04-12). */
@@ -77,6 +80,7 @@
     tools,
     uncropped,
     clipping = $bindable(false),
+    maskOverlay,
     imageId,
     retouch = false,
     tierC = false,
@@ -100,6 +104,10 @@
   const clipTex: (WebGLTexture | null)[] = []; // (full, detail) × (Đã chỉnh, Gốc)
   let clipUploaded: object[] = [];
   let clipRect: WebGLUniformLocation | null = null;
+  // Lớp 3 (REQ-U04-17): overlay mask (M01) nằm giữa cảnh báo cháy và lớp công cụ.
+  let maskCanvas: HTMLCanvasElement;
+  let maskRenderer: MaskOverlayRenderer | undefined;
+  let maskController: MaskOverlayController | undefined;
   let raf = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let device = $state.raw<{ w: number; h: number; dpr: number }>();
@@ -130,6 +138,7 @@
     else console.error("canvas: WebGL2 unavailable");
     glReady = gl !== null;
     initClipping();
+    maskRenderer = new MaskOverlayRenderer(maskCanvas);
     requestDraw();
   }
 
@@ -255,6 +264,9 @@
       const passes = layout(w, h);
       renderer.draw(view, passes);
       drawClipping(view, w, h, passes);
+      if (maskController) {
+        maskRenderer?.draw(view, w, h, passes, maskController.mode, maskController.vToO, maskController.mask);
+      }
     });
   }
 
@@ -433,10 +445,27 @@
       } else {
         if (!held.accept(meta, px)) return;
         frameArrived();
+        maskController?.notifyParamsVersion(meta.version);
       }
       requestDraw();
     });
     return () => current.stop();
+  });
+
+  $effect(() => {
+    const ctrl = new MaskOverlayController(sessionId, requestDraw);
+    maskController = ctrl;
+    void ctrl.start();
+    return () => {
+      ctrl.dispose();
+      if (maskController === ctrl) maskController = undefined;
+    };
+  });
+
+  $effect(() => {
+    void sessionId;
+    const next = maskOverlay;
+    maskController?.setOverlay(next?.maskId ?? null, next?.mode ?? "off");
   });
 
   $effect(() => {
@@ -469,6 +498,7 @@
     aria-label={t("common.canvas.aria", { zoom: Math.round(view ? zoomPercent(view) : 100), mode })}
   ></canvas>
   <canvas bind:this={clipCanvas} class="clip" aria-hidden="true"></canvas>
+  <canvas bind:this={maskCanvas} class="mask" aria-hidden="true"></canvas>
   {#if tools}
     <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role (bề mặt công cụ nhận phím, REQ-U04-18) -->
     <canvas
@@ -545,6 +575,7 @@
     height: 100%;
   }
   .clip,
+  .mask,
   .tools {
     pointer-events: none;
     touch-action: none;

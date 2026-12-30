@@ -47,6 +47,7 @@ const heading = () => document.activeElement?.textContent;
 it("keeps the section, the offset ratio and the history when the locale changes", async () => {
   const view = render(AppShell);
   open("01-mot#truoc");
+  await vi.dynamicImportSettled();
   await waitFor(() => expect(heading()).toBe("Trước"));
   open("02-hai#dau");
   await waitFor(() => expect(heading()).toBe("Đầu"));
