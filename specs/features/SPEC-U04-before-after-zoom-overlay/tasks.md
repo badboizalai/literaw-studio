@@ -108,8 +108,8 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-VIEW-011
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #594)
 
 ## T-U04-10 — E2E pixel-exact (100 %, chia đôi), `\`, overlay mask, a11y
 - **Refs:** AC-U04-02, AC-U04-06, AC-U04-07, AC-U04-12, AC-U04-16
@@ -142,4 +142,17 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Test trước:** n/a (review)
 - **DoD:**
   - [ ] Ma trận AC đủ bằng chứng
+- **Trạng thái:** Todo
+
+## T-U04-13 — Mở ảnh từ Thư viện và gắn `ImageCanvas` vào module Chỉnh sửa
+- **Refs:** CHG-0085, REQ-U04-01, REQ-U04-06, REQ-U04-20
+- **Depends:** T-P11-20
+- **Files:** `ui/src/lib/shell/AppShell.svelte`, `ui/src/lib/develop/canvas/**`, `ui/src/lib/canvas/{frames.ts,viewportSync.ts}`, `ui/src/routes/library/**`, `ui/tests/develop/openImage.test.ts`, `ui/e2e/develop/open-edit.spec.ts`, `locales/vi.json`, `locales/en.json`
+- **Mô tả:** Enter hoặc nhấp đúp trong Thư viện mở ảnh qua `dev_open_image` và chuyển sang Chỉnh sửa. Gắn `ImageCanvas` (tải động) với nguồn khung thật, crossfade từ JPEG nhúng, `dev_set_viewport`, đổi ảnh từ filmstrip, đóng phiên cũ. Có trạng thái trống, đang tải và lỗi. Nối công cụ hút WB và TAT vào `CanvasToolHost`.
+- **Routing:** model=opus · effort=high · agent=implementer-ui
+- **Test trước:** E2E: mở ảnh, thấy khung `final`, kéo Phơi sáng, thấy khung có `paramsVersion` mới; đổi ảnh nhanh không hiện khung của ảnh cũ; lỗi decode hiện thông báo
+- **DoD:**
+  - [ ] Code + test xanh
+  - [ ] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
+  - [ ] verification.md ghi kết quả và phần còn thiếu
 - **Trạng thái:** Todo

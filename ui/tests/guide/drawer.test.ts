@@ -43,6 +43,7 @@ afterEach(async () => {
 it("opens the module via F1 and lets a control claim both tooltip F1 presses", async () => {
   const { container } = render(AppShell);
   await press(document.body, "F1");
+  await vi.dynamicImportSettled();
   await waitFor(() => expect(document.activeElement?.id).toBe(moduleHeading));
   await press(document.activeElement!, "Escape");
   const button = container.querySelector<HTMLButtonElement>("[data-guide]")!;

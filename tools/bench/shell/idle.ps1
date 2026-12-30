@@ -7,7 +7,9 @@ function Measure-Tree {
   $ids = [System.Collections.Generic.List[int]]::new()
   $ids.Add($AppPid)
   for ($index = 0; $index -lt $ids.Count; $index++) {
-    foreach ($child in $processes.Where({ $_.ParentProcessId -eq $ids[$index] })) {
+    $parent = $processes.Where({ $_.ProcessId -eq $ids[$index] })[0]
+    # Windows reuses PIDs: a process older than its "parent" is an orphan of a dead process.
+    foreach ($child in $processes.Where({ $_.ParentProcessId -eq $ids[$index] -and $_.CreationDate -ge $parent.CreationDate })) {
       if (!$ids.Contains($child.ProcessId)) { $ids.Add($child.ProcessId) }
     }
   }
@@ -19,6 +21,7 @@ function Measure-Tree {
     cpuSeconds = ($tree | Measure-Object -Property CPU -Sum).Sum
     workingSetMb = ($tree | Measure-Object -Property WorkingSet64 -Sum).Sum / 1MB
     ids = ($tree.Id | Sort-Object) -join ','
+    names = ($tree.ProcessName | Sort-Object) -join ','
   }
 }
 
@@ -29,5 +32,6 @@ $after = Measure-Tree
 if ($before.ids -ne $after.ids) { throw 'Process tree changed during idle CPU sample' }
 @{
   workingSetMb = $before.workingSetMb
+  processes = $before.names
   cpuPercent = 100 * ($after.cpuSeconds - $before.cpuSeconds) / $clock.Elapsed.TotalSeconds / $LogicalCpuCount
 } | ConvertTo-Json -Compress

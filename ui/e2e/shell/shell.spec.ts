@@ -196,6 +196,18 @@ test("shell navigation and lazy settings work with external requests blocked", a
   expect(fontErrors).toEqual([]);
 });
 
+// TC-E2E-016
+test("first export shortcut opens and restores focus with external requests blocked", async ({ shell }) => {
+  const opener = shell.locator("main");
+  await opener.focus();
+  await shell.keyboard.press("Control+e");
+  const dialog = shell.getByRole("dialog");
+  await expect(dialog.locator('[id="export.file.format"]')).toBeFocused();
+  await shell.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
 // TC-E2E-SHELL-003
 test("panel drag persists across webview reload", async ({ shell, native }) => {
   test.skip(!native, "Requires native settings IPC");

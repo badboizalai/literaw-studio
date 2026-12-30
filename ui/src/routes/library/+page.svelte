@@ -7,11 +7,11 @@
   import { LiteRawError, unwrap } from "../../lib/ipc/client";
   import BatchControls from "../../lib/library/BatchControls.svelte";
   import Compare from "../../lib/library/Compare.svelte";
-  import Grid from "../../lib/library/Grid.svelte";
   import Loupe from "../../lib/library/Loupe.svelte";
   import { metaActions, type MetaEdit } from "../../lib/library/gridKeys";
   import { emptySelection, select } from "../../lib/library/selection";
   import { showIpcError } from "../../lib/shell/hosts/showIpcError";
+  import { toasts } from "../../lib/shell/hosts/ToastHost.svelte";
   import { DEFAULT_SHORTCUTS, type ShortcutAction } from "../../lib/shell/registry/shortcuts";
 
   let { register, autosyncControl }: { register: (action: ShortcutAction) => void; autosyncControl?: Snippet } = $props();
@@ -20,6 +20,7 @@
   const SORT: LibSort = { by: "name", desc: false };
   const COMPARE = () => import.meta.env.VITE_LIBRARY_COMPARE === "1"; // flag `library-compare`, off in the MVP
 
+  let Grid = $state.raw<typeof import("../../lib/library/Grid.svelte").default | null>(null);
   let folderId = $state.raw<string>();
   let items = $state.raw<(ImageSummary_Serialize | undefined)[]>([]);
   let selection = $state.raw(emptySelection);
@@ -77,8 +78,17 @@
     const run = ++generation;
     const next: ImageSummary_Serialize[] = [];
     for (;;) {
-      const page = await unwrap(commands.libListImages(folder, {}, SORT, next.length, PAGE));
+      const [page, mod] = await Promise.all([
+        unwrap(commands.libListImages(folder, {}, SORT, next.length, PAGE)),
+        Grid ? Promise.resolve(null) : import("../../lib/library/Grid.svelte").catch((e) => {
+          console.warn(e);
+          toasts.show({ messageKey: "common.error.unknown", severity: "error" });
+          return null;
+        }),
+      ]);
       if (run !== generation) return;
+      if (mod) Grid = mod.default;
+      if (!Grid) return;
       next.push(...page.items);
       const done = next.length >= page.total || !page.items.length;
       items = done ? [...next] : [...next, ...new Array<undefined>(page.total - next.length)];
@@ -166,7 +176,7 @@
     <input type="range" min="96" max="512" step="16" bind:value={cellSize} data-help-key="library.grid.size" use:help={"library.grid.size"} aria-label={t("library.grid.size.label")} />
   </div>
   <div class="body">
-    {#if items.length}
+    {#if items.length && Grid}
       <!-- shortcut: no onviewport until the lib_set_viewport command exists (needs the service from T-U02-07). -->
       <!-- The grid stays laid out behind the loupe, so it keeps its scroll position. -->
       <div class="grid" class:behind={loupe || comparing} inert={loupe || !!comparing} role="presentation" bind:this={grid}
