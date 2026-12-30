@@ -1333,6 +1333,60 @@
         "tooltip_long": "Sao chép nguyên pixel nguồn sang đích. Khi nào dùng: Xóa vật thể trên nền lặp như tường, cỏ. Giá trị thường dùng: Độ mềm 50–80; lấy mẫu gần vị trí cần xóa. Lưu ý: Dễ tạo họa tiết lặp rõ.",
         "guide_anchor": "06-retouch-da#xoa-vat-the"
       },
+      "remove": {
+        "label": "Xóa vật thể cổ điển",
+        "tooltip_short": "Tô lên vật thể để lấp bằng vùng ảnh lân cận. Phím: R",
+        "tooltip_long": "Hoàn thiện vùng được tô bằng các mảng ảnh lân cận. Khi nào dùng: Xóa vật thể nhỏ trên nền có kết cấu. Giá trị thường dùng: Chia vùng lớn thành nhiều nét. Lưu ý: Nền phức tạp có thể lộ vết nối.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "size": {
+        "label": "Kích thước cọ",
+        "tooltip_short": "Điều chỉnh bán kính vùng retouch. Phím: [ và ]",
+        "tooltip_long": "Đặt bán kính của vùng Heal, Clone hoặc Remove. Khi nào dùng: Khớp kích thước vùng cần sửa. Giá trị thường dùng: Cọ lớn hơn vết khoảng 20–30%. Lưu ý: Vùng Remove lớn nên chia thành nhiều nét.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "feather": {
+        "label": "Độ mềm mép",
+        "tooltip_short": "Điều chỉnh độ mềm chuyển tiếp ở mép vùng sửa.",
+        "tooltip_long": "Làm mềm chuyển tiếp giữa vùng sửa và ảnh gốc. Khi nào dùng: Hòa vùng sửa vào nền. Giá trị thường dùng: 50–80 cho mép tự nhiên. Lưu ý: Quá thấp dễ lộ viền.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "opacity": {
+        "label": "Độ mờ",
+        "tooltip_short": "Điều chỉnh mức hòa trộn vùng sửa với ảnh gốc.",
+        "tooltip_long": "Điều chỉnh mức áp dụng kết quả Heal hoặc Clone. Khi nào dùng: Giảm độ mạnh của vùng sửa. Giá trị thường dùng: 100 để áp dụng đầy đủ. Lưu ý: Giảm thấp có thể để sót khuyết điểm.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "pick_again": {
+        "label": "Chọn lại nguồn",
+        "tooltip_short": "Chọn điểm nguồn khác cho Heal hoặc Clone.",
+        "tooltip_long": "Đặt lại điểm lấy mẫu cho thao tác hiện tại. Khi nào dùng: Nguồn tự chọn không khớp. Giá trị thường dùng: Chọn vùng cùng sáng và kết cấu. Lưu ý: Nguồn phải nằm trong ảnh.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "finishing": {
+        "label": "Đang hoàn thiện",
+        "tooltip_short": "Đang tính kết quả cuối của vùng sửa.",
+        "tooltip_long": "Ứng dụng đang tính kết quả chất lượng đầy đủ cho vùng sửa. Khi nào dùng: Trạng thái tự động khi hoàn tất nét. Giá trị thường dùng: Chờ tác vụ kết thúc. Lưu ý: Bạn vẫn có thể hủy tác vụ.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "cancel": {
+        "label": "Hủy tác vụ",
+        "tooltip_short": "Dừng tác vụ retouch đang chạy.",
+        "tooltip_long": "Dừng việc tính vùng sửa đang chạy. Khi nào dùng: Kết quả không như ý hoặc cần đổi thao tác. Giá trị thường dùng: Dùng khi tác vụ đang xử lý. Lưu ý: Kết quả chưa hoàn tất sẽ bị bỏ.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "clear_all": {
+        "label": "Xóa tất cả thao tác retouch",
+        "tooltip_short": "Xóa toàn bộ thao tác Heal, Clone và Remove.",
+        "tooltip_long": "Xóa mọi thao tác retouch của ảnh hiện tại. Khi nào dùng: Bắt đầu lại phần retouch. Giá trị thường dùng: Kiểm tra trước/sau trước khi xóa. Lưu ý: Có thể hoàn tác bằng History.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "region_too_large": {
+        "label": "Vùng xóa quá lớn",
+        "tooltip_short": "Hãy chia vùng lớn thành nhiều lần xóa nhỏ.",
+        "tooltip_long": "Vùng Remove vượt giới hạn cho phép. Khi nào dùng: Khi vùng tô quá lớn. Giá trị thường dùng: Chia vật thể thành nhiều vùng nhỏ. Lưu ý: Các vùng nhỏ thường giữ kết cấu nền tốt hơn.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
       "remove_ai": {
         "label": "Xóa vật thể (AI)",
         "tooltip_short": "Tô lên vật thể cần xóa, AI tự điền nền. Phím: R",
@@ -2769,25 +2823,25 @@
           "label": "Giới hạn ảnh thu nhỏ (GB)",
           "tooltip_short": "Đặt giới hạn từ 1 đến 50 GB.",
           "tooltip_long": "Cache ảnh thu nhỏ dùng tối đa 1–50 GB, mặc định 2 GB. Giảm giới hạn khi cần thêm chỗ trống trên ổ đĩa.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "ai_limit": {
           "label": "Giới hạn cache AI (GB)",
           "tooltip_short": "Đặt giới hạn từ 0,5 đến 20 GB.",
           "tooltip_long": "Cache kết quả AI dùng tối đa 0,5–20 GB, mặc định 2 GB. Giới hạn này chỉ áp dụng cho kết quả tính toán.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "clear": {
           "label": "Xóa cache",
           "tooltip_short": "Xóa loại cache đã chọn.",
           "tooltip_long": "Giải phóng dung lượng. Ứng dụng tạo lại cache khi cần.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "clear_all": {
           "label": "Xóa tất cả cache",
           "tooltip_short": "Xóa ảnh thu nhỏ, kết quả AI và tệp tạm.",
           "tooltip_long": "Dọn cả ba loại cache để lấy lại dung lượng. Ảnh gốc và dữ liệu chỉnh sửa được giữ an toàn.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "thumbs": "Ảnh thu nhỏ",
         "ai": "Kết quả AI",
@@ -2808,25 +2862,25 @@
           "label": "Thư mục cache",
           "tooltip_short": "Chuyển dữ liệu tới một thư mục trống.",
           "tooltip_long": "Nhập đường dẫn đầy đủ tới thư mục đích. LiteRAW kiểm tra bản sao trước khi chuyển sang vị trí mới.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "models_dir": {
           "label": "Thư mục model",
           "tooltip_short": "Chuyển dữ liệu tới một thư mục trống.",
           "tooltip_long": "Nhập đường dẫn đầy đủ tới thư mục đích. LiteRAW kiểm tra bản sao trước khi chuyển sang vị trí mới.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "presets_dir": {
           "label": "Thư mục preset",
           "tooltip_short": "Chuyển dữ liệu tới một thư mục trống.",
           "tooltip_long": "Nhập đường dẫn đầy đủ tới thư mục đích. LiteRAW kiểm tra bản sao trước khi chuyển sang vị trí mới.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "logs_dir": {
           "label": "Thư mục log",
           "tooltip_short": "Vị trí tệp nhật ký.",
           "tooltip_long": "Xem đường dẫn nhật ký khi cần chẩn đoán sự cố. Đường dẫn chỉ đọc trong bản này.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         },
         "default_location": "Vị trí mặc định của ứng dụng",
         "move_action": "Chuyển {folder}",
@@ -2838,7 +2892,7 @@
           "label": "Hủy chuyển",
           "tooltip_short": "Dừng chuyển dữ liệu.",
           "tooltip_long": "Hủy khi đang sao chép để giữ nguyên dữ liệu ở vị trí cũ.",
-          "guide_anchor": "12-cau-hoi-thuong-gap#faq-chung"
+          "guide_anchor": "12-cau-hoi-thuong-gap#bo-nho-dem"
         }
       },
       "sidecar": {
@@ -2925,37 +2979,37 @@
           "label": "Bộ phím tắt",
           "tooltip_short": "Chọn bộ phím tắt mặc định của LiteRAW hoặc kiểu trình RAW phổ biến.",
           "tooltip_long": "Đổi bộ phím tắt nền cho các lệnh điều hướng và xuất ảnh. Khi nào dùng: Chọn kiểu trình RAW phổ biến nếu bạn đã quen Lightroom. Giá trị thường dùng: LiteRAW (mặc định). Lưu ý: Áp dụng ngay và giữ lại các ghi đè riêng của bạn.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "assign": {
           "label": "Gán phím",
           "tooltip_short": "Nhấn tổ hợp phím mới cho hành động này.",
           "tooltip_long": "Mở ô ghi phím để gán tổ hợp phím mới cho hành động đã chọn. Khi nào dùng: Muốn đổi hoặc thêm phím tắt thuận tay hơn. Giá trị thường dùng: Tổ hợp có Ctrl hoặc Alt để tránh trùng khi gõ. Lưu ý: Nhấn Esc để hủy; không ghi khi bộ gõ tiếng Việt đang soạn.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "reset_one": {
           "label": "Đặt lại phím",
           "tooltip_short": "Khôi phục phím tắt mặc định cho hành động này.",
           "tooltip_long": "Xóa ghi đè của riêng hành động này để quay về phím của bộ đang chọn. Khi nào dùng: Muốn hoàn tác một phím vừa đổi nhầm. Giá trị thường dùng: Dùng khi chỉ cần sửa một dòng. Lưu ý: Không ảnh hưởng các hành động khác.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "reset_all": {
           "label": "Đặt lại tất cả",
           "tooltip_short": "Khôi phục bộ phím LiteRAW và xóa mọi phím tắt tùy chỉnh.",
           "tooltip_long": "Đưa toàn bộ phím tắt và bộ phím về mặc định ban đầu. Khi nào dùng: Muốn bắt đầu lại từ đầu sau nhiều lần tùy chỉnh. Giá trị thường dùng: Chỉ dùng khi cần xóa sạch ghi đè. Lưu ý: Ứng dụng sẽ hỏi xác nhận trước khi đặt lại.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "import": {
           "label": "Nhập phím tắt",
           "tooltip_short": "Nhập bộ phím và các ghi đè từ tệp .literaw-shortcuts.json.",
           "tooltip_long": "Đọc cấu hình phím tắt đã xuất trước đó để áp dụng trên máy này. Khi nào dùng: Chuyển phím tắt giữa các máy hoặc khôi phục bản sao lưu. Giá trị thường dùng: Tệp .literaw-shortcuts.json. Lưu ý: Tệp có xung đột hoặc phím dành riêng sẽ bị từ chối.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "export": {
           "label": "Xuất phím tắt",
           "tooltip_short": "Lưu bộ phím và các ghi đè hiện tại ra tệp .literaw-shortcuts.json.",
           "tooltip_long": "Xuất cấu hình phím tắt hiện tại thành tệp JSON để sao lưu hoặc chia sẻ. Khi nào dùng: Trước khi cài lại máy hoặc khi muốn dùng cùng bộ phím trên máy khác. Giá trị thường dùng: Lưu vào thư mục tài liệu cá nhân. Lưu ý: Chỉ lưu bộ phím và phần ghi đè.",
-          "guide_anchor": "11-phim-tat#bang-phim-tat"
+          "guide_anchor": "11-phim-tat#tuy-chinh-phim-tat"
         },
         "conflict_title": "Trùng phím tắt",
         "conflict_body": "Tổ hợp {combo} đang được dùng cho \"{action}\". Bạn có muốn thay thế và gỡ khỏi hành động đó không?",
@@ -3488,7 +3542,8 @@
       "preset_amount": "Mức độ preset {preset_id} ({amount}%)",
       "mask_add": "Thêm mask",
       "mask_edit": "Chỉnh mask",
-      "mask_delete": "Xóa mask"
+      "mask_delete": "Xóa mask",
+      "retouch_apply": "Áp dụng Heal / Clone / Remove"
     },
     "mask": {
       "stroke_budget_warn": "Dữ liệu nét cọ đã gần giới hạn (1,5/2 MiB). Hãy dùng Gộp nét để giải phóng.",
