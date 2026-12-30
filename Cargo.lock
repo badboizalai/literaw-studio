@@ -3450,6 +3450,7 @@ dependencies = [
  "golden-gen",
  "literaw-color",
  "literaw-core",
+ "literaw-retouch",
  "naga",
  "thiserror 2.0.21",
  "wgpu",
