@@ -17,7 +17,7 @@ Mỗi task một PR. **DoD chung:** test xanh; fmt + clippy `-D warnings` khi s�
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** Fixture cho TC-UNIT-SBOM-001, TC-UNIT-SBOM-008, gồm gói dev-only và gói khai báo dev có mã trong bundle.
 - **DoD:** Fixture phản ánh pnpm workspace và Windows release; ghi các phiên bản đã kiểm trong PR.
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #661)
 
 ## T-D07-02 — Fixture và test check/generate
 - **Refs:** AC-D07-01, AC-D07-02, AC-D07-03, AC-D07-12
