@@ -256,4 +256,4 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
   - [x] Code + test xanh
   - [x] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
   - [x] verification.md ghi kết quả và phần còn thiếu
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #659)
