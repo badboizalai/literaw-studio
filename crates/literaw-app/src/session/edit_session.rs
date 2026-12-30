@@ -572,6 +572,12 @@ impl EditSession {
     }
 
     /// Interactive render now, settled one later.
+    /// Renders the current params again, e.g. after the GPU changed.
+    pub fn request_rerender(&self) {
+        let store = self.store();
+        self.submit_render(store.rev());
+    }
+
     fn submit_render(&self, rev: u32) {
         let (roi, level) = self.view;
         self.scheduler.on_patch(

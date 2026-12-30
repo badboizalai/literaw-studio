@@ -639,6 +639,13 @@ export const commands = {
 	 */
 	gpuListAdapters: (options?: InvokeOptions) => typedError<GpuAdapter_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("gpu_list_adapters", undefined, options)),
 	/**
+	 * Moves the pipeline to another adapter or backend without a restart (job `gpu.switch`).
+	 * 
+	 * # Errors
+	 * As [`start_switch`]; failures of the switch itself arrive as `job://failed`.
+	 */
+	gpuSelect: (adapterId: string, backend: GpuBackend, options?: InvokeOptions) => typedError<JobId, IpcError_Serialize>(__TAURI_INVOKE("gpu_select", { adapterId, backend }, options)),
+	/**
 	 * Size, limit and item count of each cache (REQ-U09-15).
 	 * 
 	 * # Errors
@@ -812,7 +819,8 @@ export const commands = {
 	 * `settings.gpu` (`contracts/ipc-onboarding.md` §1–2, REQ-U07-09, REQ-U07-10).
 	 * 
 	 * # Errors
-	 * `E_INVALID_ARG` (`budgetMs > 3000`), `E_GPU_UNAVAILABLE`, `E_GPU_DEVICE_LOST`, or `E_TIMEOUT`.
+	 * `E_INVALID_ARG` (`budgetMs > 3000`), `E_INVALID_STATE` during a GPU switch,
+	 * `E_GPU_UNAVAILABLE`, `E_GPU_DEVICE_LOST`, or `E_TIMEOUT`.
 	 */
 	appGpuSelftest: (budgetMs: number, options?: InvokeOptions) => typedError<GpuSelftestResult, IpcError_Serialize>(__TAURI_INVOKE("app_gpu_selftest", { budgetMs }, options)),
 	/**

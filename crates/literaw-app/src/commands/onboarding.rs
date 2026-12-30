@@ -3,6 +3,7 @@
 //! Covers `onboarding_get_state`, `onboarding_set_state`, `samples_list`, `samples_open`,
 //! plus manifest validation (`TC-UNIT-ONB-011`).
 
+use crate::gpu_switch::GpuSwitchState;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::gpu::GpuTier;
 use crate::ipc::guard::{IpcResult, ipc_guard, ipc_guard_with_request};
@@ -808,7 +809,7 @@ pub async fn samples_open(app: AppHandle, id: String) -> IpcResult<SampleOpenRes
     .await
 }
 
-fn settings_backend_to_api(backend: GpuBackend) -> Api {
+pub(crate) fn settings_backend_to_api(backend: GpuBackend) -> Api {
     match backend {
         GpuBackend::Dx12 => Api::Dx12,
         GpuBackend::Vulkan => Api::Vulkan,
@@ -864,13 +865,16 @@ pub fn selftest_config_from_settings(
 /// `settings.gpu` (`contracts/ipc-onboarding.md` §1–2, REQ-U07-09, REQ-U07-10).
 ///
 /// # Errors
-/// `E_INVALID_ARG` (`budgetMs > 3000`), `E_GPU_UNAVAILABLE`, `E_GPU_DEVICE_LOST`, or `E_TIMEOUT`.
+/// `E_INVALID_ARG` (`budgetMs > 3000`), `E_INVALID_STATE` during a GPU switch,
+/// `E_GPU_UNAVAILABLE`, `E_GPU_DEVICE_LOST`, or `E_TIMEOUT`.
 #[tauri::command]
 #[allow(clippy::needless_pass_by_value)] // Tauri passes State by value.
 pub async fn app_gpu_selftest(
     store: tauri::State<'_, Arc<SettingsStore>>,
+    switch: tauri::State<'_, Arc<GpuSwitchState>>,
     budget_ms: u32,
 ) -> IpcResult<GpuSelftestResult> {
+    switch.check_accepting()?;
     let gpu = store.get().gpu;
     ipc_guard_with_request("app_gpu_selftest", &budget_ms, || async move {
         let cfg = selftest_config_from_settings(&gpu, budget_ms)?;
@@ -1008,6 +1012,7 @@ mod selftest_tests {
         let store = Arc::new(SettingsStore::load(dir.path().join("settings.json")));
         let app = mock_builder()
             .manage(store)
+            .manage(Arc::<GpuSwitchState>::default())
             .invoke_handler(tauri::generate_handler![app_gpu_selftest])
             .build(mock_context(tauri::test::noop_assets()))
             .unwrap();
