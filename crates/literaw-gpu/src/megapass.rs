@@ -152,6 +152,25 @@ impl MegaPass {
         self.grading = grading.copied().unwrap_or([0; GRADING_PARAMS_SIZE]);
     }
 
+    /// Tạo texture đích phù hợp để tái dùng qua nhiều lần [`Self::encode_into`], tránh cấp phát
+    /// lại texture 24 MP mỗi khung hình.
+    #[must_use]
+    pub fn create_output(&self, device: &wgpu::Device, size: wgpu::Extent3d) -> wgpu::Texture {
+        device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("color_mega"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: self.store,
+            usage: wgpu::TextureUsages::STORAGE_BINDING
+                | wgpu::TextureUsages::TEXTURE_BINDING
+                | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        })
+    }
+
     /// Ghi pass cho `src` (working) vào `enc`; trả texture working cùng cỡ, A = 1.
     ///
     /// `curve` là LUT N09, `None` khi `is_identity` (literaw-core). N10/N10D nằm giữa N09 và N11: khi một
@@ -168,6 +187,26 @@ impl MegaPass {
         hsl: Option<&[u8; HSL_PARAMS_SIZE]>,
         look: Option<&Look<'_>>,
     ) -> wgpu::Texture {
+        let out = self.create_output(device, src.size());
+        self.encode_into(device, enc, src, &out, curve, hsl, look);
+        out
+    }
+
+    /// Như [`Self::encode`], nhưng ghi vào texture đích `dst` đã cấp phát sẵn (cùng kích thước và
+    /// định dạng `store`, tạo bằng [`Self::create_output`]).
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_into(
+        &mut self,
+        device: &wgpu::Device,
+        enc: &mut wgpu::CommandEncoder,
+        src: &wgpu::Texture,
+        dst: &wgpu::Texture,
+        curve: Option<&[f32; CURVE_LUT_LEN]>,
+        hsl: Option<&[u8; HSL_PARAMS_SIZE]>,
+        look: Option<&Look<'_>>,
+    ) {
+        debug_assert_eq!(dst.size(), src.size());
+        debug_assert_eq!(dst.format(), self.store);
         let hsl = hsl.unwrap_or(&[0; HSL_PARAMS_SIZE]);
         let flag = |at: usize| bytemuck::pod_read_unaligned::<f32>(&hsl[at..at + 4]) != 0.0;
         let look = look.filter(|l| l.is_active());
@@ -182,19 +221,6 @@ impl MegaPass {
             .pipelines
             .entry(has)
             .or_insert_with(|| compile(device, &self.module, has));
-        let out = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("color_mega"),
-            size: src.size(),
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: self.store,
-            usage: wgpu::TextureUsages::STORAGE_BINDING
-                | wgpu::TextureUsages::TEXTURE_BINDING
-                | wgpu::TextureUsages::COPY_SRC,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        });
 
         // Layout tự suy cần mọi binding, kể cả của nhánh tắt.
         let off = bytemuck::Zeroable::zeroed();
@@ -213,7 +239,7 @@ impl MegaPass {
         let grading = uniform(device, &self.grading);
         let curve = curve.map(|lut| curve_lut(device, lut));
         let curve = curve.as_ref().unwrap_or(&self.no_curve);
-        let views = [src, &out, &first.lut3d, mask, &second.lut3d]
+        let views = [src, dst, &first.lut3d, mask, &second.lut3d]
             .map(|t| t.create_view(&wgpu::TextureViewDescriptor::default()));
         let view = |i: usize| wgpu::BindingResource::TextureView(&views[i]);
         let groups = [
@@ -257,8 +283,6 @@ impl MegaPass {
             pass.set_bind_group(group, &bind, &[]);
         }
         pass.dispatch_workgroups(src.width().div_ceil(WG), src.height().div_ceil(WG), 1);
-        drop(pass);
-        out
     }
 }
 
