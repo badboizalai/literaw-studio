@@ -7,6 +7,8 @@ pub mod frames;
 pub mod history_commands;
 pub mod lens_db;
 pub mod open;
+#[cfg(any(test, feature = "preview-prefetch"))]
+pub mod prefetch;
 pub mod recover;
 pub mod residency;
 pub mod thumbnail;
