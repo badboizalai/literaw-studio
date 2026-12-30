@@ -130,7 +130,7 @@ jobs:
         with: { name: help-coverage, path: "build/help-coverage.*", if-no-files-found: error }
       - id: guide-lint
         run: pnpm guide:lint --report
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && (steps.guide-lint.outcome == 'success' || steps.guide-lint.outcome == 'failure')
         with: { name: guide-coverage, path: "build/guide-coverage.*", if-no-files-found: error }
       - run: pnpm exec playwright install --with-deps chromium
