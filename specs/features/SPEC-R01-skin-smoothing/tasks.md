@@ -124,7 +124,7 @@ flowchart LR
   - [ ] Code + test xanh
   - [ ] fmt, clippy -D warnings
   - [ ] Benchmark trong budget §5 (phần R01 ≤ 8 ms Tier B)
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #589)
 
 ## T-R01-09 — Tích hợp N15: ROI mặt, cache dải thô, mask_at, tile export, đa mặt
 - **Refs:** REQ-R01-13, REQ-R01-14, REQ-R01-15, AC-R01-09, AC-R01-10
