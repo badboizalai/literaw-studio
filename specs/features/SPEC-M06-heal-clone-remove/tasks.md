@@ -15,8 +15,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust; human: Tech Lead duyệt CHG
 - **Test trước:** TC-UNIT-HEAL-001 (round-trip, đúng biên 1 000 và 25 %, từ chối trên biên, shape/mode/source/engine sai và nét vượt ngân sách).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done
 
 ## T-M06-02 — Chọn nguồn tự động tất định
 - **Refs:** REQ-M06-03, AC-M06-04
