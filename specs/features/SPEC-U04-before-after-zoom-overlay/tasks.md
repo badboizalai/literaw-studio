@@ -108,8 +108,8 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-UNIT-VIEW-011
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done
 
 ## T-U04-10 — E2E pixel-exact (100 %, chia đôi), `\`, overlay mask, a11y
 - **Refs:** AC-U04-02, AC-U04-06, AC-U04-07, AC-U04-12, AC-U04-16
