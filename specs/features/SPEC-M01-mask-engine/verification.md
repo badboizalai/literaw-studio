@@ -54,7 +54,11 @@ date:
 - [ ] 2 không phá hủy (gộp nét hoàn tác được)  - [ ] 3 ngân sách  - [ ] 4.2 CPU tham chiếu + parity  - [ ] 9 clean-room  - [ ] 10 test trước  - [ ] 11 a11y  - [ ] 12 codec không panic
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Câu hỏi mở Q1–Q12 → kết luận: …
+- Q1 (CHG-0028, DEC-061): kết hợp thành phần nằm **trong** mỗi mask; giữ `mask_envelope` của P02 nguyên trạng (`additionalProperties: true`), còn `mask.schema.json` của M01 tinh chỉnh tương thích. Đã kiểm bằng TC-UNIT-MASK-009, TC-GOLD-MASK-004 và các kiểm tra codec/IPC được ghi ở AC-M01-08, AC-M01-13; chi tiết quyết định tại `spec.md` §7.
+- Q4 (CHG-0028): brush rasterize theo level/tile thành R16Unorm, không dùng atlas R8 nửa độ phân giải. TC-UNIT-MASK-006 và TC-GOLD-MASK-007 kiểm sai số/đồng nhất tile và toàn khung; xem AC-M01-06, AC-M01-15. Cần đồng bộ mô tả N14 trong `docs/04-architecture/02_IMAGE_PIPELINE.md` ở đợt tài liệu kế tiếp.
+- AC-M01-01: TC-UNIT-MASK-001 kiểm schema/tham số radial; TC-INT-MASK-001 xác nhận lệnh IPC sai bị từ chối mà không đổi paramsVersion hoặc History. Đây là kiểm tra biên dữ liệu và lệnh, chưa chứng minh pipeline ảnh desktop hoàn chỉnh.
+- AC-M01-17: key vi/en, giới hạn tooltip, anchor guide và test Vitest đã đạt; bench CPU dirty raster + N14 @L2 là 7,40 ms. Chưa đạt đầy đủ luồng canvas desktop, E2E và FPS Tier B/Windows Ink; xem chi tiết tại hàng AC-M01-17 và §2.
+- Ngoại lệ phạm vi: chưa có golden G1/G2 được Imaging Lead duyệt, chưa đo VRAM 32 mask hoặc Tier A/B/C thật; các khoảng trống này không được tính là đạt (BLK-002, BLK-007).
 - FTO guided filter (RISK-018): …
 
 - **AC-M01-06, vùng tính p99 (cần Imaging Lead xác nhận):** ngưỡng 2/255 đạt khi tính trên toàn khung; mép nét `r = 5 px` ở L2 lấy mẫu một điểm mỗi pixel nên trong bbox nét p99 = 0,064 (lệch trung bình ≤ 2/255). Muốn đạt trong bbox phải siêu lấy mẫu ở level thô, áp cho cả CPU và WGSL (T-M01-08).
