@@ -1,7 +1,11 @@
 //! SPEC-P12 job integration through F04 events, IPC commands and the file encoders.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::too_many_lines)]
 
+#[path = "../../literaw-raw/tests/common/mod.rs"]
+mod fixture;
+
 use std::fs::{self, File};
+use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
@@ -388,11 +392,15 @@ impl MockExportApp {
     fn seed_image(&self, folder: &Path, name: &str) -> (String, PathBuf) {
         let path = folder.join(name);
         fs::write(&path, b"fixture-raw").unwrap();
-        let opened = self.library.open_path(&path).unwrap();
+        (self.index_image(&path), path)
+    }
+
+    fn index_image(&self, path: &Path) -> String {
+        let opened = self.library.open_path(path).unwrap();
         self.library
             .run_scan(self.jobs.start(JobKind::Scan), &opened.folder_id, false);
         while self.events.try_recv().is_ok() {}
-        (opened.image_id.unwrap(), path)
+        opened.image_id.unwrap()
     }
 }
 
@@ -1044,30 +1052,11 @@ fn exp_start_ipc_snapshots_session_and_sidecar_and_exports_formats() {
     let (release_tx, release_rx) = channel();
     let (id_open_holder, id_closed_holder);
 
-    // Seed with a first app? We can build app with a pause renderer on the second image after seeding,
-    // or use a plain renderer for single-image + a paused renderer for batch.
-    let app_unmounted = MockExportApp::new(tmp.path(), ExportRunner::default());
-    let (id1, path1) = app_unmounted.seed_image(&src_dir, "A.ARW");
-    let (id2, path2) = app_unmounted.seed_image(&src_dir, "B.ARW");
+    let setup = MockExportApp::new(tmp.path(), ExportRunner::default());
+    let (id1, path1) = setup.seed_image(&src_dir, "A.ARW");
+    let (id2, path2) = setup.seed_image(&src_dir, "B.ARW");
     id_open_holder = id1.clone();
     id_closed_holder = id2.clone();
-
-    // Production default (no T-P11-19 renderer mounted yet) must refuse cleanly without creating a job.
-    let unmounted_err = app_unmounted
-        .invoke(
-            "exp_start",
-            json!({
-                "imageIds": [id1],
-                "settings": {
-                    "format": {"kind": "png", "bits": "8"},
-                    "colorSpace": "srgb",
-                    "destination": {"kind": "folder", "path": out_dir}
-                }
-            }),
-        )
-        .unwrap_err();
-    assert_eq!(unmounted_err["code"], "E_INVALID_STATE");
-    assert!(app_unmounted.jobs.list().is_empty());
 
     let renderer = Arc::new(TestRenderer {
         pause_on: Some((
@@ -1437,4 +1426,201 @@ fn exp_start_ipc_isolates_failures_handles_skip_and_writes_tiff16() {
             .count(),
         0
     );
+}
+
+fn write_dng(path: &Path, (width, height): (u32, u32)) {
+    let cm: Vec<u8> = literaw_color::primaries::REC2020
+        .xyz_to_rgb()
+        .unwrap()
+        .as_flattened()
+        .iter()
+        .flat_map(|value| {
+            #[allow(clippy::cast_possible_truncation)]
+            let numerator = (value * 10_000.0).round() as i32;
+            [numerator.to_le_bytes(), 10_000i32.to_le_bytes()].concat()
+        })
+        .collect();
+    let mut dng = fixture::dng_tagged(1, &[], vec![(50721, 10, 9, cm)]);
+    let count = usize::from(u16::from_le_bytes(dng[8..10].try_into().unwrap()));
+    let mut strip = 0;
+    for field in dng[10..].chunks_exact_mut(12).take(count) {
+        let value = match u16::from_le_bytes(field[..2].try_into().unwrap()) {
+            256 => width,
+            257 | 278 => height,
+            279 => width * height * 2,
+            273 => {
+                strip = u32::from_le_bytes(field[8..12].try_into().unwrap()) as usize;
+                continue;
+            }
+            _ => continue,
+        };
+        field[8..12].copy_from_slice(&value.to_le_bytes());
+    }
+    dng.truncate(strip);
+    for y in 0..height {
+        for x in 0..width {
+            let sample = 4000 + u16::try_from((x / 2 * 13 + y / 2 * 17) % 8000).unwrap();
+            dng.extend_from_slice(&sample.to_le_bytes());
+        }
+    }
+    fs::write(path, dng).unwrap();
+}
+
+fn production_app(dir: &Path) -> MockExportApp {
+    MockExportApp::new(dir, ExportRunner::default())
+}
+
+fn export_png(app: &MockExportApp, ids: Value, out: &Path) -> Value {
+    let started = app
+        .invoke(
+            "exp_start",
+            json!({
+                "imageIds": ids,
+                "settings": {
+                    "format": {"kind": "png", "bits": "8"},
+                    "colorSpace": "srgb",
+                    "destination": {"kind": "folder", "path": out}
+                }
+            }),
+        )
+        .unwrap();
+    assert_eq!(started["total"], ids.as_array().unwrap().len());
+    loop {
+        match app.events.recv_timeout(Duration::from_secs(90)).unwrap().1 {
+            JobEvent::Done(event) if event.job_id.0 == started["jobId"] => return event.summary,
+            JobEvent::Failed(event) => panic!("unexpected terminal event {event:?}"),
+            JobEvent::Cancelled(_) => panic!("unexpected cancellation"),
+            _ => {}
+        }
+    }
+}
+
+fn png_mean(path: &Path, (w, h): (u32, u32)) -> u64 {
+    let mut reader = png::Decoder::new(BufReader::new(File::open(path).unwrap()))
+        .read_info()
+        .unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+    let info = reader.next_frame(&mut pixels).unwrap();
+    assert_eq!((info.width, info.height), (w, h));
+    assert_eq!(
+        (info.color_type, info.bit_depth),
+        (png::ColorType::Rgb, png::BitDepth::Eight)
+    );
+    pixels.iter().copied().map(u64::from).sum::<u64>() / u64::try_from(pixels.len()).unwrap()
+}
+
+// TC-INT-EXP-001
+#[test]
+fn exp_start_production_renders_sidecar_and_open_session_exposure() {
+    let tmp = tempfile::tempdir().unwrap();
+    let src = tmp.path().join("source");
+    fs::create_dir(&src).unwrap();
+    let raw = src.join("photo.DNG");
+    let dims = if std::env::var_os("LITERAW_EXPORT_TEST_LARGE").is_some() {
+        (2400, 1600)
+    } else {
+        (64, 48)
+    };
+    write_dng(&raw, dims);
+    let app = production_app(tmp.path());
+    let id = app.index_image(&raw);
+    let sidecar = sidecar_path(&raw);
+    let doc = json!({
+        "schema_version": SIDECAR_SCHEMA_VERSION,
+        "source": {
+            "filename": "photo.DNG", "size": fs::metadata(&raw).unwrap().len(),
+            "fast_hash": "fixture", "kind": "raw"
+        },
+        "params": {"exposure": {"ev": 0.75}}
+    });
+    fs::write(&sidecar, doc.to_string()).unwrap();
+
+    let out = tmp.path().join("sidecar");
+    let summary = export_png(&app, json!([id]), &out);
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let sidecar_mean = png_mean(&out.join("photo.png"), dims);
+
+    let session = EditSession::new(
+        "edit",
+        id.clone(),
+        ParamStore::new(
+            DevelopParams::defaults_for(SourceKind::Raw),
+            SourceKind::Raw,
+        ),
+        (
+            Roi {
+                x: 0,
+                y: 0,
+                w: dims.0,
+                h: dims.1,
+            },
+            0,
+        ),
+        channel().0,
+        |_| {},
+    )
+    .bind_sidecar(raw, None);
+    app.sessions.open(session);
+    let out = tmp.path().join("original");
+    let summary = export_png(&app, json!([id]), &out);
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let original_mean = png_mean(&out.join("photo.png"), dims);
+    assert!(
+        sidecar_mean > original_mean + 10,
+        "{sidecar_mean} vs {original_mean}"
+    );
+
+    app.sessions
+        .get("edit")
+        .unwrap()
+        .set_params(&json!({"exposure": {"ev": 1.5}}), None, None)
+        .unwrap();
+    let out = tmp.path().join("session");
+    let summary = export_png(&app, json!([id]), &out);
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let edited_mean = png_mean(&out.join("photo.png"), dims);
+    assert!(
+        edited_mean > sidecar_mean + 10,
+        "{edited_mean} vs {sidecar_mean}"
+    );
+    assert_eq!(fs::read_to_string(sidecar).unwrap(), doc.to_string());
+}
+
+// TC-INT-EXP-006
+#[test]
+fn exp_start_production_reports_missing_source_and_unsupported_edit_per_image() {
+    let tmp = tempfile::tempdir().unwrap();
+    let src = tmp.path().join("source");
+    fs::create_dir(&src).unwrap();
+    let app = production_app(tmp.path());
+    let image = |name: &str| {
+        let raw = src.join(name);
+        write_dng(&raw, (64, 48));
+        (app.index_image(&raw), raw)
+    };
+    let (missing, missing_path) = image("missing.DNG");
+    let (unsupported, unsupported_path) = image("unsupported.DNG");
+    let (good, _) = image("good.DNG");
+    fs::remove_file(missing_path).unwrap();
+    fs::write(sidecar_path(&unsupported_path), json!({
+        "schema_version": SIDECAR_SCHEMA_VERSION,
+        "source": {
+            "filename": "unsupported.DNG", "size": fs::metadata(&unsupported_path).unwrap().len(),
+            "fast_hash": "fixture", "kind": "raw"
+        },
+        "params": {"effects": {"grain": {"amount": 50}}}
+    }).to_string()).unwrap();
+
+    let out = tmp.path().join("out");
+    let summary = export_png(&app, json!([missing, unsupported, good]), &out);
+    assert_eq!(summary["ok"], 1, "{summary}");
+    assert_eq!(
+        summary["failed"],
+        json!([
+            {"imageId": missing, "code": "E_NOT_FOUND"},
+            {"imageId": unsupported, "code": "E_INVALID_ARG"}
+        ])
+    );
+    assert_eq!(fs::read_dir(&out).unwrap().count(), 1);
+    assert!(out.join("good.png").is_file());
 }
