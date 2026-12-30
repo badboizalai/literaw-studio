@@ -21,7 +21,7 @@ date:
 | AC-R01-10 | REQ-R01-15 | TC-INT-SKIN-005, TC-GOLD-SKIN-002 | Chưa chạy | |
 | AC-R01-11 | REQ-R01-16 | TC-GOLD-SKIN-003, TC-UNIT-SKIN-007 | Chưa chạy | |
 | AC-R01-12 | REQ-R01-17 | TC-PERF-SKIN-001, TC-PERF-SKIN-002 | Chưa chạy | |
-| AC-R01-13 | REQ-R01-18 | TC-GOLD-DB-002, TC-E2E-DB-001 | Chưa chạy | |
+| AC-R01-13 | REQ-R01-18 | TC-GOLD-DB-002, TC-E2E-DB-001 | Một phần: TC-GOLD-DB-002 đạt (T-R01-07); hoàn tác TC-E2E-DB-001 chờ T-R01-10 | `cargo test -p literaw-testkit --test skin_dnb_manual -- --nocapture`: 2/2 đạt. 20 nét dodge flow 2% có ΔL đỉnh 0,00859754, bước kề lớn nhất 0,00053738 (≤ 0,005); ngoài mask da giữ nguyên từng bit. Ca chồng nét flow 10% kiểm tra cả hai trần ±0,15, cộng nét trái dấu trước khi kẹp, trọng số tông và alpha da. |
 | AC-R01-14 | REQ-R01-19 | TC-E2E-DB-002, TC-GOLD-DB-001, TC-UNIT-DB-001 | Một phần: hàm CPU đạt (T-R01-06); golden và E2E chưa chạy | `cargo test -p literaw-retouch --test skin_mode_c observation_uses_raw_b0_minus_reference_and_is_neutral_off_skin`: V theo B0 − R với sai số ≤ 1/255, kẹp [0; 1], ngoài da xám 0,5. |
 | AC-R01-15 | REQ-R01-20 | TC-INT-SKIN-006, TC-GOLD-SKIN-003 | Chưa chạy | |
 | AC-R01-16 | REQ-R01-21, REQ-R01-22 | TC-GOLD-SKIN-004 | Chưa chạy | |

@@ -4,6 +4,7 @@ pub mod bands;
 mod defaults;
 pub mod dnb;
 pub mod gauss;
+pub mod manual;
 pub mod metrics;
 mod params;
 pub mod smooth;
