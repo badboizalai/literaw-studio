@@ -117,6 +117,7 @@ pub fn commands() -> Commands<tauri::Wry> {
         settings::settings_set,
         settings::settings_reset,
         gpu::gpu_list_adapters,
+        gpu::gpu_select,
         storage::cache_stats,
         storage::app_clear_cache,
         storage::paths_move,

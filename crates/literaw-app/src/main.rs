@@ -188,6 +188,7 @@ fn main() {
         )
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingPaths::default())
+        .manage(Arc::<literaw_app::gpu_switch::GpuSwitchState>::default())
         .manage(Arc::<literaw_app::ipc::mask_overlay::MaskOverlays>::default())
         .manage(settings_store)
         .manage(Arc::<literaw_app::ipc::storage::StorageState>::default())

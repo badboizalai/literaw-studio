@@ -95,6 +95,7 @@ fn main() {
         "settings_set",
         "settings_reset",
         "gpu_list_adapters",
+        "gpu_select",
         "cache_stats",
         "app_clear_cache",
         "paths_move",

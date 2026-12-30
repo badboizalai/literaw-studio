@@ -353,6 +353,14 @@
     },
     {
       "args": [
+        "adapterId",
+        "backend"
+      ],
+      "name": "gpu_select",
+      "returns": true
+    },
+    {
+      "args": [
         "sessionId",
         "sample",
         "channel",
