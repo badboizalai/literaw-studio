@@ -134,7 +134,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **DoD:**
   - [ ] DoD chung
   - [x] `gen-contracts` xanh
-- **Trạng thái:** Partial (PR #596) — lõi job, pipeline, `exp_start`/`exp_cancel`, `gen-contracts` và TC-INT-EXP-001/006/008 xanh với renderer tiêm vào; nối `TileSource` Develop thật chờ T-P11-19 (CHG-0085), xem `verification.md` §6
+- **Trạng thái:** Partial (PR #596, PR #PRNUM) — job, pipeline và renderer Develop thật (`export/develop.rs`, gắn trong `main.rs`) xong: `exp_start` xuất DNG đã chỉnh qua `DevelopTileSource`. Còn lại: N02 (ảnh có profile ống kính kèm vignette, bật mặc định, bị từ chối `E_INVALID_ARG`), các chỉnh sửa bộ thực thi chưa chạy, và đo 61MP; xem `verification.md` §6
 
 ## T-P12-12 — Hết đĩa / không quyền / xung đột `ask`: tạm dừng + tiếp tục
 - **Refs:** REQ-P12-16, REQ-P12-18, AC-P12-13, AC-P12-15

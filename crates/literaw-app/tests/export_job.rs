@@ -1487,7 +1487,7 @@ fn production_app(dir: &Path) -> MockExportApp {
     })
 }
 
-fn export_png(app: &MockExportApp, ids: Value, out: &Path) -> Value {
+fn export_png(app: &MockExportApp, ids: &Value, out: &Path) -> Value {
     let started = app
         .invoke(
             "exp_start",
@@ -1554,7 +1554,7 @@ fn exp_start_production_renders_sidecar_and_open_session_exposure() {
     fs::write(&sidecar, doc.to_string()).unwrap();
 
     let out = tmp.path().join("sidecar");
-    let summary = export_png(&app, json!([id]), &out);
+    let summary = export_png(&app, &json!([id]), &out);
     assert_eq!(summary["ok"], 1, "{summary}");
     let sidecar_mean = png_mean(&out.join("photo.png"), dims);
 
@@ -1580,7 +1580,7 @@ fn exp_start_production_renders_sidecar_and_open_session_exposure() {
     .bind_sidecar(raw, None);
     app.sessions.open(session);
     let out = tmp.path().join("original");
-    let summary = export_png(&app, json!([id]), &out);
+    let summary = export_png(&app, &json!([id]), &out);
     assert_eq!(summary["ok"], 1, "{summary}");
     let original_mean = png_mean(&out.join("photo.png"), dims);
     assert!(
@@ -1594,7 +1594,7 @@ fn exp_start_production_renders_sidecar_and_open_session_exposure() {
         .set_params(&json!({"exposure": {"ev": 1.5}}), None, None)
         .unwrap();
     let out = tmp.path().join("session");
-    let summary = export_png(&app, json!([id]), &out);
+    let summary = export_png(&app, &json!([id]), &out);
     assert_eq!(summary["ok"], 1, "{summary}");
     let edited_mean = png_mean(&out.join("photo.png"), dims);
     assert!(
@@ -1639,7 +1639,7 @@ fn exp_start_production_reports_missing_source_and_unsupported_edit_per_image() 
     }).to_string()).unwrap();
 
     let out = tmp.path().join("out");
-    let summary = export_png(&app, json!([missing, broken, unsupported, good]), &out);
+    let summary = export_png(&app, &json!([missing, broken, unsupported, good]), &out);
     assert_eq!(summary["ok"], 1, "{summary}");
     assert_eq!(
         summary["failed"],
