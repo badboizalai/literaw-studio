@@ -6,13 +6,15 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, mpsc};
 use std::thread::JoinHandle;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rusqlite::{Connection, ErrorCode, OpenFlags};
 
 use super::migrate::{self, OpenError};
 
 const MAX_IDLE_READERS: usize = 4;
+const RENAME_RETRIES: u32 = 10;
+const RENAME_RETRY_DELAY: Duration = Duration::from_millis(100);
 
 type Job = Box<dyn FnOnce(&mut Connection) + Send>;
 
@@ -76,8 +78,14 @@ impl Drop for Writer {
 struct State {
     writer: Writer,
     readers: Mutex<Vec<Connection>>,
-    /// `false`: the file could not be replaced and the cache lives in memory.
-    on_disk: bool,
+    /// Why the file could not be replaced; the cache then lives in memory.
+    replace_error: Option<Arc<IndexError>>,
+}
+
+impl State {
+    fn on_disk(&self) -> bool {
+        self.replace_error.is_none()
+    }
 }
 
 struct Inner {
@@ -130,7 +138,8 @@ pub struct LibraryIndex {
 
 impl LibraryIndex {
     /// Opens or creates the database. A damaged or locked file is renamed to
-    /// `<name>.corrupt-<ts>` and replaced by an empty one.
+    /// `<name>.corrupt-<ts>` and replaced by an empty one. If it cannot be renamed it stays
+    /// untouched, the cache lives in memory and [`Self::replace_error`] tells why.
     ///
     /// # Errors
     /// I/O or database failures that do not mean the file is unusable.
@@ -181,7 +190,7 @@ impl LibraryIndex {
         if let Some(state) = guard.state.take() {
             // Drop pooled readers first so SQLite can checkpoint and truncate the WAL.
             lock(&state.readers).clear();
-            let checkpoint = if state.on_disk {
+            let checkpoint = if state.on_disk() {
                 state.writer.run(|conn| {
                     conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |r| {
                         r.get::<_, i64>(0)
@@ -251,7 +260,13 @@ impl LibraryIndex {
     /// `false` when the cache is only in memory for this session.
     pub fn is_persistent(&self) -> bool {
         let inner = self.inner.read().unwrap_or_else(PoisonError::into_inner);
-        inner.state.as_ref().is_some_and(|s| s.on_disk)
+        inner.state.as_ref().is_some_and(State::on_disk)
+    }
+
+    /// Why the unusable database was left in place, when [`Self::is_persistent`] is `false`.
+    pub fn replace_error(&self) -> Option<Arc<IndexError>> {
+        let inner = self.inner.read().unwrap_or_else(PoisonError::into_inner);
+        inner.state.as_ref()?.replace_error.clone()
     }
 
     /// Runs `f` on the writer thread.
@@ -293,7 +308,7 @@ impl LibraryIndex {
                 return Ok(f(&conn)?);
             }
             let state = inner.state.as_ref().ok_or(IndexError::WriterStopped)?;
-            if !state.on_disk {
+            if !state.on_disk() {
                 return state.writer.run(move |conn| f(conn));
             }
             let idle = lock(&state.readers).pop();
@@ -343,7 +358,7 @@ impl LibraryIndex {
             return false;
         }
         match guard.state.as_ref() {
-            Some(state) => state.on_disk && !guard.path.exists(),
+            Some(state) => state.on_disk() && !guard.path.exists(),
             None => true,
         }
     }
@@ -358,7 +373,7 @@ impl LibraryIndex {
         let needed = match (corrupt, guard.state.as_ref()) {
             (_, None) => true,
             (Some(seen), Some(_)) => seen == self.generation(),
-            (None, Some(state)) => state.on_disk && !guard.path.exists(),
+            (None, Some(state)) => state.on_disk() && !guard.path.exists(),
         };
         if needed {
             // Close the old connections before touching the files.
@@ -383,42 +398,36 @@ fn build_at(path: &Path, set_aside: &Mutex<Option<PathBuf>>) -> Result<State, In
             }
         }
     }
-    let conn = match migrate::open(path) {
-        Ok(conn) => Some(conn),
+    let mut opened = migrate::open(path);
+    let mut replace_error = None;
+    if matches!(opened, Err(OpenError::Unusable)) {
+        tracing::warn!("library index unusable, creating a new one");
+        match move_aside(path, set_aside) {
+            Ok(()) => opened = migrate::open(path),
+            Err(e) => replace_error = Some(e),
+        }
+    }
+    let mut conn = match opened {
+        Ok(conn) => conn,
         Err(OpenError::Other(e)) => return Err(e.into()),
+        // shortcut: Windows cannot rename a file another process holds open; the
+        // cache then stays in memory until restart.
         Err(OpenError::Unusable) => {
-            tracing::warn!("library index unusable, creating a new one");
-            match move_aside(path, set_aside) {
-                Ok(()) => match migrate::open(path) {
-                    Ok(conn) => Some(conn),
-                    Err(OpenError::Other(e)) => return Err(e.into()),
-                    Err(OpenError::Unusable) => None,
-                },
-                Err(e) => {
-                    tracing::warn!(kind = ?e.kind(), "cannot rename library index");
-                    None
-                }
+            let e = replace_error.get_or_insert_with(|| io::ErrorKind::ResourceBusy.into());
+            tracing::error!(error = %e, "library index not replaced, using memory");
+            let mut conn = Connection::open_in_memory()?;
+            migrate::configure(&conn)?;
+            if let Err(OpenError::Other(e)) = migrate::migrate(&mut conn) {
+                return Err(e.into());
             }
+            conn
         }
-    };
-    let on_disk = conn.is_some();
-    // shortcut: Windows cannot rename a file another process holds open; the
-    // cache then stays in memory until restart.
-    let mut conn = if let Some(conn) = conn {
-        conn
-    } else {
-        let mut conn = Connection::open_in_memory()?;
-        migrate::configure(&conn)?;
-        if let Err(OpenError::Other(e)) = migrate::migrate(&mut conn) {
-            return Err(e.into());
-        }
-        conn
     };
     super::thumb_cache::init_accounting(&mut conn)?;
     Ok(State {
         writer: Writer::spawn(conn)?,
         readers: Mutex::new(Vec::new()),
-        on_disk,
+        replace_error: replace_error.map(|e| Arc::new(e.into())),
     })
 }
 
@@ -427,16 +436,45 @@ fn move_aside(path: &Path, set_aside: &Mutex<Option<PathBuf>>) -> io::Result<()>
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_millis());
     let target = with_suffix(path, &format!(".corrupt-{ts}"));
-    std::fs::rename(path, &target)?;
+    rename_retrying(path, &target)?;
     // Keep the WAL next to its database so it is not applied to the new one.
     for suffix in ["-wal", "-shm"] {
-        match std::fs::rename(with_suffix(path, suffix), with_suffix(&target, suffix)) {
-            Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        match rename_retrying(&with_suffix(path, suffix), &with_suffix(&target, suffix)) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => {
+                // Put everything back: a database without its WAL loses commits.
+                for suffix in ["-wal", ""] {
+                    let _ =
+                        std::fs::rename(with_suffix(&target, suffix), with_suffix(path, suffix));
+                }
+                return Err(e);
+            }
             _ => {}
         }
     }
     *lock(set_aside) = Some(target);
     Ok(())
+}
+
+/// Renames `from`, waiting for short-lived holders (antivirus, indexer) on Windows.
+fn rename_retrying(from: &Path, to: &Path) -> io::Result<()> {
+    const ERROR_ACCESS_DENIED: i32 = 5;
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    let mut retries = if cfg!(windows) { RENAME_RETRIES } else { 0 };
+    loop {
+        match std::fs::rename(from, to) {
+            Err(e)
+                if retries > 0
+                    && matches!(
+                        e.raw_os_error(),
+                        Some(ERROR_ACCESS_DENIED | ERROR_SHARING_VIOLATION)
+                    ) =>
+            {
+                retries -= 1;
+                std::thread::sleep(RENAME_RETRY_DELAY);
+            }
+            result => return result,
+        }
+    }
 }
 
 /// Builds a SQLite URI (`file:...?mode=ro&immutable=1`) that opens `path` read-only without
