@@ -102,6 +102,7 @@ Slider đơn, hệ số theo contract. "Gập" là số trường hợp có det 
 - Tổ hợp mọi slider +100: `mouth_size` lên 11,92 % (giới hạn 11 %), vì `smile` cũng kéo hai khóe ra ngoài 0,01·m_w mỗi bên. CHG-0093 chưa nêu điểm này.
 - `f` không phải nghịch đảo của trường áp lên ảnh (mục 3.1), nên thay đổi thấy trên ảnh nhỏ hơn các số trên, ví dụ `eye_size` 12,5 %.
 
+
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key (khớp `locale.schema.json` F05)  - [ ] tooltip (thang mới Q6)  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#liquify-mat` (9 slider v1)  - [ ] bàn phím/tương phản
 
