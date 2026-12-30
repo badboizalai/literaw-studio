@@ -38,12 +38,12 @@ flowchart LR
 - **Files:** `crates/literaw-retouch/src/features/{stats,vessel}.rs`, `crates/literaw-retouch/tests/feature_stats.rs`, `crates/literaw-retouch/benches/feature_stats.rs`, `crates/literaw-testkit/tests/fixtures/syn_features/`
 - **Mô tả:** ROI mắt/miệng giảm mẫu ≤ 512; median/MAD/p97 bằng histogram 4096 bin (tất định); Frangi 2 thang trên a; LUT λ ứng viên 101 giá trị; sinh SYN-EYE/TEETH/LIP tất định từ seed. Đo Frangi trên Tier C và nhiễu ISO 6400. Nếu cần đo lại đường V = 1; điều kiện phát hành ở plan §6.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-FEAT-004 (quan hệ L*≈116·L−16 sai số < 0,6 với C*ab ≤ 15; thống kê tất định giữa 2 lần/2 số luồng; ROI thiếu/rỗng), TC-UNIT-EYE-004 (V > 0,5 trên mạch tổng hợp, < 0,2 trên nền)
+- **Test trước:** TC-UNIT-FEAT-004 (quan hệ L*≈116·L−16 trên mẫu trung tính với Y/Y_n > 216/24389; đo Lab D50 cho hai mẫu sắc độ trong CHG-0090; thống kê tất định giữa 2 lần/2 số luồng; ROI thiếu/rỗng), TC-UNIT-EYE-004 (V > 0,5 trên mạch tổng hợp, < 0,2 trên nền)
 - **DoD:**
   - [ ] Code + test xanh; bench prepare ≤ 30 ms CPU Tier B/mặt
-  - [ ] fmt, clippy -D warnings
-  - [ ] Báo cáo spike trong verification.md
-- **Trạng thái:** Todo
+  - [x] fmt, clippy -D warnings
+  - [x] Báo cáo spike trong verification.md
+- **Trạng thái:** Done (PR #630) — code và test xanh; bench prepare p95 ≤ 12,6 ms trên máy dev (Ryzen 9 9950X3D, WSL). Chưa đo CPU Tier B và Tier C nên ô DoD đầu còn để mở (xem verification.md §3)
 
 ## T-R04-03 — Lớp `eye_enhance` CPU (lòng trắng, mống mắt, mạch, detail)
 - **Refs:** REQ-R04-01, REQ-R04-03, REQ-R04-04, REQ-R04-05, REQ-R04-06, REQ-R04-09, REQ-R04-11, feature-color-math.md §3.1–3.4, §3.7
@@ -53,10 +53,10 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-EYE-001 (ΔL* đơn điệu, ≤ +12, L*₉₅ ≤ 92 trên lưới 11 × SYN; opacity trung gian; đầu vào vượt trần không bị làm sáng thêm), TC-UNIT-EYE-002 (sàn C*, catchlight bất biến), TC-UNIT-EYE-003 (mống mắt a,b bất biến, đồng tử bất biến, tương phản ≥ 0,85), TC-UNIT-EYE-005 (overshoot ≤ 0,005), TC-UNIT-FEAT-002 (identity từng tham số)
 - **DoD:**
-  - [ ] Code + test xanh (proptest ≥ 2000 ca)
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh (proptest ≥ 2000 ca)
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #637)
 
 ## T-R04-04 — Lớp `teeth_whiten` CPU
 - **Refs:** REQ-R04-07, REQ-R04-08, REQ-R04-09, feature-color-math.md §3.5
@@ -66,10 +66,10 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-TEETH-001 (L*₉₅ ≤ 92, ΔL* ≤ +10, sàn b*, h_ab ∈ [60°;105°], lợi ΔE00 ≤ 1,0, răng xanh giữ b Oklab, diện tích < 5 % hoặc mask thiếu/tin cậy thấp → skip)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #649)
 
 ## T-R04-05 — Lớp `lip_color` CPU
 - **Refs:** REQ-R04-10, REQ-R04-11, feature-color-math.md §3.6

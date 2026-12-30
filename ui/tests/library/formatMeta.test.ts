@@ -97,7 +97,8 @@ async function library() {
   vi.spyOn(commands, "libPrefetch").mockReturnValue(ok(null));
   const rate = vi.spyOn(commands, "libSetRating").mockReturnValue(ok({ updated: 1 }));
   const registry = createShortcutRegistry((key) => key);
-  const view = render(Page, { register: (action: ShortcutAction) => registry.register(action) });
+  const onopenimage = vi.fn();
+  const view = render(Page, { register: (action: ShortcutAction) => registry.register(action), onopenimage });
   await fireEvent.click(view.container.querySelector("[data-open-folder]")!);
   await waitFor(() => expect(view.container.querySelectorAll('[role="gridcell"]')).toHaveLength(5));
   const press = (code: string) => {
@@ -107,16 +108,16 @@ async function library() {
     if (!event.defaultPrevented) registry.dispatch(event, { module: "library", inTextInput: false, composing: false });
     return Promise.resolve();
   };
-  return { view, press, rate };
+  return { view, press, rate, onopenimage };
 }
 
 describe("loupe (TC-E2E-LIB-004, component level)", () => {
-  it("opens with Enter, follows the arrows, prefetches 2 ahead and 1 behind, and Escape returns", async () => {
+  it("opens with E, follows the arrows, prefetches 2 ahead and 1 behind, and Escape returns", async () => {
     const { view, press, rate } = await library();
     const grid = view.getByRole("grid");
     grid.focus();
     await press("ArrowRight");
-    await press("Enter");
+    await press("KeyE");
     const loupe = await waitFor(() => view.container.querySelector<HTMLElement>("[data-loupe]")!);
     const shown = () => loupe.querySelector<HTMLImageElement>("img[data-preview]")!.getAttribute("src");
     expect(shown()).toContain("/i1/2560");
@@ -137,11 +138,18 @@ describe("loupe (TC-E2E-LIB-004, component level)", () => {
     await waitFor(() => expect(view.container.querySelector("[data-loupe]")).toBeNull());
   });
 
-  it("opens on double click in the grid", async () => {
-    const { view } = await library();
+  it("opens Develop on Enter and double click in the grid", async () => {
+    const { view, press, onopenimage } = await library();
+    const grid = view.getByRole("grid");
+    grid.focus();
+    await press("ArrowRight");
+    await press("Enter");
+    expect(onopenimage).toHaveBeenLastCalledWith("i1");
+
     const cell = view.container.querySelectorAll('[role="gridcell"]')[3];
     await fireEvent.click(cell);
     await fireEvent.dblClick(cell);
-    expect(view.container.querySelector("[data-loupe] img[data-preview]")!.getAttribute("src")).toContain("/i3/2560");
+    expect(onopenimage).toHaveBeenLastCalledWith("i3");
+    expect(view.container.querySelector("[data-loupe]")).toBeNull();
   });
 });

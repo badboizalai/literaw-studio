@@ -152,7 +152,7 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Routing:** model=opus · effort=high · agent=implementer-ui
 - **Test trước:** E2E: mở ảnh, thấy khung `final`, kéo Phơi sáng, thấy khung có `paramsVersion` mới; đổi ảnh nhanh không hiện khung của ảnh cũ; lỗi decode hiện thông báo
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
-  - [ ] verification.md ghi kết quả và phần còn thiếu
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
+  - [x] verification.md ghi kết quả và phần còn thiếu
+- **Trạng thái:** Done (PR #634)
