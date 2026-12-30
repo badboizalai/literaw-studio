@@ -82,7 +82,7 @@ flowchart LR
   - [x] Code + test xanh
   - [x] fmt, clippy -D warnings
   - [x] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #656)
 
 ## T-R04-06 — WGSL `features.wgsl` + parity + tích hợp N15 + tile
 - **Refs:** REQ-R04-02, REQ-R04-15, REQ-R04-16, REQ-R04-17
