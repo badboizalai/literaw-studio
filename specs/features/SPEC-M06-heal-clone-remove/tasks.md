@@ -70,8 +70,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-HEAL-003 (σ vùng lấp trong ±20 % σ vành trên nền nhiễu tổng hợp và seed tất định).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #653)
 
 ## T-M06-07 — Node N04R + HealPatchCache + chuỗi khóa ROI + ghép tile
 - **Refs:** REQ-M06-02, REQ-M06-12, REQ-M06-13, AC-M06-02, AC-M06-03, AC-M06-10

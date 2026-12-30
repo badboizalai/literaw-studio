@@ -28,7 +28,7 @@ date:
 | AC-M06-04 | 03 | TC-UNIT-HEAL-003, TC-GOLD-HEAL-003 | Một phần (TC-UNIT-HEAL-003 Pass; chờ golden T-M06-14) | `crates/literaw-retouch/tests/heal_source.rs` (7/7) và unit trong `src/heal/source_pick.rs` (2/2): nguồn trong [2r, 6r], tránh protect/đích khác, SSD vành ≤ 1,116× brute-force trên 6 cảnh sọc (0°/45°/90°, có lệch tâm), hòa chọn chỉ số nhỏ nhất, hết nguồn trả `no_source`. Tất định kiểm trên một máy (WSL); chưa đối chiếu máy khác. Chưa có caller sản phẩm (chờ `HealEngine` T-M06-08 và IPC T-M06-11). |
 | AC-M06-05 | 04, 05 | TC-UNIT-HEAL-004, TC-UNIT-HEAL-005, TC-GOLD-HEAL-003 | Một phần (TC-UNIT-HEAL-004/005 Pass; chờ golden T-M06-14 và parity GPU T-M06-04) | `crates/literaw-retouch/tests/heal_poisson.rs` (7/7): Clone sai số tuyệt đối 0; Poisson sai số tương đối tối đa 5,468e-4, phần dư tối đa 5,443e-5 trong ≤ 5 V-cycle (gồm vùng tối 1e-5, hình chữ nhật chẵn 128², dải mảnh 1×16 và đĩa feather r=100). Bench release cục bộ WSL (`benches/poisson.rs`, không phải BLK-007): r=50 p95 1,20 ms, r=500 p95 357,65 ms (cột CPU của spec: ≤ 1,0 s). Chưa có caller sản phẩm (chờ N04R ở T-M06-07). |
 | AC-M06-06 | 06, 14 | TC-UNIT-HEAL-006, TC-GOLD-HEAL-001 | Một phần (TC-UNIT-HEAL-006 Pass; TC-GOLD-HEAL-001 Pass trên kết cấu tổng hợp, chờ bộ golden T-M06-14) | `crates/literaw-retouch/tests/inpaint_classic.rs` (6/6), lỗ 200×200 trong ROI 1000×1000: 1 và 8 luồng bit-identical; PSNR gạch 26,30 · cỏ 37,74 · cát 27,71 · nước 40,48 · tường 33,96 dB; patch dùng lại > 20 lần 0 %. Module sau cờ `patent-review-filters` (tắt mặc định, chờ FTO). Chưa có caller sản phẩm (chờ `HealEngine` T-M06-08 và N04R T-M06-07). |
-| AC-M06-07 | 08 | TC-GOLD-HEAL-003 | … | … |
+| AC-M06-07 | 08 | TC-GOLD-HEAL-003 | Một phần (TC-GOLD-HEAL-003 Pass trên nền nhiễu tổng hợp, chờ bộ golden T-M06-14) | `crates/literaw-retouch/tests/noise_match.rs` (5/5): σ vùng lấp / σ vành = 1,02 · 1,00 · 1,05 theo kênh; ΔE00 p95 trên vành nối 4 px = 1,14, đo bằng trung bình 5×5 so với nền chưa có nhiễu (hạt nhiễu ngẫu nhiên nên không so từng pixel); cùng `op.id` → cùng bit trên một máy. Chưa có caller sản phẩm (chờ `HealEngine` T-M06-08 và N04R T-M06-07). |
 | AC-M06-08 | 09, 10 | TC-INT-HEAL-001, model gate release | … | … |
 | AC-M06-09 | 11, 15 | TC-PERF-HEAL-001, TC-PERF-HEAL-004, TC-INT-HEAL-003 | … | … |
 | AC-M06-10 | 13 | TC-GOLD-HEAL-002, TC-INT-HEAL-004 | … | … |
@@ -58,8 +58,8 @@ date:
 | PSNR bộ kết cấu | ≥ 24 dB | Thấp nhất 26,30 dB (gạch) trên 5 kết cấu tổng hợp | Đạt trên kết cấu tổng hợp; chờ T-M06-14 |
 | Patch dùng lại > 20 lần | ≤ 5 % | 0 % trên 5 kết cấu tổng hợp | Đạt trên kết cấu tổng hợp; chờ T-M06-14 |
 | PSNR lỗ 64 px da | ≥ 30 dB | … | … |
-| Đường nối ΔE00 p95 vành 4 px | ≤ 1,5 | … | … |
-| σ nhiễu vùng lấp / vành | ±20 % | … | … |
+| Đường nối ΔE00 p95 vành 4 px | ≤ 1,5 | 1,14 (trung bình 5×5 so với nền sạch) | Đạt trên nền tổng hợp; chờ T-M06-14 |
+| σ nhiễu vùng lấp / vành | ±20 % | 1,00–1,05 trên nền nhiễu tổng hợp | Đạt trên nền tổng hợp; chờ T-M06-14 |
 | Preview vs export ROI SSIM / ΔE00 p95 | ≥ 0,98 / ≤ 1,0 | … | … |
 | Tile parity ΔE00 max | ≤ 0,1 | … | … |
 | Đánh giá người: trung vị / % ≤ 2 / % lặp | xem AC-M06-16 | … | … |
