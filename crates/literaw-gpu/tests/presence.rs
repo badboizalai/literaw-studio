@@ -1,6 +1,4 @@
-//! SPEC-P05 T-P05-18: N10 on a headless wgpu device against the CPU reference.
-//! Texture runs in every build. Guided clarity and dehaze (CHG-0076) need
-//! `--features patent-review-filters,literaw-core/patent-review-filters`.
+//! SPEC-P05 T-P05-32: N10 on a headless wgpu device against the CPU reference.
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
@@ -47,7 +45,7 @@ fn long_edge(level: u8) -> f32 {
     (LONG_EDGE_L0 >> level) as f32
 }
 
-fn settings(texture: i16, clarity: i16, dehaze: i16) -> Presence {
+const fn settings(texture: i16, clarity: i16, dehaze: i16) -> Presence {
     Presence {
         texture,
         clarity,
@@ -56,44 +54,42 @@ fn settings(texture: i16, clarity: i16, dehaze: i16) -> Presence {
     }
 }
 
-/// Slider sets available in this build; every set includes texture alone.
-fn cases() -> Vec<Presence> {
-    let mut cases = vec![
+const fn cases() -> [Presence; 13] {
+    [
         settings(50, 0, 0),
         settings(100, 0, 0),
         settings(-50, 0, 0),
         settings(-100, 0, 0),
-    ];
-    if cfg!(feature = "patent-review-filters") {
-        cases.extend([
-            settings(0, 50, 0),
-            settings(0, 100, 0),
-            settings(0, -50, 0),
-            settings(0, -100, 0),
-            settings(0, 0, 50),
-            settings(0, 0, 100),
-            settings(0, 0, -50),
-            settings(60, 70, 80),
-            settings(-60, -70, -80),
-        ]);
-    }
-    cases
+        settings(0, 50, 0),
+        settings(0, 100, 0),
+        settings(0, -50, 0),
+        settings(0, -100, 0),
+        settings(0, 0, 50),
+        settings(0, 0, 100),
+        settings(0, 0, -50),
+        settings(60, 70, 80),
+        settings(-60, -70, -80),
+    ]
 }
 
 /// Hazy scene: colour patches (one is skin), fine texture, a strong edge, and a luminance ramp.
 fn scene() -> Vec<[f32; 3]> {
+    scene_at(W, H)
+}
+
+fn scene_at(w: u32, h: u32) -> Vec<[f32; 3]> {
     let work = OklabWork::new().unwrap();
     let skin = work
         .work_from_lch([0.57, 0.08, 58.0_f64.to_radians()])
         .map(|v| v as f32);
     let palette = [skin, [0.6, 0.02, 0.2], [0.1, 0.4, 0.05], [0.05, 0.2, 0.6]];
-    (0..H)
-        .flat_map(|y| (0..W).map(move |x| (x, y)))
+    (0..h)
+        .flat_map(|y| (0..w).map(move |x| (x, y)))
         .map(|(x, y)| {
-            let (u, v) = (f64::from(x) / f64::from(W), f64::from(y) / f64::from(H));
+            let (u, v) = (f64::from(x) / f64::from(w), f64::from(y) / f64::from(h));
             let color = palette[((x / 60 + y / 80 * 3) % 4) as usize];
             let detail = 0.12 * (TAU * f64::from(x) / 6.0).sin() * (TAU * f64::from(y) / 9.0).cos();
-            let edge = if x > W / 2 { 2.0 } else { -2.0 };
+            let edge = if x > w / 2 { 2.0 } else { -2.0 };
             let ev = (detail + edge + 3.0 * (u - 0.5)) as f32;
             let t = (0.3 + 0.7 * v) as f32;
             color.map(|c| c * ev.exp2() * t + 0.8 * (1.0 - t))
@@ -277,7 +273,7 @@ fn ssim(a: &[[f64; 3]], b: &[[f64; 3]], w: usize) -> f64 {
 }
 
 // TC-INT-PIPE-005 and TC-INT-TONE-004: SSIM ≥ 0.995 and the unscaled MT-1 limits.
-// L0 needs repeated min passes (ρ = 45 px).
+// L0 builds the veil at a coarser level and the clarity grid over the full frame.
 #[test]
 fn matches_cpu_reference_l0() {
     assert_parity(0);
@@ -346,19 +342,21 @@ fn tile_matches_full_frame() {
         return;
     };
     let node = PresenceGpu::new(device);
-    let rgb = scene();
-    let (left, top, core_w, core_h) = (131, 67, 101, 83);
+    const TILE: u32 = 512;
+    let (w, h) = (1089, 577);
+    let rgb = scene_at(w, h);
+    // The right-hand halo reaches the image boundary, and the veil has partial cells.
+    let (left, top) = (w - TILE - 24, 32);
     let (x0, y0) = (left - HALO_PX, top - HALO_PX);
-    let (tile_w, tile_h) = (core_w + 2 * HALO_PX, core_h + 2 * HALO_PX);
+    let (tile_w, tile_h) = (w - x0, TILE + 2 * HALO_PX);
     let tile: Vec<_> = (y0..y0 + tile_h)
         .flat_map(|y| {
-            let start = (y * W + x0) as usize;
+            let start = (y * w + x0) as usize;
             rgb[start..start + tile_w as usize].iter().copied()
         })
         .collect();
-    let (src, src_tile) = (upload(gpu, W, H, &rgb), upload(gpu, tile_w, tile_h, &tile));
-    let last = cases().pop().unwrap();
-    for presence in [settings(100, 0, 0), last] {
+    let (src, src_tile) = (upload(gpu, w, h, &rgb), upload(gpu, tile_w, tile_h, &tile));
+    for presence in [settings(100, 0, 0), settings(60, 70, 80)] {
         let resolved = PresenceResolved::from_params(&presence, &K);
         let p = params(&resolved, &haze_stats(&rgb, W, 0), long_edge(0));
         let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
@@ -368,21 +366,21 @@ fn tile_matches_full_frame() {
             node.encode_tile(device, &mut enc, src, &p, haze.as_ref(), clarity.as_ref())
                 .unwrap()
         };
-        let full = encode(&src, [0, 0, W, H]);
-        let part = encode(&src_tile, [x0, y0, W, H]);
+        let full = encode(&src, [0, 0, w, h]);
+        let part = encode(&src_tile, [x0, y0, w, h]);
         queue.submit([enc.finish()]);
         let (full, part) = (
             read_f16(device, queue, &full),
             read_f16(device, queue, &part),
         );
-        for y in 0..core_h {
+        for y in 0..TILE {
             let row = |stride: u32, x: u32, y: u32| {
                 let start = ((y * stride + x) * 4) as usize;
-                start..start + (core_w * 4) as usize
+                start..start + (TILE * 4) as usize
             };
             assert_eq!(
                 part[row(tile_w, HALO_PX, HALO_PX + y)],
-                full[row(W, left, top + y)],
+                full[row(w, left, top + y)],
                 "{presence:?} row {y}"
             );
         }
@@ -434,12 +432,7 @@ fn texture_energy_and_skin_protection() {
         .map(|v| v as f32);
     let src = band_noise(skin);
     let base = energy(src.as_flattened(), 3);
-    let sliders: &[(i16, i16)] = if cfg!(feature = "patent-review-filters") {
-        &[(100, 0), (0, 100)]
-    } else {
-        &[(100, 0)]
-    };
-    for &(texture, clarity) in sliders {
+    for (texture, clarity) in [(100, 0), (0, 100)] {
         let run = |sign: i16, skin_protect| {
             let presence = Presence {
                 skin_protect,
