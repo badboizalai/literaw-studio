@@ -1,0 +1,11 @@
+{
+  "viteVersion": "8.4.4",
+  "importer": "ui",
+  "bundledModules": [
+    "node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs",
+    "node_modules/svelte/src/attachments/index.js",
+    "node_modules/svelte/src/constants.js",
+    "node_modules/svelte/src/events/index.js",
+    "node_modules/svelte/src/internal/client/dom/elements/attributes.js"
+  ]
+}
