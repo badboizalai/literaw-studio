@@ -69,7 +69,7 @@ flowchart LR
   - [x] Code + test xanh
   - [x] fmt, clippy -D warnings
   - [x] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #649)
 
 ## T-R04-05 — Lớp `lip_color` CPU
 - **Refs:** REQ-R04-10, REQ-R04-11, feature-color-math.md §3.6
