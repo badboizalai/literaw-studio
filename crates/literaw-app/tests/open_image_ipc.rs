@@ -178,13 +178,13 @@ impl Fixture {
         let bytes = self.bytes.recv_timeout(WAIT).unwrap();
         let u32_at = |i| u32::from_le_bytes(bytes[i..i + 4].try_into().unwrap());
         assert_eq!(u32_at(0), 0x4c52_5046);
-        assert_eq!(u32_at(4), event["w"].as_u64().unwrap() as u32);
-        assert_eq!(u32_at(8), event["h"].as_u64().unwrap() as u32);
+        assert_eq!(json!(u32_at(4)), event["w"]);
+        assert_eq!(json!(u32_at(8)), event["h"]);
         let stride = u32_at(12);
         assert_eq!(stride, u32_at(4) * 4);
         assert_eq!(bytes[16..18], [1, 0]);
         assert_eq!(bytes[18] & 1 != 0, event["final"].as_bool().unwrap());
-        assert_eq!(u32_at(20), event["gen"].as_u64().unwrap() as u32);
+        assert_eq!(json!(u32_at(20)), event["gen"]);
         assert_eq!(
             u64::from_le_bytes(bytes[24..32].try_into().unwrap()),
             event["version"].as_u64().unwrap()
@@ -450,4 +450,32 @@ fn unknown_images_and_bad_viewports_are_refused() {
         assert_eq!(code("dev_set_viewport", bad), "E_INVALID_ARG");
     }
     fx.close(&opened["sessionId"]);
+}
+
+// TC-INT-PYR-001
+#[test]
+fn a_viewport_set_during_the_decode_is_rendered_after_the_final_frame() {
+    let fx = Fixture::new();
+    let (resume, resume_rx) = mpsc::channel::<()>();
+    let resume_rx = std::sync::Mutex::new(resume_rx);
+    fx.app.listen("dev://render-state", move |event| {
+        if event.payload().contains("loading") {
+            let _ = resume_rx.lock().unwrap().recv_timeout(WAIT);
+        }
+    });
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    fx.invoke(
+        "dev_set_viewport",
+        json!({
+            "sessionId": session, "x": 0, "y": 0, "w": 48, "h": 64, "zoom": 0.5,
+            "canvasPx": {"w": 24, "h": 32}, "quality": "settled"
+        }),
+    )
+    .unwrap();
+    resume.send(()).unwrap();
+    fx.first_final(session);
+    let (view, _) = fx.next(session);
+    assert_eq!((&view["level"], &view["final"]), (&json!(1), &json!(true)));
+    fx.close(session);
 }

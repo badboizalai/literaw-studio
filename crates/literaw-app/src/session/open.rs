@@ -336,6 +336,7 @@ fn load_and_render<D, R, E, F>(
         exif,
         focal_35mm: shot.focal35_mm,
     };
+    let mut whole = false;
     if let Some(session) = session.upgrade() {
         let _ = session.lens.set((lens_db.clone(), shot.clone()));
         let _ = session.pixels.set(Pixels {
@@ -343,7 +344,8 @@ fn load_and_render<D, R, E, F>(
             closed: closed.clone(),
         });
         session.set_source_frame(source);
-        if session.view().0 == WHOLE {
+        whole = session.view().0 == WHOLE;
+        if whole {
             // Fits the remembered level to the image; it does not change, so nothing renders yet.
             session.set_level(session.view().1, Quality::Settled);
         }
@@ -416,7 +418,7 @@ fn load_and_render<D, R, E, F>(
     // `dev_set_viewport` came before the final frame.
     if let Some(session) = session.upgrade() {
         let (roi, level) = session.view();
-        if level != last {
+        if whole && level != last {
             submit_latest(&session, roi, level, Quality::Settled);
         }
     }
@@ -1000,7 +1002,7 @@ impl Renderer {
             WbFrame {
                 pyramid: Arc::clone(pyramid),
                 src_size: pyramid.dims(0),
-                model: chain.color.model.clone(),
+                model: chain.color.model,
                 as_shot: chain.color.wb_as_shot,
                 auto: None,
             },
@@ -1034,9 +1036,9 @@ fn analysis_rgba(n06: &[f32], pyramid: &PreviewPyramid, level: u8, gain: f32) ->
                     count += 1;
                 }
             }
-            let [r, g, b] = sum.map(|s| s / count as f32 * gain);
-            let a = clip.and_then(|c| c.get(out.len())).map_or(0.0, |p| p[3]);
-            out.push([r, g, b, a]);
+            let mean = sum.map(|s| s / count as f32 * gain);
+            let mask = clip.and_then(|c| c.get(out.len())).map_or(0.0, |p| p[3]);
+            out.push([mean[0], mean[1], mean[2], mask]);
         }
     }
     out
