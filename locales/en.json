@@ -2607,7 +2607,59 @@
       "no_lens_profile": "No profile for this lens."
     },
     "settings": {
-      "gpu": "Use GPU",
+      "gpu": {
+        "title": "GPU device",
+        "adapter": {
+          "label": "GPU adapter",
+          "tooltip_short": "Choose the device used to render images.",
+          "tooltip_long": "What it does: selects the GPU used for image processing. When to use it: your computer has several GPUs. Typical setting: Auto. Note: blocked adapters cannot be selected.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+        },
+        "backend": {
+          "label": "Graphics backend",
+          "tooltip_short": "Choose how the app communicates with the GPU.",
+          "tooltip_long": "What it does: selects the graphics backend used to render images. When to use it: checking compatibility. Typical setting: DX12. Note: experimental Vulkan is available in Advanced mode.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+        },
+        "apply": {
+          "label": "Switch GPU",
+          "tooltip_short": "Confirm before switching devices.",
+          "tooltip_long": "What it does: saves your work session and reinitializes the graphics device. When to use it: after choosing a new device or backend. Note: the app attempts to restore the previous configuration if the switch fails.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+        },
+        "selftest": {
+          "label": "Test GPU again",
+          "tooltip_short": "Run a short GPU test.",
+          "tooltip_long": "What it does: runs a compute test on the selected GPU. When to use it: after changing GPUs or updating the driver. Note: the result appears next to the test button.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+        },
+        "driver_guide": {
+          "label": "GPU troubleshooting guide",
+          "tooltip_short": "Open troubleshooting in the user guide.",
+          "tooltip_long": "What it does: opens GPU troubleshooting. When to use it: the app cannot find or initialize a GPU. Note: check for driver updates from the manufacturer.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+        },
+        "driver_hint": "Check for GPU driver updates.",
+        "auto": "Auto",
+        "in_use": "In use",
+        "blocked": "Blocked:",
+        "unknown": "Unknown",
+        "kind_integrated": "integrated",
+        "kind_discrete": "discrete",
+        "kind_software": "software",
+        "backend_dx12": "DX12",
+        "backend_vulkan": "Vulkan (experimental)",
+        "backend_warp": "WARP",
+        "backend_cpu": "CPU",
+        "details": "{vendor} · {kind} · {vram} MiB VRAM · Tier {tier} · Driver {driver}",
+        "confirm": "Save your work session and reinitialize the graphics device?",
+        "switching": "Switching GPU…",
+        "result": "Latest test: {name} · {ms} ms",
+        "verdict_ready": "GPU ready.",
+        "verdict_slow": "GPU performance is limited.",
+        "verdict_cpu": "Running on the CPU.",
+        "verdict_unknown": "GPU test result is unknown."
+      },
       "title": "Settings",
       "language": {
         "title": "Language",

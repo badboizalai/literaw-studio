@@ -2607,7 +2607,59 @@
       "no_lens_profile": "Không có hồ sơ cho ống kính này."
     },
     "settings": {
-      "gpu": "Dùng GPU",
+      "gpu": {
+        "title": "Thiết bị GPU",
+        "adapter": {
+          "label": "Bộ điều hợp GPU",
+          "tooltip_short": "Chọn thiết bị dùng để dựng ảnh.",
+          "tooltip_long": "Tác dụng: chọn GPU dùng để xử lý ảnh. Khi nào dùng: máy có nhiều GPU. Giá trị thường dùng: Tự động. Lưu ý: thiết bị bị chặn không thể chọn.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+        },
+        "backend": {
+          "label": "Giao diện đồ họa",
+          "tooltip_short": "Chọn cách ứng dụng giao tiếp với GPU.",
+          "tooltip_long": "Tác dụng: chọn giao diện đồ họa để dựng ảnh. Khi nào dùng: cần kiểm tra tương thích. Giá trị thường dùng: DX12. Lưu ý: Vulkan thử nghiệm chỉ có ở chế độ Nâng cao.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+        },
+        "apply": {
+          "label": "Đổi GPU",
+          "tooltip_short": "Xác nhận trước khi chuyển thiết bị.",
+          "tooltip_long": "Tác dụng: lưu phiên làm việc rồi khởi tạo lại thiết bị đồ họa. Khi nào dùng: sau khi chọn thiết bị hoặc giao diện đồ họa mới. Lưu ý: ứng dụng thử khôi phục cấu hình trước nếu quá trình đổi thất bại.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+        },
+        "selftest": {
+          "label": "Kiểm tra lại GPU",
+          "tooltip_short": "Chạy bài kiểm tra GPU ngắn.",
+          "tooltip_long": "Tác dụng: chạy bài kiểm tra tính toán trên GPU đã chọn. Khi nào dùng: sau khi thay GPU hoặc cập nhật trình điều khiển. Lưu ý: kết quả hiện bên cạnh nút kiểm tra.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+        },
+        "driver_guide": {
+          "label": "Hướng dẫn xử lý lỗi GPU",
+          "tooltip_short": "Mở mục xử lý lỗi trong sổ hướng dẫn.",
+          "tooltip_long": "Tác dụng: mở hướng dẫn xử lý lỗi GPU. Khi nào dùng: ứng dụng không tìm thấy hoặc không khởi tạo được GPU. Lưu ý: hãy kiểm tra bản cập nhật trình điều khiển của nhà sản xuất.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#faq-loi"
+        },
+        "driver_hint": "Hãy kiểm tra và cập nhật trình điều khiển GPU.",
+        "auto": "Tự động",
+        "in_use": "Đang dùng",
+        "blocked": "Bị chặn:",
+        "unknown": "Không rõ",
+        "kind_integrated": "tích hợp",
+        "kind_discrete": "rời",
+        "kind_software": "phần mềm",
+        "backend_dx12": "DX12",
+        "backend_vulkan": "Vulkan (thử nghiệm)",
+        "backend_warp": "WARP",
+        "backend_cpu": "CPU",
+        "details": "{vendor} · {kind} · {vram} MiB VRAM · Hạng {tier} · Trình điều khiển {driver}",
+        "confirm": "Lưu phiên làm việc và khởi tạo lại thiết bị đồ họa?",
+        "switching": "Đang đổi GPU…",
+        "result": "Kiểm tra gần nhất: {name} · {ms} ms",
+        "verdict_ready": "GPU sẵn sàng.",
+        "verdict_slow": "GPU xử lý chậm.",
+        "verdict_cpu": "Đang dùng CPU.",
+        "verdict_unknown": "Chưa xác định được kết quả kiểm tra GPU."
+      },
       "title": "Cài đặt",
       "language": {
         "title": "Ngôn ngữ",
