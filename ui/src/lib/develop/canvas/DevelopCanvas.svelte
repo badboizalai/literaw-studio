@@ -13,17 +13,21 @@
   import { LiteRawError, normalizeError, unwrap } from "../../ipc/client";
   import { showIpcError } from "../../shell/hosts/showIpcError";
   import type { ParamCommitter } from "../params/commit";
+  import type { DevelopParamStore } from "../params/paramStore.svelte";
+  import { createCropTool, createStraightenTool, type CropControls, type CropRect } from "../tools/CropTool";
   import { createHslTat } from "../tools/HslTat";
   import { createWbPicker } from "../tools/WbPicker";
   import EmbeddedCrossfade from "./EmbeddedCrossfade.svelte";
   import type { OpenedImage } from "./openImage";
 
-  let { ImageCanvas, image, imageId, visible, committer, onready }: {
+  let { ImageCanvas, image, imageId, visible, store, committer, cropOptions, onready }: {
     ImageCanvas: typeof ImageCanvasComponent;
     image: OpenedImage;
     imageId: string;
     visible: boolean;
+    store?: DevelopParamStore;
     committer?: ParamCommitter;
+    cropOptions: CropControls["options"];
     onready: () => void;
   } = $props();
 
@@ -94,6 +98,67 @@
     });
   }
 
+  const geometry = (leaf: string) => store?.get(`/geometry/${leaf}`);
+  const storedCrop = $derived<CropRect>({
+    x: (geometry("crop/x") ?? 0) as number,
+    y: (geometry("crop/y") ?? 0) as number,
+    w: (geometry("crop/w") ?? 1) as number,
+    h: (geometry("crop/h") ?? 1) as number,
+  });
+  const cropAngle = $derived((geometry("crop/angle") ?? 0) as number);
+  let draggedCrop = $state.raw<CropRect | null>(null);
+  // Frame P: the whole photo as displayed, after the user's quarter turns.
+  const frameP = $derived.by(() => {
+    const [width, height] = [image.meta.width || imageW, image.meta.height || imageH];
+    return (geometry("rotate") as number) % 180 ? { width: height, height: width } : { width, height };
+  });
+  const uncropped = $derived({ ...frameP, crop: draggedCrop ?? storedCrop, angle: cropAngle });
+
+  // REQ-U04-19: the core renders frame P while a crop tool is on. In order, so the last call wins.
+  const wantsUncropped = $derived(!!tool?.wantsUncropped);
+  let framing = Promise.resolve();
+  function setUncropped(sessionId: string, on: boolean) {
+    framing = framing.then(async () => {
+      await unwrap(commands.geomSetUncropped(sessionId, on));
+    }).catch(console.warn);
+  }
+  $effect(() => {
+    if (!wantsUncropped) return;
+    const { sessionId } = image;
+    setUncropped(sessionId, true);
+    return () => setUncropped(sessionId, false);
+  });
+  $effect(() => {
+    void cropOptions.grid;
+    tools.requestDraw();
+  });
+
+  export function cropState(): Pick<CropControls, "active" | "frame"> {
+    const id = tool?.id;
+    return {
+      active: id === "crop" || id === "straighten" ? id : null,
+      frame: store && committer && settled ? frameP : undefined,
+    };
+  }
+
+  export function toggleCrop(id: "crop" | "straighten") {
+    if (!committer || !store || !settled) return;
+    if (tools.active?.id === id) return tools.deactivate();
+    const create = id === "crop" ? createCropTool : createStraightenTool;
+    tools.activate(create({
+      sessionId: image.sessionId,
+      committer,
+      host: tools,
+      frame: () => frameP,
+      crop: () => storedCrop,
+      angle: () => cropAngle,
+      aspect: () => geometry("crop/aspect"),
+      constrain: () => cropOptions.constrain,
+      grid: () => cropOptions.grid,
+      onpreview: (crop) => { draggedCrop = crop; },
+    }));
+  }
+
   function toggleTat() {
     if (!committer || !settled) return;
     if (tools.active?.id === "hsl_tat") return tools.deactivate();
@@ -111,7 +176,7 @@
   <div class="surface" bind:this={surface}>
     <EmbeddedCrossfade {embedded} ready={!!settled}>
       <ImageCanvas bind:this={canvas} sessionId={image.sessionId} source={image.source}
-        {imageId} {imageW} {imageH} {tools} bind:view onpresent={presented} />
+        {imageId} {imageW} {imageH} {tools} {uncropped} bind:view onpresent={presented} />
     </EmbeddedCrossfade>
   </div>
   <div class="toolbar">
