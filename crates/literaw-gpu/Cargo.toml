@@ -65,7 +65,6 @@ harness = false
 [[bench]]
 name = "presence"
 harness = false
-required-features = ["patent-review-filters"]
 
 [lints]
 workspace = true

@@ -109,9 +109,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-DB-002 (20 nét chồng: |G_m| ≤ 0,15, bước kề ≤ 0,005; skin_only → ngoài da bit-identical)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+- **Trạng thái:** Done (PR #593)
 
 ## T-R01-08 — Kernel WGSL (NG Gauss, A/B/C, recombine) + parity CPU
 - **Refs:** REQ-R01-15, REQ-R01-16, AC-R01-11

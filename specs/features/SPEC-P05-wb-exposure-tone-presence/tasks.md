@@ -341,7 +341,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** naga validate mọi shader; TC-INT-PIPE-005 (SSIM ≥ 0,995 + ΔE00 p95 ≤ 0,5 so CPU `T-P05-31`); TC-GOLD-TONE-004 (skin_protect GPU); TC-PERF-TONE-001 (N10 `@L2 ≤ 3/8/25 ms`); tile 512 = full-frame.
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #591)
 
 ## T-P05-33 — Cổng CI chặn bản release bật `patent-review-filters` và ẩn tùy chọn cờ trên UI khi tắt
 - **Refs:** Q-P05-06, RISK-018, CHG-0076
