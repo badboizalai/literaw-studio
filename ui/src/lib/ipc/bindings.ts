@@ -45,13 +45,13 @@ export const commands = {
 	 */
 	jobCancel: (jobId: JobId, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("job_cancel", { jobId }, options)),
 	/**
-	 * Starts an export job for `image_ids` or `session_ids` with snapshotted parameters (REQ-P12-02).
+	 * Starts an export job, using the supplied params snapshot when present (REQ-P12-02, -29).
 	 * 
 	 * # Errors
-	 * `E_INVALID_ARG{path, reason}` for bad settings or selection; `E_NOT_FOUND` for unknown ids;
+	 * `E_INVALID_ARG{path}` for bad settings, selection or snapshot; `E_NOT_FOUND` for unknown ids;
 	 * `E_INVALID_STATE` until T-P11-19 mounts the Develop renderer.
 	 */
-	expStart: (imageIds: string[] | null, sessionIds: string[] | null, settings: ExportSettings_Deserialize, options?: InvokeOptions) => typedError<ExportStarted, IpcError_Serialize>(__TAURI_INVOKE("exp_start", { imageIds, sessionIds, settings }, options)),
+	expStart: (imageIds: string[] | null, sessionIds: string[] | null, settings: ExportSettings_Deserialize, paramsSnapshot: { [key in string]: ParamsJson } | null, options?: InvokeOptions) => typedError<ExportStarted, IpcError_Serialize>(__TAURI_INVOKE("exp_start", { imageIds, sessionIds, settings, paramsSnapshot }, options)),
 	/**
 	 * Cancels a running export job and cleans up its temporary files (REQ-P12-19, REQ-F04-11).
 	 * 
