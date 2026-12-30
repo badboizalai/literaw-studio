@@ -7,8 +7,11 @@ use super::look;
 use super::version::SessionRegistry;
 use crate::export::estimate::{self, EstimateSamples, ExportEstimate, PreviewName};
 use crate::export::job::{ExportRunner, ExportStarted};
+use crate::export::pause::{ConflictChoice, PendingPrompt, ResumeAction, low_space};
+use crate::export::pipeline::destination_dir;
 use crate::export::presets::{self, PresetEntry};
 use crate::library::Library;
+use crate::net::models::free_space;
 use literaw_core::library::luts::LutLibrary;
 use literaw_core::memory::{AtomicLedger, Category, LedgerSnapshot, MemoryLedger};
 use literaw_io::export::ExportSettings;
@@ -153,6 +156,66 @@ pub async fn exp_cancel(
     ipc_guard_with_request("exp_cancel", &job_id, || async { registry.cancel(&job_id) }).await
 }
 
+/// What a paused export job asks (REQ-P12-16, -18). The only way a file name leaves the job.
+///
+/// # Errors
+/// `E_NOT_FOUND` if the job is unknown or over; `E_INVALID_STATE` if it is not waiting.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri passes State/args by value.
+pub async fn exp_pending_prompt(
+    jobs: tauri::State<'_, JobRegistry>,
+    runner: tauri::State<'_, ExportRunner>,
+    job_id: JobId,
+) -> Result<PendingPrompt, IpcError> {
+    ipc_guard_with_request("exp_pending_prompt", &job_id, || async {
+        runner.prompts().pending(&jobs, &job_id)
+    })
+    .await
+}
+
+/// Answers a `conflict` pause (REQ-P12-16); `apply_all` also covers the later conflicts of the job.
+///
+/// # Errors
+/// `E_NOT_FOUND` if the job is unknown or over; `E_INVALID_STATE` if it waits for something else.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri passes State/args by value.
+pub async fn exp_resolve_conflict(
+    jobs: tauri::State<'_, JobRegistry>,
+    runner: tauri::State<'_, ExportRunner>,
+    job_id: JobId,
+    choice: ConflictChoice,
+    apply_all: bool,
+) -> Result<(), IpcError> {
+    ipc_guard_with_request("exp_resolve_conflict", &job_id, || async {
+        let prompts = runner.prompts();
+        prompts.resolve_conflict(&jobs, &job_id, choice, apply_all)
+    })
+    .await
+}
+
+/// Answers a `disk` or `permission` pause (REQ-P12-18). The stopped image is exported again;
+/// `folder` replaces the destination of the rest of the job.
+///
+/// # Errors
+/// As [`exp_resolve_conflict`]; `E_INVALID_ARG{path, reason}` if `changeFolder` comes without an
+/// absolute `folder`.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri passes State/args by value.
+pub async fn exp_resume_after_error(
+    jobs: tauri::State<'_, JobRegistry>,
+    runner: tauri::State<'_, ExportRunner>,
+    job_id: JobId,
+    action: ResumeAction,
+    folder: Option<String>,
+) -> Result<(), IpcError> {
+    ipc_guard_with_request("exp_resume_after_error", &job_id, || async {
+        let folder = folder.map(PathBuf::from);
+        let prompts = runner.prompts();
+        prompts.resume_after_error(&jobs, &job_id, action, folder)
+    })
+    .await
+}
+
 /// Built-in and user export presets (REQ-P12-24).
 ///
 /// # Errors
@@ -182,18 +245,43 @@ pub fn exp_preset_delete(id: String) -> Result<(), IpcError> {
     presets::delete(&preset_dir()?, &id)
 }
 
-/// Size and time of exporting `image_ids` with `settings` (REQ-P12-26).
+/// Size and time of exporting `image_ids` with `settings` (REQ-P12-26), with a warning when the
+/// destination may be too small (REQ-P12-18).
+///
+/// shortcut: a selection written next to its sources is checked against the drive of the first
+/// image; sum per drive if selections across drives become common.
 ///
 /// # Errors
 /// `E_INVALID_ARG{path, reason}` for bad settings; `E_INVALID_STATE` if no image has a render yet.
 #[tauri::command]
 pub async fn exp_estimate(
     samples: tauri::State<'_, EstimateSamples>,
+    sessions: tauri::State<'_, SessionRegistry>,
+    library: tauri::State<'_, Library>,
     image_ids: Vec<String>,
     settings: ExportSettings,
 ) -> Result<ExportEstimate, IpcError> {
     let picked = samples.pick(&image_ids)?;
-    blocking(move || estimate::estimate(&picked, image_ids.len(), &settings)).await
+    let sessions = sessions.inner().clone();
+    let library = library.inner().clone();
+    blocking(move || {
+        let mut found = estimate::estimate(&picked, image_ids.len(), &settings)?;
+        let source = image_ids.first().and_then(|id| {
+            open_image_path(&sessions, id).or_else(|| Some(library.batch_image(id).ok()?.path))
+        });
+        if let Ok(dir) = destination_dir(&settings.destination, source.as_deref()) {
+            found.low_space = low_space(&dir, found.bytes, free_space);
+        }
+        Ok(found)
+    })
+    .await
+}
+
+fn open_image_path(sessions: &SessionRegistry, image_id: &str) -> Option<PathBuf> {
+    let open = sessions.briefs();
+    open.iter()
+        .filter(|b| b.image_id == image_id)
+        .find_map(|b| Some(sessions.get(&b.session_id).ok()?.image_path()?.to_owned()))
 }
 
 /// Name of the file `image_id` would be exported to (REQ-P12-25). Creates nothing.
@@ -209,12 +297,8 @@ pub async fn exp_preview_name(
     image_id: String,
     settings: ExportSettings,
 ) -> Result<PreviewName, IpcError> {
-    let image = sessions
-        .briefs()
-        .iter()
-        .filter(|b| b.image_id == image_id)
-        .find_map(|b| Some(sessions.get(&b.session_id).ok()?.image_path()?.to_owned()))
-        .ok_or_else(|| IpcError::new(ErrorCode::NotFound))?;
+    let image =
+        open_image_path(&sessions, &image_id).ok_or_else(|| IpcError::new(ErrorCode::NotFound))?;
     blocking(move || estimate::preview_name(&image, &settings)).await
 }
 
