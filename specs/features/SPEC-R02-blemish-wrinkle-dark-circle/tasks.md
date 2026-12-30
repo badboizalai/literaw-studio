@@ -76,7 +76,7 @@ flowchart LR
 - **DoD:**
   - [ ] Code + test xanh
   - [ ] Benchmark dò theo §5
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #602)
 
 ## T-R02-06 — Lớp `blemish` trong N15 (amount, feather, bật/tắt điểm, cache vá)
 - **Refs:** REQ-R02-08, REQ-R02-12, REQ-R02-18, AC-R02-04, AC-R02-05
