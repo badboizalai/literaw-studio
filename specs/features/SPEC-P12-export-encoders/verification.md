@@ -33,10 +33,10 @@ date:
 | AC-P12-20 | REQ-P12-24, -27 | TC-UNIT-EXP-005, TC-E2E-EXP-002 | Một phần: TC-UNIT-EXP-005 đạt (10 test: built-in 5 preset, CRUD, ghi nguyên tử, `E_PRESET_INVALID`, id an toàn, migration `strip_gps`, settings lần cuối); TC-E2E-EXP-002 chưa làm | `cargo test -p literaw-app --test export_presets` |
 | AC-P12-21 | REQ-P12-25, -26 | TC-E2E-EXP-003, TC-INT-EXP-009 | Một phần: TC-INT-EXP-009 đạt trên 30 ảnh **tổng hợp** (repo chưa có ảnh thật). TC-E2E-EXP-003 đạt ở mức component (jsdom, IPC giả): ẩn/hiện control, tên xem trước và ước tính cập nhật ≤ 300 ms. Chưa làm: ảnh thật qua pipeline có N19, chạy trong WebView | `cargo test -p literaw-app --test export_estimate`; `vitest run tests/export` |
 | AC-P12-22 | REQ-P12-28 | TC-UNIT-UI-003, TC-E2E-EXP-004 | Một phần: lint `require-help-key` + `no-literal-ui-string` sạch; TC-E2E-EXP-004 đạt ở mức component (jsdom): chỉ bàn phím, 4 trường tooltip vi+en ≤ 80 ký tự, axe 0 serious/critical (không gồm tương phản màu). Xuất thật chờ `exp_start` (T-P12-11), chạy trong WebView chờ T-P12-15 | `pnpm lint`; `vitest run tests/export` |
-| AC-P12-23 | REQ-P12-29 | TC-INT-EXP-010 (đề xuất) | Chưa chạy | |
-| AC-P12-24 | REQ-P12-30 | TC-INT-EXP-008, TC-INT-EXP-011 (đề xuất) | Chưa chạy | |
+| AC-P12-23 | REQ-P12-29 | TC-INT-EXP-010 (đề xuất) | Một phần: đạt ở lõi job + IPC giả lập (`mock_app`) với encoder PNG thật và renderer tiêm vào: `exp_start` từ chối thiếu khóa hoặc params sai bằng `E_INVALID_ARG{path}` và không tạo job; tiến trình con `exit(42)` giữa job 20 ảnh rồi sửa 3 sidecar + mở phiên chỉnh khác trước khi chạy lại `exp_start{paramsSnapshot}` → 19 ảnh còn lại xuất theo bản chụp, giữ nguyên ảnh đã commit, dọn tệp tạm. Đường render Develop thật chờ T-P11-19 và hàng đợi bền `queue.json` thuộc T-U08-13 | `cargo test -p literaw-app --test export_job` |
+| AC-P12-24 | REQ-P12-30 | TC-INT-EXP-008, TC-INT-EXP-011 (đề xuất) | Một phần: đạt ở lõi job + IPC giả lập với encoder PNG thật và renderer tiêm vào: tạm dừng do đĩa (`JobPauseReason::Disk`) và tạm dừng người dùng (`ExportPause`, cả RAM thấp và RAM cao) hủy ảnh dở + luồng decode đặt trước và xóa sạch `.literaw-tmp` ≤ 2 s, giữ ảnh đã commit, tiếp tục xuất lại từ decode; hủy khi đang tạm dừng kết thúc ≤ 2 s. Lệnh `exp_pause`/`exp_resume` thuộc T-U08-13 và renderer Develop thật chờ T-P11-19 | `cargo test -p literaw-app --test export_job` |
 
-**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-EXP-001…005, TC-INT-EXP-001…009, TC-GOLD-EXP-001…005, TC-PERF-EXP-001…003, TC-E2E-EXP-001…004.
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-EXP-001…005, TC-INT-EXP-001…011, TC-GOLD-EXP-001…005, TC-PERF-EXP-001…003, TC-E2E-EXP-001…004.
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
@@ -88,6 +88,7 @@ date:
   - T-P12-10: đích `IccLut` được N19 xem như sRGB khi đổi sang Oklab (gần đúng); chưa có test với profile ICC tùy ý.
   - T-P12-11: lõi job xuất (`exp_start`/`exp_cancel`, snapshot phiên + sidecar P13, pipeline `decode‖render‖encode`, trần 2 encode / 1 khi RAM < 3 GB, đặt tên/ICC/metadata/encoder JPEG-TIFF-PNG, lỗi từng ảnh, hủy ≤ 2 s, `gen-contracts` + `capability-audit`) xong và xanh 8/8 test; `main.rs` giữ `ExportRunner::default()` (trả `E_INVALID_STATE`) cho tới khi T-P11-19 (CHG-0085) cung cấp `TileSource` Develop dùng chung để không xuất ảnh bỏ qua chỉnh sửa.
   - T-P12-12: ảnh dừng vì hết đĩa/không quyền được xuất lại sau khi trả lời nên không nằm trong `summary.failed`; mã lỗi thể hiện qua `reason` + `imageId` của `exp_pending_prompt` (cách hiểu "đánh dấu ảnh" của REQ-P12-18, cần người duyệt xác nhận). `lowSpace` là trường thêm vào kết quả `exp_estimate`; khi xuất cạnh ảnh gốc chỉ xét ổ của ảnh đầu tiên. Chưa code sản phẩm nào nạp `EstimateSamples`, gắn renderer cho `ExportRunner` hay mở `ConflictDialog`.
+  - T-P12-CHG8-01: `exp_start` nhận `paramsSnapshot?` (IPC `0.48.0`) và `ExportPause` cung cấp điểm dừng/tiếp tục nội bộ cho hàng đợi U08; chưa có mã sản phẩm nào gọi `start_with_settings` với `ExportPause` hay truyền `paramsSnapshot` (chờ T-U08-13) và `ExportRunner` vẫn chưa gắn renderer Develop thật (chờ T-P11-19).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Image Scientist: ___  Legal: ___  PM: ___
