@@ -79,7 +79,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PRF-005 (amount 0/50/100/200; chuỗi = tuần tự ± 1e-6)
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #239)
 
 ## T-P08-08 — WGSL `look.wgsl` + gộp Mega-Pass + LUT texture cache (LRU 4)
 - **Refs:** REQ-P08-05, REQ-P08-15, REQ-P08-17, plan §2.11
