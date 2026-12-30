@@ -26,8 +26,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-HEAL-003 (vành [2r, 6r], tránh protect và đích khác, SSD ≤ 1,2× brute-force, tie-break khi cùng chi phí và hết nguồn).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #638)
 
 ## T-M06-03 — Clone + Poisson multigrid CPU f64
 - **Refs:** REQ-M06-04, REQ-M06-05, AC-M06-05
@@ -59,8 +59,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-HEAL-006 (1 vs 8 luồng bit-identical), TC-GOLD-HEAL-001 (PSNR ≥ 24 dB, tỷ lệ patch dùng hơn 20 lần ≤ 5 %).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #651)
 
 ## T-M06-06 — Khớp nhiễu sau remove
 - **Refs:** REQ-M06-08, AC-M06-07
@@ -70,8 +70,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-HEAL-003 (σ vùng lấp trong ±20 % σ vành trên nền nhiễu tổng hợp và seed tất định).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #653)
 
 ## T-M06-07 — Node N04R + HealPatchCache + chuỗi khóa ROI + ghép tile
 - **Refs:** REQ-M06-02, REQ-M06-12, REQ-M06-13, AC-M06-02, AC-M06-03, AC-M06-10
@@ -92,8 +92,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-HEAL-007 (cùng ảnh ROI, alpha và nguồn cho ra byte giống đường M06).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #657)
 
 ## T-M06-09 — Hoãn sau 1.0 — Hồ sơ license inpaint và spike ONNX/DirectML
 - **Refs:** REQ-M06-07, Q2, Q4, BLK-012

@@ -407,6 +407,29 @@ export const commands = {
 	 */
 	geomViewMap: (sessionId: string, options?: InvokeOptions) => typedError<GeomViewMap, IpcError_Serialize>(__TAURI_INVOKE("geom_view_map", { sessionId }, options)),
 	/**
+	 * Xoay 90°/lật ảnh của phiên: một patch, một entry History (REQ-P10-09).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` nếu phiên không mở; `E_INVALID_ARG` nếu `delta` sai; mã chỉ-đọc của phiên.
+	 */
+	geomRotate: (sessionId: string, delta: number, flipH: boolean, flipV: boolean, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("geom_rotate", { sessionId, delta, flipH, flipV }, options)),
+	/**
+	 * [`fitted_crop`] trên ảnh của phiên.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` nếu phiên không mở; `E_INVALID_STATE` trước khi giải mã xong; `E_INVALID_ARG`
+	 * nếu `aspect` sai.
+	 */
+	geomFitCrop: (sessionId: string, aspect: number | null, options?: InvokeOptions) => typedError<CropRect, IpcError_Serialize>(__TAURI_INVOKE("geom_fit_crop", { sessionId, aspect }, options)),
+	/**
+	 * REQ-U04-19: khi công cụ Crop mở, khung preview là toàn khung P (chưa crop, chưa xoay θ);
+	 * params và History không đổi.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` nếu phiên không mở.
+	 */
+	geomSetUncropped: (sessionId: string, uncropped: boolean, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("geom_set_uncropped", { sessionId, uncropped }, options)),
+	/**
 	 * # Errors
 	 * See [`EditSession::mask_create`].
 	 */
@@ -1420,6 +1443,14 @@ export type CrashReport = {
 };
 
 export type CrashReportKind = "panic" | "native";
+
+export type CropRect = {
+	x: number | null,
+	y: number | null,
+	w: number | null,
+	h: number | null,
+	angleDeg: number | null,
+};
 
 /**  Tone curve (P06). Mảng rỗng = identity. */
 export type Curve = Curve_Serialize | Curve_Deserialize;
