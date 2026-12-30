@@ -9,6 +9,7 @@ interface Mock {
   frame(imageId: string, red: number, final: boolean, version?: number): void;
   finishOpen(imageId: string): void;
   closed: string[];
+  consumed: [string, number][];
   opened: string[];
   viewport: string[];
   presented: number[];
@@ -33,6 +34,7 @@ async function openLibrary(page: Page) {
     const pending = new Map<string, () => void>();
     const opened: string[] = [];
     const closed: string[] = [];
+    const consumed: [string, number][] = [];
     const viewport: string[] = [];
     const presented: number[] = [];
     const samples: [number, number][] = [];
@@ -67,14 +69,14 @@ async function openLibrary(page: Page) {
     let version = 0;
     const params = {};
     const items = ["first", "slow", "last", "broken"].map((imageId) => ({ imageId, filename: imageId + ".DNG", kind: "raw", w: 64, h: 48, rating: 0 }));
-    window.developMock = { frame: send, finishOpen: (id) => pending.get(id)?.(), opened, closed, presented, viewport, samples, wbPicks, tatSteps };
+    window.developMock = { frame: send, finishOpen: (id) => pending.get(id)?.(), opened, closed, consumed, presented, viewport, samples, wbPicks, tatSteps };
     Object.assign(window, {
       __TAURI_INTERNALS__: {
         transformCallback: (callback: (value: unknown) => void) => { callbacks.set(++next, callback); return next; },
         unregisterCallback: (id: number) => callbacks.delete(id),
         convertFileSrc: (path: string) => "/" + path,
         invoke: async (cmd: string, args: Record<string, never> = {}) => {
-          const { imageId, sessionId, patch, event, handler, eventId, channel, quality, x, y, delta } = args;
+          const { imageId, sessionId, generation, patch, event, handler, eventId, channel, quality, x, y, delta } = args;
           switch (cmd) {
             case "settings_get": return { locale: "vi", theme: "dark", ui: { font_scale: 1, canvas_bg: "dark", level: "basic" }, tooltip: { mode: "off" } };
             case "onboarding_get_state": return { setupVersion: 1 };
@@ -93,6 +95,7 @@ async function openLibrary(page: Page) {
                 meta: { width: 64, height: 48 }, previewInit: { embeddedJpegUrl: "literaw://preview/" + imageId + "/256" } };
             }
             case "dev_close_image": closed.push(sessionId); return null;
+            case "dev_frame_consumed": consumed.push([sessionId, generation]); return null;
             case "dev_set_viewport": viewport.push(quality); return null;
             case "dev_param_catalog": return catalog;
             case "dev_get_params": return { params, paramsVersion: version, sourceKind: "raw" };
@@ -143,6 +146,7 @@ test("Enter opens Develop, then a final frame and an exposure edit reach the can
   const embedded = page.locator(".embedded-crossfade img");
   await expect(embedded).toBeVisible();
   await page.evaluate(() => window.developMock.frame("first", 30, false));
+  await expect.poll(() => page.evaluate(() => window.developMock.consumed)).toEqual([["first", 1]]);
   await expect(embedded).toBeVisible();
   await page.evaluate(() => window.developMock.frame("first", 80, true));
   await expect(embedded).toHaveCount(0);
@@ -157,6 +161,7 @@ test("Enter opens Develop, then a final frame and an exposure edit reach the can
   await page.mouse.move(track.x + track.width * 0.7, track.y + track.height / 2);
   await page.mouse.up();
   await expect.poll(() => colour(page)).toBeGreaterThan(80); // colour encodes the new paramsVersion
+  await expect.poll(() => page.evaluate(() => window.developMock.consumed)).toEqual([["first", 1], ["first", 2], ["first", 3]]);
 });
 
 // TC-E2E-VIEW-006

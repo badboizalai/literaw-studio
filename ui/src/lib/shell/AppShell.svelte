@@ -75,6 +75,7 @@
   let active = $state<ModuleId>("library");
   const visited = new SvelteSet<ModuleId>(["library"]);
   let DevelopWorkspace = $state.raw<typeof import("../develop/canvas/DevelopWorkspace.svelte").default>();
+  let canvasModule = $state.raw<typeof import("../canvas/ImageCanvas.svelte")>();
   let developRequest = $state.raw<{ imageId: string }>();
 
   function openDevelop(imageId: string) {
@@ -84,8 +85,14 @@
 
   function select(module: ModuleId) {
     if (module === "edit" && !DevelopWorkspace) {
-      void import("../develop/canvas/DevelopWorkspace.svelte")
-        .then((loaded) => { DevelopWorkspace = loaded.default; })
+      void Promise.all([
+        import("../develop/canvas/DevelopWorkspace.svelte"),
+        import("../canvas/ImageCanvas.svelte"),
+      ])
+        .then(([workspace, canvas]) => {
+          canvasModule = canvas;
+          DevelopWorkspace = workspace.default;
+        })
         .catch(failChunk);
     }
     visited.add(module);
@@ -371,8 +378,8 @@
       >
         {#if module === "library"}
           <LibraryPage bind:this={library} register={(a) => registry.register(a)} onopenimage={openDevelop} {autosyncControl} />
-        {:else if module === "edit" && DevelopWorkspace}
-          <DevelopWorkspace request={developRequest} visible={active === "edit"} register={registerDevelopActions}
+        {:else if module === "edit" && DevelopWorkspace && canvasModule}
+          <DevelopWorkspace {canvasModule} request={developRequest} visible={active === "edit"} register={registerDevelopActions}
             ondevelop={(next) => { develop = next; }} />
         {/if}
       </div>
@@ -412,8 +419,7 @@
       ? t("common.batch.autosync_targets", { count: autosync.state.targets }) : ""}</span>
   </footer>
 </div>
-<ToastHost />
-<DialogHost />
+{#if !settingsOpen}<ToastHost />{/if}
 {#if obMode === "banner" && ObBanner}
   <ObBanner onopen={() => void onboarding?.openWizard()} ondismiss={() => onboarding?.dismissBanner()} />
 {/if}
@@ -437,6 +443,7 @@
 {#if tourOpen && GuidedTour}<GuidedTour {select} onclose={() => (tourOpen = false)} />{/if}
 {#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
+<DialogHost />
 {#if exporting && ExportDialog}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
 <style>

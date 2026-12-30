@@ -1,5 +1,5 @@
-//! `dev_open_image`, `dev_close_image`, `dev_set_viewport` (SPEC-P11 T-P11-20) and
-//! `dev_get_params`, `dev_set_params`, `dev_reset_params` (SPEC-P02 REQ-P02-06, -07, -08).
+//! `dev_open_image`, `dev_close_image`, `dev_set_viewport`, `dev_frame_consumed` (SPEC-P11
+//! T-P11-20) and `dev_get_params`, `dev_set_params`, `dev_reset_params` (SPEC-P02 REQ-P02-06, -07, -08).
 
 use std::sync::Arc;
 
@@ -101,7 +101,7 @@ async fn blocking<T: Send + 'static>(
 
 /// Opens an image of the library; returns before the RAW is decoded (REQ-P11-02). Each message of
 /// `channel` is one frame (`SPEC-F02` `contracts/preview-sink.md` §2) and is followed by its
-/// `dev://preview-frame`. The UI answers every frame with `dev://preview-frame-consumed`.
+/// `dev://preview-frame`. The UI answers every frame with `dev_frame_consumed`.
 ///
 /// # Errors
 /// `E_NOT_FOUND` for an unknown image or a missing file; `E_SIDECAR_CORRUPT`, `E_SIDECAR_WRITE`.
@@ -143,6 +143,27 @@ pub async fn dev_close_image(
     let (sessions, writer) = (sessions.inner().clone(), writer.inner().clone());
     ipc_guard("dev_close_image", || {
         blocking(move || close_session(&sessions, &writer, &session_id))
+    })
+    .await
+}
+
+/// The UI is done with frame `generation` (`gen` of `dev://preview-frame`), drawn or dropped; the
+/// next one is sent only then (ADR-012 C3). Ignored for a closed session or an older frame.
+///
+/// A command, not an event: Tauri can drop an event emitted while another thread emits.
+///
+/// # Errors
+/// None of its own.
+#[tauri::command]
+pub async fn dev_frame_consumed(
+    previews: State<'_, Previews>,
+    session_id: String,
+    generation: u32,
+) -> Result<(), IpcError> {
+    let previews = previews.inner().clone();
+    ipc_guard("dev_frame_consumed", || async move {
+        previews.consumed(&session_id, generation);
+        Ok::<_, IpcError>(())
     })
     .await
 }

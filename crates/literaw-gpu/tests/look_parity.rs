@@ -730,3 +730,63 @@ fn color_stack_gpu_matches_cpu_mt1() {
         );
     }
 }
+
+// TC-INT-PIPE-006: `MegaPass::encode_into` tái dùng cùng một texture đích qua nhiều khung hình
+// và cho kết quả giống từng bit so với `MegaPass::encode`.
+#[test]
+fn encode_into_reuses_dst_and_matches_encode() {
+    let Some(mut host) = Host::new(F16) else {
+        eprintln!("SKIP encode_into_reuses_dst_and_matches_encode: không có adapter wgpu");
+        return;
+    };
+    let px = chart();
+    let src = host.texture(F32, bytemuck::cast_slice(&px));
+    let dst = host.mega.create_output(&host.device, src.size());
+    let teal_gpu = Arc::new(GpuLut::upload(&host.device, &host.queue, &teal()));
+    let shaped_gpu = Arc::new(GpuLut::upload(&host.device, &host.queue, &shaped()));
+    let runs = [
+        Look {
+            first: Some((Arc::clone(&teal_gpu), 0)),
+            second: None,
+            amount: 1.0,
+            skin_protect: 0.6,
+            skin_scope: 0,
+            mask: None,
+        },
+        Look {
+            first: Some((Arc::clone(&shaped_gpu), 1)),
+            second: Some((Arc::clone(&teal_gpu), 2)),
+            amount: 1.4,
+            skin_protect: 0.4,
+            skin_scope: 0,
+            mask: None,
+        },
+    ];
+    for look in &runs {
+        let mut enc_ref = host
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        let expected_tex =
+            host.mega
+                .encode(&host.device, &mut enc_ref, &src, None, None, Some(look));
+        host.queue.submit([enc_ref.finish()]);
+        let expected = read_f16(&host.device, &host.queue, &expected_tex);
+
+        let mut enc_reused = host
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        host.mega.encode_into(
+            &host.device,
+            &mut enc_reused,
+            &src,
+            &dst,
+            None,
+            None,
+            Some(look),
+        );
+        host.queue.submit([enc_reused.finish()]);
+        let got = read_f16(&host.device, &host.queue, &dst);
+
+        assert_eq!(got, expected);
+    }
+}

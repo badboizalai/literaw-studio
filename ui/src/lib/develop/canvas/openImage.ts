@@ -33,7 +33,7 @@ export async function openImage(imageId: string, onFailure: (error: IpcError_Ser
       receive?.(meta, px);
     } finally {
       // The backend holds one frame in flight until its session/generation is acknowledged.
-      void events.devPreviewFrameConsumed.emit({ sessionId, gen: event.gen }).catch(console.warn);
+      void unwrap(commands.devFrameConsumed(sessionId, event.gen)).catch(console.warn);
     }
   }
 

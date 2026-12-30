@@ -51,6 +51,10 @@ fn export_to_root(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
         literaw_retouch::tone::skin_tone_schema_json(),
     )?;
     fs::write(
+        root.join("specs/features/SPEC-R04-eyes-teeth-lips/contracts/eye_mouth.schema.json"),
+        literaw_retouch::features::eye_mouth_schema_json(),
+    )?;
+    fs::write(
         root.join("specs/features/SPEC-P12-export-encoders/contracts/export-settings.schema.json"),
         literaw_io::export::export_settings_schema_json(),
     )?;

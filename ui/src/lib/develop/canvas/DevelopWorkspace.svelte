@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
-  import { compareShortcuts } from "../../canvas/ImageCanvas.svelte";
   import { zoomShortcuts } from "../../canvas/ZoomControls.svelte";
   import { t, tTool } from "../../i18n";
   import { commands, type IpcError, type ParamMeta } from "../../ipc/bindings";
@@ -13,7 +12,8 @@
   import { openImage, type OpenedImage } from "./openImage";
 
   type PanelState = { store: DevelopParamStore; catalog: ParamMeta[]; committer: ParamCommitter };
-  let { request, visible, register, ondevelop }: {
+  let { canvasModule, request, visible, register, ondevelop }: {
+    canvasModule: typeof import("../../canvas/ImageCanvas.svelte");
     request?: { imageId: string };
     visible: boolean;
     register: (actions: ShortcutAction[]) => void;
@@ -79,7 +79,7 @@
     const module = () => visible ? "edit" : "library";
     const clipping = DEFAULT_SHORTCUTS.find((action) => action.actionId === "view.clipping")!;
     register([
-      ...compareShortcuts(() => canvas && { act: canvas.compare }, module),
+      ...canvasModule.compareShortcuts(() => canvas && { act: canvas.compare }, module),
       ...zoomShortcuts(() => canvas && { act: canvas.changeZoom }, module),
       { ...clipping, enabledWhen: () => !!canvas, run: () => canvas?.toggleClipping() },
       { actionId: "edit.wb.picker", keys: ["KeyW"], scope: "edit", toolKey: "edit.wb.picker",
@@ -93,7 +93,7 @@
 {:else if image && request}
   {#key image.sessionId}
     <DevelopCanvas bind:this={canvas} {image} imageId={request.imageId} {visible}
-      committer={panel?.committer} onready={() => (ready = true)} />
+      ImageCanvas={canvasModule.default} committer={panel?.committer} onready={() => (ready = true)} />
   {/key}
 {:else if request}
   <p class="message" role="status">{tTool("view.status.loading_raw", "label")}</p>

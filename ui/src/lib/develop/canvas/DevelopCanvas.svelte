@@ -1,7 +1,7 @@
 <script lang="ts">
   import { convertFileSrc } from "@tauri-apps/api/core";
   import { onDestroy } from "svelte";
-  import ImageCanvas, { type CompareAction } from "../../canvas/ImageCanvas.svelte";
+  import type { default as ImageCanvasComponent, CompareAction } from "../../canvas/ImageCanvas.svelte";
   import ZoomControls, { type ZoomAction } from "../../canvas/ZoomControls.svelte";
   import type { FrameMeta } from "../../canvas/frames";
   import { CanvasToolHost } from "../../canvas/tools/CanvasToolHost";
@@ -18,7 +18,8 @@
   import EmbeddedCrossfade from "./EmbeddedCrossfade.svelte";
   import type { OpenedImage } from "./openImage";
 
-  let { image, imageId, visible, committer, onready }: {
+  let { ImageCanvas, image, imageId, visible, committer, onready }: {
+    ImageCanvas: typeof ImageCanvasComponent;
     image: OpenedImage;
     imageId: string;
     visible: boolean;
@@ -36,7 +37,7 @@
   $effect(() => { if (!visible) tools.deactivate(); });
 
   let surface = $state<HTMLElement>();
-  let canvas = $state.raw<ImageCanvas>();
+  let canvas = $state.raw<ImageCanvasComponent>();
   let zoom = $state.raw<ZoomControls>();
   let view = $state.raw<ViewTransform>();
   let settled = $state.raw<FrameMeta>();

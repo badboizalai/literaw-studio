@@ -108,7 +108,7 @@ fn check_rules(s: &ExportSettings, avif_enabled: bool) -> Result<(), Vec<Violati
         if !avif_enabled {
             out.push(Violation::new("/format/kind", "avif_disabled"));
         }
-        if !matches!(s.color_space, ColorSpace::Srgb | ColorSpace::DisplayP3) {
+        if !matches!(s.color_space, ColorSpace::Srgb) {
             out.push(Violation::new("/colorSpace", "avif_color_space"));
         }
     }

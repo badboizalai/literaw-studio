@@ -27,10 +27,10 @@ specta = { workspace = true }
 specta-typescript = { workspace = true }
 thiserror = { workspace = true }
 # T-P10-05: parser DB lensfun (MIT, 01_OSS_CATALOG §11)
-quick-xml = "0.42"
+quick-xml = "0.43"
 tokio-util = "0.7"
 tracing = "0.1"
-zstd = "0.13"
+zstd = "0.14"
 
 [target.'cfg(windows)'.dependencies]
 # T-P11-06, DEC-053: VRAM (DXGI) and RAM queries
@@ -87,4 +87,8 @@ harness = false
 
 [[bench]]
 name = "export_render"
+harness = false
+
+[[bench]]
+name = "n14"
 harness = false

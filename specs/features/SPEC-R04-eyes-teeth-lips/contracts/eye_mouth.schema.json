@@ -1,56 +1,176 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://literaw.app/schema/retouch/eye_mouth.v1.json",
-  "title": "SPEC-R04 retouch layers: eye_enhance, teeth_whiten, lip_color",
-  "description": "Lớp R04 trong retouch.layers của SPEC-P02 (params/2) và sidecar v3 của SPEC-P13. Số nguyên theo DEC-078; face_ref cùng cấp params theo DEC-151.",
   "$defs": {
-    "u100": { "type": "integer", "minimum": 0, "maximum": 100 },
-    "i100": { "type": "integer", "minimum": -100, "maximum": 100 },
     "envelope": {
-      "type": "object",
-      "allOf": [{ "$ref": "https://literaw.app/schema/params/2.json#/$defs/retouch_layer_envelope" }],
-      "required": ["face_ref", "params"],
+      "allOf": [
+        {
+          "$ref": "https://literaw.app/schema/params/2.json#/$defs/retouch_layer_envelope"
+        },
+        {
+          "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/retouch_layer"
+        }
+      ],
       "properties": {
-        "auto": { "type": "boolean", "default": false, "description": "do ret_apply_auto tạo" },
-        "face_ref": { "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/face_ref" }
-      }
+        "auto": {
+          "default": false,
+          "description": "do ret_apply_auto tạo",
+          "type": "boolean"
+        },
+        "face_ref": {
+          "$ref": "https://literaw.app/schema/sidecar/3.json#/$defs/face_ref"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "face_ref",
+        "params"
+      ],
+      "type": "object"
     },
     "eye_enhance": {
-      "allOf": [{ "$ref": "#/$defs/envelope" }],
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
       "properties": {
-        "type": { "const": "eye_enhance" },
         "params": {
-          "type": "object", "additionalProperties": false, "required": ["brighten", "vessel", "detail"],
+          "additionalProperties": false,
+          "description": "`type: \"eye_enhance\"` — REQ-R04-03..06. Neutral (all zeros) when created manually.",
           "properties": {
-            "brighten": { "$ref": "#/$defs/u100", "default": 0 },
-            "vessel": { "$ref": "#/$defs/u100", "default": 0 },
-            "detail": { "$ref": "#/$defs/u100", "default": 0 }
-          }
+            "brighten": {
+              "default": 0,
+              "description": "Sclera + iris brightening (`0..=100`).",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "detail": {
+              "default": 0,
+              "description": "Eyelash / iris detail sharpening (`0..=100`).",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "vessel": {
+              "default": 0,
+              "description": "Sclera red-vessel reduction (`0..=100`).",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "brighten",
+            "vessel",
+            "detail"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "eye_enhance"
+        }
+      }
+    },
+    "lip_color": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
+      "properties": {
+        "auto": {
+          "const": false,
+          "default": false
+        },
+        "params": {
+          "additionalProperties": false,
+          "description": "`type: \"lip_color\"` — REQ-R04-10. Never created by `ret_apply_auto`.",
+          "properties": {
+            "gloss": {
+              "default": 0,
+              "description": "Local highlight gloss (`0..=100`).",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "hue": {
+              "default": 0,
+              "description": "Hue shift (`-100..=100` → `Δh = 20°·s`).",
+              "format": "int8",
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer"
+            },
+            "saturation": {
+              "default": 0,
+              "description": "Saturation adjustment (`-100..=100` → `C × (1 + 0.4·s)`).",
+              "format": "int8",
+              "maximum": 100,
+              "minimum": -100,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "saturation",
+            "hue",
+            "gloss"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "lip_color"
         }
       }
     },
     "teeth_whiten": {
-      "allOf": [{ "$ref": "#/$defs/envelope" }],
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
       "properties": {
-        "type": { "const": "teeth_whiten" },
-        "params": { "type": "object", "additionalProperties": false, "required": ["amount"], "properties": { "amount": { "$ref": "#/$defs/u100", "default": 0 } } }
-      }
-    },
-    "lip_color": {
-      "allOf": [{ "$ref": "#/$defs/envelope" }],
-      "properties": {
-        "type": { "const": "lip_color" },
-        "auto": { "const": false, "default": false },
         "params": {
-          "type": "object", "additionalProperties": false, "required": ["saturation", "hue", "gloss"],
+          "additionalProperties": false,
+          "description": "`type: \"teeth_whiten\"` — REQ-R04-07..08. Neutral (0) when created manually.",
           "properties": {
-            "saturation": { "$ref": "#/$defs/i100", "default": 0 },
-            "hue": { "$ref": "#/$defs/i100", "default": 0 },
-            "gloss": { "$ref": "#/$defs/u100", "default": 0 }
-          }
+            "amount": {
+              "default": 0,
+              "description": "Teeth whitening strength (`0..=100`).",
+              "format": "uint8",
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "amount"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "teeth_whiten"
         }
       }
     }
   },
-  "oneOf": [{ "$ref": "#/$defs/eye_enhance" }, { "$ref": "#/$defs/teeth_whiten" }, { "$ref": "#/$defs/lip_color" }]
+  "$id": "https://literaw.app/schema/retouch/eye_mouth.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Lớp R04 trong retouch.layers của SPEC-P02 (params/2) và sidecar v3 của SPEC-P13. Số nguyên theo DEC-078; face_ref cùng cấp params theo DEC-151.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/eye_enhance"
+    },
+    {
+      "$ref": "#/$defs/teeth_whiten"
+    },
+    {
+      "$ref": "#/$defs/lip_color"
+    }
+  ],
+  "title": "SPEC-R04 retouch layers: eye_enhance, teeth_whiten, lip_color"
 }

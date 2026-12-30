@@ -1,4 +1,6 @@
 <script module lang="ts">
+  import type { GuideRef } from "../../guide/moduleAnchors";
+  import type { MessageKey, ToolKey } from "../../i18n/keys.gen";
   import type { Params } from "../../i18n";
 
   export interface ToastSpec {
@@ -6,6 +8,7 @@
     params?: Params;
     severity: "info" | "warning" | "error" | "fatal";
     undo?: () => void;
+    guide?: { anchor: GuideRef; key: ToolKey; hintKey: MessageKey };
   }
 
   const MAX_VISIBLE = 3;
@@ -34,13 +37,33 @@
 </script>
 
 <script lang="ts">
-  import { t } from "../../i18n";
+  import { help } from "../../help/help.action";
+  import { t, tTool } from "../../i18n";
+
+  let { onguide }: { onguide?: () => void } = $props();
 </script>
 
 <div class="toasts" role="status">
   {#each queue.slice(0, MAX_VISIBLE) as toast (toast.id)}
     <div class="toast" data-toast data-severity={toast.severity} use:autoClose={toast}>
-      <span>{t(toast.messageKey, toast.params)}</span>
+      <div>
+        <span>{t(toast.messageKey, toast.params)}</span>
+        {#if toast.guide}
+          <div>{t(toast.guide.hintKey)}</div>
+          <a href={`guide://${toast.guide.anchor}`} data-help-key={toast.guide.key}
+            {@attach (node) => toast.guide && help(node, toast.guide.key).destroy}
+            onclick={(event) => {
+              event.preventDefault();
+              const guide = toast.guide;
+              if (!guide) return;
+              onguide?.();
+              window.dispatchEvent(new CustomEvent("help:open-guide", {
+                detail: { anchor: guide.anchor, sourceKey: guide.key },
+              }));
+            }}
+          >{tTool(toast.guide.key, "label")}</a>
+        {/if}
+      </div>
       {#if toast.undo}
         <button
           type="button"
@@ -77,6 +100,7 @@
     border: 1px solid var(--border);
     border-radius: var(--r-md);
   }
+  a { color: inherit; }
   [data-severity="warning"] {
     border-color: var(--warning);
   }

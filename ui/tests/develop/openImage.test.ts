@@ -15,10 +15,9 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 vi.mock("../../src/lib/ipc/bindings", () => ({
-  commands: { devOpenImage: ipc.open, devCloseImage: ipc.close },
+  commands: { devOpenImage: ipc.open, devCloseImage: ipc.close, devFrameConsumed: ipc.consumed },
   events: {
     devPreviewFrame: { listen: ipc.listenFrame },
-    devPreviewFrameConsumed: { emit: ipc.consumed },
     devOpenFailed: { listen: ipc.listenFailure },
   },
 }));
@@ -51,7 +50,7 @@ beforeEach(() => {
   ipc.listenFrame.mockImplementation(async (cb) => { notifyFrame = cb; return stopFrame; });
   ipc.listenFailure.mockImplementation(async (cb) => { notifyFailure = cb; return stopFailure; });
   ipc.close.mockResolvedValue({ status: "ok", data: null });
-  ipc.consumed.mockResolvedValue(undefined);
+  ipc.consumed.mockResolvedValue({ status: "ok", data: null });
 });
 
 // TC-UNIT-VIEW-016
@@ -74,7 +73,7 @@ it("joins early ChannelRaw bytes with the current session's metadata, strips str
   expect(render).toHaveBeenCalledTimes(1);
   send(packet(2, 3, 8));
   expect(render).toHaveBeenLastCalledWith(frame("current", 2, 3), expect.any(Uint8Array));
-  expect(ipc.consumed.mock.calls).toEqual([[{ sessionId: "current", gen: 1 }], [{ sessionId: "current", gen: 2 }]]);
+  expect(ipc.consumed.mock.calls).toEqual([["current", 1], ["current", 2]]);
   await image.close();
 });
 
@@ -94,7 +93,7 @@ it("drops stale and malformed frames, and stops accepting frames once the image 
   deliver(4, new ArrayBuffer(0));
   deliver(5, packet(5, 3)); // mismatched version
   expect(render).toHaveBeenCalledTimes(1);
-  expect(ipc.consumed).toHaveBeenCalledTimes(4);
+  expect(ipc.consumed.mock.calls).toEqual([["current", 3], ["current", 2], ["current", 4], ["current", 5]]);
 
   await image.close();
   deliver(6, packet(6));
