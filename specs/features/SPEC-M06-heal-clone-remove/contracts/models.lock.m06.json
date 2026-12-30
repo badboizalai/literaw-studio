@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "lock_seq": 1,
-  "generated_by": "SPEC-M06 — entry đề xuất (lock v2) cho task 'inpaint'. Mọi ứng viên công khai là YELLOW vì dataset huấn luyện (Places2, FFHQ) có điều khoản nghiên cứu/phi thương mại chưa xác minh (13-open-source/02_AI_MODEL_LICENSE_MATRIX §6). dev_only=true, ship=false cho tới khi có approval Legal bằng văn bản (SPEC-M06 Q2). sha256/size = placeholder KHÔNG hợp lệ.",
+  "generated_by": "SPEC-M06 — hồ sơ nghiên cứu đã hoãn sau 1.0 (Q2–Q4, DEC-064, BLK-012). Các ứng viên giữ dev_only=true, ship=false. Không hợp nhất hồ sơ này vào models/models.lock.json. Các trường sha256 và size là placeholder không hợp lệ.",
   "models": [
     {
       "id": "lama-big-places2",

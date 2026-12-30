@@ -1,46 +1,30 @@
 ---
 id: TASKS-M06
 spec: SPEC-M06
-status: Draft
+status: Active
 ---
 # Tasks — SPEC-M06 (Heal / Clone / Xóa vật thể)
 
-Routing SDD §7.2: thuật toán số (Poisson, PatchMatch, tất định) = Sonnet high, riêng remove cổ điển = Opus high (khó, nhiều bất biến); node/cache/IPC/UI = Sonnet medium; fixture/i18n = Haiku; Legal, chấm người, quyết định phát hành = human. **DoD chung:** test trước (TC-ID trong comment); fmt/clippy `-D warnings`; không `unwrap()`; CPU tham chiếu + golden; clean-room (chỉ bài báo, không đọc mã GPL); không log toạ độ/đường dẫn; không ảnh người thật chưa release trong repo; cập nhật tasks/RTM/verification; không sửa spec Approved (đổi P02/P13 → CHG). **Phụ thuộc chặn:** CHG P02/P13 (N04R + section `heal`) trước T-M06-07; Legal (Q2) trước khi bất kỳ model inpaint nào `ship=true`.
+Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy hoặc lint/check UI, clean-room, log không chứa tọa độ/đường dẫn, cập nhật tasks/RTM/verification. Gate bật mặc định cần xác nhận FTO và số đo thực tế. **Hoãn sau 1.0:** T-M06-09/10 giữ ID và status Todo; không nằm trên đường phụ thuộc 1.0. Visualize Spots và phím Y hoãn cùng FR-076.
 
-```mermaid
-flowchart LR
-  01-->02
-  01-->03-->04
-  03-->05-->06
-  05-->07
-  02-->08
-  09-->10
-  06-->10
-  07-->11
-  08-->11-->12-->13
-  05-->14
-  10-->15
-  14-->15
-```
-
-## T-M06-01 — Hợp đồng: kiểu `HealOp`/schema section `heal`, validator REQ-M06-16, CHG-006 (P02/P13) đã soạn
-- **Refs:** REQ-M06-01, REQ-M06-16, AC-M06-01, contracts/heal.schema.json, contracts/heal_types.rs, Q1
-- **Depends:** T-P13-10, T-F04-04
-- **Files (phạm vi được sửa):** `crates/literaw-retouch/src/heal/types.rs`, `crates/literaw-retouch/tests/heal_types.rs`, `specs/changes/CHG-*-heal-node-n04r/**`
-- **Mô tả:** Kiểu serde+schemars; validator nguyên tử (bán kính, 1 000 ops, 25 % diện tích, mode/engine); CHG-006 (P02 N04R + P13 section `heal`) đã soạn; chờ duyệt.
+## T-M06-01 — Kiểu HealOp, schema op và validator nguyên tử
+- **Refs:** REQ-M06-01, REQ-M06-16, AC-M06-01, Q1, Q9
+- **Depends:** T-P02-23, T-P13-CHG6-01, T-M01-02
+- **Files:** `crates/literaw-retouch/src/heal/types.rs`, `crates/literaw-retouch/tests/heal_types.rs`, `crates/literaw-core/src/params/heal.rs`, `crates/literaw-core/tests/heal_params.rs`
+- **Mô tả:** Serde/schemars cho op, tái sử dụng phong bì P02 và migration P13. Kiểm tra số op, source/engine, bán kính, bbox 25 % và ngân sách lrs1 chung M01. Giữ nguyên kiểu đọc/lưu phong bì P02.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust; human: Tech Lead duyệt CHG
-- **Test trước:** TC-UNIT-HEAL-001 (round-trip, từ chối giới hạn)
+- **Test trước:** TC-UNIT-HEAL-001 (round-trip, đúng biên 1 000 và 25 %, từ chối trên biên, shape/mode/source/engine sai và nét vượt ngân sách).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
 
 ## T-M06-02 — Chọn nguồn tự động tất định
 - **Refs:** REQ-M06-03, AC-M06-04
-- **Depends:** T-M06-01
+- **Depends:** T-M06-01, T-M01-05
 - **Files (phạm vi được sửa):** `crates/literaw-retouch/src/heal/source_pick.rs`, `crates/literaw-retouch/tests/heal_source.rs`
 - **Mô tả:** 120 ứng viên lưới + 32 ChaCha8 seed blake3(op.id); chi phí vành 0,25r bằng integral image Oklab; loại ngoài ảnh/vùng cấm; tie-break chỉ số; `pick_again` loại offset hiện tại.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-HEAL-003 (trong [2r,6r], tránh protect, so brute-force ≤ 1,2×, tất định)
+- **Test trước:** TC-UNIT-HEAL-003 (vành [2r, 6r], tránh protect và đích khác, SSD ≤ 1,2× brute-force, tie-break khi cùng chi phí và hết nguồn).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
@@ -49,31 +33,31 @@ flowchart LR
 - **Refs:** REQ-M06-04, REQ-M06-05, AC-M06-05
 - **Depends:** T-M06-01
 - **Files (phạm vi được sửa):** `crates/literaw-retouch/src/heal/{clone,poisson}.rs`, `crates/literaw-retouch/tests/heal_poisson.rs`, `crates/literaw-retouch/benches/poisson.rs`
-- **Mô tả:** Clone theo công thức; Poisson Dirichlet trên ∂Ω, V-cycle GS đỏ-đen, tol 1e-4 ≤ 20 V-cycle; kết quả theo spike S-M06-2 (tuyến tính vs log).
+- **Mô tả:** Clone theo công thức alpha. Poisson tuyến tính Dirichlet, CPU f64, tol 1e-4 trong tối đa 20 V-cycle (Q6).
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
-- **Test trước:** TC-UNIT-HEAL-004 (clone ≤ 1e-6), TC-UNIT-HEAL-005 (khôi phục độ sáng ≤ 1e-3, hội tụ)
+- **Test trước:** TC-UNIT-HEAL-004 (clone ≤ 1e-6), TC-UNIT-HEAL-005 (nguồn tối đi một hằng số, hồi phục ≤ 1e-3, gồm vùng tối và hội tụ).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
 
 ## T-M06-04 — WGSL clone + smoother Poisson đỏ-đen, parity GPU/CPU
 - **Refs:** REQ-M06-05, REQ-M06-14, REQ-M06-15, AC-M06-05, AC-M06-11
-- **Depends:** T-M06-03, T-P05-16
-- **Files (phạm vi được sửa):** `crates/literaw-gpu/src/shaders/heal/{clone,poisson_rb}.wgsl`, `crates/literaw-gpu/src/heal.rs`, `crates/literaw-gpu/tests/heal_parity.rs`
-- **Mô tả:** Shader f32; dùng cho preview và L0 khi parity đạt; fallback CPU.
+- **Depends:** T-M06-03, T-P11-21
+- **Files:** `crates/literaw-gpu/src/shaders/heal/{clone,poisson_rb}.wgsl`, `crates/literaw-gpu/src/{heal,develop}.rs`, `crates/literaw-gpu/tests/heal_parity.rs`
+- **Mô tả:** Shader f32, tích hợp vào chuỗi P11. Chọn CPU khi GPU thiếu khả năng hoặc không đạt parity.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-INT-HEAL-005 (GPU vs CPU ≤ 1e-3 tương đối; ΔE00 max ≤ 0,5)
+- **Test trước:** TC-INT-HEAL-005 (GPU vs CPU ≤ 1e-3 tương đối, ΔE00 max ≤ 0,5, fallback giữ kết quả đúng).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
 
 ## T-M06-05 — Remove cổ điển: pyramid + NNF ngẫu nhiên + EM bỏ phiếu, tất định theo khối
 - **Refs:** REQ-M06-06, REQ-M06-14, AC-M06-06
-- **Depends:** T-M06-03
+- **Depends:** T-M06-01
 - **Files (phạm vi được sửa):** `crates/literaw-retouch/src/heal/inpaint_classic/{pyramid,nnf,vote,mod}.rs`, `crates/literaw-retouch/tests/inpaint_classic.rs`, `crates/literaw-retouch/benches/inpaint_classic.rs`
-- **Mô tả:** Clean-room từ Wexler 2007/Barnes 2009; khối 64×64 lịch Jacobi; RNG ChaCha8 seed blake3(op.id‖level‖iter); trait `PatchMatchInpainter` thay được (FTO Q5); báo cáo spike S-M06-3.
+- **Mô tả:** Clean-room từ Wexler/Barnes, khối 64×64 lịch Jacobi, ChaCha8 seed từ id/level/iter, tích lũy phiếu theo thứ tự cố định. Giữ sau cờ đang chờ rà soát FTO (Q5).
 - **Routing:** model=opus · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-HEAL-006 (1 vs 8 luồng bit-identical), TC-GOLD-HEAL-001 (PSNR ≥ 24 dB, tái dùng patch ≤ 5 %)
+- **Test trước:** TC-UNIT-HEAL-006 (1 vs 8 luồng bit-identical), TC-GOLD-HEAL-001 (PSNR ≥ 24 dB, tỷ lệ patch dùng hơn 20 lần ≤ 5 %).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
@@ -84,18 +68,18 @@ flowchart LR
 - **Files (phạm vi được sửa):** `crates/literaw-retouch/src/heal/noise_match.rs`, `crates/literaw-retouch/tests/noise_match.rs`
 - **Mô tả:** σ MAD Laplacian trên vành 8 px vs vùng lấp; nhiễu Gauss phụ thuộc tín hiệu seed blake3(op.id).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** TC-INT-INPT-001 (σ trong ±20 %)
+- **Test trước:** TC-GOLD-HEAL-003 (σ vùng lấp trong ±20 % σ vành trên nền nhiễu tổng hợp và seed tất định).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
 
 ## T-M06-07 — Node N04R + HealPatchCache + chuỗi khóa ROI + ghép tile
 - **Refs:** REQ-M06-02, REQ-M06-12, REQ-M06-13, AC-M06-02, AC-M06-03, AC-M06-10
-- **Depends:** T-M06-01, T-M06-03, T-M06-05, T-P02-05, T-P10-08, T-P11-11
-- **Files (phạm vi được sửa):** `crates/literaw-pipeline/src/nodes/n04r_heal.rs`, `crates/literaw-retouch/src/heal/cache.rs`, `crates/literaw-pipeline/tests/n04r_heal.rs`
-- **Mô tả:** Chỉ sau khi CHG-006 được duyệt (liên kết T-P02-CHG6-01, T-P13-CHG6-01). R-tree ROI, khóa chuỗi, LRU 256 MB, ghép vá L0 theo tile (không theo halo), preview = thu nhỏ vá L0.
+- **Depends:** T-M06-01, T-M06-03, T-M06-06, T-M06-08, T-P02-23, T-P10-08, T-P11-11, T-P11-19
+- **Files:** `crates/literaw-core/src/{nodes/n04r_heal.rs,graph/develop.rs,tiles/inverse_map.rs}`, `crates/literaw-core/tests/n04r_render.rs`
+- **Mô tả:** Dùng registry N04R và helper khóa/dirty P02 đã merge, gắn engine vào executor dùng chung P11. Giữ LRU 256 MB/phiên, lấy ROI đủ kể cả nguồn xa, resize vá L0 cho settled. Neo O theo EXIF để chỉnh hình học N17 vẫn trúng cache.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-INT-HEAL-002 (đếm span cache), TC-UNIT-HEAL-002 (orientation/méo ≤ 0,5 px), TC-INT-HEAL-004 (tile parity ≤ 0,1)
+- **Test trước:** TC-INT-HEAL-002 (span tính vá, overlap bắc cầu, ROI cũ/mới), TC-UNIT-HEAL-002 (đặt chấm với EXIF/méo ≤ 0,5 px), TC-INT-HEAL-004 (tile parity ≤ 0,1).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
@@ -104,86 +88,86 @@ flowchart LR
 - **Refs:** REQ-M06-18, AC-M06-13
 - **Depends:** T-M06-02, T-M06-03, T-M06-05
 - **Files (phạm vi được sửa):** `crates/literaw-retouch/src/heal/mod.rs`, `crates/literaw-retouch/tests/heal_engine_api.rs`
-- **Mô tả:** API thuần, không IPC; bảo đảm cùng kết quả với đường node.
+- **Mô tả:** Xuất `HealEngine` thuần (chọn nguồn, clone, Poisson, Remove cổ điển). R02 dùng lại thuật toán chọn nguồn/Poisson trên đầu vào N15 của R02.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** TC-UNIT-HEAL-007 (bit-identical với đường IPC)
+- **Test trước:** TC-UNIT-HEAL-007 (cùng ảnh ROI, alpha và nguồn cho ra byte giống đường M06).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
 
-## T-M06-09 — Lock inpaint `dev_only` + gate + spike S-M06-1 (ONNX/DirectML)
-- **Refs:** REQ-M06-09, AC-M06-07, contracts/models.lock.m06.json, Q2, Q4
+## T-M06-09 — Hoãn sau 1.0 — Hồ sơ license inpaint và spike ONNX/DirectML
+- **Refs:** REQ-M06-07, Q2, Q4, BLK-012
 - **Depends:** T-M02-01, T-M02-09
-- **Files (phạm vi được sửa):** `models/models.lock.json`, `models/LICENSES/{lama-big-places2,migan-places2,literaw-inpaint}/**`, `tools/model-convert/inpaint/**`
-- **Mô tả:** Entry YELLOW ship=false; script convert ONNX fp32 (opset 17); đo op hỗ trợ DirectML; không entry YELLOW ship thiếu approval.
-- **Routing:** model=sonnet · effort=medium · agent=implementer-rust; human: Legal (dataset Places2/FFHQ)
-- **Test trước:** TC-INT-INPT-002 (release profile không thấy dev_only)
+- **Files:** `contracts/models.lock.m06.json` và hồ sơ `models/LICENSES/` tương ứng, nếu có CHG mở lại
+- **Mô tả:** Hồ sơ YELLOW giữ ship=false và dev_only=true. Nếu có CHG mở lại, xác minh chuỗi license và đo op DirectML trước khi quyết định tích hợp.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust; human: Legal
+- **Test trước:** Khi mở lại: TC-INT-INPT-002 (model gate, release loại hồ sơ dev-only).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
 
-## T-M06-10 — Remove AI: ROI, NeutralTransform, suy luận, tinh chi tiết, ghép Poisson, cache AiResultCache
-- **Refs:** REQ-M06-07, REQ-M06-09, REQ-M06-10, REQ-M06-12, REQ-M06-14, AC-M06-07, AC-M06-08, AC-M06-11
-- **Depends:** T-M06-03, T-M06-05, T-M06-06, T-M06-09, T-M02-10
+## T-M06-10 — Hoãn sau 1.0 — Remove AI
+- **Refs:** REQ-M06-07, AC-M06-17, Q2, Q3, Q4, BLK-012
+- **Depends:** T-M06-06, T-M06-09, T-M02-10
 - **Files (phạm vi được sửa):** `crates/literaw-retouch/src/heal/inpaint_ai.rs`, `crates/literaw-retouch/tests/inpaint_ai.rs`
-- **Mô tả:** T_n khả nghịch f32; S ≤ 1024 gốc/đệm, >1024 thu + tinh chi tiết cổ điển; hạ cấp `auto`→classic; khóa đĩa không chứa provider.
+- **Mô tả:** Nếu có CHG mở lại, đặc tả ROI, transform trung tính, cache, provider và parity theo DEC-033/DEC-066. Track B cần hồ sơ dữ liệu được Legal duyệt.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-INT-INPT-001 (khả nghịch ≤ 1e-5, đường nối ≤ 1,5), TC-INT-INPT-002 (E_MODEL_REQUIRED, hạ cấp, render từ cache khi thu hồi), TC-INT-AI-004
+- **Test trước:** Khi mở lại: TC-INT-INPT-001 (khả nghịch, đường nối và parity), TC-INT-INPT-002 (license, hạ cấp và cache).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
 
-## T-M06-11 — IPC `heal_*`, job nền, History, kết quả tạm, hủy
-- **Refs:** REQ-M06-11, REQ-M06-15, REQ-M06-19, REQ-M06-20, AC-M06-01, AC-M06-09, AC-M06-14
-- **Depends:** T-M06-07, T-M06-08, T-F04-06
-- **Files (phạm vi được sửa):** `src-tauri/src/commands/heal.rs`, `src-tauri/tests/heal_ipc.rs`
-- **Mô tả:** Command theo contracts/ipc-heal.md; coalesce `heal:<id>`; job://progress; log không toạ độ.
+## T-M06-11 — IPC heal_*, History, preview tạm và hủy tác vụ theo phiên
+- **Refs:** REQ-M06-09, REQ-M06-10, REQ-M06-11, REQ-M06-15, REQ-M06-19, REQ-M06-20, AC-M06-01, AC-M06-08, AC-M06-09, AC-M06-14
+- **Depends:** T-M06-07, T-M06-08, T-P13-11, T-M01-10, T-P11-20, T-F04-04
+- **Files:** `crates/literaw-app/src/ipc/{heal,events,mod}.rs`, `crates/literaw-app/src/session/` (giao dịch và tác vụ Heal), `crates/literaw-app/{src/main.rs,build.rs,capabilities/**}`, `crates/literaw-app/tests/heal_ipc.rs`, `crates/literaw-app/src/ipc/version.rs`, `ui/src/lib/ipc/{client.ts,bootstrap.test.ts,bindings.ts}`, snapshot IPC của `tools/gen-contracts`
+- **Mô tả:** Dùng EditSession, IPC F04, `dev://heal-state`, `heal_cancel`, History và cùng luồng autosave P13. Kiểm tra ACL và version contract, loại kết quả hết hiệu lực và log không tọa độ.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** TC-INT-HEAL-001, TC-INT-HEAL-003 (hủy ≤ 200 ms), TC-INT-HEAL-007 (mạng = 0, log)
+- **Test trước:** TC-INT-HEAL-001 (History, auto→classic, từ chối ai), TC-INT-HEAL-003 (kết quả tạm, hủy ≤ 200 ms, bỏ kết quả cũ), TC-INT-HEAL-007 (mạng và log).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
 
-## T-M06-12 — UI công cụ H/C/R, handle nguồn/đích, Visualize Spots, a11y
-- **Refs:** REQ-M06-17, REQ-M06-21, AC-M06-12, AC-M06-15
-- **Depends:** T-M06-11
-- **Files (phạm vi được sửa):** `ui/src/lib/retouch/heal/**`, `ui/src/lib/retouch/heal/*.test.ts`
-- **Mô tả:** Svelte 5 runes; handle bàn phím + aria; nhãn Xóa AI theo `heal_engine_status`; Visualize Spots preview-only.
+## T-M06-12 — UI Heal/Clone/Remove, handle, a11y và trước/sau
+- **Refs:** REQ-M06-11, REQ-M06-19, REQ-M06-21, AC-M06-15, Q8
+- **Depends:** T-M06-11, T-M06-13, T-U04-13
+- **Files:** `ui/src/lib/panels/retouch/heal/`, `ui/src/lib/canvas/`, `ui/src/lib/shell/registry/shortcuts.default.json`, `ui/e2e/retouch/heal.spec.ts`
+- **Mô tả:** H/C/R trong Retouch, handle dùng được bằng bàn phím và có nhãn; dùng `view.before_after` với `pre_retouch`, hiển thị trạng thái tác vụ/hủy. Giữ giao diện Remove cổ điển.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
-- **Test trước:** TC-E2E-HEAL-001, TC-INT-HEAL-006
+- **Test trước:** TC-E2E-HEAL-001 (vi/en, bàn phím, nguồn/đích, trước/sau, undo, tooltip).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
 
 ## T-M06-13 — i18n + tooltip + Sổ hướng dẫn
 - **Refs:** REQ-M06-21, §6
-- **Depends:** T-M06-12
-- **Files (phạm vi được sửa):** `locales/vi.json`, `locales/en.json`, `docs/guide/06-retouch-da.md`, `docs/guide/12-cau-hoi-thuong-gap.md`, `docs/guide/11-phim-tat.md`
-- **Mô tả:** Key mới §6 đủ 4 trường, tooltip ≤ 80 ký tự; mục `#visualize-spots`, `#xoa-ai-chua-co`.
+- **Depends:** T-M06-01
+- **Files:** `locales/{vi,en}.json`, `docs/05-ux/user-guide/{vi,en}/{06-retouch-da,11-phim-tat}.md`, `ui/src/lib/i18n/keys.gen.ts` và catalog help sinh từ guide
+- **Mô tả:** Thêm ToolKey v1 và History theo §6, tooltip ngắn ≤ 80 ký tự, anchor mục tương ứng trong hai ngôn ngữ.
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
-- **Test trước:** pnpm i18n:check (TC-E2E-HEAL-001 dùng key)
+- **Test trước:** i18n-check và kiểm tra anchor guide cho các key dùng ở TC-E2E-HEAL-001.
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
 
 ## T-M06-14 — Bộ đánh giá: lỗ tổng hợp + golden + protocol người
-- **Refs:** REQ-M06-13, REQ-M06-22, AC-M06-10, AC-M06-16
-- **Depends:** T-M06-05
-- **Files (phạm vi được sửa):** `crates/literaw-golden/fixtures/heal/**`, `crates/literaw-golden/tests/heal_golden.rs`, `specs/features/SPEC-M06-heal-clone-remove/verification.md`
-- **Mô tả:** Ảnh sạch có license (BLK-002) + lỗ đục; 30 ảnh preview/export; protocol mù 3 retoucher × 60 ca; không ảnh người chưa release trong repo.
+- **Refs:** REQ-M06-03, REQ-M06-05, REQ-M06-06, REQ-M06-08, REQ-M06-13, REQ-M06-14, REQ-M06-22, AC-M06-06, AC-M06-07, AC-M06-10, AC-M06-16
+- **Depends:** T-M06-04, T-M06-06, T-M06-07, T-P12-11
+- **Files:** `crates/literaw-testkit/tests/{fixtures/heal/,heal_golden.rs}`, `specs/features/SPEC-M06-heal-clone-remove/verification.md`
+- **Mô tả:** Cảnh tổng hợp hoặc có license. Bộ 30 ảnh preview/export, tile 61 MP, Poisson vùng tối và Remove kết cấu/da/nhiễu. Ba retoucher chấm mù 60 ca theo AC-M06-16.
 - **Routing:** model=haiku · effort=medium · agent=test-writer; human: QA + retoucher chấm
-- **Test trước:** TC-GOLD-HEAL-001, TC-GOLD-HEAL-002, TC-GOLD-HEAL-003, TC-E2E-HEAL-002
+- **Test trước:** TC-GOLD-HEAL-001, TC-GOLD-HEAL-002, TC-GOLD-HEAL-003, TC-E2E-HEAL-002 (protocol người và biên bản chấm).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
 
-## T-M06-15 — Benchmark Tier A/B/C + quyết định bật mặc định engine
+## T-M06-15 — Benchmark Tier A/B/C và gate bật mặc định
 - **Refs:** REQ-M06-22, AC-M06-09, AC-M06-16, §5
-- **Depends:** T-M06-10, T-M06-11, T-M06-14
+- **Depends:** T-M06-11, T-M06-12, T-M06-14
 - **Files (phạm vi được sửa):** `crates/literaw-retouch/benches/**`, `specs/features/SPEC-M06-heal-clone-remove/verification.md`
-- **Mô tả:** Đo bảng §5 trên máy BLK-007; PO + Imaging Lead quyết định `auto` mặc định theo kết quả đánh giá người và Q2.
+- **Mô tả:** Đo §5 trên máy BLK-007. PO + Imaging Lead chỉ duyệt bật mặc định khi có FTO bằng văn bản, đạt golden, chấm mù và hiệu năng. Ghi số đo vào verification.md.
 - **Routing:** model=human · effort=medium · agent=human: PO + Imaging Lead; Sonnet chạy harness
-- **Test trước:** TC-PERF-HEAL-001, TC-PERF-HEAL-002, TC-PERF-HEAL-003, TC-PERF-HEAL-004, TC-PERF-HEAL-005, TC-PERF-INPT-001
+- **Test trước:** TC-PERF-HEAL-001, TC-PERF-HEAL-002, TC-PERF-HEAL-003, TC-PERF-HEAL-004, TC-PERF-HEAL-005.
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo

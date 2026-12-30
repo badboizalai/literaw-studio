@@ -6,38 +6,39 @@ date:
 ---
 # Báo cáo kiểm chứng — SPEC-M06 (Heal / Clone / Xóa vật thể)
 
-> Skeleton. Ô `…` = chưa đo. Không đưa ảnh người thật chưa release vào báo cáo.
+> Kế hoạch kiểm chứng sau S1/S2. Ô `…` = chưa chạy hoặc chưa đo. Không đưa ảnh người thật chưa release vào báo cáo.
 
-## 0. Cấu hình & quyết định
-| Mục | Giá trị |
+## 0. Mốc đã chốt
+
+| Mục | Quyết định hoặc bằng chứng còn thiếu |
 |---|---|
-| Vị trí node (Q1) | N04R (CHG-006) — DEC-063 · CHG-006 P02 … · CHG-006 P13 … |
-| Model inpaint (id@ver, sha256 rút gọn) | … (hoặc "không — engine cổ điển") |
-| Approval Legal dataset Places2/FFHQ (Q2) | có/không — link … |
-| FTO PatchMatch (Q5) | … |
-| Provider/precision | CPU fp32 … · DirectML fp32 … (ADR-013) · DFT trên DirectML (Q4) … |
-| Poisson miền (Q6) | tuyến tính / log — spike S-M06-2 … |
-| Quyết định mặc định `engine:auto` (T-M06-15) | … |
+| Node và lưu trữ | N04R (DEC-063, CHG-006), P02 `/heal/ops`, P13 sidecar v3 lưu gốc `heal` (DEC-160). Graph/cache key đã có trong `crates/literaw-core/tests/heal_n04r.rs`; kiểm chứng pixel và luồng thật thuộc các task M06. |
+| Engine 1.0 | Heal, Clone, Remove cổ điển; `auto` → `classic` (DEC-064). AI, Track B và ONNX/DirectML hoãn, BLK-012 còn mở. |
+| Poisson | RGB tuyến tính, CPU tham chiếu f64, GPU f32 cần parity. Golden vùng tối chưa chạy. |
+| Trước/sau | Hành động U04 `view.before_after`, `pre_retouch`. Visualize Spots và phím Y hoãn ở M06. |
+| FTO | Chờ văn bản Legal cho Poisson và PatchMatch/exemplar (RISK-018); review spec chưa thông qua phát hành. |
+| Bật mặc định | Chờ FTO, golden, đánh giá người và benchmark thật (T-M06-14/15). |
 
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
 | AC-M06-01 | 01, 16, 19 | TC-UNIT-HEAL-001, TC-INT-HEAL-001 | … | … |
-| AC-M06-02 | 02, 12 | TC-INT-HEAL-002 | … | … |
-| AC-M06-03 | 02 | TC-UNIT-HEAL-002 | … | … |
-| AC-M06-04 | 03 | TC-UNIT-HEAL-003 | … | … |
-| AC-M06-05 | 04, 05 | TC-UNIT-HEAL-004, TC-UNIT-HEAL-005 | … | … |
+| AC-M06-02 | 02, 12 | TC-INT-HEAL-002, TC-GOLD-HEAL-002 | … | … |
+| AC-M06-03 | 02 | TC-UNIT-HEAL-002, TC-GOLD-HEAL-002 | … | … |
+| AC-M06-04 | 03 | TC-UNIT-HEAL-003, TC-GOLD-HEAL-003 | … | … |
+| AC-M06-05 | 04, 05 | TC-UNIT-HEAL-004, TC-UNIT-HEAL-005, TC-GOLD-HEAL-003 | … | … |
 | AC-M06-06 | 06, 14 | TC-UNIT-HEAL-006, TC-GOLD-HEAL-001 | … | … |
-| AC-M06-07 | 07, 08, 09 | TC-INT-INPT-001, TC-INT-AI-004 | … | … |
-| AC-M06-08 | 10 | TC-INT-INPT-002 | … | … |
-| AC-M06-09 | 11, 15 | TC-PERF-HEAL-001, TC-INT-HEAL-003 | … | … |
+| AC-M06-07 | 08 | TC-GOLD-HEAL-003 | … | … |
+| AC-M06-08 | 09, 10 | TC-INT-HEAL-001, model gate release | … | … |
+| AC-M06-09 | 11, 15 | TC-PERF-HEAL-001, TC-PERF-HEAL-004, TC-INT-HEAL-003 | … | … |
 | AC-M06-10 | 13 | TC-GOLD-HEAL-002, TC-INT-HEAL-004 | … | … |
-| AC-M06-11 | 14 | TC-INT-HEAL-005 | … | … |
-| AC-M06-12 | 17 | TC-INT-HEAL-006 | … | … |
+| AC-M06-11 | 14 | TC-INT-HEAL-005, TC-GOLD-HEAL-003 | … | … |
+| AC-M06-12 | 17 | TC-INT-HEAL-006, golden preview/export | Hoãn sau 1.0 | FR-076 |
 | AC-M06-13 | 18 | TC-UNIT-HEAL-007 | … | … |
 | AC-M06-14 | 20 | TC-INT-HEAL-007 | … | … |
 | AC-M06-15 | 21 | TC-E2E-HEAL-001 | … | … |
 | AC-M06-16 | 22 | TC-E2E-HEAL-002, TC-GOLD-HEAL-003 | … | … |
+| AC-M06-17 | 07 | TC-INT-INPT-001, golden vùng lấp | Hoãn sau 1.0 | BLK-012 |
 
 ## 2. Ngân sách (p95, 24MP)
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
@@ -47,23 +48,21 @@ date:
 | Vá L0 heal r = 500 px | … / ≤50 | … / ≤150 | … / ≤400 | … / ≤1 000 | … |
 | Remove classic 200² | — | — | — | … / ≤1,5 s | … |
 | Remove classic 1 000² | — | — | — | … / ≤8 s | … |
-| Remove ai 200² end-to-end | … / ≤0,5 s | … / ≤1,0 | … / ≤2,0 | … / ≤4 | … |
-| Remove ai ROI 512² suy luận | … / ≤0,2 s | … / ≤0,6 | … / ≤1,5 | … / ≤3 | … |
+| Remove classic 200² end-to-end | — | … / <4 s | — | — | … |
 | Kết quả tạm | … / ≤60 ms | … / ≤150 | … / ≤300 | … / ≤400 | … |
 | Ghép 100 vá / tile | … / ≤2 ms | … / ≤5 | … / ≤10 | … / ≤40 | … |
-| VRAM đỉnh inpaint | … / ≤1,0 GB | … | … | — | … |
 
 ## 3. Chất lượng
-| Chỉ số | Ngưỡng | Classic | AI | Đạt |
-|---|---|---|---|---|
-| PSNR bộ kết cấu | ≥ 24 dB | … | … | … |
-| Patch dùng lại > 20 lần | ≤ 5 % | … | — | … |
-| PSNR lỗ 64 px da (TC-INT-AI-004) | ≥ 30 dB | … | … | … |
-| Đường nối ΔE00 p95 vành 4 px | ≤ 1,5 | … | … | … |
-| σ nhiễu vùng lấp / vành | ±20 % | … | … | … |
-| Preview vs export ROI SSIM / ΔE00 p95 | ≥ 0,98 / ≤ 1,0 | … | … | … |
-| Tile parity ΔE00 max | ≤ 0,1 | … | … | … |
-| Đánh giá người: trung vị / % ≤ 2 / % lặp | xem AC-M06-16 | … | … | … |
+| Chỉ số | Ngưỡng | Kết quả | Đạt |
+|---|---|---|---|
+| PSNR bộ kết cấu | ≥ 24 dB | … | … |
+| Patch dùng lại > 20 lần | ≤ 5 % | … | … |
+| PSNR lỗ 64 px da | ≥ 30 dB | … | … |
+| Đường nối ΔE00 p95 vành 4 px | ≤ 1,5 | … | … |
+| σ nhiễu vùng lấp / vành | ±20 % | … | … |
+| Preview vs export ROI SSIM / ΔE00 p95 | ≥ 0,98 / ≤ 1,0 | … | … |
+| Tile parity ΔE00 max | ≤ 0,1 | … | … |
+| Đánh giá người: trung vị / % ≤ 2 / % lặp | xem AC-M06-16 | … | … |
 
 ## 4. Tất định & parity
 | Kiểm tra | Kết quả |
@@ -71,7 +70,6 @@ date:
 | CPU 2 lần bit-identical (heal/clone/classic) | … |
 | Classic 1 vs 8 luồng bit-identical | … |
 | GPU vs CPU heal/clone ΔE00 max | … |
-| AI DirectML vs CPU SSIM vùng lấp | … |
 
 ## 5. Riêng tư & license
 | Kiểm tra | Kết quả |
@@ -80,5 +78,7 @@ date:
 | Log không toạ độ/đường dẫn | … |
 | `speclint models --profile release`: không entry inpaint YELLOW ship | … |
 
-## 6. Sai lệch & quyết định còn treo
-- …
+## 6. Kiểm chứng còn thiếu
+- Chạy các test M06 khi có triển khai, kiểm tra end-to-end trên Windows/GPU thật và ghi số đo Tier A/B/C.
+- Xác nhận FTO và phê duyệt golden/đánh giá người trước khi bật mặc định.
+- Đợt đồng bộ tài liệu cập nhật FR-075, API cũ và ghi nhận phạm vi hoãn. Xem CHG-0087.
