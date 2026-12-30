@@ -1,16 +1,17 @@
-//! IPC SPEC-P10 (kiểu, không chứa `u64`/`i64` — DEC-162). Command đăng ký ở `ipc::commands` ở task sau.
-
-use std::time::Instant;
+//! IPC SPEC-P10 (kiểu, không chứa `u64`/`i64` — DEC-162).
 
 use literaw_core::geom::crop::{fit_crop, rotate_crop};
 use literaw_core::geom::{CropRect, GeomMap, Orientation};
 use literaw_core::optics::LensMatchReason;
 use literaw_core::optics::db::LensDb;
-use literaw_core::params::Aspect;
-use literaw_io::sidecar::{ParamChangeLite, SidecarDoc};
+use literaw_core::params::{Aspect, ChangeSource, Geometry};
+use serde_json::json;
+use tauri::State;
 
 use super::error::{ErrorCode, IpcError};
-use super::events::{ParamsVersion, SessionVersions};
+use super::events::ParamsVersion;
+use super::guard::ipc_guard;
+use super::version::SessionRegistry;
 
 #[derive(
     Clone, Debug, serde::Serialize, serde::Deserialize, schemars::JsonSchema, specta::Type,
@@ -133,16 +134,14 @@ pub fn geom_map_source_to_view(map: &GeomMap, req: &GeomMapRequest) -> GeomMapRe
     }
 }
 
-/// REQ-P10-13 `geom_fit_crop`: khung lớn nhất không lấy mẫu ngoài ảnh nguồn; `aspect` thiếu ⇒ giữ
-/// tỉ lệ crop hiện tại. Không sửa params: UI gộp `geometry.crop` này với tham số nguồn vào một
+/// REQ-P10-13: khung lớn nhất không lấy mẫu ngoài ảnh nguồn; `aspect` thiếu ⇒ giữ tỉ lệ crop
+/// hiện tại. Không sửa params: UI gộp `geometry.crop` này với tham số nguồn vào một
 /// `dev_set_params` cùng `coalesce_key` (1 bước undo, Q-P10-07).
-///
-/// Chưa đăng ký thành `#[tauri::command]` (như `geom_map_view_to_source`).
 ///
 /// # Errors
 /// `E_INVALID_ARG` nếu `aspect` không hữu hạn hoặc ≤ 0.
-pub fn geom_fit_crop(map: &GeomMap, req: &GeomFitCropRequest) -> Result<CropRect, IpcError> {
-    let aspect = req.aspect.unwrap_or_else(|| {
+pub fn fitted_crop(map: &GeomMap, aspect: Option<f64>) -> Result<CropRect, IpcError> {
+    let aspect = aspect.unwrap_or_else(|| {
         let (w, h) = (f64::from(map.src_size.0), f64::from(map.src_size.1));
         let (wo, ho) = if map.orient.swaps_axes() {
             (h, w)
@@ -157,27 +156,22 @@ pub fn geom_fit_crop(map: &GeomMap, req: &GeomFitCropRequest) -> Result<CropRect
     Ok(fit_crop(map, aspect))
 }
 
-/// REQ-P10-09: quay (`delta`,theo chiều kim đồng hồ) rồi lật ảnh đang hiển thị; `rotate`,
-/// `flip_h`, crop, θ, tỉ lệ và phối cảnh đổi trong đúng một entry History.
-///
-/// Chưa đăng ký thành `#[tauri::command]`: core chưa có kho phiên giữ `SidecarDoc`.
+/// REQ-P10-09: `geometry` sau khi quay (`delta`, theo chiều kim đồng hồ) rồi lật ảnh đang hiển
+/// thị; crop, θ, tỉ lệ và phối cảnh đi cùng. `None` nếu không có gì đổi.
 ///
 /// # Errors
 /// `E_INVALID_ARG` nếu `delta` ∉ {0, 90, 180, 270}.
-pub fn geom_rotate(
-    doc: &mut SidecarDoc,
-    versions: &SessionVersions,
-    req: &GeomRotateRequest,
-    now: Instant,
-) -> Result<ParamsVersion, IpcError> {
-    if !matches!(req.delta, 0 | 90 | 180 | 270) {
-        return Err(IpcError::new(ErrorCode::InvalidArg));
+pub fn rotated_geometry(
+    geometry: &Geometry,
+    delta: u16,
+    flip_h: bool,
+    flip_v: bool,
+) -> Result<Option<Geometry>, IpcError> {
+    if !matches!(delta, 0 | 90 | 180 | 270) {
+        return Err(IpcError::new(ErrorCode::InvalidArg).with_param("path", "delta"));
     }
-    let quarters = u8::try_from(req.delta / 90).unwrap_or(0);
-    let current = versions.current(&req.session_id);
-    let before = doc.params.to_sparse_json(doc.source.kind);
-    let mut target = doc.params.clone();
-    let geo = &mut target.geometry;
+    let quarters = u8::try_from(delta / 90).unwrap_or(0);
+    let mut geo = geometry.clone();
 
     let omega = |quarters: u8, flip: bool| {
         let r = Orientation::rotate_cw(quarters);
@@ -188,25 +182,23 @@ pub fn geom_rotate(
         }
     };
     let from = omega(u8::try_from(geo.rotate / 90).unwrap_or(0), geo.flip_h);
-    let flip_v = Orientation::rotate_cw(2).compose(Orientation::flip_h());
+    let mirror_v = Orientation::rotate_cw(2).compose(Orientation::flip_h());
     let mut to = Orientation::rotate_cw(quarters).compose(from);
     // Phối cảnh sống trên khung O nên đi theo cùng phép biến đổi.
     let p = &mut geo.perspective;
     for _ in 0..quarters {
         (p.v, p.h) = (-p.h, p.v);
     }
-    if req.flip_h {
+    if flip_h {
         to = Orientation::flip_h().compose(to);
         (p.h, p.rotate) = (-p.h, -p.rotate);
     }
-    if req.flip_v {
-        to = flip_v.compose(to);
+    if flip_v {
+        to = mirror_v.compose(to);
         (p.v, p.rotate) = (-p.v, -p.rotate);
     }
     if to == from {
-        return Ok(ParamsVersion {
-            params_version: current,
-        });
+        return Ok(None);
     }
     // Ω người dùng luôn viết được dạng F^f·R^r (8 phần tử D4).
     for (r, f) in (0..4u8).flat_map(|r| [(r, false), (r, true)]) {
@@ -238,19 +230,80 @@ pub fn geom_rotate(
     if to.compose(from.inverse()).swaps_axes() {
         geo.crop.aspect = transposed(geo.crop.aspect);
     }
+    Ok(Some(geo))
+}
 
-    let change = ParamChangeLite {
-        changed_paths: vec!["/geometry".to_owned()],
-        before,
-        after: target.to_sparse_json(doc.source.kind),
-        label: Some("edit.crop.rotate_flip".to_owned()),
-        // Khóa riêng từng lần gọi: không để History gộp hai lần quay thành một bước undo.
-        coalesce_key: Some(format!("geom_rotate:{current}")),
-        source: "ui",
-    };
-    doc.history.record(&change, now);
-    doc.params = target;
-    Ok(versions.next(&req.session_id))
+/// Xoay 90°/lật ảnh của phiên: một patch, một entry History (REQ-P10-09).
+///
+/// # Errors
+/// `E_NOT_FOUND` nếu phiên không mở; `E_INVALID_ARG` nếu `delta` sai; mã chỉ-đọc của phiên.
+#[tauri::command]
+pub async fn geom_rotate(
+    sessions: State<'_, SessionRegistry>,
+    session_id: String,
+    delta: u16,
+    flip_h: bool,
+    flip_v: bool,
+) -> Result<ParamsVersion, IpcError> {
+    ipc_guard("geom_rotate", || async {
+        sessions.get(&session_id)?.change(|store| {
+            let Some(geometry) = rotated_geometry(&store.get().geometry, delta, flip_h, flip_v)?
+            else {
+                return Ok(None);
+            };
+            // Khóa riêng từng lần gọi: không để History gộp hai lần quay thành một bước undo.
+            let key = format!("geom_rotate:{}", store.rev());
+            store
+                .apply_merge_patch(
+                    &json!({ "geometry": geometry }),
+                    Some("edit.crop.rotate_flip".to_owned()),
+                    Some(key),
+                    ChangeSource::Ui,
+                )
+                .map_err(IpcError::from)
+        })
+    })
+    .await
+}
+
+/// [`fitted_crop`] trên ảnh của phiên.
+///
+/// # Errors
+/// `E_NOT_FOUND` nếu phiên không mở; `E_INVALID_STATE` trước khi giải mã xong; `E_INVALID_ARG`
+/// nếu `aspect` sai.
+#[tauri::command]
+pub async fn geom_fit_crop(
+    sessions: State<'_, SessionRegistry>,
+    session_id: String,
+    aspect: Option<f64>,
+) -> Result<CropRect, IpcError> {
+    ipc_guard("geom_fit_crop", || async {
+        let session = sessions.get(&session_id)?;
+        let params = session.store().get().clone();
+        let map = session
+            .preset_map(&params)
+            .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?;
+        fitted_crop(&map, aspect)
+    })
+    .await
+}
+
+/// REQ-U04-19: khi công cụ Crop mở, khung preview là toàn khung P (chưa crop, chưa xoay θ);
+/// params và History không đổi.
+///
+/// # Errors
+/// `E_NOT_FOUND` nếu phiên không mở.
+#[tauri::command]
+pub async fn geom_set_uncropped(
+    sessions: State<'_, SessionRegistry>,
+    session_id: String,
+    uncropped: bool,
+) -> Result<(), IpcError> {
+    ipc_guard("geom_set_uncropped", || async {
+        sessions.get(&session_id)?.set_uncropped(uncropped);
+        Ok::<_, IpcError>(())
+    })
+    .await
 }
 
 /// Tỉ lệ a:b → b:a khi khung quay 90°, nếu không `output_size` sẽ cắt lại nội dung.
@@ -268,100 +321,60 @@ fn transposed(a: Aspect) -> Aspect {
     }
 }
 
-// TC-UNIT-GEO-001: `geom_rotate` — một patch, undo một bước, crop/tỉ lệ/phối cảnh đi cùng.
+// TC-UNIT-GEO-001: quay/lật kéo theo crop, tỉ lệ, phối cảnh; History ở `tests/geom_ipc.rs`.
 #[cfg(test)]
 mod rotate_tests {
     use super::*;
-    use literaw_core::params::{DevelopParams, SourceKind};
-    use literaw_io::sidecar::{History, Meta, SIDECAR_SCHEMA_VERSION, SourceInfo};
 
-    fn doc() -> SidecarDoc {
-        let mut params = DevelopParams::defaults_for(SourceKind::Raw);
-        let g = &mut params.geometry;
+    fn geometry() -> Geometry {
+        let mut g = Geometry::default();
         (g.crop.x, g.crop.y, g.crop.w, g.crop.h) = (0.1, 0.25, 0.4, 0.3);
         g.crop.angle = 7.0;
         g.crop.aspect = Aspect::R3x2;
         (g.perspective.v, g.perspective.h, g.perspective.rotate) = (10, 20, 3.0);
-        SidecarDoc {
-            raw: serde_json::Value::Object(serde_json::Map::new()),
-            schema_version_on_disk: SIDECAR_SCHEMA_VERSION,
-            process_version: 1,
-            source: SourceInfo {
-                filename: "IMG_0001.CR3".to_owned(),
-                size: 1,
-                fast_hash: "0123456789abcdef".to_owned(),
-                kind: SourceKind::Raw,
-                camera: None,
-                orientation: None,
-                extra: serde_json::Map::new(),
-            },
-            meta: Meta::default(),
-            params,
-            history: History::default(),
-            snapshots: Vec::new(),
-        }
+        g
     }
 
-    fn req(delta: u16, flip_h: bool, flip_v: bool) -> GeomRotateRequest {
-        GeomRotateRequest {
-            session_id: "s".into(),
-            delta,
-            flip_h,
-            flip_v,
-        }
+    fn turn(g: &Geometry, delta: u16, flip_h: bool, flip_v: bool) -> Geometry {
+        rotated_geometry(g, delta, flip_h, flip_v)
+            .expect("valid")
+            .expect("changed")
     }
 
     #[test]
-    fn rotate_then_flip_is_one_undo_step_each() {
-        let (mut d, versions, now) = (doc(), SessionVersions::new(), Instant::now());
-        let start = d.params.clone();
-
-        let v = geom_rotate(&mut d, &versions, &req(90, false, false), now).expect("rotate");
-        assert_eq!(v.params_version, 1);
-        let g = &d.params.geometry;
+    fn rotate_then_flip_moves_crop_and_perspective() {
+        let g = turn(&geometry(), 90, false, false);
         assert_eq!(
             (g.rotate, g.flip_h, g.crop.aspect),
             (90, false, Aspect::R2x3)
         );
         assert_eq!((g.crop.w, g.crop.h), (0.3, 0.4));
         assert_eq!((g.perspective.v, g.perspective.h), (-20, 10));
-        let rotated = d.params.clone();
 
-        geom_rotate(&mut d, &versions, &req(0, true, false), now).expect("flip");
-        let g = &d.params.geometry;
+        let g = turn(&g, 0, true, false);
         assert_eq!((g.rotate, g.flip_h, g.crop.angle), (90, true, -7.0));
         assert_eq!((g.perspective.h, g.perspective.rotate), (-10, -3.0));
-
-        assert_eq!(d.history.len(), 2);
-        assert!(d.undo().expect("undo"));
-        assert_eq!(d.params, rotated);
-        assert!(d.undo().expect("undo"));
-        assert_eq!(d.params, start);
     }
 
     #[test]
-    fn four_quarter_turns_restore_params() {
-        let (mut d, versions, now) = (doc(), SessionVersions::new(), Instant::now());
-        let start = d.params.geometry.clone();
+    fn four_quarter_turns_restore_geometry() {
+        let start = geometry();
+        let mut g = start.clone();
         for _ in 0..4 {
-            geom_rotate(&mut d, &versions, &req(90, false, false), now).expect("rotate");
+            g = turn(&g, 90, false, false);
         }
-        let g = &d.params.geometry;
-        assert_eq!(d.history.len(), 4);
         assert_eq!((g.rotate, g.flip_h, g.perspective.v), (0, false, 10));
         assert!((g.crop.x - start.crop.x).abs() < 1e-6 && (g.crop.y - start.crop.y).abs() < 1e-6);
         assert_eq!(g.crop.aspect, start.crop.aspect);
     }
 
     #[test]
-    fn invalid_delta_and_noop_leave_document_untouched() {
-        let (mut d, versions, now) = (doc(), SessionVersions::new(), Instant::now());
-        let start = d.params.clone();
-        assert!(geom_rotate(&mut d, &versions, &req(45, false, false), now).is_err());
-        let v = geom_rotate(&mut d, &versions, &req(180, true, true), now).expect("noop");
-        assert_eq!(v.params_version, 0);
-        assert_eq!(d.params, start);
-        assert!(d.history.is_empty());
+    fn invalid_delta_and_noop() {
+        assert!(rotated_geometry(&geometry(), 45, false, false).is_err());
+        assert_eq!(
+            rotated_geometry(&geometry(), 180, true, true).expect("valid"),
+            None
+        );
     }
 }
 
@@ -370,7 +383,8 @@ mod rotate_tests {
 mod tests {
     use super::*;
     use literaw_core::geom::frames::{Homography, perspective_homography};
-    use literaw_core::params::{ChangeSource, DevelopParams, ParamStore, SourceKind};
+    use literaw_core::params::{DevelopParams, ParamStore, SourceKind};
+    use std::time::Instant;
 
     #[test]
     fn lens_list_filters_by_mount_and_query() {
@@ -417,11 +431,7 @@ mod tests {
                 angle_deg: 0.0,
             },
         };
-        let mut req = GeomFitCropRequest {
-            session_id: "s".into(),
-            aspect: None,
-        };
-        let c = geom_fit_crop(&map, &req).expect("fit");
+        let c = fitted_crop(&map, None).expect("fit");
         assert!(c.w < 1.0 && (c.w - c.h).abs() < 1e-9, "{c:?}");
 
         let mut store = ParamStore::new(
@@ -446,8 +456,7 @@ mod tests {
         assert!(change.changed_paths.iter().any(|p| p.contains("crop")));
 
         for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] {
-            req.aspect = Some(bad);
-            assert!(geom_fit_crop(&map, &req).is_err(), "{bad}");
+            assert!(fitted_crop(&map, Some(bad)).is_err(), "{bad}");
         }
     }
 

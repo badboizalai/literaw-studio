@@ -25,10 +25,13 @@ thiserror = { workspace = true }
 
 [dev-dependencies]
 jsonschema = { version = "0.67", default-features = false }
+# T-R05-03: `GeomMap::oriented_to_source` in the face frame test.
+literaw-core = { workspace = true }
 literaw-io = { workspace = true }
 # Turns the gated code on for the tests and benches of this crate only.
 literaw-retouch = { path = ".", features = ["patent-review-filters"] }
 literaw-testkit = { path = "../literaw-testkit" }
+proptest = "1"
 
 [lints]
 workspace = true
