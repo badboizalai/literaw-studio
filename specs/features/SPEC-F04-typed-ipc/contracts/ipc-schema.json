@@ -404,7 +404,8 @@
       "args": [
         "imageIds",
         "sessionIds",
-        "settings"
+        "settings",
+        "paramsSnapshot"
       ],
       "name": "exp_start",
       "returns": true

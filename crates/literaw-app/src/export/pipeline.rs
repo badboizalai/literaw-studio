@@ -7,8 +7,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::mpsc::sync_channel;
-use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, ScopedJoinHandle};
 use std::time::{Instant, UNIX_EPOCH};
 
@@ -25,7 +25,9 @@ use literaw_io::export::{
 };
 use tokio_util::sync::CancellationToken;
 
-use super::job::{DecodedExport, ExportImage, ExportJobSummary, ExportRenderer, FailedItem};
+use super::job::{
+    DecodedExport, ExportImage, ExportJobSummary, ExportPause, ExportRenderer, FailedItem,
+};
 use super::pause::{ConflictChoice, Gate, pause_reason};
 use crate::ipc::{
     error::{ErrorCode, IpcError},
@@ -258,15 +260,15 @@ impl Targets {
         }
     }
 
-    /// `None` if the image is skipped. May pause the job to ask.
+    /// `None` if the image is skipped. Returns `RenderError::Conflict` when the caller must ask.
     fn pick(
         &mut self,
         image: &ExportImage,
         decoded: &DecodedExport,
         settings: &ExportSettings,
         dir: PathBuf,
-        gate: &mut Gate,
-    ) -> Result<Option<Target>, ErrorCode> {
+        answer: Option<&ConflictAnswer>,
+    ) -> Result<Option<Target>, RenderError> {
         let next_seq = u32::try_from(self.slots.len() + 1).unwrap_or(u32::MAX);
         let slot = self.slots.entry(image.position).or_insert(Slot {
             seq: next_seq,
@@ -290,9 +292,13 @@ impl Targets {
             let choice = if let Some(choice) = self.conflict_for_all {
                 choice
             } else {
-                let (choice, all) = gate.ask_conflict(image.image_id(), candidate.clone())?;
-                self.conflict_for_all = all.then_some(choice);
-                choice
+                let Some(answer) = answer.filter(|answer| {
+                    image.position == answer.position && candidate == answer.candidate
+                }) else {
+                    return Err(RenderError::Conflict(candidate));
+                };
+                self.conflict_for_all = answer.all.then_some(answer.choice);
+                answer.choice
             };
             resolved = match choice {
                 ConflictChoice::Skip => Ok(Resolution::Skip),
@@ -314,7 +320,7 @@ impl Targets {
                 name,
             },
             Resolution::Skip => return Ok(None),
-            Resolution::Ask { .. } => return Err(ErrorCode::InvalidState),
+            Resolution::Ask { .. } => return Err(ErrorCode::InvalidState.into()),
         };
         slot.target = Some(target.clone());
         Ok(Some(target))
@@ -328,6 +334,7 @@ pub(super) fn run_with_settings(
     settings: ExportSettings,
     ram_available: u64,
     renderer: Arc<dyn ExportRenderer>,
+    pause: &ExportPause,
 ) {
     let icc = if settings.embed_icc {
         let Ok(bytes) = icc_bytes_for(target_kind(settings.color_space)) else {
@@ -344,18 +351,19 @@ pub(super) fn run_with_settings(
 
     run(
         gate,
-        images,
+        &images,
         total,
         ram_available,
+        pause,
         move |image, cancel| {
             if let Some(code) = image.snapshot_error() {
                 return Err(code);
             }
             decode_renderer.decode(image, cancel)
         },
-        move |image, mut decoded, cancel, gate| {
-            let dest_dir = match &gate.folder {
-                Some(folder) => folder.clone(),
+        move |image, mut decoded, cancel, folder, answer| {
+            let dest_dir = match folder {
+                Some(folder) => folder.to_path_buf(),
                 None => destination_dir(&settings.destination, image.path())?,
             };
             fs::create_dir_all(&dest_dir).map_err(|err| map_io_err(&err))?;
@@ -363,7 +371,7 @@ pub(super) fn run_with_settings(
                 let _ = sweep_temp(&dest_dir);
             }
 
-            let Some(target) = targets.pick(image, &decoded, &settings, dest_dir, gate)? else {
+            let Some(target) = targets.pick(image, &decoded, &settings, dest_dir, answer)? else {
                 return Ok(None);
             };
 
@@ -393,69 +401,63 @@ pub(super) fn run_with_settings(
             {
                 let code = deferred.write_error().unwrap_or(code);
                 deferred.abort();
-                return Err(code);
+                return Err(code.into());
             }
             Ok(Some(deferred.pending()))
         },
     );
 }
 
-/// Exports `images` one after the other. A write error that would hit every image pauses the job;
-/// after the answer the images it stopped are decoded and exported again.
+pub(super) struct ConflictAnswer {
+    position: usize,
+    candidate: String,
+    choice: ConflictChoice,
+    all: bool,
+}
+
+pub(super) enum RenderError {
+    Code(ErrorCode),
+    Conflict(String),
+}
+
+impl From<ErrorCode> for RenderError {
+    fn from(code: ErrorCode) -> Self {
+        Self::Code(code)
+    }
+}
+
+enum Stop {
+    Write(usize, JobPauseReason),
+    Conflict(usize, String),
+}
+
+/// Runs a fresh decode/render/encode attempt after draining every paused attempt.
 pub(super) fn run<D: Send>(
     mut gate: Gate,
-    images: Vec<ExportImage>,
+    images: &[ExportImage],
     total: u32,
     ram_available: u64,
-    decode: impl FnMut(&ExportImage, &CancellationToken) -> Result<D, ErrorCode> + Send,
+    pause: &ExportPause,
+    mut decode: impl FnMut(&ExportImage, &CancellationToken) -> Result<D, ErrorCode> + Send,
     mut render: impl FnMut(
         &ExportImage,
         D,
         &CancellationToken,
-        &mut Gate,
-    ) -> Result<Option<PendingOutput>, ErrorCode>,
+        Option<&Path>,
+        Option<&ConflictAnswer>,
+    ) -> Result<Option<PendingOutput>, RenderError>,
 ) {
     let start = Instant::now();
     let cancel = gate.job.token().clone();
     let mut summary = ExportJobSummary::default();
     let overlap = ram_available >= MIN_RAM_FOR_TWO_ENCODERS;
-    let decode = Mutex::new(decode);
-    let decode_one = |image: &ExportImage| {
-        let mut decode = decode.lock().unwrap_or_else(PoisonError::into_inner);
-        (*decode)(image, &cancel)
-    };
+    let mut pending: VecDeque<_> = (0..images.len()).collect();
+    let mut answer = None;
 
-    thread::scope(|scope| {
-        // A rendezvous lets decode hold one image while render holds the previous one.
-        let (send, recv) = sync_channel(0);
-        let (decode_one, decode_cancel) = (&decode_one, cancel.clone());
-        scope.spawn(move || {
-            for image in images {
-                if decode_cancel.is_cancelled() {
-                    break;
-                }
-                let decoded = decode_one(&image);
-                if send.send((image, decoded)).is_err() {
-                    break;
-                }
-            }
-        });
-
-        let mut previous: Option<(ExportImage, ScopedJoinHandle<'_, _>)> = None;
-        // Images stopped by a write error, waiting for another try.
-        let mut redo: VecDeque<ExportImage> = VecDeque::new();
-        while !cancel.is_cancelled() {
-            let next = match redo.pop_front() {
-                Some(image) => {
-                    let decoded = decode_one(&image);
-                    Some((image, decoded))
-                }
-                None => recv.recv().ok(),
-            };
-            if next.is_none() && previous.is_none() {
-                break;
-            }
-            let current = next.map(|(image, decoded)| {
+    while !pending.is_empty() && !cancel.is_cancelled() {
+        let attempt = pause.attempt(&cancel);
+        let render_next =
+            |image: &ExportImage, decoded: Result<D, ErrorCode>, summary: &ExportJobSummary| {
                 let done = summary.completed();
                 let eta_s = start
                     .elapsed()
@@ -463,54 +465,67 @@ pub(super) fn run<D: Send>(
                     .checked_div(done)
                     .and_then(|per_image| per_image.checked_mul(total - done))
                     .map(|eta| eta.as_secs_f32());
-                let id = image.image_id().to_owned();
-                gate.job.progress_detail(done, total, eta_s, Some(id));
-                // A source that cannot be read fails alone; only writing stops the job.
-                let readable = decoded.is_ok();
-                let rendered = decoded.and_then(|data| render(&image, data, &cancel, &mut gate));
-                (image, readable, rendered)
-            });
-
-            // Render is sequential, with at most its own encoder and the previous finalizer.
-            let mut stopped = None;
-            if let Some((image, worker)) = previous.take() {
-                let result = worker.join().unwrap_or(Err(ErrorCode::Unknown));
-                stopped = summary.settle(image, true, result, &mut redo);
+                gate.job
+                    .progress_detail(done, total, eta_s, Some(image.image_id().to_owned()));
+                decoded.map_err(RenderError::from).and_then(|data| {
+                    render(
+                        image,
+                        data,
+                        &attempt,
+                        gate.folder.as_deref(),
+                        answer.as_ref(),
+                    )
+                })
+            };
+        let (received, retry, stop) = run_attempt(
+            images,
+            &pending,
+            &attempt,
+            overlap,
+            &mut decode,
+            render_next,
+            &mut summary,
+        );
+        pending.drain(..received);
+        for position in retry.into_iter().rev() {
+            pending.push_front(position);
+        }
+        if cancel.is_cancelled() {
+            break;
+        }
+        let result = match stop {
+            Some(Stop::Write(position, reason)) => {
+                answer = None;
+                gate.ask_error(images[position].image_id().to_owned(), reason)
             }
-            if cancel.is_cancelled() {
+            Some(Stop::Conflict(position, candidate)) => gate
+                .ask_conflict(images[position].image_id(), candidate.clone())
+                .map(|(choice, all)| {
+                    answer = Some(ConflictAnswer {
+                        position,
+                        candidate,
+                        choice,
+                        all,
+                    });
+                }),
+            None => Ok(()),
+        };
+        if result.is_err() {
+            cancel.cancel();
+        }
+        if pause.requested() && !pending.is_empty() && !cancel.is_cancelled() {
+            let paused_at = Instant::now();
+            if gate.job.pause(JobPauseReason::User).is_err() {
+                cancel.cancel();
                 break;
             }
-            if let Some((image, readable, rendered)) = current {
-                match rendered {
-                    // Its temporary file goes too: the same disk or folder is in trouble.
-                    Ok(Some(output)) if stopped.is_some() => {
-                        drop(output);
-                        redo.push_back(image);
-                    }
-                    Ok(Some(output)) if overlap => {
-                        previous = Some((image, scope.spawn(move || (output.0)())));
-                    }
-                    Ok(None) => summary.skipped.push(image.image_id().to_owned()),
-                    Ok(Some(output)) => {
-                        stopped = summary.settle(image, true, (output.0)(), &mut redo);
-                    }
-                    Err(code) => {
-                        let also = summary.settle(image, readable, Err(code), &mut redo);
-                        stopped = stopped.or(also);
-                    }
-                }
-            }
-            if let Some((image_id, reason)) = stopped
-                && gate.ask_error(image_id, reason).is_err()
-            {
+            pause.wait_for_resume(&cancel);
+            gate.waited += paused_at.elapsed();
+            if !cancel.is_cancelled() && gate.job.resume().is_err() {
                 cancel.cancel();
             }
         }
-        drop(recv);
-        if let Some((_, worker)) = previous {
-            let _ = worker.join();
-        }
-    });
+    }
 
     if cancel.is_cancelled() {
         gate.job.cancelled();
@@ -521,6 +536,124 @@ pub(super) fn run<D: Send>(
             Err(_) => gate.job.fail(IpcError::new(ErrorCode::Unknown)),
         }
     }
+}
+
+fn run_attempt<D: Send>(
+    images: &[ExportImage],
+    pending: &VecDeque<usize>,
+    cancel: &CancellationToken,
+    overlap: bool,
+    decode: &mut (impl FnMut(&ExportImage, &CancellationToken) -> Result<D, ErrorCode> + Send),
+    mut render: impl FnMut(
+        &ExportImage,
+        Result<D, ErrorCode>,
+        &ExportJobSummary,
+    ) -> Result<Option<PendingOutput>, RenderError>,
+    summary: &mut ExportJobSummary,
+) -> (usize, Vec<usize>, Option<Stop>) {
+    thread::scope(|scope| {
+        // A rendezvous lets decode hold one image while render holds the previous one.
+        let (send, recv) = sync_channel(0);
+        scope.spawn(move || {
+            for &position in pending {
+                if cancel.is_cancelled() {
+                    break;
+                }
+                let decoded = decode(&images[position], cancel);
+                if send.send((position, decoded)).is_err() {
+                    break;
+                }
+            }
+        });
+
+        let mut previous: Option<(usize, ScopedJoinHandle<'_, _>)> = None;
+        let mut received = 0;
+        let mut retry = Vec::new();
+        let mut stop = None;
+        loop {
+            let current = if cancel.is_cancelled() {
+                None
+            } else {
+                recv.recv().ok()
+            };
+            let current = current.map(|(position, decoded)| {
+                received += 1;
+                let readable = decoded.is_ok();
+                let rendered = if cancel.is_cancelled() {
+                    Err(ErrorCode::Cancelled.into())
+                } else {
+                    render(&images[position], decoded, summary)
+                };
+                (position, readable, rendered)
+            });
+
+            // A previous encoder may have committed while the current image was rendering.
+            if let Some((position, worker)) = previous.take() {
+                match worker.join().unwrap_or(Err(ErrorCode::Unknown)) {
+                    Err(ErrorCode::Cancelled) if cancel.is_cancelled() => retry.push(position),
+                    result => {
+                        stop = summary
+                            .settle(&images[position], true, result)
+                            .map(|reason| Stop::Write(position, reason));
+                    }
+                }
+                if stop.is_some() {
+                    retry.push(position);
+                }
+            }
+            let Some((position, readable, rendered)) = current else {
+                break;
+            };
+            if cancel.is_cancelled() || stop.is_some() {
+                retry.push(position);
+                break;
+            }
+
+            let image = &images[position];
+            stop = match rendered {
+                Ok(Some(output)) if overlap => {
+                    previous = Some((
+                        position,
+                        scope.spawn(move || {
+                            let result = (output.0)();
+                            if result
+                                .as_ref()
+                                .is_err_and(|&code| pause_reason(code).is_some())
+                            {
+                                cancel.cancel();
+                            }
+                            result
+                        }),
+                    ));
+                    None
+                }
+                Ok(None) => {
+                    summary.skipped.push(image.image_id().to_owned());
+                    None
+                }
+                Ok(Some(output)) => match (output.0)() {
+                    Err(ErrorCode::Cancelled) if cancel.is_cancelled() => {
+                        retry.push(position);
+                        break;
+                    }
+                    result => summary
+                        .settle(image, true, result)
+                        .map(|reason| Stop::Write(position, reason)),
+                },
+                Err(RenderError::Code(code)) => summary
+                    .settle(image, readable, Err(code))
+                    .map(|reason| Stop::Write(position, reason)),
+                Err(RenderError::Conflict(candidate)) => Some(Stop::Conflict(position, candidate)),
+            };
+            if stop.is_some() {
+                retry.push(position);
+                break;
+            }
+        }
+        cancel.cancel(); // Interrupt a decode that has not reached the channel yet.
+        drop(recv); // Release a decode that is waiting to hand off a prefetched image.
+        (received, retry, stop)
+    })
 }
 
 pub(crate) fn destination_dir(
@@ -665,22 +798,20 @@ impl ExportJobSummary {
         self.ok + u32::try_from(self.skipped.len() + self.failed.len()).unwrap_or_default()
     }
 
-    /// Counts the image, or queues it in `redo` and returns why the job has to stop.
+    /// Counts the image or returns why it must be retried.
     fn settle(
         &mut self,
-        image: ExportImage,
+        image: &ExportImage,
         writing: bool,
         result: Result<(), ErrorCode>,
-        redo: &mut VecDeque<ExportImage>,
-    ) -> Option<(String, JobPauseReason)> {
+    ) -> Option<JobPauseReason> {
         let image_id = image.image_id().to_owned();
         let Err(code) = result else {
             self.ok += 1;
             return None;
         };
         if let Some(reason) = pause_reason(code).filter(|_| writing) {
-            redo.push_back(image);
-            return Some((image_id, reason));
+            return Some(reason);
         }
         self.failed.push(FailedItem { image_id, code });
         None

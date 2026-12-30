@@ -3,16 +3,21 @@
 
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
-use literaw_app::export::job::{DecodedExport, ExportImage, ExportRenderer, ExportRunner, start};
+use literaw_app::export::job::{
+    DecodedExport, ExportImage, ExportPause, ExportRenderer, ExportRunner, start,
+    start_with_settings,
+};
+use literaw_app::export::pause::ExportPrompts;
 use literaw_app::export::pipeline::DeferredEncoder;
 use literaw_app::ipc::commands;
 use literaw_app::ipc::error::ErrorCode;
-use literaw_app::ipc::jobs::{JobEvent, JobEventSink, JobKind, JobRegistry};
+use literaw_app::ipc::jobs::{JobEvent, JobEventSink, JobKind, JobPauseReason, JobRegistry};
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::{LibChanged, LibScanProgress, Library, LibrarySink};
 use literaw_app::session::edit_session::EditSession;
@@ -267,7 +272,6 @@ fn cancel_discards_the_in_flight_file_and_keeps_committed_outputs() {
     let dir = tempfile::tempdir().unwrap();
     let dest = dir.path().to_owned();
     let (entered, active) = channel();
-    let (release, wait) = channel();
     let response = start(
         &registry,
         images(50),
@@ -277,7 +281,7 @@ fn cancel_discards_the_in_flight_file_and_keeps_committed_outputs() {
             let pending = png_rows(&dest, image.image_id(), 79, 1, cancel).pending();
             if image.image_id() == "6" {
                 entered.send(()).unwrap();
-                wait.recv_timeout(WAIT).unwrap();
+                wait_for_cancel(cancel);
             }
             Ok(Some(pending))
         },
@@ -287,7 +291,6 @@ fn cancel_discards_the_in_flight_file_and_keeps_committed_outputs() {
     assert!(dir.path().join(".6.png.literaw-tmp").is_file());
     let before = Instant::now();
     registry.cancel(&response.job_id).unwrap();
-    release.send(()).unwrap();
     loop {
         match events.recv_timeout(Duration::from_secs(2)).unwrap().1 {
             JobEvent::Cancelled(cancelled) => {
@@ -303,6 +306,14 @@ fn cancel_discards_the_in_flight_file_and_keeps_committed_outputs() {
     for i in 0..6 {
         assert_eq!(pixels(dir.path(), &i.to_string()), [79; 3]);
     }
+}
+
+fn wait_for_cancel(cancel: &CancellationToken) {
+    tauri::async_runtime::block_on(async {
+        tokio::time::timeout(WAIT, cancel.cancelled())
+            .await
+            .unwrap();
+    });
 }
 
 struct MockExportApp {
@@ -328,7 +339,8 @@ impl MockExportApp {
             .manage(runner)
             .invoke_handler(tauri::generate_handler![
                 commands::exp_start,
-                commands::exp_cancel
+                commands::exp_cancel,
+                commands::exp_resume_after_error
             ])
             .build(mock_context(noop_assets()))
             .unwrap();
@@ -478,6 +490,442 @@ impl ExportRenderer for TestRenderer {
         sink.finish().map_err(|_| ErrorCode::Unknown)?;
         Ok(())
     }
+}
+
+// TC-INT-EXP-010
+#[test]
+fn exp_start_rejects_missing_and_invalid_saved_params_before_registering_a_job() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = MockExportApp::new(
+        tmp.path(),
+        ExportRunner::with_renderer(TestRenderer::plain()),
+    );
+    let (id, _) = app.seed_image(tmp.path(), "IMAGE.ARW");
+    let mut args = json!({
+        "imageIds": [id],
+        "settings": {
+            "format": {"kind": "png", "bits": "8"},
+            "colorSpace": "srgb",
+            "destination": {"kind": "sameAsSource"}
+        }
+    });
+    for (snapshot, suffix) in [
+        (json!({}), ""),
+        (json!({id.clone(): {"vibrance": 101}}), "/vibrance"),
+    ] {
+        args["paramsSnapshot"] = snapshot;
+        let err = app.invoke("exp_start", args.clone()).unwrap_err();
+        assert_eq!(err["code"], "E_INVALID_ARG");
+        assert_eq!(
+            err["params"]["path"],
+            format!("/paramsSnapshot/{id}{suffix}")
+        );
+        assert!(app.jobs.list().is_empty());
+        assert!(app.events.try_recv().is_err());
+    }
+}
+
+// TC-INT-EXP-010
+#[test]
+fn crash_replay_uses_saved_params_after_sidecars_change() {
+    let tmp = tempfile::tempdir().unwrap();
+    let src = tmp.path().join("src");
+    let out = tmp.path().join("out");
+    fs::create_dir(&src).unwrap();
+    let runner = ExportRunner::with_renderer(TestRenderer::plain()).with_ram(LOW_RAM);
+    let app = MockExportApp::new(tmp.path(), runner);
+    let mut ids = Vec::new();
+    let mut paths = Vec::new();
+    let mut snapshot = serde_json::Map::new();
+    for i in 0..20 {
+        let (id, path) = app.seed_image(&src, &format!("IMG_{i}.ARW"));
+        snapshot.insert(id.clone(), json!({"vibrance": 12}));
+        ids.push(id);
+        paths.push(path);
+    }
+    let mut request = json!({
+        "imageIds": ids,
+        "paramsSnapshot": snapshot,
+        "settings": {
+            "format": {"kind": "png", "bits": "8"},
+            "colorSpace": "srgb",
+            "destination": {"kind": "folder", "path": out}
+        }
+    });
+    fs::write(tmp.path().join("pending.json"), request.to_string()).unwrap();
+    drop(app);
+    let child = Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "export_crash_child"])
+        .env("LITERAW_TEST_EXPORT_CRASH_ROOT", tmp.path())
+        .output()
+        .unwrap();
+    assert_eq!(child.status.code(), Some(42), "{child:?}");
+    let committed = fs::read(out.join("IMG_0.png")).unwrap();
+    assert!(out.join(".IMG_1.png.literaw-tmp").is_file());
+    for path in &paths[1..4] {
+        fs::write(
+            sidecar_path(path),
+            json!({
+                "schema_version": SIDECAR_SCHEMA_VERSION,
+                "source": {
+                    "filename": path.file_name().unwrap().to_str().unwrap(),
+                    "size": 11,
+                    "fast_hash": "edited",
+                    "kind": "raw"
+                },
+                "params": {"vibrance": 24}
+            })
+            .to_string(),
+        )
+        .unwrap();
+    }
+    request["imageIds"] = json!(&ids[1..]);
+    let app = MockExportApp::new(
+        tmp.path(),
+        ExportRunner::with_renderer(TestRenderer::plain()),
+    );
+    // Also open an edit session for IMG_4 with different live params to prove paramsSnapshot
+    // overrides both open sessions and edited sidecars (REQ-P12-29).
+    let session = EditSession::new(
+        "s-live",
+        ids[4].clone(),
+        ParamStore::new(
+            DevelopParams::defaults_for(SourceKind::Raw),
+            SourceKind::Raw,
+        ),
+        (
+            Roi {
+                x: 0,
+                y: 0,
+                w: 4,
+                h: 4,
+            },
+            1,
+        ),
+        channel().0,
+        |_| {},
+    )
+    .bind_sidecar(paths[4].clone(), None);
+    session
+        .set_params(&json!({"vibrance": 30}), None, None)
+        .unwrap();
+    app.sessions.open(session);
+    app.invoke("exp_start", request).unwrap();
+    assert_eq!(done(&app.events)["ok"], 19);
+    assert_eq!(fs::read(out.join("IMG_0.png")).unwrap(), committed);
+    assert_eq!(fs::read_dir(&out).unwrap().count(), 20);
+    for i in 0..20 {
+        assert_eq!(first_pixel(&out, &format!("IMG_{i}")), [60; 3]);
+    }
+}
+
+#[test]
+fn export_crash_child() {
+    let Some(root) = std::env::var_os("LITERAW_TEST_EXPORT_CRASH_ROOT") else {
+        return;
+    };
+    let root = PathBuf::from(root);
+    let request: Value =
+        serde_json::from_slice(&fs::read(root.join("pending.json")).unwrap()).unwrap();
+    let (entered, active) = channel();
+    let (_release, wait) = channel();
+    let renderer = Arc::new(TestRenderer {
+        pause_on: Some((
+            request["imageIds"][1].as_str().unwrap().to_owned(),
+            entered,
+            std::sync::Mutex::new(wait),
+        )),
+        fail_decode_ids: vec![],
+        fail_render_ids: vec![],
+    });
+    let app = MockExportApp::new(
+        &root,
+        ExportRunner::with_renderer(renderer).with_ram(LOW_RAM),
+    );
+    app.invoke("exp_start", request).unwrap();
+    active.recv_timeout(WAIT).unwrap();
+    // Exit while the encoder owns its temp file, without running Rust destructors.
+    std::process::exit(42);
+}
+
+struct PauseRenderer {
+    sequence: std::sync::Mutex<Vec<String>>,
+    decode_waiting: (Sender<()>, std::sync::Mutex<Receiver<()>>),
+    render_waiting: Option<Sender<()>>,
+}
+
+impl ExportRenderer for PauseRenderer {
+    fn decode(
+        &self,
+        image: &ExportImage,
+        cancel: &CancellationToken,
+    ) -> Result<DecodedExport, ErrorCode> {
+        let id = image
+            .path()
+            .unwrap()
+            .file_stem()
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_owned();
+        let mut sequence = self.sequence.lock().unwrap();
+        let first = !sequence.contains(&id);
+        sequence.push(id.clone());
+        drop(sequence);
+        if id == "IMG_2" && first {
+            self.decode_waiting.0.send(()).unwrap();
+            wait_for_cancel(cancel);
+        }
+        TestRenderer::plain().decode(image, cancel)
+    }
+
+    fn render(
+        &self,
+        image: &ExportImage,
+        decoded: DecodedExport,
+        out_size: (u32, u32),
+        settings: &ExportSettings,
+        sink: &mut dyn RowSink,
+        cancel: &CancellationToken,
+    ) -> Result<(), ErrorCode> {
+        TestRenderer::plain().render(image, decoded, out_size, settings, sink, cancel)?;
+        if image.path().unwrap().ends_with("IMG_1.ARW")
+            && self
+                .sequence
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|id| *id == "IMG_1")
+                .count()
+                == 1
+        {
+            self.decode_waiting
+                .1
+                .lock()
+                .unwrap()
+                .recv_timeout(WAIT)
+                .unwrap();
+            if let Some(rendering) = &self.render_waiting {
+                rendering.send(()).unwrap();
+                wait_for_cancel(cancel);
+                return Err(ErrorCode::Cancelled);
+            }
+            return Err(ErrorCode::ExportDisk);
+        }
+        Ok(())
+    }
+}
+
+fn check_paused(
+    events: &Receiver<(Instant, JobEvent)>,
+    deadline: Instant,
+    job_id: &str,
+    reason: JobPauseReason,
+) {
+    loop {
+        match events
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .unwrap()
+        {
+            (at, JobEvent::Paused(paused)) => {
+                assert!(at <= deadline);
+                assert_eq!(paused.job_id.0, job_id);
+                assert_eq!(paused.reason, reason);
+                break;
+            }
+            (_, JobEvent::Done(_) | JobEvent::Failed(_) | JobEvent::Cancelled(_)) => {
+                panic!("expected pause");
+            }
+            _ => {}
+        }
+    }
+}
+
+// TC-INT-EXP-011
+#[test]
+fn pause_drains_lookahead_and_temp_before_retrying_from_decode() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (signal, waiting) = channel();
+    let renderer = Arc::new(PauseRenderer {
+        sequence: std::sync::Mutex::default(),
+        decode_waiting: (signal, std::sync::Mutex::new(waiting)),
+        render_waiting: None,
+    });
+    let app = MockExportApp::new(
+        tmp.path(),
+        ExportRunner::with_renderer(renderer.clone()).with_ram(LOW_RAM),
+    );
+    let ids: Vec<_> = (0..4)
+        .map(|i| app.seed_image(tmp.path(), &format!("IMG_{i}.ARW")).0)
+        .collect();
+    let out = tmp.path().join("out");
+    let started = app
+        .invoke(
+            "exp_start",
+            json!({
+                "imageIds": ids,
+                "settings": {
+                    "format": {"kind": "png", "bits": "8"},
+                    "colorSpace": "srgb",
+                    "destination": {"kind": "folder", "path": out}
+                }
+            }),
+        )
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    check_paused(
+        &app.events,
+        deadline,
+        started["jobId"].as_str().unwrap(),
+        JobPauseReason::Disk,
+    );
+    let committed = fs::read(out.join("IMG_0.png")).unwrap();
+    assert_eq!(fs::read_dir(&out).unwrap().count(), 1);
+    assert_eq!(
+        *renderer.sequence.lock().unwrap(),
+        ["IMG_0", "IMG_1", "IMG_2"]
+    );
+    app.invoke(
+        "exp_resume_after_error",
+        json!({
+            "jobId": started["jobId"], "action": "retry"
+        }),
+    )
+    .unwrap();
+    assert_eq!(done(&app.events)["ok"], 4);
+    assert_eq!(fs::read(out.join("IMG_0.png")).unwrap(), committed);
+    assert_eq!(
+        *renderer.sequence.lock().unwrap(),
+        ["IMG_0", "IMG_1", "IMG_2", "IMG_1", "IMG_2", "IMG_3"]
+    );
+}
+
+// TC-INT-EXP-011
+#[test]
+fn user_pause_stops_current_render_and_lookahead_then_restarts_both() {
+    for ram in [LOW_RAM, HIGH_RAM] {
+        let tmp = tempfile::tempdir().unwrap();
+        let out = tmp.path().join("out");
+        let (registry, events) = jobs();
+        let (signal, waiting) = channel();
+        let (rendering, active) = channel();
+        let renderer = Arc::new(PauseRenderer {
+            sequence: std::sync::Mutex::default(),
+            decode_waiting: (signal, std::sync::Mutex::new(waiting)),
+            render_waiting: Some(rendering),
+        });
+        let images = (0..4)
+            .map(|i| {
+                ExportImage::new(i.to_string(), DevelopParams::defaults_for(SourceKind::Raw))
+                    .with_path(tmp.path().join(format!("IMG_{i}.ARW")))
+            })
+            .collect();
+        let settings = serde_json::from_value(json!({
+            "format": {"kind": "png", "bits": "8"},
+            "colorSpace": "srgb",
+            "destination": {"kind": "folder", "path": out}
+        }))
+        .unwrap();
+        let pause = Arc::new(ExportPause::default());
+        let started = start_with_settings(
+            &registry,
+            images,
+            settings,
+            ram,
+            renderer.clone(),
+            ExportPrompts::default(),
+            pause.clone(),
+        )
+        .unwrap();
+        active.recv_timeout(WAIT).unwrap();
+        assert!(out.join(".IMG_1.png.literaw-tmp").is_file());
+        let deadline = Instant::now() + Duration::from_secs(2);
+        pause.pause();
+        check_paused(&events, deadline, &started.job_id.0, JobPauseReason::User);
+        let has_temps = fs::read_dir(&out).unwrap().any(|e| {
+            e.unwrap()
+                .file_name()
+                .to_string_lossy()
+                .ends_with(".literaw-tmp")
+        });
+        assert!(!has_temps, "temp file left after pause (ram={ram})");
+        let committed = (ram == LOW_RAM).then(|| {
+            assert_eq!(fs::read_dir(&out).unwrap().count(), 1);
+            assert_eq!(
+                *renderer.sequence.lock().unwrap(),
+                ["IMG_0", "IMG_1", "IMG_2"]
+            );
+            fs::read(out.join("IMG_0.png")).unwrap()
+        });
+        pause.resume();
+        assert_eq!(done(&events)["ok"], 4);
+        if let Some(committed) = committed {
+            assert_eq!(fs::read(out.join("IMG_0.png")).unwrap(), committed);
+            assert_eq!(
+                *renderer.sequence.lock().unwrap(),
+                ["IMG_0", "IMG_1", "IMG_2", "IMG_1", "IMG_2", "IMG_3"]
+            );
+        }
+        assert_eq!(fs::read_dir(&out).unwrap().count(), 4);
+    }
+}
+
+// TC-INT-EXP-008: cancelling a user-paused job terminates cleanly <= 2 s without touching done files.
+#[test]
+fn cancel_while_user_paused_ends_job_within_two_seconds() {
+    let tmp = tempfile::tempdir().unwrap();
+    let out = tmp.path().join("out");
+    let (registry, events) = jobs();
+    let (signal, waiting) = channel();
+    let (rendering, active) = channel();
+    let renderer = Arc::new(PauseRenderer {
+        sequence: std::sync::Mutex::default(),
+        decode_waiting: (signal, std::sync::Mutex::new(waiting)),
+        render_waiting: Some(rendering),
+    });
+    let images = (0..4)
+        .map(|i| {
+            ExportImage::new(i.to_string(), DevelopParams::defaults_for(SourceKind::Raw))
+                .with_path(tmp.path().join(format!("IMG_{i}.ARW")))
+        })
+        .collect();
+    let settings = serde_json::from_value(json!({
+        "format": {"kind": "png", "bits": "8"},
+        "colorSpace": "srgb",
+        "destination": {"kind": "folder", "path": out}
+    }))
+    .unwrap();
+    let pause = Arc::new(ExportPause::default());
+    let started = start_with_settings(
+        &registry,
+        images,
+        settings,
+        LOW_RAM,
+        renderer,
+        ExportPrompts::default(),
+        pause.clone(),
+    )
+    .unwrap();
+    active.recv_timeout(WAIT).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(2);
+    pause.pause();
+    check_paused(&events, deadline, &started.job_id.0, JobPauseReason::User);
+
+    let before = Instant::now();
+    registry.cancel(&started.job_id).unwrap();
+    loop {
+        match events.recv_timeout(Duration::from_secs(2)).unwrap().1 {
+            JobEvent::Cancelled(cancelled) => {
+                assert_eq!(cancelled.job_id, started.job_id);
+                break;
+            }
+            JobEvent::Done(_) | JobEvent::Failed(_) => panic!("expected cancellation"),
+            _ => {}
+        }
+    }
+    assert!(before.elapsed() <= Duration::from_secs(2));
+    assert_eq!(fs::read_dir(&out).unwrap().count(), 1);
+    assert!(out.join("IMG_0.png").is_file());
 }
 
 // TC-UNIT-EXP-001 (AC-P12-01): exp_start rejects invalid settings/selection without creating a job.
