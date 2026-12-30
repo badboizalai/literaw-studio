@@ -93,7 +93,7 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Test trước:** TC-UNIT-HEAL-007 (cùng ảnh ROI, alpha và nguồn cho ra byte giống đường M06).
 - **DoD:**
   - [x] Code/tài liệu + test xanh · [x] RTM + verification
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #657)
 
 ## T-M06-09 — Hoãn sau 1.0 — Hồ sơ license inpaint và spike ONNX/DirectML
 - **Refs:** REQ-M06-07, Q2, Q4, BLK-012
