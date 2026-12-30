@@ -64,7 +64,7 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **Test trước:** TC-UNIT-SKIN-072, TC-GOLD-SKIN-070, TC-GOLD-SKIN-071
 - **DoD:**
   - [x] L không đổi (≤ 1e-6) ngoài `body_match`; giảm chênh vùng ≥ 30 % ở 70
-- **Trạng thái:** Done (CPU theo [CHG-0084](../../changes/CHG-0084-r03-body-match-target/proposal.md); AC-R03-03 chưa đạt, chờ `IMP-COL-008` và G3)
+- **Trạng thái:** Done (PR #592) — CPU theo [CHG-0084](../../changes/CHG-0084-r03-body-match-target/proposal.md); AC-R03-03 chưa đạt, chờ `IMP-COL-008` và G3.
 
 ## T-R03-06 — `skin_redness` (CPU)
 - **Refs:** REQ-R03-05, REQ-R03-12, AC-R03-04
