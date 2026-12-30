@@ -8,8 +8,7 @@
   import { autoTone, registerDevelopPanels, resetAll } from "../develop/panels/register";
   import type { TrySession } from "../guide/tryResolver";
   import LibraryPage from "../../routes/library/+page.svelte";
-  import ExportDialog from "../export/ExportDialog.svelte";
-  import GuideDrawer from "../guide/GuideDrawer.svelte";
+  import GuideDrawerHost from "../guide/GuideDrawerHost.svelte";
   import { helpController } from "../help/help.action";
   import { bindShortcutRegistry } from "../help/HelpTipBody.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
@@ -52,6 +51,11 @@
       disconnect?.();
     };
   });
+
+  function failChunk(error: unknown) {
+    console.warn(error);
+    toasts.show({ messageKey: "common.error.unknown", severity: "error" });
+  }
 
   function tryDevelop({ id, catalog }: TrySession) {
     if (develop?.store.sessionId !== id) {
@@ -125,10 +129,19 @@
   });
 
   // shortcut: exports the open images; use the library selection once it exists (SPEC-U02).
+  let ExportDialog = $state.raw<Component<{ imageIds: string[]; onclose: () => void }> | null>(null);
   let exporting = $state.raw<string[] | null>(null);
   async function openExport() {
-    const state = await unwrap(commands.appGetState()).catch(console.warn);
-    exporting = [...new Set(state?.openSessions.map((s) => s.imageId))];
+    try {
+      const [mod, state] = await Promise.all([
+        ExportDialog ? Promise.resolve(null) : import("../export/ExportDialog.svelte"),
+        unwrap(commands.appGetState()).catch(console.warn),
+      ]);
+      if (mod) ExportDialog = mod.default;
+      exporting = [...new Set(state?.openSessions.map((s) => s.imageId))];
+    } catch (error) {
+      failChunk(error);
+    }
   }
 
   // REQ-U09-26: the page is a lazy chunk, fetched on first open.
@@ -340,7 +353,7 @@
     {/each}
   </main>
   <div class="right">
-    <GuideDrawer module={active} space={guideSpace} registry={guidePanels} {level} ontry={tryDevelop}>
+    <GuideDrawerHost module={active} space={guideSpace} registry={guidePanels} {level} ontry={tryDevelop} onerror={failChunk}>
       <SidePanel
         side="right"
         registry={panelRegistry ?? (develop ? guidePanels : undefined)}
@@ -354,7 +367,7 @@
         ontoggle={() => setPanels({ right_collapsed: !panels.right_collapsed })}
         onresize={(width) => setPanels({ right_width: width })}
       />
-    </GuideDrawer>
+    </GuideDrawerHost>
   </div>
   <FilmstripSlot
     label={t("common.shell.region.filmstrip")}
@@ -391,7 +404,7 @@
 {#if tourOpen && GuidedTour}<GuidedTour {select} onclose={() => (tourOpen = false)} />{/if}
 {#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
-{#if exporting}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
+{#if exporting && ExportDialog}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
 <style>
   /* index.html's skeleton repeats these tracks */
