@@ -31,6 +31,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         version::app_get_state,
         crate::shell::app_memory::app_get_memory,
         commands::job_cancel,
+        commands::exp_start,
+        commands::exp_cancel,
         commands::exp_preset_list,
         commands::exp_preset_save,
         commands::exp_preset_delete,
@@ -225,4 +227,5 @@ pub fn builder() -> Builder<tauri::Wry> {
         .events(events())
         .typ::<events::ParamsVersion>()
         .typ::<crate::batch::SyncReport>()
+        .typ::<crate::export::job::ExportJobSummary>()
 }

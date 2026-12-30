@@ -12,6 +12,8 @@
     "allow-app-get-state",
     "allow-app-get-memory",
     "allow-job-cancel",
+    "allow-exp-start",
+    "allow-exp-cancel",
     "allow-exp-preset-list",
     "allow-exp-preset-save",
     "allow-exp-preset-delete",

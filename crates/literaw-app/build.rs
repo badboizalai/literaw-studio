@@ -9,6 +9,8 @@ fn main() {
         "app_get_state",
         "app_get_memory",
         "job_cancel",
+        "exp_start",
+        "exp_cancel",
         "exp_preset_list",
         "exp_preset_save",
         "exp_preset_delete",

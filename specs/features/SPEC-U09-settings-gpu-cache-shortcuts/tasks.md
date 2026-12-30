@@ -171,8 +171,8 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-ui
 - **Test trước:** TC-UNIT-SET-005; TC-E2E-SET-004 chạy ở T-U09-13
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #599)
 
 ## T-U09-16 — Core: nối cài đặt vào chỗ đang dùng hằng số
 - **Refs:** REQ-U09-14, REQ-U09-16, REQ-F06-19, REQ-P13-20, AC-U09-11

@@ -45,6 +45,21 @@ export const commands = {
 	 */
 	jobCancel: (jobId: JobId, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("job_cancel", { jobId }, options)),
 	/**
+	 * Starts an export job for `image_ids` or `session_ids` with snapshotted parameters (REQ-P12-02).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG{path, reason}` for bad settings or selection; `E_NOT_FOUND` for unknown ids;
+	 * `E_INVALID_STATE` until T-P11-19 mounts the Develop renderer.
+	 */
+	expStart: (imageIds: string[] | null, sessionIds: string[] | null, settings: ExportSettings_Deserialize, options?: InvokeOptions) => typedError<ExportStarted, IpcError_Serialize>(__TAURI_INVOKE("exp_start", { imageIds, sessionIds, settings }, options)),
+	/**
+	 * Cancels a running export job and cleans up its temporary files (REQ-P12-19, REQ-F04-11).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the job is unknown or already finished; `E_INVALID_STATE` if already terminal.
+	 */
+	expCancel: (jobId: JobId, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_cancel", { jobId }, options)),
+	/**
 	 * Built-in and user export presets (REQ-P12-24).
 	 * 
 	 * # Errors
@@ -1561,6 +1576,13 @@ export type ExportEstimate = {
 	seconds: number | null,
 };
 
+export type ExportJobSummary = {
+	ok: number,
+	skipped: string[],
+	failed: FailedItem[],
+	elapsedMs: number | null,
+};
+
 export type ExportSettings = ExportSettings_Serialize | ExportSettings_Deserialize;
 
 export type ExportSettings_Deserialize = {
@@ -1591,6 +1613,11 @@ export type ExportSettings_Serialize = {
 	overwrite: Overwrite,
 	/**  Value of the `{preset}` token. */
 	presetId: string | null,
+};
+
+export type ExportStarted = {
+	jobId: JobId,
+	total: number,
 };
 
 /**
@@ -1634,6 +1661,11 @@ export type FaceSummaryDto = {
 export type FailItem = {
 	imageId: string,
 	code: string,
+};
+
+export type FailedItem = {
+	imageId: string,
+	code: ErrorCode,
 };
 
 export type Flag = "pick" | "reject";

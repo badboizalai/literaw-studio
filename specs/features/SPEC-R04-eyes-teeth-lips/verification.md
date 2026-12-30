@@ -9,12 +9,12 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-R04-01 | REQ-R04-01, REQ-R04-19 | TC-UNIT-FEAT-001, TC-UNIT-FEAT-002 | Chưa chạy | |
+| AC-R04-01 | REQ-R04-01, REQ-R04-19 | TC-UNIT-FEAT-001, TC-UNIT-FEAT-002, TC-GOLD-FEAT-002 | Chưa chạy | |
 | AC-R04-02 | REQ-R04-02, REQ-R04-15 | TC-INT-FEAT-001, TC-GOLD-FEAT-001 | Chưa chạy | |
-| AC-R04-03 | REQ-R04-03, REQ-R04-09 | TC-UNIT-EYE-001, TC-UNIT-EYE-002 | Chưa chạy | |
-| AC-R04-04 | REQ-R04-04 | TC-UNIT-EYE-003 | Chưa chạy | |
+| AC-R04-03 | REQ-R04-03, REQ-R04-09 | TC-UNIT-EYE-001, TC-UNIT-EYE-002, TC-GOLD-EYE-001 | Chưa chạy | |
+| AC-R04-04 | REQ-R04-04 | TC-UNIT-EYE-003, TC-GOLD-EYE-001 | Chưa chạy | |
 | AC-R04-05 | REQ-R04-05, REQ-R04-09 | TC-UNIT-EYE-004, TC-GOLD-EYE-001 | Chưa chạy | |
-| AC-R04-06 | REQ-R04-06 | TC-UNIT-EYE-005 | Chưa chạy | |
+| AC-R04-06 | REQ-R04-06 | TC-UNIT-EYE-005, TC-GOLD-EYE-001 | Chưa chạy | |
 | AC-R04-07 | REQ-R04-07, REQ-R04-13 | TC-INT-FEAT-002 | Chưa chạy | |
 | AC-R04-08 | REQ-R04-08, REQ-R04-09 | TC-UNIT-TEETH-001, TC-GOLD-TEETH-001 | Chưa chạy | |
 | AC-R04-09 | REQ-R04-10, REQ-R04-11 | TC-UNIT-LIP-001, TC-GOLD-LIP-001 | Chưa chạy | |
@@ -38,7 +38,7 @@ date:
 | Bias Monk (hiệu quả tương đối / Δh iris) | ≤ 5 điểm % / ≤ 1° | | | |
 
 ## 3. Golden/Ảnh
-- Golden mới: `golden/features/` (G3 × level 1–3, SYN) — người duyệt: ___
+- Golden mới: `crates/literaw-testkit/tests/features_golden.rs` (dự kiến) (G3 × level 1–3, SYN) — người duyệt: ___
 - Báo cáo BAP + red-flag checklist (chỉ ảnh có release): ___
 - Báo cáo spike Frangi (T-R04-02): ___
 
@@ -49,7 +49,11 @@ date:
 - [ ] Điều 1, 2, 3, 4, 5, 6, 7.1, 7.3, 7.4, 9, 10, 11, 12 đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Câu hỏi mở Q1–Q8 (spec §9); DEC đề xuất R4-1, R6-2.
+- Gate S1/S2 chốt Q1–Q8 qua CHG-0086. Các kết quả ở trên chờ hiện thực và kiểm thử.
+- T-R04-06/09 xác nhận trần Lab D50 trên lớp đã trộn, điểm bảo vệ, parity, tile và ảnh vốn vượt ngưỡng. Cấp Reduced/Basic cần số đo ship floor M04 trên dữ liệu thật.
+- T-R04-09/10 ghi “không đủ dữ liệu” nếu dưới 30 số đo hợp lệ cho bất cứ nhóm Monk/chỉ số tương ứng nào (BLK-002). Khi đó gate phát hành chưa đạt.
+- T-R04-02 và TC-PERF-FEAT-001 phải đo thực trên các Tier theo spec; ghi rõ đường Frangi hoặc V = 1 và kết quả golden/Monk trên đường được chọn. Kiểm Windows, WARP và Tier C vẫn mở.
+- R04 tích hợp N15 dùng chung qua T-P11-19 và IPC của T-R01-10. G-12 của R06 ở mức vàng theo Gate G0; kích hoạt sản phẩm chờ tích hợp và các gate trên.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___

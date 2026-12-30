@@ -306,6 +306,13 @@
     },
     {
       "args": [
+        "jobId"
+      ],
+      "name": "exp_cancel",
+      "returns": true
+    },
+    {
+      "args": [
         "imageIds",
         "settings"
       ],
@@ -337,6 +344,15 @@
         "settings"
       ],
       "name": "exp_preview_name",
+      "returns": true
+    },
+    {
+      "args": [
+        "imageIds",
+        "sessionIds",
+        "settings"
+      ],
+      "name": "exp_start",
       "returns": true
     },
     {

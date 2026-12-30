@@ -133,8 +133,8 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Test trước:** TC-INT-EXP-001, TC-INT-EXP-006, TC-INT-EXP-008
 - **DoD:**
   - [ ] DoD chung
-  - [ ] `gen-contracts` xanh
-- **Trạng thái:** Todo
+  - [x] `gen-contracts` xanh
+- **Trạng thái:** Partial (PR #596) — lõi job, pipeline, `exp_start`/`exp_cancel`, `gen-contracts` và TC-INT-EXP-001/006/008 xanh với renderer tiêm vào; nối `TileSource` Develop thật chờ T-P11-19 (CHG-0085), xem `verification.md` §6
 
 ## T-P12-12 — Hết đĩa / không quyền / xung đột `ask`: tạm dừng + tiếp tục
 - **Refs:** REQ-P12-16, REQ-P12-18, AC-P12-13, AC-P12-15
