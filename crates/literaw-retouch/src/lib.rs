@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 pub mod blemish;
+pub mod features;
 pub mod skin;
 pub mod tone;
 
