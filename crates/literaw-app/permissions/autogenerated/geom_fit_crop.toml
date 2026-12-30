@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-geom-fit-crop"
+description = "Enables the geom_fit_crop command without any pre-configured scope."
+commands.allow = ["geom_fit_crop"]
+
+[[permission]]
+identifier = "deny-geom-fit-crop"
+description = "Denies the geom_fit_crop command without any pre-configured scope."
+commands.deny = ["geom_fit_crop"]
