@@ -185,7 +185,7 @@ flowchart LR
 - **Test trước:** TC-GOLD-MASK-005, TC-GOLD-MASK-007, TC-PERF-MASK-001
 - **DoD:**
   - [ ] Golden duyệt bởi người · [x] Benchmark trong budget hoặc ghi ngoại lệ · [x] RTM + verification
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #633)
 
 ## T-M01-16 — Tổng hợp verification + đề xuất cập nhật tài liệu (02_PIPELINE N14, mask_envelope P02)
 - **Refs:** AC-M01-01, AC-M01-17
