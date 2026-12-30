@@ -376,7 +376,10 @@ fn heal_section_holds_up_to_1000_ops() {
     let mut doc = value(V3_MINIMAL);
     doc["heal"] = heal_ops(1000);
     let heal = jsonschema::validator_for(&value(HEAL_SCHEMA)).unwrap();
-    assert!(heal.is_valid(&doc["heal"]));
+    // CHG-0087: heal.schema.json describes one op; the sidecar schema below checks the envelope and its 1000-op limit.
+    for op in doc["heal"]["ops"].as_array().unwrap() {
+        assert!(heal.is_valid(op));
+    }
     assert_valid_v3(&doc);
     let saved = SidecarDoc::from_value(doc.clone())
         .unwrap()
