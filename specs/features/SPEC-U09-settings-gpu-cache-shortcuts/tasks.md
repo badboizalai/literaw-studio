@@ -84,7 +84,7 @@ status: Active
 - **Test trước:** TC-INT-SET-003, TC-INT-SET-004, TC-INT-SET-005
 - **DoD:**
   - [ ] DoD chung; số đo TC-PERF-SET-001 vào verification
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #597): job, rollback, khôi phục khi khởi động và `gpu_select` xong; còn render trên GPU mới (chờ T-P11-21) và số đo TC-PERF-SET-001 trên Windows hai GPU
 
 ## T-U09-08 — Core: `cache_stats`, `app_clear_cache` (job), giới hạn cache theo DEC-114
 - **Refs:** REQ-U09-15, REQ-U09-16, REQ-U09-17, AC-U09-12, AC-U09-13

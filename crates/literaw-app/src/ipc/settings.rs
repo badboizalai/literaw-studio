@@ -16,7 +16,7 @@ use tauri::{AppHandle, Runtime};
 #[specta(transparent)]
 pub struct SettingsPatch(#[specta(type = specta_typescript::Any)] pub serde_json::Value);
 
-fn map_store_error(err: StoreError) -> IpcError {
+pub(crate) fn map_store_error(err: StoreError) -> IpcError {
     match err {
         StoreError::InvalidArg { path } => {
             IpcError::new(ErrorCode::InvalidArg).with_param("path", path.as_str())
