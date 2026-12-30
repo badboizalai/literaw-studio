@@ -2,7 +2,7 @@
 id: CHG-0084
 title: Điều kiện đo ngưỡng khớp màu mặt và cổ
 spec: SPEC-R03
-status: Draft
+status: Approved
 owner: Imaging Lead
 ---
 # CHG-0084 — Điều kiện đo ngưỡng khớp màu mặt và cổ
@@ -28,8 +28,9 @@ Chạy `cargo test -p literaw-retouch --test tone_even -- --nocapture` để l�
 
 Với P08, ΔE00 giảm đơn điệu cả bốn nhóm. Mức đổi L Oklab của cổ tối đa 0,04 và vùng da tay xa hơn `4·face_h` giữ nguyên bit. Chênh mức giảm giữa các nhóm tổng hợp là 20,7 điểm phần trăm. Cần đánh giá trên ảnh G3 có quyền sử dụng (BLK-002) trước khi kết luận về công bằng trên ảnh thật.
 
-## Đề xuất chờ duyệt
+## Quyết định (duyệt 2026-12-30)
 
-- Giữ REQ-R03-01/04, P08 và giới hạn `|ΔL| ≤ 0,04`. Bổ sung điều kiện đủ tác dụng của P08 vào vế giảm 40 % của AC-R03-03. Imaging và QA cần xác định điều kiện định lượng, tập ảnh đủ điều kiện và cách báo số mẫu bị loại trước khi sửa tiêu chí. Khi cổng P08 đóng hoàn toàn, kiểm identity. Trên SYN-TONE, kiểm mức giảm đơn điệu với P08 ở 0/50/100 và báo kết quả từng nhóm.
-- Nếu giữ ngưỡng 40 % cho mọi đầu vào thỏa ΔE00 = 7, cần duyệt thiết kế mới cho trọng số hoặc phạm vi áp dụng. Đo lại ảnh thật và kiểm tác động lên vùng bảo vệ trước khi đổi công thức. Vế tăng tối đa +0,5 của preset thuộc T-R03-04.
-- Tiếp tục T-R03-05 sau khi duyệt cách diễn giải và phép thử của AC-R03-03.
+- Giữ nguyên REQ-R03-01/04, công thức P08, giới hạn `|ΔL| ≤ 0,04` và ngưỡng giảm 40 % của AC-R03-03. Không nới tiêu chí.
+- T-R03-05 được hoàn thành với phần CPU. Trên SYN-TONE, test chạy trong CI kiểm: ΔE00 giảm đơn điệu ở 0/50/100 với P08; alpha đối chứng giảm ≥ 40 % ở cả bốn nhóm; mức giảm với P08 không thấp hơn số đo ở bảng trên quá 2 điểm phần trăm (mốc chống hồi quy, không phải ngưỡng đạt).
+- AC-R03-03 vẫn ghi **chưa đạt**. Giữ phép thử 40 % với P08 ở dạng `ignore` có lý do trỏ tới CHG này. Bỏ `ignore` sau hiệu chỉnh da `IMP-COL-008`, rồi đo trên G3 có quyền sử dụng.
+- Chênh 20,7 điểm phần trăm giữa các nhóm L*, trong đó nhóm L* 32 giảm ít nhất, là rủi ro công bằng còn mở. Hiệu chỉnh `IMP-COL-008` phải đo lại chênh lệch này; chưa đo thì chưa được kết luận đạt.
