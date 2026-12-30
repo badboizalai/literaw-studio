@@ -1,89 +1,71 @@
 ---
 id: PLAN-M06
 spec: SPEC-M06
-status: Draft
+status: Approved
 version: 0.1
 ---
 # Kế hoạch kỹ thuật — SPEC-M06 (Heal / Clone / Xóa vật thể)
 
 ## 1. Kiểm tra hiến chương
-| Điều | Đạt? | Ghi chú |
-|---|---|---|
-| 1 Offline/riêng tư | ✔ | Tính cục bộ; vá chỉ trong cache máy; không log toạ độ (REQ-M06-20) |
-| 2 Không phá hủy | ✔ | Thao tác = tham số trong `heal.ops[]`; vá là cache tái tạo được |
-| 3 Hiệu năng | ✔ | Preview ở level hiện tại, L0 nền; chuỗi khóa cache theo ROI giao; export ghép vá cache |
-| 4.2 Tham chiếu | ✔ | CPU f64 (Poisson) / f32 tất định (PatchMatch) + golden; GPU parity |
-| 7.3 Hoàn tác/trước-sau | ✔ | 1 entry/thao tác; `\` trước/sau |
-| 8 License | ⚠ | **BLOCKER**: LaMa/MI-GAN YELLOW do dataset Places2/FFHQ → `dev_only`; engine cổ điển là đường phát hành |
-| 9 Clean-room | ✔ | Chỉ từ bài báo: Pérez/Gangnet/Blake 2003 (Poisson), Wexler/Shechtman/Irani 2007 (hoàn thiện đa tỉ lệ EM), Barnes/Shechtman/Finkelstein/Goldman 2009 (PatchMatch), Suvorov et al. 2022 (LaMa — chỉ dùng như model, không chép mã huấn luyện vào sản phẩm); không đọc mã GPL (vd. G'MIC, GIMP Resynthesizer) |
-| 12 Ổn định | ✔ | AI hạ cấp sang cổ điển; hủy ≤ 200 ms; lỗi tham số nguyên tử |
+
+| Điều | Thiết kế |
+|---|---|
+| 1, 2 | Tính tại máy, lưu tham số trong sidecar v3, tái tạo được vá, lưu nguyên tử qua P13. |
+| 3, 4 | Preview theo level, vá L0 ở worker có hủy. CPU tham chiếu và golden, GPU có kiểm chứng parity. |
+| 5, 6, 7, 11 | vi/en, tooltip và hướng dẫn, bàn phím, trước/sau và undo một chạm. |
+| 8, 9 | Clean-room từ Pérez/Gangnet/Blake (2003), Wexler/Shechtman/Irani (2007), Barnes et al. (2009). AI hoãn theo BLK-012. Legal rà soát FTO đối với thuật toán v1 trước khi bật phát hành. |
+| 10, 12 | Test trước theo tasks.md. Dùng IPC F04 và từ chối tham số sai trước commit. |
 
 ## 2. Thiết kế
-### 2.1 Vị trí mã
-- `literaw-retouch::heal` — `HealEngine` (API thuần, REQ-M06-18), `source_pick.rs`, `clone.rs`, `poisson.rs` (multigrid CPU f64), `inpaint_classic/{pyramid,nnf,vote}.rs`, `inpaint_ai.rs` (ROI, `NeutralTransform`, gọi `InferenceService` M02), `noise_match.rs`, `visualize.rs`.
-- `literaw-gpu::shaders::heal/{clone,poisson_rb}.wgsl` — clone + smoother đỏ-đen (preview/L0 GPU).
-- `literaw-pipeline::nodes::n04r_heal` — node N04R (CHG-006) đọc `heal.ops[]`, ghép vá cache theo tile.
-- `literaw-retouch::heal::cache` — `HealPatchCache` (RAM LRU 256 MB) + cầu nối `AiResultCache` (đĩa, chỉ vá `ai`).
-- `src-tauri/commands/heal.rs`, `ui/src/lib/retouch/heal/*` (công cụ H/C/R, handle nguồn/đích, Visualize Spots).
 
-```mermaid
-flowchart LR
-  N04[N04 demosaic] --> NR[NR cổ điển DEC-054] --> N04R[N04R heal/clone/remove] --> N05[N05 WB] --> D[... N14 local ... N15 retouch ...]
-  OPS[(sidecar heal.ops)] --> N04R
-  C[(HealPatchCache RAM)] <--> N04R
-  AIC[(AiResultCache đĩa)] <--> N04R
-```
+### 2.1 Vị trí mã và luồng
 
-### 2.2 Luồng một thao tác
-1. UI gửi `heal_add` (toạ độ view) → core ánh xạ view→O (`GeomMap`), kiểm tra REQ-M06-16, nếu thiếu nguồn → `pick_source` (level preview, tất định) → ghi sidecar + History.
-2. Tính ngay ở level preview (≤ 40 ms Tier B spot heal) → hiển thị.
-3. Job nền: tính vá L0 trên ROI (ROI_heal = bbox(α>0,01) ∪ bbox nguồn, giãn 2 px; ROI_remove theo REQ-M06-06/07) → `HealPatchCache[key_k]` → thay preview (`settled`).
-4. Export: N04R mỗi tile lấy vá giao tile từ cache (miss → tính ROI đủ, không theo halo tile) → kết quả độc lập kích thước tile.
+- `literaw-retouch::heal` chứa API thuần dùng chung với R02: chọn nguồn, clone, Poisson CPU f64, exemplar cổ điển và khớp nhiễu. Crop ROI và điều phối nằm ở core; crate retouch giữ hướng phụ thuộc hiện hành.
+- `crates/literaw-gpu/src/shaders/heal/` chứa clone và Poisson đỏ-đen f32. Gắn vào đường GPU của P11; fallback CPU và cùng ngưỡng parity.
+- `literaw-core` tích hợp N04R trong executor Develop dùng chung (CHG-0085). Registry đã có `N04 → [pyramid] → N04N(L) → N04R(L) → N05` (RAW); nguồn RGB thay đoạn RAW bằng nạp RGB. R02 gọi thuật toán thuần ở N15 để áp lớp R02.
+- `crates/literaw-app/src/ipc/heal.rs` và `EditSession` thu điểm, kiểm tra và commit qua luồng giống M01. `ui/src/lib/panels/retouch/` tích hợp điều khiển với canvas U04.
 
-### 2.3 Thuật toán
-- **Chọn nguồn:** 120 ứng viên lưới + 32 ngẫu nhiên; chi phí trên vành 0,25r tính bằng tổng tích lũy (integral image) trên ảnh Oklab level preview (dùng ma trận chuyển cố định từ camera qua as-shot WB — không phụ thuộc slider); loại theo REQ-M06-03; tie-break chỉ số.
-- **Poisson:** lưới ROI; V-cycle: 2 lượt GS đỏ-đen trước/sau, hạ tới cạnh ≤ 8, giải trực tiếp mức thô; điều kiện Dirichlet trên ∂Ω; f64 CPU; GPU f32 chỉ dùng preview/L0 khi parity ≤ 1e-3.
-- **Remove cổ điển:** pyramid Gauss 2×; khởi tạo mức thô bằng nội suy khuếch tán (Laplace) trong lỗ; NNF patch 7×7 khoảng cách SSD Oklab + 0,5·gradient; lan truyền quét xuôi/ngược xen kẽ, tìm ngẫu nhiên bán kính giảm ½; xử lý song song theo **khối cố định 64×64 với lịch Jacobi** (đọc NNF vòng trước) để kết quả không phụ thuộc số luồng; bỏ phiếu có trọng số; nâng NNF lên mức mịn ×2.
-- **Remove AI:** `NeutralTransform{m_cam_to_srgb, k_expo}` lưu trong khóa cache; tiền xử lý → tensor NCHW f32 `[1,3,S,S]` + mask `[1,1,S,S]`; hậu xử lý ngược; tinh chi tiết khi S > 1024; Poisson ghép; khớp nhiễu.
+1. Đổi điểm V → S qua `GeomMap` phiên, rồi S → O chuẩn hóa cố định theo EXIF nguồn (lens và chỉnh tay trung tính). Nếu cần nguồn tự động, chọn ở level preview và lưu offset theo cạnh dài. Dùng ảnh và vùng bảo vệ hiện có lúc chọn. Không chọn lại khi mở sidecar.
+2. Commit `HealOp` và History (P13); render tạm ở level hiện tại. Khi đặt nguồn và kéo handle, theo dõi generation để kết quả trước đó không ghi đè.
+3. Worker tính vá L0 bằng N04R. Preview settled thu nhỏ vá L0 bằng box filter tuyến tính. Export ghép phần vá L0 giao tile; cache miss tính đủ ROI, kể cả vùng nguồn ngoài halo tile. Bản xem trước tạm không đi vào export.
+4. Dùng `dev://heal-state` để thông báo trạng thái render theo phiên, tiến trình theo bước và hủy. Xử lý hủy và kết quả hết hiệu lực trong vòng đời EditSession. Dùng `dev_compare_set` với `base: 'pre_retouch'` cho Before trong Retouch.
 
-### 2.4 Cache & khóa
-- `upstream_key(N00..NR)` = khóa P02 của đầu ra NR (thay đổi khi RAW/NR/lens profile đổi — không khi slider ≥ N05).
-- Chuỗi phụ thuộc: tính một lần O(n·k) với chỉ mục R-tree ROI; 1 000 thao tác × giao trung bình ≤ 8.
-- Vá `ai`: `AiResultCache` key = `(inpaint_ctx_hash, model@version)`; `inpaint_ctx_hash = blake3(upstream_key ‖ geom(op) ‖ ROI ‖ T_n ‖ key các thao tác trước có giao)`; không chứa provider (DEC-033).
+### 2.2 Thuật toán
 
-### 2.5 Thay đổi cần duyệt (không sửa trong spec này)
-- CHG-006 (P02): NodeId `N04R` (regex `^(N\d{2}[DNR]?|A\d{2})$`; dirty theo op: `heal.ops[k]` đổi → chỉ vùng op k và op chồng lấn phía sau; halo = bán kính vùng nguồn tối đa, P11), node kind `Mixed`; tách heal/clone khỏi `retouch.layers` (N15).
-- CHG-006 (P13, REQ-P13-36/-38): section gốc `heal{ops[]}` (≤ 1000 op, 1 entry History/op), migrate v2→v3 thêm `heal` rỗng; ngân sách payload (nét remove dùng `lrs1`, chung ngân sách 2 MiB của M01).
-- CHG 05_API_CONTRACTS: `ret_heal_spot`/`ret_blemish_apply.engine` → `heal_*`, `engine: auto|classic|ai`.
-- CHG FR-075 nếu Legal từ chối dataset: "Inpaint bằng LaMa" → "inpaint (cổ điển; AI khi có model sạch)".
+- **Chọn nguồn:** 120 ứng viên lưới và 32 ứng viên ChaCha8 trong [2r, 6r]. Chấm điểm vành 0,25r trong Oklab và gradient, dùng biến đổi màu cố định theo profile/as-shot nguồn cho RAW hoặc RGB nguồn cho ảnh RGB, theo P03–P05. Chuẩn hóa SSD theo số mẫu hợp lệ và dùng `λ_var = 1` với L Oklab. Loại nguồn ngoài ảnh/vùng cấm, hòa chọn chỉ số nhỏ nhất. Với R02, dùng ảnh đầu vào của lớp.
+- **Clone/Poisson:** giải Dirichlet trên miền alpha với 2 lượt GS đỏ-đen trước/sau, hạ tới cạnh ≤ 8, giải trực tiếp mức thô, tối đa 20 V-cycle và phần dư tương đối ≤ 1e-4. RGB tuyến tính, kiểm chứng vùng tối và parity CPU/GPU.
+- **Remove cổ điển:** pyramid Gauss 2×, khởi tạo Laplace mức thô, patch SSD Oklab + 0,5·gradient, lan truyền quét xen kẽ và thu bán kính tìm ngẫu nhiên theo ½. Khối 64×64 lịch Jacobi đọc NNF vòng trước, tích lũy phiếu theo thứ tự cố định rồi nâng mức. Giữ API thuần để thay thuật toán qua CHG nếu FTO yêu cầu. Khớp nhiễu theo REQ-M06-08 với seed từ id.
+
+### 2.3 Cache, tile và lưu trữ
+
+- Dùng `graph::registry::{heal_op_keys, heal_patch_key, heal_dirty_ops}` và `HEAL_IMPL_VERSION` từ P02. Khóa đầu vào N04N cùng mức + tham số canonical + khóa op giao trước đó; `model_ref` của helper để trống trong v1. Cache LRU 256 MB/phiên, vá RGBA16F L0. Vùng theo dõi gồm vùng đọc và vùng ghi, với lan truyền trực tiếp/bắc cầu; sửa hoặc di chuyển xét ROI cũ và mới. Overlay dùng bản đồ hiện hành cho V, còn phép đổi O → S của vá chỉ dùng orientation EXIF nguồn.
+- Dùng vùng đích/nguồn theo op và `OpSourceRegion` của tile planner P11. `halo_px_at_l0` tĩnh của registry hiện bằng 0, footprint thay đổi theo op. Đo tile parity theo AC-M06-10.
+- Dùng P02 `HealEnvelope.ops: Vec<Value>` và schema `/heal/*` của params v2. M06 kiểm tra các op kiểu `HealOp` trước khi ghi. P13 lưu `heal` ở gốc sidecar v3 và snapshot; migration v2→v3 đã có. Dạng thiếu `heal` đọc như rỗng. History dùng đường dẫn P13 và khóa gộp riêng mỗi cử chỉ.
 
 ## 3. Contracts
-- `contracts/heal.schema.json` (section `heal`), `contracts/heal_types.rs` (kiểu + `HealEngine`), `contracts/ipc-heal.md` (command/event/lỗi), `contracts/models.lock.m06.json` (entry inpaint `dev_only`). Kiểu TS sinh bằng `gen-contracts` (T-F04-04); entry lock hợp nhất vào `models/models.lock.json` duy nhất (DEC-001).
+
+- `contracts/heal_types.rs` và `contracts/heal.schema.json` định nghĩa kiểu op dùng bên trong phong bì P02/P13. Limits toàn ảnh kiểm tra ở validator, kể cả trần 2 MiB chung với nét M01.
+- `contracts/ipc-heal.md` định nghĩa DTO, command, sự kiện và lỗi F04. Dùng Tauri/specta và `gen-contracts`; cập nhật đăng ký command và ACL khi triển khai.
+- `contracts/models.lock.m06.json` lưu hồ sơ ứng viên AI đã hoãn. Giữ các bản ghi YELLOW, `ship: false`, `dev_only: true`.
 
 ## 4. Chiến lược kiểm thử
-- Unit (Rust, proptest): chọn nguồn, clone, Poisson (lời giải giải tích, hội tụ), NNF (tất định, số luồng), khớp nhiễu (σ), `NeutralTransform` khả nghịch.
-- Golden: bộ kết cấu tổng hợp có ground truth (lỗ đục từ ảnh sạch), 30 ảnh preview vs export, tile parity 61MP.
-- Integration: cache/invalidations (đếm span), gate/hạ cấp, mạng = 0, IPC/History.
-- Perf: Criterion + benchmark harness P11 trên máy Tier A/B/C (BLK-007).
-- Đánh giá người: protocol AC-M06-16 (mù, ngẫu nhiên thứ tự engine), ảnh từ BLK-002.
+
+- Unit/property: schema/serde, từ chối nguyên tử, nguồn hợp lệ, nghiệm Poisson giải tích (biến thiên độ sáng cộng), số luồng, khớp nhiễu.
+- Golden: bộ kết cấu/lỗ tổng hợp, vùng tối, preview/export và tile parity 61 MP. QA và Imaging Lead chấm mù theo AC-M06-16 trước khi bật mặc định.
+- Integration: chiếu đích qua P10, cache và invalidation, IPC/History/P13, trước/sau, hủy và generation cũ, mạng = 0. E2E bàn phím/vi/en theo AC-M06-15.
+- Benchmark: Criterion Tier A/B/C (BLK-007) theo §5 của spec. Ghi số đo thật vào verification.md.
 
 ## 5. Rollout
-1. Engine cổ điển (heal/clone/remove classic) sau feature flag `retouch.heal` tới khi T-M06-14 đạt golden; bật mặc định ở Beta.
-2. Engine AI chỉ ở build dev (`dev_only`) cho tới khi Legal duyệt (Q2) hoặc có Track B; khi bật: `engine:auto` chọn AI cho vùng > 64×64 px, nhãn "Xóa AI" chỉ hiện khi `heal_engine_status.ai = available`.
-3. Migration sidecar: tài liệu cũ không có `heal` ≡ rỗng; nếu tài liệu cũ có heal trong `retouch.layers` (chưa phát hành) → không migration (chưa có dữ liệu người dùng).
 
-## 6. Rủi ro & spike
-### 6.1 Spike
-| ID | Câu hỏi | Kết quả cần | Hạn |
-|---|---|---|---|
-| S-M06-1 | LaMa ONNX (DFT opset 17) chạy trên DirectML? MI-GAN? (Q4) | bảng op hỗ trợ, latency ROI 512² | trước T-M06-10 |
-| S-M06-2 | Poisson tuyến tính vs log trên vùng tối (Q6) | golden 20 ca, chọn | trước T-M06-03 |
-| S-M06-3 | Remove cổ điển 1 000² CPU ≤ 8 s với lịch Jacobi khối cố định | số đo, ảnh hưởng chất lượng vs Gauss-Seidel | trước T-M06-05 |
+1. Heal/Clone/Remove cổ điển giữ sau cờ tới khi Legal xác nhận FTO bằng văn bản, golden/đánh giá người và số đo theo §5 đạt. `auto` luôn phân giải thành `classic` trong v1.
+2. Hoãn AI Remove, lựa chọn engine AI, Track B, ONNX/DirectML và Visualize Spots. Mọi đề xuất kích hoạt lại đi qua CHG.
 
-### 6.2 Rủi ro triển khai
-| Rủi ro | Giảm thiểu |
+## 6. Rủi ro
+
+| Rủi ro | Xử lý |
 |---|---|
-| Legal không duyệt Places2 | Engine cổ điển là mặc định; Track B (Q3) cho v1.1 |
-| PatchMatch có FTO | trait `PatchMatchInpainter`, phương án exemplar ưu tiên (Criminisi 2004) |
-| Vá lớn chậm trên CPU | kết quả tạm + tiến trình + hủy; giới hạn 25 % ảnh |
-| Lệch preview/export | vá luôn tính ở L0 khi settled; preview chỉ là thu nhỏ vá L0 |
+| FTO Poisson/PatchMatch chưa có kết luận (Q5, DEC-067, RISK-018) | Chặn bật mặc định; phương án exemplar thay thế phải được Legal rà soát và duyệt qua CHG. |
+| Lộ mẫu lặp, lệch ở vùng tối | Dùng ngưỡng AC-M06-06/16 và golden Poisson tuyến tính (Q6/Q7). |
+| Vá lớn vượt CPU/RAM | Giữ trần 25 % bbox đích, 1 000 ops (Q9), tác vụ theo phiên có preview tạm/hủy và cache giới hạn. |
+| Dữ liệu đặt chấm lệch sau khi đổi lens/crop | Lưu neo theo nguồn, chiếu qua GeomMap ở biên UI và kiểm thử vị trí, cache, tile. |
+| Model YELLOW và DirectML DFT chưa kiểm | BLK-012 vẫn mở cho AI hoãn. Giữ `ship: false`; không có việc AI trên đường thực thi v1. |
