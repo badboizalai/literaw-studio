@@ -516,6 +516,7 @@ fn exports_repeat_on_one_adapter_and_stay_within_1_lsb_across_adapters() {
             first.name
         );
     }
+    let mut failures = Vec::new();
     for case in cases().iter().filter(|c| c.size.0 < 1000).take(10) {
         let l0 = Arc::new(scene(case.seed, case.size));
         // A new executor and cache per run, so the second export is not a cache hit.
@@ -538,9 +539,12 @@ fn exports_repeat_on_one_adapter_and_stay_within_1_lsb_across_adapters() {
                 "TC-GOLD-PYR-003 {}: {} vs {}: max {worst} LSB",
                 case.id, first.name, other.name
             );
-            assert!(worst <= 1, "{}: {worst} LSB on {}", case.id, other.name);
+            if worst > 1 {
+                failures.push(format!("{}: {worst} LSB on {}", case.id, other.name));
+            }
         }
     }
+    assert!(failures.is_empty(), "{failures:#?}");
 }
 
 // ── TC-PERF-PYR-006 (AC-P11-22) ──
