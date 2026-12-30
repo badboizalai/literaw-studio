@@ -1,0 +1,1156 @@
+//! SPEC-P11 T-P11-19 (CHG-0085) — shared CPU Develop executor for preview and export.
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    clippy::too_many_lines,
+    clippy::unwrap_used
+)]
+
+mod export_util;
+
+use std::collections::HashMap;
+use std::fmt::Write as _;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+
+use export_util::{gpu, identity};
+use literaw_color::dng::{CameraColorModel, DngMatrices, MatrixSource};
+use literaw_color::icc::TargetKind;
+use literaw_color::measure::{delta_e_2000, xyz_to_lab};
+use literaw_color::primaries::{D50_XY, D65_XY, SRGB, mat_mul, mat_vec};
+use literaw_color::transfer::Transfer;
+use literaw_core::export::{
+    DevelopTileSource, ExportRender, ExportSource, PyrError, RowInfo, RowSink, SinkErr,
+    TileExporter,
+};
+use literaw_core::geom::{CropRect, GeomMap};
+use literaw_core::graph::registry::{DenoiseNode, SharpenNode};
+use literaw_core::graph::{
+    AdapterClass, CacheBudget, CacheEntry, CacheError, CacheKey, CachePayload, CacheStats,
+    DevelopConfig, DevelopExecutor, ExecError, MemoryNodeCache, NodeCache, NodeExec, NodeId,
+    NodeInput, PreviewRequest, Quality, RenderCtx, Roi, SourceColor,
+};
+use literaw_core::nodes::color_base::{ColorBaseNode, ColorBaseSource, WhiteBalanceNode};
+use literaw_core::nodes::curve::node::CurveNode;
+use literaw_core::nodes::demosaic::CfaKind;
+use literaw_core::nodes::denoise::{DENOISE_IMPL, NoiseModel};
+use literaw_core::nodes::exposure::{BaseEv, ExposureNode};
+use literaw_core::nodes::geometry::{WarpFilter, warp_cpu};
+use literaw_core::nodes::grading::node::GradingNode;
+use literaw_core::nodes::hsl::node::HslNode;
+use literaw_core::nodes::output::{BitDepth, OutputNode, OutputTarget, OutputTransform};
+use literaw_core::nodes::presence::PresenceNode;
+use literaw_core::nodes::tone::ToneNode;
+use literaw_core::params::{DevelopParams, HslBand};
+use literaw_core::pyramid::{LinearImage, PreviewPyramid, downsample2x};
+use serde_json::json;
+use tokio_util::sync::CancellationToken;
+use tracing::field::{Field, Visit};
+use tracing::{Event, Level, Subscriber};
+use tracing_subscriber::layer::{Context, Layer};
+use tracing_subscriber::prelude::*;
+
+// ── Shared tracing warning capture (global subscriber avoids callsite-cache races) ──
+
+static WARN_LOG: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
+static WARN_INSTALLED: OnceLock<()> = OnceLock::new();
+
+struct WarnCapture;
+
+struct FieldCollector(String);
+
+impl Visit for FieldCollector {
+    fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
+        if !self.0.is_empty() {
+            self.0.push(' ');
+        }
+        let _ = write!(self.0, "{}={value:?}", field.name());
+    }
+
+    fn record_str(&mut self, field: &Field, value: &str) {
+        if !self.0.is_empty() {
+            self.0.push(' ');
+        }
+        let _ = write!(self.0, "{}={value}", field.name());
+    }
+}
+
+impl<S: Subscriber> Layer<S> for WarnCapture {
+    fn on_event(&self, event: &Event<'_>, _ctx: Context<'_, S>) {
+        if *event.metadata().level() != Level::WARN {
+            return;
+        }
+        let mut fields = FieldCollector(String::new());
+        event.record(&mut fields);
+        if let Some(log) = WARN_LOG.get() {
+            log.lock().unwrap().push(fields.0);
+        }
+    }
+}
+
+fn capture_warns<T>(f: impl FnOnce() -> T) -> (T, Vec<String>) {
+    static TEST_GUARD: Mutex<()> = Mutex::new(());
+    let _guard = TEST_GUARD.lock().unwrap();
+    let log = WARN_LOG.get_or_init(|| Mutex::new(Vec::new()));
+    WARN_INSTALLED.get_or_init(|| {
+        let _ = tracing::subscriber::set_global_default(
+            tracing_subscriber::registry().with(WarnCapture),
+        );
+    });
+    log.lock().unwrap().clear();
+    let out = f();
+    let captured = std::mem::take(&mut *log.lock().unwrap());
+    (out, captured)
+}
+
+// ── Synthetic camera/image fixtures ──
+
+fn camera_source() -> Arc<ColorBaseSource> {
+    let cm = [
+        [0.6722, -0.0635, -0.0963],
+        [-0.4287, 1.2460, 0.2028],
+        [-0.0908, 0.2162, 0.5668],
+    ];
+    Arc::new(ColorBaseSource {
+        model: CameraColorModel::new(MatrixSource::LibRawCamXyz, DngMatrices::from_libraw(cm))
+            .unwrap(),
+        wb_as_shot: Some([1.9, 1.0, 1.6]),
+        base_ev: BaseEv::default(),
+    })
+}
+
+fn noise_model() -> NoiseModel {
+    NoiseModel {
+        a: [1e-4, 1e-4, 1e-4],
+        b: [1e-6, 1e-6, 1e-6],
+        wb: [1.9, 1.0, 1.6],
+        valid_bins: [8, 8, 8],
+        fallback: false,
+        impl_version: DENOISE_IMPL.to_string(),
+    }
+}
+
+fn render_ctx(hash: &str) -> RenderCtx {
+    RenderCtx {
+        source_fast_hash: hash.into(),
+        decoder_version: "test-1".into(),
+        working_space: "rec2020_linear",
+        display_profile: None,
+        adapter: AdapterClass::Cpu,
+    }
+}
+
+fn cache() -> Arc<MemoryNodeCache> {
+    Arc::new(MemoryNodeCache::new(CacheBudget {
+        gpu_bytes: 0,
+        cpu_bytes: 256 << 20,
+    }))
+}
+
+fn make_executor(
+    long_edge_l0: u32,
+    node_cache: Arc<dyn NodeCache>,
+    with_noise: bool,
+) -> Arc<DevelopExecutor> {
+    Arc::new(
+        DevelopExecutor::new(
+            DevelopConfig {
+                color: SourceColor::Raw(camera_source()),
+                long_edge_l0,
+                noise_model: with_noise.then(noise_model),
+                cfa: Some(CfaKind::Bayer),
+                lut_loader: None,
+            },
+            node_cache,
+        )
+        .unwrap(),
+    )
+}
+
+/// Smooth synthetic camera-native RGBA image (wb_ref already removed, like post-N04) with
+/// gradients, an orange patch on the left, a neutral grey patch on the right, and varied tones.
+fn synthetic_camera_image(width: u32, height: u32) -> LinearImage {
+    let wb = [1.9_f32, 1.0, 1.6];
+    let mut data = Vec::with_capacity((width * height) as usize);
+    for row in 0..height {
+        let ny = (row as f32 + 0.5) / height as f32;
+        for col in 0..width {
+            let nx = (col as f32 + 0.5) / width as f32;
+            // Balanced-space smooth colours, then divide by wb_ref to produce camera-native.
+            let rgb = if (0.10..0.35).contains(&nx) && (0.20..0.75).contains(&ny) {
+                // Warm orange / skin-like region
+                [0.42, 0.20, 0.08]
+            } else if (0.65..0.90).contains(&nx) && (0.20..0.75).contains(&ny) {
+                // Neutral grey patch
+                [0.18, 0.18, 0.18]
+            } else {
+                // Smooth luminance & hue ramp
+                let base = 0.04 + 0.45 * ny;
+                [
+                    base * (0.7 + 0.6 * nx),
+                    base * (0.85 + 0.2 * (1.0 - nx)),
+                    base * (0.6 + 0.7 * (1.0 - nx)),
+                ]
+            };
+            data.push([rgb[0] / wb[0], rgb[1] / wb[1], rgb[2] / wb[2], 0.0]);
+        }
+    }
+    LinearImage {
+        w: width,
+        h: height,
+        data,
+    }
+}
+
+fn srgb_u8_to_lab(rgb: [u8; 3]) -> [f64; 3] {
+    let lin = rgb.map(|c| Transfer::Srgb.decode(f64::from(c) / 255.0));
+    let d65_to_d50 = literaw_color::cat::bradford_xy(D65_XY, D50_XY).unwrap();
+    let m = mat_mul(&d65_to_d50, &SRGB.rgb_to_xyz().unwrap());
+    xyz_to_lab(mat_vec(&m, lin), D50_XY.to_xyz().unwrap())
+}
+
+fn srgb_u8_to_linear_image(rgba_or_rgb: &[u8], channels: usize, w: u32, h: u32) -> LinearImage {
+    let data = rgba_or_rgb
+        .chunks_exact(channels)
+        .map(|px| {
+            [
+                Transfer::Srgb.decode(f64::from(px[0]) / 255.0) as f32,
+                Transfer::Srgb.decode(f64::from(px[1]) / 255.0) as f32,
+                Transfer::Srgb.decode(f64::from(px[2]) / 255.0) as f32,
+                1.0,
+            ]
+        })
+        .collect();
+    LinearImage { w, h, data }
+}
+
+fn linear_to_srgb_rgb8(img: &LinearImage) -> Vec<u8> {
+    img.data
+        .iter()
+        .flat_map(|px| {
+            [0, 1, 2].map(|c| {
+                let e = Transfer::Srgb.encode(f64::from(px[c].clamp(0.0, 1.0)));
+                (e * 255.0 + 0.5).floor().clamp(0.0, 255.0) as u8
+            })
+        })
+        .collect()
+}
+
+fn delta_e_stats(a_rgb: &[u8], a_ch: usize, b_rgb: &[u8], b_ch: usize) -> (f64, f64, f64) {
+    let mut deltas: Vec<f64> = a_rgb
+        .chunks_exact(a_ch)
+        .zip(b_rgb.chunks_exact(b_ch))
+        .map(|(a, b)| {
+            delta_e_2000(
+                srgb_u8_to_lab([a[0], a[1], a[2]]),
+                srgb_u8_to_lab([b[0], b[1], b[2]]),
+            )
+        })
+        .collect();
+    deltas.sort_by(f64::total_cmp);
+    let max = deltas.last().copied().unwrap_or(0.0);
+    let p95 = deltas[(95 * deltas.len()).div_ceil(100).saturating_sub(1)];
+    let p99 = deltas[(99 * deltas.len()).div_ceil(100).saturating_sub(1)];
+    (max, p95, p99)
+}
+
+fn ssim_luma(a_rgb: &[u8], a_ch: usize, b_rgb: &[u8], b_ch: usize) -> f64 {
+    let luma = |px: &[u8]| {
+        0.2126 * f64::from(px[0]) + 0.7152 * f64::from(px[1]) + 0.0722 * f64::from(px[2])
+    };
+    let a: Vec<f64> = a_rgb.chunks_exact(a_ch).map(luma).collect();
+    let b: Vec<f64> = b_rgb.chunks_exact(b_ch).map(luma).collect();
+    let n = a.len() as f64;
+    let mu_a = a.iter().sum::<f64>() / n;
+    let mu_b = b.iter().sum::<f64>() / n;
+    let mut var_a = 0.0;
+    let mut var_b = 0.0;
+    let mut cov = 0.0;
+    for (&x, &y) in a.iter().zip(&b) {
+        let da = x - mu_a;
+        let db = y - mu_b;
+        var_a += da * da;
+        var_b += db * db;
+        cov += da * db;
+    }
+    var_a /= n;
+    var_b /= n;
+    cov /= n;
+    let c1 = (0.01 * 255.0_f64).powi(2);
+    let c2 = (0.03 * 255.0_f64).powi(2);
+    ((2.0 * mu_a * mu_b + c1) * (2.0 * cov + c2))
+        / ((mu_a * mu_a + mu_b * mu_b + c1) * (var_a + var_b + c2))
+}
+
+#[derive(Default)]
+struct RecordingSink {
+    info: Option<RowInfo>,
+    next_y: u32,
+    pixels: Vec<u8>,
+    finished: u32,
+    aborted: u32,
+    cancel_after_band: Option<(u32, CancellationToken)>,
+}
+
+impl RowSink for RecordingSink {
+    fn begin(&mut self, info: RowInfo) -> Result<(), SinkErr> {
+        self.info = Some(info);
+        self.next_y = 0;
+        self.pixels.clear();
+        Ok(())
+    }
+
+    fn push_band(&mut self, y0: u32, height: u32, rows: &[u8]) -> Result<(), SinkErr> {
+        assert_eq!(y0, self.next_y, "bands must arrive in order");
+        self.next_y += height;
+        self.pixels.extend_from_slice(rows);
+        if let Some((limit, tok)) = &self.cancel_after_band
+            && self.next_y >= *limit
+        {
+            tok.cancel();
+        }
+        Ok(())
+    }
+
+    fn restart(&mut self) -> Result<(), SinkErr> {
+        self.next_y = 0;
+        self.pixels.clear();
+        Ok(())
+    }
+
+    fn finish(&mut self) -> Result<(), SinkErr> {
+        self.finished += 1;
+        Ok(())
+    }
+
+    fn abort(&mut self) {
+        self.aborted += 1;
+    }
+}
+
+/// Cache wrapper that records inserted node IDs and fires `cancel` after `trigger` is inserted.
+struct CancelOnNodeCache {
+    inner: MemoryNodeCache,
+    trigger: NodeId,
+    cancel: CancellationToken,
+    inserted: Mutex<Vec<NodeId>>,
+}
+
+impl NodeCache for CancelOnNodeCache {
+    fn get(&self, key: &CacheKey) -> Option<Arc<CacheEntry>> {
+        self.inner.get(key)
+    }
+
+    fn insert(&self, key: CacheKey, entry: CacheEntry) -> Result<Arc<CacheEntry>, CacheError> {
+        let id = entry.node;
+        let out = self.inner.insert(key, entry)?;
+        self.inserted.lock().unwrap().push(id);
+        if id == self.trigger {
+            self.cancel.cancel();
+        }
+        Ok(out)
+    }
+
+    fn evict_to(&self, target_bytes: u64) {
+        self.inner.evict_to(target_bytes);
+    }
+
+    fn relieve(&self) {
+        self.inner.relieve();
+    }
+
+    fn stats(&self) -> CacheStats {
+        self.inner.stats()
+    }
+
+    fn clear_session(&self, session: &str) {
+        self.inner.clear_session(session);
+    }
+}
+
+// ── TC-INT-PYR-013 (T-P11-19): default params match calling every node one by one ──
+#[test]
+fn default_params_match_manual_node_by_node_chain() {
+    let l0 = synthetic_camera_image(128, 96);
+    let mut pyramid = PreviewPyramid::new(l0.w, l0.h);
+    pyramid.build_from(0, &l0).unwrap();
+    let level = 2u8;
+    let l2 = pyramid.level(level).unwrap();
+    let roi = Roi {
+        x: 0,
+        y: 0,
+        w: l2.w,
+        h: l2.h,
+    };
+    let map = identity((l2.w, l2.h));
+    let params = DevelopParams::default();
+    let ctx = render_ctx("b3:default");
+    let cancel = CancellationToken::new();
+
+    let node_cache = cache();
+    let exec = make_executor(l0.w.max(l0.h), Arc::clone(&node_cache) as _, true);
+    let req = PreviewRequest {
+        params: &params,
+        map: &map,
+        ctx: &ctx,
+        session: "s1",
+        level,
+        quality: Quality::Settled,
+        pyramid_gen: 0,
+        output: None,
+        cancel: &cancel,
+    };
+    let frame = exec.render_preview(&pyramid, &req).unwrap();
+    assert_eq!((frame.width, frame.height), (l2.w, l2.h));
+    assert_eq!(frame.rgba8.len(), (l2.w * l2.h * 4) as usize);
+    assert!(!frame.out_of_bounds);
+
+    // Second identical render hits cache cleanly (0 extra misses).
+    let misses_after_first = node_cache.stats().misses;
+    let frame2 = exec.render_preview(&pyramid, &req).unwrap();
+    assert_eq!(frame.rgba8, frame2.rgba8);
+    assert_eq!(node_cache.stats().misses, misses_after_first);
+
+    // Manual sequential invocation of each node in registry order.
+    let raw_rgba: Arc<[f32]> = l2.data.iter().flatten().copied().collect();
+    let seed = Arc::new(CacheEntry::new(
+        CachePayload::Cpu(raw_rgba),
+        0,
+        NodeId("N04"),
+        level,
+        String::new(),
+    ));
+    let run_one = |node: &dyn NodeExec, prev: Arc<CacheEntry>| -> Arc<CacheEntry> {
+        Arc::new(
+            node.run_cpu(
+                &params,
+                NodeInput {
+                    inputs: &[prev],
+                    roi,
+                    level,
+                    quality: Quality::Settled,
+                    cancel: &cancel,
+                },
+            )
+            .unwrap(),
+        )
+    };
+    let src = camera_source();
+    let e = run_one(&DenoiseNode::new(noise_model(), Some(CfaKind::Bayer)), seed);
+    let e = run_one(&WhiteBalanceNode(Arc::clone(&src)), e);
+    let e = run_one(&ColorBaseNode(Arc::clone(&src)), e);
+    let e = run_one(&ExposureNode(src.base_ev), e);
+    let e = run_one(&ToneNode::new(), e);
+    let e = run_one(&CurveNode, e);
+    let e = run_one(&PresenceNode::new(l0.w.max(l0.h)), e);
+    let e = run_one(&SharpenNode, e);
+    let e = run_one(&HslNode::new().unwrap(), e);
+    let e = run_one(&GradingNode::new().unwrap(), e);
+    let CachePayload::Cpu(working_rgb) = &e.payload else {
+        panic!("expected f32 RGB");
+    };
+    let working_img = LinearImage {
+        w: l2.w,
+        h: l2.h,
+        data: working_rgb
+            .chunks_exact(3)
+            .map(|c| [c[0], c[1], c[2], 1.0])
+            .collect(),
+    };
+    let warped = warp_cpu(&map, &working_img, WarpFilter::Lanczos3);
+    let warped_rgb: Arc<[f32]> = warped
+        .image
+        .data
+        .iter()
+        .flat_map(|p| [p[0], p[1], p[2]])
+        .collect();
+    let warped_entry = Arc::new(CacheEntry::new(
+        CachePayload::Cpu(warped_rgb),
+        0,
+        NodeId("N17"),
+        level,
+        String::new(),
+    ));
+    let out_transform = Arc::new(
+        OutputTransform::new(
+            OutputTarget {
+                kind: TargetKind::Srgb,
+                icc_hash: None,
+                bits: BitDepth::U8,
+                dither: true,
+            },
+            None,
+        )
+        .unwrap(),
+    );
+    let n18 = run_one(&OutputNode(out_transform), warped_entry);
+    let CachePayload::CpuU16(codes) = &n18.payload else {
+        panic!("expected u16 codes");
+    };
+    let manual_rgba: Vec<u8> = codes
+        .chunks_exact(3)
+        .flat_map(|c| [c[0] as u8, c[1] as u8, c[2] as u8, 255])
+        .collect();
+
+    assert_eq!(frame.rgba8, manual_rgba);
+}
+
+// ── TC-INT-PYR-013 (T-P11-19): exposure, HSL, and crop move the image in the right direction ──
+#[test]
+fn exposure_hsl_and_crop_change_output_in_expected_direction() {
+    let l0 = synthetic_camera_image(128, 96);
+    let mut pyramid = PreviewPyramid::new(l0.w, l0.h);
+    pyramid.build_from(0, &l0).unwrap();
+    let level = 1u8; // 64x48
+    let dims = pyramid.dims(level);
+    let base_map = identity(dims);
+    let ctx = render_ctx("b3:edits");
+    let cancel = CancellationToken::new();
+    let node_cache = cache();
+    let exec = make_executor(l0.w.max(l0.h), Arc::clone(&node_cache) as _, false);
+
+    let render = |params: &DevelopParams, map: &GeomMap| {
+        exec.render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params,
+                map,
+                ctx: &ctx,
+                session: "s2",
+                level,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+        .unwrap()
+    };
+
+    let mean_luma = |rgba: &[u8]| -> f64 {
+        let sum: f64 = rgba
+            .chunks_exact(4)
+            .map(|p| {
+                0.2126 * Transfer::Srgb.decode(f64::from(p[0]) / 255.0)
+                    + 0.7152 * Transfer::Srgb.decode(f64::from(p[1]) / 255.0)
+                    + 0.0722 * Transfer::Srgb.decode(f64::from(p[2]) / 255.0)
+            })
+            .sum();
+        sum / (rgba.len() / 4) as f64
+    };
+
+    let base_params = DevelopParams {
+        denoise: literaw_core::params::Denoise {
+            chroma: 0,
+            ..Default::default()
+        },
+        ..DevelopParams::default()
+    };
+    let base = render(&base_params, &base_map);
+
+    // 1. Exposure +1 EV brightens, -1 EV darkens.
+    let mut brighter = base_params.clone();
+    brighter.exposure.ev = 1.0;
+    let mut darker = base_params.clone();
+    darker.exposure.ev = -1.0;
+    let f_bright = render(&brighter, &base_map);
+    let f_dark = render(&darker, &base_map);
+    assert!(mean_luma(&f_bright.rgba8) > mean_luma(&base.rgba8) * 1.4);
+    assert!(mean_luma(&f_dark.rgba8) < mean_luma(&base.rgba8) * 0.7);
+
+    // 2. HSL orange saturation -80 desaturates the orange patch while preserving neutral grey.
+    let mut hsl_p = base_params.clone();
+    hsl_p.hsl.orange = HslBand { h: 0, s: -80, l: 0 };
+    let hits_before = node_cache.stats().hits;
+    let f_hsl = render(&hsl_p, &base_map);
+    assert!(
+        node_cache.stats().hits > hits_before,
+        "changing only HSL must reuse upstream cached nodes"
+    );
+    let px_at = |frame: &literaw_core::graph::PreviewFrame, x: u32, y: u32| {
+        let i = (y * frame.width + x) as usize * 4;
+        [frame.rgba8[i], frame.rgba8[i + 1], frame.rgba8[i + 2]]
+    };
+    let chroma = |rgb: [u8; 3]| {
+        let lab = srgb_u8_to_lab(rgb);
+        (lab[1] * lab[1] + lab[2] * lab[2]).sqrt()
+    };
+    // Orange patch center (~u=0.22, v=0.5)
+    let ox = (dims.0 as f32 * 0.22) as u32;
+    let oy = dims.1 / 2;
+    assert!(
+        chroma(px_at(&f_hsl, ox, oy)) < chroma(px_at(&base, ox, oy)) - 5.0,
+        "orange saturation -80 must visibly reduce chroma"
+    );
+    // Neutral grey patch center (~u=0.78, v=0.5)
+    let gx = (dims.0 as f32 * 0.78) as u32;
+    let g_base = px_at(&base, gx, oy);
+    let g_hsl = px_at(&f_hsl, gx, oy);
+    for c in 0..3 {
+        assert!(
+            (i16::from(g_base[c]) - i16::from(g_hsl[c])).abs() <= 1,
+            "neutral grey must stay neutral under orange HSL"
+        );
+    }
+
+    // 3. Crop to center 50%×50%: output size halves and matches the center of the uncropped frame.
+    let mut crop_map = identity(dims);
+    crop_map.crop = CropRect {
+        x: 0.25,
+        y: 0.25,
+        w: 0.5,
+        h: 0.5,
+        angle_deg: 0.0,
+    };
+    crop_map.out_size = (dims.0 / 2, dims.1 / 2);
+    let f_crop = render(&base_params, &crop_map);
+    assert_eq!((f_crop.width, f_crop.height), (dims.0 / 2, dims.1 / 2));
+    assert!(!f_crop.out_of_bounds);
+    let crop_center = px_at(&f_crop, f_crop.width / 2, f_crop.height / 2);
+    let base_center = px_at(&base, dims.0 / 2, dims.1 / 2);
+    for c in 0..3 {
+        assert!(
+            (i16::from(crop_center[c]) - i16::from(base_center[c])).abs() <= 2,
+            "cropped center {crop_center:?} must match uncropped center {base_center:?}"
+        );
+    }
+}
+
+// ── TC-GOLD-PYR-001 / TC-INT-PIPE-009 (REQ-P11-17): tiled export matches full-frame render ──
+#[test]
+fn tiled_export_matches_full_frame_render() {
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP tiled_export_matches_full_frame_render: no wgpu adapter");
+        return;
+    };
+    let l0 = Arc::new(synthetic_camera_image(256, 192));
+    let exec = make_executor(l0.w.max(l0.h), cache(), false);
+    let exporter = TileExporter::new(&device, &queue);
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U8,
+            dither: true,
+        },
+        None,
+    )
+    .unwrap();
+    let ctx = render_ctx("b3:tile-vs-full");
+    let cancel = CancellationToken::new();
+
+    // Case A: local nodes + crop/rotate (exposure, curve, sharpen, HSL, grading).
+    let mut local_params = DevelopParams::default();
+    local_params.denoise.chroma = 0;
+    local_params.exposure.ev = 0.4;
+    local_params.curve.lift_blacks = 10;
+    local_params.sharpen.amount = 40;
+    local_params.hsl.orange = HslBand {
+        h: 5,
+        s: -25,
+        l: 10,
+    };
+    local_params.vibrance = 20;
+    let mut map = identity((l0.w, l0.h));
+    map.crop = CropRect {
+        x: 0.05,
+        y: 0.05,
+        w: 0.90,
+        h: 0.90,
+        angle_deg: 1.5,
+    };
+    map.out_size = (230, 172);
+
+    let run_export = |params: &DevelopParams, tile_size: u32| -> Vec<u8> {
+        let mut source: DevelopTileSource = exec.tile_source(
+            ExportSource::Linear(Arc::clone(&l0)),
+            params.clone(),
+            ctx.clone(),
+            "exp",
+            0,
+            false,
+            cancel.clone(),
+        );
+        let req = ExportRender {
+            session: "exp",
+            map: &map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile: tile_size,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!((sink.finished, sink.aborted), (1, 0));
+        sink.pixels
+    };
+
+    let tiled_local = run_export(&local_params, 128);
+    let full_local = run_export(&local_params, 1024);
+    let (max_de, _, _) = delta_e_stats(&tiled_local, 3, &full_local, 3);
+    assert!(
+        max_de <= 0.1,
+        "local tile vs full ΔE00 max = {max_de:.5} > 0.1"
+    );
+
+    // Also compare tiled GPU export against pure-CPU full-frame render from the same executor.
+    let cpu_full = exec
+        .render_linear(
+            &l0,
+            &PreviewRequest {
+                params: &local_params,
+                map: &map,
+                ctx: &ctx,
+                session: "cpu-ref",
+                level: 0,
+                quality: Quality::Export,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+        .unwrap();
+    let (_, _, p99_cpu) = delta_e_stats(&tiled_local, 3, &cpu_full.rgba8, 4);
+    assert!(
+        p99_cpu <= 0.3,
+        "tiled GPU export vs CPU full ΔE00 p99 = {p99_cpu:.5} > 0.3"
+    );
+
+    // Case B: with global N08 tone (highlights/shadows) — shared bilateral grid keeps tiles seam-free.
+    let mut global_params = local_params.clone();
+    global_params.tone.highlights = -40;
+    global_params.tone.shadows = 50;
+    let tiled_global = run_export(&global_params, 128);
+    let full_global = run_export(&global_params, 1024);
+    let (max_g, _, p99_g) = delta_e_stats(&tiled_global, 3, &full_global, 3);
+    assert!(
+        p99_g <= 0.3,
+        "global N08 tile vs full ΔE00 p99 = {p99_g:.5} (max = {max_g:.5}) > 0.3"
+    );
+}
+
+// ── TC-GOLD-PYR-001 / TC-GOLD-PYR-002 (REQ-P11-17, -18): preview L2 ≈ downscaled export ──
+#[test]
+fn preview_l2_matches_downscaled_export_within_threshold() {
+    let l0 = Arc::new(synthetic_camera_image(256, 192));
+    let mut pyramid = PreviewPyramid::new(l0.w, l0.h);
+    pyramid.build_from(0, &l0).unwrap();
+    let exec = make_executor(l0.w.max(l0.h), cache(), false);
+    let ctx = render_ctx("b3:l2-vs-export");
+    let cancel = CancellationToken::new();
+
+    let mut params = DevelopParams::default();
+    params.denoise.chroma = 0;
+    params.sharpen.amount = 0; // focus on tone/color parity between L2 and L0
+    params.exposure.ev = 0.3;
+    params.tone.shadows = 30;
+    params.tone.contrast = 15;
+    params.hsl.orange = HslBand { h: 0, s: -20, l: 5 };
+    params.vibrance = 15;
+
+    let l2_dims = pyramid.dims(2);
+    let l2_map = identity(l2_dims);
+    let preview_l2 = exec
+        .render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params: &params,
+                map: &l2_map,
+                ctx: &ctx,
+                session: "prev",
+                level: 2,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+        .unwrap();
+
+    // Render L0 export through the same executor (TileExporter when GPU adapter is present,
+    // otherwise CPU render_linear).
+    let l0_map = identity((l0.w, l0.h));
+    let export_lin = if let Some((device, queue)) = gpu() {
+        let output = OutputTransform::new(
+            OutputTarget {
+                kind: TargetKind::Srgb,
+                icc_hash: None,
+                bits: BitDepth::U8,
+                dither: true,
+            },
+            None,
+        )
+        .unwrap();
+        let mut source = exec.tile_source(
+            ExportSource::Linear(Arc::clone(&l0)),
+            params.clone(),
+            ctx.clone(),
+            "exp-l0",
+            0,
+            false,
+            cancel.clone(),
+        );
+        let req = ExportRender {
+            session: "exp-l0",
+            map: &l0_map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile: 128,
+        };
+        let mut sink = RecordingSink::default();
+        TileExporter::new(&device, &queue)
+            .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        srgb_u8_to_linear_image(&sink.pixels, 3, l0.w, l0.h)
+    } else {
+        let full = exec
+            .render_linear(
+                &l0,
+                &PreviewRequest {
+                    params: &params,
+                    map: &l0_map,
+                    ctx: &ctx,
+                    session: "exp-l0",
+                    level: 0,
+                    quality: Quality::Export,
+                    pyramid_gen: 0,
+                    output: None,
+                    cancel: &cancel,
+                },
+            )
+            .unwrap();
+        srgb_u8_to_linear_image(&full.rgba8, 4, l0.w, l0.h)
+    };
+
+    // Downscale L0 export to L2 via linear 2× box filter (REQ-P11-18).
+    let export_l2_lin = downsample2x(&downsample2x(&export_lin));
+    assert_eq!((export_l2_lin.w, export_l2_lin.h), l2_dims);
+    let export_l2_rgb8 = linear_to_srgb_rgb8(&export_l2_lin);
+
+    let (max_de, p95_de, _) = delta_e_stats(&preview_l2.rgba8, 4, &export_l2_rgb8, 3);
+    let ssim = ssim_luma(&preview_l2.rgba8, 4, &export_l2_rgb8, 3);
+    eprintln!(
+        "preview L2 vs downscaled export: ΔE00 p95={p95_de:.4} max={max_de:.4} SSIM={ssim:.6}"
+    );
+    assert!(p95_de <= 1.0, "ΔE00 p95 = {p95_de:.4} > 1.0");
+    assert!(ssim >= 0.98, "SSIM = {ssim:.6} < 0.98");
+}
+
+// ── TC-INT-PYR-008 (T-P11-19): cancellation stops early in preview and tiled export ──
+#[test]
+fn cancellation_stops_early_before_later_nodes_and_tiles() {
+    let l0 = Arc::new(synthetic_camera_image(256, 192));
+    let mut pyramid = PreviewPyramid::new(l0.w, l0.h);
+    pyramid.build_from(0, &l0).unwrap();
+    let l2_dims = pyramid.dims(2);
+    let map = identity(l2_dims);
+    let ctx = render_ctx("b3:cancel");
+
+    let mut params = DevelopParams::default();
+    params.denoise.chroma = 0;
+    params.exposure.ev = 0.5;
+    params.hsl.orange = HslBand { h: 10, s: 20, l: 0 };
+
+    // Subcase A: already cancelled before starting → 0 nodes execute.
+    let pre_cache = cache();
+    let exec_pre = make_executor(l0.w.max(l0.h), Arc::clone(&pre_cache) as _, false);
+    let pre_cancel = CancellationToken::new();
+    pre_cancel.cancel();
+    let err = exec_pre
+        .render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params: &params,
+                map: &map,
+                ctx: &ctx,
+                session: "c0",
+                level: 2,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &pre_cancel,
+            },
+        )
+        .unwrap_err();
+    assert!(matches!(err, ExecError::Cancelled));
+    assert_eq!(pre_cache.stats().misses, 0);
+
+    // Subcase B: cancel right after N06 finishes → N07, N11, N17, N18 never run.
+    let mid_cancel = CancellationToken::new();
+    let mid_cache = Arc::new(CancelOnNodeCache {
+        inner: MemoryNodeCache::new(CacheBudget {
+            gpu_bytes: 0,
+            cpu_bytes: 64 << 20,
+        }),
+        trigger: NodeId("N06"),
+        cancel: mid_cancel.clone(),
+        inserted: Mutex::new(Vec::new()),
+    });
+    let exec_mid = make_executor(l0.w.max(l0.h), Arc::clone(&mid_cache) as _, false);
+    let err = exec_mid
+        .render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params: &params,
+                map: &map,
+                ctx: &ctx,
+                session: "c1",
+                level: 2,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &mid_cancel,
+            },
+        )
+        .unwrap_err();
+    assert!(matches!(err, ExecError::Cancelled));
+    let ran = mid_cache.inserted.lock().unwrap().clone();
+    assert!(ran.contains(&NodeId("N06")), "expected N06 to run: {ran:?}");
+    for skipped in ["N07", "N11", "N17", "N18"] {
+        assert!(
+            !ran.contains(&NodeId(skipped)),
+            "{skipped} must not run after cancel: {ran:?}"
+        );
+    }
+
+    // Subcase C: cancel during tiled export stops before remaining tiles run.
+    if let Some((device, queue)) = gpu() {
+        let exp_cancel = CancellationToken::new();
+        let l0_map = identity((l0.w, l0.h));
+        let output = OutputTransform::new(
+            OutputTarget {
+                kind: TargetKind::Srgb,
+                icc_hash: None,
+                bits: BitDepth::U8,
+                dither: true,
+            },
+            None,
+        )
+        .unwrap();
+        let mut source = exec_pre.tile_source(
+            ExportSource::Linear(Arc::clone(&l0)),
+            params.clone(),
+            ctx.clone(),
+            "exp-cancel",
+            0,
+            false,
+            exp_cancel.clone(),
+        );
+        let req = ExportRender {
+            session: "exp-cancel",
+            map: &l0_map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile: 128,
+        };
+        let mut sink = RecordingSink {
+            cancel_after_band: Some((128, exp_cancel.clone())),
+            ..Default::default()
+        };
+        let done_tiles = AtomicU32::new(0);
+        let cancelled = AtomicBool::new(false);
+        let res = TileExporter::new(&device, &queue).export(
+            &req,
+            &mut source,
+            &mut sink,
+            &exp_cancel,
+            &|done, total| {
+                done_tiles.store(done, Ordering::Relaxed);
+                if done == 1 && total > 1 {
+                    cancelled.store(true, Ordering::Relaxed);
+                    exp_cancel.cancel();
+                }
+            },
+        );
+        assert!(matches!(res, Err(PyrError::Cancelled)), "{res:?}");
+        assert_eq!(sink.aborted, 1);
+        assert!(
+            done_tiles.load(Ordering::Relaxed) < 4,
+            "export must stop early after cancel"
+        );
+    }
+}
+
+// ── CHG-0085 (T-P11-19): unwired non-neutral nodes warn once; neutral stays silent ──
+#[test]
+fn unwired_non_neutral_nodes_warn_once_and_neutral_stays_silent() {
+    let l0 = synthetic_camera_image(64, 48);
+    let mut pyramid = PreviewPyramid::new(l0.w, l0.h);
+    pyramid.build_from(0, &l0).unwrap();
+    let dims = pyramid.dims(2);
+    let map = identity(dims);
+    let ctx = render_ctx("b3:warn");
+    let cancel = CancellationToken::new();
+
+    // Neutral params with a noise model → zero warnings.
+    let exec_ok = make_executor(l0.w.max(l0.h), cache(), true);
+    let neutral = DevelopParams::default();
+    let (res, warns) = capture_warns(|| {
+        exec_ok.render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params: &neutral,
+                map: &map,
+                ctx: &ctx,
+                session: "w0",
+                level: 2,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+    });
+    assert!(res.is_ok());
+    assert!(warns.is_empty(), "neutral params must not warn: {warns:?}");
+
+    // Non-neutral unwired nodes warn once each; second render emits no extra warnings.
+    let exec_warn = make_executor(l0.w.max(l0.h), cache(), false);
+    let mut dirty = DevelopParams::default();
+    dirty.heal.ops = vec![json!({"id": "h1"})];
+    dirty.look.lut_id = Some("missing_lut".into());
+    dirty.masks = vec![json!({"id": "m1", "type": "radial"})];
+    dirty.retouch.layers = vec![json!({"id": "r1", "type": "skin_smooth"})];
+    dirty.effects.grain.amount = 35;
+
+    let (res1, warns1) = capture_warns(|| {
+        exec_warn.render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params: &dirty,
+                map: &map,
+                ctx: &ctx,
+                session: "w1",
+                level: 2,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+    });
+    assert!(res1.is_ok());
+    let mut counts: HashMap<&str, usize> = HashMap::new();
+    for expected in ["N04N", "N04R", "N13", "N14", "N15", "N16"] {
+        let n = warns1
+            .iter()
+            .filter(|w| w.contains(&format!("node={expected}")))
+            .count();
+        counts.insert(expected, n);
+        assert_eq!(
+            n, 1,
+            "expected exactly 1 warning for {expected}, got {n}: {warns1:?}"
+        );
+    }
+    assert_eq!(counts.len(), 6);
+
+    // Second render (with slightly different exposure to avoid full cache hit) must NOT re-warn.
+    let mut dirty2 = dirty.clone();
+    dirty2.exposure.ev = 0.25;
+    let (res2, warns2) = capture_warns(|| {
+        exec_warn.render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params: &dirty2,
+                map: &map,
+                ctx: &ctx,
+                session: "w1",
+                level: 2,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+    });
+    assert!(res2.is_ok());
+    assert!(
+        warns2.is_empty(),
+        "unwired nodes must warn at most once per executor: {warns2:?}"
+    );
+}
+
+// ── CHG-0085 (T-P11-19): WorkingRgb source runs post-N06 chain and warns on non-neutral WB ──
+#[test]
+fn working_rgb_source_runs_chain_and_warns_once_on_custom_wb() {
+    let w = 32u32;
+    let h = 24u32;
+    let img = LinearImage {
+        w,
+        h,
+        data: vec![[0.18, 0.18, 0.18, 1.0]; (w * h) as usize],
+    };
+    let exec = Arc::new(
+        DevelopExecutor::new(
+            DevelopConfig {
+                color: SourceColor::WorkingRgb,
+                long_edge_l0: w,
+                noise_model: None,
+                cfa: None,
+                lut_loader: None,
+            },
+            cache(),
+        )
+        .unwrap(),
+    );
+    let map = identity((w, h));
+    let ctx = render_ctx("b3:rgb");
+    let cancel = CancellationToken::new();
+    let base_p = DevelopParams::defaults_for(literaw_core::params::SourceKind::Rgb);
+    let (base, warns_base) = capture_warns(|| {
+        exec.render_linear(
+            &img,
+            &PreviewRequest {
+                params: &base_p,
+                map: &map,
+                ctx: &ctx,
+                session: "rgb",
+                level: 0,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+        .unwrap()
+    });
+    assert!(warns_base.is_empty(), "{warns_base:?}");
+
+    let mut custom_wb = base_p.clone();
+    custom_wb.wb.mode = literaw_core::params::WbMode::Custom;
+    custom_wb.exposure.ev = 1.0;
+    let (bright, warns_wb) = capture_warns(|| {
+        exec.render_linear(
+            &img,
+            &PreviewRequest {
+                params: &custom_wb,
+                map: &map,
+                ctx: &ctx,
+                session: "rgb",
+                level: 0,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+        .unwrap()
+    });
+    assert_eq!(
+        warns_wb.iter().filter(|w| w.contains("node=N05")).count(),
+        1,
+        "{warns_wb:?}"
+    );
+    assert!(bright.rgba8[0] > base.rgba8[0]);
+}
