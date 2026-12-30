@@ -6,6 +6,7 @@
 pub mod blemish;
 pub mod features;
 pub mod heal;
+pub mod liquify;
 pub mod skin;
 pub mod tone;
 
