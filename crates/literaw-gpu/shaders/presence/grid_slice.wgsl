@@ -26,10 +26,13 @@ fn haze_veil(pixel: vec2<u32>, luminance: f32) -> f32 {
     return sum.x / sum.y;
 }
 
+fn clarity_range_coord(ell: f32) -> f32 {
+    return (clamp(ell, CLARITY_RANGE.x, CLARITY_RANGE.y) - CLARITY_RANGE.x) / CLARITY_RANGE_STEP;
+}
+
 fn clarity_base(pixel: vec2<u32>, ell: f32) -> f32 {
     let xy = vec2<f32>(pp.roi.xy + pixel) / pp.grid.z;
-    let z = (clamp(ell, CLARITY_RANGE.x, CLARITY_RANGE.y) - CLARITY_RANGE.x) / CLARITY_RANGE_STEP;
-    let pos = vec3<f32>(xy, z);
+    let pos = vec3<f32>(xy, clarity_range_coord(ell));
     let lo = vec3<i32>(pos);
     let t = fract(pos);
     let edge = vec3<i32>(textureDimensions(clarity_grid)) - vec3<i32>(1);

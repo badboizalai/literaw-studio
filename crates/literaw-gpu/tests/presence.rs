@@ -480,7 +480,12 @@ fn shaders_validate_in_naga() {
         include_str!("../shaders/presence/light.wgsl"),
         include_str!("../shaders/presence/presence_apply.wgsl"),
     );
-    let default = [apply, include_str!("../shaders/presence/grid_slice.wgsl")].concat();
+    let default = [
+        apply,
+        include_str!("../shaders/presence/grid_slice.wgsl"),
+        include_str!("../shaders/presence/clarity_splat.wgsl"),
+    ]
+    .concat();
     let guided = [apply, include_str!("../shaders/presence/guided_slice.wgsl")].concat();
     for src in [
         include_str!("../shaders/common/min_h.wgsl"),
@@ -498,11 +503,6 @@ fn shaders_validate_in_naga() {
             include_str!("../shaders/presence/common.wgsl"),
             include_str!("../shaders/presence/light.wgsl"),
             include_str!("../shaders/presence/veil_grid.wgsl"),
-        ),
-        concat!(
-            include_str!("../shaders/presence/common.wgsl"),
-            include_str!("../shaders/presence/clarity_splat.wgsl"),
-            include_str!("../shaders/tone/bilateral_splat.wgsl"),
         ),
         include_str!("../shaders/tone/bilateral_blur.wgsl"),
         &default,
