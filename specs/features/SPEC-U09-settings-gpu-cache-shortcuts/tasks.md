@@ -138,8 +138,8 @@ status: Active
 - **Routing:** model=haiku · effort=medium · agent=i18n-translator
 - **Test trước:** `pnpm i18n:check` (anchor, 4 trường)
 - **DoD:**
-  - [ ] `i18n:check` xanh
-- **Trạng thái:** Todo
+  - [x] `i18n:check` xanh
+- **Trạng thái:** Done (PR #TBD)
 
 ## T-U09-13 — E2E + perf + a11y + verification + RTM
 - **Refs:** AC-U09-01…20
