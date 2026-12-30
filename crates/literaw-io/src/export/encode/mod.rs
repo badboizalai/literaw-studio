@@ -9,6 +9,8 @@ use super::metadata::EncodedMetadata;
 use super::settings::ExportSettings;
 
 pub mod atomic;
+#[cfg(feature = "export-avif")]
+pub mod avif;
 mod icc_app2;
 pub mod jpeg;
 pub mod png;
