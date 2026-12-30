@@ -15,8 +15,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust; human: Tech Lead duyệt CHG
 - **Test trước:** TC-UNIT-HEAL-001 (round-trip, đúng biên 1 000 và 25 %, từ chối trên biên, shape/mode/source/engine sai và nét vượt ngân sách).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #613)
 
 ## T-M06-02 — Chọn nguồn tự động tất định
 - **Refs:** REQ-M06-03, AC-M06-04
@@ -37,8 +37,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-HEAL-004 (clone ≤ 1e-6), TC-UNIT-HEAL-005 (nguồn tối đi một hằng số, hồi phục ≤ 1e-3, gồm vùng tối và hội tụ).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #636)
 
 ## T-M06-04 — WGSL clone + smoother Poisson đỏ-đen, parity GPU/CPU
 - **Refs:** REQ-M06-05, REQ-M06-14, REQ-M06-15, AC-M06-05, AC-M06-11
