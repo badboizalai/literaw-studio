@@ -33,7 +33,7 @@ flowchart LR
   - [ ] fmt, clippy -D warnings
   - [ ] `cargo run -p gen-contracts && git diff --exit-code` sạch
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #647)
 
 ## T-R05-02 — Spike: MLS similarity vs rigid vs TPS, mật độ lưới, ε
 - **Refs:** REQ-R05-05, REQ-R05-06, plan §6, Q9
