@@ -1,6 +1,8 @@
 import type { ViewTransform } from "../../canvas/transform";
 import { commands } from "../../ipc/bindings";
 import { unwrap } from "../../ipc/client";
+import type { ToolKey } from "../../i18n/keys.gen";
+import type { ShortcutAction } from "../../shell/registry/shortcuts";
 
 type StrokePoint = [x: number, y: number, pressure: number, timeMs: number];
 
@@ -119,4 +121,23 @@ export function beginBrushStroke(
   const started = unwrap(commands.maskStrokeBegin(sessionId, maskId, cid, { ...settings, erase: alt }))
     .then(({ strokeId }) => strokeId);
   return startBrushStroke(started, ipc, reportError);
+}
+
+/** `[`/`]` resize (10 % steps, schema range), Shift+`[`/`]` feather. */
+export function brushShortcuts(
+  enabledWhen: () => boolean,
+  get: () => MaskBrushSettings,
+  set: (next: MaskBrushSettings) => void,
+): ShortcutAction[] {
+  const size = (factor: number) => set({ ...get(), r: Math.min(0.25, Math.max(0.001, get().r * factor)) });
+  const feather = (step: number) =>
+    set({ ...get(), feather: Math.min(1, Math.max(0, Math.round((get().feather + step) * 10) / 10)) });
+  const action = (name: string, combo: string, toolKey: ToolKey, run: () => void): ShortcutAction =>
+    ({ actionId: `edit.mask_brush_${name}`, keys: [combo], scope: "edit", toolKey, enabledWhen, run });
+  return [
+    action("smaller", "BracketLeft", "edit.mask.brush", () => size(1 / 1.1)),
+    action("bigger", "BracketRight", "edit.mask.brush", () => size(1.1)),
+    action("harder", "Shift+BracketLeft", "edit.mask.feather", () => feather(-0.1)),
+    action("softer", "Shift+BracketRight", "edit.mask.feather", () => feather(0.1)),
+  ];
 }
