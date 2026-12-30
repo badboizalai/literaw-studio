@@ -56,7 +56,7 @@ flowchart LR
   - [x] Code + test xanh (proptest ≥ 2000 ca)
   - [x] fmt, clippy -D warnings
   - [x] RTM + verification.md cập nhật
-- **Trạng thái:** Done (PR #637)
+- **Trạng thái:** Done (PR #663)
 
 ## T-R04-04 — Lớp `teeth_whiten` CPU
 - **Refs:** REQ-R04-07, REQ-R04-08, REQ-R04-09, feature-color-math.md §3.5
