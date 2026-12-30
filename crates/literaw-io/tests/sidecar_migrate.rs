@@ -347,7 +347,7 @@ proptest! {
     }
 }
 
-const HEAL_SCHEMA: &str =
+const HEAL_OP_SCHEMA: &str =
     include_str!("../../../specs/features/SPEC-M06-heal-clone-remove/contracts/heal.schema.json");
 
 fn heal_ops(n: usize) -> Value {
@@ -375,8 +375,10 @@ fn v3_with_layer(layer: &Value) -> Value {
 fn heal_section_holds_up_to_1000_ops() {
     let mut doc = value(V3_MINIMAL);
     doc["heal"] = heal_ops(1000);
-    let heal = jsonschema::validator_for(&value(HEAL_SCHEMA)).unwrap();
-    assert!(heal.is_valid(&doc["heal"]));
+    let heal_op = jsonschema::validator_for(&value(HEAL_OP_SCHEMA)).unwrap();
+    for op in doc["heal"]["ops"].as_array().unwrap() {
+        heal_op.validate(op).unwrap();
+    }
     assert_valid_v3(&doc);
     let saved = SidecarDoc::from_value(doc.clone())
         .unwrap()
