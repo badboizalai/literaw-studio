@@ -3703,6 +3703,7 @@ dependencies = [
  "literaw-io",
  "literaw-retouch",
  "literaw-testkit",
+ "proptest",
  "rayon",
  "schemars 1.2.3",
  "serde",

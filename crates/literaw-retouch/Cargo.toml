@@ -29,6 +29,7 @@ literaw-io = { workspace = true }
 # Turns the gated code on for the tests and benches of this crate only.
 literaw-retouch = { path = ".", features = ["patent-review-filters"] }
 literaw-testkit = { path = "../literaw-testkit" }
+proptest = "1"
 
 [lints]
 workspace = true
