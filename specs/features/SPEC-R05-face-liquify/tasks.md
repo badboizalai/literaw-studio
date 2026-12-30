@@ -68,10 +68,10 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIQ-006 (tổ hợp cực đoan ⇒ det J ∈ [0,25;4], `limited ∋ fold`), TC-UNIT-LIQ-007 (`id_drift` ≤ 0,05; bất biến similarity ≤ 1e-4), TC-UNIT-LIQ-008 (`scale_to_caps` tối đại với `disp_max_pct` theo IOD, tham số trunc về 0)
 - **DoD:**
-  - [ ] Code + test xanh (proptest ≥ 1000 tổ hợp)
-  - [ ] fmt, clippy -D warnings
+  - [x] Code + test xanh (proptest ≥ 1000 tổ hợp)
+  - [x] fmt, clippy -D warnings
   - [ ] Báo cáo đánh giá ngưỡng nhận diện trong verification.md §3
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #658) — mã và TC-UNIT-LIQ-006, TC-UNIT-LIQ-007, TC-UNIT-LIQ-008 xanh; tương quan `id_drift` với đánh giá "nhận ra người" chờ ảnh có release (BLK-002) và BAP T-R05-11
 
 ## T-R05-05 — Đoạn thẳng nền: phát hiện, độ cong, protect_lines
 - **Refs:** REQ-R05-12, REQ-R05-13, REQ-R05-14, warp-math.md §7
