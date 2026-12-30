@@ -203,7 +203,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Test trước:** TC-INT-EXP-010 (đề xuất, `paramsSnapshot`), TC-INT-EXP-008, TC-INT-EXP-011 (đề xuất, resume)
 - **DoD:**
   - [x] DoD chung
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #635)
 
 ## T-P12-CHG25-01 — Áp CHG-0025 vào SPEC-P12, metadata-mapping và DEC-051
 - **Refs:** CHG-0025
