@@ -1077,11 +1077,11 @@ fn n13_resolves_local_luts_in_preview_and_export() {
     use literaw_core::library::luts::LutLibrary;
     use literaw_io::lut::{LutInputSpace, cube, lutbin};
 
+    const FILM_ID: &str = "b_test_neg";
     let _turn = gpu_turn();
     let fx = Fixture::new();
     let dir = fx.dir.path().join("luts");
     let lib = LutLibrary::open(&dir).unwrap();
-    const FILM_ID: &str = "b_test_neg";
     let film = cube::parse(b"LUT_1D_SIZE 2\n0.02 0.02 0.02\n0.95 0.95 0.95\n").unwrap();
     let film_bin = lutbin::encode(&film, LutInputSpace::SceneLogLiteraw).unwrap();
     fs::write(lib.lutbin_path(FILM_ID), film_bin).unwrap();

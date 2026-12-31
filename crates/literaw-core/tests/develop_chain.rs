@@ -1656,10 +1656,7 @@ fn n13_cache_tracks_the_resolved_lut() {
     let original = render();
     revision.store(1, Ordering::Relaxed);
     let reencoded = render();
-    assert!(
-        original != reencoded,
-        "encoding is part of the N13 cache key"
-    );
+    assert_ne!(original, reencoded, "encoding is part of the N13 cache key");
     revision.store(2, Ordering::Relaxed);
     assert_ne!(
         reencoded,
@@ -1845,14 +1842,16 @@ fn n13_order_amount_skin_and_tiles() {
         "export differs from the reference by {max_lsb} LSB"
     );
     for tile in [512, 1024] {
-        assert!(
-            render(&p, tile) == full,
+        assert_eq!(
+            render(&p, tile),
+            full,
             "tile {tile} differs from full frame"
         );
     }
     std::mem::swap(&mut p.look.film_sim, &mut p.look.lut_id);
-    assert!(
-        render(&p, 512) != full,
+    assert_ne!(
+        render(&p, 512),
+        full,
         "the two input spaces and LUTs do not commute"
     );
     eprintln!(

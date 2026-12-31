@@ -125,7 +125,7 @@ pub struct DevelopConfig {
     pub noise_model: Option<NoiseModel>,
     /// Sensor CFA pattern for N04N demosaic-aware chroma scaling (`None` for RGB).
     pub cfa: Option<CfaKind>,
-    /// Optional LUT resolver for N13 (`None` skips LUTs and warns once if requested).
+    /// Optional N13 LUT resolver for renders without an already resolved look.
     pub lut_loader: Option<LutLoader>,
 }
 
@@ -561,7 +561,7 @@ impl DevelopExecutor {
         self.render_preview_with_look(pyramid, req, self.resolve_look(&req.params.look))
     }
 
-    /// Renders with the same resolved LUT snapshot the app used for its missing-LUT events.
+    /// Renders with the look resolved from `req.params.look` for the app's missing-LUT events.
     ///
     /// # Errors
     /// Returns the same errors as [Self::render_preview].
@@ -3512,7 +3512,7 @@ mod feature_tests {
         };
         let protected = make(255).render_linear(&image, &req).unwrap().rgba8;
         let empty = make(0).render_linear(&image, &req).unwrap().rgba8;
-        assert!(protected != empty);
+        assert_ne!(protected, empty);
         let mut unprotected = p.clone();
         unprotected.look.skin_protect = 0;
         let req = PreviewRequest {

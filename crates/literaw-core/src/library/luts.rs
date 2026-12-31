@@ -74,7 +74,7 @@ impl LutLibrary {
         fs::read(self.lutbin_path(id))
     }
 
-    /// Resolve a registered LUT by ID. The sidecar supplies an identifier, never a path.
+    /// Resolve an indexed LUT using its sidecar identifier.
     pub fn read_render_lutbin(&self, id: &str) -> Option<Vec<u8>> {
         if !(id.starts_with("u_") || id.starts_with("b_"))
             || !id.bytes().all(|b| {
