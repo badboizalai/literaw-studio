@@ -1,9 +1,10 @@
 <!-- Library module page, mounted by AppShell (this is a plain Vite app, not SvelteKit). -->
 <script lang="ts">
   import { onMount, tick, type Snippet } from "svelte";
+  import { SvelteMap } from "svelte/reactivity";
   import { help } from "../../lib/help/help.action";
   import { t } from "../../lib/i18n";
-  import { commands, events, type ImageSummary_Serialize, type LibSort } from "../../lib/ipc/bindings";
+  import { commands, events, type ImageSummary_Serialize, type LibFilter_Deserialize, type LibSort } from "../../lib/ipc/bindings";
   import { LiteRawError, unwrap } from "../../lib/ipc/client";
   import BatchControls from "../../lib/library/BatchControls.svelte";
   import Compare from "../../lib/library/Compare.svelte";
@@ -25,7 +26,13 @@
   const COMPARE = () => import.meta.env.VITE_LIBRARY_COMPARE === "1"; // flag `library-compare`, off in the MVP
 
   let Grid = $state.raw<typeof import("../../lib/library/Grid.svelte").default | null>(null);
+  let FilterBar = $state.raw<typeof import("../../lib/library/FilterBar.svelte").default | null>(null);
+  let OfflineBanner = $state.raw<typeof import("../../lib/library/OfflineBanner.svelte").default | null>(null);
   let folderId = $state.raw<string>();
+  let filter = $state.raw<LibFilter_Deserialize>({});
+  let sort = $state.raw<LibSort>(SORT);
+  let offline = $state(false);
+  const camerasByFolder = new SvelteMap<string, string[]>();
   let items = $state.raw<(ImageSummary_Serialize | undefined)[]>([]);
   let selection = $state.raw(emptySelection);
   let cellSize = $state(160);
@@ -66,7 +73,7 @@
   export function runBatch(action: string) { void batch?.run(action); }
   export function autoSyncSelection() {
     const { primary, ids } = selection;
-    return { folder: folderId, primary, targets: [...ids].filter((id) => id !== primary) };
+    return { folder: folderId, primary, targets: offline ? [] : [...ids].filter((id) => id !== primary) };
   }
   export function undoBatch() { return batch?.undo() ?? false; }
   export function filmstripImages() { return items; }
@@ -93,10 +100,12 @@
     const folder = folderId;
     if (!folder) return;
     const run = ++generation;
+    const query = filter;
+    const order = sort;
     const next: ImageSummary_Serialize[] = [];
     for (;;) {
       const [page, mod] = await Promise.all([
-        unwrap(commands.libListImages(folder, {}, SORT, next.length, PAGE)),
+        unwrap(commands.libListImages(folder, query, order, next.length, PAGE)),
         Grid ? Promise.resolve(null) : import("../../lib/library/Grid.svelte").catch((e) => {
           console.warn(e);
           toasts.show({ messageKey: "common.error.unknown", severity: "error" });
@@ -109,18 +118,33 @@
       next.push(...page.items);
       const done = next.length >= page.total || !page.items.length;
       items = done ? [...next] : [...next, ...new Array<undefined>(page.total - next.length)];
-      if (done) return;
+      if (done) {
+        if (Object.keys(query).length === 0) {
+          camerasByFolder.set(folder, [...new Set(next.flatMap((item) => item.camera ? [item.camera] : []))].sort());
+        }
+        return;
+      }
     }
   }
 
   async function openFolder() {
     const picked = await unwrap(commands.libPickFolder());
     if (!picked) return;
+    if (folderId !== picked.folderId) {
+      filter = {};
+      sort = SORT;
+    }
     folderId = picked.folderId;
     items = [];
     selection = emptySelection;
     loupe = false;
     comparing = undefined;
+    if (!FilterBar) {
+      void import("../../lib/library/FilterBar.svelte").then((m) => { FilterBar = m.default; }).catch(console.warn);
+    }
+    if (!OfflineBanner) {
+      void import("../../lib/library/OfflineBanner.svelte").then((m) => { OfflineBanner = m.default; }).catch(console.warn);
+    }
     await load(); // what the index already holds
     await unwrap(commands.libScanFolder(picked.folderId, false));
   }
@@ -135,6 +159,7 @@
   }
 
   async function apply(edit: MetaEdit) {
+    if (offline) return;
     // While comparing, the keys act on the focused pane only (REQ-U02-18).
     const ids = comparing ? compared.slice(compareFocus, compareFocus + 1).map((item) => item.imageId) : [...selection.ids];
     if (!ids.length) return;
@@ -151,8 +176,7 @@
   }
 
   // The shell registers once per page: modules stay mounted (REQ-U01-03).
-  // svelte-ignore state_referenced_locally
-  metaActions(apply).forEach(register);
+  metaActions(apply).forEach((action) => register({ ...action, enabledWhen: () => !offline }));
   // svelte-ignore state_referenced_locally
   [
     { ...viewAction("library.loupe", canOpen, () => show(current)), keys: ["KeyE"] },
@@ -171,7 +195,7 @@
         if (payload.folderId === folderId && payload.scanned >= payload.total) void load().catch(fail);
       }),
       events.libChanged.listen(({ payload }) => {
-        if (payload.folderId !== folderId) return;
+        if (payload.folderId !== folderId || payload.reason === "offline") return;
         const metaOnly = payload.reason === "meta" && payload.imageIds.length;
         void (metaOnly ? refresh(payload.imageIds) : load()).catch(fail);
       }),
@@ -187,11 +211,22 @@
     <button type="button" data-open-folder data-help-key="library.file.open" use:help={"library.file.open"} onclick={() => void openFolder().catch(fail)}>
       {t("library.file.open.label")}
     </button>
-    <BatchControls bind:this={batch} {selection} {fail}
+    <BatchControls bind:this={batch} {selection} {fail} {offline}
       nameOf={(id) => items.find((item) => item?.imageId === id)?.filename} />
     {@render autosyncControl?.()}
     <input type="range" min="96" max="512" step="16" bind:value={cellSize} data-help-key="library.grid.size" use:help={"library.grid.size"} aria-label={t("library.grid.size.label")} />
   </div>
+  {#if folderId && OfflineBanner}
+    <OfflineBanner {folderId} bind:offline />
+  {/if}
+  {#if folderId && FilterBar}
+    <FilterBar {folderId} cameras={camerasByFolder.get(folderId)} bind:filter bind:sort onchange={() => {
+      selection = emptySelection;
+      loupe = false;
+      comparing = undefined;
+      void load().catch(fail);
+    }} />
+  {/if}
   <div class="body">
     {#if items.length && Grid}
       <!-- shortcut: no onviewport until the lib_set_viewport command exists (needs the service from T-U02-07). -->
