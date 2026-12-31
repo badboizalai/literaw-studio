@@ -66,6 +66,14 @@ str_enum!(HlReconstruct { Off, Clip, Opposed });
 str_enum!(ToneMethod { Auto, Llf, Guided });
 str_enum!(SkinProtectScope { Lut, ColorStack });
 str_enum!(DenoiseMode { Classic, Ai });
+str_enum!(
+    #[derive(Default)]
+    GlowMode {
+        #[default]
+        Bloom,
+        Orton,
+    }
+);
 str_enum!(DemosaicMethod {
     Auto,
     Rcd,
@@ -523,7 +531,9 @@ section!(
         #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 25, "step": 1, "unit": "", "i18n": "effects.grain.size", "tier": "advanced", "amount": "lerp"}))]
         size: i16 = 25,
         #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 50, "step": 1, "unit": "", "i18n": "effects.grain.roughness", "tier": "advanced", "amount": "lerp"}))]
-        roughness: i16 = 50
+        roughness: i16 = 50,
+        #[schemars(range(min = 0, max = 4_294_967_295_u32), extend("x-literaw" = {"node": "N16", "neutral": 0, "step": 1, "unit": "", "i18n": null, "tier": "advanced", "amount": "discrete"}))]
+        seed: u32 = 0
     }
 );
 
@@ -534,10 +544,12 @@ section!(
         amount: i16 = 0,
         #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 50, "step": 1, "unit": "", "i18n": "effects.vignette.midpoint", "tier": "advanced", "amount": "lerp"}))]
         midpoint: i16 = 50,
-        #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 50, "step": 1, "unit": "", "i18n": null, "tier": "advanced", "amount": "lerp"}))]
+        #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 50, "step": 1, "unit": "", "i18n": "effects.vignette.feather", "tier": "advanced", "amount": "lerp"}))]
         feather: i16 = 50,
-        #[schemars(range(min = -100, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 0, "step": 1, "unit": "", "i18n": null, "tier": "advanced", "amount": "lerp"}))]
-        roundness: i16 = 0
+        #[schemars(range(min = -100, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 0, "step": 1, "unit": "", "i18n": "effects.vignette.roundness", "tier": "advanced", "amount": "lerp"}))]
+        roundness: i16 = 0,
+        #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 0, "step": 1, "unit": "", "i18n": "effects.vignette.highlights", "tier": "advanced", "amount": "lerp"}))]
+        highlights: i16 = 0
     }
 );
 
@@ -546,10 +558,12 @@ section!(
     Glow {
         #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 0, "step": 1, "unit": "", "i18n": "effects.glow.main", "tier": "basic", "amount": "lerp"}))]
         amount: i16 = 0,
-        #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 30, "step": 1, "unit": "", "i18n": null, "tier": "advanced", "amount": "lerp"}))]
+        #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 30, "step": 1, "unit": "", "i18n": "effects.glow.radius", "tier": "advanced", "amount": "lerp"}))]
         radius: i16 = 30,
-        #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 70, "step": 1, "unit": "", "i18n": null, "tier": "advanced", "amount": "lerp"}))]
-        threshold: i16 = 70
+        #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 70, "step": 1, "unit": "", "i18n": "effects.glow.threshold", "tier": "advanced", "amount": "lerp"}))]
+        threshold: i16 = 70,
+        #[schemars(extend("x-literaw" = {"node": "N16", "neutral": "bloom", "i18n": "effects.glow.mode", "tier": "advanced", "amount": "discrete"}))]
+        mode: GlowMode = GlowMode::default()
     }
 );
 
@@ -558,7 +572,7 @@ section!(
     Halation {
         #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 0, "step": 1, "unit": "", "i18n": "effects.halation.main", "tier": "basic", "amount": "lerp"}))]
         amount: i16 = 0,
-        #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 40, "step": 1, "unit": "", "i18n": null, "tier": "advanced", "amount": "lerp"}))]
+        #[schemars(range(min = 0, max = 100), extend("x-literaw" = {"node": "N16", "neutral": 40, "step": 1, "unit": "", "i18n": "effects.halation.radius", "tier": "advanced", "amount": "lerp"}))]
         radius: i16 = 40
     }
 );

@@ -62,6 +62,7 @@ pub fn rule_of(path: &str) -> Option<(PresetClass, Option<PresetGroup>)> {
         | ["lens", "profile_id"]
         | ["demosaic" | "tone", "method"]
         | ["exposure", "hl_reconstruct"]
+        | ["effects", "grain", "seed"]
         | ["ai", _, _]
         | ["masks"]
         | ["retouch", "layers"]
@@ -101,4 +102,54 @@ pub fn rule_of(path: &str) -> Option<(PresetClass, Option<PresetGroup>)> {
         PresetClass::Yes
     };
     Some((class, Some(group)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // TC-UNIT-FX-011
+    #[test]
+    fn effects_seed_has_no_preset_group() {
+        assert_eq!(
+            rule_of("/effects/grain/seed"),
+            Some((PresetClass::Never, None))
+        );
+        for path in ["/effects/vignette/highlights", "/effects/glow/mode"] {
+            assert_eq!(
+                rule_of(path),
+                Some((PresetClass::Yes, Some(PresetGroup::Effects)))
+            );
+        }
+    }
+
+    // TC-UNIT-FX-011
+    #[test]
+    fn preset_load_filters_seed_and_keeps_effect_controls() {
+        use serde_json::{Value, json};
+
+        let schema: Value = serde_json::from_str(&crate::preset_schema_json()).unwrap();
+        let mut preset = schema["examples"][0].clone();
+        preset["params"]["effects"] = json!({
+            "grain": {"amount": 10, "seed": 42},
+            "vignette": {"highlights": 40},
+            "glow": {"mode": "orton"}
+        });
+        let loaded = crate::load_preset(&serde_json::to_vec(&preset).unwrap()).unwrap();
+        assert_eq!(
+            loaded.file.params["effects"],
+            json!({
+                "grain": {"amount": 10},
+                "vignette": {"highlights": 40},
+                "glow": {"mode": "orton"}
+            })
+        );
+        assert!(
+            loaded
+                .report
+                .ignored_paths
+                .iter()
+                .any(|path| path == "/effects/grain/seed")
+        );
+    }
 }
