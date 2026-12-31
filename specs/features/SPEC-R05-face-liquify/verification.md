@@ -36,7 +36,7 @@ date:
 | Warp preview fit-screen | ≤ 4 ms Tier B | | | |
 | Liquify tay dab → frame | ≤ 16,7 ms Tier B (≥ 60 FPS) | | | |
 | Export 24MP phần R05 | ≤ 0,12 s Tier B | | | |
-| Phát hiện đoạn thẳng | ≤ 40 ms/ảnh | p50 26,10 / p95 30,36 ms (SYN-LINES 2048×1365, một luồng) | WSL, không phải Tier B | Chưa kết luận |
+| Phát hiện đoạn thẳng | ≤ 40 ms/ảnh | p50/p95 26,10/30,36 ms lần trước, p50 55,60–56,30 ms trong hai lần đo có tải biên dịch (SYN-LINES 2048×1365) | WSL, không phải Tier B | Hai lần đo có tải vượt 40 ms |
 | VRAM đỉnh R05 @61MP | ≤ 64 MB | | | |
 | Trần tuyệt đối (9 slider) | ± 5 % tương đối | trung vị lệch −4,3 % đến +0,5 %; không mặt nào vượt trần quá 2,2 % | WSL, SYN-FACE 50 mặt | Đạt trên mặt tổng hợp |
 | id_drift sau giới hạn | ≤ 0,05 | ≤ 0,05 trên 1000 tổ hợp ngẫu nhiên, dịch tới 4 lần trần | WSL, SYN-FACE | Đạt trên mặt tổng hợp |
@@ -148,7 +148,7 @@ Lệnh: `cargo test -p literaw-retouch --test liquify_lines -- --nocapture` và 
 - **Phát hiện & loại người:** với `MaskClass::Person` (ngưỡng ≥ 0,5, giãn đĩa 3 px), phát hiện đủ 4 đường nền và loại toàn bộ đường trên mặt/cổ/vai (kể cả dưới nhiễu cảm biến σ ≈ 0,015); với fallback thiếu mask `person` (`face_oval` giãn 0,1·W + dải cổ hình học xoay theo hệ mặt), loại toàn bộ đường trong mặt và dải cổ, giữ các đường nền ngoài vùng giãn. Gộp cộng tuyến nối khe nhỏ trên nền và không gộp băng qua vùng người.
 - **Test chấp nhận (1024×682 → 6000×4000).** Đo qua nghịch đảo số của trường B-spline áp lên ảnh. Khi tắt bảo vệ, đoạn gần nhất cong 54,06 px và có ba đoạn được đếm. Bật với dải ω cũ cho 2,63 px và mất 56,5 % hiệu ứng rộng mặt. Với 81 neo [CHG-0098](../../changes/CHG-0098-r05-protect-lines/proposal.md), λ_eff = 1, cong 0,28 px và mất 0,28 %, đạt cả hai ngưỡng.
 - **Cache & tất định:** khóa `(a01_hash, excl_hash)` hit khi đổi tham số liquify và miss khi đổi mask; hai lần chạy trực tiếp cho kết quả giống hệt từng bit.
-- **Thời gian (2048×1365, release, một luồng, WSL tải ~6,8, không phải Tier B):** p50 `26,10 ms`, p95 `30,36 ms`, min `24,72 ms` (mục tiêu ≤ 40 ms). Recall ≥ 0,9 trên ảnh thật G3 "kiến trúc nền" (TC-GOLD-LIQ-002) thuộc T-R05-10.
+- **Thời gian phát hiện (2048×1365, release, một luồng).** Lần trước trên WSL tải ~6,8 đạt p50/p95 26,10/30,36 ms. Hai lần đo CHG-0098 có tải biên dịch cho 56,30/74,46 ms và 55,60/88,07 ms, vượt mục tiêu 40 ms. Recall ≥ 0,9 trên ảnh thật G3 "kiến trúc nền" (TC-GOLD-LIQ-002) thuộc T-R05-10.
 
 **Đo mở rộng CHG-0098.** `cargo test --release -p literaw-retouch --test liquify_lines chg_0098_yaw_combinations_and_near_lines_report -- --nocapture` đo 36 ca với yaw 0°, 15°, 22,5°, 30°, khoảng cách danh nghĩa 0,05·W, 0,035·W, 0,015·W và ba tổ hợp. Cả ba đều dùng `face_width = -100`. Tổ hợp hàm/cằm thêm `jaw_vline = 100, chin = -100`. Tổ hợp mắt/miệng thêm `eye_size = 100, mouth_size = 100, smile = 100`. Dùng bộ giữ hình học, trước khi áp `scale_to_caps`. Đo độ cong trên các đoạn phát hiện và đường chuẩn gần nhất, quy về export 6000×4000.
 
