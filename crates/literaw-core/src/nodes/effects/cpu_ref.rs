@@ -165,8 +165,8 @@ pub fn apply(
                 && let Some(v) = (frame.source_to_view)(s)
             {
                 if e.vignette.amount != 0 {
-                    let gain = vignette_gain(v, *px, &e.vignette, frame.view_size);
-                    *px = px.map(|x| x * gain);
+                    let exposure = vignette_gain(v, *px, &e.vignette, frame.view_size);
+                    *px = px.map(|x| x * exposure);
                 }
                 if let Some(grain) = &grain {
                     *px = grain.apply(*px, v.map(|v| v as f32));
@@ -306,7 +306,7 @@ fn upsample2x(src: &Plane, w: usize, h: usize) -> Plane {
     // The nearer coarse texel weighs 3/4, the other neighbour 1/4.
     let pair = |i: usize, n: usize| {
         let near = i / 2;
-        let far = if i % 2 == 0 {
+        let far = if i.is_multiple_of(2) {
             near.saturating_sub(1)
         } else {
             near + 1
@@ -378,11 +378,8 @@ fn value_noise(q: [f32; 2], seed: u32) -> f32 {
     let [sx, sy] = [quintic(q[0] - cell[0]), quintic(q[1] - cell[1])];
     let [x, y] = cell.map(|c| c as i32);
     let row = |y: i32| {
-        let (a, b) = (
-            node_value(x, y, seed),
-            node_value(x.wrapping_add(1), y, seed),
-        );
-        a + (b - a) * sx
+        let left = node_value(x, y, seed);
+        left + (node_value(x.wrapping_add(1), y, seed) - left) * sx
     };
     let (top, bottom) = (row(y), row(y.wrapping_add(1)));
     top + (bottom - top) * sy

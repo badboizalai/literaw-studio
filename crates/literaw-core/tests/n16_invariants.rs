@@ -3,7 +3,10 @@
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     clippy::cast_sign_loss,
-    clippy::float_cmp
+    clippy::float_cmp,
+    clippy::many_single_char_names, // ký hiệu của hợp đồng
+    clippy::unnecessary_wraps, // chữ ký của `source_to_view`
+    clippy::unwrap_used
 )]
 
 use std::sync::Arc;
