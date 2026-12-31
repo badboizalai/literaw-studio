@@ -1,4 +1,5 @@
 //! SPEC-P05 T-P05-20 — Auto WB (shades-of-gray p = 6, loại trừ, `AutoWbCache`, plan §2.4).
+use std::borrow::Borrow;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
@@ -7,6 +8,9 @@ use literaw_color::oklab::OklabWork;
 use literaw_color::primaries::{D65_XY, Mat3, mat_vec};
 use rayon::prelude::*;
 
+use crate::geom::VignetteParamsGpu;
+use crate::graph::RenderCtx;
+use crate::nodes::color_base::ColorBaseSource;
 use crate::nodes::tone::Y_REC2020;
 pub use crate::nodes::wb::{AWB_CONSTS_V1, AwbConsts};
 use crate::nodes::wb::{
@@ -14,6 +18,7 @@ use crate::nodes::wb::{
     temp_tint_from_multipliers,
 };
 use crate::ops::skin::{SKIN_BAND_V1, weight_oklch};
+use crate::pyramid::PreviewPyramid;
 
 /// Số mục mặc định của [`AutoWbCache`].
 pub const DEFAULT_AWB_CACHE_CAP: usize = 64;
@@ -107,6 +112,69 @@ impl AutoWbCache {
         let mut guard = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         guard.map.clear();
     }
+}
+
+/// A sensor value from here up counts as clipped.
+const CLIP_LEVEL: f32 = 0.98;
+
+/// Auto WB of one N04 seed, shared by preview and export (REQ-P05-05, T-P05-35). `pyramid`
+/// gives the preview seed (N02 applied, `vignette` names it) and only runs on a cache miss.
+///
+/// The preview pyramid carries no clip mask, so an L3 pixel counts as clipped if any L1 pixel
+/// under it reaches [`CLIP_LEVEL`].
+///
+/// shortcut: a pixel lifted past the level by N02 counts too; take the N04 clip mask once the
+/// pyramid keeps it.
+///
+/// # Errors
+/// Whatever `pyramid` returns.
+pub fn seed_auto_wb<P: Borrow<PreviewPyramid>, E>(
+    ctx: &RenderCtx,
+    color: &ColorBaseSource,
+    vignette: Option<&VignetteParamsGpu>,
+    pyramid: impl FnOnce() -> Result<P, E>,
+) -> Result<WbResolved, E> {
+    static CACHE: OnceLock<AutoWbCache> = OnceLock::new();
+    let cache = CACHE.get_or_init(AutoWbCache::default);
+    let as_shot = color.wb_as_shot.unwrap_or_default();
+    let mut h = blake3::Hasher::new();
+    h.update(b"awb-l3-v1");
+    h.update(ctx.source_fast_hash.as_bytes());
+    h.update(ctx.decoder_version.as_bytes());
+    h.update(&color.camera_model_hash());
+    h.update(bytemuck::bytes_of(&as_shot));
+    if let Some(v) = vignette.filter(|v| v.enabled != 0 && v.v != 0.0) {
+        h.update(bytemuck::bytes_of(&v.v));
+        h.update(bytemuck::bytes_of(&v.k));
+        // Preview rescales the radius from its level size; ignore the float rounding.
+        h.update(&v.r_norm.round().to_le_bytes());
+    }
+    let key = *h.finalize().as_bytes();
+    if let Some(hit) = cache.get(&key) {
+        return Ok(hit);
+    }
+    let pyramid = pyramid()?;
+    let pixels = analysis_pixels(pyramid.borrow());
+    let auto = auto_wb(&pixels, as_shot, &color.model, &AWB_CONSTS_V1);
+    cache.insert(key, auto);
+    Ok(auto)
+}
+
+/// L3 RGB with the clip mask of the L1 block under each pixel in A; empty if not resident.
+fn analysis_pixels(pyramid: &PreviewPyramid) -> Vec<[f32; 4]> {
+    let (Some(l1), Some(l3)) = (pyramid.level(1), pyramid.level(3)) else {
+        return Vec::new();
+    };
+    let mut out = l3.data.clone();
+    let (w1, w3) = (l1.w as usize, l3.w as usize);
+    for (i, px) in l1.data.iter().enumerate() {
+        if px[..3].iter().any(|&c| c >= CLIP_LEVEL)
+            && let Some(cell) = out.get_mut(i / w1 / 4 * w3 + i % w1 / 4)
+        {
+            cell[3] = 1.0;
+        }
+    }
+    out
 }
 
 #[derive(Clone, Copy)]
