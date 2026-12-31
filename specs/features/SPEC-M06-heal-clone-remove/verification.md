@@ -22,7 +22,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-M06-01 | 01, 16, 19 | TC-UNIT-HEAL-001, TC-INT-HEAL-001 | Một phần (hai TC Pass; chờ UI cho trước/sau) | `heal_types.rs`, `heal_params.rs`; `crates/literaw-app/tests/heal_ipc.rs`: thao tác thứ 1 001 bị từ chối với `max = 1000`, Remove r = 0,25 bị `region_too_large`, undo/redo, sidecar giữ đúng op và thứ tự. Before = `pre_retouch` chưa kiểm ở đây (T-M06-12). |
+| AC-M06-01 | 01, 16, 19 | TC-UNIT-HEAL-001, TC-INT-HEAL-001 | Một phần (hai TC Pass; UI trước/sau Pass với core giả) | `heal_types.rs`, `heal_params.rs`; `crates/literaw-app/tests/heal_ipc.rs`: thao tác thứ 1 001 bị từ chối với `max = 1000`, Remove r = 0,25 bị `region_too_large`, undo/redo, sidecar giữ đúng op và thứ tự. UI gửi Before = `pre_retouch` (TC-E2E-HEAL-001, core giả). |
 | AC-M06-02 | 02, 12 | TC-INT-HEAL-002, TC-GOLD-HEAL-002 | Một phần (TC-INT-HEAL-002 Pass; chờ golden T-M06-14) | `crates/literaw-core/tests/n04r_render.rs`: 20 vá đã tính, 50 lần đổi exposure/HSL/curve/crop/xoay/lật/méo ống kính → 0 span tính vá; đổi NR → 20; di chuyển op đầu → 4 (ROI cũ, ROI mới và bắc cầu). T-M06-16: đổi crop và WB sau khi lưu giữ nguyên ops trong sidecar, preview vẫn khớp export (`crates/literaw-app/tests/open_image_ipc.rs`). Chưa thử mask cục bộ. |
 | AC-M06-03 | 02 | TC-UNIT-HEAL-002, TC-GOLD-HEAL-002 | Một phần (TC-UNIT-HEAL-002 Pass; chờ golden T-M06-14) | `crates/literaw-core/tests/n04r_render.rs`: EXIF 8 + méo + lật, tâm vá lệch 0,1535 px (≤ 0,5), đo trên khung `DevelopExecutor`, chưa đo trên tệp export của app; nguồn sát mép ảnh đúng từng byte trên nền phẳng, nguồn ngoài ảnh bị từ chối. |
 | AC-M06-04 | 03 | TC-UNIT-HEAL-003, TC-GOLD-HEAL-003 | Một phần (TC-UNIT-HEAL-003 Pass; chờ golden T-M06-14) | `crates/literaw-retouch/tests/heal_source.rs` (7/7) và unit trong `src/heal/source_pick.rs` (2/2): nguồn trong [2r, 6r], tránh protect/đích khác, SSD vành ≤ 1,116× brute-force trên 6 cảnh sọc (0°/45°/90°, có lệch tâm), hòa chọn chỉ số nhỏ nhất, hết nguồn trả `no_source`. Tất định kiểm trên một máy (WSL); chưa đối chiếu máy khác. Chưa có caller sản phẩm (chờ `HealEngine` T-M06-08 và IPC T-M06-11). |
@@ -36,7 +36,7 @@ date:
 | AC-M06-12 | 17 | TC-INT-HEAL-006, golden preview/export | Hoãn sau 1.0 | FR-076 |
 | AC-M06-13 | 18 | TC-UNIT-HEAL-007 | Một phần (TC Pass ở mức thư viện) | `crates/literaw-retouch/tests/heal_engine_api.rs` (2/2): `CpuHealEngine` giống từng bit so với gọi thẳng các hàm M06. IPC `heal_*` chỉ lưu tham số; vá do N04R tính bằng cùng engine. Chưa có test so bit giữa đường R02 và đường IPC. |
 | AC-M06-14 | 20 | TC-INT-HEAL-007 | Pass (WSL) | `crates/literaw-app/tests/heal_ipc.rs`: 50 lượt thêm + di chuyển Heal/Clone trong tiến trình con có proxy đếm kết nối: 0 kết nối; log mức `trace` không chứa tọa độ đã dùng và thư mục ảnh. Remove cổ điển không nằm trong 50 lượt (bị khóa). |
-| AC-M06-15 | 21 | TC-E2E-HEAL-001 | Chưa chạy E2E (phụ thuộc T-M06-12) | T-M06-13 đã bổ sung nội dung vi/en và anchor hướng dẫn; `ui/e2e/retouch/heal.spec.ts` chưa tồn tại trong worktree. `pnpm i18n:check` có 0 lỗi; `pnpm guide:lint` có 0 lỗi/cảnh báo. |
+| AC-M06-15 | 21 | TC-E2E-HEAL-001 | Một phần (TC Pass trên Chromium với core giả, WSL) | `ui/e2e/retouch/heal.spec.ts` (3/3): H/C/R, đặt đích/nguồn bằng bàn phím và chuột, handle có nhãn di chuyển bằng phím mũi tên, Before = `pre_retouch`, undo, hủy tác vụ, mọi control có `data-help-key` (vi và en). CI của PR không chạy bộ shell E2E này; chưa thử trên WebView2/app thật hay trình đọc màn hình. |
 | AC-M06-16 | 22 | TC-E2E-HEAL-002, TC-GOLD-HEAL-003 | … | … |
 | AC-M06-17 | 07 | TC-INT-INPT-001, golden vùng lấp | Hoãn sau 1.0 | BLK-012 |
 
@@ -114,3 +114,11 @@ Giới hạn:
 - `heal_cancel` dừng cả job render của phiên, nên các vá đang chờ khác cũng bị hủy (báo `cancelled`); lần chỉnh sau hoặc export tính lại.
 - Chọn nguồn tự động chạy trên preview pyramid ở camera RGB (chưa qua ma trận as-shot), chưa có vùng `protect` của M04.
 - Chưa có UI gọi các lệnh này (T-M06-12); chưa thử trong cửa sổ app thật.
+
+## 10. T-M06-12 — UI Heal/Clone/Remove
+Đo trên WSL: `vitest` 791/791, `svelte-check` 0 lỗi, `eslint` sạch, `i18n-check` 0 lỗi, `ui/e2e/retouch/heal.spec.ts` 3/3.
+
+Giới hạn:
+- E2E dùng core giả; chưa thử trong cửa sổ app thật.
+- Stroke chỉ gửi khi thả chuột (chưa preview trong lúc kéo).
+- `ui/e2e/shell/perf.spec.ts`: JS khởi động 255 738 byte gzip > trần 250 000; không có thay đổi của task này đã là 255 530.
