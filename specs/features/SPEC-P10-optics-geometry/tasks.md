@@ -212,7 +212,7 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-GEO-005, TC-GOLD-OPT-001 và TC-INT-PIPE-010 qua executor preview + export. Mở RAW có EXIF khớp profile và vignette có hiệu lực với toàn bộ mặc định; tâm giữ mức, góc sáng theo CPU chuẩn, xuất thành công và khớp preview. Tắt/bật lại, thay mức và kiểm ca thiếu profile; chạy cả preview CPU và preview GPU dùng seed đã sửa.
 - **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #672)
 
 ## T-P10-21 — Dùng TCA tự động trong GeomMap chung
 - **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P10-05, REQ-P10-06, AC-P10-04, contracts/geom_types.rs
