@@ -3,6 +3,7 @@ pub mod color_base;
 pub mod curve;
 pub mod demosaic;
 pub mod denoise;
+pub mod effects;
 pub mod exposure;
 pub mod geometry;
 pub mod grading;
