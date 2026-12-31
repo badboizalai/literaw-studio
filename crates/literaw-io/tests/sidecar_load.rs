@@ -260,3 +260,30 @@ fn corrupt_sidecar_without_bak_falls_back_to_default() {
     assert!(!side.exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// TC-UNIT-FX-011
+#[test]
+fn old_effects_sidecar_defaults_and_keeps_unknown_leaves() {
+    let mut raw = minimal(&json!({"effects": {
+        "grain": {"amount": 12, "future_grain": {"value": 8}},
+        "glow": {"amount": 25}
+    }}));
+    let mut loaded = open("fx-old", &raw).unwrap();
+    let effects = serde_json::to_value(&loaded.doc.params.effects).unwrap();
+    assert_eq!(effects["grain"]["seed"], 0);
+    assert_eq!(effects["vignette"]["highlights"], 0);
+    assert_eq!(effects["glow"]["mode"], "bloom");
+    assert_eq!(loaded.doc.to_value().unwrap()["params"], raw["params"]);
+
+    raw["params"]["effects"]["grain"]["seed"] = json!(u32::MAX);
+    raw["params"]["effects"]["vignette"]["highlights"] = json!(46);
+    raw["params"]["effects"]["glow"]["mode"] = json!("orton");
+    loaded = open("fx-new", &raw).unwrap();
+    let saved = loaded.doc.to_value().unwrap();
+    assert_eq!(saved["schema_version"], 3);
+    assert_eq!(saved["params"], raw["params"]);
+    assert_eq!(
+        serde_json::to_value(&loaded.doc.params.effects).unwrap()["grain"]["seed"],
+        u32::MAX
+    );
+}

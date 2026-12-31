@@ -24,7 +24,7 @@ Status: Draft · v0.5 (áp CHG-001/-003/-005/-006/-007, 2026-12-17) · Nguồn: 
 | N13 | Look/Profile LUT | `look.*` | none (fusion) | 0 | P08 | |
 | N14 | Local adjustments | `masks[i].*` (+ input mask từ A04) | high per mask (mask texture) | theo feather | M01 | dirty theo mask i; có cạnh dữ liệu phụ từ A04 (REQ-P02-24) |
 | N15 | Retouch layers | `retouch.layers[j].*` (+ input mask từ A04) | high | theo layer | R0x | R01–R05 (layer da/mắt/liquify); **không** chứa heal/clone/remove (→ N04R, CHG-006) |
-| N16 | Effects | `effects.*` | none | 4σ glow | L0x | |
+| N16 | Effects | `effects.*` | none | 0 | L03 | Glow và halation chuẩn bị toàn khung L3 (CHG-0097) |
 | N17 | Geometry (+ distortion + TCA) | `geometry.*`, `lens.distortion`, `lens.ca` | none | 2 (bilinear) / 3 (Lanczos) | P10 | 1 lần resample (bilinear preview / Lanczos-3 thích ứng export) |
 | N18 | Output transform | — (`ctx.display` khi preview; export settings P12) | none | 0 | P04/P12 | không thuộc DevelopParams |
 | N19 | Sharpen & resize (export) | — (export settings) | none | 3σ | P12 | |
@@ -46,11 +46,17 @@ NodeId hợp lệ: `^(N\d{2}[DNR]?|A\d{2})$`. Nguồn RGB: N00–N04 thay bằng
 3a. Quy tắc riêng nút phụ: A01–A03 chỉ dirty bởi path thuộc sections của chúng (A01: `geometry.orientation`, `lens.profile`; A02: `ai.face.*`; A03: `ai.parsing.*`); dirty A02 lan A03 → A04 → N14, N15; dirty N14/N15 **không** lan ngược về A*. Đổi exposure/WB/HSL/LUT/curve/crop không dirty A* (span `node{id:"A03"}` = 0). Key A01–A03 theo REQ-P02-26 (không có working space/adapter), A04 kế thừa key A03 + `(class, face_idx, level, roi)`. Hiện thực: `PipelineGraph::aux_dirty` (theo `sections` trong registry; A05 nằm trong chuỗi lan vì có input A01, A02), độc lập với `first_dirty`.
 3b. `hl_reconstruct` đổi → dirty N04 trở xuống (không dirty N07 riêng); `exposure.ev` đổi → N04 hit. `denoise.*` đổi → N04 hit, N04N trở xuống chạy. `heal.ops[k]` đổi → chỉ vùng op k và các op chồng lấn phía sau (trực tiếp/bắc cầu, `heal_dirty_ops` + khóa nối chuỗi `heal_op_keys`/`heal_patch_key` đồng bộ M06 `heal_types.rs`); tham số develop từ N05 trở xuống đổi → N04R hit.
 3c. `params_hash(sections)` hỗ trợ section con theo path: `sections(N04)` = [`demosaic`, `exposure.hl_reconstruct`]; `sections(N07)` = `exposure` loại `hl_reconstruct`. Key ext N04 = `hl_mode` + `HighlightStage.impl_version` (bỏ khi `hl_mode=off`). Key N13 thêm `look.skin_protect_scope`; N13 với `color_stack` phụ thuộc đầu vào N11 (dirty từ N11).
+3d. N16 hoạt động và dùng tọa độ hoặc kích thước khung V: thay đổi hình học hiệu lực làm đổi V, D_V hoặc distortion kênh G hạ `first_dirty` xuống N16 nếu mốc hiện tại muộn hơn. Xét `geometry.*`, orientation, kích thước nguồn và hiệu lực của `lens.profile`/`lens.distortion`. `lens.ca` chỉ thay đổi vị trí mẫu màu ở N17. Ánh xạ chính giữ `/effects/*` → N16 và `/geometry/*`, `/lens/distortion`, `/lens/ca` → N17 (CHG-0097).
 4. `masks[i]` đổi → chỉ mask texture i invalid; output N14 invalid (key chứa hash mọi mask).
 5. `ctx` đổi (display profile, working space, adapter CPU/GPU, quality) → key mọi node bị ảnh hưởng đổi.
 5a. Sau áp CHG-003/-005: bump `impl_version` N02, N04, N04N (mới), N07, N17 để vô hiệu cache cũ (path tham số không đổi ⇒ không cần migration sidecar).
 6. Node `impl_version` tăng (đổi thuật toán) → cache cũ tự miss; thumbnail/preview đĩa (U02) dùng `impl_version` tổng hợp.
 7. Không dùng thời gian/con trỏ/địa chỉ texture trong key (xác định).
+
+### N16 — Khóa hình học và pass toàn cục (CHG-0097)
+
+- `ViewCoordMap` dùng khóa riêng theo `GeomMap` ở L0. Khóa output N16 gồm đầu vào N15, tham số N16, hình học cần dùng và footprint grain. Output giữ `CacheClass::None`.
+- `NodeDesc::is_global` đăng ký N16 cùng N08/N10 để chuẩn bị glow và halation từ đầu ra N15 toàn khung ở L3. Khóa pass gồm khóa N15 toàn khung L3, tham số chuẩn bị, kích thước V ảnh hưởng σ và `impl_version` N16. Đổi ROI, level hoặc quality đầu ra tái sử dụng pass. Đổi đầu vào L3 hoặc crop làm đổi σ cần chuẩn bị lại. Halo cục bộ N16 bằng 0.
 
 ## 3. Key i18n còn thiếu (cần SPEC-F05/Content bổ sung, đủ 4 trường vi/en)
 Lá có `x-literaw.i18n = null` và **có control UI** (lá không có control như `geometry.crop.x/y/w/h` hay h/s/l của wheel dùng key cha thì không cần):
@@ -67,9 +73,6 @@ Lá có `x-literaw.i18n = null` và **có control UI** (lá không có control n
 | `/denoise/luma_detail` | `edit.detail.denoise_luma_detail` |
 | `/denoise/ai_strength` | `edit.detail.ai_denoise_strength` |
 | `/geometry/perspective/{v,h,rotate,scale}` | `edit.crop.perspective_v`, `…_h`, `…_rotate`, `…_scale` (hoặc gộp `edit.crop.auto_upright` cho chế độ tự động) |
-| `/effects/vignette/{feather,roundness}` | `effects.vignette.feather`, `effects.vignette.roundness` |
-| `/effects/glow/{radius,threshold}` | `effects.glow.radius`, `effects.glow.threshold` |
-| `/effects/halation/radius` | `effects.halation.radius` |
 | `/demosaic/method` | `edit.detail.demosaic_method` |
 
 Ghi chú ánh xạ chưa chắc chắn (review Content): `look.skin_protect` → `edit.hsl.skin_protect` (key có sẵn, cần xác nhận nghĩa "bảo vệ da khi áp look/LUT"); `curve.r/g/b` → `edit.curve.channel` (1 key cho bộ chọn kênh).

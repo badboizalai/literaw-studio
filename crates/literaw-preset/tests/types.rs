@@ -104,7 +104,8 @@ fn leaves(root: &Value, node: &Value, path: &str, out: &mut Vec<String>) {
     }
 }
 
-const NEVER: [&str; 20] = [
+const NEVER: [&str; 21] = [
+    "/effects/grain/seed",
     "/geometry/crop/x",
     "/geometry/crop/y",
     "/geometry/crop/w",

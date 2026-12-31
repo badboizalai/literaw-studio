@@ -229,6 +229,19 @@
     "amount": "lerp"
   },
   {
+    "path": "/effects/glow/mode",
+    "node": "N16",
+    "default": "bloom",
+    "neutral": "bloom",
+    "min": null,
+    "max": null,
+    "step": null,
+    "unit": null,
+    "i18n": "effects.glow.mode",
+    "tier": "advanced",
+    "amount": "discrete"
+  },
+  {
     "path": "/effects/glow/radius",
     "node": "N16",
     "default": 30,
@@ -237,7 +250,7 @@
     "max": 100.0,
     "step": 1.0,
     "unit": null,
-    "i18n": null,
+    "i18n": "effects.glow.radius",
     "tier": "advanced",
     "amount": "lerp"
   },
@@ -250,7 +263,7 @@
     "max": 100.0,
     "step": 1.0,
     "unit": null,
-    "i18n": null,
+    "i18n": "effects.glow.threshold",
     "tier": "advanced",
     "amount": "lerp"
   },
@@ -279,6 +292,19 @@
     "i18n": "effects.grain.roughness",
     "tier": "advanced",
     "amount": "lerp"
+  },
+  {
+    "path": "/effects/grain/seed",
+    "node": "N16",
+    "default": 0,
+    "neutral": 0,
+    "min": 0.0,
+    "max": 4294967295.0,
+    "step": 1.0,
+    "unit": null,
+    "i18n": null,
+    "tier": "advanced",
+    "amount": "discrete"
   },
   {
     "path": "/effects/grain/size",
@@ -315,7 +341,7 @@
     "max": 100.0,
     "step": 1.0,
     "unit": null,
-    "i18n": null,
+    "i18n": "effects.halation.radius",
     "tier": "advanced",
     "amount": "lerp"
   },
@@ -341,7 +367,20 @@
     "max": 100.0,
     "step": 1.0,
     "unit": null,
-    "i18n": null,
+    "i18n": "effects.vignette.feather",
+    "tier": "advanced",
+    "amount": "lerp"
+  },
+  {
+    "path": "/effects/vignette/highlights",
+    "node": "N16",
+    "default": 0,
+    "neutral": 0,
+    "min": 0.0,
+    "max": 100.0,
+    "step": 1.0,
+    "unit": null,
+    "i18n": "effects.vignette.highlights",
     "tier": "advanced",
     "amount": "lerp"
   },
@@ -367,7 +406,7 @@
     "max": 100.0,
     "step": 1.0,
     "unit": null,
-    "i18n": null,
+    "i18n": "effects.vignette.roundness",
     "tier": "advanced",
     "amount": "lerp"
   },

@@ -146,9 +146,10 @@ mod tests {
     use super::super::{
         Ai, AiFace, AiParsing, Aspect, Capability, Crop, Curve, CurvePoints, Demosaic,
         DemosaicMethod, Denoise, DenoiseMode, DevelopParams, EffVignette, Effects, Exposure,
-        Geometry, Glow, Grading, Grain, Halation, HealEnvelope, HlReconstruct, Hsl, HslBand, Lens,
-        Look, ParamError, Parametric, Perspective, Presence, Profile, RetouchEnvelope, Sharpen,
-        SkinProtectScope, SourceKind, Tone, ToneMethod, Wb, WbMode, Wheel,
+        Geometry, Glow, GlowMode, Grading, Grain, Halation, HealEnvelope, HlReconstruct, Hsl,
+        HslBand, Lens, Look, ParamError, Parametric, Perspective, Presence, Profile,
+        RetouchEnvelope, Sharpen, SkinProtectScope, SourceKind, Tone, ToneMethod, Wb, WbMode,
+        Wheel,
     };
 
     fn arb_source_kind() -> impl Strategy<Value = SourceKind> {
@@ -444,28 +445,47 @@ mod tests {
             });
 
         let effects = (
-            (0i16..=100, 0i16..=100, 0i16..=100),
-            (-100i16..=100, 0i16..=100, 0i16..=100, -100i16..=100),
-            (0i16..=100, 0i16..=100, 0i16..=100),
+            (0i16..=100, 0i16..=100, 0i16..=100, any::<u32>()),
+            (
+                -100i16..=100,
+                0i16..=100,
+                0i16..=100,
+                -100i16..=100,
+                0i16..=100,
+            ),
+            (
+                0i16..=100,
+                0i16..=100,
+                0i16..=100,
+                prop_oneof![Just(GlowMode::Bloom), Just(GlowMode::Orton)],
+            ),
             (0i16..=100, 0i16..=100),
         )
             .prop_map(
-                |((ga, gs, gr), (va, vm, vf, vr), (gla, glr, glt), (ha, hr))| Effects {
+                |(
+                    (ga, gs, gr, seed),
+                    (va, vm, vf, vr, highlights),
+                    (gla, glr, glt, mode),
+                    (ha, hr),
+                )| Effects {
                     grain: Grain {
                         amount: ga,
                         size: gs,
                         roughness: gr,
+                        seed,
                     },
                     vignette: EffVignette {
                         amount: va,
                         midpoint: vm,
                         feather: vf,
                         roundness: vr,
+                        highlights,
                     },
                     glow: Glow {
                         amount: gla,
                         radius: glr,
                         threshold: glt,
+                        mode,
                     },
                     halation: Halation {
                         amount: ha,

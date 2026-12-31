@@ -605,6 +605,21 @@
                 "unit": ""
               }
             },
+            "mode": {
+              "default": "bloom",
+              "enum": [
+                "bloom",
+                "orton"
+              ],
+              "type": "string",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": "effects.glow.mode",
+                "neutral": "bloom",
+                "node": "N16",
+                "tier": "advanced"
+              }
+            },
             "radius": {
               "default": 30,
               "maximum": 100,
@@ -612,7 +627,7 @@
               "type": "integer",
               "x-literaw": {
                 "amount": "lerp",
-                "i18n": null,
+                "i18n": "effects.glow.radius",
                 "neutral": 30,
                 "node": "N16",
                 "step": 1,
@@ -627,7 +642,7 @@
               "type": "integer",
               "x-literaw": {
                 "amount": "lerp",
-                "i18n": null,
+                "i18n": "effects.glow.threshold",
                 "neutral": 70,
                 "node": "N16",
                 "step": 1,
@@ -669,6 +684,22 @@
                 "amount": "lerp",
                 "i18n": "effects.grain.roughness",
                 "neutral": 50,
+                "node": "N16",
+                "step": 1,
+                "tier": "advanced",
+                "unit": ""
+              }
+            },
+            "seed": {
+              "default": 0,
+              "format": "uint32",
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "discrete",
+                "i18n": null,
+                "neutral": 0,
                 "node": "N16",
                 "step": 1,
                 "tier": "advanced",
@@ -722,7 +753,7 @@
               "type": "integer",
               "x-literaw": {
                 "amount": "lerp",
-                "i18n": null,
+                "i18n": "effects.halation.radius",
                 "neutral": 40,
                 "node": "N16",
                 "step": 1,
@@ -762,8 +793,23 @@
               "type": "integer",
               "x-literaw": {
                 "amount": "lerp",
-                "i18n": null,
+                "i18n": "effects.vignette.feather",
                 "neutral": 50,
+                "node": "N16",
+                "step": 1,
+                "tier": "advanced",
+                "unit": ""
+              }
+            },
+            "highlights": {
+              "default": 0,
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer",
+              "x-literaw": {
+                "amount": "lerp",
+                "i18n": "effects.vignette.highlights",
+                "neutral": 0,
                 "node": "N16",
                 "step": 1,
                 "tier": "advanced",
@@ -792,7 +838,7 @@
               "type": "integer",
               "x-literaw": {
                 "amount": "lerp",
-                "i18n": null,
+                "i18n": "effects.vignette.roundness",
                 "neutral": 0,
                 "node": "N16",
                 "step": 1,

@@ -1790,6 +1790,24 @@
         "tooltip_short": "Sets where the darkening begins.",
         "tooltip_long": "Size of the clear centre zone. When to use: Dark corners only. Typical values: Midpoint of 50–70. Watch out: Too low darkens the face.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "feather": {
+        "label": "Vignette – Feather",
+        "tooltip_short": "Soften the transition at the edges of the photo.",
+        "tooltip_long": "Range 0–100. Increase for a gradual transition toward the center. Decrease to keep the effect closer to the edges.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "roundness": {
+        "label": "Vignette – Roundness",
+        "tooltip_short": "Change the shape of the vignette.",
+        "tooltip_long": "Range −100 to 100. Lower values follow the shape of the frame more closely. Increase for a rounder transition.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "highlights": {
+        "label": "Vignette – Highlights",
+        "tooltip_short": "Preserve bright areas near the edges when darkening them.",
+        "tooltip_long": "Range 0–100. Leave at 0 to darken edges evenly by position. Increase to preserve bright details near the edges.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
     "glow": {
@@ -1798,6 +1816,24 @@
         "tooltip_short": "Adds a dreamy halo around highlights.",
         "tooltip_long": "Makes bright areas bleed softly like a soft-focus lens. When to use: Dreamy portraits, backlight, weddings. Typical values: Amount 10–30; Threshold 70. Watch out: Too strong blurs eyes and teeth.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "radius": {
+        "label": "Glow – Radius",
+        "tooltip_short": "Adjust how far the glow spreads.",
+        "tooltip_long": "Range 0–100. Decrease to keep the glow close to bright details. Increase to spread it farther.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "threshold": {
+        "label": "Glow – Threshold",
+        "tooltip_short": "Choose how bright an area needs to be to glow.",
+        "tooltip_long": "Range 0–100. Increase to restrict the glow to the brightest areas. Decrease to include more of the photo.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "mode": {
+        "label": "Glow – Mode",
+        "tooltip_short": "Choose Bloom or Orton glow.",
+        "tooltip_long": "Bloom spreads light around bright areas. Orton produces a soft glow with stronger contrast.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
     "halation": {
@@ -1805,6 +1841,12 @@
         "label": "Halation",
         "tooltip_short": "Orange-red glow around bright lights like old film.",
         "tooltip_long": "Simulates light bouncing in film to make a red-orange halo. When to use: Kodak looks, night lights, street. Typical values: Amount 10–25; orange-red tint. Watch out: Needs clear light sources; wasted on flat photos.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "radius": {
+        "label": "Halation – Radius",
+        "tooltip_short": "Adjust how far the red-orange halo spreads.",
+        "tooltip_long": "Range 0–100. Decrease to keep the red-orange halo close to the light source. Increase for a wider halo.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },

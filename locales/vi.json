@@ -1790,6 +1790,24 @@
         "tooltip_short": "Quyết định vùng tối bắt đầu từ đâu.",
         "tooltip_long": "Vùng sáng giữa lớn hay nhỏ. Khi nào dùng: Muốn viền tối chỉ ở góc. Giá trị thường dùng: Điểm giữa 50–70. Lưu ý: Điểm giữa quá thấp tối cả mặt.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "feather": {
+        "label": "Tối góc – Độ chuyển",
+        "tooltip_short": "Làm mềm vùng chuyển tiếp ở viền ảnh.",
+        "tooltip_long": "Khoảng 0–100. Tăng để hiệu ứng chuyển dần vào giữa ảnh. Giảm để giới hạn hiệu ứng gần mép.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "roundness": {
+        "label": "Tối góc – Độ tròn",
+        "tooltip_short": "Đổi hình dạng vùng tối góc.",
+        "tooltip_long": "Khoảng −100 đến 100. Giá trị thấp cho vùng tối góc bám theo khung ảnh hơn. Tăng để vùng chuyển tiếp tròn hơn.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "highlights": {
+        "label": "Tối góc – Giữ vùng sáng",
+        "tooltip_short": "Giảm độ tối trên vùng sáng gần viền ảnh.",
+        "tooltip_long": "Khoảng 0–100. Giữ ở 0 để tối góc đồng đều theo vị trí. Tăng khi cần giữ các điểm sáng gần mép.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
     "glow": {
@@ -1798,6 +1816,24 @@
         "tooltip_short": "Thêm quầng sáng mơ màng quanh vùng sáng.",
         "tooltip_long": "Làm vùng sáng lan nhẹ ra xung quanh như ống kính mềm. Khi nào dùng: Chân dung mơ màng, ngược sáng, cưới. Giá trị thường dùng: Lượng 10–30; Ngưỡng 70. Lưu ý: Mạnh quá làm mất nét mắt và răng.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "radius": {
+        "label": "Phát sáng – Bán kính",
+        "tooltip_short": "Điều chỉnh độ lan của quầng sáng.",
+        "tooltip_long": "Khoảng 0–100. Giảm để quầng sáng bám sát vùng sáng. Tăng để ánh sáng lan xa hơn.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "threshold": {
+        "label": "Phát sáng – Ngưỡng",
+        "tooltip_short": "Chọn vùng đủ sáng để phát sáng.",
+        "tooltip_long": "Khoảng 0–100. Tăng để giới hạn quầng sáng ở các vùng sáng nhất. Giảm để hiệu ứng xuất hiện ở nhiều vùng hơn.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "mode": {
+        "label": "Phát sáng – Chế độ",
+        "tooltip_short": "Chọn kiểu phát sáng Bloom hoặc Orton.",
+        "tooltip_long": "Bloom làm ánh sáng lan ra xung quanh vùng sáng. Orton tạo lớp phát sáng mềm với độ tương phản rõ hơn.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
     "halation": {
@@ -1805,6 +1841,12 @@
         "label": "Halation",
         "tooltip_short": "Viền cam đỏ quanh nguồn sáng như phim cổ.",
         "tooltip_long": "Mô phỏng ánh sáng phản xạ trong phim tạo quầng đỏ cam. Khi nào dùng: Look phim Kodak, đèn đêm, street. Giá trị thường dùng: Lượng 10–25; màu cam đỏ. Lưu ý: Dùng cho ảnh có nguồn sáng rõ; không hợp ảnh phẳng.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "radius": {
+        "label": "Halation – Bán kính",
+        "tooltip_short": "Điều chỉnh độ lan của viền cam đỏ.",
+        "tooltip_long": "Khoảng 0–100. Giảm để viền cam đỏ bám gần nguồn sáng. Tăng để quầng lan rộng hơn.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },

@@ -213,6 +213,7 @@ impl DevelopParams {
         u100("/effects/vignette/midpoint", e.vignette.midpoint)?;
         u100("/effects/vignette/feather", e.vignette.feather)?;
         s100("/effects/vignette/roundness", e.vignette.roundness)?;
+        u100("/effects/vignette/highlights", e.vignette.highlights)?;
         u100("/effects/glow/amount", e.glow.amount)?;
         u100("/effects/glow/radius", e.glow.radius)?;
         u100("/effects/glow/threshold", e.glow.threshold)?;

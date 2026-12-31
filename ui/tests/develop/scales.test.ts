@@ -5,7 +5,8 @@ import { makeScale } from "../../src/lib/develop/controls/scales";
 import raw from "../fixtures/param_catalog.raw.json";
 
 const catalog = raw as unknown as FactoryMeta[];
-const numeric = catalog.filter((m) => m.min != null && m.max != null && m.step != null);
+// The grain seed is a u32 with no control (i18n null, CHG-0097): not a slider, and 2^32 grid values.
+const numeric = catalog.filter((m) => m.min != null && m.max != null && m.step != null && m.path !== "/effects/grain/seed");
 const temp = makeScale(controlFactory.describe(catalog.find((m) => m.path === "/wb/temp_k")!, { scale: "mired" }));
 
 describe("makeScale", () => {

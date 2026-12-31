@@ -26,7 +26,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-FX-011 — schema/catalog đúng kiểu, range và neutral; preset bỏ seed; round-trip sidecar/snapshot cũ và trường lạ; tham số lỗi trả JSON Pointer.
 - **DoD:** CHG được duyệt trước khi sửa hợp đồng P02/L01, artifact sinh sạch và không bump version tương thích.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #664)
 
 ## T-L03-02 — CPU tham chiếu và bất biến toán v1
 - **Refs:** REQ-L03-01, REQ-L03-02, REQ-L03-04…REQ-L03-12, REQ-L03-24, contracts/effects-math.md
