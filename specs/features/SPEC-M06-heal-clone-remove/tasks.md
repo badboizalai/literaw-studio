@@ -159,7 +159,7 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Test trước:** TC-GOLD-HEAL-001, TC-GOLD-HEAL-002, TC-GOLD-HEAL-003, TC-E2E-HEAL-002 (protocol người và biên bản chấm).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Partial (PR #0): bộ đánh giá đã có; AC-M06-10 chưa đạt và chưa có retoucher chấm (verification.md §9).
+- **Trạng thái:** Partial (PR #690): bộ đánh giá đã có; AC-M06-10 chưa đạt và chưa có retoucher chấm (verification.md §9).
 
 ## T-M06-15 — Benchmark Tier A/B/C và gate bật mặc định
 - **Refs:** REQ-M06-22, AC-M06-09, AC-M06-16, §5
