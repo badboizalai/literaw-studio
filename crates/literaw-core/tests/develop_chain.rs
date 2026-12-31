@@ -43,8 +43,9 @@ use literaw_core::nodes::hsl::node::HslNode;
 use literaw_core::nodes::output::{BitDepth, OutputNode, OutputTarget, OutputTransform};
 use literaw_core::nodes::presence::PresenceNode;
 use literaw_core::nodes::tone::ToneNode;
-use literaw_core::params::{DevelopParams, HlReconstruct, HslBand};
+use literaw_core::params::{DemosaicMethod, DevelopParams, HlReconstruct, HslBand};
 use literaw_core::pyramid::{LinearImage, PreviewPyramid, downsample2x};
+use literaw_gpu::develop::{DevelopGpu, DevelopSource};
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
 use tracing::field::{Field, Visit};
@@ -1296,4 +1297,698 @@ fn assert_vignette_export_tiles(l0: LinearImage, mut params: DevelopParams) {
     assert!(render(512) == full, "512² tiles vs full-frame");
     assert!(render(1024) == full, "1024² tiles vs full-frame");
     eprintln!("N02 export 512² / 1024² / full: 0 LSB (sRGB 16-bit)");
+}
+
+// TC-INT-HEAL-004: the production tile source exposes the same ordered regions it renders.
+#[test]
+fn heal_tile_source_plans_transitive_reads_and_preserves_16_bit_pixels() {
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP N04R tile parity: no wgpu adapter");
+        return;
+    };
+    let l0 = Arc::new(synthetic_camera_image(1152, 160));
+    let map = identity((l0.w, l0.h));
+    let mut params = DevelopParams::default();
+    params.denoise.chroma = 0;
+    params.sharpen.amount = 0;
+    params.heal.ops = [(920.5, 1080.5), (740.5, 920.5), (506.5, 740.5)]
+        .into_iter()
+        .enumerate()
+        .map(|(i, (x, source))| {
+            json!({
+                "id": format!("01J{i:023}"),
+                "mode": "clone", "enabled": true, "feather": 30, "opacity": 1,
+                "shape": {"kind": "spot", "c": [x / 1152.0, 0.5], "r": 16.0 / 1152.0},
+                "source": {"offset": [(source - x) / 1152.0, 0.0], "picked": "manual"}
+            })
+        })
+        .collect();
+    let ctx = render_ctx("heal-plan");
+    let cancel = CancellationToken::new();
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let exporter = TileExporter::new(&device, &queue);
+    let export = |tile| {
+        let exec = make_executor(l0.w, cache(), false);
+        let mut source = exec.tile_source(
+            ExportSource::Linear(Arc::clone(&l0)),
+            params.clone(),
+            ctx.clone(),
+            "heal-plan",
+            0,
+            false,
+            cancel.clone(),
+        );
+        let regions = source.heal_regions(&map).unwrap();
+        let halo = source.pre_n17_halo();
+        if tile == 512 {
+            let (_, tiles) = literaw_core::tiles::plan_export_tiles(&map, tile, 0, halo, &regions);
+            assert!(tiles[0].n17_source_roi.w < 600);
+            assert!(tiles[0].source_roi.x + tiles[0].source_roi.w > 1096);
+        }
+        let req = ExportRender {
+            session: "heal-plan",
+            map: &map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: halo,
+            heal_ops: &regions,
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!(sink.info.unwrap().bits, 16);
+        sink.pixels
+    };
+    let full = export(2048);
+    for size in [512, 1024] {
+        let tiled = export(size);
+        assert_eq!(full.len(), tiled.len());
+        let max_lsb = full
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .zip(tiled.as_chunks::<2>().0)
+            .map(|(&a, &b)| u16::from_le_bytes(a).abs_diff(u16::from_le_bytes(b)))
+            .max()
+            .unwrap();
+        eprintln!("N04R {size} vs full: max 16-bit LSB={max_lsb}");
+        assert!(max_lsb <= 1);
+    }
+}
+
+// TC-INT-HEAL-004: a locked classic Remove is reported, not skipped (CHG-0076).
+// A workspace test build unlocks the engine, so the answer must match what the render does.
+#[test]
+fn locked_classic_remove_reports_engine_unavailable() {
+    let l0 = synthetic_camera_image(64, 48);
+    let map = identity((l0.w, l0.h));
+    let mut params = DevelopParams::default();
+    params.denoise.chroma = 0; // no warning for the tests that count them
+    let op = json!({
+        "id": "01J00000000000000000000001", "mode": "remove", "engine": "classic",
+        "shape": {"kind": "spot", "c": [0.5, 0.5], "r": 0.1},
+        "enabled": true, "feather": 30, "opacity": 1
+    });
+    params.heal.ops = vec![op];
+    let ctx = render_ctx("heal-locked");
+    let cancel = CancellationToken::new();
+    let render = |params: &DevelopParams| {
+        make_executor(l0.w, cache(), false).render_linear(
+            &l0,
+            &PreviewRequest {
+                params,
+                map: &map,
+                ctx: &ctx,
+                session: "heal-locked",
+                level: 0,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+    };
+    match render(&params) {
+        Ok(_) => assert!(!DevelopExecutor::heal_engine_unavailable(&params)),
+        Err(e) => {
+            assert!(e.to_string().contains("engine_unavailable"), "{e}");
+            assert!(DevelopExecutor::heal_engine_unavailable(&params));
+        }
+    }
+
+    params.heal.ops[0]["enabled"] = json!(false);
+    assert!(!DevelopExecutor::heal_engine_unavailable(&params));
+    render(&params).unwrap();
+}
+
+// TC-INT-PIPE-005, TC-INT-PIPE-010: N04N stays active on a compatible GPU preview
+// and yields identical 16-bit output at both tile sizes with the registered halo.
+#[test]
+fn denoise_gpu_preview_and_export_tiles() {
+    let l0 = Arc::new(synthetic_camera_image(1056, 144));
+    let mut pyramid = PreviewPyramid::new(l0.w, l0.h);
+    pyramid.build_from(0, &l0).unwrap();
+    let exec = make_executor(l0.w, cache(), true);
+    let ctx = render_ctx("b3:denoise-tiles");
+    let cancel = CancellationToken::new();
+    let params = DevelopParams {
+        denoise: literaw_core::params::Denoise {
+            luma: 60,
+            luma_detail: 35,
+            ..DevelopParams::default().denoise
+        },
+        sharpen: literaw_core::params::Sharpen {
+            amount: 0,
+            ..DevelopParams::default().sharpen
+        },
+        ..DevelopParams::default()
+    };
+    let l2_map = identity(pyramid.dims(2));
+    let preview = PreviewRequest {
+        params: &params,
+        map: &l2_map,
+        ctx: &ctx,
+        session: "denoise-preview",
+        level: 2,
+        quality: Quality::Settled,
+        pyramid_gen: 0,
+        output: None,
+        cancel: &cancel,
+    };
+    let gpu_frame = exec.gpu_frame_after_n04n(&preview).unwrap().unwrap();
+    let level = pyramid.level(2).unwrap();
+    let (key, denoised) = exec.gpu_camera_input(level, &preview).unwrap().unwrap();
+    assert_ne!(denoised.as_chunks::<4>().0, level.data.as_slice());
+    let (repeat_key, repeat) = exec.gpu_camera_input(level, &preview).unwrap().unwrap();
+    assert_eq!(key, repeat_key);
+    assert!(
+        Arc::ptr_eq(&denoised, &repeat),
+        "N04N output should hit the node cache"
+    );
+    let mut hq = params.clone();
+    hq.demosaic.method = DemosaicMethod::Hq;
+    let hq_preview = PreviewRequest {
+        params: &hq,
+        output: None,
+        ..preview
+    };
+    let (hq_key, _) = exec.gpu_camera_input(level, &hq_preview).unwrap().unwrap();
+    assert_ne!(
+        key, hq_key,
+        "chroma gains depend on the selected N04 method"
+    );
+    let mut off = params.clone();
+    off.denoise.chroma = 0;
+    off.denoise.luma = 0;
+    let neutral = PreviewRequest {
+        params: &off,
+        output: None,
+        ..preview
+    };
+    assert!(exec.gpu_camera_input(level, &neutral).unwrap().is_none());
+    assert_eq!(exec.pre_n17_halo(&params), 126);
+
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP N04N tile parity: no wgpu adapter");
+        return;
+    };
+    let mut renderer = DevelopGpu::new(device.clone(), queue.clone());
+    let gpu_preview = renderer
+        .render(
+            &DevelopSource {
+                key: 1,
+                width: level.w,
+                height: level.h,
+                rgba: denoised.as_chunks::<4>().0,
+            },
+            &gpu_frame,
+            false,
+        )
+        .unwrap();
+    let cpu_preview = exec.render_preview(&pyramid, &preview).unwrap();
+    let (max, p95, _) = delta_e_stats(&gpu_preview.rgba8, 4, &cpu_preview.rgba8, 4);
+    let ssim = ssim_luma(&gpu_preview.rgba8, 4, &cpu_preview.rgba8, 4);
+    eprintln!("N04N GPU/CPU preview: ΔE00 p95={p95:.4} max={max:.4}, SSIM={ssim:.6}");
+    // REQ-P09-14: max 1.0, doubled for software adapters (04_GOLDEN AC-sw).
+    let software = device.adapter_info().device_type == wgpu::DeviceType::Cpu;
+    let max_limit = if software { 2.0 } else { 1.0 };
+    assert!(ssim >= 0.995 && p95 <= 0.5 && max <= max_limit);
+    let exporter = TileExporter::new(&device, &queue);
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let map = identity((l0.w, l0.h));
+    let render = |params: &DevelopParams, tile| {
+        let mut source = exec.tile_source(
+            ExportSource::Linear(Arc::clone(&l0)),
+            params.clone(),
+            ctx.clone(),
+            "denoise-export",
+            0,
+            false,
+            cancel.clone(),
+        );
+        let request = ExportRender {
+            session: "denoise-export",
+            map: &map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&request, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!((sink.finished, sink.aborted), (1, 0));
+        assert_eq!(sink.pixels.len(), (l0.w * l0.h * 6) as usize);
+        sink.pixels
+    };
+    let full = render(&params, 2048);
+    assert_ne!(full, render(&off, 2048));
+    assert!(render(&params, 512) == full, "512² tiles vs full-frame");
+    assert!(render(&params, 1024) == full, "1024² tiles vs full-frame");
+    eprintln!("N04N export 512² / 1024² / full: 0 LSB (sRGB 16-bit)");
+}
+
+// TC-GOLD-TONE-004, TC-INT-TONE-004, TC-INT-PIPE-010: every signed Presence edit
+// changes the output, with the same result across tile boundaries and full-frame rendering.
+#[test]
+fn presence_export_tiles_match_full_frame() {
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP N10 export parity: no wgpu adapter");
+        return;
+    };
+    let mut scene = synthetic_camera_image(1056, 544);
+    for (i, pixel) in scene.data.iter_mut().enumerate() {
+        let x = i % scene.w as usize;
+        let y = i / scene.w as usize;
+        let object = if (y % 448).abs_diff(70 + x % 67) < 16 {
+            0.9
+        } else {
+            1.0
+        };
+        let texture = 1.0 + 0.05 * (x as f32 * 0.4).sin();
+        for channel in &mut pixel[..3] {
+            *channel = 0.55 * *channel * object * texture + 0.08;
+        }
+    }
+    let l0 = Arc::new(scene);
+    let mut pyramid = PreviewPyramid::new(l0.w, l0.h);
+    pyramid.build_from(0, &l0).unwrap();
+    let exec = make_executor(l0.w, cache(), false);
+    let ctx = render_ctx("b3:presence-tiles");
+    let cancel = CancellationToken::new();
+    let exporter = TileExporter::new(&device, &queue);
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let map = identity((l0.w, l0.h));
+    let level = pyramid.level(2).unwrap();
+    let l2_map = identity(pyramid.dims(2));
+    let mut renderer = DevelopGpu::new(device.clone(), queue.clone());
+    let render = |params: &DevelopParams, tile| {
+        let mut source = exec.tile_source(
+            ExportSource::Linear(Arc::clone(&l0)),
+            params.clone(),
+            ctx.clone(),
+            "presence-export",
+            0,
+            false,
+            cancel.clone(),
+        );
+        let request = ExportRender {
+            session: "presence-export",
+            map: &map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&request, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!(sink.pixels.len(), (l0.w * l0.h * 6) as usize);
+        sink.pixels
+    };
+    let mut neutral = DevelopParams::default();
+    neutral.denoise.chroma = 0;
+    neutral.sharpen.amount = 0;
+    for (index, (texture, clarity, dehaze, shadows)) in [
+        (100, 0, 0, 0),
+        (-100, 0, 0, 0),
+        (0, 100, 0, 0),
+        (0, -100, 0, 0),
+        (0, 0, 50, 0),
+        (0, 0, -50, 0),
+        (50, 40, 25, 35),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut params = neutral.clone();
+        params.tone.shadows = shadows;
+        let baseline = render(&params, 2048);
+        params.presence.texture = texture;
+        params.presence.clarity = clarity;
+        params.presence.dehaze = dehaze;
+        let full = render(&params, 2048);
+        let label =
+            format!("texture={texture} clarity={clarity} dehaze={dehaze} shadows={shadows}");
+        assert!(
+            baseline != full,
+            "{label}: edit must affect full-frame output"
+        );
+        let request = PreviewRequest {
+            params: &params,
+            map: &l2_map,
+            ctx: &ctx,
+            session: "presence-preview",
+            level: 2,
+            quality: Quality::Settled,
+            pyramid_gen: 0,
+            output: None,
+            cancel: &cancel,
+        };
+        let cpu = exec.render_preview(&pyramid, &request).unwrap();
+        let gpu_frame = exec.gpu_frame(&request).unwrap();
+        let preview = if dehaze == 0 {
+            let gpu = renderer
+                .render(
+                    &DevelopSource {
+                        key: index as u64,
+                        width: level.w,
+                        height: level.h,
+                        rgba: &level.data,
+                    },
+                    &gpu_frame.unwrap(),
+                    false,
+                )
+                .unwrap();
+            let (max, p95, _) = delta_e_stats(&gpu.rgba8, 4, &cpu.rgba8, 4);
+            let ssim = ssim_luma(&gpu.rgba8, 4, &cpu.rgba8, 4);
+            eprintln!("N10 {label}, GPU/CPU L2: ΔE00 p95={p95:.4} max={max:.4}, SSIM={ssim:.6}");
+            assert!(p95 <= 0.5 && ssim >= 0.995);
+            gpu.rgba8
+        } else {
+            assert!(gpu_frame.is_none(), "{label}: dehaze uses the CPU preview");
+            cpu.rgba8
+        };
+        let linear = LinearImage {
+            w: l0.w,
+            h: l0.h,
+            data: full
+                .as_chunks::<6>()
+                .0
+                .iter()
+                .map(|pixel| {
+                    let channel = |i| {
+                        let code = u16::from_le_bytes([pixel[i], pixel[i + 1]]);
+                        Transfer::Srgb.decode(f64::from(code) / 65535.0) as f32
+                    };
+                    [channel(0), channel(2), channel(4), 1.0]
+                })
+                .collect(),
+        };
+        let export_l2 = linear_to_srgb_rgb8(&downsample2x(&downsample2x(&linear)));
+        let (_, p95, _) = delta_e_stats(&preview, 4, &export_l2, 3);
+        let ssim = ssim_luma(&preview, 4, &export_l2, 3);
+        eprintln!("N10 {label}, preview/export L2: ΔE00 p95={p95:.4}, SSIM={ssim:.6}");
+        assert!(p95 <= 1.0 && ssim >= 0.98);
+        for size in [512, 1024] {
+            let tiled = render(&params, size);
+            let max = tiled
+                .chunks_exact(2)
+                .zip(full.chunks_exact(2))
+                .map(|(a, b)| {
+                    u16::from_le_bytes([a[0], a[1]]).abs_diff(u16::from_le_bytes([b[0], b[1]]))
+                })
+                .max()
+                .unwrap();
+            eprintln!("N10 {label}, tile {size}: max {max} LSB");
+            assert!(max <= 1, "{label}: tile {size} differs by {max} LSB");
+        }
+    }
+}
+
+// TC-UNIT-PRF-004, TC-INT-PIPE-010: a built-in ID can keep its spelling while
+// its local LUT content or encoding changes. A cached N13 must follow the resource.
+#[test]
+fn n13_cache_tracks_the_resolved_lut() {
+    use literaw_core::nodes::look::encode::InputSpace;
+
+    let revision = Arc::new(AtomicU32::new(0));
+    let current = Arc::clone(&revision);
+    let image = synthetic_camera_image(48, 32);
+    let executor = DevelopExecutor::new(
+        DevelopConfig {
+            color: SourceColor::WorkingRgb,
+            long_edge_l0: image.w,
+            noise_model: None,
+            cfa: None,
+            lut_loader: Some(Arc::new(move |_| {
+                let n = current.load(Ordering::Relaxed);
+                let cube = n13_lut([[0.0; 3], if n == 2 { [0.85; 3] } else { [0.95; 3] }]);
+                let space = if n == 0 {
+                    InputSpace::DisplaySrgb
+                } else {
+                    InputSpace::SceneLogLiteraw
+                };
+                Some((cube, space))
+            })),
+        },
+        cache(),
+    )
+    .unwrap();
+    let mut params = DevelopParams::default();
+    params.look.film_sim = Some("b_test_neg".into());
+    params.denoise.chroma = 0;
+    params.sharpen.amount = 0;
+    let req = PreviewRequest {
+        params: &params,
+        map: &identity((image.w, image.h)),
+        ctx: &render_ctx("b3:n13-resource"),
+        session: "n13-resource",
+        level: 0,
+        quality: Quality::Settled,
+        pyramid_gen: 0,
+        output: None,
+        cancel: &CancellationToken::new(),
+    };
+    let render = || executor.render_linear(&image, &req).unwrap().rgba8;
+    let original = render();
+    revision.store(1, Ordering::Relaxed);
+    let reencoded = render();
+    assert_ne!(original, reencoded, "encoding is part of the N13 cache key");
+    revision.store(2, Ordering::Relaxed);
+    assert_ne!(
+        reencoded,
+        render(),
+        "LUT samples are part of the N13 cache key"
+    );
+    revision.store(0, Ordering::Relaxed);
+    assert_eq!(original, render(), "the original result remains reusable");
+}
+
+fn n13_lut(data: [[f32; 3]; 2]) -> Arc<literaw_color::lut::CubeFile> {
+    Arc::new(literaw_color::lut::CubeFile {
+        title: None,
+        shaper: Some(literaw_color::lut::Lut1d {
+            size: 2,
+            domain_min: [0.0; 3],
+            domain_max: [1.0; 3],
+            data: data.into(),
+        }),
+        lut3d: None,
+    })
+}
+
+// AC-P08-08, TC-INT-PRF-001, TC-UNIT-PRF-004, TC-INT-PIPE-010
+#[test]
+fn n13_order_amount_skin_and_tiles() {
+    use literaw_color::oklab::OklabWork;
+    use literaw_color::skin::protect_weight;
+    use literaw_core::graph::registry::default_registry;
+    use literaw_core::nodes::grading::{GradingResolved, masks::GRADING_CONSTS};
+    use literaw_core::nodes::look::{LookResolved, encode::InputSpace};
+    use literaw_core::params::SkinProtectScope;
+
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP N13 tile parity: no wgpu adapter");
+        return;
+    };
+    let size = (1056, 32);
+    let skin = [0.35, 0.20, 0.13];
+    assert!(protect_weight(skin, None) > 0.25);
+    let img = Arc::new(LinearImage {
+        w: size.0,
+        h: size.1,
+        data: vec![[skin[0], skin[1], skin[2], 1.0]; (size.0 * size.1) as usize],
+    });
+    let film = (
+        n13_lut([[0.02; 3], [0.94, 0.98, 1.0]]),
+        InputSpace::SceneLogLiteraw,
+    );
+    let user = (
+        n13_lut([[0.01; 3], [0.88, 0.94, 0.98]]),
+        InputSpace::DisplayRec709G24,
+    );
+    let (film_lut, user_lut) = (film.clone(), user.clone());
+    let exec = Arc::new(
+        DevelopExecutor::new(
+            DevelopConfig {
+                color: SourceColor::WorkingRgb,
+                long_edge_l0: size.0,
+                noise_model: None,
+                cfa: None,
+                lut_loader: Some(Arc::new(move |id| match id {
+                    "b_test_neg" => Some(film_lut.clone()),
+                    "u_test" => Some(user_lut.clone()),
+                    _ => None,
+                })),
+            },
+            cache(),
+        )
+        .unwrap(),
+    );
+    let cancel = CancellationToken::new();
+    let ctx = render_ctx("b3:n13-tiles");
+    let map = identity(size);
+    let exporter = TileExporter::new(&device, &queue);
+    let output = |bits| {
+        OutputTransform::new(
+            OutputTarget {
+                kind: TargetKind::Srgb,
+                icc_hash: None,
+                bits,
+                dither: false,
+            },
+            None,
+        )
+        .unwrap()
+    };
+    let preview_output = Arc::new(output(BitDepth::U8));
+    let export_output = output(BitDepth::U16);
+    assert_eq!(
+        default_registry().get(NodeId("N14")).unwrap().inputs[0],
+        NodeId("N13")
+    );
+    let render = |p: &DevelopParams, tile| {
+        let mut source = exec.tile_source(
+            ExportSource::Linear(Arc::clone(&img)),
+            p.clone(),
+            ctx.clone(),
+            "n13-export",
+            0,
+            false,
+            cancel.clone(),
+        );
+        let req = ExportRender {
+            session: "n13-export",
+            map: &map,
+            output: &export_output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!(sink.pixels.len(), (size.0 * size.1 * 6) as usize);
+        sink.pixels
+    };
+
+    let mut p = DevelopParams::default();
+    p.sharpen.amount = 0;
+    p.denoise.chroma = 0;
+    p.grading.global.s = 20;
+    p.grading.global.h = 180;
+    p.look.film_sim = Some("b_test_neg".into());
+    p.look.lut_id = Some("u_test".into());
+    p.look.amount = 65;
+    p.look.skin_protect = 60;
+    p.look.skin_protect_scope = SkinProtectScope::ColorStack;
+    let graded = GradingResolved::from_params(&p.grading)
+        .apply(
+            &OklabWork::new().unwrap(),
+            &GRADING_CONSTS,
+            skin.map(f64::from),
+        )
+        .map(|v| v as f32);
+    let reference = LookResolved {
+        chain: vec![film, user],
+        amount: 0.65,
+        skin_protect: 0.60,
+        skin_scope: SkinProtectScope::ColorStack,
+    };
+    let expected = reference.apply_with_color_stack(graded, skin, None);
+    let rgb8 = preview_output
+        .quantize(preview_output.encode(expected), 0, 0)
+        .map(|v| v as u8);
+    let preview = exec
+        .render_linear(
+            &img,
+            &PreviewRequest {
+                params: &p,
+                map: &map,
+                ctx: &ctx,
+                session: "n13-preview",
+                level: 0,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: Some(preview_output),
+                cancel: &cancel,
+            },
+        )
+        .unwrap();
+    assert!(
+        preview
+            .rgba8
+            .chunks_exact(4)
+            .all(|pixel| pixel[..3] == rgb8)
+    );
+    let full = render(&p, 2048);
+    let rgb16 = export_output
+        .quantize(export_output.encode(expected), 0, 0)
+        .map(|v| v as u16);
+    let max_lsb = full
+        .chunks_exact(2)
+        .zip(rgb16.into_iter().cycle())
+        .map(|(a, b)| u16::from_le_bytes([a[0], a[1]]).abs_diff(b))
+        .max()
+        .unwrap();
+    assert!(
+        max_lsb <= 1,
+        "export differs from the reference by {max_lsb} LSB"
+    );
+    for tile in [512, 1024] {
+        assert_eq!(
+            render(&p, tile),
+            full,
+            "tile {tile} differs from full frame"
+        );
+    }
+    std::mem::swap(&mut p.look.film_sim, &mut p.look.lut_id);
+    assert_ne!(
+        render(&p, 512),
+        full,
+        "the two input spaces and LUTs do not commute"
+    );
+    eprintln!(
+        "N13 preview/reference: 0 LSB; 16-bit export/reference: {max_lsb} LSB; 512²/1024²/full: 0 LSB"
+    );
 }

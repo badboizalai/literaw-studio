@@ -84,6 +84,8 @@
   let ModeSwitch = $state.raw<typeof import("./ModeSwitch.svelte").default>();
   let shellStore = $state.raw<import("./stores/shell.svelte").ShellStore>();
   let modeLoading = false;
+  let QueueView = $state.raw<typeof import("../batch/queue/QueueView.svelte").default>();
+  let ResumePrompt = $state.raw<typeof import("../batch/queue/ResumePrompt.svelte").default>();
 
   function openDevelop(imageId: string) {
     developRequest = { imageId };
@@ -104,6 +106,9 @@
             .catch(failChunk);
         })
         .catch(failChunk);
+    }
+    if (module === "export" && !QueueView) {
+      void import("../batch/queue/QueueView.svelte").then((m) => { QueueView = m.default; }).catch(failChunk);
     }
     if (module !== "library" && !ModeSwitch && !modeLoading) {
       modeLoading = true;
@@ -174,6 +179,7 @@
   onMount(() => {
     void import("./hosts/ShellOverlays.svelte").then((m) => { ShellOverlays = m.default; }).catch(console.warn);
     void import("./hosts/StatusFooter.svelte").then((m) => { StatusFooter = m.default; }).catch(console.warn);
+    void import("../batch/queue/ResumePrompt.svelte").then((m) => { ResumePrompt = m.default; }).catch(console.warn);
     void autosync.resetAfterReload().catch(console.warn);
     onboarding = bootOnboarding({ onChange: syncOnboarding });
     coaches = bootCoachMarks(onboarding, () => active, () => tourOpen, (next) => { coach = next; },
@@ -440,6 +446,8 @@
         {:else if module === "edit" && DevelopWorkspace && canvasModule}
           <DevelopWorkspace {canvasModule} request={developRequest} visible={active === "edit"} register={registerDevelopActions}
             ondevelop={(next) => { develop = next; }} onzoom={(scale) => { zoom = scale; }} />
+        {:else if module === "export" && QueueView}
+          <QueueView nameOf={(id) => filmstrip.find((item) => item?.imageId === id)?.filename} />
         {/if}
       </div>
     {/each}
@@ -511,6 +519,7 @@
 {#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage {level} onclose={() => (settingsOpen = false)} />{/if}
 <DialogHost />
+{#if ResumePrompt}<ResumePrompt onview={() => select("export")} />{/if}
 {#if exporting && ExportDialog}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
 <style>

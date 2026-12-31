@@ -6,6 +6,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
 use std::io::ErrorKind;
+use std::mem;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::sync_channel;
@@ -28,10 +29,10 @@ use tokio_util::sync::CancellationToken;
 use super::job::{
     DecodedExport, ExportImage, ExportJobSummary, ExportPause, ExportRenderer, FailedItem,
 };
-use super::pause::{ConflictChoice, Gate, pause_reason};
+use super::pause::{ConflictChoice, ExportWatch, Gate, ImageEnd, pause_reason};
 use crate::ipc::{
     error::{ErrorCode, IpcError},
-    jobs::JobPauseReason,
+    jobs::{JobPauseReason, JobState},
 };
 
 const MIN_RAM_FOR_TWO_ENCODERS: u64 = 3_000_000_000;
@@ -269,7 +270,9 @@ impl Targets {
         dir: PathBuf,
         answer: Option<&ConflictAnswer>,
     ) -> Result<Option<Target>, RenderError> {
-        let next_seq = u32::try_from(self.slots.len() + 1).unwrap_or(u32::MAX);
+        let next_seq = image
+            .seq
+            .unwrap_or_else(|| u32::try_from(self.slots.len() + 1).unwrap_or(u32::MAX));
         let slot = self.slots.entry(image.position).or_insert(Slot {
             seq: next_seq,
             target: None,
@@ -338,6 +341,9 @@ pub(super) fn run_with_settings(
 ) {
     let icc = if settings.embed_icc {
         let Ok(bytes) = icc_bytes_for(target_kind(settings.color_space)) else {
+            if let Some(watch) = &gate.watch {
+                watch.ending(JobState::Failed);
+            }
             gate.job.fail(IpcError::new(ErrorCode::Unknown));
             return;
         };
@@ -449,7 +455,9 @@ pub(super) fn run<D: Send>(
 ) {
     let start = Instant::now();
     let cancel = gate.job.token().clone();
-    let mut summary = ExportJobSummary::default();
+    let mut summary = mem::take(&mut gate.before);
+    let before = summary.completed();
+    let watch = gate.watch.clone();
     let overlap = ram_available >= MIN_RAM_FOR_TWO_ENCODERS;
     let mut pending: VecDeque<_> = (0..images.len()).collect();
     let mut answer = None;
@@ -462,7 +470,7 @@ pub(super) fn run<D: Send>(
                 let eta_s = start
                     .elapsed()
                     .saturating_sub(gate.waited)
-                    .checked_div(done)
+                    .checked_div(done - before)
                     .and_then(|per_image| per_image.checked_mul(total - done))
                     .map(|eta| eta.as_secs_f32());
                 gate.job
@@ -485,6 +493,7 @@ pub(super) fn run<D: Send>(
             &mut decode,
             render_next,
             &mut summary,
+            watch.as_deref(),
         );
         pending.drain(..received);
         for position in retry.into_iter().rev() {
@@ -527,6 +536,13 @@ pub(super) fn run<D: Send>(
         }
     }
 
+    if let Some(watch) = &watch {
+        watch.ending(if cancel.is_cancelled() {
+            JobState::Cancelled
+        } else {
+            JobState::Done
+        });
+    }
     if cancel.is_cancelled() {
         gate.job.cancelled();
     } else {
@@ -538,6 +554,7 @@ pub(super) fn run<D: Send>(
     }
 }
 
+#[allow(clippy::too_many_arguments)] // The two stages plus what `run` keeps between attempts.
 fn run_attempt<D: Send>(
     images: &[ExportImage],
     pending: &VecDeque<usize>,
@@ -550,6 +567,7 @@ fn run_attempt<D: Send>(
         &ExportJobSummary,
     ) -> Result<Option<PendingOutput>, RenderError>,
     summary: &mut ExportJobSummary,
+    watch: Option<&dyn ExportWatch>,
 ) -> (usize, Vec<usize>, Option<Stop>) {
     thread::scope(|scope| {
         // A rendezvous lets decode hold one image while render holds the previous one.
@@ -593,7 +611,7 @@ fn run_attempt<D: Send>(
                     Err(ErrorCode::Cancelled) if cancel.is_cancelled() => retry.push(position),
                     result => {
                         stop = summary
-                            .settle(&images[position], true, result)
+                            .settle(&images[position], true, result, watch)
                             .map(|reason| Stop::Write(position, reason));
                     }
                 }
@@ -615,7 +633,7 @@ fn run_attempt<D: Send>(
                     previous = Some((
                         position,
                         scope.spawn(move || {
-                            let result = (output.0)();
+                            let result = finalize(output, image, watch);
                             if result
                                 .as_ref()
                                 .is_err_and(|&code| pause_reason(code).is_some())
@@ -628,20 +646,20 @@ fn run_attempt<D: Send>(
                     None
                 }
                 Ok(None) => {
-                    summary.skipped.push(image.image_id().to_owned());
+                    summary.skip(image, watch);
                     None
                 }
-                Ok(Some(output)) => match (output.0)() {
+                Ok(Some(output)) => match finalize(output, image, watch) {
                     Err(ErrorCode::Cancelled) if cancel.is_cancelled() => {
                         retry.push(position);
                         break;
                     }
                     result => summary
-                        .settle(image, true, result)
+                        .settle(image, true, result, watch)
                         .map(|reason| Stop::Write(position, reason)),
                 },
                 Err(RenderError::Code(code)) => summary
-                    .settle(image, readable, Err(code))
+                    .settle(image, readable, Err(code), watch)
                     .map(|reason| Stop::Write(position, reason)),
                 Err(RenderError::Conflict(candidate)) => Some(Stop::Conflict(position, candidate)),
             };
@@ -654,6 +672,19 @@ fn run_attempt<D: Send>(
         drop(recv); // Release a decode that is waiting to hand off a prefetched image.
         (received, retry, stop)
     })
+}
+
+/// Finishes the file and reports it before anything else can delay that.
+fn finalize(
+    output: PendingOutput,
+    image: &ExportImage,
+    watch: Option<&dyn ExportWatch>,
+) -> Result<(), ErrorCode> {
+    (output.0)()?;
+    if let Some(watch) = watch {
+        watch.image(image, ImageEnd::Done);
+    }
+    Ok(())
 }
 
 pub(crate) fn destination_dir(
@@ -798,12 +829,20 @@ impl ExportJobSummary {
         self.ok + u32::try_from(self.skipped.len() + self.failed.len()).unwrap_or_default()
     }
 
+    fn skip(&mut self, image: &ExportImage, watch: Option<&dyn ExportWatch>) {
+        self.skipped.push(image.image_id().to_owned());
+        if let Some(watch) = watch {
+            watch.image(image, ImageEnd::Skipped);
+        }
+    }
+
     /// Counts the image or returns why it must be retried.
     fn settle(
         &mut self,
         image: &ExportImage,
         writing: bool,
         result: Result<(), ErrorCode>,
+        watch: Option<&dyn ExportWatch>,
     ) -> Option<JobPauseReason> {
         let image_id = image.image_id().to_owned();
         let Err(code) = result else {
@@ -814,6 +853,9 @@ impl ExportJobSummary {
             return Some(reason);
         }
         self.failed.push(FailedItem { image_id, code });
+        if let Some(watch) = watch {
+            watch.image(image, ImageEnd::Failed(code));
+        }
         None
     }
 }

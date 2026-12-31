@@ -8,15 +8,15 @@ use literaw_core::export::{
     ExportRender, ExportSource, ExportStats, PyrError, RowSink, TileExporter,
 };
 use literaw_core::geom::{GeomMap, VignetteParamsGpu};
+use literaw_core::graph::develop::{demosaic_l0, noise_seed_key};
 use literaw_core::graph::{
-    AdapterClass, CacheBudget, CachePayload, DevelopConfig, DevelopExecutor, ExecError,
-    MemoryNodeCache, NodeExec, NodeInput, Quality, RenderCtx, Roi, SourceColor,
+    AdapterClass, CacheBudget, DevelopConfig, DevelopExecutor, ExecError, LutLoader,
+    MemoryNodeCache, RenderCtx, SourceColor,
 };
 use literaw_core::memory::DegradeStep;
 use literaw_core::nodes::color_base::ColorBaseSource;
-use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
-use literaw_core::nodes::denoise::NoiseModel;
-use literaw_core::nodes::denoise::noise_model::estimate_noise;
+use literaw_core::nodes::demosaic::{CfaKind, DemosaicSource};
+use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
 use literaw_core::nodes::output::{BitDepth, OutputTarget, OutputTransform};
 use literaw_core::nodes::output_sharpen::{
     OutputSharpenAmount, OutputSharpenConfig, OutputSharpenFor, OutputSharpenTilePost,
@@ -24,7 +24,6 @@ use literaw_core::nodes::output_sharpen::{
 };
 use literaw_core::optics::resolve::ImageLens;
 use literaw_core::params::{DenoiseMode, DevelopParams, WbMode};
-use literaw_core::pyramid::LinearImage;
 use literaw_core::pyramid::level::GpuTier;
 use literaw_core::raw::RawSource;
 use literaw_core::settings::SettingsStore;
@@ -44,6 +43,7 @@ use crate::commands::onboarding::settings_backend_to_api;
 use crate::ipc::error::ErrorCode;
 use crate::ipc::events::{DevDegraded, emit_checked};
 use crate::ipc::gpu::core_tier;
+use crate::ipc::look;
 use crate::session::lens_db::LensDbHandle;
 use crate::session::open::{cfa_of, lens_query, raw_error};
 use crate::session::recover::export_with_recovery;
@@ -54,6 +54,7 @@ pub fn mount_export<R: Runtime>(app: &AppHandle<R>) {
     app.manage(ExportRunner::with_renderer(Arc::new(DevelopRenderer {
         lens_db: app.state::<LensDbHandle>().inner().clone(),
         settings: Arc::clone(app.state::<Arc<SettingsStore>>().inner()),
+        lut_loader: look::render_loader(app),
         emit: Box::new(move |event| {
             if let Err(e) = emit_checked(&handle, &event) {
                 tracing::warn!(error = %e, "export event not sent");
@@ -66,6 +67,7 @@ pub fn mount_export<R: Runtime>(app: &AppHandle<R>) {
 struct DevelopRenderer {
     lens_db: LensDbHandle,
     settings: Arc<SettingsStore>,
+    lut_loader: Option<LutLoader>,
     emit: Box<dyn Fn(DevDegraded) + Send + Sync>,
     /// Opened by the first export, with the `settings.gpu` it was opened for.
     gpu: Mutex<Option<(SelftestConfig, Arc<Gpu>)>>,
@@ -178,17 +180,25 @@ impl ExportRenderer for DevelopRenderer {
             ctx,
         } = *payload;
         let params = image.params();
-        let wb = source.wb_ref;
         let vignette = VignetteParamsGpu::of_lens(map.lens.as_ref(), map.src_size);
-        let l0 = demosaic(source, vignette, params, cancel).map_err(|e| exec_code(image, &e))?;
+        // Opposed highlight reconstruction needs a full N04 frame; prepare it once for the tiles.
+        let l0 =
+            demosaic_l0(&source, vignette, params, cancel).map_err(|e| exec_code(image, &e))?;
         let denoise = params.denoise.luma > 0 || params.denoise.chroma > 0;
         let config = DevelopConfig {
             color: SourceColor::Raw(color),
             long_edge_l0: l0.w.max(l0.h),
-            noise_model: denoise.then(|| noise_model(&l0, wb)),
+            noise_model: denoise.then(|| {
+                estimate_l0_noise(
+                    noise_seed_key(&ctx, &source, &vignette, params),
+                    &l0,
+                    source.wb_ref,
+                )
+            }),
             cfa: Some(cfa),
-            lut_loader: None,
+            lut_loader: self.lut_loader.clone(),
         };
+        drop(source);
         // A tile is rendered once, so keeping its nodes would only cost RAM.
         let cache = MemoryNodeCache::new(CacheBudget {
             gpu_bytes: 0,
@@ -197,7 +207,15 @@ impl ExportRenderer for DevelopRenderer {
         let executor = DevelopExecutor::new(config, Arc::new(cache))
             .map(Arc::new)
             .map_err(|e| exec_code(image, &e))?;
-        let l0 = Arc::new(l0);
+        let mut source = executor.tile_source(
+            ExportSource::Linear(Arc::new(l0)),
+            params.clone(),
+            ctx,
+            image.image_id(),
+            0,
+            false,
+            cancel.clone(),
+        );
         let (map, _) = apply_export_resize(&map, out_size);
         let kind = target_kind(settings.color_space);
         let bits = bit_depth(&settings.format);
@@ -222,22 +240,17 @@ impl ExportRenderer for DevelopRenderer {
                 [out_size.0, out_size.1],
                 None,
             );
-            let mut source = executor.tile_source(
-                ExportSource::Linear(Arc::clone(&l0)),
-                params.clone(),
-                ctx.clone(),
-                image.image_id(),
-                0,
-                false,
-                cancel.clone(),
-            );
+            let heal_ops = source.heal_regions(&map).map_err(|e| match e {
+                ExecError::Cancelled => PyrError::Cancelled,
+                e => PyrError::Render(e.to_string()),
+            })?;
             let request = ExportRender {
                 session: image.image_id(),
                 map: &map,
                 output: &output,
                 lut: None,
                 pre_n17_halo: source.pre_n17_halo(),
-                heal_ops: &[],
+                heal_ops: &heal_ops,
                 post: Some(&post),
                 // Adapters of tier A and B have more than the 1 GiB the other rule asks for.
                 tile: choose_tile_size(u64::MAX, gpu.tier, DegradeStep::None),
@@ -328,9 +341,10 @@ fn unsupported(image: &ExportImage, path: &'static str) -> ErrorCode {
 /// The first edit [`DevelopExecutor`] would skip or replace with only a warning. Keep in step with
 /// SPEC-P11 `verification.md` §6.1.
 fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
-    let (denoise, presence, look, effects) = (&p.denoise, &p.presence, &p.look, &p.effects);
+    let (denoise, effects) = (&p.denoise, &p.effects);
     [
-        ("/heal", !p.heal.ops.is_empty()),
+        // Classic Remove stays locked by default (CHG-0076, `engine_unavailable`).
+        ("/heal/ops", DevelopExecutor::heal_engine_unavailable(p)),
         ("/masks", !p.masks.is_empty()),
         ("/retouch", !p.retouch.layers.is_empty()),
         ("/wb/mode", p.wb.mode == WbMode::Auto),
@@ -343,15 +357,6 @@ fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
             "/denoise/mode",
             denoise.mode == DenoiseMode::Ai && (denoise.luma > 0 || denoise.chroma > 0),
         ),
-        // N10 needs the whole frame, an export runs in tiles.
-        (
-            "/presence",
-            presence.texture != 0 || presence.clarity != 0 || presence.dehaze != 0,
-        ),
-        (
-            "/look",
-            (look.film_sim.is_some() || look.lut_id.is_some()) && look.amount != 0,
-        ),
         (
             "/effects",
             effects.grain.amount != 0
@@ -362,53 +367,6 @@ fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
     ]
     .into_iter()
     .find_map(|(path, active)| active.then_some(path))
-}
-
-/// N04 of the whole image. Done once here because the default highlight reconstruction needs the
-/// whole frame: [`ExportSource::Raw`] would repeat it for every tile.
-fn demosaic(
-    source: DemosaicSource,
-    vignette: VignetteParamsGpu,
-    params: &DevelopParams,
-    cancel: &CancellationToken,
-) -> Result<LinearImage, ExecError> {
-    let (w, h) = (source.width, source.height);
-    let node = DemosaicNode::new(Arc::new(source)).with_vignette(vignette);
-    let run = |w, h| {
-        node.run_cpu(
-            params,
-            NodeInput {
-                inputs: &[],
-                roi: Roi { x: 0, y: 0, w, h },
-                level: 0,
-                quality: Quality::Export,
-                cancel,
-            },
-        )
-    };
-    // The first run of the node is always half-size.
-    run(w.min(6), h.min(6))?;
-    let CachePayload::Cpu(rgba) = run(w, h)?.payload else {
-        return Err(ExecError::Other("N04 did not return f32 RGBA".into()));
-    };
-    let data = rgba.as_chunks::<4>().0.to_vec();
-    if data.len() != w as usize * h as usize {
-        return Err(ExecError::Other("N04 is not full size".into()));
-    }
-    Ok(LinearImage { w, h, data })
-}
-
-/// Noise of the central 50 % × 50 % (SPEC-P09 plan §2.4).
-fn noise_model(l0: &LinearImage, wb: [f32; 3]) -> NoiseModel {
-    let (w, h) = (l0.w / 2, l0.h / 2);
-    let (left, top) = ((l0.w - w) / 2, (l0.h - h) / 2);
-    let mut crop = Vec::with_capacity(w as usize * h as usize);
-    for y in top..top + h {
-        let from = y as usize * l0.w as usize + left as usize;
-        let row = &l0.data[from..from + w as usize];
-        crop.extend(row.iter().map(|&[r, g, b, _]| [r, g, b]));
-    }
-    estimate_noise(&crop, w, h, 1.0, wb)
 }
 
 fn bit_depth(format: &Format) -> BitDepth {
@@ -459,17 +417,19 @@ mod tests {
             ("/profile", json!({"profile": {"id": "other"}})),
             ("/profile", json!({"profile": {"intensity": 50}})),
             ("/denoise/mode", json!({"denoise": {"mode": "ai"}})),
-            ("/presence", json!({"presence": {"clarity": 10}})),
-            ("/look", json!({"look": {"film_sim": "film"}})),
-            ("/look", json!({"look": {"lut_id": "u_1"}})),
             ("/effects", json!({"effects": {"glow": {"amount": 10}}})),
         ] {
             assert_eq!(check(patch), Some(path));
         }
         for patch in [
             json!({}),
-            json!({"look": {"lut_id": "u_1", "amount": 0}}),
-            json!({"denoise": {"luma": 30}, "tone": {"shadows": 40}, "vibrance": 20}),
+            json!({"look": {"film_sim": "b_test_neg", "lut_id": "u_1"}}),
+            json!({
+                "denoise": {"luma": 30},
+                "tone": {"shadows": 40},
+                "presence": {"texture": 50, "clarity": 30, "dehaze": -25},
+                "vibrance": 20
+            }),
         ] {
             assert_eq!(check(patch), None);
         }

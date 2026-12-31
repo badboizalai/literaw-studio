@@ -2366,6 +2366,50 @@
         "tooltip_long": "Đổi tên dựa trên mẫu và số thứ tự. Khi nào dùng: Giao ảnh cho khách. Giá trị thường dùng: '{'name'}'_'{'seq:3'}'. Lưu ý: Xem trước tên để tránh đè tên cũ.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
+    },
+    "queue": {
+      "row": {
+        "label": "Tác vụ trong hàng đợi",
+        "tooltip_short": "Một tác vụ xuất hoặc xử lý hàng loạt. Phím: Alt+↑/↓, Esc.",
+        "tooltip_long": "Cho biết loại, tiến độ và ảnh lỗi. Khi nào dùng: Theo dõi, đổi thứ tự lô đang chờ bằng cách kéo hoặc Alt+↑/↓, nhấn Esc để hủy. Giá trị thường dùng: Đưa lô gấp lên đầu. Lưu ý: Chỉ đổi được thứ tự lô xuất đang chờ.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "pause": {
+        "label": "Tạm dừng",
+        "tooltip_short": "Tạm dừng lô xuất đang chạy.",
+        "tooltip_long": "Ngừng bắt đầu ảnh mới và bỏ ảnh đang dở. Khi nào dùng: Khi cần máy cho việc khác. Giá trị thường dùng: Tạm dừng rồi Tiếp tục sau. Lưu ý: Ảnh đang dở được xuất lại từ đầu.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "resume": {
+        "label": "Tiếp tục",
+        "tooltip_short": "Chạy tiếp phần chưa xong của tác vụ.",
+        "tooltip_long": "Xuất nốt các ảnh còn lại theo thiết lập lúc xếp hàng. Khi nào dùng: Sau khi tạm dừng hoặc mở lại ứng dụng. Giá trị thường dùng: Tiếp tục tất cả. Lưu ý: Ảnh đã xong không xuất lại.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "cancel": {
+        "label": "Hủy tác vụ",
+        "tooltip_short": "Dừng hẳn tác vụ. Phím: Esc.",
+        "tooltip_long": "Dừng tác vụ và xóa tệp đang dở. Khi nào dùng: Khi chọn nhầm ảnh hoặc thiết lập. Giá trị thường dùng: Hủy rồi xuất lại. Lưu ý: Tệp đã xuất xong được giữ nguyên.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "discard": {
+        "label": "Bỏ",
+        "tooltip_short": "Xóa tác vụ khỏi hàng đợi.",
+        "tooltip_long": "Gỡ tác vụ đã xong hoặc còn dở khỏi danh sách. Khi nào dùng: Khi không cần làm tiếp. Giá trị thường dùng: Dọn các lô đã xong. Lưu ý: Ảnh chưa xuất sẽ không được xuất.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "retry_failed": {
+        "label": "Thử lại ảnh lỗi",
+        "tooltip_short": "Xuất lại riêng các ảnh bị lỗi.",
+        "tooltip_long": "Tạo tác vụ mới chỉ gồm ảnh lỗi, giữ số thứ tự cũ. Khi nào dùng: Sau khi đã sửa nguyên nhân lỗi. Giá trị thường dùng: Một lần sau khi giải phóng đĩa. Lưu ý: Nguyên nhân còn thì ảnh vẫn lỗi.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "view": {
+        "label": "Xem",
+        "tooltip_short": "Mở hàng đợi để xem tác vụ chưa xong.",
+        "tooltip_long": "Chuyển tới mục Xuất, không chạy tác vụ nào. Khi nào dùng: Khi muốn kiểm tra trước khi tiếp tục. Giá trị thường dùng: Xem rồi Tiếp tục từng lô. Lưu ý: Tác vụ vẫn tạm dừng cho tới khi bạn bấm Tiếp tục.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      }
     }
   },
   "export": {
@@ -2621,9 +2665,9 @@
         "redo": "Làm lại",
         "copy_settings": "Chép thiết lập",
         "mask_add": "Thêm mặt nạ",
-      "mask_edit": "Sửa mặt nạ",
-      "mask_delete": "Xóa mặt nạ",
-      "paste_settings": "Dán thiết lập",
+        "mask_edit": "Sửa mặt nạ",
+        "mask_delete": "Xóa mặt nạ",
+        "paste_settings": "Dán thiết lập",
         "sync": "Đồng bộ chỉnh sửa",
         "reset_all": "Đặt lại tất cả"
       },
@@ -3794,6 +3838,39 @@
       "label_green": "Xanh lá",
       "label_blue": "Xanh dương",
       "label_purple": "Tím"
+    },
+    "queue": {
+      "title": "Hàng đợi",
+      "empty": "Chưa có tác vụ nào.",
+      "keep": "Để chạy tiếp",
+      "position": "Vị trí {position}",
+      "eta": "Còn khoảng {time}",
+      "exported": "Đã xuất {done}/{total}",
+      "errors": "{count, plural, other {Ảnh lỗi: #}}",
+      "announce": "Tiến độ: {done}/{total}",
+      "kind": {
+        "export": "Xuất ảnh",
+        "sync": "Đồng bộ",
+        "match": "Khớp phơi sáng/WB",
+        "scan": "Quét thư mục",
+        "other": "Tác vụ khác"
+      },
+      "state": {
+        "queued": "Đang chờ",
+        "running": "Đang chạy",
+        "paused": "Tạm dừng",
+        "done": "Xong",
+        "failed": "Lỗi",
+        "cancelled": "Đã hủy"
+      },
+      "confirm_cancel": {
+        "title": "Hủy tác vụ?",
+        "body": "Ảnh đã xong được giữ nguyên, phần còn lại không được làm."
+      },
+      "resume_prompt": {
+        "title": "{count, plural, other {Còn # tác vụ chưa xong}}",
+        "body": "Tác vụ đang tạm dừng và không tự chạy."
+      }
     }
   }
 }

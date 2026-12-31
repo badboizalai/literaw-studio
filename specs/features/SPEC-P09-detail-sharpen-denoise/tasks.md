@@ -159,7 +159,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-DET-002, TC-INT-PIPE-005 và TC-INT-PIPE-010 qua executor preview + export trên RAW nhiễu màu. Chroma mặc định = 25 giảm nhiễu đúng ở cả hai đầu so với chroma=0; kiểm thêm luma/detail khác mặc định, cache và tile 512/1024. Preview khi GPU bật vẫn áp N04N qua backend được chọn và khớp export.
 - **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #683)
 
 ## T-P09-16 — Áp cùng fallback classic cho lựa chọn AI denoise
 - **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P09-12, AC-P09-07, contracts/detail_types.rs
