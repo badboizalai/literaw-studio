@@ -360,6 +360,13 @@
       "args": [
         "jobId"
       ],
+      "name": "exp_pause",
+      "returns": true
+    },
+    {
+      "args": [
+        "jobId"
+      ],
       "name": "exp_pending_prompt",
       "returns": true
     },
@@ -392,11 +399,45 @@
     },
     {
       "args": [
+        "jobId"
+      ],
+      "name": "exp_queue_discard",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "exp_queue_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "jobId",
+        "position"
+      ],
+      "name": "exp_queue_reorder",
+      "returns": true
+    },
+    {
+      "args": [
+        "jobId"
+      ],
+      "name": "exp_queue_retry_failed",
+      "returns": true
+    },
+    {
+      "args": [
         "jobId",
         "choice",
         "applyAll"
       ],
       "name": "exp_resolve_conflict",
+      "returns": true
+    },
+    {
+      "args": [
+        "jobId"
+      ],
+      "name": "exp_resume",
       "returns": true
     },
     {

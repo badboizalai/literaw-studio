@@ -92,7 +92,7 @@ date:
     - Chậm: 24MP ≈ 80 s mỗi ảnh (llvmpipe, build dev), gần hết ở phần render tile; NFR-006/007 chờ T-P11-21. Ước lượng nhiễu (≈ 2,2 s ở 24MP, build dev) không kiểm tra hủy, nên hủy ≤ 2 s ở 61MP chưa chắc đạt.
     - EXIF chỉ đọc được từ RAW dạng TIFF; CR3/RAF xuất ra không có EXIF nguồn. JPEG/TIFF nguồn báo lỗi, như khi mở ảnh.
   - T-P12-12: ảnh dừng vì hết đĩa/không quyền được xuất lại sau khi trả lời nên không nằm trong `summary.failed`; mã lỗi thể hiện qua `reason` + `imageId` của `exp_pending_prompt` (cách hiểu "đánh dấu ảnh" của REQ-P12-18, cần người duyệt xác nhận). `lowSpace` là trường thêm vào kết quả `exp_estimate`; khi xuất cạnh ảnh gốc chỉ xét ổ của ảnh đầu tiên. Chưa code sản phẩm nào nạp `EstimateSamples` hay mở `ConflictDialog`.
-  - T-P12-CHG8-01: `exp_start` nhận `paramsSnapshot?` (IPC `0.48.0`) và `ExportPause` cung cấp điểm dừng/tiếp tục nội bộ cho hàng đợi U08; chưa có mã sản phẩm nào gọi `start_with_settings` với `ExportPause` hay truyền `paramsSnapshot` (chờ T-U08-13).
+  - T-P12-CHG8-01: `exp_start` nhận `paramsSnapshot?` (IPC `0.48.0`) và `ExportPause` cung cấp điểm dừng/tiếp tục nội bộ cho hàng đợi U08; hàng đợi của T-U08-13 dùng `ExportPause` và truyền bản chụp tham số thẳng trong tiến trình; UI chưa gọi `paramsSnapshot`.
 
   - T-P12-15: `literaw-testkit` là crate golden hiện hành. Để đo ΔE từ tệp và so G-PYR qua codec, cần cho phép khai báo dev-dependency đọc codec/ICC trong manifest crate. App hiện dùng `ExportRunner::default()`; shell chưa truyền callback xuất và chưa mở `ConflictDialog`. Đo job thật, E2E preset/xung đột và khôi phục trong app còn chờ tích hợp, gồm hàng đợi bền T-U08-13.
 

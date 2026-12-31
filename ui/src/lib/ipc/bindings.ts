@@ -125,6 +125,49 @@ export const commands = {
 	 */
 	expPreviewName: (imageId: string, settings: ExportSettings_Deserialize, options?: InvokeOptions) => typedError<PreviewName, IpcError_Serialize>(__TAURI_INVOKE("exp_preview_name", { imageId, settings }, options)),
 	/**
+	 * The jobs of the queue, the exports finished in this session and the errors of their images.
+	 * 
+	 * # Errors
+	 * `E_UNKNOWN` on a panic.
+	 */
+	expQueueList: (options?: InvokeOptions) => typedError<JobQueueState_Serialize, IpcError_Serialize>(__TAURI_INVOKE("exp_queue_list", undefined, options)),
+	/**
+	 * Pauses a running `export.batch`; `job://paused` follows once its images have stopped.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`; `E_INVALID_STATE` if it is not running.
+	 */
+	expPause: (jobId: JobId, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_pause", { jobId }, options)),
+	/**
+	 * Resumes a job paused by the user or left over from the last run of the app.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`; `E_INVALID_STATE` if it is not paused or waits for `exp_resume_after_error` or
+	 * `exp_resolve_conflict`.
+	 */
+	expResume: (jobId: JobId, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_resume", { jobId }, options)),
+	/**
+	 * Moves a queued export to `position` (from 0) and returns the new queue.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`; `E_INVALID_STATE` if it is not queued.
+	 */
+	expQueueReorder: (jobId: JobId, position: number, options?: InvokeOptions) => typedError<JobQueueState_Serialize, IpcError_Serialize>(__TAURI_INVOKE("exp_queue_reorder", { jobId, position }, options)),
+	/**
+	 * Exports the failed images of a finished job again as a new job.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`; `E_INVALID_STATE` if it is not finished or nothing failed.
+	 */
+	expQueueRetryFailed: (jobId: JobId, options?: InvokeOptions) => typedError<RetryStarted, IpcError_Serialize>(__TAURI_INVOKE("exp_queue_retry_failed", { jobId }, options)),
+	/**
+	 * Removes a finished job, or an unfinished one that is not running.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`; `E_INVALID_STATE` if it is running.
+	 */
+	expQueueDiscard: (jobId: JobId, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_queue_discard", { jobId }, options)),
+	/**
 	 * Imports a `.cube` file into the LUT library (SPEC-P08 REQ-P08-13). Runs on a worker thread.
 	 * 
 	 * # Errors
@@ -3022,7 +3065,10 @@ export type QueuedJob_Deserialize = {
 	jobId: JobId,
 	kind: JobKind,
 	state: JobState,
-	/**  Zero-based queue index when `state == JobState::Queued`. */
+	/**
+	 *  Zero-based index when `state == JobState::Queued`. Exports are counted apart from the other
+	 *  jobs, which do not wait for them (REQ-U08-19).
+	 */
 	position?: number | null,
 	done: number,
 	total: number,
@@ -3035,7 +3081,10 @@ export type QueuedJob_Serialize = {
 	jobId: JobId,
 	kind: JobKind,
 	state: JobState,
-	/**  Zero-based queue index when `state == JobState::Queued`. */
+	/**
+	 *  Zero-based index when `state == JobState::Queued`. Exports are counted apart from the other
+	 *  jobs, which do not wait for them (REQ-U08-19).
+	 */
 	position: number | null,
 	done: number,
 	total: number,
@@ -3102,6 +3151,11 @@ export type ResizeSpec_Serialize = {
 };
 
 export type ResumeAction = "retry" | "changeFolder" | "cancel";
+
+/**  Response of [`exp_queue_retry_failed`]: the new job. */
+export type RetryStarted = {
+	jobId: JobId,
+};
 
 /**  Public sample metadata returned by `samples_list` (`contracts/ipc-onboarding.md` §1). */
 export type SampleInfo = {

@@ -3480,6 +3480,7 @@ dependencies = [
  "dcp-gen",
  "fast_image_resize",
  "futures-util",
+ "jsonschema",
  "kamadak-exif",
  "literaw-ai",
  "literaw-color",
