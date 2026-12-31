@@ -136,6 +136,10 @@ impl Fixture {
     }
 
     fn with_raw(gpu: DevelopHost, vignette: bool) -> Self {
+        Self::with_image(gpu, vignette, &raw(vignette))
+    }
+
+    fn with_image(gpu: DevelopHost, vignette: bool, bytes: &[u8]) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let lens_dirs = if vignette {
             fs::write(dir.path().join("fixture.xml"), VIGNETTE_DB).unwrap();
@@ -150,7 +154,7 @@ impl Fixture {
             std::fs::write(&file, bytes).unwrap();
             library.open_path(&file).unwrap().image_id.unwrap()
         };
-        let raw_id = index("test.dng", &raw(vignette));
+        let raw_id = index("test.dng", bytes);
         let broken_id = index("broken.dng", b"broken");
         literaw_io::library::scan_folder(&library.index(), dir.path(), false).unwrap();
         let (bytes_tx, bytes) = mpsc::channel();
@@ -874,4 +878,79 @@ fn assert_preview_export_parity(preview: &[u8], export: &[u8]) {
     let mean = deltas.iter().sum::<f64>() / n;
     eprintln!("N02 preview/export: ΔE00 p95={p95:.4} mean={mean:.4}, SSIM={ssim:.5}");
     assert!(p95 <= 1.0 && mean <= 1.0 && ssim >= 0.98);
+}
+
+// TC-UNIT-DET-002, TC-INT-PIPE-005, TC-INT-PIPE-010: noisy Bayer DNG through
+// dev_open_image / dev_set_params and the production exp_start renderer.
+#[test]
+fn default_raw_denoise_reaches_settled_preview_and_export() {
+    let mut dng = raw(false);
+    let samples = dng.len() - 64 * 48 * 2;
+    let mut rng = 123_u32;
+    for (i, sample) in dng[samples..].chunks_exact_mut(2).enumerate() {
+        rng = rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let base = 10_000 + u16::try_from(i % 64 / 2 * 40).unwrap();
+        let noisy = base + u16::try_from((rng >> 20) % 1400).unwrap();
+        sample.copy_from_slice(&noisy.to_le_bytes());
+    }
+
+    let fx = Fixture::with_image(DevelopHost::default(), false, &dng);
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (initial, filtered) = fx.first_final(session);
+    let mut last_gen = initial["gen"].as_u64().unwrap();
+    let mut edit = |patch: Value| {
+        let update = fx
+            .invoke(
+                "dev_set_params",
+                json!({"sessionId": session, "patch": patch}),
+            )
+            .unwrap();
+        loop {
+            let (frame, pixels) = fx.next(session);
+            fx.ack(&frame);
+            let generation = frame["gen"].as_u64().unwrap();
+            assert!(generation > last_gen);
+            last_gen = generation;
+            if frame["version"] == update["paramsVersion"] && frame["final"] == true {
+                assert_eq!(frame["level"], 2);
+                break pixels;
+            }
+        }
+    };
+
+    let chroma_energy = |pixels: &[u8], channels: usize| {
+        let count = f64::from(u32::try_from(pixels.len() / channels).unwrap());
+        (0..2)
+            .map(|c| {
+                let differences = pixels
+                    .chunks_exact(channels)
+                    .map(|p| f64::from(p[c]) - f64::from(p[c + 1]));
+                let mean = differences.clone().sum::<f64>() / count;
+                differences.map(|v| (v - mean).powi(2)).sum::<f64>() / count
+            })
+            .sum::<f64>()
+    };
+
+    let exported = fx.export_png("denoised", Some(session));
+    let off = edit(json!({"denoise": {"chroma": 0}}));
+    let export_off = fx.export_png("no-denoise", Some(session));
+    let preview_ratio = chroma_energy(&filtered, 4) / chroma_energy(&off, 4);
+    let export_ratio = chroma_energy(&exported, 3) / chroma_energy(&export_off, 3);
+    eprintln!("N04N chroma variance ratios: preview={preview_ratio:.5} export={export_ratio:.5}");
+    assert!(
+        preview_ratio < 0.95,
+        "N04N must reduce preview chroma noise"
+    );
+    assert!(export_ratio < 0.95, "N04N must reduce export chroma noise");
+    assert_preview_export_parity(&filtered, &exported);
+
+    assert_eq!(filtered, edit(json!({"denoise": {"chroma": 25}})));
+    let strong = edit(json!({"denoise": {"luma": 75, "luma_detail": 0}, "exposure": {"ev": 0.5}}));
+    let retained = edit(json!({"denoise": {"luma_detail": 100}}));
+    assert_ne!(strong, retained);
+    let edited_export = fx.export_png("detail", Some(session));
+    assert_preview_export_parity(&retained, &edited_export);
+    fx.close(session);
+    assert_eq!(edited_export, fx.export_png("detail-sidecar", None));
 }

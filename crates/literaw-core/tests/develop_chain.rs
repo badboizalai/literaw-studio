@@ -1298,3 +1298,97 @@ fn assert_vignette_export_tiles(l0: LinearImage, mut params: DevelopParams) {
     assert!(render(1024) == full, "1024² tiles vs full-frame");
     eprintln!("N02 export 512² / 1024² / full: 0 LSB (sRGB 16-bit)");
 }
+
+// TC-INT-PIPE-005, TC-INT-PIPE-010: N04N stays active on a compatible GPU preview
+// and yields identical 16-bit output at both tile sizes with the registered halo.
+#[test]
+fn denoise_gpu_preview_and_export_tiles() {
+    let l0 = Arc::new(synthetic_camera_image(1056, 144));
+    let mut pyramid = PreviewPyramid::new(l0.w, l0.h);
+    pyramid.build_from(0, &l0).unwrap();
+    let exec = make_executor(l0.w, cache(), true);
+    let ctx = render_ctx("b3:denoise-tiles");
+    let cancel = CancellationToken::new();
+    let params = DevelopParams {
+        denoise: literaw_core::params::Denoise {
+            luma: 60,
+            luma_detail: 35,
+            ..DevelopParams::default().denoise
+        },
+        sharpen: literaw_core::params::Sharpen {
+            amount: 0,
+            ..DevelopParams::default().sharpen
+        },
+        ..DevelopParams::default()
+    };
+    let l2_map = identity(pyramid.dims(2));
+    let preview = PreviewRequest {
+        params: &params,
+        map: &l2_map,
+        ctx: &ctx,
+        session: "denoise-preview",
+        level: 2,
+        quality: Quality::Settled,
+        pyramid_gen: 0,
+        output: None,
+        cancel: &cancel,
+    };
+    assert!(
+        exec.gpu_frame(&preview).unwrap().is_some(),
+        "N04N must feed GPU preview"
+    );
+    assert_eq!(exec.pre_n17_halo(&params), 126);
+
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP N04N tile parity: no wgpu adapter");
+        return;
+    };
+    let exporter = TileExporter::new(&device, &queue);
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let map = identity((l0.w, l0.h));
+    let render = |params: &DevelopParams, tile| {
+        let mut source = exec.tile_source(
+            ExportSource::Linear(Arc::clone(&l0)),
+            params.clone(),
+            ctx.clone(),
+            "denoise-export",
+            0,
+            false,
+            cancel.clone(),
+        );
+        let request = ExportRender {
+            session: "denoise-export",
+            map: &map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&request, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!((sink.finished, sink.aborted), (1, 0));
+        assert_eq!(sink.pixels.len(), (l0.w * l0.h * 6) as usize);
+        sink.pixels
+    };
+    let full = render(&params, 2048);
+    let mut off = params.clone();
+    off.denoise.chroma = 0;
+    off.denoise.luma = 0;
+    assert!(full != render(&off, 2048));
+    assert!(render(&params, 512) == full, "512² tiles vs full-frame");
+    assert!(render(&params, 1024) == full, "1024² tiles vs full-frame");
+    eprintln!("N04N export 512² / 1024² / full: 0 LSB (sRGB 16-bit)");
+}

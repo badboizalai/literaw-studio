@@ -379,4 +379,37 @@ mod tests {
         );
         assert_eq!(calls, 1);
     }
+
+    // TC-UNIT-DET-002: production prep uses the center of L0 and reuses the
+    // model for that N04 seed across callers, including a neutral-to-active edit.
+    #[test]
+    fn cached_l0_noise_uses_only_the_center_and_tracks_seed_changes() {
+        let mut state = 478_u64;
+        let crop: Vec<[f32; 3]> = (0..32 * 24)
+            .map(|_| std::array::from_fn(|_| 0.2 + gauss(&mut state) as f32 * 0.02))
+            .collect();
+        let mut l0 = LinearImage {
+            w: 64,
+            h: 48,
+            data: vec![[1.0; 4]; 64 * 48],
+        };
+        for (row, samples) in l0
+            .data
+            .chunks_exact_mut(64)
+            .skip(12)
+            .zip(crop.chunks_exact(32))
+        {
+            for (dst, &[r, g, b]) in row[16..48].iter_mut().zip(samples) {
+                *dst = [r, g, b, 0.0];
+            }
+        }
+        let wb = [1.8, 1.0, 1.4];
+        let expected = estimate_noise(&crop, 32, 24, 1.0, wb);
+        assert!(expected.b.iter().all(|&b| b > 0.0));
+        assert_eq!(estimate_l0_noise([3; 32], &l0, wb), expected);
+        l0.data.fill([1.0; 4]);
+        assert_eq!(cached_l0_noise([3; 32]), Some(expected.clone()));
+        assert_eq!(estimate_l0_noise([3; 32], &l0, wb), expected);
+        assert_eq!(estimate_l0_noise([4; 32], &l0, wb).b, [0.0; 3]);
+    }
 }
