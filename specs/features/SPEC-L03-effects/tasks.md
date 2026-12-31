@@ -36,7 +36,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-FX-001, TC-UNIT-FX-002, TC-UNIT-FX-004, TC-UNIT-FX-006, TC-UNIT-FX-007, TC-UNIT-FX-008 — neutral, NaN/HDR, σ/tương quan/seed, năng lượng bloom và hỗ trợ halation.
 - **DoD:** CPU tham chiếu đạt bất biến trên fixture, gồm giữ bit khi neutral và hỗ trợ hữu hạn của halation.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #682)
 
 ## T-L03-03 — `ViewCoordMap` và dirty N16 theo hình học đã resolve
 - **Refs:** REQ-L03-03, AC-L03-02, contracts/schema-extension.md
