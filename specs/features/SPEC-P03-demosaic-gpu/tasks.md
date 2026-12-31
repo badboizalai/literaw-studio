@@ -259,3 +259,13 @@ status: Draft
 - **Trạng thái:** Todo
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-DEMOS-001…010, TC-GOLD-DEMOS-001…004, TC-PERF-DEMOS-001…004 (module mới `DEMOS`).
+
+## T-P03-25 — Dùng demosaic và giai đoạn H đã chọn ở khung settled
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P03-08, REQ-P05-09, contracts/demosaic_types.rs
+- **Depends:** T-P10-20, T-P09-15, T-P03-09, T-P03-09b, T-P05-08, T-P05-09
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/demosaic/mod.rs,pyramid/build.rs}`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Giữ half-size cho khung mở nhanh. Dùng chung cách tạo seed N04 cho khung settled và export, qua DemosaicNode và hook H đã có, chính sách thuật toán/level của P03 và prep opposed toàn ảnh dùng lại theo khóa. Đổi demosaic.method hoặc hl_reconstruct làm mới seed và các prep phụ thuộc; tôn trọng giới hạn pyramid/memory/cancel.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** TC-UNIT-DEMOS-004, TC-GOLD-TONE-002 và TC-INT-PIPE-010 qua executor preview + export. RAW Bayer/X-Trans với chi tiết màu và vùng clip; kiểm lựa chọn thuộc CFA tương ứng và off/clip/opposed. Khung settled cho thấy từng chỉnh sửa, đạt ngưỡng gốc và khớp export thu nhỏ sau đổi tham số.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Todo

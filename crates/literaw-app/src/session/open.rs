@@ -4,7 +4,7 @@
 use std::cell::Cell;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
@@ -30,6 +30,7 @@ use literaw_core::params::{
 use literaw_core::pyramid::PreviewPyramid;
 use literaw_core::pyramid::build::build_from_mosaic;
 use literaw_core::raw::{RawSource, fast_hash_file};
+use literaw_gpu::develop::{DevelopError, DevelopSource, Rendered, Taps};
 use literaw_io::sidecar::{
     HISTORY_PERSIST_DEFAULT, HISTORY_PERSIST_MAX, History, LoadWarning, MAX_SIDECAR_BYTES, Meta,
     ParamChangeLite, SIDECAR_SCHEMA_VERSION, SidecarDoc, SidecarError, SidecarWriter, SourceInfo,
@@ -56,7 +57,8 @@ use crate::develop::color_sample_commands::SampleFrame;
 use crate::develop::wb_commands::WbFrame;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
-    DevOpenFailed, DevParamsChanged, DevRenderState, RenderPhase, RenderQuality,
+    DegradeReason, DevDegraded, DevOpenFailed, DevParamsChanged, DevRenderState, RenderPhase,
+    RenderQuality,
 };
 use crate::ipc::frames::Bin;
 use crate::ipc::version::SessionRegistry;
@@ -784,6 +786,8 @@ fn decode_raw(
     chain: &OnceLock<Chain>,
     cancel: &CancellationToken,
 ) -> Result<Decoded, IpcError> {
+    static NEXT_SOURCE_KEY: AtomicU64 = AtomicU64::new(1);
+
     let options = DecodeOptions::default();
     let raw = RawSource::open(path, &options.limits, cancel)
         .and_then(|source| LibRawDecoder.decode(&source, &options, cancel))
@@ -823,10 +827,12 @@ fn decode_raw(
         tracing::error!(error = %e, "develop chain not built");
         IpcError::new(ErrorCode::Unknown)
     })?;
+    let source_key_base = NEXT_SOURCE_KEY.fetch_add(8, Ordering::Relaxed);
     let _ = chain.set(Chain {
         executor,
         tap,
         color,
+        source_key_base,
     });
     Ok(Decoded {
         pyramid,
@@ -894,6 +900,8 @@ struct Chain {
     executor: DevelopExecutor,
     tap: Arc<NodeTap>,
     color: Arc<ColorBaseSource>,
+    /// Globally unique base key; `source_key_base + level` identifies each pyramid level on GPU.
+    source_key_base: u64,
 }
 
 /// Renders the jobs of one session. Lives on its render thread, so dropping it is the last thing
@@ -928,30 +936,42 @@ impl Renderer {
             .chain
             .get()
             .ok_or_else(|| ExecError::Other("image not decoded".into()))?;
-        chain.tap.clear();
         let is_final = job.req.quality == Quality::Settled;
-        let frame = chain.executor.render_preview(
-            pyramid,
-            &PreviewRequest {
-                params: job.params,
-                map: job.map,
-                ctx: &self.ctx,
-                session: &self.held.id,
-                level: job.req.level,
-                quality: job.req.quality,
-                pyramid_gen: 0,
-                output: None,
-                cancel: job.cancel,
-            },
-        )?;
+        let need_taps = is_final && job.variant == FrameVariant::After;
+        let req = PreviewRequest {
+            params: job.params,
+            map: job.map,
+            ctx: &self.ctx,
+            session: &self.held.id,
+            level: job.req.level,
+            quality: job.req.quality,
+            pyramid_gen: 0,
+            output: None,
+            cancel: job.cancel,
+        };
+        let (width, height, rgba8, out_of_bounds, gpu_taps) =
+            if let Some(rendered) = self.try_gpu(chain, pyramid, job, &req, need_taps) {
+                let (w, h) = job.map.out_size;
+                (w, h, rendered.rgba8, rendered.out_of_bounds, rendered.taps)
+            } else {
+                chain.tap.clear();
+                let frame = chain.executor.render_preview(pyramid, &req)?;
+                (
+                    frame.width,
+                    frame.height,
+                    frame.rgba8,
+                    frame.out_of_bounds,
+                    None,
+                )
+            };
         // Closed: neither the UI nor the sampling commands want this frame.
         let session = self
             .sessions
             .get(&self.held.id)
             .map_err(|_| ExecError::Cancelled)?;
         // Settled frames show the params of the session; interactive ones may be a preset preview.
-        if is_final && job.variant == FrameVariant::After {
-            self.publish(chain, &session, job);
+        if need_taps {
+            self.publish(chain, &session, job, gpu_taps);
         }
         self.queue.push(OwnedFrame {
             generation: job.generation,
@@ -959,42 +979,115 @@ impl Renderer {
             params_version: job.req.rev,
             level: job.req.level,
             is_final,
-            width: frame.width,
-            height: frame.height,
-            rgba8: frame.rgba8,
+            width,
+            height,
+            rgba8,
         });
-        Ok(RenderOutcome {
-            out_of_bounds: frame.out_of_bounds,
-        })
+        Ok(RenderOutcome { out_of_bounds })
+    }
+
+    /// Runs the preview Develop chain on the shared GPU when ready and all active nodes have WGSL;
+    /// returns `None` to fall back to CPU (and discards the device on failure/loss).
+    fn try_gpu(
+        &self,
+        chain: &Chain,
+        pyramid: &PreviewPyramid,
+        job: &FrameJob<'_>,
+        req: &PreviewRequest<'_>,
+        need_taps: bool,
+    ) -> Option<Rendered> {
+        if job.cancel.is_cancelled() {
+            return None;
+        }
+        let level_img = pyramid.level(req.level)?;
+        let gpu_frame = match chain.executor.gpu_frame(req) {
+            Ok(Some(frame)) => frame,
+            Ok(None) => return None,
+            Err(err) => {
+                tracing::warn!(session = self.held.id, error = %err, "GPU frame params failed");
+                return None;
+            }
+        };
+        let choice = self.held.previews.gpu_choice();
+        let shared = self.held.previews.gpu.get(&choice)?;
+        let src = DevelopSource {
+            key: chain.source_key_base + u64::from(req.level),
+            width: level_img.w,
+            height: level_img.h,
+            rgba: &level_img.data,
+        };
+        let result = shared
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .render(&src, &gpu_frame, need_taps);
+        match result {
+            Ok(rendered) => Some(rendered),
+            Err(DevelopError::Limit(limit)) => {
+                tracing::warn!(
+                    session = self.held.id,
+                    limit,
+                    "frame exceeds GPU limit; falling back to CPU"
+                );
+                None
+            }
+            Err(err) => {
+                let reason = match err {
+                    DevelopError::Lost => DegradeReason::GpuLost,
+                    _ => DegradeReason::CpuFallback,
+                };
+                tracing::warn!(
+                    session = self.held.id,
+                    error = %err,
+                    "GPU render failed; falling back to CPU"
+                );
+                self.held.previews.gpu.discard(&shared);
+                (self.held.previews.emit)(DevEvent::Degraded(DevDegraded {
+                    session_id: self.held.id.clone(),
+                    reason,
+                    path: None,
+                }));
+                None
+            }
+        }
     }
 
     /// Hands the node outputs of the frame just rendered to the sampling commands.
-    fn publish(&self, chain: &Chain, session: &EditSession, job: &FrameJob<'_>) {
+    fn publish(
+        &self,
+        chain: &Chain,
+        session: &EditSession,
+        job: &FrameJob<'_>,
+        gpu_taps: Option<Taps>,
+    ) {
         let (Some(pixels), Some(map)) = (session.pixels(), session.preset_map(job.params)) else {
             return;
         };
         let (id, previews, pyramid) = (&self.held.id, &self.held.previews, &pixels.pyramid);
         let level = job.req.level;
         let (width, height) = pyramid.dims(level);
-        let [n06, n08] = chain.tap.take();
-        if let Some(CachePayload::Cpu(n08)) = n08 {
+        let base = Exposure {
+            ev: 0.0,
+            ..job.params.exposure.clone()
+        };
+        let base_gain = ExposureResolved::from_params(&base, chain.color.base_ev).gain;
+        if let Some(taps) = gpu_taps {
             previews.samples.publish(
                 id,
                 SampleFrame {
-                    n08,
+                    n08: Arc::from(taps.tone),
                     width,
                     height,
                     map,
                 },
             );
-        }
-        if let Some(CachePayload::Cpu(n06)) = n06 {
-            let base = Exposure {
-                ev: 0.0,
-                ..job.params.exposure.clone()
+            let total_gain =
+                ExposureResolved::from_params(&job.params.exposure, chain.color.base_ev).gain;
+            let scale = if total_gain > 0.0 {
+                base_gain / total_gain
+            } else {
+                0.0
             };
-            let gain = ExposureResolved::from_params(&base, chain.color.base_ev).gain;
-            let rgba = analysis_rgba(&n06, pyramid, level, gain);
+            let rgba = analysis_rgba(&taps.base, pyramid, level, scale);
             previews.auto_tone.publish(
                 id,
                 AutoToneFrame {
@@ -1003,6 +1096,30 @@ impl Renderer {
                     faces: Vec::new(),
                 },
             );
+        } else {
+            let [n06, n08] = chain.tap.take();
+            if let Some(CachePayload::Cpu(n08)) = n08 {
+                previews.samples.publish(
+                    id,
+                    SampleFrame {
+                        n08,
+                        width,
+                        height,
+                        map,
+                    },
+                );
+            }
+            if let Some(CachePayload::Cpu(n06)) = n06 {
+                let rgba = analysis_rgba(&n06, pyramid, level, base_gain);
+                previews.auto_tone.publish(
+                    id,
+                    AutoToneFrame {
+                        rgba: rgba.into(),
+                        width: pyramid.dims(level.max(ANALYSIS_LEVEL)).0 as usize,
+                        faces: Vec::new(),
+                    },
+                );
+            }
         }
         previews.wb.publish(
             id,

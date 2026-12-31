@@ -9,9 +9,9 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-D07-01 | REQ-D07-01, -02 | TC-UNIT-SBOM-001 | Chưa chạy | |
-| AC-D07-02 | REQ-D07-03 | TC-UNIT-SBOM-002 | Chưa chạy | |
-| AC-D07-03 | REQ-D07-04 | TC-UNIT-SBOM-003 | Chưa chạy | |
+| AC-D07-01 | REQ-D07-01, -02 | TC-UNIT-SBOM-001 | Red (T-D07-02) | Fixture từ PR #661. Chạy opt-in `cargo test -p notices -- --ignored`: `generate` chưa sinh danh sách 7 component, SBOM và scope. Chờ T-D07-03/05. |
+| AC-D07-02 | REQ-D07-03 | TC-UNIT-SBOM-002 | Red (T-D07-02) | Chạy opt-in: `check` trả thông báo chưa triển khai thay vì 4 chẩn đoán theo nguồn. Chờ T-D07-03. |
+| AC-D07-03 | REQ-D07-04 | TC-UNIT-SBOM-003 | Pass (fixture) | `cargo test -p notices`: schema chấp nhận fixture LibRaw (dynamic, source offer, signed-stage) và từ chối khi bỏ `approved_by`. Manifest phát hành thuộc T-D07-04. |
 | AC-D07-04 | REQ-D07-05 | TC-INT-SBOM-001 | Chưa chạy | |
 | AC-D07-05 | REQ-D07-06 | TC-INT-SBOM-002 | Chưa chạy | |
 | AC-D07-06 | REQ-D07-07, -14 | TC-INT-SBOM-003 | Chưa chạy | |
@@ -19,7 +19,7 @@ date:
 | AC-D07-08 | REQ-D07-09 | TC-INT-SBOM-005 | Chưa chạy | |
 | AC-D07-09 | REQ-D07-10 | TC-INT-SBOM-006 | Chưa chạy | |
 | AC-D07-10 | REQ-D07-11, -12 | TC-E2E-SBOM-001, TC-PERF-SBOM-001 | Chưa chạy | |
-| AC-D07-12 | REQ-D07-15 | TC-UNIT-SBOM-008 | Chưa chạy | |
+| AC-D07-12 | REQ-D07-15 | TC-UNIT-SBOM-008 | Red (T-D07-02) | Fixture từ PR #661. Chạy opt-in: `check` chưa báo đúng 2 gói UNLICENSED và GPL-3.0-only trong bundle. Chờ T-D07-03. |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-SBOM-001…003, TC-UNIT-SBOM-008, TC-INT-SBOM-001…006, TC-E2E-SBOM-001, TC-PERF-SBOM-001…002. Checklist liên quan: CHK-SEC-SBOM, CHK-LEG-LIC.
 

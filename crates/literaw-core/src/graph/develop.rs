@@ -10,15 +10,18 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
+use literaw_color::drt::{DRT_V1, inverse as drt_inverse};
 use literaw_color::icc::TargetKind;
 use literaw_color::lut::CubeFile;
+use literaw_gpu::develop::{DevelopFrame, PresenceStage, ToneStage, Uniform};
+use literaw_gpu::megapass::{GRADING_PARAMS_SIZE, HSL_PARAMS_SIZE};
 use literaw_gpu::nodes::demosaic::wgpu;
 use rayon::prelude::*;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug_span, field};
 
 use crate::export::{PyrError, TileSource};
-use crate::geom::GeomMap;
+use crate::geom::{GeomConsts, GeomMap, WarpParamsGpu};
 use crate::graph::cache::{
     CacheEntry, CacheKey, CachePayload, NodeCache, Quality, RenderCtx, Roi, cache_key,
 };
@@ -34,16 +37,20 @@ use crate::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use crate::nodes::denoise::NoiseModel;
 use crate::nodes::exposure::{BaseEv, ExposureNode};
 use crate::nodes::geometry::{WarpFilter, warp_cpu};
-use crate::nodes::grading::GradingResolved;
+use crate::nodes::grading::masks::GRADING_CONSTS;
 use crate::nodes::grading::node::GradingNode;
-use crate::nodes::hsl::HslResolved;
+use crate::nodes::grading::{GradingParamsGpu, GradingResolved};
+use crate::nodes::hsl::bands::{BandCenters, HSL_CONSTS};
 use crate::nodes::hsl::node::HslNode;
+use crate::nodes::hsl::{HslParamsGpu, HslResolved};
 use crate::nodes::look::encode::InputSpace;
 use crate::nodes::look::{LookResolved, key_ext as look_key_ext};
 use crate::nodes::output::{BitDepth, OutputNode, OutputTarget, OutputTransform};
-use crate::nodes::presence::PresenceNode;
-use crate::nodes::sharpen::SharpenResolved;
-use crate::nodes::tone::{TONE_CONSTS_V1, ToneNode, ToneResolved};
+use crate::nodes::presence::{
+    PRESENCE_CONSTS_V1, PresenceNode, PresenceParamsGpu, PresenceResolved, SKIN_BAND_V1,
+};
+use crate::nodes::sharpen::{SharpenParamsGpu, SharpenResolved};
+use crate::nodes::tone::{GREY, TONE_CONSTS_V1, ToneNode, ToneParamsGpu, ToneResolved, Y_REC2020};
 use crate::ops::bilateral_grid::BilateralGrid;
 use crate::optics::{DistortionModel, TcaModel};
 use crate::params::{
@@ -276,6 +283,101 @@ impl DevelopExecutor {
             }
         }
         halo
+    }
+
+    /// Resolves `req` into GPU uniforms for [`literaw_gpu::develop::DevelopGpu`] (T-P11-21).
+    ///
+    /// Returns `Ok(None)` whenever an active node lacks a WGSL path in the preview chain or must
+    /// fall back to the CPU executor (for example `WorkingRgb` sources, denoise, dehaze, LUTs,
+    /// ICC output targets, local masks, retouch layers, effects, heal ops, or non-default
+    /// profiles/Auto WB whose warn-once lives on CPU).
+    ///
+    /// # Errors
+    /// Returns [`ExecError`] if camera colour matrices fail to resolve.
+    #[allow(clippy::too_many_lines)]
+    pub fn gpu_frame(&self, req: &PreviewRequest<'_>) -> Result<Option<DevelopFrame>, ExecError> {
+        let SourceColor::Raw(color_src) = &self.config.color else {
+            return Ok(None);
+        };
+        let p = req.params;
+        let has_lens_vignette = req
+            .map
+            .lens
+            .as_ref()
+            .is_some_and(|l| l.vignette.is_some() && l.v_vig != 0.0);
+        let wants_lut =
+            (p.look.film_sim.is_some() || p.look.lut_id.is_some()) && p.look.amount != 0;
+        let non_default_profile = (p.profile.id != "vn_neutral" && p.profile.id != "camera_matrix")
+            || p.profile.intensity != 100;
+        let wants_denoise = p.denoise.luma > 0 || p.denoise.chroma > 0;
+        if wants_denoise && self.denoise.is_none() {
+            self.warn_once(
+                WARN_N04N_NO_MODEL,
+                "N04N",
+                "denoise skipped because NoiseModel was not supplied",
+            );
+        }
+        if (has_lens_vignette && p.lens.enable && p.lens.vignette != 0)
+            || (wants_denoise && self.denoise.is_some())
+            || !p.heal.ops.is_empty()
+            || p.wb.mode == WbMode::Auto
+            || non_default_profile
+            || p.presence.dehaze != 0
+            || wants_lut
+            || !p.masks.is_empty()
+            || !p.retouch.layers.is_empty()
+            || effects_non_neutral(&p.effects)
+        {
+            return Ok(None);
+        }
+        let transform = req.output.as_ref().unwrap_or(&self.default_srgb_u8);
+        let out_gpu = transform.params([0; 2]);
+        if out_gpu.out_bits != 8 || out_gpu.transfer == 4 || out_gpu.lut_size != 0 {
+            return Ok(None);
+        }
+        let filter = match req.quality {
+            Quality::Interactive => WarpFilter::Bilinear,
+            Quality::Settled | Quality::Export => WarpFilter::Lanczos3,
+        };
+        let Some(warp_gpu) = warp_params_gpu(req.map, filter) else {
+            return Ok(None);
+        };
+
+        let color_gpu = color_src
+            .resolve(p)
+            .map_err(|e| ExecError::Other(e.to_string()))?;
+        let tone = gpu_tone_stage(p);
+        let curve_resolved = CurveResolved::from_params(&p.curve, &CURVE_CONSTS);
+        let curve = (!curve_resolved.is_identity()).then(|| curve_resolved.bake());
+        let presence = gpu_presence_stage(p, self.config.long_edge_l0, req.level);
+        let sharpen = match gpu_sharpen_uniform(p, req.level) {
+            GpuSharpen::None => None,
+            GpuSharpen::Stage(u) => Some(u),
+            GpuSharpen::FallbackCpu => return Ok(None),
+        };
+        let hsl = gpu_hsl_bytes(p);
+        let grading = gpu_grading_bytes(p);
+        let color_stack_skin = if p.look.skin_protect_scope == SkinProtectScope::ColorStack
+            && p.look.skin_protect > 0
+        {
+            (f32::from(p.look.skin_protect) / 100.0).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+
+        Ok(Some(DevelopFrame {
+            color: bytemuck::cast(color_gpu),
+            tone,
+            curve,
+            presence,
+            sharpen,
+            hsl,
+            grading,
+            color_stack_skin,
+            warp: bytemuck::cast(warp_gpu),
+            out_size: [req.map.out_size.0, req.map.out_size.1],
+            output: bytemuck::cast(out_gpu),
+        }))
     }
 
     /// Renders `req.level` of `pyramid` through the full Develop chain to RGBA8 sRGB.
@@ -1699,4 +1801,258 @@ fn exec_to_pyr(err: ExecError) -> PyrError {
         ExecError::DeviceLost => PyrError::DeviceLost,
         ExecError::Other(msg) => PyrError::Render(msg),
     }
+}
+
+/// Maximum sharpen halo supported by `literaw-gpu`'s `sharpen.wgsl`.
+const MAX_SHARPEN_RADIUS_PX: u32 = 16;
+
+enum GpuSharpen {
+    None,
+    Stage(Uniform<2>),
+    FallbackCpu,
+}
+
+fn gpu_tone_stage(p: &DevelopParams) -> Option<ToneStage> {
+    let tone = ToneResolved::from_params(&p.tone, &TONE_CONSTS_V1);
+    if tone.is_identity() {
+        return None;
+    }
+    let k = &TONE_CONSTS_V1;
+    let params = ToneParamsGpu {
+        amps: [tone.a_h, tone.a_s, tone.a_w, tone.a_b],
+        w_hs: [k.w_h.0, k.w_h.1, k.w_s.0, k.w_s.1],
+        w_wb: [k.w_w.0, k.w_w.1, k.w_b.0, k.w_b.1],
+        contrast: [tone.kappa, k.phi.0, k.phi.1, k.gain_clamp_log2],
+        luma: [Y_REC2020[0], Y_REC2020[1], Y_REC2020[2], GREY],
+        grid: [0.0; 4],
+        roi: [0; 4],
+    };
+    let grid_radius = (tone.a_h != 0.0 || tone.a_s != 0.0).then_some(k.guided_r_rel);
+    Some(ToneStage {
+        params: bytemuck::cast(params),
+        grid_radius,
+    })
+}
+
+#[allow(clippy::cast_possible_truncation)] // f64 → f32 uniform
+fn gpu_presence_stage(p: &DevelopParams, long_edge_l0: u32, level: u8) -> Option<PresenceStage> {
+    let k = &PRESENCE_CONSTS_V1;
+    let resolved = PresenceResolved::from_params(&p.presence, k);
+    if resolved.is_identity() {
+        return None;
+    }
+    let long_edge_px = f64::from(long_edge_l0) / 2.0_f64.powi(i32::from(level));
+    let sigma1 = (k.tex_sigma1_rel * long_edge_px as f32).max(0.5);
+    let params = PresenceParamsGpu {
+        k: [
+            resolved.k_tex,
+            resolved.k_clar,
+            resolved.dehaze,
+            f32::from(resolved.skin_protect),
+        ],
+        tex: [
+            sigma1,
+            sigma1 * k.tex_ratio,
+            k.tex_edge_tau,
+            k.gain_clamp_log2,
+        ],
+        clar: [k.clar_mid_sigma, k.skin_protect_factor, 0.0, 0.0],
+        haze: [1.0, k.haze_omega, k.haze_t0, k.haze_neg_veil],
+        atmos: [0.0; 4],
+        skin: [
+            SKIN_BAND_V1.h_center_deg.to_radians(),
+            SKIN_BAND_V1.h_core.to_radians(),
+            SKIN_BAND_V1.h_edge.to_radians(),
+            0.0,
+        ],
+        skin_c: [
+            SKIN_BAND_V1.c_lo.0,
+            SKIN_BAND_V1.c_lo.1,
+            SKIN_BAND_V1.c_hi.0,
+            SKIN_BAND_V1.c_hi.1,
+        ],
+        skin_l: [
+            SKIN_BAND_V1.l_lo.0,
+            SKIN_BAND_V1.l_lo.1,
+            SKIN_BAND_V1.l_hi.0,
+            SKIN_BAND_V1.l_hi.1,
+        ],
+        grid: [0.0; 4],
+        roi: [0; 4],
+    };
+    let clarity =
+        (resolved.k_clar != 0.0).then_some((f64::from(k.clar_r_rel) * long_edge_px, k.clar_eps));
+    Some(PresenceStage {
+        params: bytemuck::cast(params),
+        clarity,
+    })
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // 3*sigma >= 1.5 and <= 16
+fn gpu_sharpen_uniform(p: &DevelopParams, level: u8) -> GpuSharpen {
+    let int = |v: i16| u32::try_from(v).unwrap_or(0);
+    let Some(s) = SharpenResolved::from_params(
+        int(p.sharpen.amount),
+        p.sharpen.radius,
+        int(p.sharpen.detail),
+        int(p.sharpen.mask),
+        u32::from(level),
+    ) else {
+        return GpuSharpen::None;
+    };
+    let radius_px = (3.0 * s.sigma).ceil() as u32;
+    if radius_px > MAX_SHARPEN_RADIUS_PX {
+        return GpuSharpen::FallbackCpu;
+    }
+    let params = SharpenParamsGpu {
+        sigma: s.sigma,
+        k: s.k,
+        tau: s.tau,
+        mask_t: s.mask_t,
+        mask_mu: s.mask_mu,
+        radius_px,
+        enabled: 1,
+        _pad: 0,
+    };
+    GpuSharpen::Stage(bytemuck::cast(params))
+}
+
+#[allow(clippy::cast_possible_truncation)] // f64 → f32 uniform
+fn gpu_hsl_bytes(p: &DevelopParams) -> Option<[u8; HSL_PARAMS_SIZE]> {
+    let hsl = HslResolved::from_params(&p.hsl, p.vibrance, p.saturation);
+    let has_vibsat = p.vibrance != 0 || p.saturation != 0;
+    let has_bands = hsl.has_bands();
+    if !has_vibsat && !has_bands {
+        return None;
+    }
+    let split = |v: [f64; 8]| -> [[f32; 4]; 2] {
+        std::array::from_fn(|i| std::array::from_fn(|j| v[i * 4 + j] as f32))
+    };
+    let b = BandCenters::compute();
+    let hue = std::array::from_fn(|k| {
+        let gap = if hsl.h[k] >= 0.0 {
+            b.gap_pos[k]
+        } else {
+            b.gap_neg[k]
+        };
+        hsl.h[k] / 100.0 * HSL_CONSTS.hue_frac * gap
+    });
+    let params = HslParamsGpu {
+        centers: split(b.c),
+        gap_pos: split(b.gap_pos),
+        gap_neg: split(b.gap_neg),
+        hue: split(hue),
+        sat: split(hsl.s.map(|v| v / 100.0)),
+        lum: split(hsl.l.map(|v| HSL_CONSTS.lum_ev * v / 100.0)),
+        consts: [
+            HSL_CONSTS.gate_lo as f32,
+            HSL_CONSTS.gate_hi as f32,
+            f32::from(u8::from(has_bands)),
+            f32::from(u8::from(has_vibsat)),
+        ],
+        vibsat: [
+            (hsl.vibrance / 100.0) as f32,
+            (hsl.saturation / 100.0) as f32,
+            0.0,
+            0.0,
+        ],
+    };
+    Some(bytemuck::cast(params))
+}
+
+#[allow(clippy::cast_possible_truncation)] // f64 → f32 uniform
+fn gpu_grading_bytes(p: &DevelopParams) -> Option<[u8; GRADING_PARAMS_SIZE]> {
+    let r = GradingResolved::from_params(&p.grading);
+    if r.is_identity() {
+        return None;
+    }
+    let k = GRADING_CONSTS;
+    let tint = r.tint.map(|t| t.map(|v| (k.kappa * v) as f32));
+    let pivot = 0.5 - 0.25 * f64::from(p.grading.balance) / 100.0;
+    let y_max = DRT_V1.y_max as f32;
+    let params = GradingParamsGpu {
+        tint_sm: [tint[0][0], tint[0][1], tint[1][0], tint[1][1]],
+        tint_hg: [tint[2][0], tint[2][1], tint[3][0], tint[3][1]],
+        lum: r.lum.map(|v| (k.lum_ev * v) as f32),
+        masks: [
+            (0.6 * pivot) as f32,
+            (pivot + 0.4 * (1.0 - pivot)) as f32,
+            (k.tau_min + k.tau_span * f64::from(p.grading.blending) / 100.0) as f32,
+            1.0,
+        ],
+        lp: [y_max, drt_inverse([y_max; 3], &DRT_V1)[0], 0.0, 0.0],
+        pad: [0.0; 4],
+    };
+    Some(bytemuck::cast(params))
+}
+
+#[allow(clippy::cast_possible_truncation)] // f64 → f32 uniform
+fn warp_params_gpu(map: &GeomMap, filter: WarpFilter) -> Option<WarpParamsGpu> {
+    let (w, h) = map.src_size;
+    if w > 0xffff || h > 0xffff {
+        return None;
+    }
+    let (sw, sh) = (f64::from(w), f64::from(h));
+    let (wo, ho) = if map.orient.swaps_axes() {
+        (sh, sw)
+    } else {
+        (sw, sh)
+    };
+    let (cx, cy) = (wo / 2.0, ho / 2.0);
+    let mut inv = map.h_inv;
+    for row in &mut inv {
+        row[2] += row[0] * cx + row[1] * cy;
+    }
+    let last = inv[2];
+    for (row, c) in inv.iter_mut().zip([cx, cy]) {
+        for (a, b) in row.iter_mut().zip(last) {
+            *a -= c * b;
+        }
+    }
+
+    let vec4 = |v: [f64; 4]| v.map(|x| x as f32);
+    let orient = map.orient.m.map(|row| row.map(f32::from));
+    let crop = &map.crop;
+    let (sin, cos) = crop.angle_deg.to_radians().sin_cos();
+    let mut p: WarpParamsGpu = bytemuck::Zeroable::zeroed();
+    p.crop_center = [
+        ((crop.x + crop.w / 2.0) * wo) as f32,
+        ((crop.y + crop.h / 2.0) * ho) as f32,
+    ];
+    p.crop_half = [(crop.w * cx) as f32, (crop.h * cy) as f32];
+    p.out_size = [
+        f64::from(map.out_size.0) as f32,
+        f64::from(map.out_size.1) as f32,
+    ];
+    (p.cos_t, p.sin_t) = (cos as f32, sin as f32);
+    p.h_inv = std::array::from_fn(|j| vec4([inv[0][j], inv[1][j], inv[2][j], 0.0]));
+    p.orient_inv = [orient[0][0], orient[1][0], orient[0][1], orient[1][1]];
+    p.o_center = [cx as f32, cy as f32];
+    p.c_center = [(sw / 2.0) as f32, (sh / 2.0) as f32];
+    (p.r_norm, p.s_auto) = (1.0, 1.0);
+    if let Some(lens) = &map.lens {
+        (p.r_norm, p.s_auto) = (lens.r_norm_px as f32, lens.s_auto as f32);
+        p.dist_s = lens.s_dist as f32;
+        (p.dist_model, p.dist_coef) = match lens.distortion {
+            DistortionModel::None => (0, [0.0; 4]),
+            DistortionModel::Ptlens { a, b, c } => (1, vec4([a, b, c, 0.0])),
+            DistortionModel::Poly3 { k1 } => (2, vec4([k1, 0.0, 0.0, 0.0])),
+            DistortionModel::Poly5 { k1, k2 } => (3, vec4([k1, k2, 0.0, 0.0])),
+        };
+        (p.tca_model, p.tca_r, p.tca_b) = match lens.tca {
+            TcaModel::None => (0, [0.0; 4], [0.0; 4]),
+            TcaModel::Linear { k_r, k_b } => {
+                (1, vec4([k_r, 0.0, 0.0, 0.0]), vec4([k_b, 0.0, 0.0, 0.0]))
+            }
+            TcaModel::Poly3 { r, b } => (
+                2,
+                vec4([r[0], r[1], r[2], 0.0]),
+                vec4([b[0], b[1], b[2], 0.0]),
+            ),
+        };
+    }
+    p.filter_mode = u32::from(filter == WarpFilter::Lanczos3);
+    p.support = GeomConsts::LANCZOS_MAX_RADIUS_PX;
+    p.src_w_h = w | (h << 16);
+    Some(p)
 }

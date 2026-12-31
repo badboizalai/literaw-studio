@@ -1,0 +1,9 @@
+{
+  "viteVersion": "8.4.4",
+  "importer": "ui",
+  "bundledModules": [
+    "node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs",
+    "node_modules/acme-unlicensed/dist/index.js",
+    "node_modules/gpl-runtime-helper/dist/runtime.js"
+  ]
+}

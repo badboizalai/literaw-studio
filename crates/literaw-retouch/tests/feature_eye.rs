@@ -1438,11 +1438,10 @@ fn apply_prepared_maps_the_roi_vesselness_onto_the_source_crop() {
             .is_err()
     );
 }
-// AC-R04-06 measurement, not a gate: `cargo test -p literaw-retouch --test feature_eye
-// measure_ac_r04_06 -- --ignored --nocapture`.
+
+// TC-UNIT-EYE-005: CHG-0094 minimum lash energy gain across the full measured table.
 #[test]
-#[ignore = "prints the AC-R04-06 table"]
-fn measure_ac_r04_06_detail_energy() {
+fn eye_detail_meets_chg_0094_lash_energy_limits() {
     let enhancer = EyeEnhancer::new().expect("enhancer");
     let params = EyeEnhanceParams {
         brighten: 0,
@@ -1531,10 +1530,18 @@ fn measure_ac_r04_06_detail_energy() {
                     }
                     sum
                 };
+                let gain_percent = 100.0 * (energy(&out) / energy(&pixels) - 1.0);
+                let min_gain_percent = if width_px >= 2.0 && blur <= 0.5 {
+                    40.0
+                } else {
+                    10.0
+                };
                 println!(
-                    "IOD {iod} px, blur {blur} px, lash {width_px} px ({:.4} IOD): gain {:+.0} %",
-                    width_px / iod,
-                    100.0 * (energy(&out) / energy(&pixels) - 1.0)
+                    "IOD {iod} px, blur {blur} px, lash {width_px} px: gain {gain_percent:+.6} %"
+                );
+                assert!(
+                    gain_percent >= min_gain_percent,
+                    "IOD {iod} px, blur {blur} px, lash {width_px} px: gain {gain_percent:+.6} % < {min_gain_percent:+} %"
                 );
             }
         }

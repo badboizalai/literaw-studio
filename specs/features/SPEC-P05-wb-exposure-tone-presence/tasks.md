@@ -352,3 +352,23 @@ status: Draft
 - **Test trước:** test âm tính chứng minh lệnh kiểm CI thất bại khi cố bật `patent-review-filters` cho bản dựng release và xanh với bản dựng release mặc định; test `ParamCatalog` xác nhận khi tắt cờ không phơi bày lựa chọn `guided`/`llf` không khả dụng nhưng vẫn giải mã được sidecar cũ có `"guided"`/`"llf"`.
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh; `pnpm test` / kiểm tra catalog UI xanh.
 - **Trạng thái:** Done (PR #555)
+
+## T-P05-34 — Chạy texture, clarity và dehaze theo tile
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P11-17, AC-P11-15, contracts/tone_types.rs
+- **Depends:** T-P09-15, T-P05-29, T-P05-31, T-P05-32, T-P11-16
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/presence/**}`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-testkit/{tests/pyramid_golden.rs,manifests/g-pyr.json}`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** N10 lấy RGB trước N10, tính halo của texture và prep lưới clarity/thống kê veil dehaze một lần theo đầu vào, dùng cùng prep cho các ROI ở gốc ảnh đúng. Tái dùng bộ lọc mặc định của T-P05-31/32 và quy tắc scaling; giữ cờ CHG-0076. Nối CPU theo tile, giữ GPU texture/clarity và cho dehaze chạy GPU khi đã cấp đúng prep hoặc đi qua CPU. Bỏ chặn /presence của export khi đạt parity.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** TC-GOLD-TONE-004, TC-INT-TONE-004 và TC-INT-PIPE-010 qua executor preview + export. Đo từng slider dương/âm và tổ hợp tone + dehaze trên ảnh mờ/ít tương phản có vật thể cắt biên tile. Cho pyr-06 của TC-GOLD-PYR-002 chạy trong suite thường sau khi đạt ngưỡng gốc; giữ preset và tham chiếu, bỏ đánh dấu ca lỗi khi test qua.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Todo
+
+## T-P05-35 — Dùng thống kê Auto WB trong N05
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P05-05, AC-P05-03, contracts/tone_types.rs
+- **Depends:** T-P05-20, T-P05-21, T-P09-15
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/color_base.rs,stats/awb.rs}`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Dùng AutoWbCache và phép ước lượng hiện có với mẫu camera-linear ở mức phân tích, as-shot, thông tin clip và ma trận camera. Resolve một WbResolved theo ảnh/seed (cùng cache key ở hai đường), dùng nó cho N05, white point N06 và WB info của phiên. Bỏ chặn auto của export khi hai đường dùng được cùng thống kê.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-GOLD-TONE-001 và TC-INT-PIPE-010 qua executor preview + export. RAW có ám màu và bảng xám, auto khác as-shot và giảm sai lệch đúng ngưỡng. So hai đường cả sau khi đổi mode/đọc lại sidecar; kiểm ca thống kê thiếu dữ liệu theo fallback trong SPEC-P05.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Todo

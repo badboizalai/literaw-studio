@@ -142,3 +142,13 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **DoD:**
   - [ ] Báo cáo + quyết định phát hành từng preset trong `verification.md` §4
 - **Trạng thái:** Todo
+
+## T-R03-13 — Chạy skin even, redness và tone trong N15
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P11-17, REQ-P11-18, contracts/skin_tone_types.rs, contracts/tone-presets.md
+- **Depends:** T-R02-15, T-R03-08, T-R03-09
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/retouch/**}`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Nối dispatch và dữ liệu theo lớp từ T-R03-08 vào N15. Dùng cùng face_ref, mask mặt/cổ/thân theo capability, protect weight, thống kê và trần hiệu lực giữa preview và export, tính trên đầu vào lớp đúng thứ tự. Giữ điều kiện phát hành của CHG-0084 với body_match.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-INT-SKIN-072, TC-INT-SKIN-073 và TC-INT-PIPE-010 qua executor preview + export. Thử riêng và ghép ba lớp, hai mặt với opacity/mask khác nhau và ca thiếu mask thân. Kiểm phạm vi và trần màu hiện có, so preview với export tile và export lại từ sidecar.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Todo

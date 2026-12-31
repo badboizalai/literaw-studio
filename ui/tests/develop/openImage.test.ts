@@ -121,3 +121,35 @@ it("reports a background decode failure that beats the open reply, scoped to its
   expect(fail).toHaveBeenCalledTimes(1);
   await image.close();
 });
+
+// TC-INT-PYR-010: Mode B SharedBuffer slots (larger than the frame payload) deliver pixels and ack.
+it("reads frames from WebView2 SharedBuffer slots when event.slot is set", async () => {
+  const webview = new EventTarget();
+  const prevChrome = (globalThis as { chrome?: unknown }).chrome;
+  (globalThis as { chrome?: unknown }).chrome = { webview };
+  try {
+    ipc.open.mockResolvedValue(ok("sb-session"));
+    const image = await openImage("raw", vi.fn());
+    const render = vi.fn();
+    await image.source.start(render);
+
+    const slotBuf = new ArrayBuffer(1024);
+    new Uint8Array(slotBuf).set(new Uint8Array(packet(1, 0, 8)));
+    const ev = Object.assign(new Event("sharedbufferreceived"), {
+      additionalData: { slot: 0 },
+      getBuffer: () => slotBuf,
+    });
+    webview.dispatchEvent(ev);
+    notifyFrame({ payload: { ...frame("sb-session", 1, 0), slot: 0 } });
+
+    expect(render).toHaveBeenCalledWith(
+      { ...frame("sb-session", 1, 0), slot: 0 },
+      new Uint8Array([42, 42, 42, 42, 42, 42, 42, 42, 99, 99, 99, 99, 99, 99, 99, 99]),
+    );
+    expect(ipc.consumed).toHaveBeenCalledWith("sb-session", 1);
+    await image.close();
+  } finally {
+    if (prevChrome === undefined) delete (globalThis as { chrome?: unknown }).chrome;
+    else (globalThis as { chrome?: unknown }).chrome = prevChrome;
+  }
+});
