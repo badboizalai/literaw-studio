@@ -97,7 +97,7 @@ flowchart LR
   - [ ] Code + test xanh
   - [ ] fmt, clippy -D warnings
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #662)
 
 ## T-R05-07 — WGSL warp (B-spline + Lanczos2 chống ringing) + dab GPU + N15 + tile + parity
 - **Refs:** REQ-R05-06, REQ-R05-18, REQ-R05-19, REQ-R05-20, REQ-R05-21

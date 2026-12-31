@@ -62,9 +62,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-BLM-004 (nguồn trong da cùng mặt, ngoài protect, không chồng ứng viên; tie theo góc; E(P) ∈ [0,7; 1,3]; không có nguồn → pixel giữ nguyên bit)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+- **Trạng thái:** Done (PR #671)
 
 ## T-R02-05 — Kernel WGSL LoG + parity
 - **Refs:** REQ-R02-02, REQ-R02-21, AC-R02-01

@@ -93,9 +93,9 @@ flowchart LR
 - **Test trước:** TC-UNIT-FEAT-003 (GPU vs CPU p99 ≤ 2e-4; bit-identical 2 lần), TC-INT-FEAT-001 (2 mặt, face_ref; tile vs full ≤ 0,1), TC-PERF-FEAT-001 (≤ 2 ms/mặt Tier B)
 - **DoD:**
   - [ ] Code + test xanh; bench trong budget §5
-  - [ ] fmt, clippy -D warnings; `size_of::<FeatureUniforms>() == 64`
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] fmt, clippy -D warnings; `size_of::<FeatureUniforms>() == 64`
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #679) — code và test xanh trên llvmpipe. Chưa đo Tier B, WARP và GPU phần cứng nên ô DoD đầu còn để mở; ứng dụng gọi R04 trong T-R04-11 (xem verification.md §6)
 
 ## T-R04-07 — IPC: `ret_apply_auto` (phần R04), `ret_layer_upsert`, `ret_get_metrics` + FeatureMetrics
 - **Refs:** REQ-R04-07, REQ-R04-12, REQ-R04-13, REQ-R04-14, REQ-R04-21, feature-color-math.md §6, §7

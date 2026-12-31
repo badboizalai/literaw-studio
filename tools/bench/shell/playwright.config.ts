@@ -1,7 +1,10 @@
 import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
-  testDir: "../../../ui/e2e/shell",
+  testDir: "../../../ui/e2e",
+  testMatch: process.env.SHELL_APP
+    ? "**/shell/*.spec.ts"
+    : ["**/shell/*.spec.ts", "**/develop/open-edit.spec.ts"],
   outputDir: "../../../build/e2e-shell",
   forbidOnly: !!process.env.CI,
   workers: 1,

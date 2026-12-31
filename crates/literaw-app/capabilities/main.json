@@ -7,6 +7,7 @@
   ],
   "permissions": [
     "core:default",
+    "dialog:allow-open",
     "allow-app-ping",
     "allow-app-get-info",
     "allow-app-get-state",
