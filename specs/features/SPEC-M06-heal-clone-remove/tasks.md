@@ -180,4 +180,4 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-HEAL-002, TC-INT-HEAL-004 và TC-INT-PIPE-010 qua executor preview + export. Kiểm clone nguồn bên kia biên tile, Heal Poisson, hai op chồng lấp và đổi crop/WB sau khi lưu. So vùng vá của preview với export từ sidecar. Với Remove classic, chạy cùng phép so trong cấu hình kiểm thử cho phép và kiểm hành vi báo engine không khả dụng trong cấu hình mặc định.
 - **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #680)
