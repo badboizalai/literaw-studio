@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-exp-queue-retry-failed"
+description = "Enables the exp_queue_retry_failed command without any pre-configured scope."
+commands.allow = ["exp_queue_retry_failed"]
+
+[[permission]]
+identifier = "deny-exp-queue-retry-failed"
+description = "Denies the exp_queue_retry_failed command without any pre-configured scope."
+commands.deny = ["exp_queue_retry_failed"]

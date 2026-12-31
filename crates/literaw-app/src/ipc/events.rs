@@ -6,7 +6,7 @@ use super::error::IpcError;
 use literaw_color::lut::CubeFile;
 use literaw_core::nodes::look::LookResolved;
 use literaw_core::nodes::look::encode::InputSpace;
-use literaw_core::nodes::look::resolve::{FILM_SIM_PTR, LUT_ID_PTR, resolve_look};
+use literaw_core::nodes::look::resolve::{FILM_SIM_PTR, LUT_ID_PTR};
 pub use literaw_core::params::ChangeSource;
 use literaw_core::params::Look;
 use serde::{Deserialize, Serialize};
@@ -123,8 +123,7 @@ impl LutMissingGate {
     ) -> LookResolved {
         let film_sim = look.film_sim.as_deref();
         let lut_id = look.lut_id.as_deref();
-        let (resolved, missing) =
-            resolve_look(film_sim, lut_id, look.amount, look.skin_protect, load);
+        let (resolved, missing) = LookResolved::from_look(look, load);
         if !missing.is_empty() {
             let mut seen = self
                 .seen

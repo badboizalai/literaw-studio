@@ -5,6 +5,7 @@ export type Tier = "oneclick" | "basic" | "advanced";
 export type AmountRule = "lerp" | "lerp_mired" | "lerp_points" | "lerp_polar" | "scale" | "discrete"; // REQ-P02-42 (schema cũ "none" đọc như "discrete")
 export type ParamKind = "int" | "float" | "bool" | "enum" | "string" | "points" | "array";
 export type SourceKind = "raw" | "rgb";
+export type GlowMode = "bloom" | "orton";
 
 export type ParamMeta = {
   path: string;            // "/tone/shadows"
@@ -46,9 +47,9 @@ export type DevelopParams = {
   geometry?: { crop?: { x?: number; y?: number; w?: number; h?: number; angle?: number; aspect?: string };
                rotate?: 0 | 90 | 180 | 270; flip_h?: boolean;
                perspective?: { v?: number; h?: number; rotate?: number; scale?: number } };
-  effects?: { grain?: { amount?: number; size?: number; roughness?: number };
-              vignette?: { amount?: number; midpoint?: number; feather?: number; roundness?: number };
-              glow?: { amount?: number; radius?: number; threshold?: number };
+  effects?: { grain?: { amount?: number; size?: number; roughness?: number; seed?: number };
+              vignette?: { amount?: number; midpoint?: number; feather?: number; roundness?: number; highlights?: number };
+              glow?: { amount?: number; radius?: number; threshold?: number; mode?: GlowMode };
               halation?: { amount?: number; radius?: number } };
   demosaic?: { method?: "auto" | "rcd" | "hq" | "markesteijn1" | "markesteijn3" };
   ai?: { face?: { group_mode?: boolean; max_landmark_faces?: number }; parsing?: { max_parse_faces?: number; capability?: "auto" | "full" | "lite" } };

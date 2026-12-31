@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use literaw_core::compare::{BeforeJob, SourceFrame};
 use literaw_core::geom::{GeomMap, VignetteParamsGpu};
+use literaw_core::graph::develop::{demosaic_l0, noise_seed_key};
 use literaw_core::graph::{
     AdapterClass, CacheEntry, CacheError, CacheKey, CachePayload, CacheStats, DevelopConfig,
     DevelopExecutor, ExecError, NodeCache, NodeId, PreviewRequest, Quality, RenderCtx,
@@ -20,6 +21,7 @@ use literaw_core::graph::{
 use literaw_core::nodes::color_base::ColorBaseSource;
 use literaw_core::nodes::demosaic::pad::Cfa;
 use literaw_core::nodes::demosaic::{CfaKind, DemosaicSource};
+use literaw_core::nodes::denoise::noise_model::{cached_l0_noise, estimate_l0_noise};
 use literaw_core::nodes::exposure::ExposureResolved;
 use literaw_core::optics::ExifLensQuery;
 use literaw_core::optics::resolve::ImageLens;
@@ -56,8 +58,8 @@ use crate::develop::color_sample_commands::SampleFrame;
 use crate::develop::wb_commands::WbFrame;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
-    DegradeReason, DevDegraded, DevOpenFailed, DevParamsChanged, DevRenderState, RenderPhase,
-    RenderQuality,
+    DegradeReason, DevDegraded, DevOpenFailed, DevParamsChanged, DevRenderState, LutMissingGate,
+    RenderPhase, RenderQuality,
 };
 use crate::ipc::frames::Bin;
 use crate::ipc::version::SessionRegistry;
@@ -717,6 +719,8 @@ pub fn open_library_image(
         ctx,
         chain: Arc::default(),
         vignette_seed: None,
+        noise_seed: None,
+        lut_missing: LutMissingGate::new(),
     };
     let chain = Arc::clone(&renderer.chain);
     let path = image.path.clone();
@@ -817,7 +821,7 @@ fn decode_raw(
     let config = DevelopConfig {
         color: SourceColor::Raw(Arc::clone(&color)),
         long_edge_l0: w.max(h),
-        // Without these N04N and LUTs are skipped with one warning (verification.md §6.1).
+        // The noise model is prepared from the first render snapshot that needs N04N.
         noise_model: None,
         cfa: kind,
         lut_loader: None,
@@ -827,7 +831,7 @@ fn decode_raw(
         IpcError::new(ErrorCode::Unknown)
     })?;
     let _ = chain.set(Chain {
-        executor,
+        executor: Mutex::new(executor),
         tap,
         color,
         source,
@@ -896,7 +900,7 @@ pub(crate) fn lens_query(meta: Option<ImageMeta>) -> ExifLensQuery {
 
 /// What the decode makes for the renderer.
 struct Chain {
-    executor: DevelopExecutor,
+    executor: Mutex<DevelopExecutor>,
     tap: Arc<NodeTap>,
     color: Arc<ColorBaseSource>,
     source: DemosaicSource,
@@ -911,6 +915,7 @@ fn next_source_key() -> u64 {
 
 struct VignetteSeed {
     key: [u32; 7],
+    params: VignetteParamsGpu,
     source_key_base: u64,
     pyramid: Arc<PreviewPyramid>,
 }
@@ -957,6 +962,7 @@ fn vignette_seed<'a>(
         }
         *cached = Some(VignetteSeed {
             key,
+            params: v,
             source_key_base: next_source_key(),
             pyramid: Arc::new(pyramid),
         });
@@ -973,6 +979,8 @@ struct Renderer {
     ctx: RenderCtx,
     chain: Arc<OnceLock<Chain>>,
     vignette_seed: Option<VignetteSeed>,
+    noise_seed: Option<[u8; 32]>,
+    lut_missing: LutMissingGate,
 }
 
 /// Frees the frames and cache entries of a session once nothing can publish more of them.
@@ -1014,13 +1022,47 @@ impl Renderer {
             output: None,
             cancel: job.cancel,
         };
+        let mut executor = chain
+            .executor
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if DevelopExecutor::needs_noise_model(req.params) {
+            let source = &chain.source;
+            let vignette = seed.map_or_else(
+                || VignetteParamsGpu::of_lens(None, (source.width, source.height)),
+                |seed| seed.params,
+            );
+            let key = noise_seed_key(req.ctx, source, &vignette, req.params);
+            if self.noise_seed != Some(key) {
+                let model = if let Some(model) = cached_l0_noise(key) {
+                    model
+                } else {
+                    let l0 = demosaic_l0(source, vignette, req.params, req.cancel)?;
+                    estimate_l0_noise(key, &l0, source.wb_ref)
+                };
+                executor.set_noise_model(model);
+                self.noise_seed = Some(key);
+            }
+        }
+        let look = self.lut_missing.resolve_and_emit(
+            req.session,
+            &req.params.look,
+            |id| {
+                self.held
+                    .previews
+                    .lut_loader
+                    .as_ref()
+                    .and_then(|load| load(id))
+            },
+            |event| (self.held.previews.emit)(DevEvent::Degraded(event)),
+        );
         let (width, height, rgba8, out_of_bounds, gpu_taps) =
-            if let Some(rendered) = self.try_gpu(pyramid, job, &req, need_taps, &chain.executor) {
+            if let Some(rendered) = self.try_gpu(pyramid, job, &req, need_taps, &executor) {
                 let (w, h) = job.map.out_size;
                 (w, h, rendered.rgba8, rendered.out_of_bounds, rendered.taps)
             } else {
                 chain.tap.clear();
-                let frame = chain.executor.render_preview(pyramid, &req)?;
+                let frame = executor.render_preview_with_look(pyramid, &req, look)?;
                 (
                     frame.width,
                     frame.height,
@@ -1051,7 +1093,7 @@ impl Renderer {
         Ok(RenderOutcome { out_of_bounds })
     }
 
-    /// Runs the preview Develop chain on the shared GPU when ready and all active nodes have WGSL;
+    /// Runs the shared CPU N04N before passing camera RGB to the GPU when it is ready;
     /// returns `None` to fall back to CPU (and discards the device on failure/loss).
     fn try_gpu(
         &self,
@@ -1065,7 +1107,7 @@ impl Renderer {
             return None;
         }
         let level_img = pyramid.level(req.level)?;
-        let gpu_frame = match executor.gpu_frame(req) {
+        let gpu_frame = match executor.gpu_frame_after_n04n(req) {
             Ok(Some(frame)) => frame,
             Ok(None) => return None,
             Err(err) => {
@@ -1075,11 +1117,31 @@ impl Renderer {
         };
         let choice = self.held.previews.gpu_choice();
         let shared = self.held.previews.gpu.get(&choice)?;
+        let denoised = match executor.gpu_camera_input(level_img, req) {
+            Ok(data) => data,
+            Err(err) => {
+                tracing::debug!(error = %err, "GPU camera input not prepared");
+                return None;
+            }
+        };
+        let (key, rgba) = denoised.as_ref().map_or_else(
+            || {
+                (
+                    req.pyramid_gen + u64::from(req.level),
+                    level_img.data.as_slice(),
+                )
+            },
+            |(key, data)| {
+                // Keep processed uploads distinct from the unfiltered levels.
+                let key = u64::from_le_bytes(key.0.as_chunks::<8>().0[0]) | (1 << 63);
+                (key, data.as_chunks::<4>().0)
+            },
+        );
         let src = DevelopSource {
-            key: req.pyramid_gen + u64::from(req.level),
+            key,
             width: level_img.w,
             height: level_img.h,
-            rgba: &level_img.data,
+            rgba,
         };
         let result = shared
             .lock()

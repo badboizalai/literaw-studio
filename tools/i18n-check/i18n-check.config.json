@@ -70,6 +70,7 @@
       "/$defs/grading_wheel/h",
       "/$defs/grading_wheel/s",
       "/$defs/grading_wheel/l",
+      "/effects/grain/seed",
       "/ai/face/group_mode",
       "/ai/face/max_landmark_faces",
       "/ai/parsing/max_parse_faces",

@@ -86,7 +86,7 @@ describe("TC-UNIT-SHELL-011 status bar", () => {
     expect(polls).toBe(4);
   });
 
-  it("counts running jobs and shows the latest progress until each one ends", async () => {
+  it("counts running jobs and shows their total progress until each one ends", async () => {
     render(StatusBar);
     await flush();
     const progress = (jobId: string, done: number) =>
@@ -94,7 +94,7 @@ describe("TC-UNIT-SHELL-011 status bar", () => {
     await progress("a", 3);
     expect(item("jobs")).toContain("3/10");
     await progress("b", 5);
-    expect(item("jobs")).toContain("2 · 5/10");
+    expect(item("jobs")).toContain("2 · 8/20");
     await send("job://done", { jobId: "b" });
     expect(item("jobs")).toContain("1 · 3/10");
     await send("job://cancelled", { jobId: "a" });

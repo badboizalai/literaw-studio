@@ -42,6 +42,20 @@ impl FeatherPlan {
         Self { level, sigma_px }
     }
 
+    /// Như [`Self::new`] nhưng không mịn hơn `render_level`: ở đó ảnh mịn hơn có thể không còn
+    /// thường trú, và tile làm được tại chỗ với halo. `level > render_level` ⇒ cần pass toàn ảnh.
+    #[must_use]
+    pub fn for_render(feather: u8, o_long: u32, render_level: u8) -> Self {
+        let plan = Self::new(feather, o_long, render_level);
+        if plan.level >= render_level {
+            return plan;
+        }
+        Self {
+            level: render_level,
+            sigma_px: plan.sigma_px / 2f32.powi((render_level - plan.level).into()),
+        }
+    }
+
     /// `⌈3σ⌉` px ở [`Self::level`].
     #[must_use]
     pub fn halo(&self) -> u32 {

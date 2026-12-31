@@ -179,4 +179,4 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** AC-P08-08, TC-UNIT-PRF-004 và TC-INT-PIPE-010 qua executor preview + export. Nạp LUT .cube qua kho app, kiểm film sim fixture và LUT riêng rồi ghép hai LUT có thứ tự khác nhau, sau grading và trước mask. So đầu ra mỗi ca với export; kiểm amount=0, color-stack skin protect, ID mất và một sự kiện đúng JSON Pointer trong phiên. Xuất lại bằng snapshot sidecar sau khi đóng phiên.
 - **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #686)

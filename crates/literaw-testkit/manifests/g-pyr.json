@@ -13,7 +13,7 @@
     {"id": "pyr-03", "seed": 3, "width": 640, "height": 480, "preset": "punchy"},
     {"id": "pyr-04", "seed": 4, "width": 640, "height": 480, "preset": "wedding"},
     {"id": "pyr-05", "seed": 5, "width": 480, "height": 640, "preset": "local"},
-    {"id": "pyr-06", "seed": 6, "width": 640, "height": 480, "preset": "punchy", "known_failure": "dehaze: preview vs export dE00 p95 8.49, SSIM 0.9788 (2026-12-30)"},
+    {"id": "pyr-06", "seed": 6, "width": 640, "height": 480, "preset": "punchy"},
     {"id": "pyr-07", "seed": 7, "width": 800, "height": 536, "preset": "wedding"},
     {"id": "pyr-08", "seed": 8, "width": 640, "height": 480, "preset": "local"},
     {"id": "pyr-09", "seed": 9, "width": 480, "height": 640, "preset": "punchy"},

@@ -1790,6 +1790,24 @@
         "tooltip_short": "Sets where the darkening begins.",
         "tooltip_long": "Size of the clear centre zone. When to use: Dark corners only. Typical values: Midpoint of 50–70. Watch out: Too low darkens the face.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "feather": {
+        "label": "Vignette – Feather",
+        "tooltip_short": "Soften the transition at the edges of the photo.",
+        "tooltip_long": "Range 0–100. Increase for a gradual transition toward the center. Decrease to keep the effect closer to the edges.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "roundness": {
+        "label": "Vignette – Roundness",
+        "tooltip_short": "Change the shape of the vignette.",
+        "tooltip_long": "Range −100 to 100. Lower values follow the shape of the frame more closely. Increase for a rounder transition.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "highlights": {
+        "label": "Vignette – Highlights",
+        "tooltip_short": "Preserve bright areas near the edges when darkening them.",
+        "tooltip_long": "Range 0–100. Leave at 0 to darken edges evenly by position. Increase to preserve bright details near the edges.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
     "glow": {
@@ -1798,6 +1816,24 @@
         "tooltip_short": "Adds a dreamy halo around highlights.",
         "tooltip_long": "Makes bright areas bleed softly like a soft-focus lens. When to use: Dreamy portraits, backlight, weddings. Typical values: Amount 10–30; Threshold 70. Watch out: Too strong blurs eyes and teeth.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "radius": {
+        "label": "Glow – Radius",
+        "tooltip_short": "Adjust how far the glow spreads.",
+        "tooltip_long": "Range 0–100. Decrease to keep the glow close to bright details. Increase to spread it farther.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "threshold": {
+        "label": "Glow – Threshold",
+        "tooltip_short": "Choose how bright an area needs to be to glow.",
+        "tooltip_long": "Range 0–100. Increase to restrict the glow to the brightest areas. Decrease to include more of the photo.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "mode": {
+        "label": "Glow – Mode",
+        "tooltip_short": "Choose Bloom or Orton glow.",
+        "tooltip_long": "Bloom spreads light around bright areas. Orton produces a soft glow with stronger contrast.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
     "halation": {
@@ -1805,6 +1841,12 @@
         "label": "Halation",
         "tooltip_short": "Orange-red glow around bright lights like old film.",
         "tooltip_long": "Simulates light bouncing in film to make a red-orange halo. When to use: Kodak looks, night lights, street. Typical values: Amount 10–25; orange-red tint. Watch out: Needs clear light sources; wasted on flat photos.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "radius": {
+        "label": "Halation – Radius",
+        "tooltip_short": "Adjust how far the red-orange halo spreads.",
+        "tooltip_long": "Range 0–100. Decrease to keep the red-orange halo close to the light source. Increase for a wider halo.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
@@ -2324,6 +2366,50 @@
         "tooltip_long": "Renames using a pattern and sequence number. When to use: Delivering to clients. Typical values: '{'name'}'_'{'seq:3'}'. Watch out: Preview names to avoid overwriting.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
+    },
+    "queue": {
+      "row": {
+        "label": "Queued task",
+        "tooltip_short": "An export or batch task. Keys: Alt+Up/Down, Esc.",
+        "tooltip_long": "Shows the type, progress and failed images. When to use: To follow a task, reorder waiting batches by dragging or Alt+Up/Down, or press Esc to cancel. Typical values: Move an urgent batch to the top. Watch out: Only waiting export batches can be reordered.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "pause": {
+        "label": "Pause",
+        "tooltip_short": "Pause the running export batch.",
+        "tooltip_long": "Stops starting new images and drops the one in progress. When to use: When you need the computer for something else. Typical values: Pause now, resume later. Watch out: The dropped image is exported again from the start.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "resume": {
+        "label": "Resume",
+        "tooltip_short": "Continue the unfinished part of the task.",
+        "tooltip_long": "Exports the remaining images with the settings taken when queued. When to use: After a pause or after reopening the app. Typical values: Resume everything. Watch out: Finished images are not exported again.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "cancel": {
+        "label": "Cancel task",
+        "tooltip_short": "Stop the task for good. Key: Esc.",
+        "tooltip_long": "Stops the task and removes the unfinished file. When to use: When the images or settings were wrong. Typical values: Cancel, then export again. Watch out: Files already exported are kept.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "discard": {
+        "label": "Discard",
+        "tooltip_short": "Remove the task from the queue.",
+        "tooltip_long": "Takes a finished or unfinished task off the list. When to use: When you will not finish it. Typical values: Clear finished batches. Watch out: Images not yet exported stay that way.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "retry_failed": {
+        "label": "Retry failed images",
+        "tooltip_short": "Export only the failed images again.",
+        "tooltip_long": "Creates a new task with just the failed images and their old numbers. When to use: After fixing the cause. Typical values: Once, after freeing disk space. Watch out: Images fail again if the cause remains.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "view": {
+        "label": "View",
+        "tooltip_short": "Open the queue to see unfinished tasks.",
+        "tooltip_long": "Goes to Export without running anything. When to use: To check before resuming. Typical values: View, then resume one batch at a time. Watch out: Tasks stay paused until you press Resume.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      }
     }
   },
   "export": {
@@ -2579,9 +2665,9 @@
         "redo": "Redo",
         "copy_settings": "Copy settings",
         "mask_add": "Add mask",
-      "mask_edit": "Edit mask",
-      "mask_delete": "Delete mask",
-      "paste_settings": "Paste settings",
+        "mask_edit": "Edit mask",
+        "mask_delete": "Delete mask",
+        "paste_settings": "Paste settings",
         "sync": "Sync settings",
         "reset_all": "Reset all"
       },
@@ -3752,6 +3838,39 @@
       "label_green": "Green",
       "label_blue": "Blue",
       "label_purple": "Purple"
+    },
+    "queue": {
+      "title": "Queue",
+      "empty": "No tasks yet.",
+      "keep": "Keep running",
+      "position": "Position {position}",
+      "eta": "About {time} left",
+      "exported": "Exported {done}/{total}",
+      "errors": "{count, plural, one {# failed image} other {# failed images}}",
+      "announce": "Progress: {done}/{total}",
+      "kind": {
+        "export": "Export",
+        "sync": "Sync",
+        "match": "Match exposure/WB",
+        "scan": "Folder scan",
+        "other": "Other task"
+      },
+      "state": {
+        "queued": "Waiting",
+        "running": "Running",
+        "paused": "Paused",
+        "done": "Done",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "confirm_cancel": {
+        "title": "Cancel this task?",
+        "body": "Finished images are kept; the rest will not be processed."
+      },
+      "resume_prompt": {
+        "title": "{count, plural, one {# unfinished task} other {# unfinished tasks}}",
+        "body": "The tasks are paused and do not run by themselves."
+      }
     }
   }
 }

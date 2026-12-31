@@ -361,7 +361,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-GOLD-TONE-004, TC-INT-TONE-004 và TC-INT-PIPE-010 qua executor preview + export. Đo từng slider dương/âm và tổ hợp tone + dehaze trên ảnh mờ/ít tương phản có vật thể cắt biên tile. Cho pyr-06 của TC-GOLD-PYR-002 chạy trong suite thường sau khi đạt ngưỡng gốc; giữ preset và tham chiếu, bỏ đánh dấu ca lỗi khi test qua.
 - **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #685)
 
 ## T-P05-35 — Dùng thống kê Auto WB trong N05
 - **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P05-05, AC-P05-03, contracts/tone_types.rs

@@ -26,7 +26,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-FX-011 — schema/catalog đúng kiểu, range và neutral; preset bỏ seed; round-trip sidecar/snapshot cũ và trường lạ; tham số lỗi trả JSON Pointer.
 - **DoD:** CHG được duyệt trước khi sửa hợp đồng P02/L01, artifact sinh sạch và không bump version tương thích.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #664)
 
 ## T-L03-02 — CPU tham chiếu và bất biến toán v1
 - **Refs:** REQ-L03-01, REQ-L03-02, REQ-L03-04…REQ-L03-12, REQ-L03-24, contracts/effects-math.md
@@ -36,7 +36,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-FX-001, TC-UNIT-FX-002, TC-UNIT-FX-004, TC-UNIT-FX-006, TC-UNIT-FX-007, TC-UNIT-FX-008 — neutral, NaN/HDR, σ/tương quan/seed, năng lượng bloom và hỗ trợ halation.
 - **DoD:** CPU tham chiếu đạt bất biến trên fixture, gồm giữ bit khi neutral và hỗ trợ hữu hạn của halation.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #682)
 
 ## T-L03-03 — `ViewCoordMap` và dirty N16 theo hình học đã resolve
 - **Refs:** REQ-L03-03, AC-L03-02, contracts/schema-extension.md
@@ -46,7 +46,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-FX-003 — so lưới với bản đồ chính xác, tile dùng gốc toàn ảnh, đổi crop/distortion invalidates N16, lens.ca không đổi lưới.
 - **DoD:** Sai số trong ngân sách AC-L03-02, tham số hình học vẫn ánh xạ chính đến N17, lưới có key và đường xử lý điểm bất hợp lệ.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #684)
 
 ## T-L03-04 — WGSL grain: `pcg3d`, value noise và footprint
 - **Refs:** REQ-L03-04…REQ-L03-08, REQ-L03-22, AC-L03-03, AC-L03-04

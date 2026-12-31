@@ -1790,6 +1790,24 @@
         "tooltip_short": "Quyết định vùng tối bắt đầu từ đâu.",
         "tooltip_long": "Vùng sáng giữa lớn hay nhỏ. Khi nào dùng: Muốn viền tối chỉ ở góc. Giá trị thường dùng: Điểm giữa 50–70. Lưu ý: Điểm giữa quá thấp tối cả mặt.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "feather": {
+        "label": "Tối góc – Độ chuyển",
+        "tooltip_short": "Làm mềm vùng chuyển tiếp ở viền ảnh.",
+        "tooltip_long": "Khoảng 0–100. Tăng để hiệu ứng chuyển dần vào giữa ảnh. Giảm để giới hạn hiệu ứng gần mép.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "roundness": {
+        "label": "Tối góc – Độ tròn",
+        "tooltip_short": "Đổi hình dạng vùng tối góc.",
+        "tooltip_long": "Khoảng −100 đến 100. Giá trị thấp cho vùng tối góc bám theo khung ảnh hơn. Tăng để vùng chuyển tiếp tròn hơn.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "highlights": {
+        "label": "Tối góc – Giữ vùng sáng",
+        "tooltip_short": "Giảm độ tối trên vùng sáng gần viền ảnh.",
+        "tooltip_long": "Khoảng 0–100. Giữ ở 0 để tối góc đồng đều theo vị trí. Tăng khi cần giữ các điểm sáng gần mép.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
     "glow": {
@@ -1798,6 +1816,24 @@
         "tooltip_short": "Thêm quầng sáng mơ màng quanh vùng sáng.",
         "tooltip_long": "Làm vùng sáng lan nhẹ ra xung quanh như ống kính mềm. Khi nào dùng: Chân dung mơ màng, ngược sáng, cưới. Giá trị thường dùng: Lượng 10–30; Ngưỡng 70. Lưu ý: Mạnh quá làm mất nét mắt và răng.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "radius": {
+        "label": "Phát sáng – Bán kính",
+        "tooltip_short": "Điều chỉnh độ lan của quầng sáng.",
+        "tooltip_long": "Khoảng 0–100. Giảm để quầng sáng bám sát vùng sáng. Tăng để ánh sáng lan xa hơn.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "threshold": {
+        "label": "Phát sáng – Ngưỡng",
+        "tooltip_short": "Chọn vùng đủ sáng để phát sáng.",
+        "tooltip_long": "Khoảng 0–100. Tăng để giới hạn quầng sáng ở các vùng sáng nhất. Giảm để hiệu ứng xuất hiện ở nhiều vùng hơn.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "mode": {
+        "label": "Phát sáng – Chế độ",
+        "tooltip_short": "Chọn kiểu phát sáng Bloom hoặc Orton.",
+        "tooltip_long": "Bloom làm ánh sáng lan ra xung quanh vùng sáng. Orton tạo lớp phát sáng mềm với độ tương phản rõ hơn.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
     "halation": {
@@ -1805,6 +1841,12 @@
         "label": "Halation",
         "tooltip_short": "Viền cam đỏ quanh nguồn sáng như phim cổ.",
         "tooltip_long": "Mô phỏng ánh sáng phản xạ trong phim tạo quầng đỏ cam. Khi nào dùng: Look phim Kodak, đèn đêm, street. Giá trị thường dùng: Lượng 10–25; màu cam đỏ. Lưu ý: Dùng cho ảnh có nguồn sáng rõ; không hợp ảnh phẳng.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "radius": {
+        "label": "Halation – Bán kính",
+        "tooltip_short": "Điều chỉnh độ lan của viền cam đỏ.",
+        "tooltip_long": "Khoảng 0–100. Giảm để viền cam đỏ bám gần nguồn sáng. Tăng để quầng lan rộng hơn.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
@@ -2324,6 +2366,50 @@
         "tooltip_long": "Đổi tên dựa trên mẫu và số thứ tự. Khi nào dùng: Giao ảnh cho khách. Giá trị thường dùng: '{'name'}'_'{'seq:3'}'. Lưu ý: Xem trước tên để tránh đè tên cũ.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
+    },
+    "queue": {
+      "row": {
+        "label": "Tác vụ trong hàng đợi",
+        "tooltip_short": "Một tác vụ xuất hoặc xử lý hàng loạt. Phím: Alt+↑/↓, Esc.",
+        "tooltip_long": "Cho biết loại, tiến độ và ảnh lỗi. Khi nào dùng: Theo dõi, đổi thứ tự lô đang chờ bằng cách kéo hoặc Alt+↑/↓, nhấn Esc để hủy. Giá trị thường dùng: Đưa lô gấp lên đầu. Lưu ý: Chỉ đổi được thứ tự lô xuất đang chờ.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "pause": {
+        "label": "Tạm dừng",
+        "tooltip_short": "Tạm dừng lô xuất đang chạy.",
+        "tooltip_long": "Ngừng bắt đầu ảnh mới và bỏ ảnh đang dở. Khi nào dùng: Khi cần máy cho việc khác. Giá trị thường dùng: Tạm dừng rồi Tiếp tục sau. Lưu ý: Ảnh đang dở được xuất lại từ đầu.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "resume": {
+        "label": "Tiếp tục",
+        "tooltip_short": "Chạy tiếp phần chưa xong của tác vụ.",
+        "tooltip_long": "Xuất nốt các ảnh còn lại theo thiết lập lúc xếp hàng. Khi nào dùng: Sau khi tạm dừng hoặc mở lại ứng dụng. Giá trị thường dùng: Tiếp tục tất cả. Lưu ý: Ảnh đã xong không xuất lại.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "cancel": {
+        "label": "Hủy tác vụ",
+        "tooltip_short": "Dừng hẳn tác vụ. Phím: Esc.",
+        "tooltip_long": "Dừng tác vụ và xóa tệp đang dở. Khi nào dùng: Khi chọn nhầm ảnh hoặc thiết lập. Giá trị thường dùng: Hủy rồi xuất lại. Lưu ý: Tệp đã xuất xong được giữ nguyên.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "discard": {
+        "label": "Bỏ",
+        "tooltip_short": "Xóa tác vụ khỏi hàng đợi.",
+        "tooltip_long": "Gỡ tác vụ đã xong hoặc còn dở khỏi danh sách. Khi nào dùng: Khi không cần làm tiếp. Giá trị thường dùng: Dọn các lô đã xong. Lưu ý: Ảnh chưa xuất sẽ không được xuất.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "retry_failed": {
+        "label": "Thử lại ảnh lỗi",
+        "tooltip_short": "Xuất lại riêng các ảnh bị lỗi.",
+        "tooltip_long": "Tạo tác vụ mới chỉ gồm ảnh lỗi, giữ số thứ tự cũ. Khi nào dùng: Sau khi đã sửa nguyên nhân lỗi. Giá trị thường dùng: Một lần sau khi giải phóng đĩa. Lưu ý: Nguyên nhân còn thì ảnh vẫn lỗi.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "view": {
+        "label": "Xem",
+        "tooltip_short": "Mở hàng đợi để xem tác vụ chưa xong.",
+        "tooltip_long": "Chuyển tới mục Xuất, không chạy tác vụ nào. Khi nào dùng: Khi muốn kiểm tra trước khi tiếp tục. Giá trị thường dùng: Xem rồi Tiếp tục từng lô. Lưu ý: Tác vụ vẫn tạm dừng cho tới khi bạn bấm Tiếp tục.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      }
     }
   },
   "export": {
@@ -2579,9 +2665,9 @@
         "redo": "Làm lại",
         "copy_settings": "Chép thiết lập",
         "mask_add": "Thêm mặt nạ",
-      "mask_edit": "Sửa mặt nạ",
-      "mask_delete": "Xóa mặt nạ",
-      "paste_settings": "Dán thiết lập",
+        "mask_edit": "Sửa mặt nạ",
+        "mask_delete": "Xóa mặt nạ",
+        "paste_settings": "Dán thiết lập",
         "sync": "Đồng bộ chỉnh sửa",
         "reset_all": "Đặt lại tất cả"
       },
@@ -3752,6 +3838,39 @@
       "label_green": "Xanh lá",
       "label_blue": "Xanh dương",
       "label_purple": "Tím"
+    },
+    "queue": {
+      "title": "Hàng đợi",
+      "empty": "Chưa có tác vụ nào.",
+      "keep": "Để chạy tiếp",
+      "position": "Vị trí {position}",
+      "eta": "Còn khoảng {time}",
+      "exported": "Đã xuất {done}/{total}",
+      "errors": "{count, plural, other {Ảnh lỗi: #}}",
+      "announce": "Tiến độ: {done}/{total}",
+      "kind": {
+        "export": "Xuất ảnh",
+        "sync": "Đồng bộ",
+        "match": "Khớp phơi sáng/WB",
+        "scan": "Quét thư mục",
+        "other": "Tác vụ khác"
+      },
+      "state": {
+        "queued": "Đang chờ",
+        "running": "Đang chạy",
+        "paused": "Tạm dừng",
+        "done": "Xong",
+        "failed": "Lỗi",
+        "cancelled": "Đã hủy"
+      },
+      "confirm_cancel": {
+        "title": "Hủy tác vụ?",
+        "body": "Ảnh đã xong được giữ nguyên, phần còn lại không được làm."
+      },
+      "resume_prompt": {
+        "title": "{count, plural, other {Còn # tác vụ chưa xong}}",
+        "body": "Tác vụ đang tạm dừng và không tự chạy."
+      }
     }
   }
 }
