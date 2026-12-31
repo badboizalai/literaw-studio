@@ -1732,3 +1732,72 @@ fn exp_start_production_renders_cross_tile_heal_sidecar() {
         "Poisson patch must affect the destination"
     );
 }
+// TC-INT-MASK-003, TC-GOLD-MASK-007: masks of a closed sidecar are exported across tiles; a mask
+// whose AI plane nobody can provide is refused instead of being dropped from the file.
+#[test]
+fn exp_start_production_renders_mask_sidecar_across_tiles() {
+    let tmp = tempfile::tempdir().unwrap();
+    let raw = tmp.path().join("photo.DNG");
+    let dims = (1152, 160);
+    write_dng(&raw, dims);
+    let app = production_app(tmp.path());
+    let id = app.index_image(&raw);
+    let export = |name: &str, masks: Value| {
+        let doc = json!({
+            "schema_version": SIDECAR_SCHEMA_VERSION,
+            "source": {
+                "filename": "photo.DNG", "size": fs::metadata(&raw).unwrap().len(),
+                "fast_hash": "fixture", "kind": "raw"
+            },
+            "params": {"denoise": {"chroma": 0}, "sharpen": {"amount": 0}},
+            "masks": masks
+        });
+        fs::write(sidecar_path(&raw), doc.to_string()).unwrap();
+        let out = tmp.path().join(name);
+        (export_png(&app, &json!([id]), &out), out.join("photo.png"))
+    };
+    let pixels = |path: &Path| {
+        let mut reader = png::Decoder::new(BufReader::new(File::open(path).unwrap()))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        reader.next_frame(&mut pixels).unwrap();
+        pixels
+    };
+    let (summary, path) = export("baseline", json!([]));
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let before = pixels(&path);
+    let (summary, path) = export(
+        "masked",
+        json!([{
+            "id": "m1", "type": "radial", "c": [0.45, 0.5], "rx": 0.2, "ry": 0.2,
+            "angle_deg": 0.0, "edge": 0.5, "feather": 60,
+            "adjust": {"exposure": 1.0, "clarity": 30, "noise": 30}
+        }]),
+    );
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let after = pixels(&path);
+    let green = |pixels: &[u8], x: usize| pixels[(80 * 1152 + x) * 3 + 1];
+    for x in [500, 512, 524] {
+        assert!(green(&after, x) > green(&before, x) + 10, "x={x}");
+    }
+    for x in [40, 1100] {
+        assert_eq!(green(&after, x), green(&before, x), "x={x}");
+    }
+
+    let (summary, _) = export(
+        "ai",
+        json!([{
+            "id": "m1", "type": "ai", "adjust": {"exposure": 1.0},
+            "ai": {
+                "task": "person", "classes": ["person"], "model": "classic@1",
+                "capability": "lite", "maskset_hash": "blake3:0a1b2c3d"
+            }
+        }]),
+    );
+    assert_eq!(
+        summary["failed"],
+        json!([{"imageId": id, "code": "E_INVALID_ARG"}]),
+        "{summary}"
+    );
+}

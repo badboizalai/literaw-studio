@@ -384,16 +384,23 @@ impl Fixture {
     }
 
     fn write_heal_sidecar(&self, ops: &Value, params: &Value) {
+        self.write_sidecar(&json!({"params": params, "heal": {"ops": ops}}));
+    }
+
+    /// Writes the sidecar of the RAW with the sections of `edits`.
+    fn write_sidecar(&self, edits: &Value) {
         let raw = self.dir.path().join("test.dng");
-        let doc = json!({
+        let mut doc = json!({
             "schema_version": SIDECAR_SCHEMA_VERSION,
             "source": {
                 "filename": "test.dng", "size": std::fs::metadata(&raw).unwrap().len(),
                 "fast_hash": literaw_core::raw::fast_hash_file(&raw).unwrap().0, "kind": "raw",
                 "orientation": 6
-            },
-            "params": params, "heal": {"ops": ops}
+            }
         });
+        for (section, value) in edits.as_object().unwrap() {
+            doc[section] = value.clone();
+        }
         std::fs::write(sidecar_path(&raw), doc.to_string()).unwrap();
     }
 
@@ -1428,4 +1435,57 @@ fn n13_resolves_local_luts_in_preview_and_export() {
     ))
     .unwrap();
     assert!(sidecar.contains(&imported.id) && sidecar.contains(FILM_ID));
+}
+// TC-INT-MASK-003, TC-INT-PIPE-010: masks saved in the sidecar reach the settled preview and the
+// production export with the same pixels, before and after the crop changes.
+#[test]
+fn saved_masks_preview_matches_production_export() {
+    let fx = Fixture::new();
+    let params = json!({"denoise": {"chroma": 0}, "sharpen": {"amount": 0}});
+    let masks = json!([
+        {
+            "id": "m1", "type": "radial", "c": [0.5, 0.4], "rx": 0.25, "ry": 0.25,
+            "angle_deg": 0.0, "edge": 0.8, "adjust": {"exposure": 1.0, "dehaze": 20}
+        },
+        {
+            "id": "m2", "type": "luminance", "lo": 0.0, "hi": 1.0, "smooth": 0.2,
+            "adjust": {"noise": 40, "saturation": -30}
+        }
+    ]);
+    fx.write_sidecar(&json!({"params": params}));
+    let neutral = fx.open(&fx.raw_id);
+    let (_, neutral_px) = fx.first_final(&neutral["sessionId"]);
+    fx.close(&neutral["sessionId"]);
+
+    fx.write_sidecar(&json!({"params": params, "masks": masks}));
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (_, masked_px) = fx.first_final(session);
+    assert_ne!(
+        masked_px, neutral_px,
+        "saved masks must affect preview pixels"
+    );
+    let exported = fx.export_png("session", Some(session));
+    assert_l2_parity("N14", &masked_px, &exported);
+
+    let result = fx
+        .invoke(
+            "dev_set_params",
+            json!({
+                "sessionId": session,
+                "patch": {"geometry": {"crop": {"x": 0.0, "y": 0.125, "w": 1.0, "h": 0.75}}}
+            }),
+        )
+        .unwrap();
+    let (frame, cropped_px) = loop {
+        let (frame, rgba) = fx.next(session);
+        fx.ack(&frame);
+        if frame["final"] == true && frame["version"] == result["paramsVersion"] {
+            break (frame, rgba);
+        }
+    };
+    fx.close(session);
+    let summary = fx.export("masks-crop");
+    assert_eq!(summary["ok"], 1, "{summary}");
+    compare_heal_roi(&fx, "masks-crop", &frame, &cropped_px, [4, 2, 5, 7]);
 }

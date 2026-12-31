@@ -1026,7 +1026,7 @@ impl Renderer {
             .executor
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        if req.params.denoise.luma > 0 || req.params.denoise.chroma > 0 {
+        if DevelopExecutor::needs_noise_model(req.params) {
             let source = &chain.source;
             let vignette = seed.map_or_else(
                 || VignetteParamsGpu::of_lens(None, (source.width, source.height)),

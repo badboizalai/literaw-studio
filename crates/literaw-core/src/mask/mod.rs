@@ -8,6 +8,7 @@ mod auto_mask;
 pub mod cache;
 pub mod combine;
 pub mod coord;
+pub(crate) mod eval;
 pub mod feather;
 pub mod refine;
 pub mod stroke;

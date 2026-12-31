@@ -90,6 +90,15 @@ impl EdgeAwareSmoother for JointBilateral {
     }
 }
 
+/// [`JointBilateral`] chạy song song qua [`joint_bilateral_multi`].
+pub(crate) struct ParallelBilateral(pub JointBilateral);
+
+impl EdgeAwareSmoother for ParallelBilateral {
+    fn smooth(&self, alpha: &mut [f32], guide: &[[f32; 3]], w: u32, h: u32, strength: f32) {
+        joint_bilateral_multi(&mut [alpha], guide, w, h, self.0.sigma_px(strength));
+    }
+}
+
 /// Số hàng ra của một dải song song.
 const BAND: usize = 32;
 /// Số cột tính một lượt (hàng tích lũy của mọi plane nằm trong L1), cũng là đơn vị xét `flat`.
@@ -374,13 +383,36 @@ pub fn run_chain(
     render_level: u8,
     roi: [usize; 4],
 ) -> Plane {
+    let filtered = filter(alpha, guide, mask, smoother, plan.sigma_px);
+    finish(&filtered, mask, plan.level, render_level, roi)
+}
+
+/// Phần đầu của [`run_chain`] trên lưới của `alpha`: contrast → smooth → feather `sigma_px`.
+pub(crate) fn filter(
+    alpha: &Plane,
+    guide: &[[f32; 3]],
+    mask: &Mask,
+    smoother: &dyn EdgeAwareSmoother,
+    sigma_px: f32,
+) -> Plane {
     let mut a = alpha.map(|a| contrast(a, mask.refine.contrast));
     if mask.refine.smooth > 0.0 {
         #[allow(clippy::cast_possible_truncation)] // kích thước ảnh < 2^32
         let (w, h) = (a.w as u32, a.h as u32);
         smoother.smooth(&mut a.data, guide, w, h, mask.refine.smooth);
     }
-    let a = resample(&blur(&a, plan.sigma_px), plan.level, render_level, roi);
+    blur(&a, sigma_px)
+}
+
+/// Phần cuối của [`run_chain`]: lấy vùng `roi` ở `render_level`, rồi invert → opacity.
+pub(crate) fn finish(
+    filtered: &Plane,
+    mask: &Mask,
+    level: u8,
+    render_level: u8,
+    roi: [usize; 4],
+) -> Plane {
+    let a = resample(filtered, level, render_level, roi);
     let opacity = f32::from(mask.opacity) / 100.0;
     a.map(|a| if mask.invert { 1.0 - a } else { a } * opacity)
 }

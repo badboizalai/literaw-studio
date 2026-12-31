@@ -24,7 +24,7 @@ use crate::geom::GeomMap;
 use crate::graph::{
     CacheEntry, CachePayload, ExecError, NodeExec, NodeId, NodeInput, Quality, Roi,
 };
-use crate::mask::feather::{FeatherPlan, sigma_l};
+use crate::mask::feather::FeatherPlan;
 use crate::mask::refine::JointBilateral;
 use crate::ops::{pyramid::Plane, vibsat};
 use crate::params::mask::{LocalAdjust, MAX_MASKS, Mask};
@@ -105,7 +105,6 @@ impl LocalPlan {
     ///
     /// # Errors
     /// More than 32 masks, or a failed white-balance transform.
-    #[allow(clippy::cast_precision_loss)] // image dimensions below 2^24
     pub fn new(
         masks: &[Mask],
         long_edge_l0: u32,
@@ -172,11 +171,11 @@ impl LocalPlan {
 
             // RGB_i reads RGB_{i-1} through the current kernel, and alpha_i has an
             // independent path from the original N14 input. Later masks extend both paths.
-            let alpha_halo = if sigma_l(mask.feather) * o_long_l0 as f32 >= 4.0 {
+            let feather = FeatherPlan::for_render(mask.feather, o_long_l0, level);
+            let alpha_halo = if feather.level > level {
                 0 // whole-image feather pass, including the refinements preceding it
             } else {
-                FeatherPlan::new(mask.feather, o_long_l0, level).halo()
-                    + JointBilateral::at_level(o_long_l0, level).halo(mask.refine.smooth)
+                feather.halo() + JointBilateral::at_level(o_long_l0, level).halo(mask.refine.smooth)
             };
             plan.halo = plan
                 .halo
@@ -185,6 +184,11 @@ impl LocalPlan {
             plan.stages.push(stage);
         }
         Ok(plan)
+    }
+
+    /// Indices in the mask list of the masks that change the image.
+    pub(crate) fn active(&self) -> impl Iterator<Item = usize> + '_ {
+        self.stages.iter().map(|stage| stage.index)
     }
 
     /// Longest N14 source dependency in pixels at the resolved level, before P11 alignment.
@@ -608,14 +612,14 @@ where
     }
 }
 
-fn decode_masks(p: &DevelopParams) -> Result<Vec<Mask>, ExecError> {
+pub(crate) fn decode_masks(p: &DevelopParams) -> Result<Vec<Mask>, ExecError> {
     let masks: Vec<Mask> = serde_json::from_value(serde_json::Value::Array(p.masks.clone()))
         .map_err(|e| ExecError::Other(format!("N14 mask: {e}")))?;
     crate::params::mask::validate_masks(&masks).map_err(|e| ExecError::Other(e.to_string()))?;
     Ok(masks)
 }
 
-fn exec_error(error: LocalError) -> ExecError {
+pub(crate) fn exec_error(error: LocalError) -> ExecError {
     match error {
         LocalError::Cancelled => ExecError::Cancelled,
         other => ExecError::Other(other.to_string()),

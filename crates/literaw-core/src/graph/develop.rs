@@ -27,7 +27,9 @@ use rayon::prelude::*;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug_span, field};
 
-use crate::analysis::mask_refine::{FaceId, MaskClass, MaskRefine, MaskSet};
+use crate::analysis::mask_refine::{
+    BaseImage, FaceId, MaskClass, MaskRefine, MaskSet, NeutralGuide, SourceLevels,
+};
 use crate::export::{PyrError, TileSource};
 use crate::geom::{GeomConsts, GeomMap, Orientation, VignetteParamsGpu, WarpParamsGpu};
 use crate::graph::cache::{
@@ -39,7 +41,11 @@ use crate::graph::registry::{
     DenoiseNode, NodeDesc, NodeId, NodeRegistry, SharpenNode, default_registry, denoise_key_ext,
 };
 use crate::mask::{
+    cache::MaskCache,
     coord::{CoordMap, RenderRegion},
+    eval::{LastStrokes, MaskEvaluator, misses_ai_plane, reads_pixels, uses_ai},
+    feather::FeatherPlan,
+    refine::finish,
     stroke::GuideSource,
 };
 use crate::nodes::color_base::{ColorBaseNode, ColorBaseSource, WhiteBalanceNode};
@@ -48,7 +54,7 @@ use crate::nodes::curve::{CURVE_CONSTS, CurveResolved};
 use crate::nodes::demosaic::pad::Cfa;
 use crate::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use crate::nodes::denoise::NoiseModel;
-use crate::nodes::exposure::{BaseEv, ExposureNode};
+use crate::nodes::exposure::{BaseEv, ExposureNode, ExposureResolved};
 use crate::nodes::geometry::{WarpFilter, warp_cpu};
 use crate::nodes::grading::masks::GRADING_CONSTS;
 use crate::nodes::grading::node::GradingNode;
@@ -56,11 +62,11 @@ use crate::nodes::grading::{GradingParamsGpu, GradingResolved};
 use crate::nodes::hsl::bands::{BandCenters, HSL_CONSTS};
 use crate::nodes::hsl::node::HslNode;
 use crate::nodes::hsl::{HslParamsGpu, HslResolved};
+use crate::nodes::local::{LocalInputs, LocalNode, LocalPlan, decode_masks, exec_error};
 use crate::nodes::look::LookResolved;
 use crate::nodes::look::encode::InputSpace;
 use crate::nodes::n04r_heal::{HealPatchCache, HealPlan, PatchSet, remove_unavailable};
 use crate::nodes::output::{BitDepth, OutputNode, OutputTarget, OutputTransform};
-#[cfg(not(feature = "patent-review-filters"))]
 use crate::nodes::presence::dehaze::analysis_level;
 use crate::nodes::presence::{
     DehazePrepared, PRESENCE_CONSTS_V1, PresenceNode, PresenceParamsGpu, PresencePrepared,
@@ -68,8 +74,9 @@ use crate::nodes::presence::{
 };
 use crate::nodes::sharpen::{SharpenParamsGpu, SharpenResolved};
 use crate::nodes::tone::{GREY, TONE_CONSTS_V1, ToneNode, ToneParamsGpu, ToneResolved, Y_REC2020};
-use crate::ops::bilateral_grid::BilateralGrid;
+use crate::ops::{bilateral_grid::BilateralGrid, pyramid::Plane};
 use crate::optics::{DistortionModel, TcaModel};
+use crate::params::mask::{LocalAdjust, Mask};
 use crate::params::{
     DenoiseMode, DevelopParams, Effects, Look, SkinProtectScope, SourceKind, WbMode, params_hash,
 };
@@ -85,9 +92,10 @@ const WARN_N05_RGB_WB: u32 = 1 << 4;
 const WARN_N05_AUTO_WB: u32 = 1 << 5;
 const WARN_N06_PROFILE: u32 = 1 << 6;
 const WARN_N13_LUT: u32 = 1 << 8;
-const WARN_N14_LOCAL: u32 = 1 << 9;
+const WARN_N14_AI: u32 = 1 << 9;
 const WARN_N15_RETOUCH: u32 = 1 << 10;
 const WARN_N16_EFFECTS: u32 = 1 << 11;
+const WARN_N14_NOISE: u32 = 1 << 12;
 
 const MAX_OOB_CACHE: usize = 64;
 const LOOK_CHUNK_PX: usize = 4096;
@@ -291,6 +299,7 @@ pub struct DevelopExecutor {
     n17_oob: Mutex<HashMap<CacheKey, bool>>,
     feature_analysis: Option<FeatureAnalysis>,
     feature_stats: Mutex<HashMap<(FaceId, u8), Arc<PreparedFeatures>>>,
+    last_strokes: LastStrokes,
     warned: AtomicU32,
 }
 
@@ -363,6 +372,7 @@ impl DevelopExecutor {
             n17_oob: Mutex::new(HashMap::new()),
             feature_analysis: None,
             feature_stats: Mutex::new(HashMap::new()),
+            last_strokes: LastStrokes::default(),
             warned: AtomicU32::new(0),
         };
         if let Some(model) = model {
@@ -381,15 +391,22 @@ impl DevelopExecutor {
             Some(CfaKind::XTrans) => 2,
         });
         self.denoise_ext = ext;
+        self.config.noise_model = Some(model.clone());
         self.denoise = Some(DenoiseNode::new(model, cfa));
     }
 
     /// Attaches A04 masks and M03 geometry to the shared preview/export executor.
     #[must_use]
     pub fn with_feature_analysis(mut self, analysis: FeatureAnalysis) -> Self {
+        self.set_feature_analysis(analysis);
+        self
+    }
+
+    /// Installs analysis results that arrive after the image was opened. The keys of the nodes
+    /// that read them include `analysis.key`, so the next render picks them up.
+    pub fn set_feature_analysis(&mut self, analysis: FeatureAnalysis) {
         self.feature_analysis = Some(analysis);
         self.feature_stats = Mutex::new(HashMap::new());
-        self
     }
 
     /// Computes the source-pixel halo required by active pre-N17 nodes at L0 (for `ExportRender`).
@@ -414,7 +431,51 @@ impl DevelopExecutor {
                 halo = halo.saturating_add((desc.halo_px_at_l0)(params));
             }
         }
-        halo
+        // Masks that cannot be resolved fail the render itself.
+        halo.saturating_add(
+            self.active_masks(params, 0, Quality::Export)
+                .ok()
+                .flatten()
+                .map_or(0, |(_, plan)| plan.halo_px()),
+        )
+    }
+
+    /// The masks of `params` and their plan at `level`; `None` when none of them changes the image.
+    fn active_masks(
+        &self,
+        params: &DevelopParams,
+        level: u8,
+        quality: Quality,
+    ) -> Result<Option<(Vec<Mask>, LocalPlan)>, ExecError> {
+        if params.masks.is_empty() {
+            return Ok(None);
+        }
+        let masks = decode_masks(params)?;
+        let long_edge = self.config.long_edge_l0;
+        let plan =
+            LocalPlan::new(&masks, long_edge, long_edge, level, quality).map_err(exec_error)?;
+        let active = plan.active().next().is_some();
+        Ok(active.then_some((masks, plan)))
+    }
+
+    /// Whether N04N or a local adjustment of `params` reads the noise model of the image.
+    #[must_use]
+    pub fn needs_noise_model(params: &DevelopParams) -> bool {
+        params.denoise.luma > 0
+            || params.denoise.chroma > 0
+            || decode_masks(params)
+                .is_ok_and(|masks| masks.iter().any(|m| m.enabled && m.adjust.noise > 0))
+    }
+
+    /// Whether a mask of `params` that changes the image takes its plane from an AI analysis, or
+    /// the masks cannot be read.
+    #[must_use]
+    pub fn needs_ai_masks(params: &DevelopParams) -> bool {
+        decode_masks(params).map_or(true, |masks| {
+            masks.iter().any(|m| {
+                m.enabled && m.opacity > 0 && m.adjust != LocalAdjust::default() && uses_ai(m)
+            })
+        })
     }
 
     /// Whether an active classic Remove op meets a build without that engine
@@ -473,7 +534,7 @@ impl DevelopExecutor {
             || non_default_profile
             || p.presence.dehaze != 0
             || wants_lut
-            || !p.masks.is_empty()
+            || !matches!(self.active_masks(p, req.level, req.quality), Ok(None))
             || !p.retouch.layers.is_empty()
             || effects_non_neutral(&p.effects)
         {
@@ -648,6 +709,13 @@ impl DevelopExecutor {
         args.look = look.as_ref();
         let presence = self.preview_presence_prep(src, req, l0, pyramid, heal)?;
         args.presence_prep = presence.as_ref().map(|(prep, key)| (prep, key));
+        let local = self.prepare_local(
+            &args,
+            || Ok(geom_at_l0(req.map, l0)),
+            || SourceLevels::new(BaseImage::Borrowed(src), req.level, pyramid),
+            heal,
+        )?;
+        args.local = local.as_ref();
         let (pre_key, pre_entry) = self.run_pre_n17(&args)?;
         self.finish_preview(req, transform, pre_key, &pre_entry, args.roi)
     }
@@ -855,6 +923,8 @@ impl DevelopExecutor {
             look,
             feature_patches: None,
             heal_plan: None,
+            geometry: None,
+            local_prep: None,
         }
     }
 
@@ -1062,16 +1132,7 @@ impl DevelopExecutor {
                 "N11" => self.step_n11(desc, p, args, &in_keys, &in_entries, prev)?,
                 "N12" => self.step_n12(desc, p, args, &in_keys, &in_entries, prev)?,
                 "N13" => self.step_n13(desc, p, args, &done, &in_keys, &in_entries, prev)?,
-                "N14" => {
-                    if !p.masks.is_empty() {
-                        self.warn_once(
-                            WARN_N14_LOCAL,
-                            "N14",
-                            "local mask evaluation is not wired into CPU develop chain",
-                        );
-                    }
-                    prev
-                }
+                "N14" => self.step_n14(desc, args, &in_entries, prev)?,
                 "N15" => self.step_n15(desc, args, prev)?,
                 "N16" => {
                     if effects_non_neutral(&p.effects) {
@@ -1094,6 +1155,336 @@ impl DevelopExecutor {
             done.insert(id, next);
         }
         Ok(last)
+    }
+
+    fn step_n14(
+        &self,
+        desc: &NodeDesc,
+        args: &PreN17Args<'_>,
+        in_entries: &[Arc<CacheEntry>],
+        prev: (CacheKey, Arc<CacheEntry>),
+    ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
+        let Some(local) = args.local else {
+            return Ok(prev);
+        };
+        let key = cache_key(
+            desc,
+            &params_hash(args.params, desc.sections),
+            &[prev.0],
+            &local.key_ext,
+            args.roi,
+            args.level,
+            args.quality,
+            args.ctx,
+        );
+        let entry =
+            self.run_cached_node(desc, key, args.level, args.session, args.cancel, || {
+                LocalNode {
+                    long_edge_l0: self.config.long_edge_l0,
+                    o_long_l0: self.config.long_edge_l0,
+                    prepare: |masks: &[Mask], pixels: &[[f32; 3]], roi, level| {
+                        self.local_inputs(local, args, masks, pixels, roi, level)
+                    },
+                }
+                .run_cpu(args.params, node_input(in_entries, args))
+            })?;
+        Ok((key, entry))
+    }
+
+    fn mask_evaluator<'a>(
+        &'a self,
+        args: &PreN17Args<'a>,
+        map: &'a GeomMap,
+        guide: &'a NeutralGuide<'a>,
+        guide_ctx: [u8; 32],
+    ) -> Result<MaskEvaluator<'a>, ExecError> {
+        Ok(MaskEvaluator {
+            map,
+            guide,
+            ai: self.feature_analysis.as_ref(),
+            cache: MaskCache::new(self.cache.as_ref(), args.session, guide_ctx),
+            last_strokes: &self.last_strokes,
+            work: OklabWork::new().map_err(|e| ExecError::Other(e.to_string()))?,
+            cancel: args.cancel,
+        })
+    }
+
+    /// Alpha planes and haze veil of one ROI; `pixels` is the unmodified N13 output there.
+    fn local_inputs(
+        &self,
+        prep: &LocalPrep<'_>,
+        args: &PreN17Args<'_>,
+        masks: &[Mask],
+        pixels: &[[f32; 3]],
+        roi: Roi,
+        level: u8,
+    ) -> Result<LocalInputs, ExecError> {
+        let evaluator = self.mask_evaluator(args, &prep.map, &prep.guide, prep.guide_ctx)?;
+        let (w, h) = (roi.w as usize, roi.h as usize);
+        let mut alpha = Vec::with_capacity(masks.len());
+        for (mask, source) in masks.iter().zip(&prep.alpha) {
+            if args.cancel.is_cancelled() {
+                return Err(ExecError::Cancelled);
+            }
+            alpha.push(match source {
+                LocalAlpha::Unused => Vec::new(),
+                LocalAlpha::Zero => vec![0.0; pixels.len()],
+                LocalAlpha::Image(from, plane) => {
+                    finish(
+                        plane,
+                        mask,
+                        *from,
+                        level,
+                        [roi.x as usize, roi.y as usize, w, h],
+                    )
+                    .data
+                }
+                LocalAlpha::Tile => {
+                    let filtered = evaluator.filtered(mask, region_of(roi, level), pixels)?;
+                    let data = filtered.to_vec();
+                    finish(&Plane { w, h, data }, mask, level, level, [0, 0, w, h]).data
+                }
+            });
+        }
+        let haze = prep.haze.as_ref().map(|(haze, shift)| {
+            let veil = pixels
+                .par_iter()
+                .enumerate()
+                .map(|(i, rgb)| {
+                    let luma: f32 = (rgb.iter().zip(Y_REC2020))
+                        .map(|(v, k)| if v.is_finite() { v.max(0.0) * k } else { 0.0 })
+                        .sum();
+                    haze.t_hat_grid.eval_base(
+                        (roi.x as usize + i % w) >> shift,
+                        (roi.y as usize + i / w) >> shift,
+                        luma / haze.stats.norm_s,
+                    )
+                })
+                .collect();
+            (haze.stats, veil)
+        });
+        Ok(LocalInputs {
+            alpha,
+            haze,
+            noise: prep.noise.clone(),
+        })
+    }
+
+    /// Image-wide inputs of N14, shared by every tile: neutral guide, whole-image feather passes,
+    /// airlight of N10 (DEC-045) and the noise model. `None` when no mask changes the image.
+    #[allow(clippy::too_many_lines)]
+    fn prepare_local<'s>(
+        &self,
+        args: &PreN17Args<'_>,
+        map: impl FnOnce() -> Result<GeomMap, ExecError>,
+        levels: impl FnOnce() -> SourceLevels<'s>,
+        heal: HealRender<'_>,
+    ) -> Result<Option<LocalPrep<'s>>, ExecError> {
+        let Some((masks, plan)) = self.active_masks(args.params, args.level, args.quality)? else {
+            return Ok(None);
+        };
+        let o_long = self.config.long_edge_l0;
+        let map = map()?;
+        let other = |e: literaw_color::ColorError| ExecError::Other(e.to_string());
+        let color = match &self.config.color {
+            SourceColor::Raw(src) => Some(src.resolve(&DevelopParams::default()).map_err(other)?),
+            SourceColor::WorkingRgb => None,
+        };
+        let guide = NeutralGuide::new(levels(), color).map_err(other)?;
+        // Colour data never changes within an executor; the seed key names the source pixels.
+        let mut hash = blake3::Hasher::new();
+        hash.update(b"n14-guide-v1");
+        hash.update(&args.seed_key.0);
+        hash_source_frame(&mut hash, &map);
+        let guide_ctx = *hash.finalize().as_bytes();
+        let mut key = blake3::Hasher::new();
+        key.update(b"n14-local-v1");
+        key.update(&guide_ctx);
+
+        let evaluator = self.mask_evaluator(args, &map, &guide, guide_ctx)?;
+        let mut alpha: Vec<_> = masks.iter().map(|_| LocalAlpha::Unused).collect();
+        let mut inputs = HashMap::new();
+        let (mut dehaze, mut noise) = (false, false);
+        for index in plan.active() {
+            let mask = &masks[index];
+            dehaze |= mask.adjust.dehaze != 0;
+            noise |= mask.adjust.noise != 0;
+            if uses_ai(mask) {
+                if let Some(analysis) = &self.feature_analysis {
+                    key.update(&analysis.key);
+                }
+                if misses_ai_plane(mask, self.feature_analysis.as_ref()) {
+                    self.warn_once(WARN_N14_AI, "N14", "AI mask plane is unavailable");
+                    if mask.invert {
+                        // Inverting the empty plane would select the whole image.
+                        alpha[index] = LocalAlpha::Zero;
+                        continue;
+                    }
+                }
+            }
+            let level = FeatherPlan::for_render(mask.feather, o_long, args.level).level;
+            if level <= args.level {
+                alpha[index] = LocalAlpha::Tile;
+                continue;
+            }
+            let (w, h) = (
+                map.src_size.0.div_ceil(1 << level),
+                map.src_size.1.div_ceil(1 << level),
+            );
+            let mut pixels: &[[f32; 3]] = &[];
+            if reads_pixels(mask) {
+                let entry = match inputs.entry(level) {
+                    std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+                    std::collections::hash_map::Entry::Vacant(entry) => {
+                        // The coarse image goes through the same nodes in preview and export.
+                        let image = guide.levels.get(level).ok_or_else(|| {
+                            ExecError::Other(format!("N14 source level {level} missing"))
+                        })?;
+                        let coarse = coarse_args(args, image, level, heal);
+                        let (n13_key, n13) = self.run_until_node(&coarse, NodeId("N14"))?;
+                        key.update(&n13_key.0);
+                        entry.insert(n13)
+                    }
+                };
+                let CachePayload::Cpu(rgb) = &entry.payload else {
+                    return Err(ExecError::Other("N14 analysis needs f32 RGB".into()));
+                };
+                pixels = rgb.as_chunks::<3>().0;
+            }
+            let roi = Roi { x: 0, y: 0, w, h };
+            let data = evaluator
+                .filtered(mask, region_of(roi, level), pixels)?
+                .to_vec();
+            let (w, h) = (w as usize, h as usize);
+            alpha[index] = LocalAlpha::Image(level, Plane { w, h, data });
+        }
+
+        let haze = if dehaze {
+            let (haze, haze_key, shift) =
+                self.local_haze(args, map.src_size, &guide.levels, heal)?;
+            key.update(&haze_key.0);
+            Some((haze, shift))
+        } else {
+            None
+        };
+        let noise = if noise {
+            let model = self.working_noise(args.params)?;
+            key.update(bytemuck::cast_slice(&[model.a, model.b]));
+            Some(model)
+        } else {
+            None
+        };
+        Ok(Some(LocalPrep {
+            map,
+            guide,
+            guide_ctx,
+            alpha,
+            haze,
+            noise,
+            key_ext: *key.finalize().as_bytes(),
+        }))
+    }
+
+    /// Airlight and veil of the N10 input at 1/8 size, as N10 dehaze prepares them. The last value
+    /// is the shift from render pixels to the pixels of the veil grid.
+    fn local_haze(
+        &self,
+        args: &PreN17Args<'_>,
+        l0: (u32, u32),
+        levels: &SourceLevels<'_>,
+        heal: HealRender<'_>,
+    ) -> Result<(Arc<DehazePrepared>, CacheKey, u8), ExecError> {
+        // The level N10 takes, so that every render level and export read the same airlight.
+        let mut level = analysis_level(l0.0 as usize, l0.1 as usize, 0);
+        if cfg!(feature = "patent-review-filters") || levels.get(level).is_none() {
+            level = level.max(args.level);
+        }
+        let image = levels
+            .get(level)
+            .ok_or_else(|| ExecError::Other("N14 dehaze source missing".into()))?;
+        let coarse = coarse_args(args, image, level, heal);
+        #[cfg(not(feature = "patent-review-filters"))]
+        {
+            let (haze, key) = self.prepare_presence_haze(&coarse, args.level)?;
+            Ok((haze, key, 0))
+        }
+        // shortcut: the guided grid of this review-only build cannot be rescaled, so tiles read it
+        // with nearest sampling; rescale it if the feature ever ships.
+        #[cfg(feature = "patent-review-filters")]
+        {
+            let (key, entry) = self.run_until_node(&coarse, NodeId("N10"))?;
+            let CachePayload::Cpu(rgb) = &entry.payload else {
+                return Err(ExecError::Other("N14 dehaze needs f32 RGB".into()));
+            };
+            let haze = crate::nodes::presence::dehaze::prepare_dehaze(
+                rgb,
+                image.w as usize,
+                image.h as usize,
+                f64::from(self.config.long_edge_l0) / f64::from(1u32 << level),
+                level,
+                &PRESENCE_CONSTS_V1,
+            );
+            Ok((Arc::new(haze), key, level - args.level))
+        }
+    }
+
+    /// The camera noise model carried through white balance, camera matrix and exposure, exact for
+    /// neutral colours. Without a model the noise adjustment has nothing to remove.
+    ///
+    /// shortcut: the slopes of tone, curve and look are ignored, so strongly lifted shadows keep
+    /// some noise; scale by the local slope if that shows.
+    #[allow(clippy::cast_possible_truncation)] // the model is f32
+    fn working_noise(&self, params: &DevelopParams) -> Result<NoiseModel, ExecError> {
+        let Some(camera) = &self.config.noise_model else {
+            self.warn_once(
+                WARN_N14_NOISE,
+                "N14",
+                "local noise reduction skipped because NoiseModel was not supplied",
+            );
+            return Ok(NoiseModel {
+                a: [0.0; 3],
+                b: [0.0; 3],
+                wb: [1.0; 3],
+                valid_bins: [0; 3],
+                fallback: true,
+                impl_version: String::new(),
+            });
+        };
+        let other = |e: literaw_color::ColorError| ExecError::Other(e.to_string());
+        let gain = f64::from(ExposureResolved::from_params(&params.exposure, self.exposure.0).gain);
+        let mut to_work = [[0.0; 3]; 3];
+        match &self.config.color {
+            SourceColor::Raw(src) => {
+                let color = src.resolve(params).map_err(other)?;
+                for (row, out) in to_work.iter_mut().enumerate() {
+                    for (col, v) in out.iter_mut().enumerate() {
+                        let m = f64::from(color.cam_to_work[col][row]);
+                        *v = m * f64::from(color.wb_mul[col]) * gain;
+                    }
+                }
+            }
+            SourceColor::WorkingRgb => {
+                for (i, row) in to_work.iter_mut().enumerate() {
+                    row[i] = gain;
+                }
+            }
+        }
+        // Camera value of each channel per unit of neutral working RGB.
+        let neutral = literaw_color::primaries::mat_inv(&to_work)
+            .map_err(other)?
+            .map(|row| row.iter().sum::<f64>().max(0.0));
+        let carry = |per_channel: [f64; 3]| {
+            to_work.map(|row| {
+                let var: f64 = (row.iter().zip(per_channel)).map(|(m, v)| m * m * v).sum();
+                var as f32
+            })
+        };
+        Ok(NoiseModel {
+            a: carry(std::array::from_fn(|c| f64::from(camera.a[c]) * neutral[c])),
+            b: carry(camera.b.map(f64::from)),
+            wb: [1.0; 3],
+            ..camera.clone()
+        })
     }
 
     fn step_n15(
@@ -2102,8 +2493,66 @@ struct PreN17Args<'a> {
     tone_grid: Option<(&'a BilateralGrid, &'a [u8; 32])>,
     presence_prep: Option<(&'a PresencePrepared, &'a CacheKey)>,
     look: Option<&'a PreparedLook>,
+    local: Option<&'a LocalPrep<'a>>,
     feature_patches: Option<&'a [FeaturePatch]>,
     heal: HealRender<'a>,
+}
+
+/// N14 inputs of one image, level and parameter set.
+struct LocalPrep<'a> {
+    /// Geometry at L0.
+    map: GeomMap,
+    guide: NeutralGuide<'a>,
+    guide_ctx: [u8; 32],
+    /// By index in the mask list.
+    alpha: Vec<LocalAlpha>,
+    haze: Option<(Arc<DehazePrepared>, u8)>,
+    noise: Option<NoiseModel>,
+    key_ext: [u8; 32],
+}
+
+/// Where the alpha of a mask comes from.
+enum LocalAlpha {
+    /// The mask changes nothing at this quality.
+    Unused,
+    Zero,
+    /// Evaluated in each ROI, whose halo covers refine and feather.
+    Tile,
+    /// Filtered over the whole image at this coarser level.
+    Image(u8, Plane),
+}
+
+fn region_of(Roi { x, y, w, h }: Roi, level: u8) -> RenderRegion {
+    RenderRegion { level, x, y, w, h }
+}
+
+/// `args` for the whole image at the coarser `level`.
+fn coarse_args<'a>(
+    args: &PreN17Args<'a>,
+    image: &LinearImage,
+    level: u8,
+    heal: HealRender<'a>,
+) -> PreN17Args<'a> {
+    let roi = Roi {
+        x: 0,
+        y: 0,
+        w: image.w,
+        h: image.h,
+    };
+    let seed_rgba: Arc<[f32]> = flatten_rgba(&image.data).into();
+    PreN17Args {
+        roi,
+        full_size: (image.w, image.h),
+        level,
+        seed_key: seed_cache_key(args.ctx, level, roi, 0, &args.seed_key.0, seed_rgba.len()),
+        seed_rgba,
+        tone_grid: None,
+        presence_prep: None,
+        local: None,
+        feature_patches: None,
+        heal,
+        ..*args
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -2115,6 +2564,21 @@ enum HealRender<'a> {
     },
     Export(&'a PatchSet),
     Skip,
+}
+
+/// The same S ↔ O mapping for the full-size image: masks measure in L0 pixels at every level.
+fn geom_at_l0(map: &GeomMap, l0: (u32, u32)) -> GeomMap {
+    let diagonal = |(w, h): (u32, u32)| f64::from(w).hypot(f64::from(h));
+    let lens = map.lens.clone().map(|mut lens| {
+        // The calibration radius is proportional to the image diagonal.
+        lens.r_norm_px *= diagonal(l0) / diagonal(map.src_size);
+        lens
+    });
+    GeomMap {
+        src_size: l0,
+        lens,
+        ..*map
+    }
 }
 
 fn source_orientation(params: &DevelopParams, combined: Orientation) -> Orientation {
@@ -2184,6 +2648,7 @@ fn preview_args<'a>(
         tone_grid: None,
         presence_prep: None,
         look: None,
+        local: None,
         feature_patches: None,
         heal,
     }
@@ -2559,6 +3024,20 @@ pub(crate) fn geom_map_key_ext(map: &GeomMap, filter: WarpFilter) -> [u8; 32] {
     ] {
         h.update(&v.to_le_bytes());
     }
+    hash_lens(&mut h, map);
+    *h.finalize().as_bytes()
+}
+
+/// The part of `map` between frames S and O, which crop and perspective do not touch.
+fn hash_source_frame(h: &mut blake3::Hasher, map: &GeomMap) {
+    h.update(bytemuck::bytes_of(&[map.src_size.0, map.src_size.1]));
+    for v in map.orient.m.as_flattened() {
+        h.update(&v.to_le_bytes());
+    }
+    hash_lens(h, map);
+}
+
+fn hash_lens(h: &mut blake3::Hasher, map: &GeomMap) {
     if let Some(lens) = &map.lens {
         h.update(&[1]);
         for v in [lens.r_norm_px, lens.s_auto, lens.s_dist] {
@@ -2605,7 +3084,6 @@ pub(crate) fn geom_map_key_ext(map: &GeomMap, filter: WarpFilter) -> [u8; 32] {
     } else {
         h.update(&[0]);
     }
-    *h.finalize().as_bytes()
 }
 
 fn output_transform_key_ext(transform: &OutputTransform) -> [u8; 32] {
@@ -2632,9 +3110,26 @@ pub struct DevelopTileSource {
     look: Option<PreparedLook>,
     feature_patches: Option<Vec<FeaturePatch>>,
     heal_plan: Option<(Orientation, Arc<HealPlan>)>,
+    /// S ↔ O of the export at L0.
+    geometry: Option<GeomMap>,
+    local_prep: Option<LocalPrep<'static>>,
 }
 
 impl DevelopTileSource {
+    /// Gives N14 the geometry of the export, which places masks on the source pixels. Rendering
+    /// active masks without it fails: a tile carries the orientation but not the lens correction.
+    #[must_use]
+    pub fn with_geometry(mut self, map: &GeomMap) -> Self {
+        self.geometry = Some(geom_at_l0(map, self.l0_dims()));
+        self
+    }
+
+    fn l0_dims(&self) -> (u32, u32) {
+        let (w, h) = self.source.dims();
+        let scale = 1 << self.level.min(4);
+        (w.saturating_mul(scale), h.saturating_mul(scale))
+    }
+
     /// Required pre-N17 halo in source pixels at L0 for `ExportRender::pre_n17_halo`.
     #[must_use]
     pub fn pre_n17_halo(&self) -> u32 {
@@ -2724,8 +3219,7 @@ impl DevelopTileSource {
             return Ok(Arc::clone(plan));
         }
         let dims = self.source.dims();
-        let scale = 1 << self.level.min(4);
-        let l0 = (dims.0.saturating_mul(scale), dims.1.saturating_mul(scale));
+        let l0 = self.l0_dims();
         let tag = match &self.source {
             ExportSource::Linear(_) => b"linear".to_vec(),
             ExportSource::Raw(_) => self.source_tag(),
@@ -2793,6 +3287,7 @@ impl DevelopTileSource {
                 tone_grid: None,
                 presence_prep: None,
                 look: None,
+                local: None,
                 feature_patches: None,
                 heal: HealRender::Skip,
             },
@@ -2835,6 +3330,7 @@ impl DevelopTileSource {
                 tone_grid: None,
                 presence_prep: None,
                 look: None,
+                local: None,
                 feature_patches: None,
                 heal: HealRender::Export(&patches),
             },
@@ -2891,6 +3387,7 @@ impl DevelopTileSource {
                 .map(|(grid, key)| (grid.as_ref(), key)),
             presence_prep: None,
             look: None,
+            local: None,
             feature_patches: None,
             heal: HealRender::Export(&patches),
         };
@@ -2982,6 +3479,63 @@ impl DevelopTileSource {
         )
     }
 
+    fn ensure_local_prep(&mut self, orientation: Orientation) -> Result<(), ExecError> {
+        if self.local_prep.is_some() || self.params.masks.is_empty() {
+            return Ok(());
+        }
+        let full = self.source.dims();
+        let roi = Roi {
+            x: 0,
+            y: 0,
+            w: full.0,
+            h: full.1,
+        };
+        let image = match &self.source {
+            ExportSource::Linear(image) => Arc::clone(image),
+            ExportSource::Raw(_) => Arc::new(LinearImage {
+                w: full.0,
+                h: full.1,
+                data: self.extract_roi(roi)?.as_chunks::<4>().0.to_vec(),
+            }),
+        };
+        let heal = HealRender::Preview {
+            l0: self.l0_dims(),
+            exif: source_orientation(&self.params, orientation),
+            pyramid_gen: 0,
+        };
+        let geometry = &self.geometry;
+        let prep = self.executor.prepare_local(
+            &PreN17Args {
+                params: &self.params,
+                ctx: &self.ctx,
+                session: &self.session,
+                roi,
+                full_size: full,
+                level: self.level,
+                quality: Quality::Export,
+                cancel: &self.cancel,
+                seed_key: seed_cache_key(&self.ctx, self.level, roi, 0, &self.source_tag(), 0),
+                seed_rgba: Arc::default(),
+                tone_grid: None,
+                presence_prep: None,
+                look: self.look.as_ref(),
+                local: None,
+                feature_patches: None,
+                heal,
+            },
+            || {
+                geometry
+                    .as_ref()
+                    .map(|map| geom_at_l0(map, map.src_size))
+                    .ok_or_else(|| ExecError::Other("N14 needs the export geometry".into()))
+            },
+            || SourceLevels::new(BaseImage::Shared(image), self.level, None),
+            heal,
+        )?;
+        self.local_prep = prep;
+        Ok(())
+    }
+
     fn ensure_feature_patches(&mut self, orientation: Orientation) -> Result<(), ExecError> {
         if self.feature_patches.is_some() || self.executor.feature_analysis.is_none() {
             return Ok(());
@@ -3032,6 +3586,7 @@ impl DevelopTileSource {
                             .map(|(grid, key)| (grid.as_ref(), key)),
                         presence_prep: self.presence_prep.as_ref().map(|(prep, key)| (prep, key)),
                         look: self.look.as_ref(),
+                        local: self.local_prep.as_ref(),
                         feature_patches: None,
                         heal: HealRender::Export(&heal),
                     },
@@ -3070,6 +3625,8 @@ impl TileSource for DevelopTileSource {
 
         self.ensure_presence_prep(tile.orientation)
             .map_err(exec_to_pyr)?;
+        self.ensure_local_prep(tile.orientation)
+            .map_err(exec_to_pyr)?;
         self.ensure_feature_patches(tile.orientation)
             .map_err(exec_to_pyr)?;
         let patches = self
@@ -3098,6 +3655,7 @@ impl TileSource for DevelopTileSource {
                 tone_grid: tone_grid_ref,
                 presence_prep: self.presence_prep.as_ref().map(|(prep, key)| (prep, key)),
                 look: self.look.as_ref(),
+                local: self.local_prep.as_ref(),
                 feature_patches: self.feature_patches.as_deref(),
                 heal: HealRender::Export(&patches),
             })
@@ -3546,6 +4104,41 @@ mod feature_tests {
         assert_eq!(empty, make(255).render_linear(&image, &req).unwrap().rgba8);
     }
 
+    // TC-UNIT-MASK-002: a preview map resolved for its level places masks like the L0 map.
+    #[test]
+    #[allow(clippy::unwrap_used)]
+    fn level_map_keeps_lens_distortion_at_l0() {
+        use crate::optics::{LensResolved, interp::s_auto, models::radius_norm};
+        let map = |size: (u32, u32)| {
+            let (w, h) = (f64::from(size.0), f64::from(size.1));
+            let (r_norm_px, r_norm_vig_px) = radius_norm(w, h, 1.5, 1.5, 1.5);
+            let distortion = DistortionModel::Poly3 { k1: -0.04 };
+            let source = crate::compare::SourceFrame {
+                size,
+                exif: 6,
+                focal_35mm: None,
+            };
+            let lens = LensResolved {
+                s_auto: s_auto(&distortion, 1.0, w, h, r_norm_px),
+                distortion,
+                tca: TcaModel::None,
+                vignette: None,
+                r_norm_px,
+                r_norm_vig_px,
+                s_dist: 1.0,
+                v_vig: 0.0,
+            };
+            GeomMap::of_image(&DevelopParams::default().geometry, &source, Some(lens))
+        };
+        let l0 = map((1600, 1120));
+        let from_level = geom_at_l0(&map((400, 280)), l0.src_size);
+        for px in [[80.0, 60.0], [800.0, 560.0], [1500.0, 200.0]] {
+            let a = l0.source_to_oriented(px).unwrap();
+            let b = from_level.source_to_oriented(px).unwrap();
+            assert!((a[0] - b[0]).hypot(a[1] - b[1]) < 1e-9, "{a:?} {b:?}");
+        }
+    }
+
     fn face_planes(id: FaceId, x: u8) -> FaceMasks {
         let data: Arc<[u8]> = (0..128)
             .map(|i| {
@@ -3677,6 +4270,7 @@ mod feature_tests {
                     tone_grid: None,
                     presence_prep: None,
                     look: None,
+                    local: None,
                     feature_patches: patches,
                     heal: HealRender::Skip,
                 })

@@ -1021,7 +1021,8 @@ fn unwired_non_neutral_nodes_warn_once_and_neutral_stays_silent() {
     let exec_warn = make_executor(l0.w.max(l0.h), cache(), false);
     let mut dirty = DevelopParams::default();
     dirty.look.lut_id = Some("missing_lut".into());
-    dirty.masks = vec![json!({"id": "m1", "type": "radial"})];
+    // N14 itself is wired; what this executor lacks is the AI plane.
+    dirty.masks = vec![n14_ai_mask()];
     dirty.retouch.layers = vec![json!({"id": "r1", "type": "skin_smooth"})];
     dirty.effects.grain.amount = 35;
 
@@ -1991,4 +1992,535 @@ fn n13_order_amount_skin_and_tiles() {
     eprintln!(
         "N13 preview/reference: 0 LSB; 16-bit export/reference: {max_lsb} LSB; 512²/1024²/full: 0 LSB"
     );
+}
+// ── T-M01-17: N14 masks on both routes ──
+
+fn n14_scene() -> LinearImage {
+    let mut scene = synthetic_camera_image(1056, 544);
+    for (i, pixel) in scene.data.iter_mut().enumerate() {
+        let (x, y) = (i % scene.w as usize, i / scene.w as usize);
+        // Auto Mask stops at fine detail that only L0 shows (SPEC-M01 verification §6), so the
+        // part under that brush stays smooth.
+        let amount = if x < 640 { 0.05 } else { 0.0 };
+        let texture = 1.0 + amount * (x as f32 * 0.4).sin() * (y as f32 * 0.3).cos();
+        for channel in &mut pixel[..3] {
+            *channel = 0.6 * *channel * texture + 0.05;
+        }
+    }
+    scene
+}
+
+/// Rotated by EXIF 6, then straightened and cropped, so S, O and V all differ.
+fn n14_map(size: (u32, u32)) -> GeomMap {
+    let mut geometry = DevelopParams::default().geometry;
+    geometry.crop.x = 0.125;
+    geometry.crop.y = 0.125;
+    geometry.crop.w = 0.75;
+    geometry.crop.h = 0.75;
+    geometry.crop.angle = 2.0;
+    GeomMap::of_image(
+        &geometry,
+        &literaw_core::compare::SourceFrame {
+            size,
+            exif: 6,
+            focal_35mm: None,
+        },
+        None,
+    )
+}
+
+fn with_fields(mut base: serde_json::Value, extra: &serde_json::Value) -> serde_json::Value {
+    for (key, value) in extra.as_object().unwrap() {
+        base[key] = value.clone();
+    }
+    base
+}
+
+/// `lrs1` stroke through points of the O frame.
+fn n14_stroke(points: &[[f32; 2]], extra: &serde_json::Value) -> serde_json::Value {
+    use literaw_core::mask::stroke_codec::{QPoint, encode_quantized};
+    let points: Vec<_> = points
+        .iter()
+        .map(|p| QPoint {
+            x: (p[0] * 65535.0) as u16,
+            y: (p[1] * 65535.0) as u16,
+            p: 255,
+        })
+        .collect();
+    with_fields(
+        json!({
+            "r": 0.08, "feather": 0.5, "flow": 1.0, "density": 1.0,
+            "pts": encode_quantized(&points, false).unwrap()
+        }),
+        extra,
+    )
+}
+
+/// A04 result with body skin on the upper half of the O frame.
+fn n14_analysis(size: (u32, u32)) -> literaw_core::graph::develop::FeatureAnalysis {
+    use literaw_core::analysis::mask_refine::{
+        Affine2, Capability, MaskClass, MaskPlane, MaskSet, MaskSource,
+    };
+    use literaw_core::mask::{coord::RenderRegion, stroke::GuideSource};
+    use literaw_core::params::mask::MaskError;
+    struct Grey;
+    impl GuideSource for Grey {
+        fn oklab(&self, region: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
+            Ok(vec![[0.6, 0.0, 0.0]; (region.w * region.h) as usize])
+        }
+    }
+    let plane = MaskPlane::new(
+        32,
+        64,
+        Affine2 {
+            m: [[1.0 / 32.0, 0.0, 0.0], [0.0, 1.0 / 64.0, 0.0]],
+        },
+        (0..64 * 32)
+            .map(|i| if i / 32 < 32 { 255 } else { 0 })
+            .collect::<Vec<u8>>()
+            .into(),
+        1.0,
+        MaskSource::Classic,
+    );
+    literaw_core::graph::develop::FeatureAnalysis {
+        key: [7; 32],
+        source_size_l0: [size.0, size.1],
+        coords: Arc::new(n14_map(size)),
+        guide: Arc::new(Grey),
+        masks: Arc::new(MaskSet {
+            capability: Capability::Reduced,
+            faceset_hash: [0; 32],
+            mask_w: 32,
+            mask_h: 64,
+            global: [(MaskClass::BodySkin, plane)].into(),
+            faces: Vec::new(),
+            face_owner: None,
+            models: Vec::new(),
+            impl_version: 1,
+        }),
+        faces: Vec::new(),
+    }
+}
+
+fn n14_ai_mask() -> serde_json::Value {
+    json!({
+        "id": "m1", "type": "ai", "adjust": {"exposure": 1.0},
+        "ai": {"task": "person", "classes": ["body_skin"], "model": "classic@1"}
+    })
+}
+
+fn n14_params(masks: Vec<serde_json::Value>) -> DevelopParams {
+    let mut p = DevelopParams::default();
+    p.denoise.chroma = 0;
+    p.sharpen.amount = 0;
+    p.vibrance = 15;
+    p.masks = masks;
+    p
+}
+
+/// A mask list, a point of the O frame it must change and one it must leave alone.
+struct N14Case(&'static str, Vec<serde_json::Value>, [f64; 2], [f64; 2]);
+
+fn n14_cases() -> Vec<N14Case> {
+    let radial = |id: &str, c: [f64; 2], extra: &serde_json::Value| {
+        with_fields(
+            json!({
+                "id": id, "type": "radial", "c": c, "rx": 0.2, "ry": 0.16,
+                "angle_deg": 20.0, "edge": 0.4
+            }),
+            extra,
+        )
+    };
+    let brighter = json!({"exposure": 1.0});
+    // The orange patch of the scene, as the eyedropper would read it after N06.
+    let orange = {
+        use literaw_core::nodes::color_base::color_base_px;
+        let camera = [0.42 / 1.9, 0.20, 0.08 / 1.6].map(|v: f32| 0.6 * v + 0.05);
+        let color = camera_source().resolve(&DevelopParams::default()).unwrap();
+        let [l, a, b] = literaw_color::oklab::OklabWork::new()
+            .unwrap()
+            .from_work(color_base_px(camera, &color).map(f64::from));
+        json!({"l": l, "a": a, "b": b})
+    };
+    vec![
+        N14Case(
+            "linear",
+            vec![json!({
+                "id": "m1", "type": "linear", "p0": [0.5, 0.3], "p1": [0.5, 0.6],
+                "adjust": {"exposure": -1.0}
+            })],
+            [0.5, 0.25],
+            [0.5, 0.7],
+        ),
+        N14Case(
+            "radial",
+            vec![radial("m1", [0.4, 0.4], &json!({"adjust": brighter}))],
+            [0.4, 0.4],
+            [0.5, 0.8],
+        ),
+        N14Case(
+            "radial, feather in the tile",
+            vec![radial(
+                "m1",
+                [0.4, 0.4],
+                &json!({"feather": 55, "adjust": brighter}),
+            )],
+            [0.4, 0.4],
+            [0.5, 0.8],
+        ),
+        N14Case(
+            "radial, whole-image feather",
+            vec![radial(
+                "m1",
+                [0.4, 0.4],
+                &json!({"feather": 100, "adjust": brighter}),
+            )],
+            [0.4, 0.4],
+            [0.5, 0.85],
+        ),
+        N14Case(
+            "brush and erase",
+            vec![json!({
+                "id": "m1", "type": "brush", "adjust": brighter,
+                "strokes": [
+                    n14_stroke(&[[0.3, 0.3], [0.7, 0.7]], &json!({})),
+                    n14_stroke(
+                        &[[0.5, 0.5], [0.5, 0.501]],
+                        &json!({"erase": true, "feather": 0.1})
+                    )
+                ]
+            })],
+            [0.32, 0.32],
+            [0.5, 0.5],
+        ),
+        N14Case(
+            "auto mask brush, smoothed",
+            vec![json!({
+                "id": "m1", "type": "brush", "adjust": brighter,
+                "refine": {"contrast": 0.2, "smooth": 1.0},
+                "strokes": [n14_stroke(
+                    &[[0.5, 0.75], [0.5, 0.8]],
+                    &json!({"auto_mask": true})
+                )]
+            })],
+            [0.5, 0.77],
+            [0.5, 0.4],
+        ),
+        N14Case(
+            "luminance in a radial, whole-image feather",
+            vec![json!({
+                "id": "m1", "type": "luminance", "lo": 0.0, "hi": 1.0, "smooth": 0.2,
+                "feather": 100, "adjust": {"exposure": -0.7},
+                "components": [{
+                    "cid": "c1", "op": "intersect", "type": "radial", "c": [0.4, 0.4],
+                    "rx": 0.2, "ry": 0.16, "angle_deg": 0.0, "edge": 0.4
+                }]
+            })],
+            [0.4, 0.4],
+            [0.5, 0.85],
+        ),
+        N14Case(
+            "colour of the orange patch",
+            vec![json!({
+                "id": "m1", "type": "color", "range": 0.15, "smooth": 0.05,
+                "samples": [orange], "adjust": {"saturation": -100}
+            })],
+            [0.5, 0.22],
+            [0.5, 0.78],
+        ),
+        N14Case("ai plane", vec![n14_ai_mask()], [0.5, 0.3], [0.5, 0.7]),
+        N14Case(
+            "overlapping clarity and dehaze",
+            vec![
+                radial(
+                    "m1",
+                    [0.45, 0.45],
+                    &json!({"adjust": {"clarity": 50, "dehaze": 40, "sharpness": 40}}),
+                ),
+                radial(
+                    "m2",
+                    [0.55, 0.55],
+                    &json!({"adjust": {
+                        "dehaze": -40, "texture": 40, "noise": 60, "exposure": 0.3
+                    }}),
+                ),
+            ],
+            [0.4, 0.42],
+            [0.8, 0.2],
+        ),
+    ]
+}
+
+// TC-GOLD-MASK-007, TC-INT-PIPE-010: every mask source reaches preview and export,
+// changes the area of its alpha only and leaves no seam at either tile size.
+#[test]
+fn n14_masks_reach_preview_and_export_tiles() {
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP N14 export parity: no wgpu adapter");
+        return;
+    };
+    let l0 = Arc::new(n14_scene());
+    let size = (l0.w, l0.h);
+    let mut pyramid = PreviewPyramid::new(l0.w, l0.h);
+    pyramid.build_from(0, &l0).unwrap();
+    let mut exec = make_executor(l0.w, cache(), true);
+    Arc::get_mut(&mut exec)
+        .unwrap()
+        .set_feature_analysis(n14_analysis(size));
+    let ctx = render_ctx("b3:n14-tiles");
+    let cancel = CancellationToken::new();
+    let exporter = TileExporter::new(&device, &queue);
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let map = n14_map(size);
+    let l2_map = n14_map(pyramid.dims(2));
+    let (width, height) = map.out_size;
+    let export = |params: &DevelopParams, tile| {
+        let mut source = exec
+            .tile_source(
+                ExportSource::Linear(Arc::clone(&l0)),
+                params.clone(),
+                ctx.clone(),
+                "n14-export",
+                0,
+                false,
+                cancel.clone(),
+            )
+            .with_geometry(&map);
+        let request = ExportRender {
+            session: "n14-export",
+            map: &map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&request, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!(sink.pixels.len(), (width * height * 6) as usize);
+        let codes = sink.pixels.as_chunks::<2>().0;
+        codes
+            .iter()
+            .map(|c| u16::from_le_bytes(*c))
+            .collect::<Vec<_>>()
+    };
+    let at = |pixels: &[u16], uv: [f64; 2]| {
+        let [x, y] = map
+            .source_to_view(map.oriented_to_source(uv).unwrap())
+            .unwrap();
+        let i = (y as usize * width as usize + x as usize) * 3;
+        [pixels[i], pixels[i + 1], pixels[i + 2]]
+    };
+    let baseline = export(&n14_params(Vec::new()), 2048);
+    for N14Case(label, masks, inside, outside) in n14_cases() {
+        let params = n14_params(masks);
+        let full = export(&params, 2048);
+        assert!(
+            at(&full, inside)
+                .iter()
+                .zip(at(&baseline, inside))
+                .any(|(a, b)| a.abs_diff(b) > 300),
+            "{label}: no effect inside the mask"
+        );
+        assert_eq!(
+            at(&full, outside),
+            at(&baseline, outside),
+            "{label}: changed outside the mask"
+        );
+        for tile in [512, 1024] {
+            let max = export(&params, tile)
+                .iter()
+                .zip(&full)
+                .map(|(a, b)| a.abs_diff(*b))
+                .max()
+                .unwrap();
+            eprintln!("N14 {label}, tile {tile}: max {max} LSB");
+            assert!(max <= 1, "{label}: tile {tile} differs by {max} LSB");
+        }
+
+        let request = PreviewRequest {
+            params: &params,
+            map: &l2_map,
+            ctx: &ctx,
+            session: "n14-preview",
+            level: 2,
+            quality: Quality::Settled,
+            pyramid_gen: 0,
+            output: None,
+            cancel: &cancel,
+        };
+        assert!(exec.gpu_frame_after_n04n(&request).unwrap().is_none());
+        let preview = exec.render_preview(&pyramid, &request).unwrap();
+        // The crop rounds to whole pixels at each level, so compare the common area.
+        let (cw, ch) = (preview.width.min(width / 4), preview.height.min(height / 4));
+        let mut reduced = Vec::new();
+        let mut shown = Vec::new();
+        let mut unmasked = Vec::new();
+        for y in 0..ch {
+            for x in 0..cw {
+                let reduce = |pixels: &[u16]| {
+                    let mut sum = [0.0_f64; 3];
+                    for i in 0..16 {
+                        let p = (((y * 4 + i / 4) * width + x * 4 + i % 4) * 3) as usize;
+                        for (s, code) in sum.iter_mut().zip(&pixels[p..p + 3]) {
+                            *s += Transfer::Srgb.decode(f64::from(*code) / 65535.0) / 16.0;
+                        }
+                    }
+                    sum.map(|v| (Transfer::Srgb.encode(v) * 255.0).round() as u8)
+                };
+                reduced.extend(reduce(&full));
+                unmasked.extend(reduce(&baseline));
+                let p = ((y * preview.width + x) * 4) as usize;
+                shown.extend_from_slice(&preview.rgba8[p..p + 3]);
+            }
+        }
+        // ΔE00 over the pixels the mask changes; the rest would hide a small mask.
+        let touched = |pixels: &[u8]| -> Vec<u8> {
+            let changed = reduced.chunks_exact(3).zip(unmasked.chunks_exact(3));
+            let kept = pixels.chunks_exact(3).zip(changed);
+            kept.filter(|(_, (a, b))| a != b)
+                .flat_map(|(px, _)| px.to_vec())
+                .collect()
+        };
+        let (_, p95, _) = delta_e_stats(&shown, 3, &reduced, 3);
+        let (_, inside, _) = delta_e_stats(&touched(&shown), 3, &touched(&reduced), 3);
+        let ssim = ssim_luma(&shown, 3, &reduced, 3);
+        eprintln!(
+            "N14 {label}, preview/export L2: ΔE00 p95={p95:.4}, masked p95={inside:.4}, SSIM={ssim:.6}"
+        );
+        assert!(p95 <= 1.0 && ssim >= 0.98, "{label}");
+        // A colour key on an L2 pixel that mixes both sides of a hard edge is not the mean of the
+        // keys at L0; those outline pixels are more than 5 % of the small patch.
+        let limit = if label.starts_with("colour") {
+            2.0
+        } else {
+            1.0
+        };
+        assert!(inside <= limit, "{label}: inside the mask");
+    }
+}
+
+fn n14_late_request<'a>(
+    params: &'a DevelopParams,
+    map: &'a GeomMap,
+    ctx: &'a RenderCtx,
+    cancel: &'a CancellationToken,
+) -> PreviewRequest<'a> {
+    PreviewRequest {
+        params,
+        map,
+        ctx,
+        session: "n14-late",
+        level: 2,
+        quality: Quality::Settled,
+        pyramid_gen: 0,
+        output: None,
+        cancel,
+    }
+}
+
+// TC-INT-MASK-003: a plane that is not there yet has no effect, even inverted, and is reported;
+// the frame after it arrives shows it. Neutral and disabled masks keep every bit and the GPU path.
+#[test]
+fn n14_late_ai_plane_and_inactive_masks() {
+    let l0 = n14_scene();
+    let size = (l0.w, l0.h);
+    let mut pyramid = PreviewPyramid::new(l0.w, l0.h);
+    pyramid.build_from(0, &l0).unwrap();
+    let map = n14_map(pyramid.dims(2));
+    let ctx = render_ctx("b3:n14-late");
+    let cancel = CancellationToken::new();
+    let mut exec = make_executor(l0.w, cache(), false);
+    let render = |exec: &DevelopExecutor, masks| {
+        let params = n14_params(masks);
+        exec.render_preview(&pyramid, &n14_late_request(&params, &map, &ctx, &cancel))
+            .unwrap()
+            .rgba8
+    };
+    let baseline = render(&exec, Vec::new());
+    let inverted = with_fields(n14_ai_mask(), &json!({"invert": true}));
+    let (missing, warns) = capture_warns(|| render(&exec, vec![n14_ai_mask()]));
+    assert!(missing == baseline, "a missing plane must have no effect");
+    assert_eq!(warns.iter().filter(|w| w.contains("node=N14")).count(), 1);
+    assert!(
+        render(&exec, vec![inverted.clone()]) == baseline,
+        "an inverted missing plane must not cover the image"
+    );
+
+    let disabled = with_fields(n14_ai_mask(), &json!({"enabled": false}));
+    let neutral = json!({"id": "m2", "type": "linear", "p0": [0.0, 0.0], "p1": [1.0, 1.0]});
+    let params = n14_params(vec![disabled, neutral]);
+    let gpu_frame = exec.gpu_frame_after_n04n(&n14_late_request(&params, &map, &ctx, &cancel));
+    assert!(gpu_frame.unwrap().is_some());
+    assert_eq!(render(&exec, params.masks.clone()), baseline);
+
+    Arc::get_mut(&mut exec)
+        .unwrap()
+        .set_feature_analysis(n14_analysis(size));
+    let late = render(&exec, vec![n14_ai_mask()]);
+    let late_inverted = render(&exec, vec![inverted]);
+    assert!(late != baseline && late_inverted != baseline && late != late_inverted);
+}
+
+// TC-INT-PIPE-010: a range mask follows the global edit upstream of it, through a warm cache too.
+#[test]
+fn n14_range_alpha_follows_the_global_edit() {
+    let l0 = n14_scene();
+    let mut pyramid = PreviewPyramid::new(l0.w, l0.h);
+    pyramid.build_from(0, &l0).unwrap();
+    let map = n14_map(pyramid.dims(2));
+    let ctx = render_ctx("b3:n14-range");
+    let cancel = CancellationToken::new();
+    let render = |exec: &DevelopExecutor, ev, masks| {
+        let mut params = n14_params(masks);
+        params.exposure.ev = ev;
+        exec.render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params: &params,
+                map: &map,
+                ctx: &ctx,
+                session: "n14-range",
+                level: 2,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+        .unwrap()
+        .rgba8
+    };
+    for feather in [0, 100] {
+        let bright = json!({
+            "id": "m1", "type": "luminance", "lo": 0.75, "hi": 1.0, "smooth": 0.05,
+            "feather": feather, "adjust": {"saturation": -100}
+        });
+        let changed = |exec: &DevelopExecutor, ev| {
+            let with = render(exec, ev, vec![bright.clone()]);
+            let without = render(exec, ev, Vec::new());
+            let pairs = with.chunks_exact(4).zip(without.chunks_exact(4));
+            let n = pairs.filter(|(a, b)| a != b).count();
+            (with, n)
+        };
+        let warm = make_executor(l0.w, cache(), false);
+        let (_, dark) = changed(&warm, -2.0);
+        let (after, light) = changed(&warm, 1.0);
+        eprintln!("N14 luminance feather={feather}: {dark} px at -2 EV, {light} px at +1 EV");
+        assert!(light > dark + 1000);
+        let fresh = make_executor(l0.w, cache(), false);
+        assert!(after == changed(&fresh, 1.0).0, "stale range alpha");
+    }
 }
