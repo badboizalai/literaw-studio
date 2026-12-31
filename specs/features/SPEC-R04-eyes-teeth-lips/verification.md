@@ -20,7 +20,7 @@ date:
 | AC-R04-09 | REQ-R04-10, REQ-R04-11 | TC-UNIT-LIP-001, TC-GOLD-LIP-001 | Một phần: TC-UNIT-LIP-001 đạt trên CPU tham chiếu (T-R04-05: SYN-LIP tổng hợp, chroma ×0,6/×1,4 ± 0,01, Δh ±20° ± 0,5°, ΔL gloss ≤ 0,08, không đổi ngoài viền giãn 0,01·IOD, không RGB âm ở pixel đã đổi; chưa nối N15/GPU/IPC, chưa có mã sản phẩm gọi); TC-GOLD-LIP-001 chưa chạy | `crates/literaw-retouch/tests/feature_lip.rs` |
 | AC-R04-10 | REQ-R04-12 | TC-INT-FEAT-003 | Chưa chạy | |
 | AC-R04-11 | REQ-R04-14 | TC-INT-FEAT-004 | Chưa chạy | |
-| AC-R04-12 | REQ-R04-16 | TC-GOLD-FEAT-002, TC-UNIT-FEAT-003 | Chưa chạy | |
+| AC-R04-12 | REQ-R04-16 | TC-GOLD-FEAT-002, TC-UNIT-FEAT-003 | Một phần: TC-UNIT-FEAT-003 đạt trên Vulkan llvmpipe (3 test): p99 từng kênh Oklab lớn nhất 0,00000318, lặp bit-identical, kiểm chi tiết mắt và layout 64 B bằng naga. Còn WARP, các lớp adapter phần cứng và TC-GOLD-FEAT-002. | `crates/literaw-gpu/tests/features_parity.rs` |
 | AC-R04-13 | REQ-R04-17 | TC-PERF-FEAT-001 | Chưa chạy | |
 | AC-R04-14 | REQ-R04-18 | TC-GOLD-FEAT-003, TC-E2E-FEAT-001 | Chưa chạy | |
 | AC-R04-15 | REQ-R04-20 | TC-E2E-FEAT-002 | Chưa chạy | |
