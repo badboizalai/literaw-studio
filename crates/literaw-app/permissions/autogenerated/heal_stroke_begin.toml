@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-heal-stroke-begin"
+description = "Enables the heal_stroke_begin command without any pre-configured scope."
+commands.allow = ["heal_stroke_begin"]
+
+[[permission]]
+identifier = "deny-heal-stroke-begin"
+description = "Denies the heal_stroke_begin command without any pre-configured scope."
+commands.deny = ["heal_stroke_begin"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-heal-stroke-end"
+description = "Enables the heal_stroke_end command without any pre-configured scope."
+commands.allow = ["heal_stroke_end"]
+
+[[permission]]
+identifier = "deny-heal-stroke-end"
+description = "Denies the heal_stroke_end command without any pre-configured scope."
+commands.deny = ["heal_stroke_end"]

@@ -27,6 +27,7 @@ pub const REGISTERED_EVENT_NAMES: &[&str] = &[
     DevRenderState::NAME,
     DevOpenFailed::NAME,
     DevMaskState::NAME,
+    DevHealState::NAME,
     crate::session::events::DevSidecarState::NAME,
     SettingsChanged::NAME,
     AppLocaleChanged::NAME,
@@ -290,6 +291,33 @@ pub enum MaskAiState {
     Ok,
     AiPending,
     AiUnavailable,
+}
+
+/// Progress of the patch of one heal op.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum HealTaskState {
+    Preview,
+    Computing,
+    Settled,
+    Failed,
+    Cancelled,
+}
+
+/// Emitted when the task of a heal op changes state (SPEC-M06 `contracts/ipc-heal.md` §2).
+#[derive(Debug, Clone, PartialEq, Serialize, Type, Event)]
+#[tauri_specta(event_name = "dev://heal-state")]
+#[serde(rename_all = "camelCase")]
+pub struct DevHealState {
+    pub session_id: String,
+    pub op_id: String,
+    pub params_version: u32,
+    /// Orders updates of the session; a smaller one is stale.
+    #[serde(rename = "gen")]
+    pub generation: u32,
+    pub state: HealTaskState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<IpcError>,
 }
 
 /// A mask or the stroke budget of the image changed (`dev://mask-state`, CHG-0083).

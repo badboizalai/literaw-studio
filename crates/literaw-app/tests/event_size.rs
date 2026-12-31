@@ -5,10 +5,10 @@ use literaw_app::ipc::ai::{AiLicenses, AiModelStateDto};
 use literaw_app::ipc::error::{ErrorCode, IpcError};
 use literaw_app::ipc::events::{
     AiChangeReason, AiModelReady, AiModelRequired, AiModelState, AiRuntimeChanged,
-    AppLocaleChanged, AppOpenPaths, ChangeSource, DegradeReason, DevDegraded, DevMaskState,
-    DevOpenFailed, DevParamsChanged, DevRenderState, LutMissingGate, MAX_EVENT_PAYLOAD,
-    MaskAiState, ParamsVersion, REGISTERED_EVENT_NAMES, RenderPhase, RenderQuality,
-    SessionVersions, SettingsChanged, check_event_size, serialized_event_size,
+    AppLocaleChanged, AppOpenPaths, ChangeSource, DegradeReason, DevDegraded, DevHealState,
+    DevMaskState, DevOpenFailed, DevParamsChanged, DevRenderState, HealTaskState, LutMissingGate,
+    MAX_EVENT_PAYLOAD, MaskAiState, ParamsVersion, REGISTERED_EVENT_NAMES, RenderPhase,
+    RenderQuality, SessionVersions, SettingsChanged, check_event_size, serialized_event_size,
 };
 use literaw_app::session::events::{DevSidecarState, SidecarReason, SidecarSaveState};
 use literaw_app::shell::open_paths::batches;
@@ -121,10 +121,23 @@ fn registered_events_fit_within_16kb_limit() {
     };
     assert!(check_event_size(&mask_state_max).expect("serialize") <= 4096); // CHG-0083
 
+    let heal_state_max = DevHealState {
+        session_id: "s".repeat(128),
+        op_id: "0".repeat(26),
+        params_version: u32::MAX,
+        generation: u32::MAX,
+        state: HealTaskState::Failed,
+        error: Some(IpcError::new(ErrorCode::Oom)),
+    };
+
     // The largest event is a full batch (see `shell::open_paths::batches`).
     let open_paths_max: AppOpenPaths = batches(vec!["a".repeat(100); 400]).swap_remove(0);
 
     let sizes = [
+        (
+            DevHealState::NAME,
+            check_event_size(&heal_state_max).expect("serialize DevHealState"),
+        ),
         (
             DevMaskState::NAME,
             check_event_size(&mask_state_max).expect("serialize DevMaskState"),
