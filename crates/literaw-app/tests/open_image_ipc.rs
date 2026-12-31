@@ -1489,3 +1489,75 @@ fn saved_masks_preview_matches_production_export() {
     assert_eq!(summary["ok"], 1, "{summary}");
     compare_heal_roi(&fx, "masks-crop", &frame, &cropped_px, [4, 2, 5, 7]);
 }
+// TC-GOLD-TONE-001, TC-INT-PIPE-010 (T-P05-35): a DNG of a grey ramp with a colour cast, Auto WB
+// from a saved sidecar through the production export and the settled preview.
+#[test]
+fn auto_wb_reaches_settled_preview_and_export() {
+    let _turn = gpu_turn();
+    // AsShotNeutral 1,1,1, while the light on the grey scene needs [1.6, 1, 1.4].
+    let neutral = [1u32, 1, 1, 1, 1, 1]
+        .into_iter()
+        .flat_map(u32::to_le_bytes)
+        .collect();
+    let cm = (REC2020.xyz_to_rgb().unwrap().as_flattened().iter())
+        .flat_map(|v| {
+            #[allow(clippy::cast_possible_truncation)]
+            let numerator = (v * 10_000.0).round() as i32;
+            [numerator.to_le_bytes(), 10_000i32.to_le_bytes()].concat()
+        })
+        .collect();
+    let mut dng = fixture::dng_tagged(6, &[], vec![(50721, 10, 9, cm), (50728, 5, 3, neutral)]);
+    let samples = dng.len() - 64 * 48 * 2;
+    for (i, sample) in dng[samples..].chunks_exact_mut(2).enumerate() {
+        let (x, y) = (i % 64, i / 64);
+        let grey = f64::from(u32::try_from(16_000 + x * 60 + y * 20).unwrap());
+        let mul = match (x % 2, y % 2) {
+            (0, 0) => 1.6,
+            (1, 1) => 1.4,
+            _ => 1.0,
+        };
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        sample.copy_from_slice(&((grey / mul) as u16).to_le_bytes());
+    }
+    let fx = Fixture::with_image(DevelopHost::default(), false, &dng);
+    fx.write_sidecar(&json!({"params": {"wb": {"mode": "auto"}}}));
+    // Nothing has previewed this image: the export computes the statistics itself.
+    let cold = fx.export_png("cold", None);
+
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (_, auto) = fx.first_final(session);
+    assert_l2_parity("N05 auto WB", &auto, &cold);
+    let info = fx
+        .invoke("dev_wb_info", json!({"sessionId": session}))
+        .unwrap();
+    assert_ne!(info["auto"], Value::Null, "{info}");
+    assert_ne!(info["auto"], info["asShot"], "{info}");
+
+    let edit = |patch: Value| {
+        let update = fx
+            .invoke(
+                "dev_set_params",
+                json!({"sessionId": session, "patch": patch}),
+            )
+            .unwrap();
+        fx.settled_version(session, &update)
+    };
+    // Largest channel difference at the centre of the grey ramp.
+    let spread = |rgba: &[u8]| {
+        let px = &rgba[(8 * 12 + 6) * 4..][..3];
+        px.iter().max().unwrap() - px.iter().min().unwrap()
+    };
+    let as_shot = edit(json!({"wb": {"mode": "as_shot"}}));
+    assert!(
+        spread(&as_shot) > 20 && spread(&auto) <= 3,
+        "grey spread: as-shot {}, auto {}",
+        spread(&as_shot),
+        spread(&auto)
+    );
+    assert_eq!(auto, edit(json!({"wb": {"mode": "auto"}})));
+    let session_export = fx.export_png("session", Some(session));
+    assert_eq!(cold, session_export);
+    fx.close(session);
+    assert_eq!(cold, fx.export_png("sidecar", None));
+}
