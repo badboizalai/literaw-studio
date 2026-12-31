@@ -21,9 +21,9 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug_span, field};
 
 use crate::export::{PyrError, TileSource};
-use crate::geom::{GeomConsts, GeomMap, WarpParamsGpu};
+use crate::geom::{GeomConsts, GeomMap, Orientation, WarpParamsGpu};
 use crate::graph::cache::{
-    CacheEntry, CacheKey, CachePayload, NodeCache, Quality, RenderCtx, Roi, cache_key,
+    AdapterClass, CacheEntry, CacheKey, CachePayload, NodeCache, Quality, RenderCtx, Roi, cache_key,
 };
 use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
 use crate::graph::graph::{PipelineGraph, Purpose};
@@ -45,6 +45,7 @@ use crate::nodes::hsl::node::HslNode;
 use crate::nodes::hsl::{HslParamsGpu, HslResolved};
 use crate::nodes::look::encode::InputSpace;
 use crate::nodes::look::{LookResolved, key_ext as look_key_ext};
+use crate::nodes::n04r_heal::{HealPatchCache, HealPlan, PatchSet};
 use crate::nodes::output::{BitDepth, OutputNode, OutputTarget, OutputTransform};
 use crate::nodes::presence::{
     PRESENCE_CONSTS_V1, PresenceNode, PresenceParamsGpu, PresenceResolved, SKIN_BAND_V1,
@@ -58,12 +59,12 @@ use crate::params::{
 };
 use crate::pyramid::{LinearImage, PreviewPyramid};
 use crate::tiles::ExportTile;
+use crate::tiles::inverse_map::expand_and_clamp;
 
 // Warn-once bit flags (per executor instance).
 const WARN_N02_VIGNETTE: u32 = 1 << 0;
 const WARN_N04N_NO_MODEL: u32 = 1 << 1;
 const WARN_N04N_AI_FALLBACK: u32 = 1 << 2;
-const WARN_N04R_HEAL: u32 = 1 << 3;
 const WARN_N05_RGB_WB: u32 = 1 << 4;
 const WARN_N05_AUTO_WB: u32 = 1 << 5;
 const WARN_N06_PROFILE: u32 = 1 << 6;
@@ -163,6 +164,7 @@ pub struct DevelopExecutor {
     config: DevelopConfig,
     denoise: Option<DenoiseNode>,
     denoise_ext: Vec<u8>,
+    heal_cache: HealPatchCache,
     wb: Option<WhiteBalanceNode>,
     color_base: Option<ColorBaseNode>,
     color_ext: Vec<u8>,
@@ -243,6 +245,7 @@ impl DevelopExecutor {
             graph,
             denoise,
             denoise_ext,
+            heal_cache: HealPatchCache::default(),
             wb,
             color_base,
             color_ext,
@@ -392,7 +395,7 @@ impl DevelopExecutor {
         let level_img = pyramid
             .level(req.level)
             .ok_or_else(|| ExecError::Other(format!("pyramid level {} not resident", req.level)))?;
-        self.render_linear(level_img, req)
+        self.render_linear_with_l0(level_img, req, pyramid.dims(0))
     }
 
     /// Renders a post-N04 linear RGBA image (any level or L0) through the full Develop chain
@@ -405,6 +408,25 @@ impl DevelopExecutor {
         &self,
         src: &LinearImage,
         req: &PreviewRequest<'_>,
+    ) -> Result<PreviewFrame, ExecError> {
+        let scale = 1 << req.level.min(4);
+        let l0 = if req.level == 0 {
+            (src.w, src.h)
+        } else {
+            let long = self.config.long_edge_l0;
+            (
+                src.w.saturating_mul(scale).min(long),
+                src.h.saturating_mul(scale).min(long),
+            )
+        };
+        self.render_linear_with_l0(src, req, l0)
+    }
+
+    fn render_linear_with_l0(
+        &self,
+        src: &LinearImage,
+        req: &PreviewRequest<'_>,
+        l0: (u32, u32),
     ) -> Result<PreviewFrame, ExecError> {
         if req.cancel.is_cancelled() {
             return Err(ExecError::Cancelled);
@@ -461,6 +483,11 @@ impl DevelopExecutor {
             seed_rgba,
             has_lens_vignette,
             tone_grid: None,
+            heal: HealRender::Preview {
+                l0,
+                exif: source_orientation(req.params, req.map.orient),
+                pyramid_gen: req.pyramid_gen,
+            },
         })?;
 
         self.finish_preview(req, transform, pre_key, &pre_entry, roi)
@@ -600,6 +627,7 @@ impl DevelopExecutor {
             cancel,
             demosaic: None,
             tone_grid: None,
+            heal_plan: None,
         }
     }
 
@@ -804,12 +832,7 @@ impl DevelopExecutor {
 
             let next = match id.0 {
                 "N04N" => self.step_n04n(desc, p, args, &in_keys, &in_entries, prev)?,
-                "N04R" => {
-                    if !p.heal.ops.is_empty() {
-                        self.warn_once(WARN_N04R_HEAL, "N04R", "heal/clone/remove is not wired");
-                    }
-                    prev
-                }
+                "N04R" => self.step_n04r(desc, args, prev)?,
                 "N05" => self.step_n05(desc, p, args, &in_keys, &in_entries)?,
                 "N06" => self.step_n06(desc, p, args, &in_keys, &in_entries, prev)?,
                 "N07" => self.step_n07(desc, p, args, &in_keys, &in_entries, prev)?,
@@ -905,6 +928,162 @@ impl DevelopExecutor {
                 denoise.run_cpu(p, node_input(in_entries, args))
             })?;
         Ok((key, entry))
+    }
+
+    fn step_n04r(
+        &self,
+        desc: &NodeDesc,
+        args: &PreN17Args<'_>,
+        prev: (CacheKey, Arc<CacheEntry>),
+    ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
+        if args.params.heal.ops.is_empty() {
+            return Ok(prev);
+        }
+        let CachePayload::Cpu(rgba) = &prev.1.payload else {
+            return Err(ExecError::Other("N04R needs f32 RGBA input".into()));
+        };
+        let owned;
+        let patches = match args.heal {
+            HealRender::Preview {
+                l0,
+                exif,
+                pyramid_gen,
+            } => {
+                owned = self.preview_patches(args, l0, exif, pyramid_gen, rgba)?;
+                &owned
+            }
+            HealRender::Export(patches) => patches,
+            HealRender::Skip => return Ok(prev),
+        };
+        let ext = patches.key_ext();
+        if ext.is_empty() {
+            return Ok(prev);
+        }
+        let key = cache_key(
+            desc,
+            &params_hash(args.params, desc.sections),
+            &[prev.0],
+            &ext,
+            args.roi,
+            args.level,
+            args.quality,
+            args.ctx,
+        );
+        let entry =
+            self.run_cached_node(desc, key, args.level, args.session, args.cancel, || {
+                let mut output = rgba.to_vec();
+                patches.apply(&mut output, args.roi);
+                Ok(CacheEntry::new(
+                    CachePayload::Cpu(Arc::from(output)),
+                    prev.1.bytes,
+                    desc.id,
+                    args.level,
+                    String::new(),
+                ))
+            })?;
+        Ok((key, entry))
+    }
+
+    fn preview_patches(
+        &self,
+        args: &PreN17Args<'_>,
+        l0: (u32, u32),
+        exif: Orientation,
+        pyramid_gen: u64,
+        rgba: &[f32],
+    ) -> Result<PatchSet, ExecError> {
+        let upstream = |level, quality, dims| {
+            self.heal_input_key(
+                args.params,
+                args.ctx,
+                level,
+                quality,
+                dims,
+                pyramid_gen,
+                b"linear",
+            )
+        };
+        if args.level > 0 && args.quality == Quality::Settled {
+            let plan = HealPlan::new(
+                args.params,
+                l0,
+                exif,
+                0,
+                upstream(0, Quality::Export, l0),
+                args.cancel,
+            )?;
+            if let Some(cached) = plan.cached_l0(&self.heal_cache, args.level) {
+                return Ok(cached);
+            }
+        }
+
+        let plan = HealPlan::new(
+            args.params,
+            l0,
+            exif,
+            args.level,
+            upstream(args.level, args.quality, args.full_size),
+            args.cancel,
+        )?;
+        plan.resolve(args.roi, &self.heal_cache, args.cancel, |roi| {
+            crop_rgba(rgba, args.roi, roi)
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn heal_input_key(
+        &self,
+        params: &DevelopParams,
+        ctx: &RenderCtx,
+        level: u8,
+        quality: Quality,
+        dims: (u32, u32),
+        pyramid_gen: u64,
+        source_tag: &[u8],
+    ) -> CacheKey {
+        // The cache key describes logical N04N pixels. ROI reads of those same pixels (preview
+        // or export) share patches, independently of their downstream tile, display, or warp.
+        let full = Roi {
+            x: 0,
+            y: 0,
+            w: dims.0,
+            h: dims.1,
+        };
+        let seed = seed_cache_key(
+            ctx,
+            level,
+            full,
+            pyramid_gen,
+            source_tag,
+            dims.0 as usize * dims.1 as usize * 4,
+        );
+        let Some(desc) = self.registry.get(NodeId("N04N")) else {
+            return seed;
+        };
+        let cpu = RenderCtx {
+            adapter: AdapterClass::Cpu,
+            display_profile: None,
+            ..ctx.clone()
+        };
+        let quality = if level == 0 && quality == Quality::Settled {
+            Quality::Export
+        } else {
+            quality
+        };
+        let mut ext = self.denoise_ext.clone();
+        if self.config.cfa.is_some() {
+            ext.extend_from_slice(&params_hash(params, &["demosaic"]));
+        }
+        cache_key(
+            desc,
+            &params_hash(params, desc.sections),
+            &[seed],
+            &ext,
+            full,
+            level,
+            quality,
+            &cpu,
+        )
     }
 
     fn step_n05(
@@ -1379,6 +1558,41 @@ struct PreN17Args<'a> {
     seed_rgba: Arc<[f32]>,
     has_lens_vignette: bool,
     tone_grid: Option<(&'a BilateralGrid, &'a [u8; 32])>,
+    heal: HealRender<'a>,
+}
+
+enum HealRender<'a> {
+    Preview {
+        l0: (u32, u32),
+        exif: Orientation,
+        pyramid_gen: u64,
+    },
+    Export(&'a PatchSet),
+    Skip,
+}
+
+fn source_orientation(params: &DevelopParams, combined: Orientation) -> Orientation {
+    Orientation::of_image(&params.geometry, 1)
+        .inverse()
+        .compose(combined)
+}
+
+fn crop_rgba(src: &[f32], outer: Roi, roi: Roi) -> Result<Vec<f32>, ExecError> {
+    if src.len() != outer.w as usize * outer.h as usize * 4
+        || roi.x < outer.x
+        || roi.y < outer.y
+        || roi.x + roi.w > outer.x + outer.w
+        || roi.y + roi.h > outer.y + outer.h
+    {
+        return Err(ExecError::Other("N04R ROI outside N04N input".into()));
+    }
+    let width = roi.w as usize * 4;
+    let mut data = Vec::with_capacity(width * roi.h as usize);
+    for y in roi.y - outer.y..roi.y - outer.y + roi.h {
+        let start = (y as usize * outer.w as usize + (roi.x - outer.x) as usize) * 4;
+        data.extend_from_slice(&src[start..start + width]);
+    }
+    Ok(data)
 }
 
 fn node_input<'a>(inputs: &'a [Arc<CacheEntry>], args: &PreN17Args<'a>) -> NodeInput<'a> {
@@ -1577,6 +1791,7 @@ pub struct DevelopTileSource {
     cancel: CancellationToken,
     demosaic: Option<DemosaicNode>,
     tone_grid: Option<(Arc<BilateralGrid>, [u8; 32])>,
+    heal_plan: Option<(Orientation, Arc<HealPlan>)>,
 }
 
 impl DevelopTileSource {
@@ -1649,7 +1864,88 @@ impl DevelopTileSource {
         }
     }
 
-    fn ensure_tone_grid(&mut self) -> Result<(), ExecError> {
+    fn heal_patches(&mut self, roi: Roi, orientation: Orientation) -> Result<PatchSet, ExecError> {
+        if self.params.heal.ops.is_empty() {
+            return Ok(PatchSet::default());
+        }
+        let exif = source_orientation(&self.params, orientation);
+        let executor = Arc::clone(&self.executor);
+        let plan = if let Some((_, plan)) = self.heal_plan.as_ref().filter(|(o, _)| *o == exif) {
+            Arc::clone(plan)
+        } else {
+            let dims = self.source.dims();
+            let scale = 1 << self.level.min(4);
+            let l0 = (dims.0.saturating_mul(scale), dims.1.saturating_mul(scale));
+            let tag = match &self.source {
+                ExportSource::Linear(_) => b"linear".to_vec(),
+                ExportSource::Raw(_) => self.source_tag(),
+            };
+            let key = executor.heal_input_key(
+                &self.params,
+                &self.ctx,
+                self.level,
+                Quality::Export,
+                dims,
+                0,
+                &tag,
+            );
+            let plan = Arc::new(HealPlan::new(
+                &self.params,
+                l0,
+                exif,
+                self.level,
+                key,
+                &self.cancel,
+            )?);
+            self.heal_plan = Some((exif, Arc::clone(&plan)));
+            plan
+        };
+        let cancel = self.cancel.clone();
+        plan.resolve(roi, &executor.heal_cache, &cancel, |rect| {
+            self.read_heal_input(rect)
+        })
+    }
+
+    fn read_heal_input(&mut self, roi: Roi) -> Result<Vec<f32>, ExecError> {
+        let full = self.source.dims();
+        let halo = self
+            .executor
+            .registry
+            .get(NodeId("N04N"))
+            .filter(|_| {
+                self.executor.denoise.is_some()
+                    && (self.params.denoise.luma > 0 || self.params.denoise.chroma > 0)
+            })
+            .map_or(0, |desc| (desc.halo_px_at_l0)(&self.params));
+        let fetch = expand_and_clamp(roi, halo, full.0, full.1);
+        let seed_rgba = self.extract_roi(fetch)?;
+        let tag = self.source_tag();
+        let seed_key = seed_cache_key(&self.ctx, self.level, fetch, 0, &tag, seed_rgba.len());
+        let (_, n04n) = self.executor.run_until_node(
+            &PreN17Args {
+                params: &self.params,
+                ctx: &self.ctx,
+                session: &self.session,
+                roi: fetch,
+                full_size: full,
+                level: self.level,
+                quality: Quality::Export,
+                cancel: &self.cancel,
+                seed_key,
+                seed_rgba,
+                has_lens_vignette: self.has_lens_vignette,
+                tone_grid: None,
+                heal: HealRender::Skip,
+            },
+            NodeId("N04R"),
+        )?;
+        let CachePayload::Cpu(rgba) = &n04n.payload else {
+            return Err(ExecError::Other("N04R needs f32 RGBA input".into()));
+        };
+        crop_rgba(rgba, fetch, roi)
+    }
+
+    fn ensure_tone_grid(&mut self, orientation: Orientation) -> Result<(), ExecError> {
         if self.tone_grid.is_some() {
             return Ok(());
         }
@@ -1660,6 +1956,7 @@ impl DevelopTileSource {
             w: full.0,
             h: full.1,
         };
+        let patches = self.heal_patches(full_roi, orientation)?;
         let seed_rgba = self.extract_roi(full_roi)?;
         let mut tag = self.source_tag();
         tag.extend_from_slice(b"-tone-grid");
@@ -1678,6 +1975,7 @@ impl DevelopTileSource {
                 seed_rgba,
                 has_lens_vignette: self.has_lens_vignette,
                 tone_grid: None,
+                heal: HealRender::Export(&patches),
             },
             NodeId("N08"),
         )?;
@@ -1717,9 +2015,13 @@ impl TileSource for DevelopTileSource {
         let is_sub_roi = roi.x != 0 || roi.y != 0 || roi.w != full.0 || roi.h != full.1;
         let tone = ToneResolved::from_params(&self.params.tone, &TONE_CONSTS_V1);
         if is_sub_roi && (tone.a_h != 0.0 || tone.a_s != 0.0) {
-            self.ensure_tone_grid().map_err(exec_to_pyr)?;
+            self.ensure_tone_grid(tile.orientation)
+                .map_err(exec_to_pyr)?;
         }
 
+        let patches = self
+            .heal_patches(roi, tile.orientation)
+            .map_err(exec_to_pyr)?;
         let seed_rgba = self.extract_roi(roi).map_err(exec_to_pyr)?;
         let tag = self.source_tag();
         let seed_key = seed_cache_key(&self.ctx, self.level, roi, 0, &tag, seed_rgba.len());
@@ -1742,6 +2044,7 @@ impl TileSource for DevelopTileSource {
                 seed_rgba,
                 has_lens_vignette: self.has_lens_vignette,
                 tone_grid: tone_grid_ref,
+                heal: HealRender::Export(&patches),
             })
             .map_err(exec_to_pyr)?;
 
