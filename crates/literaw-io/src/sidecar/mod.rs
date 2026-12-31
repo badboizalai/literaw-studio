@@ -338,7 +338,9 @@ fn patch_err_to_sidecar(err: &PatchError) -> SidecarError {
     }
 }
 
-fn now_rfc3339_utc() -> String {
+/// The current time as `YYYY-MM-DDTHH:MM:SSZ`.
+#[must_use]
+pub fn now_rfc3339_utc() -> String {
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());

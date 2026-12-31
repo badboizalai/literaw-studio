@@ -14,9 +14,10 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use super::job::{ExportImage, ExportJobSummary};
 use crate::ipc::{
     error::{ErrorCode, IpcError},
-    jobs::{JobHandle, JobId, JobPauseReason, JobRegistry},
+    jobs::{JobHandle, JobId, JobPauseReason, JobRegistry, JobState},
 };
 
 /// How often a paused job looks at its cancellation token.
@@ -164,14 +165,33 @@ pub(super) fn pause_reason(code: ErrorCode) -> Option<JobPauseReason> {
     }
 }
 
+/// How one image of a job ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ImageEnd {
+    Done,
+    Skipped,
+    Failed(ErrorCode),
+}
+
+/// Hears about an export while it runs (the queue of SPEC-U08).
+pub(crate) trait ExportWatch: Send + Sync {
+    /// `image` is finished. For `Done`, called as soon as its file has its final name.
+    fn image(&self, image: &ExportImage, end: ImageEnd);
+    /// Called right before the terminal event of the job.
+    fn ending(&self, state: JobState);
+}
+
 /// The running job plus what it needs to stop and ask.
-pub(super) struct Gate {
+pub(crate) struct Gate {
     pub job: JobHandle,
     prompts: ExportPrompts,
     /// Replaces the destination of the settings after "change folder".
     pub folder: Option<PathBuf>,
     /// Time spent waiting for answers.
     pub waited: Duration,
+    /// Images finished in an earlier run of the app: progress, but not exported again.
+    pub before: ExportJobSummary,
+    pub watch: Option<Arc<dyn ExportWatch>>,
 }
 
 impl Gate {
@@ -181,6 +201,8 @@ impl Gate {
             prompts,
             folder: None,
             waited: Duration::ZERO,
+            before: ExportJobSummary::default(),
+            watch: None,
         }
     }
 

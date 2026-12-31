@@ -12,6 +12,7 @@ pub mod net;
 pub mod preset;
 pub mod profiles;
 pub mod protocol;
+pub mod queue;
 pub mod session;
 pub mod shell;
 pub mod storage;

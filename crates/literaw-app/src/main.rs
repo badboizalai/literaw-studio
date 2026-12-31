@@ -11,6 +11,7 @@ use literaw_app::commands::batch::BatchState;
 use literaw_app::commands::diagnostics::notify_crash_pending;
 use literaw_app::export::develop::mount_export;
 use literaw_app::export::estimate::EstimateSamples;
+use literaw_app::export::job::ExportRunner;
 use literaw_app::ipc::ai::{AiConfig, AiState};
 use literaw_app::ipc::jobs::JobRegistry;
 use literaw_app::ipc::version::SessionRegistry;
@@ -207,6 +208,10 @@ fn main() {
                 user_data.join("lensfun-db"),
             ]));
             mount_export(app.handle());
+            app.state::<ExportRunner>().queue().restore(
+                &app.state::<JobRegistry>(),
+                data_dir.join("queue").join("queue.json"),
+            );
             app.manage(init_preset_library(app, &presets_dir)?);
             app.manage(ProfilesDir(user_data.join("profiles")));
             let ai = AiConfig {

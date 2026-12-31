@@ -5,3 +5,4 @@ pub mod debug;
 pub mod diagnostics;
 pub mod lib;
 pub mod onboarding;
+pub mod queue;
