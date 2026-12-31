@@ -138,7 +138,7 @@ fn lens() -> LensResolved {
         r_norm_vig_px: 104.0,
         s_dist: 1.0,
         v_vig: 0.0,
-        s_auto: 0.0,
+        s_auto: 1.0,
     }
 }
 
@@ -439,4 +439,42 @@ fn settled_reuses_box_filtered_l0_patches() {
     let reference = exec.render_linear(&expected, &req).unwrap();
     let i = 4 * (16 * settled.width as usize + 12);
     assert_eq!(&settled.rgba8[i..i + 4], &reference.rgba8[i..i + 4]);
+}
+
+// TC-UNIT-HEAL-002
+#[test]
+fn source_at_the_image_edge_is_exact_and_outside_is_rejected() {
+    let img = fixture(192, 128, |_, _| 0.5);
+    let exec = executor(img.w);
+    let map = export_util::identity((img.w, img.h));
+    let render = |params: &DevelopParams| {
+        exec.render_linear(
+            &img,
+            &PreviewRequest {
+                params,
+                map: &map,
+                ctx: &ctx(),
+                session: "edge",
+                level: 0,
+                quality: Quality::Export,
+                pyramid_gen: 0,
+                output: Some(output()),
+                cancel: &CancellationToken::new(),
+            },
+        )
+    };
+    let before = render(&params()).unwrap();
+    for mode in ["clone", "heal"] {
+        // Source disc [0, 16] px touches the left edge, half a pixel off the grid.
+        let mut op = clone_op(1, [100.5 / 192.0, 0.5], [-92.5 / 192.0, 0.0], 8.0 / 192.0);
+        op["mode"] = json!(mode);
+        let mut edited = params();
+        edited.heal.ops = vec![op.clone()];
+        assert_eq!(render(&edited).unwrap().rgba8, before.rgba8, "{mode}");
+
+        // Auto sources aren't bounds-checked by the params: never sample unrelated pixels.
+        op["source"] = json!({ "offset": [-97.0 / 192.0, 0.0], "picked": "auto" });
+        edited.heal.ops = vec![op];
+        assert!(render(&edited).is_err(), "{mode}");
+    }
 }
