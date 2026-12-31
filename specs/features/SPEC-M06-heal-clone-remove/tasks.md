@@ -48,8 +48,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-HEAL-005 (GPU vs CPU ≤ 1e-3 tương đối, ΔE00 max ≤ 0,5, fallback giữ kết quả đúng).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #676)
 
 ## T-M06-05 — Remove cổ điển: pyramid + NNF ngẫu nhiên + EM bỏ phiếu, tất định theo khối
 - **Refs:** REQ-M06-06, REQ-M06-14, AC-M06-06
