@@ -51,12 +51,12 @@ flowchart LR
 - **Files:** `crates/literaw-retouch/src/features/{eye,gamut}.rs`, `crates/literaw-retouch/tests/feature_eye.rs`
 - **Mô tả:** Công thức §3.1–3.4, soft-clip, sàn chroma, bảo vệ catchlight/đồng tử, kẹp 5×5, gamut map và kiểm giới hạn Lab D50 sau trộn; trả `cap_hits`.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-EYE-001 (ΔL* đơn điệu, ≤ +12, L*₉₅ ≤ 92 trên lưới 11 × SYN; opacity trung gian; đầu vào vượt trần không bị làm sáng thêm), TC-UNIT-EYE-002 (sàn C*, catchlight bất biến), TC-UNIT-EYE-003 (mống mắt a,b bất biến, đồng tử bất biến, tương phản ≥ 0,85), TC-UNIT-EYE-005 (overshoot ≤ 0,005), TC-UNIT-FEAT-002 (identity từng tham số)
+- **Test trước:** TC-UNIT-EYE-001 (ΔL* đơn điệu, ≤ +12, L*₉₅ ≤ 92 trên lưới 11 × SYN; opacity trung gian; đầu vào vượt trần không bị làm sáng thêm), TC-UNIT-EYE-002 (sàn C*, catchlight bất biến), TC-UNIT-EYE-003 (mống mắt a,b bất biến, đồng tử bất biến, tương phản ≥ 0,85), TC-UNIT-EYE-005 (overshoot ≤ 0,005, năng lượng Laplacian vùng mi theo CHG-0094), TC-UNIT-FEAT-002 (identity từng tham số)
 - **DoD:**
   - [x] Code + test xanh (proptest ≥ 2000 ca)
   - [x] fmt, clippy -D warnings
   - [x] RTM + verification.md cập nhật
-- **Trạng thái:** Done (PR #637)
+- **Trạng thái:** Done (PR #663)
 
 ## T-R04-04 — Lớp `teeth_whiten` CPU
 - **Refs:** REQ-R04-07, REQ-R04-08, REQ-R04-09, feature-color-math.md §3.5
@@ -145,4 +145,14 @@ flowchart LR
 - **DoD:**
   - [ ] Báo cáo BAP theo nhóm Monk
   - [ ] Ghi kết quả gate và liên kết golden được duyệt
+- **Trạng thái:** Todo
+
+## T-R04-11 — Chạy các lớp mắt, răng và môi trong N15
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P11-17, REQ-P11-18, contracts/feature_types.rs, contracts/feature-color-math.md
+- **Depends:** T-R03-13, T-R04-05, T-R04-06, T-R04-07
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/retouch/**}`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Nối các lớp R04 đã có vào N15. Resolve face_ref, landmark và plane đúng vùng, dùng apply_prepared ở mắt với vesselness cùng ROI, giữ xử lý confidence thấp, bảo vệ catchlight/đồng tử và caps của từng lớp. Dùng cùng dữ liệu chuẩn bị khi xuất ảnh đã đóng.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-INT-FEAT-001, TC-GOLD-EYE-001, TC-GOLD-TEETH-001, TC-GOLD-LIP-001 và TC-INT-PIPE-010 qua executor preview + export. Đo thay đổi cho mỗi lớp trên hai mặt và biên tile, ca confidence răng thấp giữ nguyên; so preview/export qua cùng snapshot có các lớp R01–R03.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
 - **Trạng thái:** Todo

@@ -232,3 +232,13 @@ status: Draft
 - **Test trước:** n/a
 - **DoD:** speclint 0 lỗi; mọi mục "Sau" trong CHG có mặt trong tài liệu đích, không đổi gì ngoài CHG.
 - **Trạng thái:** Done (PR #260)
+
+## T-P04-22 — Áp DCP và LrProfile thực tế trong N06
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P04-09, REQ-P04-22, AC-P04-05, contracts/color_types.rs
+- **Depends:** T-P05-35, T-P04-12, T-P04-14, T-P04-15
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/color_base.rs,nodes/exposure.rs}`, `crates/literaw-app/src/profiles/{commands,store}.rs`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Dùng cùng trình resolve ID profile từ kho cục bộ cho hai đường. Cấp thông số ma trận/white point, HSM/Look/intensity và offset base EV theo hợp đồng P04/P05. Dùng ColorBase CPU với toán DcpTables sẵn có và GPU khi đã cấp bảng/uniform tương ứng. Gắn hash dữ liệu đã resolve vào key và giữ hành vi import/kiểm lỗi của P04.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** TC-GOLD-COLOR-003, TC-INT-COLOR-002 và TC-INT-PIPE-010 qua executor preview + export. RAW với DCP có bảng không trung tính và LrProfile có override được hỗ trợ, kiểm đổi ID, intensity 0/100/200 và tái mở từ sidecar. Đo thay đổi đúng tham chiếu profile, parity của từng ca và cache miss sau đổi profile.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Todo

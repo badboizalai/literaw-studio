@@ -19,6 +19,7 @@
     module = "library",
     level = "basic",
     panelProps,
+    top,
     bottom,
   }: {
     side: Region;
@@ -31,6 +32,7 @@
     module?: ModuleId;
     level?: UiLevel;
     panelProps?: Record<string, unknown>;
+    top?: Snippet;
     bottom?: Snippet;
   } = $props();
 
@@ -90,6 +92,7 @@
     <span aria-hidden="true">{collapsed === (side === "left") ? "›" : "‹"}</span>
   </button>
   <div class="body" id={`side-panel-${side}`} hidden={collapsed}>
+    {@render top?.()}
     {#each visible as panel (panel.id)}
       <div data-panel={panel.id}>
         {#await loadPanel(panel.component) then Panel}
