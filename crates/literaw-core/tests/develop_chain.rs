@@ -1299,6 +1299,140 @@ fn assert_vignette_export_tiles(l0: LinearImage, mut params: DevelopParams) {
     eprintln!("N02 export 512² / 1024² / full: 0 LSB (sRGB 16-bit)");
 }
 
+// TC-INT-HEAL-004: the production tile source exposes the same ordered regions it renders.
+#[test]
+fn heal_tile_source_plans_transitive_reads_and_preserves_16_bit_pixels() {
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP N04R tile parity: no wgpu adapter");
+        return;
+    };
+    let l0 = Arc::new(synthetic_camera_image(1152, 160));
+    let map = identity((l0.w, l0.h));
+    let mut params = DevelopParams::default();
+    params.denoise.chroma = 0;
+    params.sharpen.amount = 0;
+    params.heal.ops = [(920.5, 1080.5), (740.5, 920.5), (506.5, 740.5)]
+        .into_iter()
+        .enumerate()
+        .map(|(i, (x, source))| {
+            json!({
+                "id": format!("01J{i:023}"),
+                "mode": "clone", "enabled": true, "feather": 30, "opacity": 1,
+                "shape": {"kind": "spot", "c": [x / 1152.0, 0.5], "r": 16.0 / 1152.0},
+                "source": {"offset": [(source - x) / 1152.0, 0.0], "picked": "manual"}
+            })
+        })
+        .collect();
+    let ctx = render_ctx("heal-plan");
+    let cancel = CancellationToken::new();
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let exporter = TileExporter::new(&device, &queue);
+    let export = |tile| {
+        let exec = make_executor(l0.w, cache(), false);
+        let mut source = exec.tile_source(
+            ExportSource::Linear(Arc::clone(&l0)),
+            params.clone(),
+            ctx.clone(),
+            "heal-plan",
+            0,
+            false,
+            cancel.clone(),
+        );
+        let regions = source.heal_regions(&map).unwrap();
+        let halo = source.pre_n17_halo();
+        if tile == 512 {
+            let (_, tiles) = literaw_core::tiles::plan_export_tiles(&map, tile, 0, halo, &regions);
+            assert!(tiles[0].n17_source_roi.w < 600);
+            assert!(tiles[0].source_roi.x + tiles[0].source_roi.w > 1096);
+        }
+        let req = ExportRender {
+            session: "heal-plan",
+            map: &map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: halo,
+            heal_ops: &regions,
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!(sink.info.unwrap().bits, 16);
+        sink.pixels
+    };
+    let full = export(2048);
+    for size in [512, 1024] {
+        let tiled = export(size);
+        assert_eq!(full.len(), tiled.len());
+        let max_lsb = full
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .zip(tiled.as_chunks::<2>().0)
+            .map(|(&a, &b)| u16::from_le_bytes(a).abs_diff(u16::from_le_bytes(b)))
+            .max()
+            .unwrap();
+        eprintln!("N04R {size} vs full: max 16-bit LSB={max_lsb}");
+        assert!(max_lsb <= 1);
+    }
+}
+
+// TC-INT-HEAL-004: a locked classic Remove is reported, not skipped (CHG-0076).
+// A workspace test build unlocks the engine, so the answer must match what the render does.
+#[test]
+fn locked_classic_remove_reports_engine_unavailable() {
+    let l0 = synthetic_camera_image(64, 48);
+    let map = identity((l0.w, l0.h));
+    let mut params = DevelopParams::default();
+    params.denoise.chroma = 0; // no warning for the tests that count them
+    let op = json!({
+        "id": "01J00000000000000000000001", "mode": "remove", "engine": "classic",
+        "shape": {"kind": "spot", "c": [0.5, 0.5], "r": 0.1},
+        "enabled": true, "feather": 30, "opacity": 1
+    });
+    params.heal.ops = vec![op];
+    let ctx = render_ctx("heal-locked");
+    let cancel = CancellationToken::new();
+    let render = |params: &DevelopParams| {
+        make_executor(l0.w, cache(), false).render_linear(
+            &l0,
+            &PreviewRequest {
+                params,
+                map: &map,
+                ctx: &ctx,
+                session: "heal-locked",
+                level: 0,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+    };
+    match render(&params) {
+        Ok(_) => assert!(!DevelopExecutor::heal_engine_unavailable(&params)),
+        Err(e) => {
+            assert!(e.to_string().contains("engine_unavailable"), "{e}");
+            assert!(DevelopExecutor::heal_engine_unavailable(&params));
+        }
+    }
+
+    params.heal.ops[0]["enabled"] = json!(false);
+    assert!(!DevelopExecutor::heal_engine_unavailable(&params));
+    render(&params).unwrap();
+}
+
 // TC-INT-PIPE-005, TC-INT-PIPE-010: N04N stays active on a compatible GPU preview
 // and yields identical 16-bit output at both tile sizes with the registered halo.
 #[test]
