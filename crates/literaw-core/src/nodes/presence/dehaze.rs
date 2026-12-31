@@ -385,6 +385,33 @@ pub fn estimate_haze_stats(
     HazeStats { norm_s, atmos }
 }
 
+/// Box reduction to L3, stopping sooner for images too small to estimate stable percentiles.
+pub(crate) fn analysis_level(w: usize, h: usize, level: u8) -> u8 {
+    let mut analysis = level;
+    while analysis < 3 {
+        let step = 1 << (analysis + 1 - level);
+        if w.div_ceil(step) < MIN_L3_EDGE || h.div_ceil(step) < MIN_L3_EDGE {
+            break;
+        }
+        analysis += 1;
+    }
+    analysis
+}
+
+/// Use a veil prepared at the analysis level with the pixel coordinates of the rendered level.
+#[cfg(not(feature = "patent-review-filters"))]
+pub(super) fn rescale_veil(
+    mut haze: Arc<DehazePrepared>,
+    analysis_level: u8,
+    render_level: u8,
+) -> Arc<DehazePrepared> {
+    if analysis_level != render_level {
+        Arc::make_mut(&mut haze).t_hat_grid.spacing *=
+            2.0_f32.powi(i32::from(analysis_level) - i32::from(render_level));
+    }
+    haze
+}
+
 /// Prepare slider-independent dehaze intermediates (`S`, `A`, and the `t̂` grid).
 #[must_use]
 #[allow(clippy::cast_precision_loss)]
@@ -396,17 +423,7 @@ pub fn prepare_dehaze(
     level: u8,
     k: &PresenceConsts,
 ) -> DehazePrepared {
-    let mut step = 1usize;
-    if level < 3 {
-        let target_step = 1usize << (3 - level);
-        while step < target_step
-            && w.div_ceil(step * 2) >= MIN_L3_EDGE
-            && h.div_ceil(step * 2) >= MIN_L3_EDGE
-        {
-            step *= 2;
-        }
-    }
-
+    let step = 1 << (analysis_level(w, h, level) - level);
     let (wl, hl, rgb_l3) = downsample_rgb_box(rgb, w, h, step);
     let edge_l3 = long_edge_px / step as f64;
     let stats = estimate_haze_stats(&rgb_l3, wl, hl, edge_l3, k);
@@ -516,6 +533,17 @@ pub fn apply_dehaze(
     prepared: &DehazePrepared,
     k: &PresenceConsts,
 ) -> Vec<f32> {
+    apply_dehaze_at(rgb, [w, h], [0, 0], d, prepared, k)
+}
+
+pub(super) fn apply_dehaze_at(
+    rgb: &[f32],
+    [w, h]: [usize; 2],
+    [origin_x, origin_y]: [usize; 2],
+    d: f32,
+    prepared: &DehazePrepared,
+    k: &PresenceConsts,
+) -> Vec<f32> {
     if d == 0.0 || w == 0 || h == 0 || rgb.is_empty() {
         return rgb.to_vec();
     }
@@ -540,7 +568,9 @@ pub fn apply_dehaze(
                 {
                     let i = finite_nonneg_rgb(src).map(|v| v * inv_s);
                     let guide = luma_rec2020(i);
-                    let t_hat = prepared.t_hat_grid.eval_base(x, y, guide);
+                    let t_hat = prepared
+                        .t_hat_grid
+                        .eval_base(origin_x + x, origin_y + y, guide);
                     let t = (1.0 - omega_d * t_hat).max(t0);
                     for c in 0..3 {
                         let recovered =

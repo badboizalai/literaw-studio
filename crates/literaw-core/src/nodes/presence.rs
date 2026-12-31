@@ -7,6 +7,7 @@ pub(super) mod texture;
 
 pub use dehaze::{DehazeCache, DehazeCacheStats, DehazePrepared};
 pub use node::PresenceNode;
+pub(crate) use node::PresencePrepared;
 
 use crate::params::Presence;
 use bytemuck::{Pod, Zeroable};
