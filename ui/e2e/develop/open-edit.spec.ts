@@ -6,6 +6,9 @@ const vi = JSON.parse(readFileSync(new URL("../../../locales/vi.json", import.me
 const catalog = JSON.parse(readFileSync(new URL("../../tests/fixtures/param_catalog.raw.json", import.meta.url), "utf8"));
 
 interface Mock {
+  emit(name: string, payload: unknown): void;
+  listened(name: string): boolean;
+  calls: { cmd: string; args: unknown }[];
   frame(imageId: string, red: number, final: boolean, version?: number): void;
   finishOpen(imageId: string): void;
   closed: string[];
@@ -40,6 +43,7 @@ async function openLibrary(page: Page) {
     const samples: [number, number][] = [];
     const wbPicks: [number, number][] = [];
     const tatSteps: number[] = [];
+    const calls: Mock["calls"] = [];
     const send = (imageId: string, red: number, final: boolean, version = 0) => {
       const session = sessions.get(imageId)!;
       const gen = ++session.gen;
@@ -69,18 +73,33 @@ async function openLibrary(page: Page) {
     let version = 0;
     const params = {};
     const items = ["first", "slow", "last", "broken"].map((imageId) => ({ imageId, filename: imageId + ".DNG", kind: "raw", w: 64, h: 48, rating: 0 }));
-    window.developMock = { frame: send, finishOpen: (id) => pending.get(id)?.(), opened, closed, consumed, presented, viewport, samples, wbPicks, tatSteps };
+    window.developMock = { frame: send, finishOpen: (id) => pending.get(id)?.(), opened, closed, consumed, presented, viewport, samples, wbPicks, tatSteps,
+      emit, listened: (name) => [...listeners.values()].some((entry) => entry.event === name), calls };
     Object.assign(window, {
       __TAURI_INTERNALS__: {
         transformCallback: (callback: (value: unknown) => void) => { callbacks.set(++next, callback); return next; },
         unregisterCallback: (id: number) => callbacks.delete(id),
         convertFileSrc: (path: string) => "/" + path,
         invoke: async (cmd: string, args: Record<string, never> = {}) => {
+          calls.push({ cmd, args });
           const { imageId, sessionId, generation, patch, event, handler, eventId, channel, quality, x, y, delta } = args;
           switch (cmd) {
-            case "settings_get": return { locale: "vi", theme: "dark", ui: { font_scale: 1, canvas_bg: "dark", level: "basic" }, tooltip: { mode: "off" } };
+            case "settings_get":
+            case "settings_set": return { locale: "vi", theme: "dark", ui: { font_scale: 1, canvas_bg: "dark", level: (patch as { ui?: { level?: string } } | undefined)?.ui?.level ?? "basic" }, tooltip: { mode: "off" } };
             case "onboarding_get_state": return { setupVersion: 1 };
             case "app_get_state": return { openSessions: [], runningJobs: [], safeMode: false };
+            case "app_get_info": return { gpu: { name: "Test GPU" } };
+            case "app_get_memory": return { workingSetMb: 123 };
+            case "ai_get_runtime": return { provider: "cpu" };
+            case "app_crash_list": return calls.filter((entry) => entry.cmd === cmd).length > 1
+              ? [{ id: "report", kind: "panic", at: "2026-12-30", hasMinidump: false, bytes: 1 }]
+              : [];
+            case "app_diagnostics_preview": return [];
+            case "app_diagnostics_create": return "/diagnostics/bundle.zip";
+            case "plugin:dialog|open": return (args.options as { directory?: boolean } | undefined)?.directory
+              ? "/diagnostics" : "/packs/models.zip";
+            case "ai_model_import_offline": return { modelIds: ["test-model"] };
+            case "exp_pending_prompt": return { candidateName: "first.jpg", reason: "conflict", imageId: "first" };
             case "lib_pick_folder": return { folderId: "folder", path: "/photos" };
             case "lib_list_images": return { items, total: items.length };
             case "dev_open_image": {
@@ -234,4 +253,78 @@ test("an early decode failure is localized and the filmstrip remains usable", as
   await strip(page).getByRole("button", { name: "first.DNG" }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => window.developMock.closed)).toEqual(["broken"]);
+});
+
+// TC-E2E-012
+test("mounted shell, Library and Develop controls work through the app", async ({ page }) => {
+  await openLibrary(page);
+  const mock = (cmd: string) => page.evaluate((name) => window.developMock.calls.filter((entry) => entry.cmd === name), cmd);
+  await expect(page.locator('[data-status="gpu"]')).toContainText("Test GPU");
+  await expect(page.locator('[data-status="ai"]')).toBeVisible();
+
+  const filter = page.locator("[data-filter-rating]");
+  await filter.selectOption("3");
+  await expect.poll(() => mock("lib_list_images")).toEqual(expect.arrayContaining([
+    expect.objectContaining({ args: expect.objectContaining({ filter: { minRating: 3 } }) }),
+  ]));
+  await filter.selectOption("any");
+  await expect.poll(() => page.evaluate(() => window.developMock.listened("lib://changed"))).toBe(true);
+  await page.evaluate(() => window.developMock.emit("lib://changed", { folderId: "folder", reason: "offline", imageIds: [] }));
+  await expect(page.locator("[data-offline-banner]")).toBeVisible();
+  await page.getByRole("gridcell").first().click();
+  await page.keyboard.press("3");
+  expect(await mock("lib_set_rating")).toEqual([]);
+  await page.locator("[data-offline-banner] button").click();
+  await expect(page.locator("[data-offline-banner]")).toBeHidden();
+
+  await page.getByRole("gridcell").first().dblclick();
+  await expect(page.getByRole("radiogroup").locator('[data-level="basic"]')).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radiogroup").locator('[data-level="advanced"]').click();
+  await expect.poll(() => mock("settings_set")).toEqual(expect.arrayContaining([
+    expect.objectContaining({ args: expect.objectContaining({ patch: { ui: { level: "advanced" } } }) }),
+  ]));
+  const zoom = page.locator('[data-status="zoom"]');
+  await expect(zoom).toBeVisible();
+  await page.getByRole("combobox", { name: vi.view.zoom.menu.label }).selectOption("actual");
+  await expect(zoom).toContainText("100");
+  expect(await mock("dev_set_params")).toEqual([]);
+
+  await page.evaluate(() => window.developMock.emit("dev://degraded", { reason: "cpu_fallback" }));
+  const banner = page.locator('[data-degraded="cpu_fallback"]');
+  await expect(banner).toBeInViewport();
+  await banner.locator('[data-help-key="common.button.close"]').click();
+  await expect(banner).toBeHidden();
+});
+
+test("runtime events open the model, export conflict and crash dialogs", async ({ page }) => {
+  await openLibrary(page);
+  for (const event of ["ai://model-required", "job://paused", "app://crash-pending"]) {
+    await expect.poll(() => page.evaluate((name) => window.developMock.listened(name), event)).toBe(true);
+  }
+  await page.evaluate(() => window.developMock.emit("ai://model-required", {
+    modelId: "test-model", sizeBytes: 100, license: {}, offline: true,
+  }));
+  const model = page.getByRole("dialog", { name: vi.common.dialog.model_download.title });
+  await expect(model).toBeVisible();
+  await model.locator('[data-help-key="common.dialog.model_download.import_offline"]').click();
+  await expect(model).toBeHidden();
+
+  await page.evaluate(() => window.developMock.emit("job://paused", { jobId: "export", reason: "conflict" }));
+  const conflict = page.getByRole("alertdialog", { name: vi.common.export.conflict.title });
+  await expect(conflict).toContainText("first.jpg");
+  await conflict.getByRole("button", { name: vi.common.export.conflict.rename }).click();
+  await expect(conflict).toBeHidden();
+  expect(await page.evaluate(() => window.developMock.calls.find((entry) => entry.cmd === "exp_resolve_conflict")?.args))
+    .toEqual({ jobId: "export", choice: "rename", applyAll: false });
+
+  await page.evaluate(() => window.developMock.emit("app://crash-pending", { count: 1 }));
+  const crash = page.getByRole("alertdialog", { name: vi.common.crash.title });
+  await expect(crash).toBeVisible();
+  await crash.locator('[data-help-key="common.diagnostics.create_button"]').click();
+  const diagnostics = page.getByRole("dialog", { name: vi.common.diagnostics.title });
+  await expect(diagnostics).toBeVisible();
+  await diagnostics.locator('button[data-help-key="common.diagnostics.create_button"]').click();
+  await expect(diagnostics).toContainText(vi.common.diagnostics.saved);
+  expect(await page.evaluate(() => window.developMock.calls.find((entry) => entry.cmd === "app_diagnostics_create")?.args))
+    .toEqual({ destDir: "/diagnostics", includeMinidump: false });
 });

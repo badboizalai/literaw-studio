@@ -14,7 +14,8 @@ date:
 | AC-R02-02 | REQ-R02-04, REQ-R02-05 | TC-UNIT-BLM-003 | Đạt (4 test CPU). Phân loại đúng ≥ 95 % đốm SYN-BLEM ở ba tông da và cho cùng kết quả tại mức phơi sáng ×0,5, ×1, ×2. Cả 30 chấm trong cụm là `freckle_field`, được giữ mặc định. Đã kiểm tra mật độ, độ đồng đều màu, năng lượng P của sẹo sáng, điểm tin cậy và gợi ý chọn. | `cargo test -p literaw-retouch --test blemish_kinds` |
 | AC-R02-03 | REQ-R02-06 | TC-INT-BLM-001 | Hoãn sau v1 | |
 | AC-R02-04 | REQ-R02-07, REQ-R02-08, REQ-R02-22 | TC-INT-BLM-002, TC-E2E-BLM-001 | Chưa chạy | |
-| AC-R02-05 | REQ-R02-09, REQ-R02-10, REQ-R02-11, REQ-R02-18 | TC-GOLD-BLM-001, TC-UNIT-BLM-004 | Chưa chạy | |
+| AC-R02-05 | REQ-R02-09, REQ-R02-10, REQ-R02-11 | TC-UNIT-BLM-004 | Đạt (4 test CPU). Kiểm toàn đĩa nguồn theo ngưỡng da, owner, protect và giao đĩa ứng viên. Chọn theo chi phí và hòa theo góc. Heal Poisson M06 dùng nguồn đã lưu, ROI có halo và feather 0,4r. Tỷ số năng lượng P đĩa/vành là 1,0023 trên ảnh tổng hợp (đích 0,7–1,3). Thiếu nguồn thì không gọi engine và pixel giữ nguyên bit. Ghép lớp N15 thuộc T-R02-06. | `cargo test -p literaw-retouch --test blemish_heal -- --nocapture` |
+| AC-R02-05 | REQ-R02-09, REQ-R02-10, REQ-R02-11, REQ-R02-18 | TC-GOLD-BLM-001 | Chưa chạy (T-R02-06) | |
 | AC-R02-06 | REQ-R02-12, REQ-R02-15 | TC-INT-BLM-003, TC-GOLD-BLM-002 | Chưa chạy | |
 | AC-R02-07 | REQ-R02-13 | TC-UNIT-SKIN-040, TC-GOLD-SKIN-040 | Hoãn sau v1 | |
 | AC-R02-08 | REQ-R02-14 | TC-GOLD-SKIN-041, TC-UNIT-SKIN-041 | Chưa chạy | |

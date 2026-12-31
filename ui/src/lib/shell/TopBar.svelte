@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { help } from "../help/help.action";
   import { tTool } from "../i18n";
   import LangToggle from "./LangToggle.svelte";
@@ -15,13 +16,15 @@
     onselect: (module: ModuleId) => void;
     onguide: () => void;
     onsettings: () => void;
+    modeSwitch?: Snippet;
   }
-  let { modules, active, visited, actions, onselect, onguide, onsettings }: Props = $props();
+  let { modules, active, visited, actions, onselect, onguide, onsettings, modeSwitch }: Props = $props();
 </script>
 
 <div class="topbar">
   <MenuBar {actions} />
   <ModuleTabs {modules} {active} {visited} {onselect} />
+  {@render modeSwitch?.()}
   <div class="end">
     <LangToggle />
     <button

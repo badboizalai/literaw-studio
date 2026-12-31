@@ -1020,7 +1020,6 @@ fn unwired_non_neutral_nodes_warn_once_and_neutral_stays_silent() {
     // Non-neutral unwired nodes warn once each; second render emits no extra warnings.
     let exec_warn = make_executor(l0.w.max(l0.h), cache(), false);
     let mut dirty = DevelopParams::default();
-    dirty.heal.ops = vec![json!({"id": "h1"})];
     dirty.look.lut_id = Some("missing_lut".into());
     dirty.masks = vec![json!({"id": "m1", "type": "radial"})];
     dirty.retouch.layers = vec![json!({"id": "r1", "type": "skin_smooth"})];
@@ -1044,7 +1043,7 @@ fn unwired_non_neutral_nodes_warn_once_and_neutral_stays_silent() {
     });
     assert!(res1.is_ok());
     let mut counts: HashMap<&str, usize> = HashMap::new();
-    for expected in ["N04N", "N04R", "N13", "N14", "N15", "N16"] {
+    for expected in ["N04N", "N13", "N14", "N15", "N16"] {
         let n = warns1
             .iter()
             .filter(|w| w.contains(&format!("node={expected}")))
@@ -1055,7 +1054,7 @@ fn unwired_non_neutral_nodes_warn_once_and_neutral_stays_silent() {
             "expected exactly 1 warning for {expected}, got {n}: {warns1:?}"
         );
     }
-    assert_eq!(counts.len(), 6);
+    assert_eq!(counts.len(), 5);
 
     // Second render (with slightly different exposure to avoid full cache hit) must NOT re-warn.
     let mut dirty2 = dirty.clone();

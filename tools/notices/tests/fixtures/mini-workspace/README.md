@@ -26,3 +26,19 @@ Minimal, deterministic fixture capturing the real input shapes of LiteRAW Studio
   - `acme-unlicensed@1.0.0` (production, `UNLICENSED`, in Vite bundle) — violation #1.
   - `gpl-runtime-helper@0.1.0` (`devDependencies`, `GPL-3.0-only`, present in `vite-bundle-trace.json`) — violation #2.
   - `vitest@5.1.2` (`devDependencies`, `MIT`, absent from `vite-bundle-trace.json`) — excluded CI/dev tool.
+
+
+## Running the checks
+
+Run `cargo test -p notices` for the source and policy tests, or inspect the
+normalized fixture with
+`cargo run -p notices -- check --fixture tools/notices/tests/fixtures/mini-workspace --list`.
+The model and native license files in this fixture are synthetic test evidence.
+
+For the repository check, the Vite build writes its trace to
+`node_modules/.cache/literaw/vite-bundle-trace.json`. From the repository root,
+provide the release graph's `cargo about generate --format json` output at
+`target/notices/cargo-about.json` or via `--cargo-about`. The check reads
+`third_party/THIRD_PARTY.toml` and license texts organized as
+`third_party/licenses/<SPDX id>.txt`, and uses the repository model lock
+unless given `--model-lock`.
