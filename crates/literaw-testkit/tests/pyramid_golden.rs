@@ -441,7 +441,6 @@ fn l2_preview_matches_the_downscaled_export() {
 
 // TC-GOLD-PYR-002: the cases marked in the manifest. Remove the mark once this passes.
 #[test]
-#[ignore = "known defect: dehaze differs between L2 preview and full-size export"]
 fn known_preview_export_mismatches() {
     check_preview_against_export(|case| case.known_failure.is_some());
 }

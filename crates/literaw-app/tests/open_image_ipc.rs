@@ -1007,3 +1007,62 @@ fn check_raw_denoise(label: &str, host: DevelopHost) {
     fx.close(session);
     assert_eq!(edited_export, fx.export_png("detail-sidecar", None));
 }
+
+// TC-INT-TONE-004, TC-INT-PIPE-010: a DNG with an object crossing the field,
+// rendered through the final preview generation and the production PNG job.
+#[test]
+fn presence_reaches_settled_preview_and_export() {
+    let _turn = gpu_turn();
+    let mut dng = raw(false);
+    let samples = dng.len() - 64 * 48 * 2;
+    for (i, sample) in dng[samples..].chunks_exact_mut(2).enumerate() {
+        let (x, y) = (i % 64, i / 64);
+        let object = if (16..48).contains(&x) && (12..36).contains(&y) {
+            900
+        } else {
+            0
+        };
+        let value = u16::try_from(8000 + x * 45 + y * 25 - object).unwrap();
+        sample.copy_from_slice(&value.to_le_bytes());
+    }
+    let fx = Fixture::with_image(DevelopHost::default(), false, &dng);
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (initial, _) = fx.first_final(session);
+    let mut last_gen = initial["gen"].as_u64().unwrap();
+    let mut edit = |patch| {
+        let update = fx
+            .invoke(
+                "dev_set_params",
+                json!({"sessionId": session, "patch": patch}),
+            )
+            .unwrap();
+        loop {
+            let (frame, pixels) = fx.next(session);
+            fx.ack(&frame);
+            let generation = frame["gen"].as_u64().unwrap();
+            assert!(generation > last_gen);
+            last_gen = generation;
+            if frame["version"] == update["paramsVersion"] && frame["final"] == true {
+                assert_eq!(frame["level"], 2);
+                break pixels;
+            }
+        }
+    };
+    let neutral =
+        edit(json!({"denoise": {"chroma": 0}, "sharpen": {"amount": 0}, "tone": {"shadows": 30}}));
+    let base = fx.export_png("tone-only", Some(session));
+    let edited = edit(json!({"presence": {"dehaze": 25}}));
+    let export = fx.export_png("dehaze", Some(session));
+    assert_ne!(neutral, edited);
+    assert_ne!(base, export);
+    assert_l2_parity("N10 tone + dehaze", &edited, &export);
+
+    let negative = edit(json!({"presence": {"dehaze": -25}}));
+    let hazy = fx.export_png("haze", Some(session));
+    assert_ne!(edited, negative);
+    assert_ne!(base, hazy);
+    assert_l2_parity("N10 added haze", &negative, &hazy);
+    fx.close(session);
+    assert_eq!(hazy, fx.export_png("presence-sidecar", None));
+}

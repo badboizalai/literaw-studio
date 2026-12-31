@@ -1437,3 +1437,150 @@ fn denoise_gpu_preview_and_export_tiles() {
     assert!(render(&params, 1024) == full, "1024² tiles vs full-frame");
     eprintln!("N04N export 512² / 1024² / full: 0 LSB (sRGB 16-bit)");
 }
+
+// TC-GOLD-TONE-004, TC-INT-TONE-004, TC-INT-PIPE-010: every signed Presence edit
+// changes the output, with the same result across tile boundaries and full-frame rendering.
+#[test]
+fn presence_export_tiles_match_full_frame() {
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP N10 export parity: no wgpu adapter");
+        return;
+    };
+    let mut scene = synthetic_camera_image(1056, 192);
+    for (i, pixel) in scene.data.iter_mut().enumerate() {
+        let x = i % scene.w as usize;
+        let y = i / scene.w as usize;
+        let object = if y.abs_diff(70 + x % 67) < 16 {
+            0.9
+        } else {
+            1.0
+        };
+        let texture = 1.0 + 0.05 * (x as f32 * 0.4).sin();
+        for channel in &mut pixel[..3] {
+            *channel = 0.55 * *channel * object * texture + 0.08;
+        }
+    }
+    let l0 = Arc::new(scene);
+    let mut pyramid = PreviewPyramid::new(l0.w, l0.h);
+    pyramid.build_from(0, &l0).unwrap();
+    let exec = make_executor(l0.w, cache(), false);
+    let ctx = render_ctx("b3:presence-tiles");
+    let cancel = CancellationToken::new();
+    let exporter = TileExporter::new(&device, &queue);
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let map = identity((l0.w, l0.h));
+    let level = pyramid.level(2).unwrap();
+    let l2_map = identity(pyramid.dims(2));
+    let mut renderer = DevelopGpu::new(device.clone(), queue.clone());
+    let render = |params: &DevelopParams, tile| {
+        let mut source = exec.tile_source(
+            ExportSource::Linear(Arc::clone(&l0)),
+            params.clone(),
+            ctx.clone(),
+            "presence-export",
+            0,
+            false,
+            cancel.clone(),
+        );
+        let request = ExportRender {
+            session: "presence-export",
+            map: &map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&request, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!(sink.pixels.len(), (l0.w * l0.h * 6) as usize);
+        sink.pixels
+    };
+    let mut neutral = DevelopParams::default();
+    neutral.denoise.chroma = 0;
+    neutral.sharpen.amount = 0;
+    for (index, (texture, clarity, dehaze, shadows)) in [
+        (100, 0, 0, 0),
+        (-100, 0, 0, 0),
+        (0, 100, 0, 0),
+        (0, -100, 0, 0),
+        (0, 0, 50, 0),
+        (0, 0, -50, 0),
+        (50, 40, 25, 35),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut params = neutral.clone();
+        params.tone.shadows = shadows;
+        let baseline = render(&params, 2048);
+        params.presence.texture = texture;
+        params.presence.clarity = clarity;
+        params.presence.dehaze = dehaze;
+        let full = render(&params, 2048);
+        let label =
+            format!("texture={texture} clarity={clarity} dehaze={dehaze} shadows={shadows}");
+        assert!(
+            baseline != full,
+            "{label}: edit must affect full-frame output"
+        );
+        let request = PreviewRequest {
+            params: &params,
+            map: &l2_map,
+            ctx: &ctx,
+            session: "presence-preview",
+            level: 2,
+            quality: Quality::Settled,
+            pyramid_gen: 0,
+            output: None,
+            cancel: &cancel,
+        };
+        let cpu = exec.render_preview(&pyramid, &request).unwrap();
+        let gpu_frame = exec.gpu_frame(&request).unwrap();
+        if dehaze == 0 {
+            let gpu = renderer
+                .render(
+                    &DevelopSource {
+                        key: index as u64,
+                        width: level.w,
+                        height: level.h,
+                        rgba: &level.data,
+                    },
+                    &gpu_frame.unwrap(),
+                    false,
+                )
+                .unwrap();
+            let (max, p95, _) = delta_e_stats(&gpu.rgba8, 4, &cpu.rgba8, 4);
+            let ssim = ssim_luma(&gpu.rgba8, 4, &cpu.rgba8, 4);
+            eprintln!("N10 {label}, GPU/CPU L2: ΔE00 p95={p95:.4} max={max:.4}, SSIM={ssim:.6}");
+            assert!(p95 <= 0.5 && ssim >= 0.995);
+        } else {
+            assert!(gpu_frame.is_none(), "{label}: dehaze uses the CPU preview");
+        }
+        for size in [512, 1024] {
+            let tiled = render(&params, size);
+            let max = tiled
+                .chunks_exact(2)
+                .zip(full.chunks_exact(2))
+                .map(|(a, b)| {
+                    u16::from_le_bytes([a[0], a[1]]).abs_diff(u16::from_le_bytes([b[0], b[1]]))
+                })
+                .max()
+                .unwrap();
+            eprintln!("N10 {label}, tile {size}: max {max} LSB");
+            assert!(max <= 1, "{label}: tile {size} differs by {max} LSB");
+        }
+    }
+}
