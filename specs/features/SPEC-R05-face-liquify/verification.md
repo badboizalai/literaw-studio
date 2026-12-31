@@ -13,11 +13,11 @@ date:
 | AC-R05-02 | REQ-R05-02, REQ-R05-03 | TC-UNIT-LIQ-002 | Pass (T-R05-03). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_mls.rs` |
 | AC-R05-03 | REQ-R05-04 | TC-UNIT-LIQ-003, TC-GOLD-LIQ-001 | Một phần: TC-UNIT-LIQ-003 Pass sau CHG-0093 (9 slider đơn và tổ hợp qua `scale_to_caps`, mục 3.2). TC-GOLD-LIQ-001 chưa chạy. Chưa có mã sản phẩm nào gọi `scale_to_caps` | `crates/literaw-retouch/tests/liquify_mls.rs` |
 | AC-R05-04 | REQ-R05-05, REQ-R05-06 | TC-UNIT-LIQ-004, TC-UNIT-LIQ-005 | Một phần: TC-UNIT-LIQ-004 Pass (T-R05-03); TC-UNIT-LIQ-005 chưa chạy | `crates/literaw-retouch/tests/liquify_mls.rs` |
-| AC-R05-05 | REQ-R05-07 | TC-UNIT-LIQ-006, TC-E2E-LIQ-001 | Một phần: TC-UNIT-LIQ-006 Pass trên lưới 257² (CHG-0093, mục 3.3); TC-E2E-LIQ-001 chưa chạy. Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
-| AC-R05-06 | REQ-R05-08 | TC-UNIT-LIQ-007 | Pass (T-R05-04). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
+| AC-R05-05 | REQ-R05-07 | TC-UNIT-LIQ-006, TC-E2E-LIQ-001 | TC-UNIT-LIQ-006 đạt trên lưới 257², gồm đầu vào n = 46 từng lỗi CI với MLS (mục 3.3). TC-E2E-LIQ-001 chưa chạy. Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
+| AC-R05-06 | REQ-R05-08 | TC-UNIT-LIQ-007 | Đạt, gồm hồi quy n = 46 với id_drift 0,049996 (mục 3.3). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-07 | REQ-R05-09, REQ-R05-10 | TC-UNIT-LIQ-008, TC-INT-LIQ-002 | Một phần: TC-UNIT-LIQ-008 Pass (T-R05-04) với số đo dựng trong test; `LiquifyMetrics` thật và TC-INT-LIQ-002 thuộc T-R05-08 | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-08 | REQ-R05-11 | TC-INT-LIQ-003, TC-E2E-LIQ-002 | Chưa chạy | |
-| AC-R05-09 | REQ-R05-12, REQ-R05-13, REQ-R05-14 | TC-UNIT-LIQ-009, TC-GOLD-LIQ-002 | **Không đạt** phần bật `protect_lines`: với trường CHG-0093, cong 2,63 px (yêu cầu ≤ 1) và mất 56,5 % độ đổi rộng mặt (yêu cầu ≤ 20 %), mục 3.4. Test giữ nguyên ngưỡng, `#[ignore]` chờ CHG-0098. Phát hiện, loại người và đo cong khi tắt: Pass. TC-GOLD-LIQ-002 thuộc T-R05-10 | `crates/literaw-retouch/tests/liquify_lines.rs` |
+| AC-R05-09 | REQ-R05-12, REQ-R05-13, REQ-R05-14 | TC-UNIT-LIQ-009, TC-GOLD-LIQ-002 | Test chấp nhận đã bật lại và đạt sau CHG-0098 (0,28 px, mất 0,28 %). Hai ca mở rộng vượt ngưỡng hao hụt 20 % (mục 3.4). TC-GOLD-LIQ-002 thuộc T-R05-10 | `crates/literaw-retouch/tests/liquify_lines.rs` |
 | AC-R05-10 | REQ-R05-15 | TC-INT-LIQ-004 | Chưa chạy | |
 | AC-R05-11 | REQ-R05-16, REQ-R05-17 | TC-E2E-LIQ-003, TC-UNIT-LIQ-010 | Một phần: TC-UNIT-LIQ-010 Pass (T-R05-06, mục 3.5); TC-E2E-LIQ-003 (60 FPS, undo từng nét trên UI) thuộc T-R05-09. Chưa có mã sản phẩm nào gọi `ManualGrid` (chờ T-R05-07/08) | `crates/literaw-retouch/tests/liquify_manual.rs` |
 | AC-R05-12 | REQ-R05-18, REQ-R05-19 | TC-GOLD-LIQ-003, TC-UNIT-LIQ-011 | Một phần: phần CPU của TC-UNIT-LIQ-011 Pass (khả nghịch tối đa 1,3e-6 px tại mọi nút, 9 slider +100 trên 20 mặt); parity GPU thuộc T-R05-07; TC-GOLD-LIQ-003 chưa chạy | `crates/literaw-retouch/tests/liquify_mls.rs` |
@@ -31,7 +31,7 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Giải trường TPS lưới 65²/mặt | ≤ 3 ms CPU Tier B | p50 2,6–3,7 / p95 3,9–4,2 ms (một luồng, tải máy ~25) | WSL, không phải Tier B | Chưa kết luận; T-R05-07 đo lại |
+| Giải trường TPS lưới 65²/mặt | ≤ 3 ms CPU Tier B | p50/p95 3,30/3,89 ms khi tắt và 5,82/6,98 ms khi bật `protect_lines` (mục 3.4) | WSL, có tải biên dịch | Vượt 3 ms trên WSL. T-R05-07 đo trên Tier B |
 | Tìm λ_fold (cả bộ giữ hình học)/mặt | nằm trong 3 ms giải trường | p50 47–50 / p95 59–64 ms khi phải giới hạn; p50 3,7–5,3 ms khi không | WSL, tải máy ~25 | **Không đạt** trên máy này (khoảng 16 lần) |
 | Warp preview fit-screen | ≤ 4 ms Tier B | | | |
 | Liquify tay dab → frame | ≤ 16,7 ms Tier B (≥ 60 FPS) | | | |
@@ -40,7 +40,7 @@ date:
 | VRAM đỉnh R05 @61MP | ≤ 64 MB | | | |
 | Trần tuyệt đối (9 slider) | ± 5 % tương đối | trung vị lệch −4,3 % đến +0,5 %; không mặt nào vượt trần quá 2,2 % | WSL, SYN-FACE 50 mặt | Đạt trên mặt tổng hợp |
 | id_drift sau giới hạn | ≤ 0,05 | ≤ 0,05 trên 1000 tổ hợp ngẫu nhiên, dịch tới 4 lần trần | WSL, SYN-FACE | Đạt trên mặt tổng hợp |
-| Độ cong đường nền (protect_lines) | ≤ 1 px | 2,63 px, λ_eff 0,437 | WSL, SYN-LINES | **Không đạt**, chờ CHG-0098 |
+| Độ cong đường nền (protect_lines) | ≤ 1 px | 0,28 px trên cảnh chấp nhận, tối đa 0,95 px qua 36 ca | WSL, SYN-LINES | Đạt |
 | Bias Monk (% đổi bộ phận, tỉ lệ limited) | ≤ 5 điểm % | | | |
 
 ## 3. Golden/Ảnh
@@ -138,6 +138,7 @@ Không trường hợp nào gập. Góc xấu nhất bị giới hạn bởi ide
 - **Trần level của `id_drift` hiếm khi là trần quyết định với slider viền mặt:** quy tuyến tính, `face_width` ở trần level 3 (`disp_max_pct` 5 %) chỉ có `id_drift` khoảng 0,011.
 - **`eye_distance` lọt trần level 1–3:** nó không đổi `disp_max_pct` (không gồm mắt) hay `eye_pct`, và `id_drift` ở +100 là 0,013, dưới trần level 1. `scale_to_caps` chỉ chặn được khi người gọi đặt trần riêng `part_pct["eye_distance"]`. Cần Trend Curator quyết định ở R06.
 - **det J không đơn điệu theo λ:** có tổ hợp gập ở λ nhỏ dù không gập ở λ lớn hơn. Vì vậy mỗi bước nhị phân kiểm cả det J lẫn `id_drift` trên trường của đúng λ đó, không lấy min của hai lần tìm riêng.
+- **Tái hiện lỗi CI n = 46.** Cùng bộ slider `[85, -100, -100, 100, 100, -23, 0, -24, 100]` và hệ số dịch `k = 1.8788831558369448` từ [log CI](https://github.com/badboizalai/literaw-studio/actions/runs/52938924662/job/163900464407). Trường MLS trả λ = 0,653924942. Tại λ + 0,002, det J nhỏ nhất là 0,249880. Tại λ + 0,01, det J lại hợp lệ trong [0,250874; 2,035407], với id_drift 0,047254, nên phép kiểm cực đại bị lỗi. Test `tc_unit_liq_006_007_ci_variant_46` phát lại đầu vào với TPS CHG-0093 và đạt tại λ = 0,686523438, det J trong [0,687504; 1,549016] và id_drift 0,049996. λ + 0,01 vi phạm bộ giữ TPS.
 - **AC-R05-05:** riêng ba slider cực đoan không gập ở cả 50 mặt. Kiểm trên lưới 257² cho thấy Pucker 16 dab của test cũ tự gập ở cả 50 mặt (đáy det 0,01), nên test dùng 12 dab, mức mạnh nhất đã đo mà riêng Pucker chưa gập (bán kính 0,25·W). Khi đó 1/50 mặt cần λ_fold, và trường tổng sau giới hạn đạt det J ∈ [0,25; 4].
 - **Chi phí** (`guard_cost_report`, một luồng, WSL tải ~25, không phải Tier B, hai lần chạy, p50): giải trường 2,6–3,7 ms; det J 257² 0,9–1,4 ms; nghịch đảo 478 điểm 0,14–0,22 ms. Cả bộ giữ là 3,7–5,3 ms khi không giới hạn và **47–50 ms** (p95 59–64 ms) khi phải tìm λ_fold, vì mỗi bước giải lại hệ. Ngân sách giữ nguyên 3 ms; T-R05-07 đo lại trên Tier B.
 
@@ -145,9 +146,20 @@ Không trường hợp nào gập. Góc xấu nhất bị giới hạn bởi ide
 Lệnh: `cargo test -p literaw-retouch --test liquify_lines -- --nocapture` và `cargo test --release -p literaw-retouch --test liquify_lines -- --ignored --nocapture`. Cảnh tổng hợp SYN-LINES (`crates/literaw-testkit/tests/fixtures/syn_lines/scene.rs`, mặt chuẩn trước khung cửa dọc cách viền mặt 0,05·W, 0,2·W, 0,5·W, đường chéo và các vạch tương phản trên mặt/cổ/vai), `face_width = -100`, quy về export 6000×4000.
 
 - **Phát hiện & loại người:** với `MaskClass::Person` (ngưỡng ≥ 0,5, giãn đĩa 3 px), phát hiện đủ 4 đường nền và loại toàn bộ đường trên mặt/cổ/vai (kể cả dưới nhiễu cảm biến σ ≈ 0,015); với fallback thiếu mask `person` (`face_oval` giãn 0,1·W + dải cổ hình học xoay theo hệ mặt), loại toàn bộ đường trong mặt và dải cổ, giữ các đường nền ngoài vùng giãn. Gộp cộng tuyến nối khe nhỏ trên nền và không gộp băng qua vùng người.
-- **Độ cong & `protect_lines` (1024×682 → 6000×4000), sau CHG-0093:** đo qua nghịch đảo số của trường B-spline áp lên ảnh. Tắt `protect_lines`: `line_bend_max_px = 54,06` (đường 0,05·W), 3 đoạn cong. Bật: trường gập nên λ_eff = 0,437, cong 2,63 px (yêu cầu ≤ 1) và % đổi độ rộng mặt giảm 56,5 % (yêu cầu ≤ 20 %). **Không đạt.** Số 0,92 px trước đây đo bằng nội suy song tuyến với trường MLS. Số đo các phương án sửa ở [CHG-0098](../../changes/CHG-0098-r05-protect-lines/proposal.md) (Draft).
+- **Test chấp nhận (1024×682 → 6000×4000).** Đo qua nghịch đảo số của trường B-spline áp lên ảnh. Khi tắt bảo vệ, đoạn gần nhất cong 54,06 px và có ba đoạn được đếm. Bật với dải ω cũ cho 2,63 px và mất 56,5 % hiệu ứng rộng mặt. Với 81 neo [CHG-0098](../../changes/CHG-0098-r05-protect-lines/proposal.md), λ_eff = 1, cong 0,28 px và mất 0,28 %, đạt cả hai ngưỡng.
 - **Cache & tất định:** khóa `(a01_hash, excl_hash)` hit khi đổi tham số liquify và miss khi đổi mask; hai lần chạy trực tiếp cho kết quả giống hệt từng bit.
 - **Thời gian (2048×1365, release, một luồng, WSL tải ~6,8, không phải Tier B):** p50 `26,10 ms`, p95 `30,36 ms`, min `24,72 ms` (mục tiêu ≤ 40 ms). Recall ≥ 0,9 trên ảnh thật G3 "kiến trúc nền" (TC-GOLD-LIQ-002) thuộc T-R05-10.
+
+**Đo mở rộng CHG-0098.** `cargo test --release -p literaw-retouch --test liquify_lines chg_0098_yaw_combinations_and_near_lines_report -- --nocapture` đo 36 ca với yaw 0°, 15°, 22,5°, 30°, khoảng cách danh nghĩa 0,05·W, 0,035·W, 0,015·W và ba tổ hợp. Cả ba đều dùng `face_width = -100`. Tổ hợp hàm/cằm thêm `jaw_vline = 100, chin = -100`. Tổ hợp mắt/miệng thêm `eye_size = 100, mouth_size = 100, smile = 100`. Dùng bộ giữ hình học, trước khi áp `scale_to_caps`. Đo độ cong trên các đoạn phát hiện và đường chuẩn gần nhất, quy về export 6000×4000.
+
+34/36 ca đạt cả hai ngưỡng. Mọi ca đều qua kiểm Jacobian và phát hiện được đường gần nhất. Độ cong cao nhất là 0,95 px. Hai ca vượt ngưỡng mất 20 % độ đổi rộng mặt đều ở yaw 30°.
+
+| Tổ hợp | Khoảng cách thực (`W`) | Cong (px) | Hao hụt (%) | λ_eff khi bật |
+|---|---:|---:|---:|---:|
+| Mắt/miệng | 0,0488 | 0,30 | **27,95** | 1,000 |
+| Hàm/cằm | 0,0158 | 0,65 | **32,54** | 0,747 |
+
+Mỗi ca thêm 81–94 neo. WSL có tải biên dịch cho p50/p95 giải một trường là 3,30/3,89 ms khi tắt và 5,82/6,98 ms khi bật, chưa tính tìm λ. Chưa đặt trần số neo vì ngay cả khi tắt bảo vệ, thời gian trên WSL đã vượt ngân sách Tier B. Kết quả Tier B và các cảnh có nhiều đoạn hơn còn chờ T-R05-07.
 
 ### 3.5 Liquify tay (`ManualGrid`, dab, codec, ghép trường) T-R05-06
 Lệnh: `cargo test -p literaw-retouch --test liquify_manual` (10/10 Pass).

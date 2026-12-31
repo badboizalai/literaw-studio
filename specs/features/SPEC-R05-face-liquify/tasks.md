@@ -84,7 +84,7 @@ flowchart LR
   - [ ] Code + test xanh; `cargo deny check` nếu thêm crate
   - [x] fmt, clippy -D warnings
   - [x] RTM + verification.md cập nhật
-- **Trạng thái:** Partial (PR #660, PR #678) — phát hiện đường và đo độ cong xanh; `protect_lines` không còn đạt AC-R05-09 với trường CHG-0093, chờ CHG-0098
+- **Trạng thái:** Done (PR #678) — TC-UNIT-LIQ-009 đạt trên cảnh chấp nhận với neo CHG-0098. Các ca mở rộng và thời gian trên WSL ở verification.md §3.4, Tier B và TC-GOLD-LIQ-002 còn chờ.
 
 ## T-R05-06 — Liquify tay: lưới U_m, dab, codec, giới hạn
 - **Refs:** REQ-R05-16, REQ-R05-17, REQ-R05-18, warp-math.md §6
