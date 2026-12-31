@@ -1,6 +1,6 @@
 //! SPEC-M04 T-M04-08 — A04 CPU reference and tile preparation shared with WGSL.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use literaw_ai::face::FaceError;
 pub use literaw_ai::face::{Affine2, FaceId};
@@ -9,13 +9,16 @@ use literaw_gpu::nodes::mask_refine::MaskRefineInput;
 use rayon::prelude::*;
 use tokio_util::sync::CancellationToken;
 
+use super::exposure::{self, Encoder};
 use super::{PyramidSource, parsing::srgb8_to_oklab, sample};
 use crate::mask::{
     coord::{CoordMap, RenderRegion},
     refine::{JointBilateral, joint_bilateral_multi},
     stroke::GuideSource,
 };
+use crate::nodes::color_base::{ColorBaseParamsGpu, color_base_px};
 use crate::params::mask::MaskError;
+use crate::pyramid::{LinearImage, PreviewPyramid, downsample2x};
 
 const TILE_SIDE: u32 = 1024;
 
@@ -373,6 +376,140 @@ fn box_mip(
         }
     }
     Ok((out, size))
+}
+
+/// The image a render starts from.
+pub(crate) enum BaseImage<'a> {
+    Borrowed(&'a LinearImage),
+    Shared(Arc<LinearImage>),
+}
+
+/// The post-N04 image of a render at its own and every coarser level, reduced on demand.
+pub(crate) struct SourceLevels<'a> {
+    base: BaseImage<'a>,
+    base_level: u8,
+    pyramid: Option<&'a PreviewPyramid>,
+    coarse: [OnceLock<LinearImage>; 16],
+}
+
+impl<'a> SourceLevels<'a> {
+    pub fn new(base: BaseImage<'a>, level: u8, pyramid: Option<&'a PreviewPyramid>) -> Self {
+        Self {
+            base,
+            base_level: level,
+            pyramid,
+            coarse: Default::default(),
+        }
+    }
+
+    /// `None` for a level finer than the render that the pyramid does not hold.
+    pub fn get(&self, level: u8) -> Option<&LinearImage> {
+        if level == self.base_level {
+            return Some(match &self.base {
+                BaseImage::Borrowed(image) => image,
+                BaseImage::Shared(image) => image,
+            });
+        }
+        if let Some(image) = self.pyramid.and_then(|p| p.level(level)) {
+            return Some(image);
+        }
+        if level < self.base_level {
+            return None;
+        }
+        let slot = self.coarse.get(usize::from(level))?;
+        let finer = self.get(level - 1)?;
+        Some(slot.get_or_init(|| downsample2x(finer)))
+    }
+
+    /// The image at `level`, or the next coarser one there is.
+    fn nearest(&self, level: u8) -> Option<(&LinearImage, u8)> {
+        (level..=level.max(self.base_level)).find_map(|l| Some((self.get(l)?, l)))
+    }
+}
+
+/// A01's neutral rendering (as-shot white balance, auto gain, sRGB8) of the develop source, read
+/// per region. Independent of every develop setting (REQ-M01-09).
+pub(crate) struct NeutralGuide<'a> {
+    pub levels: SourceLevels<'a>,
+    /// Camera RGB to working RGB with default params; `None` when the source is working RGB.
+    color: Option<ColorBaseParamsGpu>,
+    encoder: Encoder,
+    gain: OnceLock<f32>,
+}
+
+impl<'a> NeutralGuide<'a> {
+    /// Preview levels and export measure the gain on the same reduced image.
+    const GAIN_LEVEL: u8 = 2;
+
+    pub fn new(
+        levels: SourceLevels<'a>,
+        color: Option<ColorBaseParamsGpu>,
+    ) -> Result<Self, literaw_color::ColorError> {
+        Ok(Self {
+            levels,
+            color,
+            encoder: Encoder::new()?,
+            gain: OnceLock::new(),
+        })
+    }
+
+    fn working(&self, [r, g, b, _]: [f32; 4]) -> [f32; 3] {
+        self.color
+            .as_ref()
+            .map_or([r, g, b], |color| color_base_px([r, g, b], color))
+    }
+
+    /// Gain of A01, from the central 60 % of the frame.
+    fn gain(&self) -> f32 {
+        *self.gain.get_or_init(|| {
+            let Some((image, _)) = self.levels.nearest(Self::GAIN_LEVEL) else {
+                return 1.0;
+            };
+            let (w, h) = (image.w as usize, image.h as usize);
+            let luma = image
+                .data
+                .par_chunks_exact(w.max(1))
+                .skip(h / 5)
+                .take(h - 2 * (h / 5))
+                .flat_map_iter(|row| &row[w / 5..w - w / 5])
+                .map(|&px| exposure::luminance(self.working(px)))
+                .collect();
+            exposure::auto_gain(luma)
+        })
+    }
+}
+
+impl GuideSource for NeutralGuide<'_> {
+    fn oklab(&self, region: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
+        let missing = || MaskError::InvalidArg {
+            path: "guide".into(),
+            reason: "guide region outside image".into(),
+            max: None,
+        };
+        let (image, level) = self.levels.nearest(region.level).ok_or_else(missing)?;
+        // shortcut: a level finer than the source holds is read with nearest sampling; only Auto
+        // Mask dab centres in a preview coarser than L2 without a resident L2 ask for it.
+        let shift = level - region.level;
+        let last = |n: u32, len: u32| n.checked_add(len).and_then(|end| end.checked_sub(1));
+        if last(region.x, region.w).is_none_or(|x| x >> shift >= image.w)
+            || last(region.y, region.h).is_none_or(|y| y >> shift >= image.h)
+        {
+            return Err(missing());
+        }
+        let gain = self.gain();
+        let mut guide = vec![[0.0; 3]; area([region.w, region.h])];
+        guide
+            .par_chunks_mut(region.w as usize)
+            .zip(region.y..region.y + region.h)
+            .for_each(|(row, y)| {
+                let start = (y >> shift) as usize * image.w as usize;
+                for (out, x) in row.iter_mut().zip(region.x..) {
+                    let px = image.data[start + (x >> shift) as usize];
+                    *out = srgb8_to_oklab(self.encoder.srgb8(self.working(px), gain));
+                }
+            });
+        Ok(guide)
+    }
 }
 
 impl GuideSource for PyramidSource<'_> {

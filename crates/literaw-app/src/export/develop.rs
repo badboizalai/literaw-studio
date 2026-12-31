@@ -184,11 +184,10 @@ impl ExportRenderer for DevelopRenderer {
         // Opposed highlight reconstruction needs a full N04 frame; prepare it once for the tiles.
         let l0 =
             demosaic_l0(&source, vignette, params, cancel).map_err(|e| exec_code(image, &e))?;
-        let denoise = params.denoise.luma > 0 || params.denoise.chroma > 0;
         let config = DevelopConfig {
             color: SourceColor::Raw(color),
             long_edge_l0: l0.w.max(l0.h),
-            noise_model: denoise.then(|| {
+            noise_model: DevelopExecutor::needs_noise_model(params).then(|| {
                 estimate_l0_noise(
                     noise_seed_key(&ctx, &source, &vignette, params),
                     &l0,
@@ -207,15 +206,17 @@ impl ExportRenderer for DevelopRenderer {
         let executor = DevelopExecutor::new(config, Arc::new(cache))
             .map(Arc::new)
             .map_err(|e| exec_code(image, &e))?;
-        let mut source = executor.tile_source(
-            ExportSource::Linear(Arc::new(l0)),
-            params.clone(),
-            ctx,
-            image.image_id(),
-            0,
-            false,
-            cancel.clone(),
-        );
+        let mut source = executor
+            .tile_source(
+                ExportSource::Linear(Arc::new(l0)),
+                params.clone(),
+                ctx,
+                image.image_id(),
+                0,
+                false,
+                cancel.clone(),
+            )
+            .with_geometry(&map);
         let (map, _) = apply_export_resize(&map, out_size);
         let kind = target_kind(settings.color_space);
         let bits = bit_depth(&settings.format);
@@ -345,7 +346,8 @@ fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
     [
         // Classic Remove stays locked by default (CHG-0076, `engine_unavailable`).
         ("/heal/ops", DevelopExecutor::heal_engine_unavailable(p)),
-        ("/masks", !p.masks.is_empty()),
+        // No AI plane reaches the export yet, and dropping the mask would go unnoticed.
+        ("/masks", DevelopExecutor::needs_ai_masks(p)),
         ("/retouch", !p.retouch.layers.is_empty()),
         ("/wb/mode", p.wb.mode == WbMode::Auto),
         (

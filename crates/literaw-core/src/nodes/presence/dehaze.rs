@@ -73,7 +73,7 @@ impl VeilGrid {
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss
     )]
-    fn eval_base(&self, x: usize, y: usize, luma: f32) -> f32 {
+    pub(crate) fn eval_base(&self, x: usize, y: usize, luma: f32) -> f32 {
         let axis = |i: usize, n: usize| {
             let u = ((i as f32 + 0.5) / self.spacing - 0.5).clamp(0.0, (n - 1) as f32);
             let (i0, f) = (u as usize, u.fract());
