@@ -2443,7 +2443,7 @@ fn node_input<'a>(inputs: &'a [Arc<CacheEntry>], args: &PreN17Args<'a>) -> NodeI
     }
 }
 
-fn effects_non_neutral(e: &Effects) -> bool {
+pub(crate) fn effects_non_neutral(e: &Effects) -> bool {
     e.grain.amount != 0 || e.vignette.amount != 0 || e.glow.amount != 0 || e.halation.amount != 0
 }
 
@@ -2524,7 +2524,7 @@ fn seed_cache_key(
     CacheKey(*h.finalize().as_bytes())
 }
 
-fn geom_map_key_ext(map: &GeomMap, filter: WarpFilter) -> [u8; 32] {
+pub(crate) fn geom_map_key_ext(map: &GeomMap, filter: WarpFilter) -> [u8; 32] {
     let mut h = blake3::Hasher::new();
     h.update(b"n17-geom-v1");
     h.update(&[match filter {
