@@ -11,16 +11,16 @@ date:
 |---|---|---|---|---|
 | AC-R05-01 | REQ-R05-01, REQ-R05-26 | TC-UNIT-LIQ-001, TC-INT-LIQ-001 | Một phần: TC-UNIT-LIQ-001 Pass (T-R05-01); TC-INT-LIQ-001 chưa chạy. Kiểu tham số chưa được mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_params.rs` |
 | AC-R05-02 | REQ-R05-02, REQ-R05-03 | TC-UNIT-LIQ-002 | Pass (T-R05-03). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_mls.rs` |
-| AC-R05-03 | REQ-R05-04 | TC-UNIT-LIQ-003, TC-GOLD-LIQ-001 | **Không đạt**: 6/9 slider đạt trần; `face_width`, `jaw_vline`, `chin` và tổ hợp mọi slider không đạt (mục 3.2), test giữ nguyên dung sai và đang `#[ignore]` chờ CHG-0093. TC-GOLD-LIQ-001 chưa chạy | `crates/literaw-retouch/tests/liquify_mls.rs` |
+| AC-R05-03 | REQ-R05-04 | TC-UNIT-LIQ-003, TC-GOLD-LIQ-001 | Một phần: TC-UNIT-LIQ-003 Pass sau CHG-0093 (9 slider đơn và tổ hợp qua `scale_to_caps`, mục 3.2). TC-GOLD-LIQ-001 chưa chạy. Chưa có mã sản phẩm nào gọi `scale_to_caps` | `crates/literaw-retouch/tests/liquify_mls.rs` |
 | AC-R05-04 | REQ-R05-05, REQ-R05-06 | TC-UNIT-LIQ-004, TC-UNIT-LIQ-005 | Một phần: TC-UNIT-LIQ-004 Pass (T-R05-03); TC-UNIT-LIQ-005 chưa chạy | `crates/literaw-retouch/tests/liquify_mls.rs` |
-| AC-R05-05 | REQ-R05-07 | TC-UNIT-LIQ-006, TC-E2E-LIQ-001 | Một phần: TC-UNIT-LIQ-006 Pass tại nút lưới (T-R05-04, mục 3.3); gập giữa các nút chưa được kiểm (CHG-0093); TC-E2E-LIQ-001 chưa chạy. Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
+| AC-R05-05 | REQ-R05-07 | TC-UNIT-LIQ-006, TC-E2E-LIQ-001 | Một phần: TC-UNIT-LIQ-006 Pass trên lưới 257² (CHG-0093, mục 3.3); TC-E2E-LIQ-001 chưa chạy. Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-06 | REQ-R05-08 | TC-UNIT-LIQ-007 | Pass (T-R05-04). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-07 | REQ-R05-09, REQ-R05-10 | TC-UNIT-LIQ-008, TC-INT-LIQ-002 | Một phần: TC-UNIT-LIQ-008 Pass (T-R05-04) với số đo dựng trong test; `LiquifyMetrics` thật và TC-INT-LIQ-002 thuộc T-R05-08 | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-08 | REQ-R05-11 | TC-INT-LIQ-003, TC-E2E-LIQ-002 | Chưa chạy | |
-| AC-R05-09 | REQ-R05-12, REQ-R05-13, REQ-R05-14 | TC-UNIT-LIQ-009, TC-GOLD-LIQ-002 | Một phần: TC-UNIT-LIQ-009 Pass trên SYN-LINES (T-R05-05, mục 3.4); TC-GOLD-LIQ-002 (recall ≥ 0,9 trên G3 nền kiến trúc) thuộc T-R05-10. Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_lines.rs` |
+| AC-R05-09 | REQ-R05-12, REQ-R05-13, REQ-R05-14 | TC-UNIT-LIQ-009, TC-GOLD-LIQ-002 | **Không đạt** phần bật `protect_lines`: với trường CHG-0093, cong 2,63 px (yêu cầu ≤ 1) và mất 56,5 % độ đổi rộng mặt (yêu cầu ≤ 20 %), mục 3.4. Test giữ nguyên ngưỡng, `#[ignore]` chờ CHG-0098. Phát hiện, loại người và đo cong khi tắt: Pass. TC-GOLD-LIQ-002 thuộc T-R05-10 | `crates/literaw-retouch/tests/liquify_lines.rs` |
 | AC-R05-10 | REQ-R05-15 | TC-INT-LIQ-004 | Chưa chạy | |
 | AC-R05-11 | REQ-R05-16, REQ-R05-17 | TC-E2E-LIQ-003, TC-UNIT-LIQ-010 | Một phần: TC-UNIT-LIQ-010 Pass (T-R05-06, mục 3.5); TC-E2E-LIQ-003 (60 FPS, undo từng nét trên UI) thuộc T-R05-09. Chưa có mã sản phẩm nào gọi `ManualGrid` (chờ T-R05-07/08) | `crates/literaw-retouch/tests/liquify_manual.rs` |
-| AC-R05-12 | REQ-R05-18, REQ-R05-19 | TC-GOLD-LIQ-003, TC-UNIT-LIQ-011 | Chưa chạy | |
+| AC-R05-12 | REQ-R05-18, REQ-R05-19 | TC-GOLD-LIQ-003, TC-UNIT-LIQ-011 | Một phần: phần CPU của TC-UNIT-LIQ-011 Pass (khả nghịch tối đa 1,3e-6 px tại mọi nút, 9 slider +100 trên 20 mặt); parity GPU thuộc T-R05-07; TC-GOLD-LIQ-003 chưa chạy | `crates/literaw-retouch/tests/liquify_mls.rs` |
 | AC-R05-13 | REQ-R05-20 | TC-INT-LIQ-005, TC-GOLD-LIQ-004 | Chưa chạy | |
 | AC-R05-14 | REQ-R05-21 | TC-PERF-LIQ-001, TC-PERF-LIQ-002 | Chưa chạy | |
 | AC-R05-15 | REQ-R05-22 | TC-E2E-LIQ-004 | Chưa chạy | |
@@ -31,20 +31,21 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Giải MLS lưới 65²/mặt | ≤ 3 ms CPU Tier B | p50 1,37 / p95 1,54 ms (gồm dựng điều khiển, một luồng) | WSL, không phải Tier B | Chưa kết luận |
+| Giải trường TPS lưới 65²/mặt | ≤ 3 ms CPU Tier B | p50 2,6–3,7 / p95 3,9–4,2 ms (một luồng, tải máy ~25) | WSL, không phải Tier B | Chưa kết luận; T-R05-07 đo lại |
+| Tìm λ_fold (cả bộ giữ hình học)/mặt | nằm trong 3 ms giải trường | p50 47–50 / p95 59–64 ms khi phải giới hạn; p50 3,7–5,3 ms khi không | WSL, tải máy ~25 | **Không đạt** trên máy này (khoảng 16 lần) |
 | Warp preview fit-screen | ≤ 4 ms Tier B | | | |
 | Liquify tay dab → frame | ≤ 16,7 ms Tier B (≥ 60 FPS) | | | |
 | Export 24MP phần R05 | ≤ 0,12 s Tier B | | | |
 | Phát hiện đoạn thẳng | ≤ 40 ms/ảnh | p50 26,10 / p95 30,36 ms (SYN-LINES 2048×1365, một luồng) | WSL, không phải Tier B | Chưa kết luận |
 | VRAM đỉnh R05 @61MP | ≤ 64 MB | | | |
-| Trần tuyệt đối (9 slider) | ± 5 % tương đối | | | |
+| Trần tuyệt đối (9 slider) | ± 5 % tương đối | trung vị lệch −4,3 % đến +0,5 %; không mặt nào vượt trần quá 2,2 % | WSL, SYN-FACE 50 mặt | Đạt trên mặt tổng hợp |
 | id_drift sau giới hạn | ≤ 0,05 | ≤ 0,05 trên 1000 tổ hợp ngẫu nhiên, dịch tới 4 lần trần | WSL, SYN-FACE | Đạt trên mặt tổng hợp |
-| Độ cong đường nền (protect_lines) | ≤ 1 px | 0,00 px (f thuận) / 0,92 px (nghịch đảo lưới 65²), giảm rộng mặt 0,00 % | WSL, SYN-LINES | Đạt trên SYN-LINES |
+| Độ cong đường nền (protect_lines) | ≤ 1 px | 2,63 px, λ_eff 0,437 | WSL, SYN-LINES | **Không đạt**, chờ CHG-0098 |
 | Bias Monk (% đổi bộ phận, tỉ lệ limited) | ≤ 5 điểm % | | | |
 
 ## 3. Golden/Ảnh
 - Golden mới: `crates/literaw-testkit/tests/fixtures/{syn_face,syn_lines}/` và bộ golden `liquify` (50 mặt, SYN-LINES, G3 level 3) — người duyệt: ___
-- Báo cáo spike T-R05-02 (similarity vs rigid vs TPS, lưới, ε): xem mục 3.1. Cấu hình khóa **không đạt**; [CHG-0093](../../changes/CHG-0093-r05-warp-field/proposal.md) (Draft) chờ Imaging Lead duyệt.
+- Báo cáo spike T-R05-02 (similarity vs rigid vs TPS, lưới, ε): xem mục 3.1. Cấu hình khóa **không đạt**; [CHG-0093](../../changes/CHG-0093-r05-warp-field/proposal.md) (duyệt 2026-12-30) đổi sang TPS làm trơn, đã áp dụng ở mục 3.2–3.4.
 - Báo cáo đánh giá ngưỡng nhận diện T-R05-04 (`id_drift`): xem mục 3.3. **Chưa kiểm chứng được** tương quan với đánh giá "nhận ra người".
 - Báo cáo bias Monk T-R05-10 (`docs/08-qa/reports/monk-r05.md`): ___
 - Báo cáo BAP T-R05-11 (`docs/08-qa/reports/bap-r05.md`, tự nhiên, nhận ra người, theo nhóm Monk): ___
@@ -84,57 +85,67 @@ Slider đơn, hệ số theo contract. "Gập" là số trường hợp có det 
 - Ảnh bàn cờ (`-- grid <thư-mục>`) của tổ hợp AC-R05-05 trên mặt chuẩn: Similarity có khía dọc hàm; TPS và Similarity `w²` trơn.
 - Thời gian đo một luồng trên WSL khi máy tải 12–17. TPS ở lần đo trước có p95 2,76 ms nên chưa kết luận được với ngân sách 3 ms; T-R05-07 đo lại.
 
-### 3.2 Trần tuyệt đối T-R05-03
-Đo trên 478 landmark sau MLS thuận similarity (`f` của contract), 50 mặt SYN-FACE tất định (`crates/literaw-testkit/tests/fixtures/syn_face/faces.rs`, yaw ≤ 15°, pitch ≤ 15°, roll ≤ 40°), hệ số theo contract. Đạt khi trung vị trong trần ±5 % và không mặt nào vượt trần +10 % (tương đối). Mức −100 cho cùng số.
+### 3.2 Trần tuyệt đối T-R05-03 (sau CHG-0093)
+Lệnh: `cargo test -p literaw-retouch --test liquify_mls -- --nocapture`. Đo trên 478 landmark qua nghịch đảo số của trường B-spline áp lên ảnh, 50 mặt SYN-FACE tất định (`crates/literaw-testkit/tests/fixtures/syn_face/faces.rs`, yaw ≤ 15°, pitch ≤ 15°, roll ≤ 40°). Đạt khi trung vị trong trần ±5 % và không mặt nào vượt trần +10 % (tương đối).
 
-| Slider (+100) | Trần (%) | Trung vị (%) | Lớn nhất (%) | Đạt |
+| Slider | Trần (%) | Trung vị +100 / −100 (%) | Lớn nhất +100 / −100 (%) | Đạt |
 |---|---:|---:|---:|---|
-| `eye_size` | 15 | 14,77 | 14,81 | Có |
-| `eye_distance` | 6 | 5,98 | 5,98 | Có |
-| `face_width` | 10 | 10,52 | 11,83 | Không |
-| `jaw_vline` | 10 | 14,65 | 18,28 | Không |
-| `chin` | 9 | 7,26 | 8,37 | Không |
-| `nose_width` | 12 | 11,93 | 11,94 | Có |
-| `nose_length` | 6 | 5,95 | 5,97 | Có |
-| `mouth_size` | 10 | 9,92 | 9,94 | Có |
-| `smile` | 4 | 3,95 | 3,97 | Có |
+| `eye_size` | 15 | 14,35 / 14,42 | 14,65 / 14,70 | Có |
+| `eye_distance` | 6 | 6,03 / 6,03 | 6,08 / 6,08 | Có |
+| `face_width` | 10 | 9,82 / 9,82 | 9,97 / 9,97 | Có |
+| `jaw_vline` | 10 | 10,00 / 10,00 | 10,01 / 10,01 | Có |
+| `chin` | 9 | 9,01 / 9,00 | 9,03 / 9,03 | Có |
+| `nose_width` | 12 | 11,90 / 11,89 | 11,97 / 11,99 | Có |
+| `nose_length` | 6 | 6,03 / 6,00 | 6,13 / 6,05 | Có |
+| `mouth_size` | 10 | 9,86 / 9,89 | 9,93 / 9,93 | Có |
+| `smile` | 4 | 3,95 / — | 4,00 / — | Có |
 
-- Tổ hợp mọi slider +100: `mouth_size` lên 11,92 % (giới hạn 11 %), vì `smile` cũng kéo hai khóe ra ngoài 0,01·m_w mỗi bên. CHG-0093 chưa nêu điểm này.
-- `f` không phải nghịch đảo của trường áp lên ảnh (mục 3.1), nên thay đổi thấy trên ảnh nhỏ hơn các số trên, ví dụ `eye_size` 12,5 %.
+Tổ hợp slider, `scale_to_caps` không kèm trần nào khác. Cột "trước" và "sau" là giá trị lớn nhất trên 50 mặt của bộ phận vượt trần nhiều nhất.
+
+| Tổ hợp | Bộ phận | Trần (%) | Trước (%) | Sau (%) | λ nhỏ nhất |
+|---|---|---:|---:|---:|---:|
+| `mouth_size` +100, `smile` +100 | miệng | 10 | 11,93 | 10,00 | 0,838 |
+| `face_width` −100, `jaw_vline` +100 | hàm | 10 | 18,89 | 9,99 | 0,529 |
+| `chin` +100, `nose_length` −100 | cằm | 9 | 14,83 | 9,00 | 0,607 |
+| Mọi slider +100 | miệng | 10 | 11,95 | 10,00 | 0,837 |
+| Mọi slider −100, `smile` +100 | khoảng cách mắt | 6 | 6,06 | 6,00 | 0,990 |
+
+- λ nhân chung mọi slider của mặt, nên tổ hợp `face_width` và `jaw_vline` ngược chiều mất gần nửa hiệu lực. So đúng trần cũng cắt nhẹ slider đơn vượt trần do sai số, ví dụ `nose_length` 6,13 %.
+- Chưa có mã sản phẩm nào gọi `scale_to_caps`; T-R05-08 phải giải trường từ kết quả của nó khi kéo tay.
 
 ### 3.3 Bộ giữ hình học và ngưỡng `id_drift` T-R05-04
-Lệnh: `cargo test --release -p literaw-retouch --test liquify_guard -- --ignored --nocapture`. 50 mặt SYN-FACE như mục 3.2, `f` thuận theo contract, chưa có liquify tay. Mỗi ô là trung vị / lớn nhất.
+Lệnh: `cargo test --release -p literaw-retouch --test liquify_guard -- --ignored --nocapture`. 50 mặt SYN-FACE như mục 3.2, trường và ánh xạ thuận theo CHG-0093, chưa có liquify tay và chưa qua `scale_to_caps`. Mỗi ô là trung vị / lớn nhất; `id_drift` đo trước bộ giữ, `disp_max_pct` đo sau bộ giữ.
 
 | Trường hợp | `id_drift` | `disp_max_pct` (% IOD) |
 |---|---:|---:|
-| `eye_size` +100 | 0,0078 / 0,0090 | 0,00 / 0,00 |
-| `eye_distance` +100 | 0,0121 / 0,0124 | 0,00 / 0,01 |
-| `face_width` +100 | 0,0187 / 0,0195 | 11,24 / 11,81 |
-| `jaw_vline` +100 | 0,0191 / 0,0202 | 11,71 / 12,21 |
-| `chin` +100 | 0,0098 / 0,0107 | 8,65 / 9,24 |
-| `nose_width` +100 | 0,0060 / 0,0067 | 3,12 / 3,71 |
-| `nose_length` +100 | 0,0121 / 0,0160 | 5,09 / 5,96 |
-| `mouth_size` +100 | 0,0103 / 0,0121 | 3,79 / 4,60 |
-| `smile` +100 | 0,0052 / 0,0060 | 3,11 / 3,78 |
-| `face_width` −100, `jaw_vline` +100, `chin` −100 | 0,0348 / 0,0362 | 19,97 / 20,95 |
-| Mọi slider +100 | 0,0291 / 0,0312 | 10,60 / 11,02 |
-| Góc ±100 có trung vị `id_drift` lớn nhất trong 512 góc | 0,0446 / 0,0471 | 19,97 / 20,95 |
+| `eye_size` +100 | 0,0111 / 0,0122 | 0,03 / 0,04 |
+| `eye_distance` +100 | 0,0129 / 0,0132 | 0,03 / 0,04 |
+| `face_width` +100 | 0,0221 / 0,0241 | 10,47 / 11,48 |
+| `jaw_vline` +100 | 0,0162 / 0,0194 | 8,31 / 9,99 |
+| `chin` +100 | 0,0141 / 0,0168 | 10,75 / 12,27 |
+| `nose_width` +100 | 0,0092 / 0,0104 | 3,10 / 3,66 |
+| `nose_length` +100 | 0,0193 / 0,0228 | 5,16 / 6,03 |
+| `mouth_size` +100 | 0,0118 / 0,0137 | 3,77 / 4,61 |
+| `smile` +100 | 0,0069 / 0,0075 | 3,13 / 3,78 |
+| `face_width` −100, `jaw_vline` +100, `chin` −100 | 0,0350 / 0,0393 | 15,97 / 18,26 |
+| Mọi slider +100 | 0,0387 / 0,0413 | 10,79 / 12,29 |
+| Góc ±100 có trung vị `id_drift` lớn nhất trong 512 góc | 0,0523 / 0,0577 | 15,23 / 16,35 |
 
-Không trường hợp nào trong bảng bị giới hạn bởi fold hay identity.
+Không trường hợp nào gập. Góc xấu nhất bị giới hạn bởi identity ở 40/50 mặt.
 
 - **Phần chưa làm được:** task yêu cầu tương quan giữa `id_drift` và đánh giá "nhận ra người". Chưa có ảnh người có model release (BLK-002), người đánh giá, hay model embedding đã qua `LicenseGate`. Ngưỡng 0,05 và trần level 0 / 0,015 / 0,025 / 0,035 vì vậy vẫn là giá trị khởi đầu; T-R05-11 (BAP) phải kiểm.
-- **Trần tuyệt đối 0,05 gần như không chạm bằng slider:** góc xấu nhất ở bảng đạt 0,0471. λ_id chủ yếu bảo vệ khi có thêm liquify tay hoặc mặt nghiêng hơn 15° (chưa đo).
-- **Trần level của `id_drift` hiếm khi là trần quyết định với slider viền mặt:** quy tuyến tính, `face_width` ở trần level 3 (`disp_max_pct` 5 %) chỉ có `id_drift` khoảng 0,008.
-- **`eye_distance` lọt trần level 1–3:** nó không đổi `disp_max_pct` (không gồm mắt) hay `eye_pct`, và `id_drift` ở +100 là 0,012, dưới trần level 1. `scale_to_caps` chỉ chặn được khi người gọi đặt trần riêng `part_pct["eye_distance"]`. Cần Trend Curator quyết định ở R06.
-- **det J không đơn điệu theo λ:** có tổ hợp gập ở λ_id dù không gập ở λ lớn hơn. Vì vậy λ_fold được tìm từ λ_id trở xuống, không lấy min của hai lần tìm riêng.
-- **AC-R05-05:** riêng ba slider cực đoan không gập tại nút ở cả 50 mặt. Thêm Pucker mạnh ở cằm (16 dab, bán kính 0,25·W) thì 3/50 mặt cần λ_fold, và trường tổng sau giới hạn đạt det J ∈ [0,25; 4].
-- **Thời gian** (một luồng, WSL đang tải khoảng 8, không phải Tier B): bộ giữ gồm cả giải lưới 1,2 ms/mặt khi không giới hạn, 10,8 ms/mặt khi phải tìm λ_fold. Trường hợp sau vượt ngân sách 3 ms; T-R05-07 cần đo lại trên Tier B.
+- **Trần tuyệt đối 0,05 chạm được bằng slider:** góc xấu nhất ở bảng đạt 0,0577 trước bộ giữ. Mặt nghiêng hơn 15° chưa đo.
+- **Trần level của `id_drift` hiếm khi là trần quyết định với slider viền mặt:** quy tuyến tính, `face_width` ở trần level 3 (`disp_max_pct` 5 %) chỉ có `id_drift` khoảng 0,011.
+- **`eye_distance` lọt trần level 1–3:** nó không đổi `disp_max_pct` (không gồm mắt) hay `eye_pct`, và `id_drift` ở +100 là 0,013, dưới trần level 1. `scale_to_caps` chỉ chặn được khi người gọi đặt trần riêng `part_pct["eye_distance"]`. Cần Trend Curator quyết định ở R06.
+- **det J không đơn điệu theo λ:** có tổ hợp gập ở λ nhỏ dù không gập ở λ lớn hơn. Vì vậy mỗi bước nhị phân kiểm cả det J lẫn `id_drift` trên trường của đúng λ đó, không lấy min của hai lần tìm riêng.
+- **AC-R05-05:** riêng ba slider cực đoan không gập ở cả 50 mặt. Kiểm trên lưới 257² cho thấy Pucker 16 dab của test cũ tự gập ở cả 50 mặt (đáy det 0,01), nên test dùng 12 dab, mức mạnh nhất đã đo mà riêng Pucker chưa gập (bán kính 0,25·W). Khi đó 1/50 mặt cần λ_fold, và trường tổng sau giới hạn đạt det J ∈ [0,25; 4].
+- **Chi phí** (`guard_cost_report`, một luồng, WSL tải ~25, không phải Tier B, hai lần chạy, p50): giải trường 2,6–3,7 ms; det J 257² 0,9–1,4 ms; nghịch đảo 478 điểm 0,14–0,22 ms. Cả bộ giữ là 3,7–5,3 ms khi không giới hạn và **47–50 ms** (p95 59–64 ms) khi phải tìm λ_fold, vì mỗi bước giải lại hệ. Ngân sách giữ nguyên 3 ms; T-R05-07 đo lại trên Tier B.
 
 ### 3.4 Đoạn thẳng nền và `protect_lines` T-R05-05
 Lệnh: `cargo test -p literaw-retouch --test liquify_lines -- --nocapture` và `cargo test --release -p literaw-retouch --test liquify_lines -- --ignored --nocapture`. Cảnh tổng hợp SYN-LINES (`crates/literaw-testkit/tests/fixtures/syn_lines/scene.rs`, mặt chuẩn trước khung cửa dọc cách viền mặt 0,05·W, 0,2·W, 0,5·W, đường chéo và các vạch tương phản trên mặt/cổ/vai), `face_width = -100`, quy về export 6000×4000.
 
 - **Phát hiện & loại người:** với `MaskClass::Person` (ngưỡng ≥ 0,5, giãn đĩa 3 px), phát hiện đủ 4 đường nền và loại toàn bộ đường trên mặt/cổ/vai (kể cả dưới nhiễu cảm biến σ ≈ 0,015); với fallback thiếu mask `person` (`face_oval` giãn 0,1·W + dải cổ hình học xoay theo hệ mặt), loại toàn bộ đường trong mặt và dải cổ, giữ các đường nền ngoài vùng giãn. Gộp cộng tuyến nối khe nhỏ trên nền và không gộp băng qua vùng người.
-- **Độ cong & `protect_lines` (1024×682 → 6000×4000):** tắt `protect_lines` cho `line_bend_max_px = 26,25 px` (`door_005w = 26,25 px`, 2 đoạn cong); bật `protect_lines` (nhân trường với `1 − ω` trước kiểm Jacobian) cho `det J ∈ [0,25; 4]`, độ cong `0,00 px` qua `f` thuận và `0,92 px` (≤ 1 px) khi nghịch đảo lưới 65² thật, % đổi độ rộng mặt giảm `0,00 %` (≤ 20 % tương đối).
+- **Độ cong & `protect_lines` (1024×682 → 6000×4000), sau CHG-0093:** đo qua nghịch đảo số của trường B-spline áp lên ảnh. Tắt `protect_lines`: `line_bend_max_px = 54,06` (đường 0,05·W), 3 đoạn cong. Bật: trường gập nên λ_eff = 0,437, cong 2,63 px (yêu cầu ≤ 1) và % đổi độ rộng mặt giảm 56,5 % (yêu cầu ≤ 20 %). **Không đạt.** Số 0,92 px trước đây đo bằng nội suy song tuyến với trường MLS. Số đo các phương án sửa ở [CHG-0098](../../changes/CHG-0098-r05-protect-lines/proposal.md) (Draft).
 - **Cache & tất định:** khóa `(a01_hash, excl_hash)` hit khi đổi tham số liquify và miss khi đổi mask; hai lần chạy trực tiếp cho kết quả giống hệt từng bit.
 - **Thời gian (2048×1365, release, một luồng, WSL tải ~6,8, không phải Tier B):** p50 `26,10 ms`, p95 `30,36 ms`, min `24,72 ms` (mục tiêu ≤ 40 ms). Recall ≥ 0,9 trên ảnh thật G3 "kiến trúc nền" (TC-GOLD-LIQ-002) thuộc T-R05-10.
 
@@ -143,7 +154,7 @@ Lệnh: `cargo test -p literaw-retouch --test liquify_manual` (10/10 Pass).
 
 - **Dab & giới hạn:** kiểm quy ước dấu ngược `b_manual(v) = v + U_m(v)` cho `Push`/`Pucker`/`Bloat`, phạm vi cắt `r_b`, `Reconstruct` theo `1 − p'·0,35·K` (5 lượt quét trên lưới 24MP `750×500` giảm `‖U_m‖` ≥ 95 %); kẹp biên độ `0,15·cạnh ngắn` giữ hướng vector trên khung 3:2, 2:3 và 1:1; kiểm Jacobian cục bộ (vùng dab ± 2 ô, nhị phân 6 bước) giữ `det J ∈ [0,25; 4]` cho dab cực đoan và 64 chuỗi dab ngẫu nhiên (`proptest`).
 - **Codec `f16q64+zstd+base64url`:** lưu 16-bit điểm cố định `i16` bước `1/65536` cạnh dài chuẩn hóa (`1/64 px` ở cạnh dài 1024 px), nén zstd mức 3, base64url chuẩn tắc không đệm. Sai số round-trip ≤ `1/128 px chuẩn hóa` (`≤ 1/64 px chuẩn hóa`) trên toàn dải `[-0,15; +0,15]` và trên lưới 24MP sau 50 dab; tái mã hóa giống hệt từng byte; cảnh báo `size_warning` khi nén > 0,75 MiB và từ chối `TooLarge` khi > 1 MiB.
-- **Ghép trường:** xác minh `b(v) = b_faces(b_manual(v))` khớp đúng thứ tự (khác `b_manual(b_faces(v))`), lưới 0 là đồng nhất tuyệt đối, và `map_forward` nghịch đảo `map_inverse` sai < `1e-6`. Chưa nối vào GPU warp / IPC (thuộc T-R05-07 và T-R05-08).
+- **Ghép trường:** xác minh `b(v) = b_faces(b_manual(v))` khớp đúng thứ tự (khác `b_manual(b_faces(v))`), lưới 0 là đồng nhất tuyệt đối, và `map_forward` nghịch đảo `map_inverse` sai < `1e-6`. Từ CHG-0093, trường mặt trong phép ghép lấy mẫu bằng cùng B-spline với số đo. Chưa nối vào GPU warp / IPC (thuộc T-R05-07 và T-R05-08).
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key (khớp `locale.schema.json` F05)  - [ ] tooltip (thang mới Q6)  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#liquify-mat` (9 slider v1)  - [ ] bàn phím/tương phản
@@ -155,7 +166,7 @@ Lệnh: `cargo test -p literaw-retouch --test liquify_manual` (10/10 Pass).
 - Đã duyệt Gate S1/S2 tại [CHG-0089](../../changes/CHG-0089-approve-face-liquify/proposal.md) (Q1–Q12 đã đóng).
 - Bằng chứng còn chờ trước khi bật cờ phát hành `retouch_liquify_v1`:
   1. **FTO RISK-018 (DEC-082):** xác nhận bằng văn bản của Legal cho MLS (Schaefer 2006) và Hough xác suất.
-  2. **Spike T-R05-02 & đo hiệu năng Windows/GPU (T-R05-07):** xác minh cấu hình lưới 65² / Similarity / ε và ngân sách §5 theo tier thật.
+  2. **Spike T-R05-02 & đo hiệu năng Windows/GPU (T-R05-07):** đo TPS lưới 65² và chi phí tìm λ_fold so với ngân sách §5 theo tier thật; TPS trên 3 ms thì dùng phương án thay thế của CHG-0093.
   3. **BLK-002 / Monk / BAP (T-R05-04, T-R05-10, T-R05-11):** đủ ≥ 30 mặt hợp lệ có model release cho mỗi nhóm Monk và đạt gate công bằng + BAP "tự nhiên"/"nhận ra người".
   4. **Đợt đồng bộ tài liệu sau:** cập nhật `specs/README.md`, `06_CONSISTENCY_DECISIONS.md` và mô tả BR-012 (chuyển mẫu số `disp_max_pct` theo IOD — DEC-080).
 

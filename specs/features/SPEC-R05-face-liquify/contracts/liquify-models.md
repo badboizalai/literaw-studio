@@ -4,11 +4,12 @@
 |---|---|
 | Mục đích | Tập landmark điều khiển, mô hình dịch `d_i(t)` cho 9 slider, định nghĩa % đổi bộ phận, `disp_max_pct` (theo IOD — DEC-080), `LiquifyMetrics`, trần tuyệt đối |
 | Chủ sở hữu | SPEC-R05; R06 dùng trực tiếp định nghĩa số đo §4 |
-| Trạng thái | Approved (CHG-0089) — hệ số khởi đầu `[ƯỚC LƯỢNG]` kiểm chứng ở T-R05-02/03; trần tuyệt đối chỉ đổi qua CHG |
+| Trạng thái | Approved (CHG-0089, sửa theo CHG-0093) — hệ số khởi đầu `[ƯỚC LƯỢNG]` kiểm chứng ở T-R05-02/03; trần tuyệt đối chỉ đổi qua CHG |
 
 ## 1. Quy ước
 - t = giá trị slider / 100 ∈ [−1, 1] (`smile` ∈ [0, 1]); mọi d tuyến tính theo t. Ký hiệu hệ mặt (ξ, η), x̂, ŷ, W, H, I như `warp-math.md` §1.
 - `τ(p)` = vị trí dọc chuẩn hóa trên viền mặt: `τ = clamp((η(p) − η_eye)/(η_chin − η_eye), 0, 1)` với η_eye = η trung bình hai tâm mống mắt, η_chin = η(chin_tip).
+- `W_τ` = độ rộng vòng `face_oval` theo x̂ tại τ (cạnh vòng cắt cao độ đó); `L_c` = khoảng `subnasale` → `chin_tip`.
 - `sgn(p) = sign(ξ(p))` (bên trái/phải trục giữa).
 
 ## 2. Landmark điều khiển (tên vùng M03 `crates/literaw-ai/src/face/regions.rs` + phái sinh R05)
@@ -33,16 +34,16 @@
 |---|---|---|---|
 | `eye_size` | `eye_left/right`, `iris_left/right` mỗi mắt | `q = c_e + (1 + 0,15·t)·(p − c_e)` ⇒ `d = 0,15·t·(p − c_e)` | 15 % — `eye_pct` = đổi `e_w` trung bình hai mắt |
 | `eye_distance` | `eye_left/right`, `iris_left/right` | `d = 0,03·t·I·(±x̂)` (mỗi mắt ra xa trục giữa khi t > 0) | 6 % — đổi IOD |
-| `face_width` | `jaw_contour` | `d = 0,05·t·W·sin(π·τ)·sgn·x̂` | 10 % — đổi độ rộng viền mặt tại τ = 0,5 |
-| `jaw_vline` | `jaw_contour` | `w = smoothstep(0,4; 0,75; τ)·(1 − smoothstep(0,92; 1,0; τ))`; `d = −0,05·t·W·w·sgn·x̂ − 0,01·t·H·w·ŷ` | 10 % — đổi độ rộng hàm tại τ = 0,8 |
-| `chin` | `jaw_contour` có τ ≥ 0,85, `chin_tip` | `d = 0,03·t·H·smoothstep(0,85; 1,0; τ)·ŷ` (t > 0 dài ra) | 9 % — đổi khoảng `subnasale`→`chin_tip` |
+| `face_width` | `jaw_contour` | `d = 0,05·t·W_{0,5}·sin(π·τ)·sgn·x̂` | 10 % — đổi độ rộng viền mặt tại τ = 0,5 |
+| `jaw_vline` | `jaw_contour` | `w = smoothstep(0,4; 0,75; τ)·(1 − smoothstep(0,92; 1,0; τ))`; `d = −0,05·t·W_{0,8}·w·sgn·x̂ − 0,01·t·H·w·ŷ` | 10 % — đổi độ rộng hàm tại τ = 0,8 |
+| `chin` | `jaw_contour` có τ ≥ 0,85, `chin_tip` | `d = 0,09·t·L_c·smoothstep(0,85; 1,0; τ)·ŷ` (t > 0 dài ra) | 9 % — đổi khoảng `subnasale`→`chin_tip` |
 | `nose_width` | `nose` | `d = 0,12·t·(ξ(p) − ξ_n)·W·x̂·w_v`, `w_v` = 1 ở dải cánh mũi, giảm tuyến tính tới 0,3 ở đỉnh sống mũi | 12 % — đổi `n_w` |
 | `nose_length` | `nose_tip`, `subnasale`, `nose_alar_left/right` và điểm `nose` thấp hơn η_tip − 0,02 | `d = 0,06·t·L_n·ŷ`, `L_n` = khoảng (trung điểm hai mày → `nose_tip`) | 6 % — đổi L_n |
 | `mouth_size` | `lips_outer`, `lips_inner` | `d = 0,10·t·(ξ(p) − ξ_m)·W·x̂`, ξ_m = tâm miệng | 10 % — đổi `m_w` |
 | `smile` (t ∈ [0,1]) | điểm `lips_outer`/`lips_inner` trong bán kính 0,25·m_w quanh mỗi khóe | `w = 1 − smoothstep(0; 0,25·m_w; ‖p − corner‖)`; `d = −0,04·t·m_w·w·ŷ + 0,01·t·m_w·w·(±x̂ ra ngoài)` | 4 % — nâng khóe / m_w |
 
 ## 4. Số đo (`LiquifyMetrics`, mỗi mặt) — REQ-R05-09
-Đo trên `Q = f(P)` (landmark sau toàn bộ warp, gồm liquify tay và λ hiệu lực). R06 đọc trực tiếp các trường này, không quy đổi lại mẫu số (`SPEC-R06/contracts/guardrail-rules.md` §1).
+Đo trên `Q = f(P)`, với `f` là nghịch đảo số của trường áp lên ảnh (`warp-math.md` §2), gồm liquify tay, `protect_lines` và λ hiệu lực; số báo ra là thay đổi ảnh thật sự nhận. R06 đọc trực tiếp các trường này, không quy đổi lại mẫu số (`SPEC-R06/contracts/guardrail-rules.md` §1).
 | Trường | Định nghĩa | Dùng bởi R06 |
 |---|---|---|
 | `eye_pct` [trái, phải, max abs] | 100·(e_w' / e_w − 1) | G-03 |
@@ -61,6 +62,7 @@
 - Tính ≤ 1 ms/mặt; cập nhật cùng lúc với trường (không debounce khi kéo — R06 tự debounce).
 
 ## 5. `scale_to_caps` — REQ-R05-10
-- Đầu vào: trần `{disp_max_pct, eye_pct, part_pct: map, id_drift}` (giá trị None = bỏ qua).
+- Đầu vào: trần `{disp_max_pct, eye_pct, part_pct: map, id_drift}` (giá trị None = bỏ qua). Trần tuyệt đối §3 của cả 9 bộ phận luôn áp thêm, so đúng giá trị trần (không cộng dung sai), vì các slider cộng dồn: `smile` cũng kéo rộng miệng, `face_width` cũng đổi độ rộng hàm, `nose_length` cũng đổi khoảng cằm.
 - Vì `d(λ·t) = λ·d(t)` và số đo bộ phận/`disp_max_pct` tuyến tính theo λ khi bỏ qua λ_fold: `λ = min(1, min_k cap_k / metric_k(λ=1))`; sau đó kiểm `id_drift` và Jacobian, nếu vi phạm giảm tiếp bằng nhị phân 10 bước.
 - Áp: `t_k' = trunc_toward_zero(λ·t_k·100)/100`; trả `{λ, before, after}` cho thông báo R06.
+- Với kéo tay, người gọi (T-R05-08) phải giải trường từ `after` để tổ hợp không vượt trần tuyệt đối; giá trị slider đã lưu giữ nguyên.

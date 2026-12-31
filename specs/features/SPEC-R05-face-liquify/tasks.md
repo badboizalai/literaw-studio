@@ -5,7 +5,7 @@ status: Active
 ---
 # Tasks — SPEC-R05 (Liquify theo khuôn mặt)
 
-Routing SDD §7.2: toán warp/MLS/WGSL = Sonnet high (Opus nếu fail 2 lần); spike so sánh thuật toán = Opus high; IPC/sidecar/UI = Sonnet medium; test từ AC, fixture tổng hợp, i18n = Haiku; BAP, duyệt golden, ngưỡng = human. **DoD chung:** test trước (TC-ID trong comment); `cargo fmt`, `clippy -D warnings`; không `unwrap()`; CPU f64/f32 là tham chiếu cho GPU (Constitution 4.2); không log landmark/toạ độ/đường dẫn; không ảnh người chưa release trong repo; cập nhật tasks/RTM/verification; không sửa spec Approved. **Chặn bởi:** M03 (`FaceSet`, `regions.rs`), P10 (`GeomMap::oriented_to_source`), M04/M05 (mask `person` — có fallback), P02/P11 (N15 trong executor chung T-P11-19), P13 (`sidecar/3.json`, `FaceRef`), R01 (IPC retouch nền T-R01-10), R06 (`limit` T-R06-05), U04 (`CanvasToolHost` T-U04-05, canvas T-U04-13). Các task toán lõi bắt đầu ngay với landmark từ `canonical_face_model`.
+Routing SDD §7.2: toán warp/WGSL = Sonnet high (Opus nếu fail 2 lần); spike so sánh thuật toán = Opus high; IPC/sidecar/UI = Sonnet medium; test từ AC, fixture tổng hợp, i18n = Haiku; BAP, duyệt golden, ngưỡng = human. **DoD chung:** test trước (TC-ID trong comment); `cargo fmt`, `clippy -D warnings`; không `unwrap()`; CPU f64/f32 là tham chiếu cho GPU (Constitution 4.2); không log landmark/toạ độ/đường dẫn; không ảnh người chưa release trong repo; cập nhật tasks/RTM/verification; không sửa spec Approved. **Chặn bởi:** M03 (`FaceSet`, `regions.rs`), P10 (`GeomMap::oriented_to_source`), M04/M05 (mask `person` — có fallback), P02/P11 (N15 trong executor chung T-P11-19), P13 (`sidecar/3.json`, `FaceRef`), R01 (IPC retouch nền T-R01-10), R06 (`limit` T-R06-05), U04 (`CanvasToolHost` T-U04-05, canvas T-U04-13). Các task toán lõi bắt đầu ngay với landmark từ `canonical_face_model`.
 
 ```mermaid
 flowchart LR
@@ -44,16 +44,16 @@ flowchart LR
 - **Test trước:** Kiểm thử tái lập trên 30 mặt canonical + lưới ô vuông (đo năng lượng uốn, min/max det J, sai số khả nghịch, thời gian p95)
 - **DoD:**
   - [x] Báo cáo trong verification.md §3
-  - [ ] Cấu hình được Imaging Lead xác nhận (mở CHG nếu đổi khỏi 65² / Similarity / ε)
-- **Trạng thái:** Partial (PR #650) — báo cáo xong; cấu hình khóa không đạt, chờ Imaging Lead duyệt CHG-0093
+  - [x] Cấu hình được xác nhận: CHG-0093 (duyệt 2026-12-30) đổi sang TPS làm trơn, giữ 65²
+- **Trạng thái:** Done (PR #650) — thời gian giải trên máy Tier B thật thuộc T-R05-07; ảnh có release chờ BLK-002
 
-## T-R05-03 — Hệ mặt, landmark phái sinh, mô hình 9 slider, MLS ngược + falloff (CPU)
+## T-R05-03 — Hệ mặt, landmark phái sinh, mô hình 9 slider, TPS ngược + falloff (CPU)
 - **Refs:** REQ-R05-02, REQ-R05-03, REQ-R05-04, REQ-R05-05, warp-math.md §1–2, liquify-models.md §2–3
 - **Depends:** T-R05-01, T-R05-02, T-M03-03, T-P10-08
-- **Files:** `crates/literaw-retouch/src/liquify/{frame,models,mls,field}.rs`, `crates/literaw-retouch/tests/liquify_mls.rs`, `crates/literaw-testkit/tests/fixtures/syn_face/`
-- **Mô tả:** Hệ mặt từ `regions.rs` M03 + `GeomMap::oriented_to_source` P10; quy tắc landmark phái sinh đối chiếu `NME34`; `d_i(t)` cho 9 slider; neo tự động + 24 neo elip; MLS similarity/rigid ngược f64 trên lưới 65²; falloff C¹; MLS thuận cho 478 landmark.
+- **Files:** `crates/literaw-retouch/src/liquify/{frame,models,tps,spline,field}.rs`, `crates/literaw-retouch/tests/liquify_mls.rs`, `crates/literaw-testkit/tests/fixtures/syn_face/`
+- **Mô tả:** Hệ mặt từ `regions.rs` M03 + `GeomMap::oriented_to_source` P10; quy tắc landmark phái sinh đối chiếu `NME34`; `d_i(t)` cho 9 slider; neo tự động + 24 neo elip; TPS làm trơn ngược f64 trên lưới 65² (CHG-0093); falloff C¹; ánh xạ thuận bằng nghịch đảo số của trường B-spline cho 478 landmark.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-LIQ-002 (hệ mặt roll 0°/25°/−40° + `GeomMap::oriented_to_source`; điểm phái sinh khớp `NME34`; tập điểm đúng; tuyến tính), TC-UNIT-LIQ-003 (trần tuyệt đối ±5 % trên 50 mặt canonical biến thể), TC-UNIT-LIQ-004 (d = 0 ⇒ u ≡ 0; falloff C¹ tại r = 1)
+- **Test trước:** TC-UNIT-LIQ-002 (hệ mặt roll 0°/25°/−40° + `GeomMap::oriented_to_source`; điểm phái sinh khớp `NME34`; tập điểm đúng; tuyến tính), TC-UNIT-LIQ-003 (trần tuyệt đối ±5 % trên 50 mặt canonical biến thể; tổ hợp sau `scale_to_caps` trong mọi trần), TC-UNIT-LIQ-004 (d = 0 ⇒ u ≡ 0; falloff C¹ tại r = 1)
 - **DoD:**
   - [ ] Code + test xanh; bench giải lưới ≤ 3 ms CPU Tier B
   - [ ] fmt, clippy -D warnings
@@ -64,7 +64,7 @@ flowchart LR
 - **Refs:** REQ-R05-07, REQ-R05-08, REQ-R05-10, warp-math.md §4–5, liquify-models.md §5, Q2
 - **Depends:** T-R05-03
 - **Files:** `crates/literaw-retouch/src/liquify/{fold,identity,caps}.rs`, `crates/literaw-retouch/tests/liquify_guard.rs`
-- **Mô tả:** det J trên lưới; λ_fold, λ_id (nhị phân 10 bước); `asym_pct`; `scale_to_caps` dạng đóng + kiểm nhị phân; chạy đánh giá offline tương quan `id_drift` với đánh giá "nhận ra người" và ghi kết quả kiểm chứng ngưỡng vào `verification.md`.
+- **Mô tả:** det J từ đạo hàm B-spline trên lưới 257²; λ_fold, λ_id (nhị phân 10 bước); `asym_pct`; `scale_to_caps` dạng đóng + kiểm nhị phân; chạy đánh giá offline tương quan `id_drift` với đánh giá "nhận ra người" và ghi kết quả kiểm chứng ngưỡng vào `verification.md`.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIQ-006 (tổ hợp cực đoan ⇒ det J ∈ [0,25;4], `limited ∋ fold`), TC-UNIT-LIQ-007 (`id_drift` ≤ 0,05; bất biến similarity ≤ 1e-4), TC-UNIT-LIQ-008 (`scale_to_caps` tối đại với `disp_max_pct` theo IOD, tham số trunc về 0)
 - **DoD:**
@@ -77,7 +77,7 @@ flowchart LR
 - **Refs:** REQ-R05-12, REQ-R05-13, REQ-R05-14, warp-math.md §7
 - **Depends:** T-R05-03, T-M04-06
 - **Files:** `crates/literaw-retouch/src/liquify/lines.rs`, `crates/literaw-retouch/tests/liquify_lines.rs`, `crates/literaw-testkit/tests/fixtures/syn_lines/`
-- **Mô tả:** Canny + Hough xác suất (clean-room từ bài báo hoặc crate license sạch qua `cargo deny check`; không mã LSD AGPL), loại `MaskClass::Person` (có fallback loại vùng mặt/cổ hình học khi thiếu mask `person`), gộp cộng tuyến, cache theo ảnh; bend qua MLS thuận; ω và nhân trường trước kiểm Jacobian.
+- **Mô tả:** Canny + Hough xác suất (clean-room từ bài báo hoặc crate license sạch qua `cargo deny check`; không mã LSD AGPL), loại `MaskClass::Person` (có fallback loại vùng mặt/cổ hình học khi thiếu mask `person`), gộp cộng tuyến, cache theo ảnh; bend qua ánh xạ thuận; ω và nhân trường trước kiểm Jacobian.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIQ-009 (SYN-LINES: bend > 2 px khi tắt, ≤ 1 px khi bật; đường trên người bị loại cả khi có và khi thiếu mask `person`; phát hiện ≤ 40 ms)
 - **DoD:**
