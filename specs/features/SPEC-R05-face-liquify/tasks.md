@@ -56,9 +56,9 @@ flowchart LR
 - **Test trước:** TC-UNIT-LIQ-002 (hệ mặt roll 0°/25°/−40° + `GeomMap::oriented_to_source`; điểm phái sinh khớp `NME34`; tập điểm đúng; tuyến tính), TC-UNIT-LIQ-003 (trần tuyệt đối ±5 % trên 50 mặt canonical biến thể; tổ hợp sau `scale_to_caps` trong mọi trần), TC-UNIT-LIQ-004 (d = 0 ⇒ u ≡ 0; falloff C¹ tại r = 1)
 - **DoD:**
   - [ ] Code + test xanh; bench giải lưới ≤ 3 ms CPU Tier B
-  - [ ] fmt, clippy -D warnings
+  - [x] fmt, clippy -D warnings
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Partial (PR #654) — TC-UNIT-LIQ-002 và TC-UNIT-LIQ-004 xanh; TC-UNIT-LIQ-003 chưa đạt với `face_width`, `jaw_vline`, `chin` và tổ hợp mọi slider vì hệ số contract, chờ CHG-0093
+- **Trạng thái:** Partial (PR #654, PR #678) — CHG-0093 đã áp dụng; TC-UNIT-LIQ-002, TC-UNIT-LIQ-003, TC-UNIT-LIQ-004 xanh; ngân sách giải lưới ≤ 3 ms chưa kiểm được trên CPU Tier B (T-R05-07)
 
 ## T-R05-04 — Chống gập (Jacobian), Procrustes id_drift, λ, scale_to_caps + kiểm chứng ngưỡng nhận diện
 - **Refs:** REQ-R05-07, REQ-R05-08, REQ-R05-10, warp-math.md §4–5, liquify-models.md §5, Q2
@@ -71,7 +71,7 @@ flowchart LR
   - [x] Code + test xanh (proptest ≥ 1000 tổ hợp)
   - [x] fmt, clippy -D warnings
   - [ ] Báo cáo đánh giá ngưỡng nhận diện trong verification.md §3
-- **Trạng thái:** Partial (PR #658) — mã và TC-UNIT-LIQ-006, TC-UNIT-LIQ-007, TC-UNIT-LIQ-008 xanh; tương quan `id_drift` với đánh giá "nhận ra người" chờ ảnh có release (BLK-002) và BAP T-R05-11
+- **Trạng thái:** Partial (PR #658, PR #678) — kiểm gập 257² và trần tuyệt đối cho tổ hợp theo CHG-0093; TC-UNIT-LIQ-006, TC-UNIT-LIQ-007, TC-UNIT-LIQ-008 xanh. Tìm λ_fold khoảng 47–50 ms/mặt, vượt 3 ms (T-R05-07 đo lại); tương quan `id_drift` với đánh giá "nhận ra người" chờ ảnh có release (BLK-002) và BAP T-R05-11
 
 ## T-R05-05 — Đoạn thẳng nền: phát hiện, độ cong, protect_lines
 - **Refs:** REQ-R05-12, REQ-R05-13, REQ-R05-14, warp-math.md §7
@@ -81,10 +81,10 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIQ-009 (SYN-LINES: bend > 2 px khi tắt, ≤ 1 px khi bật; đường trên người bị loại cả khi có và khi thiếu mask `person`; phát hiện ≤ 40 ms)
 - **DoD:**
-  - [x] Code + test xanh; `cargo deny check` nếu thêm crate
+  - [ ] Code + test xanh; `cargo deny check` nếu thêm crate
   - [x] fmt, clippy -D warnings
   - [x] RTM + verification.md cập nhật
-- **Trạng thái:** Done (PR #660)
+- **Trạng thái:** Partial (PR #660, PR #678) — phát hiện đường và đo độ cong xanh; `protect_lines` không còn đạt AC-R05-09 với trường CHG-0093, chờ CHG-0098
 
 ## T-R05-06 — Liquify tay: lưới U_m, dab, codec, giới hạn
 - **Refs:** REQ-R05-16, REQ-R05-17, REQ-R05-18, warp-math.md §6
