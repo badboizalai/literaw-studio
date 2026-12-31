@@ -151,8 +151,8 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-BAT-005, TC-INT-BAT-011, TC-INT-BAT-012
 - **DoD:**
-  - [ ] DoD chung; `gen-contracts` diff sạch
-- **Trạng thái:** Todo
+  - [x] DoD chung; `gen-contracts` diff sạch
+- **Trạng thái:** Done (PR #677)
 
 ## T-U08-14 — UI hàng đợi SCR-07 + chỉ báo thanh trạng thái + hộp "Còn N tác vụ"
 - **Refs:** REQ-U08-19, REQ-U08-23, REQ-U08-25, REQ-U08-26, AC-U08-15, AC-U08-17, AC-U08-19
