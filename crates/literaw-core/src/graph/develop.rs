@@ -1919,7 +1919,6 @@ impl DevelopTileSource {
                 cancel: &self.cancel,
                 seed_key,
                 seed_rgba,
-                has_lens_vignette: self.has_lens_vignette,
                 tone_grid: None,
                 heal: HealRender::Skip,
             },
