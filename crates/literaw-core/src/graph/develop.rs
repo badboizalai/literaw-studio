@@ -74,6 +74,7 @@ use crate::nodes::presence::{
 };
 use crate::nodes::sharpen::{SharpenParamsGpu, SharpenResolved};
 use crate::nodes::tone::{GREY, TONE_CONSTS_V1, ToneNode, ToneParamsGpu, ToneResolved, Y_REC2020};
+use crate::nodes::wb::WbResolved;
 use crate::ops::{bilateral_grid::BilateralGrid, pyramid::Plane};
 use crate::optics::{DistortionModel, TcaModel};
 use crate::params::mask::{LocalAdjust, Mask};
@@ -285,9 +286,9 @@ pub struct DevelopExecutor {
     denoise: Option<DenoiseNode>,
     denoise_ext: Vec<u8>,
     heal_cache: HealPatchCache,
-    wb: Option<WhiteBalanceNode>,
-    color_base: Option<ColorBaseNode>,
     color_ext: Vec<u8>,
+    /// The camera data with the Auto WB estimate as its neutral, and its cache key ext.
+    auto_color: Option<(Arc<ColorBaseSource>, Vec<u8>)>,
     exposure: ExposureNode,
     exposure_ext: [u8; 16],
     tone: ToneNode,
@@ -313,7 +314,7 @@ impl DevelopExecutor {
         let graph = PipelineGraph::build(registry, config.color.kind(), Purpose::Preview)
             .map_err(|e| ExecError::Other(e.to_string()))?;
 
-        let (wb, color_base, color_ext, base_ev) = match &config.color {
+        let (color_ext, base_ev) = match &config.color {
             SourceColor::Raw(src) => {
                 let mut ext = src.camera_model_hash().to_vec();
                 if let Some(m) = src.wb_as_shot {
@@ -321,14 +322,9 @@ impl DevelopExecutor {
                         ext.extend_from_slice(&v.to_le_bytes());
                     }
                 }
-                (
-                    Some(WhiteBalanceNode(Arc::clone(src))),
-                    Some(ColorBaseNode(Arc::clone(src))),
-                    ext,
-                    src.base_ev,
-                )
+                (ext, src.base_ev)
             }
-            SourceColor::WorkingRgb => (None, None, Vec::new(), BaseEv::default()),
+            SourceColor::WorkingRgb => (Vec::new(), BaseEv::default()),
         };
 
         let mut exposure_ext = [0u8; 16];
@@ -357,9 +353,8 @@ impl DevelopExecutor {
             denoise: None,
             denoise_ext: Vec::new(),
             heal_cache: HealPatchCache::default(),
-            wb,
-            color_base,
             color_ext,
+            auto_color: None,
             exposure: ExposureNode(base_ev),
             exposure_ext,
             tone: ToneNode::new(),
@@ -393,6 +388,36 @@ impl DevelopExecutor {
         self.denoise_ext = ext;
         self.config.noise_model = Some(model.clone());
         self.denoise = Some(DenoiseNode::new(model, cfa));
+    }
+
+    /// Installs the Auto WB estimate of the image ([`crate::stats::awb::seed_auto_wb`]), which
+    /// N05 and N06 use while `wb.mode = auto`. Without one that mode renders as-shot.
+    pub fn set_auto_wb(&mut self, auto: Option<WbResolved>) {
+        let SourceColor::Raw(src) = &self.config.color else {
+            return;
+        };
+        self.auto_color = auto.map(|auto| {
+            let mut ext = self.color_ext.clone();
+            ext.extend_from_slice(b"auto");
+            ext.extend_from_slice(bytemuck::bytes_of(&auto.mul));
+            // `wb::resolve` without statistics takes the neutral from `wb_as_shot`.
+            let source = ColorBaseSource {
+                wb_as_shot: Some(auto.mul),
+                ..ColorBaseSource::clone(src)
+            };
+            (Arc::new(source), ext)
+        });
+    }
+
+    /// Camera data and key ext of N05/N06 for `p`; `None` for a working-RGB source.
+    fn color_for(&self, p: &DevelopParams) -> Option<(&Arc<ColorBaseSource>, &[u8])> {
+        let SourceColor::Raw(src) = &self.config.color else {
+            return None;
+        };
+        match &self.auto_color {
+            Some((auto, ext)) if p.wb.mode == WbMode::Auto => Some((auto, ext)),
+            _ => Some((src, &self.color_ext)),
+        }
     }
 
     /// Attaches A04 masks and M03 geometry to the shared preview/export executor.
@@ -513,10 +538,10 @@ impl DevelopExecutor {
         &self,
         req: &PreviewRequest<'_>,
     ) -> Result<Option<DevelopFrame>, ExecError> {
-        let SourceColor::Raw(color_src) = &self.config.color else {
+        let p = req.params;
+        let Some((color_src, _)) = self.color_for(p) else {
             return Ok(None);
         };
-        let p = req.params;
         let wants_lut =
             (p.look.film_sim.is_some() || p.look.lut_id.is_some()) && p.look.amount != 0;
         let non_default_profile = (p.profile.id != "vn_neutral" && p.profile.id != "camera_matrix")
@@ -530,7 +555,7 @@ impl DevelopExecutor {
             );
         }
         if !p.heal.ops.is_empty()
-            || p.wb.mode == WbMode::Auto
+            || (p.wb.mode == WbMode::Auto && self.auto_color.is_none())
             || non_default_profile
             || p.presence.dehaze != 0
             || wants_lut
@@ -1453,8 +1478,8 @@ impl DevelopExecutor {
         let other = |e: literaw_color::ColorError| ExecError::Other(e.to_string());
         let gain = f64::from(ExposureResolved::from_params(&params.exposure, self.exposure.0).gain);
         let mut to_work = [[0.0; 3]; 3];
-        match &self.config.color {
-            SourceColor::Raw(src) => {
+        match self.color_for(params) {
+            Some((src, _)) => {
                 let color = src.resolve(params).map_err(other)?;
                 for (row, out) in to_work.iter_mut().enumerate() {
                     for (col, v) in out.iter_mut().enumerate() {
@@ -1463,7 +1488,7 @@ impl DevelopExecutor {
                     }
                 }
             }
-            SourceColor::WorkingRgb => {
+            None => {
                 for (i, row) in to_work.iter_mut().enumerate() {
                     row[i] = gain;
                 }
@@ -1966,19 +1991,19 @@ impl DevelopExecutor {
         in_keys: &[CacheKey],
         in_entries: &[Arc<CacheEntry>],
     ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
-        if let Some(wb) = &self.wb {
-            if p.wb.mode == WbMode::Auto {
+        if let Some((src, ext)) = self.color_for(p) {
+            if p.wb.mode == WbMode::Auto && self.auto_color.is_none() {
                 self.warn_once(
                     WARN_N05_AUTO_WB,
                     "N05",
-                    "auto WB statistics are not wired into ColorBaseSource; using as-shot",
+                    "auto WB statistics were not supplied; using as-shot",
                 );
             }
             let key = cache_key(
                 desc,
                 &params_hash(p, desc.sections),
                 in_keys,
-                &self.color_ext,
+                ext,
                 args.roi,
                 args.level,
                 args.quality,
@@ -1986,7 +2011,7 @@ impl DevelopExecutor {
             );
             let entry =
                 self.run_cached_node(desc, key, args.level, args.session, args.cancel, || {
-                    wb.run_cpu(p, node_input(in_entries, args))
+                    WhiteBalanceNode(Arc::clone(src)).run_cpu(p, node_input(in_entries, args))
                 })?;
             Ok((key, entry))
         } else {
@@ -2024,7 +2049,7 @@ impl DevelopExecutor {
         in_entries: &[Arc<CacheEntry>],
         prev: (CacheKey, Arc<CacheEntry>),
     ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
-        let Some(color_base) = &self.color_base else {
+        let Some((src, ext)) = self.color_for(p) else {
             return Ok(prev);
         };
         if (p.profile.id != "vn_neutral" && p.profile.id != "camera_matrix")
@@ -2040,7 +2065,7 @@ impl DevelopExecutor {
             desc,
             &params_hash(p, desc.sections),
             in_keys,
-            &self.color_ext,
+            ext,
             args.roi,
             args.level,
             args.quality,
@@ -2048,7 +2073,7 @@ impl DevelopExecutor {
         );
         let entry =
             self.run_cached_node(desc, key, args.level, args.session, args.cancel, || {
-                color_base.run_cpu(p, node_input(in_entries, args))
+                ColorBaseNode(Arc::clone(src)).run_cpu(p, node_input(in_entries, args))
             })?;
         Ok((key, entry))
     }
