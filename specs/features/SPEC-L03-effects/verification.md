@@ -12,12 +12,12 @@ CHG-0092 duyệt thiết kế. Trên main tại thời điểm duyệt, registry
 
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-L03-01 | REQ-L03-01, REQ-L03-02 | TC-UNIT-FX-001, TC-UNIT-FX-002 | Chưa chạy | |
+| AC-L03-01 | REQ-L03-01, REQ-L03-02 | TC-UNIT-FX-001, TC-UNIT-FX-002 | Một phần | `crates/literaw-core/tests/n16_invariants.rs`: cả hai TC Pass trên CPU tham chiếu; chưa có đường executor nào gọi (T-L03-06) |
 | AC-L03-02 | REQ-L03-03, 09, 10 | TC-UNIT-FX-003, TC-GOLD-FX-001 | Chưa chạy | |
-| AC-L03-03 | REQ-L03-04…07 | TC-UNIT-FX-004, TC-UNIT-FX-005, TC-UNIT-FX-006, TC-GOLD-FX-002 | Chưa chạy | |
+| AC-L03-03 | REQ-L03-04…07 | TC-UNIT-FX-004, TC-UNIT-FX-005, TC-UNIT-FX-006, TC-GOLD-FX-002 | Một phần | `crates/literaw-core/tests/n16_invariants.rs`: TC-UNIT-FX-004, TC-UNIT-FX-006 Pass trên CPU; TC-UNIT-FX-005, TC-GOLD-FX-002 chờ T-L03-04 |
 | AC-L03-04 | REQ-L03-08, 22 | TC-GOLD-FX-002 | Chưa chạy | |
-| AC-L03-05 | REQ-L03-11, 24 | TC-GOLD-FX-003, TC-UNIT-FX-007 | Chưa chạy | |
-| AC-L03-06 | REQ-L03-12 | TC-UNIT-FX-008, TC-GOLD-FX-004 | Chưa chạy | |
+| AC-L03-05 | REQ-L03-11, 24 | TC-GOLD-FX-003, TC-UNIT-FX-007 | Một phần | `crates/literaw-core/tests/n16_invariants.rs`: TC-UNIT-FX-007 Pass trên CPU; TC-GOLD-FX-003 chờ T-L03-07 |
+| AC-L03-06 | REQ-L03-12 | TC-UNIT-FX-008, TC-GOLD-FX-004 | Một phần | `crates/literaw-core/tests/n16_invariants.rs`: TC-UNIT-FX-008 Pass trên CPU; TC-GOLD-FX-004 chờ T-L03-07 |
 | AC-L03-07 | REQ-L03-13, 14 | TC-GOLD-FX-005, TC-E2E-FX-001 | Hoãn sau v1 | |
 | AC-L03-08 | REQ-L03-15, 16, 18 | TC-UNIT-FX-009, TC-UNIT-FX-010, TC-GOLD-FX-006 | Hoãn sau v1 | |
 | AC-L03-09 | REQ-L03-17 | TC-INT-FX-001 | Hoãn sau v1 | |
@@ -56,6 +56,7 @@ CHG-0092 duyệt thiết kế. Trên main tại thời điểm duyệt, registry
 ## 6. Vấn đề tồn đọng & ngoại lệ
 
 - T-L03-01 đã xong theo CHG-0096/0097; quy tắc dirty/global N16 chỉ mới ghi trong hợp đồng, nối runtime ở T-L03-03/07.
+- T-L03-02 mới có CPU tham chiếu (`nodes/effects/cpu_ref.rs`), nhận tọa độ V qua hàm của người gọi; chưa có mã sản phẩm nào gọi, nên N16 vẫn chuyền thẳng trong app.
 - T-L03-06/07 cần nối N16 vào preview/export và chứng minh prep nhận đầu ra N15 L3. Kết quả chất lượng, parity, thời gian trên Windows/GPU và duyệt thẩm mỹ Q1/Q3/Q7 chưa có.
 - FR-114/115 và các AC tương ứng hoãn sau v1 theo CHG-0092.
 
