@@ -371,4 +371,4 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-TONE-001 và TC-INT-PIPE-010 qua executor preview + export. RAW có ám màu và bảng xám, auto khác as-shot và giảm sai lệch đúng ngưỡng. So hai đường cả sau khi đổi mode/đọc lại sidecar; kiểm ca thống kê thiếu dữ liệu theo fallback trong SPEC-P05.
 - **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #694)
