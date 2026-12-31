@@ -150,7 +150,7 @@ status: Active
 - **Test trước:** TC-E2E-019, TC-E2E-SET-001…007, TC-INT-SET-006, TC-PERF-SET-001…003, TC-E2E-013, TC-E2E-014, TC-E2E-016, TC-E2E-018, TC-E2E-021
 - **DoD:**
   - [ ] Ma trận AC đủ bằng chứng; số đo vào verification
-- **Trạng thái:** Partial (có kiểm thử Chromium và hướng dẫn đo; chờ ma trận, hiệu năng và a11y Windows)
+- **Trạng thái:** Partial (PR #675; có kiểm thử Chromium và hướng dẫn đo; chờ ma trận, hiệu năng và a11y Windows)
 
 ## T-U09-14 — UI chọn GPU (`GpuPicker`) + đăng ký mục AI có sẵn
 - **Refs:** REQ-U09-09, REQ-U09-10, REQ-U09-11, REQ-U09-12, REQ-U09-13, AC-U09-07, AC-U09-09, AC-U09-10
