@@ -46,7 +46,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-FX-003 — so lưới với bản đồ chính xác, tile dùng gốc toàn ảnh, đổi crop/distortion invalidates N16, lens.ca không đổi lưới.
 - **DoD:** Sai số trong ngân sách AC-L03-02, tham số hình học vẫn ánh xạ chính đến N17, lưới có key và đường xử lý điểm bất hợp lệ.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #684)
 
 ## T-L03-04 — WGSL grain: `pcg3d`, value noise và footprint
 - **Refs:** REQ-L03-04…REQ-L03-08, REQ-L03-22, AC-L03-03, AC-L03-04
