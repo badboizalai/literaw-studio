@@ -151,8 +151,8 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-BAT-005, TC-INT-BAT-011, TC-INT-BAT-012
 - **DoD:**
-  - [ ] DoD chung; `gen-contracts` diff sạch
-- **Trạng thái:** Todo
+  - [x] DoD chung; `gen-contracts` diff sạch
+- **Trạng thái:** Done (PR #677)
 
 ## T-U08-14 — UI hàng đợi SCR-07 + chỉ báo thanh trạng thái + hộp "Còn N tác vụ"
 - **Refs:** REQ-U08-19, REQ-U08-23, REQ-U08-25, REQ-U08-26, AC-U08-15, AC-U08-17, AC-U08-19
@@ -162,8 +162,8 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-E2E-BAT-005, TC-E2E-BAT-006
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #681)
 
 ## T-U08-15 — E2E 200 ảnh + bench + a11y + offline + verification
 - **Refs:** REQ-U08-24, REQ-U08-26, REQ-U08-27, AC-U08-03, AC-U08-14, AC-U08-18, AC-U08-19, AC-U08-20

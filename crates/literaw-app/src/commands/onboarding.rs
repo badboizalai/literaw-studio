@@ -371,7 +371,7 @@ fn is_disk_full(err: &io::Error) -> bool {
     false
 }
 
-fn backup_corrupt(path: &Path) -> bool {
+pub(crate) fn backup_corrupt(path: &Path) -> bool {
     let ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());

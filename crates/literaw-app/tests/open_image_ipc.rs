@@ -6,9 +6,9 @@ mod fixture;
 
 use std::fs::{self, File};
 use std::io::BufReader;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use literaw_app::export::develop::mount_export;
@@ -136,6 +136,10 @@ impl Fixture {
     }
 
     fn with_raw(gpu: DevelopHost, vignette: bool) -> Self {
+        Self::with_image(gpu, vignette, &raw(vignette))
+    }
+
+    fn with_image(gpu: DevelopHost, vignette: bool, bytes: &[u8]) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let lens_dirs = if vignette {
             fs::write(dir.path().join("fixture.xml"), VIGNETTE_DB).unwrap();
@@ -150,7 +154,7 @@ impl Fixture {
             std::fs::write(&file, bytes).unwrap();
             library.open_path(&file).unwrap().image_id.unwrap()
         };
-        let raw_id = index("test.dng", &raw(vignette));
+        let raw_id = index("test.dng", bytes);
         let broken_id = index("broken.dng", b"broken");
         literaw_io::library::scan_folder(&library.index(), dir.path(), false).unwrap();
         let (bytes_tx, bytes) = mpsc::channel();
@@ -673,28 +677,49 @@ fn a_viewport_set_during_the_decode_is_rendered_after_the_final_frame() {
     fx.close(session);
 }
 
+/// Each export opens its own Vulkan instance, and the Mesa loader can crash when several tests do
+/// that at once: tests that export or open a GPU device take turns.
+fn gpu_turn() -> MutexGuard<'static, ()> {
+    static TURN: Mutex<()> = Mutex::new(());
+    TURN.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn preview_device() -> Option<(wgpu::Device, wgpu::Queue)> {
+    static ADAPTER: OnceLock<Option<wgpu::Adapter>> = OnceLock::new();
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    let adapter = ADAPTER
+        .get_or_init(|| {
+            let instance =
+                wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+            let adapter = rt
+                .block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
+                .ok()?;
+            eprintln!("preview adapter: {:?}", adapter.get_info());
+            Some(adapter)
+        })
+        .as_ref()?;
+    Some(
+        rt.block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("open-image-ipc-gpu"),
+            required_limits: adapter.limits(),
+            ..Default::default()
+        }))
+        .unwrap(),
+    )
+}
+
 // TC-INT-PIPE-005, TC-INT-PIPE-014: real GPU chain renders frames and populates sampling taps,
 // TC-UNIT-GEO-005, TC-GOLD-OPT-001: the GPU consumes the corrected RAW seed.
 // Losing the GPU mid-flight emits `dev://degraded` and falls back to CPU seamlessly.
 #[test]
 fn gpu_preview_renders_and_falls_back_to_cpu_after_device_loss() {
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .build()
-        .unwrap();
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let Ok(adapter) =
-        rt.block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
-    else {
+    let _turn = gpu_turn();
+    let Some((device, queue)) = preview_device() else {
         eprintln!("SKIP gpu_preview_renders_and_falls_back_to_cpu_after_device_loss: no adapter");
         return;
     };
-    let (device, queue) = rt
-        .block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            label: Some("open-image-ipc-gpu"),
-            required_limits: adapter.limits(),
-            ..Default::default()
-        }))
-        .unwrap();
     let choice = GpuChoice {
         adapter: "auto".into(),
         backend: Api::Dx12,
@@ -769,6 +794,7 @@ fn gpu_preview_renders_and_falls_back_to_cpu_after_device_loss() {
 // profile, settled L2 generations and real export over the same snapshot.
 #[test]
 fn default_raw_vignette_reaches_settled_preview_and_export() {
+    let _turn = gpu_turn();
     let fx = Fixture::with_raw(DevelopHost::default(), true);
     let opened = fx.open(&fx.raw_id);
     let session = &opened["sessionId"];
@@ -830,6 +856,10 @@ fn default_raw_vignette_reaches_settled_preview_and_export() {
 }
 
 fn assert_preview_export_parity(preview: &[u8], export: &[u8]) {
+    assert_l2_parity("N02", preview, export);
+}
+
+fn assert_l2_parity(label: &str, preview: &[u8], export: &[u8]) {
     let to_linear = |code: u8| Transfer::Srgb.decode(f64::from(code) / 255.0);
     let d65_to_d50 = literaw_color::cat::bradford_xy(D65_XY, D50_XY).unwrap();
     let rgb_to_xyz = mat_mul(&d65_to_d50, &SRGB.rgb_to_xyz().unwrap());
@@ -872,6 +902,108 @@ fn assert_preview_export_parity(preview: &[u8], export: &[u8]) {
     deltas.sort_by(f64::total_cmp);
     let p95 = deltas[(95 * deltas.len()).div_ceil(100) - 1];
     let mean = deltas.iter().sum::<f64>() / n;
-    eprintln!("N02 preview/export: ΔE00 p95={p95:.4} mean={mean:.4}, SSIM={ssim:.5}");
+    eprintln!("{label} preview/export: ΔE00 p95={p95:.4} mean={mean:.4}, SSIM={ssim:.5}");
     assert!(p95 <= 1.0 && mean <= 1.0 && ssim >= 0.98);
+}
+
+// TC-UNIT-DET-002, TC-INT-PIPE-005, TC-INT-PIPE-010: noisy Bayer DNG through
+// dev_open_image / dev_set_params and the production exp_start renderer.
+#[test]
+fn default_raw_denoise_reaches_settled_preview_and_export() {
+    let _turn = gpu_turn();
+    check_raw_denoise("N04N CPU", DevelopHost::default());
+}
+
+// TC-INT-PIPE-005, TC-INT-PIPE-010: the GPU preview consumes the denoised RAW level.
+#[test]
+fn default_raw_denoise_reaches_gpu_preview() {
+    let _turn = gpu_turn();
+    let Some((device, queue)) = preview_device() else {
+        eprintln!("SKIP N04N GPU preview: no adapter");
+        return;
+    };
+    let host = DevelopHost::with_ready(
+        GpuChoice {
+            adapter: "auto".into(),
+            backend: Api::Dx12,
+        },
+        DevelopGpu::new(device, queue),
+    );
+    check_raw_denoise("N04N GPU", host);
+}
+
+fn check_raw_denoise(label: &str, host: DevelopHost) {
+    let mut dng = raw(false);
+    let samples = dng.len() - 64 * 48 * 2;
+    let mut rng = 123_u32;
+    for (i, sample) in dng[samples..].chunks_exact_mut(2).enumerate() {
+        rng = rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let base = 10_000 + u16::try_from(i % 64 / 2 * 40).unwrap();
+        let noisy = base + u16::try_from((rng >> 20) % 1400).unwrap();
+        sample.copy_from_slice(&noisy.to_le_bytes());
+    }
+
+    let fx = Fixture::with_image(host, false, &dng);
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (initial, filtered) = fx.first_final(session);
+    let mut last_gen = initial["gen"].as_u64().unwrap();
+    let mut edit = |patch: Value| {
+        let update = fx
+            .invoke(
+                "dev_set_params",
+                json!({"sessionId": session, "patch": patch}),
+            )
+            .unwrap();
+        loop {
+            let (frame, pixels) = fx.next(session);
+            fx.ack(&frame);
+            let generation = frame["gen"].as_u64().unwrap();
+            assert!(generation > last_gen);
+            last_gen = generation;
+            if frame["version"] == update["paramsVersion"] && frame["final"] == true {
+                assert_eq!(frame["level"], 2);
+                break pixels;
+            }
+        }
+    };
+
+    let chroma_energy = |pixels: &[u8], channels: usize| {
+        let count = f64::from(u32::try_from(pixels.len() / channels).unwrap());
+        (0..2)
+            .map(|c| {
+                let differences = pixels
+                    .chunks_exact(channels)
+                    .map(|p| f64::from(p[c]) - f64::from(p[c + 1]));
+                let mean = differences.clone().sum::<f64>() / count;
+                differences.map(|v| (v - mean).powi(2)).sum::<f64>() / count
+            })
+            .sum::<f64>()
+    };
+
+    let exported = fx.export_png("denoised", Some(session));
+    let off = edit(json!({"denoise": {"chroma": 0}}));
+    let export_off = fx.export_png("no-denoise", Some(session));
+    let preview_ratio = chroma_energy(&filtered, 4) / chroma_energy(&off, 4);
+    let export_ratio = chroma_energy(&exported, 3) / chroma_energy(&export_off, 3);
+    eprintln!(
+        "{label} chroma variance ratios: preview={preview_ratio:.5} export={export_ratio:.5}"
+    );
+    assert!(
+        preview_ratio < 0.95,
+        "N04N must reduce preview chroma noise"
+    );
+    assert!(export_ratio < 0.95, "N04N must reduce export chroma noise");
+    assert_l2_parity(label, &filtered, &exported);
+
+    assert_eq!(filtered, edit(json!({"denoise": {"chroma": 25}})));
+    let strong = edit(json!({"denoise": {"luma": 75, "luma_detail": 0}, "exposure": {"ev": 0.5}}));
+    let strong_export = fx.export_png("low-detail", Some(session));
+    let retained = edit(json!({"denoise": {"luma_detail": 100}}));
+    assert_ne!(strong, retained);
+    let edited_export = fx.export_png("detail", Some(session));
+    assert_ne!(strong_export, edited_export);
+    assert_l2_parity(label, &retained, &edited_export);
+    fx.close(session);
+    assert_eq!(edited_export, fx.export_png("detail-sidecar", None));
 }
