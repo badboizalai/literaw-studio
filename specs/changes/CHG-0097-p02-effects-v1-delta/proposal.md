@@ -1,13 +1,13 @@
 ---
-id: CHG-0095
+id: CHG-0097
 title: "SPEC-P02 — Delta tham số N16 v1, metadata i18n, dirty hình học và prep toàn cục"
 spec: SPEC-P02
-status: Draft
+status: Approved
 owner: Tech Lead
 ---
-# CHG-0095 — Delta `SPEC-P02` cho hiệu ứng N16 v1 (`SPEC-L03`)
+# CHG-0097 — Delta `SPEC-P02` cho hiệu ứng N16 v1 (`SPEC-L03`)
 
-Chờ Tech Lead duyệt. Chưa sửa hợp đồng `SPEC-P02` hay mã nguồn tham số trước khi đề xuất này (và CHG-0096 cho `SPEC-L01`) được duyệt.
+Tech Lead duyệt ngày 2026-12-31 theo ủy quyền của chủ dự án, không đổi nội dung đề xuất. CHG-0096 và CHG-0097 áp dụng cùng một PR.
 
 ## Bối cảnh
 

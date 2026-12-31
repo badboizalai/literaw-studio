@@ -2,16 +2,16 @@
 id: CHG-0096
 title: "SPEC-L01 — Phân lớp preset và Amount cho 3 lá N16 v1 (seed = never)"
 spec: SPEC-L01
-status: Draft
+status: Approved
 owner: Tech Lead
 ---
 # CHG-0096 — Phân lớp preset và Amount cho 3 lá N16 v1 (`SPEC-L01`)
 
-Chờ Tech Lead duyệt (cùng với [CHG-0095](../CHG-0095-p02-effects-v1-delta/proposal.md) cho `SPEC-P02`). Chưa sửa hợp đồng `SPEC-L01` hay `crates/literaw-preset/src/rules.rs` trước khi được duyệt.
+Tech Lead duyệt ngày 2026-12-31 theo ủy quyền của chủ dự án, không đổi nội dung đề xuất. CHG-0096 và CHG-0097 áp dụng cùng một PR.
 
 ## Bối cảnh
 
-[CHG-0092](../CHG-0092-approve-effects/proposal.md) đã duyệt [SPEC-L03](../../features/SPEC-L03-effects/spec.md) (REQ-L03-06, REQ-L03-21, AC-L03-12) và [schema-extension.md](../../features/SPEC-L03-effects/contracts/schema-extension.md), trong đó bổ sung 3 lá vào `DevelopParams.effects` qua CHG-0095. Theo [amount-rules.md](../../features/SPEC-L01-preset-engine/contracts/amount-rules.md), `TC-UNIT-PRESET-021` kiểm tra mọi lá của `params_schema()` phải có phân lớp trong bảng L01, nên cần CHG riêng cho `SPEC-L01` (đang `Approved`).
+[CHG-0092](../CHG-0092-approve-effects/proposal.md) đã duyệt [SPEC-L03](../../features/SPEC-L03-effects/spec.md) (REQ-L03-06, REQ-L03-21, AC-L03-12) và [schema-extension.md](../../features/SPEC-L03-effects/contracts/schema-extension.md), trong đó bổ sung 3 lá vào `DevelopParams.effects` qua CHG-0097. Theo [amount-rules.md](../../features/SPEC-L01-preset-engine/contracts/amount-rules.md), `TC-UNIT-PRESET-021` kiểm tra mọi lá của `params_schema()` phải có phân lớp trong bảng L01, nên cần CHG riêng cho `SPEC-L01` (đang `Approved`).
 
 ## Thay đổi đề xuất
 
@@ -30,9 +30,9 @@ Chi tiết cập nhật tài liệu và mã:
 3. **`amount-rules.md` §3 (Loại Amount `discrete`):** bổ sung `effects.glow.mode` vào danh sách ví dụ enum rời rạc.
 4. **`crates/literaw-preset/src/rules.rs`:** đặt nhánh `["effects", "grain", "seed"] => return Some((PresetClass::Never, None))` trước nhánh wildcard `["effects", "grain" | "vignette" | "glow" | "halation", _] => Effects`.
 
-Ghi chú tương thích `SPEC-L02`: sau khi CHG-0095/0096 được duyệt, L02 có thể ánh xạ `/effects/vignette/highlights`; `PostCropVignetteStyle` tiếp tục đi theo nhánh xấp xỉ của L02 vì v1 dùng vignette kiểu exposure cố định.
+Ghi chú tương thích `SPEC-L02`: sau khi CHG-0097/0096 được duyệt, L02 có thể ánh xạ `/effects/vignette/highlights`; `PostCropVignetteStyle` tiếp tục đi theo nhánh xấp xỉ của L02 vì v1 dùng vignette kiểu exposure cố định.
 
 ## Tiêu chí duyệt
 
-- `TC-UNIT-PRESET-021` xanh trên toàn bộ lá của `params_schema()` sau khi áp CHG-0095.
+- `TC-UNIT-PRESET-021` xanh trên toàn bộ lá của `params_schema()` sau khi áp CHG-0097.
 - `TC-UNIT-FX-011` xác minh `/effects/grain/seed` có lớp `never` và bị loại khi tạo/áp preset, trong khi `/effects/vignette/highlights` (`lerp`) và `/effects/glow/mode` (`discrete`) thuộc nhóm `effects` lớp `yes`.
