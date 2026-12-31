@@ -125,8 +125,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-HEAL-001 (History, auto→classic, từ chối ai), TC-INT-HEAL-003 (kết quả tạm, hủy ≤ 200 ms, bỏ kết quả cũ), TC-INT-HEAL-007 (mạng và log).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #693)
 
 ## T-M06-12 — UI Heal/Clone/Remove, handle, a11y và trước/sau
 - **Refs:** REQ-M06-11, REQ-M06-19, REQ-M06-21, AC-M06-15, Q8
