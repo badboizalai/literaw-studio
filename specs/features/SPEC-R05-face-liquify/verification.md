@@ -19,7 +19,7 @@ date:
 | AC-R05-08 | REQ-R05-11 | TC-INT-LIQ-003, TC-E2E-LIQ-002 | Chưa chạy | |
 | AC-R05-09 | REQ-R05-12, REQ-R05-13, REQ-R05-14 | TC-UNIT-LIQ-009, TC-GOLD-LIQ-002 | Một phần: TC-UNIT-LIQ-009 Pass trên SYN-LINES (T-R05-05, mục 3.4); TC-GOLD-LIQ-002 (recall ≥ 0,9 trên G3 nền kiến trúc) thuộc T-R05-10. Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_lines.rs` |
 | AC-R05-10 | REQ-R05-15 | TC-INT-LIQ-004 | Chưa chạy | |
-| AC-R05-11 | REQ-R05-16, REQ-R05-17 | TC-E2E-LIQ-003, TC-UNIT-LIQ-010 | Chưa chạy | |
+| AC-R05-11 | REQ-R05-16, REQ-R05-17 | TC-E2E-LIQ-003, TC-UNIT-LIQ-010 | Một phần: TC-UNIT-LIQ-010 Pass (T-R05-06, mục 3.5); TC-E2E-LIQ-003 (60 FPS, undo từng nét trên UI) thuộc T-R05-09. Chưa có mã sản phẩm nào gọi `ManualGrid` (chờ T-R05-07/08) | `crates/literaw-retouch/tests/liquify_manual.rs` |
 | AC-R05-12 | REQ-R05-18, REQ-R05-19 | TC-GOLD-LIQ-003, TC-UNIT-LIQ-011 | Chưa chạy | |
 | AC-R05-13 | REQ-R05-20 | TC-INT-LIQ-005, TC-GOLD-LIQ-004 | Chưa chạy | |
 | AC-R05-14 | REQ-R05-21 | TC-PERF-LIQ-001, TC-PERF-LIQ-002 | Chưa chạy | |
@@ -137,6 +137,13 @@ Lệnh: `cargo test -p literaw-retouch --test liquify_lines -- --nocapture` và 
 - **Độ cong & `protect_lines` (1024×682 → 6000×4000):** tắt `protect_lines` cho `line_bend_max_px = 26,25 px` (`door_005w = 26,25 px`, 2 đoạn cong); bật `protect_lines` (nhân trường với `1 − ω` trước kiểm Jacobian) cho `det J ∈ [0,25; 4]`, độ cong `0,00 px` qua `f` thuận và `0,92 px` (≤ 1 px) khi nghịch đảo lưới 65² thật, % đổi độ rộng mặt giảm `0,00 %` (≤ 20 % tương đối).
 - **Cache & tất định:** khóa `(a01_hash, excl_hash)` hit khi đổi tham số liquify và miss khi đổi mask; hai lần chạy trực tiếp cho kết quả giống hệt từng bit.
 - **Thời gian (2048×1365, release, một luồng, WSL tải ~6,8, không phải Tier B):** p50 `26,10 ms`, p95 `30,36 ms`, min `24,72 ms` (mục tiêu ≤ 40 ms). Recall ≥ 0,9 trên ảnh thật G3 "kiến trúc nền" (TC-GOLD-LIQ-002) thuộc T-R05-10.
+
+### 3.5 Liquify tay (`ManualGrid`, dab, codec, ghép trường) T-R05-06
+Lệnh: `cargo test -p literaw-retouch --test liquify_manual` (10/10 Pass).
+
+- **Dab & giới hạn:** kiểm quy ước dấu ngược `b_manual(v) = v + U_m(v)` cho `Push`/`Pucker`/`Bloat`, phạm vi cắt `r_b`, `Reconstruct` theo `1 − p'·0,35·K` (5 lượt quét trên lưới 24MP `750×500` giảm `‖U_m‖` ≥ 95 %); kẹp biên độ `0,15·cạnh ngắn` giữ hướng vector trên khung 3:2, 2:3 và 1:1; kiểm Jacobian cục bộ (vùng dab ± 2 ô, nhị phân 6 bước) giữ `det J ∈ [0,25; 4]` cho dab cực đoan và 64 chuỗi dab ngẫu nhiên (`proptest`).
+- **Codec `f16q64+zstd+base64url`:** lưu 16-bit điểm cố định `i16` bước `1/65536` cạnh dài chuẩn hóa (`1/64 px` ở cạnh dài 1024 px), nén zstd mức 3, base64url chuẩn tắc không đệm. Sai số round-trip ≤ `1/128 px chuẩn hóa` (`≤ 1/64 px chuẩn hóa`) trên toàn dải `[-0,15; +0,15]` và trên lưới 24MP sau 50 dab; tái mã hóa giống hệt từng byte; cảnh báo `size_warning` khi nén > 0,75 MiB và từ chối `TooLarge` khi > 1 MiB.
+- **Ghép trường:** xác minh `b(v) = b_faces(b_manual(v))` khớp đúng thứ tự (khác `b_manual(b_faces(v))`), lưới 0 là đồng nhất tuyệt đối, và `map_forward` nghịch đảo `map_inverse` sai < `1e-6`. Chưa nối vào GPU warp / IPC (thuộc T-R05-07 và T-R05-08).
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key (khớp `locale.schema.json` F05)  - [ ] tooltip (thang mới Q6)  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#liquify-mat` (9 slider v1)  - [ ] bàn phím/tương phản

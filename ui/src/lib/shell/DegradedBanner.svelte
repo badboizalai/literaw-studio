@@ -27,12 +27,12 @@
   import { unwrap } from "../ipc/client";
 
   onMount(() => {
-    const unlisten = events.devDegraded.listen((e) => degraded.show(e.payload.reason));
+    const unlisten = events.devDegraded.listen((e) => degraded.show(e.payload.reason)).catch(console.warn);
     unwrap(commands.appGetInfo()).then(
       (info) => info.gpu || degraded.show("no_gpu"),
       console.warn,
     );
-    return () => void unlisten.then((stop) => stop());
+    return () => void unlisten.then((stop) => stop?.()).catch(console.warn);
   });
 
   function openGuide() {
