@@ -43,8 +43,9 @@ use literaw_core::nodes::hsl::node::HslNode;
 use literaw_core::nodes::output::{BitDepth, OutputNode, OutputTarget, OutputTransform};
 use literaw_core::nodes::presence::PresenceNode;
 use literaw_core::nodes::tone::ToneNode;
-use literaw_core::params::{DevelopParams, HlReconstruct, HslBand};
+use literaw_core::params::{DemosaicMethod, DevelopParams, HlReconstruct, HslBand};
 use literaw_core::pyramid::{LinearImage, PreviewPyramid, downsample2x};
+use literaw_gpu::develop::{DevelopGpu, DevelopSource};
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
 use tracing::field::{Field, Visit};
@@ -1333,16 +1334,64 @@ fn denoise_gpu_preview_and_export_tiles() {
         output: None,
         cancel: &cancel,
     };
+    let gpu_frame = exec.gpu_frame_after_n04n(&preview).unwrap().unwrap();
+    let level = pyramid.level(2).unwrap();
+    let (key, denoised) = exec.gpu_camera_input(level, &preview).unwrap().unwrap();
+    assert_ne!(denoised.as_chunks::<4>().0, level.data.as_slice());
+    let (repeat_key, repeat) = exec.gpu_camera_input(level, &preview).unwrap().unwrap();
+    assert_eq!(key, repeat_key);
     assert!(
-        exec.gpu_frame(&preview).unwrap().is_some(),
-        "N04N must feed GPU preview"
+        Arc::ptr_eq(&denoised, &repeat),
+        "N04N output should hit the node cache"
     );
+    let mut hq = params.clone();
+    hq.demosaic.method = DemosaicMethod::Hq;
+    let hq_preview = PreviewRequest {
+        params: &hq,
+        output: None,
+        ..preview
+    };
+    let (hq_key, _) = exec.gpu_camera_input(level, &hq_preview).unwrap().unwrap();
+    assert_ne!(
+        key, hq_key,
+        "chroma gains depend on the selected N04 method"
+    );
+    let mut off = params.clone();
+    off.denoise.chroma = 0;
+    off.denoise.luma = 0;
+    let neutral = PreviewRequest {
+        params: &off,
+        output: None,
+        ..preview
+    };
+    assert!(exec.gpu_camera_input(level, &neutral).unwrap().is_none());
     assert_eq!(exec.pre_n17_halo(&params), 126);
 
     let Some((device, queue)) = gpu() else {
         eprintln!("SKIP N04N tile parity: no wgpu adapter");
         return;
     };
+    let mut renderer = DevelopGpu::new(device.clone(), queue.clone());
+    let gpu_preview = renderer
+        .render(
+            &DevelopSource {
+                key: 1,
+                width: level.w,
+                height: level.h,
+                rgba: denoised.as_chunks::<4>().0,
+            },
+            &gpu_frame,
+            false,
+        )
+        .unwrap();
+    let cpu_preview = exec.render_preview(&pyramid, &preview).unwrap();
+    let (max, p95, _) = delta_e_stats(&gpu_preview.rgba8, 4, &cpu_preview.rgba8, 4);
+    let ssim = ssim_luma(&gpu_preview.rgba8, 4, &cpu_preview.rgba8, 4);
+    eprintln!("N04N GPU/CPU preview: ΔE00 p95={p95:.4} max={max:.4}, SSIM={ssim:.6}");
+    // REQ-P09-14: max 1.0, doubled for software adapters (04_GOLDEN AC-sw).
+    let software = device.adapter_info().device_type == wgpu::DeviceType::Cpu;
+    let max_limit = if software { 2.0 } else { 1.0 };
+    assert!(ssim >= 0.995 && p95 <= 0.5 && max <= max_limit);
     let exporter = TileExporter::new(&device, &queue);
     let output = OutputTransform::new(
         OutputTarget {
@@ -1384,10 +1433,7 @@ fn denoise_gpu_preview_and_export_tiles() {
         sink.pixels
     };
     let full = render(&params, 2048);
-    let mut off = params.clone();
-    off.denoise.chroma = 0;
-    off.denoise.luma = 0;
-    assert!(full != render(&off, 2048));
+    assert_ne!(full, render(&off, 2048));
     assert!(render(&params, 512) == full, "512² tiles vs full-frame");
     assert!(render(&params, 1024) == full, "1024² tiles vs full-frame");
     eprintln!("N04N export 512² / 1024² / full: 0 LSB (sRGB 16-bit)");
