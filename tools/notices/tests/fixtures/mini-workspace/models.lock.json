@@ -1,0 +1,36 @@
+{
+  "schema_version": 2,
+  "lock_seq": 1,
+  "generated_by": "mini-workspace fixture (T-D07-01)",
+  "models": [
+    {
+      "id": "mediapipe-face-detector-short",
+      "version": "1.0.0",
+      "task": "face_detection",
+      "ship": true,
+      "dev_only": false,
+      "verdict": "GREEN",
+      "commercial": "yes",
+      "source": {
+        "url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        "retrieved_on": "2026-12-30"
+      },
+      "licenses": {
+        "code": { "id": "Apache-2.0", "commercial_ok": "yes" },
+        "weights": { "id": "Apache-2.0", "commercial_ok": "yes" },
+        "dataset": { "id": "CC-BY-4.0", "commercial_ok": "yes" }
+      },
+      "attribution": "MediaPipe Face Detector (Apache-2.0)",
+      "notice_files": ["licenses/texts/Apache-2.0.txt"],
+      "files": [
+        {
+          "name": "models/face_detector.onnx",
+          "size": 1024,
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "bundled": true,
+          "url_path": "models/face_detector.onnx"
+        }
+      ]
+    }
+  ]
+}

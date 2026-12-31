@@ -56,6 +56,9 @@ sha2 = "0.11"
 zip = { version = "9", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
+# ADR-012 / BOM #23 (CHG-0024): WebView2 SharedBuffer preview sink (T-P11-21).
+webview2-com = "0.39"
+windows = "0.62"
 windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",

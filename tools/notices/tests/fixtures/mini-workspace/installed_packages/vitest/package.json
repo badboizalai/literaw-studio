@@ -1,0 +1,10 @@
+{
+  "name": "vitest",
+  "version": "5.1.2",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vitest-dev/vitest.git",
+    "directory": "packages/vitest"
+  }
+}

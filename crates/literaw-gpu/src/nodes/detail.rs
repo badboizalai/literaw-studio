@@ -367,6 +367,45 @@ impl Sharpen {
                 height,
             });
         }
+        if n == 0 {
+            return Ok(());
+        }
+        let px = n as u64;
+        let rgba: Vec<[f32; 4]> = img.iter().map(|&[r, g, b]| [r, g, b, 0.0]).collect();
+        let src = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: None,
+            contents: bytemuck::cast_slice(&rgba),
+            usage: U::STORAGE,
+        });
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        let Some(out) = self.encode(device, &mut enc, &src, (width, height), params, view)? else {
+            return Ok(());
+        };
+        let readback = device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: px * 16,
+            usage: U::COPY_DST | U::MAP_READ,
+            mapped_at_creation: false,
+        });
+        enc.copy_buffer_to_buffer(&out, 0, &readback, 0, px * 16);
+        read_rgb(device, queue, enc, &readback, img)
+    }
+
+    /// Ghi N10D cho `src` (`vec4<f32>` mỗi pixel, theo hàng) vào `enc`; trả buffer cùng cỡ
+    /// (`STORAGE | COPY_SRC`), hoặc `None` khi `enabled = 0`.
+    ///
+    /// # Errors
+    /// Uniform sai cỡ hoặc bán kính quá lớn.
+    pub fn encode<P: bytemuck::Pod>(
+        &self,
+        device: &wgpu::Device,
+        enc: &mut wgpu::CommandEncoder,
+        src: &wgpu::Buffer,
+        (width, height): (u32, u32),
+        params: &P,
+        view: SharpenView,
+    ) -> Result<Option<wgpu::Buffer>, DetailGpuError> {
+        use wgpu::BufferUsages as U;
         let bytes = bytemuck::bytes_of(params);
         let Ok(words) = bytemuck::try_pod_read_unaligned::<[u32; 8]>(bytes) else {
             return Err(DetailGpuError::SharpenParamsSize(bytes.len()));
@@ -375,10 +414,10 @@ impl Sharpen {
         if radius_px > MAX_RADIUS {
             return Err(DetailGpuError::Radius(radius_px));
         }
-        if n == 0 || enabled == 0 {
-            return Ok(());
+        if enabled == 0 {
+            return Ok(None);
         }
-        let px = n as u64;
+        let px = u64::from(width) * u64::from(height);
         // shortcut: cả ảnh trong 1 storage buffer như `AtrousDenoise`; tile ở T-P09-08.
         let init = |contents: &[u8], usage| {
             device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -395,17 +434,14 @@ impl Sharpen {
                 mapped_at_creation: false,
             })
         };
-        let rgba: Vec<[f32; 4]> = img.iter().map(|&[r, g, b]| [r, g, b, 0.0]).collect();
-        let src = init(bytemuck::cast_slice(&rgba), U::STORAGE);
         let uniform = init(bytes, U::UNIFORM);
         let size = init(bytemuck::cast_slice(&[width, height, 0, 0]), U::UNIFORM);
         let drt = init(bytemuck::cast_slice(&gpu_params(&DRT_V1)), U::UNIFORM);
         let (tmp, low) = (plane(U::STORAGE), plane(U::STORAGE));
         let out = plane(U::STORAGE | U::COPY_SRC);
-        let readback = plane(U::COPY_DST | U::MAP_READ);
         // h_pass không đọc `aux` nhưng layout cần đủ; buffer ghi không được trùng buffer đọc.
         let bind = |aux: &wgpu::Buffer, cout: &wgpu::Buffer| {
-            let entries: Vec<_> = [&uniform, &src, aux, cout, &size, &drt]
+            let entries: Vec<_> = [&uniform, src, aux, cout, &size, &drt]
                 .into_iter()
                 .zip(0..)
                 .map(|(buf, binding)| wgpu::BindGroupEntry {
@@ -423,11 +459,10 @@ impl Sharpen {
             SharpenView::Sharpened => &self.apply_pass,
             SharpenView::Mask => &self.mask_pass,
         };
-        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         {
             let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
             for (pipeline, group) in [
-                (&self.h_pass, bind(&src, &tmp)),
+                (&self.h_pass, bind(src, &tmp)),
                 (&self.v_pass, bind(&tmp, &low)),
                 (last, bind(&low, &out)),
             ] {
@@ -436,8 +471,7 @@ impl Sharpen {
                 pass.dispatch_workgroups(width.div_ceil(WG), height.div_ceil(WG), 1);
             }
         }
-        enc.copy_buffer_to_buffer(&out, 0, &readback, 0, px * 16);
-        read_rgb(device, queue, enc, &readback, img)
+        Ok(Some(out))
     }
 }
 

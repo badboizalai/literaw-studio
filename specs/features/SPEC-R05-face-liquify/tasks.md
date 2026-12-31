@@ -68,10 +68,10 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIQ-006 (tổ hợp cực đoan ⇒ det J ∈ [0,25;4], `limited ∋ fold`), TC-UNIT-LIQ-007 (`id_drift` ≤ 0,05; bất biến similarity ≤ 1e-4), TC-UNIT-LIQ-008 (`scale_to_caps` tối đại với `disp_max_pct` theo IOD, tham số trunc về 0)
 - **DoD:**
-  - [ ] Code + test xanh (proptest ≥ 1000 tổ hợp)
-  - [ ] fmt, clippy -D warnings
+  - [x] Code + test xanh (proptest ≥ 1000 tổ hợp)
+  - [x] fmt, clippy -D warnings
   - [ ] Báo cáo đánh giá ngưỡng nhận diện trong verification.md §3
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #658) — mã và TC-UNIT-LIQ-006, TC-UNIT-LIQ-007, TC-UNIT-LIQ-008 xanh; tương quan `id_drift` với đánh giá "nhận ra người" chờ ảnh có release (BLK-002) và BAP T-R05-11
 
 ## T-R05-05 — Đoạn thẳng nền: phát hiện, độ cong, protect_lines
 - **Refs:** REQ-R05-12, REQ-R05-13, REQ-R05-14, warp-math.md §7
@@ -81,10 +81,10 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIQ-009 (SYN-LINES: bend > 2 px khi tắt, ≤ 1 px khi bật; đường trên người bị loại cả khi có và khi thiếu mask `person`; phát hiện ≤ 40 ms)
 - **DoD:**
-  - [ ] Code + test xanh; `cargo deny check` nếu thêm crate
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh; `cargo deny check` nếu thêm crate
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #660)
 
 ## T-R05-06 — Liquify tay: lưới U_m, dab, codec, giới hạn
 - **Refs:** REQ-R05-16, REQ-R05-17, REQ-R05-18, warp-math.md §6
@@ -160,4 +160,14 @@ flowchart LR
 - **DoD:**
   - [ ] Báo cáo BAP theo nhóm Monk
   - [ ] Ghi kết quả gate và liên kết golden được duyệt (mở CHG nếu đề xuất sửa `LEVEL_CAPS`)
+- **Trạng thái:** Todo
+
+## T-R05-12 — Chạy liquify mặt và liquify tay trong N15
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-R05-06, REQ-R05-20, contracts/liquify_types.rs, contracts/warp-math.md
+- **Depends:** T-R04-11, T-R05-05, T-R05-06, T-R05-07, T-R05-08
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/retouch/**}`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Nối lớp mặt và lưới liquify tay từ T-R05-07/08, cùng face_ref/landmark/lưới được duyệt, hình học nguồn và đường nền. Dùng warp N15, halo theo độ dời và cùng giới hạn Jacobian/nhận diện ở cả hai đường; giữ thứ tự với lớp màu và N17.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-UNIT-LIQ-011, TC-GOLD-LIQ-004 và TC-INT-PIPE-010 qua executor preview + export. Ca dịch chuyển mặt, cọ tay và protect_lines có đường nền qua biên tile và crop lệch; đo biến dạng, đường nền và parity với giới hạn giữ nguyên. Thêm ca sidecar mặt không bind và ca warp trung tính.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
 - **Trạng thái:** Todo

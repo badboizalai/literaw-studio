@@ -6,10 +6,31 @@ import { unwrap } from "../../ipc/client";
 export type OpenedImage = OpenImageResp_Serialize & { source: FrameSource; close(): Promise<void> };
 
 type Frame = { meta: FrameMeta; px: Uint8Array };
+type SharedBufferEvent = Event & { additionalData?: { slot?: number }; getBuffer(): ArrayBuffer };
+
+const sharedSlots = new Map<number, ArrayBuffer>();
+const sharedWaiters = new Set<() => void>();
+let sharedTarget: EventTarget | undefined;
+
+function ensureSharedBuffers() {
+  const webview = (globalThis as { chrome?: { webview?: EventTarget } }).chrome?.webview;
+  if (!webview?.addEventListener || webview === sharedTarget) return;
+  sharedTarget = webview;
+  sharedSlots.clear();
+  webview.addEventListener("sharedbufferreceived", (ev) => {
+    const e = ev as SharedBufferEvent;
+    const slot = e.additionalData?.slot;
+    if (typeof slot === "number") {
+      sharedSlots.set(slot, e.getBuffer());
+      for (const wake of sharedWaiters) wake();
+    }
+  });
+}
 
 /** Subscribe before invoking open: its worker may publish a frame or fail before the reply. */
 export async function openImage(imageId: string, onFailure: (error: IpcError_Serialize) => void): Promise<OpenedImage> {
-  const pending = new Map<string, DevPreviewFrame_Serialize>();
+  ensureSharedBuffers();
+  const pending = new Map<string, DevPreviewFrame_Serialize[]>();
   const failures = new Map<string, IpcError_Serialize>();
   const latest = new Map<string, Frame>();
   const stops: (() => void)[] = [];
@@ -19,26 +40,35 @@ export async function openImage(imageId: string, onFailure: (error: IpcError_Ser
   let closed = false;
 
   function deliver() {
-    if (closed || !sessionId || !bytes) return;
-    const event = pending.get(sessionId);
-    if (!event) return;
-    const px = unpackRawFrame(bytes, event);
-    const variant = event.variant ?? "after";
-    bytes = undefined;
-    pending.delete(sessionId);
-    try {
-      if (!px || event.gen <= (latest.get(variant)?.meta.gen ?? -1)) return;
-      const meta = { ...event, roi: event.roi ?? undefined };
-      latest.set(variant, { meta, px });
-      receive?.(meta, px);
-    } finally {
-      // The backend holds one frame in flight until its session/generation is acknowledged.
-      void unwrap(commands.devFrameConsumed(sessionId, event.gen)).catch(console.warn);
+    if (closed || !sessionId) return;
+    const queue = pending.get(sessionId);
+    if (!queue?.length) return;
+    while (queue.length > 0) {
+      const event = queue[0];
+      const buf = event.slot != null ? sharedSlots.get(event.slot) : bytes;
+      if (!buf) return;
+      queue.shift();
+      const px = unpackRawFrame(buf, event);
+      const variant = event.variant ?? "after";
+      if (event.slot == null) bytes = undefined;
+      try {
+        if (!px || event.gen <= (latest.get(variant)?.meta.gen ?? -1)) continue;
+        const meta = { ...event, roi: event.roi ?? undefined };
+        // Copy out of a SharedBuffer slot before acknowledging so Rust may reuse it safely.
+        const copy = event.slot != null ? new Uint8Array(px) : px;
+        latest.set(variant, { meta, px: copy });
+        receive?.(meta, copy);
+      } finally {
+        // The backend holds the frame/slot in flight until its session/generation is acknowledged.
+        void unwrap(commands.devFrameConsumed(sessionId, event.gen)).catch(console.warn);
+      }
     }
+    pending.delete(sessionId);
   }
 
   function stop() {
     closed = true;
+    sharedWaiters.delete(deliver);
     for (const off of stops) off();
     stops.length = 0;
     pending.clear();
@@ -49,9 +79,12 @@ export async function openImage(imageId: string, onFailure: (error: IpcError_Ser
   }
 
   try {
+    sharedWaiters.add(deliver);
     stops.push(await events.devPreviewFrame.listen(({ payload }) => {
       if (closed || (sessionId && payload.sessionId !== sessionId)) return;
-      pending.set(payload.sessionId, payload);
+      const list = pending.get(payload.sessionId) ?? [];
+      list.push(payload);
+      pending.set(payload.sessionId, list);
       deliver();
     }));
     stops.push(await events.devOpenFailed.listen(({ payload }) => {

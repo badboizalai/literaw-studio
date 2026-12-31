@@ -1,0 +1,47 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  ui:
+    dependencies:
+      '@floating-ui/dom':
+        specifier: 1.8.1
+        version: 1.8.1
+      acme-unlicensed:
+        specifier: 1.0.0
+        version: 1.0.0
+    devDependencies:
+      gpl-runtime-helper:
+        specifier: 0.1.0
+        version: 0.1.0
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2
+
+packages:
+
+  '@floating-ui/dom@1.8.1':
+    resolution: {integrity: sha512-0000000000000000000000000000000000000000000000000000000000000001}
+
+  acme-unlicensed@1.0.0:
+    resolution: {integrity: sha512-0000000000000000000000000000000000000000000000000000000000000004}
+
+  gpl-runtime-helper@0.1.0:
+    resolution: {integrity: sha512-0000000000000000000000000000000000000000000000000000000000000005}
+
+  vitest@5.1.2:
+    resolution: {integrity: sha512-0000000000000000000000000000000000000000000000000000000000000003}
+
+snapshots:
+
+  '@floating-ui/dom@1.8.1': {}
+
+  acme-unlicensed@1.0.0: {}
+
+  gpl-runtime-helper@0.1.0: {}
+
+  vitest@5.1.2: {}

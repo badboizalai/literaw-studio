@@ -14,6 +14,7 @@ compile_error!("`patent-review-filters` is for debug builds only (CHG-0076)");
 pub const CRATE_NAME: &str = "literaw-gpu";
 
 pub mod adapters;
+pub mod develop;
 pub mod lut_cache;
 pub mod megapass;
 pub mod selftest;

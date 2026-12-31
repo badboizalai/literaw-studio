@@ -87,7 +87,7 @@ Người hưởng lợi: retoucher ảnh viện (một click mức Vừa cho c�
   - Given SYN-EYE với mạch đỏ biết trước (độ đỏ dư Δa* = 8) và nền lòng trắng không mạch, When `vessel` = 100, Then độ đỏ dư trên mạch giảm 70–80 % (≥ 20 % còn lại), nền không mạch đổi ΔE00 ≤ 0,5; bộ G3 có mắt đỏ (≥ 10 ảnh): độ đỏ dư trung bình giảm ≥ 50 % ở `vessel` = 70.
   - Kiểm chứng: TC-UNIT-EYE-004, TC-GOLD-EYE-001
 - **AC-R04-06** (REQ-R04-06)
-  - Given SYN-EYE có mi (đường mảnh tối) và `detail` = 100, When render, Then năng lượng tần cao dải mắt tăng 40–80 %, overshoot so với min/max 5×5 ≤ 0,005 L (không halo), ngoài dải mắt không đổi.
+  - Given SYN-EYE có mi (đường mảnh tối) và `detail` = 100, When render và đo tổng bình phương Laplacian 4 lân cận của L trên vùng mi (sau/trước − 1) trên IOD 80–800 px (CHG-0094), Then mi phân giải rõ (mi ≥ 2 px, độ mờ quang học σ ≤ 0,5 px) tăng ≥ +40 %, mi mảnh hoặc mờ hơn (mi 1 px hoặc 0,5 < σ ≤ 1 px) tăng ≥ +10 % (bỏ cận trên 80 %), overshoot so với min/max 5×5 ≤ 0,005 L (không halo), ngoài dải mắt không đổi; TC-GOLD-EYE-001 kiểm tra trực quan chống làm nét quá tay ở IOD 400–800 px.
   - Kiểm chứng: TC-UNIT-EYE-005, TC-GOLD-EYE-001
 - **AC-R04-07** (REQ-R04-07, REQ-R04-13)
   - Given ảnh ngậm miệng (teeth < 5 % mouth_inner), mặt `low_confidence` và mặt nghiêng `profile`, When gọi `ret_apply_auto` với `level:'natural'`, Then không có lớp `teeth_whiten` cho mặt ngậm miệng (`teeth_not_visible`), không có lớp tự động tương ứng cho mask low_confidence hoặc mặt profile (lý do theo lớp và mặt có key i18n); upsert mắt thủ công có mask tin cậy thấp thành công kèm info; răng tin cậy thấp giữ nguyên pixel.

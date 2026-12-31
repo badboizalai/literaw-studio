@@ -197,3 +197,13 @@ flowchart LR
 - **DoD:**
   - [ ] verification đầy đủ · [ ] RTM cập nhật · [ ] speclint 0 lỗi
 - **Trạng thái:** Done (PR #640)
+
+## T-M01-17 — Cấp mask và LocalAdjust cho N14 ở cả hai đường
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-M01-14, REQ-M01-17, REQ-M01-20, contracts/mask_types.rs
+- **Depends:** T-P08-17, T-M01-07, T-M01-09, T-M01-11, T-M04-09, T-M05-05
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/local.rs,mask/**,analysis/mask_refine.rs}`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Nối LocalNode/LocalPlan với danh sách mask từ snapshot. Cấp GeomMap S↔O, guide trung tính, hình/raster cọ, luma/color từ N13 chưa chỉnh cục bộ, plane từ A04 và dữ liệu noise/dehaze cho LocalAdjust khi cần. Giữ thứ tự danh sách, tính halo cộng dồn theo CHG-0081 và khóa alpha theo thế hệ hình học/guide/plane phù hợp. Dùng trạng thái pending/unavailable đã có, resolve plane cho ảnh đã đóng bằng cache hoặc phân tích cho phép.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** TC-INT-MASK-003, TC-GOLD-MASK-007 và TC-INT-PIPE-010 qua executor preview + export. Kiểm linear/radial, brush/erase, luma/color và plane AI fixture, hai mask chồng nhau có local clarity/dehaze ở biên tile, có crop/quay. Mỗi edit làm đổi vùng alpha đúng; so preview với export từ sidecar, kiểm thêm ca plane đến muộn và ca disabled/neutral.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Todo
