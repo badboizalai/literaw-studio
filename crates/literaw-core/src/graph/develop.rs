@@ -76,7 +76,7 @@ use crate::nodes::sharpen::{SharpenParamsGpu, SharpenResolved};
 use crate::nodes::tone::{GREY, TONE_CONSTS_V1, ToneNode, ToneParamsGpu, ToneResolved, Y_REC2020};
 use crate::ops::{bilateral_grid::BilateralGrid, pyramid::Plane};
 use crate::optics::{DistortionModel, TcaModel};
-use crate::params::mask::Mask;
+use crate::params::mask::{LocalAdjust, Mask};
 use crate::params::{
     DenoiseMode, DevelopParams, Effects, Look, SkinProtectScope, SourceKind, WbMode, params_hash,
 };
@@ -467,11 +467,15 @@ impl DevelopExecutor {
                 .is_ok_and(|masks| masks.iter().any(|m| m.enabled && m.adjust.noise > 0))
     }
 
-    /// Whether `params` hold an enabled mask that takes its plane from an AI analysis, or masks
-    /// that cannot be read.
+    /// Whether a mask of `params` that changes the image takes its plane from an AI analysis, or
+    /// the masks cannot be read.
     #[must_use]
     pub fn needs_ai_masks(params: &DevelopParams) -> bool {
-        decode_masks(params).map_or(true, |masks| masks.iter().any(|m| m.enabled && uses_ai(m)))
+        decode_masks(params).map_or(true, |masks| {
+            masks.iter().any(|m| {
+                m.enabled && m.opacity > 0 && m.adjust != LocalAdjust::default() && uses_ai(m)
+            })
+        })
     }
 
     /// Whether an active classic Remove op meets a build without that engine
@@ -1356,7 +1360,8 @@ impl DevelopExecutor {
         }
 
         let haze = if dehaze {
-            let (haze, haze_key, shift) = self.local_haze(args, &guide.levels, heal)?;
+            let (haze, haze_key, shift) =
+                self.local_haze(args, map.src_size, &guide.levels, heal)?;
             key.update(&haze_key.0);
             Some((haze, shift))
         } else {
@@ -1385,18 +1390,19 @@ impl DevelopExecutor {
     fn local_haze(
         &self,
         args: &PreN17Args<'_>,
+        l0: (u32, u32),
         levels: &SourceLevels<'_>,
         heal: HealRender<'_>,
     ) -> Result<(Arc<DehazePrepared>, CacheKey, u8), ExecError> {
-        let preferred = analysis_level(
-            args.full_size.0 as usize,
-            args.full_size.1 as usize,
-            args.level,
-        );
+        // The level N10 takes, so that every render level and export read the same airlight.
+        let mut level = analysis_level(l0.0 as usize, l0.1 as usize, 0);
+        if cfg!(feature = "patent-review-filters") || levels.get(level).is_none() {
+            level = level.max(args.level);
+        }
         let image = levels
-            .get(preferred)
+            .get(level)
             .ok_or_else(|| ExecError::Other("N14 dehaze source missing".into()))?;
-        let coarse = coarse_args(args, image, preferred, heal);
+        let coarse = coarse_args(args, image, level, heal);
         #[cfg(not(feature = "patent-review-filters"))]
         {
             let (haze, key) = self.prepare_presence_haze(&coarse, args.level)?;
@@ -1414,11 +1420,11 @@ impl DevelopExecutor {
                 rgb,
                 image.w as usize,
                 image.h as usize,
-                f64::from(self.config.long_edge_l0) / f64::from(1u32 << preferred),
-                preferred,
+                f64::from(self.config.long_edge_l0) / f64::from(1u32 << level),
+                level,
                 &PRESENCE_CONSTS_V1,
             );
-            Ok((Arc::new(haze), key, preferred - args.level))
+            Ok((Arc::new(haze), key, level - args.level))
         }
     }
 

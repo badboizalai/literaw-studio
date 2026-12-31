@@ -206,4 +206,4 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-MASK-003, TC-GOLD-MASK-007 và TC-INT-PIPE-010 qua executor preview + export. Kiểm linear/radial, brush/erase, luma/color và plane AI fixture, hai mask chồng nhau có local clarity/dehaze ở biên tile, có crop/quay. Mỗi edit làm đổi vùng alpha đúng; so preview với export từ sidecar, kiểm thêm ca plane đến muộn và ca disabled/neutral.
 - **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #PRNUM)
