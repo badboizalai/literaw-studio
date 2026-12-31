@@ -23,7 +23,7 @@ CHG-0092 duyệt thiết kế. Trên main tại thời điểm duyệt, registry
 | AC-L03-09 | REQ-L03-17 | TC-INT-FX-001 | Hoãn sau v1 | |
 | AC-L03-10 | REQ-L03-19 | TC-GOLD-FX-007, TC-INT-FX-002 | Chưa chạy | |
 | AC-L03-11 | REQ-L03-20 | TC-PERF-FX-001, TC-PERF-FX-002 | Chưa chạy | |
-| AC-L03-12 | REQ-L03-21 | TC-UNIT-FX-011 | Chờ CHG P02/L01 và test | |
+| AC-L03-12 | REQ-L03-21 | TC-UNIT-FX-011 | Pass | `effects_schema.rs`, `sidecar_load.rs`, `sidecar_snapshot.rs`, test trong `literaw-preset/src/rules.rs` (CHG-0096, CHG-0097) |
 | AC-L03-13 | REQ-L03-23 | TC-E2E-FX-002, TC-UNIT-FX-012 | Chưa chạy | |
 
 ## 2. Ngân sách
@@ -55,7 +55,7 @@ CHG-0092 duyệt thiết kế. Trên main tại thời điểm duyệt, registry
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 
-- T-L03-01 cần CHG liên spec P02/L01 cho schema/catalog, quy tắc dirty/global và lớp preset seed.
+- T-L03-01 đã xong theo CHG-0096/0097; quy tắc dirty/global N16 chỉ mới ghi trong hợp đồng, nối runtime ở T-L03-03/07.
 - T-L03-06/07 cần nối N16 vào preview/export và chứng minh prep nhận đầu ra N15 L3. Kết quả chất lượng, parity, thời gian trên Windows/GPU và duyệt thẩm mỹ Q1/Q3/Q7 chưa có.
 - FR-114/115 và các AC tương ứng hoãn sau v1 theo CHG-0092.
 
