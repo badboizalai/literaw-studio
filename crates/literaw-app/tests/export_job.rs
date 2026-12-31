@@ -1789,7 +1789,10 @@ fn exp_start_production_renders_mask_sidecar_across_tiles() {
         "ai",
         json!([{
             "id": "m1", "type": "ai", "adjust": {"exposure": 1.0},
-            "ai": {"task": "person", "classes": ["person"], "model": "classic@1"}
+            "ai": {
+                "task": "person", "classes": ["person"], "model": "classic@1",
+                "capability": "lite", "maskset_hash": "blake3:0a1b2c3d"
+            }
         }]),
     );
     assert_eq!(

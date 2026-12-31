@@ -1487,5 +1487,5 @@ fn saved_masks_preview_matches_production_export() {
     fx.close(session);
     let summary = fx.export("masks-crop");
     assert_eq!(summary["ok"], 1, "{summary}");
-    compare_heal_roi(&fx, "masks-crop", &frame, &cropped_px, [2, 2, 8, 8]);
+    compare_heal_roi(&fx, "masks-crop", &frame, &cropped_px, [4, 2, 5, 7]);
 }

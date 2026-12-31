@@ -2282,7 +2282,7 @@ fn n14_masks_reach_preview_and_export_tiles() {
     .unwrap();
     let map = n14_map(size);
     let l2_map = n14_map(pyramid.dims(2));
-    let (w, h) = map.out_size;
+    let (width, height) = map.out_size;
     let export = |params: &DevelopParams, tile| {
         let mut source = exec
             .tile_source(
@@ -2309,7 +2309,7 @@ fn n14_masks_reach_preview_and_export_tiles() {
         exporter
             .export(&request, &mut source, &mut sink, &cancel, &|_, _| {})
             .unwrap();
-        assert_eq!(sink.pixels.len(), (w * h * 6) as usize);
+        assert_eq!(sink.pixels.len(), (width * height * 6) as usize);
         let codes = sink.pixels.as_chunks::<2>().0;
         codes
             .iter()
@@ -2320,7 +2320,7 @@ fn n14_masks_reach_preview_and_export_tiles() {
         let [x, y] = map
             .source_to_view(map.oriented_to_source(uv).unwrap())
             .unwrap();
-        let i = (y as usize * w as usize + x as usize) * 3;
+        let i = (y as usize * width as usize + x as usize) * 3;
         [pixels[i], pixels[i + 1], pixels[i + 2]]
     };
     let baseline = export(&n14_params(Vec::new()), 2048);
@@ -2364,7 +2364,7 @@ fn n14_masks_reach_preview_and_export_tiles() {
         assert!(exec.gpu_frame_after_n04n(&request).unwrap().is_none());
         let preview = exec.render_preview(&pyramid, &request).unwrap();
         // The crop rounds to whole pixels at each level, so compare the common area.
-        let (cw, ch) = (preview.width.min(w / 4), preview.height.min(h / 4));
+        let (cw, ch) = (preview.width.min(width / 4), preview.height.min(height / 4));
         let mut reduced = Vec::new();
         let mut shown = Vec::new();
         let mut unmasked = Vec::new();
@@ -2373,7 +2373,7 @@ fn n14_masks_reach_preview_and_export_tiles() {
                 let reduce = |pixels: &[u16]| {
                     let mut sum = [0.0_f64; 3];
                     for i in 0..16 {
-                        let p = (((y * 4 + i / 4) * w + x * 4 + i % 4) * 3) as usize;
+                        let p = (((y * 4 + i / 4) * width + x * 4 + i % 4) * 3) as usize;
                         for (s, code) in sum.iter_mut().zip(&pixels[p..p + 3]) {
                             *s += Transfer::Srgb.decode(f64::from(*code) / 65535.0) / 16.0;
                         }
@@ -2412,6 +2412,25 @@ fn n14_masks_reach_preview_and_export_tiles() {
     }
 }
 
+fn n14_late_request<'a>(
+    params: &'a DevelopParams,
+    map: &'a GeomMap,
+    ctx: &'a RenderCtx,
+    cancel: &'a CancellationToken,
+) -> PreviewRequest<'a> {
+    PreviewRequest {
+        params,
+        map,
+        ctx,
+        session: "n14-late",
+        level: 2,
+        quality: Quality::Settled,
+        pyramid_gen: 0,
+        output: None,
+        cancel,
+    }
+}
+
 // TC-INT-MASK-003: a plane that is not there yet has no effect, even inverted, and is reported;
 // the frame after it arrives shows it. Neutral and disabled masks keep every bit and the GPU path.
 #[test]
@@ -2424,27 +2443,9 @@ fn n14_late_ai_plane_and_inactive_masks() {
     let ctx = render_ctx("b3:n14-late");
     let cancel = CancellationToken::new();
     let mut exec = make_executor(l0.w, cache(), false);
-    fn request<'a>(
-        params: &'a DevelopParams,
-        map: &'a GeomMap,
-        ctx: &'a RenderCtx,
-        cancel: &'a CancellationToken,
-    ) -> PreviewRequest<'a> {
-        PreviewRequest {
-            params,
-            map,
-            ctx,
-            session: "n14-late",
-            level: 2,
-            quality: Quality::Settled,
-            pyramid_gen: 0,
-            output: None,
-            cancel,
-        }
-    }
     let render = |exec: &DevelopExecutor, masks| {
         let params = n14_params(masks);
-        exec.render_preview(&pyramid, &request(&params, &map, &ctx, &cancel))
+        exec.render_preview(&pyramid, &n14_late_request(&params, &map, &ctx, &cancel))
             .unwrap()
             .rgba8
     };
@@ -2461,9 +2462,9 @@ fn n14_late_ai_plane_and_inactive_masks() {
     let disabled = with_fields(n14_ai_mask(), &json!({"enabled": false}));
     let neutral = json!({"id": "m2", "type": "linear", "p0": [0.0, 0.0], "p1": [1.0, 1.0]});
     let params = n14_params(vec![disabled, neutral]);
-    let gpu_frame = exec.gpu_frame_after_n04n(&request(&params, &map, &ctx, &cancel));
+    let gpu_frame = exec.gpu_frame_after_n04n(&n14_late_request(&params, &map, &ctx, &cancel));
     assert!(gpu_frame.unwrap().is_some());
-    assert!(render(&exec, params.masks.clone()) == baseline);
+    assert_eq!(render(&exec, params.masks.clone()), baseline);
 
     Arc::get_mut(&mut exec)
         .unwrap()
