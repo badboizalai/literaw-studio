@@ -109,6 +109,12 @@ impl JobKind {
         Self::CacheClear,
         Self::PathsMove,
     ];
+
+    /// Exports share one queue, in which one job runs at a time.
+    #[must_use]
+    pub const fn is_export(self) -> bool {
+        matches!(self, Self::ExportSingle | Self::ExportBatch)
+    }
 }
 
 /// Job lifecycle state (REQ-F04-21). Only `Done`, `Failed`, and `Cancelled` are terminal.
@@ -159,7 +165,8 @@ pub struct QueuedJob {
     pub job_id: JobId,
     pub kind: JobKind,
     pub state: JobState,
-    /// Zero-based queue index when `state == JobState::Queued`.
+    /// Zero-based index when `state == JobState::Queued`. Exports are counted apart from the other
+    /// jobs, which do not wait for them (REQ-U08-19).
     pub position: Option<u32>,
     pub done: u32,
     pub total: u32,
@@ -282,18 +289,35 @@ struct JobMap {
 }
 
 impl JobMap {
+    /// Exports waiting for their turn, first one first.
+    fn queued_exports(&self) -> Vec<(u64, JobId)> {
+        let mut queued: Vec<_> = self
+            .entries
+            .iter()
+            .filter(|(_, entry)| entry.state == JobState::Queued && entry.kind.is_export())
+            .map(|(id, entry)| (entry.seq, id.clone()))
+            .collect();
+        queued.sort_unstable();
+        queued
+    }
+
     fn snapshot_queue(&self, max_concurrent_exports: u8) -> JobQueueState {
         let mut ordered: Vec<(&JobId, &JobEntry)> = self.entries.iter().collect();
         ordered.sort_by_key(|(_, entry)| entry.seq);
 
-        let mut queued_pos = 0_u32;
+        let (mut queued_exports, mut queued_others) = (0_u32, 0_u32);
         let jobs = ordered
             .into_iter()
             .filter(|(_, entry)| entry.kind != JobKind::BatchAutosync)
             .map(|(id, entry)| {
                 let position = if entry.state == JobState::Queued {
-                    let pos = queued_pos;
-                    queued_pos = queued_pos.saturating_add(1);
+                    let next = if entry.kind.is_export() {
+                        &mut queued_exports
+                    } else {
+                        &mut queued_others
+                    };
+                    let pos = *next;
+                    *next = next.saturating_add(1);
                     Some(pos)
                 } else {
                     None
@@ -381,7 +405,18 @@ impl JobRegistry {
     }
 
     fn insert(&self, kind: JobKind, state: JobState) -> JobHandle {
-        let id = JobId::next();
+        self.insert_as(JobId::next(), kind, state, 0, 0)
+    }
+
+    /// Registers a job under a known id and progress (export queue).
+    pub(crate) fn insert_as(
+        &self,
+        id: JobId,
+        kind: JobKind,
+        state: JobState,
+        done: u32,
+        total: u32,
+    ) -> JobHandle {
         let token = CancellationToken::new();
         let queue_state = {
             let mut map = self.inner.lock_jobs();
@@ -394,8 +429,8 @@ impl JobRegistry {
                     kind,
                     state,
                     token: token.clone(),
-                    done: 0,
-                    total: 0,
+                    done,
+                    total,
                     eta_s: None,
                     errors: Vec::new(),
                 },
@@ -413,6 +448,43 @@ impl JobRegistry {
             terminal_sent: false,
             last_progress: None,
         }
+    }
+
+    /// The queued export whose turn is next.
+    pub(crate) fn next_export(&self) -> Option<JobId> {
+        let queued = self.inner.lock_jobs().queued_exports();
+        queued.into_iter().next().map(|(_, id)| id)
+    }
+
+    /// Moves a queued export to the zero-based `position` among the queued exports (the last one
+    /// if there are fewer) and emits `job://queue-changed` (REQ-U08-25).
+    ///
+    /// # Errors
+    /// `E_NOT_FOUND` if `id` is unknown, `E_INVALID_STATE` if it is not a queued export.
+    pub fn reorder_export(&self, id: &JobId, position: u32) -> Result<JobQueueState, IpcError> {
+        let queue_state = {
+            let mut map = self.inner.lock_jobs();
+            if !map.entries.contains_key(id) {
+                return Err(IpcError::new(ErrorCode::NotFound));
+            }
+            let (seqs, mut ids): (Vec<u64>, Vec<JobId>) = map.queued_exports().into_iter().unzip();
+            let from = ids
+                .iter()
+                .position(|queued| queued == id)
+                .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?;
+            let moved = ids.remove(from);
+            let to = usize::try_from(position).map_or(ids.len(), |to| to.min(ids.len()));
+            ids.insert(to, moved);
+            for (seq, id) in seqs.into_iter().zip(ids) {
+                if let Some(entry) = map.entries.get_mut(&id) {
+                    entry.seq = seq;
+                }
+            }
+            map.snapshot_queue(self.inner.max_concurrent_exports)
+        };
+        self.inner
+            .emit(JobEvent::QueueChanged(JobQueueChanged(queue_state.clone())));
+        Ok(queue_state)
     }
 
     /// Triggers the job's [`CancellationToken`] (REQ-F04-11).
@@ -538,6 +610,17 @@ impl JobHandle {
     /// Returns `E_INVALID_STATE` if the job is not currently `Paused`.
     pub fn resume(&mut self) -> Result<(), IpcError> {
         let queue_state = self.transition(JobState::Paused, JobState::Running)?;
+        self.inner
+            .emit(JobEvent::QueueChanged(JobQueueChanged(queue_state)));
+        Ok(())
+    }
+
+    /// Puts a paused job back in the queue and emits `job://queue-changed`.
+    ///
+    /// # Errors
+    /// Returns `E_INVALID_STATE` if the job is not currently `Paused`.
+    pub(crate) fn requeue(&mut self) -> Result<(), IpcError> {
+        let queue_state = self.transition(JobState::Paused, JobState::Queued)?;
         self.inner
             .emit(JobEvent::QueueChanged(JobQueueChanged(queue_state)));
         Ok(())

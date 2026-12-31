@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-exp-queue-discard"
+description = "Enables the exp_queue_discard command without any pre-configured scope."
+commands.allow = ["exp_queue_discard"]
+
+[[permission]]
+identifier = "deny-exp-queue-discard"
+description = "Denies the exp_queue_discard command without any pre-configured scope."
+commands.deny = ["exp_queue_discard"]

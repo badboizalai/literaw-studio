@@ -25,9 +25,9 @@ date:
 | AC-U08-12 | REQ-U08-16 | TC-INT-BAT-009, TC-PERF-BAT-003 | Hoãn v1.x | CHG-0065 |
 | AC-U08-13 | REQ-U08-17 | TC-UNIT-BAT-004 | Hoãn v1.x | CHG-0065 |
 | AC-U08-14 | REQ-U08-18 | TC-PERF-BAT-004, TC-INT-BAT-010 | Chưa chạy | |
-| AC-U08-15 | REQ-U08-19, -25 | TC-UNIT-BAT-005, TC-E2E-BAT-005 | Chưa chạy | |
-| AC-U08-16 | REQ-U08-20, -21 | TC-INT-BAT-011, TC-E2E-005 | Chưa chạy | |
-| AC-U08-17 | REQ-U08-22, -23 | TC-INT-BAT-012, TC-E2E-BAT-006 | Chưa chạy | |
+| AC-U08-15 | REQ-U08-19, -25 | TC-UNIT-BAT-005, TC-E2E-BAT-005 | Một phần | TC-UNIT-BAT-005 đạt (T-U08-13, `cargo test -p literaw-app --test job_queue`): qua Tauri mock, 1 job xuất chạy, các job sau ở `queued` với `position` 0, 1, 2; `batch.sync` không chờ và không chiếm vị trí; đổi thứ tự, hủy job đang chờ, thử lại ảnh lỗi với `seq` cũ. Renderer tiêm vào, encoder PNG thật. Chờ UI ở T-U08-14 (TC-E2E-BAT-005). |
+| AC-U08-16 | REQ-U08-20, -21 | TC-INT-BAT-011, TC-E2E-005 | Một phần | TC-INT-BAT-011 đạt (T-U08-13, `cargo test -p literaw-app --test job_queue`): 200 ảnh, tạm dừng ở ảnh 57 và hủy ở ảnh 120 đều ≤ 2 s, không còn tệp tạm, tiếp tục đủ 200 tệp không trùng, ở cả RAM thấp và cao; số ảnh đã xong khớp số tệp. Chưa đo p95 ≤ 200 ms; chưa chạy với renderer Develop thật trên Windows. |
+| AC-U08-17 | REQ-U08-22, -23 | TC-INT-BAT-012, TC-E2E-BAT-006 | Một phần | TC-INT-BAT-012 đạt (T-U08-13, `cargo test -p literaw-app --test job_queue`): tiến trình con thoát đột ngột giữa ảnh thứ 5/12; `queue.json` hợp lệ schema, không có tên tệp nguồn; mở lại thì job ở `paused`, không tự chạy; tiếp tục chỉ xuất ảnh còn lại theo bản chụp dù sidecar đã sửa, giữ `seq`; ảnh không còn trong thư viện → `E_NOT_FOUND`; tệp hỏng → `.corrupt-<ts>`; tệp phiên bản mới hơn giữ nguyên. Chờ hộp thoại ở T-U08-14 (TC-E2E-BAT-006). |
 | AC-U08-18 | REQ-U08-24 | TC-PERF-BAT-005, TC-E2E-005 | Chưa chạy | |
 | AC-U08-19 | REQ-U08-26 | TC-E2E-BAT-007, TC-E2E-021, TC-UNIT-BAT-006, TC-E2E-BAT-008 | Đạt phần UI qua jsdom | `ui/tests/batch/library.test.ts`: vi/en, nhóm có ToolKey, axe 0 lỗi serious/critical trong hộp thoại (jsdom), Ctrl+Shift+C/V/S và Ctrl+Z. T-U08-17: `ui/tests/batch/match.test.ts` kiểm tra ToolKey và axe (0 lỗi serious/critical, không đo tương phản) cho hộp thoại khớp ở cả vi/en. ESLint phạm vi task và `pnpm i18n:check` không có lỗi. Còn NVDA, tương phản trong WebView2 và luồng hàng đợi của T-U08-14. |
 | AC-U08-20 | REQ-U08-27 | TC-INT-BAT-013, TC-E2E-018 | Một phần | T-U08-05: `cargo test -p literaw-app --test batch_ipc` đạt 1/1. Chép, dán, đồng bộ và hoàn tác qua Tauri mock; 0 khớp đường dẫn/tên ảnh Unicode trong log và sự kiện, 0 mã ảnh trong log. T-U08-17: `cargo test -p literaw-app` chạy `batch_match_ipc` đạt 1/1 qua Tauri mock với DNG tổng hợp. 0 khớp đường dẫn/tên ảnh Unicode trong log và sự kiện, 0 mã ảnh trong log khi khớp và hoàn tác. Gói chẩn đoán và TC-E2E-018 còn chờ. |
@@ -65,6 +65,9 @@ Từ v1.x:
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Câu hỏi mở đã đóng ở CHG-0065. Nhóm theo người (FR-137) phát hành ở trạng thái cờ tắt, hoãn v1.x.
 - T-U08-16 còn thiếu bộ BATCH-MATCH-20/BATCH-200 trong worktree. Harness nhận danh sách tệp qua `LITERAW_BATCH_MATCH_20` hoặc `LITERAW_BATCH_200`. Chưa chạy trên Windows Tier B.
+- T-U08-13: ghi `queue.json` sau mỗi ảnh: 799 ảnh, mỗi ảnh một bản chụp riêng (tệp 220 KB), hết 0,84 s cho cả job gồm cả encode PNG 4×4, tức ≤ 1,1 ms/ảnh (WSL2, ext4, chạy `save_cost_of_800_images` với `--ignored`); chưa đo trên Windows. Mất điện hoặc kill đúng giữa lúc đổi tên tệp xuất và lúc ghi `queue.json` thì ảnh đó được xuất lại khi tiếp tục.
+- T-U08-13: `queue.json` hỏng hoặc thuộc phiên bản mới hơn hiện chỉ được ghi log; plan §5 yêu cầu báo người dùng nhưng contract IPC chưa có trường nào cho việc này. Cần quyết định ở T-U08-14 (có thể cần CHG).
+- T-U08-13: job tạm dừng vẫn giữ lượt nên job sau tiếp tục chờ; job xuất 1 ảnh cũng xếp hàng nhưng không được lưu qua crash (schema chỉ nhận `export.batch`). Đổi thư mục khi đĩa đầy không được lưu: sau crash job dùng lại thư mục ban đầu.
 - Chưa đo: đồng bộ 200 sidecar qua đường U08 trên Tier B (T-U08-03). T-U08-07 còn cần trace 10 giây kéo Exposure trên 50 ảnh, lần lượt tắt và bật Tự đồng bộ; chấm bằng `python3 tools/bench/batch/autosync.py off.csv on.csv` sau khi T-P11-15 nối preview thực.
 
 ## 7. Ký duyệt

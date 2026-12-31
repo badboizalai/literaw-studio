@@ -29,7 +29,7 @@ use tracing::{debug_span, field};
 
 use crate::analysis::mask_refine::{FaceId, MaskClass, MaskRefine, MaskSet};
 use crate::export::{PyrError, TileSource};
-use crate::geom::{GeomConsts, GeomMap, Orientation, WarpParamsGpu};
+use crate::geom::{GeomConsts, GeomMap, Orientation, VignetteParamsGpu, WarpParamsGpu};
 use crate::graph::cache::{
     AdapterClass, CacheEntry, CacheKey, CachePayload, NodeCache, Quality, RenderCtx, Roi, cache_key,
 };
@@ -45,6 +45,7 @@ use crate::mask::{
 use crate::nodes::color_base::{ColorBaseNode, ColorBaseSource, WhiteBalanceNode};
 use crate::nodes::curve::node::CurveNode;
 use crate::nodes::curve::{CURVE_CONSTS, CurveResolved};
+use crate::nodes::demosaic::pad::Cfa;
 use crate::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use crate::nodes::denoise::NoiseModel;
 use crate::nodes::exposure::{BaseEv, ExposureNode};
@@ -170,6 +171,79 @@ impl ExportSource {
     }
 }
 
+/// Renders full-size N04 for export and for estimating noise from the same L0 seed in preview.
+///
+/// # Errors
+/// Returns [`ExecError`] if demosaic fails, the request is cancelled or N04 returns another layout.
+pub fn demosaic_l0(
+    source: &DemosaicSource,
+    vignette: VignetteParamsGpu,
+    params: &DevelopParams,
+    cancel: &CancellationToken,
+) -> Result<LinearImage, ExecError> {
+    let (w, h) = (source.width, source.height);
+    let node = DemosaicNode::new(Arc::new(source.clone())).with_vignette(vignette);
+    let run = |w, h| {
+        node.run_cpu(
+            params,
+            NodeInput {
+                inputs: &[],
+                roi: Roi { x: 0, y: 0, w, h },
+                level: 0,
+                quality: Quality::Export,
+                cancel,
+            },
+        )
+    };
+    // The first run of the node is always half-size.
+    run(w.min(6), h.min(6))?;
+    let CachePayload::Cpu(rgba) = run(w, h)?.payload else {
+        return Err(ExecError::Other("N04 did not return f32 RGBA".into()));
+    };
+    let (data, tail) = rgba.as_chunks::<4>();
+    if data.len() != w as usize * h as usize || !tail.is_empty() {
+        return Err(ExecError::Other("N04 is not full size".into()));
+    }
+    Ok(LinearImage {
+        w,
+        h,
+        data: data.to_vec(),
+    })
+}
+
+/// Names the L0 seed used for noise estimation. Denoise controls and preview levels
+/// are downstream of this seed, so slider and viewport changes reuse the estimate.
+#[must_use]
+pub fn noise_seed_key(
+    ctx: &RenderCtx,
+    source: &DemosaicSource,
+    vignette: &VignetteParamsGpu,
+    params: &DevelopParams,
+) -> [u8; 32] {
+    let mut hash = blake3::Hasher::new();
+    hash.update(b"n04-noise-seed-v1");
+    hash.update(ctx.source_fast_hash.as_bytes());
+    hash.update(ctx.decoder_version.as_bytes());
+    hash.update(bytemuck::bytes_of(&[source.width, source.height]));
+    hash.update(bytemuck::bytes_of(&source.wb_ref));
+    match &source.cfa {
+        Cfa::Bayer(pattern) => hash.update(pattern.as_flattened()),
+        Cfa::XTrans(pattern) => hash.update(pattern.as_flattened()),
+        Cfa::None => hash.update(&[]),
+    };
+    if vignette.enabled != 0 && vignette.v != 0.0 {
+        hash.update(bytemuck::bytes_of(vignette));
+    }
+    hash.update(&params_hash(
+        params,
+        &["demosaic", "exposure.hl_reconstruct"],
+    ));
+    *hash.finalize().as_bytes()
+}
+
+/// Cache key and RGBA pixels of a node output.
+pub type KeyedRgba = (CacheKey, Arc<[f32]>);
+
 /// M03 geometry in L0 source coordinates, aligned with the Develop input before N17.
 /// The source rectangle bounds the eye, teeth and lip masks, including their soft edges.
 #[derive(Clone)]
@@ -223,23 +297,10 @@ impl DevelopExecutor {
     ///
     /// # Errors
     /// Returns [`ExecError`] if the registry DAG, Oklab tables, or default sRGB transform fail.
-    pub fn new(config: DevelopConfig, cache: Arc<dyn NodeCache>) -> Result<Self, ExecError> {
+    pub fn new(mut config: DevelopConfig, cache: Arc<dyn NodeCache>) -> Result<Self, ExecError> {
         let registry = default_registry();
         let graph = PipelineGraph::build(registry, config.color.kind(), Purpose::Preview)
             .map_err(|e| ExecError::Other(e.to_string()))?;
-
-        let (denoise, denoise_ext) = match &config.noise_model {
-            Some(model) => {
-                let mut ext = denoise_key_ext(model);
-                ext.push(match config.cfa {
-                    None => 0,
-                    Some(CfaKind::Bayer) => 1,
-                    Some(CfaKind::XTrans) => 2,
-                });
-                (Some(DenoiseNode::new(model.clone(), config.cfa)), ext)
-            }
-            None => (None, Vec::new()),
-        };
 
         let (wb, color_base, color_ext, base_ev) = match &config.color {
             SourceColor::Raw(src) => {
@@ -278,11 +339,12 @@ impl DevelopExecutor {
             .map_err(|e| ExecError::Other(e.to_string()))?,
         );
 
-        Ok(Self {
+        let model = config.noise_model.take();
+        let mut executor = Self {
             registry,
             graph,
-            denoise,
-            denoise_ext,
+            denoise: None,
+            denoise_ext: Vec::new(),
             heal_cache: HealPatchCache::default(),
             wb,
             color_base,
@@ -300,7 +362,24 @@ impl DevelopExecutor {
             feature_analysis: None,
             feature_stats: Mutex::new(HashMap::new()),
             warned: AtomicU32::new(0),
-        })
+        };
+        if let Some(model) = model {
+            executor.set_noise_model(model);
+        }
+        Ok(executor)
+    }
+
+    /// Installs the L0 estimate for the current seed. N04N cache keys include the new model.
+    pub fn set_noise_model(&mut self, model: NoiseModel) {
+        let cfa = self.config.cfa;
+        let mut ext = denoise_key_ext(&model);
+        ext.push(match cfa {
+            None => 0,
+            Some(CfaKind::Bayer) => 1,
+            Some(CfaKind::XTrans) => 2,
+        });
+        self.denoise_ext = ext;
+        self.denoise = Some(DenoiseNode::new(model, cfa));
     }
 
     /// Attaches A04 masks and M03 geometry to the shared preview/export executor.
@@ -344,16 +423,33 @@ impl DevelopExecutor {
     }
 
     /// Resolves `req` into GPU uniforms for [`literaw_gpu::develop::DevelopGpu`] (T-P11-21).
+    /// This entry point accepts the pyramid level directly; an active N04N with a model requires
+    /// [Self::gpu_camera_input] and [Self::gpu_frame_after_n04n] instead.
+    ///
+    /// # Errors
+    /// Returns [`ExecError`] if camera colour matrices fail to resolve.
+    pub fn gpu_frame(&self, req: &PreviewRequest<'_>) -> Result<Option<DevelopFrame>, ExecError> {
+        if self.denoise.is_some() && (req.params.denoise.luma > 0 || req.params.denoise.chroma > 0)
+        {
+            return Ok(None);
+        }
+        self.gpu_frame_after_n04n(req)
+    }
+
+    /// Resolves GPU uniforms for camera RGB prepared with [Self::gpu_camera_input].
     ///
     /// Returns `Ok(None)` whenever an active node lacks a WGSL path in the preview chain or must
-    /// fall back to the CPU executor (for example `WorkingRgb` sources, denoise, dehaze, LUTs,
+    /// fall back to the CPU executor (for example `WorkingRgb` sources, dehaze, LUTs,
     /// ICC output targets, local masks, retouch layers, effects, heal ops, or non-default
     /// profiles/Auto WB whose warn-once lives on CPU).
     ///
     /// # Errors
     /// Returns [`ExecError`] if camera colour matrices fail to resolve.
     #[allow(clippy::too_many_lines)]
-    pub fn gpu_frame(&self, req: &PreviewRequest<'_>) -> Result<Option<DevelopFrame>, ExecError> {
+    pub fn gpu_frame_after_n04n(
+        &self,
+        req: &PreviewRequest<'_>,
+    ) -> Result<Option<DevelopFrame>, ExecError> {
         let SourceColor::Raw(color_src) = &self.config.color else {
             return Ok(None);
         };
@@ -370,8 +466,7 @@ impl DevelopExecutor {
                 "denoise skipped because NoiseModel was not supplied",
             );
         }
-        if (wants_denoise && self.denoise.is_some())
-            || !p.heal.ops.is_empty()
+        if !p.heal.ops.is_empty()
             || p.wb.mode == WbMode::Auto
             || non_default_profile
             || p.presence.dehaze != 0
@@ -430,6 +525,29 @@ impl DevelopExecutor {
             out_size: [req.map.out_size.0, req.map.out_size.1],
             output: bytemuck::cast(out_gpu),
         }))
+    }
+
+    /// Runs the shared CPU N04N before the GPU colour pass and returns the cache key and RGBA.
+    /// `None` means the GPU can use the original N04 level directly.
+    ///
+    /// # Errors
+    /// Returns [`ExecError`] if N04N fails or the request was cancelled.
+    pub fn gpu_camera_input(
+        &self,
+        src: &LinearImage,
+        req: &PreviewRequest<'_>,
+    ) -> Result<Option<KeyedRgba>, ExecError> {
+        if self.denoise.is_none()
+            || (req.params.denoise.luma == 0 && req.params.denoise.chroma == 0)
+        {
+            return Ok(None);
+        }
+        let (key, entry) =
+            self.run_until_node(&preview_args(src, req, HealRender::Skip), NodeId("N04R"))?;
+        let CachePayload::Cpu(data) = &entry.payload else {
+            return Err(ExecError::Other("N04N did not return f32 RGBA".into()));
+        };
+        Ok(Some((key, Arc::clone(data))))
     }
 
     /// Renders `req.level` of the post-N04 `pyramid` to RGBA8 sRGB.
@@ -500,42 +618,14 @@ impl DevelopExecutor {
             ));
         }
 
-        let roi = Roi {
-            x: 0,
-            y: 0,
-            w: src.w,
-            h: src.h,
+        let heal = HealRender::Preview {
+            l0,
+            exif: source_orientation(req.params, req.map.orient),
+            pyramid_gen: req.pyramid_gen,
         };
-        let seed_rgba: Arc<[f32]> = Arc::from(flatten_rgba(&src.data));
-        let seed_key = seed_cache_key(
-            req.ctx,
-            req.level,
-            roi,
-            req.pyramid_gen,
-            b"linear",
-            seed_rgba.len(),
-        );
-        let (pre_key, pre_entry) = self.run_pre_n17(&PreN17Args {
-            params: req.params,
-            ctx: req.ctx,
-            session: req.session,
-            roi,
-            full_size: (src.w, src.h),
-            level: req.level,
-            quality: req.quality,
-            cancel: req.cancel,
-            seed_key,
-            seed_rgba,
-            tone_grid: None,
-            feature_patches: None,
-            heal: HealRender::Preview {
-                l0,
-                exif: source_orientation(req.params, req.map.orient),
-                pyramid_gen: req.pyramid_gen,
-            },
-        })?;
-
-        self.finish_preview(req, transform, pre_key, &pre_entry, roi)
+        let args = preview_args(src, req, heal);
+        let (pre_key, pre_entry) = self.run_pre_n17(&args)?;
+        self.finish_preview(req, transform, pre_key, &pre_entry, args.roi)
     }
 
     fn finish_preview(
@@ -1220,7 +1310,9 @@ impl DevelopExecutor {
         }
         let key = cache_key(
             desc,
-            &params_hash(p, desc.sections),
+            // Auto and explicit HQ can share the full-size estimate while selecting different
+            // chroma gains at preview levels on the half-size pyramid.
+            &params_hash(p, &["denoise", "demosaic.method"]),
             in_keys,
             &self.denoise_ext,
             args.roi,
@@ -1898,6 +1990,43 @@ fn crop_rgba(src: &[f32], outer: Roi, roi: Roi) -> Result<Vec<f32>, ExecError> {
         data.extend_from_slice(&src[start..start + width]);
     }
     Ok(data)
+}
+
+fn preview_args<'a>(
+    src: &LinearImage,
+    req: &PreviewRequest<'a>,
+    heal: HealRender<'a>,
+) -> PreN17Args<'a> {
+    let roi = Roi {
+        x: 0,
+        y: 0,
+        w: src.w,
+        h: src.h,
+    };
+    let seed_rgba: Arc<[f32]> = Arc::from(flatten_rgba(&src.data));
+    let seed_key = seed_cache_key(
+        req.ctx,
+        req.level,
+        roi,
+        req.pyramid_gen,
+        b"linear",
+        seed_rgba.len(),
+    );
+    PreN17Args {
+        params: req.params,
+        ctx: req.ctx,
+        session: req.session,
+        roi,
+        full_size: (src.w, src.h),
+        level: req.level,
+        quality: req.quality,
+        cancel: req.cancel,
+        seed_key,
+        seed_rgba,
+        tone_grid: None,
+        feature_patches: None,
+        heal,
+    }
 }
 
 fn feature_stats_key(

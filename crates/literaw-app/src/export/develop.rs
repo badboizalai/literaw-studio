@@ -8,15 +8,15 @@ use literaw_core::export::{
     ExportRender, ExportSource, ExportStats, PyrError, RowSink, TileExporter,
 };
 use literaw_core::geom::{GeomMap, VignetteParamsGpu};
+use literaw_core::graph::develop::{demosaic_l0, noise_seed_key};
 use literaw_core::graph::{
-    AdapterClass, CacheBudget, CachePayload, DevelopConfig, DevelopExecutor, ExecError,
-    MemoryNodeCache, NodeExec, NodeInput, Quality, RenderCtx, Roi, SourceColor,
+    AdapterClass, CacheBudget, DevelopConfig, DevelopExecutor, ExecError, MemoryNodeCache,
+    RenderCtx, SourceColor,
 };
 use literaw_core::memory::DegradeStep;
 use literaw_core::nodes::color_base::ColorBaseSource;
-use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
-use literaw_core::nodes::denoise::NoiseModel;
-use literaw_core::nodes::denoise::noise_model::estimate_noise;
+use literaw_core::nodes::demosaic::{CfaKind, DemosaicSource};
+use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
 use literaw_core::nodes::output::{BitDepth, OutputTarget, OutputTransform};
 use literaw_core::nodes::output_sharpen::{
     OutputSharpenAmount, OutputSharpenConfig, OutputSharpenFor, OutputSharpenTilePost,
@@ -24,7 +24,6 @@ use literaw_core::nodes::output_sharpen::{
 };
 use literaw_core::optics::resolve::ImageLens;
 use literaw_core::params::{DenoiseMode, DevelopParams, WbMode};
-use literaw_core::pyramid::LinearImage;
 use literaw_core::pyramid::level::GpuTier;
 use literaw_core::raw::RawSource;
 use literaw_core::settings::SettingsStore;
@@ -178,17 +177,25 @@ impl ExportRenderer for DevelopRenderer {
             ctx,
         } = *payload;
         let params = image.params();
-        let wb = source.wb_ref;
         let vignette = VignetteParamsGpu::of_lens(map.lens.as_ref(), map.src_size);
-        let l0 = demosaic(source, vignette, params, cancel).map_err(|e| exec_code(image, &e))?;
+        // Opposed highlight reconstruction needs a full N04 frame; prepare it once for the tiles.
+        let l0 =
+            demosaic_l0(&source, vignette, params, cancel).map_err(|e| exec_code(image, &e))?;
         let denoise = params.denoise.luma > 0 || params.denoise.chroma > 0;
         let config = DevelopConfig {
             color: SourceColor::Raw(color),
             long_edge_l0: l0.w.max(l0.h),
-            noise_model: denoise.then(|| noise_model(&l0, wb)),
+            noise_model: denoise.then(|| {
+                estimate_l0_noise(
+                    noise_seed_key(&ctx, &source, &vignette, params),
+                    &l0,
+                    source.wb_ref,
+                )
+            }),
             cfa: Some(cfa),
             lut_loader: None,
         };
+        drop(source);
         // A tile is rendered once, so keeping its nodes would only cost RAM.
         let cache = MemoryNodeCache::new(CacheBudget {
             gpu_bytes: 0,
@@ -367,53 +374,6 @@ fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
     ]
     .into_iter()
     .find_map(|(path, active)| active.then_some(path))
-}
-
-/// N04 of the whole image. Done once here because the default highlight reconstruction needs the
-/// whole frame: [`ExportSource::Raw`] would repeat it for every tile.
-fn demosaic(
-    source: DemosaicSource,
-    vignette: VignetteParamsGpu,
-    params: &DevelopParams,
-    cancel: &CancellationToken,
-) -> Result<LinearImage, ExecError> {
-    let (w, h) = (source.width, source.height);
-    let node = DemosaicNode::new(Arc::new(source)).with_vignette(vignette);
-    let run = |w, h| {
-        node.run_cpu(
-            params,
-            NodeInput {
-                inputs: &[],
-                roi: Roi { x: 0, y: 0, w, h },
-                level: 0,
-                quality: Quality::Export,
-                cancel,
-            },
-        )
-    };
-    // The first run of the node is always half-size.
-    run(w.min(6), h.min(6))?;
-    let CachePayload::Cpu(rgba) = run(w, h)?.payload else {
-        return Err(ExecError::Other("N04 did not return f32 RGBA".into()));
-    };
-    let data = rgba.as_chunks::<4>().0.to_vec();
-    if data.len() != w as usize * h as usize {
-        return Err(ExecError::Other("N04 is not full size".into()));
-    }
-    Ok(LinearImage { w, h, data })
-}
-
-/// Noise of the central 50 % × 50 % (SPEC-P09 plan §2.4).
-fn noise_model(l0: &LinearImage, wb: [f32; 3]) -> NoiseModel {
-    let (w, h) = (l0.w / 2, l0.h / 2);
-    let (left, top) = ((l0.w - w) / 2, (l0.h - h) / 2);
-    let mut crop = Vec::with_capacity(w as usize * h as usize);
-    for y in top..top + h {
-        let from = y as usize * l0.w as usize + left as usize;
-        let row = &l0.data[from..from + w as usize];
-        crop.extend(row.iter().map(|&[r, g, b, _]| [r, g, b]));
-    }
-    estimate_noise(&crop, w, h, 1.0, wb)
 }
 
 fn bit_depth(format: &Format) -> BitDepth {
