@@ -14,7 +14,7 @@ export interface CanvasPointer {
   pressure?: number;
 }
 export interface CanvasTool {
-  id: "wb_picker" | "hsl_tat" | "crop" | "straighten";
+  id: "wb_picker" | "hsl_tat" | "crop" | "straighten" | "heal";
   toolKey: ToolKey;
   cursor: "crosshair" | "ns-resize" | "move" | "default";
   wantsUncropped?: boolean;
