@@ -111,9 +111,9 @@
         reset();
         showIpcError(payload.error);
       }),
-    ];
+    ].map((listener) => listener.catch(console.warn));
     return () => {
-      for (const u of unlisten) void u.then((stop) => stop());
+      for (const u of unlisten) void u.then((stop) => stop?.()).catch(console.warn);
     };
   });
 </script>

@@ -37,7 +37,7 @@ Mỗi task một PR. **DoD chung:** test xanh; fmt + clippy `-D warnings` khi s�
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-SBOM-001, TC-UNIT-SBOM-002, TC-UNIT-SBOM-003, TC-UNIT-SBOM-008
 - **DoD:** Test xanh, gói runtime khai báo dev cũng qua gate npm.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #670)
 
 ## T-D07-04 — Manifest bundle và văn bản license
 - **Refs:** AC-D07-03, AC-D07-05, `contracts/THIRD_PARTY.example.toml`

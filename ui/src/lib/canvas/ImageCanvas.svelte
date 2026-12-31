@@ -465,7 +465,15 @@
     const ctrl = new MaskOverlayController(sessionId, requestDraw);
     maskController = ctrl;
     void ctrl.start();
+    const hookWindow =
+      import.meta.env.DEV || import.meta.env.MODE === "test"
+        ? (window as Window & { __literawMaskOverlay?: (next: MaskOverlayState | undefined) => void })
+        : undefined;
+    if (hookWindow) {
+      hookWindow.__literawMaskOverlay = (next) => ctrl.setOverlay(next?.maskId ?? null, next?.mode ?? "off");
+    }
     return () => {
+      if (hookWindow) delete hookWindow.__literawMaskOverlay;
       ctrl.dispose();
       if (maskController === ctrl) maskController = undefined;
     };

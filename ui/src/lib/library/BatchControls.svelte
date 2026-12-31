@@ -11,10 +11,11 @@
   import { toasts } from "../shell/hosts/ToastHost.svelte";
   import type { Selection } from "./selection";
 
-  let { selection, fail, nameOf }: {
+  let { selection, fail, nameOf, offline = false }: {
     selection: Selection;
     fail: (error: unknown) => void;
     nameOf: (id: string) => string | undefined;
+    offline?: boolean;
   } = $props();
 
   const store = createBatchStore((error) => fail(error));
@@ -27,12 +28,14 @@
   const copyTool = "batch.copy.paste";
   const syncTool = "batch.sync.settings";
   const matchTool = "batch.match.exposure";
+  const offlineReason = $derived(offline ? "library.status.offline.disabled_reason" : undefined);
 
   onMount(store.connect);
 
   export function enabled(action: string) {
     if (store.busy || dialog || matching) return false;
     if (action === "edit.copy_settings") return !!selection.primary;
+    if (offline) return false;
     if (action === "edit.paste_settings") return !!store.copiedGroups && selection.ids.size > 0;
     return !!selection.primary && selection.ids.size > 1;
   }
@@ -56,7 +59,7 @@
   }
 
   function match(reference: string, exposure: boolean, wb: boolean) {
-    if (!matching) return;
+    if (!matching || offline) return;
     const targets = matching.ids.filter((id) => id !== reference);
     matching = undefined;
     void store.match(reference, targets, exposure, wb);
@@ -72,7 +75,7 @@
   }
 
   export function undo() {
-    return dialog || matching ? false : store.undo();
+    return offline || dialog || matching ? false : store.undo();
   }
 
   export function metadataEdited() {
@@ -83,6 +86,7 @@
     if (!dialog) return 0;
     const { mode, source, targets } = dialog;
     if (mode === "sync") {
+      if (offline) return 0;
       dialog = undefined;
       await store.sync(source, targets, groups);
       return 0;
@@ -107,15 +111,15 @@
   aria-disabled={!enabled("edit.copy_settings")} onclick={() => run("edit.copy_settings")}>
   {t("common.menu.edit.copy_settings")}
 </button>
-<button type="button" data-help-key={copyTool} {@attach (node) => help(node, copyTool).destroy}
+<button type="button" data-help-key={copyTool} {@attach (node) => help(node, { key: copyTool, disabledReasonKey: offlineReason }).destroy}
   aria-disabled={!enabled("edit.paste_settings")} onclick={() => run("edit.paste_settings")}>
   {t("common.menu.edit.paste_settings")}
 </button>
-<button type="button" data-help-key={syncTool} {@attach (node) => help(node, syncTool).destroy}
+<button type="button" data-help-key={syncTool} {@attach (node) => help(node, { key: syncTool, disabledReasonKey: offlineReason }).destroy}
   aria-disabled={!enabled("edit.sync")} onclick={() => run("edit.sync")}>
   {t("batch.sync.settings.label")}
 </button>
-<button type="button" data-help-key={matchTool} {@attach (node) => help(node, matchTool).destroy}
+<button type="button" data-help-key={matchTool} {@attach (node) => help(node, { key: matchTool, disabledReasonKey: offlineReason }).destroy}
   aria-disabled={!enabled("edit.sync")} onclick={openMatch}>
   {t("common.batch.dialog.match_title")}
 </button>
@@ -136,7 +140,7 @@
     onclose={() => (matching = undefined)} />
 {/if}
 <SyncReportToast report={store.report} busy={store.busy} {nameOf}
-  undo={store.undoOffer ? () => void store.undo(store.undoOffer) : undefined} dismiss={store.dismiss} />
+  undo={!offline && store.undoOffer ? () => void store.undo(store.undoOffer) : undefined} dismiss={store.dismiss} />
 
 <style>
   button[aria-disabled="true"] { opacity: 0.5; }

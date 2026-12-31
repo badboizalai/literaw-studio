@@ -3712,6 +3712,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.27",
+ "zstd",
 ]
 
 [[package]]
@@ -4211,8 +4212,14 @@ checksum = "0676bb32a98c1a483ce53e500a81ad9c3d5b3f7c920c28c24e9cb0980d0b5bc8"
 name = "notices"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "jsonschema",
+ "serde",
  "serde_json",
+ "serde_norway",
+ "spdx",
+ "speclint",
+ "toml 1.2.3+spec-1.1.0",
 ]
 
 [[package]]
@@ -6191,6 +6198,15 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps 7.0.8",
+]
+
+[[package]]
+name = "spdx"
+version = "0.13.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "25ee68a0bcb4ca2153e4ddaafe134777134e46913edbb2707e139ab5225959f6"
+dependencies = [
+ "smallvec",
 ]
 
 [[package]]

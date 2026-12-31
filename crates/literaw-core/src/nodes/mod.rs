@@ -11,6 +11,7 @@ pub mod hsl;
 pub mod lens_vignette;
 pub mod local;
 pub mod look;
+pub(crate) mod n04r_heal;
 pub mod output;
 pub mod output_sharpen;
 pub mod presence;

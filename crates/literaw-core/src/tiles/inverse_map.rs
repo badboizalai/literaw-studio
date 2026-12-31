@@ -6,8 +6,9 @@
 //! N04R heal/clone source regions (CHG-006).
 
 use super::plan::{Tile, TilePlan, plan_tiles, roundup16};
-use crate::geom::GeomMap;
+use crate::geom::{GeomMap, Orientation};
 use crate::graph::Roi;
+use crate::graph::registry::roi_intersects;
 
 /// Destination and source bounding boxes of an N04R heal/clone operation in source (S) pixels
 /// (REQ-P11-14, CHG-006).
@@ -27,18 +28,20 @@ pub struct ExportTile {
     pub n17_source_roi: Roi,
     /// Full source-space (S) ROI required by pre-N17 nodes: `n17_source_roi` expanded by
     /// `source_halo` (clamped to `map.src_size`), unioned with any overlapping `OpSourceRegion`
-    /// source patches (also expanded by `source_halo`).
+    /// target and source patches (also expanded by `source_halo`).
     pub source_roi: Roi,
     /// Pre-N17 halo in source pixels (`roundup16(pre_n17_halo)`).
     pub source_halo: u32,
+    /// Combined source EXIF and user orientation, as used by N17.
+    pub orientation: Orientation,
 }
 
 /// Plans output-space tiles for `map.out_size` and maps each tile back to its source-space ROI.
 ///
 /// - `post_n17_halo`: halo required after N17 in output pixels (e.g. N19 output sharpening `3σ`).
 /// - `pre_n17_halo`: max halo required before N17 in source pixels (e.g. N04N NR = 126 px -> 128).
-/// - `heal_ops`: N04R heal/clone regions whose `src_bbox` must be pulled in when `dst_bbox`
-///   intersects a tile's pre-N17 source footprint.
+/// - `heal_ops`: ordered N04R regions for renderers that request a contiguous read footprint.
+///   Cached patch renderers can request their patch windows directly and pass an empty slice.
 #[must_use]
 pub fn plan_export_tiles(
     map: &GeomMap,
@@ -77,6 +80,7 @@ pub fn map_tile_to_source(
             n17_source_roi: empty,
             source_roi: empty,
             source_halo,
+            orientation: map.orient,
         };
     }
 
@@ -93,10 +97,16 @@ pub fn map_tile_to_source(
 
     let mut source_roi = expand_and_clamp(n17_source_roi, source_halo, sw, sh);
     let base_footprint = source_roi;
-    for op in heal_ops {
-        if rois_intersect(base_footprint, op.dst_bbox) {
-            let src_patch = expand_and_clamp(clamp_roi(op.src_bbox, sw, sh), source_halo, sw, sh);
-            source_roi = union_roi(source_roi, src_patch);
+    let mut required = Vec::new();
+    for op in heal_ops.iter().rev() {
+        if roi_intersects(base_footprint, op.dst_bbox)
+            || required.iter().any(|&roi| roi_intersects(roi, op.dst_bbox))
+        {
+            for bbox in [op.dst_bbox, op.src_bbox] {
+                let bbox = clamp_roi(bbox, sw, sh);
+                required.push(bbox);
+                source_roi = union_roi(source_roi, expand_and_clamp(bbox, source_halo, sw, sh));
+            }
         }
     }
 
@@ -105,6 +115,7 @@ pub fn map_tile_to_source(
         n17_source_roi,
         source_roi,
         source_halo,
+        orientation: map.orient,
     }
 }
 
@@ -134,7 +145,7 @@ fn clamp_roi(r: Roi, max_w: u32, max_h: u32) -> Roi {
     }
 }
 
-fn expand_and_clamp(r: Roi, halo: u32, max_w: u32, max_h: u32) -> Roi {
+pub(crate) fn expand_and_clamp(r: Roi, halo: u32, max_w: u32, max_h: u32) -> Roi {
     if r.w == 0 || r.h == 0 {
         return r;
     }
@@ -150,18 +161,7 @@ fn expand_and_clamp(r: Roi, halo: u32, max_w: u32, max_h: u32) -> Roi {
     }
 }
 
-fn rois_intersect(a: Roi, b: Roi) -> bool {
-    if a.w == 0 || a.h == 0 || b.w == 0 || b.h == 0 {
-        return false;
-    }
-    let ax1 = a.x.saturating_add(a.w);
-    let ay1 = a.y.saturating_add(a.h);
-    let bx1 = b.x.saturating_add(b.w);
-    let by1 = b.y.saturating_add(b.h);
-    a.x < bx1 && b.x < ax1 && a.y < by1 && b.y < ay1
-}
-
-fn union_roi(a: Roi, b: Roi) -> Roi {
+pub(crate) fn union_roi(a: Roi, b: Roi) -> Roi {
     if a.w == 0 || a.h == 0 {
         return b;
     }

@@ -81,8 +81,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-HEAL-002 (span tính vá, overlap bắc cầu, ROI cũ/mới), TC-UNIT-HEAL-002 (đặt chấm với EXIF/méo ≤ 0,5 px), TC-INT-HEAL-004 (tile parity ≤ 0,1).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #673)
 
 ## T-M06-08 — Engine API `HealEngine` dùng chung R02
 - **Refs:** REQ-M06-18, AC-M06-13

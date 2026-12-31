@@ -24,7 +24,7 @@ use literaw_core::export::{
     DevelopTileSource, ExportRender, ExportSource, PyrError, RowInfo, RowSink, SinkErr,
     TileExporter,
 };
-use literaw_core::geom::{CropRect, GeomMap};
+use literaw_core::geom::{CropRect, GeomMap, VignetteParamsGpu};
 use literaw_core::graph::registry::{DenoiseNode, SharpenNode};
 use literaw_core::graph::{
     AdapterClass, CacheBudget, CacheEntry, CacheError, CacheKey, CachePayload, CacheStats,
@@ -33,7 +33,8 @@ use literaw_core::graph::{
 };
 use literaw_core::nodes::color_base::{ColorBaseNode, ColorBaseSource, WhiteBalanceNode};
 use literaw_core::nodes::curve::node::CurveNode;
-use literaw_core::nodes::demosaic::CfaKind;
+use literaw_core::nodes::demosaic::pad::Cfa;
+use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use literaw_core::nodes::denoise::{DENOISE_IMPL, NoiseModel};
 use literaw_core::nodes::exposure::{BaseEv, ExposureNode};
 use literaw_core::nodes::geometry::{WarpFilter, warp_cpu};
@@ -42,7 +43,7 @@ use literaw_core::nodes::hsl::node::HslNode;
 use literaw_core::nodes::output::{BitDepth, OutputNode, OutputTarget, OutputTransform};
 use literaw_core::nodes::presence::PresenceNode;
 use literaw_core::nodes::tone::ToneNode;
-use literaw_core::params::{DevelopParams, HslBand};
+use literaw_core::params::{DevelopParams, HlReconstruct, HslBand};
 use literaw_core::pyramid::{LinearImage, PreviewPyramid, downsample2x};
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
@@ -1018,7 +1019,6 @@ fn unwired_non_neutral_nodes_warn_once_and_neutral_stays_silent() {
     // Non-neutral unwired nodes warn once each; second render emits no extra warnings.
     let exec_warn = make_executor(l0.w.max(l0.h), cache(), false);
     let mut dirty = DevelopParams::default();
-    dirty.heal.ops = vec![json!({"id": "h1"})];
     dirty.look.lut_id = Some("missing_lut".into());
     dirty.masks = vec![json!({"id": "m1", "type": "radial"})];
     dirty.retouch.layers = vec![json!({"id": "r1", "type": "skin_smooth"})];
@@ -1042,7 +1042,7 @@ fn unwired_non_neutral_nodes_warn_once_and_neutral_stays_silent() {
     });
     assert!(res1.is_ok());
     let mut counts: HashMap<&str, usize> = HashMap::new();
-    for expected in ["N04N", "N04R", "N13", "N14", "N15", "N16"] {
+    for expected in ["N04N", "N13", "N14", "N15", "N16"] {
         let n = warns1
             .iter()
             .filter(|w| w.contains(&format!("node={expected}")))
@@ -1053,7 +1053,7 @@ fn unwired_non_neutral_nodes_warn_once_and_neutral_stays_silent() {
             "expected exactly 1 warning for {expected}, got {n}: {warns1:?}"
         );
     }
-    assert_eq!(counts.len(), 6);
+    assert_eq!(counts.len(), 5);
 
     // Second render (with slightly different exposure to avoid full cache hit) must NOT re-warn.
     let mut dirty2 = dirty.clone();
@@ -1153,4 +1153,147 @@ fn working_rgb_source_runs_chain_and_warns_once_on_custom_wb() {
         "{warns_wb:?}"
     );
     assert!(bright.rgba8[0] > base.rgba8[0]);
+}
+
+// TC-UNIT-GEO-005, TC-GOLD-OPT-001: N02 uses the source origin at its edges
+// and leaves both the raw clip mask and highlight classification at N01.
+#[test]
+fn vignette_demosaic_keeps_n01_clipping_and_source_coordinates() {
+    let (w, h) = (1040u32, 520u32);
+    let source = Arc::new(DemosaicSource {
+        mosaic: vec![8100; (w * h) as usize].into(),
+        width: w,
+        height: h,
+        cfa: Cfa::Bayer([[0, 1], [1, 2]]),
+        black_per_cfa: vec![100.0; 4],
+        white: 10_100.0,
+        wb_ref: [1.0; 3],
+        partial: false,
+    });
+    let vignette = VignetteParamsGpu {
+        center: [(w as f32 - 1.0) / 2.0, (h as f32 - 1.0) / 2.0],
+        r_norm: (w as f32).hypot(h as f32) / 2.0,
+        v: 1.0,
+        k: [-0.4, 0.0, 0.0, 0.0],
+        enabled: 1,
+        _pad: [0; 3],
+    };
+    let node = DemosaicNode::new(Arc::clone(&source)).with_vignette(vignette);
+    let cancel = CancellationToken::new();
+    let mut params = DevelopParams::default();
+    params.exposure.hl_reconstruct = HlReconstruct::Clip;
+    let run = |node: &DemosaicNode, roi| {
+        let result = node
+            .run_cpu(
+                &params,
+                NodeInput {
+                    inputs: &[],
+                    roi,
+                    level: 0,
+                    quality: Quality::Export,
+                    cancel: &cancel,
+                },
+            )
+            .unwrap();
+        let CachePayload::Cpu(pixels) = result.payload else {
+            panic!("expected CPU demosaic");
+        };
+        pixels
+    };
+    let full_roi = Roi { x: 0, y: 0, w, h };
+    let half = run(&node, full_roi);
+    let full = run(&node, full_roi);
+    let crop = run(
+        &node,
+        Roi {
+            x: w - 4,
+            y: h - 4,
+            w: 4,
+            h: 4,
+        },
+    );
+    let neutral = DemosaicNode::new(source);
+    let _ = run(&neutral, full_roi);
+    let neutral_full = run(&neutral, full_roi);
+    let center = ((h / 2 * w + w / 2) * 4) as usize;
+    let corner_r2 =
+        (vignette.center[0].powi(2) + vignette.center[1].powi(2)) / vignette.r_norm.powi(2);
+    let expected_corner = 0.8 / (1.0 - 0.4 * corner_r2);
+    assert!((full[0] - expected_corner).abs() < 1e-5);
+    assert!(half[0] > 1.25);
+    assert!((full[center] - neutral_full[center]).abs() < 0.001);
+    assert!(
+        full.chunks_exact(4)
+            .chain(half.chunks_exact(4))
+            .all(|p| p[3].to_bits() == 0)
+    );
+    for (y, row) in crop.chunks_exact(16).enumerate() {
+        let offset = ((h as usize - 4 + y) * w as usize + w as usize - 4) * 4;
+        assert_eq!(row, &full[offset..offset + 16]);
+    }
+
+    assert_vignette_export_tiles(
+        LinearImage {
+            w,
+            h,
+            data: full.as_chunks::<4>().0.to_vec(),
+        },
+        params,
+    );
+}
+
+// TC-INT-PIPE-010: same corrected seed at tile boundaries and in one full-frame pass.
+fn assert_vignette_export_tiles(l0: LinearImage, mut params: DevelopParams) {
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP N02 tile parity: no wgpu adapter");
+        return;
+    };
+    let map = identity((l0.w, l0.h));
+    let exec = make_executor(l0.w, cache(), false);
+    let exporter = TileExporter::new(&device, &queue);
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let l0 = Arc::new(l0);
+    let cancel = CancellationToken::new();
+    params.exposure.ev = -1.0;
+    let render = |tile| {
+        let mut source = exec.tile_source(
+            ExportSource::Linear(Arc::clone(&l0)),
+            params.clone(),
+            render_ctx("b3:n02-tile-parity"),
+            "n02-export",
+            0,
+            false,
+            cancel.clone(),
+        );
+        let req = ExportRender {
+            session: "n02-export",
+            map: &map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!((sink.finished, sink.aborted), (1, 0));
+        assert_eq!(sink.pixels.len(), (l0.w * l0.h * 6) as usize);
+        sink.pixels
+    };
+    let full = render(2048);
+    assert!(render(512) == full, "512² tiles vs full-frame");
+    assert!(render(1024) == full, "1024² tiles vs full-frame");
+    eprintln!("N02 export 512² / 1024² / full: 0 LSB (sRGB 16-bit)");
 }
