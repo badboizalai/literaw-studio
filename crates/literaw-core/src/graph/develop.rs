@@ -45,7 +45,7 @@ use crate::nodes::hsl::node::HslNode;
 use crate::nodes::hsl::{HslParamsGpu, HslResolved};
 use crate::nodes::look::encode::InputSpace;
 use crate::nodes::look::{LookResolved, key_ext as look_key_ext};
-use crate::nodes::n04r_heal::{HealPatchCache, HealPlan, PatchSet};
+use crate::nodes::n04r_heal::{HealPatchCache, HealPlan, PatchSet, remove_unavailable};
 use crate::nodes::output::{BitDepth, OutputNode, OutputTarget, OutputTransform};
 use crate::nodes::presence::{
     PRESENCE_CONSTS_V1, PresenceNode, PresenceParamsGpu, PresenceResolved, SKIN_BAND_V1,
@@ -58,8 +58,8 @@ use crate::params::{
     DenoiseMode, DevelopParams, Effects, SkinProtectScope, SourceKind, WbMode, params_hash,
 };
 use crate::pyramid::{LinearImage, PreviewPyramid};
-use crate::tiles::ExportTile;
 use crate::tiles::inverse_map::expand_and_clamp;
+use crate::tiles::{ExportTile, OpSourceRegion};
 
 // Warn-once bit flags (per executor instance).
 const WARN_N02_VIGNETTE: u32 = 1 << 0;
@@ -286,6 +286,13 @@ impl DevelopExecutor {
             }
         }
         halo
+    }
+
+    /// Whether an active classic Remove op meets a build without that engine
+    /// (`engine_unavailable`, CHG-0076). Rendering such params fails.
+    #[must_use]
+    pub fn heal_engine_unavailable(params: &DevelopParams) -> bool {
+        remove_unavailable(params)
     }
 
     /// Resolves `req` into GPU uniforms for [`literaw_gpu::develop::DevelopGpu`] (T-P11-21).
@@ -1864,42 +1871,59 @@ impl DevelopTileSource {
         }
     }
 
+    /// Regions of the active heal ops in stored order, for [`ExportRender::heal_ops`]. The plan
+    /// behind them is the one the tiles of `map` render with.
+    ///
+    /// [`ExportRender::heal_ops`]: crate::export::ExportRender::heal_ops
+    ///
+    /// # Errors
+    /// Returns [`ExecError`] if a stored op is invalid, or on cancellation.
+    pub fn heal_regions(&mut self, map: &GeomMap) -> Result<Vec<OpSourceRegion>, ExecError> {
+        if self.params.heal.ops.is_empty() {
+            return Ok(Vec::new());
+        }
+        Ok(self.heal_plan(map.orient)?.regions())
+    }
+
+    fn heal_plan(&mut self, orientation: Orientation) -> Result<Arc<HealPlan>, ExecError> {
+        let exif = source_orientation(&self.params, orientation);
+        if let Some((_, plan)) = self.heal_plan.as_ref().filter(|(o, _)| *o == exif) {
+            return Ok(Arc::clone(plan));
+        }
+        let dims = self.source.dims();
+        let scale = 1 << self.level.min(4);
+        let l0 = (dims.0.saturating_mul(scale), dims.1.saturating_mul(scale));
+        let tag = match &self.source {
+            ExportSource::Linear(_) => b"linear".to_vec(),
+            ExportSource::Raw(_) => self.source_tag(),
+        };
+        let key = self.executor.heal_input_key(
+            &self.params,
+            &self.ctx,
+            self.level,
+            Quality::Export,
+            dims,
+            0,
+            &tag,
+        );
+        let plan = Arc::new(HealPlan::new(
+            &self.params,
+            l0,
+            exif,
+            self.level,
+            key,
+            &self.cancel,
+        )?);
+        self.heal_plan = Some((exif, Arc::clone(&plan)));
+        Ok(plan)
+    }
+
     fn heal_patches(&mut self, roi: Roi, orientation: Orientation) -> Result<PatchSet, ExecError> {
         if self.params.heal.ops.is_empty() {
             return Ok(PatchSet::default());
         }
-        let exif = source_orientation(&self.params, orientation);
+        let plan = self.heal_plan(orientation)?;
         let executor = Arc::clone(&self.executor);
-        let plan = if let Some((_, plan)) = self.heal_plan.as_ref().filter(|(o, _)| *o == exif) {
-            Arc::clone(plan)
-        } else {
-            let dims = self.source.dims();
-            let scale = 1 << self.level.min(4);
-            let l0 = (dims.0.saturating_mul(scale), dims.1.saturating_mul(scale));
-            let tag = match &self.source {
-                ExportSource::Linear(_) => b"linear".to_vec(),
-                ExportSource::Raw(_) => self.source_tag(),
-            };
-            let key = executor.heal_input_key(
-                &self.params,
-                &self.ctx,
-                self.level,
-                Quality::Export,
-                dims,
-                0,
-                &tag,
-            );
-            let plan = Arc::new(HealPlan::new(
-                &self.params,
-                l0,
-                exif,
-                self.level,
-                key,
-                &self.cancel,
-            )?);
-            self.heal_plan = Some((exif, Arc::clone(&plan)));
-            plan
-        };
         let cancel = self.cancel.clone();
         plan.resolve(roi, &executor.heal_cache, &cancel, |rect| {
             self.read_heal_input(rect)

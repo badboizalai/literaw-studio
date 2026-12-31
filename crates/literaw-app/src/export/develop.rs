@@ -236,13 +236,17 @@ impl ExportRenderer for DevelopRenderer {
                 false, // `decode` refuses an active vignette
                 cancel.clone(),
             );
+            let heal_ops = source.heal_regions(&map).map_err(|e| match e {
+                ExecError::Cancelled => PyrError::Cancelled,
+                e => PyrError::Render(e.to_string()),
+            })?;
             let request = ExportRender {
                 session: image.image_id(),
                 map: &map,
                 output: &output,
                 lut: None,
                 pre_n17_halo: source.pre_n17_halo(),
-                heal_ops: &[],
+                heal_ops: &heal_ops,
                 post: Some(&post),
                 // Adapters of tier A and B have more than the 1 GiB the other rule asks for.
                 tile: choose_tile_size(u64::MAX, gpu.tier, DegradeStep::None),
@@ -335,7 +339,8 @@ fn unsupported(image: &ExportImage, path: &'static str) -> ErrorCode {
 fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
     let (denoise, presence, look, effects) = (&p.denoise, &p.presence, &p.look, &p.effects);
     [
-        ("/heal", !p.heal.ops.is_empty()),
+        // Classic Remove stays locked by default (CHG-0076, `engine_unavailable`).
+        ("/heal/ops", DevelopExecutor::heal_engine_unavailable(p)),
         ("/masks", !p.masks.is_empty()),
         ("/retouch", !p.retouch.layers.is_empty()),
         ("/wb/mode", p.wb.mode == WbMode::Auto),

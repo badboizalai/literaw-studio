@@ -22,7 +22,7 @@ use crate::graph::registry::{NodeId, heal_patch_key, roi_intersects};
 use crate::graph::{ExecError, Roi};
 use crate::mask::coord::{CoordMap, RenderRegion};
 use crate::mask::stroke::{CpuStrokes, StrokeRasterizer, dabs};
-use crate::params::heal::{HealMode, HealOp, HealShape, validate_params_heal};
+use crate::params::heal::{HealMode, HealOp, HealShape, parse_heal_op, validate_params_heal};
 use crate::params::mask::{PressureMap, Stroke};
 use crate::params::{DevelopParams, Geometry};
 use crate::tiles::inverse_map::{OpSourceRegion, expand_and_clamp, union_roi};
@@ -78,6 +78,37 @@ pub(crate) struct HealPlan {
     frame: GeomMap,
     level: u8,
     ops: Vec<PlannedOp>,
+}
+
+/// Whether an op that would render needs classic Remove while the engine is locked (CHG-0076).
+pub(crate) fn remove_unavailable(params: &DevelopParams) -> bool {
+    let active = |op: HealOp| op.mode == HealMode::Remove && op.enabled && op.opacity > 0.0;
+    if !(params.heal.ops.iter()).any(|op| parse_heal_op(op, "").is_ok_and(active)) {
+        return false;
+    }
+    // Ask the engine itself, on one pixel and cancelled, so an unlocked one does no work.
+    let cancelled = CancellationToken::new();
+    cancelled.cancel();
+    let image = RoiImage {
+        w: 1,
+        h: 1,
+        px: vec![0.0; 3],
+    };
+    let hole = RoiAlpha {
+        w: 1,
+        h: 1,
+        a: vec![0.0],
+    };
+    matches!(
+        CpuHealEngine.remove_classic(
+            &image,
+            &hole,
+            "",
+            &ClassicInpaintParams::default(),
+            &EngineCancel(&cancelled),
+        ),
+        Err(HealError::InvalidArg { reason, .. }) if reason == "engine_unavailable"
+    )
 }
 
 struct PlannedOp {
@@ -216,6 +247,10 @@ impl HealPlan {
             level,
             ops: planned,
         })
+    }
+
+    pub(crate) fn regions(&self) -> Vec<OpSourceRegion> {
+        self.ops.iter().map(|op| op.region).collect()
     }
 
     pub(crate) fn cached_l0(&self, cache: &HealPatchCache, level: u8) -> Option<PatchSet> {

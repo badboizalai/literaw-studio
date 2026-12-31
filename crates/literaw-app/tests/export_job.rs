@@ -1652,3 +1652,83 @@ fn exp_start_production_reports_missing_source_and_unsupported_edit_per_image() 
     assert_eq!(fs::read_dir(&out).unwrap().count(), 1);
     assert!(out.join("good.png").is_file());
 }
+
+// TC-INT-HEAL-004: the production renderer must load ordered patches from a closed sidecar.
+#[test]
+fn exp_start_production_renders_cross_tile_heal_sidecar() {
+    let tmp = tempfile::tempdir().unwrap();
+    let raw = tmp.path().join("photo.DNG");
+    let dims = (1152, 160);
+    write_dng(&raw, dims);
+    let app = production_app(tmp.path());
+    let id = app.index_image(&raw);
+    let op = |id: &str, mode: &str, x: f64, source_x: f64| {
+        json!({
+            "id": id, "mode": mode, "enabled": true, "feather": 0, "opacity": 1,
+            "shape": {"kind": "spot", "c": [x / 1152.0, 0.5], "r": 20.0 / 1152.0},
+            "source": {"offset": [(source_x - x) / 1152.0, 0.0], "picked": "manual"}
+        })
+    };
+    let ops = [
+        op("01J00000000000000000000001", "clone", 920.5, 140.5),
+        op("01J00000000000000000000002", "clone", 518.5, 920.5),
+        op("01J00000000000000000000003", "clone", 506.5, 518.5),
+        op("01J00000000000000000000004", "heal", 763.5, 900.5),
+    ];
+    let doc = json!({
+        "schema_version": SIDECAR_SCHEMA_VERSION,
+        "source": {
+            "filename": "photo.DNG", "size": fs::metadata(&raw).unwrap().len(),
+            "fast_hash": "fixture", "kind": "raw"
+        },
+        "params": {"denoise": {"chroma": 0}, "sharpen": {"amount": 0}},
+        "heal": {"ops": ops}
+    });
+    let mut neutral = doc.clone();
+    neutral["heal"]["ops"] = json!([]);
+    fs::write(sidecar_path(&raw), neutral.to_string()).unwrap();
+    let baseline = tmp.path().join("baseline");
+    assert_eq!(export_png(&app, &json!([id]), &baseline)["ok"], 1);
+
+    fs::write(sidecar_path(&raw), doc.to_string()).unwrap();
+    let out = tmp.path().join("patched");
+    let summary = export_png(&app, &json!([id]), &out);
+    assert_eq!(summary["ok"], 1, "{summary}");
+
+    let read_png = |dir: &Path| {
+        let mut reader =
+            png::Decoder::new(BufReader::new(File::open(dir.join("photo.png")).unwrap()))
+                .read_info()
+                .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert_eq!((info.width, info.height), dims);
+        pixels
+    };
+    let before = read_png(&baseline);
+    let after = read_png(&out);
+    let rgb = |pixels: &[u8], x: usize, y: usize| -> [u8; 3] {
+        let i = (y * 1152 + x) * 3;
+        pixels[i..i + 3].try_into().unwrap()
+    };
+    for x in [506, 518, 920] {
+        let expected = rgb(&after, 140, 80);
+        let actual = rgb(&after, x, 80);
+        assert_ne!(rgb(&before, x, 80), actual, "clone at x={x}");
+        assert!(
+            actual
+                .iter()
+                .zip(expected)
+                .all(|(&a, b)| a.abs_diff(b) <= 1),
+            "ordered clone at x={x}: {actual:?} vs {expected:?}"
+        );
+    }
+    assert!(
+        (72..88).any(|y| (755..771).any(|x| {
+            let a = rgb(&after, x, y);
+            let b = rgb(&before, x, y);
+            a[0].abs_diff(b[0]) > 3
+        })),
+        "Poisson patch must affect the destination"
+    );
+}
