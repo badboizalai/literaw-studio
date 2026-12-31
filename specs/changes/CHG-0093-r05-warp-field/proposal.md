@@ -1,7 +1,7 @@
 ---
 id: CHG-0093
 title: Đổi trường warp và hệ số slider của SPEC-R05 sau spike T-R05-02
-spec: SPEC-R05-face-liquify
+spec: SPEC-R05
 status: Approved
 owner: Imaging Lead
 ---
@@ -61,4 +61,4 @@ Số đo đầy đủ ở [verification.md](../../features/SPEC-R05-face-liquify
 - Chín slider đơn đạt trần ±5 % trên 50 mặt; sai số khả nghịch tối đa 1,3e-6 px.
 - `scale_to_caps` so với đúng trần (không cộng dung sai) và nhân mọi slider của mặt với cùng một λ. Hai slider cùng tác động một bộ phận vì vậy bị thu nhỏ nhiều: `face_width` −100 với `jaw_vline` +100 còn λ nhỏ nhất 0,53.
 - Tìm λ_fold mất khoảng 47–50 ms mỗi mặt (p50, máy đang tải), khoảng 16 lần ngân sách 3 ms.
-- **Hồi quy phát hiện khi áp dụng:** `protect_lines` không còn đạt REQ-R05-14 với trường mới. [CHG-0098](../CHG-0098-r05-protect-lines/proposal.md) (Draft) có số đo và đề xuất.
+- **Hồi quy phát hiện khi áp dụng:** dải ω của `protect_lines` không đạt REQ-R05-14 với trường mới. [CHG-0098](../CHG-0098-r05-protect-lines/proposal.md) thay dải bằng điểm neo nền.

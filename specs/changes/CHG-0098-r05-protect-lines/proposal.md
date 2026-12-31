@@ -1,13 +1,13 @@
 ---
 id: CHG-0098
 title: Giữ đường thẳng nền bằng điểm neo thay cho dải trọng số trong SPEC-R05
-spec: SPEC-R05-face-liquify
-status: Draft
+spec: SPEC-R05
+status: Approved
 owner: Imaging Lead
 ---
 # CHG-0098 — `protect_lines` với trường TPS
 
-Chờ duyệt. Chưa sửa spec, contract hay mã theo đề xuất này.
+Tech Lead duyệt ngày 2026-12-31. Số đo dưới đây được ghi khi trình duyệt.
 
 ## Vấn đề
 Sau CHG-0093, `protect_lines` không đạt REQ-R05-14 và AC-R05-09 trên SYN-LINES (`face_width` −100, đường cách viền mặt 0,05·W, export 6000×4000):
@@ -45,5 +45,8 @@ Cần sửa REQ-R05-14, `warp-math.md` §7, `apply_protect_lines` và `protect_w
 - Trong cảnh này số điểm điều khiển tăng lên 256 (cách 0,05·W) hoặc 313 (cách 0,03·W). Thời gian giải tăng theo; chưa đo. Ngân sách 3 ms đã sát với trường không có neo thêm.
 - Mới đo một mặt chính diện và một slider. Cần đo thêm mặt nghiêng, tổ hợp slider và đường đi sát viền mặt hơn 0,05·W.
 
-## Trạng thái test
-`tc_unit_liq_009_protect_lines_keeps_lines_straight_and_face_width` giữ nguyên ngưỡng và đang `#[ignore]` chờ quyết định này.
+## Quyết định
+
+Tech Lead duyệt ngày 2026-12-31. Dùng điểm neo có dịch bằng 0 cách nhau 0,05·W trên đoạn thẳng nền, ở r < 0,95 và ngoài vùng người, trong cùng hệ TPS với các điểm điều khiển mặt. Quyết định này thay công thức dải ω của REQ-R05-14. Giữ ngưỡng cong ≤ 1 px và mất hiệu ứng đổi rộng mặt ≤ 20 %.
+
+Bật lại test chấp nhận SYN-LINES. Đo bổ sung yaw 15–30°, tổ hợp slider và đường sát mặt hơn 0,05·W, ghi cả các trường hợp không đạt trong [verification.md](../../features/SPEC-R05-face-liquify/verification.md). Chỉ giới hạn số neo nếu phép đo thời gian giải cho thấy cần thiết.

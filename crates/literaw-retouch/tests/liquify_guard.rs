@@ -292,6 +292,32 @@ proptest! {
     }
 }
 
+// TC-UNIT-LIQ-006, TC-UNIT-LIQ-007: đầu vào thu nhỏ từ lỗi CI với MLS (λ = 0,653924942).
+#[test]
+fn tc_unit_liq_006_007_ci_variant_46() {
+    let face = &FACES[46];
+    let p = params([85, -100, -100, 100, 100, -23, 0, -24, 100]);
+    let c = times(&face.controls(&p), 1.878_883_155_836_944_8);
+    let g = face.guard(&c);
+    assert!(jacobian_ok(&g.grid));
+    assert!(face.drift(&g.controls) <= f64::from(0.05_f32));
+    if g.lambda_eff < 0.99 {
+        let more = times(&c, g.lambda_eff + 0.01);
+        let grid = solve(&face.frame, &more);
+        assert!(
+            !jacobian_ok(&grid) || face.drift(&more) > f64::from(0.05_f32),
+            "λ {}",
+            g.lambda_eff
+        );
+    }
+    eprintln!(
+        "CI variant 46: λ {:.9}, det J {:?}, drift {:.6}",
+        g.lambda_eff,
+        det_range(&g.grid),
+        face.drift(&g.controls)
+    );
+}
+
 // TC-UNIT-LIQ-007 (AC-R05-06): Procrustes loại bỏ tịnh tiến, xoay và scale đều.
 #[test]
 fn tc_unit_liq_007_drift_ignores_similarity() {

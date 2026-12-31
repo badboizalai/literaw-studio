@@ -4,7 +4,7 @@
 |---|---|
 | Mục đích | Định nghĩa duy nhất cho hệ toạ độ mặt, TPS ngược, lưới & falloff, nội suy, chống gập, giữ nhận diện, đường thẳng nền, liquify tay, resample |
 | Chủ sở hữu | SPEC-R05 (R06 chỉ đọc số đo) |
-| Trạng thái | Approved (CHG-0089, sửa theo CHG-0093) — hằng số khởi đầu `[ƯỚC LƯỢNG]` kiểm chứng ở spike T-R05-02 và BAP |
+| Trạng thái | Approved (CHG-0089, sửa theo CHG-0093 và CHG-0098) — hằng số khởi đầu `[ƯỚC LƯỢNG]` kiểm chứng ở spike T-R05-02 và BAP |
 
 ## 1. Hệ toạ độ mặt
 - Landmark M03 ở analysis space (khung O chuẩn hóa `[0, 1]²`, `SPEC-M03` Q8) → pixel N15 (khung S mức ℓ): `p = GeomMap::oriented_to_source(p_analysis) / 2^ℓ` (theo tỉ lệ tầng pyramid thực của P11, khớp `CoordMap` của M01 ở `crates/literaw-core/src/mask/coord.rs`). Mọi phép dưới đây trong pixel N15 mức ℓ; hằng số viết theo `W` = `face_w`, `H` = `face_h`, `I` = `IOD` (đã quy về mức ℓ).
@@ -58,7 +58,7 @@
 - Ảnh analysis A01 (độ chói), cắt theo bbox vùng ảnh hưởng (‖u‖ > 0,25 px full-res, giãn 0,1·W); loại pixel người: khi có `MaskClass::Person` (M04/M05) loại pixel `person ≥ 0,5` giãn 3 px; khi mask `person` chưa khả dụng (cấp Basic/None) loại vùng `face_oval` giãn 0,1·W và dải cổ hình học (cằm → cằm + 0,6·H, rộng 1,1·W) của các mặt đã phát hiện.
 - Canny (σ = 1,4 px analysis, ngưỡng trễ theo phân vị gradient 80/95 %) → Hough xác suất (ρ 1 px, θ 0,5°, đoạn ≥ max(0,15·W; 40 px), khe ≤ 3 px) → gộp đoạn cộng tuyến (Δθ ≤ 1°, khoảng cách ≤ 2 px). Hiện thực trong crate dự án hoặc crate license cho phép sau `cargo deny check`; **không** dùng mã LSD tham chiếu (AGPL).
 - Độ cong: 32 điểm đều trên đoạn → `f` thuận (§2, gồm liquify tay) → khớp TLS → `bend = max khoảng cách ⟂` × (độ phân giải export / analysis). Đoạn "cong" khi `bend > max(2 px; 0,004·độ dài export)`.
-- `protect_lines`: `ω(v) = max_đoạn (1 − smoothstep(0,5; 1,0; dist(v, đoạn)/(0,04·W)))·(1 − person_excl(v))`; `u ← u·(1 − ω)` trước §4.
+- `protect_lines` (CHG-0098): lấy mẫu mỗi đoạn nền với bước 0,05·W, giữ các điểm có r < 0,95 và `person_excl < 0,5`. Thêm mỗi điểm làm neo `p = q` vào hệ TPS §2 trước khi kiểm §4. Ngưỡng cong ≤ 1 px và mất hiệu ứng đổi rộng mặt ≤ 20 % trên cảnh chấp nhận SYN-LINES.
 - Cache theo (khóa A01, khóa mask loại người); không phụ thuộc tham số liquify.
 
 ## 8. Tile & đa mặt

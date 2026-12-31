@@ -8,15 +8,17 @@
 )]
 
 use std::collections::BTreeMap;
+use std::hint::black_box;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Instant;
 
 use literaw_ai::face::{LANDMARK_COUNT, Point3N, regions as r};
 use literaw_ai::parsing::{Capability, MaskClass, MaskSet};
 use literaw_retouch::liquify::{
-    Derived, FaceFrame, FieldSpline, LineBend, LineCache, LineCacheKey, LineSet, LiquifyFaceParams,
-    V2, apply_protect_lines, build_person_exclusion, controls, detect_lines, guard, influence_bbox,
-    is_segment_bent, jacobian_ok, measure_line_bend, min_line_length, person_exclusion_from_faces,
-    person_exclusion_from_mask, protect_weight, sample_exclusion, segment_bend_px,
+    ControlSet, Derived, FaceFrame, FieldSpline, LineBend, LineCache, LineCacheKey, LineSet,
+    LiquifyFaceParams, V2, apply_protect_lines, build_person_exclusion, controls, detect_lines,
+    guard, influence_bbox, is_segment_bent, jacobian_ok, measure_line_bend, min_line_length,
+    person_exclusion_from_faces, person_exclusion_from_mask, sample_exclusion, segment_bend_px,
     segments_in_bbox, solve,
 };
 
@@ -68,6 +70,11 @@ impl Face {
         }
         ends[1] - ends[0]
     }
+
+    fn width_change(&self, field: &FieldSpline) -> f64 {
+        let q: Vec<V2> = self.px.iter().map(|&v| field.forward(v)).collect();
+        (self.width_mid(&q) / self.width_mid(&self.px) - 1.0).abs()
+    }
 }
 
 fn dist_pt_seg(p: V2, a: V2, b: V2) -> f64 {
@@ -118,15 +125,11 @@ fn tc_unit_liq_009_syn_lines_with_person_mask() {
 
 // TC-UNIT-LIQ-009 (AC-R05-09, REQ-R05-14): đo trên trường áp lên ảnh khi bật `protect_lines`.
 #[test]
-#[ignore = "dải ω 0,04·W gập với trường TPS và cong > 1 px: chờ CHG-0098"]
 fn tc_unit_liq_009_protect_lines_keeps_lines_straight_and_face_width() {
     let case = SynCase::new();
     let on = case.field(true);
     let bend = case.bend(&on);
-    let width = |f: &FieldSpline| {
-        let q: Vec<V2> = case.face.px.iter().map(|&v| f.forward(v)).collect();
-        (case.face.width_mid(&q) / case.face.width_mid(&case.face.px) - 1.0).abs()
-    };
+    let width = |f: &FieldSpline| case.face.width_change(f);
     let (dw_off, dw_on) = (width(&case.field(false)), width(&on));
     let drop = (dw_off - dw_on) / dw_off;
     eprintln!("bend on {bend:?}, face_width off {dw_off:.4} on {dw_on:.4} drop {drop:.3}");
@@ -145,7 +148,16 @@ struct SynCase {
 
 impl SynCase {
     fn new() -> Self {
-        let scene = syn_lines::build(&syn_face::canonical(0.0), 1024, 682, 6000, 4000);
+        Self::from_scene(syn_lines::build(
+            &syn_face::canonical(0.0),
+            1024,
+            682,
+            6000,
+            4000,
+        ))
+    }
+
+    fn from_scene(scene: syn_lines::SynLinesScene) -> Self {
         let face = Face::from_pts(&scene.landmarks_analysis);
         let excl = build_person_exclusion(
             Some(&person_mask_set(&scene)),
@@ -163,7 +175,7 @@ impl SynCase {
         }
     }
 
-    /// Trường sau bộ giữ hình học; `protect` nhân trường trước kiểm Jacobian.
+    /// Trường sau bộ giữ hình học, gồm neo nền khi bật `protect_lines`.
     fn field(&self, protect: bool) -> FieldSpline {
         let p = LiquifyFaceParams {
             face_width: -100,
@@ -171,19 +183,22 @@ impl SynCase {
             ..LiquifyFaceParams::default()
         };
         let face = &self.face;
-        let c = controls(&face.frame, &face.px, &face.derived, &p);
-        let g = guard(&face.frame, &face.px, &c, |c| {
-            let mut grid = solve(&face.frame, c);
-            if protect {
-                apply_protect_lines(&mut grid, &self.segs, |v| {
-                    sample_exclusion(&self.excl, self.scene.w, self.scene.h, v)
-                });
-            }
-            grid
-        });
+        let c = self.controls(&p);
+        let g = guard(&face.frame, &face.px, &c, |c| solve(&face.frame, c));
         assert!(jacobian_ok(&g.grid));
         eprintln!("protect {protect}: λ {:.3}", g.lambda_eff);
         FieldSpline::new(&g.grid)
+    }
+
+    fn controls(&self, p: &LiquifyFaceParams) -> ControlSet {
+        let face = &self.face;
+        let mut c = controls(&face.frame, &face.px, &face.derived, p);
+        if p.protect_lines {
+            apply_protect_lines(&face.frame, &mut c, &self.segs, |v| {
+                sample_exclusion(&self.excl, self.scene.w, self.scene.h, v)
+            });
+        }
+        c
     }
 
     fn bend(&self, field: &FieldSpline) -> LineBend {
@@ -494,9 +509,9 @@ fn tc_unit_liq_009_cache_is_independent_of_liquify_params_and_deterministic() {
 }
 
 // TC-UNIT-LIQ-009 (REQ-R05-13, REQ-R05-14):
-// Công thức TLS bend, ngưỡng cong max(2 px; 0,004·L), trọng số ω và bbox vùng ảnh hưởng.
+// Công thức TLS bend, ngưỡng cong max(2 px; 0,004·L) và bbox vùng ảnh hưởng.
 #[test]
-fn tc_unit_liq_009_bend_formula_protect_weight_and_influence_bbox() {
+fn tc_unit_liq_009_bend_formula_and_influence_bbox() {
     // Đoạn thẳng không bị cong (tịnh tiến + xoay cứng): bend = 0.
     let seg = [V2::new(100.0, 50.0), V2::new(100.0, 350.0)];
     let rigid = segment_bend_px(seg, 3.0, |v| V2::new(v.y + 12.0, -v.x + 7.0));
@@ -514,15 +529,6 @@ fn tc_unit_liq_009_bend_formula_protect_weight_and_influence_bbox() {
     assert!(!is_segment_bent(2.0, 200.0));
     assert!(!is_segment_bent(3.5, 1000.0)); // 0,004 * 1000 = 4 px
     assert!(is_segment_bent(4.01, 1000.0));
-
-    // Trọng số ω(v) của REQ-R05-14.
-    let r = 40.0;
-    assert!((protect_weight(V2::new(100.0, 200.0), &[seg], r, 0.0) - 1.0).abs() < 1e-12);
-    assert!((protect_weight(V2::new(120.0, 200.0), &[seg], r, 0.0) - 1.0).abs() < 1e-12);
-    assert!((protect_weight(V2::new(130.0, 200.0), &[seg], r, 0.0) - 0.5).abs() < 1e-12);
-    assert!(protect_weight(V2::new(140.0, 200.0), &[seg], r, 0.0).abs() < 1e-12);
-    // Trong vùng người (person_excl = 1) ⇒ ω = 0.
-    assert!(protect_weight(V2::new(100.0, 200.0), &[seg], r, 1.0).abs() < 1e-12);
 
     // influence_bbox + segments_in_bbox.
     let scene = syn_lines::build(&syn_face::canonical(0.0), 512, 341, 6000, 4000);
@@ -542,6 +548,122 @@ fn tc_unit_liq_009_bend_formula_protect_weight_and_influence_bbox() {
     let far = [V2::new(5000.0, 10.0), V2::new(5000.0, 300.0)];
     let kept = segments_in_bbox(&[near, far], 40.0, bbox);
     assert_eq!(kept, vec![near]);
+}
+
+// TC-UNIT-LIQ-009 (REQ-R05-14, CHG-0098): neo trên đoạn, cách 0,05·W, trừ vùng người và r ≥ 0,95.
+#[test]
+fn tc_unit_liq_009_anchors_are_stationary_and_exclude_person_and_outer_ellipse() {
+    let frame = FaceFrame {
+        c: V2::default(),
+        x_hat: V2::new(0.0, 1.0),
+        y_hat: V2::new(-1.0, 0.0),
+        w: 100.0,
+        h: 80.0,
+        iod: 40.0,
+    };
+    let at = |x| frame.c + frame.x_hat * x;
+    let mut c = ControlSet {
+        p: vec![at(0.0)],
+        q: vec![at(1.0)],
+    };
+    let exclude = |v: V2| f64::from(v.y.abs() <= 10.0) * 0.5;
+    apply_protect_lines(&frame, &mut c, &[[at(-110.0), at(110.0)]], exclude);
+    let expected: Vec<_> = (-21i32..=21)
+        .map(|i| i * 5)
+        .filter(|i| (15..=100).contains(&i.abs()))
+        .map(|i| at(f64::from(i)))
+        .collect();
+    assert_eq!(c.p[0], at(0.0));
+    assert_eq!(c.q[0], at(1.0));
+    assert_eq!(&c.p[1..], &expected);
+    assert_eq!(&c.q[1..], &expected);
+}
+
+// TC-UNIT-LIQ-009 (CHG-0098): báo cáo số đo ngoài cảnh chấp nhận SYN-LINES.
+#[test]
+fn chg_0098_yaw_combinations_and_near_lines_report() {
+    let width = LiquifyFaceParams {
+        face_width: -100,
+        ..LiquifyFaceParams::default()
+    };
+    let combinations = [
+        ("width", width),
+        (
+            "jaw/chin",
+            LiquifyFaceParams {
+                jaw_vline: 100,
+                chin: -100,
+                ..width
+            },
+        ),
+        (
+            "eyes/mouth",
+            LiquifyFaceParams {
+                eye_size: 100,
+                mouth_size: 100,
+                smile: 100,
+                ..width
+            },
+        ),
+    ];
+    let mut solve_ms = [vec![], vec![]];
+    for yaw in [0.0_f64, 15.0, 22.5, 30.0] {
+        let (sin, cos) = yaw.to_radians().sin_cos();
+        let pts: Vec<_> = syn_face::canonical(0.0)
+            .into_iter()
+            .map(|[x, y, z]| [x * cos - z * sin, y, x * sin + z * cos])
+            .collect();
+        for gap in [0.05, 0.035, 0.015] {
+            let case = SynCase::from_scene(syn_lines::build_with_near_line(
+                &pts, 1024, 682, 6000, 4000, gap,
+            ));
+            let face = &case.face;
+            let near = case.scene.bg_lines[0];
+            let detected = case.segs.iter().any(|&s| matches_truth(s, &near));
+            let truth = [V2::new(near.a[0], near.a[1]), V2::new(near.b[0], near.b[1])];
+            let oval_right = r::FACE_OVAL
+                .iter()
+                .map(|&i| face.px[usize::from(i)].x)
+                .fold(f64::NEG_INFINITY, f64::max);
+            let actual_gap = (near.a[0] - oval_right) / face.frame.w;
+            for (name, p) in combinations {
+                let pair = [false, true].map(|protect_lines| {
+                    let c = case.controls(&LiquifyFaceParams { protect_lines, ..p });
+                    let start = Instant::now();
+                    black_box(solve(&face.frame, &c));
+                    solve_ms[usize::from(protect_lines)].push(start.elapsed().as_secs_f64() * 1e3);
+                    let g = guard(&face.frame, &face.px, &c, |c| solve(&face.frame, c));
+                    assert!(jacobian_ok(&g.grid));
+                    let field = FieldSpline::new(&g.grid);
+                    (face.width_change(&field), field, c.p.len(), g.lambda_eff)
+                });
+                let [(off, _, base, _), (on, field, total, lambda)] = pair;
+                let bend = f64::from(case.bend(&field).max_px).max(segment_bend_px(
+                    truth,
+                    case.scene.analysis_to_export,
+                    |v| field.forward(v),
+                ));
+                let loss = 100.0 * (off - on) / off;
+                let result = if bend <= 1.0 && loss <= 20.0 && detected {
+                    "PASS"
+                } else {
+                    "FAIL"
+                };
+                eprintln!(
+                    "{result} yaw={yaw} gap={gap}/{actual_gap:.4} {name}: detected={detected} bend={bend:.2} loss={loss:.2}% anchors={} λ={lambda:.3}",
+                    total - base,
+                );
+            }
+        }
+    }
+    for (label, times) in ["off", "on"].into_iter().zip(&mut solve_ms) {
+        times.sort_by(f64::total_cmp);
+        eprintln!(
+            "solve {label}: p50 {:.2} ms, p95 {:.2} ms",
+            times[times.len() / 2],
+            times[times.len() * 19 / 20]
+        );
+    }
 }
 
 // TC-UNIT-LIQ-009 (ngân sách SPEC-R05 §5): phát hiện đoạn thẳng trên ảnh analysis 2048 ≤ 40 ms.

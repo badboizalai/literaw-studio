@@ -20,8 +20,8 @@ pub use identity::{asym_pct, id_drift, procrustes_rms};
 pub use lines::{
     LineBend, LineCache, LineCacheKey, LineSet, MIN_LINE_LEN_PX, apply_protect_lines,
     build_person_exclusion, detect_lines, influence_bbox, is_segment_bent, measure_line_bend,
-    min_line_length, person_exclusion_from_faces, person_exclusion_from_mask, protect_weight,
-    sample_exclusion, segment_bend_px, segments_in_bbox,
+    min_line_length, person_exclusion_from_faces, person_exclusion_from_mask, sample_exclusion,
+    segment_bend_px, segments_in_bbox,
 };
 pub use manual::{
     DabOutcome, EncodedManualGrid, LiquifyBrushTool, LiquifyDab, MANUAL_CODEC, MANUAL_LIMIT_BYTES,
