@@ -63,6 +63,6 @@
 
 ## 5. `scale_to_caps` — REQ-R05-10
 - Đầu vào: trần `{disp_max_pct, eye_pct, part_pct: map, id_drift}` (giá trị None = bỏ qua). Trần tuyệt đối §3 của cả 9 bộ phận luôn áp thêm, so đúng giá trị trần (không cộng dung sai), vì các slider cộng dồn: `smile` cũng kéo rộng miệng, `face_width` cũng đổi độ rộng hàm, `nose_length` cũng đổi khoảng cằm.
-- Vì `d(λ·t) = λ·d(t)` và số đo bộ phận/`disp_max_pct` tuyến tính theo λ khi bỏ qua λ_fold: `λ = min(1, min_k cap_k / metric_k(λ=1))`; sau đó kiểm `id_drift` và Jacobian, nếu vi phạm giảm tiếp bằng nhị phân 10 bước.
+- Ước lượng tuyến tính từ các tỉ số trần/số đo, với cận trên là λ của bộ giữ hình học. Kiểm lại trên các slider đã cắt về 0 bằng TPS thật, gồm mọi trần, `id_drift` và Jacobian. Nếu ước lượng dương đạt, tìm tiếp về phía cận trên. Nếu ước lượng vi phạm, tìm giữa 0 và ước lượng. Mỗi lần tìm dùng nhị phân 10 bước.
 - Áp: `t_k' = trunc_toward_zero(λ·t_k·100)/100`; trả `{λ, before, after}` cho thông báo R06.
 - Với kéo tay, người gọi (T-R05-08) phải giải trường từ `after` để tổ hợp không vượt trần tuyệt đối; giá trị slider đã lưu giữ nguyên.

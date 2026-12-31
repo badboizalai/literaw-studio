@@ -96,8 +96,14 @@ pub fn scale_to_caps(
         m.lambda_eff >= 1.0
             && limits(&m, caps).is_ok_and(|l| l.iter().all(|&(value, cap)| value <= cap))
     };
-    // Dạng đóng bỏ qua phần phi tuyến nhỏ của trường và sai số làm tròn slider.
-    let lambda = closed * largest_lambda(|k| fits(k * closed));
+    // Dạng đóng chỉ ước lượng trường TPS và bỏ qua bước cắt slider về 0.
+    let (lo, hi) = if closed > 0.0 && closed < guard && fits(closed) {
+        (closed, guard)
+    } else {
+        (0.0, closed)
+    };
+    let span = hi - lo;
+    let lambda = lo + span * largest_lambda(|k| fits(lo + span * k));
     #[allow(clippy::cast_possible_truncation)] // contract trả f32
     Ok(ScaleResult {
         lambda: lambda as f32,

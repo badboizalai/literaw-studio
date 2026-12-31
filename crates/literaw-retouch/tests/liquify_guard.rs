@@ -416,6 +416,30 @@ proptest! {
     }
 }
 
+// TC-UNIT-LIQ-008: với TPS, công thức tuyến tính có thể cho λ quá nhỏ.
+#[test]
+fn tc_unit_liq_008_tps_caps_can_fit_above_the_linear_estimate() {
+    let face = &FACES[37];
+    let p = params([100, 90, -100, -100, 100, 0, 10, -100, 100]);
+    let [disp, eye, drift] = LEVEL_CAPS[3];
+    let caps = Caps {
+        disp_max_pct: Some(disp),
+        eye_pct: Some(eye),
+        id_drift: Some(drift),
+        ..Caps::default()
+    };
+    let out = scale_to_caps(&p, &caps, |p| face.measure(p)).expect("known parts");
+    assert!(!violates(&face.measure(&out.after), &caps));
+    let more = times(&face.controls(&p), f64::from(out.lambda) + 0.01);
+    let grid = solve(&face.frame, &more);
+    eprintln!("λ {}", out.lambda);
+    assert!(
+        !jacobian_ok(&grid) || violates(&face.metrics(&face.forward(&more)), &caps),
+        "λ {}",
+        out.lambda
+    );
+}
+
 // TC-UNIT-LIQ-008: trần từng bộ phận, trần 0, không trần, và tên bộ phận lạ.
 #[test]
 fn tc_unit_liq_008_part_caps_and_edges() {
