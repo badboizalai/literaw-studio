@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-exp-resume"
+description = "Enables the exp_resume command without any pre-configured scope."
+commands.allow = ["exp_resume"]
+
+[[permission]]
+identifier = "deny-exp-resume"
+description = "Denies the exp_resume command without any pre-configured scope."
+commands.deny = ["exp_resume"]
