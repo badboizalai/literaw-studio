@@ -3130,7 +3130,8 @@
         "performance": "Performance & GPU",
         "ai": "AI",
         "storage": "Cache & folders",
-        "shortcuts": "Shortcuts"
+        "shortcuts": "Shortcuts",
+        "about": "About"
       },
       "search": {
         "label": "Search settings",
@@ -3870,6 +3871,26 @@
       "resume_prompt": {
         "title": "{count, plural, one {# unfinished task} other {# unfinished tasks}}",
         "body": "The tasks are paused and do not run by themselves."
+      }
+    },
+    "about": {
+      "models": {
+        "title": "AI models & licenses",
+        "col_model": "Model",
+        "col_version": "Version",
+        "col_size": "Size",
+        "col_state": "Status",
+        "col_license_code": "Code license",
+        "col_license_weights": "Weights license",
+        "col_license_dataset": "Dataset license",
+        "attribution": "Attribution",
+        "empty": "No AI models yet.",
+        "state_absent": "Not downloaded",
+        "state_downloading": "Downloading",
+        "state_ready": "Ready",
+        "state_update": "Update available",
+        "state_revoked": "Revoked",
+        "state_blocked": "Blocked"
       }
     }
   }

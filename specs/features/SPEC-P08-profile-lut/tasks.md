@@ -119,7 +119,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-PRF-002
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #689)
 
 ## T-P08-12 — IPC `look_import_lut[_bytes]`, `look_list`, `look_remove`, `look_export_cube`
 - **Refs:** REQ-P08-13, spec §7, FR-127, DEC-154, DEC-162

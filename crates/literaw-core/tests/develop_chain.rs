@@ -43,8 +43,9 @@ use literaw_core::nodes::hsl::node::HslNode;
 use literaw_core::nodes::output::{BitDepth, OutputNode, OutputTarget, OutputTransform};
 use literaw_core::nodes::presence::PresenceNode;
 use literaw_core::nodes::tone::ToneNode;
-use literaw_core::params::{DemosaicMethod, DevelopParams, HlReconstruct, HslBand};
+use literaw_core::params::{DemosaicMethod, DevelopParams, HlReconstruct, HslBand, WbMode};
 use literaw_core::pyramid::{LinearImage, PreviewPyramid, downsample2x};
+use literaw_core::stats::awb::seed_auto_wb;
 use literaw_gpu::develop::{DevelopGpu, DevelopSource};
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
@@ -2523,4 +2524,164 @@ fn n14_range_alpha_follows_the_global_edit() {
         let fresh = make_executor(l0.w, cache(), false);
         assert!(after == changed(&fresh, 1.0).0, "stale range alpha");
     }
+}
+// TC-GOLD-TONE-001, TC-INT-PIPE-010 (T-P05-35): N05/N06 use the Auto WB statistics of the preview
+// seed, the same in preview and tiled export, with the as-shot fallback.
+#[test]
+fn auto_wb_statistics_reach_preview_and_export() {
+    // A grey ramp with a grey card under a light the as-shot multipliers [1.9, 1, 1.6] miss.
+    let (w, h) = (256_u32, 192_u32);
+    let data = (0..h)
+        .flat_map(|y| (0..w).map(move |x| (x, y)))
+        .map(|(x, y)| {
+            let card = (96..160).contains(&x) && (64..128).contains(&y);
+            let g = if card {
+                0.18
+            } else {
+                0.05 + 0.4 * x as f32 / w as f32
+            };
+            [g / 1.4, g, g / 2.2, 0.0]
+        })
+        .collect();
+    let l0 = Arc::new(LinearImage { w, h, data });
+    let mut pyramid = PreviewPyramid::new(w, h);
+    pyramid.build_from(0, &l0).unwrap();
+
+    let color = camera_source();
+    let ctx = render_ctx("b3:auto-wb");
+    let auto = seed_auto_wb(&ctx, &color, None, || Ok::<_, ()>(&pyramid)).unwrap();
+    assert!(
+        (auto.mul[0] - 1.4).abs() < 0.03 && (auto.mul[2] - 2.2).abs() < 0.05,
+        "{:?}",
+        auto.mul
+    );
+    // Same image and seed: no second statistics pass.
+    let again = seed_auto_wb(&ctx, &color, None, || Err::<PreviewPyramid, _>(()));
+    assert_eq!(again, Ok(auto));
+
+    let mut exec = DevelopExecutor::new(
+        DevelopConfig {
+            color: SourceColor::Raw(Arc::clone(&color)),
+            long_edge_l0: w,
+            noise_model: None,
+            cfa: Some(CfaKind::Bayer),
+            lut_loader: None,
+        },
+        cache(),
+    )
+    .unwrap();
+    let cancel = CancellationToken::new();
+    let map = identity(pyramid.dims(2));
+    let preview = |exec: &DevelopExecutor, mode: WbMode| {
+        let mut params = DevelopParams::default();
+        params.denoise.chroma = 0;
+        params.sharpen.amount = 0;
+        params.wb.mode = mode;
+        let frame = exec
+            .render_preview(
+                &pyramid,
+                &PreviewRequest {
+                    params: &params,
+                    map: &map,
+                    ctx: &ctx,
+                    session: "awb",
+                    level: 2,
+                    quality: Quality::Settled,
+                    pyramid_gen: 0,
+                    output: None,
+                    cancel: &cancel,
+                },
+            )
+            .unwrap();
+        (params, frame.rgba8)
+    };
+    let (_, as_shot) = preview(&exec, WbMode::AsShot);
+    // Statistics not supplied yet: as-shot, with a warning.
+    let ((_, unfed), warns) = capture_warns(|| preview(&exec, WbMode::Auto));
+    assert_eq!(unfed, as_shot);
+    assert!(warns.iter().any(|w| w.contains("node=N05")), "{warns:?}");
+    exec.set_auto_wb(Some(auto));
+    let (params, corrected) = preview(&exec, WbMode::Auto);
+    // Switching the mode back and forth reuses no stale node output.
+    assert_eq!(preview(&exec, WbMode::AsShot).1, as_shot);
+    let chroma = |rgba: &[u8]| {
+        let start = (24 * 64 + 32) * 4;
+        let lab = srgb_u8_to_lab([rgba[start], rgba[start + 1], rgba[start + 2]]);
+        lab[1].hypot(lab[2])
+    };
+    assert!(
+        chroma(&as_shot) > 8.0 && chroma(&corrected) <= 2.0,
+        "grey card chroma as-shot {} auto {}",
+        chroma(&as_shot),
+        chroma(&corrected)
+    );
+
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP Auto WB export parity: no wgpu adapter");
+        return;
+    };
+    let exec = Arc::new(exec);
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U8,
+            dither: true,
+        },
+        None,
+    )
+    .unwrap();
+    let mut source = exec.tile_source(
+        ExportSource::Linear(Arc::clone(&l0)),
+        params,
+        ctx.clone(),
+        "awb-export",
+        0,
+        false,
+        cancel.clone(),
+    );
+    let l0_map = identity((w, h));
+    let req = ExportRender {
+        session: "awb-export",
+        map: &l0_map,
+        output: &output,
+        lut: None,
+        pre_n17_halo: source.pre_n17_halo(),
+        heal_ops: &[],
+        post: None,
+        tile: 128,
+    };
+    let mut sink = RecordingSink::default();
+    TileExporter::new(&device, &queue)
+        .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
+        .unwrap();
+    let export = srgb_u8_to_linear_image(&sink.pixels, 3, w, h);
+    let export = linear_to_srgb_rgb8(&downsample2x(&downsample2x(&export)));
+    let (_, p95, _) = delta_e_stats(&corrected, 4, &export, 3);
+    assert!(p95 <= 1.0, "Auto WB preview vs export ΔE00 p95 = {p95:.4}");
+}
+
+// TC-GOLD-TONE-001: an image with no usable pixel (all clipped) falls back to as-shot.
+#[test]
+fn auto_wb_without_usable_pixels_is_as_shot() {
+    let mut pyramid = PreviewPyramid::new(64, 64);
+    pyramid
+        .build_from(
+            0,
+            &LinearImage {
+                w: 64,
+                h: 64,
+                data: vec![[1.0, 1.0, 1.0, 0.0]; 64 * 64],
+            },
+        )
+        .unwrap();
+    let color = camera_source();
+    let auto = seed_auto_wb(&render_ctx("b3:clipped"), &color, None, || {
+        Ok::<_, ()>(&pyramid)
+    })
+    .unwrap();
+    assert_eq!(
+        auto.mul.map(f32::to_bits),
+        [1.9_f32, 1.0, 1.6].map(f32::to_bits)
+    );
 }
