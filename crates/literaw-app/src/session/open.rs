@@ -11,16 +11,15 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use literaw_core::compare::{BeforeJob, SourceFrame};
-use literaw_core::geom::GeomMap;
+use literaw_core::geom::{GeomMap, VignetteParamsGpu};
 use literaw_core::graph::{
     AdapterClass, CacheEntry, CacheError, CacheKey, CachePayload, CacheStats, DevelopConfig,
     DevelopExecutor, ExecError, NodeCache, NodeId, PreviewRequest, Quality, RenderCtx,
     RenderRequest, RequestKind, Roi, SourceColor,
 };
 use literaw_core::nodes::color_base::ColorBaseSource;
-use literaw_core::nodes::demosaic::CfaKind;
-use literaw_core::nodes::demosaic::normalize::RawMosaic;
 use literaw_core::nodes::demosaic::pad::Cfa;
+use literaw_core::nodes::demosaic::{CfaKind, DemosaicSource};
 use literaw_core::nodes::exposure::ExposureResolved;
 use literaw_core::optics::ExifLensQuery;
 use literaw_core::optics::resolve::ImageLens;
@@ -28,7 +27,7 @@ use literaw_core::params::{
     ChangeSource, Crop, DevelopParams, Exposure, ParamChange, ParamStore, SourceKind,
 };
 use literaw_core::pyramid::PreviewPyramid;
-use literaw_core::pyramid::build::build_from_mosaic;
+use literaw_core::pyramid::build::{build_from_mosaic, build_from_mosaic_with_vignette};
 use literaw_core::raw::{RawSource, fast_hash_file};
 use literaw_gpu::develop::{DevelopError, DevelopSource, Rendered, Taps};
 use literaw_io::sidecar::{
@@ -708,7 +707,7 @@ pub fn open_library_image(
         display_profile: None,
         adapter: AdapterClass::Cpu,
     };
-    let renderer = Renderer {
+    let mut renderer = Renderer {
         held: Held {
             id: id.clone(),
             previews: previews.clone(),
@@ -717,6 +716,7 @@ pub fn open_library_image(
         queue: previews.connect(&id, channel),
         ctx,
         chain: Arc::default(),
+        vignette_seed: None,
     };
     let chain = Arc::clone(&renderer.chain);
     let path = image.path.clone();
@@ -786,8 +786,6 @@ fn decode_raw(
     chain: &OnceLock<Chain>,
     cancel: &CancellationToken,
 ) -> Result<Decoded, IpcError> {
-    static NEXT_SOURCE_KEY: AtomicU64 = AtomicU64::new(1);
-
     let options = DecodeOptions::default();
     let raw = RawSource::open(path, &options.limits, cancel)
         .and_then(|source| LibRawDecoder.decode(&source, &options, cancel))
@@ -797,16 +795,17 @@ fn decode_raw(
     }
     let color = Arc::new(color_source(&raw)?);
     let (cfa, kind) = cfa_of(&raw.cfa);
-    let pyramid = build_from_mosaic(&RawMosaic {
-        mosaic: &raw.mosaic,
+    let source = DemosaicSource {
+        mosaic: raw.mosaic,
         width: raw.width,
         height: raw.height,
-        cfa: &cfa,
-        black_per_cfa: &raw.color.black_per_cfa,
+        cfa,
+        black_per_cfa: raw.color.black_per_cfa,
         white: raw.color.white,
         wb_ref: raw.color.wb_as_shot,
-    })
-    .map_err(|e| {
+        partial: raw.partial,
+    };
+    let pyramid = build_from_mosaic(&source.raw_mosaic()).map_err(|e| {
         tracing::warn!(error = %e, "no preview pyramid");
         IpcError::new(ErrorCode::DecodeCorrupt)
     })?;
@@ -827,12 +826,12 @@ fn decode_raw(
         tracing::error!(error = %e, "develop chain not built");
         IpcError::new(ErrorCode::Unknown)
     })?;
-    let source_key_base = NEXT_SOURCE_KEY.fetch_add(8, Ordering::Relaxed);
     let _ = chain.set(Chain {
         executor,
         tap,
         color,
-        source_key_base,
+        source,
+        source_key_base: next_source_key(),
     });
     Ok(Decoded {
         pyramid,
@@ -900,8 +899,69 @@ struct Chain {
     executor: DevelopExecutor,
     tap: Arc<NodeTap>,
     color: Arc<ColorBaseSource>,
+    source: DemosaicSource,
     /// Globally unique base key; `source_key_base + level` identifies each pyramid level on GPU.
     source_key_base: u64,
+}
+
+fn next_source_key() -> u64 {
+    static NEXT_SOURCE_KEY: AtomicU64 = AtomicU64::new(1);
+    NEXT_SOURCE_KEY.fetch_add(8, Ordering::Relaxed)
+}
+
+struct VignetteSeed {
+    key: [u32; 7],
+    source_key_base: u64,
+    pyramid: Arc<PreviewPyramid>,
+}
+
+/// The map carries the calibration already resolved from this snapshot, EXIF and lens DB.
+fn vignette_seed<'a>(
+    cached: &'a mut Option<VignetteSeed>,
+    source: &DemosaicSource,
+    job: &FrameJob<'_>,
+) -> Result<Option<&'a VignetteSeed>, ExecError> {
+    if job.cancel.is_cancelled() {
+        return Err(ExecError::Cancelled);
+    }
+    let Some(mut lens) = job
+        .map
+        .lens
+        .clone()
+        .filter(|l| l.vignette.is_some() && l.v_vig != 0.0)
+    else {
+        *cached = None;
+        return Ok(None);
+    };
+    let diagonal = |(w, h)| f64::from(w).hypot(f64::from(h));
+    let size = (source.width, source.height);
+    // The calibration radius scales with the source diagonal. Use actual RAW dimensions,
+    // including pixels a half-size pyramid can discard at its edges.
+    lens.r_norm_vig_px *= diagonal(size) / diagonal(job.map.src_size);
+    let v = VignetteParamsGpu::of_lens(Some(&lens), size);
+    let [k1, k2, k3, _] = v.k.map(f32::to_bits);
+    let key = [
+        size.0,
+        size.1,
+        v.r_norm.to_bits(),
+        v.v.to_bits(),
+        k1,
+        k2,
+        k3,
+    ];
+    if cached.as_ref().is_none_or(|seed| seed.key != key) {
+        let pyramid = build_from_mosaic_with_vignette(&source.raw_mosaic(), Some(&v))
+            .map_err(|e| ExecError::Other(e.to_string()))?;
+        if job.cancel.is_cancelled() {
+            return Err(ExecError::Cancelled);
+        }
+        *cached = Some(VignetteSeed {
+            key,
+            source_key_base: next_source_key(),
+            pyramid: Arc::new(pyramid),
+        });
+    }
+    Ok(cached.as_ref())
 }
 
 /// Renders the jobs of one session. Lives on its render thread, so dropping it is the last thing
@@ -912,6 +972,7 @@ struct Renderer {
     queue: Arc<FrameQueue>,
     ctx: RenderCtx,
     chain: Arc<OnceLock<Chain>>,
+    vignette_seed: Option<VignetteSeed>,
 }
 
 /// Frees the frames and cache entries of a session once nothing can publish more of them.
@@ -928,7 +989,7 @@ impl Drop for Held {
 
 impl Renderer {
     fn render(
-        &self,
+        &mut self,
         pyramid: &PreviewPyramid,
         job: &FrameJob<'_>,
     ) -> Result<RenderOutcome, ExecError> {
@@ -936,6 +997,10 @@ impl Renderer {
             .chain
             .get()
             .ok_or_else(|| ExecError::Other("image not decoded".into()))?;
+        let seed = vignette_seed(&mut self.vignette_seed, &chain.source, job)?;
+        let corrected = seed.map(|seed| Arc::clone(&seed.pyramid));
+        let pyramid = corrected.as_deref().unwrap_or(pyramid);
+        let pyramid_gen = seed.map_or(chain.source_key_base, |seed| seed.source_key_base);
         let is_final = job.req.quality == Quality::Settled;
         let need_taps = is_final && job.variant == FrameVariant::After;
         let req = PreviewRequest {
@@ -945,12 +1010,12 @@ impl Renderer {
             session: &self.held.id,
             level: job.req.level,
             quality: job.req.quality,
-            pyramid_gen: 0,
+            pyramid_gen,
             output: None,
             cancel: job.cancel,
         };
         let (width, height, rgba8, out_of_bounds, gpu_taps) =
-            if let Some(rendered) = self.try_gpu(chain, pyramid, job, &req, need_taps) {
+            if let Some(rendered) = self.try_gpu(pyramid, job, &req, need_taps, &chain.executor) {
                 let (w, h) = job.map.out_size;
                 (w, h, rendered.rgba8, rendered.out_of_bounds, rendered.taps)
             } else {
@@ -971,7 +1036,7 @@ impl Renderer {
             .map_err(|_| ExecError::Cancelled)?;
         // Settled frames show the params of the session; interactive ones may be a preset preview.
         if need_taps {
-            self.publish(chain, &session, job, gpu_taps);
+            self.publish(chain, &session, job, gpu_taps, corrected.as_ref());
         }
         self.queue.push(OwnedFrame {
             generation: job.generation,
@@ -990,17 +1055,17 @@ impl Renderer {
     /// returns `None` to fall back to CPU (and discards the device on failure/loss).
     fn try_gpu(
         &self,
-        chain: &Chain,
         pyramid: &PreviewPyramid,
         job: &FrameJob<'_>,
         req: &PreviewRequest<'_>,
         need_taps: bool,
+        executor: &DevelopExecutor,
     ) -> Option<Rendered> {
         if job.cancel.is_cancelled() {
             return None;
         }
         let level_img = pyramid.level(req.level)?;
-        let gpu_frame = match chain.executor.gpu_frame(req) {
+        let gpu_frame = match executor.gpu_frame(req) {
             Ok(Some(frame)) => frame,
             Ok(None) => return None,
             Err(err) => {
@@ -1011,7 +1076,7 @@ impl Renderer {
         let choice = self.held.previews.gpu_choice();
         let shared = self.held.previews.gpu.get(&choice)?;
         let src = DevelopSource {
-            key: chain.source_key_base + u64::from(req.level),
+            key: req.pyramid_gen + u64::from(req.level),
             width: level_img.w,
             height: level_img.h,
             rgba: &level_img.data,
@@ -1058,11 +1123,13 @@ impl Renderer {
         session: &EditSession,
         job: &FrameJob<'_>,
         gpu_taps: Option<Taps>,
+        corrected: Option<&Arc<PreviewPyramid>>,
     ) {
         let (Some(pixels), Some(map)) = (session.pixels(), session.preset_map(job.params)) else {
             return;
         };
-        let (id, previews, pyramid) = (&self.held.id, &self.held.previews, &pixels.pyramid);
+        let (id, previews) = (&self.held.id, &self.held.previews);
+        let pyramid = corrected.unwrap_or(&pixels.pyramid);
         let level = job.req.level;
         let (width, height) = pyramid.dims(level);
         let base = Exposure {

@@ -4,10 +4,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
+use crate::geom::VignetteParamsGpu;
 use crate::graph::cache::{CacheEntry, CachePayload};
 use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
 use crate::graph::registry::NodeId;
 use crate::nodes::highlight::HighlightRecon;
+use crate::nodes::lens_vignette::vignette_gain;
+use crate::optics::VignetteModel;
 use crate::params::{DemosaicMethod, DevelopParams, HlReconstruct};
 use bytemuck::{Pod, Zeroable};
 use tracing::{debug_span, field};
@@ -16,7 +19,7 @@ use halfsize::halfsize_cpu;
 use hq::{HALO_HQ, hq_cpu};
 use markesteijn::{HALO_M1, HALO_M3, halfsize_phase, markesteijn1_cpu, markesteijn3_cpu};
 use normalize::{NormMosaic, RawMosaic, normalize_cpu, normalize_tile_cpu};
-use pad::Cfa;
+use pad::{Cfa, reflect_cfa};
 use rcd::{HALO_RCD, rcd_cpu};
 use tile::{Roi, TilePlan};
 
@@ -186,8 +189,7 @@ pub fn finalize_px(rgb: [f32; 3], m: &NormMosaic<'_>, x0: i32, y0: i32, side: i3
 }
 
 /// Dữ liệu RAW mà N04 đọc.
-/// shortcut: N02 chưa có executor nên N04 tự chạy N01 từ đây và bỏ qua `NodeInput::inputs`; đọc
-/// output N02 khi P10 thêm nó.
+/// N04 reads this source through N01 and, when a profile is resolved, N02.
 #[derive(Debug, Clone)]
 pub struct DemosaicSource {
     pub mosaic: Arc<[u16]>,
@@ -200,6 +202,22 @@ pub struct DemosaicSource {
     /// WB as-shot `[R, G, B]`, G = 1.
     pub wb_ref: [f32; 3],
     pub partial: bool,
+}
+
+impl DemosaicSource {
+    /// Raw samples and normalization data shared by full and half-size demosaic.
+    #[must_use]
+    pub fn raw_mosaic(&self) -> RawMosaic<'_> {
+        RawMosaic {
+            mosaic: &self.mosaic,
+            width: self.width,
+            height: self.height,
+            cfa: &self.cfa,
+            black_per_cfa: &self.black_per_cfa,
+            white: self.white,
+            wb_ref: self.wb_ref,
+        }
+    }
 }
 
 /// Cách một lần chạy N04 được giải quyết.
@@ -217,6 +235,7 @@ struct Plan {
 pub struct DemosaicNode {
     source: Arc<DemosaicSource>,
     highlight: Arc<dyn HighlightStage>,
+    vignette: Option<VignetteParamsGpu>,
     first_frame: AtomicBool,
     warned: AtomicBool,
 }
@@ -228,6 +247,7 @@ impl DemosaicNode {
         Self {
             source,
             highlight: Arc::new(HighlightRecon),
+            vignette: None,
             first_frame: AtomicBool::new(true),
             warned: AtomicBool::new(false),
         }
@@ -236,6 +256,13 @@ impl DemosaicNode {
     #[must_use]
     pub fn with_highlight(mut self, stage: Arc<dyn HighlightStage>) -> Self {
         self.highlight = stage;
+        self
+    }
+
+    /// Applies the resolved N02 correction in source coordinates before demosaic.
+    #[must_use]
+    pub fn with_vignette(mut self, vignette: VignetteParamsGpu) -> Self {
+        self.vignette = (vignette.enabled != 0 && vignette.v != 0.0).then_some(vignette);
         self
     }
 
@@ -296,23 +323,45 @@ impl DemosaicNode {
         Ok(())
     }
 
-    fn raw(&self) -> RawMosaic<'_> {
-        let s = &*self.source;
-        RawMosaic {
-            mosaic: &s.mosaic,
-            width: s.width,
-            height: s.height,
-            cfa: &s.cfa,
-            black_per_cfa: &s.black_per_cfa,
-            white: s.white,
-            wb_ref: s.wb_ref,
+    /// Keep the N01 samples for H and the clip mask. Virtual CFA padding samples the
+    /// correction at the reflected source position, just as it samples the RAW value there.
+    fn vignette_region(
+        &self,
+        data: &[f32],
+        width: u32,
+        origin: [i32; 2],
+    ) -> Result<Option<Vec<f32>>, ExecError> {
+        let Some(v) = &self.vignette else {
+            return Ok(None);
+        };
+        let source = &self.source;
+        let period = source.cfa.period_u32();
+        let model = VignetteModel {
+            k: [v.k[0], v.k[1], v.k[2]].map(f64::from),
+        };
+        let [cx, cy] = v.center.map(f64::from);
+        let dx: Vec<_> = (0..width)
+            .map(|x| {
+                let x = reflect_cfa(origin[0] + x.cast_signed(), source.width, period);
+                (f64::from(x) - cx).powi(2)
+            })
+            .collect();
+        let mut corrected = alloc(data.len())?;
+        for (y, row) in (0u32..).zip(data.chunks_exact(width as usize)) {
+            let y = reflect_cfa(origin[1] + y.cast_signed(), source.height, period);
+            let dy = (f64::from(y) - cy).powi(2);
+            corrected.extend(row.iter().zip(&dx).map(|(&sample, &dx)| {
+                let radius = (dx + dy).sqrt() / f64::from(v.r_norm);
+                sample * vignette_gain(&model, radius, f64::from(v.v))
+            }));
         }
+        Ok(Some(corrected))
     }
 
     /// shortcut: half-size không có mosaic cùng cỡ nên giai đoạn H bị bỏ qua ở khung này;
     /// SPEC-P05 quyết định cách áp nếu cần.
     fn run_halfsize(&self, input: &NodeInput<'_>, roi: Roi) -> Result<Vec<f32>, ExecError> {
-        let norm = normalize_cpu(&self.raw(), roi).map_err(other)?;
+        let norm = normalize_cpu(&self.source.raw_mosaic(), roi).map_err(other)?;
         check_cancel(input)?;
         let cfa = self.source.cfa.shifted(roi.y, roi.x);
         let m = NormMosaic {
@@ -322,7 +371,13 @@ impl DemosaicNode {
             cfa: &cfa,
             wb_ref: self.source.wb_ref,
         };
-        let half = halfsize_cpu(&m).map_err(|_| unsupported_cfa())?;
+        let corrected =
+            self.vignette_region(&norm, roi.w, [roi.x.cast_signed(), roi.y.cast_signed()])?;
+        let half = halfsize_cpu(&NormMosaic {
+            data: corrected.as_deref().unwrap_or(&norm),
+            ..m
+        })
+        .map_err(|_| unsupported_cfa())?;
         check_cancel(input)?;
         // Khối của mỗi pixel ra: 2×2 gốc (0,0) (Bayer) / 3×3 gốc theo pha half-size (X-Trans).
         let (side, (py, px)) = match &cfa {
@@ -366,7 +421,7 @@ impl DemosaicNode {
         let period = s.cfa.period_u32().cast_signed();
         for tile in &tiles.tiles {
             check_cancel(input)?;
-            let data = normalize_tile_cpu(&self.raw(), tile).map_err(other)?;
+            let data = normalize_tile_cpu(&s.raw_mosaic(), tile).map_err(other)?;
             let [tw, th] = tile.padded_extent();
             let [ox, oy] = tile.tile_origin();
             let cfa = s.cfa.shifted(
@@ -381,14 +436,19 @@ impl DemosaicNode {
                 wb_ref: s.wb_ref,
             };
             check_cancel(input)?;
+            let corrected = self.vignette_region(&data, tw, [ox, oy])?;
+            let input_mosaic = NormMosaic {
+                data: corrected.as_deref().unwrap_or(&data),
+                ..m
+            };
             let mut rgb = match algo {
-                DemosaicAlgo::Rcd => rcd_cpu(&m).map_err(|_| unsupported_cfa())?,
-                DemosaicAlgo::Hq => hq_cpu(&m).map_err(|_| unsupported_cfa())?,
+                DemosaicAlgo::Rcd => rcd_cpu(&input_mosaic).map_err(|_| unsupported_cfa())?,
+                DemosaicAlgo::Hq => hq_cpu(&input_mosaic).map_err(|_| unsupported_cfa())?,
                 DemosaicAlgo::Markesteijn1 => {
-                    markesteijn1_cpu(&m).map_err(|_| unsupported_cfa())?
+                    markesteijn1_cpu(&input_mosaic).map_err(|_| unsupported_cfa())?
                 }
                 DemosaicAlgo::Markesteijn3 => {
-                    markesteijn3_cpu(&m).map_err(|_| unsupported_cfa())?
+                    markesteijn3_cpu(&input_mosaic).map_err(|_| unsupported_cfa())?
                 }
                 DemosaicAlgo::HalfSize => {
                     return Err(ExecError::Other("no tiled kernel".into()));
@@ -425,7 +485,7 @@ impl DemosaicNode {
             }
         }
         if let Some(full) = full_frame {
-            let norm = normalize_cpu(&self.raw(), full).map_err(other)?;
+            let norm = normalize_cpu(&self.source.raw_mosaic(), full).map_err(other)?;
             let mosaic = NormMosaic {
                 data: &norm,
                 width: full.w,
