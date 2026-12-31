@@ -335,7 +335,7 @@ fn unsupported(image: &ExportImage, path: &'static str) -> ErrorCode {
 /// The first edit [`DevelopExecutor`] would skip or replace with only a warning. Keep in step with
 /// SPEC-P11 `verification.md` §6.1.
 fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
-    let (denoise, presence, look, effects) = (&p.denoise, &p.presence, &p.look, &p.effects);
+    let (denoise, look, effects) = (&p.denoise, &p.look, &p.effects);
     [
         ("/heal", !p.heal.ops.is_empty()),
         ("/masks", !p.masks.is_empty()),
@@ -349,11 +349,6 @@ fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
         (
             "/denoise/mode",
             denoise.mode == DenoiseMode::Ai && (denoise.luma > 0 || denoise.chroma > 0),
-        ),
-        // N10 needs the whole frame, an export runs in tiles.
-        (
-            "/presence",
-            presence.texture != 0 || presence.clarity != 0 || presence.dehaze != 0,
         ),
         (
             "/look",
@@ -419,7 +414,6 @@ mod tests {
             ("/profile", json!({"profile": {"id": "other"}})),
             ("/profile", json!({"profile": {"intensity": 50}})),
             ("/denoise/mode", json!({"denoise": {"mode": "ai"}})),
-            ("/presence", json!({"presence": {"clarity": 10}})),
             ("/look", json!({"look": {"film_sim": "film"}})),
             ("/look", json!({"look": {"lut_id": "u_1"}})),
             ("/effects", json!({"effects": {"glow": {"amount": 10}}})),
@@ -429,7 +423,12 @@ mod tests {
         for patch in [
             json!({}),
             json!({"look": {"lut_id": "u_1", "amount": 0}}),
-            json!({"denoise": {"luma": 30}, "tone": {"shadows": 40}, "vibrance": 20}),
+            json!({
+                "denoise": {"luma": 30},
+                "tone": {"shadows": 40},
+                "presence": {"texture": 50, "clarity": 30, "dehaze": -25},
+                "vibrance": 20
+            }),
         ] {
             assert_eq!(check(patch), None);
         }

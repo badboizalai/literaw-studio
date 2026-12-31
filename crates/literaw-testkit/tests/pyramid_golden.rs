@@ -38,8 +38,6 @@ struct Case {
     seed: u32,
     size: (u32, u32),
     params: DevelopParams,
-    /// Why the case misses AC-P11-15 today.
-    known_failure: Option<String>,
 }
 
 fn merge(into: &mut Value, over: &Value) {
@@ -74,7 +72,6 @@ fn cases() -> Vec<Case> {
                 seed: int(&case["seed"]),
                 size: (int(&case["width"]), int(&case["height"])),
                 params,
-                known_failure: case["known_failure"].as_str().map(str::to_owned),
             }
         })
         .collect()
@@ -436,22 +433,12 @@ fn tile_512_and_1024_agree_within_1_lsb_at_16_bit() {
 // TC-INT-PIPE-010: the same with neutral parameters, mean ΔE00 of pyramid L2 vs L0 downscaled.
 #[test]
 fn l2_preview_matches_the_downscaled_export() {
-    check_preview_against_export(|case| case.known_failure.is_none());
-}
-
-// TC-GOLD-PYR-002: the cases marked in the manifest. Remove the mark once this passes.
-#[test]
-fn known_preview_export_mismatches() {
-    check_preview_against_export(|case| case.known_failure.is_some());
-}
-
-fn check_preview_against_export(wanted: fn(&Case) -> bool) {
     let Some(gpu) = adapters().into_iter().next() else {
         eprintln!("SKIP TC-GOLD-PYR-002: no adapter");
         return;
     };
     let mut failures = Vec::new();
-    for case in cases().into_iter().filter(wanted) {
+    for case in cases() {
         let l0 = Arc::new(scene(case.seed, case.size));
         let pyramid = pyramid(&l0);
         let exec = executor(case.size.0.max(case.size.1), node_cache());
@@ -587,7 +574,6 @@ fn open_close_soak_keeps_memory_flat() {
             size: (l0.w, l0.h),
             params: template.params.clone(),
             seed: 7,
-            known_failure: None,
         };
         {
             let exec = executor(l0.w, cache.clone());

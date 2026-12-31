@@ -60,8 +60,11 @@ use crate::nodes::look::encode::InputSpace;
 use crate::nodes::look::{LookResolved, key_ext as look_key_ext};
 use crate::nodes::n04r_heal::{HealPatchCache, HealPlan, PatchSet};
 use crate::nodes::output::{BitDepth, OutputNode, OutputTarget, OutputTransform};
+#[cfg(not(feature = "patent-review-filters"))]
+use crate::nodes::presence::dehaze::analysis_level;
 use crate::nodes::presence::{
-    PRESENCE_CONSTS_V1, PresenceNode, PresenceParamsGpu, PresenceResolved, SKIN_BAND_V1,
+    DehazePrepared, PRESENCE_CONSTS_V1, PresenceNode, PresenceParamsGpu, PresencePrepared,
+    PresenceResolved, SKIN_BAND_V1,
 };
 use crate::nodes::sharpen::{SharpenParamsGpu, SharpenResolved};
 use crate::nodes::tone::{GREY, TONE_CONSTS_V1, ToneNode, ToneParamsGpu, ToneResolved, Y_REC2020};
@@ -81,7 +84,6 @@ const WARN_N04N_AI_FALLBACK: u32 = 1 << 2;
 const WARN_N05_RGB_WB: u32 = 1 << 4;
 const WARN_N05_AUTO_WB: u32 = 1 << 5;
 const WARN_N06_PROFILE: u32 = 1 << 6;
-const WARN_N10_TILE: u32 = 1 << 7;
 const WARN_N13_LUT: u32 = 1 << 8;
 const WARN_N14_LOCAL: u32 = 1 << 9;
 const WARN_N15_RETOUCH: u32 = 1 << 10;
@@ -393,7 +395,7 @@ impl DevelopExecutor {
     /// Computes the source-pixel halo required by active pre-N17 nodes at L0 (for `ExportRender`).
     #[must_use]
     pub fn pre_n17_halo(&self, params: &DevelopParams) -> u32 {
-        let mut halo = 0u32;
+        let mut halo = self.presence.texture_halo(params);
         for &id in self.graph.topo() {
             if id == NodeId("N17") {
                 break;
@@ -556,7 +558,7 @@ impl DevelopExecutor {
         let level_img = pyramid
             .level(req.level)
             .ok_or_else(|| ExecError::Other(format!("pyramid level {} not resident", req.level)))?;
-        self.render_linear_with_l0(level_img, req, pyramid.dims(0))
+        self.render_linear_with_l0(level_img, req, pyramid.dims(0), Some(pyramid))
     }
 
     /// Renders a post-N04 linear RGBA image (any level or L0) through the full Develop chain
@@ -580,7 +582,7 @@ impl DevelopExecutor {
                 src.h.saturating_mul(scale).min(long),
             )
         };
-        self.render_linear_with_l0(src, req, l0)
+        self.render_linear_with_l0(src, req, l0, None)
     }
 
     fn render_linear_with_l0(
@@ -588,6 +590,7 @@ impl DevelopExecutor {
         src: &LinearImage,
         req: &PreviewRequest<'_>,
         l0: (u32, u32),
+        pyramid: Option<&PreviewPyramid>,
     ) -> Result<PreviewFrame, ExecError> {
         if req.cancel.is_cancelled() {
             return Err(ExecError::Cancelled);
@@ -616,9 +619,68 @@ impl DevelopExecutor {
             exif: source_orientation(req.params, req.map.orient),
             pyramid_gen: req.pyramid_gen,
         };
-        let args = preview_args(src, req, heal);
+        let mut args = preview_args(src, req, heal);
+        let presence = self.preview_presence_prep(src, req, l0, pyramid, heal)?;
+        args.presence_prep = presence.as_ref().map(|(prep, key)| (prep, key));
         let (pre_key, pre_entry) = self.run_pre_n17(&args)?;
         self.finish_preview(req, transform, pre_key, &pre_entry, args.roi)
+    }
+
+    fn preview_presence_prep(
+        &self,
+        src: &LinearImage,
+        req: &PreviewRequest<'_>,
+        l0: (u32, u32),
+        pyramid: Option<&PreviewPyramid>,
+        heal: HealRender<'_>,
+    ) -> Result<Option<(PresencePrepared, CacheKey)>, ExecError> {
+        #[cfg(feature = "patent-review-filters")]
+        {
+            let _ = (src, req, l0, pyramid, heal);
+            Ok(None)
+        }
+        #[cfg(not(feature = "patent-review-filters"))]
+        {
+            if req.params.presence.dehaze == 0 || !req.params.heal.ops.is_empty() {
+                return Ok(None);
+            }
+            let preferred = analysis_level(l0.0 as usize, l0.1 as usize, 0);
+            let owned;
+            let (analysis, level) = if let Some(image) = pyramid.and_then(|p| p.level(preferred)) {
+                (image, preferred)
+            } else {
+                let level = preferred.max(req.level);
+                owned = downsample_presence(src, req.level, level);
+                (owned.as_ref(), level)
+            };
+            let analysis_req = PreviewRequest {
+                level,
+                output: None,
+                ..*req
+            };
+            let (haze, key) = self
+                .prepare_presence_haze(&preview_args(analysis, &analysis_req, heal), req.level)?;
+            Ok(Some((PresencePrepared::with_haze(haze), key)))
+        }
+    }
+
+    #[cfg(not(feature = "patent-review-filters"))]
+    fn prepare_presence_haze(
+        &self,
+        args: &PreN17Args<'_>,
+        render_level: u8,
+    ) -> Result<(Arc<DehazePrepared>, CacheKey), ExecError> {
+        let (key, entry) = self.run_until_node(args, NodeId("N10"))?;
+        let CachePayload::Cpu(rgb) = &entry.payload else {
+            return Err(ExecError::Other("N10 analysis needs f32 RGB".into()));
+        };
+        let haze = self
+            .presence
+            .prepare_analysis_haze(rgb, args.roi, args.level, render_level);
+        if args.cancel.is_cancelled() {
+            return Err(ExecError::Cancelled);
+        }
+        Ok((haze, key))
     }
 
     fn finish_preview(
@@ -762,6 +824,7 @@ impl DevelopExecutor {
             cancel,
             demosaic: None,
             tone_grid: None,
+            presence_prep: None,
             feature_patches: None,
             heal_plan: None,
         }
@@ -1705,15 +1768,10 @@ impl DevelopExecutor {
         if self.presence.is_identity(p) {
             return Ok(prev);
         }
-        if is_sub_roi {
-            self.warn_once(
-                WARN_N10_TILE,
-                "N10",
-                "PresenceNode CPU only supports full frames; skipped on multi-tile sub-ROI",
-            );
-            return Ok(prev);
+        let mut ext = self.config.long_edge_l0.to_le_bytes().to_vec();
+        if let Some((_, key)) = args.presence_prep {
+            ext.extend_from_slice(&key.0);
         }
-        let ext = self.config.long_edge_l0.to_le_bytes();
         let key = cache_key(
             desc,
             &params_hash(p, desc.sections),
@@ -1726,7 +1784,12 @@ impl DevelopExecutor {
         );
         let entry =
             self.run_cached_node(desc, key, args.level, args.session, args.cancel, || {
-                self.presence.run_cpu(p, node_input(in_entries, args))
+                self.presence.run_prepared(
+                    p,
+                    node_input(in_entries, args),
+                    args.presence_prep.map(|(prep, _)| prep),
+                    is_sub_roi,
+                )
             })?;
         Ok((key, entry))
     }
@@ -1947,10 +2010,12 @@ struct PreN17Args<'a> {
     seed_key: CacheKey,
     seed_rgba: Arc<[f32]>,
     tone_grid: Option<(&'a BilateralGrid, &'a [u8; 32])>,
+    presence_prep: Option<(&'a PresencePrepared, &'a CacheKey)>,
     feature_patches: Option<&'a [FeaturePatch]>,
     heal: HealRender<'a>,
 }
 
+#[derive(Clone, Copy)]
 enum HealRender<'a> {
     Preview {
         l0: (u32, u32),
@@ -1985,6 +2050,15 @@ fn crop_rgba(src: &[f32], outer: Roi, roi: Roi) -> Result<Vec<f32>, ExecError> {
     Ok(data)
 }
 
+// Use the same coarse pre-N10 level for both routes. Estimating percentiles after
+// resampling the full-resolution N09 result can select a different airlight.
+#[cfg(not(feature = "patent-review-filters"))]
+fn downsample_presence(src: &LinearImage, from: u8, to: u8) -> std::borrow::Cow<'_, LinearImage> {
+    (from..to).fold(std::borrow::Cow::Borrowed(src), |image, _| {
+        std::borrow::Cow::Owned(crate::pyramid::downsample2x(&image))
+    })
+}
+
 fn preview_args<'a>(
     src: &LinearImage,
     req: &PreviewRequest<'a>,
@@ -2017,6 +2091,7 @@ fn preview_args<'a>(
         seed_key,
         seed_rgba,
         tone_grid: None,
+        presence_prep: None,
         feature_patches: None,
         heal,
     }
@@ -2461,6 +2536,7 @@ pub struct DevelopTileSource {
     cancel: CancellationToken,
     demosaic: Option<DemosaicNode>,
     tone_grid: Option<(Arc<BilateralGrid>, [u8; 32])>,
+    presence_prep: Option<(PresencePrepared, CacheKey)>,
     feature_patches: Option<Vec<FeaturePatch>>,
     heal_plan: Option<(Orientation, Arc<HealPlan>)>,
 }
@@ -2605,6 +2681,7 @@ impl DevelopTileSource {
                 seed_key,
                 seed_rgba,
                 tone_grid: None,
+                presence_prep: None,
                 feature_patches: None,
                 heal: HealRender::Skip,
             },
@@ -2645,6 +2722,7 @@ impl DevelopTileSource {
                 seed_key,
                 seed_rgba,
                 tone_grid: None,
+                presence_prep: None,
                 feature_patches: None,
                 heal: HealRender::Export(&patches),
             },
@@ -2667,6 +2745,128 @@ impl DevelopTileSource {
         h.update(&full.1.to_le_bytes());
         self.tone_grid = Some((grid, *h.finalize().as_bytes()));
         Ok(())
+    }
+
+    fn ensure_presence_prep(&mut self, orientation: Orientation) -> Result<(), ExecError> {
+        let presence = &self.params.presence;
+        if self.presence_prep.is_some() || (presence.clarity == 0 && presence.dehaze == 0) {
+            return Ok(());
+        }
+        let full = self.source.dims();
+        let roi = Roi {
+            x: 0,
+            y: 0,
+            w: full.0,
+            h: full.1,
+        };
+        let patches = self.heal_patches(roi, orientation)?;
+        let seed_rgba = self.extract_roi(roi)?;
+        let tag = self.source_tag();
+        let args = PreN17Args {
+            params: &self.params,
+            ctx: &self.ctx,
+            session: &self.session,
+            roi,
+            full_size: full,
+            level: self.level,
+            quality: Quality::Export,
+            cancel: &self.cancel,
+            seed_key: seed_cache_key(&self.ctx, self.level, roi, 0, &tag, seed_rgba.len()),
+            seed_rgba,
+            tone_grid: self
+                .tone_grid
+                .as_ref()
+                .map(|(grid, key)| (grid.as_ref(), key)),
+            presence_prep: None,
+            feature_patches: None,
+            heal: HealRender::Export(&patches),
+        };
+
+        #[cfg(not(feature = "patent-review-filters"))]
+        let analysis = if self.params.presence.dehaze != 0 && self.params.heal.ops.is_empty() {
+            Some(self.prepare_export_haze(&args)?)
+        } else {
+            None
+        };
+        #[cfg(feature = "patent-review-filters")]
+        let analysis: Option<(Arc<DehazePrepared>, CacheKey)> = None;
+
+        let (prepared, key) = match (self.params.presence.clarity, analysis) {
+            (0, Some((haze, key))) => (PresencePrepared::with_haze(haze), key),
+            (_, analysis) => {
+                let (key, entry) = self.executor.run_until_node(&args, NodeId("N10"))?;
+                let CachePayload::Cpu(rgb) = &entry.payload else {
+                    return Err(ExecError::Other("N10 preparation needs f32 RGB".into()));
+                };
+                let (haze, haze_key) = analysis.unzip();
+                let mut hash = blake3::Hasher::new();
+                hash.update(&key.0);
+                if let Some(key) = haze_key {
+                    hash.update(&key.0);
+                }
+                let prepared = self.executor.presence.prepare(
+                    &self.params,
+                    rgb,
+                    roi,
+                    self.level,
+                    &self.cancel,
+                    haze,
+                )?;
+                (prepared, CacheKey(*hash.finalize().as_bytes()))
+            }
+        };
+        self.presence_prep = Some((prepared, key));
+        Ok(())
+    }
+
+    #[cfg(not(feature = "patent-review-filters"))]
+    fn prepare_export_haze(
+        &self,
+        args: &PreN17Args<'_>,
+    ) -> Result<(Arc<DehazePrepared>, CacheKey), ExecError> {
+        let level = analysis_level(args.roi.w as usize, args.roi.h as usize, self.level);
+        if level == self.level {
+            return self.executor.prepare_presence_haze(args, self.level);
+        }
+        let owned;
+        let source: &LinearImage = match &self.source {
+            ExportSource::Linear(image) => image,
+            ExportSource::Raw(_) => {
+                owned = LinearImage {
+                    w: args.roi.w,
+                    h: args.roi.h,
+                    data: args.seed_rgba.as_chunks::<4>().0.to_vec(),
+                };
+                &owned
+            }
+        };
+        let analysis = downsample_presence(source, self.level, level);
+        let roi = Roi {
+            x: 0,
+            y: 0,
+            w: analysis.w,
+            h: analysis.h,
+        };
+        let seed_rgba = Arc::from(flatten_rgba(&analysis.data));
+        self.executor.prepare_presence_haze(
+            &PreN17Args {
+                level,
+                roi,
+                full_size: (roi.w, roi.h),
+                seed_key: seed_cache_key(
+                    &self.ctx,
+                    level,
+                    roi,
+                    0,
+                    &args.seed_key.0,
+                    analysis.data.len() * 4,
+                ),
+                seed_rgba,
+                tone_grid: None,
+                ..*args
+            },
+            self.level,
+        )
     }
 
     fn ensure_feature_patches(&mut self, orientation: Orientation) -> Result<(), ExecError> {
@@ -2717,6 +2917,7 @@ impl DevelopTileSource {
                             .tone_grid
                             .as_ref()
                             .map(|(grid, key)| (grid.as_ref(), key)),
+                        presence_prep: self.presence_prep.as_ref().map(|(prep, key)| (prep, key)),
                         feature_patches: None,
                         heal: HealRender::Export(&heal),
                     },
@@ -2753,6 +2954,8 @@ impl TileSource for DevelopTileSource {
                 .map_err(exec_to_pyr)?;
         }
 
+        self.ensure_presence_prep(tile.orientation)
+            .map_err(exec_to_pyr)?;
         self.ensure_feature_patches(tile.orientation)
             .map_err(exec_to_pyr)?;
         let patches = self
@@ -2779,6 +2982,7 @@ impl TileSource for DevelopTileSource {
                 seed_key,
                 seed_rgba,
                 tone_grid: tone_grid_ref,
+                presence_prep: self.presence_prep.as_ref().map(|(prep, key)| (prep, key)),
                 feature_patches: self.feature_patches.as_deref(),
                 heal: HealRender::Export(&patches),
             })
@@ -3258,6 +3462,7 @@ mod feature_tests {
                     seed_key: seed_cache_key(&ctx, 0, roi, 0, b"test", seed_rgba.len()),
                     seed_rgba,
                     tone_grid: None,
+                    presence_prep: None,
                     feature_patches: patches,
                     heal: HealRender::Skip,
                 })

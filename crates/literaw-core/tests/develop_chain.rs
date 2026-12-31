@@ -1446,11 +1446,11 @@ fn presence_export_tiles_match_full_frame() {
         eprintln!("SKIP N10 export parity: no wgpu adapter");
         return;
     };
-    let mut scene = synthetic_camera_image(1056, 192);
+    let mut scene = synthetic_camera_image(1056, 544);
     for (i, pixel) in scene.data.iter_mut().enumerate() {
         let x = i % scene.w as usize;
         let y = i / scene.w as usize;
-        let object = if y.abs_diff(70 + x % 67) < 16 {
+        let object = if (y % 448).abs_diff(70 + x % 67) < 16 {
             0.9
         } else {
             1.0
@@ -1549,7 +1549,7 @@ fn presence_export_tiles_match_full_frame() {
         };
         let cpu = exec.render_preview(&pyramid, &request).unwrap();
         let gpu_frame = exec.gpu_frame(&request).unwrap();
-        if dehaze == 0 {
+        let preview = if dehaze == 0 {
             let gpu = renderer
                 .render(
                     &DevelopSource {
@@ -1566,9 +1566,32 @@ fn presence_export_tiles_match_full_frame() {
             let ssim = ssim_luma(&gpu.rgba8, 4, &cpu.rgba8, 4);
             eprintln!("N10 {label}, GPU/CPU L2: ΔE00 p95={p95:.4} max={max:.4}, SSIM={ssim:.6}");
             assert!(p95 <= 0.5 && ssim >= 0.995);
+            gpu.rgba8
         } else {
             assert!(gpu_frame.is_none(), "{label}: dehaze uses the CPU preview");
-        }
+            cpu.rgba8
+        };
+        let linear = LinearImage {
+            w: l0.w,
+            h: l0.h,
+            data: full
+                .as_chunks::<6>()
+                .0
+                .iter()
+                .map(|pixel| {
+                    let channel = |i| {
+                        let code = u16::from_le_bytes([pixel[i], pixel[i + 1]]);
+                        Transfer::Srgb.decode(f64::from(code) / 65535.0) as f32
+                    };
+                    [channel(0), channel(2), channel(4), 1.0]
+                })
+                .collect(),
+        };
+        let export_l2 = linear_to_srgb_rgb8(&downsample2x(&downsample2x(&linear)));
+        let (_, p95, _) = delta_e_stats(&preview, 4, &export_l2, 3);
+        let ssim = ssim_luma(&preview, 4, &export_l2, 3);
+        eprintln!("N10 {label}, preview/export L2: ΔE00 p95={p95:.4}, SSIM={ssim:.6}");
+        assert!(p95 <= 1.0 && ssim >= 0.98);
         for size in [512, 1024] {
             let tiled = render(&params, size);
             let max = tiled

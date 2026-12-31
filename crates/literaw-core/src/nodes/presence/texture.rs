@@ -8,13 +8,22 @@ use crate::ops::pyramid::Plane;
 const MIN_SIGMA_PX: f64 = 0.5;
 const KERNEL_STD_DEVS: f64 = 3.0;
 
+fn sigma1(long_edge_px: f64, k: &PresenceConsts) -> f64 {
+    (f64::from(k.tex_sigma1_rel) * long_edge_px).max(MIN_SIGMA_PX)
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // nonnegative radius fits u32
+pub(super) fn halo(long_edge_px: f64, k: &PresenceConsts) -> u32 {
+    (KERNEL_STD_DEVS * (sigma1(long_edge_px, k) * f64::from(k.tex_ratio))).ceil() as u32
+}
+
 pub(in crate::nodes) fn apply(
     ell: &mut Plane,
     long_edge_px: f64,
     gain: impl Fn(usize) -> f32 + Sync,
     k: &PresenceConsts,
 ) {
-    let sigma1 = (f64::from(k.tex_sigma1_rel) * long_edge_px).max(MIN_SIGMA_PX);
+    let sigma1 = sigma1(long_edge_px, k);
     let narrow = gaussian(ell, sigma1);
     let wide = gaussian(ell, sigma1 * f64::from(k.tex_ratio));
     ell.data.par_iter_mut().enumerate().for_each(|(i, value)| {
