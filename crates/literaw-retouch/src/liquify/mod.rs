@@ -6,6 +6,7 @@ mod fold;
 mod frame;
 mod identity;
 mod lines;
+mod manual;
 mod models;
 mod params;
 mod spline;
@@ -21,6 +22,11 @@ pub use lines::{
     build_person_exclusion, detect_lines, influence_bbox, is_segment_bent, measure_line_bend,
     min_line_length, person_exclusion_from_faces, person_exclusion_from_mask, protect_weight,
     sample_exclusion, segment_bend_px, segments_in_bbox,
+};
+pub use manual::{
+    DabOutcome, EncodedManualGrid, LiquifyBrushTool, LiquifyDab, MANUAL_CODEC, MANUAL_LIMIT_BYTES,
+    MANUAL_MAX_GRID_SIDE, MANUAL_QUANT_SCALE, MANUAL_WARN_BYTES, MANUAL_ZSTD_LEVEL, ManualGrid,
+    ManualGridError, compose_faces_and_manual, compose_inverse, dab_footprint,
 };
 pub use models::{ControlSet, control_ids, controls};
 pub use params::{

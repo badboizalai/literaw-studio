@@ -300,11 +300,6 @@ impl DevelopExecutor {
             return Ok(None);
         };
         let p = req.params;
-        let has_lens_vignette = req
-            .map
-            .lens
-            .as_ref()
-            .is_some_and(|l| l.vignette.is_some() && l.v_vig != 0.0);
         let wants_lut =
             (p.look.film_sim.is_some() || p.look.lut_id.is_some()) && p.look.amount != 0;
         let non_default_profile = (p.profile.id != "vn_neutral" && p.profile.id != "camera_matrix")
@@ -317,8 +312,7 @@ impl DevelopExecutor {
                 "denoise skipped because NoiseModel was not supplied",
             );
         }
-        if (has_lens_vignette && p.lens.enable && p.lens.vignette != 0)
-            || (wants_denoise && self.denoise.is_some())
+        if (wants_denoise && self.denoise.is_some())
             || !p.heal.ops.is_empty()
             || p.wb.mode == WbMode::Auto
             || non_default_profile
@@ -380,7 +374,8 @@ impl DevelopExecutor {
         }))
     }
 
-    /// Renders `req.level` of `pyramid` through the full Develop chain to RGBA8 sRGB.
+    /// Renders `req.level` of the post-N04 `pyramid` to RGBA8 sRGB.
+    /// The RAW seed includes any N02 correction, and `pyramid_gen` identifies its pixels.
     ///
     /// # Errors
     /// Returns [`ExecError`] on missing pyramid level, dimension mismatch, cancellation, or node error.
@@ -434,11 +429,6 @@ impl DevelopExecutor {
             w: src.w,
             h: src.h,
         };
-        let has_lens_vignette = req
-            .map
-            .lens
-            .as_ref()
-            .is_some_and(|l| l.vignette.is_some() && l.v_vig != 0.0);
         let seed_rgba: Arc<[f32]> = Arc::from(flatten_rgba(&src.data));
         let seed_key = seed_cache_key(
             req.ctx,
@@ -459,7 +449,6 @@ impl DevelopExecutor {
             cancel: req.cancel,
             seed_key,
             seed_rgba,
-            has_lens_vignette,
             tone_grid: None,
         })?;
 
@@ -576,7 +565,8 @@ impl DevelopExecutor {
     }
 
     /// Creates a [`DevelopTileSource`] for [`TileExporter`](crate::export::TileExporter) backed by
-    /// this exact executor and node order.
+    /// this exact executor and node order. Supply a post-N04 linear seed for an active N02.
+    /// `has_lens_vignette` flags a correction that a low-level raw caller has not prepared.
     #[allow(clippy::too_many_arguments)]
     #[must_use]
     pub fn tile_source(
@@ -589,6 +579,13 @@ impl DevelopExecutor {
         has_lens_vignette: bool,
         cancel: CancellationToken,
     ) -> DevelopTileSource {
+        if has_lens_vignette && matches!(&source, ExportSource::Raw(_)) {
+            self.warn_once(
+                WARN_N02_VIGNETTE,
+                "N02",
+                "raw tile source needs a prepared N02 seed",
+            );
+        }
         DevelopTileSource {
             executor: Arc::clone(self),
             source,
@@ -596,7 +593,6 @@ impl DevelopExecutor {
             ctx,
             session: session.into(),
             level,
-            has_lens_vignette,
             cancel,
             demosaic: None,
             tone_grid: None,
@@ -754,14 +750,6 @@ impl DevelopExecutor {
             || args.roi.y != 0
             || args.roi.w != args.full_size.0
             || args.roi.h != args.full_size.1;
-
-        if args.has_lens_vignette && p.lens.enable && p.lens.vignette != 0 {
-            self.warn_once(
-                WARN_N02_VIGNETTE,
-                "N02",
-                "CFA lens vignetting is not wired into post-pyramid CPU chain",
-            );
-        }
 
         let seed_bytes = size_of_val(&*args.seed_rgba) as u64;
         let seed_entry = Arc::new(CacheEntry::new(
@@ -1377,7 +1365,6 @@ struct PreN17Args<'a> {
     cancel: &'a CancellationToken,
     seed_key: CacheKey,
     seed_rgba: Arc<[f32]>,
-    has_lens_vignette: bool,
     tone_grid: Option<(&'a BilateralGrid, &'a [u8; 32])>,
 }
 
@@ -1573,7 +1560,6 @@ pub struct DevelopTileSource {
     ctx: RenderCtx,
     session: String,
     level: u8,
-    has_lens_vignette: bool,
     cancel: CancellationToken,
     demosaic: Option<DemosaicNode>,
     tone_grid: Option<(Arc<BilateralGrid>, [u8; 32])>,
@@ -1676,7 +1662,6 @@ impl DevelopTileSource {
                 cancel: &self.cancel,
                 seed_key,
                 seed_rgba,
-                has_lens_vignette: self.has_lens_vignette,
                 tone_grid: None,
             },
             NodeId("N08"),
@@ -1740,7 +1725,6 @@ impl TileSource for DevelopTileSource {
                 cancel: &self.cancel,
                 seed_key,
                 seed_rgba,
-                has_lens_vignette: self.has_lens_vignette,
                 tone_grid: tone_grid_ref,
             })
             .map_err(exec_to_pyr)?;

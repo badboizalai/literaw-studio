@@ -41,13 +41,13 @@
       events.devDegraded.listen((e) => {
         if (e.payload.reason === "gpu_lost" || e.payload.reason === "cpu_fallback") lost = true;
       }),
-    ];
+    ].map((listener) => listener.catch(console.warn));
     unwrap(commands.appGetInfo()).then((info) => (gpu = info.gpu?.name ?? null), console.warn);
     void poll();
     const timer = setInterval(poll, 1000);
     return () => {
       clearInterval(timer);
-      for (const u of unlisten) void u.then((stop) => stop());
+      for (const u of unlisten) void u.then((stop) => stop?.()).catch(console.warn);
     };
   });
 

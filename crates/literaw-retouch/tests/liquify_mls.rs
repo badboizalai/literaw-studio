@@ -539,13 +539,14 @@ fn tc_unit_liq_011_forward_inverts_the_applied_field() {
                 let v = face
                     .frame
                     .to_px(V2::new(1.1 * at(i % 65), 0.9 * at(i / 65)));
-                let b = field.inverse(v);
+                let b = v + field.displacement(v);
                 // B-spline nội suy đúng giá trị nút
                 assert!((b - v - V2::new(u[0].into(), u[1].into())).norm() < 1e-6);
                 worst = worst.max((field.forward(b) - v).norm());
             }
             for &p in &face.px {
-                worst = worst.max((field.inverse(field.forward(p)) - p).norm());
+                let q = field.forward(p);
+                worst = worst.max((q + field.displacement(q) - p).norm());
             }
         }
     }

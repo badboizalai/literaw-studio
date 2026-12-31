@@ -775,7 +775,7 @@ fn map_io_err(err: &std::io::Error) -> ErrorCode {
     }
 }
 
-fn target_kind(space: ColorSpace) -> TargetKind {
+pub(super) fn target_kind(space: ColorSpace) -> TargetKind {
     match space {
         ColorSpace::Srgb => TargetKind::Srgb,
         ColorSpace::DisplayP3 => TargetKind::DisplayP3,

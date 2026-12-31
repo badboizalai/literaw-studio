@@ -112,7 +112,7 @@ pub async fn job_cancel(
 ///
 /// # Errors
 /// `E_INVALID_ARG{path}` for bad settings, selection or snapshot; `E_NOT_FOUND` for unknown ids;
-/// `E_INVALID_STATE` until T-P11-19 mounts the Develop renderer.
+/// `E_INVALID_STATE` if no renderer is mounted.
 #[tauri::command]
 #[allow(clippy::needless_pass_by_value, clippy::too_many_arguments)] // Tauri passes State/args by value.
 pub async fn exp_start(

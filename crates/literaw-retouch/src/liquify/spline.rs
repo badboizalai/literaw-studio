@@ -79,10 +79,10 @@ impl FieldSpline {
         out
     }
 
-    /// Ánh xạ ngược áp lên ảnh, đích → nguồn: `b(v) = v + u(v)`.
+    /// `u(v)` áp lên ảnh, px; 0 ngoài hộp lưới.
     #[must_use]
-    pub fn inverse(&self, v: V2) -> V2 {
-        v + self.sample(v)[0]
+    pub fn displacement(&self, v: V2) -> V2 {
+        self.sample(v)[0]
     }
 
     /// Ánh xạ thuận `f`, nguồn → đích: nghiệm `v` của `b(v) = p` (Newton).
