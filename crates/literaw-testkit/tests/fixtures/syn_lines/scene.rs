@@ -46,6 +46,19 @@ pub fn build(
     export_w: u32,
     export_h: u32,
 ) -> SynLinesScene {
+    build_with_near_line(canonical_face, w, h, export_w, export_h, 0.05)
+}
+
+/// Thay khoảng cách của cửa gần nhất (đơn vị face_w) để đo CHG-0098.
+#[must_use]
+pub fn build_with_near_line(
+    canonical_face: &[[f64; 3]],
+    w: u32,
+    h: u32,
+    export_w: u32,
+    export_h: u32,
+    near_gap: f64,
+) -> SynLinesScene {
     let analysis_to_export = f64::from(export_w) / f64::from(w);
     let export_to_analysis = 1.0 / analysis_to_export;
 
@@ -84,7 +97,7 @@ pub fn build(
     let hf = f64::from(h);
 
     // Khung cửa dọc cách viền mặt 0,05·W (phải), 0,2·W (trái), 0,5·W (phải).
-    let x_005 = (face_right + 0.05 * face_w).round();
+    let x_005 = (face_right + near_gap * face_w).round();
     let x_020 = (face_left - 0.20 * face_w).round();
     let x_050 = (face_right + 0.50 * face_w).round();
 

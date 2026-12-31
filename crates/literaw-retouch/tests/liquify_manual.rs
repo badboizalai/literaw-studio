@@ -10,9 +10,9 @@
 
 use literaw_ai::face::{LANDMARK_COUNT, Point3N};
 use literaw_retouch::liquify::{
-    Derived, FaceFrame, LiquifyBrushTool, LiquifyDab, LiquifyFaceParams, LiquifyManualParams,
-    MANUAL_CODEC, MANUAL_LIMIT_BYTES, MANUAL_WARN_BYTES, ManualGrid, ManualGridError, MlsMode, V2,
-    compose_faces_and_manual, compose_inverse, controls, dab_footprint, sample_field_grid, solve,
+    Derived, FaceFrame, FieldSpline, LiquifyBrushTool, LiquifyDab, LiquifyFaceParams,
+    LiquifyManualParams, MANUAL_CODEC, MANUAL_LIMIT_BYTES, MANUAL_WARN_BYTES, ManualGrid,
+    ManualGridError, V2, compose_faces_and_manual, compose_inverse, controls, dab_footprint, solve,
     validate_layer,
 };
 use proptest::prelude::*;
@@ -623,7 +623,7 @@ fn tc_unit_liq_010_compose_faces_after_manual_and_forward_inverse() {
         ..LiquifyFaceParams::default()
     };
     let c = controls(&frame, &px, &derived, &face_params);
-    let face_grid = solve(&frame, &c, MlsMode::Similarity);
+    let face_grid = FieldSpline::new(&solve(&frame, &c));
 
     let mut manual = ManualGrid::for_image(width_px, height_px).expect("manual");
     let cheek = frame.to_px(V2::new(0.45, 0.25));
@@ -648,10 +648,10 @@ fn tc_unit_liq_010_compose_faces_after_manual_and_forward_inverse() {
         Some(&manual),
     );
     let w_manual = manual.map_inverse_px(v, long_edge);
-    let expected = w_manual + sample_field_grid(&face_grid, w_manual);
+    let expected = w_manual + face_grid.displacement(w_manual);
     assert!((composed - expected).norm() < 1e-12);
 
-    let reversed_w = v + sample_field_grid(&face_grid, v);
+    let reversed_w = v + face_grid.displacement(v);
     let reversed = manual.map_inverse_px(reversed_w, long_edge);
     assert!(
         (composed - reversed).norm() > 0.1,
@@ -659,9 +659,7 @@ fn tc_unit_liq_010_compose_faces_after_manual_and_forward_inverse() {
     );
 
     // Ghép qua closure tổng quát khớp hệt.
-    let via_closure = compose_inverse(v, long_edge, Some(&manual), |p| {
-        sample_field_grid(&face_grid, p)
-    });
+    let via_closure = compose_inverse(v, long_edge, Some(&manual), |p| face_grid.displacement(p));
     assert_eq!(composed, via_closure);
 
     // Lưới 0 + không mặt ⇒ đồng nhất tuyệt đối.

@@ -1,4 +1,4 @@
-//! SPEC-R05: hệ mặt, landmark phái sinh, mô hình slider và trường MLS (T-R05-03).
+//! SPEC-R05: hệ mặt, landmark phái sinh, mô hình slider và trường TPS (T-R05-03).
 #![allow(
     clippy::expect_used,
     clippy::float_cmp, // trường 0 phải đúng từng bit
@@ -12,9 +12,9 @@ use literaw_core::optics::models::radius_norm;
 use literaw_core::optics::{DistortionModel, LensResolved, TcaModel};
 use literaw_core::params::Geometry;
 use literaw_retouch::liquify::{
-    ControlSet, Derived, FaceFrame, GRID_N, LiquifyError, LiquifyFaceParams, MlsMode, V2,
-    control_ids, controls, displacement, epsilon, falloff, landmarks_px, mls_forward,
-    mls_rigid_inverse, mls_similarity_inverse, solve,
+    Caps, ControlSet, Derived, FaceFrame, FieldSpline, GRID_N, LiquifyError, LiquifyFaceParams,
+    LiquifyMetrics, Tps, V2, control_ids, controls, falloff, guard, landmarks_px, scale_to_caps,
+    solve,
 };
 
 #[path = "../../literaw-testkit/tests/fixtures/syn_face/faces.rs"]
@@ -83,10 +83,33 @@ impl Face {
         controls(&self.frame, &self.px, &self.derived, p)
     }
 
-    /// 478 landmark sau warp thuận.
+    /// 478 landmark trên ảnh sau warp.
     fn warp(&self, p: &LiquifyFaceParams) -> Vec<V2> {
-        let c = self.controls(p);
-        mls_forward(&c, &self.px, epsilon(&self.frame), MlsMode::Similarity)
+        let field = FieldSpline::new(&solve(&self.frame, &self.controls(p)));
+        self.px.iter().map(|&p| field.forward(p)).collect()
+    }
+
+    /// Số đo từng bộ phận của trường đã qua bộ giữ hình học.
+    #[allow(clippy::cast_possible_truncation)]
+    fn measure(&self, p: &LiquifyFaceParams) -> LiquifyMetrics {
+        let field = |c: &ControlSet| solve(&self.frame, c);
+        let g = guard(&self.frame, &self.px, &self.controls(p), field);
+        let field = FieldSpline::new(&g.grid);
+        let q: Vec<V2> = self.px.iter().map(|&p| field.forward(p)).collect();
+        let v = self.parts(&q).map(|v| v as f32);
+        LiquifyMetrics {
+            eye_pct: [v[0], v[0], v[0].abs()],
+            eye_distance_pct: v[1],
+            face_width_pct: v[2],
+            jaw_pct: v[3],
+            chin_pct: v[4],
+            nose_width_pct: v[5],
+            nose_length_pct: v[6],
+            mouth_pct: v[7],
+            smile_pct: v[8],
+            lambda_eff: g.lambda_eff as f32,
+            ..LiquifyMetrics::default()
+        }
     }
 
     /// Độ rộng viền mặt tại τ, theo hai điểm vật chất của mặt gốc.
@@ -363,35 +386,61 @@ fn cap_errors(faces: &[Face], sliders: &[usize]) -> Vec<String> {
     bad
 }
 
-// TC-UNIT-LIQ-003 (AC-R05-03): sáu slider có hệ số contract khớp trần.
+// TC-UNIT-LIQ-003 (AC-R05-03): từng slider ở ±100 khớp trần.
 #[test]
 fn tc_unit_liq_003_absolute_caps() {
-    let bad = cap_errors(&faces(), &[0, 1, 5, 6, 7, 8]);
+    let bad = cap_errors(&faces(), &[0, 1, 2, 3, 4, 5, 6, 7, 8]);
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
-// TC-UNIT-LIQ-003: ba slider viền mặt và tổ hợp mọi slider, dung sai giữ nguyên theo AC-R05-03.
+// TC-UNIT-LIQ-003 (AC-R05-03, REQ-R05-10): slider cộng dồn lên một bộ phận; `scale_to_caps` không
+// kèm trần nào khác vẫn giữ mọi bộ phận trong trần tuyệt đối.
 #[test]
-#[ignore = "hệ số face_width/jaw_vline/chin của liquify-models.md §3 không khớp trần: chờ CHG-0093"]
-fn tc_unit_liq_003_absolute_caps_contour_and_combination() {
+fn tc_unit_liq_003_combinations_stay_inside_every_absolute_cap() {
     let faces = faces();
-    let mut bad = cap_errors(&faces, &[2, 3, 4]);
-    for sign in [100, -100] {
-        let mut all = LiquifyFaceParams::default();
-        for (k, (_, set)) in SLIDERS.iter().enumerate() {
-            set(&mut all, if k == 8 { 100 } else { sign });
+    let combos: [(&str, [i8; 9]); 5] = [
+        ("mouth_size + smile", [0, 0, 0, 0, 0, 0, 0, 100, 100]),
+        ("face_width - jaw_vline", [0, 0, -100, 100, 0, 0, 0, 0, 0]),
+        ("chin - nose_length", [0, 0, 0, 0, 100, 0, -100, 0, 0]),
+        ("all +100", [100; 9]),
+        (
+            "all -100",
+            [-100, -100, -100, -100, -100, -100, -100, -100, 100],
+        ),
+    ];
+    for (name, values) in combos {
+        let mut p = LiquifyFaceParams::default();
+        for ((_, set), v) in SLIDERS.iter().zip(values) {
+            set(&mut p, v);
         }
-        for k in 0..SLIDERS.len() {
-            let max = faces
-                .iter()
-                .map(|f| f.parts(&f.warp(&all))[k].abs())
-                .fold(0.0, f64::max);
-            if max > 1.1 * CAPS[k] {
-                bad.push(format!("all {sign}: {} max {max:.2}", SLIDERS[k].0));
+        let mut raw = [0.0f64; 9];
+        let mut kept = [0.0f64; 9];
+        let mut lambda = 1.0f32;
+        for face in &faces {
+            let out = scale_to_caps(&p, &Caps::default(), |p| face.measure(p)).expect("no parts");
+            assert_eq!(out.before, p);
+            lambda = lambda.min(out.lambda);
+            let (before, after) = (
+                face.parts(&face.warp(&p)),
+                face.parts(&face.warp(&out.after)),
+            );
+            for k in 0..9 {
+                raw[k] = raw[k].max(before[k].abs());
+                kept[k] = kept[k].max(after[k].abs());
+                assert!(
+                    after[k].abs() <= CAPS[k] + 1e-4,
+                    "{name}: {} {}",
+                    SLIDERS[k].0,
+                    after[k]
+                );
             }
+            // λ lớn nhất: chỉ thu nhỏ khi có bộ phận vượt trần
+            let over = (0..9).any(|k| before[k].abs() > CAPS[k]);
+            assert!(over || out.lambda >= 1.0, "{name}: λ {}", out.lambda);
         }
+        eprintln!("{name}: min λ {lambda:.3}, raw max {raw:.2?}, kept max {kept:.2?}");
+        assert!(lambda < 1.0 && lambda > 0.3, "{name}: λ {lambda}");
     }
-    assert!(bad.is_empty(), "{bad:#?}");
 }
 
 // TC-UNIT-LIQ-004 (AC-R05-04): d = 0 ⇒ u ≡ 0, đúng từng bit.
@@ -400,12 +449,10 @@ fn tc_unit_liq_004_zero_sliders_give_exactly_zero_field() {
     for face in faces() {
         let c = face.controls(&LiquifyFaceParams::default());
         assert_eq!(c.p, c.q);
-        for mode in [MlsMode::Similarity, MlsMode::Rigid] {
-            let grid = solve(&face.frame, &c, mode);
-            assert_eq!(grid.u.len(), usize::from(GRID_N).pow(2));
-            assert!(grid.u.iter().all(|u| *u == [0.0; 2]));
-            assert_eq!(mls_forward(&c, &face.px, 1.0, mode), face.px);
-        }
+        let grid = solve(&face.frame, &c);
+        assert_eq!(grid.u.len(), usize::from(GRID_N).pow(2));
+        assert!(grid.u.iter().all(|u| *u == [0.0; 2]));
+        assert_eq!(face.warp(&LiquifyFaceParams::default()), face.px);
     }
 }
 
@@ -427,11 +474,11 @@ fn tc_unit_liq_004_field_vanishes_smoothly_at_the_ellipse() {
     }
 
     for face in faces() {
-        let c = face.controls(&one(0, 50));
         let f = &face.frame;
+        let field = Tps::new(f, &face.controls(&one(0, 50)));
         let u = |r: f64, a: f64| {
             let v = f.to_px(V2::new(1.1 * r * a.cos(), 0.9 * r * a.sin()));
-            displacement(f, &c, MlsMode::Similarity, v)
+            field.displacement(v)
         };
         for k in 0..360 {
             let a = f64::from(k).to_radians();
@@ -445,48 +492,66 @@ fn tc_unit_liq_004_field_vanishes_smoothly_at_the_ellipse() {
     }
 }
 
-// REQ-R05-05: dạng số phức bằng đúng công thức ma trận của `warp-math.md` §2.
+// REQ-R05-05 (CHG-0093): TPS làm trơn giữ nguyên trường affine (năng lượng uốn 0), và lệch điểm điều
+// khiển của slider thật một lượng nhỏ nhưng khác 0.
 #[test]
-fn req_r05_05_mls_matches_the_contract_matrix_form() {
-    let face = Face::new(&syn_face::variant(3, 15.0));
-    let mut p = one(0, 100);
-    p.jaw_vline = 60;
-    let c = face.controls(&p);
-    let eps = epsilon(&face.frame);
-    let perp = |v: V2| V2::new(-v.y, v.x);
-    for k in 0..200 {
-        let a = f64::from(k) * 2.4;
-        let r = (f64::from(k) / 200.0).sqrt();
-        let v = face
-            .frame
-            .to_px(V2::new(1.1 * r * a.cos(), 0.9 * r * a.sin()));
-        let w: Vec<f64> =
-            c.q.iter()
-                .map(|&q| 1.0 / ((q - v).dot(q - v) + eps))
-                .collect();
-        let total: f64 = w.iter().sum();
-        let centre = |s: &[V2]| {
-            s.iter()
-                .zip(&w)
-                .fold(V2::default(), |m, (&x, &w)| m + x * (w / total))
+fn req_r05_05_smoothed_tps_reproduces_affine_fields_and_stays_close_to_controls() {
+    for n in 0..10 {
+        let face = Face::new(&syn_face::variant(n, 15.0));
+        let f = &face.frame;
+        let shift = |v: V2| {
+            let d = v - f.c;
+            V2::new(0.03 * d.x - 0.02 * d.y + 5.0, 0.01 * d.x + 0.04 * d.y - 3.0)
         };
-        let (qs, ps) = (centre(&c.q), centre(&c.p));
-        let (mut f, mut mu) = (V2::default(), 0.0);
-        for ((&p, &q), &w) in c.p.iter().zip(&c.q).zip(&w) {
-            let (ph, qh, d) = (p - ps, q - qs, v - qs);
-            // p̂·A, A = w·[q̂; −q̂⊥]·[d; −d⊥]ᵀ
-            let row = V2::new(
-                ph.x * qh.x - ph.y * perp(qh).x,
-                ph.x * qh.y - ph.y * perp(qh).y,
-            );
-            f = f + V2::new(row.dot(d), row.dot(perp(d) * -1.0)) * w;
-            mu += w * qh.dot(qh);
+        let c = face.controls(&LiquifyFaceParams::default());
+        let affine = ControlSet {
+            p: c.q.iter().map(|&q| q + shift(q)).collect(),
+            q: c.q,
+        };
+        let field = Tps::new(f, &affine);
+        for k in 0..100 {
+            let (a, r) = (f64::from(k) * 2.4, 0.74 * (f64::from(k) / 100.0).sqrt());
+            let v = f.to_px(V2::new(1.1 * r * a.cos(), 0.9 * r * a.sin()));
+            assert!((field.displacement(v) - shift(v)).norm() < 1e-6);
         }
-        let similarity = f * (1.0 / mu) + ps;
-        let rigid = f * ((v - qs).norm() / f.norm()) + ps;
-        assert!((mls_similarity_inverse(&c, v, eps) - similarity).norm() < 1e-6);
-        assert!((mls_rigid_inverse(&c, v, eps) - rigid).norm() < 1e-6);
+
+        let c = face.controls(&one(3, 100));
+        let field = Tps::new(f, &c);
+        let miss = c.p[..c.p.len() - 24]
+            .iter()
+            .zip(&c.q)
+            .map(|(&p, &q)| (field.displacement(q) - (p - q)).norm() / f.w)
+            .fold(0.0, f64::max);
+        assert!(miss > 1e-6 && miss < 0.01, "{miss}");
     }
+}
+
+// TC-UNIT-LIQ-011 (REQ-R05-19, phần CPU): `f` là nghịch đảo của chính trường áp lên ảnh.
+#[test]
+fn tc_unit_liq_011_forward_inverts_the_applied_field() {
+    let mut worst = 0.0f64;
+    for face in faces().iter().take(20) {
+        for k in 0..SLIDERS.len() {
+            let grid = solve(&face.frame, &face.controls(&one(k, 100)));
+            let field = FieldSpline::new(&grid);
+            let at = |i: usize| 2.0 * f64::from(u16::try_from(i).expect("65")) / 64.0 - 1.0;
+            for (i, u) in grid.u.iter().enumerate() {
+                let v = face
+                    .frame
+                    .to_px(V2::new(1.1 * at(i % 65), 0.9 * at(i / 65)));
+                let b = v + field.displacement(v);
+                // B-spline nội suy đúng giá trị nút
+                assert!((b - v - V2::new(u[0].into(), u[1].into())).norm() < 1e-6);
+                worst = worst.max((field.forward(b) - v).norm());
+            }
+            for &p in &face.px {
+                let q = field.forward(p);
+                worst = worst.max((q + field.displacement(q) - p).norm());
+            }
+        }
+    }
+    eprintln!("round trip {worst:.1e} px");
+    assert!(worst <= 0.3, "{worst}");
 }
 
 // REQ-R05-05: hai lần giải cho kết quả giống hệt; trường theo px tỉ lệ với cỡ mặt.
@@ -497,7 +562,7 @@ fn req_r05_05_field_is_deterministic_and_scales_with_the_face() {
     large.iter_mut().flatten().for_each(|v| *v *= 2.0);
     let (small, large) = (Face::new(&small), Face::new(&large));
     let p = one(3, 100);
-    let grid = |f: &Face| solve(&f.frame, &f.controls(&p), MlsMode::Similarity);
+    let grid = |f: &Face| solve(&f.frame, &f.controls(&p));
     let (a, b) = (grid(&small), grid(&large));
     assert_eq!(a, grid(&small));
     assert!(a.u.iter().any(|u| u[0].abs() > 1.0));
@@ -515,7 +580,7 @@ fn solve_grid_budget() {
         .map(|_| {
             let t = std::time::Instant::now();
             let c = face.controls(&one(3, 100));
-            std::hint::black_box(solve(&face.frame, &c, MlsMode::Similarity));
+            std::hint::black_box(solve(&face.frame, &c));
             t.elapsed().as_secs_f64() * 1e3
         })
         .collect();

@@ -12,9 +12,8 @@ use std::sync::{Arc, Mutex};
 use literaw_ai::face::{Affine2, LANDMARK_COUNT, PointN, regions as r};
 use literaw_ai::parsing::{MaskClass, MaskPlane, MaskSet};
 
-use super::field::{ELLIPSE, smoothstep};
-use super::mls::mls_offset;
-use super::{ControlSet, FaceFrame, FieldGrid, MlsMode, V2, epsilon, falloff};
+use super::field::ELLIPSE;
+use super::{ControlSet, FaceFrame, FieldGrid, V2};
 
 /// Độ dài tối thiểu tuyệt đối của đoạn thẳng nền ở ảnh analysis, px (REQ-R05-12).
 pub const MIN_LINE_LEN_PX: f32 = 40.0;
@@ -33,7 +32,8 @@ const MERGE_DIST_MAX: f64 = 2.0; // khoảng cách ⟂ ≤ 2 px
 const MERGE_GAP_MAX: f64 = 16.0; // chỉ nối khe nhỏ trên nền, không bắc qua người
 const BEND_SAMPLES: usize = 32;
 const PERSON_MASK_DILATE_PX: i32 = 3;
-const PROTECT_RADIUS_RATIO: f64 = 0.04;
+const LINE_ANCHOR_SPACING: f64 = 0.05;
+const LINE_ANCHOR_MAX_R: f64 = 0.95;
 const INFLUENCE_THRESH_EXPORT_PX: f64 = 0.25;
 
 /// Tập đoạn thẳng nền phát hiện trên ảnh analysis A01 (`warp-math.md` §7).
@@ -502,90 +502,40 @@ pub fn measure_line_bend(lines: &LineSet, forward: impl Fn(V2) -> V2) -> LineBen
     }
 }
 
-/// Trọng số bảo vệ đường thẳng `ω(v)` tại một điểm (`REQ-R05-14`, `warp-math.md` §7):
-/// `ω(v) = max_đoạn (1 − smoothstep(0,5; 1,0; dist(v, đoạn)/radius)) · (1 − person_excl)`.
-#[must_use]
-pub fn protect_weight(v: V2, segments: &[[V2; 2]], radius: f64, person_excl: f64) -> f64 {
-    let bg = 1.0 - person_excl.clamp(0.0, 1.0);
-    if segments.is_empty() || radius <= 0.0 || bg <= 0.0 {
-        return 0.0;
-    }
-    let min_d = segments
-        .iter()
-        .map(|&[a, b]| dist_point_segment(v, a, b))
-        .fold(f64::INFINITY, f64::min);
-    (1.0 - smoothstep(0.5, 1.0, min_d / radius)) * bg
-}
-
-/// Nhân trường trên lưới với `1 − ω(v)` trước bước kiểm Jacobian (`REQ-R05-14`).
-#[allow(clippy::cast_possible_truncation)]
+/// Thêm neo có dịch bằng 0 trên đoạn nền khi bật `protect_lines` (CHG-0098).
+///
+/// Gọi một lần trước khi giải TPS và tìm λ. Đoạn, hệ mặt và hàm đọc mask dùng cùng hệ pixel.
 pub fn apply_protect_lines(
-    grid: &mut FieldGrid,
-    segments_in_field: &[[V2; 2]],
+    frame: &FaceFrame,
+    controls: &mut ControlSet,
+    segments: &[[V2; 2]],
     person_excl: impl Fn(V2) -> f64,
 ) {
-    if segments_in_field.is_empty() || grid.n < 2 {
+    let spacing = LINE_ANCHOR_SPACING * frame.w;
+    if !spacing.is_finite() || spacing <= 0.0 {
         return;
     }
-    let radius = PROTECT_RADIUS_RATIO * grid.frame.w;
-    if radius <= 0.0 {
-        return;
-    }
-    let n = usize::from(grid.n);
-    let at = |k: u16| 2.0 * f64::from(k) / f64::from(grid.n - 1) - 1.0;
-    for j in 0..grid.n {
-        for i in 0..grid.n {
-            let idx = usize::from(j) * n + usize::from(i);
-            if grid.u[idx] == [0.0, 0.0] {
-                continue;
-            }
-            let node = grid
-                .frame
-                .to_px(V2::new(at(i) * ELLIPSE.x, at(j) * ELLIPSE.y));
-            let w = protect_weight(node, segments_in_field, radius, person_excl(node));
-            if w > 0.0 {
-                let keep = (1.0 - w) as f32;
-                grid.u[idx][0] *= keep;
-                grid.u[idx][1] *= keep;
+    for &[a, b] in segments {
+        let length = (b - a).norm();
+        if !length.is_finite() || length <= 0.0 {
+            continue;
+        }
+        let step = (b - a) * (spacing / length);
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let intervals = (length / spacing) as u32;
+        for k in 0..=intervals {
+            let v = a + step * f64::from(k);
+            let f = frame.to_face(v);
+            if (f.x / ELLIPSE.x).hypot(f.y / ELLIPSE.y) < LINE_ANCHOR_MAX_R && person_excl(v) < 0.5
+            {
+                controls.p.push(v);
+                controls.q.push(v);
             }
         }
     }
 }
 
-/// Ánh xạ thuận `f(v)` gồm falloff elip và (tùy chọn) `protect_lines`.
-#[must_use]
-pub fn forward_protected(
-    frame: &FaceFrame,
-    c: &ControlSet,
-    mode: MlsMode,
-    v: V2,
-    protect_segments: Option<&[[V2; 2]]>,
-    person_excl: f64,
-) -> V2 {
-    let f = frame.to_face(v);
-    let phi = falloff((f.x / ELLIPSE.x).hypot(f.y / ELLIPSE.y));
-    if phi == 0.0 {
-        return v;
-    }
-    let mut d = mls_offset(&c.p, &c.q, v, epsilon(frame), mode) * phi;
-    if let Some(segs) = protect_segments {
-        let w = protect_weight(v, segs, PROTECT_RADIUS_RATIO * frame.w, person_excl);
-        d = d * (1.0 - w);
-    }
-    v + d
-}
-
 // ───────────────────── Hình học & biến đổi khoảng cách ─────────────────────
-
-fn dist_point_segment(p: V2, a: V2, b: V2) -> f64 {
-    let ab = b - a;
-    let l2 = ab.dot(ab);
-    if l2 <= 1e-18 {
-        return (p - a).norm();
-    }
-    let t = ((p - a).dot(ab) / l2).clamp(0.0, 1.0);
-    (p - (a + ab * t)).norm()
-}
 
 fn segment_intersects_aabb(a: V2, b: V2, bbox: [V2; 2]) -> bool {
     let [lo, hi] = bbox;
