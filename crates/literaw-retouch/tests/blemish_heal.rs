@@ -187,8 +187,16 @@ impl HealEngine for CheckHeal {
         assert!((dx - 30.0).abs() < 1e-4 && dy.abs() < 1e-4);
         assert_eq!([image.w, image.h], [alpha.w, alpha.h]);
         let w = image.w as usize;
-        let first = alpha.a.iter().position(|&alpha| alpha > 0.0).unwrap();
-        let last = alpha.a.iter().rposition(|&alpha| alpha > 0.0).unwrap();
+        let first = alpha
+            .a
+            .iter()
+            .position(|&alpha| alpha > 0.0)
+            .expect("disk start");
+        let last = alpha
+            .a
+            .iter()
+            .rposition(|&alpha| alpha > 0.0)
+            .expect("disk end");
         let center = usize::midpoint(first, last);
         assert!(center % w > 9 && center % w + 40 < w);
         assert_eq!(alpha.a[center + 7].to_bits(), 1.0_f32.to_bits());
@@ -223,7 +231,7 @@ fn spot(src: Option<SpotSource>) -> BlemishSpot {
 }
 
 fn image() -> RoiImage {
-    let oklab = OklabWork::new().unwrap();
+    let oklab = OklabWork::new().expect("Rec.2020 Oklab matrices");
     RoiImage {
         w: SIZE,
         h: SIZE,
@@ -249,7 +257,7 @@ fn image() -> RoiImage {
 }
 
 fn band_energy(image: &RoiImage, support: &[f32], range: std::ops::Range<f32>) -> f64 {
-    let oklab = OklabWork::new().unwrap();
+    let oklab = OklabWork::new().expect("Rec.2020 Oklab matrices");
     let l: Vec<_> = image
         .px
         .chunks_exact(3)
@@ -281,7 +289,7 @@ fn passes_disk_to_m06_and_matches_p_energy_without_touching_surroundings() {
         &engine,
         &Running,
     )
-    .unwrap()
+    .expect("successful M06 heal")
     .expect("patch");
     assert_eq!(engine.0.get(), 1);
     let mut out = image.clone();
@@ -326,7 +334,7 @@ fn no_source_means_no_engine_call_and_pixel_bits_stay_identical() {
         &engine,
         &Running,
     )
-    .unwrap();
+    .expect("no-source skip");
     assert!(patch.is_none());
     assert_eq!(engine.0.get(), 0);
     assert!(image.px.iter().map(|v| v.to_bits()).eq(original));

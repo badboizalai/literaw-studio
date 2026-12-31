@@ -55,7 +55,8 @@ pub fn apply_spot(
     }
     let radius = grid.radius(spot.r).ok_or_else(invalid_grid)?;
     let target = grid.point([spot.x, spot.y]);
-    let source = grid.point([src.x, src.y]);
+    let offset = replay_offset(grid, target, grid.point([src.x, src.y]));
+    let source = std::array::from_fn(|i| target[i] + f64::from(offset[i]));
     let disk_radius = PATCH_RADIUS * radius;
     if !grid.contains(target, 0.0) || !grid.contains(source, disk_radius) {
         return Ok(None);
@@ -81,16 +82,6 @@ pub fn apply_spot(
             + 1
     });
     let [w, h] = std::array::from_fn(|i| end[i] - start[i]);
-    let offset: [f32; 2] = std::array::from_fn(|i| {
-        let d = source[i] - target[i];
-        // Keep integer search translations exact after f32 frame-O storage.
-        let epsilon = f64::from(f32::EPSILON) * f64::from(grid.frame_size[i]);
-        if (d - d.round()).abs() <= epsilon {
-            d.round() as f32
-        } else {
-            d as f32
-        }
-    });
     let center: [f64; 2] = std::array::from_fn(|i| target[i] - f64::from(start[i]));
     let pixels = w as usize * h as usize;
     let mut roi = RoiImage {
@@ -150,6 +141,19 @@ pub fn apply_spot(
         center,
         disk_radius,
     )))
+}
+
+fn replay_offset(grid: FaceGrid, target: [f64; 2], source: [f64; 2]) -> [f32; 2] {
+    std::array::from_fn(|i| {
+        let d = source[i] - target[i];
+        // Keep integer search translations exact after f32 frame-O storage.
+        let epsilon = f64::from(f32::EPSILON) * f64::from(grid.frame_size[i]);
+        if (d - d.round()).abs() <= epsilon {
+            d.round() as f32
+        } else {
+            d as f32
+        }
+    })
 }
 
 fn crop_patch(

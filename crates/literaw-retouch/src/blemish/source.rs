@@ -44,6 +44,13 @@ impl FaceGrid {
         })
     }
 
+    fn normalized(self, point: [f64; 2]) -> SpotSource {
+        let [x, y] = std::array::from_fn(|i| {
+            ((point[i] + f64::from(self.origin[i]) + 0.5) / f64::from(self.frame_size[i])) as f32
+        });
+        SpotSource { x, y }
+    }
+
     pub(super) fn contains(self, center: [f64; 2], radius: f64) -> bool {
         (0..2).all(|i| {
             center[i] - radius >= -0.5 && center[i] + radius <= f64::from(self.size[i]) - 0.5
@@ -174,14 +181,7 @@ pub fn choose_source(
             }
         }
     }
-    let (_, source) = best?;
-    let normalized: [f32; 2] = std::array::from_fn(|i| {
-        ((source[i] + f64::from(grid.origin[i]) + 0.5) / f64::from(grid.frame_size[i])) as f32
-    });
-    Some(SpotSource {
-        x: normalized[0],
-        y: normalized[1],
-    })
+    best.map(|(_, source)| grid.normalized(source))
 }
 
 pub(super) fn squared_distance([x, y]: [f64; 2], [cx, cy]: [f64; 2]) -> f64 {
