@@ -59,7 +59,9 @@
 {#if safeMode}
   <div class="safe-mode-banner" role="status">
     <span>{t("common.safe_mode.banner")}</span>
-    <button type="button" data-help-key="common.safe_mode.exit" onclick={() => onExitSafeMode?.()}>{t("common.safe_mode.exit")}</button>
+    {#if onExitSafeMode}
+      <button type="button" data-help-key="common.safe_mode.exit" onclick={onExitSafeMode}>{t("common.safe_mode.exit")}</button>
+    {/if}
   </div>
 {/if}
 

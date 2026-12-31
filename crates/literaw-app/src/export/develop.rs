@@ -7,7 +7,7 @@ use literaw_core::compare::SourceFrame;
 use literaw_core::export::{
     ExportRender, ExportSource, ExportStats, PyrError, RowSink, TileExporter,
 };
-use literaw_core::geom::GeomMap;
+use literaw_core::geom::{GeomMap, VignetteParamsGpu};
 use literaw_core::graph::{
     AdapterClass, CacheBudget, CachePayload, DevelopConfig, DevelopExecutor, ExecError,
     MemoryNodeCache, NodeExec, NodeInput, Quality, RenderCtx, Roi, SourceColor,
@@ -123,12 +123,6 @@ impl ExportRenderer for DevelopRenderer {
             focal_35mm: shot.focal35_mm,
         };
         let lens = ImageLens::new(self.lens_db.get(), shot).resolve(&params.lens, size);
-        if lens
-            .as_ref()
-            .is_some_and(|l| l.vignette.is_some() && l.v_vig != 0.0)
-        {
-            return Err(unsupported(image, "/lens/vignette"));
-        }
         let map = GeomMap::of_image(&params.geometry, &frame, lens);
         Ok(DecodedExport {
             src_size: map.out_size,
@@ -185,7 +179,8 @@ impl ExportRenderer for DevelopRenderer {
         } = *payload;
         let params = image.params();
         let wb = source.wb_ref;
-        let l0 = demosaic(source, params, cancel).map_err(|e| exec_code(image, &e))?;
+        let vignette = VignetteParamsGpu::of_lens(map.lens.as_ref(), map.src_size);
+        let l0 = demosaic(source, vignette, params, cancel).map_err(|e| exec_code(image, &e))?;
         let denoise = params.denoise.luma > 0 || params.denoise.chroma > 0;
         let config = DevelopConfig {
             color: SourceColor::Raw(color),
@@ -233,7 +228,7 @@ impl ExportRenderer for DevelopRenderer {
                 ctx.clone(),
                 image.image_id(),
                 0,
-                false, // `decode` refuses an active vignette
+                false,
                 cancel.clone(),
             );
             let heal_ops = source.heal_regions(&map).map_err(|e| match e {
@@ -335,7 +330,7 @@ fn unsupported(image: &ExportImage, path: &'static str) -> ErrorCode {
 }
 
 /// The first edit [`DevelopExecutor`] would skip or replace with only a warning. Keep in step with
-/// SPEC-P11 `verification.md` §6.1; the lens vignette is checked once the lens is known.
+/// SPEC-P11 `verification.md` §6.1.
 fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
     let (denoise, presence, look, effects) = (&p.denoise, &p.presence, &p.look, &p.effects);
     [
@@ -378,11 +373,12 @@ fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
 /// whole frame: [`ExportSource::Raw`] would repeat it for every tile.
 fn demosaic(
     source: DemosaicSource,
+    vignette: VignetteParamsGpu,
     params: &DevelopParams,
     cancel: &CancellationToken,
 ) -> Result<LinearImage, ExecError> {
     let (w, h) = (source.width, source.height);
-    let node = DemosaicNode::new(Arc::new(source));
+    let node = DemosaicNode::new(Arc::new(source)).with_vignette(vignette);
     let run = |w, h| {
         node.run_cpu(
             params,

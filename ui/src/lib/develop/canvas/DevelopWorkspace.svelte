@@ -13,12 +13,13 @@
   import { openImage, type OpenedImage } from "./openImage";
 
   type PanelState = { store: DevelopParamStore; catalog: ParamMeta[]; committer: ParamCommitter; crop: CropControls };
-  let { canvasModule, request, visible, register, ondevelop }: {
+  let { canvasModule, request, visible, register, ondevelop, onzoom }: {
     canvasModule: typeof import("../../canvas/ImageCanvas.svelte");
     request?: { imageId: string };
     visible: boolean;
     register: (actions: ShortcutAction[]) => void;
     ondevelop: (panel: PanelState | undefined) => void;
+    onzoom?: (scale: number | undefined) => void;
   } = $props();
 
   let image = $state.raw<OpenedImage>();
@@ -104,7 +105,8 @@
 {:else if image && request}
   {#key image.sessionId}
     <DevelopCanvas bind:this={canvas} {image} imageId={request.imageId} {visible}
-      ImageCanvas={canvasModule.default} store={panel?.store} committer={panel?.committer} {cropOptions} onready={() => (ready = true)} />
+      ImageCanvas={canvasModule.default} store={panel?.store} committer={panel?.committer} {cropOptions}
+      onready={() => (ready = true)} {onzoom} />
   {/key}
 {:else if request}
   <p class="message" role="status">{tTool("view.status.loading_raw", "label")}</p>
