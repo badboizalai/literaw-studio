@@ -2324,6 +2324,50 @@
         "tooltip_long": "Renames using a pattern and sequence number. When to use: Delivering to clients. Typical values: '{'name'}'_'{'seq:3'}'. Watch out: Preview names to avoid overwriting.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
+    },
+    "queue": {
+      "row": {
+        "label": "Queued task",
+        "tooltip_short": "An export or batch task. Keys: Alt+Up/Down, Esc.",
+        "tooltip_long": "Shows the type, progress and failed images. When to use: To follow a task, reorder waiting batches by dragging or Alt+Up/Down, or press Esc to cancel. Typical values: Move an urgent batch to the top. Watch out: Only waiting export batches can be reordered.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "pause": {
+        "label": "Pause",
+        "tooltip_short": "Pause the running export batch.",
+        "tooltip_long": "Stops starting new images and drops the one in progress. When to use: When you need the computer for something else. Typical values: Pause now, resume later. Watch out: The dropped image is exported again from the start.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "resume": {
+        "label": "Resume",
+        "tooltip_short": "Continue the unfinished part of the task.",
+        "tooltip_long": "Exports the remaining images with the settings taken when queued. When to use: After a pause or after reopening the app. Typical values: Resume everything. Watch out: Finished images are not exported again.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "cancel": {
+        "label": "Cancel task",
+        "tooltip_short": "Stop the task for good. Key: Esc.",
+        "tooltip_long": "Stops the task and removes the unfinished file. When to use: When the images or settings were wrong. Typical values: Cancel, then export again. Watch out: Files already exported are kept.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "discard": {
+        "label": "Discard",
+        "tooltip_short": "Remove the task from the queue.",
+        "tooltip_long": "Takes a finished or unfinished task off the list. When to use: When you will not finish it. Typical values: Clear finished batches. Watch out: Images not yet exported stay that way.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "retry_failed": {
+        "label": "Retry failed images",
+        "tooltip_short": "Export only the failed images again.",
+        "tooltip_long": "Creates a new task with just the failed images and their old numbers. When to use: After fixing the cause. Typical values: Once, after freeing disk space. Watch out: Images fail again if the cause remains.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "view": {
+        "label": "View",
+        "tooltip_short": "Open the queue to see unfinished tasks.",
+        "tooltip_long": "Goes to Export without running anything. When to use: To check before resuming. Typical values: View, then resume one batch at a time. Watch out: Tasks stay paused until you press Resume.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      }
     }
   },
   "export": {
@@ -2579,9 +2623,9 @@
         "redo": "Redo",
         "copy_settings": "Copy settings",
         "mask_add": "Add mask",
-      "mask_edit": "Edit mask",
-      "mask_delete": "Delete mask",
-      "paste_settings": "Paste settings",
+        "mask_edit": "Edit mask",
+        "mask_delete": "Delete mask",
+        "paste_settings": "Paste settings",
         "sync": "Sync settings",
         "reset_all": "Reset all"
       },
@@ -3752,6 +3796,39 @@
       "label_green": "Green",
       "label_blue": "Blue",
       "label_purple": "Purple"
+    },
+    "queue": {
+      "title": "Queue",
+      "empty": "No tasks yet.",
+      "keep": "Keep running",
+      "position": "Position {position}",
+      "eta": "About {time} left",
+      "exported": "Exported {done}/{total}",
+      "errors": "{count, plural, one {# failed image} other {# failed images}}",
+      "announce": "Progress: {done}/{total}",
+      "kind": {
+        "export": "Export",
+        "sync": "Sync",
+        "match": "Match exposure/WB",
+        "scan": "Folder scan",
+        "other": "Other task"
+      },
+      "state": {
+        "queued": "Waiting",
+        "running": "Running",
+        "paused": "Paused",
+        "done": "Done",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "confirm_cancel": {
+        "title": "Cancel this task?",
+        "body": "Finished images are kept; the rest will not be processed."
+      },
+      "resume_prompt": {
+        "title": "{count, plural, one {# unfinished task} other {# unfinished tasks}}",
+        "body": "The tasks are paused and do not run by themselves."
+      }
     }
   }
 }

@@ -162,8 +162,8 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-E2E-BAT-005, TC-E2E-BAT-006
 - **DoD:**
-  - [ ] DoD chung
-- **Trạng thái:** Todo
+  - [x] DoD chung
+- **Trạng thái:** Done (PR #n)
 
 ## T-U08-15 — E2E 200 ảnh + bench + a11y + offline + verification
 - **Refs:** REQ-U08-24, REQ-U08-26, REQ-U08-27, AC-U08-03, AC-U08-14, AC-U08-18, AC-U08-19, AC-U08-20
