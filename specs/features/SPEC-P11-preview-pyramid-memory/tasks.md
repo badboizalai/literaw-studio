@@ -253,7 +253,7 @@ Vị trí mã theo `01_REPO_STRUCTURE` và mã đã merge: kiểu/thuật toán 
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** parity GPU và CPU trong ngưỡng TC-INT-PIPE-005; mất thiết bị giữa chừng vẫn có khung CPU
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
-  - [ ] verification.md ghi kết quả và phần còn thiếu
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
+  - [x] verification.md ghi kết quả và phần còn thiếu
+- **Trạng thái:** Done (PR #659)

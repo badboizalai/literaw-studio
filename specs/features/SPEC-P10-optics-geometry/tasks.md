@@ -203,3 +203,23 @@ status: Active
   - [x] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
   - [x] verification.md ghi kết quả và phần còn thiếu
 - **Trạng thái:** Done (PR #652)
+
+## T-P10-20 — Áp vignette ống kính mặc định trước demosaic
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P10-07, REQ-P10-20, contracts/geom_types.rs
+- **Depends:** T-P10-07, T-P10-10, T-P11-20, T-P11-21, T-P12-11
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,pyramid/build.rs,nodes/demosaic/mod.rs}`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Dùng cùng cách resolve hệ số lens từ EXIF và DB cho seed RAW của preview và export. Áp CPU N02 đã có trên CFA ngay sau N01, trước cả half-size và full demosaic; preview GPU có thể dùng seed đã sửa. Khóa seed/pyramid theo hệ số và kích thước nguồn, dựng lại khi bật/tắt, thay profile hoặc đổi mức vignette, áp đúng một lần. #648 chấp nhận xuất ảnh có vignette mặc định sau khi đã cấp seed đúng.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** TC-UNIT-GEO-005, TC-GOLD-OPT-001 và TC-INT-PIPE-010 qua executor preview + export. Mở RAW có EXIF khớp profile và vignette có hiệu lực với toàn bộ mặc định; tâm giữ mức, góc sáng theo CPU chuẩn, xuất thành công và khớp preview. Tắt/bật lại, thay mức và kiểm ca thiếu profile; chạy cả preview CPU và preview GPU dùng seed đã sửa.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Todo
+
+## T-P10-21 — Dùng TCA tự động trong GeomMap chung
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P10-05, REQ-P10-06, AC-P10-04, contracts/geom_types.rs
+- **Depends:** T-P03-25, T-P10-13, T-P10-19
+- **Files:** `crates/literaw-core/src/{geom/map.rs,optics/resolve.rs,optics/autoca.rs}`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Nối resolve_tca và AutoTcaCache của T-P10-13 vào cách dựng GeomMap dùng cho hai đường. Dùng TCA profile khi đã có; với ca hợp lệ cần ước lượng, dùng cùng mẫu ảnh L1 và khóa nhận dạng ảnh/phiên bản. Tôn trọng lens.enable và lens.ca, dùng cùng hệ số trong warp CPU/GPU và tile planner.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-GOLD-OPT-001, TC-INT-GEO-001 và TC-INT-PIPE-010 qua executor preview + export. RAW có viền màu với TCA profile vắng mặt, đo viền giảm đúng ngưỡng và parity sau crop/rotate. Kiểm thêm khi có TCA profile, khi tắt CA và khi đổi level/đổi ảnh.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Todo

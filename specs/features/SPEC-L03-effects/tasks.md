@@ -139,3 +139,13 @@ flowchart LR
 - **Test trước:** Duyệt TC-GOLD-FX-001…004 và TC-GOLD-FX-007, gồm ảnh đèn đêm và gradient HDR; đối chiếu TC-PERF-FX-001/002 đủ tier.
 - **DoD:** Verification có bằng chứng, chữ ký và khoảng trống được ghi rõ; mở `fx-light` theo gate của plan.
 - **Trạng thái:** Todo
+
+## T-L03-13 — Nghiệm thu bốn hiệu ứng v1 trên ảnh qua preview và export
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-L03-19, REQ-L03-22, contracts/effects-math.md, contracts/effects_types.rs
+- **Depends:** T-P10-21, T-P08-17, T-R05-12, T-P04-22, T-P09-16, T-L03-01, T-L03-06, T-L03-07, T-L03-08, T-L03-11
+- **Files:** `crates/literaw-core/src/graph/develop.rs`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Dùng N16 và pass prep đã có từ T-L03-06/07, nối dữ liệu snapshot/sidecar vào entry point của cả hai đường. Giữ ViewCoordMap trước resize N17, gốc toàn ảnh, seed và footprint hạt theo đích, prep L3 dùng chung cho glow/Orton/halation. Bỏ chặn effects ở export khi đủ bốn hiệu ứng v1; light leak theo phạm vi riêng của L03.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-INT-FX-002, TC-GOLD-FX-007 và TC-INT-PIPE-010 qua executor preview + export. Grain, vignette, glow (bloom/Orton) và halation riêng và ghép, crop lệch tâm và resize khác nhau, HDR và đèn đêm. Kiểm khác trung tính, xác định theo seed, parity thống kê/phổ hạt, ΔE00/SSIM và tile theo đúng L03 ở cả hai đường, đọc lại sidecar. Thêm một ảnh có hiệu ứng và các chỉnh sửa upstream đã nối để kiểm thứ tự đầy đủ của graph.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Todo

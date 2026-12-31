@@ -158,7 +158,7 @@ export class FrameRenderer {
   }
 }
 
-/** The 32-byte LRPF header from SPEC-F02, also used by the ChannelRaw sink. */
+/** The 32-byte LRPF header from SPEC-F02, shared by ChannelRaw and SharedBuffer sinks. */
 export function unpackRawFrame(buf: ArrayBuffer, meta: FrameMeta & { final: boolean }): Uint8Array | null {
   const headerBytes = 32;
   if (buf.byteLength < headerBytes) return null;
@@ -174,10 +174,10 @@ export function unpackRawFrame(buf: ArrayBuffer, meta: FrameMeta & { final: bool
     Boolean(header.getUint16(18, true) & 1) !== meta.final ||
     header.getUint32(20, true) !== meta.gen ||
     header.getBigUint64(24, true) !== BigInt(meta.version) ||
-    buf.byteLength - headerBytes !== stride * h
+    buf.byteLength - headerBytes < stride * h
   ) return null;
 
-  const px = new Uint8Array(buf, headerBytes);
+  const px = new Uint8Array(buf, headerBytes, stride * h);
   if (stride === rowBytes) return px;
   const packed = new Uint8Array(rowBytes * h);
   for (let y = 0; y < h; y++) packed.set(px.subarray(y * stride, y * stride + rowBytes), y * rowBytes);
