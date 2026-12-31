@@ -3084,6 +3084,8 @@ mod feature_tests {
             adapter: AdapterClass::Cpu,
         };
         let mut p = DevelopParams::default();
+        // These tiles carry no halo, so upstream sharpening must be off to measure R04 alone.
+        p.sharpen.amount = 0;
         p.denoise.chroma = 0;
         let neutral = p.clone();
         p.retouch.layers.push(json!({
