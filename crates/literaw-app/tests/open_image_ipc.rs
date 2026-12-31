@@ -171,6 +171,9 @@ impl Fixture {
                 dir.path().join("settings.json"),
             )))
             .manage(JobRegistry::with_sink(Arc::new(ExportEvents(export_tx))))
+            .manage(Arc::new(
+                literaw_core::library::luts::LutLibrary::open(dir.path().join("luts")).unwrap(),
+            ))
             .channel_interceptor(move |_, _, _, body| {
                 if let InvokeResponseBody::Raw(bytes) = body {
                     bytes_tx.send(bytes.clone()).unwrap();
@@ -1065,4 +1068,109 @@ fn presence_reaches_settled_preview_and_export() {
     assert_l2_parity("N10 added haze", &negative, &hazy);
     fx.close(session);
     assert_eq!(hazy, fx.export_png("presence-sidecar", None));
+}
+
+// AC-P08-08, TC-INT-PRF-001, TC-UNIT-PRF-004, TC-INT-PIPE-010
+#[test]
+fn n13_resolves_local_luts_in_preview_and_export() {
+    use literaw_app::ipc::look;
+    use literaw_core::library::luts::LutLibrary;
+    use literaw_io::lut::{LutInputSpace, cube, lutbin};
+
+    let _turn = gpu_turn();
+    let fx = Fixture::new();
+    let dir = fx.dir.path().join("luts");
+    let lib = LutLibrary::open(&dir).unwrap();
+    const FILM_ID: &str = "b_test_neg";
+    let film = cube::parse(b"LUT_1D_SIZE 2\n0.02 0.02 0.02\n0.95 0.95 0.95\n").unwrap();
+    let film_bin = lutbin::encode(&film, LutInputSpace::SceneLogLiteraw).unwrap();
+    fs::write(lib.lutbin_path(FILM_ID), film_bin).unwrap();
+    fs::write(
+        dir.join("index.json"),
+        json!([{
+            "id": FILM_ID, "name": "Synthetic film", "kind": "lut1d",
+            "size1d": 2, "inputSpace": "scene_log_literaw", "sourceFormat": "builtin",
+            "builtin": true, "licenseNote": "Original synthetic fixture"
+        }])
+        .to_string(),
+    )
+    .unwrap();
+    let imported = look::import_cube(
+        &lib,
+        b"LUT_1D_SIZE 2\n0.015 0.015 0.015\n0.86 0.86 0.86\n",
+        "Synthetic display LUT",
+        LutInputSpace::DisplayRec709G24,
+    )
+    .unwrap();
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (initial, _) = fx.first_final(session);
+    let mut last_gen = initial["gen"].as_u64().unwrap();
+    let mut render = |name, patch| {
+        let update = fx
+            .invoke(
+                "dev_set_params",
+                json!({"sessionId": session, "patch": patch}),
+            )
+            .unwrap();
+        let preview = loop {
+            let (frame, pixels) = fx.next(session);
+            fx.ack(&frame);
+            let generation = frame["gen"].as_u64().unwrap();
+            assert!(generation > last_gen);
+            last_gen = generation;
+            if frame["version"] == update["paramsVersion"] && frame["final"] == true {
+                assert_eq!(frame["level"], 2);
+                break pixels;
+            }
+        };
+        let export = fx.export_png(name, Some(session));
+        assert_l2_parity(name, &preview, &export);
+        (preview, export)
+    };
+    let base = render(
+        "grading",
+        json!({
+            "denoise": {"chroma": 0}, "sharpen": {"amount": 0},
+            "grading": {"global": {"h": 48, "s": 5}}
+        }),
+    );
+    let film = render("film", json!({"look": {"film_sim": FILM_ID}}));
+    let user = render(
+        "user",
+        json!({"look": {"film_sim": null, "lut_id": imported.id}}),
+    );
+    let stack = render("stack", json!({"look": {"film_sim": FILM_ID}}));
+    for (a, b) in [
+        (&base, &film),
+        (&base, &user),
+        (&film, &stack),
+        (&user, &stack),
+    ] {
+        assert_ne!(a.0, b.0, "preview must apply the edit");
+        assert_ne!(a.1, b.1, "export must apply the edit");
+    }
+    assert_eq!(base, render("zero", json!({"look": {"amount": 0}})));
+
+    look::remove(&lib, &imported.id).unwrap();
+    let missing = render("missing", json!({"look": {"amount": 100}}));
+    assert_eq!(missing, film);
+    assert_eq!(base, render("missing-zero", json!({"look": {"amount": 0}})));
+    assert_eq!(
+        film,
+        render("missing-again", json!({"look": {"amount": 100}}))
+    );
+    fx.view.emit("test://flush", ()).unwrap();
+    assert_eq!(
+        fx.degraded.recv_timeout(WAIT).unwrap(),
+        json!({"sessionId": session, "reason": "lut_missing", "path": "/look/lut_id"})
+    );
+    assert!(fx.degraded.try_recv().is_err());
+    fx.close(session);
+    assert_eq!(film.1, fx.export_png("lut-sidecar", None));
+    let sidecar = fs::read_to_string(literaw_io::sidecar::sidecar_path(
+        &fx.dir.path().join("test.dng"),
+    ))
+    .unwrap();
+    assert!(sidecar.contains(&imported.id) && sidecar.contains(FILM_ID));
 }

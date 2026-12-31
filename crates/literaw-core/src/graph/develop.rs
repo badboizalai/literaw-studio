@@ -3333,6 +3333,104 @@ mod feature_tests {
         }
     }
 
+    // TC-INT-PIPE-010, REQ-P08-30: optional A04 skin weights follow the same
+    // image and generation as the colour stack; an empty plane suppresses protection.
+    #[test]
+    #[allow(clippy::unwrap_used)]
+    fn n13_skin_plane_participates_in_pixels_and_cache_key() {
+        let cache = Arc::new(MemoryNodeCache::new(CacheBudget {
+            gpu_bytes: 0,
+            cpu_bytes: 8 << 20,
+        }));
+        let make = |alpha: u8| {
+            let skin = MaskPlane::new(
+                64,
+                32,
+                Affine2 {
+                    m: [[1.0 / 64.0, 0.0, 0.0], [0.0, 1.0 / 32.0, 0.0]],
+                },
+                vec![alpha; 64 * 32].into(),
+                1.0,
+                MaskSource::Polygon,
+            );
+            DevelopExecutor::new(
+                DevelopConfig {
+                    color: SourceColor::WorkingRgb,
+                    long_edge_l0: 64,
+                    cfa: None,
+                    noise_model: None,
+                    lut_loader: None,
+                },
+                Arc::clone(&cache) as _,
+            )
+            .unwrap()
+            .with_feature_analysis(FeatureAnalysis {
+                key: [alpha; 32],
+                source_size_l0: [64, 32],
+                coords: Arc::new(Grid),
+                guide: Arc::new(Grid),
+                masks: Arc::new(MaskSet {
+                    capability: Capability::Reduced,
+                    faceset_hash: [0; 32],
+                    mask_w: 64,
+                    mask_h: 32,
+                    global: [(MaskClass::FaceSkin, skin)].into(),
+                    faces: Vec::new(),
+                    face_owner: None,
+                    models: Vec::new(),
+                    impl_version: 1,
+                }),
+                faces: Vec::new(),
+            })
+        };
+        let image = LinearImage {
+            w: 64,
+            h: 32,
+            data: vec![[0.35, 0.20, 0.13, 1.0]; 64 * 32],
+        };
+        let mut p = DevelopParams::default();
+        p.sharpen.amount = 0;
+        p.denoise.chroma = 0;
+        p.grading.global.l = 50;
+        p.look.skin_protect_scope = SkinProtectScope::ColorStack;
+        p.look.skin_protect = 100;
+        let req = PreviewRequest {
+            params: &p,
+            map: &GeomMap::of_image(
+                &p.geometry,
+                &crate::compare::SourceFrame {
+                    size: (64, 32),
+                    exif: 1,
+                    focal_35mm: None,
+                },
+                None,
+            ),
+            ctx: &RenderCtx {
+                source_fast_hash: "n13-skin-plane".into(),
+                decoder_version: "test".into(),
+                working_space: "rec2020_linear",
+                display_profile: None,
+                adapter: AdapterClass::Cpu,
+            },
+            session: "n13-skin-plane",
+            level: 0,
+            quality: Quality::Settled,
+            pyramid_gen: 0,
+            output: None,
+            cancel: &CancellationToken::new(),
+        };
+        let protected = make(255).render_linear(&image, &req).unwrap().rgba8;
+        let empty = make(0).render_linear(&image, &req).unwrap().rgba8;
+        assert!(protected != empty);
+        let mut unprotected = p.clone();
+        unprotected.look.skin_protect = 0;
+        let req = PreviewRequest {
+            params: &unprotected,
+            ..req
+        };
+        assert_eq!(empty, make(255).render_linear(&image, &req).unwrap().rgba8);
+    }
+
     fn face_planes(id: FaceId, x: u8) -> FaceMasks {
         let data: Arc<[u8]> = (0..128)
             .map(|i| {
