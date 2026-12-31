@@ -645,7 +645,10 @@ impl DevelopGpu {
                 timeout: Some(FRAME_TIMEOUT),
             })
             .map_err(failed)?;
-        rx.try_recv().map_err(failed)?.map_err(failed)
+        // Another thread polling this device may still be about to run the callback.
+        rx.recv_timeout(FRAME_TIMEOUT)
+            .map_err(failed)?
+            .map_err(failed)
     }
 }
 
