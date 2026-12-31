@@ -114,6 +114,7 @@ fn uniform_layout_matches_wgsl() {
 
 // TC-UNIT-FEAT-003
 #[test]
+#[allow(clippy::too_many_lines)]
 fn cpu_gpu_parity_and_repeatability() {
     let Some((device, queue)) = feature_gpu() else {
         eprintln!("R04 GPU parity skipped: no adapter");
