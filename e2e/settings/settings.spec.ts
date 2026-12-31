@@ -92,6 +92,7 @@ const test = base.extend<{ level: "basic" | "advanced" }>({
                 if (args.jobId !== "move") throw "Unexpected job_cancel id";
                 emit("job://cancelled", { jobId: "move", kind: "paths.move" });
                 return null;
+              case "ai_models_list": return [];
               case "cache_stats": return structuredClone(stats);
               case "app_clear_cache":
                 for (const row of stats) Object.assign(row, { usedMb: 0, items: 0 });
