@@ -219,8 +219,8 @@ pub struct DecodedExport {
 
 /// Renders one image's full-resolution rows into a P11 [`RowSink`].
 ///
-/// Mounted by T-P11-19 (shared Develop executor + P11 `TileExporter`) in production, or injected
-/// by integration tests. Both stages must honor the attempt cancellation token promptly.
+/// Production mounts the one of [`super::develop`] (shared Develop executor + P11 `TileExporter`);
+/// some integration tests inject their own. Both stages must honor the attempt cancellation token promptly.
 /// The token is fresh when an unfinished image restarts after a pause.
 pub trait ExportRenderer: Send + Sync + 'static {
     /// Decodes the source image on the lookahead worker thread.
@@ -311,11 +311,8 @@ impl ExportPause {
     }
 }
 
-/// Tauri state that runs `exp_start` jobs.
-///
-/// shortcut: `main.rs` mounts `ExportRunner::default()` (no renderer) until T-P11-19 provides
-/// the shared Develop `TileSource`, so `exp_start` returns `E_INVALID_STATE` instead of shipping
-/// unedited output.
+/// Tauri state that runs `exp_start` jobs, mounted by [`super::develop::mount_export`]. Without a
+/// renderer `exp_start` returns `E_INVALID_STATE`.
 #[derive(Clone, Default)]
 pub struct ExportRunner {
     renderer: Option<Arc<dyn ExportRenderer>>,
@@ -349,7 +346,7 @@ impl ExportRunner {
     ///
     /// # Errors
     /// `E_INVALID_ARG{path, reason}` for bad settings, selection or snapshot; `E_NOT_FOUND` if an
-    /// id is unknown; `E_INVALID_STATE` if no Develop renderer is mounted yet; `E_UNKNOWN` on
+    /// id is unknown; `E_INVALID_STATE` if no renderer is mounted; `E_UNKNOWN` on
     /// thread spawn failure.
     #[allow(clippy::too_many_arguments)] // Mirrors exp_start plus the managed state.
     pub fn start_export(
