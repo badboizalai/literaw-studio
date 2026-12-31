@@ -81,10 +81,10 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIQ-009 (SYN-LINES: bend > 2 px khi tắt, ≤ 1 px khi bật; đường trên người bị loại cả khi có và khi thiếu mask `person`; phát hiện ≤ 40 ms)
 - **DoD:**
-  - [ ] Code + test xanh; `cargo deny check` nếu thêm crate
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh; `cargo deny check` nếu thêm crate
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #660)
 
 ## T-R05-06 — Liquify tay: lưới U_m, dab, codec, giới hạn
 - **Refs:** REQ-R05-16, REQ-R05-17, REQ-R05-18, warp-math.md §6

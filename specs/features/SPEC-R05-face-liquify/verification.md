@@ -17,7 +17,7 @@ date:
 | AC-R05-06 | REQ-R05-08 | TC-UNIT-LIQ-007 | Pass (T-R05-04). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-07 | REQ-R05-09, REQ-R05-10 | TC-UNIT-LIQ-008, TC-INT-LIQ-002 | Một phần: TC-UNIT-LIQ-008 Pass (T-R05-04) với số đo dựng trong test; `LiquifyMetrics` thật và TC-INT-LIQ-002 thuộc T-R05-08 | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-08 | REQ-R05-11 | TC-INT-LIQ-003, TC-E2E-LIQ-002 | Chưa chạy | |
-| AC-R05-09 | REQ-R05-12, REQ-R05-13, REQ-R05-14 | TC-UNIT-LIQ-009, TC-GOLD-LIQ-002 | Chưa chạy | |
+| AC-R05-09 | REQ-R05-12, REQ-R05-13, REQ-R05-14 | TC-UNIT-LIQ-009, TC-GOLD-LIQ-002 | Một phần: TC-UNIT-LIQ-009 Pass trên SYN-LINES (T-R05-05, mục 3.4); TC-GOLD-LIQ-002 (recall ≥ 0,9 trên G3 nền kiến trúc) thuộc T-R05-10. Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_lines.rs` |
 | AC-R05-10 | REQ-R05-15 | TC-INT-LIQ-004 | Chưa chạy | |
 | AC-R05-11 | REQ-R05-16, REQ-R05-17 | TC-E2E-LIQ-003, TC-UNIT-LIQ-010 | Chưa chạy | |
 | AC-R05-12 | REQ-R05-18, REQ-R05-19 | TC-GOLD-LIQ-003, TC-UNIT-LIQ-011 | Chưa chạy | |
@@ -35,11 +35,11 @@ date:
 | Warp preview fit-screen | ≤ 4 ms Tier B | | | |
 | Liquify tay dab → frame | ≤ 16,7 ms Tier B (≥ 60 FPS) | | | |
 | Export 24MP phần R05 | ≤ 0,12 s Tier B | | | |
-| Phát hiện đoạn thẳng | ≤ 40 ms/ảnh | | | |
+| Phát hiện đoạn thẳng | ≤ 40 ms/ảnh | p50 26,10 / p95 30,36 ms (SYN-LINES 2048×1365, một luồng) | WSL, không phải Tier B | Chưa kết luận |
 | VRAM đỉnh R05 @61MP | ≤ 64 MB | | | |
 | Trần tuyệt đối (9 slider) | ± 5 % tương đối | | | |
 | id_drift sau giới hạn | ≤ 0,05 | ≤ 0,05 trên 1000 tổ hợp ngẫu nhiên, dịch tới 4 lần trần | WSL, SYN-FACE | Đạt trên mặt tổng hợp |
-| Độ cong đường nền (protect_lines) | ≤ 1 px | | | |
+| Độ cong đường nền (protect_lines) | ≤ 1 px | 0,00 px (f thuận) / 0,92 px (nghịch đảo lưới 65²), giảm rộng mặt 0,00 % | WSL, SYN-LINES | Đạt trên SYN-LINES |
 | Bias Monk (% đổi bộ phận, tỉ lệ limited) | ≤ 5 điểm % | | | |
 
 ## 3. Golden/Ảnh
@@ -129,6 +129,14 @@ Không trường hợp nào trong bảng bị giới hạn bởi fold hay identi
 - **det J không đơn điệu theo λ:** có tổ hợp gập ở λ_id dù không gập ở λ lớn hơn. Vì vậy λ_fold được tìm từ λ_id trở xuống, không lấy min của hai lần tìm riêng.
 - **AC-R05-05:** riêng ba slider cực đoan không gập tại nút ở cả 50 mặt. Thêm Pucker mạnh ở cằm (16 dab, bán kính 0,25·W) thì 3/50 mặt cần λ_fold, và trường tổng sau giới hạn đạt det J ∈ [0,25; 4].
 - **Thời gian** (một luồng, WSL đang tải khoảng 8, không phải Tier B): bộ giữ gồm cả giải lưới 1,2 ms/mặt khi không giới hạn, 10,8 ms/mặt khi phải tìm λ_fold. Trường hợp sau vượt ngân sách 3 ms; T-R05-07 cần đo lại trên Tier B.
+
+### 3.4 Đoạn thẳng nền và `protect_lines` T-R05-05
+Lệnh: `cargo test -p literaw-retouch --test liquify_lines -- --nocapture` và `cargo test --release -p literaw-retouch --test liquify_lines -- --ignored --nocapture`. Cảnh tổng hợp SYN-LINES (`crates/literaw-testkit/tests/fixtures/syn_lines/scene.rs`, mặt chuẩn trước khung cửa dọc cách viền mặt 0,05·W, 0,2·W, 0,5·W, đường chéo và các vạch tương phản trên mặt/cổ/vai), `face_width = -100`, quy về export 6000×4000.
+
+- **Phát hiện & loại người:** với `MaskClass::Person` (ngưỡng ≥ 0,5, giãn đĩa 3 px), phát hiện đủ 4 đường nền và loại toàn bộ đường trên mặt/cổ/vai (kể cả dưới nhiễu cảm biến σ ≈ 0,015); với fallback thiếu mask `person` (`face_oval` giãn 0,1·W + dải cổ hình học xoay theo hệ mặt), loại toàn bộ đường trong mặt và dải cổ, giữ các đường nền ngoài vùng giãn. Gộp cộng tuyến nối khe nhỏ trên nền và không gộp băng qua vùng người.
+- **Độ cong & `protect_lines` (1024×682 → 6000×4000):** tắt `protect_lines` cho `line_bend_max_px = 26,25 px` (`door_005w = 26,25 px`, 2 đoạn cong); bật `protect_lines` (nhân trường với `1 − ω` trước kiểm Jacobian) cho `det J ∈ [0,25; 4]`, độ cong `0,00 px` qua `f` thuận và `0,92 px` (≤ 1 px) khi nghịch đảo lưới 65² thật, % đổi độ rộng mặt giảm `0,00 %` (≤ 20 % tương đối).
+- **Cache & tất định:** khóa `(a01_hash, excl_hash)` hit khi đổi tham số liquify và miss khi đổi mask; hai lần chạy trực tiếp cho kết quả giống hệt từng bit.
+- **Thời gian (2048×1365, release, một luồng, WSL tải ~6,8, không phải Tier B):** p50 `26,10 ms`, p95 `30,36 ms`, min `24,72 ms` (mục tiêu ≤ 40 ms). Recall ≥ 0,9 trên ảnh thật G3 "kiến trúc nền" (TC-GOLD-LIQ-002) thuộc T-R05-10.
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key (khớp `locale.schema.json` F05)  - [ ] tooltip (thang mới Q6)  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#liquify-mat` (9 slider v1)  - [ ] bàn phím/tương phản
