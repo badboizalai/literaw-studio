@@ -137,7 +137,7 @@ impl PresenceNode {
     pub(crate) fn run_prepared(
         &self,
         p: &DevelopParams,
-        input: NodeInput<'_>,
+        input: &NodeInput<'_>,
         prepared: Option<&PresencePrepared>,
         is_tile: bool,
     ) -> Result<CacheEntry, ExecError> {
@@ -280,7 +280,7 @@ impl NodeExec for PresenceNode {
 
     fn run_cpu(&self, p: &DevelopParams, input: NodeInput<'_>) -> Result<CacheEntry, ExecError> {
         let is_tile = input.roi.x != 0 || input.roi.y != 0;
-        self.run_prepared(p, input, None, is_tile)
+        self.run_prepared(p, &input, None, is_tile)
     }
 }
 

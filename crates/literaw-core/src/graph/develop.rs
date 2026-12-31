@@ -1786,7 +1786,7 @@ impl DevelopExecutor {
             self.run_cached_node(desc, key, args.level, args.session, args.cancel, || {
                 self.presence.run_prepared(
                     p,
-                    node_input(in_entries, args),
+                    &node_input(in_entries, args),
                     args.presence_prep.map(|(prep, _)| prep),
                     is_sub_roi,
                 )
