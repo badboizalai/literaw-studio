@@ -3,9 +3,11 @@
 use tracing::debug_span;
 
 use super::{LinearImage, PreviewPyramid, PyramidError};
+use crate::geom::VignetteParamsGpu;
 use crate::nodes::demosaic::halfsize::{HalfSizeError, halfsize_cpu};
 use crate::nodes::demosaic::normalize::{NormMosaic, NormalizeError, RawMosaic, normalize_cpu};
 use crate::nodes::demosaic::tile::Roi;
+use crate::nodes::lens_vignette::apply_vignette_cfa;
 
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum BuildError {
@@ -29,13 +31,28 @@ pub enum BuildError {
 /// # Errors
 /// Mosaic không hợp lệ (cỡ buffer, số mức black) hoặc CFA không phải Bayer/X-Trans.
 pub fn build_from_mosaic(raw: &RawMosaic<'_>) -> Result<PreviewPyramid, BuildError> {
+    build_from_mosaic_with_vignette(raw, None)
+}
+
+/// Builds the preview seed with N02 between normalization and half-size demosaic.
+///
+/// # Errors
+/// See [`build_from_mosaic`].
+pub fn build_from_mosaic_with_vignette(
+    raw: &RawMosaic<'_>,
+    vignette: Option<&VignetteParamsGpu>,
+) -> Result<PreviewPyramid, BuildError> {
     let full = Roi {
         x: 0,
         y: 0,
         w: raw.width,
         h: raw.height,
     };
-    let norm = debug_span!("pyramid.normalize").in_scope(|| normalize_cpu(raw, full))?;
+    let mut norm = debug_span!("pyramid.normalize").in_scope(|| normalize_cpu(raw, full))?;
+    if let Some(v) = vignette {
+        debug_span!("pyramid.vignette")
+            .in_scope(|| apply_vignette_cfa(&mut norm, raw.width as usize, raw.height as usize, v));
+    }
     let half = debug_span!("pyramid.halfsize").in_scope(|| {
         halfsize_cpu(&NormMosaic {
             data: &norm,
