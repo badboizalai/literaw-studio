@@ -13,8 +13,7 @@ use literaw_ai::face::{Affine2, LANDMARK_COUNT, PointN, regions as r};
 use literaw_ai::parsing::{MaskClass, MaskPlane, MaskSet};
 
 use super::field::{ELLIPSE, smoothstep};
-use super::mls::mls_offset;
-use super::{ControlSet, FaceFrame, FieldGrid, MlsMode, V2, epsilon, falloff};
+use super::{FaceFrame, FieldGrid, V2};
 
 /// Độ dài tối thiểu tuyệt đối của đoạn thẳng nền ở ảnh analysis, px (REQ-R05-12).
 pub const MIN_LINE_LEN_PX: f32 = 40.0;
@@ -550,29 +549,6 @@ pub fn apply_protect_lines(
             }
         }
     }
-}
-
-/// Ánh xạ thuận `f(v)` gồm falloff elip và (tùy chọn) `protect_lines`.
-#[must_use]
-pub fn forward_protected(
-    frame: &FaceFrame,
-    c: &ControlSet,
-    mode: MlsMode,
-    v: V2,
-    protect_segments: Option<&[[V2; 2]]>,
-    person_excl: f64,
-) -> V2 {
-    let f = frame.to_face(v);
-    let phi = falloff((f.x / ELLIPSE.x).hypot(f.y / ELLIPSE.y));
-    if phi == 0.0 {
-        return v;
-    }
-    let mut d = mls_offset(&c.p, &c.q, v, epsilon(frame), mode) * phi;
-    if let Some(segs) = protect_segments {
-        let w = protect_weight(v, segs, PROTECT_RADIUS_RATIO * frame.w, person_excl);
-        d = d * (1.0 - w);
-    }
-    v + d
 }
 
 // ───────────────────── Hình học & biến đổi khoảng cách ─────────────────────
