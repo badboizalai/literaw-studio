@@ -18,8 +18,8 @@ pub use cache::{
     run_cached,
 };
 pub use develop::{
-    DevelopConfig, DevelopExecutor, DevelopTileSource, ExportSource, LutLoader, PreviewFrame,
-    PreviewRequest, SourceColor,
+    DevelopConfig, DevelopExecutor, DevelopTileSource, ExportSource, FeatureAnalysis, FeatureFace,
+    LutLoader, PreviewFrame, PreviewRequest, SourceColor,
 };
 pub use exec_cpu::{CpuExecutor, ExecError, ExecRequest, NodeExec, NodeInput};
 pub use graph::{GraphError, PipelineGraph, Purpose};
