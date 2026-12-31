@@ -75,6 +75,7 @@
   let active = $state<ModuleId>("library");
   const visited = new SvelteSet<ModuleId>(["library"]);
   let DevelopWorkspace = $state.raw<typeof import("../develop/canvas/DevelopWorkspace.svelte").default>();
+  let DevelopWarningBanner = $state.raw<typeof import("../develop/WarningBanner.svelte").default>();
   let canvasModule = $state.raw<typeof import("../canvas/ImageCanvas.svelte")>();
   let developRequest = $state.raw<{ imageId: string }>();
 
@@ -92,6 +93,9 @@
         .then(([workspace, canvas]) => {
           canvasModule = canvas;
           DevelopWorkspace = workspace.default;
+          void import("../develop/WarningBanner.svelte")
+            .then((banner) => { DevelopWarningBanner = banner.default; })
+            .catch(failChunk);
         })
         .catch(failChunk);
     }
@@ -385,12 +389,18 @@
       </div>
     {/each}
   </main>
+  {#snippet developWarning()}
+    {#if DevelopWarningBanner}
+      <DevelopWarningBanner />
+    {/if}
+  {/snippet}
   <div class="right">
     <GuideDrawerHost module={active} space={guideSpace} registry={guidePanels} {level} ontry={tryDevelop} onerror={failChunk}>
       <SidePanel
         side="right"
         registry={panelRegistry ?? (develop ? guidePanels : undefined)}
         panelProps={develop}
+        top={active === "edit" ? developWarning : undefined}
         bottom={active === "edit" ? autosyncControl : undefined}
         module={active}
         {level}
