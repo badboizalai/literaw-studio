@@ -49,7 +49,7 @@ export const commands = {
 	 * 
 	 * # Errors
 	 * `E_INVALID_ARG{path}` for bad settings, selection or snapshot; `E_NOT_FOUND` for unknown ids;
-	 * `E_INVALID_STATE` until T-P11-19 mounts the Develop renderer.
+	 * `E_INVALID_STATE` if no renderer is mounted.
 	 */
 	expStart: (imageIds: string[] | null, sessionIds: string[] | null, settings: ExportSettings_Deserialize, paramsSnapshot: { [key in string]: ParamsJson } | null, options?: InvokeOptions) => typedError<ExportStarted, IpcError_Serialize>(__TAURI_INVOKE("exp_start", { imageIds, sessionIds, settings, paramsSnapshot }, options)),
 	/**
