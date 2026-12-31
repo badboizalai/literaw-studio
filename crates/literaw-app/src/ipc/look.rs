@@ -2,9 +2,34 @@
 use super::error::{ErrorCode, IpcError};
 use literaw_color::lut::{LutError, LutLimits};
 use literaw_core::error::CoreError;
+use literaw_core::graph::LutLoader;
 use literaw_core::library::luts::{LutLibrary, LutLibraryError, lut_id};
+use literaw_core::nodes::look::encode::InputSpace;
 use literaw_io::lut::{LutInputSpace, LutKind, LutRecord, LutSourceFormat, cube, lutbin};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use tauri::{AppHandle, Manager, Runtime};
+
+/// Preview and export read the same local library used by the import commands.
+pub(crate) fn render_loader<R: Runtime>(app: &AppHandle<R>) -> Option<LutLoader> {
+    let lib = app
+        .try_state::<Arc<LutLibrary>>()
+        .map(|state| Arc::clone(state.inner()))
+        .or_else(|| {
+            super::commands::lut_dir()
+                .ok()
+                .map(|dir| Arc::new(LutLibrary::at(dir)))
+        })?;
+    Some(Arc::new(move |id| {
+        let (cube, space) = lutbin::decode(&lib.read_render_lutbin(id)?).ok()?;
+        let space = match space {
+            LutInputSpace::DisplaySrgb => InputSpace::DisplaySrgb,
+            LutInputSpace::DisplayRec709G24 => InputSpace::DisplayRec709G24,
+            LutInputSpace::SceneLogLiteraw => InputSpace::SceneLogLiteraw,
+        };
+        Some((Arc::new(cube), space))
+    }))
+}
 
 /// Mở thư viện tại `dir` (`%APPDATA%/LiteRAW/luts` ở lớp lệnh).
 ///

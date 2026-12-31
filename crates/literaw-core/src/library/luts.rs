@@ -7,9 +7,10 @@
 #![allow(clippy::missing_errors_doc, clippy::must_use_candidate)]
 
 use std::fs;
-use std::io;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
+use literaw_color::lut::LutLimits;
 use serde_json::Value;
 
 #[derive(Debug, thiserror::Error)]
@@ -30,6 +31,11 @@ pub struct LutLibrary {
 }
 
 impl LutLibrary {
+    /// View the library during rendering without creating it or cleaning import temp files.
+    pub fn at(dir: impl Into<PathBuf>) -> Self {
+        Self { dir: dir.into() }
+    }
+
     /// Tạo thư mục nếu thiếu và dọn tệp tạm còn sót (kill giữa lúc ghi).
     pub fn open(dir: impl Into<PathBuf>) -> Result<Self, LutLibraryError> {
         let dir = dir.into();
@@ -66,6 +72,25 @@ impl LutLibrary {
 
     pub fn read_lutbin(&self, id: &str) -> io::Result<Vec<u8>> {
         fs::read(self.lutbin_path(id))
+    }
+
+    /// Resolve a registered LUT by ID. The sidecar supplies an identifier, never a path.
+    pub fn read_render_lutbin(&self, id: &str) -> Option<Vec<u8>> {
+        if !(id.starts_with("u_") || id.starts_with("b_"))
+            || !id.bytes().all(|b| {
+                b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'@' | b'.')
+            })
+            || !self.list().ok()?.iter().any(|record| record["id"] == id)
+        {
+            return None;
+        }
+        let mut bytes = Vec::new();
+        fs::File::open(self.lutbin_path(id))
+            .ok()?
+            .take(LutLimits::MAX_FILE_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .ok()?;
+        (bytes.len() as u64 <= LutLimits::MAX_FILE_BYTES).then_some(bytes)
     }
 
     /// Nhập `.lutbin` chuẩn hóa + bản gốc; cùng nội dung ⇒ cùng id, không nhân bản.

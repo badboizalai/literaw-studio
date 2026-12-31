@@ -1688,6 +1688,7 @@ fn n13_lut(data: [[f32; 3]; 2]) -> Arc<literaw_color::lut::CubeFile> {
 fn n13_order_amount_skin_and_tiles() {
     use literaw_color::oklab::OklabWork;
     use literaw_color::skin::protect_weight;
+    use literaw_core::graph::registry::default_registry;
     use literaw_core::nodes::grading::{GradingResolved, masks::GRADING_CONSTS};
     use literaw_core::nodes::look::{LookResolved, encode::InputSpace};
     use literaw_core::params::SkinProtectScope;
@@ -1734,17 +1735,23 @@ fn n13_order_amount_skin_and_tiles() {
     let ctx = render_ctx("b3:n13-tiles");
     let map = identity(size);
     let exporter = TileExporter::new(&device, &queue);
-    let output = Arc::new(
+    let output = |bits| {
         OutputTransform::new(
             OutputTarget {
                 kind: TargetKind::Srgb,
                 icc_hash: None,
-                bits: BitDepth::U8,
+                bits,
                 dither: false,
             },
             None,
         )
-        .unwrap(),
+        .unwrap()
+    };
+    let preview_output = Arc::new(output(BitDepth::U8));
+    let export_output = output(BitDepth::U16);
+    assert_eq!(
+        default_registry().get(NodeId("N14")).unwrap().inputs[0],
+        NodeId("N13")
     );
     let render = |p: &DevelopParams, tile| {
         let mut source = exec.tile_source(
@@ -1759,7 +1766,7 @@ fn n13_order_amount_skin_and_tiles() {
         let req = ExportRender {
             session: "n13-export",
             map: &map,
-            output: &output,
+            output: &export_output,
             lut: None,
             pre_n17_halo: source.pre_n17_halo(),
             heal_ops: &[],
@@ -1770,7 +1777,7 @@ fn n13_order_amount_skin_and_tiles() {
         exporter
             .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
             .unwrap();
-        assert_eq!(sink.pixels.len(), (size.0 * size.1 * 3) as usize);
+        assert_eq!(sink.pixels.len(), (size.0 * size.1 * 6) as usize);
         sink.pixels
     };
 
@@ -1797,9 +1804,10 @@ fn n13_order_amount_skin_and_tiles() {
         skin_protect: 0.60,
         skin_scope: SkinProtectScope::ColorStack,
     };
-    let expected = output
-        .encode(reference.apply_with_color_stack(graded, skin, None))
-        .map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8);
+    let expected = reference.apply_with_color_stack(graded, skin, None);
+    let rgb8 = preview_output
+        .quantize(preview_output.encode(expected), 0, 0)
+        .map(|v| v as u8);
     let preview = exec
         .render_linear(
             &img,
@@ -1811,7 +1819,7 @@ fn n13_order_amount_skin_and_tiles() {
                 level: 0,
                 quality: Quality::Settled,
                 pyramid_gen: 0,
-                output: Some(Arc::clone(&output)),
+                output: Some(preview_output),
                 cancel: &cancel,
             },
         )
@@ -1820,12 +1828,21 @@ fn n13_order_amount_skin_and_tiles() {
         preview
             .rgba8
             .chunks_exact(4)
-            .all(|pixel| pixel[..3] == expected)
+            .all(|pixel| pixel[..3] == rgb8)
     );
     let full = render(&p, 2048);
+    let rgb16 = export_output
+        .quantize(export_output.encode(expected), 0, 0)
+        .map(|v| v as u16);
+    let max_lsb = full
+        .chunks_exact(2)
+        .zip(rgb16.into_iter().cycle())
+        .map(|(a, b)| u16::from_le_bytes([a[0], a[1]]).abs_diff(b))
+        .max()
+        .unwrap();
     assert!(
-        full.chunks_exact(3)
-            .all(|pixel| pixel.iter().zip(expected).all(|(x, y)| x.abs_diff(y) <= 1))
+        max_lsb <= 1,
+        "export differs from the reference by {max_lsb} LSB"
     );
     for tile in [512, 1024] {
         assert!(
@@ -1838,5 +1855,7 @@ fn n13_order_amount_skin_and_tiles() {
         render(&p, 512) != full,
         "the two input spaces and LUTs do not commute"
     );
-    eprintln!("N13 preview/reference: 0 LSB; export/reference: ≤ 1 LSB; 512²/1024²/full: 0 LSB");
+    eprintln!(
+        "N13 preview/reference: 0 LSB; 16-bit export/reference: {max_lsb} LSB; 512²/1024²/full: 0 LSB"
+    );
 }

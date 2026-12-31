@@ -58,8 +58,8 @@ use crate::develop::color_sample_commands::SampleFrame;
 use crate::develop::wb_commands::WbFrame;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
-    DegradeReason, DevDegraded, DevOpenFailed, DevParamsChanged, DevRenderState, RenderPhase,
-    RenderQuality,
+    DegradeReason, DevDegraded, DevOpenFailed, DevParamsChanged, DevRenderState, LutMissingGate,
+    RenderPhase, RenderQuality,
 };
 use crate::ipc::frames::Bin;
 use crate::ipc::version::SessionRegistry;
@@ -720,6 +720,7 @@ pub fn open_library_image(
         chain: Arc::default(),
         vignette_seed: None,
         noise_seed: None,
+        lut_missing: LutMissingGate::new(),
     };
     let chain = Arc::clone(&renderer.chain);
     let path = image.path.clone();
@@ -979,6 +980,7 @@ struct Renderer {
     chain: Arc<OnceLock<Chain>>,
     vignette_seed: Option<VignetteSeed>,
     noise_seed: Option<[u8; 32]>,
+    lut_missing: LutMissingGate,
 }
 
 /// Frees the frames and cache entries of a session once nothing can publish more of them.
@@ -1042,13 +1044,25 @@ impl Renderer {
                 self.noise_seed = Some(key);
             }
         }
+        let look = self.lut_missing.resolve_and_emit(
+            req.session,
+            &req.params.look,
+            |id| {
+                self.held
+                    .previews
+                    .lut_loader
+                    .as_ref()
+                    .and_then(|load| load(id))
+            },
+            |event| (self.held.previews.emit)(DevEvent::Degraded(event)),
+        );
         let (width, height, rgba8, out_of_bounds, gpu_taps) =
             if let Some(rendered) = self.try_gpu(pyramid, job, &req, need_taps, &executor) {
                 let (w, h) = job.map.out_size;
                 (w, h, rendered.rgba8, rendered.out_of_bounds, rendered.taps)
             } else {
                 chain.tap.clear();
-                let frame = executor.render_preview(pyramid, &req)?;
+                let frame = executor.render_preview_with_look(pyramid, &req, look)?;
                 (
                     frame.width,
                     frame.height,

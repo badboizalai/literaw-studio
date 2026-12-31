@@ -11,7 +11,7 @@ use std::ptr::NonNull;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use literaw_core::graph::{NodeCache, Roi};
+use literaw_core::graph::{LutLoader, NodeCache, Roi};
 use literaw_core::pyramid::PreviewPyramid;
 use literaw_core::settings::SettingsStore;
 use literaw_gpu::adapters::Api;
@@ -835,6 +835,7 @@ enum RingState {
 pub struct Previews {
     pub(super) emit: Arc<dyn Fn(DevEvent) + Send + Sync>,
     pub(super) cache: Arc<dyn NodeCache>,
+    pub(super) lut_loader: Option<LutLoader>,
     pub(super) gpu: DevelopHost,
     pub(super) gpu_choice: Arc<dyn Fn() -> GpuChoice + Send + Sync>,
     pub(super) samples: SampleFrames,
@@ -985,6 +986,7 @@ pub fn mount_preview_with_gpu<R: Runtime>(
         }
     });
     let previews = Previews {
+        lut_loader: crate::ipc::look::render_loader(app),
         emit: Arc::new(move |event| {
             let sent = match event {
                 DevEvent::Params(e) => emit_checked(&handle, &e),

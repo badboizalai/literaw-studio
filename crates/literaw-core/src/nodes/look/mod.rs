@@ -93,6 +93,44 @@ fn lookup(lut: &CubeFile, e: [f32; 3]) -> [f32; 3] {
 }
 
 impl LookResolved {
+    /// Key the rendered chain by its decoded tables and encodings, independently of the IDs
+    /// in params. A local built-in can be updated under the same ID.
+    pub(crate) fn render_key(&self, look: &Look, skin_key: Option<&[u8; 32]>) -> [u8; 32] {
+        let mut hash = blake3::Hasher::new();
+        hash.update(&key_ext(look, 0));
+        hash.update(&[u8::from(skin_key.is_some())]);
+        if let Some(skin_key) = skin_key {
+            hash.update(skin_key);
+        }
+        hash.update(&(self.chain.len() as u64).to_le_bytes());
+        for (lut, space) in &self.chain {
+            hash.update(&[match space {
+                InputSpace::DisplaySrgb => 0,
+                InputSpace::DisplayRec709G24 => 1,
+                InputSpace::SceneLogLiteraw => 2,
+            }]);
+            let shaper = lut
+                .shaper
+                .as_ref()
+                .map(|l| (l.size, l.domain_min, l.domain_max, &l.data));
+            let cube = lut
+                .lut3d
+                .as_ref()
+                .map(|l| (l.size, l.domain_min, l.domain_max, &l.data));
+            for table in [shaper, cube] {
+                if let Some((size, lo, hi, data)) = table {
+                    hash.update(&size.to_le_bytes());
+                    hash.update(bytemuck::bytes_of(&lo));
+                    hash.update(bytemuck::bytes_of(&hi));
+                    hash.update(bytemuck::cast_slice(data));
+                } else {
+                    hash.update(&0u32.to_le_bytes());
+                }
+            }
+        }
+        *hash.finalize().as_bytes()
+    }
+
     /// Phân giải trực tiếp từ `DevelopParams.look`, giữ nguyên `look.skin_protect_scope`.
     pub fn from_look(
         look: &Look,
