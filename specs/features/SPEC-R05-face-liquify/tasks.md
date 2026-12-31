@@ -161,3 +161,13 @@ flowchart LR
   - [ ] Báo cáo BAP theo nhóm Monk
   - [ ] Ghi kết quả gate và liên kết golden được duyệt (mở CHG nếu đề xuất sửa `LEVEL_CAPS`)
 - **Trạng thái:** Todo
+
+## T-R05-12 — Chạy liquify mặt và liquify tay trong N15
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-R05-06, REQ-R05-20, contracts/liquify_types.rs, contracts/warp-math.md
+- **Depends:** T-R04-11, T-R05-05, T-R05-06, T-R05-07, T-R05-08
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/retouch/**}`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Nối lớp mặt và lưới liquify tay từ T-R05-07/08, cùng face_ref/landmark/lưới được duyệt, hình học nguồn và đường nền. Dùng warp N15, halo theo độ dời và cùng giới hạn Jacobian/nhận diện ở cả hai đường; giữ thứ tự với lớp màu và N17.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-UNIT-LIQ-011, TC-GOLD-LIQ-004 và TC-INT-PIPE-010 qua executor preview + export. Ca dịch chuyển mặt, cọ tay và protect_lines có đường nền qua biên tile và crop lệch; đo biến dạng, đường nền và parity với giới hạn giữ nguyên. Thêm ca sidecar mặt không bind và ca warp trung tính.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Todo

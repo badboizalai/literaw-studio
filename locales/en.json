@@ -810,6 +810,84 @@
         "tooltip_short": "Draw a line to level the photo along it.",
         "tooltip_long": "Draw a line on the photo and it rotates so that line becomes level. When to use: Horizons, table edges, water lines. Typical values: Draw along the line that should be straight. Watch out: Short lines are less accurate.",
         "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "tool": {
+        "label": "Crop",
+        "tooltip_short": "Drag the frame and its 8 handles on the photo. Key: Shift+C",
+        "tooltip_long": "Shows the whole photo with a crop frame to move and resize; the area outside is dimmed. When to use: Removing distractions or changing the composition. Typical values: Pick a ratio first, then drag a corner. Watch out: The original photo is never changed; press Esc to leave the tool.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "grid_overlay": {
+        "label": "Thirds grid",
+        "tooltip_short": "Shows a rule-of-thirds grid on the crop frame.",
+        "tooltip_long": "Draws two horizontal and two vertical lines that split the crop into nine parts. When to use: Placing the eyes or the horizon by the rule of thirds. Typical values: On. Watch out: The grid is only a guide and is never exported.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "x": {
+        "label": "Left edge",
+        "tooltip_short": "Position of the left side of the crop.",
+        "tooltip_long": "Distance from the left of the photo to the crop, as a percentage of the photo width. When to use: Placing the crop from the keyboard or by exact numbers. Typical values: 0% to 50%. Watch out: The crop stops at the edge of the photo.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "y": {
+        "label": "Top edge",
+        "tooltip_short": "Position of the top side of the crop.",
+        "tooltip_long": "Distance from the top of the photo to the crop, as a percentage of the photo height. When to use: Placing the crop from the keyboard or by exact numbers. Typical values: 0% to 50%. Watch out: The crop stops at the edge of the photo.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "w": {
+        "label": "Crop width",
+        "tooltip_short": "Width of the crop as a percentage of the photo.",
+        "tooltip_long": "Width of the crop, as a percentage of the photo width. When to use: Resizing the crop from the keyboard or by exact numbers. Typical values: 50% to 100%. Watch out: With a locked ratio the height follows.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "h": {
+        "label": "Crop height",
+        "tooltip_short": "Height of the crop as a percentage of the photo.",
+        "tooltip_long": "Height of the crop, as a percentage of the photo height. When to use: Resizing the crop from the keyboard or by exact numbers. Typical values: 50% to 100%. Watch out: With a locked ratio the width follows.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "aspect_free": {
+        "label": "Free",
+        "tooltip_short": "Does not lock the ratio.",
+        "tooltip_long": "Each side of the crop changes on its own. When to use: No fixed ratio is needed. Typical values: Web images or detail crops. Watch out: Unusual ratios may not fit a print size.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "aspect_original": {
+        "label": "Original",
+        "tooltip_short": "Keeps the ratio of the photo.",
+        "tooltip_long": "Locks the crop to the ratio the photo was taken with. When to use: Cropping closer without changing the shape. Typical values: 3:2 or 4:3, depending on the camera. Watch out: A 90° turn also turns the ratio.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "aspect_custom": {
+        "label": "Custom",
+        "tooltip_short": "The current crop has its own ratio.",
+        "tooltip_long": "The crop uses a ratio that is not in the list. When to use: The crop came with a preset or another edit file. Typical values: Leave it if the composition works. Watch out: Dragging a handle does not lock this ratio.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "rotate_left": {
+        "label": "Rotate left 90°",
+        "tooltip_short": "Turns the photo 90° counterclockwise.",
+        "tooltip_long": "Turns the whole photo to the left; the crop follows its content. When to use: A vertical shot lies on its side. Typical values: One click. Watch out: For a few degrees use Straighten.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "rotate_right": {
+        "label": "Rotate right 90°",
+        "tooltip_short": "Turns the photo 90° clockwise.",
+        "tooltip_long": "Turns the whole photo to the right; the crop follows its content. When to use: A vertical shot lies on its side. Typical values: One click. Watch out: For a few degrees use Straighten.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "flip_h": {
+        "label": "Flip horizontally",
+        "tooltip_short": "Mirrors the photo from left to right.",
+        "tooltip_long": "Flips the photo horizontally; the crop follows its content. When to use: Changing the direction a person looks. Typical values: One click. Watch out: Text in the photo will read backwards.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "flip_v": {
+        "label": "Flip vertically",
+        "tooltip_short": "Mirrors the photo from top to bottom.",
+        "tooltip_long": "Flips the photo vertically; the crop follows its content. When to use: Reflections or creative images. Typical values: One click. Watch out: People will appear upside down.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
       }
     },
     "mask": {

@@ -164,3 +164,13 @@ flowchart LR
 - **Số 09** — lớp `wrinkle` (REQ-R02-13, AC-R02-07, TC-UNIT-SKIN-040, TC-GOLD-SKIN-040): FR-085 mức Could.
 - **Số 11** — bộ phân loại tùy chọn (REQ-R02-06, AC-R02-03, TC-INT-BLM-001): chờ IMP-AI-010.
 - LaMa cho khuyết điểm, điểm/cọ riêng của R02, tự dò lại khi kéo slider Develop.
+
+## T-R02-15 — Chạy blemish và dark circle trong N15
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P11-17, REQ-P11-18, contracts/blemish_types.rs, contracts/blemish-rules.md
+- **Depends:** T-R01-14, T-R02-04, T-R02-06, T-R02-07, T-R02-10
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/retouch/**}`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Nối lớp blemish và dark_circle đã có từ các task R02 vào N15, cùng nguồn HealEngine, face_ref, điểm được duyệt/protect, vùng má và plane dưới mắt. Chuẩn bị thống kê trên đúng đầu vào lớp và giữ thứ tự với R01, giữ cap và no-op khi thiếu vùng theo R02.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** TC-GOLD-BLM-002, TC-GOLD-SKIN-041 và TC-INT-PIPE-010 qua executor preview + export. Chấm bật/tắt qua biên tile và vùng dưới mắt trên cùng ảnh với R01, kiểm tàn nhang bảo vệ và ảnh thiếu má. Đo vùng chỉnh theo ngưỡng R02, rồi so preview/export dùng snapshot đã lưu.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Todo

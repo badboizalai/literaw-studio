@@ -1,0 +1,45 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  ui:
+    dependencies:
+      '@floating-ui/dom':
+        specifier: 1.8.1
+        version: 1.8.1
+    devDependencies:
+      svelte:
+        specifier: ^5.62.0
+        version: 5.62.0
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2
+
+  tools/i18n-check:
+    devDependencies:
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2
+
+packages:
+
+  '@floating-ui/dom@1.8.1':
+    resolution: {integrity: sha512-0000000000000000000000000000000000000000000000000000000000000001}
+
+  svelte@5.62.0:
+    resolution: {integrity: sha512-0000000000000000000000000000000000000000000000000000000000000002}
+
+  vitest@5.1.2:
+    resolution: {integrity: sha512-0000000000000000000000000000000000000000000000000000000000000003}
+
+snapshots:
+
+  '@floating-ui/dom@1.8.1': {}
+
+  svelte@5.62.0: {}
+
+  vitest@5.1.2: {}
