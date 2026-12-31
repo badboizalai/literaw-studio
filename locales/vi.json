@@ -3130,7 +3130,8 @@
         "performance": "Hiệu năng & GPU",
         "ai": "AI",
         "storage": "Bộ nhớ đệm & thư mục",
-        "shortcuts": "Phím tắt"
+        "shortcuts": "Phím tắt",
+        "about": "Giới thiệu"
       },
       "search": {
         "label": "Tìm cài đặt",
@@ -3870,6 +3871,26 @@
       "resume_prompt": {
         "title": "{count, plural, other {Còn # tác vụ chưa xong}}",
         "body": "Tác vụ đang tạm dừng và không tự chạy."
+      }
+    },
+    "about": {
+      "models": {
+        "title": "Model AI & giấy phép",
+        "col_model": "Model",
+        "col_version": "Phiên bản",
+        "col_size": "Dung lượng",
+        "col_state": "Trạng thái",
+        "col_license_code": "Giấy phép mã",
+        "col_license_weights": "Giấy phép trọng số",
+        "col_license_dataset": "Giấy phép dữ liệu",
+        "attribution": "Ghi công",
+        "empty": "Chưa có model AI nào.",
+        "state_absent": "Chưa tải",
+        "state_downloading": "Đang tải",
+        "state_ready": "Sẵn sàng",
+        "state_update": "Có bản mới",
+        "state_revoked": "Đã thu hồi",
+        "state_blocked": "Bị chặn"
       }
     }
   }
