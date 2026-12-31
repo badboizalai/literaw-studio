@@ -10,16 +10,24 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
+use literaw_ai::parsing::{ParseError, signed_distance_polygon};
 use literaw_color::drt::{DRT_V1, inverse as drt_inverse};
 use literaw_color::icc::TargetKind;
 use literaw_color::lut::CubeFile;
+use literaw_color::oklab::OklabWork;
 use literaw_gpu::develop::{DevelopFrame, PresenceStage, ToneStage, Uniform};
 use literaw_gpu::megapass::{GRADING_PARAMS_SIZE, HSL_PARAMS_SIZE};
 use literaw_gpu::nodes::demosaic::wgpu;
+use literaw_retouch::features::{
+    DecodedFeatureLayer, EyeEnhancer, EyeInput, FeatureError, FeatureMasks, IrisCircle, LipColorer,
+    LipInput, TeethInput, TeethWhitener, decode_layer,
+    stats::{FeatureStatsKey, PrepareError, PreparedFeatures, prepare},
+};
 use rayon::prelude::*;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug_span, field};
 
+use crate::analysis::mask_refine::{FaceId, MaskClass, MaskRefine, MaskSet};
 use crate::export::{PyrError, TileSource};
 use crate::geom::{GeomConsts, GeomMap, Orientation, WarpParamsGpu};
 use crate::graph::cache::{
@@ -29,6 +37,10 @@ use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
 use crate::graph::graph::{PipelineGraph, Purpose};
 use crate::graph::registry::{
     DenoiseNode, NodeDesc, NodeId, NodeRegistry, SharpenNode, default_registry, denoise_key_ext,
+};
+use crate::mask::{
+    coord::{CoordMap, RenderRegion},
+    stroke::GuideSource,
 };
 use crate::nodes::color_base::{ColorBaseNode, ColorBaseSource, WhiteBalanceNode};
 use crate::nodes::curve::node::CurveNode;
@@ -76,6 +88,7 @@ const WARN_N16_EFFECTS: u32 = 1 << 11;
 
 const MAX_OOB_CACHE: usize = 64;
 const LOOK_CHUNK_PX: usize = 4096;
+const FEATURE_IMPL_VERSION: u32 = 1;
 
 /// Resolves a `look.film_sim` or `look.lut_id` into a decoded LUT and its input encoding.
 pub type LutLoader = Arc<dyn Fn(&str) -> Option<(Arc<CubeFile>, InputSpace)> + Send + Sync>;
@@ -157,6 +170,29 @@ impl ExportSource {
     }
 }
 
+/// M03 geometry in L0 source coordinates, aligned with the Develop input before N17.
+/// The source rectangle bounds the eye, teeth and lip masks, including their soft edges.
+#[derive(Clone)]
+pub struct FeatureFace {
+    pub id: FaceId,
+    pub source_roi: Roi,
+    pub iod_px: f32,
+    pub irises: Vec<IrisCircle>,
+    pub lips_outer: Vec<[f32; 2]>,
+}
+
+/// Immutable A04 inputs for the photo bound to one Develop executor. The key covers
+/// the masks, their alignment, the guide and the resolved face geometry.
+pub struct FeatureAnalysis {
+    pub key: [u8; 32],
+    pub source_size_l0: [u32; 2],
+    pub coords: Arc<dyn CoordMap>,
+    pub guide: Arc<dyn GuideSource>,
+    pub masks: Arc<MaskSet>,
+    /// Faces with usable landmark geometry. Omit faces rejected by analysis.
+    pub faces: Vec<FeatureFace>,
+}
+
 /// Shared CPU develop executor for preview and export (CHG-0085, T-P11-19).
 pub struct DevelopExecutor {
     registry: &'static NodeRegistry,
@@ -177,6 +213,8 @@ pub struct DevelopExecutor {
     default_srgb_u8: Arc<OutputTransform>,
     cache: Arc<dyn NodeCache>,
     n17_oob: Mutex<HashMap<CacheKey, bool>>,
+    feature_analysis: Option<FeatureAnalysis>,
+    feature_stats: Mutex<HashMap<(FaceId, u8), Arc<PreparedFeatures>>>,
     warned: AtomicU32,
 }
 
@@ -259,8 +297,18 @@ impl DevelopExecutor {
             config,
             cache,
             n17_oob: Mutex::new(HashMap::new()),
+            feature_analysis: None,
+            feature_stats: Mutex::new(HashMap::new()),
             warned: AtomicU32::new(0),
         })
+    }
+
+    /// Attaches A04 masks and M03 geometry to the shared preview/export executor.
+    #[must_use]
+    pub fn with_feature_analysis(mut self, analysis: FeatureAnalysis) -> Self {
+        self.feature_analysis = Some(analysis);
+        self.feature_stats = Mutex::new(HashMap::new());
+        self
     }
 
     /// Computes the source-pixel halo required by active pre-N17 nodes at L0 (for `ExportRender`).
@@ -472,6 +520,7 @@ impl DevelopExecutor {
             seed_key,
             seed_rgba,
             tone_grid: None,
+            feature_patches: None,
             heal: HealRender::Preview {
                 l0,
                 exif: source_orientation(req.params, req.map.orient),
@@ -623,6 +672,7 @@ impl DevelopExecutor {
             cancel,
             demosaic: None,
             tone_grid: None,
+            feature_patches: None,
             heal_plan: None,
         }
     }
@@ -841,16 +891,7 @@ impl DevelopExecutor {
                     }
                     prev
                 }
-                "N15" => {
-                    if !p.retouch.layers.is_empty() {
-                        self.warn_once(
-                            WARN_N15_RETOUCH,
-                            "N15",
-                            "retouch layers executor is not wired",
-                        );
-                    }
-                    prev
-                }
+                "N15" => self.step_n15(desc, args, prev)?,
                 "N16" => {
                     if effects_non_neutral(&p.effects) {
                         self.warn_once(
@@ -872,6 +913,275 @@ impl DevelopExecutor {
             done.insert(id, next);
         }
         Ok(last)
+    }
+
+    fn step_n15(
+        &self,
+        desc: &NodeDesc,
+        args: &PreN17Args<'_>,
+        prev: (CacheKey, Arc<CacheEntry>),
+    ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
+        let layers = &args.params.retouch.layers;
+        if layers.is_empty() {
+            return Ok(prev);
+        }
+        let Some(analysis) = &self.feature_analysis else {
+            self.warn_once(WARN_N15_RETOUCH, "N15", "retouch analysis is unavailable");
+            return Ok(prev);
+        };
+        if layers.iter().any(|layer| !is_feature_layer(layer)) {
+            self.warn_once(WARN_N15_RETOUCH, "N15", "retouch layer type is not wired");
+        }
+        if !layers.iter().any(is_feature_layer) {
+            return Ok(prev);
+        }
+        let CachePayload::Cpu(rgb) = &prev.1.payload else {
+            return Err(ExecError::Other("N15 needs f32 RGB".into()));
+        };
+        let mut ext = analysis.key.to_vec();
+        ext.extend_from_slice(&FEATURE_IMPL_VERSION.to_le_bytes());
+        let key = cache_key(
+            desc,
+            &params_hash(args.params, desc.sections),
+            &[prev.0],
+            &ext,
+            args.roi,
+            args.level,
+            args.quality,
+            args.ctx,
+        );
+        let result =
+            self.run_cached_node(desc, key, args.level, args.session, args.cancel, || {
+                let owned;
+                let patches = if let Some(patches) = args.feature_patches {
+                    patches
+                } else {
+                    owned = self.prepare_feature_patches(
+                        args.params,
+                        args.level,
+                        args.full_size,
+                        args.cancel,
+                        |roi| Ok(copy_rgb_roi(rgb, args.roi, roi)),
+                    )?;
+                    &owned
+                };
+                if patches.is_empty() {
+                    return Ok(CacheEntry::new(
+                        CachePayload::Cpu(Arc::clone(rgb)),
+                        size_of_val(&**rgb) as u64,
+                        desc.id,
+                        args.level,
+                        String::new(),
+                    ));
+                }
+                let mut result = rgb.to_vec();
+                apply_feature_patches(&mut result, args.roi, patches);
+                Ok(CacheEntry::new(
+                    CachePayload::Cpu(result.into()),
+                    size_of_val(&**rgb) as u64,
+                    desc.id,
+                    args.level,
+                    String::new(),
+                ))
+            })?;
+        Ok((key, result))
+    }
+
+    fn prepare_feature_patches(
+        &self,
+        params: &DevelopParams,
+        level: u8,
+        full_size: (u32, u32),
+        cancel: &CancellationToken,
+        mut read_rgb: impl FnMut(Roi) -> Result<Vec<f32>, ExecError>,
+    ) -> Result<Vec<FeaturePatch>, ExecError> {
+        let Some(analysis) = &self.feature_analysis else {
+            return Ok(Vec::new());
+        };
+        let mut layers = Vec::new();
+        for layer in &params.retouch.layers {
+            if !is_feature_layer(layer) || layer["enabled"].as_bool() == Some(false) {
+                continue;
+            }
+            let opacity =
+                u8::try_from(layer["opacity"].as_u64().unwrap_or(100).min(100)).unwrap_or(100);
+            if opacity == 0 {
+                continue;
+            }
+            let Some(layer_params) = decode_layer(layer).ok().flatten() else {
+                continue;
+            };
+            let Some(id) = layer["face_ref"]["faceId"]
+                .as_str()
+                .and_then(|id| u64::from_str_radix(id, 16).ok())
+            else {
+                continue;
+            };
+            if let Some(order) = feature_layer_order(layer_params)
+                && let Some(face) = analysis.faces.iter().find(|face| face.id == FaceId(id))
+            {
+                layers.push((order, face, layer_params, f32::from(opacity) / 100.0));
+            }
+        }
+        layers.sort_by_key(|&(order, ..)| order);
+        if layers.is_empty() {
+            return Ok(Vec::new());
+        }
+        let oklab = OklabWork::new().map_err(|e| ExecError::Other(e.to_string()))?;
+        let mut prepared_faces = HashMap::new();
+        let mut patches = Vec::new();
+        for (_, face, layer, opacity) in layers {
+            if cancel.is_cancelled() {
+                return Err(ExecError::Cancelled);
+            }
+            let Some(roi) = feature_roi(face, level, full_size) else {
+                continue;
+            };
+            let crop = match prepared_faces.entry(face.id) {
+                std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+                std::collections::hash_map::Entry::Vacant(entry) => {
+                    let rgb = read_rgb(roi)?;
+                    entry.insert(
+                        self.prepare_feature_crop(analysis, face, roi, level, rgb, &oklab, cancel)?,
+                    )
+                }
+            };
+            if let Some(patch) = crop.apply(layer, opacity, &oklab, &patches)? {
+                patches.push(patch);
+            }
+        }
+        if cancel.is_cancelled() {
+            return Err(ExecError::Cancelled);
+        }
+        Ok(patches)
+    }
+
+    #[allow(clippy::too_many_arguments, clippy::cast_precision_loss)]
+    fn prepare_feature_crop(
+        &self,
+        analysis: &FeatureAnalysis,
+        face: &FeatureFace,
+        roi: Roi,
+        level: u8,
+        rgb: Vec<f32>,
+        oklab: &OklabWork,
+        cancel: &CancellationToken,
+    ) -> Result<FeatureCrop, ExecError> {
+        let refine = MaskRefine::new(
+            analysis.coords.as_ref(),
+            analysis.source_size_l0,
+            analysis.guide.as_ref(),
+        );
+        let region = RenderRegion {
+            level,
+            x: roi.x,
+            y: roi.y,
+            w: roi.w,
+            h: roi.h,
+        };
+        let mask = |class| {
+            refine
+                .mask_at(&analysis.masks, class, Some(&face.id), region, cancel)
+                .map_err(|err| match err {
+                    ParseError::Cancelled => ExecError::Cancelled,
+                    other => ExecError::Other(other.to_string()),
+                })
+        };
+        let union = |classes: &[MaskClass]| -> Result<Vec<f32>, ExecError> {
+            let mut alpha = mask(classes[0])?;
+            for &class in &classes[1..] {
+                for (a, b) in alpha.iter_mut().zip(mask(class)?) {
+                    *a = (*a).max(b);
+                }
+            }
+            Ok(alpha.into_iter().map(|v| f32::from(v) / 255.0).collect())
+        };
+        let [sclera, iris, eye, teeth, mouth_inner, lips] = [
+            union(&[MaskClass::ScleraL, MaskClass::ScleraR])?,
+            union(&[MaskClass::IrisL, MaskClass::IrisR])?,
+            union(&[MaskClass::EyeL, MaskClass::EyeR])?,
+            union(&[MaskClass::Teeth])?,
+            union(&[MaskClass::MouthInner])?,
+            union(&[MaskClass::LipUpper, MaskClass::LipLower])?,
+        ];
+        let scale = 2_f32.powi(-i32::from(level));
+        let to_local = |[x, y]: [f32; 2]| [x * scale - roi.x as f32, y * scale - roi.y as f32];
+        let lips_outer: Vec<_> = face.lips_outer.iter().copied().map(to_local).collect();
+        let irises = face
+            .irises
+            .iter()
+            .map(|circle| {
+                let [cx, cy] = to_local([circle.cx, circle.cy]);
+                IrisCircle {
+                    cx,
+                    cy,
+                    radius: circle.radius * scale,
+                }
+            })
+            .collect();
+        let key = feature_stats_key(analysis, face.id, region, &rgb);
+        let prepared = self.cached_feature_stats(key, level, cancel, || {
+            let masks = FeatureMasks {
+                sclera: &sclera,
+                iris: &iris,
+                eye: &eye,
+                teeth: &teeth,
+                mouth_inner: &mouth_inner,
+                lips: &lips,
+            };
+            prepare(
+                key,
+                &feature_oklab(oklab, &rgb),
+                [roi.w, roi.h],
+                masks,
+                &lips_outer,
+                face.iod_px * scale,
+            )
+        })?;
+        let low_teeth_confidence = analysis
+            .masks
+            .plane(MaskClass::Teeth, Some(&face.id))
+            .is_some_and(|plane| plane.low_confidence);
+        Ok(FeatureCrop {
+            roi,
+            rgb,
+            prepared,
+            sclera,
+            iris,
+            eye,
+            teeth,
+            mouth_inner,
+            lips,
+            lips_outer,
+            irises,
+            low_teeth_confidence,
+        })
+    }
+
+    fn cached_feature_stats(
+        &self,
+        key: FeatureStatsKey,
+        level: u8,
+        cancel: &CancellationToken,
+        compute: impl FnOnce() -> Result<PreparedFeatures, PrepareError>,
+    ) -> Result<Arc<PreparedFeatures>, ExecError> {
+        let mut stats = self
+            .feature_stats
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if cancel.is_cancelled() {
+            return Err(ExecError::Cancelled);
+        }
+        let slot = (key.face_id, level);
+        if let Some(entry) = stats.get(&slot).filter(|entry| entry.key == key) {
+            return Ok(Arc::clone(entry));
+        }
+        let entry = Arc::new(compute().map_err(|err| ExecError::Other(err.to_string()))?);
+        if cancel.is_cancelled() {
+            return Err(ExecError::Cancelled);
+        }
+        stats.insert(slot, Arc::clone(&entry));
+        Ok(entry)
     }
 
     fn step_n04n(
@@ -1545,6 +1855,7 @@ struct PreN17Args<'a> {
     seed_key: CacheKey,
     seed_rgba: Arc<[f32]>,
     tone_grid: Option<(&'a BilateralGrid, &'a [u8; 32])>,
+    feature_patches: Option<&'a [FeaturePatch]>,
     heal: HealRender<'a>,
 }
 
@@ -1580,6 +1891,250 @@ fn crop_rgba(src: &[f32], outer: Roi, roi: Roi) -> Result<Vec<f32>, ExecError> {
         data.extend_from_slice(&src[start..start + width]);
     }
     Ok(data)
+}
+
+fn feature_stats_key(
+    analysis: &FeatureAnalysis,
+    face_id: FaceId,
+    region: RenderRegion,
+    rgb: &[f32],
+) -> FeatureStatsKey {
+    // The same source crop can have different cache tags in preview and export.
+    let mut hash = blake3::Hasher::new();
+    for value in [
+        region.x,
+        region.y,
+        region.w,
+        region.h,
+        u32::from(region.level),
+    ] {
+        hash.update(&value.to_le_bytes());
+    }
+    hash.update(bytemuck::cast_slice(rgb));
+    FeatureStatsKey {
+        mask: analysis.key,
+        face_id,
+        input: *hash.finalize().as_bytes(),
+        impl_version: FEATURE_IMPL_VERSION,
+    }
+}
+
+#[allow(clippy::cast_precision_loss)]
+fn rasterize_lips(roi: Roi, polygon: &[[f32; 2]]) -> Vec<f32> {
+    if polygon.len() < 3 {
+        return Vec::new();
+    }
+    (0..roi.h)
+        .flat_map(|y| (0..roi.w).map(move |x| [x as f32 + 0.5, y as f32 + 0.5]))
+        .map(|point| f32::from(signed_distance_polygon(polygon, point) <= 0.0))
+        .collect()
+}
+
+fn is_feature_layer(layer: &serde_json::Value) -> bool {
+    matches!(
+        layer["type"].as_str(),
+        Some("eye_enhance" | "teeth_whiten" | "lip_color")
+    )
+}
+
+fn feature_layer_order(layer: DecodedFeatureLayer) -> Option<u8> {
+    match layer {
+        DecodedFeatureLayer::EyeEnhance(p) if p.brighten != 0 || p.vessel != 0 || p.detail != 0 => {
+            Some(0)
+        }
+        DecodedFeatureLayer::TeethWhiten(p) if p.amount != 0 => Some(1),
+        DecodedFeatureLayer::LipColor(p) if p.saturation != 0 || p.hue != 0 || p.gloss != 0 => {
+            Some(2)
+        }
+        _ => None,
+    }
+}
+
+fn expand_feature_roi(roi: Roi, halo: u32, full: (u32, u32)) -> Roi {
+    let x = roi.x.saturating_sub(halo);
+    let y = roi.y.saturating_sub(halo);
+    let right = roi.x.saturating_add(roi.w).saturating_add(halo).min(full.0);
+    let bottom = roi.y.saturating_add(roi.h).saturating_add(halo).min(full.1);
+    Roi {
+        x,
+        y,
+        w: right.saturating_sub(x),
+        h: bottom.saturating_sub(y),
+    }
+}
+
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss
+)]
+fn feature_roi(face: &FeatureFace, level: u8, full: (u32, u32)) -> Option<Roi> {
+    if !face.iod_px.is_finite() || face.iod_px <= 0.0 {
+        return None;
+    }
+    let step = 1u32.checked_shl(u32::from(level))?;
+    let src = face.source_roi;
+    let x = src.x / step;
+    let y = src.y / step;
+    let w = src.x.saturating_add(src.w).div_ceil(step).saturating_sub(x);
+    let h = src.y.saturating_add(src.h).div_ceil(step).saturating_sub(y);
+    if x >= full.0 || y >= full.1 || w == 0 || h == 0 {
+        return None;
+    }
+    // Cover the shared eye stats margin, the detail dilation+feather+clamp and
+    // the gloss neighborhood. Recursive normalized blur is evaluated once on this crop.
+    let halo = (0.3 * face.iod_px / step as f32).ceil() as u32;
+    Some(expand_feature_roi(
+        Roi { x, y, w, h },
+        halo.saturating_add(2),
+        full,
+    ))
+}
+
+fn copy_rgb_roi(rgb: &[f32], outer: Roi, inner: Roi) -> Vec<f32> {
+    let mut pixels = Vec::with_capacity(inner.w as usize * inner.h as usize * 3);
+    for y in inner.y..inner.y + inner.h {
+        let start = ((y - outer.y) as usize * outer.w as usize + (inner.x - outer.x) as usize) * 3;
+        pixels.extend_from_slice(&rgb[start..][..inner.w as usize * 3]);
+    }
+    pixels
+}
+
+struct FeaturePatch {
+    roi: Roi,
+    changes: Vec<(u32, u32, [f32; 3])>,
+}
+
+fn apply_feature_patches(rgb: &mut [f32], roi: Roi, patches: &[FeaturePatch]) {
+    let (right, bottom) = (roi.x + roi.w, roi.y + roi.h);
+    for patch in patches {
+        let bounds = patch.roi;
+        if bounds.x >= right
+            || bounds.y >= bottom
+            || bounds.x + bounds.w <= roi.x
+            || bounds.y + bounds.h <= roi.y
+        {
+            continue;
+        }
+        for &(x, y, px) in &patch.changes {
+            if (roi.x..right).contains(&x) && (roi.y..bottom).contains(&y) {
+                let i = ((y - roi.y) as usize * roi.w as usize + (x - roi.x) as usize) * 3;
+                rgb[i..][..3].copy_from_slice(&px);
+            }
+        }
+    }
+}
+
+struct FeatureCrop {
+    roi: Roi,
+    rgb: Vec<f32>,
+    prepared: Arc<PreparedFeatures>,
+    sclera: Vec<f32>,
+    iris: Vec<f32>,
+    eye: Vec<f32>,
+    teeth: Vec<f32>,
+    mouth_inner: Vec<f32>,
+    lips: Vec<f32>,
+    lips_outer: Vec<[f32; 2]>,
+    irises: Vec<IrisCircle>,
+    low_teeth_confidence: bool,
+}
+
+#[allow(clippy::cast_possible_truncation)] // Oklab f32 carries the image pixels.
+fn feature_oklab(oklab: &OklabWork, rgb: &[f32]) -> Vec<[f32; 3]> {
+    rgb.chunks_exact(3)
+        .map(|p| {
+            oklab
+                .from_work([p[0], p[1], p[2]].map(f64::from))
+                .map(|c| c as f32)
+        })
+        .collect()
+}
+
+impl FeatureCrop {
+    #[allow(clippy::cast_possible_truncation)]
+    fn apply(
+        &self,
+        layer: DecodedFeatureLayer,
+        opacity: f32,
+        oklab: &OklabWork,
+        patches: &[FeaturePatch],
+    ) -> Result<Option<FeaturePatch>, ExecError> {
+        let Roi { x, y, w, h } = self.roi;
+        let mut rgb = self.rgb.clone();
+        apply_feature_patches(&mut rgb, self.roi, patches);
+        let before = feature_oklab(oklab, &rgb);
+        let mut lab = before.clone();
+        let err = |e: FeatureError| ExecError::Other(e.to_string());
+        match layer {
+            DecodedFeatureLayer::EyeEnhance(p) => {
+                EyeEnhancer::new()
+                    .map_err(err)?
+                    .apply_prepared(
+                        &self.prepared,
+                        &mut lab,
+                        &EyeInput {
+                            width: w,
+                            height: h,
+                            sclera: &self.sclera,
+                            iris: &self.iris,
+                            eye: &self.eye,
+                            irises: &self.irises,
+                        },
+                        &p,
+                        opacity,
+                    )
+                    .map_err(err)?;
+            }
+            DecodedFeatureLayer::TeethWhiten(p) => {
+                TeethWhitener::new()
+                    .map_err(err)?
+                    .apply(
+                        &self.prepared.stats,
+                        &mut lab,
+                        &TeethInput {
+                            width: w,
+                            height: h,
+                            teeth: &self.teeth,
+                            mouth_inner: &self.mouth_inner,
+                            low_confidence: self.low_teeth_confidence,
+                        },
+                        p,
+                        opacity,
+                    )
+                    .map_err(err)?;
+            }
+            DecodedFeatureLayer::LipColor(p) => {
+                let lips_outer = rasterize_lips(self.roi, &self.lips_outer);
+                LipColorer::new()
+                    .map_err(err)?
+                    .apply(
+                        &self.prepared.stats,
+                        &mut lab,
+                        &LipInput {
+                            width: w,
+                            height: h,
+                            lips: &self.lips,
+                            lips_outer: &lips_outer,
+                        },
+                        p,
+                        opacity,
+                    )
+                    .map_err(err)?;
+            }
+        }
+        let mut changes = Vec::new();
+        for (i, (p, orig)) in lab.into_iter().zip(before).enumerate() {
+            if p.map(f32::to_bits) != orig.map(f32::to_bits) {
+                let px = oklab.to_work(p.map(f64::from)).map(|c| c as f32);
+                changes.push((x + (i % w as usize) as u32, y + (i / w as usize) as u32, px));
+            }
+        }
+        Ok((!changes.is_empty()).then_some(FeaturePatch {
+            roi: self.roi,
+            changes,
+        }))
+    }
 }
 
 fn node_input<'a>(inputs: &'a [Arc<CacheEntry>], args: &PreN17Args<'a>) -> NodeInput<'a> {
@@ -1777,6 +2332,7 @@ pub struct DevelopTileSource {
     cancel: CancellationToken,
     demosaic: Option<DemosaicNode>,
     tone_grid: Option<(Arc<BilateralGrid>, [u8; 32])>,
+    feature_patches: Option<Vec<FeaturePatch>>,
     heal_plan: Option<(Orientation, Arc<HealPlan>)>,
 }
 
@@ -1919,8 +2475,8 @@ impl DevelopTileSource {
                 cancel: &self.cancel,
                 seed_key,
                 seed_rgba,
-                has_lens_vignette: self.has_lens_vignette,
                 tone_grid: None,
+                feature_patches: None,
                 heal: HealRender::Skip,
             },
             NodeId("N04R"),
@@ -1960,6 +2516,7 @@ impl DevelopTileSource {
                 seed_key,
                 seed_rgba,
                 tone_grid: None,
+                feature_patches: None,
                 heal: HealRender::Export(&patches),
             },
             NodeId("N08"),
@@ -1980,6 +2537,69 @@ impl DevelopTileSource {
         h.update(&full.0.to_le_bytes());
         h.update(&full.1.to_le_bytes());
         self.tone_grid = Some((grid, *h.finalize().as_bytes()));
+        Ok(())
+    }
+
+    fn ensure_feature_patches(&mut self, orientation: Orientation) -> Result<(), ExecError> {
+        if self.feature_patches.is_some() || self.executor.feature_analysis.is_none() {
+            return Ok(());
+        }
+        let params = self.params.clone();
+        let cancel = self.cancel.clone();
+        let executor = Arc::clone(&self.executor);
+        let full = self.source.dims();
+        let tone = ToneResolved::from_params(&params.tone, &TONE_CONSTS_V1);
+        if (tone.a_h != 0.0 || tone.a_s != 0.0)
+            && params.retouch.layers.iter().any(is_feature_layer)
+        {
+            self.ensure_tone_grid(orientation)?;
+        }
+        let tag = self.source_tag();
+        let halo = self.pre_n17_halo();
+        let patches = executor.prepare_feature_patches(
+            &params,
+            self.level,
+            full,
+            &cancel,
+            |feature_roi| {
+                let roi = expand_feature_roi(feature_roi, halo, full);
+                let heal = self.heal_patches(roi, orientation)?;
+                let seed_rgba = self.extract_roi(roi)?;
+                let (_, entry) = executor.run_until_node(
+                    &PreN17Args {
+                        params: &params,
+                        ctx: &self.ctx,
+                        session: &self.session,
+                        roi,
+                        full_size: full,
+                        level: self.level,
+                        quality: Quality::Export,
+                        cancel: &cancel,
+                        seed_key: seed_cache_key(
+                            &self.ctx,
+                            self.level,
+                            roi,
+                            0,
+                            &tag,
+                            seed_rgba.len(),
+                        ),
+                        seed_rgba,
+                        tone_grid: self
+                            .tone_grid
+                            .as_ref()
+                            .map(|(grid, key)| (grid.as_ref(), key)),
+                        feature_patches: None,
+                        heal: HealRender::Export(&heal),
+                    },
+                    NodeId("N15"),
+                )?;
+                let CachePayload::Cpu(rgb) = &entry.payload else {
+                    return Err(ExecError::Other("N15 ROI needs f32 RGB".into()));
+                };
+                Ok(copy_rgb_roi(rgb, roi, feature_roi))
+            },
+        )?;
+        self.feature_patches = Some(patches);
         Ok(())
     }
 }
@@ -2004,6 +2624,8 @@ impl TileSource for DevelopTileSource {
                 .map_err(exec_to_pyr)?;
         }
 
+        self.ensure_feature_patches(tile.orientation)
+            .map_err(exec_to_pyr)?;
         let patches = self
             .heal_patches(roi, tile.orientation)
             .map_err(exec_to_pyr)?;
@@ -2028,6 +2650,7 @@ impl TileSource for DevelopTileSource {
                 seed_key,
                 seed_rgba,
                 tone_grid: tone_grid_ref,
+                feature_patches: self.feature_patches.as_deref(),
                 heal: HealRender::Export(&patches),
             })
             .map_err(exec_to_pyr)?;
@@ -2342,4 +2965,216 @@ fn warp_params_gpu(map: &GeomMap, filter: WarpFilter) -> Option<WarpParamsGpu> {
     p.support = GeomConsts::LANCZOS_MAX_RADIUS_PX;
     p.src_w_h = w | (h << 16);
     Some(p)
+}
+
+#[cfg(test)]
+mod feature_tests {
+    use super::*;
+    use crate::analysis::mask_refine::{
+        Affine2, Capability, FaceId, MaskClass, MaskPlane, MaskSet, MaskSource,
+    };
+    use crate::graph::{AdapterClass, CacheBudget, MemoryNodeCache};
+    use crate::mask::{
+        coord::{CoordMap, RenderRegion},
+        stroke::GuideSource,
+    };
+    use crate::params::mask::MaskError;
+    use literaw_ai::parsing::FaceMasks;
+    use literaw_color::measure::{Mt0, delta_e_2000};
+    use serde_json::json;
+
+    struct Grid;
+    impl CoordMap for Grid {
+        fn s_to_o(&self, level: u8, px: [f32; 2]) -> [f32; 2] {
+            let scale = 2f32.powi(i32::from(level));
+            [px[0] * scale / 64.0, px[1] * scale / 32.0]
+        }
+
+        fn o_pixel_size(&self) -> [u32; 2] {
+            [64, 32]
+        }
+    }
+    impl GuideSource for Grid {
+        fn oklab(&self, region: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
+            Ok(vec![[0.65, 0.03, 0.02]; (region.w * region.h) as usize])
+        }
+    }
+
+    fn face_planes(id: FaceId, x: u8) -> FaceMasks {
+        let data: Arc<[u8]> = (0..128)
+            .map(|i| {
+                if (2..14).contains(&(i % 16)) && (1..7).contains(&(i / 16)) {
+                    255
+                } else {
+                    0
+                }
+            })
+            .collect();
+        let affine = Affine2 {
+            m: [
+                [1.0 / 64.0, 0.0, f32::from(x) / 64.0],
+                [0.0, 1.0 / 32.0, 0.25],
+            ],
+        };
+        FaceMasks {
+            face_id: id,
+            planes: [(
+                MaskClass::EyeL,
+                MaskPlane::new(16, 8, affine, data, 1.0, MaskSource::Polygon),
+            )]
+            .into(),
+        }
+    }
+
+    // TC-INT-FEAT-001
+    #[test]
+    #[allow(clippy::unwrap_used, clippy::too_many_lines)]
+    fn n15_face_ref_and_common_roi_cross_a_tile_edge() {
+        let exec = DevelopExecutor::new(
+            DevelopConfig {
+                color: SourceColor::WorkingRgb,
+                long_edge_l0: 64,
+                cfa: None,
+                noise_model: None,
+                lut_loader: None,
+            },
+            Arc::new(MemoryNodeCache::new(CacheBudget {
+                gpu_bytes: 0,
+                cpu_bytes: 8 << 20,
+            })),
+        )
+        .unwrap()
+        .with_feature_analysis(FeatureAnalysis {
+            key: [4; 32],
+            source_size_l0: [64, 32],
+            coords: Arc::new(Grid),
+            guide: Arc::new(Grid),
+            masks: Arc::new(MaskSet {
+                capability: Capability::Reduced,
+                faceset_hash: [0; 32],
+                mask_w: 64,
+                mask_h: 32,
+                global: std::collections::BTreeMap::new(),
+                faces: vec![face_planes(FaceId(1), 5), face_planes(FaceId(2), 37)],
+                face_owner: None,
+                models: Vec::new(),
+                impl_version: 1,
+            }),
+            faces: [(FaceId(1), 5), (FaceId(2), 37)]
+                .map(|(id, x)| FeatureFace {
+                    id,
+                    source_roi: Roi {
+                        x,
+                        y: 8,
+                        w: 16,
+                        h: 8,
+                    },
+                    iod_px: 20.0,
+                    irises: Vec::new(),
+                    lips_outer: Vec::new(),
+                })
+                .to_vec(),
+        });
+        let executor = Arc::new(exec);
+        let ctx = RenderCtx {
+            source_fast_hash: "r04-test".into(),
+            decoder_version: "test".into(),
+            working_space: "rec2020_linear",
+            display_profile: None,
+            adapter: AdapterClass::Cpu,
+        };
+        let mut p = DevelopParams::default();
+        // These tiles carry no halo, so upstream sharpening must be off to measure R04 alone.
+        p.sharpen.amount = 0;
+        p.denoise.chroma = 0;
+        let neutral = p.clone();
+        p.retouch.layers.push(json!({
+            "id": "r1", "type": "eye_enhance", "opacity": 75,
+            "face_ref": {"faceId": "0000000000000002", "bboxNorm": [0.58, 0.25, 0.25, 0.25]},
+            "params": {"brighten": 45, "vessel": 0, "detail": 30}
+        }));
+        let image = Arc::new(LinearImage {
+            w: 64,
+            h: 32,
+            data: (0..2048)
+                .map(|i| {
+                    let rgb = if i % 11 == 0 {
+                        [0.24, 0.22, 0.23]
+                    } else {
+                        [0.28, 0.26, 0.26]
+                    };
+                    [rgb[0], rgb[1], rgb[2], 1.0]
+                })
+                .collect(),
+        });
+        let cancel = CancellationToken::new();
+        let full = Roi {
+            x: 0,
+            y: 0,
+            w: 64,
+            h: 32,
+        };
+        let render = |params, roi: Roi, patches| {
+            let seed_rgba: Arc<[f32]> = slice_linear_roi(&image, roi).unwrap().into();
+            let (_, entry) = executor
+                .run_pre_n17(&PreN17Args {
+                    params,
+                    ctx: &ctx,
+                    session: "r04",
+                    roi,
+                    full_size: (64, 32),
+                    level: 0,
+                    quality: Quality::Export,
+                    cancel: &cancel,
+                    seed_key: seed_cache_key(&ctx, 0, roi, 0, b"test", seed_rgba.len()),
+                    seed_rgba,
+                    tone_grid: None,
+                    feature_patches: patches,
+                    heal: HealRender::Skip,
+                })
+                .unwrap();
+            let CachePayload::Cpu(out) = &entry.payload else {
+                panic!("missing N15 RGB");
+            };
+            Arc::clone(out)
+        };
+        let before = render(&neutral, full, None);
+        let after = render(&p, full, None);
+        let mut export = executor.tile_source(
+            ExportSource::Linear(image.clone()),
+            p.clone(),
+            ctx.clone(),
+            "r04",
+            0,
+            false,
+            cancel.clone(),
+        );
+        export
+            .ensure_feature_patches(Orientation::from_exif(1))
+            .unwrap();
+        let patches = export.feature_patches.as_ref().unwrap();
+        let mt0 = Mt0::new().unwrap();
+        let de = |a: &[f32], b: &[f32]| {
+            delta_e_2000(mt0.mt1([a[0], a[1], a[2]]), mt0.mt1([b[0], b[1], b[2]]))
+        };
+        let mut max_error = 0.0_f64;
+        let mut changed = [0; 2];
+        for (tile, x, w) in [(0, 0, 45), (1, 45, 19)] {
+            let rgb = render(&p, Roi { x, y: 0, w, h: 32 }, Some(patches));
+            for (index, px) in rgb.chunks_exact(3).enumerate() {
+                let i = (index / w as usize) * 64 + index % w as usize + x as usize;
+                max_error = max_error.max(de(px, &after[3 * i..][..3]));
+                if de(px, &before[3 * i..][..3]) > 0.01 {
+                    assert!(
+                        (34..56).contains(&(i % 64)),
+                        "unselected face or background changed"
+                    );
+                    changed[tile] += 1;
+                }
+            }
+        }
+        eprintln!("R04 tile/full ΔE00 max={max_error:.6}; changed pixels per tile={changed:?}");
+        assert!(changed.into_iter().all(|n| n > 0));
+        assert!(max_error <= 0.1);
+    }
 }
