@@ -51,12 +51,12 @@
     window.addEventListener("keydown", keydown);
     const unlisten = events.libChanged.listen(({ payload }) => {
       if (payload.folderId === folderId && payload.reason === "offline") offline = true;
-    });
+    }).catch(console.warn);
     return () => {
       window.removeEventListener("blur", blur);
       window.removeEventListener("focus", focus);
       window.removeEventListener("keydown", keydown);
-      void unlisten.then((stop) => stop());
+      void unlisten.then((stop) => stop?.()).catch(console.warn);
     };
   });
 </script>

@@ -129,3 +129,13 @@ Ghi chú T-P10-09 (câu hỏi mở):
 - Chưa mã UI nào gọi ba command này (T-U03-14). Chưa kiểm trong cửa sổ app thật; test chạy DNG 64×48 qua webview giả, đường CPU.
 - `geom_set_uncropped` là command mới ngoài `05_API_CONTRACTS`. Cờ này đặt theo phiên; khung Before vẫn là khung đã crop.
 - `dev://preview-frame` không đánh dấu khung chưa crop: UI phải tự suy ra từ lời gọi của mình.
+
+## T-P10-20 — Vignette RAW trước demosaic (CHG-0095)
+
+| TC | Kết quả | Chạy bằng |
+|---|---|---|
+| TC-UNIT-GEO-005, TC-GOLD-OPT-001 (tích hợp N02) | Pass trên CFA Bayer 1040×520 và DNG 64×48 qua LibRaw. Hệ số mặc định làm phẳng góc theo tham chiếu CPU, giữ tâm trong 1 mã 8-bit và giữ mặt nạ clip N01 khi gain đẩy CFA vượt white. Trước khi nối, góc preview có mã 93 ở cả hai trạng thái bật/tắt. Kiểm mức 0/50/100, tắt lens, đổi profile, thiếu profile và bật lại ở đúng generation settled. | `cargo test -p literaw-core --test develop_chain vignette_demosaic_keeps_n01_clipping_and_source_coordinates -- --nocapture` và `cargo test -p literaw-app --test open_image_ipc -- --nocapture` |
+| TC-INT-PIPE-010 (preview L2 và PNG từ export thật) | Pass trên WSL. Box tuyến tính từ PNG sRGB 8-bit, tắt sharpen đầu ra. Preview CPU mặc định đạt ΔE00 p95 0,2489, mean 0,2071 và SSIM 0,99585. Thêm EV +0,75 đạt p95 0,2208, mean 0,1700 và SSIM 0,99593. Preview GPU llvmpipe ở mức vignette 50 đạt p95 0,6618, mean 0,3573 và SSIM 0,99807, sau đó chuyển CPU khi mất thiết bị. Export lại từ sidecar phiên đã đóng khớp từng byte pixel. | `cargo test -p literaw-app --test open_image_ipc -- --nocapture` (11 pass) |
+| TC-INT-PIPE-010 (biên tile) | Pass trên CFA tổng hợp 1040×520 với N02 và exposure. `DevelopTileSource` + `TileExporter` trên llvmpipe cho sRGB 16-bit khớp 0 LSB giữa tile 512², 1024² và toàn khung, kể cả tại biên tile. | `cargo test -p literaw-core --test develop_chain vignette_demosaic_keeps_n01_clipping_and_source_coordinates -- --nocapture` |
+
+N02 chạy trên CPU trước seed mà cả hai backend preview sử dụng. Các số đo trên áp dụng cho fixture và adapter đã nêu. Bộ golden ảnh máy thật và đối chiếu phần cứng Windows vẫn chờ kiểm chứng.

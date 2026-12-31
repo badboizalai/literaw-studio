@@ -192,7 +192,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **Test trước:** kiểm: ma trận AC §1 đủ bằng chứng; TC-INT-EXP-005 (riêng tư) và TC-GOLD-EXP-004 (tất định) xanh trên CI
 - **DoD:**
   - [ ] Mọi AC có bằng chứng hoặc lý do hoãn
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #674) — đã rà soát ma trận AC; chờ TC-GOLD-EXP-004 chạy render trên CI và Legal/Image Scientist ký duyệt.
 
 ## T-P12-CHG8-01 — `paramsSnapshot` + pause/cancel ≤ 2 s, tiếp tục sau crash (CHG-008)
 - **Refs:** REQ-P12-02, REQ-P12-29, REQ-P12-30, AC-P12-23, AC-P12-24

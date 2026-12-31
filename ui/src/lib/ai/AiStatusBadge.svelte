@@ -47,13 +47,13 @@
       events.jobDone.listen(end),
       events.jobFailed.listen(end),
       events.jobCancelled.listen(end),
-    ];
+    ].map((listener) => listener.catch(console.warn));
     unwrap(commands.aiGetRuntime()).then((r) => {
       // An event that arrived first is newer than this snapshot.
       if (r.provider) runtime ??= r.provider !== "cpu" ? "gpu" : r.degraded ? "cpu_fallback" : "cpu";
     }, console.warn);
     return () => {
-      for (const u of unlisten) void u.then((stop) => stop());
+      for (const u of unlisten) void u.then((stop) => stop?.()).catch(console.warn);
     };
   });
 </script>
