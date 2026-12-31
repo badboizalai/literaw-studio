@@ -1741,3 +1741,254 @@ fn presence_export_tiles_match_full_frame() {
         }
     }
 }
+
+// TC-UNIT-PRF-004, TC-INT-PIPE-010: a built-in ID can keep its spelling while
+// its local LUT content or encoding changes. A cached N13 must follow the resource.
+#[test]
+fn n13_cache_tracks_the_resolved_lut() {
+    use literaw_core::nodes::look::encode::InputSpace;
+
+    let revision = Arc::new(AtomicU32::new(0));
+    let current = Arc::clone(&revision);
+    let image = synthetic_camera_image(48, 32);
+    let executor = DevelopExecutor::new(
+        DevelopConfig {
+            color: SourceColor::WorkingRgb,
+            long_edge_l0: image.w,
+            noise_model: None,
+            cfa: None,
+            lut_loader: Some(Arc::new(move |_| {
+                let n = current.load(Ordering::Relaxed);
+                let cube = n13_lut([[0.0; 3], if n == 2 { [0.85; 3] } else { [0.95; 3] }]);
+                let space = if n == 0 {
+                    InputSpace::DisplaySrgb
+                } else {
+                    InputSpace::SceneLogLiteraw
+                };
+                Some((cube, space))
+            })),
+        },
+        cache(),
+    )
+    .unwrap();
+    let mut params = DevelopParams::default();
+    params.look.film_sim = Some("b_test_neg".into());
+    params.denoise.chroma = 0;
+    params.sharpen.amount = 0;
+    let req = PreviewRequest {
+        params: &params,
+        map: &identity((image.w, image.h)),
+        ctx: &render_ctx("b3:n13-resource"),
+        session: "n13-resource",
+        level: 0,
+        quality: Quality::Settled,
+        pyramid_gen: 0,
+        output: None,
+        cancel: &CancellationToken::new(),
+    };
+    let render = || executor.render_linear(&image, &req).unwrap().rgba8;
+    let original = render();
+    revision.store(1, Ordering::Relaxed);
+    let reencoded = render();
+    assert_ne!(original, reencoded, "encoding is part of the N13 cache key");
+    revision.store(2, Ordering::Relaxed);
+    assert_ne!(
+        reencoded,
+        render(),
+        "LUT samples are part of the N13 cache key"
+    );
+    revision.store(0, Ordering::Relaxed);
+    assert_eq!(original, render(), "the original result remains reusable");
+}
+
+fn n13_lut(data: [[f32; 3]; 2]) -> Arc<literaw_color::lut::CubeFile> {
+    Arc::new(literaw_color::lut::CubeFile {
+        title: None,
+        shaper: Some(literaw_color::lut::Lut1d {
+            size: 2,
+            domain_min: [0.0; 3],
+            domain_max: [1.0; 3],
+            data: data.into(),
+        }),
+        lut3d: None,
+    })
+}
+
+// AC-P08-08, TC-INT-PRF-001, TC-UNIT-PRF-004, TC-INT-PIPE-010
+#[test]
+fn n13_order_amount_skin_and_tiles() {
+    use literaw_color::oklab::OklabWork;
+    use literaw_color::skin::protect_weight;
+    use literaw_core::graph::registry::default_registry;
+    use literaw_core::nodes::grading::{GradingResolved, masks::GRADING_CONSTS};
+    use literaw_core::nodes::look::{LookResolved, encode::InputSpace};
+    use literaw_core::params::SkinProtectScope;
+
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP N13 tile parity: no wgpu adapter");
+        return;
+    };
+    let size = (1056, 32);
+    let skin = [0.35, 0.20, 0.13];
+    assert!(protect_weight(skin, None) > 0.25);
+    let img = Arc::new(LinearImage {
+        w: size.0,
+        h: size.1,
+        data: vec![[skin[0], skin[1], skin[2], 1.0]; (size.0 * size.1) as usize],
+    });
+    let film = (
+        n13_lut([[0.02; 3], [0.94, 0.98, 1.0]]),
+        InputSpace::SceneLogLiteraw,
+    );
+    let user = (
+        n13_lut([[0.01; 3], [0.88, 0.94, 0.98]]),
+        InputSpace::DisplayRec709G24,
+    );
+    let (film_lut, user_lut) = (film.clone(), user.clone());
+    let exec = Arc::new(
+        DevelopExecutor::new(
+            DevelopConfig {
+                color: SourceColor::WorkingRgb,
+                long_edge_l0: size.0,
+                noise_model: None,
+                cfa: None,
+                lut_loader: Some(Arc::new(move |id| match id {
+                    "b_test_neg" => Some(film_lut.clone()),
+                    "u_test" => Some(user_lut.clone()),
+                    _ => None,
+                })),
+            },
+            cache(),
+        )
+        .unwrap(),
+    );
+    let cancel = CancellationToken::new();
+    let ctx = render_ctx("b3:n13-tiles");
+    let map = identity(size);
+    let exporter = TileExporter::new(&device, &queue);
+    let output = |bits| {
+        OutputTransform::new(
+            OutputTarget {
+                kind: TargetKind::Srgb,
+                icc_hash: None,
+                bits,
+                dither: false,
+            },
+            None,
+        )
+        .unwrap()
+    };
+    let preview_output = Arc::new(output(BitDepth::U8));
+    let export_output = output(BitDepth::U16);
+    assert_eq!(
+        default_registry().get(NodeId("N14")).unwrap().inputs[0],
+        NodeId("N13")
+    );
+    let render = |p: &DevelopParams, tile| {
+        let mut source = exec.tile_source(
+            ExportSource::Linear(Arc::clone(&img)),
+            p.clone(),
+            ctx.clone(),
+            "n13-export",
+            0,
+            false,
+            cancel.clone(),
+        );
+        let req = ExportRender {
+            session: "n13-export",
+            map: &map,
+            output: &export_output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!(sink.pixels.len(), (size.0 * size.1 * 6) as usize);
+        sink.pixels
+    };
+
+    let mut p = DevelopParams::default();
+    p.sharpen.amount = 0;
+    p.denoise.chroma = 0;
+    p.grading.global.s = 20;
+    p.grading.global.h = 180;
+    p.look.film_sim = Some("b_test_neg".into());
+    p.look.lut_id = Some("u_test".into());
+    p.look.amount = 65;
+    p.look.skin_protect = 60;
+    p.look.skin_protect_scope = SkinProtectScope::ColorStack;
+    let graded = GradingResolved::from_params(&p.grading)
+        .apply(
+            &OklabWork::new().unwrap(),
+            &GRADING_CONSTS,
+            skin.map(f64::from),
+        )
+        .map(|v| v as f32);
+    let reference = LookResolved {
+        chain: vec![film, user],
+        amount: 0.65,
+        skin_protect: 0.60,
+        skin_scope: SkinProtectScope::ColorStack,
+    };
+    let expected = reference.apply_with_color_stack(graded, skin, None);
+    let rgb8 = preview_output
+        .quantize(preview_output.encode(expected), 0, 0)
+        .map(|v| v as u8);
+    let preview = exec
+        .render_linear(
+            &img,
+            &PreviewRequest {
+                params: &p,
+                map: &map,
+                ctx: &ctx,
+                session: "n13-preview",
+                level: 0,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: Some(preview_output),
+                cancel: &cancel,
+            },
+        )
+        .unwrap();
+    assert!(
+        preview
+            .rgba8
+            .chunks_exact(4)
+            .all(|pixel| pixel[..3] == rgb8)
+    );
+    let full = render(&p, 2048);
+    let rgb16 = export_output
+        .quantize(export_output.encode(expected), 0, 0)
+        .map(|v| v as u16);
+    let max_lsb = full
+        .chunks_exact(2)
+        .zip(rgb16.into_iter().cycle())
+        .map(|(a, b)| u16::from_le_bytes([a[0], a[1]]).abs_diff(b))
+        .max()
+        .unwrap();
+    assert!(
+        max_lsb <= 1,
+        "export differs from the reference by {max_lsb} LSB"
+    );
+    for tile in [512, 1024] {
+        assert_eq!(
+            render(&p, tile),
+            full,
+            "tile {tile} differs from full frame"
+        );
+    }
+    std::mem::swap(&mut p.look.film_sim, &mut p.look.lut_id);
+    assert_ne!(
+        render(&p, 512),
+        full,
+        "the two input spaces and LUTs do not commute"
+    );
+    eprintln!(
+        "N13 preview/reference: 0 LSB; 16-bit export/reference: {max_lsb} LSB; 512²/1024²/full: 0 LSB"
+    );
+}

@@ -10,8 +10,8 @@ use literaw_core::export::{
 use literaw_core::geom::{GeomMap, VignetteParamsGpu};
 use literaw_core::graph::develop::{demosaic_l0, noise_seed_key};
 use literaw_core::graph::{
-    AdapterClass, CacheBudget, DevelopConfig, DevelopExecutor, ExecError, MemoryNodeCache,
-    RenderCtx, SourceColor,
+    AdapterClass, CacheBudget, DevelopConfig, DevelopExecutor, ExecError, LutLoader,
+    MemoryNodeCache, RenderCtx, SourceColor,
 };
 use literaw_core::memory::DegradeStep;
 use literaw_core::nodes::color_base::ColorBaseSource;
@@ -43,6 +43,7 @@ use crate::commands::onboarding::settings_backend_to_api;
 use crate::ipc::error::ErrorCode;
 use crate::ipc::events::{DevDegraded, emit_checked};
 use crate::ipc::gpu::core_tier;
+use crate::ipc::look;
 use crate::session::lens_db::LensDbHandle;
 use crate::session::open::{cfa_of, lens_query, raw_error};
 use crate::session::recover::export_with_recovery;
@@ -53,6 +54,7 @@ pub fn mount_export<R: Runtime>(app: &AppHandle<R>) {
     app.manage(ExportRunner::with_renderer(Arc::new(DevelopRenderer {
         lens_db: app.state::<LensDbHandle>().inner().clone(),
         settings: Arc::clone(app.state::<Arc<SettingsStore>>().inner()),
+        lut_loader: look::render_loader(app),
         emit: Box::new(move |event| {
             if let Err(e) = emit_checked(&handle, &event) {
                 tracing::warn!(error = %e, "export event not sent");
@@ -65,6 +67,7 @@ pub fn mount_export<R: Runtime>(app: &AppHandle<R>) {
 struct DevelopRenderer {
     lens_db: LensDbHandle,
     settings: Arc<SettingsStore>,
+    lut_loader: Option<LutLoader>,
     emit: Box<dyn Fn(DevDegraded) + Send + Sync>,
     /// Opened by the first export, with the `settings.gpu` it was opened for.
     gpu: Mutex<Option<(SelftestConfig, Arc<Gpu>)>>,
@@ -193,7 +196,7 @@ impl ExportRenderer for DevelopRenderer {
                 )
             }),
             cfa: Some(cfa),
-            lut_loader: None,
+            lut_loader: self.lut_loader.clone(),
         };
         drop(source);
         // A tile is rendered once, so keeping its nodes would only cost RAM.
@@ -204,7 +207,15 @@ impl ExportRenderer for DevelopRenderer {
         let executor = DevelopExecutor::new(config, Arc::new(cache))
             .map(Arc::new)
             .map_err(|e| exec_code(image, &e))?;
-        let l0 = Arc::new(l0);
+        let mut source = executor.tile_source(
+            ExportSource::Linear(Arc::new(l0)),
+            params.clone(),
+            ctx,
+            image.image_id(),
+            0,
+            false,
+            cancel.clone(),
+        );
         let (map, _) = apply_export_resize(&map, out_size);
         let kind = target_kind(settings.color_space);
         let bits = bit_depth(&settings.format);
@@ -228,15 +239,6 @@ impl ExportRenderer for DevelopRenderer {
                 kind,
                 [out_size.0, out_size.1],
                 None,
-            );
-            let mut source = executor.tile_source(
-                ExportSource::Linear(Arc::clone(&l0)),
-                params.clone(),
-                ctx.clone(),
-                image.image_id(),
-                0,
-                false,
-                cancel.clone(),
             );
             let heal_ops = source.heal_regions(&map).map_err(|e| match e {
                 ExecError::Cancelled => PyrError::Cancelled,
@@ -339,7 +341,7 @@ fn unsupported(image: &ExportImage, path: &'static str) -> ErrorCode {
 /// The first edit [`DevelopExecutor`] would skip or replace with only a warning. Keep in step with
 /// SPEC-P11 `verification.md` §6.1.
 fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
-    let (denoise, look, effects) = (&p.denoise, &p.look, &p.effects);
+    let (denoise, effects) = (&p.denoise, &p.effects);
     [
         // Classic Remove stays locked by default (CHG-0076, `engine_unavailable`).
         ("/heal/ops", DevelopExecutor::heal_engine_unavailable(p)),
@@ -354,10 +356,6 @@ fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
         (
             "/denoise/mode",
             denoise.mode == DenoiseMode::Ai && (denoise.luma > 0 || denoise.chroma > 0),
-        ),
-        (
-            "/look",
-            (look.film_sim.is_some() || look.lut_id.is_some()) && look.amount != 0,
         ),
         (
             "/effects",
@@ -419,15 +417,13 @@ mod tests {
             ("/profile", json!({"profile": {"id": "other"}})),
             ("/profile", json!({"profile": {"intensity": 50}})),
             ("/denoise/mode", json!({"denoise": {"mode": "ai"}})),
-            ("/look", json!({"look": {"film_sim": "film"}})),
-            ("/look", json!({"look": {"lut_id": "u_1"}})),
             ("/effects", json!({"effects": {"glow": {"amount": 10}}})),
         ] {
             assert_eq!(check(patch), Some(path));
         }
         for patch in [
             json!({}),
-            json!({"look": {"lut_id": "u_1", "amount": 0}}),
+            json!({"look": {"film_sim": "b_test_neg", "lut_id": "u_1"}}),
             json!({
                 "denoise": {"luma": 30},
                 "tone": {"shadows": 40},

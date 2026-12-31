@@ -56,8 +56,8 @@ use crate::nodes::grading::{GradingParamsGpu, GradingResolved};
 use crate::nodes::hsl::bands::{BandCenters, HSL_CONSTS};
 use crate::nodes::hsl::node::HslNode;
 use crate::nodes::hsl::{HslParamsGpu, HslResolved};
+use crate::nodes::look::LookResolved;
 use crate::nodes::look::encode::InputSpace;
-use crate::nodes::look::{LookResolved, key_ext as look_key_ext};
 use crate::nodes::n04r_heal::{HealPatchCache, HealPlan, PatchSet, remove_unavailable};
 use crate::nodes::output::{BitDepth, OutputNode, OutputTarget, OutputTransform};
 #[cfg(not(feature = "patent-review-filters"))]
@@ -71,7 +71,7 @@ use crate::nodes::tone::{GREY, TONE_CONSTS_V1, ToneNode, ToneParamsGpu, ToneReso
 use crate::ops::bilateral_grid::BilateralGrid;
 use crate::optics::{DistortionModel, TcaModel};
 use crate::params::{
-    DenoiseMode, DevelopParams, Effects, SkinProtectScope, SourceKind, WbMode, params_hash,
+    DenoiseMode, DevelopParams, Effects, Look, SkinProtectScope, SourceKind, WbMode, params_hash,
 };
 use crate::pyramid::{LinearImage, PreviewPyramid};
 use crate::tiles::inverse_map::expand_and_clamp;
@@ -125,7 +125,7 @@ pub struct DevelopConfig {
     pub noise_model: Option<NoiseModel>,
     /// Sensor CFA pattern for N04N demosaic-aware chroma scaling (`None` for RGB).
     pub cfa: Option<CfaKind>,
-    /// Optional LUT resolver for N13 (`None` skips LUTs and warns once if requested).
+    /// Optional N13 LUT resolver for renders without an already resolved look.
     pub lut_loader: Option<LutLoader>,
 }
 
@@ -513,6 +513,9 @@ impl DevelopExecutor {
         } else {
             0.0
         };
+        if color_stack_skin > 0.0 && self.look_skin_analysis().is_some() {
+            return Ok(None);
+        }
 
         Ok(Some(DevelopFrame {
             color: bytemuck::cast(color_gpu),
@@ -562,10 +565,23 @@ impl DevelopExecutor {
         pyramid: &PreviewPyramid,
         req: &PreviewRequest<'_>,
     ) -> Result<PreviewFrame, ExecError> {
+        self.render_preview_with_look(pyramid, req, self.resolve_look(&req.params.look))
+    }
+
+    /// Renders with the look resolved from `req.params.look` for the app's missing-LUT events.
+    ///
+    /// # Errors
+    /// Returns the same errors as [Self::render_preview].
+    pub fn render_preview_with_look(
+        &self,
+        pyramid: &PreviewPyramid,
+        req: &PreviewRequest<'_>,
+        look: LookResolved,
+    ) -> Result<PreviewFrame, ExecError> {
         let level_img = pyramid
             .level(req.level)
             .ok_or_else(|| ExecError::Other(format!("pyramid level {} not resident", req.level)))?;
-        self.render_linear_with_l0(level_img, req, pyramid.dims(0), Some(pyramid))
+        self.render_linear_with_l0(level_img, req, pyramid.dims(0), Some(pyramid), look)
     }
 
     /// Renders a post-N04 linear RGBA image (any level or L0) through the full Develop chain
@@ -589,7 +605,7 @@ impl DevelopExecutor {
                 src.h.saturating_mul(scale).min(long),
             )
         };
-        self.render_linear_with_l0(src, req, l0, None)
+        self.render_linear_with_l0(src, req, l0, None, self.resolve_look(&req.params.look))
     }
 
     fn render_linear_with_l0(
@@ -598,6 +614,7 @@ impl DevelopExecutor {
         req: &PreviewRequest<'_>,
         l0: (u32, u32),
         pyramid: Option<&PreviewPyramid>,
+        look: LookResolved,
     ) -> Result<PreviewFrame, ExecError> {
         if req.cancel.is_cancelled() {
             return Err(ExecError::Cancelled);
@@ -627,6 +644,8 @@ impl DevelopExecutor {
             pyramid_gen: req.pyramid_gen,
         };
         let mut args = preview_args(src, req, heal);
+        let look = self.prepare_look(&req.params.look, look);
+        args.look = look.as_ref();
         let presence = self.preview_presence_prep(src, req, l0, pyramid, heal)?;
         args.presence_prep = presence.as_ref().map(|(prep, key)| (prep, key));
         let (pre_key, pre_entry) = self.run_pre_n17(&args)?;
@@ -821,6 +840,7 @@ impl DevelopExecutor {
                 "raw tile source needs a prepared N02 seed",
             );
         }
+        let look = self.prepare_look(&params.look, self.resolve_look(&params.look));
         DevelopTileSource {
             executor: Arc::clone(self),
             source,
@@ -832,6 +852,7 @@ impl DevelopExecutor {
             demosaic: None,
             tone_grid: None,
             presence_prep: None,
+            look,
             feature_patches: None,
             heal_plan: None,
         }
@@ -1909,26 +1930,9 @@ impl DevelopExecutor {
         in_entries: &[Arc<CacheEntry>],
         prev: (CacheKey, Arc<CacheEntry>),
     ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
-        let wants_lut =
-            (p.look.film_sim.is_some() || p.look.lut_id.is_some()) && p.look.amount != 0;
-        let wants_color_stack =
-            p.look.skin_protect_scope == SkinProtectScope::ColorStack && p.look.skin_protect > 0;
-        if !wants_lut && !wants_color_stack {
+        let Some(PreparedLook { resolved, key_ext }) = args.look else {
             return Ok(prev);
-        }
-        let (resolved, missing) = LookResolved::from_look(&p.look, |id| {
-            self.config.lut_loader.as_ref().and_then(|load| load(id))
-        });
-        if !missing.is_empty() && wants_lut {
-            self.warn_once(
-                WARN_N13_LUT,
-                "N13",
-                "requested film_sim/lut_id could not be loaded (no LUT loader or missing LUT)",
-            );
-        }
-        if resolved.is_identity() {
-            return Ok(prev);
-        }
+        };
         let mut keys = in_keys.to_vec();
         let x11_entry =
             if resolved.skin_scope == SkinProtectScope::ColorStack && resolved.skin_protect > 0.0 {
@@ -1941,12 +1945,11 @@ impl DevelopExecutor {
             } else {
                 None
             };
-        let ext = look_key_ext(&p.look, 0);
         let key = cache_key(
             desc,
             &params_hash(p, desc.sections),
             &keys,
-            &ext,
+            key_ext,
             args.roi,
             args.level,
             args.quality,
@@ -1961,6 +1964,7 @@ impl DevelopExecutor {
                     CachePayload::Cpu(d) if d.len() == src.len() => Some(&**d),
                     _ => None,
                 });
+                let skin = self.look_skin_plane(resolved, args)?;
                 let mut out = vec![0.0f32; src.len()];
                 out.par_chunks_mut(LOOK_CHUNK_PX * 3)
                     .enumerate()
@@ -1970,25 +1974,26 @@ impl DevelopExecutor {
                         }
                         let start = chunk_idx * LOOK_CHUNK_PX * 3;
                         let src_chunk = &src[start..start + dst_chunk.len()];
-                        if let Some(x11) = x11_slice {
-                            let x11_chunk = &x11[start..start + dst_chunk.len()];
-                            for ((dst, s), x11_px) in dst_chunk
-                                .chunks_exact_mut(3)
-                                .zip(src_chunk.chunks_exact(3))
-                                .zip(x11_chunk.chunks_exact(3))
-                            {
-                                dst.copy_from_slice(&resolved.apply_with_color_stack(
-                                    [s[0], s[1], s[2]],
-                                    [x11_px[0], x11_px[1], x11_px[2]],
-                                    None,
-                                ));
-                            }
-                        } else {
-                            for (dst, s) in
-                                dst_chunk.chunks_exact_mut(3).zip(src_chunk.chunks_exact(3))
-                            {
-                                dst.copy_from_slice(&resolved.apply([s[0], s[1], s[2]], None));
-                            }
+                        for (i, (dst, s)) in dst_chunk
+                            .chunks_exact_mut(3)
+                            .zip(src_chunk.chunks_exact(3))
+                            .enumerate()
+                        {
+                            let offset = start + 3 * i;
+                            let weight = skin
+                                .as_ref()
+                                .map(|plane| f32::from(plane[offset / 3]) / 255.0);
+                            let x = [s[0], s[1], s[2]];
+                            let out = if let Some(x11) = x11_slice {
+                                resolved.apply_with_color_stack(
+                                    x,
+                                    [x11[offset], x11[offset + 1], x11[offset + 2]],
+                                    weight,
+                                )
+                            } else {
+                                resolved.apply(x, weight)
+                            };
+                            dst.copy_from_slice(&out);
                         }
                         Ok(())
                     })?;
@@ -2003,6 +2008,84 @@ impl DevelopExecutor {
             })?;
         Ok((key, entry))
     }
+
+    fn resolve_look(&self, look: &Look) -> LookResolved {
+        let (resolved, missing) = LookResolved::from_look(look, |id| {
+            self.config.lut_loader.as_ref().and_then(|load| load(id))
+        });
+        if !missing.is_empty() && look.amount != 0 {
+            self.warn_once(
+                WARN_N13_LUT,
+                "N13",
+                "requested film_sim/lut_id could not be loaded (no LUT loader or missing LUT)",
+            );
+        }
+        resolved
+    }
+
+    fn prepare_look(&self, look: &Look, resolved: LookResolved) -> Option<PreparedLook> {
+        (!resolved.is_identity()).then(|| {
+            let skin_key = self
+                .look_skin_analysis()
+                .filter(|_| resolved.skin_protect > 0.0)
+                .map(|analysis| &analysis.key);
+            PreparedLook {
+                key_ext: resolved.render_key(look, skin_key),
+                resolved,
+            }
+        })
+    }
+
+    fn look_skin_analysis(&self) -> Option<&FeatureAnalysis> {
+        self.feature_analysis.as_ref().filter(|analysis| {
+            let masks = &analysis.masks.global;
+            masks.contains_key(&MaskClass::FaceSkin) || masks.contains_key(&MaskClass::BodySkin)
+        })
+    }
+
+    fn look_skin_plane(
+        &self,
+        look: &LookResolved,
+        args: &PreN17Args<'_>,
+    ) -> Result<Option<Vec<u8>>, ExecError> {
+        let Some(analysis) = self
+            .look_skin_analysis()
+            .filter(|_| look.skin_protect > 0.0)
+        else {
+            return Ok(None);
+        };
+        let refine = MaskRefine::new(
+            analysis.coords.as_ref(),
+            analysis.source_size_l0,
+            analysis.guide.as_ref(),
+        );
+        let Roi { x, y, w, h } = args.roi;
+        let region = RenderRegion {
+            level: args.level,
+            x,
+            y,
+            w,
+            h,
+        };
+        refine
+            .mask_at(
+                &analysis.masks,
+                MaskClass::SkinAll,
+                None,
+                region,
+                args.cancel,
+            )
+            .map(Some)
+            .map_err(|err| match err {
+                ParseError::Cancelled => ExecError::Cancelled,
+                other => ExecError::Other(other.to_string()),
+            })
+    }
+}
+
+struct PreparedLook {
+    resolved: LookResolved,
+    key_ext: [u8; 32],
 }
 
 struct PreN17Args<'a> {
@@ -2018,6 +2101,7 @@ struct PreN17Args<'a> {
     seed_rgba: Arc<[f32]>,
     tone_grid: Option<(&'a BilateralGrid, &'a [u8; 32])>,
     presence_prep: Option<(&'a PresencePrepared, &'a CacheKey)>,
+    look: Option<&'a PreparedLook>,
     feature_patches: Option<&'a [FeaturePatch]>,
     heal: HealRender<'a>,
 }
@@ -2099,6 +2183,7 @@ fn preview_args<'a>(
         seed_rgba,
         tone_grid: None,
         presence_prep: None,
+        look: None,
         feature_patches: None,
         heal,
     }
@@ -2544,6 +2629,7 @@ pub struct DevelopTileSource {
     demosaic: Option<DemosaicNode>,
     tone_grid: Option<(Arc<BilateralGrid>, [u8; 32])>,
     presence_prep: Option<(PresencePrepared, CacheKey)>,
+    look: Option<PreparedLook>,
     feature_patches: Option<Vec<FeaturePatch>>,
     heal_plan: Option<(Orientation, Arc<HealPlan>)>,
 }
@@ -2706,6 +2792,7 @@ impl DevelopTileSource {
                 seed_rgba,
                 tone_grid: None,
                 presence_prep: None,
+                look: None,
                 feature_patches: None,
                 heal: HealRender::Skip,
             },
@@ -2747,6 +2834,7 @@ impl DevelopTileSource {
                 seed_rgba,
                 tone_grid: None,
                 presence_prep: None,
+                look: None,
                 feature_patches: None,
                 heal: HealRender::Export(&patches),
             },
@@ -2802,6 +2890,7 @@ impl DevelopTileSource {
                 .as_ref()
                 .map(|(grid, key)| (grid.as_ref(), key)),
             presence_prep: None,
+            look: None,
             feature_patches: None,
             heal: HealRender::Export(&patches),
         };
@@ -2942,6 +3031,7 @@ impl DevelopTileSource {
                             .as_ref()
                             .map(|(grid, key)| (grid.as_ref(), key)),
                         presence_prep: self.presence_prep.as_ref().map(|(prep, key)| (prep, key)),
+                        look: self.look.as_ref(),
                         feature_patches: None,
                         heal: HealRender::Export(&heal),
                     },
@@ -3007,6 +3097,7 @@ impl TileSource for DevelopTileSource {
                 seed_rgba,
                 tone_grid: tone_grid_ref,
                 presence_prep: self.presence_prep.as_ref().map(|(prep, key)| (prep, key)),
+                look: self.look.as_ref(),
                 feature_patches: self.feature_patches.as_deref(),
                 heal: HealRender::Export(&patches),
             })
@@ -3357,6 +3448,104 @@ mod feature_tests {
         }
     }
 
+    // TC-INT-PIPE-010, REQ-P08-30: optional A04 skin weights follow the same
+    // image and generation as the colour stack; an empty plane suppresses protection.
+    #[test]
+    #[allow(clippy::unwrap_used)]
+    fn n13_skin_plane_participates_in_pixels_and_cache_key() {
+        let cache = Arc::new(MemoryNodeCache::new(CacheBudget {
+            gpu_bytes: 0,
+            cpu_bytes: 8 << 20,
+        }));
+        let make = |alpha: u8| {
+            let skin = MaskPlane::new(
+                64,
+                32,
+                Affine2 {
+                    m: [[1.0 / 64.0, 0.0, 0.0], [0.0, 1.0 / 32.0, 0.0]],
+                },
+                vec![alpha; 64 * 32].into(),
+                1.0,
+                MaskSource::Polygon,
+            );
+            DevelopExecutor::new(
+                DevelopConfig {
+                    color: SourceColor::WorkingRgb,
+                    long_edge_l0: 64,
+                    cfa: None,
+                    noise_model: None,
+                    lut_loader: None,
+                },
+                Arc::clone(&cache) as _,
+            )
+            .unwrap()
+            .with_feature_analysis(FeatureAnalysis {
+                key: [alpha; 32],
+                source_size_l0: [64, 32],
+                coords: Arc::new(Grid),
+                guide: Arc::new(Grid),
+                masks: Arc::new(MaskSet {
+                    capability: Capability::Reduced,
+                    faceset_hash: [0; 32],
+                    mask_w: 64,
+                    mask_h: 32,
+                    global: [(MaskClass::FaceSkin, skin)].into(),
+                    faces: Vec::new(),
+                    face_owner: None,
+                    models: Vec::new(),
+                    impl_version: 1,
+                }),
+                faces: Vec::new(),
+            })
+        };
+        let image = LinearImage {
+            w: 64,
+            h: 32,
+            data: vec![[0.35, 0.20, 0.13, 1.0]; 64 * 32],
+        };
+        let mut p = DevelopParams::default();
+        p.sharpen.amount = 0;
+        p.denoise.chroma = 0;
+        p.grading.global.l = 50;
+        p.look.skin_protect_scope = SkinProtectScope::ColorStack;
+        p.look.skin_protect = 100;
+        let req = PreviewRequest {
+            params: &p,
+            map: &GeomMap::of_image(
+                &p.geometry,
+                &crate::compare::SourceFrame {
+                    size: (64, 32),
+                    exif: 1,
+                    focal_35mm: None,
+                },
+                None,
+            ),
+            ctx: &RenderCtx {
+                source_fast_hash: "n13-skin-plane".into(),
+                decoder_version: "test".into(),
+                working_space: "rec2020_linear",
+                display_profile: None,
+                adapter: AdapterClass::Cpu,
+            },
+            session: "n13-skin-plane",
+            level: 0,
+            quality: Quality::Settled,
+            pyramid_gen: 0,
+            output: None,
+            cancel: &CancellationToken::new(),
+        };
+        let protected = make(255).render_linear(&image, &req).unwrap().rgba8;
+        let empty = make(0).render_linear(&image, &req).unwrap().rgba8;
+        assert_ne!(protected, empty);
+        let mut unprotected = p.clone();
+        unprotected.look.skin_protect = 0;
+        let req = PreviewRequest {
+            params: &unprotected,
+            ..req
+        };
+        assert_eq!(empty, make(255).render_linear(&image, &req).unwrap().rgba8);
+    }
+
     fn face_planes(id: FaceId, x: u8) -> FaceMasks {
         let data: Arc<[u8]> = (0..128)
             .map(|i| {
@@ -3487,6 +3676,7 @@ mod feature_tests {
                     seed_rgba,
                     tone_grid: None,
                     presence_prep: None,
+                    look: None,
                     feature_patches: patches,
                     heal: HealRender::Skip,
                 })
