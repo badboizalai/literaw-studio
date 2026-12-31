@@ -160,7 +160,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=low · agent=implementer-ui
 - **Test trước:** Vitest bảng hiển thị 3 license từ mock `ai_models_list`; TC-E2E-AIRT-003 (tauri-driver mở About, đối chiếu lock)
 - **DoD:** [ ] `THIRD_PARTY_NOTICES` có khối model (kiểm drift của D07)
-- **Trạng thái:** Partial (PR #n)
+- **Trạng thái:** Partial (PR #691)
 - **Tồn đọng:** DoD `THIRD_PARTY_NOTICES` chờ T-D07-05 (`notices generate` còn là stub); TC-E2E-AIRT-003 cần Windows + tauri-driver (lock hiện chưa có entry `ship: true`); key là `common.about.models.*` thay cho đường dẫn ở spec §6 (CHG-0101, chờ duyệt). Bản dev liệt kê mọi model trong lock; bản release chỉ nhúng `ship: true`.
 
 ## T-M02-15 — Pipeline model: `models/scripts/*`, workflow `model-qa.yml`, bước phát hành model trong `release.yml`
