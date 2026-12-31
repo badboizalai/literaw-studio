@@ -4,12 +4,13 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 
 use wgpu::util::DeviceExt;
 
 use crate::adapters::{Api, WARP_ID};
+use crate::heal::{HealGpu, HealPatch, HealRoi};
 use crate::megapass::{CURVE_LUT_LEN, GRADING_PARAMS_SIZE, HSL_PARAMS_SIZE, Look, MegaPass};
 use crate::nodes::color_base::ColorBase;
 use crate::nodes::detail::{Sharpen, SharpenView};
@@ -126,7 +127,7 @@ pub enum DevelopError {
     Failed(String),
 }
 
-fn failed(e: impl std::fmt::Display) -> DevelopError {
+pub(crate) fn failed(e: impl std::fmt::Display) -> DevelopError {
     DevelopError::Failed(e.to_string())
 }
 
@@ -142,6 +143,7 @@ pub struct DevelopGpu {
     mega: MegaPass,
     warp: Warp,
     output: Output,
+    heal: OnceLock<HealGpu>,
     to_buffer: wgpu::ComputePipeline,
     to_texture: wgpu::ComputePipeline,
     /// Uploaded levels, oldest first.
@@ -177,6 +179,7 @@ impl DevelopGpu {
             mega: MegaPass::new(&device, &queue, wgpu::TextureFormat::Rgba16Float),
             warp: Warp::new(&device),
             output: Output::new(&device, &queue),
+            heal: OnceLock::new(),
             to_buffer,
             to_texture,
             sources: Vec::new(),
@@ -222,11 +225,51 @@ impl DevelopGpu {
         frame: &DevelopFrame,
         taps: bool,
     ) -> Result<Rendered, DevelopError> {
-        if self.lost.load(Ordering::Acquire) {
+        self.render_with_heal_patches(src, frame, taps, &[])
+    }
+
+    /// Applies resolved N04R patches in order before N05. The original pyramid
+    /// texture is kept in the source cache for other edits and before/after.
+    ///
+    /// # Errors
+    /// Returns an error for invalid patch bounds or if rendering fails.
+    pub fn render_with_heal_patches(
+        &mut self,
+        src: &DevelopSource<'_>,
+        frame: &DevelopFrame,
+        taps: bool,
+        patches: &[HealPatch<'_>],
+    ) -> Result<Rendered, DevelopError> {
+        let device = self.device.clone();
+        let lost = Arc::clone(&self.lost);
+        Self::checked(&device, &lost, || self.run(src, frame, taps, patches))
+    }
+
+    /// Computes a linear N04R patch before the Develop preview colour stages.
+    ///
+    /// # Errors
+    /// Returns an error for invalid or unsupported ROIs, non-convergence or
+    /// device failures. The caller can use the f64 CPU result in their place.
+    pub fn heal_roi(&self, roi: &HealRoi<'_>) -> Result<Vec<[f32; 4]>, DevelopError> {
+        let Some(bounds) = roi.bounds(&self.device.limits())? else {
+            return Ok(roi.rgba.to_vec());
+        };
+        Self::checked(&self.device, &self.lost, || {
+            self.heal
+                .get_or_init(|| HealGpu::new(&self.device))
+                .run(self, roi, bounds)
+        })
+    }
+
+    fn checked<T>(
+        device: &wgpu::Device,
+        lost: &AtomicBool,
+        op: impl FnOnce() -> Result<T, DevelopError>,
+    ) -> Result<T, DevelopError> {
+        if lost.load(Ordering::Acquire) {
             return Err(DevelopError::Lost);
         }
         // Without scopes wgpu panics on these errors.
-        let device = self.device.clone();
         let scopes = [
             wgpu::ErrorFilter::Validation,
             wgpu::ErrorFilter::OutOfMemory,
@@ -234,15 +277,15 @@ impl DevelopGpu {
         ]
         .map(|filter| device.push_error_scope(filter));
         // wgpu also panics when it maps a new buffer of a device that was just lost.
-        let result = catch_unwind(AssertUnwindSafe(|| self.run(src, frame, taps)))
-            .unwrap_or_else(|_| Err(failed("wgpu panicked")));
+        let result =
+            catch_unwind(AssertUnwindSafe(op)).unwrap_or_else(|_| Err(failed("wgpu panicked")));
         // Scopes are a stack.
         let error = scopes
             .into_iter()
             .rev()
             .filter_map(|scope| block_on(scope.pop()))
             .last();
-        if self.lost.load(Ordering::Acquire) {
+        if lost.load(Ordering::Acquire) {
             return Err(DevelopError::Lost);
         }
         match error {
@@ -256,6 +299,7 @@ impl DevelopGpu {
         src: &DevelopSource<'_>,
         frame: &DevelopFrame,
         taps: bool,
+        patches: &[HealPatch<'_>],
     ) -> Result<Rendered, DevelopError> {
         let limits = self.device.limits();
         let px = u64::from(src.width) * u64::from(src.height);
@@ -286,6 +330,7 @@ impl DevelopGpu {
         let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("develop"),
         });
+        let source = self.apply_heal_patches(&mut enc, source, patches)?;
         let [base, tone, working] = self.encode_working(&mut enc, &source, frame)?;
         let warped = self
             .warp
@@ -357,6 +402,54 @@ impl DevelopGpu {
                 }
             }),
         })
+    }
+
+    fn apply_heal_patches(
+        &self,
+        enc: &mut wgpu::CommandEncoder,
+        source: wgpu::Texture,
+        patches: &[HealPatch<'_>],
+    ) -> Result<wgpu::Texture, DevelopError> {
+        if patches.is_empty() {
+            return Ok(source);
+        }
+        let image = self.device.create_texture(&source_texture_descriptor(
+            source.size(),
+            wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::TEXTURE_BINDING,
+        ));
+        enc.copy_texture_to_texture(source.as_image_copy(), image.as_image_copy(), source.size());
+        for patch in patches {
+            let [x, y] = patch.origin;
+            let [width, height] = patch.size;
+            let size = wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            };
+            if width == 0
+                || height == 0
+                || x.saturating_add(width) > source.width()
+                || y.saturating_add(height) > source.height()
+                || u64::from(width) * u64::from(height) != patch.rgba.len() as u64
+            {
+                return Err(DevelopError::Limit("heal patch bounds"));
+            }
+            let texture = self.device.create_texture_with_data(
+                &self.queue,
+                &source_texture_descriptor(size, wgpu::TextureUsages::COPY_SRC),
+                wgpu::util::TextureDataOrder::LayerMajor,
+                bytemuck::cast_slice(patch.rgba),
+            );
+            enc.copy_texture_to_texture(
+                texture.as_image_copy(),
+                wgpu::TexelCopyTextureInfo {
+                    origin: wgpu::Origin3d { x, y, z: 0 },
+                    ..image.as_image_copy()
+                },
+                size,
+            );
+        }
+        Ok(image)
     }
 
     /// N05…N13; returns the outputs of N07, N08 and N13.
@@ -518,21 +611,14 @@ impl DevelopGpu {
         }
         let texture = self.device.create_texture_with_data(
             &self.queue,
-            &wgpu::TextureDescriptor {
-                label: Some("develop source"),
-                size: wgpu::Extent3d {
+            &source_texture_descriptor(
+                wgpu::Extent3d {
                     width: src.width,
                     height: src.height,
                     depth_or_array_layers: 1,
                 },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: wgpu::TextureFormat::Rgba32Float,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
-                texture_binding_view_dimension: None,
-            },
+                wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC,
+            ),
             wgpu::util::TextureDataOrder::LayerMajor,
             bytemuck::cast_slice(src.rgba),
         );
@@ -543,7 +629,7 @@ impl DevelopGpu {
         texture
     }
 
-    fn submit_and_wait(
+    pub(crate) fn submit_and_wait(
         &self,
         enc: wgpu::CommandEncoder,
         readback: &wgpu::Buffer,
@@ -560,6 +646,23 @@ impl DevelopGpu {
             })
             .map_err(failed)?;
         rx.try_recv().map_err(failed)?.map_err(failed)
+    }
+}
+
+fn source_texture_descriptor(
+    size: wgpu::Extent3d,
+    usage: wgpu::TextureUsages,
+) -> wgpu::TextureDescriptor<'static> {
+    wgpu::TextureDescriptor {
+        label: Some("develop linear source"),
+        size,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba32Float,
+        usage,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
     }
 }
 

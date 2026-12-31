@@ -15,6 +15,7 @@ pub const CRATE_NAME: &str = "literaw-gpu";
 
 pub mod adapters;
 pub mod develop;
+pub mod heal;
 pub mod lut_cache;
 pub mod megapass;
 pub mod selftest;
