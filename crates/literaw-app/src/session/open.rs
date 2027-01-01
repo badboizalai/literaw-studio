@@ -693,6 +693,7 @@ pub struct OpenImageResp {
 /// # Errors
 /// `E_NOT_FOUND` for an unknown id or a missing file; as [`open_image`]. A file that cannot be
 /// decoded opens, and `dev://open-failed` follows.
+#[allow(clippy::too_many_lines)] // session setup, GPU warmup, and decode/render wiring
 pub fn open_library_image(
     sessions: &SessionRegistry,
     library: &Library,
