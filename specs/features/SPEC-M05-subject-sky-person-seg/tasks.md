@@ -60,7 +60,7 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Test trước:** TC-INT-SEG-002 (tile seam ΔE ≤ 0,1), TC-INT-SEG-003 (span A05 = 0 khi kéo slider; task/FaceSet đổi thì miss; khóa đĩa CPU = GPU), TC-UNIT-PARSE-001 (LRMK cũ/mới round-trip)
 - **DoD:**
   - [ ] Code + test xanh · [ ] fuzz LRMK lớp mới · [ ] RTM + verification
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #721)
 
 ## T-M05-06 — IPC `mask_ai_generate` (subject/sky/person/background) + vòng đời + hạ cấp + tạo lại
 - **Refs:** REQ-M05-08, REQ-M05-09, REQ-M05-10, REQ-M05-11, AC-M05-01, AC-M05-06, AC-M05-07, contracts/ipc-seg.md

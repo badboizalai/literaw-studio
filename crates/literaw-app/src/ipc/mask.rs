@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use specta::Type;
 use tauri::{AppHandle, State};
+use tokio_util::sync::CancellationToken;
 
 use super::error::{ErrorCode, IpcError, ParamValue};
 use super::events::{DevMaskState, MaskAiState, ParamsVersion, emit_checked};
@@ -426,11 +427,23 @@ impl EditSession {
     /// # Errors
     /// `E_INVALID_ARG` for a bad `init` or a 33rd mask.
     pub fn mask_create(&self, value: &Value) -> Result<MaskCreated, IpcError> {
+        self.mask_insert(None, || init(value, &[]))
+    }
+
+    /// Shared insertion for user-created shapes and completed AI jobs.
+    pub(super) fn mask_insert(
+        &self,
+        cancel: Option<&CancellationToken>,
+        build: impl FnOnce() -> Result<Value, IpcError>,
+    ) -> Result<MaskCreated, IpcError> {
         let (mask_id, params_version) = self.edit_masks(LABEL_ADD, None, |masks, _| {
+            if cancel.is_some_and(CancellationToken::is_cancelled) || self.closed.is_cancelled() {
+                return Err(IpcError::new(ErrorCode::Cancelled));
+            }
             if masks.len() >= MAX_MASKS {
                 return Err(over("/masks", "too many items", MAX_MASKS));
             }
-            let mut mask = init(value, &[])?;
+            let mut mask = build()?;
             let id = next_id(masks, "id", 'm');
             mask["id"] = json!(id);
             check_mask(&mask, masks.len())?;
@@ -857,7 +870,7 @@ fn stroke_number(stroke_id: &str) -> Result<u32, IpcError> {
 }
 
 /// The open session `session_id`, sending `dev://mask-state` from now on.
-fn session(
+pub(super) fn session(
     app: &AppHandle,
     sessions: &SessionRegistry,
     session_id: &str,

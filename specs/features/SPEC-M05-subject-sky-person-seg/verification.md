@@ -30,8 +30,8 @@ date:
 | AC-M05-03 (spike) | 04 | S-M05-1 | IoU TB 0,8378 trên 50 cảnh tổng hợp | 10 cảnh mỗi lát cắt: trời xanh 0,9381 · lỗ kín 0,9347 · sương 0,9284 · hoàng hôn 0,9365 · đêm 0,4513. Kết quả đêm dưới 0,80 cần xem lại trước khi bật áp tự động. Phép đo 50 ảnh phong cảnh thật chờ bộ ảnh có quyền sử dụng (T-M05-08 / BLK-002). |
 | AC-M05-04 | 05 | TC-GOLD-SEG-003 | … | … |
 | AC-M05-04 (fixture) | 05 | TC-UNIT-SEG-004 | Đạt | T-M05-04, `cargo test -p literaw-core --test seg_subject`: A02 rỗng hợp lệ cho gợi ý Classic với confidence ≤ 0,6, IoU ≥ 0,70 trên ảnh sản phẩm tổng hợp, plane và bit confidence giống nhau ở 1/4 luồng. Kiểm mask rỗng tin cậy thấp khi có mặt và giữ lỗi Segmenter khi A02 chưa có kết quả. |
-| AC-M05-05 | 06 | TC-INT-SEG-002 | … | … |
-| AC-M05-06 | 07, 10 | TC-INT-SEG-003, TC-INT-AI-010 | … | … |
+| AC-M05-05 | 06 | TC-INT-SEG-002, TC-UNIT-PARSE-001 | Đạt phần seam tile; Boundary-F chưa đo | T-M05-05, `cargo test -p literaw-core --test seg_node`: plane `subject` tổng hợp, khung 9568×6376, tile 1024² và dải cắt ngang đường nối so với toàn khung, ΔE00 max 0,000000 (exposure +0,5 mô phỏng trên xám giữa, không qua đường export thật). `--test parsing_format` (literaw-ai): LRMK v1 round-trip lớp 8/25/26; `cargo fuzz run maskset` 61 s, 7,56 triệu lượt, không lỗi. |
+| AC-M05-06 | 07, 10 | TC-INT-SEG-003, TC-INT-AI-010 | Đạt phần cache A05; sidecar/thông báo chờ T-M05-06 | T-M05-05, `cargo test -p literaw-core --test seg_node`: 0 span A05 sau 50 lần đổi `exposure.ev`/`hsl`/`look.lut_id`; miss khi đổi task, FaceSet, phiên bản model; khóa đĩa CPU = GPU. Chưa có mã sản phẩm gọi `run_scene_segmentation` (T-M05-06). |
 | AC-M05-07 | 08, 11 | TC-INT-SEG-004, TC-INT-AI-007, TC-INT-AI-014, TC-PERF-SEG-003 | … | … |
 | AC-M05-08 | 12 | TC-UNIT-SEG-001, TC-INT-SEG-005 | Đạt phần unit `person` và `classic_sky` | T-M05-02, `cpu_fixture_person_plane_is_bit_identical_across_runs`: R8 và bit confidence trùng ở 1/4/8 luồng với fixture Segmenter và hai ROI xoay giao nhau. `classic_sky_is_bit_identical_across_1_4_8_threads`: R8 và bit confidence trùng ở 1/4/8 luồng trên fixture 1024×683. Đối chứng 60 ảnh và parity provider còn chờ bộ eval và T-M05-09/T-M05-10. |
 | AC-M05-09 | 14 | TC-GOLD-SEG-004 | … | … |
@@ -80,6 +80,7 @@ Lát cắt trời: xanh, mây dày, hoàng hôn, sương, đêm, tán cây, dây
 ## 7. Vấn đề tồn đọng & ngoại lệ
 - Q1–Q10 đã đóng trong spec và CHG-0074. Ghi đo trời theo floor v1 và ghi riêng FR-066 ≥ 0,92; đối chiếu TC-INT-AI-005/011 trong đợt sync QA.
 - Segmenter còn thiếu approval dataset, ONNX/parity và số đo provider; IPC ghi sidecar chờ đồng bộ `AiRef.capability` qua T-M04-10. Kết quả các nhóm Monk thiếu mẫu phải ghi thiếu dữ liệu và chặn áp tự động.
+- T-M05-05: `classic_sky` trả plane ở kích thước analysis (cạnh dài ≤ 2048), chưa phải `min(cạnh gốc, 4096)` của REQ-M05-06; A04 lấy mẫu lên qua `to_analysis`. Cần đối chiếu khi đo Boundary-F.
 
 ## 8. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  PO: ___  AI Eng: ___  Legal: ___

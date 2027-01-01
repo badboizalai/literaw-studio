@@ -260,10 +260,28 @@
     "id"
   ],
   "$defs": {
+    "AiCapability": {
+      "type": "string",
+      "enum": [
+        "full",
+        "lite",
+        "cpu"
+      ]
+    },
     "AiRef": {
       "description": "Tham chiếu mask AI (M04 `mask-format.md` §6, M05 `ipc-seg.md`).",
       "type": "object",
       "properties": {
+        "capability": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AiCapability"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "classes": {
           "type": "array",
           "items": {

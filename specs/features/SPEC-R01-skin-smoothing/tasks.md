@@ -147,10 +147,10 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-SKIN-001 (mặc định, apply/delete tự động giữ lớp tay), TC-INT-SKIN-002 (metrics đúng phiên bản), TC-INT-SKIN-003 (khôi phục kết cấu qua một bước History), TC-INT-SKIN-006 (sidecar AI fallback giữ mode, upsert mới bị từ chối); kiểm allowlist F04
 - **DoD:**
-  - [ ] Code + test xanh; bindings sinh khớp
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh; bindings sinh khớp
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #718)
 
 ## T-R01-11 — UI panel Da (Svelte 5) + i18n vi/en + tooltip + a11y
 - **Refs:** REQ-R01-19, REQ-R01-24, AC-R01-14, AC-R01-18, Q7
@@ -163,7 +163,7 @@ flowchart LR
   - [ ] `pnpm check`, `pnpm test`, `pnpm i18n:check` xanh
   - [ ] i18n vi+en, tooltip key
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #728)
 
 ## T-R01-12 — Golden + benchmark + riêng tư
 - **Refs:** AC-R01-01…12, AC-R01-14, AC-R01-15, AC-R01-19

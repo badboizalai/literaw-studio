@@ -37,6 +37,8 @@
   registerPresetPanel(developRegistry);
   developRegistry.register({ id: "retouch.heal", module: "retouch", region: "right", minLevel: "basic", order: 0,
     toolKey: "retouch.heal.spot", paramPaths: ["/heal"], component: () => import("../panels/retouch/heal/HealPanel.svelte") });
+  developRegistry.register({ id: "retouch.skin", module: "retouch", region: "right", minLevel: "basic", order: 1,
+    toolKey: "retouch.skin.panel", paramPaths: ["/retouch/layers"], component: () => import("../panels/retouch/SkinPanel.svelte") });
   const guidePanels = $derived(panelRegistry ?? developRegistry);
   let develop = $state.raw<{ store: DevelopParamStore; catalog: TrySession["catalog"]; committer: ParamCommitter }>();
 
@@ -378,6 +380,7 @@
 
   function onkeydown(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
+    if (active === "retouch" && event.key === "Tab" && document.activeElement?.closest('[data-panel="retouch.skin"]')) return;
     cycleRegion(event);
     registry.dispatch(event, {
       module: active,

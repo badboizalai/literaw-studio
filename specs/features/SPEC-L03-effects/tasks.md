@@ -66,7 +66,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-FX-001 — crop lệch tâm, xoay, distortion, roundness và giữ highlight.
 - **DoD:** Golden đúng hình học và highlight. Mốc hiệu năng kiểm ở T-L03-08.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #695)
 
 ## T-L03-06 — Nối N16 vào executor chung và kiểm tile
 - **Refs:** REQ-L03-01…REQ-L03-03, REQ-L03-19, REQ-L03-22, AC-L03-01, AC-L03-10
@@ -76,7 +76,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-FX-002 — executor CPU/GPU thật chạy N16, đường tile/resize và neutral; đối chiếu layout `EffectsUniform` Rust/WGSL bằng naga.
 - **DoD:** Neutral trùng bit, tile so full-frame đạt ≤ 0,1 cho grain/vignette, nghiệm thu parity theo fixture hai hiệu ứng này. Bỏ qua chẩn đoán `WARN_N16_EFFECTS` ở đường đã được nối khi hoàn tất T-L03-07.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #710)
 
 ## T-L03-07 — Glow/Orton và halation: pass toàn cục L3
 - **Refs:** REQ-L03-11, REQ-L03-12, REQ-L03-24, AC-L03-05, AC-L03-06
