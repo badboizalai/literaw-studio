@@ -31,7 +31,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-CTX-001, TC-UNIT-CTX-002, TC-UNIT-CTX-003, TC-UNIT-CTX-004; thiếu field, id đã gỡ, alias và version.
 - **DoD:** Khớp schema/snapshot; nạp trong ngân sách §5; log chỉ mã trường/lý do.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #716)
 
 ## T-L04-03 — IPC chọn ngữ cảnh P13 và phân hạng preset L01
 - **Refs:** REQ-L04-04, REQ-L04-10, REQ-L04-12, REQ-L04-13, REQ-L04-15, REQ-L04-22, contracts/ipc-context.md

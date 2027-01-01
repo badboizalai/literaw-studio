@@ -108,6 +108,43 @@ fn metadata(root: &Path, fixture: bool) -> Result<Metadata> {
     serde_json::from_slice(&output.stdout).context("parse Cargo metadata")
 }
 
+/// What Cargo really compiles into the Windows release. `cargo metadata` also lists
+/// dependencies that only another workspace member's features switch on.
+fn built(root: &Path) -> Result<BTreeSet<String>> {
+    let output = Command::new("cargo")
+        .args([
+            "tree",
+            "--locked",
+            "--manifest-path",
+            "crates/literaw-app/Cargo.toml",
+            "--target",
+            "x86_64-pc-windows-msvc",
+            "--edges",
+            "normal,no-proc-macro",
+            "--prefix",
+            "none",
+            "--format",
+            "{p}",
+        ])
+        .current_dir(root)
+        .output()
+        .context("run cargo tree for the Windows release")?;
+    ensure!(
+        output.status.success(),
+        "Windows cargo tree: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    Ok(String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .filter_map(|line| {
+            let mut words = line.split_whitespace();
+            let name = words.next()?;
+            let version = words.next()?.strip_prefix('v')?;
+            Some(purl(name, version))
+        })
+        .collect())
+}
+
 fn reachable<'a>(
     root: &'a str,
     nodes: &BTreeMap<&str, &'a Node>,
@@ -192,6 +229,7 @@ pub fn collect(
                     .any(|target| target.kind.iter().any(|kind| kind == "proc-macro"))
             })
     });
+    let built = (!fixture).then(|| built(root)).transpose()?;
     let mut texts = license_texts(root, fixture, about)?;
     let deny = if fixture {
         Path::new(REPO).join("deny.toml")
@@ -224,7 +262,8 @@ pub fn collect(
                     .join(" ")
             })
         });
-        let scope = if shipped.contains(id) {
+        let compiled = built.as_ref().is_none_or(|built| built.contains(&purl));
+        let scope = if shipped.contains(id) && compiled {
             if let Err(error) = policy::select(
                 licenses.as_deref(),
                 |req| allow.iter().any(|allowed| allowed.as_str() == Some(req)),

@@ -32,6 +32,7 @@ use super::frames::level_that_fits;
 use super::heal::HealState;
 use super::lens_db::LensDbHandle;
 use super::open::{Autosave, history_persist};
+use super::skin::SkinState;
 use crate::batch::{autosync::AutoSync, sidecar_code};
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
@@ -93,7 +94,7 @@ pub struct EditSession {
     /// Settled view: region and pyramid level. Locked after `store`.
     view: Mutex<(Roi, u8)>,
     /// Fires when the session is closed or dropped.
-    pub(super) closed: CancellationToken,
+    pub(crate) closed: CancellationToken,
     scheduler: RenderScheduler,
     /// Locked after `store`.
     compare: Mutex<CompareState>,
@@ -113,6 +114,7 @@ pub struct EditSession {
     mask_op: AtomicU32,
     pub(crate) mask_watch: OnceLock<MaskWatch>,
     pub(crate) heal: HealState,
+    pub(crate) skin: SkinState,
     history: Sender<ParamChange>,
     pub(crate) auto_sync: Arc<OnceLock<Weak<AutoSync>>>,
     emit: Box<dyn Fn(DevParamsChanged) + Send + Sync>,
@@ -154,6 +156,7 @@ impl EditSession {
             mask_op: AtomicU32::new(0),
             mask_watch: OnceLock::new(),
             heal: HealState::default(),
+            skin: SkinState::default(),
             history,
             auto_sync: Arc::default(),
             emit: Box::new(emit),
@@ -634,6 +637,7 @@ impl EditSession {
         if let Some(watch) = self.mask_watch.get() {
             watch.publish(&self.id, version, store.get());
         }
+        self.skin.changed();
         self.submit_render(version);
         self.compare().update(&self.compare_input(store));
     }

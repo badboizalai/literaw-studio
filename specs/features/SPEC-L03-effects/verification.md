@@ -12,16 +12,16 @@ CHG-0092 duyệt thiết kế. Trên main tại thời điểm duyệt, registry
 
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-L03-01 | REQ-L03-01, REQ-L03-02 | TC-UNIT-FX-001, TC-UNIT-FX-002 | Một phần | `crates/literaw-core/tests/n16_invariants.rs`: cả hai TC Pass trên CPU tham chiếu; chưa có đường executor nào gọi (T-L03-06) |
-| AC-L03-02 | REQ-L03-03, 09, 10 | TC-UNIT-FX-003, TC-GOLD-FX-001 | Một phần | `crates/literaw-core/tests/n16_coords.rs`: TC-UNIT-FX-003 Pass (lưới, tile, khóa, dirty, `lens.ca`); chưa có mã sản phẩm nào gọi (T-L03-06); TC-GOLD-FX-001 chờ T-L03-05 |
-| AC-L03-03 | REQ-L03-04…07 | TC-UNIT-FX-004, TC-UNIT-FX-005, TC-UNIT-FX-006, TC-GOLD-FX-002 | Một phần | `crates/literaw-core/tests/n16_invariants.rs`: TC-UNIT-FX-004, TC-UNIT-FX-006 Pass trên CPU; `crates/literaw-gpu/tests/n16_grain.rs`: TC-UNIT-FX-005 Pass trên llvmpipe (hash trùng bit, lặp ba lần trùng bit, GPU so CPU ≤ 1 LSB 16-bit); TC-GOLD-FX-002 Pass. Chưa đối chiếu adapter phần cứng; chưa có đường executor nào gọi (T-L03-06) |
-| AC-L03-04 | REQ-L03-08, 22 | TC-GOLD-FX-002 | Một phần | `crates/literaw-testkit/tests/effects_golden.rs`: Pass trên CPU cho toàn khung 45,44 MP theo [CHG-0101](../../changes/CHG-0101-l03-grain-footprint/proposal.md): σ preview L2 0,00%, σ export 50% −2,62%, phổ preview 0,00 dB mỗi dải. `crates/literaw-gpu/tests/n16_grain.rs`: WGSL trên llvmpipe qua N17 CPU, vùng nội ảnh 1024², Pass với σ 0,00% / −2,63%, phổ 0,00 dB. Chưa đo qua executor thật (T-L03-06) và GPU Tier B. |
+| AC-L03-01 | REQ-L03-01, REQ-L03-02 | TC-UNIT-FX-001, TC-UNIT-FX-002 | Một phần | `crates/literaw-core/tests/n16_invariants.rs`: cả hai TC Pass trên CPU tham chiếu; `crates/literaw-core/tests/develop_chain.rs` (TC-INT-FX-002): amount = 0 trùng bit qua executor thật với grain/vignette. Glow/halation chờ T-L03-07 |
+| AC-L03-02 | REQ-L03-03, 09, 10 | TC-UNIT-FX-003, TC-GOLD-FX-001 | Một phần | `crates/literaw-core/tests/n16_coords.rs`: TC-UNIT-FX-003 Pass (lưới, tile, khóa, dirty, `lens.ca`); executor Develop dùng lưới này từ T-L03-06; TC-GOLD-FX-001 Pass: `crates/literaw-testkit/tests/effects_golden.rs` (hình học và highlight, CPU tham chiếu; HDR sai gain tối đa 2,03e-6) và `crates/literaw-gpu/tests/n16_vignette.rs` (WGSL so CPU trên llvmpipe, sai tối đa 5,58e-7); executor gọi shader từ T-L03-06, chưa đo GPU thật |
+| AC-L03-03 | REQ-L03-04…07 | TC-UNIT-FX-004, TC-UNIT-FX-005, TC-UNIT-FX-006, TC-GOLD-FX-002 | Một phần | `crates/literaw-core/tests/n16_invariants.rs`: TC-UNIT-FX-004, TC-UNIT-FX-006 Pass trên CPU; `crates/literaw-gpu/tests/n16_grain.rs`: TC-UNIT-FX-005 Pass trên llvmpipe (hash trùng bit, lặp ba lần trùng bit, GPU so CPU ≤ 1 LSB 16-bit); TC-GOLD-FX-002 Pass. Executor gọi grain từ T-L03-06. Chưa đối chiếu adapter phần cứng |
+| AC-L03-04 | REQ-L03-08, 22 | TC-GOLD-FX-002 | Một phần | `crates/literaw-testkit/tests/effects_golden.rs`: Pass trên CPU cho toàn khung 45,44 MP theo [CHG-0101](../../changes/CHG-0101-l03-grain-footprint/proposal.md): σ preview L2 0,00%, σ export 50% −2,62%, phổ preview 0,00 dB mỗi dải. `crates/literaw-gpu/tests/n16_grain.rs`: WGSL trên llvmpipe qua N17 CPU, vùng nội ảnh 1024², Pass với σ 0,00% / −2,63%, phổ 0,00 dB. `crates/literaw-core/tests/develop_chain.rs` (TC-INT-FX-002) xác nhận footprint theo resize đích đi qua executor; chưa đo σ/phổ qua executor và GPU Tier B. |
 | AC-L03-05 | REQ-L03-11, 24 | TC-GOLD-FX-003, TC-UNIT-FX-007 | Một phần | `crates/literaw-core/tests/n16_invariants.rs`: TC-UNIT-FX-007 Pass trên CPU; TC-GOLD-FX-003 chờ T-L03-07 |
 | AC-L03-06 | REQ-L03-12 | TC-UNIT-FX-008, TC-GOLD-FX-004 | Một phần | `crates/literaw-core/tests/n16_invariants.rs`: TC-UNIT-FX-008 Pass trên CPU; TC-GOLD-FX-004 chờ T-L03-07 |
 | AC-L03-07 | REQ-L03-13, 14 | TC-GOLD-FX-005, TC-E2E-FX-001 | Hoãn sau v1 | |
 | AC-L03-08 | REQ-L03-15, 16, 18 | TC-UNIT-FX-009, TC-UNIT-FX-010, TC-GOLD-FX-006 | Hoãn sau v1 | |
 | AC-L03-09 | REQ-L03-17 | TC-INT-FX-001 | Hoãn sau v1 | |
-| AC-L03-10 | REQ-L03-19 | TC-GOLD-FX-007, TC-INT-FX-002 | Chưa chạy | |
+| AC-L03-10 | REQ-L03-19 | TC-GOLD-FX-007, TC-INT-FX-002 | Một phần | TC-INT-FX-002 Pass cho grain/vignette trên llvmpipe: `crates/literaw-core/tests/develop_chain.rs` (crop xoay 3°, resize 50%): GPU so CPU ΔE00 p95 0,0000, max 0,9245; tile 128² so full ΔE00 max 0,0000; preview so export SSIM ≥ 0,99995. `crates/literaw-gpu/tests/n16_layout.rs`: layout uniform Rust/WGSL khớp. Glow/halation chờ T-L03-07, TC-GOLD-FX-007 chờ T-L03-08, chưa đo GPU thật |
 | AC-L03-11 | REQ-L03-20 | TC-PERF-FX-001, TC-PERF-FX-002 | Chưa chạy | |
 | AC-L03-12 | REQ-L03-21 | TC-UNIT-FX-011 | Pass | `effects_schema.rs`, `sidecar_load.rs`, `sidecar_snapshot.rs`, test trong `literaw-preset/src/rules.rs` (CHG-0096, CHG-0097) |
 | AC-L03-13 | REQ-L03-23 | TC-E2E-FX-002, TC-UNIT-FX-012 | Chưa chạy | |
@@ -56,9 +56,10 @@ CHG-0092 duyệt thiết kế. Trên main tại thời điểm duyệt, registry
 ## 6. Vấn đề tồn đọng & ngoại lệ
 
 - T-L03-01 đã xong theo CHG-0096/0097; quy tắc dirty/global N16 chỉ mới ghi trong hợp đồng, nối runtime ở T-L03-03/07.
-- T-L03-02 mới có CPU tham chiếu (`nodes/effects/cpu_ref.rs`), nhận tọa độ V qua hàm của người gọi; chưa có mã sản phẩm nào gọi, nên N16 vẫn chuyền thẳng trong app.
-- T-L03-03: `ViewCoordMap` và `first_dirty_with_effects` mới có test, app chưa gọi. Nút NaN trong lưới đánh dấu ô phải dùng bản đồ chính xác; T-L03-05/06 cần đổi NaN thành giá trị canh khi nạp GPU.
-- T-L03-06/07 cần nối N16 vào preview/export và chứng minh prep nhận đầu ra N15 L3. Kết quả chất lượng, parity, thời gian trên Windows/GPU và duyệt thẩm mỹ Q1/Q3/Q7 chưa có.
+- T-L03-02 mới có CPU tham chiếu (`nodes/effects/cpu_ref.rs`), nhận tọa độ V qua hàm của người gọi; executor Develop gọi từ T-L03-06.
+- T-L03-03: executor dùng `ViewCoordMap` từ T-L03-06; `first_dirty_with_effects` mới có test. Nút NaN trong lưới đánh dấu ô phải dùng bản đồ chính xác; lưới có NaN không nạp lên GPU mà chuyển cả khung sang CPU.
+- T-L03-06 nối grain/vignette vào executor chung (preview CPU/GPU và nguồn tile). App vẫn từ chối xuất ảnh có hiệu ứng đến T-L03-13; khi mở, `export/develop.rs` phải truyền cho `with_geometry` bản đồ sau resize, hiện đang truyền bản đồ trước resize. Glow/halation vẫn cảnh báo `WARN_N16_EFFECTS`.
+- T-L03-07 cần chứng minh prep nhận đầu ra N15 L3. Kết quả chất lượng, parity, thời gian trên Windows/GPU và duyệt thẩm mỹ Q1/Q3/Q7 chưa có.
 - FR-114/115 và các AC tương ứng hoãn sau v1 theo CHG-0092.
 
 ## 7. Ký duyệt
