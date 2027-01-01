@@ -746,6 +746,7 @@ pub fn open_library_image(
         noise_seed: None,
         auto_wb: None,
         lut_missing: LutMissingGate::new(),
+        ai_reported: false,
     };
     let chain = Arc::clone(&renderer.chain);
     let path = image.path.clone();
@@ -1008,6 +1009,8 @@ struct Renderer {
     /// The last Auto WB estimate of the image, for `dev_wb_info`.
     auto_wb: Option<WbResolved>,
     lut_missing: LutMissingGate,
+    /// `ai_unavailable` is reported once per session.
+    ai_reported: bool,
 }
 
 /// Frees the frames and cache entries of a session once nothing can publish more of them.
@@ -1023,6 +1026,7 @@ impl Drop for Held {
 }
 
 impl Renderer {
+    #[allow(clippy::too_many_lines)] // Keep per-frame state, rendering and publication together.
     fn render(
         &mut self,
         pyramid: &PreviewPyramid,
@@ -1070,6 +1074,14 @@ impl Renderer {
                 executor.set_noise_model(model);
                 self.noise_seed = Some(key);
             }
+        }
+        if !self.ai_reported && DevelopExecutor::ai_denoise_unavailable(req.params) {
+            self.ai_reported = true;
+            (self.held.previews.emit)(DevEvent::Degraded(DevDegraded {
+                session_id: self.held.id.clone(),
+                reason: DegradeReason::AiUnavailable,
+                path: None,
+            }));
         }
         if req.params.wb.mode == WbMode::Auto {
             let auto = seed_auto_wb(req.ctx, &chain.color, seed.map(|seed| &seed.params), || {

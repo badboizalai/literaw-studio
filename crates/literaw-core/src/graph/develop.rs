@@ -492,6 +492,13 @@ impl DevelopExecutor {
                 .is_ok_and(|masks| masks.iter().any(|m| m.enabled && m.adjust.noise > 0))
     }
 
+    /// Whether `params` asks for AI denoise. No backend exists yet, so N04N runs classic and the
+    /// caller reports `ai_unavailable` (REQ-P09-12).
+    #[must_use]
+    pub fn ai_denoise_unavailable(params: &DevelopParams) -> bool {
+        params.denoise.mode == DenoiseMode::Ai
+    }
+
     /// Whether a mask of `params` that changes the image takes its plane from an AI analysis, or
     /// the masks cannot be read.
     #[must_use]
