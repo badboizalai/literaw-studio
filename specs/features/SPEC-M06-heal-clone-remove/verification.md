@@ -22,21 +22,21 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-M06-01 | 01, 16, 19 | TC-UNIT-HEAL-001, TC-INT-HEAL-001 | Một phần (`TC-UNIT-HEAL-001` Pass; `TC-INT-HEAL-001` chờ T-M06-11) | `crates/literaw-retouch/tests/heal_types.rs` (4/4), `crates/literaw-core/tests/heal_params.rs` (8/8); chưa có caller sản phẩm (chờ N04R/IPC) |
+| AC-M06-01 | 01, 16, 19 | TC-UNIT-HEAL-001, TC-INT-HEAL-001 | Một phần (hai TC Pass; UI trước/sau Pass với core giả) | `heal_types.rs`, `heal_params.rs`; `crates/literaw-app/tests/heal_ipc.rs`: thao tác thứ 1 001 bị từ chối với `max = 1000`, Remove r = 0,25 bị `region_too_large`, undo/redo, sidecar giữ đúng op và thứ tự. UI gửi Before = `pre_retouch` (TC-E2E-HEAL-001, core giả). |
 | AC-M06-02 | 02, 12 | TC-INT-HEAL-002, TC-GOLD-HEAL-002 | Một phần (TC-INT-HEAL-002 Pass; chờ golden T-M06-14) | `crates/literaw-core/tests/n04r_render.rs`: 20 vá đã tính, 50 lần đổi exposure/HSL/curve/crop/xoay/lật/méo ống kính → 0 span tính vá; đổi NR → 20; di chuyển op đầu → 4 (ROI cũ, ROI mới và bắc cầu). T-M06-16: đổi crop và WB sau khi lưu giữ nguyên ops trong sidecar, preview vẫn khớp export (`crates/literaw-app/tests/open_image_ipc.rs`). Chưa thử mask cục bộ. |
 | AC-M06-03 | 02 | TC-UNIT-HEAL-002, TC-GOLD-HEAL-002 | Một phần (TC-UNIT-HEAL-002, TC-GOLD-HEAL-002 Pass; chưa đo tệp export của app) | `crates/literaw-core/tests/n04r_render.rs`: EXIF 8 + méo + lật, tâm vá lệch 0,1535 px (≤ 0,5), đo trên khung `DevelopExecutor`, chưa đo trên tệp export của app; nguồn sát mép ảnh đúng từng byte trên nền phẳng, nguồn ngoài ảnh bị từ chối. T-M06-14 (`crates/literaw-testkit/tests/heal_golden.rs`): EXIF 8 + méo + lật qua `TileExporter`, tâm vá lệch 0,1834 px. |
 | AC-M06-04 | 03 | TC-UNIT-HEAL-003, TC-GOLD-HEAL-003 | Một phần (TC-UNIT-HEAL-003 Pass; chờ golden T-M06-14) | `crates/literaw-retouch/tests/heal_source.rs` (7/7) và unit trong `src/heal/source_pick.rs` (2/2): nguồn trong [2r, 6r], tránh protect/đích khác, SSD vành ≤ 1,116× brute-force trên 6 cảnh sọc (0°/45°/90°, có lệch tâm), hòa chọn chỉ số nhỏ nhất, hết nguồn trả `no_source`. Tất định kiểm trên một máy (WSL); chưa đối chiếu máy khác. Chưa có caller sản phẩm (chờ `HealEngine` T-M06-08 và IPC T-M06-11). |
 | AC-M06-05 | 04, 05 | TC-UNIT-HEAL-004, TC-UNIT-HEAL-005, TC-INT-HEAL-005, TC-GOLD-HEAL-003 | Một phần (TC-UNIT-HEAL-004/005 và TC-INT-HEAL-005 Pass; chờ golden T-M06-14) | `crates/literaw-retouch/tests/heal_poisson.rs` (7/7): Clone sai số tuyệt đối 0; Poisson sai số tương đối tối đa 5,468e-4, phần dư tối đa 5,443e-5 trong ≤ 5 V-cycle (gồm vùng tối 1e-5, hình chữ nhật chẵn 128², dải mảnh 1×16 và đĩa feather r=100). Bench release cục bộ WSL (`benches/poisson.rs`, không phải BLK-007): r=50 p95 1,20 ms, r=500 p95 357,65 ms (cột CPU của spec: ≤ 1,0 s). TC-INT-HEAL-005 đối chiếu Clone/Poisson WGSL với CPU f64 trên ROI tổng hợp có feather, offset dưới pixel và vùng tối 1e-5, sai số tương đối tối đa 8,44e-6 (ngưỡng 1e-3). N04R (T-M06-07) đang tính vá trên CPU, chưa gọi đường GPU này. |
 | AC-M06-06 | 06, 14 | TC-UNIT-HEAL-006, TC-GOLD-HEAL-001 | Pass trên kết cấu tổng hợp (module sau cờ, chờ FTO) | `crates/literaw-retouch/tests/inpaint_classic.rs` (6/6), lỗ 200×200 trong ROI 1000×1000: 1 và 8 luồng bit-identical; PSNR gạch 26,30 · cỏ 37,74 · cát 27,71 · nước 40,48 · tường 33,96 dB; patch dùng lại > 20 lần 0 %. Module sau cờ `patent-review-filters` (tắt mặc định, chờ FTO). Chưa có caller sản phẩm (chờ N04R T-M06-07). T-M06-14 (`crates/literaw-testkit/tests/heal_golden.rs`): 5 kết cấu × lỗ vuông 120 px và tròn r = 68 px (kèm khớp nhiễu), PSNR thấp nhất 27,33 dB, patch dùng lại > 20 lần 0 %. |
 | AC-M06-07 | 08 | TC-GOLD-HEAL-003 | Pass trên nền nhiễu tổng hợp (module sau cờ, chờ FTO) | `crates/literaw-retouch/tests/noise_match.rs` (5/5): σ vùng lấp / σ vành = 1,02 · 1,00 · 1,05 theo kênh; ΔE00 p95 trên vành nối 4 px = 1,14, đo bằng trung bình 5×5 so với nền chưa có nhiễu (hạt nhiễu ngẫu nhiên nên không so từng pixel); cùng `op.id` → cùng bit trên một máy. Chưa có caller sản phẩm (chờ N04R T-M06-07). T-M06-14 (`crates/literaw-testkit/tests/heal_golden.rs`): ba mức sáng 0,02 · 0,18 · 0,60, σ lấp / vành 0,969–1,038, ΔE00 p95 vành 1,056–1,199. |
-| AC-M06-08 | 09, 10 | TC-INT-HEAL-001, model gate release | … | … |
-| AC-M06-09 | 11, 15 | TC-PERF-HEAL-001, TC-PERF-HEAL-004, TC-INT-HEAL-003 | … | … |
+| AC-M06-08 | 09, 10 | TC-INT-HEAL-001, model gate release | Một phần (TC-INT-HEAL-001 Pass; model gate chưa chạy trong task này) | `crates/literaw-app/tests/heal_ipc.rs`: `ai` trả `engine_unavailable`, không ghi History. Mặc định (CHG-0076) `auto`/`classic` cũng trả `engine_unavailable`; chạy với `--features literaw-core/patent-review-filters` thì lưu `classic` (8/8). |
+| AC-M06-09 | 11, 15 | TC-PERF-HEAL-001, TC-PERF-HEAL-004, TC-INT-HEAL-003 | Một phần (TC-INT-HEAL-003 Pass; TC-PERF chờ T-M06-15) | `crates/literaw-app/tests/heal_ipc.rs`: trạng thái computing → preview → settled/failed, kết quả bản cũ không phát, `heal_cancel` hủy token của job trong ≤ 200 ms (đo ở lời gọi, chưa đo thời gian engine dừng thật). Chưa đo p95. |
 | AC-M06-10 | 13 | TC-GOLD-HEAL-002, TC-INT-HEAL-004 | **Chưa đạt** (xem §9) | `crates/literaw-core/tests/n04r_render.rs`: tile 512 và 1024 so với toàn khung ΔE00 max 0,00000 (WSL, llvmpipe, ảnh tổng hợp 1152×160, nguồn xa và clone nối chuỗi); `settled` L2 dùng lại vá L0 thu nhỏ. Chưa đo 61 MP, Remove vắt qua biên tile hay SSIM. T-M06-16: preview và export thật của app chạy ops từ sidecar, xem §8. T-M06-14: 30 ảnh và 61 MP, số đo ở §9. |
 | AC-M06-11 | 14 | TC-INT-HEAL-005, TC-GOLD-HEAL-003 | Một phần (TC-INT-HEAL-005 Pass trên Vulkan llvmpipe; chờ dGPU/iGPU và golden) | `crates/literaw-gpu/tests/heal_parity.rs` (4/4). ΔE00 max 2,41e-5 (ngưỡng 0,5). Thiếu GPU hoặc kết quả GPU bị loại qua kiểm tra parity đều trả lại kết quả CPU đúng từng bit. P11 ghép vá trước N05 và giữ cache nguồn cho khung gốc. Chưa đo p95 Tier B. N04R chưa gọi đường GPU này. |
 | AC-M06-12 | 17 | TC-INT-HEAL-006, golden preview/export | Hoãn sau 1.0 | FR-076 |
-| AC-M06-13 | 18 | TC-UNIT-HEAL-007 | Một phần (TC Pass ở mức thư viện; đường IPC chờ T-M06-11) | `crates/literaw-retouch/tests/heal_engine_api.rs` (2/2): `CpuHealEngine` cho chọn nguồn, clone, heal, Remove + khớp nhiễu giống từng bit so với gọi thẳng các hàm M06; hủy được truyền qua. Remove chỉ chạy khi bật `patent-review-filters` (CHG-0076), mặc định trả `engine_unavailable` (nhánh này đã qua clippy, chưa có test chạy). Chưa có caller sản phẩm. |
-| AC-M06-14 | 20 | TC-INT-HEAL-007 | … | … |
-| AC-M06-15 | 21 | TC-E2E-HEAL-001 | Chưa chạy E2E (phụ thuộc T-M06-12) | T-M06-13 đã bổ sung nội dung vi/en và anchor hướng dẫn; `ui/e2e/retouch/heal.spec.ts` chưa tồn tại trong worktree. `pnpm i18n:check` có 0 lỗi; `pnpm guide:lint` có 0 lỗi/cảnh báo. |
+| AC-M06-13 | 18 | TC-UNIT-HEAL-007 | Một phần (TC Pass ở mức thư viện) | `crates/literaw-retouch/tests/heal_engine_api.rs` (2/2): `CpuHealEngine` giống từng bit so với gọi thẳng các hàm M06. IPC `heal_*` chỉ lưu tham số; vá do N04R tính bằng cùng engine. Chưa có test so bit giữa đường R02 và đường IPC. |
+| AC-M06-14 | 20 | TC-INT-HEAL-007 | Pass (WSL) | `crates/literaw-app/tests/heal_ipc.rs`: 50 lượt thêm + di chuyển Heal/Clone trong tiến trình con có proxy đếm kết nối: 0 kết nối; log mức `trace` không chứa tọa độ đã dùng và thư mục ảnh. Remove cổ điển không nằm trong 50 lượt (bị khóa). |
+| AC-M06-15 | 21 | TC-E2E-HEAL-001 | Một phần (TC Pass trên Chromium với core giả, WSL) | `ui/e2e/retouch/heal.spec.ts` (3/3): H/C/R, đặt đích/nguồn bằng bàn phím và chuột, đổi bán kính, di chuyển handle có nhãn bằng phím mũi tên, Before = `pre_retouch`, undo và hủy tác vụ. Cả vi/en đều kiểm tra tooltip Heal hiển thị đúng và tooltip ngắn của các control trong panel dài 1–80 ký tự. Chưa thử trên WebView2 hay với trình đọc màn hình. |
 | AC-M06-16 | 22 | TC-E2E-HEAL-002, TC-GOLD-HEAL-003 | Chưa đạt: chưa có retoucher chấm (PSNR da Pass) | TC-GOLD-HEAL-003 (`crates/literaw-testkit/tests/heal_golden.rs`): Remove lỗ 64 px trên da tổng hợp, 6 ca, PSNR 37,07–38,43 dB. TC-E2E-HEAL-002: protocol và biên bản ở `crates/literaw-testkit/tests/fixtures/heal/protocol.md`, bộ 60 ca sinh được, quy tắc tính điểm có test; chưa ai chấm. |
 | AC-M06-17 | 07 | TC-INT-INPT-001, golden vùng lấp | Hoãn sau 1.0 | BLK-012 |
 
@@ -74,8 +74,8 @@ date:
 ## 5. Riêng tư & license
 | Kiểm tra | Kết quả |
 |---|---|
-| Mạng = 0 byte (TC-INT-HEAL-007) | … |
-| Log không toạ độ/đường dẫn | … |
+| Mạng = 0 byte (TC-INT-HEAL-007) | Pass: 0 kết nối tới proxy (WSL) |
+| Log không toạ độ/đường dẫn | Pass (TC-INT-HEAL-007) |
 | `speclint models --profile release`: không entry inpaint YELLOW ship | … |
 
 ## 6. Kiểm chứng còn thiếu
@@ -124,3 +124,19 @@ Lệnh:
 - Gate AC-M06-10 đầy đủ (đang fail, `ignored`): `cargo test -p literaw-testkit --test heal_golden settled_preview_meets -- --ignored --nocapture`.
 - 61 MP (`ignored`, chạy tay, khoảng 4 GB RAM): `cargo test --release -p literaw-testkit --test heal_golden tiles_match -- --ignored --nocapture`. Test khẳng định 512 = 1024 và heal không thêm sai lệch ngoài mức nền của pipeline.
 - Đánh giá người: xem `tests/fixtures/heal/protocol.md`.
+
+## 10. T-M06-11 — IPC heal_*, History, trạng thái tác vụ
+Đo trên WSL. `cargo test -p literaw-app` 72 bộ test đều ok; `capability-audit` OK; API IPC 0.52.0.
+
+Giới hạn:
+- `heal_cancel` dừng cả job render của phiên, nên các vá đang chờ khác cũng bị hủy (báo `cancelled`); lần chỉnh sau hoặc export tính lại.
+- Chọn nguồn tự động chạy trên preview pyramid ở camera RGB (chưa qua ma trận as-shot), chưa có vùng `protect` của M04.
+- Chưa có UI gọi các lệnh này (T-M06-12); chưa thử trong cửa sổ app thật.
+
+## 11. T-M06-12 — UI Heal/Clone/Remove
+Đo trên WSL. `pnpm test` đạt 791/791 test UI, `pnpm check` và `pnpm i18n:check` có 0 lỗi, `pnpm -C ui lint` đạt. `pnpm exec playwright test -c tools/bench/shell/playwright.config.ts retouch/heal` đạt 3/3.
+
+Giới hạn:
+- E2E dùng core giả; chưa thử trong cửa sổ app thật.
+- Stroke chỉ gửi khi thả chuột (chưa preview trong lúc kéo).
+- `ui/e2e/shell/perf.spec.ts`: JS khởi động 255 738 byte gzip > trần 250 000; không có thay đổi của task này đã là 255 530.

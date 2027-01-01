@@ -35,6 +35,8 @@
   const developRegistry = createPanelRegistry();
   registerDevelopPanels(developRegistry);
   registerPresetPanel(developRegistry);
+  developRegistry.register({ id: "retouch.heal", module: "retouch", region: "right", minLevel: "basic", order: 0,
+    toolKey: "retouch.heal.spot", paramPaths: ["/heal"], component: () => import("../panels/retouch/heal/HealPanel.svelte") });
   const guidePanels = $derived(panelRegistry ?? developRegistry);
   let develop = $state.raw<{ store: DevelopParamStore; catalog: TrySession["catalog"]; committer: ParamCommitter }>();
 
@@ -87,13 +89,15 @@
   let QueueView = $state.raw<typeof import("../batch/queue/QueueView.svelte").default>();
   let ResumePrompt = $state.raw<typeof import("../batch/queue/ResumePrompt.svelte").default>();
 
+  const developing = (module: ModuleId) => module === "edit" || module === "retouch";
+
   function openDevelop(imageId: string) {
     developRequest = { imageId };
     select("edit");
   }
 
   function select(module: ModuleId) {
-    if (module === "edit" && !DevelopWorkspace) {
+    if (developing(module) && !DevelopWorkspace) {
       void Promise.all([
         import("../develop/canvas/DevelopWorkspace.svelte"),
         import("../canvas/ImageCanvas.svelte"),
@@ -127,6 +131,7 @@
         .catch(failChunk)
         .finally(() => { modeLoading = false; });
     }
+    if (module === "retouch") visited.add("edit"); // Retouch shows the Develop canvas
     visited.add(module);
     active = module;
     if (shellStore) shellStore.module = module;
@@ -432,19 +437,21 @@
   />
   <main data-region="main" tabindex="-1" aria-label={t("common.shell.region.main")}>
     {#each [...visited] as module (module)}
+      <!-- Edit and Retouch share one canvas: the two panels swap names while Retouch is active. -->
+      {@const shown = active !== "retouch" ? module : module === "edit" ? "retouch" : module === "retouch" ? "edit" : module}
       <div
         class="module"
         role="tabpanel"
-        id="module-{module}"
-        aria-labelledby="tab-{module}"
-        data-module={module}
-        hidden={module !== active}
-        inert={module !== active}
+        id="module-{shown}"
+        aria-labelledby="tab-{shown}"
+        data-module={shown}
+        hidden={shown !== active}
+        inert={shown !== active}
       >
         {#if module === "library"}
           <LibraryPage bind:this={library} register={(a) => registry.register(a)} onopenimage={openDevelop} {autosyncControl} />
         {:else if module === "edit" && DevelopWorkspace && canvasModule}
-          <DevelopWorkspace {canvasModule} request={developRequest} visible={active === "edit"} register={registerDevelopActions}
+          <DevelopWorkspace {canvasModule} request={developRequest} visible={developing(active)} retouch={active === "retouch"} register={registerDevelopActions}
             ondevelop={(next) => { develop = next; }} onzoom={(scale) => { zoom = scale; }} />
         {:else if module === "export" && QueueView}
           <QueueView nameOf={(id) => filmstrip.find((item) => item?.imageId === id)?.filename} />
@@ -481,7 +488,7 @@
     collapsed={panels.filmstrip_collapsed}
     ontoggle={() => setPanels({ filmstrip_collapsed: !panels.filmstrip_collapsed })}
   >
-    {#if active === "edit" && filmIndex >= 0}
+    {#if developing(active) && filmIndex >= 0}
       <Filmstrip items={filmstrip} index={filmIndex} onindex={(index) => {
         const item = filmstrip[index];
         if (item) openDevelop(item.imageId);
@@ -489,7 +496,7 @@
     {/if}
   </FilmstripSlot>
   <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}>
-    {#if StatusFooter}<StatusFooter zoom={active === "edit" ? zoom : undefined} />{/if}
+    {#if StatusFooter}<StatusFooter zoom={developing(active) ? zoom : undefined} />{/if}
     <span aria-live="polite">{autosync.state?.enabled
       ? t("common.batch.autosync_targets", { count: autosync.state.targets }) : ""}</span>
   </footer>

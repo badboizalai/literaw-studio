@@ -392,11 +392,21 @@ fn load_and_render<D, R, E, F>(
                     req: &job.req,
                     cancel: &job.cancel,
                 };
-                render(&pyramid, &frame)
+                let out = render(&pyramid, &frame);
+                if let Err(e) = &out
+                    && !matches!(e, ExecError::Cancelled)
+                    && session.scheduler().is_latest(job.generation)
+                {
+                    session.heal_failed(job.req.rev, generation.get(), e);
+                }
+                out
             },
             |state| {
                 if state.state != RenderPhase::Idle {
                     generation.set(session.generation_of(state.generation));
+                }
+                if state.state == RenderPhase::Idle {
+                    session.heal_rendered(state.quality, state.version, generation.get());
                 }
                 on_render_state(DevRenderState {
                     generation: generation.get(),
@@ -406,6 +416,18 @@ fn load_and_render<D, R, E, F>(
         );
         if let Err(e) = out {
             tracing::warn!(session = id, error = %e, "frame not rendered");
+        }
+        // A cancelled job ends without a state; the UI must not stay busy.
+        if session.take_heal_cancel() {
+            on_render_state(DevRenderState {
+                session_id: id.to_owned(),
+                state: RenderPhase::Idle,
+                quality: RenderQuality::Settled,
+                generation: session.next_generation(),
+                version: session.version(),
+                ms: 0,
+                out_of_bounds: session.scheduler().out_of_bounds(),
+            });
         }
 
         let idle = !rendered && session.scheduler().settle_deadline().is_none();

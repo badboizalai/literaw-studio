@@ -568,6 +568,61 @@ export const commands = {
 	 */
 	maskGetOverlay: (sessionId: string, maskId: string, options?: InvokeOptions) => typedError<string, IpcError_Serialize>(__TAURI_INVOKE("mask_get_overlay", { sessionId, maskId }, options)),
 	/**
+	 * # Errors
+	 * See [`EditSession::heal_add`].
+	 */
+	healAdd: (sessionId: string, mode: HealMode, viewPt: [(number | null), (number | null)], r: number | null, feather: number | null, opacity: number | null, sourceViewPt: [(number | null), (number | null)] | null, engine: string | null, options?: InvokeOptions) => typedError<HealAdded_Serialize, IpcError_Serialize>(__TAURI_INVOKE("heal_add", { sessionId, mode, viewPt, r, feather, opacity, sourceViewPt, engine }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_stroke_begin`].
+	 */
+	healStrokeBegin: (sessionId: string, mode: HealMode, r: number | null, feather: number | null, opacity: number | null, sourceViewPt: [(number | null), (number | null)] | null, engine: string | null, options?: InvokeOptions) => typedError<HealStrokeStarted, IpcError_Serialize>(__TAURI_INVOKE("heal_stroke_begin", { sessionId, mode, r, feather, opacity, sourceViewPt, engine }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_stroke_append`].
+	 */
+	healStrokeAppend: (strokeId: string, viewPts: ([(number | null), (number | null), (number | null), (number | null)])[], options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("heal_stroke_append", { strokeId, viewPts }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_stroke_end`].
+	 */
+	healStrokeEnd: (strokeId: string, options?: InvokeOptions) => typedError<HealAdded_Serialize, IpcError_Serialize>(__TAURI_INVOKE("heal_stroke_end", { strokeId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_stroke_cancel`].
+	 */
+	healStrokeCancel: (strokeId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("heal_stroke_cancel", { strokeId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_update`].
+	 */
+	healUpdate: (sessionId: string, opId: string, patch: ParamsJson, coalesceKey: string | null, options?: InvokeOptions) => typedError<HealUpdated, IpcError_Serialize>(__TAURI_INVOKE("heal_update", { sessionId, opId, patch, coalesceKey }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_pick_again`].
+	 */
+	healPickAgain: (sessionId: string, opId: string, options?: InvokeOptions) => typedError<HealPicked, IpcError_Serialize>(__TAURI_INVOKE("heal_pick_again", { sessionId, opId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_remove_op`].
+	 */
+	healRemoveOp: (sessionId: string, opId: string, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("heal_remove_op", { sessionId, opId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_clear_all`].
+	 */
+	healClearAll: (sessionId: string, options?: InvokeOptions) => typedError<HealCleared, IpcError_Serialize>(__TAURI_INVOKE("heal_clear_all", { sessionId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_list`].
+	 */
+	healList: (sessionId: string, options?: InvokeOptions) => typedError<HealList_Serialize, IpcError_Serialize>(__TAURI_INVOKE("heal_list", { sessionId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_cancel`].
+	 */
+	healCancel: (sessionId: string, opId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("heal_cancel", { sessionId, opId }, options)),
+	/**
 	 * Native folder dialog; `None` when the user cancels.
 	 * 
 	 * # Errors
@@ -976,6 +1031,7 @@ export const events = {
 	appLocaleChanged: makeEvent<AppLocaleChanged, AppLocaleChanged>("app://locale-changed"),
 	appOpenPaths: makeEvent<AppOpenPaths, AppOpenPaths>("app://open-paths"),
 	devDegraded: makeEvent<DevDegraded_Serialize, DevDegraded_Deserialize>("dev://degraded"),
+	devHealState: makeEvent<DevHealState_Serialize, DevHealState_Deserialize>("dev://heal-state"),
 	devHistoryChanged: makeEvent<DevHistoryChanged, DevHistoryChanged>("dev://history-changed"),
 	devMaskState: makeEvent<DevMaskState, DevMaskState>("dev://mask-state"),
 	devOpenFailed: makeEvent<DevOpenFailed_Serialize, DevOpenFailed_Deserialize>("dev://open-failed"),
@@ -1565,6 +1621,31 @@ export type DevDegraded_Serialize = {
 	path?: string,
 };
 
+/**  Emitted when the task of a heal op changes state (SPEC-M06 `contracts/ipc-heal.md` §2). */
+export type DevHealState = DevHealState_Serialize | DevHealState_Deserialize;
+
+/**  Emitted when the task of a heal op changes state (SPEC-M06 `contracts/ipc-heal.md` §2). */
+export type DevHealState_Deserialize = {
+	sessionId: string,
+	opId: string,
+	paramsVersion: number,
+	/**  Orders updates of the session; a smaller one is stale. */
+	gen: number,
+	state: HealTaskState,
+	error?: IpcError_Deserialize | null,
+};
+
+/**  Emitted when the task of a heal op changes state (SPEC-M06 `contracts/ipc-heal.md` §2). */
+export type DevHealState_Serialize = {
+	sessionId: string,
+	opId: string,
+	paramsVersion: number,
+	/**  Orders updates of the session; a smaller one is stale. */
+	gen: number,
+	state: HealTaskState,
+	error?: IpcError_Serialize,
+};
+
 /**  Emitted after every History record, undo, redo and goto. */
 export type DevHistoryChanged = {
 	sessionId: string,
@@ -1968,6 +2049,93 @@ export type GpuSettings_Serialize = {
 export type GpuTier = "A" | "B" | "C";
 
 export type GpuVerdict = "ready" | "slow" | "cpu" | "unknown";
+
+export type HealAdded = HealAdded_Serialize | HealAdded_Deserialize;
+
+export type HealAdded_Deserialize = {
+	opId: string,
+	source?: HealSourceDto | null,
+	roi: HealRoi,
+	state: HealTaskState,
+	paramsVersion: number,
+};
+
+export type HealAdded_Serialize = {
+	opId: string,
+	source: HealSourceDto | null,
+	roi: HealRoi,
+	state: HealTaskState,
+	paramsVersion: number,
+};
+
+export type HealCleared = {
+	removed: number,
+	paramsVersion: number,
+};
+
+export type HealList = HealList_Serialize | HealList_Deserialize;
+
+export type HealList_Deserialize = {
+	ops: HealOpView_Deserialize[],
+	paramsVersion: number,
+};
+
+export type HealList_Serialize = {
+	ops: HealOpView_Serialize[],
+	paramsVersion: number,
+};
+
+export type HealMode = "heal" | "clone" | "remove";
+
+export type HealOpView = HealOpView_Serialize | HealOpView_Deserialize;
+
+export type HealOpView_Deserialize = {
+	op: ParamsJson,
+	/**  Centre (or first point) of the target in frame V; `None` outside the view mapping. */
+	target?: [(number | null), (number | null)] | null,
+	source?: [(number | null), (number | null)] | null,
+	state: HealTaskState,
+};
+
+export type HealOpView_Serialize = {
+	op: ParamsJson,
+	/**  Centre (or first point) of the target in frame V; `None` outside the view mapping. */
+	target: [(number | null), (number | null)] | null,
+	source: [(number | null), (number | null)] | null,
+	state: HealTaskState,
+};
+
+export type HealPicked = {
+	source: HealSourceDto,
+	paramsVersion: number,
+};
+
+/**  Target box in frame S at L0. */
+export type HealRoi = {
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+};
+
+export type HealSourceDto = {
+	offset: [(number | null), (number | null)],
+	/**  `"auto"` or `"manual"`. */
+	picked: string,
+};
+
+export type HealStrokeStarted = {
+	strokeId: string,
+};
+
+/**  Progress of the patch of one heal op. */
+export type HealTaskState = "preview" | "computing" | "settled" | "failed" | "cancelled";
+
+export type HealUpdated = {
+	roi: HealRoi,
+	state: HealTaskState,
+	paramsVersion: number,
+};
 
 export type HistoryEntrySummary = HistoryEntrySummary_Serialize | HistoryEntrySummary_Deserialize;
 

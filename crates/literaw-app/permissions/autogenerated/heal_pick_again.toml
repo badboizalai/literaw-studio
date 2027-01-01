@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-heal-pick-again"
+description = "Enables the heal_pick_again command without any pre-configured scope."
+commands.allow = ["heal_pick_again"]
+
+[[permission]]
+identifier = "deny-heal-pick-again"
+description = "Denies the heal_pick_again command without any pre-configured scope."
+commands.deny = ["heal_pick_again"]

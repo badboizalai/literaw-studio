@@ -4,6 +4,7 @@
   import { t, tTool } from "../../i18n";
   import { commands, type IpcError, type ParamMeta } from "../../ipc/bindings";
   import { LiteRawError, normalizeError, unwrap } from "../../ipc/client";
+  import { HealController } from "../../panels/retouch/heal/heal.svelte";
   import { showIpcError } from "../../shell/hosts/showIpcError";
   import { DEFAULT_SHORTCUTS, type ShortcutAction } from "../../shell/registry/shortcuts";
   import { ParamCommitter } from "../params/commit";
@@ -12,14 +13,15 @@
   import DevelopCanvas from "./DevelopCanvas.svelte";
   import { openImage, type OpenedImage } from "./openImage";
 
-  type PanelState = { store: DevelopParamStore; catalog: ParamMeta[]; committer: ParamCommitter; crop: CropControls };
-  let { canvasModule, request, visible, register, ondevelop, onzoom }: {
+  type PanelState = { store: DevelopParamStore; catalog: ParamMeta[]; committer: ParamCommitter; crop: CropControls; heal: HealController };
+  let { canvasModule, request, visible, register, ondevelop, onzoom, retouch = false }: {
     canvasModule: typeof import("../../canvas/ImageCanvas.svelte");
     request?: { imageId: string };
     visible: boolean;
     register: (actions: ShortcutAction[]) => void;
     ondevelop: (panel: PanelState | undefined) => void;
     onzoom?: (scale: number | undefined) => void;
+    retouch?: boolean;
   } = $props();
 
   let image = $state.raw<OpenedImage>();
@@ -76,7 +78,7 @@
         if (obsolete) return;
         const store = new DevelopParamStore(next.sessionId, catalog);
         await store.load();
-        if (!obsolete) panel = { store, catalog, committer: new ParamCommitter(store), crop };
+        if (!obsolete) panel = { store, catalog, committer: new ParamCommitter(store), crop, heal: new HealController(next.sessionId) };
       }).catch((error) => { if (!obsolete) report(error); });
     }).catch((error) => failed(error instanceof LiteRawError ? error.ipc : normalizeError(error)));
     return () => { obsolete = true; };
@@ -86,9 +88,18 @@
   onDestroy(() => { void work.then(() => owned?.close()).catch(report); });
 
   onMount(() => {
-    const module = () => visible ? "edit" : "library";
+    const module = () => (!visible ? "library" : retouch ? "retouch" : "edit");
     const clipping = DEFAULT_SHORTCUTS.find((action) => action.actionId === "view.clipping")!;
+    const heal = (actionId: string, key: string, toolKey: string, run: (heal: HealController) => void): ShortcutAction => ({
+      actionId, keys: [key], scope: "retouch", toolKey,
+      enabledWhen: () => ready && !!panel, run: () => panel && run(panel.heal),
+    });
     register([
+      heal("retouch.heal.spot", "KeyH", "retouch.heal.spot", (h) => h.toggle("heal")),
+      heal("retouch.heal.clone", "KeyC", "retouch.heal.clone", (h) => h.toggle("clone")),
+      heal("retouch.heal.remove", "KeyR", "retouch.heal.remove", (h) => h.toggle("remove")),
+      heal("retouch.heal.smaller", "BracketLeft", "retouch.heal.size", (h) => h.resize(-1)),
+      heal("retouch.heal.larger", "BracketRight", "retouch.heal.size", (h) => h.resize(1)),
       ...canvasModule.compareShortcuts(() => canvas && { act: canvas.compare }, module),
       ...zoomShortcuts(() => canvas && { act: canvas.changeZoom }, module),
       { ...clipping, enabledWhen: () => !!canvas, run: () => canvas?.toggleClipping() },
@@ -106,7 +117,7 @@
   {#key image.sessionId}
     <DevelopCanvas bind:this={canvas} {image} imageId={request.imageId} {visible}
       ImageCanvas={canvasModule.default} store={panel?.store} committer={panel?.committer} {cropOptions}
-      onready={() => (ready = true)} {onzoom} />
+      onready={() => (ready = true)} {onzoom} {retouch} heal={panel?.heal} />
   {/key}
 {:else if request}
   <p class="message" role="status">{tTool("view.status.loading_raw", "label")}</p>

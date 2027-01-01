@@ -508,6 +508,103 @@
     {
       "args": [
         "sessionId",
+        "mode",
+        "viewPt",
+        "r",
+        "feather",
+        "opacity",
+        "sourceViewPt",
+        "engine"
+      ],
+      "name": "heal_add",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "opId"
+      ],
+      "name": "heal_cancel",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId"
+      ],
+      "name": "heal_clear_all",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId"
+      ],
+      "name": "heal_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "opId"
+      ],
+      "name": "heal_pick_again",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "opId"
+      ],
+      "name": "heal_remove_op",
+      "returns": true
+    },
+    {
+      "args": [
+        "strokeId",
+        "viewPts"
+      ],
+      "name": "heal_stroke_append",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "mode",
+        "r",
+        "feather",
+        "opacity",
+        "sourceViewPt",
+        "engine"
+      ],
+      "name": "heal_stroke_begin",
+      "returns": true
+    },
+    {
+      "args": [
+        "strokeId"
+      ],
+      "name": "heal_stroke_cancel",
+      "returns": true
+    },
+    {
+      "args": [
+        "strokeId"
+      ],
+      "name": "heal_stroke_end",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "opId",
+        "patch",
+        "coalesceKey"
+      ],
+      "name": "heal_update",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
         "sample",
         "channel",
         "delta"
