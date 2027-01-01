@@ -1,105 +1,173 @@
-//! PHÁC THẢO — SPEC-D06. Module `literaw_telemetry::privacy` (crate của SPEC-F06) + glue `literaw-app::privacy`.
-//! Deps thêm: sentry (default-features=false, chỉ transport rustls), uuid (v4), flate2, aho-corasick (Q-D06-03).
-//! NGUYÊN TẮC: không kiểu nào ở đây chứa String tự do đi vào payload (DEC-147).
-use serde::Serialize;
+//! PHÁC THẢO — SPEC-D06 v0.2 (CHG-0110). Phạm vi v1: đồng ý + báo lỗi.
+//! `literaw_telemetry::privacy` = phần thuần (guard, envelope, không mạng, không tauri).
+//! `literaw_app::privacy` = ConsentStore (trên `SettingsStore`), gửi, IPC `priv_*`.
+//! Dep thêm: `sentry` (default-features = false, không feature transport; chỉ kiểu envelope) — Q-D06-03.
+use std::path::Path;
 use std::time::SystemTime;
 
-// ───────── Đồng ý (DEC-144) ─────────
-pub const POLICY_VERSION: &str = "1.0.0";          // đồng bộ chính sách Legal duyệt
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Consent { pub telemetry: bool, pub crash_reports: bool }   // Default = cả hai false (REQ-D06-01)
-#[derive(Debug, Clone, Copy, Serialize)]
+// ───────── literaw-core::settings (khối `privacy`, x-owner SPEC-D06) ─────────
+/// Thêm vào `PrivacySettings` đã có (`air_gapped`, `extra`). Mặc định: tắt/None (REQ-D06-01).
+pub struct PrivacySettings {
+    pub air_gapped: bool,
+    pub telemetry: bool, // luôn false ở v1
+    pub crash_reports: bool,
+    pub consent_version: Option<String>,
+    pub consent_at: Option<String>, // RFC 3339
+}
+
+// ───────── literaw-app::privacy::consent (DEC-144) ─────────
+pub const POLICY_VERSION: &str = "1.0.0"; // đồng bộ chính sách Legal duyệt
+/// Đích gửi, cố định lúc biên dịch như `net::models::MODELS_HOST`. None => công tắc ẩn (REQ-D06-12).
+pub const SENTRY_DSN: Option<&str> = option_env!("LITERAW_SENTRY_DSN");
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Purpose { CrashReports, Telemetry }
-#[derive(Debug, Clone, Copy, Serialize)]
+pub enum Purpose {
+    CrashReports,
+    Telemetry,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum ConsentSource { FirstRunDialog, Settings, PolicyMajorReset, DeleteMyData }
-pub struct ConsentStore { /* settings.privacy + consent-log.jsonl */ }
+pub enum ConsentSource {
+    FirstRunDialog,
+    Settings,
+    PolicyMajorReset,
+}
+
+pub struct ConsentStore {/* Arc<SettingsStore>, đường dẫn consent-log.jsonl, khả dụng của từng mục đích */}
 impl ConsentStore {
-    pub fn load() -> Self { unimplemented!() }
-    pub fn current(&self) -> Consent { unimplemented!() }
-    /// Lưu nguyên tử + append consent-log; áp dụng ngay; trả consent_version.
-    pub fn set(&mut self, purpose: Purpose, granted: bool, source: ConsentSource) -> Result<String, PrivacyError> { unimplemented!() }
-    /// consent_version major < POLICY_VERSION major -> reset cả hai về false (REQ-D06-06).
-    pub fn needs_prompt(&self) -> bool { unimplemented!() }
+    /// Hiệu lực = công tắc bật && cùng major POLICY_VERSION && đích khả dụng && !air_gapped.
+    pub fn crash_allowed(&self) -> bool {
+        unimplemented!()
+    }
+    pub fn needs_prompt(&self) -> bool {
+        unimplemented!()
+    }
+    /// Bật: ghi nhật ký trước rồi mới lưu. Tắt: lưu trước. Dùng `SettingsStore::update_internal`.
+    pub fn set(
+        &self,
+        crash: bool,
+        telemetry: bool,
+        source: ConsentSource,
+    ) -> Result<String, PrivacyError> {
+        unimplemented!()
+    }
 }
 
-// ───────── Danh mục sự kiện đóng v1 ─────────
-#[derive(Debug, Clone, Serialize)]
-#[serde(tag = "e", rename_all = "snake_case")]
-pub enum Event {
-    AppStart { day: u16, os_build: OsBuild, locale: Locale, gpu_vendor: GpuVendor, ram: RamBucket },
-    StartupPerf { day: u16, kind: StartKind, ms: MsBucket },
-    RawOpen { day: u16, make: CameraMake, format: RawFormat, ms: MsBucket },
-    ExportDone { day: u16, format: ExportFormat, count: CountBucket, ms: MsBucket },
-    ToolUsed { day: u16, tool: ToolId },
-    PresetApplied { day: u16, preset: PresetId },
-    AiFeatureUsed { day: u16, feature: AiFeature, provider: AiProvider, ms: MsBucket },
-    AiModelDownload { day: u16, model: ModelId, ok: bool },
-    LanguageChanged { day: u16, to: Locale },
-    ErrorShown { day: u16, code: ErrorCodeId },
+// ───────── literaw-telemetry::privacy::guard (REQ-D06-08, -09) ─────────
+#[derive(Default)]
+pub struct RuntimeSensitive {
+    pub home: Option<String>,
+    pub username: Option<String>,
+    pub computer_name: Option<String>,
+    pub recent_file_stems: Vec<String>, // ≤ 200, từ LibraryIndex
+    pub license_lid: Option<String>,    // None tới khi SPEC-D04 merge
+    pub machine_hash: Option<String>,   // None tới khi SPEC-D04 merge
 }
-// Các enum dưới đây khớp `contracts/telemetry-event.schema.json` ($defs); ToolId/ModelId/ErrorCodeId sinh lúc build.
-#[derive(Debug, Clone, Copy, Serialize)] pub enum OsBuild { Win10_22h2, Win11_23h2, Win11_24h2, Win11_25h2, Other }
-#[derive(Debug, Clone, Copy, Serialize)] pub enum Locale { Vi, En }
-#[derive(Debug, Clone, Copy, Serialize)] pub enum GpuVendor { Nvidia, Amd, Intel, Qualcomm, MicrosoftWarp, Other }
-#[derive(Debug, Clone, Copy, Serialize)] pub enum RamBucket { Le8, Le16, Le32, Gt32 }
-#[derive(Debug, Clone, Copy, Serialize)] pub enum StartKind { Cold, Warm }
-#[derive(Debug, Clone, Copy, Serialize)] pub enum MsBucket { Lt100, Lt300, Lt1s, Lt3s, Lt10s, Ge10s }
-#[derive(Debug, Clone, Copy, Serialize)] pub enum CountBucket { One, N2_10, N11_50, N51_200, Gt200 }
-#[derive(Debug, Clone, Copy, Serialize)] pub enum CameraMake { Fujifilm, Sony, Canon, Nikon, Panasonic, OmOlympus, DngOther, NonRaw }
-#[derive(Debug, Clone, Copy, Serialize)] pub enum RawFormat { Raf, Arw, Cr2, Cr3, Nef, Nrw, Rw2, Orf, Dng, Jpeg, Tiff, Png, Heic, Other }
-#[derive(Debug, Clone, Copy, Serialize)] pub enum ExportFormat { Jpeg, Tiff, Png, Avif }
-#[derive(Debug, Clone, Copy, Serialize)] pub enum AiFeature { FaceDetect, FaceParse, SubjectMask, SkyMask, PersonMask, Remove, Denoise }
-#[derive(Debug, Clone, Copy, Serialize)] pub enum AiProvider { Directml, Cpu, Other }
-#[derive(Debug, Clone, Copy, Serialize)] pub struct ToolId(pub &'static str);     // chỉ tạo qua ToolId::ALL (build.rs)
-#[derive(Debug, Clone, Copy, Serialize)] pub enum PresetId { Official(&'static str), UserDefined }
-#[derive(Debug, Clone, Copy, Serialize)] pub struct ModelId(pub &'static str);    // từ models.lock.json lúc build
-#[derive(Debug, Clone, Copy, Serialize)] pub struct ErrorCodeId(pub &'static str); // từ ErrorCode F04
-
-/// Nhánh sớm: consent tắt / air-gapped / không endpoint -> return (≤ 20 ns, không cấp phát).
-pub fn track(ev: Event) { unimplemented!() }
-
-// ───────── Outbox & ID ─────────
-pub struct Outbox { /* telemetry-outbox.jsonl, ≤ 200, bỏ cũ nhất */ }
-impl Outbox {
-    pub const MAX_EVENTS: usize = 200;
-    pub fn push(&mut self, ev: &Event) -> Result<(), PrivacyError> { unimplemented!() }
-    pub fn preview_bytes(&self) -> Vec<u8> { unimplemented!() }       // đúng byte sẽ gửi (FR-196)
-    pub fn purge(&mut self, purpose: Purpose) { unimplemented!() }    // ≤ 1 s (REQ-D06-05)
-}
-pub struct TelemetryId { pub id: uuid::Uuid, pub created: SystemTime }
-impl TelemetryId {
-    pub const ROTATE_DAYS: u64 = 90;
-    pub fn get_or_rotate(now: SystemTime) -> Self { unimplemented!() }
-    pub fn reset() -> Self { unimplemented!() }
-}
-
-// ───────── PiiGuard (REQ-D06-09) ─────────
-pub struct RuntimeSensitive { pub home: Option<String>, pub username: Option<String>, pub computer_name: Option<String>,
-    pub recent_file_stems: Vec<String>, pub license_lid: Option<String>, pub machine_hash: Option<String>, pub salt_hex: Option<String> }
-pub struct PiiGuard { /* regex F06 + AhoCorasick(runtime) */ }
-pub enum GuardVerdict { Clean, Blocked { category: &'static str } }   // không trả giá trị trùng
+pub enum GuardVerdict {
+    Clean,
+    Blocked { category: &'static str },
+} // không trả giá trị trùng
+pub struct PiiGuard {/* mẫu F06 (dùng chung với bundle.rs) + giá trị runtime ≥ 3 ký tự */}
 impl PiiGuard {
-    pub fn new(rt: &RuntimeSensitive) -> Self { unimplemented!() }
-    pub fn check(&self, bytes: &[u8]) -> GuardVerdict { unimplemented!() }
+    pub fn new(rt: RuntimeSensitive) -> Self {
+        unimplemented!()
+    }
+    /// Duyệt từng giá trị chuỗi; whitelist theo khóa `version`/`driver`/`build` như F06.
+    pub fn check(&self, value: &serde_json::Value) -> GuardVerdict {
+        unimplemented!()
+    }
+    /// Ghi đè cùng độ dài mọi lần xuất hiện UTF-8/UTF-16LE trong BẢN SAO minidump.
+    pub fn scrub_minidump(&self, bytes: &mut [u8]) {
+        unimplemented!()
+    }
 }
 
-// ───────── Crash upload (DEC-148) ─────────
-pub struct CrashUploader { /* sentry transport, dsn từ config env, không integration */ }
-pub struct CrashContext { pub app_version: String, pub build: String, pub os_build: OsBuild, pub gpu_vendor: GpuVendor,
-    pub gpu_driver: Option<String> /* dạng số phiên bản, whitelist F06 */, pub backend: Option<&'static str>, pub locale: Locale, pub raw_make: Option<CameraMake> }
-pub enum SendOutcome { Sent, Skipped { reason: SendSkip } }
-pub enum SendSkip { ConsentOff, AirGapped, TooLarge, PiiBlocked, NetworkFailed }
-impl CrashUploader {
-    pub const MAX_BYTES: usize = 5 * 1024 * 1024;
-    /// include_minidump chỉ true khi người dùng tick cho đúng báo cáo này (REQ-D06-13).
-    pub fn send(&self, crash_id: &str, include_minidump: bool, ctx: &CrashContext, guard: &PiiGuard) -> SendOutcome { unimplemented!() }
+// ───────── literaw-telemetry::privacy::crash_envelope (REQ-D06-13..-17) ─────────
+pub const MAX_BYTES: usize = 5 * 1024 * 1024; // sau gzip
+pub struct CrashEnvelope {
+    pub event_id: String, // tất định từ id báo cáo => xem trước trùng byte với lần gửi
+    pub json: Vec<u8>,    // header + item event; đúng byte hiển thị (FR-196)
+    pub minidump: Option<Vec<u8>>, // đã scrub
+}
+impl CrashEnvelope {
+    /// Đọc `<id>-panic.json` hoặc `<id>.dmp.json`; thay `<h:xxxxxxxx>` bằng `<h:0>`; không user/server_name/sent_at.
+    pub fn build(
+        crash_dir: &Path,
+        id: &str,
+        include_minidump: bool,
+        guard: &PiiGuard,
+    ) -> Result<Self, PrivacyError> {
+        unimplemented!()
+    }
+    pub fn to_gzip(&self) -> Result<Vec<u8>, PrivacyError> {
+        unimplemented!()
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SessionOutcome {
+    Exited,
+    Crashed,
+    Abnormal,
+}
+/// Một mục `sessions` tổng hợp: không did/sid, `started` làm tròn xuống giờ (REQ-D06-16).
+pub fn session_envelope(
+    started: SystemTime,
+    outcome: SessionOutcome,
+    release: &str,
+    environment: &str,
+) -> Result<Vec<u8>, PrivacyError> {
+    unimplemented!()
+}
+
+// Thêm vào `literaw_telemetry::crash::CrashLedger` (cộng thêm, không đổi hành vi F06):
+//   fn last_launch(&self) -> io::Result<Option<(SystemTime, bool /* clean_exit */)>>  // gọi TRƯỚC record_start
+//   fn delete_reports(&self) -> io::Result<usize>                                    // giữ ledger.json
+
+// ───────── literaw-app::net::crash (REQ-D06-05, -14, -15) ─────────
+pub struct CrashSender {/* origin của DSN, OnceLock<reqwest::blocking::Client>, redirect none */}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FailReason {
+    TooLarge,
+    PiiBlocked,
+    Network,
+}
+pub enum SendOutcome {
+    Sent { event_id: String },
+    Failed { reason: FailReason },
+}
+impl CrashSender {
+    /// ≤ 3 lần thử (mạng, 429, 5xx). `allowed` được hỏi trước mỗi lần thử và mỗi khối body ≤ 16 KiB.
+    pub fn send(&self, body: Vec<u8>, allowed: &dyn Fn() -> bool) -> Result<(), FailReason> {
+        unimplemented!()
+    }
+}
+/// Một dòng `crash/crash-sent.jsonl`, giữ 90 ngày.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct SentRecord {
+    pub report_id: String,
+    pub event_id: String,
+    pub at: String,
+    pub bytes: u32,
+    pub minidump: bool,
 }
 
 #[derive(Debug, thiserror::Error)]
 pub enum PrivacyError {
-    #[error("io")] Io(#[from] std::io::Error),
-    #[error("schema")] Schema,
-    #[error("consent_off")] ConsentOff,
+    #[error("io")]
+    Io(#[from] std::io::Error),
+    #[error("json")]
+    Json(#[from] serde_json::Error),
+    #[error("not_found")]
+    NotFound,
+    #[error("pii_blocked")]
+    PiiBlocked { category: &'static str },
+    #[error("purpose_unavailable")]
+    Unavailable,
 }
+
+// ───────── HOÃN SAU v1 (REQ-D06-07, -10, -11) ─────────
+// `Event`, `track()`, `Outbox`, `TelemetryId`: không hiện thực ở v1. Danh mục: `telemetry-event.schema.json`.
+// Khi mở lại: enum Rust là nguồn (DEC-012), không thuộc tính `String` (DEC-147).
