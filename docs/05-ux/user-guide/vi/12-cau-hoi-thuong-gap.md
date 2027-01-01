@@ -40,3 +40,6 @@ Nếu vẫn lỗi, mở **Trợ giúp > Gửi báo cáo lỗi** (tùy chọn).
 Bộ nhớ đệm giữ ảnh thu nhỏ, kết quả AI và tệp tạm để ứng dụng mở lại dữ liệu nhanh hơn. Trong **Cài đặt > Bộ nhớ đệm & thư mục**, bạn có thể xem dung lượng, đặt giới hạn riêng cho ảnh thu nhỏ và kết quả AI, hoặc xóa từng loại hay toàn bộ. Ứng dụng sẽ tạo lại dữ liệu cần thiết; ảnh gốc, preset và dữ liệu chỉnh sửa không bị xóa.
 
 Bạn cũng có thể chuyển thư mục cache sang một thư mục trống. LiteRAW sao chép và xác minh dữ liệu trước khi chuyển sang vị trí mới rồi mới xóa bản cũ. Thư mục model và preset cũng có thể chuyển theo cách này. Thư mục log chỉ hiển thị đường dẫn, không chỉnh sửa được trong phiên bản này.
+
+## Thay thư viện LibRaw {#thay-thu-vien-libraw}
+LiteRAW Studio liên kết động với **LibRaw** theo giấy phép **LGPL-2.1-only**. Bạn có quyền tự biên dịch phiên bản LibRaw tương thích ABI và thay thế tệp `libraw.dll` trong thư mục cài đặt ứng dụng. Mã nguồn tương ứng, cấu hình biên dịch và hướng dẫn chi tiết được đặt trong `licenses/LibRaw/` cùng bản cài đặt và trong màn hình **Trợ giúp > Giấy phép mã nguồn mở**.

@@ -2964,9 +2964,26 @@
         "guide": "Sổ hướng dẫn",
         "shortcuts": "Phím tắt",
         "tour": "Xem lại hướng dẫn nhanh",
+        "open_source_licenses": "Giấy phép mã nguồn mở",
         "about": "Giới thiệu",
         "check_update": "Kiểm tra cập nhật"
       }
+    },
+    "licenses": {
+      "title": "Giấy phép mã nguồn mở",
+      "group_library": "Thư viện",
+      "group_dll": "Thư viện hệ thống (DLL)",
+      "group_data": "Dữ liệu",
+      "group_font": "Phông chữ",
+      "group_model": "Model AI",
+      "version": "Phiên bản",
+      "license": "Giấy phép",
+      "copyright": "Bản quyền",
+      "source": "Mã nguồn",
+      "view_text": "Xem toàn văn giấy phép",
+      "libraw_note": "LibRaw được liên kết động theo giấy phép LGPL-2.1-only. Bạn có quyền thay thế tệp libraw.dll bằng bản tự biên dịch tương thích ABI (xem hướng dẫn trong thư mục licenses/LibRaw).",
+      "empty": "Không có thành phần nào.",
+      "unavailable": "Không thể tải dữ liệu giấy phép cục bộ."
     },
     "button": {
       "ok": "Đồng ý",

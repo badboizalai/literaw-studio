@@ -254,6 +254,18 @@
     launcherOpen = true;
   }
 
+  // SPEC-D07: lazy-loaded offline Open-source licenses screen.
+  let OpenSourceLicenses = $state.raw<Component<{ onclose: () => void }> | null>(null);
+  let licensesOpen = $state(false);
+  async function openLicenses() {
+    try {
+      OpenSourceLicenses ??= (await import("../help/OpenSourceLicenses.svelte")).default;
+      licensesOpen = true;
+    } catch (error) {
+      failChunk(error);
+    }
+  }
+
   const defaults: PanelsSettings_Serialize = {
     left_collapsed: false,
     right_collapsed: false,
@@ -367,6 +379,7 @@
   // Menu only: F1 belongs to the help system, so it is not registered with the dispatcher.
   // The tour launcher has no key binding, so it has no DEFAULT_SHORTCUTS entry either.
   const tour: ShortcutAction = { actionId: "shell.tour", keys: [], scope: "global", toolKey: "common.shell.help", run: () => void openLauncher() };
+  const licenses: ShortcutAction = { actionId: "shell.licenses", keys: [], scope: "global", toolKey: "common.shell.help", run: () => void openLicenses() };
   // Menu only, like the tour: no key binding.
   const resetAllEdits: ShortcutAction = {
     actionId: "edit.reset_all",
@@ -376,7 +389,7 @@
     run: () => (develop ? resetAll(develop.committer) : undefined),
     enabledWhen: () => active === "edit" && !!develop,
   };
-  const menuActions = [...actions, ...undoActions, action("shell.guide", openGuide), tour, resetAllEdits];
+  const menuActions = [...actions, ...undoActions, action("shell.guide", openGuide), tour, licenses, resetAllEdits];
 
   function onkeydown(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
@@ -527,6 +540,7 @@
 {/if}
 {#if tourOpen && GuidedTour}<GuidedTour {select} onclose={() => (tourOpen = false)} />{/if}
 {#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
+{#if licensesOpen && OpenSourceLicenses}<OpenSourceLicenses onclose={() => (licensesOpen = false)} />{/if}
 {#if settingsOpen && SettingsPage}<SettingsPage {level} onclose={() => (settingsOpen = false)} />{/if}
 <DialogHost />
 {#if ResumePrompt}<ResumePrompt onview={() => select("export")} />{/if}
