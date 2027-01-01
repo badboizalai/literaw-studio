@@ -11,7 +11,7 @@ date:
 |---|---|---|---|---|
 | AC-D01-01 | REQ-D01-01, REQ-D01-20 | TC-INT-PKG-001 | Chưa chạy | |
 | AC-D01-02 | REQ-D01-02, REQ-D01-14 | TC-E2E-PKG-001, TC-E2E-PKG-004 | Một phần | T-D01-01 spike Windows (MakeNSIS 3.13, tài khoản không nâng quyền): `asInvoker`, `/S /ALLUSERS` mã 4, `/S` cài `%LOCALAPPDATA%\Programs\LiteRAW Studio` (HKCU), hạ cấp `/S`/`/P` mã 2; còn chờ VM Standard User (UAC per-machine tương tác) & nâng cấp N-1→N (T-D01-07/T-D01-13) |
-| AC-D01-03 | REQ-D01-03 | TC-UNIT-PKG-001, TC-E2E-PKG-002 | Chưa chạy | |
+| AC-D01-03 | REQ-D01-03 | TC-UNIT-PKG-001, TC-E2E-PKG-002 | Một phần | TC-UNIT-PKG-001 Pass (3/3): escape NSIS, phát hiện tên trùng và đủ 11 khóa mỗi ngôn ngữ. `pnpm installer:lang --check` khớp đầu ra và từ chối tệp lệch. Xóa khóa tiếng Anh cho lỗi `KEY_PARITY`. Biên dịch mẫu tối thiểu với MakeNSIS 3.10 thành công. TC-E2E-PKG-002 chờ tích hợp bộ cài và chạy Windows. |
 | AC-D01-04 | REQ-D01-04, REQ-D01-05 | TC-INT-PKG-002 | Một phần | `cargo test -p literaw-app --test bundle_manifest` Pass (schema + danh sách tệp REQ-D01-04); `stage-runtime`/`check-bundle` chờ T-D01-02/T-D01-06 |
 | AC-D01-05 | REQ-D01-06 | TC-INT-PKG-003 | Chưa chạy | |
 | AC-D01-06 | REQ-D01-07, REQ-D01-08, REQ-D01-09 | TC-E2E-PKG-003 | Chưa chạy | |
@@ -42,7 +42,7 @@ date:
 - Không áp dụng. Bằng chứng cần thu: trang chọn ngôn ngữ, hộp thoại liên kết tệp, hộp thoại gỡ (vi/en), MessageBox thiếu WebView2.
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ key `common.installer.*` và `crates/literaw-app/installer/lang/*.nsh` khớp nguồn
+- [x] vi/en đủ key `common.installer.*` và `crates/literaw-app/installer/lang/*.nsh` khớp nguồn
 - [ ] Guide `01-bat-dau#cai-dat`, `01-bat-dau#ban-portable`, `12-cau-hoi-thuong-gap#webview2`
 - [ ] Narrator đọc được trang NSIS
 

@@ -2789,6 +2789,29 @@
     }
   },
   "common": {
+    "installer": {
+      "lang": {
+        "title": "Chọn ngôn ngữ cài đặt"
+      },
+      "assoc": {
+        "prompt": "Thêm mục \"Mở bằng LiteRAW\" cho tệp RAW?",
+        "progid_name": "Ảnh RAW LiteRAW",
+        "context_menu": "Mở bằng LiteRAW"
+      },
+      "uninstall": {
+        "remove_data_prompt": "Xóa bộ nhớ đệm, mô hình AI, nhật ký, báo cáo sự cố và dữ liệu WebView ở vị trí mặc định?\nẢnh, tệp sidecar, thiết lập và preset của bạn sẽ được giữ lại."
+      },
+      "webview2": {
+        "failed": "Không cài được WebView2 Runtime. Hãy tải bộ cài LiteRAW Studio có tên kết thúc bằng -offline-setup.exe rồi thử lại.",
+        "missing_runtime": "LiteRAW Studio cần Microsoft Edge WebView2 Runtime. Hãy cài WebView2 Runtime rồi mở lại ứng dụng."
+      },
+      "running_app": "LiteRAW Studio đang chạy. Hãy đóng ứng dụng và thử lại.",
+      "downgrade_warning": "Phiên bản đang cài mới hơn phiên bản trong bộ cài này. Bạn có muốn tiếp tục cài phiên bản cũ hơn?",
+      "portable": {
+        "readme": "Giải nén toàn bộ tệp vào một thư mục có quyền ghi, sau đó chạy literaw-studio.exe. Bản portable lưu dữ liệu ứng dụng trong thư mục data cạnh tệp thực thi.",
+        "not_writable": "Không thể ghi dữ liệu vào thư mục của bản portable. Hãy giải nén vào thư mục có quyền ghi rồi mở lại ứng dụng."
+      }
+    },
     "skin": {
       "info_ai_unavailable": "Chế độ AI đã lưu đang dùng Tách tần số thay thế.",
       "info_face_too_small": "Bỏ qua khuôn mặt quá nhỏ.",

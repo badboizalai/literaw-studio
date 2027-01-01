@@ -2789,6 +2789,29 @@
     }
   },
   "common": {
+    "installer": {
+      "lang": {
+        "title": "Choose installer language"
+      },
+      "assoc": {
+        "prompt": "Add \"Open with LiteRAW\" for RAW files?",
+        "progid_name": "LiteRAW RAW Image",
+        "context_menu": "Open with LiteRAW"
+      },
+      "uninstall": {
+        "remove_data_prompt": "Delete caches, AI models, logs, crash reports, and WebView data from their default location?\nYour photos, sidecars, settings, and presets will be kept."
+      },
+      "webview2": {
+        "failed": "Could not install WebView2 Runtime. Download the LiteRAW Studio installer whose name ends in -offline-setup.exe and try again.",
+        "missing_runtime": "LiteRAW Studio requires Microsoft Edge WebView2 Runtime. Install WebView2 Runtime and reopen the app."
+      },
+      "running_app": "LiteRAW Studio is running. Close the app and try again.",
+      "downgrade_warning": "The installed version is newer than the version in this installer. Do you want to install the older version?",
+      "portable": {
+        "readme": "Extract all files to a writable folder, then run literaw-studio.exe. The portable edition stores app data in the data folder next to the executable.",
+        "not_writable": "Could not save data in the portable folder. Extract the files to a writable folder and reopen the app."
+      }
+    },
     "skin": {
       "info_ai_unavailable": "This saved AI layer is using Frequency separation as a fallback.",
       "info_face_too_small": "Skipped a face that is too small.",
