@@ -540,8 +540,12 @@ fn tc_unit_liq_011_forward_inverts_the_applied_field() {
                     .frame
                     .to_px(V2::new(1.1 * at(i % 65), 0.9 * at(i / 65)));
                 let b = v + field.displacement(v);
-                // B-spline nội suy đúng giá trị nút
-                assert!((b - v - V2::new(u[0].into(), u[1].into())).norm() < 1e-6);
+                // CHG-0102: nội suy đúng nút trong lõi, giảm bậc năm trong dải biên.
+                let radius = at(i % 65).hypot(at(i / 65));
+                let t = (32.0 * radius - 31.0).clamp(0.0, 1.0);
+                let weight = (1.0 - t).powi(3) * (1.0 + 3.0 * t + 6.0 * t * t);
+                let expected = V2::new(u[0].into(), u[1].into()) * weight;
+                assert!((b - v - expected).norm() < 1e-6);
                 worst = worst.max((field.forward(b) - v).norm());
             }
             for &p in &face.px {
