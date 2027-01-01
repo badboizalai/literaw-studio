@@ -13,6 +13,7 @@ use crate::adapters::{Api, WARP_ID};
 use crate::heal::{HealGpu, HealPatch, HealRoi};
 use crate::megapass::{CURVE_LUT_LEN, GRADING_PARAMS_SIZE, HSL_PARAMS_SIZE, Look, MegaPass};
 use crate::nodes::color_base::ColorBase;
+use crate::nodes::demosaic::{Hq, Markesteijn, Normalize, Rcd, ZoomKernel};
 use crate::nodes::detail::{Sharpen, SharpenView};
 use crate::nodes::effects::{EffectsGpu, EffectsStage};
 use crate::nodes::geometry::Warp;
@@ -135,11 +136,31 @@ pub(crate) fn failed(e: impl std::fmt::Display) -> DevelopError {
     DevelopError::Failed(e.to_string())
 }
 
+/// Interpolation kernel selected by the shared N04 resolver.
+#[derive(Clone, Copy)]
+pub enum DemosaicKernel<'a, T> {
+    Rcd,
+    Hq,
+    XTrans { header: [u32; 4], taps: &'a [T] },
+}
+
+struct InFlightTile {
+    readback: wgpu::Buffer,
+    submission: Option<wgpu::SubmissionIndex>,
+    rx: std::sync::mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>,
+    rect: [u32; 4],
+    row: u32,
+}
+
 /// The compiled chain of one device.
 pub struct DevelopGpu {
     device: wgpu::Device,
     queue: wgpu::Queue,
     lost: Arc<AtomicBool>,
+    normalize: OnceLock<Normalize>,
+    rcd: OnceLock<Rcd>,
+    hq: OnceLock<Hq>,
+    markesteijn: OnceLock<Markesteijn>,
     color: ColorBase,
     tone: OnceLock<BilateralTone>,
     presence: OnceLock<PresenceGpu>,
@@ -177,6 +198,10 @@ impl DevelopGpu {
             })
         });
         Self {
+            normalize: OnceLock::new(),
+            rcd: OnceLock::new(),
+            hq: OnceLock::new(),
+            markesteijn: OnceLock::new(),
             color: ColorBase::new(&device),
             tone: OnceLock::new(),
             presence: OnceLock::new(),
@@ -264,6 +289,171 @@ impl DevelopGpu {
             self.heal
                 .get_or_init(|| HealGpu::new(&self.device))
                 .run(self, roi, bounds)
+        })
+    }
+
+    /// Runs the N04 interpolation kernels on haloed tiles. Returns full-precision
+    /// white-balanced RGB for the shared highlight and clip-mask processing.
+    ///
+    /// # Errors
+    /// Returns an error if a tile cannot fit or the device fails.
+    #[allow(clippy::too_many_lines)]
+    pub fn demosaic<P: bytemuck::Pod, A: bytemuck::Pod, T: bytemuck::Pod>(
+        &self,
+        raw: &[u16],
+        size: (u32, u32),
+        kernel: DemosaicKernel<'_, T>,
+        algo: &A,
+        tiles: impl IntoIterator<Item = (P, [u32; 4], u32)>,
+    ) -> Result<Vec<[f32; 3]>, DevelopError> {
+        let device = &self.device;
+        let queue = &self.queue;
+        Self::checked(device, &self.lost, || {
+            let norm = self.normalize.get_or_init(|| Normalize::new(device));
+            let raw = norm.upload(device, queue, raw, size).map_err(failed)?;
+            let mut image = Vec::new();
+            let len = size.0 as usize * size.1 as usize;
+            image.try_reserve_exact(len).map_err(failed)?;
+            image.resize(len, [0.0; 3]);
+            let tables;
+            let kernel = match kernel {
+                DemosaicKernel::Rcd => ZoomKernel::Rcd(self.rcd.get_or_init(|| Rcd::new(device))),
+                DemosaicKernel::Hq => ZoomKernel::Hq(self.hq.get_or_init(|| Hq::new(device))),
+                DemosaicKernel::XTrans { header, taps } => {
+                    let mk = self.markesteijn.get_or_init(|| Markesteijn::new(device));
+                    tables = mk.upload_tables(device, header, taps).map_err(failed)?;
+                    if header[0] == 8 {
+                        ZoomKernel::Markesteijn3(mk, &tables)
+                    } else {
+                        ZoomKernel::Markesteijn1(mk, &tables)
+                    }
+                }
+            };
+            let mut in_flight: Option<InFlightTile> = None;
+            let drain = |pending: InFlightTile,
+                         image: &mut [[f32; 3]]|
+             -> Result<wgpu::Buffer, DevelopError> {
+                let InFlightTile {
+                    readback,
+                    submission,
+                    rx,
+                    rect: [x, y, w, h],
+                    row,
+                } = pending;
+                let need = u64::from(row) * u64::from(h);
+                device
+                    .poll(wgpu::PollType::Wait {
+                        submission_index: submission,
+                        timeout: Some(FRAME_TIMEOUT),
+                    })
+                    .map_err(failed)?;
+                rx.recv_timeout(FRAME_TIMEOUT)
+                    .map_err(failed)?
+                    .map_err(failed)?;
+                {
+                    let bytes = readback.slice(..need).get_mapped_range().map_err(failed)?;
+                    for (dy, src) in bytes.chunks_exact(row as usize).enumerate() {
+                        let start = (y as usize + dy) * size.0 as usize + x as usize;
+                        let rgba: &[[f32; 4]] = bytemuck::cast_slice(&src[..w as usize * 16]);
+                        for (dst, &[r, g, b, _]) in
+                            image[start..][..w as usize].iter_mut().zip(rgba)
+                        {
+                            *dst = [r, g, b];
+                        }
+                    }
+                }
+                readback.unmap();
+                Ok(readback)
+            };
+            let mut spare: Option<wgpu::Buffer> = None;
+            for (params, [x, y, w, h], halo) in tiles {
+                let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("export N04"),
+                });
+                let mosaic = norm
+                    .encode(device, &mut enc, &raw, &params)
+                    .map_err(failed)?;
+                let rgb = match kernel {
+                    ZoomKernel::Rcd(shader) => {
+                        shader.encode(device, &mut enc, &mosaic, &params, algo)
+                    }
+                    ZoomKernel::Hq(shader) => {
+                        shader.encode(device, &mut enc, &mosaic, &params, algo)
+                    }
+                    ZoomKernel::Markesteijn1(shader, tables) => {
+                        shader.encode_m1(device, &mut enc, &mosaic, &params, algo, tables)
+                    }
+                    ZoomKernel::Markesteijn3(shader, tables) => {
+                        shader.encode_m3(device, &mut enc, &mosaic, &params, algo, tables)
+                    }
+                }
+                .map_err(failed)?;
+                if w == 0
+                    || h == 0
+                    || x.saturating_add(w) > size.0
+                    || y.saturating_add(h) > size.1
+                    || halo.saturating_add(w) > rgb.width()
+                    || halo.saturating_add(h) > rgb.height()
+                {
+                    return Err(failed("invalid N04 tile"));
+                }
+                let row = (w * 16).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+                let need = u64::from(row) * u64::from(h);
+                let readback = spare
+                    .take()
+                    .filter(|buf| buf.size() >= need)
+                    .unwrap_or_else(|| {
+                        device.create_buffer(&wgpu::BufferDescriptor {
+                            label: Some("N04 readback"),
+                            size: need,
+                            usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
+                            mapped_at_creation: false,
+                        })
+                    });
+                enc.copy_texture_to_buffer(
+                    wgpu::TexelCopyTextureInfo {
+                        origin: wgpu::Origin3d {
+                            x: halo,
+                            y: halo,
+                            z: 0,
+                        },
+                        ..rgb.as_image_copy()
+                    },
+                    wgpu::TexelCopyBufferInfo {
+                        buffer: &readback,
+                        layout: wgpu::TexelCopyBufferLayout {
+                            offset: 0,
+                            bytes_per_row: Some(row),
+                            rows_per_image: None,
+                        },
+                    },
+                    wgpu::Extent3d {
+                        width: w,
+                        height: h,
+                        depth_or_array_layers: 1,
+                    },
+                );
+                let submission = queue.submit([enc.finish()]);
+                let (tx, rx) = std::sync::mpsc::channel();
+                readback
+                    .slice(..need)
+                    .map_async(wgpu::MapMode::Read, move |r| {
+                        let _ = tx.send(r);
+                    });
+                if let Some(prev) = in_flight.replace(InFlightTile {
+                    readback,
+                    submission,
+                    rx,
+                    rect: [x, y, w, h],
+                    row,
+                }) {
+                    spare = Some(drain(prev, &mut image)?);
+                }
+            }
+            if let Some(last) = in_flight {
+                let _ = drain(last, &mut image)?;
+            }
+            Ok(image)
         })
     }
 

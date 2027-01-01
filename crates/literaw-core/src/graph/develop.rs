@@ -15,7 +15,7 @@ use literaw_color::drt::{DRT_V1, inverse as drt_inverse};
 use literaw_color::icc::TargetKind;
 use literaw_color::lut::CubeFile;
 use literaw_color::oklab::OklabWork;
-use literaw_gpu::develop::{DevelopFrame, PresenceStage, ToneStage, Uniform};
+use literaw_gpu::develop::{DevelopFrame, DevelopGpu, PresenceStage, ToneStage, Uniform};
 use literaw_gpu::megapass::{GRADING_PARAMS_SIZE, HSL_PARAMS_SIZE};
 use literaw_gpu::nodes::demosaic::wgpu;
 use literaw_retouch::features::{
@@ -215,6 +215,32 @@ pub fn demosaic_l0(
     Ok(LinearImage { w, h, data })
 }
 
+/// Attempts an L0 GPU seed with the same algorithm and highlight stage as [`demosaic_l0`].
+/// An unavailable GPU result leaves the caller free to run the CPU seed.
+///
+/// # Errors
+/// Returns an error for invalid RAW data or cancellation.
+pub fn demosaic_l0_gpu(
+    node: &DemosaicNode,
+    params: &DevelopParams,
+    quality: Quality,
+    level: u8,
+    cancel: &CancellationToken,
+    gpu: &DevelopGpu,
+) -> Result<Option<LinearImage>, ExecError> {
+    let (w, h) = (node.source().width, node.source().height);
+    let input = NodeInput {
+        inputs: &[],
+        roi: Roi { x: 0, y: 0, w, h },
+        level,
+        quality,
+        cancel,
+    };
+    Ok(node
+        .render_l0_gpu(params, &input, gpu)?
+        .map(|data| LinearImage { w, h, data }))
+}
+
 /// Names the result of [`demosaic_l0`] and what is prepared from it (pyramid, noise estimate).
 /// It holds the resolved algorithm, so requests that resolve to the same one share the seed.
 #[must_use]
@@ -228,6 +254,9 @@ pub fn demosaic_seed_key(
     let source = node.source();
     let mut hash = blake3::Hasher::new();
     hash.update(b"n04-seed-v2");
+    if ctx.adapter == AdapterClass::Gpu {
+        hash.update(b"gpu");
+    }
     hash.update(ctx.source_fast_hash.as_bytes());
     hash.update(ctx.decoder_version.as_bytes());
     hash.update(bytemuck::bytes_of(&[source.width, source.height]));

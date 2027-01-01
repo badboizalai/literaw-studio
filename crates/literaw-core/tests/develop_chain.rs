@@ -58,6 +58,172 @@ use tracing::{Event, Level, Subscriber};
 use tracing_subscriber::layer::{Context, Layer};
 use tracing_subscriber::prelude::*;
 
+// TC-GOLD-EXP-005, TC-INT-PIPE-001: the actual L0 export seed must match the CPU
+// demosaic, including highlights crossing tile edges and nonuniform black levels.
+#[test]
+fn export_gpu_bayer_seed_matches_cpu() {
+    use literaw_color::measure::{Mt0, image_stats};
+    use literaw_core::graph::develop::{demosaic_l0, demosaic_l0_gpu};
+    use literaw_gpu::nodes::demosaic::wgpu;
+    use literaw_gpu::selftest::{SelftestConfig, acquire_adapter};
+
+    let Ok((adapter, _)) = acquire_adapter(&SelftestConfig::default()) else {
+        eprintln!("SKIP GPU export seed parity: no wgpu adapter");
+        return;
+    };
+    let (device, queue) = export_util::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        required_limits: adapter.limits(),
+        ..Default::default()
+    }))
+    .unwrap();
+    let gpu = DevelopGpu::new(device, queue);
+    let (w, h) = (547, 151);
+    let mosaic = (0..w * h)
+        .map(|i| {
+            let (x, y) = (i % w, i / w);
+            if (497..527).contains(&x) && (52..85).contains(&y) {
+                [18000, 7800, 11800][((x % 2) + (y % 2)) as usize]
+            } else {
+                (1100 + 11 * x + 17 * y + (x / 18 % 2) * 2500) as u16
+            }
+        })
+        .collect();
+    let node = DemosaicNode::after_open(Arc::new(DemosaicSource {
+        mosaic,
+        width: w,
+        height: h,
+        cfa: Cfa::Bayer([[0, 1], [1, 2]]),
+        black_per_cfa: vec![512.0, 576.0, 530.0, 600.0],
+        white: 16383.0,
+        wb_ref: [1.7, 1.0, 1.4],
+        partial: false,
+    }));
+    let cancel = CancellationToken::new();
+    let mt = Mt0::new().unwrap();
+    let lab = |img: &LinearImage| {
+        img.data
+            .iter()
+            .map(|p| mt.mt1([p[0], p[1], p[2]]))
+            .collect::<Vec<_>>()
+    };
+    for method in [DemosaicMethod::Auto, DemosaicMethod::Rcd] {
+        let mut params = DevelopParams::default();
+        params.demosaic.method = method;
+        params.exposure.hl_reconstruct = HlReconstruct::Opposed;
+        let cpu = demosaic_l0(&node, &params, Quality::Export, 0, &cancel).unwrap();
+        let got = demosaic_l0_gpu(&node, &params, Quality::Export, 0, &cancel, &gpu)
+            .unwrap()
+            .expect("Bayer must run on GPU");
+        assert!(got.data.iter().flatten().all(|v| v.is_finite()));
+        assert!(
+            got.data
+                .iter()
+                .zip(&cpu.data)
+                .all(|(a, b)| a[3].to_bits() == b[3].to_bits())
+        );
+        let stats = image_stats(&lab(&got), &lab(&cpu), None);
+        eprintln!("export N04 {method:?} MT-1 {stats:?}");
+        assert!(
+            stats.mean <= 0.3 && stats.p95 <= 0.5 && stats.p99 <= 1.0,
+            "{stats:?}"
+        );
+    }
+    gpu.device().destroy();
+    assert!(
+        demosaic_l0_gpu(
+            &node,
+            &DevelopParams::default(),
+            Quality::Export,
+            0,
+            &cancel,
+            &gpu
+        )
+        .unwrap()
+        .is_none(),
+        "device loss must allow the CPU seed to run"
+    );
+}
+
+// TC-GOLD-EXP-005, TC-INT-PIPE-001: X-Trans L0 export GPU seed matches CPU for M3 and M1.
+#[test]
+fn export_gpu_xtrans_seed_matches_cpu() {
+    use literaw_color::measure::{Mt0, image_stats};
+    use literaw_core::graph::develop::{demosaic_l0, demosaic_l0_gpu};
+    use literaw_gpu::nodes::demosaic::wgpu;
+    use literaw_gpu::selftest::{SelftestConfig, acquire_adapter};
+
+    const XTRANS: [[u8; 6]; 6] = [
+        [1, 1, 0, 1, 1, 2],
+        [1, 1, 2, 1, 1, 0],
+        [2, 0, 1, 0, 2, 1],
+        [1, 1, 2, 1, 1, 0],
+        [1, 1, 0, 1, 1, 2],
+        [0, 2, 1, 2, 0, 1],
+    ];
+
+    let Ok((adapter, _)) = acquire_adapter(&SelftestConfig::default()) else {
+        eprintln!("SKIP GPU X-Trans export seed parity: no wgpu adapter");
+        return;
+    };
+    let (device, queue) = export_util::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        required_limits: adapter.limits(),
+        ..Default::default()
+    }))
+    .unwrap();
+    let gpu = DevelopGpu::new(device, queue);
+    let (w, h) = (132, 96);
+    let mosaic = (0..w * h)
+        .map(|i| {
+            let (x, y) = (i % w, i / w);
+            if (50..80).contains(&x) && (30..60).contains(&y) {
+                [18000, 7800, 11800][usize::from(XTRANS[(y % 6) as usize][(x % 6) as usize])]
+            } else {
+                (1100 + 29 * x + 23 * y + (x / 12 % 2) * 2100) as u16
+            }
+        })
+        .collect();
+    let node = DemosaicNode::after_open(Arc::new(DemosaicSource {
+        mosaic,
+        width: w,
+        height: h,
+        cfa: Cfa::XTrans(XTRANS),
+        black_per_cfa: vec![512.0; 36],
+        white: 16383.0,
+        wb_ref: [1.65, 1.0, 1.45],
+        partial: false,
+    }));
+    let cancel = CancellationToken::new();
+    let mt = Mt0::new().unwrap();
+    let lab = |img: &LinearImage| {
+        img.data
+            .iter()
+            .map(|p| mt.mt1([p[0], p[1], p[2]]))
+            .collect::<Vec<_>>()
+    };
+    for method in [DemosaicMethod::Auto, DemosaicMethod::Markesteijn1] {
+        let mut params = DevelopParams::default();
+        params.demosaic.method = method;
+        params.exposure.hl_reconstruct = HlReconstruct::Opposed;
+        let cpu = demosaic_l0(&node, &params, Quality::Export, 0, &cancel).unwrap();
+        let got = demosaic_l0_gpu(&node, &params, Quality::Export, 0, &cancel, &gpu)
+            .unwrap()
+            .expect("X-Trans must run on GPU");
+        assert!(got.data.iter().flatten().all(|v| v.is_finite()));
+        assert!(
+            got.data
+                .iter()
+                .zip(&cpu.data)
+                .all(|(a, b)| a[3].to_bits() == b[3].to_bits())
+        );
+        let stats = image_stats(&lab(&got), &lab(&cpu), None);
+        eprintln!("export N04 X-Trans {method:?} MT-1 {stats:?}");
+        assert!(
+            stats.mean <= 0.3 && stats.p95 <= 0.5 && stats.p99 <= 1.0,
+            "{stats:?}"
+        );
+    }
+}
+
 // ── Shared tracing warning capture (global subscriber avoids callsite-cache races) ──
 
 static WARN_LOG: OnceLock<Mutex<Vec<String>>> = OnceLock::new();

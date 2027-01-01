@@ -1,14 +1,14 @@
 //! The production [`ExportRenderer`] (SPEC-P12 T-P12-11): LibRaw decode, full-size N04, then the
 //! Develop executor of the preview behind [`TileExporter`] (CHG-0085).
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use literaw_core::compare::SourceFrame;
 use literaw_core::export::{
     ExportRender, ExportSource, ExportStats, PyrError, RowSink, TileExporter,
 };
 use literaw_core::geom::{GeomMap, VignetteParamsGpu};
-use literaw_core::graph::develop::{demosaic_l0, demosaic_seed_key};
+use literaw_core::graph::develop::{demosaic_l0, demosaic_l0_gpu, demosaic_seed_key};
 use literaw_core::graph::{
     AdapterClass, CacheBudget, DevelopConfig, DevelopExecutor, ExecError, LutLoader,
     MemoryNodeCache, Quality, RenderCtx, SourceColor,
@@ -33,6 +33,7 @@ use literaw_core::raw::RawSource;
 use literaw_core::settings::SettingsStore;
 use literaw_core::stats::awb::seed_auto_wb;
 use literaw_core::tiles::choose_tile_size;
+use literaw_gpu::develop::DevelopGpu;
 use literaw_gpu::nodes::demosaic::wgpu;
 use literaw_gpu::selftest::{SelftestConfig, acquire_adapter};
 use literaw_io::export::metadata::{SourceMeta, read_exif};
@@ -91,6 +92,8 @@ struct Gpu {
     device: wgpu::Device,
     queue: wgpu::Queue,
     exporter: TileExporter,
+    develop: OnceLock<DevelopGpu>,
+    warp: bool,
     tier: GpuTier,
 }
 
@@ -206,7 +209,7 @@ impl ExportRenderer for DevelopRenderer {
             color,
             cfa,
             map,
-            ctx,
+            mut ctx,
         } = *payload;
         let params = image.params();
         if DevelopExecutor::ai_denoise_unavailable(params) && !(self.has_session)(image.image_id())
@@ -221,8 +224,23 @@ impl ExportRenderer for DevelopRenderer {
         // Opposed highlight reconstruction needs a full N04 frame; prepare it once for the tiles.
         let source = Arc::new(source);
         let node = DemosaicNode::after_open(Arc::clone(&source)).with_vignette(vignette);
-        let l0 = demosaic_l0(&node, params, Quality::Export, 0, cancel)
-            .map_err(|e| exec_code(image, &e))?;
+        let mut gpu = self.gpu(false)?;
+        let l0_gpu = if gpu.warp {
+            None
+        } else {
+            let develop = gpu
+                .develop
+                .get_or_init(|| DevelopGpu::new(gpu.device.clone(), gpu.queue.clone()));
+            demosaic_l0_gpu(&node, params, Quality::Export, 0, cancel, develop)
+                .map_err(|e| exec_code(image, &e))?
+        };
+        let l0 = if let Some(l0) = l0_gpu {
+            ctx.adapter = AdapterClass::Gpu;
+            l0
+        } else {
+            demosaic_l0(&node, params, Quality::Export, 0, cancel)
+                .map_err(|e| exec_code(image, &e))?
+        };
         let auto_wb =
             auto_wb(&ctx, &color, &vignette, &source, params).map_err(|e| exec_code(image, &e))?;
         let config = DevelopConfig {
@@ -270,7 +288,6 @@ impl ExportRenderer for DevelopRenderer {
         };
         let output = OutputTransform::new(target, None).map_err(|_| ErrorCode::Unknown)?;
 
-        let mut gpu = self.gpu(false)?;
         let attempt = |sink: &mut dyn RowSink, retry: bool| -> Result<ExportStats, PyrError> {
             if retry {
                 gpu = self.gpu(true).map_err(|_| PyrError::DeviceLost)?;
@@ -349,6 +366,8 @@ impl DevelopRenderer {
             .map_err(|e| unavailable(&e))?;
         let gpu = Arc::new(Gpu {
             exporter: TileExporter::new(&device, &queue),
+            develop: OnceLock::new(),
+            warp: summary.warp,
             device,
             queue,
             tier: core_tier(summary.tier),
