@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-L04-01 | REQ-L04-01, 02, 03 | TC-UNIT-CTX-001, TC-UNIT-CTX-002 | Chưa chạy | |
+| AC-L04-01 | REQ-L04-01, 02, 03 | TC-UNIT-CTX-001, TC-UNIT-CTX-002 | TC-UNIT-CTX-001 đạt; TC-UNIT-CTX-002 chưa chạy | `cargo test -p literaw-io --test context_catalog`: 3 đạt, 0 lỗi. Kiểm 15 ID, schema, nguồn research, snapshot R06 (mức 1/1/2, corporate ΔL* = 4) và key vi/en. Loader, alias và tích hợp selector chờ các task sau. |
 | AC-L04-02 | REQ-L04-04, 05, 06 | TC-INT-CTX-001, TC-INT-CTX-002, TC-GOLD-CTX-001 | Chưa chạy | |
 | AC-L04-03 | REQ-L04-07, 08, 09 | TC-INT-CTX-003, TC-GOLD-CTX-001 | Chưa chạy | |
 | AC-L04-04 | REQ-L04-10, 23 | TC-UNIT-CTX-003, TC-UNIT-CTX-004, TC-GOLD-CTX-001 | Chưa chạy | |
