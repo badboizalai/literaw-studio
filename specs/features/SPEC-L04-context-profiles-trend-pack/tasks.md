@@ -21,7 +21,7 @@ flowchart LR
 - **Routing:** model=human · effort=medium · agent=— (Trend Curator + Content)
 - **Test trước:** TC-UNIT-CTX-001, snapshot nguồn và R06; 15 id không trùng; kiểm parity vi/en.
 - **DoD:** Dữ liệu và snapshot cùng dùng mức 1/1/2; hộp lựa chọn dùng key hợp lệ.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #705)
 
 ## T-L04-02 — Loader, kiểu, schema sinh, alias và dự phòng
 - **Refs:** REQ-L04-01, REQ-L04-02, REQ-L04-10, REQ-L04-23, contracts/context_profile.schema.json, contracts/context_profile_types.rs

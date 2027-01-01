@@ -5,6 +5,7 @@
 
 pub mod blemish;
 pub mod features;
+pub mod guard;
 pub mod heal;
 pub mod liquify;
 pub mod skin;
