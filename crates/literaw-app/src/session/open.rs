@@ -1004,6 +1004,7 @@ impl Drop for Held {
 }
 
 impl Renderer {
+    #[allow(clippy::too_many_lines)] // Keep per-frame state, rendering and publication together.
     fn render(
         &mut self,
         pyramid: &PreviewPyramid,

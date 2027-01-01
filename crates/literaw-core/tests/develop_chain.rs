@@ -1587,7 +1587,7 @@ fn denoise_gpu_preview_and_export_tiles() {
             },
         )
         .unwrap();
-    assert!(ai_preview.rgba8 == cpu_preview.rgba8);
+    assert_eq!(ai_preview.rgba8, cpu_preview.rgba8);
     for tile in [512, 1024, 2048] {
         assert!(render(&ai, tile) == full, "AI fallback at tile size {tile}");
     }
