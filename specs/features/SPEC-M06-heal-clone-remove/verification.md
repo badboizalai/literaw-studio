@@ -41,18 +41,18 @@ date:
 | AC-M06-17 | 07 | TC-INT-INPT-001, golden vùng lấp | Hoãn sau 1.0 | BLK-012 |
 
 ## 2. Ngân sách (p95, 24MP)
-Số đo CPU và llvmpipe (Vulkan phần mềm) bên dưới chạy trên WSL Ryzen 9 9950X3D (32 luồng, không phải máy chuẩn BLK-007) bằng `crates/literaw-retouch/benches/heal.rs` (§12). Cột Tier A/B/C trên GPU thật vẫn để `…` chờ BLK-007.
+Số đo bên dưới chạy bằng `crates/literaw-retouch/benches/heal.rs` (§12) trên máy dev (Ryzen 9 9950X3D, 32 luồng), **không phải máy chuẩn BLK-007**. Cột Tier A đo trên Windows với RTX 5070 Ti (DX12). Cột CPU là số WSL. Tier B/C chờ BLK-007.
 
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
 |---|---|---|---|---|---|
-| Spot heal r ≤ 50 px | … / ≤10 ms | … / ≤40 | … / ≤80 | 1,56 ms / ≤150 | CPU dưới ngưỡng trên WSL; chờ BLK-007 |
-| Kéo handle r ≤ 100 px | … / ≤16 | … / ≤33 | … / ≤60 | ROI L2: clone 0,02 ms · heal 0,31 ms / — | llvmpipe 84,70 / 118,24 ms; chờ BLK-007 |
-| Vá L0 heal r = 500 px | … / ≤50 | … / ≤150 | … / ≤400 | 312,28 ms / ≤1 000 | GPU từ chối ROI 2006×1003 do ngân sách đệm; chờ BLK-007 |
-| Remove classic 200² | — | — | — | 0,82 s / ≤1,5 s | CPU dưới ngưỡng trên WSL; chờ BLK-007 |
+| Spot heal r ≤ 50 px | 4,97 ms / ≤10 ms | … / ≤40 | … / ≤80 | 1,56 ms / ≤150 | Tier A, CPU dưới ngưỡng trên máy dev; chờ BLK-007 |
+| Kéo handle r ≤ 100 px | clone 8,65 · heal 10,54 ms / ≤16 | … / ≤33 | … / ≤60 | ROI L2: clone 0,02 ms · heal 0,31 ms / — | Tier A dưới ngưỡng trên máy dev; chờ BLK-007 |
+| Vá L0 heal r = 500 px | GPU từ chối / ≤50 | … / ≤150 | … / ≤400 | 312,28 ms / ≤1 000 | **Tier A chưa đạt:** GPU trả `Limit("heal GPU buffer budget")` với ROI 2006×1003 |
+| Remove classic 200² | — | — | — | 0,82 s / ≤1,5 s | CPU dưới ngưỡng trên máy dev; chờ BLK-007 |
 | Remove classic 1 000² | — | — | — | 3,70 s / ≤8 s | Đỉnh RSS toàn tiến trình 1 273,1 MiB; RAM riêng của Remove cần đo trên BLK-007 |
 | Remove classic 200² end-to-end | — | … / <4 s | — | — | Chờ đo qua app trên BLK-007 |
-| Kết quả tạm | … / ≤60 ms | … / ≤150 | … / ≤300 | 588,23 ms / ≤400 | CPU vượt ngưỡng trên WSL; chờ BLK-007 |
-| Ghép 100 vá / tile | … / ≤2 ms | … / ≤5 | … / ≤10 | 4,14 ms/tile / ≤40 | llvmpipe 10,79 ms/tile; chờ BLK-007 |
+| Kết quả tạm | 49,03 ms (đường CPU) / ≤60 ms | … / ≤150 | … / ≤300 | 588,23 ms / ≤400 | Windows dưới ngưỡng; **WSL vượt trần CPU** (Windows cùng máy: 49,03 ms); chờ BLK-007 |
+| Ghép 100 vá / tile | 6,26 ms / ≤2 ms | … / ≤5 | … / ≤10 | 4,14 ms/tile / ≤40 | **Tier A chưa đạt** trên RTX 5070 Ti; chờ BLK-007 |
 
 ## 3. Chất lượng
 | Chỉ số | Ngưỡng | Kết quả | Đạt |
@@ -164,9 +164,23 @@ Số đo release sơ bộ trên WSL (Ryzen 9 9950X3D, 32 luồng Rayon, Vulkan `
 | TC-PERF-HEAL-004 | Kết quả tạm Remove 300×300 L0 (L2 75×75, ROI 375²) | 547,01 / 588,23 ms | — | Vượt trần CPU 400 ms |
 | TC-PERF-HEAL-005 | Ghép 100 vá cache vào tile 1024×1024 | Nền 59,88 / 64,20 ms; có vá 63,26 / 66,55 ms; chênh lệch p95 4,14 ms/tile | Nền 48,93 / 53,11 ms; có vá 56,02 / 60,05 ms; chênh lệch p95 10,79 ms/tile | CPU dưới trần 40 ms/tile; nhánh GPU đo đường Develop, cần xác nhận đường export |
 
+Số đo release trên Windows (cùng máy dev, NVIDIA GeForce RTX 5070 Ti, DX12, Tier A), commit `53ce41e4`, chạy ở chế độ thu số đo (chưa đặt `LITERAW_HEAL_TIER`):
+
+| TC | Nội dung đo | CPU (median / p95) | GPU RTX 5070 Ti (median / p95) |
+|---|---|---|---|
+| TC-PERF-HEAL-001 | Spot heal r=50 px L0 | 1,87 / 2,33 ms | 4,74 / 4,97 ms |
+| TC-PERF-HEAL-001 | Kéo handle r=100 px L0 | ROI clone 0,04 / 0,06 ms; heal 0,44 / 0,53 ms | clone 8,10 / 8,65 ms; heal 9,91 / 10,54 ms |
+| TC-PERF-HEAL-002 | Vá L0 heal r=500 px | 198,59 / 278,31 ms | `Limit("heal GPU buffer budget")` |
+| TC-PERF-HEAL-003 | Remove classic 200×200 | 134,6 / 144,7 ms | — |
+| TC-PERF-HEAL-003 | Remove classic 1000×1000 | 2 518,7 / 2 584,8 ms | — |
+| TC-PERF-HEAL-004 | Kết quả tạm Remove 300×300 | 45,59 / 49,03 ms | — |
+| TC-PERF-HEAL-005 | Ghép 100 vá / tile 1024² | chênh lệch p95 6,98 ms/tile | nền p95 2,18 ms; có vá 8,30 ms; chênh lệch p95 6,26 ms/tile |
+
+Nguyên nhân chênh lệch CPU giữa WSL và Windows chưa được xác định (số WSL đo khi máy có thể đang tải nặng).
+
 ### Trạng thái cổng bật mặc định (Gate)
 **Chưa duyệt bật mặc định** (giữ cờ `patent-review-filters` tắt theo CHG-0076 / DEC-067):
 - [ ] FTO bằng văn bản của Legal cho Poisson và PatchMatch/exemplar (RISK-018) — chưa có.
 - [ ] Golden đạt toàn bộ AC-M06-10 — chưa đạt (§9).
 - [ ] Chấm mù 3 retoucher / 60 ca đạt AC-M06-16 — chưa chấm (§9).
-- [ ] Benchmark đạt §5 trên máy chuẩn BLK-007 (Tier A/B/C) và PO + Imaging Lead ký duyệt — chưa chạy trên BLK-007; cần đo RAM riêng cho Remove 1000², độ trễ vá tạm và giới hạn đệm GPU 128 MB ở r=500 px.
+- [ ] Benchmark đạt §5 trên máy chuẩn BLK-007 (Tier A/B/C) và PO + Imaging Lead ký duyệt — chưa chạy trên BLK-007; cần đo RAM riêng cho Remove 1000². Trên RTX 5070 Ti còn hai mục chưa đạt Tier A: giới hạn đệm GPU ở r=500 px và ghép 100 vá (6,26 ms so với ≤2 ms).

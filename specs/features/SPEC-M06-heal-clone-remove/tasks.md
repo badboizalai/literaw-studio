@@ -170,7 +170,7 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Test trước:** TC-PERF-HEAL-001, TC-PERF-HEAL-002, TC-PERF-HEAL-003, TC-PERF-HEAL-004, TC-PERF-HEAL-005.
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Partial: đã chạy harness TC-PERF-HEAL-001…005 trên WSL; chờ số đo BLK-007, FTO bằng văn bản, AC-M06-10, chấm mù và duyệt của PO + Imaging Lead (verification.md §12).
+- **Trạng thái:** Partial (PR #746): đã chạy harness TC-PERF-HEAL-001…005 trên WSL và Windows RTX 5070 Ti (hai mục Tier A chưa đạt); chờ số đo BLK-007, FTO bằng văn bản, AC-M06-10, chấm mù và duyệt của PO + Imaging Lead (verification.md §12).
 
 ## T-M06-16 — Chạy danh sách heal/clone đã lưu qua N04R
 - **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-M06-02, REQ-M06-12, REQ-M06-13, contracts/heal_types.rs
