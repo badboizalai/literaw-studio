@@ -131,7 +131,7 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Test trước:** TC-PERF-VIEW-001…004, TC-PERF-PYR-002
 - **DoD:**
   - [ ] Số đo vào verification §2 kèm máy/driver
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress — có harness; chờ Windows Tier A/B/C và đường tile L0 trong app
 
 ## T-U04-12 — Review + verification + RTM + đề xuất cập nhật 05_API_CONTRACTS
 - **Refs:** Q-U04-01…08 (đã chốt ở CHG-0033)

@@ -35,11 +35,17 @@ date:
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
 | Spike T-U04-01: upload + present (B SharedBuffer / C3 Channel — ADR-012) | (tham khảo) | Chưa đo: harness `spikes/u04-present` sẵn sàng, cần chạy trên WebView2 Tier B/C | Tier B/C | — |
-| Giữ `\` → Trước p95 | ≤ 100 ms (chuẩn bị) / ≤ 300 ms | | Tier B | |
-| Pan/zoom/thanh chia FPS p5 | ≥ 55 | | Tier B | |
-| Tile L0 đầu tiên p95 | ≤ 200 ms | | Tier B | |
-| Nhận khung → present p95 | ≤ 6 ms | | Tier B | |
-| VRAM khung Trước | ≤ 64 MB | | Tier B | |
+| Giữ `\` → Trước p95 | ≤ 100 ms (chuẩn bị) / ≤ 300 ms | Chờ đo WebView2 | Tier B | — |
+| Pan/zoom/thanh chia FPS p5 | ≥ 55 | Chờ trace PresentMon | Tier B | — |
+| Tile L0 đầu tiên p95 | ≤ 200 ms | App hiện chọn tối thiểu L1 và không phát ROI tile | Tier B | — |
+| Nhận khung → present p95 | ≤ 6 ms | Chờ đo WebView2 | Tier B | — |
+| VRAM khung Trước | ≤ 64 MB | Chờ snapshot ledger và VRAM WebView2 | Tier B | — |
+
+T-U04-11: `node --test tools/bench/canvas/metrics.test.mjs` đạt 5/5 cho
+TC-PERF-VIEW-001…004 và TC-PERF-PYR-002 với dữ liệu tổng hợp. Các ca kiểm
+phân tích PresentMon, p95, điều kiện đủ 300 khung, chênh lệch ledger và lọc
+tile L0 đã vẽ. Chưa có số đo Tier A/B/C hoặc thông tin driver. Quy trình
+chạy thật và giới hạn phép đo nằm trong `tools/bench/canvas/README.md`.
 
 ## 3. Golden/Ảnh
 - TC-GOLD-VIEW-001: khung Trước (original, pre_retouch) vs render tham chiếu — người duyệt: Imaging Lead ___
