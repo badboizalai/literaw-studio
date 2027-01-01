@@ -120,10 +120,10 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-LIQ-001 (sidecar/log/mạng), TC-INT-LIQ-002 (metrics + `scale_to_caps` qua R06 mock), TC-INT-LIQ-003 (auto không tạo; xác nhận), TC-INT-LIQ-004 (mặt không hợp lệ/unbound), TC-INT-LIQ-006 (`embed_sim: None` ở v1 + trait mock không lưu đĩa/log)
 - **DoD:**
-  - [ ] Code + test xanh; `cargo run -p gen-contracts && git diff --exit-code` và `capability-audit` sạch
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh; `cargo run -p gen-contracts && git diff --exit-code` và `capability-audit` sạch
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #pending)
 
 ## T-R05-09 — UI `LiquifyPanel.svelte` + cọ tay + mở rộng `LandmarkOverlay.svelte` + i18n/tooltip/guide vi/en
 - **Refs:** REQ-R05-11, REQ-R05-16, REQ-R05-22, REQ-R05-25, spec §6, Q3, Q6

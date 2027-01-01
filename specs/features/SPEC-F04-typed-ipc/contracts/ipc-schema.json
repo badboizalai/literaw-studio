@@ -1184,6 +1184,46 @@
     },
     {
       "args": [
+        "strokeId",
+        "dabs"
+      ],
+      "name": "ret_liquify_brush_append",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "tool",
+        "radius",
+        "pressure"
+      ],
+      "name": "ret_liquify_brush_begin",
+      "returns": true
+    },
+    {
+      "args": [
+        "strokeId"
+      ],
+      "name": "ret_liquify_brush_cancel",
+      "returns": true
+    },
+    {
+      "args": [
+        "strokeId"
+      ],
+      "name": "ret_liquify_brush_end",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "faceId"
+      ],
+      "name": "ret_liquify_overlay",
+      "returns": true
+    },
+    {
+      "args": [
         "sessionId",
         "overlay"
       ],

@@ -55,7 +55,7 @@ it.each(["vi", "en"] as const)("labels and documents every skin control in %s", 
 
 it("preserves a saved AI mode while editing its values and removes only automatic layers at level zero", async () => {
   const upsert = vi.spyOn(commands, "retLayerUpsert").mockResolvedValue(ok({
-    layerId: saved.id, paramsVersion: 2, metrics: [], scaleFallback: false, featureNotices: [],
+    layerId: saved.id, paramsVersion: 2, metrics: [], scaleFallback: false, featureNotices: [], liquifyNotices: [],
   }));
   const remove = vi.spyOn(commands, "retLayerDelete").mockResolvedValue(ok({ paramsVersion: 3 }));
   const { container } = await setup();

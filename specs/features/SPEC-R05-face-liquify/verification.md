@@ -9,22 +9,22 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-R05-01 | REQ-R05-01, REQ-R05-26 | TC-UNIT-LIQ-001, TC-INT-LIQ-001 | Một phần: TC-UNIT-LIQ-001 Pass (T-R05-01); TC-INT-LIQ-001 chưa chạy. Kiểu tham số chưa được mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_params.rs` |
+| AC-R05-01 | REQ-R05-01, REQ-R05-26 | TC-UNIT-LIQ-001, TC-INT-LIQ-001 | Pass (T-R05-01, T-R05-08): validate sidecar, thứ tự `liquify_face` → `liquify_manual`, không chứa landmark/toạ độ trong sidecar hay log `tracing` (mục 3.8) | `crates/literaw-retouch/tests/liquify_params.rs`, `crates/literaw-app/tests/retouch_liquify_ipc.rs` |
 | AC-R05-02 | REQ-R05-02, REQ-R05-03 | TC-UNIT-LIQ-002 | Pass (T-R05-03). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_mls.rs` |
 | AC-R05-03 | REQ-R05-04 | TC-UNIT-LIQ-003, TC-GOLD-LIQ-001 | Một phần: TC-UNIT-LIQ-003 Pass sau CHG-0093 (9 slider đơn và tổ hợp qua `scale_to_caps`, mục 3.2). TC-GOLD-LIQ-001 chưa chạy. Chưa có mã sản phẩm nào gọi `scale_to_caps` | `crates/literaw-retouch/tests/liquify_mls.rs` |
 | AC-R05-04 | REQ-R05-05, REQ-R05-06 | TC-UNIT-LIQ-004, TC-UNIT-LIQ-005 | TC-UNIT-LIQ-004 đạt trên TPS. TC-UNIT-LIQ-005 đạt sau CHG-0102, gồm điều kiện biên, gradient qua ô và độ ổn định giữa 24 MP và 61 MP (mục 3.6) | `crates/literaw-retouch/tests/liquify_mls.rs`, `crates/literaw-retouch/benches/liquify.rs`, [số đo](../../changes/CHG-0102-r05-ellipse-boundary/proposal.md) |
 | AC-R05-05 | REQ-R05-07 | TC-UNIT-LIQ-006, TC-E2E-LIQ-001 | TC-UNIT-LIQ-006 đạt trên lưới 257² sau CHG-0102, gồm đầu vào n = 46 từng lỗi CI với MLS (mục 3.6). TC-E2E-LIQ-001 chưa chạy. Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-06 | REQ-R05-08 | TC-UNIT-LIQ-007 | Đạt, gồm hồi quy n = 46 với id_drift 0,049996 (mục 3.3). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
-| AC-R05-07 | REQ-R05-09, REQ-R05-10 | TC-UNIT-LIQ-008, TC-INT-LIQ-002 | TC-UNIT-LIQ-008 đạt, gồm ca TPS mà ước lượng tuyến tính cho λ quá nhỏ (mục 3.3). `LiquifyMetrics` thật và TC-INT-LIQ-002 thuộc T-R05-08 | `crates/literaw-retouch/tests/liquify_guard.rs` |
-| AC-R05-08 | REQ-R05-11 | TC-INT-LIQ-003, TC-E2E-LIQ-002 | Chưa chạy | |
+| AC-R05-07 | REQ-R05-09, REQ-R05-10 | TC-UNIT-LIQ-008, TC-INT-LIQ-002 | Pass (T-R05-04, T-R05-08): `LiquifyMetrics` thật (tính `disp_max_pct` theo IOD, không gồm mắt) + `ImageLiquifyMetrics` qua `ret_get_metrics` và `scale_to_caps` qua R06 `limit` (mục 3.3, 3.8) | `crates/literaw-retouch/tests/liquify_guard.rs`, `crates/literaw-app/tests/retouch_liquify_ipc.rs` |
+| AC-R05-08 | REQ-R05-11 | TC-INT-LIQ-003, TC-E2E-LIQ-002 | Một phần: TC-INT-LIQ-003 Pass (T-R05-08: `ret_apply_auto` bỏ qua liquify, hook xác nhận `liquify_apply_external` + quy tắc 1 mặt DEC-106). TC-E2E-LIQ-002 (UI hộp thoại xác nhận) thuộc T-R05-09 | `crates/literaw-app/tests/retouch_liquify_ipc.rs` |
 | AC-R05-09 | REQ-R05-12, REQ-R05-13, REQ-R05-14 | TC-UNIT-LIQ-009, TC-GOLD-LIQ-002 | Test chấp nhận đạt sau CHG-0102 (0,2815 px, mất khoảng 0,28 %). Hai ca mở rộng vẫn vượt ngưỡng hao hụt 20 % (mục 3.6). TC-GOLD-LIQ-002 thuộc T-R05-10 | `crates/literaw-retouch/tests/liquify_lines.rs` |
-| AC-R05-10 | REQ-R05-15 | TC-INT-LIQ-004 | Chưa chạy | |
+| AC-R05-10 | REQ-R05-15 | TC-INT-LIQ-004 | Pass (T-R05-08): mặt `profile`/`too_small`/`cut_by_frame`/thiếu landmark bị từ chối tạo lớp mới kèm `liquifyNotices`; lớp `unbound` giữ nguyên trong sidecar, không áp, báo `unbound` (mục 3.8) | `crates/literaw-app/tests/retouch_liquify_ipc.rs` |
 | AC-R05-11 | REQ-R05-16, REQ-R05-17 | TC-E2E-LIQ-003, TC-UNIT-LIQ-010 | Một phần: TC-UNIT-LIQ-010 Pass (T-R05-06, mục 3.5); TC-E2E-LIQ-003 (60 FPS, undo từng nét trên UI) thuộc T-R05-09. Chưa có mã sản phẩm nào gọi `ManualGrid` (chờ T-R05-07/08) | `crates/literaw-retouch/tests/liquify_manual.rs` |
 | AC-R05-12 | REQ-R05-18, REQ-R05-19 | TC-GOLD-LIQ-003, TC-UNIT-LIQ-011 | Một phần: TC-UNIT-LIQ-011 Pass (CPU + WGSL trên Vulkan llvmpipe: `WarpUniforms` 48 B khớp naga, trường GPU lệch ≤ 0,000016 px, nghịch đảo ≤ 0,000016 px, bit-identical ở dịch 0 và hai lần chạy, Lanczos2 kẹp chống ringing khớp CPU < 0,001, dab GPU khớp CPU < 1e-6; mục 3.7). Chưa kiểm 3 lớp adapter phần cứng; TC-GOLD-LIQ-003 thuộc T-R05-10 | `crates/literaw-retouch/tests/liquify_mls.rs`, `crates/literaw-gpu/tests/warp_parity.rs`, `crates/literaw-core/src/graph/develop.rs` |
 | AC-R05-13 | REQ-R05-20 | TC-INT-LIQ-005, TC-GOLD-LIQ-004 | Một phần: tile với halo `⌈max‖u‖⌉ + 3` khớp full-frame từng byte ở cả GPU warp lẫn N15 (`DevelopExecutor`, mục 3.7); bài 61 MP / 6 mặt và nối landmark thật thuộc T-R05-10 và T-R05-12 | `crates/literaw-core/src/graph/develop.rs`, `crates/literaw-gpu/tests/warp_parity.rs` |
 | AC-R05-14 | REQ-R05-21 | TC-PERF-LIQ-001, TC-PERF-LIQ-002 | Một phần: probe release đã chạy trên WSL + Vulkan llvmpipe (mục 2 và 3.7); chưa có phần cứng GPU/CPU Tier A/B/C thật để kết luận ngân sách §5 | `crates/literaw-retouch/benches/liquify.rs`, `crates/literaw-gpu/tests/warp_parity.rs` |
 | AC-R05-15 | REQ-R05-22 | TC-E2E-LIQ-004 | Chưa chạy | |
-| AC-R05-16 | REQ-R05-23 | TC-INT-LIQ-006 | Chưa chạy | |
+| AC-R05-16 | REQ-R05-23 | TC-INT-LIQ-006 | Pass (T-R05-08): v1 trả `embed_sim: None` và bộ giữ hình học luôn áp; trait mock `FaceEmbedder` khi bật cờ trả `Some(sim)` trong bộ nhớ, không ghi sidecar/đĩa/log (mục 3.8) | `crates/literaw-retouch/src/liquify/metrics.rs`, `crates/literaw-app/tests/retouch_liquify_ipc.rs` |
 | AC-R05-17 | REQ-R05-24 | TC-GOLD-LIQ-005, TC-E2E-LIQ-005 | Chưa chạy | |
 | AC-R05-18 | REQ-R05-25 | TC-E2E-LIQ-006 | Chưa chạy | |
 
@@ -181,6 +181,16 @@ Lệnh: `cargo test -p literaw-retouch --test liquify_manual` (10/10 Pass).
   - Lần 1 (tải ~24): `65² TPS` (173 điểm điều khiển) p95 `3,677 ms`, nghịch đảo 478 landmark + `id_drift` p95 `0,105 ms`; `llvmpipe` `1500×1000` bilinear p95 `6,300 ms`, `dab + preview` p95 `7,621 ms`, export 24 MP tile `512²` Lanczos2 p95 `288,602 ms`.
   - Lần 2 (tải ~26,8): `65² TPS` p95 `15,828 ms`, nghịch đảo + `id_drift` p95 `0,118 ms`; `llvmpipe` preview p95 `29,106 ms`, `dab + preview` p95 `45,067 ms`, export 24 MP p95 `1124,464 ms`.
 - **Phần còn mở:** parity trên 3 lớp adapter phần cứng (DX12/Vulkan/Metal) và đo ngân sách §5 + VRAM đỉnh @61 MP trên phần cứng Tier A/B/C thật (không tải).
+
+### 3.8 Số đo và IPC T-R05-08
+- **Số đo (`crates/literaw-retouch/src/liquify/metrics.rs`):** `solve_and_measure_face`, `measure_face`, `measure_image_lines`, `overlay_geometry`, trait `FaceEmbedder` (mặc định tắt ở v1). `cargo test -p literaw-retouch --lib liquify::metrics` (3/3 Pass).
+- **IPC & Session (`crates/literaw-app/tests/retouch_liquify_ipc.rs`, 5/5 Pass):**
+  - `TC-INT-LIQ-001`: validate `liquify_face`/`liquify_manual`, thứ tự lớp `liquify_face` → `liquify_manual`, `ret_liquify_brush_{begin,append,end,cancel}` (1 History/nét, cancel không ghi), `ret_liquify_overlay` không đổi `paramsVersion`, custom `Debug` che toạ độ và log `tracing` không rò rỉ toạ độ.
+  - `TC-INT-LIQ-002`: `ret_get_metrics` trả `LiquifyMetrics` thật (có `disp_max_pct` theo IOD, không gồm mắt) + `imageLineBendMaxPx`/`imageLineBendCount`, phối hợp `scale_to_caps` qua `literaw_retouch::guard::limit` (`LimitSource::Sync`).
+  - `TC-INT-LIQ-003`: `ret_apply_auto` (Studio trên 3 mặt) không tạo/sửa lớp liquify; `liquify_apply_external` yêu cầu xác nhận rõ ràng trước khi ghi, áp quy tắc 1 mặt DEC-106 cho đồng bộ và áp trần cứng qua `scale_to_caps`.
+  - `TC-INT-LIQ-004`: mặt `profile`/`too_small`/`cut_by_frame`/thiếu landmark báo `liquifyNotices` và không tạo lớp mới; lớp `unbound` giữ nguyên trong sidecar khi sửa lớp khác, không áp và báo `unbound`.
+  - `TC-INT-LIQ-006`: v1 luôn trả `embed_sim: None` với bộ giữ hình học hoạt động; trait mock `FaceEmbedder` khi bật cờ trả giá trị trong bộ nhớ và không lưu sidecar/log.
+- **Hợp đồng & quyền:** `API_VERSION` tăng lên `0.57.0`, `gen-contracts` và `capability-audit` sạch; UI `bootstrap.test.ts` và `SkinPanel.test.ts` xanh (9/9). Chưa nối `SkinBackend` sản phẩm thật (thuộc T-R05-12) và UI `LiquifyPanel.svelte` (thuộc T-R05-09).
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key (khớp `locale.schema.json` F05)  - [ ] tooltip (thang mới Q6)  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#liquify-mat` (9 slider v1)  - [ ] bàn phím/tương phản
