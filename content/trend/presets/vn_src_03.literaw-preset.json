@@ -1,0 +1,64 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_src_03",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Cổ điển ấm",
+    "en": "Warm vintage"
+  },
+  "description": {
+    "vi": "Tông ấm cổ điển kèm hạt film dịu, hợp chân dung lưu niệm.",
+    "en": "Warm vintage tone with gentle grain for timeless portraits."
+  },
+  "category": "film",
+  "tags": [
+    "warm"
+  ],
+  "context": [
+    "elderly",
+    "travel"
+  ],
+  "avoid_context": [
+    "product"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "vn-src-03",
+    "verified_from_source": true,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "effects",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "effects": {
+      "grain": {
+        "amount": 25
+      }
+    },
+    "tone": {
+      "contrast": -10,
+      "shadows": 20
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -30.0,
+        "tint_delta": 4
+      }
+    }
+  },
+  "skin_protect": 60
+}

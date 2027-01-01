@@ -1,0 +1,67 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "cn_dianyinggan_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Điện ảnh",
+    "en": "Cinematic"
+  },
+  "description": {
+    "vi": "Tông điện ảnh tách vùng tối xanh ngọc và vùng sáng cam ấm.",
+    "en": "Cinematic teal-and-warm grading with controlled contrast."
+  },
+  "category": "film",
+  "tags": [
+    "lut"
+  ],
+  "context": [
+    "prewedding",
+    "fashion",
+    "travel"
+  ],
+  "avoid_context": [
+    "corporate"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [],
+    "collected": "2026-12-16",
+    "derived_from": "08_TREND_CHINA#17",
+    "verified_from_source": false,
+    "unsourced_fields": [
+      "tone",
+      "grading"
+    ],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 42,
+        "s": 10
+      },
+      "shadows": {
+        "h": 195,
+        "s": 12
+      }
+    },
+    "tone": {
+      "blacks": 8,
+      "contrast": 10,
+      "highlights": -20,
+      "shadows": 10
+    }
+  },
+  "skin_protect": 60
+}
