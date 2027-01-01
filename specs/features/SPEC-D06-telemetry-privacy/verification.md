@@ -12,39 +12,44 @@ date:
 | AC-D06-01 | REQ-D06-01, -02 | TC-UNIT-TEL-001, TC-INT-TEL-001 | Chưa chạy | |
 | AC-D06-02 | REQ-D06-03, -04, -06 | TC-E2E-TEL-001, TC-UNIT-TEL-002 | Chưa chạy | |
 | AC-D06-03 | REQ-D06-05 | TC-INT-TEL-002 | Chưa chạy | |
-| AC-D06-04 | REQ-D06-07, -08 | TC-UNIT-TEL-003, TC-UNIT-TEL-004 | Chưa chạy | |
-| AC-D06-05 | REQ-D06-09 | TC-UNIT-TEL-005 | Chưa chạy | |
-| AC-D06-06 | REQ-D06-10 | TC-UNIT-TEL-006 | Chưa chạy | |
-| AC-D06-07 | REQ-D06-11, -12, -19 | TC-INT-TEL-003 | Chưa chạy | |
+| AC-D06-04 | REQ-D06-07, -11 | TC-UNIT-TEL-003, TC-UNIT-TEL-004, TC-INT-TEL-008 | Hoãn sau v1 (CHG-0110) | |
+| AC-D06-05 | REQ-D06-08, -09 | TC-UNIT-TEL-005 | Chưa chạy | |
+| AC-D06-06 | REQ-D06-10 | TC-UNIT-TEL-006 | Hoãn sau v1 (CHG-0110) | |
+| AC-D06-07 | REQ-D06-12, -19 | TC-INT-TEL-003 | Chưa chạy | |
 | AC-D06-08 | REQ-D06-13, -14, -15 | TC-INT-TEL-004 | Chưa chạy | |
 | AC-D06-09 | REQ-D06-16 | TC-INT-TEL-005 | Chưa chạy | |
 | AC-D06-10 | REQ-D06-17 | TC-INT-TEL-006, TC-E2E-TEL-002 | Chưa chạy | |
 | AC-D06-11 | REQ-D06-18 | TC-INT-TEL-007 | Chưa chạy | |
 | AC-D06-12 | REQ-D06-20 | TC-UNIT-TEL-007 | Chưa chạy | |
 
-**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-TEL-001…007, TC-INT-TEL-001…007, TC-E2E-TEL-001…002, TC-PERF-TEL-001 (khớp tiền tố RTM `TC-INT-TEL-*`, `TC-E2E-TEL-*`). TC-INT-UPD-010 (08-qa) được thay bằng TC-INT-TEL-001/004.
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-TEL-001…007, TC-INT-TEL-001…008, TC-E2E-TEL-001…002, TC-PERF-TEL-001 (khớp tiền tố RTM `TC-INT-TEL-*`, `TC-E2E-TEL-*`). TC-INT-UPD-010 (08-qa) được thay bằng TC-INT-TEL-001/004.
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| `track_*` bật / tắt | ≤ 2 µs p99 / ≤ 20 ns | | CI | |
-| RAM khi bật / tắt | ≤ 2 MB / 0 | | Tier B | |
-| Băng thông | ≤ 20 KB/giờ | | mock | |
-| Crash report | ≤ 5 MB | | mock | |
 | Kết nối khi tắt | 0 | | Win CI + proxy | |
+| Dừng gửi khi rút đồng ý | ≤ 1 s | | CI + mock | |
+| Crash report | ≤ 5 MB sau nén | | mock | |
+| `track_*`, băng thông thống kê | Hoãn sau v1 | — | — | — |
 
 ## 3. Golden/Ảnh
-- Không áp dụng. **Privacy review thủ công:** bắt 3 payload thật (crash không minidump, crash có minidump, 1 lô telemetry nếu bật) trên staging; Tech Lead + Legal xác nhận không PII — đính kèm (đã che) vào bằng chứng.
+- Không áp dụng. **Privacy review thủ công:** bắt 3 payload thật (crash không minidump, crash có minidump, 1 tín hiệu phiên) trên staging; Tech Lead + Legal xác nhận không PII — đính kèm (đã che) vào bằng chứng. Cần DSN staging (SPEC-D05).
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en `common.privacy.*`, `common.privacy.event.*`  - [ ] tooltip 5 tool-leaf `common.settings.privacy.*`  - [ ] guide `12-cau-hoi-thuong-gap#quyen-rieng-tu`, `#du-lieu-gui-di`, `#xoa-du-lieu`  - [ ] không dark pattern (UX review)  - [ ] axe 0 lỗi nghiêm trọng
+- [ ] vi/en `common.privacy.*`  - [ ] tooltip 3 tool-leaf `common.settings.privacy.*`  - [ ] guide `12-cau-hoi-thuong-gap#quyen-rieng-tu`, `#du-lieu-gui-di`, `#xoa-du-lieu`  - [ ] không dark pattern (UX review)  - [ ] axe 0 lỗi nghiêm trọng
 
-## 5. Hiến chương / Pháp lý
+## 5. Hiến chương / Pháp lý (cổng đặt `LITERAW_SENTRY_DSN` cho beta/prod)
 - [ ] Điều 1.2–1.4, 5, 10, 11, 12.1 đạt; CLAUDE.md quy tắc 7 đạt (mặc định tắt, không dữ liệu ảnh).
-- [ ] Văn bản đồng ý/chính sách theo Luật 91/2025/QH15 + NĐ 356/2025 (BLK-011) — Legal ký; Q-21 đóng trước khi bật telemetry.
+- [ ] Legal ký văn bản đồng ý/chính sách theo Luật 91/2025/QH15 + NĐ 356/2025 (BLK-011).
+- [ ] Legal đóng phần Q-21 cho báo lỗi: vùng Sentry, chuyển dữ liệu ra nước ngoài, DPIA, thời hạn lưu 90 ngày (DEC-146).
+- [ ] Legal chấp nhận minidump đã che khi người dùng tick (Q-F06-03).
+
+Chưa đủ 4 mục thì build phát hành không có DSN và công tắc báo lỗi ẩn (REQ-D06-12).
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-D06-01…06 (trạng thái); Q-21.
+- Q-D06-01…06 đã đóng (CHG-0110); phần pháp lý của Q-21 còn mở.
+- Chưa có thông tin liên hệ của bên kiểm soát dữ liệu (`11-legal/02` §12).
+- **Hoãn sau v1 (CHG-0110):** REQ-D06-07, REQ-D06-10, REQ-D06-11, AC-D06-04, AC-D06-06, T-D06-02, T-D06-05; phần thống kê của FR-194.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  Legal: ___
