@@ -15,14 +15,20 @@ use literaw_core::nodes::output_sharpen::{ExportResample, apply_export_resize};
 use literaw_core::params::{Effects, Grain};
 use literaw_core::pyramid::{LinearImage, downsample2x};
 
-const VIEW: (u32, u32) = (8256, 5504);
-const SIDE: u32 = 1024;
+pub(crate) const VIEW: (u32, u32) = (8256, 5504);
+pub(crate) const SAMPLE: Roi = Roi {
+    x: 3072,
+    y: 2048,
+    w: 1024,
+    h: 1024,
+};
 const BLOCK: usize = 32;
 
-fn render_grain(level: u8, resize_scale: f64) -> LinearImage {
-    let w = SIDE >> level;
+fn render_grain(area: Roi, level: u8, resize_scale: f64) -> LinearImage {
+    let w = area.w >> level;
+    let h = area.h >> level;
     let gray = perceptual_luma_inv(&DRT_V1, 0.5);
-    let input: Arc<[f32]> = vec![gray; (w * w * 3) as usize].into();
+    let input: Arc<[f32]> = vec![gray; (w * h * 3) as usize].into();
     let effects = Effects {
         grain: Grain {
             amount: 60,
@@ -34,10 +40,10 @@ fn render_grain(level: u8, resize_scale: f64) -> LinearImage {
     };
     let frame = EffectsFrame {
         roi: Roi {
-            x: 3072 >> level,
-            y: 2048 >> level,
+            x: area.x >> level,
+            y: area.y >> level,
             w,
-            h: w,
+            h,
         },
         level,
         source_size: VIEW,
@@ -49,7 +55,7 @@ fn render_grain(level: u8, resize_scale: f64) -> LinearImage {
     let output = apply(&input, &effects, &frame, None).unwrap();
     LinearImage {
         w,
-        h: w,
+        h,
         data: output
             .pixels
             .as_chunks::<3>()
@@ -57,6 +63,26 @@ fn render_grain(level: u8, resize_scale: f64) -> LinearImage {
             .iter()
             .map(|&[r, g, b]| [r, g, b, 1.0])
             .collect(),
+    }
+}
+
+// TC-GOLD-FX-002
+#[test]
+fn preview_averages_grain_in_linear_light() {
+    let mut reference = render_grain(SAMPLE, 0, 1.0);
+    for level in [1, 2] {
+        reference = downsample2x(&reference);
+        let preview = render_grain(SAMPLE, level, 1.0);
+        let max_error = reference
+            .data
+            .iter()
+            .zip(&preview.data)
+            .map(|(reference, preview)| (reference[0] - preview[0]).abs())
+            .fold(0.0_f32, f32::max);
+        assert!(
+            max_error <= 2.0e-7,
+            "L{level}: max linear error {max_error}"
+        );
     }
 }
 
@@ -111,9 +137,11 @@ fn spectrum(image: &[f64], width: usize) -> [f64; 3] {
         })
     });
     let mut energy = [0.0; 3];
-    for line in 0..width {
-        for start in (0..=width - BLOCK).step_by(BLOCK / 2) {
-            for (first, step) in [(line * width + start, 1), (start * width + line, width)] {
+    let height = image.len() / width;
+    for (lines, len, line_step, step) in [(height, width, width, 1), (width, height, 1, width)] {
+        for line in 0..lines {
+            for start in (0..=len - BLOCK).step_by(BLOCK / 2) {
+                let first = line * line_step + start * step;
                 let samples: [f64; BLOCK] = std::array::from_fn(|i| image[first + i * step]);
                 let mean = samples.iter().sum::<f64>() / BLOCK as f64;
                 for (k, basis) in bases.iter().enumerate() {
@@ -134,13 +162,31 @@ fn spectrum(image: &[f64], width: usize) -> [f64; 3] {
 // TC-GOLD-FX-002
 #[test]
 fn preview_and_half_export_keep_l0_grain_statistics() {
-    let full = render_grain(0, 1.0);
-    let area_half = downsample2x(&full);
+    check_grain_statistics(SAMPLE, render_grain);
+}
+
+// TC-GOLD-FX-002
+#[test]
+#[ignore = "full 45 MP fixture for CHG-0101; run explicitly"]
+fn full_frame_preview_and_half_export_keep_l0_grain_statistics() {
+    check_grain_statistics(
+        Roi {
+            x: 0,
+            y: 0,
+            w: VIEW.0,
+            h: VIEW.1,
+        },
+        render_grain,
+    );
+}
+
+pub(crate) fn check_grain_statistics(area: Roi, render: impl Fn(Roi, u8, f64) -> LinearImage) {
+    let area_half = downsample2x(&render(area, 0, 1.0));
     let area_quarter = downsample2x(&area_half);
-    let preview = render_grain(2, 1.0);
+    let preview = render(area, 2, 1.0);
     let preview = warp_cpu(&identity_map(&preview), &preview, WarpFilter::Bilinear).image;
-    let half = render_grain(0, 0.5);
-    let (map, filter) = apply_export_resize(&identity_map(&half), (SIDE / 2, SIDE / 2));
+    let half = render(area, 0, 0.5);
+    let (map, filter) = apply_export_resize(&identity_map(&half), (area.w / 2, area.h / 2));
     assert_eq!(filter, ExportResample::Lanczos3);
     let half = warp_cpu(&map, &half, WarpFilter::Lanczos3).image;
 
@@ -159,7 +205,7 @@ fn preview_and_half_export_keep_l0_grain_statistics() {
     let preview_error = preview_sigma / ref_preview_sigma - 1.0;
     let half_error = half_sigma / ref_half_sigma - 1.0;
     eprintln!(
-        "L2 preview σ {preview_sigma:.6} (L0 area {ref_preview_sigma:.6}, {:+.2}%),          50% export σ {half_sigma:.6} (L0 area {ref_half_sigma:.6}, {:+.2}%),          preview band error {db:+.2?} dB",
+        "L2 preview σ {preview_sigma:.6} (L0 area {ref_preview_sigma:.6}, {:+.2}%), 50% export σ {half_sigma:.6} (L0 area {ref_half_sigma:.6}, {:+.2}%), preview band error {db:+.2?} dB",
         100.0 * preview_error,
         100.0 * half_error,
     );

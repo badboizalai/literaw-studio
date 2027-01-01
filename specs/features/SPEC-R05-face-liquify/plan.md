@@ -11,21 +11,21 @@ version: 0.2
 |---|---|---|
 | 1 Offline/riêng tư | ✔ | Landmark/trường chỉ trong bộ nhớ/cache cục bộ; sidecar chỉ tham số (REQ-R05-01, REQ-R05-26) |
 | 2 Không phá hủy | ✔ | Lớp tham số; liquify tay là lưới delta nén, không ghi đè pixel nguồn |
-| 3 Hiệu năng | ✔ | MLS trên lưới 65² (≤ 3 ms CPU), warp 1 pass GPU; đường thẳng cache theo ảnh |
+| 3 Hiệu năng | ✔ | TPS trên lưới 65² (ngân sách 3 ms CPU, T-R05-07 đo), warp 1 pass GPU; đường thẳng cache theo ảnh |
 | 4 Chính xác | ✔ | CPU f64 tham chiếu, parity trường ≤ 0,02 px, khả nghịch ≤ 0,3 px, identity bit-exact |
 | 5–6 i18n/Tooltip | ✔ | Tool-leaf `retouch.liquify.*` 4 trường, chuỗi trạng thái `common.liquify.*`; "đã giới hạn" bằng văn bản |
 | 7.1 Rào chắn | ✔ | Trần tuyệt đối (không mở khóa ở v1), trần level cho nguồn tự động, bộ giữ hình học |
 | 7.3 Trước/sau | ✔ | `enabled`, `opacity` (nhân λ), đặt lại từng slider/mặt |
 | 7.4 Không tự động đổi mặt | ✔ | `ret_apply_auto` không tạo liquify; đồng bộ cần xác nhận + quy tắc 1 mặt (DEC-106); gate Monk |
 | 8 License | ✔ | Không model bắt buộc; embedding hoãn sau v1; không mã LSD (AGPL) |
-| 9 Clean-room | ✔ | MLS (Schaefer 2006), Procrustes (Gower 1975), Canny/Hough từ bài báo |
-| 10 Test-first | ✔ | Property MLS/Jacobian/Procrustes/caps viết trước |
+| 9 Clean-room | ✔ | TPS (Bookstein 1989, Wahba 1990), MLS thay thế (Schaefer 2006), Procrustes (Gower 1975), Canny/Hough từ bài báo |
+| 10 Test-first | ✔ | Property TPS/Jacobian/Procrustes/caps viết trước |
 | 11 A11y | ✔ | Bàn phím, aria-valuetext, overlay có nhãn |
 | 12 Ổn định | ✔ | Mặt nghiêng/nhỏ/cắt khung/unbound → vô hiệu có lý do; fallback thiếu mask `person`; không panic |
 
 ## 2. Thiết kế
 ### 2.1 Vị trí
-- `crates/literaw-retouch/src/liquify/{params,caps,frame,models,mls,field,fold,identity,lines,manual,metrics,mod}.rs` — CPU tham chiếu (f64 MLS, rayon theo mặt).
+- `crates/literaw-retouch/src/liquify/{params,caps,frame,models,tps,field,spline,fold,identity,lines,manual,metrics,mod}.rs` — CPU tham chiếu (f64 TPS, rayon theo mặt).
 - `crates/literaw-gpu/shaders/retouch/{warp.wgsl,manual_dab.wgsl}` và `crates/literaw-gpu/src/nodes/{retouch_liquify,mod}.rs` — B-spline trường + Lanczos2/bilinear lấy mẫu, cập nhật lưới tay.
 - `crates/literaw-core/src/nodes/retouch/liquify.rs` và `crates/literaw-core/src/graph/develop.rs` (N15 trong executor dùng chung T-P11-19 / CHG-0085): R05 luôn cuối N15 (`… → R04 → liquify_face → liquify_manual`, DEC-074/117); landmark qua `FaceSet` (M03) + `GeomMap::oriented_to_source` (P10); mask `MaskClass::Person` (M04/M05, có fallback vùng mặt/cổ khi vắng) cho đường nền.
 - `crates/literaw-app/src/ipc/{retouch_skin,retouch_liquify,version}.rs`: mở rộng `ret_layer_upsert` và `ret_get_metrics`, thêm `ret_liquify_brush_{begin,append,end,cancel}` và `ret_liquify_overlay`; UI `ui/src/lib/panels/retouch/{LiquifyPanel.svelte,LandmarkOverlay.svelte,ConfirmFaceChange.svelte}` và `ui/src/lib/canvas/tools/LiquifyBrushTool.ts` (trên `CanvasToolHost` U04).
@@ -35,9 +35,9 @@ flowchart LR
   FS[FaceSet M03 landmark] --> GM[GeomMap::oriented_to_source → px N15]
   GM --> FR[hệ mặt c, x̂, ŷ, W, H, I]
   P[tham số liquify_face] --> MD[mô hình slider → d_i]
-  FR --> MD --> MLS[MLS similarity ngược<br/>lưới 65² f64]
+  FR --> MD --> TPS[TPS ngược<br/>lưới 65² f64]
   LN[đoạn thẳng nền cache<br/>Canny+Hough, trừ person/mặt] --> PL[protect_lines ω]
-  MLS --> PL --> FOLD[Jacobian → λ_fold]
+  TPS --> PL --> FOLD[Jacobian 257² → λ_fold]
   FOLD --> ID[Procrustes id_drift → λ_id]
   ID --> GPU[warp.wgsl: B-spline + Lanczos2]
   MAN[liquify_manual U_m] --> GPU
@@ -53,17 +53,17 @@ flowchart LR
 
 ### 2.3 Chi tiết
 1. **Neo tự động:** mọi landmark điều khiển không thuộc slider đang ≠ 0 là neo ⇒ dịch cục bộ, mắt không méo khi chỉnh hàm (05_RETOUCH §5.2).
-2. **Similarity vs rigid:** similarity mặc định (cho phép scale cục bộ — cần cho `eye_size`, `nose_width`, `mouth_size`); rigid giữ làm phương án sau `MlsMode`; spike T-R05-02 xác minh.
+2. **TPS làm trơn (CHG-0093):** đạt trần slider, ít gợn và ít gập hơn MLS trong spike T-R05-02. MLS similarity trọng số `w²` là phương án thay thế, chỉ dùng nếu T-R05-07 đo TPS trên 3 ms.
 3. **Prefilter B-spline:** lọc đệ quy hệ số theo hàng/cột (Unser 1991) trên lưới 65² — CPU, gửi hệ số lên GPU.
 4. **Chống ringing:** Lanczos2 kẹp [min,max] 4 mẫu — tránh quầng tối/sáng quanh mi/tóc khi phóng mắt.
-5. **λ:** λ_eff = min(λ_fold, λ_id) nhân mọi d của mặt; tham số lưu giữ nguyên ⇒ tái lập tất định khi mở lại.
+5. **λ:** λ_eff = min(λ_fold, λ_id) nhân mọi d của mặt (một lần tìm nhị phân kiểm cả hai điều kiện); tham số lưu giữ nguyên ⇒ tái lập tất định khi mở lại.
 6. **Đa mặt:** lưới riêng theo thứ tự `face_id` tăng dần; GPU cộng các trường có elip chứa pixel (tối đa 16 mặt/tile qua danh sách mặt theo tile).
 
 ### 2.4 Phương án đã cân nhắc
 | Phương án | Kết luận |
 |---|---|
-| TPS (05_RETOUCH §5.2) | Giữ làm so sánh trong spike T-R05-02 và phương án dự phòng FTO sau trait `WarpField`; MLS rẻ hơn, cục bộ hơn với neo |
-| MLS thuận + nghịch số | Loại: tốn và kém ổn định; hoán đổi vai trò điều khiển cho ánh xạ ngược trực tiếp |
+| MLS similarity/rigid (05_RETOUCH §5.2) | Loại theo CHG-0093: không đạt trần slider, khía quanh neo. Similarity trọng số `w²` giữ làm phương án thay thế khi TPS vượt ngân sách |
+| Giải trường thuận rồi nghịch số cho từng pixel | Loại: tốn; trường ngược giải trực tiếp bằng hoán đổi vai trò điều khiển. Nghịch số chỉ dùng cho landmark và mẫu đường thẳng (0,2 ms/478 điểm) |
 | Lưới theo pixel (1/8 ảnh) cho slider | Loại: phụ thuộc độ phân giải, chậm; lưới hệ mặt 65² đủ mượt (trường trơn) |
 | Trần cứng theo level cho cả kéo tay | Loại: trái BR-014 ("người dùng luôn có quyền bỏ qua"); chọn trần level cứng cho nguồn tự động + cảnh báo R06, trần tuyệt đối cho mọi nguồn |
 | Bộ giữ nhận diện bằng embedding bắt buộc | Hoãn sau v1 (DEC-081, Q2): chưa có model qua LicenseGate; v1 dùng bộ giữ hình học Procrustes |
@@ -78,11 +78,11 @@ flowchart LR
 ## 4. Chiến lược kiểm thử
 | Lớp | Nội dung | TC |
 |---|---|---|
-| Unit/Property | schema; hệ mặt + `GeomMap::oriented_to_source`; mô hình tuyến tính/đúng tập điểm; trần tuyệt đối; MLS identity khi d = 0; falloff C¹; Jacobian; Procrustes bất biến similarity; `scale_to_caps` tối đại; đường thẳng + bend + fallback thiếu mask person; lưới tay round-trip; parity CPU/GPU, khả nghịch | TC-UNIT-LIQ-001…011 |
+| Unit/Property | schema; hệ mặt + `GeomMap::oriented_to_source`; mô hình tuyến tính/đúng tập điểm; trần tuyệt đối (đơn và tổ hợp); TPS identity khi d = 0; falloff C¹; Jacobian; Procrustes bất biến similarity; `scale_to_caps` tối đại; đường thẳng + bend + fallback thiếu mask person; lưới tay round-trip; parity CPU/GPU, khả nghịch | TC-UNIT-LIQ-001…011 |
 | Golden | 50 mặt eval (trần), SYN-LINES + G3 nền kiến trúc, G3 warp, tile/preview, bias Monk | TC-GOLD-LIQ-001…005 |
 | Integration | sidecar/riêng tư; R06 mock + `scale_to_caps`; không auto + xác nhận sync; mặt không hợp lệ/unbound; tile; embedding tắt ở v1 + trait mock | TC-INT-LIQ-001…006 |
 | E2E | không gập (lưới), xác nhận sync, liquify tay 60 FPS + undo, overlay sau warp, BAP, i18n/a11y | TC-E2E-LIQ-001…006 |
-| Perf | MLS, warp preview, dab, export, đường thẳng | TC-PERF-LIQ-001, TC-PERF-LIQ-002 |
+| Perf | giải trường, tìm λ_fold, warp preview, dab, export, đường thẳng | TC-PERF-LIQ-001, TC-PERF-LIQ-002 |
 - **SYN-LINES / SYN-FACE:** mặt tổng hợp dựng từ `canonical_face_model` (M03, Apache-2.0) chiếu 2D + kết cấu tổng hợp, nền khung cửa/đường chéo; lưới ô vuông để phát hiện gập; đặt tại `crates/literaw-testkit/tests/fixtures/{syn_face,syn_lines}/`. Ảnh người chỉ bộ có release (BLK-002).
 
 ## 5. Rollout
@@ -92,8 +92,10 @@ flowchart LR
 - Tooltip catalog §12 và guide vi/en cập nhật theo thang mới (Q3, Q6) trong T-R05-09.
 
 ## 6. Rủi ro & spike
-- **Spike MLS (T-R05-02):** so sánh similarity vs rigid vs TPS trên 30 mặt canonical/SYN + ảnh có release: năng lượng uốn trường, gợn giữa neo, ảnh lưới, thời gian; mật độ lưới 33²/65²/129²; ngưỡng ε.
+- **Spike trường warp (T-R05-02, xong, kết luận ở CHG-0093):** so sánh similarity vs rigid vs TPS trên 30 mặt canonical/SYN + ảnh có release: năng lượng uốn trường, gợn giữa neo, ảnh lưới, thời gian; mật độ lưới 33²/65²/129²; ngưỡng ε.
 - **Đánh giá tương quan `id_drift` (T-R05-04):** phân tích offline tương quan `id_drift` với đánh giá "nhận ra người" (và embedding nội bộ QA lab nếu có model sạch) để kiểm chứng ngưỡng level — kết quả vào `verification.md`; đổi ngưỡng cần CHG.
 - Jitter landmark khi M03 đổi provider → trường lệch nhỏ (chấp nhận, DEC-033).
-- FTO MLS và Hough xác suất (DEC-082, RISK-018) — trait `WarpField` cho phép thay bằng TPS nếu Legal yêu cầu.
+- FTO MLS và Hough xác suất (DEC-082, RISK-018) — trường chính là TPS từ CHG-0093; FTO MLS chỉ còn liên quan khi dùng phương án thay thế.
+- **Chi phí tìm λ_fold:** đo ở T-R05-04 khoảng 47–50 ms/mặt khi phải giới hạn, vượt ngân sách 3 ms. T-R05-07 đo lại trên tier thật và tối ưu hoặc mở CHG.
+- **`protect_lines` với TPS:** dải ω 0,04·W gập và cong > 1 px ở đường cách mặt 0,05·W; CHG-0098 (Draft).
 - Thiếu mask `person` (cấp Basic/None khi Segmenter chưa qua gate M04/M05) → dùng fallback loại vùng mặt/cổ hình học để không bỏ sót bảo vệ đường nền gần mặt, đồng thời không coi cạnh mặt là đường nền.

@@ -7,6 +7,7 @@ mod detector;
 #[cfg(feature = "face-full-range")]
 mod detector_full;
 mod landmarks;
+mod matching;
 mod metrics;
 mod multiscale;
 mod nms;
@@ -22,6 +23,7 @@ pub use detector::*;
 #[cfg(feature = "face-full-range")]
 pub use detector_full::*;
 pub use landmarks::*;
+pub use matching::match_faces;
 pub use metrics::*;
 pub use multiscale::*;
 pub use nms::*;

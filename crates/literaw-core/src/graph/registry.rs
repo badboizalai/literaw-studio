@@ -400,7 +400,7 @@ static DEFAULT_NODES: [NodeDesc; 28] = [
         kind: NodeKind::Gpu,
         inputs: &[NodeId("N15")],
         sections: &["effects"],
-        impl_version: 1,
+        impl_version: 2,
         cache: CacheClass::None,
         halo_px_at_l0: halo_zero,
         raw_only: false,
