@@ -40,6 +40,8 @@ fn main() {
         "dev_get_params",
         "dev_set_params",
         "mask_create",
+        "mask_ai_generate",
+        "ai_parsing_capability",
         "mask_update",
         "mask_set_adjust",
         "mask_component_add",
