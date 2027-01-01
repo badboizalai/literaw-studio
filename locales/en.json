@@ -3847,7 +3847,8 @@
       "mask_add": "Add mask",
       "mask_edit": "Edit mask",
       "mask_delete": "Delete mask",
-      "retouch_apply": "Apply Heal / Clone / Remove"
+      "retouch_apply": "Apply Heal / Clone / Remove",
+      "skin_retouch": "Skin retouch"
     },
     "mask": {
       "stroke_budget_warn": "Brush stroke data is near the limit (1.5/2 MiB). Use Merge strokes to free space.",

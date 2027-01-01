@@ -1,84 +1,345 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://literaw.app/schema/context/1.json",
-  "title": "LiteRAW Context Profiles v1 (SPEC-L04; phần retouch theo SPEC-R06 context-defaults §1)",
-  "type": "object",
-  "required": ["schema_version", "data_version", "profiles"],
-  "additionalProperties": false,
-  "properties": {
-    "schema_version": { "const": 1 },
-    "data_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
-    "profiles": { "type": "array", "minItems": 15, "maxItems": 15, "uniqueItems": true, "items": { "$ref": "#/$defs/profile" } }
-  },
   "$defs": {
-    "context_id": { "enum": ["wedding", "prewedding", "graduation", "corporate", "beauty_ad", "fashion", "street", "travel", "food", "product", "newborn", "elderly", "mens", "aodai", "night_neon"] },
-    "i18n_key": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$" },
-    "preset_id": { "type": "string", "pattern": "^[a-z0-9_]{1,64}$" },
-    "profile": {
-      "type": "object",
-      "required": ["id", "name_key", "goal_key", "avoid", "retouch", "tone_defaults", "presets", "ui", "provenance"],
+    "ContextId": {
+      "description": "Canonical Context Profile identifier (`CONTEXT_IDS`). IPC uses `Option<ContextId>` for `none`.",
+      "enum": [
+        "wedding",
+        "prewedding",
+        "graduation",
+        "corporate",
+        "beauty_ad",
+        "fashion",
+        "street",
+        "travel",
+        "food",
+        "product",
+        "newborn",
+        "elderly",
+        "mens",
+        "aodai",
+        "night_neon"
+      ],
+      "type": "string"
+    },
+    "ContextProfile": {
       "additionalProperties": false,
       "properties": {
-        "id": { "$ref": "#/$defs/context_id" },
-        "name_key": { "$ref": "#/$defs/i18n_key" },
-        "goal_key": { "$ref": "#/$defs/i18n_key" },
-        "avoid": { "type": "array", "maxItems": 5, "items": { "$ref": "#/$defs/i18n_key" } },
-        "retouch": {
-          "description": "Schema do SPEC-R06 sở hữu (context-defaults.md §1); L04 chỉ chứa dữ liệu.",
-          "type": "object",
-          "required": ["retouch_level_default", "default_smoothing_pct", "liquify_max_pct", "grain_level", "max_delta_L"],
-          "additionalProperties": false,
-          "properties": {
-            "retouch_level_default": { "type": "integer", "minimum": 0, "maximum": 3 },
-            "default_smoothing_pct": { "type": "number", "minimum": 0, "maximum": 70 },
-            "liquify_max_pct": {
-              "type": "object", "required": ["face", "eye", "body"], "additionalProperties": false,
-              "properties": {
-                "face": { "type": "number", "minimum": 0, "maximum": 6 },
-                "eye": { "type": "number", "minimum": 0, "maximum": 15 },
-                "body": { "type": "number", "minimum": 0, "maximum": 6 }
-              }
-            },
-            "grain_level": { "type": "integer", "minimum": 0, "maximum": 3 },
-            "max_delta_L": { "type": "number", "minimum": 2, "maximum": 12 },
-            "guard_rules": { "type": "object", "propertyNames": { "pattern": "^G(?:0[1-9]|1[0-3])$" }, "additionalProperties": { "type": "boolean" } },
-            "guard_overrides": { "type": "object", "propertyNames": { "pattern": "^G(?:0[1-9]|1[0-3])\\.[a-z_]+$" }, "additionalProperties": { "type": "number" } }
-          }
+        "avoid": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+            "type": "string"
+          },
+          "maxItems": 5,
+          "type": "array"
         },
-        "tone_defaults": {
-          "type": "object", "required": ["contrast_delta", "saturation_delta", "warmth_delta"], "additionalProperties": false,
-          "properties": {
-            "contrast_delta": { "type": "integer", "minimum": -20, "maximum": 20 },
-            "saturation_delta": { "type": "integer", "minimum": -20, "maximum": 20 },
-            "warmth_delta": { "type": "number", "minimum": -2, "maximum": 2 }
-          }
+        "goal_key": {
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/ContextId"
+        },
+        "name_key": {
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$",
+          "type": "string"
         },
         "presets": {
-          "type": "object", "required": ["recommended", "skin_protect_min"], "additionalProperties": false,
-          "properties": {
-            "recommended": { "type": "array", "maxItems": 5, "uniqueItems": true, "items": { "$ref": "#/$defs/preset_id" } },
-            "avoid_tags": { "type": "array", "maxItems": 16, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" } },
-            "skin_protect_min": { "type": "integer", "minimum": 40, "maximum": 100 }
-          }
-        },
-        "ui": {
-          "type": "object", "required": ["icon", "order"], "additionalProperties": false,
-          "properties": { "icon": { "type": "string", "pattern": "^[a-z0-9_-]{1,32}$" }, "order": { "type": "integer", "minimum": 0, "maximum": 999 } }
+          "$ref": "#/$defs/PresetRecs"
         },
         "provenance": {
-          "type": "object", "required": ["source", "confidence"], "additionalProperties": false,
-          "properties": {
-            "source": { "enum": ["research", "internal"] },
-            "confidence": { "enum": ["estimate", "low", "medium", "high"] },
-            "refs": { "type": "array", "maxItems": 16, "items": { "type": "string", "maxLength": 128 } },
-            "overrides": {
-              "type": "array", "maxItems": 16,
-              "items": { "type": "object", "required": ["field", "from", "to", "reason"], "additionalProperties": false,
-                "properties": { "field": { "type": "string" }, "from": {}, "to": {}, "reason": { "type": "string", "maxLength": 200 } } }
-            }
-          }
+          "$ref": "#/$defs/ProfileProvenance"
+        },
+        "retouch": {
+          "$ref": "#/$defs/ContextRetouchData"
+        },
+        "tone_defaults": {
+          "$ref": "#/$defs/ToneDefaults"
+        },
+        "ui": {
+          "$ref": "#/$defs/ProfileUi"
         }
-      }
+      },
+      "required": [
+        "id",
+        "name_key",
+        "goal_key",
+        "avoid",
+        "retouch",
+        "tone_defaults",
+        "presets",
+        "ui",
+        "provenance"
+      ],
+      "type": "object"
+    },
+    "ContextRetouchData": {
+      "additionalProperties": false,
+      "description": "Retouch block owned by SPEC-R06 (`context-defaults.md` §1); passed to R06 for resolution/clamping.",
+      "properties": {
+        "default_smoothing_pct": {
+          "format": "float",
+          "maximum": 70.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "grain_level": {
+          "format": "uint8",
+          "maximum": 3,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "guard_overrides": {
+          "additionalProperties": {
+            "format": "float",
+            "type": "number"
+          },
+          "default": {},
+          "propertyNames": {
+            "pattern": "^G(?:0[1-9]|1[0-3])\\.[a-z_]+$"
+          },
+          "type": "object"
+        },
+        "guard_rules": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "default": {},
+          "propertyNames": {
+            "pattern": "^G(?:0[1-9]|1[0-3])$"
+          },
+          "type": "object"
+        },
+        "liquify_max_pct": {
+          "$ref": "#/$defs/LiquifyCaps"
+        },
+        "max_delta_L": {
+          "format": "float",
+          "maximum": 12.0,
+          "minimum": 2.0,
+          "type": "number"
+        },
+        "retouch_level_default": {
+          "format": "uint8",
+          "maximum": 3,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "retouch_level_default",
+        "default_smoothing_pct",
+        "liquify_max_pct",
+        "grain_level",
+        "max_delta_L"
+      ],
+      "type": "object"
+    },
+    "LiquifyCaps": {
+      "additionalProperties": false,
+      "properties": {
+        "body": {
+          "format": "float",
+          "maximum": 6.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "eye": {
+          "format": "float",
+          "maximum": 15.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        "face": {
+          "format": "float",
+          "maximum": 6.0,
+          "minimum": 0.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "face",
+        "eye",
+        "body"
+      ],
+      "type": "object"
+    },
+    "PresetRecs": {
+      "additionalProperties": false,
+      "properties": {
+        "avoid_tags": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "type": "string"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "recommended": {
+          "items": {
+            "pattern": "^[a-z0-9_]{1,64}$",
+            "type": "string"
+          },
+          "maxItems": 5,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "skin_protect_min": {
+          "format": "uint8",
+          "maximum": 100,
+          "minimum": 40,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "recommended",
+        "skin_protect_min"
+      ],
+      "type": "object"
+    },
+    "ProfileOverride": {
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "from": true,
+        "reason": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "to": true
+      },
+      "required": [
+        "field",
+        "from",
+        "to",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "ProfileProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "enum": [
+            "estimate",
+            "low",
+            "medium",
+            "high"
+          ],
+          "type": "string"
+        },
+        "overrides": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ProfileOverride"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "refs": {
+          "default": [],
+          "items": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "type": "array"
+        },
+        "source": {
+          "enum": [
+            "research",
+            "internal"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "confidence"
+      ],
+      "type": "object"
+    },
+    "ProfileUi": {
+      "additionalProperties": false,
+      "properties": {
+        "icon": {
+          "pattern": "^[a-z0-9_-]{1,32}$",
+          "type": "string"
+        },
+        "order": {
+          "format": "uint16",
+          "maximum": 999,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "icon",
+        "order"
+      ],
+      "type": "object"
+    },
+    "ToneDefaults": {
+      "additionalProperties": false,
+      "properties": {
+        "contrast_delta": {
+          "format": "int16",
+          "maximum": 20,
+          "minimum": -20,
+          "type": "integer"
+        },
+        "saturation_delta": {
+          "format": "int16",
+          "maximum": 20,
+          "minimum": -20,
+          "type": "integer"
+        },
+        "warmth_delta": {
+          "format": "float",
+          "maximum": 2.0,
+          "minimum": -2.0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "contrast_delta",
+        "saturation_delta",
+        "warmth_delta"
+      ],
+      "type": "object"
     }
-  }
+  },
+  "$id": "https://literaw.app/schema/context/1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "data_version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "type": "string"
+    },
+    "profiles": {
+      "items": {
+        "$ref": "#/$defs/ContextProfile"
+      },
+      "maxItems": 15,
+      "minItems": 15,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "schema_version": {
+      "const": 1,
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "data_version",
+    "profiles"
+  ],
+  "title": "LiteRAW Context Profiles v1 (SPEC-L04; phần retouch theo SPEC-R06 context-defaults §1)",
+  "type": "object"
 }
