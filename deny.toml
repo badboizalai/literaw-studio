@@ -13,7 +13,6 @@ yanked = "deny"
 ignore = [
   # { id = "RUSTSEC-0000-0000", reason = "…", expires = "2027-03-01" }  # format to verify for pinned cargo-deny
   # Expires 2027-02-28: re-check then, or as soon as tauri-plugin-single-instance accepts zbus >= 6.
-  { id = "RUSTSEC-2026-0724", reason = "zbus is Linux-only (tauri-plugin-single-instance, dev/CI); not in the Windows release; no compatible fix. Expires 2027-02-28." },
 ]
 
 [licenses]
