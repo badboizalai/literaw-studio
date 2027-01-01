@@ -83,10 +83,15 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
-    # Two full runs of the suite; side by side they take half the time.
+    # Two full runs of the suite; the coverage run is the slow one, so three jobs share its tests.
     strategy:
       fail-fast: false
-      matrix: { kind: [plain, coverage] }
+      matrix:
+        include:
+          - { kind: plain }
+          - { kind: coverage, part: 1 }
+          - { kind: coverage, part: 2 }
+          - { kind: coverage, part: 3 }
     # Full debug info filled the disk in the coverage build (ld: Bus error); backtraces keep line numbers.
     env: { CARGO_PROFILE_DEV_DEBUG: line-tables-only, NEXTEST_PROFILE: ci }
     steps:
@@ -97,7 +102,7 @@ jobs:
       - run: rustup show active-toolchain
       - uses: mozilla-actions/sccache-action@v0.0.11
       - uses: Swatinem/rust-cache@v2
-        with: { key: '${{ matrix.kind }}', save-if: "${{ github.ref == 'refs/heads/main' }}" }   # the two builds share no artifacts
+        with: { key: '${{ matrix.kind }}', save-if: "${{ github.ref == 'refs/heads/main' && (matrix.part || 1) == 1 }}" }   # the two builds share no artifacts
       - uses: taiki-e/install-action@v2
         with: { tool: "cargo-nextest,cargo-llvm-cov" }
       - run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libjpeg-dev   # LibRaw USE_ZLIB/USE_JPEG (contract §4)
@@ -105,10 +110,10 @@ jobs:
         run: cargo nextest run --workspace --exclude literaw-app --exclude gen-contracts --locked --profile ci
       # Coverage collected but NOT gating in F00 (spec Q8)
       - if: matrix.kind == 'coverage'
-        run: cargo llvm-cov nextest --workspace --exclude literaw-app --exclude gen-contracts --lcov --output-path lcov.info
+        run: cargo llvm-cov nextest --workspace --exclude literaw-app --exclude gen-contracts --lcov --output-path lcov.info --partition hash:${{ matrix.part }}/3
       - if: matrix.kind == 'coverage'
         uses: actions/upload-artifact@v7
-        with: { name: lcov, path: lcov.info }
+        with: { name: 'lcov-${{ matrix.part }}', path: lcov.info }
       - if: always()
         run: df -h /
 
