@@ -52,7 +52,7 @@ date:
 
 ### 2.1 Đo tốc độ xuất thật trên GPU Windows (T-P12-15, 2027-01-01)
 
-Máy M-A: Windows host, Ryzen 9 9950X3D, RTX 5070 Ti (`10de:2c05:0`, Tier A), AMD Radeon iGPU (`1002:13c0:0`, Tier C), WARP (`warp`, Tier C). Build `--release` (`open_image_ipc --ignored --exact --nocapture speed::report`), mỗi kịch bản chạy tiến trình riêng với DNG không nén tổng hợp (Bayer 24 MP `6000×4000`, X-Trans 40 MP `7728×5152`, Bayer/X-Trans 61 MP `9504×6336`; RAW máy ảnh thật sẽ cộng thêm thời gian giải nén ở `decode`), chỉnh sửa thông thường (`exposure +0,3`, `contrast +15`, `highlights -30`, `shadows +25`, `clarity +10`, `vibrance +15`, kèm `hl_reconstruct=opposed` và `denoise.chroma=25` mặc định). Toàn bộ test parity/golden (`develop_chain` 22/22, `develop_parity` 3/3, `pyramid_golden` 3/3, `export_determinism` 1/1, `export_sharpen` 2/2) xanh với ngưỡng giữ nguyên.
+Máy M-A: Windows host, Ryzen 9 9950X3D, RTX 5070 Ti (`10de:2c05:0`, Tier A), AMD Radeon iGPU (`1002:13c0:0`, Tier C), WARP (`warp`, Tier C). Build `--release` (`open_image_ipc --ignored --exact --nocapture speed::report`), mỗi kịch bản chạy tiến trình riêng với DNG không nén tổng hợp (Bayer 24 MP `6000×4000`, X-Trans 40 MP `7728×5152`, Bayer/X-Trans 61 MP `9504×6336`; RAW máy ảnh thật sẽ cộng thêm thời gian giải nén ở `decode`), chỉnh sửa thông thường (`exposure +0,3`, `contrast +15`, `highlights -30`, `shadows +25`, `clarity +10`, `vibrance +15`, kèm `hl_reconstruct=opposed` và `denoise.chroma=25` mặc định). Toàn bộ test parity/golden (`develop_chain` 24/24, `develop_parity` 3/3, `pyramid_golden` 3/3, `export_determinism` 1/1, `export_sharpen` 2/2) xanh với ngưỡng giữ nguyên.
 
 **Thay đổi đã áp (chỉ loại phần thừa, không đổi kết quả):**
 1. `DevelopTileSource` (`graph/develop.rs`): hiện thực hóa `ExportSource::Raw` toàn khung 1 lần khi `hl_reconstruct=opposed`; chạy `N04N` toàn khung 1 lần thay vì lặp mỗi tile; dùng chung bước chuẩn bị N07→N10 và bỏ mảng `done` thừa.
@@ -74,6 +74,8 @@ Máy M-A: Windows host, Ryzen 9 9950X3D, RTX 5070 Ti (`10de:2c05:0`, Tier A), AM
 | Bayer 61 MP → TIFF 16-bit full | AMD Radeon iGPU (DX12) | — | 22,51 s / **21,22 s** | **4.149 MiB** | — |
 | Bayer 61 MP → TIFF 16-bit full | WARP (Warp) | — | 55,01 s / **37,81 s** | **3.966 MiB** | — |
 | X-Trans 61 MP → TIFF 16-bit full | RTX 5070 Ti (DX12) | — | 35,58 s / **31,10 s** | **4.033 MiB** | — |
+
+*(Tỉ lệ tăng tốc ở bảng trên so lượt cold trước sửa với lượt warm sau sửa. So cold với cold: 6,4× ở 24 MP JPEG và 7,6× ở 61 MP TIFF16. Số đo lấy ở commit `20113867`, trước lần gộp `origin/main` có N16 (#710); chưa đo lại.)*
 
 **Phân rã theo chặng (Sau, lượt warm — lượt cold cộng ~4,2 s biên dịch shader DX12 / ~0,5 s Vulkan và 0,2–0,6 s `noise.estimate`):**
 
