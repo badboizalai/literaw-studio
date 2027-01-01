@@ -10,14 +10,14 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
 | AC-L02-01 | REQ-L02-01, REQ-L02-02 | TC-UNIT-PRESET-013, TC-UNIT-PRESET-014, TC-UNIT-XMP-001 | Chưa chạy | T-L02-01 chuẩn bị 25 ca từ chối trong `testdata/xmp/hostile/`, gồm XXE `file:///` và billion laughs. Chưa chạy qua parser. |
-| AC-L02-02 | REQ-L02-03, REQ-L02-04 | TC-UNIT-XMP-002, TC-UNIT-XMP-003 | Chưa chạy | |
+| AC-L02-02 | REQ-L02-03, REQ-L02-04 | TC-UNIT-XMP-002, TC-UNIT-XMP-003 | Đạt một phần | `TC-UNIT-XMP-002` đạt (`crates/literaw-preset/tests/xmp_map.rs`: 4/4 test xanh, so khớp 1-1 `contracts/xmp-map.md` ↔ `resources/xmp/xmp_map.toml`, kiểm `params_schema()` + `rule_of != Never` + `wb.relative.*`, báo dòng lỗi khi target sai). `TC-UNIT-XMP-003` chờ T-L02-04. |
 | AC-L02-03 | REQ-L02-05, REQ-L02-06 | TC-UNIT-PRESET-007, TC-UNIT-PRESET-008, TC-UNIT-XMP-004 | Chưa chạy | |
 | AC-L02-04 | REQ-L02-07 | TC-UNIT-PRESET-009 | Chưa chạy | |
 | AC-L02-05 | REQ-L02-08, REQ-L02-09 | TC-UNIT-PRESET-010, TC-UNIT-PRESET-011 | Chưa chạy | |
 | AC-L02-06 | REQ-L02-10…13 | TC-UNIT-PRESET-012, TC-UNIT-XMP-005 | Chưa chạy | |
 | AC-L02-07 | REQ-L02-14…16 | TC-INT-XMP-001, TC-UNIT-XMP-006 | Chưa chạy | TC-INT-XMP-001 chờ bộ R1 do QA/Imaging xuất từ Lightroom/ACR có giấy phép. |
 | AC-L02-08 | REQ-L02-17 | TC-GOLD-XMP-001 | Chưa chạy (BLK-005) | |
-| AC-L02-09 | REQ-L02-18 | TC-UNIT-XMP-007 | Đạt một phần | Lệnh Node trong `testdata/xmp/README.md` xác nhận 25 tệp có nguồn và `resources/` sạch. Còn chờ manifest R1, kiểm bảng ánh xạ và xác nhận Legal. |
+| AC-L02-09 | REQ-L02-18 | TC-UNIT-XMP-007 | Đạt một phần | `crates/literaw-preset/tests/xmp_map.rs` (`clean_room_sources_transform_log_and_resources_hygiene`) + lệnh Node trong `testdata/xmp/README.md` đạt: `xmp_map.toml` có nguồn clean-room hợp lệ, mọi transform số ≠ `id` có dòng nhật ký §4, `Cargo.lock` và `resources/` sạch, 25 tệp từ chối có nguồn. Còn chờ manifest R1 và xác nhận Legal. |
 | AC-L02-10 | REQ-L02-19, 20, 21, 24 | TC-E2E-XMP-001, TC-INT-XMP-002 | Chưa chạy | |
 | AC-L02-11 | REQ-L02-22 | TC-UNIT-PRESET-015, TC-E2E-XMP-002 | Hoãn sau v1 (FR-121, CHG-0107) | |
 | AC-L02-12 | REQ-L02-23 | TC-PERF-XMP-001 | Chưa chạy | |
