@@ -441,6 +441,7 @@ export type MessageKey =
   | "common.history.preset_amount"
   | "common.history.preset_apply"
   | "common.history.retouch_apply"
+  | "common.history.skin_retouch"
   | "common.library_filter.any"
   | "common.library_filter.edited_no"
   | "common.library_filter.edited_yes"
