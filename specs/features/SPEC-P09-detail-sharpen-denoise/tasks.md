@@ -169,4 +169,4 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** AC-P09-07 và TC-INT-PIPE-010 qua executor preview + export. RAW chế độ AI được nạp từ sidecar, thiếu model hoặc backend fixture báo lỗi; ở mỗi đường kết quả bit-identical với classic tương ứng, preview settled khớp export trong ngưỡng chung, đúng một sự kiện trong phiên và snapshot giữ nguyên.
 - **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #701)
