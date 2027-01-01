@@ -325,7 +325,7 @@ fn wait_for_cancel(cancel: &CancellationToken) {
 }
 
 struct MockExportApp {
-    _app: tauri::App<tauri::test::MockRuntime>,
+    app: tauri::App<tauri::test::MockRuntime>,
     webview: tauri::WebviewWindow<tauri::test::MockRuntime>,
     events: Receiver<(Instant, JobEvent)>,
     jobs: JobRegistry,
@@ -365,7 +365,7 @@ impl MockExportApp {
             .build()
             .unwrap();
         Self {
-            _app: app,
+            app,
             webview,
             events,
             jobs,
@@ -1800,4 +1800,253 @@ fn exp_start_production_renders_mask_sidecar_across_tiles() {
         json!([{"imageId": id, "code": "E_INVALID_ARG"}]),
         "{summary}"
     );
+}
+
+// TC-INT-SKIN-004, TC-INT-SKIN-005 (T-R01-14): R01 skin_smooth + dnb_manual in a closed sidecar
+// export across the 512 px tile boundary when RetouchAnalysisStore has analysis, and refuse with
+// E_INVALID_ARG when analysis is absent or a non-R01 layer is present.
+#[test]
+fn exp_start_production_renders_skin_sidecar_across_tiles_and_refuses_missing_analysis() {
+    use std::collections::BTreeMap;
+
+    use literaw_ai::{
+        face::{
+            Affine2, AnalysisSpace, Face, FaceId, FaceQuality, FaceSet, FaceTimings, Keypoints6,
+            PointN, Pose, RectN,
+        },
+        parsing::{Capability, FaceMasks, MaskClass, MaskPlane, MaskSet, MaskSource},
+        runtime::{Precision, ProviderClass},
+    };
+    use literaw_app::ipc::retouch_faces::RetouchAnalysisStore;
+    use literaw_core::{
+        compare::SourceFrame,
+        geom::GeomMap,
+        graph::develop::FeatureAnalysis,
+        mask::{
+            coord::RenderRegion,
+            stroke::GuideSource,
+            stroke_codec::{StrokePoint, encode as encode_stroke},
+        },
+        params::{Geometry, mask::MaskError},
+    };
+
+    struct NoGuide;
+    impl GuideSource for NoGuide {
+        fn oklab(&self, _: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
+            Ok(Vec::new())
+        }
+    }
+
+    let tmp = tempfile::tempdir().unwrap();
+    let raw = tmp.path().join("photo.DNG");
+    let dims = (1152_u32, 160_u32);
+    write_dng(&raw, dims);
+    let app = production_app(tmp.path());
+    let id = app.index_image(&raw);
+
+    let make_face = |fid: u64, x0: f32, fw: f32| Face {
+        face_id: FaceId(fid),
+        bbox: RectN {
+            x: x0 / 1152.0,
+            y: 16.0 / 160.0,
+            w: fw / 1152.0,
+            h: 128.0 / 160.0,
+        },
+        score: 1.0,
+        presence: Some(1.0),
+        keypoints: Keypoints6([PointN { x: 0.0, y: 0.0 }; 6]),
+        landmarks: None,
+        iod_px: fw / 2.0,
+        face_w_px: fw,
+        face_h_px: 128.0,
+        pose: Pose {
+            yaw_deg: 0.0,
+            pitch_deg: 0.0,
+            roll_deg: 0.0,
+        },
+        quality: FaceQuality::default(),
+        roi_passes: 1,
+    };
+    let faces = Arc::new(FaceSet {
+        faces: vec![make_face(1, 384.0, 256.0), make_face(2, 864.0, 200.0)],
+        space: AnalysisSpace {
+            width_px_full: 1152,
+            height_px_full: 160,
+            orientation: 1,
+            lens_profile_hash: [0; 32],
+        },
+        rejected_count: 0,
+        models: vec!["fixture@1".into()],
+        precision: Precision::Fp32,
+        provider_class: ProviderClass::Cpu,
+        impl_version: 1,
+        timings_ms: FaceTimings::default(),
+    });
+    let make_plane = |data: Vec<u8>| {
+        MaskPlane::new(
+            1152,
+            160,
+            Affine2 {
+                m: [[1.0 / 1152.0, 0.0, 0.0], [0.0, 1.0 / 160.0, 0.0]],
+            },
+            data.into(),
+            1.0,
+            MaskSource::Polygon,
+        )
+    };
+    let mut f1 = vec![0u8; 1152 * 160];
+    let mut f2 = vec![0u8; 1152 * 160];
+    let mut owner = vec![255u8; 1152 * 160];
+    for y in 20..140 {
+        for x in 400..624 {
+            let i = y * 1152 + x;
+            f1[i] = 255;
+            owner[i] = 0;
+        }
+        for x in 880..1048 {
+            let i = y * 1152 + x;
+            f2[i] = 255;
+            owner[i] = 1;
+        }
+    }
+    let coords = Arc::new(GeomMap::of_image(
+        &Geometry::default(),
+        &SourceFrame {
+            size: dims,
+            exif: 1,
+            focal_35mm: None,
+        },
+        None,
+    ));
+    let analysis = Arc::new(FeatureAnalysis {
+        key: *blake3::hash(b"export-job-r01-14").as_bytes(),
+        source_size_l0: [1152, 160],
+        coords,
+        guide: Arc::new(NoGuide),
+        masks: Arc::new(MaskSet {
+            capability: Capability::Reduced,
+            faceset_hash: [3; 32],
+            mask_w: 1152,
+            mask_h: 160,
+            global: BTreeMap::default(),
+            faces: vec![
+                FaceMasks {
+                    face_id: FaceId(1),
+                    planes: [(MaskClass::FaceSkin, make_plane(f1))].into(),
+                },
+                FaceMasks {
+                    face_id: FaceId(2),
+                    planes: [(MaskClass::FaceSkin, make_plane(f2))].into(),
+                },
+            ],
+            face_owner: Some(make_plane(owner)),
+            models: Vec::new(),
+            impl_version: 1,
+        }),
+        faces: Vec::new(),
+    });
+    app.app
+        .state::<RetouchAnalysisStore>()
+        .set(&id, faces, analysis);
+
+    let export = |name: &str, layers: Value| {
+        let doc = json!({
+            "schema_version": SIDECAR_SCHEMA_VERSION,
+            "source": {
+                "filename": "photo.DNG", "size": fs::metadata(&raw).unwrap().len(),
+                "fast_hash": "fixture", "kind": "raw"
+            },
+            "params": {"denoise": {"chroma": 0}, "sharpen": {"amount": 0}},
+            "retouch": {"layers": layers}
+        });
+        fs::write(sidecar_path(&raw), doc.to_string()).unwrap();
+        let out = tmp.path().join(name);
+        (export_png(&app, &json!([id]), &out), out.join("photo.png"))
+    };
+    let read_png = |path: &Path| {
+        let mut reader = png::Decoder::new(BufReader::new(File::open(path).unwrap()))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        reader.next_frame(&mut pixels).unwrap();
+        pixels
+    };
+
+    let (summary, base_path) = export("baseline", json!([]));
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let before = read_png(&base_path);
+
+    let pts = encode_stroke(
+        &[
+            StrokePoint {
+                u: [470.0 / 1152.0, 0.5],
+                pressure: 1.0,
+            },
+            StrokePoint {
+                u: [554.0 / 1152.0, 0.5],
+                pressure: 1.0,
+            },
+        ],
+        false,
+        (1152.0, 160.0),
+    )
+    .unwrap();
+    let layers = json!([
+        {
+            "id": "r1",
+            "type": "skin_smooth",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": {"faceId": "0000000000000001", "bboxNorm": [0.3333, 0.1, 0.2222, 0.8]},
+            "ai": {
+                "task": "face_parts",
+                "classes": ["face_skin"],
+                "model": "fixture@1",
+                "capability": "lite"
+            },
+            "params": {"mode": "freqsep", "amount": 80, "texture": 50, "dnb": 40}
+        },
+        {
+            "id": "r2",
+            "type": "dnb_manual",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": {"faceId": "0000000000000001", "bboxNorm": [0.3333, 0.1, 0.2222, 0.8]},
+            "params": {
+                "skin_only": true,
+                "strokes": [{"sign": "dodge", "flow_pct": 10.0, "radius": 0.04, "feather": 80, "pts": pts}]
+            }
+        }
+    ]);
+    let (summary, skin_path) = export("skin", layers.clone());
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let after = read_png(&skin_path);
+
+    // Face 1 crossing x = 512 changed; Face 2 (x = 950) stayed identical.
+    let green = |pixels: &[u8], x: usize| pixels[(80 * 1152 + x) * 3 + 1];
+    assert!(
+        (480..544).any(|x| green(&after, x) != green(&before, x)),
+        "Face 1 across tile seam must change"
+    );
+    for x in [900, 950, 1000] {
+        assert_eq!(green(&after, x), green(&before, x), "Face 2 at x={x}");
+    }
+
+    // Removing analysis must refuse AI skin_smooth with E_INVALID_ARG.
+    app.app.state::<RetouchAnalysisStore>().remove(&id);
+    let (summary, _) = export("missing-analysis", layers.clone());
+    assert_eq!(
+        summary["failed"],
+        json!([{"imageId": id, "code": "E_INVALID_ARG"}]),
+        "{summary}"
+    );
+
+    let mut manual = layers[1].clone();
+    manual.as_object_mut().unwrap().remove("face_ref");
+    manual["params"]["skin_only"] = json!(false);
+    let (summary, manual_path) = export("manual-without-analysis", json!([manual]));
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let manual = read_png(&manual_path);
+    assert!((480..544).any(|x| green(&manual, x) > green(&before, x)));
+    assert_eq!(green(&manual, 950), green(&before, 950));
 }

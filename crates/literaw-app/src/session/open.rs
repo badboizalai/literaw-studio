@@ -760,24 +760,14 @@ pub fn open_library_image(
         display_profile: None,
         adapter: AdapterClass::Cpu,
     };
-    let mut renderer = Renderer {
-        held: Held {
-            id: id.clone(),
-            previews: previews.clone(),
-        },
-        sessions: sessions.clone(),
-        queue: previews.connect(&id, channel),
+    let mut renderer = Renderer::new(
+        id.clone(),
+        image_id.clone(),
+        sessions.clone(),
+        previews,
+        channel,
         ctx,
-        chain: Arc::default(),
-        vignette_seed: None,
-        demosaic: None,
-        settled: None,
-        auto_wb: None,
-        lut_missing: LutMissingGate::new(),
-        ai_reported: false,
-        scene_render_key: Default::default(),
-        scene_context: None,
-    };
+    );
     let chain = Arc::clone(&renderer.chain);
     let path = image.path.clone();
     let scene = previews.scene_masks.clone();
@@ -1065,6 +1055,7 @@ fn vignette_seed<'a>(
 /// that happens to the image.
 struct Renderer {
     held: Held,
+    image_id: String,
     sessions: SessionRegistry,
     queue: Arc<FrameQueue>,
     ctx: RenderCtx,
@@ -1074,6 +1065,8 @@ struct Renderer {
     settled: Option<SettledSeed>,
     /// The last Auto WB estimate of the image, for `dev_wb_info`.
     auto_wb: Option<WbResolved>,
+    /// Last installed retouch analysis revision `(analysis.key, faces_ptr)`.
+    retouch_analysis_key: Option<([u8; 32], usize)>,
     lut_missing: LutMissingGate,
     /// `ai_unavailable` is reported once per session.
     ai_reported: bool,
@@ -1094,6 +1087,37 @@ impl Drop for Held {
 }
 
 impl Renderer {
+    fn new(
+        id: String,
+        image_id: String,
+        sessions: SessionRegistry,
+        previews: &Previews,
+        channel: Channel<Bin>,
+        ctx: RenderCtx,
+    ) -> Self {
+        let queue = previews.connect(&id, channel);
+        Self {
+            held: Held {
+                id,
+                previews: previews.clone(),
+            },
+            image_id,
+            sessions,
+            queue,
+            ctx,
+            chain: Arc::default(),
+            vignette_seed: None,
+            demosaic: None,
+            settled: None,
+            auto_wb: None,
+            retouch_analysis_key: None,
+            lut_missing: LutMissingGate::new(),
+            ai_reported: false,
+            scene_render_key: Default::default(),
+            scene_context: None,
+        }
+    }
+
     #[allow(clippy::too_many_lines)] // Keep per-frame state, rendering and publication together.
     fn render(
         &mut self,
@@ -1205,6 +1229,16 @@ impl Renderer {
                 reason: DegradeReason::AiUnavailable,
                 path: None,
             }));
+        }
+        if let Some(retouch) = self.held.previews.retouch_analysis.get(&self.image_id) {
+            let key = (retouch.analysis.key, Arc::as_ptr(&retouch.faces) as usize);
+            if self.retouch_analysis_key != Some(key) {
+                executor.set_feature_analysis((*retouch.analysis).clone());
+                executor.set_face_set(Arc::clone(&retouch.faces));
+                self.retouch_analysis_key = Some(key);
+            }
+        } else if self.retouch_analysis_key.take().is_some() {
+            executor.clear_retouch_analysis();
         }
         let look = self.lut_missing.resolve_and_emit(
             req.session,

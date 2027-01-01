@@ -15,6 +15,11 @@ use literaw_core::geom::GeomMap;
 use literaw_core::graph::{
     ExecError, Job, Quality, RenderRequest, RenderScheduler, RequestKind, Roi,
 };
+use literaw_core::guard::{
+    Action, ActionDiff, ActionMeasurements, ActionPlan, DefaultGuardrailEngine, FaceInputs,
+    GuardInputs, GuardState, GuardrailEngine, ResolvedContext, Rule, Warning, dismiss_active,
+    plan_action,
+};
 use literaw_core::optics::{ExifLensQuery, resolve::ImageLens};
 use literaw_core::params::{
     ChangeSource, DevelopParams, ParamChange, ParamStore, ResetScope, SourceKind,
@@ -24,7 +29,7 @@ use literaw_io::sidecar::{
     History, PatchError, PatchOp, SidecarDoc, SnapshotError, SourceInfo, UndoBatchOutcome,
     WritePolicy,
 };
-use serde_json::Value;
+use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
 use super::close::FLUSH_TIMEOUT;
@@ -85,6 +90,35 @@ pub(crate) struct Pixels {
     pub(crate) closed: CancellationToken,
 }
 
+#[derive(Default)]
+struct GuardSession {
+    state: GuardState,
+    observation: Option<Arc<GuardObservation>>,
+    preview: Option<GuardPreview>,
+}
+
+#[derive(Clone)]
+struct GuardObservation {
+    version: u32,
+    context: ResolvedContext,
+    faces: Vec<FaceInputs>,
+    warnings: Vec<Warning>,
+}
+
+struct GuardPreview {
+    rule: Rule,
+    face_id: Option<String>,
+    action: Action,
+    plan: ActionPlan,
+}
+
+/// Parameter changes shown for confirmation, and the version they were built from.
+#[derive(Debug)]
+pub struct GuardActionPreview {
+    pub diff: Vec<ActionDiff>,
+    pub params_version: u32,
+}
+
 /// Owner of the params of an open image. Changes run one at a time under the store lock (about
 /// 0.1 ms per patch, 1 ms with 1000 heal ops), so History, events and renders all see them in
 /// `paramsVersion` order.
@@ -118,6 +152,8 @@ pub struct EditSession {
     pub(crate) mask_watch: OnceLock<MaskWatch>,
     pub(crate) heal: HealState,
     pub(crate) skin: SkinState,
+    /// Locked after the store.
+    guard: Mutex<GuardSession>,
     history: Sender<ParamChange>,
     pub(crate) auto_sync: Arc<OnceLock<Weak<AutoSync>>>,
     emit: Box<dyn Fn(DevParamsChanged) + Send + Sync>,
@@ -127,6 +163,16 @@ pub struct EditSession {
     readonly: Option<ErrorCode>,
     /// Sidecar document with the History; `None` without a writable sidecar.
     pub(super) autosave: Option<Arc<Mutex<Autosave>>>,
+}
+
+fn guard_label(action: Action) -> Result<&'static str, IpcError> {
+    match action {
+        Action::Natural => Ok("common.history.guard_natural"),
+        Action::RestoreTexture => Ok("common.history.guard_restore_texture"),
+        Action::ReduceToLimit => Ok("common.history.guard_reduce_to_limit"),
+        Action::ProtectLines => Ok("common.history.guard_protect_lines"),
+        Action::Why | Action::Dismiss => Err(IpcError::new(ErrorCode::InvalidArg)),
+    }
 }
 
 impl EditSession {
@@ -162,6 +208,7 @@ impl EditSession {
             mask_watch: OnceLock::new(),
             heal: HealState::default(),
             skin: SkinState::default(),
+            guard: Mutex::default(),
             history,
             auto_sync: Arc::default(),
             emit: Box::new(emit),
@@ -467,6 +514,242 @@ impl EditSession {
         }
     }
 
+    fn guard(&self) -> MutexGuard<'_, GuardSession> {
+        self.guard.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Install measurements from the current render. Late measurements are discarded.
+    #[must_use]
+    pub fn update_guard(
+        &self,
+        version: u32,
+        context: ResolvedContext,
+        inputs: &GuardInputs,
+    ) -> bool {
+        let store = self.store();
+        if store.rev() != version || self.closed.is_cancelled() {
+            return false;
+        }
+        let mut guard = self.guard();
+        let (warnings, state) = DefaultGuardrailEngine.evaluate(inputs, &context, &guard.state);
+        guard.state = state;
+        if guard.observation.as_ref().is_some_and(|old| {
+            old.version == version
+                && old.context == context
+                && old.warnings == warnings
+                && old.faces.len() == inputs.faces.len()
+                && old.faces.iter().zip(&inputs.faces).all(|(a, b)| {
+                    a.face_id == b.face_id
+                        && a.skin == b.skin
+                        && a.features == b.features
+                        && a.liquify == b.liquify
+                        && a.skin_line_dev_deg == b.skin_line_dev_deg
+                })
+        }) {
+            return true;
+        }
+        guard.observation = Some(Arc::new(GuardObservation {
+            version,
+            context,
+            faces: inputs.faces.clone(),
+            warnings,
+        }));
+        guard.preview = None;
+        true
+    }
+
+    fn guard_observation(&self, store: &ParamStore) -> Option<Arc<GuardObservation>> {
+        let guard = self.guard();
+        guard
+            .observation
+            .as_ref()
+            .filter(|current| current.version == store.rev() && !self.closed.is_cancelled())
+            .cloned()
+    }
+
+    /// Warnings for the current revision, with unavailable reductions and line protection removed.
+    #[must_use]
+    pub fn guard_warnings(&self, measurements: &ActionMeasurements<'_>) -> Vec<Warning> {
+        let (observation, layers) = {
+            let store = self.store();
+            let Some(observation) = self.guard_observation(&store) else {
+                return Vec::new();
+            };
+            (observation, store.get().retouch.layers.clone())
+        };
+        let measurements = ActionMeasurements {
+            observed: &observation.faces,
+            ..*measurements
+        };
+        let mut warnings = observation.warnings.clone();
+        for warning in &mut warnings {
+            for action in [Action::ReduceToLimit, Action::ProtectLines] {
+                if warning.actions.contains(&action)
+                    && plan_action(
+                        &layers,
+                        warning,
+                        action,
+                        &observation.context,
+                        &measurements,
+                    )
+                    .is_none()
+                {
+                    warning.actions.retain(|&offered| offered != action);
+                }
+            }
+        }
+        if self
+            .guard_observation(&self.store())
+            .is_some_and(|current| Arc::ptr_eq(&current, &observation))
+        {
+            warnings
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// Preview the complete action, running candidate measurements outside the edit lock.
+    ///
+    /// # Errors
+    /// Rejects unsupported actions and warnings or measurements that are no longer current.
+    pub fn preview_guard_action(
+        &self,
+        rule: Rule,
+        face_id: Option<&str>,
+        action: Action,
+        measurements: &ActionMeasurements<'_>,
+    ) -> Result<GuardActionPreview, IpcError> {
+        guard_label(action)?;
+        let invalid = || IpcError::new(ErrorCode::InvalidState);
+        let (observation, layers) = {
+            let store = self.store();
+            (
+                self.guard_observation(&store).ok_or_else(invalid)?,
+                store.get().retouch.layers.clone(),
+            )
+        };
+        let warning = observation
+            .warnings
+            .iter()
+            .find(|w| w.rule == rule && w.face_id.as_deref() == face_id)
+            .ok_or_else(invalid)?;
+        if !warning.actions.contains(&action) {
+            return Err(IpcError::new(ErrorCode::InvalidArg));
+        }
+        let measurements = ActionMeasurements {
+            observed: &observation.faces,
+            ..*measurements
+        };
+        let plan = plan_action(
+            &layers,
+            warning,
+            action,
+            &observation.context,
+            &measurements,
+        )
+        .ok_or_else(invalid)?;
+
+        let store = self.store();
+        let mut guard = self.guard();
+        if store.rev() != observation.version
+            || self.closed.is_cancelled()
+            || !guard
+                .observation
+                .as_ref()
+                .is_some_and(|current| Arc::ptr_eq(current, &observation))
+        {
+            return Err(invalid());
+        }
+        let diff = plan.diff.clone();
+        guard.preview = Some(GuardPreview {
+            rule,
+            face_id: face_id.map(str::to_owned),
+            action,
+            plan,
+        });
+        Ok(GuardActionPreview {
+            diff,
+            params_version: store.rev(),
+        })
+    }
+
+    /// Apply the exact preview through the normal History and autosave path.
+    ///
+    /// # Errors
+    /// Rejects a stale or absent preview and propagates edit validation or read-only errors.
+    pub fn commit_guard_action(
+        &self,
+        rule: Rule,
+        face_id: Option<&str>,
+        action: Action,
+        expected_version: u32,
+    ) -> Result<ParamsVersion, IpcError> {
+        let label = guard_label(action)?;
+        self.change(|store| {
+            let plan = {
+                let invalid = || IpcError::new(ErrorCode::InvalidState);
+                let mut guard = self.guard();
+                if store.rev() != expected_version
+                    || self.closed.is_cancelled()
+                    || guard
+                        .observation
+                        .as_ref()
+                        .is_none_or(|o| o.version != expected_version)
+                    || !guard.preview.as_ref().is_some_and(|p| {
+                        p.rule == rule && p.face_id.as_deref() == face_id && p.action == action
+                    })
+                {
+                    return Err(invalid());
+                }
+                guard.preview.take().ok_or_else(invalid)?.plan
+            };
+            store
+                .apply_merge_patch(
+                    &json!({"retouch": {"layers": plan.layers}}),
+                    Some(label.to_owned()),
+                    Some(format!("guard:{expected_version}")),
+                    ChangeSource::Ui,
+                )
+                .map_err(IpcError::from)
+        })
+    }
+
+    /// Hide the currently visible warning at its measured severity for this session.
+    ///
+    /// # Errors
+    /// Returns `E_INVALID_STATE` when the warning is no longer current.
+    pub fn dismiss_guard(&self, rule: Rule, face_id: Option<&str>) -> Result<(), IpcError> {
+        let store = self.store();
+        let mut guard = self.guard();
+        let invalid = || IpcError::new(ErrorCode::InvalidState);
+        let observation = guard
+            .observation
+            .as_ref()
+            .filter(|current| current.version == store.rev() && !self.closed.is_cancelled())
+            .ok_or_else(invalid)?;
+        if !observation.warnings.iter().any(|w| {
+            w.rule == rule
+                && w.face_id.as_deref() == face_id
+                && w.actions.contains(&Action::Dismiss)
+        }) {
+            return Err(invalid());
+        }
+        dismiss_active(&mut guard.state, rule, face_id).ok_or_else(invalid)?;
+        if let Some(observation) = &mut guard.observation {
+            Arc::make_mut(observation)
+                .warnings
+                .retain(|w| w.rule != rule || w.face_id.as_deref() != face_id);
+        }
+        if guard
+            .preview
+            .as_ref()
+            .is_some_and(|p| p.rule == rule && p.face_id.as_deref() == face_id)
+        {
+            guard.preview = None;
+        }
+        Ok(())
+    }
+
     /// Applies a user patch (REQ-P02-06).
     ///
     /// # Errors
@@ -638,6 +921,11 @@ impl EditSession {
             return Err(IpcError::new(sidecar_code(&error)));
         }
         autosave.context_is_new = false;
+        if previous != autosave.doc.meta.context_id {
+            let mut guard = self.guard();
+            guard.observation = None;
+            guard.preview = None;
+        }
         Ok(())
     }
 
@@ -738,6 +1026,11 @@ impl EditSession {
     }
 
     fn publish_change(&self, store: &ParamStore, version: u32, source: ChangeSource) {
+        {
+            let mut guard = self.guard();
+            guard.observation = None;
+            guard.preview = None;
+        }
         (self.emit)(DevParamsChanged {
             session_id: self.id.clone(),
             version,
