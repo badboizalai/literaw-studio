@@ -122,3 +122,65 @@ fn interpolated_eye_field_respects_ellipse() {
     assert!(max_slope <= 1e-4);
     assert_eq!(max_outside.to_bits(), 0.0_f64.to_bits());
 }
+
+// TC-PERF-LIQ-001 — run in release on a Tier B CPU for the 3 ms solve target.
+#[test]
+#[ignore = "measure on the target CPU"]
+fn solve_and_measure_face_p95() {
+    use std::hint::black_box;
+    use std::time::Instant;
+
+    use literaw_retouch::liquify::id_drift;
+
+    let synthesized = syn_face::variant(1, 15.0);
+    let (landmarks, points) = (
+        synthesized
+            .iter()
+            .map(|p| V2::new(p[0], p[1]))
+            .collect::<Vec<_>>(),
+        synthesized
+            .iter()
+            .map(|p| literaw_ai::face::Point3N {
+                x: p[0] as f32,
+                y: p[1] as f32,
+                z: p[2] as f32,
+            })
+            .collect::<Vec<_>>(),
+    );
+    let face = FaceFrame::new(&landmarks).unwrap();
+    let derived = Derived::new(&face, &landmarks, points.as_slice().try_into().unwrap()).unwrap();
+    let control = controls(
+        &face,
+        &landmarks,
+        &derived,
+        &LiquifyFaceParams {
+            eye_size: 50,
+            jaw_vline: 50,
+            ..LiquifyFaceParams::default()
+        },
+    );
+
+    let mut solves = Vec::new();
+    let mut measurements = Vec::new();
+    for i in 0..105 {
+        let start = Instant::now();
+        let grid = solve(&face, &control);
+        let solve_ms = start.elapsed().as_secs_f64() * 1e3;
+        let field = FieldSpline::new(&grid);
+        let start = Instant::now();
+        let warped: Vec<_> = landmarks.iter().map(|&v| field.forward(v)).collect();
+        black_box(id_drift(&face, &landmarks, &warped));
+        if i >= 5 {
+            solves.push(solve_ms);
+            measurements.push(start.elapsed().as_secs_f64() * 1e3);
+        }
+    }
+    solves.sort_by(f64::total_cmp);
+    measurements.sort_by(f64::total_cmp);
+    eprintln!(
+        "TC-PERF-LIQ-001: {} controls, 65² TPS p95 {:.3} ms, inverse landmarks + id_drift p95 {:.3} ms",
+        control.p.len(),
+        solves[94],
+        measurements[94]
+    );
+}

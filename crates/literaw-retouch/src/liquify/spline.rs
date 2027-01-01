@@ -46,6 +46,12 @@ impl FieldSpline {
         }
     }
 
+    /// Hệ số đã prefilter, thứ tự hàng với một ô viền ở mỗi phía.
+    #[must_use]
+    pub fn coefficients(&self) -> &[V2] {
+        &self.coef
+    }
+
     /// Số ô lưới trên mỗi px, theo x̂ và ŷ.
     fn per_px(&self) -> [f64; 2] {
         let cells = (self.n - 1) as f64;
