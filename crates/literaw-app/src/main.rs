@@ -2,7 +2,6 @@
 // Prevents an extra console window on Windows in release; DO NOT REMOVE.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
@@ -14,12 +13,14 @@ use literaw_app::export::estimate::EstimateSamples;
 use literaw_app::export::job::ExportRunner;
 use literaw_app::ipc::ai::{AiConfig, AiState};
 use literaw_app::ipc::jobs::JobRegistry;
+use literaw_app::ipc::storage::{MovableDir, StorageState};
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::Library;
 use literaw_app::library::prefetch::{Prefetcher, PreviewCache, preview_capacity};
 use literaw_app::library::thumb_source::{DecoderProcessConfig, ProcessThumbSource};
 use literaw_app::library::thumbs::{ThumbServiceConfig, ThumbnailService};
 use literaw_app::net::models::MODELS_HOST;
+use literaw_app::paths::AppPaths;
 use literaw_app::preset::thumb::PresetThumbs;
 use literaw_app::profiles::commands::ProfilesDir;
 use literaw_app::session::frames::mount_preview;
@@ -28,48 +29,24 @@ use literaw_app::session::open::set_history_persist;
 use literaw_app::session::scene_masks::mount_scene_masks;
 use literaw_app::shell::open_paths::PendingPaths;
 use literaw_app::shell::single_instance;
+use literaw_app::webview_check;
 use literaw_core::exec::threads::CpuPool;
 use literaw_core::graph::{CacheBudget, MemoryNodeCache};
 use literaw_core::memory::{AtomicLedger, MachineInfo, compute_budget};
 use literaw_core::pyramid::level::GpuTier;
 use literaw_core::settings::{Settings, SettingsStore};
 use literaw_io::sidecar::SidecarWriter;
-use tauri::{Manager, RunEvent};
+use tauri::{Manager, RunEvent, WebviewWindowBuilder};
 
 use literaw_telemetry::crash::{
-    CrashLedger, MonitorMode, attach_crash_handler, parse_monitor_arg, resolve_crash_dir,
-    run_crash_monitor,
+    CrashLedger, MonitorMode, attach_crash_handler, parse_monitor_arg, run_crash_monitor,
 };
-use literaw_telemetry::init::{LogOptions, init_logging, resolve_logs_dir};
+use literaw_telemetry::init::{LogOptions, init_logging};
 use literaw_telemetry::redact::Redactor;
 use literaw_telemetry::writer::SystemClock;
 
 /// Total budget for flushing sidecars on exit (REQ-P13-12).
 const SIDECAR_EXIT_FLUSH: Duration = Duration::from_secs(1);
-
-fn resolve_storage_dirs(
-    app: &tauri::App,
-    local_app_data: Option<&std::path::Path>,
-) -> tauri::Result<(PathBuf, PathBuf, PathBuf, PathBuf)> {
-    let user_data = match std::env::var_os("APPDATA") {
-        Some(dir) => PathBuf::from(dir).join("LiteRAW"),
-        None => app.path().app_data_dir()?,
-    };
-    let data_dir = match local_app_data {
-        Some(dir) => dir.join("LiteRAW"),
-        None => app.path().app_local_data_dir()?,
-    };
-    let storage = app.state::<Arc<literaw_app::ipc::storage::StorageState>>();
-    storage.set_defaults(literaw_app::ipc::storage::StorageDefaults {
-        cache_dir: data_dir.join("cache"),
-        models_dir: data_dir.join("models"),
-        presets_dir: user_data.join("presets"),
-    });
-    let current = app.state::<Arc<SettingsStore>>().get();
-    let cache_dir = storage.resolve_dir(literaw_app::ipc::storage::MovableDir::Cache, &current);
-    let presets_dir = storage.resolve_dir(literaw_app::ipc::storage::MovableDir::Presets, &current);
-    Ok((user_data, data_dir, cache_dir, presets_dir))
-}
 
 fn init_preset_library(
     app: &tauri::App,
@@ -125,7 +102,7 @@ fn mount_thumbnails(app: &tauri::App, library: &Library) {
     }
 }
 
-fn maybe_run_child_mode(local_app_data: Option<&std::path::Path>) {
+fn maybe_run_child_mode() {
     // Run the isolated thumbnail decoder child before logging or Tauri start (ADR-014, DEC-018).
     if std::env::args_os()
         .nth(1)
@@ -136,7 +113,8 @@ fn maybe_run_child_mode(local_app_data: Option<&std::path::Path>) {
     // Run the crash monitor before logging or Tauri start to keep its RSS minimal (REQ-F06-08).
     match parse_monitor_arg(std::env::args_os().skip(1)) {
         MonitorMode::Monitor(socket) => {
-            let crash_dir = resolve_crash_dir(local_app_data);
+            let crash_dir = literaw_telemetry::crash::inherited_crash_dir()
+                .unwrap_or_else(|| app_paths().crash_dir());
             std::process::exit(run_crash_monitor(&socket, &crash_dir));
         }
         MonitorMode::MissingSocket => {
@@ -165,15 +143,55 @@ fn mount_ai_masks(
     Ok(())
 }
 
+fn open_ai(
+    app: &tauri::App,
+    paths: &AppPaths,
+    models_dir: std::path::PathBuf,
+) -> Result<Arc<AiState>, Box<dyn std::error::Error>> {
+    let config = AiConfig {
+        data_dir: paths.data_local().to_path_buf(),
+        bundled_dir: app.path().resource_dir()?.join("resources/models"),
+        policy: Policy::production(),
+        base_url: format!("https://{MODELS_HOST}"),
+        backoff: [1, 2, 4].map(Duration::from_secs),
+    };
+    let events = Arc::new(app.handle().clone());
+    Ok(Arc::new(AiState::with_models_dir(
+        config, events, models_dir,
+    )?))
+}
+
+/// Windows are `create: false` so the WebView2 user data follows the portable root.
+fn create_windows(app: &tauri::App, paths: &AppPaths) -> tauri::Result<()> {
+    for window in &app.config().app.windows {
+        let mut builder = WebviewWindowBuilder::from_config(app.handle(), window)?;
+        if cfg!(windows) || paths.is_portable() {
+            builder = builder.data_directory(paths.webview_data());
+        }
+        builder.build()?;
+    }
+    Ok(())
+}
+
+fn app_paths() -> &'static AppPaths {
+    AppPaths::current().unwrap_or_else(|err| {
+        eprintln!("LiteRAW Studio failed to start: {err}");
+        std::process::exit(1);
+    })
+}
 fn main() {
-    let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
-    maybe_run_child_mode(local_app_data.as_deref());
-    let crash_dir = resolve_crash_dir(local_app_data.as_deref());
+    maybe_run_child_mode();
+    let paths = app_paths();
+    if let Err(err) = webview_check::preflight(paths, webview_check::runtime_available) {
+        err.show();
+        std::process::exit(err.exit_code());
+    }
+    let crash_dir = paths.crash_dir();
 
     // Load settings before logging starts so `paths.logs_dir` can configure the log directory
     // (REQ-U09-01, REQ-F06-19).
-    let settings_store = load_settings(local_app_data.clone());
-    let _telemetry = init_telemetry(&settings_store, local_app_data.as_deref(), &crash_dir);
+    let settings_store = Arc::new(SettingsStore::load(paths.config().join("settings.json")));
+    let _telemetry = init_telemetry(&settings_store, paths, &crash_dir);
 
     // One writer per process (REQ-P13-13); sessions reach it through Tauri state.
     let writer = Arc::new(SidecarWriter::start());
@@ -210,32 +228,28 @@ fn main() {
         .manage(Arc::<literaw_app::gpu_switch::GpuSwitchState>::default())
         .manage(Arc::<literaw_app::ipc::mask_overlay::MaskOverlays>::default())
         .manage(settings_store)
-        .manage(Arc::<literaw_app::ipc::storage::StorageState>::default())
+        .manage(Arc::new(StorageState::for_paths(paths)))
         .manage(writer.clone())
         .manage(EstimateSamples::default())
         .manage(ledger)
         .manage(cpu_pool.clone())
         .setup(move |app| {
             builder.mount_events(app)?;
-            let (user_data, data_dir, cache_dir, presets_dir) =
-                resolve_storage_dirs(app, local_app_data.as_deref())?;
+
+            let storage = app.state::<Arc<StorageState>>();
+            let current = app.state::<Arc<SettingsStore>>().get();
+            let cache_dir = storage.resolve_dir(MovableDir::Cache, &current);
+            let presets_dir = storage.resolve_dir(MovableDir::Presets, &current);
+            let models_dir = storage.resolve_dir(MovableDir::Models, &current);
             mount_library(app, &cache_dir)?;
             // REQ-P10-01: shipped lensfun data, then `%APPDATA%/LiteRAW/lensfun-db`.
             app.manage(LensDbHandle::start(vec![
                 app.path().resource_dir()?.join("lensfun"),
-                user_data.join("lensfun-db"),
+                paths.config().join("lensfun-db"),
             ]));
             app.manage(init_preset_library(app, &presets_dir)?);
-            app.manage(ProfilesDir(user_data.join("profiles")));
-            let queue_dir = data_dir.clone();
-            let ai = AiConfig {
-                data_dir,
-                bundled_dir: app.path().resource_dir()?.join("resources/models"),
-                policy: Policy::production(),
-                base_url: format!("https://{MODELS_HOST}"),
-                backoff: [1, 2, 4].map(Duration::from_secs),
-            };
-            let ai = Arc::new(AiState::new(ai, Arc::new(app.handle().clone()))?);
+            app.manage(ProfilesDir(paths.config().join("profiles")));
+            let ai = open_ai(app, paths, models_dir)?;
             wire_settings(app, &ai, &cpu_pool);
             mount_ai_masks(app, &ai, &cache_dir)?;
             app.manage(ai);
@@ -243,10 +257,11 @@ fn main() {
             mount_export(app.handle());
             app.state::<ExportRunner>().queue().restore(
                 &app.state::<JobRegistry>(),
-                queue_dir.join("queue").join("queue.json"),
+                paths.data_local().join("queue/queue.json"),
             );
-            notify_crash_pending(app.handle());
             single_instance::start(app.handle());
+            create_windows(app, paths)?;
+            notify_crash_pending(app.handle());
             Ok(())
         })
         .invoke_handler(invoke_handler)
@@ -277,16 +292,16 @@ fn main() {
 
 fn init_telemetry(
     settings_store: &SettingsStore,
-    local_app_data: Option<&std::path::Path>,
+    paths: &AppPaths,
     crash_dir: &std::path::Path,
 ) -> (
     Option<literaw_telemetry::init::LogHandle>,
     Option<literaw_telemetry::crash::CrashGuard>,
 ) {
-    let configured_logs_dir = settings_store.get().paths.logs_dir.map(PathBuf::from);
+    let settings = settings_store.get();
     // shortcut: zero salt until per-install salt storage lands.
     let log = init_logging(LogOptions {
-        logs_dir: resolve_logs_dir(configured_logs_dir.as_deref(), local_app_data),
+        logs_dir: paths.logs_dir(settings.paths.logs_dir.as_deref().map(std::path::Path::new)),
         directive: std::env::var("LITERAW_LOG").ok(),
         console: cfg!(debug_assertions),
         clock: Arc::new(SystemClock),
@@ -301,16 +316,6 @@ fn init_telemetry(
         .inspect_err(|err| tracing::warn!(error = %err, "crash handler disabled"))
         .ok();
     (log, crash)
-}
-
-fn load_settings(local_app_data: Option<PathBuf>) -> Arc<SettingsStore> {
-    let path = std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .or(local_app_data)
-        .unwrap_or_else(std::env::temp_dir)
-        .join("LiteRAW")
-        .join("settings.json");
-    Arc::new(SettingsStore::load(path))
 }
 
 /// The memory ledger and the node cache it counts.

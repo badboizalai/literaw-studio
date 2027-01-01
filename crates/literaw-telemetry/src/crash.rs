@@ -218,6 +218,16 @@ where
     MonitorMode::Normal
 }
 
+const CRASH_DIR_ENV: &str = "LITERAW_CRASH_MONITOR_DIR";
+
+/// Reads the report directory passed by the parent to its crash-monitor child.
+#[must_use]
+pub fn inherited_crash_dir() -> Option<PathBuf> {
+    std::env::var_os(CRASH_DIR_ENV)
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+}
+
 /// Default crash report directory: `%LOCALAPPDATA%\LiteRAW\crash`.
 #[must_use]
 pub fn resolve_crash_dir(local_app_data: Option<&Path>) -> PathBuf {
@@ -318,7 +328,8 @@ fn spawn_and_connect_monitor(cfg: &CrashClientConfig) -> Result<(Client, Monitor
     }
 
     let mut cmd = Command::new(&cfg.monitor_exe);
-    cmd.args(&cfg.monitor_args)
+    cmd.env(CRASH_DIR_ENV, &cfg.crash_dir)
+        .args(&cfg.monitor_args)
         .arg(MONITOR_FLAG)
         .arg(&socket)
         .stdin(Stdio::piped())
