@@ -220,6 +220,15 @@ impl DemosaicSource {
     }
 }
 
+/// Side and origin `(y, x)` of the blocks one half-size pixel averages.
+pub(crate) fn superpixel(cfa: &Cfa) -> Option<(u8, (u8, u8))> {
+    match cfa {
+        Cfa::Bayer(_) => Some((2, (0, 0))),
+        Cfa::XTrans(pattern) => Some((3, halfsize_phase(pattern)?)),
+        Cfa::None => None,
+    }
+}
+
 /// Cách một lần chạy N04 được giải quyết.
 struct Plan {
     /// Theo `resolve_algo` (REQ-P03-08).
@@ -253,6 +262,23 @@ impl DemosaicNode {
         }
     }
 
+    /// For an image whose opening frame is already shown, or an export: never half-size.
+    #[must_use]
+    pub fn after_open(source: Arc<DemosaicSource>) -> Self {
+        Self {
+            first_frame: AtomicBool::new(false),
+            ..Self::new(source)
+        }
+    }
+
+    pub(crate) fn source(&self) -> &DemosaicSource {
+        &self.source
+    }
+
+    pub(crate) fn vignette(&self) -> Option<&VignetteParamsGpu> {
+        self.vignette.as_ref()
+    }
+
     #[must_use]
     pub fn with_highlight(mut self, stage: Arc<dyn HighlightStage>) -> Self {
         self.highlight = stage;
@@ -262,8 +288,13 @@ impl DemosaicNode {
     /// Applies the resolved N02 correction in source coordinates before demosaic.
     #[must_use]
     pub fn with_vignette(mut self, vignette: VignetteParamsGpu) -> Self {
-        self.vignette = (vignette.enabled != 0 && vignette.v != 0.0).then_some(vignette);
+        self.set_vignette(vignette);
         self
+    }
+
+    /// See [`Self::with_vignette`].
+    pub fn set_vignette(&mut self, vignette: VignetteParamsGpu) {
+        self.vignette = (vignette.enabled != 0 && vignette.v != 0.0).then_some(vignette);
     }
 
     fn plan(&self, p: &DevelopParams, quality: Quality, level: u8) -> Plan {
@@ -360,7 +391,7 @@ impl DemosaicNode {
 
     /// shortcut: half-size không có mosaic cùng cỡ nên giai đoạn H bị bỏ qua ở khung này;
     /// SPEC-P05 quyết định cách áp nếu cần.
-    fn run_halfsize(&self, input: &NodeInput<'_>, roi: Roi) -> Result<Vec<f32>, ExecError> {
+    fn run_halfsize(&self, input: &NodeInput<'_>, roi: Roi) -> Result<Vec<[f32; 4]>, ExecError> {
         let norm = normalize_cpu(&self.source.raw_mosaic(), roi).map_err(other)?;
         check_cancel(input)?;
         let cfa = self.source.cfa.shifted(roi.y, roi.x);
@@ -380,15 +411,13 @@ impl DemosaicNode {
         .map_err(|_| unsupported_cfa())?;
         check_cancel(input)?;
         // Khối của mỗi pixel ra: 2×2 gốc (0,0) (Bayer) / 3×3 gốc theo pha half-size (X-Trans).
-        let (side, (py, px)) = match &cfa {
-            Cfa::XTrans(pat) => (3, halfsize_phase(pat).ok_or_else(unsupported_cfa)?),
-            _ => (2, (0, 0)),
-        };
-        let mut out = alloc(half.rgb.len() * 4)?;
+        let (side, (py, px)) = superpixel(&cfa).ok_or_else(unsupported_cfa)?;
+        let side = i32::from(side);
+        let mut out = alloc(half.rgb.len())?;
         for (i, &rgb) in (0u32..).zip(&half.rgb) {
             let x = i32::from(px) + side * (i % half.width).cast_signed();
             let y = i32::from(py) + side * (i / half.width).cast_signed();
-            out.extend_from_slice(&finalize_px(rgb, &m, x, y, side));
+            out.push(finalize_px(rgb, &m, x, y, side));
         }
         Ok(out)
     }
@@ -401,15 +430,14 @@ impl DemosaicNode {
         tiles: &TilePlan,
         roi: Roi,
         full_frame: Option<Roi>,
-    ) -> Result<Vec<f32>, ExecError> {
+    ) -> Result<Vec<[f32; 4]>, ExecError> {
         let s = &*self.source;
         let hl = p.exposure.hl_reconstruct;
         let len = (roi.w as usize)
             .checked_mul(roi.h as usize)
-            .and_then(|n| n.checked_mul(4))
             .ok_or(ExecError::Oom)?;
         let mut out = alloc(len)?;
-        out.resize(len, 0.0);
+        out.resize(len, [0.0; 4]);
         let mut frame = Vec::new();
         if let Some(full) = full_frame {
             let len = (full.w as usize)
@@ -478,9 +506,7 @@ impl DemosaicNode {
                 for x in core.x..core.x + core.w {
                     let tx = x.cast_signed() - ox;
                     let at = (ty.unsigned_abs() * tw + tx.unsigned_abs()) as usize;
-                    let px = finalize_px(rgb[at], &m, tx - 1, ty - 1, 3);
-                    let o = (row + (x - roi.x) as usize) * 4;
-                    out[o..o + 4].copy_from_slice(&px);
+                    out[row + (x - roi.x) as usize] = finalize_px(rgb[at], &m, tx - 1, ty - 1, 3);
                 }
             }
         }
@@ -496,7 +522,7 @@ impl DemosaicNode {
             check_cancel(input)?;
             self.highlight.apply(hl, &mosaic, &mut frame);
             check_cancel(input)?;
-            for (i, dst) in (0u32..).zip(out.as_chunks_mut::<4>().0) {
+            for (i, dst) in (0u32..).zip(&mut out) {
                 let (x, y) = (roi.x + i % roi.w, roi.y + i / roi.w);
                 let px = frame[y as usize * s.width as usize + x as usize];
                 *dst = finalize_px(px, &mosaic, x.cast_signed() - 1, y.cast_signed() - 1, 3);
@@ -528,13 +554,14 @@ fn alloc<T>(len: usize) -> Result<Vec<T>, ExecError> {
     Ok(v)
 }
 
-impl NodeExec for DemosaicNode {
-    fn id(&self) -> NodeId {
-        NodeId("N04")
-    }
-
-    fn run_cpu(&self, p: &DevelopParams, input: NodeInput<'_>) -> Result<CacheEntry, ExecError> {
-        check_cancel(&input)?;
+impl DemosaicNode {
+    /// The pixels and the level of one run.
+    pub(crate) fn render_rgba(
+        &self,
+        p: &DevelopParams,
+        input: &NodeInput<'_>,
+    ) -> Result<(Vec<[f32; 4]>, u8), ExecError> {
+        check_cancel(input)?;
         self.check_source()?;
         let s = &*self.source;
         let r = input.roi;
@@ -585,16 +612,27 @@ impl NodeExec for DemosaicNode {
         let _entered = span.enter();
         let start = Instant::now();
         let (out, level) = if plan.algo == DemosaicAlgo::HalfSize {
-            (self.run_halfsize(&input, roi)?, input.level.max(1))
+            (self.run_halfsize(input, roi)?, input.level.max(1))
         } else {
-            let out = self.run_tiles(p, &input, plan.algo, &tiles, roi, full_frame)?;
+            let out = self.run_tiles(p, input, plan.algo, &tiles, roi, full_frame)?;
             (out, input.level)
         };
         span.record("ms", start.elapsed().as_secs_f64() * 1e3);
         self.first_frame.store(false, Ordering::Relaxed);
+        Ok((out, level))
+    }
+}
+
+impl NodeExec for DemosaicNode {
+    fn id(&self) -> NodeId {
+        NodeId("N04")
+    }
+
+    fn run_cpu(&self, p: &DevelopParams, input: NodeInput<'_>) -> Result<CacheEntry, ExecError> {
+        let (out, level) = self.render_rgba(p, &input)?;
         let bytes = size_of_val(out.as_slice()) as u64;
         Ok(CacheEntry::new(
-            CachePayload::Cpu(Arc::from(out)),
+            CachePayload::Cpu(Arc::from(out.as_flattened())),
             bytes,
             self.id(),
             level,

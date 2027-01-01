@@ -2709,9 +2709,9 @@ fn auto_wb_without_usable_pixels_is_as_shot() {
 // TC-UNIT-DEMOS-004: prep is keyed by the resolved algorithm, H and the N02 calibration.
 #[test]
 fn n04_prep_key_tracks_resolved_algorithm_and_highlight_mode() {
-    use literaw_core::graph::develop::noise_seed_key;
+    use literaw_core::graph::develop::demosaic_seed_key;
 
-    let source = DemosaicSource {
+    let source = Arc::new(DemosaicSource {
         mosaic: Arc::from([10_000; 64]),
         width: 8,
         height: 8,
@@ -2720,11 +2720,16 @@ fn n04_prep_key_tracks_resolved_algorithm_and_highlight_mode() {
         white: 65_535.0,
         wb_ref: [1.0; 3],
         partial: false,
-    };
+    });
     let ctx = render_ctx("n04-prep");
-    let vignette = VignetteParamsGpu::of_lens(None, (8, 8));
+    let mut node = DemosaicNode::after_open(source);
     let mut params = DevelopParams::default();
-    let key = |p: &DevelopParams| noise_seed_key(&ctx, &source, &vignette, p);
+    assert_ne!(
+        demosaic_seed_key(&ctx, &node, &params, Quality::Settled, 2),
+        demosaic_seed_key(&ctx, &node, &params, Quality::Export, 0),
+        "Auto: RCD at fit, HQ for export"
+    );
+    let key = |p: &DevelopParams| demosaic_seed_key(&ctx, &node, p, Quality::Export, 0);
     let auto = key(&params);
     params.demosaic.method = DemosaicMethod::Hq;
     assert_eq!(auto, key(&params));
@@ -2738,6 +2743,13 @@ fn n04_prep_key_tracks_resolved_algorithm_and_highlight_mode() {
     let clip = key(&params);
     params.exposure.ev = -1.0;
     assert_eq!(clip, key(&params));
+    let mut vignette = VignetteParamsGpu::of_lens(None, (8, 8));
+    (vignette.enabled, vignette.v, vignette.r_norm) = (1, 1.0, 4.0);
+    node.set_vignette(vignette);
+    assert_ne!(
+        clip,
+        demosaic_seed_key(&ctx, &node, &params, Quality::Export, 0)
+    );
 }
 
 // TC-GOLD-TONE-002, TC-INT-PIPE-010: a highlight crossing both export tile boundaries.
@@ -2768,9 +2780,10 @@ fn n04_opposed_preserves_channels_and_recovers_scene_hue_across_tiles() {
     let mut params = DevelopParams::defaults_for(literaw_core::params::SourceKind::Rgb);
     let cancel = CancellationToken::new();
     let vignette = VignetteParamsGpu::of_lens(None, (w, h));
-    let off = demosaic_l0(&source, vignette, &params, &cancel).unwrap();
+    let node = DemosaicNode::after_open(Arc::new(source)).with_vignette(vignette);
+    let off = demosaic_l0(&node, &params, Quality::Export, 0, &cancel).unwrap();
     params.exposure.hl_reconstruct = HlReconstruct::Opposed;
-    let opposed = demosaic_l0(&source, vignette, &params, &cancel).unwrap();
+    let opposed = demosaic_l0(&node, &params, Quality::Export, 0, &cancel).unwrap();
     let oklab = OklabWork::new().unwrap();
     let mut errors = Vec::new();
     for (i, (before, after)) in off.data.iter().zip(&opposed.data).enumerate() {
@@ -2784,8 +2797,8 @@ fn n04_opposed_preserves_channels_and_recovers_scene_hue_across_tiles() {
             }
         }
         if bits == 1 {
-            let [r, g, b, _] = *after;
-            let hue = oklab.lch_from_work([r, g, b].map(f64::from))[2];
+            let rgb = [after[0], after[1], after[2]].map(f64::from);
+            let hue = oklab.lch_from_work(rgb)[2];
             let gt = oklab.lch_from_work(scene((i % w as usize) as u32))[2];
             let diff = (hue - gt).abs().to_degrees();
             errors.push(diff.min(360.0 - diff));

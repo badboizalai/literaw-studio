@@ -6,6 +6,7 @@ use super::{LinearImage, PreviewPyramid, PyramidError};
 use crate::geom::VignetteParamsGpu;
 use crate::nodes::demosaic::halfsize::{HalfSizeError, halfsize_cpu};
 use crate::nodes::demosaic::normalize::{NormMosaic, NormalizeError, RawMosaic, normalize_cpu};
+use crate::nodes::demosaic::superpixel;
 use crate::nodes::demosaic::tile::Roi;
 use crate::nodes::lens_vignette::apply_vignette_cfa;
 
@@ -22,8 +23,8 @@ pub enum BuildError {
 /// N01 → half-size superpixel của P03 (L1) → box 2× (L2..L4), camera-native linear đã gỡ
 /// `wb_ref` như đầu ra N04 (REQ-P03-02).
 ///
-/// L1 là ảnh half-size nên `dims(0)` bằng 2× của nó: hụt pixel lẻ cuối với Bayer, và 2/3 cảm biến
-/// với X-Trans (khối 3×3).
+/// `dims(0)` là cỡ cảm biến, như pyramid dựng từ N04 đầy đủ: mỗi pixel L1 lấy superpixel phủ tâm
+/// của nó (X-Trans: khối 3×3), pixel ở mép thiếu khối lấy khối gần nhất.
 ///
 /// shortcut: chạy CPU (`halfsize_cpu`), alpha = 0 (chưa có bitmask clip của N04); chuyển sang
 /// `halfsize.wgsl` khi app có `wgpu::Device`.
@@ -63,18 +64,26 @@ pub fn build_from_mosaic_with_vignette(
         })
     })?;
     drop(norm);
-    let [r, g, b] = raw.wb_ref;
-    let l1 = LinearImage {
-        w: half.width,
-        h: half.height,
-        data: half
-            .rgb
-            .iter()
-            .map(|p| [p[0] / r, p[1] / g, p[2] / b, 0.0])
-            .collect(),
+    if half.rgb.is_empty() {
+        return Err(PyramidError::SizeMismatch(1).into());
+    }
+    let (side, (py, px)) = superpixel(raw.cfa).ok_or(HalfSizeError::UnsupportedCfa)?;
+    let block = |i: u32, phase: u8, count: u32| {
+        ((2 * i + 1).saturating_sub(u32::from(phase)) / u32::from(side)).min(count - 1)
     };
+    let mut pyramid = PreviewPyramid::new(raw.width, raw.height);
+    let (w, h) = pyramid.dims(1);
+    let wb = raw.wb_ref;
+    let data = (0..h)
+        .flat_map(|y| (0..w).map(move |x| (x, y)))
+        .map(|(x, y)| {
+            let at = block(y, py, half.height) * half.width + block(x, px, half.width);
+            let rgb = half.rgb[at as usize];
+            [rgb[0] / wb[0], rgb[1] / wb[1], rgb[2] / wb[2], 0.0]
+        })
+        .collect();
+    let l1 = LinearImage { w, h, data };
     drop(half);
-    let mut pyramid = PreviewPyramid::new(l1.w * 2, l1.h * 2);
     debug_span!("pyramid.levels").in_scope(|| pyramid.build_from(1, &l1))?;
     Ok(pyramid)
 }
@@ -115,14 +124,9 @@ mod tests {
     // TC-INT-PYR-001 (core): L1..L4 từ mosaic, camera-native (wb_ref đã gỡ), kích thước lẻ và X-Trans.
     #[test]
     fn mosaic_gives_l1_to_l4_without_the_reference_wb() {
-        // Khối superpixel 2 (Bayer) / 3 (X-Trans, có thể mất một khối vì pha).
-        for (cfa, w, h, step) in [
-            (Cfa::Bayer([[0, 1], [1, 2]]), 65, 49, 2),
-            (XTRANS, 72, 48, 3),
-        ] {
+        for (cfa, w, h) in [(Cfa::Bayer([[0, 1], [1, 2]]), 65, 49), (XTRANS, 72, 48)] {
             let p = build(&cfa, w, h, [5000, 2500, 7500]);
-            let l1 = p.dims(1);
-            assert!(w / step - l1.0 <= 1 && h / step - l1.1 <= 1, "{l1:?}");
+            assert_eq!(p.dims(0), (w, h));
             for k in 1..=4 {
                 let level = p.level(k).expect("level");
                 assert_eq!((level.w, level.h), p.dims(k));
