@@ -2,7 +2,7 @@
 //! cache info, and clearing (SPEC-U02 REQ-U02-07/-09, AC-U02-05/-07).
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -529,7 +529,7 @@ pub fn cache_info(index: &LibraryIndex, limit_bytes: u64) -> Result<CacheInfo, I
 /// background LRU eviction (REQ-U02-07/-09).
 pub struct ThumbCache {
     index: Arc<LibraryIndex>,
-    limit_bytes: u64,
+    limit_bytes: Arc<AtomicU64>,
     evicting: Arc<AtomicBool>,
 }
 
@@ -538,8 +538,26 @@ impl ThumbCache {
     pub fn new(index: Arc<LibraryIndex>, limit_bytes: u64) -> Self {
         Self {
             index,
-            limit_bytes,
+            limit_bytes: Arc::new(AtomicU64::new(limit_bytes)),
             evicting: Arc::new(AtomicBool::new(false)),
+        }
+    }
+
+    /// Configured cache limit in bytes.
+    #[must_use]
+    pub fn limit_bytes(&self) -> u64 {
+        self.limit_bytes.load(Ordering::Acquire)
+    }
+
+    /// Updates the cache limit in bytes and schedules background LRU eviction if over limit.
+    pub fn set_limit_bytes(&self, limit_bytes: u64) {
+        self.limit_bytes.store(limit_bytes, Ordering::Release);
+        if self
+            .index
+            .read(read_cache_bytes)
+            .is_ok_and(|bytes| bytes > limit_bytes)
+        {
+            let _ = self.trigger_evict_background();
         }
     }
 
@@ -591,7 +609,7 @@ impl ThumbCache {
         update: impl FnOnce(&Connection) -> rusqlite::Result<()> + Send + 'static,
     ) -> Result<u64, IndexError> {
         let total = put_thumbs_and_update(&self.index, entries, update)?;
-        if total > self.limit_bytes {
+        if total > self.limit_bytes.load(Ordering::Acquire) {
             let _ = self.trigger_evict_background();
         }
         Ok(total)
@@ -608,14 +626,15 @@ impl ThumbCache {
             return None;
         }
         let index = Arc::clone(&self.index);
-        let limit = self.limit_bytes;
+        let limit = Arc::clone(&self.limit_bytes);
         let flag = Arc::clone(&self.evicting);
         match thread::Builder::new()
             .name("library-cache-lru".into())
             .spawn(move || {
                 let mut total = EvictReport::default();
                 loop {
-                    let result = evict_lru(&index, limit);
+                    let current_limit = limit.load(Ordering::Acquire);
+                    let result = evict_lru(&index, current_limit);
                     flag.store(false, Ordering::Release);
                     let report = result.inspect_err(|err| {
                         tracing::warn!(error = %err, "background thumbnail LRU eviction failed");
@@ -625,7 +644,10 @@ impl ThumbCache {
                     total.remaining_bytes = report.remaining_bytes;
                     // Puts that observed the flag set before it was cleared are
                     // visible in this read. Later puts can schedule their own pass.
-                    if index.read(read_cache_bytes)? <= limit || flag.swap(true, Ordering::AcqRel) {
+                    let latest_limit = limit.load(Ordering::Acquire);
+                    if index.read(read_cache_bytes)? <= latest_limit
+                        || flag.swap(true, Ordering::AcqRel)
+                    {
                         return Ok(total);
                     }
                 }
@@ -642,7 +664,7 @@ impl ThumbCache {
     /// # Errors
     /// [`IndexError`] if SQLite fails.
     pub fn evict_now(&self) -> Result<EvictReport, IndexError> {
-        evict_lru(&self.index, self.limit_bytes)
+        evict_lru(&self.index, self.limit_bytes.load(Ordering::Acquire))
     }
 
     /// # Errors
@@ -654,6 +676,6 @@ impl ThumbCache {
     /// # Errors
     /// [`IndexError`] if SQLite fails.
     pub fn info(&self) -> Result<CacheInfo, IndexError> {
-        cache_info(&self.index, self.limit_bytes)
+        cache_info(&self.index, self.limit_bytes.load(Ordering::Acquire))
     }
 }

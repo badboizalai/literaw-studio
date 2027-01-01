@@ -8,9 +8,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
+use literaw_core::settings::Settings;
 use literaw_io::library::{
-    DEFAULT_CACHE_LIMIT_BYTES, IndexError, LibraryIndex, ThumbCache, ThumbKey, ThumbSizePx,
-    ThumbSourceKind, ThumbWrite,
+    CacheInfo, DEFAULT_CACHE_LIMIT_BYTES, EvictReport, IndexError, LibraryIndex, ThumbCache,
+    ThumbKey, ThumbSizePx, ThumbSourceKind, ThumbWrite,
 };
 use rusqlite::{OptionalExtension, params};
 use tokio_util::sync::CancellationToken;
@@ -24,6 +25,28 @@ use crate::library::thumb_source::{
     default_pool_size,
 };
 use crate::library::{ImageKind, LibThumbReady, LibrarySink, ThumbSize};
+
+/// Minimum allowed `settings.cache.thumbs_max_gb` (REQ-U02-09, CHG-009).
+pub const MIN_THUMBS_MAX_GB: f32 = 1.0;
+/// Maximum allowed `settings.cache.thumbs_max_gb` (REQ-U02-09, CHG-009).
+pub const MAX_THUMBS_MAX_GB: f32 = 50.0;
+
+/// Converts `settings.cache.thumbs_max_gb` (1..=50 GiB, default 2 GiB) into a byte limit
+/// for thumbnail LRU eviction (REQ-U02-09, CHG-009).
+#[must_use]
+pub fn thumb_cache_limit_bytes(thumbs_max_gb: f32) -> u64 {
+    if !thumbs_max_gb.is_finite() {
+        return DEFAULT_CACHE_LIMIT_BYTES;
+    }
+    let gb = f64::from(thumbs_max_gb.clamp(MIN_THUMBS_MAX_GB, MAX_THUMBS_MAX_GB));
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss
+    )]
+    let bytes = (gb * (1u64 << 30) as f64).round() as u64;
+    bytes
+}
 
 /// Errors from direct [`ThumbnailService`] cache queries. Never carry file paths.
 #[derive(Debug, thiserror::Error)]
@@ -266,6 +289,39 @@ impl ThumbnailService {
             screen_tiles: config.screen_tiles.max(1),
             workers: Mutex::new(handles),
         }
+    }
+
+    /// Configured thumbnail cache limit in bytes (REQ-U02-09).
+    #[must_use]
+    pub fn cache_limit_bytes(&self) -> u64 {
+        self.cache.limit_bytes()
+    }
+
+    /// Updates the thumbnail cache limit in bytes and triggers background LRU eviction if
+    /// current usage exceeds the new limit (REQ-U02-09).
+    pub fn set_cache_limit_bytes(&self, limit_bytes: u64) {
+        self.cache.set_limit_bytes(limit_bytes);
+    }
+
+    /// Applies `settings.cache.thumbs_max_gb` without a restart (REQ-U02-09, CHG-009).
+    pub fn apply_settings(&self, settings: &Settings) {
+        self.set_cache_limit_bytes(thumb_cache_limit_bytes(settings.cache.thumbs_max_gb));
+    }
+
+    /// Runs LRU eviction immediately against the configured cache limit.
+    ///
+    /// # Errors
+    /// [`ThumbServiceError::Index`] if SQLite fails.
+    pub fn evict_now(&self) -> Result<EvictReport, ThumbServiceError> {
+        Ok(self.cache.evict_now()?)
+    }
+
+    /// Current cached bytes, configured limit, and thumbnail count.
+    ///
+    /// # Errors
+    /// [`ThumbServiceError::Index`] if SQLite fails.
+    pub fn cache_info(&self) -> Result<CacheInfo, ThumbServiceError> {
+        Ok(self.cache.info()?)
     }
 
     /// Enqueues a single thumbnail request.
