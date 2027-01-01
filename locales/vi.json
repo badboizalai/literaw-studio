@@ -3847,7 +3847,8 @@
       "mask_add": "Thêm mask",
       "mask_edit": "Chỉnh mask",
       "mask_delete": "Xóa mask",
-      "retouch_apply": "Áp dụng Heal / Clone / Remove"
+      "retouch_apply": "Áp dụng Heal / Clone / Remove",
+      "skin_retouch": "Chỉnh da"
     },
     "mask": {
       "stroke_budget_warn": "Dữ liệu nét cọ đã gần giới hạn (1,5/2 MiB). Hãy dùng Gộp nét để giải phóng.",

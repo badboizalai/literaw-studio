@@ -85,7 +85,6 @@ fn preview_averages_grain_in_linear_light() {
         );
     }
 }
-
 fn identity_map(image: &LinearImage) -> GeomMap {
     let size = (image.w, image.h);
     GeomMap {
