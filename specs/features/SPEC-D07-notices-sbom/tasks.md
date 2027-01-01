@@ -47,7 +47,7 @@ Mỗi task một PR. **DoD chung:** test xanh; fmt + clippy `-D warnings` khi s�
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-SBOM-003, TC-INT-SBOM-002
 - **DoD:** Manifest khớp schema; bằng chứng duyệt từng mục trước khi dùng cho release.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #714)
 
 ## T-D07-05 — Render notices, sinh và validate CycloneDX 1.6
 - **Refs:** AC-D07-05, AC-D07-06, AC-D07-08, `contracts/notices.schema.json`, `contracts/sbom-profile.md`
