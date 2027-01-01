@@ -6,6 +6,7 @@
 
 mod exposure;
 pub mod mask_refine;
+mod nodes;
 pub mod parsing;
 mod sample;
 pub mod seg;
@@ -20,6 +21,7 @@ use crate::graph::cache::ANALYSIS_LONG_EDGE;
 use crate::graph::{NodeId, analysis_ctx_hash, default_registry};
 use crate::pyramid::{LinearImage, PreviewPyramid};
 use exposure::Encoder;
+pub use nodes::run_face_analysis;
 use sample::{MAX_LEVEL, Resample, level_for_step};
 
 /// [`AnalysisSource`] trên pyramid của một session.
@@ -136,23 +138,7 @@ impl AnalysisSource for PyramidSource<'_> {
         long_edge: u32,
         cancel: &CancellationToken,
     ) -> Result<AnalysisImage, FaceError> {
-        let gain = self.gain(cancel)?;
-        let (w, h, level) = self.frame(long_edge);
-        let full = [
-            [1.0 / f64::from(w), 0.0, 0.0],
-            [0.0, 1.0 / f64::from(h), 0.0],
-        ];
-        let px = self
-            .resample(full, level)?
-            .run((w, h), cancel, |rgb| self.encoder.srgb8(rgb, gain))?;
-        Ok(AnalysisImage {
-            w,
-            h,
-            rgb8: px.into_flattened(),
-            space: self.space,
-            exposure_gain: gain,
-            ctx_hash: self.ctx_hash,
-        })
+        self.run_a01(long_edge, cancel)
     }
 
     fn sample_affine(

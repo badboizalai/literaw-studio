@@ -23,6 +23,11 @@ serde_json = { workspace = true }
 literaw-gpu = { workspace = true }
 wgpu = "31"
 bytemuck = "1"
+# T-M06-14: heal evaluation. Classic Remove is gated (CHG-0076) and unlocked for tests only.
+literaw-retouch = { workspace = true, features = ["patent-review-filters"] }
+png = "0.18"
+# Used by the shared `literaw-core` `export_util` test module.
+rayon = "1.12"
 
 [lints]
 workspace = true
