@@ -91,7 +91,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Trend Curator duyệt nội dung)
 - **Test trước:** TC-UNIT-TRD-001, TC-UNIT-CTX-006; đối chiếu schema, mired −3, tên, license, min skin_protect theo context.
 - **DoD:** Mọi ứng viên đem đo hợp lệ schema L01 và nguồn kiểm được. Mục chưa có tham số vẫn chờ, chưa vào pack.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #744)
 
 ## T-L04-09 — Cổng máy và golden theo nhóm Monk
 - **Refs:** REQ-L04-18, AC-L04-09, contracts/bap-lite-protocol.md
