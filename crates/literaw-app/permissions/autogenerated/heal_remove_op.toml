@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-heal-remove-op"
+description = "Enables the heal_remove_op command without any pre-configured scope."
+commands.allow = ["heal_remove_op"]
+
+[[permission]]
+identifier = "deny-heal-remove-op"
+description = "Denies the heal_remove_op command without any pre-configured scope."
+commands.deny = ["heal_remove_op"]

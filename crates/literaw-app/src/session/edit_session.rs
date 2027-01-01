@@ -29,6 +29,7 @@ use tokio_util::sync::CancellationToken;
 use super::close::FLUSH_TIMEOUT;
 use super::commands::{GetParamsResp, ParamsJson};
 use super::frames::level_that_fits;
+use super::heal::HealState;
 use super::lens_db::LensDbHandle;
 use super::open::{Autosave, history_persist};
 use crate::batch::{autosync::AutoSync, sidecar_code};
@@ -111,6 +112,7 @@ pub struct EditSession {
     /// Numbers strokes and History entries that must not coalesce.
     mask_op: AtomicU32,
     pub(crate) mask_watch: OnceLock<MaskWatch>,
+    pub(crate) heal: HealState,
     history: Sender<ParamChange>,
     pub(crate) auto_sync: Arc<OnceLock<Weak<AutoSync>>>,
     emit: Box<dyn Fn(DevParamsChanged) + Send + Sync>,
@@ -151,6 +153,7 @@ impl EditSession {
             strokes: Mutex::default(),
             mask_op: AtomicU32::new(0),
             mask_watch: OnceLock::new(),
+            heal: HealState::default(),
             history,
             auto_sync: Arc::default(),
             emit: Box::new(emit),
@@ -262,6 +265,10 @@ impl EditSession {
     /// Called once, when the decode tells the size of the image.
     pub fn set_source_frame(&self, source: SourceFrame) {
         let _ = self.source.set(source);
+    }
+
+    pub(super) fn source_frame(&self) -> Option<&SourceFrame> {
+        self.source.get()
     }
 
     /// EXIF make and model, known once the image is decoded.

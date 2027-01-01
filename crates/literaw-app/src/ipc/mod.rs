@@ -8,6 +8,7 @@ pub mod frames;
 pub mod geom;
 pub mod gpu;
 pub mod guard;
+pub mod heal;
 pub mod jobs;
 pub mod look;
 pub mod mask;
@@ -108,6 +109,17 @@ pub fn commands() -> Commands<tauri::Wry> {
         mask::mask_merge_strokes,
         mask_overlay::mask_set_overlay,
         mask_overlay::mask_get_overlay,
+        heal::heal_add,
+        heal::heal_stroke_begin,
+        heal::heal_stroke_append,
+        heal::heal_stroke_end,
+        heal::heal_stroke_cancel,
+        heal::heal_update,
+        heal::heal_pick_again,
+        heal::heal_remove_op,
+        heal::heal_clear_all,
+        heal::heal_list,
+        heal::heal_cancel,
         crate::commands::lib::lib_pick_folder,
         crate::commands::lib::lib_open_path,
         crate::commands::lib::lib_list_folders,
@@ -209,6 +221,7 @@ pub fn events() -> Events {
         events::DevRenderState,
         events::DevOpenFailed,
         events::DevMaskState,
+        events::DevHealState,
         crate::session::frames::DevPreviewFrame,
         crate::session::events::DevSidecarState,
         crate::session::history_commands::DevHistoryChanged,

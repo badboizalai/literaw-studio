@@ -666,6 +666,8 @@ export type MessageKey =
   | "common.queue.state.queued"
   | "common.queue.state.running"
   | "common.queue.title"
+  | "common.retouch.heal_source"
+  | "common.retouch.heal_target"
   | "common.safe_mode.banner"
   | "common.safe_mode.exit"
   | "common.settings.ai.adapter.guide_anchor"

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-heal-stroke-append"
+description = "Enables the heal_stroke_append command without any pre-configured scope."
+commands.allow = ["heal_stroke_append"]
+
+[[permission]]
+identifier = "deny-heal-stroke-append"
+description = "Denies the heal_stroke_append command without any pre-configured scope."
+commands.deny = ["heal_stroke_append"]
