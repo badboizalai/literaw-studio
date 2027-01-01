@@ -14,13 +14,14 @@ export interface CanvasPointer {
   pressure?: number;
 }
 export interface CanvasTool {
-  id: "wb_picker" | "hsl_tat" | "crop" | "straighten" | "heal";
+  id: "wb_picker" | "hsl_tat" | "crop" | "straighten" | "heal" | "skin_dnb";
   toolKey: ToolKey;
   cursor: "crosshair" | "ns-resize" | "move" | "default";
   wantsUncropped?: boolean;
   onPointerDown(p: CanvasPointer): void;
   onPointerMove(p: CanvasPointer): void;
   onPointerUp(p: CanvasPointer): void;
+  onPointerCancel?(): void;
   onKey(e: KeyboardEvent): boolean;
   draw(ctx: CanvasRenderingContext2D, toCss: (u: number, v: number) => [number, number]): void;
   /** AC-U04-13: gọi khi công cụ khác thay thế hoặc khi thoát. */
@@ -130,7 +131,9 @@ export class CanvasToolHost {
       const drag = this.#drag;
       if (drag?.id !== e.pointerId) return;
       this.#drag = undefined;
-      if (!drag.pan) this.#active?.onPointerUp(pointer(e, ...at(e)));
+      if (drag.pan) return;
+      if (e.type === "pointercancel" && this.#active?.onPointerCancel) this.#active.onPointerCancel();
+      else this.#active?.onPointerUp(pointer(e, ...at(e)));
     };
     on("pointerup", end);
     on("pointercancel", end);
