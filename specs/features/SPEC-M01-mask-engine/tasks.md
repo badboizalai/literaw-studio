@@ -96,8 +96,8 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-MASK-003 (mock MaskSource: None → khung đúng hạn, cờ; Some → áp)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [x] verification (04_RTM.md không có dòng theo task)
+- **Trạng thái:** Done (PR #713)
 
 ## T-M01-08 — WGSL: analytic + raster dab (bin tile) + feather + parity CPU
 - **Refs:** REQ-M01-03, REQ-M01-19, REQ-M01-20, AC-M01-15

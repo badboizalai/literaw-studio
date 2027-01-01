@@ -137,7 +137,7 @@ flowchart LR
   - [ ] Code + test xanh
   - [ ] fmt, clippy -D warnings
   - [ ] Benchmark trong budget
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #708)
 
 ## T-R01-10 — IPC retouch da, History, lớp quan sát và fallback tương thích
 - **Refs:** REQ-R01-08, REQ-R01-11, REQ-R01-12, REQ-R01-20, AC-R01-06, AC-R01-07, AC-R01-08, AC-R01-15, contracts/ipc-retouch-skin.md

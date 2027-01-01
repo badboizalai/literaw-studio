@@ -72,6 +72,7 @@ use crate::nodes::presence::{
     DehazePrepared, PRESENCE_CONSTS_V1, PresenceNode, PresenceParamsGpu, PresencePrepared,
     PresenceResolved, SKIN_BAND_V1,
 };
+use crate::nodes::retouch::liquify::{LiquifyWarp, WarpFilter as LiquifyFilter};
 use crate::nodes::sharpen::{SharpenParamsGpu, SharpenResolved};
 use crate::nodes::tone::{GREY, TONE_CONSTS_V1, ToneNode, ToneParamsGpu, ToneResolved, Y_REC2020};
 use crate::nodes::wb::WbResolved;
@@ -182,57 +183,47 @@ impl ExportSource {
     }
 }
 
-/// Renders full-size N04 for export and for estimating noise from the same L0 seed in preview.
+/// Renders full-size N04 including stage H: the seed of the settled preview levels and of export.
+/// `quality` and `level` select the algorithm (REQ-P03-08); the result is always L0.
 ///
 /// # Errors
-/// Returns [`ExecError`] if demosaic fails, the request is cancelled or N04 returns another layout.
+/// Returns [`ExecError`] if demosaic fails, the request is cancelled or `node` is still on its
+/// half-size opening frame.
 pub fn demosaic_l0(
-    source: &DemosaicSource,
-    vignette: VignetteParamsGpu,
+    node: &DemosaicNode,
     params: &DevelopParams,
+    quality: Quality,
+    level: u8,
     cancel: &CancellationToken,
 ) -> Result<LinearImage, ExecError> {
-    let (w, h) = (source.width, source.height);
-    let node = DemosaicNode::new(Arc::new(source.clone())).with_vignette(vignette);
-    let run = |w, h| {
-        node.run_cpu(
-            params,
-            NodeInput {
-                inputs: &[],
-                roi: Roi { x: 0, y: 0, w, h },
-                level: 0,
-                quality: Quality::Export,
-                cancel,
-            },
-        )
+    let (w, h) = (node.source().width, node.source().height);
+    let input = NodeInput {
+        inputs: &[],
+        roi: Roi { x: 0, y: 0, w, h },
+        level,
+        quality,
+        cancel,
     };
-    // The first run of the node is always half-size.
-    run(w.min(6), h.min(6))?;
-    let CachePayload::Cpu(rgba) = run(w, h)?.payload else {
-        return Err(ExecError::Other("N04 did not return f32 RGBA".into()));
-    };
-    let (data, tail) = rgba.as_chunks::<4>();
-    if data.len() != w as usize * h as usize || !tail.is_empty() {
+    let (data, _) = node.render_rgba(params, &input)?;
+    if data.len() != w as usize * h as usize {
         return Err(ExecError::Other("N04 is not full size".into()));
     }
-    Ok(LinearImage {
-        w,
-        h,
-        data: data.to_vec(),
-    })
+    Ok(LinearImage { w, h, data })
 }
 
-/// Names the L0 seed used for noise estimation. Denoise controls and preview levels
-/// are downstream of this seed, so slider and viewport changes reuse the estimate.
+/// Names the result of [`demosaic_l0`] and what is prepared from it (pyramid, noise estimate).
+/// It holds the resolved algorithm, so requests that resolve to the same one share the seed.
 #[must_use]
-pub fn noise_seed_key(
+pub fn demosaic_seed_key(
     ctx: &RenderCtx,
-    source: &DemosaicSource,
-    vignette: &VignetteParamsGpu,
+    node: &DemosaicNode,
     params: &DevelopParams,
+    quality: Quality,
+    level: u8,
 ) -> [u8; 32] {
+    let source = node.source();
     let mut hash = blake3::Hasher::new();
-    hash.update(b"n04-noise-seed-v1");
+    hash.update(b"n04-seed-v2");
     hash.update(ctx.source_fast_hash.as_bytes());
     hash.update(ctx.decoder_version.as_bytes());
     hash.update(bytemuck::bytes_of(&[source.width, source.height]));
@@ -242,13 +233,14 @@ pub fn noise_seed_key(
         Cfa::XTrans(pattern) => hash.update(pattern.as_flattened()),
         Cfa::None => hash.update(&[]),
     };
-    if vignette.enabled != 0 && vignette.v != 0.0 {
-        hash.update(bytemuck::bytes_of(vignette));
+    if let Some(vignette) = node.vignette() {
+        // Preview rescales the radius from its level size; ignore the float rounding.
+        hash.update(bytemuck::bytes_of(&VignetteParamsGpu {
+            r_norm: vignette.r_norm.round(),
+            ..*vignette
+        }));
     }
-    hash.update(&params_hash(
-        params,
-        &["demosaic", "exposure.hl_reconstruct"],
-    ));
+    hash.update(&node.key_ext(params, quality, level));
     *hash.finalize().as_bytes()
 }
 
@@ -300,6 +292,7 @@ pub struct DevelopExecutor {
     n17_oob: Mutex<HashMap<CacheKey, bool>>,
     feature_analysis: Option<FeatureAnalysis>,
     feature_stats: Mutex<HashMap<(FaceId, u8), Arc<PreparedFeatures>>>,
+    liquify: Option<([u8; 32], LiquifyWarp)>,
     last_strokes: LastStrokes,
     warned: AtomicU32,
 }
@@ -367,6 +360,7 @@ impl DevelopExecutor {
             n17_oob: Mutex::new(HashMap::new()),
             feature_analysis: None,
             feature_stats: Mutex::new(HashMap::new()),
+            liquify: None,
             last_strokes: LastStrokes::default(),
             warned: AtomicU32::new(0),
         };
@@ -434,10 +428,27 @@ impl DevelopExecutor {
         self.feature_stats = Mutex::new(HashMap::new());
     }
 
+    /// Installs the approved source-space R05 fields for this retouch snapshot.
+    /// Face binding, slider limiting and brush editing happen before this render boundary.
+    #[must_use]
+    pub fn with_liquify_warp(mut self, params: &DevelopParams, warp: LiquifyWarp) -> Self {
+        self.liquify = Some((params_hash(params, &["retouch"]), warp));
+        self
+    }
+
+    fn liquify_warp(&self, params: &DevelopParams) -> Option<&LiquifyWarp> {
+        let (key, warp) = self.liquify.as_ref()?;
+        (*key == params_hash(params, &["retouch"])).then_some(warp)
+    }
+
     /// Computes the source-pixel halo required by active pre-N17 nodes at L0 (for `ExportRender`).
     #[must_use]
     pub fn pre_n17_halo(&self, params: &DevelopParams) -> u32 {
-        let mut halo = self.presence.texture_halo(params);
+        let liquify_halo = self.liquify_warp(params).map_or(0, |warp| warp.halo(0));
+        let mut halo = self
+            .presence
+            .texture_halo(params)
+            .saturating_add(liquify_halo);
         for &id in self.graph.topo() {
             if id == NodeId("N17") {
                 break;
@@ -1529,21 +1540,38 @@ impl DevelopExecutor {
         if layers.is_empty() {
             return Ok(prev);
         }
-        let Some(analysis) = &self.feature_analysis else {
+        let warp = self.liquify_warp(args.params);
+        let features = layers.iter().any(is_feature_layer);
+        if self.feature_analysis.is_none() && (features || warp.is_none()) {
             self.warn_once(WARN_N15_RETOUCH, "N15", "retouch analysis is unavailable");
-            return Ok(prev);
-        };
-        if layers.iter().any(|layer| !is_feature_layer(layer)) {
+        }
+        if layers.iter().any(|layer| {
+            !(is_feature_layer(layer)
+                || warp.is_some()
+                    && matches!(
+                        layer["type"].as_str(),
+                        Some("liquify_face" | "liquify_manual")
+                    ))
+        }) {
             self.warn_once(WARN_N15_RETOUCH, "N15", "retouch layer type is not wired");
         }
-        if !layers.iter().any(is_feature_layer) {
+        let features = features && self.feature_analysis.is_some();
+        let warp = warp.filter(|warp| !warp.is_identity());
+        if !features && warp.is_none() {
             return Ok(prev);
         }
         let CachePayload::Cpu(rgb) = &prev.1.payload else {
             return Err(ExecError::Other("N15 needs f32 RGB".into()));
         };
-        let mut ext = analysis.key.to_vec();
+        let mut ext = self
+            .feature_analysis
+            .as_ref()
+            .map_or_else(Vec::new, |a| a.key.to_vec());
         ext.extend_from_slice(&FEATURE_IMPL_VERSION.to_le_bytes());
+        if let Some(warp) = warp {
+            ext.extend_from_slice(b"R05");
+            ext.extend_from_slice(warp.key());
+        }
         let key = cache_key(
             desc,
             &params_hash(args.params, desc.sections),
@@ -1557,7 +1585,9 @@ impl DevelopExecutor {
         let result =
             self.run_cached_node(desc, key, args.level, args.session, args.cancel, || {
                 let owned;
-                let patches = if let Some(patches) = args.feature_patches {
+                let patches = if !features {
+                    &[][..]
+                } else if let Some(patches) = args.feature_patches {
                     patches
                 } else {
                     owned = self.prepare_feature_patches(
@@ -1569,7 +1599,7 @@ impl DevelopExecutor {
                     )?;
                     &owned
                 };
-                if patches.is_empty() {
+                if patches.is_empty() && warp.is_none() {
                     return Ok(CacheEntry::new(
                         CachePayload::Cpu(Arc::clone(rgb)),
                         size_of_val(&**rgb) as u64,
@@ -1580,6 +1610,18 @@ impl DevelopExecutor {
                 }
                 let mut result = rgb.to_vec();
                 apply_feature_patches(&mut result, args.roi, patches);
+                if let Some(warp) = warp {
+                    let warped = warp
+                        .resample(
+                            result.as_chunks::<3>().0,
+                            args.roi,
+                            args.roi,
+                            args.level,
+                            LiquifyFilter::from(args.quality),
+                        )
+                        .map_err(|err| ExecError::Other(err.to_string()))?;
+                    result = warped.into_flattened();
+                }
                 Ok(CacheEntry::new(
                     CachePayload::Cpu(result.into()),
                     size_of_val(&**rgb) as u64,
@@ -3168,34 +3210,9 @@ impl DevelopTileSource {
         match &self.source {
             ExportSource::Linear(img) => Ok(Arc::from(slice_linear_roi(img, roi)?)),
             ExportSource::Raw(raw) => {
-                let demosaic = self.demosaic.get_or_insert_with(|| {
-                    let node = DemosaicNode::new(Arc::clone(raw));
-                    // DemosaicNode uses half-size on its first call; prime past first_frame so
-                    // export tiles always run full-resolution demosaic.
-                    let prime_side = match raw.cfa {
-                        crate::nodes::demosaic::pad::Cfa::XTrans(_) => 3,
-                        _ => 2,
-                    };
-                    if raw.width >= prime_side && raw.height >= prime_side {
-                        let dummy = CancellationToken::new();
-                        let _ = node.run_cpu(
-                            &self.params,
-                            NodeInput {
-                                inputs: &[],
-                                roi: Roi {
-                                    x: 0,
-                                    y: 0,
-                                    w: prime_side,
-                                    h: prime_side,
-                                },
-                                level: 0,
-                                quality: Quality::Export,
-                                cancel: &dummy,
-                            },
-                        );
-                    }
-                    node
-                });
+                let demosaic = self
+                    .demosaic
+                    .get_or_insert_with(|| DemosaicNode::after_open(Arc::clone(raw)));
                 let entry = demosaic.run_cpu(
                     &self.params,
                     NodeInput {
@@ -4190,6 +4207,113 @@ mod feature_tests {
                 MaskPlane::new(16, 8, affine, data, 1.0, MaskSource::Polygon),
             )]
             .into(),
+        }
+    }
+
+    // TC-UNIT-LIQ-011 / TC-INT-LIQ-005 — N15 uses the same prepared warp and halo in
+    // settled preview and export. A prepared warp for an older retouch edit cannot be reused.
+    #[test]
+    #[allow(clippy::unwrap_used, clippy::cast_precision_loss)]
+    fn n15_liquify_warp_participates_in_the_shared_chain() {
+        use crate::nodes::retouch::liquify::LiquifyWarp;
+        use literaw_retouch::liquify::ManualGrid;
+
+        let full = Roi {
+            x: 0,
+            y: 0,
+            w: 64,
+            h: 32,
+        };
+        let image = LinearImage {
+            w: full.w,
+            h: full.h,
+            data: (0..full.w * full.h)
+                .map(|i| [0.2 + (i % full.w) as f32 / 128.0, 0.2, 0.2, 1.0])
+                .collect(),
+        };
+        let mut manual = ManualGrid::for_image(full.w, full.h).unwrap();
+        manual.u.fill([2.0 / 64.0, 0.0]);
+        let mut neutral = DevelopParams::default();
+        neutral.sharpen.amount = 0;
+        neutral.denoise.chroma = 0;
+        let mut p = neutral.clone();
+        p.retouch.layers.push(json!({
+            "id": "manual", "type": "liquify_manual",
+            "params": manual.encode().unwrap().params,
+        }));
+        let exec = DevelopExecutor::new(
+            DevelopConfig {
+                color: SourceColor::WorkingRgb,
+                long_edge_l0: full.w,
+                cfa: None,
+                noise_model: None,
+                lut_loader: None,
+            },
+            Arc::new(MemoryNodeCache::new(CacheBudget {
+                gpu_bytes: 0,
+                cpu_bytes: 8 << 20,
+            })),
+        )
+        .unwrap()
+        .with_liquify_warp(
+            &p,
+            LiquifyWarp::new(&[], Some(&manual), [full.w, full.h]).unwrap(),
+        );
+        let ctx = RenderCtx {
+            source_fast_hash: "r05-test".into(),
+            decoder_version: "test".into(),
+            working_space: "rec2020_linear",
+            display_profile: None,
+            adapter: AdapterClass::Cpu,
+        };
+        let render = |params, roi, quality| {
+            let seed_rgba: Arc<[f32]> = slice_linear_roi(&image, roi).unwrap().into();
+            let (_, entry) = exec
+                .run_pre_n17(&PreN17Args {
+                    params,
+                    ctx: &ctx,
+                    session: "r05",
+                    roi,
+                    full_size: (full.w, full.h),
+                    level: 0,
+                    quality,
+                    cancel: &CancellationToken::new(),
+                    seed_key: seed_cache_key(&ctx, 0, roi, 0, b"r05", seed_rgba.len()),
+                    seed_rgba,
+                    tone_grid: None,
+                    presence_prep: None,
+                    look: None,
+                    local: None,
+                    feature_patches: None,
+                    heal: HealRender::Skip,
+                })
+                .unwrap();
+            let CachePayload::Cpu(out) = &entry.payload else {
+                panic!("missing N15 RGB")
+            };
+            Arc::clone(out)
+        };
+        let settled = render(&p, full, Quality::Settled);
+        let unchanged = render(&neutral, full, Quality::Settled);
+        assert!(settled[32 * 3] > unchanged[32 * 3]);
+        let halo = exec.pre_n17_halo(&p);
+        assert_eq!(halo - exec.pre_n17_halo(&neutral), 5);
+        let roi = expand_and_clamp(
+            Roi {
+                x: 32,
+                w: 32,
+                ..full
+            },
+            halo,
+            full.w,
+            full.h,
+        );
+        let tiled = render(&p, roi, Quality::Export);
+        for (full_row, tile) in settled
+            .chunks_exact(64 * 3)
+            .zip(tiled.chunks_exact(roi.w as usize * 3))
+        {
+            assert_eq!(&full_row[32 * 3..], &tile[(32 - roi.x) as usize * 3..]);
         }
     }
 

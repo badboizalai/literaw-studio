@@ -33,7 +33,7 @@ tools/notices/
 third_party/THIRD_PARTY.toml
 third_party/first_party.toml
 third_party/licenses/
-third_party/LibRaw/
+third_party/libraw-notices/
 crates/literaw-app/resources/licenses/    # sinh trước đóng gói; ánh xạ tới licenses/
 ui/public/licenses/                      # bản sinh notices.json + texts/, phục vụ cùng origin
 ui/src/lib/help/OpenSourceLicenses.svelte
