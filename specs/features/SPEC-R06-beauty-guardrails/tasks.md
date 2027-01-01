@@ -17,10 +17,10 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-GRD-008 (snapshot 16 dòng §2), TC-UNIT-GRD-009 (profile hỏng → kẹp/`none`, log warn, không panic)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #709)
 
 ## T-R06-02 — Luật G-01..G-06 theo mặt + vectorscope
 - **Refs:** REQ-R06-02, REQ-R06-03, REQ-R06-04, REQ-R06-05, REQ-R06-06, REQ-R06-07, REQ-R06-08, contracts/guardrail-rules.md
