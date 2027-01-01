@@ -183,57 +183,47 @@ impl ExportSource {
     }
 }
 
-/// Renders full-size N04 for export and for estimating noise from the same L0 seed in preview.
+/// Renders full-size N04 including stage H: the seed of the settled preview levels and of export.
+/// `quality` and `level` select the algorithm (REQ-P03-08); the result is always L0.
 ///
 /// # Errors
-/// Returns [`ExecError`] if demosaic fails, the request is cancelled or N04 returns another layout.
+/// Returns [`ExecError`] if demosaic fails, the request is cancelled or `node` is still on its
+/// half-size opening frame.
 pub fn demosaic_l0(
-    source: &DemosaicSource,
-    vignette: VignetteParamsGpu,
+    node: &DemosaicNode,
     params: &DevelopParams,
+    quality: Quality,
+    level: u8,
     cancel: &CancellationToken,
 ) -> Result<LinearImage, ExecError> {
-    let (w, h) = (source.width, source.height);
-    let node = DemosaicNode::new(Arc::new(source.clone())).with_vignette(vignette);
-    let run = |w, h| {
-        node.run_cpu(
-            params,
-            NodeInput {
-                inputs: &[],
-                roi: Roi { x: 0, y: 0, w, h },
-                level: 0,
-                quality: Quality::Export,
-                cancel,
-            },
-        )
+    let (w, h) = (node.source().width, node.source().height);
+    let input = NodeInput {
+        inputs: &[],
+        roi: Roi { x: 0, y: 0, w, h },
+        level,
+        quality,
+        cancel,
     };
-    // The first run of the node is always half-size.
-    run(w.min(6), h.min(6))?;
-    let CachePayload::Cpu(rgba) = run(w, h)?.payload else {
-        return Err(ExecError::Other("N04 did not return f32 RGBA".into()));
-    };
-    let (data, tail) = rgba.as_chunks::<4>();
-    if data.len() != w as usize * h as usize || !tail.is_empty() {
+    let (data, _) = node.render_rgba(params, &input)?;
+    if data.len() != w as usize * h as usize {
         return Err(ExecError::Other("N04 is not full size".into()));
     }
-    Ok(LinearImage {
-        w,
-        h,
-        data: data.to_vec(),
-    })
+    Ok(LinearImage { w, h, data })
 }
 
-/// Names the L0 seed used for noise estimation. Denoise controls and preview levels
-/// are downstream of this seed, so slider and viewport changes reuse the estimate.
+/// Names the result of [`demosaic_l0`] and what is prepared from it (pyramid, noise estimate).
+/// It holds the resolved algorithm, so requests that resolve to the same one share the seed.
 #[must_use]
-pub fn noise_seed_key(
+pub fn demosaic_seed_key(
     ctx: &RenderCtx,
-    source: &DemosaicSource,
-    vignette: &VignetteParamsGpu,
+    node: &DemosaicNode,
     params: &DevelopParams,
+    quality: Quality,
+    level: u8,
 ) -> [u8; 32] {
+    let source = node.source();
     let mut hash = blake3::Hasher::new();
-    hash.update(b"n04-noise-seed-v1");
+    hash.update(b"n04-seed-v2");
     hash.update(ctx.source_fast_hash.as_bytes());
     hash.update(ctx.decoder_version.as_bytes());
     hash.update(bytemuck::bytes_of(&[source.width, source.height]));
@@ -243,13 +233,14 @@ pub fn noise_seed_key(
         Cfa::XTrans(pattern) => hash.update(pattern.as_flattened()),
         Cfa::None => hash.update(&[]),
     };
-    if vignette.enabled != 0 && vignette.v != 0.0 {
-        hash.update(bytemuck::bytes_of(vignette));
+    if let Some(vignette) = node.vignette() {
+        // Preview rescales the radius from its level size; ignore the float rounding.
+        hash.update(bytemuck::bytes_of(&VignetteParamsGpu {
+            r_norm: vignette.r_norm.round(),
+            ..*vignette
+        }));
     }
-    hash.update(&params_hash(
-        params,
-        &["demosaic", "exposure.hl_reconstruct"],
-    ));
+    hash.update(&node.key_ext(params, quality, level));
     *hash.finalize().as_bytes()
 }
 
@@ -3219,34 +3210,9 @@ impl DevelopTileSource {
         match &self.source {
             ExportSource::Linear(img) => Ok(Arc::from(slice_linear_roi(img, roi)?)),
             ExportSource::Raw(raw) => {
-                let demosaic = self.demosaic.get_or_insert_with(|| {
-                    let node = DemosaicNode::new(Arc::clone(raw));
-                    // DemosaicNode uses half-size on its first call; prime past first_frame so
-                    // export tiles always run full-resolution demosaic.
-                    let prime_side = match raw.cfa {
-                        crate::nodes::demosaic::pad::Cfa::XTrans(_) => 3,
-                        _ => 2,
-                    };
-                    if raw.width >= prime_side && raw.height >= prime_side {
-                        let dummy = CancellationToken::new();
-                        let _ = node.run_cpu(
-                            &self.params,
-                            NodeInput {
-                                inputs: &[],
-                                roi: Roi {
-                                    x: 0,
-                                    y: 0,
-                                    w: prime_side,
-                                    h: prime_side,
-                                },
-                                level: 0,
-                                quality: Quality::Export,
-                                cancel: &dummy,
-                            },
-                        );
-                    }
-                    node
-                });
+                let demosaic = self
+                    .demosaic
+                    .get_or_insert_with(|| DemosaicNode::after_open(Arc::clone(raw)));
                 let entry = demosaic.run_cpu(
                     &self.params,
                     NodeInput {
