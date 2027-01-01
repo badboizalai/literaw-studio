@@ -25,6 +25,28 @@ keywords: [preset, xmp, lut, ngữ cảnh, tone kem, tone hàn, film, mức đ�
 2. Các nhóm **Ánh sáng & Tông**, **Màu sắc**, **Look & LUT**, **Chi tiết**, **Hiệu ứng** được chọn mặc định nếu preset có dữ liệu.
 3. Các nhóm **Cân bằng trắng**, **Retouch**, **Quang học**, **Tỉ lệ cắt ảnh** mặc định **tắt** để tránh ghi đè ngoài ý muốn; hãy tích chọn khi bạn muốn áp.
 
+## Cảnh báo làm đẹp {#canh-bao-lam-dep}
+
+Cảnh báo làm đẹp giúp nhận ra lúc chỉnh sửa có thể làm mất vẻ tự nhiên. Cảnh báo không chặn thao tác và không tự đổi thông số. Số đo, ngưỡng hiện tại và ngữ cảnh được hiển thị cùng cảnh báo; chọn **Tại sao?** để mở mục này.
+
+| Cảnh báo | Ý nghĩa và cách xử lý |
+|---|---|
+| G-01 — Da mất kết cấu | Mức làm mịn hoặc độ tin cậy kết cấu vượt giới hạn. Giảm làm mịn hoặc tăng giữ kết cấu. |
+| G-02 — Kết cấu da quá thấp | Kết cấu da còn lại rất thấp. Giảm làm mịn hoặc chọn **Khôi phục kết cấu**. Cảnh báo này thay G-01 trên cùng mặt. |
+| G-03 — Mắt chỉnh quá nhiều | Mức phóng mắt vượt ngưỡng ngữ cảnh; mức đỏ bắt đầu trên 12%. Giảm kích thước mắt về ngưỡng hiển thị. |
+| G-04 — Hình dạng mặt đổi nhiều | Hàm, mũi, miệng hoặc dịch chuyển mặt vượt ngưỡng. Giảm chỉnh hình dạng. |
+| G-05 — Màu da chênh lệch | Da mặt sáng lên quá ngưỡng hoặc chênh màu mặt–cổ tăng rõ. Giảm làm sáng da. |
+| G-06 — Màu da lệch trục | Màu da lệch hơn 12° khỏi đường da. Kiểm tra cân bằng trắng; luật bỏ qua preset màu chủ động và ngữ cảnh đèn neon. |
+| G-07 — Ảnh doanh nghiệp | Mức retouch hoặc liquify có thể làm ảnh kém chân thực. Giảm mức chỉnh sửa. |
+| G-08 — Đường nền bị cong | Liquify làm cong đường thẳng phía sau chủ thể. Giảm biến dạng hoặc bật **Giữ đường thẳng**. |
+| G-09 — Cân nhắc công bố chỉnh sửa | Kiểm tra yêu cầu công bố tại nơi dùng ảnh. Đây là nhắc nhở trung tính, không phải kết luận pháp lý. |
+| G-10 — Đồng bộ retouch hàng loạt | Một lô đồng bộ đã thay đổi retouch của ít nhất 10 ảnh kỷ yếu đủ điều kiện. Xem báo cáo và cân nhắc giảm mức đồng bộ. |
+| G-11 — Hạt film trong ảnh hồ sơ | Lượng hạt film vượt ngưỡng trong ngữ cảnh doanh nghiệp. Cân nhắc giảm hạt. |
+| G-12 — Làm sáng mắt hoặc răng | Độ sáng mắt/răng hoặc tương phản mống mắt vượt giới hạn. Giảm làm trắng hoặc tăng sáng. |
+| G-13 — Đường nét nhận diện đổi | Độ lệch nhận diện, bất đối xứng hoặc giới hạn danh tính vượt ngưỡng. Giảm chỉnh hình dạng. |
+
+**Về mức tự nhiên** áp mặc định của ngữ cảnh hiện tại. **Giảm về ngưỡng** chỉ điều chỉnh tham số liên quan đến cảnh báo. Ứng dụng cho xem trước thay đổi và ghi mỗi hành động thành một bước lịch sử. **Bỏ qua** chỉ ẩn cảnh báo trong phiên hiện tại; nó không thay đổi ảnh.
+
 ## Chọn đúng ngữ cảnh {#ngu-canh}
 | Ngữ cảnh | Tone gợi ý | Ghi chú |
 |---|---|---|
