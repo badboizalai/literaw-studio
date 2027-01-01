@@ -25,6 +25,37 @@ Mỗi mask có **Độ mềm**, **Mật độ**, nút **Thêm/Trừ**, **Đảo 
 4. Muốn chỉnh nền: bấm **Đảo ngược** hoặc **Chọn nền (AI)**.
 **Lưu ý:** tóc rối, ảnh đông người có thể sai mép; kiểm tra ở 100%.
 
+## Mask bộ phận người {#mask-bo-phan-nguoi}
+Trên ảnh chân dung, AI tách riêng từng bộ phận để chỉnh cục bộ mà không ảnh hưởng các vùng lân cận (ví dụ làm mịn da mặt nhưng luôn bảo vệ mắt, lông mày, môi và tóc):
+
+| Lớp | Dùng khi | Cấp hỗ trợ |
+|---|---|---|
+| Da mặt (`face_skin`) | Làm mịn, đều màu da mặt (tự trừ mắt/mày/môi/tóc) | Đầy đủ, Rút gọn, Cơ bản |
+| Da thân (`body_skin`) | Đồng đều màu da cổ, vai, tay với da mặt | Đầy đủ, Rút gọn |
+| Toàn bộ da (`skin_all`) | Chỉnh chung da mặt và da thân | Đầy đủ, Rút gọn, Cơ bản |
+| Tóc (`hair`) | Tăng độ bóng, làm đậm hoặc khử ánh vàng trên tóc | Đầy đủ |
+| Quần áo (`clothes`) | Đổi độ sáng/bão hòa trang phục mà không lệch màu da | Đầy đủ |
+| Mắt (`eyes`) & Mống mắt (`iris`) | Tăng sắc nét mắt, làm trong mống mắt | Đầy đủ, Rút gọn, Cơ bản |
+| Lông mày (`brows`) | Làm đậm hoặc gọn nét lông mày | Đầy đủ, Rút gọn, Cơ bản |
+| Môi (`lips`) & Răng (`teeth`) | Tô màu môi, giảm bóng môi hoặc làm trắng răng nhẹ | Đầy đủ, Rút gọn, Cơ bản |
+| Vùng dưới mắt (`under_eye`) | Giảm quầng thâm nhẹ nhàng với biên chuyển mềm | Đầy đủ, Rút gọn, Cơ bản |
+
+> **Ví dụ ảnh tổng hợp:** Với ảnh chân dung thử nghiệm, chọn **Da mặt** để giảm Kết cấu −12 mà mắt và môi vẫn giữ nguyên độ nét; sau đó tạo mask **Môi** riêng để tăng Bão hòa +8.
+
+## Khi mask chưa chính xác {#khi-mask-chua-chinh-xac}
+Khi khuôn mặt bị che một phần (tay, khẩu trang, kính dày), nghiêng mạnh hoặc chụp trong điều kiện thiếu sáng, ứng dụng gắn nhãn **Độ tin cậy thấp** cho lớp mask liên quan:
+- Các thao tác tự động sẽ **không tự áp dụng** lên lớp có độ tin cậy thấp để tránh lem sang vùng khác.
+- Bấm `O` để bật lớp phủ kiểm tra biên ở 100%, rồi dùng **Thêm** (cọ) hoặc **Trừ** (cọ mềm) để tinh chỉnh lại mép trước khi kéo thanh chỉnh sửa.
+
+## Chế độ cơ bản & cấp năng lực AI {#che-do-co-ban}
+Số lớp mask bộ phận người khả dụng phụ thuộc vào các mô hình AI đã được cài đặt và cấp phép trên máy:
+- **Đầy đủ:** có đủ tất cả lớp bộ phận người, bao gồm Tóc và Quần áo.
+- **Rút gọn:** có Da mặt, Da thân, Toàn bộ da và các bộ phận khuôn mặt; **chưa tách được Tóc và Quần áo** (hiển thị trạng thái bị tắt kèm lý do).
+- **Cơ bản:** dùng mốc khuôn mặt kết hợp mô hình màu da lấy mẫu trực tiếp từ chính khuôn mặt; chỉ hỗ trợ Da mặt và bộ phận khuôn mặt, chưa có Da thân, Tóc và Quần áo.
+- **Chưa khả dụng:** không có mô hình phân tách và không phát hiện được khuôn mặt.
+
+Xem thêm cách hoạt động ngoại tuyến và danh sách mô hình tại [Mô hình AI](13-ai-va-quyen-rieng-tu.md#mo-hinh-ai).
+
 ## Công thức mask {#cong-thuc-mask}
 Một mask gồm thành phần gốc và tối đa 15 thành phần kết hợp theo thứ tự từ trên xuống:
 - **Thêm (`a + b − a·b`):** gộp hai vùng chọn; hai nét mềm chồng lên nhau sẽ cộng dồn độ phủ.

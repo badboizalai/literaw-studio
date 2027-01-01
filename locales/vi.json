@@ -937,7 +937,61 @@
         "label": "Mask tóc (AI)",
         "tooltip_short": "Chọn riêng tóc để làm đậm, bóng hoặc đổi màu.",
         "tooltip_long": "AI tách tóc khỏi nền. Khi nào dùng: Tóc mờ, tóc ngả vàng, thêm độ bóng. Giá trị thường dùng: Sáng +0.2; Bão hòa −10. Lưu ý: Tóc rối có thể lẫn nền.",
-        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_face_skin": {
+        "label": "Da mặt (AI)",
+        "tooltip_short": "Chọn riêng da mặt, tự động loại trừ mắt, mày, môi và tóc.",
+        "tooltip_long": "Tách vùng da khuôn mặt với biên bảo vệ mắt, lông mày, môi và tóc. Khi nào dùng: Làm mịn hoặc đều màu da mặt tự nhiên. Giá trị thường dùng: Kết cấu −15; Độ rõ −10. Lưu ý: Vùng mặt bị che mạnh có thể cần tinh chỉnh thêm bằng cọ.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_body_skin": {
+        "label": "Da thân (AI)",
+        "tooltip_short": "Chọn da cổ, vai và tay để cân bằng tông màu với da mặt.",
+        "tooltip_long": "Tách vùng da cơ thể gồm cổ, vai và cánh tay. Khi nào dùng: Đồng nhất độ sáng và sắc độ giữa cổ/tay với khuôn mặt. Giá trị thường dùng: Phơi sáng ±0.2; Nhiệt độ màu ±5. Lưu ý: Không khả dụng ở chế độ Cơ bản.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_eyes": {
+        "label": "Mắt (AI)",
+        "tooltip_short": "Chọn hai mắt để tăng độ trong và sắc nét nhẹ.",
+        "tooltip_long": "Tạo mask cho vùng khe mắt từ mốc khuôn mặt. Khi nào dùng: Làm mắt sáng và có hồn hơn trong ảnh chân dung. Giá trị thường dùng: Độ rõ +10; Phơi sáng +0.15. Lưu ý: Chỉnh quá mạnh làm lòng trắng mất tự nhiên.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_iris": {
+        "label": "Mống mắt (AI)",
+        "tooltip_short": "Chọn riêng mống mắt để tăng độ sáng và chiều sâu ánh nhìn.",
+        "tooltip_long": "Tách vùng mống mắt nằm trong khe mắt mà không lan sang lòng trắng. Khi nào dùng: Làm rõ ánh sáng và màu mắt. Giá trị thường dùng: Phơi sáng +0.2; Bão hòa +10. Lưu ý: Mắt nhắm hoặc bị tóc che có thể giảm độ chính xác.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_brows": {
+        "label": "Lông mày (AI)",
+        "tooltip_short": "Chọn riêng lông mày để làm đậm hoặc giữ độ nét.",
+        "tooltip_long": "Tạo mask cho hai cung lông mày từ mốc khuôn mặt. Khi nào dùng: Tăng tương phản cho lông mày nhạt màu. Giá trị thường dùng: Vùng tối −15; Kết cấu +10. Lưu ý: Đuôi mày thưa có thể cần vẽ thêm bằng cọ mềm.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_lips": {
+        "label": "Môi (AI)",
+        "tooltip_short": "Chọn môi bằng AI để tô màu hoặc chỉnh riêng.",
+        "tooltip_long": "Tách môi trên và môi dưới theo đường viền mốc khuôn mặt. Khi nào dùng: Tô màu môi, giảm bóng môi hoặc chỉnh sắc độ son. Giá trị thường dùng: Bão hòa +10; Vùng sáng −15. Lưu ý: Tinh viền bằng Trừ với cọ mềm; môi bị tay che không chính xác.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_teeth": {
+        "label": "Răng (AI)",
+        "tooltip_short": "Chọn vùng răng trong miệng để làm sáng và giảm ánh vàng.",
+        "tooltip_long": "Nhận diện vùng răng bên trong khoang miệng mà không lan sang môi hay lợi. Khi nào dùng: Làm trắng răng nhẹ trong ảnh cười. Giá trị thường dùng: Bão hòa −20; Phơi sáng +0.15. Lưu ý: Ảnh ngậm miệng hoặc răng lộ ít sẽ bỏ qua.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_clothes": {
+        "label": "Quần áo (AI)",
+        "tooltip_short": "Chọn trang phục để chỉnh màu và độ sáng mà không ảnh hưởng da.",
+        "tooltip_long": "AI tách quần áo khỏi da và nền. Khi nào dùng: Làm nổi hoặc dịu màu trang phục, cứu chi tiết áo trắng. Giá trị thường dùng: Vùng sáng −25; Bão hòa ±15. Lưu ý: Chỉ khả dụng ở chế độ Đầy đủ.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_under_eye": {
+        "label": "Vùng dưới mắt (AI)",
+        "tooltip_short": "Chọn vùng dưới mắt với biên mềm để giảm quầng thâm nhẹ.",
+        "tooltip_long": "Tạo dải mask mềm phía dưới mí dưới theo tỉ lệ khoảng cách hai mắt. Khi nào dùng: Làm dịu quầng thâm và bóng dưới mắt. Giá trị thường dùng: Vùng tối +15; Kết cấu −10. Lưu ý: Kéo quá mạnh làm mất khối tự nhiên dưới mí.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
       },
       "range_luma": {
         "label": "Mask theo độ sáng",
@@ -4410,7 +4464,20 @@
     "mask": {
       "stroke_budget_warn": "Dữ liệu nét cọ đã gần giới hạn (1,5/2 MiB). Hãy dùng Gộp nét để giải phóng.",
       "ai_pending": "Đang tạo mask AI…",
-      "ai_unavailable": "Mask AI hiện không khả dụng trên thiết bị này."
+      "ai_unavailable": "Mask AI hiện không khả dụng trên thiết bị này.",
+      "ai_capability_full": "Đầy đủ: tất cả các lớp mask bộ phận người đều khả dụng.",
+      "ai_capability_reduced": "Chế độ rút gọn: tách tóc và quần áo chưa khả dụng trong phiên bản này. Mask da dựa trên màu da khuôn mặt.",
+      "ai_capability_basic": "Chế độ cơ bản: chỉ có mask da mặt và bộ phận khuôn mặt; chưa tách da thân, tóc và quần áo.",
+      "ai_capability_none": "Chưa khả dụng: không có mô hình phân tách và không phát hiện được khuôn mặt.",
+      "ai_low_confidence": "Độ tin cậy thấp — không tự động áp dụng; hãy kiểm tra hoặc tinh chỉnh bằng cọ.",
+      "person_parts_title": "Bộ phận người (AI)",
+      "group_skin_body": "Da & toàn thân",
+      "group_eyes": "Mắt",
+      "group_lips": "Môi",
+      "ai_generate": "Tạo mask đã chọn",
+      "ai_class_unavailable": "Không khả dụng ở chế độ hiện tại.",
+      "ai_capability_guide": "Tìm hiểu cấp năng lực",
+      "ai_low_confidence_guide": "Cách tinh chỉnh mask"
     },
     "library_filter": {
       "any": "Tất cả",

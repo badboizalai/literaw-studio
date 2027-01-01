@@ -937,7 +937,61 @@
         "label": "Hair mask (AI)",
         "tooltip_short": "Selects hair separately to deepen, add shine or recolour.",
         "tooltip_long": "AI segments hair from the background. When to use: Dull hair, yellowish hair, add shine. Typical values: Exposure +0.2; Saturation −10. Watch out: Wispy hair may blend with background.",
-        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_face_skin": {
+        "label": "Face skin (AI)",
+        "tooltip_short": "Selects facial skin while excluding eyes, brows, lips and hair.",
+        "tooltip_long": "Isolates facial skin with automatic protection for eyes, eyebrows, lips and hair. When to use: Smooth or even out facial skin naturally. Typical values: Texture −15; Clarity −10. Watch out: Heavily covered faces may need brush touch-ups.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_body_skin": {
+        "label": "Body skin (AI)",
+        "tooltip_short": "Selects neck, shoulder and arm skin to balance with the face.",
+        "tooltip_long": "Isolates body skin including neck, shoulders and arms. When to use: Match brightness and colour tone between neck/arms and the face. Typical values: Exposure ±0.2; Temperature ±5. Watch out: Unavailable in Basic mode.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_eyes": {
+        "label": "Eyes (AI)",
+        "tooltip_short": "Selects both eyes to gently boost clarity and brightness.",
+        "tooltip_long": "Builds a mask for the eye openings from facial landmarks. When to use: Make eyes look brighter and clearer in portraits. Typical values: Clarity +10; Exposure +0.15. Watch out: Pushing too far makes sclera look unnatural.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_iris": {
+        "label": "Iris (AI)",
+        "tooltip_short": "Selects the iris only to brighten and add depth to the gaze.",
+        "tooltip_long": "Isolates the iris inside the eye opening without spilling onto the sclera. When to use: Enhance catchlights and iris colour. Typical values: Exposure +0.2; Saturation +10. Watch out: Closed eyes or hair over the eye reduce accuracy.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_brows": {
+        "label": "Eyebrows (AI)",
+        "tooltip_short": "Selects eyebrows separately to deepen or define them.",
+        "tooltip_long": "Builds a mask for both eyebrows from facial landmarks. When to use: Add gentle contrast to light eyebrows. Typical values: Shadows −15; Texture +10. Watch out: Sparse outer tails may need a soft brush addition.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_lips": {
+        "label": "Lips (AI)",
+        "tooltip_short": "Selects lips with AI to adjust colour or shine separately.",
+        "tooltip_long": "Separates upper and lower lips along facial landmark contours. When to use: Enhance lip colour, reduce lip glare or shift lipstick tone. Typical values: Saturation +10; Highlights −15. Watch out: Refine edges with a soft Subtract brush; covered lips lose accuracy.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_teeth": {
+        "label": "Teeth (AI)",
+        "tooltip_short": "Selects teeth inside the mouth to brighten and reduce yellow.",
+        "tooltip_long": "Detects teeth inside the mouth cavity without spilling onto lips or gums. When to use: Gently whiten teeth in smiling portraits. Typical values: Saturation −20; Exposure +0.15. Watch out: Closed mouths or barely visible teeth are skipped.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_clothes": {
+        "label": "Clothes (AI)",
+        "tooltip_short": "Selects clothing to adjust colour and tone without shifting skin.",
+        "tooltip_long": "AI separates clothing from skin and background. When to use: Tone down bright garments or recover white fabric detail. Typical values: Highlights −25; Saturation ±15. Watch out: Available in Full mode only.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_under_eye": {
+        "label": "Under-eye (AI)",
+        "tooltip_short": "Selects the under-eye area with a soft edge to ease shadows.",
+        "tooltip_long": "Creates a soft band beneath the lower eyelids scaled to eye distance. When to use: Gently soften dark circles and under-eye shadows. Typical values: Shadows +15; Texture −10. Watch out: Over-lifting flattens natural lower-lid contour.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
       },
       "range_luma": {
         "label": "Luminance range mask",
@@ -4410,7 +4464,20 @@
     "mask": {
       "stroke_budget_warn": "Brush stroke data is near the limit (1.5/2 MiB). Use Merge strokes to free space.",
       "ai_pending": "Generating AI mask…",
-      "ai_unavailable": "AI masks are currently unavailable on this device."
+      "ai_unavailable": "AI masks are currently unavailable on this device.",
+      "ai_capability_full": "Full mode: all person and face part mask classes are available.",
+      "ai_capability_reduced": "Reduced mode: hair and clothes separation is not available in this version. Skin masks use facial skin colour.",
+      "ai_capability_basic": "Basic mode: face skin and facial parts only; body skin, hair and clothes are unavailable.",
+      "ai_capability_none": "Unavailable: no parsing model is available and no face was detected.",
+      "ai_low_confidence": "Low confidence — not applied automatically; inspect or refine with a brush.",
+      "person_parts_title": "Person parts (AI)",
+      "group_skin_body": "Skin & body",
+      "group_eyes": "Eyes",
+      "group_lips": "Lips",
+      "ai_generate": "Create selected mask",
+      "ai_class_unavailable": "Unavailable in the current mode.",
+      "ai_capability_guide": "About capability modes",
+      "ai_low_confidence_guide": "How to refine masks"
     },
     "library_filter": {
       "any": "All",
