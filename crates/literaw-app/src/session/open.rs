@@ -18,7 +18,7 @@ use literaw_core::graph::{
     DevelopExecutor, ExecError, NodeCache, NodeId, PreviewRequest, Quality, RenderCtx,
     RenderRequest, RequestKind, Roi, SourceColor,
 };
-use literaw_core::nodes::color_base::{ColorBaseSource, ProfileLoader};
+use literaw_core::nodes::color_base::ColorBaseSource;
 use literaw_core::nodes::demosaic::pad::Cfa;
 use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
@@ -779,7 +779,6 @@ pub fn open_library_image(
     let chain = Arc::clone(&renderer.chain);
     let path = image.path.clone();
     let cache = Arc::clone(&previews.cache);
-    let profile_loader = Arc::clone(&previews.profile_loader);
     let [on_params, on_state, on_history, on_render_state, on_failed] =
         std::array::from_fn(|_| Arc::clone(&previews.emit));
     // Start opening the GPU device in parallel with RAW decoding so the first frames do not wait
@@ -813,9 +812,7 @@ pub fn open_library_image(
         move |e| on_history(DevEvent::History(e)),
         ImageLoad {
             lens_db,
-            decode: move |cancel: &CancellationToken| {
-                decode_raw(&path, cache, profile_loader, &chain, cancel)
-            },
+            decode: move |cancel: &CancellationToken| decode_raw(&path, cache, &chain, cancel),
             render: move |pyramid: &PreviewPyramid, job: &FrameJob<'_>| {
                 renderer.render(pyramid, job)
             },
@@ -847,7 +844,6 @@ pub fn open_library_image(
 fn decode_raw(
     path: &Path,
     cache: Arc<dyn NodeCache>,
-    profile_loader: ProfileLoader,
     chain: &OnceLock<Chain>,
     cancel: &CancellationToken,
 ) -> Result<Decoded, IpcError> {
@@ -887,12 +883,10 @@ fn decode_raw(
         cfa: kind,
         lut_loader: None,
     };
-    let executor = DevelopExecutor::new(config, Arc::clone(&tap) as _)
-        .map(|exec| exec.with_profile_loader(profile_loader))
-        .map_err(|e| {
-            tracing::error!(error = %e, "develop chain not built");
-            IpcError::new(ErrorCode::Unknown)
-        })?;
+    let executor = DevelopExecutor::new(config, Arc::clone(&tap) as _).map_err(|e| {
+        tracing::error!(error = %e, "develop chain not built");
+        IpcError::new(ErrorCode::Unknown)
+    })?;
     let _ = chain.set(Chain {
         executor: Mutex::new(executor),
         tap,
@@ -1123,6 +1117,9 @@ impl Renderer {
             self.vignette_seed = None;
             None
         };
+        // Auto WB, the selected renderer, and its sampling taps use the same profile.
+        let profile = (self.held.previews.profile_loader)(&job.params.profile.id);
+        executor.set_profile_loader(Some(Arc::new(move |_| profile.clone())));
         let active_color = executor
             .effective_color_source(job.params)?
             .unwrap_or_else(|| ColorBaseSource::clone(&chain.color));

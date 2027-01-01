@@ -181,13 +181,11 @@ impl ResolvedProfile {
 pub type ProfileLoader =
     Arc<dyn Fn(&str) -> Result<ResolvedProfile, ProfileResolveError> + Send + Sync>;
 
-/// Resolved N05+N06+N07 uniforms, optional packed `DcpTables` (omitted at intensity 0), and
-/// effective [`BaseEv`].
+/// Resolved N05+N06+N07 uniforms and packed tables, omitted at intensity 0.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ColorBaseResolved {
     pub params: ColorBaseParamsGpu,
     pub tables: Option<Arc<DcpTables>>,
-    pub base_ev: BaseEv,
 }
 
 fn hash_profile_data(
@@ -235,17 +233,13 @@ fn hash_mats(h: &mut blake3::Hasher, mats: &DngMatrices) {
 }
 
 fn decode_lrprofile_table(table: &LrProfileTable) -> Result<HsmTable, ColorError> {
-    let raw = decode_b64_standard(&table.data_b64)?;
-    let cells = usize::from(table.hue_divs)
-        .checked_mul(usize::from(table.sat_divs))
-        .and_then(|n| n.checked_mul(usize::from(table.val_divs)))
-        .ok_or(ColorError::ProfileInvalid("table_dims"))?;
-    let expected_bytes = cells
-        .checked_mul(12)
-        .ok_or(ColorError::ProfileInvalid("table_dims"))?;
-    if raw.len() != expected_bytes {
+    let cells =
+        usize::from(table.hue_divs) * usize::from(table.sat_divs) * usize::from(table.val_divs);
+    // Each 12-byte cell encodes to exactly 16 base64 characters, without padding.
+    if table.data_b64.len() != cells * 16 {
         return Err(ColorError::ProfileInvalid("table_data"));
     }
+    let raw = decode_b64_standard(&table.data_b64)?;
     let mut data = Vec::with_capacity(cells);
     for chunk in raw.chunks_exact(12) {
         let dh = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
@@ -265,74 +259,20 @@ fn decode_lrprofile_table(table: &LrProfileTable) -> Result<HsmTable, ColorError
     })
 }
 
-/// Strict RFC 4648 standard base64 decoder (`+`, `/`, optional `=` padding).
 fn decode_b64_standard(input: &str) -> Result<Vec<u8>, ColorError> {
-    let bytes: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
-    if bytes.is_empty() {
-        return Ok(Vec::new());
-    }
-    let bad = || ColorError::ProfileInvalid("table_data");
-    if bytes.len() % 4 == 1 {
-        return Err(bad());
-    }
-    let pad = if bytes.len() % 4 == 0 {
-        if bytes.ends_with(b"==") {
-            2
-        } else if bytes.ends_with(b"=") {
-            1
-        } else {
-            0
-        }
-    } else {
-        0
+    let sextet = |byte: u8| match byte {
+        b'A'..=b'Z' => Ok(byte - b'A'),
+        b'a'..=b'z' => Ok(byte - b'a' + 26),
+        b'0'..=b'9' => Ok(byte - b'0' + 52),
+        b'+' => Ok(62),
+        b'/' => Ok(63),
+        _ => Err(ColorError::ProfileInvalid("table_data")),
     };
-    let data = &bytes[..bytes.len() - pad];
-    if data.contains(&b'=') {
-        return Err(bad());
-    }
-    let val = |b: u8| -> Result<u8, ColorError> {
-        match b {
-            b'A'..=b'Z' => Ok(b - b'A'),
-            b'a'..=b'z' => Ok(b - b'a' + 26),
-            b'0'..=b'9' => Ok(b - b'0' + 52),
-            b'+' => Ok(62),
-            b'/' => Ok(63),
-            _ => Err(bad()),
-        }
-    };
-    let mut out = Vec::with_capacity(data.len() * 3 / 4);
-    let mut chunks = data.chunks_exact(4);
-    for chunk in &mut chunks {
-        let a = val(chunk[0])?;
-        let b = val(chunk[1])?;
-        let c = val(chunk[2])?;
-        let d = val(chunk[3])?;
-        out.push((a << 2) | (b >> 4));
-        out.push((b << 4) | (c >> 2));
-        out.push((c << 6) | d);
-    }
-    let rem = chunks.remainder();
-    match rem.len() {
-        0 => {}
-        2 => {
-            let a = val(rem[0])?;
-            let b = val(rem[1])?;
-            if b & 0x0f != 0 {
-                return Err(bad());
-            }
-            out.push((a << 2) | (b >> 4));
-        }
-        3 => {
-            let a = val(rem[0])?;
-            let b = val(rem[1])?;
-            let c = val(rem[2])?;
-            if c & 0x03 != 0 {
-                return Err(bad());
-            }
-            out.push((a << 2) | (b >> 4));
-            out.push((b << 4) | (c >> 2));
-        }
-        _ => return Err(bad()),
+    let mut out = Vec::with_capacity(input.len() / 4 * 3);
+    let (chunks, _) = input.as_bytes().as_chunks::<4>();
+    for &[a, b, c, d] in chunks {
+        let (a, b, c, d) = (sextet(a)?, sextet(b)?, sextet(c)?, sextet(d)?);
+        out.extend_from_slice(&[(a << 2) | (b >> 4), (b << 4) | (c >> 2), (c << 6) | d]);
     }
     Ok(out)
 }
@@ -430,7 +370,6 @@ impl ColorBaseSource {
         Ok(ColorBaseResolved {
             params,
             tables: active_tables,
-            base_ev,
         })
     }
 
@@ -454,19 +393,6 @@ impl ColorBaseSource {
     pub fn camera_model_hash(&self) -> [u8; 32] {
         let mut h = blake3::Hasher::new();
         hash_mats(&mut h, &self.model.mats);
-        *h.finalize().as_bytes()
-    }
-
-    /// Key ext của N05/N06 gồm cả hash dữ liệu profile đã phân giải (REQ-P04-22).
-    #[must_use]
-    pub fn camera_model_hash_with_profile(&self, profile: Option<&ResolvedProfile>) -> [u8; 32] {
-        let Some(pr) = profile else {
-            return self.camera_model_hash();
-        };
-        let mut h = blake3::Hasher::new();
-        h.update(b"color-model-profile-v1");
-        h.update(&self.camera_model_hash());
-        h.update(&pr.data_hash);
         *h.finalize().as_bytes()
     }
 }
@@ -498,16 +424,6 @@ fn to_work(b: [f32; 3], u: &ColorBaseParamsGpu, dcp: Option<&DcpTables>) -> [f32
 #[must_use]
 pub fn color_base_px(cam: [f32; 3], u: &ColorBaseParamsGpu) -> [f32; 3] {
     to_work(balance(cam, u), u, None)
-}
-
-/// Tham chiếu CPU của `color_base.wgsl` cho một pixel camera-native, kèm bảng DCP/LrProfile nếu có.
-#[must_use]
-pub fn color_base_px_with_dcp(
-    cam: [f32; 3],
-    u: &ColorBaseParamsGpu,
-    dcp: Option<&DcpTables>,
-) -> [f32; 3] {
-    to_work(balance(cam, u), u, dcp)
 }
 
 /// Áp `f` lên từng pixel `N` kênh, ra RGB. Kích thước theo đầu vào chứ không theo `roi`: khung
@@ -607,7 +523,7 @@ impl ColorBaseNode {
         input: NodeInput<'_>,
         profile: Option<&ResolvedProfile>,
     ) -> Result<CacheEntry, ExecError> {
-        let span = debug_span!("node", id = "N06", profile = %p.profile.id, ms = field::Empty);
+        let span = debug_span!("node", id = "N06", profile = %p.profile.id, target = "rec2020_linear", ms = field::Empty);
         let _entered = span.enter();
         let start = Instant::now();
         let mut resolved = resolve(&self.0, p, profile)?;

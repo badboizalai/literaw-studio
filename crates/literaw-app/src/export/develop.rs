@@ -14,7 +14,7 @@ use literaw_core::graph::{
     MemoryNodeCache, Quality, RenderCtx, SourceColor,
 };
 use literaw_core::memory::DegradeStep;
-use literaw_core::nodes::color_base::{ColorBaseSource, ProfileLoader};
+use literaw_core::nodes::color_base::{ColorBaseSource, ProfileLoader, ResolvedProfile};
 use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
 use literaw_core::nodes::output::{BitDepth, OutputTarget, OutputTransform};
@@ -101,6 +101,7 @@ struct Gpu {
 struct Payload {
     source: DemosaicSource,
     color: Arc<ColorBaseSource>,
+    profile: ResolvedProfile,
     cfa: CfaKind,
     map: GeomMap,
     ctx: RenderCtx,
@@ -116,15 +117,15 @@ impl ExportRenderer for DevelopRenderer {
         if let Some(path) = unsupported_edit(params) {
             return Err(unsupported(image, path));
         }
-        if let Err(err) = (self.profile_loader)(&params.profile.id) {
+        let profile = (self.profile_loader)(&params.profile.id).map_err(|err| {
             tracing::warn!(
                 image = image.image_id(),
                 profile = %params.profile.id,
                 error = %err,
                 "profile could not be resolved for export"
             );
-            return Err(ErrorCode::InvalidArg);
-        }
+            ErrorCode::InvalidArg
+        })?;
         let path = image.path().ok_or(ErrorCode::NotFound)?;
         let options = DecodeOptions::default();
         let file = RawSource::open(path, &options.limits, cancel).map_err(|e| raw_error(e).code)?;
@@ -185,6 +186,7 @@ impl ExportRenderer for DevelopRenderer {
             payload: Box::new(Payload {
                 source,
                 color,
+                profile,
                 cfa: kind,
                 map,
                 ctx: RenderCtx {
@@ -215,6 +217,7 @@ impl ExportRenderer for DevelopRenderer {
         let Payload {
             source,
             color,
+            profile,
             cfa,
             map,
             ctx,
@@ -234,8 +237,11 @@ impl ExportRenderer for DevelopRenderer {
         let node = DemosaicNode::after_open(Arc::clone(&source)).with_vignette(vignette);
         let l0 = demosaic_l0(&node, params, Quality::Export, 0, cancel)
             .map_err(|e| exec_code(image, &e))?;
+        let active_color = color.with_profile(Some(&profile));
+        let auto_wb = auto_wb(&ctx, &active_color, &vignette, &source, params)
+            .map_err(|e| exec_code(image, &e))?;
         let config = DevelopConfig {
-            color: SourceColor::Raw(Arc::clone(&color)),
+            color: SourceColor::Raw(color),
             long_edge_l0: l0.w.max(l0.h),
             noise_model: DevelopExecutor::needs_noise_model(params).then(|| {
                 estimate_l0_noise(
@@ -247,21 +253,16 @@ impl ExportRenderer for DevelopRenderer {
             cfa: Some(cfa),
             lut_loader: self.lut_loader.clone(),
         };
+        drop((node, source));
         // A tile is rendered once, so keeping its nodes would only cost RAM.
         let cache = MemoryNodeCache::new(CacheBudget {
             gpu_bytes: 0,
             cpu_bytes: 0,
         });
         let mut executor = DevelopExecutor::new(config, Arc::new(cache))
-            .map(|exec| exec.with_profile_loader(Arc::clone(&self.profile_loader)))
+            // Keep the decoded profile stable across all tiles and export retries.
+            .map(|exec| exec.with_profile_loader(Arc::new(move |_| Ok(profile.clone()))))
             .map_err(|e| exec_code(image, &e))?;
-        let active_color = executor
-            .effective_color_source(params)
-            .map_err(|e| exec_code(image, &e))?
-            .unwrap_or_else(|| ColorBaseSource::clone(&color));
-        let auto_wb = auto_wb(&ctx, &active_color, &vignette, &source, params)
-            .map_err(|e| exec_code(image, &e))?;
-        drop((node, source));
         executor.set_auto_wb(auto_wb);
         let executor = Arc::new(executor);
         let mut source = executor
