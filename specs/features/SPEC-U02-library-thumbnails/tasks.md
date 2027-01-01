@@ -225,4 +225,4 @@ IMP liên quan: IMP-IO-003, IMP-IO-004, IMP-IO-005, IMP-UI-005, IMP-UI-022.
 - **Files:** `crates/literaw-app/src/library/{thumbs.rs,fsops.rs}`, tests
 - **Routing:** model=sonnet · effort=low
 - **Test trước:** TC-UNIT-LIB-005, TC-INT-LIB-010 (đề xuất)
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #741)
