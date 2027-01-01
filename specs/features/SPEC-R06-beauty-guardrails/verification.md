@@ -19,7 +19,7 @@ date:
 | AC-R06-06 | REQ-R06-12 | TC-INT-GRD-001 | Chưa chạy | |
 | AC-R06-07 | REQ-R06-14 | TC-UNIT-GRD-006 | Đạt ở mức hàm thuần (T-R06-03); chưa có mã sản phẩm gọi | `crates/literaw-retouch/tests/guard_rules_image.rs` (`cargo test -p literaw-retouch --test guard_rules_image`) |
 | AC-R06-08 | REQ-R06-15, REQ-R06-17 | TC-INT-GRD-002, TC-E2E-GRD-001 | Chưa chạy | |
-| AC-R06-09 | REQ-R06-16, REQ-R06-26 | TC-E2E-GRD-002, TC-UNIT-GRD-007 | Chưa chạy | |
+| AC-R06-09 | REQ-R06-16, REQ-R06-26 | TC-E2E-GRD-002, TC-UNIT-GRD-007 | TC-UNIT-GRD-007 đạt (T-R06-09); E2E còn T-R06-08 | `pnpm i18n:check` (0 lỗi, 178 cảnh báo có sẵn); `pnpm guide:lint` (0 lỗi) |
 | AC-R06-10 | REQ-R06-18, REQ-R06-24 | TC-E2E-GRD-003, TC-PERF-GRD-001 | Một phần (T-R06-04: trễ + bench `evaluate` 16 mặt và `skin_line_dev_deg` đạt trên WSL; E2E toast/drag và đo Tier B thuộc T-R06-08/T-R06-10) | `crates/literaw-retouch/tests/guard_engine.rs`, `crates/literaw-retouch/benches/guard.rs` (`cargo test --release -p literaw-retouch --bench guard -- --ignored --nocapture`) |
 | AC-R06-11 | REQ-R06-19 | TC-INT-GRD-003 | Chưa chạy | |
 | AC-R06-12 | REQ-R06-20 | TC-INT-GRD-004, TC-E2E-GRD-004 | Chưa chạy | |
@@ -47,7 +47,7 @@ date:
 - Spike G-06 vectorscope: ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ tool-leaf `retouch.guard.*` và message `common.warning.guard_*`  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `09-preset-va-ngu-canh#canh-bao-lam-dep`  - [ ] aria-live, bàn phím, không chỉ màu
+- [x] vi/en đủ tool-leaf `retouch.guard.*` và message `common.warning.guard_*`  - [x] tooltip ≤ 80 ký tự  - [x] guide `09-preset-va-ngu-canh#canh-bao-lam-dep`  - [ ] aria-live, bàn phím (T-R06-08), không chỉ màu
 
 ## 5. Hiến chương
 - [ ] Điều 1, 2, 3, 4, 5, 6, 7.1, 7.2, 7.3, 7.4, 9, 10, 11, 12 đã đạt

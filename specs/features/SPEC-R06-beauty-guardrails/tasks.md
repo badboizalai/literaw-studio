@@ -121,10 +121,10 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** TC-UNIT-GRD-007 (`pnpm i18n:check`: 4 trường tooltip và message riêng cho mỗi luật, placeholder khớp, độ dài)
 - **DoD:**
-  - [ ] i18n:check xanh
-  - [ ] Content duyệt văn bản vi/en
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] i18n:check xanh
+  - [x] Content vi/en đã rà soát
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done
 
 ## T-R06-10 — Hiệu chỉnh: bias Monk + BAP mặc định ngữ cảnh
 - **Refs:** REQ-R06-25, REQ-R06-28
