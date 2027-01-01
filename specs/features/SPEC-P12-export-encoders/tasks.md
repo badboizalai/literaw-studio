@@ -181,7 +181,7 @@ IMP liên quan: IMP-IO-007, IMP-EXP-001, IMP-EXP-003.
 - **DoD:**
   - [ ] DoD chung
   - [ ] Số đo ghi verification §2
-- **Trạng thái:** Partial (PR #645, #732) — đã kiểm tra tất định cùng adapter và ghi TIFF nguyên tử khi kill tiến trình; đã đo và tăng tốc xuất trên GPU Windows Tier A bằng RAW tổng hợp (NFR-006/007 chưa đạt). Còn golden màu/preview, tất định trên GPU thứ hai, đo Tier B và E2E ứng dụng (xem verification).
+- **Trạng thái:** Partial (PR #645, #732) — đã kiểm tra tất định cùng adapter và ghi TIFF nguyên tử khi kill tiến trình; phần 2 đã chuyển N04, N04N và N05..N13 của export sang GPU qua `DevelopGpu` dùng chung và đo trên Windows (RTX 5070 Ti 24 MP JPEG 1,39 s DX12 / 1,30 s Vulkan, 61 MP Bayer TIFF16 2,95 s / 2,86 s, RAM ≤ 2,5 GB; vẫn chưa đạt ngưỡng render P11 ≤ 0,9 / 2,3 s và X-Trans DX12 lùi CPU). Còn golden màu/preview, tất định trên GPU thứ hai, đo Tier B/RAW thật và E2E ứng dụng (xem verification).
 
 ## T-P12-16 — Review cuối + điền verification
 - **Refs:** AC-P12-01, AC-P12-22
