@@ -325,6 +325,12 @@ impl Fixture {
     }
 
     fn export_png(&self, folder: &str, session: Option<&Value>) -> Vec<u8> {
+        let (size, pixels) = self.export_sized(folder, session);
+        assert_eq!(size, (48, 64));
+        pixels
+    }
+
+    fn export_sized(&self, folder: &str, session: Option<&Value>) -> ((u32, u32), Vec<u8>) {
         let out = self.dir.path().join(folder);
         let started = self
             .invoke(
@@ -356,10 +362,9 @@ impl Fixture {
                 .unwrap();
         let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
         let info = reader.next_frame(&mut pixels).unwrap();
-        assert_eq!((info.width, info.height), (48, 64));
         assert_eq!(info.color_type, png::ColorType::Rgb);
         pixels.truncate(info.buffer_size());
-        pixels
+        ((info.width, info.height), pixels)
     }
 
     fn settled_version(&self, session: &Value, update: &Value) -> Vec<u8> {
@@ -894,7 +899,7 @@ fn default_raw_vignette_reaches_settled_preview_and_export() {
     );
     assert!(corrected[center].abs_diff(off[center]) <= 1);
     assert!(corrected[0].abs_diff(corrected[center]) <= 2);
-    let half = edit(json!({"lens": {"enable": true, "vignette": 50}}));
+    let half = edit(json!({"lens": {"enable": true, "vignette": 50, "ca": false}}));
     assert!(off[0] < half[0] && half[0] < corrected[0]);
     assert_eq!(off, edit(json!({"lens": {"vignette": 0}})));
     assert_eq!(
@@ -907,7 +912,10 @@ fn default_raw_vignette_reaches_settled_preview_and_export() {
     );
     let other = edit(json!({"lens": {"profile_id": "lf:Literaw/Half strength 35mm F4"}}));
     assert!(off[0] < other[0] && other[0] < corrected[0]);
-    assert_eq!(corrected, edit(json!({"lens": {"profile_id": "auto"}})));
+    assert_eq!(
+        corrected,
+        edit(json!({"lens": {"profile_id": "auto", "ca": true}}))
+    );
 
     let pixels = fx.export_png("default", Some(session));
     assert_preview_export_parity(&corrected, &pixels);
@@ -925,6 +933,12 @@ fn assert_preview_export_parity(preview: &[u8], export: &[u8]) {
 }
 
 fn assert_l2_parity(label: &str, preview: &[u8], export: &[u8]) {
+    assert_l2_parity_of(label, 12, preview, export);
+}
+
+/// As [`assert_l2_parity`] for an L2 frame `width` px wide.
+fn assert_l2_parity_of(label: &str, width: usize, preview: &[u8], export: &[u8]) {
+    assert_eq!(export.len(), preview.len() / 4 * 16 * 3, "{label}");
     let to_linear = |code: u8| Transfer::Srgb.decode(f64::from(code) / 255.0);
     let d65_to_d50 = literaw_color::cat::bradford_xy(D65_XY, D50_XY).unwrap();
     let rgb_to_xyz = mat_mul(&d65_to_d50, &SRGB.rgb_to_xyz().unwrap());
@@ -934,11 +948,11 @@ fn assert_l2_parity(label: &str, preview: &[u8], export: &[u8]) {
     let mut deltas = Vec::new();
     let mut luma = Vec::new();
     for (i, pixel) in preview.chunks_exact(4).enumerate() {
-        let (x, y) = (i % 12 * 4, i / 12 * 4);
+        let (x, y) = (i % width * 4, i / width * 4);
         let mut reduced = [0.0; 3];
         for dy in 0..4 {
             for dx in 0..4 {
-                let start = ((y + dy) * 48 + x + dx) * 3;
+                let start = ((y + dy) * width * 4 + x + dx) * 3;
                 for (channel, code) in reduced.iter_mut().zip(&export[start..start + 3]) {
                     *channel += to_linear(*code) / 16.0;
                 }
@@ -951,7 +965,7 @@ fn assert_l2_parity(label: &str, preview: &[u8], export: &[u8]) {
             luma_of(reduced.map(|value| Transfer::Srgb.encode(value))),
         ));
     }
-    let n = 12.0 * 16.0;
+    let n = f64::from(u32::try_from(preview.len() / 4).unwrap());
     let (a, b) = luma
         .iter()
         .fold((0.0, 0.0), |(a, b), &(x, y)| (a + x / n, b + y / n));
@@ -1843,4 +1857,141 @@ fn check_n04_settled(backend: &str, host: &DevelopHost, has_gpu: bool) {
             assert_eq!(opposed, fx.export_png("reopened", None));
         }
     }
+}
+
+/// 640×480 RGGB checkerboard with soft edges, R and B magnified by `k` about the centre.
+#[allow(clippy::many_single_char_names)] // image notation: w, h, x, y, k, u, v
+fn ca_raw(k_r: f64, k_b: f64) -> Vec<u8> {
+    let (w, h) = (640u32, 480u32);
+    let mut dng = resized(raw(false), w, h);
+    let strip = dng.len() - (w * h * 2) as usize;
+    let wave = |d: f64| (std::f64::consts::TAU * d / 128.0).sin();
+    for (i, pixel) in dng[strip..].chunks_exact_mut(2).enumerate() {
+        let (x, y) = (i % w as usize, i / w as usize);
+        let k = match (x % 2, y % 2) {
+            (0, 0) => k_r,
+            (1, 1) => k_b,
+            _ => 1.0,
+        };
+        let u = (f64::from(u32::try_from(x).unwrap()) + 0.5 - 320.0) / k;
+        let v = (f64::from(u32::try_from(y).unwrap()) + 0.5 - 240.0) / k;
+        let level = 22_000.0 + 14_000.0 * (2.0 * wave(u) * wave(v)).tanh();
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        pixel.copy_from_slice(&(level.round() as u16).to_le_bytes());
+    }
+    dng
+}
+
+fn abs_diff_sum(a: &[u8], b: &[u8]) -> u64 {
+    assert_eq!(a.len(), b.len());
+    a.iter()
+        .zip(b)
+        .map(|(a, b)| u64::from(a.abs_diff(*b)))
+        .sum()
+}
+
+// TC-GOLD-OPT-001, TC-INT-GEO-001, TC-INT-PIPE-010: a fringed DNG without a lens profile gets the
+// estimated TCA in the settled preview and in the export, until `lens.ca` or `lens.enable` is off.
+#[test]
+fn auto_tca_reaches_settled_preview_and_export() {
+    let _turn = gpu_turn();
+    check_auto_tca("TCA CPU", DevelopHost::default(), 1.0016, 0.9984);
+    // Another image in the same process has its own estimate.
+    check_auto_tca("TCA CPU swapped", DevelopHost::default(), 0.9984, 1.0016);
+}
+
+// TC-INT-GEO-001, TC-INT-PIPE-010: the GPU preview warps with the same factors.
+#[test]
+fn auto_tca_reaches_gpu_preview() {
+    let _turn = gpu_turn();
+    let Some((device, queue)) = preview_device() else {
+        eprintln!("SKIP auto_tca_reaches_gpu_preview: no adapter");
+        return;
+    };
+    let choice = GpuChoice {
+        adapter: "auto".into(),
+        backend: Api::Dx12,
+    };
+    let host = DevelopHost::with_ready(choice, DevelopGpu::new(device, queue));
+    check_auto_tca("TCA GPU", host, 1.0016, 0.9984);
+}
+
+fn check_auto_tca(label: &str, host: DevelopHost, k_r: f64, k_b: f64) {
+    let ideal = Fixture::with_image(DevelopHost::default(), false, &ca_raw(1.0, 1.0));
+    ideal.write_sidecar(&json!({"params": {"lens": {"ca": false}}}));
+    let reference = ideal.export_sized("ideal", None).1;
+
+    let fx = Fixture::with_image(host, false, &ca_raw(k_r, k_b));
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (frame, on_preview) = fx.first_final(session);
+    let on = fx.export_sized("on", Some(session)).1;
+    let edit = |patch: Value| {
+        let update = fx
+            .invoke(
+                "dev_set_params",
+                json!({"sessionId": session, "patch": patch}),
+            )
+            .unwrap();
+        fx.settled_version(session, &update)
+    };
+    let off_preview = edit(json!({"lens": {"ca": false}}));
+    let off = fx.export_sized("off", Some(session)).1;
+    let (fringe_on, fringe_off) = (
+        abs_diff_sum(&on, &reference),
+        abs_diff_sum(&off, &reference),
+    );
+    eprintln!("{label} fringe: off={fringe_off} on={fringe_on}");
+    assert!(fringe_on * 10 <= fringe_off * 3, "AC-P10-04: ≥ 70 % less");
+    assert_ne!(on_preview, off_preview);
+    let width = usize::try_from(frame["w"].as_u64().unwrap()).unwrap();
+    assert_l2_parity_of(&format!("{label} off"), width, &off_preview, &off);
+    assert_l2_parity_of(&format!("{label} on"), width, &on_preview, &on);
+
+    assert_eq!(
+        off_preview,
+        edit(json!({"lens": {"ca": true, "enable": false}}))
+    );
+    assert_eq!(off, fx.export_sized("disabled", Some(session)).1);
+
+    // Crop and quarter turn: 480×640 upright, turned again, then the middle half.
+    let turned = json!({
+        "lens": {"enable": true},
+        "geometry": {"rotate": 90, "crop": {"x": 0.25, "y": 0.25, "w": 0.5, "h": 0.5}}
+    });
+    let cropped_preview = edit(turned);
+    let (size, cropped) = fx.export_sized("cropped", Some(session));
+    assert_eq!(size, (320, 240));
+    assert_l2_parity_of(&format!("{label} crop"), 80, &cropped_preview, &cropped);
+    let uncorrected = edit(json!({"lens": {"ca": false}}));
+    assert_ne!(cropped_preview, uncorrected);
+    assert_ne!(cropped, fx.export_sized("cropped-off", Some(session)).1);
+
+    // Another pyramid level keeps the correction.
+    fx.invoke(
+        "dev_set_viewport",
+        json!({
+            "sessionId": session, "x": 0, "y": 0, "w": 160, "h": 120, "zoom": 0.5,
+            "canvasPx": {"w": 80, "h": 60}, "quality": "settled"
+        }),
+    )
+    .unwrap();
+    let level_1 = |ca: bool| {
+        let update = fx
+            .invoke(
+                "dev_set_params",
+                json!({"sessionId": session, "patch": {"lens": {"ca": ca}}}),
+            )
+            .unwrap();
+        loop {
+            let (frame, pixels) = fx.next(session);
+            fx.ack(&frame);
+            if frame["version"] == update["paramsVersion"] && frame["final"] == true {
+                assert_eq!(frame["level"], 1);
+                break pixels;
+            }
+        }
+    };
+    assert_ne!(level_1(true), level_1(false));
+    fx.close(session);
 }
