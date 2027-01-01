@@ -154,7 +154,7 @@ flowchart LR
 - **Routing:** chạy: human (QA) · tổng hợp: model=sonnet · effort=low
 - **Test trước:** TC-PERF-PARSE-001…004 (viết bench trước khi chạy ma trận), TC-INT-AI-002
 - **DoD:** [x] mọi ô có số hoặc lý do
-- **Trạng thái:** Done (đang mở PR)
+- **Trạng thái:** Done (PR #745)
 
 ## T-M04-14 — Bộ eval parsing: release, gán nhãn 15 lớp + trimap tóc + Monk (human)
 - **Refs:** plan §5.1–5.2, Q6, BLK-002, BLK-008 §8.4 #2
