@@ -40,7 +40,7 @@ Ngoài spec: T-L01-01 → 02; T-L01-03, T-L03-01 → 04; T-L01-06, T-F04-06 → 
 - **Test trước:** TC-UNIT-XMP-002, TC-UNIT-XMP-007
 - **DoD:**
   - [x] Test xanh; `cargo deny check`, `tools/check-crate-graph.sh`, fmt, clippy
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #759)
 
 ## T-L02-03 — Parser XMP an toàn (`quick-xml`, namespace theo URI, giới hạn) + fuzz `xmp_parse`
 - **Refs:** REQ-L02-01, REQ-L02-02, REQ-L02-21, AC-L02-01
