@@ -1843,6 +1843,7 @@ fn check_n04_settled(backend: &str, host: &DevelopHost, has_gpu: bool) {
         }
     }
 }
+
 /// 640×480 RGGB checkerboard with soft edges, R and B magnified by `k` about the centre.
 #[allow(clippy::many_single_char_names)] // image notation: w, h, x, y, k, u, v
 fn ca_raw(k_r: f64, k_b: f64) -> Vec<u8> {

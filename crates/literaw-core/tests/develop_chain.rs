@@ -2822,6 +2822,7 @@ fn n04_opposed_preserves_channels_and_recovers_scene_hue_across_tiles() {
     assert!(median <= 10.0);
     assert_vignette_export_tiles(opposed, params);
 }
+
 // TC-INT-GEO-001, TC-GOLD-OPT-001: auto TCA enters the shared GeomMap only when the profile has
 // none (REQ-P10-06); G, the reference channel, does not move.
 #[test]

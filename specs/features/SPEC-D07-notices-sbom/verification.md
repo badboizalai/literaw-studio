@@ -11,9 +11,9 @@ date:
 |---|---|---|---|---|
 | AC-D07-01 | REQ-D07-01, -02 | TC-UNIT-SBOM-001 | Pass (thu nguồn) | `cargo test -p notices`: `check --list` có 7 component phân phối và 3 mục `excluded`; purl Cargo được gộp. Đầu ra `generate` chờ T-D07-05. |
 | AC-D07-02 | REQ-D07-03 | TC-UNIT-SBOM-002 | Pass (fixture) | `cargo test -p notices`: báo đúng 4 lỗi theo nguồn; sửa từng mục loại đúng lỗi tương ứng. Model `ship=true, dev_only=true` bị gate release từ chối. |
-| AC-D07-03 | REQ-D07-04 | TC-UNIT-SBOM-003 | Pass (fixture) | `cargo test -p notices`: schema và `notices check` chấp nhận fixture LibRaw (dynamic, source offer, signed-stage) và từ chối khi bỏ `approved_by`. Manifest phát hành thuộc T-D07-04. |
+| AC-D07-03 | REQ-D07-04 | TC-UNIT-SBOM-003 | Pass (manifest + fixture) | `cargo test -p notices`: schema và `notices check` chấp nhận `third_party/THIRD_PARTY.toml` (LibRaw dynamic, source offer, `signed-stage` cho DLL tự build, phủ 1:1 với `packaging/bundle-manifest.json` cùng `third_party/first_party.toml`) và từ chối khi bỏ `approved_by`. Hash vendor DLL (ORT/DirectML/CRT) dùng placeholder chờ T-D01-02. |
 | AC-D07-04 | REQ-D07-05 | TC-INT-SBOM-001 | Chưa chạy | |
-| AC-D07-05 | REQ-D07-06 | TC-INT-SBOM-002 | Chưa chạy | |
+| AC-D07-05 | REQ-D07-06 | TC-INT-SBOM-002 | Pass (manifest + văn bản nguồn) | `cargo test -p notices --test manifest`: `third_party/libraw-notices/{SOURCE-OFFER.txt,REPLACE_DLL.md}` đủ commit LibRaw 0.22.3, script build và hướng dẫn thay DLL; `third_party/licenses/{LGPL-2.1-only,CC-BY-SA-3.0}.txt` khớp byte nguồn ghim. Render `THIRD_PARTY_NOTICES.txt` chờ T-D07-05; Legal duyệt chờ T-D07-09. |
 | AC-D07-06 | REQ-D07-07, -14 | TC-INT-SBOM-003 | Chưa chạy | |
 | AC-D07-07 | REQ-D07-08 | TC-INT-SBOM-004 | Chưa chạy | |
 | AC-D07-08 | REQ-D07-09 | TC-INT-SBOM-005 | Chưa chạy | |
