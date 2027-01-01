@@ -14,7 +14,7 @@ use literaw_core::graph::{
     MemoryNodeCache, Quality, RenderCtx, SourceColor,
 };
 use literaw_core::memory::DegradeStep;
-use literaw_core::nodes::color_base::ColorBaseSource;
+use literaw_core::nodes::color_base::{ColorBaseSource, ProfileLoader};
 use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
 use literaw_core::nodes::output::{BitDepth, OutputTarget, OutputTransform};
@@ -62,6 +62,7 @@ pub fn mount_export<R: Runtime>(app: &AppHandle<R>) {
         lens_db: app.state::<LensDbHandle>().inner().clone(),
         settings: Arc::clone(app.state::<Arc<SettingsStore>>().inner()),
         lut_loader: look::render_loader(app),
+        profile_loader: crate::profiles::store::render_loader(app),
         emit: Box::new(move |event| {
             if let Err(e) = emit_checked(&handle, &event) {
                 tracing::warn!(error = %e, "export event not sent");
@@ -80,6 +81,7 @@ struct DevelopRenderer {
     lens_db: LensDbHandle,
     settings: Arc<SettingsStore>,
     lut_loader: Option<LutLoader>,
+    profile_loader: ProfileLoader,
     emit: Box<dyn Fn(DevDegraded) + Send + Sync>,
     /// Whether an image is open: its preview then reports the degradations of its edits.
     has_session: Box<dyn Fn(&str) -> bool + Send + Sync>,
@@ -113,6 +115,15 @@ impl ExportRenderer for DevelopRenderer {
         let params = image.params();
         if let Some(path) = unsupported_edit(params) {
             return Err(unsupported(image, path));
+        }
+        if let Err(err) = (self.profile_loader)(&params.profile.id) {
+            tracing::warn!(
+                image = image.image_id(),
+                profile = %params.profile.id,
+                error = %err,
+                "profile could not be resolved for export"
+            );
+            return Err(ErrorCode::InvalidArg);
         }
         let path = image.path().ok_or(ErrorCode::NotFound)?;
         let options = DecodeOptions::default();
@@ -223,10 +234,8 @@ impl ExportRenderer for DevelopRenderer {
         let node = DemosaicNode::after_open(Arc::clone(&source)).with_vignette(vignette);
         let l0 = demosaic_l0(&node, params, Quality::Export, 0, cancel)
             .map_err(|e| exec_code(image, &e))?;
-        let auto_wb =
-            auto_wb(&ctx, &color, &vignette, &source, params).map_err(|e| exec_code(image, &e))?;
         let config = DevelopConfig {
-            color: SourceColor::Raw(color),
+            color: SourceColor::Raw(Arc::clone(&color)),
             long_edge_l0: l0.w.max(l0.h),
             noise_model: DevelopExecutor::needs_noise_model(params).then(|| {
                 estimate_l0_noise(
@@ -238,14 +247,21 @@ impl ExportRenderer for DevelopRenderer {
             cfa: Some(cfa),
             lut_loader: self.lut_loader.clone(),
         };
-        drop((node, source));
         // A tile is rendered once, so keeping its nodes would only cost RAM.
         let cache = MemoryNodeCache::new(CacheBudget {
             gpu_bytes: 0,
             cpu_bytes: 0,
         });
-        let mut executor =
-            DevelopExecutor::new(config, Arc::new(cache)).map_err(|e| exec_code(image, &e))?;
+        let mut executor = DevelopExecutor::new(config, Arc::new(cache))
+            .map(|exec| exec.with_profile_loader(Arc::clone(&self.profile_loader)))
+            .map_err(|e| exec_code(image, &e))?;
+        let active_color = executor
+            .effective_color_source(params)
+            .map_err(|e| exec_code(image, &e))?
+            .unwrap_or_else(|| ColorBaseSource::clone(&color));
+        let auto_wb = auto_wb(&ctx, &active_color, &vignette, &source, params)
+            .map_err(|e| exec_code(image, &e))?;
+        drop((node, source));
         executor.set_auto_wb(auto_wb);
         let executor = Arc::new(executor);
         let mut source = executor
@@ -411,11 +427,6 @@ fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
         ("/masks", DevelopExecutor::needs_ai_masks(p)),
         ("/retouch", !p.retouch.layers.is_empty()),
         (
-            "/profile",
-            !matches!(p.profile.id.as_str(), "vn_neutral" | "camera_matrix")
-                || p.profile.intensity != 100,
-        ),
-        (
             "/effects",
             effects.grain.amount != 0
                 || effects.vignette.amount != 0
@@ -470,16 +481,14 @@ mod tests {
             let params = DevelopParams::from_sparse_json(&patch, SourceKind::Raw).expect("params");
             unsupported_edit(&params)
         };
-        for (path, patch) in [
-            ("/profile", json!({"profile": {"id": "other"}})),
-            ("/profile", json!({"profile": {"intensity": 50}})),
-            ("/effects", json!({"effects": {"glow": {"amount": 10}}})),
-        ] {
+        for (path, patch) in [("/effects", json!({"effects": {"glow": {"amount": 10}}}))] {
             assert_eq!(check(patch), Some(path));
         }
         for patch in [
             json!({}),
             json!({"wb": {"mode": "auto"}}),
+            json!({"profile": {"id": "camera_matrix", "intensity": 50}}),
+            json!({"profile": {"id": "dcp:0123456789abcdef", "intensity": 200}}),
             json!({"denoise": {"mode": "ai", "luma": 30}}),
             json!({"look": {"film_sim": "b_test_neg", "lut_id": "u_1"}}),
             json!({

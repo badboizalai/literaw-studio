@@ -18,7 +18,7 @@ use literaw_core::graph::{
     DevelopExecutor, ExecError, NodeCache, NodeId, PreviewRequest, Quality, RenderCtx,
     RenderRequest, RequestKind, Roi, SourceColor,
 };
-use literaw_core::nodes::color_base::ColorBaseSource;
+use literaw_core::nodes::color_base::{ColorBaseSource, ProfileLoader};
 use literaw_core::nodes::demosaic::pad::Cfa;
 use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
@@ -771,6 +771,7 @@ pub fn open_library_image(
     let chain = Arc::clone(&renderer.chain);
     let path = image.path.clone();
     let cache = Arc::clone(&previews.cache);
+    let profile_loader = Arc::clone(&previews.profile_loader);
     let [on_params, on_state, on_history, on_render_state, on_failed] =
         std::array::from_fn(|_| Arc::clone(&previews.emit));
     let opened = open_image(
@@ -801,7 +802,9 @@ pub fn open_library_image(
         move |e| on_history(DevEvent::History(e)),
         ImageLoad {
             lens_db,
-            decode: move |cancel: &CancellationToken| decode_raw(&path, cache, &chain, cancel),
+            decode: move |cancel: &CancellationToken| {
+                decode_raw(&path, cache, profile_loader, &chain, cancel)
+            },
             render: move |pyramid: &PreviewPyramid, job: &FrameJob<'_>| {
                 renderer.render(pyramid, job)
             },
@@ -833,6 +836,7 @@ pub fn open_library_image(
 fn decode_raw(
     path: &Path,
     cache: Arc<dyn NodeCache>,
+    profile_loader: ProfileLoader,
     chain: &OnceLock<Chain>,
     cancel: &CancellationToken,
 ) -> Result<Decoded, IpcError> {
@@ -872,10 +876,12 @@ fn decode_raw(
         cfa: kind,
         lut_loader: None,
     };
-    let executor = DevelopExecutor::new(config, Arc::clone(&tap) as _).map_err(|e| {
-        tracing::error!(error = %e, "develop chain not built");
-        IpcError::new(ErrorCode::Unknown)
-    })?;
+    let executor = DevelopExecutor::new(config, Arc::clone(&tap) as _)
+        .map(|exec| exec.with_profile_loader(profile_loader))
+        .map_err(|e| {
+            tracing::error!(error = %e, "develop chain not built");
+            IpcError::new(ErrorCode::Unknown)
+        })?;
     let _ = chain.set(Chain {
         executor: Mutex::new(executor),
         tap,
@@ -1106,10 +1112,13 @@ impl Renderer {
             self.vignette_seed = None;
             None
         };
+        let active_color = executor
+            .effective_color_source(job.params)?
+            .unwrap_or_else(|| ColorBaseSource::clone(&chain.color));
         if auto_wb {
             // Always from the half-size levels, which export measures too.
             let levels = fast.map_or(pyramid, |seed| &*seed.pyramid);
-            let auto = seed_auto_wb(&self.ctx, &chain.color, Some(&vignette), || {
+            let auto = seed_auto_wb(&self.ctx, &active_color, Some(&vignette), || {
                 Ok::<_, ExecError>(levels)
             })?;
             executor.set_auto_wb(Some(auto));
@@ -1175,7 +1184,14 @@ impl Renderer {
             .map_err(|_| ExecError::Cancelled)?;
         // Settled frames show the params of the session; interactive ones may be a preset preview.
         if need_taps {
-            self.publish(chain, &session, job, gpu_taps, corrected.as_ref());
+            self.publish(
+                chain,
+                &active_color,
+                &session,
+                job,
+                gpu_taps,
+                corrected.as_ref(),
+            );
         }
         self.queue.push(OwnedFrame {
             generation: job.generation,
@@ -1279,6 +1295,7 @@ impl Renderer {
     fn publish(
         &self,
         chain: &Chain,
+        active_color: &ColorBaseSource,
         session: &EditSession,
         job: &FrameJob<'_>,
         gpu_taps: Option<Taps>,
@@ -1295,7 +1312,7 @@ impl Renderer {
             ev: 0.0,
             ..job.params.exposure.clone()
         };
-        let base_gain = ExposureResolved::from_params(&base, chain.color.base_ev).gain;
+        let base_gain = ExposureResolved::from_params(&base, active_color.base_ev).gain;
         if let Some(taps) = gpu_taps {
             previews.samples.publish(
                 id,
@@ -1307,7 +1324,7 @@ impl Renderer {
                 },
             );
             let total_gain =
-                ExposureResolved::from_params(&job.params.exposure, chain.color.base_ev).gain;
+                ExposureResolved::from_params(&job.params.exposure, active_color.base_ev).gain;
             let scale = if total_gain > 0.0 {
                 base_gain / total_gain
             } else {
@@ -1352,8 +1369,8 @@ impl Renderer {
             WbFrame {
                 pyramid: Arc::clone(pyramid),
                 src_size: pyramid.dims(0),
-                model: chain.color.model,
-                as_shot: chain.color.wb_as_shot,
+                model: active_color.model,
+                as_shot: active_color.wb_as_shot,
                 auto: self.auto_wb,
             },
         );

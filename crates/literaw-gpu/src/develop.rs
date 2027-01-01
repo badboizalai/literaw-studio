@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 
+use literaw_color::dcp::DcpTables;
 use wgpu::util::DeviceExt;
 
 use crate::adapters::{Api, WARP_ID};
@@ -54,6 +55,8 @@ const MAX_FAILURES: u32 = 3;
 pub struct DevelopFrame {
     /// `ColorBaseParamsGpu`: N05, N06 and N07 in one pass.
     pub color: Uniform<14>,
+    /// Packed DCP / `.lrprofile.json` HSM and LookTable when active (`intensity > 0`).
+    pub dcp: Option<Arc<DcpTables>>,
     pub tone: Option<ToneStage>,
     /// N09 LUT.
     pub curve: Option<Box<[f32; CURVE_LUT_LEN]>>,
@@ -462,7 +465,7 @@ impl DevelopGpu {
         let device = self.device.clone();
         let base = self
             .color
-            .encode(&device, enc, source, &frame.color, None)
+            .encode(&device, enc, source, &frame.color, frame.dcp.as_deref())
             .map_err(failed)?;
 
         let mut tone = base.clone();
