@@ -1487,39 +1487,39 @@
     "skin": {
       "smooth_mode": {
         "label": "Chế độ làm mịn da",
-        "tooltip_short": "Chọn mức Tự nhiên, Vừa hoặc Mạnh.",
-        "tooltip_long": "Ba mức làm mịn tách theo tần số, giữ kết cấu da. Khi nào dùng: Chọn theo mục đích: ảnh thường, ảnh bìa, ảnh quảng cáo. Giá trị thường dùng: Tự nhiên cho hầu hết ảnh; Mạnh chỉ cho beauty. Lưu ý: Mạnh làm da nhựa nếu không giảm Lượng.",
+        "tooltip_short": "Chọn cách xử lý loang và kết cấu da.",
+        "tooltip_long": "High-pass cho loang nhỏ, Tách tần số để chỉnh từng dải, Xám trung tính để cân bằng sáng tối.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "smooth_natural": {
-        "label": "Làm mịn – Tự nhiên",
-        "tooltip_short": "Làm da mịn nhẹ nhưng vẫn thấy lỗ chân lông.",
-        "tooltip_long": "Chỉ làm mờ lỗi lớn, giữ vân da. Khi nào dùng: Ảnh cưới, phóng sự, ảnh đời thường. Giá trị thường dùng: Lượng 30–50. Lưu ý: Tăng cao dần sẽ chuyển thành mức Vừa.",
+        "label": "Nhẹ",
+        "tooltip_short": "Làm dịu loang nhẹ, giữ rõ kết cấu.",
+        "tooltip_long": "Mặc định mức độ 20, giữ kết cấu 85, High-pass. Hợp ảnh đời thường và phóng sự.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "smooth_medium": {
-        "label": "Làm mịn – Vừa",
-        "tooltip_short": "Da sạch mịn, vẫn có kết cấu. Phù hợp ảnh chân dung.",
-        "tooltip_long": "Làm mịn vừa phải và giữ lại một phần kết cấu. Khi nào dùng: Chân dung kỷ yếu, concept, ảnh đăng mạng xã hội. Giá trị thường dùng: Lượng 40–60. Lưu ý: Xem ở 100% và ở toàn cảnh để tránh da nhựa.",
+        "label": "Vừa",
+        "tooltip_short": "Cân bằng độ mịn với chi tiết da.",
+        "tooltip_long": "Mặc định mức độ 35, giữ kết cấu 70, D&B 30 ở chế độ High-pass. Xem cả ở 100% và toàn ảnh.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "smooth_strong": {
-        "label": "Làm mịn – Mạnh",
-        "tooltip_short": "Da mịn như sứ, kiểu beauty và Douyin.",
-        "tooltip_long": "Làm mịn mạnh, giữ lại ít kết cấu. Khi nào dùng: Ảnh beauty, quảng cáo mỹ phẩm. Giá trị thường dùng: Lượng 50–70; kết hợp Giữ kết cấu 30–50. Lưu ý: Dễ mất tự nhiên, đồng thời lộ ranh giới mask.",
+        "label": "Cao (ảnh viện)",
+        "tooltip_short": "Giảm loang rõ hơn. Xem ở 100% để kiểm tra kết cấu da.",
+        "tooltip_long": "Mặc định mức độ 50, giữ kết cấu 55, D&B 50 và Tách tần số. So sánh Trước/Sau. Hạ mức độ nếu mất chi tiết da.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "smooth_amount": {
         "label": "Mức độ làm mịn",
-        "tooltip_short": "Kéo để tăng hoặc giảm độ mịn.",
-        "tooltip_long": "Điều chỉnh lượng làm mịn trong chế độ đang chọn. Khi nào dùng: Tinh chỉnh sau khi chọn chế độ. Giá trị thường dùng: Mức làm mịn 30–60. Lưu ý: Trên 70 hầu hết đều trông giả.",
+        "tooltip_short": "Tăng hoặc giảm độ mịn từ 0 đến 100.",
+        "tooltip_long": "Dùng mũi tên để đổi 1, giữ Shift để đổi 10. Tăng từ từ và xem lại ở 100%.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "keep_texture": {
         "label": "Giữ kết cấu da",
         "tooltip_short": "Giữ lỗ chân lông và vân da khi làm mịn.",
-        "tooltip_long": "Chồng lại chi tiết tần số cao lên da đã mịn. Khi nào dùng: Muốn da mịn nhưng không bị nhựa. Giá trị thường dùng: Giữ lại 30–60. Lưu ý: Giữ quá nhiều thì làm mịn mất tác dụng.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "tooltip_long": "Từ 0 đến 100. Tăng nếu thấy mất vân da ở 100%. Giữ Shift và nhấn mũi tên để đổi 10 điểm.",
+        "guide_anchor": "06-retouch-da#giu-ket-cau"
       },
       "conceal": {
         "label": "Che khuyết điểm",
@@ -1565,20 +1565,128 @@
       },
       "neutral_db": {
         "label": "Dodge & Burn xám trung tính",
-        "tooltip_short": "Làm sáng/tối cục bộ trên lớp xám để tạo khối mà không lệch màu.",
-        "tooltip_long": "Vẽ sáng-tối lên lớp xám trung tính để tạo chiều sâu khuôn mặt. Khi nào dùng: Làm nổi sống mũi, gò má, ảnh beauty cao cấp. Giá trị thường dùng: Cọ mềm, lưu lượng 1–3%. Lưu ý: Dùng lưu lượng cao tạo đốm loang.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "tooltip_short": "Cân bằng sáng tối cục bộ trên da.",
+        "tooltip_long": "Dùng mức nhẹ, kiểm tra khối mặt ở toàn ảnh và chi tiết ở 100%.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
       },
       "auto_db": {
         "label": "D&B tự động",
-        "tooltip_short": "Tự làm phẳng ánh sáng và bóng trên da.",
-        "tooltip_long": "So sánh độ sáng cục bộ để làm đều. Khi nào dùng: Da bị đốm sáng-tối do mụn, lõm. Giá trị thường dùng: Lượng 30–50. Lưu ý: Làm quá mất khối mặt.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "tooltip_short": "Cân bằng chuyển sáng tối nhỏ trên da.",
+        "tooltip_long": "Từ 0 đến 100. Bắt đầu thấp rồi tăng từ từ để giữ khối mặt.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
       },
       "contour": {
         "label": "Tạo khối mặt",
         "tooltip_short": "Làm sống mũi, gò má nổi bật.",
         "tooltip_long": "Dựa trên điểm mốc khuôn mặt để thêm sáng tối nhẹ. Khi nào dùng: Ảnh chân dung phẳng, chụp trực diện. Giá trị thường dùng: Lượng 20–40. Lưu ý: Quá nhiều giống makeup đậm.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "panel": {
+        "label": "Da",
+        "tooltip_short": "Làm mịn da và chỉnh sáng tối cục bộ.",
+        "tooltip_long": "Chọn khuôn mặt hoặc dùng mức tự động cho các mặt đủ điều kiện.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "smooth_off": {
+        "label": "Tắt mức tự động",
+        "tooltip_short": "Gỡ các lớp làm mịn tự động trong vùng chọn.",
+        "tooltip_long": "Lớp chỉnh tay và nét D&B được giữ. Dùng Ctrl+Z để hoàn tác.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "mode_highpass": {
+        "label": "High-pass",
+        "tooltip_short": "Làm mờ loang nhỏ, giữ lỗ chân lông. Hợp hầu hết ảnh.",
+        "tooltip_long": "Thử mức độ 20–40 và thêm D&B nhẹ. Trên 60 thường trông giả, hãy kiểm tra ở 100%.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "mode_freqsep": {
+        "label": "Tách tần số",
+        "tooltip_short": "Chỉnh riêng loang lớn và chuyển sắc nhỏ.",
+        "tooltip_long": "Chỉnh dải thấp, dải cao và bán kính tách. Tăng giữ kết cấu nếu chi tiết da giảm.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "mode_neutral_gray": {
+        "label": "Xám trung tính",
+        "tooltip_short": "Cân bằng sáng tối cục bộ bằng D&B tự động.",
+        "tooltip_long": "Điều chỉnh cường độ, quy mô, độ làm tối và tạo khối. Dùng lớp quan sát để tìm vùng cần kiểm tra.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "fs_low": {
+        "label": "Dải thấp",
+        "tooltip_short": "Chỉnh mức làm mịn loang lớn từ 0 đến 100.",
+        "tooltip_long": "Giảm dải thấp nếu các vùng chuyển sáng tối rộng mất chiều sâu.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "fs_high": {
+        "label": "Dải cao",
+        "tooltip_short": "Chỉnh mức làm mịn loang nhỏ từ 0 đến 100.",
+        "tooltip_long": "Giảm dải cao khi chi tiết da bị mờ ở 100%.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "fs_radius": {
+        "label": "Bán kính tách",
+        "tooltip_short": "Đổi bán kính tương đối từ 0,5 đến 2,0.",
+        "tooltip_long": "Mũi tên đổi 0,05. Giữ Shift để đổi 0,5. Kiểm tra lại dải thấp và dải cao sau khi đổi.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "dnb_scale": {
+        "label": "Quy mô D&B",
+        "tooltip_short": "Chọn vùng tác động mịn, vừa hoặc thô.",
+        "tooltip_long": "Bắt đầu ở Vừa. Chọn Mịn cho chuyển sắc nhỏ hoặc Thô cho vùng rộng.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "dnb_burn": {
+        "label": "Tỷ trọng làm tối",
+        "tooltip_short": "Đặt tỷ trọng làm tối của D&B tự động.",
+        "tooltip_long": "Từ 0 đến 100. Hạ nếu vùng sáng điều chỉnh mất chiều sâu.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "dnb_contour": {
+        "label": "Giữ khối",
+        "tooltip_short": "Điều chỉnh mức giữ chuyển sắc tạo khối.",
+        "tooltip_long": "Từ 0 đến 100. Kiểm tra gò má và sống mũi khi đổi giá trị.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "obs_view": {
+        "label": "Lớp quan sát D&B",
+        "tooltip_short": "Bật hoặc tắt lớp xám để kiểm tra vùng sáng tối.",
+        "tooltip_long": "Nhấn Space hoặc Enter khi nút có tiêu điểm. Lớp chỉ hiện trong vùng xem và không xuất ra ảnh.",
+        "guide_anchor": "06-retouch-da#lop-quan-sat"
+      },
+      "dnb_manual_dodge": {
+        "label": "Cọ làm sáng",
+        "tooltip_short": "Tô lên vùng da muốn làm sáng.",
+        "tooltip_long": "Bắt đầu ở lưu lượng 2%. Mỗi nét là một bước Ctrl+Z. Nhấn Esc trên ảnh để thoát cọ.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "dnb_manual_burn": {
+        "label": "Cọ làm tối",
+        "tooltip_short": "Tô lên vùng da muốn làm tối.",
+        "tooltip_long": "Bắt đầu ở lưu lượng 2%. Mỗi nét là một bước Ctrl+Z. Nhấn Esc trên ảnh để thoát cọ.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "dnb_flow": {
+        "label": "Lưu lượng cọ",
+        "tooltip_short": "Đặt hiệu lực mỗi dấu cọ từ 0,5% đến 10%.",
+        "tooltip_long": "Bắt đầu ở 2%. Nhấn mũi tên để đổi 0,5 điểm phần trăm và tô từng nét nhẹ.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "restore_texture": {
+        "label": "Khôi phục kết cấu {pct}",
+        "tooltip_short": "Tăng giữ kết cấu cho khuôn mặt đã chọn.",
+        "tooltip_long": "Khi được đề xuất, dùng hành động để tăng giữ kết cấu tối đa đến 100 rồi kiểm tra ở 100%.",
+        "guide_anchor": "06-retouch-da#giu-ket-cau"
+      },
+      "layer_enabled": {
+        "label": "Bật lớp làm mịn",
+        "tooltip_short": "Bật hoặc tắt lớp làm mịn đang được chỉnh.",
+        "tooltip_long": "Tắt tạm để xem hiệu ứng của lớp. Dùng Ctrl+Z để khôi phục trạng thái trước.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "compare": {
+        "label": "Trước/Sau",
+        "tooltip_short": "Chia ảnh để so sánh trước và sau retouch.",
+        "tooltip_long": "Bấm lại để đóng chế độ chia ảnh. Giữ phím Backslash để xem trước tạm thời.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       }
     },
@@ -2041,6 +2149,96 @@
   },
   "context": {
     "profile": {
+      "wedding": {
+        "label": "Cưới",
+        "tooltip_short": "Hạnh phúc, ấm, thanh lịch",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Cưới. Khi nào dùng: Khi chọn hồ sơ cho ảnh cưới. Giá trị thường dùng: Hạnh phúc, ấm, thanh lịch. Lưu ý: Tránh da nhựa; váy trắng cháy. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "prewedding": {
+        "label": "Pre-wedding / ảnh viện",
+        "tooltip_short": "Trong trẻo, nhẹ nhàng, giàu chất điện ảnh",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Pre-wedding / ảnh viện. Khi nào dùng: Khi chọn hồ sơ cho ảnh pre-wedding / ảnh viện. Giá trị thường dùng: Trong trẻo, nhẹ nhàng, giàu chất điện ảnh. Lưu ý: Tránh mắt phóng; mặt trắng cổ đen. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "graduation": {
+        "label": "Kỷ yếu / tốt nghiệp",
+        "tooltip_short": "Da tự nhiên, trẻ trung, giống bạn thật",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Kỷ yếu / tốt nghiệp. Khi nào dùng: Khi chọn hồ sơ cho ảnh kỷ yếu / tốt nghiệp. Giá trị thường dùng: Trẻ trung, giống bạn thật. Lưu ý: Tránh làm mọi khuôn mặt giống nhau. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "corporate": {
+        "label": "Doanh nghiệp / CCCD",
+        "tooltip_short": "Chân thực, không làm đẹp rõ rệt",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Doanh nghiệp / CCCD. Khi nào dùng: Khi chọn hồ sơ cho ảnh doanh nghiệp / cccd. Giá trị thường dùng: Tin cậy, chân thực. Lưu ý: Tránh liquify; làm đẹp rõ rệt. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "beauty_ad": {
+        "label": "Quảng cáo mỹ phẩm",
+        "tooltip_short": "Da chỉn chu, giữ kết cấu tự nhiên",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Quảng cáo mỹ phẩm. Khi nào dùng: Khi chọn hồ sơ cho ảnh quảng cáo mỹ phẩm. Giá trị thường dùng: Da chỉn chu, giữ kết cấu tự nhiên. Lưu ý: Tránh da nhựa; sai màu sản phẩm; thiếu nhãn retouch ở một số thị trường. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "fashion": {
+        "label": "Thời trang editorial",
+        "tooltip_short": "Phong cách, concept",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Thời trang editorial. Khi nào dùng: Khi chọn hồ sơ cho ảnh thời trang editorial. Giá trị thường dùng: Phong cách, concept. Lưu ý: Tránh mất chất liệu vải. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "street": {
+        "label": "Đường phố",
+        "tooltip_short": "Khoảnh khắc thật",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Đường phố. Khi nào dùng: Khi chọn hồ sơ cho ảnh đường phố. Giá trị thường dùng: Khoảnh khắc thật. Lưu ý: Tránh retouch da. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "travel": {
+        "label": "Du lịch",
+        "tooltip_short": "Gợi cảm xúc nơi chốn",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Du lịch. Khi nào dùng: Khi chọn hồ sơ cho ảnh du lịch. Giá trị thường dùng: Gợi cảm xúc nơi chốn. Lưu ý: Tránh hdr halo; bão hoà quá mức. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "food": {
+        "label": "Món ăn",
+        "tooltip_short": "Thèm ăn, tươi, ấm",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Món ăn. Khi nào dùng: Khi chọn hồ sơ cho ảnh món ăn. Giá trị thường dùng: Thèm ăn, tươi, ấm. Lưu ý: Tránh ám xanh và cháy vùng sáng. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "product": {
+        "label": "Sản phẩm",
+        "tooltip_short": "Đúng màu, sạch",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Sản phẩm. Khi nào dùng: Khi chọn hồ sơ cho ảnh sản phẩm. Giá trị thường dùng: Đúng màu, sạch. Lưu ý: Tránh sai màu so với thật. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "newborn": {
+        "label": "Sơ sinh",
+        "tooltip_short": "Dịu dàng, ấm",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Sơ sinh. Khi nào dùng: Khi chọn hồ sơ cho ảnh sơ sinh. Giá trị thường dùng: Dịu dàng, ấm. Lưu ý: Tránh làm đều da quá mức; cast vàng/xanh. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "elderly": {
+        "label": "Người lớn tuổi",
+        "tooltip_short": "Phẩm giá, kết cấu",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Người lớn tuổi. Khi nào dùng: Khi chọn hồ sơ cho ảnh người lớn tuổi. Giá trị thường dùng: Phẩm giá, kết cấu. Lưu ý: Tránh xoá nếp nhăn; trẻ hoá giả. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "mens": {
+        "label": "Chân dung nam",
+        "tooltip_short": "Khoẻ khoắn, tự nhiên",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Chân dung nam. Khi nào dùng: Khi chọn hồ sơ cho ảnh chân dung nam. Giá trị thường dùng: Khoẻ khoắn, tự nhiên. Lưu ý: Tránh da quá mịn/hồng; v-line quá đà. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "aodai": {
+        "label": "Áo dài / đồ truyền thống",
+        "tooltip_short": "Đúng màu vải, thanh lịch",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Áo dài / đồ truyền thống. Khi nào dùng: Khi chọn hồ sơ cho ảnh áo dài / đồ truyền thống. Giá trị thường dùng: Đúng màu vải, thanh lịch. Lưu ý: Tránh biến dạng hoa văn; sai màu lụa. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "night_neon": {
+        "label": "Đêm / neon",
+        "tooltip_short": "Giữ ám màu đèn có chủ đích",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Đêm / neon. Khi nào dùng: Khi chọn hồ sơ cho ảnh đêm / neon. Giá trị thường dùng: Giữ không khí và ám màu có chủ đích. Lưu ý: Tránh nhiễu màu; da ám tím ngoài ý muốn. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
       "select": {
         "label": "Ngữ cảnh chụp",
         "tooltip_short": "Chọn loại ảnh: chân dung, cưới, kỷ yếu... để gợi ý đúng tông.",
@@ -2591,6 +2789,64 @@
     }
   },
   "common": {
+    "skin": {
+      "info_ai_unavailable": "Chế độ AI đã lưu đang dùng Tách tần số thay thế.",
+      "info_face_too_small": "Bỏ qua khuôn mặt quá nhỏ.",
+      "info_low_confidence": "Bỏ qua khuôn mặt có mặt nạ da chưa đủ tin cậy.",
+      "info_scale_fallback": "Kích thước hiệu ứng dựa trên cạnh ngắn của ảnh.",
+      "observation_on": "Đang hiển thị lớp quan sát D&B.",
+      "scale_fine": "Mịn",
+      "scale_medium": "Vừa",
+      "scale_coarse": "Thô"
+    },
+    "context": {
+      "goal": {
+        "wedding": "Hạnh phúc, ấm, thanh lịch",
+        "prewedding": "Trong trẻo, nhẹ nhàng, giàu chất điện ảnh",
+        "graduation": "Trẻ trung, giống bạn thật",
+        "corporate": "Tin cậy, chân thực",
+        "beauty_ad": "Da chỉn chu, giữ kết cấu tự nhiên",
+        "fashion": "Phong cách, concept",
+        "street": "Khoảnh khắc thật",
+        "travel": "Gợi cảm xúc nơi chốn",
+        "food": "Thèm ăn, tươi, ấm",
+        "product": "Đúng màu, sạch",
+        "newborn": "Dịu dàng, ấm",
+        "elderly": "Phẩm giá, kết cấu",
+        "mens": "Khoẻ khoắn, tự nhiên",
+        "aodai": "Đúng màu vải, thanh lịch",
+        "night_neon": "Giữ không khí và ám màu có chủ đích"
+      },
+      "avoid": {
+        "wedding_1": "Da nhựa",
+        "wedding_2": "Váy trắng cháy",
+        "prewedding_1": "Mắt phóng",
+        "prewedding_2": "Mặt trắng cổ đen",
+        "graduation_1": "Làm mọi khuôn mặt giống nhau",
+        "corporate_1": "Liquify",
+        "corporate_2": "Làm đẹp rõ rệt",
+        "beauty_ad_1": "Da nhựa",
+        "beauty_ad_2": "Sai màu sản phẩm",
+        "beauty_ad_3": "Thiếu nhãn retouch ở một số thị trường",
+        "fashion_1": "Mất chất liệu vải",
+        "street_1": "Retouch da",
+        "travel_1": "HDR halo",
+        "travel_2": "Bão hoà quá mức",
+        "food_1": "Ám xanh",
+        "food_2": "Cháy vùng sáng",
+        "product_1": "Sai màu so với thật",
+        "newborn_1": "Làm đều da quá mức",
+        "newborn_2": "Cast vàng/xanh",
+        "elderly_1": "Xoá nếp nhăn",
+        "elderly_2": "Trẻ hoá giả",
+        "mens_1": "Da quá mịn/hồng",
+        "mens_2": "V-line quá đà",
+        "aodai_1": "Biến dạng hoa văn",
+        "aodai_2": "Sai màu lụa",
+        "night_neon_1": "Nhiễu màu",
+        "night_neon_2": "Da ám tím ngoài ý muốn"
+      }
+    },
     "batch": {
       "autosync_targets": "{count, plural, other {Tự đồng bộ: # ảnh}}",
       "primary_description": "{name}, ảnh chủ",
@@ -3709,7 +3965,8 @@
       "mask_add": "Thêm mask",
       "mask_edit": "Chỉnh mask",
       "mask_delete": "Xóa mask",
-      "retouch_apply": "Áp dụng Heal / Clone / Remove"
+      "retouch_apply": "Áp dụng retouch",
+      "skin_retouch": "Chỉnh da"
     },
     "mask": {
       "stroke_budget_warn": "Dữ liệu nét cọ đã gần giới hạn (1,5/2 MiB). Hãy dùng Gộp nét để giải phóng.",

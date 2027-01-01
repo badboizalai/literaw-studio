@@ -436,6 +436,32 @@ export const commands = {
 	 */
 	retFaceLandmarksStream: (sessionId: string, faceIds: string[], channel: Channel<Bin>, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("ret_face_landmarks_stream", { sessionId, faceIds, channel }, options)),
 	/**
+	 * # Errors
+	 * As `require_faces` (SPEC-M03) and
+	 * [`skin_apply_auto`](crate::session::edit_session::EditSession::skin_apply_auto).
+	 */
+	retApplyAuto: (sessionId: string, level: SkinLevel, faceIds: string[] | null, contextId: string | null, options?: InvokeOptions) => typedError<ApplyAutoResult_Serialize, IpcError_Serialize>(__TAURI_INVOKE("ret_apply_auto", { sessionId, level, faceIds, contextId }, options)),
+	/**
+	 * # Errors
+	 * See [`skin_layer_upsert`](crate::session::edit_session::EditSession::skin_layer_upsert).
+	 */
+	retLayerUpsert: (sessionId: string, layer: LayerInput_Deserialize, options?: InvokeOptions) => typedError<LayerUpserted_Serialize, IpcError_Serialize>(__TAURI_INVOKE("ret_layer_upsert", { sessionId, layer }, options)),
+	/**
+	 * # Errors
+	 * See [`skin_layer_delete`](crate::session::edit_session::EditSession::skin_layer_delete).
+	 */
+	retLayerDelete: (sessionId: string, layerIds: string[], options?: InvokeOptions) => typedError<RemovedLayers, IpcError_Serialize>(__TAURI_INVOKE("ret_layer_delete", { sessionId, layerIds }, options)),
+	/**
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown session.
+	 */
+	retGetMetrics: (sessionId: string, options?: InvokeOptions) => typedError<SkinMetricsResp_Serialize, IpcError_Serialize>(__TAURI_INVOKE("ret_get_metrics", { sessionId }, options)),
+	/**
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown session.
+	 */
+	retSetOverlay: (sessionId: string, overlay: OverlayKind, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("ret_set_overlay", { sessionId, overlay }, options)),
+	/**
 	 * Prepares, shows or drops the Before frame of a session.
 	 * 
 	 * # Errors
@@ -477,6 +503,16 @@ export const commands = {
 	 * See [`EditSession::mask_create`].
 	 */
 	maskCreate: (sessionId: string, mask: ParamsJson, options?: InvokeOptions) => typedError<MaskCreated, IpcError_Serialize>(__TAURI_INVOKE("mask_create", { sessionId, mask }, options)),
+	/**
+	 * # Errors
+	 * Unknown session, disabled parsing, or an error starting the local job.
+	 */
+	maskAiGenerate: (sessionId: string, task: MaskAiTask, options: MaskAiOptions_Deserialize, _options?: InvokeOptions) => typedError<MaskAiStarted, IpcError_Serialize>(__TAURI_INVOKE("mask_ai_generate", { sessionId, task, options }, _options)),
+	/**
+	 * # Errors
+	 * Reports an unexpected failure at the IPC boundary.
+	 */
+	aiParsingCapability: (options?: InvokeOptions) => typedError<ParsingCapabilityInfo_Serialize, IpcError_Serialize>(__TAURI_INVOKE("ai_parsing_capability", undefined, options)),
 	/**
 	 * # Errors
 	 * See [`EditSession::mask_update`].
@@ -1373,6 +1409,22 @@ export type AppState = {
 	safeMode: boolean,
 };
 
+export type ApplyAutoResult = ApplyAutoResult_Serialize | ApplyAutoResult_Deserialize;
+
+export type ApplyAutoResult_Deserialize = {
+	layerIds: string[],
+	paramsVersion: number,
+	metrics: SkinMetricsDto_Deserialize[],
+	skipped: SkippedFace[],
+};
+
+export type ApplyAutoResult_Serialize = {
+	layerIds: string[],
+	paramsVersion: number,
+	metrics: SkinMetricsDto_Serialize[],
+	skipped: SkippedFace[],
+};
+
 export type ApplyReport = ApplyReport_Serialize | ApplyReport_Deserialize;
 
 export type ApplyReport_Deserialize = {
@@ -1457,6 +1509,8 @@ export type CanvasPx = {
 	w: number,
 	h: number,
 };
+
+export type CapabilityReason = "license_gate" | "model_absent" | "runtime";
 
 export type Category = "general" | "portrait" | "wedding" | "graduation" | "travel" | "street" | "film" | "bw" | "food" | "product" | "night" | "traditional";
 
@@ -1881,6 +1935,11 @@ export type FaceQualityDto = {
 	occludedPartial: boolean,
 	lowLight: boolean,
 	cutByFrame: boolean,
+};
+
+export type FaceRef = {
+	faceId: string,
+	bboxNorm: [(number | null), (number | null), (number | null), (number | null)],
 };
 
 /**  Face size bucket derived from `iod_px` (SPEC-M03 §5, `contracts/ipc-face.md` §1). */
@@ -2469,6 +2528,51 @@ export type JobQueueState_Serialize = {
 /**  Job lifecycle state (REQ-F04-21). Only `Done`, `Failed`, and `Cancelled` are terminal. */
 export type JobState = "queued" | "running" | "paused" | "done" | "failed" | "cancelled";
 
+/**  `layer` of `ret_layer_upsert`. */
+export type LayerInput = LayerInput_Serialize | LayerInput_Deserialize;
+
+/**  `layer` of `ret_layer_upsert`. */
+export type LayerInput_Deserialize = {
+	id?: string | null,
+	type: string,
+	/**  Layer params with the names of `skin_smooth.schema.json`. */
+	params: ParamsJson,
+	faceRef?: ParamsJson | null,
+	ai?: ParamsJson | null,
+	maskRef?: string | null,
+	opacity?: number | null,
+	enabled?: boolean | null,
+};
+
+/**  `layer` of `ret_layer_upsert`. */
+export type LayerInput_Serialize = {
+	id: string | null,
+	type: string,
+	/**  Layer params with the names of `skin_smooth.schema.json`. */
+	params: ParamsJson,
+	faceRef: ParamsJson | null,
+	ai: ParamsJson | null,
+	maskRef: string | null,
+	opacity: number | null,
+	enabled: boolean | null,
+};
+
+export type LayerUpserted = LayerUpserted_Serialize | LayerUpserted_Deserialize;
+
+export type LayerUpserted_Deserialize = {
+	layerId: string,
+	paramsVersion: number,
+	metrics: SkinMetricsDto_Deserialize[],
+	scaleFallback: boolean,
+};
+
+export type LayerUpserted_Serialize = {
+	layerId: string,
+	paramsVersion: number,
+	metrics: SkinMetricsDto_Serialize[],
+	scaleFallback: boolean,
+};
+
 /**  Result of `lib_cache_info` (`contracts/library_ipc.rs`, REQ-U02-09). */
 export type LibCacheInfo = {
 	/**  Cached thumbnail bytes (`f64` exact up to 2^53, REQ-F04-06). */
@@ -2650,8 +2754,26 @@ export type LutRecord_Serialize = {
 
 export type LutSourceFormat = "cube" | "hald_png" | "hald_tiff" | "builtin";
 
+export type MaskAiOptions = MaskAiOptions_Serialize | MaskAiOptions_Deserialize;
+
+export type MaskAiOptions_Deserialize = {
+	classes?: string[] | null,
+	faceRef?: FaceRef | null,
+};
+
+export type MaskAiOptions_Serialize = {
+	classes: string[] | null,
+	faceRef: FaceRef | null,
+};
+
+export type MaskAiStarted = {
+	jobId: JobId,
+};
+
 /**  Whether the AI part of a mask can be drawn. */
 export type MaskAiState = "ok" | "ai_pending" | "ai_unavailable";
+
+export type MaskAiTask = "face_parts" | "person";
 
 export type MaskCreated = {
 	maskId: string,
@@ -2824,6 +2946,8 @@ export type OpenedPath_Serialize = {
 
 export type OutputSpace = "srgb" | "adobergb" | "displayp3";
 
+export type OverlayKind = "none" | "dnb_observe";
+
 export type OverlayMode = "red" | "bw" | "color_on_bw" | "off";
 
 export type Overwrite = "rename" | "skip" | "ask";
@@ -2913,6 +3037,22 @@ export type ParamsJson = unknown;
 /**  Monotonic parameter version returned by session mutations (REQ-F04-07). */
 export type ParamsVersion = {
 	paramsVersion: number,
+};
+
+export type ParsingCapability = "full" | "reduced" | "basic" | "none";
+
+export type ParsingCapabilityInfo = ParsingCapabilityInfo_Serialize | ParsingCapabilityInfo_Deserialize;
+
+export type ParsingCapabilityInfo_Deserialize = {
+	capability: ParsingCapability,
+	missing: string[],
+	reason?: CapabilityReason | null,
+};
+
+export type ParsingCapabilityInfo_Serialize = {
+	capability: ParsingCapability,
+	missing: string[],
+	reason?: CapabilityReason,
 };
 
 export type PasteRequest = PasteRequest_Serialize | PasteRequest_Deserialize;
@@ -3266,6 +3406,10 @@ export type RefreshCounts = {
 	changed: number,
 };
 
+export type RemovedLayers = {
+	paramsVersion: number,
+};
+
 /**  What the render loop of a develop session is doing. */
 export type RenderPhase = 
 /**  The RAW is not decoded yet (CHG-0038). */
@@ -3454,6 +3598,72 @@ export type SidecarSettings_Serialize = {
 	history_persist: number,
 };
 
+/**  Automatic levels 1–3 (spec §6.1); level 0 deletes the automatic layers. */
+export type SkinLevel = "light" | "natural" | "studio";
+
+/**  `SkinMetrics` of skin-common.md §5. */
+export type SkinMetricsDto = SkinMetricsDto_Serialize | SkinMetricsDto_Deserialize;
+
+/**  `SkinMetrics` of skin-common.md §5. */
+export type SkinMetricsDto_Deserialize = {
+	faceId: string,
+	trs: number | null,
+	trsReliable: boolean,
+	entropyRatio: number | null,
+	chromaVarRatio: number | null,
+	unevenReduction: number | null,
+	meanDl: number | null,
+	meanDlab: [(number | null), (number | null), (number | null)],
+	faceNeckDe?: [(number | null), (number | null)] | null,
+	smoothingPct: number,
+	levelEffective: number,
+	mode?: SkinModeDto | null,
+	blemishHealed: number,
+	healAreaPct: number | null,
+	wrinkleFactor: number | null,
+	darkCircleDl: number | null,
+	tonePreset?: string | null,
+	toneAmount: number,
+};
+
+/**  `SkinMetrics` of skin-common.md §5. */
+export type SkinMetricsDto_Serialize = {
+	faceId: string,
+	trs: number | null,
+	trsReliable: boolean,
+	entropyRatio: number | null,
+	chromaVarRatio: number | null,
+	unevenReduction: number | null,
+	meanDl: number | null,
+	meanDlab: [(number | null), (number | null), (number | null)],
+	faceNeckDe: [(number | null), (number | null)] | null,
+	smoothingPct: number,
+	levelEffective: number,
+	mode: SkinModeDto | null,
+	blemishHealed: number,
+	healAreaPct: number | null,
+	wrinkleFactor: number | null,
+	darkCircleDl: number | null,
+	tonePreset: string | null,
+	toneAmount: number,
+};
+
+export type SkinMetricsResp = SkinMetricsResp_Serialize | SkinMetricsResp_Deserialize;
+
+export type SkinMetricsResp_Deserialize = {
+	trs?: number | null,
+	faces: SkinMetricsDto_Deserialize[],
+};
+
+export type SkinMetricsResp_Serialize = {
+	trs: number | null,
+	faces: SkinMetricsDto_Serialize[],
+};
+
+export type SkinModeDto = "highpass" | "freqsep" | "neutral_gray" | "ai";
+
+export type SkinSkipReason = "ai_low_confidence" | "face_too_small" | "no_face";
+
 export type SkipItem = SkipItem_Serialize | SkipItem_Deserialize;
 
 export type SkipItem_Deserialize = {
@@ -3471,6 +3681,11 @@ export type SkipItem_Serialize = {
 };
 
 export type SkipReason = "readonly" | "newer_schema" | "locked" | "edited_after_batch" | "orientation_mismatch" | "too_many_masks" | "no_face" | "ambiguous_face" | "clipped" | "extreme" | "no_neutral";
+
+export type SkippedFace = {
+	faceId: string,
+	reason: SkinSkipReason,
+};
 
 export type SortBy = "name" | "captureTime" | "modifiedTime";
 

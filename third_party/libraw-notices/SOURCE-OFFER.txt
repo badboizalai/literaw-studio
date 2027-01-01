@@ -1,0 +1,39 @@
+LibRaw 0.22.3 — Corresponding Source Offer (LGPL-2.1-only)
+==========================================================
+
+LiteRAW Studio dynamically links to LibRaw (`libraw.dll`), which is licensed
+under the GNU Lesser General Public License, Version 2.1 (LGPL-2.1-only).
+The full text of the license is provided in `LICENSE.LGPL` (and
+`licenses/texts/LGPL-2.1-only.txt`).
+
+Pinned Upstream Source
+----------------------
+- Project:   LibRaw (https://github.com/LibRaw/LibRaw)
+- Version:   0.22.3
+- Tag:       https://github.com/LibRaw/LibRaw/releases/tag/0.22.3
+- Commit:    cf02d66eb5c19d4e46df7aee0582e47a4918509a
+- Copyright: Copyright 2008-2026 LibRaw LLC
+
+Corresponding Source Archive (with Build Scripts & Patches)
+-----------------------------------------------------------
+In compliance with LGPL-2.1 §6, the complete corresponding source package for
+the exact `libraw.dll` distributed with this release — including the pinned
+LibRaw 0.22.3 source tree, the CMake build wrapper (`tools/libraw-cmake/`),
+build configuration (`BUILD_SHARED_LIBS=ON`, `USE_ZLIB=1`, `USE_JPEG=1`,
+without GPL/RawSpeed/Jasper/OpenMP), and any patches in `third_party/patches/`
+(currently none) — is published alongside each release binary at:
+
+- GitHub Releases: https://github.com/badboizalai/literaw-studio/releases
+- Release mirror:  Distributed alongside the installer/portable package on the
+                   official LiteRAW Studio release CDN (R2) under the same
+                   release tag.
+
+Written Offer
+-------------
+This source package will remain available for at least three (3) years from the
+date of distribution of the corresponding LiteRAW Studio release.
+
+Replacing libraw.dll
+--------------------
+See `REPLACE_DLL.md` in this directory for instructions on building and
+replacing `libraw.dll` with an ABI-compatible version.

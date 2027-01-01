@@ -36,6 +36,7 @@ pub mod nodes {
     pub mod presence;
     pub mod retouch_blemish;
     pub mod retouch_features;
+    pub mod retouch_liquify;
     pub mod retouch_skin;
     pub mod retouch_tone;
     pub mod tone;

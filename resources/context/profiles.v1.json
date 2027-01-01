@@ -1,0 +1,704 @@
+{
+  "schema_version": 1,
+  "data_version": "1.0.0",
+  "profiles": [
+    {
+      "id": "wedding",
+      "name_key": "context.profile.wedding.label",
+      "goal_key": "common.context.goal.wedding",
+      "avoid": [
+        "common.context.avoid.wedding_1",
+        "common.context.avoid.wedding_2"
+      ],
+      "retouch": {
+        "retouch_level_default": 2,
+        "default_smoothing_pct": 35,
+        "liquify_max_pct": {
+          "face": 4,
+          "body": 3,
+          "eye": 5
+        },
+        "grain_level": 1,
+        "max_delta_L": 8,
+        "guard_rules": {}
+      },
+      "tone_defaults": {
+        "contrast_delta": 0,
+        "saturation_delta": -3,
+        "warmth_delta": 0.5
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [
+          "high_contrast_bw",
+          "intentional_cast"
+        ],
+        "skin_protect_min": 60
+      },
+      "ui": {
+        "icon": "heart",
+        "order": 0
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": []
+      }
+    },
+    {
+      "id": "prewedding",
+      "name_key": "context.profile.prewedding.label",
+      "goal_key": "common.context.goal.prewedding",
+      "avoid": [
+        "common.context.avoid.prewedding_1",
+        "common.context.avoid.prewedding_2"
+      ],
+      "retouch": {
+        "retouch_level_default": 2,
+        "default_smoothing_pct": 45,
+        "liquify_max_pct": {
+          "face": 5,
+          "body": 4,
+          "eye": 6
+        },
+        "grain_level": 1,
+        "max_delta_L": 8,
+        "guard_rules": {}
+      },
+      "tone_defaults": {
+        "contrast_delta": 0,
+        "saturation_delta": -3,
+        "warmth_delta": 0.5
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [],
+        "skin_protect_min": 50
+      },
+      "ui": {
+        "icon": "camera",
+        "order": 1
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": []
+      }
+    },
+    {
+      "id": "graduation",
+      "name_key": "context.profile.graduation.label",
+      "goal_key": "common.context.goal.graduation",
+      "avoid": [
+        "common.context.avoid.graduation_1"
+      ],
+      "retouch": {
+        "retouch_level_default": 1,
+        "default_smoothing_pct": 25,
+        "liquify_max_pct": {
+          "face": 3,
+          "body": 2,
+          "eye": 4
+        },
+        "grain_level": 1,
+        "max_delta_L": 8,
+        "guard_rules": {
+          "G10": true
+        }
+      },
+      "tone_defaults": {
+        "contrast_delta": 0,
+        "saturation_delta": 5,
+        "warmth_delta": 0
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [
+          "intentional_cast"
+        ],
+        "skin_protect_min": 60
+      },
+      "ui": {
+        "icon": "graduation-cap",
+        "order": 2
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": []
+      }
+    },
+    {
+      "id": "corporate",
+      "name_key": "context.profile.corporate.label",
+      "goal_key": "common.context.goal.corporate",
+      "avoid": [
+        "common.context.avoid.corporate_1",
+        "common.context.avoid.corporate_2"
+      ],
+      "retouch": {
+        "retouch_level_default": 1,
+        "default_smoothing_pct": 10,
+        "liquify_max_pct": {
+          "face": 0,
+          "body": 0,
+          "eye": 0
+        },
+        "grain_level": 0,
+        "max_delta_L": 4,
+        "guard_rules": {
+          "G07": true,
+          "G11": true
+        }
+      },
+      "tone_defaults": {
+        "contrast_delta": 0,
+        "saturation_delta": 0,
+        "warmth_delta": 0
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [
+          "lut",
+          "grain",
+          "skin_tone"
+        ],
+        "skin_protect_min": 80
+      },
+      "ui": {
+        "icon": "briefcase",
+        "order": 3
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": []
+      }
+    },
+    {
+      "id": "beauty_ad",
+      "name_key": "context.profile.beauty_ad.label",
+      "goal_key": "common.context.goal.beauty_ad",
+      "avoid": [
+        "common.context.avoid.beauty_ad_1",
+        "common.context.avoid.beauty_ad_2",
+        "common.context.avoid.beauty_ad_3"
+      ],
+      "retouch": {
+        "retouch_level_default": 3,
+        "default_smoothing_pct": 50,
+        "liquify_max_pct": {
+          "face": 4,
+          "body": 0,
+          "eye": 5
+        },
+        "grain_level": 0,
+        "max_delta_L": 8,
+        "guard_rules": {
+          "G09": true
+        }
+      },
+      "tone_defaults": {
+        "contrast_delta": 5,
+        "saturation_delta": 5,
+        "warmth_delta": 0
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [
+          "grain"
+        ],
+        "skin_protect_min": 70
+      },
+      "ui": {
+        "icon": "sparkles",
+        "order": 4
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": []
+      }
+    },
+    {
+      "id": "fashion",
+      "name_key": "context.profile.fashion.label",
+      "goal_key": "common.context.goal.fashion",
+      "avoid": [
+        "common.context.avoid.fashion_1"
+      ],
+      "retouch": {
+        "retouch_level_default": 2,
+        "default_smoothing_pct": 30,
+        "liquify_max_pct": {
+          "face": 5,
+          "body": 5,
+          "eye": 6
+        },
+        "grain_level": 2,
+        "max_delta_L": 8,
+        "guard_rules": {
+          "G09": true
+        }
+      },
+      "tone_defaults": {
+        "contrast_delta": 10,
+        "saturation_delta": 0,
+        "warmth_delta": 0
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [],
+        "skin_protect_min": 40
+      },
+      "ui": {
+        "icon": "shirt",
+        "order": 5
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": []
+      }
+    },
+    {
+      "id": "street",
+      "name_key": "context.profile.street.label",
+      "goal_key": "common.context.goal.street",
+      "avoid": [
+        "common.context.avoid.street_1"
+      ],
+      "retouch": {
+        "retouch_level_default": 0,
+        "default_smoothing_pct": 0,
+        "liquify_max_pct": {
+          "face": 0,
+          "body": 0,
+          "eye": 0
+        },
+        "grain_level": 2,
+        "max_delta_L": 8,
+        "guard_rules": {}
+      },
+      "tone_defaults": {
+        "contrast_delta": 8,
+        "saturation_delta": 0,
+        "warmth_delta": 0
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [
+          "skin_tone"
+        ],
+        "skin_protect_min": 40
+      },
+      "ui": {
+        "icon": "building",
+        "order": 6
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": []
+      }
+    },
+    {
+      "id": "travel",
+      "name_key": "context.profile.travel.label",
+      "goal_key": "common.context.goal.travel",
+      "avoid": [
+        "common.context.avoid.travel_1",
+        "common.context.avoid.travel_2"
+      ],
+      "retouch": {
+        "retouch_level_default": 1,
+        "default_smoothing_pct": 10,
+        "liquify_max_pct": {
+          "face": 0,
+          "body": 0,
+          "eye": 0
+        },
+        "grain_level": 1,
+        "max_delta_L": 8,
+        "guard_rules": {}
+      },
+      "tone_defaults": {
+        "contrast_delta": 3,
+        "saturation_delta": 10,
+        "warmth_delta": 0
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [],
+        "skin_protect_min": 40
+      },
+      "ui": {
+        "icon": "map",
+        "order": 7
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": [
+          {
+            "field": "name.vi",
+            "from": "Du lịch / phong cảnh",
+            "to": "Du lịch",
+            "reason": "Bỏ nhãn phong cảnh vì v1 chỉ có hồ sơ Du lịch."
+          },
+          {
+            "field": "name.en",
+            "from": "Travel / landscape",
+            "to": "Travel",
+            "reason": "Bỏ nhãn phong cảnh vì v1 chỉ có hồ sơ Du lịch."
+          }
+        ]
+      }
+    },
+    {
+      "id": "food",
+      "name_key": "context.profile.food.label",
+      "goal_key": "common.context.goal.food",
+      "avoid": [
+        "common.context.avoid.food_1",
+        "common.context.avoid.food_2"
+      ],
+      "retouch": {
+        "retouch_level_default": 0,
+        "default_smoothing_pct": 0,
+        "liquify_max_pct": {
+          "face": 0,
+          "body": 0,
+          "eye": 0
+        },
+        "grain_level": 0,
+        "max_delta_L": 8,
+        "guard_rules": {}
+      },
+      "tone_defaults": {
+        "contrast_delta": 3,
+        "saturation_delta": 12,
+        "warmth_delta": 1
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [
+          "cool_cast"
+        ],
+        "skin_protect_min": 40
+      },
+      "ui": {
+        "icon": "utensils",
+        "order": 8
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": []
+      }
+    },
+    {
+      "id": "product",
+      "name_key": "context.profile.product.label",
+      "goal_key": "common.context.goal.product",
+      "avoid": [
+        "common.context.avoid.product_1"
+      ],
+      "retouch": {
+        "retouch_level_default": 0,
+        "default_smoothing_pct": 0,
+        "liquify_max_pct": {
+          "face": 0,
+          "body": 0,
+          "eye": 0
+        },
+        "grain_level": 0,
+        "max_delta_L": 8,
+        "guard_rules": {}
+      },
+      "tone_defaults": {
+        "contrast_delta": -3,
+        "saturation_delta": 0,
+        "warmth_delta": 0
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [
+          "lut",
+          "intentional_cast"
+        ],
+        "skin_protect_min": 40
+      },
+      "ui": {
+        "icon": "package",
+        "order": 9
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": []
+      }
+    },
+    {
+      "id": "newborn",
+      "name_key": "context.profile.newborn.label",
+      "goal_key": "common.context.goal.newborn",
+      "avoid": [
+        "common.context.avoid.newborn_1",
+        "common.context.avoid.newborn_2"
+      ],
+      "retouch": {
+        "retouch_level_default": 1,
+        "default_smoothing_pct": 20,
+        "liquify_max_pct": {
+          "face": 0,
+          "body": 0,
+          "eye": 0
+        },
+        "grain_level": 1,
+        "max_delta_L": 8,
+        "guard_rules": {}
+      },
+      "tone_defaults": {
+        "contrast_delta": -5,
+        "saturation_delta": -5,
+        "warmth_delta": 1
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [
+          "grain",
+          "skin_tone"
+        ],
+        "skin_protect_min": 70
+      },
+      "ui": {
+        "icon": "baby",
+        "order": 10
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": []
+      }
+    },
+    {
+      "id": "elderly",
+      "name_key": "context.profile.elderly.label",
+      "goal_key": "common.context.goal.elderly",
+      "avoid": [
+        "common.context.avoid.elderly_1",
+        "common.context.avoid.elderly_2"
+      ],
+      "retouch": {
+        "retouch_level_default": 1,
+        "default_smoothing_pct": 15,
+        "liquify_max_pct": {
+          "face": 2,
+          "body": 0,
+          "eye": 0
+        },
+        "grain_level": 1,
+        "max_delta_L": 8,
+        "guard_rules": {}
+      },
+      "tone_defaults": {
+        "contrast_delta": 3,
+        "saturation_delta": 0,
+        "warmth_delta": 0.5
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [
+          "skin_tone"
+        ],
+        "skin_protect_min": 60
+      },
+      "ui": {
+        "icon": "user",
+        "order": 11
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": []
+      }
+    },
+    {
+      "id": "mens",
+      "name_key": "context.profile.mens.label",
+      "goal_key": "common.context.goal.mens",
+      "avoid": [
+        "common.context.avoid.mens_1",
+        "common.context.avoid.mens_2"
+      ],
+      "retouch": {
+        "retouch_level_default": 1,
+        "default_smoothing_pct": 15,
+        "liquify_max_pct": {
+          "face": 3,
+          "body": 0,
+          "eye": 3
+        },
+        "grain_level": 1,
+        "max_delta_L": 8,
+        "guard_rules": {}
+      },
+      "tone_defaults": {
+        "contrast_delta": 5,
+        "saturation_delta": -3,
+        "warmth_delta": 0
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [
+          "pink_skin"
+        ],
+        "skin_protect_min": 50
+      },
+      "ui": {
+        "icon": "user",
+        "order": 12
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": []
+      }
+    },
+    {
+      "id": "aodai",
+      "name_key": "context.profile.aodai.label",
+      "goal_key": "common.context.goal.aodai",
+      "avoid": [
+        "common.context.avoid.aodai_1",
+        "common.context.avoid.aodai_2"
+      ],
+      "retouch": {
+        "retouch_level_default": 1,
+        "default_smoothing_pct": 30,
+        "liquify_max_pct": {
+          "face": 3,
+          "body": 3,
+          "eye": 4
+        },
+        "grain_level": 1,
+        "max_delta_L": 8,
+        "guard_rules": {}
+      },
+      "tone_defaults": {
+        "contrast_delta": 0,
+        "saturation_delta": 3,
+        "warmth_delta": 0.5
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [],
+        "skin_protect_min": 60
+      },
+      "ui": {
+        "icon": "shirt",
+        "order": 13
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": [
+          {
+            "field": "name.vi",
+            "from": "Áo dài / trang phục truyền thống",
+            "to": "Áo dài / đồ truyền thống",
+            "reason": "Rút gọn nhãn tiếng Việt theo giới hạn 28 ký tự của F05."
+          }
+        ]
+      }
+    },
+    {
+      "id": "night_neon",
+      "name_key": "context.profile.night_neon.label",
+      "goal_key": "common.context.goal.night_neon",
+      "avoid": [
+        "common.context.avoid.night_neon_1",
+        "common.context.avoid.night_neon_2"
+      ],
+      "retouch": {
+        "retouch_level_default": 1,
+        "default_smoothing_pct": 20,
+        "liquify_max_pct": {
+          "face": 2,
+          "body": 0,
+          "eye": 3
+        },
+        "grain_level": 2,
+        "max_delta_L": 8,
+        "guard_rules": {
+          "G06": false
+        }
+      },
+      "tone_defaults": {
+        "contrast_delta": 15,
+        "saturation_delta": 10,
+        "warmth_delta": 0
+      },
+      "presets": {
+        "recommended": [],
+        "avoid_tags": [],
+        "skin_protect_min": 40
+      },
+      "ui": {
+        "icon": "moon",
+        "order": 14
+      },
+      "provenance": {
+        "source": "research",
+        "confidence": "estimate",
+        "refs": [
+          "docs/06-research/context_profiles.json"
+        ],
+        "overrides": []
+      }
+    }
+  ]
+}

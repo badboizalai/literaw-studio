@@ -124,7 +124,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PARSE-006, TC-INT-PARSE-007
 - **DoD:** [ ] `gen-contracts` diff = 0 · [ ] mask ghi ra hợp lệ theo `sidecar.schema.json` `$defs/ai_owner`
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (đã triển khai IPC và tham chiếu theo CHG-0103. App desktop còn thiếu host A01/A02 và đường cấp A03 cho renderer)
 
 ## T-M04-11 — UI lớp mask người + trạng thái cấp năng lực + low_confidence + i18n/tooltip/guide
 - **Refs:** spec §6, REQ-M04-08, REQ-M04-09

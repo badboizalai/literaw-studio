@@ -1,0 +1,148 @@
+# Manifest thành phần bên thứ ba đóng gói kèm LiteRAW Studio (SPEC-D07, DEC-149).
+# Khớp tệp runtime trong packaging/bundle-manifest.json (SPEC-D01).
+# Thành phần Cargo, npm và model AI được thu từ lockfile tương ứng, không lặp lại tại đây.
+version = 1
+
+[policy]
+allow = [
+  "LGPL-2.1-only",
+  "MIT",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "IJG",
+  "Zlib",
+  "CC-BY-SA-3.0",
+  "LicenseRef-Microsoft-DirectML",
+  "LicenseRef-Microsoft-VCRedist",
+]
+
+[[component]]
+name = "LibRaw"
+version = "0.22.3"
+kind = "native-dll"
+purl = "pkg:github/libraw/libraw@0.22.3"
+spdx = "LGPL-2.1-only"
+copyright = "Copyright 2008-2026 LibRaw LLC"
+source_url = "https://github.com/LibRaw/LibRaw/releases/tag/0.22.3"
+files = [{ path = "libraw.dll", hash_source = "signed-stage" }]
+linking = "dynamic"
+source_offer = "licenses/LibRaw/SOURCE-OFFER.txt"
+obligations = ["include-license-text", "include-copyright", "source-offer", "allow-replace-dll"]
+notes = "ADR-011, DEC-002, DEC-051: build route B (CMake wrapper tools/libraw-cmake/, commit cf02d66eb5c19d4e46df7aee0582e47a4918509a), USE_ZLIB=1, USE_JPEG=1, không bật GPL/RawSpeed/Jasper/OpenMP. Chờ ký Legal (T-D07-09 / V-Q2) trước phát hành ra ngoài."
+approved_by = "Tech Lead (pending Legal RC sign-off, T-D07-09)"
+approved_on = "2027-01-01"
+
+[[component]]
+name = "zlib"
+version = "1.3.1"
+kind = "native-dll"
+purl = "pkg:github/madler/zlib@1.3.1"
+spdx = "Zlib"
+copyright = "Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler"
+source_url = "https://github.com/madler/zlib/releases/tag/v1.3.1"
+files = [{ path = "libz.dll", hash_source = "signed-stage" }]
+linking = "dynamic"
+obligations = ["include-license-text", "include-copyright"]
+notes = "F01-W1, DEC-051: phụ thuộc runtime của libraw.dll (DNG deflate), stage từ $CODEC_BIN và ký ở bước stage."
+approved_by = "Tech Lead (pending Legal RC sign-off, T-D07-09)"
+approved_on = "2027-01-01"
+
+[[component]]
+name = "libjpeg-turbo"
+version = "3.2.1"
+kind = "native-dll"
+purl = "pkg:github/libjpeg-turbo/libjpeg-turbo@3.2.1"
+spdx = "IJG AND BSD-3-Clause AND Zlib"
+copyright = "Copyright (C) 2009-2026 D. R. Commander. All Rights Reserved."
+source_url = "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/tag/3.2.1"
+files = [
+  { path = "jpeg62.dll", hash_source = "signed-stage" },
+  { path = "turbojpeg.dll", hash_source = "signed-stage" },
+]
+linking = "dynamic"
+obligations = ["include-license-text", "include-copyright", "attribution"]
+notes = "DEC-051, CHG-0025: một bản dùng chung cho LibRaw DNG lossy JPEG (jpeg62.dll) và codec JPEG (turbojpeg.dll), stage từ $CODEC_BIN."
+approved_by = "Tech Lead (pending Legal RC sign-off, T-D07-09)"
+approved_on = "2027-01-01"
+
+[[component]]
+name = "libspng"
+version = "0.7.4"
+kind = "native-dll"
+purl = "pkg:github/randy408/libspng@0.7.4"
+spdx = "BSD-2-Clause"
+copyright = "Copyright (c) 2018-2023 Randy"
+source_url = "https://github.com/randy408/libspng/releases/tag/v0.7.4"
+files = [{ path = "spng.dll", hash_source = "signed-stage" }]
+linking = "dynamic"
+obligations = ["include-license-text", "include-copyright"]
+notes = "DEC-051, CHG-0025: codec PNG runtime stage từ $CODEC_BIN."
+approved_by = "Tech Lead (pending Legal RC sign-off, T-D07-09)"
+approved_on = "2027-01-01"
+
+[[component]]
+name = "Microsoft Visual C++ Redistributable (app-local CRT)"
+version = "14.x"
+kind = "redistributable"
+spdx = "LicenseRef-Microsoft-VCRedist"
+copyright = "Copyright (c) Microsoft Corporation. All rights reserved."
+source_url = "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files"
+files = [
+  { path = "vcruntime140.dll", sha256 = "0000000000000000000000000000000000000000000000000000000000000000" },
+  { path = "vcruntime140_1.dll", sha256 = "0000000000000000000000000000000000000000000000000000000000000000" },
+  { path = "msvcp140.dll", sha256 = "0000000000000000000000000000000000000000000000000000000000000000" },
+]
+linking = "dynamic"
+obligations = ["include-license-text", "redistribution-terms"]
+notes = "DEC-134: CRT app-local từ $VCToolsRedistDir/x64/Microsoft.VC*.CRT/, giữ chữ ký vendor. Hash 00..00 là placeholder chờ ghim từ T-D01-02 trên Windows CI."
+approved_by = "Tech Lead (pending T-D01-02 hash pin & Legal RC sign-off)"
+approved_on = "2027-01-01"
+
+[[component]]
+name = "ONNX Runtime (DirectML build)"
+version = "1.24.4"
+kind = "native-dll"
+purl = "pkg:nuget/Microsoft.ML.OnnxRuntime.DirectML@1.24.4"
+spdx = "MIT"
+copyright = "Copyright (c) Microsoft Corporation"
+source_url = "https://github.com/microsoft/onnxruntime/releases/tag/v1.24.4"
+files = [
+  { path = "ort/onnxruntime.dll", sha256 = "0000000000000000000000000000000000000000000000000000000000000000" },
+]
+linking = "dynamic"
+obligations = ["include-license-text", "include-copyright"]
+notes = "ADR-013: nuget:Microsoft.ML.OnnxRuntime.DirectML@1.24.4, nạp động load-dynamic, giữ chữ ký vendor. Hash 00..00 là placeholder chờ T-D01-02 (packaging/bundle-manifest.json sha256_pin=null)."
+approved_by = "Tech Lead (pending T-D01-02 hash pin & Legal RC sign-off)"
+approved_on = "2027-01-01"
+
+[[component]]
+name = "DirectML"
+version = "1.15.4"
+kind = "redistributable"
+purl = "pkg:nuget/Microsoft.AI.DirectML@1.15.4"
+spdx = "LicenseRef-Microsoft-DirectML"
+copyright = "Copyright (c) Microsoft Corporation. All rights reserved."
+source_url = "https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4"
+files = [
+  { path = "ort/DirectML.dll", sha256 = "0000000000000000000000000000000000000000000000000000000000000000" },
+]
+linking = "dynamic"
+obligations = ["include-license-text", "redistribution-terms"]
+notes = "ADR-013: nuget:Microsoft.AI.DirectML@1.15.4, giữ chữ ký vendor. Hash 00..00 là placeholder chờ T-D01-02; điều khoản tái phân phối chờ Legal xác minh (11-legal/01 §6, T-D07-09)."
+approved_by = "Tech Lead (pending T-D01-02 hash pin & Legal RC sign-off)"
+approved_on = "2027-01-01"
+
+[[component]]
+name = "lensfun database"
+version = "0.3.4"
+kind = "data"
+purl = "pkg:github/lensfun/lensfun@0.3.4"
+spdx = "CC-BY-SA-3.0"
+copyright = "Copyright The Lensfun Project and contributors (originally based on ptlens database by Tom Niemann)"
+source_url = "https://github.com/lensfun/lensfun/tree/v0.3.4/data/db"
+files = [{ path = "lensfun/**" }]
+linking = "data-only"
+obligations = ["include-license-text", "attribution", "share-alike-separate-dir"]
+notes = "DEC-057, resources/lensfun-db/ATTRIBUTION.md: chỉ đóng gói dữ liệu XML tách thư mục, không liên kết thư viện LGPL-3.0 của lensfun."
+approved_by = "Tech Lead (pending Legal RC sign-off, T-D07-09)"
+approved_on = "2027-01-01"

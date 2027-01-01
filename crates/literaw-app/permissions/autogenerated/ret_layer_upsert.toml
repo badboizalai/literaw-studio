@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ret-layer-upsert"
+description = "Enables the ret_layer_upsert command without any pre-configured scope."
+commands.allow = ["ret_layer_upsert"]
+
+[[permission]]
+identifier = "deny-ret-layer-upsert"
+description = "Denies the ret_layer_upsert command without any pre-configured scope."
+commands.deny = ["ret_layer_upsert"]

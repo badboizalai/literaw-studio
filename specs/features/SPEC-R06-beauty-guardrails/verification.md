@@ -12,18 +12,18 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-R06-01 | REQ-R06-01, REQ-R06-02 | TC-UNIT-GRD-001 | Chưa chạy | |
-| AC-R06-02 | REQ-R06-03, REQ-R06-04 | TC-UNIT-GRD-002 | Chưa chạy | |
-| AC-R06-03 | REQ-R06-05, REQ-R06-06 | TC-UNIT-GRD-003 | Chưa chạy | |
-| AC-R06-04 | REQ-R06-07, REQ-R06-08 | TC-UNIT-GRD-004 | Chưa chạy | |
-| AC-R06-05 | REQ-R06-09, REQ-R06-10, REQ-R06-11, REQ-R06-13 | TC-UNIT-GRD-005 | Chưa chạy | |
+| AC-R06-02 | REQ-R06-03, REQ-R06-04 | TC-UNIT-GRD-002 | Đạt ở mức hàm thuần (T-R06-02); chưa có mã sản phẩm gọi | `crates/literaw-retouch/tests/guard_rules_face.rs` (`cargo test -p literaw-retouch --test guard_rules_face`) |
+| AC-R06-03 | REQ-R06-05, REQ-R06-06 | TC-UNIT-GRD-003 | Đạt ở mức hàm thuần (T-R06-02); chưa có mã sản phẩm gọi | `crates/literaw-retouch/tests/guard_rules_face.rs` (`cargo test -p literaw-retouch --test guard_rules_face`) |
+| AC-R06-04 | REQ-R06-07, REQ-R06-08 | TC-UNIT-GRD-004 | Đạt ở mức hàm thuần (T-R06-02); chưa có mã sản phẩm gọi | `crates/literaw-retouch/tests/guard_rules_face.rs` (`cargo test -p literaw-retouch --test guard_rules_face`) |
+| AC-R06-05 | REQ-R06-09, REQ-R06-10, REQ-R06-11, REQ-R06-13 | TC-UNIT-GRD-005 | Đạt ở mức hàm thuần (T-R06-03); chưa có mã sản phẩm gọi | `crates/literaw-retouch/tests/guard_rules_image.rs` (`cargo test -p literaw-retouch --test guard_rules_image`) |
 | AC-R06-06 | REQ-R06-12 | TC-INT-GRD-001 | Chưa chạy | |
-| AC-R06-07 | REQ-R06-14 | TC-UNIT-GRD-006 | Chưa chạy | |
+| AC-R06-07 | REQ-R06-14 | TC-UNIT-GRD-006 | Đạt ở mức hàm thuần (T-R06-03); chưa có mã sản phẩm gọi | `crates/literaw-retouch/tests/guard_rules_image.rs` (`cargo test -p literaw-retouch --test guard_rules_image`) |
 | AC-R06-08 | REQ-R06-15, REQ-R06-17 | TC-INT-GRD-002, TC-E2E-GRD-001 | Chưa chạy | |
 | AC-R06-09 | REQ-R06-16, REQ-R06-26 | TC-E2E-GRD-002, TC-UNIT-GRD-007 | Chưa chạy | |
 | AC-R06-10 | REQ-R06-18, REQ-R06-24 | TC-E2E-GRD-003, TC-PERF-GRD-001 | Chưa chạy | |
 | AC-R06-11 | REQ-R06-19 | TC-INT-GRD-003 | Chưa chạy | |
 | AC-R06-12 | REQ-R06-20 | TC-INT-GRD-004, TC-E2E-GRD-004 | Chưa chạy | |
-| AC-R06-13 | REQ-R06-21, REQ-R06-22 | TC-UNIT-GRD-008, TC-UNIT-GRD-009 | Chưa chạy | |
+| AC-R06-13 | REQ-R06-21, REQ-R06-22 | TC-UNIT-GRD-008, TC-UNIT-GRD-009 | Đạt ở mức hàm thuần (T-R06-01); thông báo `info` một lần và G-07/G-11 thật chưa kiểm; chưa có mã sản phẩm gọi | `crates/literaw-retouch/tests/guard_context.rs` (5 test, `cargo test -p literaw-retouch --test guard_context`) |
 | AC-R06-14 | REQ-R06-23 | TC-UNIT-GRD-010 | Chưa chạy | |
 | AC-R06-15 | REQ-R06-25 | TC-GOLD-GRD-001 | Chưa chạy | |
 | AC-R06-16 | REQ-R06-27 | TC-INT-GRD-005 | Chưa chạy | |
@@ -53,6 +53,10 @@ date:
 - [ ] Điều 1, 2, 3, 4, 5, 6, 7.1, 7.2, 7.3, 7.4, 9, 10, 11, 12 đã đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
+- T-R06-01: `resolve()` trả `invalid_fields`; phiên hiển thị `common.guard.info_context_invalid` một lần là việc của task nối phiên/UI.
+- Câu hỏi mở (T-R06-01): `context-defaults.md` §1 chỉ nêu khóa `G10.min_images` và không nêu miền của `guard_overrides`. Mã đang chọn `G01.smoothing_pct` 0–70, `G03.eye_pct` 0,5–10, `G05.max_delta_l` 2–12, `G06.dev_deg` 1–180, `G10.min_images` 1–10000, `G11.grain_amount` 0–100; T-R06-02 đã đọc bốn khóa G01, G03, G05, G06 (thay thẳng ngưỡng vàng); danh mục hiện chưa dùng khóa nào. Cần chốt bằng CHG trước khi L04 thêm ghi đè.
+- T-R06-02: `face_rules` chỉ có điều kiện bật; trễ thuộc T-R06-04. `skin_line_dev_deg` nhận ảnh preview đã giảm về cạnh dài 512 và chưa đo thời gian. Hợp đồng không nêu số đo nào được báo khi cả hai vế của G-01 hoặc G-05 cùng đúng: mã chọn TRS và ΔL*.
+- T-R06-03: `image_rules` (G-07..G-11) và `feature_identity_rules` (G-12..G-13) chỉ có điều kiện bật; trễ và lọc `seen_g09` theo phiên thuộc T-R06-04; luồng batch U08 cho G-10 (TC-INT-GRD-001) thuộc T-R06-07. G-10 chỉ mang hành động `why` (sự kiện lô, không dismiss trong phiên).
 - Q1–Q11 đã chốt. T-R06-10 đo Tier B, kiểm tỉ lệ G-06 trên ảnh gốc cân trắng đúng, chênh Monk và BAP mặc định. Không đủ ảnh có release (BLK-002) hoặc chưa đạt ngưỡng thì chưa qua gate phát hành.
 - T-R06-09 thêm anchor `09-preset-va-ngu-canh#canh-bao-lam-dep` trong cả hai chương vi/en. T-R06-07 kiểm nối producer R01–R05, R05 dùng đơn vị `disp_max_pct` theo DEC-080.
 - Bỏ qua bền vững chờ CHG P13 sau v1. Xem danh sách hoãn ở spec §2.

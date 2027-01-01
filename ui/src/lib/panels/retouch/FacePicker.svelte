@@ -21,16 +21,17 @@
   import { fromAction } from "svelte/attachments";
   import { help, type HelpParams } from "../../help/help.action";
   import { t, tTool } from "../../i18n";
-  import { commands, events, type AnalyzeFacesSummary, type IpcError } from "../../ipc/bindings";
+  import { commands, events, type AnalyzeFacesSummary, type FaceSummaryDto, type IpcError } from "../../ipc/bindings";
   import { normalizeError, unwrap } from "../../ipc/client";
   import { keyParts } from "../../shell/ModuleTabs.svelte";
   import GroupModeToggle from "./GroupModeToggle.svelte";
   import LandmarkOverlay, { type LandmarkViewport } from "./LandmarkOverlay.svelte";
 
-  let { sessionId, viewport, onselect }: {
+  let { sessionId, viewport, onselect, onface }: {
     sessionId: string;
     viewport?: LandmarkViewport;
     onselect?: (faceId: string | undefined) => void;
+    onface?: (face: FaceSummaryDto | undefined) => void;
   } = $props();
 
   const pickerId = $props.id();
@@ -47,6 +48,7 @@
   function select(faceId: string | undefined) {
     selected = faceId;
     onselect?.(faceId);
+    onface?.(faces.find((face) => face.faceId === faceId));
   }
 
   export function toggleOverlay() {

@@ -42,12 +42,12 @@ Mỗi task một PR. **DoD chung:** test xanh; fmt + clippy `-D warnings` khi s�
 ## T-D07-04 — Manifest bundle và văn bản license
 - **Refs:** AC-D07-03, AC-D07-05, `contracts/THIRD_PARTY.example.toml`
 - **Depends:** T-D07-02, T-F01-08, T-D01-01
-- **Files:** `third_party/THIRD_PARTY.toml`, `third_party/first_party.toml`, `third_party/licenses/**`, `third_party/LibRaw/{SOURCE-OFFER.txt,REPLACE_DLL.md}`, `tools/notices/tests/**`
+- **Files:** `third_party/THIRD_PARTY.toml`, `third_party/first_party.toml`, `third_party/licenses/**`, `third_party/libraw-notices/{SOURCE-OFFER.txt,REPLACE_DLL.md}`, `tools/notices/tests/**`
 - **Mô tả:** Khai báo đúng tệp theo D01. Ghim hash binary vendor, chỉ ghi `signed-stage` cho DLL do dự án build/ký. Lấy văn bản license/attribution từ nguồn ghim. Ghi link gói nguồn tương ứng LibRaw 0.22.3 và cách thay DLL.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-SBOM-003, TC-INT-SBOM-002
 - **DoD:** Manifest khớp schema; bằng chứng duyệt từng mục trước khi dùng cho release.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #714)
 
 ## T-D07-05 — Render notices, sinh và validate CycloneDX 1.6
 - **Refs:** AC-D07-05, AC-D07-06, AC-D07-08, `contracts/notices.schema.json`, `contracts/sbom-profile.md`
@@ -57,7 +57,7 @@ Mỗi task một PR. **DoD chung:** test xanh; fmt + clippy `-D warnings` khi s�
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-SBOM-002, TC-INT-SBOM-003, TC-INT-SBOM-005
 - **DoD:** Fixture đúng schema và byte giống nhau từ cùng đầu vào; sinh được bản Markdown kiểm drift.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #719)
 
 ## T-D07-06 — Coverage trên payload NSIS và portable cuối
 - **Refs:** REQ-D07-05, AC-D07-04, AC-D07-08

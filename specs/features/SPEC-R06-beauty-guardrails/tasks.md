@@ -17,10 +17,10 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-GRD-008 (snapshot 16 dòng §2), TC-UNIT-GRD-009 (profile hỏng → kẹp/`none`, log warn, không panic)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #709)
 
 ## T-R06-02 — Luật G-01..G-06 theo mặt + vectorscope
 - **Refs:** REQ-R06-02, REQ-R06-03, REQ-R06-04, REQ-R06-05, REQ-R06-06, REQ-R06-07, REQ-R06-08, contracts/guardrail-rules.md
@@ -30,10 +30,10 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-GRD-002, TC-UNIT-GRD-003, TC-UNIT-GRD-004 (bảng biên ở AC-R06-02..04; màu tổng hợp góc biết trước)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #720)
 
 ## T-R06-03 — Luật G-07..G-13
 - **Refs:** REQ-R06-09, REQ-R06-10, REQ-R06-11, REQ-R06-12, REQ-R06-13, REQ-R06-14
@@ -43,10 +43,10 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-GRD-005, TC-UNIT-GRD-006 (ngưỡng vàng, metric thiếu và `Limited::Identity`)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #722)
 
 ## T-R06-04 — Engine: evaluate, sắp xếp, trễ, dismiss, số đo panel
 - **Refs:** REQ-R06-01, REQ-R06-15, REQ-R06-18, REQ-R06-19, REQ-R06-23, REQ-R06-24
