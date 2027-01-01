@@ -86,9 +86,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-GOLD-BLM-001 (biên ΔE00 ≤ 1,5 và |ΔL| ≤ 0,02 trên SYN-BLEM, các ngưỡng TRS trên SYN-BLEM theo AC-R02-05, TRS ≥ 0,95 ở mọi level của cảnh 3–5 đốm tại W_f = 384 và 560 px), TC-INT-BLM-002 phần node (tắt điểm ΔE00 max ≤ 0,1; tile vs full ≤ 0,1; render lại sau khi mở cho cùng pixel)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+- **Trạng thái:** Done (PR #729)
 
 ## T-R02-07 — IPC detect/apply + phần R02 của `ret_apply_auto` + SkinMetrics
 - **Refs:** REQ-R02-01, REQ-R02-08, REQ-R02-09, REQ-R02-15, REQ-R02-19, REQ-R02-20, REQ-R02-22, REQ-R02-23, REQ-R02-25, AC-R02-04, AC-R02-06, AC-R02-11, AC-R02-13, AC-R02-15, contracts/ipc-blemish.md
