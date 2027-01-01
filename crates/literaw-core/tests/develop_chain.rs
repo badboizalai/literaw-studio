@@ -20,6 +20,7 @@ use literaw_color::icc::TargetKind;
 use literaw_color::measure::{delta_e_2000, xyz_to_lab};
 use literaw_color::primaries::{D50_XY, D65_XY, SRGB, mat_mul, mat_vec};
 use literaw_color::transfer::Transfer;
+use literaw_core::compare::SourceFrame;
 use literaw_core::export::{
     DevelopTileSource, ExportRender, ExportSource, PyrError, RowInfo, RowSink, SinkErr,
     TileExporter,
@@ -43,6 +44,9 @@ use literaw_core::nodes::hsl::node::HslNode;
 use literaw_core::nodes::output::{BitDepth, OutputNode, OutputTarget, OutputTransform};
 use literaw_core::nodes::presence::PresenceNode;
 use literaw_core::nodes::tone::ToneNode;
+use literaw_core::optics::db::LensDb;
+use literaw_core::optics::resolve::ImageLens;
+use literaw_core::optics::{ExifLensQuery, TcaModel};
 use literaw_core::params::{DemosaicMethod, DevelopParams, HlReconstruct, HslBand, WbMode};
 use literaw_core::pyramid::{LinearImage, PreviewPyramid, downsample2x};
 use literaw_core::stats::awb::seed_auto_wb;
@@ -1594,6 +1598,120 @@ fn denoise_gpu_preview_and_export_tiles() {
     eprintln!("N04N AI fallback vs classic: 0 LSB across both tile sizes and full frame");
 }
 
+// TC-INT-PIPE-010: N04 (opposed) and N04N run once for the whole export and give the pixels of
+// the separate nodes, at every tile size.
+#[test]
+fn raw_opposed_export_matches_separate_n04_and_n04n() {
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP raw_opposed_export_matches_separate_n04_and_n04n: no wgpu adapter");
+        return;
+    };
+    let (w, h) = (700u32, 300u32);
+    let raw = Arc::new(DemosaicSource {
+        // Ramp into clipping, with a deterministic ripple for the denoiser.
+        mosaic: (0..w * h)
+            .map(|i| (200 + (i % w) * 16 + i * 7919 % 97).min(10_100) as u16)
+            .collect(),
+        width: w,
+        height: h,
+        cfa: Cfa::Bayer([[0, 1], [1, 2]]),
+        black_per_cfa: vec![100.0; 4],
+        white: 10_100.0,
+        wb_ref: [1.9, 1.0, 1.6],
+        partial: false,
+    });
+    let cancel = CancellationToken::new();
+    let mut params = DevelopParams::default();
+    params.exposure.hl_reconstruct = HlReconstruct::Opposed;
+    params.exposure.ev = -1.0;
+    params.denoise.luma = 60;
+    params.sharpen.amount = 0;
+    let run = |node: &dyn NodeExec, inputs: &[Arc<CacheEntry>]| {
+        let input = NodeInput {
+            inputs,
+            roi: Roi { x: 0, y: 0, w, h },
+            level: 0,
+            quality: Quality::Export,
+            cancel: &cancel,
+        };
+        Arc::new(node.run_cpu(&params, input).unwrap())
+    };
+    let demosaic = DemosaicNode::new(Arc::clone(&raw));
+    let _ = run(&demosaic, &[]); // the first render is half-size
+    let n04 = run(&demosaic, &[]);
+    let n04n = run(
+        &DenoiseNode::new(noise_model(), Some(CfaKind::Bayer)),
+        std::slice::from_ref(&n04),
+    );
+    let pixels = |entry: &CacheEntry| {
+        let CachePayload::Cpu(px) = &entry.payload else {
+            panic!("expected f32 RGBA");
+        };
+        px.as_chunks::<4>().0.to_vec()
+    };
+    let (before, after) = (pixels(&n04), pixels(&n04n));
+    assert_ne!(before, after, "N04N must change this image");
+    let linear = |data: &[[f32; 4]]| {
+        ExportSource::Linear(Arc::new(LinearImage {
+            w,
+            h,
+            data: data.to_vec(),
+        }))
+    };
+
+    let map = identity((w, h));
+    let exporter = TileExporter::new(&device, &queue);
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let export = |source, with_noise, tile| {
+        let mut source = make_executor(w, cache(), with_noise).tile_source(
+            source,
+            params.clone(),
+            render_ctx("b3:raw-opposed"),
+            "raw-opposed",
+            0,
+            false,
+            cancel.clone(),
+        );
+        let req = ExportRender {
+            session: "raw-opposed",
+            map: &map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!((sink.finished, sink.aborted), (1, 0));
+        sink.pixels
+    };
+    // Without a noise model the executor skips N04N, so this input is not denoised twice.
+    let (expected, _) = capture_warns(|| export(linear(&after), false, 2048));
+    for tile in [256, 2048] {
+        assert!(
+            export(ExportSource::Raw(Arc::clone(&raw)), true, tile) == expected,
+            "RAW source, {tile}² tiles"
+        );
+        assert!(
+            export(linear(&before), true, tile) == expected,
+            "linear source, {tile}² tiles"
+        );
+    }
+}
+
 // TC-GOLD-TONE-004, TC-INT-TONE-004, TC-INT-PIPE-010: every signed Presence edit
 // changes the output, with the same result across tile boundaries and full-frame rendering.
 #[test]
@@ -2817,6 +2935,88 @@ fn n04_opposed_preserves_channels_and_recovers_scene_hue_across_tiles() {
     );
     assert!(median <= 10.0);
     assert_vignette_export_tiles(opposed, params);
+}
+
+// TC-INT-GEO-001, TC-GOLD-OPT-001: auto TCA enters the shared GeomMap only when the profile has
+// none (REQ-P10-06); G, the reference channel, does not move.
+#[test]
+fn auto_tca_fills_only_what_the_profile_lacks() {
+    let db = LensDb::parse(
+        br#"<lensdatabase>
+  <camera><maker>Literaw</maker><model>Synthetic</model><mount>fixed</mount><cropfactor>1</cropfactor></camera>
+  <lens><maker>Literaw</maker><model>Fixture 35mm F4</model><mount>fixed</mount><cropfactor>1</cropfactor>
+    <calibration><tca model="linear" focal="35" kr="1.001" kb="0.999"/></calibration>
+  </lens>
+</lensdatabase>"#,
+    )
+    .unwrap();
+    let shot = ExifLensQuery {
+        cam_maker: "Literaw".into(),
+        cam_model: "Synthetic".into(),
+        lens_model: None,
+        focal_mm: Some(35.0),
+        focal35_mm: None,
+        aperture: Some(4.0),
+        distance_m: None,
+    };
+    let size = (640, 480);
+    let auto = TcaModel::Linear {
+        k_r: 1.0016,
+        k_b: 0.9984,
+    };
+    let never = || -> TcaModel { panic!("auto TCA must not run") };
+    let found = ImageLens::new(&db, shot);
+    let lens = DevelopParams::default().lens;
+    let profile = found.resolve_with_auto_tca(&lens, size, never).unwrap();
+    assert_eq!(
+        profile.tca,
+        TcaModel::Linear {
+            k_r: 1.001,
+            k_b: 0.999
+        }
+    );
+
+    let mut off = lens.clone();
+    off.ca = false;
+    let resolved = found.resolve_with_auto_tca(&off, size, never).unwrap();
+    assert_eq!(resolved.tca, TcaModel::None);
+    let mut disabled = lens.clone();
+    disabled.enable = false;
+    assert!(
+        found
+            .resolve_with_auto_tca(&disabled, size, never)
+            .is_none()
+    );
+
+    let mut manual = lens.clone();
+    manual.profile_id = "none".into();
+    let identity = TcaModel::Linear { k_r: 1.0, k_b: 1.0 };
+    assert!(
+        found
+            .resolve_with_auto_tca(&manual, size, || identity)
+            .is_none()
+    );
+    let resolved = found
+        .resolve_with_auto_tca(&manual, size, || auto.clone())
+        .unwrap();
+    assert_eq!(resolved.tca, auto);
+    assert!(resolved.vignette.is_none());
+
+    let frame = SourceFrame {
+        size,
+        exif: 1,
+        focal_35mm: None,
+    };
+    let geometry = DevelopParams::default().geometry;
+    let map = GeomMap::of_image(&geometry, &frame, Some(resolved));
+    let plain = GeomMap::of_image(&geometry, &frame, None);
+    for v in [[10.5, 20.5], [600.5, 400.5]] {
+        let [r, g, b] = map.view_to_source_rgb(v).unwrap();
+        let reference = plain.view_to_source(v).unwrap();
+        assert!((g[0] - reference[0]).abs() < 1e-6 && (g[1] - reference[1]).abs() < 1e-6);
+        assert!((r[0] - 320.0 - 1.0016 * (g[0] - 320.0)).abs() < 1e-6);
+        assert!((b[1] - 240.0 - 0.9984 * (g[1] - 240.0)).abs() < 1e-6);
+    }
 }
 
 // TC-INT-FX-002

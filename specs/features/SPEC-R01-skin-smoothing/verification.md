@@ -24,8 +24,8 @@ date:
 | AC-R01-13 | REQ-R01-18 | TC-GOLD-DB-002, TC-E2E-DB-001 | TC-GOLD-DB-002 đạt (T-R01-07); phần giao diện TC-E2E-DB-001 đạt với IPC mô phỏng (T-R01-11) | `cargo test -p literaw-testkit --test skin_dnb_manual -- --nocapture`: 2/2 đạt. 20 nét dodge flow 2% có ΔL đỉnh 0,00859754, bước kề lớn nhất 0,00053738 (≤ 0,005); ngoài mask da giữ nguyên từng bit. Ca chồng nét flow 10% kiểm tra cả hai trần ±0,15, cộng nét trái dấu trước khi kẹp, trọng số tông và alpha da. Playwright `ui/e2e/retouch/skin.spec.ts`: hai nét cọ sáng/tối gửi hai lần upsert `lrs1`, giữ mặt đã chọn và `skin_only`, hai lần Ctrl+Z gỡ lần lượt từng nét. |
 | AC-R01-14 | REQ-R01-19 | TC-E2E-DB-002, TC-GOLD-DB-001, TC-UNIT-DB-001 | **Chưa đạt ngưỡng 1/255 ở TC-GOLD-DB-001**: node cache R dạng f16, V lệch tối đa 0,0045 (> 0,0039) trên SYN-SKIN dnb = 50. Xám 0,5 ngoài da và không đổi đầu ra: đạt. Giao diện TC-E2E-DB-002 đạt với IPC mô phỏng (T-R01-11) | `cargo test -p literaw-retouch --test skin_mode_c observation_uses_raw_b0_minus_reference_and_is_neutral_off_skin`: V theo B0 − R với sai số ≤ 1/255, kẹp [0; 1], ngoài da xám 0,5. Playwright `ui/e2e/retouch/skin.spec.ts`: cùng phím Space bật/tắt `dnb_observe`; phiên bản và History giữ nguyên. T-R01-14 còn phải nối dữ liệu ảnh thật cho N15. Tái hiện: `cargo test -p literaw-testkit --test skin -- --ignored observation` |
 | AC-R01-15 | REQ-R01-20 | TC-INT-SKIN-006, TC-GOLD-SKIN-003 | Một phần: TC-INT-SKIN-006 đạt (T-R01-10); TC-GOLD-SKIN đạt (T-R01-12): `mode:"ai"` render khớp từng bit với freqsep | `cargo test -p literaw-app --test retouch_skin_ipc`: `ret_layer_upsert` từ chối tạo lớp mới `mode:"ai"` (`E_INVALID_ARG`), nhưng lớp `mode:"ai"` có sẵn từ sidecar vẫn giữ nguyên `mode` và các trường lạ khi cập nhật; lớp quan sát `ret_set_overlay` chỉ đổi trạng thái viewer, không đổi `paramsVersion`/History. Golden: `cargo test -p literaw-testkit --test skin` |
-| AC-R01-16 | REQ-R01-21, REQ-R01-22 | TC-GOLD-SKIN-004 | Chưa chạy |  |
-| AC-R01-17 | REQ-R01-22, REQ-R01-09 | TC-E2E-SKIN-001, TC-GOLD-SKIN-004 | Chưa chạy |  |
+| AC-R01-16 | REQ-R01-21, REQ-R01-22 | TC-GOLD-SKIN-004 | Bộ tính đạt 3 test tổng hợp. Gate chưa đạt, cả bốn nhóm thiếu mẫu có release | `cargo test -p beauty-eval`, [Báo cáo Monk và BAP](../../../reports/bias-r01-2027-01-02.md) |
+| AC-R01-17 | REQ-R01-22, REQ-R01-09 | TC-E2E-SKIN-001, TC-GOLD-SKIN-004 | Bộ chấm đạt 1 test tổng hợp. Gate chưa đạt, phiên BAP chưa diễn ra | `cargo test -p beauty-eval`, [Báo cáo Monk và BAP](../../../reports/bias-r01-2027-01-02.md) |
 | AC-R01-18 | REQ-R01-24 | TC-E2E-SKIN-002 | Đạt kiểm tra tự động vi/en (T-R01-11); chưa kiểm tra NVDA | Playwright `ui/e2e/retouch/skin.spec.ts`: trợ giúp đủ 4 trường, tooltip ngắn ≤ 80 ký tự, tên truy cập, Tab và mũi tên bước 1/10. Toàn tệp 4/4 đạt. `pnpm i18n:check`: 0 lỗi. |
 | AC-R01-19 | REQ-R01-25 | TC-INT-SKIN-007 | Một phần (T-R01-12): node trên 20 ảnh SYN-SKIN không ghi trường nhạy cảm vào trace; literaw-retouch không khai báo crate mạng. Chưa đo lưu lượng mạng thật, chưa quét log của app | `cargo test -p literaw-testkit --test skin` |
 | (contract) | schema/params | TC-UNIT-SKIN-008 | Đạt | `cargo test -p literaw-retouch` (`tests/skin_params.rs`, 8 test) |
@@ -41,13 +41,13 @@ date:
 | TRS + metrics mỗi mặt (T-R01-03) | ≤ 5 ms Tier B; DoD task ≤ 20 ms CPU | trung vị 11,2 ms, p95 13,5 ms (W_f 384); 15,6 / 17,3 ms (W_f 767); 30 mẫu, release, CPU | Máy phát triển WSL2 32 luồng, chưa phải máy chuẩn Tier B | Đạt DoD ≤ 20 ms; chưa đạt mục tiêu 5 ms, chờ TC-PERF-SKIN-003 |
 | VRAM đỉnh R01 @61MP | ≤ 96 MB | | | |
 | TRS mặc định theo level | ≥ TRS_min; TB level 1–3 ≥ TRS_min + 0,10; level 0 = 1,00 | | | |
-| Bias Monk (TRS / uneven) | ≤ 0,05 / ≤ 5 điểm % | | | |
+| Bias Monk (TRS / uneven) | ≤ 0,05 / ≤ 5 điểm % | Không đủ dữ liệu | Chưa đạt | [Báo cáo Monk và BAP](../../../reports/bias-r01-2027-01-02.md) |
 
 TC-PERF-SKIN-003 (T-R01-12): p95 18,4 ms (CPU ≤ 20 ms); một lượt khác 28,3 ms. TC-PERF-SKIN-004: chỉ dải + thống kê + D&B, ước lượng 100 ảnh 8,9 s (≤ 180 s), không gồm render/xuất. Chưa đo chi phí mỗi mặt thêm và VRAM.
 
 ## 3. Golden/Ảnh
 - Golden mới: `testdata/golden/skin/manifest.json` (SYN-SKIN, level 0–3 và 3 chế độ, lưới Lab 32×32) — người duyệt: ___. G3 (chân dung thật) chưa có.
-- Ảnh before/after (chỉ ảnh có release), báo cáo BAP: ___
+- Ảnh before/after chờ dữ liệu có release. [Báo cáo Monk và BAP](../../../reports/bias-r01-2027-01-02.md).
 - Spike sai số Gauss T-R01-02 (xung đơn vị, mask toàn 1), dẫn tới [CHG-0079](../../changes/CHG-0079-r01-gaussian-accuracy/proposal.md) (Approved). Ở σ = 200 px, IIR 1995 lệch năng lượng 56,0578%, tháp trung bình 2×2 lệch 6,2549%.
 - Đo trên mã đã hiện thực (IIR 1998 bậc 4) ở σ = 200 px: xung giữa ảnh lệch năng lượng 0,4643%, phần dư 0,0031%; xung sát biên 0,3219% / 0,0015%; xung cách biên σ 0,4469% / 0,0017%. Lớn nhất trên σ từ 4,001 tới 200 (bước 0,25), 256 và 512 px, ba vị trí xung: 0,4885% / 0,0038% (ngưỡng 1% cho cả hai).
 

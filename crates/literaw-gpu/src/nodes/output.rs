@@ -1,6 +1,8 @@
 //! N18 trên GPU (SPEC-P04 plan §3.8, §4): `color/output.wgsl`, một pass working → ảnh đã mã hóa.
 //! Tham chiếu CPU: `literaw_core::nodes::output::OutputTransform`.
 
+use std::sync::OnceLock;
+
 use literaw_color::drt::{DRT_V1, gpu_params};
 use literaw_color::lut::Lut3d;
 use wgpu::util::DeviceExt;
@@ -37,8 +39,9 @@ pub enum OutputError {
 
 /// Pipeline N18 đã biên dịch cho một `wgpu::Device`.
 pub struct Output {
-    /// 8, 16, 32 bit.
-    pipelines: [wgpu::ComputePipeline; 3],
+    module: wgpu::ShaderModule,
+    /// 8, 16, 32 bit; biên dịch khi dùng lần đầu.
+    pipelines: [OnceLock<wgpu::ComputePipeline>; 3],
     drt: wgpu::Buffer,
     blue_noise: wgpu::Texture,
     /// 1³, thế chỗ binding LUT cho đích giải tích.
@@ -111,18 +114,9 @@ impl Output {
             label: Some("output"),
             source: wgpu::ShaderSource::Wgsl(OUTPUT_WGSL.into()),
         });
-        let pipelines = ["output_u8", "output_u16", "output_f32"].map(|entry| {
-            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-                label: Some(entry),
-                layout: None,
-                module: &module,
-                entry_point: Some(entry),
-                compilation_options: wgpu::PipelineCompilationOptions::default(),
-                cache: None,
-            })
-        });
         Self {
-            pipelines,
+            module,
+            pipelines: Default::default(),
             drt: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some("output drt"),
                 contents: bytemuck::cast_slice(&gpu_params(&DRT_V1)),
@@ -143,6 +137,19 @@ impl Output {
                 &[0; 8],
             ),
         }
+    }
+
+    fn pipeline(&self, device: &wgpu::Device, index: usize, entry: &str) -> &wgpu::ComputePipeline {
+        self.pipelines[index].get_or_init(|| {
+            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some(entry),
+                layout: None,
+                module: &self.module,
+                entry_point: Some(entry),
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+                cache: None,
+            })
+        })
     }
 
     /// Ghi pass N18 cho `src` (working, sau N17) vào `enc`; trả texture cùng cỡ, A = 1:
@@ -167,9 +174,18 @@ impl Output {
         }
         let field = |at: usize| bytemuck::pod_read_unaligned::<u32>(&bytes[at..at + 4]);
         let (pipeline, format) = match field(OUT_BITS_AT) {
-            8 => (&self.pipelines[0], wgpu::TextureFormat::Rgba8Unorm),
-            16 => (&self.pipelines[1], wgpu::TextureFormat::Rgba16Uint),
-            32 => (&self.pipelines[2], wgpu::TextureFormat::Rgba32Float),
+            8 => (
+                self.pipeline(device, 0, "output_u8"),
+                wgpu::TextureFormat::Rgba8Unorm,
+            ),
+            16 => (
+                self.pipeline(device, 1, "output_u16"),
+                wgpu::TextureFormat::Rgba16Uint,
+            ),
+            32 => (
+                self.pipeline(device, 2, "output_f32"),
+                wgpu::TextureFormat::Rgba32Float,
+            ),
             bits => return Err(OutputError::OutBits(bits)),
         };
         let lut_size = lut.map_or(0, wgpu::Texture::width);
