@@ -1,5 +1,7 @@
 //! SPEC-D01 T-D01-01: the installer's file manifest and the guards of the pinned NSIS template.
 
+#![allow(clippy::expect_used)]
+
 use std::path::Path;
 
 use serde_json::Value;
@@ -73,7 +75,13 @@ fn template_never_elevates_at_start_or_deletes_app_data() {
         .rfind("RequestExecutionLevel user")
         .expect("user level");
     assert!(user_level > multiuser, "MultiUser would request `highest`");
-    for banned in ["DELETEAPPDATA", "DeleteAppData", "RmDir /r", "RMDir /r"] {
+    for banned in [
+        "DELETEAPPDATA",
+        "DeleteAppData",
+        "RmDir /r",
+        "RMDir /r",
+        "MULTIUSER_INSTALLMODE_COMMANDLINE",
+    ] {
         assert!(!code.contains(banned), "template contains {banned}");
     }
     assert!(code.contains("!include \"{{installer_hooks}}\""));

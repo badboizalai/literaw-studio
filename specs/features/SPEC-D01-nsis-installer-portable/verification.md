@@ -10,9 +10,9 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
 | AC-D01-01 | REQ-D01-01, REQ-D01-20 | TC-INT-PKG-001 | Chưa chạy | |
-| AC-D01-02 | REQ-D01-02, REQ-D01-14 | TC-E2E-PKG-001, TC-E2E-PKG-004 | Chưa chạy | |
+| AC-D01-02 | REQ-D01-02, REQ-D01-14 | TC-E2E-PKG-001, TC-E2E-PKG-004 | Một phần | T-D01-01 spike Windows (MakeNSIS 3.13, tài khoản không nâng quyền): `asInvoker`, `/S /ALLUSERS` mã 4, `/S` cài `%LOCALAPPDATA%\Programs\LiteRAW Studio` (HKCU), hạ cấp `/S`/`/P` mã 2; còn chờ VM Standard User (UAC per-machine tương tác) & nâng cấp N-1→N (T-D01-07/T-D01-13) |
 | AC-D01-03 | REQ-D01-03 | TC-UNIT-PKG-001, TC-E2E-PKG-002 | Chưa chạy | |
-| AC-D01-04 | REQ-D01-04, REQ-D01-05 | TC-INT-PKG-002 | Chưa chạy | |
+| AC-D01-04 | REQ-D01-04, REQ-D01-05 | TC-INT-PKG-002 | Một phần | `cargo test -p literaw-app --test bundle_manifest` Pass (schema + danh sách tệp REQ-D01-04); `stage-runtime`/`check-bundle` chờ T-D01-02/T-D01-06 |
 | AC-D01-05 | REQ-D01-06 | TC-INT-PKG-003 | Chưa chạy | |
 | AC-D01-06 | REQ-D01-07, REQ-D01-08, REQ-D01-09 | TC-E2E-PKG-003 | Chưa chạy | |
 | AC-D01-07 | REQ-D01-10, REQ-D01-11 | TC-E2E-PKG-005, TC-UNIT-PKG-002 | Chưa chạy | |
@@ -51,7 +51,15 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-D01-01…07 đã chốt theo CHG-0100. Mọi ca chạy Windows ở trên còn chờ triển khai.
-- T-D01-01/T-D01-07: cần chứng cứ template Tauri trên Standard User, UAC per-machine, SHCTX, WebView2 thiếu và bảo toàn dữ liệu khi gỡ.
+- T-D01-01 (spike template NSIS trên `@tauri-apps/cli@2.13.1`, MakeNSIS v3.13):
+  - **Nguồn template:** `tauri-apps/tauri`, tag `tauri-cli-v2.13.1` (`e8a798648533627cda58889c09ec970a47e56dc8`), `crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi` (Apache-2.0 OR MIT); các điểm sửa đánh dấu `LITERAW` trong `crates/literaw-app/installer/installer.nsi`.
+  - **Kết quả xác minh trên Windows (không nâng quyền, `ELEVATED=False`):**
+    - Hook: `!include "{{installer_hooks}}"` hoạt động với 4 macro khung (`NSIS_HOOK_PREINSTALL`, `NSIS_HOOK_POSTINSTALL`, `NSIS_HOOK_PREUNINSTALL`, `NSIS_HOOK_POSTUNINSTALL`) và `NSIS_HOOK_PREFINISHPAGE`.
+    - Nâng quyền & `SHCTX`: đặt `RequestExecutionLevel user` sau `!include MultiUser.nsh` cho manifest `requestedExecutionLevel="asInvoker"` (không UAC khi mở). Bỏ `MULTIUSER_INSTALLMODE_COMMANDLINE` vì `MULTIUSER_INIT` bật MessageBox chặn khi chạy `/S /ALLUSERS` không nâng quyền; `SelectInstallScope` xử lý `/ALLUSERS`/`/CURRENTUSER` và trả mã 4 (`pf=False`, `hklm=False`). Chặn `MUI_LANGDLL_DISPLAY` khi `/P` hoặc `/UPDATE`.
+    - Cài & nâng/hạ cấp: `/S /NS` cài vào `%LOCALAPPDATA%\Programs\LiteRAW Studio` (`HKCU` `CurrentUser=1`, `HKLM=False`, mã 0); hạ cấp `/S /NS` và `/P /NS` trả mã 2 và giữ nguyên bản đang có; cài đè cùng phiên bản trả mã 0.
+    - Thứ tự WebView2: `!include "webview2.nsh"` nằm trước `Section Install` (trước `SetOutPath $INSTDIR`); `.onInstFailed` đặt sau `webview2.nsh` (nơi khai báo `$Webview2Version`) và gán mã thoát 3 khi `$Webview2Version == ""`.
+    - Gỡ an toàn: bỏ trang checkbox và nhánh xoá đệ quy AppData của upstream; chạy `uninstall.exe /S /DELETEAPPDATA` trả mã 0, gỡ binary + khoá `HKCU` Uninstall/product, giữ nguyên sentinel trong `%LOCALAPPDATA%\app.literaw.studio` và tệp người dùng thêm trong `$INSTDIR`.
+  - **Còn chờ T-D01-07/T-D01-13 trên VM sạch Win10/11 Standard User:** xác minh tương tác UAC khi chọn per-machine (`ElevateIfPerMachine`), máy thiếu WebView2 offline (mã 3) và hook dọn dữ liệu theo danh sách cho phép.
 - T-D01-08: shell hiện chuyển tab sau `lib_open_path`; cần nối `imageId` vào luồng Develop đã merge và kiểm ảnh thật trên bản cài.
 - T-D01-02/T-D01-09: cần pin ORT/DirectML có nguồn, đối chiếu import của payload thật và smoke cài trên máy sạch.
 - Trước phân phối: xác nhận publisher/domain (BLK-003), chữ ký (BLK-004, SPEC-D02) và văn bản/quyền tái phân phối theo cổng Legal (SPEC-D07).

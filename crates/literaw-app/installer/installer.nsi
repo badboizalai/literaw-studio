@@ -172,7 +172,9 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !if "${INSTALLMODE}" == "both"
   !define MULTIUSER_MUI
   !define MULTIUSER_INSTALLMODE_INSTDIR "${PRODUCTNAME}"
-  !define MULTIUSER_INSTALLMODE_COMMANDLINE
+  ; LITERAW (REQ-D01-02, REQ-D01-21): omit MULTIUSER_INSTALLMODE_COMMANDLINE because
+  ; MULTIUSER_INIT shows a blocking MessageBox on `/S /ALLUSERS` when unelevated;
+  ; SelectInstallScope parses `/ALLUSERS` and `/CURRENTUSER` and exits 4 when silent/passive.
   !if "${ARCH}" == "x64"
     !define MULTIUSER_USE_PROGRAMFILES64
   !else if "${ARCH}" == "arm64"
@@ -335,7 +337,11 @@ Function .onInit
   ${EndIf}
 
   !if "${DISPLAYLANGUAGESELECTOR}" == "true"
-    !insertmacro MUI_LANGDLL_DISPLAY
+    ; LITERAW (REQ-D01-21): /P and /UPDATE are non-interactive; do not show language dialog.
+    ${If} $PassiveMode <> 1
+    ${AndIf} $UpdateMode <> 1
+      !insertmacro MUI_LANGDLL_DISPLAY
+    ${EndIf}
   !endif
 
   !insertmacro SetContext
@@ -729,7 +735,6 @@ Function SelectInstallScope
   ${If} $R2 != "AllUsers"
     Return
   ${EndIf}
-  Call MultiUser.InstallMode.AllUsers
   ${If} $0 != "Admin"
     ${If} ${Silent}
     ${OrIf} $PassiveMode = 1
@@ -738,6 +743,7 @@ Function SelectInstallScope
       Abort
     ${EndIf}
   ${EndIf}
+  Call MultiUser.InstallMode.AllUsers
 FunctionEnd
 
 Function ElevateIfPerMachine
