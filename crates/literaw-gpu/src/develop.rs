@@ -300,6 +300,7 @@ impl DevelopGpu {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one linear pass list and its readback layout
     fn run(
         &mut self,
         src: &DevelopSource<'_>,

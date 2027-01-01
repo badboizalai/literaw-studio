@@ -2831,7 +2831,7 @@ fn n16_gpu_preview_and_resized_export_use_the_same_effects() {
             .expect("N16 should use WGSL");
         gpu.render(&src, &frame, false).unwrap().rgba8
     };
-    let neutral_gpu = render_gpu(&params);
+    let wgsl_baseline = render_gpu(&params);
     let export = |params: &DevelopParams, tile, geometry: &GeomMap| {
         let mut source = exec
             .tile_source(
@@ -2877,7 +2877,7 @@ fn n16_gpu_preview_and_resized_export_use_the_same_effects() {
             )
             .unwrap()
             .rgba8;
-        assert_ne!(gpu, neutral_gpu);
+        assert_ne!(gpu, wgsl_baseline);
         assert_ne!(cpu, neutral_cpu);
         let (max, p95, _) = delta_e_stats(&gpu, 4, &cpu, 4);
         let ssim = ssim_luma(&gpu, 4, &cpu, 4);
