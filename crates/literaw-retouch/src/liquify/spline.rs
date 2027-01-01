@@ -10,8 +10,10 @@ use super::{FaceFrame, FieldGrid, V2};
 const FINE: usize = 4;
 /// Newton dừng khi sai số dưới mức này, px.
 const TOLERANCE: f64 = 1e-6;
+/// Nghịch đảo bề rộng dải chuyển tiếp theo bán kính elip chuẩn hóa (CHG-0102).
+const WINDOW_SCALE: f64 = 32.0;
 
-/// Trường nội suy đúng giá trị nút của một [`FieldGrid`].
+/// Trường B-spline của một [`FieldGrid`], nội suy đúng nút trong lõi elip.
 #[derive(Debug, Clone)]
 pub struct FieldSpline {
     frame: FaceFrame,
@@ -53,33 +55,39 @@ impl FieldSpline {
         ]
     }
 
-    /// `[u, ∂b/∂x̂, ∂b/∂ŷ]` tại một điểm px; `u = 0` ngoài hộp lưới.
+    /// `[u, ∂b/∂x̂, ∂b/∂ŷ]` tại một điểm px; `u = 0` ngoài elip.
     fn sample(&self, v: V2) -> [V2; 3] {
-        let mut out = [V2::default(), self.frame.x_hat, self.frame.y_hat];
         let last = (self.n - 1) as f64;
         let f = self.frame.to_face(v);
-        let g = [f.x / ELLIPSE.x, f.y / ELLIPSE.y].map(|t| (t + 1.0) * 0.5 * last);
-        if !g.iter().all(|t| (0.0..=last).contains(t)) {
-            return out;
+        let [x, y] = [f.x / ELLIPSE.x, f.y / ELLIPSE.y];
+        let (weight, slope) = ellipse_window(x, y);
+        if weight <= 0.0 {
+            return [V2::default(), self.frame.x_hat, self.frame.y_hat];
         }
+        let g = [x, y].map(|t| (t + 1.0) * 0.5 * last);
         let cell = g.map(|t| t.floor().min(last - 1.0));
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // trong [0, n − 2]
         let [i, j] = cell.map(|t| t as usize);
         let [sx, sy] = self.per_px();
         let (wx, dx) = basis(g[0] - cell[0]);
         let (wy, dy) = basis(g[1] - cell[1]);
+        let [mut u, mut ux, mut uy] = [V2::default(); 3];
         for b in 0..4 {
             let row = &self.coef[(j + b) * (self.n + 2) + i..][..4];
             for (a, &c) in row.iter().enumerate() {
-                out[0] = out[0] + c * (wx[a] * wy[b]);
-                out[1] = out[1] + c * (dx[a] * wy[b] * sx);
-                out[2] = out[2] + c * (wx[a] * dy[b] * sy);
+                u = u + c * (wx[a] * wy[b]);
+                ux = ux + c * (dx[a] * wy[b] * sx);
+                uy = uy + c * (wx[a] * dy[b] * sy);
             }
         }
-        out
+        [
+            u * weight,
+            self.frame.x_hat + ux * weight + u * (slope * x / (ELLIPSE.x * self.frame.w)),
+            self.frame.y_hat + uy * weight + u * (slope * y / (ELLIPSE.y * self.frame.h)),
+        ]
     }
 
-    /// `u(v)` áp lên ảnh, px; 0 ngoài hộp lưới.
+    /// `u(v)` áp lên ảnh, px; 0 ngoài elip.
     #[must_use]
     pub fn displacement(&self, v: V2) -> V2 {
         self.sample(v)[0]
@@ -105,7 +113,7 @@ impl FieldSpline {
     }
 }
 
-/// det J của `b(v) = v + u(v)` từ đạo hàm B-spline trên lưới mịn gấp 4 (257² với lưới 65²).
+/// det J của trường có trọng số elip trên lưới mịn gấp 4 (257² với lưới 65²).
 pub fn jacobians(grid: &FieldGrid) -> impl Iterator<Item = f64> {
     let s = FieldSpline::new(grid);
     let side = s.n + 2;
@@ -128,14 +136,45 @@ pub fn jacobians(grid: &FieldGrid) -> impl Iterator<Item = f64> {
         }
     }
     let unit = cross(s.frame.x_hat, s.frame.y_hat);
+    let coord = move |k: usize| k as f64 * (2.0 / (fine - 1) as f64) - 1.0;
+    let inv_x = 1.0 / (ELLIPSE.x * s.frame.w);
+    let inv_y = 1.0 / (ELLIPSE.y * s.frame.h);
     (0..fine * fine).map(move |k| {
         let (i, j) = (k % fine, k / fine);
+        let (x, y) = (coord(i), coord(j));
+        let (weight, slope) = ellipse_window(x, y);
+        if weight <= 0.0 {
+            return 1.0;
+        }
         let (w, d) = &weights[j % FINE];
         let from = j / FINE * fine + i;
-        let x = s.frame.x_hat + sum(&der[from..], fine, w);
-        let y = s.frame.y_hat + sum(&val[from..], fine, d) * sy;
-        cross(x, y) / unit
+        let radial = if slope < 0.0 {
+            sum(&val[from..], fine, w) * slope
+        } else {
+            V2::default()
+        };
+        let dx = s.frame.x_hat + sum(&der[from..], fine, w) * weight + radial * (x * inv_x);
+        let dy = s.frame.y_hat + sum(&val[from..], fine, d) * (sy * weight) + radial * (y * inv_y);
+        cross(dx, dy) / unit
     })
+}
+
+/// Trọng số C² và `(dw/dr)/r`, dùng quy tắc đạo hàm tích ở cả hai đường lấy mẫu.
+fn ellipse_window(x: f64, y: f64) -> (f64, f64) {
+    let radius_sq = x * x + y * y;
+    if !(0.0..1.0).contains(&radius_sq) {
+        return (0.0, 0.0);
+    }
+    if radius_sq <= (1.0 - 1.0 / WINDOW_SCALE) * (1.0 - 1.0 / WINDOW_SCALE) {
+        return (1.0, 0.0);
+    }
+    let r = radius_sq.sqrt();
+    let t = (1.0 - r) * WINDOW_SCALE;
+    let s = 1.0 - t;
+    (
+        t * t * t * (10.0 + t * (-15.0 + t * 6.0)),
+        -30.0 * WINDOW_SCALE * t * t * s * s / r,
+    )
 }
 
 fn cross(a: V2, b: V2) -> f64 {

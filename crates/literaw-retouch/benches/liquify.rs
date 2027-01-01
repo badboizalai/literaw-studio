@@ -16,7 +16,6 @@ mod syn_face;
 
 // TC-UNIT-LIQ-005 — apply the acceptance limits to the prefiltered field used by the renderer.
 #[test]
-#[ignore = "CHG-0102: the current interpolant fails the ellipse boundary requirement"]
 fn interpolated_eye_field_respects_ellipse() {
     let mut max_edge = 0.0_f64;
     let mut max_outside = 0.0_f64;

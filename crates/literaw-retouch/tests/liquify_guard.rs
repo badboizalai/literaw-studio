@@ -185,25 +185,49 @@ fn cases(cases: u32) -> ProptestConfig {
 /// AC-R05-05: `face_width` −100, `jaw_vline` 100, `chin` −100.
 const AC05: [i8; 9] = [0, 0, -100, 100, -100, 0, 0, 0, 0];
 
-// TC-UNIT-LIQ-006: det J khớp nghiệm giải tích của trường affine, kể cả hệ mặt lật gương.
+// TC-UNIT-LIQ-006: Jacobian của trường affine nhân trọng số CHG-0102, kể cả hệ mặt lật gương.
 #[test]
 fn tc_unit_liq_006_jacobian_matches_an_affine_field() {
     let mut frame = FACES[0].frame;
     for flip in [1.0, -1.0] {
         frame.y_hat = frame.y_hat * flip;
         // u = M·(v − c) ⇒ det J = det(I + M)
-        for (m, det) in [
-            ([0.0, 0.0, 0.0, 0.0], 1.0),
-            ([0.5, 0.2, -0.1, -0.4], 0.92),
-            ([-1.5, 0.0, 0.0, 0.0], -0.5),
-            ([1.1, 0.0, 0.0, 1.0], 4.2),
+        for (m, det, passes) in [
+            ([0.0, 0.0, 0.0, 0.0], 1.0, true),
+            ([0.005, 0.002, -0.001, -0.004], 1.000982, true),
+            ([0.5, 0.2, -0.1, -0.4], 0.92, false),
+            ([-1.5, 0.0, 0.0, 0.0], -0.5, false),
+            ([1.1, 0.0, 0.0, 1.0], 4.2, false),
         ] {
             let grid = grid_of(&frame, |v| {
                 let v = v - frame.c;
                 V2::new(m[0] * v.x + m[1] * v.y, m[2] * v.x + m[3] * v.y)
             });
-            assert!(jacobians(&grid).all(|d| (d - det).abs() < 1e-3));
-            assert_eq!(jacobian_ok(&grid), (0.25..=4.0).contains(&det), "{det}");
+            let spline = FieldSpline::new(&grid);
+            for (i, actual) in jacobians(&grid).enumerate() {
+                let coord = |k: usize| k as f64 / 128.0 - 1.0;
+                let (x, y) = (coord(i % 257), coord(i / 257));
+                let radius = x.hypot(y);
+                let expected = if radius <= 31.0 / 32.0 {
+                    det
+                } else if radius >= 1.0 {
+                    1.0
+                } else {
+                    let p = frame.to_px(V2::new(x * 1.1, y * 0.9));
+                    let b = |p| p + spline.displacement(p);
+                    let step = 0.001;
+                    let derivative =
+                        |axis: V2| (b(p + axis * step) - b(p - axis * step)) * (0.5 / step);
+                    let dx = derivative(V2::new(1.0, 0.0));
+                    let dy = derivative(V2::new(0.0, 1.0));
+                    dx.x * dy.y - dx.y * dy.x
+                };
+                assert!(
+                    (actual - expected).abs() < 1e-3,
+                    "r={radius}: {actual} vs {expected}"
+                );
+            }
+            assert_eq!(jacobian_ok(&grid), passes, "{det}");
         }
     }
     let nan = grid_of(&frame, |_| V2::new(f64::NAN, 0.0));

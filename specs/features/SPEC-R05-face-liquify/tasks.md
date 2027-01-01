@@ -110,7 +110,7 @@ flowchart LR
   - [ ] Code + test xanh; bench trong budget §5
   - [ ] fmt, clippy -D warnings; `size_of::<WarpUniforms>() == 48`
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Blocked (PR #699) — chờ duyệt [CHG-0102](../../changes/CHG-0102-r05-ellipse-boundary/proposal.md) về nội suy và điều kiện biên elip
+- **Trạng thái:** Partial (PR #699) — đã áp dụng CHG-0102 cho CPU; TC-UNIT-LIQ-005 đạt, còn WGSL, N15 và đo hiệu năng
 
 ## T-R05-08 — Số đo + IPC (`ret_layer_upsert`, `ret_get_metrics`, `ret_liquify_brush_*`, `ret_liquify_overlay`), không auto, xác nhận sync, riêng tư
 - **Refs:** REQ-R05-09, REQ-R05-11, REQ-R05-15, REQ-R05-22, REQ-R05-23, REQ-R05-26
