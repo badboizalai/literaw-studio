@@ -119,6 +119,14 @@ async function runNative() {
         const samples = [];
         const releases = [];
         const baseline = scenario === "vram" ? await (async () => { await compare("off"); return memory(); })() : null;
+        if (!baseline) {
+          // The probe only knows frames that arrive after it is installed: send new After and Before frames.
+          await invoke("dev_set_params", { sessionId, patch: { exposure: { ev: 0.7 } }, label: null, coalesceKey: "canvas-bench" });
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+          await page.keyboard.down("Backslash");
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+          await page.keyboard.up("Backslash");
+        }
         const firstCall = (await read()).calls.length;
         for (let i = 0; i < (baseline ? 1 : 50); i++) {
           if (scenario !== "warm") await compare("off");
