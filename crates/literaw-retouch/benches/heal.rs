@@ -75,8 +75,15 @@ fn enforced_tier() -> Option<Tier> {
         "tier_b" | "b" => Some(Tier::TierB),
         "tier_c" | "c" => Some(Tier::TierC),
         "cpu" => Some(Tier::Cpu),
-        _ => None,
+        _ => panic!("LITERAW_HEAL_TIER must be tier_a, tier_b, tier_c or cpu"),
     }
+}
+
+fn requires_gpu() -> bool {
+    matches!(
+        enforced_tier(),
+        Some(Tier::TierA | Tier::TierB | Tier::TierC)
+    )
 }
 
 fn check_budget(tc: &str, label: &str, tier: Tier, p95_ms: f64, budget_ms: f64) {
@@ -127,7 +134,7 @@ fn block_on<F: Future>(future: F) -> F::Output {
 
 fn shared_gpu() -> Option<(wgpu::Device, wgpu::Queue, String)> {
     static GPU: OnceLock<Option<(wgpu::Device, wgpu::Queue, String)>> = OnceLock::new();
-    GPU.get_or_init(|| {
+    let gpu = GPU.get_or_init(|| {
         let (adapter, summary) = acquire_adapter(&SelftestConfig::default()).ok()?;
         let desc = wgpu::DeviceDescriptor {
             label: Some("heal-bench"),
@@ -140,8 +147,12 @@ fn shared_gpu() -> Option<(wgpu::Device, wgpu::Queue, String)> {
             summary.adapter_name, summary.tier, summary.backend
         );
         Some((device, queue, label))
-    })
-    .clone()
+    });
+    assert!(
+        gpu.is_some() || !requires_gpu(),
+        "no GPU adapter available for the selected tier"
+    );
+    gpu.clone()
 }
 
 fn make_textured_rgb(w: u32, h: u32) -> RoiImage {
@@ -516,9 +527,8 @@ fn tc_perf_heal_002_l0_large_poisson() {
                 check_budget("TC-PERF-HEAL-002", "l0-gpu", Tier::TierC, gpu_p95, 400.0);
             }
             Err(err) => {
-                println!(
-                    "TC-PERF-HEAL-002 [GPU {adapter_name}] L0 heal r=500px returned {err:?} (falls back to CPU)"
-                );
+                println!("TC-PERF-HEAL-002 [GPU {adapter_name}] L0 heal r=500px returned {err:?}");
+                assert!(!requires_gpu(), "TC-PERF-HEAL-002 GPU failed: {err:?}");
             }
         }
     } else {
@@ -598,11 +608,51 @@ fn tc_perf_heal_004_remove_provisional_preview() {
     );
     check_budget(
         "TC-PERF-HEAL-004",
+        "provisional-a",
+        Tier::TierA,
+        p95_val,
+        60.0,
+    );
+    check_budget(
+        "TC-PERF-HEAL-004",
         "provisional-b",
         Tier::TierB,
         p95_val,
         150.0,
     );
+    check_budget(
+        "TC-PERF-HEAL-004",
+        "provisional-c",
+        Tier::TierC,
+        p95_val,
+        300.0,
+    );
+}
+
+// Compare each patched render with its adjacent baseline before computing p95.
+fn measure_composite<E>(
+    mut render: impl FnMut(bool) -> Result<(), E>,
+) -> Result<[(f64, f64); 3], E> {
+    const WARMUPS: usize = 3;
+    const SAMPLES: usize = 20;
+    let mut baseline = [0.0; SAMPLES];
+    let mut patched = [0.0; SAMPLES];
+    let mut overhead = [0.0; SAMPLES];
+    for i in 0..(WARMUPS + SAMPLES) {
+        let mut times = [0.0; 2];
+        for with_patches in [i % 2 == 1, i % 2 == 0] {
+            let start = Instant::now();
+            render(with_patches)?;
+            times[usize::from(with_patches)] = start.elapsed().as_secs_f64() * 1e3;
+        }
+        if i >= WARMUPS {
+            let j = i - WARMUPS;
+            baseline[j] = times[0];
+            patched[j] = times[1];
+            overhead[j] = times[1] - times[0];
+        }
+    }
+    Ok([p95(&mut baseline), p95(&mut patched), p95(&mut overhead)])
 }
 
 // TC-PERF-HEAL-005 — Export: composite 100 cached patches onto a 1024x1024 tile.
@@ -631,8 +681,10 @@ fn tc_perf_heal_005_composite_100_cached_patches() {
             cfa: None,
             lut_loader: None,
         },
+        // Disable cached node output so each sample runs N04R compositing.
+        // The executor's separate HealPatchCache retains the resolved patches.
         Arc::new(MemoryNodeCache::new(CacheBudget {
-            cpu_bytes: 64 << 20,
+            cpu_bytes: 0,
             gpu_bytes: 0,
         })),
     )
@@ -697,15 +749,19 @@ fn tc_perf_heal_005_composite_100_cached_patches() {
     // Warm the L0 HealPatchCache with all 100 patches once.
     black_box(exec.render_linear(&tile_linear, &heal_req).unwrap());
 
-    let (base_med, base_p95) = measure_ms(2, 15, || {
-        black_box(exec.render_linear(&tile_linear, &base_req).unwrap());
-    });
-    let (warm_med, warm_p95) = measure_ms(2, 15, || {
-        black_box(exec.render_linear(&tile_linear, &heal_req).unwrap());
-    });
-    let cpu_delta_p95 = (warm_p95 - base_p95).max(0.0);
+    let [
+        (base_med, base_p95),
+        (warm_med, warm_p95),
+        (_, cpu_delta_p95),
+    ] = measure_composite(|with_patches| {
+        let req = if with_patches { &heal_req } else { &base_req };
+        exec.render_linear(&tile_linear, req).map(|out| {
+            black_box(out);
+        })
+    })
+    .unwrap();
     println!(
-        "TC-PERF-HEAL-005 [CPU N04R] 100 cached patches on {TILE}x{TILE} tile: baseline p95={base_p95:.2} ms (med={base_med:.2}), with 100 cached patches p95={warm_p95:.2} ms (med={warm_med:.2}), delta={cpu_delta_p95:.2} ms/tile (budget CPU<=40 ms/tile)"
+        "TC-PERF-HEAL-005 [CPU N04R] 100 cached patches on {TILE}x{TILE} tile: baseline p95={base_p95:.2} ms (med={base_med:.2}), with 100 cached patches p95={warm_p95:.2} ms (med={warm_med:.2}), paired delta p95={cpu_delta_p95:.2} ms/tile (budget CPU<=40 ms/tile)"
     );
     check_budget(
         "TC-PERF-HEAL-005",
@@ -739,41 +795,27 @@ fn tc_perf_heal_005_composite_100_cached_patches() {
             })
             .collect();
 
-        let mut gpu_run = || -> Result<[f64; 4], String> {
-            gpu.render(&src, &frame, false)
-                .map_err(|e| format!("{e:?}"))?;
-            let mut base_samples = Vec::with_capacity(20);
-            for i in 0..23 {
-                let start = Instant::now();
-                black_box(
-                    gpu.render(&src, &frame, false)
-                        .map_err(|e| format!("{e:?}"))?,
-                );
-                if i >= 3 {
-                    base_samples.push(start.elapsed().as_secs_f64() * 1e3);
-                }
-            }
-            let mut patch_samples = Vec::with_capacity(20);
-            for i in 0..23 {
-                let start = Instant::now();
-                black_box(
-                    gpu.render_with_heal_patches(&src, &frame, false, &patches)
-                        .map_err(|e| format!("{e:?}"))?,
-                );
-                if i >= 3 {
-                    patch_samples.push(start.elapsed().as_secs_f64() * 1e3);
-                }
-            }
-            let (bm, bp) = p95(&mut base_samples);
-            let (pm, pp) = p95(&mut patch_samples);
-            Ok([bm, bp, pm, pp])
-        };
-
-        match gpu_run() {
-            Ok([g_base_med, g_base_p95, g_patch_med, g_patch_p95]) => {
-                let gpu_delta_p95 = (g_patch_p95 - g_base_p95).max(0.0);
+        let samples = measure_composite(|with_patches| {
+            let patches = if with_patches {
+                patches.as_slice()
+            } else {
+                &[]
+            };
+            gpu.render_with_heal_patches(&src, &frame, false, patches)
+                .map(|out| {
+                    black_box(out);
+                })
+        });
+        match samples {
+            Ok(
+                [
+                    (g_base_med, g_base_p95),
+                    (g_patch_med, g_patch_p95),
+                    (_, gpu_delta_p95),
+                ],
+            ) => {
                 println!(
-                    "TC-PERF-HEAL-005 [GPU {adapter_name}] 100 patches on {TILE}x{TILE} tile: baseline p95={g_base_p95:.2} ms (med={g_base_med:.2}), with 100 patches p95={g_patch_p95:.2} ms (med={g_patch_med:.2}), delta={gpu_delta_p95:.2} ms/tile (Tier A<=2, B<=5, C<=10 ms/tile)"
+                    "TC-PERF-HEAL-005 [GPU {adapter_name}] 100 patches on {TILE}x{TILE} tile: baseline p95={g_base_p95:.2} ms (med={g_base_med:.2}), with 100 patches p95={g_patch_p95:.2} ms (med={g_patch_med:.2}), paired delta p95={gpu_delta_p95:.2} ms/tile (Tier A<=2, B<=5, C<=10 ms/tile)"
                 );
                 check_budget(
                     "TC-PERF-HEAL-005",
@@ -799,14 +841,9 @@ fn tc_perf_heal_005_composite_100_cached_patches() {
             }
             Err(err) => {
                 println!(
-                    "TC-PERF-HEAL-005 [GPU {adapter_name}] 100 patches on {TILE}x{TILE} tile failed: {err}"
+                    "TC-PERF-HEAL-005 [GPU {adapter_name}] 100 patches on {TILE}x{TILE} tile failed: {err:?}"
                 );
-                if matches!(
-                    enforced_tier(),
-                    Some(Tier::TierA | Tier::TierB | Tier::TierC)
-                ) {
-                    panic!("TC-PERF-HEAL-005 GPU failed on enforced tier: {err}");
-                }
+                assert!(!requires_gpu(), "TC-PERF-HEAL-005 GPU failed: {err:?}");
             }
         }
     } else {
@@ -814,7 +851,7 @@ fn tc_perf_heal_005_composite_100_cached_patches() {
     }
 }
 
-/// Fast non-ignored smoke check so CI verifies all five TC-PERF-HEAL harnesses stay green.
+/// Fast fixture smoke check for `cargo test -p literaw-retouch --bench heal`.
 #[test]
 fn heal_bench_smoke() {
     // TC-PERF-HEAL-001 / TC-PERF-HEAL-002 fixture sanity

@@ -169,8 +169,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=human · effort=medium · agent=human: PO + Imaging Lead; Sonnet chạy harness
 - **Test trước:** TC-PERF-HEAL-001, TC-PERF-HEAL-002, TC-PERF-HEAL-003, TC-PERF-HEAL-004, TC-PERF-HEAL-005.
 - **DoD:**
-  - [x] Harness + test smoke xanh · [ ] Đo BLK-007 + duyệt cổng bật mặc định (PO + Imaging Lead)
-- **Trạng thái:** Partial: harness `benches/heal.rs` (TC-PERF-HEAL-001..005) và số đo sơ bộ WSL đã có; chờ đo máy chuẩn BLK-007, FTO, AC-M06-10 và chấm mù (verification.md §12).
+  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
+- **Trạng thái:** Partial: đã chạy harness TC-PERF-HEAL-001…005 trên WSL; chờ số đo BLK-007, FTO bằng văn bản, AC-M06-10, chấm mù và duyệt của PO + Imaging Lead (verification.md §12).
 
 ## T-M06-16 — Chạy danh sách heal/clone đã lưu qua N04R
 - **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-M06-02, REQ-M06-12, REQ-M06-13, contracts/heal_types.rs
