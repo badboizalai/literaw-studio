@@ -20,7 +20,14 @@
       reset_all: "edit.reset_all",
     },
     view: { before_after: "view.before_after", full_screen: "", panels: "shell.toggle_panels", theme: "" },
-    help: { guide: "shell.guide", shortcuts: "shell.shortcut_sheet", tour: "shell.tour", about: "", check_update: "" },
+    help: {
+      guide: "shell.guide",
+      shortcuts: "shell.shortcut_sheet",
+      tour: "shell.tour",
+      open_source_licenses: "shell.licenses",
+      about: "",
+      check_update: "",
+    },
   };
   const names = Object.keys(MENUS);
 

@@ -18,7 +18,7 @@ date:
 | AC-D07-07 | REQ-D07-08 | TC-INT-SBOM-004 | Chưa chạy | |
 | AC-D07-08 | REQ-D07-09 | TC-INT-SBOM-005 | Pass (fixture) | `cargo test -p notices`: SBOM hợp lệ theo schema 1.6 vendored (ghim `SHA256SUMS`), hash payload/installer/model khớp. Repo thật: `generate` sinh SBOM hợp lệ, chưa có hash payload (chờ T-D07-08 trên bản build Windows). |
 | AC-D07-09 | REQ-D07-10 | TC-INT-SBOM-006 | Chưa chạy | |
-| AC-D07-10 | REQ-D07-11, -12 | TC-E2E-SBOM-001, TC-PERF-SBOM-001 | Chưa chạy | |
+| AC-D07-10 | REQ-D07-11, -12 | TC-E2E-SBOM-001, TC-PERF-SBOM-001 | Pass (unit); E2E/Perf chờ CI | `pnpm -C ui exec vitest run --configLoader runner tests/help/licenses.test.ts` (5/5 pass: gom nhóm 5 loại, LibRaw note vi/en + toàn văn LGPL-2.1 không dịch, 3 lớp license model, lỗi tải/parse, danh sách rỗng, đóng bằng Escape/nút Đóng); `pnpm i18n:check` (0 lỗi), `pnpm guide:lint` (0 lỗi, anchor `#giay-phep-ma-nguon-mo` và `#thay-thu-vien-libraw` đủ vi/en). `e2e/help/{licenses,licenses-perf}.spec.ts` chạy trên CI (box WSL thiếu libnspr4.so cho Chromium). |
 | AC-D07-12 | REQ-D07-15 | TC-UNIT-SBOM-008 | Pass (fixture + trace Vite) | `cargo test -p notices`: báo đúng 2 gói vi phạm, gồm runtime khai báo dev. Build Vite thực có 79 module từ 7 gói npm phân phối, gồm Svelte; đối chiếu lock và metadata pnpm thành công. |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-SBOM-001…003, TC-UNIT-SBOM-008, TC-INT-SBOM-001…006, TC-E2E-SBOM-001, TC-PERF-SBOM-001…002. Checklist liên quan: CHK-SEC-SBOM, CHK-LEG-LIC.
@@ -35,7 +35,7 @@ date:
 - Không áp dụng. **Legal review** notices bản RC: LibRaw (LGPL-2.1-only, gói nguồn tương ứng trên GitHub/R2, hướng dẫn thay DLL và EULA), DirectML/ONNX Runtime (tái phân phối), lensfun DB (CC-BY-SA), font OFL, model AI 3 license — người duyệt: Legal.
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en `common.licenses.*`  - [ ] menu `common.menu.help.open_source_licenses` và tooltip nút menu theo F05/U01  - [ ] guide `00-gioi-thieu#giay-phep-ma-nguon-mo`, `12-cau-hoi-thuong-gap#thay-thu-vien-libraw`  - [ ] bàn phím/AA
+- [x] vi/en `common.licenses.*`  - [x] menu `common.menu.help.open_source_licenses` và tooltip nút menu theo F05/U01  - [x] guide `00-gioi-thieu#giay-phep-ma-nguon-mo`, `12-cau-hoi-thuong-gap#thay-thu-vien-libraw`  - [x] bàn phím/AA
 
 ## 5. Hiến chương
 - [ ] Điều 1.4, 5, 8.1–8.4, 10, 13 đạt; CHK-SEC-SBOM, CHK-LEG-LIC tick.

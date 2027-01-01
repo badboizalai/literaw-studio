@@ -2941,9 +2941,26 @@
         "guide": "User guide",
         "shortcuts": "Keyboard shortcuts",
         "tour": "Replay quick tour",
+        "open_source_licenses": "Open-source licenses",
         "about": "About",
         "check_update": "Check for updates"
       }
+    },
+    "licenses": {
+      "title": "Open-source licenses",
+      "group_library": "Libraries",
+      "group_dll": "Native libraries (DLL)",
+      "group_data": "Data",
+      "group_font": "Fonts",
+      "group_model": "AI models",
+      "version": "Version",
+      "license": "License",
+      "copyright": "Copyright",
+      "source": "Source",
+      "view_text": "View full license text",
+      "libraw_note": "LibRaw is dynamically linked under LGPL-2.1-only. You may replace libraw.dll with your own ABI-compatible build (see instructions in the licenses/LibRaw folder).",
+      "empty": "No components listed.",
+      "unavailable": "Unable to load local license data."
     },
     "button": {
       "ok": "OK",
