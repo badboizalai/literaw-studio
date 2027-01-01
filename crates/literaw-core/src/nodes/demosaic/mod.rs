@@ -13,6 +13,7 @@ use crate::nodes::lens_vignette::vignette_gain;
 use crate::optics::VignetteModel;
 use crate::params::{DemosaicMethod, DevelopParams, HlReconstruct};
 use bytemuck::{Pod, Zeroable};
+use rayon::prelude::*;
 use tracing::{debug_span, field};
 
 use halfsize::halfsize_cpu;
@@ -248,6 +249,9 @@ pub struct DemosaicNode {
     warned: AtomicBool,
 }
 
+/// Tile origin, padded width, normalized mosaic and demosaiced RGB.
+type TileRgb = ([i32; 2], u32, Vec<f32>, Vec<[f32; 3]>);
+
 impl DemosaicNode {
     /// Lần chạy thành công đầu tiên sau khi tạo (mở ảnh) dùng half-size.
     #[must_use]
@@ -424,6 +428,7 @@ impl DemosaicNode {
         Ok(out)
     }
 
+    #[allow(clippy::too_many_lines)] // kernel, highlights and commit share one tile layout
     fn run_tiles(
         &self,
         p: &DevelopParams,
@@ -449,7 +454,11 @@ impl DemosaicNode {
             frame.resize(len, [0.0; 3]);
         }
         let period = s.cfa.period_u32().cast_signed();
-        for tile in &tiles.tiles {
+        let par_tiles = matches!(
+            algo,
+            DemosaicAlgo::Markesteijn1 | DemosaicAlgo::Markesteijn3
+        ) && tiles.tiles.len() > 1;
+        let run_one = |tile: &tile::TileRect| -> Result<TileRgb, ExecError> {
             check_cancel(input)?;
             let data = normalize_tile_cpu(&s.raw_mosaic(), tile).map_err(other)?;
             let [tw, th] = tile.padded_extent();
@@ -485,31 +494,65 @@ impl DemosaicNode {
                 }
             };
             check_cancel(input)?;
-            let core = tile.core;
-            if full_frame.is_some() {
-                // Ghép lõi trước H để các tile dùng chung trường sắc độ và bỏ halo ảo.
-                let src_x = (core.x.cast_signed() - ox).unsigned_abs() as usize;
-                let w = core.w as usize;
-                for y in core.y..core.y + core.h {
-                    let src_y = (y.cast_signed() - oy).unsigned_abs() as usize;
-                    let src = src_y * tw as usize + src_x;
-                    let dst = y as usize * s.width as usize + core.x as usize;
-                    frame[dst..dst + w].copy_from_slice(&rgb[src..src + w]);
-                }
-                continue;
-            }
-            if hl != HlReconstruct::Off {
+            if full_frame.is_none() && hl != HlReconstruct::Off {
                 self.highlight.apply(hl, &m, &mut rgb);
                 check_cancel(input)?;
             }
-            for y in core.y..core.y + core.h {
-                let ty = y.cast_signed() - oy;
-                let row = (y - roi.y) as usize * roi.w as usize;
-                for x in core.x..core.x + core.w {
-                    let tx = x.cast_signed() - ox;
-                    let at = (ty.unsigned_abs() * tw + tx.unsigned_abs()) as usize;
-                    out[row + (x - roi.x) as usize] = finalize_px(rgb[at], &m, tx - 1, ty - 1, 3);
+            Ok(([ox, oy], tw, data, rgb))
+        };
+        let mut commit_tile =
+            |tile: &tile::TileRect, [ox, oy]: [i32; 2], tw: u32, data: &[f32], rgb: &[[f32; 3]]| {
+                let core = tile.core;
+                if full_frame.is_some() {
+                    // Ghép lõi trước H để các tile dùng chung trường sắc độ và bỏ halo ảo.
+                    let src_x = (core.x.cast_signed() - ox).unsigned_abs() as usize;
+                    let w = core.w as usize;
+                    for y in core.y..core.y + core.h {
+                        let src_y = (y.cast_signed() - oy).unsigned_abs() as usize;
+                        let src = src_y * tw as usize + src_x;
+                        let dst = y as usize * s.width as usize + core.x as usize;
+                        frame[dst..dst + w].copy_from_slice(&rgb[src..src + w]);
+                    }
+                    return;
                 }
+                let th = tile.padded_extent()[1];
+                let cfa = s.cfa.shifted(
+                    oy.rem_euclid(period).cast_unsigned(),
+                    ox.rem_euclid(period).cast_unsigned(),
+                );
+                let m = NormMosaic {
+                    data,
+                    width: tw,
+                    height: th,
+                    cfa: &cfa,
+                    wb_ref: s.wb_ref,
+                };
+                for y in core.y..core.y + core.h {
+                    let ty = y.cast_signed() - oy;
+                    let row = (y - roi.y) as usize * roi.w as usize;
+                    for x in core.x..core.x + core.w {
+                        let tx = x.cast_signed() - ox;
+                        let at = (ty.unsigned_abs() * tw + tx.unsigned_abs()) as usize;
+                        out[row + (x - roi.x) as usize] =
+                            finalize_px(rgb[at], &m, tx - 1, ty - 1, 3);
+                    }
+                }
+            };
+        if par_tiles {
+            let batch_size = rayon::current_num_threads().max(1);
+            for batch in tiles.tiles.chunks(batch_size) {
+                let done: Vec<_> = batch
+                    .par_iter()
+                    .map(|tile| run_one(tile).map(|res| (tile, res)))
+                    .collect::<Result<_, _>>()?;
+                for (tile, (origin, tw, data, rgb)) in done {
+                    commit_tile(tile, origin, tw, &data, &rgb);
+                }
+            }
+        } else {
+            for tile in &tiles.tiles {
+                let (origin, tw, data, rgb) = run_one(tile)?;
+                commit_tile(tile, origin, tw, &data, &rgb);
             }
         }
         if let Some(full) = full_frame {
@@ -524,11 +567,19 @@ impl DemosaicNode {
             check_cancel(input)?;
             self.highlight.apply(hl, &mosaic, &mut frame);
             check_cancel(input)?;
-            for (i, dst) in (0u32..).zip(&mut out) {
-                let (x, y) = (roi.x + i % roi.w, roi.y + i / roi.w);
-                let px = frame[y as usize * s.width as usize + x as usize];
-                *dst = finalize_px(px, &mosaic, x.cast_signed() - 1, y.cast_signed() - 1, 3);
-            }
+            let row_w = roi.w as usize;
+            let stride = s.width as usize;
+            out.par_chunks_mut(row_w.max(1))
+                .enumerate()
+                .for_each(|(dy, dst_row)| {
+                    let y = roi.y + u32::try_from(dy).unwrap_or(0);
+                    let src_row = &frame[y as usize * stride + roi.x as usize..][..row_w];
+                    for (dx, (dst, &px)) in dst_row.iter_mut().zip(src_row).enumerate() {
+                        let x = roi.x + u32::try_from(dx).unwrap_or(0);
+                        *dst =
+                            finalize_px(px, &mosaic, x.cast_signed() - 1, y.cast_signed() - 1, 3);
+                    }
+                });
         }
         Ok(out)
     }

@@ -1594,6 +1594,120 @@ fn denoise_gpu_preview_and_export_tiles() {
     eprintln!("N04N AI fallback vs classic: 0 LSB across both tile sizes and full frame");
 }
 
+// TC-INT-PIPE-010: N04 (opposed) and N04N run once for the whole export and give the pixels of
+// the separate nodes, at every tile size.
+#[test]
+fn raw_opposed_export_matches_separate_n04_and_n04n() {
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP raw_opposed_export_matches_separate_n04_and_n04n: no wgpu adapter");
+        return;
+    };
+    let (w, h) = (700u32, 300u32);
+    let raw = Arc::new(DemosaicSource {
+        // Ramp into clipping, with a deterministic ripple for the denoiser.
+        mosaic: (0..w * h)
+            .map(|i| (200 + (i % w) * 16 + i * 7919 % 97).min(10_100) as u16)
+            .collect(),
+        width: w,
+        height: h,
+        cfa: Cfa::Bayer([[0, 1], [1, 2]]),
+        black_per_cfa: vec![100.0; 4],
+        white: 10_100.0,
+        wb_ref: [1.9, 1.0, 1.6],
+        partial: false,
+    });
+    let cancel = CancellationToken::new();
+    let mut params = DevelopParams::default();
+    params.exposure.hl_reconstruct = HlReconstruct::Opposed;
+    params.exposure.ev = -1.0;
+    params.denoise.luma = 60;
+    params.sharpen.amount = 0;
+    let run = |node: &dyn NodeExec, inputs: &[Arc<CacheEntry>]| {
+        let input = NodeInput {
+            inputs,
+            roi: Roi { x: 0, y: 0, w, h },
+            level: 0,
+            quality: Quality::Export,
+            cancel: &cancel,
+        };
+        Arc::new(node.run_cpu(&params, input).unwrap())
+    };
+    let demosaic = DemosaicNode::new(Arc::clone(&raw));
+    let _ = run(&demosaic, &[]); // the first render is half-size
+    let n04 = run(&demosaic, &[]);
+    let n04n = run(
+        &DenoiseNode::new(noise_model(), Some(CfaKind::Bayer)),
+        std::slice::from_ref(&n04),
+    );
+    let pixels = |entry: &CacheEntry| {
+        let CachePayload::Cpu(px) = &entry.payload else {
+            panic!("expected f32 RGBA");
+        };
+        px.as_chunks::<4>().0.to_vec()
+    };
+    let (before, after) = (pixels(&n04), pixels(&n04n));
+    assert_ne!(before, after, "N04N must change this image");
+    let linear = |data: &[[f32; 4]]| {
+        ExportSource::Linear(Arc::new(LinearImage {
+            w,
+            h,
+            data: data.to_vec(),
+        }))
+    };
+
+    let map = identity((w, h));
+    let exporter = TileExporter::new(&device, &queue);
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let export = |source, with_noise, tile| {
+        let mut source = make_executor(w, cache(), with_noise).tile_source(
+            source,
+            params.clone(),
+            render_ctx("b3:raw-opposed"),
+            "raw-opposed",
+            0,
+            false,
+            cancel.clone(),
+        );
+        let req = ExportRender {
+            session: "raw-opposed",
+            map: &map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!((sink.finished, sink.aborted), (1, 0));
+        sink.pixels
+    };
+    // Without a noise model the executor skips N04N, so this input is not denoised twice.
+    let (expected, _) = capture_warns(|| export(linear(&after), false, 2048));
+    for tile in [256, 2048] {
+        assert!(
+            export(ExportSource::Raw(Arc::clone(&raw)), true, tile) == expected,
+            "RAW source, {tile}² tiles"
+        );
+        assert!(
+            export(linear(&before), true, tile) == expected,
+            "linear source, {tile}² tiles"
+        );
+    }
+}
+
 // TC-GOLD-TONE-004, TC-INT-TONE-004, TC-INT-PIPE-010: every signed Presence edit
 // changes the output, with the same result across tile boundaries and full-frame rendering.
 #[test]

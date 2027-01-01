@@ -700,6 +700,7 @@ pub struct OpenImageResp {
 /// # Errors
 /// `E_NOT_FOUND` for an unknown id or a missing file; as [`open_image`]. A file that cannot be
 /// decoded opens, and `dev://open-failed` follows.
+#[allow(clippy::too_many_lines)] // session setup, GPU warmup, and decode/render wiring
 pub fn open_library_image(
     sessions: &SessionRegistry,
     library: &Library,
@@ -761,6 +762,9 @@ pub fn open_library_image(
     let cache = Arc::clone(&previews.cache);
     let [on_params, on_state, on_history, on_render_state, on_failed] =
         std::array::from_fn(|_| Arc::clone(&previews.emit));
+    // Start opening the GPU device in parallel with RAW decoding so the first frames do not wait
+    // on shader compilation.
+    let _ = previews.gpu.get(&previews.gpu_choice());
     let opened = open_image(
         sessions,
         writer,
