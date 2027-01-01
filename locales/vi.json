@@ -3892,6 +3892,10 @@
         "state_revoked": "Đã thu hồi",
         "state_blocked": "Bị chặn"
       }
+    },
+    "retouch": {
+      "heal_target": "Điểm đích {x} %, {y} %",
+      "heal_source": "Nguồn mẫu {x} %, {y} %"
     }
   }
 }

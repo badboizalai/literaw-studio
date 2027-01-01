@@ -1,6 +1,9 @@
 //! SPEC-M04 T-M04-08 — A04 CPU reference and tile preparation shared with WGSL.
 
-use std::sync::{Arc, OnceLock};
+use std::{
+    sync::{Arc, OnceLock},
+    time::Instant,
+};
 
 use literaw_ai::face::FaceError;
 pub use literaw_ai::face::{Affine2, FaceId};
@@ -8,9 +11,11 @@ pub use literaw_ai::parsing::{Capability, MaskClass, MaskPlane, MaskSet, MaskSou
 use literaw_gpu::nodes::mask_refine::MaskRefineInput;
 use rayon::prelude::*;
 use tokio_util::sync::CancellationToken;
+use tracing::{debug_span, field};
 
 use super::exposure::{self, Encoder};
 use super::{PyramidSource, parsing::srgb8_to_oklab, sample};
+use crate::graph::{CacheKey, NodeId, Roi, default_registry, develop::FeatureAnalysis, mask_key};
 use crate::mask::{
     coord::{CoordMap, RenderRegion},
     refine::{JointBilateral, joint_bilateral_multi},
@@ -21,6 +26,58 @@ use crate::params::mask::MaskError;
 use crate::pyramid::{LinearImage, PreviewPyramid, downsample2x};
 
 const TILE_SIDE: u32 = 1024;
+
+impl FeatureAnalysis {
+    /// Dispatch A04 for the R8 region requested by a pixel node. A04 has no resident cache;
+    /// the key identifies the tile independently of creative Develop parameters.
+    ///
+    /// # Errors
+    /// Returns an error if A04 is absent from the registry, or refinement fails or is cancelled.
+    pub fn mask_at(
+        &self,
+        class: MaskClass,
+        face: Option<&FaceId>,
+        region: RenderRegion,
+        cancel: &CancellationToken,
+    ) -> Result<(CacheKey, Vec<u8>), ParseError> {
+        let node = default_registry()
+            .get(NodeId("A04"))
+            .ok_or_else(|| FaceError::Source("node A04 not registered".into()))?;
+        let face_idx = face.map_or(u32::MAX, |id| {
+            self.masks
+                .faces
+                .iter()
+                .position(|f| f.face_id == *id)
+                .and_then(|idx| u32::try_from(idx).ok())
+                .unwrap_or(u32::MAX - 1)
+        });
+        let RenderRegion { level, x, y, w, h } = region;
+        let key = mask_key(
+            node,
+            &CacheKey(self.key),
+            class.as_snake_case(),
+            face_idx,
+            level,
+            Roi { x, y, w, h },
+        );
+        let refine = MaskRefine::new(
+            self.coords.as_ref(),
+            self.source_size_l0,
+            self.guide.as_ref(),
+        );
+        let span = debug_span!(
+            "node",
+            id = node.id.0,
+            level,
+            cache = "miss",
+            ms = field::Empty
+        );
+        let start = Instant::now();
+        let result = span.in_scope(|| refine.mask_at(&self.masks, class, face, region, cancel));
+        span.record("ms", start.elapsed().as_secs_f64() * 1e3);
+        result.map(|alpha| (key, alpha))
+    }
+}
 
 pub struct MaskRefine<'a> {
     coords: &'a dyn CoordMap,

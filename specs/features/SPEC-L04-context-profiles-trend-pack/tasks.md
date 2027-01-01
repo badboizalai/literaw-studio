@@ -1,154 +1,134 @@
 ---
 id: TASKS-L04
 spec: SPEC-L04
-status: Draft
+status: Active
 ---
 # Tasks — SPEC-L04 (Context Profiles + trend pack)
 
-Routing SDD §7.2: dữ liệu/IPC = Sonnet medium; luật gợi ý + cổng máy = Sonnet high; schema/snapshot/i18n = Haiku; nội dung profile, đổi tên, BAP = human (Trend Curator, UX research, Content). **DoD chung:** test "Test trước" xanh; fmt, clippy -D warnings, `pnpm check`; không `unwrap()`; không chuỗi hardcode; cập nhật `tasks.md`, RTM, `verification.md`. **Chặn bởi:** T-L01-11 (pack), T-L01-05 (áp preset), T-P13-10 (History), T-R01-10 (`ret_apply_auto`), T-R03-09; R06 `resolve` (task R06 tương ứng — đề xuất, chưa liên kết vì R06 đang viết).
+**DoD chung** gồm test trước, fmt/clippy và kiểm tra UI khi có thay đổi tương ứng, sinh lại contract khi đổi IPC/locale, cập nhật verification và RTM theo kết quả thực tế. Hai task ghi hoãn được giữ để truy vết và nằm ngoài đồ thị v1.
 
 ```mermaid
 flowchart LR
-  01-->02-->03-->04
-  02-->05
-  03-->06
-  05-->06
-  04-->07
-  02-->08
-  08-->09-->10-->11
-  06-->12
-  07-->12
-  11-->12
+  T01[01] --> T02[02] --> T03[03] --> T04[04] --> T06[06] --> T12[12]
+  T02 --> T08[08] --> T09[09] --> T10[10] --> T11[11]
 ```
 
-## T-L04-01 — Nội dung 15 profile (`profiles.v1.json`) + ngoại lệ BR + key vi/en mẫu
+## T-L04-01 — Dữ liệu 15 profile, goal/avoid và key vi/en
 - **Refs:** REQ-L04-01, REQ-L04-02, REQ-L04-03, contracts/profiles-catalog.md, contracts/i18n-keys.md
 - **Depends:** —
-- **Files:** `resources/context/profiles.v1.json`, `locales/vi.json`, `locales/en.json` (khối `context.*`)
-- **Mô tả:** Curator chuyển `context_profiles.json` sang schema v1, ghi `provenance.overrides`, viết goal/avoid/tooltip vi (en cùng PR).
-- **Routing:** model=human · effort=medium · agent=— (Trend Curator + Content; Haiku hỗ trợ dịch en)
-- **Test trước:** TC-UNIT-CTX-001 (snapshot)
-- **DoD:**
-  - [ ] Duyệt PO cho ngoại lệ (Q2, Q3)
+- **Files:** `resources/context/profiles.v1.json`, `locales/vi.json`, `locales/en.json`, `crates/literaw-io/tests/context_catalog.rs`
+- **Mô tả:** Chuẩn hóa research theo danh mục, ghi ngoại lệ so với nguồn hiện hành, dùng anchor sổ tay đã có.
+- **Routing:** model=human · effort=medium · agent=— (Trend Curator + Content)
+- **Test trước:** TC-UNIT-CTX-001, snapshot nguồn và R06; 15 id không trùng; kiểm parity vi/en.
+- **DoD:** Dữ liệu và snapshot cùng dùng mức 1/1/2; hộp lựa chọn dùng key hợp lệ.
 - **Trạng thái:** Todo
 
-## T-L04-02 — Kiểu + loader + validate + alias + kẹp/dự phòng
+## T-L04-02 — Loader, kiểu, schema sinh, alias và dự phòng
 - **Refs:** REQ-L04-01, REQ-L04-02, REQ-L04-10, REQ-L04-23, contracts/context_profile.schema.json, contracts/context_profile_types.rs
-- **Depends:** T-L04-01, T-P02-02
-- **Files:** `crates/literaw-io/src/context/{mod,file}.rs`, `crates/literaw-io/tests/context_*.rs`, `tools/gen-contracts/`
-- **Mô tả:** schemars sinh schema so với contract; alias; kẹp theo R06 §4 cho phần retouch, quy tắc L04 cho tone/presets; `ContextProvider` trait cho R06.
+- **Depends:** T-L04-01, T-P02-02, T-R06-01
+- **Files:** `crates/literaw-io/src/context/{mod,file}.rs`, `crates/literaw-io/tests/context_catalog.rs`, `tools/gen-contracts/`
+- **Mô tả:** Deserialize/validate dữ liệu và giao trường retouch cho R06; dùng schema sinh từ kiểu Rust theo DEC-012.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** TC-UNIT-CTX-001, TC-UNIT-CTX-002, TC-UNIT-CTX-003, TC-UNIT-CTX-004
-- **DoD:**
-  - [ ] Test xanh; nạp ≤ 10 ms; fmt, clippy
+- **Test trước:** TC-UNIT-CTX-001, TC-UNIT-CTX-002, TC-UNIT-CTX-003, TC-UNIT-CTX-004; thiếu field, id đã gỡ, alias và version.
+- **DoD:** Khớp schema/snapshot; nạp trong ngân sách §5; log chỉ mã trường/lý do.
 - **Trạng thái:** Todo
 
-## T-L04-03 — IPC `ctx_set_for_images` + `meta.context_id` (CHG P13 đề xuất) + thứ tự preset
-- **Refs:** REQ-L04-04, REQ-L04-12, REQ-L04-13, AC-L04-02, AC-L04-06
-- **Depends:** T-L04-02, T-L01-06
-- **Files:** `crates/literaw-app/src/context/commands.rs`, `crates/literaw-io/src/context/order.rs`, `specs/changes/` (CHG đề xuất P13 — chỉ tạo), tests
-- **Mô tả:** Ghi ngữ cảnh không đổi params; sắp preset; huy hiệu; toast avoid.
-- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** TC-INT-CTX-001
-- **DoD:**
-  - [ ] params bit-identical khi chọn ngữ cảnh; bindings sinh
-- **Trạng thái:** Todo
-
-## T-L04-04 — `ctx_apply` (tone delta + preset + retouch tự động, 1 entry History)
-- **Refs:** REQ-L04-05, REQ-L04-06, REQ-L04-07, REQ-L04-08, REQ-L04-09, AC-L04-02, AC-L04-03
-- **Depends:** T-L04-03, T-L01-05, T-P13-10, T-R01-10
-- **Files:** `crates/literaw-app/src/context/apply.rs`, tests
-- **Mô tả:** Patch compound; level 0 không retouch; corporate tắt `skin_tone` tự động; truyền tag `intentional_cast` cho R06.
+## T-L04-03 — IPC chọn ngữ cảnh P13 và phân hạng preset L01
+- **Refs:** REQ-L04-04, REQ-L04-10, REQ-L04-12, REQ-L04-13, REQ-L04-15, REQ-L04-22, contracts/ipc-context.md
+- **Depends:** T-L04-02, T-P13-08, T-P13-15, T-L01-06, T-L01-11, T-U07-04
+- **Files:** `crates/literaw-app/src/context/{mod,commands,order}.rs`, `crates/literaw-app/src/session/{edit_session,open}.rs`, `crates/literaw-preset/src/library.rs`, `crates/literaw-app/src/ipc/`, `crates/literaw-app/build.rs`, `crates/literaw-app/capabilities/main.json`, `crates/literaw-app/tests/context_selection.rs`
+- **Mô tả:** Ghi `meta.context_id` qua session/writer hoặc P13 cho ảnh đóng; resolve id chuẩn, mục đã cài và mặc định U07.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-INT-CTX-002, TC-INT-CTX-003
-- **DoD:**
-  - [ ] Undo một lần hoàn tác toàn bộ; test xanh
+- **Test trước:** TC-INT-CTX-001, TC-INT-CTX-005; reopen, xung đột với autosave, không có sidecar, ghi lô lỗi từng ảnh, không có pack và id preset đổi khi cài.
+- **DoD:** Chọn giữ params/hash/History; IPC/bindings sinh và capability đăng ký.
 - **Trạng thái:** Todo
 
-## T-L04-05 — Profile tùy chỉnh (nhân bản, chỉnh trong giới hạn, lưu/xuất/nhập)
+## T-L04-04 — Áp tone, preset và retouch opt-in trong một entry History
+- **Refs:** REQ-L04-05, REQ-L04-06, REQ-L04-07, REQ-L04-08, REQ-L04-09, AC-L04-02, AC-L04-03, AC-L04-04
+- **Depends:** T-L04-03, T-L01-05, T-P05-21, T-P11-19, T-P13-10, T-R01-10, T-R02-07, T-R03-09, T-R04-07, T-R06-05
+- **Files:** `crates/literaw-app/src/context/{apply,commands}.rs`, `crates/literaw-app/src/session/{edit_session,open}.rs`, `crates/literaw-app/src/preset/plan.rs`, `crates/literaw-app/tests/context_apply.rs`, `crates/literaw-testkit/tests/context_golden.rs`
+- **Mô tả:** Mired theo P05/L01, áp theo thứ tự trong plan, dùng đường dựng lớp R01–R04, tôn trọng level 0 và giới hạn R06.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** TC-INT-CTX-002, TC-INT-CTX-003, TC-GOLD-CTX-001; patch rỗng, lỗi trước commit, Undo, áp liên tiếp, WB hiệu dụng, pixel đã lưu khi đổi dữ liệu.
+- **DoD:** Một entry nếu có đổi; bản thân thao tác chọn và đổi phiên bản danh mục giữ nguyên pixel đã chỉnh.
+- **Trạng thái:** Todo
+
+## T-L04-05 — Profile tùy chỉnh (hoãn sau v1)
 - **Refs:** REQ-L04-11, AC-L04-05
 - **Depends:** T-L04-02
-- **Files:** `crates/literaw-io/src/context/custom.rs`, `crates/literaw-app/src/context/custom_commands.rs`, tests
-- **Mô tả:** id `u_`, ghi nguyên tử, ≤ 64 KiB, kẹp trần tuyệt đối R05, Thùng rác khi xóa.
+- **Files:** `crates/literaw-io/src/context/custom.rs`, `crates/literaw-app/src/context/custom_commands.rs`, `crates/literaw-io/tests/context_custom.rs` (dự kiến sau v1)
+- **Mô tả:** Nhân bản/chỉnh và xuất/nhập profile tùy chỉnh sau v1.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
-- **Test trước:** TC-INT-CTX-004
-- **DoD:**
-  - [ ] Test xanh; fmt, clippy
+- **Test trước:** TC-INT-CTX-004, round-trip và tệp sai cấu trúc/vượt trần.
+- **DoD:** Chờ chốt hợp đồng sau v1 trước khi triển khai.
 - **Trạng thái:** Todo
 
-## T-L04-06 — UI ContextSelector/Card/ApplyContextDialog/CustomProfileEditor + Onboarding
-- **Refs:** REQ-L04-04, REQ-L04-05, REQ-L04-11, REQ-L04-21, REQ-L04-22, AC-L04-06, AC-L04-12
-- **Depends:** T-L04-03, T-L04-05, T-F05-12
-- **Files:** `ui/src/lib/context/*.svelte`, `ui/src/lib/context/*.test.ts`, `e2e/context/*.spec.ts`
-- **Mô tả:** Svelte 5 runes; tooltip "chọn không đổi ảnh"; ô tích mặc định tắt; onboarding bỏ qua được.
+## T-L04-06 — Selector, thẻ ngữ cảnh, dialog áp và huy hiệu preset
+- **Refs:** REQ-L04-04, REQ-L04-05, REQ-L04-12, REQ-L04-13, REQ-L04-21, REQ-L04-22, AC-L04-06, AC-L04-11
+- **Depends:** T-L04-04, T-F05-12, T-L01-12, T-U07-04
+- **Files:** `ui/src/lib/context/{ContextSelector,ContextCard,ApplyContextDialog}.svelte`, `ui/src/lib/preset/{PresetBrowser,PresetCard}.svelte`, `ui/e2e/context/context.spec.ts`, `locales/vi.json`, `locales/en.json`
+- **Mô tả:** Hai opt-in mặc định tắt; lấy mặc định đã có từ U07; tooltip, huy hiệu bằng chữ, toast và bàn phím.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
-- **Test trước:** TC-E2E-CTX-001, TC-E2E-CTX-002
-- **DoD:**
-  - [ ] axe sạch; pseudo-locale +40 % không cắt
+- **Test trước:** TC-E2E-CTX-001, TC-E2E-CTX-002; không có pack, avoid, thứ tự ổn định, pseudo-locale và focus.
+- **DoD:** Axe sạch; +40 % không cắt chữ; dùng help key F05.
 - **Trạng thái:** Todo
 
-## T-L04-07 — Gợi ý preset (luật, lý do, tất định) + SuggestStrip
-- **Refs:** REQ-L04-14, REQ-L04-15, AC-L04-07
-- **Depends:** T-L04-04, T-M03-05
-- **Files:** `crates/literaw-io/src/context/suggest.rs`, `resources/context/suggest_rules.toml`, `ui/src/lib/preset/SuggestStrip.svelte`, tests
-- **Mô tả:** Theo plan §2.3; không lưu đặc trưng; câu lý do duyệt Content.
+## T-L04-07 — Gợi ý preset theo nội dung ảnh (hoãn sau v1)
+- **Refs:** REQ-L04-14, AC-L04-07
+- **Depends:** T-L04-06, T-M03-07
+- **Files:** `crates/literaw-io/src/context/suggest.rs`, `crates/literaw-io/tests/context_suggest.rs`, `ui/src/lib/preset/SuggestStrip.svelte` (dự kiến sau v1)
+- **Mô tả:** Sau v1 mới dùng đặc trưng ảnh và giải thích gợi ý; v1 dùng dữ liệu profile đã chọn.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-UNIT-CTX-005, TC-INT-CTX-005
-- **DoD:**
-  - [ ] ≤ 50 ms; cùng ảnh ⇒ cùng gợi ý
+- **Test trước:** TC-UNIT-CTX-005, cùng đầu vào cho cùng gợi ý có lý do trung tính.
+- **DoD:** Chờ chốt hợp đồng sau v1 trước khi triển khai.
 - **Trạng thái:** Todo
 
-## T-L04-08 — Chuyển research → preset L01 + đổi tên + provenance (`pack-build convert`)
+## T-L04-08 — Chuyển research sang preset L01, đổi tên và ghi nguồn
 - **Refs:** REQ-L04-16, REQ-L04-17, REQ-L04-20, contracts/trend-pack-manifest.md
-- **Depends:** T-L04-02, T-L01-03
-- **Files:** `tools/pack-build/`, `content/trend/presets/*.json`, `locales/vi.json`, `locales/en.json` (khối `preset.builtin.*`, `preset.tag.*`)
-- **Mô tả:** 40 ứng viên; tag research → `tags`; WB tương đối; skin_tone recipe cho #5, #26, #27; Curator tạo tham số #32–#40.
-- **Routing:** model=sonnet · effort=medium · agent=implementer-rust (nội dung: Trend Curator)
-- **Test trước:** TC-UNIT-TRD-001, TC-UNIT-CTX-006 (từ cấm)
-- **DoD:**
-  - [ ] 40 tệp hợp lệ schema L01; quét từ cấm 0 vi phạm
+- **Depends:** T-L04-02, T-L01-03, T-L01-07, T-L01-09
+- **Files:** `tools/pack-build/`, `content/trend/presets/`, `locales/vi.json`, `locales/en.json`
+- **Mô tả:** Dùng bảng L01 và schema P02; chuẩn hóa tag/id, kiểm nguồn, Curator tạo dữ liệu nội bộ chưa có research. Recipe đổi tông da opt-in qua R03.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Trend Curator duyệt nội dung)
+- **Test trước:** TC-UNIT-TRD-001, TC-UNIT-CTX-006; đối chiếu schema, mired −3, tên, license, min skin_protect theo context.
+- **DoD:** Mọi ứng viên đem đo hợp lệ schema L01 và nguồn kiểm được. Mục chưa có tham số vẫn chờ, chưa vào pack.
 - **Trạng thái:** Todo
 
-## T-L04-09 — Cổng máy `trend-gate` (TRD-SET, Δh/ΔL\*/Monk) + golden preset đạt
+## T-L04-09 — Cổng máy và golden theo nhóm Monk
 - **Refs:** REQ-L04-18, AC-L04-09, contracts/bap-lite-protocol.md
-- **Depends:** T-L04-08, T-P11-15, T-R03-09
-- **Files:** `tools/trend-gate/`, `testdata/trend/trd_set.json`, `testdata/trend/gate_report.json`, `crates/literaw-golden/tests/trend.rs`
-- **Mô tả:** Render headless, đo SkinMetrics theo mặt, báo cáo theo nhóm Monk; CI chạy khi `content/trend/` đổi.
-- **Routing:** model=sonnet · effort=high · agent=implementer-rust (người duyệt: Imaging)
-- **Test trước:** TC-GOLD-TRD-001
-- **DoD:**
-  - [ ] ≤ 5 phút/preset CI; báo cáo snapshot
+- **Depends:** T-L04-08, T-P11-19, T-M03-07, T-M04-06, T-R03-08, T-R03-09
+- **Files:** `tools/trend-gate/`, `testdata/trend/{trd_set,gate_report}.json`, `crates/literaw-testkit/tests/trend_golden.rs`, `.github/workflows/nightly.yml`
+- **Mô tả:** Dùng chính renderer, đo Lab D50/clip/bias, ghi bằng chứng cho bản ứng viên đã đo. Kiểm kiểu recipe thực sự được áp khi chọn nhóm.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust (Imaging duyệt)
+- **Test trước:** TC-GOLD-TRD-001; hue ngoài dải, cặp có/không intentional_cast, dữ liệu thiếu, hai Amount và đối chiếu nhóm Monk.
+- **DoD:** Báo cáo đủ hai Amount và golden có người duyệt; đạt ngân sách §5.
 - **Trạng thái:** Todo
 
 ## T-L04-10 — BAP rút gọn cho ứng viên qua cổng máy
 - **Refs:** REQ-L04-19, AC-L04-10, BLK-002
 - **Depends:** T-L04-09
-- **Files:** `testdata/trend/gate_report.json` (mục `bap`), `docs/08-qa/` (biên bản BAP — PR riêng do QA)
-- **Mô tả:** Tuyển ≥ 10 người, chạy giao thức, ghi điểm ẩn danh, quyết định đạt/trượt.
+- **Files:** `testdata/trend/gate_report.json`, `docs/08-qa/` (biên bản BAP ẩn danh)
+- **Mô tả:** Xác nhận model release và bố trí panel, trình bày mù và ghi đạt/trượt theo giao thức.
 - **Routing:** model=human · effort=high · agent=— (UX research + Trend Curator)
-- **Test trước:** TC-E2E-TRD-001
-- **DoD:**
-  - [ ] ≥ 30 preset đạt; preset trượt có lý do
+- **Test trước:** TC-E2E-TRD-001, dùng rubric và fixture báo cáo thiếu điểm/trượt để kiểm cách tính.
+- **DoD:** Ghi đủ điểm/lý do từng ứng viên; pack chỉ tiến tới phát hành khi đủ ≥ 30 đạt.
 - **Trạng thái:** Todo
 
-## T-L04-11 — Build + ký pack `trend-2026-1`, cài/gỡ qua L01
+## T-L04-11 — Build, ký và xác minh pack L01
 - **Refs:** REQ-L04-16, REQ-L04-17, REQ-L04-23, AC-L04-08
 - **Depends:** T-L04-10, T-L01-11
-- **Files:** `tools/pack-build/`, `resources/presets/trend-2026-1.literaw-pack`
-- **Mô tả:** Chỉ preset pass/pass; ed25519; recommended trong profile chỉ trỏ preset đạt.
-- **Routing:** model=haiku · effort=low · agent=test-writer
-- **Test trước:** TC-UNIT-TRD-001
-- **DoD:**
-  - [ ] Pack cài/gỡ được (US-041); kiểm §4.4 xanh
+- **Files:** `tools/pack-build/`, `resources/presets/trend-2026-1.literaw-pack`, `crates/literaw-preset/src/pack.rs`, `crates/literaw-preset/tests/trend_pack.rs`
+- **Mô tả:** Dùng manifest và chữ ký nhà phát hành L01; cài/gỡ qua luồng hiện có; khóa riêng nằm ngoài repo.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Release giữ khóa)
+- **Test trước:** TC-UNIT-TRD-001; báo cáo cũ/thiếu BAP, thiếu preset hoặc chữ ký thì chặn phát hành; pack hợp lệ cài/gỡ nguyên tử.
+- **DoD:** Xác minh chữ ký bằng khóa công khai đã nhúng, §4.4 có đủ bằng chứng và mỗi hồ sơ có 3–5 mục khuyến nghị hợp lệ.
 - **Trạng thái:** Todo
 
-## T-L04-12 — Guide + usability (NFR-055) + verification
+## T-L04-12 — Sổ tay, usability và verification selector
 - **Refs:** REQ-L04-21, REQ-L04-22, AC-L04-11, AC-L04-12
-- **Depends:** T-L04-06, T-L04-07, T-L04-11
-- **Files:** `docs/05-ux/user-guide/vi/09-preset-va-ngu-canh.md`, `docs/05-ux/user-guide/en/09-preset-va-ngu-canh.md`, `specs/features/SPEC-L04-context-profiles-trend-pack/verification.md`
-- **Mô tả:** Mục `#ngu-canh`, `#ngu-canh-<id>`, `#trend-pack`, `#goi-y`, `#ngu-canh-tuy-chinh`; usability n ≥ 10; điền verification + RTM.
+- **Depends:** T-L04-06
+- **Files:** `docs/05-ux/user-guide/vi/09-preset-va-ngu-canh.md`, `docs/05-ux/user-guide/en/09-preset-va-ngu-canh.md`, `ui/e2e/context/context.spec.ts`, `specs/features/SPEC-L04-context-profiles-trend-pack/verification.md`, `docs/03-requirements/04_RTM.md`
+- **Mô tả:** Anchor `#ngu-canh`, `#preset`, `#goi-preset`; chạy luồng U07 → chọn preset → xuất; ghi bằng chứng thực tế của selector và trạng thái cổng pack.
 - **Routing:** model=haiku · effort=medium · agent=i18n-translator (usability: UX research)
-- **Test trước:** TC-E2E-CTX-003
-- **DoD:**
-  - [ ] Trung vị ≤ 3 phút; verification ký
+- **Test trước:** TC-E2E-CTX-003; luồng bỏ qua và ảnh có ngữ cảnh đã lưu.
+- **DoD:** Ghi trung vị và so với NFR-055; báo cáo từng AC theo bằng chứng.
 - **Trạng thái:** Todo

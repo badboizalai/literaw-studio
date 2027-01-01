@@ -24,7 +24,7 @@ use literaw_core::nodes::output_sharpen::{
 };
 use literaw_core::nodes::wb::WbResolved;
 use literaw_core::optics::resolve::ImageLens;
-use literaw_core::params::{DenoiseMode, DevelopParams, WbMode};
+use literaw_core::params::{DevelopParams, WbMode};
 use literaw_core::pyramid::build::build_from_mosaic_with_vignette;
 use literaw_core::pyramid::level::GpuTier;
 use literaw_core::raw::RawSource;
@@ -44,9 +44,10 @@ use super::pipeline::target_kind;
 use crate::commands::batch::color_source;
 use crate::commands::onboarding::settings_backend_to_api;
 use crate::ipc::error::ErrorCode;
-use crate::ipc::events::{DevDegraded, emit_checked};
+use crate::ipc::events::{DegradeReason, DevDegraded, emit_checked};
 use crate::ipc::gpu::core_tier;
 use crate::ipc::look;
+use crate::ipc::version::SessionRegistry;
 use crate::session::lens_db::LensDbHandle;
 use crate::session::open::{cfa_of, lens_query, raw_error};
 use crate::session::recover::export_with_recovery;
@@ -54,6 +55,7 @@ use crate::session::recover::export_with_recovery;
 /// Mounts [`ExportRunner`] with the real renderer. Needs the settings and the lens database.
 pub fn mount_export<R: Runtime>(app: &AppHandle<R>) {
     let handle = app.clone();
+    let sessions = app.clone();
     app.manage(ExportRunner::with_renderer(Arc::new(DevelopRenderer {
         lens_db: app.state::<LensDbHandle>().inner().clone(),
         settings: Arc::clone(app.state::<Arc<SettingsStore>>().inner()),
@@ -62,6 +64,11 @@ pub fn mount_export<R: Runtime>(app: &AppHandle<R>) {
             if let Err(e) = emit_checked(&handle, &event) {
                 tracing::warn!(error = %e, "export event not sent");
             }
+        }),
+        has_session: Box::new(move |image_id| {
+            sessions
+                .try_state::<SessionRegistry>()
+                .is_some_and(|s| s.briefs().iter().any(|b| b.image_id == image_id))
         }),
         gpu: Mutex::default(),
     })));
@@ -72,6 +79,8 @@ struct DevelopRenderer {
     settings: Arc<SettingsStore>,
     lut_loader: Option<LutLoader>,
     emit: Box<dyn Fn(DevDegraded) + Send + Sync>,
+    /// Whether an image is open: its preview then reports the degradations of its edits.
+    has_session: Box<dyn Fn(&str) -> bool + Send + Sync>,
     /// Opened by the first export, with the `settings.gpu` it was opened for.
     gpu: Mutex<Option<(SelftestConfig, Arc<Gpu>)>>,
 }
@@ -184,6 +193,14 @@ impl ExportRenderer for DevelopRenderer {
             ctx,
         } = *payload;
         let params = image.params();
+        if DevelopExecutor::ai_denoise_unavailable(params) && !(self.has_session)(image.image_id())
+        {
+            (self.emit)(DevDegraded {
+                session_id: image.image_id().to_owned(),
+                reason: DegradeReason::AiUnavailable,
+                path: None,
+            });
+        }
         let vignette = VignetteParamsGpu::of_lens(map.lens.as_ref(), map.src_size);
         // Opposed highlight reconstruction needs a full N04 frame; prepare it once for the tiles.
         let l0 =
@@ -368,7 +385,7 @@ fn unsupported(image: &ExportImage, path: &'static str) -> ErrorCode {
 /// The first edit [`DevelopExecutor`] would skip or replace with only a warning. Keep in step with
 /// SPEC-P11 `verification.md` §6.1.
 fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
-    let (denoise, effects) = (&p.denoise, &p.effects);
+    let effects = &p.effects;
     [
         // Classic Remove stays locked by default (CHG-0076, `engine_unavailable`).
         ("/heal/ops", DevelopExecutor::heal_engine_unavailable(p)),
@@ -379,10 +396,6 @@ fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
             "/profile",
             !matches!(p.profile.id.as_str(), "vn_neutral" | "camera_matrix")
                 || p.profile.intensity != 100,
-        ),
-        (
-            "/denoise/mode",
-            denoise.mode == DenoiseMode::Ai && (denoise.luma > 0 || denoise.chroma > 0),
         ),
         (
             "/effects",
@@ -442,7 +455,6 @@ mod tests {
         for (path, patch) in [
             ("/profile", json!({"profile": {"id": "other"}})),
             ("/profile", json!({"profile": {"intensity": 50}})),
-            ("/denoise/mode", json!({"denoise": {"mode": "ai"}})),
             ("/effects", json!({"effects": {"glow": {"amount": 10}}})),
         ] {
             assert_eq!(check(patch), Some(path));
@@ -450,6 +462,7 @@ mod tests {
         for patch in [
             json!({}),
             json!({"wb": {"mode": "auto"}}),
+            json!({"denoise": {"mode": "ai", "luma": 30}}),
             json!({"look": {"film_sim": "b_test_neg", "lut_id": "u_1"}}),
             json!({
                 "denoise": {"luma": 30},
