@@ -4759,6 +4759,7 @@ mod feature_tests {
     // settled preview and export. A prepared warp for an older retouch edit cannot be reused.
     #[test]
     #[allow(clippy::unwrap_used, clippy::cast_precision_loss)]
+    #[allow(clippy::too_many_lines)]
     fn n15_liquify_warp_participates_in_the_shared_chain() {
         use crate::nodes::retouch::liquify::LiquifyWarp;
         use literaw_retouch::liquify::ManualGrid;
@@ -4830,6 +4831,7 @@ mod feature_tests {
                     look: None,
                     local: None,
                     effects: None,
+                    effects_light: None,
                     feature_patches: None,
                     heal: HealRender::Skip,
                 })
