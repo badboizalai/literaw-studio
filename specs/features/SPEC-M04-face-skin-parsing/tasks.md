@@ -113,8 +113,8 @@ flowchart LR
 - **Mô tả:** Gắn executor thật vào `A03`/`A04` đã khai báo trong `literaw-core::graph::registry` (không khai báo lại node; `/ai/parsing/*` → A03 đã merge); khóa `analysis_key`/`mask_key` không chứa develop; cấp R8 cho N14/N15; halo tile.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-PARSE-002 (61MP tile 1024² vs full-frame: ΔE2000 max ≤ 0,1 sau áp mock R01), TC-INT-PARSE-003 (kéo slider 50 lần → A03 span = 0)
-- **DoD:** [ ] TC-INT-PIPE-009/013 vẫn xanh
-- **Trạng thái:** Todo
+- **DoD:** [x] TC-INT-PIPE-009/013 vẫn xanh
+- **Trạng thái:** Done (PR #702)
 
 ## T-M04-10 — IPC `mask_ai_generate{face_parts|person}`, `ai_parsing_capability`, `job://done{ai.mask}`, tham chiếu sidecar
 - **Refs:** REQ-M04-16, REQ-M04-17, REQ-M04-18, AC-M04-11, AC-M04-12, contracts/ipc-parsing.md, Q9

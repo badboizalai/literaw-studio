@@ -218,7 +218,7 @@ fn run_cached_tier(
     {
         return Ok(set);
     }
-    let set = infer()?;
+    let set = super::node::dispatch_a03(models, infer)?;
     if cache.cancel.is_cancelled() {
         return Err(ParseError::Cancelled);
     }

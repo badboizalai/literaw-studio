@@ -39,17 +39,22 @@ date:
 | Mở RAW từ Explorer | ≤ 2 s (Tier B) | | Tier B | |
 
 ## 3. Golden/Ảnh
-- Không áp dụng. Bằng chứng ảnh chụp: trang chọn ngôn ngữ, hộp thoại liên kết tệp, hộp thoại gỡ (vi/en), MessageBox thiếu WebView2.
+- Không áp dụng. Bằng chứng cần thu: trang chọn ngôn ngữ, hộp thoại liên kết tệp, hộp thoại gỡ (vi/en), MessageBox thiếu WebView2.
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ key `installer.*`; `installer/lang/*.nsh` khớp nguồn  - [ ] tooltip: không áp dụng (không có control lá)  - [ ] guide `01-bat-dau#cai-dat`, `#ban-portable`, `12-cau-hoi-thuong-gap#webview2`  - [ ] Narrator đọc được trang NSIS
+- [ ] vi/en đủ key `common.installer.*` và `crates/literaw-app/installer/lang/*.nsh` khớp nguồn
+- [ ] Guide `01-bat-dau#cai-dat`, `01-bat-dau#ban-portable`, `12-cau-hoi-thuong-gap#webview2`
+- [ ] Narrator đọc được trang NSIS
 
 ## 5. Hiến chương
 - [ ] Điều 1.1, 2.1–2.2, 5.1, 8.2, 8.4, 10, 12.1 đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Kết quả spike hook NSIS (T-D01-01): _chưa chạy_.
-- Q-D01-01…07 (trạng thái); BLK-003 (tên publisher/identifier), BLK-004 (cert — SPEC-D02).
+- Q-D01-01…07 đã chốt theo CHG-0100. Mọi ca chạy Windows ở trên còn chờ triển khai.
+- T-D01-01/T-D01-07: cần chứng cứ template Tauri trên Standard User, UAC per-machine, SHCTX, WebView2 thiếu và bảo toàn dữ liệu khi gỡ.
+- T-D01-08: shell hiện chuyển tab sau `lib_open_path`; cần nối `imageId` vào luồng Develop đã merge và kiểm ảnh thật trên bản cài.
+- T-D01-02/T-D01-09: cần pin ORT/DirectML có nguồn, đối chiếu import của payload thật và smoke cài trên máy sạch.
+- Trước phân phối: xác nhận publisher/domain (BLK-003), chữ ký (BLK-004, SPEC-D02) và văn bản/quyền tái phân phối theo cổng Legal (SPEC-D07).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___
