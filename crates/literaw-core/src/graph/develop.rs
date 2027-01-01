@@ -496,8 +496,7 @@ impl DevelopExecutor {
     /// caller reports `ai_unavailable` (REQ-P09-12).
     #[must_use]
     pub fn ai_denoise_unavailable(params: &DevelopParams) -> bool {
-        let d = &params.denoise;
-        d.mode == DenoiseMode::Ai && (d.luma > 0 || d.chroma > 0)
+        params.denoise.mode == DenoiseMode::Ai
     }
 
     /// Whether a mask of `params` that changes the image takes its plane from an AI analysis, or

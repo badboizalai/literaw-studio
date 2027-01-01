@@ -1278,13 +1278,35 @@ fn noisy_raw() -> Vec<u8> {
     dng
 }
 
-// AC-P09-07, TC-INT-PIPE-010 (T-P09-16): a sidecar with AI denoise and no backend renders exactly
+// TC-INT-DET-002, TC-INT-PIPE-010 (AC-P09-07, T-P09-16): AI denoise with no backend renders exactly
 // like classic in both paths and reports `ai_unavailable` once per session.
 #[test]
 fn saved_ai_denoise_runs_classic_and_reports_once_per_session() {
     let _turn = gpu_turn();
-    let fx = Fixture::with_image(DevelopHost::default(), false, &noisy_raw());
-    let denoise = |mode: &str| json!({"params": {"denoise": {"mode": mode, "luma": 40}}});
+    check_ai_denoise("N04N AI fallback CPU", DevelopHost::default());
+}
+
+// TC-INT-DET-002, TC-INT-PIPE-010: the GPU preview consumes the same classic fallback.
+#[test]
+fn saved_ai_denoise_matches_classic_on_gpu_preview() {
+    let _turn = gpu_turn();
+    let Some((device, queue)) = preview_device() else {
+        eprintln!("SKIP N04N AI fallback GPU preview: no adapter");
+        return;
+    };
+    let host = DevelopHost::with_ready(
+        GpuChoice {
+            adapter: "auto".into(),
+            backend: Api::Dx12,
+        },
+        DevelopGpu::new(device, queue),
+    );
+    check_ai_denoise("N04N AI fallback GPU", host);
+}
+
+fn check_ai_denoise(label: &str, host: DevelopHost) {
+    let fx = Fixture::with_image(host, false, &noisy_raw());
+    let denoise = |mode: &str, luma, chroma| json!({"params": {"denoise": {"mode": mode, "luma": luma, "chroma": chroma, "ai_strength": 73}}});
     let events = || {
         // See `next`: an event that met another one arrives with the following one.
         let mut events = Vec::new();
@@ -1298,14 +1320,30 @@ fn saved_ai_denoise_runs_classic_and_reports_once_per_session() {
     };
     let event = |id: &Value| json!({"sessionId": id, "reason": "ai_unavailable"});
 
-    fx.write_sidecar(&denoise("classic"));
+    fx.write_sidecar(&denoise("classic", 0, 0));
+    let neutral_export = fx.export_png("neutral", None);
+    let opened = fx.open(&fx.raw_id);
+    let (_, neutral) = fx.first_final(&opened["sessionId"]);
+    fx.close(&opened["sessionId"]);
+
+    fx.write_sidecar(&denoise("classic", 40, 50));
     let classic_export = fx.export_png("classic", None);
     let opened = fx.open(&fx.raw_id);
     let (_, classic) = fx.first_final(&opened["sessionId"]);
     fx.close(&opened["sessionId"]);
+    assert_ne!(neutral, classic);
+    assert_ne!(neutral_export, classic_export);
     assert_eq!(events(), Vec::<Value>::new());
 
-    fx.write_sidecar(&denoise("ai"));
+    // The selected AI mode is unavailable even when its classic fallback is identity.
+    fx.write_sidecar(&denoise("ai", 0, 0));
+    let opened = fx.open(&fx.raw_id);
+    let (_, ai_neutral) = fx.first_final(&opened["sessionId"]);
+    assert_eq!(neutral, ai_neutral);
+    assert_eq!(events(), vec![event(&opened["sessionId"])]);
+    fx.close(&opened["sessionId"]);
+
+    fx.write_sidecar(&denoise("ai", 40, 50));
     // No session: the export itself reports.
     assert_eq!(classic_export, fx.export_png("cold", None));
     assert_eq!(events(), vec![event(&json!(fx.raw_id))]);
@@ -1316,21 +1354,27 @@ fn saved_ai_denoise_runs_classic_and_reports_once_per_session() {
     assert_eq!(classic, ai);
     let export = fx.export_png("session", Some(session));
     assert_eq!(classic_export, export);
-    assert_l2_parity("N04N AI fallback", &ai, &export);
+    assert_l2_parity(label, &ai, &export);
     let update = fx
         .invoke(
             "dev_set_params",
             json!({"sessionId": session, "patch": {"exposure": {"ev": 0.5}}}),
         )
         .unwrap();
-    fx.settled_version(session, &update);
+    let edited = fx.settled_version(session, &update);
+    assert_ne!(edited, ai);
+    let edited_export = fx.export_png("edited", Some(session));
+    assert_l2_parity(&format!("{label} + exposure"), &edited, &edited_export);
     assert_eq!(events(), vec![event(session)]);
     fx.close(session);
 
-    // The stored mode survives the fallback.
     let saved = std::fs::read(sidecar_path(&fx.dir.path().join("test.dng"))).unwrap();
     let saved: Value = serde_json::from_slice(&saved).unwrap();
-    assert_eq!(saved["params"]["denoise"]["mode"], "ai");
+    assert_eq!(
+        saved["params"]["denoise"],
+        denoise("ai", 40, 50)["params"]["denoise"]
+    );
+    assert_eq!(edited_export, fx.export_png("edited-sidecar", None));
 }
 
 // TC-INT-TONE-004, TC-INT-PIPE-010: a DNG with an object crossing the field,
