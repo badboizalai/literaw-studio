@@ -3892,6 +3892,10 @@
         "state_revoked": "Revoked",
         "state_blocked": "Blocked"
       }
+    },
+    "retouch": {
+      "heal_target": "Target {x}%, {y}%",
+      "heal_source": "Sample source {x}%, {y}%"
     }
   }
 }

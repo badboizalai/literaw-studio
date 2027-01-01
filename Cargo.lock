@@ -3491,6 +3491,7 @@ dependencies = [
  "literaw-license",
  "literaw-preset",
  "literaw-raw",
+ "literaw-retouch",
  "literaw-telemetry",
  "literaw-testffi",
  "png",

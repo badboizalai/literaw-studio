@@ -1572,6 +1572,26 @@ fn denoise_gpu_preview_and_export_tiles() {
     assert!(render(&params, 512) == full, "512² tiles vs full-frame");
     assert!(render(&params, 1024) == full, "1024² tiles vs full-frame");
     eprintln!("N04N export 512² / 1024² / full: 0 LSB (sRGB 16-bit)");
+
+    // TC-INT-DET-002, TC-INT-PIPE-010: a missing AI backend gives the same classic
+    // pixels through the executor, including across tile boundaries.
+    let mut ai = params.clone();
+    ai.denoise.mode = literaw_core::params::DenoiseMode::Ai;
+    ai.denoise.ai_strength = 73;
+    let ai_preview = exec
+        .render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params: &ai,
+                ..preview
+            },
+        )
+        .unwrap();
+    assert_eq!(ai_preview.rgba8, cpu_preview.rgba8);
+    for tile in [512, 1024, 2048] {
+        assert!(render(&ai, tile) == full, "AI fallback at tile size {tile}");
+    }
+    eprintln!("N04N AI fallback vs classic: 0 LSB across both tile sizes and full frame");
 }
 
 // TC-GOLD-TONE-004, TC-INT-TONE-004, TC-INT-PIPE-010: every signed Presence edit

@@ -687,10 +687,18 @@ impl NodeExec for DenoiseNode {
         }
         let (w, h, channels) = frame_of(src.len(), input.roi, &[4, 3])?;
         let mut rgb = rgb_of(src, channels);
-        // No AI backend yet: `mode = ai` runs classic and the fallback flag has no receiver here
-        // (REQ-P09-12).
+        // No AI backend yet: `mode = ai` runs classic; the app reports it, see
+        // `DevelopExecutor::ai_denoise_unavailable` (REQ-P09-12).
         // shortcut: cancel is only checked before the filter; check per scale if it gets slow.
-        run_denoise(p.denoise.mode, None, &resolved, 0, &mut rgb, w, h);
+        run_denoise(
+            p.denoise.mode,
+            None,
+            &resolved,
+            p.denoise.ai_strength,
+            &mut rgb,
+            w,
+            h,
+        );
         Ok(detail_entry(
             self.id(),
             with_rgb(src, channels, &rgb),

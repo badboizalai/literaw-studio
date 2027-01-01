@@ -392,11 +392,21 @@ fn load_and_render<D, R, E, F>(
                     req: &job.req,
                     cancel: &job.cancel,
                 };
-                render(&pyramid, &frame)
+                let out = render(&pyramid, &frame);
+                if let Err(e) = &out
+                    && !matches!(e, ExecError::Cancelled)
+                    && session.scheduler().is_latest(job.generation)
+                {
+                    session.heal_failed(job.req.rev, generation.get(), e);
+                }
+                out
             },
             |state| {
                 if state.state != RenderPhase::Idle {
                     generation.set(session.generation_of(state.generation));
+                }
+                if state.state == RenderPhase::Idle {
+                    session.heal_rendered(state.quality, state.version, generation.get());
                 }
                 on_render_state(DevRenderState {
                     generation: generation.get(),
@@ -406,6 +416,18 @@ fn load_and_render<D, R, E, F>(
         );
         if let Err(e) = out {
             tracing::warn!(session = id, error = %e, "frame not rendered");
+        }
+        // A cancelled job ends without a state; the UI must not stay busy.
+        if session.take_heal_cancel() {
+            on_render_state(DevRenderState {
+                session_id: id.to_owned(),
+                state: RenderPhase::Idle,
+                quality: RenderQuality::Settled,
+                generation: session.next_generation(),
+                version: session.version(),
+                ms: 0,
+                out_of_bounds: session.scheduler().out_of_bounds(),
+            });
         }
 
         let idle = !rendered && session.scheduler().settle_deadline().is_none();
@@ -724,6 +746,7 @@ pub fn open_library_image(
         noise_seed: None,
         auto_wb: None,
         lut_missing: LutMissingGate::new(),
+        ai_reported: false,
     };
     let chain = Arc::clone(&renderer.chain);
     let path = image.path.clone();
@@ -986,6 +1009,8 @@ struct Renderer {
     /// The last Auto WB estimate of the image, for `dev_wb_info`.
     auto_wb: Option<WbResolved>,
     lut_missing: LutMissingGate,
+    /// `ai_unavailable` is reported once per session.
+    ai_reported: bool,
 }
 
 /// Frees the frames and cache entries of a session once nothing can publish more of them.
@@ -1001,6 +1026,7 @@ impl Drop for Held {
 }
 
 impl Renderer {
+    #[allow(clippy::too_many_lines)] // Keep per-frame state, rendering and publication together.
     fn render(
         &mut self,
         pyramid: &PreviewPyramid,
@@ -1048,6 +1074,14 @@ impl Renderer {
                 executor.set_noise_model(model);
                 self.noise_seed = Some(key);
             }
+        }
+        if !self.ai_reported && DevelopExecutor::ai_denoise_unavailable(req.params) {
+            self.ai_reported = true;
+            (self.held.previews.emit)(DevEvent::Degraded(DevDegraded {
+                session_id: self.held.id.clone(),
+                reason: DegradeReason::AiUnavailable,
+                path: None,
+            }));
         }
         if req.params.wb.mode == WbMode::Auto {
             let auto = seed_auto_wb(req.ctx, &chain.color, seed.map(|seed| &seed.params), || {

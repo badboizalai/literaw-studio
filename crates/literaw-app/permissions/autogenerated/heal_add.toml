@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-heal-add"
+description = "Enables the heal_add command without any pre-configured scope."
+commands.allow = ["heal_add"]
+
+[[permission]]
+identifier = "deny-heal-add"
+description = "Denies the heal_add command without any pre-configured scope."
+commands.deny = ["heal_add"]
