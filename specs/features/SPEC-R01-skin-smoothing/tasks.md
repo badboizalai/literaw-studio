@@ -175,7 +175,7 @@ flowchart LR
 - **DoD:**
   - [ ] Golden được người duyệt (không regenerate để ép xanh)
   - [ ] Benchmark trong budget
-- **Trạng thái:** Partial — golden SYN-SKIN chờ người duyệt, G3 chưa có, phần kiểm công thức V của TC-GOLD-DB-001 bị `#[ignore]` (cache f16 lệch 0,0045 > 1/255)
+- **Trạng thái:** Partial (PR #731) — golden SYN-SKIN chờ người duyệt, G3 chưa có, phần kiểm công thức V của TC-GOLD-DB-001 bị `#[ignore]` (cache f16 lệch 0,0045 > 1/255)
 
 ## T-R01-13 — Đánh giá công bằng Monk + BAP
 - **Refs:** REQ-R01-09, REQ-R01-21, REQ-R01-22, AC-R01-16, AC-R01-17, skin-common.md §7, Q5
