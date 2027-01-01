@@ -1,0 +1,98 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_src_10",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Tím lilac",
+    "en": "Lilac"
+  },
+  "description": {
+    "vi": "Tông tím pastel lạnh nhẹ, tạo điểm nhấn cho thời trang và áo dài.",
+    "en": "Cool pastel lilac tone for editorial fashion and traditional dress."
+  },
+  "category": "portrait",
+  "tags": [
+    "pastel"
+  ],
+  "context": [
+    "fashion",
+    "aodai"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://tinhte.vn/thread/3145708"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "vn-src-10",
+    "verified_from_source": true,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "exposure": {
+      "ev": 0.1
+    },
+    "grading": {
+      "balance": -30,
+      "highlights": {
+        "h": 258,
+        "s": 8
+      },
+      "shadows": {
+        "h": 273,
+        "s": 6
+      }
+    },
+    "hsl": {
+      "blue": {
+        "h": 77,
+        "s": 36
+      },
+      "orange": {
+        "h": -45,
+        "l": 6,
+        "s": -5
+      },
+      "purple": {
+        "h": 10,
+        "l": -36,
+        "s": 32
+      },
+      "red": {
+        "h": 51,
+        "l": 30,
+        "s": -16
+      },
+      "yellow": {
+        "h": -40,
+        "l": 0,
+        "s": -60
+      }
+    },
+    "tone": {
+      "contrast": 25,
+      "highlights": -29,
+      "shadows": 31
+    },
+    "vibrance": -2,
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -0.0,
+        "tint_delta": 31
+      }
+    }
+  },
+  "skin_protect": 60
+}

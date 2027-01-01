@@ -45,7 +45,7 @@ locale_status: done # done | draft
 | 06-retouch-da | Retouch da | `#xoa-vat-the`, `#lam-min-da`, `#da-nang-cao` |
 | 07-tao-dang-khuon-mat-va-co-the | Tạo dáng mặt & cơ thể | `#mat-rang-moi`, `#liquify-mat`, `#dang-nguoi` |
 | 08-hieu-ung-anh-sang-film | Hiệu ứng ánh sáng & film | `#hieu-ung`, `#look-phim` |
-| 09-preset-va-ngu-canh | Preset & ngữ cảnh | `#preset`, `#ngu-canh`, `#nhap-xmp-lut` |
+| 09-preset-va-ngu-canh | Preset & ngữ cảnh | `#preset`, `#ngu-canh`, `#canh-bao-lam-dep`, `#nhap-xmp-lut` |
 | 10-xu-ly-hang-loat-va-xuat-anh | Hàng loạt & xuất ảnh | `#hang-loat`, `#xuat-anh` |
 | 11-phim-tat | Phím tắt | `#bang-phim-tat` |
 | 12-cau-hoi-thuong-gap | Câu hỏi thường gặp | `#faq-chung`, `#faq-loi` |

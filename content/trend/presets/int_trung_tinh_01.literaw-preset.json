@@ -1,0 +1,48 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "int_trung_tinh_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Trung tính chuẩn màu",
+    "en": "Neutral accurate"
+  },
+  "description": {
+    "vi": "Giữ màu trung thực và tương phản chuẩn cho ảnh hồ sơ và sản phẩm.",
+    "en": "Color-accurate neutral tone for corporate portraits and products."
+  },
+  "category": "product",
+  "tags": [
+    "natural"
+  ],
+  "context": [
+    "corporate",
+    "product"
+  ],
+  "provenance": {
+    "source": "internal",
+    "urls": [],
+    "collected": "2027-01-02",
+    "verified_from_source": false,
+    "unsourced_fields": [
+      "tone"
+    ],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 100,
+  "groups": [
+    "tone"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "tone": {
+      "contrast": 2,
+      "highlights": -5,
+      "shadows": 5
+    }
+  },
+  "skin_protect": 80
+}

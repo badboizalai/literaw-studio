@@ -1,0 +1,58 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "int_tu_nhien_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Tự nhiên sạch",
+    "en": "Clean natural"
+  },
+  "description": {
+    "vi": "Chỉnh sáng và cân bằng tông nhẹ, không hạt, không LUT.",
+    "en": "Subtle clean tone balance with no grain and no LUT."
+  },
+  "category": "general",
+  "tags": [
+    "natural"
+  ],
+  "context": [
+    "corporate",
+    "product",
+    "food",
+    "newborn",
+    "elderly"
+  ],
+  "provenance": {
+    "source": "internal",
+    "urls": [],
+    "collected": "2027-01-02",
+    "verified_from_source": false,
+    "unsourced_fields": [
+      "exposure",
+      "tone",
+      "vibrance"
+    ],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 100,
+  "groups": [
+    "tone",
+    "color"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "exposure": {
+      "ev": 0.05
+    },
+    "tone": {
+      "contrast": 4,
+      "highlights": -10,
+      "shadows": 10
+    },
+    "vibrance": 5
+  },
+  "skin_protect": 80
+}

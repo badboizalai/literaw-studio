@@ -92,3 +92,7 @@ harness = false
 [[bench]]
 name = "n14"
 harness = false
+
+[[bench]]
+name = "parsing"
+harness = false

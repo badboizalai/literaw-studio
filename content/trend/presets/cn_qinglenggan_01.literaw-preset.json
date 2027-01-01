@@ -1,0 +1,82 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "cn_qinglenggan_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Thanh lạnh",
+    "en": "Cool calm"
+  },
+  "description": {
+    "vi": "Tông xanh xám mát dịu, giảm bão hòa cho chân dung nghệ thuật.",
+    "en": "Cool desaturated slate tone for calm editorial portraits."
+  },
+  "category": "portrait",
+  "tags": [
+    "cool"
+  ],
+  "context": [
+    "fashion",
+    "travel"
+  ],
+  "avoid_context": [
+    "wedding"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [],
+    "collected": "2026-12-16",
+    "derived_from": "08_TREND_CHINA#13",
+    "verified_from_source": false,
+    "unsourced_fields": [
+      "wb",
+      "tone",
+      "saturation",
+      "hsl",
+      "grading"
+    ],
+    "dropped_fields": [],
+    "confidence": "low",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 205,
+        "s": 6
+      },
+      "shadows": {
+        "h": 190,
+        "s": 10
+      }
+    },
+    "hsl": {
+      "orange": {
+        "l": 10,
+        "s": -10
+      }
+    },
+    "saturation": -15,
+    "tone": {
+      "contrast": 5,
+      "highlights": -15,
+      "shadows": 10
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": 30.0,
+        "tint_delta": 0
+      }
+    }
+  },
+  "skin_protect": 70
+}

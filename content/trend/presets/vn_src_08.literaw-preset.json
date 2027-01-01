@@ -1,0 +1,65 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_src_08",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Film hoài cổ",
+    "en": "Retro film"
+  },
+  "description": {
+    "vi": "Tông film hoài cổ ấm nhẹ, mở vùng tối và thêm hạt vừa phải.",
+    "en": "Warm retro film look with open shadows and moderate grain."
+  },
+  "category": "film",
+  "tags": [
+    "grain"
+  ],
+  "context": [
+    "street",
+    "travel"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "vn-src-08",
+    "verified_from_source": true,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "effects",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "effects": {
+      "grain": {
+        "amount": 20
+      }
+    },
+    "exposure": {
+      "ev": 0.15
+    },
+    "tone": {
+      "contrast": -15,
+      "highlights": -20,
+      "shadows": 30
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -18.0,
+        "tint_delta": 0
+      }
+    }
+  },
+  "skin_protect": 60
+}

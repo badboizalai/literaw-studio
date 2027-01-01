@@ -3212,3 +3212,343 @@ fn n16_gpu_preview_and_resized_export_use_the_same_effects() {
         assert!(tile_max <= 0.1);
     }
 }
+
+// TC-INT-FX-002 — Glow (Bloom/Orton) and halation through the shared CPU/GPU executor and tiled
+// export: N15 L3 upstream input, shared GlobalPasses field hit/miss, fx-light gate, and parity.
+#[test]
+fn n16_light_effects_share_l3_field_across_preview_and_export() {
+    use literaw_core::params::GlowMode;
+
+    let size = (512, 256);
+    // Start with a dark scene + a dim spot below halation threshold Ψ⁻¹(0.80) in raw N04,
+    // so only an upstream exposure boost (+3 EV) pushes the spot above the threshold.
+    let mut raw_img = synthetic_camera_image(size.0, size.1);
+    for px in &mut raw_img.data {
+        let base = 0.04_f32;
+        *px = [base / 1.9, base, base / 1.6, 1.0];
+    }
+    let center = (size.0 / 2, size.1 / 2);
+    for dy in 0..16 {
+        for dx in 0..16 {
+            let x = center.0 - 8 + dx;
+            let y = center.1 - 8 + dy;
+            let v = 0.55_f32; // Below Ψ⁻¹(0.80) ≈ 0.87 at EV=0, well above at EV=+3 (≈4.4).
+            raw_img.data[(y * size.0 + x) as usize] = [v / 1.9, v, v / 1.6, 1.0];
+        }
+    }
+    let image = Arc::new(raw_img);
+    let mut pyramid = PreviewPyramid::new(size.0, size.1);
+    pyramid.build_from(0, &image).unwrap();
+
+    let ctx = render_ctx("b3:fedcba9876543210fedcba9876543210");
+    let cancel = CancellationToken::new();
+    let map = identity(size);
+    let output = Arc::new(
+        OutputTransform::new(
+            OutputTarget {
+                kind: TargetKind::Srgb,
+                icc_hash: None,
+                bits: BitDepth::U8,
+                dither: false,
+            },
+            None,
+        )
+        .unwrap(),
+    );
+
+    let mut base_params = DevelopParams::default();
+    base_params.denoise.chroma = 0;
+    base_params.sharpen.amount = 0;
+    base_params.exposure.ev = 3.0;
+
+    // 1. Default executor keeps fx-light OFF: skips glow/halation and warns once.
+    let gated_exec = make_executor(size.0, cache(), false);
+    assert!(!gated_exec.fx_light_enabled());
+    let mut gated_params = base_params.clone();
+    gated_params.effects.halation.amount = 70;
+    let gated_req = PreviewRequest {
+        params: &gated_params,
+        map: &map,
+        ctx: &ctx,
+        session: "n16-gated",
+        level: 0,
+        quality: Quality::Settled,
+        pyramid_gen: 0,
+        output: Some(Arc::clone(&output)),
+        cancel: &cancel,
+    };
+    let neutral_req = PreviewRequest {
+        params: &base_params,
+        output: Some(Arc::clone(&output)),
+        ..gated_req
+    };
+    let neutral_frame = gated_exec.render_linear(&image, &neutral_req).unwrap();
+    let (gated_frame, gated_warns) =
+        capture_warns(|| gated_exec.render_linear(&image, &gated_req).unwrap());
+    assert_eq!(gated_frame.rgba8, neutral_frame.rgba8);
+    assert!(
+        gated_warns.iter().any(|w| w.contains("node=N16")),
+        "expected fx-light gate warning: {gated_warns:?}"
+    );
+
+    // 2. Enabled executor runs glow/Orton/halation with zero WARN_N16_EFFECTS warnings.
+    let exec = Arc::new(
+        DevelopExecutor::new(
+            DevelopConfig {
+                color: SourceColor::Raw(camera_source()),
+                long_edge_l0: size.0,
+                noise_model: None,
+                cfa: None,
+                lut_loader: None,
+            },
+            cache(),
+        )
+        .unwrap()
+        .with_fx_light(true),
+    );
+    assert!(exec.fx_light_enabled());
+
+    // Neutral bypass: non-default radius/threshold/mode with amount = 0 is bit-exact.
+    let mut neutral_non_default = base_params.clone();
+    neutral_non_default.effects.glow.radius = 85;
+    neutral_non_default.effects.glow.threshold = 20;
+    neutral_non_default.effects.glow.mode = GlowMode::Orton;
+    neutral_non_default.effects.halation.radius = 90;
+    let neutral_cpu = exec
+        .render_linear(
+            &image,
+            &PreviewRequest {
+                params: &neutral_non_default,
+                output: Some(Arc::clone(&output)),
+                ..gated_req
+            },
+        )
+        .unwrap()
+        .rgba8;
+    assert_eq!(neutral_cpu, neutral_frame.rgba8);
+    assert_eq!(exec.effects_light_prep_count(), 0);
+
+    // 3. Prove prep receives N15 L3 (including upstream exposure +3 EV, NOT raw N04):
+    //    With EV=0 the spot is below Ψ⁻¹(0.80) so halation does nothing;
+    //    with EV=+3 the spot exceeds Ψ⁻¹(0.80) so halation adds a visible red-orange halo.
+    let mut hal_ev0 = DevelopParams::default();
+    hal_ev0.denoise.chroma = 0;
+    hal_ev0.sharpen.amount = 0;
+    hal_ev0.exposure.ev = 0.0;
+    let ev0_neutral = exec
+        .render_linear(
+            &image,
+            &PreviewRequest {
+                params: &hal_ev0,
+                output: Some(Arc::clone(&output)),
+                ..gated_req
+            },
+        )
+        .unwrap()
+        .rgba8;
+    hal_ev0.effects.halation.amount = 70;
+    hal_ev0.effects.halation.radius = 40;
+    let ev0_hal = exec
+        .render_linear(
+            &image,
+            &PreviewRequest {
+                params: &hal_ev0,
+                output: Some(Arc::clone(&output)),
+                ..gated_req
+            },
+        )
+        .unwrap()
+        .rgba8;
+    assert_eq!(
+        ev0_hal, ev0_neutral,
+        "spot at EV=0 is below halation threshold"
+    );
+
+    let mut hal_ev3 = base_params.clone();
+    hal_ev3.effects.halation.amount = 70;
+    hal_ev3.effects.halation.radius = 40;
+    let (ev3_hal, hal_warns) = capture_warns(|| {
+        exec.render_linear(
+            &image,
+            &PreviewRequest {
+                params: &hal_ev3,
+                output: Some(Arc::clone(&output)),
+                ..gated_req
+            },
+        )
+        .unwrap()
+        .rgba8
+    });
+    assert!(
+        hal_warns.iter().all(|w| !w.contains("node=N16")),
+        "wired N16 light effects must not warn: {hal_warns:?}"
+    );
+    assert_ne!(
+        ev3_hal, neutral_frame.rgba8,
+        "upstream +3 EV must push spot over halation threshold in N15 L3"
+    );
+
+    // 4. Shared GlobalPasses field across preview and tiled export, plus cache miss on crop D_V.
+    let preps_before_export = exec.effects_light_prep_count();
+    let l2_map = identity(pyramid.dims(2));
+    exec.render_preview(
+        &pyramid,
+        &PreviewRequest {
+            params: &hal_ev3,
+            map: &l2_map,
+            level: 2,
+            quality: Quality::Interactive,
+            ..gated_req
+        },
+    )
+    .unwrap();
+    assert_eq!(exec.effects_light_prep_count(), preps_before_export);
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP N16 light GPU and tiled export parity: no wgpu adapter");
+        return;
+    };
+    let exporter = TileExporter::new(&device, &queue);
+    let mut dev_gpu = DevelopGpu::new(device, queue);
+    let src = DevelopSource {
+        key: 7,
+        width: image.w,
+        height: image.h,
+        rgba: &image.data,
+    };
+
+    let export = |params: &DevelopParams, tile, geom: &GeomMap| {
+        let mut source = exec
+            .tile_source(
+                ExportSource::Linear(Arc::clone(&image)),
+                params.clone(),
+                ctx.clone(),
+                "n16-light-export",
+                0,
+                false,
+                cancel.clone(),
+            )
+            .with_geometry(geom);
+        let req = ExportRender {
+            session: "n16-light-export",
+            map: geom,
+            output: &output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!((sink.finished, sink.aborted), (1, 0));
+        sink.pixels
+    };
+
+    // Export tiles for hal_ev3 must HIT the GlobalPasses entry prepared during preview above!
+    let _tiled_hit = export(&hal_ev3, 128, &map);
+    assert_eq!(
+        exec.effects_light_prep_count(),
+        preps_before_export,
+        "tiled export must reuse the preview's N16 L3 GlobalPasses field"
+    );
+
+    // Changing crop D_V must MISS and rebuild the N16 L3 field.
+    let mut cropped = identity(size);
+    cropped.crop = CropRect {
+        x: 0.125,
+        y: 0.125,
+        w: 0.5,
+        h: 0.5,
+        angle_deg: 0.0,
+    };
+    cropped.out_size = (256, 128);
+    let _cropped_preview = exec
+        .render_linear(
+            &image,
+            &PreviewRequest {
+                params: &hal_ev3,
+                map: &cropped,
+                output: Some(Arc::clone(&output)),
+                ..gated_req
+            },
+        )
+        .unwrap();
+    assert_eq!(
+        exec.effects_light_prep_count(),
+        preps_before_export + 1,
+        "changing crop D_V must invalidate the N16 GlobalPasses cache"
+    );
+
+    // 5. Parity across Bloom, Orton, Halation, and all-4-effects: GPU vs CPU, tile vs full,
+    //    and preview vs export.
+    let cases = [
+        ("bloom", 60, GlowMode::Bloom, 0, 0, 0),
+        ("orton", 60, GlowMode::Orton, 0, 0, 0),
+        ("halation", 0, GlowMode::Bloom, 70, 0, 0),
+        ("all_four", 50, GlowMode::Bloom, 60, -30, 40),
+    ];
+    for (label, glow, mode, halation, vignette, grain) in cases {
+        let mut p = base_params.clone();
+        p.effects.glow.amount = glow;
+        p.effects.glow.radius = 30;
+        p.effects.glow.threshold = 70;
+        p.effects.glow.mode = mode;
+        p.effects.halation.amount = halation;
+        p.effects.halation.radius = 40;
+        p.effects.vignette.amount = vignette;
+        p.effects.grain.amount = grain;
+        p.effects.grain.size = 80;
+
+        let req = PreviewRequest {
+            params: &p,
+            map: &map,
+            ctx: &ctx,
+            session: "n16-light-parity",
+            level: 0,
+            quality: Quality::Export,
+            pyramid_gen: 0,
+            output: Some(Arc::clone(&output)),
+            cancel: &cancel,
+        };
+        let cpu = exec.render_linear(&image, &req).unwrap().rgba8;
+        assert_ne!(cpu, neutral_frame.rgba8, "{label} must change pixels");
+
+        let gpu_frame = exec
+            .gpu_frame_with_pyramid(&pyramid, &req)
+            .unwrap()
+            .expect("N16 light effects should use WGSL when fx-light is enabled");
+        let gpu_out = dev_gpu.render(&src, &gpu_frame, false).unwrap().rgba8;
+        let (max_de, p95_de, _) = delta_e_stats(&gpu_out, 4, &cpu, 4);
+        let mean_de = gpu_out
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(cpu.as_chunks::<4>().0)
+            .map(|(&[r1, g1, b1, _], &[r2, g2, b2, _])| {
+                delta_e_2000(srgb_u8_to_lab([r1, g1, b1]), srgb_u8_to_lab([r2, g2, b2]))
+            })
+            .sum::<f64>()
+            / f64::from(size.0 * size.1);
+        let tiled = export(&p, 128, &map);
+        let full = export(&p, 1024, &map);
+        let (tile_max, _, tile_p99) = delta_e_stats(&tiled, 3, &full, 3);
+        let prev_exp_ssim = ssim_luma(&gpu_out, 4, &tiled, 3);
+        eprintln!(
+            "N16 {label}: GPU/CPU ΔE00 mean={mean_de:.4} p95={p95_de:.4} max={max_de:.4}; tile/full p99={tile_p99:.4} max={tile_max:.4}; preview/export SSIM={prev_exp_ssim:.6}"
+        );
+        assert!(
+            mean_de <= 0.1 && p95_de <= 0.5,
+            "{label}: GPU vs CPU ΔE00 mean={mean_de} p95={p95_de}"
+        );
+        assert!(
+            tile_p99 <= 0.3,
+            "{label}: tile vs full ΔE00 p99={tile_p99} max={tile_max}"
+        );
+        assert!(
+            prev_exp_ssim >= 0.98,
+            "{label}: preview vs export SSIM={prev_exp_ssim}"
+        );
+    }
+}
