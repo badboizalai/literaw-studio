@@ -134,7 +134,7 @@
   }
 
   async function viewLicenseText() {
-    if (!selected || !notices) return;
+    if (!selected || !notices || loadingText) return;
     const paths = resolveTextPaths(selected, notices.licenses);
     if (paths.length === 0) {
       textError = true;
@@ -256,7 +256,7 @@
             type="button"
             data-view-license
             data-help-key="common.licenses.view_text"
-            disabled={loadingText}
+            aria-disabled={loadingText}
             onclick={() => void viewLicenseText()}
           >
             {t("common.licenses.view_text")}
