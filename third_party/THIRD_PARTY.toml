@@ -91,6 +91,7 @@ files = [
   { path = "vcruntime140.dll", sha256 = "0000000000000000000000000000000000000000000000000000000000000000" },
   { path = "vcruntime140_1.dll", sha256 = "0000000000000000000000000000000000000000000000000000000000000000" },
   { path = "msvcp140.dll", sha256 = "0000000000000000000000000000000000000000000000000000000000000000" },
+  { path = "msvcp140_1.dll", sha256 = "0000000000000000000000000000000000000000000000000000000000000000" },
 ]
 linking = "dynamic"
 obligations = ["include-license-text", "redistribution-terms"]
@@ -107,11 +108,11 @@ spdx = "MIT"
 copyright = "Copyright (c) Microsoft Corporation"
 source_url = "https://github.com/microsoft/onnxruntime/releases/tag/v1.24.4"
 files = [
-  { path = "ort/onnxruntime.dll", sha256 = "0000000000000000000000000000000000000000000000000000000000000000" },
+  { path = "ort/onnxruntime.dll", sha256 = "e7eedec6a6f26dc39dc948276a75ef6d2bee3fff944d874ceed0bbd3b97bff40" },
 ]
 linking = "dynamic"
 obligations = ["include-license-text", "include-copyright"]
-notes = "ADR-013: nuget:Microsoft.ML.OnnxRuntime.DirectML@1.24.4, nạp động load-dynamic, giữ chữ ký vendor. Hash 00..00 là placeholder chờ T-D01-02 (packaging/bundle-manifest.json sha256_pin=null)."
+notes = "ADR-013: nuget:Microsoft.ML.OnnxRuntime.DirectML@1.24.4, nạp động load-dynamic, giữ chữ ký vendor. Hash ghim từ T-D01-02 khớp packaging/bundle-manifest.json."
 approved_by = "Tech Lead (pending T-D01-02 hash pin & Legal RC sign-off)"
 approved_on = "2027-01-01"
 
@@ -124,11 +125,11 @@ spdx = "LicenseRef-Microsoft-DirectML"
 copyright = "Copyright (c) Microsoft Corporation. All rights reserved."
 source_url = "https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4"
 files = [
-  { path = "ort/DirectML.dll", sha256 = "0000000000000000000000000000000000000000000000000000000000000000" },
+  { path = "ort/DirectML.dll", sha256 = "9c9e6d822561c6c41b90e6994b3e8857cf1d66dbfb1e0c4c799c7c89b4e92da1" },
 ]
 linking = "dynamic"
 obligations = ["include-license-text", "redistribution-terms"]
-notes = "ADR-013: nuget:Microsoft.AI.DirectML@1.15.4, giữ chữ ký vendor. Hash 00..00 là placeholder chờ T-D01-02; điều khoản tái phân phối chờ Legal xác minh (11-legal/01 §6, T-D07-09)."
+notes = "ADR-013: nuget:Microsoft.AI.DirectML@1.15.4, giữ chữ ký vendor. Hash ghim từ T-D01-02; điều khoản tái phân phối chờ Legal xác minh (11-legal/01 §6, T-D07-09)."
 approved_by = "Tech Lead (pending T-D01-02 hash pin & Legal RC sign-off)"
 approved_on = "2027-01-01"
 
