@@ -10,8 +10,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use super::abs_caps::{JACOBIAN_MAX, JACOBIAN_MIN, MANUAL_MAX_SHORT_EDGE};
-use super::field::ELLIPSE;
-use super::{FieldGrid, LiquifyManualParams, V2};
+use super::{FieldSpline, LiquifyManualParams, V2};
 
 /// Tên codec của lưới liquify tay (`contracts/liquify.schema.json`).
 pub const MANUAL_CODEC: &str = "f16q64+zstd+base64url";
@@ -653,23 +652,6 @@ impl ManualGrid {
     }
 }
 
-/// Nội suy song tuyến trường mặt `FieldGrid` tại toạ độ pixel `v_px` (0 ngoài hộp elip).
-#[must_use]
-pub fn sample_field_grid(grid: &FieldGrid, v_px: V2) -> V2 {
-    if grid.n < 2 {
-        return V2::default();
-    }
-    let f = grid.frame.to_face(v_px);
-    if !f.x.is_finite() || !f.y.is_finite() || f.x.abs() >= ELLIPSE.x || f.y.abs() >= ELLIPSE.y {
-        return V2::default();
-    }
-    let n = usize::from(grid.n);
-    let cells = f64::from(grid.n - 1);
-    let gx = ((f.x / ELLIPSE.x + 1.0) * 0.5 * cells).clamp(0.0, cells);
-    let gy = ((f.y / ELLIPSE.y + 1.0) * 0.5 * cells).clamp(0.0, cells);
-    bilinear(&grid.u, n, n, gx, gy)
-}
-
 /// Ánh xạ ngược tổng `b(v) = b_faces(b_manual(v))` trong không gian pixel (`REQ-R05-18`,
 /// `warp-math.md` §6): liquify tay áp sau các slider khuôn mặt.
 #[must_use]
@@ -683,19 +665,19 @@ pub fn compose_inverse(
     after_manual + faces_displacement(after_manual)
 }
 
-/// Ánh xạ ngược tổng `b(v) = b_faces(b_manual(v))` dùng danh sách `FieldGrid` (mỗi mặt có falloff
+/// Ánh xạ ngược tổng `b(v) = b_faces(b_manual(v))` dùng danh sách `FieldSpline` (mỗi mặt có falloff
 /// riêng; thứ tự slice theo `face_id` tăng dần).
 #[must_use]
 pub fn compose_faces_and_manual(
     v_px: V2,
     long_edge_px: f64,
-    faces: &[FieldGrid],
+    faces: &[FieldSpline],
     manual: Option<&ManualGrid>,
 ) -> V2 {
     compose_inverse(v_px, long_edge_px, manual, |w_px| {
-        faces.iter().fold(V2::default(), |acc, grid| {
-            acc + sample_field_grid(grid, w_px)
-        })
+        faces
+            .iter()
+            .fold(V2::default(), |acc, grid| acc + grid.displacement(w_px))
     })
 }
 
