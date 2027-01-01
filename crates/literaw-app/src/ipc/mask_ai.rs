@@ -387,7 +387,7 @@ pub fn start_mask_job(
             match result {
                 Ok(summary) => job.done(summary),
                 Err(error) if error.code == ErrorCode::Cancelled || cancel.is_cancelled() => {
-                    job.cancelled()
+                    job.cancelled();
                 }
                 Err(error) => job.fail(error),
             }

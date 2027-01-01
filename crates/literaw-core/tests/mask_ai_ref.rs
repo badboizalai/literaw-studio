@@ -122,6 +122,7 @@ fn sky_mask(invert: bool) -> Mask {
                 task: "sky".into(),
                 classes: vec!["sky".into()],
                 model: "sky-seg@1.0.0".into(),
+                capability: None,
                 maskset_hash: None,
             },
             face_ref: None,
@@ -269,6 +270,7 @@ fn pending_state_transitions_to_ok_when_plane_arrives() {
         task: "subject".into(),
         classes: vec!["subject".into()],
         model: "subject-seg@1.0.0".into(),
+        capability: None,
         maskset_hash: None,
     };
 
@@ -303,6 +305,7 @@ fn combined_analytic_and_ai_components_respect_flags_and_algebra() {
             task: "sky".into(),
             classes: vec!["sky".into()],
             model: "sky@1.0.0".into(),
+            capability: None,
             maskset_hash: None,
         },
         face_ref: None,
@@ -432,6 +435,7 @@ fn feature_analysis_adapter_wraps_m04_mask_at_and_handles_missing_classes() {
         task: "face_parts".into(),
         classes: vec!["face_skin".into()],
         model: "test@1.0.0".into(),
+        capability: None,
         maskset_hash: None,
     };
     let face_ref = json!({ "faceId": "9f2c4e1a0b7d6c5e" });
@@ -449,6 +453,7 @@ fn feature_analysis_adapter_wraps_m04_mask_at_and_handles_missing_classes() {
         task: "face_parts".into(),
         classes: vec!["face_skin".into(), "hair".into()],
         model: "test@1.0.0".into(),
+        capability: None,
         maskset_hash: None,
     };
     let union = source
@@ -463,6 +468,7 @@ fn feature_analysis_adapter_wraps_m04_mask_at_and_handles_missing_classes() {
         task: "sky".into(),
         classes: vec!["sky".into()],
         model: "sky@1.0.0".into(),
+        capability: None,
         maskset_hash: None,
     };
     assert!(source.mask_at(&sky_ai, None, region).unwrap().is_none());
@@ -489,6 +495,7 @@ fn mismatched_plane_length_returns_invalid_arg_error() {
         task: "sky".into(),
         classes: vec!["sky".into()],
         model: "sky@1.0.0".into(),
+        capability: None,
         maskset_hash: None,
     };
 

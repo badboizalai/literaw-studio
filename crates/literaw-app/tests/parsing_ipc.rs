@@ -507,6 +507,7 @@ fn face_job_rebinds_second_face_and_recovers_reference_on_another_cache() {
 
 // TC-INT-PARSE-007
 #[test]
+#[allow(clippy::too_many_lines)] // parent proxy + child privacy assertion in one test
 fn twenty_local_jobs_send_no_proxy_traffic() {
     const CHILD: &str = "LITERAW_PARSING_PRIVACY_CHILD";
     if std::env::var_os(CHILD).is_some() {
