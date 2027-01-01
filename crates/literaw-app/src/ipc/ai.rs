@@ -204,6 +204,10 @@ impl AiState {
         })
     }
 
+    pub(crate) fn registry(&self) -> &Arc<ModelRegistry> {
+        &self.registry
+    }
+
     /// Setting `privacy.air_gapped`.
     pub fn set_air_gapped(&self, on: bool) {
         self.fetcher.set_air_gapped(on);
@@ -514,7 +518,7 @@ impl AiState {
         }
     }
 
-    fn health_path(&self) -> PathBuf {
+    pub(crate) fn health_path(&self) -> PathBuf {
         self.store_dir().join("ai-health.json")
     }
 

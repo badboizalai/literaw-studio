@@ -505,9 +505,9 @@ export const commands = {
 	maskCreate: (sessionId: string, mask: ParamsJson, options?: InvokeOptions) => typedError<MaskCreated, IpcError_Serialize>(__TAURI_INVOKE("mask_create", { sessionId, mask }, options)),
 	/**
 	 * # Errors
-	 * Unknown session, disabled parsing, or an error starting the local job.
+	 * Unknown session, disabled parsing/segmentation, invalid options, or an error starting the local job.
 	 */
-	maskAiGenerate: (sessionId: string, task: MaskAiTask, options: MaskAiOptions_Deserialize, _options?: InvokeOptions) => typedError<MaskAiStarted, IpcError_Serialize>(__TAURI_INVOKE("mask_ai_generate", { sessionId, task, options }, _options)),
+	maskAiGenerate: (sessionId: string, task: MaskAiTask, options: MaskAiOptions_Deserialize | null, _options?: InvokeOptions) => typedError<MaskAiResult, IpcError_Serialize>(__TAURI_INVOKE("mask_ai_generate", { sessionId, task, options }, _options)),
 	/**
 	 * # Errors
 	 * Reports an unexpected failure at the IPC boundary.
@@ -2813,6 +2813,20 @@ export type MaskAiOptions_Serialize = {
 	faceRef: FaceRef | null,
 };
 
+/**  Synchronous cache-hit payload of `mask_ai_generate` (`contracts/ipc-seg.md` §1). */
+export type MaskAiReady = {
+	maskId: string,
+	paramsVersion: number,
+	classes: string[],
+	missing: string[],
+	capability: ParsingCapability,
+	lowConfidence: boolean,
+	suggestion: boolean,
+};
+
+/**  Two-form return of `mask_ai_generate`: synchronous on cache hit, `{jobId}` on cache miss. */
+export type MaskAiResult = MaskAiReady | MaskAiStarted;
+
 export type MaskAiStarted = {
 	jobId: JobId,
 };
@@ -2820,7 +2834,7 @@ export type MaskAiStarted = {
 /**  Whether the AI part of a mask can be drawn. */
 export type MaskAiState = "ok" | "ai_pending" | "ai_unavailable";
 
-export type MaskAiTask = "face_parts" | "person";
+export type MaskAiTask = "face_parts" | "person" | "subject" | "sky" | "background";
 
 export type MaskCreated = {
 	maskId: string,
