@@ -35,8 +35,8 @@ console.log('TC-UNIT-XMP-007 (phạm vi T-L02-01): 25 tệp từ chối có ngu�
 ## Manifest
 
 `hostile/` gồm các tệp thử tổng hợp do nhóm tự tạo cho TC-UNIT-PRESET-014.
-Các ca khai báo DTD/entity dùng dữ liệu trơ để kiểm tra từ chối cú pháp.
-Các ca truy cập tài nguyên ngoài và khuếch đại entity còn thiếu.
+Parser phải từ chối `xxe-file` và `billion-laughs` ngay ở DOCTYPE; không mở
+hai tệp này bằng công cụ XML có mở rộng entity.
 
 `set/` đang chờ các preset R1 do QA/Imaging xuất từ Lightroom hoặc Camera
 Raw có giấy phép và ghi nhận phiên bản phần mềm, người tạo, ngày, nhóm
@@ -45,15 +45,14 @@ TC-INT-XMP-001 và các phép đo REA-02 còn chờ dữ liệu.
 
 | Tệp | Người tạo | Ngày | Ca kiểm thử |
 |---|---|---|---|
+| `hostile/billion-laughs.xmp` | Claude Sonnet 5.6 (Claude Code) | 2027-01-02 | Billion laughs: 10 tầng entity lồng nhau |
 | `hostile/bare-ampersand.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | Dấu & chưa escape |
 | `hostile/depth-100.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | Độ sâu 100 với gốc ở mức 1 |
 | `hostile/depth-65.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | Độ sâu 65 với gốc ở mức 1 |
 | `hostile/depth-66.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | Độ sâu 66 với gốc ở mức 1 |
 | `hostile/doctype-after-declaration.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | DTD sau khai báo XML |
-| `hostile/doctype-empty.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | DTD rỗng |
 | `hostile/doctype-internal-subset.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | DTD có tập con nội bộ |
 | `hostile/duplicate-attribute.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | Thuộc tính trùng tên |
-| `hostile/entity-unused.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | Khai báo entity nội bộ không tham chiếu |
 | `hostile/invalid-utf8.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | Byte UTF-8 không hợp lệ |
 | `hostile/literal-null.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | Ký tự NUL trong giá trị thuộc tính |
 | `hostile/mismatched-close.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | Thẻ đóng sai tên |
@@ -70,3 +69,4 @@ TC-INT-XMP-001 và các phép đo REA-02 còn chờ dữ liệu.
 | `hostile/utf16le-no-bom.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | UTF-16LE thiếu BOM |
 | `hostile/utf32be-bom.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | UTF-32BE có BOM |
 | `hostile/utf32le-bom.xmp` | GPT-6 (Codex CLI) | 2027-01-02 | UTF-32LE có BOM |
+| `hostile/xxe-file.xmp` | Claude Sonnet 5.6 (Claude Code) | 2027-01-02 | XXE: entity ngoài trỏ `file:///` không tồn tại |
