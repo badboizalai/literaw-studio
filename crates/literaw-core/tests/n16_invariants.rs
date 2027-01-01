@@ -267,28 +267,27 @@ fn grain_sigma_and_mean_on_mid_grey() {
     assert!((mean / 0.5 - 1.0).abs() <= 0.002, "mean {mean}");
 }
 
-// TC-UNIT-FX-004: chuẩn hóa giữ σ ở mọi roughness, và footprint đổi σ đúng κ khi còn đủ octave
+// TC-UNIT-FX-004: chuẩn hóa giữ σ ở mọi roughness; footprint chỉ lọc trường L0.
 #[test]
 fn grain_field_is_unit_variance() {
-    let sigma = |size: i16, roughness: i16, footprint: f64| {
+    let sigma = |size: i16, roughness: i16, level| {
         let mut e = grain_only(50);
         e.grain.size = size;
         e.grain.roughness = roughness;
-        let field = GrainField::resolve(&e.grain, HASH, V61, footprint).unwrap();
+        let field = GrainField::resolve(&e.grain, HASH, V61, level, 1.0).unwrap();
         let n: Vec<f64> = (0..1_000_000)
             .map(|i| f64::from(field.noise([(i % 1000) as f32 * 1.7, (i / 1000) as f32 * 1.7])))
             .collect();
         mean_std(&n).1
     };
     for roughness in [0, 50, 100] {
-        let s = sigma(25, roughness, 1.0);
+        let s = sigma(25, roughness, 0);
         assert!((s - 1.0).abs() <= 0.05, "roughness {roughness}: {s}");
     }
-    let c = 9504.0 * 1.5e-4 * 2.0;
-    let s = sigma(25, 50, 1.5 * c);
-    assert!((s * 1.5 - 1.0).abs() <= 0.05, "kappa {s}");
-    // Không còn octave nào khi ô lớn nhất nhỏ hơn p/2.
-    assert!(GrainField::resolve(&grain_only(50).grain, HASH, V61, 2.1 * c).is_none());
+    let s = sigma(25, 50, 2);
+    assert!((s - 1.0).abs() <= 0.05, "L0 field at L2: {s}");
+    // Ở L0, ô lớn nhất dưới 0,5 px thì trường hạt rỗng.
+    assert!(GrainField::resolve(&grain_only(50).grain, HASH, (64, 64), 0, 1.0).is_none());
 }
 
 // TC-UNIT-FX-004: tối Ψ = 0,02 hạt yếu ≤ 20 %; hạt giữ tỉ lệ RGB; đen tuyệt đối không âm, không ngả màu
