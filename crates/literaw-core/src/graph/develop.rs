@@ -4562,6 +4562,7 @@ mod feature_tests {
                     cancel: &CancellationToken::new(),
                     seed_key: seed_cache_key(&ctx, 0, roi, 0, b"r05", seed_rgba.len()),
                     seed_rgba,
+                    skip_n04n: false,
                     tone_grid: None,
                     presence_prep: None,
                     look: None,

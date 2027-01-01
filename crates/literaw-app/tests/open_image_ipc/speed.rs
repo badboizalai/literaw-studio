@@ -207,13 +207,16 @@ fn report() {
     if mode == "open" {
         open_and_drag(&fx, &busy, api);
     } else {
-        export(&fx, &busy, &mode);
+        // The first export also opens the GPU device; later images of a batch reuse it.
+        for run in ["cold", "warm"] {
+            export(&fx, &busy, &mode, run);
+        }
     }
     done.store(true, Ordering::Relaxed);
     println!("  peak RAM {} MiB", peak.join().unwrap());
 }
 
-fn export(fx: &Fixture, busy: &Busy, mode: &str) {
+fn export(fx: &Fixture, busy: &Busy, mode: &str, run: &str) {
     let (format, resize) = if mode == "tiff" {
         (
             json!({"kind": "tiff", "bits": "16", "compression": "none"}),
@@ -233,7 +236,7 @@ fn export(fx: &Fixture, busy: &Busy, mode: &str) {
                 "imageIds": [fx.raw_id],
                 "settings": {
                     "format": format, "resize": resize, "colorSpace": "srgb",
-                    "destination": {"kind": "folder", "path": fx.dir.path().join("out")}
+                    "destination": {"kind": "folder", "path": fx.dir.path().join(run)}
                 }
             }),
         )
@@ -248,8 +251,11 @@ fn export(fx: &Fixture, busy: &Busy, mode: &str) {
             _ => {}
         }
     }
-    println!("  exp_start -> done {:.2} s", start.elapsed().as_secs_f64());
-    busy.print("export");
+    println!(
+        "  {run} exp_start -> done {:.2} s",
+        start.elapsed().as_secs_f64()
+    );
+    busy.print(run);
 }
 
 fn open_and_drag(fx: &Fixture, busy: &Busy, api: Api) {
