@@ -310,6 +310,15 @@ impl Fixture {
     }
 
     fn export_png(&self, folder: &str, session: Option<&Value>) -> Vec<u8> {
+        self.export_png_sized(folder, session, (48, 64))
+    }
+
+    fn export_png_sized(
+        &self,
+        folder: &str,
+        session: Option<&Value>,
+        dimensions: (u32, u32),
+    ) -> Vec<u8> {
         let out = self.dir.path().join(folder);
         let started = self
             .invoke(
@@ -341,7 +350,7 @@ impl Fixture {
                 .unwrap();
         let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
         let info = reader.next_frame(&mut pixels).unwrap();
-        assert_eq!((info.width, info.height), (48, 64));
+        assert_eq!((info.width, info.height), dimensions);
         assert_eq!(info.color_type, png::ColorType::Rgb);
         pixels.truncate(info.buffer_size());
         pixels
@@ -910,6 +919,12 @@ fn assert_preview_export_parity(preview: &[u8], export: &[u8]) {
 }
 
 fn assert_l2_parity(label: &str, preview: &[u8], export: &[u8]) {
+    assert_l2_parity_sized(label, preview, export, 12);
+}
+
+fn assert_l2_parity_sized(label: &str, preview: &[u8], export: &[u8], width: usize) {
+    assert_eq!(export.len() * 4, preview.len() * 3 * 16);
+    let full_width = width * 4;
     let to_linear = |code: u8| Transfer::Srgb.decode(f64::from(code) / 255.0);
     let d65_to_d50 = literaw_color::cat::bradford_xy(D65_XY, D50_XY).unwrap();
     let rgb_to_xyz = mat_mul(&d65_to_d50, &SRGB.rgb_to_xyz().unwrap());
@@ -919,11 +934,11 @@ fn assert_l2_parity(label: &str, preview: &[u8], export: &[u8]) {
     let mut deltas = Vec::new();
     let mut luma = Vec::new();
     for (i, pixel) in preview.chunks_exact(4).enumerate() {
-        let (x, y) = (i % 12 * 4, i / 12 * 4);
+        let (x, y) = (i % width * 4, i / width * 4);
         let mut reduced = [0.0; 3];
         for dy in 0..4 {
             for dx in 0..4 {
-                let start = ((y + dy) * 48 + x + dx) * 3;
+                let start = ((y + dy) * full_width + x + dx) * 3;
                 for (channel, code) in reduced.iter_mut().zip(&export[start..start + 3]) {
                     *channel += to_linear(*code) / 16.0;
                 }
@@ -936,7 +951,7 @@ fn assert_l2_parity(label: &str, preview: &[u8], export: &[u8]) {
             luma_of(reduced.map(|value| Transfer::Srgb.encode(value))),
         ));
     }
-    let n = 12.0 * 16.0;
+    let n = f64::from(u32::try_from(luma.len()).unwrap());
     let (a, b) = luma
         .iter()
         .fold((0.0, 0.0), |(a, b), &(x, y)| (a + x / n, b + y / n));
@@ -1664,4 +1679,247 @@ fn auto_wb_reaches_settled_preview_and_export() {
     assert_eq!(cold, session_export);
     fx.close(session);
     assert_eq!(cold, fx.export_png("sidecar", None));
+}
+
+// TC-INT-SKIN-004, TC-INT-SKIN-005, TC-INT-PIPE-010 (T-R01-14):
+// Real DNG with two faces + shared RetouchAnalysisStore: preview L2 settled matches production
+// export, strength edit updates both preview and closed-sidecar export, Face 2 stays untouched.
+#[test]
+fn saved_skin_retouch_preview_matches_production_export() {
+    use std::collections::BTreeMap;
+
+    use literaw_ai::{
+        face::{
+            Affine2, AnalysisSpace, Face, FaceId, FaceQuality, FaceSet, FaceTimings, Keypoints6,
+            PointN, Pose, RectN,
+        },
+        parsing::{Capability, FaceMasks, MaskClass, MaskPlane, MaskSet, MaskSource},
+        runtime::{Precision, ProviderClass},
+    };
+    use literaw_app::ipc::retouch_faces::RetouchAnalysisStore;
+    use literaw_core::{
+        compare::SourceFrame,
+        geom::GeomMap,
+        graph::develop::FeatureAnalysis,
+        mask::{coord::RenderRegion, stroke::GuideSource},
+        params::{Geometry, mask::MaskError},
+    };
+
+    const W: u32 = 256;
+    const H: u32 = 192;
+    let mut dng = fixture::dng_tagged(
+        1,
+        &[],
+        vec![(
+            50721,
+            10,
+            9,
+            REC2020
+                .xyz_to_rgb()
+                .unwrap()
+                .as_flattened()
+                .iter()
+                .flat_map(|v| {
+                    #[allow(clippy::cast_possible_truncation)]
+                    let n = (v * 10_000.0).round() as i32;
+                    [n.to_le_bytes(), 10_000i32.to_le_bytes()].concat()
+                })
+                .collect(),
+        )],
+    );
+    // Replace pixel strip with a 256x192 Bayer frame containing gentle sinusoidal texture.
+    dng = resized(dng, W, H);
+    let count = usize::from(u16::from_le_bytes([dng[8], dng[9]]));
+    let strip = (dng[10..].chunks_exact(12).take(count))
+        .find(|field| field[..2] == 273u16.to_le_bytes())
+        .map(|field| u32::from_le_bytes(field[8..12].try_into().unwrap()) as usize)
+        .unwrap();
+    for y in 0..H {
+        for x in 0..W {
+            let v = 12_000.0
+                + 1800.0 * (f64::from(x) * 0.08).sin() * (f64::from(y) * 0.07).cos()
+                + 2200.0 * (f64::from(x) * 0.035 + f64::from(y) * 0.025).sin();
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let code = v.round().clamp(1000.0, 60_000.0) as u16;
+            let i = strip + ((y * W + x) as usize) * 2;
+            dng[i..i + 2].copy_from_slice(&code.to_le_bytes());
+        }
+    }
+
+    let fx = Fixture::with_image(DevelopHost::default(), false, &dng);
+
+    struct NoGuide;
+    impl GuideSource for NoGuide {
+        fn oklab(&self, _: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
+            Ok(Vec::new())
+        }
+    }
+
+    let make_face = |id: u64, x0: f32, fw: f32| Face {
+        face_id: FaceId(id),
+        bbox: RectN {
+            x: x0 / W as f32,
+            y: 24.0 / H as f32,
+            w: fw / W as f32,
+            h: 144.0 / H as f32,
+        },
+        score: 1.0,
+        presence: Some(1.0),
+        keypoints: Keypoints6([PointN { x: 0.0, y: 0.0 }; 6]),
+        landmarks: None,
+        iod_px: fw / 2.0,
+        face_w_px: fw,
+        face_h_px: 144.0,
+        pose: Pose {
+            yaw_deg: 0.0,
+            pitch_deg: 0.0,
+            roll_deg: 0.0,
+        },
+        quality: FaceQuality::default(),
+        roi_passes: 1,
+    };
+    let faces = Arc::new(FaceSet {
+        faces: vec![make_face(1, 16.0, 96.0), make_face(2, 144.0, 96.0)],
+        space: AnalysisSpace {
+            width_px_full: W,
+            height_px_full: H,
+            orientation: 1,
+            lens_profile_hash: [0; 32],
+        },
+        rejected_count: 0,
+        models: vec!["fixture@1".into()],
+        precision: Precision::Fp32,
+        provider_class: ProviderClass::Cpu,
+        impl_version: 1,
+        timings_ms: FaceTimings::default(),
+    });
+    let make_plane = |data: Vec<u8>| {
+        MaskPlane::new(
+            W,
+            H,
+            Affine2 {
+                m: [[1.0 / W as f32, 0.0, 0.0], [0.0, 1.0 / H as f32, 0.0]],
+            },
+            data.into(),
+            1.0,
+            MaskSource::Polygon,
+        )
+    };
+    let mut f1 = vec![0u8; (W * H) as usize];
+    let mut f2 = vec![0u8; (W * H) as usize];
+    let mut owner = vec![255u8; (W * H) as usize];
+    for y in 28..164 {
+        for x in 20..108 {
+            let i = (y * W + x) as usize;
+            f1[i] = 255;
+            owner[i] = 0;
+        }
+        for x in 148..236 {
+            let i = (y * W + x) as usize;
+            f2[i] = 255;
+            owner[i] = 1;
+        }
+    }
+    let coords = Arc::new(GeomMap::of_image(
+        &Geometry::default(),
+        &SourceFrame {
+            size: (W, H),
+            exif: 1,
+            focal_35mm: None,
+        },
+        None,
+    ));
+    let analysis = Arc::new(FeatureAnalysis {
+        key: *blake3::hash(b"open-image-r01-14").as_bytes(),
+        source_size_l0: [W, H],
+        coords,
+        guide: Arc::new(NoGuide),
+        masks: Arc::new(MaskSet {
+            capability: Capability::Reduced,
+            faceset_hash: [9; 32],
+            mask_w: W,
+            mask_h: H,
+            global: BTreeMap::default(),
+            faces: vec![
+                FaceMasks {
+                    face_id: FaceId(1),
+                    planes: [(MaskClass::FaceSkin, make_plane(f1))].into(),
+                },
+                FaceMasks {
+                    face_id: FaceId(2),
+                    planes: [(MaskClass::FaceSkin, make_plane(f2))].into(),
+                },
+            ],
+            face_owner: Some(make_plane(owner)),
+            models: Vec::new(),
+            impl_version: 1,
+        }),
+        faces: Vec::new(),
+    });
+    fx.app
+        .state::<RetouchAnalysisStore>()
+        .set(&fx.raw_id, faces, analysis);
+
+    let params = json!({"denoise": {"chroma": 0}, "sharpen": {"amount": 0}});
+    fx.write_sidecar(&json!({"params": params}));
+    let neutral = fx.open(&fx.raw_id);
+    let (_, neutral_px) = fx.first_final(&neutral["sessionId"]);
+    fx.close(&neutral["sessionId"]);
+
+    let make_layers = |amount: u8| {
+        json!([{
+            "id": "r1",
+            "type": "skin_smooth",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": {"faceId": "0000000000000009", "bboxNorm": [0.0625, 0.125, 0.375, 0.75]},
+            "ai": {
+                "task": "face_parts",
+                "classes": ["face_skin"],
+                "model": "fixture@1",
+                "capability": "lite"
+            },
+            "params": {"mode": "highpass", "amount": amount, "texture": 50, "dnb": 40}
+        }])
+    };
+    fx.write_sidecar(&json!({"params": params, "retouch": {"layers": make_layers(40)}}));
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (_, smooth40_px) = fx.first_final(session);
+    assert_ne!(
+        smooth40_px, neutral_px,
+        "R01 skin_smooth must affect preview"
+    );
+    let export40 = fx.export_png_sized("skin40", Some(session), (W, H));
+
+    assert_l2_parity_sized("N15 R01", &smooth40_px, &export40, (W / 4) as usize);
+
+    // Face 2 (right half) is untouched in preview.
+    for y in 10..38usize {
+        for x in 40..58usize {
+            let i = (y * 64 + x) * 4;
+            assert_eq!(smooth40_px[i..i + 4], neutral_px[i..i + 4]);
+        }
+    }
+
+    // Change strength -> settled preview updates -> close -> closed-sidecar export matches!
+    let update = fx
+        .invoke(
+            "dev_set_params",
+            json!({"sessionId": session, "patch": {"retouch": {"layers": make_layers(90)}}}),
+        )
+        .unwrap();
+    let smooth90_px = fx.settled_version(session, &update);
+    assert_ne!(
+        smooth90_px, smooth40_px,
+        "strength change must update preview"
+    );
+    let export90_open = fx.export_png_sized("skin90-open", Some(session), (W, H));
+    fx.close(session);
+    let export90_closed = fx.export_png_sized("skin90-closed", None, (W, H));
+    assert_eq!(
+        export90_open, export90_closed,
+        "closed-sidecar export must match open-session export"
+    );
+    assert_ne!(export90_closed, export40);
 }

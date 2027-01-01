@@ -885,6 +885,58 @@ fn effective_radius(p: &SkinSmoothParams) -> f32 {
     }
 }
 
+/// L0 ROI in S coordinates enclosing `face.bbox` plus the 3σ_C margin (`0.24 * W_f`),
+/// clamped to `frame`. Falls back to the full frame if any corner has no S projection.
+#[must_use]
+pub fn face_canonical_roi(face: &Face, coords: &dyn CoordMap, frame: [u32; 2]) -> Roi {
+    let full = Roi {
+        x: 0,
+        y: 0,
+        w: frame[0],
+        h: frame[1],
+    };
+    if frame[0] == 0 || frame[1] == 0 {
+        return full;
+    }
+    let b = face.bbox;
+    let corners = [
+        [b.x, b.y],
+        [b.x + b.w, b.y],
+        [b.x, b.y + b.h],
+        [b.x + b.w, b.y + b.h],
+    ];
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    for corner in corners {
+        let Some([sx, sy]) = coords.o_to_s_l0(corner) else {
+            return full;
+        };
+        if !sx.is_finite() || !sy.is_finite() {
+            return full;
+        }
+        min_x = min_x.min(sx);
+        min_y = min_y.min(sy);
+        max_x = max_x.max(sx);
+        max_y = max_y.max(sy);
+    }
+    let margin = (0.24 * f64::from(native_width(face))).ceil().max(16.0);
+    let x0 = (min_x - margin).floor().max(0.0) as u32;
+    let y0 = (min_y - margin).floor().max(0.0) as u32;
+    let x1 = (max_x + margin).ceil().min(f64::from(frame[0])) as u32;
+    let y1 = (max_y + margin).ceil().min(f64::from(frame[1])) as u32;
+    if x1 <= x0 || y1 <= y0 {
+        return full;
+    }
+    Roi {
+        x: x0,
+        y: y0,
+        w: x1 - x0,
+        h: y1 - y0,
+    }
+}
+
 fn native_width(face: &Face) -> f32 {
     if face.pose.yaw_deg.abs() > 30.0 {
         face.face_w_px.max(0.75 * face.face_h_px)

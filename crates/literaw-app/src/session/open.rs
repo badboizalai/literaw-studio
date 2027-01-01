@@ -738,6 +738,7 @@ pub fn open_library_image(
             id: id.clone(),
             previews: previews.clone(),
         },
+        image_id: image_id.clone(),
         sessions: sessions.clone(),
         queue: previews.connect(&id, channel),
         ctx,
@@ -745,6 +746,7 @@ pub fn open_library_image(
         vignette_seed: None,
         noise_seed: None,
         auto_wb: None,
+        retouch_analysis_key: None,
         lut_missing: LutMissingGate::new(),
         ai_reported: false,
     };
@@ -1000,6 +1002,7 @@ fn vignette_seed<'a>(
 /// that happens to the image.
 struct Renderer {
     held: Held,
+    image_id: String,
     sessions: SessionRegistry,
     queue: Arc<FrameQueue>,
     ctx: RenderCtx,
@@ -1008,6 +1011,8 @@ struct Renderer {
     noise_seed: Option<[u8; 32]>,
     /// The last Auto WB estimate of the image, for `dev_wb_info`.
     auto_wb: Option<WbResolved>,
+    /// Last installed retouch analysis revision `(analysis.key, faces_ptr)`.
+    retouch_analysis_key: Option<([u8; 32], usize)>,
     lut_missing: LutMissingGate,
     /// `ai_unavailable` is reported once per session.
     ai_reported: bool,
@@ -1089,6 +1094,14 @@ impl Renderer {
             })?;
             executor.set_auto_wb(Some(auto));
             self.auto_wb = Some(auto);
+        }
+        if let Some(retouch) = self.held.previews.retouch_analysis.get(&self.image_id) {
+            let key = (retouch.analysis.key, Arc::as_ptr(&retouch.faces) as usize);
+            if self.retouch_analysis_key != Some(key) {
+                executor.set_feature_analysis((*retouch.analysis).clone());
+                executor.set_face_set(Arc::clone(&retouch.faces));
+                self.retouch_analysis_key = Some(key);
+            }
         }
         let look = self.lut_missing.resolve_and_emit(
             req.session,
