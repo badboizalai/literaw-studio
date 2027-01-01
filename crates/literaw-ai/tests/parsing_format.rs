@@ -95,3 +95,105 @@ fn rejects_truncated_and_malformed_lrmk() {
         );
     }
 }
+
+// TC-UNIT-PARSE-001
+#[test]
+fn round_trips_lrmk_v1_with_m05_person_subject_and_sky_classes() {
+    assert_eq!(MaskClass::Person.as_u8(), 8);
+    assert_eq!(MaskClass::Subject.as_u8(), 25);
+    assert_eq!(MaskClass::Sky.as_u8(), 26);
+    assert_eq!(MaskClass::from_u8(8), Some(MaskClass::Person));
+    assert_eq!(MaskClass::from_u8(25), Some(MaskClass::Subject));
+    assert_eq!(MaskClass::from_u8(26), Some(MaskClass::Sky));
+    assert_eq!(MaskClass::Subject.as_snake_case(), "subject");
+    assert_eq!(MaskClass::Sky.as_snake_case(), "sky");
+    assert!(!MaskClass::Subject.is_per_face());
+    assert!(!MaskClass::Sky.is_per_face());
+    assert!(!MaskClass::Subject.is_derived());
+    assert!(!MaskClass::Sky.is_derived());
+
+    let transform = Affine2 {
+        m: [[0.5, 0.0, 0.0], [0.0, 0.5, 0.0]],
+    };
+    let sky_set = MaskSet {
+        capability: Capability::Basic,
+        faceset_hash: [0; 32],
+        mask_w: 2,
+        mask_h: 2,
+        global: BTreeMap::from([(
+            MaskClass::Sky,
+            MaskPlane::new(
+                2,
+                2,
+                transform,
+                Arc::from([255, 240, 10, 0]),
+                0.88,
+                MaskSource::Classic,
+            ),
+        )]),
+        faces: Vec::new(),
+        face_owner: None,
+        models: Vec::new(),
+        impl_version: 1,
+    };
+    let sky_bytes = sky_set.to_bytes();
+    assert_eq!(&sky_bytes[..8], b"LRMK\x01\x00\x01\x00");
+    let decoded_sky = MaskSet::from_bytes(&sky_bytes).unwrap();
+    assert!(decoded_sky == sky_set);
+    assert_eq!(decoded_sky.to_bytes(), sky_bytes);
+    assert_eq!(
+        decoded_sky
+            .plane(MaskClass::Sky, None)
+            .unwrap()
+            .data
+            .as_ref(),
+        &[255, 240, 10, 0]
+    );
+
+    let seg_set = MaskSet {
+        capability: Capability::Reduced,
+        faceset_hash: [7; 32],
+        mask_w: 2,
+        mask_h: 2,
+        global: BTreeMap::from([
+            (
+                MaskClass::Person,
+                MaskPlane::new(
+                    2,
+                    2,
+                    transform,
+                    Arc::from([0, 255, 255, 0]),
+                    0.95,
+                    MaskSource::Segmenter,
+                ),
+            ),
+            (
+                MaskClass::Subject,
+                MaskPlane::new(
+                    2,
+                    2,
+                    transform,
+                    Arc::from([0, 255, 128, 0]),
+                    0.91,
+                    MaskSource::Segmenter,
+                ),
+            ),
+        ]),
+        faces: Vec::new(),
+        face_owner: None,
+        models: vec!["mediapipe-selfie-segmenter@1.0.0".into()],
+        impl_version: 1,
+    };
+    let seg_bytes = seg_set.to_bytes();
+    let decoded_seg = MaskSet::from_bytes(&seg_bytes).unwrap();
+    assert!(decoded_seg == seg_set);
+    assert_eq!(decoded_seg.to_bytes(), seg_bytes);
+    assert_eq!(
+        decoded_seg
+            .plane(MaskClass::Subject, None)
+            .unwrap()
+            .data
+            .as_ref(),
+        &[0, 255, 128, 0]
+    );
+}

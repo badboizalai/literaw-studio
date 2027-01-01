@@ -3236,3 +3236,116 @@ fn n15_skin_two_faces_modes_dnb_tile_and_preview_export_parity() {
         "preview/export parity failed: mean={p_mean:.4} p95={p_p95:.4} ssim={ssim:.5}"
     );
 }
+
+// TC-UNIT-DEMOS-004: prep is keyed by the resolved algorithm, H and the N02 calibration.
+#[test]
+fn n04_prep_key_tracks_resolved_algorithm_and_highlight_mode() {
+    use literaw_core::graph::develop::demosaic_seed_key;
+
+    let source = Arc::new(DemosaicSource {
+        mosaic: Arc::from([10_000; 64]),
+        width: 8,
+        height: 8,
+        cfa: Cfa::Bayer([[0, 1], [1, 2]]),
+        black_per_cfa: vec![0.0; 4],
+        white: 65_535.0,
+        wb_ref: [1.0; 3],
+        partial: false,
+    });
+    let ctx = render_ctx("n04-prep");
+    let mut node = DemosaicNode::after_open(source);
+    let mut params = DevelopParams::default();
+    assert_ne!(
+        demosaic_seed_key(&ctx, &node, &params, Quality::Settled, 2),
+        demosaic_seed_key(&ctx, &node, &params, Quality::Export, 0),
+        "Auto: RCD at fit, HQ for export"
+    );
+    let key = |p: &DevelopParams| demosaic_seed_key(&ctx, &node, p, Quality::Export, 0);
+    let auto = key(&params);
+    params.demosaic.method = DemosaicMethod::Hq;
+    assert_eq!(auto, key(&params));
+    params.demosaic.method = DemosaicMethod::Markesteijn3;
+    assert_eq!(auto, key(&params));
+    params.demosaic.method = DemosaicMethod::Rcd;
+    let rcd = key(&params);
+    assert_ne!(auto, rcd);
+    params.exposure.hl_reconstruct = HlReconstruct::Clip;
+    assert_ne!(rcd, key(&params));
+    let clip = key(&params);
+    params.exposure.ev = -1.0;
+    assert_eq!(clip, key(&params));
+    let mut vignette = VignetteParamsGpu::of_lens(None, (8, 8));
+    (vignette.enabled, vignette.v, vignette.r_norm) = (1, 1.0, 4.0);
+    node.set_vignette(vignette);
+    let corrected = demosaic_seed_key(&ctx, &node, &params, Quality::Export, 0);
+    assert_ne!(clip, corrected);
+    vignette.r_norm = vignette.r_norm.next_up();
+    node.set_vignette(vignette);
+    assert_eq!(
+        corrected,
+        demosaic_seed_key(&ctx, &node, &params, Quality::Export, 0),
+        "levels differ only in the rounding of the radius"
+    );
+}
+
+// TC-GOLD-TONE-002, TC-INT-PIPE-010: a highlight crossing both export tile boundaries.
+#[test]
+fn n04_opposed_preserves_channels_and_recovers_scene_hue_across_tiles() {
+    use literaw_color::oklab::OklabWork;
+    use literaw_core::graph::develop::demosaic_l0;
+
+    let (w, h) = (1056, 80);
+    let scene = |x: u32| [1.7, 1.0, 0.8].map(|c| c * (0.3 + f64::from(x) * 0.00056));
+    let cfa = Cfa::Bayer([[0, 1], [1, 2]]);
+    let mosaic: Vec<_> = (0..h)
+        .flat_map(|y| (0..w).map(move |x| (x, y)))
+        .map(|(x, y)| {
+            (scene(x)[usize::from(cfa.color_at(y, x))].min(1.0) * 65_535.0).round() as u16
+        })
+        .collect();
+    let source = DemosaicSource {
+        mosaic: Arc::from(mosaic),
+        width: w,
+        height: h,
+        cfa,
+        black_per_cfa: vec![0.0; 4],
+        white: 65_535.0,
+        wb_ref: [1.0; 3],
+        partial: false,
+    };
+    let mut params = DevelopParams::defaults_for(literaw_core::params::SourceKind::Rgb);
+    let cancel = CancellationToken::new();
+    let vignette = VignetteParamsGpu::of_lens(None, (w, h));
+    let node = DemosaicNode::after_open(Arc::new(source)).with_vignette(vignette);
+    let off = demosaic_l0(&node, &params, Quality::Export, 0, &cancel).unwrap();
+    params.exposure.hl_reconstruct = HlReconstruct::Opposed;
+    let opposed = demosaic_l0(&node, &params, Quality::Export, 0, &cancel).unwrap();
+    let oklab = OklabWork::new().unwrap();
+    let mut errors = Vec::new();
+    for (i, (before, after)) in off.data.iter().zip(&opposed.data).enumerate() {
+        let bits = before[3] as u8;
+        assert_eq!(after[3].to_bits(), before[3].to_bits());
+        for c in 0..3 {
+            if bits & (1 << c) == 0 {
+                assert_eq!(before[c].to_bits(), after[c].to_bits());
+            } else {
+                assert!((before[c]..=8.0 * 0.995).contains(&after[c]));
+            }
+        }
+        if bits == 1 {
+            let rgb = [after[0], after[1], after[2]].map(f64::from);
+            let hue = oklab.lch_from_work(rgb)[2];
+            let gt = oklab.lch_from_work(scene((i % w as usize) as u32))[2];
+            let diff = (hue - gt).abs().to_degrees();
+            errors.push(diff.min(360.0 - diff));
+        }
+    }
+    errors.sort_by(f64::total_cmp);
+    let median = errors[errors.len() / 2];
+    eprintln!(
+        "N04 opposed: median hue error {median:.4}° over {} clipped pixels",
+        errors.len()
+    );
+    assert!(median <= 10.0);
+    assert_vignette_export_tiles(opposed, params);
+}

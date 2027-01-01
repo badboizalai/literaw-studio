@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use literaw_core::compare::{BeforeJob, SourceFrame};
 use literaw_core::geom::{GeomMap, VignetteParamsGpu};
-use literaw_core::graph::develop::{demosaic_l0, noise_seed_key};
+use literaw_core::graph::develop::{demosaic_l0, demosaic_seed_key};
 use literaw_core::graph::{
     AdapterClass, CacheEntry, CacheError, CacheKey, CachePayload, CacheStats, DevelopConfig,
     DevelopExecutor, ExecError, NodeCache, NodeId, PreviewRequest, Quality, RenderCtx,
@@ -20,8 +20,8 @@ use literaw_core::graph::{
 };
 use literaw_core::nodes::color_base::ColorBaseSource;
 use literaw_core::nodes::demosaic::pad::Cfa;
-use literaw_core::nodes::demosaic::{CfaKind, DemosaicSource};
-use literaw_core::nodes::denoise::noise_model::{cached_l0_noise, estimate_l0_noise};
+use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
+use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
 use literaw_core::nodes::exposure::ExposureResolved;
 use literaw_core::nodes::wb::WbResolved;
 use literaw_core::optics::ExifLensQuery;
@@ -744,7 +744,8 @@ pub fn open_library_image(
         ctx,
         chain: Arc::default(),
         vignette_seed: None,
-        noise_seed: None,
+        demosaic: None,
+        settled: None,
         auto_wb: None,
         retouch_analysis_key: None,
         lut_missing: LutMissingGate::new(),
@@ -862,7 +863,7 @@ fn decode_raw(
         executor: Mutex::new(executor),
         tap,
         color,
-        source,
+        source: Arc::new(source),
         source_key_base: next_source_key(),
     });
     Ok(Decoded {
@@ -931,7 +932,7 @@ struct Chain {
     executor: Mutex<DevelopExecutor>,
     tap: Arc<NodeTap>,
     color: Arc<ColorBaseSource>,
-    source: DemosaicSource,
+    source: Arc<DemosaicSource>,
     /// Globally unique base key; `source_key_base + level` identifies each pyramid level on GPU.
     source_key_base: u64,
 }
@@ -941,41 +942,45 @@ fn next_source_key() -> u64 {
     NEXT_SOURCE_KEY.fetch_add(8, Ordering::Relaxed)
 }
 
-struct VignetteSeed {
-    key: [u32; 7],
-    params: VignetteParamsGpu,
+/// The preview levels of the demosaic and stage H that the params select.
+struct SettledSeed {
+    key: [u8; 32],
     source_key_base: u64,
     pyramid: Arc<PreviewPyramid>,
 }
 
-/// The map carries the calibration already resolved from this snapshot, EXIF and lens DB.
+/// The half-size levels with N02 applied.
+struct VignetteSeed {
+    key: [u32; 7],
+    source_key_base: u64,
+    pyramid: Arc<PreviewPyramid>,
+}
+
+/// The map carries the calibration already resolved from this snapshot, EXIF and lens DB, at the
+/// size of the level. Its radius scales with the source diagonal; N02 runs on sensor pixels.
+fn sensor_vignette(map: &GeomMap, size: (u32, u32)) -> VignetteParamsGpu {
+    let mut lens = map.lens.clone();
+    if let Some(lens) = &mut lens {
+        let diagonal = |(w, h)| f64::from(w).hypot(f64::from(h));
+        lens.r_norm_vig_px *= diagonal(size) / diagonal(map.src_size);
+    }
+    VignetteParamsGpu::of_lens(lens.as_ref(), size)
+}
+
 fn vignette_seed<'a>(
     cached: &'a mut Option<VignetteSeed>,
     source: &DemosaicSource,
-    job: &FrameJob<'_>,
+    v: &VignetteParamsGpu,
+    cancel: &CancellationToken,
 ) -> Result<Option<&'a VignetteSeed>, ExecError> {
-    if job.cancel.is_cancelled() {
-        return Err(ExecError::Cancelled);
-    }
-    let Some(mut lens) = job
-        .map
-        .lens
-        .clone()
-        .filter(|l| l.vignette.is_some() && l.v_vig != 0.0)
-    else {
+    if v.enabled == 0 || v.v == 0.0 {
         *cached = None;
         return Ok(None);
-    };
-    let diagonal = |(w, h)| f64::from(w).hypot(f64::from(h));
-    let size = (source.width, source.height);
-    // The calibration radius scales with the source diagonal. Use actual RAW dimensions,
-    // including pixels a half-size pyramid can discard at its edges.
-    lens.r_norm_vig_px *= diagonal(size) / diagonal(job.map.src_size);
-    let v = VignetteParamsGpu::of_lens(Some(&lens), size);
+    }
     let [k1, k2, k3, _] = v.k.map(f32::to_bits);
     let key = [
-        size.0,
-        size.1,
+        source.width,
+        source.height,
         v.r_norm.to_bits(),
         v.v.to_bits(),
         k1,
@@ -983,14 +988,13 @@ fn vignette_seed<'a>(
         k3,
     ];
     if cached.as_ref().is_none_or(|seed| seed.key != key) {
-        let pyramid = build_from_mosaic_with_vignette(&source.raw_mosaic(), Some(&v))
+        let pyramid = build_from_mosaic_with_vignette(&source.raw_mosaic(), Some(v))
             .map_err(|e| ExecError::Other(e.to_string()))?;
-        if job.cancel.is_cancelled() {
+        if cancel.is_cancelled() {
             return Err(ExecError::Cancelled);
         }
         *cached = Some(VignetteSeed {
             key,
-            params: v,
             source_key_base: next_source_key(),
             pyramid: Arc::new(pyramid),
         });
@@ -1008,7 +1012,8 @@ struct Renderer {
     ctx: RenderCtx,
     chain: Arc<OnceLock<Chain>>,
     vignette_seed: Option<VignetteSeed>,
-    noise_seed: Option<[u8; 32]>,
+    demosaic: Option<DemosaicNode>,
+    settled: Option<SettledSeed>,
     /// The last Auto WB estimate of the image, for `dev_wb_info`.
     auto_wb: Option<WbResolved>,
     /// Last installed retouch analysis revision `(analysis.key, faces_ptr)`.
@@ -1041,11 +1046,67 @@ impl Renderer {
             .chain
             .get()
             .ok_or_else(|| ExecError::Other("image not decoded".into()))?;
-        let seed = vignette_seed(&mut self.vignette_seed, &chain.source, job)?;
-        let corrected = seed.map(|seed| Arc::clone(&seed.pyramid));
-        let pyramid = corrected.as_deref().unwrap_or(pyramid);
-        let pyramid_gen = seed.map_or(chain.source_key_base, |seed| seed.source_key_base);
+        if job.cancel.is_cancelled() {
+            return Err(ExecError::Cancelled);
+        }
         let is_final = job.req.quality == Quality::Settled;
+        let source = &chain.source;
+        let vignette = sensor_vignette(job.map, (source.width, source.height));
+        let node = self
+            .demosaic
+            .get_or_insert_with(|| DemosaicNode::after_open(Arc::clone(source)));
+        node.set_vignette(vignette);
+        let (quality, level) = (job.req.quality, job.req.level);
+        let key = demosaic_seed_key(&self.ctx, node, job.params, quality, level);
+        let mut executor = chain
+            .executor
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if is_final && self.settled.as_ref().is_none_or(|seed| seed.key != key) {
+            // One set of levels per session, and L0 only while they are built.
+            self.settled = None;
+            let mut l0 = demosaic_l0(node, job.params, quality, level, job.cancel)?;
+            executor.set_noise_model(estimate_l0_noise(key, &l0, source.wb_ref));
+            // shortcut: no clip mask in the preview levels, like the half-size ones; OR the N04
+            // bits down the levels when a preview node needs them.
+            for px in &mut l0.data {
+                px[3] = 0.0;
+            }
+            let mut levels = PreviewPyramid::new(l0.w, l0.h);
+            levels
+                .build_from(0, &l0)
+                .map_err(|e| ExecError::Other(e.to_string()))?;
+            self.settled = Some(SettledSeed {
+                key,
+                source_key_base: next_source_key(),
+                pyramid: Arc::new(levels),
+            });
+        }
+        // Each patch cancels the interactive frame before it, so those never wait for a full
+        // demosaic: until the settled one is ready they show the half-size levels.
+        let settled = self.settled.as_ref().filter(|seed| seed.key == key);
+        let auto_wb = job.params.wb.mode == WbMode::Auto;
+        let fast = if settled.is_none() || auto_wb {
+            vignette_seed(&mut self.vignette_seed, source, &vignette, job.cancel)?
+        } else {
+            self.vignette_seed = None;
+            None
+        };
+        if auto_wb {
+            // Always from the half-size levels, which export measures too.
+            let levels = fast.map_or(pyramid, |seed| &*seed.pyramid);
+            let auto = seed_auto_wb(&self.ctx, &chain.color, Some(&vignette), || {
+                Ok::<_, ExecError>(levels)
+            })?;
+            executor.set_auto_wb(Some(auto));
+            self.auto_wb = Some(auto);
+        }
+        let (corrected, pyramid_gen) = match (settled, fast) {
+            (Some(seed), _) => (Some(Arc::clone(&seed.pyramid)), seed.source_key_base),
+            (None, Some(seed)) => (Some(Arc::clone(&seed.pyramid)), seed.source_key_base),
+            (None, None) => (None, chain.source_key_base),
+        };
+        let pyramid = corrected.as_deref().unwrap_or(pyramid);
         let need_taps = is_final && job.variant == FrameVariant::After;
         let req = PreviewRequest {
             params: job.params,
@@ -1053,33 +1114,11 @@ impl Renderer {
             ctx: &self.ctx,
             session: &self.held.id,
             level: job.req.level,
-            quality: job.req.quality,
+            quality,
             pyramid_gen,
             output: None,
             cancel: job.cancel,
         };
-        let mut executor = chain
-            .executor
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        if DevelopExecutor::needs_noise_model(req.params) {
-            let source = &chain.source;
-            let vignette = seed.map_or_else(
-                || VignetteParamsGpu::of_lens(None, (source.width, source.height)),
-                |seed| seed.params,
-            );
-            let key = noise_seed_key(req.ctx, source, &vignette, req.params);
-            if self.noise_seed != Some(key) {
-                let model = if let Some(model) = cached_l0_noise(key) {
-                    model
-                } else {
-                    let l0 = demosaic_l0(source, vignette, req.params, req.cancel)?;
-                    estimate_l0_noise(key, &l0, source.wb_ref)
-                };
-                executor.set_noise_model(model);
-                self.noise_seed = Some(key);
-            }
-        }
         if !self.ai_reported && DevelopExecutor::ai_denoise_unavailable(req.params) {
             self.ai_reported = true;
             (self.held.previews.emit)(DevEvent::Degraded(DevDegraded {
@@ -1087,13 +1126,6 @@ impl Renderer {
                 reason: DegradeReason::AiUnavailable,
                 path: None,
             }));
-        }
-        if req.params.wb.mode == WbMode::Auto {
-            let auto = seed_auto_wb(req.ctx, &chain.color, seed.map(|seed| &seed.params), || {
-                Ok::<_, ExecError>(pyramid)
-            })?;
-            executor.set_auto_wb(Some(auto));
-            self.auto_wb = Some(auto);
         }
         if let Some(retouch) = self.held.previews.retouch_analysis.get(&self.image_id) {
             let key = (retouch.analysis.key, Arc::as_ptr(&retouch.faces) as usize);
