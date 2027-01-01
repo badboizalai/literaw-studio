@@ -753,6 +753,9 @@ pub fn open_library_image(
     let cache = Arc::clone(&previews.cache);
     let [on_params, on_state, on_history, on_render_state, on_failed] =
         std::array::from_fn(|_| Arc::clone(&previews.emit));
+    // Start opening the GPU device in parallel with RAW decoding so the first frames do not wait
+    // on shader compilation.
+    let _ = previews.gpu.get(&previews.gpu_choice());
     let opened = open_image(
         sessions,
         writer,

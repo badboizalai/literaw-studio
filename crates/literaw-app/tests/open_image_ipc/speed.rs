@@ -9,6 +9,8 @@
 use std::collections::BTreeMap;
 
 use literaw_app::shell::app_memory::app_memory;
+use literaw_core::settings::GpuBackend;
+use literaw_gpu::adapters::list_adapters;
 use literaw_gpu::selftest::{SelftestConfig, acquire_adapter};
 use tracing::field::{Field, Visit};
 use tracing::span::{Attributes, Id};
@@ -46,6 +48,15 @@ impl<S: tracing::Subscriber + for<'a> LookupSpan<'a>> Layer<S> for Busy {
         ctx.span(id).unwrap().extensions_mut().insert(label);
     }
 
+    fn on_event(&self, event: &tracing::Event<'_>, _: Context<'_, S>) {
+        // A fallback to the CPU is only a warning.
+        if *event.metadata().level() <= tracing::Level::WARN {
+            let mut text = Text(event.metadata().target().to_owned());
+            event.record(&mut text);
+            println!("  ! {}", text.0);
+        }
+    }
+
     fn on_enter(&self, id: &Id, ctx: Context<'_, S>) {
         let span = ctx.span(id).unwrap();
         span.extensions_mut().replace(Instant::now());
@@ -62,6 +73,14 @@ impl<S: tracing::Subscriber + for<'a> LookupSpan<'a>> Layer<S> for Busy {
             *time += entered.elapsed();
             *calls += 1;
         }
+    }
+}
+
+struct Text(String);
+
+impl Visit for Text {
+    fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
+        self.0 = format!("{} {}={value:?}", self.0, field.name());
     }
 }
 
@@ -126,9 +145,24 @@ fn edits() -> Value {
 fn report() {
     let var = |name: &str, default: &str| std::env::var(name).unwrap_or_else(|_| default.into());
     let mode = var("LITERAW_SPEED", "jpeg");
+    if mode == "adapters" {
+        for a in list_adapters() {
+            println!(
+                "  {} | {} | tier={:?} | integrated={} | backends={:?} | blocked={:?}",
+                a.id, a.name, a.tier, a.integrated, a.backends, a.blocked_reason
+            );
+        }
+        return;
+    }
     let cfa = var("LITERAW_SPEED_CFA", "bayer");
     let size = var("LITERAW_EXPORT_TEST_SIZE", "6000x4000");
     let adapter = var("LITERAW_SPEED_GPU", "auto");
+    let backend_str = var("LITERAW_SPEED_BACKEND", "dx12");
+    let (settings_backend, api) = match backend_str.as_str() {
+        "vulkan" => (GpuBackend::Vulkan, Api::Vulkan),
+        "warp" => (GpuBackend::Warp, Api::Warp),
+        _ => (GpuBackend::Dx12, Api::Dx12),
+    };
     let (w, h) = size.split_once('x').unwrap();
     let dims = (w.parse().unwrap(), h.parse().unwrap());
 
@@ -140,10 +174,14 @@ fn report() {
     drop(raw);
     fx.app
         .state::<Arc<SettingsStore>>()
-        .update_internal(|s| s.gpu.adapter.clone_from(&adapter))
+        .update_internal(|s| {
+            s.gpu.adapter.clone_from(&adapter);
+            s.gpu.backend = settings_backend;
+        })
         .unwrap();
     let wanted = SelftestConfig {
         adapter,
+        backend: api,
         ..SelftestConfig::default()
     };
     let (_, gpu) = acquire_adapter(&wanted).unwrap();
@@ -167,7 +205,7 @@ fn report() {
         }
     });
     if mode == "open" {
-        open_and_drag(&fx, &busy);
+        open_and_drag(&fx, &busy, api);
     } else {
         export(&fx, &busy, &mode);
     }
@@ -214,7 +252,7 @@ fn export(fx: &Fixture, busy: &Busy, mode: &str) {
     busy.print("export");
 }
 
-fn open_and_drag(fx: &Fixture, busy: &Busy) {
+fn open_and_drag(fx: &Fixture, busy: &Busy, api: Api) {
     let until_final = |session: &Value, start: Instant, version: &Value, name: &str| loop {
         let (frame, _) = fx.next_within(session, LONG);
         let ms = start.elapsed().as_millis();
@@ -229,6 +267,22 @@ fn open_and_drag(fx: &Fixture, busy: &Busy) {
             }
         }
     };
+    let host = DevelopHost::default();
+    let choice = GpuChoice {
+        adapter: fx.app.state::<Arc<SettingsStore>>().get().gpu.adapter,
+        backend: api,
+    };
+    let start = Instant::now();
+    while host.get(&choice).is_none() && !host.is_off() {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    println!(
+        "  develop device: off={} after {} ms",
+        host.is_off(),
+        start.elapsed().as_millis()
+    );
+    drop(host);
+
     let start = Instant::now();
     let opened = fx.open(&fx.raw_id);
     let session = &opened["sessionId"];

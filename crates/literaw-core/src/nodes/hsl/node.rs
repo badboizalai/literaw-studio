@@ -2,6 +2,7 @@
 use std::sync::Arc;
 
 use literaw_color::oklab::OklabWork;
+use rayon::prelude::*;
 
 use super::bands::BandCenters;
 use super::{HslResolved, hsl_apply};
@@ -53,32 +54,38 @@ impl NodeExec for HslNode {
         }
         let hsl = HslResolved::from_params(&p.hsl, p.vibrance, p.saturation);
         let mut out = vec![0.0f32; n];
-        // shortcut: sequential per pixel, không tile song song; nâng khi P02 exec threads có tile N11.
-        for (i, (px_in, px_out)) in src.chunks_exact(3).zip(out.chunks_exact_mut(3)).enumerate() {
-            if i % row == 0 && input.cancel.is_cancelled() {
-                return Err(ExecError::Cancelled);
-            }
-            // REQ-P07-15: NaN/±Inf coi = 0 trước khi xử lý.
-            let rgb = [px_in[0], px_in[1], px_in[2]].map(|v| if v.is_finite() { v } else { 0.0 });
-            let v = vibsat::apply(
-                &self.work,
-                rgb,
-                p.vibrance,
-                p.saturation,
-                &VIBSAT_CONSTS_V1,
-                &SKIN_BAND_V1,
-            );
-            // REQ-P07-08: 8 dải HSL bằng 0 ⇒ bỏ qua HSL (giữ nguyên bit).
-            let o = if hsl.has_bands() {
-                hsl_apply(&self.work, &self.centers, &hsl, v.map(f64::from))
-            } else {
-                v.map(f64::from)
-            };
-            #[allow(clippy::cast_possible_truncation)]
-            for (dst, x) in px_out.iter_mut().zip(o) {
-                *dst = x as f32;
-            }
-        }
+        let row_floats = (row * 3).max(1);
+        out.par_chunks_mut(row_floats)
+            .zip(src.par_chunks(row_floats))
+            .try_for_each(|(row_out, row_in)| {
+                if input.cancel.is_cancelled() {
+                    return Err(ExecError::Cancelled);
+                }
+                for (px_in, px_out) in row_in.chunks_exact(3).zip(row_out.chunks_exact_mut(3)) {
+                    // REQ-P07-15: NaN/±Inf coi = 0 trước khi xử lý.
+                    let rgb =
+                        [px_in[0], px_in[1], px_in[2]].map(|v| if v.is_finite() { v } else { 0.0 });
+                    let v = vibsat::apply(
+                        &self.work,
+                        rgb,
+                        p.vibrance,
+                        p.saturation,
+                        &VIBSAT_CONSTS_V1,
+                        &SKIN_BAND_V1,
+                    );
+                    // REQ-P07-08: 8 dải HSL bằng 0 ⇒ bỏ qua HSL (giữ nguyên bit).
+                    let o = if hsl.has_bands() {
+                        hsl_apply(&self.work, &self.centers, &hsl, v.map(f64::from))
+                    } else {
+                        v.map(f64::from)
+                    };
+                    #[allow(clippy::cast_possible_truncation)]
+                    for (dst, x) in px_out.iter_mut().zip(o) {
+                        *dst = x as f32;
+                    }
+                }
+                Ok(())
+            })?;
         let bytes = size_of_val(out.as_slice()) as u64;
         Ok(CacheEntry::new(
             CachePayload::Cpu(Arc::from(out)),

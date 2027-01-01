@@ -1,6 +1,8 @@
 //! N10D sharpen (SPEC-P09) — khung kiểu theo contract `detail_types.rs` (DEC-012).
 //! CPU: USM trên luma cảm nhận + Masking (plan §2.7). GPU nằm ở task sau.
 
+use rayon::prelude::*;
+
 use crate::ops::pyramid::Plane;
 
 pub const SHARPEN_IMPL: &str = "sh-v1.0";
@@ -83,48 +85,69 @@ impl SharpenResolved {
         img: &mut [[f32; 3]],
         w: usize,
         h: usize,
-        psi: impl Fn([f32; 3]) -> f32,
-        psi_inv: impl Fn(f32) -> f32,
+        psi: impl Fn([f32; 3]) -> f32 + Sync,
+        psi_inv: impl Fn(f32) -> f32 + Sync,
     ) {
         assert_eq!(img.len(), w * h);
-        for v in img.iter_mut().flatten() {
-            if !v.is_finite() {
-                *v = 0.0;
+        img.par_iter_mut().for_each(|px| {
+            for v in px.iter_mut() {
+                if !v.is_finite() {
+                    *v = 0.0;
+                }
             }
-        }
-        let p = Plane::from_fn(w, h, |x, y| {
-            let v = psi(img[y * w + x]);
-            if v.is_finite() { v } else { 0.0 }
         });
+        let p = Plane {
+            w,
+            h,
+            data: img
+                .par_iter()
+                .map(|&px| {
+                    let v = psi(px);
+                    if v.is_finite() { v } else { 0.0 }
+                })
+                .collect(),
+        };
         let low = gauss(&p, self.sigma);
         let mask = (self.mask_mu > 0.0).then(|| self.mask(&p));
-        for (i, px) in img.iter_mut().enumerate() {
+        let mask_data = mask.as_ref().map(|m| m.data.as_slice());
+        img.par_iter_mut().enumerate().for_each(|(i, px)| {
             let d = p.data[i] - low.data[i];
             let d = d / (1.0 + (d / self.tau).powi(2)).sqrt();
-            let m = mask.as_ref().map_or(1.0, |m| m.data[i]);
+            let m = mask_data.map_or(1.0, |m| m[i]);
             let base = psi_inv(p.data[i]);
             if base <= 1e-6 {
-                continue;
+                return;
             }
             let g = psi_inv(p.data[i] + self.k * m * d) / base;
             if g.is_finite() {
                 let g = g.clamp(SharpenConsts::GAIN_MIN, SharpenConsts::GAIN_MAX);
                 *px = px.map(|v| v * g);
             }
-        }
+        });
     }
 
     /// `m = 1 − μ·(1 − ss(0,5t, 1,5t, |∇(G₁*P)|))`, Sobel chia 8.
     fn mask(&self, p: &Plane) -> Plane {
         let g = gauss(p, 1.0);
-        Plane::from_fn(g.w, g.h, |x, y| {
-            let at = |dx, dy| g.at(mirror(x, dx, g.w), mirror(y, dy, g.h));
-            let gx = at(1, -1) - at(-1, -1) + 2.0 * (at(1, 0) - at(-1, 0)) + at(1, 1) - at(-1, 1);
-            let gy = at(-1, 1) - at(-1, -1) + 2.0 * (at(0, 1) - at(0, -1)) + at(1, 1) - at(1, -1);
-            let e = gx.hypot(gy) / 8.0;
-            let s = ((e - 0.5 * self.mask_t) / self.mask_t).clamp(0.0, 1.0);
-            1.0 - self.mask_mu * (1.0 - s * s * (3.0 - 2.0 * s))
-        })
+        let (w, h) = (g.w, g.h);
+        let mut data = vec![0.0_f32; w * h];
+        if w > 0 && h > 0 {
+            data.par_chunks_mut(w).enumerate().for_each(|(y, dst)| {
+                let ym1 = &g.data[mirror(y, -1, h) * w..][..w];
+                let y0 = &g.data[y * w..][..w];
+                let yp1 = &g.data[mirror(y, 1, h) * w..][..w];
+                for (x, out) in dst.iter_mut().enumerate() {
+                    let xm1 = mirror(x, -1, w);
+                    let xp1 = mirror(x, 1, w);
+                    let gx = ym1[xp1] - ym1[xm1] + 2.0 * (y0[xp1] - y0[xm1]) + yp1[xp1] - yp1[xm1];
+                    let gy = yp1[xm1] - ym1[xm1] + 2.0 * (yp1[x] - ym1[x]) + yp1[xp1] - ym1[xp1];
+                    let e = gx.hypot(gy) / 8.0;
+                    let s = ((e - 0.5 * self.mask_t) / self.mask_t).clamp(0.0, 1.0);
+                    *out = 1.0 - self.mask_mu * (1.0 - s * s * (3.0 - 2.0 * s));
+                }
+            });
+        }
+        Plane { w, h, data }
     }
 }
 
@@ -144,8 +167,17 @@ fn mirror(i: usize, off: isize, n: usize) -> usize {
 
 /// Gauss tách được, bán kính ⌈3σ⌉, nhân chuẩn hóa.
 fn gauss(p: &Plane, sigma: f32) -> Plane {
+    let (w, h) = (p.w, p.h);
+    if w == 0 || h == 0 {
+        return Plane {
+            w,
+            h,
+            data: Vec::new(),
+        };
+    }
     #[allow(clippy::cast_possible_truncation)]
     let r = (3.0 * sigma).ceil() as isize;
+    let ru = r.unsigned_abs();
     #[allow(clippy::cast_precision_loss)]
     let mut k: Vec<f32> = (-r..=r)
         .map(|o| (-0.5 * (o as f32 / sigma).powi(2)).exp())
@@ -154,9 +186,52 @@ fn gauss(p: &Plane, sigma: f32) -> Plane {
     for v in &mut k {
         *v /= sum;
     }
-    let conv = |f: &dyn Fn(isize) -> f32| -> f32 { (-r..=r).zip(&k).map(|(o, k)| k * f(o)).sum() };
-    let tmp = Plane::from_fn(p.w, p.h, |x, y| conv(&|o| p.at(mirror(x, o, p.w), y)));
-    Plane::from_fn(p.w, p.h, |x, y| conv(&|o| tmp.at(x, mirror(y, o, p.h))))
+
+    let mut tmp = vec![0.0_f32; w * h];
+    tmp.par_chunks_mut(w)
+        .zip(p.data.par_chunks(w))
+        .for_each(|(dst, row)| {
+            let edge = |x: usize| {
+                let mut acc = 0.0_f32;
+                for (o, &kv) in (-r..=r).zip(&k) {
+                    acc += kv * row[mirror(x, o, w)];
+                }
+                acc
+            };
+            if w > 2 * ru {
+                for (x, out) in dst[..ru].iter_mut().enumerate() {
+                    *out = edge(x);
+                }
+                for x in ru..w - ru {
+                    let base = x - ru;
+                    let mut acc = 0.0_f32;
+                    for (j, &kv) in k.iter().enumerate() {
+                        acc += kv * row[base + j];
+                    }
+                    dst[x] = acc;
+                }
+                for x in w - ru..w {
+                    dst[x] = edge(x);
+                }
+            } else {
+                for (x, out) in dst.iter_mut().enumerate() {
+                    *out = edge(x);
+                }
+            }
+        });
+
+    let mut out = vec![0.0_f32; w * h];
+    out.par_chunks_mut(w).enumerate().for_each(|(y, dst)| {
+        let rows: Vec<&[f32]> = (-r..=r).map(|o| &tmp[mirror(y, o, h) * w..][..w]).collect();
+        for (x, slot) in dst.iter_mut().enumerate() {
+            let mut acc = 0.0_f32;
+            for (&kv, &row) in k.iter().zip(&rows) {
+                acc += kv * row[x];
+            }
+            *slot = acc;
+        }
+    });
+    Plane { w, h, data: out }
 }
 
 #[cfg(test)]
