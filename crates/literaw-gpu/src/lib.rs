@@ -35,6 +35,7 @@ pub mod nodes {
     pub mod output_sharpen;
     pub mod presence;
     pub mod retouch_blemish;
+    pub mod retouch_dark_circle;
     pub mod retouch_features;
     pub mod retouch_liquify;
     pub mod retouch_skin;
