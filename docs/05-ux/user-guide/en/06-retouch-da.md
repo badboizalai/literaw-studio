@@ -25,17 +25,35 @@ For a yearbook or crowded wedding photo, enable **Group Photo** before clicking 
 ## When no face is detected {#khi-khong-tim-thay-mat}
 Try enabling **Group Photo** if faces are small or far away. Low light, a tilt over 60°, or an obstruction can cause a face to be missed. Create a manual mask with the brush if needed.
 
-## Smooth skin {#lam-min-da}
-1. Open **Retouch > Skin**. Click **Analyse Faces** or use the brush to create a skin mask.
-2. Choose a **Smoothing mode**:
-| Mode | Use it for | Suggested amount |
-|---|---|---|
-| Natural | Documentary weddings and everyday photos | 30–50 |
-| Medium | Portraits and yearbooks | 40–60 |
-| Strong | Beauty and advertising | 50–70, Texture preservation 30–50 |
-3. Adjust **Texture preservation** to keep pores visible (30–60).
-4. Check at 100% **and** at fit-to-screen. If skin looks plastic, lower the Amount.
-> **Recipe – Yearbook portrait:** Medium 50, Texture preservation 45, Even skin tone 50, Blemish cover 70.
+## Skin smoothing {#lam-min-da}
+
+In **Retouch > Skin**, click **Analyse faces**. Select a face to apply a level to that face. With no selection, the automatic level applies to eligible faces.
+
+| Level | Mode | Strength | Keep texture | D&B |
+|---|---|---:|---:|---:|
+| Light | High-pass | 20 | 85 | 0 |
+| Medium | High-pass | 35 | 70 | 30 |
+| High (studio) | Frequency separation | 50 | 55 | 50 |
+
+The profile can lower the automatic smoothing strength. **Turn off auto smoothing** removes the automatic layers in the selection. Use **Enable smoothing layer** to switch the current layer off and back on.
+
+- **High-pass** softens small variations and preserves pores. Try 20–40 strength.
+- **Frequency separation** lets you tune the low band (broader unevenness) and high band (fine variations) separately. The separation radius runs from 0.5 to 2.0.
+- **Neutral gray** uses D&B to balance local light and shade. Adjust scale, burn weight and contour to suit the photo.
+
+Use **Before/After** to split the image, or hold Backslash to peek at the photo before retouching. On percentage sliders, the arrow keys change 1 point and Shift+arrow changes 10. The panel reports when a face is skipped for size or low mask confidence. When opening a saved AI smoothing layer, the viewer falls back to Frequency separation.
+
+## Keep texture {#giu-ket-cau}
+
+TRS is the ratio of cheek texture after editing to cheek texture before editing. A ratio of 1.00 means the measured texture is retained. If pores fade at 100% zoom, raise **Keep skin texture** or reduce **Smoothing strength**. Check the full photo to see how the edited area blends in.
+
+## Dodge & Burn {#dodge-burn}
+
+Select **Dodge brush** or **Burn brush**, then paint on the image. Start at 2% flow (adjustable from 0.5% to 10%). The brush is limited to skin by default. Undo one stroke at a time with **Ctrl+Z**. Press **Esc** while the image is focused to leave the brush.
+
+## Observation overlay {#lop-quan-sat}
+
+Turn on **D&B observation overlay** to inspect light and shade on a gray background. With the button focused, press **Space** or **Enter** to toggle it. The status appears below the buttons. The overlay is viewer-only and leaves editing history and exports unchanged.
 
 ## Advanced skin controls {#da-nang-cao}
 **Remove blemishes & Blemish cover**: remove spots (Sensitivity 50), then use Blemish cover (60–90) for dark marks. Leave a little texture for a natural result.
@@ -45,14 +63,6 @@ Try enabling **Group Photo** if faces are small or far away. Low light, a tilt o
 **Whitening**:
 - *Cool whitening* (Douyin style): Amount 20–40; it can look blue-grey.
 - *Warm whitening* (Korean style): Amount 20–40; keeps a peachy tone.
-**Neutral-grey Dodge & Burn** shapes the face without shifting colour.
-1. Create a neutral-grey layer.
-2. Use a soft brush at 1–3% flow.
-3. Brighten the bridge of the nose and cheekbones; darken the sides of the jaw.
-4. Or click **Auto D&B / Face shaping** (20–40).
-
-> **Recipe – Clean beauty (Douyin):** Strong 60, Texture preservation 40, Cool whitening 25, light neutral-grey D&B.
-> **Recipe – Natural bride:** Natural 40, Blemish cover 60, Warm whitening 20, Dark circles 40.
 
 ## Common problems {#loi-thuong-gap}
 - **Plastic-looking skin**: lower Amount and increase Texture preservation; a warning appears.

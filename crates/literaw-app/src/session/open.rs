@@ -1189,7 +1189,7 @@ impl Renderer {
             return None;
         }
         let level_img = pyramid.level(req.level)?;
-        let gpu_frame = match executor.gpu_frame_after_n04n(req) {
+        let gpu_frame = match executor.gpu_frame_after_n04n_at_l0(req, pyramid.dims(0)) {
             Ok(Some(frame)) => frame,
             Ok(None) => return None,
             Err(err) => {

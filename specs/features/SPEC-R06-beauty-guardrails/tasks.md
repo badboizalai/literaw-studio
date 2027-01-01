@@ -43,10 +43,10 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-GRD-005, TC-UNIT-GRD-006 (ngưỡng vàng, metric thiếu và `Limited::Identity`)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #722)
 
 ## T-R06-04 — Engine: evaluate, sắp xếp, trễ, dismiss, số đo panel
 - **Refs:** REQ-R06-01, REQ-R06-15, REQ-R06-18, REQ-R06-19, REQ-R06-23, REQ-R06-24
