@@ -163,7 +163,7 @@ flowchart LR
   - [ ] `pnpm check`, `pnpm test`, `pnpm i18n:check` xanh
   - [ ] i18n vi+en, tooltip key
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #728)
 
 ## T-R01-12 — Golden + benchmark + riêng tư
 - **Refs:** AC-R01-01…12, AC-R01-14, AC-R01-15, AC-R01-19
