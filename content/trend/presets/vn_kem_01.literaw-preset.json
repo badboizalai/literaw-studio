@@ -1,0 +1,115 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_kem_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Tone kem",
+    "en": "Cream tone"
+  },
+  "description": {
+    "vi": "Tông kem sáng ấm, tương phản dịu cho chân dung và cưới.",
+    "en": "Soft warm cream tone with gentle contrast for portraits and weddings."
+  },
+  "category": "portrait",
+  "tags": [
+    "warm"
+  ],
+  "context": [
+    "prewedding",
+    "graduation",
+    "wedding",
+    "newborn"
+  ],
+  "avoid_context": [
+    "food"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [],
+    "collected": "2026-12-16",
+    "derived_from": "vn-kem-01",
+    "verified_from_source": false,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "effects",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0588
+        ],
+        [
+          0.251,
+          0.2745
+        ],
+        [
+          0.7529,
+          0.7843
+        ],
+        [
+          1.0,
+          0.9804
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 10
+      }
+    },
+    "exposure": {
+      "ev": 0.2
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 50,
+        "s": 12
+      },
+      "shadows": {
+        "h": 30,
+        "s": 10
+      }
+    },
+    "hsl": {
+      "orange": {
+        "h": 0,
+        "l": 15,
+        "s": -15
+      },
+      "yellow": {
+        "s": -20
+      }
+    },
+    "presence": {
+      "clarity": -10
+    },
+    "tone": {
+      "blacks": 20,
+      "contrast": -20,
+      "highlights": -40,
+      "shadows": 25,
+      "whites": -10
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -24.0,
+        "tint_delta": 5
+      }
+    }
+  },
+  "skin_protect": 70
+}

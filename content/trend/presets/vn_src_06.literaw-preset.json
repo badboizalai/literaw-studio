@@ -1,0 +1,60 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_src_06",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Nắng khỏe khoắn",
+    "en": "Sun-kissed"
+  },
+  "description": {
+    "vi": "Tông nắng ấm khỏe khoắn, tương phản rõ, giữ nguyên tông da gốc.",
+    "en": "Warm sun-kissed tone with crisp contrast without shifting skin tone."
+  },
+  "category": "travel",
+  "tags": [
+    "warm"
+  ],
+  "context": [
+    "mens",
+    "travel"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "vn-src-06",
+    "verified_from_source": true,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "exposure": {
+      "ev": 0.1
+    },
+    "saturation": 10,
+    "tone": {
+      "contrast": 15,
+      "shadows": 15
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -24.0,
+        "tint_delta": 0
+      }
+    }
+  },
+  "skin_protect": 60
+}

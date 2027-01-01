@@ -1,0 +1,63 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_src_04",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Pastel dịu",
+    "en": "Gentle pastel"
+  },
+  "description": {
+    "vi": "Tông pastel mát dịu, tương phản mềm cho ảnh ngoài trời.",
+    "en": "Cool gentle pastel tone with soft contrast for daylight scenes."
+  },
+  "category": "graduation",
+  "tags": [
+    "pastel"
+  ],
+  "context": [
+    "graduation",
+    "travel"
+  ],
+  "avoid_context": [
+    "night_neon"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "vn-src-04",
+    "verified_from_source": true,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "exposure": {
+      "ev": 0.3
+    },
+    "saturation": -12,
+    "tone": {
+      "contrast": -20
+    },
+    "vibrance": 15,
+    "wb": {
+      "relative": {
+        "temp_mired_delta": 18.0,
+        "tint_delta": 0
+      }
+    }
+  },
+  "skin_protect": 60
+}

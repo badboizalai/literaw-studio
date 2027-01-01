@@ -1,0 +1,120 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_han_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Hàn pastel",
+    "en": "Korean pastel"
+  },
+  "description": {
+    "vi": "Tông pastel sáng trong, dịu nhẹ cho kỷ yếu và ảnh viện.",
+    "en": "Bright gentle pastel tone for graduation and pre-wedding portraits."
+  },
+  "category": "graduation",
+  "tags": [
+    "pastel"
+  ],
+  "context": [
+    "graduation",
+    "prewedding"
+  ],
+  "avoid_context": [
+    "street"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "vn-han-01",
+    "verified_from_source": true,
+    "unsourced_fields": [
+      "wb.tint",
+      "tone.whites",
+      "tone.blacks",
+      "curve",
+      "hsl",
+      "grading",
+      "effects"
+    ],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0392
+        ],
+        [
+          0.251,
+          0.2667
+        ],
+        [
+          0.7529,
+          0.7765
+        ],
+        [
+          1.0,
+          0.9882
+        ]
+      ]
+    },
+    "exposure": {
+      "ev": 0.25
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 200,
+        "s": 8
+      },
+      "shadows": {
+        "h": 340,
+        "s": 8
+      }
+    },
+    "hsl": {
+      "green": {
+        "s": -30
+      },
+      "orange": {
+        "l": 10,
+        "s": -8
+      },
+      "red": {
+        "l": 10
+      }
+    },
+    "presence": {
+      "texture": -10
+    },
+    "saturation": -10,
+    "tone": {
+      "blacks": 0,
+      "contrast": -20,
+      "highlights": -30,
+      "shadows": 40,
+      "whites": 0
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": 12.0,
+        "tint_delta": 0
+      }
+    }
+  },
+  "skin_protect": 70
+}

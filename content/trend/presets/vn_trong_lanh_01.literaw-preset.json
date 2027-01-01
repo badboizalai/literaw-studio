@@ -1,0 +1,112 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_trong_lanh_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Trong lạnh",
+    "en": "Cool clear"
+  },
+  "description": {
+    "vi": "Tông sáng mát trong trẻo kèm tùy chọn chỉnh tông da lạnh.",
+    "en": "Cool clear bright tone with opt-in cool luminous skin recipe."
+  },
+  "category": "portrait",
+  "tags": [
+    "skin_tone"
+  ],
+  "context": [
+    "beauty_ad",
+    "prewedding"
+  ],
+  "avoid_context": [
+    "street"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [],
+    "collected": "2026-12-16",
+    "derived_from": "vn-douyin-01",
+    "verified_from_source": false,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "low",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "wb",
+    "retouch"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0392
+        ],
+        [
+          0.251,
+          0.2667
+        ],
+        [
+          0.7529,
+          0.7765
+        ],
+        [
+          1.0,
+          0.9882
+        ]
+      ]
+    },
+    "exposure": {
+      "ev": 0.3
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 200,
+        "s": 8
+      },
+      "shadows": {
+        "h": 220,
+        "s": 5
+      }
+    },
+    "hsl": {
+      "orange": {
+        "l": 20,
+        "s": -25
+      },
+      "red": {
+        "s": -10
+      }
+    },
+    "presence": {
+      "clarity": -5
+    },
+    "tone": {
+      "blacks": 10,
+      "contrast": -10,
+      "highlights": -30,
+      "shadows": 20,
+      "whites": 5
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": 15.0,
+        "tint_delta": 3
+      }
+    }
+  },
+  "skin_protect": 80,
+  "retouch_recipe": {
+    "level": 1,
+    "skin_tone": "cool_white",
+    "skin_tone_amount": 45
+  }
+}

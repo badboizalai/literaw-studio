@@ -1,0 +1,123 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_nau_tay_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Nâu cổ điển",
+    "en": "Vintage brown"
+  },
+  "description": {
+    "vi": "Tông nâu trầm hoài cổ có hạt film, hợp áo dài và kỷ yếu.",
+    "en": "Warm vintage brown with film grain for traditional and retro scenes."
+  },
+  "category": "traditional",
+  "tags": [
+    "warm"
+  ],
+  "context": [
+    "aodai",
+    "graduation"
+  ],
+  "avoid_context": [
+    "product"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "vn-nau-tay-01",
+    "verified_from_source": true,
+    "unsourced_fields": [
+      "wb.tint",
+      "tone.contrast",
+      "tone.highlights",
+      "tone.whites",
+      "curve",
+      "hsl",
+      "grading",
+      "effects"
+    ],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "effects",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0784
+        ],
+        [
+          0.251,
+          0.2588
+        ],
+        [
+          0.7529,
+          0.7686
+        ],
+        [
+          1.0,
+          0.9608
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 22
+      }
+    },
+    "exposure": {
+      "ev": 0.2
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 45,
+        "s": 10
+      },
+      "shadows": {
+        "h": 30,
+        "s": 14
+      }
+    },
+    "hsl": {
+      "green": {
+        "s": -30
+      },
+      "orange": {
+        "s": -10
+      },
+      "yellow": {
+        "s": -20
+      }
+    },
+    "saturation": -10,
+    "tone": {
+      "blacks": -20,
+      "contrast": 0,
+      "highlights": 0,
+      "shadows": 30,
+      "whites": 0
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -42.0,
+        "tint_delta": 0
+      }
+    }
+  },
+  "skin_protect": 60
+}
