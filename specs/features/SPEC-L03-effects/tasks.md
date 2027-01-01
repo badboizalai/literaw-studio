@@ -76,7 +76,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-FX-002 — executor CPU/GPU thật chạy N16, đường tile/resize và neutral; đối chiếu layout `EffectsUniform` Rust/WGSL bằng naga.
 - **DoD:** Neutral trùng bit, tile so full-frame đạt ≤ 0,1 cho grain/vignette, nghiệm thu parity theo fixture hai hiệu ứng này. Bỏ qua chẩn đoán `WARN_N16_EFFECTS` ở đường đã được nối khi hoàn tất T-L03-07.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #710)
 
 ## T-L03-07 — Glow/Orton và halation: pass toàn cục L3
 - **Refs:** REQ-L03-11, REQ-L03-12, REQ-L03-24, AC-L03-05, AC-L03-06

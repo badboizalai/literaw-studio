@@ -9,14 +9,14 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-D07-01 | REQ-D07-01, -02 | TC-UNIT-SBOM-001 | Pass (thu nguồn) | `cargo test -p notices`: `check --list` có 7 component phân phối và 3 mục `excluded`; purl Cargo được gộp. Đầu ra `generate` chờ T-D07-05. |
+| AC-D07-01 | REQ-D07-01, -02 | TC-UNIT-SBOM-001 | Pass (thu nguồn) | `cargo test -p notices`: `check --list` có 7 component phân phối và 3 mục `excluded`; purl Cargo được gộp. `generate` (fixture): `notices.json` đúng 7 component, SBOM ghi `cc`/`proptest`/`vitest` là `scope: excluded` (T-D07-05). |
 | AC-D07-02 | REQ-D07-03 | TC-UNIT-SBOM-002 | Pass (fixture) | `cargo test -p notices`: báo đúng 4 lỗi theo nguồn; sửa từng mục loại đúng lỗi tương ứng. Model `ship=true, dev_only=true` bị gate release từ chối. |
 | AC-D07-03 | REQ-D07-04 | TC-UNIT-SBOM-003 | Pass (manifest + fixture) | `cargo test -p notices`: schema và `notices check` chấp nhận `third_party/THIRD_PARTY.toml` (LibRaw dynamic, source offer, `signed-stage` cho DLL tự build, phủ 1:1 với `packaging/bundle-manifest.json` cùng `third_party/first_party.toml`) và từ chối khi bỏ `approved_by`. Hash vendor DLL (ORT/DirectML/CRT) dùng placeholder chờ T-D01-02. |
 | AC-D07-04 | REQ-D07-05 | TC-INT-SBOM-001 | Chưa chạy | |
-| AC-D07-05 | REQ-D07-06 | TC-INT-SBOM-002 | Pass (manifest + văn bản nguồn) | `cargo test -p notices --test manifest`: `third_party/libraw-notices/{SOURCE-OFFER.txt,REPLACE_DLL.md}` đủ commit LibRaw 0.22.3, script build và hướng dẫn thay DLL; `third_party/licenses/{LGPL-2.1-only,CC-BY-SA-3.0}.txt` khớp byte nguồn ghim. Render `THIRD_PARTY_NOTICES.txt` chờ T-D07-05; Legal duyệt chờ T-D07-09. |
-| AC-D07-06 | REQ-D07-07, -14 | TC-INT-SBOM-003 | Chưa chạy | |
+| AC-D07-05 | REQ-D07-06 | TC-INT-SBOM-002 | Pass (manifest + văn bản nguồn) | `cargo test -p notices --test manifest`: `third_party/libraw-notices/{SOURCE-OFFER.txt,REPLACE_DLL.md}` đủ commit LibRaw 0.22.3, script build và hướng dẫn thay DLL; `third_party/licenses/{LGPL-2.1-only,CC-BY-SA-3.0}.txt` khớp byte nguồn ghim. T-D07-05: `THIRD_PARTY_NOTICES.txt` (fixture) đủ văn bản license (gộp bản giống nhau), mục LibRaw, ghi công lensfun, 3 license model. Legal duyệt chờ T-D07-09. |
+| AC-D07-06 | REQ-D07-07, -14 | TC-INT-SBOM-003 | Một phần (chỉ Ubuntu) | `cargo test -p notices`: hai lần sinh cùng `SOURCE_DATE_EPOCH` giống byte, không có đường dẫn máy build, đường dẫn cài vào dữ liệu thì `generate` fail. Chưa so với Windows. |
 | AC-D07-07 | REQ-D07-08 | TC-INT-SBOM-004 | Chưa chạy | |
-| AC-D07-08 | REQ-D07-09 | TC-INT-SBOM-005 | Chưa chạy | |
+| AC-D07-08 | REQ-D07-09 | TC-INT-SBOM-005 | Pass (fixture) | `cargo test -p notices`: SBOM hợp lệ theo schema 1.6 vendored (ghim `SHA256SUMS`), hash payload/installer/model khớp. Repo thật: `generate` sinh SBOM hợp lệ, chưa có hash payload (chờ T-D07-08 trên bản build Windows). |
 | AC-D07-09 | REQ-D07-10 | TC-INT-SBOM-006 | Chưa chạy | |
 | AC-D07-10 | REQ-D07-11, -12 | TC-E2E-SBOM-001, TC-PERF-SBOM-001 | Chưa chạy | |
 | AC-D07-12 | REQ-D07-15 | TC-UNIT-SBOM-008 | Pass (fixture + trace Vite) | `cargo test -p notices`: báo đúng 2 gói vi phạm, gồm runtime khai báo dev. Build Vite thực có 79 module từ 7 gói npm phân phối, gồm Svelte; đối chiếu lock và metadata pnpm thành công. |

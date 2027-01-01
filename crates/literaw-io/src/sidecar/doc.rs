@@ -110,7 +110,8 @@ pub struct AiMaskRef {
     pub task: AiTask,
     pub classes: Vec<String>,
     pub model: String,
-    pub capability: AiCapability,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capability: Option<AiCapability>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub maskset_hash: Option<String>,
     #[serde(flatten)]
@@ -126,13 +127,7 @@ pub enum AiTask {
     Sky,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum AiCapability {
-    Full,
-    Lite,
-    Cpu,
-}
+pub use literaw_core::params::mask::AiCapability;
 
 /// Copies fields of `raw` that the params model (`def`) does not know into `out` (REQ-P13-04).
 fn keep_unknown(out: &mut Extra, raw: &Extra, def: &Extra) {
