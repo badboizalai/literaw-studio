@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ret-apply-auto"
+description = "Enables the ret_apply_auto command without any pre-configured scope."
+commands.allow = ["ret_apply_auto"]
+
+[[permission]]
+identifier = "deny-ret-apply-auto"
+description = "Denies the ret_apply_auto command without any pre-configured scope."
+commands.deny = ["ret_apply_auto"]

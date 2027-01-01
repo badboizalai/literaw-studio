@@ -47,6 +47,10 @@ pub enum MaskClass {
     Nostrils = 23,
     /// Dẫn xuất: `max(eye⊕, brow⊕, lips⊕, mouth_inner, nostrils)`.
     Protect = 24,
+    /// SPEC-M05: chủ thể chính toàn ảnh.
+    Subject = 25,
+    /// SPEC-M05: bầu trời toàn ảnh.
+    Sky = 26,
 }
 
 impl MaskClass {
@@ -70,6 +74,8 @@ impl MaskClass {
                 | Self::Clothes
                 | Self::Others
                 | Self::Person
+                | Self::Subject
+                | Self::Sky
         )
     }
 
@@ -107,6 +113,8 @@ impl MaskClass {
             22 => Some(Self::UnderEyeR),
             23 => Some(Self::Nostrils),
             24 => Some(Self::Protect),
+            25 => Some(Self::Subject),
+            26 => Some(Self::Sky),
             _ => None,
         }
     }
@@ -139,6 +147,8 @@ impl MaskClass {
             Self::UnderEyeR => "under_eye_r",
             Self::Nostrils => "nostrils",
             Self::Protect => "protect",
+            Self::Subject => "subject",
+            Self::Sky => "sky",
         }
     }
 }

@@ -1680,3 +1680,167 @@ fn auto_wb_reaches_settled_preview_and_export() {
     fx.close(session);
     assert_eq!(cold, fx.export_png("sidecar", None));
 }
+
+/// A smooth chromatic ramp with a region where the red photosites clip. A small amount of
+/// fine chromatic detail makes the interpolation methods observable at fit-screen.
+fn clipped_raw(xtrans: bool) -> Vec<u8> {
+    const XTRANS: [[u8; 6]; 6] = [
+        [1, 2, 1, 1, 0, 1],
+        [0, 1, 0, 2, 1, 2],
+        [1, 2, 1, 1, 0, 1],
+        [1, 0, 1, 1, 2, 1],
+        [2, 1, 2, 0, 1, 0],
+        [1, 0, 1, 1, 2, 1],
+    ];
+    let mut dng = raw(false);
+    let end = u32::try_from(dng.len()).unwrap();
+    let count = usize::from(u16::from_le_bytes([dng[8], dng[9]]));
+    for field in dng[10..].chunks_exact_mut(12).take(count) {
+        if xtrans {
+            match u16::from_le_bytes([field[0], field[1]]) {
+                33421 => field[8..12].copy_from_slice(&[6, 0, 6, 0]),
+                33422 => {
+                    field[4..8].copy_from_slice(&36u32.to_le_bytes());
+                    field[8..12].copy_from_slice(&end.to_le_bytes());
+                }
+                _ => {}
+            }
+        }
+    }
+    let start = usize::try_from(end).unwrap() - 64 * 48 * 2;
+    for (i, sample) in dng[start..].chunks_exact_mut(2).enumerate() {
+        let (x, y) = (i % 64, i / 64);
+        let c = if xtrans {
+            usize::from(XTRANS[y % 6][x % 6])
+        } else {
+            (x % 2) + (y % 2)
+        };
+        let light = 13_000 + x * 510 + y * 270;
+        let detail = (x * 29 + y * 19) % 17 * [90, 45, 65][c];
+        let v = (light * [17, 10, 8][c] / 10 + detail).min(65_535);
+        sample.copy_from_slice(&u16::try_from(v).unwrap().to_le_bytes());
+    }
+    if xtrans {
+        dng.extend_from_slice(XTRANS.as_flattened());
+    }
+    dng
+}
+
+// TC-UNIT-DEMOS-004, TC-GOLD-TONE-002, TC-INT-PIPE-010
+#[test]
+fn n04_settled_bayer_and_xtrans_follow_the_saved_and_live_edits() {
+    let _turn = gpu_turn();
+    let gpu = preview_device();
+    check_n04_settled("CPU", &DevelopHost::default(), gpu.is_some());
+    if let Some((device, queue)) = gpu {
+        let host = DevelopHost::with_ready(
+            GpuChoice {
+                adapter: "auto".into(),
+                backend: Api::Dx12,
+            },
+            DevelopGpu::new(device, queue),
+        );
+        check_n04_settled("GPU", &host, true);
+    }
+}
+
+fn check_n04_settled(backend: &str, host: &DevelopHost, has_gpu: bool) {
+    for (label, xtrans, fast, hq, mapped_hq) in [
+        ("Bayer", false, "rcd", "hq", "markesteijn3"),
+        ("X-Trans", true, "markesteijn1", "markesteijn3", "hq"),
+    ] {
+        let fx = Fixture::with_image(host.clone(), false, &clipped_raw(xtrans));
+        fx.write_sidecar(&json!({"params": {
+            "denoise": {"chroma": 0}, "sharpen": {"amount": 0},
+            "exposure": {"hl_reconstruct": "off", "ev": -1.5}
+        }}));
+        let opened = fx.open(&fx.raw_id);
+        let session = &opened["sessionId"];
+        let (first, half) = fx.next(session);
+        assert_eq!(first["final"], false);
+        fx.ack(&first);
+        let (settled, off) = fx.next(session);
+        assert_eq!(settled["level"], 2);
+        assert_eq!(settled["final"], true);
+        assert!(settled["gen"].as_u64().unwrap() > first["gen"].as_u64().unwrap());
+        fx.ack(&settled);
+        let edit = |patch: Value| {
+            let update = fx
+                .invoke(
+                    "dev_set_params",
+                    json!({"sessionId": session, "patch": patch}),
+                )
+                .unwrap();
+            fx.settled_version(session, &update)
+        };
+        let clip = edit(json!({"exposure": {"hl_reconstruct": "clip"}}));
+        let opposed = edit(json!({"exposure": {"hl_reconstruct": "opposed"}}));
+        assert!(
+            off != clip && off != opposed && clip != opposed,
+            "{backend} {label}: H modes must reach the settled frame"
+        );
+        assert_eq!(
+            off.len(),
+            12 * 16 * 4,
+            "{backend} {label}: L2 covers the whole sensor"
+        );
+        assert_eq!(
+            half.len(),
+            6 * 8 * 4,
+            "{backend} {label}: fast opening frame"
+        );
+        assert_eq!(
+            opposed,
+            edit(json!({"demosaic": {"method": fast}})),
+            "{backend} {label}: Auto at fit"
+        );
+        if has_gpu {
+            assert_l2_parity(
+                &format!("{backend} {label} fast opposed"),
+                &opposed,
+                &fx.export_png("fast", Some(session)),
+            );
+        }
+        let high = edit(json!({"demosaic": {"method": hq}}));
+        assert_ne!(
+            high, opposed,
+            "{backend} {label}: explicit high quality seed"
+        );
+        assert_eq!(
+            high,
+            edit(json!({"demosaic": {"method": mapped_hq}})),
+            "{backend} {label}: mismatched CFA fallback"
+        );
+        if has_gpu {
+            assert_l2_parity(
+                &format!("{backend} {label} high opposed"),
+                &high,
+                &fx.export_png("opposed", Some(session)),
+            );
+        }
+        let off = edit(json!({"exposure": {"hl_reconstruct": "off"}}));
+        let clip = edit(json!({"exposure": {"hl_reconstruct": "clip"}}));
+        assert_eq!(
+            high,
+            edit(json!({"exposure": {"hl_reconstruct": "opposed"}}))
+        );
+        if has_gpu {
+            let opposed = fx.export_png("saved", Some(session));
+            let _ = edit(json!({"exposure": {"hl_reconstruct": "off"}}));
+            assert_l2_parity(
+                &format!("{backend} {label} high off"),
+                &off,
+                &fx.export_png("off", Some(session)),
+            );
+            let _ = edit(json!({"exposure": {"hl_reconstruct": "clip"}}));
+            assert_l2_parity(
+                &format!("{backend} {label} high clip"),
+                &clip,
+                &fx.export_png("clip", Some(session)),
+            );
+            let _ = edit(json!({"exposure": {"hl_reconstruct": "opposed"}}));
+            fx.close(session);
+            assert_eq!(opposed, fx.export_png("reopened", None));
+        }
+    }
+}
