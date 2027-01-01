@@ -51,6 +51,183 @@ impl CancelToken for Running {
     }
 }
 
+// TC-GOLD-BLM-001 (low-density scene)
+#[test]
+fn sparse_blemishes_retain_cheek_texture_at_each_level() {
+    let scores = [(448, 384.0), (640, 560.0)]
+        .map(|(size, face_width)| (face_width, measure_sparse_blemishes(size, face_width)));
+    for (face_width, levels) in scores {
+        for (level, trs) in levels.into_iter().enumerate() {
+            assert!(
+                trs >= 0.95,
+                "sparse cheek TRS {trs:.6} at W_f={face_width}, level {level}"
+            );
+        }
+    }
+}
+
+#[allow(clippy::too_many_lines, clippy::cast_sign_loss)]
+fn measure_sparse_blemishes(size: u32, face_width: f32) -> [f32; 4] {
+    // Fixed before measurement. Positions and sigmas are in face widths.
+    // Two inflamed spots and two dark marks on the cheeks, forehead and chin.
+    // The last two columns are peak Oklab ΔL and CIELAB Δa*.
+    let spots = [
+        ([-0.225_f32, 0.055], 0.005_f32, -0.060, 8.0),
+        ([0.245, 0.075], 0.008, -0.065, 0.0),
+        ([0.075, -0.24], 0.005, -0.045, 7.0),
+        ([-0.055, 0.30], 0.008, -0.055, 0.0),
+    ];
+    let (mut luminance, face_alpha) = syn_skin_sample(size, size, face_width, 2026);
+    let mut redness: Vec<_> = luminance.iter().map(|&l| 10.0 + 3.0 * l).collect();
+    let w = size as usize;
+    for ([cx, cy], sigma, dl, da) in spots {
+        for (i, (l, a)) in luminance.iter_mut().zip(&mut redness).enumerate() {
+            let x = ((i % w) as f32 + 0.5 - size as f32 / 2.0) / face_width;
+            let y = ((i / w) as f32 + 0.5 - size as f32 / 2.0) / face_width;
+            let distance_sq = (x - cx).powi(2) + (y - cy).powi(2);
+            let g = (-0.5 * distance_sq / sigma.powi(2)).exp();
+            *l += dl * g;
+            *a += da * g;
+        }
+    }
+    let proposals = spots.map(|(xy, sigma, _, da)| {
+        let [x, y] = xy.map(|v| 0.5 + v * face_width / size as f32);
+        let kind = if da > 0.0 {
+            BlemishKind::Acne
+        } else {
+            BlemishKind::DarkSpot
+        };
+        let face_id = "681ba787ef299dab";
+        BlemishProposal {
+            id: literaw_retouch::blemish::spot_id(face_id, x, y, kind),
+            face_id: face_id.into(),
+            x,
+            y,
+            r: std::f32::consts::SQRT_2 * sigma,
+            kind,
+            score: 1.0,
+            keep_default: false,
+            selected: false,
+        }
+    });
+    let face_skin: Vec<_> = face_alpha
+        .iter()
+        .map(|&s| (255.0 * s).round() as u8)
+        .collect();
+    let face_owner: Vec<_> = face_skin
+        .iter()
+        .map(|&s| if s > 0 { 0 } else { 255 })
+        .collect();
+    let support: Vec<_> = face_skin
+        .iter()
+        .map(|&s| {
+            let t = ((f32::from(s) / 255.0 - 0.3) / 0.4).clamp(0.0, 1.0);
+            t * t * (3.0 - 2.0 * t)
+        })
+        .collect();
+    let protect = vec![0; face_skin.len()];
+    let oklab = OklabWork::new().unwrap();
+    let mt = Mt0::new().unwrap();
+    let lab: Vec<_> = luminance
+        .iter()
+        .zip(redness)
+        .map(|(&l, a)| synthetic_oklab(l, a, &oklab, &mt))
+        .collect();
+    let before: Vec<_> = lab
+        .iter()
+        .map(|p| oklab.to_work(p.map(f64::from)).map(|v| v as f32))
+        .collect();
+    let b1 = normalized_gaussian(&luminance, &support, size, size, 0.016 * face_width);
+    let grid = FaceGrid {
+        origin: [0; 2],
+        size: [size; 2],
+        frame_size: [size; 2],
+        face_width,
+    };
+    let source = SourceFace {
+        grid,
+        oklab: &lab,
+        b1: &b1,
+        owner_index: 0,
+        face_skin: &face_skin,
+        face_owner: &face_owner,
+        protect: &protect,
+    };
+    let image = RoiImage {
+        w: size,
+        h: size,
+        px: before.as_flattened().to_vec(),
+    };
+    let input = BlemishInput {
+        image: &image,
+        grid,
+        support: &support,
+        input_key: CacheKey([0; 32]),
+    };
+    let region = Roi {
+        x: 0,
+        y: 0,
+        w: size,
+        h: size,
+    };
+    let landmarks = synthetic_landmarks(size, face_width);
+    let node = BlemishNode::default();
+
+    [0, 1, 2, 3].map(|level| {
+        // Apply the level defaults to ground-truth labels so the N15 gate
+        // measures a heal of each intended spot independently of detector recall.
+        let defaults = level_defaults(level, None);
+        let proposals = proposals.clone().map(|mut p| {
+            p.selected = defaults.as_ref().is_some_and(|d| d.kinds.contains(&p.kind));
+            p
+        });
+        let params = BlemishLayerParams {
+            amount: 100,
+            sensitivity: 50,
+            keep_moles: true,
+            keep_freckles: true,
+            spots: approved_spots(&source, &proposals),
+        };
+        assert_eq!(
+            params.spots.len(),
+            proposals.iter().filter(|p| p.selected).count()
+        );
+        let prepared = node
+            .prepare(input, &params, 100, true, &CpuHealEngine, &Running)
+            .unwrap();
+        let mut after = before.clone();
+        prepared.apply(region, &mut after).unwrap();
+        for spot in &params.spots {
+            let i = (spot.y * size as f32) as usize * w + (spot.x * size as f32) as usize;
+            assert!(
+                delta_e_2000(mt.lab(before[i], 1.0), mt.lab(after[i], 1.0)) > 0.5,
+                "level {level} did not visibly heal spot {}",
+                spot.id
+            );
+        }
+        let texture = measure_skin(
+            "syn-blem-sparse",
+            &FaceCrop {
+                width: size,
+                height: size,
+                before: &before,
+                after: &after,
+                face_skin: &face_alpha,
+                landmarks: &landmarks,
+                face_width,
+            },
+        )
+        .unwrap();
+        assert!(texture.trs_reliable);
+        println!(
+            "sparse W_f={face_width}, level {level} ({} spots): TRS {:.6}",
+            params.spots.len(),
+            texture.trs
+        );
+        texture.trs
+    })
+}
+
 // TC-GOLD-BLM-001 (SYN-BLEM)
 #[test]
 fn healed_spots_keep_clean_boundaries_and_cheek_texture() {
@@ -186,7 +363,7 @@ fn measure_syn_blem(size: u32, face_width: f32) -> f32 {
         "disk/ring E(P) ratio out of [0.7, 1.3]: [{min_p_ratio:.4}, {max_p_ratio:.4}]"
     );
 
-    let landmarks = synthetic_landmarks(&scene);
+    let landmarks = synthetic_landmarks(scene.size, scene.face_width);
     let face_crop = FaceCrop {
         width: w,
         height: w,
@@ -455,11 +632,11 @@ fn measure_spot(
     (sum / f64::from(count), crossing, visible, p_ratio)
 }
 
-fn synthetic_landmarks(scene: &Scene) -> [[f32; 2]; 478] {
+fn synthetic_landmarks(size: u32, face_width: f32) -> [[f32; 2]; 478] {
     use regions::{FACE_OVAL, SKIN_PATCH_LEFT, SKIN_PATCH_RIGHT};
 
     // Match the landmark geometry used by the existing SYN-SKIN TRS tests.
-    let at = |x: f32, y: f32| [x, y].map(|v| scene.size as f32 / 2.0 + v * scene.face_width);
+    let at = |x: f32, y: f32| [x, y].map(|v| size as f32 / 2.0 + v * face_width);
     let mut landmarks = [at(0.0, 0.0); 478];
     for (i, &index) in FACE_OVAL.iter().enumerate() {
         let (dx, dy) = (i as f32 * std::f32::consts::TAU / FACE_OVAL.len() as f32).sin_cos();
