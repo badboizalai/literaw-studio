@@ -108,7 +108,7 @@ flowchart LR
   - [ ] Code + test xanh; contract TS↔Rust sinh lại sạch
   - [ ] fmt, clippy -D warnings
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Done (PR #PRNUM)
+- **Trạng thái:** Done (PR #755)
 
 ## T-R04-08 — UI `FeaturesPanel.svelte` + i18n vi/en + tooltip
 - **Refs:** REQ-R04-19, REQ-R04-20, spec §6
