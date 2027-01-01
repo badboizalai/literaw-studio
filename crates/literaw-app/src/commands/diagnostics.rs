@@ -7,8 +7,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use literaw_core::settings::{Settings, SettingsStore};
 use literaw_telemetry::bundle::{self, BundleError, BundleInput, BundleKind};
-use literaw_telemetry::crash::{CrashEntry, CrashKind, CrashLedger, resolve_crash_dir};
-use literaw_telemetry::init::resolve_logs_dir;
+use literaw_telemetry::crash::{CrashEntry, CrashKind, CrashLedger};
 use literaw_telemetry::redact::Redactor;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -287,12 +286,12 @@ pub struct DiagnosticsItem {
 }
 
 fn bundle_input(settings: &Settings, include_minidump: bool) -> Result<BundleInput, IpcError> {
-    let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    let paths = crate::paths::AppPaths::current().map_err(|_| IpcError::new(ErrorCode::Unknown))?;
     let configured = settings.paths.logs_dir.as_deref().map(Path::new);
     let cpu_threads = std::thread::available_parallelism().map_or(0, std::num::NonZero::get);
     Ok(BundleInput {
-        logs_dir: resolve_logs_dir(configured, local_app_data.as_deref()),
-        crash_dir: resolve_crash_dir(local_app_data.as_deref()),
+        logs_dir: paths.logs_dir(configured),
+        crash_dir: paths.crash_dir(),
         app_version: env!("CARGO_PKG_VERSION").to_owned(),
         // shortcut: no GPU adapter or driver until the app owns a wgpu device.
         system: serde_json::json!({
