@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-L02-01 | REQ-L02-01, REQ-L02-02 | TC-UNIT-PRESET-013, TC-UNIT-PRESET-014, TC-UNIT-XMP-001 | Chưa chạy | T-L02-01 chuẩn bị 25 ca từ chối trong `testdata/xmp/hostile/`, gồm XXE `file:///` và billion laughs. Chưa chạy qua parser. |
+| AC-L02-01 | REQ-L02-01, REQ-L02-02 | TC-UNIT-PRESET-013, TC-UNIT-PRESET-014, TC-UNIT-XMP-001 | Đạt một phần | `crates/literaw-preset/tests/xmp_parse.rs`: 6/6 test xanh (4+ dạng XMP tương đương + UTF-8/UTF-16 BOM, 25/25 ca từ chối trong `testdata/xmp/hostile/` đúng `reason`, biên 1 MiB / sâu 64 / 10 000 nút, nhận diện `.lrtemplate`/`.dcp`/không `crs`). Fuzz `xmp_parse` cục bộ 47 s (213 368 lượt, 0 crash/OOM, ASan RSS 145 MB với `quarantine_size_mb=32`); lượt 1 giờ chờ job nightly (`.github/workflows/fuzz.yml`). |
 | AC-L02-02 | REQ-L02-03, REQ-L02-04 | TC-UNIT-XMP-002, TC-UNIT-XMP-003 | Đạt một phần | `TC-UNIT-XMP-002` đạt (`crates/literaw-preset/tests/xmp_map.rs`: 4/4 test xanh, so khớp 1-1 `contracts/xmp-map.md` ↔ `resources/xmp/xmp_map.toml`, kiểm `params_schema()` + `rule_of != Never` + `wb.relative.*`, báo dòng lỗi khi target sai). `TC-UNIT-XMP-003` chờ T-L02-04. |
 | AC-L02-03 | REQ-L02-05, REQ-L02-06 | TC-UNIT-PRESET-007, TC-UNIT-PRESET-008, TC-UNIT-XMP-004 | Chưa chạy | |
 | AC-L02-04 | REQ-L02-07 | TC-UNIT-PRESET-009 | Chưa chạy | |
@@ -29,7 +29,7 @@ date:
 | Lô 100 tệp | ≤ 3 s | | | |
 | Coverage XMP-SET | mean ≥ 90 %, min ≥ 75 % | | | |
 | ΔE00 vs tham chiếu | mean ≤ 3 (NFR-036, DEC-094) | | | |
-| Fuzz | 1 h sạch, RSS ≤ 64 MB | | | |
+| Fuzz | 1 h sạch, RSS ≤ 64 MB | 47 s cục bộ (213 368 lượt, 0 crash; ASan RSS 145 MB với `quarantine_size_mb=32`); 1 h chờ nightly | WSL Ubuntu 24.04 | Chờ nightly |
 
 ## 3. Golden
 - `testdata/golden/xmp/` (có điều kiện Legal duyệt BLK-005) — người duyệt Imaging: ___ · Legal: ___
