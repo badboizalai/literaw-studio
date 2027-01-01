@@ -8,7 +8,7 @@
 
 #[path = "../../literaw-testkit/tests/effects_golden.rs"]
 mod acceptance;
-mod demosaic_util;
+use acceptance::demosaic_util;
 
 use std::sync::Arc;
 use std::time::Duration;

@@ -1,0 +1,113 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "cn_xinzhongshi_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Tân cổ điển Á Đông",
+    "en": "Neo-oriental"
+  },
+  "description": {
+    "vi": "Tông trầm nhã nhặn, tôn sắc đỏ và lụa cho trang phục truyền thống.",
+    "en": "Refined muted tone highlighting crimson and silk in traditional dress."
+  },
+  "category": "traditional",
+  "tags": [
+    "warm"
+  ],
+  "context": [
+    "aodai"
+  ],
+  "avoid_context": [
+    "night_neon"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [],
+    "collected": "2026-12-16",
+    "derived_from": "cn-xinzhongshi-01",
+    "verified_from_source": false,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "low",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "effects",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0392
+        ],
+        [
+          0.251,
+          0.2353
+        ],
+        [
+          0.7529,
+          0.7843
+        ],
+        [
+          1.0,
+          0.9804
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 8
+      }
+    },
+    "exposure": {
+      "ev": -0.1
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 40,
+        "s": 8
+      },
+      "shadows": {
+        "h": 170,
+        "s": 8
+      }
+    },
+    "hsl": {
+      "green": {
+        "h": 20,
+        "s": -20
+      },
+      "red": {
+        "h": 5,
+        "s": -10
+      },
+      "yellow": {
+        "h": -8,
+        "s": -15
+      }
+    },
+    "tone": {
+      "blacks": 0,
+      "contrast": 10,
+      "highlights": -15,
+      "shadows": 10,
+      "whites": 0
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -9.0,
+        "tint_delta": 0
+      }
+    }
+  },
+  "skin_protect": 70
+}

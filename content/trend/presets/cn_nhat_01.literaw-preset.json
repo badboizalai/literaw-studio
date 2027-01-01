@@ -1,0 +1,121 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "cn_nhat_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Nhật thanh mát",
+    "en": "Fresh Japanese"
+  },
+  "description": {
+    "vi": "Tông sáng thanh mát, xanh lá nghiêng lục lam cho ngoại cảnh ngày.",
+    "en": "Fresh airy daylight tone with cyan-leaning foliage for outdoors."
+  },
+  "category": "travel",
+  "tags": [
+    "airy"
+  ],
+  "context": [
+    "travel",
+    "graduation"
+  ],
+  "avoid_context": [
+    "night_neon"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://www.zhihu.com/tardis/jm/art/2054931856416682053"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "cn-nhat-01",
+    "verified_from_source": false,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "effects",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0706
+        ],
+        [
+          0.251,
+          0.2824
+        ],
+        [
+          0.7529,
+          0.8039
+        ],
+        [
+          1.0,
+          0.9882
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 8
+      }
+    },
+    "exposure": {
+      "ev": 0.6
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 185,
+        "s": 6
+      },
+      "shadows": {
+        "h": 190,
+        "s": 8
+      }
+    },
+    "hsl": {
+      "blue": {
+        "h": -10,
+        "s": -15
+      },
+      "green": {
+        "h": -10,
+        "l": 5,
+        "s": -25
+      },
+      "orange": {
+        "h": 0,
+        "l": 10,
+        "s": -10
+      }
+    },
+    "presence": {
+      "clarity": -8
+    },
+    "tone": {
+      "blacks": 15,
+      "contrast": -15,
+      "highlights": -30,
+      "shadows": 30,
+      "whites": 10
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": 9.0,
+        "tint_delta": -3
+      }
+    }
+  },
+  "skin_protect": 60
+}

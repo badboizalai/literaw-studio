@@ -1,0 +1,61 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_src_05",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Biển mát",
+    "en": "Cool sea"
+  },
+  "description": {
+    "vi": "Tông xanh biển mát mẻ, làm nổi bật nền trời và nước.",
+    "en": "Cool coastal blue tone enhancing sky and water brightness."
+  },
+  "category": "travel",
+  "tags": [
+    "blue"
+  ],
+  "context": [
+    "travel"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "vn-src-05",
+    "verified_from_source": true,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "exposure": {
+      "ev": 0.25
+    },
+    "hsl": {
+      "blue": {
+        "l": 20
+      }
+    },
+    "saturation": 8,
+    "vibrance": 20,
+    "wb": {
+      "relative": {
+        "temp_mired_delta": 30.0,
+        "tint_delta": 0
+      }
+    }
+  },
+  "skin_protect": 60
+}

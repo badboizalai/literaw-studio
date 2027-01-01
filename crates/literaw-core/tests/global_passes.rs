@@ -233,3 +233,111 @@ fn normalized_bilinear_matches_pixel_centers_and_clamps_image_edges() {
     assert!(data.sample(0, [f64::NAN, 0.0]).is_none());
     assert!(data.sample(1, [0.5, 0.5]).is_none());
 }
+
+// TC-INT-FX-002 — N16 is a global node; its L3 light pass takes N15 L3 (not raw pyramid),
+// hits across ROI/level/quality/display-profile/grain/vignette, and misses when upstream N15 L3,
+// view long edge D_V, or light params change.
+#[test]
+fn n16_global_pass_hits_across_roi_and_misses_on_upstream_or_view_change() {
+    use literaw_core::nodes::effects::global::{N16, prepare_n16_light, prepare_n16_light_lazy};
+    use literaw_core::params::GlowMode;
+
+    assert!(default_registry().get(N16).unwrap().is_global());
+
+    let (w, h) = (320, 240);
+    let (lw, lh) = (w / 8, h / 8);
+    let mut l3_n15 = LinearImage {
+        w: lw,
+        h: lh,
+        data: vec![[0.05, 0.05, 0.05, 1.0]; (lw * lh) as usize],
+    };
+    l3_n15.data[(lh as usize / 2) * lw as usize + (lw as usize / 2)] = [6.0, 6.0, 6.0, 1.0];
+
+    let ctx = context();
+    let cancel = CancellationToken::new();
+    let mut passes = GlobalPasses::<LinearImage>::default();
+    let n15_key = CacheKey([7; 32]);
+    let view_size = (w, h);
+
+    let neutral = DevelopParams::default();
+    let mut req = ExecRequest {
+        params: &neutral,
+        ctx: &ctx,
+        session: "n16-global",
+        roi: Roi { x: 0, y: 0, w, h },
+        level: 0,
+        quality: Quality::Export,
+        cancel: &cancel,
+    };
+    let prepare = |passes: &mut GlobalPasses<LinearImage>, req: &ExecRequest<'_>, key, size| {
+        prepare_n16_light(passes, req, key, &l3_n15, size).unwrap()
+    };
+    assert!(prepare(&mut passes, &req, n15_key, view_size).is_none());
+
+    let mut params = neutral.clone();
+    params.effects.glow.amount = 60;
+    params.effects.glow.radius = 30;
+    params.effects.glow.threshold = 70;
+    params.effects.halation.amount = 70;
+    params.effects.halation.radius = 40;
+    req.params = &params;
+
+    let full = prepare(&mut passes, &req, n15_key, view_size).unwrap();
+    assert_eq!(full.textures.len(), 2);
+
+    // Cache HIT across different ROIs (tiles), levels, qualities, display profiles,
+    // and non-light N16 params (grain / vignette).
+    let mut monitor = ctx.clone();
+    monitor.display_profile = Some([99; 16]);
+    let mut with_pixel_fx = params.clone();
+    with_pixel_fx.effects.grain.amount = 45;
+    with_pixel_fx.effects.vignette.amount = -30;
+    let tile = Roi {
+        x: 64,
+        y: 32,
+        w: 128,
+        h: 128,
+    };
+    let preview = Roi {
+        x: 0,
+        y: 0,
+        w: w / 4,
+        h: h / 4,
+    };
+    for (tile_roi, level, quality, p, c) in [
+        (tile, 0, Quality::Export, &params, &ctx),
+        (preview, 2, Quality::Interactive, &params, &monitor),
+        (req.roi, 1, Quality::Settled, &with_pixel_fx, &monitor),
+    ] {
+        req.roi = tile_roi;
+        req.level = level;
+        req.quality = quality;
+        req.params = p;
+        req.ctx = c;
+        let hit = prepare_n16_light_lazy(&mut passes, &req, n15_key, (lw, lh), view_size, || {
+            panic!("must hit GlobalPasses cache")
+        })
+        .unwrap()
+        .unwrap();
+        assert!(Arc::ptr_eq(&full, &hit));
+        let sample_uv = uv(160, 120, w, h);
+        assert_eq!(hit.sample(0, sample_uv), full.sample(0, sample_uv));
+        assert_eq!(hit.sample(1, sample_uv), full.sample(1, sample_uv));
+    }
+
+    req.params = &params;
+    req.ctx = &ctx;
+    let upstream_changed = CacheKey([8; 32]);
+    let after_upstream = prepare(&mut passes, &req, upstream_changed, view_size).unwrap();
+    assert_ne!(after_upstream.key, full.key);
+
+    let cropped_view = (200, 150);
+    let after_crop = prepare(&mut passes, &req, upstream_changed, cropped_view).unwrap();
+    assert_ne!(after_crop.key, after_upstream.key);
+
+    let mut orton = params.clone();
+    orton.effects.glow.mode = GlowMode::Orton;
+    req.params = &orton;
+    let after_mode = prepare(&mut passes, &req, upstream_changed, cropped_view).unwrap();
+    assert_ne!(after_mode.key, after_crop.key);
+}
