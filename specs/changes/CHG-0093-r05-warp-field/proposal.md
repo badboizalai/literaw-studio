@@ -1,13 +1,13 @@
 ---
 id: CHG-0093
 title: Đổi trường warp và hệ số slider của SPEC-R05 sau spike T-R05-02
-spec: SPEC-R05-face-liquify
-status: Draft
+spec: SPEC-R05
+status: Approved
 owner: Imaging Lead
 ---
 # CHG-0093 — Trường warp, kiểm gập và ánh xạ thuận của liquify
 
-Chờ Imaging Lead duyệt. Chưa sửa spec, plan hay contract nào. T-R05-03 và T-R05-04 cần quyết định này trước khi viết mã.
+Đã duyệt ngày 2026-12-30, xem mục Quyết định. Các mục trước đó là số đo và đề xuất lúc trình duyệt.
 
 ## Vấn đề
 
@@ -45,3 +45,20 @@ Giữ nguyên lưới 65², falloff, 24 neo elip, trần tuyệt đối và ngư
 - Ở yaw 15–30°, điểm viền phía khuất nằm sát nhau và bị dịch ngược chiều. Mọi phương pháp vẫn cần λ_fold ở một số trường hợp, và khi đó slider không đạt trần.
 - Tìm λ_fold bằng nhị phân 10 bước phải giải lưới 10 lần, ước khoảng 14 ms (MLS) đến 27 ms (TPS). Ngân sách 3 ms chưa tính khoản này; T-R05-04 cần đo.
 - Chưa đo trên ảnh chân dung có model release (BLK-002).
+
+## Quyết định
+Tech Lead duyệt ngày 2026-12-30:
+
+1. **Trường warp:** TPS trên lưới 65², cộng `1e-4` (W²) vào đường chéo. Chỉ chuyển sang phương án thay thế (similarity với trọng số `w²`) nếu T-R05-07 đo TPS trên 3 ms ở tier GPU/CPU thật.
+2. **Kiểm gập:** det J từ đạo hàm B-spline trên lưới mịn gấp 4 (257²), dùng cả khi tìm λ_fold. Đo tổng chi phí tìm λ_fold và báo cáo so với ngân sách; không đổi ngân sách.
+3. **Ánh xạ thuận:** nghịch đảo số (Newton) của trường đã áp `v + u(v)`. `LiquifyMetrics` phải báo đúng thay đổi mà ảnh nhận được.
+4. **Hệ số slider:** theo mục 4 của Đề xuất.
+5. **Giữ nguyên** mọi trần, falloff, 24 neo và ngưỡng 0,3 px. Tổ hợp slider cũng phải nằm trong mọi trần tuyệt đối: `scale_to_caps` giới hạn tổ hợp (`mouth_size` + `smile` từng lên 11,92 % so với giới hạn 11 %), có test riêng.
+
+## Kết quả áp dụng
+Số đo đầy đủ ở [verification.md](../../features/SPEC-R05-face-liquify/verification.md) §3.2–3.4.
+
+- Chín slider đơn đạt trần ±5 % trên 50 mặt; sai số khả nghịch tối đa 1,3e-6 px.
+- `scale_to_caps` so với đúng trần (không cộng dung sai) và nhân mọi slider của mặt với cùng một λ. Hai slider cùng tác động một bộ phận vì vậy bị thu nhỏ nhiều: `face_width` −100 với `jaw_vline` +100 còn λ nhỏ nhất 0,53.
+- Tìm λ_fold mất khoảng 47–50 ms mỗi mặt (p50, máy đang tải), khoảng 16 lần ngân sách 3 ms.
+- **Hồi quy phát hiện khi áp dụng:** dải ω của `protect_lines` không đạt REQ-R05-14 với trường mới. [CHG-0098](../CHG-0098-r05-protect-lines/proposal.md) thay dải bằng điểm neo nền.
