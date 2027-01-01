@@ -1486,40 +1486,40 @@
     },
     "skin": {
       "smooth_mode": {
-        "label": "Skin smooth mode",
-        "tooltip_short": "Choose Natural, Medium or Strong smoothing.",
-        "tooltip_long": "Three frequency-based levels that keep skin texture. When to use: Pick by purpose: daily, cover, ad shots. Typical values: Natural for most photos; Strong only for beauty. Watch out: Strong makes skin plastic unless Amount is lowered.",
+        "label": "Skin smoothing mode",
+        "tooltip_short": "Choose how to treat uneven tone and skin texture.",
+        "tooltip_long": "Use High-pass for small variations, Frequency separation to tune bands and Neutral gray to balance light and shade.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "smooth_natural": {
-        "label": "Smooth – Natural",
-        "tooltip_short": "Light smoothing while pores remain visible.",
-        "tooltip_long": "Softens only large flaws and keeps skin grain. When to use: Weddings, documentary, everyday photos. Typical values: Amount 30–50. Watch out: Pushing higher gradually becomes Medium.",
+        "label": "Light",
+        "tooltip_short": "Soften mild unevenness while retaining texture.",
+        "tooltip_long": "Defaults to 20 strength and 85 texture in High-pass mode. Suits everyday and documentary portraits.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "smooth_medium": {
-        "label": "Smooth – Medium",
-        "tooltip_short": "Clean smooth skin that still has texture. Good for portraits.",
-        "tooltip_long": "Balanced smoothing retaining part of the texture. When to use: Yearbook, concept, social posts. Typical values: Amount 40–60. Watch out: Check at 100% and at full view to avoid plastic skin.",
+        "label": "Medium",
+        "tooltip_short": "Balance smoothing with skin detail.",
+        "tooltip_long": "Defaults to 35 strength, 70 texture and 30 D&B in High-pass mode. Check at 100% and in the full photo.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "smooth_strong": {
-        "label": "Smooth – Strong",
-        "tooltip_short": "Porcelain-smooth skin for beauty and Douyin styles.",
-        "tooltip_long": "Heavy smoothing that keeps little texture. When to use: Beauty, cosmetics ads. Typical values: Amount 50–70; combine with Keep Texture 30–50. Watch out: Easily unnatural and can reveal mask edges.",
+        "label": "High (studio)",
+        "tooltip_short": "Reduce more unevenness. Check skin texture at 100%.",
+        "tooltip_long": "Defaults to 50 strength, 55 texture and 50 D&B with Frequency separation. Compare Before/After and lower strength if skin detail fades.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "smooth_amount": {
-        "label": "Smoothing amount",
-        "tooltip_short": "Drag to strengthen or weaken the smoothing.",
-        "tooltip_long": "Sets the smoothing strength in the selected mode. When to use: Fine-tune after choosing a mode. Typical values: Strength of 30–60. Watch out: Above 70 most results look fake.",
+        "label": "Smoothing strength",
+        "tooltip_short": "Adjust smoothing strength from 0 to 100.",
+        "tooltip_long": "Use the arrow keys for steps of 1, or hold Shift for 10. Increase gradually and check at 100%.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "keep_texture": {
-        "label": "Keep texture",
-        "tooltip_short": "Retains pores and skin grain while smoothing.",
-        "tooltip_long": "Layers high-frequency detail back on smoothed skin. When to use: Smooth but not plastic skin. Typical values: Keep around 30–60. Watch out: Too much cancels the smoothing.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "label": "Keep skin texture",
+        "tooltip_short": "Preserve pores and fine texture while smoothing.",
+        "tooltip_long": "From 0 to 100. Increase if fine detail fades at 100%. Hold Shift and press an arrow key to change by 10.",
+        "guide_anchor": "06-retouch-da#giu-ket-cau"
       },
       "conceal": {
         "label": "Conceal blemishes",
@@ -1564,21 +1564,129 @@
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "neutral_db": {
-        "label": "Neutral grey Dodge & Burn",
-        "tooltip_short": "Lighten/darken locally on a grey layer to sculpt without colour shift.",
-        "tooltip_long": "Paint light and dark on a neutral grey layer to add facial depth. When to use: Define nose bridge, cheekbones, high-end beauty. Typical values: Soft brush, flow 1–3%. Watch out: High flow creates blotches.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "label": "Neutral-gray Dodge & Burn",
+        "tooltip_short": "Balance local light and shade on skin.",
+        "tooltip_long": "Apply lightly and check facial contours in the full image and detail at 100%.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
       },
       "auto_db": {
-        "label": "Auto Dodge & Burn",
-        "tooltip_short": "Automatically evens out light and shadow on skin.",
-        "tooltip_long": "Compares local luminance to flatten bumps. When to use: Skin with light/dark patches from acne or dents. Typical values: Amount 30–50. Watch out: Too much loses facial volume.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "label": "Automatic D&B",
+        "tooltip_short": "Balance small light and shade variations on skin.",
+        "tooltip_long": "From 0 to 100. Start low and increase gradually to preserve facial contours.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
       },
       "contour": {
         "label": "Face contour",
         "tooltip_short": "Adds depth to nose bridge and cheekbones.",
         "tooltip_long": "Uses facial landmarks to add gentle light/shadow. When to use: Flat, front-lit portraits. Typical values: Amount 20–40. Watch out: Too much looks like heavy makeup.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "panel": {
+        "label": "Skin",
+        "tooltip_short": "Smooth skin and adjust local brightness.",
+        "tooltip_long": "Select a face or apply a level to all eligible faces.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "smooth_off": {
+        "label": "Turn off auto smoothing",
+        "tooltip_short": "Remove automatic smoothing layers from the selection.",
+        "tooltip_long": "Manual layers and D&B strokes are kept. Press Ctrl+Z to undo.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "mode_highpass": {
+        "label": "High-pass",
+        "tooltip_short": "Soften small variations and retain pores. Suits most portraits.",
+        "tooltip_long": "Try strength 20–40 and light D&B. Above 60 often looks artificial, so inspect the skin at 100%.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "mode_freqsep": {
+        "label": "Frequency separation",
+        "tooltip_short": "Adjust broader unevenness and fine variations separately.",
+        "tooltip_long": "Tune low band, high band and separation radius. Raise texture retention if fine detail fades.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "mode_neutral_gray": {
+        "label": "Neutral gray",
+        "tooltip_short": "Balance local light and shade with automatic D&B.",
+        "tooltip_long": "Adjust strength, scale, burn and contour. Use the observation overlay to find areas to inspect.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "fs_low": {
+        "label": "Low band",
+        "tooltip_short": "Set broad smoothing from 0 to 100.",
+        "tooltip_long": "Reduce the low band if broad light and shade transitions lose depth.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "fs_high": {
+        "label": "High band",
+        "tooltip_short": "Set fine smoothing from 0 to 100.",
+        "tooltip_long": "Reduce the high band if skin detail softens at 100%.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "fs_radius": {
+        "label": "Separation radius",
+        "tooltip_short": "Adjust the relative radius from 0.5 to 2.0.",
+        "tooltip_long": "Arrows change by 0.05. Hold Shift for 0.5. Recheck low and high bands after changing radius.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "dnb_scale": {
+        "label": "D&B scale",
+        "tooltip_short": "Choose a fine, medium or coarse scale.",
+        "tooltip_long": "Start at Medium. Choose Fine for small transitions or Coarse for broader areas.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "dnb_burn": {
+        "label": "Burn weight",
+        "tooltip_short": "Set how much automatic D&B darkens.",
+        "tooltip_long": "From 0 to 100. Lower it if the adjusted highlights lose depth.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "dnb_contour": {
+        "label": "Contour",
+        "tooltip_short": "Adjust how much facial contour is preserved.",
+        "tooltip_long": "From 0 to 100. Check cheekbones and the bridge of the nose when changing it.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "obs_view": {
+        "label": "D&B observation overlay",
+        "tooltip_short": "Toggle the gray overlay to inspect light and shade.",
+        "tooltip_long": "Press Space or Enter while the button is focused. The overlay is only visible in the viewer and is excluded from export.",
+        "guide_anchor": "06-retouch-da#lop-quan-sat"
+      },
+      "dnb_manual_dodge": {
+        "label": "Dodge brush",
+        "tooltip_short": "Paint on the skin you want to lighten.",
+        "tooltip_long": "Start at 2% flow. Each stroke is one Ctrl+Z step. Press Esc on the image to leave the brush.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "dnb_manual_burn": {
+        "label": "Burn brush",
+        "tooltip_short": "Paint on the skin you want to darken.",
+        "tooltip_long": "Start at 2% flow. Each stroke is one Ctrl+Z step. Press Esc on the image to leave the brush.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "dnb_flow": {
+        "label": "Brush flow",
+        "tooltip_short": "Set the effect per brush dab from 0.5% to 10%.",
+        "tooltip_long": "Start at 2%. Use the arrow keys for 0.5 percentage point steps and paint in light strokes.",
+        "guide_anchor": "06-retouch-da#dodge-burn"
+      },
+      "restore_texture": {
+        "label": "Restore texture {pct}",
+        "tooltip_short": "Increase retained texture on the selected face.",
+        "tooltip_long": "When suggested, use the action to raise texture retention up to 100 and review at 100% zoom.",
+        "guide_anchor": "06-retouch-da#giu-ket-cau"
+      },
+      "layer_enabled": {
+        "label": "Enable smoothing layer",
+        "tooltip_short": "Enable or disable the current smoothing layer.",
+        "tooltip_long": "Turn it off temporarily to check its effect. Press Ctrl+Z to restore its previous state.",
+        "guide_anchor": "06-retouch-da#lam-min-da"
+      },
+      "compare": {
+        "label": "Before/After",
+        "tooltip_short": "Split the photo to compare before and after retouching.",
+        "tooltip_long": "Press again to close split view. Hold Backslash to peek at Before.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       }
     },
@@ -2703,6 +2811,16 @@
         "readme": "Extract all files to a writable folder, then run literaw-studio.exe. The portable edition stores app data in the data folder next to the executable.",
         "not_writable": "Could not save data in the portable folder. Extract the files to a writable folder and reopen the app."
       }
+    },
+    "skin": {
+      "info_ai_unavailable": "This saved AI layer is using Frequency separation as a fallback.",
+      "info_face_too_small": "Skipped a face that is too small.",
+      "info_low_confidence": "Skipped a face with a low-confidence skin mask.",
+      "info_scale_fallback": "Effect scale is based on the short edge of the photo.",
+      "observation_on": "D&B observation overlay is on.",
+      "scale_fine": "Fine",
+      "scale_medium": "Medium",
+      "scale_coarse": "Coarse"
     },
     "context": {
       "goal": {
@@ -3870,7 +3988,7 @@
       "mask_add": "Add mask",
       "mask_edit": "Edit mask",
       "mask_delete": "Delete mask",
-      "retouch_apply": "Apply Heal / Clone / Remove",
+      "retouch_apply": "Apply retouch",
       "skin_retouch": "Skin retouch"
     },
     "mask": {
