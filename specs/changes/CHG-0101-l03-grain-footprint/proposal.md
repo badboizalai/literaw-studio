@@ -1,11 +1,11 @@
 ---
-id: CHG-0099
+id: CHG-0101
 title: "SPEC-L03 — Footprint hạt phim theo đáp ứng resample"
 spec: SPEC-L03
-status: Draft
+status: Approved
 owner: Imaging Lead + Tech Lead
 ---
-# CHG-0099 — Footprint hạt phim theo đáp ứng resample
+# CHG-0101 — Footprint hạt phim theo đáp ứng resample
 
 ## Lý do
 
@@ -34,4 +34,6 @@ Phổ preview cao hơn **2,35 / 2,82 / 4,29 dB** trong các dải (0, 1/8], (1/8
 - Dùng trung bình phần RGB tuyến tính do hạt thêm vào tại các vị trí L0 làm tham chiếu preview. Với export 50%, hiệu chỉnh bộ lọc grain trước resize theo đáp ứng Lanczos-3 của N17 để khớp phương sai của tham chiếu area-average. Áp lọc ở N16 trước khi N17 resize.
 - Nghiệm thu theo giới hạn AC-L03-03 và AC-L03-04. Trước khi chốt quy tắc mới, đo σ và phổ của CPU tham chiếu trên toàn fixture 45 MP rồi xác minh lại bằng WGSL, N17 và preview Tier B. Tăng `impl_version` N16 theo Q1 khi đổi công thức.
 
-T-L03-04 chờ Imaging Lead và Tech Lead duyệt. Bằng chứng hiện tại là kiểm chứng cục bộ N16/N17 trên CPU.
+## Quyết định
+
+Tech Lead duyệt ngày 2027-01-01 theo ủy quyền của chủ dự án. Ngưỡng của AC-L03-03 và AC-L03-04 giữ nguyên; công thức mới chỉ được chốt khi CPU tham chiếu đạt cả hai trên fixture 45 MP. Preview và export dùng cùng một quy tắc theo footprint. Bằng chứng hiện tại là kiểm chứng cục bộ N16/N17 trên CPU.
