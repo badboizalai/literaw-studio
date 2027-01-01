@@ -3611,6 +3611,7 @@ dependencies = [
  "insta",
  "jsonschema",
  "kamadak-exif",
+ "literaw-ai",
  "literaw-color",
  "literaw-core",
  "notify",

@@ -211,7 +211,7 @@ status: Draft
 - **Files:** `crates/literaw-ai/src/face/` (ghép), `crates/literaw-io/src/sidecar/`
 - **Routing:** model=sonnet · effort=medium
 - **Test trước:** TC-UNIT-SIDE-021
-- **Trạng thái:** Todo
+- **Trạng thái:** Done
 
 ## T-P13-CHG2-04 — Đồng bộ `params/2.json`, `ipc-face.md` §4, `mask-format.md` §6 (CHG-002)
 - **Refs:** REQ-P13-32
