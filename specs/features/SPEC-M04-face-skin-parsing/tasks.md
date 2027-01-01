@@ -134,7 +134,7 @@ flowchart LR
 - **Routing:** UI model=sonnet · effort=medium · agent=implementer-ui; i18n model=haiku · effort=low · agent=i18n-translator (Opus review thuật ngữ)
 - **Test trước:** Vitest (lớp không có ở cấp hiện tại bị vô hiệu kèm lý do); TC-E2E-PARSE-001
 - **DoD:** [x] parity vi/en · [x] tooltip ≤ 80 · [x] AA, không chỉ dựa màu
-- **Trạng thái:** In progress
+- **Trạng thái:** Done (PR #760)
 
 ## T-M04-12 — Harness eval `literaw-eval parse` (IoU, soft-IoU, Boundary-F, leakage, trimap tóc, bias bootstrap)
 - **Refs:** REQ-M04-14, REQ-M04-15, plan §5.3
