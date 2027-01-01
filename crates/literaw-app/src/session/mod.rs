@@ -12,4 +12,5 @@ pub mod open;
 pub mod prefetch;
 pub mod recover;
 pub mod residency;
+pub mod skin;
 pub mod thumbnail;
