@@ -10,17 +10,14 @@ use std::sync::LazyLock;
 
 use literaw_ai::face::{LANDMARK_COUNT, Point3N, regions as r};
 use literaw_retouch::liquify::{
-    Caps, ControlSet, Derived, FaceFrame, FieldGrid, GRID_N, Guarded, LEVEL_CAPS, Limited,
-    LiquifyFaceParams, LiquifyMetrics, MlsMode, ScaleError, V2, asym_pct, controls, displacement,
-    epsilon, guard, id_drift, jacobian_ok, mls_forward, node_jacobians, procrustes_rms,
-    scale_to_caps, solve,
+    Caps, ControlSet, Derived, FaceFrame, FieldGrid, FieldSpline, GRID_N, Guarded, LEVEL_CAPS,
+    Limited, LiquifyFaceParams, LiquifyMetrics, ScaleError, Tps, V2, asym_pct, controls, guard,
+    id_drift, jacobian_ok, jacobians, procrustes_rms, scale_to_caps, solve,
 };
 use proptest::prelude::*;
 
 #[path = "../../literaw-testkit/tests/fixtures/syn_face/faces.rs"]
 mod syn_face;
-
-const MODE: MlsMode = MlsMode::Similarity;
 
 struct Face {
     px: Vec<V2>,
@@ -56,12 +53,12 @@ impl Face {
     }
 
     fn forward(&self, c: &ControlSet) -> Vec<V2> {
-        mls_forward(c, &self.px, epsilon(&self.frame), MODE)
+        let field = FieldSpline::new(&solve(&self.frame, c));
+        self.px.iter().map(|&p| field.forward(p)).collect()
     }
 
     fn guard(&self, c: &ControlSet) -> Guarded {
-        let field = |c: &ControlSet| solve(&self.frame, c, MODE);
-        guard(&self.frame, &self.px, c, field, |c| self.forward(c))
+        guard(&self.frame, &self.px, c, |c| solve(&self.frame, c))
     }
 
     fn drift(&self, c: &ControlSet) -> f64 {
@@ -104,7 +101,7 @@ impl Face {
 }
 
 fn det_range(grid: &FieldGrid) -> [f64; 2] {
-    node_jacobians(grid).fold([f64::MAX, f64::MIN], |[lo, hi], d| [lo.min(d), hi.max(d)])
+    jacobians(grid).fold([f64::MAX, f64::MIN], |[lo, hi], d| [lo.min(d), hi.max(d)])
 }
 
 /// Dịch của `c` nhân `k`.
@@ -190,7 +187,7 @@ const AC05: [i8; 9] = [0, 0, -100, 100, -100, 0, 0, 0, 0];
 
 // TC-UNIT-LIQ-006: det J khớp nghiệm giải tích của trường affine, kể cả hệ mặt lật gương.
 #[test]
-fn tc_unit_liq_006_node_jacobian_matches_an_affine_field() {
+fn tc_unit_liq_006_jacobian_matches_an_affine_field() {
     let mut frame = FACES[0].frame;
     for flip in [1.0, -1.0] {
         frame.y_hat = frame.y_hat * flip;
@@ -205,7 +202,7 @@ fn tc_unit_liq_006_node_jacobian_matches_an_affine_field() {
                 let v = v - frame.c;
                 V2::new(m[0] * v.x + m[1] * v.y, m[2] * v.x + m[3] * v.y)
             });
-            assert!(node_jacobians(&grid).all(|d| (d - det).abs() < 1e-3));
+            assert!(jacobians(&grid).all(|d| (d - det).abs() < 1e-3));
             assert_eq!(jacobian_ok(&grid), (0.25..=4.0).contains(&det), "{det}");
         }
     }
@@ -232,16 +229,18 @@ fn tc_unit_liq_006_extreme_combination_with_manual_pucker_is_limited() {
         let chin = face.px[usize::from(face.derived.chin_tip)];
         // b(v) = b_faces(b_manual(v))
         let field = |c: &ControlSet| {
+            let tps = Tps::new(&face.frame, c);
             grid_of(&face.frame, |v| {
-                let m = pucker(chin, 0.25 * face.frame.w, 16.0, v);
-                m + displacement(&face.frame, c, MODE, v + m)
+                // 12 dab là mức mạnh nhất mà riêng Pucker chưa gập trên lưới 257²
+                let m = pucker(chin, 0.25 * face.frame.w, 12.0, v);
+                m + tps.displacement(v + m)
             })
         };
         assert!(
             jacobian_ok(&field(&times(&c, 0.0))),
             "Pucker một mình không gập"
         );
-        let g = guard(&face.frame, &face.px, &c, field, |c| face.forward(c));
+        let g = guard(&face.frame, &face.px, &c, field);
         assert!(jacobian_ok(&g.grid), "{:?}", det_range(&g.grid));
         if !jacobian_ok(&field(&c)) {
             folded += 1;
@@ -273,19 +272,50 @@ proptest! {
         prop_assert!(face.drift(&g.controls) <= 0.05 + 1e-3);
         prop_assert_eq!(g.lambda_eff < 1.0, !g.limited.is_empty());
 
-        let raw = solve(&face.frame, &c, MODE);
+        let raw = solve(&face.frame, &c);
         // chiều ngược lại không đúng: trường gốc không gập vẫn có thể gập sau khi nhân λ_id
         prop_assert!(jacobian_ok(&raw) || g.limited.contains(&Limited::Fold));
-        prop_assert_eq!(g.limited.contains(&Limited::Identity), face.drift(&c) > f64::from(0.05f32));
+        // `id_drift` chỉ có nghĩa khi trường không gập
+        if jacobian_ok(&raw) {
+            let drifts = face.drift(&c) > f64::from(0.05f32);
+            prop_assert_eq!(g.limited.contains(&Limited::Identity), drifts);
+            prop_assert_eq!(!g.limited.is_empty(), drifts);
+        }
         if g.limited.is_empty() {
             prop_assert_eq!(g.grid, raw);
         } else if g.lambda_eff < 0.99 {
             // λ lớn nhất: thêm 0,01 thì vi phạm lại
             let more = times(&c, g.lambda_eff + 0.01);
-            let bad = !jacobian_ok(&solve(&face.frame, &more, MODE)) || face.drift(&more) > 0.05;
+            let bad = !jacobian_ok(&solve(&face.frame, &more)) || face.drift(&more) > 0.05;
             prop_assert!(bad, "λ {}", g.lambda_eff);
         }
     }
+}
+
+// TC-UNIT-LIQ-006, TC-UNIT-LIQ-007: đầu vào thu nhỏ từ lỗi CI với MLS (λ = 0,653924942).
+#[test]
+fn tc_unit_liq_006_007_ci_variant_46() {
+    let face = &FACES[46];
+    let p = params([85, -100, -100, 100, 100, -23, 0, -24, 100]);
+    let c = times(&face.controls(&p), 1.878_883_155_836_944_8);
+    let g = face.guard(&c);
+    assert!(jacobian_ok(&g.grid));
+    assert!(face.drift(&g.controls) <= f64::from(0.05_f32));
+    if g.lambda_eff < 0.99 {
+        let more = times(&c, g.lambda_eff + 0.01);
+        let grid = solve(&face.frame, &more);
+        assert!(
+            !jacobian_ok(&grid) || face.drift(&more) > f64::from(0.05_f32),
+            "λ {}",
+            g.lambda_eff
+        );
+    }
+    eprintln!(
+        "CI variant 46: λ {:.9}, det J {:?}, drift {:.6}",
+        g.lambda_eff,
+        det_range(&g.grid),
+        face.drift(&g.controls)
+    );
 }
 
 // TC-UNIT-LIQ-007 (AC-R05-06): Procrustes loại bỏ tịnh tiến, xoay và scale đều.
@@ -338,7 +368,10 @@ fn req_r05_09_asymmetry_compares_the_two_sides() {
 
 fn violates(m: &LiquifyMetrics, caps: &Caps) -> bool {
     let over = |v: f32, cap: Option<f32>| cap.is_some_and(|c| v > c);
-    over(m.disp_max_pct, caps.disp_max_pct)
+    // trần tuyệt đối luôn áp
+    m.eye_pct[2] > 15.0
+        || m.mouth_pct.abs() > 10.0
+        || over(m.disp_max_pct, caps.disp_max_pct)
         || over(m.eye_pct[2], caps.eye_pct)
         || over(m.id_drift, caps.id_drift)
 }
@@ -377,10 +410,34 @@ proptest! {
         if lambda < 0.99 {
             let more = times(&face.controls(&p), lambda + 0.01);
             let bad = violates(&face.metrics(&face.forward(&more)), &caps)
-                || !jacobian_ok(&solve(&face.frame, &more, MODE));
+                || !jacobian_ok(&solve(&face.frame, &more));
             prop_assert!(bad, "λ {lambda}");
         }
     }
+}
+
+// TC-UNIT-LIQ-008: với TPS, công thức tuyến tính có thể cho λ quá nhỏ.
+#[test]
+fn tc_unit_liq_008_tps_caps_can_fit_above_the_linear_estimate() {
+    let face = &FACES[37];
+    let p = params([100, 90, -100, -100, 100, 0, 10, -100, 100]);
+    let [disp, eye, drift] = LEVEL_CAPS[3];
+    let caps = Caps {
+        disp_max_pct: Some(disp),
+        eye_pct: Some(eye),
+        id_drift: Some(drift),
+        ..Caps::default()
+    };
+    let out = scale_to_caps(&p, &caps, |p| face.measure(p)).expect("known parts");
+    assert!(!violates(&face.measure(&out.after), &caps));
+    let more = times(&face.controls(&p), f64::from(out.lambda) + 0.01);
+    let grid = solve(&face.frame, &more);
+    eprintln!("λ {}", out.lambda);
+    assert!(
+        !jacobian_ok(&grid) || violates(&face.metrics(&face.forward(&more)), &caps),
+        "λ {}",
+        out.lambda
+    );
 }
 
 // TC-UNIT-LIQ-008: trần từng bộ phận, trần 0, không trần, và tên bộ phận lạ.
@@ -399,6 +456,8 @@ fn tc_unit_liq_008_part_caps_and_edges() {
     assert!((-5.0..-4.8).contains(&mouth), "{mouth}");
     assert!((out.lambda - 0.5).abs() < 0.02, "{}", out.lambda);
 
+    // dưới mọi trần tuyệt đối thì giữ nguyên
+    let p = params([40, 0, -60, 30, 0, 0, 0, -90, 0]);
     let same = scale_to_caps(&p, &Caps::default(), measure).expect("no caps");
     assert_eq!((same.lambda, same.after), (1.0, p));
     let zero = scale_to_caps(&p, &part("mouth_size", 0.0), measure).expect("zero cap");
@@ -463,19 +522,47 @@ fn id_drift_report() {
             count(Limited::Identity)
         );
     }
+}
+
+/// Chi phí bộ giữ so với ngân sách 3 ms/mặt: `--release … -- --ignored --nocapture guard_cost`.
+#[test]
+#[ignore = "đo thời gian: chạy bản release trên máy rảnh"]
+fn guard_cost_report() {
+    // ×1: không bị giới hạn; ×4: phải tìm λ_fold
     for k in [1.0, 4.0] {
-        let sets: Vec<_> = FACES
+        let mut ms = [const { Vec::new() }; 4];
+        let mut fold = 0;
+        for face in &*FACES {
+            let c = times(&face.controls(&params(AC05)), k);
+            let mut time = |slot: usize, f: &mut dyn FnMut()| {
+                let t = std::time::Instant::now();
+                f();
+                ms[slot].push(t.elapsed().as_secs_f64() * 1e3);
+            };
+            let grid = solve(&face.frame, &c);
+            time(0, &mut || {
+                std::hint::black_box(solve(&face.frame, &c));
+            });
+            time(1, &mut || {
+                std::hint::black_box(jacobians(&grid).fold(0.0, f64::max));
+            });
+            time(2, &mut || {
+                let field = FieldSpline::new(&grid);
+                for &p in &face.px {
+                    std::hint::black_box(field.forward(p));
+                }
+            });
+            time(3, &mut || {
+                fold += i32::from(face.guard(&c).limited.contains(&Limited::Fold));
+            });
+        }
+        for (name, v) in ["solve", "det J 257²", "478 forward", "guard"]
             .iter()
-            .map(|f| (f, times(&f.controls(&params(AC05)), k)))
-            .collect();
-        let t = std::time::Instant::now();
-        let fold = sets
-            .iter()
-            .filter(|(f, c)| f.guard(c).limited.contains(&Limited::Fold))
-            .count();
-        eprintln!(
-            "guard AC-R05-05 x{k}: {:.2} ms/face, fold {fold}/50",
-            t.elapsed().as_secs_f64() * 20.0
-        );
+            .zip(&mut ms)
+        {
+            v.sort_by(f64::total_cmp);
+            eprintln!("x{k} {name}: p50 {:.2} ms, p95 {:.2} ms", v[25], v[47]);
+        }
+        eprintln!("x{k}: fold {fold}/50");
     }
 }

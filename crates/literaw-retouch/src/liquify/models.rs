@@ -76,6 +76,10 @@ struct Model<'a> {
     pts: Vec<V2>,
     eye_y: f64,
     chin_y: f64,
+    /// Độ rộng viền mặt tại τ = 0,5 và τ = 0,8; khoảng `subnasale` → `chin_tip`.
+    face_w: f64,
+    jaw_w: f64,
+    chin_len: f64,
     /// Trục mũi ξ_n, đỉnh sống mũi, cạnh trên dải cánh mũi, L_n.
     nose_x: f64,
     nose_top: f64,
@@ -83,6 +87,20 @@ struct Model<'a> {
     nose_len: f64,
     /// Khóe miệng trái, phải.
     corners: [V2; 2],
+}
+
+/// Độ rộng vòng `FACE_OVAL` tại cao độ `y`, px theo trục hệ mặt.
+fn contour_width(pts: &[V2], y: f64) -> f64 {
+    let (mut lo, mut hi) = (f64::MAX, f64::MIN);
+    for (k, &a) in r::FACE_OVAL.iter().enumerate() {
+        let b = r::FACE_OVAL[(k + 1) % r::FACE_OVAL.len()];
+        let (a, b) = (pts[usize::from(a)], pts[usize::from(b)]);
+        if (a.y <= y) != (b.y <= y) {
+            let x = a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y);
+            (lo, hi) = (lo.min(x), hi.max(x));
+        }
+    }
+    (hi - lo).max(0.0)
 }
 
 /// Giá trị slider → t ∈ [−1, 1].
@@ -100,13 +118,19 @@ impl<'a> Model<'a> {
         let pts: Vec<V2> = px.iter().map(|&p| frame.to_axes(p)).collect();
         let at = |i: u16| pts[usize::from(i)];
         let tip = at(derived.nose_tip);
+        let eye_y = f64::midpoint(at(r::IRIS_LEFT_CENTER).y, at(r::IRIS_RIGHT_CENTER).y);
+        let chin = at(derived.chin_tip);
+        let width = |tau: f64| contour_width(&pts, eye_y + tau * (chin.y - eye_y));
         let brows = (mean(&pts, r::BROW_LEFT) + mean(&pts, r::BROW_RIGHT)) * 0.5;
         Self {
             params,
             frame,
             nose_tip: derived.nose_tip,
-            eye_y: f64::midpoint(at(r::IRIS_LEFT_CENTER).y, at(r::IRIS_RIGHT_CENTER).y),
-            chin_y: at(derived.chin_tip).y,
+            eye_y,
+            chin_y: chin.y,
+            face_w: width(0.5),
+            jaw_w: width(0.8),
+            chin_len: (chin - at(derived.subnasale)).norm(),
             nose_x: mean(&pts, r::NOSE).x,
             nose_top: r::NOSE.iter().map(|&i| at(i).y).fold(f64::MAX, f64::min),
             alar_top: tip.y - ALAR_ABOVE_TIP * frame.h,
@@ -149,17 +173,16 @@ impl<'a> Model<'a> {
 
     /// `face_width`, `jaw_vline`, `chin`; trọng số bằng 0 tại τ = 0 nên viền trên tầm mắt là neo.
     fn contour(&self, i: u16) -> V2 {
-        let (w, h) = (self.frame.w, self.frame.h);
         let p = self.pts[usize::from(i)];
         let tau = ((p.y - self.eye_y) / (self.chin_y - self.eye_y)).clamp(0.0, 1.0);
         let jaw = t(self.params.jaw_vline)
             * smoothstep(0.4, 0.75, tau)
             * (1.0 - smoothstep(0.92, 1.0, tau));
         let wide = f64::from(cap::FACE_WIDTH_W) * t(self.params.face_width) * (PI * tau).sin();
-        let chin = f64::from(cap::CHIN_H) * t(self.params.chin) * smoothstep(0.85, 1.0, tau);
+        let chin = f64::from(cap::CHIN_LC) * t(self.params.chin) * smoothstep(0.85, 1.0, tau);
         V2::new(
-            p.x.signum() * w * (wide - f64::from(cap::JAW_VLINE_W) * jaw),
-            h * (chin - 0.01 * jaw),
+            p.x.signum() * (wide * self.face_w - f64::from(cap::JAW_VLINE_W) * jaw * self.jaw_w),
+            chin * self.chin_len - 0.01 * jaw * self.frame.h,
         )
     }
 
