@@ -1,0 +1,491 @@
+//! SPEC-R02 synthetic scene checks for the N15 blemish layer.
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::unwrap_used
+)]
+
+#[allow(dead_code)]
+#[path = "fixtures/syn_blem/scene.rs"]
+mod syn_blem;
+
+#[allow(dead_code, clippy::duplicate_mod)]
+#[path = "fixtures/syn_skin/bands.rs"]
+mod syn_skin_mod;
+use syn_skin_mod::sample as syn_skin_sample;
+
+#[allow(dead_code)]
+#[path = "../../literaw-ai/src/face/regions.rs"]
+mod regions;
+
+use literaw_color::{
+    measure::{Mt0, delta_e_2000},
+    oklab::OklabWork,
+};
+use literaw_core::{
+    analysis::mask_refine::FaceId,
+    graph::{CacheKey, Roi},
+    nodes::retouch::blemish::{BlemishInput, BlemishNode},
+};
+use literaw_retouch::{
+    blemish::{
+        BlemishKind, BlemishLayerParams, BlemishProposal, BlemishSpot,
+        detect::{BlemishFace, detect},
+        kinds::{ClassificationOptions, classify},
+        level_defaults,
+        source::{FaceGrid, SourceFace, choose_source},
+    },
+    heal::{CancelToken, CpuHealEngine, RoiImage},
+    skin::{
+        gauss::{fine_gaussian, normalized_gaussian},
+        metrics::{FaceCrop, measure_skin},
+    },
+};
+use syn_blem::{Region, Scene};
+
+struct Running;
+
+impl CancelToken for Running {
+    fn is_cancelled(&self) -> bool {
+        false
+    }
+}
+
+// TC-GOLD-BLM-001 (SYN-BLEM)
+#[test]
+fn healed_spots_keep_clean_boundaries_and_cheek_texture() {
+    let mut worst_trs = 1.0_f32;
+    for (size, face_width) in [(448, 384.0), (640, 560.0)] {
+        worst_trs = worst_trs.min(measure_syn_blem(size, face_width));
+    }
+    assert!(worst_trs >= 0.95, "worst default cheek TRS {worst_trs}");
+}
+
+#[allow(clippy::too_many_lines)]
+fn measure_syn_blem(size: u32, face_width: f32) -> f32 {
+    let scene = Scene::new(size, face_width);
+    let w = scene.size;
+    let region = Roi {
+        x: 0,
+        y: 0,
+        w,
+        h: w,
+    };
+    let grid = FaceGrid {
+        origin: [0; 2],
+        size: [w; 2],
+        frame_size: [w; 2],
+        face_width: scene.face_width,
+    };
+    let oklab = OklabWork::new().unwrap();
+    let mt = Mt0::new().unwrap();
+    let face_alpha: Vec<_> = scene
+        .face_skin
+        .iter()
+        .zip(&scene.face_owner)
+        .map(|(&alpha, &owner)| {
+            if owner == 0 {
+                f32::from(alpha) / 255.0
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    let support: Vec<_> = face_alpha
+        .iter()
+        .zip(&scene.protect)
+        .map(|(&alpha, &protect)| {
+            let t = ((alpha - 0.3) / 0.4).clamp(0.0, 1.0);
+            t * t * (3.0 - 2.0 * t) * (1.0 - f32::from(protect) / 255.0)
+        })
+        .collect();
+    let lab: Vec<_> = scene
+        .luminance
+        .iter()
+        .zip(&scene.redness)
+        .map(|(&light, &red)| synthetic_oklab(light, red, &oklab, &mt))
+        .collect();
+    let before: Vec<_> = lab
+        .iter()
+        .map(|p| oklab.to_work(p.map(f64::from)).map(|v| v as f32))
+        .collect();
+    let image = RoiImage {
+        w,
+        h: w,
+        px: before.as_flattened().to_vec(),
+    };
+    let b1 = normalized_gaussian(&scene.luminance, &support, w, w, 0.016 * scene.face_width);
+    let source = SourceFace {
+        grid,
+        oklab: &lab,
+        b1: &b1,
+        owner_index: 0,
+        face_skin: &scene.face_skin,
+        face_owner: &scene.face_owner,
+        protect: &scene.protect,
+    };
+    let spots = approved_spots(&source, &fixture_proposals(&scene));
+    assert!(
+        spots.len() >= 10,
+        "SYN-BLEM must exercise multiple eligible spots"
+    );
+
+    let mut params = BlemishLayerParams {
+        amount: 100,
+        sensitivity: 50,
+        keep_moles: true,
+        keep_freckles: true,
+        spots,
+    };
+    let input = BlemishInput {
+        image: &image,
+        grid,
+        support: &support,
+        input_key: CacheKey([0; 32]),
+    };
+    let node = BlemishNode::default();
+    let prepared = node
+        .prepare(input, &params, 100, true, &CpuHealEngine, &Running)
+        .unwrap();
+    let mut after = before.clone();
+    prepared.apply(region, &mut after).unwrap();
+
+    let light_after: Vec<_> = after
+        .iter()
+        .map(|p| oklab.from_work(p.map(f64::from))[0] as f32)
+        .collect();
+    let delta_e: Vec<_> = before
+        .iter()
+        .zip(&after)
+        .map(|(&a, &b)| delta_e_2000(mt.lab(a, 1.0), mt.lab(b, 1.0)))
+        .collect();
+    let delta_l: Vec<_> = light_after
+        .iter()
+        .zip(&scene.luminance)
+        .map(|(a, b)| f64::from(a - b))
+        .collect();
+    let p_in = pore_band(&scene.luminance, &support, w, scene.face_width);
+    let p_after = pore_band(&light_after, &support, w, scene.face_width);
+    let mut healed = 0;
+    let mut boundary_color = 0.0_f64;
+    let mut boundary_light = 0.0_f64;
+    let mut min_p_ratio = f64::INFINITY;
+    let mut max_p_ratio = 0.0_f64;
+    for spot in &params.spots {
+        let (color, light, visible, p_ratio) =
+            measure_spot(spot, &scene, &delta_e, &delta_l, &p_in, &p_after);
+        boundary_color = boundary_color.max(color);
+        boundary_light = boundary_light.max(light);
+        min_p_ratio = min_p_ratio.min(p_ratio);
+        max_p_ratio = max_p_ratio.max(p_ratio);
+        healed += usize::from(visible);
+    }
+    assert!(healed >= 10, "insufficient visibly healed spots: {healed}");
+    assert!(
+        (0.7..=1.3).contains(&min_p_ratio) && (0.7..=1.3).contains(&max_p_ratio),
+        "disk/ring E(P) ratio out of [0.7, 1.3]: [{min_p_ratio:.4}, {max_p_ratio:.4}]"
+    );
+
+    let landmarks = synthetic_landmarks(&scene);
+    let face_crop = FaceCrop {
+        width: w,
+        height: w,
+        before: &before,
+        after: &after,
+        face_skin: &face_alpha,
+        landmarks: &landmarks,
+        face_width: scene.face_width,
+    };
+    let (clean_l, _) = syn_skin_sample(w, w, scene.face_width, 2026);
+    let clean_rgb: Vec<_> = clean_l
+        .iter()
+        .map(|&l| {
+            let p = synthetic_oklab(l, 10.0 + 3.0 * l, &oklab, &mt);
+            oklab.to_work(p.map(f64::from)).map(|v| v as f32)
+        })
+        .collect();
+    let manual_oracle_rgb: Vec<_> = before
+        .iter()
+        .zip(&after)
+        .zip(&clean_rgb)
+        .map(|((&b, &p), &c)| {
+            if b.map(f32::to_bits) == p.map(f32::to_bits) {
+                b
+            } else {
+                c
+            }
+        })
+        .collect();
+    let manual = measure_skin("syn-blem", &face_crop).unwrap();
+    let manual_oracle = measure_skin(
+        "syn-blem",
+        &FaceCrop {
+            after: &manual_oracle_rgb,
+            ..face_crop
+        },
+    )
+    .unwrap();
+    let full_oracle = measure_skin(
+        "syn-blem",
+        &FaceCrop {
+            after: &clean_rgb,
+            ..face_crop
+        },
+    )
+    .unwrap();
+    let manual_vs_clean = measure_skin(
+        "syn-blem",
+        &FaceCrop {
+            before: &clean_rgb,
+            after: &after,
+            ..face_crop
+        },
+    )
+    .unwrap();
+    println!(
+        "=== SYN-BLEM {size}x{size} W_f={face_width} ===\n  manual ({healed}/{}): max mean ΔE00 {boundary_color:.6}; crossing |ΔL| {boundary_light:.6}; disk/ring E(P) [{min_p_ratio:.4}, {max_p_ratio:.4}]; TRS {:.6}; oracle_disks {:.6}; oracle_full {:.6}; clean->after {:.6}; actual/oracle {:.6}",
+        params.spots.len(),
+        manual.trs,
+        manual_oracle.trs,
+        full_oracle.trs,
+        manual_vs_clean.trs,
+        manual.trs / manual_oracle.trs,
+    );
+    assert!(boundary_color <= 1.5, "boundary ΔE00 {boundary_color}");
+    assert!(boundary_light <= 0.02, "boundary |ΔL| {boundary_light}");
+
+    // REQ-R02-18 gates texture retention at the default selections for each
+    // level. Derive those selections from the production detector and classifier.
+    let cie_lab: Vec<_> = before.iter().map(|&rgb| mt.lab(rgb, 1.0)).collect();
+    let redness: Vec<_> = cie_lab.iter().map(|lab| lab[1] as f32).collect();
+    let face = BlemishFace {
+        face_id: FaceId(8),
+        face_width: grid.face_width,
+        owner_index: 0,
+        origin: grid.origin,
+        size: grid.size,
+        frame_size: grid.frame_size,
+        luminance: &scene.luminance,
+        redness: &redness,
+        face_skin: &scene.face_skin,
+        face_owner: &scene.face_owner,
+        protect: &scene.protect,
+        under_eye_l: &scene.under_eye_l,
+        under_eye_r: &scene.under_eye_r,
+        hair: None,
+    };
+    let candidates = detect(&[face], params.sensitivity).unwrap();
+    let mut worst_trs = 1.0_f32;
+    for level in 1..=3 {
+        let defaults = level_defaults(level, None).unwrap();
+        let proposals = classify(
+            face,
+            &cie_lab,
+            &candidates,
+            &ClassificationOptions {
+                auto_kinds: &defaults.kinds,
+                fairness_passed: true,
+                ..ClassificationOptions::default()
+            },
+        )
+        .unwrap();
+        params.spots = approved_spots(&source, &proposals);
+        assert!(
+            !params.spots.is_empty(),
+            "no applied points at level {level}"
+        );
+        let prepared = node
+            .prepare(input, &params, 100, true, &CpuHealEngine, &Running)
+            .unwrap();
+        let mut pixels = before.clone();
+        prepared.apply(region, &mut pixels).unwrap();
+        assert_ne!(pixels, before, "no heal at level {level}");
+        let texture = measure_skin(
+            "syn-blem",
+            &FaceCrop {
+                after: &pixels,
+                ..face_crop
+            },
+        )
+        .unwrap();
+        assert!(
+            texture.trs_reliable,
+            "both cheeks must have measurable texture"
+        );
+        let oracle_spots: Vec<_> = before
+            .iter()
+            .zip(&pixels)
+            .zip(&clean_rgb)
+            .map(|((&b, &p), &c)| {
+                if b.map(f32::to_bits) == p.map(f32::to_bits) {
+                    b
+                } else {
+                    c
+                }
+            })
+            .collect();
+        let oracle = measure_skin(
+            "syn-blem",
+            &FaceCrop {
+                after: &oracle_spots,
+                ..face_crop
+            },
+        )
+        .unwrap();
+        let vs_clean = measure_skin(
+            "syn-blem",
+            &FaceCrop {
+                before: &clean_rgb,
+                after: &pixels,
+                ..face_crop
+            },
+        )
+        .unwrap();
+        println!(
+            "  level {level} ({} spots): TRS {:.6}; oracle_disks {:.6}; clean->after {:.6}; actual/oracle {:.6}",
+            params.spots.len(),
+            texture.trs,
+            oracle.trs,
+            vs_clean.trs,
+            texture.trs / oracle.trs,
+        );
+        worst_trs = worst_trs.min(texture.trs);
+    }
+    println!("  worst default cheek TRS {worst_trs:.6}");
+    worst_trs
+}
+
+fn fixture_proposals(scene: &Scene) -> Vec<BlemishProposal> {
+    let w = scene.size;
+    scene
+        .spots
+        .iter()
+        .enumerate()
+        .map(|(i, spot)| BlemishProposal {
+            id: format!("{i:012x}"),
+            face_id: "681ba787ef299dab".into(),
+            x: (spot.x as f32 + 0.5) / w as f32,
+            y: (spot.y as f32 + 0.5) / w as f32,
+            r: std::f32::consts::SQRT_2 * spot.sigma / scene.face_width,
+            kind: if spot.red {
+                BlemishKind::Acne
+            } else {
+                BlemishKind::DarkSpot
+            },
+            score: 1.0,
+            keep_default: spot.region != Region::Skin,
+            selected: spot.region == Region::Skin,
+        })
+        .collect()
+}
+
+fn approved_spots(face: &SourceFace<'_>, proposals: &[BlemishProposal]) -> Vec<BlemishSpot> {
+    proposals
+        .iter()
+        .filter(|p| p.selected)
+        .filter_map(|p| {
+            let src = choose_source(face, p, proposals)?;
+            Some(BlemishSpot {
+                id: p.id.clone(),
+                x: p.x,
+                y: p.y,
+                r: p.r,
+                kind: p.kind,
+                selected: true,
+                src: Some(src),
+            })
+        })
+        .collect()
+}
+
+fn pore_band(luminance: &[f32], support: &[f32], w: u32, face_width: f32) -> Vec<f32> {
+    let base = fine_gaussian(luminance, support, w, w, 0.006 * face_width);
+    luminance.iter().zip(base).map(|(&l, b0)| l - b0).collect()
+}
+
+fn measure_spot(
+    spot: &BlemishSpot,
+    scene: &Scene,
+    delta_e: &[f64],
+    delta_l: &[f64],
+    p_in: &[f32],
+    p_after: &[f32],
+) -> (f64, f64, bool, f64) {
+    let w = scene.size as usize;
+    let radius_at = |index: usize| {
+        let x = (index % w) as f32 + 0.5 - spot.x * w as f32;
+        let y = (index / w) as f32 + 0.5 - spot.y * w as f32;
+        x.hypot(y) / (spot.r * scene.face_width)
+    };
+    let mut sum = 0.0;
+    let mut count = 0;
+    let mut crossing = 0.0_f64;
+    let mut visible = false;
+    let (mut disk_e, mut disk_n) = (0.0_f64, 0u32);
+    let (mut ring_e, mut ring_n) = (0.0_f64, 0u32);
+    for (i, &difference) in delta_e.iter().enumerate() {
+        let radius = radius_at(i);
+        visible |= radius <= 1.0 && difference > 0.5;
+        if radius < 1.6 {
+            disk_e += f64::from(p_after[i]).powi(2);
+            disk_n += 1;
+        } else if radius <= 2.6 {
+            ring_e += f64::from(p_in[i]).powi(2);
+            ring_n += 1;
+        }
+        if (1.4..=1.8).contains(&radius) {
+            sum += difference;
+            count += 1;
+            if radius < 1.6 {
+                // The SYN-BLEM rings lie strictly inside the frame.
+                for next in [i - 1, i + 1, i - w, i + w] {
+                    if radius_at(next) >= 1.6 {
+                        crossing = crossing.max((delta_l[i] - delta_l[next]).abs());
+                    }
+                }
+            }
+        }
+    }
+    assert!(count > 0, "each spot must sample the boundary ring");
+    assert!(
+        disk_n > 0 && ring_n > 0,
+        "each spot must sample disk and ring"
+    );
+    let p_ratio = (disk_e / f64::from(disk_n)) / (ring_e / f64::from(ring_n));
+    (sum / f64::from(count), crossing, visible, p_ratio)
+}
+
+fn synthetic_landmarks(scene: &Scene) -> [[f32; 2]; 478] {
+    use regions::{FACE_OVAL, SKIN_PATCH_LEFT, SKIN_PATCH_RIGHT};
+
+    // Match the landmark geometry used by the existing SYN-SKIN TRS tests.
+    let at = |x: f32, y: f32| [x, y].map(|v| scene.size as f32 / 2.0 + v * scene.face_width);
+    let mut landmarks = [at(0.0, 0.0); 478];
+    for (i, &index) in FACE_OVAL.iter().enumerate() {
+        let (dx, dy) = (i as f32 * std::f32::consts::TAU / FACE_OVAL.len() as f32).sin_cos();
+        landmarks[usize::from(index)] = at(0.5 * dx, -0.54 * dy);
+    }
+    for (patch, side) in [(SKIN_PATCH_LEFT, 1.0), (SKIN_PATCH_RIGHT, -1.0)] {
+        for (&index, [x, y]) in patch.iter().zip([[0.17, 0.0], [0.3, 0.03], [0.2, 0.15]]) {
+            landmarks[usize::from(index)] = at(side * x, y);
+        }
+    }
+    landmarks
+}
+
+fn synthetic_oklab(light: f32, red: f32, oklab: &OklabWork, mt: &Mt0) -> [f32; 3] {
+    // SYN-BLEM specifies Oklab L and Lab D50 a*. Keep L and Oklab b fixed
+    // while solving for the Oklab a that realizes the supplied Lab a*.
+    let mut low = -0.05_f32;
+    let mut high = 0.2_f32;
+    for _ in 0..20 {
+        let mid = f32::midpoint(low, high);
+        let rgb = oklab.to_work([f64::from(light), f64::from(mid), 0.024]);
+        if mt.lab(rgb.map(|v| v as f32), 1.0)[1] < f64::from(red) {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    [light, f32::midpoint(low, high), 0.024]
+}
