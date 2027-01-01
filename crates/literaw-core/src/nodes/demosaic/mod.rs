@@ -236,7 +236,6 @@ struct Plan {
     tile: u32,
     /// Halo thuật toán + halo giai đoạn H.
     halo: u32,
-    mismatch: bool,
 }
 
 /// N04 — demosaic + giai đoạn H + finalize. Đầu ra CPU: RGBA f32 `roi.w × roi.h` (half-size:
@@ -304,6 +303,10 @@ impl DemosaicNode {
         };
         let first = self.first_frame.load(Ordering::Relaxed);
         let (algo, mismatch) = resolve_algo(p.demosaic.method, kind, quality, level, first);
+        // Here and not per run: the key may find the equivalent method's result in a cache.
+        if mismatch && !self.warned.swap(true, Ordering::Relaxed) {
+            tracing::warn!(?algo, "demosaic.method không hợp CFA");
+        }
         let (tile, halo) = match algo {
             DemosaicAlgo::HalfSize => (0, 0),
             DemosaicAlgo::Rcd => (1024, HALO_RCD),
@@ -321,7 +324,6 @@ impl DemosaicNode {
             algo,
             tile,
             halo: halo + extra,
-            mismatch,
         }
     }
 
@@ -577,9 +579,6 @@ impl DemosaicNode {
             h: r.h,
         };
         let plan = self.plan(p, input.quality, input.level);
-        if plan.mismatch && !self.warned.swap(true, Ordering::Relaxed) {
-            tracing::warn!(algo = ?plan.algo, "demosaic.method không hợp CFA");
-        }
         // M1 phụ thuộc 13 px, hơn halo hợp đồng 1 px (verification.md, chờ CHG).
         let halo = plan.halo + u32::from(plan.algo == DemosaicAlgo::Markesteijn1);
         let full_frame = (plan.algo != DemosaicAlgo::HalfSize

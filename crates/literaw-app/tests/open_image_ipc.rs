@@ -1715,12 +1715,26 @@ fn clipped_raw(xtrans: bool) -> Vec<u8> {
 #[test]
 fn n04_settled_bayer_and_xtrans_follow_the_saved_and_live_edits() {
     let _turn = gpu_turn();
-    let has_gpu = preview_device().is_some();
+    let gpu = preview_device();
+    check_n04_settled("CPU", &DevelopHost::default(), gpu.is_some());
+    if let Some((device, queue)) = gpu {
+        let host = DevelopHost::with_ready(
+            GpuChoice {
+                adapter: "auto".into(),
+                backend: Api::Dx12,
+            },
+            DevelopGpu::new(device, queue),
+        );
+        check_n04_settled("GPU", &host, true);
+    }
+}
+
+fn check_n04_settled(backend: &str, host: &DevelopHost, has_gpu: bool) {
     for (label, xtrans, fast, hq, mapped_hq) in [
         ("Bayer", false, "rcd", "hq", "markesteijn3"),
         ("X-Trans", true, "markesteijn1", "markesteijn3", "hq"),
     ] {
-        let fx = Fixture::with_image(DevelopHost::default(), false, &clipped_raw(xtrans));
+        let fx = Fixture::with_image(host.clone(), false, &clipped_raw(xtrans));
         fx.write_sidecar(&json!({"params": {
             "denoise": {"chroma": 0}, "sharpen": {"amount": 0},
             "exposure": {"hl_reconstruct": "off", "ev": -1.5}
@@ -1748,36 +1762,43 @@ fn n04_settled_bayer_and_xtrans_follow_the_saved_and_live_edits() {
         let opposed = edit(json!({"exposure": {"hl_reconstruct": "opposed"}}));
         assert!(
             off != clip && off != opposed && clip != opposed,
-            "{label}: H modes must reach the settled frame"
+            "{backend} {label}: H modes must reach the settled frame"
         );
         assert_eq!(
             off.len(),
             12 * 16 * 4,
-            "{label}: L2 covers the whole sensor"
+            "{backend} {label}: L2 covers the whole sensor"
         );
-        assert_eq!(half.len(), 6 * 8 * 4, "{label}: fast opening frame");
+        assert_eq!(
+            half.len(),
+            6 * 8 * 4,
+            "{backend} {label}: fast opening frame"
+        );
         assert_eq!(
             opposed,
             edit(json!({"demosaic": {"method": fast}})),
-            "{label}: Auto at fit"
+            "{backend} {label}: Auto at fit"
         );
         if has_gpu {
             assert_l2_parity(
-                &format!("{label} fast opposed"),
+                &format!("{backend} {label} fast opposed"),
                 &opposed,
                 &fx.export_png("fast", Some(session)),
             );
         }
         let high = edit(json!({"demosaic": {"method": hq}}));
-        assert_ne!(high, opposed, "{label}: explicit high quality seed");
+        assert_ne!(
+            high, opposed,
+            "{backend} {label}: explicit high quality seed"
+        );
         assert_eq!(
             high,
             edit(json!({"demosaic": {"method": mapped_hq}})),
-            "{label}: mismatched CFA fallback"
+            "{backend} {label}: mismatched CFA fallback"
         );
         if has_gpu {
             assert_l2_parity(
-                &format!("{label} high opposed"),
+                &format!("{backend} {label} high opposed"),
                 &high,
                 &fx.export_png("opposed", Some(session)),
             );
@@ -1792,13 +1813,13 @@ fn n04_settled_bayer_and_xtrans_follow_the_saved_and_live_edits() {
             let opposed = fx.export_png("saved", Some(session));
             let _ = edit(json!({"exposure": {"hl_reconstruct": "off"}}));
             assert_l2_parity(
-                &format!("{label} high off"),
+                &format!("{backend} {label} high off"),
                 &off,
                 &fx.export_png("off", Some(session)),
             );
             let _ = edit(json!({"exposure": {"hl_reconstruct": "clip"}}));
             assert_l2_parity(
-                &format!("{label} high clip"),
+                &format!("{backend} {label} high clip"),
                 &clip,
                 &fx.export_png("clip", Some(session)),
             );

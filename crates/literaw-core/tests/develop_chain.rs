@@ -2746,9 +2746,14 @@ fn n04_prep_key_tracks_resolved_algorithm_and_highlight_mode() {
     let mut vignette = VignetteParamsGpu::of_lens(None, (8, 8));
     (vignette.enabled, vignette.v, vignette.r_norm) = (1, 1.0, 4.0);
     node.set_vignette(vignette);
-    assert_ne!(
-        clip,
-        demosaic_seed_key(&ctx, &node, &params, Quality::Export, 0)
+    let corrected = demosaic_seed_key(&ctx, &node, &params, Quality::Export, 0);
+    assert_ne!(clip, corrected);
+    vignette.r_norm = vignette.r_norm.next_up();
+    node.set_vignette(vignette);
+    assert_eq!(
+        corrected,
+        demosaic_seed_key(&ctx, &node, &params, Quality::Export, 0),
+        "levels differ only in the rounding of the radius"
     );
 }
 

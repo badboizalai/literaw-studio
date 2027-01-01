@@ -31,7 +31,7 @@ use crate::analysis::mask_refine::{
     BaseImage, FaceId, MaskClass, MaskRefine, MaskSet, NeutralGuide, SourceLevels,
 };
 use crate::export::{PyrError, TileSource};
-use crate::geom::{GeomConsts, GeomMap, Orientation, WarpParamsGpu};
+use crate::geom::{GeomConsts, GeomMap, Orientation, VignetteParamsGpu, WarpParamsGpu};
 use crate::graph::cache::{
     AdapterClass, CacheEntry, CacheKey, CachePayload, NodeCache, Quality, RenderCtx, Roi, cache_key,
 };
@@ -233,7 +233,11 @@ pub fn demosaic_seed_key(
         Cfa::None => hash.update(&[]),
     };
     if let Some(vignette) = node.vignette() {
-        hash.update(bytemuck::bytes_of(vignette));
+        // Preview rescales the radius from its level size; ignore the float rounding.
+        hash.update(bytemuck::bytes_of(&VignetteParamsGpu {
+            r_norm: vignette.r_norm.round(),
+            ..*vignette
+        }));
     }
     hash.update(&node.key_ext(params, quality, level));
     *hash.finalize().as_bytes()
