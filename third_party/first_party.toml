@@ -1,0 +1,45 @@
+# Danh sách tệp first-party trong payload NSIS/portable (SPEC-D07 REQ-D07-05, SPEC-D01).
+# Mọi tệp trong packaging/bundle-manifest.json không nằm ở THIRD_PARTY.toml phải khai báo tại đây.
+version = 1
+
+[[file]]
+path = "literaw-studio.exe"
+kind = "exe"
+variants = ["setup", "offline-setup", "portable"]
+description = "Tauri release executable of LiteRAW Studio (signed by project)"
+
+[[file]]
+path = "presets/**"
+kind = "data-dir"
+variants = ["setup", "offline-setup", "portable"]
+description = "Approved first-party system presets (SPEC-L01)"
+
+[[file]]
+path = "samples/**"
+kind = "data-dir"
+variants = ["setup", "offline-setup", "portable"]
+description = "Bundled CC0-1.0 sample RAW assets and manifest owned by LiteRAW Studio (SPEC-U07)"
+
+[[file]]
+path = "resources/models/models.lock.json"
+kind = "data-file"
+variants = ["setup", "offline-setup", "portable"]
+description = "Pinned AI model lock manifest v2 (DEC-001)"
+
+[[file]]
+path = "licenses/**"
+kind = "data-dir"
+variants = ["setup", "offline-setup", "portable"]
+description = "Generated THIRD_PARTY_NOTICES, license texts, and LibRaw LGPL-2.1 notices (SPEC-D07)"
+
+[[file]]
+path = "portable.flag"
+kind = "flag"
+variants = ["portable"]
+description = "Marker file enabling portable mode (SPEC-D01)"
+
+[[file]]
+path = "README-portable.txt"
+kind = "data-file"
+variants = ["portable"]
+description = "Localized portable mode instructions (SPEC-D01)"

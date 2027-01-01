@@ -1,0 +1,11 @@
+Microsoft Visual C++ Redistributable (app-local CRT) — Redistribution Terms Notice
+==================================================================================
+
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+The Microsoft Visual C++ Runtime libraries (`vcruntime140.dll`,
+`vcruntime140_1.dll`, `msvcp140.dll`) are distributed app-local from the
+Visual Studio Redistributable (`$VCToolsRedistDir/x64/Microsoft.VC*.CRT/`)
+in accordance with the Microsoft Visual Studio Software License Terms for
+Redistributable Code (DEC-134):
+https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
