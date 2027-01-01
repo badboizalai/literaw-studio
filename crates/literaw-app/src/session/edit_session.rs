@@ -484,6 +484,62 @@ impl EditSession {
         self.change(|store| store.reset(scope))
     }
 
+    /// Updates only the `ai` reference of an existing mask after automatic regeneration
+    /// (REQ-M05-10): preserves user components/adjustments, skips History, and defers disk write
+    /// until the next save. Returns `Ok(None)` if the mask was deleted or its `ai` ref changed.
+    ///
+    /// # Errors
+    /// `E_CANCELLED` if cancelled/closed, or `E_INVALID_ARG` if the resulting mask fails validation.
+    pub(crate) fn refresh_ai_ref(
+        &self,
+        mask_id: &str,
+        expected_ai: &Value,
+        new_ai: &Value,
+        cancel: &CancellationToken,
+    ) -> Result<Option<u32>, IpcError> {
+        if cancel.is_cancelled() || self.closed.is_cancelled() {
+            return Err(IpcError::new(ErrorCode::Cancelled));
+        }
+        let mut store = self.store();
+        let current = store.get();
+        let Some(at) = current.masks.iter().position(|m| m["id"] == mask_id) else {
+            return Ok(None);
+        };
+        if &current.masks[at]["ai"] != expected_ai {
+            return Ok(None);
+        }
+        if expected_ai == new_ai {
+            return Ok(Some(store.rev()));
+        }
+        let mut next = current.clone();
+        next.masks[at]["ai"] = new_ai.clone();
+        serde_json::from_value::<literaw_core::params::mask::Mask>(next.masks[at].clone())
+            .map_err(|_| IpcError::new(ErrorCode::InvalidArg))?
+            .validate()
+            .map_err(|_| IpcError::new(ErrorCode::InvalidArg))?;
+        let change = store
+            .replace_all(next.clone(), ChangeSource::Auto)
+            .map_err(IpcError::from)?;
+        if self.readonly.is_none()
+            && let Some(autosave) = &self.autosave
+        {
+            let mut autosave = autosave.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some(slot) = autosave
+                .doc
+                .params
+                .masks
+                .iter_mut()
+                .find(|m| m["id"] == mask_id && &m["ai"] == expected_ai)
+            {
+                slot["ai"] = new_ai.clone();
+            }
+        }
+        if let Some(change) = change {
+            self.publish_change(&store, change.rev, change.source);
+        }
+        Ok(Some(store.rev()))
+    }
+
     /// Runs `edit` and publishes what it changed: History, `dev://params-changed`, render.
     pub(crate) fn change<E>(
         &self,
