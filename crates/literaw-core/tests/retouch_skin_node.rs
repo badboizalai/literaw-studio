@@ -1,13 +1,20 @@
 //! T-R01-09 — N15 skin layers at the N14/A04 boundary.
-#![allow(clippy::cast_precision_loss, clippy::unwrap_used)]
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::float_cmp, // untouched pixels must match bit for bit
+    clippy::too_many_lines,
+    clippy::unwrap_used
+)]
 
+use std::collections::BTreeMap;
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering::Relaxed},
 };
 
 use literaw_ai::{
-    face::{Affine2, Face, FaceId, Keypoints6, PointN, Pose, RectN},
+    face::{Affine2, Face, FaceId, FaceQuality, Keypoints6, PointN, Pose, RectN},
     parsing::{Capability, FaceMasks, MaskClass, MaskPlane, MaskSet, MaskSource},
 };
 use literaw_color::{
@@ -88,7 +95,7 @@ fn face(id: u64, width: f32) -> Face {
             pitch_deg: 0.0,
             roll_deg: 0.0,
         },
-        quality: Default::default(),
+        quality: FaceQuality::default(),
         roi_passes: 1,
     }
 }
@@ -132,7 +139,7 @@ fn analysis(confidence: f32) -> FeatureAnalysis {
             faceset_hash: [0; 32],
             mask_w: W,
             mask_h: H,
-            global: Default::default(),
+            global: BTreeMap::default(),
             faces: vec![plane(1, confidence), plane(2, 1.0)],
             face_owner: Some(make_plane(
                 (0..H)
@@ -151,7 +158,7 @@ fn sample(x: u32, y: u32) -> [f32; 3] {
     let l = 0.25
         + 0.016 * (x as f32 * 0.31).sin() * (y as f32 * 0.27).cos()
         + 0.023 * (x as f32 * 0.09 + y as f32 * 0.07).sin();
-    if x < 12 || y < 20 || y >= 140 {
+    if x < 12 || !(20..140).contains(&y) {
         [l + 0.21, l + 0.12, l + 0.03]
     } else {
         [l + 0.045, l, l - 0.02]
@@ -546,6 +553,89 @@ fn contrasting_surroundings_leave_no_halo_at_mask_borders() {
         }
         eprintln!("{mode:?}: border ΔL max {max_dl:.6}");
         assert!(max_dl <= 0.01, "{mode:?}: border ΔL {max_dl}");
+    }
+}
+
+// TC-INT-SKIN-005
+// Above 1024 px the bands come from a coarser level and a reduced ROI. They must still line
+// up with the image, so the change is in antiphase with the blotches that smoothing removes.
+#[test]
+fn reduced_canonical_bands_stay_aligned_at_every_level() {
+    let frame = [2400_u32, 1200];
+    let blotch = |v: f32| (v * std::f32::consts::TAU / 60.0).sin();
+    let scene = |r: RenderRegion| -> Vec<[f32; 3]> {
+        let step = (1 << r.level) as f32;
+        (r.y..r.y + r.h)
+            .flat_map(|y| {
+                (r.x..r.x + r.w).map(move |x| {
+                    let detail = blotch((x as f32 + 0.5) * step) + blotch((y as f32 + 0.5) * step);
+                    [0.25 + 0.01 * detail; 3]
+                })
+            })
+            .collect()
+    };
+    let cancel = CancellationToken::new();
+    let levels = std::sync::Mutex::new(Vec::new());
+    let read_rgb = |r: RenderRegion| {
+        levels.lock().unwrap().push(r.level);
+        Ok(scene(r))
+    };
+    let alpha = |r: RenderRegion| Ok(vec![1.0; (r.w * r.h) as usize]);
+    let layer = SkinLayer::SkinSmooth(Some(strong()));
+    let edit = SkinEdit {
+        target: SkinTarget::Brush {
+            face: None,
+            key: CacheKey([5; 32]),
+            alpha: &alpha,
+        },
+        layer: &layer,
+        automatic: false,
+        enabled: true,
+        opacity: 100,
+        canonical_roi: Roi {
+            x: 0,
+            y: 0,
+            w: frame[0],
+            h: frame[1],
+        },
+    };
+    let inputs = SkinInputs {
+        frame,
+        input_key: CacheKey([6; 32]),
+        analysis: None,
+        coords: &Grid,
+        read_rgb: &read_rgb,
+        cancel: &cancel,
+    };
+    let prepared = SkinNode::default().prepare(inputs, &[edit]).unwrap();
+    assert_eq!(
+        *levels.lock().unwrap(),
+        [1],
+        "1200 px at L1 is enough for 1024"
+    );
+
+    let work = OklabWork::new().unwrap();
+    let to_l = |p: [f32; 3]| work.from_work(p.map(f64::from))[0];
+    for level in 0..=2 {
+        let r = RenderRegion {
+            level,
+            x: 800 >> level,
+            y: 400 >> level,
+            w: 800 >> level,
+            h: 400 >> level,
+        };
+        let out = prepared.render(r, false).unwrap().pixels;
+        let (mut dd, mut cc, mut dc) = (0.0, 0.0, 0.0);
+        for (&after, before) in out.iter().zip(scene(r)) {
+            let detail = to_l(before) - to_l([0.25; 3]);
+            let change = to_l(after) - to_l(before);
+            dd += detail * detail;
+            cc += change * change;
+            dc += detail * change;
+        }
+        let correlation = dc / (dd * cc).sqrt();
+        eprintln!("L{level}: change/detail correlation {correlation:.6}");
+        assert!(correlation <= -0.995, "L{level}: correlation {correlation}");
     }
 }
 
