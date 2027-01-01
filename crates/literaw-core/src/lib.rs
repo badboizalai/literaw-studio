@@ -10,6 +10,7 @@
 compile_error!("`patent-review-filters` is for debug builds only (CHG-0076)");
 
 pub use literaw_ai::runtime as ai;
+pub use literaw_retouch::guard;
 pub mod analysis;
 pub mod compare;
 pub mod error;

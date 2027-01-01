@@ -112,6 +112,7 @@ fn validate_preset_import_path(path: &Path) -> Result<(), IpcError> {
 }
 
 /// Lists presets matching the optional filter criteria (REQ-L01-17).
+/// A selected profile ranks that filtered list (REQ-L04-12).
 ///
 /// # Errors
 /// Returns `E_UNKNOWN` on an unexpected panic at the IPC boundary.
@@ -125,6 +126,7 @@ pub async fn preset_list(
     context: Option<String>,
     text: Option<String>,
     favorites_only: Option<bool>,
+    rank_context_id: Option<String>,
 ) -> IpcResult<Vec<PresetSummary>> {
     let library = Arc::clone(library.inner());
     let filter = PresetListFilter {
@@ -136,7 +138,16 @@ pub async fn preset_list(
         favorites_only,
     };
     ipc_guard("preset_list", move || {
-        blocking(move || Ok(library.list(&filter)))
+        blocking(move || {
+            let mut presets = library.list(&filter);
+            if let Some(id) = rank_context_id
+                && let Some(profile) = crate::context::catalog()?.get(&id)
+            {
+                let recommended = crate::context::order::recommended(&library, profile);
+                crate::context::order::rank_presets(&mut presets, profile, &recommended);
+            }
+            Ok(presets)
+        })
     })
     .await
 }

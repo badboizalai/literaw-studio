@@ -1,0 +1,3507 @@
+{
+  "app_version": "0.1.0",
+  "components": [
+    {
+      "group": "library",
+      "name": "@floating-ui/core",
+      "source_url": "https://github.com/floating-ui/floating-ui.git",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-110.txt"
+      ],
+      "version": "1.8.1"
+    },
+    {
+      "group": "library",
+      "name": "@floating-ui/dom",
+      "source_url": "https://github.com/floating-ui/floating-ui.git",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-110.txt"
+      ],
+      "version": "1.8.1"
+    },
+    {
+      "group": "library",
+      "name": "@floating-ui/utils",
+      "source_url": "https://github.com/floating-ui/floating-ui.git",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-110.txt"
+      ],
+      "version": "0.2.13"
+    },
+    {
+      "group": "library",
+      "name": "@tanstack/svelte-virtual",
+      "source_url": "https://github.com/TanStack/virtual.git",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-111.txt"
+      ],
+      "version": "3.14.1"
+    },
+    {
+      "group": "library",
+      "name": "@tanstack/virtual-core",
+      "source_url": "https://github.com/TanStack/virtual.git",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-111.txt"
+      ],
+      "version": "3.21.1"
+    },
+    {
+      "group": "library",
+      "name": "@tauri-apps/api",
+      "source_url": "https://github.com/tauri-apps/tauri.git",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/Apache-2.0-OR-MIT.txt",
+        "texts/Apache-2.0-OR-MIT-2.txt"
+      ],
+      "version": "2.13.0"
+    },
+    {
+      "group": "library",
+      "name": "adler2",
+      "source_url": "https://github.com/oyvindln/adler2",
+      "spdx": "0BSD OR MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "2.0.1"
+    },
+    {
+      "group": "library",
+      "name": "ahash",
+      "source_url": "https://github.com/tkaitchuck/ahash",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-48.txt"
+      ],
+      "version": "0.8.17"
+    },
+    {
+      "group": "library",
+      "name": "aho-corasick",
+      "source_url": "https://github.com/BurntSushi/aho-corasick",
+      "spdx": "Unlicense OR MIT",
+      "text_paths": [
+        "texts/MIT-141.txt"
+      ],
+      "version": "1.1.5"
+    },
+    {
+      "group": "library",
+      "name": "alloc-no-stdlib",
+      "source_url": "https://github.com/dropbox/rust-alloc-no-stdlib",
+      "spdx": "BSD-3-Clause",
+      "text_paths": [
+        "texts/BSD-3-Clause-3.txt"
+      ],
+      "version": "3.0.0"
+    },
+    {
+      "group": "library",
+      "name": "alloc-stdlib",
+      "source_url": "https://github.com/dropbox/rust-alloc-no-stdlib",
+      "spdx": "BSD-3-Clause",
+      "text_paths": [
+        "texts/BSD-3-Clause-7.txt"
+      ],
+      "version": "0.3.0"
+    },
+    {
+      "group": "library",
+      "name": "allocator-api2",
+      "source_url": "https://github.com/zakarumych/allocator-api2",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "0.2.22"
+    },
+    {
+      "group": "library",
+      "name": "anyhow",
+      "source_url": "https://github.com/dtolnay/anyhow",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.0.105"
+    },
+    {
+      "group": "library",
+      "name": "arrayvec",
+      "source_url": "https://github.com/bluss/arrayvec",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-83.txt"
+      ],
+      "version": "0.7.9"
+    },
+    {
+      "group": "library",
+      "name": "ash",
+      "source_url": "https://github.com/ash-rs/ash",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-24.txt"
+      ],
+      "version": "0.38.0+1.3.281"
+    },
+    {
+      "group": "library",
+      "name": "atomic-waker",
+      "source_url": "https://github.com/smol-rs/atomic-waker",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-3.txt",
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.1.2"
+    },
+    {
+      "group": "library",
+      "name": "aws-lc-rs",
+      "source_url": "https://github.com/aws/aws-lc-rs",
+      "spdx": "ISC AND (Apache-2.0 OR ISC)",
+      "text_paths": [
+        "texts/ISC-4.txt"
+      ],
+      "version": "1.20.0"
+    },
+    {
+      "group": "library",
+      "name": "aws-lc-sys",
+      "source_url": "https://github.com/aws/aws-lc-rs",
+      "spdx": "ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)",
+      "text_paths": [
+        "texts/Apache-2.0-7.txt",
+        "texts/BSD-3-Clause-7.txt",
+        "texts/ISC-4.txt",
+        "texts/MIT-143.txt"
+      ],
+      "version": "0.48.0"
+    },
+    {
+      "group": "library",
+      "name": "base64",
+      "source_url": "https://github.com/marshallpierce/rust-base64",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-147.txt"
+      ],
+      "version": "0.23.1"
+    },
+    {
+      "group": "library",
+      "name": "bit-set",
+      "source_url": "https://github.com/contain-rs/bit-vec",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-74.txt"
+      ],
+      "version": "0.11.1"
+    },
+    {
+      "group": "library",
+      "name": "bit-set",
+      "source_url": "https://github.com/contain-rs/bit-set",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-74.txt"
+      ],
+      "version": "0.8.0"
+    },
+    {
+      "group": "library",
+      "name": "bit-vec",
+      "source_url": "https://github.com/contain-rs/bit-vec",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-74.txt"
+      ],
+      "version": "0.10.2"
+    },
+    {
+      "group": "library",
+      "name": "bit-vec",
+      "source_url": "https://github.com/contain-rs/bit-vec",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-74.txt"
+      ],
+      "version": "0.8.0"
+    },
+    {
+      "group": "library",
+      "name": "bitflags",
+      "source_url": "https://github.com/bitflags/bitflags",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-11.txt"
+      ],
+      "version": "2.13.2"
+    },
+    {
+      "group": "library",
+      "name": "blake3",
+      "source_url": "https://github.com/BLAKE3-team/BLAKE3",
+      "spdx": "CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception",
+      "text_paths": [
+        "texts/Apache-2.0-7.txt"
+      ],
+      "version": "1.8.9"
+    },
+    {
+      "group": "library",
+      "name": "block-buffer",
+      "source_url": "https://github.com/RustCrypto/utils",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-52.txt"
+      ],
+      "version": "0.12.2"
+    },
+    {
+      "group": "library",
+      "name": "borrow-or-share",
+      "source_url": "https://github.com/yescallop/borrow-or-share",
+      "spdx": "MIT-0",
+      "text_paths": [
+        "texts/MIT-0.txt"
+      ],
+      "version": "0.2.4"
+    },
+    {
+      "group": "library",
+      "name": "brotli",
+      "source_url": "https://github.com/dropbox/rust-brotli",
+      "spdx": "BSD-3-Clause AND MIT",
+      "text_paths": [
+        "texts/BSD-3-Clause-3.txt",
+        "texts/MIT-4.txt"
+      ],
+      "version": "9.1.6"
+    },
+    {
+      "group": "library",
+      "name": "brotli-decompressor",
+      "source_url": "https://github.com/dropbox/rust-brotli-decompressor",
+      "spdx": "BSD-3-Clause OR MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "6.4.2"
+    },
+    {
+      "group": "library",
+      "name": "bytecount",
+      "source_url": "https://github.com/llogiq/bytecount",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-42.txt"
+      ],
+      "version": "0.6.9"
+    },
+    {
+      "group": "library",
+      "name": "bytemuck",
+      "source_url": "https://github.com/Lokathor/bytemuck",
+      "spdx": "Zlib OR Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-97.txt"
+      ],
+      "version": "1.25.2"
+    },
+    {
+      "group": "library",
+      "name": "bytes",
+      "source_url": "https://github.com/tokio-rs/bytes",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-46.txt"
+      ],
+      "version": "1.12.2"
+    },
+    {
+      "group": "library",
+      "name": "cfb",
+      "source_url": "https://github.com/mdsteele/rust-cfb",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-92.txt"
+      ],
+      "version": "0.14.0"
+    },
+    {
+      "group": "library",
+      "name": "cfg-if",
+      "source_url": "https://github.com/rust-lang/cfg-if",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-8.txt"
+      ],
+      "version": "1.0.5"
+    },
+    {
+      "group": "library",
+      "name": "codespan-reporting",
+      "source_url": "https://github.com/brendanzab/codespan",
+      "spdx": "Apache-2.0",
+      "text_paths": [
+        "texts/Apache-2.0-2.txt"
+      ],
+      "version": "0.13.1"
+    },
+    {
+      "group": "library",
+      "name": "concurrent-queue",
+      "source_url": "https://github.com/smol-rs/concurrent-queue",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "2.5.0"
+    },
+    {
+      "group": "library",
+      "name": "const-oid",
+      "source_url": "https://github.com/RustCrypto/formats",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-66.txt"
+      ],
+      "version": "0.10.3"
+    },
+    {
+      "group": "library",
+      "name": "constant_time_eq",
+      "source_url": "https://codeberg.org/cesarb/constant_time_eq",
+      "spdx": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "text_paths": [
+        "texts/Apache-2.0-7.txt"
+      ],
+      "version": "0.6.2"
+    },
+    {
+      "group": "library",
+      "name": "cookie",
+      "source_url": "https://github.com/SergioBenitez/cookie-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-41.txt"
+      ],
+      "version": "0.18.4"
+    },
+    {
+      "group": "library",
+      "name": "cpufeatures",
+      "source_url": "https://github.com/RustCrypto/utils",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-66.txt"
+      ],
+      "version": "0.3.2"
+    },
+    {
+      "group": "library",
+      "name": "crash-context",
+      "source_url": "https://github.com/rust-minidump/minidump-writer",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-60.txt"
+      ],
+      "version": "0.8.1"
+    },
+    {
+      "group": "library",
+      "name": "crash-handler",
+      "source_url": "https://github.com/EmbarkStudios/crash-handling",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-60.txt"
+      ],
+      "version": "0.8.1"
+    },
+    {
+      "group": "library",
+      "name": "crc32fast",
+      "source_url": "https://github.com/srijs/rust-crc32fast",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-95.txt"
+      ],
+      "version": "1.5.6"
+    },
+    {
+      "group": "library",
+      "name": "crossbeam-channel",
+      "source_url": "https://github.com/crossbeam-rs/crossbeam",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-146.txt"
+      ],
+      "version": "0.5.17"
+    },
+    {
+      "group": "library",
+      "name": "crossbeam-deque",
+      "source_url": "https://github.com/crossbeam-rs/crossbeam",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-146.txt"
+      ],
+      "version": "0.8.8"
+    },
+    {
+      "group": "library",
+      "name": "crossbeam-epoch",
+      "source_url": "https://github.com/crossbeam-rs/crossbeam",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-146.txt"
+      ],
+      "version": "0.9.21"
+    },
+    {
+      "group": "library",
+      "name": "crossbeam-utils",
+      "source_url": "https://github.com/crossbeam-rs/crossbeam",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-146.txt"
+      ],
+      "version": "0.8.23"
+    },
+    {
+      "group": "library",
+      "name": "crypto-common",
+      "source_url": "https://github.com/RustCrypto/traits",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-68.txt"
+      ],
+      "version": "0.2.2"
+    },
+    {
+      "group": "library",
+      "name": "ctor",
+      "source_url": "https://github.com/mmastrac/linktime",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-134.txt"
+      ],
+      "version": "1.0.15"
+    },
+    {
+      "group": "library",
+      "name": "curve25519-dalek",
+      "source_url": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek",
+      "spdx": "BSD-3-Clause",
+      "text_paths": [
+        "texts/BSD-3-Clause-5.txt"
+      ],
+      "version": "5.1.0"
+    },
+    {
+      "group": "library",
+      "name": "data-encoding",
+      "source_url": "https://github.com/ia0/data-encoding",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-142.txt"
+      ],
+      "version": "2.11.1"
+    },
+    {
+      "group": "library",
+      "name": "debugid",
+      "source_url": "https://github.com/getsentry/rust-debugid",
+      "spdx": "Apache-2.0",
+      "text_paths": [
+        "texts/Apache-2.0-4.txt"
+      ],
+      "version": "0.8.0"
+    },
+    {
+      "group": "library",
+      "name": "deranged",
+      "source_url": "https://github.com/jhpratt/deranged",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-77.txt"
+      ],
+      "version": "0.5.9"
+    },
+    {
+      "group": "library",
+      "name": "digest",
+      "source_url": "https://github.com/RustCrypto/traits",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-45.txt"
+      ],
+      "version": "0.11.3"
+    },
+    {
+      "group": "library",
+      "name": "dirs",
+      "source_url": "https://codeberg.org/dirs/dirs-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-50.txt"
+      ],
+      "version": "7.0.0"
+    },
+    {
+      "group": "library",
+      "name": "dirs-sys",
+      "source_url": "https://github.com/dirs-dev/dirs-sys-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-50.txt"
+      ],
+      "version": "0.5.0"
+    },
+    {
+      "group": "library",
+      "name": "dpi",
+      "source_url": "https://github.com/rust-windowing/winit",
+      "spdx": "Apache-2.0 AND MIT",
+      "text_paths": [
+        "texts/Apache-2.0-6.txt",
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.1.2"
+    },
+    {
+      "group": "library",
+      "name": "dunce",
+      "source_url": "https://gitlab.com/kornelski/dunce",
+      "spdx": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "text_paths": [
+        "texts/Apache-2.0-7.txt"
+      ],
+      "version": "1.0.5"
+    },
+    {
+      "group": "library",
+      "name": "dyn-clone",
+      "source_url": "https://github.com/dtolnay/dyn-clone",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.0.20"
+    },
+    {
+      "group": "library",
+      "name": "ed25519",
+      "source_url": "https://github.com/RustCrypto/signatures",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-54.txt"
+      ],
+      "version": "3.0.0"
+    },
+    {
+      "group": "library",
+      "name": "ed25519-dalek",
+      "source_url": "https://github.com/dalek-cryptography/curve25519-dalek/tree/main/ed25519-dalek",
+      "spdx": "BSD-3-Clause",
+      "text_paths": [
+        "texts/BSD-3-Clause-6.txt"
+      ],
+      "version": "3.0.0"
+    },
+    {
+      "group": "library",
+      "name": "either",
+      "source_url": "https://github.com/rayon-rs/either",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-16.txt"
+      ],
+      "version": "1.19.0"
+    },
+    {
+      "group": "library",
+      "name": "email_address",
+      "source_url": "https://github.com/johnstonskj/rust-email_address.git",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-88.txt"
+      ],
+      "version": "0.2.10"
+    },
+    {
+      "group": "library",
+      "name": "equivalent",
+      "source_url": "https://github.com/indexmap-rs/equivalent",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-32.txt"
+      ],
+      "version": "1.0.3"
+    },
+    {
+      "group": "library",
+      "name": "erased-serde",
+      "source_url": "https://github.com/dtolnay/erased-serde",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "0.4.12"
+    },
+    {
+      "group": "library",
+      "name": "error-graph",
+      "source_url": "https://github.com/marti4d/error-graph",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "0.1.1"
+    },
+    {
+      "group": "library",
+      "name": "failspot",
+      "source_url": "https://github.com/marti4d/failspot",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-135.txt"
+      ],
+      "version": "0.2.0"
+    },
+    {
+      "group": "library",
+      "name": "fallible-iterator",
+      "source_url": "https://github.com/sfackler/rust-fallible-iterator",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-21.txt"
+      ],
+      "version": "0.3.0"
+    },
+    {
+      "group": "library",
+      "name": "fallible-streaming-iterator",
+      "source_url": "https://github.com/sfackler/fallible-streaming-iterator",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-30.txt"
+      ],
+      "version": "0.1.9"
+    },
+    {
+      "group": "library",
+      "name": "fancy-regex",
+      "source_url": "https://github.com/fancy-regex/fancy-regex",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-136.txt"
+      ],
+      "version": "0.21.0"
+    },
+    {
+      "group": "library",
+      "name": "fast_image_resize",
+      "source_url": "https://github.com/cykooz/fast_image_resize",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-108.txt"
+      ],
+      "version": "5.5.0"
+    },
+    {
+      "group": "library",
+      "name": "fdeflate",
+      "source_url": "https://github.com/image-rs/fdeflate",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-129.txt"
+      ],
+      "version": "0.3.7"
+    },
+    {
+      "group": "library",
+      "name": "flate2",
+      "source_url": "https://github.com/rust-lang/flate2-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-14.txt"
+      ],
+      "version": "1.1.11"
+    },
+    {
+      "group": "library",
+      "name": "fluent-uri",
+      "source_url": "https://github.com/yescallop/fluent-uri-rs",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-121.txt"
+      ],
+      "version": "0.4.1"
+    },
+    {
+      "group": "library",
+      "name": "fnv",
+      "source_url": "https://github.com/servo/rust-fnv",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-37.txt"
+      ],
+      "version": "1.0.7"
+    },
+    {
+      "group": "library",
+      "name": "foldhash",
+      "source_url": "https://github.com/orlp/foldhash",
+      "spdx": "Zlib",
+      "text_paths": [
+        "texts/Zlib.txt"
+      ],
+      "version": "0.2.0"
+    },
+    {
+      "group": "library",
+      "name": "form_urlencoded",
+      "source_url": "https://github.com/servo/rust-url",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-6.txt"
+      ],
+      "version": "1.2.3"
+    },
+    {
+      "group": "library",
+      "name": "futures-channel",
+      "source_url": "https://github.com/rust-lang/futures-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-25.txt"
+      ],
+      "version": "0.3.34"
+    },
+    {
+      "group": "library",
+      "name": "futures-core",
+      "source_url": "https://github.com/rust-lang/futures-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-25.txt"
+      ],
+      "version": "0.3.34"
+    },
+    {
+      "group": "library",
+      "name": "futures-io",
+      "source_url": "https://github.com/rust-lang/futures-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-25.txt"
+      ],
+      "version": "0.3.34"
+    },
+    {
+      "group": "library",
+      "name": "futures-sink",
+      "source_url": "https://github.com/rust-lang/futures-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-25.txt"
+      ],
+      "version": "0.3.34"
+    },
+    {
+      "group": "library",
+      "name": "futures-task",
+      "source_url": "https://github.com/rust-lang/futures-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-25.txt"
+      ],
+      "version": "0.3.34"
+    },
+    {
+      "group": "library",
+      "name": "futures-util",
+      "source_url": "https://github.com/rust-lang/futures-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-25.txt"
+      ],
+      "version": "0.3.34"
+    },
+    {
+      "group": "library",
+      "name": "gcd",
+      "source_url": "https://github.com/frewsxcv/rust-gcd",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-27.txt"
+      ],
+      "version": "2.3.0"
+    },
+    {
+      "group": "library",
+      "name": "getrandom",
+      "source_url": "https://github.com/rust-random/getrandom",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-53.txt"
+      ],
+      "version": "0.3.4"
+    },
+    {
+      "group": "library",
+      "name": "getrandom",
+      "source_url": "https://github.com/rust-random/getrandom",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-56.txt"
+      ],
+      "version": "0.4.4"
+    },
+    {
+      "group": "library",
+      "name": "glob",
+      "source_url": "https://github.com/rust-lang/glob",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-11.txt"
+      ],
+      "version": "0.3.4"
+    },
+    {
+      "group": "library",
+      "name": "glow",
+      "source_url": "https://github.com/grovesNL/glow",
+      "spdx": "MIT OR Apache-2.0 OR Zlib",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "0.18.0"
+    },
+    {
+      "group": "library",
+      "name": "glutin_wgl_sys",
+      "source_url": "https://github.com/rust-windowing/glutin",
+      "spdx": "Apache-2.0",
+      "text_paths": [
+        "texts/Apache-2.0-5.txt"
+      ],
+      "version": "0.6.1"
+    },
+    {
+      "group": "library",
+      "name": "goblin",
+      "source_url": "https://github.com/m4b/goblin",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-150.txt"
+      ],
+      "version": "0.9.3"
+    },
+    {
+      "group": "library",
+      "name": "gpu-allocator",
+      "source_url": "https://github.com/Traverse-Research/gpu-allocator",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-67.txt"
+      ],
+      "version": "0.28.0"
+    },
+    {
+      "group": "library",
+      "name": "half",
+      "source_url": "https://github.com/VoidStarKat/half-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-130.txt"
+      ],
+      "version": "2.7.1"
+    },
+    {
+      "group": "library",
+      "name": "hashbrown",
+      "source_url": "https://github.com/rust-lang/hashbrown",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-26.txt"
+      ],
+      "version": "0.16.1"
+    },
+    {
+      "group": "library",
+      "name": "hashbrown",
+      "source_url": "https://github.com/rust-lang/hashbrown",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-26.txt"
+      ],
+      "version": "0.17.2"
+    },
+    {
+      "group": "library",
+      "name": "hashlink",
+      "source_url": "https://github.com/djc/hashlink",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-151.txt"
+      ],
+      "version": "0.12.3"
+    },
+    {
+      "group": "library",
+      "name": "heck",
+      "source_url": "https://github.com/withoutboats/heck",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-19.txt"
+      ],
+      "version": "0.5.0"
+    },
+    {
+      "group": "library",
+      "name": "http",
+      "source_url": "https://github.com/hyperium/http",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-43.txt"
+      ],
+      "version": "1.6.0"
+    },
+    {
+      "group": "library",
+      "name": "http-body",
+      "source_url": "https://github.com/hyperium/http-body",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-64.txt"
+      ],
+      "version": "1.1.0"
+    },
+    {
+      "group": "library",
+      "name": "http-body-util",
+      "source_url": "https://github.com/hyperium/http-body",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-64.txt"
+      ],
+      "version": "0.1.5"
+    },
+    {
+      "group": "library",
+      "name": "httparse",
+      "source_url": "https://github.com/seanmonstar/httparse",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-23.txt"
+      ],
+      "version": "1.10.1"
+    },
+    {
+      "group": "library",
+      "name": "hybrid-array",
+      "source_url": "https://github.com/RustCrypto/hybrid-array",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-70.txt"
+      ],
+      "version": "0.4.16"
+    },
+    {
+      "group": "library",
+      "name": "hyper",
+      "source_url": "https://github.com/hyperium/hyper",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-15.txt"
+      ],
+      "version": "1.13.1"
+    },
+    {
+      "group": "library",
+      "name": "hyper-rustls",
+      "source_url": "https://github.com/rustls/hyper-rustls",
+      "spdx": "Apache-2.0 OR ISC OR MIT",
+      "text_paths": [
+        "texts/MIT-28.txt"
+      ],
+      "version": "0.27.11"
+    },
+    {
+      "group": "library",
+      "name": "hyper-util",
+      "source_url": "https://github.com/hyperium/hyper-util",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-75.txt"
+      ],
+      "version": "0.1.22"
+    },
+    {
+      "group": "library",
+      "name": "icu_collections",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "2.4.0"
+    },
+    {
+      "group": "library",
+      "name": "icu_locale_core",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "2.4.0"
+    },
+    {
+      "group": "library",
+      "name": "icu_normalizer",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "2.4.0"
+    },
+    {
+      "group": "library",
+      "name": "icu_normalizer_data",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "2.4.0"
+    },
+    {
+      "group": "library",
+      "name": "icu_properties",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "2.4.0"
+    },
+    {
+      "group": "library",
+      "name": "icu_properties_data",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "2.4.0"
+    },
+    {
+      "group": "library",
+      "name": "icu_provider",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "2.4.0"
+    },
+    {
+      "group": "library",
+      "name": "idna",
+      "source_url": "https://github.com/servo/rust-url/",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-7.txt"
+      ],
+      "version": "1.1.0"
+    },
+    {
+      "group": "library",
+      "name": "idna_adapter",
+      "source_url": "https://github.com/hsivonen/idna_adapter",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-82.txt"
+      ],
+      "version": "1.2.2"
+    },
+    {
+      "group": "library",
+      "name": "indexmap",
+      "source_url": "https://github.com/indexmap-rs/indexmap",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-31.txt"
+      ],
+      "version": "2.15.0"
+    },
+    {
+      "group": "library",
+      "name": "infer",
+      "source_url": "https://github.com/bojand/infer",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-96.txt"
+      ],
+      "version": "0.22.0"
+    },
+    {
+      "group": "library",
+      "name": "ipnet",
+      "source_url": "https://github.com/krisprice/ipnet",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-84.txt"
+      ],
+      "version": "2.12.3"
+    },
+    {
+      "group": "library",
+      "name": "itoa",
+      "source_url": "https://github.com/dtolnay/itoa",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.0.19"
+    },
+    {
+      "group": "library",
+      "name": "json-patch",
+      "source_url": "https://github.com/idubrov/json-patch",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-91.txt"
+      ],
+      "version": "5.0.0"
+    },
+    {
+      "group": "library",
+      "name": "jsonptr",
+      "source_url": "https://github.com/chanced/jsonptr",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-114.txt"
+      ],
+      "version": "0.8.2"
+    },
+    {
+      "group": "library",
+      "name": "jsonschema",
+      "source_url": "https://github.com/Stranger6667/jsonschema",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-106.txt"
+      ],
+      "version": "0.67.0"
+    },
+    {
+      "group": "library",
+      "name": "jsonschema-graph",
+      "source_url": "https://github.com/Stranger6667/jsonschema",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.67.0"
+    },
+    {
+      "group": "library",
+      "name": "jsonschema-regex",
+      "source_url": "https://github.com/Stranger6667/jsonschema",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.67.0"
+    },
+    {
+      "group": "library",
+      "name": "jsonschema-value",
+      "source_url": "https://github.com/Stranger6667/jsonschema",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.67.0"
+    },
+    {
+      "group": "library",
+      "name": "kamadak-exif",
+      "source_url": "https://github.com/kamadak/exif-rs",
+      "spdx": "BSD-2-Clause",
+      "text_paths": [
+        "texts/BSD-2-Clause.txt",
+        "texts/BSD-2-Clause-2.txt",
+        "texts/BSD-2-Clause-3.txt",
+        "texts/BSD-2-Clause-4.txt"
+      ],
+      "version": "0.6.2"
+    },
+    {
+      "group": "library",
+      "name": "keyboard-types",
+      "source_url": "https://github.com/rust-windowing/keyboard-types",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-39.txt"
+      ],
+      "version": "0.8.3"
+    },
+    {
+      "group": "library",
+      "name": "khronos-egl",
+      "source_url": "https://github.com/timothee-haudebourg/khronos-egl",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "6.0.0"
+    },
+    {
+      "group": "library",
+      "name": "lazy_static",
+      "source_url": "https://github.com/rust-lang-nursery/lazy-static.rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.5.1"
+    },
+    {
+      "group": "library",
+      "name": "libc",
+      "source_url": "https://github.com/rust-lang/libc",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-81.txt"
+      ],
+      "version": "0.2.192"
+    },
+    {
+      "group": "library",
+      "name": "libloading",
+      "source_url": "https://github.com/nagisa/rust_libloading/",
+      "spdx": "ISC",
+      "text_paths": [
+        "texts/ISC-2.txt"
+      ],
+      "version": "0.8.9"
+    },
+    {
+      "group": "library",
+      "name": "libloading",
+      "source_url": "https://github.com/nagisa/rust_libloading/",
+      "spdx": "ISC",
+      "text_paths": [
+        "texts/ISC-2.txt"
+      ],
+      "version": "0.9.1"
+    },
+    {
+      "group": "library",
+      "name": "libm",
+      "source_url": "https://github.com/rust-lang/compiler-builtins",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.2.16"
+    },
+    {
+      "group": "library",
+      "name": "libsqlite3-sys",
+      "source_url": "https://github.com/rusqlite/rusqlite",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-13.txt"
+      ],
+      "version": "0.41.0"
+    },
+    {
+      "group": "library",
+      "name": "litemap",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "0.8.3"
+    },
+    {
+      "group": "library",
+      "name": "lock_api",
+      "source_url": "https://github.com/Amanieu/parking_lot",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-29.txt"
+      ],
+      "version": "0.4.14"
+    },
+    {
+      "group": "library",
+      "name": "log",
+      "source_url": "https://github.com/rust-lang/log",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-11.txt"
+      ],
+      "version": "0.4.35"
+    },
+    {
+      "group": "library",
+      "name": "macro_rules_attribute",
+      "source_url": "https://github.com/danielhenrymantilla/macro_rules_attribute-rs",
+      "spdx": "Apache-2.0 OR MIT OR Zlib",
+      "text_paths": [
+        "texts/MIT-98.txt"
+      ],
+      "version": "0.2.3"
+    },
+    {
+      "group": "library",
+      "name": "matchers",
+      "source_url": "https://github.com/hawkw/matchers",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-59.txt"
+      ],
+      "version": "0.2.0"
+    },
+    {
+      "group": "library",
+      "name": "memchr",
+      "source_url": "https://github.com/BurntSushi/memchr",
+      "spdx": "Unlicense OR MIT",
+      "text_paths": [
+        "texts/MIT-141.txt"
+      ],
+      "version": "2.8.4"
+    },
+    {
+      "group": "library",
+      "name": "memmap2",
+      "source_url": "https://github.com/RazrFalcon/memmap2-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-65.txt"
+      ],
+      "version": "0.9.12"
+    },
+    {
+      "group": "library",
+      "name": "micromap",
+      "source_url": "https://github.com/yegor256/micromap",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-76.txt"
+      ],
+      "version": "0.3.0"
+    },
+    {
+      "group": "library",
+      "name": "mime",
+      "source_url": "https://github.com/hyperium/mime",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-10.txt"
+      ],
+      "version": "0.3.18"
+    },
+    {
+      "group": "library",
+      "name": "minidump-common",
+      "source_url": "https://github.com/rust-minidump/rust-minidump",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-90.txt"
+      ],
+      "version": "0.26.1"
+    },
+    {
+      "group": "library",
+      "name": "minidump-writer",
+      "source_url": "https://github.com/rust-minidump/minidump-writer",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-102.txt"
+      ],
+      "version": "0.13.0"
+    },
+    {
+      "group": "library",
+      "name": "minidumper",
+      "source_url": "https://github.com/EmbarkStudios/crash-handling",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-60.txt"
+      ],
+      "version": "0.11.0"
+    },
+    {
+      "group": "library",
+      "name": "miniz_oxide",
+      "source_url": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
+      "spdx": "MIT OR Zlib OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-127.txt",
+        "texts/MIT-128.txt"
+      ],
+      "version": "0.8.9"
+    },
+    {
+      "group": "library",
+      "name": "miniz_oxide",
+      "source_url": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
+      "spdx": "MIT OR Zlib OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-127.txt",
+        "texts/MIT-128.txt"
+      ],
+      "version": "0.9.1"
+    },
+    {
+      "group": "library",
+      "name": "mio",
+      "source_url": "https://github.com/tokio-rs/mio",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-9.txt"
+      ],
+      "version": "1.2.6"
+    },
+    {
+      "group": "library",
+      "name": "moxcms",
+      "source_url": "https://github.com/awxkee/moxcms.git",
+      "spdx": "BSD-3-Clause OR Apache-2.0",
+      "text_paths": [
+        "texts/Apache-2.0.txt"
+      ],
+      "version": "0.9.3"
+    },
+    {
+      "group": "library",
+      "name": "muda",
+      "source_url": "https://github.com/tauri-apps/muda",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-117.txt"
+      ],
+      "version": "0.22.2"
+    },
+    {
+      "group": "library",
+      "name": "mutate_once",
+      "source_url": "https://github.com/kamadak/mutate_once-rs",
+      "spdx": "BSD-2-Clause",
+      "text_paths": [
+        "texts/BSD-2-Clause-5.txt"
+      ],
+      "version": "0.1.2"
+    },
+    {
+      "group": "library",
+      "name": "naga",
+      "source_url": "https://github.com/gfx-rs/wgpu",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-122.txt"
+      ],
+      "version": "31.0.1"
+    },
+    {
+      "group": "library",
+      "name": "naga-types",
+      "source_url": "https://github.com/gfx-rs/wgpu",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-122.txt"
+      ],
+      "version": "31.0.1"
+    },
+    {
+      "group": "library",
+      "name": "notify",
+      "source_url": "https://github.com/notify-rs/notify.git",
+      "spdx": "CC0-1.0",
+      "text_paths": [
+        "texts/CC0-1.0.txt"
+      ],
+      "version": "8.2.2"
+    },
+    {
+      "group": "library",
+      "name": "notify-types",
+      "source_url": "https://github.com/notify-rs/notify.git",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-73.txt"
+      ],
+      "version": "2.3.1"
+    },
+    {
+      "group": "library",
+      "name": "nu-ansi-term",
+      "source_url": "https://github.com/nushell/nu-ansi-term",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-137.txt"
+      ],
+      "version": "0.50.3"
+    },
+    {
+      "group": "library",
+      "name": "num-bigint",
+      "source_url": "https://github.com/rust-num/num-bigint",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-11.txt"
+      ],
+      "version": "0.4.8"
+    },
+    {
+      "group": "library",
+      "name": "num-conv",
+      "source_url": "https://github.com/jhpratt/num-conv",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-79.txt"
+      ],
+      "version": "0.2.2"
+    },
+    {
+      "group": "library",
+      "name": "num-integer",
+      "source_url": "https://github.com/rust-num/num-integer",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-11.txt"
+      ],
+      "version": "0.1.47"
+    },
+    {
+      "group": "library",
+      "name": "num-traits",
+      "source_url": "https://github.com/rust-num/num-traits",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-11.txt"
+      ],
+      "version": "0.2.19"
+    },
+    {
+      "group": "library",
+      "name": "once_cell",
+      "source_url": "https://github.com/matklad/once_cell",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.21.4"
+    },
+    {
+      "group": "library",
+      "name": "option-ext",
+      "source_url": "https://github.com/soc/option-ext.git",
+      "spdx": "MPL-2.0",
+      "text_paths": [
+        "texts/MPL-2.0.txt"
+      ],
+      "version": "0.2.0"
+    },
+    {
+      "group": "library",
+      "name": "ordered-float",
+      "source_url": "https://github.com/reem/rust-ordered-float",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-18.txt"
+      ],
+      "version": "5.5.1"
+    },
+    {
+      "group": "library",
+      "name": "ort",
+      "source_url": "https://github.com/pykeio/ort",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-120.txt"
+      ],
+      "version": "2.0.0-rc.15"
+    },
+    {
+      "group": "library",
+      "name": "ort-sys",
+      "source_url": "https://github.com/pykeio/ort",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-120.txt"
+      ],
+      "version": "2.0.0-rc.15"
+    },
+    {
+      "group": "library",
+      "name": "outref",
+      "source_url": "https://github.com/Nugine/outref",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-115.txt"
+      ],
+      "version": "0.5.2"
+    },
+    {
+      "group": "library",
+      "name": "parking_lot",
+      "source_url": "https://github.com/Amanieu/parking_lot",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-29.txt"
+      ],
+      "version": "0.12.5"
+    },
+    {
+      "group": "library",
+      "name": "parking_lot_core",
+      "source_url": "https://github.com/Amanieu/parking_lot",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-29.txt"
+      ],
+      "version": "0.9.12"
+    },
+    {
+      "group": "library",
+      "name": "percent-encoding",
+      "source_url": "https://github.com/servo/rust-url/",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-7.txt"
+      ],
+      "version": "2.3.2"
+    },
+    {
+      "group": "library",
+      "name": "phf",
+      "source_url": "https://github.com/rust-phf/rust-phf",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-140.txt"
+      ],
+      "version": "0.14.0"
+    },
+    {
+      "group": "library",
+      "name": "phf_shared",
+      "source_url": "https://github.com/rust-phf/rust-phf",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-140.txt"
+      ],
+      "version": "0.14.0"
+    },
+    {
+      "group": "library",
+      "name": "pin-project-lite",
+      "source_url": "https://github.com/taiki-e/pin-project-lite",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "0.2.19"
+    },
+    {
+      "group": "library",
+      "name": "plain",
+      "source_url": "https://github.com/randomites/plain",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-38.txt"
+      ],
+      "version": "0.2.3"
+    },
+    {
+      "group": "library",
+      "name": "plist",
+      "source_url": "https://github.com/ebarnard/rust-plist/",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-17.txt"
+      ],
+      "version": "1.10.5"
+    },
+    {
+      "group": "library",
+      "name": "png",
+      "source_url": "https://github.com/image-rs/image-png",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-22.txt"
+      ],
+      "version": "0.18.1"
+    },
+    {
+      "group": "library",
+      "name": "polling",
+      "source_url": "https://github.com/smol-rs/polling",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "3.12.0"
+    },
+    {
+      "group": "library",
+      "name": "potential_utf",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "0.1.6"
+    },
+    {
+      "group": "library",
+      "name": "powerfmt",
+      "source_url": "https://github.com/jhpratt/powerfmt",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-72.txt"
+      ],
+      "version": "0.2.1"
+    },
+    {
+      "group": "library",
+      "name": "presser",
+      "source_url": "https://github.com/EmbarkStudios/presser",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-60.txt"
+      ],
+      "version": "0.3.1"
+    },
+    {
+      "group": "library",
+      "name": "profiling",
+      "source_url": "https://github.com/aclysma/profiling",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "1.0.18"
+    },
+    {
+      "group": "library",
+      "name": "pxfm",
+      "source_url": "https://github.com/awxkee/pxfm",
+      "spdx": "BSD-3-Clause OR Apache-2.0",
+      "text_paths": [
+        "texts/Apache-2.0.txt"
+      ],
+      "version": "0.2.2"
+    },
+    {
+      "group": "library",
+      "name": "quick-error",
+      "source_url": "http://github.com/tailhook/quick-error",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-20.txt"
+      ],
+      "version": "2.0.1"
+    },
+    {
+      "group": "library",
+      "name": "quick-xml",
+      "source_url": "https://github.com/tafia/quick-xml",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-144.txt"
+      ],
+      "version": "0.42.0"
+    },
+    {
+      "group": "library",
+      "name": "quick-xml",
+      "source_url": "https://github.com/tafia/quick-xml",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-144.txt"
+      ],
+      "version": "0.43.0"
+    },
+    {
+      "group": "library",
+      "name": "range-alloc",
+      "source_url": "https://github.com/gfx-rs/range-alloc",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-118.txt"
+      ],
+      "version": "0.1.5"
+    },
+    {
+      "group": "library",
+      "name": "range-map",
+      "source_url": "http://github.com/jneem/range-map",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-11.txt"
+      ],
+      "version": "0.2.0"
+    },
+    {
+      "group": "library",
+      "name": "raw-window-handle",
+      "source_url": "https://github.com/rust-windowing/raw-window-handle",
+      "spdx": "MIT OR Apache-2.0 OR Zlib",
+      "text_paths": [
+        "texts/MIT-100.txt"
+      ],
+      "version": "0.6.2"
+    },
+    {
+      "group": "library",
+      "name": "rayon",
+      "source_url": "https://github.com/rayon-rs/rayon",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-5.txt"
+      ],
+      "version": "1.12.0"
+    },
+    {
+      "group": "library",
+      "name": "rayon-core",
+      "source_url": "https://github.com/rayon-rs/rayon",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-5.txt"
+      ],
+      "version": "1.13.0"
+    },
+    {
+      "group": "library",
+      "name": "ref-cast",
+      "source_url": "https://github.com/dtolnay/ref-cast",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.0.27"
+    },
+    {
+      "group": "library",
+      "name": "referencing",
+      "source_url": "https://github.com/Stranger6667/jsonschema",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-106.txt"
+      ],
+      "version": "0.67.0"
+    },
+    {
+      "group": "library",
+      "name": "regex",
+      "source_url": "https://github.com/rust-lang/regex",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-11.txt"
+      ],
+      "version": "1.13.2"
+    },
+    {
+      "group": "library",
+      "name": "regex-automata",
+      "source_url": "https://github.com/rust-lang/regex",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-11.txt"
+      ],
+      "version": "0.4.19"
+    },
+    {
+      "group": "library",
+      "name": "regex-syntax",
+      "source_url": "https://github.com/rust-lang/regex",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-11.txt"
+      ],
+      "version": "0.8.12"
+    },
+    {
+      "group": "library",
+      "name": "renderdoc-sys",
+      "source_url": "https://github.com/ebkalderon/renderdoc-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-69.txt"
+      ],
+      "version": "1.1.0"
+    },
+    {
+      "group": "library",
+      "name": "reqwest",
+      "source_url": "https://github.com/seanmonstar/reqwest",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-34.txt"
+      ],
+      "version": "0.13.5"
+    },
+    {
+      "group": "library",
+      "name": "rfd",
+      "source_url": "https://github.com/PolyMeilex/rfd",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-103.txt",
+        "texts/MIT-113.txt"
+      ],
+      "version": "0.18.0"
+    },
+    {
+      "group": "library",
+      "name": "rusqlite",
+      "source_url": "https://github.com/rusqlite/rusqlite",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-13.txt"
+      ],
+      "version": "0.44.0"
+    },
+    {
+      "group": "library",
+      "name": "rustc-hash",
+      "source_url": "https://github.com/rust-lang-nursery/rustc-hash",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.1.0"
+    },
+    {
+      "group": "library",
+      "name": "rustls",
+      "source_url": "https://github.com/rustls/rustls",
+      "spdx": "Apache-2.0 OR ISC OR MIT",
+      "text_paths": [
+        "texts/MIT-28.txt"
+      ],
+      "version": "0.23.49"
+    },
+    {
+      "group": "library",
+      "name": "rustls-pki-types",
+      "source_url": "https://github.com/rustls/pki-types",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-71.txt"
+      ],
+      "version": "1.16.0"
+    },
+    {
+      "group": "library",
+      "name": "rustls-platform-verifier",
+      "source_url": "https://github.com/rustls/rustls-platform-verifier",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-112.txt"
+      ],
+      "version": "0.7.1"
+    },
+    {
+      "group": "library",
+      "name": "rustls-webpki",
+      "source_url": "https://github.com/rustls/webpki",
+      "spdx": "ISC",
+      "text_paths": [
+        "texts/ISC-3.txt"
+      ],
+      "version": "0.103.17"
+    },
+    {
+      "group": "library",
+      "name": "same-file",
+      "source_url": "https://github.com/BurntSushi/same-file",
+      "spdx": "Unlicense OR MIT",
+      "text_paths": [
+        "texts/MIT-145.txt"
+      ],
+      "version": "1.0.6"
+    },
+    {
+      "group": "library",
+      "name": "schemars",
+      "source_url": "https://github.com/GREsau/schemars",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT.txt",
+        "texts/MIT-99.txt"
+      ],
+      "version": "1.2.3"
+    },
+    {
+      "group": "library",
+      "name": "scopeguard",
+      "source_url": "https://github.com/bluss/scopeguard",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-33.txt"
+      ],
+      "version": "1.2.0"
+    },
+    {
+      "group": "library",
+      "name": "scroll",
+      "source_url": "https://github.com/m4b/scroll",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-149.txt"
+      ],
+      "version": "0.12.0"
+    },
+    {
+      "group": "library",
+      "name": "semver",
+      "source_url": "https://github.com/dtolnay/semver",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.0.28"
+    },
+    {
+      "group": "library",
+      "name": "serde",
+      "source_url": "https://github.com/serde-rs/serde",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.0.230"
+    },
+    {
+      "group": "library",
+      "name": "serde-untagged",
+      "source_url": "https://github.com/dtolnay/serde-untagged",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "0.1.9"
+    },
+    {
+      "group": "library",
+      "name": "serde_core",
+      "source_url": "https://github.com/serde-rs/serde",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.0.230"
+    },
+    {
+      "group": "library",
+      "name": "serde_json",
+      "source_url": "https://github.com/serde-rs/json",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.0.157"
+    },
+    {
+      "group": "library",
+      "name": "serde_spanned",
+      "source_url": "https://github.com/toml-rs/toml",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-78.txt"
+      ],
+      "version": "1.1.3"
+    },
+    {
+      "group": "library",
+      "name": "serde_with",
+      "source_url": "https://github.com/jonasbb/serde_with/",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-16.txt"
+      ],
+      "version": "3.25.0"
+    },
+    {
+      "group": "library",
+      "name": "serialize-to-javascript",
+      "source_url": "https://github.com/chippers/serialize-to-javascript",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-107.txt"
+      ],
+      "version": "0.1.2"
+    },
+    {
+      "group": "library",
+      "name": "sha2",
+      "source_url": "https://github.com/RustCrypto/hashes",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-35.txt"
+      ],
+      "version": "0.11.3"
+    },
+    {
+      "group": "library",
+      "name": "sharded-slab",
+      "source_url": "https://github.com/hawkw/sharded-slab",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-58.txt"
+      ],
+      "version": "0.1.7"
+    },
+    {
+      "group": "library",
+      "name": "signature",
+      "source_url": "https://github.com/RustCrypto/traits",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-54.txt"
+      ],
+      "version": "3.0.0"
+    },
+    {
+      "group": "library",
+      "name": "simd-adler32",
+      "source_url": "https://github.com/mcountryman/simd-adler32",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-125.txt"
+      ],
+      "version": "0.3.10"
+    },
+    {
+      "group": "library",
+      "name": "siphasher",
+      "source_url": "https://github.com/jedisct1/rust-siphash",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-133.txt"
+      ],
+      "version": "1.0.5"
+    },
+    {
+      "group": "library",
+      "name": "slab",
+      "source_url": "https://github.com/tokio-rs/slab",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-57.txt"
+      ],
+      "version": "0.4.12"
+    },
+    {
+      "group": "library",
+      "name": "smallvec",
+      "source_url": "https://github.com/smallvec/smallvec",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-47.txt"
+      ],
+      "version": "1.16.6"
+    },
+    {
+      "group": "library",
+      "name": "socket2",
+      "source_url": "https://github.com/rust-lang/socket2",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-8.txt"
+      ],
+      "version": "0.6.7"
+    },
+    {
+      "group": "library",
+      "name": "specta",
+      "source_url": "https://github.com/specta-rs/specta",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "2.0.0-rc.29"
+    },
+    {
+      "group": "library",
+      "name": "specta-serde",
+      "source_url": "https://github.com/specta-rs/specta",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.0.16"
+    },
+    {
+      "group": "library",
+      "name": "specta-typescript",
+      "source_url": "https://github.com/specta-rs/specta",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.0.16"
+    },
+    {
+      "group": "library",
+      "name": "spirv",
+      "source_url": "https://github.com/gfx-rs/rspirv",
+      "spdx": "Apache-2.0",
+      "text_paths": [
+        "texts/Apache-2.0-7.txt"
+      ],
+      "version": "0.4.0+sdk-1.4.341.0"
+    },
+    {
+      "group": "library",
+      "name": "stable_deref_trait",
+      "source_url": "https://github.com/storyyeller/stable_deref_trait",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-40.txt"
+      ],
+      "version": "1.2.1"
+    },
+    {
+      "group": "library",
+      "name": "static_assertions",
+      "source_url": "https://github.com/nvzqz/static-assertions-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-93.txt"
+      ],
+      "version": "1.1.0"
+    },
+    {
+      "group": "library",
+      "name": "strum",
+      "source_url": "https://github.com/Peternator7/strum",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-101.txt"
+      ],
+      "version": "0.28.0"
+    },
+    {
+      "group": "library",
+      "name": "subtle",
+      "source_url": "https://github.com/dalek-cryptography/subtle",
+      "spdx": "BSD-3-Clause",
+      "text_paths": [
+        "texts/BSD-3-Clause-4.txt"
+      ],
+      "version": "2.6.1"
+    },
+    {
+      "group": "library",
+      "name": "svelte",
+      "source_url": "https://github.com/sveltejs/svelte.git",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-36.txt"
+      ],
+      "version": "5.63.0"
+    },
+    {
+      "group": "library",
+      "name": "sync_wrapper",
+      "source_url": "https://github.com/Actyx/sync_wrapper",
+      "spdx": "Apache-2.0",
+      "text_paths": [
+        "texts/Apache-2.0-7.txt"
+      ],
+      "version": "1.0.3"
+    },
+    {
+      "group": "library",
+      "name": "tao",
+      "source_url": "https://github.com/tauri-apps/tao",
+      "spdx": "Apache-2.0",
+      "text_paths": [
+        "texts/Apache-2.0-6.txt"
+      ],
+      "version": "0.38.0"
+    },
+    {
+      "group": "library",
+      "name": "tauri",
+      "source_url": "https://github.com/tauri-apps/tauri",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/Apache-2.0-OR-MIT-2.txt"
+      ],
+      "version": "2.13.1"
+    },
+    {
+      "group": "library",
+      "name": "tauri-plugin-dialog",
+      "source_url": "https://github.com/tauri-apps/plugins-workspace",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "2.9.0"
+    },
+    {
+      "group": "library",
+      "name": "tauri-plugin-fs",
+      "source_url": "https://github.com/tauri-apps/plugins-workspace",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "2.8.0"
+    },
+    {
+      "group": "library",
+      "name": "tauri-plugin-single-instance",
+      "source_url": "https://github.com/tauri-apps/plugins-workspace",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "2.5.5"
+    },
+    {
+      "group": "library",
+      "name": "tauri-runtime",
+      "source_url": "https://github.com/tauri-apps/tauri",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/Apache-2.0-OR-MIT-2.txt"
+      ],
+      "version": "2.13.1"
+    },
+    {
+      "group": "library",
+      "name": "tauri-runtime-wry",
+      "source_url": "https://github.com/tauri-apps/tauri",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/Apache-2.0-OR-MIT-2.txt"
+      ],
+      "version": "2.14.0"
+    },
+    {
+      "group": "library",
+      "name": "tauri-specta",
+      "source_url": "https://github.com/specta-rs/tauri-specta",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-116.txt"
+      ],
+      "version": "2.0.0-rc.30"
+    },
+    {
+      "group": "library",
+      "name": "tauri-specta-pin",
+      "source_url": "https://github.com/specta-rs/tauri-specta",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.1.1"
+    },
+    {
+      "group": "library",
+      "name": "tauri-utils",
+      "source_url": "https://github.com/tauri-apps/tauri",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/Apache-2.0-OR-MIT-2.txt"
+      ],
+      "version": "2.11.1"
+    },
+    {
+      "group": "library",
+      "name": "thiserror",
+      "source_url": "https://github.com/dtolnay/thiserror",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.0.69"
+    },
+    {
+      "group": "library",
+      "name": "thiserror",
+      "source_url": "https://github.com/dtolnay/thiserror",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "2.0.27"
+    },
+    {
+      "group": "library",
+      "name": "thread_local",
+      "source_url": "https://github.com/Amanieu/thread_local-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-29.txt"
+      ],
+      "version": "1.1.10"
+    },
+    {
+      "group": "library",
+      "name": "tiff",
+      "source_url": "https://github.com/image-rs/image-tiff",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-94.txt"
+      ],
+      "version": "0.11.3"
+    },
+    {
+      "group": "library",
+      "name": "time",
+      "source_url": "https://github.com/time-rs/time",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-80.txt"
+      ],
+      "version": "0.3.55"
+    },
+    {
+      "group": "library",
+      "name": "time-core",
+      "source_url": "https://github.com/time-rs/time",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-80.txt"
+      ],
+      "version": "0.1.9"
+    },
+    {
+      "group": "library",
+      "name": "tinystr",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "0.8.5"
+    },
+    {
+      "group": "library",
+      "name": "tokio",
+      "source_url": "https://github.com/tokio-rs/tokio",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-124.txt"
+      ],
+      "version": "1.54.2"
+    },
+    {
+      "group": "library",
+      "name": "tokio-rustls",
+      "source_url": "https://github.com/rustls/tokio-rustls",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-44.txt"
+      ],
+      "version": "0.26.6"
+    },
+    {
+      "group": "library",
+      "name": "tokio-util",
+      "source_url": "https://github.com/tokio-rs/tokio",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-124.txt"
+      ],
+      "version": "0.7.20"
+    },
+    {
+      "group": "library",
+      "name": "toml",
+      "source_url": "https://github.com/toml-rs/toml",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-78.txt"
+      ],
+      "version": "1.2.3+spec-1.1.0"
+    },
+    {
+      "group": "library",
+      "name": "toml_datetime",
+      "source_url": "https://github.com/toml-rs/toml",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-78.txt"
+      ],
+      "version": "1.1.3+spec-1.1.0"
+    },
+    {
+      "group": "library",
+      "name": "toml_parser",
+      "source_url": "https://github.com/toml-rs/toml",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-78.txt"
+      ],
+      "version": "1.1.7+spec-1.1.0"
+    },
+    {
+      "group": "library",
+      "name": "toml_writer",
+      "source_url": "https://github.com/toml-rs/toml",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-78.txt"
+      ],
+      "version": "1.2.0+spec-1.1.0"
+    },
+    {
+      "group": "library",
+      "name": "tower",
+      "source_url": "https://github.com/tower-rs/tower",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-62.txt"
+      ],
+      "version": "0.5.3"
+    },
+    {
+      "group": "library",
+      "name": "tower-http",
+      "source_url": "https://github.com/tower-rs/tower-http",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-63.txt"
+      ],
+      "version": "0.6.11"
+    },
+    {
+      "group": "library",
+      "name": "tower-layer",
+      "source_url": "https://github.com/tower-rs/tower",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-62.txt"
+      ],
+      "version": "0.3.3"
+    },
+    {
+      "group": "library",
+      "name": "tower-service",
+      "source_url": "https://github.com/tower-rs/tower",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-62.txt"
+      ],
+      "version": "0.3.3"
+    },
+    {
+      "group": "library",
+      "name": "tracing",
+      "source_url": "https://github.com/tokio-rs/tracing",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-61.txt"
+      ],
+      "version": "0.1.45"
+    },
+    {
+      "group": "library",
+      "name": "tracing-core",
+      "source_url": "https://github.com/tokio-rs/tracing",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-61.txt",
+        "texts/MIT-138.txt"
+      ],
+      "version": "0.1.37"
+    },
+    {
+      "group": "library",
+      "name": "tracing-log",
+      "source_url": "https://github.com/tokio-rs/tracing",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-61.txt"
+      ],
+      "version": "0.2.0"
+    },
+    {
+      "group": "library",
+      "name": "tracing-serde",
+      "source_url": "https://github.com/tokio-rs/tracing",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-61.txt"
+      ],
+      "version": "0.2.1"
+    },
+    {
+      "group": "library",
+      "name": "tracing-subscriber",
+      "source_url": "https://github.com/tokio-rs/tracing",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-61.txt"
+      ],
+      "version": "0.3.24"
+    },
+    {
+      "group": "library",
+      "name": "trash",
+      "source_url": "https://github.com/Byron/trash-rs",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-85.txt"
+      ],
+      "version": "5.4.2"
+    },
+    {
+      "group": "library",
+      "name": "try-lock",
+      "source_url": "https://github.com/seanmonstar/try-lock",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-51.txt"
+      ],
+      "version": "0.2.5"
+    },
+    {
+      "group": "library",
+      "name": "turbojpeg",
+      "source_url": "https://github.com/honzasp/rust-turbojpeg",
+      "spdx": "Unlicense OR MIT",
+      "text_paths": [
+        "texts/MIT-86.txt"
+      ],
+      "version": "1.6.0"
+    },
+    {
+      "group": "library",
+      "name": "turbojpeg-sys",
+      "source_url": "https://github.com/honzasp/rust-turbojpeg/turbojpeg-sys",
+      "spdx": "Unlicense OR MIT",
+      "text_paths": [
+        "texts/MIT-2.txt"
+      ],
+      "version": "1.2.0"
+    },
+    {
+      "group": "library",
+      "name": "typed-path",
+      "source_url": "https://github.com/chipsenkbeil/typed-path",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "0.13.0"
+    },
+    {
+      "group": "library",
+      "name": "typeid",
+      "source_url": "https://github.com/dtolnay/typeid",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.0.3"
+    },
+    {
+      "group": "library",
+      "name": "typenum",
+      "source_url": "https://github.com/paholg/typenum",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-139.txt"
+      ],
+      "version": "1.20.1"
+    },
+    {
+      "group": "library",
+      "name": "unicode-general-category",
+      "source_url": "https://github.com/yeslogic/unicode-general-category",
+      "spdx": "Apache-2.0",
+      "text_paths": [
+        "texts/Apache-2.0-3.txt"
+      ],
+      "version": "1.1.0"
+    },
+    {
+      "group": "library",
+      "name": "unicode-ident",
+      "source_url": "https://github.com/dtolnay/unicode-ident",
+      "spdx": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "text_paths": [
+        "texts/MIT-131.txt",
+        "texts/Unicode-3.0.txt"
+      ],
+      "version": "1.0.27"
+    },
+    {
+      "group": "library",
+      "name": "unicode-segmentation",
+      "source_url": "https://github.com/unicode-rs/unicode-segmentation",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-19.txt"
+      ],
+      "version": "1.14.0"
+    },
+    {
+      "group": "library",
+      "name": "unicode-width",
+      "source_url": "https://github.com/unicode-rs/unicode-width",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-19.txt"
+      ],
+      "version": "0.2.3"
+    },
+    {
+      "group": "library",
+      "name": "untrusted",
+      "source_url": "https://github.com/briansmith/untrusted",
+      "spdx": "ISC",
+      "text_paths": [
+        "texts/ISC.txt"
+      ],
+      "version": "0.9.0"
+    },
+    {
+      "group": "library",
+      "name": "url",
+      "source_url": "https://github.com/servo/rust-url",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-7.txt"
+      ],
+      "version": "2.5.9"
+    },
+    {
+      "group": "library",
+      "name": "urlpattern",
+      "source_url": "https://github.com/denoland/rust-urlpattern",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-109.txt"
+      ],
+      "version": "0.6.0"
+    },
+    {
+      "group": "library",
+      "name": "utf8_iter",
+      "source_url": "https://github.com/hsivonen/utf8_iter",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-89.txt"
+      ],
+      "version": "1.1.0"
+    },
+    {
+      "group": "library",
+      "name": "utf_types",
+      "source_url": "https://github.com/hsivonen/utf_types",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-89.txt"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "group": "library",
+      "name": "uuid",
+      "source_url": "https://github.com/uuid-rs/uuid",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-12.txt"
+      ],
+      "version": "1.29.3"
+    },
+    {
+      "group": "library",
+      "name": "uuid-simd",
+      "source_url": "https://github.com/Nugine/simd",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.8.0"
+    },
+    {
+      "group": "library",
+      "name": "vsimd",
+      "source_url": "https://github.com/Nugine/simd",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.8.0"
+    },
+    {
+      "group": "library",
+      "name": "walkdir",
+      "source_url": "https://github.com/BurntSushi/walkdir",
+      "spdx": "Unlicense OR MIT",
+      "text_paths": [
+        "texts/MIT-141.txt"
+      ],
+      "version": "2.5.1"
+    },
+    {
+      "group": "library",
+      "name": "want",
+      "source_url": "https://github.com/seanmonstar/want",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-49.txt"
+      ],
+      "version": "0.3.2"
+    },
+    {
+      "group": "library",
+      "name": "web-time",
+      "source_url": "https://github.com/daxpedda/web-time",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-119.txt"
+      ],
+      "version": "1.1.0"
+    },
+    {
+      "group": "library",
+      "name": "webview2-com",
+      "source_url": "https://github.com/wravery/webview2-rs",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.39.1"
+    },
+    {
+      "group": "library",
+      "name": "webview2-com-sys",
+      "source_url": "https://github.com/wravery/webview2-rs",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.39.1"
+    },
+    {
+      "group": "library",
+      "name": "weezl",
+      "source_url": "https://github.com/image-rs/weezl",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-148.txt"
+      ],
+      "version": "0.1.12"
+    },
+    {
+      "group": "library",
+      "name": "wgpu",
+      "source_url": "https://github.com/gfx-rs/wgpu",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-122.txt"
+      ],
+      "version": "31.0.1"
+    },
+    {
+      "group": "library",
+      "name": "wgpu-core",
+      "source_url": "https://github.com/gfx-rs/wgpu",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-122.txt"
+      ],
+      "version": "31.0.1"
+    },
+    {
+      "group": "library",
+      "name": "wgpu-core-deps-windows",
+      "source_url": "https://github.com/gfx-rs/wgpu",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-122.txt"
+      ],
+      "version": "31.0.1"
+    },
+    {
+      "group": "library",
+      "name": "wgpu-hal",
+      "source_url": "https://github.com/gfx-rs/wgpu",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-122.txt"
+      ],
+      "version": "31.0.1"
+    },
+    {
+      "group": "library",
+      "name": "wgpu-naga-bridge",
+      "source_url": "https://github.com/gfx-rs/wgpu",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-122.txt"
+      ],
+      "version": "31.0.1"
+    },
+    {
+      "group": "library",
+      "name": "wgpu-sync",
+      "source_url": "https://github.com/gfx-rs/wgpu",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-122.txt"
+      ],
+      "version": "31.0.1"
+    },
+    {
+      "group": "library",
+      "name": "wgpu-types",
+      "source_url": "https://github.com/gfx-rs/wgpu",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-122.txt"
+      ],
+      "version": "31.0.1"
+    },
+    {
+      "group": "library",
+      "name": "winapi-util",
+      "source_url": "https://github.com/BurntSushi/winapi-util",
+      "spdx": "Unlicense OR MIT",
+      "text_paths": [
+        "texts/MIT-145.txt"
+      ],
+      "version": "0.1.11"
+    },
+    {
+      "group": "library",
+      "name": "window-vibrancy",
+      "source_url": "https://github.com/tauri-apps/tauri-plugin-vibrancy",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-104.txt"
+      ],
+      "version": "0.8.1"
+    },
+    {
+      "group": "library",
+      "name": "windows",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.101.0"
+    },
+    {
+      "group": "library",
+      "name": "windows",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.62.2"
+    },
+    {
+      "group": "library",
+      "name": "windows-collections",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.101.0"
+    },
+    {
+      "group": "library",
+      "name": "windows-collections",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.3.2"
+    },
+    {
+      "group": "library",
+      "name": "windows-core",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.101.0"
+    },
+    {
+      "group": "library",
+      "name": "windows-core",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.62.2"
+    },
+    {
+      "group": "library",
+      "name": "windows-future",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.101.0"
+    },
+    {
+      "group": "library",
+      "name": "windows-future",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.3.2"
+    },
+    {
+      "group": "library",
+      "name": "windows-link",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.101.0"
+    },
+    {
+      "group": "library",
+      "name": "windows-link",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.2.1"
+    },
+    {
+      "group": "library",
+      "name": "windows-numerics",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.101.0"
+    },
+    {
+      "group": "library",
+      "name": "windows-numerics",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.3.1"
+    },
+    {
+      "group": "library",
+      "name": "windows-reference",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.101.0"
+    },
+    {
+      "group": "library",
+      "name": "windows-registry",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.101.0"
+    },
+    {
+      "group": "library",
+      "name": "windows-result",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.101.0"
+    },
+    {
+      "group": "library",
+      "name": "windows-result",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.4.1"
+    },
+    {
+      "group": "library",
+      "name": "windows-strings",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.101.0"
+    },
+    {
+      "group": "library",
+      "name": "windows-strings",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.5.1"
+    },
+    {
+      "group": "library",
+      "name": "windows-sys",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.101.0"
+    },
+    {
+      "group": "library",
+      "name": "windows-sys",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.61.2"
+    },
+    {
+      "group": "library",
+      "name": "windows-threading",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.101.0"
+    },
+    {
+      "group": "library",
+      "name": "windows-threading",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.2.1"
+    },
+    {
+      "group": "library",
+      "name": "windows-time",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.101.0"
+    },
+    {
+      "group": "library",
+      "name": "windows-version",
+      "source_url": "https://github.com/microsoft/windows-rs",
+      "spdx": "MIT OR Apache-2.0",
+      "text_paths": [
+        "texts/MIT-123.txt"
+      ],
+      "version": "0.1.7"
+    },
+    {
+      "group": "library",
+      "name": "winnow",
+      "source_url": "https://github.com/winnow-rs/winnow",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-132.txt"
+      ],
+      "version": "1.0.5"
+    },
+    {
+      "group": "library",
+      "name": "writeable",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "0.6.4"
+    },
+    {
+      "group": "library",
+      "name": "wry",
+      "source_url": "https://github.com/tauri-apps/wry",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-105.txt"
+      ],
+      "version": "0.58.2"
+    },
+    {
+      "group": "library",
+      "name": "yoke",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "0.8.4"
+    },
+    {
+      "group": "library",
+      "name": "zerocopy",
+      "source_url": "https://github.com/google/zerocopy",
+      "spdx": "BSD-2-Clause OR Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-87.txt"
+      ],
+      "version": "0.8.66"
+    },
+    {
+      "group": "library",
+      "name": "zerofrom",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "0.1.8"
+    },
+    {
+      "group": "library",
+      "name": "zeroize",
+      "source_url": "https://github.com/RustCrypto/utils",
+      "spdx": "Apache-2.0 OR MIT",
+      "text_paths": [
+        "texts/MIT-55.txt"
+      ],
+      "version": "1.9.2"
+    },
+    {
+      "group": "library",
+      "name": "zerotrie",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "0.2.5"
+    },
+    {
+      "group": "library",
+      "name": "zerovec",
+      "source_url": "https://github.com/unicode-org/icu4x",
+      "spdx": "Unicode-3.0",
+      "text_paths": [
+        "texts/Unicode-3.0-2.txt"
+      ],
+      "version": "0.11.9"
+    },
+    {
+      "group": "library",
+      "name": "zip",
+      "source_url": "https://github.com/zip-rs/zip2",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-138.txt"
+      ],
+      "version": "9.10.1"
+    },
+    {
+      "group": "library",
+      "name": "zmij",
+      "source_url": "https://github.com/dtolnay/zmij",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-131.txt"
+      ],
+      "version": "1.0.23"
+    },
+    {
+      "group": "library",
+      "name": "zstd",
+      "source_url": "https://github.com/gyscos/zstd-rs",
+      "spdx": "BSD-3-Clause",
+      "text_paths": [
+        "texts/BSD-3-Clause.txt"
+      ],
+      "version": "0.14.6"
+    },
+    {
+      "group": "library",
+      "name": "zstd-safe",
+      "source_url": "https://github.com/gyscos/zstd-rs",
+      "spdx": "BSD-3-Clause",
+      "text_paths": [
+        "texts/BSD-3-Clause.txt"
+      ],
+      "version": "8.5.0"
+    },
+    {
+      "group": "library",
+      "name": "zstd-sys",
+      "source_url": "https://github.com/gyscos/zstd-rs",
+      "spdx": "BSD-3-Clause AND BSD-2-Clause",
+      "text_paths": [
+        "texts/BSD-2-Clause-7.txt",
+        "texts/BSD-3-Clause.txt",
+        "texts/BSD-3-Clause-2.txt",
+        "texts/BSD-3-Clause-8.txt"
+      ],
+      "version": "2.2.1+zstd.1.6.0"
+    },
+    {
+      "copyright": "Copyright (c) Microsoft Corporation. All rights reserved.",
+      "group": "dll",
+      "name": "DirectML",
+      "source_url": "https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4",
+      "spdx": "LicenseRef-Microsoft-DirectML",
+      "text_paths": [
+        "texts/LicenseRef-Microsoft-DirectML.txt"
+      ],
+      "version": "1.15.4"
+    },
+    {
+      "attribution": "Copyright (C) 2009-2026 D. R. Commander. All Rights Reserved. — https://github.com/libjpeg-turbo/libjpeg-turbo/releases/tag/3.2.1",
+      "copyright": "Copyright (C) 2009-2026 D. R. Commander. All Rights Reserved.",
+      "group": "dll",
+      "name": "libjpeg-turbo",
+      "source_url": "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/tag/3.2.1",
+      "spdx": "IJG AND BSD-3-Clause AND Zlib",
+      "text_paths": [
+        "texts/BSD-3-Clause-3.txt",
+        "texts/IJG.txt",
+        "texts/Zlib-2.txt"
+      ],
+      "version": "3.2.1"
+    },
+    {
+      "copyright": "Copyright 2008-2026 LibRaw LLC",
+      "group": "dll",
+      "name": "LibRaw",
+      "note_key": "common.licenses.libraw_note",
+      "source_url": "https://github.com/LibRaw/LibRaw/releases/tag/0.22.3",
+      "spdx": "LGPL-2.1-only",
+      "text_paths": [
+        "texts/LGPL-2.1-only.txt"
+      ],
+      "version": "0.22.3"
+    },
+    {
+      "copyright": "Copyright (c) 2018-2023 Randy",
+      "group": "dll",
+      "name": "libspng",
+      "source_url": "https://github.com/randy408/libspng/releases/tag/v0.7.4",
+      "spdx": "BSD-2-Clause",
+      "text_paths": [
+        "texts/BSD-2-Clause-6.txt"
+      ],
+      "version": "0.7.4"
+    },
+    {
+      "copyright": "Copyright (c) Microsoft Corporation. All rights reserved.",
+      "group": "dll",
+      "name": "Microsoft Visual C++ Redistributable (app-local CRT)",
+      "source_url": "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files",
+      "spdx": "LicenseRef-Microsoft-VCRedist",
+      "text_paths": [
+        "texts/LicenseRef-Microsoft-VCRedist.txt"
+      ],
+      "version": "14.x"
+    },
+    {
+      "copyright": "Copyright (c) Microsoft Corporation",
+      "group": "dll",
+      "name": "ONNX Runtime (DirectML build)",
+      "source_url": "https://github.com/microsoft/onnxruntime/releases/tag/v1.24.4",
+      "spdx": "MIT",
+      "text_paths": [
+        "texts/MIT-126.txt"
+      ],
+      "version": "1.24.4"
+    },
+    {
+      "copyright": "Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler",
+      "group": "dll",
+      "name": "zlib",
+      "source_url": "https://github.com/madler/zlib/releases/tag/v1.3.1",
+      "spdx": "Zlib",
+      "text_paths": [
+        "texts/Zlib-2.txt"
+      ],
+      "version": "1.3.1"
+    },
+    {
+      "attribution": "Copyright The Lensfun Project and contributors (originally based on ptlens database by Tom Niemann) — https://github.com/lensfun/lensfun/tree/v0.3.4/data/db",
+      "copyright": "Copyright The Lensfun Project and contributors (originally based on ptlens database by Tom Niemann)",
+      "group": "data",
+      "name": "lensfun database",
+      "source_url": "https://github.com/lensfun/lensfun/tree/v0.3.4/data/db",
+      "spdx": "CC-BY-SA-3.0",
+      "text_paths": [
+        "texts/CC-BY-SA-3.0.txt"
+      ],
+      "version": "0.3.4"
+    }
+  ],
+  "generated": "1970-01-01T00:00:00Z",
+  "licenses": {
+    "Apache-2.0": "texts/Apache-2.0.txt",
+    "Apache-2.0 OR MIT": "texts/Apache-2.0-OR-MIT.txt",
+    "BSD-2-Clause": "texts/BSD-2-Clause.txt",
+    "BSD-3-Clause": "texts/BSD-3-Clause.txt",
+    "CC-BY-SA-3.0": "texts/CC-BY-SA-3.0.txt",
+    "CC0-1.0": "texts/CC0-1.0.txt",
+    "IJG": "texts/IJG.txt",
+    "ISC": "texts/ISC.txt",
+    "LGPL-2.1-only": "texts/LGPL-2.1-only.txt",
+    "LicenseRef-Microsoft-DirectML": "texts/LicenseRef-Microsoft-DirectML.txt",
+    "LicenseRef-Microsoft-VCRedist": "texts/LicenseRef-Microsoft-VCRedist.txt",
+    "MIT": "texts/MIT.txt",
+    "MIT-0": "texts/MIT-0.txt",
+    "MPL-2.0": "texts/MPL-2.0.txt",
+    "Unicode-3.0": "texts/Unicode-3.0.txt",
+    "Zlib": "texts/Zlib.txt"
+  },
+  "v": 1
+}

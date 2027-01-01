@@ -15,6 +15,7 @@ use crate::heal::{HealGpu, HealPatch, HealRoi};
 use crate::megapass::{CURVE_LUT_LEN, GRADING_PARAMS_SIZE, HSL_PARAMS_SIZE, Look, MegaPass};
 use crate::nodes::color_base::ColorBase;
 use crate::nodes::detail::{Sharpen, SharpenView};
+use crate::nodes::effects::{EffectsGpu, EffectsStage};
 use crate::nodes::geometry::Warp;
 use crate::nodes::output::Output;
 use crate::nodes::presence::PresenceGpu;
@@ -69,6 +70,7 @@ pub struct DevelopFrame {
     pub grading: Option<[u8; GRADING_PARAMS_SIZE]>,
     /// N13 without a LUT: skin protection of the colour stack, 0…1.
     pub color_stack_skin: f32,
+    pub effects: Option<EffectsStage>,
     /// `WarpParamsGpu`.
     pub warp: Uniform<12>,
     pub out_size: [u32; 2],
@@ -116,6 +118,8 @@ pub struct Rendered {
     pub rgba8: Vec<u8>,
     /// N17 sampled outside the source image (REQ-P10-14).
     pub out_of_bounds: bool,
+    /// NaN/Inf components replaced at N16.
+    pub effects_non_finite: u32,
     pub taps: Option<Taps>,
 }
 
@@ -140,10 +144,11 @@ pub struct DevelopGpu {
     queue: wgpu::Queue,
     lost: Arc<AtomicBool>,
     color: ColorBase,
-    tone: BilateralTone,
-    presence: PresenceGpu,
-    sharpen: Sharpen,
+    tone: OnceLock<BilateralTone>,
+    presence: OnceLock<PresenceGpu>,
+    sharpen: OnceLock<Sharpen>,
     mega: MegaPass,
+    effects: OnceLock<EffectsGpu>,
     warp: Warp,
     output: Output,
     heal: OnceLock<HealGpu>,
@@ -176,10 +181,11 @@ impl DevelopGpu {
         });
         Self {
             color: ColorBase::new(&device),
-            tone: BilateralTone::new(&device),
-            presence: PresenceGpu::new(&device),
-            sharpen: Sharpen::new(&device),
+            tone: OnceLock::new(),
+            presence: OnceLock::new(),
+            sharpen: OnceLock::new(),
             mega: MegaPass::new(&device, &queue, wgpu::TextureFormat::Rgba16Float),
+            effects: OnceLock::new(),
             warp: Warp::new(&device),
             output: Output::new(&device, &queue),
             heal: OnceLock::new(),
@@ -297,6 +303,7 @@ impl DevelopGpu {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // one linear pass list and its readback layout
     fn run(
         &mut self,
         src: &DevelopSource<'_>,
@@ -321,7 +328,7 @@ impl DevelopGpu {
         }
         let row = (out_w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
         let image = u64::from(row) * u64::from(out_h);
-        // Layout of the readback: image, out-of-bounds flag, taps.
+        // Layout of the readback: image, out-of-bounds flag and N16 count, taps.
         let taps_at = image + 16;
         let size = taps_at + if taps { 2 * px * 16 } else { 0 };
         if size > limits.max_buffer_size {
@@ -335,12 +342,18 @@ impl DevelopGpu {
         });
         let source = self.apply_heal_patches(&mut enc, source, patches)?;
         let [base, tone, working] = self.encode_working(&mut enc, &source, frame)?;
+        let effects = frame.effects.as_ref().map(|stage| {
+            self.effects
+                .get_or_init(|| EffectsGpu::new(&device))
+                .encode(&device, &mut enc, &working, stage)
+        });
+        let pre_warp = effects.as_ref().map_or(&working, |(texture, _)| texture);
         let warped = self
             .warp
             .encode(
                 &device,
                 &mut enc,
-                &working,
+                pre_warp,
                 &frame.warp,
                 [0; 2],
                 [0, 0, out_w, out_h],
@@ -372,6 +385,9 @@ impl DevelopGpu {
             out.size(),
         );
         enc.copy_buffer_to_buffer(&warped.out_of_bounds, 0, &readback, image, 4);
+        if let Some((_, non_finite)) = effects {
+            enc.copy_buffer_to_buffer(&non_finite, 0, &readback, image + 4, 4);
+        }
         if taps {
             for (texture, at) in [(&base, taps_at), (&tone, taps_at + px * 16)] {
                 let buffer = self.texture_to_buffer(&mut enc, texture);
@@ -397,6 +413,7 @@ impl DevelopGpu {
         Ok(Rendered {
             rgba8,
             out_of_bounds: flag[..4] != [0; 4],
+            effects_non_finite: bytemuck::pod_read_unaligned(&flag[4..8]),
             taps: taps.then(|| {
                 let (base, tone) = planes.split_at(planes.len() / 2);
                 Taps {
@@ -470,13 +487,13 @@ impl DevelopGpu {
 
         let mut tone = base.clone();
         if let Some(stage) = &frame.tone {
+            let bilateral = self.tone.get_or_init(|| BilateralTone::new(&device));
             let grid = stage
                 .grid_radius
-                .map(|r| self.tone.encode_grid(&device, enc, &base, &stage.params, r))
+                .map(|r| bilateral.encode_grid(&device, enc, &base, &stage.params, r))
                 .transpose()
                 .map_err(failed)?;
-            tone = self
-                .tone
+            tone = bilateral
                 .encode_tile(&device, enc, &base, &stage.params, grid.as_ref())
                 .map_err(failed)?;
         }
@@ -520,15 +537,15 @@ impl DevelopGpu {
         stage: &PresenceStage,
     ) -> Result<wgpu::Texture, DevelopError> {
         let (device, params) = (&self.device, &stage.params);
+        let presence = self.presence.get_or_init(|| PresenceGpu::new(device));
         let clarity = stage
             .clarity
             .map(|(radius, eps)| {
-                self.presence
-                    .encode_clarity_grid(device, enc, src, params, None, radius, eps)
+                presence.encode_clarity_grid(device, enc, src, params, None, radius, eps)
             })
             .transpose()
             .map_err(failed)?;
-        self.presence
+        presence
             .encode_tile(device, enc, src, params, None, clarity.as_ref())
             .map_err(failed)
     }
@@ -541,8 +558,8 @@ impl DevelopGpu {
     ) -> Result<wgpu::Texture, DevelopError> {
         let size = (src.width(), src.height());
         let input = self.texture_to_buffer(enc, src);
-        let sharpened = self
-            .sharpen
+        let sharpen = self.sharpen.get_or_init(|| Sharpen::new(&self.device));
+        let sharpened = sharpen
             .encode(
                 &self.device,
                 enc,

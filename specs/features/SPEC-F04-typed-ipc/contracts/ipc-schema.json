@@ -50,6 +50,11 @@
     },
     {
       "args": [],
+      "name": "ai_parsing_capability",
+      "returns": true
+    },
+    {
+      "args": [],
       "name": "ai_reset_health",
       "returns": true
     },
@@ -177,6 +182,26 @@
     {
       "args": [],
       "name": "cache_stats",
+      "returns": true
+    },
+    {
+      "args": [
+        "imageId"
+      ],
+      "name": "ctx_get",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "ctx_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "imageIds",
+        "contextId"
+      ],
+      "name": "ctx_set_for_images",
       "returns": true
     },
     {
@@ -763,6 +788,15 @@
     {
       "args": [
         "sessionId",
+        "task",
+        "options"
+      ],
+      "name": "mask_ai_generate",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
         "maskId",
         "cid",
         "stroke"
@@ -1018,7 +1052,8 @@
         "tag",
         "context",
         "text",
-        "favoritesOnly"
+        "favoritesOnly",
+        "rankContextId"
       ],
       "name": "preset_list",
       "returns": true

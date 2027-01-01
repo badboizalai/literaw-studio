@@ -3,6 +3,8 @@
 
 #[path = "../../literaw-raw/tests/common/mod.rs"]
 mod fixture;
+#[path = "open_image_ipc/speed.rs"]
+mod speed;
 
 use std::fs::{self, File};
 use std::io::BufReader;
@@ -34,8 +36,8 @@ use tauri::{Emitter, Listener, Manager, WebviewWindow, WebviewWindowBuilder};
 
 const WAIT: Duration = Duration::from_secs(10);
 
-/// A 64×48 Bayer DNG with a colour matrix, held upright (EXIF 6).
-fn raw(vignette: bool) -> Vec<u8> {
+/// `ColorMatrix1` of a camera with the working primaries.
+fn color_matrix() -> fixture::Entry {
     let cm = (REC2020.xyz_to_rgb().unwrap().as_flattened().iter())
         .flat_map(|v| {
             #[allow(clippy::cast_possible_truncation)]
@@ -43,7 +45,12 @@ fn raw(vignette: bool) -> Vec<u8> {
             [numerator.to_le_bytes(), 10_000i32.to_le_bytes()].concat()
         })
         .collect();
-    let mut tags = vec![(50721, 10, 9, cm)];
+    (50721, 10, 9, cm)
+}
+
+/// A 64×48 Bayer DNG with a colour matrix, held upright (EXIF 6).
+fn raw(vignette: bool) -> Vec<u8> {
+    let mut tags = vec![color_matrix()];
     if vignette {
         tags.push((34665, 4, 1, vec![0; 4]));
         tags.push((50717, 4, 1, 65_535u32.to_le_bytes().to_vec()));
@@ -141,6 +148,10 @@ impl Fixture {
     }
 
     fn with_image(gpu: DevelopHost, vignette: bool, bytes: &[u8]) -> Self {
+        Self::with_cache(gpu, vignette, bytes, 64 << 20)
+    }
+
+    fn with_cache(gpu: DevelopHost, vignette: bool, bytes: &[u8], cpu_bytes: u64) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let lens_dirs = if vignette {
             fs::write(dir.path().join("fixture.xml"), VIGNETTE_DB).unwrap();
@@ -161,7 +172,7 @@ impl Fixture {
         let (bytes_tx, bytes) = mpsc::channel();
         let cache = Arc::new(MemoryNodeCache::new(CacheBudget {
             gpu_bytes: 0,
-            cpu_bytes: 64 << 20,
+            cpu_bytes,
         }));
         let app = mock_builder()
             .manage(library)
@@ -276,9 +287,13 @@ impl Fixture {
     }
 
     fn next(&self, session: &Value) -> (Value, Vec<u8>) {
+        self.next_within(session, WAIT)
+    }
+
+    fn next_within(&self, session: &Value, wait: Duration) -> (Value, Vec<u8>) {
         // A Rust listener gets an event that met another one only at the next event with a
         // listener; the webview does not have this delay.
-        let deadline = Instant::now() + WAIT;
+        let deadline = Instant::now() + wait;
         let event = loop {
             match self.frames.recv_timeout(Duration::from_millis(50)) {
                 Ok(event) => break event,

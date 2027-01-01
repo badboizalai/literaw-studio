@@ -1,5 +1,6 @@
 //! Manifest validation for SPEC-R02 blemish QA labeling datasets (`T-R02-14`).
 
+pub mod skin_bias;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};

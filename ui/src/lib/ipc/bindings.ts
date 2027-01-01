@@ -505,6 +505,16 @@ export const commands = {
 	maskCreate: (sessionId: string, mask: ParamsJson, options?: InvokeOptions) => typedError<MaskCreated, IpcError_Serialize>(__TAURI_INVOKE("mask_create", { sessionId, mask }, options)),
 	/**
 	 * # Errors
+	 * Unknown session, disabled parsing, or an error starting the local job.
+	 */
+	maskAiGenerate: (sessionId: string, task: MaskAiTask, options: MaskAiOptions_Deserialize, _options?: InvokeOptions) => typedError<MaskAiStarted, IpcError_Serialize>(__TAURI_INVOKE("mask_ai_generate", { sessionId, task, options }, _options)),
+	/**
+	 * # Errors
+	 * Reports an unexpected failure at the IPC boundary.
+	 */
+	aiParsingCapability: (options?: InvokeOptions) => typedError<ParsingCapabilityInfo_Serialize, IpcError_Serialize>(__TAURI_INVOKE("ai_parsing_capability", undefined, options)),
+	/**
+	 * # Errors
 	 * See [`EditSession::mask_update`].
 	 */
 	maskUpdate: (sessionId: string, maskId: string, patch: ParamsJson, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_update", { sessionId, maskId, patch }, options)),
@@ -888,12 +898,34 @@ export const commands = {
 	 */
 	presetAmountState: (sessionId: string, options?: InvokeOptions) => typedError<PresetAmountState_Serialize, IpcError_Serialize>(__TAURI_INVOKE("preset_amount_state", { sessionId }, options)),
 	/**
+	 * Profiles in UI order, with ids from the currently installed trend pack.
+	 * 
+	 * # Errors
+	 * Returns an IPC error if the catalog is unavailable.
+	 */
+	ctxList: (options?: InvokeOptions) => typedError<ContextSummary[], IpcError_Serialize>(__TAURI_INVOKE("ctx_list", undefined, options)),
+	/**
+	 * Resolves the current profile from the session or sidecar, or the U07 suggestion for a new image.
+	 * 
+	 * # Errors
+	 * Returns an IPC error if the indexed image or its sidecar cannot be read.
+	 */
+	ctxGet: (imageId: string, options?: InvokeOptions) => typedError<ContextId | null, IpcError_Serialize>(__TAURI_INVOKE("ctx_get", { imageId }, options)),
+	/**
+	 * Selects a profile or clears it on each image independently.
+	 * 
+	 * # Errors
+	 * Returns `E_INVALID_ARG` for an unknown profile. Write errors are returned per image.
+	 */
+	ctxSetForImages: (imageIds: string[], contextId: ContextId | null, options?: InvokeOptions) => typedError<ContextSelectionResult_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("ctx_set_for_images", { imageIds, contextId }, options)),
+	/**
 	 * Lists presets matching the optional filter criteria (REQ-L01-17).
+	 * A selected profile ranks that filtered list (REQ-L04-12).
 	 * 
 	 * # Errors
 	 * Returns `E_UNKNOWN` on an unexpected panic at the IPC boundary.
 	 */
-	presetList: (source: PresetSourceFilter | null, folder: string | null, tag: string | null, context: string | null, text: string | null, favoritesOnly: boolean | null, options?: InvokeOptions) => typedError<PresetSummary_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("preset_list", { source, folder, tag, context, text, favoritesOnly }, options)),
+	presetList: (source: PresetSourceFilter | null, folder: string | null, tag: string | null, context: string | null, text: string | null, favoritesOnly: boolean | null, rankContextId: string | null, options?: InvokeOptions) => typedError<PresetSummary_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("preset_list", { source, folder, tag, context, text, favoritesOnly, rankContextId }, options)),
 	/**
 	 * Loads and validates a preset by id (REQ-L01-14).
 	 * 
@@ -1500,6 +1532,8 @@ export type CanvasPx = {
 	h: number,
 };
 
+export type CapabilityReason = "license_gate" | "model_absent" | "runtime";
+
 export type Category = "general" | "portrait" | "wedding" | "graduation" | "travel" | "street" | "film" | "bw" | "food" | "product" | "night" | "traditional";
 
 /**  Origin of a develop parameter mutation (`dev://params-changed`). */
@@ -1563,6 +1597,31 @@ export type ComponentAdded = {
 };
 
 export type ConflictChoice = "rename" | "skip" | "overwrite";
+
+/**  Canonical Context Profile identifier (`CONTEXT_IDS`). IPC uses `Option<ContextId>` for `none`. */
+export type ContextId = string;
+
+export type ContextSelectionResult = ContextSelectionResult_Serialize | ContextSelectionResult_Deserialize;
+
+export type ContextSelectionResult_Deserialize = {
+	imageId: string,
+	error?: IpcError_Deserialize | null,
+};
+
+export type ContextSelectionResult_Serialize = {
+	imageId: string,
+	error: IpcError_Serialize | null,
+};
+
+export type ContextSummary = {
+	id: ContextId,
+	nameKey: string,
+	goalKey: string,
+	avoidKeys: string[],
+	level: number,
+	icon: string,
+	recommendedPresetIds: string[],
+};
 
 export type CopyGroup = "tone" | "color" | "look" | "detail" | "effects" | "wb" | "optics" | "crop_aspect" | "crop" | "masks" | "retouch" | "liquify";
 
@@ -1923,6 +1982,11 @@ export type FaceQualityDto = {
 	occludedPartial: boolean,
 	lowLight: boolean,
 	cutByFrame: boolean,
+};
+
+export type FaceRef = {
+	faceId: string,
+	bboxNorm: [(number | null), (number | null), (number | null), (number | null)],
 };
 
 /**  Face size bucket derived from `iod_px` (SPEC-M03 §5, `contracts/ipc-face.md` §1). */
@@ -2737,8 +2801,26 @@ export type LutRecord_Serialize = {
 
 export type LutSourceFormat = "cube" | "hald_png" | "hald_tiff" | "builtin";
 
+export type MaskAiOptions = MaskAiOptions_Serialize | MaskAiOptions_Deserialize;
+
+export type MaskAiOptions_Deserialize = {
+	classes?: string[] | null,
+	faceRef?: FaceRef | null,
+};
+
+export type MaskAiOptions_Serialize = {
+	classes: string[] | null,
+	faceRef: FaceRef | null,
+};
+
+export type MaskAiStarted = {
+	jobId: JobId,
+};
+
 /**  Whether the AI part of a mask can be drawn. */
 export type MaskAiState = "ok" | "ai_pending" | "ai_unavailable";
+
+export type MaskAiTask = "face_parts" | "person";
 
 export type MaskCreated = {
 	maskId: string,
@@ -3002,6 +3084,22 @@ export type ParamsJson = unknown;
 /**  Monotonic parameter version returned by session mutations (REQ-F04-07). */
 export type ParamsVersion = {
 	paramsVersion: number,
+};
+
+export type ParsingCapability = "full" | "reduced" | "basic" | "none";
+
+export type ParsingCapabilityInfo = ParsingCapabilityInfo_Serialize | ParsingCapabilityInfo_Deserialize;
+
+export type ParsingCapabilityInfo_Deserialize = {
+	capability: ParsingCapability,
+	missing: string[],
+	reason?: CapabilityReason | null,
+};
+
+export type ParsingCapabilityInfo_Serialize = {
+	capability: ParsingCapability,
+	missing: string[],
+	reason?: CapabilityReason,
 };
 
 export type PasteRequest = PasteRequest_Serialize | PasteRequest_Deserialize;

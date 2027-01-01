@@ -126,6 +126,7 @@ pub fn open_session(
         view,
         stamp,
     } = request;
+    let _io = sessions.context_io();
     // Loading the file under unwritten bytes would let the next autosave drop them.
     writer
         .flush(image, FLUSH_TIMEOUT)
@@ -146,6 +147,7 @@ pub fn open_session(
             return Err(IpcError::new(ErrorCode::SidecarCorrupt).with_param("reason", "read"));
         }
     };
+    let context_is_new = matches!(loaded, Some(None)) && opened.corrupt.is_none();
     let (params, doc) = match loaded {
         Some(Some(loaded)) => {
             opened.warnings = loaded.warnings;
@@ -172,6 +174,7 @@ pub fn open_session(
         let autosave = Arc::new(Mutex::new(Autosave {
             changes,
             doc,
+            context_is_new,
             writer: writer.clone(),
             image: image.to_path_buf(),
             on_history: Box::new(move |doc| {
@@ -556,6 +559,7 @@ pub fn history_persist() -> usize {
 pub(super) struct Autosave {
     changes: Receiver<ParamChange>,
     pub(super) doc: SidecarDoc,
+    pub(super) context_is_new: bool,
     pub(super) writer: Arc<SidecarWriter>,
     image: PathBuf,
     on_history: Box<dyn Fn(&SidecarDoc) + Send>,
@@ -568,6 +572,13 @@ impl Autosave {
         while let Ok(change) = self.changes.try_recv() {
             self.apply(&change);
         }
+        if let Err(e) = self.submit() {
+            tracing::error!(error = %e, "sidecar not serialized");
+        }
+        self.notify_history();
+    }
+
+    pub(super) fn submit(&mut self) -> Result<(), SidecarError> {
         let history = std::mem::take(&mut self.doc.history);
         self.doc.history = history.persisted_history(history_persist());
         let bytes = self
@@ -575,15 +586,11 @@ impl Autosave {
             .to_value()
             .and_then(|v| Ok(serde_json::to_vec_pretty(&v)?));
         self.doc.history = history;
-        match bytes {
-            Ok(mut bytes) => {
-                bytes.push(b'\n');
-                self.writer
-                    .submit(&self.image, Arc::new(bytes), WritePolicy::Autosave);
-            }
-            Err(e) => tracing::error!(error = %e, "sidecar not serialized"),
-        }
-        self.notify_history();
+        let mut bytes = bytes?;
+        bytes.push(b'\n');
+        self.writer
+            .submit(&self.image, Arc::new(bytes), WritePolicy::Autosave);
+        Ok(())
     }
 
     pub(super) fn notify_history(&self) {
@@ -712,6 +719,7 @@ pub struct OpenImageResp {
 /// # Errors
 /// `E_NOT_FOUND` for an unknown id or a missing file; as [`open_image`]. A file that cannot be
 /// decoded opens, and `dev://open-failed` follows.
+#[allow(clippy::too_many_lines)] // session setup, GPU warmup, and decode/render wiring
 pub fn open_library_image(
     sessions: &SessionRegistry,
     library: &Library,
@@ -774,6 +782,9 @@ pub fn open_library_image(
     let profile_loader = Arc::clone(&previews.profile_loader);
     let [on_params, on_state, on_history, on_render_state, on_failed] =
         std::array::from_fn(|_| Arc::clone(&previews.emit));
+    // Start opening the GPU device in parallel with RAW decoding so the first frames do not wait
+    // on shader compilation.
+    let _ = previews.gpu.get(&previews.gpu_choice());
     let opened = open_image(
         sessions,
         writer,
@@ -1220,7 +1231,7 @@ impl Renderer {
             return None;
         }
         let level_img = pyramid.level(req.level)?;
-        let gpu_frame = match executor.gpu_frame_after_n04n(req) {
+        let gpu_frame = match executor.gpu_frame_after_n04n_at_l0(req, pyramid.dims(0)) {
             Ok(Some(frame)) => frame,
             Ok(None) => return None,
             Err(err) => {
