@@ -12,7 +12,7 @@ date:
 | AC-D01-01 | REQ-D01-01, REQ-D01-20 | TC-INT-PKG-001 | Chưa chạy | |
 | AC-D01-02 | REQ-D01-02, REQ-D01-14 | TC-E2E-PKG-001, TC-E2E-PKG-004 | Một phần | T-D01-01 spike Windows (MakeNSIS 3.13, tài khoản không nâng quyền): `asInvoker`, `/S /ALLUSERS` mã 4, `/S` cài `%LOCALAPPDATA%\Programs\LiteRAW Studio` (HKCU), hạ cấp `/S`/`/P` mã 2; còn chờ VM Standard User (UAC per-machine tương tác) & nâng cấp N-1→N (T-D01-07/T-D01-13) |
 | AC-D01-03 | REQ-D01-03 | TC-UNIT-PKG-001, TC-E2E-PKG-002 | Chưa chạy | |
-| AC-D01-04 | REQ-D01-04, REQ-D01-05 | TC-INT-PKG-002 | Một phần | `cargo test -p literaw-app --test bundle_manifest` Pass (schema + danh sách tệp REQ-D01-04); `stage-runtime`/`check-bundle` chờ T-D01-02/T-D01-06 |
+| AC-D01-04 | REQ-D01-04, REQ-D01-05 | TC-INT-PKG-002 | Một phần | `cargo test -p literaw-app --test bundle_manifest` (4/4 Pass), `cargo test -p notices` (14/14 Pass), và chạy Windows `scripts/stage-runtime.ps1` (ORT 1.24.4 + DirectML 1.15.4 NuGet + CRT app-local gồm `msvcp140_1.dll` + `dumpbin /dependents` 11 DLL Pass; fixture thiếu `jpeg62.dll`, pin ORT null/sai → fail đúng lỗi); `check-bundle` trên payload NSIS/zip cuối chờ T-D01-06 |
 | AC-D01-05 | REQ-D01-06 | TC-INT-PKG-003 | Chưa chạy | |
 | AC-D01-06 | REQ-D01-07, REQ-D01-08, REQ-D01-09 | TC-E2E-PKG-003 | Chưa chạy | |
 | AC-D01-07 | REQ-D01-10, REQ-D01-11 | TC-E2E-PKG-005, TC-UNIT-PKG-002 | Chưa chạy | |
@@ -61,7 +61,7 @@ date:
     - Gỡ an toàn: bỏ trang checkbox và nhánh xoá đệ quy AppData của upstream; chạy `uninstall.exe /S /DELETEAPPDATA` trả mã 0, gỡ binary + khoá `HKCU` Uninstall/product, giữ nguyên sentinel trong `%LOCALAPPDATA%\app.literaw.studio` và tệp người dùng thêm trong `$INSTDIR`.
   - **Còn chờ T-D01-07/T-D01-13 trên VM sạch Win10/11 Standard User:** xác minh tương tác UAC khi chọn per-machine (`ElevateIfPerMachine`), máy thiếu WebView2 offline (mã 3) và hook dọn dữ liệu theo danh sách cho phép.
 - T-D01-08: shell hiện chuyển tab sau `lib_open_path`; cần nối `imageId` vào luồng Develop đã merge và kiểm ảnh thật trên bản cài.
-- T-D01-02/T-D01-09: cần pin ORT/DirectML có nguồn, đối chiếu import của payload thật và smoke cài trên máy sạch.
+- T-D01-02: đã ghim SHA-256 `ort/onnxruntime.dll` (`e7eedec6a6f26dc39dc948276a75ef6d2bee3fff944d874ceed0bbd3b97bff40`) và `ort/DirectML.dll` (`9c9e6d822561c6c41b90e6994b3e8857cf1d66dbfb1e0c4c799c7c89b4e92da1`) từ NuGet 1.24.4 / 1.15.4, bổ sung `msvcp140_1.dll` (phụ thuộc trực tiếp của `onnxruntime.dll` phát hiện khi kiểm import PE/`dumpbin`) vào `packaging/bundle-manifest.json`, `crates/literaw-app/tauri.release.conf.json` và `third_party/THIRD_PARTY.toml`, đồng thời kiểm `scripts/stage-runtime.ps1` trên Windows thật (CRT app-local + NuGet + `dumpbin /dependents` + 3 fixture âm tính TC-INT-PKG-002). Còn chờ T-D01-06/T-D01-09 đối chiếu `check-bundle` trên payload NSIS/zip thật và smoke cài trên máy sạch.
 - Trước phân phối: xác nhận publisher/domain (BLK-003), chữ ký (BLK-004, SPEC-D02) và văn bản/quyền tái phân phối theo cổng Legal (SPEC-D07).
 
 ## 7. Ký duyệt
