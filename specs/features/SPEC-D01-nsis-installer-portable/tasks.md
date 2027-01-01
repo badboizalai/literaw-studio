@@ -37,7 +37,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** TC-UNIT-PKG-001
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh; reviewer bản ngữ duyệt chuỗi vi.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #725)
 
 ## T-D01-04 — `AppPaths` (installed/portable) + dò WebView2 + MessageBox song ngữ
 - **Refs:** REQ-D01-16, REQ-D01-17, AC-D01-11, AC-D01-12, `contracts/portable-layout.md`
