@@ -1,0 +1,53 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_src_11",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Trong nhà sáng hồng",
+    "en": "Bright indoor pink"
+  },
+  "description": {
+    "vi": "Tông sáng dịu trong nhà, nén vùng sáng mạnh cho ảnh kỷ yếu.",
+    "en": "Soft bright indoor tone with tamed highlights for graduation."
+  },
+  "category": "graduation",
+  "tags": [
+    "pink"
+  ],
+  "context": [
+    "graduation"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://cellphones.com.vn/sforum/lightroom-mobile-8-chinh-mau-tone-light-white-indoor-trang-hong-bang-lightroom-mobile"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "vn-src-11",
+    "verified_from_source": true,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "low",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "exposure": {
+      "ev": 0.15
+    },
+    "tone": {
+      "blacks": -20,
+      "contrast": -25,
+      "highlights": -74,
+      "shadows": -5,
+      "whites": -26
+    }
+  },
+  "skin_protect": 70
+}
