@@ -1664,11 +1664,6 @@ impl DevelopExecutor {
         oklab: &OklabWork,
         cancel: &CancellationToken,
     ) -> Result<FeatureCrop, ExecError> {
-        let refine = MaskRefine::new(
-            analysis.coords.as_ref(),
-            analysis.source_size_l0,
-            analysis.guide.as_ref(),
-        );
         let region = RenderRegion {
             level,
             x: roi.x,
@@ -1677,8 +1672,9 @@ impl DevelopExecutor {
             h: roi.h,
         };
         let mask = |class| {
-            refine
-                .mask_at(&analysis.masks, class, Some(&face.id), region, cancel)
+            analysis
+                .mask_at(class, Some(&face.id), region, cancel)
+                .map(|(_, alpha)| alpha)
                 .map_err(|err| match err {
                     ParseError::Cancelled => ExecError::Cancelled,
                     other => ExecError::Other(other.to_string()),
