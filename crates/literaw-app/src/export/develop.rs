@@ -22,11 +22,14 @@ use literaw_core::nodes::output_sharpen::{
     OutputSharpenAmount, OutputSharpenConfig, OutputSharpenFor, OutputSharpenTilePost,
     apply_export_resize,
 };
+use literaw_core::nodes::wb::WbResolved;
 use literaw_core::optics::resolve::ImageLens;
 use literaw_core::params::{DenoiseMode, DevelopParams, WbMode};
+use literaw_core::pyramid::build::build_from_mosaic_with_vignette;
 use literaw_core::pyramid::level::GpuTier;
 use literaw_core::raw::RawSource;
 use literaw_core::settings::SettingsStore;
+use literaw_core::stats::awb::seed_auto_wb;
 use literaw_core::tiles::choose_tile_size;
 use literaw_gpu::nodes::demosaic::wgpu;
 use literaw_gpu::selftest::{SelftestConfig, acquire_adapter};
@@ -159,6 +162,7 @@ impl ExportRenderer for DevelopRenderer {
         })
     }
 
+    #[allow(clippy::too_many_lines)] // one linear render: seed, executor, tiles
     fn render(
         &self,
         image: &ExportImage,
@@ -184,6 +188,8 @@ impl ExportRenderer for DevelopRenderer {
         // Opposed highlight reconstruction needs a full N04 frame; prepare it once for the tiles.
         let l0 =
             demosaic_l0(&source, vignette, params, cancel).map_err(|e| exec_code(image, &e))?;
+        let auto_wb =
+            auto_wb(&ctx, &color, &vignette, &source, params).map_err(|e| exec_code(image, &e))?;
         let config = DevelopConfig {
             color: SourceColor::Raw(color),
             long_edge_l0: l0.w.max(l0.h),
@@ -203,9 +209,10 @@ impl ExportRenderer for DevelopRenderer {
             gpu_bytes: 0,
             cpu_bytes: 0,
         });
-        let executor = DevelopExecutor::new(config, Arc::new(cache))
-            .map(Arc::new)
-            .map_err(|e| exec_code(image, &e))?;
+        let mut executor =
+            DevelopExecutor::new(config, Arc::new(cache)).map_err(|e| exec_code(image, &e))?;
+        executor.set_auto_wb(auto_wb);
+        let executor = Arc::new(executor);
         let mut source = executor
             .tile_source(
                 ExportSource::Linear(Arc::new(l0)),
@@ -316,6 +323,25 @@ impl DevelopRenderer {
     }
 }
 
+/// Auto WB from the statistics of the preview seed, so both paths measure the same pixels.
+fn auto_wb(
+    ctx: &RenderCtx,
+    color: &ColorBaseSource,
+    vignette: &VignetteParamsGpu,
+    source: &DemosaicSource,
+    params: &DevelopParams,
+) -> Result<Option<WbResolved>, ExecError> {
+    if params.wb.mode != WbMode::Auto {
+        return Ok(None);
+    }
+    let v = Some(vignette).filter(|v| v.enabled != 0 && v.v != 0.0);
+    seed_auto_wb(ctx, color, v, || {
+        build_from_mosaic_with_vignette(&source.raw_mosaic(), v)
+    })
+    .map(Some)
+    .map_err(|e| ExecError::Other(e.to_string()))
+}
+
 fn exec_code(image: &ExportImage, e: &ExecError) -> ErrorCode {
     if !matches!(e, ExecError::Cancelled) {
         tracing::warn!(image = image.image_id(), error = %e, "image not exported");
@@ -349,7 +375,6 @@ fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
         // No AI plane reaches the export yet, and dropping the mask would go unnoticed.
         ("/masks", DevelopExecutor::needs_ai_masks(p)),
         ("/retouch", !p.retouch.layers.is_empty()),
-        ("/wb/mode", p.wb.mode == WbMode::Auto),
         (
             "/profile",
             !matches!(p.profile.id.as_str(), "vn_neutral" | "camera_matrix")
@@ -415,7 +440,6 @@ mod tests {
             unsupported_edit(&params)
         };
         for (path, patch) in [
-            ("/wb/mode", json!({"wb": {"mode": "auto"}})),
             ("/profile", json!({"profile": {"id": "other"}})),
             ("/profile", json!({"profile": {"intensity": 50}})),
             ("/denoise/mode", json!({"denoise": {"mode": "ai"}})),
@@ -425,6 +449,7 @@ mod tests {
         }
         for patch in [
             json!({}),
+            json!({"wb": {"mode": "auto"}}),
             json!({"look": {"film_sim": "b_test_neg", "lut_id": "u_1"}}),
             json!({
                 "denoise": {"luma": 30},

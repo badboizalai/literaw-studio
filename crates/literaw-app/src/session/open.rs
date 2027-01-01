@@ -23,14 +23,16 @@ use literaw_core::nodes::demosaic::pad::Cfa;
 use literaw_core::nodes::demosaic::{CfaKind, DemosaicSource};
 use literaw_core::nodes::denoise::noise_model::{cached_l0_noise, estimate_l0_noise};
 use literaw_core::nodes::exposure::ExposureResolved;
+use literaw_core::nodes::wb::WbResolved;
 use literaw_core::optics::ExifLensQuery;
 use literaw_core::optics::resolve::ImageLens;
 use literaw_core::params::{
-    ChangeSource, Crop, DevelopParams, Exposure, ParamChange, ParamStore, SourceKind,
+    ChangeSource, Crop, DevelopParams, Exposure, ParamChange, ParamStore, SourceKind, WbMode,
 };
 use literaw_core::pyramid::PreviewPyramid;
 use literaw_core::pyramid::build::{build_from_mosaic, build_from_mosaic_with_vignette};
 use literaw_core::raw::{RawSource, fast_hash_file};
+use literaw_core::stats::awb::seed_auto_wb;
 use literaw_gpu::develop::{DevelopError, DevelopSource, Rendered, Taps};
 use literaw_io::sidecar::{
     HISTORY_PERSIST_DEFAULT, HISTORY_PERSIST_MAX, History, LoadWarning, MAX_SIDECAR_BYTES, Meta,
@@ -720,6 +722,7 @@ pub fn open_library_image(
         chain: Arc::default(),
         vignette_seed: None,
         noise_seed: None,
+        auto_wb: None,
         lut_missing: LutMissingGate::new(),
     };
     let chain = Arc::clone(&renderer.chain);
@@ -980,6 +983,8 @@ struct Renderer {
     chain: Arc<OnceLock<Chain>>,
     vignette_seed: Option<VignetteSeed>,
     noise_seed: Option<[u8; 32]>,
+    /// The last Auto WB estimate of the image, for `dev_wb_info`.
+    auto_wb: Option<WbResolved>,
     lut_missing: LutMissingGate,
 }
 
@@ -1043,6 +1048,13 @@ impl Renderer {
                 executor.set_noise_model(model);
                 self.noise_seed = Some(key);
             }
+        }
+        if req.params.wb.mode == WbMode::Auto {
+            let auto = seed_auto_wb(req.ctx, &chain.color, seed.map(|seed| &seed.params), || {
+                Ok::<_, ExecError>(pyramid)
+            })?;
+            executor.set_auto_wb(Some(auto));
+            self.auto_wb = Some(auto);
         }
         let look = self.lut_missing.resolve_and_emit(
             req.session,
@@ -1257,7 +1269,7 @@ impl Renderer {
                 src_size: pyramid.dims(0),
                 model: chain.color.model,
                 as_shot: chain.color.wb_as_shot,
-                auto: None,
+                auto: self.auto_wb,
             },
         );
     }

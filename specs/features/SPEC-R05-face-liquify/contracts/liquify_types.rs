@@ -1,5 +1,5 @@
-// SPEC-R05 contract (Approved — CHG-0089). Nguồn sự thật = Rust types (DEC-012); JSON Schema/TS sinh bằng gen-contracts.
-// Crate đích: literaw-retouch::liquify (MLS, số đo — CPU f64) + literaw-gpu::nodes::retouch_liquify (resample WGSL).
+// SPEC-R05 contract (Approved — CHG-0089, CHG-0093). Nguồn sự thật = Rust types (DEC-012); JSON Schema/TS sinh bằng gen-contracts.
+// Crate đích: literaw-retouch::liquify (TPS, số đo — CPU f64) + literaw-gpu::nodes::retouch_liquify (resample WGSL).
 // Không unwrap() trong code sản phẩm; lỗi qua thiserror. Tham số số nguyên (DEC-078).
 #![allow(dead_code, unused_variables)]
 
@@ -46,7 +46,7 @@ pub struct LiquifyManualParams {
 // ───────────────────── Trần tuyệt đối (liquify-models.md §3) — đổi chỉ qua CHG ─────────────────────
 pub mod abs_caps {
     pub const EYE_SIZE: f32 = 0.15; pub const EYE_DISTANCE_IOD: f32 = 0.03; pub const FACE_WIDTH_W: f32 = 0.05;
-    pub const JAW_VLINE_W: f32 = 0.05; pub const CHIN_H: f32 = 0.03; pub const NOSE_WIDTH: f32 = 0.12;
+    pub const JAW_VLINE_W: f32 = 0.05; pub const CHIN_LC: f32 = 0.09; pub const NOSE_WIDTH: f32 = 0.12;
     pub const NOSE_LENGTH: f32 = 0.06; pub const MOUTH_SIZE: f32 = 0.10; pub const SMILE_MW: f32 = 0.04;
     pub const ID_DRIFT_MAX: f32 = 0.05;          // DEC-081
     pub const JACOBIAN_MIN: f32 = 0.25; pub const JACOBIAN_MAX: f32 = 4.0;
@@ -103,25 +103,37 @@ pub struct LiquifyDab {
 pub struct FaceFrame { pub c: V2, pub x_hat: V2, pub y_hat: V2, pub w: f64, pub h: f64, pub iod: f64 }
 pub struct ControlSet { pub p: Vec<V2>, pub q: Vec<V2> } // q = p + d; neo có q = p
 pub struct FieldGrid { pub face_id: String, pub frame: FaceFrame, pub n: u16 /*65*/, pub u: Vec<[f32; 2]>, pub lambda_eff: f32, pub limited: Vec<Limited> }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum MlsMode { Similarity, Rigid }
 
 pub trait WarpField: Send + Sync {
     fn frame(&self, landmarks_px: &[V2], iris: [V2; 2]) -> Result<FaceFrame, LiquifyError>;
     fn controls(&self, frame: &FaceFrame, landmarks_px: &[V2], p: &LiquifyFaceParams) -> Result<ControlSet, LiquifyError>;
-    fn solve(&self, frame: &FaceFrame, c: &ControlSet, mode: MlsMode, protect: Option<&LineSet>) -> Result<FieldGrid, LiquifyError>;
+    fn solve(&self, frame: &FaceFrame, c: &ControlSet, protect: Option<&LineSet>) -> Result<FieldGrid, LiquifyError>;
     fn metrics(&self, frame: &FaceFrame, landmarks_px: &[V2], field: &FieldGrid, manual: Option<&ManualGrid>, lines: &LineSet) -> LiquifyMetrics;
 }
 pub struct LineSet { pub segments: Vec<[V2; 2]> /*analysis px*/, pub analysis_to_export: f64 }
 pub struct ManualGrid { pub w: u16, pub h: u16, pub u: Vec<[f32; 2]> }
 
 // Hàm thuần (test trước — TC-UNIT-LIQ-002..011)
-pub fn mls_similarity_inverse(c: &ControlSet, v: V2, eps: f64) -> V2 { unimplemented!() }
-pub fn mls_rigid_inverse(c: &ControlSet, v: V2, eps: f64) -> V2 { unimplemented!() }
+pub struct Tps { /* hệ số TPS làm trơn của b(v) − v */ }
+impl Tps {
+    pub fn new(frame: &FaceFrame, c: &ControlSet) -> Self { unimplemented!() }
+    pub fn displacement(&self, v: V2) -> V2 { unimplemented!() } // gồm falloff
+}
+/// Trường B-spline áp lên ảnh; `forward` = nghịch đảo số của `v + displacement(v)`.
+pub struct FieldSpline { /* hệ số (n+2)² */ }
+impl FieldSpline {
+    pub fn new(grid: &FieldGrid) -> Self { unimplemented!() }
+    pub fn displacement(&self, v: V2) -> V2 { unimplemented!() }
+    pub fn forward(&self, p: V2) -> V2 { unimplemented!() }
+}
 pub fn falloff(r: f64) -> f64 { 1.0 - { let t = ((r - 0.75) / 0.25).clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) } }
-pub fn jacobian_ok(grid: &FieldGrid, px_per_node: f64) -> bool { unimplemented!() }
+pub fn jacobian_ok(grid: &FieldGrid) -> bool { unimplemented!() } // 257² điểm, đạo hàm B-spline
 pub fn procrustes_rms(p: &[V2], q: &[V2]) -> f64 { unimplemented!() }
-pub fn scale_to_caps(params: &LiquifyFaceParams, caps: &Caps, metric_at_one: &LiquifyMetrics) -> ScaleResult { unimplemented!() }
+pub fn scale_to_caps(params: &LiquifyFaceParams, caps: &Caps, measure: impl Fn(&LiquifyFaceParams) -> LiquifyMetrics) -> Result<ScaleResult, ScaleError> { unimplemented!() }
 pub fn detect_lines(luma: &[f32], w: u32, h: u32, person_excl: &[f32], min_len_px: f32) -> Vec<[V2; 2]> { unimplemented!() }
+
+#[derive(Debug, thiserror::Error)]
+pub enum ScaleError { #[error("unknown part in caps: {0}")] UnknownPart(String) }
 
 #[derive(Debug, thiserror::Error)]
 pub enum LiquifyError {
