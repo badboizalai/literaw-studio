@@ -18,8 +18,8 @@ use crate::nodes::detail::{Sharpen, SharpenView};
 use crate::nodes::effects::{EffectsGpu, EffectsStage};
 use crate::nodes::geometry::Warp;
 use crate::nodes::output::Output;
-use crate::nodes::presence::PresenceGpu;
-use crate::nodes::tone_bilateral::BilateralTone;
+use crate::nodes::presence::{CoefGrid, PresenceGpu};
+use crate::nodes::tone_bilateral::{BilateralGrid, BilateralTone};
 use crate::selftest::{SelftestConfig, SelftestError, acquire_adapter, block_on};
 
 /// A `#[repr(C)]` uniform of literaw-core, `N` × 16 bytes.
@@ -50,6 +50,33 @@ const FRAME_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_SOURCES: usize = 2;
 /// Failed devices in a row before the GPU stays off.
 const MAX_FAILURES: u32 = 3;
+
+/// Resolved pre-N17 GPU stages shared between preview and tiled export.
+#[derive(Clone)]
+pub struct DevelopWorking {
+    /// `ColorBaseParamsGpu`: N05, N06 and N07 in one pass.
+    pub color: Uniform<14>,
+    pub tone: Option<ToneStage>,
+    /// N09 LUT.
+    pub curve: Option<Box<[f32; CURVE_LUT_LEN]>>,
+    pub presence: Option<PresenceStage>,
+    /// `SharpenParamsGpu`.
+    pub sharpen: Option<Uniform<2>>,
+    /// `HslParamsGpu`.
+    pub hsl: Option<[u8; HSL_PARAMS_SIZE]>,
+    /// `GradingParamsGpu`.
+    pub grading: Option<[u8; GRADING_PARAMS_SIZE]>,
+    /// N13 without a LUT: skin protection of the colour stack, 0…1.
+    pub color_stack_skin: f32,
+    pub effects: Option<EffectsStage>,
+}
+
+/// Image-wide 3D grids shared across all tiles of one GPU export.
+#[derive(Default)]
+pub struct ExportGrids {
+    pub tone: Option<BilateralGrid>,
+    pub clarity: Option<CoefGrid>,
+}
 
 /// Resolved params of one frame. A `None` stage is neutral and does not run.
 #[derive(Clone)]
@@ -244,6 +271,242 @@ impl DevelopGpu {
     #[must_use]
     pub fn device(&self) -> &wgpu::Device {
         &self.device
+    }
+
+    #[must_use]
+    pub fn is_lost(&self) -> bool {
+        self.lost.load(Ordering::Acquire)
+    }
+
+    /// Builds the full-image bilateral tone and clarity grids for tiled export using disjoint
+    /// chunks (bounded VRAM regardless of megapixel count).
+    ///
+    /// # Errors
+    /// Returns an error if a chunk exceeds device limits, memory is exhausted, or the device fails.
+    #[allow(clippy::too_many_lines)]
+    pub fn prepare_export_grids(
+        &mut self,
+        full_size: [u32; 2],
+        working: &DevelopWorking,
+        mut read_tile: impl FnMut([u32; 2], [u32; 2]) -> Result<Vec<[f32; 4]>, DevelopError>,
+    ) -> Result<ExportGrids, DevelopError> {
+        let device = self.device.clone();
+        let queue = self.queue.clone();
+        let lost = Arc::clone(&self.lost);
+        Self::checked(&device, &lost, || {
+            let limits = device.limits();
+            let max_edge = 1024_u32.min(limits.max_texture_dimension_2d);
+            let upload = |rgba: &[[f32; 4]], [w, h]: [u32; 2]| {
+                device.create_texture_with_data(
+                    &queue,
+                    &source_texture_descriptor(
+                        wgpu::Extent3d {
+                            width: w,
+                            height: h,
+                            depth_or_array_layers: 1,
+                        },
+                        wgpu::TextureUsages::TEXTURE_BINDING,
+                    ),
+                    wgpu::util::TextureDataOrder::LayerMajor,
+                    bytemuck::cast_slice(rgba),
+                )
+            };
+
+            let mut tone_grid = None;
+            if let Some(stage) = &working.tone
+                && let Some(radius) = stage.grid_radius
+            {
+                let bilateral = self.tone.get_or_init(|| BilateralTone::new(&device));
+                let builder = bilateral
+                    .begin_grid(&device, full_size, &stage.params, radius)
+                    .map_err(failed)?;
+                for (idx, chunk) in builder.chunks(max_edge).into_iter().enumerate() {
+                    let pixels = read_tile(chunk.src_origin, chunk.src_size)?;
+                    let src = upload(&pixels, chunk.src_size);
+                    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                        label: Some("export tone grid chunk"),
+                    });
+                    let base = self
+                        .color
+                        .encode(&device, &mut enc, &src, &working.color, None)
+                        .map_err(failed)?;
+                    builder.splat_chunk(bilateral, &device, &mut enc, &base, chunk);
+                    let sub = queue.submit([enc.finish()]);
+                    if idx % 4 == 3 {
+                        device
+                            .poll(wgpu::PollType::Wait {
+                                submission_index: sub,
+                                timeout: Some(FRAME_TIMEOUT),
+                            })
+                            .map_err(failed)?;
+                    }
+                }
+                let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("export tone grid blur"),
+                });
+                let grid = builder.finish(bilateral, &device, &mut enc);
+                let sub = queue.submit([enc.finish()]);
+                device
+                    .poll(wgpu::PollType::Wait {
+                        submission_index: sub,
+                        timeout: Some(FRAME_TIMEOUT),
+                    })
+                    .map_err(failed)?;
+                tone_grid = Some(grid);
+            }
+
+            let mut clarity_grid = None;
+            if let Some(stage) = &working.presence
+                && let Some((radius, eps)) = stage.clarity
+            {
+                #[cfg(feature = "patent-review-filters")]
+                {
+                    let _ = (radius, eps);
+                    return Err(DevelopError::Limit(
+                        "clarity grid unavailable with patent-review-filters",
+                    ));
+                }
+                #[cfg(not(feature = "patent-review-filters"))]
+                {
+                    let presence = self.presence.get_or_init(|| PresenceGpu::new(&device));
+                    let builder = presence
+                        .begin_clarity_grid(&device, full_size, &stage.params, radius, eps)
+                        .map_err(failed)?;
+                    for (idx, chunk) in builder.chunks(max_edge).into_iter().enumerate() {
+                        let pixels = read_tile(chunk.src_origin, chunk.src_size)?;
+                        let src = upload(&pixels, chunk.src_size);
+                        let mut enc =
+                            device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                                label: Some("export clarity grid chunk"),
+                            });
+                        let mut x = self
+                            .color
+                            .encode(&device, &mut enc, &src, &working.color, None)
+                            .map_err(failed)?;
+                        if let Some(tone_stage) = &working.tone {
+                            let mut params = tone_stage.params;
+                            params[6] = [chunk.src_origin[0], chunk.src_origin[1], 0, 0];
+                            let bilateral = self.tone.get_or_init(|| BilateralTone::new(&device));
+                            x = bilateral
+                                .encode_tile(&device, &mut enc, &x, &params, tone_grid.as_ref())
+                                .map_err(failed)?;
+                        }
+                        if let Some(lut) = working.curve.as_deref() {
+                            self.mega.set_grading(None);
+                            x = self
+                                .mega
+                                .encode(&device, &mut enc, &x, Some(lut), None, None);
+                        }
+                        builder
+                            .splat_chunk(presence, &device, &mut enc, &x, chunk)
+                            .map_err(failed)?;
+                        let sub = queue.submit([enc.finish()]);
+                        if idx % 4 == 3 {
+                            device
+                                .poll(wgpu::PollType::Wait {
+                                    submission_index: sub,
+                                    timeout: Some(FRAME_TIMEOUT),
+                                })
+                                .map_err(failed)?;
+                        }
+                    }
+                    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                        label: Some("export clarity grid blur"),
+                    });
+                    let grid = builder.finish(presence, &device, &mut enc);
+                    let sub = queue.submit([enc.finish()]);
+                    device
+                        .poll(wgpu::PollType::Wait {
+                            submission_index: sub,
+                            timeout: Some(FRAME_TIMEOUT),
+                        })
+                        .map_err(failed)?;
+                    clarity_grid = Some(grid);
+                }
+            }
+
+            Ok(ExportGrids {
+                tone: tone_grid,
+                clarity: clarity_grid,
+            })
+        })
+    }
+
+    /// Encodes N05…N13 (+ optional N16) for one export tile directly into `enc`, reusing
+    /// [`ExportGrids`] built from the full image.
+    ///
+    /// # Errors
+    /// Returns an error if tile dimensions exceed device limits or a GPU node fails.
+    pub fn encode_export_tile(
+        &mut self,
+        enc: &mut wgpu::CommandEncoder,
+        src: &wgpu::Texture,
+        working: &DevelopWorking,
+        roi_origin: [u32; 2],
+        grids: &ExportGrids,
+    ) -> Result<wgpu::Texture, DevelopError> {
+        if self.lost.load(Ordering::Acquire) {
+            return Err(DevelopError::Lost);
+        }
+        let limits = self.device.limits();
+        let px = u64::from(src.width()) * u64::from(src.height());
+        if working.sharpen.is_some() && px * 16 > limits.max_storage_buffer_binding_size {
+            return Err(DevelopError::Limit("storage buffer size"));
+        }
+        let device = self.device.clone();
+        let base = self
+            .color
+            .encode(&device, enc, src, &working.color, None)
+            .map_err(failed)?;
+        let mut x = base;
+        if let Some(stage) = &working.tone {
+            let mut params = stage.params;
+            params[6] = [roi_origin[0], roi_origin[1], 0, 0];
+            let bilateral = self.tone.get_or_init(|| BilateralTone::new(&device));
+            x = bilateral
+                .encode_tile(&device, enc, &x, &params, grids.tone.as_ref())
+                .map_err(failed)?;
+        }
+        let mut curve = working.curve.as_deref();
+        if working.presence.is_some() || working.sharpen.is_some() {
+            if let Some(lut) = curve.take() {
+                self.mega.set_grading(None);
+                x = self.mega.encode(&device, enc, &x, Some(lut), None, None);
+            }
+            if let Some(stage) = &working.presence {
+                let mut params = stage.params;
+                params[9] = [roi_origin[0], roi_origin[1], 0, 0];
+                let presence = self.presence.get_or_init(|| PresenceGpu::new(&device));
+                x = presence
+                    .encode_tile(&device, enc, &x, &params, None, grids.clarity.as_ref())
+                    .map_err(failed)?;
+            }
+            if let Some(params) = &working.sharpen {
+                x = self.encode_sharpen(enc, &x, params)?;
+            }
+        }
+        let look = (working.color_stack_skin > 0.0).then_some(Look {
+            first: None,
+            second: None,
+            amount: 0.0,
+            skin_protect: working.color_stack_skin,
+            skin_scope: 1,
+            mask: None,
+        });
+        if curve.is_some() || working.hsl.is_some() || working.grading.is_some() || look.is_some() {
+            self.mega.set_grading(working.grading.as_ref());
+            x = self
+                .mega
+                .encode(&device, enc, &x, curve, working.hsl.as_ref(), look.as_ref());
+        }
+        if let Some(stage) = &working.effects {
+            let (tex, _) = self
+                .effects
+                .get_or_init(|| EffectsGpu::new(&device))
+                .encode(&device, enc, &x, stage);
+            x = tex;
+        }
+        Ok(x)
     }
 
     /// Renders `frame` of `src`; `taps` also reads back [`Taps`]. Blocks until the GPU is done.

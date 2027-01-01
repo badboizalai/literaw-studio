@@ -224,6 +224,167 @@ fn export_gpu_xtrans_seed_matches_cpu() {
     }
 }
 
+// TC-INT-PIPE-005, TC-INT-PIPE-009, TC-INT-PIPE-014: GPU N05..N13 tiled export matches GPU full
+// frame and CPU reference, and falls back transparently to CPU when the GPU device is lost.
+#[test]
+fn export_gpu_working_tiles_match_full_frame_and_cpu() {
+    use literaw_gpu::nodes::demosaic::wgpu;
+    use literaw_gpu::selftest::{SelftestConfig, acquire_adapter};
+
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP GPU export working parity: no wgpu adapter");
+        return;
+    };
+    let (w, h) = (256, 192);
+    let img = Arc::new(synthetic_camera_image(w, h));
+    let mut params = DevelopParams::default();
+    params.exposure.ev = 0.4;
+    params.tone.highlights = -35;
+    params.tone.shadows = 30;
+    params.tone.contrast = 18;
+    params.curve.parametric.lights = 10;
+    params.curve.parametric.darks = -8;
+    params.presence.texture = 30;
+    params.presence.clarity = 25;
+    params.sharpen.amount = 50;
+    params.sharpen.radius = 1.5;
+    params.vibrance = 25;
+    params.hsl.orange = HslBand { h: 8, s: -12, l: 6 };
+    params.grading.shadows = literaw_core::params::Wheel {
+        h: 215,
+        s: 20,
+        l: -5,
+    };
+
+    let map = identity((w, h));
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let exporter = TileExporter::new(&device, &queue);
+    let cancel = CancellationToken::new();
+
+    let run = |p: &DevelopParams, tile: u32, dev_gpu: Option<Arc<Mutex<DevelopGpu>>>| {
+        let exec = make_executor(w.max(h), cache(), false);
+        let mut src = exec
+            .tile_source(
+                ExportSource::Linear(Arc::clone(&img)),
+                p.clone(),
+                render_ctx("export-gpu-working"),
+                "export-gpu-working",
+                0,
+                false,
+                cancel.clone(),
+            )
+            .with_geometry(&map);
+        src.set_gpu(dev_gpu);
+        let req = ExportRender {
+            session: "export-gpu-working",
+            map: &map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: src.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&req, &mut src, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        sink.pixels
+    };
+
+    let shared_gpu = Arc::new(Mutex::new(DevelopGpu::new(device.clone(), queue.clone())));
+    let srgb_u16_to_lab = |rgb: [u16; 3]| -> [f64; 3] {
+        let lin = rgb.map(|c| Transfer::Srgb.decode(f64::from(c) / 65535.0));
+        let d65_to_d50 = literaw_color::cat::bradford_xy(D65_XY, D50_XY).unwrap();
+        let m = mat_mul(&d65_to_d50, &SRGB.rgb_to_xyz().unwrap());
+        xyz_to_lab(mat_vec(&m, lin), D50_XY.to_xyz().unwrap())
+    };
+    let delta_e_u16 = |a: &[u8], b: &[u8]| -> (f64, f64, f64) {
+        let mut deltas: Vec<f64> = a
+            .chunks_exact(6)
+            .zip(b.chunks_exact(6))
+            .map(|(x, y)| {
+                let px = |s: &[u8]| {
+                    [
+                        u16::from_le_bytes([s[0], s[1]]),
+                        u16::from_le_bytes([s[2], s[3]]),
+                        u16::from_le_bytes([s[4], s[5]]),
+                    ]
+                };
+                delta_e_2000(srgb_u16_to_lab(px(x)), srgb_u16_to_lab(px(y)))
+            })
+            .collect();
+        deltas.sort_by(f64::total_cmp);
+        let max = deltas.last().copied().unwrap_or(0.0);
+        let p95 = deltas[(95 * deltas.len()).div_ceil(100).saturating_sub(1)];
+        let p99 = deltas[(99 * deltas.len()).div_ceil(100).saturating_sub(1)];
+        (max, p95, p99)
+    };
+    let to_u8 = |u16_bytes: &[u8]| -> Vec<u8> {
+        u16_bytes
+            .chunks_exact(2)
+            .map(|c| (u16::from_le_bytes([c[0], c[1]]) >> 8) as u8)
+            .collect()
+    };
+    let u16_max_diff = |a: &[u8], b: &[u8]| -> u16 {
+        a.chunks_exact(2)
+            .zip(b.chunks_exact(2))
+            .map(|(x, y)| {
+                u16::from_le_bytes([x[0], x[1]]).abs_diff(u16::from_le_bytes([y[0], y[1]]))
+            })
+            .max()
+            .unwrap_or(0)
+    };
+    let cpu_tiled = run(&params, 128, None);
+    let gpu_tiled = run(&params, 128, Some(Arc::clone(&shared_gpu)));
+    let gpu_full = run(&params, 512, Some(shared_gpu));
+
+    let tf_max16 = u16_max_diff(&gpu_tiled, &gpu_full);
+    let (tf_max, tf_p95, tf_p99) = delta_e_u16(&gpu_tiled, &gpu_full);
+    let tf_ssim = ssim_luma(&to_u8(&gpu_tiled), 3, &to_u8(&gpu_full), 3);
+    eprintln!(
+        "export GPU tile vs full: max16={tf_max16}, ΔE00 max={tf_max:.4}, p95={tf_p95:.4}, p99={tf_p99:.4}, SSIM={tf_ssim:.6}"
+    );
+    assert!(
+        tf_max16 <= 1 && tf_p99 <= 0.3 && tf_max <= 1.0,
+        "tile vs full max16={tf_max16} ΔE00 p99={tf_p99} max={tf_max}"
+    );
+
+    let gc_max16 = u16_max_diff(&gpu_tiled, &cpu_tiled);
+    let (gc_max, gc_p95, gc_p99) = delta_e_u16(&gpu_tiled, &cpu_tiled);
+    let gc_ssim = ssim_luma(&to_u8(&gpu_tiled), 3, &to_u8(&cpu_tiled), 3);
+    eprintln!(
+        "export GPU vs CPU: max16={gc_max16}, ΔE00 max={gc_max:.4}, p95={gc_p95:.4}, p99={gc_p99:.4}, SSIM={gc_ssim:.6}"
+    );
+    assert!(
+        gc_p95 <= 0.5 && gc_ssim >= 0.995,
+        "GPU vs CPU ΔE00 p95={gc_p95} SSIM={gc_ssim}"
+    );
+
+    // Lost DevelopGpu must fall back transparently to CPU and match CPU bit-identically.
+    if let Ok((adapter, _)) = acquire_adapter(&SelftestConfig::default()) {
+        let (dead_dev, dead_queue) =
+            export_util::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+                required_limits: adapter.limits(),
+                ..Default::default()
+            }))
+            .unwrap();
+        let dead = DevelopGpu::new(dead_dev, dead_queue);
+        dead.device().destroy();
+        let fallback = run(&params, 128, Some(Arc::new(Mutex::new(dead))));
+        assert_eq!(fallback, cpu_tiled, "lost GPU must fall back to CPU");
+    }
+}
+
 // ── Shared tracing warning capture (global subscriber avoids callsite-cache races) ──
 
 static WARN_LOG: OnceLock<Mutex<Vec<String>>> = OnceLock::new();

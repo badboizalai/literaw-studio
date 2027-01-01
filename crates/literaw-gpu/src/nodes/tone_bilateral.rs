@@ -30,6 +30,146 @@ pub struct BilateralGrid {
     step: u32,
 }
 
+/// One disjoint image tile and the bilateral grid vertices it populates.
+#[derive(Clone, Copy, Debug)]
+pub struct GridChunk {
+    pub src_origin: [u32; 2],
+    pub src_size: [u32; 2],
+    pub grid_origin: [u32; 2],
+    pub grid_count: [u32; 2],
+}
+
+/// Partitions `full` into disjoint source tiles aligned to bilateral grid cells of `step`.
+#[must_use]
+pub fn grid_chunks(full: [u32; 2], step: u32, max_edge: u32) -> Vec<GridChunk> {
+    let split = |len: u32| -> Vec<(u32, u32, u32, u32)> {
+        let n_cells = len.div_ceil(step) + 1;
+        let per = (max_edge / step).max(1);
+        let hi = |g: u32| ((2 * g + 1) * step).div_ceil(2);
+        let start = |g: u32| if g == 0 { 0 } else { hi(g) - step };
+        let mut out = Vec::new();
+        let mut g0 = 0;
+        while g0 < n_cells {
+            let g1 = (g0 + per).min(n_cells);
+            let s0 = start(g0);
+            if s0 >= len {
+                break;
+            }
+            let s1 = hi(g1 - 1).min(len);
+            if s1 > s0 {
+                out.push((s0, s1 - s0, g0, g1 - g0));
+            }
+            g0 = g1;
+        }
+        out
+    };
+    let xs = split(full[0]);
+    let ys = split(full[1]);
+    let mut chunks = Vec::with_capacity(xs.len() * ys.len());
+    for &(sy, sh, gy, gh) in &ys {
+        for &(sx, sw, gx, gw) in &xs {
+            chunks.push(GridChunk {
+                src_origin: [sx, sy],
+                src_size: [sw, sh],
+                grid_origin: [gx, gy],
+                grid_count: [gw, gh],
+            });
+        }
+    }
+    chunks
+}
+
+/// Incremental builder for a full-image [`BilateralGrid`] splatted from disjoint tiles.
+pub struct BilateralGridBuilder {
+    splat_tex: Texture,
+    source: wgpu::Extent3d,
+    size: wgpu::Extent3d,
+    step: u32,
+    words: [u32; 28],
+}
+
+impl BilateralGridBuilder {
+    #[must_use]
+    pub fn chunks(&self, max_edge: u32) -> Vec<GridChunk> {
+        grid_chunks([self.source.width, self.source.height], self.step, max_edge)
+    }
+
+    /// Splats one disjoint source tile into its grid cells.
+    pub fn splat_chunk(
+        &self,
+        tone: &BilateralTone,
+        device: &wgpu::Device,
+        enc: &mut wgpu::CommandEncoder,
+        src: &Texture,
+        chunk: GridChunk,
+    ) {
+        let mut words = self.words;
+        words[ROI_OFFSET..ROI_OFFSET + 4].copy_from_slice(&[
+            chunk.src_origin[0],
+            chunk.src_origin[1],
+            chunk.grid_origin[0],
+            chunk.grid_origin[1],
+        ]);
+        let params = uniform(device, &words);
+        let [input, dst] =
+            [src, &self.splat_tex].map(|t| t.create_view(&wgpu::TextureViewDescriptor::default()));
+        let groups = [
+            chunk.grid_count[0].div_ceil(8),
+            chunk.grid_count[1].div_ceil(8),
+            1,
+        ];
+        dispatch(
+            device,
+            enc,
+            &tone.splat,
+            groups,
+            &[
+                (0, params.as_entire_binding()),
+                (1, BindingResource::TextureView(&input)),
+                (2, BindingResource::TextureView(&dst)),
+            ],
+        );
+    }
+
+    /// Blurs the accumulated grid along X, Y, Z and returns the finished [`BilateralGrid`].
+    #[must_use]
+    pub fn finish(
+        self,
+        tone: &BilateralTone,
+        device: &wgpu::Device,
+        enc: &mut wgpu::CommandEncoder,
+    ) -> BilateralGrid {
+        let b = grid_texture(device, self.size);
+        let [av, bv] =
+            [&self.splat_tex, &b].map(|t| t.create_view(&wgpu::TextureViewDescriptor::default()));
+        let axes: [[i32; 4]; 3] = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0]];
+        let [blur_x, blur_y, blur_z] = axes.map(|axis| uniform(device, &axis));
+        let cells = [self.size.width, self.size.height, RANGE_VERTICES].map(|n| n.div_ceil(4));
+        for (params, src, dst) in [
+            (&blur_x, &av, &bv),
+            (&blur_y, &bv, &av),
+            (&blur_z, &av, &bv),
+        ] {
+            dispatch(
+                device,
+                enc,
+                &tone.blur,
+                cells,
+                &[
+                    (0, params.as_entire_binding()),
+                    (1, BindingResource::TextureView(src)),
+                    (2, BindingResource::TextureView(dst)),
+                ],
+            );
+        }
+        BilateralGrid {
+            texture: b,
+            source: self.source,
+            step: self.step,
+        }
+    }
+}
+
 /// N08 compute pipelines for one device.
 pub struct BilateralTone {
     splat: ComputePipeline,
@@ -77,6 +217,48 @@ impl BilateralTone {
             }),
             empty: grid_texture(device, wgpu::Extent3d::default()),
         }
+    }
+
+    /// Starts a tiled grid build for a full image level without requiring a full-size source texture.
+    ///
+    /// # Errors
+    /// Incorrect uniform size or invalid radius.
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss
+    )]
+    pub fn begin_grid<P: bytemuck::Pod>(
+        &self,
+        device: &wgpu::Device,
+        full_size: [u32; 2],
+        params: &P,
+        radius_rel: f32,
+    ) -> Result<BilateralGridBuilder, BilateralToneError> {
+        let mut words = uniform_words(params)?;
+        if !radius_rel.is_finite() || radius_rel < 0.0 {
+            return Err(BilateralToneError::Radius);
+        }
+        let source = wgpu::Extent3d {
+            width: full_size[0],
+            height: full_size[1],
+            depth_or_array_layers: 1,
+        };
+        let radius = f64::from(radius_rel) * f64::from(source.width.max(source.height));
+        let step = ((radius / 2.0).ceil() as u32).max(MIN_STEP);
+        let size = wgpu::Extent3d {
+            width: source.width.div_ceil(step) + 1,
+            height: source.height.div_ceil(step) + 1,
+            depth_or_array_layers: RANGE_VERTICES,
+        };
+        words[GRID_STEP_OFFSET] = (step as f32).to_bits();
+        Ok(BilateralGridBuilder {
+            splat_tex: grid_texture(device, size),
+            source,
+            size,
+            step,
+            words,
+        })
     }
 
     /// Build the grid for a full image level, using the luma weights from the shared

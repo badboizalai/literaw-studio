@@ -92,9 +92,20 @@ struct Gpu {
     device: wgpu::Device,
     queue: wgpu::Queue,
     exporter: TileExporter,
-    develop: OnceLock<DevelopGpu>,
+    develop: OnceLock<Arc<Mutex<DevelopGpu>>>,
     warp: bool,
     tier: GpuTier,
+}
+
+impl Gpu {
+    fn develop(&self) -> &Arc<Mutex<DevelopGpu>> {
+        self.develop.get_or_init(|| {
+            Arc::new(Mutex::new(DevelopGpu::new(
+                self.device.clone(),
+                self.queue.clone(),
+            )))
+        })
+    }
 }
 
 /// The decoded RAW. Its pixels stay a mosaic until the render, because the next image is decoded
@@ -228,10 +239,8 @@ impl ExportRenderer for DevelopRenderer {
         let l0_gpu = if gpu.warp {
             None
         } else {
-            let develop = gpu
-                .develop
-                .get_or_init(|| DevelopGpu::new(gpu.device.clone(), gpu.queue.clone()));
-            demosaic_l0_gpu(&node, params, Quality::Export, 0, cancel, develop)
+            let develop = gpu.develop().lock().unwrap_or_else(PoisonError::into_inner);
+            demosaic_l0_gpu(&node, params, Quality::Export, 0, cancel, &develop)
                 .map_err(|e| exec_code(image, &e))?
         };
         let l0 = if let Some(l0) = l0_gpu {
@@ -277,6 +286,9 @@ impl ExportRenderer for DevelopRenderer {
                 cancel.clone(),
             )
             .with_geometry(&map);
+        if !gpu.warp {
+            source.set_gpu(Some(Arc::clone(gpu.develop())));
+        }
         let (map, _) = apply_export_resize(&map, out_size);
         let kind = target_kind(settings.color_space);
         let bits = bit_depth(&settings.format);
@@ -291,6 +303,7 @@ impl ExportRenderer for DevelopRenderer {
         let attempt = |sink: &mut dyn RowSink, retry: bool| -> Result<ExportStats, PyrError> {
             if retry {
                 gpu = self.gpu(true).map_err(|_| PyrError::DeviceLost)?;
+                source.set_gpu((!gpu.warp).then(|| Arc::clone(gpu.develop())));
             }
             let post = OutputSharpenTilePost::new(
                 &gpu.device,
