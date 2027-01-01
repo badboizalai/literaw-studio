@@ -50,7 +50,8 @@ async function openRetouch(page: Page, locale: string) {
           const a = args as Record<string, never>;
           switch (cmd) {
             case "settings_get":
-            case "settings_set": return { locale, theme: "dark", ui: { font_scale: 1, canvas_bg: "dark", level: "basic" }, tooltip: { mode: "off" } };
+            case "settings_set": return { locale, theme: "dark", ui: { font_scale: 1, canvas_bg: "dark", level: "basic" },
+              tooltip: { mode: "on", delay_ms: 400, detail_level: "rich" } };
             case "onboarding_get_state": return { setupVersion: 1 };
             case "app_get_state": return { openSessions: [], runningJobs: [], safeMode: false };
             case "app_crash_list": return [];
@@ -174,11 +175,17 @@ for (const locale of ["vi", "en"]) {
     // Running patch: status text with a cancel button.
     await page.evaluate(() => window.healMock.state("op1", "computing"));
     await expect(panel.getByRole("status")).toContainText(text.retouch.heal.finishing.label);
+    for (const control of await panel.locator("button, input").all()) {
+      await expect(control).toHaveAttribute("data-help-key", /^retouch\.heal\./);
+      const key = (await control.getAttribute("data-help-key"))!.split(".").at(-1)!;
+      const { tooltip_short: tip } = text.retouch.heal[key];
+      expect(tip.length).toBeGreaterThan(0);
+      expect(tip.length).toBeLessThanOrEqual(80);
+    }
     await panel.getByRole("button", { name: text.retouch.heal.cancel.label }).click();
     await expect.poll(() => sent(page, "heal_cancel")).toEqual([{ sessionId: "s", opId: "op1" }]);
-
-    for (const control of await panel.locator("button, input").all())
-      await expect(control).toHaveAttribute("data-help-key", /^retouch\.heal\./);
+    await spot.hover();
+    await expect(page.getByRole("tooltip")).toContainText(text.retouch.heal.spot.tooltip_short);
   });
 }
 

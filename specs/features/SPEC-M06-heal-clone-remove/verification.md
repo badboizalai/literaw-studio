@@ -36,7 +36,7 @@ date:
 | AC-M06-12 | 17 | TC-INT-HEAL-006, golden preview/export | Hoãn sau 1.0 | FR-076 |
 | AC-M06-13 | 18 | TC-UNIT-HEAL-007 | Một phần (TC Pass ở mức thư viện) | `crates/literaw-retouch/tests/heal_engine_api.rs` (2/2): `CpuHealEngine` giống từng bit so với gọi thẳng các hàm M06. IPC `heal_*` chỉ lưu tham số; vá do N04R tính bằng cùng engine. Chưa có test so bit giữa đường R02 và đường IPC. |
 | AC-M06-14 | 20 | TC-INT-HEAL-007 | Pass (WSL) | `crates/literaw-app/tests/heal_ipc.rs`: 50 lượt thêm + di chuyển Heal/Clone trong tiến trình con có proxy đếm kết nối: 0 kết nối; log mức `trace` không chứa tọa độ đã dùng và thư mục ảnh. Remove cổ điển không nằm trong 50 lượt (bị khóa). |
-| AC-M06-15 | 21 | TC-E2E-HEAL-001 | Một phần (TC Pass trên Chromium với core giả, WSL) | `ui/e2e/retouch/heal.spec.ts` (3/3): H/C/R, đặt đích/nguồn bằng bàn phím và chuột, handle có nhãn di chuyển bằng phím mũi tên, Before = `pre_retouch`, undo, hủy tác vụ, mọi control có `data-help-key` (vi và en). CI của PR không chạy bộ shell E2E này; chưa thử trên WebView2/app thật hay trình đọc màn hình. |
+| AC-M06-15 | 21 | TC-E2E-HEAL-001 | Một phần (TC Pass trên Chromium với core giả, WSL) | `ui/e2e/retouch/heal.spec.ts` (3/3): H/C/R, đặt đích/nguồn bằng bàn phím và chuột, đổi bán kính, di chuyển handle có nhãn bằng phím mũi tên, Before = `pre_retouch`, undo và hủy tác vụ. Cả vi/en đều kiểm tra tooltip Heal hiển thị đúng và tooltip ngắn của các control trong panel dài 1–80 ký tự. Chưa thử trên WebView2 hay với trình đọc màn hình. |
 | AC-M06-16 | 22 | TC-E2E-HEAL-002, TC-GOLD-HEAL-003 | Chưa đạt: chưa có retoucher chấm (PSNR da Pass) | TC-GOLD-HEAL-003 (`crates/literaw-testkit/tests/heal_golden.rs`): Remove lỗ 64 px trên da tổng hợp, 6 ca, PSNR 37,07–38,43 dB. TC-E2E-HEAL-002: protocol và biên bản ở `crates/literaw-testkit/tests/fixtures/heal/protocol.md`, bộ 60 ca sinh được, quy tắc tính điểm có test; chưa ai chấm. |
 | AC-M06-17 | 07 | TC-INT-INPT-001, golden vùng lấp | Hoãn sau 1.0 | BLK-012 |
 
@@ -134,7 +134,7 @@ Giới hạn:
 - Chưa có UI gọi các lệnh này (T-M06-12); chưa thử trong cửa sổ app thật.
 
 ## 11. T-M06-12 — UI Heal/Clone/Remove
-Đo trên WSL: `vitest` 791/791, `svelte-check` 0 lỗi, `eslint` sạch, `i18n-check` 0 lỗi, `ui/e2e/retouch/heal.spec.ts` 3/3.
+Đo trên WSL. `pnpm test` đạt 791/791 test UI, `pnpm check` và `pnpm i18n:check` có 0 lỗi, `pnpm -C ui lint` đạt. `pnpm exec playwright test -c tools/bench/shell/playwright.config.ts retouch/heal` đạt 3/3.
 
 Giới hạn:
 - E2E dùng core giả; chưa thử trong cửa sổ app thật.
