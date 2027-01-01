@@ -8,9 +8,9 @@ use std::fs::{self, File};
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use literaw_app::export::develop::mount_export;
@@ -1479,6 +1479,13 @@ fn write_dng(path: &Path, (width, height): (u32, u32)) {
     fs::write(path, dng).unwrap();
 }
 
+// Each production app opens its own Vulkan instance. Serialize these tests to avoid
+// Mesa crashes when several instances are opened concurrently.
+fn production_gpu_turn() -> MutexGuard<'static, ()> {
+    static TURN: Mutex<()> = Mutex::new(());
+    TURN.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 fn production_app(dir: &Path) -> MockExportApp {
     MockExportApp::mounted(dir, |app| {
         app.manage(LensDbHandle::start(Vec::new()));
@@ -1529,6 +1536,7 @@ fn png_mean(path: &Path, (w, h): (u32, u32)) -> u64 {
 // TC-INT-EXP-001
 #[test]
 fn exp_start_production_renders_sidecar_and_open_session_exposure() {
+    let _turn = production_gpu_turn();
     let tmp = tempfile::tempdir().unwrap();
     let src = tmp.path().join("source");
     fs::create_dir(&src).unwrap();
@@ -1614,6 +1622,7 @@ fn exp_start_production_renders_sidecar_and_open_session_exposure() {
 // TC-INT-EXP-006
 #[test]
 fn exp_start_production_reports_missing_source_and_unsupported_edit_per_image() {
+    let _turn = production_gpu_turn();
     let tmp = tempfile::tempdir().unwrap();
     let src = tmp.path().join("source");
     fs::create_dir(&src).unwrap();
@@ -1656,6 +1665,7 @@ fn exp_start_production_reports_missing_source_and_unsupported_edit_per_image() 
 // TC-INT-HEAL-004: the production renderer must load ordered patches from a closed sidecar.
 #[test]
 fn exp_start_production_renders_cross_tile_heal_sidecar() {
+    let _turn = production_gpu_turn();
     let tmp = tempfile::tempdir().unwrap();
     let raw = tmp.path().join("photo.DNG");
     let dims = (1152, 160);
@@ -1736,6 +1746,7 @@ fn exp_start_production_renders_cross_tile_heal_sidecar() {
 // whose AI plane nobody can provide is refused instead of being dropped from the file.
 #[test]
 fn exp_start_production_renders_mask_sidecar_across_tiles() {
+    let _turn = production_gpu_turn();
     let tmp = tempfile::tempdir().unwrap();
     let raw = tmp.path().join("photo.DNG");
     let dims = (1152, 160);

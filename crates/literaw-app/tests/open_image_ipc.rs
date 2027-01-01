@@ -1043,6 +1043,7 @@ fn compare_heal_roi(fx: &Fixture, folder: &str, frame: &Value, pixels: &[u8], ro
 // TC-INT-HEAL-002, TC-INT-HEAL-004, TC-INT-PIPE-010
 #[test]
 fn saved_heal_preview_matches_production_export_after_crop_and_wb() {
+    let _turn = gpu_turn();
     let fx = Fixture::new();
     let op = |id: &str, mode: &str, c: [f64; 2], offset: [f64; 2]| {
         json!({
@@ -1129,6 +1130,7 @@ fn remove_op() -> Value {
 // TC-INT-HEAL-004: the shipping configuration keeps the classic engine gated.
 #[test]
 fn saved_classic_remove_is_refused_by_default() {
+    let _turn = gpu_turn();
     let fx = Fixture::new();
     fx.write_heal_sidecar(&remove_op(), &json!({}));
     let summary = fx.export("remove-gated");
@@ -1143,6 +1145,7 @@ fn saved_classic_remove_is_refused_by_default() {
 #[test]
 #[ignore = "run with literaw-retouch/patent-review-filters"]
 fn saved_classic_remove_preview_matches_production_export() {
+    let _turn = gpu_turn();
     // Big enough for the engine to find source patches at L3; a dark square is the object.
     let mut dng = resized(raw(false), 512, 384);
     let strip = dng.len() - 512 * 384 * 2;
@@ -1440,6 +1443,7 @@ fn n13_resolves_local_luts_in_preview_and_export() {
 // production export with the same pixels, before and after the crop changes.
 #[test]
 fn saved_masks_preview_matches_production_export() {
+    let _turn = gpu_turn();
     let fx = Fixture::new();
     let params = json!({"denoise": {"chroma": 0}, "sharpen": {"amount": 0}});
     let masks = json!([
