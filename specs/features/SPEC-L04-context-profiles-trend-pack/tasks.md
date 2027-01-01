@@ -41,7 +41,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-CTX-001, TC-INT-CTX-005; reopen, xung đột với autosave, không có sidecar, ghi lô lỗi từng ảnh, không có pack và id preset đổi khi cài.
 - **DoD:** Chọn giữ params/hash/History; IPC/bindings sinh và capability đăng ký.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #734)
 
 ## T-L04-04 — Áp tone, preset và retouch opt-in trong một entry History
 - **Refs:** REQ-L04-05, REQ-L04-06, REQ-L04-07, REQ-L04-08, REQ-L04-09, AC-L04-02, AC-L04-03, AC-L04-04
