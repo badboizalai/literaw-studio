@@ -190,4 +190,4 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **DoD:**
   - [ ] Ma trận AC đủ bằng chứng
   - [ ] Ký UX Lead
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial — đã rà soát và cập nhật RTM; strict catalog chưa đạt, còn bằng chứng Windows/beta và chữ ký UX Lead

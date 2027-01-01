@@ -244,14 +244,34 @@ pub fn pick_in_use(entries: &[AdapterEntry], selected: &str) -> Option<usize> {
         .or_else(|| entries.iter().position(|e| e.id == WARP_ID))
 }
 
+/// The Vulkan and the DX12 instance every device of the app comes from.
+///
+/// The Vulkan loader (1.4.341) walks its list of drivers and devices without the lock that guards
+/// it, when a device is created or an object is named. The first enumeration of an instance frees
+/// the drivers without a GPU, so a second instance could crash another thread. All threads share
+/// one Vulkan instance, and no object is named. DX12 gets a new instance each time, because a DXGI
+/// factory does not see adapters that change later.
+pub(crate) fn instances() -> [wgpu::Instance; 2] {
+    static VULKAN: OnceLock<wgpu::Instance> = OnceLock::new();
+    let open = |backends| {
+        let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
+        desc.backends = backends;
+        desc.flags.remove(wgpu::InstanceFlags::DEBUG);
+        wgpu::Instance::new(desc)
+    };
+    let vulkan = VULKAN.get_or_init(|| {
+        let instance = open(wgpu::Backends::VULKAN);
+        block_on(instance.enumerate_adapters(wgpu::Backends::VULKAN));
+        instance
+    });
+    [vulkan.clone(), open(wgpu::Backends::DX12)]
+}
+
 fn enumerate() -> Vec<RawAdapter> {
-    let backends = wgpu::Backends::DX12 | wgpu::Backends::VULKAN;
-    let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
-    desc.backends = backends;
-    let instance = wgpu::Instance::new(desc);
-    let adapters = block_on(instance.enumerate_adapters(backends));
+    let adapters = instances().map(|i| block_on(i.enumerate_adapters(wgpu::Backends::all())));
     adapters
         .iter()
+        .flatten()
         .filter_map(|a| {
             let i = a.get_info();
             let api = match i.backend {

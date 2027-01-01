@@ -12,17 +12,17 @@ date:
 | AC-R05-01 | REQ-R05-01, REQ-R05-26 | TC-UNIT-LIQ-001, TC-INT-LIQ-001 | Một phần: TC-UNIT-LIQ-001 Pass (T-R05-01); TC-INT-LIQ-001 chưa chạy. Kiểu tham số chưa được mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_params.rs` |
 | AC-R05-02 | REQ-R05-02, REQ-R05-03 | TC-UNIT-LIQ-002 | Pass (T-R05-03). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_mls.rs` |
 | AC-R05-03 | REQ-R05-04 | TC-UNIT-LIQ-003, TC-GOLD-LIQ-001 | Một phần: TC-UNIT-LIQ-003 Pass sau CHG-0093 (9 slider đơn và tổ hợp qua `scale_to_caps`, mục 3.2). TC-GOLD-LIQ-001 chưa chạy. Chưa có mã sản phẩm nào gọi `scale_to_caps` | `crates/literaw-retouch/tests/liquify_mls.rs` |
-| AC-R05-04 | REQ-R05-05, REQ-R05-06 | TC-UNIT-LIQ-004, TC-UNIT-LIQ-005 | Một phần: TC-UNIT-LIQ-004 Pass (T-R05-03); TC-UNIT-LIQ-005 chưa chạy | `crates/literaw-retouch/tests/liquify_mls.rs` |
-| AC-R05-05 | REQ-R05-07 | TC-UNIT-LIQ-006, TC-E2E-LIQ-001 | TC-UNIT-LIQ-006 đạt trên lưới 257², gồm đầu vào n = 46 từng lỗi CI với MLS (mục 3.3). TC-E2E-LIQ-001 chưa chạy. Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
+| AC-R05-04 | REQ-R05-05, REQ-R05-06 | TC-UNIT-LIQ-004, TC-UNIT-LIQ-005 | TC-UNIT-LIQ-004 đạt trên TPS. TC-UNIT-LIQ-005 đạt sau CHG-0102, gồm điều kiện biên, gradient qua ô và độ ổn định giữa 24 MP và 61 MP (mục 3.6) | `crates/literaw-retouch/tests/liquify_mls.rs`, `crates/literaw-retouch/benches/liquify.rs`, [số đo](../../changes/CHG-0102-r05-ellipse-boundary/proposal.md) |
+| AC-R05-05 | REQ-R05-07 | TC-UNIT-LIQ-006, TC-E2E-LIQ-001 | TC-UNIT-LIQ-006 đạt trên lưới 257² sau CHG-0102, gồm đầu vào n = 46 từng lỗi CI với MLS (mục 3.6). TC-E2E-LIQ-001 chưa chạy. Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-06 | REQ-R05-08 | TC-UNIT-LIQ-007 | Đạt, gồm hồi quy n = 46 với id_drift 0,049996 (mục 3.3). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-07 | REQ-R05-09, REQ-R05-10 | TC-UNIT-LIQ-008, TC-INT-LIQ-002 | TC-UNIT-LIQ-008 đạt, gồm ca TPS mà ước lượng tuyến tính cho λ quá nhỏ (mục 3.3). `LiquifyMetrics` thật và TC-INT-LIQ-002 thuộc T-R05-08 | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-08 | REQ-R05-11 | TC-INT-LIQ-003, TC-E2E-LIQ-002 | Chưa chạy | |
-| AC-R05-09 | REQ-R05-12, REQ-R05-13, REQ-R05-14 | TC-UNIT-LIQ-009, TC-GOLD-LIQ-002 | Test chấp nhận đã bật lại và đạt sau CHG-0098 (0,28 px, mất 0,28 %). Hai ca mở rộng vượt ngưỡng hao hụt 20 % (mục 3.4). TC-GOLD-LIQ-002 thuộc T-R05-10 | `crates/literaw-retouch/tests/liquify_lines.rs` |
+| AC-R05-09 | REQ-R05-12, REQ-R05-13, REQ-R05-14 | TC-UNIT-LIQ-009, TC-GOLD-LIQ-002 | Test chấp nhận đạt sau CHG-0102 (0,2815 px, mất khoảng 0,28 %). Hai ca mở rộng vẫn vượt ngưỡng hao hụt 20 % (mục 3.6). TC-GOLD-LIQ-002 thuộc T-R05-10 | `crates/literaw-retouch/tests/liquify_lines.rs` |
 | AC-R05-10 | REQ-R05-15 | TC-INT-LIQ-004 | Chưa chạy | |
 | AC-R05-11 | REQ-R05-16, REQ-R05-17 | TC-E2E-LIQ-003, TC-UNIT-LIQ-010 | Một phần: TC-UNIT-LIQ-010 Pass (T-R05-06, mục 3.5); TC-E2E-LIQ-003 (60 FPS, undo từng nét trên UI) thuộc T-R05-09. Chưa có mã sản phẩm nào gọi `ManualGrid` (chờ T-R05-07/08) | `crates/literaw-retouch/tests/liquify_manual.rs` |
-| AC-R05-12 | REQ-R05-18, REQ-R05-19 | TC-GOLD-LIQ-003, TC-UNIT-LIQ-011 | Một phần: phần CPU của TC-UNIT-LIQ-011 Pass (khả nghịch tối đa 1,3e-6 px tại mọi nút, 9 slider +100 trên 20 mặt); parity GPU thuộc T-R05-07; TC-GOLD-LIQ-003 chưa chạy | `crates/literaw-retouch/tests/liquify_mls.rs` |
-| AC-R05-13 | REQ-R05-20 | TC-INT-LIQ-005, TC-GOLD-LIQ-004 | Chưa chạy | |
-| AC-R05-14 | REQ-R05-21 | TC-PERF-LIQ-001, TC-PERF-LIQ-002 | Chưa chạy | |
+| AC-R05-12 | REQ-R05-18, REQ-R05-19 | TC-GOLD-LIQ-003, TC-UNIT-LIQ-011 | Một phần: TC-UNIT-LIQ-011 Pass (CPU + WGSL trên Vulkan llvmpipe: `WarpUniforms` 48 B khớp naga, trường GPU lệch ≤ 0,000016 px, nghịch đảo ≤ 0,000016 px, bit-identical ở dịch 0 và hai lần chạy, Lanczos2 kẹp chống ringing khớp CPU < 0,001, dab GPU khớp CPU < 1e-6; mục 3.7). Chưa kiểm 3 lớp adapter phần cứng; TC-GOLD-LIQ-003 thuộc T-R05-10 | `crates/literaw-retouch/tests/liquify_mls.rs`, `crates/literaw-gpu/tests/warp_parity.rs`, `crates/literaw-core/src/graph/develop.rs` |
+| AC-R05-13 | REQ-R05-20 | TC-INT-LIQ-005, TC-GOLD-LIQ-004 | Một phần: tile với halo `⌈max‖u‖⌉ + 3` khớp full-frame từng byte ở cả GPU warp lẫn N15 (`DevelopExecutor`, mục 3.7); bài 61 MP / 6 mặt và nối landmark thật thuộc T-R05-10 và T-R05-12 | `crates/literaw-core/src/graph/develop.rs`, `crates/literaw-gpu/tests/warp_parity.rs` |
+| AC-R05-14 | REQ-R05-21 | TC-PERF-LIQ-001, TC-PERF-LIQ-002 | Một phần: probe release đã chạy trên WSL + Vulkan llvmpipe (mục 2 và 3.7); chưa có phần cứng GPU/CPU Tier A/B/C thật để kết luận ngân sách §5 | `crates/literaw-retouch/benches/liquify.rs`, `crates/literaw-gpu/tests/warp_parity.rs` |
 | AC-R05-15 | REQ-R05-22 | TC-E2E-LIQ-004 | Chưa chạy | |
 | AC-R05-16 | REQ-R05-23 | TC-INT-LIQ-006 | Chưa chạy | |
 | AC-R05-17 | REQ-R05-24 | TC-GOLD-LIQ-005, TC-E2E-LIQ-005 | Chưa chạy | |
@@ -31,13 +31,13 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Giải trường TPS lưới 65²/mặt | ≤ 3 ms CPU Tier B | p50/p95 3,30/3,89 ms khi tắt và 5,82/6,98 ms khi bật `protect_lines` (mục 3.4) | WSL, có tải biên dịch | Vượt 3 ms trên WSL. T-R05-07 đo trên Tier B |
+| Giải trường TPS lưới 65²/mặt | ≤ 3 ms CPU Tier B | p95 3,68 ms (tải máy ~24) / 15,83 ms (tải ~27) cho 173 điểm điều khiển; đo nghịch đảo + `id_drift` p95 0,105–0,118 ms (mục 3.7) | WSL, có tải song song | Chờ đo CPU Tier B không tải |
 | Tìm λ_fold (cả bộ giữ hình học)/mặt | nằm trong 3 ms giải trường | p50 47–50 / p95 59–64 ms khi phải giới hạn; p50 3,7–5,3 ms khi không | WSL, tải máy ~25 | **Không đạt** trên máy này (khoảng 16 lần) |
-| Warp preview fit-screen | ≤ 4 ms Tier B | | | |
-| Liquify tay dab → frame | ≤ 16,7 ms Tier B (≥ 60 FPS) | | | |
-| Export 24MP phần R05 | ≤ 0,12 s Tier B | | | |
+| Warp preview fit-screen | ≤ 4 ms Tier B | 1500×1000 bilinear p95 6,30 ms (tải ~24) / 29,11 ms (tải ~27) | WSL Vulkan llvmpipe (phần mềm) | Chờ đo GPU Tier B thật |
+| Liquify tay dab → frame | ≤ 16,7 ms Tier B (≥ 60 FPS) | dab + warp preview p95 7,62 ms (tải ~24) / 45,07 ms (tải ~27) | WSL Vulkan llvmpipe (phần mềm) | Chờ đo GPU Tier B thật |
+| Export 24MP phần R05 | ≤ 0,12 s Tier B | 24 MP tile 512² Lanczos2 p95 0,289 s (tải ~24) / 1,124 s (tải ~27) | WSL Vulkan llvmpipe (phần mềm) | Chờ đo GPU Tier B thật |
 | Phát hiện đoạn thẳng | ≤ 40 ms/ảnh | p50/p95 26,10/30,36 ms lần trước, p50 55,60–56,30 ms trong hai lần đo có tải biên dịch (SYN-LINES 2048×1365) | WSL, không phải Tier B | Hai lần đo có tải vượt 40 ms |
-| VRAM đỉnh R05 @61MP | ≤ 64 MB | | | |
+| VRAM đỉnh R05 @61MP | ≤ 64 MB | Chưa đo GPU thật (lưới 65² ≈ 34 KB/mặt, lưới tay ≤ 3 MB) | WSL llvmpipe | Chờ đo GPU thật |
 | Trần tuyệt đối (9 slider) | ± 5 % tương đối | trung vị lệch −4,3 % đến +0,5 %; không mặt nào vượt trần quá 2,2 % | WSL, SYN-FACE 50 mặt | Đạt trên mặt tổng hợp |
 | id_drift sau giới hạn | ≤ 0,05 | ≤ 0,05 trên 1000 tổ hợp ngẫu nhiên, dịch tới 4 lần trần | WSL, SYN-FACE | Đạt trên mặt tổng hợp |
 | Độ cong đường nền (protect_lines) | ≤ 1 px | 0,28 px trên cảnh chấp nhận, tối đa 0,95 px qua 36 ca | WSL, SYN-LINES | Đạt |
@@ -168,6 +168,19 @@ Lệnh: `cargo test -p literaw-retouch --test liquify_manual` (10/10 Pass).
 - **Dab & giới hạn:** kiểm quy ước dấu ngược `b_manual(v) = v + U_m(v)` cho `Push`/`Pucker`/`Bloat`, phạm vi cắt `r_b`, `Reconstruct` theo `1 − p'·0,35·K` (5 lượt quét trên lưới 24MP `750×500` giảm `‖U_m‖` ≥ 95 %); kẹp biên độ `0,15·cạnh ngắn` giữ hướng vector trên khung 3:2, 2:3 và 1:1; kiểm Jacobian cục bộ (vùng dab ± 2 ô, nhị phân 6 bước) giữ `det J ∈ [0,25; 4]` cho dab cực đoan và 64 chuỗi dab ngẫu nhiên (`proptest`).
 - **Codec `f16q64+zstd+base64url`:** lưu 16-bit điểm cố định `i16` bước `1/65536` cạnh dài chuẩn hóa (`1/64 px` ở cạnh dài 1024 px), nén zstd mức 3, base64url chuẩn tắc không đệm. Sai số round-trip ≤ `1/128 px chuẩn hóa` (`≤ 1/64 px chuẩn hóa`) trên toàn dải `[-0,15; +0,15]` và trên lưới 24MP sau 50 dab; tái mã hóa giống hệt từng byte; cảnh báo `size_warning` khi nén > 0,75 MiB và từ chối `TooLarge` khi > 1 MiB.
 - **Ghép trường:** xác minh `b(v) = b_faces(b_manual(v))` khớp đúng thứ tự (khác `b_manual(b_faces(v))`), lưới 0 là đồng nhất tuyệt đối, và `map_forward` nghịch đảo `map_inverse` sai < `1e-6`. Từ CHG-0093, trường mặt trong phép ghép lấy mẫu bằng cùng B-spline với số đo. Chưa nối vào GPU warp / IPC (thuộc T-R05-07 và T-R05-08).
+
+### 3.6 Trường CPU sau CHG-0102 (T-R05-07)
+- TC-UNIT-LIQ-005 chạy bằng `cargo test -p literaw-retouch --bench liquify -- --nocapture`. Trước khi thêm trọng số, probe tái hiện 0,00356539 px tại biên và 0,00352767 px ngoài elip. Sau khi thêm trọng số, dịch chuyển ngoài elip bằng đúng 0. Dịch chuyển và độ dốc tại biên đều dưới 5e-9 theo độ chính xác in của probe. Độ nhảy gradient qua ô là 0,00000329 px/px; chênh 24 MP và 61 MP là 0,00000043 điểm %.
+- TC-UNIT-LIQ-006/007/008 đạt trên trường đã nhân trọng số. Jacobian giải tích khớp sai phân trong dải chuyển tiếp. Ca n = 46 có det J trong [0,687504; 1,549016]; bộ giữ chặn gập ở 1/50 ca slider cực đoan kết hợp Pucker. TC-UNIT-LIQ-003 đạt lại cho slider đơn và tổ hợp qua `scale_to_caps`; phần CPU của TC-UNIT-LIQ-011 có sai số nghịch đảo tối đa 1,3e-6 px.
+- TC-UNIT-LIQ-009 đạt trên SYN-LINES: cong 54,0596 px khi tắt và 0,2815 px khi bật, mất khoảng 0,28 % hiệu ứng đổi rộng mặt. Báo cáo mở rộng CHG-0098 vẫn đạt 34/36 ca, với cùng hai ca yaw 30° mất 27,95 % và 32,54 % (mục 3.4).
+
+### 3.7 WGSL warp/dab, tích hợp N15 và đo hiệu năng T-R05-07
+- **WGSL layout & parity** (`cargo test -p literaw-gpu --test warp_parity -- --nocapture`, adapter `llvmpipe (LLVM 22.1.2, 256 bits)` trên Vulkan): `WarpUniforms` đúng 48 B và khớp offset từng trường qua `naga`; sai lệch trường GPU so với CPU tham chiếu tối đa `0,000016 px` (≤ 0,02 px); sai số nghịch đảo tối đa `0,000016 px` (≤ 0,3 px); hai lần chạy giống nhau từng byte và dịch chuyển 0 giữ nguyên bit gốc; Lanczos2 kẹp chống ringing nằm trọn trong `[−0,25; 1,5]` trên biên bậc thang và khớp CPU `< 0,001`; tile với halo `⌈max‖u‖⌉ + 3` khớp full-frame từng byte; `manual_dab.wgsl` (Push/Pucker/Bloat/Reconstruct) khớp `ManualGrid::apply_dab` `< 1e-6`.
+- **N15 & halo** (`cargo test -p literaw-core --lib n15_liquify`): `DevelopExecutor::with_liquify_warp` áp R05 cuối N15 theo khóa snapshot `retouch`, cộng halo R05 vào `pre_n17_halo`, và tile export khớp full-frame settled từng byte. Việc nối `FaceSet`/`face_ref`/lưới thật từ tầng app sang executor thuộc T-R05-12.
+- **Probe hiệu năng release** (`cargo test --release -p literaw-retouch --bench liquify -- --include-ignored --nocapture` và `cargo test --release -p literaw-gpu --test warp_parity -- --include-ignored --nocapture`, WSL có tải worker song song, không phải Tier B thật):
+  - Lần 1 (tải ~24): `65² TPS` (173 điểm điều khiển) p95 `3,677 ms`, nghịch đảo 478 landmark + `id_drift` p95 `0,105 ms`; `llvmpipe` `1500×1000` bilinear p95 `6,300 ms`, `dab + preview` p95 `7,621 ms`, export 24 MP tile `512²` Lanczos2 p95 `288,602 ms`.
+  - Lần 2 (tải ~26,8): `65² TPS` p95 `15,828 ms`, nghịch đảo + `id_drift` p95 `0,118 ms`; `llvmpipe` preview p95 `29,106 ms`, `dab + preview` p95 `45,067 ms`, export 24 MP p95 `1124,464 ms`.
+- **Phần còn mở:** parity trên 3 lớp adapter phần cứng (DX12/Vulkan/Metal) và đo ngân sách §5 + VRAM đỉnh @61 MP trên phần cứng Tier A/B/C thật (không tải).
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key (khớp `locale.schema.json` F05)  - [ ] tooltip (thang mới Q6)  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#liquify-mat` (9 slider v1)  - [ ] bàn phím/tương phản
