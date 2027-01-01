@@ -53,7 +53,7 @@
   let listed = 0;
   async function load(text = search) {
     const call = ++listed;
-    const list = await unwrap(commands.presetList(null, null, null, null, text.trim() || null, null));
+    const list = await unwrap(commands.presetList(null, null, null, null, text.trim() || null, null, null));
     if (call !== listed) return; // a newer search won
     presets = [...list].sort((a, b) => Number(b.favorite) - Number(a.favorite));
   }
