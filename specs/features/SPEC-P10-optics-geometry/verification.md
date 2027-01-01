@@ -139,3 +139,13 @@ Ghi chú T-P10-09 (câu hỏi mở):
 | TC-INT-PIPE-010 (biên tile) | Pass trên CFA tổng hợp 1040×520 với N02 và exposure. `DevelopTileSource` + `TileExporter` trên llvmpipe cho sRGB 16-bit khớp 0 LSB giữa tile 512², 1024² và toàn khung, kể cả tại biên tile. | `cargo test -p literaw-core --test develop_chain vignette_demosaic_keeps_n01_clipping_and_source_coordinates -- --nocapture` |
 
 N02 chạy trên CPU trước seed mà cả hai backend preview sử dụng. Các số đo trên áp dụng cho fixture và adapter đã nêu. Bộ golden ảnh máy thật và đối chiếu phần cứng Windows vẫn chờ kiểm chứng.
+
+## T-P10-21 — TCA tự động trong GeomMap chung (CHG-0095)
+
+| TC | Kết quả | Chạy bằng |
+|---|---|---|
+| TC-INT-GEO-001, TC-GOLD-OPT-001 (phân giải hệ số) | Pass: profile có TCA thì dùng profile; `lens.ca = false` / `lens.enable = false` không ước lượng; không có profile thì chỉ R/B dịch, G giữ nguyên | `cargo test -p literaw-core --test develop_chain auto_tca` |
+| TC-GOLD-OPT-001 (viền qua export thật) | Pass trên DNG Bayer 640×480 tổng hợp, cạnh mềm, k = 1,0016/0,9984 (và đảo lại): tổng sai khác RGB 8-bit so với ảnh không TCA giảm 335721 → 65051 (81 %). Với cạnh gắt (chu kỳ 64 px) chỉ giảm 23 %, kể cả khi dùng k đúng (36 %): demosaic N04 chạy trước khi sửa TCA (spec §Rủi ro) | `cargo test -p literaw-app --test open_image_ipc auto_tca -- --nocapture` |
+| TC-INT-PIPE-010 (preview L2 và export thật) | Pass, preview CPU và GPU llvmpipe: ΔE00 p95 ≤ 0,62, SSIM ≥ 0,9999, cả sau xoay 90° + crop giữa; đổi sang L1 vẫn có hiệu chỉnh; tắt CA/lens cho khung và export không hiệu chỉnh | như trên |
+
+Chưa đo: 10 ảnh G4 thật có viền, GPU thật, thời gian ước lượng trên ảnh 24 MP (chạy một lần trên luồng render trước khung đầu). Ảnh gần như không có cạnh vẫn có thể nhận k tùy ý trong ±0,002 (bộ ước lượng T-P10-13).
