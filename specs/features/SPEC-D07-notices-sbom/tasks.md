@@ -57,7 +57,7 @@ Mỗi task một PR. **DoD chung:** test xanh; fmt + clippy `-D warnings` khi s�
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-SBOM-002, TC-INT-SBOM-003, TC-INT-SBOM-005
 - **DoD:** Fixture đúng schema và byte giống nhau từ cùng đầu vào; sinh được bản Markdown kiểm drift.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #719)
 
 ## T-D07-06 — Coverage trên payload NSIS và portable cuối
 - **Refs:** REQ-D07-05, AC-D07-04, AC-D07-08
