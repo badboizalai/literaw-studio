@@ -156,7 +156,8 @@ impl<'a> Release<'a> {
             .map(|item| item.component)
             .find(|component| component.source_offer.is_some())
         {
-            let dir = if fixture { Path::new(REPO) } else { root }.join("third_party/LibRaw");
+            let dir =
+                if fixture { Path::new(REPO) } else { root }.join("third_party/libraw-notices");
             libraw = Some(LibRaw {
                 offer: normalize(&read(&dir.join("SOURCE-OFFER.txt"))?),
                 replace: normalize(&read(&dir.join("REPLACE_DLL.md"))?),

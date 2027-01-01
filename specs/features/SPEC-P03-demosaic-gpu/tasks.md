@@ -268,4 +268,4 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-DEMOS-004, TC-GOLD-TONE-002 và TC-INT-PIPE-010 qua executor preview + export. RAW Bayer/X-Trans với chi tiết màu và vùng clip; kiểm lựa chọn thuộc CFA tương ứng và off/clip/opposed. Khung settled cho thấy từng chỉnh sửa, đạt ngưỡng gốc và khớp export thu nhỏ sau đổi tham số.
 - **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #715)
