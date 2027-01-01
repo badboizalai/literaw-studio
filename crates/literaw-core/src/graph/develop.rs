@@ -119,6 +119,8 @@ const FEATURE_IMPL_VERSION: u32 = 1;
 /// Resolves a `look.film_sim` or `look.lut_id` into a decoded LUT and its input encoding.
 pub type LutLoader = Arc<dyn Fn(&str) -> Option<(Arc<CubeFile>, InputSpace)> + Send + Sync>;
 
+// One short-lived value per render, so the size difference costs nothing.
+#[allow(clippy::large_enum_variant)]
 enum ProfileLookup {
     Resolved(Option<ResolvedProfile>),
     Missing,
@@ -2629,7 +2631,7 @@ impl DevelopExecutor {
                 self.run_cached_node(desc, key, args.level, args.session, args.cancel, || {
                     WhiteBalanceNode(Arc::clone(src)).run_cpu_with_profile(
                         p,
-                        node_input(in_entries, args),
+                        &node_input(in_entries, args),
                         profile,
                     )
                 })?;
@@ -2689,7 +2691,7 @@ impl DevelopExecutor {
             self.run_cached_node(desc, key, args.level, args.session, args.cancel, || {
                 ColorBaseNode(Arc::clone(src)).run_cpu_with_profile(
                     p,
-                    node_input(in_entries, args),
+                    &node_input(in_entries, args),
                     profile,
                 )
             })?;

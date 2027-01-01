@@ -3942,8 +3942,8 @@ fn dcp_and_lrprofile_match_reference_parity_and_cache_invalidation() {
             params: &matrix_combo,
             ..combo_req
         };
-        let matrix_gpu = exec.gpu_frame(&matrix_req).unwrap().unwrap();
-        let matrix_preview = dev_gpu.render(&src, &matrix_gpu, false).unwrap();
+        let matrix_frame = exec.gpu_frame(&matrix_req).unwrap().unwrap();
+        let matrix_preview = dev_gpu.render(&src, &matrix_frame, false).unwrap();
         let matrix_cpu = exec.render_linear(&img, &matrix_req).unwrap();
         let (matrix_max, matrix_p95, _) =
             delta_e_stats(&matrix_cpu.rgba8, 4, &matrix_preview.rgba8, 4);

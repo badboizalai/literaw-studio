@@ -2109,6 +2109,7 @@ fn dcp_and_lrprofile_reach_gpu_preview_and_export() {
     check_profile_flow("Profile GPU", host);
 }
 
+#[allow(clippy::too_many_lines)]
 fn check_profile_flow(label: &str, host: DevelopHost) {
     let fx = Fixture::with_image(host, false, &chromatic_raw());
     let (_, dcp_bytes) = dcp_gen::dcp_syn_valid()

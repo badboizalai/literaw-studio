@@ -482,9 +482,10 @@ mod tests {
             let params = DevelopParams::from_sparse_json(&patch, SourceKind::Raw).expect("params");
             unsupported_edit(&params)
         };
-        for (path, patch) in [("/effects", json!({"effects": {"glow": {"amount": 10}}}))] {
-            assert_eq!(check(patch), Some(path));
-        }
+        assert_eq!(
+            check(json!({"effects": {"glow": {"amount": 10}}})),
+            Some("/effects")
+        );
         for patch in [
             json!({}),
             json!({"wb": {"mode": "auto"}}),

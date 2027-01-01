@@ -292,11 +292,10 @@ fn resolve_lrprofile(
                 let resolved = ResolvedProfile::from_lrprofile(&profile)?;
                 return Ok((stamp, resolved));
             }
-            Ok(_) => {}
             Err(err) if name == expected_name => {
                 matching_err = Some(err);
             }
-            Err(_) => {}
+            _ => {}
         }
     }
     if let Some(err) = matching_err {

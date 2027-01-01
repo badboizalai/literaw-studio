@@ -414,7 +414,7 @@ fn to_work(b: [f32; 3], u: &ColorBaseParamsGpu, dcp: Option<&DcpTables>) -> [f32
     };
     let compressed = gamut_compress(work, &k);
     let profiled = match dcp {
-        Some(t) => t.apply(compressed.map(|c| c.min(F16_MAX)), u.hsm_blend, u.intensity),
+        Some(tables) => tables.apply(compressed.map(|c| c.min(F16_MAX)), u.hsm_blend, u.intensity),
         None => compressed,
     };
     profiled.map(|c| (c * u.exposure_gain).clamp(-F16_MAX, F16_MAX))
@@ -491,11 +491,11 @@ impl WhiteBalanceNode {
     pub fn run_cpu_with_profile(
         &self,
         p: &DevelopParams,
-        input: NodeInput<'_>,
+        input: &NodeInput<'_>,
         profile: Option<&ResolvedProfile>,
     ) -> Result<CacheEntry, ExecError> {
         let resolved = resolve(&self.0, p, profile)?;
-        map_pixels::<4>(self.id(), &input, |c| balance(c, &resolved.params))
+        map_pixels::<4>(self.id(), input, |c| balance(c, &resolved.params))
     }
 }
 
@@ -505,7 +505,7 @@ impl NodeExec for WhiteBalanceNode {
     }
 
     fn run_cpu(&self, p: &DevelopParams, input: NodeInput<'_>) -> Result<CacheEntry, ExecError> {
-        self.run_cpu_with_profile(p, input, None)
+        self.run_cpu_with_profile(p, &input, None)
     }
 }
 
@@ -520,7 +520,7 @@ impl ColorBaseNode {
     pub fn run_cpu_with_profile(
         &self,
         p: &DevelopParams,
-        input: NodeInput<'_>,
+        input: &NodeInput<'_>,
         profile: Option<&ResolvedProfile>,
     ) -> Result<CacheEntry, ExecError> {
         let span = debug_span!("node", id = "N06", profile = %p.profile.id, target = "rec2020_linear", ms = field::Empty);
@@ -531,7 +531,7 @@ impl ColorBaseNode {
         resolved.params.exposure_gain = 1.0;
         resolved.params.flags &= !FLAG_FUSE_EXPOSURE;
         let dcp = resolved.tables.as_deref();
-        let out = map_pixels::<3>(self.id(), &input, |c| to_work(c, &resolved.params, dcp))?;
+        let out = map_pixels::<3>(self.id(), input, |c| to_work(c, &resolved.params, dcp))?;
         span.record("ms", start.elapsed().as_secs_f64() * 1e3);
         Ok(out)
     }
@@ -543,6 +543,6 @@ impl NodeExec for ColorBaseNode {
     }
 
     fn run_cpu(&self, p: &DevelopParams, input: NodeInput<'_>) -> Result<CacheEntry, ExecError> {
-        self.run_cpu_with_profile(p, input, None)
+        self.run_cpu_with_profile(p, &input, None)
     }
 }
