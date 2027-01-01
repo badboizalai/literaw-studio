@@ -77,7 +77,7 @@ Mỗi task một PR. **DoD chung:** test xanh; fmt + clippy `-D warnings` khi s�
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-E2E-SBOM-001, TC-PERF-SBOM-001
 - **DoD:** Test, `pnpm i18n:check` và `pnpm guide:lint` xanh; đường menu hoạt động offline.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #735)
 
 ## T-D07-08 — Gate PR và job SBOM trong release installer
 - **Refs:** AC-D07-04, AC-D07-07, AC-D07-08, AC-D07-09, `contracts/sbom.workflow.yml`

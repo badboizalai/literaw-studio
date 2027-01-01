@@ -28,6 +28,11 @@ literaw-retouch = { workspace = true, features = ["patent-review-filters"] }
 png = "0.18"
 # Used by the shared `literaw-core` `export_util` test module.
 rayon = "1.12"
+# T-R01-12: golden and privacy checks over N15 skin smoothing.
+literaw-ai = { workspace = true }
+blake3 = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["registry"] }
 
 [lints]
 workspace = true

@@ -34,6 +34,7 @@ literaw-io = { workspace = true }
 literaw-retouch = { path = ".", features = ["patent-review-filters"] }
 literaw-testkit = { path = "../literaw-testkit" }
 proptest = "1"
+tokio-util = "0.7"
 
 [lints]
 workspace = true

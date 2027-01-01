@@ -2789,6 +2789,29 @@
     }
   },
   "common": {
+    "installer": {
+      "lang": {
+        "title": "Chọn ngôn ngữ cài đặt"
+      },
+      "assoc": {
+        "prompt": "Thêm mục \"Mở bằng LiteRAW\" cho tệp RAW?",
+        "progid_name": "Ảnh RAW LiteRAW",
+        "context_menu": "Mở bằng LiteRAW"
+      },
+      "uninstall": {
+        "remove_data_prompt": "Xóa bộ nhớ đệm, mô hình AI, nhật ký, báo cáo sự cố và dữ liệu WebView ở vị trí mặc định?\nẢnh, tệp sidecar, thiết lập và preset của bạn sẽ được giữ lại."
+      },
+      "webview2": {
+        "failed": "Không cài được WebView2 Runtime. Hãy tải bộ cài LiteRAW Studio có tên kết thúc bằng -offline-setup.exe rồi thử lại.",
+        "missing_runtime": "LiteRAW Studio cần Microsoft Edge WebView2 Runtime. Hãy cài WebView2 Runtime rồi mở lại ứng dụng."
+      },
+      "running_app": "LiteRAW Studio đang chạy. Hãy đóng ứng dụng và thử lại.",
+      "downgrade_warning": "Phiên bản đang cài mới hơn phiên bản trong bộ cài này. Bạn có muốn tiếp tục cài phiên bản cũ hơn?",
+      "portable": {
+        "readme": "Giải nén toàn bộ tệp vào một thư mục có quyền ghi, sau đó chạy literaw-studio.exe. Bản portable lưu dữ liệu ứng dụng trong thư mục data cạnh tệp thực thi.",
+        "not_writable": "Không thể ghi dữ liệu vào thư mục của bản portable. Hãy giải nén vào thư mục có quyền ghi rồi mở lại ứng dụng."
+      }
+    },
     "skin": {
       "info_ai_unavailable": "Chế độ AI đã lưu đang dùng Tách tần số thay thế.",
       "info_face_too_small": "Bỏ qua khuôn mặt quá nhỏ.",
@@ -2941,9 +2964,26 @@
         "guide": "Sổ hướng dẫn",
         "shortcuts": "Phím tắt",
         "tour": "Xem lại hướng dẫn nhanh",
+        "open_source_licenses": "Giấy phép mã nguồn mở",
         "about": "Giới thiệu",
         "check_update": "Kiểm tra cập nhật"
       }
+    },
+    "licenses": {
+      "title": "Giấy phép mã nguồn mở",
+      "group_library": "Thư viện",
+      "group_dll": "Thư viện hệ thống (DLL)",
+      "group_data": "Dữ liệu",
+      "group_font": "Phông chữ",
+      "group_model": "Model AI",
+      "version": "Phiên bản",
+      "license": "Giấy phép",
+      "copyright": "Bản quyền",
+      "source": "Mã nguồn",
+      "view_text": "Xem toàn văn giấy phép",
+      "libraw_note": "LibRaw được liên kết động theo giấy phép LGPL-2.1-only. Bạn có quyền thay thế tệp libraw.dll bằng bản tự biên dịch tương thích ABI (xem hướng dẫn trong thư mục licenses/LibRaw).",
+      "empty": "Không có thành phần nào.",
+      "unavailable": "Không thể tải dữ liệu giấy phép cục bộ."
     },
     "button": {
       "ok": "Đồng ý",

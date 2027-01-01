@@ -21,7 +21,8 @@ use literaw_core::params::{
 };
 use literaw_core::pyramid::PreviewPyramid;
 use literaw_io::sidecar::{
-    History, PatchError, PatchOp, SidecarDoc, SnapshotError, UndoBatchOutcome, WritePolicy,
+    History, PatchError, PatchOp, SidecarDoc, SnapshotError, SourceInfo, UndoBatchOutcome,
+    WritePolicy,
 };
 use serde_json::Value;
 use tokio_util::sync::CancellationToken;
@@ -582,6 +583,58 @@ impl EditSession {
         Ok(ParamsVersion {
             params_version: store.rev(),
         })
+    }
+
+    pub(crate) fn stored_context(&self) -> Option<(bool, Option<String>)> {
+        let autosave = self
+            .autosave
+            .as_ref()?
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        Some((
+            autosave.context_is_new,
+            autosave.doc.meta.context_id.clone(),
+        ))
+    }
+
+    pub(crate) fn select_context(
+        &self,
+        image: &Path,
+        source: &SourceInfo,
+        context: Option<&str>,
+    ) -> Result<(), IpcError> {
+        self.writable()?;
+        let _store = self.store();
+        let mut autosave = self
+            .autosave
+            .as_ref()
+            .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if self.image_path() != Some(image)
+            || autosave.doc.source.fast_hash != source.fast_hash
+            || autosave.doc.source.size != source.size
+        {
+            return Err(IpcError::new(ErrorCode::InvalidState));
+        }
+        let previous = std::mem::replace(
+            &mut autosave.doc.meta.context_id,
+            context.map(str::to_owned),
+        );
+        if let Err(error) = autosave.submit() {
+            autosave.doc.meta.context_id = previous;
+            return Err(IpcError::new(sidecar_code(&error)));
+        }
+        if let Err(error) = autosave.writer.flush(image, FLUSH_TIMEOUT) {
+            autosave.doc.meta.context_id = previous;
+            // Replace the failed pending write before the autosave writer retries it.
+            if let Err(restore) = autosave.submit() {
+                tracing::error!(error = %restore, "sidecar not serialized");
+            }
+            return Err(IpcError::new(sidecar_code(&error)));
+        }
+        autosave.context_is_new = false;
+        Ok(())
     }
 
     pub(crate) fn batch_params(&self) -> Result<(DevelopParams, SourceKind), IpcError> {

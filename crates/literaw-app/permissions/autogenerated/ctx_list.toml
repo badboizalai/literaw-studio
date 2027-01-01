@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ctx-list"
+description = "Enables the ctx_list command without any pre-configured scope."
+commands.allow = ["ctx_list"]
+
+[[permission]]
+identifier = "deny-ctx-list"
+description = "Denies the ctx_list command without any pre-configured scope."
+commands.deny = ["ctx_list"]
