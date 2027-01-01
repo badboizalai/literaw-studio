@@ -30,7 +30,7 @@ date:
 | AC-M06-06 | 06, 14 | TC-UNIT-HEAL-006, TC-GOLD-HEAL-001 | Pass trên kết cấu tổng hợp (module sau cờ, chờ FTO) | `crates/literaw-retouch/tests/inpaint_classic.rs` (6/6), lỗ 200×200 trong ROI 1000×1000: 1 và 8 luồng bit-identical; PSNR gạch 26,30 · cỏ 37,74 · cát 27,71 · nước 40,48 · tường 33,96 dB; patch dùng lại > 20 lần 0 %. Module sau cờ `patent-review-filters` (tắt mặc định, chờ FTO). Chưa có caller sản phẩm (chờ N04R T-M06-07). T-M06-14 (`crates/literaw-testkit/tests/heal_golden.rs`): 5 kết cấu × lỗ vuông 120 px và tròn r = 68 px (kèm khớp nhiễu), PSNR thấp nhất 27,33 dB, patch dùng lại > 20 lần 0 %. |
 | AC-M06-07 | 08 | TC-GOLD-HEAL-003 | Pass trên nền nhiễu tổng hợp (module sau cờ, chờ FTO) | `crates/literaw-retouch/tests/noise_match.rs` (5/5): σ vùng lấp / σ vành = 1,02 · 1,00 · 1,05 theo kênh; ΔE00 p95 trên vành nối 4 px = 1,14, đo bằng trung bình 5×5 so với nền chưa có nhiễu (hạt nhiễu ngẫu nhiên nên không so từng pixel); cùng `op.id` → cùng bit trên một máy. Chưa có caller sản phẩm (chờ N04R T-M06-07). T-M06-14 (`crates/literaw-testkit/tests/heal_golden.rs`): ba mức sáng 0,02 · 0,18 · 0,60, σ lấp / vành 0,969–1,038, ΔE00 p95 vành 1,056–1,199. |
 | AC-M06-08 | 09, 10 | TC-INT-HEAL-001, model gate release | Một phần (TC-INT-HEAL-001 Pass; model gate chưa chạy trong task này) | `crates/literaw-app/tests/heal_ipc.rs`: `ai` trả `engine_unavailable`, không ghi History. Mặc định (CHG-0076) `auto`/`classic` cũng trả `engine_unavailable`; chạy với `--features literaw-core/patent-review-filters` thì lưu `classic` (8/8). |
-| AC-M06-09 | 11, 15 | TC-PERF-HEAL-001, TC-PERF-HEAL-004, TC-INT-HEAL-003 | Một phần (TC-INT-HEAL-003 Pass; TC-PERF chờ T-M06-15) | `crates/literaw-app/tests/heal_ipc.rs`: trạng thái computing → preview → settled/failed, kết quả bản cũ không phát, `heal_cancel` hủy token của job trong ≤ 200 ms (đo ở lời gọi, chưa đo thời gian engine dừng thật). Chưa đo p95. |
+| AC-M06-09 | 11, 15 | TC-PERF-HEAL-001, TC-PERF-HEAL-004, TC-INT-HEAL-003 | Một phần (TC-INT-HEAL-003 Pass; harness TC-PERF-HEAL-001/004 đã có ở T-M06-15, chờ đo trên BLK-007) | `crates/literaw-app/tests/heal_ipc.rs`: trạng thái computing → preview → settled/failed, kết quả bản cũ không phát, `heal_cancel` hủy token của job trong ≤ 200 ms (đo ở lời gọi, chưa đo thời gian engine dừng thật). `crates/literaw-retouch/benches/heal.rs`: đo sơ bộ trên WSL/llvmpipe (§12); chưa có số đo GPU thật Tier B. |
 | AC-M06-10 | 13 | TC-GOLD-HEAL-002, TC-INT-HEAL-004 | **Chưa đạt** (xem §9) | `crates/literaw-core/tests/n04r_render.rs`: tile 512 và 1024 so với toàn khung ΔE00 max 0,00000 (WSL, llvmpipe, ảnh tổng hợp 1152×160, nguồn xa và clone nối chuỗi); `settled` L2 dùng lại vá L0 thu nhỏ. Chưa đo 61 MP, Remove vắt qua biên tile hay SSIM. T-M06-16: preview và export thật của app chạy ops từ sidecar, xem §8. T-M06-14: 30 ảnh và 61 MP, số đo ở §9. |
 | AC-M06-11 | 14 | TC-INT-HEAL-005, TC-GOLD-HEAL-003 | Một phần (TC-INT-HEAL-005 Pass trên Vulkan llvmpipe; chờ dGPU/iGPU và golden) | `crates/literaw-gpu/tests/heal_parity.rs` (4/4). ΔE00 max 2,41e-5 (ngưỡng 0,5). Thiếu GPU hoặc kết quả GPU bị loại qua kiểm tra parity đều trả lại kết quả CPU đúng từng bit. P11 ghép vá trước N05 và giữ cache nguồn cho khung gốc. Chưa đo p95 Tier B. N04R chưa gọi đường GPU này. |
 | AC-M06-12 | 17 | TC-INT-HEAL-006, golden preview/export | Hoãn sau 1.0 | FR-076 |
@@ -41,16 +41,18 @@ date:
 | AC-M06-17 | 07 | TC-INT-INPT-001, golden vùng lấp | Hoãn sau 1.0 | BLK-012 |
 
 ## 2. Ngân sách (p95, 24MP)
+Số đo bên dưới chạy bằng `crates/literaw-retouch/benches/heal.rs` (§12) trên máy dev (Ryzen 9 9950X3D, 32 luồng), **không phải máy chuẩn BLK-007**. Cột Tier A đo trên Windows với RTX 5070 Ti (DX12). Cột CPU là số WSL. Tier B/C chờ BLK-007.
+
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
 |---|---|---|---|---|---|
-| Spot heal r ≤ 50 px | … / ≤10 ms | … / ≤40 | … / ≤80 | … / ≤150 | … |
-| Kéo handle r ≤ 100 px | … / ≤16 | … / ≤33 | … / ≤60 | — | … |
-| Vá L0 heal r = 500 px | … / ≤50 | … / ≤150 | … / ≤400 | … / ≤1 000 | … |
-| Remove classic 200² | — | — | — | 0,26 s (8 luồng, WSL cục bộ, không phải BLK-007) / ≤1,5 s | Chờ đo T-M06-15 |
-| Remove classic 1 000² | — | — | — | 4,93 s (8 luồng, WSL cục bộ, không phải BLK-007); RAM ≈ 408 MB ngoài đầu vào, gồm ảnh ra 300 MB (ngân sách 400 MB) / ≤8 s | Chờ đo T-M06-15 |
-| Remove classic 200² end-to-end | — | … / <4 s | — | — | … |
-| Kết quả tạm | … / ≤60 ms | … / ≤150 | … / ≤300 | … / ≤400 | … |
-| Ghép 100 vá / tile | … / ≤2 ms | … / ≤5 | … / ≤10 | … / ≤40 | … |
+| Spot heal r ≤ 50 px | 4,97 ms / ≤10 ms | … / ≤40 | … / ≤80 | 1,56 ms / ≤150 | Tier A, CPU dưới ngưỡng trên máy dev; chờ BLK-007 |
+| Kéo handle r ≤ 100 px | clone 8,65 · heal 10,54 ms / ≤16 | … / ≤33 | … / ≤60 | ROI L2: clone 0,02 ms · heal 0,31 ms / — | Tier A dưới ngưỡng trên máy dev; chờ BLK-007 |
+| Vá L0 heal r = 500 px | GPU từ chối / ≤50 | … / ≤150 | … / ≤400 | 312,28 ms / ≤1 000 | **Tier A chưa đạt:** GPU trả `Limit("heal GPU buffer budget")` với ROI 2006×1003 |
+| Remove classic 200² | — | — | — | 0,82 s / ≤1,5 s | CPU dưới ngưỡng trên máy dev; chờ BLK-007 |
+| Remove classic 1 000² | — | — | — | 3,70 s / ≤8 s | Đỉnh RSS toàn tiến trình 1 273,1 MiB; RAM riêng của Remove cần đo trên BLK-007 |
+| Remove classic 200² end-to-end | — | … / <4 s | — | — | Chờ đo qua app trên BLK-007 |
+| Kết quả tạm | 49,03 ms (đường CPU) / ≤60 ms | … / ≤150 | … / ≤300 | 588,23 ms / ≤400 | Windows dưới ngưỡng; **WSL vượt trần CPU** (Windows cùng máy: 49,03 ms); chờ BLK-007 |
+| Ghép 100 vá / tile | 6,26 ms / ≤2 ms | … / ≤5 | … / ≤10 | 4,14 ms/tile / ≤40 | **Tier A chưa đạt** trên RTX 5070 Ti; chờ BLK-007 |
 
 ## 3. Chất lượng
 | Chỉ số | Ngưỡng | Kết quả | Đạt |
@@ -140,3 +142,45 @@ Giới hạn:
 - E2E dùng core giả; chưa thử trong cửa sổ app thật.
 - Stroke chỉ gửi khi thả chuột (chưa preview trong lúc kéo).
 - `ui/e2e/shell/perf.spec.ts`: JS khởi động 255 738 byte gzip > trần 250 000; không có thay đổi của task này đã là 255 530.
+
+## 12. T-M06-15 — Benchmark §5 và cổng bật mặc định
+Harness: `crates/literaw-retouch/benches/heal.rs`. Chạy kiểm tra nhanh fixture bằng `cargo test -p literaw-retouch --bench heal`. Năm bài đo `TC-PERF-HEAL-001` đến `005` dùng `#[ignore]` để chạy riêng.
+
+Lệnh đo trên máy chuẩn BLK-007:
+- `cargo test --release -p literaw-retouch --bench heal -- --ignored --nocapture --test-threads=1`
+- Đặt `LITERAW_HEAL_TIER` thành một trong các giá trị `tier_a`, `tier_b`, `tier_c` hoặc `cpu` để kiểm ngưỡng p95 trên máy tương ứng. Khi chọn tầng GPU, lỗi GPU hoặc thiếu adapter làm bài đo thất bại.
+- Spot heal đo chung thời gian chọn nguồn và Poisson trên ROI tổng hợp đặt sẵn. Kéo handle và Remove tạm đo đường xử lý ảnh; phép đo không đi qua IPC/UI. TC-PERF-HEAL-005 dùng chênh lệch từng cặp render, luân phiên thứ tự. Nhánh CPU giữ cache vá nhưng tắt cache đầu ra node để mỗi mẫu thực sự ghép vá.
+- `VmHWM` là đỉnh RSS của cả tiến trình trên Linux, gồm ảnh đầu vào và các cấp phát khác. Cần đo riêng bộ nhớ Remove trên máy chuẩn. FR-075 (< 4 s end-to-end) cũng cần đo qua app.
+
+Số đo release sơ bộ trên WSL (Ryzen 9 9950X3D, 32 luồng Rayon, Vulkan `llvmpipe` LLVM 22.1.2). Cả 5 bài chạy ở chế độ thu số đo. Ngưỡng được đối chiếu trong bảng, xác nhận trên BLK-007 còn mở.
+
+| TC | Nội dung đo | CPU (median / p95) | GPU llvmpipe (median / p95) | Ghi chú |
+|---|---|---|---|---|
+| TC-PERF-HEAL-001 | Spot heal r=50 px L0 (L2 1500×1000: chọn nguồn + Poisson) | 1,53 / 1,56 ms | 18,25 / 19,81 ms | CPU dưới trần 150 ms |
+| TC-PERF-HEAL-001 | Kéo handle r=100 px L0 (L2 r=25 px → khung 1500×1000) | ROI clone 0,02 / 0,02 ms; heal 0,28 / 0,31 ms | clone 81,78 / 84,70 ms; heal 111,88 / 118,24 ms | Cần đo khung khi kéo nguồn clone r=80 px qua app cho AC-M06-09 |
+| TC-PERF-HEAL-002 | Vá L0 heal r=500 px (ROI 2006×1003) | 303,93 / 312,28 ms | `Limit("heal GPU buffer budget")` | Chạy lại với `tier_c` trả lỗi như mong đợi |
+| TC-PERF-HEAL-003 | Remove classic 200×200 L0 (ROI 1000², gồm `noise_match`) | 710,8 / 821,6 ms (`VmHWM` 399,1 MiB) | — | CPU dưới trần 1,5 s |
+| TC-PERF-HEAL-003 | Remove classic 1000×1000 L0 (ROI 5000², gồm `noise_match`) | 3 631,2 / 3 703,6 ms (`VmHWM` 1 273,1 MiB) | — | p95 là mẫu lớn nhất trong 3 mẫu; cần đo RAM riêng |
+| TC-PERF-HEAL-004 | Kết quả tạm Remove 300×300 L0 (L2 75×75, ROI 375²) | 547,01 / 588,23 ms | — | Vượt trần CPU 400 ms |
+| TC-PERF-HEAL-005 | Ghép 100 vá cache vào tile 1024×1024 | Nền 59,88 / 64,20 ms; có vá 63,26 / 66,55 ms; chênh lệch p95 4,14 ms/tile | Nền 48,93 / 53,11 ms; có vá 56,02 / 60,05 ms; chênh lệch p95 10,79 ms/tile | CPU dưới trần 40 ms/tile; nhánh GPU đo đường Develop, cần xác nhận đường export |
+
+Số đo release trên Windows (cùng máy dev, NVIDIA GeForce RTX 5070 Ti, DX12, Tier A), commit `53ce41e4`, chạy ở chế độ thu số đo (chưa đặt `LITERAW_HEAL_TIER`):
+
+| TC | Nội dung đo | CPU (median / p95) | GPU RTX 5070 Ti (median / p95) |
+|---|---|---|---|
+| TC-PERF-HEAL-001 | Spot heal r=50 px L0 | 1,87 / 2,33 ms | 4,74 / 4,97 ms |
+| TC-PERF-HEAL-001 | Kéo handle r=100 px L0 | ROI clone 0,04 / 0,06 ms; heal 0,44 / 0,53 ms | clone 8,10 / 8,65 ms; heal 9,91 / 10,54 ms |
+| TC-PERF-HEAL-002 | Vá L0 heal r=500 px | 198,59 / 278,31 ms | `Limit("heal GPU buffer budget")` |
+| TC-PERF-HEAL-003 | Remove classic 200×200 | 134,6 / 144,7 ms | — |
+| TC-PERF-HEAL-003 | Remove classic 1000×1000 | 2 518,7 / 2 584,8 ms | — |
+| TC-PERF-HEAL-004 | Kết quả tạm Remove 300×300 | 45,59 / 49,03 ms | — |
+| TC-PERF-HEAL-005 | Ghép 100 vá / tile 1024² | chênh lệch p95 6,98 ms/tile | nền p95 2,18 ms; có vá 8,30 ms; chênh lệch p95 6,26 ms/tile |
+
+Nguyên nhân chênh lệch CPU giữa WSL và Windows chưa được xác định (số WSL đo khi máy có thể đang tải nặng).
+
+### Trạng thái cổng bật mặc định (Gate)
+**Chưa duyệt bật mặc định** (giữ cờ `patent-review-filters` tắt theo CHG-0076 / DEC-067):
+- [ ] FTO bằng văn bản của Legal cho Poisson và PatchMatch/exemplar (RISK-018) — chưa có.
+- [ ] Golden đạt toàn bộ AC-M06-10 — chưa đạt (§9).
+- [ ] Chấm mù 3 retoucher / 60 ca đạt AC-M06-16 — chưa chấm (§9).
+- [ ] Benchmark đạt §5 trên máy chuẩn BLK-007 (Tier A/B/C) và PO + Imaging Lead ký duyệt — chưa chạy trên BLK-007; cần đo RAM riêng cho Remove 1000². Trên RTX 5070 Ti còn hai mục chưa đạt Tier A: giới hạn đệm GPU ở r=500 px và ghép 100 vá (6,26 ms so với ≤2 ms).
