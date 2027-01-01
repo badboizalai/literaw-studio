@@ -505,6 +505,16 @@ export const commands = {
 	maskCreate: (sessionId: string, mask: ParamsJson, options?: InvokeOptions) => typedError<MaskCreated, IpcError_Serialize>(__TAURI_INVOKE("mask_create", { sessionId, mask }, options)),
 	/**
 	 * # Errors
+	 * Unknown session, disabled parsing, or an error starting the local job.
+	 */
+	maskAiGenerate: (sessionId: string, task: MaskAiTask, options: MaskAiOptions_Deserialize, _options?: InvokeOptions) => typedError<MaskAiStarted, IpcError_Serialize>(__TAURI_INVOKE("mask_ai_generate", { sessionId, task, options }, _options)),
+	/**
+	 * # Errors
+	 * Reports an unexpected failure at the IPC boundary.
+	 */
+	aiParsingCapability: (options?: InvokeOptions) => typedError<ParsingCapabilityInfo_Serialize, IpcError_Serialize>(__TAURI_INVOKE("ai_parsing_capability", undefined, options)),
+	/**
+	 * # Errors
 	 * See [`EditSession::mask_update`].
 	 */
 	maskUpdate: (sessionId: string, maskId: string, patch: ParamsJson, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("mask_update", { sessionId, maskId, patch }, options)),
@@ -1522,6 +1532,8 @@ export type CanvasPx = {
 	h: number,
 };
 
+export type CapabilityReason = "license_gate" | "model_absent" | "runtime";
+
 export type Category = "general" | "portrait" | "wedding" | "graduation" | "travel" | "street" | "film" | "bw" | "food" | "product" | "night" | "traditional";
 
 /**  Origin of a develop parameter mutation (`dev://params-changed`). */
@@ -1970,6 +1982,11 @@ export type FaceQualityDto = {
 	occludedPartial: boolean,
 	lowLight: boolean,
 	cutByFrame: boolean,
+};
+
+export type FaceRef = {
+	faceId: string,
+	bboxNorm: [(number | null), (number | null), (number | null), (number | null)],
 };
 
 /**  Face size bucket derived from `iod_px` (SPEC-M03 §5, `contracts/ipc-face.md` §1). */
@@ -2784,8 +2801,26 @@ export type LutRecord_Serialize = {
 
 export type LutSourceFormat = "cube" | "hald_png" | "hald_tiff" | "builtin";
 
+export type MaskAiOptions = MaskAiOptions_Serialize | MaskAiOptions_Deserialize;
+
+export type MaskAiOptions_Deserialize = {
+	classes?: string[] | null,
+	faceRef?: FaceRef | null,
+};
+
+export type MaskAiOptions_Serialize = {
+	classes: string[] | null,
+	faceRef: FaceRef | null,
+};
+
+export type MaskAiStarted = {
+	jobId: JobId,
+};
+
 /**  Whether the AI part of a mask can be drawn. */
 export type MaskAiState = "ok" | "ai_pending" | "ai_unavailable";
+
+export type MaskAiTask = "face_parts" | "person";
 
 export type MaskCreated = {
 	maskId: string,
@@ -3049,6 +3084,22 @@ export type ParamsJson = unknown;
 /**  Monotonic parameter version returned by session mutations (REQ-F04-07). */
 export type ParamsVersion = {
 	paramsVersion: number,
+};
+
+export type ParsingCapability = "full" | "reduced" | "basic" | "none";
+
+export type ParsingCapabilityInfo = ParsingCapabilityInfo_Serialize | ParsingCapabilityInfo_Deserialize;
+
+export type ParsingCapabilityInfo_Deserialize = {
+	capability: ParsingCapability,
+	missing: string[],
+	reason?: CapabilityReason | null,
+};
+
+export type ParsingCapabilityInfo_Serialize = {
+	capability: ParsingCapability,
+	missing: string[],
+	reason?: CapabilityReason,
 };
 
 export type PasteRequest = PasteRequest_Serialize | PasteRequest_Deserialize;

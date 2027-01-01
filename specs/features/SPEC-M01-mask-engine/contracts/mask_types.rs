@@ -173,6 +173,14 @@ pub struct OklabSample {
     pub b: f32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum AiCapability {
+    Full,
+    Lite,
+    Cpu,
+}
+
 /// Tham chiếu mask AI (M04 `mask-format.md` §6, M05 `ipc-seg.md`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct AiRef {
@@ -181,6 +189,8 @@ pub struct AiRef {
     pub classes: Vec<String>,
     /// `id@version` khớp models.lock (DEC-001); `classic@<impl>` cho đường cổ điển.
     pub model: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capability: Option<AiCapability>,
     // `face_ref` không nằm ở đây: thuộc cấp mask (anh em `ai`) — DEC-151, REQ-P13-28.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub maskset_hash: Option<String>,

@@ -12,16 +12,16 @@ use crate::ipc::error::{ErrorCode, IpcError};
 pub(crate) fn catalog() -> Result<&'static ContextCatalog, IpcError> {
     static CATALOG: OnceLock<Option<ContextCatalog>> = OnceLock::new();
     CATALOG
-        .get_or_init(|| match ContextCatalog::load_bundled() {
-            Ok(loaded) => Some(loaded.catalog),
-            Err(_) => {
+        .get_or_init(|| {
+            let loaded = ContextCatalog::load_bundled();
+            if loaded.is_err() {
                 tracing::warn!(
                     field = "catalog",
                     reason = "invalid",
                     "context catalog unavailable"
                 );
-                None
             }
+            loaded.ok().map(|loaded| loaded.catalog)
         })
         .as_ref()
         .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))

@@ -44,6 +44,8 @@
     "allow-dev-get-params",
     "allow-dev-set-params",
     "allow-mask-create",
+    "allow-mask-ai-generate",
+    "allow-ai-parsing-capability",
     "allow-mask-update",
     "allow-mask-set-adjust",
     "allow-mask-component-add",
