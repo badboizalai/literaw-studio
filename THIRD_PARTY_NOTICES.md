@@ -1154,7 +1154,7 @@
       Source: https://github.com/dalek-cryptography/subtle
       License text: texts/BSD-3-Clause-4.txt
 
-    svelte 5.62.0
+    svelte 5.63.0
       License: MIT
       Source: https://github.com/sveltejs/svelte.git
       License text: texts/MIT-36.txt
@@ -6185,7 +6185,7 @@
 
 ### MIT (texts/MIT-36.txt)
 
-    Used by: svelte 5.62.0
+    Used by: svelte 5.63.0
 
     Copyright (c) 2016-2026 [Svelte Contributors](https://github.com/sveltejs/svelte/graphs/contributors)
 
