@@ -51,7 +51,9 @@ x2 = x1 + 1,5·(amount/100)·c_h·up(E)
 
 Mỗi trục có hỗ trợ hữu hạn. Nếu khoảng cách max hai trục tới mọi texel `e > 0` vượt `3σ_h/8 + 2` texel L3, `up(E)` bằng 0 đúng và trả trực tiếp `x1` (kể cả bit dấu của 0). Biên 2 texel bao gồm nội suy và làm tròn kernel.
 
-## 6. Grain
+## 6. Grain (CHG-0101, `impl_version = 2`)
+
+Trường chuẩn lấy mẫu tại L0:
 
 ```text
 c = D_V·1,5e-4·2^(size/25)              // px L0; size 25 ⇒ 3e-4·D_V
@@ -61,17 +63,22 @@ N_o(v) = valuenoise(v/(c·2^-o), seed XOR (o·0x68E31DA4))
 valuenoise(q, s): i = floor(q), t = fract(q); lấy giá trị tại 4 góc h = gauss(pcg3d(i.x, i.y, s));
                   nội suy tách theo hai trục với quintic 6t⁵ − 15t⁴ + 10t³
 gauss(h) = (u0 + u1 + u2 + u3 − 2)·√3   // u0..u2 = hx, hy, hz chia 2³²; u3 = (hx XOR hy XOR hz) chia 2³²
-κ = min(1, c/p)
-n = κ·Σ w_o·N_o                         // bỏ octave nếu c·2^-o < p/2
+n₀ = min(1, c)·Σ w_o·N_o                // bỏ octave nếu c·2^-o < 0,5 px L0
 y = Ψ(Y(x3)); g = clamp(4y(1 − y), 0,15, 1)
-A = 0,10·amount/100; δ = A·g·n
+A = 0,10·amount/100; δ = A·g·n₀
 ```
 
 - Chuẩn hóa `Σw_o² = 1` trên octave còn lại. Chuẩn hóa value noise theo kỳ vọng phương sai do nội suy: chia cho `∫₀¹ [(1−s(t))² + s(t)²] dt` với s là quintic (hai trục cho bình phương kỳ vọng phương sai một trục). Khóa hằng chuẩn hóa trong CPU và WGSL; TC-UNIT-FX-004 kiểm σ, TC-UNIT-FX-006 kiểm tự tương quan. Khi không còn octave hoặc δ = 0, trả thẳng `x3`.
-- Nếu `Y ≥ ε = 2⁻¹⁶`: `Y' = Ψ⁻¹(clamp(y + δ, 0, 1)) + max(0, Y − Y_max)`, rồi `x4 = x3·Y'/Y`. Nếu `Y < ε`: cộng cùng lượng `Ψ⁻¹(max(0, 0,15·A·n))` vào ba kênh. Ở xám trung tính `y = 0,5`, khi giữ đủ octave, amount 50 cho σ(Ψ) = 0,05.
+- Nếu `Y ≥ ε = 2⁻¹⁶`: `Y' = Ψ⁻¹(clamp(y + δ, 0, 1)) + max(0, Y − Y_max)`, rồi `G(x3,v) = x3·Y'/Y`. Nếu `Y < ε`: `G(x3,v)` cộng cùng lượng `Ψ⁻¹(max(0, 0,15·A·n₀))` vào ba kênh. Ở xám trung tính `y = 0,5`, khi giữ đủ octave, amount 50 cho σ(Ψ) = 0,05.
 - `pcg3d` (Jarzynski & Olano 2020) cập nhật theo thứ tự `v = v*1664525u + 1013904223u; v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y; v ^= v >> 16u; v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y;` trên u32 wrapping. Tọa độ lưới nguyên có dấu chuyển bit i32 → u32, giữ nguyên quanh gốc.
 - Seed mặc định đọc 8 ký tự hex cuối của `b3:<32 hex>` P01 theo thứ tự số hex, XOR `0x9E3779B9`. Seed khác 0 đã lưu thắng giá trị mặc định. Không trộn virtual copy ID hoặc thời gian. Nếu nguồn trùng 32 bit thì có thể trùng field; ngưỡng tương quan chéo đo trên fixture có seed khác.
-- `p = max(1, 2^level, 1/s)` với `s` là tỉ lệ thu nhỏ đích so với kích thước V L0 trước resize (preview thì lấy `s = 1`). Tọa độ field vẫn ở px L0. Renderer biết kích thước đích trước N16 và truyền footprint; N17 chỉ resample.
+
+Lọc footprint trên RGB tuyến tính:
+
+- Gọi `l = 2^level`, `p = max(l, 1/s)`, `s` là tỉ lệ kích thước đích so với V L0 (preview lấy `s = 1`). N16 trả `x3 + Σᵢⱼ aᵢaⱼ[G(x3, v + (dᵢ,dⱼ)) − x3]`. Mọi tap dùng cùng màu `x3` của pixel đang xử lý, cùng seed và tọa độ V toàn ảnh. Với `p = 1` lấy trực tiếp `G(x3, v)`.
+- Với preview `p = l` và `p ≤ 16`, lấy tâm của `l × l` pixel L0 trên footprint, trọng số đều. Phép lấy trung bình này tác động lên phần hạt tuyến tính sau khi áp Ψ⁻¹.
+- Với thu nhỏ `l < p < 16`, trộn hai box chuẩn hóa theo mỗi trục. Bề rộng trong `n = l + 2 floor((p − l)/2)`, bề rộng ngoài `n + 2`, cùng tâm và bước tap 1 px L0. Trọng số box ngoài `t = (p² − n²)/((n+2)² − n²)`. Phương sai của box rời rạc bề rộng `n` là `(n² − 1)/12`. Phép trộn khớp mômen bậc hai của footprint nơi Lanczos-3 có đáp ứng tần số thấp phẳng gần 1. Ở export 50 % từ L0, nhân một trục là `[1/8, 3/4, 1/8]`.
+- Với `p ≥ 16`, dùng lưới điểm giữa 16 × 16, bước `p/16` và trọng số đều. N17 tiếp tục resample ảnh, dùng Lanczos-3 cho export thu nhỏ. Nhân lọc N16 được resolve riêng từ kích thước đích và level, thay cho hệ số `grain_kappa` theo footprint trong bản phác thảo uniform ban đầu.
 
 ## 7. Vignette
 
