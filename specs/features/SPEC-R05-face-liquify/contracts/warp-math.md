@@ -4,7 +4,7 @@
 |---|---|
 | Mục đích | Định nghĩa duy nhất cho hệ toạ độ mặt, TPS ngược, lưới & falloff, nội suy, chống gập, giữ nhận diện, đường thẳng nền, liquify tay, resample |
 | Chủ sở hữu | SPEC-R05 (R06 chỉ đọc số đo) |
-| Trạng thái | Approved (CHG-0089, sửa theo CHG-0093 và CHG-0098) — hằng số khởi đầu `[ƯỚC LƯỢNG]` kiểm chứng ở spike T-R05-02 và BAP |
+| Trạng thái | Approved (CHG-0089, sửa theo CHG-0093, CHG-0098 và CHG-0102) — hằng số khởi đầu `[ƯỚC LƯỢNG]` kiểm chứng ở spike T-R05-02 và BAP |
 
 ## 1. Hệ toạ độ mặt
 - Landmark M03 ở analysis space (khung O chuẩn hóa `[0, 1]²`, `SPEC-M03` Q8) → pixel N15 (khung S mức ℓ): `p = GeomMap::oriented_to_source(p_analysis) / 2^ℓ` (theo tỉ lệ tầng pyramid thực của P11, khớp `CoordMap` của M01 ở `crates/literaw-core/src/mask/coord.rs`). Mọi phép dưới đây trong pixel N15 mức ℓ; hằng số viết theo `W` = `face_w`, `H` = `face_h`, `I` = `IOD` (đã quy về mức ℓ).
@@ -21,17 +21,18 @@
 - **Phương án thay thế** (chỉ khi T-R05-07 đo TPS > 3 ms): MLS similarity (Schaefer, McPhail & Warren 2006), `w_i = 1/(‖q_i − v‖² + ε)²`, ε = (0,002·W)².
   - `q* = Σ w_i q_i / Σ w_i`, `p* = Σ w_i p_i / Σ w_i`, `q̂_i = q_i − q*`, `p̂_i = p_i − p*`, `x⊥ = (−x_y, x_x)`.
   - `A_i = w_i · [q̂_i ; −q̂_i⊥] · [(v − q*) ; −(v − q*)⊥]ᵀ`, `μ_s = Σ w_i ‖q̂_i‖²`, `b(v) = Σ_i p̂_i · A_i / μ_s + p*`.
-- Trường `u(v) = (b(v) − v)·φ(r(v))`, `φ(r) = 1 − smoothstep(0,75; 1,0; r)`; `u = 0` khi r ≥ 1.
+- Giá trị nút trước nội suy là `(b(v) − v)·φ(r(v))`, `φ(r) = 1 − smoothstep(0,75; 1,0; r)`; giá trị nút bằng 0 khi r ≥ 1.
 - Tính bằng f64 trên CPU (mỗi nút độc lập ⇒ tất định); kết quả lưu f32.
-- **Thuận** (cho số đo): `f(p)` = nghiệm `v` của `v + u(v) = p`, với `u` là trường B-spline (§3) đã áp lên ảnh, gồm falloff, λ và `protect_lines`. Newton từ `v = p`, dừng khi sai số < 1e-6 px. Chỉ định nghĩa khi §4 đạt; dùng cho 478 landmark và mẫu đường thẳng.
+- **Thuận** (cho số đo): `f(p)` = nghiệm `v` của `v + u(v) = p`, với `u` là trường áp lên ảnh (§3), gồm falloff, trọng số biên elip, λ và `protect_lines`. Newton từ `v = p`, dừng khi sai số < 1e-6 px. Chỉ định nghĩa khi §4 đạt; dùng cho 478 landmark và mẫu đường thẳng.
 
 ## 3. Nội suy & lấy mẫu
-- Trường pixel = B-spline lập phương đều trên lưới (C², không vọt lố); hệ số B-spline lọc trước (prefilter) để nội suy đúng giá trị nút; biên tự nhiên: hệ số ngoài lưới `c₋₁ = 2c₀ − c₁`.
+- Lọc trước (prefilter) lưới thành hệ số B-spline lập phương đều `S(v)` (C²); biên tự nhiên: hệ số ngoài lưới `c₋₁ = 2c₀ − c₁`.
+- Theo CHG-0102, trường pixel là `u(v) = w(r(v))·S(v)`, với `t = clamp(32·(1 − r), 0, 1)` và `w(r) = t³·(10 − 15t + 6t²)`. Nội suy đúng nút khi `r ≤ 1 − 1/32`, chuyển tiếp C² về 0 trong dải `1 − 1/32 ≤ r ≤ 1`, bằng 0 khi `r ≥ 1`. CPU, WGSL, số đo, chặn tile, halo và export dùng cùng trường này.
 - Lấy mẫu ảnh tại `b(v) = v + u(v)`: export/render dừng = Lanczos2 tách được, kết quả kẹp vào [min, max] của 4 mẫu song tuyến gần nhất (chống ringing quanh mi/tóc); khi kéo = song tuyến. Làm việc trên linear Rec.2020 D65 (N15).
 - Pixel có `u = 0` (ngoài mọi elip và không có liquify tay) giữ bit gốc.
 
 ## 4. Chống gập (REQ-R05-07)
-- Jacobian của b từ đạo hàm giải tích của B-spline (§3), quy về pixel, trên lưới mịn gấp 4 (257×257 điểm, gồm cả nút): `J = I + ∂u/∂v`; điều kiện `det J ∈ [0,25; 4]`.
+- Jacobian của b từ đạo hàm giải tích của trường (§3), quy về pixel, trên lưới mịn gấp 4 (257×257 điểm, gồm cả nút): `J = I + w·∂S/∂v + S⊗∇w`; điều kiện `det J ∈ [0,25; 4]`.
 - Vi phạm ⇒ λ_fold = max λ ∈ [0, 1] (nhị phân 10 bước) sao cho trường từ dịch `λ·d_i` thỏa; mỗi bước giải lại lưới và kiểm lại 257² điểm; áp cho mọi d của mặt (giữ tỉ lệ giữa các slider).
 - λ_fold và λ_id (§5) tìm trong cùng một lần nhị phân: mỗi bước kiểm det J trước, chỉ đo `id_drift` khi không gập. `limited` ghi mọi điều kiện đã loại ít nhất một bước.
 - Với trường tổng nhiều mặt + liquify tay: kiểm trên trường tổng; vi phạm trong elip mặt f ⇒ λ_fold của f; vi phạm chỉ do liquify tay ⇒ dab bị kẹp (§6).

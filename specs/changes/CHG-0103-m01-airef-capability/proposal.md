@@ -2,7 +2,7 @@
 id: CHG-0103
 title: Thêm trường capability vào AiRef của M01
 spec: SPEC-M01
-status: Review
+status: Approved
 owner: Tech Lead
 ---
 # CHG-0103 — Thêm trường `capability` vào `AiRef`
@@ -37,5 +37,5 @@ pub capability: Option<AiCapability>,
 - Nếu `AiRef` xuất hiện trong `bindings.ts`/`ipc-schema.json` thì sinh lại cùng PR của T-M04-10.
 - SPEC-M01 `spec.md` không đổi. P13 không đổi.
 
-## Cần duyệt
-Duyệt trường `Option<AiCapability>` như trên. Sau đó T-M04-10 tiếp tục phần IPC.
+## Duyệt
+Tech Lead duyệt ngày 2027-01-01 theo ủy quyền của chủ dự án: trường `Option<AiCapability>` như trên, kèm test đọc rồi ghi lại sidecar giữ nguyên `capability`. T-M04-10 tiếp tục phần IPC.
