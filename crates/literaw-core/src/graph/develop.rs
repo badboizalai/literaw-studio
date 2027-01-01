@@ -3530,6 +3530,7 @@ impl DevelopTileSource {
 
     /// Applies N04N once to the full linear source, eliminating repeated full-frame and haloed
     /// per-tile wavelet passes. Call after pre-N04N analyses (`ensure_local_prep` and L3 dehaze).
+    #[allow(clippy::too_many_lines)]
     fn ensure_full_denoise(&mut self) -> Result<(), ExecError> {
         if self.n04n_applied || !self.runs_full_frame_denoise() {
             return Ok(());
@@ -3577,30 +3578,64 @@ impl DevelopTileSource {
         let _entered = span.enter();
         let start = Instant::now();
         let (w, h) = (linear.w, linear.h);
-        let mut rgb: Vec<[f32; 3]> = linear.data.iter().map(|&[r, g, b, _]| [r, g, b]).collect();
-        run_denoise(
-            self.params.denoise.mode,
-            None,
-            &resolved,
-            self.params.denoise.ai_strength,
-            &mut rgb,
-            w,
-            h,
-        );
-        if let Some(img) = Arc::get_mut(linear) {
-            for (dst, [r, g, b]) in img.data.iter_mut().zip(rgb) {
-                dst[0] = r;
-                dst[1] = g;
-                dst[2] = b;
+        let mut ran_gpu = false;
+        if let Some(gpu_handle) = self.gpu.clone() {
+            let scales = 6_u32.saturating_sub(u32::from(self.level)).max(1);
+            let halo = ((1_u32 << scales.max(2)) - 1) * 2;
+            let cancel = &self.cancel;
+            let gpu_res = {
+                let img = Arc::make_mut(linear);
+                let gpu = gpu_handle.lock().unwrap_or_else(PoisonError::into_inner);
+                gpu.denoise_tiled(
+                    &mut img.data,
+                    (w, h),
+                    u32::from(self.level),
+                    halo,
+                    |s, d| resolved.gpu_params(s, d),
+                    || cancel.is_cancelled(),
+                )
+            };
+            if cancel.is_cancelled() {
+                return Err(ExecError::Cancelled);
             }
-        } else {
-            let data = linear
-                .data
-                .iter()
-                .zip(rgb)
-                .map(|(&[_, _, _, a], [r, g, b])| [r, g, b, a])
-                .collect();
-            *linear = Arc::new(LinearImage { w, h, data });
+            match gpu_res {
+                Ok(()) => ran_gpu = true,
+                Err(error) => {
+                    tracing::warn!(%error, "N04N GPU denoise failed, falling back to CPU");
+                    if !matches!(error, DevelopError::Limit(_)) {
+                        self.gpu = None;
+                        self.gpu_working = None;
+                    }
+                }
+            }
+        }
+        if !ran_gpu {
+            let mut rgb: Vec<[f32; 3]> =
+                linear.data.iter().map(|&[r, g, b, _]| [r, g, b]).collect();
+            run_denoise(
+                self.params.denoise.mode,
+                None,
+                &resolved,
+                self.params.denoise.ai_strength,
+                &mut rgb,
+                w,
+                h,
+            );
+            if let Some(img) = Arc::get_mut(linear) {
+                for (dst, [r, g, b]) in img.data.iter_mut().zip(rgb) {
+                    dst[0] = r;
+                    dst[1] = g;
+                    dst[2] = b;
+                }
+            } else {
+                let data = linear
+                    .data
+                    .iter()
+                    .zip(rgb)
+                    .map(|(&[_, _, _, a], [r, g, b])| [r, g, b, a])
+                    .collect();
+                *linear = Arc::new(LinearImage { w, h, data });
+            }
         }
         span.record("ms", start.elapsed().as_secs_f64() * 1e3);
         self.n04n_applied = true;

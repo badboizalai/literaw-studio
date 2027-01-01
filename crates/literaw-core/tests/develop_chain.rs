@@ -385,6 +385,133 @@ fn export_gpu_working_tiles_match_full_frame_and_cpu() {
     }
 }
 
+// TC-INT-PIPE-005, TC-INT-PIPE-009, TC-INT-PIPE-014: tiled GPU N04N matches CPU reference
+// across tile boundaries and preserves the CPU fallback when the GPU is lost.
+#[test]
+fn export_gpu_denoise_tiles_match_cpu_and_fallback() {
+    use literaw_gpu::nodes::demosaic::wgpu;
+    use literaw_gpu::selftest::{SelftestConfig, acquire_adapter};
+
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP GPU export denoise parity: no wgpu adapter");
+        return;
+    };
+    let (w, h) = (900, 320); // spans multiple 768-px tiles to exercise halo + band stitching
+    let mut img = synthetic_camera_image(w, h);
+    let mut rng = 0x51a7_u32;
+    for px in &mut img.data {
+        for c in &mut px[..3] {
+            rng = rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let n = (f64::from(rng >> 16) / 65535.0 - 0.5) as f32 * 0.04;
+            *c = (*c + n).max(0.0);
+        }
+    }
+    let img = Arc::new(img);
+    let mut params = DevelopParams::default();
+    params.denoise.luma = 45;
+    params.denoise.chroma = 55;
+    params.exposure.ev = 0.25;
+
+    let map = identity((w, h));
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let exporter = TileExporter::new(&device, &queue);
+    let cancel = CancellationToken::new();
+
+    let run = |dev_gpu: Option<Arc<Mutex<DevelopGpu>>>| {
+        let exec = make_executor(w.max(h), cache(), true);
+        let mut src = exec
+            .tile_source(
+                ExportSource::Linear(Arc::clone(&img)),
+                params.clone(),
+                render_ctx("export-gpu-denoise"),
+                "export-gpu-denoise",
+                0,
+                false,
+                cancel.clone(),
+            )
+            .with_geometry(&map);
+        src.set_gpu(dev_gpu);
+        let req = ExportRender {
+            session: "export-gpu-denoise",
+            map: &map,
+            output: &output,
+            lut: None,
+            pre_n17_halo: src.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile: 256,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&req, &mut src, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        sink.pixels
+    };
+
+    let shared_gpu = Arc::new(Mutex::new(DevelopGpu::new(device.clone(), queue.clone())));
+    let cpu = run(None);
+    let gpu_out = run(Some(shared_gpu));
+    let srgb_u16_to_lab = |rgb: [u16; 3]| -> [f64; 3] {
+        let lin = rgb.map(|c| Transfer::Srgb.decode(f64::from(c) / 65535.0));
+        let d65_to_d50 = literaw_color::cat::bradford_xy(D65_XY, D50_XY).unwrap();
+        let m = mat_mul(&d65_to_d50, &SRGB.rgb_to_xyz().unwrap());
+        xyz_to_lab(mat_vec(&m, lin), D50_XY.to_xyz().unwrap())
+    };
+    let mut deltas: Vec<f64> = gpu_out
+        .chunks_exact(6)
+        .zip(cpu.chunks_exact(6))
+        .map(|(x, y)| {
+            let px = |s: &[u8]| {
+                [
+                    u16::from_le_bytes([s[0], s[1]]),
+                    u16::from_le_bytes([s[2], s[3]]),
+                    u16::from_le_bytes([s[4], s[5]]),
+                ]
+            };
+            delta_e_2000(srgb_u16_to_lab(px(x)), srgb_u16_to_lab(px(y)))
+        })
+        .collect();
+    deltas.sort_by(f64::total_cmp);
+    let max = deltas.last().copied().unwrap_or(0.0);
+    let p95 = deltas[(95 * deltas.len()).div_ceil(100).saturating_sub(1)];
+    let p99 = deltas[(99 * deltas.len()).div_ceil(100).saturating_sub(1)];
+    let to_u8 = |b: &[u8]| -> Vec<u8> {
+        b.chunks_exact(2)
+            .map(|c| (u16::from_le_bytes([c[0], c[1]]) >> 8) as u8)
+            .collect()
+    };
+    let ssim = ssim_luma(&to_u8(&gpu_out), 3, &to_u8(&cpu), 3);
+    eprintln!(
+        "export GPU N04N vs CPU (16-bit): ΔE00 max={max:.4}, p95={p95:.4}, p99={p99:.4}, SSIM={ssim:.6}"
+    );
+    assert!(
+        p95 <= 0.5 && ssim >= 0.995,
+        "GPU N04N vs CPU ΔE00 p95={p95} SSIM={ssim}"
+    );
+
+    if let Ok((adapter, _)) = acquire_adapter(&SelftestConfig::default()) {
+        let (dead_dev, dead_queue) =
+            export_util::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+                required_limits: adapter.limits(),
+                ..Default::default()
+            }))
+            .unwrap();
+        let dead = DevelopGpu::new(dead_dev, dead_queue);
+        dead.device().destroy();
+        let fallback = run(Some(Arc::new(Mutex::new(dead))));
+        assert_eq!(fallback, cpu, "lost GPU N04N must fall back to CPU");
+    }
+}
+
 // ── Shared tracing warning capture (global subscriber avoids callsite-cache races) ──
 
 static WARN_LOG: OnceLock<Mutex<Vec<String>>> = OnceLock::new();

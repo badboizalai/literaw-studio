@@ -14,7 +14,7 @@ use crate::heal::{HealGpu, HealPatch, HealRoi};
 use crate::megapass::{CURVE_LUT_LEN, GRADING_PARAMS_SIZE, HSL_PARAMS_SIZE, Look, MegaPass};
 use crate::nodes::color_base::ColorBase;
 use crate::nodes::demosaic::{Hq, Markesteijn, Normalize, Rcd, ZoomKernel};
-use crate::nodes::detail::{Sharpen, SharpenView};
+use crate::nodes::detail::{AtrousDenoise, Sharpen, SharpenView};
 use crate::nodes::effects::{EffectsGpu, EffectsStage};
 use crate::nodes::geometry::Warp;
 use crate::nodes::output::Output;
@@ -188,6 +188,7 @@ pub struct DevelopGpu {
     rcd: OnceLock<Rcd>,
     hq: OnceLock<Hq>,
     markesteijn: OnceLock<Markesteijn>,
+    denoise: OnceLock<AtrousDenoise>,
     color: ColorBase,
     tone: OnceLock<BilateralTone>,
     presence: OnceLock<PresenceGpu>,
@@ -229,6 +230,7 @@ impl DevelopGpu {
             rcd: OnceLock::new(),
             hq: OnceLock::new(),
             markesteijn: OnceLock::new(),
+            denoise: OnceLock::new(),
             color: ColorBase::new(&device),
             tone: OnceLock::new(),
             presence: OnceLock::new(),
@@ -445,68 +447,72 @@ impl DevelopGpu {
         roi_origin: [u32; 2],
         grids: &ExportGrids,
     ) -> Result<wgpu::Texture, DevelopError> {
-        if self.lost.load(Ordering::Acquire) {
-            return Err(DevelopError::Lost);
-        }
-        let limits = self.device.limits();
-        let px = u64::from(src.width()) * u64::from(src.height());
-        if working.sharpen.is_some() && px * 16 > limits.max_storage_buffer_binding_size {
-            return Err(DevelopError::Limit("storage buffer size"));
-        }
         let device = self.device.clone();
-        let base = self
-            .color
-            .encode(&device, enc, src, &working.color, None)
-            .map_err(failed)?;
-        let mut x = base;
-        if let Some(stage) = &working.tone {
-            let mut params = stage.params;
-            params[6] = [roi_origin[0], roi_origin[1], 0, 0];
-            let bilateral = self.tone.get_or_init(|| BilateralTone::new(&device));
-            x = bilateral
-                .encode_tile(&device, enc, &x, &params, grids.tone.as_ref())
-                .map_err(failed)?;
-        }
-        let mut curve = working.curve.as_deref();
-        if working.presence.is_some() || working.sharpen.is_some() {
-            if let Some(lut) = curve.take() {
-                self.mega.set_grading(None);
-                x = self.mega.encode(&device, enc, &x, Some(lut), None, None);
+        let lost = Arc::clone(&self.lost);
+        Self::checked(&device, &lost, || {
+            let limits = device.limits();
+            let px = u64::from(src.width()) * u64::from(src.height());
+            if working.sharpen.is_some() && px * 16 > limits.max_storage_buffer_binding_size {
+                return Err(DevelopError::Limit("storage buffer size"));
             }
-            if let Some(stage) = &working.presence {
+            let base = self
+                .color
+                .encode(&device, enc, src, &working.color, None)
+                .map_err(failed)?;
+            let mut x = base;
+            if let Some(stage) = &working.tone {
                 let mut params = stage.params;
-                params[9] = [roi_origin[0], roi_origin[1], 0, 0];
-                let presence = self.presence.get_or_init(|| PresenceGpu::new(&device));
-                x = presence
-                    .encode_tile(&device, enc, &x, &params, None, grids.clarity.as_ref())
+                params[6] = [roi_origin[0], roi_origin[1], 0, 0];
+                let bilateral = self.tone.get_or_init(|| BilateralTone::new(&device));
+                x = bilateral
+                    .encode_tile(&device, enc, &x, &params, grids.tone.as_ref())
                     .map_err(failed)?;
             }
-            if let Some(params) = &working.sharpen {
-                x = self.encode_sharpen(enc, &x, params)?;
+            let mut curve = working.curve.as_deref();
+            if working.presence.is_some() || working.sharpen.is_some() {
+                if let Some(lut) = curve.take() {
+                    self.mega.set_grading(None);
+                    x = self.mega.encode(&device, enc, &x, Some(lut), None, None);
+                }
+                if let Some(stage) = &working.presence {
+                    let mut params = stage.params;
+                    params[9] = [roi_origin[0], roi_origin[1], 0, 0];
+                    let presence = self.presence.get_or_init(|| PresenceGpu::new(&device));
+                    x = presence
+                        .encode_tile(&device, enc, &x, &params, None, grids.clarity.as_ref())
+                        .map_err(failed)?;
+                }
+                if let Some(params) = &working.sharpen {
+                    x = self.encode_sharpen(enc, &x, params)?;
+                }
             }
-        }
-        let look = (working.color_stack_skin > 0.0).then_some(Look {
-            first: None,
-            second: None,
-            amount: 0.0,
-            skin_protect: working.color_stack_skin,
-            skin_scope: 1,
-            mask: None,
-        });
-        if curve.is_some() || working.hsl.is_some() || working.grading.is_some() || look.is_some() {
-            self.mega.set_grading(working.grading.as_ref());
-            x = self
-                .mega
-                .encode(&device, enc, &x, curve, working.hsl.as_ref(), look.as_ref());
-        }
-        if let Some(stage) = &working.effects {
-            let (tex, _) = self
-                .effects
-                .get_or_init(|| EffectsGpu::new(&device))
-                .encode(&device, enc, &x, stage);
-            x = tex;
-        }
-        Ok(x)
+            let look = (working.color_stack_skin > 0.0).then_some(Look {
+                first: None,
+                second: None,
+                amount: 0.0,
+                skin_protect: working.color_stack_skin,
+                skin_scope: 1,
+                mask: None,
+            });
+            if curve.is_some()
+                || working.hsl.is_some()
+                || working.grading.is_some()
+                || look.is_some()
+            {
+                self.mega.set_grading(working.grading.as_ref());
+                x = self
+                    .mega
+                    .encode(&device, enc, &x, curve, working.hsl.as_ref(), look.as_ref());
+            }
+            if let Some(stage) = &working.effects {
+                let (tex, _) = self
+                    .effects
+                    .get_or_init(|| EffectsGpu::new(&device))
+                    .encode(&device, enc, &x, stage);
+                x = tex;
+            }
+            Ok(x)
+        })
     }
 
     /// Renders `frame` of `src`; `taps` also reads back [`Taps`]. Blocks until the GPU is done.
@@ -552,6 +558,168 @@ impl DevelopGpu {
             self.heal
                 .get_or_init(|| HealGpu::new(&self.device))
                 .run(self, roi, bounds)
+        })
+    }
+
+    /// Runs tiled N04N à trous wavelet denoising in-place on `image`, preserving alpha and keeping
+    /// both VRAM and extra host RAM bounded (one band + halo strip).
+    ///
+    /// # Errors
+    /// Returns an error if the device limits are exceeded, memory is short, or the device fails.
+    #[allow(clippy::too_many_lines)]
+    pub fn denoise_tiled<P: bytemuck::Pod>(
+        &self,
+        image: &mut [[f32; 4]],
+        (width, height): (u32, u32),
+        level: u32,
+        halo: u32,
+        params: impl Fn(u32, u32) -> P,
+        cancelled: impl Fn() -> bool,
+    ) -> Result<(), DevelopError> {
+        let (w, h) = (width as usize, height as usize);
+        if w.checked_mul(h) != Some(image.len()) {
+            return Err(DevelopError::Limit("denoise image size"));
+        }
+        if image.is_empty() {
+            return Ok(());
+        }
+        let device = &self.device;
+        let queue = &self.queue;
+        Self::checked(device, &self.lost, || {
+            let limits = device.limits();
+            let max_bind = limits
+                .max_storage_buffer_binding_size
+                .min(limits.max_buffer_size);
+            let decomp = u64::from(6_u32.saturating_sub(level).max(2));
+            let tile_edge = [768_u32, 512, 256]
+                .into_iter()
+                .find(|&t| {
+                    let side = u64::from(t.saturating_add(2 * halo));
+                    side * side * decomp * 8 <= max_bind && side * side * 16 <= max_bind
+                })
+                .ok_or(DevelopError::Limit("denoise storage buffer"))?;
+            let denoise = self
+                .denoise
+                .get_or_init(|| AtrousDenoise::new(device, true));
+
+            let mut prev_bottom: Vec<[f32; 4]> = Vec::new();
+            let mut prev_rows: u32 = 0;
+            let mut band_out: Vec<[f32; 4]> = Vec::new();
+            let mut tile_in: Vec<[f32; 4]> = Vec::new();
+            let mut readback: Option<wgpu::Buffer> = None;
+
+            for y0 in (0..height).step_by(tile_edge as usize) {
+                if cancelled() {
+                    return Err(failed("cancelled"));
+                }
+                let y1 = (y0 + tile_edge).min(height);
+                let band_h = (y1 - y0) as usize;
+                band_out.clear();
+                band_out.try_reserve(w * band_h).map_err(failed)?;
+                band_out.resize(w * band_h, [0.0; 4]);
+
+                for x0 in (0..width).step_by(tile_edge as usize) {
+                    if cancelled() {
+                        return Err(failed("cancelled"));
+                    }
+                    let x1 = (x0 + tile_edge).min(width);
+                    let left = x0.saturating_sub(halo);
+                    let right = (x1 + halo).min(width);
+                    let top = y0.saturating_sub(halo);
+                    let bottom = (y1 + halo).min(height);
+                    let (pw, ph) = (right - left, bottom - top);
+
+                    tile_in.clear();
+                    tile_in
+                        .try_reserve(pw as usize * ph as usize)
+                        .map_err(failed)?;
+                    for py in top..bottom {
+                        let row = if py < y0 {
+                            let idx = (py - (y0 - prev_rows)) as usize;
+                            &prev_bottom[idx * w..(idx + 1) * w]
+                        } else {
+                            &image[py as usize * w..(py as usize + 1) * w]
+                        };
+                        tile_in.extend_from_slice(&row[left as usize..right as usize]);
+                    }
+
+                    let src = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                        label: Some("N04N tile src"),
+                        contents: bytemuck::cast_slice(&tile_in),
+                        usage: wgpu::BufferUsages::STORAGE,
+                    });
+                    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                        label: Some("export N04N"),
+                    });
+                    let out = denoise
+                        .encode(device, &mut enc, &src, (pw, ph), level, &params)
+                        .map_err(failed)?;
+                    let bytes_len = u64::from(pw) * u64::from(ph) * 16;
+                    let rb = readback
+                        .take()
+                        .filter(|b| b.size() >= bytes_len)
+                        .unwrap_or_else(|| {
+                            device.create_buffer(&wgpu::BufferDescriptor {
+                                label: Some("N04N readback"),
+                                size: bytes_len,
+                                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                                mapped_at_creation: false,
+                            })
+                        });
+                    enc.copy_buffer_to_buffer(&out, 0, &rb, 0, bytes_len);
+                    let submission = queue.submit([enc.finish()]);
+                    let (tx, rx) = std::sync::mpsc::channel();
+                    rb.slice(..bytes_len)
+                        .map_async(wgpu::MapMode::Read, move |r| {
+                            let _ = tx.send(r);
+                        });
+                    device
+                        .poll(wgpu::PollType::Wait {
+                            submission_index: submission,
+                            timeout: Some(FRAME_TIMEOUT),
+                        })
+                        .map_err(failed)?;
+                    rx.recv_timeout(FRAME_TIMEOUT)
+                        .map_err(failed)?
+                        .map_err(failed)?;
+                    {
+                        let mapped = rb.slice(..bytes_len).get_mapped_range().map_err(failed)?;
+                        let pixels: &[[f32; 4]] = bytemuck::cast_slice(&mapped);
+                        let dx = (x0 - left) as usize;
+                        let cw = (x1 - x0) as usize;
+                        for y in y0..y1 {
+                            let src_y = (y - top) as usize;
+                            let dst_y = (y - y0) as usize;
+                            let src_row = &pixels[src_y * pw as usize + dx..][..cw];
+                            let dst_row = &mut band_out[dst_y * w + x0 as usize..][..cw];
+                            dst_row.copy_from_slice(src_row);
+                        }
+                    }
+                    rb.unmap();
+                    readback = Some(rb);
+                }
+
+                // Preserve unmodified bottom halo rows before writing denoised band back in-place.
+                if y1 < height && halo > 0 {
+                    let keep = y1.min(halo);
+                    let keep_start = y1 - keep;
+                    let mut next_prev = Vec::new();
+                    next_prev.try_reserve(w * keep as usize).map_err(failed)?;
+                    for py in keep_start..y1 {
+                        let row = if py < y0 {
+                            let idx = (py - (y0 - prev_rows)) as usize;
+                            &prev_bottom[idx * w..(idx + 1) * w]
+                        } else {
+                            &image[py as usize * w..(py as usize + 1) * w]
+                        };
+                        next_prev.extend_from_slice(row);
+                    }
+                    prev_bottom = next_prev;
+                    prev_rows = keep;
+                }
+                image[y0 as usize * w..y1 as usize * w].copy_from_slice(&band_out);
+            }
+            Ok(())
         })
     }
 
