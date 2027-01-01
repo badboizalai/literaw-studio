@@ -99,7 +99,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-FACE-002 (kéo slider 50 lần → 0 span detector; xoay → tính lại), TC-INT-FACE-008
 - **DoD:** [ ] TC-INT-PIPE-013 (đếm dispatch) vẫn xanh
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #696)
 
 ## T-M03-09 — (Tùy chọn, Q4) Đánh giá BlazeFace full-range cho ảnh nhóm
 - **Refs:** Q4, REQ-M03-03
