@@ -27,7 +27,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PKG-002 (fixture thiếu `jpeg62.dll` và pin của ORT thiếu/sai → fail)
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #740)
 
 ## T-D01-03 — Sinh chuỗi NSIS từ locale (`common.installer.*`)
 - **Refs:** REQ-D01-03, AC-D01-03
