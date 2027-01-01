@@ -6,7 +6,7 @@ use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, channel};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -24,8 +24,9 @@ use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
 use literaw_core::nodes::exposure::ExposureResolved;
 use literaw_core::nodes::wb::WbResolved;
-use literaw_core::optics::ExifLensQuery;
+use literaw_core::optics::autoca::{AutoTcaCache, estimate_tca_seed};
 use literaw_core::optics::resolve::ImageLens;
+use literaw_core::optics::{ExifLensQuery, TcaModel};
 use literaw_core::params::{
     ChangeSource, Crop, DevelopParams, Exposure, ParamChange, ParamStore, SourceKind, WbMode,
 };
@@ -71,6 +72,16 @@ use crate::library::prefetch::ImageMetaView;
 /// Highest DRT/tone constant set this build renders (REQ-P13-43).
 pub(crate) const PROCESS_VERSION: u32 = 1;
 
+/// Auto TCA of one RAW, estimated once per process for preview and export (REQ-P10-06).
+pub(crate) fn auto_tca(fast_hash: &str, estimate: impl FnOnce() -> TcaModel) -> TcaModel {
+    static CACHE: LazyLock<Mutex<AutoTcaCache>> = LazyLock::new(Mutex::default);
+    CACHE
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get_or_estimate(*blake3::hash(fast_hash.as_bytes()).as_bytes(), estimate)
+        .clone()
+}
+
 /// What the caller knows about the image being opened.
 pub struct OpenRequest<'a> {
     pub session_id: String,
@@ -115,6 +126,7 @@ pub fn open_session(
         view,
         stamp,
     } = request;
+    let _io = sessions.context_io();
     // Loading the file under unwritten bytes would let the next autosave drop them.
     writer
         .flush(image, FLUSH_TIMEOUT)
@@ -135,6 +147,7 @@ pub fn open_session(
             return Err(IpcError::new(ErrorCode::SidecarCorrupt).with_param("reason", "read"));
         }
     };
+    let context_is_new = matches!(loaded, Some(None)) && opened.corrupt.is_none();
     let (params, doc) = match loaded {
         Some(Some(loaded)) => {
             opened.warnings = loaded.warnings;
@@ -161,6 +174,7 @@ pub fn open_session(
         let autosave = Arc::new(Mutex::new(Autosave {
             changes,
             doc,
+            context_is_new,
             writer: writer.clone(),
             image: image.to_path_buf(),
             on_history: Box::new(move |doc| {
@@ -258,6 +272,7 @@ where
     let id = request.session_id.clone();
     let exif = request.source.orientation.unwrap_or(1);
     let embedded_jpeg_url = format!("literaw://preview/{}/{EMBEDDED_EDGE}", request.image_id);
+    let fast_hash = request.source.fast_hash.clone();
     let opened = open_session(sessions, writer, request, on_params, on_state, on_history)?;
     let session = sessions.get(&id)?;
     let closed = session.closed.clone();
@@ -266,7 +281,10 @@ where
     let gate = Arc::clone(sessions.gate());
     thread::Builder::new()
         .name("develop-render".into())
-        .spawn(move || load_and_render(&thread_id, &session, &closed, exif, &gate, load))
+        .spawn(move || {
+            let source = (exif, fast_hash.as_str());
+            load_and_render(&thread_id, &session, &closed, source, &gate, load);
+        })
         .map_err(|e| {
             tracing::error!(error = %e, "render thread not started");
             sessions.close(&id);
@@ -284,7 +302,7 @@ fn load_and_render<D, R, E, F>(
     id: &str,
     session: &Weak<EditSession>,
     closed: &CancellationToken,
-    exif: u8,
+    (exif, fast_hash): (u8, &str),
     gate: &PriorityGate,
     load: ImageLoad<D, R, E, F>,
 ) where
@@ -359,7 +377,11 @@ fn load_and_render<D, R, E, F>(
     let geom_map = |params: &DevelopParams, level: u8| {
         let size = pyramid.dims(level);
         let source = SourceFrame { size, ..source };
-        GeomMap::of_image(&params.geometry, &source, lens.resolve(&params.lens, size))
+        // Always the decoded seed (L1, no N02), whichever level is rendered.
+        let lens = lens.resolve_with_auto_tca(&params.lens, size, || {
+            auto_tca(fast_hash, || estimate_tca_seed(&pyramid))
+        });
+        GeomMap::of_image(&params.geometry, &source, lens)
     };
     // Preset thumbnails wait while a frame renders (REQ-P11-24).
     let mut render = |pyramid: &PreviewPyramid, frame: &FrameJob<'_>| {
@@ -537,6 +559,7 @@ pub fn history_persist() -> usize {
 pub(super) struct Autosave {
     changes: Receiver<ParamChange>,
     pub(super) doc: SidecarDoc,
+    pub(super) context_is_new: bool,
     pub(super) writer: Arc<SidecarWriter>,
     image: PathBuf,
     on_history: Box<dyn Fn(&SidecarDoc) + Send>,
@@ -549,6 +572,13 @@ impl Autosave {
         while let Ok(change) = self.changes.try_recv() {
             self.apply(&change);
         }
+        if let Err(e) = self.submit() {
+            tracing::error!(error = %e, "sidecar not serialized");
+        }
+        self.notify_history();
+    }
+
+    pub(super) fn submit(&mut self) -> Result<(), SidecarError> {
         let history = std::mem::take(&mut self.doc.history);
         self.doc.history = history.persisted_history(history_persist());
         let bytes = self
@@ -556,15 +586,11 @@ impl Autosave {
             .to_value()
             .and_then(|v| Ok(serde_json::to_vec_pretty(&v)?));
         self.doc.history = history;
-        match bytes {
-            Ok(mut bytes) => {
-                bytes.push(b'\n');
-                self.writer
-                    .submit(&self.image, Arc::new(bytes), WritePolicy::Autosave);
-            }
-            Err(e) => tracing::error!(error = %e, "sidecar not serialized"),
-        }
-        self.notify_history();
+        let mut bytes = bytes?;
+        bytes.push(b'\n');
+        self.writer
+            .submit(&self.image, Arc::new(bytes), WritePolicy::Autosave);
+        Ok(())
     }
 
     pub(super) fn notify_history(&self) {
@@ -693,6 +719,7 @@ pub struct OpenImageResp {
 /// # Errors
 /// `E_NOT_FOUND` for an unknown id or a missing file; as [`open_image`]. A file that cannot be
 /// decoded opens, and `dev://open-failed` follows.
+#[allow(clippy::too_many_lines)] // session setup, GPU warmup, and decode/render wiring
 pub fn open_library_image(
     sessions: &SessionRegistry,
     library: &Library,
@@ -746,6 +773,9 @@ pub fn open_library_image(
     let cache = Arc::clone(&previews.cache);
     let [on_params, on_state, on_history, on_render_state, on_failed] =
         std::array::from_fn(|_| Arc::clone(&previews.emit));
+    // Start opening the GPU device in parallel with RAW decoding so the first frames do not wait
+    // on shader compilation.
+    let _ = previews.gpu.get(&previews.gpu_choice());
     let opened = open_image(
         sessions,
         writer,

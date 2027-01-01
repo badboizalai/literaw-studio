@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ctx-get"
+description = "Enables the ctx_get command without any pre-configured scope."
+commands.allow = ["ctx_get"]
+
+[[permission]]
+identifier = "deny-ctx-get"
+description = "Denies the ctx_get command without any pre-configured scope."
+commands.deny = ["ctx_get"]

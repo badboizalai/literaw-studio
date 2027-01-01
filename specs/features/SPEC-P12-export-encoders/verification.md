@@ -27,7 +27,7 @@ date:
 | AC-P12-14 | REQ-P12-17 | TC-INT-EXP-006 | Một phần: đạt ở mức lõi job + IPC (`mock_app`): 20 ảnh (2 lỗi decode + 1 lỗi encode → 17 tệp hợp lệ, `summary.failed` đúng 3 mục, 0 tệp tạm) và qua `exp_start` (lỗi decode/render + `Skip` + TIFF 16-bit, không rò đường dẫn). Renderer thật: tệp mất → `E_NOT_FOUND`, tệp hỏng → `E_DECODE_CORRUPT`, chỉnh sửa chưa hỗ trợ → `E_INVALID_ARG`, ảnh còn lại vẫn xuất. Còn thiếu kiểm UI hiển thị lỗi theo `common.error.*` khi job thật kết thúc | `cargo test -p literaw-app --test export_job` |
 | AC-P12-15 | REQ-P12-18 | TC-INT-IO-010, TC-INT-EXP-007 | Một phần: đạt ở job qua IPC giả lập với 30 ảnh: hết đĩa (lỗi tiêm vào renderer) dừng hỏi 1 lần, 0 tệp tạm, "Đổi thư mục" ra đủ 30 ảnh; thư mục chỉ-đọc thật (Linux) → `permission`, "Thử lại" ra đủ 30 ảnh. Cảnh báo < ước tính × 1,2 đạt ở hàm `low_space` (50 MB giả lập) và ở hộp thoại (jsdom). Chưa làm: ổ đầy thật, Windows (ACL, `GetDiskFreeSpaceExW`), renderer thật và UI nghe `job://paused` | `cargo test -p literaw-app --test export_pause`; `vitest run tests/export` |
 | AC-P12-16 | REQ-P12-19 | TC-INT-EXP-008 | Một phần: đạt ở mức lõi job + IPC `exp_cancel` (50 ảnh + 3 ảnh qua IPC: hủy tại ảnh dở, `job://cancelled` ≤ 2 s, giữ đủ tệp đã commit, xóa sạch `.literaw-tmp`). Ảnh 61MP TIFF thật và đo VRAM/RAM về ±5 % chờ T-P12-15 | `cargo test -p literaw-app --test export_job` |
-| AC-P12-17 | REQ-P12-20, -21 | TC-PERF-EXP-001, TC-PERF-EXP-002 | Hoãn đo 100 ảnh 24 MP và TIFF 61 MP đến khi có máy GPU Tier A/B. Các số đo llvmpipe trên DNG tổng hợp ở §2 và §6 chỉ dùng tham khảo; còn thiếu đỉnh RAM của job đầy đủ. Giới hạn encode theo RAM có test ở lõi job với renderer tiêm vào | `cargo test -p literaw-app --test export_job` (giới hạn song song); [phần còn lại của T-P12-15](https://github.com/badboizalai/literaw-studio/pull/645) |
+| AC-P12-17 | REQ-P12-20, -21 | TC-PERF-EXP-001, TC-PERF-EXP-002 | Một phần (T-P12-15): đã đo luồng xuất thật (`exp_start`, bản release) trên máy Windows M-A (RTX 5070 Ti Tier A, AMD Radeon iGPU Tier C, WARP) với RAW tổng hợp Bayer 24/61 MP và X-Trans 40/61 MP (§2.1). Sau khi loại bỏ việc lặp toàn khung N04/N04N và song song hóa N04N/Markesteijn/N10D/N11/N12, 24 MP JPEG warm giảm **82,47 s → 8,53 s** (9,7×), 61 MP TIFF16 warm giảm **197,92 s → 22,41 s** (8,8×), RAM đỉnh giảm **−58 %**. **Chưa đạt NFR-006/007** (ước 100 ảnh 24 MP ≈ 14,3 phút so với ≤ 3 phút Tier A; 61 MP TIFF16 = 22,41 s so với ≤ 8 s Tier B) vì N04 và N04N..N11 vẫn chạy CPU; xem đề xuất kiến trúc ở §2.1. Còn chờ máy Tier B và bộ ảnh RAW thật. Giới hạn encode theo RAM có test ở lõi job với renderer tiêm vào | `cargo test -p literaw-app --test export_job`; Windows release: `open_image_ipc -- --ignored --exact --nocapture speed::report` (§2.1); [phần còn lại của T-P12-15](https://github.com/badboizalai/literaw-studio/pull/645) |
 | AC-P12-18 | REQ-P12-22 | TC-GOLD-EXP-004 | Một phần: Chạy lại trên WSL: 50/50 cặp tệp giống từng byte trên llvmpipe (LLVM 22.1.2, 256 bits; 10 ảnh tổng hợp × 5 cấu hình, JPEG/TIFF16/PNG16, ICC + EXIF/XMP, tạo executor/cache mới mỗi lượt). Hai job CI báo PASS trong 0,030 s và 0,101 s; nhánh render có chờ 1 s, nên CI chưa xác nhận phép so sánh. Hoãn kiểm pixel ±1 LSB và metadata trên adapter thứ hai đến khi có GPU | `cargo test -p literaw-testkit --test export_determinism -- --nocapture`; [CI test (plain)](https://github.com/badboizalai/literaw-studio/actions/runs/52897584002/job/163764413010); [CI test (coverage)](https://github.com/badboizalai/literaw-studio/actions/runs/52897584002/job/163764413066) |
 | AC-P12-19 | REQ-P12-23 | TC-GOLD-EXP-005 | Hoãn so sánh JPEG q92/TIFF16 với preview settled đến khi có bộ G-PYR chạy qua codec với phép đo SSIM/ΔE00. G-PYR hiện kiểm các hàng render trực tiếp và còn đánh dấu ca `pyr-06` sai khác dehaze | [phần còn lại của T-P12-15](https://github.com/badboizalai/literaw-studio/pull/645) |
 | AC-P12-20 | REQ-P12-24, -27 | TC-UNIT-EXP-005, TC-E2E-EXP-002 | Một phần: TC-UNIT-EXP-005 đạt (10 test: built-in 5 preset, CRUD, ghi nguyên tử, `E_PRESET_INVALID`, id an toàn, migration `strip_gps`, settings lần cuối); TC-E2E-EXP-002 chưa làm | `cargo test -p literaw-app --test export_presets` |
@@ -43,12 +43,60 @@ date:
 |---|---|---|---|---|
 | Spike T-P12-01: encode JPEG 24MP q92 4:4:4 | (tham khảo; ≤ 250 ms) | median 97,3 ms (5 lần: 99,6 / 111,1 / 97,3 / 97,2 / 96,9), ra 17,0 MB | Host Windows dev (không phải Tier B) | Tham khảo |
 | `exp_start` trả về | ≤ 100 ms | | | |
-| 100 × 24MP JPEG q90 2048 px | ≤ 6 phút Tier B / ≤ 3 phút Tier A | Chưa đo job thật | | |
-| 61MP TIFF 16-bit full | ≤ 8 s Tier B | Chưa đo job thật | | |
-| Encode JPEG 24MP full q92 | ≤ 250 ms | TC-PERF-EXP-003: 887 ms (criterion, 4:4:4, Huffman tối ưu; libjpeg-turbo build **không SIMD** vì thiếu NASM) | WSL2 dev, 32 luồng (encode 1 luồng) | **Không** (đo lại khi có NASM) |
-| RAM đỉnh toàn job | ≤ 2,5 GB | 922 MB (VmHWM cả tiến trình, 1 ảnh DNG tổng hợp 6000×4000, params mặc định + exposure, PNG 8-bit; 2400×1600: 574–627 MB). Chưa đo 61MP, batch, hay khi bật Highlights/Shadows (thêm một lượt toàn ảnh) | WSL2 dev, llvmpipe, build dev | Chưa kết luận |
+| 100 × 24MP JPEG q90 2048 px (NFR-006) | ≤ 6 phút Tier B / ≤ 3 phút Tier A (≤ 1,80 s/ảnh) | 1 ảnh warm: **8,53 s** RTX 5070 Ti DX12 (**8,58 s** Vulkan), **6,71 s** AMD iGPU DX12, **10,74 s** WARP (trước sửa: 82,47 s). Ngoại suy 100 ảnh ≈ 14,3 phút Tier A (§2.1) | Windows M-A (Ryzen 9 9950X3D, RTX 5070 Ti / AMD iGPU / WARP), release, DNG tổng hợp | **Chưa đạt** (cần GPU N04 + N05..N13) |
+| 61MP TIFF 16-bit full (NFR-007) | ≤ 8 s Tier B | 1 ảnh warm: **22,41 s** Bayer / **31,10 s** X-Trans trên RTX 5070 Ti DX12; **21,22 s** Bayer trên AMD iGPU DX12; **37,81 s** Bayer trên WARP (trước sửa: 197,92 s) (§2.1) | Windows M-A, release, DNG tổng hợp | **Chưa đạt** (cần GPU N04 + N05..N13) |
+| Encode JPEG 24MP full q92 | ≤ 250 ms | TC-PERF-EXP-003: 887 ms (criterion, 4:4:4, Huffman tối ưu; libjpeg-turbo build **không SIMD** vì thiếu NASM). Trong job thật 2048 px Windows: `export.finalize` = **84–98 ms** | WSL2 dev (criterion) / Windows M-A (job thật) | **Không** ở full 24MP WSL (chờ NASM); đạt ở 2048 px Windows |
+| RAM đỉnh toàn job | ≤ 2,5 GB | Windows release (sửa xong, 1 ảnh, chỉnh sửa thông thường): **1.637 MiB** (24MP JPEG, trước: 3.859 MiB), **2.867 MiB** (40MP X-Trans JPEG), **3.946 MiB** (61MP Bayer TIFF16, trước: 9.310 MiB), **4.033 MiB** (61MP X-Trans TIFF16) (§2.1) | Windows M-A, release, DNG tổng hợp | **Đạt** ở 24MP; **vượt** ở 40/61MP (giữ L0 toàn khung trên CPU) |
 | Hủy | ≤ 2 s | | | |
 | Ước tính dung lượng | ±25 % JPEG/AVIF; ±5 % không nén | TC-INT-EXP-009: JPEG q60/80/92 lệch từ 0 % đến +21,7 %; TIFF không nén < 0,1 % (30 ảnh tổng hợp 2304 × 1536, mẫu L3 288 × 192, chưa có EXIF/ICC/sharpen) | WSL2 dev | Đạt trên ảnh tổng hợp; ảnh thật chưa đo |
+
+### 2.1 Đo tốc độ xuất thật trên GPU Windows (T-P12-15, 2027-01-01)
+
+Máy M-A: Windows host, Ryzen 9 9950X3D, RTX 5070 Ti (`10de:2c05:0`, Tier A), AMD Radeon iGPU (`1002:13c0:0`, Tier C), WARP (`warp`, Tier C). Build `--release` (`open_image_ipc --ignored --exact --nocapture speed::report`), mỗi kịch bản chạy tiến trình riêng với DNG không nén tổng hợp (Bayer 24 MP `6000×4000`, X-Trans 40 MP `7728×5152`, Bayer/X-Trans 61 MP `9504×6336`; RAW máy ảnh thật sẽ cộng thêm thời gian giải nén ở `decode`), chỉnh sửa thông thường (`exposure +0,3`, `contrast +15`, `highlights -30`, `shadows +25`, `clarity +10`, `vibrance +15`, kèm `hl_reconstruct=opposed` và `denoise.chroma=25` mặc định). Toàn bộ test parity/golden (`develop_chain` 24/24, `develop_parity` 3/3, `pyramid_golden` 3/3, `export_determinism` 1/1, `export_sharpen` 2/2) xanh với ngưỡng giữ nguyên.
+
+**Thay đổi đã áp (chỉ loại phần thừa, không đổi kết quả):**
+1. `DevelopTileSource` (`graph/develop.rs`): hiện thực hóa `ExportSource::Raw` toàn khung 1 lần khi `hl_reconstruct=opposed`; chạy `N04N` toàn khung 1 lần thay vì lặp mỗi tile; dùng chung bước chuẩn bị N07→N10 và bỏ mảng `done` thừa.
+2. Song song hóa CPU với kết quả tất định: `N04N` stream + rayon (`atrous.rs`, `denoise/mod.rs`), `Markesteijn` theo batch tile + vòng finalize toàn khung (`demosaic/mod.rs`), `N10D`/`N11`/`N12` (`sharpen.rs`, `hsl/node.rs`, `grading/node.rs`).
+3. Biên dịch pipeline GPU khi dùng lần đầu (`color_base/output/presence/develop.rs`) và khởi động thiết bị GPU song song với decode (`open.rs`); gộp T-P03-25 (`origin/main`) nên L3 đầu tiên không còn chặn ở N04 toàn khung.
+
+**Bảng Trước / Sau (`exp_start` → `job://done`, 1 ảnh, release):**
+
+| Kịch bản | Adapter (Backend) | Trước (cold) | Sau (cold / warm) | RAM đỉnh (Trước → Sau) | Tỉ lệ tăng tốc (warm) |
+|---|---|---|---|---|---|
+| Bayer 24 MP → JPEG q90 2048 px | RTX 5070 Ti (DX12) | 82,47 s | 12,92 s / **8,53 s** | 3.859 → **1.637 MiB** | **9,7×** |
+| Bayer 24 MP → JPEG q90 2048 px | RTX 5070 Ti (Vulkan) | — | 9,10 s / **8,58 s** | **1.768 MiB** | — |
+| Bayer 24 MP → JPEG q90 2048 px | AMD Radeon iGPU (DX12) | — | 9,55 s / **6,71 s** | **1.742 MiB** | — |
+| Bayer 24 MP → JPEG q90 2048 px | WARP (Warp) | — | 24,86 s / **10,74 s** | **1.573 MiB** | — |
+| X-Trans 40 MP → JPEG q90 2048 px | RTX 5070 Ti (DX12) | — | 27,40 s / **22,12 s** | **2.867 MiB** | — |
+| X-Trans 40 MP → JPEG q90 2048 px | AMD Radeon iGPU (DX12) | — | 22,58 s / **20,02 s** | **2.981 MiB** | — |
+| X-Trans 40 MP → TIFF 16-bit full | RTX 5070 Ti (DX12) | — | 22,97 s / **20,03 s** | **2.862 MiB** | — |
+| Bayer 61 MP → TIFF 16-bit full | RTX 5070 Ti (DX12) | 197,92 s | 26,17 s / **22,41 s** | 9.310 → **3.946 MiB** | **8,8×** |
+| Bayer 61 MP → TIFF 16-bit full | AMD Radeon iGPU (DX12) | — | 22,51 s / **21,22 s** | **4.149 MiB** | — |
+| Bayer 61 MP → TIFF 16-bit full | WARP (Warp) | — | 55,01 s / **37,81 s** | **3.966 MiB** | — |
+| X-Trans 61 MP → TIFF 16-bit full | RTX 5070 Ti (DX12) | — | 35,58 s / **31,10 s** | **4.033 MiB** | — |
+
+*(Tỉ lệ tăng tốc ở bảng trên so lượt cold trước sửa với lượt warm sau sửa. So cold với cold: 6,4× ở 24 MP JPEG và 7,6× ở 61 MP TIFF16. Số đo lấy ở commit `20113867`, trước lần gộp `origin/main` có N16 (#710); chưa đo lại.)*
+
+**Phân rã theo chặng (Sau, lượt warm — lượt cold cộng ~4,2 s biên dịch shader DX12 / ~0,5 s Vulkan và 0,2–0,6 s `noise.estimate`):**
+
+| Kịch bản (Adapter) | Decode | Demosaic N04 (CPU) | Denoise N04N (CPU) | Develop N05..N11 (CPU) | N17/N18 + GPU wait | Encode (write+finalize) | Tổng warm |
+|---|---|---|---|---|---|---|---|
+| Bayer 24 MP JPEG (RTX 5070 Ti DX12) | 0,09 s | 2,79 s (33 %) | 1,40 s (16 %) | 4,06 s (48 %, 48 tile) | 0,07 s (<1 %) | 0,09 s (1 %) | **8,53 s** |
+| Bayer 24 MP JPEG (AMD iGPU DX12) | 0,07 s | 2,23 s (33 %) | 1,11 s (17 %) | 3,14 s (47 %, 48 tile) | 0,04 s (<1 %) | 0,08 s (1 %) | **6,71 s** |
+| Bayer 24 MP JPEG (WARP) | 0,07 s | 2,47 s (23 %) | 1,26 s (12 %) | 3,57 s (33 %, 48 tile) | 3,25 s (30 %) | 0,08 s (1 %) | **10,74 s** |
+| X-Trans 40 MP JPEG (RTX 5070 Ti DX12) | 0,12 s | 12,13 s (55 %) | 2,39 s (11 %) | 7,24 s (33 %, 48 tile) | 0,07 s (<1 %) | 0,10 s (0,5 %) | **22,12 s** |
+| Bayer 61 MP TIFF16 (RTX 5070 Ti DX12) | 0,25 s | 8,27 s (37 %) | 3,95 s (18 %) | 9,49 s (42 %, 70 tile) | 0,24 s (1 %) | 0,30 s (1 %) | **22,41 s** |
+| Bayer 61 MP TIFF16 (WARP) | 0,20 s | 6,41 s (17 %) | 3,11 s (8 %) | 10,94 s (29 %, 247 tile) | 16,97 s (45 %) | 0,27 s (1 %) | **37,81 s** |
+| X-Trans 61 MP TIFF16 (RTX 5070 Ti DX12) | 0,21 s | 18,67 s (60 %) | 3,63 s (12 %) | 8,17 s (26 %, 70 tile) | 0,21 s (0,7 %) | 0,30 s (1 %) | **31,10 s** |
+
+*(Ghi chú: span `node N06` hiện được mở lồng ở cả `develop.rs` và `color_base.rs`, nên `export.source − node N04N` phản ánh đúng thời gian CPU của N05..N11 + đóng gói tile.)*
+
+**Đề xuất để đạt NFR-006 (≤ 3 phút / 100 ảnh 24 MP Tier A = ≤ 1,80 s/ảnh), NFR-007 (≤ 8 s / 61 MP TIFF16 Tier B) và ngân sách RAM ≤ 2,5 GB:**
+Trên RTX 5070 Ti và AMD iGPU, **> 98 % thời gian xuất đang nằm trên CPU** (GPU gần như nhàn rỗi: N17/N18 + GPU wait < 0,25 s ngay cả ở 61 MP). Các bước kiến trúc cần mở task riêng (mỗi bước kèm kiểm parity ΔE00/SSIM):
+1. **Chuyển N05..N13 của `TileExporter` sang GPU (`DevelopGpu`):** loại bỏ ~4,0 s (24 MP) và ~9,5 s (61 MP) của `export.source` và tránh đọc-ghi trung gian CPU; shader WGSL đã có và đạt ΔE00 p95 ≤ 0,284 ở preview. Dự kiến giảm tổng 24 MP còn ~4,5 s, 61 MP còn ~13 s.
+2. **Chuyển N04 demosaic + giai đoạn H (`rcd.wgsl`, `markesteijn.wgsl`, `highlight.wgsl`) sang GPU cho export và khung settled:** loại bỏ 2,8 s (Bayer 24 MP), 8,3 s (Bayer 61 MP) và 12,1–18,7 s (X-Trans 40/61 MP). Với `hl_reconstruct=opposed`, giữ trường sắc độ toàn khung ở độ phân giải giảm hoặc chạy theo tile trên GPU thay vì giữ bản sao L0 4 kênh trên RAM.
+3. **Chuyển N04N (`atrous`) sang compute shader GPU (hoặc tiled GPU theo halo):** loại bỏ 1,4 s (24 MP) và 4,0 s (61 MP) đồng thời bỏ mảng làm việc 732 MiB của N04N ở 61 MP, đưa đỉnh RAM 61 MP từ 3,95 GiB xuống < 2,5 GiB.
+4. **Hàng đợi batch + biên dịch shader DX12 không chặn:** chồng lấp `decode` (0,1–0,25 s) và `encode` (0,1–0,3 s) giữa các ảnh (đã có khung pipeline, sẽ phát huy khi render xuống ~1 s/ảnh); trên DX12, cân nhắc cache pipeline/DXIL hoặc biên dịch lười các shader còn lại của `TileExporter`/`DevelopGpu` để bỏ 3–4 s lần đầu.
 
 ### Spike T-P12-01 (`spikes/p12-encoders`, chạy lại: `run-windows.cmd`) — đề xuất xử lý: CHG-0025
 | Kịch bản | Kết quả |

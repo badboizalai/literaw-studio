@@ -35,3 +35,6 @@ locale_status: draft
 | Printed colour differs from the screen | Use Soft proof and the print shop’s printer profile |
 | Edits are missing | Check that the `.literaw.json` file is still next to the photo |
 If the problem persists, open **Help > Send a bug report** (optional).
+
+## Replacing the LibRaw library {#thay-thu-vien-libraw}
+LiteRAW Studio dynamically links **LibRaw** under the **LGPL-2.1-only** license. You may build your own ABI-compatible version of LibRaw and replace `libraw.dll` in the application installation directory. The corresponding source offer, build configuration, and step-by-step instructions are included in `licenses/LibRaw/` and in **Help > Open-source licenses**.

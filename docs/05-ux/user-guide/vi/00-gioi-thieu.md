@@ -35,3 +35,6 @@ Chuyển chế độ ở đầu bảng bên phải bất cứ lúc nào. Các ch
 - Gõ từ khóa vào ô tìm kiếm (không cần gõ dấu).
 - Từ tooltip dài, bấm "Xem hướng dẫn" để nhảy đúng mục.
 - Các khối **Công thức** có nút **Áp dụng** để thử ngay.
+
+## Giấy phép mã nguồn mở {#giay-phep-ma-nguon-mo}
+LiteRAW Studio sử dụng nhiều thư viện mã nguồn mở, thư viện hệ thống (DLL), dữ liệu ống kính, phông chữ và model AI. Để xem đầy đủ danh sách thành phần và toàn văn giấy phép ngay cả khi không có mạng, mở **Trợ giúp > Giấy phép mã nguồn mở**. Bản cài đặt cũng đi kèm thư mục `licenses/` chứa thông báo bản quyền và văn bản giấy phép gốc.

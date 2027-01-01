@@ -161,13 +161,13 @@ enum Pass {
     Manual(DnbManualParams),
 }
 
-struct Bands {
-    source: RenderRegion,
-    size: [u32; 2],
-    scale: f64,
+pub(super) struct Bands {
+    pub(super) source: RenderRegion,
+    pub(super) size: [u32; 2],
+    pub(super) scale: f64,
     // Interleaved B1, B2, R and H_s.
-    data: Vec<[u16; 4]>,
-    sigma: [f32; 3],
+    pub(super) data: Vec<[u16; 4]>,
+    pub(super) sigma: [f32; 3],
 }
 
 impl SkinNode {
@@ -460,14 +460,14 @@ impl PreparedSkin<'_> {
 }
 
 impl SkinInputs<'_> {
-    fn check_cancel(self) -> Result<(), SkinError> {
+    pub(super) fn check_cancel(self) -> Result<(), SkinError> {
         if self.cancel.is_cancelled() {
             return Err(SkinError::Cancelled);
         }
         Ok(())
     }
 
-    fn validate_region(self, r: RenderRegion) -> Result<[u32; 2], SkinError> {
+    pub(super) fn validate_region(self, r: RenderRegion) -> Result<[u32; 2], SkinError> {
         if r.level > MAX_LEVEL || r.w == 0 || r.h == 0 {
             return Err(SkinError::Region);
         }
@@ -482,7 +482,7 @@ impl SkinInputs<'_> {
         Ok(frame)
     }
 
-    fn canonical_region(self, roi: Roi) -> Result<RenderRegion, SkinError> {
+    pub(super) fn canonical_region(self, roi: Roi) -> Result<RenderRegion, SkinError> {
         // Use the coarsest source that still has at least 1024 samples along
         // the long edge, or L0 when even that is below 1024.
         let longest = roi.w.max(roi.h);
@@ -509,7 +509,7 @@ impl SkinInputs<'_> {
         ))
     }
 
-    fn rgb(self, region: RenderRegion) -> Result<Vec<[f32; 3]>, SkinError> {
+    pub(super) fn rgb(self, region: RenderRegion) -> Result<Vec<[f32; 3]>, SkinError> {
         self.check_cancel()?;
         let pixels = (self.read_rgb)(region)?;
         if pixels.len() != area(region) {
@@ -528,7 +528,7 @@ impl SkinInputs<'_> {
         Ok(plane.into_iter().map(|v| f32::from(v) / 255.0).collect())
     }
 
-    fn alpha(
+    pub(super) fn alpha(
         self,
         target: SkinTarget<'_>,
         skin_only: bool,
@@ -788,7 +788,7 @@ impl Bands {
         })
     }
 
-    fn sample(&self, level: u8, at: [u32; 2]) -> [f32; 4] {
+    pub(super) fn sample(&self, level: u8, at: [u32; 2]) -> [f32; 4] {
         let step = 2f64.powi(i32::from(level) - i32::from(self.source.level));
         let position = |i: usize, origin: u32| {
             (((f64::from(at[i]) + 0.5) * step - f64::from(origin)) * self.scale - 0.5)
@@ -937,7 +937,7 @@ pub fn face_canonical_roi(face: &Face, coords: &dyn CoordMap, frame: [u32; 2]) -
     }
 }
 
-fn native_width(face: &Face) -> f32 {
+pub(super) fn native_width(face: &Face) -> f32 {
     if face.pose.yaw_deg.abs() > 30.0 {
         face.face_w_px.max(0.75 * face.face_h_px)
     } else {
@@ -945,11 +945,11 @@ fn native_width(face: &Face) -> f32 {
     }
 }
 
-fn level_scale(level: u8) -> f32 {
+pub(super) fn level_scale(level: u8) -> f32 {
     2f32.powi(-i32::from(level))
 }
 
-fn pack_f16(v: f32) -> u16 {
+pub(super) fn pack_f16(v: f32) -> u16 {
     // Shift the exponent bias and round the 13 discarded bits to nearest even.
     let bits = (v.abs().min(65504.0) * 2f32.powi(-112)).to_bits();
     let round = 0x0fff + ((bits >> 13) & 1);
@@ -970,20 +970,23 @@ fn positions(r: RenderRegion) -> impl Iterator<Item = [u32; 2]> {
     (r.y..r.y + r.h).flat_map(move |y| (r.x..r.x + r.w).map(move |x| [x, y]))
 }
 
-fn rows(outer: RenderRegion, inner: RenderRegion) -> impl Iterator<Item = std::ops::Range<usize>> {
+pub(super) fn rows(
+    outer: RenderRegion,
+    inner: RenderRegion,
+) -> impl Iterator<Item = std::ops::Range<usize>> {
     (inner.y - outer.y..inner.y - outer.y + inner.h).map(move |y| {
         let start = y as usize * outer.w as usize + (inner.x - outer.x) as usize;
         start..start + inner.w as usize
     })
 }
 
-fn crop<T: Copy>(data: &[T], outer: RenderRegion, inner: RenderRegion) -> Vec<T> {
+pub(super) fn crop<T: Copy>(data: &[T], outer: RenderRegion, inner: RenderRegion) -> Vec<T> {
     rows(outer, inner)
         .flat_map(|row| data[row].iter().copied())
         .collect()
 }
 
-fn project(r: RenderRegion, level: u8, [w, h]: [u32; 2]) -> RenderRegion {
+pub(super) fn project(r: RenderRegion, level: u8, [w, h]: [u32; 2]) -> RenderRegion {
     let from = 1u64 << r.level;
     let to = 1u64 << level;
     let start = |v| (u64::from(v) * from / to) as u32;
@@ -1011,7 +1014,7 @@ fn expand(r: RenderRegion, [w, h]: [u32; 2], halo: u32) -> RenderRegion {
     }
 }
 
-fn intersect(a: RenderRegion, b: RenderRegion) -> Option<RenderRegion> {
+pub(super) fn intersect(a: RenderRegion, b: RenderRegion) -> Option<RenderRegion> {
     let (x, y) = (a.x.max(b.x), a.y.max(b.y));
     let right = (a.x + a.w).min(b.x + b.w);
     let bottom = (a.y + a.h).min(b.y + b.h);

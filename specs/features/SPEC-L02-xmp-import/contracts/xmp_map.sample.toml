@@ -1,6 +1,7 @@
 # xmp_map.toml v1 — MẪU (một phần). Bản đầy đủ: resources/xmp/xmp_map.toml (T-L02-02).
+# Status: Approved (CHG-0107)
 # kind: exact | approx | unsupported | metadata
-# transform: id | const | scale | affine | neg_from | points255 | div100 | enum | bool
+# transform: id | const | scale | affine | piecewise_linear | points255 | div100 | enum | bool
 # source: S1 | S2 | S3 | R1 | R2  (xem clean-room-sources.md)
 
 version = 1
@@ -21,7 +22,17 @@ kind = "approx"
 target = "tone.contrast"
 transform = { op = "id" }
 invertible = true
-note_key = "preset.import.note.approx_tone"
+note_key = "common.xmp_import.note.approx_tone"
+source = ["S3", "R2"]
+
+[[entry]]
+crs = "Tint"
+kind = "approx"
+target = "wb.tint"
+# Đối xứng lẻ qua 0; giá trị khởi tạo đồng nhất [ƯỚC LƯỢNG], hiệu chỉnh bằng REA-02 (Q4 / Q-P05-05)
+transform = { op = "piecewise_linear", points = [[0.0, 0.0], [50.0, 50.0], [100.0, 100.0], [150.0, 150.0]] }
+invertible = true
+group = "wb"
 source = ["S3", "R2"]
 
 [[entry]]
@@ -50,12 +61,19 @@ invertible = true
 source = ["S1", "R1"]
 
 [[entry]]
+crs = "PostCropVignetteHighlightContrast"
+kind = "approx"
+target = "effects.vignette.highlights"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
 crs = "PostCropVignetteStyle"
 kind = "approx"
-target = "effects.vignette.style"
-transform = { op = "enum", map = { "1" = "exposure", "2" = "exposure", "3" = "paint" } }
+# Không có target ở v1 (SPEC-L03 dùng tối góc kiểu exposure cố định; Paint Overlay hoãn sau v1 — CHG-0107 Q9)
 invertible = false
-requires_target = true        # bỏ qua (approx-missing) nếu schema chưa có path — §9 Q9
+note_key = "common.xmp_import.note.vignette_style_fixed"
 source = ["R1"]
 
 [[entry]]
@@ -64,18 +82,18 @@ kind = "approx"
 target = "saturation"
 transform = { op = "const", when = "True", value = -100 }
 invertible = false
-note_key = "preset.import.note.grayscale_desat"
+note_key = "common.xmp_import.note.grayscale_desat"
 source = ["R1"]
 
 [[entry]]
 crs = "RGBTable"
 kind = "unsupported"
-note_key = "preset.import.note.look_table"
+note_key = "common.xmp_import.note.look_table"
 
 [[entry]]
 crs_prefix = "Table_"
 kind = "unsupported"
-note_key = "preset.import.note.look_table"
+note_key = "common.xmp_import.note.look_table"
 
 [[entry]]
 crs = "Name"

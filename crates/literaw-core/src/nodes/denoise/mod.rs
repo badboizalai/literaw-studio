@@ -4,10 +4,12 @@
 pub mod atrous;
 pub mod noise_model;
 
+use rayon::prelude::*;
+
 use crate::nodes::demosaic::DemosaicAlgo;
 use crate::ops::pyramid::Plane;
 use crate::params::{Denoise, DenoiseMode};
-use atrous::{decompose, from_opp, reconstruct, shrink, to_opp};
+use atrous::{from_opp, shrink, smooth, to_opp};
 
 pub const DENOISE_IMPL: &str = "dn-v1.3";
 
@@ -143,18 +145,19 @@ impl DenoiseResolved {
             .model
             .wb
             .map(|d| if d.is_finite() && d > 0.0 { d } else { 1.0 });
-        let opp: Vec<[f32; 3]> = img.iter().map(|&x| to_opp(x, d)).collect();
-        // Cần ít nhất 2 thang để có c₂ (trung bình cục bộ cho σ(μ)).
-        let dec: [(Vec<Plane>, Plane); 3] = std::array::from_fn(|c| {
-            let plane = Plane::from_fn(w, h, |x, y| opp[y * w + x][c]);
-            decompose(&plane, scales[c].max(2))
+        // Cần 2 thang mịn để có c₂ (trung bình cục bộ cho σ(μ)); chỉ giữ 3 mặt phẳng c₂ thay vì
+        // toàn bộ 19 mặt phẳng chi tiết để giảm đỉnh RAM ~5× trên ảnh lớn.
+        let c2: [Plane; 3] = std::array::from_fn(|c| {
+            let data: Vec<f32> = img.par_iter().map(|&x| to_opp(x, d)[c]).collect();
+            let c1 = smooth(&Plane { w, h, data }, 1);
+            smooth(&c1, 2)
         });
-        let c2: [Plane; 3] = std::array::from_fn(|c| reconstruct(&dec[c].0[2..], &dec[c].1));
         let noise = self.level_noise();
         // σ của Y, C1, C2 tại mỗi pixel.
         let sigma: Vec<[f32; 3]> = (0..w * h)
+            .into_par_iter()
             .map(|i| {
-                let mu = from_opp(std::array::from_fn(|c| c2[c].data[i]), d);
+                let mu = from_opp([c2[0].data[i], c2[1].data[i], c2[2].data[i]], d);
                 let [r, g, b]: [f32; 3] = std::array::from_fn(|c| {
                     let var = self.model.a[c] * mu[c].max(0.0) + self.model.b[c];
                     d[c] * d[c] * var.max(0.0) // NaN ⇒ 0
@@ -167,31 +170,44 @@ impl DenoiseResolved {
                 .map(|v| v.sqrt() * noise)
             })
             .collect();
-        // Chỉ tích lũy phần bị co rồi cộng vào đầu vào: kênh có k = 0 không đổi.
+        drop(c2);
+        // Chỉ tích lũy phần bị co theo từng kênh đang bật (k > 0) rồi cộng vào đầu vào.
         let mut delta = vec![[0.0_f32; 3]; w * h];
-        for (c, (details, _)) in dec.iter().enumerate() {
+        for (c, &n_scales) in scales.iter().enumerate() {
             let (k, gains, retain): (f32, &[f32], f32) = if c == 0 {
                 (self.k_y, &DenoiseConsts::G_LUMA, self.retain)
             } else {
                 (self.k_c, &self.h_chroma, 0.0)
             };
-            for (j, plane) in details.iter().take(scales[c]).enumerate() {
+            if k == 0.0 {
+                continue;
+            }
+            let data: Vec<f32> = img.par_iter().map(|&x| to_opp(x, d)[c]).collect();
+            let mut cur = Plane { w, h, data };
+            for j in 0..n_scales {
                 // Thang j ở mức L ứng với thang j + L ở L0; vượt thang cuối ⇒ không co.
                 let Some(&gain) = gains.get(j.saturating_add(level)) else {
                     break;
                 };
+                let next = smooth(&cur, 1 << j);
                 let kt = k * gain * DenoiseConsts::ETA[j];
-                for ((out, &v), s) in delta.iter_mut().zip(&plane.data).zip(&sigma) {
-                    out[c] += shrink(v, kt * s[c], retain) - v;
-                }
+                delta
+                    .par_iter_mut()
+                    .zip(cur.data.par_iter().zip(&next.data))
+                    .zip(&sigma)
+                    .for_each(|((out, (&a, &b)), s)| {
+                        let v = a - b;
+                        out[c] += shrink(v, kt * s[c], retain) - v;
+                    });
+                cur = next;
             }
         }
-        for (x, delta) in img.iter_mut().zip(delta) {
+        img.par_iter_mut().zip(&delta).for_each(|(x, &delta)| {
             let add = from_opp(delta, d);
             for (v, add) in x.iter_mut().zip(add) {
                 *v = if v.is_finite() { *v } else { 0.0 } + add;
             }
-        }
+        });
     }
 }
 

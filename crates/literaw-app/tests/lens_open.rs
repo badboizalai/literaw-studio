@@ -20,6 +20,7 @@ use literaw_core::nodes::demosaic::normalize::RawMosaic;
 use literaw_core::nodes::demosaic::pad::Cfa;
 use literaw_core::nodes::geometry::{WarpFilter, warp_cpu};
 use literaw_core::nodes::lens_vignette::apply_vignette_cfa;
+use literaw_core::optics::DistortionModel;
 use literaw_core::optics::db::LensDb;
 use literaw_core::optics::{ExifLensQuery, VignetteModel};
 use literaw_core::params::SourceKind;
@@ -78,6 +79,7 @@ fn vignetted_wall() -> PreviewPyramid {
 #[derive(Debug)]
 struct Frame {
     level: u8,
+    // `has_lens`: a lens profile is applied; auto TCA alone (REQ-P10-06) does not count.
     has_lens: bool,
     /// Corner brightness of the rendered frame over its centre.
     corner: f32,
@@ -107,7 +109,11 @@ fn render(pyramid: &PreviewPyramid, job: &FrameJob<'_>) -> Frame {
     let from = job.map.view_to_source(edge).unwrap();
     Frame {
         level,
-        has_lens: job.map.lens.is_some(),
+        has_lens: job
+            .map
+            .lens
+            .as_ref()
+            .is_some_and(|l| l.vignette.is_some() || l.distortion != DistortionModel::None),
         corner: out.data[0][1] / out.data[mid][1],
         shift: (from[0] - edge[0]).hypot(from[1] - edge[1]),
         out_of_bounds,

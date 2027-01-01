@@ -1,0 +1,17 @@
+Microsoft.AI.DirectML 1.15.4 — Redistribution Terms Notice
+==========================================================
+
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+DirectML (`DirectML.dll`) is redistributed from the NuGet package
+`Microsoft.AI.DirectML` version 1.15.4:
+https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4
+
+Use and redistribution of `DirectML.dll` are governed by the Microsoft
+Software License Terms included in the `Microsoft.AI.DirectML` NuGet package
+(`LICENSE.txt`).
+
+Note (SPEC-D07 / T-D07-09):
+The exact verbatim `LICENSE.txt` from the pinned NuGet package and Legal
+confirmation of redistribution terms (11-legal/01 §6) are verified prior to
+external RC/Beta distribution.

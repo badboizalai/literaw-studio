@@ -196,6 +196,7 @@ pub fn estimate_l0_noise(seed: [u8; 32], l0: &LinearImage, wb: [f32; 3]) -> Nois
     }
     models
         .get_or_estimate(seed, || {
+            let _span = tracing::debug_span!("noise.estimate").entered();
             let (w, h) = (l0.w / 2, l0.h / 2);
             let (left, top) = (((l0.w - w) / 2) as usize, ((l0.h - h) / 2) as usize);
             let mut crop = Vec::with_capacity(w as usize * h as usize);
