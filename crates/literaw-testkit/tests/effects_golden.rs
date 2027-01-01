@@ -15,8 +15,8 @@ use literaw_core::nodes::output_sharpen::{ExportResample, apply_export_resize};
 use literaw_core::params::{Effects, Grain};
 use literaw_core::pyramid::{LinearImage, downsample2x};
 
-pub const VIEW: (u32, u32) = (8256, 5504);
-pub const SAMPLE: Roi = Roi {
+pub(crate) const VIEW: (u32, u32) = (8256, 5504);
+pub(crate) const SAMPLE: Roi = Roi {
     x: 3072,
     y: 2048,
     w: 1024,
@@ -180,7 +180,7 @@ fn full_frame_preview_and_half_export_keep_l0_grain_statistics() {
     );
 }
 
-pub fn check_grain_statistics(area: Roi, render: impl Fn(Roi, u8, f64) -> LinearImage) {
+pub(crate) fn check_grain_statistics(area: Roi, render: impl Fn(Roi, u8, f64) -> LinearImage) {
     let area_half = downsample2x(&render(area, 0, 1.0));
     let area_quarter = downsample2x(&area_half);
     let preview = render(area, 2, 1.0);
@@ -205,7 +205,7 @@ pub fn check_grain_statistics(area: Roi, render: impl Fn(Roi, u8, f64) -> Linear
     let preview_error = preview_sigma / ref_preview_sigma - 1.0;
     let half_error = half_sigma / ref_half_sigma - 1.0;
     eprintln!(
-        "L2 preview σ {preview_sigma:.6} (L0 area {ref_preview_sigma:.6}, {:+.2}%),          50% export σ {half_sigma:.6} (L0 area {ref_half_sigma:.6}, {:+.2}%),          preview band error {db:+.2?} dB",
+        "L2 preview σ {preview_sigma:.6} (L0 area {ref_preview_sigma:.6}, {:+.2}%), 50% export σ {half_sigma:.6} (L0 area {ref_half_sigma:.6}, {:+.2}%), preview band error {db:+.2?} dB",
         100.0 * preview_error,
         100.0 * half_error,
     );

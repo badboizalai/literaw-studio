@@ -2,8 +2,13 @@
 //!
 //! Not called by the Develop chain yet: T-L03-06/07 wire it in.
 
-// Pixel indices, u32 hashes and f64 filter sums are narrowed to the pipeline's f32 on purpose.
-#![allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+// Pixel indices, u32 hashes and f64 filter sums are narrowed to the pipeline's f32 on purpose;
+// tap counts are positive.
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss
+)]
 
 use std::sync::Arc;
 
