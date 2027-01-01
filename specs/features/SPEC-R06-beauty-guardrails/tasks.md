@@ -124,7 +124,7 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
   - [x] i18n:check xanh
   - [x] Content vi/en đã rà soát
   - [x] RTM + verification.md cập nhật
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #742)
 
 ## T-R06-10 — Hiệu chỉnh: bias Monk + BAP mặc định ngữ cảnh
 - **Refs:** REQ-R06-25, REQ-R06-28
