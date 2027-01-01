@@ -41,18 +41,22 @@ date:
 | (e2e) | — | TC-E2E-PARSE-001 | … | … |
 
 ## 2. Hiệu năng (p95, ms; `A03` không gồm M03)
+> Benchmark: `crates/literaw-core/benches/parsing.rs` (`TC-PERF-PARSE-001…004`, `TC-INT-AI-002`). Đo trên máy dev **AMD Ryzen 9 9950X3D, WSL2, 8 luồng**, máy có tải song song cao (`load average ~25,7`, có thể đội thời gian so với máy rảnh). Model Multiclass/Segmenter đang `ship:false`, `providers:["cpu"]` và không có file ONNX trong repo → A03 đo toàn bộ đường không-ORT với `FaceParser` tổng hợp; Tier A/B/C GPU và Tier B CPU rảnh chờ QA chạy lại `cargo bench -p literaw-core --bench parsing` trên phần cứng thật.
+
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
 |---|---|---|---|---|---|
-| Multiclass 2 lượt | … / ≤10 | … / ≤30 | … / ≤70 | … / ≤200 | … |
-| Hợp nhất + polygon | … / ≤25 | … / ≤60 | … / ≤150 | … / ≤400 | … |
-| Tinh biên (joint bilateral) @4096 | … / ≤30 | … / ≤80 | … / ≤250 | … / ≤900 | … |
-| Tổng A03 24MP | … / ≤80 | … / ≤200 | … / ≤500 | … / ≤1600 | … |
-| Tổng A03 61MP | … / ≤100 | … / ≤250 | … / ≤600 | … / ≤2000 | … |
-| Mỗi mặt thêm | … / +8 | … / +20 | … / +50 | … / +150 | … |
-| A04 preview / tile 1024² | … | … | … | … | … |
-| Cache hit | … / ≤10 | | | | … |
-| M03+M04 vs NFR-011 | | … / < 2000 | | … / < 8000 | … |
-| VRAM resident / đỉnh refine | … / ≤200 MB · 142,1 MB payload (142,6 MB llvmpipe, A04 @4096) / ≤200 MB | | | | Một phần (A04 đạt trên llvmpipe; Multiclass resident + GPU thật chờ T-M04-13) |
+| Multiclass 2 lượt | Chưa đo (chưa có GPU Tier A & lock `providers:["cpu"]`) / ≤10 | Chưa đo (chưa có GPU Tier B & lock `providers:["cpu"]`) / ≤30 | Chưa đo (chưa có iGPU Tier C & lock `providers:["cpu"]`) / ≤70 | Chưa có ONNX (`ship:false`); dẫn F03 CPU 2 lượt ≈ 46–80 ms Ryzen / 216–262 ms Xeon CI / ≤200 | Chờ model ONNX + phần cứng tier (Q1, Q3) |
+| Hợp nhất + polygon | Chưa đo (phần mềm CPU / chờ GPU Tier A) / ≤25 | Chưa đo (chờ GPU Tier B) / ≤60 | Chưa đo (chờ iGPU Tier C) / ≤150 | 677,8 ms p95 (p50 642,9 ms, min 558,2 ms; 24MP 1 mặt, Ryzen WSL2 tải cao) / ≤400 | Chưa đạt dưới tải WSL2 (cần đo lại máy Tier B rảnh; lệch → CHG) |
+| Tinh biên (joint bilateral) @4096 | Chưa đo (chờ GPU Tier A) / ≤30 | Chưa đo (chờ GPU Tier B) / ≤80 | Chưa đo (chờ iGPU Tier C) / ≤250 | 604,9 ms p95 (p50 571,9 ms, min 553,0 ms; 5 plane 4096×2731, r=32/24, 8 luồng) / ≤900 | Đạt (CPU Ryzen WSL2); GPU chờ phần cứng |
+| Tổng A03 24MP | Chưa đo (chờ GPU Tier A + ONNX) / ≤80 | Chưa đo (chờ GPU Tier B + ONNX) / ≤200 | Chưa đo (chờ iGPU Tier C + ONNX) / ≤500 | 2410,1 ms p95 (p50 2248,5 ms; không gồm ORT, tải WSL2 ~25,7) / ≤1600 | Chưa đạt dưới tải WSL2 (cần đo lại máy rảnh + cộng ORT; lệch → CHG) |
+| Tổng A03 45MP | Chưa đo (chờ GPU Tier A + ONNX) | Chưa đo (chờ GPU Tier B + ONNX) | Chưa đo (chờ iGPU Tier C + ONNX) | 2812,6 ms p95 (p50 2413,3 ms; 8192×5464, không gồm ORT, tải WSL2) | Tham khảo (SPEC §5 không đặt trần riêng cho 45MP) |
+| Tổng A03 61MP | Chưa đo (chờ GPU Tier A + ONNX) / ≤100 | Chưa đo (chờ GPU Tier B + ONNX) / ≤250 | Chưa đo (chờ iGPU Tier C + ONNX) / ≤600 | 2463,2 ms p95 (p50 2376,5 ms; 9568×6376, không gồm ORT, tải WSL2) / ≤2000 | Chưa đạt dưới tải WSL2 (cần đo lại máy rảnh + cộng ORT; lệch → CHG) |
+| Mỗi mặt thêm (1→4 / 1→8 mặt, 24MP) | Chưa đo (chờ GPU Tier A + ONNX) / +8 | Chưa đo (chờ GPU Tier B + ONNX) / +20 | Chưa đo (chờ iGPU Tier C + ONNX) / +50 | +253,1 ms/mặt (4 mặt: 3169,4 ms p95) · +286,5 ms/mặt (8 mặt: 4415,7 ms p95; không gồm ORT, tải WSL2) / +150 | Chưa đạt dưới tải WSL2 (cần đo lại máy rảnh; lệch → CHG) |
+| A04 preview / tile 1024² | Chưa đo (chờ GPU Tier A) / ≤2 / ≤2 | Chưa đo (chờ GPU Tier B) / ≤4 / ≤4 | Chưa đo (chờ iGPU Tier C) / ≤10 / ≤10 | CPU: preview 24MP L2 50,1 ms (61MP L3 35,6 ms) / ≤30 · tile 24MP 56,0 ms (61MP 73,1 ms) / ≤40 · llvmpipe Vulkan (phần mềm): preview 62,8 ms, tile 24MP/61MP 64,0 / 78,7 ms | Chưa đạt dưới tải WSL2 (cần đo lại máy rảnh + GPU thật; lệch → CHG) |
+| Cache hit (`MaskSet` 24MP 1 mặt) | 224,5 ms p95 (p50 129,8 ms, min 85,8 ms; `AiResultCache` zstd + `MaskSet::from_bytes`, raw 82,0 MB) / ≤10 · đĩa nén 1,40 MB / ≤4 MB | — (chung mọi tier) | — (chung mọi tier) | — (chung mọi tier) | Một phần: dung lượng đĩa **đạt** (1,40 MB ≤ 4 MB); thời gian đọc **chưa đạt** (min 85,8 ms > 10 ms do giải nén ~82 MB R8 → cần xác nhận máy rảnh và mở CHG §5 hoặc nén/tải lười theo plane) |
+| M03+M04 vs NFR-011 | — | Chưa đo (chờ M03 + M04 GPU Tier B) / < 2000 | — | Chưa đủ (M04 CPU 24MP không ORT ~2,4 s dưới tải WSL2; chưa cộng M03/ORT thực tế) / < 8000 | Chờ đo ghép M03+M04 với ONNX trên máy Tier B rảnh |
+| VRAM resident / đỉnh refine | Chưa đo Multiclass resident (`ship:false`, lock `providers:["cpu"]`, không có ONNX/DirectML; F03 đo gộp 3 model 214–301 MB) / ≤200 MB · đỉnh A04 @4096: 142,1 MB payload (142,6 MB llvmpipe) / ≤200 MB | — (chờ GPU Tier B) | — (chờ iGPU Tier C) | — (CPU không dùng VRAM) | Một phần (A04 đạt trên llvmpipe; Multiclass resident + GPU thật chờ ONNX/DirectML) |
+| Parity GPU vs CPU (`TC-INT-AI-002`) | Bỏ qua (`SKIP`): `mediapipe-selfie-multiclass-256` giữ `providers:["cpu"]` và `ship:false` trong `models/models.lock.json` (chỉ chạy khi lock bật DirectML) | — | — | — | Bỏ qua có điều kiện (theo T-M04-13) |
 
 ## 3. Chất lượng (IoU α ≥ 0,5)
 | Lớp | Mục tiêu / floor | Full CPU | Full GPU | Reduced | Basic | Đạt |
@@ -105,6 +109,7 @@ Lặp bảng cho Reduced và Basic nếu ship. Lát cắt báo cáo: ngược s�
 - T-M04-03: licence `mediapipe-selfie-multiclass-256` chưa được duyệt nên giữ `ship:false` và không tải/commit model thật; mọi kiểm thử suy luận và hợp nhất ở T-M04-03 chỉ chạy trên tensor softmax tổng hợp và mock session — **chưa có bất kỳ số đo chất lượng hay hiệu năng nào trên model thật**. Đường phát hành (release) luôn đi qua `LicenseGate` và hạ cấp về Reduced/Basic theo REQ-M04-09.
 - T-M04-06: toàn bộ kiểm thử `PersonParsingPipeline` chạy trên dữ liệu tổng hợp + mock session (không dùng model thật); DoD duyệt overlay `neck` (Q10) cần Imaging rà trực quan trên ảnh mẫu trước khi đóng mục này.
 - T-M04-08: `TC-INT-PARSE-005` đã chạy với `LITERAW_REQUIRE_GPU=1` trên llvmpipe Vulkan (WSL2): mean `0,000000/255`, max `0/255`, 4096 peak payload `142.082.144 B` và live allocation `142.606.680 B` (≤ 200 MB); nhánh `#[cfg(windows)]` yêu cầu tường minh DX12 WARP (`force_fallback_adapter: true`), chưa chạy thực tế trên Windows runner hoặc GPU phần cứng trong phiên này (xem T-M04-13).
+- T-M04-13: đã thêm benchmark `crates/literaw-core/benches/parsing.rs` (`TC-PERF-PARSE-001…004`, kiểm cổng `TC-INT-AI-002`) và điền đủ bảng §2 (mọi ô có số đo hoặc lý do). Lưu ý: (1) số CPU đo trên Ryzen 9 9950X3D WSL2 khi máy có tải song song cao (`load average ~25,7`), cần QA chạy lại trên máy Tier B/A/C rảnh; (2) `TC-PERF-PARSE-004` cache hit `MaskSet` 24MP 1 mặt giải nén ~82,0 MB raw từ 1,40 MB zstd mất min 85,8 ms / p95 224,5 ms (> 10 ms) — nhiều khả năng mang tính cấu trúc, cần cân nhắc mở CHG §5 hoặc đọc từng plane khi cần sau khi xác nhận trên máy rảnh; (3) `TC-INT-AI-002` bỏ qua vì `models/models.lock.json` đang giữ `providers: ["cpu"]` và `ship: false`.
 - **Câu hỏi mở (T-M04-02, Imaging):** ΔIoU ≤ 0,005 giữa lưới 1/4 và tính đầy đủ hiểu hai chiều hay chỉ "không kém hơn"? Ảnh tổng hợp, IoU so biên thật: r = 8 (mặt 400 px) lệch ≤ 0,003; ở sàn r = 4 (mặt 200 px) lưới 1/4 **cao hơn** 0,018 (biên guide yếu) và 0,025 (biên rõ), vì bước nâng của plan §2.6 dùng σ_s = 1 px lưới = 4 px mask, lớn hơn σ_s = 2 px của bản đầy đủ. Test đang kiểm hai chiều ở r = 8 và "không kém hơn" ở r = 4. Muốn hai chiều ở mọi r thì cần CHG cho plan §2.6 (vd. mặt nhỏ chạy thẳng ở mask res).
 
 ## 9. Ký duyệt
