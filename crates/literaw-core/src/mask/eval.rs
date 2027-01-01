@@ -14,7 +14,7 @@ use super::coord::RenderRegion;
 use super::feather::FeatherPlan;
 use super::refine::{JointBilateral, ParallelBilateral, filter};
 use super::stroke::GuideSource;
-use crate::analysis::mask_refine::{FaceId, MaskClass, MaskRefine};
+use crate::analysis::mask_refine::{FaceId, MaskClass};
 use crate::geom::GeomMap;
 use crate::graph::ExecError;
 use crate::graph::develop::FeatureAnalysis;
@@ -167,15 +167,10 @@ impl MaskEvaluator<'_> {
         if classes.is_empty() {
             return Ok(None);
         }
-        let refine = MaskRefine::new(
-            analysis.coords.as_ref(),
-            analysis.source_size_l0,
-            analysis.guide.as_ref(),
-        );
         let mut alpha = vec![0u8; region.w as usize * region.h as usize];
         for class in classes {
-            let plane = refine
-                .mask_at(&analysis.masks, class, face.as_ref(), region, self.cancel)
+            let (_, plane) = analysis
+                .mask_at(class, face.as_ref(), region, self.cancel)
                 .map_err(|e| MaskError::InvalidArg {
                     path: "ai".into(),
                     reason: e.to_string(),

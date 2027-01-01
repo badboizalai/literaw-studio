@@ -34,6 +34,7 @@ literaw-gpu = { workspace = true }
 literaw-io = { workspace = true }
 literaw-preset = { workspace = true }
 literaw-raw = { workspace = true }
+literaw-retouch = { workspace = true }
 literaw-license = { workspace = true }
 literaw-telemetry = { workspace = true }
 literaw-testffi = { path = "../literaw-testffi", version = "0.1.0", optional = true }

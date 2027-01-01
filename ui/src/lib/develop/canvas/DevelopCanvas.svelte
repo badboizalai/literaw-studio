@@ -1,7 +1,8 @@
 <script lang="ts">
   import { convertFileSrc } from "@tauri-apps/api/core";
-  import { onDestroy } from "svelte";
+  import { onDestroy, untrack } from "svelte";
   import type { default as ImageCanvasComponent, CompareAction } from "../../canvas/ImageCanvas.svelte";
+  import { compareStore } from "../../canvas/compare/compareStore.svelte";
   import ZoomControls, { type ZoomAction } from "../../canvas/ZoomControls.svelte";
   import type { FrameMeta } from "../../canvas/frames";
   import { CanvasToolHost } from "../../canvas/tools/CanvasToolHost";
@@ -11,6 +12,9 @@
   import { tTool } from "../../i18n";
   import { commands, type HslChannel } from "../../ipc/bindings";
   import { LiteRawError, normalizeError, unwrap } from "../../ipc/client";
+  import type { HealController } from "../../panels/retouch/heal/heal.svelte";
+  import HealOverlay from "../../panels/retouch/heal/HealOverlay.svelte";
+  import { createHealTool } from "../../panels/retouch/heal/healTool";
   import { showIpcError } from "../../shell/hosts/showIpcError";
   import type { ParamCommitter } from "../params/commit";
   import type { DevelopParamStore } from "../params/paramStore.svelte";
@@ -20,7 +24,7 @@
   import EmbeddedCrossfade from "./EmbeddedCrossfade.svelte";
   import type { OpenedImage } from "./openImage";
 
-  let { ImageCanvas, image, imageId, visible, store, committer, cropOptions, onready, onzoom }: {
+  let { ImageCanvas, image, imageId, visible, store, committer, cropOptions, onready, onzoom, heal, retouch = false }: {
     ImageCanvas: typeof ImageCanvasComponent;
     image: OpenedImage;
     imageId: string;
@@ -30,6 +34,8 @@
     cropOptions: CropControls["options"];
     onready: () => void;
     onzoom?: (scale: number | undefined) => void;
+    heal?: HealController;
+    retouch?: boolean;
   } = $props();
 
   const tools = new CanvasToolHost();
@@ -61,6 +67,32 @@
     settled = frame;
     if (first) onready();
   }
+
+  const long = $derived(Math.max(image.meta.width || imageW, image.meta.height || imageH));
+  const compareState = $derived(compareStore.get(imageId));
+  let handles = $state.raw<HealOverlay>();
+  // REQ-M06-19: in Retouch, Before is the photo without retouching.
+  $effect(() => { if (retouch) untrack(() => compareState).base = "pre_retouch"; });
+  $effect(() => { if (settled && heal) return untrack(() => heal.connect()); });
+  $effect(() => { if (!retouch && heal) heal.mode = null; });
+  $effect(() => {
+    const mode = retouch && settled ? heal?.mode : null;
+    untrack(() => {
+      if (!mode || !heal) {
+        if (tools.active?.id === "heal") tools.deactivate();
+        return;
+      }
+      tools.activate(createHealTool({
+        heal, mode, host: tools, long: () => long,
+        size: () => ({ width: imageW, height: imageH }),
+        onfocushandles: () => handles?.focusFirst() ?? false,
+      }));
+    });
+  });
+  $effect(() => {
+    void [heal?.brush, heal?.source];
+    tools.requestDraw();
+  });
 
   export function compare(action: CompareAction) { canvas?.act(action); }
   export function changeZoom(action: ZoomAction) { zoom?.act(action); }
@@ -177,8 +209,12 @@
   <div class="surface" bind:this={surface}>
     <EmbeddedCrossfade {embedded} ready={!!settled}>
       <ImageCanvas bind:this={canvas} sessionId={image.sessionId} source={image.source}
-        {imageId} {imageW} {imageH} {tools} {uncropped} bind:view onpresent={presented} />
+        {imageId} {imageW} {imageH} {tools} {uncropped} {retouch} bind:view onpresent={presented} />
     </EmbeddedCrossfade>
+    {#if retouch && heal && view && compareState.mode === "off" && !compareState.peek}
+      <HealOverlay bind:this={handles} {heal} {view} {long}
+        onleave={() => surface?.querySelector<HTMLElement>("canvas.tools")?.focus()} />
+    {/if}
   </div>
   <div class="toolbar">
     <ZoomControls bind:this={zoom} sessionId={image.sessionId} bind:view {surface} {tools} send={sendViewport} {onzoom} />
@@ -205,7 +241,7 @@
     grid-template-rows: minmax(0, 1fr) auto;
     height: 100%;
   }
-  .surface { min-width: 0; }
+  .surface { position: relative; min-width: 0; }
   .toolbar {
     display: flex;
     flex-wrap: wrap;

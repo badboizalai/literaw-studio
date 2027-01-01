@@ -56,7 +56,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-FX-005, TC-GOLD-FX-002 — parity hash/pixel, σ và phổ ở preview, export 50 % và tham chiếu L0.
 - **DoD:** GPU so CPU ≤ 1 LSB 16-bit, giữ cổng σ/phổ khi nối qua N17.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #688)
 
 ## T-L03-05 — WGSL vignette exposure và giữ highlight
 - **Refs:** REQ-L03-09, REQ-L03-10, AC-L03-02
