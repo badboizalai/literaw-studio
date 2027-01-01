@@ -147,6 +147,24 @@ fn maybe_run_child_mode(local_app_data: Option<&std::path::Path>) {
     }
 }
 
+/// A05 for preview, export and `mask_ai_generate`. A failure leaves the rest of the app usable.
+fn mount_ai_masks(
+    app: &tauri::App,
+    ai: &AiState,
+    cache_dir: &std::path::Path,
+) -> tauri::Result<()> {
+    let ort = if cfg!(windows) {
+        "onnxruntime.dll"
+    } else {
+        "libonnxruntime.so"
+    };
+    let ort = app.path().resource_dir()?.join("ort").join(ort);
+    if let Err(e) = mount_scene_masks(app.handle(), ai, cache_dir, ort) {
+        tracing::warn!(code = e.code.as_str(), "scene mask service unavailable");
+    }
+    Ok(())
+}
+
 fn main() {
     let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
     maybe_run_child_mode(local_app_data.as_deref());
@@ -219,20 +237,7 @@ fn main() {
             };
             let ai = Arc::new(AiState::new(ai, Arc::new(app.handle().clone()))?);
             wire_settings(app, &ai, &cpu_pool);
-            let resources = app.path().resource_dir()?;
-            let ort = if cfg!(windows) {
-                "onnxruntime.dll"
-            } else {
-                "libonnxruntime.so"
-            };
-            if let Err(e) = mount_scene_masks(
-                app.handle(),
-                &ai,
-                &cache_dir,
-                resources.join("ort").join(ort),
-            ) {
-                tracing::warn!(code = e.code.as_str(), "scene mask service unavailable");
-            }
+            mount_ai_masks(app, &ai, &cache_dir)?;
             app.manage(ai);
             mount_preview(app.handle(), node_cache);
             mount_export(app.handle());

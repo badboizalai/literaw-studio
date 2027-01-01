@@ -169,6 +169,7 @@ impl Fixture {
         Self::with_services(gpu, vignette, bytes, cpu_bytes, false)
     }
 
+    #[allow(clippy::too_many_lines)]
     fn with_services(
         gpu: DevelopHost,
         vignette: bool,

@@ -1127,7 +1127,7 @@ impl Renderer {
                 .map_err(|_| ExecError::Cancelled)?;
             // Use the session's committed context. Before/After and preset previews can use
             // a different snapshot and must not start regeneration themselves.
-            let context = service.context(&session);
+            let context = super::scene_masks::SceneSegState::context(&session);
             if self.scene_context != context {
                 self.scene_context = context;
                 service.regenerate(&session, jobs);

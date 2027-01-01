@@ -505,6 +505,7 @@ mod tests {
 
         let mut masked = DevelopParams::default();
         masked.masks.push(json!({}));
-        assert_eq!(unsupported_edit(&masked), Some("/masks"));
+        // Refused by `render` when the plane is missing, no longer by path.
+        assert!(DevelopExecutor::needs_ai_masks(&masked));
     }
 }

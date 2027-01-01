@@ -151,7 +151,7 @@ impl EditSession {
             compare: Mutex::default(),
             source: OnceLock::new(),
             lens: OnceLock::new(),
-            scene_image: Default::default(),
+            scene_image: super::scene_masks::SceneImageSlot::default(),
             scene_revision: AtomicU32::new(0),
             pixels: OnceLock::new(),
             frames: Mutex::default(),

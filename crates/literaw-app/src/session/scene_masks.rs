@@ -257,7 +257,7 @@ impl SceneSegState {
         Ok((Arc::new(adapter), model.entry.version.clone()))
     }
 
-    pub(super) fn context(&self, session: &EditSession) -> Option<([u8; 32], [u8; 32])> {
+    pub(super) fn context(session: &EditSession) -> Option<([u8; 32], [u8; 32])> {
         let image = session.scene_image.get()?;
         let params = session.store();
         Some((
@@ -503,12 +503,11 @@ impl AnalysisSource for SceneSource {
         if long_edge != literaw_core::graph::ANALYSIS_LONG_EDGE {
             return self.source(cancel)?.analysis_image(long_edge, cancel);
         }
-        let image = match self.analysis.get() {
-            Some(image) => image,
-            None => {
-                let image = self.source(cancel)?.analysis_image(long_edge, cancel)?;
-                self.analysis.get_or_init(|| image)
-            }
+        let image = if let Some(image) = self.analysis.get() {
+            image
+        } else {
+            let image = self.source(cancel)?.analysis_image(long_edge, cancel)?;
+            self.analysis.get_or_init(|| image)
         };
         Ok(AnalysisImage {
             w: image.w,
