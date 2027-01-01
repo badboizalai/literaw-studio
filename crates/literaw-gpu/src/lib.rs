@@ -25,6 +25,7 @@ pub mod nodes {
     pub mod color_base;
     pub mod demosaic;
     pub mod detail;
+    pub mod effects;
     pub mod geometry;
     pub mod highlight;
     pub mod local;

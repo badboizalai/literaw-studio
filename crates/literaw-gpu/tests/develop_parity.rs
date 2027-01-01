@@ -30,7 +30,7 @@ use literaw_core::nodes::demosaic::CfaKind;
 use literaw_core::nodes::denoise::{DENOISE_IMPL, NoiseModel};
 use literaw_core::nodes::exposure::BaseEv;
 use literaw_core::params::{
-    Crop, DevelopParams, Effects, Grain, HslBand, Parametric, SkinProtectScope, WbMode, Wheel,
+    Crop, DevelopParams, HslBand, Parametric, SkinProtectScope, WbMode, Wheel,
 };
 use literaw_core::pyramid::LinearImage;
 use literaw_gpu::adapters::Api;
@@ -439,16 +439,8 @@ fn unsupported_nodes_request_cpu_fallback() {
     retouch.retouch.layers.push(Default::default());
     check_fallback("retouch", &exec, &retouch);
 
-    let effects = DevelopParams {
-        effects: Effects {
-            grain: Grain {
-                amount: 20,
-                ..Grain::default()
-            },
-            ..Effects::default()
-        },
-        ..DevelopParams::default()
-    };
+    let mut effects = DevelopParams::default();
+    effects.effects.glow.amount = 20;
     check_fallback("effects", &exec, &effects);
 }
 

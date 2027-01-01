@@ -94,7 +94,7 @@ pub struct EditSession {
     /// Settled view: region and pyramid level. Locked after `store`.
     view: Mutex<(Roi, u8)>,
     /// Fires when the session is closed or dropped.
-    pub(super) closed: CancellationToken,
+    pub(crate) closed: CancellationToken,
     scheduler: RenderScheduler,
     /// Locked after `store`.
     compare: Mutex<CompareState>,

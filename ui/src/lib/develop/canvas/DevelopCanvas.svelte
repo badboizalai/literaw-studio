@@ -5,7 +5,7 @@
   import { compareStore } from "../../canvas/compare/compareStore.svelte";
   import ZoomControls, { type ZoomAction } from "../../canvas/ZoomControls.svelte";
   import type { FrameMeta } from "../../canvas/frames";
-  import { CanvasToolHost } from "../../canvas/tools/CanvasToolHost";
+  import { CanvasToolHost, type CanvasTool } from "../../canvas/tools/CanvasToolHost";
   import type { ViewTransform } from "../../canvas/transform";
   import { sendViewport } from "../../canvas/viewportSync";
   import { help } from "../../help/help.action";
@@ -93,6 +93,27 @@
     void [heal?.brush, heal?.source];
     tools.requestDraw();
   });
+  $effect(() => {
+    if (!retouch || compareState.mode !== "off" || compareState.peek) {
+      if (tools.active?.id === "skin_dnb") tools.deactivate();
+    }
+  });
+
+  export function setSkinTool(next: CanvasTool | null): boolean {
+    if (!next) {
+      if (tools.active?.id === "skin_dnb") tools.deactivate();
+      return false;
+    }
+    if (!retouch || !settled || compareState.mode !== "off" || compareState.peek) return false;
+    if (heal) heal.mode = null;
+    tools.activate({
+      ...next,
+      onPointerMove: (p) => { next.onPointerMove(p); tools.requestDraw(); },
+      onPointerUp: (p) => { next.onPointerUp(p); tools.requestDraw(); },
+      onPointerCancel: () => { next.onPointerCancel?.(); tools.requestDraw(); },
+    });
+    return true;
+  }
 
   export function compare(action: CompareAction) { canvas?.act(action); }
   export function changeZoom(action: ZoomAction) { zoom?.act(action); }

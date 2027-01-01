@@ -12,6 +12,7 @@ pub mod heal;
 pub mod jobs;
 pub mod look;
 pub mod mask;
+pub mod mask_ai;
 pub mod mask_overlay;
 pub mod retouch_faces;
 pub mod retouch_skin;
@@ -97,6 +98,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         geom::geom_fit_crop,
         geom::geom_set_uncropped,
         mask::mask_create,
+        mask_ai::mask_ai_generate,
+        mask_ai::ai_parsing_capability,
         mask::mask_update,
         mask::mask_set_adjust,
         mask::mask_component_add,
