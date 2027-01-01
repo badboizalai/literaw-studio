@@ -2,8 +2,13 @@
 //!
 //! Not called by the Develop chain yet: T-L03-06/07 wire it in.
 
-// Pixel indices, u32 hashes and f64 filter sums are narrowed to the pipeline's f32 on purpose.
-#![allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+// Pixel indices, u32 hashes and f64 filter sums are narrowed to the pipeline's f32 on purpose;
+// tap counts are positive.
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss
+)]
 
 use std::sync::Arc;
 
@@ -29,6 +34,8 @@ const L3_SCALE: f64 = 8.0;
 const GRAIN_BLACK_Y: f32 = 1.0 / 65536.0;
 /// `∫₀¹ [(1−s)² + s²] dt` for the quintic `s`: std of the 2-D value noise with unit-variance nodes.
 const VALUE_NOISE_STD: f32 = 181.0 / 231.0;
+/// At footprints wider than this, integrate with a regular midpoint grid.
+const GRAIN_GRID_WIDTH: u32 = 16;
 
 /// Where a buffer sits in the image, and how S maps to V.
 pub struct EffectsFrame<'a> {
@@ -129,8 +136,13 @@ pub fn apply(
     };
 
     let px_l0 = f64::from(1_u32 << frame.level);
-    let footprint = px_l0.max(1.0).max(1.0 / frame.resize_scale);
-    let grain = GrainField::resolve(&e.grain, frame.source_fast_hash, frame.view_size, footprint);
+    let grain = GrainField::resolve(
+        &e.grain,
+        frame.source_fast_hash,
+        frame.view_size,
+        frame.level,
+        frame.resize_scale,
+    );
     let tint =
         HALATION_TINT.map(|c| 1.5 * f32::from(e.halation.amount) / 100.0 * c / luma(HALATION_TINT));
 
@@ -388,74 +400,153 @@ fn value_noise(q: [f32; 2], seed: u32) -> f32 {
 /// Grain resolved for one image, view and footprint.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GrainField {
-    seed: u32,
-    /// Octaves kept: cells per L0 pixel, and weight including κ and the noise normalisation.
-    octaves: Vec<(f32, f32)>,
+    pub seed: u32,
+    /// Cells per L0 pixel in the first octave.
+    pub frequency: f32,
+    /// L0 weights, including value noise normalisation.
+    pub octave_weights: [f32; 3],
     /// `A`.
-    amplitude: f32,
+    pub amplitude: f32,
+    /// Number of taps per axis and their spacing in L0 pixels.
+    pub sample_count: u32,
+    pub sample_step: f32,
+    /// Per-axis weights of the inner taps and the two outer taps.
+    pub sample_weights: [f32; 2],
 }
 
 impl GrainField {
-    /// `None` when the amount is 0 or every octave is finer than the footprint allows.
+    /// Resolve the canonical L0 field and its CHG-0101 filter.
+    /// `None` when neutral or when no octave contributes to the L0 field.
     #[must_use]
     pub fn resolve(
         p: &Grain,
         source_fast_hash: &str,
         view: (u32, u32),
-        footprint: f64,
+        level: u8,
+        resize_scale: f64,
     ) -> Option<Self> {
         if p.amount == 0 {
             return None;
         }
         let cell = long_edge(view) * 1.5e-4 * (f64::from(p.size) / 25.0).exp2();
         let falloff = 0.25 + 0.75 * f64::from(p.roughness) / 100.0;
-        let mut octaves: Vec<(f64, f64)> = (0..3)
-            .map(|o| (cell / f64::from(1 << o), falloff.powi(o)))
-            .filter(|&(size, _)| size >= footprint / 2.0)
-            .collect();
-        let norm = octaves.iter().map(|(_, w)| w * w).sum::<f64>().sqrt();
-        let kappa = (cell / footprint).min(1.0);
-        for (_, w) in &mut octaves {
-            *w *= kappa / (norm * f64::from(VALUE_NOISE_STD));
+        // Keep the original L0 field even when the output footprint is wider.
+        let weights = [1.0, falloff, falloff * falloff];
+        let weights = std::array::from_fn::<_, 3, _>(|o| {
+            if cell / f64::from(1 << o) >= 0.5 {
+                weights[o]
+            } else {
+                0.0
+            }
+        });
+        let norm = weights.iter().map(|w| w * w).sum::<f64>().sqrt();
+        if norm == 0.0 {
+            return None;
         }
-        (!octaves.is_empty()).then(|| Self {
+        let gain = cell.min(1.0) / (norm * f64::from(VALUE_NOISE_STD));
+        let (sample_count, sample_step, sample_weights) = grain_filter(1 << level, resize_scale);
+        Some(Self {
             seed: effective_seed(p.seed, source_fast_hash),
-            octaves: octaves
-                .iter()
-                .map(|&(size, w)| ((1.0 / size) as f32, w as f32))
-                .collect(),
+            frequency: (1.0 / cell) as f32,
+            octave_weights: weights.map(|w| (w * gain) as f32),
             amplitude: 0.10 * f32::from(p.amount) / 100.0,
+            sample_count,
+            sample_step,
+            sample_weights,
         })
     }
 
-    /// `n` at a V position in L0 pixels.
+    /// Canonical L0 `n` at a V position.
     #[must_use]
     pub fn noise(&self, v: [f32; 2]) -> f32 {
         (0_u32..)
-            .zip(&self.octaves)
-            .map(|(o, &(frequency, weight))| {
+            .zip(self.octave_weights)
+            .take_while(|&(_, weight)| weight != 0.0)
+            .map(|(o, weight)| {
                 let seed = self.seed ^ o.wrapping_mul(0x68E3_1DA4);
+                let frequency = self.frequency * (1_u32 << o) as f32;
                 weight * value_noise(v.map(|v| v * frequency), seed)
             })
             .sum()
     }
 
     fn apply(&self, x3: [f32; 3], v: [f32; 2]) -> [f32; 3] {
-        let n = self.noise(v);
         let y_lin = luma(x3);
-        if y_lin < GRAIN_BLACK_Y {
-            let lift = perceptual_luma_inv(&DRT_V1, 0.15 * self.amplitude * n);
-            return x3.map(|x| x + lift);
+        let black = y_lin < GRAIN_BLACK_Y;
+        let (base, y, gain, above) = if black {
+            (0.0, 0.0, 0.15 * self.amplitude, 0.0)
+        } else {
+            let y = perceptual_luma(&DRT_V1, x3);
+            let gain = self.amplitude * (4.0 * y * (1.0 - y)).clamp(0.15, 1.0);
+            let above = (y_lin - perceptual_luma_inv(&DRT_V1, 1.0)).max(0.0);
+            (y_lin, y, gain, above)
+        };
+        let sample = |v| {
+            let delta = gain * self.noise(v);
+            if delta == 0.0 {
+                base
+            } else {
+                perceptual_luma_inv(&DRT_V1, y + delta) + above
+            }
+        };
+        let target = if self.sample_count == 1 {
+            sample(v)
+        } else {
+            let last = self.sample_count - 1;
+            let center = 0.5 * last as f32;
+            let tap = |i| {
+                let edge = usize::from(i == 0 || i == last);
+                (
+                    (i as f32 - center) * self.sample_step,
+                    self.sample_weights[edge],
+                )
+            };
+            let mut change = 0.0;
+            for j in 0..=last {
+                let (dy, wy) = tap(j);
+                for i in 0..=last {
+                    let (dx, wx) = tap(i);
+                    change += wx * wy * (sample([v[0] + dx, v[1] + dy]) - base);
+                }
+            }
+            base + change
+        };
+        if black {
+            return x3.map(|x| x + target);
         }
-        let y = perceptual_luma(&DRT_V1, x3);
-        let delta = self.amplitude * (4.0 * y * (1.0 - y)).clamp(0.15, 1.0) * n;
-        if delta == 0.0 {
-            return x3;
-        }
-        let above = (y_lin - perceptual_luma_inv(&DRT_V1, 1.0)).max(0.0);
-        let ratio = (perceptual_luma_inv(&DRT_V1, y + delta) + above) / y_lin;
+        let ratio = target / y_lin;
         x3.map(|x| x * ratio)
     }
+}
+
+/// Match the second moment of the L0 area footprint. The Lanczos-3 pass has
+/// a flat low-frequency response, so this prefilter supplies the attenuation.
+fn grain_filter(level_px: u32, resize_scale: f64) -> (u32, f32, [f32; 2]) {
+    let level = f64::from(level_px);
+    let footprint = level.max(1.0 / resize_scale);
+    let limit = f64::from(GRAIN_GRID_WIDTH);
+    if footprint >= limit {
+        return (
+            GRAIN_GRID_WIDTH,
+            (footprint / limit) as f32,
+            [1.0 / limit as f32; 2],
+        );
+    }
+
+    // Keep the tap spacing at one L0 pixel and align the grid to the level.
+    // A width-n box has variance (n² − 1)/12.
+    let inner = level + 2.0 * ((footprint - level) * 0.5).floor();
+    if footprint <= inner {
+        return (inner as u32, 1.0, [1.0 / inner as f32; 2]);
+    }
+    let outer = inner + 2.0;
+    let mix = (footprint * footprint - inner * inner) / (outer * outer - inner * inner);
+    let edge = mix / outer;
+    (
+        outer as u32,
+        1.0,
+        [((1.0 - mix) / inner + edge) as f32, edge as f32],
+    )
 }
 
 /// Saved seed, or the low 32 bits of the P01 hash (`b3:<32 hex>`) mixed with a constant.

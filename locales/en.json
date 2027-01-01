@@ -2041,6 +2041,96 @@
   },
   "context": {
     "profile": {
+      "wedding": {
+        "label": "Wedding",
+        "tooltip_short": "Warm, joyful and elegant",
+        "tooltip_long": "Suggests tone and retouch settings for wedding. When to use: When choosing a profile for this kind of photo. Typical values: Warm, joyful and elegant. Watch out: Avoid plastic-looking skin; blown highlights on the white dress. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "prewedding": {
+        "label": "Pre-wedding / studio",
+        "tooltip_short": "Airy, dreamy and cinematic",
+        "tooltip_long": "Suggests tone and retouch settings for pre-wedding / studio. When to use: When choosing a profile for this kind of photo. Typical values: Airy, dreamy and cinematic. Watch out: Avoid oversized eyes; uneven skin tone between face and neck. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "graduation": {
+        "label": "Graduation yearbook",
+        "tooltip_short": "Natural, youthful skin that still looks like you",
+        "tooltip_long": "Suggests tone and retouch settings for graduation yearbook. When to use: When choosing a profile for this kind of photo. Typical values: Youthful and true to life. Watch out: Avoid making every face look the same. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "corporate": {
+        "label": "Corporate / ID",
+        "tooltip_short": "Authentic, no obvious beautification",
+        "tooltip_long": "Suggests tone and retouch settings for corporate / id. When to use: When choosing a profile for this kind of photo. Typical values: Trustworthy and authentic. Watch out: Avoid liquify; obvious beautification. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "beauty_ad": {
+        "label": "Beauty / cosmetic ad",
+        "tooltip_short": "Polished skin with visible texture",
+        "tooltip_long": "Suggests tone and retouch settings for beauty / cosmetic ad. When to use: When choosing a profile for this kind of photo. Typical values: Polished skin with visible texture. Watch out: Avoid plastic-looking skin; inaccurate product colors; missing retouch disclosure where required. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "fashion": {
+        "label": "Fashion editorial",
+        "tooltip_short": "A clear editorial concept",
+        "tooltip_long": "Suggests tone and retouch settings for fashion editorial. When to use: When choosing a profile for this kind of photo. Typical values: A clear editorial concept. Watch out: Avoid losing fabric texture. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "street": {
+        "label": "Street",
+        "tooltip_short": "An authentic moment",
+        "tooltip_long": "Suggests tone and retouch settings for street. When to use: When choosing a profile for this kind of photo. Typical values: An authentic moment. Watch out: Avoid skin retouching. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "travel": {
+        "label": "Travel",
+        "tooltip_short": "A sense of place",
+        "tooltip_long": "Suggests tone and retouch settings for travel. When to use: When choosing a profile for this kind of photo. Typical values: A sense of place. Watch out: Avoid hdr halos; oversaturation. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "food": {
+        "label": "Food",
+        "tooltip_short": "Fresh, warm and appetizing",
+        "tooltip_long": "Suggests tone and retouch settings for food. When to use: When choosing a profile for this kind of photo. Typical values: Fresh, warm and appetizing. Watch out: Avoid green cast; blown highlights. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "product": {
+        "label": "Product",
+        "tooltip_short": "Clean presentation with accurate colors",
+        "tooltip_long": "Suggests tone and retouch settings for product. When to use: When choosing a profile for this kind of photo. Typical values: Clean presentation with accurate colors. Watch out: Avoid inaccurate product colors. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "newborn": {
+        "label": "Newborn",
+        "tooltip_short": "Soft and warm",
+        "tooltip_long": "Suggests tone and retouch settings for newborn. When to use: When choosing a profile for this kind of photo. Typical values: Soft and warm. Watch out: Avoid overly uniform skin; yellow or green casts. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "elderly": {
+        "label": "Elderly portrait",
+        "tooltip_short": "Dignity and natural texture",
+        "tooltip_long": "Suggests tone and retouch settings for elderly portrait. When to use: When choosing a profile for this kind of photo. Typical values: Dignity and natural texture. Watch out: Avoid erasing wrinkles; artificial rejuvenation. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "mens": {
+        "label": "Men's portrait",
+        "tooltip_short": "A natural, healthy look",
+        "tooltip_long": "Suggests tone and retouch settings for men's portrait. When to use: When choosing a profile for this kind of photo. Typical values: A natural, healthy look. Watch out: Avoid overly smooth or pink skin; excessive jaw slimming. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "aodai": {
+        "label": "Ao dai / traditional costume",
+        "tooltip_short": "Elegant styling with accurate fabric colors",
+        "tooltip_long": "Suggests tone and retouch settings for ao dai / traditional costume. When to use: When choosing a profile for this kind of photo. Typical values: Elegant styling with accurate fabric colors. Watch out: Avoid distorting patterns; inaccurate silk colors. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "night_neon": {
+        "label": "Night / neon",
+        "tooltip_short": "Keeps intentional light color casts",
+        "tooltip_long": "Suggests tone and retouch settings for night / neon. When to use: When choosing a profile for this kind of photo. Typical values: Atmosphere with intentional color casts. Watch out: Avoid color noise; unintended purple tint on skin. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
       "select": {
         "label": "Shooting context",
         "tooltip_short": "Pick portrait, wedding, yearbook... for suited suggestions.",
@@ -2591,6 +2681,54 @@
     }
   },
   "common": {
+    "context": {
+      "goal": {
+        "wedding": "Warm, joyful and elegant",
+        "prewedding": "Airy, dreamy and cinematic",
+        "graduation": "Youthful and true to life",
+        "corporate": "Trustworthy and authentic",
+        "beauty_ad": "Polished skin with visible texture",
+        "fashion": "A clear editorial concept",
+        "street": "An authentic moment",
+        "travel": "A sense of place",
+        "food": "Fresh, warm and appetizing",
+        "product": "Clean presentation with accurate colors",
+        "newborn": "Soft and warm",
+        "elderly": "Dignity and natural texture",
+        "mens": "A natural, healthy look",
+        "aodai": "Elegant styling with accurate fabric colors",
+        "night_neon": "Atmosphere with intentional color casts"
+      },
+      "avoid": {
+        "wedding_1": "Plastic-looking skin",
+        "wedding_2": "Blown highlights on the white dress",
+        "prewedding_1": "Oversized eyes",
+        "prewedding_2": "Uneven skin tone between face and neck",
+        "graduation_1": "Making every face look the same",
+        "corporate_1": "Liquify",
+        "corporate_2": "Obvious beautification",
+        "beauty_ad_1": "Plastic-looking skin",
+        "beauty_ad_2": "Inaccurate product colors",
+        "beauty_ad_3": "Missing retouch disclosure where required",
+        "fashion_1": "Losing fabric texture",
+        "street_1": "Skin retouching",
+        "travel_1": "HDR halos",
+        "travel_2": "Oversaturation",
+        "food_1": "Green cast",
+        "food_2": "Blown highlights",
+        "product_1": "Inaccurate product colors",
+        "newborn_1": "Overly uniform skin",
+        "newborn_2": "Yellow or green casts",
+        "elderly_1": "Erasing wrinkles",
+        "elderly_2": "Artificial rejuvenation",
+        "mens_1": "Overly smooth or pink skin",
+        "mens_2": "Excessive jaw slimming",
+        "aodai_1": "Distorting patterns",
+        "aodai_2": "Inaccurate silk colors",
+        "night_neon_1": "Color noise",
+        "night_neon_2": "Unintended purple tint on skin"
+      }
+    },
     "batch": {
       "autosync_targets": "{count, plural, one {Auto Sync: # image} other {Auto Sync: # images}}",
       "primary_description": "{name}, primary image",
@@ -3709,7 +3847,8 @@
       "mask_add": "Add mask",
       "mask_edit": "Edit mask",
       "mask_delete": "Delete mask",
-      "retouch_apply": "Apply Heal / Clone / Remove"
+      "retouch_apply": "Apply Heal / Clone / Remove",
+      "skin_retouch": "Skin retouch"
     },
     "mask": {
       "stroke_budget_warn": "Brush stroke data is near the limit (1.5/2 MiB). Use Merge strokes to free space.",

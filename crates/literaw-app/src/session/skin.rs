@@ -29,7 +29,7 @@ use crate::ipc::retouch_skin::{
     SkinMetricsDto, SkinMetricsResp, SkinSkipReason, SkippedFace,
 };
 
-const LABEL: &str = "common.history.retouch_apply";
+const LABEL: &str = "common.history.skin_retouch";
 /// Quiet time after the last edit before the metrics are measured.
 const DEBOUNCE: Duration = Duration::from_millis(150);
 

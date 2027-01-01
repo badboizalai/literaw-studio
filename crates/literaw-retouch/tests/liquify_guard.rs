@@ -185,25 +185,49 @@ fn cases(cases: u32) -> ProptestConfig {
 /// AC-R05-05: `face_width` −100, `jaw_vline` 100, `chin` −100.
 const AC05: [i8; 9] = [0, 0, -100, 100, -100, 0, 0, 0, 0];
 
-// TC-UNIT-LIQ-006: det J khớp nghiệm giải tích của trường affine, kể cả hệ mặt lật gương.
+// TC-UNIT-LIQ-006: Jacobian của trường affine nhân trọng số CHG-0102, kể cả hệ mặt lật gương.
 #[test]
 fn tc_unit_liq_006_jacobian_matches_an_affine_field() {
     let mut frame = FACES[0].frame;
     for flip in [1.0, -1.0] {
         frame.y_hat = frame.y_hat * flip;
         // u = M·(v − c) ⇒ det J = det(I + M)
-        for (m, det) in [
-            ([0.0, 0.0, 0.0, 0.0], 1.0),
-            ([0.5, 0.2, -0.1, -0.4], 0.92),
-            ([-1.5, 0.0, 0.0, 0.0], -0.5),
-            ([1.1, 0.0, 0.0, 1.0], 4.2),
+        for (m, det, passes) in [
+            ([0.0, 0.0, 0.0, 0.0], 1.0, true),
+            ([0.005, 0.002, -0.001, -0.004], 1.000_982, true),
+            ([0.5, 0.2, -0.1, -0.4], 0.92, false),
+            ([-1.5, 0.0, 0.0, 0.0], -0.5, false),
+            ([1.1, 0.0, 0.0, 1.0], 4.2, false),
         ] {
             let grid = grid_of(&frame, |v| {
                 let v = v - frame.c;
                 V2::new(m[0] * v.x + m[1] * v.y, m[2] * v.x + m[3] * v.y)
             });
-            assert!(jacobians(&grid).all(|d| (d - det).abs() < 1e-3));
-            assert_eq!(jacobian_ok(&grid), (0.25..=4.0).contains(&det), "{det}");
+            let spline = FieldSpline::new(&grid);
+            for (i, actual) in jacobians(&grid).enumerate() {
+                let coord = |k: usize| k as f64 / 128.0 - 1.0;
+                let (x, y) = (coord(i % 257), coord(i / 257));
+                let radius = x.hypot(y);
+                let expected = if radius <= 31.0 / 32.0 {
+                    det
+                } else if radius >= 1.0 {
+                    1.0
+                } else {
+                    let p = frame.to_px(V2::new(x * 1.1, y * 0.9));
+                    let b = |p| p + spline.displacement(p);
+                    let step = 0.001;
+                    let derivative =
+                        |axis: V2| (b(p + axis * step) - b(p - axis * step)) * (0.5 / step);
+                    let dx = derivative(V2::new(1.0, 0.0));
+                    let dy = derivative(V2::new(0.0, 1.0));
+                    dx.x * dy.y - dx.y * dy.x
+                };
+                assert!(
+                    (actual - expected).abs() < 1e-3,
+                    "r={radius}: {actual} vs {expected}"
+                );
+            }
+            assert_eq!(jacobian_ok(&grid), passes, "{det}");
         }
     }
     let nan = grid_of(&frame, |_| V2::new(f64::NAN, 0.0));
@@ -253,44 +277,54 @@ fn tc_unit_liq_006_extreme_combination_with_manual_pucker_is_limited() {
     assert!(folded > 0);
 }
 
-proptest! {
-    #![proptest_config(cases(1000))]
+// Four parts of 250 cases, so that the cores of a CI machine share them.
+macro_rules! guard_parts {
+    ($($part:ident)*) => { $(
+        mod $part {
+            use super::*;
 
-    // TC-UNIT-LIQ-006, TC-UNIT-LIQ-007 (AC-R05-05, AC-R05-06): mọi tổ hợp slider, và dịch lớn tới
-    // 4 lần trần để chắc chắn cả hai bộ giữ đều chạy.
-    #[test]
-    fn tc_unit_liq_006_007_guard_holds_for_any_combination(
-        p in any_params(),
-        n in 0usize..50,
-        k in prop_oneof![Just(1.0), 1.0..4.0f64],
-    ) {
-        let face = &FACES[n];
-        let c = times(&face.controls(&p), k);
-        let g = face.guard(&c);
-        let [lo, hi] = det_range(&g.grid);
-        prop_assert!(lo >= 0.25 && hi <= 4.0, "det {lo} {hi}");
-        prop_assert!(face.drift(&g.controls) <= 0.05 + 1e-3);
-        prop_assert_eq!(g.lambda_eff < 1.0, !g.limited.is_empty());
+            proptest! {
+                #![proptest_config(cases(250))]
 
-        let raw = solve(&face.frame, &c);
-        // chiều ngược lại không đúng: trường gốc không gập vẫn có thể gập sau khi nhân λ_id
-        prop_assert!(jacobian_ok(&raw) || g.limited.contains(&Limited::Fold));
-        // `id_drift` chỉ có nghĩa khi trường không gập
-        if jacobian_ok(&raw) {
-            let drifts = face.drift(&c) > f64::from(0.05f32);
-            prop_assert_eq!(g.limited.contains(&Limited::Identity), drifts);
-            prop_assert_eq!(!g.limited.is_empty(), drifts);
+                // TC-UNIT-LIQ-006, TC-UNIT-LIQ-007 (AC-R05-05, AC-R05-06): mọi tổ hợp slider, và dịch lớn tới
+                // 4 lần trần để chắc chắn cả hai bộ giữ đều chạy.
+                #[test]
+                fn tc_unit_liq_006_007_guard_holds_for_any_combination(
+                    p in any_params(),
+                    n in 0usize..50,
+                    k in prop_oneof![Just(1.0), 1.0..4.0f64],
+                ) {
+                    let face = &FACES[n];
+                    let c = times(&face.controls(&p), k);
+                    let g = face.guard(&c);
+                    let [lo, hi] = det_range(&g.grid);
+                    prop_assert!(lo >= 0.25 && hi <= 4.0, "det {lo} {hi}");
+                    prop_assert!(face.drift(&g.controls) <= 0.05 + 1e-3);
+                    prop_assert_eq!(g.lambda_eff < 1.0, !g.limited.is_empty());
+
+                    let raw = solve(&face.frame, &c);
+                    // chiều ngược lại không đúng: trường gốc không gập vẫn có thể gập sau khi nhân λ_id
+                    prop_assert!(jacobian_ok(&raw) || g.limited.contains(&Limited::Fold));
+                    // `id_drift` chỉ có nghĩa khi trường không gập
+                    if jacobian_ok(&raw) {
+                        let drifts = face.drift(&c) > f64::from(0.05f32);
+                        prop_assert_eq!(g.limited.contains(&Limited::Identity), drifts);
+                        prop_assert_eq!(!g.limited.is_empty(), drifts);
+                    }
+                    if g.limited.is_empty() {
+                        prop_assert_eq!(g.grid, raw);
+                    } else if g.lambda_eff < 0.99 {
+                        // λ lớn nhất: thêm 0,01 thì vi phạm lại
+                        let more = times(&c, g.lambda_eff + 0.01);
+                        let bad = !jacobian_ok(&solve(&face.frame, &more)) || face.drift(&more) > 0.05;
+                        prop_assert!(bad, "λ {}", g.lambda_eff);
+                    }
+                }
+            }
         }
-        if g.limited.is_empty() {
-            prop_assert_eq!(g.grid, raw);
-        } else if g.lambda_eff < 0.99 {
-            // λ lớn nhất: thêm 0,01 thì vi phạm lại
-            let more = times(&c, g.lambda_eff + 0.01);
-            let bad = !jacobian_ok(&solve(&face.frame, &more)) || face.drift(&more) > 0.05;
-            prop_assert!(bad, "λ {}", g.lambda_eff);
-        }
-    }
+    )* };
 }
+guard_parts!(guard_parts_a guard_parts_b guard_parts_c guard_parts_d);
 
 // TC-UNIT-LIQ-006, TC-UNIT-LIQ-007: đầu vào thu nhỏ từ lỗi CI với MLS (λ = 0,653924942).
 #[test]
@@ -376,45 +410,54 @@ fn violates(m: &LiquifyMetrics, caps: &Caps) -> bool {
         || over(m.id_drift, caps.id_drift)
 }
 
-proptest! {
-    #![proptest_config(cases(1000))]
+macro_rules! caps_parts {
+    ($($part:ident)*) => { $(
+        mod $part {
+            use super::*;
 
-    // TC-UNIT-LIQ-008 (AC-R05-07): sau λ mọi số đo ≤ trần, λ + 0,01 vi phạm, slider cắt về 0.
-    #[test]
-    fn tc_unit_liq_008_scale_to_caps_is_maximal(
-        p in any_params(),
-        n in 0usize..50,
-        level in 0usize..5,
-    ) {
-        let face = &FACES[n];
-        // 4 = trần của AC: mặt 4 %, mắt 5 %, không trần id_drift
-        let caps = LEVEL_CAPS.get(level).map_or(
-            Caps { disp_max_pct: Some(4.0), eye_pct: Some(5.0), ..Caps::default() },
-            |&[disp, eye, drift]| Caps {
-                disp_max_pct: Some(disp),
-                eye_pct: Some(eye),
-                id_drift: Some(drift),
-                part_pct: vec![],
-            },
-        );
-        let out = scale_to_caps(&p, &caps, |p| face.measure(p)).expect("known parts");
-        prop_assert_eq!(out.before, p);
-        prop_assert!(!violates(&face.measure(&out.after), &caps));
+            proptest! {
+                #![proptest_config(cases(250))]
 
-        let lambda = f64::from(out.lambda);
-        for (before, after) in sliders(&p).into_iter().zip(sliders(&out.after)) {
-            let (exact, after) = (lambda * f64::from(before), f64::from(after));
-            prop_assert!((exact - after).abs() < 1.0 + 1e-4);
-            prop_assert!(after.abs() <= exact.abs() + 1e-4);
+                // TC-UNIT-LIQ-008 (AC-R05-07): sau λ mọi số đo ≤ trần, λ + 0,01 vi phạm, slider cắt về 0.
+                #[test]
+                fn tc_unit_liq_008_scale_to_caps_is_maximal(
+                    p in any_params(),
+                    n in 0usize..50,
+                    level in 0usize..5,
+                ) {
+                    let face = &FACES[n];
+                    // 4 = trần của AC: mặt 4 %, mắt 5 %, không trần id_drift
+                    let caps = LEVEL_CAPS.get(level).map_or(
+                        Caps { disp_max_pct: Some(4.0), eye_pct: Some(5.0), ..Caps::default() },
+                        |&[disp, eye, drift]| Caps {
+                            disp_max_pct: Some(disp),
+                            eye_pct: Some(eye),
+                            id_drift: Some(drift),
+                            part_pct: vec![],
+                        },
+                    );
+                    let out = scale_to_caps(&p, &caps, |p| face.measure(p)).expect("known parts");
+                    prop_assert_eq!(out.before, p);
+                    prop_assert!(!violates(&face.measure(&out.after), &caps));
+
+                    let lambda = f64::from(out.lambda);
+                    for (before, after) in sliders(&p).into_iter().zip(sliders(&out.after)) {
+                        let (exact, after) = (lambda * f64::from(before), f64::from(after));
+                        prop_assert!((exact - after).abs() < 1.0 + 1e-4);
+                        prop_assert!(after.abs() <= exact.abs() + 1e-4);
+                    }
+                    if lambda < 0.99 {
+                        let more = times(&face.controls(&p), lambda + 0.01);
+                        let bad = violates(&face.metrics(&face.forward(&more)), &caps)
+                            || !jacobian_ok(&solve(&face.frame, &more));
+                        prop_assert!(bad, "λ {lambda}");
+                    }
+                }
+            }
         }
-        if lambda < 0.99 {
-            let more = times(&face.controls(&p), lambda + 0.01);
-            let bad = violates(&face.metrics(&face.forward(&more)), &caps)
-                || !jacobian_ok(&solve(&face.frame, &more));
-            prop_assert!(bad, "λ {lambda}");
-        }
-    }
+    )* };
 }
+caps_parts!(caps_parts_a caps_parts_b caps_parts_c caps_parts_d);
 
 // TC-UNIT-LIQ-008: với TPS, công thức tuyến tính có thể cho λ quá nhỏ.
 #[test]

@@ -2041,6 +2041,96 @@
   },
   "context": {
     "profile": {
+      "wedding": {
+        "label": "Cưới",
+        "tooltip_short": "Hạnh phúc, ấm, thanh lịch",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Cưới. Khi nào dùng: Khi chọn hồ sơ cho ảnh cưới. Giá trị thường dùng: Hạnh phúc, ấm, thanh lịch. Lưu ý: Tránh da nhựa; váy trắng cháy. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "prewedding": {
+        "label": "Pre-wedding / ảnh viện",
+        "tooltip_short": "Trong trẻo, nhẹ nhàng, giàu chất điện ảnh",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Pre-wedding / ảnh viện. Khi nào dùng: Khi chọn hồ sơ cho ảnh pre-wedding / ảnh viện. Giá trị thường dùng: Trong trẻo, nhẹ nhàng, giàu chất điện ảnh. Lưu ý: Tránh mắt phóng; mặt trắng cổ đen. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "graduation": {
+        "label": "Kỷ yếu / tốt nghiệp",
+        "tooltip_short": "Da tự nhiên, trẻ trung, giống bạn thật",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Kỷ yếu / tốt nghiệp. Khi nào dùng: Khi chọn hồ sơ cho ảnh kỷ yếu / tốt nghiệp. Giá trị thường dùng: Trẻ trung, giống bạn thật. Lưu ý: Tránh làm mọi khuôn mặt giống nhau. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "corporate": {
+        "label": "Doanh nghiệp / CCCD",
+        "tooltip_short": "Chân thực, không làm đẹp rõ rệt",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Doanh nghiệp / CCCD. Khi nào dùng: Khi chọn hồ sơ cho ảnh doanh nghiệp / cccd. Giá trị thường dùng: Tin cậy, chân thực. Lưu ý: Tránh liquify; làm đẹp rõ rệt. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "beauty_ad": {
+        "label": "Quảng cáo mỹ phẩm",
+        "tooltip_short": "Da chỉn chu, giữ kết cấu tự nhiên",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Quảng cáo mỹ phẩm. Khi nào dùng: Khi chọn hồ sơ cho ảnh quảng cáo mỹ phẩm. Giá trị thường dùng: Da chỉn chu, giữ kết cấu tự nhiên. Lưu ý: Tránh da nhựa; sai màu sản phẩm; thiếu nhãn retouch ở một số thị trường. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "fashion": {
+        "label": "Thời trang editorial",
+        "tooltip_short": "Phong cách, concept",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Thời trang editorial. Khi nào dùng: Khi chọn hồ sơ cho ảnh thời trang editorial. Giá trị thường dùng: Phong cách, concept. Lưu ý: Tránh mất chất liệu vải. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "street": {
+        "label": "Đường phố",
+        "tooltip_short": "Khoảnh khắc thật",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Đường phố. Khi nào dùng: Khi chọn hồ sơ cho ảnh đường phố. Giá trị thường dùng: Khoảnh khắc thật. Lưu ý: Tránh retouch da. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "travel": {
+        "label": "Du lịch",
+        "tooltip_short": "Gợi cảm xúc nơi chốn",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Du lịch. Khi nào dùng: Khi chọn hồ sơ cho ảnh du lịch. Giá trị thường dùng: Gợi cảm xúc nơi chốn. Lưu ý: Tránh hdr halo; bão hoà quá mức. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "food": {
+        "label": "Món ăn",
+        "tooltip_short": "Thèm ăn, tươi, ấm",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Món ăn. Khi nào dùng: Khi chọn hồ sơ cho ảnh món ăn. Giá trị thường dùng: Thèm ăn, tươi, ấm. Lưu ý: Tránh ám xanh và cháy vùng sáng. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "product": {
+        "label": "Sản phẩm",
+        "tooltip_short": "Đúng màu, sạch",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Sản phẩm. Khi nào dùng: Khi chọn hồ sơ cho ảnh sản phẩm. Giá trị thường dùng: Đúng màu, sạch. Lưu ý: Tránh sai màu so với thật. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "newborn": {
+        "label": "Sơ sinh",
+        "tooltip_short": "Dịu dàng, ấm",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Sơ sinh. Khi nào dùng: Khi chọn hồ sơ cho ảnh sơ sinh. Giá trị thường dùng: Dịu dàng, ấm. Lưu ý: Tránh làm đều da quá mức; cast vàng/xanh. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "elderly": {
+        "label": "Người lớn tuổi",
+        "tooltip_short": "Phẩm giá, kết cấu",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Người lớn tuổi. Khi nào dùng: Khi chọn hồ sơ cho ảnh người lớn tuổi. Giá trị thường dùng: Phẩm giá, kết cấu. Lưu ý: Tránh xoá nếp nhăn; trẻ hoá giả. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "mens": {
+        "label": "Chân dung nam",
+        "tooltip_short": "Khoẻ khoắn, tự nhiên",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Chân dung nam. Khi nào dùng: Khi chọn hồ sơ cho ảnh chân dung nam. Giá trị thường dùng: Khoẻ khoắn, tự nhiên. Lưu ý: Tránh da quá mịn/hồng; v-line quá đà. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "aodai": {
+        "label": "Áo dài / đồ truyền thống",
+        "tooltip_short": "Đúng màu vải, thanh lịch",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Áo dài / đồ truyền thống. Khi nào dùng: Khi chọn hồ sơ cho ảnh áo dài / đồ truyền thống. Giá trị thường dùng: Đúng màu vải, thanh lịch. Lưu ý: Tránh biến dạng hoa văn; sai màu lụa. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "night_neon": {
+        "label": "Đêm / neon",
+        "tooltip_short": "Giữ ám màu đèn có chủ đích",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Đêm / neon. Khi nào dùng: Khi chọn hồ sơ cho ảnh đêm / neon. Giá trị thường dùng: Giữ không khí và ám màu có chủ đích. Lưu ý: Tránh nhiễu màu; da ám tím ngoài ý muốn. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
       "select": {
         "label": "Ngữ cảnh chụp",
         "tooltip_short": "Chọn loại ảnh: chân dung, cưới, kỷ yếu... để gợi ý đúng tông.",
@@ -2591,6 +2681,54 @@
     }
   },
   "common": {
+    "context": {
+      "goal": {
+        "wedding": "Hạnh phúc, ấm, thanh lịch",
+        "prewedding": "Trong trẻo, nhẹ nhàng, giàu chất điện ảnh",
+        "graduation": "Trẻ trung, giống bạn thật",
+        "corporate": "Tin cậy, chân thực",
+        "beauty_ad": "Da chỉn chu, giữ kết cấu tự nhiên",
+        "fashion": "Phong cách, concept",
+        "street": "Khoảnh khắc thật",
+        "travel": "Gợi cảm xúc nơi chốn",
+        "food": "Thèm ăn, tươi, ấm",
+        "product": "Đúng màu, sạch",
+        "newborn": "Dịu dàng, ấm",
+        "elderly": "Phẩm giá, kết cấu",
+        "mens": "Khoẻ khoắn, tự nhiên",
+        "aodai": "Đúng màu vải, thanh lịch",
+        "night_neon": "Giữ không khí và ám màu có chủ đích"
+      },
+      "avoid": {
+        "wedding_1": "Da nhựa",
+        "wedding_2": "Váy trắng cháy",
+        "prewedding_1": "Mắt phóng",
+        "prewedding_2": "Mặt trắng cổ đen",
+        "graduation_1": "Làm mọi khuôn mặt giống nhau",
+        "corporate_1": "Liquify",
+        "corporate_2": "Làm đẹp rõ rệt",
+        "beauty_ad_1": "Da nhựa",
+        "beauty_ad_2": "Sai màu sản phẩm",
+        "beauty_ad_3": "Thiếu nhãn retouch ở một số thị trường",
+        "fashion_1": "Mất chất liệu vải",
+        "street_1": "Retouch da",
+        "travel_1": "HDR halo",
+        "travel_2": "Bão hoà quá mức",
+        "food_1": "Ám xanh",
+        "food_2": "Cháy vùng sáng",
+        "product_1": "Sai màu so với thật",
+        "newborn_1": "Làm đều da quá mức",
+        "newborn_2": "Cast vàng/xanh",
+        "elderly_1": "Xoá nếp nhăn",
+        "elderly_2": "Trẻ hoá giả",
+        "mens_1": "Da quá mịn/hồng",
+        "mens_2": "V-line quá đà",
+        "aodai_1": "Biến dạng hoa văn",
+        "aodai_2": "Sai màu lụa",
+        "night_neon_1": "Nhiễu màu",
+        "night_neon_2": "Da ám tím ngoài ý muốn"
+      }
+    },
     "batch": {
       "autosync_targets": "{count, plural, other {Tự đồng bộ: # ảnh}}",
       "primary_description": "{name}, ảnh chủ",
@@ -3709,7 +3847,8 @@
       "mask_add": "Thêm mask",
       "mask_edit": "Chỉnh mask",
       "mask_delete": "Xóa mask",
-      "retouch_apply": "Áp dụng Heal / Clone / Remove"
+      "retouch_apply": "Áp dụng Heal / Clone / Remove",
+      "skin_retouch": "Chỉnh da"
     },
     "mask": {
       "stroke_budget_warn": "Dữ liệu nét cọ đã gần giới hạn (1,5/2 MiB). Hãy dùng Gộp nét để giải phóng.",
