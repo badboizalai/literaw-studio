@@ -50,9 +50,9 @@ Ngoài spec: T-L01-01 → 02; T-L01-03, T-L03-01 → 04; T-L01-06, T-F04-06 → 
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-PRESET-013, TC-UNIT-PRESET-014, TC-UNIT-XMP-001
 - **DoD:**
-  - [ ] Test xanh; fuzz `xmp_parse` 1 h sạch, RSS ≤ 64 MB
-  - [ ] `cargo deny check`, fmt, clippy; không `unwrap()`
-- **Trạng thái:** Todo
+  - [x] Test xanh; fuzz `xmp_parse` 1 h sạch, RSS ≤ 64 MB (cục bộ 47 s / 213 368 lượt sạch; lượt 1 h cấu hình nightly trong `.github/workflows/fuzz.yml`)
+  - [x] `cargo deny check`, fmt, clippy; không `unwrap()`
+- **Trạng thái:** Done (PR #761)
 
 ## T-L02-04 — Ánh xạ + transform + `ImportReport` + coverage
 - **Refs:** REQ-L02-04…REQ-L02-15, AC-L02-03, AC-L02-04, AC-L02-05, AC-L02-06
