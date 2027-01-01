@@ -4,11 +4,16 @@
 use literaw_ai::parsing::ParseError;
 use tokio_util::sync::CancellationToken;
 
+pub mod node;
 pub mod person;
 pub mod saliency_classic;
 pub mod sky_classic;
 pub mod subject;
 
+pub use node::{
+    SceneSegOutput, SceneSegmentationPipeline, SceneSegmenter, SegTask, a05_cache_key,
+    run_scene_segmentation,
+};
 pub use person::{segment_person, segment_person_from_registry};
 pub use saliency_classic::classic_focus_saliency;
 pub use sky_classic::{CLASSIC_SKY_IMPL_VERSION, classic_sky, classic_sky_from_analysis};

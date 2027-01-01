@@ -1122,10 +1122,51 @@
     {
       "args": [
         "sessionId",
+        "level",
+        "faceIds",
+        "contextId"
+      ],
+      "name": "ret_apply_auto",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
         "faceIds",
         "channel"
       ],
       "name": "ret_face_landmarks_stream",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId"
+      ],
+      "name": "ret_get_metrics",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "layerIds"
+      ],
+      "name": "ret_layer_delete",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "layer"
+      ],
+      "name": "ret_layer_upsert",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "overlay"
+      ],
+      "name": "ret_set_overlay",
       "returns": true
     },
     {

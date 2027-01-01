@@ -66,7 +66,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-FX-001 — crop lệch tâm, xoay, distortion, roundness và giữ highlight.
 - **DoD:** Golden đúng hình học và highlight. Mốc hiệu năng kiểm ở T-L03-08.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #695)
 
 ## T-L03-06 — Nối N16 vào executor chung và kiểm tile
 - **Refs:** REQ-L03-01…REQ-L03-03, REQ-L03-19, REQ-L03-22, AC-L03-01, AC-L03-10

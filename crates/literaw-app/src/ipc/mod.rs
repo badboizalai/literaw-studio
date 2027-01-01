@@ -15,6 +15,7 @@ pub mod mask;
 pub mod mask_ai;
 pub mod mask_overlay;
 pub mod retouch_faces;
+pub mod retouch_skin;
 pub mod settings;
 pub mod storage;
 pub mod version;
@@ -86,6 +87,11 @@ pub fn commands() -> Commands<tauri::Wry> {
         ai::ai_cache_purge,
         retouch_faces::ret_analyze_faces,
         retouch_faces::ret_face_landmarks_stream,
+        retouch_skin::ret_apply_auto,
+        retouch_skin::ret_layer_upsert,
+        retouch_skin::ret_layer_delete,
+        retouch_skin::ret_get_metrics,
+        retouch_skin::ret_set_overlay,
         compare::dev_compare_set,
         compare::geom_view_map,
         geom::geom_rotate,
