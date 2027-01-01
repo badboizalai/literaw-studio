@@ -680,7 +680,7 @@ fn finalize(
     image: &ExportImage,
     watch: Option<&dyn ExportWatch>,
 ) -> Result<(), ErrorCode> {
-    (output.0)()?;
+    tracing::debug_span!("export.finalize").in_scope(output.0)?;
     if let Some(watch) = watch {
         watch.image(image, ImageEnd::Done);
     }

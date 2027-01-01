@@ -1,4 +1,4 @@
-//! SPEC-L03 — Grain acceptance through the N16 and N17 references.
+//! SPEC-L03 — Golden checks for N16 effects.
 #![allow(clippy::cast_precision_loss, clippy::unwrap_used)]
 
 use std::f64::consts::TAU;
@@ -369,5 +369,411 @@ mod vignette {
             .fold(0.0_f32, f32::max);
         eprintln!("TC-GOLD-FX-001: HDR max gain error {max_error:.2e}");
         assert!(max_error <= 0.01);
+    }
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::expect_used)]
+#[path = "../../literaw-gpu/tests/demosaic_util/mod.rs"]
+pub(crate) mod demosaic_util;
+
+mod light_effects {
+    #![allow(clippy::cast_possible_truncation)]
+
+    use std::sync::Arc;
+
+    use crate::demosaic_util::gpu;
+    use literaw_color::curvespace::perceptual_luma_inv;
+    use literaw_color::drt::DRT_V1;
+    use literaw_color::icc::TargetKind;
+    use literaw_color::measure::{Mt0, delta_e_2000};
+    use literaw_core::graph::{CacheKey, Roi};
+    use literaw_core::nodes::effects::cpu_ref::{EffectsFrame, apply, prepare_light};
+    use literaw_core::nodes::output::{BitDepth, OutputTarget, OutputTransform};
+    use literaw_core::params::{Effects, GlowMode};
+    use literaw_core::pyramid::LinearImage;
+    use literaw_core::tiles::global::GlobalData;
+    use literaw_gpu::nodes::effects::{
+        EffectsL3Source, EffectsLightStage, EffectsStage, EffectsUniform, GrainUniform,
+        apply_effects_gpu,
+    };
+
+    const Y_REC2020: [f64; 3] = [0.2627, 0.6780, 0.0593];
+    const HALATION_TINT: [f32; 3] = [1.00, 0.35, 0.08];
+
+    fn luma(px: [f32; 3]) -> f64 {
+        Y_REC2020[0] * f64::from(px[0])
+            + Y_REC2020[1] * f64::from(px[1])
+            + Y_REC2020[2] * f64::from(px[2])
+    }
+
+    fn make_stage(
+        e: &Effects,
+        l3: &LinearImage,
+        view_size: (u32, u32),
+        source_size: (u32, u32),
+        level: u8,
+    ) -> EffectsStage {
+        let long_edge = f64::from(view_size.0.max(view_size.1));
+        let glow_on = e.glow.amount != 0;
+        let hal_on = e.halation.amount != 0;
+        let glow_sigma_l3 = if glow_on {
+            (long_edge * (0.002 + 0.05 * f64::from(e.glow.radius) / 100.0) / 8.0) as f32
+        } else {
+            0.0
+        };
+        let halation_sigma_l3 = if hal_on {
+            (long_edge * (0.001 + 0.02 * f64::from(e.halation.radius) / 100.0) / 8.0) as f32
+        } else {
+            0.0
+        };
+        let tint_y =
+            0.2627 * HALATION_TINT[0] + 0.6780 * HALATION_TINT[1] + 0.0593 * HALATION_TINT[2];
+        let hal_scale = 1.5 * f32::from(e.halation.amount) / 100.0 / tint_y;
+        let glow_gain = match e.glow.mode {
+            GlowMode::Bloom => 0.6 * f32::from(e.glow.amount) / 100.0,
+            GlowMode::Orton => 0.5 * f32::from(e.glow.amount) / 100.0,
+        };
+        let step = f32::from(1_u16 << level);
+        EffectsStage {
+            uniform: EffectsUniform {
+                grain: GrainUniform::default(),
+                view_size_px: [view_size.0 as f32, view_size.1 as f32],
+                vignette_s: [1.0, 1.0],
+                vignette_shape: [2.0, 0.35, 0.05, 0.0],
+                vignette_h: 0.0,
+                enable_mask: u32::from(glow_on) | (u32::from(hal_on) << 1),
+                grid_scale: [0.0, 0.0],
+                uv_origin: [0.0, 0.0],
+                uv_scale: [step / source_size.0 as f32, step / source_size.1 as f32],
+                halation_tint: [
+                    hal_scale * HALATION_TINT[0],
+                    hal_scale * HALATION_TINT[1],
+                    hal_scale * HALATION_TINT[2],
+                    0.0,
+                ],
+                glow_gain,
+                glow_mode: u32::from(matches!(e.glow.mode, GlowMode::Orton)),
+                padding: [0; 2],
+            },
+            grid: Arc::from([]),
+            light: Some(EffectsLightStage {
+                key: [0; 32],
+                l3_source: EffectsL3Source {
+                    width: l3.w,
+                    height: l3.h,
+                    rgba: Arc::from(l3.data.as_slice()),
+                },
+                glow_sigma_l3,
+                glow_threshold_y: perceptual_luma_inv(&DRT_V1, f32::from(e.glow.threshold) / 100.0),
+                glow_mode: u32::from(matches!(e.glow.mode, GlowMode::Orton)),
+                halation_sigma_l3,
+                halation_threshold_y: perceptual_luma_inv(&DRT_V1, 0.80),
+            }),
+        }
+    }
+
+    fn cpu_render(
+        source: &LinearImage,
+        l3: &LinearImage,
+        effects: &Effects,
+        level: u8,
+    ) -> Vec<[f32; 3]> {
+        let size = (source.w << level, source.h << level);
+        let light = GlobalData {
+            key: CacheKey([0; 32]),
+            textures: prepare_light(l3, effects, size),
+            stats: vec![],
+        };
+        let frame = EffectsFrame {
+            roi: Roi {
+                x: 0,
+                y: 0,
+                w: source.w,
+                h: source.h,
+            },
+            level,
+            source_size: size,
+            view_size: size,
+            resize_scale: 1.0,
+            source_fast_hash: "",
+            source_to_view: &Some,
+        };
+        let input = Arc::from(rgb(source.data.iter().copied()).as_flattened());
+        let out = apply(&input, effects, &frame, Some(&light)).unwrap();
+        out.pixels.as_chunks::<3>().0.to_vec()
+    }
+
+    fn gpu_render(
+        source: &LinearImage,
+        l3: &LinearImage,
+        effects: &Effects,
+        level: u8,
+    ) -> Option<Vec<[f32; 3]>> {
+        let (device, queue) = gpu()?;
+        let size = (source.w << level, source.h << level);
+        let stage = make_stage(effects, l3, size, size, level);
+        let out = apply_effects_gpu(&device, &queue, &source.data, (source.w, source.h), &stage);
+        assert_eq!(out.len(), source.data.len());
+        Some(rgb(out))
+    }
+
+    fn rgb(rgba: impl IntoIterator<Item = [f32; 4]>) -> Vec<[f32; 3]> {
+        rgba.into_iter().map(|[r, g, b, _]| [r, g, b]).collect()
+    }
+
+    fn compare_de(label: &str, actual: &[[f32; 3]], expected: &[[f32; 3]]) {
+        let mt = Mt0::new().unwrap();
+        let mut deltas: Vec<f64> = actual
+            .iter()
+            .zip(expected)
+            .map(|(&x, &y)| delta_e_2000(mt.mt1(x), mt.mt1(y)))
+            .collect();
+        deltas.sort_by(f64::total_cmp);
+        let mean = deltas.iter().sum::<f64>() / deltas.len() as f64;
+        let p95 = deltas[(95 * deltas.len()).div_ceil(100) - 1];
+        eprintln!("{label} GPU/CPU ΔE00 mean={mean:.5} p95={p95:.5}");
+        assert!(mean <= 0.1 && p95 <= 0.5);
+    }
+
+    // TC-GOLD-FX-003
+    #[test]
+    fn bloom_night_neon_and_impulse_energy_cpu_and_gpu() {
+        // Synthetic night neon emitters at L3, with a separate impulse for energy.
+        const N: u32 = 128;
+        let mut neon = LinearImage {
+            w: N,
+            h: N,
+            data: vec![[0.005, 0.005, 0.005, 1.0]; (N * N) as usize],
+        };
+        for (x, y, color) in [
+            (40, 48, [6.0, 0.4, 2.5, 1.0]),
+            (84, 72, [0.5, 4.5, 8.0, 1.0]),
+            (64, 64, [10.0, 9.0, 8.0, 1.0]),
+        ] {
+            for row in y - 1..=y + 1 {
+                for col in x - 1..=x + 1 {
+                    neon.data[(row * N + col) as usize] = color;
+                }
+            }
+        }
+        let mut effects = Effects::default();
+        effects.glow.amount = 60;
+        effects.glow.radius = 30;
+        effects.glow.threshold = 70;
+
+        let check_neon = |output: &[[f32; 3]]| {
+            assert!(luma(output[(64 * N + 67) as usize]) > 0.05);
+            assert!(luma(output[0]) < 0.01);
+        };
+        let cpu = cpu_render(&neon, &neon, &effects, 3);
+        check_neon(&cpu);
+        if let Some(gpu) = gpu_render(&neon, &neon, &effects, 3) {
+            check_neon(&gpu);
+            compare_de("TC-GOLD-FX-003 night neon", &gpu, &cpu);
+        }
+
+        let mut impulse = LinearImage {
+            w: N,
+            h: N,
+            data: vec![[0.0, 0.0, 0.0, 1.0]; (N * N) as usize],
+        };
+        impulse.data[(64 * N + 64) as usize] = [40.0, 40.0, 40.0, 1.0];
+        let check_impulse = |output: &[[f32; 3]], backend: &str| {
+            let threshold = f64::from(perceptual_luma_inv(&DRT_V1, 0.70));
+            let expected = 0.6 * 0.6 * (40.0 - threshold);
+            let sigma = f64::from(N) * (0.002 + 0.05 * 0.30);
+            let (mut total, mut tail) = (0.0, 0.0);
+            for (index, (&out, &[r, g, b, _])) in output.iter().zip(&impulse.data).enumerate() {
+                let added = luma(out) - luma([r, g, b]);
+                total += added;
+                let (col, row) = (index as u32 % N, index as u32 / N);
+                if f64::from(col.abs_diff(64)).hypot(f64::from(row.abs_diff(64))) > 3.0 * sigma {
+                    tail += added;
+                }
+            }
+            let energy_error = (total / expected - 1.0).abs();
+            eprintln!(
+                "TC-GOLD-FX-003 {backend} bloom: energy error {:.3}%, 3σ tail {:.3}%",
+                100.0 * energy_error,
+                100.0 * tail / total
+            );
+            assert!(
+                energy_error <= 0.02,
+                "{backend}: total {total} vs {expected}"
+            );
+            assert!(
+                tail <= 0.02 * total,
+                "{backend}: tail ratio {}",
+                tail / total
+            );
+        };
+        check_impulse(&cpu_render(&impulse, &impulse, &effects, 3), "CPU");
+        if let Some(gpu) = gpu_render(&impulse, &impulse, &effects, 3) {
+            check_impulse(&gpu, "GPU");
+        }
+    }
+
+    // TC-GOLD-FX-003
+    #[test]
+    fn orton_preserves_hdr_highlights() {
+        let mut source = LinearImage {
+            w: 128,
+            h: 64,
+            data: vec![[0.18, 0.18, 0.18, 1.0]; 128 * 64],
+        };
+        let highlight = 32 * 128 + 64;
+        source.data[highlight] = [8.0, 8.0, 8.0, 1.0];
+        let mut effects = Effects::default();
+        effects.glow.amount = 60;
+        effects.glow.radius = 30;
+        effects.glow.mode = GlowMode::Orton;
+        let check_hdr = |output: &[[f32; 3]]| {
+            assert!(
+                luma(output[highlight]) > 7.5,
+                "Orton must preserve HDR highlights"
+            );
+            assert!(output[0][0] > 0.18 * 1.02, "Orton must lift midtones");
+        };
+        let cpu = cpu_render(&source, &source, &effects, 3);
+        check_hdr(&cpu);
+        if let Some(gpu) = gpu_render(&source, &source, &effects, 3) {
+            check_hdr(&gpu);
+            compare_de("TC-GOLD-FX-003 Orton HDR", &gpu, &cpu);
+        }
+    }
+
+    // TC-GOLD-FX-003: L3 is sampled bilinearly into a smooth 16-bit gradient at L0.
+    #[test]
+    fn glow_keeps_16_bit_gradient_smooth() {
+        let ramp = |width, height| LinearImage {
+            w: width,
+            h: height,
+            data: (0..height)
+                .flat_map(|_| {
+                    (0..width).map(move |col| {
+                        let t = (col as f32 + 0.5) / width as f32;
+                        let value = 0.02 + 2.5 * t * t;
+                        [value, value, value, 1.0]
+                    })
+                })
+                .collect(),
+        };
+        let source = ramp(1024, 32);
+        let l3 = ramp(source.w / 8, source.h / 8);
+        let transform = OutputTransform::new(
+            OutputTarget {
+                kind: TargetKind::Srgb,
+                icc_hash: None,
+                bits: BitDepth::U16,
+                dither: false,
+            },
+            None,
+        )
+        .unwrap();
+        for mode in [GlowMode::Bloom, GlowMode::Orton] {
+            let mut effects = Effects::default();
+            effects.glow.amount = 60;
+            effects.glow.radius = 30;
+            effects.glow.threshold = 50;
+            effects.glow.mode = mode;
+            let check_gradient = |output: &[[f32; 3]], backend: &str| {
+                let row = source.h / 2;
+                let codes: Vec<i32> = (0..source.w)
+                    .map(|col| {
+                        let encoded = transform.encode(output[(row * source.w + col) as usize]);
+                        transform.quantize(encoded, col, row)[0] as i32
+                    })
+                    .collect();
+                assert!(codes.is_sorted(), "{backend} {mode:?} gradient reversed");
+                let max_second_diff = codes
+                    .as_slice()
+                    .array_windows::<3>()
+                    .map(|&[a, b, c]| (c - 2 * b + a).abs())
+                    .max()
+                    .unwrap();
+                eprintln!(
+                    "TC-GOLD-FX-003 {backend} {mode:?} 16-bit gradient: max_d2={max_second_diff} codes"
+                );
+                assert!(
+                    max_second_diff <= 16,
+                    "{backend} {mode:?}: max_d2={max_second_diff}"
+                );
+            };
+            check_gradient(&cpu_render(&source, &l3, &effects, 0), "CPU");
+            if let Some(gpu) = gpu_render(&source, &l3, &effects, 0) {
+                check_gradient(&gpu, "GPU");
+            }
+        }
+    }
+
+    // TC-GOLD-FX-004
+    #[test]
+    fn halation_hue_finite_support_and_below_threshold_cpu_and_gpu() {
+        let (width, height) = (128_u32, 96_u32);
+        let spots = [(32_u32, 40_u32), (42, 48), (92, 34)];
+        let mut source = LinearImage {
+            w: width,
+            h: height,
+            data: vec![[0.0, 0.0, 0.0, 1.0]; (width * height) as usize],
+        };
+        // Preserve the sign bit of -0.0 outside the halo and below threshold.
+        for pixel in &mut source.data[..8] {
+            pixel[0] = -0.0;
+        }
+        for &(col, row) in &spots {
+            source.data[(row * width + col) as usize] = [4.0, 4.0, 4.0, 1.0];
+        }
+        let mut effects = Effects::default();
+        effects.halation.amount = 70;
+        effects.halation.radius = 40;
+        let limit = 3.0 * f64::from(width.max(height)) * (0.001 + 0.02 * 0.40) + 2.0;
+        let mt = Mt0::new().unwrap();
+        let check_halation = |output: &[[f32; 3]], backend: &str| {
+            let halo = output[(40 * width + 34) as usize];
+            assert!(luma(halo) > 1e-3, "{backend}: expected visible halo");
+            let lab = mt.mt1(halo);
+            let hue = lab[2].atan2(lab[1]).to_degrees().rem_euclid(360.0);
+            eprintln!("TC-GOLD-FX-004 {backend}: halo Lab hue={hue:.2}°");
+            assert!((30.0..=60.0).contains(&hue));
+            for (index, (&out, &[r, g, b, _])) in output.iter().zip(&source.data).enumerate() {
+                let (col, row) = (index as u32 % width, index as u32 / width);
+                if spots
+                    .iter()
+                    .all(|&(x, y)| f64::from(col.abs_diff(x).max(row.abs_diff(y))) > limit)
+                {
+                    assert_eq!(
+                        out.map(f32::to_bits),
+                        [r, g, b].map(f32::to_bits),
+                        "{backend}: pixel ({col},{row}) outside support changed"
+                    );
+                }
+            }
+        };
+        let cpu = cpu_render(&source, &source, &effects, 3);
+        check_halation(&cpu, "CPU");
+        if let Some(gpu) = gpu_render(&source, &source, &effects, 3) {
+            check_halation(&gpu, "GPU");
+            compare_de("TC-GOLD-FX-004 halation", &gpu, &cpu);
+        }
+
+        let threshold = perceptual_luma_inv(&DRT_V1, 0.80);
+        let mut below = source;
+        for (index, pixel) in below.data.iter_mut().enumerate() {
+            let value = threshold * 0.95 * (index % 89) as f32 / 89.0;
+            *pixel = [-0.0, value, value, 1.0];
+        }
+        let check_below = |output: &[[f32; 3]]| {
+            assert!(
+                output
+                    .iter()
+                    .zip(&below.data)
+                    .all(|(&out, &[r, g, b, _])| out.map(f32::to_bits)
+                        == [r, g, b].map(f32::to_bits))
+            );
+        };
+        check_below(&cpu_render(&below, &below, &effects, 3));
+        if let Some(gpu) = gpu_render(&below, &below, &effects, 3) {
+            check_below(&gpu);
+        }
     }
 }

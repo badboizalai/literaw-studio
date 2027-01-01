@@ -2,11 +2,12 @@
 
 use literaw_raw::meta::ImageMeta;
 
+use super::autoca::resolve_tca;
 use super::db::LensDb;
 use super::interp::{interp_distortion, interp_tca, interp_vignette, s_auto};
 use super::matcher::CROP_TOLERANCE;
 use super::models::radius_norm;
-use super::{ExifLensQuery, LensMatch, LensResolved, TcaModel};
+use super::{DistortionModel, ExifLensQuery, LensMatch, LensResolved, TcaModel};
 use crate::params::Lens;
 
 impl From<&ImageMeta> for ExifLensQuery {
@@ -40,6 +41,42 @@ impl<'a> ImageLens<'a> {
             db,
             exif,
         }
+    }
+
+    /// [`Self::resolve`], thêm TCA tự động khi `lens.ca` bật mà profile thiếu TCA hoặc không có
+    /// profile (REQ-P10-06). `lens.enable = false` tắt cả hai. `auto` chỉ chạy khi cần.
+    #[must_use]
+    pub fn resolve_with_auto_tca(
+        &self,
+        lens: &Lens,
+        size: (u32, u32),
+        auto: impl FnOnce() -> TcaModel,
+    ) -> Option<LensResolved> {
+        if !lens.enable {
+            return None;
+        }
+        let profile = self.resolve(lens, size);
+        let current = profile.as_ref().map_or(&TcaModel::None, |p| &p.tca);
+        let tca = resolve_tca(current, lens.ca, auto);
+        // Không có gì để sửa ⇒ giữ nguyên, để ảnh không profile vẫn không có `lens`.
+        if matches!(tca, TcaModel::None) || tca == (TcaModel::Linear { k_r: 1.0, k_b: 1.0 }) {
+            return profile;
+        }
+        let base = profile.unwrap_or_else(|| {
+            // TCA tuyến tính không phụ thuộc bán kính chuẩn hóa; chỉ cần > 0.
+            let r = f64::from(size.0).hypot(f64::from(size.1)) / 2.0;
+            LensResolved {
+                distortion: DistortionModel::None,
+                tca: TcaModel::None,
+                vignette: None,
+                r_norm_px: r,
+                r_norm_vig_px: r,
+                s_dist: 0.0,
+                v_vig: 0.0,
+                s_auto: 1.0,
+            }
+        });
+        Some(LensResolved { tca, ..base })
     }
 
     /// Hệ số cho khung S cỡ `size` px. `None` ("không có profile") khi lens tắt, `profile_id = none`,

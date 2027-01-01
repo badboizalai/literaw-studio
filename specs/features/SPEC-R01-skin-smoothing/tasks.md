@@ -187,7 +187,7 @@ flowchart LR
 - **DoD:**
   - [ ] Báo cáo bias + BAP đính kèm verification.md
   - [ ] Nhóm thiếu dữ liệu ghi rõ, không coi là đạt
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #748)
 
 ## Hoãn sau v1
 

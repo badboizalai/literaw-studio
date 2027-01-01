@@ -311,18 +311,45 @@ fn memory_ledger(s: &Settings) -> (Arc<AtomicLedger>, Arc<MemoryNodeCache>) {
 fn wire_settings(app: &tauri::App, ai: &Arc<AiState>, pool: &Arc<Mutex<CpuPool>>) {
     literaw_app::i18n::install(app);
     let store = app.state::<Arc<SettingsStore>>().inner();
-    apply_changed(&["/".to_owned()], &store.get(), ai, pool);
+    let library = app.state::<Library>().inner().clone();
+    let thumbs = app
+        .try_state::<Arc<ThumbnailService>>()
+        .map(|t| Arc::clone(t.inner()));
+    apply_changed(
+        &["/".to_owned()],
+        &store.get(),
+        ai,
+        pool,
+        &library,
+        thumbs.as_deref(),
+    );
     let (live, ai, pool) = (Arc::clone(store), Arc::clone(ai), Arc::clone(pool));
-    store.subscribe(move |paths| apply_changed(paths, &live.get(), &ai, &pool));
+    store.subscribe(move |paths| {
+        apply_changed(paths, &live.get(), &ai, &pool, &library, thumbs.as_deref());
+    });
 }
 
 /// Applies the settings in `paths` (JSON Pointers; `/` = everything) to what used a constant:
-/// `performance.threads`, `cache.ai_max_mb`, `privacy.air_gapped`, `sidecar.history_persist`
-/// (REQ-U09-14, -16). `paths.logs_dir` is read at startup only (REQ-F06-19).
-fn apply_changed(paths: &[String], s: &Settings, ai: &AiState, pool: &Mutex<CpuPool>) {
+/// `performance.threads`, `cache.thumbs_max_gb`, `cache.ai_max_mb`, `privacy.air_gapped`,
+/// `sidecar.history_persist` (REQ-U09-14, -16, REQ-U02-09). `paths.logs_dir` is read at startup
+/// only (REQ-F06-19).
+fn apply_changed(
+    paths: &[String],
+    s: &Settings,
+    ai: &AiState,
+    pool: &Mutex<CpuPool>,
+    library: &Library,
+    thumbs: Option<&ThumbnailService>,
+) {
     let hit = |prefix: &str| paths.iter().any(|p| p == "/" || p.starts_with(prefix));
     if hit("/performance") {
         apply_threads(pool, s);
+    }
+    if hit("/cache") {
+        library.apply_settings(s);
+        if let Some(thumbs) = thumbs {
+            thumbs.apply_settings(s);
+        }
     }
     if hit("/cache") || hit("/privacy") {
         ai.apply_settings(s);

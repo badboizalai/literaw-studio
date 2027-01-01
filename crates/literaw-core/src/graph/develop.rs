@@ -6,7 +6,7 @@
 //! [`TileExporter`](crate::export::TileExporter)).
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
@@ -18,6 +18,7 @@ use literaw_color::oklab::OklabWork;
 use literaw_gpu::develop::{DevelopFrame, PresenceStage, ToneStage, Uniform};
 use literaw_gpu::megapass::{GRADING_PARAMS_SIZE, HSL_PARAMS_SIZE};
 use literaw_gpu::nodes::demosaic::wgpu;
+use literaw_gpu::nodes::effects::{EffectsL3Source, EffectsLightStage};
 use literaw_retouch::features::{
     DecodedFeatureLayer, EyeEnhancer, EyeInput, FeatureError, FeatureMasks, IrisCircle, LipColorer,
     LipInput, TeethInput, TeethWhitener, decode_layer,
@@ -35,7 +36,7 @@ use crate::geom::{GeomConsts, GeomMap, Orientation, VignetteParamsGpu, WarpParam
 use crate::graph::cache::{
     AdapterClass, CacheEntry, CacheKey, CachePayload, NodeCache, Quality, RenderCtx, Roi, cache_key,
 };
-use crate::graph::exec_cpu::{ExecError, NodeExec, NodeInput};
+use crate::graph::exec_cpu::{ExecError, ExecRequest, NodeExec, NodeInput};
 use crate::graph::graph::{PipelineGraph, Purpose};
 use crate::graph::registry::{
     DenoiseNode, NodeDesc, NodeId, NodeRegistry, SharpenNode, default_registry, denoise_key_ext,
@@ -52,8 +53,12 @@ use crate::nodes::color_base::{ColorBaseNode, ColorBaseSource, WhiteBalanceNode}
 use crate::nodes::curve::node::CurveNode;
 use crate::nodes::curve::{CURVE_CONSTS, CurveResolved};
 use crate::nodes::demosaic::pad::Cfa;
-use crate::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
-use crate::nodes::denoise::NoiseModel;
+use crate::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource, resolve_algo};
+use crate::nodes::denoise::{DenoiseResolved, NoiseModel, run_denoise};
+use crate::nodes::effects::global::{
+    GLOBAL_LEVEL as EFFECTS_GLOBAL_LEVEL, gpu_light_stage, light_extra_key, light_params_digest,
+    prepare_n16_light_lazy,
+};
 use crate::nodes::effects::{
     EffectsView, ViewCache, cpu_ref, has_light_effects, has_pixel_effects,
 };
@@ -83,9 +88,11 @@ use crate::ops::{bilateral_grid::BilateralGrid, pyramid::Plane};
 use crate::optics::{DistortionModel, TcaModel};
 use crate::params::mask::{LocalAdjust, Mask};
 use crate::params::{
-    DenoiseMode, DevelopParams, Effects, Look, SkinProtectScope, SourceKind, WbMode, params_hash,
+    DenoiseMode, DevelopParams, Effects, HlReconstruct, Look, SkinProtectScope, SourceKind, WbMode,
+    params_hash,
 };
 use crate::pyramid::{LinearImage, PreviewPyramid};
+use crate::tiles::global::{GlobalData, GlobalPasses};
 use crate::tiles::inverse_map::expand_and_clamp;
 use crate::tiles::{ExportTile, OpSourceRegion};
 
@@ -294,6 +301,9 @@ pub struct DevelopExecutor {
     cache: Arc<dyn NodeCache>,
     n17_oob: Mutex<HashMap<CacheKey, bool>>,
     effects_views: ViewCache,
+    effects_global: Mutex<GlobalPasses<LinearImage>>,
+    effects_light_preps: AtomicU64,
+    fx_light: bool,
     feature_analysis: Option<FeatureAnalysis>,
     feature_stats: Mutex<HashMap<(FaceId, u8), Arc<PreparedFeatures>>>,
     liquify: Option<([u8; 32], LiquifyWarp)>,
@@ -363,6 +373,9 @@ impl DevelopExecutor {
             cache,
             n17_oob: Mutex::new(HashMap::new()),
             effects_views: ViewCache::default(),
+            effects_global: Mutex::new(GlobalPasses::default()),
+            effects_light_preps: AtomicU64::new(0),
+            fx_light: false,
             feature_analysis: None,
             feature_stats: Mutex::new(HashMap::new()),
             liquify: None,
@@ -444,6 +457,26 @@ impl DevelopExecutor {
     fn liquify_warp(&self, params: &DevelopParams) -> Option<&LiquifyWarp> {
         let (key, warp) = self.liquify.as_ref()?;
         (*key == params_hash(params, &["retouch"])).then_some(warp)
+    }
+
+    /// Controls the SPEC-L03 `fx-light` rollout gate for glow/Orton and halation (default `false`
+    /// until the aesthetic and Windows/GPU gates in T-L03-08/12 pass).
+    #[must_use]
+    pub const fn with_fx_light(mut self, enabled: bool) -> Self {
+        self.fx_light = enabled;
+        self
+    }
+
+    /// Whether the `fx-light` gate is enabled for glow/Orton and halation.
+    #[must_use]
+    pub const fn fx_light_enabled(&self) -> bool {
+        self.fx_light
+    }
+
+    /// Number of N16 L3 global light-field preparations executed on cache misses.
+    #[must_use]
+    pub fn effects_light_prep_count(&self) -> u64 {
+        self.effects_light_preps.load(Ordering::Relaxed)
     }
 
     /// Computes the source-pixel halo required by active pre-N17 nodes at L0 (for `ExportRender`).
@@ -567,11 +600,33 @@ impl DevelopExecutor {
     ///
     /// # Errors
     /// Returns an error when resolving the frame parameters fails.
-    #[allow(clippy::too_many_lines)]
     pub fn gpu_frame_after_n04n_at_l0(
         &self,
         req: &PreviewRequest<'_>,
         l0: (u32, u32),
+    ) -> Result<Option<DevelopFrame>, ExecError> {
+        self.gpu_frame_inner(req, l0, None)
+    }
+
+    /// Builds a GPU frame backed by `pyramid`, supplying N15's full-frame L3 output to the GPU
+    /// N16 light passes when `fx-light` and glow/halation are enabled.
+    ///
+    /// # Errors
+    /// Returns [`ExecError`] if resolving frame parameters or N15 L3 fails.
+    pub fn gpu_frame_with_pyramid(
+        &self,
+        pyramid: &PreviewPyramid,
+        req: &PreviewRequest<'_>,
+    ) -> Result<Option<DevelopFrame>, ExecError> {
+        self.gpu_frame_inner(req, pyramid.dims(0), Some(pyramid))
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn gpu_frame_inner(
+        &self,
+        req: &PreviewRequest<'_>,
+        l0: (u32, u32),
+        pyramid: Option<&PreviewPyramid>,
     ) -> Result<Option<DevelopFrame>, ExecError> {
         let p = req.params;
         let Some((color_src, _)) = self.color_for(p) else {
@@ -582,6 +637,8 @@ impl DevelopExecutor {
         let non_default_profile = (p.profile.id != "vn_neutral" && p.profile.id != "camera_matrix")
             || p.profile.intensity != 100;
         let wants_denoise = p.denoise.luma > 0 || p.denoise.chroma > 0;
+        let light_wanted = has_light_effects(&p.effects);
+        let light_pyramid = pyramid.filter(|_| self.fx_light && light_wanted);
         if wants_denoise && self.denoise.is_none() {
             self.warn_once(
                 WARN_N04N_NO_MODEL,
@@ -596,7 +653,7 @@ impl DevelopExecutor {
             || wants_lut
             || !matches!(self.active_masks(p, req.level, req.quality), Ok(None))
             || !p.retouch.layers.is_empty()
-            || has_light_effects(&p.effects)
+            || (light_wanted && light_pyramid.is_none())
         {
             return Ok(None);
         }
@@ -638,9 +695,15 @@ impl DevelopExecutor {
             return Ok(None);
         }
 
-        let effects = if has_pixel_effects(&p.effects) {
+        let effects = if has_pixel_effects(&p.effects) || light_wanted {
             let view = self.effects_view(p, req.map, req.level, l0);
-            let Some(stage) = view.gpu_stage(&p.effects, &req.ctx.source_fast_hash, req.level)
+            let light = if let Some(pyramid) = light_pyramid {
+                Some(self.prepare_gpu_light(pyramid, req, view.view_size)?)
+            } else {
+                None
+            };
+            let Some(stage) =
+                view.gpu_stage(&p.effects, &req.ctx.source_fast_hash, req.level, light)
             else {
                 return Ok(None);
             };
@@ -663,6 +726,57 @@ impl DevelopExecutor {
             out_size: [req.map.out_size.0, req.map.out_size.1],
             output: bytemuck::cast(out_gpu),
         }))
+    }
+
+    fn prepare_gpu_light(
+        &self,
+        pyramid: &PreviewPyramid,
+        req: &PreviewRequest<'_>,
+        view_size: (u32, u32),
+    ) -> Result<EffectsLightStage, ExecError> {
+        let l3 = pyramid
+            .level(EFFECTS_GLOBAL_LEVEL)
+            .ok_or_else(|| ExecError::Other("N16 needs a full L3 image".into()))?;
+        let heal = HealRender::Preview {
+            l0: pyramid.dims(0),
+            exif: source_orientation(req.params, req.map.orient),
+            pyramid_gen: req.pyramid_gen,
+        };
+        // The GPU preview is eligible only after rejecting active LUTs, masks and retouch layers.
+        let (n15_key, entry) = self.run_n15_l3(
+            l3,
+            b"linear",
+            req.pyramid_gen,
+            req.params,
+            req.ctx,
+            req.session,
+            None,
+            None,
+            Some(pyramid),
+            heal,
+            req.cancel,
+        )?;
+        let linear = rgb_entry_to_linear(&entry, l3.w, l3.h)?;
+        let source = EffectsL3Source {
+            width: linear.w,
+            height: linear.h,
+            rgba: Arc::from(linear.data),
+        };
+        let mut h = blake3::Hasher::new();
+        h.update(&n15_key.0);
+        h.update(&light_params_digest(&req.params.effects));
+        h.update(&light_extra_key(view_size));
+        let desc = self
+            .registry
+            .get(NodeId("N16"))
+            .ok_or_else(|| ExecError::Other("unregistered node N16".into()))?;
+        h.update(&desc.impl_version.to_le_bytes());
+        Ok(gpu_light_stage(
+            &req.params.effects,
+            view_size,
+            *h.finalize().as_bytes(),
+            source,
+        ))
     }
 
     /// Runs the shared CPU N04N before the GPU colour pass and returns the cache key and RGBA.
@@ -823,11 +937,164 @@ impl DevelopExecutor {
             heal,
         )?;
         args.local = local.as_ref();
-        let effects = has_pixel_effects(&req.params.effects)
+        let light_active = self.fx_light && has_light_effects(&req.params.effects);
+        let effects = (has_pixel_effects(&req.params.effects) || light_active)
             .then(|| self.effects_view(req.params, req.map, req.level, l0));
+        let effects_light = if let Some(view) = effects.as_ref().filter(|_| light_active) {
+            let l3_img = l3_source_image(src, req.level, pyramid)?;
+            let map_l0 = (!req.params.masks.is_empty()).then(|| geom_at_l0(req.map, l0));
+            self.prepare_effects_light(
+                l3_img.as_ref(),
+                b"linear",
+                req.pyramid_gen,
+                req.params,
+                req.ctx,
+                req.session,
+                args.roi,
+                req.level,
+                req.quality,
+                view.view_size,
+                look.as_ref(),
+                map_l0.as_ref(),
+                pyramid,
+                heal,
+                req.cancel,
+            )?
+        } else {
+            None
+        };
         args.effects = effects.as_ref();
+        args.effects_light = effects_light.as_deref();
         let (pre_key, pre_entry) = self.run_pre_n17(&args)?;
         self.finish_preview(req, transform, pre_key, &pre_entry, args.roi)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn run_n15_l3(
+        &self,
+        l3_src: &LinearImage,
+        seed_tag: &[u8],
+        pyramid_gen: u64,
+        params: &DevelopParams,
+        ctx: &RenderCtx,
+        session: &str,
+        look: Option<&PreparedLook>,
+        local_map: Option<&GeomMap>,
+        pyramid: Option<&PreviewPyramid>,
+        heal: HealRender<'_>,
+        cancel: &CancellationToken,
+    ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
+        let mut ctx_l3 = ctx.clone();
+        ctx_l3.display_profile = None;
+        let roi = Roi {
+            x: 0,
+            y: 0,
+            w: l3_src.w,
+            h: l3_src.h,
+        };
+        let seed_rgba: Arc<[f32]> = Arc::from(flatten_rgba(&l3_src.data));
+        let seed_key = seed_cache_key(
+            &ctx_l3,
+            EFFECTS_GLOBAL_LEVEL,
+            roi,
+            pyramid_gen,
+            seed_tag,
+            seed_rgba.len(),
+        );
+        let mut l3_args = PreN17Args {
+            params,
+            ctx: &ctx_l3,
+            session,
+            roi,
+            full_size: (l3_src.w, l3_src.h),
+            level: EFFECTS_GLOBAL_LEVEL,
+            quality: Quality::Settled,
+            cancel,
+            seed_key,
+            seed_rgba,
+            skip_n04n: false,
+            tone_grid: None,
+            presence_prep: None,
+            look,
+            local: None,
+            effects: None,
+            effects_light: None,
+            feature_patches: None,
+            heal,
+        };
+        let local = if let Some(map_l0) = local_map {
+            self.prepare_local(
+                &l3_args,
+                || Ok(geom_at_l0(map_l0, map_l0.src_size)),
+                || SourceLevels::new(BaseImage::Borrowed(l3_src), EFFECTS_GLOBAL_LEVEL, pyramid),
+                heal,
+            )?
+        } else {
+            None
+        };
+        l3_args.local = local.as_ref();
+        self.run_until_node(&l3_args, NodeId("N16"))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn prepare_effects_light(
+        &self,
+        l3_src: &LinearImage,
+        seed_tag: &[u8],
+        pyramid_gen: u64,
+        params: &DevelopParams,
+        ctx: &RenderCtx,
+        session: &str,
+        roi: Roi,
+        level: u8,
+        quality: Quality,
+        view_size: (u32, u32),
+        look: Option<&PreparedLook>,
+        local_map: Option<&GeomMap>,
+        pyramid: Option<&PreviewPyramid>,
+        heal: HealRender<'_>,
+        cancel: &CancellationToken,
+    ) -> Result<Option<Arc<GlobalData<LinearImage>>>, ExecError> {
+        if !self.fx_light || !has_light_effects(&params.effects) {
+            return Ok(None);
+        }
+        let (n15_l3_key, n15_l3_entry) = self.run_n15_l3(
+            l3_src,
+            seed_tag,
+            pyramid_gen,
+            params,
+            ctx,
+            session,
+            look,
+            local_map,
+            pyramid,
+            heal,
+            cancel,
+        )?;
+        let exec_req = ExecRequest {
+            params,
+            ctx,
+            session,
+            roi,
+            level,
+            quality,
+            cancel,
+        };
+        let mut passes = self
+            .effects_global
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        prepare_n16_light_lazy(
+            &mut passes,
+            &exec_req,
+            n15_l3_key,
+            (l3_src.w, l3_src.h),
+            view_size,
+            || {
+                self.effects_light_preps.fetch_add(1, Ordering::Relaxed);
+                rgb_entry_to_linear(&n15_l3_entry, l3_src.w, l3_src.h)
+            },
+        )
     }
 
     fn preview_presence_prep(
@@ -1028,6 +1295,7 @@ impl DevelopExecutor {
             level,
             cancel,
             demosaic: None,
+            n04n_applied: false,
             tone_grid: None,
             presence_prep: None,
             look,
@@ -1035,6 +1303,7 @@ impl DevelopExecutor {
             heal_plan: None,
             geometry: None,
             effects_view: None,
+            effects_light: None,
             local_prep: None,
         }
     }
@@ -1185,28 +1454,58 @@ impl DevelopExecutor {
         args: &PreN17Args<'_>,
         stop_before: NodeId,
     ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
+        self.run_between(args, None, stop_before)
+    }
+
+    /// Runs pixel nodes in registry topological order after `start_after` (or from N04 when `None`)
+    /// and strictly before `stop_before`, releasing intermediate buffers once no later node needs
+    /// them.
+    #[allow(clippy::too_many_lines)]
+    fn run_between(
+        &self,
+        args: &PreN17Args<'_>,
+        start_after: Option<(NodeId, CacheKey, Arc<CacheEntry>)>,
+        stop_before: NodeId,
+    ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
         let p = args.params;
         let is_sub_roi = args.roi.x != 0
             || args.roi.y != 0
             || args.roi.w != args.full_size.0
             || args.roi.h != args.full_size.1;
 
-        let seed_bytes = size_of_val(&*args.seed_rgba) as u64;
-        let seed_entry = Arc::new(CacheEntry::new(
-            CachePayload::Cpu(Arc::clone(&args.seed_rgba)),
-            seed_bytes,
-            NodeId("N04"),
-            args.level,
-            args.session.to_owned(),
-        ));
         let mut done: HashMap<NodeId, (CacheKey, Arc<CacheEntry>)> = HashMap::new();
-        done.insert(NodeId("N04"), (args.seed_key, Arc::clone(&seed_entry)));
-        let mut last = (args.seed_key, seed_entry);
+        let (mut last, start_id) = if let Some((id, key, entry)) = start_after {
+            done.insert(id, (key, Arc::clone(&entry)));
+            ((key, entry), Some(id))
+        } else {
+            let seed_bytes = size_of_val(&*args.seed_rgba) as u64;
+            let seed_entry = Arc::new(CacheEntry::new(
+                CachePayload::Cpu(Arc::clone(&args.seed_rgba)),
+                seed_bytes,
+                NodeId("N04"),
+                args.level,
+                args.session.to_owned(),
+            ));
+            done.insert(NodeId("N04"), (args.seed_key, Arc::clone(&seed_entry)));
+            ((args.seed_key, seed_entry), None)
+        };
 
-        for &id in self.graph.topo() {
-            if id == stop_before {
-                break;
-            }
+        let topo = self.graph.topo();
+        let stop_idx = topo
+            .iter()
+            .position(|&id| id == stop_before)
+            .unwrap_or(topo.len());
+        let active = &topo[..stop_idx];
+        let start_idx = start_id
+            .and_then(|id| active.iter().position(|&n| n == id).map(|i| i + 1))
+            .unwrap_or(0);
+        let need_n10d_for_n13 = active[start_idx..].contains(&NodeId("N13"))
+            && args.look.is_some_and(|l| {
+                l.resolved.skin_scope == SkinProtectScope::ColorStack
+                    && l.resolved.skin_protect > 0.0
+            });
+
+        for (offset, &id) in active[start_idx..].iter().enumerate() {
             if id.0.starts_with('A') || matches!(id.0, "N00" | "N01" | "N02" | "N04") {
                 continue;
             }
@@ -1255,6 +1554,20 @@ impl DevelopExecutor {
 
             last = (next.0, Arc::clone(&next.1));
             done.insert(id, next);
+            let remaining = &active[start_idx + offset + 1..];
+            done.retain(|&node_id, _| {
+                if node_id == NodeId("N10D")
+                    && need_n10d_for_n13
+                    && remaining.contains(&NodeId("N13"))
+                {
+                    return true;
+                }
+                remaining.iter().any(|&later| {
+                    self.registry
+                        .get(later)
+                        .is_some_and(|d| d.inputs.contains(&node_id))
+                })
+            });
         }
         Ok(last)
     }
@@ -1266,14 +1579,17 @@ impl DevelopExecutor {
         prev: (CacheKey, Arc<CacheEntry>),
     ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
         let effects = &args.params.effects;
-        if has_light_effects(effects) {
+        let light_wanted = has_light_effects(effects);
+        if light_wanted && !self.fx_light {
             self.warn_once(
                 WARN_N16_EFFECTS,
                 "N16",
-                "glow and halation need N15 L3 preparation",
+                "glow and halation disabled by fx-light gate",
             );
         }
-        if !has_pixel_effects(effects) {
+        let light_active = self.fx_light && light_wanted;
+        let pixel_active = has_pixel_effects(effects);
+        if !pixel_active && !light_active {
             return Ok(prev);
         }
         let view = args
@@ -1282,10 +1598,14 @@ impl DevelopExecutor {
         let CachePayload::Cpu(input) = &prev.1.payload else {
             return Err(ExecError::Other("N16 needs f32 RGB input".into()));
         };
-        let pixel_effects = Effects {
-            grain: effects.grain.clone(),
-            vignette: effects.vignette.clone(),
-            ..Effects::default()
+        let active_effects = if light_active {
+            effects.clone()
+        } else {
+            Effects {
+                grain: effects.grain.clone(),
+                vignette: effects.vignette.clone(),
+                ..Effects::default()
+            }
         };
         let frame = cpu_ref::EffectsFrame {
             roi: args.roi,
@@ -1296,7 +1616,8 @@ impl DevelopExecutor {
             source_fast_hash: &args.ctx.source_fast_hash,
             source_to_view: &|s| view.coords.source_to_view(s),
         };
-        let output = cpu_ref::apply(input, &pixel_effects, &frame, None)?;
+        let light = light_active.then_some(args.effects_light).flatten();
+        let output = cpu_ref::apply(input, &active_effects, &frame, light)?;
         if output.non_finite != 0 {
             tracing::debug!(
                 node = "N16",
@@ -1304,10 +1625,20 @@ impl DevelopExecutor {
                 "sanitized effects pixels"
             );
         }
+        if output.orton_clamped != 0 {
+            tracing::debug!(
+                node = "N16",
+                orton_clamped = output.orton_clamped,
+                "clamped Orton decode pixels"
+            );
+        }
         // N16 has CacheClass::None. N17 still needs to distinguish its inputs.
-        let mut key_ext = [0; 40];
-        key_ext[..32].copy_from_slice(&view.key);
-        key_ext[32..].copy_from_slice(&view.resize_scale.to_le_bytes());
+        let mut key_ext = Vec::with_capacity(72);
+        key_ext.extend_from_slice(&view.key);
+        key_ext.extend_from_slice(&view.resize_scale.to_le_bytes());
+        if let Some(light) = light {
+            key_ext.extend_from_slice(&light.key.0);
+        }
         let key = cache_key(
             desc,
             &params_hash(args.params, desc.sections),
@@ -1966,7 +2297,7 @@ impl DevelopExecutor {
         in_entries: &[Arc<CacheEntry>],
         prev: (CacheKey, Arc<CacheEntry>),
     ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
-        if p.denoise.luma == 0 && p.denoise.chroma == 0 {
+        if args.skip_n04n || (p.denoise.luma == 0 && p.denoise.chroma == 0) {
             return Ok(prev);
         }
         let Some(denoise) = &self.denoise else {
@@ -2691,11 +3022,13 @@ struct PreN17Args<'a> {
     cancel: &'a CancellationToken,
     seed_key: CacheKey,
     seed_rgba: Arc<[f32]>,
+    skip_n04n: bool,
     tone_grid: Option<(&'a BilateralGrid, &'a [u8; 32])>,
     presence_prep: Option<(&'a PresencePrepared, &'a CacheKey)>,
     look: Option<&'a PreparedLook>,
     local: Option<&'a LocalPrep<'a>>,
     effects: Option<&'a EffectsView>,
+    effects_light: Option<&'a GlobalData<LinearImage>>,
     feature_patches: Option<&'a [FeaturePatch]>,
     heal: HealRender<'a>,
 }
@@ -2748,10 +3081,12 @@ fn coarse_args<'a>(
         level,
         seed_key: seed_cache_key(args.ctx, level, roi, 0, &args.seed_key.0, seed_rgba.len()),
         seed_rgba,
+        skip_n04n: false,
         tone_grid: None,
         presence_prep: None,
         local: None,
         effects: None,
+        effects_light: None,
         feature_patches: None,
         heal,
         ..*args
@@ -2808,13 +3143,54 @@ fn crop_rgba(src: &[f32], outer: Roi, roi: Roi) -> Result<Vec<f32>, ExecError> {
     Ok(data)
 }
 
+fn downsample_to_level(src: &LinearImage, from: u8, to: u8) -> std::borrow::Cow<'_, LinearImage> {
+    (from..to).fold(std::borrow::Cow::Borrowed(src), |image, _| {
+        std::borrow::Cow::Owned(crate::pyramid::downsample2x(&image))
+    })
+}
+
+fn l3_source_image<'a>(
+    src: &'a LinearImage,
+    level: u8,
+    pyramid: Option<&'a PreviewPyramid>,
+) -> Result<std::borrow::Cow<'a, LinearImage>, ExecError> {
+    if let Some(l3) = pyramid.and_then(|p| p.level(EFFECTS_GLOBAL_LEVEL)) {
+        return Ok(std::borrow::Cow::Borrowed(l3));
+    }
+    if level > EFFECTS_GLOBAL_LEVEL {
+        return Err(ExecError::Other("N16 needs a full L3 image".into()));
+    }
+    Ok(downsample_to_level(src, level, EFFECTS_GLOBAL_LEVEL))
+}
+
+fn rgb_entry_to_linear(entry: &CacheEntry, w: u32, h: u32) -> Result<LinearImage, ExecError> {
+    let CachePayload::Cpu(rgb) = &entry.payload else {
+        return Err(ExecError::Other("N15 L3 output is not f32 RGB".into()));
+    };
+    let expected = (w as usize)
+        .checked_mul(h as usize)
+        .and_then(|n| n.checked_mul(3))
+        .ok_or_else(|| ExecError::Other("N15 L3 dimensions overflow".into()))?;
+    if rgb.len() != expected {
+        return Err(ExecError::Other("N15 L3 RGB buffer size mismatch".into()));
+    }
+    Ok(LinearImage {
+        w,
+        h,
+        data: rgb
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .map(|&[r, g, b]| [r, g, b, 1.0])
+            .collect(),
+    })
+}
+
 // Use the same coarse pre-N10 level for both routes. Estimating percentiles after
 // resampling the full-resolution N09 result can select a different airlight.
 #[cfg(not(feature = "patent-review-filters"))]
 fn downsample_presence(src: &LinearImage, from: u8, to: u8) -> std::borrow::Cow<'_, LinearImage> {
-    (from..to).fold(std::borrow::Cow::Borrowed(src), |image, _| {
-        std::borrow::Cow::Owned(crate::pyramid::downsample2x(&image))
-    })
+    downsample_to_level(src, from, to)
 }
 
 fn preview_args<'a>(
@@ -2848,11 +3224,13 @@ fn preview_args<'a>(
         cancel: req.cancel,
         seed_key,
         seed_rgba,
+        skip_n04n: false,
         tone_grid: None,
         presence_prep: None,
         look: None,
         local: None,
         effects: None,
+        effects_light: None,
         feature_patches: None,
         heal,
     }
@@ -3309,6 +3687,7 @@ pub struct DevelopTileSource {
     level: u8,
     cancel: CancellationToken,
     demosaic: Option<DemosaicNode>,
+    n04n_applied: bool,
     tone_grid: Option<(Arc<BilateralGrid>, [u8; 32])>,
     presence_prep: Option<(PresencePrepared, CacheKey)>,
     look: Option<PreparedLook>,
@@ -3317,17 +3696,21 @@ pub struct DevelopTileSource {
     /// S ↔ O of the export at L0.
     geometry: Option<GeomMap>,
     effects_view: Option<EffectsView>,
+    effects_light: Option<Arc<GlobalData<LinearImage>>>,
     local_prep: Option<LocalPrep<'static>>,
 }
 
 impl DevelopTileSource {
     /// Supplies the export geometry for masks and effects. Pass the final N17 map, including
-    /// the output resize, so N16 can resolve its grain footprint before rendering tiles.
+    /// the output resize, so N16 can resolve its grain footprint and light-pass `D_V` before
+    /// rendering tiles.
     #[must_use]
     pub fn with_geometry(mut self, map: &GeomMap) -> Self {
         let l0 = self.l0_dims();
         self.geometry = Some(geom_at_l0(map, l0));
-        self.effects_view = has_pixel_effects(&self.params.effects).then(|| {
+        let need_effects = has_pixel_effects(&self.params.effects)
+            || (self.executor.fx_light && has_light_effects(&self.params.effects));
+        self.effects_view = need_effects.then(|| {
             self.executor
                 .effects_view(&self.params, map, self.level, l0)
         });
@@ -3340,10 +3723,129 @@ impl DevelopTileSource {
         (w.saturating_mul(scale), h.saturating_mul(scale))
     }
 
+    /// Whether N04N will be run once on the full-frame linear image instead of per tile.
+    fn runs_full_frame_denoise(&self) -> bool {
+        self.executor.denoise.is_some()
+            && (self.params.denoise.luma > 0 || self.params.denoise.chroma > 0)
+            && (matches!(self.source, ExportSource::Linear(_))
+                || (self.level == 0
+                    && self.params.exposure.hl_reconstruct == HlReconstruct::Opposed))
+    }
+
     /// Required pre-N17 halo in source pixels at L0 for `ExportRender::pre_n17_halo`.
     #[must_use]
     pub fn pre_n17_halo(&self) -> u32 {
-        self.executor.pre_n17_halo(&self.params)
+        let halo = self.executor.pre_n17_halo(&self.params);
+        if self.runs_full_frame_denoise()
+            && let Some(desc) = self.executor.registry.get(NodeId("N04N"))
+        {
+            return halo.saturating_sub((desc.halo_px_at_l0)(&self.params));
+        }
+        halo
+    }
+
+    /// Materializes `ExportSource::Raw` once when `hl_reconstruct = opposed` needs a full N04
+    /// frame, so tiles do not repeat full-frame demosaic.
+    fn ensure_full_raw_if_opposed(&mut self) -> Result<(), ExecError> {
+        if !matches!(self.source, ExportSource::Raw(_))
+            || self.level != 0
+            || self.params.exposure.hl_reconstruct != HlReconstruct::Opposed
+        {
+            return Ok(());
+        }
+        let (w, h) = self.source.dims();
+        let full = Roi { x: 0, y: 0, w, h };
+        let rgba = self.extract_roi(full)?;
+        let (data, tail) = rgba.as_chunks::<4>();
+        if data.len() != w as usize * h as usize || !tail.is_empty() {
+            return Err(ExecError::Other("N04 is not full size".into()));
+        }
+        self.source = ExportSource::Linear(Arc::new(LinearImage {
+            w,
+            h,
+            data: data.to_vec(),
+        }));
+        self.demosaic = None;
+        Ok(())
+    }
+
+    /// Applies N04N once to the full linear source, eliminating repeated full-frame and haloed
+    /// per-tile wavelet passes. Call after the pre-N04N analyses.
+    fn ensure_full_denoise(&mut self) -> Result<(), ExecError> {
+        if self.n04n_applied || !self.runs_full_frame_denoise() {
+            return Ok(());
+        }
+        self.ensure_full_raw_if_opposed()?;
+        let Some(model) = self.executor.config.noise_model.clone() else {
+            return Ok(());
+        };
+        if self.params.denoise.mode == DenoiseMode::Ai {
+            self.executor.warn_once(
+                WARN_N04N_AI_FALLBACK,
+                "N04N",
+                "AI denoise backend is not wired; using classic denoise fallback",
+            );
+        }
+        let algo = self.executor.config.cfa.map(|cfa| {
+            resolve_algo(
+                self.params.demosaic.method,
+                cfa,
+                Quality::Export,
+                self.level,
+                false,
+            )
+            .0
+        });
+        let resolved =
+            DenoiseResolved::from_params(&self.params.denoise, u32::from(self.level), model, algo);
+        if resolved.is_identity() {
+            self.n04n_applied = true;
+            return Ok(());
+        }
+        let ExportSource::Linear(ref mut linear) = self.source else {
+            return Ok(());
+        };
+        if self.cancel.is_cancelled() {
+            return Err(ExecError::Cancelled);
+        }
+        let span = debug_span!(
+            "node",
+            id = "N04N",
+            level = self.level,
+            cache = "miss",
+            ms = field::Empty
+        );
+        let _entered = span.enter();
+        let start = Instant::now();
+        let (w, h) = (linear.w, linear.h);
+        let mut rgb: Vec<[f32; 3]> = linear.data.iter().map(|&[r, g, b, _]| [r, g, b]).collect();
+        run_denoise(
+            self.params.denoise.mode,
+            None,
+            &resolved,
+            self.params.denoise.ai_strength,
+            &mut rgb,
+            w,
+            h,
+        );
+        if let Some(img) = Arc::get_mut(linear) {
+            for (dst, [r, g, b]) in img.data.iter_mut().zip(rgb) {
+                dst[0] = r;
+                dst[1] = g;
+                dst[2] = b;
+            }
+        } else {
+            let data = linear
+                .data
+                .iter()
+                .zip(rgb)
+                .map(|(&[_, _, _, a], [r, g, b])| [r, g, b, a])
+                .collect();
+            *linear = Arc::new(LinearImage { w, h, data });
+        }
+        span.record("ms", start.elapsed().as_secs_f64() * 1e3);
+        self.n04n_applied = true;
+        Ok(())
     }
 
     fn extract_roi(&mut self, roi: Roi) -> Result<Arc<[f32]>, ExecError> {
@@ -3372,7 +3874,7 @@ impl DevelopTileSource {
     }
 
     fn source_tag(&self) -> Vec<u8> {
-        match &self.source {
+        let mut tag = match &self.source {
             ExportSource::Linear(_) => b"export-linear".to_vec(),
             ExportSource::Raw(_) => {
                 let mut tag = b"export-raw".to_vec();
@@ -3381,7 +3883,13 @@ impl DevelopTileSource {
                 }
                 tag
             }
+        };
+        if self.n04n_applied {
+            tag.extend_from_slice(b"-n04n");
+            tag.extend_from_slice(&self.executor.denoise_ext);
+            tag.extend_from_slice(&params_hash(&self.params, &["denoise", "demosaic.method"]));
         }
+        tag
     }
 
     /// Regions of the active heal ops in stored order, for [`ExportRender::heal_ops`]. The plan
@@ -3444,15 +3952,18 @@ impl DevelopTileSource {
 
     fn read_heal_input(&mut self, roi: Roi) -> Result<Vec<f32>, ExecError> {
         let full = self.source.dims();
-        let halo = self
-            .executor
-            .registry
-            .get(NodeId("N04N"))
-            .filter(|_| {
-                self.executor.denoise.is_some()
-                    && (self.params.denoise.luma > 0 || self.params.denoise.chroma > 0)
-            })
-            .map_or(0, |desc| (desc.halo_px_at_l0)(&self.params));
+        let halo = if self.n04n_applied {
+            0
+        } else {
+            self.executor
+                .registry
+                .get(NodeId("N04N"))
+                .filter(|_| {
+                    self.executor.denoise.is_some()
+                        && (self.params.denoise.luma > 0 || self.params.denoise.chroma > 0)
+                })
+                .map_or(0, |desc| (desc.halo_px_at_l0)(&self.params))
+        };
         let fetch = expand_and_clamp(roi, halo, full.0, full.1);
         let seed_rgba = self.extract_roi(fetch)?;
         let tag = self.source_tag();
@@ -3469,11 +3980,13 @@ impl DevelopTileSource {
                 cancel: &self.cancel,
                 seed_key,
                 seed_rgba,
+                skip_n04n: self.n04n_applied,
                 tone_grid: None,
                 presence_prep: None,
                 look: None,
                 local: None,
                 effects: None,
+                effects_light: None,
                 feature_patches: None,
                 heal: HealRender::Skip,
             },
@@ -3486,23 +3999,179 @@ impl DevelopTileSource {
     }
 
     fn ensure_tone_grid(&mut self, orientation: Orientation) -> Result<(), ExecError> {
-        if self.tone_grid.is_some() {
-            return Ok(());
-        }
+        self.ensure_global_prep(orientation, true, false)
+    }
+
+    /// Runs image-wide preparations: raw materialization, the local-mask guide, L3 dehaze and
+    /// effects fields, full-frame N04N, the tone bilateral grid, and N10 clarity (reusing N07).
+    #[allow(clippy::too_many_lines)]
+    fn ensure_global_prep(
+        &mut self,
+        orientation: Orientation,
+        want_tone_grid: bool,
+        want_presence_prep: bool,
+    ) -> Result<(), ExecError> {
+        self.ensure_full_raw_if_opposed()?;
+        self.ensure_local_prep(orientation)?;
+
+        let need_tone = want_tone_grid && self.tone_grid.is_none();
+        let (clarity, dehaze) = (self.params.presence.clarity, self.params.presence.dehaze);
+        let need_presence =
+            want_presence_prep && self.presence_prep.is_none() && (clarity != 0 || dehaze != 0);
+
         let full = self.source.dims();
-        let full_roi = Roi {
+        let roi = Roi {
             x: 0,
             y: 0,
             w: full.0,
             h: full.1,
         };
-        let patches = self.heal_patches(full_roi, orientation)?;
-        let seed_rgba = self.extract_roi(full_roi)?;
-        let mut tag = self.source_tag();
-        tag.extend_from_slice(b"-tone-grid");
-        let seed_key = seed_cache_key(&self.ctx, self.level, full_roi, 0, &tag, seed_rgba.len());
-        let (n07_key, n07_entry) = self.executor.run_until_node(
-            &PreN17Args {
+
+        // L3 dehaze analysis reads the pre-N04N source and runs level-appropriate N04N at L3.
+        #[cfg(not(feature = "patent-review-filters"))]
+        let analysis = if need_presence && dehaze != 0 && self.params.heal.ops.is_empty() {
+            Some(self.prepare_export_haze(roi)?)
+        } else {
+            None
+        };
+        #[cfg(feature = "patent-review-filters")]
+        let analysis: Option<(Arc<DehazePrepared>, CacheKey)> = None;
+
+        // N16's L3 chain runs its own level-appropriate N04N, just like preview.
+        self.ensure_effects_light(orientation)?;
+        self.ensure_full_denoise()?;
+
+        let need_clarity_full = need_presence && (clarity != 0 || analysis.is_none());
+        if !need_tone && !need_presence {
+            return Ok(());
+        }
+        if !need_tone && !need_clarity_full {
+            if let Some((haze, key)) = analysis {
+                self.presence_prep = Some((PresencePrepared::with_haze(haze), key));
+            }
+            return Ok(());
+        }
+
+        let patches = self.heal_patches(roi, orientation)?;
+        let seed_rgba = self.extract_roi(roi)?;
+        let tag = self.source_tag();
+        let seed_key = seed_cache_key(&self.ctx, self.level, roi, 0, &tag, seed_rgba.len());
+        let mut n07_out: Option<(CacheKey, Arc<CacheEntry>)> = None;
+
+        if need_tone {
+            let (n07_key, n07_entry) = self.executor.run_until_node(
+                &PreN17Args {
+                    params: &self.params,
+                    ctx: &self.ctx,
+                    session: &self.session,
+                    roi,
+                    full_size: full,
+                    level: self.level,
+                    quality: Quality::Export,
+                    cancel: &self.cancel,
+                    seed_key,
+                    seed_rgba: Arc::clone(&seed_rgba),
+                    skip_n04n: self.n04n_applied,
+                    tone_grid: None,
+                    presence_prep: None,
+                    look: None,
+                    local: None,
+                    effects: None,
+                    effects_light: None,
+                    feature_patches: None,
+                    heal: HealRender::Export(&patches),
+                },
+                NodeId("N08"),
+            )?;
+            let CachePayload::Cpu(rgb) = &n07_entry.payload else {
+                return Err(ExecError::Other("N07 did not return f32 RGB".into()));
+            };
+            let grid = self.executor.tone.prepare_bilateral_grid(
+                rgb,
+                full.0,
+                full.1,
+                self.level,
+                &self.cancel,
+            )?;
+            let mut h = blake3::Hasher::new();
+            h.update(b"n08-bilateral-tile-v1");
+            h.update(&n07_key.0);
+            h.update(&full.0.to_le_bytes());
+            h.update(&full.1.to_le_bytes());
+            self.tone_grid = Some((grid, *h.finalize().as_bytes()));
+            if need_clarity_full {
+                n07_out = Some((n07_key, n07_entry));
+            }
+        }
+
+        if need_presence {
+            let (prepared, key) = match (self.params.presence.clarity, analysis) {
+                (0, Some((haze, key))) => (PresencePrepared::with_haze(haze), key),
+                (_, analysis) => {
+                    let args = PreN17Args {
+                        params: &self.params,
+                        ctx: &self.ctx,
+                        session: &self.session,
+                        roi,
+                        full_size: full,
+                        level: self.level,
+                        quality: Quality::Export,
+                        cancel: &self.cancel,
+                        seed_key,
+                        seed_rgba,
+                        skip_n04n: self.n04n_applied,
+                        tone_grid: self
+                            .tone_grid
+                            .as_ref()
+                            .map(|(grid, key)| (grid.as_ref(), key)),
+                        presence_prep: None,
+                        look: None,
+                        local: None,
+                        effects: None,
+                        effects_light: None,
+                        feature_patches: None,
+                        heal: HealRender::Export(&patches),
+                    };
+                    let start = n07_out.map(|(k, e)| (NodeId("N07"), k, e));
+                    let (key, entry) = self.executor.run_between(&args, start, NodeId("N10"))?;
+                    let CachePayload::Cpu(rgb) = &entry.payload else {
+                        return Err(ExecError::Other("N10 preparation needs f32 RGB".into()));
+                    };
+                    let (haze, haze_key) = analysis.unzip();
+                    let mut hash = blake3::Hasher::new();
+                    hash.update(&key.0);
+                    if let Some(key) = haze_key {
+                        hash.update(&key.0);
+                    }
+                    let prepared = self.executor.presence.prepare(
+                        &self.params,
+                        rgb,
+                        roi,
+                        self.level,
+                        &self.cancel,
+                        haze,
+                    )?;
+                    (prepared, CacheKey(*hash.finalize().as_bytes()))
+                }
+            };
+            self.presence_prep = Some((prepared, key));
+        }
+        Ok(())
+    }
+
+    #[cfg(not(feature = "patent-review-filters"))]
+    fn prepare_export_haze(
+        &mut self,
+        full_roi: Roi,
+    ) -> Result<(Arc<DehazePrepared>, CacheKey), ExecError> {
+        let full = (full_roi.w, full_roi.h);
+        let level = analysis_level(full_roi.w as usize, full_roi.h as usize, self.level);
+        let tag = self.source_tag();
+        if level == self.level {
+            let seed_rgba = self.extract_roi(full_roi)?;
+            let seed_key =
+                seed_cache_key(&self.ctx, self.level, full_roi, 0, &tag, seed_rgba.len());
+            let args = PreN17Args {
                 params: &self.params,
                 ctx: &self.ctx,
                 session: &self.session,
@@ -3513,127 +4182,31 @@ impl DevelopTileSource {
                 cancel: &self.cancel,
                 seed_key,
                 seed_rgba,
+                skip_n04n: false,
                 tone_grid: None,
                 presence_prep: None,
                 look: None,
                 local: None,
                 effects: None,
+                effects_light: None,
                 feature_patches: None,
-                heal: HealRender::Export(&patches),
-            },
-            NodeId("N08"),
-        )?;
-        let CachePayload::Cpu(rgb) = &n07_entry.payload else {
-            return Err(ExecError::Other("N07 did not return f32 RGB".into()));
-        };
-        let grid = self.executor.tone.prepare_bilateral_grid(
-            rgb,
-            full.0,
-            full.1,
-            self.level,
-            &self.cancel,
-        )?;
-        let mut h = blake3::Hasher::new();
-        h.update(b"n08-bilateral-tile-v1");
-        h.update(&n07_key.0);
-        h.update(&full.0.to_le_bytes());
-        h.update(&full.1.to_le_bytes());
-        self.tone_grid = Some((grid, *h.finalize().as_bytes()));
-        Ok(())
-    }
-
-    fn ensure_presence_prep(&mut self, orientation: Orientation) -> Result<(), ExecError> {
-        let presence = &self.params.presence;
-        if self.presence_prep.is_some() || (presence.clarity == 0 && presence.dehaze == 0) {
-            return Ok(());
+                heal: HealRender::Skip,
+            };
+            return self.executor.prepare_presence_haze(&args, self.level);
         }
-        let full = self.source.dims();
-        let roi = Roi {
-            x: 0,
-            y: 0,
-            w: full.0,
-            h: full.1,
+        let raw_rgba = match &self.source {
+            ExportSource::Linear(_) => None,
+            ExportSource::Raw(_) => Some(self.extract_roi(full_roi)?),
         };
-        let patches = self.heal_patches(roi, orientation)?;
-        let seed_rgba = self.extract_roi(roi)?;
-        let tag = self.source_tag();
-        let args = PreN17Args {
-            params: &self.params,
-            ctx: &self.ctx,
-            session: &self.session,
-            roi,
-            full_size: full,
-            level: self.level,
-            quality: Quality::Export,
-            cancel: &self.cancel,
-            seed_key: seed_cache_key(&self.ctx, self.level, roi, 0, &tag, seed_rgba.len()),
-            seed_rgba,
-            tone_grid: self
-                .tone_grid
-                .as_ref()
-                .map(|(grid, key)| (grid.as_ref(), key)),
-            presence_prep: None,
-            look: None,
-            local: None,
-            effects: None,
-            feature_patches: None,
-            heal: HealRender::Export(&patches),
-        };
-
-        #[cfg(not(feature = "patent-review-filters"))]
-        let analysis = if self.params.presence.dehaze != 0 && self.params.heal.ops.is_empty() {
-            Some(self.prepare_export_haze(&args)?)
-        } else {
-            None
-        };
-        #[cfg(feature = "patent-review-filters")]
-        let analysis: Option<(Arc<DehazePrepared>, CacheKey)> = None;
-
-        let (prepared, key) = match (self.params.presence.clarity, analysis) {
-            (0, Some((haze, key))) => (PresencePrepared::with_haze(haze), key),
-            (_, analysis) => {
-                let (key, entry) = self.executor.run_until_node(&args, NodeId("N10"))?;
-                let CachePayload::Cpu(rgb) = &entry.payload else {
-                    return Err(ExecError::Other("N10 preparation needs f32 RGB".into()));
-                };
-                let (haze, haze_key) = analysis.unzip();
-                let mut hash = blake3::Hasher::new();
-                hash.update(&key.0);
-                if let Some(key) = haze_key {
-                    hash.update(&key.0);
-                }
-                let prepared = self.executor.presence.prepare(
-                    &self.params,
-                    rgb,
-                    roi,
-                    self.level,
-                    &self.cancel,
-                    haze,
-                )?;
-                (prepared, CacheKey(*hash.finalize().as_bytes()))
-            }
-        };
-        self.presence_prep = Some((prepared, key));
-        Ok(())
-    }
-
-    #[cfg(not(feature = "patent-review-filters"))]
-    fn prepare_export_haze(
-        &self,
-        args: &PreN17Args<'_>,
-    ) -> Result<(Arc<DehazePrepared>, CacheKey), ExecError> {
-        let level = analysis_level(args.roi.w as usize, args.roi.h as usize, self.level);
-        if level == self.level {
-            return self.executor.prepare_presence_haze(args, self.level);
-        }
         let owned;
         let source: &LinearImage = match &self.source {
             ExportSource::Linear(image) => image,
             ExportSource::Raw(_) => {
+                let raw = raw_rgba.as_deref().unwrap_or(&[]);
                 owned = LinearImage {
-                    w: args.roi.w,
-                    h: args.roi.h,
-                    data: args.seed_rgba.as_chunks::<4>().0.to_vec(),
+                    w: full_roi.w,
+                    h: full_roi.h,
+                    data: raw.as_chunks::<4>().0.to_vec(),
                 };
                 &owned
             }
@@ -3646,22 +4219,42 @@ impl DevelopTileSource {
             h: analysis.h,
         };
         let seed_rgba = Arc::from(flatten_rgba(&analysis.data));
+        let full_seed_key = seed_cache_key(
+            &self.ctx,
+            self.level,
+            full_roi,
+            0,
+            &tag,
+            full_roi.w as usize * full_roi.h as usize * 4,
+        );
         self.executor.prepare_presence_haze(
             &PreN17Args {
-                level,
+                params: &self.params,
+                ctx: &self.ctx,
+                session: &self.session,
                 roi,
                 full_size: (roi.w, roi.h),
+                level,
+                quality: Quality::Export,
+                cancel: &self.cancel,
                 seed_key: seed_cache_key(
                     &self.ctx,
                     level,
                     roi,
                     0,
-                    &args.seed_key.0,
+                    &full_seed_key.0,
                     analysis.data.len() * 4,
                 ),
                 seed_rgba,
+                skip_n04n: false,
                 tone_grid: None,
-                ..*args
+                presence_prep: None,
+                look: None,
+                local: None,
+                effects: None,
+                effects_light: None,
+                feature_patches: None,
+                heal: HealRender::Skip,
             },
             self.level,
         )
@@ -3704,11 +4297,13 @@ impl DevelopTileSource {
                 cancel: &self.cancel,
                 seed_key: seed_cache_key(&self.ctx, self.level, roi, 0, &self.source_tag(), 0),
                 seed_rgba: Arc::default(),
+                skip_n04n: false,
                 tone_grid: None,
                 presence_prep: None,
                 look: self.look.as_ref(),
                 local: None,
                 effects: None,
+                effects_light: None,
                 feature_patches: None,
                 heal,
             },
@@ -3769,6 +4364,7 @@ impl DevelopTileSource {
                             seed_rgba.len(),
                         ),
                         seed_rgba,
+                        skip_n04n: self.n04n_applied,
                         tone_grid: self
                             .tone_grid
                             .as_ref()
@@ -3777,6 +4373,7 @@ impl DevelopTileSource {
                         look: self.look.as_ref(),
                         local: self.local_prep.as_ref(),
                         effects: None,
+                        effects_light: None,
                         feature_patches: None,
                         heal: HealRender::Export(&heal),
                     },
@@ -3789,6 +4386,65 @@ impl DevelopTileSource {
             },
         )?;
         self.feature_patches = Some(patches);
+        Ok(())
+    }
+
+    fn ensure_effects_light(&mut self, orientation: Orientation) -> Result<(), ExecError> {
+        if self.effects_light.is_some()
+            || !self.executor.fx_light
+            || !has_light_effects(&self.params.effects)
+        {
+            return Ok(());
+        }
+        let full = self.source.dims();
+        let full_roi = Roi {
+            x: 0,
+            y: 0,
+            w: full.0,
+            h: full.1,
+        };
+        let view_size = self
+            .effects_view
+            .as_ref()
+            .map_or_else(|| self.l0_dims(), |v| v.view_size);
+        let owned;
+        let (src_img, seed_tag): (&LinearImage, Vec<u8>) = match &self.source {
+            ExportSource::Linear(img) => (img, b"linear".to_vec()),
+            ExportSource::Raw(_) => {
+                owned = LinearImage {
+                    w: full.0,
+                    h: full.1,
+                    data: self.extract_roi(full_roi)?.as_chunks::<4>().0.to_vec(),
+                };
+                (&owned, self.source_tag())
+            }
+        };
+        let l3_img = l3_source_image(src_img, self.level, None)?;
+        let heal = HealRender::Preview {
+            l0: self.l0_dims(),
+            exif: source_orientation(&self.params, orientation),
+            pyramid_gen: 0,
+        };
+        let local_map = (!self.params.masks.is_empty())
+            .then_some(self.geometry.as_ref())
+            .flatten();
+        self.effects_light = self.executor.prepare_effects_light(
+            l3_img.as_ref(),
+            &seed_tag,
+            0,
+            &self.params,
+            &self.ctx,
+            &self.session,
+            full_roi,
+            self.level,
+            Quality::Export,
+            view_size,
+            self.look.as_ref(),
+            local_map,
+            None,
+            heal,
+            &self.cancel,
+        )?;
         Ok(())
     }
 }
@@ -3808,14 +4464,8 @@ impl TileSource for DevelopTileSource {
         let full = self.source.dims();
         let is_sub_roi = roi.x != 0 || roi.y != 0 || roi.w != full.0 || roi.h != full.1;
         let tone = ToneResolved::from_params(&self.params.tone, &TONE_CONSTS_V1);
-        if is_sub_roi && (tone.a_h != 0.0 || tone.a_s != 0.0) {
-            self.ensure_tone_grid(tile.orientation)
-                .map_err(exec_to_pyr)?;
-        }
-
-        self.ensure_presence_prep(tile.orientation)
-            .map_err(exec_to_pyr)?;
-        self.ensure_local_prep(tile.orientation)
+        let want_tone_grid = is_sub_roi && (tone.a_h != 0.0 || tone.a_s != 0.0);
+        self.ensure_global_prep(tile.orientation, want_tone_grid, true)
             .map_err(exec_to_pyr)?;
         self.ensure_feature_patches(tile.orientation)
             .map_err(exec_to_pyr)?;
@@ -3842,11 +4492,13 @@ impl TileSource for DevelopTileSource {
                 cancel: &self.cancel,
                 seed_key,
                 seed_rgba,
+                skip_n04n: self.n04n_applied,
                 tone_grid: tone_grid_ref,
                 presence_prep: self.presence_prep.as_ref().map(|(prep, key)| (prep, key)),
                 look: self.look.as_ref(),
                 local: self.local_prep.as_ref(),
                 effects: self.effects_view.as_ref(),
+                effects_light: self.effects_light.as_deref(),
                 feature_patches: self.feature_patches.as_deref(),
                 heal: HealRender::Export(&patches),
             })
@@ -4359,7 +5011,11 @@ mod feature_tests {
     // TC-UNIT-LIQ-011 / TC-INT-LIQ-005 — N15 uses the same prepared warp and halo in
     // settled preview and export. A prepared warp for an older retouch edit cannot be reused.
     #[test]
-    #[allow(clippy::unwrap_used, clippy::cast_precision_loss)]
+    #[allow(
+        clippy::unwrap_used,
+        clippy::cast_precision_loss,
+        clippy::too_many_lines
+    )]
     fn n15_liquify_warp_participates_in_the_shared_chain() {
         use crate::nodes::retouch::liquify::LiquifyWarp;
         use literaw_retouch::liquify::ManualGrid;
@@ -4426,11 +5082,13 @@ mod feature_tests {
                     cancel: &CancellationToken::new(),
                     seed_key: seed_cache_key(&ctx, 0, roi, 0, b"r05", seed_rgba.len()),
                     seed_rgba,
+                    skip_n04n: false,
                     tone_grid: None,
                     presence_prep: None,
                     look: None,
                     local: None,
                     effects: None,
+                    effects_light: None,
                     feature_patches: None,
                     heal: HealRender::Skip,
                 })
@@ -4566,11 +5224,13 @@ mod feature_tests {
                     cancel: &cancel,
                     seed_key: seed_cache_key(&ctx, 0, roi, 0, b"test", seed_rgba.len()),
                     seed_rgba,
+                    skip_n04n: false,
                     tone_grid: None,
                     presence_prep: None,
                     look: None,
                     local: None,
                     effects: None,
+                    effects_light: None,
                     feature_patches: patches,
                     heal: HealRender::Skip,
                 })
