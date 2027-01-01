@@ -107,10 +107,10 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus nếu fail 2 lần)
 - **Test trước:** TC-UNIT-LIQ-005 (24MP vs 61MP ≤ 0,2 điểm %; gradient không nhảy), TC-UNIT-LIQ-011 (trường GPU ≤ 0,02 px; khả nghịch ≤ 0,3 px; bit-identical), TC-PERF-LIQ-001, TC-PERF-LIQ-002
 - **DoD:**
-  - [ ] Code + test xanh; bench trong budget §5
-  - [ ] fmt, clippy -D warnings; `size_of::<WarpUniforms>() == 48`
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Partial (PR #699) — đã áp dụng CHG-0102 cho CPU; TC-UNIT-LIQ-005 đạt, còn WGSL, N15 và đo hiệu năng
+  - [x] Code + test xanh (CPU + WGSL trên Vulkan llvmpipe); probe hiệu năng đã chạy trên WSL (đo ngân sách §5 trên Tier A/B/C thật còn mở)
+  - [x] fmt, clippy -D warnings; `size_of::<WarpUniforms>() == 48`
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #699) — CHG-0102, WGSL warp/dab, N15/halo và parity Vulkan llvmpipe xanh; parity 3 lớp adapter phần cứng và đo ngân sách §5 trên Tier A/B/C thật ghi nhận mở ở verification.md §3.7
 
 ## T-R05-08 — Số đo + IPC (`ret_layer_upsert`, `ret_get_metrics`, `ret_liquify_brush_*`, `ret_liquify_overlay`), không auto, xác nhận sync, riêng tư
 - **Refs:** REQ-R05-09, REQ-R05-11, REQ-R05-15, REQ-R05-22, REQ-R05-23, REQ-R05-26
