@@ -1,0 +1,90 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "cn_fashi_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Pháp lãng mạn",
+    "en": "French romance"
+  },
+  "description": {
+    "vi": "Tông be kem nhẹ nhàng, tương phản mềm và hạt film tinh tế.",
+    "en": "Soft romantic cream-beige tone with gentle contrast and fine grain."
+  },
+  "category": "wedding",
+  "tags": [
+    "warm",
+    "grain"
+  ],
+  "context": [
+    "prewedding",
+    "fashion"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [],
+    "collected": "2026-12-16",
+    "derived_from": "08_TREND_CHINA#15",
+    "verified_from_source": false,
+    "unsourced_fields": [
+      "wb",
+      "tone",
+      "saturation",
+      "curve",
+      "effects"
+    ],
+    "dropped_fields": [],
+    "confidence": "low",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "effects",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0392
+        ],
+        [
+          0.251,
+          0.2588
+        ],
+        [
+          0.7529,
+          0.7686
+        ],
+        [
+          1.0,
+          0.9804
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 10
+      }
+    },
+    "saturation": -15,
+    "tone": {
+      "blacks": 10,
+      "contrast": -10,
+      "highlights": -15,
+      "shadows": 15
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -9.0,
+        "tint_delta": 0
+      }
+    }
+  },
+  "skin_protect": 70
+}

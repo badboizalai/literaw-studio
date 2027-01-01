@@ -90,6 +90,46 @@ impl<T> GlobalPasses<T> {
         pyramid: &PreviewPyramid,
         prepare: impl FnOnce(&LinearImage) -> Result<(Vec<T>, Vec<f32>), ExecError>,
     ) -> Result<Arc<GlobalData<T>>, ExecError> {
+        self.compute_with_input(
+            req,
+            node,
+            l3_input_key,
+            pyramid.dims(GLOBAL_LEVEL),
+            None,
+            b"global-pass",
+            || {
+                let image = pyramid
+                    .level(GLOBAL_LEVEL)
+                    .filter(|image| !image.data.is_empty())
+                    .ok_or_else(|| ExecError::Other("global pass needs a full L3 image".into()))?;
+                prepare(image)
+            },
+        )
+    }
+
+    /// Runs a global node's preparation on an intermediate whole-image L3 input (such as N15's
+    /// full-frame L3 output for N16) on a cache miss (CHG-0097).
+    ///
+    /// `l3_input_key` identifies the upstream full-frame L3 pixels. When `params_digest` is
+    /// `None`, the node's declared registry sections are hashed; pass `Some` to key only on
+    /// preparation-specific fields (e.g. glow/halation without grain/vignette). `extra_key`
+    /// covers resolved non-section inputs such as `D_V` affecting σ. The result is keyed
+    /// independently of output ROI, level, quality and display profile.
+    ///
+    /// # Errors
+    /// Returns an error for a non-global node, empty `l3_dims` on a cache miss, cancellation,
+    /// or a failed preparation.
+    #[allow(clippy::too_many_arguments)]
+    pub fn compute_with_input(
+        &mut self,
+        req: &ExecRequest<'_>,
+        node: NodeId,
+        l3_input_key: CacheKey,
+        l3_dims: (u32, u32),
+        params_digest: Option<[u8; 32]>,
+        extra_key: &[u8],
+        prepare: impl FnOnce() -> Result<(Vec<T>, Vec<f32>), ExecError>,
+    ) -> Result<Arc<GlobalData<T>>, ExecError> {
         if req.cancel.is_cancelled() {
             return Err(ExecError::Cancelled);
         }
@@ -97,14 +137,15 @@ impl<T> GlobalPasses<T> {
             .get(node)
             .filter(|desc| desc.is_global())
             .ok_or_else(|| ExecError::Other(format!("{} is not a global node", node.0)))?;
-        let (w, h) = pyramid.dims(GLOBAL_LEVEL);
+        let (w, h) = l3_dims;
         let mut ctx = req.ctx.clone();
         ctx.display_profile = None; // Global passes are upstream of the output transform.
+        let digest = params_digest.unwrap_or_else(|| params_hash(req.params, desc.sections));
         let key = cache_key(
             desc,
-            &params_hash(req.params, desc.sections),
+            &digest,
             &[l3_input_key],
-            b"global-pass",
+            extra_key,
             Roi { x: 0, y: 0, w, h },
             GLOBAL_LEVEL,
             Quality::Settled,
@@ -122,11 +163,10 @@ impl<T> GlobalPasses<T> {
         if let Some(data) = cached {
             return Ok(Arc::clone(data));
         }
-        let image = pyramid
-            .level(GLOBAL_LEVEL)
-            .filter(|image| !image.data.is_empty())
-            .ok_or_else(|| ExecError::Other("global pass needs a full L3 image".into()))?;
-        let (textures, stats) = prepare(image)?;
+        if w == 0 || h == 0 {
+            return Err(ExecError::Other("global pass needs a full L3 image".into()));
+        }
+        let (textures, stats) = prepare()?;
         if req.cancel.is_cancelled() {
             return Err(ExecError::Cancelled);
         }

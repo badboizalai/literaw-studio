@@ -41,14 +41,16 @@ date:
 - Không áp dụng. Ảnh chụp: thông báo cập nhật, dialog "Có gì mới", rollback (vi/en).
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en `common.update.*`, `update.release_notes.unsigned_warning`  - [ ] tooltip 4 control `common.settings.update_*`  - [ ] guide `11-cai-dat#cap-nhat`, `#kenh-beta`, `#quay-lai-phien-ban`  - [ ] `role="status"`, focus trap, Esc
+- [ ] vi/en `common.update.*` (gồm `unsigned_warning`), `common.settings.section.updates`  - [ ] tooltip 4 control `common.settings.update_*`  - [ ] guide `12-cau-hoi-thuong-gap#cap-nhat`, `#kenh-beta`, `#quay-lai-phien-ban` (vi/en)  - [ ] `role="status"`, focus trap, Esc, lazy-load ≤ 250 KB gzip entry
 
 ## 5. Hiến chương
 - [ ] Điều 1.2, 1.4, 2.3, 3.4, 5.1, 10, 12.3 đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
+- Câu hỏi mở Q-D03-01…06 đã đóng và phê duyệt thiết kế qua CHG-0108 (Q-19 đã chốt tại Gate G0).
 - Kết quả spike plugin updater (T-D03-01): _chưa chạy_.
-- Q-D03-01…06 (trạng thái); Q-19 (PO); khoá minisign production (T-D03-14).
+- Cổng pháp lý trước Beta/GA: xác nhận văn bản của Legal cho header `X-Install-Bucket` theo Luật 91/2025/QH15 (BLK-011; phương án dự phòng: ngừng gửi header, Worker mặc định bucket 99).
+- Cổng vận hành trước phát hành công khai: tên miền/publisher (BLK-003), ký Authenticode (SPEC-D02 / BLK-004), hạ tầng Worker/R2/KV (SPEC-D05), khoá minisign production + biên bản khôi phục (T-D03-14).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___

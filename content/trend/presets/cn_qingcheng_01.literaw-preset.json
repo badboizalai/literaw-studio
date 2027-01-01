@@ -1,0 +1,130 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "cn_qingcheng_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Xanh cam",
+    "en": "Teal orange"
+  },
+  "description": {
+    "vi": "Tách mảng vùng tối xanh lam và vùng sáng ấm cho phố và du lịch.",
+    "en": "Teal shadows and warm highlights separation for street and travel."
+  },
+  "category": "street",
+  "tags": [
+    "lut"
+  ],
+  "context": [
+    "street",
+    "travel",
+    "mens"
+  ],
+  "avoid_context": [
+    "beauty_ad"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://post.smzdm.com/p/a82zqrk7/"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "cn-qingcheng-01",
+    "verified_from_source": true,
+    "unsourced_fields": [
+      "wb",
+      "tone.exposure",
+      "tone.whites",
+      "tone.blacks",
+      "skin_protect"
+    ],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "effects"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0471
+        ],
+        [
+          1.0,
+          0.949
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 38,
+        "roughness": 70,
+        "size": 30
+      },
+      "vignette": {
+        "amount": -20,
+        "midpoint": 65,
+        "roundness": 50
+      }
+    },
+    "exposure": {
+      "ev": 0.0
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 50,
+        "s": 10
+      },
+      "mids": {
+        "h": 57,
+        "s": 0
+      },
+      "shadows": {
+        "h": 210,
+        "s": 10
+      }
+    },
+    "hsl": {
+      "blue": {
+        "h": -15,
+        "l": 20,
+        "s": -30
+      },
+      "green": {
+        "h": -45,
+        "l": 0,
+        "s": -50
+      },
+      "orange": {
+        "h": 0,
+        "l": 10,
+        "s": -15
+      },
+      "yellow": {
+        "h": 20,
+        "l": 0,
+        "s": -55
+      }
+    },
+    "presence": {
+      "clarity": 7
+    },
+    "tone": {
+      "blacks": 0,
+      "contrast": -10,
+      "highlights": -40,
+      "shadows": 30,
+      "whites": 0
+    }
+  },
+  "skin_protect": 80
+}

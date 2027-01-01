@@ -23,7 +23,7 @@ pub use detector::*;
 #[cfg(feature = "face-full-range")]
 pub use detector_full::*;
 pub use landmarks::*;
-pub use matching::match_faces;
+pub use matching::{DEFAULT_FACE_MATCH_MIN_IOU, match_faces};
 pub use metrics::*;
 pub use multiscale::*;
 pub use nms::*;

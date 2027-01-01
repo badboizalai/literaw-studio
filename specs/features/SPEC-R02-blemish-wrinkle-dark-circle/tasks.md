@@ -122,9 +122,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-SKIN-041 (B1 sau ≤ L_ref + 0,01; pixel sáng hơn không tăng; ΔL ≤ 0,10; C* ≥ 0,8·C* má; P ≤ 3 %; hai má hỏng → bit-identical; GPU khớp CPU)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+- **Trạng thái:** Done (PR #736)
 
 ## T-R02-12 — Golden + perf
 - **Refs:** AC-R02-05, AC-R02-06, AC-R02-08, AC-R02-12

@@ -86,7 +86,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-GOLD-FX-003, TC-GOLD-FX-004, TC-INT-FX-002 — glow/Orton HDR, halation dưới ngưỡng/vùng hỗ trợ, hit qua ROI và miss khi đổi chỉnh upstream hoặc V ảnh hưởng σ.
 - **DoD:** Cùng field cho preview/export; giữ ngưỡng halo và màu AC-L03-05/06; N16 thật đi qua executor chung.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #723)
 
 ## T-L03-08 — Golden đủ bốn hiệu ứng và đo hiệu năng
 - **Refs:** REQ-L03-19, REQ-L03-20, AC-L03-10, AC-L03-11

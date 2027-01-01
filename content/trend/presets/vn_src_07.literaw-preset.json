@@ -1,0 +1,63 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_src_07",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Trà sữa",
+    "en": "Milk tea"
+  },
+  "description": {
+    "vi": "Tông be ấm dịu mắt, hợp ảnh món ăn, quán cà phê và thời trang.",
+    "en": "Soft warm beige tone for food, cafe, and lifestyle fashion."
+  },
+  "category": "food",
+  "tags": [
+    "warm"
+  ],
+  "context": [
+    "food",
+    "fashion"
+  ],
+  "avoid_context": [
+    "night_neon"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "vn-src-07",
+    "verified_from_source": true,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "exposure": {
+      "ev": 0.25
+    },
+    "tone": {
+      "contrast": -18,
+      "shadows": 20
+    },
+    "vibrance": 12,
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -18.0,
+        "tint_delta": 0
+      }
+    }
+  },
+  "skin_protect": 60
+}

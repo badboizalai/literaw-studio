@@ -1,0 +1,55 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_src_09",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Đen trắng",
+    "en": "Monochrome"
+  },
+  "description": {
+    "vi": "Ảnh đơn sắc đen trắng, tương phản rõ, không thêm hạt.",
+    "en": "Clean high-contrast monochrome look without added grain."
+  },
+  "category": "bw",
+  "tags": [
+    "bw"
+  ],
+  "context": [
+    "street",
+    "elderly",
+    "corporate",
+    "mens"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "vn-src-09",
+    "verified_from_source": true,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "presence": {
+      "clarity": 10
+    },
+    "saturation": -100,
+    "tone": {
+      "contrast": 30,
+      "shadows": 25
+    }
+  },
+  "skin_protect": 80
+}

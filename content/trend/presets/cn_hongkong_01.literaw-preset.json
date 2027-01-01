@@ -1,0 +1,123 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "cn_hongkong_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Phố cảng đêm retro",
+    "en": "Retro harbour night"
+  },
+  "description": {
+    "vi": "Tông đêm tương phản cao, vùng tối xanh ngọc và hạt film đậm.",
+    "en": "High-contrast night tone with teal shadows and retro film grain."
+  },
+  "category": "night",
+  "tags": [
+    "intentional_cast",
+    "grain"
+  ],
+  "context": [
+    "night_neon",
+    "fashion"
+  ],
+  "avoid_context": [
+    "wedding",
+    "newborn"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://www.bilibili.com/read/cv18849888/"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "cn-hongkong-01",
+    "verified_from_source": false,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "effects",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0314
+        ],
+        [
+          0.251,
+          0.2039
+        ],
+        [
+          0.7529,
+          0.8039
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 25
+      }
+    },
+    "exposure": {
+      "ev": -0.1
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 40,
+        "s": 14
+      },
+      "shadows": {
+        "h": 180,
+        "s": 18
+      }
+    },
+    "hsl": {
+      "green": {
+        "h": -15,
+        "l": -10,
+        "s": 10
+      },
+      "orange": {
+        "h": -3,
+        "s": 5
+      },
+      "red": {
+        "h": 0,
+        "l": -5,
+        "s": 15
+      }
+    },
+    "presence": {
+      "clarity": 5
+    },
+    "tone": {
+      "blacks": -10,
+      "contrast": 20,
+      "highlights": -20,
+      "shadows": -10,
+      "whites": 0
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -12.0,
+        "tint_delta": 6
+      }
+    }
+  },
+  "skin_protect": 50
+}

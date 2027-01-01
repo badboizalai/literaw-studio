@@ -67,10 +67,10 @@ pub struct NodeDesc {
 }
 
 impl NodeDesc {
-    /// This node can prepare whole-image data at L3 (REQ-P11-15).
+    /// This node can prepare whole-image data at L3 (REQ-P11-15, CHG-0097).
     #[must_use]
     pub fn is_global(&self) -> bool {
-        matches!(self.id.0, "N08" | "N10")
+        matches!(self.id.0, "N08" | "N10" | "N16")
     }
 }
 

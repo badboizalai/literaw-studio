@@ -1,0 +1,116 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_film_am_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Film ấm cổ điển",
+    "en": "Warm classic film"
+  },
+  "description": {
+    "vi": "Chất film ấm cổ điển có hạt nhẹ và quầng sáng dịu.",
+    "en": "Warm classic film look with subtle grain and soft halation."
+  },
+  "category": "film",
+  "tags": [
+    "grain"
+  ],
+  "context": [
+    "street",
+    "travel",
+    "wedding"
+  ],
+  "avoid_context": [
+    "beauty_ad"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [],
+    "collected": "2026-12-16",
+    "derived_from": "vn-film-kodak-01",
+    "verified_from_source": false,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "effects",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0392
+        ],
+        [
+          0.251,
+          0.2667
+        ],
+        [
+          0.7529,
+          0.7765
+        ],
+        [
+          1.0,
+          0.9882
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 20
+      },
+      "halation": {
+        "amount": 20
+      }
+    },
+    "exposure": {
+      "ev": 0.0
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 50,
+        "s": 10
+      },
+      "shadows": {
+        "h": 130,
+        "s": 6
+      }
+    },
+    "hsl": {
+      "blue": {
+        "h": -5
+      },
+      "green": {
+        "h": 15,
+        "s": -20
+      },
+      "orange": {
+        "h": 3
+      }
+    },
+    "tone": {
+      "blacks": 10,
+      "contrast": -10,
+      "highlights": -25,
+      "shadows": 15,
+      "whites": -5
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -15.0,
+        "tint_delta": 3
+      }
+    }
+  },
+  "skin_protect": 70
+}
