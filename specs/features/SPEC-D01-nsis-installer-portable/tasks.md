@@ -17,7 +17,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PKG-002 (validate manifest), TC-E2E-PKG-001 (cài Standard User với cả hai chế độ)
 - **DoD:** DoD chung + ghi nguồn template và kết quả spike trong verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #711)
 
 ## T-D01-02 — `stage-runtime.ps1`: chép DLL LibRaw/libz/jpeg62, CRT app-local, ORT/DirectML theo manifest
 - **Refs:** REQ-D01-04, DEC-051, DEC-134, ADR-011, ADR-013
