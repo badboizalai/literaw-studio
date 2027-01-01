@@ -222,4 +222,4 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-OPT-001, TC-INT-GEO-001 và TC-INT-PIPE-010 qua executor preview + export. RAW có viền màu với TCA profile vắng mặt, đo viền giảm đúng ngưỡng và parity sau crop/rotate. Kiểm thêm khi có TCA profile, khi tắt CA và khi đổi level/đổi ảnh.
 - **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #724)

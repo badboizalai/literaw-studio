@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use rayon::prelude::*;
 
 use super::{OPTICS_IMPL, TcaModel};
-use crate::pyramid::LinearImage;
+use crate::pyramid::{LinearImage, PreviewPyramid};
 
 /// Bước tìm kiếm của k; chỉ số nguyên `i` ⇒ `k = 1 + i·STEP`.
 const STEP: f64 = 1e-5;
@@ -143,6 +143,16 @@ pub fn estimate_tca(img: &LinearImage, clip: [f32; 3]) -> TcaModel {
         k_r: solve(0),
         k_b: solve(2),
     }
+}
+
+/// Ước lượng trên L1 của seed half-size chưa qua N02 (camera-native, 1,0 = clip cảm biến), nên
+/// preview và export đo đúng cùng pixel.
+#[must_use]
+pub fn estimate_tca_seed(seed: &PreviewPyramid) -> TcaModel {
+    let identity = TcaModel::Linear { k_r: 1.0, k_b: 1.0 };
+    // 0,999: giá trị clip sau phép chia WB của seed có thể lệch một ulp dưới 1.
+    seed.level(1)
+        .map_or(identity, |l1| estimate_tca(l1, [0.999; 3]))
 }
 
 /// `lens.ca = false` ⇒ không sửa; profile có TCA ⇒ dùng profile; còn lại ước lượng.

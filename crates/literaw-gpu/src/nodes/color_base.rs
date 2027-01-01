@@ -2,6 +2,8 @@
 //! Tham chiếu CPU: `literaw_core::nodes::color_base::color_base_px`, rồi
 //! `literaw_color::dcp::DcpTables::apply` khi có DCP.
 
+use std::sync::OnceLock;
+
 use literaw_color::dcp::DcpTables;
 use wgpu::util::DeviceExt;
 
@@ -19,8 +21,9 @@ pub struct ColorBaseParamsSize(pub usize);
 
 /// Pipeline N05+N06 đã biên dịch cho một `wgpu::Device`.
 pub struct ColorBase {
-    /// `HAS_DCP` = false, true.
-    pipelines: [wgpu::ComputePipeline; 2],
+    module: wgpu::ShaderModule,
+    /// `HAS_DCP` = false, true; biên dịch khi dùng lần đầu.
+    pipelines: [OnceLock<wgpu::ComputePipeline>; 2],
 }
 
 impl ColorBase {
@@ -30,20 +33,27 @@ impl ColorBase {
             label: Some("color_base"),
             source: wgpu::ShaderSource::Wgsl(COLOR_BASE_WGSL.into()),
         });
-        let pipelines = [0.0, 1.0].map(|has_dcp| {
+        Self {
+            module,
+            pipelines: Default::default(),
+        }
+    }
+
+    fn pipeline(&self, device: &wgpu::Device, has_dcp: bool) -> &wgpu::ComputePipeline {
+        let index = usize::from(has_dcp);
+        self.pipelines[index].get_or_init(|| {
             device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
                 label: Some("color_base"),
                 layout: None,
-                module: &module,
+                module: &self.module,
                 entry_point: Some("color_base"),
                 compilation_options: wgpu::PipelineCompilationOptions {
-                    constants: &[("HAS_DCP", has_dcp)],
+                    constants: &[("HAS_DCP", if has_dcp { 1.0 } else { 0.0 })],
                     ..Default::default()
                 },
                 cache: None,
             })
-        });
-        Self { pipelines }
+        })
     }
 
     /// Ghi pass N05+N06 cho `src` (N04, camera-native) vào `enc`; trả texture `rgba16float` working
@@ -91,7 +101,7 @@ impl ColorBase {
             contents: bytemuck::cast_slice(dcp.map_or(&[[0.0; 4]][..], |d| &d.tables)),
             usage: wgpu::BufferUsages::STORAGE,
         });
-        let pipeline = &self.pipelines[usize::from(dcp.is_some())];
+        let pipeline = self.pipeline(device, dcp.is_some());
         let [src_view, dst_view] =
             [src, &out].map(|t| t.create_view(&wgpu::TextureViewDescriptor::default()));
         let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {

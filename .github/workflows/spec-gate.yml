@@ -54,6 +54,8 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter i18n-check...
       - run: pnpm i18n:check
       - run: pnpm i18n:gen:check
+      - run: node --test tools/installer-lang/test/*.test.ts
+      - run: pnpm installer:lang --check
 
   spec-gate-ok:
     if: always()

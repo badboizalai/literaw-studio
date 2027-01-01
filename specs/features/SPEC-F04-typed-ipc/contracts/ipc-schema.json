@@ -186,6 +186,26 @@
     },
     {
       "args": [
+        "imageId"
+      ],
+      "name": "ctx_get",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "ctx_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "imageIds",
+        "contextId"
+      ],
+      "name": "ctx_set_for_images",
+      "returns": true
+    },
+    {
+      "args": [
         "curve"
       ],
       "name": "curve_sample",
@@ -1032,7 +1052,8 @@
         "tag",
         "context",
         "text",
-        "favoritesOnly"
+        "favoritesOnly",
+        "rankContextId"
       ],
       "name": "preset_list",
       "returns": true

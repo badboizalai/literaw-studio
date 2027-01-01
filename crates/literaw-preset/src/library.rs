@@ -3,7 +3,7 @@
 
 use crate::{
     Category, LoadReport, LoadedPreset, MAX_PRESET_BYTES, PACK_PUBKEYS, PackTrust, PresetError,
-    PresetGroup, PresetName, load_preset, pack,
+    PresetFile, PresetGroup, PresetName, load_preset, pack,
 };
 use icu_normalizer::DecomposingNormalizerBorrowed;
 use literaw_io::export::encode::atomic::AtomicFile;
@@ -363,6 +363,29 @@ impl PresetLibrary {
             })
             .map(|entry| entry.summary.clone())
             .collect()
+    }
+
+    /// Looks up a verified pack member by its original relative path, returning the installed
+    /// summary (whose id may have changed on import) and validated preset metadata.
+    #[must_use]
+    pub fn verified_pack_preset(
+        &self,
+        pack_id: &str,
+        relative_path: &str,
+    ) -> Option<(PresetSummary, PresetFile)> {
+        let path = self.dirs.packs_dir.join(pack_id).join(relative_path);
+        let guard = self.lock_ready();
+        let state = guard.as_ref()?;
+        let entry = state.entries.iter().find(|entry| {
+            entry.summary.verified
+                && entry.summary.pack_id.as_deref() == Some(pack_id)
+                && entry.path == path
+        })?;
+        let loaded = load_preset(&read_bounded(&entry.path).ok()?).ok()?;
+        if loaded.report.readonly_newer || loaded.file.id != entry.summary.id {
+            return None;
+        }
+        Some((entry.summary.clone(), loaded.file))
     }
 
     /// Loads and validates a single preset by id.

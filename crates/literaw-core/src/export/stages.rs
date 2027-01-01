@@ -11,7 +11,7 @@ use literaw_gpu::nodes::demosaic::wgpu;
 use literaw_gpu::nodes::geometry::Warp;
 use literaw_gpu::nodes::output::Output;
 use tokio_util::sync::CancellationToken;
-use tracing::{field, info_span};
+use tracing::{debug_span, field, info_span};
 
 use super::{ExportRender, ExportStats, PyrError, RowInfo, RowSink, SinkErr, TileSource};
 use crate::geom::{GeomConsts, GeomMap, WarpParamsGpu};
@@ -171,7 +171,7 @@ impl TileExporter {
                     if cancel.is_cancelled() {
                         break;
                     }
-                    out.push_band(y, height, &rows)?;
+                    debug_span!("export.write").in_scope(|| out.push_band(y, height, &rows))?;
                     // Fails once the last tile is rendered; queued bands must still be written.
                     let _ = recycle.send(rows);
                 }
@@ -277,7 +277,8 @@ impl TileExporter {
         let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("export tile"),
         });
-        let src = source.encode(device, &self.queue, &mut enc, tile)?;
+        let src = debug_span!("export.source")
+            .in_scope(|| source.encode(device, &self.queue, &mut enc, tile))?;
         let roi = tile.source_roi;
         if (src.width(), src.height()) != (roi.w, roi.h) {
             return Err(PyrError::Render("source tile has the wrong size".into()));
@@ -356,6 +357,7 @@ impl TileExporter {
         rows: &mut Vec<u8>,
         ring: &Ring,
     ) -> Result<wgpu::Buffer, PyrError> {
+        let gpu = debug_span!("export.gpu_wait").entered();
         loop {
             match self.device.poll(wgpu::PollType::Wait {
                 submission_index: tile.submission.clone(),
@@ -369,6 +371,7 @@ impl TileExporter {
                 Err(_) => return Err(PyrError::DeviceLost),
             }
         }
+        drop(gpu);
         // A valid buffer only fails to map when the device is gone.
         if !matches!(tile.mapped.try_recv(), Ok(Ok(()))) {
             return Err(PyrError::DeviceLost);

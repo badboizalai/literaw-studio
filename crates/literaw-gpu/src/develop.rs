@@ -143,9 +143,9 @@ pub struct DevelopGpu {
     queue: wgpu::Queue,
     lost: Arc<AtomicBool>,
     color: ColorBase,
-    tone: BilateralTone,
-    presence: PresenceGpu,
-    sharpen: Sharpen,
+    tone: OnceLock<BilateralTone>,
+    presence: OnceLock<PresenceGpu>,
+    sharpen: OnceLock<Sharpen>,
     mega: MegaPass,
     effects: Option<EffectsGpu>,
     warp: Warp,
@@ -180,9 +180,9 @@ impl DevelopGpu {
         });
         Self {
             color: ColorBase::new(&device),
-            tone: BilateralTone::new(&device),
-            presence: PresenceGpu::new(&device),
-            sharpen: Sharpen::new(&device),
+            tone: OnceLock::new(),
+            presence: OnceLock::new(),
+            sharpen: OnceLock::new(),
             mega: MegaPass::new(&device, &queue, wgpu::TextureFormat::Rgba16Float),
             effects: None,
             warp: Warp::new(&device),
@@ -492,13 +492,13 @@ impl DevelopGpu {
 
         let mut tone = base.clone();
         if let Some(stage) = &frame.tone {
+            let bilateral = self.tone.get_or_init(|| BilateralTone::new(&device));
             let grid = stage
                 .grid_radius
-                .map(|r| self.tone.encode_grid(&device, enc, &base, &stage.params, r))
+                .map(|r| bilateral.encode_grid(&device, enc, &base, &stage.params, r))
                 .transpose()
                 .map_err(failed)?;
-            tone = self
-                .tone
+            tone = bilateral
                 .encode_tile(&device, enc, &base, &stage.params, grid.as_ref())
                 .map_err(failed)?;
         }
@@ -542,15 +542,15 @@ impl DevelopGpu {
         stage: &PresenceStage,
     ) -> Result<wgpu::Texture, DevelopError> {
         let (device, params) = (&self.device, &stage.params);
+        let presence = self.presence.get_or_init(|| PresenceGpu::new(device));
         let clarity = stage
             .clarity
             .map(|(radius, eps)| {
-                self.presence
-                    .encode_clarity_grid(device, enc, src, params, None, radius, eps)
+                presence.encode_clarity_grid(device, enc, src, params, None, radius, eps)
             })
             .transpose()
             .map_err(failed)?;
-        self.presence
+        presence
             .encode_tile(device, enc, src, params, None, clarity.as_ref())
             .map_err(failed)
     }
@@ -563,8 +563,8 @@ impl DevelopGpu {
     ) -> Result<wgpu::Texture, DevelopError> {
         let size = (src.width(), src.height());
         let input = self.texture_to_buffer(enc, src);
-        let sharpened = self
-            .sharpen
+        let sharpen = self.sharpen.get_or_init(|| Sharpen::new(&self.device));
+        let sharpened = sharpen
             .encode(
                 &self.device,
                 enc,

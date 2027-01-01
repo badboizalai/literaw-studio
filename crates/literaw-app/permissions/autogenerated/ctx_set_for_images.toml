@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ctx-set-for-images"
+description = "Enables the ctx_set_for_images command without any pre-configured scope."
+commands.allow = ["ctx_set_for_images"]
+
+[[permission]]
+identifier = "deny-ctx-set-for-images"
+description = "Denies the ctx_set_for_images command without any pre-configured scope."
+commands.deny = ["ctx_set_for_images"]

@@ -23,9 +23,11 @@ use literaw_core::nodes::output_sharpen::{
     apply_export_resize,
 };
 use literaw_core::nodes::wb::WbResolved;
+use literaw_core::optics::TcaModel;
+use literaw_core::optics::autoca::estimate_tca_seed;
 use literaw_core::optics::resolve::ImageLens;
 use literaw_core::params::{DevelopParams, WbMode};
-use literaw_core::pyramid::build::build_from_mosaic_with_vignette;
+use literaw_core::pyramid::build::{build_from_mosaic, build_from_mosaic_with_vignette};
 use literaw_core::pyramid::level::GpuTier;
 use literaw_core::raw::RawSource;
 use literaw_core::settings::SettingsStore;
@@ -49,7 +51,7 @@ use crate::ipc::gpu::core_tier;
 use crate::ipc::look;
 use crate::ipc::version::SessionRegistry;
 use crate::session::lens_db::LensDbHandle;
-use crate::session::open::{cfa_of, lens_query, raw_error};
+use crate::session::open::{auto_tca, cfa_of, lens_query, raw_error};
 use crate::session::recover::export_with_recovery;
 
 /// Mounts [`ExportRunner`] with the real renderer. Needs the settings and the lens database.
@@ -136,7 +138,30 @@ impl ExportRenderer for DevelopRenderer {
             exif: raw.orientation,
             focal_35mm: shot.focal35_mm,
         };
-        let lens = ImageLens::new(self.lens_db.get(), shot).resolve(&params.lens, size);
+        let source = DemosaicSource {
+            mosaic: raw.mosaic,
+            width: raw.width,
+            height: raw.height,
+            cfa,
+            black_per_cfa: raw.color.black_per_cfa,
+            white: raw.color.white,
+            wb_ref: raw.color.wb_as_shot,
+            partial: raw.partial,
+        };
+        let fast_hash = file.info().fast_hash.0.clone();
+        // A seed that cannot be built fails the render right after; no correction until then.
+        let lens = ImageLens::new(self.lens_db.get(), shot).resolve_with_auto_tca(
+            &params.lens,
+            size,
+            || {
+                auto_tca(&fast_hash, || {
+                    build_from_mosaic(&source.raw_mosaic())
+                        .map_or(TcaModel::Linear { k_r: 1.0, k_b: 1.0 }, |seed| {
+                            estimate_tca_seed(&seed)
+                        })
+                })
+            },
+        );
         let map = GeomMap::of_image(&params.geometry, &frame, lens);
         Ok(DecodedExport {
             src_size: map.out_size,
@@ -147,21 +172,12 @@ impl ExportRenderer for DevelopRenderer {
                 ..SourceMeta::default()
             },
             payload: Box::new(Payload {
-                source: DemosaicSource {
-                    mosaic: raw.mosaic,
-                    width: raw.width,
-                    height: raw.height,
-                    cfa,
-                    black_per_cfa: raw.color.black_per_cfa,
-                    white: raw.color.white,
-                    wb_ref: raw.color.wb_as_shot,
-                    partial: raw.partial,
-                },
+                source,
                 color,
                 cfa: kind,
                 map,
                 ctx: RenderCtx {
-                    source_fast_hash: file.info().fast_hash.0.clone(),
+                    source_fast_hash: fast_hash,
                     decoder_version: LibRawDecoder.version(),
                     working_space: "rec2020_linear",
                     display_profile: None,
