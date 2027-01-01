@@ -136,8 +136,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-E2E-HEAL-001 (vi/en, bàn phím, nguồn/đích, trước/sau, undo, tooltip).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #700)
 
 ## T-M06-13 — i18n + tooltip + Sổ hướng dẫn
 - **Refs:** REQ-M06-21, §6
