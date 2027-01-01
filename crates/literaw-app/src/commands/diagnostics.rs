@@ -1,7 +1,7 @@
 //! SPEC-F06 crash notices, frontend logging, and diagnostics bundle IPC.
 
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 

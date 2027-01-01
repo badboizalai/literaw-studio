@@ -2,7 +2,6 @@
 // Prevents an extra console window on Windows in release; DO NOT REMOVE.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
@@ -14,6 +13,7 @@ use literaw_app::export::estimate::EstimateSamples;
 use literaw_app::export::job::ExportRunner;
 use literaw_app::ipc::ai::{AiConfig, AiState};
 use literaw_app::ipc::jobs::JobRegistry;
+use literaw_app::ipc::storage::{MovableDir, StorageState};
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::Library;
 use literaw_app::library::prefetch::{Prefetcher, PreviewCache, preview_capacity};
@@ -124,6 +124,36 @@ fn maybe_run_child_mode() {
     }
 }
 
+fn open_ai(
+    app: &tauri::App,
+    paths: &AppPaths,
+    models_dir: std::path::PathBuf,
+) -> Result<Arc<AiState>, Box<dyn std::error::Error>> {
+    let config = AiConfig {
+        data_dir: paths.data_local().to_path_buf(),
+        bundled_dir: app.path().resource_dir()?.join("resources/models"),
+        policy: Policy::production(),
+        base_url: format!("https://{MODELS_HOST}"),
+        backoff: [1, 2, 4].map(Duration::from_secs),
+    };
+    let events = Arc::new(app.handle().clone());
+    Ok(Arc::new(AiState::with_models_dir(
+        config, events, models_dir,
+    )?))
+}
+
+/// Windows are `create: false` so the WebView2 user data follows the portable root.
+fn create_windows(app: &tauri::App, paths: &AppPaths) -> tauri::Result<()> {
+    for window in &app.config().app.windows {
+        let mut builder = WebviewWindowBuilder::from_config(app.handle(), window)?;
+        if cfg!(windows) || paths.is_portable() {
+            builder = builder.data_directory(paths.webview_data());
+        }
+        builder.build()?;
+    }
+    Ok(())
+}
+
 fn app_paths() -> &'static AppPaths {
     AppPaths::current().unwrap_or_else(|err| {
         eprintln!("LiteRAW Studio failed to start: {err}");
@@ -180,16 +210,13 @@ fn main() {
         .manage(Arc::<literaw_app::gpu_switch::GpuSwitchState>::default())
         .manage(Arc::<literaw_app::ipc::mask_overlay::MaskOverlays>::default())
         .manage(settings_store)
-        .manage(Arc::new(
-            literaw_app::ipc::storage::StorageState::for_paths(paths),
-        ))
+        .manage(Arc::new(StorageState::for_paths(paths)))
         .manage(writer.clone())
         .manage(EstimateSamples::default())
         .manage(ledger)
         .manage(cpu_pool.clone())
         .setup(move |app| {
             builder.mount_events(app)?;
-            use literaw_app::ipc::storage::{MovableDir, StorageState};
 
             let storage = app.state::<Arc<StorageState>>();
             let current = app.state::<Arc<SettingsStore>>().get();
@@ -210,28 +237,11 @@ fn main() {
             );
             app.manage(init_preset_library(app, &presets_dir)?);
             app.manage(ProfilesDir(paths.config().join("profiles")));
-            let ai = AiConfig {
-                data_dir: paths.data_local().to_path_buf(),
-                bundled_dir: app.path().resource_dir()?.join("resources/models"),
-                policy: Policy::production(),
-                base_url: format!("https://{MODELS_HOST}"),
-                backoff: [1, 2, 4].map(Duration::from_secs),
-            };
-            let ai = Arc::new(AiState::with_models_dir(
-                ai,
-                Arc::new(app.handle().clone()),
-                models_dir,
-            )?);
+            let ai = open_ai(app, paths, models_dir)?;
             wire_settings(app, &ai, &cpu_pool);
             app.manage(ai);
             single_instance::start(app.handle());
-            for window in &app.config().app.windows {
-                let mut builder = WebviewWindowBuilder::from_config(app.handle(), window)?;
-                if cfg!(windows) || paths.is_portable() {
-                    builder = builder.data_directory(paths.webview_data());
-                }
-                builder.build()?;
-            }
+            create_windows(app, paths)?;
             notify_crash_pending(app.handle());
             Ok(())
         })
