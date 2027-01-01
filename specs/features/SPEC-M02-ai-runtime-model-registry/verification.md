@@ -69,7 +69,7 @@ date:
 | Máy dev, Windows 11 (T-M02-06, model 2 node) | WARP | fp32 | Không chạy tới | Có, về CPU (DirectML báo `C0262002`) | Bị loại sẵn |
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en đủ key (`common.settings.ai.*`, `common.dialog.model_download.*`, `common.status.ai.*`, `common.settings.about.models.*`)  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `13-ai-va-quyen-rieng-tu`  - [ ] dialog bàn phím/aria/tương phản
+- [ ] vi/en đủ key (`common.settings.ai.*`, `common.dialog.model_download.*`, `common.status.ai.*`, `common.about.models.*`)  - [ ] tooltip ≤ 80 ký tự  - [ ] guide `13-ai-va-quyen-rieng-tu`  - [ ] dialog bàn phím/aria/tương phản
 
 ## 5. Hiến chương
 - [ ] 1 offline/không gửi dữ liệu khuôn mặt  - [ ] 2 thu hồi không phá dữ liệu  - [ ] 3 RAM idle/VRAM  - [ ] 8 gate CI + runtime, notices  - [ ] 12 ký lock, sha256, không panic  - [ ] 13 ADR-013 tham chiếu, CHG schema v2 duyệt
