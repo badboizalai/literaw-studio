@@ -2,7 +2,7 @@
 id: CHG-0102
 title: Làm trơn trường Liquify tại biên elip
 spec: SPEC-R05
-status: Draft
+status: Approved
 owner: Imaging Lead
 ---
 # CHG-0102 — Làm trơn trường Liquify tại biên elip
@@ -46,4 +46,12 @@ Giữ lưới và prefilter B-spline hiện có. Định nghĩa trường áp l�
 
 Chưa đo ảnh hưởng của trọng số tới det J, `protect_lines` và parity GPU.
 
-CPU và WGSL dùng cùng trường đã nhân trọng số. Tính det J, nghịch đảo số, đo độ cong nền, chặn theo tile và halo từ trường đó. Chạy lại các kiểm tra trần slider, biên, nghịch đảo, parity và ngân sách hiện hành trước khi nối render. Cần Imaging Lead và Tech Lead duyệt thay đổi contract trước khi tiếp tục T-R05-07.
+CPU và WGSL dùng cùng trường đã nhân trọng số. Tính det J, nghịch đảo số, đo độ cong nền, chặn theo tile và halo từ trường đó. Chạy lại các kiểm tra trần slider, biên, nghịch đảo, parity và ngân sách hiện hành trước khi nối render.
+
+## Quyết định
+
+Tech Lead duyệt ngày 2027-01-01 theo ủy quyền của chủ dự án:
+
+- Dùng trọng số bậc năm C² trên dải `1 − 1/32 ≤ r ≤ 1`. Nội suy đúng nút áp dụng ở miền trọng số bằng 1.
+- CPU, WGSL, det J, nghịch đảo số, `protect_lines`, số đo và export dùng cùng một trường đã nhân trọng số.
+- Mọi ngưỡng AC, trần slider và ngân sách giữ nguyên. Đo lại det J, `protect_lines`, trần slider và nghịch đảo trên trường mới trước khi viết WGSL. Nếu một ngưỡng không đạt thì báo lại, không đổi ngưỡng.
