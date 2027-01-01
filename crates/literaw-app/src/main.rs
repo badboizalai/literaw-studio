@@ -25,6 +25,7 @@ use literaw_app::profiles::commands::ProfilesDir;
 use literaw_app::session::frames::mount_preview;
 use literaw_app::session::lens_db::LensDbHandle;
 use literaw_app::session::open::set_history_persist;
+use literaw_app::session::scene_masks::mount_scene_masks;
 use literaw_app::shell::open_paths::PendingPaths;
 use literaw_app::shell::single_instance;
 use literaw_core::exec::threads::CpuPool;
@@ -201,19 +202,14 @@ fn main() {
             let (user_data, data_dir, cache_dir, presets_dir) =
                 resolve_storage_dirs(app, local_app_data.as_deref())?;
             mount_library(app, &cache_dir)?;
-            mount_preview(app.handle(), node_cache);
             // REQ-P10-01: shipped lensfun data, then `%APPDATA%/LiteRAW/lensfun-db`.
             app.manage(LensDbHandle::start(vec![
                 app.path().resource_dir()?.join("lensfun"),
                 user_data.join("lensfun-db"),
             ]));
-            mount_export(app.handle());
-            app.state::<ExportRunner>().queue().restore(
-                &app.state::<JobRegistry>(),
-                data_dir.join("queue").join("queue.json"),
-            );
             app.manage(init_preset_library(app, &presets_dir)?);
             app.manage(ProfilesDir(user_data.join("profiles")));
+            let queue_dir = data_dir.clone();
             let ai = AiConfig {
                 data_dir,
                 bundled_dir: app.path().resource_dir()?.join("resources/models"),
@@ -223,7 +219,27 @@ fn main() {
             };
             let ai = Arc::new(AiState::new(ai, Arc::new(app.handle().clone()))?);
             wire_settings(app, &ai, &cpu_pool);
+            let resources = app.path().resource_dir()?;
+            let ort = if cfg!(windows) {
+                "onnxruntime.dll"
+            } else {
+                "libonnxruntime.so"
+            };
+            if let Err(e) = mount_scene_masks(
+                app.handle(),
+                &ai,
+                &cache_dir,
+                resources.join("ort").join(ort),
+            ) {
+                tracing::warn!(code = e.code.as_str(), "scene mask service unavailable");
+            }
             app.manage(ai);
+            mount_preview(app.handle(), node_cache);
+            mount_export(app.handle());
+            app.state::<ExportRunner>().queue().restore(
+                &app.state::<JobRegistry>(),
+                queue_dir.join("queue").join("queue.json"),
+            );
             notify_crash_pending(app.handle());
             single_instance::start(app.handle());
             Ok(())

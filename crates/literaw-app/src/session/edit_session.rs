@@ -102,6 +102,8 @@ pub struct EditSession {
     /// Known once the image is decoded.
     source: OnceLock<SourceFrame>,
     pub(super) lens: OnceLock<(LensDbHandle, ExifLensQuery)>,
+    pub(super) scene_image: super::scene_masks::SceneImageSlot,
+    pub(crate) scene_revision: AtomicU32,
     pub(super) pixels: OnceLock<Pixels>,
     /// Locked after `store`.
     frames: Mutex<Frames>,
@@ -149,6 +151,8 @@ impl EditSession {
             compare: Mutex::default(),
             source: OnceLock::new(),
             lens: OnceLock::new(),
+            scene_image: Default::default(),
+            scene_revision: AtomicU32::new(0),
             pixels: OnceLock::new(),
             frames: Mutex::default(),
             uncropped: AtomicBool::new(false),
@@ -498,10 +502,10 @@ impl EditSession {
         new_ai: &Value,
         cancel: &CancellationToken,
     ) -> Result<Option<u32>, IpcError> {
+        let mut store = self.store();
         if cancel.is_cancelled() || self.closed.is_cancelled() {
             return Err(IpcError::new(ErrorCode::Cancelled));
         }
-        let mut store = self.store();
         let current = store.get();
         let Some(at) = current.masks.iter().position(|m| m["id"] == mask_id) else {
             return Ok(None);

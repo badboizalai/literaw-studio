@@ -20,17 +20,17 @@ use literaw_core::params::mask::{AiCapability, AiRef, Shape};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use specta::Type;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, Runtime, State};
 use tokio_util::sync::CancellationToken;
 
 use super::ai::ipc_error as ai_ipc_error;
 use super::error::{ErrorCode, IpcError};
-use super::events::{AiChangeReason, AiRuntimeChanged};
+use super::events::{AiChangeReason, AiRuntimeChanged, emit_checked};
 use super::guard::{ipc_guard, ipc_guard_with_request};
 use super::jobs::{JobId, JobKind, JobRegistry};
 use super::retouch_faces::{face_error_to_ipc, format_face_id, parse_face_id};
 use super::version::SessionRegistry;
-use crate::session::edit_session::EditSession;
+use crate::session::{edit_session::EditSession, scene_masks::SceneSegState};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
@@ -198,14 +198,6 @@ pub struct SceneSegInput {
     pub cache: Arc<dyn AiCachePort>,
     /// Optional A01 `ctx_hash` for synchronous cache-hit lookup before spawning a background job.
     pub ctx_hash: Option<[u8; 32]>,
-}
-
-type LoadSceneInput =
-    dyn Fn(&EditSession, &CancellationToken) -> Result<SceneSegInput, IpcError> + Send + Sync;
-
-/// Managed by a host that supplies A05 scene segmentation inputs.
-pub struct SceneSegState {
-    pub load_input: Arc<LoadSceneInput>,
 }
 
 /// Converts M02's [`RuntimeChanged`] fallback notification into the typed `ai://runtime-changed`
@@ -379,7 +371,7 @@ fn scene_ai_ref(seg_task: SegTask, set: &MaskSet) -> Result<(AiRef, bool, bool),
     Ok((reference, plane.low_confidence, suggestion))
 }
 
-fn lookup_cached_scene(
+pub(crate) fn lookup_cached_scene(
     input: &SceneSegInput,
     seg_task: SegTask,
     params: &DevelopParams,
@@ -408,6 +400,7 @@ fn commit_scene_mask(
     task: MaskAiTask,
     seg_task: SegTask,
     set: &MaskSet,
+    cache: &dyn AiCachePort,
     cancel: Option<&CancellationToken>,
 ) -> Result<MaskAiReady, IpcError> {
     let class = seg_class(seg_task);
@@ -418,6 +411,10 @@ fn commit_scene_mask(
         return Err(IpcError::new(ErrorCode::AiFailed).with_param("reason", "empty_subject"));
     }
     let (reference, low_confidence, suggestion) = scene_ai_ref(seg_task, set)?;
+    store_scene_reference(cache, set, &reference);
+    session
+        .scene_revision
+        .fetch_add(1, std::sync::atomic::Ordering::Release);
     let mut mask = json!({ "type": "ai", "ai": reference });
     if let Some(name_key) = scene_name_key(task) {
         mask["name_key"] = json!(name_key);
@@ -464,11 +461,14 @@ fn run_a05(
     seg_task: SegTask,
     cancel: &CancellationToken,
 ) -> Result<MaskSet, IpcError> {
+    let params = session.store().get().clone();
+    if let Some(set) = lookup_cached_scene(input, seg_task, &params) {
+        return Ok(set);
+    }
     let image = input
         .source
         .analysis_image(ANALYSIS_LONG_EDGE, cancel)
         .map_err(|error| face_error_to_ipc(&error))?;
-    let params = session.store().get().clone();
     let pipeline = SceneSegmentationPipeline::new(input.segmenter.clone());
     run_scene_segmentation(
         input.source.as_ref(),
@@ -500,33 +500,81 @@ pub fn generate_scene_mask(
     let seg_task = validate_scene_options(task, options)?;
     let params = session.store().get().clone();
     if let Some(cached) = lookup_cached_scene(&input, seg_task, &params) {
-        let ready = commit_scene_mask(&session, task, seg_task, &cached, None)?;
+        let ready = commit_scene_mask(
+            &session,
+            task,
+            seg_task,
+            &cached,
+            input.cache.as_ref(),
+            None,
+        )?;
         return Ok(MaskAiResult::Cached(ready));
     }
 
+    start_scene_job(session, jobs, task, seg_task, |_| Ok(input))
+}
+
+fn start_scene_job(
+    session: Arc<EditSession>,
+    jobs: &JobRegistry,
+    task: MaskAiTask,
+    seg_task: SegTask,
+    load_input: impl FnOnce(&CancellationToken) -> Result<SceneSegInput, IpcError> + Send + 'static,
+) -> Result<MaskAiResult, IpcError> {
     let mut job = jobs.start(JobKind::Ai);
     let id = job.id().clone();
     let cancel = job.token().clone();
+    let finished = cancel_on_close(&session, &cancel);
     std::thread::Builder::new()
         .name("scene-seg".into())
         .spawn(move || {
+            let _finished = finished;
             let result: Result<Value, IpcError> = (|| {
                 job.progress_detail(0, 2, None, Some(seg_stage_name(seg_task).into()));
+                let input = load_input(&cancel)?;
                 let set = run_a05(&session, &input, seg_task, &cancel)?;
                 job.progress_detail(1, 2, None, Some("refine".into()));
-                let ready = commit_scene_mask(&session, task, seg_task, &set, Some(&cancel))?;
+                let ready = commit_scene_mask(
+                    &session,
+                    task,
+                    seg_task,
+                    &set,
+                    input.cache.as_ref(),
+                    Some(&cancel),
+                )?;
                 Ok(scene_done_summary(session.id(), task.name(), &ready, false))
             })();
             match result {
                 Ok(summary) => job.done(summary),
                 Err(error) if error.code == ErrorCode::Cancelled || cancel.is_cancelled() => {
-                    job.cancelled();
+                    job.cancelled()
                 }
                 Err(error) => job.fail(error),
             }
         })
         .map_err(|_| IpcError::new(ErrorCode::Unknown))?;
     Ok(MaskAiResult::Job(MaskAiStarted { job_id: id }))
+}
+
+fn cancel_on_close(
+    session: &EditSession,
+    cancel: &CancellationToken,
+) -> tokio_util::sync::DropGuard {
+    let closed = session.closed.clone();
+    let cancel = cancel.clone();
+    let finished = CancellationToken::new();
+    let done = finished.clone();
+    tauri::async_runtime::spawn(async move {
+        if let futures_util::future::Either::Left(_) = futures_util::future::select(
+            std::pin::pin!(closed.cancelled()),
+            std::pin::pin!(done.cancelled()),
+        )
+        .await
+        {
+            cancel.cancel();
+        }
+    });
+    finished.drop_guard()
 }
 
 /// Regenerates an existing saved M05 AI mask reference in the background (REQ-M05-10, AC-M05-06).
@@ -567,9 +615,11 @@ pub fn regenerate_scene_mask_job(
     let mut job = jobs.start(JobKind::Ai);
     let id = job.id().clone();
     let cancel = job.token().clone();
+    let finished = cancel_on_close(&session, &cancel);
     std::thread::Builder::new()
         .name("scene-seg-regen".into())
         .spawn(move || {
+            let _finished = finished;
             let result: Result<Value, IpcError> = (|| {
                 let input = load_input(&cancel)?;
                 job.progress_detail(0, 2, None, Some(seg_stage_name(seg_task).into()));
@@ -577,11 +627,18 @@ pub fn regenerate_scene_mask_job(
                 job.progress_detail(1, 2, None, Some("refine".into()));
                 let (new_ref, low_confidence, suggestion) = scene_ai_ref(seg_task, &set)?;
                 let version_changed = new_ref.model != expected_model;
+                store_scene_reference(input.cache.as_ref(), &set, &new_ref);
+                session
+                    .scene_revision
+                    .fetch_add(1, std::sync::atomic::Ordering::Release);
                 let new_ai_val = serde_json::to_value(&new_ref)
                     .map_err(|_| IpcError::new(ErrorCode::Unknown))?;
                 let params_version = session
                     .refresh_ai_ref(&mask_id, &expected_ai, &new_ai_val, &cancel)?
-                    .unwrap_or_else(|| session.version());
+                    .ok_or_else(|| IpcError::new(ErrorCode::Cancelled))?;
+                if new_ai_val == expected_ai {
+                    session.request_rerender();
+                }
                 let ready = MaskAiReady {
                     mask_id,
                     params_version,
@@ -682,6 +739,19 @@ fn maskset_hash(set: &MaskSet) -> Result<String, IpcError> {
         return Err(IpcError::new(ErrorCode::AiFailed).with_param("reason", "runtime"));
     }
     Ok(format!("blake3:{}", blake3::hash(&payload)))
+}
+
+fn store_scene_reference(cache: &dyn AiCachePort, set: &MaskSet, reference: &AiRef) {
+    if let Some(key) = reference.maskset_hash.as_deref().and_then(scene_digest)
+        && cache.get(&key).is_none()
+    {
+        cache.put(key, &set.to_bytes());
+    }
+}
+
+pub(crate) fn scene_digest(digest: &str) -> Option<literaw_core::graph::CacheKey> {
+    let hash = blake3::Hash::from_hex(digest.strip_prefix("blake3:")?).ok()?;
+    Some(literaw_core::graph::CacheKey(*hash.as_bytes()))
 }
 
 /// Recomputes A03 on cache miss and rebinds a saved M04 reference to the current face set.
@@ -840,32 +910,70 @@ pub async fn mask_ai_generate(
     task: MaskAiTask,
     options: Option<MaskAiOptions>,
 ) -> Result<MaskAiResult, IpcError> {
+    mask_ai_generate_for(&app, &sessions, &jobs, session_id, task, options).await
+}
+
+/// Runtime-independent command implementation, also used with Tauri's mock webview.
+///
+/// # Errors
+/// Unknown session, invalid options, or an error starting the local job.
+pub async fn mask_ai_generate_for<R: Runtime>(
+    app: &AppHandle<R>,
+    sessions: &SessionRegistry,
+    jobs: &JobRegistry,
+    session_id: String,
+    task: MaskAiTask,
+    options: Option<MaskAiOptions>,
+) -> Result<MaskAiResult, IpcError> {
     let options = options.unwrap_or_default();
     ipc_guard_with_request(
         "mask_ai_generate",
         &(&session_id, task, &options),
         || async {
-            let session = super::mask::session(&app, &sessions, &session_id)?;
+            let session = sessions.get(&session_id)?;
+            let handle = app.clone();
+            session.watch_masks(move |event| {
+                if let Err(e) = emit_checked(&handle, &event) {
+                    tracing::warn!(error = %e, "dev://mask-state not sent");
+                }
+            });
             let use_scene = matches!(
                 task,
                 MaskAiTask::Subject | MaskAiTask::Sky | MaskAiTask::Background
-            ) || (task == MaskAiTask::Person
-                && (is_single_person_class(&options)
-                    || (options.classes.is_none() && app.try_state::<SceneSegState>().is_some())));
+            ) || (task == MaskAiTask::Person && is_single_person_class(&options));
             if use_scene {
-                let state = app.try_state::<SceneSegState>().ok_or_else(|| {
+                session.writable()?;
+                let seg_task = validate_scene_options(task, &options)?;
+                let state = app.try_state::<Arc<SceneSegState>>().ok_or_else(|| {
                     IpcError::new(ErrorCode::AiFailed).with_param("reason", "license_gate")
                 })?;
-                let cancel = CancellationToken::new();
-                let input = (state.load_input)(&session, &cancel)?;
-                return generate_scene_mask(session, &jobs, task, &options, input);
+                let state = Arc::clone(&state);
+                let jobs = jobs.clone();
+                return tauri::async_runtime::spawn_blocking(move || {
+                    if let Some(set) = state.cached_result(&session, seg_task) {
+                        let ready =
+                            commit_scene_mask(&session, task, seg_task, &set, state.cache(), None)?;
+                        return Ok(MaskAiResult::Cached(ready));
+                    }
+                    let target = Arc::clone(&session);
+                    start_scene_job(session, &jobs, task, seg_task, move |cancel| {
+                        state.load_input(
+                            &target,
+                            seg_task,
+                            literaw_ai::service::Priority::Interactive,
+                            cancel,
+                        )
+                    })
+                })
+                .await
+                .map_err(|_| IpcError::new(ErrorCode::Unknown))?;
             }
             let state = app
                 .try_state::<ParsingState>()
                 .ok_or_else(|| model_required("license_gate"))?;
             let load = Arc::clone(&state.load_input);
             let target = Arc::clone(&session);
-            start_mask_job(session, &jobs, task, &options, move |cancel| {
+            start_mask_job(session, jobs, task, &options, move |cancel| {
                 load(&target, cancel)
             })
             .map(|job_id| MaskAiResult::Job(MaskAiStarted { job_id }))

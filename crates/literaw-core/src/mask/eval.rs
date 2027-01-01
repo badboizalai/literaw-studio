@@ -14,7 +14,7 @@ use super::coord::RenderRegion;
 use super::feather::FeatherPlan;
 use super::refine::{JointBilateral, ParallelBilateral, filter};
 use super::stroke::GuideSource;
-use crate::analysis::mask_refine::{FaceId, MaskClass};
+use crate::analysis::mask_refine::{FaceId, MaskClass, MaskRefine, MaskSet};
 use crate::geom::GeomMap;
 use crate::graph::ExecError;
 use crate::graph::develop::FeatureAnalysis;
@@ -29,6 +29,7 @@ pub(crate) struct MaskEvaluator<'a> {
     pub map: &'a GeomMap,
     pub guide: &'a dyn GuideSource,
     pub ai: Option<&'a FeatureAnalysis>,
+    pub scene_masks: &'a HashMap<String, Arc<MaskSet>>,
     pub cache: MaskCache<'a>,
     pub last_strokes: &'a LastStrokes,
     pub work: OklabWork,
@@ -84,6 +85,12 @@ impl MaskEvaluator<'_> {
         .map_err(|e| ExecError::Other(e.to_string()))?;
         if let Some(analysis) = self.ai.filter(|_| shapes(mask).any(is_ai)) {
             h.update(&analysis.key);
+        }
+        for ai in shapes(mask).filter_map(|shape| match shape {
+            Shape::Ai { ai, .. } => Some(ai),
+            _ => None,
+        }) {
+            h.update(&[u8::from(scene_plane(self.scene_masks, ai).is_some())]);
         }
         Ok(*h.finalize().as_bytes())
     }
@@ -159,6 +166,19 @@ impl MaskEvaluator<'_> {
         face_ref: Option<&serde_json::Value>,
         region: RenderRegion,
     ) -> Result<Option<Vec<f32>>, MaskError> {
+        if let Some((set, class)) = scene_plane(self.scene_masks, ai) {
+            let refine = MaskRefine::new(self.map, self.map.src_size.into(), self.guide);
+            let plane = refine
+                .mask_at(set, class, None, region, self.cancel)
+                .map_err(|e| MaskError::InvalidArg {
+                    path: "ai".into(),
+                    reason: e.to_string(),
+                    max: None,
+                })?;
+            return Ok(Some(
+                plane.into_iter().map(|a| f32::from(a) / 255.0).collect(),
+            ));
+        }
         let Some(analysis) = self.ai else {
             return Ok(None);
         };
@@ -205,13 +225,40 @@ pub(crate) fn reads_pixels(mask: &Mask) -> bool {
 }
 
 /// Ít nhất một thành phần `ai` chưa có plane (đang tính, thiếu model hoặc không có mặt đó).
-pub(crate) fn misses_ai_plane(mask: &Mask, analysis: Option<&FeatureAnalysis>) -> bool {
+pub(crate) fn misses_ai_plane(
+    mask: &Mask,
+    analysis: Option<&FeatureAnalysis>,
+    scene_masks: &HashMap<String, Arc<MaskSet>>,
+) -> bool {
     shapes(mask).any(|shape| match shape {
         Shape::Ai { ai, face_ref } => {
-            analysis.is_none_or(|a| available(a, ai, face_id(face_ref.as_ref())).is_empty())
+            scene_plane(scene_masks, ai).is_none()
+                && analysis.is_none_or(|a| available(a, ai, face_id(face_ref.as_ref())).is_empty())
         }
         _ => false,
     })
+}
+
+fn scene_plane<'a>(
+    masks: &'a HashMap<String, Arc<MaskSet>>,
+    ai: &AiRef,
+) -> Option<(&'a MaskSet, MaskClass)> {
+    let class = match ai.task.as_str() {
+        "person" => MaskClass::Person,
+        "subject" => MaskClass::Subject,
+        "sky" => MaskClass::Sky,
+        _ => return None,
+    };
+    if ai.classes.as_slice() != [class.as_snake_case()] {
+        return None;
+    }
+    let set = masks.get(ai.maskset_hash.as_ref()?)?;
+    let plane = set.global.get(&class)?;
+    // An empty subject never defines a background. Its inverted mask stays ineffective.
+    if class == MaskClass::Subject && plane.low_confidence && !plane.data.iter().any(|&a| a > 0) {
+        return None;
+    }
+    Some((set, class))
 }
 
 fn face_id(face_ref: Option<&serde_json::Value>) -> Option<FaceId> {
