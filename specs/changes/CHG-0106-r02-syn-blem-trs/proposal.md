@@ -2,7 +2,7 @@
 id: CHG-0106
 title: Ngưỡng TRS má trên fixture tổng hợp SYN-BLEM trong AC-R02-05 và REQ-R02-18
 spec: SPEC-R02
-status: Draft
+status: Approved
 owner: Imaging Lead
 ---
 # CHG-0106 — Ngưỡng TRS má trên fixture tổng hợp SYN-BLEM
@@ -59,3 +59,11 @@ Tương tự tiền lệ [CHG-0082](../CHG-0082-r01-highpass-band-metrics/propos
 
 - AC-R02-05, REQ-R02-18 (chỉ phần đo trên `SYN-BLEM`; gate bộ G3 giữ nguyên), `TC-GOLD-BLM-001` (`crates/literaw-testkit/tests/blemish_golden.rs`), `verification.md`, T-R02-06.
 - Không đổi mã sản phẩm (`literaw-retouch`, `literaw-core`).
+
+## Duyệt
+
+Tech Lead duyệt ngày 2027-01-01 theo ủy quyền của chủ dự án, với điều kiện:
+
+- Mục 1 giữ nguyên: ảnh thật (G3) vẫn cần `TRS má ≥ 0,95`.
+- Mục 2 được dùng cho `SYN-BLEM`. `TRS(clean → after)` không đủ làm bằng chứng một mình vì các đốm không vá đẩy nó lên trên 1; tỷ số so với oracle đĩa vá ≥ 0,98 là điều kiện chính.
+- Mục 3 là **bắt buộc**, không phải phương án khác: thêm cảnh tổng hợp 3–5 đốm trên nền `SYN-SKIN`, ở cả `W_f = 384` và `W_f = 560`, và `TRS(before → after) ≥ 0,95` phải đạt ở mọi mức. Chọn kích thước và biên độ đốm trước khi đo, không chỉnh để đạt.
