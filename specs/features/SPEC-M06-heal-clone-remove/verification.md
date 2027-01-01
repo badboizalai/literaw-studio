@@ -30,7 +30,7 @@ date:
 | AC-M06-06 | 06, 14 | TC-UNIT-HEAL-006, TC-GOLD-HEAL-001 | Pass trên kết cấu tổng hợp (module sau cờ, chờ FTO) | `crates/literaw-retouch/tests/inpaint_classic.rs` (6/6), lỗ 200×200 trong ROI 1000×1000: 1 và 8 luồng bit-identical; PSNR gạch 26,30 · cỏ 37,74 · cát 27,71 · nước 40,48 · tường 33,96 dB; patch dùng lại > 20 lần 0 %. Module sau cờ `patent-review-filters` (tắt mặc định, chờ FTO). Chưa có caller sản phẩm (chờ N04R T-M06-07). T-M06-14 (`crates/literaw-testkit/tests/heal_golden.rs`): 5 kết cấu × lỗ vuông 120 px và tròn r = 68 px (kèm khớp nhiễu), PSNR thấp nhất 27,33 dB, patch dùng lại > 20 lần 0 %. |
 | AC-M06-07 | 08 | TC-GOLD-HEAL-003 | Pass trên nền nhiễu tổng hợp (module sau cờ, chờ FTO) | `crates/literaw-retouch/tests/noise_match.rs` (5/5): σ vùng lấp / σ vành = 1,02 · 1,00 · 1,05 theo kênh; ΔE00 p95 trên vành nối 4 px = 1,14, đo bằng trung bình 5×5 so với nền chưa có nhiễu (hạt nhiễu ngẫu nhiên nên không so từng pixel); cùng `op.id` → cùng bit trên một máy. Chưa có caller sản phẩm (chờ N04R T-M06-07). T-M06-14 (`crates/literaw-testkit/tests/heal_golden.rs`): ba mức sáng 0,02 · 0,18 · 0,60, σ lấp / vành 0,969–1,038, ΔE00 p95 vành 1,056–1,199. |
 | AC-M06-08 | 09, 10 | TC-INT-HEAL-001, model gate release | Một phần (TC-INT-HEAL-001 Pass; model gate chưa chạy trong task này) | `crates/literaw-app/tests/heal_ipc.rs`: `ai` trả `engine_unavailable`, không ghi History. Mặc định (CHG-0076) `auto`/`classic` cũng trả `engine_unavailable`; chạy với `--features literaw-core/patent-review-filters` thì lưu `classic` (8/8). |
-| AC-M06-09 | 11, 15 | TC-PERF-HEAL-001, TC-PERF-HEAL-004, TC-INT-HEAL-003 | Một phần (TC-INT-HEAL-003 Pass; TC-PERF chờ T-M06-15) | `crates/literaw-app/tests/heal_ipc.rs`: trạng thái computing → preview → settled/failed, kết quả bản cũ không phát, `heal_cancel` hủy token của job trong ≤ 200 ms (đo ở lời gọi, chưa đo thời gian engine dừng thật). Chưa đo p95. |
+| AC-M06-09 | 11, 15 | TC-PERF-HEAL-001, TC-PERF-HEAL-004, TC-INT-HEAL-003 | Một phần (TC-INT-HEAL-003 Pass; harness TC-PERF-HEAL-001/004 đã có ở T-M06-15, chờ đo trên BLK-007) | `crates/literaw-app/tests/heal_ipc.rs`: trạng thái computing → preview → settled/failed, kết quả bản cũ không phát, `heal_cancel` hủy token của job trong ≤ 200 ms (đo ở lời gọi, chưa đo thời gian engine dừng thật). `crates/literaw-retouch/benches/heal.rs`: đo sơ bộ trên WSL/llvmpipe (§12); chưa có số đo GPU thật Tier B. |
 | AC-M06-10 | 13 | TC-GOLD-HEAL-002, TC-INT-HEAL-004 | **Chưa đạt** (xem §9) | `crates/literaw-core/tests/n04r_render.rs`: tile 512 và 1024 so với toàn khung ΔE00 max 0,00000 (WSL, llvmpipe, ảnh tổng hợp 1152×160, nguồn xa và clone nối chuỗi); `settled` L2 dùng lại vá L0 thu nhỏ. Chưa đo 61 MP, Remove vắt qua biên tile hay SSIM. T-M06-16: preview và export thật của app chạy ops từ sidecar, xem §8. T-M06-14: 30 ảnh và 61 MP, số đo ở §9. |
 | AC-M06-11 | 14 | TC-INT-HEAL-005, TC-GOLD-HEAL-003 | Một phần (TC-INT-HEAL-005 Pass trên Vulkan llvmpipe; chờ dGPU/iGPU và golden) | `crates/literaw-gpu/tests/heal_parity.rs` (4/4). ΔE00 max 2,41e-5 (ngưỡng 0,5). Thiếu GPU hoặc kết quả GPU bị loại qua kiểm tra parity đều trả lại kết quả CPU đúng từng bit. P11 ghép vá trước N05 và giữ cache nguồn cho khung gốc. Chưa đo p95 Tier B. N04R chưa gọi đường GPU này. |
 | AC-M06-12 | 17 | TC-INT-HEAL-006, golden preview/export | Hoãn sau 1.0 | FR-076 |
@@ -41,16 +41,18 @@ date:
 | AC-M06-17 | 07 | TC-INT-INPT-001, golden vùng lấp | Hoãn sau 1.0 | BLK-012 |
 
 ## 2. Ngân sách (p95, 24MP)
+Số đo CPU và llvmpipe (Vulkan phần mềm) bên dưới chạy trên WSL Ryzen 9 9950X3D (32 luồng, tải máy chủ `load average ~20`, không phải máy chuẩn BLK-007) bằng `crates/literaw-retouch/benches/heal.rs` (§12). Cột Tier A/B/C trên GPU thật vẫn để `…` chờ BLK-007.
+
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
 |---|---|---|---|---|---|
-| Spot heal r ≤ 50 px | … / ≤10 ms | … / ≤40 | … / ≤80 | … / ≤150 | … |
-| Kéo handle r ≤ 100 px | … / ≤16 | … / ≤33 | … / ≤60 | — | … |
-| Vá L0 heal r = 500 px | … / ≤50 | … / ≤150 | … / ≤400 | … / ≤1 000 | … |
-| Remove classic 200² | — | — | — | 0,26 s (8 luồng, WSL cục bộ, không phải BLK-007) / ≤1,5 s | Chờ đo T-M06-15 |
-| Remove classic 1 000² | — | — | — | 4,93 s (8 luồng, WSL cục bộ, không phải BLK-007); RAM ≈ 408 MB ngoài đầu vào, gồm ảnh ra 300 MB (ngân sách 400 MB) / ≤8 s | Chờ đo T-M06-15 |
-| Remove classic 200² end-to-end | — | … / <4 s | — | — | … |
-| Kết quả tạm | … / ≤60 ms | … / ≤150 | … / ≤300 | … / ≤400 | … |
-| Ghép 100 vá / tile | … / ≤2 ms | … / ≤5 | … / ≤10 | … / ≤40 | … |
+| Spot heal r ≤ 50 px | … / ≤10 ms | … / ≤40 | … / ≤80 | 3,40 ms (med 2,81 ms, WSL) / ≤150 | CPU đạt (WSL); chờ GPU BLK-007 |
+| Kéo handle r ≤ 100 px | … / ≤16 | … / ≤33 | … / ≤60 | ROI L2: clone 0,14 ms · heal 0,50 ms (WSL) / — | Chờ GPU BLK-007 (llvmpipe: 360,6 / 664,8 ms) |
+| Vá L0 heal r = 500 px | … / ≤50 | … / ≤150 | … / ≤400 | 2 019,4 ms (med 947,2 ms, WSL tải cao; idle `benches/poisson.rs` 357,7 ms) / ≤1 000 | Chờ BLK-007 (GPU ROI 2006×1003 vượt giới hạn đệm 128 MB, rơi về CPU) |
+| Remove classic 200² | — | — | — | 1,77 s (med 1,04 s, WSL tải cao, gồm `noise_match`; `benches/inpaint_classic.rs` 0,26 s) / ≤1,5 s | Chờ đo BLK-007 máy rảnh |
+| Remove classic 1 000² | — | — | — | 10,24 s (med 9,78 s, WSL tải cao, gồm `noise_match`; VmHWM 1 291,9 MB vs ngân sách 400 MB) / ≤8 s | **Chưa đạt** (RAM và thời gian cần đo trên BLK-007) |
+| Remove classic 200² end-to-end | — | … / <4 s | — | — | Chờ đo BLK-007 |
+| Kết quả tạm | … / ≤60 ms | … / ≤150 | … / ≤300 | 679,2 ms (med 400,2 ms, WSL tải cao, L2 75×75) / ≤400 | Chờ đo BLK-007 máy rảnh |
+| Ghép 100 vá / tile | … / ≤2 ms | … / ≤5 | … / ≤10 | delta 0,00–3,76 ms/tile (med +1,57 ms, N04R 1024²) / ≤40 | CPU đạt (WSL); chờ GPU BLK-007 |
 
 ## 3. Chất lượng
 | Chỉ số | Ngưỡng | Kết quả | Đạt |
@@ -140,3 +142,29 @@ Giới hạn:
 - E2E dùng core giả; chưa thử trong cửa sổ app thật.
 - Stroke chỉ gửi khi thả chuột (chưa preview trong lúc kéo).
 - `ui/e2e/shell/perf.spec.ts`: JS khởi động 255 738 byte gzip > trần 250 000; không có thay đổi của task này đã là 255 530.
+
+## 12. T-M06-15 — Benchmark §5 và cổng bật mặc định
+Harness: `crates/literaw-retouch/benches/heal.rs` (smoke test chạy mặc định trong CI; 5 benchmark `TC-PERF-HEAL-001`..`005` đánh dấu `#[ignore]`).
+
+Lệnh đo trên máy chuẩn BLK-007:
+- `cargo test --release -p literaw-retouch --bench heal -- --ignored --nocapture --test-threads=1`
+- Thêm `LITERAW_HEAL_TIER=tier_a|tier_b|tier_c|cpu` để ép assert ngưỡng p95 §5 trên đúng tầng phần cứng.
+
+Số đo sơ bộ trên WSL (Ryzen 9 9950X3D, 32 luồng, Vulkan `llvmpipe` LLVM 22.1.2, tải nền máy chủ `load average ~20` nên p95 CPU bị đội lên, không thay thế số đo BLK-007):
+
+| TC | Nội dung đo | CPU (median / p95) | GPU llvmpipe (median / p95) | Ghi chú |
+|---|---|---|---|---|
+| TC-PERF-HEAL-001 | Spot heal r=50 px L0 (L2 1500×1000: chọn nguồn + Poisson) | 2,81 / 3,40 ms | 42,07 / 52,42 ms | CPU dưới trần 150 ms |
+| TC-PERF-HEAL-001 | Kéo handle r=100 px L0 (L2 r=25 px → khung 1500×1000) | ROI clone 0,03 / 0,14 ms; heal 0,42 / 0,50 ms | clone 249,5 / 360,6 ms; heal 452,6 / 664,8 ms | llvmpipe dựng toàn khung phần mềm; cần đo GPU thật |
+| TC-PERF-HEAL-002 | Vá L0 heal r=500 px (ROI 2006×1003) | 947,2 / 2 019,4 ms | `Limit("heal GPU buffer budget")` → rơi về CPU | ROI ghép ngang vượt trần 128 MB của `HealGpu` |
+| TC-PERF-HEAL-003 | Remove classic 200×200 L0 (ROI 1000², gồm `noise_match`) | 1 037,6 / 1 766,5 ms (VmHWM 443,7 MB) | — | Tải nền cao; cần đo trên BLK-007 rảnh |
+| TC-PERF-HEAL-003 | Remove classic 1000×1000 L0 (ROI 5000², gồm `noise_match`) | 9 783,7 / 10 237,7 ms (VmHWM 1 291,9 MB) | — | Đỉnh RAM vượt ngân sách 400 MB |
+| TC-PERF-HEAL-004 | Kết quả tạm Remove 300×300 L0 (L2 75×75, ROI 375²) | 400,2 / 679,2 ms | — | Tải nền cao; cần đo trên BLK-007 rảnh |
+| TC-PERF-HEAL-005 | Ghép 100 vá cache vào tile 1024×1024 | Nền 7,99 / 12,84 ms; có 100 vá 9,56 / 10,49 ms (delta 0,00–3,76 ms/tile) | Nền 170,5 / 221,0 ms; có 100 vá 157,2 / 170,8 ms | CPU dưới trần 40 ms/tile; cần đo GPU thật |
+
+### Trạng thái cổng bật mặc định (Gate)
+**Chưa duyệt bật mặc định** (giữ cờ `patent-review-filters` tắt theo CHG-0076 / DEC-067):
+- [ ] FTO bằng văn bản của Legal cho Poisson và PatchMatch/exemplar (RISK-018) — chưa có.
+- [ ] Golden đạt toàn bộ AC-M06-10 — chưa đạt (§9).
+- [ ] Chấm mù 3 retoucher / 60 ca đạt AC-M06-16 — chưa chấm (§9).
+- [ ] Benchmark đạt §5 trên máy chuẩn BLK-007 (Tier A/B/C) và PO + Imaging Lead ký duyệt — chưa chạy trên BLK-007; cần xử lý thêm đỉnh RAM Remove 1000² và giới hạn đệm GPU 128 MB ở r=500 px.
