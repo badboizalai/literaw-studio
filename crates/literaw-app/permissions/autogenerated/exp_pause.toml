@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-exp-pause"
+description = "Enables the exp_pause command without any pre-configured scope."
+commands.allow = ["exp_pause"]
+
+[[permission]]
+identifier = "deny-exp-pause"
+description = "Denies the exp_pause command without any pre-configured scope."
+commands.deny = ["exp_pause"]

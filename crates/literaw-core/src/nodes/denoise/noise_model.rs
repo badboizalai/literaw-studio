@@ -5,10 +5,12 @@
 //! Starck & Murtagh 2002 (η₁ của à trous B3).
 
 use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
 use super::atrous::decompose;
 use super::{DENOISE_IMPL, DenoiseConsts, NoiseModel};
 use crate::ops::pyramid::Plane;
+use crate::pyramid::LinearImage;
 
 /// Viền bỏ qua khi lấy mẫu = bán kính của c₂ (2 + 4 px); biên mirror làm méo w₁ và c₂.
 const MARGIN: usize = 6;
@@ -168,6 +170,45 @@ impl NoiseModelCache {
             .entry((source, DENOISE_IMPL))
             .or_insert_with(estimate)
     }
+}
+
+fn l0_models() -> MutexGuard<'static, NoiseModelCache> {
+    static MODELS: LazyLock<Mutex<NoiseModelCache>> = LazyLock::new(Mutex::default);
+    MODELS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Returns the in-memory model for an N04 L0 seed, if it has already been estimated.
+#[must_use]
+pub fn cached_l0_noise(seed: [u8; 32]) -> Option<NoiseModel> {
+    l0_models().0.get(&(seed, DENOISE_IMPL)).cloned()
+}
+
+/// Estimates noise from the normalized camera RGB in the central 50% × 50% of L0.
+/// Preview and export share the result. Only the model survives in the cache.
+#[must_use]
+pub fn estimate_l0_noise(seed: [u8; 32], l0: &LinearImage, wb: [f32; 3]) -> NoiseModel {
+    let mut models = l0_models();
+    if let Some(model) = models.0.get(&(seed, DENOISE_IMPL)) {
+        return model.clone();
+    }
+    if models.0.len() >= 128 {
+        models.0.clear();
+    }
+    models
+        .get_or_estimate(seed, || {
+            let (w, h) = (l0.w / 2, l0.h / 2);
+            let (left, top) = (((l0.w - w) / 2) as usize, ((l0.h - h) / 2) as usize);
+            let mut crop = Vec::with_capacity(w as usize * h as usize);
+            for y in top..top + h as usize {
+                let from = y * l0.w as usize + left;
+                let Some(row) = l0.data.get(from..from + w as usize) else {
+                    return estimate_noise(&[], 0, 0, 1.0, wb);
+                };
+                crop.extend(row.iter().map(|&[r, g, b, _]| [r, g, b]));
+            }
+            estimate_noise(&crop, w, h, 1.0, wb)
+        })
+        .clone()
 }
 
 #[cfg(test)]
@@ -378,5 +419,38 @@ mod tests {
             [2.0; 3]
         );
         assert_eq!(calls, 1);
+    }
+
+    // TC-UNIT-DET-002: production prep uses the center of L0 and reuses the
+    // model for that N04 seed across callers, including a neutral-to-active edit.
+    #[test]
+    fn cached_l0_noise_uses_only_the_center_and_tracks_seed_changes() {
+        let mut state = 478_u64;
+        let crop: Vec<[f32; 3]> = (0..32 * 24)
+            .map(|_| std::array::from_fn(|_| 0.2 + gauss(&mut state) as f32 * 0.02))
+            .collect();
+        let mut l0 = LinearImage {
+            w: 64,
+            h: 48,
+            data: vec![[1.0; 4]; 64 * 48],
+        };
+        for (row, samples) in l0
+            .data
+            .chunks_exact_mut(64)
+            .skip(12)
+            .zip(crop.chunks_exact(32))
+        {
+            for (dst, &[r, g, b]) in row[16..48].iter_mut().zip(samples) {
+                *dst = [r, g, b, 0.0];
+            }
+        }
+        let wb = [1.8, 1.0, 1.4];
+        let expected = estimate_noise(&crop, 32, 24, 1.0, wb);
+        assert!(expected.b.iter().all(|&b| b > 0.0));
+        assert_eq!(estimate_l0_noise([3; 32], &l0, wb), expected);
+        l0.data.fill([1.0; 4]);
+        assert_eq!(cached_l0_noise([3; 32]), Some(expected.clone()));
+        assert_eq!(estimate_l0_noise([3; 32], &l0, wb), expected);
+        assert_eq!(estimate_l0_noise([4; 32], &l0, wb).b, [0.0; 3]);
     }
 }

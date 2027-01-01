@@ -119,7 +119,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-UNIT-PRF-002
 - **DoD:** DoD chung + test "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #689)
 
 ## T-P08-12 — IPC `look_import_lut[_bytes]`, `look_list`, `look_remove`, `look_export_cube`
 - **Refs:** REQ-P08-13, spec §7, FR-127, DEC-154, DEC-162
@@ -170,3 +170,13 @@ status: Active
 - **Test trước:** `pnpm i18n:check` xanh
 - **DoD:** DoD chung; CHG được người duyệt ghi nhận.
 - **Trạng thái:** Done
+
+## T-P08-17 — Resolve film sim và LUT nhập trong N13
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), AC-P08-08, REQ-P08-12, contracts/lut_types.rs
+- **Depends:** T-P05-34, T-P08-07, T-P08-08, T-P08-09, T-P08-10, T-P08-12, T-P08-16
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,library/luts.rs,nodes/look/**}`, `crates/literaw-app/src/ipc/{commands,events,look}.rs`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Gắn loader cục bộ dựa trên LutLibrary cho cả hai đường; dùng đúng input space, thứ tự film sim → LUT nhập, amount/skin protect trên cả stack. Tính khóa từ tài nguyên đã resolve và dữ liệu bảo vệ da nếu có. Có thể dùng N13 CPU đầy đủ khi GPU chưa gắn texture LUT. Dùng LutMissingGate và passthrough từng ID thiếu theo hợp đồng, giữ nguyên snapshot. Dùng các bản ghi dựng sẵn hiện có; cung cấp fixture theo hợp đồng cho film sim.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** AC-P08-08, TC-UNIT-PRF-004 và TC-INT-PIPE-010 qua executor preview + export. Nạp LUT .cube qua kho app, kiểm film sim fixture và LUT riêng rồi ghép hai LUT có thứ tự khác nhau, sau grading và trước mask. So đầu ra mỗi ca với export; kiểm amount=0, color-stack skin protect, ID mất và một sự kiện đúng JSON Pointer trong phiên. Xuất lại bằng snapshot sidecar sau khi đóng phiên.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Done (PR #686)

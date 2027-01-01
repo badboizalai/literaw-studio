@@ -2,6 +2,7 @@
 
 use std::any::Any;
 use std::collections::BTreeMap;
+use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread;
@@ -26,9 +27,11 @@ use crate::ipc::{
     version::SessionRegistry,
 };
 use crate::library::Library;
+use crate::queue::JobQueue;
 use crate::session::{commands::ParamsJson, edit_session::EditSession};
 
 /// Settings and captured parameters for one image, snapshotted before workers start.
+#[derive(Clone)]
 pub struct ExportImage {
     image_id: String,
     path: Option<PathBuf>,
@@ -39,6 +42,8 @@ pub struct ExportImage {
     snapshot_error: Option<ErrorCode>,
     /// Index in the selection, set by the pipeline.
     pub(super) position: usize,
+    /// `{seq}` in the file name, given by the export queue; the pipeline counts without it.
+    pub(crate) seq: Option<u32>,
 }
 
 impl ExportImage {
@@ -53,12 +58,30 @@ impl ExportImage {
             label: None,
             snapshot_error: None,
             position: 0,
+            seq: None,
         }
     }
 
     #[must_use]
     pub fn with_path(mut self, path: PathBuf) -> Self {
         self.path = Some(path);
+        self
+    }
+
+    pub(crate) fn with_seq(mut self, seq: u32) -> Self {
+        self.seq = Some(seq);
+        self
+    }
+
+    /// Uses `params` captured earlier; the sidecar no longer matters for them.
+    pub(crate) fn with_params(mut self, params: DevelopParams) -> Self {
+        self.params = params;
+        self.snapshot_error = None;
+        self
+    }
+
+    pub(crate) fn with_snapshot_error(mut self, code: ErrorCode) -> Self {
+        self.snapshot_error = Some(code);
         self
     }
 
@@ -78,6 +101,7 @@ impl ExportImage {
             label: None,
             snapshot_error: None,
             position: 0,
+            seq: None,
         }
     }
 
@@ -113,6 +137,7 @@ impl ExportImage {
             label,
             snapshot_error: None,
             position: 0,
+            seq: None,
         })
     }
 
@@ -130,6 +155,7 @@ impl ExportImage {
                 label: loaded.doc.meta.color_label.map(color_label_name),
                 snapshot_error: None,
                 position: 0,
+                seq: None,
             },
             Ok(None) => Self {
                 image_id,
@@ -140,6 +166,7 @@ impl ExportImage {
                 label: None,
                 snapshot_error: None,
                 position: 0,
+                seq: None,
             },
             Err(err) => {
                 let code = match err {
@@ -155,6 +182,7 @@ impl ExportImage {
                     label: None,
                     snapshot_error: Some(code),
                     position: 0,
+                    seq: None,
                 }
             }
         }
@@ -219,8 +247,8 @@ pub struct DecodedExport {
 
 /// Renders one image's full-resolution rows into a P11 [`RowSink`].
 ///
-/// Mounted by T-P11-19 (shared Develop executor + P11 `TileExporter`) in production, or injected
-/// by integration tests. Both stages must honor the attempt cancellation token promptly.
+/// Production mounts the one of [`super::develop`] (shared Develop executor + P11 `TileExporter`);
+/// some integration tests inject their own. Both stages must honor the attempt cancellation token promptly.
 /// The token is fresh when an unfinished image restarts after a pause.
 pub trait ExportRenderer: Send + Sync + 'static {
     /// Decodes the source image on the lookahead worker thread.
@@ -311,16 +339,14 @@ impl ExportPause {
     }
 }
 
-/// Tauri state that runs `exp_start` jobs.
-///
-/// shortcut: `main.rs` mounts `ExportRunner::default()` (no renderer) until T-P11-19 provides
-/// the shared Develop `TileSource`, so `exp_start` returns `E_INVALID_STATE` instead of shipping
-/// unedited output.
+/// Tauri state that runs `exp_start` jobs, mounted by [`super::develop::mount_export`]. Without a
+/// renderer `exp_start` returns `E_INVALID_STATE`.
 #[derive(Clone, Default)]
 pub struct ExportRunner {
     renderer: Option<Arc<dyn ExportRenderer>>,
     ram_override: Option<u64>,
     prompts: ExportPrompts,
+    queue: JobQueue,
 }
 
 impl ExportRunner {
@@ -344,13 +370,28 @@ impl ExportRunner {
         &self.prompts
     }
 
+    /// The jobs started here; they run one after another.
+    #[must_use]
+    pub fn queue(&self) -> &JobQueue {
+        &self.queue
+    }
+
+    pub(crate) fn renderer(&self) -> Option<Arc<dyn ExportRenderer>> {
+        self.renderer.clone()
+    }
+
+    pub(crate) fn ram_available(&self) -> u64 {
+        self.ram_override
+            .unwrap_or_else(|| MachineInfo::detect(0, 0, true, GpuTier::C).ram_available)
+    }
+
     /// Validates settings and selection, captures export params (using `params_snapshot` when
-    /// supplied, REQ-P12-29), and launches the bounded export pipeline.
+    /// supplied, REQ-P12-29), and queues the export; it runs once no other export does
+    /// (REQ-U08-19).
     ///
     /// # Errors
     /// `E_INVALID_ARG{path, reason}` for bad settings, selection or snapshot; `E_NOT_FOUND` if an
-    /// id is unknown; `E_INVALID_STATE` if no Develop renderer is mounted yet; `E_UNKNOWN` on
-    /// thread spawn failure.
+    /// id is unknown; `E_INVALID_STATE` if no renderer is mounted or the queue is full.
     #[allow(clippy::too_many_arguments)] // Mirrors exp_start plus the managed state.
     pub fn start_export(
         &self,
@@ -365,23 +406,12 @@ impl ExportRunner {
         validate_settings(&settings)?;
         let images =
             snapshot_selection(sessions, library, image_ids, session_ids, params_snapshot)?;
-        let renderer = self
-            .renderer
-            .clone()
-            .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?;
-        let ram_available = self
-            .ram_override
-            .unwrap_or_else(|| MachineInfo::detect(0, 0, true, GpuTier::C).ram_available);
-        let prompts = self.prompts.clone();
-        start_with_settings(
-            jobs,
-            images,
-            settings,
-            ram_available,
-            renderer,
-            prompts,
-            Arc::default(),
-        )
+        let kind = if images.len() == 1 {
+            JobKind::ExportSingle
+        } else {
+            JobKind::ExportBatch
+        };
+        self.queue.submit(self, jobs, kind, images, settings)
     }
 }
 
@@ -634,20 +664,52 @@ pub fn start_with_settings(
         JobKind::ExportBatch
     });
     let job_id = job.id().clone();
+    let gate = Gate::new(job, prompts);
+    spawn(
+        gate,
+        images,
+        total,
+        settings,
+        ram_available,
+        renderer,
+        pause,
+        || {},
+    )?;
+    Ok(ExportStarted { job_id, total })
+}
+
+/// Runs the export of `gate` on its own thread, then `after`, even if the export panics.
+///
+/// # Errors
+/// `E_UNKNOWN` if the thread could not be started; the job has failed then.
+#[allow(clippy::too_many_arguments)] // Everything one job needs.
+pub(crate) fn spawn(
+    gate: Gate,
+    images: Vec<ExportImage>,
+    total: u32,
+    settings: ExportSettings,
+    ram_available: u64,
+    renderer: Arc<dyn ExportRenderer>,
+    pause: Arc<ExportPause>,
+    after: impl FnOnce() + Send + 'static,
+) -> Result<(), IpcError> {
     thread::Builder::new()
         .name("export-job".into())
         .spawn(move || {
-            let gate = Gate::new(job, prompts);
-            pipeline::run_with_settings(
-                gate,
-                images,
-                total,
-                settings,
-                ram_available,
-                renderer,
-                &pause,
-            );
+            // The panic hook has reported it, and `JobHandle` has failed the job.
+            let _ = panic::catch_unwind(AssertUnwindSafe(|| {
+                pipeline::run_with_settings(
+                    gate,
+                    images,
+                    total,
+                    settings,
+                    ram_available,
+                    renderer,
+                    &pause,
+                );
+            }));
+            after();
         })
         .map_err(|_| IpcError::new(ErrorCode::Unknown))?;
-    Ok(ExportStarted { job_id, total })
+    Ok(())
 }

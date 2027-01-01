@@ -137,7 +137,7 @@ flowchart LR
   - [ ] Code + test xanh
   - [ ] fmt, clippy -D warnings
   - [ ] Benchmark trong budget
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #708)
 
 ## T-R01-10 — IPC retouch da, History, lớp quan sát và fallback tương thích
 - **Refs:** REQ-R01-08, REQ-R01-11, REQ-R01-12, REQ-R01-20, AC-R01-06, AC-R01-07, AC-R01-08, AC-R01-15, contracts/ipc-retouch-skin.md
@@ -192,3 +192,13 @@ flowchart LR
 ## Hoãn sau v1
 
 Khung backend AI trong bản Draft, cờ năng lực và mock bật UI; chỉ giữ tương thích đọc trong T-R01-10. Phạm vi hoãn còn có FR-095, mịn thân/cổ, Contrast Curve và sắp xếp lại lớp (spec §2).
+
+## T-R01-14 — Cấp dữ liệu retouch cho N15 và chạy các lớp làm mịn da
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P11-17, REQ-P11-18, contracts/skin_types.rs, contracts/skin-common.md
+- **Depends:** T-M06-16, T-R01-09, T-R01-10, T-M03-08, T-M03-10, T-M04-09
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/retouch/**}`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-app/src/ipc/retouch_faces.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Nối điểm chạy N15 từ T-R01-09 vào executor, cấp lớp có thứ tự, FaceSet, MaskSet và guide/mapping theo cùng ảnh. Dùng cùng cách resolve face_ref, ROI/IOD, plane da/bảo vệ và dải đã chuẩn bị cho preview và export từ sidecar. Gắn skin_smooth A/B/C và dnb_manual đúng thứ tự của hợp đồng, giữ blend D&B ở bước tái hợp khi đi với A/B.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** TC-INT-SKIN-004, TC-INT-SKIN-005 và TC-INT-PIPE-010 qua executor preview + export. Hai mặt, từng mode A/B/C và nét dnb_manual có mask cọ, lớp chồng qua biên tile, đổi strength rồi mở lại sidecar. Đo vùng sửa và mặt còn lại, giữ ngưỡng TRS và preview/export/tile của R01.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Todo

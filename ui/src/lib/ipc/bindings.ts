@@ -49,7 +49,7 @@ export const commands = {
 	 * 
 	 * # Errors
 	 * `E_INVALID_ARG{path}` for bad settings, selection or snapshot; `E_NOT_FOUND` for unknown ids;
-	 * `E_INVALID_STATE` until T-P11-19 mounts the Develop renderer.
+	 * `E_INVALID_STATE` if no renderer is mounted.
 	 */
 	expStart: (imageIds: string[] | null, sessionIds: string[] | null, settings: ExportSettings_Deserialize, paramsSnapshot: { [key in string]: ParamsJson } | null, options?: InvokeOptions) => typedError<ExportStarted, IpcError_Serialize>(__TAURI_INVOKE("exp_start", { imageIds, sessionIds, settings, paramsSnapshot }, options)),
 	/**
@@ -124,6 +124,49 @@ export const commands = {
 	 * `E_NOT_FOUND` if the image is not open; `E_INVALID_ARG{path, reason}` for bad settings.
 	 */
 	expPreviewName: (imageId: string, settings: ExportSettings_Deserialize, options?: InvokeOptions) => typedError<PreviewName, IpcError_Serialize>(__TAURI_INVOKE("exp_preview_name", { imageId, settings }, options)),
+	/**
+	 * The jobs of the queue, the exports finished in this session and the errors of their images.
+	 * 
+	 * # Errors
+	 * `E_UNKNOWN` on a panic.
+	 */
+	expQueueList: (options?: InvokeOptions) => typedError<JobQueueState_Serialize, IpcError_Serialize>(__TAURI_INVOKE("exp_queue_list", undefined, options)),
+	/**
+	 * Pauses a running `export.batch`; `job://paused` follows once its images have stopped.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`; `E_INVALID_STATE` if it is not running.
+	 */
+	expPause: (jobId: JobId, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_pause", { jobId }, options)),
+	/**
+	 * Resumes a job paused by the user or left over from the last run of the app.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`; `E_INVALID_STATE` if it is not paused or waits for `exp_resume_after_error` or
+	 * `exp_resolve_conflict`.
+	 */
+	expResume: (jobId: JobId, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_resume", { jobId }, options)),
+	/**
+	 * Moves a queued export to `position` (from 0) and returns the new queue.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`; `E_INVALID_STATE` if it is not queued.
+	 */
+	expQueueReorder: (jobId: JobId, position: number, options?: InvokeOptions) => typedError<JobQueueState_Serialize, IpcError_Serialize>(__TAURI_INVOKE("exp_queue_reorder", { jobId, position }, options)),
+	/**
+	 * Exports the failed images of a finished job again as a new job.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`; `E_INVALID_STATE` if it is not finished or nothing failed.
+	 */
+	expQueueRetryFailed: (jobId: JobId, options?: InvokeOptions) => typedError<RetryStarted, IpcError_Serialize>(__TAURI_INVOKE("exp_queue_retry_failed", { jobId }, options)),
+	/**
+	 * Removes a finished job, or an unfinished one that is not running.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND`; `E_INVALID_STATE` if it is running.
+	 */
+	expQueueDiscard: (jobId: JobId, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("exp_queue_discard", { jobId }, options)),
 	/**
 	 * Imports a `.cube` file into the LUT library (SPEC-P08 REQ-P08-13). Runs on a worker thread.
 	 * 
@@ -407,6 +450,29 @@ export const commands = {
 	 */
 	geomViewMap: (sessionId: string, options?: InvokeOptions) => typedError<GeomViewMap, IpcError_Serialize>(__TAURI_INVOKE("geom_view_map", { sessionId }, options)),
 	/**
+	 * Xoay 90°/lật ảnh của phiên: một patch, một entry History (REQ-P10-09).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` nếu phiên không mở; `E_INVALID_ARG` nếu `delta` sai; mã chỉ-đọc của phiên.
+	 */
+	geomRotate: (sessionId: string, delta: number, flipH: boolean, flipV: boolean, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("geom_rotate", { sessionId, delta, flipH, flipV }, options)),
+	/**
+	 * [`fitted_crop`] trên ảnh của phiên.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` nếu phiên không mở; `E_INVALID_STATE` trước khi giải mã xong; `E_INVALID_ARG`
+	 * nếu `aspect` sai.
+	 */
+	geomFitCrop: (sessionId: string, aspect: number | null, options?: InvokeOptions) => typedError<CropRect, IpcError_Serialize>(__TAURI_INVOKE("geom_fit_crop", { sessionId, aspect }, options)),
+	/**
+	 * REQ-U04-19: khi công cụ Crop mở, khung preview là toàn khung P (chưa crop, chưa xoay θ);
+	 * params và History không đổi.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` nếu phiên không mở.
+	 */
+	geomSetUncropped: (sessionId: string, uncropped: boolean, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("geom_set_uncropped", { sessionId, uncropped }, options)),
+	/**
 	 * # Errors
 	 * See [`EditSession::mask_create`].
 	 */
@@ -501,6 +567,61 @@ export const commands = {
 	 * See [`overlay_url`].
 	 */
 	maskGetOverlay: (sessionId: string, maskId: string, options?: InvokeOptions) => typedError<string, IpcError_Serialize>(__TAURI_INVOKE("mask_get_overlay", { sessionId, maskId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_add`].
+	 */
+	healAdd: (sessionId: string, mode: HealMode, viewPt: [(number | null), (number | null)], r: number | null, feather: number | null, opacity: number | null, sourceViewPt: [(number | null), (number | null)] | null, engine: string | null, options?: InvokeOptions) => typedError<HealAdded_Serialize, IpcError_Serialize>(__TAURI_INVOKE("heal_add", { sessionId, mode, viewPt, r, feather, opacity, sourceViewPt, engine }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_stroke_begin`].
+	 */
+	healStrokeBegin: (sessionId: string, mode: HealMode, r: number | null, feather: number | null, opacity: number | null, sourceViewPt: [(number | null), (number | null)] | null, engine: string | null, options?: InvokeOptions) => typedError<HealStrokeStarted, IpcError_Serialize>(__TAURI_INVOKE("heal_stroke_begin", { sessionId, mode, r, feather, opacity, sourceViewPt, engine }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_stroke_append`].
+	 */
+	healStrokeAppend: (strokeId: string, viewPts: ([(number | null), (number | null), (number | null), (number | null)])[], options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("heal_stroke_append", { strokeId, viewPts }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_stroke_end`].
+	 */
+	healStrokeEnd: (strokeId: string, options?: InvokeOptions) => typedError<HealAdded_Serialize, IpcError_Serialize>(__TAURI_INVOKE("heal_stroke_end", { strokeId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_stroke_cancel`].
+	 */
+	healStrokeCancel: (strokeId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("heal_stroke_cancel", { strokeId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_update`].
+	 */
+	healUpdate: (sessionId: string, opId: string, patch: ParamsJson, coalesceKey: string | null, options?: InvokeOptions) => typedError<HealUpdated, IpcError_Serialize>(__TAURI_INVOKE("heal_update", { sessionId, opId, patch, coalesceKey }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_pick_again`].
+	 */
+	healPickAgain: (sessionId: string, opId: string, options?: InvokeOptions) => typedError<HealPicked, IpcError_Serialize>(__TAURI_INVOKE("heal_pick_again", { sessionId, opId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_remove_op`].
+	 */
+	healRemoveOp: (sessionId: string, opId: string, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("heal_remove_op", { sessionId, opId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_clear_all`].
+	 */
+	healClearAll: (sessionId: string, options?: InvokeOptions) => typedError<HealCleared, IpcError_Serialize>(__TAURI_INVOKE("heal_clear_all", { sessionId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_list`].
+	 */
+	healList: (sessionId: string, options?: InvokeOptions) => typedError<HealList_Serialize, IpcError_Serialize>(__TAURI_INVOKE("heal_list", { sessionId }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::heal_cancel`].
+	 */
+	healCancel: (sessionId: string, opId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("heal_cancel", { sessionId, opId }, options)),
 	/**
 	 * Native folder dialog; `None` when the user cancels.
 	 * 
@@ -910,6 +1031,7 @@ export const events = {
 	appLocaleChanged: makeEvent<AppLocaleChanged, AppLocaleChanged>("app://locale-changed"),
 	appOpenPaths: makeEvent<AppOpenPaths, AppOpenPaths>("app://open-paths"),
 	devDegraded: makeEvent<DevDegraded_Serialize, DevDegraded_Deserialize>("dev://degraded"),
+	devHealState: makeEvent<DevHealState_Serialize, DevHealState_Deserialize>("dev://heal-state"),
 	devHistoryChanged: makeEvent<DevHistoryChanged, DevHistoryChanged>("dev://history-changed"),
 	devMaskState: makeEvent<DevMaskState, DevMaskState>("dev://mask-state"),
 	devOpenFailed: makeEvent<DevOpenFailed_Serialize, DevOpenFailed_Deserialize>("dev://open-failed"),
@@ -1421,6 +1543,14 @@ export type CrashReport = {
 
 export type CrashReportKind = "panic" | "native";
 
+export type CropRect = {
+	x: number | null,
+	y: number | null,
+	w: number | null,
+	h: number | null,
+	angleDeg: number | null,
+};
+
 /**  Tone curve (P06). Mảng rỗng = identity. */
 export type Curve = Curve_Serialize | Curve_Deserialize;
 
@@ -1489,6 +1619,31 @@ export type DevDegraded_Serialize = {
 	 *  e.g. `"/look/lut_id"` or `"/look/film_sim"` for `lut_missing` (CHG-0048).
 	 */
 	path?: string,
+};
+
+/**  Emitted when the task of a heal op changes state (SPEC-M06 `contracts/ipc-heal.md` §2). */
+export type DevHealState = DevHealState_Serialize | DevHealState_Deserialize;
+
+/**  Emitted when the task of a heal op changes state (SPEC-M06 `contracts/ipc-heal.md` §2). */
+export type DevHealState_Deserialize = {
+	sessionId: string,
+	opId: string,
+	paramsVersion: number,
+	/**  Orders updates of the session; a smaller one is stale. */
+	gen: number,
+	state: HealTaskState,
+	error?: IpcError_Deserialize | null,
+};
+
+/**  Emitted when the task of a heal op changes state (SPEC-M06 `contracts/ipc-heal.md` §2). */
+export type DevHealState_Serialize = {
+	sessionId: string,
+	opId: string,
+	paramsVersion: number,
+	/**  Orders updates of the session; a smaller one is stale. */
+	gen: number,
+	state: HealTaskState,
+	error?: IpcError_Serialize,
 };
 
 /**  Emitted after every History record, undo, redo and goto. */
@@ -1894,6 +2049,93 @@ export type GpuSettings_Serialize = {
 export type GpuTier = "A" | "B" | "C";
 
 export type GpuVerdict = "ready" | "slow" | "cpu" | "unknown";
+
+export type HealAdded = HealAdded_Serialize | HealAdded_Deserialize;
+
+export type HealAdded_Deserialize = {
+	opId: string,
+	source?: HealSourceDto | null,
+	roi: HealRoi,
+	state: HealTaskState,
+	paramsVersion: number,
+};
+
+export type HealAdded_Serialize = {
+	opId: string,
+	source: HealSourceDto | null,
+	roi: HealRoi,
+	state: HealTaskState,
+	paramsVersion: number,
+};
+
+export type HealCleared = {
+	removed: number,
+	paramsVersion: number,
+};
+
+export type HealList = HealList_Serialize | HealList_Deserialize;
+
+export type HealList_Deserialize = {
+	ops: HealOpView_Deserialize[],
+	paramsVersion: number,
+};
+
+export type HealList_Serialize = {
+	ops: HealOpView_Serialize[],
+	paramsVersion: number,
+};
+
+export type HealMode = "heal" | "clone" | "remove";
+
+export type HealOpView = HealOpView_Serialize | HealOpView_Deserialize;
+
+export type HealOpView_Deserialize = {
+	op: ParamsJson,
+	/**  Centre (or first point) of the target in frame V; `None` outside the view mapping. */
+	target?: [(number | null), (number | null)] | null,
+	source?: [(number | null), (number | null)] | null,
+	state: HealTaskState,
+};
+
+export type HealOpView_Serialize = {
+	op: ParamsJson,
+	/**  Centre (or first point) of the target in frame V; `None` outside the view mapping. */
+	target: [(number | null), (number | null)] | null,
+	source: [(number | null), (number | null)] | null,
+	state: HealTaskState,
+};
+
+export type HealPicked = {
+	source: HealSourceDto,
+	paramsVersion: number,
+};
+
+/**  Target box in frame S at L0. */
+export type HealRoi = {
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+};
+
+export type HealSourceDto = {
+	offset: [(number | null), (number | null)],
+	/**  `"auto"` or `"manual"`. */
+	picked: string,
+};
+
+export type HealStrokeStarted = {
+	strokeId: string,
+};
+
+/**  Progress of the patch of one heal op. */
+export type HealTaskState = "preview" | "computing" | "settled" | "failed" | "cancelled";
+
+export type HealUpdated = {
+	roi: HealRoi,
+	state: HealTaskState,
+	paramsVersion: number,
+};
 
 export type HistoryEntrySummary = HistoryEntrySummary_Serialize | HistoryEntrySummary_Deserialize;
 
@@ -2991,7 +3233,10 @@ export type QueuedJob_Deserialize = {
 	jobId: JobId,
 	kind: JobKind,
 	state: JobState,
-	/**  Zero-based queue index when `state == JobState::Queued`. */
+	/**
+	 *  Zero-based index when `state == JobState::Queued`. Exports are counted apart from the other
+	 *  jobs, which do not wait for them (REQ-U08-19).
+	 */
 	position?: number | null,
 	done: number,
 	total: number,
@@ -3004,7 +3249,10 @@ export type QueuedJob_Serialize = {
 	jobId: JobId,
 	kind: JobKind,
 	state: JobState,
-	/**  Zero-based queue index when `state == JobState::Queued`. */
+	/**
+	 *  Zero-based index when `state == JobState::Queued`. Exports are counted apart from the other
+	 *  jobs, which do not wait for them (REQ-U08-19).
+	 */
 	position: number | null,
 	done: number,
 	total: number,
@@ -3071,6 +3319,11 @@ export type ResizeSpec_Serialize = {
 };
 
 export type ResumeAction = "retry" | "changeFolder" | "cancel";
+
+/**  Response of [`exp_queue_retry_failed`]: the new job. */
+export type RetryStarted = {
+	jobId: JobId,
+};
 
 /**  Public sample metadata returned by `samples_list` (`contracts/ipc-onboarding.md` §1). */
 export type SampleInfo = {

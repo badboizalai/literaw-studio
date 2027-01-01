@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::{Duration, Instant};
@@ -29,6 +29,7 @@ use tokio_util::sync::CancellationToken;
 use super::close::FLUSH_TIMEOUT;
 use super::commands::{GetParamsResp, ParamsJson};
 use super::frames::level_that_fits;
+use super::heal::HealState;
 use super::lens_db::LensDbHandle;
 use super::open::{Autosave, history_persist};
 use crate::batch::{autosync::AutoSync, sidecar_code};
@@ -102,6 +103,8 @@ pub struct EditSession {
     pub(super) pixels: OnceLock<Pixels>,
     /// Locked after `store`.
     frames: Mutex<Frames>,
+    /// The Crop tool is open: frames show frame P, before the crop (REQ-U04-19).
+    uncropped: AtomicBool,
     /// Locked after the store. Undo/redo or other edits force a rescan of applied History.
     preset: Mutex<Option<Active>>,
     /// Open brush strokes by number.
@@ -109,6 +112,7 @@ pub struct EditSession {
     /// Numbers strokes and History entries that must not coalesce.
     mask_op: AtomicU32,
     pub(crate) mask_watch: OnceLock<MaskWatch>,
+    pub(crate) heal: HealState,
     history: Sender<ParamChange>,
     pub(crate) auto_sync: Arc<OnceLock<Weak<AutoSync>>>,
     emit: Box<dyn Fn(DevParamsChanged) + Send + Sync>,
@@ -144,10 +148,12 @@ impl EditSession {
             lens: OnceLock::new(),
             pixels: OnceLock::new(),
             frames: Mutex::default(),
+            uncropped: AtomicBool::new(false),
             preset: Mutex::default(),
             strokes: Mutex::default(),
             mask_op: AtomicU32::new(0),
             mask_watch: OnceLock::new(),
+            heal: HealState::default(),
             history,
             auto_sync: Arc::default(),
             emit: Box::new(emit),
@@ -225,6 +231,16 @@ impl EditSession {
         self.compare().update(&self.compare_input(&store));
     }
 
+    pub(crate) fn set_uncropped(&self, uncropped: bool) {
+        if self.uncropped.swap(uncropped, Ordering::SeqCst) != uncropped {
+            self.request_rerender();
+        }
+    }
+
+    pub(super) fn uncropped(&self) -> bool {
+        self.uncropped.load(Ordering::SeqCst)
+    }
+
     /// Before frame of the session (SPEC-U04).
     pub fn compare(&self) -> MutexGuard<'_, CompareState> {
         self.compare.lock().unwrap_or_else(PoisonError::into_inner)
@@ -249,6 +265,10 @@ impl EditSession {
     /// Called once, when the decode tells the size of the image.
     pub fn set_source_frame(&self, source: SourceFrame) {
         let _ = self.source.set(source);
+    }
+
+    pub(super) fn source_frame(&self) -> Option<&SourceFrame> {
+        self.source.get()
     }
 
     /// EXIF make and model, known once the image is decoded.

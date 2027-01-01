@@ -4,7 +4,7 @@
 //! device created from the adapter selected by `settings.gpu`, checks a 5 s deadline between
 //! passes, and reuses [`crate::adapters::classify_tier`] for the NFR-025 tier.
 
-use crate::adapters::{Api, BLOCKLIST, Kind, Tier, WARP_ID, classify_tier};
+use crate::adapters::{Api, BLOCKLIST, Kind, Tier, WARP_ID, classify_tier, instances};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -383,7 +383,7 @@ fn synthetic_lut_f16() -> Vec<[u16; 4]> {
     data
 }
 
-fn block_on<F: std::future::Future>(future: F) -> F::Output {
+pub(crate) fn block_on<F: std::future::Future>(future: F) -> F::Output {
     let mut future = std::pin::pin!(future);
     let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
     loop {
@@ -420,21 +420,22 @@ fn candidate_from_adapter(adapter: &wgpu::Adapter) -> Option<AdapterCandidate> {
     })
 }
 
-fn acquire_adapter(
+/// Opens the adapter `config` selects; the export device uses it too.
+///
+/// # Errors
+/// [`SelftestError::GpuUnavailable`] without a DX12 or Vulkan adapter.
+pub fn acquire_adapter(
     config: &SelftestConfig,
 ) -> Result<(wgpu::Adapter, AdapterSummary), SelftestError> {
-    let backends = wgpu::Backends::DX12 | wgpu::Backends::VULKAN;
-    let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
-    desc.backends = backends;
-    let instance = wgpu::Instance::new(desc);
-
-    let enumerated = block_on(instance.enumerate_adapters(backends));
-    let mut adapters = Vec::with_capacity(enumerated.len());
-    let mut candidates = Vec::with_capacity(enumerated.len());
-    for adapter in enumerated {
-        if let Some(cand) = candidate_from_adapter(&adapter) {
-            adapters.push(adapter);
-            candidates.push(cand);
+    let instances = instances();
+    let mut adapters = Vec::new();
+    let mut candidates = Vec::new();
+    for instance in &instances {
+        for adapter in block_on(instance.enumerate_adapters(wgpu::Backends::all())) {
+            if let Some(cand) = candidate_from_adapter(&adapter) {
+                adapters.push(adapter);
+                candidates.push(cand);
+            }
         }
     }
 
@@ -446,13 +447,16 @@ fn acquire_adapter(
 
     // Explicit WARP request: try wgpu's fallback software adapter if enumeration omitted it.
     if config.adapter == WARP_ID || config.backend == Api::Warp {
-        let fallback = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        let options = wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::LowPower,
             force_fallback_adapter: true,
             compatible_surface: None,
             ..Default::default()
-        }))
-        .map_err(|_| SelftestError::GpuUnavailable)?;
+        };
+        let fallback = instances
+            .iter()
+            .find_map(|i| block_on(i.request_adapter(&options)).ok())
+            .ok_or(SelftestError::GpuUnavailable)?;
         let cand = candidate_from_adapter(&fallback).ok_or(SelftestError::GpuUnavailable)?;
         let mut summary = summarize_adapter(&cand);
         if is_warp_adapter(&cand.name, cand.vendor_id) {

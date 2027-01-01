@@ -14,7 +14,7 @@ date:
 | AC-P10-03 | REQ-P10-03, -04, -05 | TC-UNIT-OPT-002 | Pass (T-P10-07, Linux; R_n/R_n_vig theo Q-P10-01 — xác minh ảnh thật V-P10-Q01 còn chờ) | `cargo test -p literaw-core --test optics_models` (8 pass): eval/deriv 3 mô hình × r × s ∈ {0, ½, 1, 2}, nội suy distortion/TCA 2 mốc (+ khác mô hình ⇒ gần nhất), lưới vignette (f, log2 N, 1/d) thiếu chiều, R_n/R_n_vig, `s_auto` — khớp tham chiếu Python độc lập `tools/ref/lens_models.py` ≤ 1e-6; s = 0 đồng nhất, s = 2 = 2× lệch; `TcaModel::None` (ca = false) kênh trùng nhau |
 | AC-P10-04 | REQ-P10-06 | TC-GOLD-OPT-001 | Một phần (T-P10-13: SYN-CA tổng hợp ±0,0008, có/không nhiễu, \|k − k_true\| ≤ 1e-4, viền giảm ≥ 70 %; chưa có 10 ảnh G4, chưa nối vào pipeline; T-P10-15: warp export Lanczos-3 giảm \|R−G\|+\|B−G\| ≥ 70 %, preview bilinear còn ~38 %; baseline chờ Imaging ký) | `cargo test -p literaw-core --test autoca` (3 pass, Linux, CPU); `cargo test -p literaw-testkit --test geometry_golden` (`tc_gold_opt_001_*`) |
 | AC-P10-05 | REQ-P10-07 | TC-UNIT-OPT-003 | Pass (T-P10-10, CPU; shader WGSL chỉ parse/validate bằng naga, chưa dispatch GPU) | `cargo test -p literaw-core --test lens_vignette` (6 pass): v = 0 và enabled = 0 bit-identical; v = 1 phẳng hoá ≤ 1 %; v = 2 g = V^(−2) ± 1e-6; g kẹp [1/8, 8] |
-| AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Pass (CPU/tham số; chưa kiểm render) | `cargo test -p literaw-core --test geom_orientation --test geom_crop`; `cargo test -p literaw-app` (`geom_rotate`: 1 entry History mỗi lần) |
+| AC-P10-06 | REQ-P10-08, -09 | TC-UNIT-GEO-001 | Pass (CPU/tham số; chưa kiểm render) | `cargo test -p literaw-core --test geom_orientation --test geom_crop`; `cargo test -p literaw-app --test geom_ipc` (`geom_rotate` theo phiên: 1 entry History mỗi lần, undo từng bước) |
 | AC-P10-07 | REQ-P10-10, -11, -12, -17 | TC-UNIT-GEO-002, TC-GOLD-GEO-001 | Một phần (tỉ lệ REQ-12, H/H⁻¹ REQ-10, SYN-GRID CPU REQ-17 xanh; T-P10-15: golden CPU + SSIM preview/export ≥ 0,98 ở cỡ preview, baseline chờ Imaging ký; golden GPU chưa có) | `cargo test -p literaw-testkit --test geometry_golden` (`tc_gold_geo_001_*`, 2 pass); `cargo test -p literaw-core --test geom_crop --test geom_frames --test geom_warp` (TC-UNIT-GEO-002; T-P10-11: SYN-GRID méo + phối cảnh + xoay + crop, bilinear/Lanczos-3, ×1 và ×0,5, sai số < 0,3 px; 6 pass, Linux); `H[2][2] = 1` chuẩn hóa ở tọa độ gốc tâm, trước `T_c` |
 | AC-P10-08 | REQ-P10-13, -14 | TC-UNIT-GEO-003 | Một phần (T-P10-11: kẹp biên + cờ `out_of_bounds` ở CPU xanh; T-P10-09: `fit_crop` 0 pixel kẹp biên, ≥ 99 % tối ưu, patch gộp 1 thay đổi; nối UI "Giới hạn trong ảnh" và event chờ) | `tc_unit_geo_002_outside_source_clamps_and_flags`; `cargo test -p literaw-core --test geom_fit` (`tc_unit_geo_003_*`); `cargo test -p literaw-app` (`tc_unit_geo_003_fit_crop_merges_into_one_change`) |
 | AC-P10-09 | REQ-P10-15, -16 | TC-UNIT-GEO-004 | Pass (T-P10-08, Linux, CPU; IPC chưa đăng ký command — chưa có kho phiên) | `cargo test -p literaw-core --test geom_map` (7 pass): 50 cấu hình × 10⁴ điểm V→S→V và S→V→S < 0,01 px; `source_bbox` chứa vết đọc Lanczos-3 (3 kênh, kẹp biên) và ≤ 1,2 × bao tối thiểu; 1 000 điểm mỗi chiều ≤ 1 ms (debug); `cargo test -p literaw-app` (`geom_map_ipc_round_trips_within_1ms`) |
@@ -26,7 +26,7 @@ date:
 Ghi chú T-P10-03 (câu hỏi mở):
 - REQ-P10-09 chỉ nêu đổi dấu phối cảnh khi lật; khi quay 90° `geom_rotate` đổi `(v, h) → (−h, v)` để giữ nội dung (chính xác khi v hoặc h bằng 0; gần đúng khi cả hai khác 0 vì `R_x`, `R_y` không giao hoán).
 - Quay 90° cũng chuyển vị `crop.aspect` (3:2 ↔ 2:3…).
-- `geom_rotate` chưa đăng ký thành command Tauri: core chưa có kho phiên giữ `SidecarDoc`.
+- `geom_rotate` đã đăng ký thành command theo phiên (T-P10-19); UI chưa gọi (T-U03-14).
 
 Ghi chú T-P10-08 (câu hỏi mở):
 - `source_bbox` trả `[x, y, w, h]` px S (cùng dạng `out_rect`), kẹp trong ảnh nguồn và ≥ 1 px; điểm biên vượt chân trời ⇒ cả ảnh.
@@ -115,5 +115,27 @@ QA: ___  Tech Lead: ___  Imaging: ___  Legal: ___  PM: ___
 Ghi chú T-P10-09 (câu hỏi mở):
 - `fit_crop` trả khung lớn nhất đúng tỉ lệ (theo AC-P10-08), kể cả khi crop hiện tại nhỏ hơn; nếu "Giới hạn trong ảnh" chỉ được co crop của người dùng thì cần CHG.
 - `GeomFitCropRequest` chỉ có `sessionId`, `aspect`: để gộp một patch, UI cần crop tính theo tham số nguồn *mới* — chốt khi đăng ký command (thêm patch vào request).
-- `geom_fit_crop` là hàm thuần nhận `GeomMap`, chưa đăng ký command Tauri (chưa có kho phiên dựng `GeomMap`); `straighten_from_line` chưa có IPC trong contract.
+- `geom_fit_crop` đã đăng ký thành command theo phiên (T-P10-19), UI chưa gọi; `straighten_from_line` chưa có IPC trong contract.
 - Dung sai biên của `fit_crop` là 1e-6 px (chặt hơn 0,5 px của plan §2.9) để N17 không bật `out_of_bounds`.
+
+## T-P10-19 — Command theo phiên và khung P (PR #652)
+
+| TC | Kết quả | Chạy bằng |
+|---|---|---|
+| TC-UNIT-GEO-001 | Pass: 4 lần quay 90° về như cũ, mỗi lần một bước undo | `cargo test -p literaw-app --test geom_ipc` |
+| TC-UNIT-GEO-003 | Pass: khung `geom_fit_crop` (θ = 10°) có 4 góc nằm trong ảnh | như trên |
+| TC-UNIT-VIEW-013 (phần core) | Pass: `geom_set_uncropped` cho khung kích thước P, tắt thì về khung đã crop, params không đổi | như trên |
+
+- Chưa mã UI nào gọi ba command này (T-U03-14). Chưa kiểm trong cửa sổ app thật; test chạy DNG 64×48 qua webview giả, đường CPU.
+- `geom_set_uncropped` là command mới ngoài `05_API_CONTRACTS`. Cờ này đặt theo phiên; khung Before vẫn là khung đã crop.
+- `dev://preview-frame` không đánh dấu khung chưa crop: UI phải tự suy ra từ lời gọi của mình.
+
+## T-P10-20 — Vignette RAW trước demosaic (CHG-0095)
+
+| TC | Kết quả | Chạy bằng |
+|---|---|---|
+| TC-UNIT-GEO-005, TC-GOLD-OPT-001 (tích hợp N02) | Pass trên CFA Bayer 1040×520 và DNG 64×48 qua LibRaw. Hệ số mặc định làm phẳng góc theo tham chiếu CPU, giữ tâm trong 1 mã 8-bit và giữ mặt nạ clip N01 khi gain đẩy CFA vượt white. Trước khi nối, góc preview có mã 93 ở cả hai trạng thái bật/tắt. Kiểm mức 0/50/100, tắt lens, đổi profile, thiếu profile và bật lại ở đúng generation settled. | `cargo test -p literaw-core --test develop_chain vignette_demosaic_keeps_n01_clipping_and_source_coordinates -- --nocapture` và `cargo test -p literaw-app --test open_image_ipc -- --nocapture` |
+| TC-INT-PIPE-010 (preview L2 và PNG từ export thật) | Pass trên WSL. Box tuyến tính từ PNG sRGB 8-bit, tắt sharpen đầu ra. Preview CPU mặc định đạt ΔE00 p95 0,2489, mean 0,2071 và SSIM 0,99585. Thêm EV +0,75 đạt p95 0,2208, mean 0,1700 và SSIM 0,99593. Preview GPU llvmpipe ở mức vignette 50 đạt p95 0,6618, mean 0,3573 và SSIM 0,99807, sau đó chuyển CPU khi mất thiết bị. Export lại từ sidecar phiên đã đóng khớp từng byte pixel. | `cargo test -p literaw-app --test open_image_ipc -- --nocapture` (11 pass) |
+| TC-INT-PIPE-010 (biên tile) | Pass trên CFA tổng hợp 1040×520 với N02 và exposure. `DevelopTileSource` + `TileExporter` trên llvmpipe cho sRGB 16-bit khớp 0 LSB giữa tile 512², 1024² và toàn khung, kể cả tại biên tile. | `cargo test -p literaw-core --test develop_chain vignette_demosaic_keeps_n01_clipping_and_source_coordinates -- --nocapture` |
+
+N02 chạy trên CPU trước seed mà cả hai backend preview sử dụng. Các số đo trên áp dụng cho fixture và adapter đã nêu. Bộ golden ảnh máy thật và đối chiếu phần cứng Windows vẫn chờ kiểm chứng.

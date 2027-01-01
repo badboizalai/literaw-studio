@@ -21,12 +21,14 @@ fn leaves(root: &Value, node: &Value, path: &str, out: &mut Vec<String>) {
 
 /// "Không bao giờ chép" leaves. Brush/`face_ref` masks and hand-painted retouch layers are
 /// filtered per item inside `/masks` and `/retouch/layers`, not per path. `ai.*` is matched by prefix.
-const NEVER_COPIED: [&str; 5] = [
+const NEVER_COPIED: [&str; 6] = [
     "/heal/ops",
     "/demosaic/method",
     "/tone/method",
     "/exposure/hl_reconstruct",
     "/lens/profile_id",
+    // Belongs to the image (CHG-0096).
+    "/effects/grain/seed",
 ];
 
 // TC-UNIT-BAT-001: every params leaf is in exactly one group or in the never-copied list.

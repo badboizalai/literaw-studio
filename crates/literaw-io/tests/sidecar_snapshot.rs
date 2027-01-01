@@ -174,3 +174,34 @@ fn tc_unit_side_014_reset_to_original_is_undoable_and_keeps_snapshots_and_meta()
     let reloaded = SidecarDoc::from_value(val).expect("from_value");
     assert_eq!(reloaded.snapshots, saved_snapshots);
 }
+
+// TC-UNIT-FX-011
+#[test]
+fn old_effects_snapshot_defaults_and_round_trips_unknown_leaves() {
+    let mut doc = fresh_doc(SourceKind::Raw);
+    doc.params.effects.vignette.amount = -18;
+    doc.params.effects.glow.amount = 25;
+    let id = doc.create_snapshot("Old effects").unwrap().id.clone();
+    let mut legacy = doc.to_value().unwrap();
+    let snapshot_params = &legacy["snapshots"][0]["state"]["params"];
+    assert_eq!(
+        snapshot_params,
+        &json!({"effects": {"vignette": {"amount": -18}, "glow": {"amount": 25}}})
+    );
+
+    let mut loaded = SidecarDoc::from_value(legacy.clone()).unwrap();
+    loaded.restore_snapshot(&id, Instant::now()).unwrap();
+    let effects = serde_json::to_value(&loaded.params.effects).unwrap();
+    assert_eq!(effects["grain"]["seed"], 0);
+    assert_eq!(effects["vignette"]["amount"], -18);
+    assert_eq!(effects["vignette"]["highlights"], 0);
+    assert_eq!(effects["glow"]["amount"], 25);
+    assert_eq!(effects["glow"]["mode"], "bloom");
+
+    legacy["snapshots"][0]["state"]["params"]["effects"]["glow"]["future_glow"] = json!(true);
+    let saved = SidecarDoc::from_value(legacy.clone())
+        .unwrap()
+        .to_value()
+        .unwrap();
+    assert_eq!(saved["snapshots"], legacy["snapshots"]);
+}

@@ -9,25 +9,24 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-L04-01 | REQ-L04-01, 02, 03 | TC-UNIT-CTX-001, TC-UNIT-CTX-002 | Chưa chạy | |
-| AC-L04-02 | REQ-L04-04, 05, 06 | TC-INT-CTX-001, TC-INT-CTX-002 | Chưa chạy | |
-| AC-L04-03 | REQ-L04-07, 08, 09 | TC-INT-CTX-003 | Chưa chạy | |
-| AC-L04-04 | REQ-L04-10, 23 | TC-UNIT-CTX-003, TC-UNIT-CTX-004 | Chưa chạy | |
-| AC-L04-05 | REQ-L04-11 | TC-INT-CTX-004 | Chưa chạy | |
-| AC-L04-06 | REQ-L04-12, 13 | TC-E2E-CTX-001 | Chưa chạy | |
-| AC-L04-07 | REQ-L04-14, 15 | TC-UNIT-CTX-005, TC-INT-CTX-005 | Chưa chạy | |
+| AC-L04-01 | REQ-L04-01, 02, 03 | TC-UNIT-CTX-001, TC-UNIT-CTX-002 | TC-UNIT-CTX-001 đạt; TC-UNIT-CTX-002 chưa chạy | `cargo test -p literaw-io --test context_catalog`: 3 đạt, 0 lỗi. Kiểm 15 ID, schema, nguồn research, snapshot R06 (mức 1/1/2, corporate ΔL* = 4) và key vi/en. Loader, alias và tích hợp selector chờ các task sau. |
+| AC-L04-02 | REQ-L04-04, 05, 06 | TC-INT-CTX-001, TC-INT-CTX-002, TC-GOLD-CTX-001 | Chưa chạy | |
+| AC-L04-03 | REQ-L04-07, 08, 09 | TC-INT-CTX-003, TC-GOLD-CTX-001 | Chưa chạy | |
+| AC-L04-04 | REQ-L04-10, 23 | TC-UNIT-CTX-003, TC-UNIT-CTX-004, TC-GOLD-CTX-001 | Chưa chạy | |
+| AC-L04-05 | REQ-L04-11 | TC-INT-CTX-004 | Hoãn sau v1 | |
+| AC-L04-06 | REQ-L04-12, 13, 15 | TC-E2E-CTX-001, TC-INT-CTX-005 | Chưa chạy | |
+| AC-L04-07 | REQ-L04-14 | TC-UNIT-CTX-005 | Hoãn sau v1 | |
 | AC-L04-08 | REQ-L04-16, 17 | TC-UNIT-TRD-001 | Chưa chạy | |
 | AC-L04-09 | REQ-L04-18 | TC-GOLD-TRD-001 | Chưa chạy | |
-| AC-L04-10 | REQ-L04-19 | TC-E2E-TRD-001 | Chưa chạy (BLK-002) | |
-| AC-L04-11 | REQ-L04-20, 21 | TC-UNIT-CTX-006, TC-E2E-CTX-002 | Chưa chạy | |
-| AC-L04-12 | REQ-L04-22, 05 | TC-E2E-CTX-003 | Chưa chạy | |
+| AC-L04-10 | REQ-L04-19 | TC-E2E-TRD-001 | Chờ BLK-002 và panel BAP | |
+| AC-L04-11 | REQ-L04-20, 21 | TC-UNIT-CTX-006, TC-E2E-CTX-002, TC-GOLD-TRD-001 | Chưa chạy | |
+| AC-L04-12 | REQ-L04-22 | TC-E2E-CTX-003 | Chưa chạy | |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
 | Nạp 15 profile | ≤ 10 ms | | | |
 | Đổi ngữ cảnh → thứ tự preset | ≤ 100 ms p95 | | | |
-| Gợi ý | ≤ 50 ms | | | |
 | Cổng máy / preset | ≤ 5 phút CI | | | |
 | Người mới mở → xuất | ≤ 3 phút trung vị | | | |
 
@@ -40,15 +39,15 @@ date:
 | Đổi tên theo DEC-076/9.3 | 100 % | |
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] `context.*`, `preset.builtin.*`, `preset.suggest.*` vi/en  - [ ] quét từ cấm  - [ ] guide `09-preset-va-ngu-canh#ngu-canh`  - [ ] bàn phím/NVDA
+- [ ] `context.*`, `preset.builtin.*`, `common.context.*`, `common.preset.*` vi/en  - [ ] quét từ cấm  - [ ] guide `09-preset-va-ngu-canh#ngu-canh`  - [ ] bàn phím/NVDA
 
 ## 5. Hiến chương
 - [ ] Điều 1, 2, 5, 6, 7, 8, 9.3, 11, 12
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Ngoại lệ BR vs dữ liệu (graduation/aodai level 1; prewedding Q3): ___
-- CHG đề xuất P13 (`meta.context_id`), R02/R03 (`male → mens`), R06 (level, `auto_skin_tone`, `intentional_cast`): ___
-- DEC đề xuất L-14…L-19: ___
+- Gate S1/S2 ghi quyết định tại CHG-0099; dữ liệu, công cụ, đo thực nghiệm và kiểm chứng v1 vẫn đang chờ triển khai.
+- Pack chờ bộ ảnh có đồng ý (BLK-002), renderer đủ bước, ≥ 30 kết quả pass/pass và khóa nhà phát hành L01. Cần đo golden cho hệ số warmth −6 và kiểm công bằng theo nhóm Monk.
+- Profile tùy chỉnh và gợi ý theo nội dung ảnh hoãn sau v1.
 
 ## 7. Ký duyệt
 QA: ___  Trend Curator: ___  UX: ___  Tech Lead: ___  PM: ___

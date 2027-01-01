@@ -383,6 +383,7 @@ fn value(path: &str, meta: Option<&ParamMeta>, seed: u32) -> Value {
         "/curve/parametric/splits" => pick(&[json!([0.25, 0.5, 0.75]), json!([0.1, 0.4, 0.9])]),
         "/look/lut_id" | "/look/film_sim" => pick(&[Value::Null, json!("one"), json!("two")]),
         "/look/skin_protect_scope" => pick(&[json!("lut"), json!("color_stack")]),
+        "/effects/glow/mode" => pick(&[json!("bloom"), json!("orton")]),
         "/denoise/mode" => pick(&[json!("classic"), json!("ai")]),
         "/geometry/crop/aspect" => pick(&[json!("original"), json!("4:5"), json!("16:9")]),
         _ if meta.default.is_boolean() => json!(seed.is_multiple_of(2)),

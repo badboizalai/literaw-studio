@@ -14,11 +14,17 @@
   let lost = $state(false);
   let memoryMb = $state<number>();
   // Insertion order = recency: the last entry is the job whose progress is shown.
-  let jobs = $state.raw<[id: string, done: number, total: number][]>([]);
+  let jobs = $state.raw<[id: string, done: number, total: number, kind: string][]>([]);
 
   const intl = $derived(meta[locale.current as keyof typeof meta].intl);
   const num = (v: number) => formatNumber(v, intl);
-  const latest = $derived(jobs.at(-1));
+  // REQ-U08-25: total progress over the export and batch jobs; other jobs count in other units.
+  const progress = $derived.by(() => {
+    const batch = jobs.filter((j) => /^(export|batch)\./.test(j[3]));
+    const shown = batch.length ? batch : jobs.slice(-1);
+    const total = shown.reduce((sum, j) => sum + j[2], 0);
+    return total ? { done: shown.reduce((sum, j) => sum + j[1], 0), total } : undefined;
+  });
   const without = (id: string) => jobs.filter((j) => j[0] !== id);
 
   async function poll() {
@@ -31,23 +37,34 @@
     }
   }
 
+  // The queue snapshot also holds jobs that have not reported progress yet.
+  const sync = (queued: { jobId: string; kind: string; state: string; done: number; total: number }[]) => {
+    jobs = queued
+      .filter((j) => j.state === "queued" || j.state === "running" || j.state === "paused")
+      .map((j) => [j.jobId, j.done, j.total, j.kind]);
+  };
+
   onMount(() => {
     const end = (e: { payload: { jobId: string } }) => (jobs = without(e.payload.jobId));
     const unlisten = [
-      events.jobProgress.listen(({ payload: p }) => (jobs = [...without(p.jobId), [p.jobId, p.done, p.total]])),
+      events.jobProgress.listen(
+        ({ payload: p }) => (jobs = [...without(p.jobId), [p.jobId, p.done, p.total, p.kind]]),
+      ),
+      events.jobQueueChanged.listen(({ payload }) => sync(payload.jobs)),
       events.jobDone.listen(end),
       events.jobFailed.listen(end),
       events.jobCancelled.listen(end),
       events.devDegraded.listen((e) => {
         if (e.payload.reason === "gpu_lost" || e.payload.reason === "cpu_fallback") lost = true;
       }),
-    ];
+    ].map((listener) => listener.catch(console.warn));
     unwrap(commands.appGetInfo()).then((info) => (gpu = info.gpu?.name ?? null), console.warn);
     void poll();
+    unwrap(commands.expQueueList()).then((reply) => sync(reply.jobs)).catch(console.warn);
     const timer = setInterval(poll, 1000);
     return () => {
       clearInterval(timer);
-      for (const u of unlisten) void u.then((stop) => stop());
+      for (const u of unlisten) void u.then((stop) => stop?.()).catch(console.warn);
     };
   });
 
@@ -71,9 +88,9 @@
     >
   {/if}
   <span tabindex="0" data-status="jobs" use:help={"view.status.jobs"}>
-    {latest
-      ? t("common.status.jobs_progress", { count: num(jobs.length), done: num(latest[1]), total: num(latest[2]) })
-      : t("common.status.jobs", { count: num(0) })}
+    {progress
+      ? t("common.status.jobs_progress", { count: num(jobs.length), done: num(progress.done), total: num(progress.total) })
+      : t("common.status.jobs", { count: num(jobs.length) })}
   </span>
 </div>
 

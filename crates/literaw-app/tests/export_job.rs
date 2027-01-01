@@ -1,7 +1,11 @@
 //! SPEC-P12 job integration through F04 events, IPC commands and the file encoders.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::too_many_lines)]
 
+#[path = "../../literaw-raw/tests/common/mod.rs"]
+mod fixture;
+
 use std::fs::{self, File};
+use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
@@ -9,6 +13,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
+use literaw_app::export::develop::mount_export;
 use literaw_app::export::job::{
     DecodedExport, ExportImage, ExportPause, ExportRenderer, ExportRunner, start,
     start_with_settings,
@@ -21,14 +26,17 @@ use literaw_app::ipc::jobs::{JobEvent, JobEventSink, JobKind, JobPauseReason, Jo
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::{LibChanged, LibScanProgress, Library, LibrarySink};
 use literaw_app::session::edit_session::EditSession;
+use literaw_app::session::lens_db::LensDbHandle;
 use literaw_core::graph::Roi;
 use literaw_core::params::{DevelopParams, ParamStore, SourceKind};
+use literaw_core::settings::SettingsStore;
 use literaw_io::export::ExportSettings;
 use literaw_io::export::encode::png::PngEncoder;
 use literaw_io::export::encode::{Encoder, RowInfo, RowSink};
 use literaw_io::export::metadata::{EncodedMetadata, SourceMeta};
 use literaw_io::sidecar::{SIDECAR_SCHEMA_VERSION, SourceInfo, sidecar_path};
 use serde_json::{Value, json};
+use tauri::Manager;
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
 use tauri::webview::InvokeRequest;
@@ -327,6 +335,15 @@ struct MockExportApp {
 
 impl MockExportApp {
     fn new(tmp: &Path, runner: ExportRunner) -> Self {
+        Self::mounted(tmp, |app| {
+            app.manage(runner);
+        })
+    }
+
+    fn mounted(
+        tmp: &Path,
+        mount: impl FnOnce(&tauri::AppHandle<tauri::test::MockRuntime>),
+    ) -> Self {
         let (tx, events) = channel();
         let sink = Arc::new(Events(tx));
         let library = Library::open(tmp.join("index.db"), sink.clone()).unwrap();
@@ -336,7 +353,6 @@ impl MockExportApp {
             .manage(sessions.clone())
             .manage(library.clone())
             .manage(jobs.clone())
-            .manage(runner)
             .invoke_handler(tauri::generate_handler![
                 commands::exp_start,
                 commands::exp_cancel,
@@ -344,6 +360,7 @@ impl MockExportApp {
             ])
             .build(mock_context(noop_assets()))
             .unwrap();
+        mount(app.handle());
         let webview = tauri::WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
             .build()
             .unwrap();
@@ -388,11 +405,15 @@ impl MockExportApp {
     fn seed_image(&self, folder: &Path, name: &str) -> (String, PathBuf) {
         let path = folder.join(name);
         fs::write(&path, b"fixture-raw").unwrap();
-        let opened = self.library.open_path(&path).unwrap();
+        (self.index_image(&path), path)
+    }
+
+    fn index_image(&self, path: &Path) -> String {
+        let opened = self.library.open_path(path).unwrap();
         self.library
             .run_scan(self.jobs.start(JobKind::Scan), &opened.folder_id, false);
         while self.events.try_recv().is_ok() {}
-        (opened.image_id.unwrap(), path)
+        opened.image_id.unwrap()
     }
 }
 
@@ -1044,30 +1065,11 @@ fn exp_start_ipc_snapshots_session_and_sidecar_and_exports_formats() {
     let (release_tx, release_rx) = channel();
     let (id_open_holder, id_closed_holder);
 
-    // Seed with a first app? We can build app with a pause renderer on the second image after seeding,
-    // or use a plain renderer for single-image + a paused renderer for batch.
-    let app_unmounted = MockExportApp::new(tmp.path(), ExportRunner::default());
-    let (id1, path1) = app_unmounted.seed_image(&src_dir, "A.ARW");
-    let (id2, path2) = app_unmounted.seed_image(&src_dir, "B.ARW");
+    let setup = MockExportApp::new(tmp.path(), ExportRunner::default());
+    let (id1, path1) = setup.seed_image(&src_dir, "A.ARW");
+    let (id2, path2) = setup.seed_image(&src_dir, "B.ARW");
     id_open_holder = id1.clone();
     id_closed_holder = id2.clone();
-
-    // Production default (no T-P11-19 renderer mounted yet) must refuse cleanly without creating a job.
-    let unmounted_err = app_unmounted
-        .invoke(
-            "exp_start",
-            json!({
-                "imageIds": [id1],
-                "settings": {
-                    "format": {"kind": "png", "bits": "8"},
-                    "colorSpace": "srgb",
-                    "destination": {"kind": "folder", "path": out_dir}
-                }
-            }),
-        )
-        .unwrap_err();
-    assert_eq!(unmounted_err["code"], "E_INVALID_STATE");
-    assert!(app_unmounted.jobs.list().is_empty());
 
     let renderer = Arc::new(TestRenderer {
         pause_on: Some((
@@ -1436,5 +1438,366 @@ fn exp_start_ipc_isolates_failures_handles_skip_and_writes_tiff16() {
                 .ends_with(".literaw-tmp"))
             .count(),
         0
+    );
+}
+
+fn write_dng(path: &Path, (width, height): (u32, u32)) {
+    let cm: Vec<u8> = literaw_color::primaries::REC2020
+        .xyz_to_rgb()
+        .unwrap()
+        .as_flattened()
+        .iter()
+        .flat_map(|value| {
+            #[allow(clippy::cast_possible_truncation)]
+            let numerator = (value * 10_000.0).round() as i32;
+            [numerator.to_le_bytes(), 10_000i32.to_le_bytes()].concat()
+        })
+        .collect();
+    let mut dng = fixture::dng_tagged(1, &[], vec![(50721, 10, 9, cm)]);
+    let count = usize::from(u16::from_le_bytes(dng[8..10].try_into().unwrap()));
+    let mut strip = 0;
+    for field in dng[10..].chunks_exact_mut(12).take(count) {
+        let value = match u16::from_le_bytes(field[..2].try_into().unwrap()) {
+            256 => width,
+            257 | 278 => height,
+            279 => width * height * 2,
+            273 => {
+                strip = u32::from_le_bytes(field[8..12].try_into().unwrap()) as usize;
+                continue;
+            }
+            _ => continue,
+        };
+        field[8..12].copy_from_slice(&value.to_le_bytes());
+    }
+    dng.truncate(strip);
+    for y in 0..height {
+        for x in 0..width {
+            let sample = 4000 + u16::try_from((x / 2 * 13 + y / 2 * 17) % 8000).unwrap();
+            dng.extend_from_slice(&sample.to_le_bytes());
+        }
+    }
+    fs::write(path, dng).unwrap();
+}
+
+fn production_app(dir: &Path) -> MockExportApp {
+    MockExportApp::mounted(dir, |app| {
+        app.manage(LensDbHandle::start(Vec::new()));
+        app.manage(Arc::new(SettingsStore::load(dir.join("settings.json"))));
+        mount_export(app);
+    })
+}
+
+fn export_png(app: &MockExportApp, ids: &Value, out: &Path) -> Value {
+    let started = app
+        .invoke(
+            "exp_start",
+            json!({
+                "imageIds": ids,
+                "settings": {
+                    "format": {"kind": "png", "bits": "8"},
+                    "colorSpace": "srgb",
+                    "destination": {"kind": "folder", "path": out}
+                }
+            }),
+        )
+        .unwrap();
+    assert_eq!(started["total"], ids.as_array().unwrap().len());
+    loop {
+        match app.events.recv_timeout(Duration::from_mins(10)).unwrap().1 {
+            JobEvent::Done(event) if event.job_id.0 == started["jobId"] => return event.summary,
+            JobEvent::Failed(event) => panic!("unexpected terminal event {event:?}"),
+            JobEvent::Cancelled(_) => panic!("unexpected cancellation"),
+            _ => {}
+        }
+    }
+}
+
+fn png_mean(path: &Path, (w, h): (u32, u32)) -> u64 {
+    let mut reader = png::Decoder::new(BufReader::new(File::open(path).unwrap()))
+        .read_info()
+        .unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+    let info = reader.next_frame(&mut pixels).unwrap();
+    assert_eq!((info.width, info.height), (w, h));
+    assert_eq!(
+        (info.color_type, info.bit_depth),
+        (png::ColorType::Rgb, png::BitDepth::Eight)
+    );
+    pixels.iter().copied().map(u64::from).sum::<u64>() / u64::try_from(pixels.len()).unwrap()
+}
+
+// TC-INT-EXP-001
+#[test]
+fn exp_start_production_renders_sidecar_and_open_session_exposure() {
+    let tmp = tempfile::tempdir().unwrap();
+    let src = tmp.path().join("source");
+    fs::create_dir(&src).unwrap();
+    let raw = src.join("photo.DNG");
+    // `LITERAW_EXPORT_TEST_SIZE=6000x4000` measures the RAM of a camera-sized image.
+    let large = std::env::var("LITERAW_EXPORT_TEST_SIZE").ok();
+    let dims = large.as_deref().map_or((64, 48), |size| {
+        let (w, h) = size.split_once('x').unwrap();
+        (w.parse().unwrap(), h.parse().unwrap())
+    });
+    write_dng(&raw, dims);
+    let app = production_app(tmp.path());
+    let id = app.index_image(&raw);
+    let sidecar = sidecar_path(&raw);
+    let doc = json!({
+        "schema_version": SIDECAR_SCHEMA_VERSION,
+        "source": {
+            "filename": "photo.DNG", "size": fs::metadata(&raw).unwrap().len(),
+            "fast_hash": "fixture", "kind": "raw"
+        },
+        "params": {"exposure": {"ev": 0.75}}
+    });
+    fs::write(&sidecar, doc.to_string()).unwrap();
+
+    let out = tmp.path().join("sidecar");
+    let summary = export_png(&app, &json!([id]), &out);
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let sidecar_mean = png_mean(&out.join("photo.png"), dims);
+
+    let session = EditSession::new(
+        "edit",
+        id.clone(),
+        ParamStore::new(
+            DevelopParams::defaults_for(SourceKind::Raw),
+            SourceKind::Raw,
+        ),
+        (
+            Roi {
+                x: 0,
+                y: 0,
+                w: dims.0,
+                h: dims.1,
+            },
+            0,
+        ),
+        channel().0,
+        |_| {},
+    )
+    .bind_sidecar(raw, None);
+    app.sessions.open(session);
+    let out = tmp.path().join("original");
+    let summary = export_png(&app, &json!([id]), &out);
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let original_mean = png_mean(&out.join("photo.png"), dims);
+    assert!(
+        sidecar_mean > original_mean + 10,
+        "{sidecar_mean} vs {original_mean}"
+    );
+
+    app.sessions
+        .get("edit")
+        .unwrap()
+        .set_params(&json!({"exposure": {"ev": 1.5}}), None, None)
+        .unwrap();
+    let out = tmp.path().join("session");
+    let summary = export_png(&app, &json!([id]), &out);
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let edited_mean = png_mean(&out.join("photo.png"), dims);
+    assert!(
+        edited_mean > sidecar_mean + 10,
+        "{edited_mean} vs {sidecar_mean}"
+    );
+    assert_eq!(fs::read_to_string(sidecar).unwrap(), doc.to_string());
+    if large.is_some() && cfg!(target_os = "linux") {
+        let status = fs::read_to_string("/proc/self/status").unwrap();
+        eprintln!(
+            "{dims:?} {}",
+            status.lines().find(|l| l.starts_with("VmHWM")).unwrap()
+        );
+    }
+}
+
+// TC-INT-EXP-006
+#[test]
+fn exp_start_production_reports_missing_source_and_unsupported_edit_per_image() {
+    let tmp = tempfile::tempdir().unwrap();
+    let src = tmp.path().join("source");
+    fs::create_dir(&src).unwrap();
+    let app = production_app(tmp.path());
+    let image = |name: &str| {
+        let raw = src.join(name);
+        write_dng(&raw, (64, 48));
+        (app.index_image(&raw), raw)
+    };
+    let (missing, missing_path) = image("missing.DNG");
+    let (unsupported, unsupported_path) = image("unsupported.DNG");
+    let (broken, broken_path) = image("broken.DNG");
+    let (good, _) = image("good.DNG");
+    fs::write(broken_path, b"II*\0broken").unwrap();
+    fs::remove_file(missing_path).unwrap();
+    fs::write(sidecar_path(&unsupported_path), json!({
+        "schema_version": SIDECAR_SCHEMA_VERSION,
+        "source": {
+            "filename": "unsupported.DNG", "size": fs::metadata(&unsupported_path).unwrap().len(),
+            "fast_hash": "fixture", "kind": "raw"
+        },
+        "params": {"effects": {"grain": {"amount": 50}}}
+    }).to_string()).unwrap();
+
+    let out = tmp.path().join("out");
+    let summary = export_png(&app, &json!([missing, broken, unsupported, good]), &out);
+    assert_eq!(summary["ok"], 1, "{summary}");
+    assert_eq!(
+        summary["failed"],
+        json!([
+            {"imageId": missing, "code": "E_NOT_FOUND"},
+            {"imageId": broken, "code": "E_DECODE_CORRUPT"},
+            {"imageId": unsupported, "code": "E_INVALID_ARG"}
+        ])
+    );
+    assert_eq!(fs::read_dir(&out).unwrap().count(), 1);
+    assert!(out.join("good.png").is_file());
+}
+
+// TC-INT-HEAL-004: the production renderer must load ordered patches from a closed sidecar.
+#[test]
+fn exp_start_production_renders_cross_tile_heal_sidecar() {
+    let tmp = tempfile::tempdir().unwrap();
+    let raw = tmp.path().join("photo.DNG");
+    let dims = (1152, 160);
+    write_dng(&raw, dims);
+    let app = production_app(tmp.path());
+    let id = app.index_image(&raw);
+    let op = |id: &str, mode: &str, x: f64, source_x: f64| {
+        json!({
+            "id": id, "mode": mode, "enabled": true, "feather": 0, "opacity": 1,
+            "shape": {"kind": "spot", "c": [x / 1152.0, 0.5], "r": 20.0 / 1152.0},
+            "source": {"offset": [(source_x - x) / 1152.0, 0.0], "picked": "manual"}
+        })
+    };
+    let ops = [
+        op("01J00000000000000000000001", "clone", 920.5, 140.5),
+        op("01J00000000000000000000002", "clone", 518.5, 920.5),
+        op("01J00000000000000000000003", "clone", 506.5, 518.5),
+        op("01J00000000000000000000004", "heal", 763.5, 900.5),
+    ];
+    let doc = json!({
+        "schema_version": SIDECAR_SCHEMA_VERSION,
+        "source": {
+            "filename": "photo.DNG", "size": fs::metadata(&raw).unwrap().len(),
+            "fast_hash": "fixture", "kind": "raw"
+        },
+        "params": {"denoise": {"chroma": 0}, "sharpen": {"amount": 0}},
+        "heal": {"ops": ops}
+    });
+    let mut neutral = doc.clone();
+    neutral["heal"]["ops"] = json!([]);
+    fs::write(sidecar_path(&raw), neutral.to_string()).unwrap();
+    let baseline = tmp.path().join("baseline");
+    assert_eq!(export_png(&app, &json!([id]), &baseline)["ok"], 1);
+
+    fs::write(sidecar_path(&raw), doc.to_string()).unwrap();
+    let out = tmp.path().join("patched");
+    let summary = export_png(&app, &json!([id]), &out);
+    assert_eq!(summary["ok"], 1, "{summary}");
+
+    let read_png = |dir: &Path| {
+        let mut reader =
+            png::Decoder::new(BufReader::new(File::open(dir.join("photo.png")).unwrap()))
+                .read_info()
+                .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert_eq!((info.width, info.height), dims);
+        pixels
+    };
+    let before = read_png(&baseline);
+    let after = read_png(&out);
+    let rgb = |pixels: &[u8], x: usize, y: usize| -> [u8; 3] {
+        let i = (y * 1152 + x) * 3;
+        pixels[i..i + 3].try_into().unwrap()
+    };
+    for x in [506, 518, 920] {
+        let expected = rgb(&after, 140, 80);
+        let actual = rgb(&after, x, 80);
+        assert_ne!(rgb(&before, x, 80), actual, "clone at x={x}");
+        assert!(
+            actual
+                .iter()
+                .zip(expected)
+                .all(|(&a, b)| a.abs_diff(b) <= 1),
+            "ordered clone at x={x}: {actual:?} vs {expected:?}"
+        );
+    }
+    assert!(
+        (72..88).any(|y| (755..771).any(|x| {
+            let a = rgb(&after, x, y);
+            let b = rgb(&before, x, y);
+            a[0].abs_diff(b[0]) > 3
+        })),
+        "Poisson patch must affect the destination"
+    );
+}
+// TC-INT-MASK-003, TC-GOLD-MASK-007: masks of a closed sidecar are exported across tiles; a mask
+// whose AI plane nobody can provide is refused instead of being dropped from the file.
+#[test]
+fn exp_start_production_renders_mask_sidecar_across_tiles() {
+    let tmp = tempfile::tempdir().unwrap();
+    let raw = tmp.path().join("photo.DNG");
+    let dims = (1152, 160);
+    write_dng(&raw, dims);
+    let app = production_app(tmp.path());
+    let id = app.index_image(&raw);
+    let export = |name: &str, masks: Value| {
+        let doc = json!({
+            "schema_version": SIDECAR_SCHEMA_VERSION,
+            "source": {
+                "filename": "photo.DNG", "size": fs::metadata(&raw).unwrap().len(),
+                "fast_hash": "fixture", "kind": "raw"
+            },
+            "params": {"denoise": {"chroma": 0}, "sharpen": {"amount": 0}},
+            "masks": masks
+        });
+        fs::write(sidecar_path(&raw), doc.to_string()).unwrap();
+        let out = tmp.path().join(name);
+        (export_png(&app, &json!([id]), &out), out.join("photo.png"))
+    };
+    let pixels = |path: &Path| {
+        let mut reader = png::Decoder::new(BufReader::new(File::open(path).unwrap()))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        reader.next_frame(&mut pixels).unwrap();
+        pixels
+    };
+    let (summary, path) = export("baseline", json!([]));
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let before = pixels(&path);
+    let (summary, path) = export(
+        "masked",
+        json!([{
+            "id": "m1", "type": "radial", "c": [0.45, 0.5], "rx": 0.2, "ry": 0.2,
+            "angle_deg": 0.0, "edge": 0.5, "feather": 60,
+            "adjust": {"exposure": 1.0, "clarity": 30, "noise": 30}
+        }]),
+    );
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let after = pixels(&path);
+    let green = |pixels: &[u8], x: usize| pixels[(80 * 1152 + x) * 3 + 1];
+    for x in [500, 512, 524] {
+        assert!(green(&after, x) > green(&before, x) + 10, "x={x}");
+    }
+    for x in [40, 1100] {
+        assert_eq!(green(&after, x), green(&before, x), "x={x}");
+    }
+
+    let (summary, _) = export(
+        "ai",
+        json!([{
+            "id": "m1", "type": "ai", "adjust": {"exposure": 1.0},
+            "ai": {
+                "task": "person", "classes": ["person"], "model": "classic@1",
+                "capability": "lite", "maskset_hash": "blake3:0a1b2c3d"
+            }
+        }]),
+    );
+    assert_eq!(
+        summary["failed"],
+        json!([{"imageId": id, "code": "E_INVALID_ARG"}]),
+        "{summary}"
     );
 }

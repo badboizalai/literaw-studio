@@ -1,94 +1,74 @@
 ---
 id: PLAN-L04
 spec: SPEC-L04
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-L04 (Context Profiles + trend pack)
 
 ## 1. Kiểm tra hiến chương
-| Điều | Đạt? | Ghi chú |
-|---|---|---|
-| 1 Offline/riêng tư | ✔ | Dữ liệu cục bộ; gợi ý không lưu đặc trưng da/mặt; pack cài từ tệp |
-| 2 Không phá hủy | ✔ | Chọn ngữ cảnh không đổi params; "Áp ngữ cảnh" = 1 entry History |
-| 3 Hiệu năng | ✔ | Nạp ≤ 10 ms; gợi ý ≤ 50 ms |
-| 4 Chính xác màu | ✔ | Cổng máy đo Δh/ΔL\* da; golden preset đạt |
-| 5 i18n | ✔ | Mọi tên/lý do qua key |
-| 6 Tooltip | ✔ | 4 trường cho profile, preset, nút |
-| 7 Rào chắn | ✔ | Mặc định nhẹ, ô "kèm làm đẹp" tắt, BR-014 không chặn, tên trung tính (DEC-076) |
-| 8 License | ✔ | Asset pack chỉ CC0/nội bộ; LUT tự tạo |
-| 9 Clean-room / 9.3 | ✔ | Không thương hiệu/tên người; tham số từ research công khai |
-| 10 Test-first | ✔ | Schema/snapshot/cổng máy trước dữ liệu |
-| 11 A11y | ✔ | Dropdown bàn phím, huy hiệu bằng chữ |
-| 12 Ổn định | ✔ | Kẹp/dự phòng, profile thiếu ⇒ `none` |
+| Điều | Áp dụng |
+|---|---|
+| 1, 2 | Dữ liệu, preset và xếp hạng cục bộ; thao tác chọn chỉ đổi metadata; áp patch có Undo. |
+| 3, 4 | Đo theo spec; dùng renderer Develop chung, đo Lab D50 và golden. |
+| 5, 6, 11 | Locale vi/en theo F05, tooltip bốn trường, bàn phím và huy hiệu chữ. |
+| 7, 8, 9 | Retouch và preset là opt-in; trần R06, tên trung tính, nguồn/giấy phép kiểm trước phát hành. |
+| 10, 12 | Test trước; kiểm schema, dự phòng dữ liệu lỗi, lưu nguyên tử; không panic. |
 
 ## 2. Thiết kế
-### 2.1 Vị trí
-- `resources/context/profiles.v1.json` (dữ liệu, Trend Curator sở hữu), `resources/presets/trend-2026-1.literaw-pack` (build từ `content/trend/` bằng `tools/pack-build`).
-- `crates/literaw-io/src/context/` — `file.rs` (serde + validate + alias), `custom.rs` (profile người dùng), `suggest.rs` (luật thuần), `order.rs` (thứ tự preset theo ngữ cảnh).
-- `crates/literaw-app/src/context/commands.rs` — IPC `ctx_*`; "Áp ngữ cảnh" dựng patch: tone delta + (tùy chọn) `ApplyPlan` L01 + (tùy chọn) `ret_apply_auto` R01..R04 → gộp **một** entry History (P13 `compound`).
-- R06: L04 cung cấp `ContextProvider` trả `RetouchDefaults` + ghi đè người dùng; R06 `resolve` đọc qua trait (không phụ thuộc vòng).
-- `tools/trend-gate/` — CLI chạy cổng máy (render headless P11 + đo M04/R06 SkinMetrics) xuất `gate_report.json`; `tools/pack-build/` — chuyển research JSON → preset L01, kiểm §4.4, đóng gói.
-- `ui/src/lib/context/{ContextSelector,ContextCard,ApplyContextDialog,CustomProfileEditor,Onboarding}.svelte`, `ui/src/lib/preset/SuggestStrip.svelte`.
+### 2.1 Vị trí và chủ sở hữu
+- `resources/context/profiles.v1.json` do Trend Curator sở hữu. `crates/literaw-io/src/context/` đọc tệp, chuẩn hóa id và chuyển dữ liệu retouch cho R06 qua hình dạng hợp đồng; R06 phân giải/kẹp, tránh phụ thuộc ngược.
+- `crates/literaw-app/src/context/` điều phối các command trong contract, sidecar P13, phiên mở và tích hợp thư viện L01. Đăng ký commands trong IPC hiện có, build manifest/capability và sinh bindings. UI đặt bộ chọn, thẻ và dialog trong `ui/src/lib/context/`; dùng thư viện preset và wizard U07 hiện có.
+- `tools/pack-build/` chuyển research và đóng gói bằng L01. `tools/trend-gate/` điều phối render Develop chung P11, phân tích mặt A02 (M03), vùng da A03/A04 (M04), đo và cập nhật bằng chứng. Golden trong `crates/literaw-testkit/tests/`.
 
-### 2.2 Luồng "Áp ngữ cảnh"
-```mermaid
-sequenceDiagram
-  participant UI
-  participant App as literaw-app ctx_apply
-  participant L01 as preset engine
-  participant R as retouch (R01–R04, R06)
-  participant H as History (P13)
-  UI->>App: ctx_apply(session, {with_preset, with_retouch})
-  App->>App: patch tone delta (+ WB tương đối)
-  opt with_preset
-    App->>L01: ApplyPlan(recommended[0], amount_default)
-  end
-  opt with_retouch và level > 0
-    App->>R: ret_apply_auto(defaults_for(ctx))
-  end
-  App->>H: một entry compound label=history.context_apply
-  App-->>UI: HistoryEntryId
-```
+### 2.2 Áp ngữ cảnh
+1. Đọc ngữ cảnh đã phân giải; dựng delta từ snapshot hiện tại. Dùng các lá của [params.schema.json P02](../SPEC-P02-processing-graph-params/contracts/params.schema.json) bên dưới. Làm tròn/kẹp theo schema hiện hành.
+2. Với warmth khác 0, `temp_mired_delta = −6 × warmth_delta` từ WB as-shot P05; dùng phép đổi mired L01, giữ tint as-shot và chuyển mode thành custom. Nguồn thiếu WB dùng D65 theo P05. Warmth 0 giữ nguyên cả mode, nhiệt độ và tint. Hệ số −6 cho profile độc lập với −3 khi chuyển WB research thành `WbOverlay::Relative` L01.
+3. Nếu bật kèm preset, tái sử dụng bước lập `ApplyPlan` và `literaw_preset::resolve` trên ứng viên đang dựng, Amount lấy `amount_default`. Giá trị preset thắng trên lá trùng; nhóm opt-in WB, retouch, optics và crop_aspect theo mặc định L01. Nếu bật kèm làm đẹp và level > 0, dựng lớp qua logic của `ret_apply_auto` và R06 trên cùng ứng viên. Nếu không thể thực hiện một phần đã được yêu cầu, trả lỗi trước khi commit.
+4. Commit một merge patch qua `ParamStore` và History P13, source `auto`, `coalesce_key` riêng cho từng lần áp và bỏ patch rỗng. Dùng `common.history.context_apply` với id ngữ cảnh trong `label_params`; ghi giá trị tuyệt đối để Undo và mở lại dùng dữ liệu đã lưu.
 
-### 2.3 Gợi ý (v1)
-- Đặc trưng: CCT as-shot (P05 `dev_wb_info`), Y trung vị ở L3, số mặt + L\* da trung vị (M03/M04, khi có) — tính khi mở ảnh, giữ trong bộ nhớ phiên.
-- Điểm: `score = 2·[preset ∈ recommended] + 1·[context khớp] + Σ luật (+1 indoor_warm nếu tag warm và CCT < 4500, +1 night nếu tag intentional_cast/grain và Y < 0,05, −∞ nếu avoid_context hoặc avoid_tags khớp, −∞ nếu preset có tag `pink` và skin_l_median thấp… theo bảng luật trong code dữ liệu `suggest_rules.toml`)`; sắp ổn định theo (score, order); lấy 3–5.
-
-### 2.4 Pack build & cổng
-1. `pack-build convert`: research JSON → `content/trend/presets/*.json` theo bảng chuyển đổi L01; điền `context` (id profile) từ `trend-pack-manifest.md`.
-2. `trend-gate run`: TRD-SET × Amount {default, 150} → `gate_report.json`; CI fail nếu preset trong pack không `machine: pass`.
-3. BAP rút gọn thủ công (UX research) → cập nhật `bap` trong report.
-4. `pack-build build`: chỉ preset pass/pass (hoặc `experimental` khi PO duyệt), ký ed25519 (L01).
-
-### 2.5 Phương án đã loại
-| Phương án | Lý do loại |
+| JSON Pointer / dữ liệu | Node hoặc chủ sở hữu |
 |---|---|
-| Chọn ngữ cảnh tự áp chỉnh sửa | Vi phạm BR-014/không phá hủy kỳ vọng; khó hoàn tác lô |
-| Hardcode 15 profile trong Rust | RISK-011 (cập nhật bằng dữ liệu) |
-| Gợi ý bằng ML phân loại cảnh | Chưa có mô hình license sạch; luật đủ cho v1 |
-| Preset tông da bằng LUT | DEC-076: phải qua R03 có trần |
+| `/tone/contrast` | N08, i16 theo kiểu P02, −100..100, step 1 |
+| `/saturation` | N11, i16 theo kiểu P02, −100..100, step 1 |
+| `/wb/mode`, `/wb/temp_k`, `/wb/tint` | N05; `custom`, u16 2 000..50 000 K step 50, i16 −150..150 |
+| `/look/lut_id`, `/look/skin_protect`, `/look/skin_protect_scope` | N13; xử lý theo L01 |
+| `/presence/skin_protect` | N10; quy tắc nhóm màu L01 |
+| `/retouch/layers` | N15; loại lớp do P02/R01–R04 sở hữu |
+| `/effects/grain/amount` | N16 |
+| `meta.context_id` | P13 v3, ngoài `DevelopParams`; không làm dirty graph |
+
+### 2.3 Xếp preset
+- Lấy danh sách đã lọc theo L01, xếp ổn định theo REQ-L04-12. Dùng id chuẩn khi so metadata `context`/`avoid_context`; chuẩn hóa alias khi đọc. Giữ các preset tránh trong kết quả, kể cả khi có huy hiệu.
+- Resolve mục trong danh mục theo pack `trend_2026_1` đã xác minh và đường tương đối `presets/<id>.literaw-preset.json`. Dùng id phiên bản cài đặt mà L01 trả về vì importer có thể cấp id khác khi trùng. Lọc theo context, avoid_context, avoid_tags, mức bảo vệ da và quy tắc level 0/`corporate`; không khuyến nghị preset ngoài pack thay thế khi thiếu mục. Toast ngoài pack dùng lý do chung từ locale.
+- `settings.context.suggested_profiles` do U07 ghi, chuẩn hóa bằng loader trước khi chọn mặc định cho ảnh chưa có sidecar. Luồng này chỉ đọc dữ liệu, áp dụng theo REQ-L04-22.
+
+### 2.4 Build và phát hành pack
+1. Chuyển ứng viên sang `PresetFile` theo [quy tắc Amount L01](../SPEC-L01-preset-engine/contracts/amount-rules.md); kiểm các path phát sinh bằng schema P02 và lớp/nhóm bằng L01.
+2. Render qua đường Develop thực tế bằng cơ chế chung P11/P04 với cấu hình đã ghim; đo cổng máy theo giao thức. BAP ghi kết quả ẩn danh cho các ứng viên qua máy.
+3. Tạo pack từ bản ứng viên trùng bản có bằng chứng pass/pass. Dùng manifest và `pack.sig` chuẩn L01. Release chỉ phát hành khi đủ ≥ 30 preset, có bằng chứng nguồn/giấy phép và app xác minh được chữ ký bằng khóa nhà phát hành; kiểm đủ 3–5 mục khuyến nghị hợp lệ mỗi hồ sơ trong bản phát hành.
 
 ## 3. Contracts
-- `contracts/context_profile.schema.json`, `contracts/context_profile_types.rs`, `contracts/profiles-catalog.md`, `contracts/trend-pack-manifest.md`, `contracts/bap-lite-protocol.md`, `contracts/i18n-keys.md`.
+- `context_profile.schema.json`, `context_profile_types.rs`, `profiles-catalog.md`, `ipc-context.md`.
+- `trend-pack-manifest.md`, `bap-lite-protocol.md`, `i18n-keys.md`.
 
 ## 4. Chiến lược kiểm thử
 | Lớp | Nội dung | TC |
 |---|---|---|
-| Unit | schema + snapshot 15 profile, alias, kẹp/dự phòng, luật gợi ý, i18n + từ cấm, kiểm pack §4.4 | TC-UNIT-CTX-001…006, TC-UNIT-TRD-001 |
-| Integration | chọn ngữ cảnh không đổi params, áp ngữ cảnh 1 entry, corporate/night_neon, profile tùy chỉnh, gợi ý tất định | TC-INT-CTX-001…005 |
-| Golden | cổng máy + ảnh preset đạt | TC-GOLD-TRD-001 |
-| E2E | thứ tự/huy hiệu preset, pseudo-locale, onboarding usability, BAP | TC-E2E-CTX-001…003, TC-E2E-TRD-001 |
+| Unit | Schema, snapshot, alias, dự phòng, locale, pack gate | TC-UNIT-CTX-001…004, TC-UNIT-CTX-006, TC-UNIT-TRD-001 |
+| Integration | Sidecar và phiên mở, thứ tự apply, History/Undo, mặc định R06 và xếp preset cục bộ | TC-INT-CTX-001…003, TC-INT-CTX-005 |
+| Golden | Bất biến pixel khi chọn/cập nhật danh mục, khi áp/Undo; cổng máy và ảnh preset | TC-GOLD-CTX-001, TC-GOLD-TRD-001 |
+| E2E | Selector, thư viện, locale/a11y, thời gian mở → xuất; BAP | TC-E2E-CTX-001…003, TC-E2E-TRD-001 |
 
 ## 5. Rollout
-- S7: dữ liệu 15 profile + selector + "Áp ngữ cảnh" (FR-128) sau cờ `context-profiles`; pack chạy cổng máy.
-- v1: gợi ý (FR-132), profile tùy chỉnh (FR-131), pack phát hành khi ≥ 30 preset qua BAP (nếu BLK-002 chưa gỡ ⇒ Q7).
-- CHG đề xuất: SPEC-P13 (`meta.context_id`), SPEC-R02/R03 (id `male → mens`), SPEC-R06 (graduation/aodai level, `auto_skin_tone`, tag `intentional_cast`).
+- v1 có danh mục, chọn và áp ngữ cảnh, xếp preset theo hồ sơ, tái sử dụng mặc định từ U07.
+- Pack là gói cục bộ cài/gỡ qua L01 và có cổng phát hành riêng. Việc triển khai danh mục/selector độc lập với kết quả BAP.
+- Profile tùy chỉnh, gợi ý dựa vào đặc trưng ảnh, tự nhận ngữ cảnh, bộ chọn trong hộp xuất lô và cài đặt mặc định riêng hoãn sau v1.
 
 ## 6. Rủi ro
 | Rủi ro | Giảm thiểu |
 |---|---|
-| < 30 preset qua BAP | 40 ứng viên; Curator chỉnh và chạy lại; phát hành "Thử nghiệm" cho phần còn lại (PO) |
-| Lệch dữ liệu với R06 | R06 sở hữu schema retouch; test snapshot chung (TC-UNIT-CTX-001 dùng cùng bảng R06 §2 + ngoại lệ) |
-| Tên/nhãn gây tranh cãi | Quét từ cấm + duyệt Content/Legal |
-| Gợi ý "đánh giá ngoại hình" | Lý do chỉ nói về preset; duyệt Content |
+| BLK-002, < 30 preset đạt hoặc thiếu khóa nhà phát hành | Giữ pack chờ phát hành; Curator sửa ứng viên và chạy lại. |
+| Đường render còn thiếu node, hoặc đường apply chưa thi hành recipe R03 | Loại ứng viên khỏi tập đủ điều kiện cho tới khi render thực thi đầy đủ và có golden/biên bản. |
+| Lệch snapshot R06 hoặc WB so với giá trị hữu hiệu của ảnh | Test snapshot R06 chung và golden as-shot/mired với ảnh có/thiếu metadata P05. |
+| Mất chỉnh sửa khi ghi context vào ảnh đang mở | Dùng chung trạng thái session và writer; integration test race với autosave/mở lại. |

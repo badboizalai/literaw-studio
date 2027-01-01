@@ -810,6 +810,84 @@
         "tooltip_short": "Draw a line to level the photo along it.",
         "tooltip_long": "Draw a line on the photo and it rotates so that line becomes level. When to use: Horizons, table edges, water lines. Typical values: Draw along the line that should be straight. Watch out: Short lines are less accurate.",
         "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "tool": {
+        "label": "Crop",
+        "tooltip_short": "Drag the frame and its 8 handles on the photo. Key: Shift+C",
+        "tooltip_long": "Shows the whole photo with a crop frame to move and resize; the area outside is dimmed. When to use: Removing distractions or changing the composition. Typical values: Pick a ratio first, then drag a corner. Watch out: The original photo is never changed; press Esc to leave the tool.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "grid_overlay": {
+        "label": "Thirds grid",
+        "tooltip_short": "Shows a rule-of-thirds grid on the crop frame.",
+        "tooltip_long": "Draws two horizontal and two vertical lines that split the crop into nine parts. When to use: Placing the eyes or the horizon by the rule of thirds. Typical values: On. Watch out: The grid is only a guide and is never exported.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "x": {
+        "label": "Left edge",
+        "tooltip_short": "Position of the left side of the crop.",
+        "tooltip_long": "Distance from the left of the photo to the crop, as a percentage of the photo width. When to use: Placing the crop from the keyboard or by exact numbers. Typical values: 0% to 50%. Watch out: The crop stops at the edge of the photo.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "y": {
+        "label": "Top edge",
+        "tooltip_short": "Position of the top side of the crop.",
+        "tooltip_long": "Distance from the top of the photo to the crop, as a percentage of the photo height. When to use: Placing the crop from the keyboard or by exact numbers. Typical values: 0% to 50%. Watch out: The crop stops at the edge of the photo.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "w": {
+        "label": "Crop width",
+        "tooltip_short": "Width of the crop as a percentage of the photo.",
+        "tooltip_long": "Width of the crop, as a percentage of the photo width. When to use: Resizing the crop from the keyboard or by exact numbers. Typical values: 50% to 100%. Watch out: With a locked ratio the height follows.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "h": {
+        "label": "Crop height",
+        "tooltip_short": "Height of the crop as a percentage of the photo.",
+        "tooltip_long": "Height of the crop, as a percentage of the photo height. When to use: Resizing the crop from the keyboard or by exact numbers. Typical values: 50% to 100%. Watch out: With a locked ratio the width follows.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "aspect_free": {
+        "label": "Free",
+        "tooltip_short": "Does not lock the ratio.",
+        "tooltip_long": "Each side of the crop changes on its own. When to use: No fixed ratio is needed. Typical values: Web images or detail crops. Watch out: Unusual ratios may not fit a print size.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "aspect_original": {
+        "label": "Original",
+        "tooltip_short": "Keeps the ratio of the photo.",
+        "tooltip_long": "Locks the crop to the ratio the photo was taken with. When to use: Cropping closer without changing the shape. Typical values: 3:2 or 4:3, depending on the camera. Watch out: A 90° turn also turns the ratio.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "aspect_custom": {
+        "label": "Custom",
+        "tooltip_short": "The current crop has its own ratio.",
+        "tooltip_long": "The crop uses a ratio that is not in the list. When to use: The crop came with a preset or another edit file. Typical values: Leave it if the composition works. Watch out: Dragging a handle does not lock this ratio.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "rotate_left": {
+        "label": "Rotate left 90°",
+        "tooltip_short": "Turns the photo 90° counterclockwise.",
+        "tooltip_long": "Turns the whole photo to the left; the crop follows its content. When to use: A vertical shot lies on its side. Typical values: One click. Watch out: For a few degrees use Straighten.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "rotate_right": {
+        "label": "Rotate right 90°",
+        "tooltip_short": "Turns the photo 90° clockwise.",
+        "tooltip_long": "Turns the whole photo to the right; the crop follows its content. When to use: A vertical shot lies on its side. Typical values: One click. Watch out: For a few degrees use Straighten.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "flip_h": {
+        "label": "Flip horizontally",
+        "tooltip_short": "Mirrors the photo from left to right.",
+        "tooltip_long": "Flips the photo horizontally; the crop follows its content. When to use: Changing the direction a person looks. Typical values: One click. Watch out: Text in the photo will read backwards.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "flip_v": {
+        "label": "Flip vertically",
+        "tooltip_short": "Mirrors the photo from top to bottom.",
+        "tooltip_long": "Flips the photo vertically; the crop follows its content. When to use: Reflections or creative images. Typical values: One click. Watch out: People will appear upside down.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
       }
     },
     "mask": {
@@ -1712,6 +1790,24 @@
         "tooltip_short": "Sets where the darkening begins.",
         "tooltip_long": "Size of the clear centre zone. When to use: Dark corners only. Typical values: Midpoint of 50–70. Watch out: Too low darkens the face.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "feather": {
+        "label": "Vignette – Feather",
+        "tooltip_short": "Soften the transition at the edges of the photo.",
+        "tooltip_long": "Range 0–100. Increase for a gradual transition toward the center. Decrease to keep the effect closer to the edges.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "roundness": {
+        "label": "Vignette – Roundness",
+        "tooltip_short": "Change the shape of the vignette.",
+        "tooltip_long": "Range −100 to 100. Lower values follow the shape of the frame more closely. Increase for a rounder transition.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "highlights": {
+        "label": "Vignette – Highlights",
+        "tooltip_short": "Preserve bright areas near the edges when darkening them.",
+        "tooltip_long": "Range 0–100. Leave at 0 to darken edges evenly by position. Increase to preserve bright details near the edges.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
     "glow": {
@@ -1720,6 +1816,24 @@
         "tooltip_short": "Adds a dreamy halo around highlights.",
         "tooltip_long": "Makes bright areas bleed softly like a soft-focus lens. When to use: Dreamy portraits, backlight, weddings. Typical values: Amount 10–30; Threshold 70. Watch out: Too strong blurs eyes and teeth.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "radius": {
+        "label": "Glow – Radius",
+        "tooltip_short": "Adjust how far the glow spreads.",
+        "tooltip_long": "Range 0–100. Decrease to keep the glow close to bright details. Increase to spread it farther.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "threshold": {
+        "label": "Glow – Threshold",
+        "tooltip_short": "Choose how bright an area needs to be to glow.",
+        "tooltip_long": "Range 0–100. Increase to restrict the glow to the brightest areas. Decrease to include more of the photo.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "mode": {
+        "label": "Glow – Mode",
+        "tooltip_short": "Choose Bloom or Orton glow.",
+        "tooltip_long": "Bloom spreads light around bright areas. Orton produces a soft glow with stronger contrast.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
     "halation": {
@@ -1727,6 +1841,12 @@
         "label": "Halation",
         "tooltip_short": "Orange-red glow around bright lights like old film.",
         "tooltip_long": "Simulates light bouncing in film to make a red-orange halo. When to use: Kodak looks, night lights, street. Typical values: Amount 10–25; orange-red tint. Watch out: Needs clear light sources; wasted on flat photos.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "radius": {
+        "label": "Halation – Radius",
+        "tooltip_short": "Adjust how far the red-orange halo spreads.",
+        "tooltip_long": "Range 0–100. Decrease to keep the red-orange halo close to the light source. Increase for a wider halo.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
@@ -1921,6 +2041,96 @@
   },
   "context": {
     "profile": {
+      "wedding": {
+        "label": "Wedding",
+        "tooltip_short": "Warm, joyful and elegant",
+        "tooltip_long": "Suggests tone and retouch settings for wedding. When to use: When choosing a profile for this kind of photo. Typical values: Warm, joyful and elegant. Watch out: Avoid plastic-looking skin; blown highlights on the white dress. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "prewedding": {
+        "label": "Pre-wedding / studio",
+        "tooltip_short": "Airy, dreamy and cinematic",
+        "tooltip_long": "Suggests tone and retouch settings for pre-wedding / studio. When to use: When choosing a profile for this kind of photo. Typical values: Airy, dreamy and cinematic. Watch out: Avoid oversized eyes; uneven skin tone between face and neck. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "graduation": {
+        "label": "Graduation yearbook",
+        "tooltip_short": "Natural, youthful skin that still looks like you",
+        "tooltip_long": "Suggests tone and retouch settings for graduation yearbook. When to use: When choosing a profile for this kind of photo. Typical values: Youthful and true to life. Watch out: Avoid making every face look the same. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "corporate": {
+        "label": "Corporate / ID",
+        "tooltip_short": "Authentic, no obvious beautification",
+        "tooltip_long": "Suggests tone and retouch settings for corporate / id. When to use: When choosing a profile for this kind of photo. Typical values: Trustworthy and authentic. Watch out: Avoid liquify; obvious beautification. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "beauty_ad": {
+        "label": "Beauty / cosmetic ad",
+        "tooltip_short": "Polished skin with visible texture",
+        "tooltip_long": "Suggests tone and retouch settings for beauty / cosmetic ad. When to use: When choosing a profile for this kind of photo. Typical values: Polished skin with visible texture. Watch out: Avoid plastic-looking skin; inaccurate product colors; missing retouch disclosure where required. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "fashion": {
+        "label": "Fashion editorial",
+        "tooltip_short": "A clear editorial concept",
+        "tooltip_long": "Suggests tone and retouch settings for fashion editorial. When to use: When choosing a profile for this kind of photo. Typical values: A clear editorial concept. Watch out: Avoid losing fabric texture. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "street": {
+        "label": "Street",
+        "tooltip_short": "An authentic moment",
+        "tooltip_long": "Suggests tone and retouch settings for street. When to use: When choosing a profile for this kind of photo. Typical values: An authentic moment. Watch out: Avoid skin retouching. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "travel": {
+        "label": "Travel",
+        "tooltip_short": "A sense of place",
+        "tooltip_long": "Suggests tone and retouch settings for travel. When to use: When choosing a profile for this kind of photo. Typical values: A sense of place. Watch out: Avoid hdr halos; oversaturation. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "food": {
+        "label": "Food",
+        "tooltip_short": "Fresh, warm and appetizing",
+        "tooltip_long": "Suggests tone and retouch settings for food. When to use: When choosing a profile for this kind of photo. Typical values: Fresh, warm and appetizing. Watch out: Avoid green cast; blown highlights. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "product": {
+        "label": "Product",
+        "tooltip_short": "Clean presentation with accurate colors",
+        "tooltip_long": "Suggests tone and retouch settings for product. When to use: When choosing a profile for this kind of photo. Typical values: Clean presentation with accurate colors. Watch out: Avoid inaccurate product colors. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "newborn": {
+        "label": "Newborn",
+        "tooltip_short": "Soft and warm",
+        "tooltip_long": "Suggests tone and retouch settings for newborn. When to use: When choosing a profile for this kind of photo. Typical values: Soft and warm. Watch out: Avoid overly uniform skin; yellow or green casts. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "elderly": {
+        "label": "Elderly portrait",
+        "tooltip_short": "Dignity and natural texture",
+        "tooltip_long": "Suggests tone and retouch settings for elderly portrait. When to use: When choosing a profile for this kind of photo. Typical values: Dignity and natural texture. Watch out: Avoid erasing wrinkles; artificial rejuvenation. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "mens": {
+        "label": "Men's portrait",
+        "tooltip_short": "A natural, healthy look",
+        "tooltip_long": "Suggests tone and retouch settings for men's portrait. When to use: When choosing a profile for this kind of photo. Typical values: A natural, healthy look. Watch out: Avoid overly smooth or pink skin; excessive jaw slimming. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "aodai": {
+        "label": "Ao dai / traditional costume",
+        "tooltip_short": "Elegant styling with accurate fabric colors",
+        "tooltip_long": "Suggests tone and retouch settings for ao dai / traditional costume. When to use: When choosing a profile for this kind of photo. Typical values: Elegant styling with accurate fabric colors. Watch out: Avoid distorting patterns; inaccurate silk colors. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "night_neon": {
+        "label": "Night / neon",
+        "tooltip_short": "Keeps intentional light color casts",
+        "tooltip_long": "Suggests tone and retouch settings for night / neon. When to use: When choosing a profile for this kind of photo. Typical values: Atmosphere with intentional color casts. Watch out: Avoid color noise; unintended purple tint on skin. Selecting a profile leaves the photo unchanged.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
       "select": {
         "label": "Shooting context",
         "tooltip_short": "Pick portrait, wedding, yearbook... for suited suggestions.",
@@ -2246,6 +2456,50 @@
         "tooltip_long": "Renames using a pattern and sequence number. When to use: Delivering to clients. Typical values: '{'name'}'_'{'seq:3'}'. Watch out: Preview names to avoid overwriting.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
+    },
+    "queue": {
+      "row": {
+        "label": "Queued task",
+        "tooltip_short": "An export or batch task. Keys: Alt+Up/Down, Esc.",
+        "tooltip_long": "Shows the type, progress and failed images. When to use: To follow a task, reorder waiting batches by dragging or Alt+Up/Down, or press Esc to cancel. Typical values: Move an urgent batch to the top. Watch out: Only waiting export batches can be reordered.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "pause": {
+        "label": "Pause",
+        "tooltip_short": "Pause the running export batch.",
+        "tooltip_long": "Stops starting new images and drops the one in progress. When to use: When you need the computer for something else. Typical values: Pause now, resume later. Watch out: The dropped image is exported again from the start.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "resume": {
+        "label": "Resume",
+        "tooltip_short": "Continue the unfinished part of the task.",
+        "tooltip_long": "Exports the remaining images with the settings taken when queued. When to use: After a pause or after reopening the app. Typical values: Resume everything. Watch out: Finished images are not exported again.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "cancel": {
+        "label": "Cancel task",
+        "tooltip_short": "Stop the task for good. Key: Esc.",
+        "tooltip_long": "Stops the task and removes the unfinished file. When to use: When the images or settings were wrong. Typical values: Cancel, then export again. Watch out: Files already exported are kept.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "discard": {
+        "label": "Discard",
+        "tooltip_short": "Remove the task from the queue.",
+        "tooltip_long": "Takes a finished or unfinished task off the list. When to use: When you will not finish it. Typical values: Clear finished batches. Watch out: Images not yet exported stay that way.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "retry_failed": {
+        "label": "Retry failed images",
+        "tooltip_short": "Export only the failed images again.",
+        "tooltip_long": "Creates a new task with just the failed images and their old numbers. When to use: After fixing the cause. Typical values: Once, after freeing disk space. Watch out: Images fail again if the cause remains.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "view": {
+        "label": "View",
+        "tooltip_short": "Open the queue to see unfinished tasks.",
+        "tooltip_long": "Goes to Export without running anything. When to use: To check before resuming. Typical values: View, then resume one batch at a time. Watch out: Tasks stay paused until you press Resume.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      }
     }
   },
   "export": {
@@ -2427,6 +2681,54 @@
     }
   },
   "common": {
+    "context": {
+      "goal": {
+        "wedding": "Warm, joyful and elegant",
+        "prewedding": "Airy, dreamy and cinematic",
+        "graduation": "Youthful and true to life",
+        "corporate": "Trustworthy and authentic",
+        "beauty_ad": "Polished skin with visible texture",
+        "fashion": "A clear editorial concept",
+        "street": "An authentic moment",
+        "travel": "A sense of place",
+        "food": "Fresh, warm and appetizing",
+        "product": "Clean presentation with accurate colors",
+        "newborn": "Soft and warm",
+        "elderly": "Dignity and natural texture",
+        "mens": "A natural, healthy look",
+        "aodai": "Elegant styling with accurate fabric colors",
+        "night_neon": "Atmosphere with intentional color casts"
+      },
+      "avoid": {
+        "wedding_1": "Plastic-looking skin",
+        "wedding_2": "Blown highlights on the white dress",
+        "prewedding_1": "Oversized eyes",
+        "prewedding_2": "Uneven skin tone between face and neck",
+        "graduation_1": "Making every face look the same",
+        "corporate_1": "Liquify",
+        "corporate_2": "Obvious beautification",
+        "beauty_ad_1": "Plastic-looking skin",
+        "beauty_ad_2": "Inaccurate product colors",
+        "beauty_ad_3": "Missing retouch disclosure where required",
+        "fashion_1": "Losing fabric texture",
+        "street_1": "Skin retouching",
+        "travel_1": "HDR halos",
+        "travel_2": "Oversaturation",
+        "food_1": "Green cast",
+        "food_2": "Blown highlights",
+        "product_1": "Inaccurate product colors",
+        "newborn_1": "Overly uniform skin",
+        "newborn_2": "Yellow or green casts",
+        "elderly_1": "Erasing wrinkles",
+        "elderly_2": "Artificial rejuvenation",
+        "mens_1": "Overly smooth or pink skin",
+        "mens_2": "Excessive jaw slimming",
+        "aodai_1": "Distorting patterns",
+        "aodai_2": "Inaccurate silk colors",
+        "night_neon_1": "Color noise",
+        "night_neon_2": "Unintended purple tint on skin"
+      }
+    },
     "batch": {
       "autosync_targets": "{count, plural, one {Auto Sync: # image} other {Auto Sync: # images}}",
       "primary_description": "{name}, primary image",
@@ -2501,9 +2803,9 @@
         "redo": "Redo",
         "copy_settings": "Copy settings",
         "mask_add": "Add mask",
-      "mask_edit": "Edit mask",
-      "mask_delete": "Delete mask",
-      "paste_settings": "Paste settings",
+        "mask_edit": "Edit mask",
+        "mask_delete": "Delete mask",
+        "paste_settings": "Paste settings",
         "sync": "Sync settings",
         "reset_all": "Reset all"
       },
@@ -2543,6 +2845,7 @@
       "auto": "Auto"
     },
     "canvas": {
+      "empty": "Open a photo from the Library to edit it.",
       "aria": "Photo being edited, {zoom}%{mode, select, split {, before/after split} side_by_side {, before/after side by side} other {}}",
       "loading": "Loading…"
     },
@@ -2965,7 +3268,8 @@
         "performance": "Performance & GPU",
         "ai": "AI",
         "storage": "Cache & folders",
-        "shortcuts": "Shortcuts"
+        "shortcuts": "Shortcuts",
+        "about": "About"
       },
       "search": {
         "label": "Search settings",
@@ -3673,6 +3977,63 @@
       "label_green": "Green",
       "label_blue": "Blue",
       "label_purple": "Purple"
+    },
+    "queue": {
+      "title": "Queue",
+      "empty": "No tasks yet.",
+      "keep": "Keep running",
+      "position": "Position {position}",
+      "eta": "About {time} left",
+      "exported": "Exported {done}/{total}",
+      "errors": "{count, plural, one {# failed image} other {# failed images}}",
+      "announce": "Progress: {done}/{total}",
+      "kind": {
+        "export": "Export",
+        "sync": "Sync",
+        "match": "Match exposure/WB",
+        "scan": "Folder scan",
+        "other": "Other task"
+      },
+      "state": {
+        "queued": "Waiting",
+        "running": "Running",
+        "paused": "Paused",
+        "done": "Done",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "confirm_cancel": {
+        "title": "Cancel this task?",
+        "body": "Finished images are kept; the rest will not be processed."
+      },
+      "resume_prompt": {
+        "title": "{count, plural, one {# unfinished task} other {# unfinished tasks}}",
+        "body": "The tasks are paused and do not run by themselves."
+      }
+    },
+    "about": {
+      "models": {
+        "title": "AI models & licenses",
+        "col_model": "Model",
+        "col_version": "Version",
+        "col_size": "Size",
+        "col_state": "Status",
+        "col_license_code": "Code license",
+        "col_license_weights": "Weights license",
+        "col_license_dataset": "Dataset license",
+        "attribution": "Attribution",
+        "empty": "No AI models yet.",
+        "state_absent": "Not downloaded",
+        "state_downloading": "Downloading",
+        "state_ready": "Ready",
+        "state_update": "Update available",
+        "state_revoked": "Revoked",
+        "state_blocked": "Blocked"
+      }
+    },
+    "retouch": {
+      "heal_target": "Target {x}%, {y}%",
+      "heal_source": "Sample source {x}%, {y}%"
     }
   }
 }

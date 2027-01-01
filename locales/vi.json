@@ -810,6 +810,84 @@
         "tooltip_short": "Vẽ một đường để xoay thẳng theo đường đó.",
         "tooltip_long": "Kéo một đường trên ảnh để ảnh xoay cho đường đó nằm ngang. Khi nào dùng: Đường chân trời, mép bàn, mặt nước. Giá trị thường dùng: Vẽ dọc theo đường cần thẳng. Lưu ý: Đường ngắn dễ lệch độ.",
         "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "tool": {
+        "label": "Cắt ảnh",
+        "tooltip_short": "Kéo khung và 8 tay nắm trên ảnh để cắt. Phím: Shift+C",
+        "tooltip_long": "Hiện toàn bộ ảnh với khung cắt để kéo và đổi cỡ; phần ngoài khung bị làm tối. Khi nào dùng: Muốn bỏ phần thừa hoặc đổi bố cục. Giá trị thường dùng: Chọn tỉ lệ trước rồi kéo góc khung. Lưu ý: Cắt không làm mất ảnh gốc; bấm Esc để thoát công cụ.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "grid_overlay": {
+        "label": "Lưới 1/3",
+        "tooltip_short": "Hiện lưới chia ba trên khung cắt.",
+        "tooltip_long": "Vẽ hai đường ngang và hai đường dọc chia khung cắt thành chín ô. Khi nào dùng: Đặt mắt hoặc đường chân trời theo quy tắc 1/3. Giá trị thường dùng: Bật. Lưu ý: Lưới chỉ để ngắm, không có trong ảnh xuất ra.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "x": {
+        "label": "Lề trái",
+        "tooltip_short": "Vị trí cạnh trái của khung cắt.",
+        "tooltip_long": "Khoảng cách từ mép trái ảnh tới khung cắt, tính theo phần trăm chiều rộng ảnh. Khi nào dùng: Cần đặt khung bằng bàn phím hoặc theo số chính xác. Giá trị thường dùng: 0% đến 50%. Lưu ý: Khung dừng lại khi chạm mép ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "y": {
+        "label": "Lề trên",
+        "tooltip_short": "Vị trí cạnh trên của khung cắt.",
+        "tooltip_long": "Khoảng cách từ mép trên ảnh tới khung cắt, tính theo phần trăm chiều cao ảnh. Khi nào dùng: Cần đặt khung bằng bàn phím hoặc theo số chính xác. Giá trị thường dùng: 0% đến 50%. Lưu ý: Khung dừng lại khi chạm mép ảnh.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "w": {
+        "label": "Chiều rộng khung",
+        "tooltip_short": "Chiều rộng khung cắt theo phần trăm ảnh.",
+        "tooltip_long": "Chiều rộng của khung cắt, tính theo phần trăm chiều rộng ảnh. Khi nào dùng: Cần đổi cỡ khung bằng bàn phím hoặc theo số chính xác. Giá trị thường dùng: 50% đến 100%. Lưu ý: Khi tỉ lệ bị khóa, chiều cao đổi theo.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "h": {
+        "label": "Chiều cao khung",
+        "tooltip_short": "Chiều cao khung cắt theo phần trăm ảnh.",
+        "tooltip_long": "Chiều cao của khung cắt, tính theo phần trăm chiều cao ảnh. Khi nào dùng: Cần đổi cỡ khung bằng bàn phím hoặc theo số chính xác. Giá trị thường dùng: 50% đến 100%. Lưu ý: Khi tỉ lệ bị khóa, chiều rộng đổi theo.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "aspect_free": {
+        "label": "Tự do",
+        "tooltip_short": "Không khóa tỉ lệ khung.",
+        "tooltip_long": "Mỗi cạnh của khung cắt đổi độc lập. Khi nào dùng: Không cần tỉ lệ cố định. Giá trị thường dùng: Ảnh đăng web hoặc cắt chi tiết. Lưu ý: Tỉ lệ lạ có thể không vừa khung in.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "aspect_original": {
+        "label": "Gốc",
+        "tooltip_short": "Giữ tỉ lệ của ảnh gốc.",
+        "tooltip_long": "Khóa khung cắt theo tỉ lệ của ảnh khi chụp. Khi nào dùng: Muốn cắt gần hơn mà giữ nguyên dáng khung. Giá trị thường dùng: 3:2 hoặc 4:3 tùy máy ảnh. Lưu ý: Xoay ảnh 90° thì tỉ lệ xoay theo.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "aspect_custom": {
+        "label": "Tùy chỉnh",
+        "tooltip_short": "Tỉ lệ riêng của khung hiện tại.",
+        "tooltip_long": "Khung đang dùng một tỉ lệ không có trong danh sách. Khi nào dùng: Ảnh có sẵn khung cắt từ preset hoặc tệp chỉnh sửa khác. Giá trị thường dùng: Giữ nguyên nếu bố cục đã ổn. Lưu ý: Kéo tay nắm sẽ không khóa tỉ lệ.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "rotate_left": {
+        "label": "Xoay trái 90°",
+        "tooltip_short": "Xoay ảnh 90° ngược chiều kim đồng hồ.",
+        "tooltip_long": "Xoay cả ảnh sang trái; khung cắt đi theo nội dung. Khi nào dùng: Ảnh chụp dọc bị nằm ngang. Giá trị thường dùng: Một lần bấm. Lưu ý: Muốn xoay vài độ, dùng Xoay thẳng.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "rotate_right": {
+        "label": "Xoay phải 90°",
+        "tooltip_short": "Xoay ảnh 90° theo chiều kim đồng hồ.",
+        "tooltip_long": "Xoay cả ảnh sang phải; khung cắt đi theo nội dung. Khi nào dùng: Ảnh chụp dọc bị nằm ngang. Giá trị thường dùng: Một lần bấm. Lưu ý: Muốn xoay vài độ, dùng Xoay thẳng.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "flip_h": {
+        "label": "Lật ngang",
+        "tooltip_short": "Đổi trái thành phải như soi gương.",
+        "tooltip_long": "Lật ảnh theo chiều ngang; khung cắt đi theo nội dung. Khi nào dùng: Muốn đổi hướng nhìn của người trong ảnh. Giá trị thường dùng: Một lần bấm. Lưu ý: Chữ trong ảnh sẽ bị ngược.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
+      },
+      "flip_v": {
+        "label": "Lật dọc",
+        "tooltip_short": "Đổi trên thành dưới.",
+        "tooltip_long": "Lật ảnh theo chiều dọc; khung cắt đi theo nội dung. Khi nào dùng: Ảnh phản chiếu hoặc ảnh sáng tạo. Giá trị thường dùng: Một lần bấm. Lưu ý: Người trong ảnh sẽ bị lộn ngược.",
+        "guide_anchor": "03-chinh-sua-co-ban#crop"
       }
     },
     "mask": {
@@ -1712,6 +1790,24 @@
         "tooltip_short": "Quyết định vùng tối bắt đầu từ đâu.",
         "tooltip_long": "Vùng sáng giữa lớn hay nhỏ. Khi nào dùng: Muốn viền tối chỉ ở góc. Giá trị thường dùng: Điểm giữa 50–70. Lưu ý: Điểm giữa quá thấp tối cả mặt.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "feather": {
+        "label": "Tối góc – Độ chuyển",
+        "tooltip_short": "Làm mềm vùng chuyển tiếp ở viền ảnh.",
+        "tooltip_long": "Khoảng 0–100. Tăng để hiệu ứng chuyển dần vào giữa ảnh. Giảm để giới hạn hiệu ứng gần mép.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "roundness": {
+        "label": "Tối góc – Độ tròn",
+        "tooltip_short": "Đổi hình dạng vùng tối góc.",
+        "tooltip_long": "Khoảng −100 đến 100. Giá trị thấp cho vùng tối góc bám theo khung ảnh hơn. Tăng để vùng chuyển tiếp tròn hơn.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "highlights": {
+        "label": "Tối góc – Giữ vùng sáng",
+        "tooltip_short": "Giảm độ tối trên vùng sáng gần viền ảnh.",
+        "tooltip_long": "Khoảng 0–100. Giữ ở 0 để tối góc đồng đều theo vị trí. Tăng khi cần giữ các điểm sáng gần mép.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
     "glow": {
@@ -1720,6 +1816,24 @@
         "tooltip_short": "Thêm quầng sáng mơ màng quanh vùng sáng.",
         "tooltip_long": "Làm vùng sáng lan nhẹ ra xung quanh như ống kính mềm. Khi nào dùng: Chân dung mơ màng, ngược sáng, cưới. Giá trị thường dùng: Lượng 10–30; Ngưỡng 70. Lưu ý: Mạnh quá làm mất nét mắt và răng.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "radius": {
+        "label": "Phát sáng – Bán kính",
+        "tooltip_short": "Điều chỉnh độ lan của quầng sáng.",
+        "tooltip_long": "Khoảng 0–100. Giảm để quầng sáng bám sát vùng sáng. Tăng để ánh sáng lan xa hơn.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "threshold": {
+        "label": "Phát sáng – Ngưỡng",
+        "tooltip_short": "Chọn vùng đủ sáng để phát sáng.",
+        "tooltip_long": "Khoảng 0–100. Tăng để giới hạn quầng sáng ở các vùng sáng nhất. Giảm để hiệu ứng xuất hiện ở nhiều vùng hơn.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "mode": {
+        "label": "Phát sáng – Chế độ",
+        "tooltip_short": "Chọn kiểu phát sáng Bloom hoặc Orton.",
+        "tooltip_long": "Bloom làm ánh sáng lan ra xung quanh vùng sáng. Orton tạo lớp phát sáng mềm với độ tương phản rõ hơn.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
     "halation": {
@@ -1727,6 +1841,12 @@
         "label": "Halation",
         "tooltip_short": "Viền cam đỏ quanh nguồn sáng như phim cổ.",
         "tooltip_long": "Mô phỏng ánh sáng phản xạ trong phim tạo quầng đỏ cam. Khi nào dùng: Look phim Kodak, đèn đêm, street. Giá trị thường dùng: Lượng 10–25; màu cam đỏ. Lưu ý: Dùng cho ảnh có nguồn sáng rõ; không hợp ảnh phẳng.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      },
+      "radius": {
+        "label": "Halation – Bán kính",
+        "tooltip_short": "Điều chỉnh độ lan của viền cam đỏ.",
+        "tooltip_long": "Khoảng 0–100. Giảm để viền cam đỏ bám gần nguồn sáng. Tăng để quầng lan rộng hơn.",
         "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
       }
     },
@@ -1921,6 +2041,96 @@
   },
   "context": {
     "profile": {
+      "wedding": {
+        "label": "Cưới",
+        "tooltip_short": "Hạnh phúc, ấm, thanh lịch",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Cưới. Khi nào dùng: Khi chọn hồ sơ cho ảnh cưới. Giá trị thường dùng: Hạnh phúc, ấm, thanh lịch. Lưu ý: Tránh da nhựa; váy trắng cháy. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "prewedding": {
+        "label": "Pre-wedding / ảnh viện",
+        "tooltip_short": "Trong trẻo, nhẹ nhàng, giàu chất điện ảnh",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Pre-wedding / ảnh viện. Khi nào dùng: Khi chọn hồ sơ cho ảnh pre-wedding / ảnh viện. Giá trị thường dùng: Trong trẻo, nhẹ nhàng, giàu chất điện ảnh. Lưu ý: Tránh mắt phóng; mặt trắng cổ đen. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "graduation": {
+        "label": "Kỷ yếu / tốt nghiệp",
+        "tooltip_short": "Da tự nhiên, trẻ trung, giống bạn thật",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Kỷ yếu / tốt nghiệp. Khi nào dùng: Khi chọn hồ sơ cho ảnh kỷ yếu / tốt nghiệp. Giá trị thường dùng: Trẻ trung, giống bạn thật. Lưu ý: Tránh làm mọi khuôn mặt giống nhau. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "corporate": {
+        "label": "Doanh nghiệp / CCCD",
+        "tooltip_short": "Chân thực, không làm đẹp rõ rệt",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Doanh nghiệp / CCCD. Khi nào dùng: Khi chọn hồ sơ cho ảnh doanh nghiệp / cccd. Giá trị thường dùng: Tin cậy, chân thực. Lưu ý: Tránh liquify; làm đẹp rõ rệt. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "beauty_ad": {
+        "label": "Quảng cáo mỹ phẩm",
+        "tooltip_short": "Da chỉn chu, giữ kết cấu tự nhiên",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Quảng cáo mỹ phẩm. Khi nào dùng: Khi chọn hồ sơ cho ảnh quảng cáo mỹ phẩm. Giá trị thường dùng: Da chỉn chu, giữ kết cấu tự nhiên. Lưu ý: Tránh da nhựa; sai màu sản phẩm; thiếu nhãn retouch ở một số thị trường. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "fashion": {
+        "label": "Thời trang editorial",
+        "tooltip_short": "Phong cách, concept",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Thời trang editorial. Khi nào dùng: Khi chọn hồ sơ cho ảnh thời trang editorial. Giá trị thường dùng: Phong cách, concept. Lưu ý: Tránh mất chất liệu vải. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "street": {
+        "label": "Đường phố",
+        "tooltip_short": "Khoảnh khắc thật",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Đường phố. Khi nào dùng: Khi chọn hồ sơ cho ảnh đường phố. Giá trị thường dùng: Khoảnh khắc thật. Lưu ý: Tránh retouch da. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "travel": {
+        "label": "Du lịch",
+        "tooltip_short": "Gợi cảm xúc nơi chốn",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Du lịch. Khi nào dùng: Khi chọn hồ sơ cho ảnh du lịch. Giá trị thường dùng: Gợi cảm xúc nơi chốn. Lưu ý: Tránh hdr halo; bão hoà quá mức. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "food": {
+        "label": "Món ăn",
+        "tooltip_short": "Thèm ăn, tươi, ấm",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Món ăn. Khi nào dùng: Khi chọn hồ sơ cho ảnh món ăn. Giá trị thường dùng: Thèm ăn, tươi, ấm. Lưu ý: Tránh ám xanh và cháy vùng sáng. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "product": {
+        "label": "Sản phẩm",
+        "tooltip_short": "Đúng màu, sạch",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Sản phẩm. Khi nào dùng: Khi chọn hồ sơ cho ảnh sản phẩm. Giá trị thường dùng: Đúng màu, sạch. Lưu ý: Tránh sai màu so với thật. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "newborn": {
+        "label": "Sơ sinh",
+        "tooltip_short": "Dịu dàng, ấm",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Sơ sinh. Khi nào dùng: Khi chọn hồ sơ cho ảnh sơ sinh. Giá trị thường dùng: Dịu dàng, ấm. Lưu ý: Tránh làm đều da quá mức; cast vàng/xanh. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "elderly": {
+        "label": "Người lớn tuổi",
+        "tooltip_short": "Phẩm giá, kết cấu",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Người lớn tuổi. Khi nào dùng: Khi chọn hồ sơ cho ảnh người lớn tuổi. Giá trị thường dùng: Phẩm giá, kết cấu. Lưu ý: Tránh xoá nếp nhăn; trẻ hoá giả. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "mens": {
+        "label": "Chân dung nam",
+        "tooltip_short": "Khoẻ khoắn, tự nhiên",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Chân dung nam. Khi nào dùng: Khi chọn hồ sơ cho ảnh chân dung nam. Giá trị thường dùng: Khoẻ khoắn, tự nhiên. Lưu ý: Tránh da quá mịn/hồng; v-line quá đà. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "aodai": {
+        "label": "Áo dài / đồ truyền thống",
+        "tooltip_short": "Đúng màu vải, thanh lịch",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Áo dài / đồ truyền thống. Khi nào dùng: Khi chọn hồ sơ cho ảnh áo dài / đồ truyền thống. Giá trị thường dùng: Đúng màu vải, thanh lịch. Lưu ý: Tránh biến dạng hoa văn; sai màu lụa. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "night_neon": {
+        "label": "Đêm / neon",
+        "tooltip_short": "Giữ ám màu đèn có chủ đích",
+        "tooltip_long": "Gợi ý tông ảnh và mức chỉnh phù hợp với ngữ cảnh Đêm / neon. Khi nào dùng: Khi chọn hồ sơ cho ảnh đêm / neon. Giá trị thường dùng: Giữ không khí và ám màu có chủ đích. Lưu ý: Tránh nhiễu màu; da ám tím ngoài ý muốn. Chọn hồ sơ giữ nguyên ảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
       "select": {
         "label": "Ngữ cảnh chụp",
         "tooltip_short": "Chọn loại ảnh: chân dung, cưới, kỷ yếu... để gợi ý đúng tông.",
@@ -2246,6 +2456,50 @@
         "tooltip_long": "Đổi tên dựa trên mẫu và số thứ tự. Khi nào dùng: Giao ảnh cho khách. Giá trị thường dùng: '{'name'}'_'{'seq:3'}'. Lưu ý: Xem trước tên để tránh đè tên cũ.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
+    },
+    "queue": {
+      "row": {
+        "label": "Tác vụ trong hàng đợi",
+        "tooltip_short": "Một tác vụ xuất hoặc xử lý hàng loạt. Phím: Alt+↑/↓, Esc.",
+        "tooltip_long": "Cho biết loại, tiến độ và ảnh lỗi. Khi nào dùng: Theo dõi, đổi thứ tự lô đang chờ bằng cách kéo hoặc Alt+↑/↓, nhấn Esc để hủy. Giá trị thường dùng: Đưa lô gấp lên đầu. Lưu ý: Chỉ đổi được thứ tự lô xuất đang chờ.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "pause": {
+        "label": "Tạm dừng",
+        "tooltip_short": "Tạm dừng lô xuất đang chạy.",
+        "tooltip_long": "Ngừng bắt đầu ảnh mới và bỏ ảnh đang dở. Khi nào dùng: Khi cần máy cho việc khác. Giá trị thường dùng: Tạm dừng rồi Tiếp tục sau. Lưu ý: Ảnh đang dở được xuất lại từ đầu.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "resume": {
+        "label": "Tiếp tục",
+        "tooltip_short": "Chạy tiếp phần chưa xong của tác vụ.",
+        "tooltip_long": "Xuất nốt các ảnh còn lại theo thiết lập lúc xếp hàng. Khi nào dùng: Sau khi tạm dừng hoặc mở lại ứng dụng. Giá trị thường dùng: Tiếp tục tất cả. Lưu ý: Ảnh đã xong không xuất lại.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "cancel": {
+        "label": "Hủy tác vụ",
+        "tooltip_short": "Dừng hẳn tác vụ. Phím: Esc.",
+        "tooltip_long": "Dừng tác vụ và xóa tệp đang dở. Khi nào dùng: Khi chọn nhầm ảnh hoặc thiết lập. Giá trị thường dùng: Hủy rồi xuất lại. Lưu ý: Tệp đã xuất xong được giữ nguyên.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "discard": {
+        "label": "Bỏ",
+        "tooltip_short": "Xóa tác vụ khỏi hàng đợi.",
+        "tooltip_long": "Gỡ tác vụ đã xong hoặc còn dở khỏi danh sách. Khi nào dùng: Khi không cần làm tiếp. Giá trị thường dùng: Dọn các lô đã xong. Lưu ý: Ảnh chưa xuất sẽ không được xuất.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "retry_failed": {
+        "label": "Thử lại ảnh lỗi",
+        "tooltip_short": "Xuất lại riêng các ảnh bị lỗi.",
+        "tooltip_long": "Tạo tác vụ mới chỉ gồm ảnh lỗi, giữ số thứ tự cũ. Khi nào dùng: Sau khi đã sửa nguyên nhân lỗi. Giá trị thường dùng: Một lần sau khi giải phóng đĩa. Lưu ý: Nguyên nhân còn thì ảnh vẫn lỗi.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      },
+      "view": {
+        "label": "Xem",
+        "tooltip_short": "Mở hàng đợi để xem tác vụ chưa xong.",
+        "tooltip_long": "Chuyển tới mục Xuất, không chạy tác vụ nào. Khi nào dùng: Khi muốn kiểm tra trước khi tiếp tục. Giá trị thường dùng: Xem rồi Tiếp tục từng lô. Lưu ý: Tác vụ vẫn tạm dừng cho tới khi bạn bấm Tiếp tục.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-doi"
+      }
     }
   },
   "export": {
@@ -2427,6 +2681,54 @@
     }
   },
   "common": {
+    "context": {
+      "goal": {
+        "wedding": "Hạnh phúc, ấm, thanh lịch",
+        "prewedding": "Trong trẻo, nhẹ nhàng, giàu chất điện ảnh",
+        "graduation": "Trẻ trung, giống bạn thật",
+        "corporate": "Tin cậy, chân thực",
+        "beauty_ad": "Da chỉn chu, giữ kết cấu tự nhiên",
+        "fashion": "Phong cách, concept",
+        "street": "Khoảnh khắc thật",
+        "travel": "Gợi cảm xúc nơi chốn",
+        "food": "Thèm ăn, tươi, ấm",
+        "product": "Đúng màu, sạch",
+        "newborn": "Dịu dàng, ấm",
+        "elderly": "Phẩm giá, kết cấu",
+        "mens": "Khoẻ khoắn, tự nhiên",
+        "aodai": "Đúng màu vải, thanh lịch",
+        "night_neon": "Giữ không khí và ám màu có chủ đích"
+      },
+      "avoid": {
+        "wedding_1": "Da nhựa",
+        "wedding_2": "Váy trắng cháy",
+        "prewedding_1": "Mắt phóng",
+        "prewedding_2": "Mặt trắng cổ đen",
+        "graduation_1": "Làm mọi khuôn mặt giống nhau",
+        "corporate_1": "Liquify",
+        "corporate_2": "Làm đẹp rõ rệt",
+        "beauty_ad_1": "Da nhựa",
+        "beauty_ad_2": "Sai màu sản phẩm",
+        "beauty_ad_3": "Thiếu nhãn retouch ở một số thị trường",
+        "fashion_1": "Mất chất liệu vải",
+        "street_1": "Retouch da",
+        "travel_1": "HDR halo",
+        "travel_2": "Bão hoà quá mức",
+        "food_1": "Ám xanh",
+        "food_2": "Cháy vùng sáng",
+        "product_1": "Sai màu so với thật",
+        "newborn_1": "Làm đều da quá mức",
+        "newborn_2": "Cast vàng/xanh",
+        "elderly_1": "Xoá nếp nhăn",
+        "elderly_2": "Trẻ hoá giả",
+        "mens_1": "Da quá mịn/hồng",
+        "mens_2": "V-line quá đà",
+        "aodai_1": "Biến dạng hoa văn",
+        "aodai_2": "Sai màu lụa",
+        "night_neon_1": "Nhiễu màu",
+        "night_neon_2": "Da ám tím ngoài ý muốn"
+      }
+    },
     "batch": {
       "autosync_targets": "{count, plural, other {Tự đồng bộ: # ảnh}}",
       "primary_description": "{name}, ảnh chủ",
@@ -2501,9 +2803,9 @@
         "redo": "Làm lại",
         "copy_settings": "Chép thiết lập",
         "mask_add": "Thêm mặt nạ",
-      "mask_edit": "Sửa mặt nạ",
-      "mask_delete": "Xóa mặt nạ",
-      "paste_settings": "Dán thiết lập",
+        "mask_edit": "Sửa mặt nạ",
+        "mask_delete": "Xóa mặt nạ",
+        "paste_settings": "Dán thiết lập",
         "sync": "Đồng bộ chỉnh sửa",
         "reset_all": "Đặt lại tất cả"
       },
@@ -2543,6 +2845,7 @@
       "auto": "Tự động"
     },
     "canvas": {
+      "empty": "Mở một ảnh từ Thư viện để chỉnh sửa.",
       "aria": "Ảnh đang chỉnh, {zoom} %{mode, select, split {, chia đôi trước/sau} side_by_side {, trước/sau cạnh nhau} other {}}",
       "loading": "Đang tải…"
     },
@@ -2965,7 +3268,8 @@
         "performance": "Hiệu năng & GPU",
         "ai": "AI",
         "storage": "Bộ nhớ đệm & thư mục",
-        "shortcuts": "Phím tắt"
+        "shortcuts": "Phím tắt",
+        "about": "Giới thiệu"
       },
       "search": {
         "label": "Tìm cài đặt",
@@ -3673,6 +3977,63 @@
       "label_green": "Xanh lá",
       "label_blue": "Xanh dương",
       "label_purple": "Tím"
+    },
+    "queue": {
+      "title": "Hàng đợi",
+      "empty": "Chưa có tác vụ nào.",
+      "keep": "Để chạy tiếp",
+      "position": "Vị trí {position}",
+      "eta": "Còn khoảng {time}",
+      "exported": "Đã xuất {done}/{total}",
+      "errors": "{count, plural, other {Ảnh lỗi: #}}",
+      "announce": "Tiến độ: {done}/{total}",
+      "kind": {
+        "export": "Xuất ảnh",
+        "sync": "Đồng bộ",
+        "match": "Khớp phơi sáng/WB",
+        "scan": "Quét thư mục",
+        "other": "Tác vụ khác"
+      },
+      "state": {
+        "queued": "Đang chờ",
+        "running": "Đang chạy",
+        "paused": "Tạm dừng",
+        "done": "Xong",
+        "failed": "Lỗi",
+        "cancelled": "Đã hủy"
+      },
+      "confirm_cancel": {
+        "title": "Hủy tác vụ?",
+        "body": "Ảnh đã xong được giữ nguyên, phần còn lại không được làm."
+      },
+      "resume_prompt": {
+        "title": "{count, plural, other {Còn # tác vụ chưa xong}}",
+        "body": "Tác vụ đang tạm dừng và không tự chạy."
+      }
+    },
+    "about": {
+      "models": {
+        "title": "Model AI & giấy phép",
+        "col_model": "Model",
+        "col_version": "Phiên bản",
+        "col_size": "Dung lượng",
+        "col_state": "Trạng thái",
+        "col_license_code": "Giấy phép mã",
+        "col_license_weights": "Giấy phép trọng số",
+        "col_license_dataset": "Giấy phép dữ liệu",
+        "attribution": "Ghi công",
+        "empty": "Chưa có model AI nào.",
+        "state_absent": "Chưa tải",
+        "state_downloading": "Đang tải",
+        "state_ready": "Sẵn sàng",
+        "state_update": "Có bản mới",
+        "state_revoked": "Đã thu hồi",
+        "state_blocked": "Bị chặn"
+      }
+    },
+    "retouch": {
+      "heal_target": "Điểm đích {x} %, {y} %",
+      "heal_source": "Nguồn mẫu {x} %, {y} %"
     }
   }
 }

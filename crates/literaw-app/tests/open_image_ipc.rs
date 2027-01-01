@@ -4,17 +4,27 @@
 #[path = "../../literaw-raw/tests/common/mod.rs"]
 mod fixture;
 
-use std::sync::Arc;
+use std::fs::{self, File};
+use std::io::BufReader;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
+use literaw_app::export::develop::mount_export;
+use literaw_app::ipc::jobs::{JobEvent, JobRegistry};
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::{LibChanged, LibScanProgress, Library, LibrarySink};
 use literaw_app::session::{commands, frames, lens_db::LensDbHandle};
-use literaw_color::primaries::REC2020;
+use literaw_color::measure::{delta_e_2000, xyz_to_lab};
+use literaw_color::primaries::{D50_XY, D65_XY, REC2020, SRGB, mat_mul, mat_vec};
+use literaw_color::transfer::Transfer;
 use literaw_core::graph::{CacheBudget, MemoryNodeCache, NodeCache};
-use literaw_io::sidecar::SidecarWriter;
+use literaw_core::settings::SettingsStore;
+use literaw_gpu::adapters::Api;
+use literaw_gpu::develop::{DevelopGpu, DevelopHost, GpuChoice};
+use literaw_gpu::nodes::demosaic::wgpu;
+use literaw_io::sidecar::{SIDECAR_SCHEMA_VERSION, SidecarWriter, sidecar_path};
 use serde_json::{Value, json};
 use tauri::ipc::{CallbackFn, InvokeBody, InvokeResponseBody};
 use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder, mock_context};
@@ -24,7 +34,7 @@ use tauri::{Emitter, Listener, Manager, WebviewWindow, WebviewWindowBuilder};
 const WAIT: Duration = Duration::from_secs(10);
 
 /// A 64×48 Bayer DNG with a colour matrix, held upright (EXIF 6).
-fn raw() -> Vec<u8> {
+fn raw(vignette: bool) -> Vec<u8> {
     let cm = (REC2020.xyz_to_rgb().unwrap().as_flattened().iter())
         .flat_map(|v| {
             #[allow(clippy::cast_possible_truncation)]
@@ -32,7 +42,12 @@ fn raw() -> Vec<u8> {
             [numerator.to_le_bytes(), 10_000i32.to_le_bytes()].concat()
         })
         .collect();
-    let mut dng = fixture::dng_tagged(6, &[], vec![(50721, 10, 9, cm)]);
+    let mut tags = vec![(50721, 10, 9, cm)];
+    if vignette {
+        tags.push((34665, 4, 1, vec![0; 4]));
+        tags.push((50717, 4, 1, 65_535u32.to_le_bytes().to_vec()));
+    }
+    let mut dng = fixture::dng_tagged(6, &[], tags);
     let count = usize::from(u16::from_le_bytes([dng[8], dng[9]]));
     let strip = (dng[10..].chunks_exact(12).take(count))
         .find(|field| field[..2] == 273u16.to_le_bytes())
@@ -43,9 +58,52 @@ fn raw() -> Vec<u8> {
         .enumerate()
     {
         let level = 4000 + (i % 64 / 2 * 13 + i / 64 / 2 * 17) % 8000;
-        pixel.copy_from_slice(&u16::try_from(level).unwrap().to_le_bytes());
+        let level = if vignette {
+            // Uniform field attenuated by V = 1 - 0.4 r² with Rn = 40.
+            let x = f64::from(u32::try_from(i % 64).unwrap()) - 31.5;
+            let y = f64::from(u32::try_from(i / 64).unwrap()) - 23.5;
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let sample = (12_000.0 * (1.0 - 0.4 * (x * x + y * y) / 1600.0)).round() as u16;
+            sample
+        } else {
+            u16::try_from(level).unwrap()
+        };
+        pixel.copy_from_slice(&level.to_le_bytes());
+    }
+    if vignette {
+        let exif = dng[10..]
+            .chunks_exact_mut(12)
+            .take(count)
+            .find(|field| field[..2] == 34665u16.to_le_bytes())
+            .unwrap();
+        let end = u32::try_from(strip + 64 * 48 * 2).unwrap();
+        exif[8..12].copy_from_slice(&end.to_le_bytes());
+        // EXIF SubIFD: FNumber = 4/1, fixed-lens match uses camera Make/Model.
+        dng.extend_from_slice(&[1, 0]);
+        dng.extend_from_slice(&33437u16.to_le_bytes());
+        dng.extend_from_slice(&[5, 0, 1, 0, 0, 0]);
+        dng.extend_from_slice(&(end + 18).to_le_bytes());
+        dng.extend_from_slice(&[0; 4]);
+        dng.extend_from_slice(&[4, 0, 0, 0, 1, 0, 0, 0]);
     }
     dng
+}
+
+const VIGNETTE_DB: &str = r#"<lensdatabase>
+  <camera><maker>Literaw</maker><model>Synthetic</model><mount>fixed</mount><cropfactor>1</cropfactor></camera>
+  <lens><maker>Literaw</maker><model>Fixture 35mm F4</model><mount>fixed</mount><cropfactor>1</cropfactor>
+    <calibration><vignetting model="pa" focal="35" aperture="4" distance="10" k1="-0.4"/></calibration>
+  </lens>
+  <lens><maker>Literaw</maker><model>Half strength 35mm F4</model><mount>Other</mount><cropfactor>1</cropfactor>
+    <calibration><vignetting model="pa" focal="35" aperture="4" distance="10" k1="-0.2"/></calibration>
+  </lens>
+</lensdatabase>"#;
+
+struct ExportEvents(mpsc::Sender<JobEvent>);
+impl literaw_app::ipc::jobs::JobEventSink for ExportEvents {
+    fn emit(&self, event: JobEvent) {
+        let _ = self.0.send(event);
+    }
 }
 
 struct Silent;
@@ -55,7 +113,7 @@ impl LibrarySink for Silent {
 }
 
 struct Fixture {
-    _dir: tempfile::TempDir,
+    dir: tempfile::TempDir,
     app: tauri::App<MockRuntime>,
     cache: Arc<MemoryNodeCache>,
     view: WebviewWindow<MockRuntime>,
@@ -64,18 +122,39 @@ struct Fixture {
     frames: Receiver<Value>,
     bytes: Receiver<Vec<u8>>,
     errors: Receiver<Value>,
+    degraded: Receiver<Value>,
+    exports: Receiver<JobEvent>,
 }
 
 impl Fixture {
     fn new() -> Self {
+        Self::with_gpu(DevelopHost::default())
+    }
+
+    fn with_gpu(gpu: DevelopHost) -> Self {
+        Self::with_raw(gpu, false)
+    }
+
+    fn with_raw(gpu: DevelopHost, vignette: bool) -> Self {
+        Self::with_image(gpu, vignette, &raw(vignette))
+    }
+
+    fn with_image(gpu: DevelopHost, vignette: bool, bytes: &[u8]) -> Self {
         let dir = tempfile::tempdir().unwrap();
+        let lens_dirs = if vignette {
+            fs::write(dir.path().join("fixture.xml"), VIGNETTE_DB).unwrap();
+            vec![dir.path().to_path_buf()]
+        } else {
+            Vec::new()
+        };
+        let (export_tx, exports) = mpsc::channel();
         let library = Library::open(dir.path().join("index.db"), Arc::new(Silent)).unwrap();
         let index = |name: &str, bytes: &[u8]| {
             let file = dir.path().join(name);
             std::fs::write(&file, bytes).unwrap();
             library.open_path(&file).unwrap().image_id.unwrap()
         };
-        let raw_id = index("test.dng", &raw());
+        let raw_id = index("test.dng", bytes);
         let broken_id = index("broken.dng", b"broken");
         literaw_io::library::scan_folder(&library.index(), dir.path(), false).unwrap();
         let (bytes_tx, bytes) = mpsc::channel();
@@ -87,7 +166,14 @@ impl Fixture {
             .manage(library)
             .manage(SessionRegistry::default())
             .manage(Arc::new(SidecarWriter::start()))
-            .manage(LensDbHandle::start(Vec::new()))
+            .manage(LensDbHandle::start(lens_dirs))
+            .manage(Arc::new(SettingsStore::load(
+                dir.path().join("settings.json"),
+            )))
+            .manage(JobRegistry::with_sink(Arc::new(ExportEvents(export_tx))))
+            .manage(Arc::new(
+                literaw_core::library::luts::LutLibrary::open(dir.path().join("luts")).unwrap(),
+            ))
             .channel_interceptor(move |_, _, _, body| {
                 if let InvokeResponseBody::Raw(bytes) = body {
                     bytes_tx.send(bytes.clone()).unwrap();
@@ -100,6 +186,7 @@ impl Fixture {
                 commands::dev_set_viewport,
                 commands::dev_frame_consumed,
                 commands::dev_set_params,
+                literaw_app::ipc::commands::exp_start,
                 literaw_app::develop::color_sample_commands::dev_color_sample,
                 literaw_app::develop::wb_commands::dev_wb_info,
                 literaw_app::develop::auto_commands::dev_auto_tone,
@@ -111,7 +198,8 @@ impl Fixture {
             .events(literaw_app::ipc::events())
             .mount_events(&app)
             .unwrap();
-        frames::mount_preview(app.handle(), cache.clone());
+        frames::mount_preview_with_gpu(app.handle(), cache.clone(), gpu);
+        mount_export(app.handle());
         let view = WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
             .build()
             .unwrap();
@@ -128,8 +216,14 @@ impl Fixture {
                 .send(serde_json::from_str(e.payload()).unwrap())
                 .unwrap();
         });
+        let (degraded_tx, degraded) = mpsc::channel();
+        app.listen("dev://degraded", move |e| {
+            degraded_tx
+                .send(serde_json::from_str(e.payload()).unwrap())
+                .unwrap();
+        });
         Self {
-            _dir: dir,
+            dir,
             app,
             cache,
             view,
@@ -138,6 +232,8 @@ impl Fixture {
             frames,
             bytes,
             errors,
+            degraded,
+            exports,
         }
     }
 
@@ -211,6 +307,101 @@ impl Fixture {
             json!({"sessionId": event["sessionId"], "generation": event["gen"]}),
         )
         .unwrap();
+    }
+
+    fn export_png(&self, folder: &str, session: Option<&Value>) -> Vec<u8> {
+        let out = self.dir.path().join(folder);
+        let started = self
+            .invoke(
+                "exp_start",
+                json!({
+                    "sessionIds": session.map(|id| [id]),
+                    "imageIds": session.is_none().then_some([&self.raw_id]),
+                    "settings": {
+                        "format": {"kind": "png", "bits": "8"}, "colorSpace": "srgb",
+                        "sharpen": {"for": "none", "amount": "standard"},
+                        "destination": {"kind": "folder", "path": out}
+                    }
+                }),
+            )
+            .unwrap();
+        loop {
+            match self.exports.recv_timeout(WAIT).unwrap() {
+                JobEvent::Done(done) if done.job_id.0 == started["jobId"] => {
+                    assert_eq!(done.summary["ok"], 1, "{}", done.summary);
+                    break;
+                }
+                JobEvent::Failed(e) => panic!("vignette export failed: {e:?}"),
+                _ => {}
+            }
+        }
+        let mut reader =
+            png::Decoder::new(BufReader::new(File::open(out.join("test.png")).unwrap()))
+                .read_info()
+                .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        let info = reader.next_frame(&mut pixels).unwrap();
+        assert_eq!((info.width, info.height), (48, 64));
+        assert_eq!(info.color_type, png::ColorType::Rgb);
+        pixels.truncate(info.buffer_size());
+        pixels
+    }
+
+    fn settled_version(&self, session: &Value, update: &Value) -> Vec<u8> {
+        loop {
+            let (frame, pixels) = self.next(session);
+            self.ack(&frame);
+            if frame["version"] == update["paramsVersion"] && frame["final"] == true {
+                return pixels;
+            }
+        }
+    }
+
+    fn export(&self, folder: &str) -> Value {
+        let out = self.dir.path().join(folder);
+        let started = self
+            .invoke(
+                "exp_start",
+                json!({
+                    "imageIds": [self.raw_id],
+                    "settings": {
+                        "format": {"kind": "png", "bits": "8"}, "colorSpace": "srgb",
+                        "sharpen": {"for": "none", "amount": "standard"},
+                        "destination": {"kind": "folder", "path": out}
+                    }
+                }),
+            )
+            .unwrap();
+        loop {
+            match self.exports.recv_timeout(WAIT).unwrap() {
+                JobEvent::Done(event) if event.job_id.0 == started["jobId"] => {
+                    return event.summary;
+                }
+                JobEvent::Failed(event) => panic!("{event:?}"),
+                _ => {}
+            }
+        }
+    }
+
+    fn write_heal_sidecar(&self, ops: &Value, params: &Value) {
+        self.write_sidecar(&json!({"params": params, "heal": {"ops": ops}}));
+    }
+
+    /// Writes the sidecar of the RAW with the sections of `edits`.
+    fn write_sidecar(&self, edits: &Value) {
+        let raw = self.dir.path().join("test.dng");
+        let mut doc = json!({
+            "schema_version": SIDECAR_SCHEMA_VERSION,
+            "source": {
+                "filename": "test.dng", "size": std::fs::metadata(&raw).unwrap().len(),
+                "fast_hash": literaw_core::raw::fast_hash_file(&raw).unwrap().0, "kind": "raw",
+                "orientation": 6
+            }
+        });
+        for (section, value) in edits.as_object().unwrap() {
+            doc[section] = value.clone();
+        }
+        std::fs::write(sidecar_path(&raw), doc.to_string()).unwrap();
     }
 
     fn first_final(&self, session: &Value) -> (Value, Vec<u8>) {
@@ -534,4 +725,943 @@ fn a_viewport_set_during_the_decode_is_rendered_after_the_final_frame() {
     let (view, _) = fx.next(session);
     assert_eq!((&view["level"], &view["final"]), (&json!(1), &json!(true)));
     fx.close(session);
+}
+
+/// Each export opens its own Vulkan instance, and the Mesa loader can crash when several tests do
+/// that at once: tests that export or open a GPU device take turns.
+fn gpu_turn() -> MutexGuard<'static, ()> {
+    static TURN: Mutex<()> = Mutex::new(());
+    TURN.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn preview_device() -> Option<(wgpu::Device, wgpu::Queue)> {
+    static ADAPTER: OnceLock<Option<wgpu::Adapter>> = OnceLock::new();
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    let adapter = ADAPTER
+        .get_or_init(|| {
+            let instance =
+                wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+            let adapter = rt
+                .block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
+                .ok()?;
+            eprintln!("preview adapter: {:?}", adapter.get_info());
+            Some(adapter)
+        })
+        .as_ref()?;
+    Some(
+        rt.block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("open-image-ipc-gpu"),
+            required_limits: adapter.limits(),
+            ..Default::default()
+        }))
+        .unwrap(),
+    )
+}
+
+// TC-INT-PIPE-005, TC-INT-PIPE-014: real GPU chain renders frames and populates sampling taps,
+// TC-UNIT-GEO-005, TC-GOLD-OPT-001: the GPU consumes the corrected RAW seed.
+// Losing the GPU mid-flight emits `dev://degraded` and falls back to CPU seamlessly.
+#[test]
+fn gpu_preview_renders_and_falls_back_to_cpu_after_device_loss() {
+    let _turn = gpu_turn();
+    let Some((device, queue)) = preview_device() else {
+        eprintln!("SKIP gpu_preview_renders_and_falls_back_to_cpu_after_device_loss: no adapter");
+        return;
+    };
+    let choice = GpuChoice {
+        adapter: "auto".into(),
+        backend: Api::Dx12,
+    };
+    let host = DevelopHost::with_ready(choice.clone(), DevelopGpu::new(device.clone(), queue));
+    let fx = Fixture::with_raw(host, true);
+
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (l2, before) = fx.first_final(session);
+    assert_eq!((&l2["w"], &l2["h"]), (&json!(12), &json!(16)));
+    assert!(before[0].abs_diff(before[(8 * 12 + 6) * 4]) <= 2);
+    let update = fx
+        .invoke(
+            "dev_set_params",
+            json!({
+                "sessionId": session, "patch": {"lens": {"vignette": 50}}
+            }),
+        )
+        .unwrap();
+    let half = fx.settled_version(session, &update);
+    assert!(half[0] + 2 < before[0], "GPU must upload the new seed");
+    assert!(half[(8 * 12 + 6) * 4].abs_diff(before[(8 * 12 + 6) * 4]) <= 1);
+    assert!(
+        fx.invoke(
+            "dev_color_sample",
+            json!({"sessionId": session, "x": 0.5, "y": 0.5, "radius": 1})
+        )
+        .is_ok()
+    );
+    assert!(
+        fx.invoke("dev_auto_tone", json!({"sessionId": session}))
+            .is_ok()
+    );
+
+    let export = fx.export_png("gpu-reference", Some(session));
+    assert_preview_export_parity(&half, &export);
+
+    // Destroy the GPU device mid-flight and push a new edit.
+    device.destroy();
+    let update = fx
+        .invoke(
+            "dev_set_params",
+            json!({"sessionId": session, "patch": {"exposure": {"ev": 1.0}}}),
+        )
+        .unwrap();
+    let after_pixels = fx.settled_version(session, &update);
+    assert_eq!(after_pixels.len(), before.len());
+    assert_ne!(after_pixels, before, "CPU fallback must render the edit");
+
+    // Flush Rust listener queue to pick up the `dev://degraded` event.
+    let deadline = Instant::now() + WAIT;
+    let degraded = loop {
+        match fx.degraded.recv_timeout(Duration::from_millis(50)) {
+            Ok(ev) => break ev,
+            Err(_) => assert!(Instant::now() < deadline, "expected dev://degraded"),
+        }
+        fx.view.emit("test://flush", ()).unwrap();
+    };
+    assert_eq!(degraded["sessionId"], *session);
+    assert!(
+        matches!(
+            degraded["reason"].as_str(),
+            Some("gpu_lost" | "cpu_fallback")
+        ),
+        "unexpected degrade reason: {degraded}"
+    );
+    fx.close(session);
+}
+
+// TC-UNIT-GEO-005, TC-GOLD-OPT-001, TC-INT-PIPE-010: real DNG, automatic fixed-lens
+// profile, settled L2 generations and real export over the same snapshot.
+#[test]
+fn default_raw_vignette_reaches_settled_preview_and_export() {
+    let _turn = gpu_turn();
+    let fx = Fixture::with_raw(DevelopHost::default(), true);
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (initial_frame, corrected) = fx.first_final(session);
+    let mut last_gen = initial_frame["gen"].as_u64().unwrap();
+    let mut edit = |patch: Value| {
+        let update = fx
+            .invoke(
+                "dev_set_params",
+                json!({"sessionId": session, "patch": patch}),
+            )
+            .unwrap();
+        loop {
+            let (frame, pixels) = fx.next(session);
+            fx.ack(&frame);
+            let generation = frame["gen"].as_u64().unwrap();
+            assert!(generation > last_gen);
+            last_gen = generation;
+            if frame["version"] == update["paramsVersion"] && frame["final"] == true {
+                assert_eq!(frame["level"], 2);
+                break pixels;
+            }
+        }
+    };
+    let off = edit(json!({"lens": {"enable": false}}));
+    let center = (8 * 12 + 6) * 4;
+    assert!(
+        corrected[0] > off[0] + 5,
+        "corner: {} vs {}",
+        corrected[0],
+        off[0]
+    );
+    assert!(corrected[center].abs_diff(off[center]) <= 1);
+    assert!(corrected[0].abs_diff(corrected[center]) <= 2);
+    let half = edit(json!({"lens": {"enable": true, "vignette": 50}}));
+    assert!(off[0] < half[0] && half[0] < corrected[0]);
+    assert_eq!(off, edit(json!({"lens": {"vignette": 0}})));
+    assert_eq!(
+        off,
+        edit(json!({"lens": {"vignette": 100, "profile_id": "none"}}))
+    );
+    assert_eq!(
+        off,
+        edit(json!({"lens": {"profile_id": "lf:Literaw/Missing"}}))
+    );
+    let other = edit(json!({"lens": {"profile_id": "lf:Literaw/Half strength 35mm F4"}}));
+    assert!(off[0] < other[0] && other[0] < corrected[0]);
+    assert_eq!(corrected, edit(json!({"lens": {"profile_id": "auto"}})));
+
+    let pixels = fx.export_png("default", Some(session));
+    assert_preview_export_parity(&corrected, &pixels);
+
+    let adjusted = edit(json!({"exposure": {"ev": 0.75}}));
+    assert!(adjusted[0] > corrected[0]);
+    let pixels = fx.export_png("session", Some(session));
+    assert_preview_export_parity(&adjusted, &pixels);
+    fx.close(session);
+    assert_eq!(pixels, fx.export_png("sidecar", None));
+}
+
+fn assert_preview_export_parity(preview: &[u8], export: &[u8]) {
+    assert_l2_parity("N02", preview, export);
+}
+
+fn assert_l2_parity(label: &str, preview: &[u8], export: &[u8]) {
+    let to_linear = |code: u8| Transfer::Srgb.decode(f64::from(code) / 255.0);
+    let d65_to_d50 = literaw_color::cat::bradford_xy(D65_XY, D50_XY).unwrap();
+    let rgb_to_xyz = mat_mul(&d65_to_d50, &SRGB.rgb_to_xyz().unwrap());
+    let white = D50_XY.to_xyz().unwrap();
+    let to_lab = |rgb| xyz_to_lab(mat_vec(&rgb_to_xyz, rgb), white);
+    let luma_of = |[r, g, b]: [f64; 3]| 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    let mut deltas = Vec::new();
+    let mut luma = Vec::new();
+    for (i, pixel) in preview.chunks_exact(4).enumerate() {
+        let (x, y) = (i % 12 * 4, i / 12 * 4);
+        let mut reduced = [0.0; 3];
+        for dy in 0..4 {
+            for dx in 0..4 {
+                let start = ((y + dy) * 48 + x + dx) * 3;
+                for (channel, code) in reduced.iter_mut().zip(&export[start..start + 3]) {
+                    *channel += to_linear(*code) / 16.0;
+                }
+            }
+        }
+        let rgb = [pixel[0], pixel[1], pixel[2]];
+        deltas.push(delta_e_2000(to_lab(rgb.map(to_linear)), to_lab(reduced)));
+        luma.push((
+            luma_of(rgb.map(|code| f64::from(code) / 255.0)),
+            luma_of(reduced.map(|value| Transfer::Srgb.encode(value))),
+        ));
+    }
+    let n = 12.0 * 16.0;
+    let (a, b) = luma
+        .iter()
+        .fold((0.0, 0.0), |(a, b), &(x, y)| (a + x / n, b + y / n));
+    let (va, vb, cov) = luma.iter().fold((0.0, 0.0, 0.0), |(va, vb, cov), &(x, y)| {
+        (
+            va + (x - a).powi(2) / n,
+            vb + (y - b).powi(2) / n,
+            cov + (x - a) * (y - b) / n,
+        )
+    });
+    let ssim = (2.0 * a * b + 0.0001) * (2.0 * cov + 0.0009)
+        / ((a * a + b * b + 0.0001) * (va + vb + 0.0009));
+    deltas.sort_by(f64::total_cmp);
+    let p95 = deltas[(95 * deltas.len()).div_ceil(100) - 1];
+    let mean = deltas.iter().sum::<f64>() / n;
+    eprintln!("{label} preview/export: ΔE00 p95={p95:.4} mean={mean:.4}, SSIM={ssim:.5}");
+    assert!(p95 <= 1.0 && mean <= 1.0 && ssim >= 0.98);
+}
+
+/// `dng` with its pixels replaced by a `width`×`height` ramp.
+fn resized(mut dng: Vec<u8>, width: u32, height: u32) -> Vec<u8> {
+    let count = usize::from(u16::from_le_bytes([dng[8], dng[9]]));
+    let mut strip = 0;
+    for field in dng[10..].chunks_exact_mut(12).take(count) {
+        let value = match u16::from_le_bytes([field[0], field[1]]) {
+            256 => width,
+            257 | 278 => height,
+            279 => width * height * 2,
+            273 => {
+                strip = u32::from_le_bytes(field[8..12].try_into().unwrap()) as usize;
+                continue;
+            }
+            _ => continue,
+        };
+        field[8..12].copy_from_slice(&value.to_le_bytes());
+    }
+    dng.truncate(strip);
+    for y in 0..height {
+        for x in 0..width {
+            let level = 4000 + (x / 2 * 13 + y / 2 * 17) % 8000;
+            dng.extend_from_slice(&u16::try_from(level).unwrap().to_le_bytes());
+        }
+    }
+    dng
+}
+
+fn compare_heal_roi(fx: &Fixture, folder: &str, frame: &Value, pixels: &[u8], roi: [usize; 4]) {
+    let path = fx.dir.path().join(folder).join("test.png");
+    let mut png = png::Decoder::new(BufReader::new(std::fs::File::open(path).unwrap()))
+        .read_info()
+        .unwrap();
+    let mut export = vec![0; png.output_buffer_size().unwrap()];
+    let info = png.next_frame(&mut export).unwrap();
+    assert_eq!(
+        (info.width.div_ceil(4), info.height.div_ceil(4)),
+        (
+            u32::try_from(frame["w"].as_u64().unwrap()).unwrap(),
+            u32::try_from(frame["h"].as_u64().unwrap()).unwrap()
+        )
+    );
+    let (width, height) = (info.width as usize, info.height as usize);
+    let to_linear =
+        |pixel: &[u8]| [0, 1, 2].map(|c| Transfer::Srgb.decode(f64::from(pixel[c]) / 255.0));
+    let xyz = SRGB.rgb_to_xyz().unwrap();
+    let white = D65_XY.to_xyz().unwrap();
+    let [x0, y0, w, h] = roi;
+    let mut deltas = Vec::new();
+    let mut lumas = Vec::new();
+    for y in y0..y0 + h {
+        for x in x0..x0 + w {
+            let rgba = ((y * width.div_ceil(4)) + x) * 4;
+            let a = mat_vec(&xyz, to_linear(&pixels[rgba..rgba + 4]));
+            let mut sum = [0.0; 3];
+            for dy in 0..4 {
+                for dx in 0..4 {
+                    let sample =
+                        ((4 * y + dy).min(height - 1) * width + (4 * x + dx).min(width - 1)) * 3;
+                    for (total, value) in sum.iter_mut().zip(to_linear(&export[sample..sample + 3]))
+                    {
+                        *total += value / 16.0;
+                    }
+                }
+            }
+            let b = mat_vec(&xyz, sum);
+            deltas.push(delta_e_2000(xyz_to_lab(a, white), xyz_to_lab(b, white)));
+            lumas.push([a[1], b[1]]);
+        }
+    }
+    deltas.sort_by(f64::total_cmp);
+    let p95 = deltas[(deltas.len() * 95).div_ceil(100) - 1];
+    let sum = |f: &dyn Fn([f64; 2]) -> f64| lumas.iter().copied().map(f).sum::<f64>();
+    let n = f64::from(u32::try_from(lumas.len()).unwrap());
+    let ma = sum(&|[a, _]| a) / n;
+    let mb = sum(&|[_, b]| b) / n;
+    let va = sum(&|[a, _]| (a - ma).powi(2)) / n;
+    let vb = sum(&|[_, b]| (b - mb).powi(2)) / n;
+    let cov = sum(&|[a, b]| (a - ma) * (b - mb)) / n;
+    let ssim = ((2.0 * ma * mb + 0.0001) * (2.0 * cov + 0.0009))
+        / ((ma * ma + mb * mb + 0.0001) * (va + vb + 0.0009));
+    eprintln!("{folder} ROI {roi:?}: ΔE00 p95={p95:.4}, SSIM={ssim:.6}");
+    assert!(p95 <= 1.0 && ssim >= 0.98);
+}
+
+// TC-INT-HEAL-002, TC-INT-HEAL-004, TC-INT-PIPE-010
+#[test]
+fn saved_heal_preview_matches_production_export_after_crop_and_wb() {
+    let fx = Fixture::new();
+    let op = |id: &str, mode: &str, c: [f64; 2], offset: [f64; 2]| {
+        json!({
+            "id": id, "mode": mode, "enabled": true, "feather": 30, "opacity": 1,
+            "shape": {"kind": "spot", "c": c, "r": 0.105},
+            "source": {"offset": offset, "picked": "manual"}
+        })
+    };
+    let ops = json!([
+        op(
+            "01J00000000000000000000001",
+            "clone",
+            [0.5, 0.38],
+            [-0.23, 0.32]
+        ),
+        op(
+            "01J00000000000000000000002",
+            "heal",
+            [0.5, 0.51],
+            [0.21, 0.18]
+        )
+    ]);
+    let params = json!({"denoise": {"chroma": 0}, "sharpen": {"amount": 0}});
+    fx.write_heal_sidecar(&json!([]), &params);
+    let neutral = fx.open(&fx.raw_id);
+    let (_, neutral_px) = fx.first_final(&neutral["sessionId"]);
+    fx.close(&neutral["sessionId"]);
+
+    fx.write_heal_sidecar(&ops, &params);
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (frame, edited_px) = fx.first_final(session);
+    assert_ne!(
+        edited_px, neutral_px,
+        "saved ops must affect preview pixels"
+    );
+    fx.close(session);
+    let summary = fx.export("edited");
+    assert_eq!(summary["ok"], 1, "{summary}");
+    compare_heal_roi(&fx, "edited", &frame, &edited_px, [4, 4, 5, 7]);
+
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (previous, _) = fx.first_final(session);
+    let result = fx
+        .invoke(
+            "dev_set_params",
+            json!({
+                "sessionId": session,
+                "patch": {
+                    "geometry": {"crop": {"x": 0.0, "y": 0.125, "w": 1.0, "h": 0.75}},
+                    "wb": {"mode": "custom", "temp_k": 5900, "tint": 4}
+                }
+            }),
+        )
+        .unwrap();
+    let (frame, edited_px) = loop {
+        let (frame, rgba) = fx.next(session);
+        fx.ack(&frame);
+        if frame["final"] == true && frame["version"] == result["paramsVersion"] {
+            break (frame, rgba);
+        }
+    };
+    assert!(frame["gen"].as_u64().unwrap() > previous["gen"].as_u64().unwrap());
+    fx.close(session);
+    let sidecar = std::fs::read_to_string(sidecar_path(&fx.dir.path().join("test.dng"))).unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&sidecar).unwrap()["heal"]["ops"],
+        ops
+    );
+    let summary = fx.export("crop-wb");
+    assert_eq!(summary["ok"], 1, "{summary}");
+    compare_heal_roi(&fx, "crop-wb", &frame, &edited_px, [4, 2, 5, 7]);
+}
+
+fn remove_op() -> Value {
+    json!([{
+        "id": "01J00000000000000000000003", "mode": "remove", "engine": "classic",
+        "shape": {"kind": "spot", "c": [0.5, 0.5], "r": 0.1},
+        "enabled": true, "feather": 30, "opacity": 1
+    }])
+}
+
+// TC-INT-HEAL-004: the shipping configuration keeps the classic engine gated.
+#[test]
+fn saved_classic_remove_is_refused_by_default() {
+    let fx = Fixture::new();
+    fx.write_heal_sidecar(&remove_op(), &json!({}));
+    let summary = fx.export("remove-gated");
+    assert_eq!(
+        summary["failed"],
+        json!([{"imageId": fx.raw_id, "code": "E_INVALID_ARG"}])
+    );
+    assert!(!fx.dir.path().join("remove-gated/test.png").exists());
+}
+
+// TC-INT-HEAL-004, TC-INT-PIPE-010
+#[test]
+#[ignore = "run with literaw-retouch/patent-review-filters"]
+fn saved_classic_remove_preview_matches_production_export() {
+    // Big enough for the engine to find source patches at L3; a dark square is the object.
+    let mut dng = resized(raw(false), 512, 384);
+    let strip = dng.len() - 512 * 384 * 2;
+    for y in 172..212 {
+        let row = strip + (y * 512 + 236) * 2;
+        dng[row..row + 40 * 2]
+            .as_chunks_mut::<2>()
+            .0
+            .fill(1500u16.to_le_bytes());
+    }
+    let fx = Fixture::with_image(DevelopHost::default(), false, &dng);
+    let params = json!({"denoise": {"chroma": 0}, "sharpen": {"amount": 0}});
+    fx.write_heal_sidecar(&json!([]), &params);
+    let neutral = fx.open(&fx.raw_id);
+    let (_, neutral_px) = fx.first_final(&neutral["sessionId"]);
+    fx.close(&neutral["sessionId"]);
+
+    fx.write_heal_sidecar(&remove_op(), &params);
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (frame, edited_px) = fx.first_final(session);
+    assert_ne!(edited_px, neutral_px);
+    fx.close(session);
+    let summary = fx.export("remove");
+    assert_eq!(summary["ok"], 1, "{summary}");
+    compare_heal_roi(&fx, "remove", &frame, &edited_px, [36, 52, 24, 24]);
+}
+
+// TC-UNIT-DET-002, TC-INT-PIPE-005, TC-INT-PIPE-010: noisy Bayer DNG through
+// dev_open_image / dev_set_params and the production exp_start renderer.
+#[test]
+fn default_raw_denoise_reaches_settled_preview_and_export() {
+    let _turn = gpu_turn();
+    check_raw_denoise("N04N CPU", DevelopHost::default());
+}
+
+// TC-INT-PIPE-005, TC-INT-PIPE-010: the GPU preview consumes the denoised RAW level.
+#[test]
+fn default_raw_denoise_reaches_gpu_preview() {
+    let _turn = gpu_turn();
+    let Some((device, queue)) = preview_device() else {
+        eprintln!("SKIP N04N GPU preview: no adapter");
+        return;
+    };
+    let host = DevelopHost::with_ready(
+        GpuChoice {
+            adapter: "auto".into(),
+            backend: Api::Dx12,
+        },
+        DevelopGpu::new(device, queue),
+    );
+    check_raw_denoise("N04N GPU", host);
+}
+
+fn check_raw_denoise(label: &str, host: DevelopHost) {
+    let dng = noisy_raw();
+
+    let fx = Fixture::with_image(host, false, &dng);
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (initial, filtered) = fx.first_final(session);
+    let mut last_gen = initial["gen"].as_u64().unwrap();
+    let mut edit = |patch: Value| {
+        let update = fx
+            .invoke(
+                "dev_set_params",
+                json!({"sessionId": session, "patch": patch}),
+            )
+            .unwrap();
+        loop {
+            let (frame, pixels) = fx.next(session);
+            fx.ack(&frame);
+            let generation = frame["gen"].as_u64().unwrap();
+            assert!(generation > last_gen);
+            last_gen = generation;
+            if frame["version"] == update["paramsVersion"] && frame["final"] == true {
+                assert_eq!(frame["level"], 2);
+                break pixels;
+            }
+        }
+    };
+
+    let chroma_energy = |pixels: &[u8], channels: usize| {
+        let count = f64::from(u32::try_from(pixels.len() / channels).unwrap());
+        (0..2)
+            .map(|c| {
+                let differences = pixels
+                    .chunks_exact(channels)
+                    .map(|p| f64::from(p[c]) - f64::from(p[c + 1]));
+                let mean = differences.clone().sum::<f64>() / count;
+                differences.map(|v| (v - mean).powi(2)).sum::<f64>() / count
+            })
+            .sum::<f64>()
+    };
+
+    let exported = fx.export_png("denoised", Some(session));
+    let off = edit(json!({"denoise": {"chroma": 0}}));
+    let export_off = fx.export_png("no-denoise", Some(session));
+    let preview_ratio = chroma_energy(&filtered, 4) / chroma_energy(&off, 4);
+    let export_ratio = chroma_energy(&exported, 3) / chroma_energy(&export_off, 3);
+    eprintln!(
+        "{label} chroma variance ratios: preview={preview_ratio:.5} export={export_ratio:.5}"
+    );
+    assert!(
+        preview_ratio < 0.95,
+        "N04N must reduce preview chroma noise"
+    );
+    assert!(export_ratio < 0.95, "N04N must reduce export chroma noise");
+    assert_l2_parity(label, &filtered, &exported);
+
+    assert_eq!(filtered, edit(json!({"denoise": {"chroma": 25}})));
+    let strong = edit(json!({"denoise": {"luma": 75, "luma_detail": 0}, "exposure": {"ev": 0.5}}));
+    let strong_export = fx.export_png("low-detail", Some(session));
+    let retained = edit(json!({"denoise": {"luma_detail": 100}}));
+    assert_ne!(strong, retained);
+    let edited_export = fx.export_png("detail", Some(session));
+    assert_ne!(strong_export, edited_export);
+    assert_l2_parity(label, &retained, &edited_export);
+    fx.close(session);
+    assert_eq!(edited_export, fx.export_png("detail-sidecar", None));
+}
+
+fn noisy_raw() -> Vec<u8> {
+    let mut dng = raw(false);
+    let samples = dng.len() - 64 * 48 * 2;
+    let mut rng = 123_u32;
+    for (i, sample) in dng[samples..].chunks_exact_mut(2).enumerate() {
+        rng = rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let base = 10_000 + u16::try_from(i % 64 / 2 * 40).unwrap();
+        let noisy = base + u16::try_from((rng >> 20) % 1400).unwrap();
+        sample.copy_from_slice(&noisy.to_le_bytes());
+    }
+    dng
+}
+
+// TC-INT-DET-002, TC-INT-PIPE-010 (AC-P09-07, T-P09-16): AI denoise with no backend renders exactly
+// like classic in both paths and reports `ai_unavailable` once per session.
+#[test]
+fn saved_ai_denoise_runs_classic_and_reports_once_per_session() {
+    let _turn = gpu_turn();
+    check_ai_denoise("N04N AI fallback CPU", DevelopHost::default());
+}
+
+// TC-INT-DET-002, TC-INT-PIPE-010: the GPU preview consumes the same classic fallback.
+#[test]
+fn saved_ai_denoise_matches_classic_on_gpu_preview() {
+    let _turn = gpu_turn();
+    let Some((device, queue)) = preview_device() else {
+        eprintln!("SKIP N04N AI fallback GPU preview: no adapter");
+        return;
+    };
+    let host = DevelopHost::with_ready(
+        GpuChoice {
+            adapter: "auto".into(),
+            backend: Api::Dx12,
+        },
+        DevelopGpu::new(device, queue),
+    );
+    check_ai_denoise("N04N AI fallback GPU", host);
+}
+
+fn check_ai_denoise(label: &str, host: DevelopHost) {
+    let fx = Fixture::with_image(host, false, &noisy_raw());
+    let denoise = |mode: &str, luma, chroma| json!({"params": {"denoise": {"mode": mode, "luma": luma, "chroma": chroma, "ai_strength": 73}}});
+    let events = || {
+        // See `next`: an event that met another one arrives with the following one.
+        let mut events = Vec::new();
+        for _ in 0..4 {
+            fx.view.emit("test://flush", ()).unwrap();
+            while let Ok(event) = fx.degraded.recv_timeout(Duration::from_millis(100)) {
+                events.push(event);
+            }
+        }
+        events
+    };
+    let event = |id: &Value| json!({"sessionId": id, "reason": "ai_unavailable"});
+
+    fx.write_sidecar(&denoise("classic", 0, 0));
+    let neutral_export = fx.export_png("neutral", None);
+    let opened = fx.open(&fx.raw_id);
+    let (_, neutral) = fx.first_final(&opened["sessionId"]);
+    fx.close(&opened["sessionId"]);
+
+    fx.write_sidecar(&denoise("classic", 40, 50));
+    let classic_export = fx.export_png("classic", None);
+    let opened = fx.open(&fx.raw_id);
+    let (_, classic) = fx.first_final(&opened["sessionId"]);
+    fx.close(&opened["sessionId"]);
+    assert_ne!(neutral, classic);
+    assert_ne!(neutral_export, classic_export);
+    assert_eq!(events(), Vec::<Value>::new());
+
+    // The selected AI mode is unavailable even when its classic fallback is identity.
+    fx.write_sidecar(&denoise("ai", 0, 0));
+    let opened = fx.open(&fx.raw_id);
+    let (_, ai_neutral) = fx.first_final(&opened["sessionId"]);
+    assert_eq!(neutral, ai_neutral);
+    assert_eq!(events(), vec![event(&opened["sessionId"])]);
+    fx.close(&opened["sessionId"]);
+
+    fx.write_sidecar(&denoise("ai", 40, 50));
+    // No session: the export itself reports.
+    assert_eq!(classic_export, fx.export_png("cold", None));
+    assert_eq!(events(), vec![event(&json!(fx.raw_id))]);
+
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (_, ai) = fx.first_final(session);
+    assert_eq!(classic, ai);
+    let export = fx.export_png("session", Some(session));
+    assert_eq!(classic_export, export);
+    assert_l2_parity(label, &ai, &export);
+    let update = fx
+        .invoke(
+            "dev_set_params",
+            json!({"sessionId": session, "patch": {"exposure": {"ev": 0.5}}}),
+        )
+        .unwrap();
+    let edited = fx.settled_version(session, &update);
+    assert_ne!(edited, ai);
+    let edited_export = fx.export_png("edited", Some(session));
+    assert_l2_parity(&format!("{label} + exposure"), &edited, &edited_export);
+    assert_eq!(events(), vec![event(session)]);
+    fx.close(session);
+
+    let saved = std::fs::read(sidecar_path(&fx.dir.path().join("test.dng"))).unwrap();
+    let saved: Value = serde_json::from_slice(&saved).unwrap();
+    assert_eq!(
+        saved["params"]["denoise"],
+        denoise("ai", 40, 50)["params"]["denoise"]
+    );
+    assert_eq!(edited_export, fx.export_png("edited-sidecar", None));
+}
+
+// TC-INT-TONE-004, TC-INT-PIPE-010: a DNG with an object crossing the field,
+// rendered through the final preview generation and the production PNG job.
+#[test]
+fn presence_reaches_settled_preview_and_export() {
+    let _turn = gpu_turn();
+    let mut dng = raw(false);
+    let samples = dng.len() - 64 * 48 * 2;
+    for (i, sample) in dng[samples..].chunks_exact_mut(2).enumerate() {
+        let (x, y) = (i % 64, i / 64);
+        let object = if (16..48).contains(&x) && (12..36).contains(&y) {
+            900
+        } else {
+            0
+        };
+        let value = u16::try_from(8000 + x * 45 + y * 25 - object).unwrap();
+        sample.copy_from_slice(&value.to_le_bytes());
+    }
+    let fx = Fixture::with_image(DevelopHost::default(), false, &dng);
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (initial, _) = fx.first_final(session);
+    let mut last_gen = initial["gen"].as_u64().unwrap();
+    let mut edit = |patch| {
+        let update = fx
+            .invoke(
+                "dev_set_params",
+                json!({"sessionId": session, "patch": patch}),
+            )
+            .unwrap();
+        loop {
+            let (frame, pixels) = fx.next(session);
+            fx.ack(&frame);
+            let generation = frame["gen"].as_u64().unwrap();
+            assert!(generation > last_gen);
+            last_gen = generation;
+            if frame["version"] == update["paramsVersion"] && frame["final"] == true {
+                assert_eq!(frame["level"], 2);
+                break pixels;
+            }
+        }
+    };
+    let neutral =
+        edit(json!({"denoise": {"chroma": 0}, "sharpen": {"amount": 0}, "tone": {"shadows": 30}}));
+    let base = fx.export_png("tone-only", Some(session));
+    let edited = edit(json!({"presence": {"dehaze": 25}}));
+    let export = fx.export_png("dehaze", Some(session));
+    assert_ne!(neutral, edited);
+    assert_ne!(base, export);
+    assert_l2_parity("N10 tone + dehaze", &edited, &export);
+
+    let negative = edit(json!({"presence": {"dehaze": -25}}));
+    let hazy = fx.export_png("haze", Some(session));
+    assert_ne!(edited, negative);
+    assert_ne!(base, hazy);
+    assert_l2_parity("N10 added haze", &negative, &hazy);
+    fx.close(session);
+    assert_eq!(hazy, fx.export_png("presence-sidecar", None));
+}
+
+// AC-P08-08, TC-INT-PRF-001, TC-UNIT-PRF-004, TC-INT-PIPE-010
+#[test]
+fn n13_resolves_local_luts_in_preview_and_export() {
+    use literaw_app::ipc::look;
+    use literaw_core::library::luts::LutLibrary;
+    use literaw_io::lut::{LutInputSpace, cube, lutbin};
+
+    const FILM_ID: &str = "b_test_neg";
+    let _turn = gpu_turn();
+    let fx = Fixture::new();
+    let dir = fx.dir.path().join("luts");
+    let lib = LutLibrary::open(&dir).unwrap();
+    let film = cube::parse(b"LUT_1D_SIZE 2\n0.02 0.02 0.02\n0.95 0.95 0.95\n").unwrap();
+    let film_bin = lutbin::encode(&film, LutInputSpace::SceneLogLiteraw).unwrap();
+    fs::write(lib.lutbin_path(FILM_ID), film_bin).unwrap();
+    fs::write(
+        dir.join("index.json"),
+        json!([{
+            "id": FILM_ID, "name": "Synthetic film", "kind": "lut1d",
+            "size1d": 2, "inputSpace": "scene_log_literaw", "sourceFormat": "builtin",
+            "builtin": true, "licenseNote": "Original synthetic fixture"
+        }])
+        .to_string(),
+    )
+    .unwrap();
+    let imported = look::import_cube(
+        &lib,
+        b"LUT_1D_SIZE 2\n0.015 0.015 0.015\n0.86 0.86 0.86\n",
+        "Synthetic display LUT",
+        LutInputSpace::DisplayRec709G24,
+    )
+    .unwrap();
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (initial, _) = fx.first_final(session);
+    let mut last_gen = initial["gen"].as_u64().unwrap();
+    let mut render = |name, patch| {
+        let update = fx
+            .invoke(
+                "dev_set_params",
+                json!({"sessionId": session, "patch": patch}),
+            )
+            .unwrap();
+        let preview = loop {
+            let (frame, pixels) = fx.next(session);
+            fx.ack(&frame);
+            let generation = frame["gen"].as_u64().unwrap();
+            assert!(generation > last_gen);
+            last_gen = generation;
+            if frame["version"] == update["paramsVersion"] && frame["final"] == true {
+                assert_eq!(frame["level"], 2);
+                break pixels;
+            }
+        };
+        let export = fx.export_png(name, Some(session));
+        assert_l2_parity(name, &preview, &export);
+        (preview, export)
+    };
+    let base = render(
+        "grading",
+        json!({
+            "denoise": {"chroma": 0}, "sharpen": {"amount": 0},
+            "grading": {"global": {"h": 48, "s": 5}}
+        }),
+    );
+    let film = render("film", json!({"look": {"film_sim": FILM_ID}}));
+    let user = render(
+        "user",
+        json!({"look": {"film_sim": null, "lut_id": imported.id}}),
+    );
+    let stack = render("stack", json!({"look": {"film_sim": FILM_ID}}));
+    for (a, b) in [
+        (&base, &film),
+        (&base, &user),
+        (&film, &stack),
+        (&user, &stack),
+    ] {
+        assert_ne!(a.0, b.0, "preview must apply the edit");
+        assert_ne!(a.1, b.1, "export must apply the edit");
+    }
+    assert_eq!(base, render("zero", json!({"look": {"amount": 0}})));
+
+    look::remove(&lib, &imported.id).unwrap();
+    let missing = render("missing", json!({"look": {"amount": 100}}));
+    assert_eq!(missing, film);
+    assert_eq!(base, render("missing-zero", json!({"look": {"amount": 0}})));
+    assert_eq!(
+        film,
+        render("missing-again", json!({"look": {"amount": 100}}))
+    );
+    fx.view.emit("test://flush", ()).unwrap();
+    assert_eq!(
+        fx.degraded.recv_timeout(WAIT).unwrap(),
+        json!({"sessionId": session, "reason": "lut_missing", "path": "/look/lut_id"})
+    );
+    assert!(fx.degraded.try_recv().is_err());
+    fx.close(session);
+    assert_eq!(film.1, fx.export_png("lut-sidecar", None));
+    let sidecar = fs::read_to_string(literaw_io::sidecar::sidecar_path(
+        &fx.dir.path().join("test.dng"),
+    ))
+    .unwrap();
+    assert!(sidecar.contains(&imported.id) && sidecar.contains(FILM_ID));
+}
+// TC-INT-MASK-003, TC-INT-PIPE-010: masks saved in the sidecar reach the settled preview and the
+// production export with the same pixels, before and after the crop changes.
+#[test]
+fn saved_masks_preview_matches_production_export() {
+    let fx = Fixture::new();
+    let params = json!({"denoise": {"chroma": 0}, "sharpen": {"amount": 0}});
+    let masks = json!([
+        {
+            "id": "m1", "type": "radial", "c": [0.5, 0.4], "rx": 0.25, "ry": 0.25,
+            "angle_deg": 0.0, "edge": 0.8, "adjust": {"exposure": 1.0, "dehaze": 20}
+        },
+        {
+            "id": "m2", "type": "luminance", "lo": 0.0, "hi": 1.0, "smooth": 0.2,
+            "adjust": {"noise": 40, "saturation": -30}
+        }
+    ]);
+    fx.write_sidecar(&json!({"params": params}));
+    let neutral = fx.open(&fx.raw_id);
+    let (_, neutral_px) = fx.first_final(&neutral["sessionId"]);
+    fx.close(&neutral["sessionId"]);
+
+    fx.write_sidecar(&json!({"params": params, "masks": masks}));
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (_, masked_px) = fx.first_final(session);
+    assert_ne!(
+        masked_px, neutral_px,
+        "saved masks must affect preview pixels"
+    );
+    let exported = fx.export_png("session", Some(session));
+    assert_l2_parity("N14", &masked_px, &exported);
+
+    let result = fx
+        .invoke(
+            "dev_set_params",
+            json!({
+                "sessionId": session,
+                "patch": {"geometry": {"crop": {"x": 0.0, "y": 0.125, "w": 1.0, "h": 0.75}}}
+            }),
+        )
+        .unwrap();
+    let (frame, cropped_px) = loop {
+        let (frame, rgba) = fx.next(session);
+        fx.ack(&frame);
+        if frame["final"] == true && frame["version"] == result["paramsVersion"] {
+            break (frame, rgba);
+        }
+    };
+    fx.close(session);
+    let summary = fx.export("masks-crop");
+    assert_eq!(summary["ok"], 1, "{summary}");
+    compare_heal_roi(&fx, "masks-crop", &frame, &cropped_px, [4, 2, 5, 7]);
+}
+// TC-GOLD-TONE-001, TC-INT-PIPE-010 (T-P05-35): a DNG of a grey ramp with a colour cast, Auto WB
+// from a saved sidecar through the production export and the settled preview.
+#[test]
+fn auto_wb_reaches_settled_preview_and_export() {
+    let _turn = gpu_turn();
+    // AsShotNeutral 1,1,1, while the light on the grey scene needs [1.6, 1, 1.4].
+    let neutral = [1u32, 1, 1, 1, 1, 1]
+        .into_iter()
+        .flat_map(u32::to_le_bytes)
+        .collect();
+    let cm = (REC2020.xyz_to_rgb().unwrap().as_flattened().iter())
+        .flat_map(|v| {
+            #[allow(clippy::cast_possible_truncation)]
+            let numerator = (v * 10_000.0).round() as i32;
+            [numerator.to_le_bytes(), 10_000i32.to_le_bytes()].concat()
+        })
+        .collect();
+    let mut dng = fixture::dng_tagged(6, &[], vec![(50721, 10, 9, cm), (50728, 5, 3, neutral)]);
+    let samples = dng.len() - 64 * 48 * 2;
+    for (i, sample) in dng[samples..].chunks_exact_mut(2).enumerate() {
+        let (x, y) = (i % 64, i / 64);
+        let grey = f64::from(u32::try_from(16_000 + x * 60 + y * 20).unwrap());
+        let mul = match (x % 2, y % 2) {
+            (0, 0) => 1.6,
+            (1, 1) => 1.4,
+            _ => 1.0,
+        };
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        sample.copy_from_slice(&((grey / mul) as u16).to_le_bytes());
+    }
+    let fx = Fixture::with_image(DevelopHost::default(), false, &dng);
+    fx.write_sidecar(&json!({"params": {"wb": {"mode": "auto"}}}));
+    // Nothing has previewed this image: the export computes the statistics itself.
+    let cold = fx.export_png("cold", None);
+
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (_, auto) = fx.first_final(session);
+    assert_l2_parity("N05 auto WB", &auto, &cold);
+    let info = fx
+        .invoke("dev_wb_info", json!({"sessionId": session}))
+        .unwrap();
+    assert_ne!(info["auto"], Value::Null, "{info}");
+    assert_ne!(info["auto"], info["asShot"], "{info}");
+
+    let edit = |patch: Value| {
+        let update = fx
+            .invoke(
+                "dev_set_params",
+                json!({"sessionId": session, "patch": patch}),
+            )
+            .unwrap();
+        fx.settled_version(session, &update)
+    };
+    // Largest channel difference at the centre of the grey ramp.
+    let spread = |rgba: &[u8]| {
+        let px = &rgba[(8 * 12 + 6) * 4..][..3];
+        px.iter().max().unwrap() - px.iter().min().unwrap()
+    };
+    let as_shot = edit(json!({"wb": {"mode": "as_shot"}}));
+    assert!(
+        spread(&as_shot) > 20 && spread(&auto) <= 3,
+        "grey spread: as-shot {}, auto {}",
+        spread(&as_shot),
+        spread(&auto)
+    );
+    assert_eq!(auto, edit(json!({"wb": {"mode": "auto"}})));
+    let session_export = fx.export_png("session", Some(session));
+    assert_eq!(cold, session_export);
+    fx.close(session);
+    assert_eq!(cold, fx.export_png("sidecar", None));
 }

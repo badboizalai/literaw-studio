@@ -9,7 +9,7 @@ Status: Approved (CHG-0051). Hai nguồn: loại Amount, min/max/step đọc t�
 | `color` | `preset.group.color` | `profile.{id, intensity}`, `hsl.*`, `vibrance`, `saturation`, `grading.*`, `presence.skin_protect` ¹ | yes | chọn nếu có |
 | `look` | `preset.group.look` | `look.{lut_id, amount, film_sim}`, `look.{skin_protect, skin_protect_scope}` ¹ | yes | chọn nếu có |
 | `detail` | `preset.group.detail` | `sharpen.*`, `denoise.{luma, luma_detail, chroma, mode, ai_strength}` | yes | chọn nếu có |
-| `effects` | `preset.group.effects` | `effects.{grain, vignette, glow, halation}.*` | yes | chọn nếu có |
+| `effects` | `preset.group.effects` | `effects.{grain, vignette, glow, halation}.*` trừ `effects.grain.seed` | yes | chọn nếu có |
 | `wb` | `preset.group.wb` | `wb.{mode, temp_k, tint}` (tuyệt đối hoặc tương đối) | opt_in | **không chọn** |
 | `retouch` | `preset.group.retouch` | `retouch_recipe` (không phải `retouch.layers`) | opt_in | **không chọn** |
 | `optics` | `preset.group.optics` | `lens.{enable, ca, vignette, distortion}` | opt_in | **không chọn** |
@@ -18,7 +18,7 @@ Status: Approved (CHG-0051). Hai nguồn: loại Amount, min/max/step đọc t�
 ¹ Không ghi trong `params`: suy ra từ trường gốc `skin_protect` của preset (REQ-L01-10/11). `look.{skin_protect, skin_protect_scope}` được đặt khi áp nhóm `color` **hoặc** `look` theo hai yêu cầu đó; có mặt trong `params` ⇒ bỏ qua + báo cáo.
 
 ## 2. Lá lớp `never`
-`geometry.crop.{x, y, w, h, angle}`, `geometry.rotate`, `geometry.flip_h`, `geometry.perspective.*`, `lens.profile_id`, `demosaic.method`, `tone.method`, `exposure.hl_reconstruct` (chọn thuật toán theo máy/nguồn ảnh, không phải look), `ai.*`, `masks`, `retouch.layers`, `heal.ops`.
+`geometry.crop.{x, y, w, h, angle}`, `geometry.rotate`, `geometry.flip_h`, `geometry.perspective.*`, `lens.profile_id`, `demosaic.method`, `tone.method`, `exposure.hl_reconstruct` (chọn thuật toán theo máy/nguồn ảnh, không phải look), `ai.*`, `masks`, `retouch.layers`, `heal.ops`, `effects.grain.seed`.
 
 `geometry.crop.{x, y, w, h}` chỉ đổi gián tiếp khi áp `crop_aspect` (`geom::fit_crop`, REQ-L01-09).
 
@@ -30,7 +30,7 @@ Status: Approved (CHG-0051). Hai nguồn: loại Amount, min/max/step đọc t�
 | `lerp_points` | `curve.{rgb, r, g, b}` | `nodes::curve::lerp_points(A, B, t)` — REQ-P06-11 | y ∈ [0, 1], không giảm |
 | `lerp_polar` | cặp `grading.<zone>.{h, s}` | `lerp_wheel` — P07 plan §2.11 (T-P07-12); L01 không viết lại công thức | s ∈ [0, 100], h ∈ [0, 360) |
 | `scale` | `look.amount` | nếu `(lut_id, film_sim)` của A = B: như `lerp`; ngược lại `v = round(B·t)` | [0, 200] |
-| `discrete` | enum, bool, chuỗi, id, mảng `curve.parametric.splits` (`look.{lut_id, film_sim, skin_protect_scope}`, `profile.id`, `wb.mode`, `denoise.mode`, `lens.{enable, ca}`, `geometry.crop.aspect`) | t = 0 ⇒ A; t > 0 ⇒ B | — |
+| `discrete` | enum, bool, chuỗi, id, mảng `curve.parametric.splits` (`look.{lut_id, film_sim, skin_protect_scope}`, `profile.id`, `wb.mode`, `denoise.mode`, `lens.{enable, ca}`, `geometry.crop.aspect`, `effects.glow.mode`) | t = 0 ⇒ A; t > 0 ⇒ B | — |
 
 Ghi chú:
 - t = 0 trả thẳng A, t = 1 trả thẳng B, không qua công thức (REQ-L01-06).

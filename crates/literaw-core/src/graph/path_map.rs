@@ -5,8 +5,10 @@ use std::collections::HashMap;
 
 use serde_json::Value;
 
+use crate::graph::develop::effects_non_neutral;
 use crate::graph::graph::PipelineGraph;
 use crate::graph::registry::{NodeId, default_registry};
+use crate::params::Effects;
 
 const MAX_REF_DEPTH: usize = 16;
 
@@ -142,6 +144,28 @@ impl PipelineGraph {
             .filter_map(|id| self.index_of(id))
             .min()?;
         self.topo().get(min_idx).copied()
+    }
+
+    /// [`Self::first_dirty`] plus the N16 geometry rule (CHG-0097): while N16 is active it reads
+    /// the view frame, so a change that moves it re-runs from N16, not N17. `lens.ca` only moves
+    /// the R/B samples in N17.
+    #[must_use]
+    pub fn first_dirty_with_effects(
+        &self,
+        changed_paths: &[String],
+        map: &PathToNodeMap,
+        effects: &Effects,
+    ) -> Option<NodeId> {
+        let first = self.first_dirty(changed_paths, map)?;
+        let moves_view = effects_non_neutral(effects)
+            && changed_paths
+                .iter()
+                .any(|p| p != "/lens/ca" && map.node_of(p) == Some(NodeId("N17")));
+        let n16 = NodeId("N16");
+        if moves_view && self.index_of(n16) < self.index_of(first) {
+            return Some(n16);
+        }
+        Some(first)
     }
 }
 

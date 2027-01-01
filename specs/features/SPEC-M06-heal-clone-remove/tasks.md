@@ -26,8 +26,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-HEAL-003 (vành [2r, 6r], tránh protect và đích khác, SSD ≤ 1,2× brute-force, tie-break khi cùng chi phí và hết nguồn).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #638)
 
 ## T-M06-03 — Clone + Poisson multigrid CPU f64
 - **Refs:** REQ-M06-04, REQ-M06-05, AC-M06-05
@@ -48,8 +48,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-HEAL-005 (GPU vs CPU ≤ 1e-3 tương đối, ΔE00 max ≤ 0,5, fallback giữ kết quả đúng).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #676)
 
 ## T-M06-05 — Remove cổ điển: pyramid + NNF ngẫu nhiên + EM bỏ phiếu, tất định theo khối
 - **Refs:** REQ-M06-06, REQ-M06-14, AC-M06-06
@@ -59,8 +59,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-HEAL-006 (1 vs 8 luồng bit-identical), TC-GOLD-HEAL-001 (PSNR ≥ 24 dB, tỷ lệ patch dùng hơn 20 lần ≤ 5 %).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #651)
 
 ## T-M06-06 — Khớp nhiễu sau remove
 - **Refs:** REQ-M06-08, AC-M06-07
@@ -70,8 +70,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-HEAL-003 (σ vùng lấp trong ±20 % σ vành trên nền nhiễu tổng hợp và seed tất định).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #653)
 
 ## T-M06-07 — Node N04R + HealPatchCache + chuỗi khóa ROI + ghép tile
 - **Refs:** REQ-M06-02, REQ-M06-12, REQ-M06-13, AC-M06-02, AC-M06-03, AC-M06-10
@@ -81,8 +81,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-HEAL-002 (span tính vá, overlap bắc cầu, ROI cũ/mới), TC-UNIT-HEAL-002 (đặt chấm với EXIF/méo ≤ 0,5 px), TC-INT-HEAL-004 (tile parity ≤ 0,1).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #673)
 
 ## T-M06-08 — Engine API `HealEngine` dùng chung R02
 - **Refs:** REQ-M06-18, AC-M06-13
@@ -92,8 +92,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-HEAL-007 (cùng ảnh ROI, alpha và nguồn cho ra byte giống đường M06).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #657)
 
 ## T-M06-09 — Hoãn sau 1.0 — Hồ sơ license inpaint và spike ONNX/DirectML
 - **Refs:** REQ-M06-07, Q2, Q4, BLK-012
@@ -125,8 +125,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-HEAL-001 (History, auto→classic, từ chối ai), TC-INT-HEAL-003 (kết quả tạm, hủy ≤ 200 ms, bỏ kết quả cũ), TC-INT-HEAL-007 (mạng và log).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #693)
 
 ## T-M06-12 — UI Heal/Clone/Remove, handle, a11y và trước/sau
 - **Refs:** REQ-M06-11, REQ-M06-19, REQ-M06-21, AC-M06-15, Q8
@@ -136,8 +136,8 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-E2E-HEAL-001 (vi/en, bàn phím, nguồn/đích, trước/sau, undo, tooltip).
 - **DoD:**
-  - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code/tài liệu + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #700)
 
 ## T-M06-13 — i18n + tooltip + Sổ hướng dẫn
 - **Refs:** REQ-M06-21, §6
@@ -159,7 +159,7 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **Test trước:** TC-GOLD-HEAL-001, TC-GOLD-HEAL-002, TC-GOLD-HEAL-003, TC-E2E-HEAL-002 (protocol người và biên bản chấm).
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #690): bộ đánh giá đã có; AC-M06-10 chưa đạt và chưa có retoucher chấm (verification.md §9).
 
 ## T-M06-15 — Benchmark Tier A/B/C và gate bật mặc định
 - **Refs:** REQ-M06-22, AC-M06-09, AC-M06-16, §5
@@ -171,3 +171,13 @@ Routing theo SDD §7.2. **DoD chung:** test trước (gắn TC-ID), fmt/clippy h
 - **DoD:**
   - [ ] Code/tài liệu + test xanh · [ ] RTM + verification
 - **Trạng thái:** Todo
+
+## T-M06-16 — Chạy danh sách heal/clone đã lưu qua N04R
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-M06-02, REQ-M06-12, REQ-M06-13, contracts/heal_types.rs
+- **Depends:** T-M01-17, T-M06-07, T-M06-08, T-M06-11
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/n04r_heal.rs,tiles/inverse_map.rs}`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Đưa node và cache vá mà T-M06-07 đã gắn sau N04N vào hai entry point thật. Resolve ops sidecar theo đúng thứ tự và vùng O→S, cấp OpSourceRegion cho tile planner kể cả phụ thuộc chồng lấp bắc cầu. Dùng chung khóa đầu vào và vá ở L0/preview theo hợp đồng M06. Giữ gate CHG-0076 với Remove classic và trạng thái engine_unavailable khi bị khóa; giữ Remove AI sau 1.0.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** TC-INT-HEAL-002, TC-INT-HEAL-004 và TC-INT-PIPE-010 qua executor preview + export. Kiểm clone nguồn bên kia biên tile, Heal Poisson, hai op chồng lấp và đổi crop/WB sau khi lưu. So vùng vá của preview với export từ sidecar. Với Remove classic, chạy cùng phép so trong cấu hình kiểm thử cho phép và kiểm hành vi báo engine không khả dụng trong cấu hình mặc định.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Done (PR #680)

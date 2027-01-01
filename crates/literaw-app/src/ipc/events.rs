@@ -6,7 +6,7 @@ use super::error::IpcError;
 use literaw_color::lut::CubeFile;
 use literaw_core::nodes::look::LookResolved;
 use literaw_core::nodes::look::encode::InputSpace;
-use literaw_core::nodes::look::resolve::{FILM_SIM_PTR, LUT_ID_PTR, resolve_look};
+use literaw_core::nodes::look::resolve::{FILM_SIM_PTR, LUT_ID_PTR};
 pub use literaw_core::params::ChangeSource;
 use literaw_core::params::Look;
 use serde::{Deserialize, Serialize};
@@ -27,6 +27,7 @@ pub const REGISTERED_EVENT_NAMES: &[&str] = &[
     DevRenderState::NAME,
     DevOpenFailed::NAME,
     DevMaskState::NAME,
+    DevHealState::NAME,
     crate::session::events::DevSidecarState::NAME,
     SettingsChanged::NAME,
     AppLocaleChanged::NAME,
@@ -123,8 +124,7 @@ impl LutMissingGate {
     ) -> LookResolved {
         let film_sim = look.film_sim.as_deref();
         let lut_id = look.lut_id.as_deref();
-        let (resolved, missing) =
-            resolve_look(film_sim, lut_id, look.amount, look.skin_protect, load);
+        let (resolved, missing) = LookResolved::from_look(look, load);
         if !missing.is_empty() {
             let mut seen = self
                 .seen
@@ -291,6 +291,33 @@ pub enum MaskAiState {
     Ok,
     AiPending,
     AiUnavailable,
+}
+
+/// Progress of the patch of one heal op.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum HealTaskState {
+    Preview,
+    Computing,
+    Settled,
+    Failed,
+    Cancelled,
+}
+
+/// Emitted when the task of a heal op changes state (SPEC-M06 `contracts/ipc-heal.md` §2).
+#[derive(Debug, Clone, PartialEq, Serialize, Type, Event)]
+#[tauri_specta(event_name = "dev://heal-state")]
+#[serde(rename_all = "camelCase")]
+pub struct DevHealState {
+    pub session_id: String,
+    pub op_id: String,
+    pub params_version: u32,
+    /// Orders updates of the session; a smaller one is stale.
+    #[serde(rename = "gen")]
+    pub generation: u32,
+    pub state: HealTaskState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<IpcError>,
 }
 
 /// A mask or the stroke budget of the image changed (`dev://mask-state`, CHG-0083).

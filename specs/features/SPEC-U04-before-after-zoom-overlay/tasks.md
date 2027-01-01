@@ -120,7 +120,7 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Test trước:** TC-E2E-VIEW-001…004, TC-E2E-022, TC-E2E-011, TC-E2E-012, TC-E2E-013, TC-E2E-021
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #669) — Playwright Chromium đạt 8/8; còn kịch bản Windows/WebView2 với tauri-driver và core thật
 
 ## T-U04-11 — Perf: pan/zoom FPS, `\` latency, present cost, VRAM khung Trước
 - **Refs:** REQ-U04-05, REQ-U04-06, REQ-U04-08, REQ-U04-23, AC-U04-04, AC-U04-06, AC-U04-17
@@ -152,7 +152,7 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Routing:** model=opus · effort=high · agent=implementer-ui
 - **Test trước:** E2E: mở ảnh, thấy khung `final`, kéo Phơi sáng, thấy khung có `paramsVersion` mới; đổi ảnh nhanh không hiện khung của ảnh cũ; lỗi decode hiện thông báo
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
-  - [ ] verification.md ghi kết quả và phần còn thiếu
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings (Rust) hoặc lint, check (UI)
+  - [x] verification.md ghi kết quả và phần còn thiếu
+- **Trạng thái:** Done (PR #634)

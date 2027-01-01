@@ -8,7 +8,7 @@
 
 ## 1. Ký hiệu
 - Oklab `(L, a, b)`, `C = √(a² + b²)`, `h = atan2(b, a)`; đo trong CIELAB D50: `L*, a*, b*, C*ab, h_ab`.
-- Quan hệ dùng để đặt trần trong Oklab (chính xác cho màu trung tính, sai số < 0,6 L* với C*ab ≤ 15 — kiểm bằng TC-UNIT-FEAT-004): `L* ≈ 116·L − 16` ⇒ L* 92 ↔ L = 0,931; ΔL* 12 ↔ ΔL = 0,103; ΔL* 10 ↔ 0,086; ΔL* 8 ↔ 0,069. Các hằng Oklab là knee và giá trị ứng viên. Kiểm trần thực trong Lab D50 theo MT-1 của P04 (`literaw_color::measure::Mt0::mt1`) sau trộn và gamut map (DEC-073).
+- Với màu trung tính ở nhánh căn bậc ba của CIELAB (`Y/Y_n > 216/24389`), `L* ≈ 116·L − 16` giải thích các hằng ứng viên Oklab: L* 92 ↔ L = 0,931; ΔL* 12 ↔ ΔL = 0,103; ΔL* 10 ↔ 0,086; ΔL* 8 ↔ 0,069. Kiểm trần thực trong Lab D50 theo MT-1 của P04 (`literaw_color::measure::Mt0::mt1`) sau trộn và gamut map (DEC-073, CHG-0090).
 - `SC(x; k, c) = x` nếu x ≤ k; ngược lại `k + (c − k)·tanh((x − k)/(c − k))` — soft-clip liên tục C¹, luôn < c.
 - `IOD` = khoảng cách tâm hai mống mắt của mặt (px ở mức render ℓ, `IOD(ℓ) = IOD(L0)/2^ℓ`).
 - Thống kê vùng X trên mask α (pixel α ≥ 0,5): `x̃ = median`, `σ̂_x = 1,4826·MAD`, `p_k` = phân vị k (histogram 4096 bin, tất định).
@@ -37,6 +37,7 @@
 ### 3.4 Làm nét mắt (`detail` d) — REQ-R04-06
 - Dải: `eye_l/r` trừ pixel bảo vệ, giãn bất đối xứng (0,15·IOD lên trên, 0,05·IOD hướng khác), feather 0,03·IOD.
 - `L1 = L + 0,8·(d/100)·(L − G_{0,008·IOD}(L))`; kẹp `[min₅ₓ₅(L) − 0,005; max₅ₓ₅(L) + 0,005]`; a, b không đổi. Đặt trọng số về 0 trên pixel được bảo vệ sau khi giãn.
+- Tiêu chí đo mức tăng năng lượng (CHG-0094): tổng bình phương Laplacian 4 lân cận của `L` trên vùng mi (`sau/trước − 1`, ở `detail = 100`, `IOD 80–800 px`) đạt ≥ +40 % với mi phân giải rõ (`mi ≥ 2 px`, độ mờ quang học `σ ≤ 0,5 px`) và ≥ +10 % với mi mảnh hơn hoặc mờ hơn (`mi 1 px` hoặc `0,5 < σ ≤ 1 px`); bỏ cận trên 80 %, halo chặn bởi overshoot ≤ 0,005 L và ngoài dải mắt không đổi; `TC-GOLD-EYE-001` kiểm tra trực quan chống làm nét quá tay ở `IOD 400–800 px`.
 ### 3.5 Răng (`amount` t, s = t/100) — REQ-R04-08
 - Bỏ qua nếu `mouth_inner` thiếu/rỗng, `area(teeth) < 0,05·area(mouth_inner)` hoặc `low_confidence` (REQ-M04-11).
 - `w_t = α_teeth_eroded·(1 − smoothstep(ã + 2σ̂_a; ã + 4σ̂_a; a))`, erode 0,01·IOD.

@@ -1,0 +1,3 @@
+packages:
+  - "ui"
+  - "tools/i18n-check"

@@ -34,6 +34,7 @@ literaw-gpu = { workspace = true }
 literaw-io = { workspace = true }
 literaw-preset = { workspace = true }
 literaw-raw = { workspace = true }
+literaw-retouch = { workspace = true }
 literaw-license = { workspace = true }
 literaw-telemetry = { workspace = true }
 literaw-testffi = { path = "../literaw-testffi", version = "0.1.0", optional = true }
@@ -56,6 +57,9 @@ sha2 = "0.11"
 zip = { version = "9", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
+# ADR-012 / BOM #23 (CHG-0024): WebView2 SharedBuffer preview sink (T-P11-21).
+webview2-com = "0.39"
+windows = "0.62"
 windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
@@ -93,6 +97,7 @@ harness = false
 [dev-dependencies]
 criterion = "0.8"
 dcp-gen = { path = "../../tools/dcp-gen" }
+jsonschema = { version = "0.67", default-features = false }
 literaw-testffi = { path = "../literaw-testffi", version = "0.1.0" }
 proptest = "1"
 tempfile = "3"

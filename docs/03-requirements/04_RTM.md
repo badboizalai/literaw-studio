@@ -143,7 +143,7 @@
 | FR-125 | Preview khi di chuột | US-040 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | MVP |
 | FR-126 | Gói trend pack | US-041 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | v1 |
 | FR-127 | Preset kèm LUT | US-044 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | MVP |
-| FR-128 | Profile ngữ cảnh chụp | US-047 | TC-UNIT-CTX-*, TC-E2E-CTX-* | v1 |
+| FR-128 | Profile ngữ cảnh chụp | US-047 | TC-UNIT-CTX-*, TC-UNIT-GRD-008…009, TC-E2E-CTX-* | v1 |
 | FR-129 | Cảnh báo "lạm dụng làm đẹp" | US-066 | TC-UNIT-CTX-*, TC-E2E-CTX-* | v1 |
 | FR-130 | Profile tông da | US-066 | TC-UNIT-CTX-*, TC-E2E-CTX-* | v1 |
 | FR-131 | Profile tùy chỉnh | US-066 | TC-UNIT-CTX-*, TC-E2E-CTX-* | v1 |
@@ -419,8 +419,10 @@ Bảng RTM chưa có cột SPEC (DEC-009: `rtm-gen` sẽ sinh). Ánh xạ của 
 | FR-195; NFR-047, 048, 065 (phần cục bộ); FR-193 (phần tạo báo cáo cục bộ); NFR-015, NFR-031, NFR-050 (chưa đóng, xem verification §2, §8) | SPEC-F06 | TC-UNIT-LOG-001…011, TC-INT-LOG-001…006, TC-PERF-LOG-001…002 (002 chưa làm) |
 | FR-133, 134, 135, 137, 138, 139 | SPEC-U08 | TC-UNIT/INT/PERF/E2E-BAT-*, TC-E2E-005 |
 | FR-147 | SPEC-U08 (cạnh P12) | TC-PERF-BAT-005 |
-| FR-176, 177, 178, 179, 181 | SPEC-U09 | TC-UNIT/INT/PERF/E2E-SET-*, TC-E2E-019 |
-| FR-180, FR-171 | SPEC-U01, SPEC-U09 | — |
+| FR-176, FR-178 | SPEC-U09 | TC-INT-SET-002…006, TC-E2E-SET-003, TC-PERF-SET-001…002 |
+| FR-177, FR-181 | SPEC-U09 | TC-UNIT-SET-005, TC-INT-SET-007…009, TC-E2E-SET-004, TC-E2E-016/018/019 |
+| FR-171, FR-179 | SPEC-U01, SPEC-U09 | TC-UNIT-SET-006…008, TC-E2E-SET-005…007, TC-E2E-013/021 |
+| FR-180 | SPEC-U01, SPEC-U09 | TC-UNIT-SET-009, TC-E2E-SET-001…002, TC-E2E-014/019, TC-PERF-SET-003 |
 | FR-136 | SPEC-U08 (DEC-150) | TC-UNIT-BAT-007, TC-INT-BAT-014/015, TC-PERF-BAT-006, TC-E2E-BAT-008 |
 | FR-106 | SPEC-R07 | TC-UNIT-BODY-003/008, TC-GOLD-BODY-001/003 |
 | FR-107 | SPEC-R07 | TC-UNIT-BODY-003/009, TC-GOLD-BODY-001 |
@@ -475,6 +477,9 @@ Bảng RTM chưa có cột SPEC (DEC-009: `rtm-gen` sẽ sinh). Ánh xạ của 
 | FR-119 (phần P07, `lerp_hsl`/`lerp_grading`) | SPEC-P07 (cạnh P02/L01) | TC-UNIT-HSL-005 |
 | NFR-004, NFR-034, NFR-038, NFR-039 | SPEC-P07 | TC-UNIT-HSL-001…006, TC-UNIT-CG-001…002, TC-INT-HSL-001…002, TC-INT-PIPE-004, TC-INT-PIPE-019, TC-GOLD-HSL-001…002, TC-GOLD-CG-001…002, TC-PERF-HSL-001 |
 | FR-118, FR-119, FR-122…127; NFR-004, NFR-029, NFR-032, NFR-034, NFR-039, NFR-046, NFR-056, NFR-057 | SPEC-L01 | TC-UNIT-PRESET-001…006, TC-UNIT-PRESET-020…028, TC-INT-PRESET-001…007, TC-GOLD-PRESET-001…002, TC-E2E-PRESET-001…003, TC-PERF-PRESET-001…003 ([báo cáo kiểm chứng](../../specs/features/SPEC-L01-preset-engine/verification.md)) |
+| FR-027 (vùng điều khiển và đọc điểm ảnh) | SPEC-U03 · REQ-U03-16, REQ-U03-17 · AC-U03-12 | TC-UNIT-DEVUI-012 đạt trên mock; TC-E2E-DEVUI-002 còn bỏ qua. [Bằng chứng SPEC-U03](../../specs/features/SPEC-U03-develop-panels-controls/verification.md#1-ma-trận-ac) |
+| FR-032 (cuộn slider) | SPEC-U03 · REQ-U03-10 · AC-U03-08 | TC-UNIT-DEVUI-008 đạt trên jsdom; còn phản hồi beta. [Bằng chứng SPEC-U03](../../specs/features/SPEC-U03-develop-panels-controls/verification.md#1-ma-trận-ac) |
+| FR-164, FR-165 (tooltip Develop); NFR-051, NFR-052, NFR-054 | SPEC-U03 · REQ-U03-28, REQ-U03-29 · AC-U03-19 | TC-UNIT-DEVUI-019, TC-E2E-003, TC-E2E-021 đạt ở phạm vi component và Chromium advanced vi/en với IPC giả lập. AC còn mở cho ba chế độ và kiểm chứng bàn phím trên Windows. [Bằng chứng SPEC-U03](../../specs/features/SPEC-U03-develop-panels-controls/verification.md#1-ma-trận-ac) |
 
 ## 6. Chi tiết AC — SPEC-M01
 | AC | REQ | Test và trạng thái | Bằng chứng |

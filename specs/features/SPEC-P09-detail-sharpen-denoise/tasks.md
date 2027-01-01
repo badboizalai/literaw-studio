@@ -150,3 +150,23 @@ status: Draft
 - **Test trước:** `pnpm i18n:check` xanh
 - **DoD:** DoD chung.
 - **Trạng thái:** Done (PR #391)
+
+## T-P09-15 — Dùng cùng mô hình nhiễu cho khử nhiễu màu mặc định
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P09-11, contracts/noise_model.schema.json, contracts/detail_types.rs
+- **Depends:** T-P10-20, T-P09-03, T-P09-04, T-P09-07, T-P09-10
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,nodes/denoise/noise_model.rs}`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Cấp cùng NoiseModel ước lượng từ vùng trung tâm L0, với wb_ref/loại CFA và seed N04 của ảnh, cho preview lẫn export; dùng lại ước lượng theo khóa seed, level scaling và halo của N04N. Dùng N04N CPU có sẵn nếu GPU preview chưa chạy được N04N. Giữ chroma=25 cho RAW và mặc định RGB trong hợp đồng.
+- **Routing:** model=sonnet · effort=high · agent=implementer-rust
+- **Test trước:** TC-UNIT-DET-002, TC-INT-PIPE-005 và TC-INT-PIPE-010 qua executor preview + export trên RAW nhiễu màu. Chroma mặc định = 25 giảm nhiễu đúng ở cả hai đầu so với chroma=0; kiểm thêm luma/detail khác mặc định, cache và tile 512/1024. Preview khi GPU bật vẫn áp N04N qua backend được chọn và khớp export.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Done (PR #683)
+
+## T-P09-16 — Áp cùng fallback classic cho lựa chọn AI denoise
+- **Refs:** [CHG-0095](../../changes/CHG-0095-v1-executor-full-chain/proposal.md), REQ-P09-12, AC-P09-07, contracts/detail_types.rs
+- **Depends:** T-P09-15, T-P09-04, T-M02-04
+- **Files:** `crates/literaw-core/src/{graph/develop.rs,graph/registry.rs,nodes/denoise/mod.rs}`, `crates/literaw-app/src/session/open.rs`, `crates/literaw-app/src/export/develop.rs`, `crates/literaw-app/src/ipc/events.rs`, `crates/literaw-gpu/src/develop.rs`, `crates/literaw-core/tests/develop_chain.rs`, `crates/literaw-app/tests/{open_image_ipc,export_job}.rs`
+- **Mô tả:** Gọi hợp đồng run_denoise chung của P09. Model/backend thiếu hoặc lỗi dùng cùng classic và tham số luma/chroma cho cả preview/export, báo ai_unavailable một lần trong phiên. Giữ chế độ và strength đã lưu, giữ kiểm tra model của M02; việc cấp backend/model denoise thật thuộc spec AI riêng.
+- **Routing:** model=sonnet · effort=medium · agent=implementer-rust
+- **Test trước:** AC-P09-07 và TC-INT-PIPE-010 qua executor preview + export. RAW chế độ AI được nạp từ sidecar, thiếu model hoặc backend fixture báo lỗi; ở mỗi đường kết quả bit-identical với classic tương ứng, preview settled khớp export trong ngưỡng chung, đúng một sự kiện trong phiên và snapshot giữ nguyên.
+- **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
+- **Trạng thái:** Done (PR #701)

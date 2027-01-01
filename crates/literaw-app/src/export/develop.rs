@@ -1,0 +1,481 @@
+//! The production [`ExportRenderer`] (SPEC-P12 T-P12-11): LibRaw decode, full-size N04, then the
+//! Develop executor of the preview behind [`TileExporter`] (CHG-0085).
+
+use std::sync::{Arc, Mutex, PoisonError};
+
+use literaw_core::compare::SourceFrame;
+use literaw_core::export::{
+    ExportRender, ExportSource, ExportStats, PyrError, RowSink, TileExporter,
+};
+use literaw_core::geom::{GeomMap, VignetteParamsGpu};
+use literaw_core::graph::develop::{demosaic_l0, noise_seed_key};
+use literaw_core::graph::{
+    AdapterClass, CacheBudget, DevelopConfig, DevelopExecutor, ExecError, LutLoader,
+    MemoryNodeCache, RenderCtx, SourceColor,
+};
+use literaw_core::memory::DegradeStep;
+use literaw_core::nodes::color_base::ColorBaseSource;
+use literaw_core::nodes::demosaic::{CfaKind, DemosaicSource};
+use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
+use literaw_core::nodes::output::{BitDepth, OutputTarget, OutputTransform};
+use literaw_core::nodes::output_sharpen::{
+    OutputSharpenAmount, OutputSharpenConfig, OutputSharpenFor, OutputSharpenTilePost,
+    apply_export_resize,
+};
+use literaw_core::nodes::wb::WbResolved;
+use literaw_core::optics::resolve::ImageLens;
+use literaw_core::params::{DevelopParams, WbMode};
+use literaw_core::pyramid::build::build_from_mosaic_with_vignette;
+use literaw_core::pyramid::level::GpuTier;
+use literaw_core::raw::RawSource;
+use literaw_core::settings::SettingsStore;
+use literaw_core::stats::awb::seed_auto_wb;
+use literaw_core::tiles::choose_tile_size;
+use literaw_gpu::nodes::demosaic::wgpu;
+use literaw_gpu::selftest::{SelftestConfig, acquire_adapter};
+use literaw_io::export::metadata::{SourceMeta, read_exif};
+use literaw_io::export::{Bits, ExportSettings, Format, SharpenAmount, SharpenFor};
+use literaw_raw::{DecodeOptions, LibRawDecoder, RawDecoder};
+use tauri::{AppHandle, Manager, Runtime};
+use tokio_util::sync::CancellationToken;
+
+use super::job::{DecodedExport, ExportImage, ExportRenderer, ExportRunner};
+use super::pipeline::target_kind;
+use crate::commands::batch::color_source;
+use crate::commands::onboarding::settings_backend_to_api;
+use crate::ipc::error::ErrorCode;
+use crate::ipc::events::{DegradeReason, DevDegraded, emit_checked};
+use crate::ipc::gpu::core_tier;
+use crate::ipc::look;
+use crate::ipc::version::SessionRegistry;
+use crate::session::lens_db::LensDbHandle;
+use crate::session::open::{cfa_of, lens_query, raw_error};
+use crate::session::recover::export_with_recovery;
+
+/// Mounts [`ExportRunner`] with the real renderer. Needs the settings and the lens database.
+pub fn mount_export<R: Runtime>(app: &AppHandle<R>) {
+    let handle = app.clone();
+    let sessions = app.clone();
+    app.manage(ExportRunner::with_renderer(Arc::new(DevelopRenderer {
+        lens_db: app.state::<LensDbHandle>().inner().clone(),
+        settings: Arc::clone(app.state::<Arc<SettingsStore>>().inner()),
+        lut_loader: look::render_loader(app),
+        emit: Box::new(move |event| {
+            if let Err(e) = emit_checked(&handle, &event) {
+                tracing::warn!(error = %e, "export event not sent");
+            }
+        }),
+        has_session: Box::new(move |image_id| {
+            sessions
+                .try_state::<SessionRegistry>()
+                .is_some_and(|s| s.briefs().iter().any(|b| b.image_id == image_id))
+        }),
+        gpu: Mutex::default(),
+    })));
+}
+
+struct DevelopRenderer {
+    lens_db: LensDbHandle,
+    settings: Arc<SettingsStore>,
+    lut_loader: Option<LutLoader>,
+    emit: Box<dyn Fn(DevDegraded) + Send + Sync>,
+    /// Whether an image is open: its preview then reports the degradations of its edits.
+    has_session: Box<dyn Fn(&str) -> bool + Send + Sync>,
+    /// Opened by the first export, with the `settings.gpu` it was opened for.
+    gpu: Mutex<Option<(SelftestConfig, Arc<Gpu>)>>,
+}
+
+struct Gpu {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    exporter: TileExporter,
+    tier: GpuTier,
+}
+
+/// The decoded RAW. Its pixels stay a mosaic until the render, because the next image is decoded
+/// while this one renders.
+struct Payload {
+    source: DemosaicSource,
+    color: Arc<ColorBaseSource>,
+    cfa: CfaKind,
+    map: GeomMap,
+    ctx: RenderCtx,
+}
+
+impl ExportRenderer for DevelopRenderer {
+    fn decode(
+        &self,
+        image: &ExportImage,
+        cancel: &CancellationToken,
+    ) -> Result<DecodedExport, ErrorCode> {
+        let params = image.params();
+        if let Some(path) = unsupported_edit(params) {
+            return Err(unsupported(image, path));
+        }
+        let path = image.path().ok_or(ErrorCode::NotFound)?;
+        let options = DecodeOptions::default();
+        let file = RawSource::open(path, &options.limits, cancel).map_err(|e| raw_error(e).code)?;
+        let raw = LibRawDecoder
+            .decode(&file, &options, cancel)
+            .map_err(|e| raw_error(e).code)?;
+        if raw.partial {
+            tracing::warn!(
+                image = image.image_id(),
+                "RAW has data errors, the export may be incomplete"
+            );
+        }
+        let color = Arc::new(color_source(&raw).map_err(|e| e.code)?);
+        let (cfa, Some(kind)) = cfa_of(&raw.cfa) else {
+            return Err(ErrorCode::DecodeUnsupportedCamera);
+        };
+
+        let size = (raw.width, raw.height);
+        let shot = lens_query(raw.meta);
+        let frame = SourceFrame {
+            size,
+            exif: raw.orientation,
+            focal_35mm: shot.focal35_mm,
+        };
+        let lens = ImageLens::new(self.lens_db.get(), shot).resolve(&params.lens, size);
+        let map = GeomMap::of_image(&params.geometry, &frame, lens);
+        Ok(DecodedExport {
+            src_size: map.out_size,
+            meta: SourceMeta {
+                // shortcut: TIFF-based RAW only, CR3 and RAF export without EXIF; build the fields
+                // from `ImageMeta` to cover them.
+                exif: read_exif(file.as_bytes()).unwrap_or_default(),
+                ..SourceMeta::default()
+            },
+            payload: Box::new(Payload {
+                source: DemosaicSource {
+                    mosaic: raw.mosaic,
+                    width: raw.width,
+                    height: raw.height,
+                    cfa,
+                    black_per_cfa: raw.color.black_per_cfa,
+                    white: raw.color.white,
+                    wb_ref: raw.color.wb_as_shot,
+                    partial: raw.partial,
+                },
+                color,
+                cfa: kind,
+                map,
+                ctx: RenderCtx {
+                    source_fast_hash: file.info().fast_hash.0.clone(),
+                    decoder_version: LibRawDecoder.version(),
+                    working_space: "rec2020_linear",
+                    display_profile: None,
+                    adapter: AdapterClass::Cpu,
+                },
+            }),
+        })
+    }
+
+    #[allow(clippy::too_many_lines)] // one linear render: seed, executor, tiles
+    fn render(
+        &self,
+        image: &ExportImage,
+        decoded: DecodedExport,
+        out_size: (u32, u32),
+        settings: &ExportSettings,
+        sink: &mut dyn RowSink,
+        cancel: &CancellationToken,
+    ) -> Result<(), ErrorCode> {
+        let payload = decoded
+            .payload
+            .downcast::<Payload>()
+            .map_err(|_| ErrorCode::Unknown)?;
+        let Payload {
+            source,
+            color,
+            cfa,
+            map,
+            ctx,
+        } = *payload;
+        let params = image.params();
+        if DevelopExecutor::ai_denoise_unavailable(params) && !(self.has_session)(image.image_id())
+        {
+            (self.emit)(DevDegraded {
+                session_id: image.image_id().to_owned(),
+                reason: DegradeReason::AiUnavailable,
+                path: None,
+            });
+        }
+        let vignette = VignetteParamsGpu::of_lens(map.lens.as_ref(), map.src_size);
+        // Opposed highlight reconstruction needs a full N04 frame; prepare it once for the tiles.
+        let l0 =
+            demosaic_l0(&source, vignette, params, cancel).map_err(|e| exec_code(image, &e))?;
+        let auto_wb =
+            auto_wb(&ctx, &color, &vignette, &source, params).map_err(|e| exec_code(image, &e))?;
+        let config = DevelopConfig {
+            color: SourceColor::Raw(color),
+            long_edge_l0: l0.w.max(l0.h),
+            noise_model: DevelopExecutor::needs_noise_model(params).then(|| {
+                estimate_l0_noise(
+                    noise_seed_key(&ctx, &source, &vignette, params),
+                    &l0,
+                    source.wb_ref,
+                )
+            }),
+            cfa: Some(cfa),
+            lut_loader: self.lut_loader.clone(),
+        };
+        drop(source);
+        // A tile is rendered once, so keeping its nodes would only cost RAM.
+        let cache = MemoryNodeCache::new(CacheBudget {
+            gpu_bytes: 0,
+            cpu_bytes: 0,
+        });
+        let mut executor =
+            DevelopExecutor::new(config, Arc::new(cache)).map_err(|e| exec_code(image, &e))?;
+        executor.set_auto_wb(auto_wb);
+        let executor = Arc::new(executor);
+        let mut source = executor
+            .tile_source(
+                ExportSource::Linear(Arc::new(l0)),
+                params.clone(),
+                ctx,
+                image.image_id(),
+                0,
+                false,
+                cancel.clone(),
+            )
+            .with_geometry(&map);
+        let (map, _) = apply_export_resize(&map, out_size);
+        let kind = target_kind(settings.color_space);
+        let bits = bit_depth(&settings.format);
+        let target = OutputTarget {
+            kind,
+            icc_hash: None,
+            bits,
+            dither: bits == BitDepth::U8,
+        };
+        let output = OutputTransform::new(target, None).map_err(|_| ErrorCode::Unknown)?;
+
+        let mut gpu = self.gpu(false)?;
+        let attempt = |sink: &mut dyn RowSink, retry: bool| -> Result<ExportStats, PyrError> {
+            if retry {
+                gpu = self.gpu(true).map_err(|_| PyrError::DeviceLost)?;
+            }
+            let post = OutputSharpenTilePost::new(
+                &gpu.device,
+                &gpu.queue,
+                sharpen_config(settings),
+                kind,
+                [out_size.0, out_size.1],
+                None,
+            );
+            let heal_ops = source.heal_regions(&map).map_err(|e| match e {
+                ExecError::Cancelled => PyrError::Cancelled,
+                e => PyrError::Render(e.to_string()),
+            })?;
+            let request = ExportRender {
+                session: image.image_id(),
+                map: &map,
+                output: &output,
+                lut: None,
+                pre_n17_halo: source.pre_n17_halo(),
+                heal_ops: &heal_ops,
+                post: Some(&post),
+                // Adapters of tier A and B have more than the 1 GiB the other rule asks for.
+                tile: choose_tile_size(u64::MAX, gpu.tier, DegradeStep::None),
+            };
+            gpu.exporter
+                .export(&request, &mut source, sink, cancel, &|_, _| {})
+        };
+        export_with_recovery(image.image_id(), cancel, sink, attempt, |e| (self.emit)(e))
+            .map(drop)
+            .map_err(|e| {
+                if !matches!(e, PyrError::Cancelled) {
+                    tracing::warn!(image = image.image_id(), error = %e, "image not exported");
+                }
+                match e {
+                    PyrError::Cancelled => ErrorCode::Cancelled,
+                    PyrError::OutOfMemory => ErrorCode::Oom,
+                    PyrError::DeviceLost => ErrorCode::GpuDeviceLost,
+                    PyrError::Sink(_) | PyrError::Render(_) => ErrorCode::Unknown,
+                }
+            })
+    }
+}
+
+impl DevelopRenderer {
+    /// The device of `settings.gpu`; a new one if the setting changed or the device was `lost`.
+    fn gpu(&self, lost: bool) -> Result<Arc<Gpu>, ErrorCode> {
+        let gpu = self.settings.get().gpu;
+        let wanted = SelftestConfig {
+            adapter: gpu.adapter,
+            backend: settings_backend_to_api(gpu.backend),
+            ..SelftestConfig::default()
+        };
+        let mut open = self.gpu.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((config, gpu)) = &*open
+            && !lost
+            && *config == wanted
+        {
+            return Ok(Arc::clone(gpu));
+        }
+        *open = None;
+        let unavailable = |e: &dyn std::fmt::Display| {
+            tracing::error!(error = %e, "no GPU device for the export");
+            ErrorCode::GpuUnavailable
+        };
+        let (adapter, summary) = acquire_adapter(&wanted).map_err(|e| unavailable(&e))?;
+        let limits = adapter.limits();
+        let descriptor = wgpu::DeviceDescriptor {
+            label: Some("export"),
+            required_limits: limits,
+            ..Default::default()
+        };
+        let (device, queue) = tauri::async_runtime::block_on(adapter.request_device(&descriptor))
+            .map_err(|e| unavailable(&e))?;
+        let gpu = Arc::new(Gpu {
+            exporter: TileExporter::new(&device, &queue),
+            device,
+            queue,
+            tier: core_tier(summary.tier),
+        });
+        *open = Some((wanted, Arc::clone(&gpu)));
+        Ok(gpu)
+    }
+}
+
+/// Auto WB from the statistics of the preview seed, so both paths measure the same pixels.
+fn auto_wb(
+    ctx: &RenderCtx,
+    color: &ColorBaseSource,
+    vignette: &VignetteParamsGpu,
+    source: &DemosaicSource,
+    params: &DevelopParams,
+) -> Result<Option<WbResolved>, ExecError> {
+    if params.wb.mode != WbMode::Auto {
+        return Ok(None);
+    }
+    let v = Some(vignette).filter(|v| v.enabled != 0 && v.v != 0.0);
+    seed_auto_wb(ctx, color, v, || {
+        build_from_mosaic_with_vignette(&source.raw_mosaic(), v)
+    })
+    .map(Some)
+    .map_err(|e| ExecError::Other(e.to_string()))
+}
+
+fn exec_code(image: &ExportImage, e: &ExecError) -> ErrorCode {
+    if !matches!(e, ExecError::Cancelled) {
+        tracing::warn!(image = image.image_id(), error = %e, "image not exported");
+    }
+    match e {
+        ExecError::Cancelled => ErrorCode::Cancelled,
+        ExecError::Oom => ErrorCode::Oom,
+        ExecError::DeviceLost => ErrorCode::GpuDeviceLost,
+        ExecError::Other(_) => ErrorCode::Unknown,
+    }
+}
+
+/// Logs which edit stops the export; `path` is a JSON Pointer into the params. The job summary
+/// has room for the code only (`contracts/export_types.rs`).
+fn unsupported(image: &ExportImage, path: &'static str) -> ErrorCode {
+    tracing::warn!(
+        image = image.image_id(),
+        path,
+        "this edit cannot be exported yet"
+    );
+    ErrorCode::InvalidArg
+}
+
+/// The first edit [`DevelopExecutor`] would skip or replace with only a warning. Keep in step with
+/// SPEC-P11 `verification.md` §6.1.
+fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
+    let effects = &p.effects;
+    [
+        // Classic Remove stays locked by default (CHG-0076, `engine_unavailable`).
+        ("/heal/ops", DevelopExecutor::heal_engine_unavailable(p)),
+        // No AI plane reaches the export yet, and dropping the mask would go unnoticed.
+        ("/masks", DevelopExecutor::needs_ai_masks(p)),
+        ("/retouch", !p.retouch.layers.is_empty()),
+        (
+            "/profile",
+            !matches!(p.profile.id.as_str(), "vn_neutral" | "camera_matrix")
+                || p.profile.intensity != 100,
+        ),
+        (
+            "/effects",
+            effects.grain.amount != 0
+                || effects.vignette.amount != 0
+                || effects.glow.amount != 0
+                || effects.halation.amount != 0,
+        ),
+    ]
+    .into_iter()
+    .find_map(|(path, active)| active.then_some(path))
+}
+
+fn bit_depth(format: &Format) -> BitDepth {
+    match format {
+        Format::Tiff {
+            bits: Bits::B16, ..
+        }
+        | Format::Png { bits: Bits::B16 } => BitDepth::U16,
+        _ => BitDepth::U8,
+    }
+}
+
+fn sharpen_config(settings: &ExportSettings) -> OutputSharpenConfig {
+    let sharpen = &settings.sharpen;
+    OutputSharpenConfig {
+        for_: match sharpen.for_ {
+            SharpenFor::None => OutputSharpenFor::None,
+            SharpenFor::Screen => OutputSharpenFor::Screen,
+            SharpenFor::Matte => OutputSharpenFor::Matte,
+            SharpenFor::Glossy => OutputSharpenFor::Glossy,
+        },
+        amount: match sharpen.amount {
+            SharpenAmount::Low => OutputSharpenAmount::Low,
+            SharpenAmount::Standard => OutputSharpenAmount::Standard,
+            SharpenAmount::High => OutputSharpenAmount::High,
+        },
+        skin_protect: sharpen.skin_protect,
+        dpi: settings.resize.dpi,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use literaw_core::params::SourceKind;
+    use serde_json::json;
+
+    use super::*;
+
+    // TC-INT-EXP-006: every edit the executor skips stops the export; the ones it runs do not.
+    #[test]
+    fn edits_the_executor_skips_are_refused() {
+        let check = |patch: serde_json::Value| {
+            let params = DevelopParams::from_sparse_json(&patch, SourceKind::Raw).expect("params");
+            unsupported_edit(&params)
+        };
+        for (path, patch) in [
+            ("/profile", json!({"profile": {"id": "other"}})),
+            ("/profile", json!({"profile": {"intensity": 50}})),
+            ("/effects", json!({"effects": {"glow": {"amount": 10}}})),
+        ] {
+            assert_eq!(check(patch), Some(path));
+        }
+        for patch in [
+            json!({}),
+            json!({"wb": {"mode": "auto"}}),
+            json!({"denoise": {"mode": "ai", "luma": 30}}),
+            json!({"look": {"film_sim": "b_test_neg", "lut_id": "u_1"}}),
+            json!({
+                "denoise": {"luma": 30},
+                "tone": {"shadows": 40},
+                "presence": {"texture": 50, "clarity": 30, "dehaze": -25},
+                "vibrance": 20
+            }),
+        ] {
+            assert_eq!(check(patch), None);
+        }
+
+        let mut masked = DevelopParams::default();
+        masked.masks.push(json!({}));
+        assert_eq!(unsupported_edit(&masked), Some("/masks"));
+    }
+}

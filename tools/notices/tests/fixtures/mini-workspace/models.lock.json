@@ -1,0 +1,80 @@
+{
+  "schema_version": 2,
+  "lock_seq": 1,
+  "generated_by": "mini-workspace fixture (T-D07-01)",
+  "models": [
+    {
+      "id": "mediapipe-face-detector-short",
+      "version": "1.0.0",
+      "task": "face_detection",
+      "ship": true,
+      "dev_only": false,
+      "verdict": "GREEN",
+      "commercial": "yes",
+      "source": {
+        "url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        "retrieved_on": "2026-12-30"
+      },
+      "licenses": {
+        "code": {
+          "id": "Apache-2.0",
+          "commercial_ok": "yes",
+          "evidence": [
+            {
+              "ref": "fixture license evidence",
+              "grade": "primary"
+            }
+          ]
+        },
+        "weights": {
+          "id": "Apache-2.0",
+          "commercial_ok": "yes",
+          "evidence": [
+            {
+              "ref": "fixture license evidence",
+              "grade": "primary"
+            }
+          ]
+        },
+        "dataset": {
+          "id": "CC-BY-4.0",
+          "commercial_ok": "yes",
+          "evidence": [
+            {
+              "ref": "fixture license evidence",
+              "grade": "primary"
+            }
+          ]
+        }
+      },
+      "attribution": "MediaPipe Face Detector (Apache-2.0)",
+      "notice_files": [
+        "LICENSE"
+      ],
+      "files": [
+        {
+          "name": "face_detector.onnx",
+          "size": 1024,
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "bundled": true,
+          "url_path": "v1/mediapipe-face-detector-short/1.0.0/face_detector.onnx",
+          "format": "onnx"
+        }
+      ],
+      "io": {
+        "inputs": [],
+        "outputs": [],
+        "canary": {
+          "seed": 1,
+          "tol_max_abs": 0.01
+        }
+      },
+      "requirements": {
+        "providers": [
+          "cpu"
+        ]
+      },
+      "pre_post_impl": "test.face_detector@1"
+    }
+  ]
+}

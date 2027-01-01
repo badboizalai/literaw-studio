@@ -1,35 +1,25 @@
-# CHG đề xuất cho SPEC-P02 — mở rộng `effects.*` và dirty N16 theo geometry (SPEC-L03)
+# Delta chờ CHG liên spec P02/L01 — N16 v1 (SPEC-L03)
 
-Status: Draft — **đề xuất**, không sửa spec P02 tại đây (tạo `specs/changes/CHG-nnnn-effects-schema` khi duyệt). Liên quan DEC đề xuất L-7 (khung tọa độ), L-8 (seed), L-11 (schema).
+CHG-0092 duyệt thiết kế L03. T-L03-01 phải chuẩn bị và áp CHG riêng đã duyệt cho P02/L01 trước khi đổi schema, quy tắc dirty và bảng preset. Nguồn kiểu là `crates/literaw-core/src/params/mod.rs`, hợp đồng sinh là `SPEC-P02/contracts/params.schema.json`.
 
-## 1. Trường mới / đổi
-| Path | Kiểu | Khoảng | Mặc định (neutral) | `x-literaw.amount` | Lớp preset (L01) | Key i18n |
+## 1. Trường thêm vào params/2
+
+| JSON Pointer | Kiểu | Khoảng / enum | Default / neutral | `x-literaw.amount` | Lớp preset (L01) | `x-literaw.i18n` |
 |---|---|---|---|---|---|---|
-| `/effects/grain/seed` | u32 | 0..2³²−1 | 0 | none | never | `effects.grain.seed` |
-| `/effects/vignette/style` | enum | exposure, paint | exposure | discrete | yes | `effects.vignette.style` |
-| `/effects/vignette/highlights` | f32 | 0..100 | 0 | lerp | yes | `effects.vignette.highlights` |
-| `/effects/glow/mode` | enum | bloom, orton | bloom | discrete | yes | `effects.glow.mode` |
-| `/effects/halation/threshold` | f32 | 0..100 | 80 | lerp | yes | `effects.halation.threshold` |
-| `/effects/rays/amount` | f32 | 0..100 | 0 | lerp | yes | `effects.rays.amount` |
-| `/effects/rays/length` | f32 | 0..100 | 50 | lerp | yes | `effects.rays.length` |
-| `/effects/rays/threshold` | f32 | 0..100 | 75 | lerp | yes | `effects.rays.threshold` |
-| `/effects/rays/decay` | f32 | 0..100 | 50 | lerp | yes | `effects.rays.decay` |
-| `/effects/rays/x`, `/effects/rays/y` | f32 | 0..1 | 0,5 / 0,2 | none | never | `effects.rays.source` |
-| `/effects/leak/amount` | f32 | 0..100 | 0 | lerp | yes | `effects.leak.amount` |
-| `/effects/leak/texture_id` | string? | `builtin:*` \| `k_[0-9a-f]{16}` | null | discrete | yes (asset L01) | `effects.leak.texture` |
-| `/effects/leak/blend` | enum | screen, add | screen | discrete | yes | `effects.leak.blend` |
-| `/effects/leak/rotation` | enum | 0, 90, 180, 270 | 0 | discrete | yes | `effects.leak.rotation` |
-| `/effects/leak/flip` | bool | — | false | discrete | yes | `effects.leak.flip` |
-| `/effects/leak/scale` | f32 | 0,5..2 | 1 | lerp | yes | `effects.leak.scale` |
-| `/effects/leak/offset_x`, `/offset_y` | f32 | −1..1 | 0 | lerp | yes | `effects.leak.offset` |
+| `/effects/grain/seed` | u32 | 0..4294967295, bước 1 | 0 | discrete | never | null (không control) |
+| `/effects/vignette/highlights` | i16 | 0..100, bước 1 | 0 | lerp | yes (effects) | `effects.vignette.highlights` |
+| `/effects/glow/mode` | `GlowMode` | `bloom`, `orton` | `bloom` | discrete | yes (effects) | `effects.glow.mode` |
 
-## 2. Dirty
-- Thêm quy tắc `path-to-node.md` §2: thay đổi `/geometry/*` hoặc `/lens/distortion` làm dirty **N16** (ngoài N17) **khi** N16 đang bật vignette/grain/leak/rays — vì `ViewCoordMap` đổi. Cache key N16 chứa `ViewCoordMap.key`.
+Giữ section `DevelopParams.effects: Effects` với `Grain`, `EffVignette`, `Glow`, `Halation`. Các lá cũ đều i16 và giữ khoảng, default, step và Amount P02. Mọi lá mới dùng `x-literaw.node: N16`, tier `advanced`. Catalog bỏ seed ẩn khỏi manifest UI. Gán metadata i18n cho 5 lá cũ đang `null` theo bảng P02: `/effects/vignette/{feather,roundness}`, `/effects/glow/{radius,threshold}`, `/effects/halation/radius`. Giữ key `effects.glow.main` và `effects.halation.main` cho amount. T-L03-01 bổ sung đồng thời tool-leaf vi/en để catalog build được.
 
-## 3. Migration (P13)
-- `params_schema_version` +1; `migrate_params_vN` điền mặc định cho trường mới; pixel với sidecar cũ bit-identical (AC-L03-12).
+## 2. Dirty và halo
 
-## 4. Ảnh hưởng consumer
-- L01 `amount-rules.md`: nhóm `effects` thêm path mới; `grain.seed`, `rays.x/y` = never.
-- L02: `PostCropVignetteStyle`, `PostCropVignetteHighlightContrast` dùng `style`, `highlights`.
-- U-spec panel Hiệu ứng: control mới (Tier 3 cho rays/leak).
+- `PathToNodeMap` vẫn dùng ánh xạ chính `/effects/*` → N16 và `/geometry/*`, `/lens/distortion` → N17. Khi N16 hoạt động, quy tắc dirty bổ sung phải hạ mốc chạy lại đến N16 nếu V, kích thước V hoặc distortion (kênh G) hiệu lực đổi. Tính cả orientation, kích thước nguồn và hiệu lực của lens profile. `lens.ca` chỉ đổi vị trí mẫu màu ở N17, không thuộc lưới kênh G N16.
+- Dùng khóa lưới riêng theo `GeomMap` ở L0. Khóa output dùng đầu vào N15, params, dữ liệu hình học cần dùng và footprint grain. Khóa pass toàn cục dùng key N15 toàn khung L3, params chuẩn bị, kích thước V ảnh hưởng σ và phiên bản N16, độc lập ROI/level/quality đầu ra. Kiểm hit khi chỉ đổi ROI và miss khi đổi input L3/crop làm đổi σ.
+- Giữ halo cục bộ N16 bằng 0 khi bloom/halation dùng pass toàn khung L3. CHG P02 cập nhật dòng N16 trong bảng `path-to-node.md` (cột halo vẫn còn ghi `4σ glow`) và ghi điều kiện dirty/global, không thêm ID.
+
+## 3. Tương thích lưu trữ và preset
+
+- Đây là thêm lá có default tương thích theo P13 `migrations.md` §1. Giữ `PARAMS_SCHEMA_VERSION = 2`, `SIDECAR_SCHEMA_VERSION = 3`. `serde(default)` hoặc đường đọc sparse hiện có nạp default khi thiếu; lớp lưu sidecar giữ lá lạ, kể cả snapshot. Không thêm migration hay field ngoài `params`.
+- CHG cùng L01 cập nhật bảng `amount-rules.md` và preset rules để seed là `never`. Dùng `discrete` theo P02 CHG-007; `none` là alias cũ. L02 có thể dùng `/effects/vignette/highlights` sau CHG; `PostCropVignetteStyle` đi theo nhánh xấp xỉ của L02 vì v1 dùng exposure cố định.
+- Rays, leak, vignette paint và `/effects/halation/threshold` được hoãn. V1 dùng ngưỡng halation nội bộ 80. Tái dùng validate và lỗi P02/F04 cho các lá có schema, không cấp IPC hoặc lỗi mới.

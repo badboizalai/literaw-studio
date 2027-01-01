@@ -4,32 +4,36 @@
 use std::cell::Cell;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use literaw_core::compare::{BeforeJob, SourceFrame};
-use literaw_core::geom::GeomMap;
+use literaw_core::geom::{GeomMap, VignetteParamsGpu};
+use literaw_core::graph::develop::{demosaic_l0, noise_seed_key};
 use literaw_core::graph::{
     AdapterClass, CacheEntry, CacheError, CacheKey, CachePayload, CacheStats, DevelopConfig,
     DevelopExecutor, ExecError, NodeCache, NodeId, PreviewRequest, Quality, RenderCtx,
     RenderRequest, RequestKind, Roi, SourceColor,
 };
 use literaw_core::nodes::color_base::ColorBaseSource;
-use literaw_core::nodes::demosaic::CfaKind;
-use literaw_core::nodes::demosaic::normalize::RawMosaic;
 use literaw_core::nodes::demosaic::pad::Cfa;
+use literaw_core::nodes::demosaic::{CfaKind, DemosaicSource};
+use literaw_core::nodes::denoise::noise_model::{cached_l0_noise, estimate_l0_noise};
 use literaw_core::nodes::exposure::ExposureResolved;
+use literaw_core::nodes::wb::WbResolved;
 use literaw_core::optics::ExifLensQuery;
 use literaw_core::optics::resolve::ImageLens;
 use literaw_core::params::{
-    ChangeSource, DevelopParams, Exposure, ParamChange, ParamStore, SourceKind,
+    ChangeSource, Crop, DevelopParams, Exposure, ParamChange, ParamStore, SourceKind, WbMode,
 };
 use literaw_core::pyramid::PreviewPyramid;
-use literaw_core::pyramid::build::build_from_mosaic;
+use literaw_core::pyramid::build::{build_from_mosaic, build_from_mosaic_with_vignette};
 use literaw_core::raw::{RawSource, fast_hash_file};
+use literaw_core::stats::awb::seed_auto_wb;
+use literaw_gpu::develop::{DevelopError, DevelopSource, Rendered, Taps};
 use literaw_io::sidecar::{
     HISTORY_PERSIST_DEFAULT, HISTORY_PERSIST_MAX, History, LoadWarning, MAX_SIDECAR_BYTES, Meta,
     ParamChangeLite, SIDECAR_SCHEMA_VERSION, SidecarDoc, SidecarError, SidecarWriter, SourceInfo,
@@ -56,7 +60,8 @@ use crate::develop::color_sample_commands::SampleFrame;
 use crate::develop::wb_commands::WbFrame;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
-    DevOpenFailed, DevParamsChanged, DevRenderState, RenderPhase, RenderQuality,
+    DegradeReason, DevDegraded, DevOpenFailed, DevParamsChanged, DevRenderState, LutMissingGate,
+    RenderPhase, RenderQuality,
 };
 use crate::ipc::frames::Bin;
 use crate::ipc::version::SessionRegistry;
@@ -373,9 +378,12 @@ fn load_and_render<D, R, E, F>(
             |job| {
                 rendered = true;
                 // A patch overtook this job: its own job is already waiting.
-                let Some(params) = session.params_of(job) else {
+                let Some(mut params) = session.params_of(job) else {
                     return Err(ExecError::Cancelled);
                 };
+                if session.uncropped() {
+                    params.geometry.crop = Crop::default();
+                }
                 let frame = FrameJob {
                     generation: generation.get(),
                     variant: FrameVariant::After,
@@ -384,11 +392,21 @@ fn load_and_render<D, R, E, F>(
                     req: &job.req,
                     cancel: &job.cancel,
                 };
-                render(&pyramid, &frame)
+                let out = render(&pyramid, &frame);
+                if let Err(e) = &out
+                    && !matches!(e, ExecError::Cancelled)
+                    && session.scheduler().is_latest(job.generation)
+                {
+                    session.heal_failed(job.req.rev, generation.get(), e);
+                }
+                out
             },
             |state| {
                 if state.state != RenderPhase::Idle {
                     generation.set(session.generation_of(state.generation));
+                }
+                if state.state == RenderPhase::Idle {
+                    session.heal_rendered(state.quality, state.version, generation.get());
                 }
                 on_render_state(DevRenderState {
                     generation: generation.get(),
@@ -398,6 +416,18 @@ fn load_and_render<D, R, E, F>(
         );
         if let Err(e) = out {
             tracing::warn!(session = id, error = %e, "frame not rendered");
+        }
+        // A cancelled job ends without a state; the UI must not stay busy.
+        if session.take_heal_cancel() {
+            on_render_state(DevRenderState {
+                session_id: id.to_owned(),
+                state: RenderPhase::Idle,
+                quality: RenderQuality::Settled,
+                generation: session.next_generation(),
+                version: session.version(),
+                ms: 0,
+                out_of_bounds: session.scheduler().out_of_bounds(),
+            });
         }
 
         let idle = !rendered && session.scheduler().settle_deadline().is_none();
@@ -703,7 +733,7 @@ pub fn open_library_image(
         display_profile: None,
         adapter: AdapterClass::Cpu,
     };
-    let renderer = Renderer {
+    let mut renderer = Renderer {
         held: Held {
             id: id.clone(),
             previews: previews.clone(),
@@ -712,6 +742,11 @@ pub fn open_library_image(
         queue: previews.connect(&id, channel),
         ctx,
         chain: Arc::default(),
+        vignette_seed: None,
+        noise_seed: None,
+        auto_wb: None,
+        lut_missing: LutMissingGate::new(),
+        ai_reported: false,
     };
     let chain = Arc::clone(&renderer.chain);
     let path = image.path.clone();
@@ -789,21 +824,18 @@ fn decode_raw(
         tracing::warn!("RAW has data errors, the image may be incomplete");
     }
     let color = Arc::new(color_source(&raw)?);
-    let (cfa, kind) = match raw.cfa {
-        literaw_raw::Cfa::Bayer(p) => (Cfa::Bayer(p), Some(CfaKind::Bayer)),
-        literaw_raw::Cfa::XTrans(p) => (Cfa::XTrans(p), Some(CfaKind::XTrans)),
-        literaw_raw::Cfa::None => (Cfa::None, None),
-    };
-    let pyramid = build_from_mosaic(&RawMosaic {
-        mosaic: &raw.mosaic,
+    let (cfa, kind) = cfa_of(&raw.cfa);
+    let source = DemosaicSource {
+        mosaic: raw.mosaic,
         width: raw.width,
         height: raw.height,
-        cfa: &cfa,
-        black_per_cfa: &raw.color.black_per_cfa,
+        cfa,
+        black_per_cfa: raw.color.black_per_cfa,
         white: raw.color.white,
         wb_ref: raw.color.wb_as_shot,
-    })
-    .map_err(|e| {
+        partial: raw.partial,
+    };
+    let pyramid = build_from_mosaic(&source.raw_mosaic()).map_err(|e| {
         tracing::warn!(error = %e, "no preview pyramid");
         IpcError::new(ErrorCode::DecodeCorrupt)
     })?;
@@ -815,7 +847,7 @@ fn decode_raw(
     let config = DevelopConfig {
         color: SourceColor::Raw(Arc::clone(&color)),
         long_edge_l0: w.max(h),
-        // Without these N04N and LUTs are skipped with one warning (verification.md §6.1).
+        // The noise model is prepared from the first render snapshot that needs N04N.
         noise_model: None,
         cfa: kind,
         lut_loader: None,
@@ -825,9 +857,11 @@ fn decode_raw(
         IpcError::new(ErrorCode::Unknown)
     })?;
     let _ = chain.set(Chain {
-        executor,
+        executor: Mutex::new(executor),
         tap,
         color,
+        source,
+        source_key_base: next_source_key(),
     });
     Ok(Decoded {
         pyramid,
@@ -835,8 +869,16 @@ fn decode_raw(
     })
 }
 
+pub(crate) fn cfa_of(cfa: &literaw_raw::Cfa) -> (Cfa, Option<CfaKind>) {
+    match *cfa {
+        literaw_raw::Cfa::Bayer(p) => (Cfa::Bayer(p), Some(CfaKind::Bayer)),
+        literaw_raw::Cfa::XTrans(p) => (Cfa::XTrans(p), Some(CfaKind::XTrans)),
+        literaw_raw::Cfa::None => (Cfa::None, None),
+    }
+}
+
 /// The table of `IpcError: From<literaw_core::raw::RawError>`, for the errors LibRaw calls return.
-fn raw_error(e: RawError) -> IpcError {
+pub(crate) fn raw_error(e: RawError) -> IpcError {
     match e {
         RawError::NotFound => IpcError::new(ErrorCode::NotFound),
         RawError::Permission => IpcError::new(ErrorCode::Permission),
@@ -866,7 +908,7 @@ fn raw_error(e: RawError) -> IpcError {
     }
 }
 
-fn lens_query(meta: Option<ImageMeta>) -> ExifLensQuery {
+pub(crate) fn lens_query(meta: Option<ImageMeta>) -> ExifLensQuery {
     let shot = meta.as_ref().map(|m| &m.exposure);
     ExifLensQuery {
         focal_mm: shot.and_then(|e| e.focal_mm).map(f64::from),
@@ -884,9 +926,74 @@ fn lens_query(meta: Option<ImageMeta>) -> ExifLensQuery {
 
 /// What the decode makes for the renderer.
 struct Chain {
-    executor: DevelopExecutor,
+    executor: Mutex<DevelopExecutor>,
     tap: Arc<NodeTap>,
     color: Arc<ColorBaseSource>,
+    source: DemosaicSource,
+    /// Globally unique base key; `source_key_base + level` identifies each pyramid level on GPU.
+    source_key_base: u64,
+}
+
+fn next_source_key() -> u64 {
+    static NEXT_SOURCE_KEY: AtomicU64 = AtomicU64::new(1);
+    NEXT_SOURCE_KEY.fetch_add(8, Ordering::Relaxed)
+}
+
+struct VignetteSeed {
+    key: [u32; 7],
+    params: VignetteParamsGpu,
+    source_key_base: u64,
+    pyramid: Arc<PreviewPyramid>,
+}
+
+/// The map carries the calibration already resolved from this snapshot, EXIF and lens DB.
+fn vignette_seed<'a>(
+    cached: &'a mut Option<VignetteSeed>,
+    source: &DemosaicSource,
+    job: &FrameJob<'_>,
+) -> Result<Option<&'a VignetteSeed>, ExecError> {
+    if job.cancel.is_cancelled() {
+        return Err(ExecError::Cancelled);
+    }
+    let Some(mut lens) = job
+        .map
+        .lens
+        .clone()
+        .filter(|l| l.vignette.is_some() && l.v_vig != 0.0)
+    else {
+        *cached = None;
+        return Ok(None);
+    };
+    let diagonal = |(w, h)| f64::from(w).hypot(f64::from(h));
+    let size = (source.width, source.height);
+    // The calibration radius scales with the source diagonal. Use actual RAW dimensions,
+    // including pixels a half-size pyramid can discard at its edges.
+    lens.r_norm_vig_px *= diagonal(size) / diagonal(job.map.src_size);
+    let v = VignetteParamsGpu::of_lens(Some(&lens), size);
+    let [k1, k2, k3, _] = v.k.map(f32::to_bits);
+    let key = [
+        size.0,
+        size.1,
+        v.r_norm.to_bits(),
+        v.v.to_bits(),
+        k1,
+        k2,
+        k3,
+    ];
+    if cached.as_ref().is_none_or(|seed| seed.key != key) {
+        let pyramid = build_from_mosaic_with_vignette(&source.raw_mosaic(), Some(&v))
+            .map_err(|e| ExecError::Other(e.to_string()))?;
+        if job.cancel.is_cancelled() {
+            return Err(ExecError::Cancelled);
+        }
+        *cached = Some(VignetteSeed {
+            key,
+            params: v,
+            source_key_base: next_source_key(),
+            pyramid: Arc::new(pyramid),
+        });
+    }
+    Ok(cached.as_ref())
 }
 
 /// Renders the jobs of one session. Lives on its render thread, so dropping it is the last thing
@@ -897,6 +1004,13 @@ struct Renderer {
     queue: Arc<FrameQueue>,
     ctx: RenderCtx,
     chain: Arc<OnceLock<Chain>>,
+    vignette_seed: Option<VignetteSeed>,
+    noise_seed: Option<[u8; 32]>,
+    /// The last Auto WB estimate of the image, for `dev_wb_info`.
+    auto_wb: Option<WbResolved>,
+    lut_missing: LutMissingGate,
+    /// `ai_unavailable` is reported once per session.
+    ai_reported: bool,
 }
 
 /// Frees the frames and cache entries of a session once nothing can publish more of them.
@@ -912,8 +1026,9 @@ impl Drop for Held {
 }
 
 impl Renderer {
+    #[allow(clippy::too_many_lines)] // Keep per-frame state, rendering and publication together.
     fn render(
-        &self,
+        &mut self,
         pyramid: &PreviewPyramid,
         job: &FrameJob<'_>,
     ) -> Result<RenderOutcome, ExecError> {
@@ -921,30 +1036,95 @@ impl Renderer {
             .chain
             .get()
             .ok_or_else(|| ExecError::Other("image not decoded".into()))?;
-        chain.tap.clear();
+        let seed = vignette_seed(&mut self.vignette_seed, &chain.source, job)?;
+        let corrected = seed.map(|seed| Arc::clone(&seed.pyramid));
+        let pyramid = corrected.as_deref().unwrap_or(pyramid);
+        let pyramid_gen = seed.map_or(chain.source_key_base, |seed| seed.source_key_base);
         let is_final = job.req.quality == Quality::Settled;
-        let frame = chain.executor.render_preview(
-            pyramid,
-            &PreviewRequest {
-                params: job.params,
-                map: job.map,
-                ctx: &self.ctx,
-                session: &self.held.id,
-                level: job.req.level,
-                quality: job.req.quality,
-                pyramid_gen: 0,
-                output: None,
-                cancel: job.cancel,
+        let need_taps = is_final && job.variant == FrameVariant::After;
+        let req = PreviewRequest {
+            params: job.params,
+            map: job.map,
+            ctx: &self.ctx,
+            session: &self.held.id,
+            level: job.req.level,
+            quality: job.req.quality,
+            pyramid_gen,
+            output: None,
+            cancel: job.cancel,
+        };
+        let mut executor = chain
+            .executor
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if DevelopExecutor::needs_noise_model(req.params) {
+            let source = &chain.source;
+            let vignette = seed.map_or_else(
+                || VignetteParamsGpu::of_lens(None, (source.width, source.height)),
+                |seed| seed.params,
+            );
+            let key = noise_seed_key(req.ctx, source, &vignette, req.params);
+            if self.noise_seed != Some(key) {
+                let model = if let Some(model) = cached_l0_noise(key) {
+                    model
+                } else {
+                    let l0 = demosaic_l0(source, vignette, req.params, req.cancel)?;
+                    estimate_l0_noise(key, &l0, source.wb_ref)
+                };
+                executor.set_noise_model(model);
+                self.noise_seed = Some(key);
+            }
+        }
+        if !self.ai_reported && DevelopExecutor::ai_denoise_unavailable(req.params) {
+            self.ai_reported = true;
+            (self.held.previews.emit)(DevEvent::Degraded(DevDegraded {
+                session_id: self.held.id.clone(),
+                reason: DegradeReason::AiUnavailable,
+                path: None,
+            }));
+        }
+        if req.params.wb.mode == WbMode::Auto {
+            let auto = seed_auto_wb(req.ctx, &chain.color, seed.map(|seed| &seed.params), || {
+                Ok::<_, ExecError>(pyramid)
+            })?;
+            executor.set_auto_wb(Some(auto));
+            self.auto_wb = Some(auto);
+        }
+        let look = self.lut_missing.resolve_and_emit(
+            req.session,
+            &req.params.look,
+            |id| {
+                self.held
+                    .previews
+                    .lut_loader
+                    .as_ref()
+                    .and_then(|load| load(id))
             },
-        )?;
+            |event| (self.held.previews.emit)(DevEvent::Degraded(event)),
+        );
+        let (width, height, rgba8, out_of_bounds, gpu_taps) =
+            if let Some(rendered) = self.try_gpu(pyramid, job, &req, need_taps, &executor) {
+                let (w, h) = job.map.out_size;
+                (w, h, rendered.rgba8, rendered.out_of_bounds, rendered.taps)
+            } else {
+                chain.tap.clear();
+                let frame = executor.render_preview_with_look(pyramid, &req, look)?;
+                (
+                    frame.width,
+                    frame.height,
+                    frame.rgba8,
+                    frame.out_of_bounds,
+                    None,
+                )
+            };
         // Closed: neither the UI nor the sampling commands want this frame.
         let session = self
             .sessions
             .get(&self.held.id)
             .map_err(|_| ExecError::Cancelled)?;
         // Settled frames show the params of the session; interactive ones may be a preset preview.
-        if is_final && job.variant == FrameVariant::After {
-            self.publish(chain, &session, job);
+        if need_taps {
+            self.publish(chain, &session, job, gpu_taps, corrected.as_ref());
         }
         self.queue.push(OwnedFrame {
             generation: job.generation,
@@ -952,42 +1132,137 @@ impl Renderer {
             params_version: job.req.rev,
             level: job.req.level,
             is_final,
-            width: frame.width,
-            height: frame.height,
-            rgba8: frame.rgba8,
+            width,
+            height,
+            rgba8,
         });
-        Ok(RenderOutcome {
-            out_of_bounds: frame.out_of_bounds,
-        })
+        Ok(RenderOutcome { out_of_bounds })
+    }
+
+    /// Runs the shared CPU N04N before passing camera RGB to the GPU when it is ready;
+    /// returns `None` to fall back to CPU (and discards the device on failure/loss).
+    fn try_gpu(
+        &self,
+        pyramid: &PreviewPyramid,
+        job: &FrameJob<'_>,
+        req: &PreviewRequest<'_>,
+        need_taps: bool,
+        executor: &DevelopExecutor,
+    ) -> Option<Rendered> {
+        if job.cancel.is_cancelled() {
+            return None;
+        }
+        let level_img = pyramid.level(req.level)?;
+        let gpu_frame = match executor.gpu_frame_after_n04n(req) {
+            Ok(Some(frame)) => frame,
+            Ok(None) => return None,
+            Err(err) => {
+                tracing::warn!(session = self.held.id, error = %err, "GPU frame params failed");
+                return None;
+            }
+        };
+        let choice = self.held.previews.gpu_choice();
+        let shared = self.held.previews.gpu.get(&choice)?;
+        let denoised = match executor.gpu_camera_input(level_img, req) {
+            Ok(data) => data,
+            Err(err) => {
+                tracing::debug!(error = %err, "GPU camera input not prepared");
+                return None;
+            }
+        };
+        let (key, rgba) = denoised.as_ref().map_or_else(
+            || {
+                (
+                    req.pyramid_gen + u64::from(req.level),
+                    level_img.data.as_slice(),
+                )
+            },
+            |(key, data)| {
+                // Keep processed uploads distinct from the unfiltered levels.
+                let key = u64::from_le_bytes(key.0.as_chunks::<8>().0[0]) | (1 << 63);
+                (key, data.as_chunks::<4>().0)
+            },
+        );
+        let src = DevelopSource {
+            key,
+            width: level_img.w,
+            height: level_img.h,
+            rgba,
+        };
+        let result = shared
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .render(&src, &gpu_frame, need_taps);
+        match result {
+            Ok(rendered) => Some(rendered),
+            Err(DevelopError::Limit(limit)) => {
+                tracing::warn!(
+                    session = self.held.id,
+                    limit,
+                    "frame exceeds GPU limit; falling back to CPU"
+                );
+                None
+            }
+            Err(err) => {
+                let reason = match err {
+                    DevelopError::Lost => DegradeReason::GpuLost,
+                    _ => DegradeReason::CpuFallback,
+                };
+                tracing::warn!(
+                    session = self.held.id,
+                    error = %err,
+                    "GPU render failed; falling back to CPU"
+                );
+                self.held.previews.gpu.discard(&shared);
+                (self.held.previews.emit)(DevEvent::Degraded(DevDegraded {
+                    session_id: self.held.id.clone(),
+                    reason,
+                    path: None,
+                }));
+                None
+            }
+        }
     }
 
     /// Hands the node outputs of the frame just rendered to the sampling commands.
-    fn publish(&self, chain: &Chain, session: &EditSession, job: &FrameJob<'_>) {
+    fn publish(
+        &self,
+        chain: &Chain,
+        session: &EditSession,
+        job: &FrameJob<'_>,
+        gpu_taps: Option<Taps>,
+        corrected: Option<&Arc<PreviewPyramid>>,
+    ) {
         let (Some(pixels), Some(map)) = (session.pixels(), session.preset_map(job.params)) else {
             return;
         };
-        let (id, previews, pyramid) = (&self.held.id, &self.held.previews, &pixels.pyramid);
+        let (id, previews) = (&self.held.id, &self.held.previews);
+        let pyramid = corrected.unwrap_or(&pixels.pyramid);
         let level = job.req.level;
         let (width, height) = pyramid.dims(level);
-        let [n06, n08] = chain.tap.take();
-        if let Some(CachePayload::Cpu(n08)) = n08 {
+        let base = Exposure {
+            ev: 0.0,
+            ..job.params.exposure.clone()
+        };
+        let base_gain = ExposureResolved::from_params(&base, chain.color.base_ev).gain;
+        if let Some(taps) = gpu_taps {
             previews.samples.publish(
                 id,
                 SampleFrame {
-                    n08,
+                    n08: Arc::from(taps.tone),
                     width,
                     height,
                     map,
                 },
             );
-        }
-        if let Some(CachePayload::Cpu(n06)) = n06 {
-            let base = Exposure {
-                ev: 0.0,
-                ..job.params.exposure.clone()
+            let total_gain =
+                ExposureResolved::from_params(&job.params.exposure, chain.color.base_ev).gain;
+            let scale = if total_gain > 0.0 {
+                base_gain / total_gain
+            } else {
+                0.0
             };
-            let gain = ExposureResolved::from_params(&base, chain.color.base_ev).gain;
-            let rgba = analysis_rgba(&n06, pyramid, level, gain);
+            let rgba = analysis_rgba(&taps.base, pyramid, level, scale);
             previews.auto_tone.publish(
                 id,
                 AutoToneFrame {
@@ -996,6 +1271,30 @@ impl Renderer {
                     faces: Vec::new(),
                 },
             );
+        } else {
+            let [n06, n08] = chain.tap.take();
+            if let Some(CachePayload::Cpu(n08)) = n08 {
+                previews.samples.publish(
+                    id,
+                    SampleFrame {
+                        n08,
+                        width,
+                        height,
+                        map,
+                    },
+                );
+            }
+            if let Some(CachePayload::Cpu(n06)) = n06 {
+                let rgba = analysis_rgba(&n06, pyramid, level, base_gain);
+                previews.auto_tone.publish(
+                    id,
+                    AutoToneFrame {
+                        rgba: rgba.into(),
+                        width: pyramid.dims(level.max(ANALYSIS_LEVEL)).0 as usize,
+                        faces: Vec::new(),
+                    },
+                );
+            }
         }
         previews.wb.publish(
             id,
@@ -1004,7 +1303,7 @@ impl Renderer {
                 src_size: pyramid.dims(0),
                 model: chain.color.model,
                 as_shot: chain.color.wb_as_shot,
-                auto: None,
+                auto: self.auto_wb,
             },
         );
     }

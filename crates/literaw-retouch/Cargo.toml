@@ -7,21 +7,33 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[features]
+# CHG-0076, DEC-067: classic Remove (exemplar search) awaits patent review. Off by default, never in releases.
+patent-review-filters = []
+
 [dependencies]
 blake3 = "1"
 bytemuck = { version = "1", features = ["derive"] }
 literaw-ai = { workspace = true }
 literaw-gpu = { workspace = true }
 literaw-color = { workspace = true }
+rayon = "1.12"
 schemars = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+tracing = "0.1"
+zstd = "0.14"
 
 [dev-dependencies]
 jsonschema = { version = "0.67", default-features = false }
+# T-R05-03: `GeomMap::oriented_to_source` in the face frame test.
+literaw-core = { workspace = true }
 literaw-io = { workspace = true }
+# Turns the gated code on for the tests and benches of this crate only.
+literaw-retouch = { path = ".", features = ["patent-review-filters"] }
 literaw-testkit = { path = "../literaw-testkit" }
+proptest = "1"
 
 [lints]
 workspace = true

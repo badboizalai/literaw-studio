@@ -12,6 +12,7 @@
   import { helpController } from "../help/help.action";
   import { bindShortcutRegistry } from "../help/HelpTipBody.svelte";
   import { locale, setLocale, t, tTool } from "../i18n";
+  import Filmstrip from "../library/Filmstrip.svelte";
   import { commands, events, type PanelsSettings_Serialize } from "../ipc/bindings";
   import { LiteRawError, unwrap } from "../ipc/client";
   import { bootOnboarding, bootCoachMarks, type BannerProps, type OnboardingController, type OnboardingMode, type WizardProps } from "../onboarding";
@@ -34,6 +35,8 @@
   const developRegistry = createPanelRegistry();
   registerDevelopPanels(developRegistry);
   registerPresetPanel(developRegistry);
+  developRegistry.register({ id: "retouch.heal", module: "retouch", region: "right", minLevel: "basic", order: 0,
+    toolKey: "retouch.heal.spot", paramPaths: ["/heal"], component: () => import("../panels/retouch/heal/HealPanel.svelte") });
   const guidePanels = $derived(panelRegistry ?? developRegistry);
   let develop = $state.raw<{ store: DevelopParamStore; catalog: TrySession["catalog"]; committer: ParamCommitter }>();
 
@@ -73,13 +76,92 @@
   // REQ-U01-03: a module mounts on first visit and then stays in the DOM.
   let active = $state<ModuleId>("library");
   const visited = new SvelteSet<ModuleId>(["library"]);
+  let DevelopWorkspace = $state.raw<typeof import("../develop/canvas/DevelopWorkspace.svelte").default>();
+  let DevelopWarningBanner = $state.raw<typeof import("../develop/WarningBanner.svelte").default>();
+  let canvasModule = $state.raw<typeof import("../canvas/ImageCanvas.svelte")>();
+  let developRequest = $state.raw<{ imageId: string }>();
+  let zoom = $state<number>();
+  let ShellOverlays = $state.raw<typeof import("./hosts/ShellOverlays.svelte").default>();
+  let StatusFooter = $state.raw<typeof import("./hosts/StatusFooter.svelte").default>();
+  let ModeSwitch = $state.raw<typeof import("./ModeSwitch.svelte").default>();
+  let shellStore = $state.raw<import("./stores/shell.svelte").ShellStore>();
+  let modeLoading = false;
+  let QueueView = $state.raw<typeof import("../batch/queue/QueueView.svelte").default>();
+  let ResumePrompt = $state.raw<typeof import("../batch/queue/ResumePrompt.svelte").default>();
+
+  const developing = (module: ModuleId) => module === "edit" || module === "retouch";
+
+  function openDevelop(imageId: string) {
+    developRequest = { imageId };
+    select("edit");
+  }
+
   function select(module: ModuleId) {
+    if (developing(module) && !DevelopWorkspace) {
+      void Promise.all([
+        import("../develop/canvas/DevelopWorkspace.svelte"),
+        import("../canvas/ImageCanvas.svelte"),
+      ])
+        .then(([workspace, canvas]) => {
+          canvasModule = canvas;
+          DevelopWorkspace = workspace.default;
+          void import("../develop/WarningBanner.svelte")
+            .then((banner) => { DevelopWarningBanner = banner.default; })
+            .catch(failChunk);
+        })
+        .catch(failChunk);
+    }
+    if (module === "export" && !QueueView) {
+      void import("../batch/queue/QueueView.svelte").then((m) => { QueueView = m.default; }).catch(failChunk);
+    }
+    if (module !== "library" && !ModeSwitch && !modeLoading) {
+      modeLoading = true;
+      void Promise.all([import("./ModeSwitch.svelte"), import("./stores/shell.svelte")])
+        .then(([modeMod, storeMod]) => {
+          const store = new storeMod.ShellStore(guidePanels, {
+            ...storeMod.ipcShellDeps,
+            save: (ui) => setSettings({ ui }),
+          });
+          const savedLevel = settings.value?.ui?.level;
+          if (savedLevel === "oneclick" || savedLevel === "basic" || savedLevel === "advanced") store.level = savedLevel;
+          store.module = active;
+          shellStore = store;
+          ModeSwitch = modeMod.default;
+        })
+        .catch(failChunk)
+        .finally(() => { modeLoading = false; });
+    }
+    if (module === "retouch") visited.add("edit"); // Retouch shows the Develop canvas
     visited.add(module);
     active = module;
+    if (shellStore) shellStore.module = module;
     void tick().then(() => {
       if (active === module) coaches?.showModule();
     });
   }
+
+  $effect(() => {
+    const store = shellStore;
+    if (!store) return;
+    const saved = settings.value?.ui?.level;
+    if (saved === "oneclick" || saved === "basic" || saved === "advanced") store.level = saved;
+  });
+
+  $effect(() => {
+    const store = shellStore;
+    const sessionId = develop?.store.sessionId ?? null;
+    if (!store) return;
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    void store.watchParams(sessionId).then((unlisten) => {
+      if (cancelled) unlisten();
+      else stop = unlisten;
+    }).catch(console.warn);
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  });
 
   // Lazy onboarding (REQ-U07-01, -02, -25): wizard/banner chunks load only when needed.
   let onboarding: OnboardingController | undefined;
@@ -100,6 +182,9 @@
   let coach = $state.raw<ActiveCoach>();
 
   onMount(() => {
+    void import("./hosts/ShellOverlays.svelte").then((m) => { ShellOverlays = m.default; }).catch(console.warn);
+    void import("./hosts/StatusFooter.svelte").then((m) => { StatusFooter = m.default; }).catch(console.warn);
+    void import("../batch/queue/ResumePrompt.svelte").then((m) => { ResumePrompt = m.default; }).catch(console.warn);
     void autosync.resetAfterReload().catch(console.warn);
     onboarding = bootOnboarding({ onChange: syncOnboarding });
     coaches = bootCoachMarks(onboarding, () => active, () => tourOpen, (next) => { coach = next; },
@@ -145,7 +230,7 @@
   }
 
   // REQ-U09-26: the page is a lazy chunk, fetched on first open.
-  let SettingsPage = $state.raw<Component<{ onclose: () => void }> | null>(null);
+  let SettingsPage = $state.raw<Component<{ onclose: () => void; level?: "oneclick" | "basic" | "advanced" }> | null>(null);
   let settingsOpen = $state(false);
   let shortcutSheetOpen = $state(false);
   async function openSettings() {
@@ -176,7 +261,7 @@
   };
   let pendingPanels = $state.raw<Partial<PanelsSettings_Serialize>>({});
   const panels = $derived({ ...defaults, ...settings.value?.ui?.panels, ...pendingPanels });
-  const level = $derived(settings.value?.ui?.level ?? "basic");
+  const level = $derived(shellStore?.level ?? settings.value?.ui?.level ?? "basic");
   let panelSaveTimer: ReturnType<typeof setTimeout> | undefined;
   let panelSave = Promise.resolve();
 
@@ -215,6 +300,8 @@
     run: () => void run(),
   });
   let library = $state.raw<LibraryPage>();
+  const filmstrip = $derived(library?.filmstripImages() ?? []);
+  const filmIndex = $derived(developRequest ? filmstrip.findIndex((item) => item?.imageId === developRequest?.imageId) : -1);
   const autosync = createAutoSyncStore((error) => {
     if (error instanceof LiteRawError) showIpcError(error.ipc);
     else console.warn(error);
@@ -243,6 +330,11 @@
   ];
   const registry = createShortcutRegistry((toolKey) => t(`${toolKey}.label`));
   actions.forEach((a) => registry.register(a));
+  function registerDevelopActions(next: ShortcutAction[]) {
+    next.forEach((a) => registry.register(a));
+    const sc = settings.value?.shortcuts;
+    if (sc) registry.applyOverrides(sc.preset, sc.overrides);
+  }
   const undoRouter = createUndoRouter({
     getModule: () => active,
     libraryUndo: { undo: () => library?.undoBatch() ?? false, redo: () => false },
@@ -317,13 +409,19 @@
   <AutoSyncToggle {autosync} />
 {/snippet}
 
+{#snippet modeSwitchControl()}
+  {#if active !== "library" && ModeSwitch && shellStore}
+    <ModeSwitch store={shellStore} onerror={(e) => (e instanceof LiteRawError ? showIpcError(e.ipc) : console.warn(e))} />
+  {/if}
+{/snippet}
+
 <div
   class="shell"
   bind:this={shell}
   style:--film-h={panels.filmstrip_collapsed ? "2rem" : "6rem"}
 >
   <header data-region="top" tabindex="-1" aria-label={t("common.shell.region.top")}>
-    <TopBar modules={MODULES} {active} {visited} actions={menuActions} onselect={select} onguide={openGuide} onsettings={openSettings} />
+    <TopBar modules={MODULES} {active} {visited} actions={menuActions} onselect={select} onguide={openGuide} onsettings={openSettings} modeSwitch={modeSwitchControl} />
   </header>
   <SidePanel
     side="left"
@@ -339,25 +437,41 @@
   />
   <main data-region="main" tabindex="-1" aria-label={t("common.shell.region.main")}>
     {#each [...visited] as module (module)}
+      <!-- Edit and Retouch share one canvas: the two panels swap names while Retouch is active. -->
+      {@const shown = active !== "retouch" ? module : module === "edit" ? "retouch" : module === "retouch" ? "edit" : module}
       <div
         class="module"
         role="tabpanel"
-        id="module-{module}"
-        aria-labelledby="tab-{module}"
-        data-module={module}
-        hidden={module !== active}
-        inert={module !== active}
+        id="module-{shown}"
+        aria-labelledby="tab-{shown}"
+        data-module={shown}
+        hidden={shown !== active}
+        inert={shown !== active}
       >
-        {#if module === "library"}<LibraryPage bind:this={library} register={(a) => registry.register(a)} {autosyncControl} />{/if}
+        {#if module === "library"}
+          <LibraryPage bind:this={library} register={(a) => registry.register(a)} onopenimage={openDevelop} {autosyncControl} />
+        {:else if module === "edit" && DevelopWorkspace && canvasModule}
+          <DevelopWorkspace {canvasModule} request={developRequest} visible={developing(active)} retouch={active === "retouch"} register={registerDevelopActions}
+            ondevelop={(next) => { develop = next; }} onzoom={(scale) => { zoom = scale; }} />
+        {:else if module === "export" && QueueView}
+          <QueueView nameOf={(id) => filmstrip.find((item) => item?.imageId === id)?.filename} />
+        {/if}
       </div>
     {/each}
+    {#if ShellOverlays}<ShellOverlays />{/if}
   </main>
+  {#snippet developWarning()}
+    {#if DevelopWarningBanner}
+      <DevelopWarningBanner />
+    {/if}
+  {/snippet}
   <div class="right">
     <GuideDrawerHost module={active} space={guideSpace} registry={guidePanels} {level} ontry={tryDevelop} onerror={failChunk}>
       <SidePanel
         side="right"
         registry={panelRegistry ?? (develop ? guidePanels : undefined)}
         panelProps={develop}
+        top={active === "edit" ? developWarning : undefined}
         bottom={active === "edit" ? autosyncControl : undefined}
         module={active}
         {level}
@@ -373,8 +487,16 @@
     label={t("common.shell.region.filmstrip")}
     collapsed={panels.filmstrip_collapsed}
     ontoggle={() => setPanels({ filmstrip_collapsed: !panels.filmstrip_collapsed })}
-  />
+  >
+    {#if developing(active) && filmIndex >= 0}
+      <Filmstrip items={filmstrip} index={filmIndex} onindex={(index) => {
+        const item = filmstrip[index];
+        if (item) openDevelop(item.imageId);
+      }} />
+    {/if}
+  </FilmstripSlot>
   <footer data-region="status" tabindex="-1" aria-label={t("common.shell.region.status")}>
+    {#if StatusFooter}<StatusFooter zoom={developing(active) ? zoom : undefined} />{/if}
     <span aria-live="polite">{autosync.state?.enabled
       ? t("common.batch.autosync_targets", { count: autosync.state.targets }) : ""}</span>
   </footer>
@@ -402,8 +524,9 @@
 {/if}
 {#if tourOpen && GuidedTour}<GuidedTour {select} onclose={() => (tourOpen = false)} />{/if}
 {#if shortcutSheetOpen}<ShortcutSheet {registry} onclose={() => (shortcutSheetOpen = false)} />{/if}
-{#if settingsOpen && SettingsPage}<SettingsPage onclose={() => (settingsOpen = false)} />{/if}
+{#if settingsOpen && SettingsPage}<SettingsPage {level} onclose={() => (settingsOpen = false)} />{/if}
 <DialogHost />
+{#if ResumePrompt}<ResumePrompt onview={() => select("export")} />{/if}
 {#if exporting && ExportDialog}<ExportDialog imageIds={exporting} onclose={() => (exporting = null)} />{/if}
 
 <style>
@@ -463,5 +586,8 @@
   footer {
     grid-area: status;
     border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
 </style>

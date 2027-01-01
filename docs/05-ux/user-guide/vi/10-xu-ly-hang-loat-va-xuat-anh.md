@@ -34,6 +34,15 @@ keywords: [sync, hàng loạt, xuất, resize, sRGB, watermark, đặt tên]
 5. **Metadata**: xóa GPS khi đăng công khai.
 6. Chọn thư mục và bấm **Xuất ảnh**. Có thể hủy giữa chừng.
 
+## Hàng đợi {#hang-doi}
+Mở mục **Xuất** để xem hàng đợi. Mỗi lúc chỉ một lô xuất chạy, lô xuất thêm đứng chờ; Đồng bộ và Khớp phơi sáng/WB chạy ngay.
+- **Đổi thứ tự** lô đang chờ: kéo lên xuống, hoặc chọn dòng rồi nhấn Alt+↑/↓.
+- **Tạm dừng / Tiếp tục**: ảnh đang dở được xuất lại từ đầu, ảnh đã xong giữ nguyên.
+- **Hủy tác vụ** (hoặc Esc trên dòng đang chọn, rồi xác nhận): tệp đã xuất xong được giữ lại.
+- **Thử lại ảnh lỗi**: mở danh sách ảnh lỗi của lô, sửa nguyên nhân rồi bấm nút này.
+
+Nếu ứng dụng đóng khi còn việc dở, lần mở sau sẽ hỏi **Còn N tác vụ chưa xong**. Chọn **Tiếp tục**, **Xem** hoặc **Bỏ**; không có gì tự chạy trước khi bạn chọn. Thanh trạng thái hiển thị số tác vụ và tiến độ tổng.
+
 ## Lỗi thường gặp {#loi-thuong-gap}
 - Màu xỉn trên web: xuất nhầm Adobe RGB, chuyển sang sRGB.
 - Ảnh mờ khi phóng quá gốc: không tăng kích thước quá nguyên bản.

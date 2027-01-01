@@ -166,7 +166,7 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **Test trước:** TC-UNIT-DEVUI-018
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #655)
 
 ## T-U03-15 — Banner cảnh báo Develop + E2E + perf
 - **Refs:** REQ-U03-05, REQ-U03-32, REQ-U03-33, AC-U03-04, AC-U03-19, AC-U03-22, AC-U03-23
@@ -178,7 +178,7 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **DoD:**
   - [ ] DoD chung
   - [ ] Số đo ghi verification §2 kèm máy/driver
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial — Chromium qua IPC giả lập. Còn ngân sách input→IPC, histogram và kiểm chứng Windows/NVDA, Tier A/B/C
 
 ## T-U03-16 — Review UX/a11y + verification + RTM
 - **Refs:** REQ-U03-29, AC-U03-19, Q-U03-01…09
@@ -190,4 +190,4 @@ Routing theo `01_SDD_METHODOLOGY.md` §7.2: UI component = Sonnet/medium; test t
 - **DoD:**
   - [ ] Ma trận AC đủ bằng chứng
   - [ ] Ký UX Lead
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial — đã rà soát và cập nhật RTM; strict catalog chưa đạt, còn bằng chứng Windows/beta và chữ ký UX Lead
