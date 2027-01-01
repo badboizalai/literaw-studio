@@ -8,14 +8,14 @@ use literaw_core::export::{
     ExportRender, ExportSource, ExportStats, PyrError, RowSink, TileExporter,
 };
 use literaw_core::geom::{GeomMap, VignetteParamsGpu};
-use literaw_core::graph::develop::{demosaic_l0, noise_seed_key};
+use literaw_core::graph::develop::{demosaic_l0, demosaic_seed_key};
 use literaw_core::graph::{
     AdapterClass, CacheBudget, DevelopConfig, DevelopExecutor, ExecError, LutLoader,
-    MemoryNodeCache, RenderCtx, SourceColor,
+    MemoryNodeCache, Quality, RenderCtx, SourceColor,
 };
 use literaw_core::memory::DegradeStep;
 use literaw_core::nodes::color_base::ColorBaseSource;
-use literaw_core::nodes::demosaic::{CfaKind, DemosaicSource};
+use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
 use literaw_core::nodes::output::{BitDepth, OutputTarget, OutputTransform};
 use literaw_core::nodes::output_sharpen::{
@@ -203,8 +203,10 @@ impl ExportRenderer for DevelopRenderer {
         }
         let vignette = VignetteParamsGpu::of_lens(map.lens.as_ref(), map.src_size);
         // Opposed highlight reconstruction needs a full N04 frame; prepare it once for the tiles.
-        let l0 =
-            demosaic_l0(&source, vignette, params, cancel).map_err(|e| exec_code(image, &e))?;
+        let source = Arc::new(source);
+        let node = DemosaicNode::after_open(Arc::clone(&source)).with_vignette(vignette);
+        let l0 = demosaic_l0(&node, params, Quality::Export, 0, cancel)
+            .map_err(|e| exec_code(image, &e))?;
         let auto_wb =
             auto_wb(&ctx, &color, &vignette, &source, params).map_err(|e| exec_code(image, &e))?;
         let config = DevelopConfig {
@@ -212,7 +214,7 @@ impl ExportRenderer for DevelopRenderer {
             long_edge_l0: l0.w.max(l0.h),
             noise_model: DevelopExecutor::needs_noise_model(params).then(|| {
                 estimate_l0_noise(
-                    noise_seed_key(&ctx, &source, &vignette, params),
+                    demosaic_seed_key(&ctx, &node, params, Quality::Export, 0),
                     &l0,
                     source.wb_ref,
                 )
@@ -220,7 +222,7 @@ impl ExportRenderer for DevelopRenderer {
             cfa: Some(cfa),
             lut_loader: self.lut_loader.clone(),
         };
-        drop(source);
+        drop((node, source));
         // A tile is rendered once, so keeping its nodes would only cost RAM.
         let cache = MemoryNodeCache::new(CacheBudget {
             gpu_bytes: 0,
