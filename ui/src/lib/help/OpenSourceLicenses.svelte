@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { SvelteMap } from "svelte/reactivity";
   import { locale, t } from "../i18n";
-  import type { PlainKey } from "../i18n/keys.gen";
+  import type { MessageKey } from "../i18n/keys.gen";
 
   type ComponentGroup = "library" | "dll" | "data" | "font" | "model";
 
@@ -39,7 +40,7 @@
   }
 
   const GROUP_ORDER: readonly ComponentGroup[] = ["library", "dll", "data", "font", "model"];
-  const GROUP_KEYS: Record<ComponentGroup, PlainKey> = {
+  const GROUP_KEYS: Record<ComponentGroup, MessageKey> = {
     library: "common.licenses.group_library",
     dll: "common.licenses.group_dll",
     data: "common.licenses.group_data",
@@ -57,7 +58,7 @@
   let textError = $state(false);
   let loadingText = $state(false);
 
-  const textCache = new Map<string, string>();
+  const textCache = new SvelteMap<string, string>();
 
   function isValidPayload(data: unknown): data is NoticesPayload {
     if (!data || typeof data !== "object") return false;
@@ -203,6 +204,7 @@
                   <button
                     type="button"
                     data-component={item.name}
+                    data-help-key="common.licenses.license"
                     aria-pressed={selected === item}
                     onclick={() => selectComponent(item)}
                   >
@@ -250,7 +252,13 @@
             <p class="note">{t(selected.note_key)}</p>
           {/if}
 
-          <button type="button" data-view-license disabled={loadingText} onclick={() => void viewLicenseText()}>
+          <button
+            type="button"
+            data-view-license
+            data-help-key="common.licenses.view_text"
+            disabled={loadingText}
+            onclick={() => void viewLicenseText()}
+          >
             {t("common.licenses.view_text")}
           </button>
 
