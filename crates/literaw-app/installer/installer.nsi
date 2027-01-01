@@ -394,6 +394,10 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
+; Sections run in the order they are declared,
+; so this has to stay above `Section Install`
+!include "webview2.nsh"
+
 ; LITERAW (REQ-D01-08): the runtime is still missing when the WebView2 section aborted,
 ; which runs before `Section Install`, so $INSTDIR has not been created.
 Function .onInstFailed
@@ -401,10 +405,6 @@ Function .onInstFailed
     SetErrorLevel 3
   ${EndIf}
 FunctionEnd
-
-; Sections run in the order they are declared,
-; so this has to stay above `Section Install`
-!include "webview2.nsh"
 
 ; Size of the installation in KB and the amount of files and directories
 ; it contains, only the size is used but `${GetSize}` needs all three
