@@ -30,10 +30,10 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-GRD-002, TC-UNIT-GRD-003, TC-UNIT-GRD-004 (bảng biên ở AC-R06-02..04; màu tổng hợp góc biết trước)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #720)
 
 ## T-R06-03 — Luật G-07..G-13
 - **Refs:** REQ-R06-09, REQ-R06-10, REQ-R06-11, REQ-R06-12, REQ-R06-13, REQ-R06-14
