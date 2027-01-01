@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ret-layer-delete"
+description = "Enables the ret_layer_delete command without any pre-configured scope."
+commands.allow = ["ret_layer_delete"]
+
+[[permission]]
+identifier = "deny-ret-layer-delete"
+description = "Denies the ret_layer_delete command without any pre-configured scope."
+commands.deny = ["ret_layer_delete"]

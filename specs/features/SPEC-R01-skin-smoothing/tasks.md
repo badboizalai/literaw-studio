@@ -150,7 +150,7 @@ flowchart LR
   - [ ] Code + test xanh; bindings sinh khớp
   - [ ] fmt, clippy -D warnings
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #pending)
 
 ## T-R01-11 — UI panel Da (Svelte 5) + i18n vi/en + tooltip + a11y
 - **Refs:** REQ-R01-19, REQ-R01-24, AC-R01-14, AC-R01-18, Q7
