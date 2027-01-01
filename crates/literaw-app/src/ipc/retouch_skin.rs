@@ -3,6 +3,9 @@
 
 use std::sync::Arc;
 
+use literaw_io::context::canonical_id;
+use literaw_retouch::features::{CapHit, FeatureLayer, FeatureMetrics, FeatureNotice, FeatureSkip};
+use literaw_retouch::guard::resolve;
 use literaw_retouch::skin::SkinMode;
 use literaw_retouch::skin::metrics::SkinMetrics;
 use serde::{Deserialize, Serialize};
@@ -14,6 +17,7 @@ use super::guard::ipc_guard;
 use super::retouch_faces::FaceIpcState;
 use super::version::SessionRegistry;
 use crate::session::commands::ParamsJson;
+use crate::session::skin::feature_kind;
 
 /// Automatic levels 1–3 (spec §6.1); level 0 deletes the automatic layers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Type)]
@@ -130,6 +134,136 @@ impl SkinMetricsDto {
     }
 }
 
+/// Wire copy of [`FeatureLayer`] (literaw-retouch has no specta).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum FeatureLayerDto {
+    EyeEnhance,
+    TeethWhiten,
+    LipColor,
+}
+
+impl From<FeatureLayer> for FeatureLayerDto {
+    fn from(value: FeatureLayer) -> Self {
+        match value {
+            FeatureLayer::EyeEnhance => Self::EyeEnhance,
+            FeatureLayer::TeethWhiten => Self::TeethWhiten,
+            FeatureLayer::LipColor => Self::LipColor,
+        }
+    }
+}
+
+/// Wire copy of [`FeatureSkip`] (literaw-retouch has no specta).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum FeatureSkipDto {
+    TeethNotVisible,
+    AiLowConfidence,
+    FaceProfile,
+    FaceTooSmall,
+}
+
+impl From<FeatureSkip> for FeatureSkipDto {
+    fn from(value: FeatureSkip) -> Self {
+        match value {
+            FeatureSkip::TeethNotVisible => Self::TeethNotVisible,
+            FeatureSkip::AiLowConfidence => Self::AiLowConfidence,
+            FeatureSkip::FaceProfile => Self::FaceProfile,
+            FeatureSkip::FaceTooSmall => Self::FaceTooSmall,
+        }
+    }
+}
+
+/// Wire copy of [`CapHit`] (literaw-retouch has no specta).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CapHitDto {
+    ScleraLMax,
+    ScleraCFloor,
+    IrisContrast,
+    TeethLMax,
+    TeethBFloor,
+    Gamut,
+}
+
+impl From<CapHit> for CapHitDto {
+    fn from(value: CapHit) -> Self {
+        match value {
+            CapHit::ScleraLMax => Self::ScleraLMax,
+            CapHit::ScleraCFloor => Self::ScleraCFloor,
+            CapHit::IrisContrast => Self::IrisContrast,
+            CapHit::TeethLMax => Self::TeethLMax,
+            CapHit::TeethBFloor => Self::TeethBFloor,
+            CapHit::Gamut => Self::Gamut,
+        }
+    }
+}
+
+/// Info notice of one R04 layer of one face.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FeatureNoticeDto {
+    pub face_id: String,
+    #[serde(rename = "type")]
+    pub layer: FeatureLayerDto,
+    pub reason: FeatureSkipDto,
+}
+
+impl FeatureNoticeDto {
+    #[must_use]
+    pub fn new(n: &FeatureNotice) -> Self {
+        Self {
+            face_id: n.face_id.clone(),
+            layer: n.layer.into(),
+            reason: n.reason.into(),
+        }
+    }
+}
+
+/// `FeatureMetrics` of feature-color-math.md §6.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FeatureMetricsDto {
+    pub face_id: String,
+    pub sclera_l_star: Option<[f32; 2]>,
+    pub sclera_dl_star: Option<f32>,
+    pub sclera_c_ratio: Option<f32>,
+    pub redness_reduction: Option<f32>,
+    pub iris_dl_star: Option<f32>,
+    pub iris_contrast_ratio: Option<f32>,
+    pub teeth_l_star: Option<[f32; 2]>,
+    pub teeth_l95: Option<f32>,
+    pub teeth_b_star: Option<[f32; 2]>,
+    pub yellow_reduction: Option<f32>,
+    pub teeth_vs_sclera_dl: Option<f32>,
+    pub lip_dh: Option<f32>,
+    pub lip_c_ratio: Option<f32>,
+    pub cap_hits: Vec<CapHitDto>,
+}
+
+impl FeatureMetricsDto {
+    #[must_use]
+    pub fn new(m: &FeatureMetrics) -> Self {
+        Self {
+            face_id: m.face_id.clone(),
+            sclera_l_star: m.sclera_l_star,
+            sclera_dl_star: m.sclera_dl_star,
+            sclera_c_ratio: m.sclera_c_ratio,
+            redness_reduction: m.redness_reduction,
+            iris_dl_star: m.iris_dl_star,
+            iris_contrast_ratio: m.iris_contrast_ratio,
+            teeth_l_star: m.teeth_l_star,
+            teeth_l95: m.teeth_l95,
+            teeth_b_star: m.teeth_b_star,
+            yellow_reduction: m.yellow_reduction,
+            teeth_vs_sclera_dl: m.teeth_vs_sclera_dl,
+            lip_dh: m.lip_dh,
+            lip_c_ratio: m.lip_c_ratio,
+            cap_hits: m.cap_hits.iter().map(|&c| c.into()).collect(),
+        }
+    }
+}
+
 /// `layer` of `ret_layer_upsert`.
 #[derive(Debug, Clone, PartialEq, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -153,6 +287,7 @@ pub struct ApplyAutoResult {
     pub params_version: u32,
     pub metrics: Vec<SkinMetricsDto>,
     pub skipped: Vec<SkippedFace>,
+    pub feature_notices: Vec<FeatureNoticeDto>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
@@ -162,6 +297,7 @@ pub struct LayerUpserted {
     pub params_version: u32,
     pub metrics: Vec<SkinMetricsDto>,
     pub scale_fallback: bool,
+    pub feature_notices: Vec<FeatureNoticeDto>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -175,6 +311,7 @@ pub struct RemovedLayers {
 pub struct SkinMetricsResp {
     pub trs: Option<f32>,
     pub faces: Vec<SkinMetricsDto>,
+    pub features: Vec<FeatureMetricsDto>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Type)]
@@ -202,10 +339,11 @@ pub async fn ret_apply_auto(
             .try_state::<Arc<FaceIpcState>>()
             .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?
             .require_faces(&session_id)?;
-        // shortcut: no context profile resolver yet, so `contextId` gives the level default
-        // (the contract's answer for an unresolved profile); read its percentage here later.
-        let _ = context_id;
-        session.skin_apply_auto(&faces.faces, level, face_ids.as_deref(), None)
+        // shortcut: the profile file is not read, so `contextId` gives the R06 caps of its id and
+        // the level default percentage; load the catalog profile here once R06 is wired.
+        let id = context_id.as_deref().and_then(canonical_id);
+        let context = resolve(id.unwrap_or("none"), None, Some(level.number())).context;
+        session.retouch_apply_auto(&faces.faces, level, face_ids.as_deref(), None, &context)
     })
     .await
 }
@@ -214,12 +352,21 @@ pub async fn ret_apply_auto(
 /// See [`skin_layer_upsert`](crate::session::edit_session::EditSession::skin_layer_upsert).
 #[tauri::command]
 pub async fn ret_layer_upsert(
+    app: AppHandle,
     sessions: State<'_, SessionRegistry>,
     session_id: String,
     layer: LayerInput,
 ) -> Result<LayerUpserted, IpcError> {
     ipc_guard("ret_layer_upsert", || async {
-        sessions.get(&session_id)?.skin_layer_upsert(&layer)
+        let session = sessions.get(&session_id)?;
+        if feature_kind(&layer.kind).is_none() {
+            return session.skin_layer_upsert(&layer);
+        }
+        let faces = app
+            .try_state::<Arc<FaceIpcState>>()
+            .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?
+            .require_faces(&session_id)?;
+        session.feature_layer_upsert(&layer, &faces.faces)
     })
     .await
 }
