@@ -143,8 +143,8 @@ fn release_third_party_manifest_matches_schema_and_d01_bundle() {
 fn libraw_obligations_and_pinned_license_texts_are_complete() {
     let root = repo_root();
 
-    let source_offer = fs::read_to_string(root.join("third_party/LibRaw/SOURCE-OFFER.txt"))
-        .expect("third_party/LibRaw/SOURCE-OFFER.txt must exist");
+    let source_offer = fs::read_to_string(root.join("third_party/libraw-notices/SOURCE-OFFER.txt"))
+        .expect("third_party/libraw-notices/SOURCE-OFFER.txt must exist");
     for needle in [
         "0.22.3",
         "cf02d66eb5c19d4e46df7aee0582e47a4918509a",
@@ -158,8 +158,8 @@ fn libraw_obligations_and_pinned_license_texts_are_complete() {
         );
     }
 
-    let replace_dll = fs::read_to_string(root.join("third_party/LibRaw/REPLACE_DLL.md"))
-        .expect("third_party/LibRaw/REPLACE_DLL.md must exist");
+    let replace_dll = fs::read_to_string(root.join("third_party/libraw-notices/REPLACE_DLL.md"))
+        .expect("third_party/libraw-notices/REPLACE_DLL.md must exist");
     for needle in [
         "libraw.dll",
         "0.22.3",
