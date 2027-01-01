@@ -59,7 +59,7 @@ CHG-0092 duyệt thiết kế. Trên main tại thời điểm duyệt, registry
 - T-L03-02 mới có CPU tham chiếu (`nodes/effects/cpu_ref.rs`), nhận tọa độ V qua hàm của người gọi; executor Develop gọi từ T-L03-06.
 - T-L03-03: executor dùng `ViewCoordMap` từ T-L03-06; `first_dirty_with_effects` mới có test. Nút NaN trong lưới đánh dấu ô phải dùng bản đồ chính xác; lưới có NaN không nạp lên GPU mà chuyển cả khung sang CPU.
 - T-L03-06 nối grain/vignette vào executor chung (preview CPU/GPU và nguồn tile). App vẫn từ chối xuất ảnh có hiệu ứng đến T-L03-13; khi mở, `export/develop.rs` phải truyền cho `with_geometry` bản đồ sau resize, hiện đang truyền bản đồ trước resize. Glow/halation vẫn cảnh báo `WARN_N16_EFFECTS`.
-- T-L03-07 cần chứng minh prep nhận đầu ra N15 L3. Kết quả chất lượng, parity, thời gian trên Windows/GPU và duyệt thẩm mỹ Q1/Q3/Q7 chưa có.
+- T-L03-07 đã nối pass toàn cục L3 nhận đầu ra N15 L3 cho glow/Orton và halation trên đường CPU, GPU llvmpipe và nguồn tile, giữ cờ `fx-light` mặc định tắt theo kế hoạch rollout (khi bật sẽ không phát cảnh báo `WARN_N16_EFFECTS`). Kết quả golden đủ bộ, thời gian trên Windows/GPU phần cứng và duyệt thẩm mỹ Q1/Q3/Q7 chờ T-L03-08 và T-L03-12; rollout trên luồng app chờ T-L03-13.
 - FR-114/115 và các AC tương ứng hoãn sau v1 theo CHG-0092.
 
 ## 7. Ký duyệt
