@@ -124,7 +124,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PARSE-006, TC-INT-PARSE-007
 - **DoD:** [ ] `gen-contracts` diff = 0 · [ ] mask ghi ra hợp lệ theo `sidecar.schema.json` `$defs/ai_owner`
-- **Trạng thái:** Partial (chờ duyệt CHG-0103; chưa có code, TC-INT-PARSE-006/007 chưa viết)
+- **Trạng thái:** Partial (PR #707, chờ duyệt CHG-0103; chưa có code, TC-INT-PARSE-006/007 chưa viết)
 
 ## T-M04-11 — UI lớp mask người + trạng thái cấp năng lực + low_confidence + i18n/tooltip/guide
 - **Refs:** spec §6, REQ-M04-08, REQ-M04-09
