@@ -117,6 +117,8 @@ pub struct Rendered {
     pub out_of_bounds: bool,
     /// NaN/Inf components replaced at N16.
     pub effects_non_finite: u32,
+    /// Pixels whose Orton decode was clamped in N16.
+    pub effects_orton_clamped: u32,
     pub taps: Option<Taps>,
 }
 
@@ -145,7 +147,7 @@ pub struct DevelopGpu {
     presence: PresenceGpu,
     sharpen: Sharpen,
     mega: MegaPass,
-    effects: OnceLock<EffectsGpu>,
+    effects: Option<EffectsGpu>,
     warp: Warp,
     output: Output,
     heal: OnceLock<HealGpu>,
@@ -182,7 +184,7 @@ impl DevelopGpu {
             presence: PresenceGpu::new(&device),
             sharpen: Sharpen::new(&device),
             mega: MegaPass::new(&device, &queue, wgpu::TextureFormat::Rgba16Float),
-            effects: OnceLock::new(),
+            effects: None,
             warp: Warp::new(&device),
             output: Output::new(&device, &queue),
             heal: OnceLock::new(),
@@ -248,7 +250,12 @@ impl DevelopGpu {
     ) -> Result<Rendered, DevelopError> {
         let device = self.device.clone();
         let lost = Arc::clone(&self.lost);
-        Self::checked(&device, &lost, || self.run(src, frame, taps, patches))
+        let result = Self::checked(&device, &lost, || self.run(src, frame, taps, patches));
+        if result.is_err() {
+            // A failed frame may have dropped the encoder before submitting its new fields.
+            self.effects = None;
+        }
+        result
     }
 
     /// Computes a linear N04R patch before the Develop preview colour stages.
@@ -325,7 +332,7 @@ impl DevelopGpu {
         }
         let row = (out_w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
         let image = u64::from(row) * u64::from(out_h);
-        // Layout of the readback: image, out-of-bounds flag and N16 count, taps.
+        // Layout of the readback: image, out-of-bounds flag, N16 counters, taps.
         let taps_at = image + 16;
         let size = taps_at + if taps { 2 * px * 16 } else { 0 };
         if size > limits.max_buffer_size {
@@ -341,8 +348,8 @@ impl DevelopGpu {
         let [base, tone, working] = self.encode_working(&mut enc, &source, frame)?;
         let effects = frame.effects.as_ref().map(|stage| {
             self.effects
-                .get_or_init(|| EffectsGpu::new(&device))
-                .encode(&device, &mut enc, &working, stage)
+                .get_or_insert_with(|| EffectsGpu::new(&device))
+                .encode(&device, &self.queue, &mut enc, &working, stage)
         });
         let pre_warp = effects.as_ref().map_or(&working, |(texture, _)| texture);
         let warped = self
@@ -382,8 +389,8 @@ impl DevelopGpu {
             out.size(),
         );
         enc.copy_buffer_to_buffer(&warped.out_of_bounds, 0, &readback, image, 4);
-        if let Some((_, non_finite)) = effects {
-            enc.copy_buffer_to_buffer(&non_finite, 0, &readback, image + 4, 4);
+        if let Some((_, counters)) = effects {
+            enc.copy_buffer_to_buffer(&counters, 0, &readback, image + 4, 8);
         }
         if taps {
             for (texture, at) in [(&base, taps_at), (&tone, taps_at + px * 16)] {
@@ -411,6 +418,7 @@ impl DevelopGpu {
             rgba8,
             out_of_bounds: flag[..4] != [0; 4],
             effects_non_finite: bytemuck::pod_read_unaligned(&flag[4..8]),
+            effects_orton_clamped: bytemuck::pod_read_unaligned(&flag[8..12]),
             taps: taps.then(|| {
                 let (base, tone) = planes.split_at(planes.len() / 2);
                 Taps {
