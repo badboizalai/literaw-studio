@@ -50,6 +50,11 @@
     },
     {
       "args": [],
+      "name": "ai_parsing_capability",
+      "returns": true
+    },
+    {
+      "args": [],
       "name": "ai_reset_health",
       "returns": true
     },
@@ -758,6 +763,15 @@
         "id"
       ],
       "name": "look_remove",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "task",
+        "options"
+      ],
+      "name": "mask_ai_generate",
       "returns": true
     },
     {

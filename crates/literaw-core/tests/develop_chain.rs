@@ -1029,7 +1029,7 @@ fn unwired_non_neutral_nodes_warn_once_and_neutral_stays_silent() {
     // N14 itself is wired; what this executor lacks is the AI plane.
     dirty.masks = vec![n14_ai_mask()];
     dirty.retouch.layers = vec![json!({"id": "r1", "type": "skin_smooth"})];
-    dirty.effects.grain.amount = 35;
+    dirty.effects.glow.amount = 35;
 
     let (res1, warns1) = capture_warns(|| {
         exec_warn.render_preview(
@@ -2902,5 +2902,199 @@ fn auto_tca_fills_only_what_the_profile_lacks() {
         assert!((g[0] - reference[0]).abs() < 1e-6 && (g[1] - reference[1]).abs() < 1e-6);
         assert!((r[0] - 320.0 - 1.0016 * (g[0] - 320.0)).abs() < 1e-6);
         assert!((b[1] - 240.0 - 0.9984 * (g[1] - 240.0)).abs() < 1e-6);
+    }
+}
+
+// TC-INT-FX-002
+#[test]
+fn n16_cpu_preview_uses_effects_and_bypasses_neutral() {
+    let image = synthetic_camera_image(640, 128);
+    let exec = make_executor(image.w, cache(), false);
+    let map = identity((image.w, image.h));
+    let ctx = render_ctx("b3:0123456789abcdef0123456789abcdef");
+    let cancel = CancellationToken::new();
+    let neutral = DevelopParams {
+        denoise: literaw_core::params::Denoise {
+            chroma: 0,
+            ..DevelopParams::default().denoise
+        },
+        ..DevelopParams::default()
+    };
+    let render = |params: &DevelopParams| {
+        exec.render_linear(
+            &image,
+            &PreviewRequest {
+                params,
+                map: &map,
+                ctx: &ctx,
+                session: "n16-preview",
+                level: 0,
+                quality: Quality::Interactive,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+        .unwrap()
+        .rgba8
+    };
+    let original = render(&neutral);
+    let mut params = neutral.clone();
+    params.effects.grain.size = 100;
+    params.effects.grain.seed = 19;
+    params.effects.vignette.midpoint = 0;
+    assert_eq!(render(&params), original);
+
+    for (grain, vignette) in [(60, 0), (0, -35), (60, -35)] {
+        params.effects.grain.amount = grain;
+        params.effects.vignette.amount = vignette;
+        let (edited, warnings) = capture_warns(|| render(&params));
+        assert!(edited != original, "grain={grain}, vignette={vignette}");
+        assert_eq!(edited, render(&params));
+        assert!(warnings.iter().all(|w| !w.contains("node=N16")));
+    }
+}
+
+// TC-INT-FX-002
+#[test]
+fn n16_gpu_preview_and_resized_export_use_the_same_effects() {
+    let size = (768, 256);
+    let mut image = synthetic_camera_image(size.0, size.1);
+    for (index, px) in image.data.iter_mut().enumerate() {
+        let gray = 0.18 + 0.25 * (index / size.0 as usize) as f32 / size.1 as f32;
+        *px = [gray / 1.9, gray, gray / 1.6, 1.0];
+    }
+    let image = Arc::new(image);
+    let exec = make_executor(image.w, cache(), false);
+    let ctx = render_ctx("b3:0123456789abcdef0123456789abcdef");
+    let cancel = CancellationToken::new();
+    let mut params = DevelopParams::default();
+    params.denoise.chroma = 0;
+    params.sharpen.amount = 0;
+    params.effects.grain.size = 100;
+    params.effects.vignette.midpoint = 0;
+    let mut map = identity(size);
+    map.crop = CropRect {
+        x: 0.125,
+        y: 0.125,
+        w: 0.75,
+        h: 0.625,
+        angle_deg: 3.0,
+    };
+    map.out_size = (576, 160);
+    let (resized, _) = literaw_core::nodes::output_sharpen::apply_export_resize(&map, (288, 80));
+    let output = Arc::new(
+        OutputTransform::new(
+            OutputTarget {
+                kind: TargetKind::Srgb,
+                icc_hash: None,
+                bits: BitDepth::U8,
+                dither: false,
+            },
+            None,
+        )
+        .unwrap(),
+    );
+    let request = PreviewRequest {
+        params: &params,
+        map: &resized,
+        ctx: &ctx,
+        session: "n16-resize",
+        level: 0,
+        quality: Quality::Export,
+        pyramid_gen: 0,
+        output: Some(Arc::clone(&output)),
+        cancel: &cancel,
+    };
+    let neutral_cpu = exec.render_linear(&image, &request).unwrap().rgba8;
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP N16 GPU and tiled export parity: no wgpu adapter");
+        return;
+    };
+    let exporter = TileExporter::new(&device, &queue);
+    let mut gpu = DevelopGpu::new(device, queue);
+    let src = DevelopSource {
+        key: 1,
+        width: image.w,
+        height: image.h,
+        rgba: &image.data,
+    };
+    let mut render_gpu = |params: &DevelopParams| {
+        let frame = exec
+            .gpu_frame(&PreviewRequest {
+                params,
+                output: request.output.clone(),
+                ..request
+            })
+            .unwrap()
+            .expect("N16 should use WGSL");
+        gpu.render(&src, &frame, false).unwrap().rgba8
+    };
+    let wgsl_baseline = render_gpu(&params);
+    let export = |params: &DevelopParams, tile, geometry: &GeomMap| {
+        let mut source = exec
+            .tile_source(
+                ExportSource::Linear(Arc::clone(&image)),
+                params.clone(),
+                ctx.clone(),
+                "n16-export",
+                0,
+                false,
+                cancel.clone(),
+            )
+            .with_geometry(geometry);
+        let req = ExportRender {
+            session: "n16-export",
+            map: &resized,
+            output: &output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        exporter
+            .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        assert_eq!((sink.finished, sink.aborted), (1, 0));
+        sink.pixels
+    };
+    for (grain, vignette) in [(60, 0), (0, -35), (60, -35)] {
+        let mut edited = params.clone();
+        edited.effects.grain.amount = grain;
+        edited.effects.vignette.amount = vignette;
+        let gpu = render_gpu(&edited);
+        let cpu = exec
+            .render_linear(
+                &image,
+                &PreviewRequest {
+                    params: &edited,
+                    output: request.output.clone(),
+                    ..request
+                },
+            )
+            .unwrap()
+            .rgba8;
+        assert_ne!(gpu, wgsl_baseline);
+        assert_ne!(cpu, neutral_cpu);
+        let (max, p95, _) = delta_e_stats(&gpu, 4, &cpu, 4);
+        let ssim = ssim_luma(&gpu, 4, &cpu, 4);
+        let tiled = export(&edited, 128, &resized);
+        let full = export(&edited, 1024, &resized);
+        if grain != 0 {
+            assert_ne!(
+                tiled,
+                export(&edited, 128, &map),
+                "grain should use the resize footprint"
+            );
+        }
+        let (tile_max, _, _) = delta_e_stats(&tiled, 3, &full, 3);
+        let preview_export_ssim = ssim_luma(&gpu, 4, &tiled, 3);
+        eprintln!(
+            "N16 grain={grain}, vignette={vignette}: GPU/CPU ΔE00 p95={p95:.4} max={max:.4} SSIM={ssim:.6}; tile/full max={tile_max:.4}; preview/export SSIM={preview_export_ssim:.6}"
+        );
+        assert!(p95 <= 0.5 && ssim >= 0.98 && preview_export_ssim >= 0.98);
+        assert!(tile_max <= 0.1);
     }
 }
