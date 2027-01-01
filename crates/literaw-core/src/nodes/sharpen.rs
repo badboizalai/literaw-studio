@@ -127,6 +127,7 @@ impl SharpenResolved {
     }
 
     /// `m = 1 − μ·(1 − ss(0,5t, 1,5t, |∇(G₁*P)|))`, Sobel chia 8.
+    #[allow(clippy::many_single_char_names)]
     fn mask(&self, p: &Plane) -> Plane {
         let g = gauss(p, 1.0);
         let (w, h) = (g.w, g.h);
@@ -166,6 +167,7 @@ fn mirror(i: usize, off: isize, n: usize) -> usize {
 }
 
 /// Gauss tách được, bán kính ⌈3σ⌉, nhân chuẩn hóa.
+#[allow(clippy::many_single_char_names, clippy::needless_range_loop)] // stencil: nhiều hàng cùng chỉ số
 fn gauss(p: &Plane, sigma: f32) -> Plane {
     let (w, h) = (p.w, p.h);
     if w == 0 || h == 0 {

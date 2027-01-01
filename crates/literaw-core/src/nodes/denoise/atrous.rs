@@ -65,6 +65,7 @@ fn mirror(i: usize, off: isize, n: usize) -> usize {
 }
 
 /// Một thang: B3 tách được, giãn `step`.
+#[allow(clippy::needless_range_loop)] // stencil: nhiều hàng cùng chỉ số
 pub(crate) fn smooth(p: &Plane, step: isize) -> Plane {
     let (w, h) = (p.w, p.h);
     if w == 0 || h == 0 {

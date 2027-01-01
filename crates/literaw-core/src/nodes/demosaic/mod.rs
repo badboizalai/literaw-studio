@@ -241,6 +241,9 @@ pub struct DemosaicNode {
     warned: AtomicBool,
 }
 
+/// Tile origin, padded width, normalized mosaic and demosaiced RGB.
+type TileRgb = ([i32; 2], u32, Vec<f32>, Vec<[f32; 3]>);
+
 impl DemosaicNode {
     /// Lần chạy thành công đầu tiên sau khi tạo (mở ảnh) dùng half-size.
     #[must_use]
@@ -394,6 +397,7 @@ impl DemosaicNode {
         Ok(out)
     }
 
+    #[allow(clippy::too_many_lines)] // kernel, highlights and commit share one tile layout
     fn run_tiles(
         &self,
         p: &DevelopParams,
@@ -424,49 +428,48 @@ impl DemosaicNode {
             algo,
             DemosaicAlgo::Markesteijn1 | DemosaicAlgo::Markesteijn3
         ) && tiles.tiles.len() > 1;
-        let run_one =
-            |tile: &tile::TileRect| -> Result<([i32; 2], u32, Vec<f32>, Vec<[f32; 3]>), ExecError> {
-                check_cancel(input)?;
-                let data = normalize_tile_cpu(&s.raw_mosaic(), tile).map_err(other)?;
-                let [tw, th] = tile.padded_extent();
-                let [ox, oy] = tile.tile_origin();
-                let cfa = s.cfa.shifted(
-                    oy.rem_euclid(period).cast_unsigned(),
-                    ox.rem_euclid(period).cast_unsigned(),
-                );
-                let m = NormMosaic {
-                    data: &data,
-                    width: tw,
-                    height: th,
-                    cfa: &cfa,
-                    wb_ref: s.wb_ref,
-                };
-                check_cancel(input)?;
-                let corrected = self.vignette_region(&data, tw, [ox, oy])?;
-                let input_mosaic = NormMosaic {
-                    data: corrected.as_deref().unwrap_or(&data),
-                    ..m
-                };
-                let mut rgb = match algo {
-                    DemosaicAlgo::Rcd => rcd_cpu(&input_mosaic).map_err(|_| unsupported_cfa())?,
-                    DemosaicAlgo::Hq => hq_cpu(&input_mosaic).map_err(|_| unsupported_cfa())?,
-                    DemosaicAlgo::Markesteijn1 => {
-                        markesteijn1_cpu(&input_mosaic).map_err(|_| unsupported_cfa())?
-                    }
-                    DemosaicAlgo::Markesteijn3 => {
-                        markesteijn3_cpu(&input_mosaic).map_err(|_| unsupported_cfa())?
-                    }
-                    DemosaicAlgo::HalfSize => {
-                        return Err(ExecError::Other("no tiled kernel".into()));
-                    }
-                };
-                check_cancel(input)?;
-                if full_frame.is_none() && hl != HlReconstruct::Off {
-                    self.highlight.apply(hl, &m, &mut rgb);
-                    check_cancel(input)?;
-                }
-                Ok(([ox, oy], tw, data, rgb))
+        let run_one = |tile: &tile::TileRect| -> Result<TileRgb, ExecError> {
+            check_cancel(input)?;
+            let data = normalize_tile_cpu(&s.raw_mosaic(), tile).map_err(other)?;
+            let [tw, th] = tile.padded_extent();
+            let [ox, oy] = tile.tile_origin();
+            let cfa = s.cfa.shifted(
+                oy.rem_euclid(period).cast_unsigned(),
+                ox.rem_euclid(period).cast_unsigned(),
+            );
+            let m = NormMosaic {
+                data: &data,
+                width: tw,
+                height: th,
+                cfa: &cfa,
+                wb_ref: s.wb_ref,
             };
+            check_cancel(input)?;
+            let corrected = self.vignette_region(&data, tw, [ox, oy])?;
+            let input_mosaic = NormMosaic {
+                data: corrected.as_deref().unwrap_or(&data),
+                ..m
+            };
+            let mut rgb = match algo {
+                DemosaicAlgo::Rcd => rcd_cpu(&input_mosaic).map_err(|_| unsupported_cfa())?,
+                DemosaicAlgo::Hq => hq_cpu(&input_mosaic).map_err(|_| unsupported_cfa())?,
+                DemosaicAlgo::Markesteijn1 => {
+                    markesteijn1_cpu(&input_mosaic).map_err(|_| unsupported_cfa())?
+                }
+                DemosaicAlgo::Markesteijn3 => {
+                    markesteijn3_cpu(&input_mosaic).map_err(|_| unsupported_cfa())?
+                }
+                DemosaicAlgo::HalfSize => {
+                    return Err(ExecError::Other("no tiled kernel".into()));
+                }
+            };
+            check_cancel(input)?;
+            if full_frame.is_none() && hl != HlReconstruct::Off {
+                self.highlight.apply(hl, &m, &mut rgb);
+                check_cancel(input)?;
+            }
+            Ok(([ox, oy], tw, data, rgb))
+        };
         let mut commit_tile =
             |tile: &tile::TileRect, [ox, oy]: [i32; 2], tw: u32, data: &[f32], rgb: &[[f32; 3]]| {
                 let core = tile.core;
