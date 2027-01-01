@@ -1685,6 +1685,7 @@ fn auto_wb_reaches_settled_preview_and_export() {
 // Real DNG with two faces + shared RetouchAnalysisStore: preview L2 settled matches production
 // export, strength edit updates both preview and closed-sidecar export, Face 2 stays untouched.
 #[test]
+#[allow(clippy::too_many_lines)]
 fn saved_skin_retouch_preview_matches_production_export() {
     use std::collections::BTreeMap;
 
@@ -1707,6 +1708,15 @@ fn saved_skin_retouch_preview_matches_production_export() {
 
     const W: u32 = 256;
     const H: u32 = 192;
+    const WF: f32 = 256.0;
+    const HF: f32 = 192.0;
+
+    struct NoGuide;
+    impl GuideSource for NoGuide {
+        fn oklab(&self, _: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
+            Ok(Vec::new())
+        }
+    }
     let mut dng = fixture::dng_tagged(
         1,
         &[],
@@ -1748,20 +1758,13 @@ fn saved_skin_retouch_preview_matches_production_export() {
 
     let fx = Fixture::with_image(DevelopHost::default(), false, &dng);
 
-    struct NoGuide;
-    impl GuideSource for NoGuide {
-        fn oklab(&self, _: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
-            Ok(Vec::new())
-        }
-    }
-
     let make_face = |id: u64, x0: f32, fw: f32| Face {
         face_id: FaceId(id),
         bbox: RectN {
-            x: x0 / W as f32,
-            y: 24.0 / H as f32,
-            w: fw / W as f32,
-            h: 144.0 / H as f32,
+            x: x0 / WF,
+            y: 24.0 / HF,
+            w: fw / WF,
+            h: 144.0 / HF,
         },
         score: 1.0,
         presence: Some(1.0),
@@ -1798,7 +1801,7 @@ fn saved_skin_retouch_preview_matches_production_export() {
             W,
             H,
             Affine2 {
-                m: [[1.0 / W as f32, 0.0, 0.0], [0.0, 1.0 / H as f32, 0.0]],
+                m: [[1.0 / WF, 0.0, 0.0], [0.0, 1.0 / HF, 0.0]],
             },
             data.into(),
             1.0,

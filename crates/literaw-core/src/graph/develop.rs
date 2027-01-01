@@ -450,6 +450,13 @@ impl DevelopExecutor {
         self.faces = Some(faces);
     }
 
+    /// Drops an invalidated image analysis before rendering the next generation.
+    pub fn clear_retouch_analysis(&mut self) {
+        self.faces = None;
+        self.feature_analysis = None;
+        self.feature_stats = Mutex::new(HashMap::new());
+    }
+
     /// Whether `params` contains any R01 skin retouch layer (`skin_smooth` or `dnb_manual`).
     #[must_use]
     pub fn has_skin_layers(params: &DevelopParams) -> bool {
@@ -774,6 +781,7 @@ impl DevelopExecutor {
         self.render_linear_with_l0(src, req, l0, None, self.resolve_look(&req.params.look))
     }
 
+    #[allow(clippy::too_many_lines)] // Resolve shared input before running the preview phases.
     fn render_linear_with_l0(
         &self,
         src: &LinearImage,
@@ -871,6 +879,7 @@ impl DevelopExecutor {
             };
             let skin_ctx = SkinContext {
                 l0_size: [l0.0, l0.1],
+                seed_revision: req.pyramid_gen,
                 map_l0,
                 guide,
                 guide_ctx,
@@ -1718,7 +1727,7 @@ impl DevelopExecutor {
             .as_ref()
             .map_or_else(Vec::new, |a| a.key.to_vec());
         if let Some(faces) = &self.faces {
-            ext.extend_from_slice(&faceset_hash(faces));
+            ext.extend_from_slice(&crate::analysis::parsing::faceset_hash(faces));
         }
         ext.extend_from_slice(&FEATURE_IMPL_VERSION.to_le_bytes());
         if let Some(ctx) = skin_ctx {
@@ -1844,7 +1853,6 @@ impl DevelopExecutor {
             None
         };
 
-        type BoxedAlpha<'a> = Box<dyn Fn(RenderRegion) -> Result<Vec<f32>, SkinError> + Sync + 'a>;
         let mut brush_readers: Vec<Option<(CacheKey, BoxedAlpha<'_>)>> =
             Vec::with_capacity(decoded_layers.len());
         for (_, raw) in &decoded_layers {
@@ -1996,6 +2004,7 @@ impl DevelopExecutor {
         h.update(b"n15-skin-input-v1");
         h.update(args.ctx.source_fast_hash.as_bytes());
         h.update(args.ctx.decoder_version.as_bytes());
+        h.update(&skin_ctx.seed_revision.to_le_bytes());
         h.update(&skin_ctx.l0_size[0].to_le_bytes());
         h.update(&skin_ctx.l0_size[1].to_le_bytes());
         h.update(&params_hash(
@@ -2939,10 +2948,13 @@ struct PreparedLook {
     key_ext: [u8; 32],
 }
 
+type BoxedAlpha<'a> = Box<dyn Fn(RenderRegion) -> Result<Vec<f32>, SkinError> + Sync + 'a>;
+
 type SkinRgbReader<'a> = dyn Fn(RenderRegion) -> Result<Vec<[f32; 3]>, SkinError> + Sync + 'a;
 
 struct SkinContext<'a> {
     l0_size: [u32; 2],
+    seed_revision: u64,
     map_l0: GeomMap,
     guide: &'a NeutralGuide<'a>,
     guide_ctx: [u8; 32],
@@ -3136,30 +3148,6 @@ fn skin_face_id(reference: &serde_json::Value) -> Option<FaceId> {
     u64::from_str_radix(reference["faceId"].as_str()?, 16)
         .ok()
         .map(FaceId)
-}
-
-fn faceset_hash(faces: &FaceSet) -> [u8; 32] {
-    let mut h = blake3::Hasher::new();
-    h.update(b"n15-faceset-v1");
-    for f in &faces.faces {
-        h.update(&f.face_id.0.to_le_bytes());
-        for v in [
-            f.bbox.x,
-            f.bbox.y,
-            f.bbox.w,
-            f.bbox.h,
-            f.score,
-            f.iod_px,
-            f.face_w_px,
-            f.face_h_px,
-            f.pose.yaw_deg,
-            f.pose.pitch_deg,
-            f.pose.roll_deg,
-        ] {
-            h.update(&v.to_le_bytes());
-        }
-    }
-    *h.finalize().as_bytes()
 }
 
 fn skin_to_exec(err: SkinError) -> ExecError {
@@ -4236,6 +4224,106 @@ impl DevelopTileSource {
         self.feature_patches = Some(patches);
         Ok(())
     }
+    fn run_export_pre_n17(
+        &self,
+        args: &PreN17Args<'_>,
+        orientation: Orientation,
+        source_tag: &[u8],
+    ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
+        let Some((guide, guide_ctx)) = &self.skin_guide else {
+            return self.executor.run_pre_n17(args);
+        };
+        let l0 = self.l0_dims();
+        let map_l0 = self.geometry.as_ref().map_or_else(
+            || {
+                GeomMap::of_image(
+                    &crate::params::Geometry::default(),
+                    &crate::compare::SourceFrame {
+                        size: l0,
+                        exif: 1,
+                        focal_35mm: None,
+                    },
+                    None,
+                )
+            },
+            |map| geom_at_l0(map, l0),
+        );
+        let skin_heal = if self.params.heal.ops.is_empty() {
+            HealRender::Skip
+        } else {
+            HealRender::Preview {
+                l0,
+                exif: source_orientation(&self.params, orientation),
+                pyramid_gen: 0,
+            }
+        };
+        let halo = self.pre_n17_halo();
+        let read_rgb = |region: RenderRegion| -> Result<Vec<[f32; 3]>, SkinError> {
+            let (image, level) = (region.level..=4)
+                .find_map(|level| Some((guide.levels.get(level)?, level)))
+                .ok_or(SkinError::Region)?;
+            let size = (image.w, image.h);
+            let roi = if region.level == self.level {
+                expand_feature_roi(
+                    Roi {
+                        x: region.x,
+                        y: region.y,
+                        w: region.w,
+                        h: region.h,
+                    },
+                    halo,
+                    size,
+                )
+            } else {
+                Roi {
+                    x: 0,
+                    y: 0,
+                    w: image.w,
+                    h: image.h,
+                }
+            };
+            let seed_rgba: Arc<[f32]> =
+                Arc::from(slice_linear_roi(image, roi).map_err(exec_to_skin)?);
+            let seed_key = seed_cache_key(&self.ctx, level, roi, 0, source_tag, seed_rgba.len());
+            let (_, entry) = self
+                .executor
+                .run_until_node(
+                    &PreN17Args {
+                        roi,
+                        full_size: size,
+                        level,
+                        seed_key,
+                        seed_rgba,
+                        tone_grid: args.tone_grid.filter(|_| region.level == self.level),
+                        feature_patches: None,
+                        heal: skin_heal,
+                        ..args.clone()
+                    },
+                    NodeId("N15"),
+                )
+                .map_err(exec_to_skin)?;
+            let CachePayload::Cpu(rgb) = &entry.payload else {
+                return Err(SkinError::Source("N15 skin input needs f32 RGB".into()));
+            };
+            if level == region.level {
+                slice_rgb_region(rgb, roi, region)
+            } else {
+                upsample_rgb_region(rgb, size, level, region)
+            }
+        };
+        let skin = SkinContext {
+            l0_size: [l0.0, l0.1],
+            seed_revision: 0,
+            map_l0,
+            guide,
+            guide_ctx: *guide_ctx,
+            read_rgb: &read_rgb,
+        };
+        self.executor.run_pre_n17(&PreN17Args {
+            skin: Some(&skin),
+            ..args.clone()
+        })
+    }
 }
 
 impl TileSource for DevelopTileSource {
@@ -4272,144 +4360,9 @@ impl TileSource for DevelopTileSource {
         let seed_rgba = self.extract_roi(roi).map_err(exec_to_pyr)?;
         let tag = self.source_tag();
         let seed_key = seed_cache_key(&self.ctx, self.level, roi, 0, &tag, seed_rgba.len());
-        let tone_grid_ref = self
-            .tone_grid
-            .as_ref()
-            .map(|(grid, key)| (grid.as_ref(), key));
-        let upstream_halo = self.pre_n17_halo();
-        let l0_dims = self.l0_dims();
-        let map_l0 = self.geometry.as_ref().map_or_else(
-            || {
-                GeomMap::of_image(
-                    &crate::params::Geometry::default(),
-                    &crate::compare::SourceFrame {
-                        size: full,
-                        exif: 1,
-                        focal_35mm: None,
-                    },
-                    None,
-                )
-            },
-            |m| geom_at_l0(m, l0_dims),
-        );
-        let skin_heal = if self.params.heal.ops.is_empty() {
-            HealRender::Skip
-        } else {
-            HealRender::Preview {
-                l0: l0_dims,
-                exif: source_orientation(&self.params, tile.orientation),
-                pyramid_gen: 0,
-            }
-        };
-        let (_, pre_entry) = if let Some((ref guide, guide_ctx)) = self.skin_guide {
-            let read_rgb = |region: RenderRegion| -> Result<Vec<[f32; 3]>, SkinError> {
-                if region.level == self.level {
-                    let img = guide.levels.get(self.level).ok_or(SkinError::Region)?;
-                    let want = Roi {
-                        x: region.x,
-                        y: region.y,
-                        w: region.w,
-                        h: region.h,
-                    };
-                    let fetch = expand_feature_roi(want, upstream_halo, full);
-                    let sub_seed: Arc<[f32]> =
-                        Arc::from(slice_linear_roi(img, fetch).map_err(exec_to_skin)?);
-                    let sub_key =
-                        seed_cache_key(&self.ctx, self.level, fetch, 0, &tag, sub_seed.len());
-                    let (_, entry) = self
-                        .executor
-                        .run_until_node(
-                            &PreN17Args {
-                                params: &self.params,
-                                ctx: &self.ctx,
-                                session: &self.session,
-                                roi: fetch,
-                                full_size: full,
-                                level: self.level,
-                                quality: Quality::Export,
-                                cancel: &self.cancel,
-                                seed_key: sub_key,
-                                seed_rgba: sub_seed,
-                                tone_grid: tone_grid_ref,
-                                presence_prep: self
-                                    .presence_prep
-                                    .as_ref()
-                                    .map(|(prep, key)| (prep, key)),
-                                look: self.look.as_ref(),
-                                local: self.local_prep.as_ref(),
-                                feature_patches: None,
-                                skin: None,
-                                heal: skin_heal,
-                            },
-                            NodeId("N15"),
-                        )
-                        .map_err(exec_to_skin)?;
-                    let CachePayload::Cpu(sub_rgb) = &entry.payload else {
-                        return Err(SkinError::Source("N15 skin ROI needs f32 RGB".into()));
-                    };
-                    slice_rgb_region(sub_rgb, fetch, region)
-                } else {
-                    let (img, img_level) = (region.level..=4)
-                        .find_map(|l| Some((guide.levels.get(l)?, l)))
-                        .ok_or(SkinError::Region)?;
-                    let full_roi = Roi {
-                        x: 0,
-                        y: 0,
-                        w: img.w,
-                        h: img.h,
-                    };
-                    let sub_seed: Arc<[f32]> = Arc::from(flatten_rgba(&img.data));
-                    let sub_key =
-                        seed_cache_key(&self.ctx, img_level, full_roi, 0, &tag, sub_seed.len());
-                    let (_, entry) = self
-                        .executor
-                        .run_until_node(
-                            &PreN17Args {
-                                params: &self.params,
-                                ctx: &self.ctx,
-                                session: &self.session,
-                                roi: full_roi,
-                                full_size: (img.w, img.h),
-                                level: img_level,
-                                quality: Quality::Export,
-                                cancel: &self.cancel,
-                                seed_key: sub_key,
-                                seed_rgba: sub_seed,
-                                tone_grid: None,
-                                presence_prep: self
-                                    .presence_prep
-                                    .as_ref()
-                                    .map(|(prep, key)| (prep, key)),
-                                look: self.look.as_ref(),
-                                local: self.local_prep.as_ref(),
-                                feature_patches: None,
-                                skin: None,
-                                heal: skin_heal,
-                            },
-                            NodeId("N15"),
-                        )
-                        .map_err(exec_to_skin)?;
-                    let CachePayload::Cpu(level_rgb) = &entry.payload else {
-                        return Err(SkinError::Source(
-                            "N15 skin coarse input needs f32 RGB".into(),
-                        ));
-                    };
-                    if img_level == region.level {
-                        slice_rgb_region(level_rgb, full_roi, region)
-                    } else {
-                        upsample_rgb_region(level_rgb, (img.w, img.h), img_level, region)
-                    }
-                }
-            };
-            let skin_ctx = SkinContext {
-                l0_size: [l0_dims.0, l0_dims.1],
-                map_l0,
-                guide,
-                guide_ctx,
-                read_rgb: &read_rgb,
-            };
-            self.executor
-                .run_pre_n17(&PreN17Args {
+        let (_, pre_entry) = self
+            .run_export_pre_n17(
+                &PreN17Args {
                     params: &self.params,
                     ctx: &self.ctx,
                     session: &self.session,
@@ -4420,38 +4373,21 @@ impl TileSource for DevelopTileSource {
                     cancel: &self.cancel,
                     seed_key,
                     seed_rgba,
-                    tone_grid: tone_grid_ref,
-                    presence_prep: self.presence_prep.as_ref().map(|(prep, key)| (prep, key)),
-                    look: self.look.as_ref(),
-                    local: self.local_prep.as_ref(),
-                    feature_patches: self.feature_patches.as_deref(),
-                    skin: Some(&skin_ctx),
-                    heal: HealRender::Export(&patches),
-                })
-                .map_err(exec_to_pyr)?
-        } else {
-            self.executor
-                .run_pre_n17(&PreN17Args {
-                    params: &self.params,
-                    ctx: &self.ctx,
-                    session: &self.session,
-                    roi,
-                    full_size: full,
-                    level: self.level,
-                    quality: Quality::Export,
-                    cancel: &self.cancel,
-                    seed_key,
-                    seed_rgba,
-                    tone_grid: tone_grid_ref,
+                    tone_grid: self
+                        .tone_grid
+                        .as_ref()
+                        .map(|(grid, key)| (grid.as_ref(), key)),
                     presence_prep: self.presence_prep.as_ref().map(|(prep, key)| (prep, key)),
                     look: self.look.as_ref(),
                     local: self.local_prep.as_ref(),
                     feature_patches: self.feature_patches.as_deref(),
                     skin: None,
                     heal: HealRender::Export(&patches),
-                })
-                .map_err(exec_to_pyr)?
-        };
+                },
+                tile.orientation,
+                &tag,
+            )
+            .map_err(exec_to_pyr)?;
 
         if self.cancel.is_cancelled() {
             return Err(PyrError::Cancelled);

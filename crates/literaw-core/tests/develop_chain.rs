@@ -2889,10 +2889,8 @@ fn n15_skin_two_faces_modes_dnb_tile_and_preview_export_parity() {
         quality: FaceQuality::default(),
         roi_passes: 1,
     };
-    let face1 = make_face(1, 320.0, 384.0);
-    let face2 = make_face(2, 800.0, 256.0);
     let faces = Arc::new(FaceSet {
-        faces: vec![face1, face2],
+        faces: vec![make_face(1, 320.0, 384.0), make_face(2, 800.0, 256.0)],
         space: AnalysisSpace {
             width_px_full: W,
             height_px_full: H,
@@ -3067,6 +3065,7 @@ fn n15_skin_two_faces_modes_dnb_tile_and_preview_export_parity() {
     };
     let f1_base = face_slice(&baseline, 88, 168);
     let f2_base = face_slice(&baseline, 208, 256);
+    let mut modes = Vec::new();
     for (mode, params_json) in [
         (
             "highpass",
@@ -3102,6 +3101,7 @@ fn n15_skin_two_faces_modes_dnb_tile_and_preview_export_parity() {
             f2_base,
             "mode {mode} must leave Face 2 bit-identical"
         );
+        modes.push((mode, p, out));
     }
 
     // 4. Combined A+C + dnb_manual with brush mask crossing x = 512, strength change & upstream EV.
@@ -3125,13 +3125,11 @@ fn n15_skin_two_faces_modes_dnb_tile_and_preview_export_parity() {
         p.exposure.ev = ev;
         p.masks.push(json!({
             "id": "m1",
-            "type": "radial",
-            "c": [512.0 / W as f32, 0.5],
-            "rx": 0.14,
-            "ry": 0.30,
-            "angle_deg": 0.0,
-            "edge": 0.8,
-            "feather": 10
+            "type": "brush",
+            "strokes": [n14_stroke(
+                &[[460.0 / W as f32, 0.5], [564.0 / W as f32, 0.5]],
+                &json!({}),
+            )]
         }));
         p.retouch.layers.push(json!({
             "id": "r_ac",
@@ -3162,6 +3160,12 @@ fn n15_skin_two_faces_modes_dnb_tile_and_preview_export_parity() {
     let out35 = render_l2(&exec, &p35);
     let out75 = render_l2(&exec, &p75);
     assert_ne!(out35, out75, "strength change must update output");
+    let mut smooth_only = p75.clone();
+    smooth_only.retouch.layers.pop();
+    assert!(
+        face_slice(&render_l2(&exec, &smooth_only), 88, 168) != face_slice(&out75, 88, 168),
+        "masked manual D&B must change the smoothed face"
+    );
     assert_eq!(
         out75,
         render_l2(&make_exec(true), &p75),
@@ -3188,12 +3192,12 @@ fn n15_skin_two_faces_modes_dnb_tile_and_preview_export_parity() {
     )
     .unwrap();
     let l0_map = identity((W, H));
-    let run_export = |tile: u32| -> Vec<u8> {
+    let run_export = |params: &DevelopParams, tile: u32, output: &OutputTransform| -> Vec<u8> {
         let export_exec = make_exec(true);
         let mut source = export_exec
             .tile_source(
                 ExportSource::Linear(Arc::clone(&l0)),
-                p75.clone(),
+                params.clone(),
                 ctx.clone(),
                 "r01-export",
                 0,
@@ -3204,7 +3208,7 @@ fn n15_skin_two_faces_modes_dnb_tile_and_preview_export_parity() {
         let req = ExportRender {
             session: "r01-export",
             map: &l0_map,
-            output: &output,
+            output,
             lut: None,
             pre_n17_halo: source.pre_n17_halo(),
             heal_ops: &[],
@@ -3217,11 +3221,97 @@ fn n15_skin_two_faces_modes_dnb_tile_and_preview_export_parity() {
             .unwrap();
         sink.pixels
     };
-    let tiled = run_export(512);
-    let full = run_export(1536);
+    let tiled = run_export(&p75, 512, &output);
+    let tiled_1024 = run_export(&p75, 1024, &output);
+    let full = run_export(&p75, 1536, &output);
     let (t_mean, t_p95, t_max) = delta_e_stats(&tiled, 3, &full, 3);
     eprintln!("N15 R01 tile(512) vs full: ΔE00 mean={t_mean:.6} p95={t_p95:.6} max={t_max:.6}");
     assert!(t_max <= 0.1, "tile vs full ΔE00 max={t_max:.6} > 0.1");
+    assert_eq!(tiled, tiled_1024, "512 and 1024 tiles must match in 8-bit");
+    let output16 = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let a = run_export(&p75, 512, &output16);
+    let b = run_export(&p75, 1024, &output16);
+    assert_eq!(a.len(), (W * H * 6) as usize);
+    assert_eq!(a.len(), b.len());
+    let lsb = a
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .zip(b.as_chunks::<2>().0)
+        .map(|(&x, &y)| u16::from_le_bytes(x).abs_diff(u16::from_le_bytes(y)))
+        .max()
+        .unwrap();
+    eprintln!("N15 R01 512 vs 1024: {lsb} LSB (sRGB 16-bit)");
+    assert!(lsb <= 1);
+
+    // For the 384 px synthetic face, recover scene-linear pixels from the
+    // 16-bit in-gamut export and measure P over two interior cheek rectangles.
+    let mut natural = p35.clone();
+    natural.retouch.layers.truncate(1);
+    natural.retouch.layers[0]["params"] =
+        serde_json::to_value(literaw_retouch::skin::SkinSmoothParams::default()).unwrap();
+    let input = run_export(&base_params, 512, &output16);
+    let natural = run_export(&natural, 512, &output16);
+    let to_work = mat_mul(
+        &literaw_color::primaries::REC2020.xyz_to_rgb().unwrap(),
+        &SRGB.rgb_to_xyz().unwrap(),
+    );
+    let oklab = literaw_color::oklab::OklabWork::new().unwrap();
+    let load_l = |pixels: &[u8]| {
+        (32..224)
+            .flat_map(|y| (320..704).map(move |x| (y * W + x) as usize * 6))
+            .map(|i| {
+                let rgb = [0, 2, 4].map(|c| {
+                    let code = u16::from_le_bytes([pixels[i + c], pixels[i + c + 1]]);
+                    Transfer::Srgb.decode(f64::from(code) / 65_535.0)
+                });
+                let work = mat_vec(&to_work, rgb).map(|c| c as f32);
+                let scene = literaw_color::drt::inverse(work, &literaw_color::drt::DRT_V1);
+                oklab.from_work(scene.map(f64::from))[0] as f32
+            })
+            .collect::<Vec<_>>()
+    };
+    let support = |x, y| (16..368).contains(&x) && (8..184).contains(&y);
+    let cheek =
+        |x, y| ((60..150).contains(&x) || (235..325).contains(&x)) && (95..156).contains(&y);
+    let weights = |inside: fn(u32, u32) -> bool| {
+        (0..192)
+            .flat_map(|y| (0..384).map(move |x| f32::from(u8::from(inside(x, y)))))
+            .collect::<Vec<_>>()
+    };
+    let support = weights(support);
+    let pores = |l: &[f32]| {
+        let b0 = literaw_retouch::skin::gauss::normalized_gaussian(l, &support, 384, 192, 2.3);
+        l.iter().zip(b0).map(|(l, b)| l - b).collect::<Vec<_>>()
+    };
+    let before = load_l(&input);
+    let after = load_l(&natural);
+    let trs = literaw_retouch::skin::metrics::trs(&pores(&before), &pores(&after), &weights(cheek))
+        .unwrap();
+    eprintln!("N15 R01 natural on synthetic cheeks: TRS={trs:.6}");
+    assert!(trs >= literaw_retouch::skin::TRS_MIN[2]);
+    let edge = weights(|x, y| {
+        ((14..18).contains(&x) || (366..370).contains(&x)) && (6..186).contains(&y)
+            || ((6..10).contains(&y) || (182..186).contains(&y)) && (14..370).contains(&x)
+    });
+    let edge_dl = before
+        .iter()
+        .zip(&after)
+        .zip(edge)
+        .fold(0.0_f32, |max_dl, ((before, after), weight)| {
+            max_dl.max(weight * (before - after).abs())
+        });
+    eprintln!("N15 R01 boundary: max |ΔL|={edge_dl:.6}");
+    assert!(edge_dl <= 0.01);
 
     let shrunk = linear_to_srgb_rgb8(&downsample2x(&downsample2x(&srgb_u8_to_linear_image(
         &tiled, 3, W, H,
@@ -3235,6 +3325,16 @@ fn n15_skin_two_faces_modes_dnb_tile_and_preview_export_parity() {
         p_p95 <= 1.0 && p_mean <= 1.0 && ssim >= 0.98,
         "preview/export parity failed: mean={p_mean:.4} p95={p_p95:.4} ssim={ssim:.5}"
     );
+    for (mode, params, preview) in modes {
+        let export = run_export(&params, 512, &output);
+        let reduced = linear_to_srgb_rgb8(&downsample2x(&downsample2x(&srgb_u8_to_linear_image(
+            &export, 3, W, H,
+        ))));
+        let (mean, p95, _) = delta_e_stats(&preview, 4, &reduced, 3);
+        let ssim = ssim_luma(&preview, 4, &reduced, 3);
+        eprintln!("N15 R01 {mode}: ΔE00 mean={mean:.4} p95={p95:.4}, SSIM={ssim:.5}");
+        assert!(mean <= 1.0 && p95 <= 1.0 && ssim >= 0.98);
+    }
 }
 
 // TC-UNIT-DEMOS-004: prep is keyed by the resolved algorithm, H and the N02 calibration.

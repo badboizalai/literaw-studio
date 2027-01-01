@@ -325,7 +325,7 @@ fn wait_for_cancel(cancel: &CancellationToken) {
 }
 
 struct MockExportApp {
-    _app: tauri::App<tauri::test::MockRuntime>,
+    app: tauri::App<tauri::test::MockRuntime>,
     webview: tauri::WebviewWindow<tauri::test::MockRuntime>,
     events: Receiver<(Instant, JobEvent)>,
     jobs: JobRegistry,
@@ -365,7 +365,7 @@ impl MockExportApp {
             .build()
             .unwrap();
         Self {
-            _app: app,
+            app,
             webview,
             events,
             jobs,
@@ -1830,19 +1830,19 @@ fn exp_start_production_renders_skin_sidecar_across_tiles_and_refuses_missing_an
         params::{Geometry, mask::MaskError},
     };
 
-    let tmp = tempfile::tempdir().unwrap();
-    let raw = tmp.path().join("photo.DNG");
-    let dims = (1152_u32, 160_u32);
-    write_dng(&raw, dims);
-    let app = production_app(tmp.path());
-    let id = app.index_image(&raw);
-
     struct NoGuide;
     impl GuideSource for NoGuide {
         fn oklab(&self, _: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
             Ok(Vec::new())
         }
     }
+
+    let tmp = tempfile::tempdir().unwrap();
+    let raw = tmp.path().join("photo.DNG");
+    let dims = (1152_u32, 160_u32);
+    write_dng(&raw, dims);
+    let app = production_app(tmp.path());
+    let id = app.index_image(&raw);
 
     let make_face = |fid: u64, x0: f32, fw: f32| Face {
         face_id: FaceId(fid),
@@ -1945,7 +1945,7 @@ fn exp_start_production_renders_skin_sidecar_across_tiles_and_refuses_missing_an
         }),
         faces: Vec::new(),
     });
-    app._app
+    app.app
         .state::<RetouchAnalysisStore>()
         .set(&id, faces, analysis);
 
@@ -2033,11 +2033,20 @@ fn exp_start_production_renders_skin_sidecar_across_tiles_and_refuses_missing_an
     }
 
     // Removing analysis must refuse AI skin_smooth with E_INVALID_ARG.
-    app._app.state::<RetouchAnalysisStore>().remove(&id);
-    let (summary, _) = export("missing-analysis", layers);
+    app.app.state::<RetouchAnalysisStore>().remove(&id);
+    let (summary, _) = export("missing-analysis", layers.clone());
     assert_eq!(
         summary["failed"],
         json!([{"imageId": id, "code": "E_INVALID_ARG"}]),
         "{summary}"
     );
+
+    let mut manual = layers[1].clone();
+    manual.as_object_mut().unwrap().remove("face_ref");
+    manual["params"]["skin_only"] = json!(false);
+    let (summary, manual_path) = export("manual-without-analysis", json!([manual]));
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let manual = read_png(&manual_path);
+    assert!((480..544).any(|x| green(&manual, x) > green(&before, x)));
+    assert_eq!(green(&manual, 950), green(&before, 950));
 }

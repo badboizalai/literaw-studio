@@ -357,12 +357,8 @@ impl RetouchAnalysisStore {
 
 /// Returns the app's shared [`RetouchAnalysisStore`], managing a default one if not yet mounted.
 pub fn retouch_analysis_store<R: Runtime>(app: &AppHandle<R>) -> RetouchAnalysisStore {
-    if let Some(store) = app.try_state::<RetouchAnalysisStore>() {
-        return store.inner().clone();
-    }
-    let store = RetouchAnalysisStore::default();
-    app.manage(store.clone());
-    store
+    app.manage(RetouchAnalysisStore::default());
+    app.state::<RetouchAnalysisStore>().inner().clone()
 }
 
 /// Host state for M03 face analysis IPC commands.
