@@ -79,12 +79,12 @@ flowchart LR
 - **Trạng thái:** Done (PR #602)
 
 ## T-R02-06 — Lớp `blemish` trong N15 (amount, feather, bật/tắt điểm, cache vá)
-- **Refs:** REQ-R02-08, REQ-R02-12, REQ-R02-18, AC-R02-04, AC-R02-05
+- **Refs:** REQ-R02-08, REQ-R02-12, REQ-R02-18, AC-R02-04, AC-R02-05, CHG-0106
 - **Depends:** T-R02-04, T-R02-05, T-R01-09
 - **Files:** `crates/literaw-core/src/nodes/retouch/{mod,blemish}.rs`, `crates/literaw-core/tests/retouch_blemish_node.rs`, `crates/literaw-testkit/tests/blemish_golden.rs`
 - **Mô tả:** Áp vá theo nguồn đã lưu, ghép theo thứ tự ID, render lại vùng ảnh hưởng, cache theo plan §2.2; đường tile khớp toàn khung.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
-- **Test trước:** TC-GOLD-BLM-001 (biên ΔE00 ≤ 1,5; |ΔL| biên ≤ 0,02; TRS ≥ 0,95), TC-INT-BLM-002 phần node (tắt điểm ΔE00 max ≤ 0,1; tile vs full ≤ 0,1; render lại sau khi mở cho cùng pixel)
+- **Test trước:** TC-GOLD-BLM-001 (biên ΔE00 ≤ 1,5 và |ΔL| ≤ 0,02 trên SYN-BLEM, các ngưỡng TRS trên SYN-BLEM theo AC-R02-05, TRS ≥ 0,95 ở mọi level của cảnh 3–5 đốm tại W_f = 384 và 560 px), TC-INT-BLM-002 phần node (tắt điểm ΔE00 max ≤ 0,1; tile vs full ≤ 0,1; render lại sau khi mở cho cùng pixel)
 - **DoD:**
   - [ ] Code + test xanh
   - [ ] fmt, clippy -D warnings

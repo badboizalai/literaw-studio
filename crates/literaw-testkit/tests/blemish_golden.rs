@@ -231,15 +231,13 @@ fn measure_sparse_blemishes(size: u32, face_width: f32) -> [f32; 4] {
 // TC-GOLD-BLM-001 (SYN-BLEM)
 #[test]
 fn healed_spots_keep_clean_boundaries_and_cheek_texture() {
-    let mut worst_trs = 1.0_f32;
     for (size, face_width) in [(448, 384.0), (640, 560.0)] {
-        worst_trs = worst_trs.min(measure_syn_blem(size, face_width));
+        measure_syn_blem(size, face_width);
     }
-    assert!(worst_trs >= 0.95, "worst default cheek TRS {worst_trs}");
 }
 
 #[allow(clippy::too_many_lines)]
-fn measure_syn_blem(size: u32, face_width: f32) -> f32 {
+fn measure_syn_blem(size: u32, face_width: f32) {
     let scene = Scene::new(size, face_width);
     let w = scene.size;
     let region = Roi {
@@ -302,10 +300,7 @@ fn measure_syn_blem(size: u32, face_width: f32) -> f32 {
         protect: &scene.protect,
     };
     let spots = approved_spots(&source, &fixture_proposals(&scene));
-    assert!(
-        spots.len() >= 10,
-        "SYN-BLEM must exercise multiple eligible spots"
-    );
+    assert_eq!(spots.len(), 25, "expected every eligible SYN-BLEM spot");
 
     let mut params = BlemishLayerParams {
         amount: 100,
@@ -430,6 +425,20 @@ fn measure_syn_blem(size: u32, face_width: f32) -> f32 {
     );
     assert!(boundary_color <= 1.5, "boundary ΔE00 {boundary_color}");
     assert!(boundary_light <= 0.02, "boundary |ΔL| {boundary_light}");
+    // CHG-0106 applies these gates to the dense SYN-BLEM fixture.
+    assert!(manual.trs_reliable && manual_oracle.trs_reliable && manual_vs_clean.trs_reliable);
+    assert!(
+        manual.trs / manual_oracle.trs >= 0.98,
+        "25 spots at W_f={face_width}: TRS below 98% of the clean-disk oracle"
+    );
+    assert!(
+        manual_vs_clean.trs >= 0.95,
+        "25 spots at W_f={face_width}: TRS vs clean below 0.95"
+    );
+    assert!(
+        manual.trs >= 0.90,
+        "25 spots at W_f={face_width}: TRS below 0.90"
+    );
 
     // REQ-R02-18 gates texture retention at the default selections for each
     // level. Derive those selections from the production detector and classifier.
@@ -452,8 +461,7 @@ fn measure_syn_blem(size: u32, face_width: f32) -> f32 {
         hair: None,
     };
     let candidates = detect(&[face], params.sensitivity).unwrap();
-    let mut worst_trs = 1.0_f32;
-    for level in 1..=3 {
+    for (level, minimum_trs) in [(1, 0.97), (2, 0.93), (3, 0.93)] {
         let defaults = level_defaults(level, None).unwrap();
         let proposals = classify(
             face,
@@ -526,10 +534,20 @@ fn measure_syn_blem(size: u32, face_width: f32) -> f32 {
             vs_clean.trs,
             texture.trs / oracle.trs,
         );
-        worst_trs = worst_trs.min(texture.trs);
+        assert!(oracle.trs_reliable && vs_clean.trs_reliable);
+        assert!(
+            texture.trs / oracle.trs >= 0.98,
+            "level {level} at W_f={face_width}: TRS below 98% of the clean-disk oracle"
+        );
+        assert!(
+            vs_clean.trs >= 0.95,
+            "level {level} at W_f={face_width}: TRS vs clean below 0.95"
+        );
+        assert!(
+            texture.trs >= minimum_trs,
+            "level {level} at W_f={face_width}: TRS below {minimum_trs}"
+        );
     }
-    println!("  worst default cheek TRS {worst_trs:.6}");
-    worst_trs
 }
 
 fn fixture_proposals(scene: &Scene) -> Vec<BlemishProposal> {
