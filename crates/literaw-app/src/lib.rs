@@ -1,6 +1,7 @@
 //! LiteRAW Studio host library: typed IPC (SPEC-F04) shared by the app and `gen-contracts`.
 pub mod batch;
 pub mod commands;
+pub mod context;
 pub mod develop;
 pub mod display;
 pub mod export;

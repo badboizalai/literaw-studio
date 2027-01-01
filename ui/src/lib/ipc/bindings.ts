@@ -888,12 +888,34 @@ export const commands = {
 	 */
 	presetAmountState: (sessionId: string, options?: InvokeOptions) => typedError<PresetAmountState_Serialize, IpcError_Serialize>(__TAURI_INVOKE("preset_amount_state", { sessionId }, options)),
 	/**
+	 * Profiles in UI order, with ids from the currently installed trend pack.
+	 * 
+	 * # Errors
+	 * Returns an IPC error if the catalog is unavailable.
+	 */
+	ctxList: (options?: InvokeOptions) => typedError<ContextSummary[], IpcError_Serialize>(__TAURI_INVOKE("ctx_list", undefined, options)),
+	/**
+	 * Resolves the current profile from the session or sidecar, or the U07 suggestion for a new image.
+	 * 
+	 * # Errors
+	 * Returns an IPC error if the indexed image or its sidecar cannot be read.
+	 */
+	ctxGet: (imageId: string, options?: InvokeOptions) => typedError<ContextId | null, IpcError_Serialize>(__TAURI_INVOKE("ctx_get", { imageId }, options)),
+	/**
+	 * Selects a profile or clears it on each image independently.
+	 * 
+	 * # Errors
+	 * Returns `E_INVALID_ARG` for an unknown profile. Write errors are returned per image.
+	 */
+	ctxSetForImages: (imageIds: string[], contextId: ContextId | null, options?: InvokeOptions) => typedError<ContextSelectionResult_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("ctx_set_for_images", { imageIds, contextId }, options)),
+	/**
 	 * Lists presets matching the optional filter criteria (REQ-L01-17).
+	 * A selected profile ranks that filtered list (REQ-L04-12).
 	 * 
 	 * # Errors
 	 * Returns `E_UNKNOWN` on an unexpected panic at the IPC boundary.
 	 */
-	presetList: (source: PresetSourceFilter | null, folder: string | null, tag: string | null, context: string | null, text: string | null, favoritesOnly: boolean | null, options?: InvokeOptions) => typedError<PresetSummary_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("preset_list", { source, folder, tag, context, text, favoritesOnly }, options)),
+	presetList: (source: PresetSourceFilter | null, folder: string | null, tag: string | null, context: string | null, text: string | null, favoritesOnly: boolean | null, rankContextId: string | null, options?: InvokeOptions) => typedError<PresetSummary_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("preset_list", { source, folder, tag, context, text, favoritesOnly, rankContextId }, options)),
 	/**
 	 * Loads and validates a preset by id (REQ-L01-14).
 	 * 
@@ -1563,6 +1585,31 @@ export type ComponentAdded = {
 };
 
 export type ConflictChoice = "rename" | "skip" | "overwrite";
+
+/**  Canonical Context Profile identifier (`CONTEXT_IDS`). IPC uses `Option<ContextId>` for `none`. */
+export type ContextId = string;
+
+export type ContextSelectionResult = ContextSelectionResult_Serialize | ContextSelectionResult_Deserialize;
+
+export type ContextSelectionResult_Deserialize = {
+	imageId: string,
+	error?: IpcError_Deserialize | null,
+};
+
+export type ContextSelectionResult_Serialize = {
+	imageId: string,
+	error: IpcError_Serialize | null,
+};
+
+export type ContextSummary = {
+	id: ContextId,
+	nameKey: string,
+	goalKey: string,
+	avoidKeys: string[],
+	level: number,
+	icon: string,
+	recommendedPresetIds: string[],
+};
 
 export type CopyGroup = "tone" | "color" | "look" | "detail" | "effects" | "wb" | "optics" | "crop_aspect" | "crop" | "masks" | "retouch" | "liquify";
 
