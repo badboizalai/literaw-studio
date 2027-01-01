@@ -28,16 +28,34 @@ Với ảnh kỷ yếu hoặc tiệc cưới đông người, bật **Ảnh nhó
 Thử bật **Ảnh nhóm** nếu mặt nhỏ hoặc ở xa. Ánh sáng yếu, mặt nghiêng quá 60° hoặc bị che có thể làm phân tích bỏ sót khuôn mặt. Dùng cọ để tạo mặt nạ thủ công khi cần.
 
 ## Làm mịn da {#lam-min-da}
-1. Mở **Retouch > Da**. Bấm **Phân tích khuôn mặt** hoặc dùng cọ để tạo mặt nạ da.
-2. Chọn **Chế độ làm mịn**:
-| Chế độ | Khi nào dùng | Gợi ý |
-|---|---|---|
-| Tự nhiên | Cưới phóng sự, đời thường | Mức độ 30–50 |
-| Vừa | Chân dung, kỷ yếu | Mức độ 40–60 |
-| Mạnh | Beauty, quảng cáo | Mức độ 50–70, Giữ kết cấu 30–50 |
-3. Chỉnh **Giữ kết cấu** để thấy lỗ chân lông (30–60).
-4. Xem ở 100% **và** ở toàn cảnh. Nếu da bóng như nhựa, hạ Mức độ.
-> **Công thức – Chân dung kỷ yếu:** Vừa 50, Giữ kết cấu 45, Đều màu da 50, Che khuyết điểm 70.
+
+Trong **Retouch > Da**, bấm **Phân tích khuôn mặt**. Chọn một mặt để áp mức cho mặt đó. Khi chưa chọn, mức tự động áp cho các mặt đủ điều kiện.
+
+| Mức | Chế độ | Mức độ | Giữ kết cấu | D&B |
+|---|---|---:|---:|---:|
+| Nhẹ | High-pass | 20 | 85 | 0 |
+| Vừa | High-pass | 35 | 70 | 30 |
+| Cao (ảnh viện) | Tách tần số | 50 | 55 | 50 |
+
+Mức độ tự động có thể thấp hơn theo profile. **Tắt mức tự động** chỉ gỡ các lớp tự động trong vùng chọn. Bạn có thể tắt và bật lại lớp đang chỉnh bằng **Bật lớp làm mịn**.
+
+- **High-pass** làm dịu loang nhỏ và giữ lỗ chân lông. Thử mức độ 20–40.
+- **Tách tần số** cho phép chỉnh riêng dải thấp (loang lớn) và dải cao (loang nhỏ). Bán kính tách chạy từ 0,5 đến 2,0.
+- **Xám trung tính** cân bằng vùng sáng tối cục bộ bằng D&B. Chỉnh quy mô, tỷ trọng làm tối và giữ khối theo ảnh.
+
+Dùng **Trước/Sau** để chia ảnh, hoặc giữ phím Backslash để xem tạm ảnh trước retouch. Với slider phần trăm, mũi tên đổi 1 điểm và Shift+mũi tên đổi 10 điểm. Mặt quá nhỏ hoặc mặt nạ da chưa đủ tin cậy sẽ được thông báo nếu bị bỏ qua. Nếu mở ảnh đã lưu chế độ AI mịn da, vùng xem dùng Tách tần số thay thế.
+
+## Giữ kết cấu {#giu-ket-cau}
+
+TRS là tỷ lệ chi tiết kết cấu ở vùng má sau và trước khi chỉnh. Tỷ lệ 1,00 biểu thị giữ nguyên kết cấu đo được. Khi lỗ chân lông mờ đi ở mức zoom 100%, tăng **Giữ kết cấu da** hoặc hạ **Mức độ làm mịn**. Xem lại toàn ảnh để kiểm tra vùng sửa hòa với phần còn lại.
+
+## Dodge & Burn {#dodge-burn}
+
+Chọn **Cọ làm sáng** hoặc **Cọ làm tối** rồi tô trên ảnh. Bắt đầu ở lưu lượng 2% (khoảng điều chỉnh 0,5–10%). Cọ mặc định chỉ tác động lên vùng da. Mỗi nét là một bước **Ctrl+Z**. Nhấn **Esc** khi ảnh có tiêu điểm để rời cọ.
+
+## Lớp quan sát {#lop-quan-sat}
+
+Bật **Lớp quan sát D&B** để xem biến thiên sáng tối trên nền xám. Khi nút có tiêu điểm, dùng **Space** hoặc **Enter** để bật và tắt. Trạng thái hiển thị dưới các nút. Lớp quan sát chỉ dùng trong vùng xem, không đổi lịch sử chỉnh sửa và không xuất ra ảnh.
 
 ## Da nâng cao {#da-nang-cao}
 **Xóa mụn & Che khuyết điểm**: Xóa mụn (độ nhạy 50) rồi dùng Che khuyết điểm (60–90) cho vết thâm. Để lại chút vết cho tự nhiên.
@@ -47,14 +65,6 @@ Thử bật **Ảnh nhóm** nếu mặt nhỏ hoặc ở xa. Ánh sáng yếu, m
 **Da trắng**:
 - *Da trắng lạnh* (kiểu Douyin): Lượng 20–40 – dễ xám xanh.
 - *Da trắng ấm* (kiểu Hàn): Lượng 20–40 – giữ hồng đào.
-**Dodge & Burn xám trung tính**: tạo khối mặt không lệch màu.
-1. Tạo lớp xám trung tính.
-2. Cọ mềm, Lưu lượng 1–3%.
-3. Làm sáng sống mũi, gò má; làm tối hai bên hàm.
-4. Hoặc bấm **D&B tự động / Tạo khối mặt** (20–40).
-
-> **Công thức – Beauty sạch (Douyin):** Mạnh 60, Giữ kết cấu 40, Da trắng lạnh 25, D&B xám nhẹ.
-> **Công thức – Cô dâu tự nhiên:** Tự nhiên 40, Che khuyết điểm 60, Da trắng ấm 20, Quầng thâm 40.
 
 ## Lỗi thường gặp {#loi-thuong-gap}
 - **Da nhựa**: hạ Mức độ, tăng Giữ kết cấu; thông báo cảnh báo sẽ hiện.

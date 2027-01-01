@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
   import { zoomShortcuts } from "../../canvas/ZoomControls.svelte";
+  import type { CanvasTool } from "../../canvas/tools/CanvasToolHost";
   import { t, tTool } from "../../i18n";
   import { commands, type IpcError, type ParamMeta } from "../../ipc/bindings";
   import { LiteRawError, normalizeError, unwrap } from "../../ipc/client";
@@ -13,7 +14,10 @@
   import DevelopCanvas from "./DevelopCanvas.svelte";
   import { openImage, type OpenedImage } from "./openImage";
 
-  type PanelState = { store: DevelopParamStore; catalog: ParamMeta[]; committer: ParamCommitter; crop: CropControls; heal: HealController };
+  type PanelState = {
+    store: DevelopParamStore; catalog: ParamMeta[]; committer: ParamCommitter; crop: CropControls; heal: HealController;
+    imageId: string; longEdge: number; setSkinTool: (tool: CanvasTool | null) => boolean; toggleSkinCompare: () => void;
+  };
   let { canvasModule, request, visible, register, ondevelop, onzoom, retouch = false }: {
     canvasModule: typeof import("../../canvas/ImageCanvas.svelte");
     request?: { imageId: string };
@@ -78,7 +82,12 @@
         if (obsolete) return;
         const store = new DevelopParamStore(next.sessionId, catalog);
         await store.load();
-        if (!obsolete) panel = { store, catalog, committer: new ParamCommitter(store), crop, heal: new HealController(next.sessionId) };
+        if (!obsolete) panel = {
+          store, catalog, committer: new ParamCommitter(store), crop, heal: new HealController(next.sessionId),
+          imageId: wanted.imageId, longEdge: Math.max(next.meta.width ?? 1, next.meta.height ?? 1, 1),
+          setSkinTool: (tool) => canvas?.setSkinTool(tool) ?? false,
+          toggleSkinCompare: () => canvas?.compare("split"),
+        };
       }).catch((error) => { if (!obsolete) report(error); });
     }).catch((error) => failed(error instanceof LiteRawError ? error.ipc : normalizeError(error)));
     return () => { obsolete = true; };

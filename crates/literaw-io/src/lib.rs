@@ -4,6 +4,7 @@
 #![cfg_attr(not(windows), forbid(unsafe_code))]
 #![cfg_attr(windows, deny(unsafe_code))]
 
+pub mod context;
 pub mod export;
 pub mod library;
 pub mod lut;
