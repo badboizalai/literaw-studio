@@ -207,7 +207,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=low · agent=test-writer
 - **Test trước:** TC-GOLD-DEMOS-004, TC-INT-PIPE-016, TC-INT-PIPE-017
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #789) — ma trận nightly `llvmpipe`, `warp` và `dx12-vulkan` (RTX 5070 Ti) đã chạy xanh trên mosaic tổng hợp; bộ 30 RAW G2 và golden theo lớp adapter được Imaging duyệt chưa có trong `testdata/`
 
 ## T-P03-20 — Công cụ oracle LibRaw (dev-only, báo cáo, không gate)
 - **Refs:** Q-P03-03, Q-P03-08
