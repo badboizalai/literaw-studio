@@ -6,11 +6,12 @@
   import { unwrap } from "../ipc/client";
   import GroupPicker from "./GroupPicker.svelte";
 
-  let { preset, name, amount, detached, groups = $bindable(), onamount, onapply, onfavorite, onuninstall }: {
+  let { preset, name, amount, detached, badges = [], groups = $bindable(), onamount, onapply, onfavorite, onuninstall }: {
     preset: PresetSummary_Serialize;
     name: string;
     amount: number;
     detached: boolean;
+    badges?: string[];
     groups: PresetGroup[];
     onamount: (value: number) => void;
     onapply: () => void;
@@ -51,6 +52,9 @@
 
 <section aria-labelledby={uid}>
   <h3 id={uid}>{name}</h3>
+  {#if badges.length}
+    <p>{badges.join(" · ")}</p>
+  {/if}
   {#if isXmp}
     <p class="xmp-badge">
       <span data-help-key="preset.import.badge_xmp" use:help={"preset.import.badge_xmp"}>

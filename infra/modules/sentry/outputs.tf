@@ -1,5 +1,5 @@
 output "sentry_dsn" {
-  value     = sentry_key.desktop.dsn_public
+  value     = sentry_key.desktop.dsn["public"]
   sensitive = true
 }
 

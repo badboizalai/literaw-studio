@@ -204,7 +204,11 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::diagnostics::app_diagnostics_preview,
         crate::commands::diagnostics::app_diagnostics_create,
         crate::privacy::commands::priv_get_consent,
-        crate::privacy::commands::priv_set_consent
+        crate::privacy::commands::priv_set_consent,
+        crate::privacy::commands::priv_crash_preview,
+        crate::privacy::commands::priv_crash_send,
+        crate::privacy::commands::priv_preview_outbox,
+        crate::privacy::commands::priv_delete_my_data
     ];
     #[cfg(feature = "debug-commands")]
     {

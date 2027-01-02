@@ -1,5 +1,4 @@
 # TC-INT-INFRA-006 — project, DSN key, output sensitive; provider giả nên không cần token.
-# Hai alert rule chưa có trong module (xem infra/RUNBOOK.md) nên chưa được kiểm ở đây.
 mock_provider "sentry" {}
 
 variables {
@@ -9,11 +8,16 @@ variables {
 }
 
 run "project_and_key" {
-  command = apply # provider giả: không gọi Sentry
+  command = plan
 
   assert {
     condition     = sentry_project.desktop.name == "literaw-desktop-staging" && sentry_project.desktop.platform == "native"
     error_message = "Project phải tên literaw-desktop-<env>, platform native (REQ-D05-09)."
+  }
+
+  assert {
+    condition     = sentry_project.desktop.default_key == false && sentry_project.desktop.default_rules == false
+    error_message = "Project không tự tạo DSN key hoặc alert mặc định."
   }
 
   assert {

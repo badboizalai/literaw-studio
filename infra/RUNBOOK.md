@@ -6,7 +6,7 @@ Hiện chỉ có phần Sentry (T-D05-05); các mục vận hành còn lại thu
 
 **Không bật DSN trong bất kỳ bản build nào trước khi đánh dấu đủ các mục dưới đây.** Chỉ làm sau khi đóng các cổng ở spec §10.
 
-Module `modules/sentry` chưa khai các cờ scrub, vì schema provider chưa được đối chiếu. Đặt thủ công trong UI, cho từng project `literaw-desktop-<env>`:
+Provider Sentry 0.14.13 không có các cờ scrub trong resource `sentry_project`. Đặt thủ công trong UI, cho từng project `literaw-desktop-<env>`:
 
 - [ ] Organization được tạo đúng vùng của `sentry_region` (mặc định EU; vùng không đổi được bằng project).
 - [ ] Data scrubber: bật, gồm cả bộ scrubber mặc định.
@@ -16,18 +16,23 @@ Module `modules/sentry` chưa khai các cờ scrub, vì schema provider chưa đ
 
 Người kiểm: ______  Ngày: ______  Env: ______
 
-## Sentry: alert rule (chưa có trong Terraform)
+## Sentry: cấu hình theo vùng và alert
 
-Trước khi bật DSN, tạo 2 alert (P1) trong UI, hoặc bổ sung vào module sau khi đối chiếu schema:
+Root cấu hình provider cho organization ở vùng `sentry_region`, mặc định EU, và
+truyền cùng giá trị vào module. Với Sentry SaaS, API mặc định
+`https://sentry.io/api/` định tuyến theo organization. Biến vùng không di chuyển
+dữ liệu của organization đã tạo.
 
-- [ ] Crash-free sessions < 99% trên release mới (≥ 100 phiên).
-- [ ] Issue mới ảnh hưởng > 5% người dùng.
+Cả hai alert P1 vẫn là điều kiện trước khi bật DSN:
 
-`plan_assert.py` yêu cầu đúng 2 alert trong plan, nên plan sẽ không đạt cho tới khi module có đủ.
+- Crash-free sessions < 99% trên release mới, với ít nhất 100 phiên. Schema
+  `sentry_metric_alert` có ngưỡng tỷ lệ nhưng không có điều kiện số phiên tối thiểu.
+- Issue mới ảnh hưởng > 5% người dùng. `sentry_issue_alert` hỗ trợ số người dùng
+  tuyệt đối và tỷ lệ phiên bị ảnh hưởng, nhưng thiếu tỷ lệ người dùng bị ảnh hưởng.
 
-Tài liệu cần đọc (provider `jianyuan/sentry`, đúng bản được khoá):
+`plan_assert.py` vẫn yêu cầu hai alert. Cần xác nhận cách triển khai đúng hai
+điều kiện trước khi dùng plan thật cho AC-D05-06.
 
-- <https://github.com/jianyuan/terraform-provider-sentry/blob/main/docs/resources/metric_alert.md>
-- <https://github.com/jianyuan/terraform-provider-sentry/blob/main/docs/resources/issue_alert.md>
-- <https://github.com/jianyuan/terraform-provider-sentry/blob/main/docs/resources/project.md> (cờ scrub)
-- <https://github.com/jianyuan/terraform-provider-sentry/blob/main/docs/index.md> (`base_url` cho vùng EU)
+- <https://registry.terraform.io/providers/jianyuan/sentry/0.14.13/docs/resources/metric_alert>
+- <https://registry.terraform.io/providers/jianyuan/sentry/0.14.13/docs/resources/issue_alert>
+- <https://registry.terraform.io/providers/jianyuan/sentry/0.14.13/docs/resources/project>
