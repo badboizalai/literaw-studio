@@ -112,7 +112,7 @@ flowchart LR
 - **DoD:**
   - [x] `pnpm check`, `pnpm test`, `pnpm i18n:check` xanh
   - [x] i18n vi+en, tooltip key
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #786)
 
 ## T-R02-10 — Lớp `dark_circle` (tham chiếu má, kẹp, chroma)
 - **Refs:** REQ-R02-14, AC-R02-08, contracts/blemish-rules.md §7
