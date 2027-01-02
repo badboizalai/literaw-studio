@@ -22,6 +22,13 @@ function Measure-Tree {
     workingSetMb = ($tree | Measure-Object -Property WorkingSet64 -Sum).Sum / 1MB
     ids = ($tree.Id | Sort-Object) -join ','
     names = ($tree.ProcessName | Sort-Object) -join ','
+    cpu = @($tree | ForEach-Object {
+      $id = $_.Id
+      $line = "$($processes.Where({ $_.ProcessId -eq $id })[0].CommandLine)"
+      # Which WebView2 process: its utility sub-type, else its type, else the browser/host process.
+      $type = if ($line -match '--utility-sub-type=(\S+)') { $Matches[1] } elseif ($line -match '--type=(\S+)') { $Matches[1] } else { 'main' }
+      @{ id = $id; process = "$($_.ProcessName):$type"; seconds = $_.CPU }
+    })
   }
 }
 
@@ -33,5 +40,11 @@ if ($before.ids -ne $after.ids) { throw 'Process tree changed during idle CPU sa
 @{
   workingSetMb = $before.workingSetMb
   processes = $before.names
+  # CPU seconds each process used during the sample, so an over-limit run names the culprit.
+  cpuByProcess = @($after.cpu | ForEach-Object {
+    $id = $_.id
+    $used = $_.seconds - ($before.cpu | Where-Object { $_.id -eq $id }).seconds
+    if ($used -gt 0) { "$($_.process)=$used" }
+  })
   cpuPercent = 100 * ($after.cpuSeconds - $before.cpuSeconds) / $clock.Elapsed.TotalSeconds / $LogicalCpuCount
 } | ConvertTo-Json -Compress

@@ -42,6 +42,17 @@ export async function compileI18n(dir = localesDir, outRoot = join(ui, ".i18n-bu
     strategy: ["globalVariable", "baseLocale"],
     emitTsDeclarations: true,
   });
+  splitIndex(join(outRoot, "paraglide", "messages"));
+}
+
+// Long tooltips are most of the catalogue's bytes: their own index, so the app can import() them.
+function splitIndex(dir) {
+  for (const ext of ["js", "d.ts"]) {
+    const lines = readFileSync(join(dir, `_index.${ext}`), "utf8").split("\n");
+    const long = (line) => line.includes("_tooltip_long");
+    writeFileSync(join(dir, `_core.${ext}`), lines.filter((l) => !long(l)).join("\n"));
+    writeFileSync(join(dir, `_long.${ext}`), lines.filter(long).join("\n"));
+  }
 }
 
 /** Vite plugin: compile before dev/build/test and again when a locale file changes. */
