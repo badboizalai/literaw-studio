@@ -50,11 +50,13 @@ if (-not (Get-Command dumpbin.exe -ErrorAction SilentlyContinue)) {
 if (-not $AppExe) {
     $targetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "target" }
     $candidates = @(
-        (Join-Path $targetDir "x86_64-pc-windows-msvc/release/literaw-studio.exe"),
-        (Join-Path $targetDir "release/literaw-studio.exe")
-    ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
-        ForEach-Object { Get-Item -LiteralPath $_ } |
-        Sort-Object LastWriteTimeUtc -Descending
+        @(
+            (Join-Path $targetDir "x86_64-pc-windows-msvc/release/literaw-studio.exe"),
+            (Join-Path $targetDir "release/literaw-studio.exe")
+        ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+            ForEach-Object { Get-Item -LiteralPath $_ } |
+            Sort-Object LastWriteTimeUtc -Descending
+    )
     if ($candidates.Count -eq 0) {
         throw "literaw-studio.exe not found under $targetDir (pass -AppExe)"
     }
