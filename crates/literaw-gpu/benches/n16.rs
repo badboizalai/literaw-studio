@@ -16,12 +16,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use effects::{EffectsGpu, EffectsStage};
+use literaw_color::dng::{CameraColorModel, DngMatrices, MatrixSource};
 use literaw_core::geom::frames::Homography;
 use literaw_core::geom::{CropRect, GeomMap, Orientation};
 use literaw_core::graph::{
     AdapterClass, CacheBudget, DevelopConfig, DevelopExecutor, MemoryNodeCache, PreviewRequest,
     Quality, RenderCtx, SourceColor,
 };
+use literaw_core::nodes::color_base::ColorBaseSource;
+use literaw_core::nodes::exposure::BaseEv;
 use literaw_core::params::{DevelopParams, SourceKind};
 use literaw_core::pyramid::{LinearImage, PreviewPyramid};
 use literaw_gpu::adapters::{BLOCKED_SOFTWARE, Tier, list_adapters};
@@ -56,10 +59,25 @@ fn frame((w, h): (u32, u32)) -> LinearImage {
     }
 }
 
+/// The GPU path only takes camera sources.
+fn camera() -> SourceColor {
+    let matrix = [
+        [0.6722, -0.0635, -0.0963],
+        [-0.4287, 1.2460, 0.2028],
+        [-0.0908, 0.2162, 0.5668],
+    ];
+    SourceColor::Raw(Arc::new(ColorBaseSource {
+        model: CameraColorModel::new(MatrixSource::LibRawCamXyz, DngMatrices::from_libraw(matrix))
+            .expect("camera model"),
+        wb_as_shot: Some([1.9, 1.0, 1.6]),
+        base_ev: BaseEv::default(),
+    }))
+}
+
 fn stages(pyramid: &PreviewPyramid) -> Vec<literaw_gpu::nodes::effects::EffectsStage> {
     let exec = DevelopExecutor::new(
         DevelopConfig {
-            color: SourceColor::WorkingRgb,
+            color: camera(),
             long_edge_l0: FULL.0,
             noise_model: None,
             cfa: None,
@@ -99,7 +117,7 @@ fn stages(pyramid: &PreviewPyramid) -> Vec<literaw_gpu::nodes::effects::EffectsS
     CASES
         .iter()
         .map(|&(_, level, mask, _)| {
-            let mut params = DevelopParams::defaults_for(SourceKind::Rgb);
+            let mut params = DevelopParams::defaults_for(SourceKind::Raw);
             params.sharpen.amount = 0;
             params.denoise.chroma = 0;
             params.effects.grain.amount = if mask & 8 != 0 { 60 } else { 0 };
