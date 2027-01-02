@@ -156,6 +156,7 @@ fn main() {
         "ctx_list",
         "ctx_get",
         "ctx_set_for_images",
+        "ctx_apply",
         "preset_list",
         "preset_get",
         "preset_import_file",

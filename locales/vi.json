@@ -4732,6 +4732,7 @@
       "paste_settings": "Dán thiết lập",
       "preset_apply": "Áp preset {preset_id} ({amount}%)",
       "preset_amount": "Mức độ preset {preset_id} ({amount}%)",
+      "context_apply": "Áp ngữ cảnh",
       "mask_add": "Thêm mask",
       "mask_edit": "Chỉnh mask",
       "mask_delete": "Xóa mask",

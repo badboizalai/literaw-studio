@@ -154,6 +154,7 @@
     "allow-ctx-list",
     "allow-ctx-get",
     "allow-ctx-set-for-images",
+    "allow-ctx-apply",
     "allow-preset-list",
     "allow-preset-get",
     "allow-preset-import-file",

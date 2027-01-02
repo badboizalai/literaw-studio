@@ -4732,6 +4732,7 @@
       "paste_settings": "Paste settings",
       "preset_apply": "Apply preset {preset_id} ({amount}%)",
       "preset_amount": "Preset amount {preset_id} ({amount}%)",
+      "context_apply": "Apply context",
       "mask_add": "Add mask",
       "mask_edit": "Edit mask",
       "mask_delete": "Delete mask",
