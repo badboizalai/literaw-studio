@@ -14,7 +14,7 @@
         "policy_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
         "at": { "type": "string", "format": "date-time" },
         "ui_locale": { "enum": ["vi", "en"] },
-        "source": { "enum": ["first_run_dialog", "settings", "policy_major_reset", "delete_my_data"] }
+        "source": { "enum": ["first_run_dialog", "settings", "policy_major_reset"] }
       }
     },
     "privacy_settings": {
@@ -22,12 +22,10 @@
       "additionalProperties": false,
       "required": ["telemetry", "crash_reports", "consent_version"],
       "properties": {
-        "telemetry": { "type": "boolean", "default": false },
+        "telemetry": { "type": "boolean", "default": false, "description": "luôn false ở v1 (CHG-0110)" },
         "crash_reports": { "type": "boolean", "default": false },
-        "consent_version": { "type": ["string", "null"], "default": null },
+        "consent_version": { "type": ["string", "null"], "default": null, "description": "POLICY_VERSION của lần hỏi gần nhất, kể cả khi chọn Để sau" },
         "consent_at": { "type": ["string", "null"], "format": "date-time" },
-        "telemetry_id": { "type": ["string", "null"], "description": "UUIDv4, chỉ tạo khi telemetry=true lần đầu; xoay 90 ngày (DEC-145)" },
-        "telemetry_id_created": { "type": ["string", "null"], "format": "date-time" },
         "air_gapped": { "type": "boolean", "default": false, "description": "do SPEC-M02 sở hữu; D06 chỉ đọc" }
       }
     }
