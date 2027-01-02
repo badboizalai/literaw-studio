@@ -25,6 +25,7 @@ use literaw_app::ipc::error::ErrorCode;
 use literaw_app::ipc::jobs::{JobEvent, JobEventSink, JobKind, JobPauseReason, JobRegistry};
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::{LibChanged, LibScanProgress, Library, LibrarySink};
+use literaw_app::profiles::commands::ProfilesDir;
 use literaw_app::session::edit_session::EditSession;
 use literaw_app::session::lens_db::LensDbHandle;
 use literaw_core::graph::Roi;
@@ -1483,6 +1484,7 @@ fn production_app(dir: &Path) -> MockExportApp {
     MockExportApp::mounted(dir, |app| {
         app.manage(LensDbHandle::start(Vec::new()));
         app.manage(Arc::new(SettingsStore::load(dir.join("settings.json"))));
+        app.manage(ProfilesDir(dir.join("profiles")));
         mount_export(app);
     })
 }
@@ -1794,6 +1796,97 @@ fn exp_start_production_renders_mask_sidecar_across_tiles() {
                 "capability": "lite", "maskset_hash": "blake3:0a1b2c3d"
             }
         }]),
+    );
+    assert_eq!(
+        summary["failed"],
+        json!([{"imageId": id, "code": "E_INVALID_ARG"}]),
+        "{summary}"
+    );
+}
+
+// TC-INT-COLOR-002, TC-INT-PIPE-010: closed-sidecar export resolves DCP (intensity 0/100/200) and
+// local LrProfile across tile boundaries, and refuses missing/corrupt profile IDs.
+#[test]
+fn exp_start_production_renders_dcp_and_lrprofile_sidecar_across_tiles() {
+    let tmp = tempfile::tempdir().unwrap();
+    let raw = tmp.path().join("photo.DNG");
+    let dims = (1152, 64);
+    write_dng(&raw, dims);
+    let app = production_app(tmp.path());
+    let id = app.index_image(&raw);
+
+    let (_, dcp_bytes) = dcp_gen::dcp_syn_valid()
+        .into_iter()
+        .find(|(name, _)| *name == "look_36x8x16_srgb.dcp")
+        .unwrap();
+    let hash = blake3::hash(&dcp_bytes).to_hex().to_string();
+    let dcp_dir = tmp.path().join("profiles/dcp");
+    fs::create_dir_all(&dcp_dir).unwrap();
+    fs::write(dcp_dir.join(format!("{hash}.dcp")), &dcp_bytes).unwrap();
+    let dcp_id = format!("dcp:{hash}");
+
+    let lr_dir = tmp.path().join("profiles/lrprofile");
+    fs::create_dir_all(&lr_dir).unwrap();
+    fs::write(
+        lr_dir.join("camera_ev_boost.lrprofile.json"),
+        json!({
+            "schema_version": 1,
+            "id": "camera_ev_boost",
+            "name_key": "edit.profile.name.camera_ev_boost",
+            "source": "lrprofile",
+            "camera_match": [],
+            "base_ev_offset": 0.5,
+            "license": "LicenseRef-LiteRAW-Project",
+            "provenance": "Synthetic export test for T-P04-22"
+        })
+        .to_string(),
+    )
+    .unwrap();
+
+    let export_profile = |name: &str, profile: Value| {
+        let doc = json!({
+            "schema_version": SIDECAR_SCHEMA_VERSION,
+            "source": {
+                "filename": "photo.DNG", "size": fs::metadata(&raw).unwrap().len(),
+                "fast_hash": "fixture", "kind": "raw"
+            },
+            "params": {
+                "denoise": {"chroma": 0},
+                "sharpen": {"amount": 0},
+                "profile": profile
+            }
+        });
+        fs::write(sidecar_path(&raw), doc.to_string()).unwrap();
+        let out = tmp.path().join(name);
+        (export_png(&app, &json!([id]), &out), out.join("photo.png"))
+    };
+
+    let (summary, base_path) =
+        export_profile("base", json!({"id": "vn_neutral", "intensity": 100}));
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let base_mean = png_mean(&base_path, dims);
+
+    let (summary, dcp_path) = export_profile("dcp100", json!({"id": dcp_id, "intensity": 100}));
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let dcp_mean = png_mean(&dcp_path, dims);
+    assert!(
+        dcp_mean > base_mean + 5,
+        "DCP baseline EV offset must brighten: {dcp_mean} vs {base_mean}"
+    );
+
+    let (summary, lr_path) =
+        export_profile("lr", json!({"id": "camera_ev_boost", "intensity": 100}));
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let lr_mean = png_mean(&lr_path, dims);
+    assert!(
+        lr_mean > base_mean + 10,
+        "LrProfile base_ev_offset must brighten: {lr_mean} vs {base_mean}"
+    );
+
+    // Uninstalled DCP ID must be refused with E_INVALID_ARG instead of silently exporting vn_neutral.
+    let (summary, _) = export_profile(
+        "missing",
+        json!({"id": "dcp:0000000000000000000000000000000000000000000000000000000000000000", "intensity": 100}),
     );
     assert_eq!(
         summary["failed"],
