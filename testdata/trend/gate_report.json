@@ -1,0 +1,374 @@
+{
+  "candidates": {
+    "cn_ccd_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "c1052be8e23bcd9d910677ecebbd019bc1b53588c9cc2b36db8cbad75ac80219",
+      "machine": "pending"
+    },
+    "cn_dianyinggan_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "4e6cacae0a1a546ae1432201d0703825a701538533fe5718f57428a1740e22db",
+      "machine": "pending"
+    },
+    "cn_duobaan_01": {
+      "amounts": [
+        70,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "61dc98c14ab43d7bc9b586f52acd472985929c8756ad229bec12fbf3de516e7c",
+      "machine": "pending"
+    },
+    "cn_fashi_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "2c7772fd2ef1c8ebf6afa146e6a15e1afbddda3db9eb2e047ea330615d75abce",
+      "machine": "pending"
+    },
+    "cn_film_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "fe0acccce81176318ac42b933f88e36e52d6a8e9b22da1de1fd91d3e9c1c70b8",
+      "machine": "pending"
+    },
+    "cn_heijin_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "ae484eea536d5f4c53d33ede39f575cb637c54ccdaf9fa8925fd044bd426cf4c",
+      "machine": "pending"
+    },
+    "cn_hongkong_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "3b076f2d353c8392bbd7e566474a4e1867f2b28fd782139404af456cf7be0da2",
+      "machine": "pending"
+    },
+    "cn_lengbai_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "blocked_by": "selected retouch recipe is not wired through preset application",
+      "fingerprint": "c0ce4803c5d1cbe6bc08e1138f08a45d285cd93dea0f50aab95db7123014b2ea",
+      "machine": "pending"
+    },
+    "cn_meilade_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "e7803e94bc3d8835b29c00f04b27c99354017db38f5196177030286bf94d1708",
+      "machine": "pending"
+    },
+    "cn_modi_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "ade6c18e1062862699fa026653131551460d1df1ea29fd2b8f85e72f79acdfde",
+      "machine": "pending"
+    },
+    "cn_naiyouji_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "blocked_by": "selected retouch recipe is not wired through preset application",
+      "fingerprint": "3b577ed7a545f74b69eba8beb4bd2f84bc49bf4c3c348a344c2531b17039699a",
+      "machine": "pending"
+    },
+    "cn_nhat_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "e4a190aeaffdcbf14c284cee80a230f90a7d8e004b9db3d6e489bf4ea068b144",
+      "machine": "pending"
+    },
+    "cn_qingcheng_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "248e1607c10611a8984e30326b397cde7dc9f7166bd77c21c16949e95bbb6128",
+      "machine": "pending"
+    },
+    "cn_qinglenggan_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "ba42d9a7a5782d8b61cbf3b8a2214ed09ff1418e0eef65de8e2ecd930314af8f",
+      "machine": "pending"
+    },
+    "cn_senxi_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "3123ba8925c266702074d31a6faa744c4bac5bf8334ad955d1c6fed286d5e945",
+      "machine": "pending"
+    },
+    "cn_xinzhongshi_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "833cb297f5736193cf009487b7151786fa045780c89ae8aa5e674b8dc814f8cc",
+      "machine": "pending"
+    },
+    "int_trung_tinh_01": {
+      "amounts": [
+        100,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "06b061df688945d9d812b202d7c2b1562cdd054b41feed0f8c71094a381729eb",
+      "machine": "pending"
+    },
+    "int_tu_nhien_01": {
+      "amounts": [
+        100,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "5600d3ad984c4f6c7ff5a2bdfc6651d20fc6c9855aad450e62a7780ba784dd03",
+      "machine": "pending"
+    },
+    "vn_cam_dao_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "f7bb8ea980aed45f7a74f46a8f97b06fe8b2cf9e7db8577e0cefeb3fe63c86e4",
+      "machine": "pending"
+    },
+    "vn_cuoi_phongsu_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "118c2fdb3c841cc6b87cc8b7c48687b5a6acce685e79fdbf2a7fadc5f6f71b4f",
+      "machine": "pending"
+    },
+    "vn_film_am_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "blocked_by": "glow and halation are behind the fx-light gate, which the app keeps off",
+      "fingerprint": "a5ef48b3b47f57cfcea60fc47acb21d19cae673448b8b8ece3f867c94c6ae1a5",
+      "machine": "pending"
+    },
+    "vn_han_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "f3b39059d1946a7fbd52d8e639152a109238efe0878f6fe06fbc3328dbae3142",
+      "machine": "pending"
+    },
+    "vn_hong_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "9dfa41dad7ae2705246b43effa094c8f78f617a37b38a8dfeb26457e806f36b4",
+      "machine": "pending"
+    },
+    "vn_kem_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "1dd395d6bac0786df1140942af355841c2f79353135b2a0bc55efee5a5d77cb0",
+      "machine": "pending"
+    },
+    "vn_nau_tay_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "560bdb3a722c3f4c9983037bf67c1d3f02317624eeb3bafc27b1419c3f0a7cf1",
+      "machine": "pending"
+    },
+    "vn_nhat_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "eb40d5c0d0280b31e2687a24df99ce6998cec33dc70b19cf44f44a595ebca2e0",
+      "machine": "pending"
+    },
+    "vn_src_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "74d835a2fe7d9d18d2971155c96153ac941055eec96ee1041fe07029d7d59411",
+      "machine": "pending"
+    },
+    "vn_src_02": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "0409e1dacd8a8793812dbbeebe01941dd9ff8c24138fe2af0899c2b989882d6e",
+      "machine": "pending"
+    },
+    "vn_src_03": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "68f3ba4efd7d1e8b810cdb3d7a37a8bf3abe62ac4df3026a158567d995b5ed4e",
+      "machine": "pending"
+    },
+    "vn_src_04": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "a93bdb97ed9151c3baf569c11b730470a09d0144dba0854b3834a5da6d5910b7",
+      "machine": "pending"
+    },
+    "vn_src_05": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "f69a9f509545d1e65443f52356fe33356a168577b6b71be343ac9b9dd06fc466",
+      "machine": "pending"
+    },
+    "vn_src_06": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "7750f67cb10bfdfec115ef9c52ecfcff95f7a4bfdd91b95af470e62ceab02443",
+      "machine": "pending"
+    },
+    "vn_src_07": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "3ece43ade0224e988f9135648a265c09a7b1e41b489d91a684a897766fd456f0",
+      "machine": "pending"
+    },
+    "vn_src_08": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "05ef6a1887c65377465a84dd7f45e2b4ca670e1a903437ae11129136c16d202c",
+      "machine": "pending"
+    },
+    "vn_src_09": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "deb95f40961fab1e0d69e2cd211866adeb3ab4a09a146ea2a10dcd71273e5497",
+      "machine": "pending"
+    },
+    "vn_src_10": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "875c09e480932d3b5fa35732079a6d627cbfe776f404d782ce8e1596d4ec9833",
+      "machine": "pending"
+    },
+    "vn_src_11": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "907e7bcadfeedb1425aa9dcc90eab1839eca1e37d51eda7b8060542d3783a8eb",
+      "machine": "pending"
+    },
+    "vn_tet_aodai_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "0c90cbd4903dc105c599d2c2f15ed401758576c93e53767256d792c7f75faaf3",
+      "machine": "pending"
+    },
+    "vn_trong_lanh_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "blocked_by": "selected retouch recipe is not wired through preset application",
+      "fingerprint": "a14345653aebebe37037b72373db72108ced8887905fbf145e3d25431aa84f45",
+      "machine": "pending"
+    },
+    "vn_xanh_reu_01": {
+      "amounts": [
+        80,
+        150
+      ],
+      "bap": "pending",
+      "fingerprint": "db2fba57b48141e2f66e984f0282924eb9590c202723b19009266180f9ec2e0c",
+      "machine": "pending"
+    }
+  },
+  "dataset_version": null,
+  "fingerprint_algorithm": "blake3-file-bytes",
+  "manifest_hash": null,
+  "reason": "BLK-002",
+  "render_config": "cpu-develop-n18-srgb-float-v1",
+  "schema_version": 1
+}
