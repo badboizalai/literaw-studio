@@ -3659,10 +3659,18 @@ export type PrivacySettings = PrivacySettings_Serialize | PrivacySettings_Deseri
 
 export type PrivacySettings_Deserialize = {
 	air_gapped?: boolean,
+	telemetry?: boolean,
+	crash_reports?: boolean,
+	consent_version?: string | null,
+	consent_at?: string | null,
 };
 
 export type PrivacySettings_Serialize = {
 	air_gapped: boolean,
+	telemetry: boolean,
+	crash_reports: boolean,
+	consent_version: string | null,
+	consent_at: string | null,
 };
 
 /**  `camera_matrix | vn_neutral | camera_<x> | dcp:<hex>`. */

@@ -20,6 +20,12 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const READONLY_PATH_FIELDS: &[&str] = &["cache_dir", "models_dir", "presets_dir", "logs_dir"];
+const CONSENT_FIELDS: &[&str] = &[
+    "telemetry",
+    "crash_reports",
+    "consent_version",
+    "consent_at",
+];
 
 type ChangeListener = Arc<dyn Fn(&[String]) + Send + Sync>;
 
@@ -84,6 +90,18 @@ impl SettingsStore {
     #[must_use]
     pub fn get(&self) -> Settings {
         self.lock_state().settings.clone()
+    }
+
+    /// The backing file, whose directory also holds the local consent log.
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// A newer schema allows in-memory updates only.
+    #[must_use]
+    pub fn is_read_only_on_disk(&self) -> bool {
+        self.lock_state().newer_version
     }
 
     /// Returns the startup [`LoadReport`] once; subsequent calls return `None`.
@@ -333,6 +351,18 @@ fn check_readonly_patch(patch: &Value) -> Result<(), StoreError> {
             }
         }
     }
+    if let Some(privacy) = obj.get("privacy") {
+        let privacy = privacy.as_object().ok_or_else(|| StoreError::InvalidArg {
+            path: "/privacy".into(),
+        })?;
+        for &field in CONSENT_FIELDS {
+            if privacy.contains_key(field) {
+                return Err(StoreError::InvalidArg {
+                    path: pointer(&["privacy", field]),
+                });
+            }
+        }
+    }
     Ok(())
 }
 
@@ -363,7 +393,13 @@ fn apply_section_reset(settings: &mut Settings, section: &str) -> Result<(), Sto
         "sidecar" => settings.sidecar = def.sidecar,
         "color" => settings.color = def.color,
         "export" => settings.export = def.export,
-        "privacy" => settings.privacy = def.privacy,
+        "privacy" => {
+            settings.privacy = PrivacySettings {
+                consent_version: settings.privacy.consent_version.take(),
+                consent_at: settings.privacy.consent_at.take(),
+                ..def.privacy
+            };
+        }
         "updates" => settings.updates = def.updates,
         "logging" => settings.logging = def.logging,
         "retouch" => settings.retouch = def.retouch,
@@ -778,7 +814,32 @@ fn parse_privacy(
         p.air_gapped,
         mode,
     )?;
-    collect_extra(obj, &["air_gapped"], &mut p.extra);
+    p.telemetry = parse_bool(
+        obj.get("telemetry"),
+        "/privacy/telemetry",
+        p.telemetry,
+        mode,
+    )?;
+    p.crash_reports = parse_bool(
+        obj.get("crash_reports"),
+        "/privacy/crash_reports",
+        p.crash_reports,
+        mode,
+    )?;
+    p.consent_version =
+        parse_opt_string(obj.get("consent_version"), "/privacy/consent_version", mode)?;
+    p.consent_at = parse_opt_string(obj.get("consent_at"), "/privacy/consent_at", mode)?;
+    collect_extra(
+        obj,
+        &[
+            "air_gapped",
+            "telemetry",
+            "crash_reports",
+            "consent_version",
+            "consent_at",
+        ],
+        &mut p.extra,
+    );
     Ok(p)
 }
 
