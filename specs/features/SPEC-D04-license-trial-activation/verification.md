@@ -9,9 +9,9 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-D04-01 | REQ-D04-01, -02 | TC-UNIT-LIC-001, TC-UNIT-LIC-002 | Một phần | T-D04-01: vector RFC 8032 và tái tạo V1–V3 đạt (`crates/literaw-license/tests/vectors.rs`). Test gọi `verify` đang `#[ignore]`, đỏ có chủ đích, chờ T-D04-02. |
-| AC-D04-02 | REQ-D04-02, -03 | TC-UNIT-LIC-003, TC-UNIT-LIC-004 | Chưa đạt | T-D04-01: đã viết test (`crates/literaw-license/tests/tamper.rs`), `#[ignore]`, đỏ có chủ đích vì `verify` chưa có, chờ T-D04-02. |
-| AC-D04-03 | REQ-D04-04 | TC-UNIT-LIC-005 | Chưa chạy | |
+| AC-D04-01 | REQ-D04-01, -02 | TC-UNIT-LIC-001, TC-UNIT-LIC-002 | Đạt (khóa test) | `crates/literaw-license/tests/vectors.rs`: RFC 8032 TEST 1–3, V1 trả đúng `Claims`, V2 `wrong_major`. Khóa thật `k1`/`k2` chưa có: bản release chưa nhận license nào cho tới buổi ký khóa (plan §5). |
+| AC-D04-02 | REQ-D04-02, -03 | TC-UNIT-LIC-003, TC-UNIT-LIC-004 | Một phần | `crates/literaw-license/tests/tamper.rs` (10 000 ca lật bit, V3, V6–V9) và test trong `src/jcs.rs` đạt. Phần "giữ nguyên trạng thái trước đó" chờ T-D04-04 và T-D04-06, `revoked` chờ T-D04-05. |
+| AC-D04-03 | REQ-D04-04 | TC-UNIT-LIC-005 | Một phần | `crates/literaw-license/tests/schema.rs`: đúng 8 trường, `verify` khớp schema, quét PII đạt. Phần `license-issuer` từ chối `--name`/`--email` chờ T-D04-03. |
 | AC-D04-04 | REQ-D04-05, -06 | TC-UNIT-LIC-006, TC-INT-LIC-001 | Chưa chạy | |
 | AC-D04-05 | REQ-D04-07, -08 | TC-UNIT-LIC-007, TC-INT-LIC-002 | Chưa chạy | |
 | AC-D04-06 | REQ-D04-09 | TC-INT-LIC-003, TC-PERF-LIC-001 | Chưa chạy | |
