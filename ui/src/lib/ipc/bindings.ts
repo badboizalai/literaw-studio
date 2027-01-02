@@ -968,6 +968,13 @@ export const commands = {
 	 */
 	ctxSetForImages: (imageIds: string[], contextId: ContextId | null, options?: InvokeOptions) => typedError<ContextSelectionResult_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("ctx_set_for_images", { imageIds, contextId }, options)),
 	/**
+	 * Applies the context of the session in one undoable step; `null` when nothing changed.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open, else see [`apply`](super::apply::apply).
+	 */
+	ctxApply: (sessionId: string, opts: ApplyContextOpts_Deserialize, options?: InvokeOptions) => typedError<number | null, IpcError_Serialize>(__TAURI_INVOKE("ctx_apply", { sessionId, opts }, options)),
+	/**
 	 * Lists presets matching the optional filter criteria (REQ-L01-17).
 	 * A selected profile ranks that filtered list (REQ-L04-12).
 	 * 
@@ -1523,6 +1530,18 @@ export type ApplyAutoResult_Serialize = {
 	skipped: SkippedFace[],
 	featureNotices: FeatureNoticeDto[],
 	toneNotices?: ToneNoticeDto[],
+};
+
+export type ApplyContextOpts = ApplyContextOpts_Serialize | ApplyContextOpts_Deserialize;
+
+export type ApplyContextOpts_Deserialize = {
+	withPreset?: boolean,
+	withRetouch?: boolean,
+};
+
+export type ApplyContextOpts_Serialize = {
+	withPreset: boolean,
+	withRetouch: boolean,
 };
 
 export type ApplyReport = ApplyReport_Serialize | ApplyReport_Deserialize;

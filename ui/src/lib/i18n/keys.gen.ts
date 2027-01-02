@@ -487,6 +487,7 @@ export type MessageKey =
   | "common.guide.try_needs_basic"
   | "common.guide.try_needs_image"
   | "common.guide.untranslated"
+  | "common.history.context_apply"
   | "common.history.guard_apply_full"
   | "common.history.guard_natural"
   | "common.history.guard_protect_lines"

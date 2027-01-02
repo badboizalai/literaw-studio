@@ -1,4 +1,4 @@
-//! Metadata-only context commands (SPEC-L04, ipc-context.md).
+//! Context commands (SPEC-L04, ipc-context.md). Selecting is metadata-only; `ctx_apply` edits.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -6,7 +6,7 @@ use std::time::Duration;
 use literaw_core::params::SourceKind;
 use literaw_core::raw::fast_hash_file;
 use literaw_core::settings::{Settings, SettingsStore};
-use literaw_io::context::{ContextCatalog, ContextId, ContextSummary};
+use literaw_io::context::{ApplyContextOpts, ContextCatalog, ContextId, ContextSummary};
 use literaw_io::sidecar::{
     FileSoftLock, LockError, SidecarError, SidecarWriter, SoftLock, SourceInfo, load, sidecar_path,
     update_meta,
@@ -15,12 +15,13 @@ use literaw_preset::PresetLibrary;
 use serde::Serialize;
 use serde_json::Value;
 use specta::Type;
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
 
 use super::{catalog, order};
 use crate::batch::sidecar_code;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::guard::{IpcResult, ipc_guard};
+use crate::ipc::retouch_faces::FaceIpcState;
 use crate::ipc::version::SessionRegistry;
 use crate::library::{BatchImage, Library};
 use crate::session::open::PROCESS_VERSION;
@@ -60,6 +61,19 @@ fn suggested(catalog: &ContextCatalog, settings: &Settings) -> Option<ContextId>
         .find_map(|id| catalog.get(id).map(|profile| profile.id.clone()))
 }
 
+/// Context of an open session from `EditSession::stored_context`.
+pub(super) fn effective_context(
+    catalog: &ContextCatalog,
+    settings: &Settings,
+    (is_new, id): &(bool, Option<String>),
+) -> Option<ContextId> {
+    if *is_new {
+        suggested(catalog, settings)
+    } else {
+        catalog.resolve_stored_id(id.as_deref())
+    }
+}
+
 fn read_context(
     sessions: &SessionRegistry,
     library: &Library,
@@ -70,13 +84,9 @@ fn read_context(
     let image = library.batch_image(image_id)?;
     let _io = sessions.context_io();
     if let Some(session) = sessions.session_for_image(image_id)
-        && let Some((is_new, id)) = session.stored_context()
+        && let Some(stored) = session.stored_context()
     {
-        return Ok(if is_new {
-            suggested(catalog, settings)
-        } else {
-            catalog.resolve_stored_id(id.as_deref())
-        });
+        return Ok(effective_context(catalog, settings, &stored));
     }
     let source = source(&image)?;
     let loaded = load(&sidecar_path(&image.path), &source.fast_hash, source.size)
@@ -217,6 +227,47 @@ pub async fn ctx_set_for_images(
                 })
                 .collect())
         })
+    })
+    .await
+}
+
+/// Applies the context of the session in one undoable step; `null` when nothing changed.
+///
+/// # Errors
+/// `E_NOT_FOUND` if the session is not open, else see [`apply`](super::apply::apply).
+#[tauri::command]
+pub async fn ctx_apply(
+    app: AppHandle,
+    sessions: State<'_, SessionRegistry>,
+    library: State<'_, Arc<PresetLibrary>>,
+    settings: State<'_, Arc<SettingsStore>>,
+    session_id: String,
+    opts: ApplyContextOpts,
+) -> IpcResult<Option<u32>> {
+    let (library, settings) = (Arc::clone(library.inner()), Arc::clone(settings.inner()));
+    ipc_guard("ctx_apply", || async move {
+        let session = sessions.get(&session_id)?;
+        blocking(move || {
+            let faces = || {
+                app.try_state::<Arc<FaceIpcState>>()
+                    .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?
+                    .require_faces(&session_id)
+                    .map_err(|e| match e.code {
+                        // The session is open, only its analysis is not registered yet.
+                        ErrorCode::NotFound => IpcError::new(ErrorCode::InvalidState),
+                        _ => e,
+                    })
+            };
+            super::apply::apply(
+                &session,
+                catalog()?,
+                &library,
+                &settings.get(),
+                faces,
+                &opts,
+            )
+        })
+        .await
     })
     .await
 }

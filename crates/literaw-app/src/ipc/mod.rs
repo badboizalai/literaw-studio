@@ -177,6 +177,7 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::context::commands::ctx_list,
         crate::context::commands::ctx_get,
         crate::context::commands::ctx_set_for_images,
+        crate::context::commands::ctx_apply,
         crate::preset::library_commands::preset_list,
         crate::preset::library_commands::preset_get,
         crate::preset::library_commands::preset_import_file,

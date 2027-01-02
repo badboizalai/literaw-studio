@@ -186,6 +186,14 @@
     },
     {
       "args": [
+        "sessionId",
+        "opts"
+      ],
+      "name": "ctx_apply",
+      "returns": true
+    },
+    {
+      "args": [
         "imageId"
       ],
       "name": "ctx_get",
