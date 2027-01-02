@@ -34,6 +34,21 @@ use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder, mock_
 use tauri::webview::InvokeRequest;
 use tauri::{Emitter, Listener, Manager, WebviewWindow, WebviewWindowBuilder};
 
+#[tauri::command]
+async fn mask_ai_generate(
+    app: tauri::AppHandle<MockRuntime>,
+    sessions: tauri::State<'_, SessionRegistry>,
+    jobs: tauri::State<'_, JobRegistry>,
+    session_id: String,
+    task: literaw_app::ipc::mask_ai::MaskAiTask,
+    options: Option<literaw_app::ipc::mask_ai::MaskAiOptions>,
+) -> Result<literaw_app::ipc::mask_ai::MaskAiResult, literaw_app::ipc::error::IpcError> {
+    literaw_app::ipc::mask_ai::mask_ai_generate_for(
+        &app, &sessions, &jobs, session_id, task, options,
+    )
+    .await
+}
+
 const WAIT: Duration = Duration::from_secs(10);
 
 /// `ColorMatrix1` of a camera with the working primaries.
@@ -152,6 +167,17 @@ impl Fixture {
     }
 
     fn with_cache(gpu: DevelopHost, vignette: bool, bytes: &[u8], cpu_bytes: u64) -> Self {
+        Self::with_services(gpu, vignette, bytes, cpu_bytes, false)
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn with_services(
+        gpu: DevelopHost,
+        vignette: bool,
+        bytes: &[u8],
+        cpu_bytes: u64,
+        scene_masks: bool,
+    ) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let lens_dirs = if vignette {
             fs::write(dir.path().join("fixture.xml"), VIGNETTE_DB).unwrap();
@@ -195,6 +221,7 @@ impl Fixture {
             })
             .invoke_handler(tauri::generate_handler![
                 commands::dev_open_image,
+                mask_ai_generate,
                 commands::dev_close_image,
                 commands::dev_set_viewport,
                 commands::dev_frame_consumed,
@@ -213,6 +240,26 @@ impl Fixture {
             .events(literaw_app::ipc::events())
             .mount_events(&app)
             .unwrap();
+        if scene_masks {
+            let ai = literaw_app::ipc::ai::AiState::new(
+                literaw_app::ipc::ai::AiConfig {
+                    data_dir: dir.path().to_path_buf(),
+                    bundled_dir: dir.path().join("models"),
+                    policy: literaw_ai::registry::Policy::production(),
+                    base_url: "https://example.invalid".into(),
+                    backoff: [Duration::ZERO; 3],
+                },
+                Arc::new(app.handle().clone()),
+            )
+            .unwrap();
+            literaw_app::session::scene_masks::mount_scene_masks(
+                app.handle(),
+                &ai,
+                dir.path(),
+                dir.path().join("onnxruntime.dll"),
+            )
+            .unwrap();
+        }
         frames::mount_preview_with_gpu(app.handle(), cache.clone(), gpu);
         mount_export(app.handle());
         let view = WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
@@ -2265,6 +2312,96 @@ fn check_auto_tca(label: &str, host: DevelopHost, k_r: f64, k_b: f64) {
     };
     assert_ne!(level_1(true), level_1(false));
     fx.close(session);
+}
+
+// TC-INT-SEG-004, TC-INT-AI-010
+#[test]
+fn production_scene_mask_generates_renders_and_regenerates() {
+    // The sensor's x-axis is the upright image's y-axis. Use a soft horizon
+    // with a bright, flat sky and a textured, darker foreground.
+    let mut dng = raw(false);
+    let strip = dng.len() - 64 * 48 * 2;
+    for (i, pixel) in dng[strip..].chunks_exact_mut(2).enumerate() {
+        let (x, y) = (i % 64 / 2, i / 64 / 2);
+        let value = if x < 14 {
+            21000 + x * 85 + y * 20
+        } else if x < 18 {
+            21000 - (x - 13) * 3600
+        } else {
+            4100 + (x * 31 + y * 117) % 900
+        };
+        pixel.copy_from_slice(&u16::try_from(value).unwrap().to_le_bytes());
+    }
+    let fx = Fixture::with_services(DevelopHost::default(), false, &dng, 64 << 20, true);
+    let params = json!({"denoise": {"chroma": 0}, "sharpen": {"amount": 0}});
+    fx.write_sidecar(&json!({"params": params}));
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (_, unmasked) = fx.first_final(session);
+    let original = fx.export_png("unmasked", Some(session));
+
+    let args = json!({"sessionId": session, "task": "sky"});
+    let begin = Instant::now();
+    let started = fx.invoke("mask_ai_generate", args.clone()).unwrap();
+    let miss = begin.elapsed();
+    assert!(started["jobId"].is_string(), "{started}");
+    let done = scene_result(&fx, Some(&started["jobId"]));
+    assert_eq!(done["task"], "sky");
+    let begin = Instant::now();
+    let cached = fx.invoke("mask_ai_generate", args).unwrap();
+    let hit = begin.elapsed();
+    assert!(cached["maskId"].is_string(), "{cached}");
+    eprintln!("mask_ai_generate Tauri IPC: job {miss:?}, cache {hit:?}");
+    if std::env::var_os("LITERAW_TEST_SCENE_IPC_TIMING").is_some() {
+        assert!(miss <= Duration::from_millis(20), "{miss:?}");
+        assert!(hit <= Duration::from_millis(50), "{hit:?}");
+    }
+
+    let sessions = fx.app.state::<SessionRegistry>();
+    let edit = sessions.get(session.as_str().unwrap()).unwrap();
+    let updated = edit
+        .mask_set_adjust(done["maskId"].as_str().unwrap(), &json!({"exposure": 0.3}))
+        .unwrap();
+    let preview = fx.settled_version(session, &json!({"paramsVersion": updated.params_version}));
+    let exported = fx.export_png("masked", Some(session));
+    assert_ne!(unmasked, preview, "A05 must change the preview");
+    assert_ne!(original, exported, "A05 must change the export");
+    assert_l2_parity("A05", &preview, &exported);
+    let mut mask = edit.params().params.0["masks"][0].clone();
+    assert_eq!(mask["ai"]["task"], "sky");
+    fx.close(session);
+
+    // Reopen with an old algorithm reference and without a content-addressed plane.
+    // The current A05 analysis cache is still present and can supply regeneration.
+    mask["ai"]["model"] = json!("classic@0");
+    mask["ai"].as_object_mut().unwrap().remove("maskset_hash");
+    fx.write_sidecar(&json!({"params": params, "masks": [mask.clone()]}));
+    let reopened = fx.open(&fx.raw_id);
+    let session = &reopened["sessionId"];
+    let regenerated = scene_result(&fx, None);
+    assert_eq!(regenerated["sessionId"], *session);
+    assert_eq!(regenerated["maskId"], mask["id"]);
+    assert_eq!(regenerated["regenerated"], true);
+    let restored = fx.settled_version(session, &regenerated);
+    assert_eq!(restored, preview);
+    assert_eq!(fx.export_png("restored", Some(session)), exported);
+    fx.close(session);
+}
+
+fn scene_result(fx: &Fixture, job_id: Option<&Value>) -> Value {
+    loop {
+        match fx.exports.recv_timeout(WAIT).unwrap() {
+            JobEvent::Done(done)
+                if done.summary["kind"] == "ai.mask"
+                    && job_id.is_none_or(|id| done.job_id.0 == *id) =>
+            {
+                return done.summary;
+            }
+            JobEvent::Failed(e) => panic!("scene job failed: {e:?}"),
+            JobEvent::Cancelled(e) => panic!("scene job cancelled: {e:?}"),
+            _ => {}
+        }
+    }
 }
 
 /// Smooth chromatic 128×96 Bayer DNG (EXIF 6 → 96×128 upright, L2 = 24×32) so DCP matrices,

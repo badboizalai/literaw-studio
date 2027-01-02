@@ -10,6 +10,7 @@ on:
       - "crates/literaw-io/src/lut/**"
       - "crates/literaw-io/src/sidecar/**"
       - "crates/literaw-io/fuzz/**"
+      - "crates/literaw-preset/src/xmp/**"
       - "fuzz/**"
       - "crates/literaw-raw/**"
       - "crates/literaw-raw-sys/**"
@@ -59,6 +60,12 @@ jobs:
             dir: fuzz
             corpus: corpus/pack_parse
             seeds: seeds/pack_parse
+            pr: false
+            asan: quarantine_size_mb=32
+          - target: xmp_parse # SPEC-L02 REQ-L02-02, TC-UNIT-XMP-001
+            dir: fuzz
+            corpus: corpus/xmp_parse
+            seeds: ../testdata/xmp/hostile
             pr: false
             asan: quarantine_size_mb=32
     steps:

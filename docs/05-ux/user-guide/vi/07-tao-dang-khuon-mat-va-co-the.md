@@ -8,11 +8,13 @@ keywords: [liquify, mắt, răng, môi, v-line, eo, chân dài]
 > Nguyên tắc: **ít là nhiều**. Thay đổi quá 10% dễ làm người trong ảnh không còn giống thật. Luôn so sánh với ảnh gốc (`\`).
 
 ## Mắt, răng, môi {#mat-rang-moi}
-1. **Sáng mắt** 20–40; **Xóa đỏ mắt** 40–70; **Làm nét mắt** 20–40.
-2. **Làm trắng răng** 30–50, giữ chút ngà.
-3. **Màu môi** 20–40; **Môi bóng** 10–30 cho ảnh beauty.
-4. Các công cụ dùng mask AI từ khuôn mặt; nếu mask lệch, chỉnh bằng Thêm/Trừ.
-> **Công thức – Mắt có thần:** Sáng mắt 30, Làm nét mắt 25, Xóa đỏ mắt 50.
+1. Trong **Retouch**, chọn **Phân tích khuôn mặt**, rồi chọn người cần chỉnh. Các nhóm **Mắt**, **Răng** và **Màu môi** áp dụng cho khuôn mặt đang chọn.
+2. **Sáng mắt** giữ điểm phản sáng và màu mống mắt. Ba mức tự động Nhẹ, Vừa và Cao (ảnh viện) đặt lần lượt 10, 20 và 30. **Giảm mạch đỏ mắt** chỉ tác động lên mạch trong lòng trắng. Dùng **Làm nét mắt** để mi và vùng mắt rõ hơn.
+3. **Làm trắng răng** nâng sáng và giảm vàng trong vùng răng. Nếu không thấy đủ răng, nhóm **Răng** hiển thị lý do.
+4. Chỉnh **Độ bão hòa môi** để thay đổi độ đậm, **Sắc môi** để dịch tông màu và **Môi bóng** để nâng vùng phản sáng. Bão hòa và sắc môi có khoảng −100 đến 100. Các thanh còn lại có khoảng 0 đến 100. Màu môi chỉ chỉnh tay.
+5. Giữ `\` hoặc dùng **Trước/Sau** để so sánh. Bỏ chọn **Bật lớp** để tắt riêng một nhóm, hoặc giảm **Độ đậm lớp** để hòa trộn nhẹ hơn. Dùng Tab để chuyển thanh, phím mũi tên để đổi 1 đơn vị và giữ Shift để đổi 10 đơn vị.
+
+Trần tự nhiên giới hạn độ sáng và giữ sắc màu của lòng trắng và răng ngay cả khi thanh đặt ở mức 100. Khi xem ví dụ trên ảnh tổng hợp, hãy để ý lòng trắng sáng lấn át mống mắt như “mắt đèn pin”, hoặc răng trắng đều như sứ và mất sắc ngà. Nếu thấy các dấu hiệu này, giảm độ đậm lớp rồi so sánh lại.
 
 ## Liquify mặt {#liquify-mat}
 1. Mở **Retouch > Dáng mặt**. App hiện các điểm mốc khuôn mặt.
