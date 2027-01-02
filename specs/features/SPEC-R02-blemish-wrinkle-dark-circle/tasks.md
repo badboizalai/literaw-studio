@@ -100,7 +100,7 @@ flowchart LR
 - **DoD:**
   - [x] Code + test xanh; bindings khớp; capability-audit xanh
   - [x] RTM + verification.md cập nhật
-- **Trạng thái:** Done (PR #0)
+- **Trạng thái:** Done (PR #775)
 
 ## T-R02-08 — UI duyệt đề xuất (overlay, danh sách, phím), quầng thâm + i18n + tooltip
 - **Refs:** REQ-R02-08, REQ-R02-14, REQ-R02-24, AC-R02-04, AC-R02-14, spec §6.2
