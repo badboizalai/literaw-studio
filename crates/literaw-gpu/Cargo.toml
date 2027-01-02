@@ -15,6 +15,7 @@ patent-review-filters = []
 literaw-color = { workspace = true }
 bytemuck = "1"
 thiserror = { workspace = true }
+tracing = "0.1"
 wgpu = "31"
 
 [dev-dependencies]

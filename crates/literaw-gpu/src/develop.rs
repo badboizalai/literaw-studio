@@ -5,7 +5,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use literaw_color::dcp::DcpTables;
 use wgpu::util::DeviceExt;
@@ -208,7 +208,12 @@ impl DevelopGpu {
             backend: choice.backend,
             ..SelftestConfig::default()
         })?;
-        let software = adapter.get_info().device_type == wgpu::DeviceType::Cpu;
+        let info = adapter.get_info();
+        tracing::info!(
+            name = %info.name, backend = ?info.backend, kind = ?info.device_type,
+            driver = %info.driver_info, "develop GPU adapter chosen"
+        );
+        let software = info.device_type == wgpu::DeviceType::Cpu;
         if software && choice.adapter != WARP_ID && choice.backend != Api::Warp {
             return Err(SelftestError::GpuUnavailable);
         }
@@ -217,7 +222,10 @@ impl DevelopGpu {
             required_limits: adapter.limits(),
             ..Default::default()
         }))
-        .map_err(|_| SelftestError::GpuUnavailable)?;
+        .map_err(|err| {
+            tracing::warn!(error = %err, "develop GPU device not created");
+            SelftestError::GpuUnavailable
+        })?;
         Ok(Self::new(device, queue))
     }
 
@@ -753,10 +761,22 @@ impl DevelopHost {
         let started = std::thread::Builder::new()
             .name("develop-gpu".into())
             .spawn(move || {
-                let state = catch_unwind(|| DevelopGpu::open(&choice))
-                    .ok()
-                    .and_then(Result::ok)
-                    .map_or(State::Off, |gpu| State::Ready(Arc::new(Mutex::new(gpu))));
+                let start = Instant::now();
+                let state = match catch_unwind(|| DevelopGpu::open(&choice)) {
+                    Ok(Ok(gpu)) => {
+                        let ms = start.elapsed().as_millis();
+                        tracing::info!(ms, "develop GPU ready");
+                        State::Ready(Arc::new(Mutex::new(gpu)))
+                    }
+                    Ok(Err(err)) => {
+                        tracing::warn!(error = %err, "develop GPU not opened; rendering on the CPU");
+                        State::Off
+                    }
+                    Err(_) => {
+                        tracing::warn!("develop GPU open panicked; rendering on the CPU");
+                        State::Off
+                    }
+                };
                 let mut slot = host.slot();
                 // Another adapter may have been chosen meanwhile.
                 if slot.choice.as_ref() == Some(&choice) && matches!(slot.state, State::Starting) {
