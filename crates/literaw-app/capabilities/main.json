@@ -175,6 +175,8 @@
     "allow-app-crash-list",
     "allow-app-crash-dismiss",
     "allow-app-diagnostics-preview",
-    "allow-app-diagnostics-create"
+    "allow-app-diagnostics-create",
+    "allow-priv-get-consent",
+    "allow-priv-set-consent"
   ]
 }
