@@ -411,13 +411,23 @@ Function ReadWebview2Version
   ${Else}
     ReadRegStr $0 HKLM "SOFTWARE\${WEBVIEW2CLIENT}" "pv"
   ${EndIf}
-  ${If} $0 == ""
-  ${OrIf} $0 == "0.0.0.0"
-    ReadRegStr $0 HKCU "SOFTWARE\${WEBVIEW2CLIENT}" "pv"
-  ${EndIf}
   ${If} $0 == "0.0.0.0"
     StrCpy $0 ""
   ${EndIf}
+  ; An administrator's per-user runtime is insufficient for a machine install.
+  !if "${INSTALLMODE}" == "both"
+    ${If} $MultiUser.InstallMode == "AllUsers"
+      Return
+    ${EndIf}
+  !endif
+  !if "${INSTALLMODE}" != "perMachine"
+    ${If} $0 == ""
+      ReadRegStr $0 HKCU "SOFTWARE\${WEBVIEW2CLIENT}" "pv"
+    ${EndIf}
+    ${If} $0 == "0.0.0.0"
+      StrCpy $0 ""
+    ${EndIf}
+  !endif
 FunctionEnd
 
 Section WebView2
@@ -425,16 +435,18 @@ Section WebView2
   ${If} $0 != ""
     Goto webview_ready
   ${EndIf}
-  InitPluginsDir
-  StrCpy $1 "$PLUGINSDIR\WebView2Setup.exe"
   StrCpy $2 -1
+  InitPluginsDir
+  StrCmp $PLUGINSDIR "" webview_failed
+  StrCpy $1 "$PLUGINSDIR\WebView2Setup.exe"
   SetOverwrite try
   ClearErrors
   !if "${INSTALLWEBVIEW2MODE}" == "downloadBootstrapper"
     DetailPrint "$(webview2Downloading)"
-    ; URLMon handles Microsoft's HTTPS download without a second installer dialog.
+    ; Stage the HTTPS download without opening a separate download window.
     System::Call 'urlmon::URLDownloadToFileW(p 0, w "https://go.microsoft.com/fwlink/p/?LinkId=2124703", w r1, i 0, p 0) i .r2'
     StrCmp $2 "0" 0 webview_failed
+    StrCpy $2 2 ; ERROR_FILE_NOT_FOUND, if the download returned without a file
     IfFileExists "$1" +2
     Goto webview_failed
   !else if "${INSTALLWEBVIEW2MODE}" == "embedBootstrapper"
@@ -452,6 +464,7 @@ Section WebView2
   IfErrors webview_failed
   StrCmp $2 "0" 0 webview_failed
   Call ReadWebview2Version
+  StrCpy $2 2 ; the bootstrapper exited successfully but the runtime is absent
   StrCmp $0 "" webview_failed webview_ready
 
 webview_failed:
