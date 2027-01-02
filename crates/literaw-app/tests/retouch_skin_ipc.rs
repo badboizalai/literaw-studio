@@ -293,7 +293,7 @@ fn upsert_validates_and_stores_the_sidecar_names() {
             "/layer/params/mode",
         ),
         (input("skin_smooth", smooth("ai")), "/layer/params/mode"),
-        (input("liquify_face", json!({})), "/layer/type"),
+        (input("unknown_layer", json!({})), "/layer/type"),
         (
             LayerInput {
                 mask_ref: Some("m9".into()),

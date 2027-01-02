@@ -71,13 +71,14 @@
   import { help, type HelpParams } from "../../help/help.action";
   import { locale, t, tTool } from "../../i18n";
   import type { ToolKey } from "../../i18n/keys.gen";
-  import { commands, type FaceSummaryDto, type IpcError, type LayerInput_Deserialize, type SkinLevel, type SkinSkipReason } from "../../ipc/bindings";
+  import { commands, type FaceSummaryDto, type FeatureNoticeDto, type IpcError, type LayerInput_Deserialize, type SkinLevel, type SkinSkipReason } from "../../ipc/bindings";
   import { LiteRawError, normalizeError, unwrap } from "../../ipc/client";
   import FacePicker from "./FacePicker.svelte";
+  import FeaturesPanel from "./FeaturesPanel.svelte";
 
   type Dict = Record<string, unknown>;
   type Layer = {
-    id: string; type: "skin_smooth" | "dnb_manual"; params: Dict; auto?: boolean;
+    id: string; type: "skin_smooth" | "dnb_manual" | "eye_enhance" | "teeth_whiten"; params: Dict; auto?: boolean;
     face_ref?: { faceId: string; bboxNorm?: number[] }; ai?: unknown; mask?: { ref: string };
     opacity?: number; enabled?: boolean; algo?: unknown;
   };
@@ -113,6 +114,7 @@
   let brush = $state<Sign>();
   let observe = $state(false);
   let observing = $state(false);
+  let featureNotices = $state.raw<FeatureNoticeDto[]>([]);
   let skips = $state<SkinSkipReason[]>([]);
   let scaleFallback = $state(false);
   let error = $state<IpcError>();
@@ -122,7 +124,8 @@
     const value = store.get("/retouch/layers");
     return Array.isArray(value) ? value.filter((layer): layer is Layer =>
       !!layer && typeof layer.id === "string" && !!layer.params &&
-      (layer.type === "skin_smooth" || layer.type === "dnb_manual")) : [];
+      (layer.type === "skin_smooth" || layer.type === "dnb_manual" ||
+        layer.type === "eye_enhance" || layer.type === "teeth_whiten")) : [];
   };
   const selectedLayer = $derived(currentLayers().find((layer) =>
     layer.type === "skin_smooth" && (!faceId || layer.face_ref?.faceId === faceId)));
@@ -163,6 +166,10 @@
     change(async () => {
       const result = await unwrap(commands.retApplyAuto(store.sessionId, level, target ? [target] : null, null));
       skips = [...new Set(result.skipped.map(({ reason }) => reason))];
+      featureNotices = [
+        ...featureNotices.filter((notice) => notice.type === "lip_color" || (target && notice.faceId !== target)),
+        ...result.featureNotices,
+      ];
       scaleFallback = false;
     });
   }
@@ -171,8 +178,10 @@
     const target = faceId;
     change(async () => {
       const ids = currentLayers().filter((layer) =>
-        layer.type === "skin_smooth" && layer.auto && (!target || layer.face_ref?.faceId === target)).map(({ id }) => id);
+        (layer.type === "skin_smooth" || layer.type === "eye_enhance" || layer.type === "teeth_whiten") &&
+        layer.auto && (!target || layer.face_ref?.faceId === target)).map(({ id }) => id);
       if (ids.length) await unwrap(commands.retLayerDelete(store.sessionId, ids));
+      featureNotices = featureNotices.filter((notice) => notice.type === "lip_color" || (target && notice.faceId !== target));
       skips = [];
       scaleFallback = false;
     });
@@ -322,6 +331,7 @@
         onclick={() => apply(level)}>{tTool(key, "label")}</button>
     {/each}
   </div>
+  <FeaturesPanel {store} {face} bind:notices={featureNotices} />
   {#if selectedLayer && settings}
     <label>
       <span>{tTool("retouch.skin.smooth_mode", "label")}</span>

@@ -15,9 +15,10 @@ use tauri::{AppHandle, Manager, State};
 use super::error::{ErrorCode, IpcError};
 use super::guard::ipc_guard;
 use super::retouch_faces::FaceIpcState;
+use super::retouch_liquify::{LiquifyMetricsDto, LiquifyNoticeDto};
 use super::version::SessionRegistry;
 use crate::session::commands::ParamsJson;
-use crate::session::skin::feature_kind;
+use crate::session::skin::{LiquifyLayerKind, feature_kind, liquify_kind};
 
 /// Automatic levels 1–3 (spec §6.1); level 0 deletes the automatic layers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Type)]
@@ -298,6 +299,7 @@ pub struct LayerUpserted {
     pub metrics: Vec<SkinMetricsDto>,
     pub scale_fallback: bool,
     pub feature_notices: Vec<FeatureNoticeDto>,
+    pub liquify_notices: Vec<LiquifyNoticeDto>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -312,6 +314,10 @@ pub struct SkinMetricsResp {
     pub trs: Option<f32>,
     pub faces: Vec<SkinMetricsDto>,
     pub features: Vec<FeatureMetricsDto>,
+    pub liquify: Vec<LiquifyMetricsDto>,
+    pub image_line_bend_max_px: f32,
+    pub image_line_bend_count: u32,
+    pub liquify_notices: Vec<LiquifyNoticeDto>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Type)]
@@ -359,6 +365,18 @@ pub async fn ret_layer_upsert(
 ) -> Result<LayerUpserted, IpcError> {
     ipc_guard("ret_layer_upsert", || async {
         let session = sessions.get(&session_id)?;
+        if let Some(kind) = liquify_kind(&layer.kind) {
+            return match kind {
+                LiquifyLayerKind::Manual => session.liquify_layer_upsert(&layer, &[]),
+                LiquifyLayerKind::Face => {
+                    let faces = app
+                        .try_state::<Arc<FaceIpcState>>()
+                        .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?
+                        .require_faces(&session_id)?;
+                    session.liquify_layer_upsert(&layer, &faces.faces)
+                }
+            };
+        }
         if feature_kind(&layer.kind).is_none() {
             return session.skin_layer_upsert(&layer);
         }
