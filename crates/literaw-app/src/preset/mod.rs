@@ -7,3 +7,4 @@ pub(crate) mod plan;
 pub mod preview;
 pub mod save;
 pub mod thumb;
+pub mod xmp_commands;

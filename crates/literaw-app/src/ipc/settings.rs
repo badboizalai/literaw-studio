@@ -99,7 +99,13 @@ async fn settings_reset_inner<R: Runtime>(
     section: String,
 ) -> IpcResult<Settings> {
     ipc_guard_with_request("settings_reset", &section, || async {
-        let (updated, paths) = store.reset_section(&section).map_err(map_store_error)?;
+        // Resetting privacy withdraws consent, which has to reach the consent log.
+        let (updated, paths) = if section == "privacy" {
+            crate::privacy::consent::reset_settings(&store)
+        } else {
+            store.reset_section(&section)
+        }
+        .map_err(map_store_error)?;
         if !paths.is_empty()
             && let Err(err) = emit_checked(&app, &SettingsChanged { paths })
         {
@@ -134,11 +140,11 @@ mod tests {
     use crate::ipc::error::ParamValue;
     use serde_json::json;
     use std::sync::Mutex;
-    use tauri::Listener;
     use tauri::http::HeaderMap;
     use tauri::ipc::{CallbackFn, InvokeBody};
     use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder, mock_context};
     use tauri::webview::InvokeRequest;
+    use tauri::{Listener, Manager};
     use tauri::{WebviewUrl, WebviewWindowBuilder};
 
     fn invoke(
@@ -241,6 +247,16 @@ mod tests {
         assert_eq!(err["code"], "E_INVALID_ARG");
         assert_eq!(err["params"]["path"], "/gpu/adapter");
 
+        // TC-UNIT-TEL-002: consent cannot be granted through settings_set.
+        let err = invoke(
+            &webview,
+            "settings_set_mock",
+            json!({ "patch": { "privacy": { "crash_reports": true } } }),
+        )
+        .unwrap_err();
+        assert_eq!(err["code"], "E_INVALID_ARG");
+        assert_eq!(err["params"]["path"], "/privacy/crash_reports");
+
         // Valid settings_set emits settings://changed.
         let updated = invoke(
             &webview,
@@ -260,13 +276,49 @@ mod tests {
         .unwrap();
         assert_eq!(reset["performance"]["threads"], 0);
 
+        // TC-UNIT-TEL-002: reset revokes saved consent and appends to the local log.
+        assert_privacy_reset_logs(&app, &webview, dir.path());
+
         let events = emitted.lock().unwrap();
-        assert_eq!(events.len(), 2);
+        assert_eq!(events.len(), 3);
         assert_eq!(
             events[0].paths,
             vec!["/performance/threads".to_owned(), "/theme".to_owned()]
         );
         assert_eq!(events[1].paths, vec!["/performance/threads".to_owned()]);
+        assert_eq!(events[2].paths, vec!["/privacy/crash_reports".to_owned()]);
+    }
+
+    fn assert_privacy_reset_logs(
+        app: &tauri::App<MockRuntime>,
+        webview: &tauri::WebviewWindow<MockRuntime>,
+        dir: &std::path::Path,
+    ) {
+        let store = Arc::clone(app.state::<Arc<SettingsStore>>().inner());
+        let log = dir.join("consent-log.jsonl");
+        let consent = crate::privacy::consent::ConsentStore::open(store, log.clone(), true);
+        consent
+            .set(
+                true,
+                false,
+                crate::privacy::consent::ConsentSource::Settings,
+            )
+            .unwrap();
+        let reset = invoke(
+            webview,
+            "settings_reset_mock",
+            json!({ "section": "privacy" }),
+        )
+        .unwrap();
+        assert_eq!(reset["privacy"]["crash_reports"], false);
+        assert!(!consent.needs_prompt());
+        let entries = std::fs::read_to_string(log).unwrap();
+        let revocation: serde_json::Value =
+            serde_json::from_str(entries.lines().nth(1).unwrap()).unwrap();
+        assert_eq!(entries.lines().count(), 2);
+        assert_eq!(revocation["purpose"], "crash_reports");
+        assert_eq!(revocation["granted"], false);
+        assert_eq!(revocation["source"], "settings");
     }
 
     #[test]

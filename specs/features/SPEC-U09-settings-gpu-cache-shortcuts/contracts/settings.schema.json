@@ -91,7 +91,11 @@
     "privacy": {
       "$ref": "#/$defs/PrivacySettings",
       "default": {
-        "air_gapped": false
+        "air_gapped": false,
+        "consent_at": null,
+        "consent_version": null,
+        "crash_reports": false,
+        "telemetry": false
       },
       "x-owner": "SPEC-D06"
     },
@@ -405,6 +409,29 @@
       "type": "object",
       "properties": {
         "air_gapped": {
+          "type": "boolean",
+          "default": false
+        },
+        "consent_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "default": null
+        },
+        "consent_version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "crash_reports": {
+          "type": "boolean",
+          "default": false
+        },
+        "telemetry": {
           "type": "boolean",
           "default": false
         }

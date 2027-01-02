@@ -43,3 +43,17 @@ Bạn cũng có thể chuyển thư mục cache sang một thư mục trống. L
 
 ## Thay thư viện LibRaw {#thay-thu-vien-libraw}
 LiteRAW Studio liên kết động với **LibRaw** theo giấy phép **LGPL-2.1-only**. Bạn có quyền tự biên dịch phiên bản LibRaw tương thích ABI và thay thế tệp `libraw.dll` trong thư mục cài đặt ứng dụng. Mã nguồn tương ứng, cấu hình biên dịch và hướng dẫn chi tiết được đặt trong `licenses/LibRaw/` cùng bản cài đặt và trong màn hình **Trợ giúp > Giấy phép mã nguồn mở**.
+
+## Quyền riêng tư {#quyen-rieng-tu}
+Ảnh của bạn không bao giờ rời máy. Mọi tùy chọn báo cáo lỗi đều **tắt mặc định**. Bạn chỉ gửi báo cáo khi tự bật trong **Cài đặt > Quyền riêng tư** và bấm **Gửi** cho từng sự cố. Khi tắt lại hoặc bật chế độ ngoại tuyến (Air-gapped), ứng dụng dừng gửi ngay và không mở kết nối tới máy chủ báo lỗi.
+
+Việc xử lý dữ liệu báo lỗi tuân theo Luật Bảo vệ dữ liệu cá nhân **91/2025/QH15** và Nghị định **356/2025/NĐ-CP**. Báo cáo lỗi (nếu bạn chọn gửi) được xử lý qua **Sentry**, có thể lưu ở máy chủ ngoài lãnh thổ Việt Nam và tự động xóa sau **90 ngày**.
+
+## Dữ liệu gửi đi {#du-lieu-gui-di}
+Mở **Cài đặt > Quyền riêng tư > Minh bạch dữ liệu** để xem chính xác từng byte JSON sẽ được gửi trước khi bấm Gửi (xem được ngay cả khi bạn chưa bật báo cáo lỗi):
+- **Gửi khi bạn bật và bấm Gửi:** phiên bản app, hệ điều hành, CPU, mức RAM, tên GPU và driver, ngôn ngữ, mã lỗi, dấu vết ngăn xếp đã che và 50 dòng nhật ký đã che; tệp minidump chỉ kèm khi bạn tick riêng sau khi xem cảnh báo.
+- **Tự gửi khi bạn bật:** trạng thái phiên trước (thoát bình thường hay bị lỗi) kèm phiên bản app, không có mã định danh.
+- **Không bao giờ gửi:** ảnh, thumbnail, dữ liệu khuôn mặt, tên tệp, đường dẫn, GPS/EXIF, số serial, tên/email, mã license, giá trị chỉnh sửa hay tên preset của bạn.
+
+## Xóa dữ liệu của tôi {#xoa-du-lieu}
+Trong **Cài đặt > Quyền riêng tư**, bấm **Xóa dữ liệu của tôi** để xóa toàn bộ báo cáo lỗi cục bộ (JSON và minidump) trên máy mà không thay đổi lựa chọn đồng ý của bạn. Màn hình cũng hiển thị danh sách mã sự kiện (`event_id`) đã gửi cùng thông tin liên hệ để bạn yêu cầu xóa trên máy chủ nếu cần.

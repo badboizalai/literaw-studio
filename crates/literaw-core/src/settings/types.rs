@@ -308,6 +308,11 @@ impl Default for ColorSettings {
 #[serde(default)]
 pub struct PrivacySettings {
     pub air_gapped: bool,
+    pub telemetry: bool,
+    pub crash_reports: bool,
+    pub consent_version: Option<String>,
+    #[schemars(extend("format" = "date-time"))]
+    pub consent_at: Option<String>,
     #[serde(flatten)]
     #[specta(skip)]
     pub extra: Extra,
