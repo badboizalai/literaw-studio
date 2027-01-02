@@ -130,7 +130,7 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **Test trước:** TC-GOLD-SKIN-070…074, TC-PERF-SKIN-070, TC-INT-SKIN-074
 - **DoD:**
   - [ ] Golden do người duyệt ký; không regenerate để ép xanh
-- **Trạng thái:** Partial — kiểm thử SYN-TONE và riêng tư tại N15; G3 chờ BLK-002 và người duyệt golden. Gate DEC-037 và đo Tier A/B/C còn mở.
+- **Trạng thái:** Partial (PR #782) — kiểm thử SYN-TONE và riêng tư tại N15; G3 chờ BLK-002 và người duyệt golden. Gate DEC-037 và đo Tier A/B/C còn mở.
 
 ## T-R03-12 — Công bằng Monk + BAP rút gọn mỗi preset
 - **Refs:** REQ-R03-16, REQ-R03-17, AC-R03-10, AC-R03-11
