@@ -23,7 +23,7 @@ date:
 | AC-D03-12 | REQ-D03-18 | TC-INT-UPD-012 | Chưa chạy | |
 | AC-D03-13 | REQ-D03-19, REQ-D03-22 | TC-UNIT-UPD-007, TC-INT-UPD-013 | Chưa chạy | |
 | AC-D03-14 | REQ-D03-21, REQ-D03-23 | TC-INT-UPD-014 | Chưa chạy | |
-| AC-D03-15 | REQ-D03-24 | TC-INT-UPD-015 | Chưa chạy | |
+| AC-D03-15 | REQ-D03-24 | TC-INT-UPD-015 | Đạt (WSL) | `node tools/update-mock/check-coverage.mjs` → 25/25 kịch bản có test phía mock. `cargo test -p update-mock` → 5 đạt, gồm HTTP Range và cắt TCP 40% rồi nối lại. Chạy riêng `cargo test -p update-mock -- --ignored` với minisign 0.12 trên PATH → 1 đạt, xác minh khoá và chữ ký của fixture. |
 
 **TC dùng lại từ `docs/08-qa`:** TC-UNIT-UPD-001…002, TC-INT-UPD-001…007, TC-INT-UPD-011. **TC mới đề xuất bổ sung:** TC-UNIT-UPD-004…008, TC-INT-UPD-012…015, TC-E2E-UPD-001…003 (TC-E2E-015 trong `05_E2E_UAT_PLAN` ánh xạ sang TC-E2E-UPD-001).
 
