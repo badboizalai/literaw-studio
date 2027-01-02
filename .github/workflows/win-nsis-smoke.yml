@@ -42,7 +42,7 @@ jobs:
           & "$root\bootstrap-vcpkg.bat" -disableMetrics
           Push-Location $root
           try {
-            & "$root\vcpkg.exe" install libjpeg-turbo zlib libspng --triplet x64-windows --vcpkg-root=$root --clean-after-build
+            & "$root\vcpkg.exe" install 'libjpeg-turbo[turbojpeg]' zlib libspng --triplet x64-windows --vcpkg-root=$root --clean-after-build
           } finally {
             Pop-Location
           }
