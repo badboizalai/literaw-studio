@@ -9,10 +9,10 @@ version: 0.1
 ## 1. Kiểm tra hiến chương
 | Điều | Đạt? | Ghi chú |
 |---|---|---|
-| 12.3 Ký số cập nhật/installer | Đạt | Authenticode mọi binary "ours" + installer; minisign (D03) tính sau |
+| 12.3 Ký số cập nhật/installer | Chặn duyệt | Bản ký theo Authenticode → minisign. Beta kín UNSIGNED xung đột với Điều 12.3 và NFR-041 (spec §9). |
 | 8.1 License/phân phối | Đạt | Không ký lại binary vendor; giữ chữ ký Microsoft |
 | 1.x Riêng tư | Không áp dụng | Không có dữ liệu người dùng |
-| 13.3 Quyết định lớn ghi ADR | Cần | Provider qua cấu hình (DEC-180, Q-18); ADR-009 ghi phương án Key Vault HSM thay thế |
+| 13.3 Quyết định lớn ghi ADR | Đã ghi | Provider qua cấu hình (DEC-180, Q-18); ADR-009 ghi phương án Key Vault HSM thay thế |
 | Bảo mật secret (06_ENVIRONMENTS_SECRETS) | Đạt | OIDC, environment `production`, tag protection; không PFX/secret dài hạn |
 
 ## 2. Thiết kế
@@ -84,7 +84,7 @@ sequenceDiagram
 Chứng chỉ test: tạo bằng `New-SelfSignedCertificate` trong job, import vào `CurrentUser\Root` của runner tạm — **chỉ** trong test, không bao giờ trong `release.yml`.
 
 ## 5. Rollout
-- S8: `sign.ps1` + `verify.ps1` + test bằng chứng chỉ tự cấp; `verify-signatures` chạy ở chế độ báo cáo trên nightly (provider `none` ⇒ chỉ kiểm vendor + báo `UNSIGNED`).
+- S8 (sau khi duyệt đặc tả): `sign.ps1` + `verify.ps1` + test bằng chứng chỉ tự cấp; `verify-signatures` chạy ở chế độ báo cáo trên nightly (provider `none` ⇒ chỉ kiểm vendor + báo `UNSIGNED`).
 - S9 (Beta): bật provider thật trên tag sau khi cổng §10 đóng; beta kín `UNSIGNED` chờ xử lý xung đột §9.
 - Trước stable 1.0: `verify-signatures` là điều kiện bắt buộc của `publish`; tag protection `v*` + environment `production` có reviewer.
 - Đổi provider sau này (vd. Trusted Signing → Key Vault): chỉ đổi biến `SIGNING_PROVIDER` + allowlist subject trong policy (PR có review Release Engineer + Tech Lead); updater (minisign) không bị ảnh hưởng.

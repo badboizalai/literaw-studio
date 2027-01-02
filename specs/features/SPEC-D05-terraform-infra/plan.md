@@ -25,7 +25,7 @@ infra/
   modules/
     cf_r2/          # bucket, custom domain, lifecycle, (không r2.dev)
     cf_dns_cdn/     # cache rules, rate limit rule, notifications
-    cf_d1_kv/       # D1 + migration (null_resource gọi wrangler d1 migrations apply) + KV
+    cf_d1_kv/       # D1 + KV (người vận hành chạy migration riêng sau apply)
     cf_worker/      # workers_script (artefact dist), routes, bindings, cron trigger
     sentry/         # project, key, alert rules
     posthog_proxy/  # DNS t.<domain> → proxy (count = var.enable_telemetry ? 1 : 0) — chờ D06/Q-21

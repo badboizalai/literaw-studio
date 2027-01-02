@@ -213,9 +213,10 @@ Events: `job://progress {jobId, kind:'export.single'\|'export.batch'\|'batch.syn
 ## 12. License, Update, Privacy
 | Command | Params | Return | Lỗi |
 |---|---|---|---|
-| `lic_get_status` | – | `{state:'trial'\|'licensed'\|'expired'\|'invalid', edition, features[], maxMajor, trialDaysLeft?, licensee?}` | |
+| `lic_get_status` | – | `{state:'trial'\|'licensed'\|'trial_expired'\|'revoked', edition?, features[], maxMajor?, trialDaysLeft?, activated:boolean, exportPolicy}` (SPEC-D04 §7) | |
 | `lic_activate_file` | `{path}` / `lic_activate_text {text}` | `{status}` | `E_LICENSE_INVALID` |
-| `lic_activate_online` | – (không nhận tham số; DEC-139) | `{status}` | `E_NETWORK_OFF` |
+| `lic_activate_online` | – (dùng license đã lưu; DEC-139) | `{status}` | `E_NETWORK_OFF`, `E_LICENSE_INVALID` |
+| `lic_offline_request` / `lic_offline_complete` | – / `{code}` | Xem SPEC-D04 §7 (hợp đồng mã LRQ1 chờ CHG-0114) | `E_LICENSE_INVALID` |
 | `lic_deactivate` | | `{ok}` | |
 | `upd_check` | `{channel?}` | `{available, version?, notes?}` | `E_NETWORK_OFF` |
 | `upd_install` | | `{jobId}` (tải + xác minh + khởi động installer) | `E_UPDATE_SIGNATURE` |
