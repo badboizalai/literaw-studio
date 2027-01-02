@@ -101,20 +101,23 @@ try {
     $result = Invoke-SmokeProcess $app $smokeArgs $install $TimeoutSec -Capture
     if ($result.ExitCode -ne 0) { throw "Smoke test exited $($result.ExitCode): $($result.Stdout)" }
     if ([string]::IsNullOrWhiteSpace($result.Stdout)) { throw 'Smoke test exited without JSON' }
-    $report = ConvertFrom-Json -InputObject $result.Stdout -AsHashtable -NoEnumerate
-    if ($report -isnot [System.Collections.IDictionary] -or
-        $report.version -isnot [string] -or [string]::IsNullOrWhiteSpace($report.version) -or
-        $report.libraw -isnot [System.Collections.IDictionary] -or
-        $report.ort -isnot [System.Collections.IDictionary] -or
-        $report.ort.cpu -isnot [System.Collections.IDictionary] -or
-        $report.libraw.ok -isnot [bool] -or !$report.libraw.ok -or
-        $report.ort.cpu.ok -isnot [bool] -or !$report.ort.cpu.ok -or
-        $report.libraw.dims -isnot [array] -or $report.libraw.dims.Count -ne 2 -or
-        $report.libraw.dims[0] -isnot [long] -or $report.libraw.dims[0] -ne 64 -or
-        $report.libraw.dims[1] -isnot [long] -or $report.libraw.dims[1] -ne 48 -or
-        $report.elapsed_ms -isnot [long] -or $report.elapsed_ms -lt 0 -or
-        $report.elapsed_ms -gt (1000 * $TimeoutSec)) {
-        throw "Unexpected smoke JSON: $($result.Stdout)"
+    $document = [System.Text.Json.JsonDocument]::Parse($result.Stdout)
+    try {
+        $json = $document.RootElement
+        $version = $json.GetProperty('version').GetString()
+        $libraw = $json.GetProperty('libraw')
+        $dims = @($libraw.GetProperty('dims').EnumerateArray())
+        $cpu = $json.GetProperty('ort').GetProperty('cpu')
+        $elapsed = $json.GetProperty('elapsed_ms').GetInt64()
+        if ([string]::IsNullOrWhiteSpace($version) -or !$libraw.GetProperty('ok').GetBoolean() -or
+            !$cpu.GetProperty('ok').GetBoolean() -or $dims.Count -ne 2 -or
+            $dims[0].GetInt32() -ne 64 -or $dims[1].GetInt32() -ne 48 -or
+            $elapsed -lt 0 -or $elapsed -gt (1000 * $TimeoutSec)) {
+            throw "Unexpected smoke JSON: $($result.Stdout)"
+        }
+        $report = $result.Stdout.Trim()
+    } finally {
+        $document.Dispose()
     }
 
     Move-Item -LiteralPath $dll -Destination $savedDll
@@ -149,5 +152,5 @@ try {
     }
 }
 
-Write-Output ($report | ConvertTo-Json -Compress -Depth 4)
+Write-Output $report
 Write-Host "TC-INT-PKG-003: missing libz.dll failed with code $failureCode; silent uninstall passed."
