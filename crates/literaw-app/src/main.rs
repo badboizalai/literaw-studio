@@ -245,7 +245,6 @@ fn main() {
 
             let storage = app.state::<Arc<StorageState>>();
             let current = app.state::<Arc<SettingsStore>>().get();
-            start_gpu_detection(app, current.clone());
             let cache_dir = storage.resolve_dir(MovableDir::Cache, &current);
             let presets_dir = storage.resolve_dir(MovableDir::Presets, &current);
             let models_dir = storage.resolve_dir(MovableDir::Models, &current);
@@ -348,6 +347,7 @@ fn memory_ledger(s: &Settings) -> (Arc<AtomicLedger>, Arc<MemoryNodeCache>) {
 fn wire_settings(app: &tauri::App, ai: &Arc<AiState>, pool: &Arc<Mutex<CpuPool>>) {
     literaw_app::i18n::install(app);
     let store = app.state::<Arc<SettingsStore>>().inner();
+    start_gpu_detection(app, store.get());
     let library = app.state::<Library>().inner().clone();
     let thumbs = app
         .try_state::<Arc<ThumbnailService>>()
