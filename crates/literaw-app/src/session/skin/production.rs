@@ -3,8 +3,10 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
-use literaw_ai::face::{AnalysisImage, Face, FaceId, FaceSet, regions};
-use literaw_ai::parsing::{Capability, MaskClass, MaskSet};
+use literaw_ai::face::{Affine2, AnalysisImage, Face, FaceId, FaceSet, regions};
+use literaw_ai::parsing::{Capability, MaskClass, MaskPlane, MaskSet};
+use literaw_color::measure::Mt0;
+use literaw_color::oklab::OklabWork;
 use literaw_core::analysis::parsing::srgb8_to_oklab;
 use literaw_core::geom::{GeomMap, Orientation, VignetteParamsGpu};
 use literaw_core::graph::develop::{
@@ -21,20 +23,22 @@ use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, pad::Cfa};
 use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
 use literaw_core::nodes::retouch::skin::face_canonical_roi;
 use literaw_core::params::{DevelopParams, WbMode, mask::MaskError, params_hash};
-use literaw_core::pyramid::PreviewPyramid;
+use literaw_core::pyramid::{LinearImage, PreviewPyramid};
 use literaw_core::stats::awb::seed_auto_wb;
 use literaw_raw::{LibRawDecoder, RawDecoder};
+use literaw_retouch::blemish::source::FaceGrid;
 use literaw_retouch::features::{eye::IrisCircle, metrics::FeatureCrop};
 use literaw_retouch::liquify::{
     FaceFrame, LineSet, V2, build_person_exclusion, detect_lines, min_line_length,
 };
-use literaw_retouch::skin::metrics::SkinMetrics;
+use literaw_retouch::skin::metrics::{SkinMetrics, measurement_level};
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
 
-use super::{FEATURE_CROP_W, LiquifyLineData, SkinBackend, SkinPlane, SkinState};
+use super::{FEATURE_CROP_W, LiquifyLineData, Measured, SkinBackend, SkinPlane, SkinState};
 use crate::ipc::error::{ErrorCode, IpcError};
-use crate::ipc::retouch_faces::{FaceIpcState, RetouchAnalysisStore};
+use crate::ipc::retouch_blemish::BlemishPlanes;
+use crate::ipc::retouch_faces::{FaceIpcState, RetouchAnalysisStore, parse_face_id};
 use crate::session::edit_session::EditSession;
 use crate::session::frames::Previews;
 use crate::session::scene_masks::{RetouchInput, SceneSegState, scene_digests};
@@ -52,6 +56,27 @@ fn inputs(params: &DevelopParams) -> (u16, bool, [u8; 32]) {
     )
 }
 
+const PRE_N15_GROUPS: &[&str] = &[
+    "wb",
+    "profile",
+    "exposure",
+    "tone",
+    "curve",
+    "presence",
+    "hsl",
+    "vibrance",
+    "saturation",
+    "grading",
+    "look",
+    "denoise",
+    "lens",
+    "geometry",
+    "demosaic",
+    "ai",
+    "masks",
+    "heal",
+];
+
 impl SkinState {
     pub(crate) fn invalidate_retouch(&self, sid: &str, params: &DevelopParams) {
         if let Some(registered) = self.production.get() {
@@ -65,7 +90,11 @@ impl SkinState {
                 if let Some(state) = registered.state.upgrade() {
                     state.invalidate(sid);
                 }
-                *self.metrics() = Default::default();
+                *self.metrics() = Measured::default();
+                *self
+                    .detection
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner) = None;
                 self.liquify_strokes().clear();
             }
         }
@@ -74,6 +103,10 @@ impl SkinState {
     pub(crate) fn close_retouch(&self, sid: &str) {
         if let Some(state) = self.production.get().and_then(|r| r.state.upgrade()) {
             state.unregister(sid);
+            *self
+                .detection
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) = None;
             self.changed();
         }
     }
@@ -113,6 +146,7 @@ pub(crate) struct RetouchReady {
     faces: Arc<FaceSet>,
     analysis: Arc<FeatureAnalysis>,
     skin: HashMap<FaceId, SkinPlane>,
+    skin_area: HashMap<FaceId, f32>,
     lines: LiquifyLineData,
 }
 
@@ -171,7 +205,7 @@ impl SessionRetouch {
 
     pub(crate) fn changed(&self) {
         if let Some(session) = self.session.upgrade() {
-            *session.skin.metrics() = Default::default();
+            *session.skin.metrics() = Measured::default();
             session.skin.changed();
             session.request_rerender();
         }
@@ -185,12 +219,18 @@ impl SessionRetouch {
     }
 }
 impl SessionRetouch {
-    fn observe(
+    fn with_executor<T>(
         &self,
         ready: &RetouchReady,
         session: &EditSession,
         params: &DevelopParams,
-    ) -> Result<RetouchObservation, ExecError> {
+        run: impl FnOnce(
+            &DevelopExecutor,
+            &LinearImage,
+            &PreviewPyramid,
+            &PreviewRequest<'_>,
+        ) -> Result<T, ExecError>,
+    ) -> Result<T, ExecError> {
         let cancel = &session.closed;
         session
             .gate
@@ -257,7 +297,30 @@ impl SessionRetouch {
             output: None,
             cancel,
         };
-        executor.observe_retouch(&pixels, &pyramid, &req, FEATURE_CROP_W)
+        run(&executor, &pixels, &pyramid, &req)
+    }
+
+    fn observe(
+        &self,
+        ready: &RetouchReady,
+        session: &EditSession,
+        params: &DevelopParams,
+    ) -> Result<RetouchObservation, ExecError> {
+        self.with_executor(ready, session, params, |executor, pixels, pyramid, req| {
+            executor.observe_retouch(pixels, pyramid, req, FEATURE_CROP_W)
+        })
+    }
+
+    fn pre_n15(
+        &self,
+        ready: &RetouchReady,
+        session: &EditSession,
+        params: &DevelopParams,
+        level: u8,
+    ) -> Result<(u32, u32, Arc<[f32]>), ExecError> {
+        self.with_executor(ready, session, params, |executor, pixels, pyramid, req| {
+            executor.render_pre_n15(pixels, pyramid, req, level)
+        })
     }
 }
 
@@ -313,6 +376,127 @@ impl SkinBackend for SessionRetouch {
         Some(Arc::clone(&self.ready()?.analysis.masks))
     }
 
+    fn blemish_key(&self, params: &DevelopParams) -> Option<[u8; 32]> {
+        let ready = self.ready()?;
+        let session = self.session.upgrade()?;
+        let image = session.scene_image.get()?;
+        let mut hash = blake3::Hasher::new();
+        hash.update(image.fast_hash.as_bytes());
+        hash.update(&ready.analysis.key);
+        hash.update(&params_hash(params, PRE_N15_GROUPS));
+        Some(*hash.finalize().as_bytes())
+    }
+
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss
+    )]
+    fn blemish_planes(&self, params: &DevelopParams, face: &Face) -> Option<BlemishPlanes> {
+        let ready = self.ready()?;
+        let session = self.session.upgrade()?;
+        let map = session.preset_map(params)?;
+        let masks = &ready.analysis.masks;
+        let owner_index =
+            u8::try_from(masks.faces.iter().position(|f| f.face_id == face.face_id)?).ok()?;
+        let face_skin_plane = masks.plane(MaskClass::FaceSkin, Some(&face.face_id))?;
+        let model = masks.models.first()?.clone();
+        let capability = match masks.capability {
+            Capability::Full => "full",
+            Capability::Reduced | Capability::Basic => "lite",
+            Capability::None => return None,
+        }
+        .to_owned();
+        let (level, grid) = blemish_grid(
+            face,
+            [
+                ready.faces.space.width_px_full,
+                ready.faces.space.height_px_full,
+            ],
+        )?;
+        let (src_w, src_h, src_rgb) = self.pre_n15(&ready, &session, params, level).ok()?;
+        let oklab_work = OklabWork::new().ok()?;
+        let mt0 = Mt0::new().ok()?;
+
+        let face_skin_sampler = PlaneSampler::new(&face_skin_plane)?;
+        let owner_sampler = masks.face_owner.as_ref().and_then(PlaneSampler::new);
+        let protect_plane = masks.plane(MaskClass::Protect, Some(&face.face_id));
+        let protect_sampler = protect_plane.as_deref().and_then(PlaneSampler::new);
+        let left_eye_plane = masks.plane(MaskClass::UnderEyeL, Some(&face.face_id));
+        let left_eye = left_eye_plane.as_deref().and_then(PlaneSampler::new);
+        let right_eye_plane = masks.plane(MaskClass::UnderEyeR, Some(&face.face_id));
+        let right_eye = right_eye_plane.as_deref().and_then(PlaneSampler::new);
+        let hair_plane = masks.plane(MaskClass::Hair, None);
+        let hair_sampler = hair_plane.as_deref().and_then(PlaneSampler::new);
+
+        let count = (grid.size[0] as usize).checked_mul(grid.size[1] as usize)?;
+        let mut oklab = Vec::with_capacity(count);
+        let mut lab = Vec::with_capacity(count);
+        let mut face_skin = Vec::with_capacity(count);
+        let mut face_owner = Vec::with_capacity(count);
+        let mut protect = Vec::with_capacity(count);
+        let mut under_eye_l = Vec::with_capacity(count);
+        let mut under_eye_r = Vec::with_capacity(count);
+        let mut hair = hair_sampler.as_ref().map(|_| Vec::with_capacity(count));
+
+        let scale_x = f64::from(src_w) / f64::from(map.src_size.0.max(1));
+        let scale_y = f64::from(src_h) / f64::from(map.src_size.1.max(1));
+        for row in 0..grid.size[1] {
+            let norm_y = (grid.origin[1] as f32 + row as f32 + 0.5) / grid.frame_size[1] as f32;
+            for col in 0..grid.size[0] {
+                let norm_x = (grid.origin[0] as f32 + col as f32 + 0.5) / grid.frame_size[0] as f32;
+                let rgb = map
+                    .oriented_to_source([f64::from(norm_x), f64::from(norm_y)])
+                    .map_or([0.0; 3], |[sx_l0, sy_l0]| {
+                        let sx = ((sx_l0 * scale_x) as u32).min(src_w - 1);
+                        let sy = ((sy_l0 * scale_y) as u32).min(src_h - 1);
+                        let idx = (sy as usize * src_w as usize + sx as usize) * 3;
+                        [src_rgb[idx], src_rgb[idx + 1], src_rgb[idx + 2]]
+                    });
+                oklab.push(oklab_work.from_work(rgb.map(f64::from)).map(|c| c as f32));
+                lab.push(mt0.lab(rgb, 1.0));
+
+                let skin = face_skin_sampler.bilinear(norm_x, norm_y);
+                face_skin.push(skin);
+                face_owner.push(match &owner_sampler {
+                    Some(sampler) => sampler.nearest(norm_x, norm_y, 255),
+                    None if skin > 0 => owner_index,
+                    None => 255,
+                });
+                protect.push(
+                    protect_sampler
+                        .as_ref()
+                        .map_or(0, |s| s.bilinear(norm_x, norm_y)),
+                );
+                under_eye_l.push(left_eye.as_ref().map_or(0, |s| s.bilinear(norm_x, norm_y)));
+                under_eye_r.push(right_eye.as_ref().map_or(0, |s| s.bilinear(norm_x, norm_y)));
+                if let (Some(buf), Some(sampler)) = (&mut hair, &hair_sampler) {
+                    buf.push(sampler.bilinear(norm_x, norm_y));
+                }
+            }
+        }
+        Some(BlemishPlanes {
+            grid,
+            owner_index,
+            oklab,
+            lab,
+            face_skin,
+            face_owner,
+            protect,
+            under_eye_l,
+            under_eye_r,
+            hair,
+            low_confidence: face_skin_plane.low_confidence,
+            model,
+            capability,
+        })
+    }
+
+    fn skin_area(&self, face_id: &str) -> Option<f32> {
+        let id = parse_face_id(face_id)?;
+        self.ready()?.skin_area.get(&id).copied()
+    }
+
     fn liquify_faces(&self) -> Option<Arc<FaceSet>> {
         Some(Arc::clone(&self.ready()?.faces))
     }
@@ -359,6 +543,33 @@ impl RetouchReady {
                 ai: json!({"task": "face_parts", "classes": ["face_skin"], "model": model, "capability": capability}),
             }))
         }).collect();
+        #[allow(clippy::cast_possible_truncation)]
+        let skin_area = {
+            let full_area =
+                f64::from(faces.space.width_px_full) * f64::from(faces.space.height_px_full);
+            faces
+                .faces
+                .iter()
+                .filter_map(|face| {
+                    if !face.face_w_px.is_finite() || face.face_w_px <= 0.0 {
+                        return None;
+                    }
+                    let plane = parsing
+                        .masks
+                        .plane(MaskClass::FaceSkin, Some(&face.face_id))?;
+                    let [[a, b, _], [c, d, _]] = plane.to_analysis.m.map(|row| row.map(f64::from));
+                    let support: f64 = plane
+                        .data
+                        .iter()
+                        .map(|&alpha| f64::from(alpha) / 255.0)
+                        .sum();
+                    let area_wf2 = ((a * d - b * c).abs() * support * full_area)
+                        / f64::from(face.face_w_px).powi(2);
+                    (area_wf2.is_finite() && area_wf2 > 0.0)
+                        .then_some((face.face_id, area_wf2 as f32))
+                })
+                .collect()
+        };
         let lines = background_lines(&image, &faces, &parsing.masks);
         let size = [map.src_size.0, map.src_size.1];
         let features = faces
@@ -375,9 +586,142 @@ impl RetouchReady {
             faces,
             analysis,
             skin,
+            skin_area,
             lines,
         }
     }
+}
+
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss
+)]
+fn blemish_grid(face: &Face, full_size: [u32; 2]) -> Option<(u8, FaceGrid)> {
+    if !face.face_w_px.is_finite() || face.face_w_px <= 0.0 {
+        return None;
+    }
+    let level = measurement_level(face.face_w_px).min(4) as u8;
+    let step = 1u32 << level;
+    let frame_size = [
+        full_size[0].div_ceil(step).max(1),
+        full_size[1].div_ceil(step).max(1),
+    ];
+    let face_width = face.face_w_px / step as f32;
+    let pad = 0.25 * face.bbox.w.max(face.bbox.h);
+    let x0 = ((face.bbox.x - pad).clamp(0.0, 1.0) * frame_size[0] as f32).floor() as u32;
+    let y0 = ((face.bbox.y - pad).clamp(0.0, 1.0) * frame_size[1] as f32).floor() as u32;
+    let x1 = (((face.bbox.x + face.bbox.w + pad).clamp(0.0, 1.0) * frame_size[0] as f32).ceil()
+        as u32)
+        .min(frame_size[0]);
+    let y1 = (((face.bbox.y + face.bbox.h + pad).clamp(0.0, 1.0) * frame_size[1] as f32).ceil()
+        as u32)
+        .min(frame_size[1]);
+    if x1 <= x0 || y1 <= y0 {
+        return None;
+    }
+    Some((
+        level,
+        FaceGrid {
+            origin: [x0, y0],
+            size: [x1 - x0, y1 - y0],
+            frame_size,
+            face_width,
+        },
+    ))
+}
+
+struct PlaneSampler<'a> {
+    plane: &'a MaskPlane,
+    inv: [[f32; 3]; 2],
+}
+
+impl<'a> PlaneSampler<'a> {
+    fn new(plane: &'a MaskPlane) -> Option<Self> {
+        if plane.w == 0
+            || plane.h == 0
+            || plane.data.len() != (plane.w as usize) * (plane.h as usize)
+        {
+            return None;
+        }
+        Some(Self {
+            plane,
+            inv: invert_affine(&plane.to_analysis)?,
+        })
+    }
+
+    fn coords(&self, norm_x: f32, norm_y: f32) -> (f32, f32) {
+        let [m00, m01, tx] = self.inv[0];
+        let [m10, m11, ty] = self.inv[1];
+        (
+            m00 * norm_x + m01 * norm_y + tx - 0.5,
+            m10 * norm_x + m11 * norm_y + ty - 0.5,
+        )
+    }
+
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss
+    )]
+    fn nearest(&self, norm_x: f32, norm_y: f32, outside: u8) -> u8 {
+        let (px, py) = self.coords(norm_x, norm_y);
+        let xi = px.round() as i64;
+        let yi = py.round() as i64;
+        if xi < 0 || yi < 0 || xi >= i64::from(self.plane.w) || yi >= i64::from(self.plane.h) {
+            return outside;
+        }
+        self.plane.data[(yi as usize) * (self.plane.w as usize) + (xi as usize)]
+    }
+
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss
+    )]
+    fn bilinear(&self, norm_x: f32, norm_y: f32) -> u8 {
+        let (px, py) = self.coords(norm_x, norm_y);
+        if px < -0.5
+            || py < -0.5
+            || px > self.plane.w as f32 - 0.5
+            || py > self.plane.h as f32 - 0.5
+        {
+            return 0;
+        }
+        let cx = px.clamp(0.0, (self.plane.w - 1) as f32);
+        let cy = py.clamp(0.0, (self.plane.h - 1) as f32);
+        let x0 = cx.floor() as u32;
+        let y0 = cy.floor() as u32;
+        let x1 = (x0 + 1).min(self.plane.w - 1);
+        let y1 = (y0 + 1).min(self.plane.h - 1);
+        let fx = cx - x0 as f32;
+        let fy = cy - y0 as f32;
+        let stride = self.plane.w as usize;
+        let p00 = f32::from(self.plane.data[y0 as usize * stride + x0 as usize]);
+        let p10 = f32::from(self.plane.data[y0 as usize * stride + x1 as usize]);
+        let p01 = f32::from(self.plane.data[y1 as usize * stride + x0 as usize]);
+        let p11 = f32::from(self.plane.data[y1 as usize * stride + x1 as usize]);
+        let top = p00 + (p10 - p00) * fx;
+        let bot = p01 + (p11 - p01) * fx;
+        (top + (bot - top) * fy).round().clamp(0.0, 255.0) as u8
+    }
+}
+
+fn invert_affine(affine: &Affine2) -> Option<[[f32; 3]; 2]> {
+    let [[a, b, tx], [c, d, ty]] = affine.m;
+    let det = a * d - b * c;
+    if !det.is_finite() || det.abs() < 1e-12 {
+        return None;
+    }
+    let inv = 1.0 / det;
+    let ia = d * inv;
+    let ib = -b * inv;
+    let ic = -c * inv;
+    let id = a * inv;
+    Some([
+        [ia, ib, -(ia * tx + ib * ty)],
+        [ic, id, -(ic * tx + id * ty)],
+    ])
 }
 
 #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
@@ -479,19 +823,19 @@ impl GuideSource for AnalysisGuide {
     )]
     fn oklab(&self, region: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
         let mut guide = Vec::with_capacity(region.w as usize * region.h as usize);
-        let [w, h] = [self.image.w, self.image.h];
-        for y in region.y..region.y + region.h {
-            for x in region.x..region.x + region.w {
-                let [u, v] = self
+        let [img_w, img_h] = [self.image.w, self.image.h];
+        for row in region.y..region.y + region.h {
+            for col in region.x..region.x + region.w {
+                let [norm_x, norm_y] = self
                     .coords
-                    .s_to_o(region.level, [x as f32 + 0.5, y as f32 + 0.5]);
-                let x = ((u * w as f32) as u32).min(w - 1);
-                let y = ((v * h as f32) as u32).min(h - 1);
-                let i = (y as usize * w as usize + x as usize) * 3;
+                    .s_to_o(region.level, [col as f32 + 0.5, row as f32 + 0.5]);
+                let px = ((norm_x * img_w as f32) as u32).min(img_w - 1);
+                let py = ((norm_y * img_h as f32) as u32).min(img_h - 1);
+                let offset = (py as usize * img_w as usize + px as usize) * 3;
                 let rgb = [
-                    self.image.rgb8[i],
-                    self.image.rgb8[i + 1],
-                    self.image.rgb8[i + 2],
+                    self.image.rgb8[offset],
+                    self.image.rgb8[offset + 1],
+                    self.image.rgb8[offset + 2],
                 ];
                 guide.push(srgb8_to_oklab(rgb));
             }

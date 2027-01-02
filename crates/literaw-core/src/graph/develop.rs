@@ -1278,6 +1278,56 @@ impl DevelopExecutor {
         observe(&skin_ctx)
     }
 
+    /// Renders the pre-N15 linear Rec.2020 RGB at `level` (or the coarsest available level if
+    /// `level` is finer than what the pyramid holds), in source coordinates S.
+    ///
+    /// # Errors
+    /// A source level is unavailable, a node fails, or the render was cancelled.
+    pub fn render_pre_n15(
+        &self,
+        l0: &LinearImage,
+        pyramid: &PreviewPyramid,
+        req: &PreviewRequest<'_>,
+        level: u8,
+    ) -> Result<(u32, u32, Arc<[f32]>), ExecError> {
+        let size = pyramid.dims(0);
+        let heal = HealRender::Preview {
+            l0: size,
+            exif: source_orientation(req.params, req.map.orient),
+            pyramid_gen: req.pyramid_gen,
+        };
+        let mut args = preview_args(l0, req, heal);
+        let look = self.prepare_look(&req.params.look, self.resolve_look(&req.params.look));
+        args.look = look.as_ref();
+        let presence = self.preview_presence_prep(l0, req, size, Some(pyramid), heal)?;
+        args.presence_prep = presence.as_ref().map(|(prep, key)| (prep, key));
+        let local = self.prepare_local(
+            &args,
+            || Ok(geom_at_l0(req.map, size)),
+            || SourceLevels::new(BaseImage::Borrowed(l0), 0, Some(pyramid)),
+            heal,
+        )?;
+        args.local = local.as_ref();
+        let (w, h, entry) = if level == 0 {
+            let (_, entry) = self.run_until_node(&args, NodeId("N15"))?;
+            (l0.w, l0.h, entry)
+        } else {
+            let (img, img_level) = (level..=4)
+                .find_map(|l| Some((pyramid.level(l)?, l)))
+                .unwrap_or((l0, 0));
+            let mut level_args = coarse_args(&args, img, img_level, heal);
+            level_args.presence_prep = args.presence_prep;
+            level_args.look = args.look;
+            level_args.local = args.local;
+            let (_, entry) = self.run_until_node(&level_args, NodeId("N15"))?;
+            (img.w, img.h, entry)
+        };
+        let CachePayload::Cpu(rgb) = &entry.payload else {
+            return Err(ExecError::Other("N15 blemish input needs f32 RGB".into()));
+        };
+        Ok((w, h, Arc::clone(rgb)))
+    }
+
     /// Measures R01 and returns the actual pre/post R04 crops at the retouch observation scale.
     /// Runs the same pre-N15 passes, skin preparation and feature operators as preview.
     ///

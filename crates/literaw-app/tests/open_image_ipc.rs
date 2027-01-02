@@ -2721,10 +2721,10 @@ mod retouch_startup {
             .as_array_mut()
             .unwrap()
             .retain(|entry| MODELS.iter().any(|id| entry["id"] == *id));
-        let digest: String = Sha256::digest(MODEL)
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect();
+        let mut digest = String::with_capacity(64);
+        for b in Sha256::digest(MODEL) {
+            let _ = std::fmt::Write::write_fmt(&mut digest, format_args!("{b:02x}"));
+        }
         for entry in lock["models"].as_array_mut().unwrap() {
             entry["ship"] = json!(true);
             entry["verdict"] = json!("GREEN");
@@ -2912,6 +2912,38 @@ mod retouch_startup {
             1,
             "the real backend measured liquify for the face"
         );
+        let faces = state.require_faces(sid).unwrap();
+        let overlay = session
+            .liquify_overlay(&faces.faces, "0000000000000001")
+            .unwrap();
+        assert!(!overlay.ellipse_points.is_empty());
+        let jobs = fx.app.state::<JobRegistry>();
+        let blemish = session
+            .blemish_detect(
+                &jobs,
+                &faces.faces,
+                literaw_app::ipc::retouch_blemish::DetectOptions {
+                    sensitivity: 50,
+                    keep_moles: true,
+                    keep_freckles: true,
+                },
+                None,
+            )
+            .unwrap();
+        if let literaw_app::ipc::retouch_blemish::BlemishDetectResponse::Job { job_id } = blemish {
+            loop {
+                match fx.exports.recv_timeout(WAIT).unwrap() {
+                    JobEvent::Done(done) if done.job_id == job_id => {
+                        assert!(done.summary["detectionId"].as_str().is_some());
+                        break;
+                    }
+                    JobEvent::Failed(failed) if failed.job_id == job_id => {
+                        panic!("blemish detect failed: {:?}", failed.error);
+                    }
+                    _ => {}
+                }
+            }
+        }
         drop(session);
         fx.invoke(
             "dev_set_params",
