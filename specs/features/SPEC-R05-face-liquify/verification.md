@@ -16,17 +16,17 @@ date:
 | AC-R05-05 | REQ-R05-07 | TC-UNIT-LIQ-006, TC-E2E-LIQ-001 | TC-UNIT-LIQ-006 đạt trên lưới 257² sau CHG-0102, gồm đầu vào n = 46 từng lỗi CI với MLS (mục 3.6). TC-E2E-LIQ-001 chưa chạy. Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-06 | REQ-R05-08 | TC-UNIT-LIQ-007 | Đạt, gồm hồi quy n = 46 với id_drift 0,049996 (mục 3.3). Chưa có mã sản phẩm nào gọi | `crates/literaw-retouch/tests/liquify_guard.rs` |
 | AC-R05-07 | REQ-R05-09, REQ-R05-10 | TC-UNIT-LIQ-008, TC-INT-LIQ-002 | Pass (T-R05-04, T-R05-08): `LiquifyMetrics` thật (tính `disp_max_pct` theo IOD, không gồm mắt) + `ImageLiquifyMetrics` qua `ret_get_metrics` và `scale_to_caps` qua R06 `limit` (mục 3.3, 3.8) | `crates/literaw-retouch/tests/liquify_guard.rs`, `crates/literaw-app/tests/retouch_liquify_ipc.rs` |
-| AC-R05-08 | REQ-R05-11 | TC-INT-LIQ-003, TC-E2E-LIQ-002 | Một phần: TC-INT-LIQ-003 Pass (T-R05-08: `ret_apply_auto` bỏ qua liquify, hook xác nhận `liquify_apply_external` + quy tắc 1 mặt DEC-106). TC-E2E-LIQ-002 (UI hộp thoại xác nhận) thuộc T-R05-09 | `crates/literaw-app/tests/retouch_liquify_ipc.rs` |
+| AC-R05-08 | REQ-R05-11 | TC-INT-LIQ-003, TC-E2E-LIQ-002 | Một phần: TC-INT-LIQ-003 Pass (T-R05-08). TC-E2E-LIQ-002 mới Pass ở mức component Vitest (`ConfirmFaceChange.svelte`: số ảnh/mặt/mức, Escape hủy). Hộp thoại chưa được gắn vào đâu: UI batch chưa cho chọn nhóm `liquify` nên chưa có mã sản phẩm nào gọi (T-R05-09) | `crates/literaw-app/tests/retouch_liquify_ipc.rs`, `ui/src/lib/panels/retouch/LiquifyPanel.test.ts` |
 | AC-R05-09 | REQ-R05-12, REQ-R05-13, REQ-R05-14 | TC-UNIT-LIQ-009, TC-GOLD-LIQ-002 | Test chấp nhận đạt sau CHG-0102 (0,2815 px, mất khoảng 0,28 %). Hai ca mở rộng vẫn vượt ngưỡng hao hụt 20 % (mục 3.6). TC-GOLD-LIQ-002 thuộc T-R05-10 | `crates/literaw-retouch/tests/liquify_lines.rs` |
 | AC-R05-10 | REQ-R05-15 | TC-INT-LIQ-004 | Pass (T-R05-08): mặt `profile`/`too_small`/`cut_by_frame`/thiếu landmark bị từ chối tạo lớp mới kèm `liquifyNotices`; lớp `unbound` giữ nguyên trong sidecar, không áp, báo `unbound` (mục 3.8) | `crates/literaw-app/tests/retouch_liquify_ipc.rs` |
-| AC-R05-11 | REQ-R05-16, REQ-R05-17 | TC-E2E-LIQ-003, TC-UNIT-LIQ-010 | Một phần: TC-UNIT-LIQ-010 Pass (T-R05-06, mục 3.5); TC-E2E-LIQ-003 (60 FPS, undo từng nét trên UI) thuộc T-R05-09. Chưa có mã sản phẩm nào gọi `ManualGrid` (chờ T-R05-07/08) | `crates/literaw-retouch/tests/liquify_manual.rs` |
+| AC-R05-11 | REQ-R05-16, REQ-R05-17 | TC-E2E-LIQ-003, TC-UNIT-LIQ-010 | Một phần: TC-UNIT-LIQ-010 Pass (T-R05-06, mục 3.5). TC-E2E-LIQ-003 (T-R05-09, Chromium với IPC giả): mỗi lần kéo = một `begin`/`end` (một bước History). 60 FPS và undo trên core thật chưa đo | `ui/src/lib/panels/retouch/LiquifyPanel.test.ts`, `ui/e2e/retouch/liquify.spec.ts` |
 | AC-R05-12 | REQ-R05-18, REQ-R05-19 | TC-GOLD-LIQ-003, TC-UNIT-LIQ-011 | Một phần: TC-UNIT-LIQ-011 Pass (CPU + WGSL trên Vulkan llvmpipe: `WarpUniforms` 48 B khớp naga, trường GPU lệch ≤ 0,000016 px, nghịch đảo ≤ 0,000016 px, bit-identical ở dịch 0 và hai lần chạy, Lanczos2 kẹp chống ringing khớp CPU < 0,001, dab GPU khớp CPU < 1e-6; mục 3.7). Chưa kiểm 3 lớp adapter phần cứng; TC-GOLD-LIQ-003 thuộc T-R05-10 | `crates/literaw-retouch/tests/liquify_mls.rs`, `crates/literaw-gpu/tests/warp_parity.rs`, `crates/literaw-core/src/graph/develop.rs` |
 | AC-R05-13 | REQ-R05-20 | TC-INT-LIQ-005, TC-GOLD-LIQ-004 | Một phần: tile với halo `⌈max‖u‖⌉ + 3` khớp full-frame từng byte ở cả GPU warp lẫn N15 (`DevelopExecutor`, mục 3.7); bài 61 MP / 6 mặt và nối landmark thật thuộc T-R05-10 và T-R05-12 | `crates/literaw-core/src/graph/develop.rs`, `crates/literaw-gpu/tests/warp_parity.rs` |
 | AC-R05-14 | REQ-R05-21 | TC-PERF-LIQ-001, TC-PERF-LIQ-002 | Một phần: probe release đã chạy trên WSL + Vulkan llvmpipe (mục 2 và 3.7); chưa có phần cứng GPU/CPU Tier A/B/C thật để kết luận ngân sách §5 | `crates/literaw-retouch/benches/liquify.rs`, `crates/literaw-gpu/tests/warp_parity.rs` |
-| AC-R05-15 | REQ-R05-22 | TC-E2E-LIQ-004 | Chưa chạy | |
+| AC-R05-15 | REQ-R05-22 | TC-E2E-LIQ-004 | Một phần (T-R05-09): TC-E2E-LIQ-004 trên Chromium với IPC giả — `Shift+L` bật overlay, không ghi tham số; hàm vẽ có test Vitest. Sai số ≤ 1 px trên ảnh thật chưa đo | `ui/src/lib/panels/retouch/LiquifyPanel.test.ts`, `ui/e2e/retouch/liquify.spec.ts` |
 | AC-R05-16 | REQ-R05-23 | TC-INT-LIQ-006 | Pass (T-R05-08): v1 trả `embed_sim: None` và bộ giữ hình học luôn áp; trait mock `FaceEmbedder` khi bật cờ trả `Some(sim)` trong bộ nhớ, không ghi sidecar/đĩa/log (mục 3.8) | `crates/literaw-retouch/src/liquify/metrics.rs`, `crates/literaw-app/tests/retouch_liquify_ipc.rs` |
 | AC-R05-17 | REQ-R05-24 | TC-GOLD-LIQ-005, TC-E2E-LIQ-005 | Chưa chạy | |
-| AC-R05-18 | REQ-R05-25 | TC-E2E-LIQ-006 | Chưa chạy | |
+| AC-R05-18 | REQ-R05-25 | TC-E2E-LIQ-006 | Một phần (T-R05-09): TC-E2E-LIQ-006 Pass vi/en trên Chromium với IPC giả (tool-leaf 4 trường, tooltip ≤ 80, bàn phím, trạng thái "đã giới hạn" bằng chữ + `aria-valuetext`); `pnpm i18n:check` 0 lỗi. Chưa thử NVDA | `ui/src/lib/panels/retouch/LiquifyPanel.test.ts`, `ui/e2e/retouch/liquify.spec.ts` |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
@@ -194,6 +194,11 @@ Lệnh: `cargo test -p literaw-retouch --test liquify_manual` (10/10 Pass).
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key (khớp `locale.schema.json` F05)  - [ ] tooltip (thang mới Q6)  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#liquify-mat` (9 slider v1)  - [ ] bàn phím/tương phản
+
+**T-R05-09 (UI, WSL):** `pnpm check`, `pnpm lint`, `pnpm i18n:check` xanh; `retouch/*.spec.ts` 12/12 trên Chromium với IPC giả (CI `pnpm e2e` không chạy thư mục này). Còn mở:
+- Vạch trần ngữ cảnh + lực cản mới có ở `eye_size` (33 ≈ 5 %). Các trần khác tính theo `disp_max_pct`, và trần Context Profile chưa có IPC.
+- Ứng dụng thật chưa có `SkinBackend` cung cấp mặt/kích thước ảnh cho R05 (T-R05-12): `ret_get_metrics` chưa trả số đo liquify nên nhãn "đã giới hạn" chưa hiện; overlay tính với kích thước mặc định vuông.
+- `perf.spec.ts` (JS ban đầu ≤ 250 000 byte gzip) đã đỏ sẵn trên `origin/main` (287 924); task này thêm khoảng 1,8 KB chuỗi i18n.
 
 ## 5. Hiến chương
 - [ ] Điều 1, 2, 3, 4, 5, 6, 7.1, 7.3, 7.4, 8, 9, 10, 11, 12 đã đạt

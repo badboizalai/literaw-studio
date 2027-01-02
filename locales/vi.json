@@ -1816,13 +1816,13 @@
       "face_width": {
         "label": "Độ rộng mặt",
         "tooltip_short": "Thu nhỏ hoặc nới rộng khuôn mặt.",
-        "tooltip_long": "Co hoặc giãn hai bên má theo điểm mốc. Khi nào dùng: Mặt tròn hơi rộng do góc chụp. Giá trị thường dùng: −10 đến −20. Lưu ý: Không nên làm quá, dễ làm méo nền và tai.",
+        "tooltip_long": "Co hoặc giãn hai bên má; ±100 là trần tuyệt đối. Khi nào dùng: Mặt hơi rộng do góc chụp. Giá trị thường dùng: −10 đến −30. Lưu ý: Quá tay làm méo nền và tai.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "jaw_vline": {
         "label": "Hàm V-line",
         "tooltip_short": "Làm đường hàm gọn thành chữ V.",
-        "tooltip_long": "Kéo hai bên hàm vào trong. Khi nào dùng: Hàm dư hoặc tròn. Giá trị thường dùng: Lượng 10–25. Lưu ý: Hàm quá nhọn mất tự nhiên.",
+        "tooltip_long": "Kéo hai bên hàm vào trong; ±100 là trần tuyệt đối (hàm 10 %). Khi nào dùng: Hàm tròn do góc chụp. Giá trị thường dùng: +10 đến +30. Lưu ý: Hàm quá nhọn mất tự nhiên.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "chin": {
@@ -1846,7 +1846,7 @@
       "eye_size": {
         "label": "Kích thước mắt",
         "tooltip_short": "Làm mắt to hơn nhẹ nhàng.",
-        "tooltip_long": "Phóng đại vùng mắt theo điểm mốc. Khi nào dùng: Mắt hơi nhỏ hoặc híp. Giá trị thường dùng: +5 đến +15. Lưu ý: Trên 20 mắt bị búp bê, kéo méo mi.",
+        "tooltip_long": "Phóng to hoặc thu nhỏ vùng mắt. +100 = +15 %. Khi nào dùng: Mắt hơi nhỏ hoặc híp. Giá trị thường dùng: +20 đến +35 (≈ +3–5 %). Lưu ý: Cảnh báo vàng từ 5 %, đỏ từ 12 %.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "eye_distance": {
@@ -1877,6 +1877,48 @@
         "label": "Cọ đẩy (Liquify tay)",
         "tooltip_short": "Tự tay kéo, đẩy vùng bất kỳ. Phím: L",
         "tooltip_long": "Cọ đẩy pixel theo hướng kéo. Khi nào dùng: Chỉnh dáng tóc, vải, đường viền. Giá trị thường dùng: Cọ lớn, áp lực 20–40. Lưu ý: Làm méo vật thẳng như khung cửa.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "pucker_brush": {
+        "label": "Cọ co",
+        "tooltip_short": "Thu vùng dưới cọ vào tâm.",
+        "tooltip_long": "Co pixel về tâm cọ. Khi nào dùng: Thu gọn một chi tiết nhỏ. Giá trị thường dùng: Áp lực 10–30. Lưu ý: Đường thẳng gần cọ sẽ cong.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "bloat_brush": {
+        "label": "Cọ phồng",
+        "tooltip_short": "Nở vùng dưới cọ ra từ tâm.",
+        "tooltip_long": "Đẩy pixel ra khỏi tâm cọ. Khi nào dùng: Nở nhẹ một chi tiết. Giá trị thường dùng: Áp lực 10–30. Lưu ý: Quá tay làm vỡ nét và méo nền.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "reconstruct_brush": {
+        "label": "Cọ khôi phục",
+        "tooltip_short": "Trả vùng đã đẩy về nguyên bản.",
+        "tooltip_long": "Giảm dần độ dịch của cọ tay. Khi nào dùng: Sửa chỗ đẩy quá tay. Giá trị thường dùng: Áp lực 30–70. Lưu ý: Không hoàn nguyên các thanh trượt khuôn mặt.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "brush_size": {
+        "label": "Cỡ cọ",
+        "tooltip_short": "Bán kính cọ liquify. Phím: [ ]",
+        "tooltip_long": "Bán kính cọ theo phần trăm cạnh dài ảnh. Khi nào dùng: Đổi cỡ theo vùng cần sửa. Giá trị thường dùng: 3 đến 10. Lưu ý: Cọ nhỏ dễ tạo vết gợn.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "brush_pressure": {
+        "label": "Áp lực cọ",
+        "tooltip_short": "Độ mạnh của mỗi lần cọ.",
+        "tooltip_long": "Lượng dịch mỗi dấu cọ. Khi nào dùng: Giảm khi cần chỉnh tinh. Giá trị thường dùng: 20 đến 40. Lưu ý: Áp lực cao khó kiểm soát.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "protect_lines": {
+        "label": "Giữ đường thẳng",
+        "tooltip_short": "Hạn chế làm cong đường nền.",
+        "tooltip_long": "Giảm biến dạng gần đường thẳng ở nền. Khi nào dùng: Có khung cửa, cột, gạch. Giá trị thường dùng: Bật. Lưu ý: Hiệu lực chỉnh gần đường thẳng giảm.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "reset_face": {
+        "label": "Đặt lại khuôn mặt",
+        "tooltip_short": "Đưa mọi thanh dáng mặt về 0.",
+        "tooltip_long": "Đặt 9 thanh của khuôn mặt đang chọn về 0. Khi nào dùng: Muốn chỉnh lại từ đầu. Giá trị thường dùng: Một lần bấm. Lưu ý: Không xoá nét cọ tay.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       }
     },
@@ -2931,6 +2973,20 @@
         "tooltip_short": "Chép mặt nạ tương thích.",
         "tooltip_long": "Bỏ qua mặt nạ cọ và mặt nạ gắn với khuôn mặt. Mặt nạ AI được tính lại trên ảnh đích.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "retouch": {
+        "label": "Làm đẹp da",
+        "tooltip_short": "Chép làm mịn da, khuyết điểm, tông da, mắt và răng (không gồm màu môi).",
+        "tooltip_long": "Lấy các lớp làm đẹp da gắn mặt chính trên ảnh chủ, nhân hệ số cường độ và giới hạn theo ngữ cảnh ảnh đích. Không chép màu môi, lớp vẽ tay hay tọa độ xóa mụn của ảnh chủ.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
+    "retouch": {
+      "amount_scale": {
+        "label": "Mức áp dụng làm đẹp da",
+        "tooltip_short": "Nhân cường độ làm đẹp da 0–150% trước khi giới hạn ngữ cảnh.",
+        "tooltip_long": "Điều chỉnh hệ số tổng cho nhóm làm đẹp da khi dán hoặc đồng bộ hàng loạt. Giá trị sau khi nhân vẫn đi qua giới hạn thẩm mỹ của ngữ cảnh ảnh đích.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
     },
     "sync": {
@@ -3317,7 +3373,8 @@
         "skipped_masks": "{count, plural, other {Đã chép thiết lập, bỏ qua # mặt nạ cọ hoặc mặt nạ gắn với khuôn mặt.}}",
         "copied": "Đã chép thiết lập.",
         "match_title": "Khớp phơi sáng/WB…",
-        "match_targets": "{count, plural, other {Khớp # ảnh theo ảnh tham chiếu}}"
+        "match_targets": "{count, plural, other {Khớp # ảnh theo ảnh tham chiếu}}",
+        "retouch_scope": "Nhóm Làm đẹp da không gồm màu môi và lớp vẽ tay; giá trị được giới hạn theo ngữ cảnh ảnh đích."
       },
       "report": {
         "title": "Kết quả hàng loạt",
@@ -3336,6 +3393,8 @@
         "orientation_mismatch": "Hướng ảnh khác ảnh chủ",
         "too_many_masks": "Vượt giới hạn mặt nạ",
         "no_face": "Không có khuôn mặt phù hợp",
+        "face_analysis_unavailable": "Không thể chạy phân tích khuôn mặt",
+        "blemish_unsupported": "Chưa hỗ trợ tạo điểm xóa mụn tự động trên ảnh đích",
         "ambiguous_face": "Có nhiều khuôn mặt",
         "clipped": "Vùng sáng hoặc tối bị cắt",
         "extreme": "Thông số vượt giới hạn",
@@ -4479,7 +4538,10 @@
       "guard_restore_texture": "Khôi phục kết cấu",
       "guard_reduce_to_limit": "Giảm về ngưỡng",
       "guard_protect_lines": "Giữ đường thẳng",
-      "guard_apply_full": "Áp đủ mức"
+      "guard_apply_full": "Áp đủ mức",
+      "liquify_face": "Chỉnh dáng mặt",
+      "liquify_manual": "Cọ liquify",
+      "liquify_reset": "Đặt lại dáng mặt"
     },
     "mask": {
       "stroke_budget_warn": "Dữ liệu nét cọ đã gần giới hạn (1,5/2 MiB). Hãy dùng Gộp nét để giải phóng.",
@@ -4701,6 +4763,25 @@
         "mouth": "Miệng",
         "face": "Khuôn mặt"
       }
+    },
+    "liquify": {
+      "title": "Dáng mặt",
+      "effective": "{value}, hiệu lực {effective}",
+      "ceiling": "Trần gợi ý: {value}",
+      "reset_value": "Đặt lại {name}",
+      "overlay_on": "Đang hiện điểm điều khiển và elip sau biến dạng.",
+      "limited_identity": "Đã giới hạn để giữ nét nhận diện.",
+      "limited_fold": "Đã giới hạn để tránh gập ảnh.",
+      "confirm_apply_title": "Áp chỉnh dáng khuôn mặt?",
+      "confirm_apply_body": "Số ảnh: {images}. Số khuôn mặt: {faces}. Mức cao nhất: {level}/100.",
+      "confirm_apply_yes": "Áp dụng",
+      "confirm_apply_no": "Hủy",
+      "info_face_profile": "Mặt nghiêng quá, không chỉnh dáng được.",
+      "info_face_too_small": "Khuôn mặt quá nhỏ để chỉnh dáng.",
+      "info_face_cut_by_frame": "Khuôn mặt bị cắt bởi khung hình.",
+      "info_no_landmarks": "Không có điểm mốc khuôn mặt.",
+      "info_unbound": "Lớp chỉnh dáng không khớp khuôn mặt nào nên chưa áp.",
+      "manual_size_warn": "Dữ liệu cọ tay gần đầy."
     }
   }
 }

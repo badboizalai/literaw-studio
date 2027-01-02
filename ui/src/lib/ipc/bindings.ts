@@ -4021,7 +4021,7 @@ export type SkipItem_Serialize = {
 	group: CopyGroup | null,
 };
 
-export type SkipReason = "readonly" | "newer_schema" | "locked" | "edited_after_batch" | "orientation_mismatch" | "too_many_masks" | "no_face" | "ambiguous_face" | "clipped" | "extreme" | "no_neutral";
+export type SkipReason = "readonly" | "newer_schema" | "locked" | "edited_after_batch" | "orientation_mismatch" | "too_many_masks" | "no_face" | "face_analysis_unavailable" | "blemish_unsupported" | "ambiguous_face" | "clipped" | "extreme" | "no_neutral";
 
 export type SkippedFace = {
 	faceId: string,

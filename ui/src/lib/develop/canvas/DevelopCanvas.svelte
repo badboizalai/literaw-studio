@@ -95,13 +95,13 @@
   });
   $effect(() => {
     if (!retouch || compareState.mode !== "off" || compareState.peek) {
-      if (tools.active?.id === "skin_dnb") tools.deactivate();
+      if (tools.active?.id === "skin_dnb" || tools.active?.id === "liquify") tools.deactivate();
     }
   });
 
   export function setSkinTool(next: CanvasTool | null): boolean {
     if (!next) {
-      if (tools.active?.id === "skin_dnb") tools.deactivate();
+      if (tools.active?.id === "skin_dnb" || tools.active?.id === "liquify") tools.deactivate();
       return false;
     }
     if (!retouch || !settled || compareState.mode !== "off" || compareState.peek) return false;

@@ -91,7 +91,8 @@ pub fn block_on<F: Future>(f: F) -> F::Output {
 pub fn gpu() -> Option<(wgpu::Device, wgpu::Queue)> {
     static GPU: OnceLock<Option<(wgpu::Device, wgpu::Queue)>> = OnceLock::new();
     GPU.get_or_init(|| {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let instance =
+            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle().with_env());
         let adapter =
             block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
         eprintln!("adapter: {:?}", adapter.get_info());
