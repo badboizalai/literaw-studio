@@ -1,7 +1,7 @@
 ---
 id: TASKS-D05
 spec: SPEC-D05
-status: Draft
+status: Active
 ---
 # Tasks — SPEC-D05
 
@@ -10,6 +10,7 @@ status: Draft
 Đồ thị: `01 → 02 → {03, 04, 05, 06}`; `{03, 04, 05, 06} → 07 → 08 → 09`; `08 → 10`; `{09, 10} → 11`. IMP liên quan: IMP-FND-010, IMP-UPD-002.
 
 ## T-D05-01 — Bootstrap: `.terraform-version`, `envs/bootstrap`, `.tflint.hcl`, README
+- **Việc người:** QA/Release Engineer thiết lập bucket/account thật sau cổng §10.
 - **Refs:** REQ-D05-01, REQ-D05-02, REQ-D05-15, AC-D05-01
 - **Depends:** SPEC-F00 T-F00-02
 - **Files:** `infra/.terraform-version`, `infra/.tflint.hcl`, `infra/envs/bootstrap/**`, `infra/README.md`
@@ -49,10 +50,11 @@ status: Draft
 - **Trạng thái:** Todo
 
 ## T-D05-05 — Module `sentry` (project, key, alert, scrub)
+- **Việc người:** QA/Release Engineer dùng tài khoản Sentry để cấu hình thủ công nếu provider thiếu cờ và xác nhận checklist.
 - **Refs:** REQ-D05-09, AC-D05-06
 - **Depends:** T-D05-01
-- **Files:** `infra/modules/sentry/**`
-- **Mô tả:** Provider ghim; output DSN `sensitive`; nếu provider thiếu cờ scrub → checklist trong RUNBOOK (Q-D05-05).
+- **Files:** `infra/modules/sentry/**`, `infra/RUNBOOK.md` (checklist scrub)
+- **Mô tả:** Provider ghim; vùng từ biến `sentry_region`, mặc định EU; output DSN `sensitive`. Nếu provider thiếu cờ scrub, QA cấu hình và ghi checklist RUNBOOK trước khi bật DSN.
 - **Routing:** model=haiku · effort=low · agent=implementer-rust (HCL)
 - **Test trước:** TC-INT-INFRA-006
 - **DoD:** DoD chung (đầu tệp).
@@ -78,11 +80,12 @@ status: Draft
 - **DoD:** DoD chung (đầu tệp).
 - **Trạng thái:** Todo
 
-## T-D05-08 — Workflow `infra.yml` (static, plan, apply, secrets)
-- **Refs:** REQ-D05-10, REQ-D05-11, REQ-D05-13, REQ-D05-15, REQ-D05-16, AC-D05-07, AC-D05-08, AC-D05-09, AC-D05-11, `contracts/infra.workflow.yml`
+## T-D05-08 — Workflow `infra.yml` (static và plan)
+- **Việc người:** QA/Release Engineer đặt token chỉ đọc và bật required check.
+- **Refs:** REQ-D05-10, REQ-D05-11, REQ-D05-13, REQ-D05-15, REQ-D05-16, AC-D05-07, AC-D05-08, `contracts/infra.workflow.yml`
 - **Depends:** T-D05-07, SPEC-F00 T-F00-14
-- **Files:** `.github/workflows/infra.yml`, `.gitleaks.toml` (rule token Cloudflare/R2 nếu chưa có)
-- **Mô tả:** Theo phác thảo; environment `infra-plan`/`infra`; fork → chỉ static; hash plan; job secrets dùng `wrangler secret put`.
+- **Files:** `.github/workflows/infra.yml`
+- **Mô tả:** Theo phác thảo: fmt, validate, tflint, trivy và plan; PR từ fork chỉ static. Token environment `infra-plan` chỉ đọc. Apply và cấp secret do người vận hành thực hiện ở T-D05-09 và T-D05-11.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-INFRA-007 (PR canary lỗi fmt), TC-INT-INFRA-011
 - **DoD:** DoD chung (đầu tệp) + bật required check cho path `infra/**`.
@@ -92,13 +95,14 @@ status: Draft
 - **Refs:** REQ-D05-08, REQ-D05-17, AC-D05-05, AC-D05-12
 - **Depends:** T-D05-08
 - **Files:** `infra/RUNBOOK.md` (ghi kết quả diễn tập), `specs/features/SPEC-D05-terraform-infra/verification.md`
-- **Mô tả:** Apply staging; chạy cron backup; restore vào D1 trống; giả lập 5xx; đo thời gian.
+- **Mô tả:** Sau khi đóng cổng §10, apply staging thủ công ngoài CI với hash plan đã duyệt; đặt secret qua `wrangler secret put`; chạy cron backup; restore vào D1 trống; giả lập 5xx; đo thời gian.
 - **Routing:** model=human · effort=medium · agent=QA/Release (Sonnet hỗ trợ viết runbook)
 - **Test trước:** TC-INT-INFRA-005, TC-INT-INFRA-012
 - **DoD:** DoD chung (đầu tệp) + số đo RTO trong verification.
 - **Trạng thái:** Todo
 
 ## T-D05-10 — Drift job hằng tuần trong `nightly.yml`
+- **Việc người:** QA/Release Engineer cấp token chỉ đọc và xác nhận drift trên môi trường thử.
 - **Refs:** REQ-D05-14, AC-D05-10
 - **Depends:** T-D05-08
 - **Files:** `.github/workflows/nightly.yml` (job `infra-drift`)
@@ -109,10 +113,11 @@ status: Draft
 - **Trạng thái:** Todo
 
 ## T-D05-11 — RUNBOOK hoàn chỉnh + verification + RTM
+- **Việc người:** QA/Release Engineer kiểm checklist, xử lý secret, chạy apply prod thủ công và đối soát chi phí.
 - **Refs:** REQ-D05-18, mọi AC-D05-*
 - **Depends:** T-D05-09, T-D05-10
 - **Files:** `infra/RUNBOOK.md`, `specs/features/SPEC-D05-terraform-infra/verification.md`, `docs/03-requirements/04_RTM.md`
-- **Mô tả:** 7 mục runbook (REQ-D05-18) có lệnh và RTO; tổng hợp verification; đo thời gian job và chi phí tháng đầu.
+- **Mô tả:** Runbook có lệnh và RTO (REQ-D05-18), checklist Sentry, kiểm plan/secret và thủ tục người vận hành tự apply prod sau staging khi đóng cổng §10; tổng hợp verification và đo chi phí tháng đầu.
 - **Routing:** model=sonnet · effort=low
 - **Test trước:** TC-PERF-INFRA-001, TC-PERF-INFRA-002
 - **DoD:** DoD chung (đầu tệp).

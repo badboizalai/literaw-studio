@@ -12,7 +12,7 @@
     "run_id": { "type": "string" },
     "provider": { "enum": ["azure-trusted-signing", "keyvault-cert", "none", "selfsigned-test"] },
     "generated_at": { "type": "string", "format": "date-time" },
-    "result": { "enum": ["pass", "fail", "unsigned-prerelease"] },
+    "result": { "enum": ["pass", "fail", "unsigned-test"] },
     "files": {
       "type": "array",
       "minItems": 1,

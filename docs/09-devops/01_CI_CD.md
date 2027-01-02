@@ -158,127 +158,14 @@ jobs:
 ```
 
 ## 4. Pipeline Release
-Luồng: tag `vX.Y.Z` → build LibRaw (vcpkg, MSVC) → tải ONNX Runtime DirectML → `tauri build` (NSIS) → ký → sinh `latest.json` → upload R2 + GitHub Release.
 
-```yaml
-# .github/workflows/release.yml
-name: Release
-on:
-  push:
-    tags: ["v*.*.*"]
-permissions:
-  contents: write
-  id-token: write
-env:
-  RUSTC_WRAPPER: sccache
-  SCCACHE_GHA_ENABLED: "true"
-  VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
-  ORT_VERSION: "1.24.4"        # pin; kiểm tra tương thích crate `ort`
-jobs:
-  build:
-    runs-on: windows-2022
-    environment: production        # bắt buộc approval thủ công
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with: { targets: x86_64-pc-windows-msvc }
-      - uses: mozilla-actions/sccache-action@v0.0.6
-      - uses: Swatinem/rust-cache@v2
-      - uses: ilammy/msvc-dev-cmd@v1            # môi trường MSVC cho cc/cmake
-      - uses: actions/github-script@v7           # xuất ACTIONS_CACHE_URL cho vcpkg x-gha
-        with:
-          script: |
-            core.exportVariable('ACTIONS_CACHE_URL', process.env.ACTIONS_CACHE_URL || '');
-            core.exportVariable('ACTIONS_RUNTIME_TOKEN', process.env.ACTIONS_RUNTIME_TOKEN || '');
-      - name: LibRaw (vcpkg, dynamic CRT, DLL — bắt buộc DLL vì LGPL)
-        run: |
-          vcpkg install libraw[core]:x64-windows --clean-after-build
-          echo "LIBRAW_DIR=$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows" >> $env:GITHUB_ENV
-      - name: ONNX Runtime DirectML
-        shell: pwsh
-        run: |
-          nuget install Microsoft.ML.OnnxRuntime.DirectML -Version $env:ORT_VERSION -OutputDirectory .nuget
-          $d = Get-ChildItem .nuget -Directory -Filter "Microsoft.ML.OnnxRuntime.DirectML*" | Select -First 1
-          Copy-Item "$($d.FullName)\runtimes\win-x64\native\*.dll" crates\literaw-app\resources\ort\ -Force
-          # DirectML.dll nằm trong gói Microsoft.AI.DirectML
-      - uses: pnpm/action-setup@v4
-        with: { version: 9 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - name: Gate chất lượng
-        run: |
-          cargo nextest run --workspace --release --locked
-          pnpm vitest run
-          cargo deny check
-      - name: Build + NSIS (chưa ký)
-        shell: pwsh
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN_PROD }}
-        run: pnpm tauri build --config crates/literaw-app/tauri.release.conf.json
-      - name: Ký code qua Azure Trusted Signing (Authenticode)
-        uses: azure/trusted-signing-action@v0.5.0
-        with:
-          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
-          endpoint: https://eus.codesigning.azure.net/
-          trusted-signing-account-name: literaw-signing
-          certificate-profile-name: literaw-public
-          files-folder: crates/literaw-app/target/release/bundle/nsis
-          files-folder-filter: exe
-          file-digest: SHA256
-          timestamp-rfc3161: http://timestamp.acs.microsoft.com
-          timestamp-digest: SHA256
-      - name: Re-sign updater (.sig) sau khi ký Authenticode
-        shell: pwsh
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          $exe = Get-ChildItem crates\literaw-app\target\release\bundle\nsis\*-setup.exe | Select -First 1
-          pnpm tauri signer sign $exe.FullName
-      - name: Portable zip + checksums
-        shell: pwsh
-        run: ./scripts/make-portable.ps1 -Version "${{ github.ref_name }}"
-      - name: Sinh latest.json
-        shell: pwsh
-        run: ./scripts/gen-latest-json.ps1 -Tag "${{ github.ref_name }}" -Channel stable -Out dist/latest.json
-      - uses: actions/upload-artifact@v4
-        with: { name: release, path: dist/ }
+Thiết kế job installer cho tag bảo vệ `v*`, theo [contract build D01](../../specs/features/SPEC-D01-nsis-installer-portable/contracts/ci/release-build.yml) và [contract ký D02](../../specs/features/SPEC-D02-code-signing/contracts/ci/sign-steps.yml). Job phát hành model hiện hữu chạy riêng.
 
-  publish:
-    needs: build
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { name: release, path: dist }
-      - name: Upload lên Cloudflare R2 (S3 API)
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: |
-          aws s3 cp dist/ s3://literaw-releases/${{ github.ref_name }}/ --recursive \
-            --endpoint-url https://${{ secrets.CF_ACCOUNT_ID }}.r2.cloudflarestorage.com
-      - name: Cập nhật manifest kênh (Worker đọc từ R2/KV)
-        run: ./scripts/promote-manifest.sh --channel stable --version ${{ github.ref_name }} --rollout 10
-      - uses: softprops/action-gh-release@v2
-        with:
-          draft: true               # QA xác nhận rồi mới publish
-          files: |
-            dist/*-setup.exe
-            dist/*-setup.exe.sig
-            dist/*-portable.zip
-            dist/SHA256SUMS.txt
-          body_path: dist/CHANGELOG_RELEASE.md
-```
-
-Ghi chú:
-- Phương án EV certificate (HSM/USB token): dùng runner self-hosted hoặc dịch vụ cloud HSM (Azure Key Vault + `AzureSignTool`, DigiCert KeyLocker). Cấu hình `bundle.windows.signCommand` trong `tauri.conf.json` gọi `AzureSignTool sign ...`. **[Cần xác minh chính sách hiện hành của Azure Trusted Signing về điều kiện đăng ký cho tổ chức tại Việt Nam]** — nếu không đủ điều kiện, dùng EV/OV cert từ CA (xem `02_PACKAGING_WINDOWS.md`).
-- Thứ tự ký quan trọng: ký Authenticode trước, sau đó ký minisign `.sig` trên file đã ký cuối cùng (hash thay đổi sau khi ký).
+1. Trên Windows, chạy `rustup show active-toolchain` để dùng phiên bản ghim trong `rust-toolchain.toml` (REQ-F00-02), chuẩn bị target `x86_64-pc-windows-msvc`, rồi build và stage runtime theo D01.
+2. Job phát hành dùng environment `production` có reviewer và `id-token: write` cho `azure/login` qua OIDC (REQ-D02-03). `SIGNING_PROVIDER` chọn Azure Trusted Signing trước, Key Vault HSM với chứng chỉ OV/EV là phương án thay thế. Client ID và tenant ID là biến cấu hình.
+3. Stage và ký DLL `ours` qua `tools/sign/sign.ps1` trước khi đóng gói. Giữ và kiểm chữ ký gốc của DLL vendor; thiếu chữ ký chặn phát hành. Tauri gọi cùng script qua `bundle.windows.signCommand` để ký exe, uninstaller và installer bằng Authenticode có timestamp.
+4. Ký minisign trên installer cuối cùng, sinh `latest.json` và `SHA256SUMS.txt`. Job `verify-signatures` trên runner mới kiểm Authenticode, timestamp, nhà phát hành và minisign trước khi `publish` lên R2/GitHub Release và cập nhật manifest (DEC-131, D03).
+5. Mọi bản công khai phải ký. Khi chưa đóng cổng D02, lựa chọn `none` chỉ tạo artefact kiểm thử; beta kín `UNSIGNED` chờ xử lý xung đột NFR-041 và Hiến chương Điều 12.3 trong CHG-0113.
 
 ## 5. Caching
 | Lớp | Công cụ | Ghi chú |
@@ -303,9 +190,9 @@ ARM64 Windows (`aarch64-pc-windows-msvc`): ngoài phạm vi 1.0, theo dõi ở b
 | Secret | Dùng ở | Ghi chú |
 |---|---|---|
 | `TAURI_SIGNING_PRIVATE_KEY` / `_PASSWORD` | release | minisign key updater |
-| `AZURE_TENANT_ID/CLIENT_ID/CLIENT_SECRET` | release | Trusted Signing (ưu tiên OIDC federated credential thay secret) |
+| `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` | production | Biến cấu hình OIDC, không phải secret |
 | `R2_ACCESS_KEY_ID/SECRET_ACCESS_KEY`, `CF_ACCOUNT_ID` | publish | token R2 phạm vi bucket `literaw-releases` |
-| `CLOUDFLARE_API_TOKEN` | terraform workflow | |
+| `CF_TOKEN_PLAN` | `infra-plan` | Chỉ đọc; apply do người vận hành chạy ngoài CI |
 | `SENTRY_AUTH_TOKEN`, `SENTRY_DSN_PROD` | release | upload PDB/symbol |
 | `LICENSE_ED25519_PRIVATE` | **KHÔNG để trong CI** | chỉ ở máy/HSM cấp key (xem `06`) |
 Chi tiết xoay vòng: `06_ENVIRONMENTS_SECRETS.md`.

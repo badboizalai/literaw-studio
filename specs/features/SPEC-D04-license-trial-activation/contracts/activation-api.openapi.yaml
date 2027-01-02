@@ -3,7 +3,10 @@
 openapi: 3.1.0
 info: { title: LiteRAW License Activation API, version: 1.0.0 }
 servers:
-  - url: https://api.literaw.example
+  - url: https://api.{domain}
+    description: Domain lấy từ cấu hình lúc build
+    variables:
+      domain: { default: literaw.example, description: Domain ví dụ cho kiểm thử }
 paths:
   /v1/activate:
     post:

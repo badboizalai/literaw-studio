@@ -24,7 +24,7 @@ date:
 | AC-D04-13 | REQ-D04-21, -22 | TC-INT-LIC-010, TC-UNIT-LIC-011 | Chưa chạy | |
 | AC-D04-14 | REQ-D04-23 | TC-E2E-LIC-001 | Chưa chạy | |
 
-**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-LIC-001…011, TC-INT-LIC-001…010, TC-E2E-LIC-001, TC-PERF-LIC-001…002 (khớp tiền tố RTM `TC-INT-LIC-*`, `TC-E2E-LIC-*`). TC-INT-UPD-009 cần sửa theo DEC-140 (Q-D04-04).
+**TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-LIC-001…011, TC-INT-LIC-001…010, TC-E2E-LIC-001, TC-PERF-LIC-001…002 (khớp tiền tố RTM `TC-INT-LIC-*`, `TC-E2E-LIC-*`). TC-INT-UPD-009 theo DEC-140: dùng offline vô thời hạn, không grace.
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
@@ -47,7 +47,7 @@ date:
 - [ ] Điều 1.1–1.4, 2, 3, 8, 10, 12.1, 12.3 đạt; không khóa riêng trong repo/CI/Worker (gitleaks sạch)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-D04-01…08 (trạng thái); Q-20, Q-22 (PO); xác nhận Legal về `machine_hash` và sổ phát hành (Q-D04-06).
+- Xem các quyết định tại spec §9 và cổng trước phát hành tại §10. Hợp đồng LRQ1 chờ xử lý ở CHG-0114.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  Legal: ___

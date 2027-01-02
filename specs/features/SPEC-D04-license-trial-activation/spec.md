@@ -18,12 +18,12 @@ refs:
 > Thuật ngữ: Concept Clarity §2 (Offline-first). Hiến chương Điều 1.1–1.2 (kích hoạt là dịch vụ mạng *tùy chọn*), 1.4, 12.1, 12.3 (license ký số). Quyết định: ADR-010 (mua đứt, offline ed25519), DEC-135..DEC-140 (chốt khi viết spec này, xem §9). Tài liệu nguồn: `10-release-ops/03_LICENSING_DISTRIBUTION.md`, `04-architecture/07_SECURITY_PRIVACY_ARCH.md` §5, `09-devops/04_INFRA_TERRAFORM.md` §5, `09-devops/06_ENVIRONMENTS_SECRETS.md`, `07-engineering/05_API_CONTRACTS.md` §12.
 
 ## 1. Bối cảnh & mục tiêu
-LiteRAW bán **mua đứt theo major** (ADR-010) cho thị trường có tỉ lệ crack cao; mục tiêu là **ma sát vừa đủ**, không bao giờ làm hại người mua thật: app SHALL chạy hoàn toàn offline sau khi có license, không bắt đăng nhập, không có kill-switch làm mất khả năng mở/chỉnh/xuất (07_SEC §5). Spec này cung cấp: (1) crate `literaw-license` xác minh chữ ký Ed25519 cục bộ (≤ 1 ms, không mạng); (2) máy trạng thái **Trial → Licensed / TrialExpired** với dùng thử 14 ngày (FR-183); (3) kích hoạt **online tùy chọn** qua Worker `api.<domain>` để ràng buộc mềm số máy (FR-184, FR-186) và **offline bằng mã yêu cầu/mã phản hồi** cho studio không có Internet (FR-185); (4) công cụ phát hành key offline `tools/license-issuer`. Người hưởng lợi: photographer P2/P4 (US-108..110), PM (doanh thu), Support (đổi máy).
+LiteRAW bán **mua đứt theo major** (ADR-010) cho thị trường có tỉ lệ crack cao; mục tiêu là **ma sát vừa đủ**, không bao giờ làm hại người mua thật: app SHALL chạy hoàn toàn offline sau khi có license, không bắt đăng nhập, không có kill-switch làm mất khả năng mở/chỉnh/xuất (07_SEC §5). Spec này cung cấp: (1) crate `literaw-license` xác minh chữ ký Ed25519 cục bộ (≤ 1 ms, không mạng); (2) máy trạng thái **Trial → Licensed / TrialExpired** với dùng thử 14 ngày (FR-183); (3) kích hoạt **online tùy chọn** qua Worker `api.<domain>` (domain cấu hình lúc build) để ràng buộc mềm số máy (FR-184, FR-186) và **offline bằng mã yêu cầu/mã phản hồi** cho studio không có Internet (FR-185); (4) công cụ phát hành key offline `tools/license-issuer`. Người hưởng lợi: photographer P2/P4 (US-108..110), PM (doanh thu), Support (đổi máy).
 
 ## 2. Phạm vi
 - Trong phạm vi:
   - Định dạng license `license.lic` (DEC-135), payload tối thiểu dữ liệu cá nhân (DEC-136), canonical JSON (RFC 8785/JCS), xác minh `verify_strict` Ed25519, danh sách public key theo `kid`, kiểm `max_major`.
-  - Trạng thái dùng thử 14 ngày: mốc bắt đầu lưu 2 nơi có HMAC, phát hiện tua đồng hồ cơ bản; chính sách sau hết hạn qua `ExportPolicy` (P12 tiêu thụ) — giá trị cụ thể chờ Q-20.
+  - Trạng thái dùng thử 14 ngày: mốc bắt đầu lưu 2 nơi có HMAC, phát hiện tua đồng hồ cơ bản; chính sách sau hết hạn qua `ExportPolicy` (P12 tiêu thụ) — chỉ watermark nhẹ theo Q-20.
   - Activation token (khóa kích hoạt riêng, DEC-139) gắn `machine_hash` (DEC-138); kích hoạt/hủy kích hoạt online; kích hoạt offline challenge/response.
   - Danh sách thu hồi (CRL) ký số, tải tùy chọn (DEC-140).
   - Worker `license` (TypeScript, D1): `POST /v1/activate`, `POST /v1/deactivate`, `POST /v1/activate-offline`, `GET /v1/crl` — mã + test; **hạ tầng** (D1, route, secret binding) thuộc SPEC-D05.
@@ -46,7 +46,7 @@ LiteRAW bán **mua đứt theo major** (ADR-010) cho thị trường có tỉ l�
 | REQ-D04-05 | Event | WHEN app khởi động lần đầu chưa có license, hệ thống SHALL bắt đầu dùng thử 14 ngày đầy đủ tính năng, ghi mốc `trial_start` vào `%APPDATA%/LiteRAW/trial.json` và `HKCU\Software\LiteRAW\Trial`, mỗi bản có HMAC-SHA256 bằng khóa ngẫu nhiên 32 byte bảo vệ bởi DPAPI (CurrentUser). | FR-183, US-108, 03_LIC §4 |
 | REQ-D04-06 | Unwanted | IF hai bản mốc khác nhau, một bản mất, HMAC sai, hoặc đồng hồ hệ thống lùi quá 48 giờ so với `last_seen` THEN hệ thống SHALL dùng mốc sớm nhất hợp lệ (mất cả hai → mốc = thời điểm phát hiện, không reset về đầy 14 ngày nếu đã từng có `last_seen` trong registry), ghi log `warn` và SHALL không chặn khởi động. | 03_LIC §4, DEC-137 |
 | REQ-D04-07 | State | WHILE trạng thái là `trial_expired` (hoặc `revoked`), hệ thống SHALL vẫn cho mở ảnh, chỉnh, lưu sidecar, xem/xuất sidecar và preset; mọi hạn chế SHALL chỉ áp vào ảnh xuất thông qua `ExportPolicy` trả về cho P12, và SHALL không xóa hoặc khóa dữ liệu người dùng. | FR-183, ADR-010, 07_SEC §5 |
-| REQ-D04-08 | Ubiquitous | `ExportPolicy` SHALL có dạng `{watermark: Option<WatermarkSpec>, max_long_edge_px: Option<u32>}`; mặc định cho `trial_expired` SHALL là watermark chữ `common.license.watermark_text` góc dưới phải, cao ≤ 3% cạnh ngắn, độ mờ 40%, `max_long_edge_px = None` — cho tới khi PO chốt Q-20; `licensed`/`trial` SHALL trả policy rỗng. | FR-183, Q-20 |
+| REQ-D04-08 | Ubiquitous | `ExportPolicy` SHALL có dạng `{watermark: Option<WatermarkSpec>, max_long_edge_px: Option<u32>}`; cho cả `trial_expired` và `revoked` SHALL là watermark chữ `common.license.watermark_text` góc dưới phải, cao ≤ 3% cạnh ngắn, độ mờ 40%, `max_long_edge_px = None`; `licensed`/`trial` SHALL trả policy rỗng. | FR-183, Q-20 |
 | REQ-D04-09 | Event | WHEN người dùng nạp license hợp lệ (tệp hoặc văn bản), hệ thống SHALL lưu nguyên văn vào `%APPDATA%/LiteRAW/license.lic` bằng ghi nguyên tử, chuyển trạng thái `licensed` ngay (không cần mạng, không khởi động lại), phát `app://license-changed`, trong ≤ 50 ms kể từ khi nhận văn bản. | FR-184, US-109, ADR-010 |
 | REQ-D04-10 | Event | WHEN người dùng chọn "Kích hoạt online" và mạng được phép, hệ thống SHALL gửi tới `https://api.<domain>/v1/activate` đúng `{license, machine_hash, app_version}` (không gửi tên máy, tên người dùng, IP nội bộ, đường dẫn) và lưu `activation.tok` nhận về sau khi xác minh chữ ký token cục bộ; toàn bộ thao tác SHALL hoàn tất ≤ 5 s p95 khi mạng bình thường. | FR-184, FR-186, NFR-048 |
 | REQ-D04-11 | Ubiquitous | `machine_hash` SHALL = base32(HMAC-SHA256(key = "literaw-act-v1" ‖ lid, msg = MachineGuid))[..26]; SHALL không dùng CPU id, MAC, serial ổ đĩa; giá trị khác nhau giữa các `lid` khác nhau trên cùng máy. | DEC-138, NFR-048 |
@@ -56,10 +56,10 @@ LiteRAW bán **mua đứt theo major** (ADR-010) cho thị trường có tỉ l�
 | REQ-D04-15 | Event | WHEN người dùng chọn "Hủy kích hoạt máy này" với mạng khả dụng, hệ thống SHALL gọi `POST /v1/deactivate`, xóa `activation.tok` khi server xác nhận, và slot SHALL được giải phóng ngay (lần `activate` từ máy khác thành công ngay sau đó). | FR-186 |
 | REQ-D04-16 | Ubiquitous | Activation token SHALL được ký bằng khóa kích hoạt riêng (`akid`), khác khóa phát hành license; token chỉ có hiệu lực khi đi kèm license hợp lệ cùng `lid`; app SHALL kiểm `machine_hash` của token khớp máy hiện tại — không khớp → bỏ qua token (license vẫn `licensed`). | DEC-139, 06_ENV §2 |
 | REQ-D04-17 | Optional | WHERE người dùng cho phép kiểm tra cập nhật và không bật Air-gapped, hệ thống SHALL tải `GET /v1/crl` tối đa 1 lần/30 ngày, xác minh chữ ký CRL bằng khóa phát hành, và chỉ áp `revoked` cho `lid` có trong CRL; lỗi tải CRL SHALL bị bỏ qua im lặng. | 07_SEC §5, DEC-140 |
-| REQ-D04-18 | Ubiquitous | Hệ thống SHALL không có kiểm tra định kỳ bắt buộc với server: license + token đã lưu SHALL có hiệu lực vô thời hạn offline; không tính năng chỉnh/xuất nào phụ thuộc kết nối tới `api.<domain>`. | ADR-010, NFR-046, DEC-140 |
+| REQ-D04-18 | Ubiquitous | Hệ thống SHALL không có kiểm tra định kỳ bắt buộc với server và không có grace: license hợp lệ, cùng token hợp lệ nếu có, SHALL có hiệu lực vô thời hạn offline; không tính năng chỉnh/xuất nào phụ thuộc kết nối tới `api.<domain>`. | ADR-010, NFR-046, DEC-140 |
 | REQ-D04-19 | Event | WHEN Worker nhận `POST /v1/activate`, Worker SHALL xác minh chữ ký license bằng public key phát hành, từ chối `lid` có trong bảng thu hồi, đếm activation của `lid` (giới hạn `seats` trong payload), idempotent cho cùng `(lid, machine_hash)`, ký token bằng khóa kích hoạt và trả `200 {token}`; lỗi trả mã máy đọc được theo `contracts/activation-api.openapi.yaml`. | FR-184, FR-186, 04_INFRA §5 |
 | REQ-D04-20 | Ubiquitous | Worker SHALL chỉ lưu `{lid, edition, seats, status, created_at}` và `{lid, machine_hash, activated_at, last_seen}`; SHALL không ghi log body request, IP hay User-Agent vào D1 hoặc log ứng dụng; rate limit 10 yêu cầu/phút theo `lid` và 60/phút theo IP (chỉ trong bộ nhớ đếm, không lưu IP). | NFR-048, NFR-042, RISK-013 |
-| REQ-D04-21 | Ubiquitous | `tools/license-issuer` SHALL chạy hoàn toàn offline, đọc khóa riêng từ tệp mã hóa (`age`) hoặc thiết bị PKCS#11, sinh license, CRL, mã phản hồi offline; SHALL ghi sổ phát hành cục bộ (`lid`, email, đơn hàng, ngày) không bao giờ commit vào repo. | IMP-LIC-002, 06_ENV §2 |
+| REQ-D04-21 | Ubiquitous | `tools/license-issuer` SHALL chạy hoàn toàn offline, đọc khóa riêng từ tệp mã hóa (`age`) hoặc thiết bị PKCS#11, cho người vận hành cấp license thủ công trong 1.0, ký CRL và mã phản hồi offline; SHALL ghi sổ phát hành cục bộ (`lid`, email, đơn hàng, ngày) không bao giờ commit vào repo. | IMP-LIC-002, 06_ENV §2 |
 | REQ-D04-22 | Ubiquitous | Mã nguồn repo, CI, Worker SHALL không chứa khóa riêng phát hành license; CI SHALL quét (`gitleaks` + rule riêng cho tiền tố khóa) và fail nếu phát hiện. | 06_ENV §2–3, NFR-041 |
 | REQ-D04-23 | Event | WHEN trạng thái là `trial` còn ≤ 3 ngày hoặc `trial_expired`, UI SHALL hiển thị banner không chặn (i18n vi/en) với số ngày còn lại theo định dạng locale, nút "Nhập license" và "Mua"; banner SHALL đóng được và không hiện lại trong cùng ngày. | FR-183, US-108 |
 
@@ -72,7 +72,7 @@ LiteRAW bán **mua đứt theo major** (ADR-010) cho thị trường có tỉ l�
   - Kiểm chứng: TC-UNIT-LIC-005
 - **AC-D04-04** (REQ-D04-05, -06) — Given máy sạch, When khởi động lần đầu, Then `lic_get_status().state='trial'`, `trialDaysLeft=14`, có 2 bản mốc HMAC hợp lệ; Given xóa `trial.json`, sửa HMAC registry, hoặc lùi đồng hồ 3 ngày (clock giả), When khởi động, Then dùng mốc sớm nhất, không tăng số ngày còn lại, app khởi động bình thường và log `warn`.
   - Kiểm chứng: TC-UNIT-LIC-006, TC-INT-LIC-001
-- **AC-D04-05** (REQ-D04-07, -08) — Given `trial_expired`, When mở ảnh, chỉnh, lưu sidecar, xuất 1 JPEG, Then mọi thao tác thành công, sidecar được ghi, ảnh xuất có watermark đúng vị trí/kích thước theo `ExportPolicy`, ảnh gốc không đổi (hash); Given `licensed`, Then `ExportPolicy` rỗng.
+- **AC-D04-05** (REQ-D04-07, -08) — Given `trial_expired` hoặc `revoked`, When mở ảnh, chỉnh, lưu sidecar, xuất 1 JPEG, Then mọi thao tác thành công, sidecar được ghi, ảnh xuất có watermark đúng vị trí/kích thước theo `ExportPolicy` ở độ phân giải đã chọn, ảnh gốc không đổi (hash); Given `licensed`, Then `ExportPolicy` rỗng.
   - Kiểm chứng: TC-UNIT-LIC-007, TC-INT-LIC-002
 - **AC-D04-06** (REQ-D04-09) — Given trạng thái `trial`, When `lic_activate_text` với license hợp lệ, Then ≤ 50 ms trạng thái `licensed`, `license.lic` được ghi nguyên tử (giả lập crash giữa ghi → tệp cũ hoặc mới, không hỏng), event `app://license-changed` phát 1 lần, không có kết nối mạng nào (proxy đếm = 0).
   - Kiểm chứng: TC-INT-LIC-003, TC-PERF-LIC-001
@@ -123,16 +123,29 @@ LiteRAW bán **mua đứt theo major** (ADR-010) cho thị trường có tỉ l�
 - Phụ thuộc: SPEC-D01 (installer: registry key, gỡ cài đặt **không** xóa license/trial), SPEC-F04 (IPC, `IpcError.details`), SPEC-F05 (i18n), SPEC-F06 (log đã che), SPEC-P12 (tiêu thụ `ExportPolicy`), SPEC-D05 (D1/route/secret của Worker), SPEC-D03 (đọc `max_major` để chặn đề nghị cập nhật sang major chưa mua).
 - Rủi ro: lộ khóa phát hành = sinh key giả (06_ENV) → khóa offline 2 người giữ, `kid` xoay vòng, app nhúng ≥ 2 public key; lộ khóa kích hoạt chỉ cho phép tạo token cho license đã hợp lệ (tác động thấp).
 - Rủi ro: crack bằng patch binary (RISK-016) → chấp nhận; kiểm tại nhiều điểm (khởi động, export) nhưng không phạt người dùng.
-- Rủi ro: `MachineGuid` đổi khi cài lại Windows → người dùng cần hủy/reset (03_LIC §3: hỗ trợ reset 3 lần/năm — thao tác thủ công qua support, không tự động).
+- Rủi ro: `MachineGuid` đổi khi cài lại Windows → người dùng cần hủy/reset (03_LIC §3: thao tác thủ công qua support; mức reset chờ cổng Q-D04-08).
 - Rủi ro: Workers WebCrypto Ed25519 — cần xác minh khả dụng trong runtime hiện hành; phương án dự phòng: `@noble/ed25519` (MIT) bundle trong Worker.
-- Crate ngoài BOM: `ed25519-dalek` (BSD-3, đã có trong 01_THIRD_PARTY), `base64`, `hmac`, `sha2`, `serde_jcs` hoặc canonicalizer tự viết (~80 dòng), `windows` (DPAPI/registry, DEC-053) → `cargo deny check` (Q-D04-03).
+- Dependency theo Q-D04-03: ưu tiên crate trong Cargo.lock, chỉ thêm crate vào BOM khi `cargo deny check` đạt. Canonicalizer nhỏ theo schema thay cho dependency `serde_jcs`.
 
-## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q-D04-01 — Hạn chế khi hết dùng thử: watermark (mặc định spec) hay giới hạn độ phân giải, hay cả hai; xử lý `revoked` (hoàn tiền/chargeback) giống `trial_expired`? → **Q-20 (PO)**. — PO — S8
-- [ ] Q-D04-02 — Mâu thuẫn định dạng license: ADR-010 (JSON canonical, `license.lic`) vs 03_LICENSING §2 (CBOR + base32, `license.dat` DPAPI) vs 07_SEC §5 (base64url, có `name`, `email_sha256`). Spec chốt theo **DEC-135/DEC-136**; cần sửa 03_LICENSING và 07_SEC §5 khi review. — Tech Lead — trước Review
-- [ ] Q-D04-03 — Crate ngoài BOM (`hmac`, `sha2`, `base64`, `serde_jcs`) và npm cho Worker (`@noble/ed25519` dự phòng) cần thêm BOM §16 + `cargo deny`. — Tech Lead — S8
-- [ ] Q-D04-04 — TC-INT-UPD-009 (08-qa) mô tả "grace offline N ngày" trái ADR-010/DEC-140 (không bắt buộc kiểm lại). Sửa TC-INT-UPD-009 thành "không có grace: license offline vô thời hạn". — QA — trước Review
-- [ ] Q-D04-05 — Giao key cho beta tester và đơn hàng đầu: thủ công qua `license-issuer` hay cần webhook thanh toán tự động ở GA? → **Q-22 (PO)**. — PO — S9
-- [ ] Q-D04-06 — `machine_hash` và sổ phát hành (email↔lid) có phải dữ liệu cá nhân theo Luật 91/2025/QH15 + NĐ 356/2025 (BLK-011)? Cần căn cứ xử lý (thực hiện hợp đồng) trong chính sách riêng tư; thời hạn lưu sổ phát hành. — Legal — trước Beta
-- [ ] Q-D04-07 — Domain API: `api.literaw.vn` (04_INFRA) vs `license.literaw.app` (07_SEC §2); BLK-003 chưa chốt tên. Spec dùng `api.<domain>` theo DEC-141. — PO — S9
-- [ ] Q-D04-08 — Điều khoản thu hồi license trong EULA (03_LICENSING §3 "[Cần luật sư]") và giới hạn reset 3 lần/năm có hợp Luật BVQLNTD 2023? — Legal — trước Beta
+## 9. Câu hỏi mở
+
+Ghi nhận quyết định theo ủy quyền của chủ dự án, 2027-01-02 (CHG-0114, DEC-181).
+
+- [x] Q-D04-01 — Hết dùng thử và `revoked` cùng áp watermark nhẹ, không giới hạn độ phân giải. Tệp và chỉnh sửa của người dùng luôn truy cập được.
+- [x] Q-D04-02 — DEC-135/DEC-136 là chuẩn cho `license.lic`, payload và KeyRing. Đồng bộ 03_LICENSING và 07_SEC §5.
+- [x] Q-D04-03 — Ưu tiên phiên bản crate đã có trong `Cargo.lock`. Có thể bổ sung crate vào BOM theo Điều 8 khi `cargo deny check` đạt. Tự viết canonicalizer nhỏ theo schema; không thêm `serde_jcs`.
+- [x] Q-D04-04 — TC-INT-UPD-009 theo DEC-140: license hợp lệ dùng offline vô thời hạn, không grace.
+- [x] Q-D04-05 — Cấp khóa thủ công bằng `license-issuer` trong 1.0, kể cả GA. Webhook thanh toán hoãn sau 1.0.
+- [x] Q-D04-07 — Host API `api.<domain>`, domain lấy từ cấu hình lúc build (DEC-141).
+
+**Điều kiện duyệt đặc tả:** REQ-D04-14 và codec LRQ1 của plan §2.5 không thể đồng thời giữ dữ liệu hiện tại, nhóm 5 và giới hạn 80 ký tự. Bố cục hiện tại (16 + 16 + 8 + 1 + 2 byte) cần 69 ký tự base32, 13 dấu phân nhóm và tiền tố `LRQ1-` dài 5 ký tự, tổng 87. Giữ đủ 130 bit của `machine_hash` cần 88 ký tự. **SPEC-D04 giữ Draft**; chờ quyết định về hợp đồng LRQ1 ở CHG-0114.
+
+## 10. Cổng trước phát hành
+
+Sau khi spec được duyệt, có thể viết mã và kiểm bằng dữ liệu giả. Chưa đóng cổng tương ứng thì chưa phát hành hay triển khai.
+
+| Cổng mở | Chủ trì | Chặn |
+|---|---|---|
+| Q-D04-06 / BLK-011 — phân loại `machine_hash` và sổ email↔`lid`, căn cứ xử lý, thời hạn lưu và nội dung chính sách riêng tư | Legal + PM | Beta và GA có cấp phát hoặc kích hoạt license; triển khai Worker với dữ liệu thật |
+| Q-D04-08 — điều khoản thu hồi trong EULA và đề xuất giới hạn reset 3 lần/năm | Legal | Beta và GA có license |
+| BLK-003 — pháp nhân, tên miền và tài khoản Cloudflare phục vụ cấp phép | PO + QA/Release Engineer | Triển khai API thật cho Beta và GA |

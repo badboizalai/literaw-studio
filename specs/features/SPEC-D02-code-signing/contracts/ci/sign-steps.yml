@@ -7,7 +7,7 @@
   id: signpol
   shell: pwsh
   run: ./tools/sign/policy-for-ref.ps1 -Ref "${{ github.ref }}" -Provider "${{ vars.SIGNING_PROVIDER }}" -Policy packaging/signing-policy.json
-  # outputs: sign=true|false, provider=<name>, suffix=''|'-UNSIGNED'|'-unsigned'; exits 3 for stable tag + provider none
+  # outputs: sign=true|false, provider=<name>, suffix=''|'-unsigned'; exits 3 for release tag + provider none
 
 - name: Azure login (OIDC, environment production, tags only)
   if: steps.signpol.outputs.sign == 'true'

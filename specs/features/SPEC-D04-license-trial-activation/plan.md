@@ -15,7 +15,7 @@ version: 0.1
 | 1.4 / NFR-048 Không PII | Đạt | Payload không tên/email/băm email (DEC-136); Worker không lưu IP/UA |
 | 2 Không phá hủy | Đạt | Hết hạn/thu hồi không khóa dữ liệu (REQ-D04-07) |
 | 3 Ngân sách | Đạt | verify ≤ 1 ms, khởi động +≤ 5 ms |
-| 8 License dependency | Cần BOM | `ed25519-dalek` BSD-3 ✔; `hmac`/`sha2`/`base64` MIT/Apache — Q-D04-03 |
+| 8 License dependency | Cần BOM | `ed25519-dalek` BSD-3 ✔; `hmac`/`sha2`/`base64` MIT/Apache; ưu tiên Cargo.lock, bổ sung BOM khi `cargo deny check` đạt (Q-D04-03) |
 | 10 Test-first | Đạt | Test vector + proptest viết trước verify (T-D04-01) |
 | 12.1 Không panic qua IPC | Đạt | Mọi lỗi → `E_LICENSE_INVALID{reason}` / `E_NETWORK_OFF{reason}` |
 | 12.3 License ký số | Đạt | Ed25519 `verify_strict`, KeyRing theo `kid` |
@@ -53,7 +53,7 @@ flowchart LR
   R -- không --> S2[state licensed]
 ```
 - KeyRing nhúng lúc build: `const ISSUER_KEYS: &[(&str,[u8;32])]` (kid `k1`, `k2` dự phòng); `ACTIVATION_KEYS` tương tự (`a1`, `a2`). Khóa test (`kt`) chỉ có trong `cfg(test)`/feature `test-keys`; CI kiểm release không chứa `kt`.
-- JCS: tự viết canonicalizer cho tập con JSON dùng ở payload (object, string, integer, array string) — tránh phụ thuộc; số thực bị cấm trong schema.
+- JCS: tự viết canonicalizer cho tập con JSON dùng ở payload (object, string, integer, array string) ; không thêm `serde_jcs`; số thực bị cấm trong schema.
 - Token: `LRT1.<payload>.<sig>` với payload `{v, lid, mh, akid, iat}`; verify bằng `ACTIVATION_KEYS[akid]`; khớp `lid` license + `mh` máy.
 ### 2.3 Máy trạng thái
 ```mermaid
@@ -66,7 +66,7 @@ stateDiagram-v2
   revoked --> licensed: license mới hợp lệ khác lid
 ```
 - `activated` là cờ phụ (có token khớp máy), không phải trạng thái — không ảnh hưởng tính năng (ràng buộc mềm).
-- `ExportPolicy` tính từ trạng thái: `trial_expired|revoked` → watermark mặc định (Q-20), còn lại rỗng. P12 gọi `license::export_policy()` trong `exp_start` (một lần mỗi job).
+- `ExportPolicy` tính từ trạng thái: `trial_expired|revoked` → watermark nhẹ, `max_long_edge_px = None`; các trạng thái còn lại có policy rỗng. Giữ nguyên ảnh gốc, sidecar và chỉnh sửa trong cả hai trạng thái. P12 gọi `license::export_policy()` trong `exp_start` (một lần mỗi job).
 ### 2.4 Dùng thử
 - `trial.json = {start, last_seen, hmac}`; registry `Start`, `LastSeen`, `Hmac` (REG_BINARY). Khóa HMAC 32 byte sinh lần đầu, lưu `trial.key` bảo vệ DPAPI CurrentUser.
 - Khởi động: đọc 2 nguồn → lọc HMAC hợp lệ → `start = min`, `last_seen = max`; `now < last_seen − 48h` → coi `now = last_seen` (chống tua lùi); cập nhật `last_seen = max(now, last_seen)` tối đa 1 lần/giờ.
@@ -92,7 +92,7 @@ sequenceDiagram
   A->>A: verify token cục bộ, lưu activation.tok (nguyên tử)
 ```
 - Worker tạo bản ghi `licenses` lười từ payload đã xác minh — không cần đồng bộ sổ phát hành lên server (DEC-139).
-- Offline: app sinh `LRQ1` = Crockford(base32(lid16 ‖ mh16 ‖ nonce8 ‖ major1) ‖ crc16), nhóm 5; support chạy `license-issuer offline-respond --code LRQ1-…` (cần khóa kích hoạt bản offline `a2`) hoặc gọi `POST /v1/activate-offline` → `LRA1-…` (= token mã hóa base32, ~ 150 ký tự) hoặc tệp `.lact`. Slot offline được ghi vào D1 khi support dùng endpoint; nếu dùng CLI offline thuần, ghi sổ cục bộ.
+- Offline: app sinh `LRQ1` = Crockford(base32(lid16 ‖ mh16 ‖ nonce8 ‖ major1) ‖ crc16), nhóm 5; support chạy `license-issuer offline-respond --code LRQ1-…` (cần khóa kích hoạt bản offline `a2`) hoặc gọi `POST /v1/activate-offline` → `LRA1-…` (= token mã hóa base32, ~ 150 ký tự) hoặc tệp `.lact`. Codec LRQ1 bị chặn bởi giới hạn 80 ký tự (spec §9, CHG-0114). Slot offline được ghi vào D1 khi support dùng endpoint; nếu dùng CLI offline thuần, ghi sổ cục bộ.
 - Hủy kích hoạt: `POST /v1/deactivate {license, machine_hash}` → xóa hàng; app xóa `activation.tok`.
 ### 2.6 CRL
 - `crl.json = {v, kid, issued, lids[]}` + chữ ký khóa phát hành; Worker phục vụ tĩnh từ KV (cập nhật bằng `license-issuer crl` + `wrangler kv put` thủ công, có review 2 người).
@@ -127,9 +127,9 @@ sequenceDiagram
 | Thủ công | Security checklist 08-qa: license tamper test (IMP-QA-008) | verification §3 |
 
 ## 5. Rollout
-- S8: `literaw-license` + issuer + trial (bản beta dùng license beta tester, `edition=beta`, `max_major=1`).
-- S9: Worker trên staging (D05) → prod; kích hoạt online bật ở Beta, có cờ `license.online_activation` (config env) để tắt nếu Worker lỗi — app vẫn hoạt động đầy đủ.
-- Khóa: sinh `k1`/`k2`, `a1`/`a2` trong buổi ký 2 người (runbook `docs/10-release-ops`), public key commit vào `crates/literaw-license/keys/*.pub`.
+- S8 (sau khi duyệt đặc tả): `literaw-license` + issuer + trial (bản beta dùng license beta tester, `edition=beta`, `max_major=1`).
+- S9 (sau khi đóng cổng tương ứng ở spec §10): Worker trên staging (D05) → prod; kích hoạt online bật ở Beta, có cờ `license.online_activation` (config env) để tắt nếu Worker lỗi — app vẫn hoạt động đầy đủ.
+- Cấp khóa 1.0 thủ công qua `license-issuer`; webhook hoãn sau 1.0. QA/Release Engineer sinh `k1`/`k2`, `a1`/`a2` trong buổi ký 2 người (runbook `docs/10-release-ops`), public key commit vào `crates/literaw-license/keys/*.pub`.
 
 ## 6. Rủi ro & spike
 | Rủi ro | Mức | Giảm thiểu |
@@ -137,5 +137,5 @@ sequenceDiagram
 | Workers runtime thiếu Ed25519 WebCrypto | Thấp | Spike 0,5 ngày ở T-D04-08; dự phòng `@noble/ed25519` |
 | Người dùng mất `MachineGuid` (cài lại Windows) | TB | Token không khớp chỉ bỏ qua; license vẫn chạy; deactivate qua support |
 | Sai đồng hồ hợp lệ (pin CMOS) bị coi là tua lùi | Thấp | Chỉ phản ứng khi lùi > 48 h; không phạt — chỉ không tăng ngày |
-| Watermark khi hết dùng thử bị PO đổi | TB | `ExportPolicy` trừu tượng; đổi giá trị không đổi API (Q-20) |
+| Codec LRQ1 vượt 80 ký tự | Chặn duyệt | Chờ chốt hợp đồng (spec §9) |
 | Lộ khóa kích hoạt | Thấp | Chỉ tạo token cho license thật; xoay `a1→a2` bằng bản cập nhật |

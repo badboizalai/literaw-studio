@@ -3,9 +3,6 @@ name: infra
 on:
   pull_request:
     paths: ["infra/**", "workers/**", ".github/workflows/infra.yml"]
-  workflow_dispatch:
-    inputs:
-      env: { type: choice, options: [staging, prod], required: true }
 permissions: { contents: read }
 concurrency: { group: infra-${{ github.ref }}, cancel-in-progress: false }
 jobs:
@@ -14,8 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4     # pin SHA khi hiện thực (CHK-SEC-SLSA)
+      - id: terraform-version
+        run: echo "version=$(cat infra/.terraform-version)" >> "$GITHUB_OUTPUT"
       - uses: hashicorp/setup-terraform@v3
-        with: { terraform_version_file: infra/.terraform-version }   # hoặc đọc tệp rồi truyền version
+        with: { terraform_version: "${{ steps.terraform-version.outputs.version }}" }
       - run: terraform fmt -check -recursive infra
       - run: |
           for d in bootstrap dev staging prod; do
@@ -25,8 +24,6 @@ jobs:
       - uses: terraform-linters/setup-tflint@v4
       - run: tflint --chdir=infra --recursive --config "$PWD/infra/.tflint.hcl"
       - run: trivy config --severity HIGH,CRITICAL --exit-code 1 infra
-      - run: "! grep -rEn 'literaw\\.(vn|app)' infra/modules"      # REQ-D05-03
-      - run: pnpm -C workers/update build && pnpm -C workers/license build
   infra-plan:                         # REQ-D05-11/12/15
     needs: infra-static
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -40,25 +37,36 @@ jobs:
       AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_TFSTATE_READ_SECRET }}
     steps:
       - uses: actions/checkout@v4
+      - id: terraform-version
+        run: echo "version=$(cat infra/.terraform-version)" >> "$GITHUB_OUTPUT"
       - uses: hashicorp/setup-terraform@v3
+        with: { terraform_version: "${{ steps.terraform-version.outputs.version }}" }
       - run: terraform -chdir=infra/envs/${{ matrix.env }} init -input=false
-      - run: terraform -chdir=infra/envs/${{ matrix.env }} plan -lock=false -input=false -out=plan.bin
-      - run: terraform -chdir=infra/envs/${{ matrix.env }} show -json plan.bin > plan.json
-      - run: python3 -I infra/tests/plan_assert.py --env ${{ matrix.env }} --plan plan.json --labels '${{ toJson(github.event.pull_request.labels.*.name) }}'
-      - run: terraform -chdir=infra/envs/${{ matrix.env }} show -no-color plan.bin > plan.txt
-      - run: gitleaks detect --no-git --source plan.txt --config .gitleaks.toml
-      - run: sha256sum plan.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Plan và báo cáo thay đổi
+        working-directory: infra/envs/${{ matrix.env }}
+        shell: bash
+        env:
+          PLAN_ENV: ${{ matrix.env }}
+        run: |
+          terraform plan -lock=false -input=false -out=plan.bin
+          terraform show -json plan.bin | jq -Sc 'del(.timestamp)' > plan.json
+          jq -r '
+            [.resource_changes[]?.change.actions[]] as $actions |
+            ["create", "update", "delete"][] as $action |
+            "\($action): \([$actions[] | select(. == $action)] | length)"
+          ' plan.json > plan.txt
+          printf 'Hash plan: %s\n' "$(sha256sum plan.json | cut -d ' ' -f 1)" >> plan.txt
+          cat plan.txt >> "$GITHUB_STEP_SUMMARY"
+          # Khi hiện thực, đối chiếu các loại resource thực của provider đã ghim.
+          if [[ "$PLAN_ENV" == "prod" ]] && jq -e '
+            any(.resource_changes[]?;
+              (.type | test("^cloudflare_(r2_bucket|d1_database|r2_custom_domain)$"))
+              and (.change.actions | index("delete") != null))
+          ' plan.json >/dev/null; then
+            echo "::error::Destroy/replace prod bị chặn (xem infra-destroy-approved)."
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
+        if: success() || failure()
         with: { name: plan-${{ matrix.env }}, path: infra/envs/${{ matrix.env }}/plan.txt }
-  apply:                              # REQ-D05-13: thủ công, reviewer ≠ actor (cấu hình environment)
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    environment: infra
-    env:
-      TF_VAR_cloudflare_api_token: ${{ secrets.CF_TOKEN_APPLY }}
-      TF_VAR_sentry_token: ${{ secrets.SENTRY_TOKEN_INFRA }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-      - run: ./infra/scripts/apply.sh ${{ inputs.env }}     # init, plan, so hash với run plan của commit, apply, d1 migrations
-      - run: ./infra/scripts/put-worker-secrets.sh ${{ inputs.env }}   # wrangler secret put từ env secrets
+# REQ-D05-13/15: Người vận hành kiểm plan, quét secret và tự chạy terraform apply ngoài CI.

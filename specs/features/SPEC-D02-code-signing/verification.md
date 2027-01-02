@@ -36,14 +36,14 @@ date:
 - Không áp dụng. Ảnh chụp: Properties → Digital Signatures của setup.exe; màn hình SmartScreen (nếu có).
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] `update.release_notes.unsigned_warning` vi/en  - [ ] tooltip: không áp dụng  - [ ] guide `12-cau-hoi-thuong-gap#smartscreen` vi/en  - [ ] A11y: không áp dụng
+- [ ] `common.update.unsigned_warning` vi/en  - [ ] tooltip: không áp dụng  - [ ] guide `12-cau-hoi-thuong-gap#smartscreen` vi/en  - [ ] A11y: không áp dụng
 
 ## 5. Hiến chương
 - [ ] Điều 8.1, 12.3, 13.3 đạt
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Kết quả spike `signCommand` (T-D02-01): _chưa chạy_.
-- Q-D02-01…04 (trạng thái); BLK-003, BLK-004.
+- Các quyết định tại spec §9; cổng ký và phát hành tại §10. Ca beta kín `UNSIGNED` chờ CHG-0113.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___
